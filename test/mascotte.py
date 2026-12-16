@@ -114,6 +114,11 @@ with sync_playwright() as p:
     ultimo = pg.evaluate("[...document.querySelectorAll('.masc-msg.lei')].pop().textContent")
     ok('chiave' in ultimo.lower() and 'Claude' in ultimo, 'senza chiave: risposta dalla guida e dove mettere la chiave (%s)' % ultimo[:80])
     ok(not viste, 'senza chiave nessuna chiamata all\'API')
+    # 16/12 notte (regola «mascotte aggiornata»): senza chiave, «cosa c'è di nuovo?» → le NOVITÀ di 07-aiuti.ts, la più nuova in testa
+    n0 = pg.evaluate("document.querySelectorAll('.masc-msg.lei').length")
+    pg.get_by_label('Messaggio per la mascotte').fill('cosa c\'è di nuovo?'); pg.keyboard.press('Enter'); pg.wait_for_function("n => document.querySelectorAll('.masc-msg.lei').length > n", arg=n0)
+    nov = pg.evaluate("[...document.querySelectorAll('.masc-msg.lei')].pop().textContent")
+    ok('novità' in nov.lower() and nov.find('Prepara la giornata') >= 0, 'senza chiave: «cosa c\'è di nuovo?» elenca le novità (%s)' % nov[:90])
     # microfono: in Chromium di prova il riconoscimento non c'è → avviso
     # browser senza riconoscimento vocale (lo si toglie anche se Chromium lo avesse): avviso chiaro, niente errori
     pg.evaluate("() => { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; }")

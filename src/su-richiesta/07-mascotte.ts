@@ -136,7 +136,7 @@ const Mascotte = (() => {
     try { AssistenteAI.esegui(a as AzioneA); } catch (e) { messaggio('lei', 'Non riesco a farlo: ' + IA.leggibile(e) + '.'); }
   }
   /** Senza chiave: la voce della guida più vicina alla domanda (Aiuti.simile) e dove mettere la chiave. */
-  const rispostaLocale = (f: string) => [typeof Aiuti !== 'undefined' && Aiuti.simile(f), 'Per tutto il resto mi serve una chiave AI: Altro › Studio e AI › Spiegazioni AI › Claude.'].filter(Boolean).join('\n\n');
+  const rispostaLocale = (f: string) => [typeof Aiuti !== 'undefined' && (/novit|di nuovo|cambiat|what.?s new/i.test(f) ? 'Le novità:\n' + Aiuti.novita() : Aiuti.simile(f)), 'Per tutto il resto mi serve una chiave AI: Altro › Studio e AI › Spiegazioni AI › Claude.'].filter(Boolean).join('\n\n');
   async function invia(testo: string): Promise<void> {
     const f = testo.trim(); if (!f) return; messaggio('io', f); if (campo) campo.value = ''; mostra();
     const r0 = rapidoPer(f);

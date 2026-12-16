@@ -74,3 +74,9 @@ L'handoff va aggiornato prima del clear. Dettagli in `CLAUDE.md`.
 - **Movimento:** solo `transform` e `opacity`, al massimo 300 ms, sempre con `prefers-reduced-motion`; si usano le transizioni che danno un'informazione (numero che cambia, testo e icona che cambiano stato, spunta che si disegna, scossa sull'errore, scheletro che si dissolve, menu e avvisi che nascono dal loro pulsante, mazzo di carte con rimbalzo); coriandoli solo per traguardi veri.
 - **Esclusi:** effetti al passaggio del mouse (su telefono non esiste: se servono, vanno sul tocco), luccichii e aloni (segni di app fatta in automatico), filtri SVG decorativi.
 - Elenco completo, stato attuale e dove si applica ogni punto: «⭐ Regola della rifinitura e del movimento» in `CLAUDE.md` (R03 su Drive).
+
+⭐ Regola della mascotte aggiornata dell'utente (16/12/2026), vale sempre: a ogni intervento che cambia ciò che l'utente vede o può fare nell'app, Wind deve saperlo, per spiegarlo su richiesta.
+- **Come lo sa:** Wind legge la guida dell'app (`Aiuti.guida()` in `src/su-richiesta/07-aiuti.ts`: voci di `ELENCO` più l'elenco `NOVITA`), che entra nel suo prompt di sistema. Senza chiave, a «cosa c'è di nuovo?» risponde con `Aiuti.novita()`.
+- **Cosa si fa a ogni intervento, prima del commit:** si aggiorna la voce di `ELENCO` della funzione toccata (o se ne aggiunge una) e si scrive una riga in cima a `NOVITA`: `['AAAA-MM-GG', 'cosa cambia e dove, in parole dell'utente', ['id delle voci']]`.
+- **Automazione:** il cricchetto `test/mascotte_novita.py` (in `test/tutti.sh` e in CI) fallisce se una voce nuova di `ELENCO` non ha la sua riga in `NOVITA`, se una riga nomina voci inesistenti o se le righe non vanno dalla più nuova alla più vecchia. `test/mascotte.py` controlla la risposta di Wind senza chiave.
+- Vale insieme alla regola dei menu e a quella dei tasti multifunzione, che chiedono già la voce in `ELENCO`.

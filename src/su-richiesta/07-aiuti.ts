@@ -127,10 +127,18 @@ const Aiuti = (() => {
     document.addEventListener('keydown', esc); el.addEventListener('pointerdown', fine, { passive: true });   // usare il pulsante vale come «ho capito»
   }
 
+  /** 16/12 notte (richiesta dell'utente, regola «mascotte aggiornata» in AGENTS.md): le novità dell'app, dalla più nuova, con le voci di ELENCO
+   *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
+   *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
+  const NOVITA: [string, string, string[]][] = [
+    ['2026-12-16', 'Prepara la giornata (Studio › Piano): scegli giornate intere o singoli argomenti e genera insieme quiz e flashcard; il caricatore mostra i passi.', ['giornata', 'giornatascelta']],
+    ['2026-12-16', 'Lezione con Wind nel piano: nel ⋯ delle voci di comprensione, dopo aver letto le pagine; i suoi minuti contano nel ritmo del piano.', ['pianoazioni']],
+  ];
+  const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
-    ELENCO,
+    ELENCO, NOVITA, novita,
     /** 14/12: la guida dell'app in una riga per voce, il «cervello» della mascotte (system della chat, stabile per la cache dei prompt). */
-    guida: () => ELENCO.map(a => '- [' + a.dove.join('/') + '] ' + a.testo).join('\n'),
+    guida: () => ELENCO.map(a => '- [' + a.dove.join('/') + '] ' + a.testo).join('\n') + '\n\nNOVITÀ (dalla più nuova; usale se chiede cosa c\'è di nuovo):\n' + novita(),
     /** 14/12: la voce con più parole in comune con la domanda (la mascotte senza chiave AI); '' se nessuna. */
     simile(f: string): string {
       const p = norm(f).split(/\W+/).filter(x => x.length > 3), m = ELENCO.map(a => ({ a, s: p.filter(x => norm(a.testo).includes(x)).length })).sort((x, y) => y.s - x.s)[0];

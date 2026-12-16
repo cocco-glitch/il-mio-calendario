@@ -130,6 +130,7 @@ v059_coda 4 c
 collaudo_filiera 27 c
 inventario 14 c
 metriche_css 1 c
+mascotte_novita 1 m
 quiz_venti 71 c
 e1_rotazione 90 c
 prova_chiave 1 c
