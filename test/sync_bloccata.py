@@ -2,6 +2,7 @@
 # Caso 1: token scaduto e rinnovo silenzioso di Google che non risponde (app installata su iPhone) → dopo il tempo massimo
 #         «Tocca per accedere di nuovo», e la sync successiva riparte.
 # Caso 2: Drive che non risponde a una lettura → dopo il tempo massimo stato offline, non «Sincronizzo…».
+# Caso 3 (iPhone, 16/12): il tempo massimo non vale per lo scaricamento di un file (un PDF grande ci mette minuti): niente «Fetch is aborted».
 import os, sys, json
 from playwright.sync_api import sync_playwright
 from comune import servi
@@ -23,6 +24,7 @@ FINTO = r"""
   const risp = (obj, ct = 'application/json') => new Response(typeof obj === 'string' ? obj : JSON.stringify(obj), { status: 200, headers: { 'content-type': ct } });
   window.fetch = async (url, opz = {}) => {
     const u = new URL(url);
+    if (u.searchParams.get('alt') === 'media' && S.lento) return new Promise((ok, ko) => { const s = opz.signal; if (s) s.addEventListener('abort', () => ko(s.reason || new DOMException('Fetch is aborted', 'AbortError'))); setTimeout(() => ok(new Response('%PDF-finto', { status: 200, headers: { 'content-type': 'application/pdf' } })), 120000); });
     if (S.appeso && !opz.body) return new Promise((_, ko) => { const s = opz.signal; if (s) s.addEventListener('abort', () => ko(s.reason || new DOMException('timeout', 'TimeoutError'))); });
     if (u.pathname.endsWith('/userinfo')) return risp({ email: 'cocco.haloa@gmail.com' });
     const m = u.pathname.match(/\/files\/?([^/]*)$/); const id = m && m[1];
@@ -45,6 +47,12 @@ FINTO = r"""
   };
 })();
 """
+def aspetta(pg, cond, giri=100):
+    # con l'orologio finto rAF è fermo: wait_for_function non controlla; si avanza a passi di 100 ms
+    for _ in range(giri):
+        if pg.evaluate(cond): return True
+        pg.clock.run_for(100)
+    raise AssertionError('non arriva: ' + cond + ' ' + str(pg.evaluate('[Drive.stato.sync, Drive.stato.messaggio]')))
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome')
@@ -57,7 +65,7 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     pg.evaluate("Drive.login()")
     pg.clock.run_for(2000)
-    pg.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000)
+    aspetta(pg, "Drive.stato.sync === 'ok'")
     ok(True, 'primo accesso: sincronizzato')
 
     # Caso 1: un'ora e più dopo il token è scaduto; Google non risponde al rinnovo silenzioso
@@ -66,13 +74,13 @@ with sync_playwright() as p:
     pg.evaluate("void Drive.sincronizza()")
     pg.clock.run_for(500)
     ok(pg.evaluate("Drive.stato.sync") == 'incorso', 'rinnovo in corso: «Sincronizzo…»')
-    pg.clock.run_for(30000)
+    pg.clock.fast_forward(30000); pg.clock.run_for(500)
     st = pg.evaluate("[Drive.stato.sync, Drive.stato.messaggio]")
     ok(st[0] == 'attesa' and 'accedere' in st[1], 'Google muto per 30 s → «Tocca per accedere di nuovo», non giallo infinito (%s)' % st)
     pg.evaluate("window.__drive.muto = false")
     pg.evaluate("void Drive.syncOra()")
     pg.clock.run_for(2000)
-    pg.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000)
+    aspetta(pg, "Drive.stato.sync === 'ok'")
     ok(True, 'dopo il tocco la sync riparte e torna verde')
 
     # Caso 2: Drive non risponde a una lettura
@@ -80,13 +88,19 @@ with sync_playwright() as p:
     pg.evaluate("void Drive.sincronizza()")
     pg.clock.run_for(500)
     ok(pg.evaluate("Drive.stato.sync") == 'incorso', 'lettura appesa: «Sincronizzo…»')
-    pg.clock.run_for(60000)
+    pg.clock.fast_forward(60000); pg.clock.run_for(500)
     st = pg.evaluate("[Drive.stato.sync, Drive.stato.messaggio]")
     ok(st[0] == 'offline', 'Drive muto per 60 s → stato offline con spiegazione (%s)' % st)
     pg.evaluate("window.__drive.appeso = false")
     pg.evaluate("void Drive.syncOra()")
     pg.clock.run_for(2000)
-    pg.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000)
+    aspetta(pg, "Drive.stato.sync === 'ok'")
     ok(True, 'al ritorno di Drive la sync torna verde')
+
+    # Caso 3: PDF grande, 2 minuti per scaricarlo
+    pg.evaluate("window.__drive.lento = true; window.__pdf = null; void Drive.scaricaBlob('libro1').then(b => b.text()).then(t => window.__pdf = t, e => window.__pdf = 'ERRORE ' + e.message)")
+    pg.clock.fast_forward(125000)
+    aspetta(pg, "window.__pdf !== null")
+    ok(pg.evaluate("window.__pdf") == '%PDF-finto', 'PDF scaricato in 2 minuti, senza interruzione (%s)' % pg.evaluate("window.__pdf"))
     b.close()
 print('ERRORI:' if err else 'TUTTO OK', *err, sep='\n'); sys.exit(1 if err else 0)

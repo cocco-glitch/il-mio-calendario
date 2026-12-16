@@ -179,7 +179,7 @@ sw_versione 5 c
 serie_veloci 1 c
 avvio_avvisi 1 c
 sync_firma 4 c
-sync_bloccata 4 c
+sync_bloccata 3 c
 memo_derivati 1 c
 agenda_corta 2 c
 agenda_voci 1 c
