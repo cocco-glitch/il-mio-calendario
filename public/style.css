@@ -1661,6 +1661,13 @@ html.con-mascotte .rapido-box { display: none; }
 button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }   /* 16/12 L6: «p. N?» da controllare è toccabile: l'anello di focus vince sul tratteggio */
 .lz-fonti, .lz-modello, .lz-nota { margin: 4px 0; font-size: var(--t-1); color: var(--tenue); }
 .lz-nav { display: flex; gap: 8px; margin-top: 16px; } .lz-nav .btn { flex: 1; }
+/* 16/12 R3 «Ascolta la lezione»: barra della voce in cima (pausa, velocità); a schermo solo il paragrafo che si sente, evidenziato
+   (voce e testo identici insieme non aiutano); spento, torna il testo intero */
+.lz-voce { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 12px; background: var(--sup2); border-radius: var(--r-m); }
+.lz-voce span { flex: 1; min-width: 0; font-size: var(--t-1); color: var(--tenue); }
+.lz.ascolto .lz-testo p:not(.ora) { display: none; }
+.lz-testo p.ora { background: var(--evid); color: var(--su-evid); border-radius: var(--r-xs); box-shadow: 0 0 0 4px var(--evid); }
+.lz-sentila { justify-self: start; }
 /* 15/12 L2: verifica sotto la spiegazione con le opzioni, la spunta e la scossa del quiz (.qz-opz, .qz-appena: una sola interfaccia) */
 .lz-dom { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--linea); }
 .lz-dom h3 { margin: 0 0 8px; font-size: var(--t-2); }

@@ -10,7 +10,7 @@ interface Aiuto { id: string; dove: Scheda[]; sel: string; testo: string; scorri
 const Aiuti = (() => {
   const ELENCO: Aiuto[] = [
     { id: 'mascotte', dove: ['oggi', 'studio', 'biblioteca', 'altro'], sel: '.masc-tasto', testo: 'Questa è la mascotte: tocca e chiedile quello che vuoi; col microfono detti nel campo e invii tu. Tieni premuto per le scorciatoie: nel lettore, lezione con Wind da qui, quiz su più pagine e flashcard.' },
-    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Lezione con Wind: spiega le pagine di questa scheda un concetto alla volta, poi ti fa le domande. Tocca per iniziare o riprendere. Tieni premuto per scegliere il livello o ricominciare.' },
+    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Lezione con Wind: spiega le pagine di questa scheda un concetto alla volta, poi ti fa le domande. Tocca per iniziare o riprendere. Tieni premuto per livello, ricominciare o ascoltarla.' },
     { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per le altre scelte: flashcard, errori, simulazione.' },
     { id: 'oggipiega', dove: ['oggi'], sel: '.og-piega > summary', testo: 'Sotto «Adesso» gli altri riquadri sono chiusi: tocca un titolo per aprirlo. Le tessere in alto aprono esami, ripassi e studio.' },
     { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Studia, Quiz, Sposta, timer, flashcard e appunto di ogni step sono in questo menu, o tieni premuto lo step; nelle voci di comprensione del piano anche la lezione con Wind, dopo la lettura. Tocca il titolo per aprirlo.' },
@@ -28,7 +28,7 @@ const Aiuti = (() => {
     { id: 'mappelista', dove: ['appunti'], sel: '.mp-tessera.ha-lungo', testo: 'Le tue mappe concettuali stanno qui, prima degli appunti. Tieni premuta una mappa per riportarla in un appunto o eliminarla.' },
     { id: 'mappasposta', dove: [], sel: '.appunto-anteprima .mp-blocco.ha-lungo', testo: 'Tocca la mappa per aprirla. Tieni premuto e scegli Sposta: si richiude nel primo rettangolo e vibra; trascinala su o giù, il testo le fa posto.' },
     { id: 'mappamano', dove: [], sel: '.mano-mappa.ha-lungo', testo: 'La mappa ha la sua fascia: lì non si scrive. Tieni premuto e scegli Sposta: si richiude e vibra; lasciala fra due righe e la scrittura sotto scende o risale intera. Si collega dal ⋯ › Inserisci.' },
-    { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta: la voce del telefono legge la domanda e le opzioni; tocca la risposta e senti se è giusta, con la spiegazione. Vale anche per le flashcard. Tocca di nuovo per spegnerla.' },
+    { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta: la voce legge domanda e opzioni; tocca la risposta e senti se è giusta. Vale per flashcard e lezione (lì legge anche la spiegazione). Tocca di nuovo per spegnerla.' },
     { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per cambiare vista: recenti, preferiti, Drive, cartelle e cestino sono qui.' },
     { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
     { id: 'manobarra', dove: [], sel: '.mano-barra > .tendina-btn', testo: 'La barra della penna sta su una riga: tocca di nuovo la penna (o l’evidenziatore, la gomma) per tipo e spessore, il cerchio per i colori. Qui ⋯: Foglio, Inserisci e Dito. ▴ riduce la barra allo strumento attivo con annulla e ripeti.' },
@@ -131,9 +131,9 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-16', 'Ascolta la lezione: con 🔊 Wind legge spiegazione e domande; tocchi la risposta e senti l\'esito. Pausa e velocità in alto.', ['ascolta', 'lezione']],
     ['2026-12-16', '«Prepara la giornata» anche dalla scheda del libro e da Crea › Quiz; «Dip» e «Offloading» del piano aprono le flashcard del giorno; la lezione dal lettore conta per la voce.', ['giornata']],
-    ['2026-12-16', 'Nel piano un solo pulsante principale, «Prepara la giornata»: i quiz di tutto il piano sono in «Tutto il piano», tenendolo premuto.', ['giornata', 'pianoaltro']],
-    ['2026-12-16', 'Prepara la giornata (Studio › Piano): scegli giornate intere o singoli argomenti e genera insieme quiz e flashcard; il caricatore mostra i passi.', ['giornata', 'giornatascelta']],
+    ['2026-12-16', 'Prepara la giornata, unico pulsante del piano: scegli giornate o argomenti e genera insieme quiz e flashcard; i quiz di tutto il piano sono nel tocco prolungato.', ['giornata', 'giornatascelta', 'pianoaltro']],
     ['2026-12-16', 'Lezione con Wind nel piano: nel ⋯ delle voci di comprensione, dopo aver letto le pagine; i suoi minuti contano nel ritmo del piano.', ['pianoazioni']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');

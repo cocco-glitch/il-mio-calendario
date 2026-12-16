@@ -31,12 +31,12 @@ const VoceStudio = (() => {
   /** Dice le frasi in fila; la promessa si chiude a fine lettura (o subito se interrotta da una lettura nuova o da ferma()). */
   function dici(frasi: Frase[]): Promise<void> {
     if (!disponibile()) return Promise.resolve();
-    const mio = ++turno; speechSynthesis.cancel(); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('voc', document.querySelector('.qz-app') ? 'quiz' : document.querySelector('.carta') ? 'carte' : '', undefined, () => speechSynthesis.speaking), () => undefined);   // R6a
+    const mio = ++turno; speechSynthesis.cancel(); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('voc', document.querySelector('.qz-app') ? 'quiz' : document.querySelector('.carta') ? 'carte' : document.querySelector('.lz') ? 'lezione' : '', undefined, () => speechSynthesis.speaking), () => undefined);   // R6a
     const testi = frasi.map(f => typeof f === 'string' ? { t: pulisci(f), app: false } : { t: f.app, app: true }).filter(x => x.t); if (!testi.length) return Promise.resolve();
     const base = lingua(testi.filter(x => !x.app).map(x => x.t).join(' '));
     return new Promise(fine => {
       testi.forEach(({ t, app }, k) => {   // la lingua frase per frase: le parole dell'app in italiano, il contenuto nella lingua del libro
-        const l = app ? 'it' : lingua(t, base), v = voce(l), u = new SpeechSynthesisUtterance(t); u.lang = l === 'en' ? 'en-US' : 'it-IT'; if (v) u.voice = v; u.rate = 1;
+        const l = app ? 'it' : lingua(t, base), v = voce(l), u = new SpeechSynthesisUtterance(t); u.lang = l === 'en' ? 'en-US' : 'it-IT'; if (v) u.voice = v; u.rate = Number(localStorage.getItem('imc-voce-ritmo')) || 1;   // R3: una sola velocità per quiz, flashcard e lezione
         if (k === testi.length - 1) { u.onend = () => fine(); u.onerror = () => fine(); }
         if (mio === turno) speechSynthesis.speak(u);
       });

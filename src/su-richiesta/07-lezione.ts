@@ -188,30 +188,11 @@ const Lezione = (() => {
     }
     return p;
   }
-  /** 19 (voce 128): la miniatura è la figura, non la pagina intera (larga ~160 px non si leggeva). Regola sulla struttura della pagina:
-   *  le righe di testo larghe (≥45% della pagina) sono il corpo; la figura è la fascia tra la didascalia e la riga di corpo più vicina
-   *  sopra (didascalia sotto la figura) o, se la fascia è troppo bassa, sotto (tabelle col titolo sopra). Le etichette dentro il
-   *  disegno sono righe corte e non la spezzano. Senza didascalia trovata o fascia < 12% della pagina: la pagina intera. */
+  /** 19 (voce 128): la fascia della figura sulla pagina; la regola e il ritaglio sono in lezione-voce.js (3a, R3: spazio). */
   async function fascia(lib: LibroRec, n: number, dida: string): Promise<[number, number] | null> {
     const sg = lib.pdf.map(f => ({ f, base: f.segmentoDa ? f.segmentoDa - 1 : 0 })).filter(x => x.base < n).sort((a, b) => b.base - a.base)[0], x = sg && await aperti.get(sg.f.id || sg.f.nome);
-    if (!x || n - sg.base > x.numPages) return null;
-    const pg = await x.getPage(n - sg.base), { width: W, height: H } = pg.getViewport({ scale: 1 }), righe = new Map<number, { s: string; a: number; z: number; h: number }>();
-    for (const it of (await TestoPdf.contenuto(pg)) as { str?: string; transform?: number[]; width?: number; height?: number }[]) {
-      if (!it.str || !it.str.trim() || !it.transform) continue;
-      const y = Math.round(it.transform[5] / 3) * 3, r = righe.get(y) || { s: '', a: 1e9, z: 0, h: 0 };
-      r.s += it.str; r.a = Math.min(r.a, it.transform[4]); r.z = Math.max(r.z, it.transform[4] + (it.width || 0)); r.h = Math.max(r.h, it.height || 0); righe.set(y, r);
-    }
-    const ls = [...righe].map(([y, r]) => ({ y: H - y, ...r })).sort((a, b) => a.y - b.y), k = dida.slice(0, 14).replace(/\s+/g, '');
-    const c = ls.find(r => r.s.replace(/\s+/g, '').startsWith(k)); if (!c) return null;
-    const corpo = ls.filter(r => r !== c && r.z - r.a >= .45 * W), su = corpo.filter(r => r.y < c.y - c.h).pop(), giu = corpo.find(r => r.y > c.y + c.h);
-    const f: [number, number] = [su ? su.y + 4 : 0, c.y - c.h - 2], g: [number, number] = [c.y + 4, giu ? giu.y - giu.h - 4 : H];   // la didascalia resta fuori: è scritta sotto
-    const b = f[1] - f[0] >= .12 * H ? f : g[1] - g[0] >= .12 * H ? g : null;
-    return b && [Math.max(0, b[0] / H), Math.min(1, b[1] / H)];
+    return x && n - sg.base <= x.numPages ? LezioneVoce.fascia(await x.getPage(n - sg.base), dida) : null;
   }
-  /** La pagina in immagine ritagliata sulla fascia (stesso JPEG di paginaInImmagine, nessun secondo disegno della pagina). */
-  const ritaglia = (u: string, [a, z]: [number, number]) => new Promise<string>(ok => {
-    const i = new Image(); i.onload = () => { const c = document.createElement('canvas'), y = Math.round(a * i.height); c.width = i.width; c.height = Math.max(1, Math.round(z * i.height) - y);
-      c.getContext('2d')!.drawImage(i, 0, -y); ok(c.toDataURL('image/jpeg', .8)); }; i.onerror = () => ok(u); i.src = u; });
   function libera(): void { for (const d of aperti.values()) void d.then(x => TestoPdf.chiudi(x)); aperti.clear(); immagini.clear(); }
   /** Messaggio di spiegazione e domande (14): nell'artefatto le pagine con figura vanno a Claude come immagini (`images`); senza PDF, o
    *  con un fornitore che non vede le immagini, il prompt dice dove sono le figure che Claude non vede. `fa` scrive il prompt con la nota. */
@@ -385,7 +366,7 @@ const Lezione = (() => {
     const figure = (sc: SchermataLezione) => figs.replaceChildren(...figureDi(sc, t).map(p => {
       const b = h('button.lz-fig', { type: 'button', 'aria-label': 'Apri la pagina ' + p.s + ' del libro: ' + didascalia(p.testo), onclick: () => apriLibroA(lib, p.s) },
         h('span', null, didascalia(p.testo)), h('span.linguetta', null, 'p. ' + p.s));
-      void figura(lib, p.n).then(async u => { if (!u) return; const f = await fascia(lib, p.n, didascalia(p.testo) || '').catch(() => null); b.prepend(h('img', { src: f ? await ritaglia(u, f) : u, alt: '' })); });
+      void figura(lib, p.n).then(async u => { if (!u) return; const f = await fascia(lib, p.n, didascalia(p.testo) || '').catch(() => null); b.prepend(h('img', { src: f ? await LezioneVoce.ritaglia(u, f) : u, alt: '' })); });
       return b;
     }));
     const vai = (d: number) => {
@@ -501,23 +482,24 @@ const Lezione = (() => {
           h('button.btn.neutro', { type: 'button', onclick: () => disegna() }, 'Prova di nuovo'));
       });
     };
-    disegna();
+    disegna(); LezioneVoce.aggancia(v, lz, vai);   // R3: «Ascolta la lezione»
   }
 
   /** Apre la lezione su pagine PDF assolute di un libro (riprende quella esistente). `concetti` = quelli dell'unità del piano (0 token). */
   /** L4: `livello` (tieni premuto sul tasto) vale per la lezione e diventa il preferito della materia, come il selettore; `inizio` torna al primo concetto. */
-  type OpzApri = { titolo?: string; concetti?: string[]; voce?: string; piano?: string; livello?: LivelloLezione; inizio?: boolean; /** 13: parte da questo concetto */ concetto?: string; /** 12: Studia aggiorna il tasto */ alChiudi?: () => void };
+  type OpzApri = { titolo?: string; concetti?: string[]; voce?: string; piano?: string; livello?: LivelloLezione; inizio?: boolean; /** 13: parte da questo concetto */ concetto?: string; /** 12: Studia aggiorna il tasto */ alChiudi?: () => void; /** R3 */ ascolta?: boolean };
   async function apri(libroId: string, pag: number[], o: OpzApri = {}): Promise<void> {
     const lib = Stato.prendi<LibroRec>(libroId);
     if (!lib) { avviso('Libro non trovato nella Biblioteca.'); return; }
     const lz = nuova({ fileId: libroId, pagine: pag, titolo: o.titolo || lib.nome, materia: lib.materia, voce: o.voce, piano: o.piano, livello: o.livello || preferito(lib.materia) });
     if (o.livello) { lz.livello = o.livello; MemoriaIA.nota('spiegazioni', 'livello', chiaveMat(lib.materia), o.livello); }
     if (o.inizio) lz.pos = 0;
+    if (o.ascolta) localStorage.setItem('imc-ascolta', '1');
     if (o.livello || o.inizio) void salva(lz);
     const v = visore('Lezione · ' + lz.titolo, o.alChiudi), st = h('p', { role: 'status' }, 'Leggo le pagine…');
     v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', libroId + ':' + pag[0] + '-' + pag[pag.length - 1], v.corpo), () => undefined);   // R6a
     try {
-      await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined')]);
+      await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined')]);
       const dentro = new Set(lz.pagine), t = (await testoLibro(lib)).filter(p => dentro.has(p.n)).map(p => ({ ...p, s: etichetta(lib, p.n) }));
       if (t.every(p => p.testo.trim().length < 50)) throw Error('le pagine non hanno testo da leggere (scansione senza OCR?)');
       if (!lz.schermate.length) {

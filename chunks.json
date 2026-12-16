@@ -71,6 +71,7 @@
   "mappe-mano.js": {"moduli": ["07-mappemano.js"], "nota": "14/12 mappe sul foglio a mano: fascia riservata, scrittura che scende a blocco, Sposta; dopo mappe.js e mano-editor.js, solo se il foglio ha una mappa o se ne collega una"},
   "mappa-concetti.js": {"moduli": ["07-mappaconcetti.js"], "nota": "10/12 NB-2: mappa del libro da completare (0 token), dalla Panoramica del libro"},
   "voce-studio.js": {"moduli": ["07-voce.js"], "nota": "10/12 NB-3: «🔊 Ascolta», voce del sistema per quiz e flashcard (0 token), caricata solo se accesa"},
+  "lezione-voce.js": {"moduli": ["07-lezionevoce.js"], "nota": "16/12 R3: «Ascolta la lezione» (voce di Claude nell'artefatto o del sistema, Sentila, pausa e velocità) + ritaglio delle figure uscito da lezione.js; caricato con la lezione"},
   "quiz-fatti.js": {"moduli": ["07-cervellofatti.js"], "nota": "10/12: variante B «fatti ancorati» del motore quiz (A/B), caricata solo se accesa"},
   "studio-verifica.js": {"moduli": ["07-qualitafontestudio.js", "07-studioverificaui.js"]},
   "sessione-studio.js": {"moduli": ["07-sessionestudioui.js"]},
