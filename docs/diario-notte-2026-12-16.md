@@ -70,7 +70,7 @@ Da innestare nell'handoff come voce 132 (e seguenti) al ritorno dell'utente. Su 
 - **Chromium 360 px (dSF 1), percorso provato:** Studio › Piano › ⋯ della voce «L1 Comprensione · Potenziale di membrana» → «Lezione con Wind» → la lezione si apre (Guyton pp. 1–3) → Esc → «Fine sessione» con 25 min dal registro d'uso → corretto a 30 → «✓ Finita» → voce fatta.
   - Foto: `test/artifacts/r4_menu_voce.png`, `test/artifacts/r4_fine_sessione.png` (fuori dal repo, `.gitignore`).
   - Servizi simulati: `sample` del visore (Claude finto), Drive (cerca, scaricaTesto, api), PdfCache (il PDF non arriva), registro d'uso con 1.500 s scritti a mano. Nessuna AI vera.
-- **CI:** run 49722779877 su `0c1500f` (esito più sotto).
+- **CI:** run 49722779877 su `0c1500f`: 6 job verdi su 7. Rosso solo `cricchetto_attese` (E2E 3/4): 2 attese a tempo in `lezione_piano.py`, corrette in `326591c` insieme a quelle del test nuovo. Run di controllo 49726050150 su `326591c`: esito nella sezione «CI» qui sotto.
 - **Da notare:** la voce L1 di 3 pagine prevede 36 min (40% di 90). Lettura più lezione Medio possono superarli: lo correggerà il ritmo misurato (D4a).
 
 ## Tabella di allineamento di R4 (da confermare intervento per intervento)
@@ -87,5 +87,62 @@ Da innestare nell'handoff come voce 132 (e seguenti) al ritorno dell'utente. Su 
 
 Interventi proposti, in ordine: R4-1 (~30 min), R4-2 (con R6). Non li ho applicati: non sono urgenti e cambiano il comportamento.
 
+## Prepara la giornata — fatto
+Scheda: `docs/scouting/2026-12-16-genera-giornata.md`, con app, ricerca, opzioni, direzione unslop in 5 righe e decisioni N1–N6.
+- **Ingresso:**
+  - pulsante «🃏 Prepara la giornata» nella riga del piano AI in Studio, sopra «Prepara i quiz dell'esame», che resta;
+  - tieni premuto (`lungo()`): «Oggi», «Domani», «Tutto il piano (solo quiz)»;
+  - tutorial `giornata` e `giornatascelta` in ELENCO.
+- **Schermata unica, come Gizmo** (`07-giornata.ts`, chunk nuovo `giornata.js` da 2.288 B, tetto 3 KB):
+  - giornate del calendario come righe, con casella a tre stati (`indeterminate`), freccia che apre gli argomenti, «Oggi»/«Domani» a parole, giornate passate piegate;
+  - selezione libera: una giornata intera, singoli argomenti, una giornata e metà di un'altra. Il tocco sulla casella mista sceglie tutta la giornata;
+  - preselezione: la prima giornata da oggi con argomenti ancora da preparare;
+  - barra fissa in fondo: «Flashcard» (acceso di base), quantità (poche, normale, tante), riepilogo («4 argomenti · circa 60 domande e le flashcard · 1 già pronti») e un solo «Genera».
+- **Caricatore:** `CodaQuizUI.apri({ pianoId, unita, carte, intensita })`, solo l'HUD collaudato (anello, fasi, elenco degli argomenti, pulsanti):
+  - le fasi diventano Leggo il libro, Scrivo, Controllo, **Flashcard**, Pronti;
+  - tolti scelta del piano e del libro, elenco delle unità, materia, step, quantità, testo e PDF, «Genera nella coda», guida e «Avanzate». La guida delle chiavi compare solo senza chiave;
+  - gli argomenti scelti senza quiz partono da soli; quelli già in coda riprendono;
+  - la riga di stato si vede solo prima dell'avvio o se la generazione si interrompe;
+  - a fine corsa compare «Pronti: N domande e M flashcard su K argomenti».
+- **Flashcard, 0 token, solo dal libro.**
+  - Le domande pronte, già controllate dal revisore sulle pagine, diventano carte: `FineQuiz.daPronte` (domanda → giusta + spiegazione ≤ 300, la stessa forma della carta d'errore) e `CodaQuizQualita.innestaUnita`.
+  - Un mazzo per argomento sotto il mazzo del piano, con id fissi: rigenerare non duplica e i ripassi restano.
+  - Restano fuori le domande che senza opzioni non stanno in piedi. La regola guarda solo la forma della domanda, IT ed EN: «quale delle seguenti / which of the following», «quale affermazione… / which statement…», «tranne / except», le negative «quale… non», la giusta «tutte / nessuna delle precedenti».
+- **Difetto trovato dal test e corretto:** la specifica della coda (`CodaQuizRunner.specifica`) scartava i campi nuovi, quindi «carte» si perdeva prima di arrivare all'innesto.
+- **Test:** `test/genera_giornata.py`, 38 controlli. Era rosso prima del codice (pulsante assente). Ora verde, 2 volte di fila. Copre fisiologia IT ed economia EN per la regola delle carte.
+- **Verifiche:**
+  - suite mirata 28/28 + 8/8 + 2/2 in locale, suite Node 184/184, `tsc` pulito;
+  - `cricchetto_attese` era rosso in CI per i miei test (17 attese a tempo): sostituite con condizioni, ora 566/566.
+- **Chromium 360 px, percorso provato:** Studio › Piano → «Prepara la giornata» (una riga) → tieni premuto (3 voci) → tocco → schermata (9 giornate, la prima scelta) → seconda giornata a metà (casella mista) → Genera → caricatore → Pronti (8 domande, 4 flashcard, 4 argomenti) → mazzi nel piano.
+  - Foto: `test/artifacts/gg_piano.png`, `gg_scelta.png`, `gg_caricatore.png`.
+  - Servizi simulati: IA.chiedi = mockCervello (150 ms), Drive.scaricaBlob, CodaQuizRunner.creaPianoDaFileConId (lavori da testo, 2 domande per argomento).
+- **Peso** (gzip B, dist): app.js 306.757/307.200; strumenti-quiz.js 104.294/106.496; motore-studio.js 31.071/31.744; aiuti.js 6.984/7.168; giornata.js 2.288/3.072.
+
+### Tabella di allineamento di «Prepara la giornata» (da confermare intervento per intervento)
+| Strumento | Collegamento | Flusso | Interfaccia | Nota |
+|---|---|---|---|---|
+| «Prepara i quiz dell'esame» (`07-pianiai.ts`, sotto il pulsante nuovo) | ✅ | ✅ | 🟡 | Due pulsanti principali uno sopra l'altro → **G-1**: toglierlo dalla vista (resta in «Tutto il piano» del tocco prolungato); vanno aggiornati 3 test che lo cercano |
+| Scheda del libro in Biblioteca, «Prepara i quiz dell'esame» (`07-bibliotecapagina.ts:133`) | ✅ | 🟡 | 🟡 | **G-2**: aprire «Prepara la giornata» sul piano del libro |
+| Crea › quiz da un piano (`07-crea.ts` → foglio «Genera quiz in app» con tutto il blocco) | 🟡 | 🟡 | ❌ | **G-3**: dal piano passare per la schermata nuova; il foglio vecchio resta per libro, testo e PDF |
+| Flashcard (Ripassa) e voci «🃏 Dip / Offloading» del piano | ✅ | 🟡 | ✅ | I mazzi del piano ci sono, ma la voce Dip non apre il mazzo degli argomenti del giorno → **G-4** |
+| Carte d'errore di Fine quiz (`07-finequizui.ts:17`) | 🟡 | ✅ | ✅ | La stessa domanda può avere la carta nel mazzo del piano e in quello degli errori → **G-5**: `esiste()` guarda anche i mazzi `mz-pg-` |
+| Quiz della voce del piano (`QuizPiano`) | ✅ | ✅ | ✅ | Usa i quiz `qc-coda-` dell'argomento |
+| Lezione con Wind | — | — | — | Non si genera in batch (N4): resta nella voce L1 |
+| Wind | ✅ | ✅ | ✅ | Riga in NOVITA |
+
+Ordine proposto: G-5 (~20 min, evita doppioni), G-1 (~20 min), G-3 (~40 min), G-2 (~15 min), G-4 (~40 min). Non li ho applicati: cambiano comportamenti visibili e vanno confermati.
+
+## Mascotte aggiornata — fatto
+- **Come funziona già:** Wind conosce l'app dalla guida `Aiuti.guida()`, cioè le voci di ELENCO, che entra nel suo prompt di sistema (`07-mascotte.ts:60`). Una funzione con la sua voce in ELENCO è nota a Wind da sola.
+- **Aggiunto:**
+  - **elenco `NOVITA`** in `07-aiuti.ts`, con data, testo e id delle voci, dalla più nuova. Entra nella guida di Wind («NOVITÀ… usale se chiede cosa c'è di nuovo»). Senza chiave, Wind risponde a «cosa c'è di nuovo?» con `Aiuti.novita()`;
+  - **automazione:** cricchetto `test/mascotte_novita.py` (statico, 0 s, in `tutti.sh` e CI). Fallisce se una voce nuova di ELENCO non ha la sua riga in NOVITA, se una riga nomina voci inesistenti o se l'ordine è sbagliato. La base sono le 62 voci al 16/12;
+  - **regola ⭐ «mascotte aggiornata»** in `AGENTS.md`, il documento procedurale del repo: a ogni intervento visibile si aggiornano la voce di ELENCO e una riga di NOVITA;
+  - `test/mascotte.py` controlla la risposta senza chiave.
+- **Righe di oggi:** «Prepara la giornata» e «Lezione con Wind nel piano».
+
 ## Bloccati / da fare al mattino
 - Copie su Drive di CONSTRAINTS (R04) e dell'handoff: non aggiornate per tua istruzione. CONSTRAINTS è cambiato nel repo (riga del tetto di `editor-scheda.js`).
+- Copia su Drive di `AGENTS.md` (regola nuova «mascotte aggiornata») e di R03 CLAUDE.md, se vuoi la regola anche lì: da fare con `../regole-drive.py` dopo il tuo ok.
+- CONSTRAINTS su Drive: righe dei tetti nuovi di `editor-scheda.js` (2 KB) e `giornata.js` (3 KB).
+- Allineamento: R4-1, R4-2, G-1…G-5 da confermare uno per uno.
