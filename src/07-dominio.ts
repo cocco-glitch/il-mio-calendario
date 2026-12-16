@@ -329,14 +329,21 @@ const Dominio = (() => {
   const CHIAVE_ONBOARDING_SALTATO = 'imc-onboarding-saltato';
   const onboardingSaltato = (): boolean => { try { return localStorage.getItem(CHIAVE_ONBOARDING_SALTATO) === '1'; } catch (_) { return false; } };
   const segnaOnboardingSaltato = (v: boolean): void => { try { if (v) localStorage.setItem(CHIAVE_ONBOARDING_SALTATO, '1'); else localStorage.removeItem(CHIAVE_ONBOARDING_SALTATO); } catch (e) { console.warn('Onboarding: preferenza non salvata', e); } };
+  const tutorial = (primo = false) => caricaChunk('tour.js', () => typeof Tour !== 'undefined').then(() => Tour.apri(primo), () => {
+    if (!primo) avviso('Tutorial non disponibile');
+    return primo;
+  });
   function serveBenvenuto(): boolean {
     if (navigator.webdriver || wizardAperto || ruolo() !== 'ospite' || onboardingSaltato()) return false;
     return !Stato.prendi<ProfiloRec>(ID_PROFILO);
   }
   async function benvenuto(forza = false): Promise<void> {
     if (ruolo() !== 'ospite' || (!forza && !serveBenvenuto())) return;
-    if (forza) segnaOnboardingSaltato(false);
     wizardAperto = true;
+    if (!forza) {
+      const fine = await tutorial(true);
+      if (!fine) { if (fine === false) segnaOnboardingSaltato(true); wizardAperto = false; return; }
+    } else segnaOnboardingSaltato(false);
     let passo = 0, completato = false, archetipoManuale = false;
     const modalita = selettore((Object.keys(NOMI_MODALITA) as ModalitaCognitiva[]).map(k => [k, NOMI_MODALITA[k]] as [string, string]), 'superiori_maturita');
     modalita.setAttribute('aria-label', 'Profilo di studio iniziale');
@@ -357,9 +364,9 @@ const Dominio = (() => {
     let pannello: { chiudi: () => void };
     const mostra = () => {
       svuota(zona); progresso.textContent = 'Domanda ' + (passo + 1) + ' di 3'; indietro.style.visibility = passo ? 'visible' : 'hidden';
-      if (passo === 0) zona.append(h('h3', null, 'Come studi?'), h('p.piccolo.tenue', null, 'Adatto ripassi, gruppi di domande e tono delle spiegazioni.'), riga('Livello', modalita));
-      else if (passo === 1) zona.append(h('h3', null, 'Cosa studi?'), h('p.piccolo.tenue', null, 'La data è facoltativa. Potrai cambiare tutto in Altro → Studio e AI.'), riga('Materia', materia), riga('Tipo', archetipo), riga('Data esame', data));
-      else zona.append(h('h3', null, 'Quale AI usi?'), h('p.piccolo.tenue', null, 'Serve solo per preparare prompt adatti alla piattaforma. Puoi scegliere “Nessuna”.'), riga('AI', ai));
+      if (passo === 0) zona.append(h('h3', null, 'Come studi?'), h('p.piccolo.tenue', null, 'Adatto ripassi, quiz e spiegazioni.'), riga('Livello', modalita));
+      else if (passo === 1) zona.append(h('h3', null, 'Cosa studi?'), h('p.piccolo.tenue', null, 'Data facoltativa. Modifica in Altro → Studio e AI.'), riga('Materia', materia), riga('Tipo', archetipo), riga('Data esame', data));
+      else zona.append(h('h3', null, 'Quale AI usi?'), h('p.piccolo.tenue', null, 'Per adattare i prompt. Puoi scegliere “Nessuna”.'), riga('AI', ai));
       avanti.textContent = passo === 2 ? 'Completa' : 'Avanti';
       (passo === 0 ? modalita : passo === 1 ? materia : ai).focus();
     };
@@ -411,5 +418,5 @@ const Dominio = (() => {
 
   return { codiciMaterie, ruolo, profilo, impostaModalita, ritenzioneProfilo, indovinaArchetipo, archetipoMateria, impostaArchetipo, catenaPreferita, promptTutor, senzaAI,
     normalizzaDomanda, valida, importa, esporta, universale, domandeDi, haDomande, importaDaFile,
-    serveBenvenuto, benvenuto, sezione};
+    tutorial, serveBenvenuto, benvenuto, sezione};
 })();
