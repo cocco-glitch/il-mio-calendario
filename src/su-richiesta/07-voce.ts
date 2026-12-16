@@ -32,7 +32,7 @@ const VoceStudio = (() => {
   // decine di secondi la prima volta: ogni lettura la aspetta al massimo 2 s, poi usa la voce del sistema, ma non rinuncia per sempre.
   type Tts = { speak(r: { text: string; language?: string; rate?: number }[]): Promise<unknown>; stop(): void };
   let tts: Tts | null = null, no = false, parla = false;
-  const c = claudeRuntime(), pronta = c ? c.use('tts').then(x => { if (x && typeof (x as Tts).speak === 'function') tts = x as Tts; }, () => undefined) : null;
+  const c = typeof claudeRuntime === 'function' ? claudeRuntime() : null, pronta = c ? c.use('tts').then(x => { if (x && typeof (x as Tts).speak === 'function') tts = x as Tts; }, () => undefined) : null;
   const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
   /** Dice le frasi in fila; la promessa si chiude a fine lettura (o subito se interrotta da una lettura nuova o da ferma()). */
   async function dici(frasi: Frase[]): Promise<void> {
