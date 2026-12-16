@@ -1,8 +1,8 @@
 "use strict";
 const Suoni = (() => {
-    const GRUPPO = { nav: 'nav', giusta: 'quiz', sbagliata: 'quiz', traguardo: 'traguardi' };
+    const GRUPPO = { nav: 'nav', rimbalzo: 'nav', giusta: 'quiz', sbagliata: 'quiz', traguardo: 'traguardi' };
     const PREDEF = { nav: 0.3, quiz: 0.5, traguardi: 0.6 };
-    const LIVELLO = { nav: 0.28, giusta: 0.49, sbagliata: 0.35, traguardo: 0.61 };
+    const LIVELLO = { nav: 0.28, rimbalzo: 0.42, giusta: 0.49, sbagliata: 0.35, traguardo: 0.61 };
     const ultimo = {};
     function tratto([c, d], t, dur, f, f2, q, grana, vol = 1) {
         const n = Math.ceil(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0), passo = Math.round(c.sampleRate * 0.004);
@@ -41,6 +41,7 @@ const Suoni = (() => {
         o.stop(t + dur + 0.02);
     }
     const SUONO = {
+        rimbalzo: (u, t) => { nota(u, 470, t, .12, .8, 'sine', .004, 185); nota(u, 550, t + .055, .14, .44, 'sine', .006, 880); },
         nav: (u, t) => tratto(u, t, 0.12, 1100, 2900, 0.8, 0.5),
         giusta: (u, t) => { tratto(u, t, 0.045, 2600, 3600, 1.3, 0.6); tratto(u, t + 0.06, 0.11, 3000, 5200, 1.3, 0.6, 0.85); nota(u, 784, t + 0.05, 0.14, 0.3); nota(u, 1175, t + 0.12, 0.24, 0.28); },
         sbagliata: (u, t) => { tratto(u, t, 0.07, 900, 0, 0.7, 0.8); tratto(u, t + 0.09, 0.08, 780, 0, 0.7, 0.8, 0.85); nota(u, 262, t + 0.02, 0.24, 0.4, 'sine', 0.012, 220); },

@@ -2835,58 +2835,9 @@ function descrSync() {
         default: return { testo: 'Errore sync: ' + s.messaggio, cls: 'sync-errore' };
     }
 }
-function scegliFileDrive(opz = {}) {
-    return new Promise(ok => {
-        const scelti = new Map();
-        const lista = h('div.lista-file');
-        const campo = h('input.rapido', { type: 'search', placeholder: 'Cerca per nome…', oninput: () => { clearTimeout(timer); timer = window.setTimeout(carica, 350); } });
-        let timer = 0, giro = 0, finito = false;
-        const fine = (v) => { if (finito)
-            return; finito = true; ok(v); };
-        async function carica() {
-            const mio = ++giro;
-            svuota(lista);
-            lista.appendChild(h('div.vuoto', null, 'Cerco…'));
-            try {
-                const f = await Drive.cerca(campo.value, opz.mime);
-                if (mio !== giro)
-                    return;
-                svuota(lista);
-                if (!f.length)
-                    lista.appendChild(h('div.vuoto', null, 'Nessun file trovato.'));
-                for (const x of f) {
-                    const v = { id: x.id, name: x.name, mimeType: x.mimeType, url: x.webViewLink || 'https://drive.google.com/file/d/' + x.id + '/view' };
-                    const el = h('button.voce-lista' + (scelti.has(x.id) ? '.scelto' : ''), { onclick: () => {
-                            if (!opz.multi) {
-                                fs.chiudi();
-                                fine([v]);
-                                return;
-                            }
-                            if (scelti.has(x.id))
-                                scelti.delete(x.id);
-                            else
-                                scelti.set(x.id, v);
-                            el.classList.toggle('scelto', scelti.has(x.id));
-                        } }, h('span.voce-corpo', null, h('span.voce-titolo', null, x.name), h('span.voce-sotto', null, fmt(new Date(x.modifiedTime), { day: 'numeric', month: 'short', year: 'numeric' }))));
-                    lista.appendChild(el);
-                }
-            }
-            catch (e) {
-                svuota(lista);
-                lista.appendChild(h('div.vuoto', null, Drive.leggibile(e)));
-            }
-        }
-        const fs = foglio({ titolo: opz.titolo || 'Scegli dal Drive', corpo: h('div.modulo', null, campo, lista),
-            etichettaSalva: opz.multi ? 'Aggiungi' : undefined, senzaBozza: true,
-            salva: opz.multi ? () => { fine(Array.from(scelti.values())); } : undefined });
-        const oss = new MutationObserver(() => { if (!document.body.contains(lista)) {
-            oss.disconnect();
-            fine([]);
-        } });
-        oss.observe(document.body, { childList: true });
-        carica();
-        setTimeout(() => campo.focus(), 50);
-    });
+async function scegliFileDrive(opz = {}) {
+    await caricaChunk('drive-pwa.js', () => typeof selettoreFileDrive !== 'undefined');
+    return selettoreFileDrive(opz);
 }
 
 const GCAL_SCOPE_LETTURA = 'https://www.googleapis.com/auth/calendar.events.readonly';
@@ -16019,7 +15970,7 @@ function caricaChunk(file, pronto) {
 }
 function caricaMotoreStudio() { return caricaChunk('motore-studio.js', () => typeof StudiaOraUI !== 'undefined'); }
 const Ascolta = {
-    puo: () => !!claudeRuntime() || typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined',
+    puo: () => !!localStorage.getItem('imc-voce-locale') || !!claudeRuntime() || typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined',
     on: () => localStorage.getItem('imc-ascolta') === '1',
     cambia() { const s = !Ascolta.on(); localStorage.setItem('imc-ascolta', s ? '1' : ''); if (!s)
         Ascolta.ferma(); return s; },
@@ -18398,7 +18349,7 @@ const GRUPPI_ALTRO = [
     ['dati', 'Dati e backup', 'Google Drive, esporta, importa', 'nuvola', '#64748B'],
 ];
 const PAROLE_ALTRO = {
-    aspetto: 'tema scuro chiaro colore accento sfondo vetro carattere font testo dimensione densità angoli layout riquadri widget barra sezioni preset suono suoni tap clic animazioni movimento stile',
+    aspetto: 'tema scuro chiaro colore accento sfondo vetro carattere font testo dimensione densità angoli layout riquadri widget barra sezioni preset voce voci offline ascolta suono suoni tap clic animazioni movimento stile',
     studio: 'studio piano ripassi ripasso fsrs ai intelligenza artificiale groq chiave regole quiz profilo cronotipo sonno pausa serale sera silenzio soglia rifare metodi spiegazioni',
     calendario: 'categorie categoria notifiche notifica avvisi promemoria google calendar ics calendari esterni',
     dati: 'drive google sincronizza sincronizzazione backup esporta importa dati account scollega problemi tecnici registro versione salvataggio memoria',
@@ -18406,7 +18357,7 @@ const PAROLE_ALTRO = {
 function sezioneSuoni(salva) {
     const i = imp();
     return scheda('Suoni e animazioni', riga('Suoni', selettore([['si', 'Attivi'], ['no', 'Spenti']], Tocco.attivo() ? 'si' : 'no', function () { salva({ suono: this.value }); if (this.value === 'si')
-        Tocco.clic(); })), riga('Volume', h('button.btn.neutro.piccolo', { type: 'button', onclick: () => Tocco.conSuoni(() => Suoni.foglioVolumi(salva)) }, 'Volume e prova')), riga('Animazioni', selettore([['si', 'Attive'], ['no', 'Ridotte']], i.animazioni === 'no' ? 'no' : 'si', function () { salva({ animazioni: this.value }); })), riga('Nuovo aspetto', selettore([['si', 'Sì'], ['no', 'No']], pilotaOn() ? 'si' : 'no', function () {
+        Tocco.clic(); })), riga('Volume', h('button.btn.neutro.piccolo', { type: 'button', onclick: () => Tocco.conSuoni(() => Suoni.foglioVolumi(salva)) }, 'Volume e prova')), riga('Voci offline', h('button.btn.neutro.piccolo', { type: 'button', onclick: () => caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali.apri()) }, 'Scegli e prova')), riga('Animazioni', selettore([['si', 'Attive'], ['no', 'Ridotte']], i.animazioni === 'no' ? 'no' : 'si', function () { salva({ animazioni: this.value }); })), riga('Nuovo aspetto', selettore([['si', 'Sì'], ['no', 'No']], pilotaOn() ? 'si' : 'no', function () {
         const p = JSON.parse(localStorage.getItem(PREF_Q) || '{}');
         p.pilota = this.value === 'si';
         localStorage.setItem(PREF_Q, JSON.stringify(p));
@@ -18686,7 +18637,7 @@ function mascotteAccesa() {
     catch (_) { }
     return v === '1' || (v !== '0' && (!navigator.webdriver || !!window.__mascotteAuto));
 }
-const BUILD = 'mxqkvji6';
+const BUILD = 'mxqlm42u';
 const VERSIONE = '0.90.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
@@ -19257,8 +19208,15 @@ async function avvia() {
     if ('serviceWorker' in navigator && location.protocol === 'https:' && document.querySelector('link[rel="manifest"]')) {
         navigator.serviceWorker.register('sw.js').then(reg => Aggiornamento.collega(reg, navigator.serviceWorker)).catch(() => { });
     }
-    if (IN_ARTEFATTO)
+    if (IN_ARTEFATTO) {
         caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined').catch(() => undefined);
+        if (localStorage.getItem('imc-voce-locale')) {
+            void caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali.prepara()).catch(() => undefined);
+        }
+        else
+            setTimeout(() => { if (!localStorage.getItem('imc-voce-locale'))
+                claudeRuntime()?.use('tts').catch(() => undefined); }, 2000);
+    }
     try {
         if (navigator.storage && navigator.storage.persist)
             navigator.storage.persist();

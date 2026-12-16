@@ -1,7 +1,7 @@
 "use strict";
 const Vento = (() => {
     function lega(b) {
-        b.setAttribute('aria-description', 'Doppio tocco o V per il volo. Trascina o usa le frecce per spostare Wind.');
+        b.setAttribute('aria-description', 'Doppio tocco o V per il volo. Trascina, lancia o usa le frecce.');
         const chiave = b.closest('.visore') ? 'imc-wind-lettore' : 'imc-wind';
         const figura = b.querySelector('.masc'), anello = b.querySelector('.m-anello');
         const limita = (n) => Math.max(0, Math.min(1, n));
@@ -30,6 +30,7 @@ const Vento = (() => {
             localStorage.setItem(chiave, JSON.stringify(pos));
         }
         catch (_) { } }
+        void caricaChunk('rimbalzo.js', () => typeof Rimbalzo !== 'undefined').then(() => Rimbalzo.lega(b, piazza, ricorda), () => undefined);
         let volo, giro, attesa = 0;
         function vola() {
             if (!muovi()) {

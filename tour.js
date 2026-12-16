@@ -5,7 +5,7 @@ const Tour = (() => {
         ['Piano', 'Dal libro al piano', 'Aggiungi il PDF in Biblioteca. In Studio apri Piano e scegli Prepara la giornata per creare quiz e flashcard.'],
         ['Quiz', 'Riparti da dove eri', 'Se ti interrompi, riapri lo stesso quiz su questo dispositivo. Ritrovi le risposte e la domanda successiva.'],
         ['Ripasso', 'Cosa ripasso oggi?', 'Riprova le domande sbagliate e gira le flashcard in scadenza. Indica quanto è stato facile ricordare la risposta.'],
-        ['Wind', 'Chiedilo a Wind', 'Tocca Wind per scrivere, tieni premuto per le scorciatoie. Trascinalo dove vuoi o toccalo due volte per farlo volare.'],
+        ['Wind', 'Chiedilo a Wind', 'Tocca Wind per scrivere, tieni premuto per le scorciatoie. Trascinalo piano per spostarlo, lancialo per farlo rimbalzare. Due tocchi per volare.'],
     ];
     function esempio(i) {
         const riga = (a, b) => h('div.tour-riga', null, h('span', null, a), h('strong', null, b));

@@ -348,7 +348,7 @@ const Mascotte = (() => {
         else if (voce && mic)
             detta();
         else
-            setTimeout(() => campo?.focus(), 50);
+            campo.focus();
     }
     function scorciatoie() {
         const l = lettore(), pag = !!l, p = l ? l.pagina() : 0;

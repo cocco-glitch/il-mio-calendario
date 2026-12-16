@@ -25,14 +25,32 @@ const VoceStudio = (() => {
     }
     let turno = 0;
     let tts = null, no = false, parla = false;
-    const c = typeof claudeRuntime === 'function' ? claudeRuntime() : null, pronta = c ? c.use('tts').then(x => { if (x && typeof x.speak === 'function')
-        tts = x; }, () => undefined) : null;
+    const locale = () => !!localStorage.getItem('imc-voce-locale');
+    const c = typeof claudeRuntime === 'function' ? claudeRuntime() : null;
+    let pronta;
+    function avvia() { if (c)
+        pronta ?? (pronta = c.use('tts').then(x => { if (x && typeof x.speak === 'function')
+            tts = x; }, () => undefined)); }
+    if (c && !locale())
+        avvia();
     const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
     async function dici(frasi) {
         const mio = ++turno;
-        if (pronta && !tts && !no)
+        const qui = locale();
+        if (qui) {
+            try {
+                await caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined');
+            }
+            catch {
+                avviso('Voci offline non trovate. Riapri l’app con la rete attiva.');
+                return;
+            }
+        }
+        else
+            avvia();
+        if (!qui && pronta && !tts && !no)
             await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]);
-        const claude = tts && !no ? tts : null;
+        const claude = qui ? VociLocali : tts && !no ? tts : null;
         if (mio !== turno || !claude && !disponibile())
             return;
         if (!claude)
@@ -73,7 +91,8 @@ const VoceStudio = (() => {
             });
         });
     }
-    function ferma() { turno++; parla = false; if (tts)
+    function ferma() { turno++; parla = false; if (typeof VociLocali !== 'undefined')
+        VociLocali.stop(); if (tts)
         tts.stop(); if (disponibile())
         speechSynthesis.cancel(); }
     const LETTERE = 'ABCDEFGH';
