@@ -181,7 +181,7 @@ const FontiStudioDrive = (() => {
             throw nonArrivato(p.nome, errore);
         const pagine = testo || [];
         if (indice)
-            pagine.length = indice.i.pagine;
+            pagine.length = indice.i.pagine || (testo ? testo.length : (await PdfPezzi.pagina(pdf, 1))?.doc.numPages || 0);
         return { pagine, pezzo: pronto ? (n) => PdfPezzi.pagina(pdf, n) : null };
     }
     async function pagineLezione(libro, numeri, errore) {

@@ -1,27 +1,24 @@
 "use strict";
 const PdfPezzi = (() => {
-    const FORMATO = 'imc-pezzi-1', opz = { lim: 9e6 };
+    const FORMATO = 'imc-blocchi-1', opz = { lim: 9e6 };
+    const K = 4096;
+    async function intervalli(byte, chiedi, ko = (_) => { }) {
+        const t = new (await caricaPdfJs()).PDFDataRangeTransport(byte, null);
+        t.requestDataRange = (da, a) => void chiedi(da, Math.min(a, byte)).then(x => t.onDataRange(da, x), ko);
+        return TestoPdf.apri(new Uint8Array(0), { data: undefined, range: t, length: byte, rangeChunkSize: K, disableAutoFetch: true, disableStream: true });
+    }
     const pre = (f) => 'pezzi-' + f.id + '-' + sha256Hex(f.modificato).slice(0, 8);
-    const nomeI = (f) => pre(f) + '.json', nomeP = (f, n) => pre(f) + '.p' + n + '.pdf';
-    let lib = null;
-    const pdfLib = () => lib || (lib = new Promise((ok, ko) => {
-        const W = window;
-        if (W.PDFLib)
-            return ok(W.PDFLib);
-        const s = document.createElement('script');
-        s.src = 'lib/pdf-lib-1.17.1/pdf-lib.min.js';
-        s.onload = () => W.PDFLib ? ok(W.PDFLib) : ko(Error('pdf-lib non disponibile'));
-        s.onerror = () => { lib = null; ko(Error('pdf-lib non caricato')); };
-        document.head.appendChild(s);
-    }));
+    const nomeI = (f) => pre(f) + '.json', nomeB = (f, n) => pre(f) + '.b' + n;
+    const motivo = (e) => String(e?.message || e).slice(0, 120);
     async function leggi(f) {
         const x = (await Drive.cerca(nomeI(f))).find(y => y.name === nomeI(f));
         if (!x)
             return { i: null };
         const i = JSON.parse(await Drive.scaricaTesto(x.id));
-        if (i.formato !== FORMATO || i.id !== f.id || i.modificato !== f.modificato || !Array.isArray(i.pezzi)) {
+        if (i.formato !== FORMATO)
+            return { i: null, file: x.id };
+        if (i.id !== f.id || i.modificato !== f.modificato || !Array.isArray(i.blocchi) || !(i.blocco > 0))
             throw Error('Indice PDF non valido per questa versione');
-        }
         return { i, file: x.id };
     }
     const lavori = new Map();
@@ -33,19 +30,6 @@ const PdfPezzi = (() => {
         lavori.set(k, lavoro);
         return lavoro;
     }
-    async function salva(f, cart, indice, da, a, dati) {
-        const nome = nomeP(f, indice), file = new Blob([dati], { type: 'application/pdf' });
-        const z = { da, a, byte: file.size, id: '' };
-        if (file.size <= opz.lim)
-            z.id = await Drive.carica(nome, cart, file, file.type);
-        else {
-            z.parti = [];
-            for (let i = 0; i < file.size; i += opz.lim) {
-                z.parti.push(await Drive.carica(nome + '.' + i + '.bin', cart, file.slice(i, i + opz.lim), 'application/octet-stream'));
-            }
-        }
-        return z;
-    }
     async function taglia(f, b, nome, riprova) {
         if (IN_ARTEFATTO || !Drive.collegato || b.size <= opz.lim)
             return;
@@ -54,91 +38,73 @@ const PdfPezzi = (() => {
             return;
         try {
             let { i, file } = await leggi(f);
-            if (i?.completo && i.pezzi.every(z => z.id || z.parti?.length))
+            if (i?.completo && i.byte === b.size)
                 return;
             if (nome)
                 avviso('Preparo «' + nome + '» per Claude. Tieni aperta l’app fino alla conferma.');
             localStorage.setItem(k, String(prove + 1));
-            const L = await pdfLib(), src = await L.PDFDocument.load(await b.arrayBuffer(), { ignoreEncryption: true, updateMetadata: false });
-            const N = src.getPageCount(), cart = await Drive.sottocartella('Pezzi');
-            if (!i || i.pagine !== N)
-                i = { formato: FORMATO, id: f.id, modificato: f.modificato, pagine: N, pezzi: [], completo: false };
-            for (const [j, z] of i.pezzi.entries()) {
-                if (z.id || z.parti?.length || z.a !== z.da)
-                    continue;
-                const d = await L.PDFDocument.create();
-                d.addPage((await d.copyPages(src, [z.da - 1]))[0]);
-                i.pezzi[j] = await salva(f, cart, j + 1, z.da, z.a, await d.save());
-                file = await Drive.carica(nomeI(f), cart, JSON.stringify(i), 'application/json', file);
-            }
-            let da = i.pezzi.length ? i.pezzi[i.pezzi.length - 1].a + 1 : 1, per = Math.max(1, Math.floor(opz.lim / (b.size / N) * 0.9));
-            while (da <= N) {
-                const a = Math.min(N, da + per - 1), d = await L.PDFDocument.create();
-                for (const pg of await d.copyPages(src, Array.from({ length: a - da + 1 }, (_, j) => da - 1 + j)))
-                    d.addPage(pg);
-                const by = await d.save();
-                if (by.length > opz.lim && a > da) {
-                    per = Math.max(1, Math.floor((a - da + 1) / 2));
-                    continue;
-                }
-                i.pezzi.push(await salva(f, cart, i.pezzi.length + 1, da, a, by));
-                i.completo = a >= N;
+            const cart = await Drive.sottocartella('Pezzi');
+            if (!i || i.byte !== b.size || i.blocco !== opz.lim)
+                i = { formato: FORMATO, id: f.id, modificato: f.modificato, byte: b.size, blocco: opz.lim, blocchi: [], completo: false };
+            for (let j = i.blocchi.length; j * i.blocco < b.size; j++) {
+                i.blocchi.push(await Drive.carica(nomeB(f, j + 1), cart, b.slice(j * i.blocco, (j + 1) * i.blocco), 'application/octet-stream'));
+                i.completo = (j + 1) * i.blocco >= b.size;
                 file = await Drive.carica(nomeI(f), cart, JSON.stringify(i), 'application/json', file);
                 localStorage.setItem(k, '0');
-                da = a + 1;
-                if (by.length < opz.lim / 2)
-                    per = Math.min(per * 2, N);
+            }
+            if (!i.scheletro) {
+                const sc = await scheletro(b).catch(e => { console.warn('[PdfPezzi] scheletro non calcolato', e); return null; });
+                if (sc) {
+                    i.pagine = sc.pagine;
+                    i.scheletro = { id: await Drive.carica(pre(f) + '.s', cart, new Blob(sc.tratti.map(([c, n]) => b.slice(c * K, (c + n) * K))), 'application/octet-stream'), tratti: sc.tratti };
+                    file = await Drive.carica(nomeI(f), cart, JSON.stringify(i), 'application/json', file);
+                }
             }
             localStorage.removeItem(k);
             if (nome)
                 avviso('PDF di «' + nome + '» pronto anche in Claude, con figure e formule.');
         }
         catch (e) {
-            console.warn('[PdfPezzi] pezzi non preparati', e);
+            Registro.errore('pdf-pezzi', e, 'avviso', ['blocchi per Claude non preparati: ' + (nome || f.id)]);
             if (nome)
-                avviso('Preparazione per Claude interrotta. Riapri «' + nome + '» nella PWA con Drive collegato.', 7000);
+                avviso('Preparazione per Claude interrotta (' + motivo(e) + '). Riapri «' + nome + '» nella PWA con Drive collegato.', 9000);
         }
     }
-    const indici = new Map(), aperti = new Map();
+    async function scheletro(b) {
+        const usati = new Set();
+        const doc = await intervalli(b.size, async (da, a) => {
+            for (let c = Math.floor(da / K); c * K < a; c++)
+                usati.add(c);
+            return new Uint8Array(await b.slice(da, a).arrayBuffer());
+        });
+        const pagine = doc.numPages;
+        try {
+            for (const n of [1, pagine])
+                await doc.getPage(n).catch(() => undefined);
+        }
+        finally {
+            await TestoPdf.chiudi(doc);
+        }
+        const tratti = [];
+        let tot = 0;
+        for (const c of [...usati].sort((x, y) => x - y)) {
+            if ((tot += K) > opz.lim)
+                break;
+            const u = tratti[tratti.length - 1];
+            if (u && u[0] + u[1] === c)
+                u[1]++;
+            else
+                tratti.push([c, 1]);
+        }
+        return { pagine, tratti };
+    }
+    const indici = new Map(), docs = new Map();
     async function versione(p) {
         const id = p.id && !p.id.startsWith('locale-') ? p.id : p.drive;
         if (!id)
             return null;
         const mod = await Drive.api('files/' + id, { query: { fields: 'modifiedTime' } }).then(m => m.modifiedTime, () => undefined) || p.driveModificato;
         return mod ? { id, modificato: mod } : null;
-    }
-    async function scarica(f, z) {
-        if (!Number.isSafeInteger(z.byte) || z.byte <= 0 || z.byte > z.parti.length * opz.lim)
-            throw Error('Dimensione pagina non valida');
-        const dati = new Uint8Array(z.byte);
-        let pos = 0;
-        for (const id of z.parti) {
-            const parte = await PdfCache.prendi(id, undefined, f.modificato);
-            dati.set(parte, pos);
-            pos += parte.length;
-        }
-        if (pos !== z.byte)
-            throw Error('Pagina incompleta');
-        return TestoPdf.apri(dati);
-    }
-    function apri(f, z) {
-        const id = z.id || z.parti[0];
-        let d = aperti.get(id);
-        if (!d) {
-            d = z.id ? PdfCache.prendi(id, undefined, f.modificato).then(x => TestoPdf.apri(x)) : scarica(f, z);
-            d.catch(() => aperti.delete(id));
-            aperti.set(id, d);
-            for (const [k, v] of aperti)
-                if (aperti.size > 2) {
-                    aperti.delete(k);
-                    void v.then(x => TestoPdf.chiudi(x), () => undefined);
-                }
-        }
-        else {
-            aperti.delete(id);
-            aperti.set(id, d);
-        }
-        return d;
     }
     async function indice(p, verificata) {
         const k = (p.drive || p.id || p.nome) + '@' + (p.driveModificato || '');
@@ -148,37 +114,78 @@ const PdfPezzi = (() => {
                 if (!f)
                     return null;
                 const { i } = await leggi(f);
-                return i && Number.isSafeInteger(i.pagine) && i.pagine > 0 ? { f, i } : null;
+                return i?.completo && Number.isSafeInteger(i.byte) && i.byte > 0 && i.blocchi.length === Math.ceil(i.byte / i.blocco) ? { f, i: { ...i, pagine: i.pagine || 0 } } : null;
             }).catch(() => null));
         }
         const x = await indici.get(k);
-        if (!x?.i.completo)
+        if (!x)
             indici.delete(k);
         return x;
+    }
+    async function remoto(f, i) {
+        const vivi = new Map();
+        const blocco = (j) => {
+            let q = vivi.get(j);
+            if (q) {
+                vivi.delete(j);
+                vivi.set(j, q);
+                return q;
+            }
+            q = PdfCache.prendi(i.blocchi[j], undefined, f.modificato);
+            q.catch(() => vivi.delete(j));
+            vivi.set(j, q);
+            for (const v of vivi.keys())
+                if (vivi.size > 3)
+                    vivi.delete(v);
+            return q;
+        };
+        const dove = new Map();
+        let pos = 0;
+        for (const [c, n] of i.scheletro?.tratti || [])
+            for (let x = 0; x < n; x++, pos += K)
+                dove.set(c + x, pos);
+        const sch = i.scheletro ? await PdfCache.prendi(i.scheletro.id, undefined, f.modificato).catch(() => null) : null;
+        const d = intervalli(i.byte, async (da, a) => {
+            const out = new Uint8Array(a - da), c0 = Math.floor(da / K), c1 = Math.floor((a - 1) / K);
+            if (sch && Array.from({ length: c1 - c0 + 1 }, (_, x) => dove.get(c0 + x)).every(v => v !== undefined && v < sch.length)) {
+                for (let c = c0; c <= c1; c++) {
+                    const s0 = Math.max(da, c * K), e0 = Math.min(a, (c + 1) * K), p = dove.get(c);
+                    out.set(sch.subarray(p + s0 - c * K, p + e0 - c * K), s0 - da);
+                }
+                return out;
+            }
+            const j0 = Math.floor(da / i.blocco), j1 = Math.floor((a - 1) / i.blocco);
+            const bs = await Promise.all(Array.from({ length: j1 - j0 + 1 }, (_, k) => blocco(j0 + k)));
+            bs.forEach((by, k) => { const base = (j0 + k) * i.blocco, s0 = Math.max(da, base), e0 = Math.min(a, base + by.length); out.set(by.subarray(s0 - base, e0 - base), s0 - da); });
+            return out;
+        }, e => { console.warn('[PdfPezzi] blocco non arrivato', e); docs.delete(f.id + '@' + f.modificato); void d.then(x => TestoPdf.chiudi(x), () => undefined); });
+        return d;
     }
     async function pagina(p, n) {
         const x = await indice(p);
         if (!x)
             return null;
-        const ps = x.i.pezzi, j = ps.findIndex(z => z.da <= n && n <= z.a), z = ps[j];
-        if (!z || (!z.id && !z.parti?.length))
-            return null;
-        const dopo = ps[j + 1];
-        if (dopo && dopo.id && n >= z.a - 2)
-            void PdfCache.prendi(dopo.id, undefined, x.f.modificato).catch(() => undefined);
+        const k = x.f.id + '@' + x.f.modificato;
+        let d = docs.get(k);
+        if (!d) {
+            d = remoto(x.f, x.i);
+            d.catch(() => docs.delete(k));
+            docs.set(k, d);
+        }
         try {
-            return { doc: await apri(x.f, z), n: n - z.da + 1 };
+            const doc = await d;
+            return n >= 1 && n <= doc.numPages ? { doc, n } : null;
         }
         catch (e) {
-            console.warn('[PdfPezzi] pezzo non arrivato', e);
+            console.warn('[PdfPezzi] PDF a blocchi non aperto', e);
             return null;
         }
     }
     function chiudi() {
         indici.clear();
-        for (const v of aperti.values())
+        for (const v of docs.values())
             void v.then(x => TestoPdf.chiudi(x), () => undefined);
-        aperti.clear();
+        docs.clear();
     }
     return { prepara, pagina, indice, chiudi, opz };
 })();

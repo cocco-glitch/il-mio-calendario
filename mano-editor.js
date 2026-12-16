@@ -1310,10 +1310,10 @@ async function immagineLettore(doc, n, soloFigure = false) {
     if (soloFigure) {
         const ops = (await caricaPdfJs()).OPS;
         const pagina = await doc.getPage(n);
-        const grafica = new Set([ops.paintImageXObject, ops.paintInlineImageXObject, ops.paintImageMaskXObject,
-            ops.paintImageXObjectRepeat, ops.paintImageMaskXObjectRepeat, ops.paintInlineImageXObjectGroup,
-            ops.paintImageMaskXObjectGroup, ops.constructPath, ops.shadingFill]);
-        if (!(await pagina.getOperatorList()).fnArray.some((op) => grafica.has(op)))
+        const img = new Set([ops.paintImageXObject, ops.paintInlineImageXObject, ops.paintImageMaskXObject,
+            ops.paintImageXObjectRepeat, ops.paintImageMaskXObjectRepeat, ops.paintInlineImageXObjectGroup, ops.paintImageMaskXObjectGroup]);
+        const fn = (await pagina.getOperatorList()).fnArray;
+        if (!fn.some(op => img.has(op)) && fn.filter(op => op === ops.constructPath || op === ops.shadingFill).length < 20)
             return null;
     }
     return (await paginaInImmagine(doc, n)).s;

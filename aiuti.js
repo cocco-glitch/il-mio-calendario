@@ -125,7 +125,7 @@ const Aiuti = (() => {
     }
     const NOVITA = [
         ['2026-12-16', 'Tutorial in «?». Tocca Wind in chat per animarlo.', ['mascotte']],
-        ['2026-12-16', 'La PWA divide i PDF oltre 10 MB su Drive. In Claude Wind vede figure e scansioni.', ['bibleggi', 'mascotte']],
+        ['2026-12-16', 'In Claude i PDF oltre 10 MB si aprono interi, anche difettosi; Wind vede le figure. Google scaduto: basta un tocco.', ['bibleggi', 'mascotte']],
         ['2026-12-16', 'Ascolta: con 🔊 Wind legge lezione, quiz e flashcard (in Claude con la voce di Claude); tocchi la risposta e senti l\'esito.', ['ascolta', 'lezione']],
         ['2026-12-16', '«Prepara la giornata» da Piano, libro o Crea riunisce quiz e flashcard per giorni o argomenti. «Dip» e «Offloading» aprono le flashcard del giorno.', ['giornata', 'giornatascelta', 'pianoaltro']],
         ['2026-12-16', 'Nel piano, dopo la lettura, ⋯ apre la lezione. I minuti contano nel ritmo del piano.', ['pianoazioni']],

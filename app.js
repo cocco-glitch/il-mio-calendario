@@ -2342,15 +2342,13 @@ const Drive = (() => {
     function cambia(s, msg = '') { if (stato.sync === s && stato.messaggio === msg)
         return; stato.sync = s; stato.messaggio = msg; if (s === 'ok')
         serveAccesso = false; ascoltatori.forEach(f => f()); }
+    const js = {};
     function script(src) {
-        return new Promise((ok, ko) => {
-            if (document.querySelector('script[src="' + src + '"]'))
-                return ok();
+        return js[src] = js[src] || new Promise((ok, ko) => {
             const s = document.createElement('script');
             s.src = src;
-            s.async = true;
-            s.onload = () => ok();
-            s.onerror = () => ko(new Error('Impossibile caricare ' + src));
+            s.onload = ok;
+            s.onerror = () => ko(Error('Impossibile caricare ' + src));
             document.head.appendChild(s);
         });
     }
@@ -2734,12 +2732,20 @@ const Drive = (() => {
             cambia('attesa');
         timerSync = window.setTimeout(() => sincronizza(false), 3000);
     }
+    let prova = 0;
+    function tocca() {
+        if (stato.email && Date.now() > prova && !(token && Date.now() < scadenzaToken)) {
+            prova = Date.now() + 3e4;
+            accedi(false).then(r => { r && sincronizza(false); });
+        }
+    }
     function precarica() {
         if (IN_ARTEFATTO)
             return;
         script('https://accounts.google.com/gsi/client').then(() => {
             if (!client)
                 client = google.accounts.oauth2.initTokenClient({ client_id: G_CLIENT_ID, scope: G_SCOPE, callback: () => { } });
+            document.addEventListener('pointerdown', tocca, true);
         }).catch(() => { });
     }
     function login() {
@@ -16075,9 +16081,6 @@ const Ascolta = {
     ferma() { if (typeof VoceStudio !== 'undefined')
         VoceStudio.ferma(); },
 };
-if (typeof setTimeout === 'function' && typeof claudeRuntime === 'function')
-    setTimeout(() => { const c = claudeRuntime(); if (c)
-        void c.use('tts').catch(() => null); }, 2000);
 function caricaFontiStudio() {
     return Promise.all([caricaChunk('fonti-studio.js', () => typeof FontiStudioUI !== 'undefined'), caricaChunk('mappa-libro.js', () => typeof MappaLibro !== 'undefined')]).then(() => undefined);
 }
@@ -17597,10 +17600,10 @@ const TestoPdf = (() => {
             return righe(items).join('\n');
         return items.map(x => x.str || '').join(' ');
     }
-    async function apri(dati) {
+    async function apri(dati, o) {
         const L = await caricaPdfJs();
         const data = dati instanceof Uint8Array ? dati : new Uint8Array(dati instanceof ArrayBuffer ? dati : await dati.arrayBuffer());
-        return L.getDocument({ data, isEvalSupported: false }).promise;
+        return L.getDocument({ data, ...o, isEvalSupported: false }).promise;
     }
     async function chiudi(doc) {
         try {
@@ -18736,7 +18739,7 @@ function mascotteAccesa() {
     catch (_) { }
     return v === '1' || (v !== '0' && (!navigator.webdriver || !!window.__mascotteAuto));
 }
-const BUILD = 'mxqarjax';
+const BUILD = 'mxqejyvy';
 const VERSIONE = '0.90.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
