@@ -2400,7 +2400,7 @@ const Drive = (() => {
         const t = await tokenValido(false);
         if (!t)
             throw new Error('NOLOGIN');
-        const r = await fetch(u.toString(), { signal: opz.body ? undefined : AbortSignal.timeout?.(45e3), ...opz, headers: { ...(opz.headers || {}), Authorization: 'Bearer ' + t } });
+        const r = await fetch(u.toString(), { signal: opz.body || u.searchParams.has('alt') || u.pathname.endsWith('/export') ? undefined : AbortSignal.timeout?.(45e3), ...opz, headers: { ...(opz.headers || {}), Authorization: 'Bearer ' + t } });
         if (r.status === 401)
             token = '';
         return r;
@@ -18718,7 +18718,7 @@ function mascotteAccesa() {
     catch (_) { }
     return v === '1' || (v !== '0' && (!navigator.webdriver || !!window.__mascotteAuto));
 }
-const BUILD = 'mxpztix2';
+const BUILD = 'mxq17h6k';
 const VERSIONE = '0.90.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
