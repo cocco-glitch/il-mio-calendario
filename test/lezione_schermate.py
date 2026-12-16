@@ -106,6 +106,9 @@ with sync_playwright() as pw:
     pg.locator('.lz-livelli button', has_text='Dettagliato').click()
     pg.wait_for_function("() => document.querySelector('.lz-testo').textContent.startsWith('DETTAGLIATO') && document.querySelector('.lz-testo .linguetta')", timeout=5000)
     ok('in modo approfondito' in pg.evaluate("window.__chiamate[window.__chiamate.length - 1].p"), 'livello Dettagliato: nuova chiamata con le istruzioni del livello')
+    pd = pg.evaluate("window.__chiamate[window.__chiamate.length - 1].p")
+    ok('il meccanismo' in pd and 'casi limite' in pd and 'se le pagine dicono poco' in pd,
+       '24 (voce 128, banco R2: Dettagliato lungo come Medio, «troppo» sul materiale scarno): chiede perché, casi limite e collegamenti, e di non allungare se le pagine dicono poco')
     n = pg.evaluate("window.__chiamate.length")
     pg.locator('.lz-livelli button', has_text='Medio').click()
     ok(not pg.locator('.lz-testo').inner_text().startswith('DETTAGLIATO') and pg.evaluate("window.__chiamate.length") == n, 'ritorno a Medio: testo già salvato, nessuna chiamata')

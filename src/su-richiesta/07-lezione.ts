@@ -78,7 +78,8 @@ const Lezione = (() => {
   const ISTR: Record<LivelloLezione, string> = {
     breve: 'in modo semplice: parole di tutti i giorni, un esempio concreto, 3-4 paragrafi brevi; chiudi con un paragrafo «Qui lascio fuori: …» che dice cosa semplifichi',
     media: 'in 4-6 paragrafi, con il ragionamento passo passo',
-    dettagliata: 'in modo approfondito: meccanismi, eccezioni e collegamenti tra le pagine, 6-9 paragrafi',
+    // 24 (banco R2: Dettagliato lungo come Medio, «troppo» sul materiale scarno): diverso nel contenuto, non nelle parole
+    dettagliata: 'in modo approfondito, 6-9 paragrafi: per ogni passaggio il perché (il meccanismo), le eccezioni o i casi limite e i collegamenti con gli altri concetti delle pagine, cioè quello che una spiegazione di base salta; se le pagine dicono poco, resta più breve invece di ripetere',
   };
   const NOMI: Record<LivelloLezione, string> = { breve: 'Semplice', media: 'Medio', dettagliata: 'Dettagliato' };
   const CIT = /\[(pp?)\.\s*([0-9ivxlcdm]+)(?:\s*[-–]\s*([0-9ivxlcdm]+))?\]/gi;
@@ -130,12 +131,18 @@ const Lezione = (() => {
     }).sort((a, b) => a.pagine[0] - b.pagine[0]);
   }
   /** Senza concetti dell'unità: una chiamata sola (JSON) divide le pagine; le pagine che Claude inventa si scartano. */
+  /** 22 (banco R2: sui libri densi «troppo accorpata» 8/8 col tetto fisso 2-8): quanti concetti dipende dal testo, ~1 ogni 500 parole
+   *  o ogni 2,5 pagine (slide e dispense dicono molto in poche parole), tra 2 e 16. Regola sulla quantità di testo, non sul libro. */
+  const quanti = (t: PagLz[]) => {
+    const n = Math.max(t.length / 2.5, t.reduce((a, p) => a + p.testo.split(/\s+/).filter(Boolean).length, 0) / 500), z = Math.min(16, Math.max(3, Math.ceil(n * 1.2))), a = Math.min(z, Math.max(2, Math.round(n * .8)));
+    return a === z ? String(a) : a + '-' + z;
+  };
   async function dividiAI(t: PagLz[]): Promise<{ concetto: string; pagine: number[] }[]> {
-    const da = new Map(t.map(p => [p.s.toLowerCase(), p.n])), max = Math.max(800, Math.min(3500, Math.floor(60000 / t.length)));
-    const r = await IA.chiedi([{ role: 'user', content: 'Dividi queste pagine in 2-8 concetti da spiegare uno per schermata, nell\'ordine in cui il libro li tratta. '
+    const da = new Map(t.map(p => [p.s.toLowerCase(), p.n])), max = Math.max(800, Math.min(5000, Math.floor(100000 / t.length)));   // 22: le pagine dense non si tagliano a 3.000 battute
+    const r = await IA.chiedi([{ role: 'user', content: 'Dividi queste pagine in ' + quanti(t) + ' concetti da spiegare uno per schermata, nell\'ordine in cui il libro li tratta. '
       + 'Per ogni concetto: un titolo breve nella lingua delle pagine e le pagine che lo trattano, con le etichette tra [p. …]. '
       + 'Solo JSON: {"concetti":[{"titolo":"…","pagine":["…"]}]}\n\n' + pagineTesto(t, max) }], 'genera', { livello: livelloAI('spiega'), tronca: false });
-    const out = lista(ogg(r.j)?.concetti).map(ogg).filter(c => c && str(c.titolo).trim()).slice(0, 8).map(c => {
+    const out = lista(ogg(r.j)?.concetti).map(ogg).filter(c => c && str(c.titolo).trim()).slice(0, 16).map(c => {
       // R2: "36", "p. 36", "[p. 36]", "[pp. 36–38]", "36-38" (il prompt chiede le etichette tra [p. …]: senza questo, tutte le pagine)
       const p = lista(c!.pagine).flatMap(x => { const s = String(x).replace(/[[\]]/g, '').trim().replace(/^p+\.\s*/i, '').toLowerCase(), [a, z] = s.split(/\s*[-–]\s*/),
         n = da.get(s) || da.get(a), m = da.get(s) || (z ? da.get(z) : n); return n && m && m >= n ? Array.from({ length: m - n + 1 }, (_, i) => n + i) : []; });
