@@ -8,6 +8,11 @@ gli ingressi. Build vera dell'artefatto (dist-artefatto/, rifatta qui) in Chromi
     «Quiz su questa pagina», che resta raggiungibile da «Quiz su più pagine…»). La scheda propone le pagine da quella aperta a +4 (fino alla
     fine del PDF); «Inizia» apre la lezione sul libro giusto. L'azione AI `lezione` apre la stessa scheda già compilata.
 - C tutorial: voce «lezione» in ELENCO (aiuti.js) che dice del tocco prolungato.
+Interventi di allineamento 11–13 (16/12, approvati dall'utente):
+- 12 chiusa la lezione, il tasto di Studia dice «Riprendi la lezione · N di M»;
+- 13 matrice della padronanza: «A lezione» solo sui concetti deboli, apre la lezione della scheda sul concetto; senza pagine
+    confermate lo dice a parole;
+- 11 menu ⋯ del lettore: «Lezione con Wind · pp. 2–3» (pagina aperta → +4, fine del PDF), anche con Wind spenta.
 Pagine di due materie e due lingue (fisiologia IT, economics EN). Servizi simulati al confine: Drive (cerca, scaricaTesto, api),
 PdfCache.prendi (il PDF non arriva), Banca.scheda (focus della scheda), sample del visore. Uso: python3 test/lezione_ingressi.py"""
 import os, json, subprocess, hashlib
@@ -69,8 +74,8 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Controlla queste pagine', exact=True).click()
     pg.get_by_role('button', name='Conferma queste pagine', exact=True).click()
     pg.wait_for_function("() => document.querySelector('[aria-label=\"Pagina PDF corrente\"]')?.textContent.startsWith('1 · ')")
-    tasto = pg.get_by_role('button', name='Lezione con Wind', exact=True)
-    ok(tasto.count() == 1 and tasto.is_visible(), 'A «Studia» ha il tasto «Lezione con Wind»')
+    tasto = pg.locator('.fonti-contesto .lz-entra')
+    ok(tasto.count() == 1 and tasto.is_visible() and tasto.inner_text().strip() == 'Lezione con Wind', 'A «Studia» ha il tasto «Lezione con Wind» (nessuna lezione ancora)')
     ok(pg.evaluate("() => { const v = [...document.querySelectorAll('.fonti-contesto button')].map(b => b.textContent.trim()); return v.indexOf('Lezione con Wind') === v.indexOf('Verifica quello che hai studiato') + 1; }"),
        'A il tasto sta subito dopo «Verifica quello che hai studiato»')
     ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'A 360 px: niente scorrimento orizzontale')
@@ -97,6 +102,11 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Avanti', exact=True).click()
     pg.wait_for_function("() => (Lezione.tutte().find(x => x.voce === 'C-3.1.1-1') || {}).pos === 1")
     pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog.visore[open] .lz-testo')")
+    # intervento 12: chiusa la lezione, il tasto dice dove riprende
+    pg.wait_for_function("() => document.querySelector('.fonti-contesto .lz-entra')?.textContent.trim() === 'Riprendi la lezione · 2 di 2'", timeout=5000)
+    ok(True, 'A 12 chiusa la lezione, il tasto diventa «Riprendi la lezione · 2 di 2»')
+    if os.environ.get('FOTO5'): tasto.scroll_into_view_if_needed(); pg.screenshot(path=os.environ['FOTO5'])
+    ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'A 12 360 px: niente scorrimento orizzontale col testo lungo')
     tasto.dispatch_event('contextmenu'); pg.wait_for_selector('.lungo-menu .lungo-voce')
     pg.wait_for_function(FINESTRA); pg.locator('.lungo-menu .lungo-voce', has_text='Ricomincia dal primo concetto').click()
     pg.wait_for_selector('dialog.visore[open] .lz-testo', timeout=15000)
@@ -107,7 +117,36 @@ with sync_playwright() as p:
     tasto.click(); pg.wait_for_selector('dialog.visore[open] .lz-testo', timeout=15000)
     ok(pg.evaluate("Lezione.tutte().filter(x => x.voce === 'C-3.1.1-1').length") == 1, 'A tocco: riprende la stessa lezione, nessun doppione')
     pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog.visore[open] .lz-testo')")
+    pg.wait_for_function("() => document.querySelector('.fonti-contesto .lz-entra')?.textContent.trim() === 'Riprendi la lezione · 1 di 2'", timeout=5000)
+    ok(True, 'A 12 dopo «Ricomincia» il tasto dice «Riprendi la lezione · 1 di 2»')
     pg.get_by_role('button', name='Chiudi', exact=True).click()
+
+    # ---------- D. intervento 13: matrice della padronanza, concetto debole → «Lezione» sul suo concetto ----------
+    pg.evaluate("""async () => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); await caricaMotoreStudio(); const sk = 'C-3.1.1-1', e = 'market equilibrium';
+      Stato.salva(Concetti.aggiorna(undefined, { id: 'mem-lz-13', chiave: Concetti.chiave(sk, e), sk, etichetta: e, ripiego: false, nEt: 2 }, [{ ok: false }, { ok: false }, { ok: false }], ymd(new Date())), true);
+      UI.studioVista = 'statistiche'; vai('studio'); }""")
+    pg.wait_for_function("() => !!document.querySelector('.pad-sezione .pad-scheda')", timeout=15000)
+    # nuovo aspetto dei Progressi: la padronanza è in un riquadro piegato (pr-piega); si apre toccandone il titolo, come l'utente
+    pg.wait_for_function("() => !!document.querySelector('.pagina.pr-pilota details.pr-piega .pad-sezione')", timeout=15000)
+    pg.locator('details.pr-piega:has(.pad-sezione) > summary').click()
+    pg.locator('.pad-scheda').filter(has_text=pg.evaluate("trovaScheda('C-3.1.1-1').s.titolo")).first.locator('summary').click()
+    bt = pg.get_by_role('button', name='A lezione con Wind su market equilibrium', exact=True)
+    bt.wait_for(timeout=15000)
+    ok(pg.get_by_role('button', name='A lezione con Wind su potenziale di riposo della membrana (neuroni, -70 mV)', exact=True).count() == 0,
+       'D 13 il tasto «A lezione» c\'è solo sui concetti deboli (non sui non verificati)')
+    ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'D 13 360 px: niente scorrimento orizzontale nella matrice')
+    if os.environ.get('FOTO3'): bt.scroll_into_view_if_needed(); pg.screenshot(path=os.environ['FOTO3'])
+    bt.click()
+    pg.wait_for_selector('dialog.visore[open] .lz-testo', timeout=15000)
+    pg.wait_for_function("() => (Lezione.tutte().find(x => x.voce === 'C-3.1.1-1') || {}).pos === 1", timeout=5000)
+    ok(pg.evaluate("Lezione.tutte().filter(x => x.voce === 'C-3.1.1-1').length") == 1 and 'market equilibrium' in pg.locator('dialog.visore[open]').last.inner_text(),
+       'D 13 apre la lezione della scheda (pagine di «Studia») sul concetto debole, nessun doppione')
+    pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog.visore[open] .lz-testo')")
+    # senza pagine confermate in «Studia» lo dice a parole, nessuna lezione nuova
+    n = pg.evaluate("Lezione.tutte().length")
+    pg.evaluate("() => Lezione.perConcetto({ id: 'sk-senza-pagine', titolo: 'Scheda senza pagine' }, 'qualcosa', '')")
+    pg.wait_for_function("() => /Scegli prima le pagine di questa scheda/.test(document.body.textContent)", timeout=5000)
+    ok(pg.evaluate("Lezione.tutte().length") == n, 'D 13 scheda senza pagine confermate: lo dice a parole («Scegli prima le pagine…»), nessuna lezione creata')
 
     # ---------- B. lettore: Wind tenuto premuto → «Lezione con Wind da qui» ----------
     pg.evaluate("async () => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); await caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'); const l = Stato.prendi(FontiStudio.idLibro('Chimica', 'Guyton')); void Lettore.apri(l, l.pdf[0], 2); }")
@@ -138,6 +177,17 @@ with sync_playwright() as p:
        'B azione AI «lezione» {da: 1, a: 2}: la stessa scheda già compilata, parte solo con «Inizia»')
     ok(pg.evaluate("window.__lz.length") == 1, 'B l\'azione AI non avvia la lezione da sola')
     ok(pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), 'B 360 px: niente scorrimento orizzontale')
+    # intervento 11: menu ⋯ del lettore, anche con Wind spenta
+    pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog.visore[open] .masc-chat')")
+    pg.evaluate("() => localStorage.setItem('imc-mascotte', '0')")
+    pg.locator('dialog.visore[open]').last.get_by_role('button', name='Azioni del lettore').click()
+    voce = pg.get_by_role('menuitem', name='Lezione con Wind · pp. 2–3', exact=True)
+    if os.environ.get('FOTO4'): voce.wait_for(); pg.wait_for_function("() => getComputedStyle(document.querySelector('.tendina-menu')).opacity === '1'"); pg.screenshot(path=os.environ['FOTO4'])
+    ok(voce.count() == 1, 'B 11 menu ⋯ del lettore: «Lezione con Wind · pp. 2–3» (%s)' % pg.get_by_role('menuitem').all_inner_texts())
+    voce.click()
+    pg.wait_for_function("() => window.__lz.length === 2", timeout=5000)
+    a = pg.evaluate("window.__lz[1]")
+    ok(a[0] == pg.evaluate("FontiStudio.idLibro('Chimica', 'Guyton')") and a[1] == [2, 3], 'B 11 la voce apre la lezione sul libro, pagine 2–3 (%s)' % a[:2])
 
     # ---------- C. tutorial ----------
     t = pg.evaluate("async () => { await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); return (Aiuti.ELENCO || []).find(x => x.id === 'lezione') || null; }")

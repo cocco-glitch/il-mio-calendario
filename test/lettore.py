@@ -56,7 +56,8 @@ with sync_playwright() as p:
         ok(not pg.evaluate(barra), 'la barra del lettore non scorre di lato')
         pg.locator('button[aria-label="Azioni del lettore"]').click()
         voci = [v.strip() for v in pg.locator('.tendina-menu button').all_inner_texts()]
-        ok(len(voci) == 6 and 'Indice' in voci and 'Leggi con l’OCR' in voci, 'la tendina ha le 6 azioni (%s)' % voci)
+        # 16/12 intervento 11: + «Lezione con Wind · pp. …» (libro della Biblioteca: dalla pagina aperta a +4, qui pagina 3 di 6)
+        ok(len(voci) == 7 and 'Indice' in voci and 'Leggi con l’OCR' in voci and 'Lezione con Wind · pp. 3–6' in voci, 'la tendina ha le 7 azioni (%s)' % voci)
         pg.locator('.tendina-menu button', has_text='Indice').click()
         pg.locator('.lettore-lato button', has_text='Il DNA').click()
         pg.wait_for_function("() => document.querySelector('.pdf-num').textContent.startsWith('5 / 6')")

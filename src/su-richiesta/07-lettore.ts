@@ -118,6 +118,9 @@ const Lettore = (() => {
           { testo: zoom > 1 ? 'Torna alla larghezza' : 'Ingrandisci', azione: () => { zoom = zoom > 1 ? 1 : 2; void mostra(); } },
           ...document.fullscreenEnabled ? [{ testo: document.fullscreenElement ? 'Esci dallo schermo intero' : 'Schermo intero', azione: intero }] : [],   // K-15: non su iPhone
           ...doc ? [{ testo: 'Leggi con l’OCR', azione: () => void ocr() }] : [],
+          // intervento 11 (16/12): lezione con Wind dalla pagina aperta a +4, anche con Wind spenta (stesse pagine della sua scheda)
+          ...l && l.id ? [((id: string, da: number, a: number) => ({ testo: 'Lezione con Wind · ' + (a > da ? 'pp. ' + da + '–' + a : 'p. ' + da), azione: () => void caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')
+            .then(() => Lezione.apri(id, Array.from({ length: a - da + 1 }, (_, i) => da + i))) }))(l.id, p + offset, Math.min(p + 4, N) + offset)] : [],
         ], 'Azioni del lettore'),
       ]);
       tasti = e => { if ((e.target as HTMLElement).tagName === 'INPUT' || document.querySelector('.foglio-sfondo, dialog.dialogo-sfondo[open], .lungo-sfondo')) return; if (e.key === 'ArrowRight' || e.key === 'PageDown') vai(p + 1); if (e.key === 'ArrowLeft' || e.key === 'PageUp') vai(p - 1); };

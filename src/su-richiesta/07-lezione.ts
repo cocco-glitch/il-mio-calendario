@@ -390,14 +390,15 @@ const Lezione = (() => {
 
   /** Apre la lezione su pagine PDF assolute di un libro (riprende quella esistente). `concetti` = quelli dell'unità del piano (0 token). */
   /** L4: `livello` (tieni premuto sul tasto) vale per la lezione e diventa il preferito della materia, come il selettore; `inizio` torna al primo concetto. */
-  async function apri(libroId: string, pag: number[], o: { titolo?: string; concetti?: string[]; voce?: string; livello?: LivelloLezione; inizio?: boolean } = {}): Promise<void> {
+  type OpzApri = { titolo?: string; concetti?: string[]; voce?: string; livello?: LivelloLezione; inizio?: boolean; /** 13: parte da questo concetto */ concetto?: string; /** 12: Studia aggiorna il tasto */ alChiudi?: () => void };
+  async function apri(libroId: string, pag: number[], o: OpzApri = {}): Promise<void> {
     const lib = Stato.prendi<LibroRec>(libroId);
     if (!lib) { avviso('Libro non trovato nella Biblioteca.'); return; }
     const lz = nuova({ fileId: libroId, pagine: pag, titolo: o.titolo || lib.nome, materia: lib.materia, voce: o.voce, livello: o.livello || preferito(lib.materia) });
     if (o.livello) { lz.livello = o.livello; MemoriaIA.nota('spiegazioni', 'livello', chiaveMat(lib.materia), o.livello); }
     if (o.inizio) lz.pos = 0;
     if (o.livello || o.inizio) void salva(lz);
-    const v = visore('Lezione · ' + lz.titolo), st = h('p', { role: 'status' }, 'Leggo le pagine…');
+    const v = visore('Lezione · ' + lz.titolo, o.alChiudi), st = h('p', { role: 'status' }, 'Leggo le pagine…');
     v.corpo.append(st);
     try {
       await Promise.all([caricaMotoreStudio(), caricaFontiStudio()]);
@@ -408,6 +409,8 @@ const Lezione = (() => {
         const parti = o.concetti && o.concetti.length ? dividi(t, o.concetti) : await dividiAI(t);
         lz.schermate = parti.map(x => ({ concetto: x.concetto, pagine: x.pagine, testo: '', livello: lz.livello, domande: [] })); lz.pos = 0; void salva(lz);
       }
+      const k = o.concetto ? lz.schermate.findIndex(s => Concetti.slug(s.concetto) === Concetti.slug(o.concetto!)) : -1;
+      if (k >= 0 && k !== lz.pos) { lz.pos = k; void salva(lz); }
       st.remove(); mostra(v, lz, lib, t);
     } catch (e) {
       st.textContent = 'Non riesco a preparare la lezione: ' + errore(e) + '.';
@@ -417,11 +420,20 @@ const Lezione = (() => {
 
   /** L4 (D5): dalle pagine confermate di «Studia» (file + pagina del file) ai numeri del libro (parti divise: segmentoDa); i concetti
    *  sono il `focus` della scheda nella banca (0 token per dividere), la lezione è legata alla scheda (padronanza). */
-  async function daStudia(l: LibroRec, pag: { file: string; pagina: number }[], s: SchedaS, focus?: string, o: { livello?: LivelloLezione; inizio?: boolean } = {}): Promise<void> {
-    const n = pag.map(p => ((l.pdf.find(f => f.nome === p.file) || {}).segmentoDa || 1) - 1 + p.pagina);
+  async function daStudia(l: LibroRec, n: number[], s: SchedaS, focus?: string, o: OpzApri = {}): Promise<void> {
     await caricaMotoreStudio();   // Concetti.etichette: la stessa lettura del focus della padronanza («A, B (x, y)» = 2 concetti)
     return apri(l.id, n, { titolo: s.titolo, voce: s.id, concetti: Concetti.etichette(focus || ''), ...o });
   }
 
-  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, dividi, domandeDa, apri, daStudia };
+  /** Intervento 13 (16/12): dalla padronanza, la lezione della scheda sulle pagine confermate in «Studia», aperta sul concetto debole. */
+  async function perConcetto(s: SchedaS, concetto: string, focus?: string): Promise<void> {
+    await caricaFontiStudio();
+    const q = { chiave: s.id, titolo: s.titolo }, quando = (l: LibroRec) => l.lettureStudio?.[s.id]?.quando || 0;
+    const l = Stato.tutti<LibroRec>('libro').filter(x => !x.deleted && FontiStudio.risolvi(x, q).stato === 'confermato').sort((a, b) => quando(b) - quando(a))[0];
+    if (!l) { avviso('Scegli prima le pagine di questa scheda in «Studia»: la lezione usa quelle.', 6000); return; }
+    const r = FontiStudio.risolvi(l, q);
+    return daStudia(l, FontiStudio.numeri(l, r.intervalli), s, focus, { concetto });
+  }
+
+  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, dividi, domandeDa, apri, daStudia, perConcetto };
 })();
