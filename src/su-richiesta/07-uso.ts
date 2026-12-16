@@ -2,7 +2,7 @@
 // 07-uso.ts — R6a (16/12/2026): registro d'uso degli strumenti di studio, base del piano calibrato (R6).
 // Scheda e decisioni dell'utente: docs/scouting/2026-12-16-registro-uso.md (C ibrido, inattività 3 min, 12 mesi poi
 // riassunto per settimana, solo trasparenza). Registra SOLO gli strumenti che non lasciano già traccia (lezione, lettore,
-// mappe, penna, ascolto, lezione in aula registrata, riascolto della registrazione); quiz, carte, verifiche, simulazioni, pre-test e timer si leggono dai loro record (niente doppioni).
+// mappe, penna, ascolto, lezione in aula registrata, riascolto della registrazione, foto della pagina nel quiz, «foto» e «foto-apri»: solo aperture); quiz, carte, verifiche, simulazioni, pre-test e timer si leggono dai loro record (niente doppioni).
 // Niente testo dell'utente: codici di strumento, id di record e numeri. Un record per giorno e per dispositivo
 // («uso-AAAA-MM-GG-<dispositivo>»): due dispositivi non si sovrascrivono mai alla sincronizzazione.
 // Tempo attivo: conta solo a pagina visibile, sullo strumento aperto più in alto, fino a 3 min dall'ultimo tocco o scorrimento

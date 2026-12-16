@@ -107,6 +107,12 @@ with sync_playwright() as pw:
         except Exception: ap = False
         ok(ap, 'IT: il tocco apre il lettore alla pagina 3')
         ok(pg.evaluate("() => [...document.querySelectorAll('dialog.visore')].some(v => v.open && (v.dataset.titolo || '').includes('scheda'))"), 'IT: sotto il lettore il quiz resta aperto')
+        # allineamento 1 (16/12): registro d'uso R6a, solo aperture e id della domanda (niente testo)
+        pg.wait_for_function("() => typeof Uso !== 'undefined'", timeout=5000); pg.evaluate("() => Uso.salva()")
+        righe = pg.evaluate("() => Stato.tutti('uso').filter(r => !r.deleted).flatMap(r => r.l).filter(x => x[0] === 'foto' || x[0] === 'foto-apri')")
+        ok(any(x[0] == 'foto' and x[4] == 1 for x in righe), 'registro d\'uso: foto mostrata una volta (%s)' % righe)
+        ok(any(x[0] == 'foto-apri' and x[4] == 1 for x in righe), 'registro d\'uso: foto toccata una volta')
+        ok(all(x[1] == 'qf1' for x in righe), 'registro d\'uso: la chiave è l\'id della domanda, nessun testo')
 
     # 2. inglese, pagina 2
     _, c = caso(dom('qf2', 'What does the central limit theorem give?', 'The central limit theorem gives an approximately normal sampling distribution for the mean.', '2', 'stat.pdf'))

@@ -78,6 +78,9 @@ const QuizFoto = (() => {
     return out.slice(0, 5);
   }
   const chunk = (n: string, ok: () => boolean) => caricaChunk(n, ok).then(() => true, () => false);
+  /** Allineamento 1 (16/12, D2): registro d'uso R6a, solo aperture e mai testo: «foto» mostrata (una volta per domanda), «foto-apri»
+   *  toccata (il tempo sulla pagina lo conta già il lettore, «let»). Serve a decidere il riepilogo «Pagine da rivedere». */
+  const uso = (s: string, k: string) => void chunk('uso.js', () => typeof Uso !== 'undefined').then(ok => { if (ok) Uso.a(s, k, undefined, () => null); });
   /** La foto della domanda, o null (libro o PDF assente, citazione non ritrovata). */
   async function foto(d: DomB): Promise<HTMLElement | null> {
     const x = libroDi(d), c = chiavi(d); if (!x || !c) return null;
@@ -91,7 +94,7 @@ const QuizFoto = (() => {
       if (dida) { const fa = await PaginaLibro.fascia(pg, dida); if (fa) { ab = [fa[0], Math.min(1, Math.max(fa[1], (p.r.y + 8) / H))]; lr = [0, 1]; ev = []; } }
       const u = await PaginaLibro.immagine(x.lib, n); if (!u) return null;
       const img = await PaginaLibro.ritaglia(u, ab, lr), alto = ab[1] - ab[0], largo = lr[1] - lr[0];
-      const apri = () => { const sg = PaginaLibro.segmento(x.lib, n); if (sg) void chunk('lettore.js', () => typeof Lettore !== 'undefined').then(ok => { if (ok) void Lettore.apri(x.lib, sg.f, n - sg.base); }); };
+      const apri = () => { uso('foto-apri', d.id); const sg = PaginaLibro.segmento(x.lib, n); if (sg) void chunk('lettore.js', () => typeof Lettore !== 'undefined').then(ok => { if (ok) void Lettore.apri(x.lib, sg.f, n - sg.base); }); };
       return h('figure.qz-pag', null,
         h('button.qz-pag-b', { type: 'button', 'aria-label': 'Apri la pagina ' + et + ' del libro', onclick: apri },
           h('img', { src: img, alt: 'Pagina ' + et + ' del libro, la parte ' + (dida ? 'della figura' : 'citata') }),
@@ -105,7 +108,7 @@ const QuizFoto = (() => {
    *  i nodi: un'altra domanda o un ridisegno la tolgono, e il ridisegno della stessa la rimette). Una ricerca per domanda. */
   function metti(app: HTMLElement, d: DomB): void {
     const nav = app.querySelector('.qz-nav');
-    let p = fatte.get(d.id); if (!p) fatte.set(d.id, p = foto(d).catch(e => { console.warn('[quiz-foto]', e); return null; }));
+    let p = fatte.get(d.id); if (!p) { fatte.set(d.id, p = foto(d).catch(e => { console.warn('[quiz-foto]', e); return null; })); void p.then(el => { if (el) uso('foto', d.id); }); }
     void p.then(el => {
       if (!el || !nav || !app.contains(nav) || app.querySelector('.qz-pag')) return;
       nav.before(el);
