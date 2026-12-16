@@ -16,8 +16,10 @@ const FontiStudioDrive = (() => {
         const info = await TestoPdf.con(dati.slice(), async (doc) => ({ pagine: doc.numPages, mappa: MappaPagine.daEtichette(await doc.getPageLabels() || []) }));
         if (!await PdfCache.conserva(f.id, dati, versione))
             throw Error('PDF non conservato nella cache locale: riprova prima di chiudere.');
-        if (!IN_ARTEFATTO && Drive.collegato)
-            void salvaSe(f, new Blob([dati]));
+        if (!IN_ARTEFATTO && Drive.collegato) {
+            const b = new Blob([dati]);
+            void salvaSe(f, b).then(() => pezzi(f, b, prima.nome));
+        }
         return { pdf: { ...prima, id: f.id, versione, pagine: info.pagine, driveModificato: f.modificato }, mappa: info.mappa };
     }
     async function salvaSe(f, b, nome = '') {
@@ -34,6 +36,7 @@ const FontiStudioDrive = (() => {
             console.warn('[FontiStudioDrive] testo non salvato su Drive', e);
         }
     }
+    const pezzi = (f, b, nome) => b.size > 9e6 ? caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined').then(() => PdfPezzi.prepara(f, b, nome)).catch(e => console.warn('[FontiStudioDrive] pezzi', e)) : Promise.resolve();
     const suDrive = (p) => p.id && !p.id.startsWith('locale-') ? p.id : p.drive;
     async function dalLettore(l, p, b) {
         const id = suDrive(p);
@@ -47,8 +50,7 @@ const FontiStudioDrive = (() => {
             if (x && p.driveModificato !== m.modifiedTime)
                 Stato.salva({ ...x, pdf: x.pdf.map(q => q.nome === p.nome && q.id === p.id ? { ...q, driveModificato: m.modifiedTime } : q) });
             await salvaSe({ id, modificato: m.modifiedTime }, b, p.nome);
-            if (b.size > 9e6)
-                await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined').then(() => PdfPezzi.prepara({ id, modificato: m.modifiedTime }, b, p.nome));
+            await pezzi({ id, modificato: m.modifiedTime }, b, p.nome);
         }
         catch (e) {
             console.warn('[FontiStudioDrive] versione Drive non letta', e);
