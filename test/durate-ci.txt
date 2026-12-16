@@ -379,6 +379,7 @@ u030_allinea 1 c
 copia_pdf_drive 11 c
 quiz_categoria 1 c
 testo_drive_app 2 c
+lettore_testo_drive 8 c
 proteggi_dati 6 c
 segnaposto_360 1 c
 mascotte_dettatura 3 c

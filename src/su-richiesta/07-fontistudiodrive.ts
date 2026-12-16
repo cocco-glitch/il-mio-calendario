@@ -14,11 +14,29 @@ const FontiStudioDrive=(()=>{
     if(!await PdfCache.conserva(f.id,dati,versione))throw Error('PDF non conservato nella cache locale: riprova prima di chiudere.');
     // allineamento 2 di B1 (15/12): il PDF è già scaricato tutto, quindi nella PWA se ne salva anche il testo su Drive (una volta per versione),
     // così il libro diventa leggibile in Claude anche se lo si usa solo dalle pagine scelte; in sottofondo, un errore non ferma il collegamento
-    if(!IN_ARTEFATTO&&Drive.collegato){const b=new Blob([dati as unknown as BlobPart]);void (async()=>{
+    void salvaSe(f,new Blob([dati as unknown as BlobPart]));
+    return {pdf:{...prima,id:f.id,versione,pagine:info.pagine,driveModificato:f.modificato},mappa:info.mappa};
+  }
+  /** PWA: testo di un PDF già scaricato tutto → su Drive, una volta per versione, in sottofondo (un errore non ferma niente). */
+  async function salvaSe(f:{id:string;modificato:string},b:Blob,nome=''):Promise<void>{
+    if(IN_ARTEFATTO||!Drive.collegato)return;
+    try{
       if((await Drive.cerca(prefisso(f))).some(x=>x.name===nomeParte(f,0)))return;
       await salvaTesto(f,await TestoPdf.tutte(async()=>b,'drv:'+f.id+'@'+f.modificato,'eol'));
-    })().catch(e=>console.warn('[FontiStudioDrive] testo non salvato su Drive',e));}
-    return {pdf:{...prima,id:f.id,versione,pagine:info.pagine,driveModificato:f.modificato},mappa:info.mappa};
+      if(nome)avviso('Testo di «'+nome+'» salvato su Drive: ora il libro si apre anche in Claude.');
+    }catch(e){console.warn('[FontiStudioDrive] testo non salvato su Drive',e);}
+  }
+  /** File di Drive di un PDF della Biblioteca: il suo id, o la copia su Drive di un PDF «locale-…» (intervento A). */
+  const suDrive=(p:PdfLibro)=>p.id&&!p.id.startsWith('locale-')?p.id:p.drive;
+  /** 16/12: PDF aperto nel lettore della PWA → versione di Drive nel libro (serve all'artefatto per trovare il testo) e testo su Drive. */
+  async function dalLettore(l:LibroRec|null,p:PdfLibro,b:Blob):Promise<void>{
+    const id=suDrive(p);if(IN_ARTEFATTO||!Drive.collegato||!id)return;
+    try{
+      const m=await Drive.api('files/'+id,{query:{fields:'modifiedTime'}}) as {modifiedTime?:string};if(!m.modifiedTime)return;
+      const x=l&&Stato.prendi<LibroRec>(l.id);
+      if(x&&p.driveModificato!==m.modifiedTime)Stato.salva({...x,pdf:x.pdf.map(q=>q.nome===p.nome&&q.id===p.id?{...q,driveModificato:m.modifiedTime}:q)});
+      await salvaSe({id,modificato:m.modifiedTime},b,p.nome);
+    }catch(e){console.warn('[FontiStudioDrive] versione Drive non letta',e);}
   }
   // ---------- Intervento B (15/12): testo dei libri su Drive, per l'artefatto di Claude ----------
   // Il connettore Drive di Claude scarica al massimo 10 MB per file e in sola lettura: un libro grande non passa. La PWA, la prima volta che
@@ -83,7 +101,7 @@ const FontiStudioDrive=(()=>{
   // ---------- B1 (15/12): pagine scelte per lo studio quando il PDF non arriva (nell'artefatto: connettore ≤ 10 MB) ----------
   /** Pagine del PDF di un libro dal testo salvato (stesso lettore di `testo`); senza testo rilancia l'errore, spiegato nell'artefatto. */
   async function alPosto(p:PdfLibro,e:unknown):Promise<string[]>{
-    const t=p.id&&p.driveModificato?await salvato({id:p.id,modificato:p.driveModificato}):null;
+    const id=suDrive(p),t=id&&p.driveModificato?await salvato({id,modificato:p.driveModificato}):null;
     if(t)return t;
     throw IN_ARTEFATTO?nonArrivato(p.nome,e):e;
   }
@@ -96,7 +114,7 @@ const FontiStudioDrive=(()=>{
     if(!conPdf.some(l=>l.pdf.some(p=>p.driveModificato)))return {n:0,di:conPdf.length};
     const r=await Drive.api('files',{query:{q:"name contains 'testo-' and trashed = false",fields:'files(id,name)',pageSize:'1000'}}) as {files?:{name:string}[]};
     const nomi=new Set((r.files || []).map(x=>x.name));
-    return {n:conPdf.filter(l=>l.pdf.every(p=>p.id&&p.driveModificato&&nomi.has(nomeParte({id:p.id,modificato:p.driveModificato},0)))).length,di:conPdf.length};
+    return {n:conPdf.filter(l=>l.pdf.every(p=>{const id=suDrive(p);return id&&p.driveModificato&&nomi.has(nomeParte({id,modificato:p.driveModificato},0));})).length,di:conPdf.length};
   }
-  return {trova,identifica,testo,dividi,leggiTesto,salvaTesto,salvato,alPosto,vista,leggibili};
+  return {trova,identifica,testo,dividi,leggiTesto,salvaTesto,salvato,alPosto,vista,leggibili,dalLettore};
 })();

@@ -38,6 +38,8 @@ const Lettore = (() => {
       let dati: Uint8Array | undefined, salvato: string[] | undefined;
       try { dati = await PdfCache.prendi(id, (f, t) => { stato.textContent = 'Scarico il PDF… ' + (t ? Math.round(f / t * 100) + '%' : Math.round(f / 1048576) + ' MB') + ' (solo la prima volta)'; }, id.startsWith('locale-') ? pdf.versione || id.slice(7) : undefined); }
       catch (e) { await caricaFontiDrive(); salvato = await FontiStudioDrive.alPosto(pdf, e); }
+      // 16/12: nella PWA il PDF di Drive appena aperto lascia il suo testo su Drive (prima solo dal collegamento a una scheda): così si apre anche in Claude
+      if (dati && !IN_ARTEFATTO && Drive.collegato) { const b = new Blob([dati as unknown as BlobPart]); void caricaFontiDrive().then(() => FontiStudioDrive.dalLettore(l, pdf, b), () => undefined); }
       const doc = salvato || !dati ? null : await TestoPdf.apri(dati);
       if (chiuso) { if (doc) await TestoPdf.chiudi(doc); return; }   // chiuso mentre si scaricava
       aperto = doc;
