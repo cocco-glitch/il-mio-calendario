@@ -136,7 +136,9 @@ const Lezione = (() => {
       + 'Per ogni concetto: un titolo breve nella lingua delle pagine e le pagine che lo trattano, con le etichette tra [p. …]. '
       + 'Solo JSON: {"concetti":[{"titolo":"…","pagine":["…"]}]}\n\n' + pagineTesto(t, max) }], 'genera', { livello: livelloAI('spiega'), tronca: false });
     const out = lista(ogg(r.j)?.concetti).map(ogg).filter(c => c && str(c.titolo).trim()).slice(0, 8).map(c => {
-      const p = lista(c!.pagine).map(x => da.get(String(x).replace(/^p+\.\s*/i, '').toLowerCase())).filter((n): n is number => !!n);
+      // R2: "36", "p. 36", "[p. 36]", "[pp. 36–38]", "36-38" (il prompt chiede le etichette tra [p. …]: senza questo, tutte le pagine)
+      const p = lista(c!.pagine).flatMap(x => { const s = String(x).replace(/[[\]]/g, '').trim().replace(/^p+\.\s*/i, '').toLowerCase(), [a, z] = s.split(/\s*[-–]\s*/),
+        n = da.get(s) || da.get(a), m = da.get(s) || (z ? da.get(z) : n); return n && m && m >= n ? Array.from({ length: m - n + 1 }, (_, i) => n + i) : []; });
       return { concetto: str(c!.titolo).trim(), pagine: p.length ? pagine(p) : t.map(x => x.n) };
     });
     if (!out.length) throw Error('Claude non ha diviso le pagine in concetti');
