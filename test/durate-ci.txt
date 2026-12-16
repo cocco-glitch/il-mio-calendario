@@ -210,6 +210,7 @@ lezione_domande 9 m
 lezione_ripara 9 m
 lezione_ingressi 9 m
 lezione_figure 9 m
+lezione_parole 9 m
 artefatto_nuvola.mjs 2 c
 riparazione_quiz 1 c
 mascotte 6 c

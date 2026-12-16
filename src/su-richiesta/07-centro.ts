@@ -441,22 +441,10 @@ const Centro = (() => {
   }
 
   // ---------- T12: verifica delle citazioni sul testo del PDF ----------
-  const VUOTE = new Set(['quale', 'quali', 'della', 'delle', 'degli', 'dello', 'nella', 'nelle', 'negli', 'nello', 'dalla', 'dalle', 'dagli', 'dallo',
-    'sulla', 'sulle', 'sugli', 'sullo', 'questo', 'questa', 'questi', 'queste', 'quello', 'quella', 'quelli', 'quelle', 'viene', 'vengono', 'essere',
-    'tramite', 'attraverso', 'durante', 'mentre', 'anche', 'ancora', 'sempre', 'perché', 'quando', 'quanto', 'quanti', 'seguenti', 'seguente',
-    'corretta', 'corretto', 'affermazione', 'risposta', 'funzione', 'principale', 'rispetto', 'possono', 'perche']);
-  /** Parole chiave di una domanda (domanda + risposta corretta): parole di 5+ lettere non vuote e sigle (ATP), senza doppioni, al massimo 8. */
+  /** Parole chiave di una domanda (domanda + risposta corretta): la regola unica di MappaPagine.parole (L6, 16/12: la usa anche la lezione). */
   function paroleChiave(q: DomAI): string[] {
     const o = Array.isArray(q.opzioni) ? q.opzioni as unknown[] : [], e = q.esatta;
-    const giusta = typeof e === 'number' && typeof o[e] === 'string' ? o[e] as string : '';
-    const out: string[] = [];
-    for (const w of (String(q.domanda || '') + ' ' + giusta).split(/[^\p{L}\p{N}]+/u)) {
-      const l = w.toLowerCase();
-      if (!(l.length >= 5 || /^\p{Lu}{2,}$/u.test(w)) || VUOTE.has(l) || out.includes(l)) continue;
-      out.push(l);
-      if (out.length === 8) break;
-    }
-    return out;
+    return MappaPagine.parole(String(q.domanda || '') + ' ' + (typeof e === 'number' && typeof o[e] === 'string' ? o[e] as string : ''));
   }
   const verificabile = (m: MappaPag | null) => !!m && m.fonte !== 'nessuna' && m.tratti.length > 0;
   /** Pagine PDF da leggere (citata ±1) per verificare le citazioni: le chiede a MappaPagine.verifica con un testo sempre vuoto. */

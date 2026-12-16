@@ -114,6 +114,22 @@ const MappaPagine = (() => {
     return t && s ? scrivi(s.romano, s.n + pdf - t.pdfDa, s.maiuscolo) : null;
   }
 
+  const VUOTE = new Set(['quale', 'quali', 'della', 'delle', 'degli', 'dello', 'nella', 'nelle', 'negli', 'nello', 'dalla', 'dalle', 'dagli', 'dallo',
+    'sulla', 'sulle', 'sugli', 'sullo', 'questo', 'questa', 'questi', 'queste', 'quello', 'quella', 'quelli', 'quelle', 'viene', 'vengono', 'essere',
+    'tramite', 'attraverso', 'durante', 'mentre', 'anche', 'ancora', 'sempre', 'perché', 'quando', 'quanto', 'quanti', 'seguenti', 'seguente',
+    'corretta', 'corretto', 'affermazione', 'risposta', 'funzione', 'principale', 'rispetto', 'possono', 'perche']);
+  /** Parole chiave di un testo per verifica(): parole di 5+ lettere non vuote e sigle (ATP), senza doppioni, al massimo `max`.
+   *  Una sola regola per le domande dei quiz (07-centro.ts) e i paragrafi della lezione (07-lezione.ts). */
+  function parole(testo: string, max = 8): string[] {
+    const out: string[] = [];
+    for (const w of String(testo || '').split(/[^\p{L}\p{N}]+/u)) {
+      const l = w.toLowerCase();
+      if (!(l.length >= 5 || /^\p{Lu}{2,}$/u.test(w)) || VUOTE.has(l) || out.includes(l)) continue;
+      out.push(l);
+      if (out.length === max) break;
+    }
+    return out;
+  }
   const norm = (t: string) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   /** La citazione cade sulla pagina giusta? Cerca le parole chiave sulla pagina citata e, se serve, su quelle accanto (±1). */
   function verifica(m: MappaPag | null, citazione: string, testoPagina: (pdf: number) => string, parole: string[]): VerificaPagina {
@@ -151,5 +167,5 @@ const MappaPagine = (() => {
     return String(nome || '').replace(/\.pdf$/i, '').replace(/\d{1,4}\s*[-–_]\s*\d{1,4}/g, ' ').replace(/[\s_\-–()]+/g, ' ').trim() || String(nome || '');
   }
 
-  return { APERTO, aRomano, daRomano, intervallo, dallIndice, daEtichette, daStampati, daMano, aPdf, aStampata, verifica, campioneProva, segmento, segmentoDa, nomeLibro };
+  return { APERTO, aRomano, daRomano, intervallo, dallIndice, daEtichette, daStampati, daMano, aPdf, aStampata, parole, verifica, campioneProva, segmento, segmentoDa, nomeLibro };
 })();

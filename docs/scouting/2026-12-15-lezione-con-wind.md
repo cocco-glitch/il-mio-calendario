@@ -118,6 +118,47 @@ Opzione consigliata in testa.
 - **D5 Ingresso:** pulsante «Lezione con Wind» dentro «Studia» (vista delle pagine dello step) + scorciatoia nel tocco prolungato di Wind; menu della voce del piano invariato.
 - **D6 Ordine (approvato il 15/12):** 1) promemoria/eventi interpretati dall'AI; 2) lezione L0–L6; 3) ponte parte 3 + L7 (lezioni offline nella PWA). L'utente approva anche tutte le altre proposte della scheda (fusione e piano).
 
+## Risultati di L6 (16/12/2026): banco di fedeltà e intervento 7
+**Metodo.** Strumento `test/corpus/banco_lezione.py` (misura, non CI): percorso vero dell'artefatto (`Lezione.apri` → «Dividi» →
+una schermata per concetto → Avanti fino in fondo, Chromium 360 px), `sample` finto che ripete risposte registrate. Le risposte le
+ha scritte Claude Sonnet fuori dall'app con il prompt dell'app alla lettera (3 giri: «Dividi», spiegazioni, misura), livello Medio.
+20 pagine, 5 lezioni, 4 materie, 2 lingue: biologia (4 pp.), chimica (4), fisica (2) in italiano (testo dell'utente, mai nel repo);
+psicologia (5) ed economia (5) in inglese (corpus OpenStax, finestra di 5 pagine dal seme fisso «L6:<libro>», ≥1.800 caratteri a
+pagina). 25 schermate, 133 paragrafi, 134 citazioni. Due giudici ciechi (Opus, Sonnet) con `BRIEF` scritto prima: solo pagine e
+paragrafi mescolati, senza autore né esiti dei controlli.
+
+**Numeri (IC95% di Wilson):**
+| Misura | Valore |
+|---|---|
+| Citazioni non trovate tra le pagine della lezione | 0/134 (0–2,8%) |
+| Paragrafi senza pagina | 0/133 |
+| Fedeltà, giudice Opus | 130/133 = 97,7% (93,6–99,2); IT 75/75, EN 55/58 |
+| Fedeltà, giudice Sonnet | 132/133 = 99,2% (95,9–99,9) |
+| Pagina citata giusta (Opus / Sonnet) | 132/133 / 133/133 |
+| Accordo tra giudici | 131/133; κ = 0,49 (pochi casi negativi: κ basso per costruzione) |
+| Prima riga, parte dell'app | 58–62 ms la prima lezione (chunk freddo), 10–14 ms le altre; Avanti 0–60 ms (precarico) |
+Il tempo del modello non è misurato: nell'artefatto dipende da Claude; nella PWA le chiavi gratuite sono nascoste (13/12) e la
+chiave Claude costa. Nella PWA `onText` non c'è: la prima riga arriva a spiegazione finita.
+
+**Errori trovati dai giudici:** 2 dei 3 paragrafi infedeli dicono «le pagine si interrompono qui», ma il seguito è su un'altra pagina
+della lezione: il prompt della schermata ha solo le pagine del concetto (`pagDi`). Il terzo è un'analogia non nel libro.
+
+**Intervento 7 (controllo delle parole, `Lezione.controllo`, 0 token).** Per ogni [p. N] le parole chiave del testo che la precede
+(`MappaPagine.parole`, la regola dei quiz) che compaiono in qualche pagina della lezione, cercate con `MappaPagine.verifica` sulla
+pagina citata e su quelle accanto. Meno di 3 (spiegazione in italiano su un libro inglese): solo i termini originali tra parentesi;
+senza, non si giudica. Calibrazione sulle 134 citazioni vere (tutte giuste per i giudici) e su citazioni spostate apposta:
+| Caso | IT | EN |
+|---|---|---|
+| Citazioni giuste: allarmi (⚠/✗) | 0/74 | 2/38 verificabili; 21/59 non verificabili |
+| Spostate di 1 pagina: corrette (↔) | 52/74 (70%) | 21/56 (38%) |
+| ↔ verso la pagina giusta | 73/73 | |
+| Spostate di ≥2 pagine: segnalate | 31/49 (63%; IC 49–75) | 22/58 (38%; IC 27–51) |
+Prima versione (le prime 8 parole del paragrafo, come nei quiz): 9 allarmi sulle citazioni giuste; le frasi di contorno («Dalle
+pagine si ricostruisce…») e le parole di un'altra lingua abbassavano la quota. Si segnalano ⚠ e ✗: con il solo ✗ le pagine lontane
+scoperte in italiano erano il 18%.
+Limite: il controllo è lessicale. Un paragrafo che inventa un fatto con le parole della pagina giusta passa; per questo resta il
+giudice cieco del banco.
+
 ## Fonti
 - Kestin et al. 2025, AI tutoring outperforms in-class active learning, *Scientific Reports* — https://pmc.ncbi.nlm.nih.gov/articles/PMC12179260/
 - Bastani et al. 2025, Generative AI without guardrails can harm learning, *PNAS* 122(26) — https://ideas.repec.org/a/nas/journl/v122y2025pe2422633122.html · https://knowledge.wharton.upenn.edu/article/without-guardrails-generative-ai-can-harm-education

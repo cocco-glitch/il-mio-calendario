@@ -98,6 +98,27 @@ const Lezione = (() => {
     }
     return { totali, trovate, dubbie, senza };
   }
+  /** 7 (L6): le parole citate stanno sulla pagina? Per ogni [p. N] le parole chiave del testo che la precede (MappaPagine.parole,
+   *  la regola dei quiz) che compaiono in qualche pagina della lezione (le altre non distinguono una pagina: frasi di contorno, parole
+   *  di un'altra lingua), cercate con MappaPagine.verifica sulla pagina citata e su quelle accanto. Meno di 3 (spiegazione in un'altra
+   *  lingua): contano i termini originali tra parentesi; senza: ❓, non si giudica. Esito per citazione, nell'ordine del testo; `a` = pagina giusta se è quella accanto (↔). */
+  function controllo(testo: string, t: PagLz[]): { esito: VerificaPagina['esito']; a?: string }[] {
+    const m: MappaPag = { fonte: 'mano', affidabilita: 'esatta', tratti: t.map(p => ({ pdfDa: p.n, pdfA: p.n, stampDa: p.s })) },
+      tutto = t.map(p => p.testo).join(' ').toLowerCase(), voci = (x: string) => MappaPagine.parole(x, 99).filter(w => tutto.includes(w)), da = new Map(t.map(p => [p.s.toLowerCase(), p.n])), out: { esito: VerificaPagina['esito']; a?: string }[] = [];
+    for (const par of paragrafi(testo)) {
+      let prima = 0;
+      for (const x of Array.from(par.matchAll(CIT))) {
+        const pezzo = par.slice(prima, x.index), n = da.get(x[2].toLowerCase()), f = n && x[3] ? da.get(x[3].toLowerCase()) : n;
+        prima = (x.index || 0) + x[0].length;
+        let pv = voci(pezzo);
+        if (pv.length < 3) pv = voci((pezzo.match(/\(([^)]+)\)/g) || []).join(' '));
+        // [pp. N-M]: le pagine dell'intervallo contano come una
+        const v = n ? MappaPagine.verifica(m, 'p. ' + x[2], k => t.filter(p => p.n === k || k === n && p.n > n && p.n <= f!).map(p => p.testo).join(' '), pv) : { esito: '❓' as const, pagina: null };
+        out.push(v.esito === '↔' ? { esito: v.esito, a: String(v.pagina) } : { esito: v.esito });
+      }
+    }
+    return out;
+  }
   /** Concetti dell'unità → pagine con IndicePagine (BM25, 0 token): fino a 3 pagine per concetto con almeno 1/5 del punteggio migliore
    *  (la pagina che tratta il concetto con meno parole della domanda resta dentro; le citazioni di passaggio no), nell'ordine del libro. */
   function dividi(pag: PaginaTestoIdx[], concetti: string[]): { concetto: string; pagine: number[] }[] {
@@ -277,24 +298,30 @@ const Lezione = (() => {
   const errore = (e: unknown) => String((e as Error)?.message || e);
   const nomeModello = (m?: string) => !m ? '' : /^claude-(quick|default|complex)$/.test(m) ? 'Claude · livello ' + m.slice(7) : m;
 
-  /** Testo con le linguette: pagina trovata = tasto che apre il libro lì; non trovata = «p. N?» fermo. Mai HTML dalla risposta. */
-  function righe(testo: string, lib: LibroRec, ok: Set<string>, nuovo: boolean): HTMLElement[] {
+  /** Testo con le linguette: pagina trovata = tasto che apre il libro lì; non trovata = «p. N?» fermo. Mai HTML dalla risposta.
+   *  7 (L6): `cv` = controllo delle parole; ↔ apre la pagina accanto (dove stanno le parole), ⚠/✗ resta un tasto ma segnato «?»
+   *  (banco L6: falsi allarmi 2 su 112 citazioni giuste, pagine lontane scoperte 63% IT e 38% EN). */
+  function righe(testo: string, lib: LibroRec, ok: Set<string>, nuovo: boolean, cv: ReturnType<typeof controllo> = []): HTMLElement[] {
+    let k = 0;
     return paragrafi(testo).map(par => {
       const p = h('p' + (nuovo ? '.arrivato' : '')); let da = 0;
       for (const x of Array.from(par.matchAll(CIT))) {
         p.append(par.slice(da, x.index), ' '); da = (x.index || 0) + x[0].length;
-        const et = (x[3] ? 'pp. ' + x[2] + '-' + x[3] : 'p. ' + x[2]);
-        p.append(ok.has(x[2].toLowerCase()) ? h('button.linguetta', { type: 'button', 'aria-label': 'Apri la pagina ' + x[2] + ' del libro', onclick: () => apriLibroA(lib, x[2]) }, et)
+        const c = cv[k++] || { esito: '❓' }, pg = c.a || x[2], et = c.a ? 'p. ' + c.a : (x[3] ? 'pp. ' + x[2] + '-' + x[3] : 'p. ' + x[2]), no = c.esito === '✗' || c.esito === '⚠';
+        p.append(ok.has(x[2].toLowerCase()) ? h('button.linguetta' + (no ? '.dubbia' : ''), { type: 'button', onclick: () => apriLibroA(lib, pg),
+          'aria-label': no ? 'Controlla sul libro: le parole del paragrafo non sono a pagina ' + pg : 'Apri la pagina ' + pg + ' del libro' }, et + (no ? '?' : ''))
           : h('span.linguetta.dubbia', { title: 'Pagina non trovata tra quelle della lezione' }, et + '?'));
       }
       p.append(par.slice(da)); return p;
     });
   }
-  function frase(c: ReturnType<typeof citazioni>): string {
+  function frase(c: ReturnType<typeof citazioni>, cv: ReturnType<typeof controllo> = []): string {
     if (!c.totali) return 'Nessuna pagina citata: controlla sul libro.';
-    const uno = c.trovate === 1, d = c.dubbie.length;
+    const uno = c.trovate === 1, d = c.dubbie.length, sp = cv.filter(x => x.a).length, no = cv.filter(x => x.esito === '✗' || x.esito === '⚠').length;
     return c.trovate + (uno ? ' citazione' : ' citazioni') + ' su ' + c.totali + (uno ? ' trovata' : ' trovate') + ' nelle pagine'
       + (d ? ' · ' + d + (d === 1 ? ' non trovata' : ' non trovate') + ' (p.\u00a0' + c.dubbie.join(', p.\u00a0') + ')' : '')
+      + (sp ? ' · ' + sp + (sp === 1 ? ' spostata alla pagina accanto' : ' spostate alla pagina accanto') : '')
+      + (no ? ' · ' + no + ' da controllare sul libro: le parole non sono sulla pagina' : '')
       + (c.senza ? ' · ' + c.senza + (c.senza === 1 ? ' paragrafo senza pagina' : ' paragrafi senza pagina') : '');
   }
 
@@ -415,7 +442,7 @@ const Lezione = (() => {
       (indietro as HTMLButtonElement).disabled = i === 0; avanti.textContent = ultima ? 'Fine' : 'Avanti'; figure(sc);
       if (sc.testo && sc.livello === lz.livello || sc.altri?.[lz.livello]) {
         void genera(lz, t, i);   // dal livello salvato: sincrono
-        testo.replaceChildren(...righe(sc.testo, lib, ok, nuovo)); fonti.textContent = frase(citazioni(sc.testo, Array.from(ok)));
+        const cv = controllo(sc.testo, t); testo.replaceChildren(...righe(sc.testo, lib, ok, nuovo, cv)); fonti.textContent = frase(citazioni(sc.testo, Array.from(ok)), cv);
         mod.textContent = nomeModello(sc.modello); verifica(i); if (!ultima) void genera(lz, t, i + 1).catch(() => { /* la si riprova all'arrivo */ });
         return;
       }
@@ -477,5 +504,5 @@ const Lezione = (() => {
     return daStudia(l, FontiStudio.numeri(l, r.intervalli), s, focus, { concetto });
   }
 
-  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, dividi, domandeDa, apri, daStudia, perConcetto };
+  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, dividi, domandeDa, apri, daStudia, perConcetto };
 })();

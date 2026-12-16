@@ -1633,6 +1633,7 @@ html.con-mascotte .rapido-box { display: none; }
 .lz-testo .linguetta { margin-left: 2px; vertical-align: 1px; }
 .lz-testo .linguetta::after { inset: -10px -4px; }
 .linguetta.dubbia { background: transparent; color: var(--tenue); outline: 1px dashed currentColor; outline-offset: -1px; }
+button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }   /* 16/12 L6: «p. N?» da controllare è toccabile: l'anello di focus vince sul tratteggio */
 .lz-fonti, .lz-modello, .lz-nota { margin: 4px 0; font-size: var(--t-1); color: var(--tenue); }
 .lz-nav { display: flex; gap: 8px; margin-top: 16px; } .lz-nav .btn { flex: 1; }
 /* 15/12 L2: verifica sotto la spiegazione con le opzioni, la spunta e la scossa del quiz (.qz-opz, .qz-appena: una sola interfaccia) */
