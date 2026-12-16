@@ -30,7 +30,7 @@ function caricaChunk(file: string, pronto: () => boolean): Promise<void> {
 function caricaMotoreStudio(): Promise<void> { return caricaChunk('motore-studio.js', () => typeof StudiaOraUI !== 'undefined'); }
 /** NB-3 (10/12): «🔊 Ascolta» per quiz e flashcard, voce del sistema (chunk voce-studio.js). Preferenza del dispositivo, non sincronizzata. */
 const Ascolta = {
-  puo: (): boolean => !!claudeRuntime() || typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined',   // 16/12: nell'artefatto la voce di Claude
+  puo: (): boolean => !!localStorage.getItem('imc-voce-locale') || !!claudeRuntime() || typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined',   // 16/12: nell'artefatto la voce di Claude
   on: (): boolean => localStorage.getItem('imc-ascolta') === '1',
   cambia(): boolean { const s = !Ascolta.on(); localStorage.setItem('imc-ascolta', s ? '1' : ''); if (!s) Ascolta.ferma(); return s; },
   dici(f: () => Parameters<typeof VoceStudio.dici>[0]): void { if (Ascolta.on() && Ascolta.puo()) caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.dici(f())).catch(() => undefined); },

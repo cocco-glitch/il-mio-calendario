@@ -49,7 +49,7 @@ const Tocco = (() => {
 
   /** D2: suoni di navigazione, quiz e traguardi nel chunk suoni.js, caricato al primo uso. */
   const conSuoni = (fn: () => void): unknown => typeof Suoni !== 'undefined' ? fn() : caricaChunk('suoni.js', () => typeof Suoni !== 'undefined').then(fn, () => { /* senza rete */ });
-  function suono(cat: 'nav' | 'giusta' | 'sbagliata' | 'traguardo'): void {
+  function suono(cat: 'nav' | 'rimbalzo' | 'giusta' | 'sbagliata' | 'traguardo'): void {
     if (attivo()) conSuoni(() => Suoni.suona(cat));
   }
 

@@ -653,7 +653,7 @@ const GRUPPI_ALTRO: [string, string, string, string, string][] = [
 ];
 /** Parole che portano a ciascun gruppo dalla ricerca. */
 const PAROLE_ALTRO: Record<string, string> = {
-  aspetto: 'tema scuro chiaro colore accento sfondo vetro carattere font testo dimensione densità angoli layout riquadri widget barra sezioni preset suono suoni tap clic animazioni movimento stile',
+  aspetto: 'tema scuro chiaro colore accento sfondo vetro carattere font testo dimensione densità angoli layout riquadri widget barra sezioni preset voce voci offline ascolta suono suoni tap clic animazioni movimento stile',
   studio: 'studio piano ripassi ripasso fsrs ai intelligenza artificiale groq chiave regole quiz profilo cronotipo sonno pausa serale sera silenzio soglia rifare metodi spiegazioni',
   calendario: 'categorie categoria notifiche notifica avvisi promemoria google calendar ics calendari esterni',
   dati: 'drive google sincronizza sincronizzazione backup esporta importa dati account scollega problemi tecnici registro versione salvataggio memoria',
@@ -665,6 +665,7 @@ function sezioneSuoni(salva: SalvaImp): HTMLElement {
   return scheda('Suoni e animazioni',
     riga('Suoni', selettore([['si', 'Attivi'], ['no', 'Spenti']], Tocco.attivo() ? 'si' : 'no', function (this: HTMLSelectElement) { salva({ suono: this.value } as any); if (this.value === 'si') Tocco.clic(); })),
     riga('Volume', h('button.btn.neutro.piccolo', { type: 'button', onclick: () => Tocco.conSuoni(() => Suoni.foglioVolumi(salva)) }, 'Volume e prova')),
+    riga('Voci offline', h('button.btn.neutro.piccolo', { type: 'button', onclick: () => caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali.apri()) }, 'Scegli e prova')),
     riga('Animazioni', selettore([['si', 'Attive'], ['no', 'Ridotte']], i.animazioni === 'no' ? 'no' : 'si', function (this: HTMLSelectElement) { salva({ animazioni: this.value } as any); })),
     riga('Nuovo aspetto', selettore([['si', 'Sì'], ['no', 'No']], pilotaOn() ? 'si' : 'no', function (this: HTMLSelectElement) {   // D4: stessa preferenza del quiz (solo dispositivo)
       const p = JSON.parse(localStorage.getItem(PREF_Q) || '{}'); p.pilota = this.value === 'si'; localStorage.setItem(PREF_Q, JSON.stringify(p)); })),

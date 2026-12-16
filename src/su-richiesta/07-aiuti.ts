@@ -10,7 +10,7 @@ interface Aiuto { id: string; dove: Scheda[]; sel: string; testo: string; scorri
 const Aiuti = (() => {
   const tour = () => Dominio.tutorial();
   const ELENCO: Aiuto[] = [
-    { id: 'mascotte', dove: ['oggi', 'studio', 'biblioteca', 'altro'], sel: '.masc-tasto', testo: 'Tocca Wind per la chat, col microfono detti. Trascinalo. Due tocchi per volare. Tieni premuto per le scorciatoie, nel lettore anche lezione, quiz su più pagine e flashcard.' },
+    { id: 'mascotte', dove: ['oggi', 'studio', 'biblioteca', 'altro'], sel: '.masc-tasto', testo: 'Tocca Wind per la chat, col microfono detti. Trascinalo o lancialo. Due tocchi per volare. Tieni premuto per le scorciatoie, nel lettore anche lezione, quiz su più pagine e flashcard.' },
     { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere la lezione. Tieni premuto per livello, ascolto e riavvio.' },
     { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per flashcard, errori o simulazione.' },
     { id: 'oggipiega', dove: ['oggi'], sel: '.og-piega > summary', testo: 'Sotto «Adesso» tocca i titoli per aprire i riquadri. In alto trovi esami, ripassi e studio.' },
@@ -22,21 +22,21 @@ const Aiuti = (() => {
     { id: 'bibripara', dove: ['biblioteca'], sel: '.bib-ripara', testo: 'Ripara errori controlla solo le voci ⚠: cerca ogni argomento nelle pagine del libro e propone la pagina giusta. Spunta e tocca «Applica»; «Annulla» rimette com’era.' },
     { id: 'mappalibro', dove: ['biblioteca'], sel: '[data-bib="mappa"]', testo: 'La mappa nasce dall’indice: sotto i titoli scrivi tu i concetti. Tieni premuto per ricostruirla a memoria, farla dai concetti dei quiz o vuota.' },
     { id: 'mappapagina', dove: [], sel: '.mp-nodo button.linguetta', testo: 'Tocca la linguetta gialla e il libro si apre a quella pagina. Il bordo colorato dice come vanno i quiz lì (legenda in basso).' },
-    { id: 'mapparevisione', dove: [], sel: '.mr-voto', testo: 'Il voto lo calcola l’app dai giudizi della mascotte sul libro, ed è di prova. Tocca un concetto per trovarlo nella mappa, la linguetta per aprire la pagina. Accetta corregge (si annulla), Scarta lascia com’è. Il tratto a sinistra dei rettangoli segna le note aperte.' },
+    { id: 'mapparevisione', dove: [], sel: '.mr-voto', testo: 'Voto di prova dai giudizi di Wind. Tocca il concetto per trovarlo, la linguetta per la pagina. Accetta corregge, Scarta lascia com’è. Il tratto a sinistra indica le note aperte.' },
     { id: 'mapparicostruisci', dove: [], sel: '.mp-buco', testo: 'Tocca un «?» e scrivi il concetto che manca. «Controlla» corregge: un refuso vale giusto, i sbagliati vanno nel ripasso.' },
     { id: 'mappe', dove: [], sel: '.mp-tela .mp-radice', testo: 'Tocca un rettangolo per scriverci; il + aggiunge un ramo, la freccia lo apre o lo chiude. Tieni premuto per chiedere alla mascotte di correggere il ramo, aggiungere accanto, scrivere la frase del legame, collegare o eliminare. La revisione di tutta la mappa è nel ⋯. Due dita per lo zoom; il tasto in basso rimette in vista.' },
     { id: 'apcomandi', dove: ['appunti'], sel: '.ap-comandi .tendina-btn', testo: 'Scrivi «domanda :: risposta» o {{parola}} in un appunto: diventa una flashcard. Un titolo col numero dello step lo collega al piano. Importa e Seleziona sono in questo menu.' },
     { id: 'mappelista', dove: ['appunti'], sel: '.mp-tessera.ha-lungo', testo: 'Le tue mappe concettuali stanno qui, prima degli appunti. Tieni premuta una mappa per riportarla in un appunto o eliminarla.' },
     { id: 'mappasposta', dove: [], sel: '.appunto-anteprima .mp-blocco.ha-lungo', testo: 'Tocca la mappa per aprirla. Tieni premuto e scegli Sposta: si richiude nel primo rettangolo e vibra; trascinala su o giù, il testo le fa posto.' },
     { id: 'mappamano', dove: [], sel: '.mano-mappa.ha-lungo', testo: 'La mappa ha la sua fascia: lì non si scrive. Tieni premuto e scegli Sposta: si richiude e vibra; lasciala fra due righe e la scrittura sotto scende o risale intera. Si collega dal ⋯ › Inserisci.' },
-    { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta: la voce legge domanda e opzioni; tocca la risposta e senti se è giusta. Vale per flashcard e lezione (lì legge anche la spiegazione). Tocca di nuovo per spegnerla.' },
+    { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione. Rispondi e senti l’esito. Voci offline in Altro › Aspetto.' },
     { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per cambiare vista: recenti, preferiti, Drive, cartelle e cestino sono qui.' },
     { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
     { id: 'manobarra', dove: [], sel: '.mano-barra > .tendina-btn', testo: 'La barra della penna sta su una riga: tocca di nuovo la penna (o l’evidenziatore, la gomma) per tipo e spessore, il cerchio per i colori. Qui ⋯: Foglio, Inserisci e Dito. ▴ riduce la barra allo strumento attivo con annulla e ripeti.' },
     { id: 'manopenna', dove: [], sel: '.mano-attrezzi [aria-label^="Penna"]', testo: 'Tieni premuto la penna: il dito scrive o scorre, tipo e spessore. Anche in fondo al ⋯.' },
     { id: 'persgruppi', dove: ['altro'], sel: '.pers-gruppo > summary', testo: 'Personalizza è diviso in gruppi: tocca un titolo per aprirlo. Resta aperto mentre cambi le impostazioni.' },
     { id: 'setpiega', dove: [], sel: '.set-piega > summary', testo: 'Le impostazioni che si cambiano di rado sono chiuse qui: tocca il titolo per aprirle.' },
-    { id: 'setcat', dove: [], sel: '.cat-voce', testo: 'Tocca una categoria per cambiarne nome, colore o visibilità, oppure per eliminarla.' },
+    { id: 'setcat', dove: [], sel: '.cat-voce', testo: 'Tocca per rinominare, colorare, nascondere o eliminare una categoria.' },
     { id: 'barra', dove: ['oggi'], sel: '.tabbar button[aria-current="page"]', testo: 'Tieni premuta una sezione della barra per aprire le sue scorciatoie.' },
     { id: 'claude-legge', dove: ['oggi'], sel: 'input.rapido', testo: 'Scrivi un promemoria o un evento come lo diresti. Con Claude (nell\'app dentro Claude o con la chiave) lo legge lui; se la lettura veloce capisce un altro giorno o un\'altra ora, scegli tu quale tenere. Senza rete vale la lettura veloce.' },
     { id: 'modoesame', dove: ['oggi'], sel: '.oggi-modo .btn-testo', testo: '«Mostra tutto» spegne la Modalità esame e riporta in Oggi tutti i riquadri. La riaccendi da Altro › Aspetto.' },
@@ -59,7 +59,7 @@ const Aiuti = (() => {
     { id: 'altreopzioni', dove: [], sel: '.centro-altre > summary, .cq-quantita > summary', testo: 'Le opzioni usate meno spesso sono piegate qui, con i valori di sempre. Tocca la riga per aprirle.' },
     // 06/12 (⭐ tasti multifunzione): un «Tieni premuto per…» per ogni tasto nuovo con il tocco prolungato
     { id: 'lungoevento', dove: ['cal'], sel: 'button.voce-lista.ha-lungo', testo: 'Tieni premuto un impegno per modificarlo, duplicarlo o eliminarlo.' },
-    { id: 'lungotask', dove: ['task', 'cal'], sel: '.voce-lista.task .voce-corpo.ha-lungo', testo: 'Tieni premuto un promemoria per segnarlo fatto, rimandarlo a domani, modificarlo o eliminarlo.' },
+    { id: 'lungotask', dove: ['task', 'cal'], sel: '.voce-lista.task .voce-corpo.ha-lungo', testo: 'Tieni premuto per completare, rimandare a domani, modificare o eliminare.' },
     { id: 'lungopiu', dove: ['cal', 'task', 'appunti'], sel: '.fab.ha-lungo', testo: 'Tieni premuto + per scegliere subito cosa creare: evento, promemoria, appunto o mappa.' },
     { id: 'lungomese', dove: ['cal'], sel: '.mese-cella.ha-lungo', testo: 'Tieni premuto un giorno per aprirlo, vedere l’agenda da lì o aggiungere un evento o un promemoria.' },
     { id: 'lungoindice', dove: ['biblioteca'], sel: '.bib-arg.ha-lungo', testo: 'Tieni premuto un argomento dell’indice per aprirlo nel lettore, farci un quiz o correggerne la pagina.' },
@@ -132,6 +132,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-16', 'Lancia Wind sui bordi. Per la lezione e i quiz scegli fra 5 voci offline in Altro › Aspetto.', ['mascotte', 'ascolta']],
     ['2026-12-16', 'Tutorial in «?». Tocca Wind in chat per animarlo.', ['mascotte']],
     ['2026-12-16', 'In Claude i PDF oltre 10 MB si aprono interi, anche difettosi; Wind vede le figure. Google scaduto: basta un tocco.', ['bibleggi', 'mascotte']],
     ['2026-12-16', 'Ascolta: con 🔊 Wind legge lezione, quiz e flashcard (in Claude con la voce di Claude); tocchi la risposta e senti l\'esito.', ['ascolta', 'lezione']],

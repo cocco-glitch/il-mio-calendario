@@ -1,7 +1,7 @@
 // Gesti di Wind. Memorizza due frazioni dello spazio libero, mai coordinate assolute.
 const Vento = (() => {
   function lega(b: HTMLElement): void {
-    b.setAttribute('aria-description', 'Doppio tocco o V per il volo. Trascina o usa le frecce per spostare Wind.');
+    b.setAttribute('aria-description', 'Doppio tocco o V per il volo. Trascina, lancia o usa le frecce.');
     const chiave = b.closest('.visore') ? 'imc-wind-lettore' : 'imc-wind';
     const figura = b.querySelector<HTMLElement>('.masc')!, anello = b.querySelector<HTMLElement>('.m-anello')!;
     const limita = (n: number) => Math.max(0, Math.min(1, n));
@@ -24,6 +24,7 @@ const Vento = (() => {
       if (salva) ricorda();
     }
     function ricorda(): void { try { localStorage.setItem(chiave, JSON.stringify(pos)); } catch (_) { /* Solo qui. */ } }
+    void caricaChunk('rimbalzo.js', () => typeof Rimbalzo !== 'undefined').then(() => Rimbalzo.lega(b, piazza, ricorda), () => undefined);
     let volo: Animation | undefined, giro: Animation | undefined, attesa = 0;
     function vola(): void {
       if (!muovi()) { avviso('Le animazioni sono disattivate.'); return; }

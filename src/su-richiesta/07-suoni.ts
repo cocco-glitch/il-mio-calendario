@@ -10,14 +10,14 @@
 // ============================================================
 
 const Suoni = (() => {
-  type Cat = 'nav' | 'giusta' | 'sbagliata' | 'traguardo';
+  type Cat = 'nav' | 'rimbalzo' | 'giusta' | 'sbagliata' | 'traguardo';
   type Gruppo = 'nav' | 'quiz' | 'traguardi';
   type Uscita = [AudioContext, GainNode];
-  const GRUPPO: Record<Cat, Gruppo> = { nav: 'nav', giusta: 'quiz', sbagliata: 'quiz', traguardo: 'traguardi' };
+  const GRUPPO: Record<Cat, Gruppo> = { nav: 'nav', rimbalzo: 'nav', giusta: 'quiz', sbagliata: 'quiz', traguardo: 'traguardi' };
   const PREDEF: Record<Gruppo, number> = { nav: 0.3, quiz: 0.5, traguardi: 0.6 };
   // Guadagno per suono: stessa intensità (RMS su 30 ms) dei suoni di prima allo stesso volume,
   // misurata in Chromium con OfflineAudioContext, mediana di 12 rese (il rumore cambia ogni volta).
-  const LIVELLO: Record<Cat, number> = { nav: 0.28, giusta: 0.49, sbagliata: 0.35, traguardo: 0.61 };
+  const LIVELLO: Record<Cat, number> = { nav: 0.28, rimbalzo: 0.42, giusta: 0.49, sbagliata: 0.35, traguardo: 0.61 };
   const ultimo: Partial<Record<Cat, number>> = {};
 
   /** Tratto di matita: rumore bianco che entra in 15% e si spegne nell'ultimo 35%,
@@ -46,6 +46,7 @@ const Suoni = (() => {
 
   const SUONO: Record<Cat, (u: Uscita, t: number) => void> = {
     // foglio sfogliato: un tratto che sale
+    rimbalzo: (u, t) => { nota(u, 470, t, .12, .8, 'sine', .004, 185); nota(u, 550, t + .055, .14, .44, 'sine', .006, 880); },
     nav: (u, t) => tratto(u, t, 0.12, 1100, 2900, 0.8, 0.5),
     // spunta in due tratti + due note che salgono (sol, re)
     giusta: (u, t) => { tratto(u, t, 0.045, 2600, 3600, 1.3, 0.6); tratto(u, t + 0.06, 0.11, 3000, 5200, 1.3, 0.6, 0.85); nota(u, 784, t + 0.05, 0.14, 0.3); nota(u, 1175, t + 0.12, 0.24, 0.28); },

@@ -237,7 +237,7 @@ const Mascotte = (() => {
       h('div.masc-riga', null, campo, mic, h('button.btn', { type: 'button', 'aria-label': 'Invia', onclick: () => void invia(campo!.value) }, 'Invia')), ant);
     for (const m of storia.slice(-12)) messaggio(m.role === 'user' ? 'io' : 'lei', m.content);
     foglio({ titolo: 'Wind', corpo, etichettaSalva: 'Chiudi', senzaBozza: true, allaChiusura: () => { fermaDettatura(); lista = campo = mic = ant = null; umore('neutra'); } });
-    if (prima) void invia(prima); else if (voce && mic) detta(); else setTimeout(() => campo?.focus(), 50);
+    if (prima) void invia(prima); else if (voce && mic) detta(); else campo.focus();   // Non sottrarre il fuoco a chi ha già iniziato a compilare le pagine.
   }
   /** Tenuto premuto (regola dei tasti multifunzione): scorciatoie a funzioni raggiungibili anche dalla chat, al massimo 6. */
   function scorciatoie(): (VoceLungo | null)[] {

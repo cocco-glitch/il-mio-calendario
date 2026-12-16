@@ -511,36 +511,7 @@ function descrSync(): { testo: string; cls: string } {
  * Selettore di file del Drive dentro l'app (sostituisce il Google Picker, che richiede la chiave API).
  * Usa solo il login: cerca per nome tra i tuoi file. Restituisce i file scelti (vuoto se annulli).
  */
-function scegliFileDrive(opz: { mime?: string; multi?: boolean; titolo?: string } = {}): Promise<{ id: string; name: string; mimeType: string; url: string }[]> {
-  return new Promise(ok => {
-    const scelti = new Map<string, { id: string; name: string; mimeType: string; url: string }>();
-    const lista = h('div.lista-file');
-    const campo = h('input.rapido', { type: 'search', placeholder: 'Cerca per nome…', oninput: () => { clearTimeout(timer); timer = window.setTimeout(carica, 350); } }) as HTMLInputElement;
-    let timer = 0, giro = 0, finito = false;
-    const fine = (v: { id: string; name: string; mimeType: string; url: string }[]) => { if (finito) return; finito = true; ok(v); };
-    async function carica(): Promise<void> {
-      const mio = ++giro; svuota(lista); lista.appendChild(h('div.vuoto', null, 'Cerco…'));
-      try {
-        const f = await Drive.cerca(campo.value, opz.mime); if (mio !== giro) return;
-        svuota(lista);
-        if (!f.length) lista.appendChild(h('div.vuoto', null, 'Nessun file trovato.'));
-        for (const x of f) {
-          const v = { id: x.id, name: x.name, mimeType: x.mimeType, url: x.webViewLink || 'https://drive.google.com/file/d/' + x.id + '/view' };
-          const el = h('button.voce-lista' + (scelti.has(x.id) ? '.scelto' : ''), { onclick: () => {
-            if (!opz.multi) { fs.chiudi(); fine([v]); return; }
-            if (scelti.has(x.id)) scelti.delete(x.id); else scelti.set(x.id, v);
-            el.classList.toggle('scelto', scelti.has(x.id));
-          } }, h('span.voce-corpo', null, h('span.voce-titolo', null, x.name), h('span.voce-sotto', null, fmt(new Date(x.modifiedTime), { day: 'numeric', month: 'short', year: 'numeric' }))));
-          lista.appendChild(el);
-        }
-      } catch (e: any) { svuota(lista); lista.appendChild(h('div.vuoto', null, Drive.leggibile(e))); }
-    }
-    const fs = foglio({ titolo: opz.titolo || 'Scegli dal Drive', corpo: h('div.modulo', null, campo, lista),
-      etichettaSalva: opz.multi ? 'Aggiungi' : undefined, senzaBozza: true,
-      salva: opz.multi ? () => { fine(Array.from(scelti.values())); } : undefined });
-    // chiusura con Annulla / tocco fuori: risolvo con vuoto
-    const oss = new MutationObserver(() => { if (!document.body.contains(lista)) { oss.disconnect(); fine([]); } });
-    oss.observe(document.body, { childList: true });
-    carica(); setTimeout(() => campo.focus(), 50);
-  });
+async function scegliFileDrive(opz: { mime?: string; multi?: boolean; titolo?: string } = {}): Promise<{ id: string; name: string; mimeType: string; url: string }[]> {
+  await caricaChunk('drive-pwa.js', () => typeof selettoreFileDrive !== 'undefined');
+  return selettoreFileDrive(opz);
 }

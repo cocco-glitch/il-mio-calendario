@@ -106,6 +106,8 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `ai-claude.js` | aiclaude | notte 13→14/12: fornitore Claude con la chiave dell'utente (Messages API, spesa, riquadro della chiave), al primo uso |
 | `lezione.js` | lezione | 15/12 «A lezione con Wind» L0: record lezione (una per fonte e pagine), modello per compito (D4), chiamata al gateway; al primo «Lezione con Wind» |
 | `tour.js` | tour | Dimostrazione al primo accesso e dai suggerimenti |
+| `voci-locali.js` | vocilocali | Scelta, prova e riproduzione delle cinque voci offline di Ascolta |
+| `rimbalzo.js` | rimbalzo | Lancio di Wind e animazioni di impatto |
 | `vento.js` | vento | Gesti e movimento di Wind, solo con la mascotte attiva |
 | `mascotte.js` | mascotte | 14/12 notte: prototipo della mascotte assistente, dietro interruttore (Altro › Studio e AI › Claude) |
 | `assistente.js` | assistenteai | 06/12 (peso di app.js): assistente AI della home, al primo invio dal campo di Oggi |

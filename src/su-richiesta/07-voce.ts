@@ -32,13 +32,22 @@ const VoceStudio = (() => {
   // decine di secondi la prima volta: ogni lettura la aspetta al massimo 2 s, poi usa la voce del sistema, ma non rinuncia per sempre.
   type Tts = { speak(r: { text: string; language?: string; rate?: number }[]): Promise<unknown>; stop(): void };
   let tts: Tts | null = null, no = false, parla = false;
-  const c = typeof claudeRuntime === 'function' ? claudeRuntime() : null, pronta = c ? c.use('tts').then(x => { if (x && typeof (x as Tts).speak === 'function') tts = x as Tts; }, () => undefined) : null;
+  const locale = () => !!localStorage.getItem('imc-voce-locale');
+  const c = typeof claudeRuntime === 'function' ? claudeRuntime() : null;
+  let pronta: Promise<void> | undefined;
+  function avvia() { if (c) pronta ??= c.use('tts').then(x => { if (x && typeof (x as Tts).speak === 'function') tts = x as Tts; }, () => undefined); }
+  if (!locale()) avvia();
   const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
   /** Dice le frasi in fila; la promessa si chiude a fine lettura (o subito se interrotta da una lettura nuova o da ferma()). */
   async function dici(frasi: Frase[]): Promise<void> {
     const mio = ++turno;
-    if (pronta && !tts && !no) await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]);
-    const claude = tts && !no ? tts : null;
+    const qui = locale();
+    if (qui) {
+      try { await caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined'); }
+      catch { avviso('Voci offline non trovate. Riapri l’app con la rete attiva.'); return; }
+    } else avvia();
+    if (!qui && pronta && !tts && !no) await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]);
+    const claude = qui ? VociLocali : tts && !no ? tts : null;
     if (mio !== turno || !claude && !disponibile()) return;
     if (!claude) speechSynthesis.cancel();
     void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('voc', document.querySelector('.qz-app') ? 'quiz' : document.querySelector('.carta') ? 'carte' : document.querySelector('.lz') ? 'lezione' : '', undefined, () => parla || disponibile() && speechSynthesis.speaking), () => undefined);   // R6a
@@ -59,7 +68,7 @@ const VoceStudio = (() => {
       });
     });
   }
-  function ferma(): void { turno++; parla = false; if (tts) tts.stop(); if (disponibile()) speechSynthesis.cancel(); }
+  function ferma(): void { turno++; parla = false; if (typeof VociLocali !== 'undefined') VociLocali.stop(); if (tts) tts.stop(); if (disponibile()) speechSynthesis.cancel(); }
   const LETTERE = 'ABCDEFGH';
   /** Domanda con le opzioni nell'ordine mostrato («A: …»), così si risponde toccando la lettera sentita. */
   const domanda = (q: string, opzioni: string[] = []): string[] => [q, ...opzioni.map((o, k) => LETTERE[k] + ': ' + pulisci(o) + '.')];
