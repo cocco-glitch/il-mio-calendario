@@ -101,7 +101,9 @@ const FontiStudioDrive=(()=>{
   // ---------- B1 (15/12): pagine scelte per lo studio quando il PDF non arriva (nell'artefatto: connettore ≤ 10 MB) ----------
   /** Pagine del PDF di un libro dal testo salvato (stesso lettore di `testo`); senza testo rilancia l'errore, spiegato nell'artefatto. */
   async function alPosto(p:PdfLibro,e:unknown):Promise<string[]>{
-    const id=suDrive(p),t=id&&p.driveModificato?await salvato({id,modificato:p.driveModificato}):null;
+    // 16/12: senza la versione nel libro (i dati della PWA arrivano dopo) la si chiede a Drive: i metadati passano anche dal connettore
+    const id=suDrive(p),mod=p.driveModificato || (id?await Drive.api('files/'+id,{query:{fields:'modifiedTime'}}).then((m:{modifiedTime?:string})=>m.modifiedTime,()=>undefined):undefined);
+    const t=id&&mod?await salvato({id,modificato:mod}):null;
     if(t)return t;
     throw IN_ARTEFATTO?nonArrivato(p.nome,e):e;
   }

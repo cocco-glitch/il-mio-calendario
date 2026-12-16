@@ -94,6 +94,15 @@ with sync_playwright() as p:
     ok('mitosi' in pg.inner_text('.fonti-estratto'), 'C artefatto: il lettore mostra il testo salvato della pagina 1')
     ok(pg.evaluate("() => __f.scritture") == [], 'C artefatto: nessuna scrittura su Drive')
     ok(not errs, 'C nessun errore JS (%s)' % errs[:2])
+
+    # ---------- D. artefatto: il libro non ha ancora la versione di Drive (dati della PWA non ancora arrivati) ----------
+    pg, errs = apri(base2)
+    pg.evaluate(FINTI, [files, ['NON DEVE USCIRE'], 'File too large for download, over limit of 10 MB'])
+    senza = {**libroA, 'pdf': [{k: v for k, v in libroA['pdf'][0].items() if k != 'driveModificato'}]}
+    leggi(pg, senza)
+    pg.wait_for_function("() => document.querySelector('.fonti-estratto') || /Non riesco/.test(document.body.innerText)", timeout=8000)
+    ok(pg.locator('.fonti-estratto').count() == 1 and 'mitosi' in pg.inner_text('.fonti-estratto'), 'D senza versione nel libro: la chiede a Drive e mostra il testo salvato')
+    ok(not errs, 'D nessun errore JS (%s)' % errs[:2])
     br.close()
 srv1.shutdown(); srv2.shutdown()
 print('FALLITI: ' + str(len(err)) if err else 'TUTTO OK'); import sys; sys.exit(1 if err else 0)
