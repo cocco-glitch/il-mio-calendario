@@ -393,6 +393,7 @@ function copiaDrive(id: string): string { for (const l of Stato.tutti<LibroRec>(
 const pdfDaCopiare = (): boolean => Stato.tutti<LibroRec>('libro').some(l => !l.deleted && (l.pdf || []).some(p => !!p.id && p.id.startsWith('locale-') && !p.drive));
 const conCopiaPdf = (): Promise<number> => caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined').then(() => CopiaPdf.copiaTutti(), () => -1);
 const PdfCache = (() => {
+  let fila: Promise<void> = Promise.resolve();
   const NOME = 'imc-pdf', MAX = IN_ARTEFATTO ? 6 : 10, CH = 'imc-pdf-uso';   // 16/12: nell'artefatto 6 (pezzi da 9 MB ≈ 54 MB, scelta dell'utente)
   const chiave = (id: string, versione?: string) => versione ? id + '@' + versione : id;
   const url = (id: string) => location.origin + '/__pdf/' + encodeURIComponent(id);
@@ -433,7 +434,7 @@ const PdfCache = (() => {
     if (versione === undefined && !id.startsWith('locale-')) versione = await versioneDrive(id, u, !soloLocale && navigator.onLine);
     const k = chiave(id, versione);
     const vecchia = c && await c.match(url(k));
-    if (vecchia) { u[k] = adesso(u); segna(u); return new Uint8Array(await vecchia.arrayBuffer()); }
+    if (vecchia) { const v = uso(); v[k] = adesso(v); segna(v); return new Uint8Array(await vecchia.arrayBuffer()); }   // 16/12: registro fresco, letto e scritto senza attese
     const sorg = id.startsWith('locale-') ? copiaDrive(id) : id;   // intervento A: un PDF del dispositivo con la copia in «Biblioteca app» si riscarica da lì
     if (soloLocale || !sorg) throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.');
     let r: Response;   // R6 (U-042): richiesta firmata dentro Drive, il token non passa di qui
@@ -444,15 +445,16 @@ const PdfCache = (() => {
     let fatti = 0;
     for (;;) { const { done, value } = await lettore.read(); if (done) break; pezzi.push(value); fatti += value.length; if (avanz) avanz(fatti, tot); }
     const tutto = new Uint8Array(fatti); let pos = 0; for (const p of pezzi) { tutto.set(p, pos); pos += p.length; }
-    if (c) {
+    // 16/12: registro e sfratto in fila (pezzo aperto e successivo in anticipo scaricano insieme: prima si sovrascrivevano il registro)
+    if (c) await (fila = fila.then(async () => {
       try {
         await c.put(url(k), new Response(tutto.slice(0), { headers: { 'content-type': 'application/pdf' } }));
-        const u = uso(); u[k] = adesso(u);   // 16/12: registro riletto dopo lo scaricamento (due scaricamenti insieme si sovrascrivevano)
+        const u = uso(); u[k] = adesso(u);
         for (const v of Object.keys(u)) if (v !== k && (v === id || v.startsWith(id + '@'))) { await c.delete(url(v)); delete u[v]; }   // U-051: la versione vecchia non resta accanto alla nuova
         await sfratta(c, u);
         segna(u);
       } catch (e) { segnalaPiena(e, 'il PDF scaricato'); /* lo uso senza salvarlo */ }
-    }
+    }));
     return tutto;
   }
   return { prendi, presente, conserva };
