@@ -16,7 +16,9 @@ const Lettore = (() => {
    *  in italiano e in inglese. Numero subito dopo e poi punteggiatura, maiuscola o fine riga: i rimandi («Figure 3 shows…») restano fuori.
    *  L5 (16/12): l'unica regola delle pagine con figura, per la lezione e per Wind nel lettore. */
   const DIDA = /^(?:[Ff]ig(?:ura|ure)?|FIG(?:URA|URE)?|[Tt]ab(?:ella|le)?|TAB(?:ELLA|LE)?)\.?\s*(?:[A-Z][.-]?)?\d+(?:[.\-–]\d+)*[a-z]?(?=\s*[.:–—|-]|\s+[A-ZÀ-Ý]|$)/;
-  const didascalia = (testo: string) => testo.split('\n').map(r => r.replace(/\s+/g, ' ').trim()).find(r => DIDA.test(r));
+  /** 20 (voce 128): i crediti dell'immagine («Image credit: …», «(Credit: …)», «Fonte: …», «Photo: …») non sono la didascalia. */
+  const CRED = /\s*[([]?\s*(?:image\s+|photo\s+)?(?:credits?|crediti|fonte|source|foto|photo)\s*:.*$/i;
+  const didascalia = (testo: string) => { const r = testo.split('\n').map(r => r.replace(/\s+/g, ' ').trim()).find(r => DIDA.test(r)); return r && (r.replace(CRED, '').trim() || r); };
 
   async function apri(l: LibroRec | null, pdf: PdfLibro, pagina?: number): Promise<void> {
     if (corrente) corrente();

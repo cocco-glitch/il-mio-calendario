@@ -176,7 +176,8 @@ const Artefatto = (() => {
     stato.chiamate++; stato.ms = Date.now() - t0; stato.ultimo = r.modelApplied ? String(r.modelApplied) : 'livello ' + NOME[liv];
     // `sample` non dice i token: stima a ~4 caratteri per token, solo per le statistiche
     const out: { testo: string; prov: 'claude'; modello: string; uso: { in: number; out: number }; j?: unknown } = { testo, prov: 'claude',
-      modello: r.modelApplied ? String(r.modelApplied) : 'claude-' + liv, uso: { in: Math.ceil(JSON.stringify(turni).length / 4), out: Math.ceil(testo.length / 4) } };
+      modello: r.modelApplied ? String(r.modelApplied) : 'Claude · ' + NOME[liv],   // 21 (voce 128): il livello col nome del Motore, non «claude-default»
+      uso: { in: Math.ceil(JSON.stringify(turni).length / 4), out: Math.ceil(testo.length / 4) } };
     if (comeJson) out.j = j;
     return out;
   }

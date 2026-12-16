@@ -81,6 +81,17 @@ with sync_playwright() as pw:
     r = pg.evaluate("c => Object.keys(c).map(x => [x, !!Lettore.didascalia(x)])", casi)
     sbagli = [x for x, v in r if v != casi[x]]
     ok(not sbagli, 'didascalie riconosciute in italiano e inglese, rimandi e titoli ignorati (errori: %s)' % sbagli)
+    # 20 (voce 128): i crediti dell'immagine non fanno parte della didascalia (forma della didascalia, IT+EN, più materie)
+    cred = {'FIGURE 1.19 Brain vasculature Image credit: Torso has labels added, original by Laboratoires Servier': 'FIGURE 1.19 Brain vasculature',
+            'Figure 18.1 Domestic Tires (Credit: "Tires" by Jayme del Rosario/Flickr Creative Commons, CC BY 2.0)': 'Figure 18.1 Domestic Tires',
+            'Figura 3.2 Il ciclo di Krebs (fonte: Wikimedia Commons)': 'Figura 3.2 Il ciclo di Krebs',
+            'Tabella 4 Popolazione per regione. Fonte: ISTAT, 2021': 'Tabella 4 Popolazione per regione.',
+            'Figure 7.4 The Parthenon. Photo: Steve Swayne, CC BY 2.0': 'Figure 7.4 The Parthenon.',
+            'Figura 5.1 Fonte di energia e catena alimentare': 'Figura 5.1 Fonte di energia e catena alimentare',
+            'Table 2.3 Source and sink of carbon': 'Table 2.3 Source and sink of carbon'}
+    r = pg.evaluate("c => Object.keys(c).map(x => [x, Lettore.didascalia(x)])", cred)
+    sbagli = [(x, v) for x, v in r if v != cred[x]]
+    ok(not sbagli, '20: crediti tolti dalla didascalia, «Fonte di…»/«Source and…» nel titolo restano (errori: %s)' % sbagli)
     ok(pg.evaluate("() => Lettore.didascalia('Testo della pagina.\\n  Figura 2.1 Il plesso brachiale e i suoi fasci  \\nAltro.')") == 'Figura 2.1 Il plesso brachiale e i suoi fasci',
        'didascalia: la riga intera, ripulita, presa dal testo della pagina')
 
@@ -102,10 +113,11 @@ with sync_playwright() as pw:
     ok(d0 and not d0['img'] and 'immagini allegate' not in d0['p'], 'intervento 14: le domande della schermata senza figura restano solo testo')
     pg.wait_for_selector('.lz-fig img', timeout=8000)
     fig = pg.evaluate("""() => { const b = document.querySelector('.lz-fig'), i = b.querySelector('img');
-      return { n: document.querySelectorAll('.lz-fig').length, testo: b.textContent, aria: b.getAttribute('aria-label'), w: i.naturalWidth, src: i.src.slice(0, 23), alt: i.getAttribute('alt'), tag: b.tagName } }""")
+      return { n: document.querySelectorAll('.lz-fig').length, testo: b.textContent, aria: b.getAttribute('aria-label'), w: i.naturalWidth, h: i.naturalHeight, src: i.src.slice(0, 23), alt: i.getAttribute('alt'), tag: b.tagName } }""")
     ok(fig['n'] == 1 and fig['tag'] == 'BUTTON', 'una miniatura, ed è un tasto (%s)' % fig)
     ok('Figura 2.1 Il plesso brachiale' in fig['testo'] and 'p. 42' in fig['testo'], 'miniatura: didascalia e pagina stampata (%r)' % fig['testo'])
     ok(fig['w'] >= 900 and fig['src'] == 'data:image/jpeg;base64,', 'miniatura: la pagina disegnata (%s px)' % fig['w'])
+    ok(fig['h'] < fig['w'] * 1.2, '19 (voce 128): miniatura ritagliata sulla figura, non la pagina intera (%sx%s; pagina intera 1000x1294)' % (fig['w'], fig['h']))
     ok(fig['alt'] == '' and 'pagina 42' in (fig['aria'] or ''), 'miniatura: nome per lo screen reader sul tasto, immagine decorativa (%r)' % fig['aria'])
     ok(pg.evaluate("[...document.querySelectorAll('.visore-corpo')].every(x => x.scrollWidth <= x.clientWidth + 1)"), 'niente scorrimento orizzontale a 360 px')
     box = pg.evaluate("(() => { const r = document.querySelector('.lz-fig').getBoundingClientRect(); return [r.left, r.right]; })()")

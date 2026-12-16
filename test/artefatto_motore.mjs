@@ -75,7 +75,7 @@ await t('livelli Manuale: scelte per gruppo; valori fuori elenco tornano ai pred
 await t('invia: risposta normale con cache, livello mostrato al posto del modello (modelApplied null)', async () => {
   const { A, chiamate } = sandbox([() => ({ text: 'La mitosi…', modelTierApplied: 'default', modelApplied: null })]);
   const x = await A.invia(MSG, 'genera', {}, false, JSON.parse);
-  vero(x.testo === 'La mitosi…' && x.prov === 'claude' && x.modello === 'claude-default' && x.uso.out > 0);
+  vero(x.testo === 'La mitosi…' && x.prov === 'claude' && x.modello === 'Claude · Standard' && x.uso.out > 0);
   vero(chiamate.length === 1 && chiamate[0].o.cache === true && chiamate[0].o.modelTier === 'default');
   vero(chiamate[0].turni[0].content.startsWith('ISTRUZIONI:\nSei un tutor.'));
 });
