@@ -134,11 +134,11 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-17', 'Crea piano usa da sé l’indice mappato in Biblioteca; Mese: titoli con «…».', ['paiavanzate']],
+    ['2026-12-17', 'Crea piano usa l’indice mappato in Biblioteca; Mese: titoli con «…».', ['paiavanzate']],
     ['2026-12-17', 'I miei dati: «Copie automatiche», una al giorno anche senza Drive. Wind non copre più il ＋.', ['copie', 'mascotte']],
     ['2026-12-17', 'Piano: ogni voce propone il suo passo (prova a freddo, anche in Adesso; mappa; carte; quiz).', ['pianoazioni']],
     ['2026-12-17', 'Studio: schede ed esami in Altro; Gestisci elimina anche i piani iniziali.', ['step', 'pianoaltro']],
-    ['2026-12-16', 'Lancia Wind sui bordi. 5 voci offline in Altro › Aspetto.', ['mascotte', 'ascolta']],
+    ['2026-12-16', 'Lancia Wind sui bordi. Per lezione e quiz 5 voci offline in Altro › Aspetto.', ['mascotte', 'ascolta']],
     ['2026-12-16', 'Ciò che fai in Claude arriva nell\'app via Drive; lezioni salvate senza PDF.', ['lezione']],
     ['2026-12-16', 'Quiz: dopo la risposta la pagina citata; toccala per il Libro.', ['quizfoto']],
     ['2026-12-16', 'In Claude PDF oltre 10 MB interi; Wind vede le figure.', ['bibleggi', 'mascotte']],

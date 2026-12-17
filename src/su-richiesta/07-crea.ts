@@ -111,7 +111,7 @@ const Crea = (() => {
             // U-151: «ultime risposte: 3 giuste su 5» (l'ultimo esito di ogni domanda risposta) invece di «ultima: 1/1»; niente «fonti:» vuoto né data non valida
             + (r.creato && !isNaN(Date.parse(r.creato)) ? ' · ' + new Date(r.creato).toLocaleDateString('it-IT') : '')
             + (ultima ? ' · ultime risposte: ' + ultima.ok + (ultima.ok === 1 ? ' giusta' : ' giuste') + ' su ' + ultima.n : '')
-            + (r.fonti.length ? ' · fonti: ' + r.fonti.map(f => f.nome + (f.pagine ? ' p. ' + f.pagine.split(',').slice(0, 4).join(',') + (f.pagine.split(',').length > 4 ? '…' : '') : '')).join('; ') : '')))), () => menu(r), r.titolo),
+            + ((r.fonti || []).length ? ' · fonti: ' + r.fonti.map(f => f.nome + (f.pagine ? ' p. ' + f.pagine.split(',').slice(0, 4).join(',') + (f.pagine.split(',').length > 4 ? '…' : '') : '')).join('; ') : '')))), () => menu(r), r.titolo),
           tendina('⋯', () => menu(r).map(x => x && { testo: x.t, azione: x.f, pericolo: x.pericolo }), 'Azioni: ' + r.titolo)); })) : vuoto('Nessun quiz creato in app per ora.')));
   }
   return { COSE, fonti, apri, avanzati, quizCreati };
