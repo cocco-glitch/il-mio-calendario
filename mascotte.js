@@ -39,8 +39,8 @@ const Mascotte = (() => {
             clearTimeout(tLegge);
             tLegge = window.setTimeout(() => faccia === 'legge' && umore('neutra'), 1200);
         });
-    const conPagina = (t, ctx) => ctx.pagina?.img
-        ? [{ type: 'text', text: t }, { type: 'image_url', image_url: { url: ctx.pagina.img } }] : t;
+    const conPagina = (t, ctx) => ctx.pagina?.img?.length
+        ? [{ type: 'text', text: t }, ...ctx.pagina.img.map(url => ({ type: 'image_url', image_url: { url } }))] : t;
     async function contesto() {
         const c = { dove: UI.scheda }, l = lettore();
         if (l) {
@@ -51,7 +51,7 @@ const Mascotte = (() => {
                 c.pagina = { libro: l.libro, n, testo: t.slice(0, 6000) };
                 c.dove = 'lettore PDF';
                 if (IN_ARTEFATTO)
-                    c.pagina.img = await l.immagine(!!t.trim() && !Lettore.didascalia(t)).catch(() => null);
+                    Object.assign(c.pagina, await caricaFigure().then(() => FigureLibro.perPagina(l, n, t)).catch(() => null));
             }
             catch (_) { }
         }
@@ -232,7 +232,7 @@ const Mascotte = (() => {
             await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined');
             await caricaChunk('assistente.js', () => typeof AssistenteAI !== 'undefined');
             const ctx = await contesto();
-            const extra = 'Oggi è ' + ymd(new Date()) + '. Schermata: ' + ctx.dove + '.' + (ctx.pagina ? '\nPAGINA APERTA (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + (ctx.pagina.img ? '; l\'immagine allegata è questa pagina, con la figura' : '') + '):\n' + ctx.pagina.testo : '') + (ctx.domanda ? '\nIN CORSO (' + ctx.dove + '):\n' + ctx.domanda : '');
+            const extra = 'Oggi è ' + ymd(new Date()) + '. Schermata: ' + ctx.dove + '.' + (ctx.pagina ? '\nPAGINA APERTA (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + (ctx.pagina.nota ? '' : ctx.pagina.img ? '; l\'immagine allegata è questa pagina, con la figura' : '') + '):\n' + ctx.pagina.testo + (ctx.pagina.nota || '') : '') + (ctx.domanda ? '\nIN CORSO (' + ctx.dove + '):\n' + ctx.domanda : '');
             const turni = storia.slice(-13).map((m, i, a) => i < a.length - 1 ? m :
                 { role: m.role, content: conPagina(extra + '\n\nRICHIESTA: ' + m.content, ctx) });
             const r = await IA.chiedi([{ role: 'system', content: SISTEMA() }, ...turni], 'veloce', { onText: ({ text }) => { const x = /"risposta"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(text); if (x)

@@ -18,8 +18,8 @@ const LezioneVoce = (() => {
         let fine = null;
         const stop = () => { if (typeof VoceStudio !== 'undefined')
             VoceStudio.ferma(); };
-        const tasto = h('button.chip.piccolo', { type: 'button', 'data-az': 'ascolta', 'aria-pressed': 'false', 'aria-label': 'Ascolta la lezione', title: 'Leggi ad alta voce',
-            onclick: () => accendi(Ascolta.cambia()) }, '🔊');
+        const tasto = Ascolta.tasto(h('button.chip.piccolo', { type: 'button', 'data-az': 'ascolta', 'aria-pressed': 'false', 'aria-label': 'Ascolta la lezione', title: 'Leggi ad alta voce',
+            onclick: () => accendi(Ascolta.cambia()) }, '🔊'));
         const pausa = h('button.chip.piccolo', { type: 'button', 'data-az': 'pausa', 'aria-pressed': 'false', onclick: () => {
                 fermo = !fermo;
                 pausa.setAttribute('aria-pressed', String(fermo));
@@ -33,7 +33,8 @@ const LezioneVoce = (() => {
                 if (parla)
                     riavvia();
             } }, nomeR());
-        const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, h('span', null, 'Wind legge ad alta voce'), pausa, rit);
+        const scegli = h('button.chip.piccolo', { type: 'button', 'data-az': 'voce', onclick: Ascolta.scegli }, 'Voce');
+        const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, h('span', null, 'Wind legge ad alta voce'), pausa, rit, scegli);
         const metti = () => { if (!tasto.isConnected && !v.segnale.aborted)
             v.barra.append(tasto); };
         async function dici(frasi, g) {
@@ -44,7 +45,7 @@ const LezioneVoce = (() => {
                 await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined');
                 if (g !== giro)
                     return false;
-                await VoceStudio.dici(frasi.map(f => typeof f === 'string' ? via(f) : f));
+                await VoceStudio.dici(frasi.map(f => typeof f === 'string' ? via(f) : f), VoceStudio.lingua(lz.schermate.map(s => s.concetto + ' ' + s.testo).join(' ')));
             }
             catch (_) { }
             finally {
@@ -65,7 +66,7 @@ const LezioneVoce = (() => {
             if (!sc || !await finche(() => sc.testo && sc.livello === L && corpo.querySelector('.lz-testo p:not(.scheletro)') && !corpo.querySelector('.lz-testo .scheletro'), g))
                 return;
             if (!fatto.has('t' + i)) {
-                if (!await dici([{ app: 'Concetto ' + (i + 1) + ' di ' + N + ': ' + sc.concetto + '.' }], g))
+                if (!await dici([{ app: 'Concetto ' + (i + 1) + ' di ' + N + ': ' + sc.concetto + '.', en: 'Concept ' + (i + 1) + ' of ' + N + ': ' + sc.concetto + '.' }], g))
                     return;
                 fatto.add('t' + i);
             }
@@ -91,11 +92,11 @@ const LezioneVoce = (() => {
                     let sentita = false;
                     if (!box()?.querySelector('.lz-sentila'))
                         box()?.append(h('button.btn.neutro.lz-sentila', { type: 'button', onclick: () => { sentita = true; sveglia(); } }, 'Sentila'));
-                    if (!await dici([d.q, { app: 'Pensa alla risposta, poi tocca «Sentila».' }], g))
+                    if (!await dici([d.q, { app: 'Pensa alla risposta, poi tocca «Sentila».', en: 'Think of the answer, then tap Sentila.' }], g))
                         return;
                     if (!await finche(() => sentita || ultimo(d) !== undefined, g))
                         return;
-                    if (sentita && !await dici([{ app: 'La risposta attesa è:' }, d.giusta], g))
+                    if (sentita && !await dici([{ app: 'La risposta attesa è:', en: 'The expected answer is:' }, d.giusta], g))
                         return;
                     continue;
                 }
@@ -113,16 +114,16 @@ const LezioneVoce = (() => {
                     clearTimeout(t);
                     if (!ok)
                         return;
-                    if (d.ripara && !await dici([{ app: 'Wind lo rispiega:' }, ...paragrafi(d.ripara)], g))
+                    if (d.ripara && !await dici([{ app: 'Wind lo rispiega:', en: 'Wind explains it again:' }, ...paragrafi(d.ripara)], g))
                         return;
                 }
             }
             if (i < N - 1) {
-                if (await dici([{ app: 'Prossimo concetto.' }], g) && lz.pos === i)
+                if (await dici([{ app: 'Prossimo concetto.', en: 'Next concept.' }], g) && lz.pos === i)
                     vai(1);
             }
             else
-                await dici([{ app: 'Lezione finita: tocca «Fine» per salvare le risposte.' }], g);
+                await dici([{ app: 'Lezione finita: tocca «Fine» per salvare le risposte.', en: 'Lesson over: tap Fine to save your answers.' }], g);
         }
         function riavvia() {
             giro++;

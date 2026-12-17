@@ -2,15 +2,15 @@
 const VoceStudio = (() => {
     const IT = new Set('il lo la gli le un una di da del della dei delle che non per con su nel nella è sono come quale quali quando dove perché anche più tra'.split(' '));
     const EN = new Set('the a an of to in on is are was were which what when where why how with for from by that this these those not and or be does do'.split(' '));
-    function lingua(t, base = 'it') {
+    function lingua(t, base = 'it', min = 1) {
         let i = 0, e = 0;
-        for (const w of String(t || '').toLowerCase().split(/[^a-zàèéìòù']+/)) {
+        for (const w of String(t || '').toLowerCase().replace(/^[a-h]: /, '').split(/[^a-zàèéìòù']+/)) {
             if (IT.has(w))
                 i++;
             if (EN.has(w))
                 e++;
         }
-        return e > i ? 'en' : i > e ? 'it' : base;
+        return e > i && e >= min ? 'en' : i > e && i >= min ? 'it' : base;
     }
     function pulisci(s) {
         const d = document.createElement('div');
@@ -25,8 +25,9 @@ const VoceStudio = (() => {
     }
     let turno = 0;
     let tts = null, no = false, parla = false;
-    const locale = () => !!localStorage.getItem('imc-voce-locale');
-    const c = typeof claudeRuntime === 'function' ? claudeRuntime() : null;
+    const locale = () => !IN_ARTEFATTO && !!localStorage.getItem('imc-voce-locale');
+    let ult = 'it';
+    const c = typeof claudeRuntime == 'function' ? claudeRuntime() : null;
     let pronta;
     function avvia() { if (c)
         pronta ?? (pronta = c.use('tts').then(x => { if (x && typeof x.speak === 'function')
@@ -34,7 +35,7 @@ const VoceStudio = (() => {
     if (c && !locale())
         avvia();
     const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
-    async function dici(frasi) {
+    async function dici(frasi, suggerita) {
         const mio = ++turno;
         const qui = locale();
         if (qui) {
@@ -42,7 +43,7 @@ const VoceStudio = (() => {
                 await caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined');
             }
             catch {
-                avviso('Voci offline non trovate. Riapri l’app con la rete attiva.');
+                avviso('Voci offline assenti: riapri con la rete.');
                 return;
             }
         }
@@ -56,14 +57,15 @@ const VoceStudio = (() => {
         if (!claude)
             speechSynthesis.cancel();
         void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('voc', document.querySelector('.qz-app') ? 'quiz' : document.querySelector('.carta') ? 'carte' : document.querySelector('.lz') ? 'lezione' : '', undefined, () => parla || disponibile() && speechSynthesis.speaking), () => undefined);
-        const testi = frasi.map(f => typeof f === 'string' ? { t: pulisci(f), app: false } : { t: f.app, app: true }).filter(x => x.t);
+        const base = ult = lingua(frasi.map(f => typeof f === 'string' ? pulisci(f) : '').join(' '), suggerita || ult);
+        const testi = frasi.map(f => typeof f === 'string' ? { t: pulisci(f), l: lingua(pulisci(f), base, 3) } : { t: base === 'en' && f.en || f.app, l: base }).filter(x => x.t);
         if (!testi.length)
             return;
-        const base = lingua(testi.filter(x => !x.app).map(x => x.t).join(' ')), lin = (t, app) => app ? 'it' : lingua(t, base);
         if (claude) {
             parla = true;
+            const voice = localStorage.getItem('imc-voce-claude') || undefined;
             try {
-                await claude.speak(testi.map(({ t, app }) => ({ text: t, language: lin(t, app), rate: ritmo() })));
+                await claude.speak(testi.map(({ t, l }) => ({ text: t, language: l, rate: ritmo(), voice })));
             }
             catch (e) {
                 if (e?.code === 'not_granted')
@@ -76,8 +78,8 @@ const VoceStudio = (() => {
             return;
         }
         return new Promise(fine => {
-            testi.forEach(({ t, app }, k) => {
-                const l = lin(t, app), v = voce(l), u = new SpeechSynthesisUtterance(t);
+            testi.forEach(({ t, l }, k) => {
+                const v = voce(l), u = new SpeechSynthesisUtterance(t);
                 u.lang = l === 'en' ? 'en-US' : 'it-IT';
                 if (v)
                     u.voice = v;
@@ -99,7 +101,7 @@ const VoceStudio = (() => {
     const domanda = (q, opzioni = []) => [q, ...opzioni.map((o, k) => LETTERE[k] + ': ' + pulisci(o) + '.')];
     function esito(ok, giusta, spieg = '') {
         const s = pulisci(spieg), prima = (s.match(/^.{20,}?[.!?](\s|$)/) || [s])[0].trim();
-        return [{ app: ok == null ? '' : ok ? 'Giusto.' : 'Sbagliato.' }, { app: 'La risposta è:' }, pulisci(giusta) + '.', prima];
+        return [{ app: ok == null ? '' : ok ? 'Giusto.' : 'Sbagliato.', en: ok ? 'Correct.' : ok === false ? 'Wrong.' : '' }, { app: 'La risposta è:', en: 'The answer is:' }, pulisci(giusta) + '.', prima];
     }
     return { disponibile, lingua, pulisci, dici, ferma, domanda, esito };
 })();

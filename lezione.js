@@ -63,6 +63,7 @@ const Lezione = (() => {
     };
     const NOMI = { breve: 'Semplice', media: 'Medio', dettagliata: 'Dettagliato' };
     const CIT = /\[(pp?)\.\s*([0-9ivxlcdm]+)(?:\s*[-–]\s*([0-9ivxlcdm]+))?\]/gi;
+    const em = (s) => s.split(/\*{1,2}([^*\n]+?)\*{1,2}/).map((x, i) => i % 2 ? h('em', null, x) : x);
     const paragrafi = (t) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
     const etichetta = (l, n) => String((l.mappa && l.mappa.tratti.length ? MappaPagine.aStampata(l.mappa, n) : null) ?? n);
     const pagineTesto = (t, max) => t.map(p => '[p. ' + p.s + ']\n' + p.testo.replace(/\s+/g, ' ').trim().slice(0, max)).join('\n\n');
@@ -150,11 +151,7 @@ const Lezione = (() => {
     const figureDi = (sc, t) => pagDi(sc, t).filter(p => didascalia(p.testo)).slice(0, 2);
     const pl = () => caricaChunk('pagina-libro.js', () => typeof PaginaLibro !== 'undefined');
     const figura = (lib, n, soloFigure = false) => pl().then(() => PaginaLibro.immagine(lib, n, soloFigure), () => null);
-    async function fascia(lib, n, dida) {
-        await pl();
-        const q = await PaginaLibro.pagina(lib, n);
-        return q ? PaginaLibro.fascia(await q.doc.getPage(q.n), dida) : null;
-    }
+    const fl = caricaFigure;
     function libera() {
         if (typeof PaginaLibro !== 'undefined')
             PaginaLibro.libera();
@@ -166,6 +163,9 @@ const Lezione = (() => {
         if (!lib)
             return fa('');
         if (IN_ARTEFATTO) {
+            const pc = await fl().then(() => FigureLibro.perClaude(lib, pagDi(sc, t)), () => null);
+            if (pc)
+                return [{ type: 'text', text: fa(pc.nota) }, ...pc.img.map(u => ({ type: 'image_url', image_url: { url: u } }))];
             const altre = pagDi(sc, t).filter(p => !fig.includes(p));
             fig.push(...altre.slice(0, 2 - fig.length));
         }
@@ -323,14 +323,14 @@ const Lezione = (() => {
             const p = h('p' + (nuovo ? '.arrivato' : ''));
             let da = 0;
             for (const x of Array.from(par.matchAll(CIT))) {
-                p.append(par.slice(da, x.index), ' ');
+                p.append(...em(par.slice(da, x.index)), ' ');
                 da = (x.index || 0) + x[0].length;
                 const c = cv[k++] || { esito: '❓' }, pg = c.a || x[2], et = c.a ? 'p. ' + c.a : (x[3] ? 'pp. ' + x[2] + '-' + x[3] : 'p. ' + x[2]), no = c.esito === '✗' || c.esito === '⚠';
                 p.append(ok.has(x[2].toLowerCase()) ? h('button.linguetta' + (no ? '.dubbia' : ''), { type: 'button', onclick: () => apriLibroA(lib, pg),
                     'aria-label': no ? 'Controlla sul libro: le parole del paragrafo non sono a pagina ' + pg : 'Apri la pagina ' + pg + ' del libro' }, et + (no ? '?' : ''))
                     : h('span.linguetta.dubbia', { title: 'Pagina non trovata tra quelle della lezione' }, et + '?'));
             }
-            p.append(par.slice(da));
+            p.append(...em(par.slice(da)));
             return p;
         });
     }
@@ -351,12 +351,7 @@ const Lezione = (() => {
         const sez = h('section.lz-dom', { 'aria-label': 'Verifica' }), consiglio = h('p.lz-consiglio', { role: 'status' });
         v.corpo.append(h('div.lz', null, pos, livelli, testo, figs, fonti, mod, sez, h('div.lz-nav', null, indietro, avanti)));
         v.segnale.addEventListener('abort', libera);
-        const figure = (sc) => figs.replaceChildren(...figureDi(sc, t).map(p => {
-            const b = h('button.lz-fig', { type: 'button', 'aria-label': 'Apri la pagina ' + p.s + ' del libro: ' + didascalia(p.testo), onclick: () => apriLibroA(lib, p.s) }, h('span', null, didascalia(p.testo)), h('span.linguetta', null, 'p. ' + p.s));
-            void figura(lib, p.n).then(async (u) => { if (!u)
-                return; const f = await fascia(lib, p.n, didascalia(p.testo) || '').catch(() => null); b.prepend(h('img', { src: f ? await PaginaLibro.ritaglia(u, f) : u, alt: '' })); });
-            return b;
-        }));
+        const figure = (sc) => void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t)), () => undefined);
         const vai = (d) => {
             if (lz.pos + d >= lz.schermate.length) {
                 const c = consegna(lz);
@@ -519,7 +514,7 @@ const Lezione = (() => {
             mod.textContent = 'Wind scrive…';
             sez.replaceChildren();
             ascolta.set(k, x => { if (lz.pos === i && chiave(lz, i) === k)
-                testo.replaceChildren(...paragrafi(x).map(r => h('p', null, r))); });
+                testo.replaceChildren(...paragrafi(x).map(r => h('p', null, ...em(r)))); });
             genera(lz, t, i).then(() => { ascolta.delete(k); if (lz.pos === i && !v.segnale.aborted)
                 disegna(true); }, e => {
                 ascolta.delete(k);
@@ -604,12 +599,14 @@ const Lezione = (() => {
         return daStudia(l, FontiStudio.numeri(l, r.intervalli), s, focus, { concetto });
     }
     async function dalPiano(p, v) {
-        const x = fonteUnita(p, v.sorgenteRef), l = x?.l;
-        if (!x || !l) {
+        const x = fonteUnita(p, v.sorgenteRef);
+        const z = tutte().find(q => q.piano === v.k), id = z ? z.fileId : x?.l.id;
+        const n = z ? z.pagine : x ? Array.from({ length: x.a - x.da + 1 }, (_, i) => x.base + x.da + i) : [];
+        if (!id || !n.length) {
             avviso('Il PDF di questa unità non è nella Biblioteca: aggiungilo lì per fare la lezione.', 6000);
             return;
         }
-        const n = Array.from({ length: x.a - x.da + 1 }, (_, i) => x.base + x.da + i), c = l.id + ':' + n[0] + '-' + n[n.length - 1];
+        const c = id + ':' + n[0] + '-' + n[n.length - 1];
         const fine = () => void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(async () => {
             await Uso.salva();
             const g = ymd(new Date());
@@ -617,7 +614,7 @@ const Lezione = (() => {
             if (sec >= 60)
                 await PianiAI.adatta(A => void A.dopoTimer(v.k, Math.round(sec / 60), true));
         }, () => undefined);
-        return apri(l.id, n, { titolo: (p.unita || []).find(u => u.uid === v.uid)?.titolo || v.t, piano: v.k, alChiudi: fine });
+        return apri(id, n, { titolo: z?.titolo || (p.unita || []).find(u => u.uid === v.uid)?.titolo || v.t, piano: v.k, alChiudi: fine });
     }
     return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, nomeModello, dividi, domandeDa, apri, daStudia, perConcetto, dalPiano };
 })();
