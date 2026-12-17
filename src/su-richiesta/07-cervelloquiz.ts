@@ -227,11 +227,18 @@ const CervelloQuiz = (() => {
     const cit = (d: { cit?: unknown }) => Array.isArray(d.cit) ? d.cit.map((c: { t?: string } | string) => typeof c === 'object' && c && c.t || c) : d.cit;
     // 09/12 (giudici v4: «quale affermazione è falsa…» sospesa perché i distrattori sono veri, com'è giusto): domanda in forma negativa, solo dalla forma
     const NEGATIVA = /\b(?:tranne|eccetto|ad\s+eccezione|except)\b|(?:quale|quali|cosa|which|what)(?:(?!\b(?:when|if|because|since|while|quando|se|perch|poich|mentre)\b)[^?]){0,80}?(?:\bnon\s+(?:è|e'|sono|rappresenta(?:no)?|appartiene|corrisponde|descrive|vale|valgono|si\s+applica|fa\s+parte|caratterizza)|\s(?:è|e'|sono)\s+(?:fals|errat|sbagliat|scorrett)|\b(?:is|are|does|do)\s+not\b|\b(?:isn|aren|doesn|don)['’]t\b|\bfalse\b|\bincorrect\b|\bleast\b)/i;
+    // 17/12: rilievi sulla sola forma (indizi) e rilievi gravi (contenuto sbagliato o ambiguo), in italiano e in inglese; LIEVE toglie le frasi che negano la gravità
+    const INDIZI = /indizi|\bcl?ues?\b|ripet|riprend|alla\s+lettera|verbatim|più\s+(?:lung|dettagl)|longest|most\s+detail|concordan|agreement|specular|mirror|gloss|parentes|test-?wis/i;
+    // GRAVE non conta «errate» da solo: i distrattori sono sbagliati apposta; conta la corretta detta sbagliata, un'altra opzione giusta, l'ambiguità, il fatto assente.
+    // Il secondo revisore ricontrolla comunque corretta e distrattori sulle fonti anche nella riparazione
+    const GRAVE = /no[nt]\s+(?:è\s+)?(?:sostenut|support|present)|contra(?:ddi|dict)|anch[e'’]\s*(?:[^\s.;]+\s+){0,4}?(?:corrett|ver[aoie]\b|giust)|also\s+(?:\S+\s+)?(?:correct|true|right)|più\s+rispost|than\s+one|ambigu|difendibil|defensible|inventat|not\s+(?:found\s+)?in\s+the\s+(?:source|text)/i
+    const SBAGLIATA = /(?:corrett[ao]|risposta|answer|key)\s+(?:\S+\s+)?(?:è|e'|risulta|is)\s+(?:\S+\s+)?(?:errat|sbagliat|fals|incorre[ct]t|wrong)/i;
+    const LIEVE = /\b(?:nessun\w*|senza|no[nt]?|without)\s+(?:[^\s,.;]+\s+){0,2}?(?:error|ambigu)\w*/gi;
     const nn = (x: string) => x.toLowerCase().replace(/[^a-z0-9à-ù]+/g, ' ').trim(), NEGA = /(?:^|[^a-zà-ù])(?:non|né|ma|invece|tuttavia|not|no|but|however|instead)(?![a-zà-ù])|errat|sbagliat|fals[aoei]|incorrett|wrong|incorrect/i;
     const elenco = ds.map((d, i) => (d.t === 'mcq' ? i + ') ' + d.q + '\n' + ordini[i].map((k: number, j: number) => '   ' + L[j] + ') ' + d.o[k]).join('\n') : i + ') [completamento] ' + d.q) + (d.applicazione ? '\nApplicazione da verificare: ' + d.applicazione : ''));
     const r = await chiediMisurato(misure, [{ role: 'system', content: 'Sei un revisore severo di quiz universitari italiani. Hai SOLO le fonti. Rispondi in JSON.' },
       { role: 'user', content: 'Risolvi ogni domanda basandoti SOLO sulle fonti, poi controllala. JSON: {"esiti":[{"i":numero,"risposta":"lettera A-E oppure testo del completamento","ambigua":bool,"errori_contenuto":"…o vuoto","errori_italiano":"…o vuoto","applicazione_verificata":bool}]}, un esito per OGNI domanda. applicazione_verificata (se è indicata una applicazione): vera solo se la fonte sostiene questa applicazione e rispondere richiede davvero quella capacità. Segnala in errori_contenuto gli indizi da dettaglio, concordanza grammaticale o ripetizione della consegna, i distrattori implausibili e gli scostamenti dalla specifica confermata; non segnalare che i distrattori sono sbagliati (è il loro scopo). ' + specifica + ' Segnala come ambigua una multipla con più opzioni difendibili, anche quando le fonti descrivono un\'altra opzione con le stesse proprietà che la domanda chiede. Segnala errori di italiano (ortografia, grammatica, concordanze, punteggiatura) anche piccoli.\n\nDOMANDE:\n' + elenco.join('\n\n') + '\n\nFONTI:\n' + perRevisori(fonti, ds.flatMap(d => cit(d) || []), tutte, ds.flatMap(d => d._riv || [])) }], 'revisiona', { evita, temp: 0, ...extra });
-    const esiti = new Map<number, string[]>(), cieca = new Map<number, number>(), verifica = new Set<number>(), italiano = new Set<number>();
+    const esiti = new Map<number, string[]>(), cieca = new Map<number, number>(), verifica = new Set<number>(), lievi = new Set<number>();
     for (const x of (r.j && r.j.esiti) || []) {
       if (!x || !Number.isInteger(x.i) || !ds[x.i]) continue;
       const i = x.i, d = ds[i], p: string[] = [];
@@ -262,11 +269,15 @@ const CervelloQuiz = (() => {
         const solo = lt.length && !lt.includes(g), vero = /difendibil|anch[e'’]\s*(?:ess[oa]\s*)?ver|ambigu|equivalent/i.test(t) || /(?<!\b(?:non|not|né|nor)\s+(?:\S+\s+){0,2})\b(?:corrett[oaie]|correct)\b/i.test(t);
         // 09/12 (giudici v4, «velocità nel diamante: 41% di c, corrispondente all'opzione D», D giusta): ripete la corretta senza negarla → è una conferma
         const co = d.t === 'mcq' ? nn(String(d.o[0])) : '', conferma = co.length >= 3 && nn(t).includes(co) && lt.every(x => x === g) && !NEGA.test(t);
-        if (t && !conferma && !(solo && !vero)) { p.push('contenuto: ' + t); if (!lt.length) verifica.add(i); } }
+        // 17/12 (⭐ scarto minimo; Fasano bio in Claude, 0 pronte su 17: «la corretta riprende alla lettera la fonte», «è la più lunga», «distrattore speculare»):
+        // un rilievo che parla SOLO di indizi su una multipla risolta senza dubbi non sospende: va al secondo revisore come «correggi», che toglie l'indizio
+        const indizio = d.t === 'mcq' && !p.length && INDIZI.test(t) && ![GRAVE, SBAGLIATA].some(r => r.test(t.replace(LIEVE, ' '))) && !t.split(/(?<=[.;!?])\s+/).some(f => lettere(f).includes(g) && /errat|sbagliat|fals[aoei]\b|incorre[ct]t|wrong|non\s+(?:è\s+)?corrett/i.test(f));
+        if (t && !conferma && !(solo && !vero)) { if (indizio) { d._correggi = (d._correggi || []).concat('indizi: ' + t + ' (togli l\'indizio cambiando il meno possibile: corretta con parole tue, opzioni di lunghezza e dettaglio simili; contenuto e risposta giusta restano)'); lievi.add(i); }
+          else { p.push('contenuto: ' + t); if (!lt.length) verifica.add(i); } } }
       // 09/12 notte (⭐ scarto minimo; giudici v5: «manca l'apostrofo in 'del professionista'» su domande buone): un rilievo SOLO d'italiano su una
       // multipla non sospende: va al secondo revisore come «correggi» nella stessa chiamata, che lo corregge o lo scioglie se l'errore non c'è
       if (x.errori_italiano && String(x.errori_italiano).trim().length > 0) {
-        if (!p.length && d.t === 'mcq') { d._correggi = (d._correggi || []).concat('italiano: ' + String(x.errori_italiano).trim() + ' (correggi solo se l\'errore c\'è davvero, cambiando solo quelle parole)'); italiano.add(i); }
+        if (!p.length && d.t === 'mcq') { d._correggi = (d._correggi || []).concat('italiano: ' + String(x.errori_italiano).trim() + ' (correggi solo se l\'errore c\'è davvero, cambiando solo quelle parole)'); lievi.add(i); }
         else p.push('italiano: ' + x.errori_italiano);
       }
       esiti.set(i, p);
@@ -351,7 +362,7 @@ const CervelloQuiz = (() => {
       const cambiato = JSON.stringify([n.q, n.o, n.ew, n.e, n.a]) !== JSON.stringify([d.q, d.o, d.ew, d.e, d.a]), quota = d._correggi.some((m: string) => /in troppe domande/.test(m));
       // 09/12 notte: un rilievo solo d'italiano del cieco che il secondo revisore non corregge né conferma (nessun problema) era infondato: la domanda resta com'è
       const pr = [gz.problema, gz.issue, gz.problem].find(x => x !== undefined);
-      const sciolto = !cambiato && italiano.has(i) && d._correggi.every((m: string) => /^italiano:/.test(m)) && !(Array.isArray(pr) ? pr.filter(Boolean).join('') : typeof pr === 'string' ? pr.trim() : '');
+      const sciolto = !cambiato && lievi.has(i) && d._correggi.every((m: string) => /^(?:italiano|indizi):/.test(m)) && !(Array.isArray(pr) ? pr.filter(Boolean).join('') : typeof pr === 'string' ? pr.trim() : '');
       if (esiti.get(i)?.length === 0 && sciolto) continue;
       if (esiti.get(i)?.length === 0 && cambiato && !controlla(n, tutte, []).length && (!quota || correttaLunga(n.o) === 0)) { Object.assign(d, n); riparate++; } else esiti.set(i, [FORMA]);
     }

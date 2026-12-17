@@ -450,6 +450,7 @@ router_pausa_giorno 1 c
 router_attesa_sovraccarico 5 c
 nb2_allinea 2 c
 revisore_rilassato 1 c
+revisore_indizi 1 c
 u019_piano_impegni 1 c
 u186_allinea 2 c
 u056_sim_piano 4 c
