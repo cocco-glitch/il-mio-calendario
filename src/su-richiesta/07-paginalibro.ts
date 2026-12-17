@@ -20,7 +20,7 @@ const PaginaLibro = (() => {
     const x = await d;
     if (x && n - sg.base <= x.numPages) return { doc: x, n: n - sg.base };
     // allineamento 1 del PDF in pezzi (16/12): nell'artefatto, senza il PDF intero, la pagina dal suo pezzo su Drive
-    return IN_ARTEFATTO ? caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined').then(() => PdfPezzi.pagina(sg.f, n - sg.base)) : null;
+    return paginaAPezzi(sg.f, n - sg.base);
   }
   /** JPEG della pagina (una volta per pagina); `soloFigure`: null se la pagina non ha una figura vera. `aperta`: il documento che il
    *  chiamante ha già aperto (il lettore, allineamento R5 4): stessa memoria, nessuna seconda copia del PDF. */

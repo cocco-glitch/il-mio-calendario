@@ -41,22 +41,30 @@ const StrumentiQuiz = (() => {
    * Un PDF (di Drive o dal dispositivo) → indice di lettura su pagine campione e mappa pagine PDF ↔ stampata a tratti:
    * etichette del PDF (fonte A), se no numeri stampati letti su TUTTE le pagine (mai un solo scostamento stimato).
    */
-  async function misuraPdf(dati: Blob, avanza?: (msg: string) => void): Promise<{ lettura: LetturaPdfMP; mappa: MappaPag | null; pagine: number }> {
-    return TestoPdf.con(dati, async doc => {
-      const tot: number = doc.numPages, campione = new Set(MasterPrompt.pagineCampione(tot));
-      let et: Array<string | null> | null = null;
-      try { et = await doc.getPageLabels(); } catch (e) { console.warn('[misura] etichette pagine', e); }
-      const conEtichette = !!(et && MappaPagine.daEtichette(et));
-      const testi: string[] = [], numeri: number[][] = [];
-      for (let i = 1; i <= tot; i++) {
-        if (conEtichette && !campione.has(i)) continue;
-        if (avanza && !conEtichette && i % 20 === 0) avanza('Leggo i numeri di pagina: ' + i + '/' + tot + '…');
-        const t = await TestoPdf.pagina(doc, i, 'eol');
-        if (campione.has(i)) testi.push(t);
-        numeri[i - 1] = conEtichette ? [] : MasterPrompt.numeroStampato(t);
-      }
-      return { lettura: MasterPrompt.indiceLettura(testi), mappa: Centro.mappaAuto(et, numeri), pagine: tot };
-    });
+  type MisuraSQ = { lettura: LetturaPdfMP; mappa: MappaPag | null; pagine: number };
+  const etichette = async (doc: { getPageLabels(): Promise<Array<string | null> | null> }) => { try { return await doc.getPageLabels(); } catch (e) { console.warn('[misura] etichette pagine', e); return null; } };
+  async function misuraPdf(dati: Blob, avanza?: (msg: string) => void): Promise<MisuraSQ> {
+    return TestoPdf.con(dati, async doc => misuraDa(doc.numPages, await etichette(doc), i => TestoPdf.pagina(doc, i, 'eol'), avanza));
+  }
+  /** 17/12: un PDF di Drive che non arriva (in Claude oltre 10 MB): il testo di ogni pagina dal testo salvato (stesso formato 'eol'),
+   *  le etichette dai blocchi da 9 MB se la PWA li ha preparati (pdf.js legge solo l'inizio del file). */
+  async function misuraSalvata(f: FileDrvSQ, e: unknown, avanza?: (msg: string) => void): Promise<MisuraSQ> {
+    const testi = await testoAlPosto(f.id, f.name, e), pz = await paginaAPezzi({ id: f.id, nome: f.name }, 1);
+    return misuraDa(testi.length, pz ? await etichette(pz.doc) : null, async i => testi[i - 1] || '', avanza);
+  }
+  /** Lettura e mappa delle pagine da etichette e testo di ogni pagina (PDF aperto o testo salvato). */
+  async function misuraDa(tot: number, et: Array<string | null> | null, testo: (i: number) => Promise<string>, avanza?: (msg: string) => void): Promise<MisuraSQ> {
+    const campione = new Set(MasterPrompt.pagineCampione(tot));
+    const conEtichette = !!(et && MappaPagine.daEtichette(et));
+    const testi: string[] = [], numeri: number[][] = [];
+    for (let i = 1; i <= tot; i++) {
+      if (conEtichette && !campione.has(i)) continue;
+      if (avanza && !conEtichette && i % 20 === 0) avanza('Leggo i numeri di pagina: ' + i + '/' + tot + '…');
+      const t = await testo(i);
+      if (campione.has(i)) testi.push(t);
+      numeri[i - 1] = conEtichette ? [] : MasterPrompt.numeroStampato(t);
+    }
+    return { lettura: MasterPrompt.indiceLettura(testi), mappa: Centro.mappaAuto(et, numeri), pagine: tot };
   }
   /** Tutti i PDF di un libro (anche a segmenti) → lettura peggiore e mappa unica in pagine PDF assolute. */
   async function misura(g: GruppoLibroSQ, avanza: (msg: string) => void): Promise<{ lettura: LetturaPdfMP | null; mappa: MappaPag | null }> {
@@ -65,7 +73,8 @@ const StrumentiQuiz = (() => {
     for (const [k, f] of g.files.entries()) {
       const pre = g.files.length > 1 ? 'PDF ' + (k + 1) + '/' + g.files.length + ': ' : '';
       avanza(pre + (f.file ? 'leggo il file…' : 'scarico da Drive…'));
-      const r = await misuraPdf(f.file || await Drive.scaricaBlob(f.id), m => avanza(pre + m));
+      const passo = (m: string) => avanza(pre + m);
+      const r = f.file ? await misuraPdf(f.file, passo) : await Drive.scaricaBlob(f.id).then(b => misuraPdf(b, passo), e => misuraSalvata(f, e, passo));
       if (!lettura || r.lettura.pct < lettura.pct) lettura = r.lettura;
       segmenti.push({ mappa: r.mappa, base: g.libro.segmenti ? (MasterPrompt.segmentoDa(f.name) || 1) - 1 : 0 });
     }
@@ -238,11 +247,20 @@ const StrumentiQuiz = (() => {
       nota.textContent = 'Carico la pagina ' + pdf + '…';
       const sk = h('span.scheletro.blocco', { 'aria-hidden': 'true' }); tela.before(sk);   // 14/12 allineamento 4: posto della pagina, fermo
       try {
-        let b = x.f.file || blobLibro.get(x.f.id);
-        if (!b) { b = await Drive.scaricaBlob(x.f.id); blobLibro.set(x.f.id, b); }
-        const doc = await TestoPdf.apri(b);
+        let b = x.f.file || blobLibro.get(x.f.id), pz: Awaited<ReturnType<typeof paginaAPezzi>> = null;
+        const n = pdf - x.base;
+        // 17/12: in Claude un PDF oltre 10 MB non arriva: la pagina vera dai blocchi da 9 MB; senza blocchi, le righe del testo salvato
+        if (!b) try { b = await Drive.scaricaBlob(x.f.id); blobLibro.set(x.f.id, b); } catch (e) {
+          pz = await paginaAPezzi({ id: x.f.id, nome: x.f.name }, n);
+          if (!pz) {
+            const r = ((await testoAlPosto(x.f.id, x.f.name, e))[n - 1] || '').split('\n').map(s => s.trim()).filter(Boolean);
+            nota.textContent = r.length ? 'In Claude la pagina ' + pdf + ' c’è solo come testo. Inizia con «' + r[0].slice(0, 80) + '» e finisce con «' + r[r.length - 1].slice(0, 80) + '»: quale numero è stampato?'
+              : 'La pagina ' + pdf + ' non ha testo: apri tu il PDF e leggi il numero stampato.';
+            tela.hidden = true; return;
+          }
+        }
+        const doc = pz ? pz.doc : await TestoPdf.apri(b!);
         try {
-          const n = pdf - x.base;
           if (n > doc.numPages) { nota.textContent = 'Il PDF ha solo ' + (doc.numPages + x.base) + ' pagine.'; tela.hidden = true; return; }
           const pag = await doc.getPage(n), base = pag.getViewport({ scale: 1 });
           const dpr = Math.min(window.devicePixelRatio || 1, 2), larg = Math.min(560, (tela.parentElement?.clientWidth || 320) - 8);
@@ -250,7 +268,7 @@ const StrumentiQuiz = (() => {
           tela.width = vp.width; tela.height = vp.height; tela.style.width = vp.width / dpr + 'px'; sk.remove(); tela.hidden = false; arrivato(tela);
           await pag.render({ canvasContext: tela.getContext('2d'), viewport: vp }).promise;
           nota.textContent = 'Pagina ' + pdf + ' del PDF: quale numero è stampato (in alto o in basso)?';
-        } finally { await TestoPdf.chiudi(doc); }
+        } finally { if (!pz) await TestoPdf.chiudi(doc); }   // il documento a blocchi resta di PdfPezzi
       } catch (e) { nota.textContent = '⚠️ Pagina non mostrata: ' + (e instanceof Error ? e.message : String(e)); tela.hidden = true; }
       finally { sk.remove(); }
     }
