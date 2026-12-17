@@ -1,4 +1,5 @@
 """Tour e Wind su telefono, senza dati o servizi esterni."""
+import time
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, chiudi_rete
 
@@ -20,11 +21,12 @@ with sync_playwright() as p:
     assert tour.locator('.tour-punti button').count() == 5
     session = ctx.new_cdp_session(page)
 
-    def gesture(x, y, end_x, end_y):
+    def gesture(x, y, end_x, end_y, posa=False):
+        t = time.time() - 1
         for i in range(9):
             pt = {'x': x + (end_x - x) * i / 8, 'y': y + (end_y - y) * i / 8}
-            session.send('Input.dispatchTouchEvent', {'type': 'touchMove' if i else 'touchStart', 'touchPoints': [pt]})
-        session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            session.send('Input.dispatchTouchEvent', {'type': 'touchMove' if i else 'touchStart', 'touchPoints': [pt], 'timestamp': t+i*.03})
+        session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': [], 'timestamp': t+(.42 if posa else .25)})
 
     gesture(300, 240, 40, 260)
     tour.locator('[data-passo="1"]').wait_for()
@@ -46,7 +48,7 @@ with sync_playwright() as p:
     assert not page.locator('.foglio-sfondo').count()
     wind = page.locator('body > .masc-tasto')
     box = wind.bounding_box()
-    gesture(box['x'] + 26, box['y'] + 26, 82, 205)
+    gesture(box['x'] + 26, box['y'] + 26, 82, 205, posa=True)
     page.wait_for_function("() => localStorage.getItem('imc-wind') !== null")
     box = wind.bounding_box()
     assert abs(box['x'] - 56) < 2 and abs(box['y'] - 179) < 2, box

@@ -38,7 +38,7 @@ with sync_playwright() as p:
     # --- U-049: precache = tutti i file dell'app (generato dalla build), con le esclusioni dichiarate ---
     nella = set(pg.evaluate("""async () => { const k = (await caches.keys()).find(n => n.startsWith('imc-') && (n.includes('+') || /^imc-(app-)?[a-z0-9]{8,}$/.test(n)));
       return (await (await caches.open(k)).keys()).map(r => new URL(r.url).pathname.replace(/^\\//, '')); }"""))
-    attesi = {f for f in os.listdir(radice) if os.path.isfile(os.path.join(radice, f))} | {'icone/' + f for f in os.listdir(os.path.join(radice, 'icone'))} | {'font/' + f for f in os.listdir(os.path.join(radice, 'font'))}
+    attesi = {f for f in os.listdir(radice) if os.path.isfile(os.path.join(radice, f))} | {'icone/' + f for f in os.listdir(os.path.join(radice, 'icone'))} | {d + '/' + f for d in ('font', 'voci') for f in os.listdir(os.path.join(radice, d))}
     fuori = {'sw.js', '.nojekyll', 'anteprima.html', 'piano-classico.js', 'font/OFL.txt'}
     ok(attesi - fuori <= nella, 'U-049: ogni file dell’app è nella cache della versione (mancano: %s)' % sorted(attesi - fuori - nella))
 

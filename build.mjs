@@ -53,7 +53,7 @@ for (const [nome, c] of Object.entries(codice)) writeFileSync('dist/' + nome, c)
 // Fuori, dichiarati: il worker stesso, .nojekyll, l'anteprima in un file, piano-classico.js (mai caricato dall'app), la licenza dei font.
 const FUORI_DAL_WORKER = new Set(['sw.js', '.nojekyll', 'anteprima.html', 'piano-classico.js', 'font/OFL.txt']);
 const fileWorker = ['./', ...readdirSync('dist').filter(f => statSync('dist/' + f).isFile()),
-  ...['icone', 'font'].flatMap(d => readdirSync('dist/' + d).map(f => d + '/' + f))].filter(f => !FUORI_DAL_WORKER.has(f)).sort();
+  ...['icone', 'font', 'voci'].flatMap(d => readdirSync('dist/' + d).map(f => d + '/' + f))].filter(f => !FUORI_DAL_WORKER.has(f)).sort();
 const versioneApp = (readFileSync('src/09-main.ts', 'utf8').match(/const VERSIONE = '([^']+)'/) || [])[1];
 if (!versioneApp) throw new Error('VERSIONE non trovata in src/09-main.ts');
 writeFileSync('dist/sw.js', readFileSync('public/sw.js', 'utf8').replaceAll('__VERSIONE__', versione).replaceAll('__APP__', versioneApp)

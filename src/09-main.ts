@@ -475,7 +475,13 @@ async function avvia(): Promise<void> {
     navigator.serviceWorker.register('sw.js').then(reg => Aggiornamento.collega(reg, navigator.serviceWorker)).catch(() => { /* offline non disponibile */ });
   }
   // 14/12 fusione F1: dentro claude.ai le funzioni del visore (download, poi Claude e db) stanno nel chunk artefatto.js
-  if (IN_ARTEFATTO) caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined').catch(() => undefined);
+  if (IN_ARTEFATTO) {
+    caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined').catch(() => undefined);
+    // Il visore non ha service worker. Con voce locale prepara il necessario finché c'è rete.
+    if (localStorage.getItem('imc-voce-locale')) {
+      void caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali.prepara()).catch(() => undefined);
+    } else setTimeout(() => { if (!localStorage.getItem('imc-voce-locale')) claudeRuntime()?.use('tts').catch(() => undefined); }, 2000);
+  }
   // Chiedo al browser di non cancellare i dati locali quando lo spazio scarseggia.
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) { /* niente */ }
 }

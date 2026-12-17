@@ -386,6 +386,7 @@ pdf_wind 10 c
 figura_vera 4 s
 quiz_foto 25 m
 tutorial_wind 8 c
+voci_volo 10 c
 proteggi_dati 6 c
 segnaposto_360 1 c
 mascotte_dettatura 3 c
