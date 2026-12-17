@@ -176,18 +176,23 @@ async function scegliPiano(): Promise<void> {
 function bottoniGeneratore(p?: PkPiano): HTMLElement | null {
   if (!p) return h('div.bottoni', null, h('button.btn', { onclick: () => scegliPiano() }, '＋ Crea piano'));
   const nas = Studio.nascosto(p.id), ai = PianiAI.eAI(p), riga = PianiAI.bottoni(p);
-  return nas || riga ? h('div', null, nas ? h('div.tenue.piccolo', null, ai ? '⏸ Piano in pausa: non compare in Oggi, nel calendario, nei ritardi e nei ripassi. «▶ Riprendi il piano» è nel menu ⋯.' : '🙈 Piano nascosto: non compare in Oggi, nel calendario, nei ritardi e nei ripassi. «Mostra di nuovo» è nel menu ⋯.') : null, riga ? h('div.bottoni', null, riga) : null) : null;
+  return nas || riga ? h('div', null, nas ? h('div.tenue.piccolo', null, ai ? '⏸ Piano in pausa: non compare in Oggi, nel calendario, nei ritardi e nei ripassi. «▶ Riprendi il piano» è in «Gestisci».' : '🙈 Piano nascosto: non compare in Oggi, nel calendario, nei ritardi e nei ripassi. «Mostra di nuovo» è in «Gestisci».') : null, riga ? h('div.bottoni', null, riga) : null) : null;
 }
-/** Redesign Piano (14/12, scelta dell'utente «tutte nel ⋯ unico»): un solo menu «⋯ Altre azioni del piano» per ogni tipo di piano
+/** Redesign Piano (14/12, scelta dell'utente «tutte nel ⋯ unico»): un solo menu «Gestisci» per ogni tipo di piano
  *  (prima: 2-5 pulsanti per i piani dalle schede e generati, un menu a parte per i piani AI). Ripianifica sta nel righello. */
 function menuPiano(p: PkPiano): HTMLElement {
   const gen = /^gen-/.test(p.id) ? p as PianoGen : null;
-  return tendina('⋯', () => {
+  return tendina('Gestisci ▾', () => {
     const nas = Studio.nascosto(p.id), ai = PianiAI.eAI(p);
     return [{ testo: '＋ Crea piano', azione: () => scegliPiano() }, { testo: 'Preparazione del piano', azione: () => apriPreparazione(p) },
       ...(ai ? PianiAI.voci(p) : [
-        Studio.pkPiani().length > 1 ? { testo: nas ? '👁 Mostra di nuovo' : '🙈 Nascondi', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } } : null,
+        nas || Studio.pkPiani().length > 1 ? { testo: nas ? '👁 Mostra di nuovo' : '🙈 Nascondi', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } } : null,
         gen ? { testo: '↻ Rigenera con i dati di oggi', azione: () => apriGeneratore({ ...gen.generato, inizio: gen.generato.inizio < ymd(new Date()) ? ymd(new Date()) : gen.generato.inizio, argomenti: gen.generato.argomenti.filter(k => /^TXT-/.test(k) || !Studio.stepFatto(k, gen)) }, gen.id) } : null,
-        gen ? { testo: '🗑 Elimina il piano', pericolo: true, azione: async () => { if (await chiedi('Eliminare «' + gen.titolo + '»?', [{ testo: 'Elimina il piano', valore: 'si', pericolo: true }], 'Le schede fatte e i punteggi restano: sparisce solo il calendario.') === 'si') { Generatore.elimina(gen.id); UI.studioPiano = ''; disegna(); } } } : null])];
+        Stato.prendi('pk-' + p.id) ? { testo: '🗑 Elimina il piano', pericolo: true, azione: async () => {
+          if (await chiedi('Eliminare «' + p.titolo + '»?', [{ testo: 'Elimina il piano', valore: 'si', pericolo: true }],
+            'Rimuovi solo il piano. Le schede fatte e i punteggi restano.') !== 'si') return;
+          if (Studio.nascosto(p.id)) Studio.nascondiPiano(p.id, false);
+          Generatore.elimina(p.id); UI.studioPiano = ''; UI.pianoScorso = false; disegna();
+        } } : null])];
   }, 'Altre azioni del piano');
 }

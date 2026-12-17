@@ -19,7 +19,7 @@ with sync_playwright() as p:
     pg.clock.install(time='2026-11-12T09:00:00+01:00')
     pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("Studio.pkStep().length >= 3")
     # --- corso proprio
-    pg.click('.tabbar >> text=Studio'); pg.click('.selettore-step'); pg.click('.tendina-menu >> text=+ Nuovo corso')
+    pg.click('.tabbar >> text=Studio'); pg.click('.studio-altro'); pg.click('.tendina-menu >> text=+ Nuovo corso')
     pg.wait_for_timeout(150); pg.fill('.foglio .titolo-grande', 'Inglese B2')
     pg.fill('.foglio input[placeholder^="+ Materia"]', 'Grammatica'); pg.press('.foglio input[placeholder^="+ Materia"]', 'Enter')
     pg.fill('.foglio input[placeholder^="+ Materia"]', 'Ascolto'); pg.press('.foglio input[placeholder^="+ Materia"]', 'Enter')
@@ -58,7 +58,7 @@ with sync_playwright() as p:
     ok('40 min' in pg.inner_text('.pagina'), 'statistiche: 40 min di studio (30 + 10)')
     pg.screenshot(path='test/42-statistiche.png', full_page=True)
     # --- esami
-    pg.click('.segmenti >> text=Corsi'); pg.click('.sotto-viste >> text=Esami'); pg.click('text=+ Aggiungi esame'); pg.fill('.foglio .titolo-grande', 'Primo appello'); pg.fill('.foglio input[type=date]', '2026-12-10'); pg.click('.foglio-testa >> text=Salva')
+    pg.click('.studio-altro'); pg.click('.tendina-menu button >> text=Esami'); pg.click('text=+ Aggiungi esame'); pg.fill('.foglio .titolo-grande', 'Primo appello'); pg.fill('.foglio input[type=date]', '2026-12-10'); pg.click('.foglio-testa >> text=Salva')
     pg.click('.tabbar >> text=Oggi'); pg.wait_for_timeout(1100); txt = pg.inner_text('.pagina')
     ok('28' in txt and '1° appello' in txt, 'Oggi: conto alla rovescia 28 giorni')
     ok(any('Primo appello' in x for x in pg.evaluate("Studio.vociDelGiorno(daYmd('2026-12-10')).map(x => x.v.t)")), 'esame nel calendario')

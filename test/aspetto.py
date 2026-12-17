@@ -69,7 +69,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("UI.scheda") == 'oggi' and pg.evaluate("window._vt") == 2, 'tornando a Oggi la stessa dissolvenza (nessun verso)')
     pg.evaluate("vai('studio')")
     ok(pg.evaluate("UI.scheda") == 'studio' and pg.evaluate("window._vt") == 2, 'vai() dal codice resta sincrono (nessuna transizione)')
-    b = pg.locator('.btn:visible, .chip:visible, .btn-testo:visible').first; b.scroll_into_view_if_needed(); bb = b.bounding_box()   # 03/12: il vecchio primo .btn (pacchetti da Drive) non c'è più
+    b = pg.locator('.studio-altro:visible').first; b.scroll_into_view_if_needed(); bb = b.bounding_box()   # 03/12: il vecchio primo .btn (pacchetti da Drive) non c'è più
     pg.mouse.move(bb['x'] + 10, bb['y'] + 8); pg.mouse.down()
     # 14/12 (allineamento degli effetti, scelta dell'utente): niente onda decorativa; il tocco si vede dalla pressione (scala)
     ok(b.evaluate("e => !e.classList.contains('onda') && getComputedStyle(e, '::after').animationName === 'none'"), 'al tocco nessuna onda decorativa')
@@ -114,12 +114,12 @@ with sync_playwright() as p:
     ind = pg.locator('.card:has-text("Studio di oggi") .indicatore').first.inner_text()
     ok(':' not in ind and pg.locator('.card:has-text("Studio di oggi") details.ritardo-quali:not([open])').count() == 1, 'ritardo in una riga, elenco chiuso in «Quali» (%s)' % ind)
     ok(pg.evaluate("[...document.querySelectorAll('.adesso .btn.studia-ora')].every(b => b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().height < 64)"), 'pulsante di Adesso su una riga a 375 px')
-    pg.evaluate("UI.studioVista = 'schede'; UI.studioSub = null; vai('studio')"); pg.wait_for_selector('.selettore-step')
-    ok(pg.locator('main .chip', has_text='Nuovo corso').count() == 0 and pg.locator('.selettore-step').get_attribute('aria-label').endswith(pg.locator('.selettore-step').inner_text().replace(' ▾', '').strip()), 'Studio: un solo selettore dello step (nome accessibile con il testo visibile)')
-    pg.locator('.selettore-step').click()
-    voci = pg.locator('.tendina-menu [role=menuitem]').all_inner_texts()
+    pg.evaluate("UI.studioVista = 'schede'; UI.studioSub = null; vai('studio')"); pg.wait_for_selector('.studio-altro')
+    ok(pg.locator('main .chip', has_text='Nuovo corso').count() == 0 and pg.locator('.studio-altro').get_attribute('aria-label').startswith('Altro'), 'Studio: selezione dello step in Altro (nome accessibile con il testo visibile)')
+    pg.locator('.studio-altro').click()
+    voci = pg.locator('.tendina-menu [role=group][aria-label=Schede] [role=menuitem]').all_inner_texts()
     ok(voci[-1] == '+ Nuovo corso' and len(voci) == pg.evaluate("Studio.pkStep().length") + 1, 'menu del selettore: gli step e «+ Nuovo corso» (%s)' % voci)
-    pg.locator('.tendina-menu [role=menuitem]').first.click(); pg.wait_for_timeout(100)
+    pg.locator('.tendina-menu [role=group][aria-label=Schede] [role=menuitem]').first.click(); pg.wait_for_timeout(100)
     ok(pg.evaluate("UI.studioStep") == pg.evaluate("Studio.pkStep()[0].id"), 'dal menu si cambia step')
     # blocco 6: accessibilità delle 4 schermate principali (nome accessibile, bersagli ≥ 24 px = WCAG 2.2 AA 2.5.8), niente emoji nella fila di Studio
     CONTROLLI = """() => [...document.querySelectorAll('button, a[href], input, select, summary, [role=button], [role=tab]')].filter(e => e.offsetParent).map(e => {

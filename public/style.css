@@ -1133,7 +1133,8 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .ritardo-quali summary { cursor: pointer; min-height: 32px; display: inline-flex; align-items: center; color: var(--accento-testo); font-weight: 600; }
 .ritardo-quali p { margin: 2px 0 4px; color: var(--tenue); line-height: 1.5; }
 .titolo-step { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.tendina-btn.selettore-step { display: inline-flex; height: auto; min-height: 44px; padding: 0 14px; white-space: nowrap; font-weight: 600; font-size: inherit; }
+.tendina-btn.studio-altro, .piano-testa > .tendina-btn:last-child { display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; white-space: nowrap; font-weight: 600; font-size: var(--t-2); }
+.studio-altro.attivo { color: var(--accento-testo); }
 /* Redesign blocco 5 (27/11): fumetto degli aiuti, ancorato al pulsante (--freccia = punta verso il centro dell'àncora). */
 .aiuti-btn { font-weight: 600; font-size: var(--t-3); color: var(--accento-testo); }
 .aiuto { position: fixed; z-index: var(--z-avvisi); width: min(300px, calc(100vw - 16px)); padding: 12px 14px; border-radius: var(--r-m);
@@ -1463,7 +1464,7 @@ button.mc-nodo { width: 100%; border-top: 0; border-right: 0; border-bottom: 0; 
    giorni passati in una riga, righe con l'urgenza in testa e le pagine in linguetta (la firma). Solo token, 4 px di passo. */
 .piano-testa { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .piano-testa .piano-nome { flex: 1; min-width: 0; margin: 0; font-size: var(--t-3); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.piano-testa .tendina-btn.piano-nome { flex: 0 1 auto; display: block; height: auto; min-height: 44px; padding: 0 16px; margin-right: auto; font-size: var(--t-2); }
+.piano-testa .tendina-btn.piano-nome { flex: 0 1 auto; display: flex; align-items: center; gap: 6px; white-space: normal; text-align: left; overflow-wrap: anywhere; height: auto; min-height: 44px; padding: 4px 12px; margin-right: auto; font-size: var(--t-2); }
 .piano-testa > .tendina-btn:last-child { min-width: 44px; height: 44px; }
 .piano-righello { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px 4px; background: var(--sup); border-radius: var(--raggio); box-shadow: var(--ombra); }
 .piano-righello .righello { margin-top: 4px; }

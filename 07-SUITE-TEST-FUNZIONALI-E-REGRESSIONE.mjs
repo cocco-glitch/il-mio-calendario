@@ -451,10 +451,11 @@ t('v0.59.1: Oggi «vuoto» solo senza studio (piani, coda, appunti, mazzi)', () 
 t('v0.60 N2: appunto collegato a uno step scelto da un elenco (piani attivi + corsi), il titolo non lo sovrascrive', () => { const a = leggi('07-appunti.ts'); vero(/function passiCollegabili/.test(a) && /Studio\.pianiAttivi\(\)/.test(a) && /'aria-label': 'Collega a uno step'/.test(a) && /if \(!a\.subMano\) \{ const col = Carte\.collega/.test(a)); });
 t('v0.60 N1: nota del giorno = appunto datato (id fisso, migrazione che non ricrea gli eliminati, nota vecchia intatta)', () => { const a = leggi('07-appunti.ts'), v = leggi('08-viste.ts'); vero(/'ap-giorno-' \+ k/.test(a) && /Stato\.esiste\(idGiorno\(x\.giorno\)\)/.test(a) && /giorno\?: string; sub\?/.test(a), 'appunti'); vero(/esiste\(id: string\): boolean \{ return rec\.has\(id\)/.test(leggi('03-modello.ts')), 'Stato.esiste'); vero(/Appunti\.salvaGiorno\(kG/.test(v) && !/type: 'nota', updatedAt: 0, titolo: 'Nota del '/.test(v), 'Oggi'); vero(/Appunti\.migraNote\(\)/.test(leggi('09-main.ts')), 'avvio'); });
 
-t('v0.60 Taglio: Studio 4 sotto-schede, 3 stili in Aspetto, Modalità esame che nasconde solo il superfluo e non riaccende i nascosti', () => {
+t('v0.60 Taglio: Studio 3 sezioni e menu Altro, 3 stili in Aspetto, Modalità esame che nasconde solo il superfluo e non riaccende i nascosti', () => {
   const st = leggi('07-studio.ts'), v = leggi('08-viste.ts'), c = leggi('07-carte.ts'), m = leggi('03-modello.ts');
-  vero(/\['Ripassa', \['carte'\]/.test(st) && /\['Piano', \['piano'\]/.test(st) && /\['Corsi', \['schede', 'syllabus', 'tabelle', 'esami'\]/.test(st) && /\['Progressi', \['statistiche', 'errori'\]/.test(st), '4 gruppi');
-  vero(!/Altro ▾/.test(st), 'niente più «Altro ▾»');
+  vero(/\['Ripassa', \['carte'\]/.test(st) && /\['Piano', \['piano'\]/.test(st) && /\['Progressi', \['statistiche', 'errori'\]/.test(st), '3 gruppi');
+  vero(!/\['Corsi',/.test(st) && /tendina\('Altro ▾'/.test(st) &&
+    ['Schede', 'Esami', 'Syllabus', 'Tabelle'].every(t => st.includes("gruppo: 'Studio', testo: '" + t + "'")), 'Le viste di Corsi restano in Altro');
   vero(/details\.personalizza/.test(v) && /function sezionePreset/.test(v) && /role: 'radiogroup'/.test(v), 'U8 preset in cima, Personalizza chiuso');
   vero(/SUPERFLUI_ESAME = \['nota', 'tabelle', 'domani'\]/.test(v) && /!\(i\.widgetNascosti \|\| \[\]\)\.includes\(w\) && \(!esame/.test(v), 'esame: nascosti restano nascosti');
   vero(/modalitaEsame\(\)/.test(c), 'niente carte nuove negli ultimi 3 giorni');
@@ -826,7 +827,7 @@ await t('Fase C: un solo «Crea» per quiz, flashcard e appunti; strumenti tecni
   eq(C.fonti('quiz', { piani: [], libri: [], appunti: [] }).map(f => f.k), ['argomento', 'importa'], 'senza piani né libri resta l’argomento');
   eq([C.fonti('quiz', { ...d, altri: true }), C.fonti('appunti', { ...d, altri: true })].map(x => x.map(f => f.k).join(',')), ['piano,libro,altro,argomento,importa', 'vuoto,libro,altro'], 'U-052: con altri libri oltre a quelli in elenco, «Un altro libro…» (tutta la Biblioteca)');
   vero(/conGiornata\(f\.id!?\)/.test(src) && /CreaQuiz\.perLibro\(libro\)/.test(src) && /CreaQuiz\.perArgomento\(/.test(src) && /aiDomande\(ap,/.test(src), 'ogni fonte avvia il flusso che genera da solo (il piano: «Prepara la giornata», G-3)');
-  vero(/crea-btn/.test(studio) && !/'Centro di creazione'\),\s*\/\/ v0\.63/.test(studio) && !/>\s*'Genera quiz in app'\)/.test(studio) && /'🛠 Strumenti avanzati', azione: \(\) => conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(studio) && /CentroUI\.apri\(\)\], \['⚙️ Genera quiz in app'/.test(src) && !/CentroUI\.apri\(\)\]/.test(studio), 'Studio: un pulsante «Crea»; Centro, coda, prompt e diagnostica solo in «Strumenti avanzati»');
+  vero(/crea-btn/.test(studio) && !/'Centro di creazione'\),\s*\/\/ v0\.63/.test(studio) && !/>\s*'Genera quiz in app'\)/.test(studio) && /'Strumenti avanzati', azione: \(\) => conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(studio) && /CentroUI\.apri\(\)\], \['⚙️ Genera quiz in app'/.test(src) && !/CentroUI\.apri\(\)\]/.test(studio), 'Studio: un pulsante «Crea»; Centro, coda, prompt e diagnostica solo in «Strumenti avanzati»');
   // U-096 (09/12): in Studio il «＋» dell'intestazione non c'è più (era un doppione di «Crea», che resta l'unico)
   vero(/UI\.scheda === 'altro' \|\| UI\.scheda === 'studio' \|\| UI\.scheda === 'biblioteca' \? null/.test(leggi('09-main.ts')) && nelChunk('crea.js', '07-crea.js') && nelWorker('crea.js'), 'in Studio niente «＋» doppione di «Crea»; chunk nel build e nel service worker');
   vero(/h\('details\.card', null, h\('summary', null, 'Dettagli tecnici/.test(leggi('su-richiesta/07-quoteui.ts')), 'quote dei provider chiuse di default');
