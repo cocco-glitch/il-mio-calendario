@@ -171,7 +171,7 @@ with sync_playwright() as p:
         schermate: [sc('Fase S', 12, 'Nella fase S il DNA si replica e ogni cromosoma ha due cromatidi.'), sc('Mitosi', 13, '')] });
       document.querySelectorAll('.avviso, [role=status], .toast').forEach(x => x.remove()); }""")
     art.click('section.card:has(h2:text-is("Google Drive")) button:text-is("Aggiorna dalla PWA")')
-    art.wait_for_function("() => /Mandati alla PWA \\d+ element/.test((" + AVVISI + ")())", timeout=15000)
+    art.wait_for_function("() => /Mandati alla PWA: \\d+ element/.test((" + AVVISI + ")())", timeout=15000)
     LZ = art.evaluate("() => __lz")
     cf = [f for f in art.evaluate("() => __files") if f['name'].startswith('claude.')]
     ids = [r['id'] for f in cf for r in json.loads(f['testo'])['records']]
