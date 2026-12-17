@@ -226,6 +226,7 @@ piano_indice_biblioteca 8 m
 lezione_ascolta 14 m
 voce_claude 8 c
 genera_giornata 25 m
+giornata_pdf_grande 20 m
 lezione_dividi 5 m
 uso_registro 12 m
 artefatto_nuvola.mjs 2 c

@@ -26,6 +26,8 @@ interface SpecificaGenerazioneQuiz {
   carte?: boolean;
 }
 interface DocumentoPdfQuiz { id: string; nome?: string; versione: string; pagine: PaginaSorgenteQuiz[]; }
+/** Una fonte del piano per la coda: id stabile, il PDF del libro (nome, versione, copia su Drive) e come scaricarlo (17/12). */
+interface FonteQuiz { id: string; pdf: PdfLibro; scarica: () => Promise<Blob>; }
 interface EsitoPassoCodaQuiz { esito: 'occupato' | 'vuoto' | 'checkpoint' | 'completato' | 'rimandato'; lavoro?: LavoroQuiz; prossimoTentativoIl?: number; errore?: string; transitorio?: boolean;
   /** 14/12 fusione F2: con più passi in parallelo (avanzaN), l'esito di ognuno. */ tutti?: EsitoPassoCodaQuiz[]; }
 interface DipendenzeRunnerQuiz {
@@ -137,11 +139,26 @@ const CodaQuizRunner = (() => {
     return creaPianoDaLibroPdf(account, documenti, o, piano);
   }
 
+  /** 17/12 (segnalazione dell'utente, «Prepara la giornata» in Claude: «File too large for download, over limit of 10 MB»): un PDF che
+   *  non arriva (nell'artefatto il connettore di Drive rifiuta i file oltre 10 MB) passa dal testo salvato della stessa versione, come
+   *  lettore e pagine scelte (FontiStudioDrive.alPosto; senza testo spiega cosa fare). Il testo salvato è 'eol': a capo → spazio e via
+   *  l'ultimo separatore dà esattamente 'spazi' (TestoPdf.formatta), quindi la stessa `versione` della PWA. */
+  async function documentoDaFonte(v: FonteQuiz): Promise<DocumentoPdfQuiz> {
+    const nome = v.pdf.nome.replace(/\.pdf$/i, '') + '.pdf';
+    let b: Blob;
+    try { b = await v.scarica(); }
+    catch (e) {
+      await caricaFontiDrive();
+      const pagine = (await FontiStudioDrive.alPosto(v.pdf, e)).map((t, i) => ({ n: i + 1, testo: t.replace(/\n/g, ' ').slice(0, -1) }));
+      return { id: v.id, nome, versione: 'sha256:' + sha256Hex(pagine.map(x => x.testo).join('\n')), pagine };
+    }
+    return estraiPdf(new File([b], nome, { type: 'application/pdf' }), v.id);
+  }
   /** A1: PDF già noti (es. le fonti Drive di un piano AI) con il loro id stabile: le unità li ritrovano per fileId. */
-  async function creaPianoDaFileConId(account: string, voci: Array<{ file: File; id: string }>, o: SpecificaGenerazioneQuiz, piano: PianoQuantitaQuiz): Promise<LavoroQuiz[]> {
+  async function creaPianoDaFileConId(account: string, voci: FonteQuiz[], o: SpecificaGenerazioneQuiz, piano: PianoQuantitaQuiz): Promise<LavoroQuiz[]> {
     if (!voci || !voci.length) throw new Error('nessun PDF delle fonti del piano');
     const documenti: DocumentoPdfQuiz[] = [];
-    for (const v of voci) documenti.push(await estraiPdf(v.file, v.id));
+    for (const v of voci) documenti.push(await documentoDaFonte(v));
     return documenti.length > 1 ? creaPianoDaLibroPdf(account, documenti, o, piano)
       : creaPianoDaPaginePdf(account, documenti[0].id, documenti[0].versione, documenti[0].pagine, o, piano);
   }
@@ -497,5 +514,5 @@ const CodaQuizRunner = (() => {
   }
 
   return { specifica, indicazioni, confini, rimescolato, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
-    creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, finestra, prompt, domandeDa, avanza, avanzaN, sceltoTra };
+    creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, documentoDaFonte, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, finestra, prompt, domandeDa, avanza, avanzaN, sceltoTra };
 })();

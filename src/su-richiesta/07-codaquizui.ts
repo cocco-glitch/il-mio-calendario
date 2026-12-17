@@ -348,8 +348,8 @@ const CodaQuizUI = (() => {
         if (l) {   // T5: i PDF del libro della Biblioteca, con il loro id (le unità del piano li ritrovano per fileId)
           const piano = calcolaProposta(); if (!piano) throw new Error('indica almeno un microstep prima di creare la coda');
           await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
-          const voci: Array<{ file: File; id: string }> = [];
-          for (const x of l.pdf) { stato.textContent = 'Leggo «' + x.nome + '» dalla Biblioteca…'; const id = x.id || x.nome; voci.push({ id, file: new File([(await Biblioteca.file(id)).blob], x.nome.replace(/\.pdf$/i, '') + '.pdf', { type: 'application/pdf' }) }); }
+          stato.textContent = 'Leggo «' + l.nome + '» dalla Biblioteca…';   // 17/12: il PDF oltre 10 MB in Claude passa dal testo salvato (CodaQuizRunner.documentoDaFonte)
+          const voci = l.pdf.map(x => { const id = x.id || x.nome; return { id, pdf: x, scarica: async () => (await Biblioteca.file(id)).blob }; });
           const lavoriB = await CodaQuizRunner.creaPianoDaFileConId(account, voci, { ...opzioni(), materia: opzioni().materia || nomeMateria(l.materia) }, piano);
           await disegna(); await esegui(lavoriB[0]); return;
         }
@@ -362,11 +362,8 @@ const CodaQuizUI = (() => {
           const ids = Array.from(new Set(pianoScelto.vincoliAI.sorgentiDriveIds || []));
           if (!ids.length) throw new Error('il piano non ha fonti Drive: scegli i PDF o incolla il testo');
           stato.textContent = 'Scarico da Drive i PDF del piano (' + ids.length + ')…';
-          const voci: Array<{ file: File; id: string }> = [];
-          for (const id of ids) {
-            const nomeF = (pianoScelto.unita.find(u => u.fileId === id)?.nomeFile || 'fonte-' + id).replace(/\.pdf$/i, '') + '.pdf';
-            voci.push({ id, file: new File([await Drive.scaricaBlob(id)], nomeF, { type: 'application/pdf' }) });
-          }
+          const voci = ids.map(id => ({ id, scarica: () => Drive.scaricaBlob(id),
+            pdf: libriScelta().flatMap(l => l.pdf).find(x => x.id === id) || { id, nome: pianoScelto!.unita.find(u => u.fileId === id)?.nomeFile || 'fonte-' + id } }));
           const lavoriD = await CodaQuizRunner.creaPianoDaFileConId(account, voci, opzioni(), piano);
           await disegna(); await esegui(lavoriD[0]); return;
         }
