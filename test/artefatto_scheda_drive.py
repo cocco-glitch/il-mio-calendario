@@ -2,7 +2,7 @@
 - A PWA (dist/): invariata. Senza account c'è «Accedi con Google» e il testo sulla cartella «Calendario personale»;
     nessuna parola del testo dell'artefatto.
 - B artefatto (dist-artefatto/, rifatta qui con build-artefatto.mjs): niente «Accedi con Google» né accesso/login; il testo dice
-    connettore, sola lettura, 10 MB e copia nell'area privata di Claude. «Copia ora» chiama Artefatto.sincronizza e «Prova Drive»
+    connettore, ritorno alla PWA (17/12), 10 MB e copia nell'area privata di Claude. «Copia ora» chiama Artefatto.sincronizza e «Prova Drive»
     Artefatto.provaDrive (non Drive.login); i due pulsanti stanno su una riga e dentro la scheda a 360 px («Aggiorna dalla PWA»,
     ponte parte 1, sta nella riga sotto: lo prova test/ponte_dati.py).
 - C allineamento (A = PWA invariata, B = artefatto): «Cancella i dati da qui» (la copia di Claude li riporta), specchio di Google
@@ -26,7 +26,7 @@ def ok(c, m):
     if not c: err.append(m)
 
 SCHEDA = "() => [...document.querySelectorAll('section.card')].find(s => s.querySelector('h2')?.textContent === 'Google Drive')"
-PAROLE_ARTEFATTO = ('connettore', 'sola lettura', '10 MB', 'area privata di Claude')
+PAROLE_ARTEFATTO = ('connettore', 'torna alla PWA', '10 MB', 'area privata di Claude')   # 17/12: con create_file il ponte scrive (l'esito dell'invio: ponte_dati H)
 
 def allineamento(pg, art, sig):
     t = pg.evaluate("() => document.body.innerText")
@@ -77,7 +77,7 @@ with sync_playwright() as p:
     pg.wait_for_function("() => (" + SCHEDA + ")().querySelector('button')?.textContent === 'Copia ora'", timeout=10000)
     t = pg.evaluate("() => (" + SCHEDA + ")().textContent")
     ok('Accedi con Google' not in t and 'accesso' not in t.lower() and 'login' not in t.lower(), 'B artefatto: niente accesso Google né login')
-    ok(all(x in t for x in PAROLE_ARTEFATTO), 'B artefatto: connettore, sola lettura, 10 MB, area privata di Claude')
+    ok(all(x in t for x in PAROLE_ARTEFATTO), 'B artefatto: connettore, ritorno alla PWA, 10 MB, area privata di Claude')
     ok('Calendario personale' not in t and 'Collega il tuo Google Drive' not in t, 'B artefatto: niente testo della sync della PWA')
     # i pulsanti chiamano le funzioni interne del chunk: si prova l'effetto vero senza runtime del visore (copia «non disponibile qui»)
     pg.evaluate("() => { window.__c = { login: 0 }; Drive.login = () => { __c.login++; }; }")

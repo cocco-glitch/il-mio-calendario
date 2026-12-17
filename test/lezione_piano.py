@@ -179,6 +179,22 @@ with sync_playwright() as pw:
     ok(len([f for f in quiz if os.path.exists(os.path.join(RAD, 'dist-artefatto', f))]) >= 6 and not trov,
        'B4 i moduli che scrivono e scelgono le domande non leggono le lezioni salvate (%s)' % (trov or 'nessuno'))
 
+    # ---------- 17/12 allineamento 2–4: lo stesso PDF con un altro id (piano fatto in Claude da un PDF del dispositivo) ----------
+    z = pg.evaluate("""async () => { const p = """ + P + """;
+      p.unita.find(u => u.uid === 'U1').fileId = 'locale-9f3a';
+      for (const g of p.giorni) for (const v of g.voci) if (v.uid === 'U1' && v.sorgenteRef) v.sorgenteRef.fileId = 'locale-9f3a';
+      PianiAI.salvaPiano(p);
+      const q = """ + P + """, v = q.giorni.flatMap(g => g.voci).find(x => x.uid === 'U1' && x.livelloCognitivo === 1 && !x.isRipassoFSRS);
+      const f = QuizPiano.automatica(q, v, 'C'), mp = mappaUnita(q, v);
+      const tot = m => [...m.values()].reduce((a, b) => a + b, 0), m0 = await AdattaPiano.minuti(), dX = q.giorni.map(g => g.data).pop();
+      await Lezione.salva(Lezione.nuova({ fileId: 'lib-guyton', pagine: [1, 2], titolo: 'dal lettore', materia: 'x' }));
+      await Stato.salva({ id: 'uso-' + dX + '-z', type: 'uso', updatedAt: 0, g: dX, dev: 'z', soglia: 180, l: [['lz', 'lib-guyton:1-2', 300, 300, 1]] }, true);
+      const m1 = await AdattaPiano.minuti();
+      return { tratti: f && f.tratti.map(x => [x.id, x.nome, x.da, x.a]), libro: mp.o.libro || null, minuti: tot(m1) - tot(m0) }; }""")
+    ok(z['tratti'] == [['pdfG', 'Manuale.pdf', 1, 3]], 'Z quiz della voce: con l\'id del dispositivo il tratto è il PDF della Biblioteca (%s)' % z['tratti'])
+    ok(z['libro'] == 'lib-guyton', 'Z mappa dell\'unità legata al libro della Biblioteca (%s)' % z['libro'])
+    ok(z['minuti'] == 5, 'Z lezione dal lettore: i 5 minuti vanno alla voce L1 anche con l\'id del dispositivo (+%s)' % z['minuti'])
+
     # ---------- tutorial ----------
     tut = pg.evaluate("""async () => { await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); return (Aiuti.ELENCO || []).find(x => x.id === 'pianoazioni')?.testo || ''; }""")
     ok('lezione' in tut.lower(), 'tutorial «pianoazioni» dice della lezione nel menu della voce (%r)' % tut[:120])

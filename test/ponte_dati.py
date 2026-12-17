@@ -99,7 +99,7 @@ with sync_playwright() as p:
         art.evaluate("(f) => { window.__files = f; document.querySelectorAll('.avviso, [role=status], .toast').forEach(x => x.remove()); }", pwa.evaluate("() => __files"))
         art.evaluate("UI.altroSez = 'dati'; vai('altro'); 0")
         art.wait_for_function("() => !!(" + SCHEDA + ")()")
-        art.click('section.card:has(h2:text-is("Google Drive")) button:text-is("Aggiorna dalla PWA")')
+        art.click('section.card:has(h2:text-is("Google Drive")) button:text-is("Sincronizza con la PWA")')
         art.wait_for_function("() => /Dalla PWA/.test((" + AVVISI + ")())", timeout=15000)
         ids_a = [r['id'] for r in art.evaluate(MIEI)]
         ids_p = [r['id'] for r in pwa.evaluate(MIEI)]
@@ -107,7 +107,7 @@ with sync_playwright() as p:
     m = {r['id']: r for r in art.evaluate(MIEI)}
     ok(m['pz-n1']['d'] and m['pz-n2']['d'] and not m['pz-n3']['d'] and m['pz-1']['t'] == 'Fisiologia, giro 3', 'C dopo 3 giri: eliminati restano eliminati, ultimo nuovo vivo, modifica dell\'ultimo giro arrivata')
     ok(art.evaluate("() => Stato.esporta().length") == len(set(r['id'] for r in art.evaluate("() => Stato.esporta()"))), 'C nessun id doppio in tutto lo Stato dell\'artefatto')
-    art.click('section.card:has(h2:text-is("Google Drive")) button:text-is("Aggiorna dalla PWA")')
+    art.click('section.card:has(h2:text-is("Google Drive")) button:text-is("Sincronizza con la PWA")')
     art.wait_for_function("() => /: 0 nuovi · 0 aggiornati · \\d+ già presenti/.test((" + AVVISI + ")())", timeout=15000)
     ok(True, 'C quarto tocco senza novità: «0 nuovi · 0 aggiornati · N già presenti»')
 
@@ -158,8 +158,8 @@ with sync_playwright() as p:
     pos = art.evaluate("""() => { const s = (""" + SCHEDA + """)(), b = [...s.querySelectorAll('.bottoni button')], r = s.getBoundingClientRect();
       return { nomi: b.map(x => x.textContent), righe: [...s.querySelectorAll('.bottoni')].map(d => new Set([...d.children].map(x => Math.round(x.getBoundingClientRect().top))).size),
                dentro: b.every(x => x.getBoundingClientRect().right <= r.right + 0.5 && x.scrollWidth <= x.clientWidth + 1), largo: document.documentElement.scrollWidth }; }""")
-    ok(pos['nomi'] == ['Copia ora', 'Prova Drive', 'Aggiorna dalla PWA'], 'D pulsanti: %s' % pos['nomi'])
-    ok(pos['righe'] == [1, 1] and pos['dentro'] and pos['largo'] <= 360, 'D a 360 px: «Copia ora» e «Prova Drive» su una riga, «Aggiorna dalla PWA» sulla sua; testo intero, dentro la scheda, niente scorrimento (%s)' % pos)
+    ok(pos['nomi'] == ['Copia ora', 'Prova Drive', 'Sincronizza con la PWA'], 'D pulsanti: %s' % pos['nomi'])
+    ok(pos['righe'] == [1, 1] and pos['dentro'] and pos['largo'] <= 360, 'D a 360 px: «Copia ora» e «Prova Drive» su una riga, «Sincronizza con la PWA» sulla sua; testo intero, dentro la scheda, niente scorrimento (%s)' % pos)
     art.evaluate("document.querySelectorAll('.avviso, [role=status], .toast').forEach(x => x.remove()); (" + SCHEDA + ")().scrollIntoView(); 0")
     art.screenshot(path=os.path.join(QUI, 'artifacts', 'ponte-scheda-360.png'))
     # ---------- H. parte 3: artefatto → PWA, e lezione di Claude letta nella PWA senza il libro (L7) ----------
@@ -170,8 +170,10 @@ with sync_playwright() as p:
       Stato.salva({ id: __lz, type: 'lezione', v: 1, fileId: 'lib-l7', pagine: [12, 13], titolo: 'Ciclo cellulare', livello: 'media', pos: 0,
         schermate: [sc('Fase S', 12, 'Nella fase S il DNA si replica e ogni cromosoma ha due cromatidi.'), sc('Mitosi', 13, '')] });
       document.querySelectorAll('.avviso, [role=status], .toast').forEach(x => x.remove()); }""")
-    art.click('section.card:has(h2:text-is("Google Drive")) button:text-is("Aggiorna dalla PWA")')
+    art.click('section.card:has(h2:text-is("Google Drive")) button:text-is("Sincronizza con la PWA")')
     art.wait_for_function("() => /Mandati alla PWA: \\d+ element/.test((" + AVVISI + ")())", timeout=15000)
+    es = art.evaluate("() => document.querySelector('section.card .ponte-esito')?.textContent || ''")
+    ok(es.startswith('Ultimo invio alla PWA: '), 'H la scheda Google Drive di Claude dice l\'esito dell\'ultimo invio (%r)' % es)
     LZ = art.evaluate("() => __lz")
     cf = [f for f in art.evaluate("() => __files") if f['name'].startswith('claude.')]
     ids = [r['id'] for f in cf for r in json.loads(f['testo'])['records']]

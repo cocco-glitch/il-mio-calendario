@@ -89,7 +89,7 @@ const Ponte = (() => {
   const nomeC = (serie: string, i: number): string => 'claude.' + serie + '.p' + (i + 1) + '.json';
   // 17/12 (segnalazione dell'utente: piani e quiz fatti in Claude non arrivavano): prima valeva un solo istante, l'ultima scrittura della PWA
   // letta, e ciò che era nato in Claude PRIMA di una scrittura più nuova non partiva più. Ora la versione di ogni record nei dati della PWA.
-  const KV = 'imc-ponte-v', KC = 'imc-ponte-c';
+  const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e';
   let vers: Record<string, number> | null = null, cartella = '', giaC = -1e9;
   const versioni = (): Record<string, number> | null => { const x = vers || leggi(KV) as Record<string, number>; return Object.keys(x).length ? vers = x : null; };
   /** Artefatto: i record più nuovi della loro versione nei dati della PWA (o che la PWA non ha) e cambiati dopo l'ultimo invio riuscito, in
@@ -141,18 +141,25 @@ const Ponte = (() => {
     try {
       const e = await aggiorna(tocco);
       if (e.stato === 'assente') { if (tocco) avviso(NESSUNO, 8000); return; }
-      if (e.stato === 'uguale') { if (tocco) avviso('Già aggiornato con la PWA' + data(e.salvatoIl) + '.'); return; }
-      if (tocco || e.cambiati) avviso('Dalla PWA' + data(e.salvatoIl) + ': ' + (e.conto ? Riepilogo.frase(e.conto) : e.cambiati + ' cambiati') + '.', 8000);
+      // 17/12: anche con i dati della PWA già letti (prima l'invio verso la PWA partiva solo se la PWA aveva scritto qualcosa di nuovo)
+      if (e.stato === 'uguale') { if (tocco) avviso('Già aggiornato con la PWA' + data(e.salvatoIl) + '.'); }
+      else if (tocco || e.cambiati) avviso('Dalla PWA' + data(e.salvatoIl) + ': ' + (e.conto ? Riepilogo.frase(e.conto) : e.cambiati + ' cambiati') + '.', 8000);
       verso(tocco);
     } catch (err) { guasto(tocco, err); }
   }
 
   /** Artefatto: invio alla PWA dopo la lettura, poi ogni 10 minuti e quando la pagina va in secondo piano (solo se c'è qualcosa di nuovo). */
-  let ogni = 0;
+  // 17/12 (allineamento 6): un invio fallito non resta solo nella console. La scheda Google Drive di Claude dice l'ultimo esito
+  // (.ponte-esito) e un guasto senza tocco si dice una volta per sessione: prima il permesso mancante è passato inosservato per giorni.
+  const esito = (): string => { const e = leggi(KE), t = Number(leggi(KU).t) || 0;
+    return Number(e.t) > t ? 'Ultimo invio alla PWA non riuscito: ' + e.m : t ? 'Ultimo invio alla PWA: ' + new Date(t).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) + '.' : 'Ancora niente mandato alla PWA.'; };
+  const mostra = (): void => document.querySelectorAll('.ponte-esito').forEach(x => { x.textContent = esito(); });
+  let ogni = 0, detto = false;
   function verso(tocco: boolean): void {
-    void versoPwa().then(n => { if (tocco) avviso(n ? 'Mandati alla PWA: ' + n + ' elementi. Li unisce alla prossima sincronizzazione.' : 'Niente di nuovo da mandare alla PWA.', 8000); }, e => guasto(tocco, e));
+    void versoPwa().then(n => { ricorda(KE, {}); mostra(); if (tocco) avviso(n ? 'Mandati alla PWA: ' + n + ' elementi. Li unisce alla prossima sincronizzazione.' : 'Niente di nuovo da mandare alla PWA.', 8000); },
+      e => { const m = String((e as Error)?.message || e).slice(0, 200); ricorda(KE, { t: Date.now(), m }); mostra(); if (tocco || !detto) avviso(tocco ? m : 'Claude non riesce a mandare i dati alla PWA: ' + m, 8000); detto = true; });
     if (!ogni) { ogni = setInterval(() => verso(false), OGNI) as unknown as number; addEventListener('visibilitychange', () => { if (document.hidden) verso(false); }); }
   }
 
-  return { forse, aggiorna, daPwa, versoPwa, daClaude };
+  return { forse, aggiorna, daPwa, versoPwa, daClaude, esito };
 })();

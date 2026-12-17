@@ -59,7 +59,7 @@ function app(art, locali = []) {
   const stato = new Map(locali.map(r => [r.id, r])), ls = {}, conta = { scritture: [], programma: 0, timer: [], avvisi: [], create: [], spostati: [] };
   const sb = {
     console: { warn() {}, log: console.log }, TextEncoder, crypto: globalThis.crypto, Date, JSON, Math, Number, String, Array, Error, Object, Promise, isNaN,
-    IN_ARTEFATTO: art, SCHEMA_DATI: 2, Drive: driveFinto(art, conta), Artefatto: artefattoFinto(conta), setInterval: () => 1, addEventListener() {}, document: { hidden: false },
+    IN_ARTEFATTO: art, SCHEMA_DATI: 2, Drive: driveFinto(art, conta), Artefatto: artefattoFinto(conta), setInterval: () => 1, addEventListener() {}, document: { hidden: false, querySelectorAll: () => [] },
     setTimeout: (fn, ms) => { conta.timer.push(ms); return conta.timer.length; },
     localStorage: { getItem: k => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); } },
     avviso: m => conta.avvisi.push(m), caricaChunk: async () => {},
@@ -319,6 +319,19 @@ await t('C9 la PWA non può spostare i file di Claude (Drive drive.file): unisce
     const n = p.conta.avvisi.length, r = p.conta.rifiutati, s0 = scaricati; await p.P.forse(dopo(40), true);
     eq([p.conta.avvisi.length, p.conta.rifiutati, scaricati - s0 > 1], [n, r, false], 'secondo giro: niente avvisi, niente spostamenti, solo il ponte');
   } finally { scopeVero = false; }
+});
+
+await t('C10 invio fallito senza tocco: l\'esito resta scritto («non riuscito») e si dice una volta sola; dopo un invio riuscito l\'esito torna buono', async () => {
+  const { a } = await coppia(); const pausa = () => new Promise(r => setTimeout(r, 0));
+  eq(a.P.esito(), 'Ancora niente mandato alla PWA.');
+  a.salva(rec('pk-ai-chim', Date.now() + 1, { type: 'pacchetto', titolo: 'Piano di chimica: legami' })); creaRifiuta = true;
+  await a.P.daPwa(false); await pausa(); await a.P.daPwa(false); await pausa(); creaRifiuta = false;
+  const detti = a.conta.avvisi.filter(m => /^Claude non riesce a mandare i dati alla PWA: .*non concesso/.test(m));
+  eq(detti.length, 1, 'detto una volta: ' + a.conta.avvisi.join(' | '));
+  vero(/^Ultimo invio alla PWA non riuscito: .*non concesso/.test(a.P.esito()), a.P.esito());
+  a.salva(rec('dom-chem2', Date.now() + 2, { type: 'domanda', testo: 'Which bond is ionic?' })); await a.P.daPwa(true); await pausa();
+  vero(/^Ultimo invio alla PWA: \d/.test(a.P.esito()), a.P.esito());
+  vero(claudeF().some(f => JSON.parse(f.testo).records.some(r => r.id === 'pk-ai-chim')), 'il piano rimasto indietro parte al primo invio riuscito');
 });
 
 console.log('\nPonte ' + ok + '/' + (ok + ko));

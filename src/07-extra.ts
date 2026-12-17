@@ -386,6 +386,10 @@ function pdfDelLibro(id: string, nome?: string): { l: LibroRec; f: PdfLibro } | 
   const ls = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted), c = [...ls.flatMap(l => (l.pdf || []).map(f => ({ l, f }))), ...ls.flatMap(l => (l.pdfCestino || []).map(f => ({ l, f })))];
   return c.find(x => x.f.id === id) || c.find(x => x.f.drive === id || (x.f.precedenti || []).some(v => v.id === id)) || (nome ? c.find(x => x.f.id && n(x.f.nome) === n(nome)) : undefined);
 }
+/** Il PDF di una fonte del piano come tratto: id e nome di quello della Biblioteca, se c'è (quiz della voce). */
+const pdfPiano = (id: string, nome?: string): { id: string; nome: string } => { const f = pdfDelLibro(id, nome)?.f; return { id: f?.id || id, nome: f?.nome || nome || 'PDF del piano' }; };
+/** Libro della fonte di una voce e pagine prima del suo file (libro diviso in parti): minuti della lezione nel piano. */
+const libroDiFonte = (r: SorgenteRef): [string, number] | undefined => { const y = pdfDelLibro(r.fileId, r.nomeFile); return y && [y.l.id, (y.f.segmentoDa || 1) - 1]; };
 const testoIndiceLibro = (l: LibroRec) => (l.indice || []).map(v => v.capitolo + ' ..... ' + v.pagina).join('\n');
 function scegliLibro(titolo: string, opz: { materia?: string; serve?: 'pdf' | 'indice' | 'uno' } = {}): Promise<LibroRec | null> {
   return new Promise(ok => {

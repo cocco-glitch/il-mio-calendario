@@ -41,7 +41,8 @@ const QuizPiano = (() => {
   /** Proposta automatica: le pagine dell'unità del piano AI, se no la voce dell'indice con lo stesso titolo. */
   function automatica(p: PkPiano | undefined, v: VocePiano | undefined, mat: string, tit = v ? v.t : ''): FonteQuizPiano | null {
     const u = p && v && ((p as PkPianoAI).unita || []).find(x => x.uid === (v as VocePianoAI).uid);
-    if (u && u.fileId && u.pagine) return { titolo: u.titolo, tratti: [{ id: u.fileId, nome: u.nomeFile || 'PDF del piano', da: u.pagine[0], a: u.pagine[1] }] };
+    // 17/12: il PDF della Biblioteca anche se il piano lo conosce con un altro id
+    if (u && u.fileId && u.pagine) return { titolo: u.titolo, tratti: [{ ...pdfPiano(u.fileId, u.nomeFile), da: u.pagine[0], a: u.pagine[1] }] };
     const t = nq(tit);
     for (const l of libriDi(mat)) {
       const i = (l.indice || []).findIndex(x => t.length > 3 && nq(x.capitolo.replace(/^\s*[\d.]+\s*/, '')) === t);
