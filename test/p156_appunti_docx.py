@@ -72,8 +72,7 @@ with sync_playwright() as p:
     n = pg.evaluate("() => Appunti.trova('Foto P156').testo.length")
     inp.set_input_files([{'name': 'scarabocchi.png', 'mimeType': 'image/png', 'buffer': foto()}])
     pg.wait_for_function("() => /Preparo «scarabocchi»/.test(document.body.textContent)", timeout=10000)
-    pg.wait_for_function("() => !/Preparo «scarabocchi»/.test(document.body.textContent)", timeout=90000)
-    pg.wait_for_timeout(500)
+    pg.wait_for_function("() => !/Preparo «scarabocchi»/.test(document.body.textContent)", timeout=90000)   # l'avviso cambia dopo il salvataggio
     t = pg.evaluate("() => Appunti.trova('Foto P156').testo")
     ok('scarabocchi' not in t and len(t) == n, 'scarabocchi: solo la pagina, niente testo illeggibile (%r)' % t[n:][:80])
     ok(not errors, 'nessun errore di pagina (%s)' % errors[:2])
