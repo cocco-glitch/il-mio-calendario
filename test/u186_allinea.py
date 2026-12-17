@@ -8,7 +8,8 @@ Controlli (360 px, owner, 0 token, rete chiusa):
 A) piano 19:00–23:30 con limite 23:30: nei giorni con studio oltre le 23:00 il ripasso serale è alle 22:59;
 B) piano 19:00–22:30 con limite 22:30: il ripasso serale è alla fine dell'ultima sessione (tra 21:30 e 22:30);
 C) piano 15:00–19:00: il ripasso serale resta alle 21:30 (controllo: niente cambia per chi studia di giorno);
-D) «Ricalcola da oggi» critico → avviso con «⚙ Ore e livello» → apre il foglio; dal foglio stesso, critico → avviso senza pulsante."""
+D) «Ricalcola da oggi» critico → scala dei gradini con «Cambia ore e livello» → apre il foglio; dal foglio stesso, critico → la scala
+   sopra il foglio (156 A, 17/12: prima solo l'avviso con i rimedi), senza «Cambia ore e livello»; scelto il gradino si chiudono entrambi."""
 import os, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url
@@ -78,7 +79,7 @@ with sync_playwright() as p:
     if r.get('ok'):
         # da oggi regge solo con 4 h: con 0,5 h al giorno il ricalcolo è critico
         pg.evaluate("""async () => { await caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined');
-          const p = Studio.pkPiani().find(x => x.id === 'ai-crit'); p.vincoliAI = { ...p.vincoliAI, maxOreGiorno: 0.5 }; await AdattaPiano.ricalcola(p); }""")
+          const p = Studio.pkPiani().find(x => x.id === 'ai-crit'); p.vincoliAI = { ...p.vincoliAI, maxOreGiorno: 0.5 }; void AdattaPiano.ricalcola(p); }""")
         pg.wait_for_selector('.foglio .pai-scala', timeout=10000)
         ok(pg.locator('.foglio .pai-gradino').count() == 7, 'D: «Ricalcola da oggi» critico mostra la scala dei gradini (%d)' % pg.locator('.foglio .pai-gradino').count())
         bt = pg.locator('.foglio button', has_text='Cambia ore e livello')
@@ -90,12 +91,18 @@ with sync_playwright() as p:
             bt.click()
             pg.wait_for_selector('.foglio:has-text("Ore max/giorno")', timeout=5000)
             ok(pg.locator('.foglio').count() == 1, 'D: il pulsante apre «⚙ Ore e livello» del piano')
-            # dal foglio stesso: ore a 0,5 e «Ricalcola» → critico, avviso senza pulsante (niente secondo foglio sopra il primo)
+            # 156 A: dal foglio stesso, ore a 0,5 e «Ricalcola» → la scala sopra il foglio (prima: solo l'avviso con i rimedi)
             pg.locator('.foglio input[aria-label="Ore massime al giorno"]').fill('0.5')
             pg.locator('.foglio-testa button.forte', has_text='Ricalcola').click()
-            pg.wait_for_function("() => [...document.querySelectorAll('.avviso')].some(x => /non ci sta/.test(x.textContent))", timeout=10000)
-            ok(pg.locator('.avviso', has_text='non ci sta').get_by_role('button').count() == 0 and pg.locator('.foglio').count() == 1,
-               'D: dal foglio «⚙ Ore e livello» l\'avviso critico non ripropone il foglio (resta aperto quello)')
+            pg.wait_for_selector('.foglio .pai-scala', timeout=10000)
+            ok(pg.locator('.foglio').count() == 2 and pg.locator('.foglio .pai-gradino').count() == 7,
+               'D: da «⚙ Ore e livello» il piano che non ci sta mostra la scala sopra il foglio (%d fogli)' % pg.locator('.foglio').count())
+            ok(pg.locator('.foglio button', has_text='Cambia ore e livello').count() == 0, 'D: lì niente «Cambia ore e livello» (il foglio è sotto)')
+            cons = pg.locator('.foglio .pai-gradino.consigliato'); g = int(cons.locator('.pai-g-num').inner_text()) if cons.count() else 0
+            if cons.count(): cons.click()
+            pg.wait_for_function("() => !document.querySelector('.foglio')", timeout=20000)
+            pv = pg.evaluate("() => { const p = Studio.pkPiani().find(x => x.id === 'ai-crit'); return { ore: p.vincoliAI.maxOreGiorno, g: p.vincoliAI.gradino, pg: p.gradino && p.gradino.g }; }")
+            ok(pv['ore'] == 0.5 and pv['g'] == g and pv['pg'] == g, 'D: scelto G%s il piano tiene 0,5 h e il gradino, e i due fogli si chiudono (%s)' % (g, pv))
             largo = pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth")
             ok(largo, 'D: niente scorrimento orizzontale a 360 px')
     ok(not pagina_err, 'nessun errore in pagina (%s)' % pagina_err[:2])

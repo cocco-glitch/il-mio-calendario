@@ -445,7 +445,9 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     if (!pagina) return;
     try {
       avviso('📎 Preparo «' + nome + '»…', 20000);
-      const r = /\.pdf$/i.test(f.name) || f.type === 'application/pdf' ? await pdfInImmagini(f, max, da) : { pagine: [await fotoInImmagine(f)], testo: '' };
+      // C (17/12): la foto entra come pagina e, se l'OCR è sicuro (OcrPdf, confidenza ≥ 45), anche col testo letto sul dispositivo
+      const r = /\.pdf$/i.test(f.name) || f.type === 'application/pdf' ? await pdfInImmagini(f, max, da) : await Promise.all([fotoInImmagine(f),
+        caricaChunk('lettore-file.js', () => typeof LettoreFile !== 'undefined').then(() => LettoreFile.testo(f), () => '')]).then(([i, t]) => ({ pagine: [i], testo: t }));
       pagina.inserisci(r.pagine);
       if (r.testo.trim()) { testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + '## Dal file: ' + nome + '\n' + r.testo.trim() + '\n'; }
       modifica(); salvaOra();

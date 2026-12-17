@@ -6,7 +6,7 @@
 // Si leggono solo le pagine che servono: le prime (fino a 15) e, se lì l'indice non c'è, le ultime (fino a 10) dal fondo;
 // la lettura si ferma 4 pagine dopo la fine dell'indice (bastano per stimare lo scarto tra pagina stampata e del PDF).
 
-declare const Tesseract: { createWorker(lingue: string, oem?: number, opz?: Record<string, unknown>): Promise<{ recognize(img: unknown): Promise<{ data: { text: string } }>; terminate(): Promise<unknown> }> };
+declare const Tesseract: { createWorker(lingue: string, oem?: number, opz?: Record<string, unknown>): Promise<{ recognize(img: unknown): Promise<{ data: { text: string; confidence: number } }>; terminate(): Promise<unknown> }> };
 
 const OcrPdf = (() => {
   const BASE = 'lib/tesseract-5.1.1/', LINGUE = 'ita+eng';
@@ -54,6 +54,9 @@ const OcrPdf = (() => {
     return URL.createObjectURL(new Blob([byte], { type: 'text/javascript' }));
   }
 
+  /** C (17/12): una foto vale come testo solo con confidenza media ≥ 45 (Tesseract, 0–100). Misurato: testo vero IT/EN, anche sfocato,
+   *  ruotato o in corsivo, 52–95; scarabocchi 29–35. Regola del motore, uguale per ogni lingua e materia: niente testo sporco. */
+  const FOTO_MIN = 45;
   type Doc = { numPages: number; getPage(n: number): Promise<any> };
   async function conMotore<T>(fn: (leggi: (pdf: Doc, n: number) => Promise<string>, foto: (img: Blob) => Promise<string>) => Promise<T>): Promise<T> {
     await carica();
@@ -69,7 +72,7 @@ const OcrPdf = (() => {
         const cx = c.getContext('2d')!; cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
         await p.render({ canvasContext: cx, viewport: v }).promise;
         try { return (await w.recognize(c)).data.text || ''; } finally { c.width = c.height = 0; if (typeof p.cleanup === 'function') p.cleanup(); }
-      }, async img => (await w.recognize(img)).data.text || '');
+      }, async img => { const d = (await w.recognize(img)).data; return d.confidence >= FOTO_MIN ? d.text || '' : ''; });
     } finally { await w.terminate().catch(() => undefined); }
   }
   /** Testo di un PDF scansionato nelle pagine utili all'indice. pdf = documento pdf.js già aperto. */

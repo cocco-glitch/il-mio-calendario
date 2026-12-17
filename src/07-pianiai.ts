@@ -137,6 +137,8 @@ const PianiAI = (() => {
         cop ? { testo: '🕳 ' + cop + ' avvisi di copertura', azione: () => adatta(A => A.copertura(p)) } : null,
         p.programma && p.programma.applicato ? { testo: '📋 Programma d’esame', azione: () => adatta(A => A.programma(p)) } : null,
         { testo: nas ? '▶ Riprendi il piano' : '⏸ Pausa del piano', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } },
+        // B (17/12): il gradino con cui è nato il piano, cosa toglie e «Cambia gradino» (piano-crea.js)
+        p.gradino ? { testo: '🪜 Gradino ' + p.gradino.g + ': cosa è tolto', azione: () => adatta(A => void caricaChunk('piano-crea.js', () => typeof PianoCrea !== 'undefined').then(() => PianoCrea.gradino(p, A))) } : null,
         { testo: '⚙ Ore e livello', azione: () => adatta(A => A.modifica(p)) },
         { testo: '↻ Ricalcola da oggi', azione: () => adatta(A => void A.ricalcola(p)) },
         { testo: '🗑 Elimina il piano', pericolo: true, azione: () => adatta(A => void A.elimina(p)) }];

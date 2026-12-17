@@ -31,3 +31,9 @@ Direzione confermata dall'utente il 13/12 (`docs/REDESIGN-AUDIT-UNSLOP.md:67`), 
 - [x] Regola ⭐ menu: 6 impostazioni in vista nel wizard (`quiz_piano`), il resto in «Avanzate» con tutorial (`u188_piano_avanzate`).
 - [x] Regola ⭐ mascotte: voci `paigradini`, `paimaterie`, `paifile`, `paibozza` in ELENCO, `pianoazioni` aggiornata, riga in NOVITA.
 - [x] Niente emoji come icone nelle tre schermate ridisegnate.
+
+## Allineamento A–C (17/12 sera, confermato dall'utente)
+- **A** «⚙ Ore e livello» che non ci sta → la scala sopra il foglio, senza «Cambia ore e livello»; scelto il gradino si chiudono entrambi (`dopo-ore-livello-scala-360.png`).
+- **B** ⋯ › «Gradino N: cosa è tolto»: nome del gradino, tagli dei gradini precedenti per nome (niente «Come sopra» fuori dalla scala), unità fuori, «Cambia gradino» → la scala (`dopo-gradino-360.png`, `dopo-cambia-gradino-360.png`); gradino 1 che ci sta = piano intero.
+- **C** 📎 Appunti, foto: pagina + testo letto se la confidenza media dell'OCR è ≥ 45 (misura: testo vero IT/EN 52–95 anche sfocato o in corsivo, scarabocchi 29–35; la regola «≥ 4 parole, ≥ 60%» faceva passare scarabocchi col seme 3 e non è entrata).
+- A 360 px: niente scorrimento orizzontale, 0 errori JS; servizi simulati: rete esterna chiusa, OCR Tesseract 5.1.1 locale, nessuna AI.

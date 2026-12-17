@@ -58,11 +58,12 @@ const AdattaPiano = (() => {
     const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita, pid: p.id, titolo: p.titolo }), fatti: s.fatti, rev, ...(dlo ? { oggi, adesso: undefined } : {}) });
     if (dl && !dl.vivo()) return false;
     const gm = oggi.slice(8, 10) + '/' + oggi.slice(5, 7);
-    // 156: al posto di «⛔ critico» la scala dei gradini del wizard (piano-crea.js); il gradino scelto si riapplica (vincoliAI.gradino)
-    if (!r.piano) { void caricaChunk('piano-crea.js', () => typeof PianoCrea !== 'undefined').then(() => PianoCrea.critico(r, dlo ? gm : '', !!v0, g => { p.vincoliAI.gradino = g; void ricalcola(p); }, () => modifica(p))); return false; }
+    // 156: la scala dei gradini (piano-crea.js), anche da «Ore e livello» (v0, A 17/12); il gradino scelto si riapplica
+    if (!r.piano) return caricaChunk('piano-crea.js', () => typeof PianoCrea !== 'undefined').then(() => PianoCrea.critico(r, dlo ? gm : '', g => { vb.gradino = g; return ricalcola(p, v0); }, v0 ? undefined : () => modifica(p)));
     const n = r.piano;
     n.unita = n.gradino ? tutte.filter(u => n.unita.some(x => x.uid === u.uid)) : p.unita; n.rev = rev;
-    if (n.unitaFuori) n.unitaFuori = tutte.filter(u => !n.unita.includes(u));   // senza il ritmo: non si moltiplica a ogni ricalcolo n.vincoliAI = v === vb ? vb : { ...vb, profiloBio: v.profiloBio }; if (s.ritmo !== 1) n.ritmo = s.ritmo;
+    if (n.unitaFuori) n.unitaFuori = tutte.filter(u => !n.unita.includes(u));   // senza il ritmo: non si moltiplica a ogni ricalcolo
+    n.vincoliAI = { ...vb, profiloBio: v.profiloBio, taglio: n.vincoliAI.taglio }; if (s.ritmo !== 1) n.ritmo = s.ritmo;   // livello scelto, non quello del de-load
     conAvvisi(n);
     if (p.deload && !v0) n.deload = p.deload;
     if (p.avvisiCopertura) n.avvisiCopertura = p.avvisiCopertura;
@@ -125,7 +126,7 @@ const AdattaPiano = (() => {
       const l = livelloPerOre(+liv.value, parseFloat(ore.value) || 0); if (l !== +liv.value) { liv.value = String(l); nota.textContent = 'Per ' + ore.value + ' h al giorno serve il livello ' + l + '.'; } else nota.textContent = ''; };
     ore.oninput = allinea;
     liv.onchange = () => { ore.max = pers() ? '14' : '10'; const c = configPer(+liv.value, parseFloat(ore.value)).oreRealiMax; if ((parseFloat(ore.value) || 0) > c) ore.value = String(c); nota.textContent = ''; allinea(); };
-    const giorni = [1, 2, 3, 4, 5, 6, 0].map(g => { const c = h('input', { type: 'checkbox', checked: v0.finestreSettimanali.some(f => f.giornoSettimana === g) }) as HTMLInputElement; (c as any)._g = g; return c; });
+    const giorni = [1, 2, 3, 4, 5, 6, 0].map(g => h('input', { type: 'checkbox', value: g, checked: v0.finestreSettimanali.some(f => f.giornoSettimana === g) }) as HTMLInputElement);
     const da = h('input', { type: 'time', value: f0.oraInizio, 'aria-label': 'Dalle' }) as HTMLInputElement, a = h('input', { type: 'time', value: f0.oraFine, 'aria-label': 'Alle' }) as HTMLInputElement;
     const data = h('input', { type: 'date', value: v0.dataTarget, min: ymd(new Date()), 'aria-label': 'Data obiettivo' }) as HTMLInputElement;
     const sera = PianiAI.sceltaSera(a, !!v0.limiteSera);   // U-186: stessa scelta della creazione
@@ -137,7 +138,7 @@ const AdattaPiano = (() => {
     const sh = foglio({ titolo: '⚙ Ore e livello', etichettaSalva: 'Ricalcola',
       corpo: h('div.modulo', null,
         h('div.gruppo', null, riga('Ore max/giorno', ore), riga('Intensità', liv), nota, rigaProf),
-        h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[(c as any)._g])))), riga('Dalle', da), riga('Alle', a), sera.el, riga('Data obiettivo', data)),
+        h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[+c.value])))), riga('Dalle', da), riga('Alle', a), sera.el, riga('Data obiettivo', data)),
         h('div.tenue.piccolo', null, 'Si ripianifica da oggi solo ciò che manca; le voci già fatte restano dove sono.')),
       salva: () => {
         if (inCorso) return false;
@@ -146,7 +147,7 @@ const AdattaPiano = (() => {
         const gr = guardia(ps ? PERS : livelloPerOre(+liv.value, oreN), oreN, prof()), cap = configPer(ps ? PERS : gr.livello, oreN).oreRealiMax;
         if (oreN > cap) avviso('🛡 Ore ridotte a ' + cap + ' h: tetto del livello ' + gr.livello + '. Per tenerle scegli «4 · Personalizzata». ' + gr.avvisi.join(' '), 8000);
         const v: VincoliPianoAI = { ...v0, maxOreGiorno: Math.min(oreN, cap), livelloIntensita: gr.livello, personalizzata: ps || undefined, dataTarget: data.value,
-          finestreSettimanali: g.map(c => ({ giornoSettimana: (c as any)._g, oraInizio: da.value || '15:00', oraFine: a.value || '19:00' })), limiteSera: sera.limite() };
+          finestreSettimanali: g.map(c => ({ giornoSettimana: +c.value, oraInizio: da.value || '15:00', oraFine: a.value || '19:00' })), limiteSera: sera.limite() };
         inCorso = true;
         void ricalcola(p, v).then(ok => { if (ok) sh.chiudi(); }).finally(() => { inCorso = false; });
         return false;
