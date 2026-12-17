@@ -117,7 +117,7 @@ const CodaQuizUI = (() => {
       sincronizzaUnita(); void avvia();
     }
     const statoAI = () => { const ps = Object.values(IA.snapshotQuote().provider) as any[];
-      const pronti = ps.some(x => ['configurato', 'disponibile', 'guardia_85'].includes(x.stato)), quando = ps.map(x => x.ripristinoIl).filter(Boolean);
+      const pronti = IA.claude || ps.some(x => ['configurato', 'disponibile', 'guardia_85'].includes(x.stato)), quando = ps.map(x => x.ripristinoIl).filter(Boolean);
       const riga = IA.rigaDiagnostica();   // E1: «Gemini 4 · Groq 3 · 1 errore → ripresa su Gemini»
       const s = IA.sli();   // E3: allarme se la qualità scende sotto l'obiettivo (SLO 90%)
       guidaChiavi.hidden = pronti || !!quando.length;   // U-210: col blocco del browser la riga dice cosa fare (niente «riprende da sola»)

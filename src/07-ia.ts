@@ -443,8 +443,15 @@ const IA = (() => {
   }
   /** E1: pianifica sul provider/modello che riceverà davvero la richiesta, cioè il primo del turno di rotazione (stesso ordine di `invia`).
    *  Così un fornitore piccolo (Groq, 8.000 token/minuto) riceve lotti dimensionati per lui invece di essere saltato. */
-  async function pianificaBudgetCaratteri(r: Ruolo, out: number, o: { evita?: string; archetipo?: string } = {}): Promise<{ caratteri: number; prov: Prov; modello: string; guardia: boolean } | null> {
+  /** 17/12 (utente: in Claude «Prepara la giornata» chiedeva una chiave e non partiva): i budget sotto guardavano solo i fornitori con chiave,
+   *  così col solo piano Claude (motore `sample`) davano null e la coda si fermava senza mai chiamarlo. Il motore è Claude sempre dentro
+   *  claude.ai (`invia` → Artefatto.invia) e nella PWA quando la chiave Claude è l'unica. 120.000 caratteri: la richiesta di `sample` sta in
+   *  250.000 byte (Artefatto MAX_BYTE) anche con le lettere accentate (2 byte) e lascia posto alle istruzioni. */
+  const BUDGET_CLAUDE = 120000;
+  const soloClaude = (forn: Fornitore[]) => !!claudeRuntime() || (!forn.length && claude());
+  async function pianificaBudgetCaratteri(r: Ruolo, out: number, o: { evita?: string; archetipo?: string } = {}): Promise<{ caratteri: number; prov: Prov | 'claude'; modello: string; guardia: boolean } | null> {
     let forn = await catena(r, o.evita, o.archetipo);
+    if (soloClaude(forn)) return { caratteri: BUDGET_CLAUDE, prov: 'claude', modello: 'claude', guardia: false };
     if (ROTANTI.includes(r)) forn = ordina(forn.filter(f => !bloccato(f.prov, f.modello, out, chiave(f.prov))), o.evita ? provDi.get(o.evita) : undefined, false, r).forn
       .concat(forn.filter(f => bloccato(f.prov, f.modello, out, chiave(f.prov))));
     const prova = (lim: number, guardia: boolean) => {
@@ -462,7 +469,9 @@ const IA = (() => {
    *  con lo stesso calcolo con cui `invia` decide se un testo sta (`budgetCaratteriPrudente`). Un lotto dimensionato qui non viene accorciato né
    *  saltato quando il primo candidato fallisce; i modelli sotto `minimo` il router li salterebbe comunque. null = nessuno lo regge o nessuna chiave. */
   async function budgetComune(r: Ruolo, out: number, minimo = 0): Promise<number | null> {
-    const b = (await catena(r)).map(f => budgetCaratteriPrudente(out, f.prov, f.modello)).filter(x => x >= minimo);
+    const forn = await catena(r);
+    if (soloClaude(forn)) return BUDGET_CLAUDE >= minimo ? BUDGET_CLAUDE : null;
+    const b = forn.map(f => budgetCaratteriPrudente(out, f.prov, f.modello)).filter(x => x >= minimo);
     return b.length ? Math.min(...b) : null;
   }
   /** Motivo per cui il modello va saltato ora ('' = utilizzabile). */
