@@ -42,7 +42,7 @@ with sync_playwright() as p:
         ok(pg.locator('.piano-righello .righello .righello-passi i').count() >= 1 and pg.locator('.piano-righello .righello-oggi').count() == 1, 'B: la barra è quella di Oggi (celle e segno di oggi)' + t)
         # C
         det = pg.locator('details.piano-passati')
-        ok(det.count() == 1 and not det.evaluate('d => d.open') and 'step non fatti' in det.locator('summary').inner_text(), 'C: giorni passati in una riga chiusa con gli step non fatti' + t)
+        ok(det.count() == 1 and not det.evaluate('d => d.open') and 'da recuperare' in det.locator('summary').inner_text(), 'C: giorni passati in una riga chiusa che dice se ci sono step da recuperare (156: il numero solo nel righello)' + t)
         primo = pg.evaluate("document.querySelector('.pagina > .piano-lista > .agenda-giorno')?.id")
         ok(primo == 'piano-oggi', 'C: la lista parte da oggi (%s)' % primo + t)
         det.locator('summary').click(); pg.wait_for_function("document.querySelector('details.piano-passati').open")

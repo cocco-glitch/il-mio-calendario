@@ -159,15 +159,13 @@ function apriGeneratore(base?: Partial<OpzGen>, sostituisci?: string): void {
 
 /** v0.57 (BP6 · T7-3): UN solo ingresso «＋ Crea piano» che offre le tre modalità (prima erano tre pulsanti sparsi). */
 async function scegliPiano(): Promise<void> {
-  // v0.58.6 (U5): tre voci in lingua comune, niente sigle; «dalle schede» solo se ci sono schede nei corsi
+  // v0.58.6 (U5): tre voci in lingua comune, niente sigle; «dalle schede» solo se ci sono schede nei corsi.
+  // 156 (redesign unslop): righe con icona, titolo e una riga di spiegazione; accento solo sulla consigliata (la data d'esame)
   const schede = tutteLeSchede().length > 0;
-  const m = await chiedi('＋ Crea piano', [
-    { testo: '📅 Ho una data d’esame', valore: 'ai' },
-    { testo: '📖 Parto dall’indice del libro', valore: 'libro' },
-    ...(schede ? [{ testo: '🗂 Uso le schede dei miei corsi', valore: 'gen' }] : [])],
-    ['📅 Ti chiedo materia, data e quando puoi studiare: l’app distribuisce studio e ripassi.',
-      '📖 Scegli un libro della Biblioteca (o incolli l’indice): argomenti con le pagine da–a fino all’esame.',
-      ...(schede ? ['🗂 Mette in fila le schede che hai già nei corsi.'] : [])].join('\n'));
+  const m = await chiedi('Crea piano', [
+    { testo: 'Ho una data d’esame', valore: 'ai', ic: 'cal', consigliata: true, sotto: 'Materie, data e ore: studio e ripassi fino all’esame.' },
+    { testo: 'Parto dall’indice del libro', valore: 'libro', ic: 'libro', sotto: 'Un libro della Biblioteca o l’indice incollato: argomenti con le pagine.' },
+    ...(schede ? [{ testo: 'Uso le schede dei miei corsi', valore: 'gen', ic: 'carte', sotto: 'Mette in fila le schede che hai già nei corsi.' }] : [])]);
   if (m === 'gen') apriGeneratore(); else if (m === 'ai') PianiAI.apri(); else if (m === 'libro') PianiAI.apri(true);   // 04/12: un piano vero (prima creava un corso)
 }
 

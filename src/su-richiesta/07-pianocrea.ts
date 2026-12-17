@@ -18,6 +18,8 @@ const PianoCrea = (() => {
 
   const STATO: Record<string, string> = { ottimale: 'Ci sta', serrato: 'Stretto', critico: 'Non ci sta' };
   const oreIt = (x: number) => String(Math.round(x * 10) / 10).replace('.', ',');
+  /** Barra delle ore: parte da 0 e si riempie fino alla quota (transition di .pai-g-barra i, spenta con prefers-reduced-motion). */
+  const barra = (q: number) => { const i = h('i', { style: { transform: 'scaleX(0)' } }); requestAnimationFrame(() => requestAnimationFrame(() => { i.style.transform = 'scaleX(' + q.toFixed(3) + ')'; })); return i; };
   /** La scala dei gradini (wizard e Ricalcola): ore che servono e che ci sono, cosa toglie ognuno; il consigliato è il primo che ci sta. */
   function listaScala(sc: ScalaPiano, f: FattibilitaAI, n: number, scegli: (g: number) => void, coda: Node | null, testa = 'Le ore non bastano: scegli cosa togliere'): HTMLElement {
     const riga = (x: GradinoScala) => { const quota = Math.min(1, x.disponibili / Math.max(0.1, x.ore)), cons = x.g === sc.primo;
@@ -25,7 +27,7 @@ const PianoCrea = (() => {
         h('span.pai-g-num', null, String(x.g)),
         h('span.pai-g-corpo', null,
           h('span.pai-g-testa', null, h('b', null, x.nome), h('span.pai-g-stato', null, (cons ? 'Consigliato · ' : '') + STATO[x.stato])),
-          h('span.pai-g-barra', { role: 'img', 'aria-label': x.disponibili + ' ore disponibili su ' + x.ore + ' necessarie' }, h('i', { style: { transform: 'scaleX(' + quota.toFixed(3) + ')' } })),
+          h('span.pai-g-barra', { role: 'img', 'aria-label': x.disponibili + ' ore disponibili su ' + x.ore + ' necessarie' }, barra(quota)),
           h('span.pai-g-ore', null, oreIt(x.ore) + ' h servono · ' + oreIt(x.disponibili) + ' h ci sono'),
           h('span.pai-g-tolto', null, x.tolto + (x.fuori && x.fuori.length ? ' Fuori: ' + x.fuori.slice(0, 6).join(', ') + (x.fuori.length > 6 ? ' e altre ' + (x.fuori.length - 6) : '') + '.' : '')))));
     };
@@ -185,6 +187,7 @@ const PianoCrea = (() => {
           avviso('Fatto: tocca di nuovo «Crea».');
         } }, r.testo))) : null));
       esito.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('paigradini'), true), 600);
     }
     /** Scale delle materie sommate gradino per gradino: lo stato è il peggiore, il consigliato il primo in cui ci stanno tutte. */
     const somma = (sc: ScalaPiano[], nomi: string[]): ScalaPiano => {

@@ -657,9 +657,12 @@ function vistaStudio(): HTMLElement {
   if (UI.studioVista === 'piano' && piano) {
     const piani = Studio.pkPiani(), scelto = piani.find(p => p.id === UI.studioPiano) || Studio.pianiAttivi().find(p => { const g = p.giorni; return g.length && ymd(oggi()) <= g[g.length - 1].data; }) || Studio.pianiAttivi()[0] || piano;
     // Redesign Piano (14/12, direzione confermata): sopra la lista solo il piano (nome o selettore, ⋯ unico delle azioni) e il righello
-    const titoloP = piani.length > 1 ? tendina(scelto.titolo + ' ▾', () => piani.map(p => ({ testo: p.titolo, attiva: p.id === scelto.id, azione: () => { UI.studioPiano = p.id; UI.pianoScorso = false; disegna(); } })), 'Cambia piano, ora ' + scelto.titolo)
-      : h('h2.piano-nome', null, scelto.titolo);
-    if (piani.length > 1) titoloP.classList.add('chip', 'piano-nome');
+    // 156 (redesign unslop): su una riga, nome in chiaro e «entro …» in secondo piano; l'emoji del titolo salvato non si mostra
+    const tit = scelto.titolo.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''), ie = tit.lastIndexOf(' entro ');
+    const nomeP = [h('span.piano-nome-t', null, ie > 0 ? tit.slice(0, ie) : tit), ie > 0 ? h('span.piano-nome-quando', null, tit.slice(ie + 1)) : null];
+    const titoloP = piani.length > 1 ? tendina('', () => piani.map(p => ({ testo: p.titolo, attiva: p.id === scelto.id, azione: () => { UI.studioPiano = p.id; UI.pianoScorso = false; disegna(); } })), 'Cambia piano, ora ' + scelto.titolo)
+      : h('h2.piano-nome', null, ...nomeP);
+    if (piani.length > 1) { titoloP.classList.add('chip', 'piano-nome'); titoloP.append(...nomeP.filter(Boolean) as HTMLElement[], icona('giu', 16)); }
     return h('div.pagina', null, seg,
       h('div.piano-testa', null, titoloP, menuPiano(scelto)),
       bottoniGeneratore(scelto), righelloPiano(scelto),
@@ -847,7 +850,8 @@ function vistaPiano(piano: PkPiano): HTMLElement {
   if (passate.length) {
     const corpi = passate.map(giorno), da = fmt(daYmd(passate[0]), { day: 'numeric', month: 'short' }), a = fmt(daYmd(passate[passate.length - 1]), { day: 'numeric', month: 'short' });
     lista.appendChild(h('details.piano-passati', null,
-      h('summary', null, h('span', null, (passate.length === 1 ? da : da + ' – ' + a) + ' · '), nonFatti ? h('span.in-ritardo', null, nonFatti === 1 ? '1 step non fatto' : nonFatti + ' step non fatti') : h('span', null, 'tutto fatto')),
+      // 156: il numero degli step in ritardo sta solo nel righello («In ritardo di N step · Quali»); qui niente doppione
+      h('summary', null, h('span', null, (passate.length === 1 ? da : da + ' – ' + a) + ' · ' + (nonFatti ? 'da recuperare' : 'tutto fatto'))),
       h('div.agenda.piano-lista', null, corpi)));
   }
   for (const d of date.slice(passate.length)) lista.appendChild(giorno(d));

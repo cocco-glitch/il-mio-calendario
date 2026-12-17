@@ -135,7 +135,8 @@ function foglio(opz: {
 
 /** Dialogo di scelta (al posto di confirm/alert, che su iOS in PWA danno problemi).
  *  v0.57 (A11): <dialog>.showModal() → focus intrappolato, Esc = Annulla, sfondo inerte; il focus torna dov'era. R2: stesso modale() di foglio e visore. */
-function chiedi(titolo: string, scelte: { testo: string; valore: string; pericolo?: boolean }[], testo?: string, campo?: string): Promise<string | null> {
+/** 156: una scelta con `sotto` diventa una riga con icona, titolo e spiegazione (`consigliata`: l'unica con l'accento). */
+function chiedi(titolo: string, scelte: { testo: string; valore: string; pericolo?: boolean; sotto?: string; ic?: string; consigliata?: boolean }[], testo?: string, campo?: string): Promise<string | null> {
   return new Promise(ok => {
     let finito = false;
     const fine = (v: string | null) => { if (finito) return; finito = true; m.chiudi(); ok(v); };
@@ -146,7 +147,9 @@ function chiedi(titolo: string, scelte: { testo: string; valore: string; pericol
       h('div.dialogo', { role: 'document' },
         h('div.dialogo-titolo', { id: idT }, titolo),
         testo ? h('div.dialogo-testo', null, testo) : null, inp,
-        scelte.map(s => h('button.btn' + (s.pericolo ? '.pericolo' : ''), { type: 'button', onclick: () => fine(inp ? inp.value : s.valore) }, s.testo)),
+        scelte.map(s => s.sotto ? h('button.dialogo-voce' + (s.consigliata ? '.consigliata' : ''), { type: 'button', onclick: () => fine(s.valore) }, s.ic ? icona(s.ic) : null,
+          h('span.voce-corpo', null, h('span.voce-titolo', null, s.testo), h('span.voce-sotto', null, s.sotto)))
+          : h('button.btn' + (s.pericolo ? '.pericolo' : ''), { type: 'button', onclick: () => fine(inp ? inp.value : s.valore) }, s.testo)),
         h('button.btn.neutro', { type: 'button', onclick: () => fine(null) }, 'Annulla'),
       ),
     ) as HTMLDialogElement;
