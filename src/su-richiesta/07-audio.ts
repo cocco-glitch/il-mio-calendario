@@ -109,8 +109,7 @@ const Lezioni = (() => {
  *  o la butti: una trascrizione fallita o l'app chiusa non la perdono più. «🎙 Lezione audio» la ripropone. */
 type Reg = { id: string; nome: string; tipo: string; n: number; quando: string };
 const Registrazioni = (() => {
-  let dbp: Promise<IDBDatabase | null> | null = null;
-  const db = () => dbp || (dbp = dbAudio());
+  const db = idbCache(dbAudio, 'reg');   // 17/12: riaperta se iPadOS chiude la connessione mentre registri
   async function fai<T>(modo: IDBTransactionMode, f: (r: IDBObjectStore, p: IDBObjectStore) => IDBRequest | void): Promise<T | undefined> {
     const d = await db(); if (!d) return undefined;
     return new Promise(ok => {

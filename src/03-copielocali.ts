@@ -11,14 +11,13 @@
 interface CopiaLocale { k: string; quando: number; tipo: 'giorno' | 'unione'; n: number; gz: boolean; dati?: ArrayBuffer }
 const CopieLocali = (() => {
   const NOME = 'imc-copie', ST = 'copie', TETTO = { giorno: 7, unione: 3 };
-  let db: Promise<IDBDatabase | null> | null = null;
-  const apri = () => db || (db = new Promise<IDBDatabase | null>(ok => {
+  const apri = idbCache<IDBDatabase | null>(() => new Promise<IDBDatabase | null>(ok => {
     try {
       const r = indexedDB.open(NOME, 1);
       r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(ST)) r.result.createObjectStore(ST, { keyPath: 'k' }); };
       r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); r.onblocked = () => ok(null);
     } catch (_) { ok(null); }
-  }));
+  }), ST);
   /** Una richiesta su «copie» che non rifiuta mai: senza IndexedDB (finestra privata, test in Node) restituisce il ripiego. */
   async function richiesta<T>(modo: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest, ripiego: T): Promise<T> {
     const d = await apri(); if (!d) return ripiego;

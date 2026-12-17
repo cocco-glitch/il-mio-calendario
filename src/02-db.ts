@@ -34,11 +34,28 @@ const DB = (() => {
     });
   }
 
-  const leggi = () => new Promise<Rec[]>((ok, ko) => {
-    const rq = idb!.transaction('records').objectStore('records').getAll();
+  /** 17/12: la connessione chiusa dal sistema (iPad in secondo piano) si riapre invece di far fallire letture e salvataggi. */
+  async function conn(): Promise<IDBDatabase> { if (!idb || !idbViva(idb, 'records')) idb = await apriIdb(); return idb; }
+
+  const leggi = async () => { const d = await conn(); return new Promise<Rec[]>((ok, ko) => {
+    const rq = d.transaction('records').objectStore('records').getAll();
     rq.onsuccess = () => ok(rq.result as Rec[]);
     rq.onerror = () => ko(rq.error);
-  });
+  }); };
+
+  /** Una transazione di scrittura; se la connessione si chiude a metà (annullata, connessione non più viva) la rifà una volta su una nuova. */
+  async function scrivi(f: (st: IDBObjectStore) => void, ko0: (e: unknown) => void, cosa: string, ancora = true): Promise<void> {
+    const d = await conn();
+    return new Promise<void>((ok, ko) => {
+      let fatto = false;
+      const male = (e: unknown) => { if (fatto) return; fatto = true; if (ancora && !idbViva(d, 'records')) scrivi(f, ko0, cosa, false).then(ok, ko); else { ko0(e); ko(e); } };
+      const tx = d.transaction('records', 'readwrite');
+      try { f(tx.objectStore('records')); } catch (e) { fatto = true; ko0(e); try { tx.abort(); } catch (_) { /* già chiusa */ } ko(e); return; }   // dato non clonabile: niente scrittura a metà
+      tx.oncomplete = () => { fatto = true; ok(); };
+      tx.onerror = () => male(tx.error);
+      tx.onabort = () => male(tx.error || new Error(cosa + ' annullata (spazio esaurito?)'));   // v0.56.2: mai una promessa appesa
+    });
+  }
 
   function scriviLs(): void {
     localStorage.setItem(CHIAVE_LS, JSON.stringify(Object.values(mem)));
@@ -92,17 +109,8 @@ const DB = (() => {
     /** Salva (inserisce o sovrascrive) uno o più record. */
     salva(recs: Rec[]): Promise<void> {
       if (modo === 'idb' && idb) {
-        return new Promise((ok, rifiuta) => {
-          // accorgimento 6: il guasto va nel registro una volta sola (dopo onerror IndexedDB chiama anche onabort)
-          let detto = false;
-          const ko = (e: unknown) => { if (!detto) { detto = true; segnalaPiena(e, 'le modifiche'); Registro.errore('salvataggio', e, 'errore', [recs.length + ' record']); } rifiuta(e); };
-          const tx = idb!.transaction('records', 'readwrite');
-          const st = tx.objectStore('records');
-          try { for (const r of recs) st.put(r); } catch (e) { ko(e); try { tx.abort(); } catch (_) { /* già chiusa */ } return; }   // dato non clonabile: niente scrittura a metà
-          tx.oncomplete = () => ok();
-          tx.onerror = () => ko(tx.error);
-          tx.onabort = () => ko(tx.error || new Error('scrittura annullata (spazio esaurito?)'));   // v0.56.2: mai una promessa appesa
-        });
+        // accorgimento 6: il guasto va nel registro una volta sola (dopo onerror IndexedDB chiama anche onabort: scrivi() lo filtra)
+        return scrivi(st => { for (const r of recs) st.put(r); }, e => { segnalaPiena(e, 'le modifiche'); Registro.errore('salvataggio', e, 'errore', [recs.length + ' record']); }, 'scrittura');
       }
       for (const r of recs) mem[r.id] = r;
       if (modo === 'ls') { try { scriviLs(); } catch (e) { Registro.errore('salvataggio', e, 'errore', ['archivio locale (localStorage) non salvato']); return Promise.reject(e); } }
@@ -113,11 +121,7 @@ const DB = (() => {
     rimuovi(ids: string[]): Promise<void> {
       if (!ids.length) return Promise.resolve();
       if (modo === 'idb' && idb) {
-        return new Promise((ok, ko) => {
-          const tx = idb!.transaction('records', 'readwrite'), st = tx.objectStore('records');
-          for (const id of ids) st.delete(id);
-          tx.oncomplete = () => ok(); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error || new Error('rimozione annullata'));
-        });
+        return scrivi(st => { for (const id of ids) st.delete(id); }, () => undefined, 'rimozione');
       }
       for (const id of ids) delete mem[id];
       if (modo === 'ls') scriviLs();

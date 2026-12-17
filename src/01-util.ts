@@ -248,3 +248,18 @@ const Schermo = (() => {
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden && chi.size) tieni(); });
   return { tieni };
 })();
+
+/** 17/12 (foto dell'utente da iPad: «Failed to execute 'transaction' on 'IDBDatabase': The database connection is closing»):
+ *  iOS e iPadOS chiudono le connessioni IndexedDB quando l'app va in secondo piano o il sistema libera memoria, e la connessione
+ *  tenuta in cache risponde così a ogni transaction(). idbViva la prova con una transazione vuota; idbCache la riapre da sé. */
+function idbViva(d: IDBDatabase, st: string): boolean {
+  try { d.transaction(st); return true; } catch (e) { const x = e as { name?: string; message?: string }; return !(x && (x.name === 'InvalidStateError' || /connection is clos|connection .*lost/i.test(String(x.message || '')))); }
+}
+function idbCache<T extends IDBDatabase | null>(apri: () => Promise<T>, st: string): () => Promise<T> {
+  let p: Promise<T> | null = null;
+  const nuova = (): Promise<T> => {
+    const q: Promise<T> = apri().then(d => { d?.addEventListener('close', () => { if (p === q) p = null; }); return d; }, e => { if (p === q) p = null; throw e; });
+    return p = q;
+  };
+  return () => { const q = p; return q ? q.then(d => !d || idbViva(d, st) ? d : p === q ? nuova() : p!) : nuova(); };
+}

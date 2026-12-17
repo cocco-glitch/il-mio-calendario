@@ -63,7 +63,6 @@ const CodaQuiz = (() => {
     completato: [],
     annullato: [],
   };
-  let dbp: Promise<IDBDatabase> | null = null;
   let tab = '';
 
   function canonico(v: unknown): string {
@@ -163,21 +162,18 @@ const CodaQuiz = (() => {
     return 'ospite:' + (typeof Privacy !== 'undefined' ? Privacy.idDispositivo() : 'locale');
   }
 
-  function db(): Promise<IDBDatabase> {
-    if (!dbp) dbp = new Promise<IDBDatabase>((ok, ko) => {
+  const db = idbCache<IDBDatabase>(() => new Promise<IDBDatabase>((ok, ko) => {
       try {
         const rq = indexedDB.open(NOME_DB, 1);
         rq.onupgradeneeded = () => {
           if (!rq.result.objectStoreNames.contains(STORE_LAVORI)) rq.result.createObjectStore(STORE_LAVORI, { keyPath: ['account', 'id'] });
           if (!rq.result.objectStoreNames.contains(STORE_LEASE)) rq.result.createObjectStore(STORE_LEASE, { keyPath: 'account' });
         };
-        rq.onsuccess = () => { rq.result.onversionchange = () => { rq.result.close(); dbp = null; }; ok(rq.result); };
+        rq.onsuccess = () => { rq.result.onversionchange = () => rq.result.close(); ok(rq.result); };   // chiusa: idbCache la riapre
         rq.onerror = () => ko(rq.error || new Error('IndexedDB della coda non disponibile'));
         rq.onblocked = () => ko(new Error('IndexedDB della coda bloccato'));
       } catch (e) { ko(e); }
-    }).catch(e => { dbp = null; throw e; });
-    return dbp!;
-  }
+    }), STORE_LEASE);
   const chiave = (account: string, id: string): [string, string] => [accountPulito(account), id];
   function tuttiDaStore(st: IDBObjectStore, ok: (x: LavoroQuiz[]) => void, ko: (e: unknown) => void): void {
     const rq = st.getAll(); rq.onsuccess = () => ok((rq.result || []) as LavoroQuiz[]); rq.onerror = () => ko(rq.error);

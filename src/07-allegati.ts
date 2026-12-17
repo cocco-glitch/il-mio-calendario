@@ -16,7 +16,6 @@ const Allegati = (() => {
   const CHIAVE_ATTESA = 'imc-allegati-attesa';
   const mem = new Map<string, string>();          // rif → data-URL (cache di sessione)
   const inArrivo = new Map<string, Promise<string>>();
-  let dbp: Promise<IDBDatabase | null> | null = null;
 
   /** Hash sincrono a 64 bit (due FNV-1a) + lunghezza: stesso contenuto → stesso riferimento. */
   function hash(s: string): string {
@@ -28,8 +27,7 @@ const Allegati = (() => {
   const rifDi = (dataUrl: string) => PREFISSO + hash(dataUrl);
   const nomeFile = (rif: string) => rif.slice(PREFISSO.length).replace(/[^a-z0-9]/gi, '') + '.img';
 
-  function db(): Promise<IDBDatabase | null> {
-    if (!dbp) dbp = new Promise(ok => {
+  const db = idbCache<IDBDatabase | null>(() => new Promise(ok => {
       try {
         const rq = indexedDB.open(NOME_DB, 1);
         rq.onupgradeneeded = () => { rq.result.createObjectStore('img'); };
@@ -37,9 +35,7 @@ const Allegati = (() => {
         rq.onerror = () => { console.warn('Allegati: IndexedDB non disponibile', rq.error); ok(null); };
         rq.onblocked = () => ok(null);
       } catch (e) { console.warn('Allegati: IndexedDB non disponibile', e); ok(null); }
-    });
-    return dbp;
-  }
+    }), 'img');
   async function leggiIdb(rif: string): Promise<string | undefined> {
     const d = await db(); if (!d) return undefined;
     return new Promise(ok => {

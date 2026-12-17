@@ -134,6 +134,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-17', 'Su iPad, tornando all’app dopo averla lasciata, niente più «database connection is closing»: salvataggi, coda, immagini e audio ripartono da soli.', ['copie']],
     ['2026-12-17', 'In Claude anche «Ripara errori» dell’indice, il Centro e il 📎 «pagine di un libro» leggono i PDF grandi dal testo salvato.', ['bibripara', 'crea']],
     ['2026-12-17', 'In Claude «Prepara la giornata», Crea, quiz del piano e «Misura pagine»: il tuo piano Claude, senza chiave, e i PDF grandi.', ['giornata', 'crea']],
     ['2026-12-17', 'Crea piano usa l’indice della Biblioteca; Mese: titoli con «…».', ['paiavanzate']],
