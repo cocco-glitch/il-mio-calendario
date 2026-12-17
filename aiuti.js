@@ -127,6 +127,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-17', 'Le domande giuste ma con un indizio (la risposta copiata dal libro o la più lunga) non finiscono più tra «da rivedere»: il revisore le riscrive e diventano pronte.', ['giornata']],
         ['2026-12-17', 'Con Claude un argomento della coda non si ferma dopo pochi tentativi a vuoto: continua finché le sue pagine danno domande.', ['giornata']],
         ['2026-12-17', 'In Claude «Prepara la giornata» lavora su 2 argomenti insieme e i minuti che restano vengono dal ritmo vero delle domande pronte.', ['giornata']],
         ['2026-12-17', '«Prepara per Claude» anche tenendo premuto un libro e da «Scarica i PDF del libro» in Studio; «I miei dati» elenca i libri da preparare.', ['bibclaude', 'lungolibro']],
