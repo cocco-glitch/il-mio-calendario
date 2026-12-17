@@ -471,5 +471,5 @@ const Artefatto = (() => {
     }
     if (typeof Stato !== 'undefined' && claudeRuntime())
         setTimeout(() => { void sincronizza().then(caricaFontiDrive).then(() => Ponte.daPwa(false)).catch(() => 0); }, 1500);
-    return { prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, provaDrive, schedaDrive, paccoDi, nuvola, capienza: PACCHI * TETTO };
+    return { prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, strumento, provaDrive, schedaDrive, paccoDi, nuvola, capienza: PACCHI * TETTO };
 })();
