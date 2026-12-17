@@ -30,7 +30,7 @@ const QuizPiano = (() => {
     function automatica(p, v, mat, tit = v ? v.t : '') {
         const u = p && v && (p.unita || []).find(x => x.uid === v.uid);
         if (u && u.fileId && u.pagine)
-            return { titolo: u.titolo, tratti: [{ ...pdfPiano(u.fileId, u.nomeFile), da: u.pagine[0], a: u.pagine[1] }] };
+            return { titolo: u.titolo, tratti: [trattoUnita(p, u)] };
         const t = nq(tit);
         for (const l of libriDi(mat)) {
             const i = (l.indice || []).findIndex(x => t.length > 3 && nq(x.capitolo.replace(/^\s*[\d.]+\s*/, '')) === t);

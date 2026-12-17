@@ -127,6 +127,8 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-17', '«Prepara la giornata» di un piano nato dall’indice fa i quiz dalle pagine giuste del libro; la voce del piano dice il nome del libro.', ['giornatascelta', 'pianoazioni']],
+        ['2026-12-17', '«Lezione con Wind», quiz e mappa dal ⋯ del piano trovano il libro anche se il piano è nato dall’indice: pagine del libro portate a quelle del PDF.', ['pianoazioni']],
         ['2026-12-17', 'Claude manda alla PWA anche molti dati insieme: li divide da sé in pezzi che Drive accetta.', ['motoreclaude']],
         ['2026-12-17', 'In Claude, Altro › Dati e backup › Google Drive dice quando è partito l’ultimo invio alla PWA o perché no; il tasto è «Sincronizza con la PWA».', ['motoreclaude']],
         ['2026-12-17', 'Piani, quiz, flashcard e lezioni fatti in Claude arrivano nella PWA via Drive, anche quelli nati prima dell’ultimo salvataggio della PWA.', ['motoreclaude']],

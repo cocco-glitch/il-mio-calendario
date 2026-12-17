@@ -604,12 +604,12 @@ const Lezione = (() => {
         return daStudia(l, FontiStudio.numeri(l, r.intervalli), s, focus, { concetto });
     }
     async function dalPiano(p, v) {
-        const r = v.sorgenteRef, x = pdfDelLibro(r.fileId, r.nomeFile), l = x?.l, f = x?.f;
-        if (!l || !f) {
+        const x = fonteUnita(p, v.sorgenteRef), l = x?.l;
+        if (!x || !l) {
             avviso('Il PDF di questa unità non è nella Biblioteca: aggiungilo lì per fare la lezione.', 6000);
             return;
         }
-        const b = (f.segmentoDa || 1) - 1, da = r.pagine[0], n = Array.from({ length: r.pagine[r.pagine.length - 1] - da + 1 }, (_, i) => b + da + i), c = l.id + ':' + n[0] + '-' + n[n.length - 1];
+        const n = Array.from({ length: x.a - x.da + 1 }, (_, i) => x.base + x.da + i), c = l.id + ':' + n[0] + '-' + n[n.length - 1];
         const fine = () => void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(async () => {
             await Uso.salva();
             const g = ymd(new Date());

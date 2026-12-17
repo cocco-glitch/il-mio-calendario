@@ -162,8 +162,8 @@ const Uso = (() => {
             const P = l.pagine, a = P[0], z = P[P.length - 1];
             let k = l.piano || '', n = 0;
             if (!k)
-                for (const { v } of vs) {
-                    const r = v.sorgenteRef, x = r && libroDiFonte(r), c = x && x[0] === l.fileId ? Math.min(z, x[1] + r.pagine[r.pagine.length - 1]) - Math.max(a, x[1] + r.pagine[0]) + 1 : 0;
+                for (const { v, p } of vs) {
+                    const x = fonteUnita(p, v.sorgenteRef), c = x && x.l.id === l.fileId ? Math.min(z, x.base + x.a) - Math.max(a, x.base + x.da) + 1 : 0;
                     if (c > n) {
                         n = c;
                         k = v.k;

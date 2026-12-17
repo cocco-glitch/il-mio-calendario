@@ -3108,7 +3108,8 @@ const CodaQuizUI = (() => {
                 if (!piano)
                     throw new Error('indica almeno un microstep prima di creare la coda');
                 if (!files.length && !testo.value.trim() && pianoScelto) {
-                    const ids = Array.from(new Set(pianoScelto.vincoliAI.sorgentiDriveIds || []));
+                    const delleUnita = idsMicrostep().map(id => unitaPiano.get(id)?.micro.fileId).filter((x) => !!x && x !== 'indice');
+                    const ids = Array.from(new Set(delleUnita.length ? delleUnita : pianoScelto.vincoliAI.sorgentiDriveIds || []));
                     if (!ids.length)
                         throw new Error('il piano non ha fonti Drive: scegli i PDF o incolla il testo');
                     stato.textContent = 'Scarico da Drive i PDF del piano (' + ids.length + ')…';
@@ -4663,7 +4664,11 @@ const PianificazioneQuiz = (() => {
             if (!minuti[k])
                 delete minuti[k];
         const segnali = { minutiDisponibili: minuti, livelliRichiesti: livelli };
-        return ((p && p.unita) || []).map((u, i) => ({ u, i })).map(({ u, i }) => ({ i, x: { micro: daUnita(u, String(u.uid), segnali), titolo: u.titolo, primaData: prima.get(u.uid) || '' } }))
+        const vera = (u) => {
+            const x = u.fileId === 'indice' && typeof fonteUnita === 'function' ? fonteUnita(p, u) : undefined;
+            return x ? { ...u, fileId: x.f.id, nomeFile: x.f.nome, pagine: [x.da, x.a] } : u;
+        };
+        return ((p && p.unita) || []).map((u, i) => ({ u: vera(u), i })).map(({ u, i }) => ({ i, x: { micro: daUnita(u, String(u.uid), segnali), titolo: u.titolo, primaData: prima.get(u.uid) || '' } }))
             .sort((a, b) => (a.x.primaData || '9999') < (b.x.primaData || '9999') ? -1 : (a.x.primaData || '9999') > (b.x.primaData || '9999') ? 1 : a.i - b.i).map(r => r.x);
     }
     function daUnitaAI(unita, segnali = {}) {
