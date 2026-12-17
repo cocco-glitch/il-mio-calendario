@@ -5,7 +5,7 @@
 // Stesso archivio del foglio di «Crea piano» (record `libro`): nessuna seconda copia dei dati.
 
 const BibliotecaPagina = (() => {
-  const S = { vista: 'tutti', cerca: '', libro: '', tab: 'panoramica', scelti: new Set<string>(), file: new Set<string>(), seleziona: false,
+  const S = { vista: 'tutti', cerca: '', libro: '', tab: 'panoramica', scelti: new Set<string>(), file: new Set<string>(), seleziona: false, subito: '',
     msg: null as null | { t: string; annulla?: () => Promise<void>; ferma?: () => void } };
   let radice: HTMLElement | null = null;
   const norm = (s: string) => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -85,6 +85,8 @@ const BibliotecaPagina = (() => {
         () => [l.pdf[0] ? { t: 'Leggi', ic: 'documento', f: () => leggi(l, l.pdf[0]) } : null, { t: 'Indice', ic: 'libri', f: () => apri(l, 'indice') },
           { t: 'Seleziona', ic: 'spunta', f: () => { S.seleziona = true; S.scelti.add(l.id); ridisegna(); } },
           { t: l.preferito ? 'Togli dai preferiti' : 'Aggiungi ai preferiti', ic: 'stella', f: () => void Stato.salva({ ...l, preferito: !l.preferito }).then(ridisegna) },
+          // 17/12 (allineamento del tasto): apre la Panoramica e avvia «Prepara per Claude», che resta anche lì
+          IN_ARTEFATTO || !l.pdf.some(p => p.id) ? null : { t: 'Prepara per Claude', ic: 'nuvola', f: () => { S.subito = l.id; apri(l, 'panoramica'); } },
           { t: 'Nel cestino…', ic: 'cestino', pericolo: true, f: () => void chiedi('Spostare nel cestino?', [{ testo: 'Nel cestino', valore: '1', pericolo: true }], l.nome).then(s => { if (s) void cestinaLibri([l.id]); }) }], l.nome));
   }
   const selezione = () => S.seleziona || S.scelti.size > 0, fine = () => { S.scelti.clear(); S.seleziona = false; };
@@ -165,6 +167,7 @@ const BibliotecaPagina = (() => {
       try { await cp(); await CopiaPdf.preparaLibro(l, s => { st.textContent = s; }); st.textContent = '✓ Pronto per Claude'; avviso('«' + l.nome + '» è pronto per Claude.'); }
       catch (e) { st.textContent = 'Non preparato: ' + (e instanceof Error ? e.message : e); } finally { b!.disabled = false; }
     } }, 'Prepara per Claude') as HTMLButtonElement;
+    if (b && S.subito === l.id) { S.subito = ''; queueMicrotask(() => b.click()); }
     void cp().then(() => CopiaPdf.pronto(l)).then(ok => { if (st.textContent === 'Controllo…') st.textContent = ok ? '✓ Pronto per Claude'
       : IN_ARTEFATTO ? 'Non ancora: nella PWA apri questo libro e tocca «Prepara per Claude».' : 'Da preparare: in Claude i PDF oltre 10 MB si leggono solo così.'; }, () => { st.textContent = 'Stato non disponibile.'; });
     return scheda('Claude', st, b);

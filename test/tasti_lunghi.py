@@ -111,7 +111,8 @@ with sync_playwright() as p:
     pg.evaluate("() => vai('biblioteca')"); pg.wait_for_selector('.bib-apri')
     v = menu(pg, pg.locator('.bib-apri', has_text='Campbell').first)
     # «Apri» non c'è: è il tocco normale (06/12, tolto per stare nel tetto di biblioteca-pagina.js)
-    ok([x[0] for x in v] == ['Leggi', 'Indice', 'Seleziona', 'Aggiungi ai preferiti', 'Nel cestino…'], '3 libro: Leggi · Indice · Seleziona (09/12, U-178) · Preferiti · Nel cestino… (%s)' % v); regole(v, '3 libro')
+    # 17/12: «Prepara per Claude» (PWA, libro con PDF di Drive), sopra «Nel cestino…»: 6 voci, il massimo della regola
+    ok([x[0] for x in v] == ['Leggi', 'Indice', 'Seleziona', 'Aggiungi ai preferiti', 'Prepara per Claude', 'Nel cestino…'], '3 libro: Leggi · Indice · Seleziona (09/12, U-178) · Preferiti · Prepara per Claude (17/12) · Nel cestino… (%s)' % v); regole(v, '3 libro')
     scegli(pg, 'Aggiungi ai preferiti')
     pg.wait_for_function("() => Stato.prendi('bk-1').preferito === true")
     ok(True, '3 libro: «Aggiungi ai preferiti» lo segna')

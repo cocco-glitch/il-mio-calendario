@@ -183,21 +183,22 @@ await t('E7 vista: dice che il PDF non è arrivato, mostra il testo della pagina
 
 // ---------- F. B2: libri leggibili anche in Claude (FontiStudioDrive.leggibili) ----------
 const libro = (id, pdf) => ({ id, type: 'libro', nome: id, pdf });
+const conta = r => ({ n: r.n, di: r.di, mancano: r.mancano.map(l => l.id) });   // 17/12: anche quali libri mancano (Spazio li elenca)
 const drv = (id, mod = PDF.modifiedTime) => ({ nome: id + '.pdf', id, versione: 'x', driveModificato: mod });
 await t('F1 conta solo i libri con il testo di TUTTI i PDF di Drive: 1 su 4 (fisiologia sì; economia senza testo; misto a metà; solo dispositivo)', async () => {
   azzera(); for (const id of ['pdfA', 'pdfC1']) await F.salvaTesto({ id, modificato: PDF.modifiedTime }, PAGINE); api = 0;
   const r = await F.leggibili([libro('fisiologia', [drv('pdfA')]), libro('economics', [drv('pdfB')]), libro('misto', [drv('pdfC1'), drv('pdfC2')]), libro('dispositivo', [{ nome: 'x.pdf', id: 'locale-9', versione: 'y' }])]);
-  eq(r, { n: 1, di: 4 }); eq(api, 1, 'una sola ricerca su Drive');
+  eq(conta(r), { n: 1, di: 4, mancano: ['economics', 'misto', 'dispositivo'] }); eq(api, 1, 'una sola ricerca su Drive');
 });
 await t('F2 testo di una versione vecchia o di un id che inizia uguale (pdfAB per pdfA): non conta', async () => {
   azzera(); await F.salvaTesto({ id: 'pdfAB', modificato: PDF.modifiedTime }, PAGINE); await F.salvaTesto({ id: 'pdfZ', modificato: '2026-01-01T00:00:00Z' }, PAGINE);
-  eq(await F.leggibili([libro('a', [drv('pdfA')]), libro('z', [drv('pdfZ')])]), { n: 0, di: 2 });
+  eq(await F.leggibili([libro('a', [drv('pdfA')]), libro('z', [drv('pdfZ')])]).then(conta), { n: 0, di: 2, mancano: ['a', 'z'] });
 });
 await t('F3 nessun PDF di Drive: nessuna ricerca; libri senza PDF esclusi dal totale', async () => {
-  azzera(); api = 0; eq(await F.leggibili([libro('d', [{ nome: 'x.pdf', id: 'locale-1' }]), libro('vuoto', [])]), { n: 0, di: 1 }); eq(api, 0);
+  azzera(); api = 0; eq(await F.leggibili([libro('d', [{ nome: 'x.pdf', id: 'locale-1' }]), libro('vuoto', [])]).then(conta), { n: 0, di: 1, mancano: ['d'] }); eq(api, 0);
 });
 await t('F4 libro in più parti: basta la parte 0 col nome esatto (le altre le controlla il lettore)', async () => {
-  await salvaInParti(); eq(await F.leggibili([libro('g', [drv('pdfA')])]), { n: 1, di: 1 });
+  await salvaInParti(); eq(await F.leggibili([libro('g', [drv('pdfA')])]).then(conta), { n: 1, di: 1, mancano: [] });
 });
 
 // ---------- G. allineamento 2: «Collega o aggiorna i PDF da Drive» (identifica) salva anche il testo, nella PWA, una volta per versione ----------

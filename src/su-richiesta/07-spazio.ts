@@ -42,7 +42,11 @@ const Spazio = (() => {
     const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && l.pdf.length), leg = h('div.tenue.piccolo');
     if (libri.length && (IN_ARTEFATTO || Drive.collegato)) {
       righe.push(leg);
-      void caricaFontiDrive().then(() => FontiStudioDrive.leggibili(libri)).then(x => { leg.textContent = 'Leggibili anche in Claude: ' + x.n + ' su ' + x.di + (x.di === 1 ? ' libro' : ' libri') + ' (testo salvato su Drive).'; }).catch(() => leg.remove());
+      // 17/12 (allineamento del tasto «Prepara per Claude»): i libri che mancano, ognuno apre la sua pagina con il tasto (più di 5: in una tendina)
+      void caricaFontiDrive().then(() => FontiStudioDrive.leggibili(libri)).then(({ n, di, mancano: m }) => { leg.textContent = 'Leggibili anche in Claude: ' + n + ' su ' + di + (di === 1 ? ' libro' : ' libri') + ' (testo salvato su Drive).';
+        const t = 'Da preparare', voci = m.map(l => ({ testo: l.nome, azione: () => { UI.bibLibro = l.id; vai('biblioteca'); } }));
+        if (m.length) leg.after(h('div.piccolo', { 'data-da-preparare': '' }, t + ': ', m.length > 5 ? tendina(m.length + ' libri ▾', () => voci, t)
+          : voci.map((v, i) => [i ? ', ' : '', h('button.btn-testo', { type: 'button', onclick: v.azione }, v.testo)]))); }).catch(() => leg.remove());
     }
     if (IN_ARTEFATTO && typeof Artefatto !== 'undefined') {   // F3: la copia di Claude ha un tetto suo (64 pacchi da 250.000 caratteri)
       const usato = JSON.stringify(Stato.esporta()).length;

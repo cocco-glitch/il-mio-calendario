@@ -66,16 +66,21 @@ const CopiaPdf = (() => {
       if (p0.id!.startsWith('locale-') && !p0.drive) { passo('Copio ' + nome + ' su Drive…'); await copiaTutti(); }
       const p = Stato.prendi<LibroRec>(l.id)?.pdf.find(x => x.id === p0.id) || p0, id = p.id!.startsWith('locale-') ? p.drive : p.id;
       if (!id) throw new Error(nome + ' è solo su un altro dispositivo: preparalo da lì.');
-      const m = await Drive.api('files/' + id, { query: { fields: 'modifiedTime' } }) as { modifiedTime?: string };
+      const m = await Drive.api('files/' + id, { query: { fields: 'modifiedTime,size' } }) as { modifiedTime?: string; size?: string };
       if (!m.modifiedTime) throw new Error('Drive non dà la versione di ' + nome + '.');
       const f = { id, modificato: m.modifiedTime };
+      // 17/12: testo di questa versione già su Drive → niente seconda lettura (minuti per un libro grande); i blocchi servono solo oltre i 9 MB
+      const gia = (await FontiStudioDrive.leggibili([{ ...l, pdf: [{ ...p, id: p.id, drive: id, driveModificato: f.modificato }] }])).n === 1;
+      if (gia && +(m.size || 0) <= 9e6) { await segna(l, p.id!, f.modificato); continue; }
       const b = new Blob([await PdfCache.prendi(p.id!, (x, t) => passo('Scarico ' + nome + '… ' + (t ? Math.round(x / t * 100) + '%' : ''))) as unknown as BlobPart]);
-      passo('Leggo il testo di ' + nome + '…');
-      await FontiStudioDrive.salvaTesto(f, await TestoPdf.tutte(async () => b, 'drv:' + id + '@' + f.modificato, 'eol'));
-      const r = Stato.prendi<LibroRec>(l.id);
-      if (r) await Stato.salva({ ...r, pdf: r.pdf.map(q => q.id === p.id ? { ...q, driveModificato: f.modificato } : q) });
+      if (!gia) { passo('Leggo il testo di ' + nome + '…'); await FontiStudioDrive.salvaTesto(f, await TestoPdf.tutte(async () => b, 'drv:' + id + '@' + f.modificato, 'eol')); }
+      await segna(l, p.id!, f.modificato);
       if (b.size > 9e6) { passo('Preparo le figure di ' + nome + '…'); await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined'); await PdfPezzi.prepara(f, b, '', true); }
     }
+  }
+  async function segna(l: LibroRec, id: string, mod: string) {
+    const r = Stato.prendi<LibroRec>(l.id);
+    if (r && r.pdf.some(q => q.id === id && q.driveModificato !== mod)) await Stato.salva({ ...r, pdf: r.pdf.map(q => q.id === id ? { ...q, driveModificato: mod } : q) });   // salva (e ridisegna) solo se cambia
   }
   /** Tutti i PDF del libro hanno su Drive il testo della loro versione (una ricerca sola). */
   const pronto = (l: LibroRec) => caricaFontiDrive().then(() => FontiStudioDrive.leggibili([l])).then(r => r.di > 0 && r.n === r.di);

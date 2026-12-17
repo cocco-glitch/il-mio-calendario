@@ -69,7 +69,7 @@ const PdfPezzi = (() => {
       if (nome) avviso('PDF di «' + nome + '» pronto anche in Claude, con figure e formule.');
     } catch (e) {
       Registro.errore('pdf-pezzi', e, 'avviso', ['blocchi per Claude non preparati: ' + (nome || f.id)]);
-      if (nome) avviso('Preparazione per Claude interrotta (' + motivo(e) + '). Riapri «' + nome + '» nella PWA con Drive collegato.', 9000);
+      if (nome) avviso('Preparazione per Claude interrotta (' + motivo(e) + '). Nella PWA apri «' + nome + '» in Biblioteca e tocca «Prepara per Claude».', 9000);
     }
   }
   /** Pezzi da 4 KB che pdf.js legge per aprire il documento e le pagine prima e ultima (dal Blob locale, senza caricarlo tutto). */

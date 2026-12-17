@@ -176,15 +176,14 @@ const FontiStudioDrive=(()=>{
   }
   /** La pagina come testo, al posto della tela del PDF; lo zoom ingrandisce il carattere. */
   const vista=(t:string,zoom:number,attesa=false)=>h('div',null,h('p.piccolo.tenue',null,attesa ? 'Carico la pagina del PDF da Drive…'
-    : 'Il PDF non è arrivato. Per vedere le figure, apri il libro nella PWA con Drive collegato, attendi la conferma e riaprilo qui.'),
+    : 'Il PDF non è arrivato. Per le figure, nella PWA tocca «Prepara per Claude» nel libro in Biblioteca.'),
     h('p.fonti-estratto',{style:{fontSize:zoom+'em'}},t || (attesa ? '' : 'Pagina senza testo.')));
   // ---------- B2 (15/12): quanti libri della Biblioteca hanno su Drive il testo di tutti i loro PDF (una sola ricerca) ----------
-  async function leggibili(libri:LibroRec[]):Promise<{n:number;di:number}>{
-    const conPdf=libri.filter(l=>l.pdf.length);
-    if(!conPdf.some(l=>l.pdf.some(p=>p.driveModificato)))return {n:0,di:conPdf.length};
-    const r=await Drive.api('files',{query:{q:"name contains 'testo-' and trashed = false",fields:'files(id,name)',pageSize:'1000'}}) as {files?:{name:string}[]};
-    const nomi=new Set((r.files || []).map(x=>x.name));
-    return {n:conPdf.filter(l=>l.pdf.every(p=>{const id=suDrive(p);return id&&p.driveModificato&&nomi.has(nomeParte({id,modificato:p.driveModificato},0));})).length,di:conPdf.length};
+  async function leggibili(libri:LibroRec[]):Promise<{n:number;di:number;mancano:LibroRec[]}>{
+    const conPdf=libri.filter(l=>l.pdf.length);let nomi=new Set<string>();   // 17/12: anche quali mancano (Spazio li elenca)
+    if(conPdf.some(l=>l.pdf.some(p=>p.driveModificato)))nomi=new Set(((await Drive.api('files',{query:{q:"name contains 'testo-' and trashed = false",fields:'files(id,name)',pageSize:'1000'}}) as {files?:{name:string}[]}).files || []).map(x=>x.name));
+    const mancano=conPdf.filter(l=>!l.pdf.every(p=>{const id=suDrive(p);return id&&p.driveModificato&&nomi.has(nomeParte({id,modificato:p.driveModificato},0));}));
+    return {n:conPdf.length-mancano.length,di:conPdf.length,mancano};
   }
   return {trova,identifica,testo,dividi,leggiTesto,salvaTesto,salvato,alPosto,vista,leggibili,dalLettore,scaricaLibro,perLettore,pagineLezione};
 })();

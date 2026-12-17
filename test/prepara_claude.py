@@ -4,6 +4,11 @@ Nella pagina del libro in Biblioteca, scheda «Claude»: lo stato a parole («Da
 - A libro di biologia (IT) con il PDF su Drive: «Da preparare» → tocco → testo salvato con l'id e la versione di Drive, versione
     scritta nel libro, «✓ Pronto per Claude»; riaperta la pagina lo stato viene da Drive (una ricerca sola).
 - B libro di economics (EN) con un PDF solo su un altro dispositivo: il tocco dice perché non si può, a parole.
+- C secondo tocco con il testo di quella versione già su Drive: nessuna seconda lettura del PDF, sempre «✓ Pronto per Claude».
+- D (allineamento 3) tocco prolungato sul libro: 6 voci, «Prepara per Claude» sopra «Nel cestino…»; apre la panoramica e avvia il tasto.
+- E (allineamento 5) «I miei dati»: sotto «Leggibili anche in Claude» il libro da preparare, che apre la sua pagina.
+- F (allineamenti 1 e 2) lettore in Claude e blocchi interrotti rimandano a «Prepara per Claude».
+- G (allineamento 4) Studio, «Scarica i PDF del libro»: il libro della Biblioteca passa da «Prepara per Claude» e il tasto lo dice.
 - tutorial «bibclaude» sul tasto; niente scorrimento orizzontale a 360 px; nessun errore JS.
 Servizi simulati: Drive (api, collegato), PdfCache.prendi, TestoPdf.tutte, FontiStudioDrive.salvaTesto; rete esterna bloccata."""
 import os
@@ -26,7 +31,7 @@ PREPARA = """async (mod) => {
   window.serveGoogle = () => false;
   const api = Drive.api;
   Drive.api = async (p, o) => {
-    if (/^files\\/pdfBio$/.test(p)) return { modifiedTime: mod };
+    if (/^files\\/pdfBio$/.test(p)) { __s.meta = (__s.meta || 0) + 1; return { modifiedTime: mod }; }
     if (p === 'files' && /testo-/.test(o.query.q)) { __s.ricerche++; return { files: __s.nomi.map(name => ({ id: 'x', name })) }; }
     if (p === 'files' && /imcHash/.test(o.query.q)) return { files: [] };
     return api(p, o);
@@ -79,6 +84,55 @@ with sync_playwright() as p:
     pg.wait_for_function("() => /Pronto per Claude|Non preparato/.test((document.querySelector('[data-stato-claude]') || {}).textContent || '')")
     s = pg.evaluate(STATO)
     ok(s.startswith('Non preparato') and 'Economics test.pdf' in s and 'altro dispositivo' in s, 'B errore a parole, con il nome del file: %r' % s)
+
+    # C. secondo tocco: il testo di questa versione è già su Drive
+    apri(pg, 'Biologia di prova')
+    pg.locator('[data-prepara-claude]').click()
+    pg.wait_for_function("() => !document.querySelector('[data-prepara-claude]').disabled")
+    ok(pg.evaluate(STATO) == '✓ Pronto per Claude' and len(pg.evaluate('() => __s.salvati')) == 1, 'C secondo tocco: nessuna seconda lettura del PDF (%r, %s)' % (pg.evaluate(STATO), pg.evaluate('() => __s.salvati')))
+
+    # D. tocco prolungato sul libro (allineamento 3)
+    pg.evaluate("() => { BibliotecaPagina.stato.libro = ''; vai('oggi'); vai('biblioteca'); }"); pg.wait_for_selector('.bib-riga')
+    m0 = pg.evaluate('() => __s.meta')
+    pg.locator('.bib-riga', has_text='Biologia di prova').locator('.bib-apri').click(button='right'); pg.wait_for_selector('.lungo-menu .lungo-t')
+    voci = pg.locator('.lungo-menu .lungo-t').all_inner_texts()
+    ok(len(voci) == 6 and voci[-2:] == ['Prepara per Claude', 'Nel cestino…'], 'D tocco prolungato: 6 voci, «Prepara per Claude» sopra «Nel cestino…» (%s)' % voci)
+    pg.wait_for_function('() => performance.now() - lungoAppena > 520')   # lungo() ignora i clic nei 500 ms dopo l'apertura
+    pg.locator('.lungo-menu .lungo-voce', has_text='Prepara per Claude').click()
+    pg.wait_for_function("(m) => __s.meta > m && document.querySelector('[data-prepara-claude]') && !document.querySelector('[data-prepara-claude]').disabled", arg=m0)
+    ok(pg.evaluate(STATO) == '✓ Pronto per Claude', 'D la voce apre la panoramica e avvia «Prepara per Claude» (%r)' % pg.evaluate(STATO))
+
+    # E. «I miei dati» (allineamento 5)
+    pg.evaluate("async () => { await caricaChunk('spazio.js', () => typeof Spazio !== 'undefined'); const b = document.createElement('div'); b.id = 'prova-spazio'; document.body.append(b); await Spazio.disegna(b); }")
+    pg.wait_for_selector('#prova-spazio [data-da-preparare]')
+    riga = pg.locator('#prova-spazio [data-da-preparare]').inner_text()
+    ok(riga == 'Da preparare: Economics test', 'E elenco dei libri da preparare: %r' % riga)
+    pg.evaluate("() => document.querySelector('#prova-spazio [data-da-preparare] button').click()")   # il riquadro di prova sta sotto l'app, fuori dallo schermo
+    pg.wait_for_function("() => /Economics test/.test((document.querySelector('.bib-dettaglio') || {}).textContent || '')")
+    ok(pg.locator('[data-prepara-claude]').count() == 1, 'E il nome apre la pagina del libro con il tasto')
+    pg.evaluate("() => document.getElementById('prova-spazio').remove()")
+
+    # F. messaggi del lettore in Claude e dei blocchi interrotti (allineamenti 1 e 2)
+    v = pg.evaluate("() => FontiStudioDrive.vista('testo', 1).textContent")
+    ok('Prepara per Claude' in v and 'attendi la conferma' not in v, 'F1 lettore: rimanda al tasto (%r)' % v[:110])
+    pg.evaluate("""async () => { await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined'); Drive.sottocartella = async () => { throw new Error('Drive 500'); };
+      await PdfPezzi.prepara({ id: 'pdfGrande', modificato: 'v1' }, new Blob([new Uint8Array(9.5e6)]), 'Economics test.pdf', true); }""")
+    a = pg.evaluate("() => Array.from(document.querySelectorAll('#avvisi .avviso')).map(x => x.textContent).find(t => /interrotta/.test(t)) || ''")
+    ok('Prepara per Claude' in a and 'Economics test.pdf' in a, 'F2 blocchi interrotti: rimanda al tasto (%r)' % a)
+
+    # G. Studio, «Scarica i PDF del libro» (allineamento 4)
+    k = pg.evaluate("""() => { for (const pk of Studio.pkStep()) for (const mat of pk.materie || []) if (pk.risorse && pk.risorse.libri && pk.risorse.libri[mat.m])
+      for (const sub of mat.sotto || mat.sottostep || []) return sub.k; return null; }""")
+    if k:
+        m0 = pg.evaluate('() => __s.meta')
+        pg.evaluate("""(k) => { Studio.pdfPagina = async () => ({ id: 'pdfBio', nome: 'Biologia prova.pdf' }); FontiStudioDrive.scaricaLibro = async () => {}; UI.studioSub = k; vai('studio'); }""", k)
+        pg.get_by_role('button', name='Scarica i PDF del libro (apertura immediata)').click()
+        TROVA = "() => Array.from(document.querySelectorAll('#avvisi .avviso')).map(a => a.textContent).find(t => /pronti anche offline|per Claude no/.test(t))"
+        pg.wait_for_function(TROVA)
+        t = pg.evaluate(TROVA)
+        ok(t == 'PDF del libro pronti anche offline e in Claude ✓' and pg.evaluate('() => __s.meta') > m0, 'G Studio: il libro passa da «Prepara per Claude» (%r)' % t)
+        pg.evaluate("() => { UI.studioSub = null; }")
+    else: ok(False, 'G nessun sottostep con un libro in Studio')
 
     # tutorial
     ok(pg.evaluate("async () => { await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); const v = Aiuti.ELENCO.find(x => x.id === 'bibclaude'); return !!v && v.sel === '[data-prepara-claude]' && /Prepara per Claude/.test(v.testo); }"),

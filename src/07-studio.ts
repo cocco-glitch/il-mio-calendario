@@ -730,7 +730,14 @@ function vistaSottostep(pk: PkStep, mat: MateriaS, sub: SottoS): HTMLElement {
         for (const p of Array.from(n.pagT).filter(x => /^\d/.test(x))) { const r = await Studio.pdfPagina(pk, mat.m, +p); ids.set(r.id, r.nome); }
         await caricaFontiDrive();
         await FontiStudioDrive.scaricaLibro(ids, b);
-        b.textContent = 'PDF del libro pronti anche offline ✓';
+        // 17/12 (allineamento del tasto «Prepara per Claude»): nella PWA i libri della Biblioteca passano dallo stesso percorso del tasto
+        const libri = IN_ARTEFATTO || !Drive.collegato ? [] : Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && l.pdf.some(p => ids.has(p.id || '') || ids.has(p.drive || '')));
+        try {
+          if (libri.length) await caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined');
+          for (const l of libri) await CopiaPdf.preparaLibro(l, s => { b.textContent = s; });
+          b.textContent = 'PDF del libro pronti anche offline' + (libri.length ? ' e in Claude' : '') + ' ✓';
+          if (libri.length) avviso(b.textContent);   // il tasto può essere ridisegnato (versione salvata nel libro): l'esito resta a vista
+        } catch (e) { b.textContent = 'PDF pronti offline; per Claude no: ' + (e instanceof Error ? e.message : e); avviso(b.textContent, 9000); }
       } catch (err) { b.textContent = 'Scarica i PDF del libro'; Drive.avvisa(err, undefined, 'PDF non scaricati. '); }
     } }, 'Scarica i PDF del libro (apertura immediata)')),
     h('label.riga.filtro', null, h('span.riga-eti', null, 'Solo prioritarie'), h('span.interruttore', null, h('input', { type: 'checkbox', checked: UI.soloPrior, onchange: (e: Event) => { UI.soloPrior = (e.target as HTMLInputElement).checked; disegna(); } }), h('span'))),
