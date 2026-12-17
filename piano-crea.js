@@ -38,10 +38,13 @@ const PianoCrea = (() => {
                 return;
             const pdf = (l.pdf || []).map(p => p.id).filter(Boolean), ids = l.indicePdf ? [l.indicePdf] : pdf.length === 1 ? pdf : [];
             if (!ids.length && (l.indice || []).length)
-                indice.value = l.indice.map(v => v.capitolo + ' ..... ' + v.pagina).join('\n');
+                indice.value = testoIndiceLibro(l);
             else
                 fonti.value = (ids.length ? ids : pdf).join(', ');
         };
+        const usaMappato = () => { const l = libroMappato(libro ? libro.value : '', materia.value); if (!l)
+            return; if (libro)
+            libro.value = l.id; return indice.value = testoIndiceLibro(l); };
         const libro = libri.length ? campoLibro(tutti, l0 ? l0.id : '', { vuota: 'Nessuno', etichetta: 'Libro della Biblioteca del piano', materia: () => materia.value }) : null;
         if (libro)
             libro.addEventListener('change', () => usaLibro(libro.value));
@@ -165,7 +168,12 @@ const PianoCrea = (() => {
                 if (v.programma)
                     await caricaChunk('piano-programma.js', () => typeof ProgrammaPiano !== 'undefined');
                 await Studio.pronto();
-                const r = await Pianificatore.creaPiano(v, PianiAI.dipendenze({ usaAI: usaAI.checked, testoIndice: indice.value, materia: nomeMateria(v.materiaCodice), titolo: PianiAI.titolo(v.materiaCodice, v.dataTarget) }));
+                if (!indice.value.trim() && !v.sorgentiDriveIds.length)
+                    usaMappato();
+                const crea = () => Pianificatore.creaPiano(v, PianiAI.dipendenze({ usaAI: usaAI.checked, testoIndice: indice.value, materia: nomeMateria(v.materiaCodice), titolo: PianiAI.titolo(v.materiaCodice, v.dataTarget) }));
+                let r = await crea();
+                if (!r.piano && r.fatt.stato !== 'critico' && !indice.value.trim() && usaMappato())
+                    r = await crea();
                 if (!r.piano) {
                     if (r.fatt.stato === 'critico')
                         mostraRimedi(r.fatt);

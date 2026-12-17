@@ -227,9 +227,11 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accento); 
 .mese-cella.sel { box-shadow: inset 0 0 0 2px var(--accento); }
 .mese-num { align-self: center; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; font-size: 14px; font-weight: 600; }
 .mese-cella.oggi .mese-num { background: var(--accento); color: var(--su-accento); }
-.mese-chip { display: block; font-size: var(--fs-xs); font-weight: var(--fw-xs); line-height: 1.25; padding: 1px 4px; border-radius: var(--r-xs); white-space: nowrap; overflow: hidden; text-overflow: clip; text-align: left;
+.mese-chip { display: block; font-size: var(--fs-xs); font-weight: var(--fw-xs); line-height: 1.25; padding: 1px 4px; border-radius: var(--r-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
   background: color-mix(in srgb, var(--c) 24%, var(--sup)); border-left: 3px solid var(--c); }
 .mese-chip.task { background: transparent; border-left-style: dotted; }
+/* P0-6 audit 17/12: a 360 px la colonna è ~42 px; meno spazio interno = un carattere in più prima dei puntini */
+@media (max-width: 400px) { .mese-chip { padding: 1px 2px; } }
 .mese-altro { font-size: var(--fs-xs); font-weight: var(--fw-xs); color: var(--tenue); padding-left: 4px; }
 .mese-task { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--rosso); }
 
@@ -1739,6 +1741,10 @@ dialog.tour::backdrop { background: color-mix(in srgb, var(--testo) 46%, transpa
 .masc-tasto.in-mano .m-anello { animation: wind-gira var(--mv-festa) linear infinite; }
 body:has(#timer-barra) .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 74px); }
 dialog.visore .masc-tasto { bottom: calc(env(safe-area-inset-bottom) + 76px); }
+/* P0-5 audit 17/12: righe delle copie automatiche (Altro › I miei dati) */
+.riga-copia { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--linea); }
+/* P0-1 audit 17/12: con il «＋» in pagina (Calendario, Promemoria) Wind sale sopra di lui: stessa colonna, prima lo copriva (z 6 su z 5) */
+@media (max-width: 899px) { body:has(.fab) > .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 86px); } body:has(.fab):has(#timer-barra) > .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 146px); } }
 .masc, .masc svg { display: block; width: 100%; height: 100%; overflow: visible; } .masc * { transform-box: fill-box; transform-origin: center; } .masc [data-v] { display: none; }
 [data-s=neutra] [data-v~=neutra], [data-s=ascolto] [data-v~=ascolto], [data-s=pensa] [data-v~=pensa], [data-s=felice] [data-v~=felice],
 [data-s=confusa] [data-v~=confusa], [data-s=errore] [data-v~=errore], [data-s=legge] [data-v~=legge] { display: inline; }

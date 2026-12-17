@@ -5247,6 +5247,8 @@ const StrumentiQuiz = (() => {
                     righeB.value = '';
                 } }, '💾 Salva righe'), elencoAncore);
             const testoIndice = area('Incolla qui l’indice del libro (una voce per riga, con il numero di pagina)', 5);
+            if ((rec.indice || []).length)
+                testoIndice.value = testoIndiceLibro(rec);
             const notaC = h('p.piccolo.tenue', { 'aria-live': 'polite' }, rec.indice ? rec.indice.length + ' voci dell’indice salvate.' : '');
             const sezC = h('details', null, h('summary', null, '📑 C · indice del libro'), testoIndice, h('button.chip', { type: 'button', 'aria-label': 'Leggi l’indice', onclick: async () => {
                     await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');

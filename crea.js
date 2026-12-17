@@ -144,7 +144,7 @@ const Crea = (() => {
             return h('div.qc-riga', null, lungo(h('button.voce-lista', { onclick: () => { v.chiudi(); CreaQuiz.apri(r); } }, h('span.voce-corpo', null, h('span.voce-titolo', null, '✨ ' + r.titolo), h('span.voce-sotto', null, r.materia + (r.ripresa ? ' · Generazione da riprendere' : '') + ' · ' + r.domande.length + (r.domande.length === 1 ? ' domanda' : ' domande') + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' : '')
                 + (r.creato && !isNaN(Date.parse(r.creato)) ? ' · ' + new Date(r.creato).toLocaleDateString('it-IT') : '')
                 + (ultima ? ' · ultime risposte: ' + ultima.ok + (ultima.ok === 1 ? ' giusta' : ' giuste') + ' su ' + ultima.n : '')
-                + (r.fonti.length ? ' · fonti: ' + r.fonti.map(f => f.nome + (f.pagine ? ' p. ' + f.pagine.split(',').slice(0, 4).join(',') + (f.pagine.split(',').length > 4 ? '…' : '') : '')).join('; ') : '')))), () => menu(r), r.titolo), tendina('⋯', () => menu(r).map(x => x && { testo: x.t, azione: x.f, pericolo: x.pericolo }), 'Azioni: ' + r.titolo));
+                + ((r.fonti || []).length ? ' · fonti: ' + r.fonti.map(f => f.nome + (f.pagine ? ' p. ' + f.pagine.split(',').slice(0, 4).join(',') + (f.pagine.split(',').length > 4 ? '…' : '') : '')).join('; ') : '')))), () => menu(r), r.titolo), tendina('⋯', () => menu(r).map(x => x && { testo: x.t, azione: x.f, pericolo: x.pericolo }), 'Azioni: ' + r.titolo));
         })) : vuoto('Nessun quiz creato in app per ora.')));
     }
     return { COSE, fonti, apri, avanzati, quizCreati };
