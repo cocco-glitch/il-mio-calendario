@@ -227,9 +227,11 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accento); 
 .mese-cella.sel { box-shadow: inset 0 0 0 2px var(--accento); }
 .mese-num { align-self: center; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; font-size: 14px; font-weight: 600; }
 .mese-cella.oggi .mese-num { background: var(--accento); color: var(--su-accento); }
-.mese-chip { display: block; font-size: var(--fs-xs); font-weight: var(--fw-xs); line-height: 1.25; padding: 1px 4px; border-radius: var(--r-xs); white-space: nowrap; overflow: hidden; text-overflow: clip; text-align: left;
+.mese-chip { display: block; font-size: var(--fs-xs); font-weight: var(--fw-xs); line-height: 1.25; padding: 1px 4px; border-radius: var(--r-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
   background: color-mix(in srgb, var(--c) 24%, var(--sup)); border-left: 3px solid var(--c); }
 .mese-chip.task { background: transparent; border-left-style: dotted; }
+/* P0-6 audit 17/12: a 360 px la colonna è ~42 px; meno spazio interno = un carattere in più prima dei puntini */
+@media (max-width: 400px) { .mese-chip { padding: 1px 2px; } }
 .mese-altro { font-size: var(--fs-xs); font-weight: var(--fw-xs); color: var(--tenue); padding-left: 4px; }
 .mese-task { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--rosso); }
 

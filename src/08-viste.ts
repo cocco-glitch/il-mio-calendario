@@ -291,7 +291,7 @@ function perGiorno(da: Date, a: Date): Map<string, Occ[]> {
 
 /** v0.57 (BP6 · INP): la cella del mese mostra ~12 caratteri; tagliare prima evita di impaginare testo invisibile
  *  (al primo disegno la sagomatura del testo delle chip costava ~80 ms con CPU 4×). Il titolo intero resta nel dettaglio del giorno. */
-const chipMese = (t: string) => t.length > 18 ? t.slice(0, 18) : t;
+const chipMese = (t: string) => t.length > 18 ? t.slice(0, 17) + '…' : t;   // P0-6: il taglio si vede
 function vistaMese(): HTMLElement {
   const primo = new Date(UI.data.getFullYear(), UI.data.getMonth(), 1);
   const inizio = lunedi(primo);
@@ -307,12 +307,12 @@ function vistaMese(): HTMLElement {
     const nTask = taskDelGiorno(g).length;
     const cls = (g.getMonth() !== primo.getMonth() ? '.fuori' : '') + (stessoGiorno(g, oggi()) ? '.oggi' : '') + (stessoGiorno(g, UI.data) ? '.sel' : '');
     griglia.appendChild(lungo(h('button.mese-cella' + cls, {
-      'aria-label': dataLunga(g) + ', ' + plurale(occ.length, 'impegno', 'impegni'),
+      'aria-label': dataLunga(g) + ', ' + plurale(occ.length, 'impegno', 'impegni') + (occ.length ? ': ' + occ.slice(0, 4).map(o => o.ev.titolo).join(', ') : ''),
       onclick: () => { if (stessoGiorno(g, UI.data)) vai('cal', 'giorno', g); else { UI.data = g; disegna(); } },
     },
       h('span.mese-num', null, String(g.getDate())),
-      Studio.vociDelGiorno(g).slice(0, 2).map(x => h('span.mese-chip.studio', { style: { '--c': x.v.speciale ? '#7c8597' : coloreChiave(x.v.k) } }, chipMese(x.v.speciale ? x.v.t : Studio.etichetta(x.v.k)))),
-      occ.slice(0, 2).map(o => h('span.mese-chip', { style: { '--c': coloreEvento(o.ev) } }, chipMese(o.ev.titolo))),
+      Studio.vociDelGiorno(g).slice(0, 2).map(x => h('span.mese-chip.studio', { style: { '--c': x.v.speciale ? '#7c8597' : coloreChiave(x.v.k) }, title: x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) }, chipMese(x.v.speciale ? x.v.t : Studio.etichetta(x.v.k)))),
+      occ.slice(0, 2).map(o => h('span.mese-chip', { style: { '--c': coloreEvento(o.ev) }, title: o.ev.titolo }, chipMese(o.ev.titolo))),
       occ.length > 2 ? h('span.mese-altro', null, '+' + (occ.length - 2)) : null,
       nTask ? h('span.mese-task', { title: nTask + ' promemoria' }) : null,
     ), () => MenuLungo.giorno(g), dataLunga(g)));
@@ -361,10 +361,10 @@ function vistaGriglia(nGiorni: number): HTMLElement {
   const fascia = h('div.gr-fascia', { style: col }, h('span.gr-fascia-eti', null, 'giorno'), giorni.map(g => {
     const occ = (mappa.get(ymd(g)) || []).filter(lungo);
     return h('div.gr-fascia-col', null,
-      Studio.vociDelGiorno(g).filter(x => !(x.v as any).ora).map(x => h('button.mese-chip.studio', { style: { '--c': x.v.speciale ? '#7c8597' : coloreChiave(x.v.k) }, onclick: () => rigaStudio(x).click() }, x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + (nGiorni === 1 ? ' · ' + x.v.t : ''))),
+      Studio.vociDelGiorno(g).filter(x => !(x.v as any).ora).map(x => h('button.mese-chip.studio', { style: { '--c': x.v.speciale ? '#7c8597' : coloreChiave(x.v.k) }, title: x.v.speciale ? x.v.t : Studio.etichetta(x.v.k), onclick: () => rigaStudio(x).click() }, x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + (nGiorni === 1 ? ' · ' + x.v.t : ''))),
       occ.map(o => { const q = orariLungo(o, g);   // U-148: un evento di più giorni con orari dice da quando e fino a quando
         return h('button.mese-chip', { style: { '--c': coloreEvento(o.ev) }, title: o.ev.titolo + (o.ev.tuttoIlGiorno ? '' : ' · da ' + dataBreve(o.inizio) + ' ' + hm(o.inizio) + ' a ' + dataBreve(o.fine) + ' ' + hm(o.fine)), onclick: () => apriEvento(o.ev, o) }, o.ev.titolo, q ? h('span.gr-ev-ora', null, ' ' + q) : null); }),
-      taskDelGiorno(g).map(t => h('button.mese-chip.task', { style: { '--c': coloreEvento(t) }, onclick: () => apriTask(t) }, '○ ' + t.titolo)), righeDelGiorno(g).map(chipTabella));
+      taskDelGiorno(g).map(t => h('button.mese-chip.task', { style: { '--c': coloreEvento(t) }, title: t.titolo, onclick: () => apriTask(t) }, '○ ' + t.titolo)), righeDelGiorno(g).map(chipTabella));
   }));
 
   // U-070: colonne per gruppo di sovrapposti che stanno a 24 px (larghezza dalla pagina di adesso; nel giorno nessun limite)
