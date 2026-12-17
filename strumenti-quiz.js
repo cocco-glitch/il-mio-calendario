@@ -1387,7 +1387,6 @@ const CodaQuiz = (() => {
         completato: [],
         annullato: [],
     };
-    let dbp = null;
     let tab = '';
     function canonico(v) {
         if (v === null || typeof v !== 'object')
@@ -1517,27 +1516,24 @@ const CodaQuiz = (() => {
             return accountPulito(drive || locale);
         return 'ospite:' + (typeof Privacy !== 'undefined' ? Privacy.idDispositivo() : 'locale');
     }
-    function db() {
-        if (!dbp)
-            dbp = new Promise((ok, ko) => {
-                try {
-                    const rq = indexedDB.open(NOME_DB, 1);
-                    rq.onupgradeneeded = () => {
-                        if (!rq.result.objectStoreNames.contains(STORE_LAVORI))
-                            rq.result.createObjectStore(STORE_LAVORI, { keyPath: ['account', 'id'] });
-                        if (!rq.result.objectStoreNames.contains(STORE_LEASE))
-                            rq.result.createObjectStore(STORE_LEASE, { keyPath: 'account' });
-                    };
-                    rq.onsuccess = () => { rq.result.onversionchange = () => { rq.result.close(); dbp = null; }; ok(rq.result); };
-                    rq.onerror = () => ko(rq.error || new Error('IndexedDB della coda non disponibile'));
-                    rq.onblocked = () => ko(new Error('IndexedDB della coda bloccato'));
-                }
-                catch (e) {
-                    ko(e);
-                }
-            }).catch(e => { dbp = null; throw e; });
-        return dbp;
-    }
+    let dbc = null;
+    const db = () => (dbc || (dbc = idbCache(() => new Promise((ok, ko) => {
+        try {
+            const rq = indexedDB.open(NOME_DB, 1);
+            rq.onupgradeneeded = () => {
+                if (!rq.result.objectStoreNames.contains(STORE_LAVORI))
+                    rq.result.createObjectStore(STORE_LAVORI, { keyPath: ['account', 'id'] });
+                if (!rq.result.objectStoreNames.contains(STORE_LEASE))
+                    rq.result.createObjectStore(STORE_LEASE, { keyPath: 'account' });
+            };
+            rq.onsuccess = () => { rq.result.onversionchange = () => rq.result.close(); ok(rq.result); };
+            rq.onerror = () => ko(rq.error || new Error('IndexedDB della coda non disponibile'));
+            rq.onblocked = () => ko(new Error('IndexedDB della coda bloccato'));
+        }
+        catch (e) {
+            ko(e);
+        }
+    }), STORE_LEASE)))();
     const chiave = (account, id) => [accountPulito(account), id];
     function tuttiDaStore(st, ok, ko) {
         const rq = st.getAll();

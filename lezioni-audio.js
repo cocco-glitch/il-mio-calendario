@@ -144,8 +144,8 @@ const Lezioni = (() => {
     return { processa, inMarkdown, mmss };
 })();
 const Registrazioni = (() => {
-    let dbp = null;
-    const db = () => dbp || (dbp = dbAudio());
+    let dbc = null;
+    const db = () => (dbc || (dbc = idbCache(dbAudio, 'reg')))();
     async function fai(modo, f) {
         const d = await db();
         if (!d)
