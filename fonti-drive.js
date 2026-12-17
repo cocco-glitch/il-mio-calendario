@@ -84,10 +84,10 @@ const FontiStudioDrive = (() => {
     const PARTE = 9e6, FORMATO = 'imc-testo-1';
     const prefisso = (f) => 'testo-' + f.id + '-' + sha256Hex(f.modificato).slice(0, 8);
     const nomeParte = (f, i) => prefisso(f) + (i ? '.p' + (i + 1) : '') + '.json';
-    function dividi(voci) {
+    function dividi(voci, max = PARTE) {
         const out = [], enc = new TextEncoder();
         let cur = [], da = 0, peso = 200;
-        voci.forEach((p, i) => { const b = enc.encode(JSON.stringify(p)).length + 1; if (cur.length && peso + b > PARTE) {
+        voci.forEach((p, i) => { const b = enc.encode(JSON.stringify(p)).length + 1; if (cur.length && peso + b > max) {
             out.push({ da, voci: cur });
             cur = [];
             da = i;
@@ -330,7 +330,7 @@ const Ponte = (() => {
     }
     const FC = 'imc-ponte-claude-1', KU = 'imc-ponte-uscito', DI_C = /^claude\.([\w-]+)\.p(\d+)\.json$/;
     const nomeC = (serie, i) => 'claude.' + serie + '.p' + (i + 1) + '.json';
-    const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e';
+    const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l';
     let vers = null, cartella = '', giaC = -1e9;
     const versioni = () => { const x = vers || leggi(KV); return Object.keys(x).length ? vers = x : null; };
     async function versoPwa(ora = Date.now()) {
@@ -340,11 +340,25 @@ const Ponte = (() => {
         const recs = Stato.esporta().filter(r => u(r) > da && u(r) <= ora && u(r) > (v[r.id] ?? -1));
         if (!recs.length)
             return 0;
-        const parti = FontiStudioDrive.dividi(recs), serie = ora.toString(36) + '-' + Math.random().toString(36).slice(2, 6), quando = new Date(ora).toISOString();
-        for (const i of [...parti.keys()].slice(1).concat(0)) {
-            const corpo = { formato: FC, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci };
-            await Artefatto.strumento('create_file', { title: nomeC(serie, i), parentId: cartella, textContent: JSON.stringify(corpo), contentMimeType: 'application/json', disableConversionToGoogleType: true });
+        let lim = Number(leggi(KB).b) || 1 << 20;
+        for (;;) {
+            const parti = FontiStudioDrive.dividi(recs, lim), serie = ora.toString(36) + '-' + Math.random().toString(36).slice(2, 6), quando = new Date(ora).toISOString();
+            let s = lim;
+            try {
+                for (const i of [...parti.keys()].slice(1).concat(0)) {
+                    const testo = JSON.stringify({ formato: FC, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci });
+                    s = testo.length;
+                    await Artefatto.strumento('create_file', { title: nomeC(serie, i), parentId: cartella, textContent: testo, contentMimeType: 'application/json', disableConversionToGoogleType: true });
+                }
+                break;
+            }
+            catch (e) {
+                if (!/too large/i.test(String(e?.message || e)) || lim < 8192)
+                    throw e;
+                lim = Math.min(lim, s) >> 1;
+            }
         }
+        ricorda(KB, { b: lim });
         ricorda(KU, { t: ora });
         return recs.length;
     }
