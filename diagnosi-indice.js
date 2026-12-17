@@ -180,13 +180,21 @@ const DiagnosiIndice = (() => {
             } });
         const ps = l.pdf.filter(x => x.id), seg = ps.some(x => x.segmentoDa), p0 = ps.find(x => x.id === l.indicePdf) || ps[0];
         const docs = new Map(), tot = seg ? ps.reduce((s, x) => Math.max(s, (x.segmentoDa || 1) - 1 + (x.pagine || 0)), 0) : p0 && p0.pagine || 0;
-        const doc = async (x) => { if (!docs.has(x.id)) {
-            const { blob } = await Biblioteca.file(x.id);
-            docs.set(x.id, await TestoPdf.apri(blob));
-        } return docs.get(x.id); };
+        const altrove = new Map();
+        const doc = async (x) => {
+            if (!docs.has(x.id) && !altrove.has(x.id)) {
+                const b = await Biblioteca.file(x.id).then(r => r.blob, async (e) => { const pz = await paginaAPezzi(x, 1); return pz ? pz.doc : testoPdfAlPosto(x, e); });
+                if (b instanceof Blob)
+                    docs.set(x.id, await TestoPdf.apri(b));
+                else
+                    altrove.set(x.id, b);
+            }
+            return docs.get(x.id) || altrove.get(x.id);
+        };
         const parte = (n) => pdfDiPagina(l, n);
         const testo = async (n) => { if (chiuso)
-            throw new Error('Interrotto.'); const x = parte(n); return x ? TestoPdf.pagina(await doc(x.f), n - x.base, 'righe') : ''; };
+            throw new Error('Interrotto.'); const x = parte(n); if (!x)
+            return ''; const d = await doc(x.f); return Array.isArray(d) ? d[n - x.base - 1] || '' : TestoPdf.pagina(d, n - x.base, 'righe'); };
         try {
             if (!p0)
                 throw new Error('nessun PDF');
@@ -208,8 +216,17 @@ const DiagnosiIndice = (() => {
             else {
                 stato.textContent = 'PDF scansionato: leggo le pagine con l’OCR (la prima volta scarica il motore, ≈ 9 MB)…';
                 await caricaChunk('ocr-pdf.js', () => typeof OcrPdf !== 'undefined');
-                props = await OcrPdf.con(ocr => esegui(async (n) => { if (chiuso)
-                    throw new Error('Interrotto.'); const x = parte(n); return x ? ocr(await doc(x.f), n - x.base) : ''; }));
+                props = await OcrPdf.con(ocr => esegui(async (n) => {
+                    if (chiuso)
+                        throw new Error('Interrotto.');
+                    const x = parte(n);
+                    if (!x)
+                        return '';
+                    const d = await doc(x.f);
+                    if (Array.isArray(d))
+                        throw new Error('in Claude questo PDF arriva solo come testo salvato, senza le pagine per l’OCR: usa «Ripara errori» nella PWA');
+                    return ocr(d, n - x.base);
+                }));
             }
             if (chiuso)
                 return;

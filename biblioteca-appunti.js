@@ -24,6 +24,12 @@ async function PdfPerAppunti() {
         return null;
     const da = Math.max(1, +m[1]), a = Math.max(da, m[2] ? +m[2] : da);
     avviso('📎 Prendo «' + c.l.nome + '» dalla Biblioteca…', 20000);
-    const { blob } = await Biblioteca.file(c.x.id);
-    return { f: new File([blob], c.l.nome + ' p. ' + da + (a > da ? '-' + a : '') + '.pdf', { type: 'application/pdf' }), da, max: Math.min(20, a - da + 1) };
+    const b = await pdfOTesto(Biblioteca.file(c.x.id).then(r => r.blob), c.x), titolo = c.l.nome + ' p. ' + da + (a > da ? '-' + a : ''), max = Math.min(20, a - da + 1);
+    if (Array.isArray(b)) {
+        const t = (await pagineDi(b, da, da + max - 1)).map(([i, s]) => '[p. ' + i + '] ' + s).join('\n');
+        if (!t)
+            throw new Error('il libro ha ' + b.length + ' pagine');
+        return { f: new File([t], titolo + '.txt', { type: 'text/plain' }), da, max, pagine: b };
+    }
+    return { f: new File([b], titolo + '.pdf', { type: 'application/pdf' }), da, max };
 }

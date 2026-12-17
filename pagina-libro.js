@@ -13,7 +13,7 @@ const PaginaLibro = (() => {
         const x = await d;
         if (x && n - sg.base <= x.numPages)
             return { doc: x, n: n - sg.base };
-        return IN_ARTEFATTO ? caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined').then(() => PdfPezzi.pagina(sg.f, n - sg.base)) : null;
+        return paginaAPezzi(sg.f, n - sg.base);
     }
     function immagine(lib, n, soloFigure = false, aperta) {
         const k = lib.id + '|' + n + '|' + soloFigure;

@@ -126,14 +126,16 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
-        ['2026-12-17', 'Crea piano usa l’indice mappato in Biblioteca; Mese: titoli con «…».', ['paiavanzate']],
-        ['2026-12-17', 'I miei dati: «Copie automatiche», una al giorno anche senza Drive. Wind non copre più il ＋.', ['copie', 'mascotte']],
-        ['2026-12-17', 'Piano: ogni voce propone il suo passo (prova a freddo, anche in Adesso; mappa; carte; quiz).', ['pianoazioni']],
-        ['2026-12-17', 'Studio: schede ed esami in Altro; Gestisci elimina anche i piani iniziali.', ['step', 'pianoaltro']],
-        ['2026-12-16', 'Lancia Wind sui bordi. Per lezione e quiz 5 voci offline in Altro › Aspetto.', ['mascotte', 'ascolta']],
-        ['2026-12-16', 'Ciò che fai in Claude arriva nell\'app via Drive; lezioni salvate senza PDF.', ['lezione']],
+        ['2026-12-17', 'In Claude anche «Ripara errori» dell’indice, il Centro e il 📎 «pagine di un libro» leggono i PDF grandi dal testo salvato.', ['bibripara', 'crea']],
+        ['2026-12-17', 'In Claude «Prepara la giornata», Crea, quiz del piano e «Misura pagine»: il tuo piano Claude, senza chiave, e i PDF grandi.', ['giornata', 'crea']],
+        ['2026-12-17', 'Crea piano usa l’indice della Biblioteca; Mese: titoli con «…».', ['paiavanzate']],
+        ['2026-12-17', 'I miei dati: «Copie automatiche», una al giorno anche senza Drive.', ['copie']],
+        ['2026-12-17', 'Piano: ogni voce propone il suo passo (prova a freddo anche in Adesso, mappa, carte, quiz).', ['pianoazioni']],
+        ['2026-12-17', 'Studio: schede ed esami in Altro; Gestisci elimina i piani iniziali.', ['step', 'pianoaltro']],
+        ['2026-12-16', 'Lancia Wind sui bordi; 5 voci offline per la lezione in Altro › Aspetto.', ['mascotte', 'ascolta']],
+        ['2026-12-16', 'Ciò che fai in Claude arriva nell\'app; lezioni salvate senza PDF.', ['lezione']],
         ['2026-12-16', 'Quiz: dopo la risposta la pagina citata; toccala per il Libro.', ['quizfoto']],
-        ['2026-12-16', 'In Claude PDF oltre 10 MB interi; Wind vede le figure.', ['bibleggi', 'mascotte']],
+        ['2026-12-16', 'In Claude i PDF grandi si aprono interi; Wind vede le figure.', ['bibleggi', 'mascotte']],
         ['2026-12-16', 'Con 🔊 Wind legge lezione, quiz e flashcard.', ['ascolta', 'lezione']],
         ['2026-12-16', '«Prepara la giornata» (Piano, libro, Crea) unisce quiz e flashcard.', ['giornata', 'giornatascelta', 'pianoaltro']],
     ];

@@ -48,12 +48,11 @@ const QuizPiano = (() => {
             if (n >= MAX_PAGINE)
                 break;
             passo('Scarico «' + x.nome + '»…');
-            await TestoPdf.con((await Biblioteca.file(x.id)).blob, async (d) => {
-                for (let i = x.da; i <= Math.min(x.a, d.numPages) && n < MAX_PAGINE; i++, n++) {
-                    passo('Leggo pagina ' + i + '…');
-                    out.push('[p. ' + i + '] ' + await TestoPdf.pagina(d, i));
-                }
-            });
+            const b = await pdfOTesto(Biblioteca.file(x.id).then(r => r.blob), Biblioteca.pdfDi(x.id) || x, passo);
+            for (const [i, s] of await pagineDi(b, x.da, Math.min(x.a, x.da + MAX_PAGINE - n - 1), passo)) {
+                out.push('[p. ' + i + '] ' + s);
+                n++;
+            }
         }
         return out.join('\n');
     }
@@ -164,7 +163,8 @@ const QuizPiano = (() => {
                 if (!mappa() && f && !misure.has(k)) {
                     misure.set(k, null);
                     await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
-                    misure.set(k, await TestoPdf.con((await Biblioteca.file(f.id)).blob, async (d) => MappaPagine.daEtichette(await d.getPageLabels() || [])));
+                    const e = await etichettePdf(Biblioteca.file(f.id).then(r => r.blob), f);
+                    misure.set(k, e && MappaPagine.daEtichette(e));
                 }
                 if (l === lib())
                     testoNota.textContent = mappa() ? 'Pagine stampate sul libro.' : 'Pagine del PDF (mappa del libro non pronta).';
@@ -215,7 +215,7 @@ const QuizPiano = (() => {
             const n = h('input', { type: 'number', min: '1', max: '60', inputmode: 'numeric', value: String(Math.min(30, Math.max(6, pag * 2))), 'aria-label': 'Quante domande' });
             const tit = c.generico ? f.titolo : c.t;
             const via = (scrivo) => () => prova(async () => {
-                const q = Math.min(60, Math.max(1, Math.round(n.valueAsNumber) || 12)), t = (await testo(f.tratti, s => { stato.textContent = s; })).slice(0, IA.gemini ? 120000 : 22000);
+                const q = Math.min(60, Math.max(1, Math.round(n.valueAsNumber) || 12)), t = (await testo(f.tratti, s => { stato.textContent = s; })).slice(0, IA.gemini || IA.claude ? 120000 : 22000);
                 if (!t.replace(/\[p\. \d+\]/g, '').trim())
                     throw new Error('queste pagine non hanno testo leggibile: fai prima l’OCR dalla Biblioteca');
                 fg.chiudi();
@@ -238,5 +238,5 @@ const QuizPiano = (() => {
         else
             inizio();
     }
-    return { tratti, automatica, apri, daLibro, daVoce, perArgomento, interni: { perLivello, daRifare } };
+    return { tratti, automatica, apri, daLibro, daVoce, perArgomento, interni: { perLivello, daRifare, testo } };
 })();

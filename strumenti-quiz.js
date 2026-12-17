@@ -568,11 +568,11 @@ const CentroUI = (() => {
         if (loc)
             return new Uint8Array(await loc.file.arrayBuffer());
         if (bib)
-            return new Uint8Array(await (await bloboBiblioteca(bib)).arrayBuffer());
+            return pdfOTesto(bloboBiblioteca(bib).then(b => b.arrayBuffer()).then(x => new Uint8Array(x)), l.pdf.find(p => p.id === bib));
         const f = await pdfDrive(nome).catch(e => { throw Drive.collegato ? e : new Error('il PDF «' + nome + '» non è sul dispositivo e Google Drive non è collegato'); });
         if (versioni)
             versioni.set(nome, f);
-        return PdfCache.prendi(f.id, undefined, f.modificato);
+        return pdfOTesto(PdfCache.prendi(f.id, undefined, f.modificato), { id: f.id, nome, driveModificato: f.modificato });
     }
     async function testiPagine(l, pagine, avanza, versioni) {
         const testi = new Map();
@@ -582,7 +582,14 @@ const CentroUI = (() => {
             if (!mie.length)
                 continue;
             avanza('Apro «' + sg.nome + '»…');
-            await TestoPdf.con(await datiPdf(l, sg.nome, versioni), async (doc) => {
+            const d = await datiPdf(l, sg.nome, versioni);
+            if (Array.isArray(d)) {
+                for (const p of mie)
+                    if (p - sg.base <= d.length)
+                        testi.set(p, TestoPdf.spaziDaEol(d[p - sg.base - 1]));
+                continue;
+            }
+            await TestoPdf.con(d, async (doc) => {
                 for (const p of mie) {
                     if (p - sg.base > doc.numPages)
                         continue;
@@ -1366,7 +1373,7 @@ const CentroUI = (() => {
         apriFoglio();
         vai(passo);
     }
-    return { apri };
+    return { apri, interni: { testiPagine } };
 })();
 
 const CodaQuiz = (() => {
@@ -2220,12 +2227,25 @@ const CodaQuizRunner = (() => {
             documenti.push(await estraiPdf(file));
         return creaPianoDaLibroPdf(account, documenti, o, piano);
     }
+    async function documentoDaFonte(v) {
+        const nome = v.pdf.nome.replace(/\.pdf$/i, '') + '.pdf';
+        let b;
+        try {
+            b = await v.scarica();
+        }
+        catch (e) {
+            await caricaFontiDrive();
+            const pagine = (await FontiStudioDrive.alPosto(v.pdf, e)).map((t, i) => ({ n: i + 1, testo: TestoPdf.spaziDaEol(t) }));
+            return { id: v.id, nome, versione: 'sha256:' + sha256Hex(pagine.map(x => x.testo).join('\n')), pagine };
+        }
+        return estraiPdf(new File([b], nome, { type: 'application/pdf' }), v.id);
+    }
     async function creaPianoDaFileConId(account, voci, o, piano) {
         if (!voci || !voci.length)
             throw new Error('nessun PDF delle fonti del piano');
         const documenti = [];
         for (const v of voci)
-            documenti.push(await estraiPdf(v.file, v.id));
+            documenti.push(await documentoDaFonte(v));
         return documenti.length > 1 ? creaPianoDaLibroPdf(account, documenti, o, piano)
             : creaPianoDaPaginePdf(account, documenti[0].id, documenti[0].versione, documenti[0].pagine, o, piano);
     }
@@ -2657,7 +2677,7 @@ const CodaQuizRunner = (() => {
             || tutti.find(x => x.esito === 'vuoto' && x.lavoro) || primo('vuoto') || primo('occupato') || tutti[0];
     }
     return { specifica, indicazioni, confini, rimescolato, pagineTesto, creaDaTesto, creaPianoDaTesto, creaDaPaginePdf, creaPianoDaPaginePdf, creaDaLibroPdf, creaPianoDaLibroPdf,
-        creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, finestra, prompt, domandeDa, avanza, avanzaN, sceltoTra };
+        creaPianoDaPdf, creaPianoDaPdfs, creaPianoDaFileConId, documentoDaFonte, selezionaPagine, pagineDelLavoro, grandezzaBatch, lottoAdattivo, LOTTO, finestra, prompt, domandeDa, avanza, avanzaN, sceltoTra };
 })();
 
 const CodaQuizUI = (() => {
@@ -2769,7 +2789,7 @@ const CodaQuizUI = (() => {
         }
         const statoAI = () => {
             const ps = Object.values(IA.snapshotQuote().provider);
-            const pronti = ps.some(x => ['configurato', 'disponibile', 'guardia_85'].includes(x.stato)), quando = ps.map(x => x.ripristinoIl).filter(Boolean);
+            const pronti = IA.claude || ps.some(x => ['configurato', 'disponibile', 'guardia_85'].includes(x.stato)), quando = ps.map(x => x.ripristinoIl).filter(Boolean);
             const riga = IA.rigaDiagnostica();
             const s = IA.sli();
             guidaChiavi.hidden = pronti || !!quando.length;
@@ -3068,12 +3088,8 @@ const CodaQuizUI = (() => {
                     if (!piano)
                         throw new Error('indica almeno un microstep prima di creare la coda');
                     await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
-                    const voci = [];
-                    for (const x of l.pdf) {
-                        stato.textContent = 'Leggo «' + x.nome + '» dalla Biblioteca…';
-                        const id = x.id || x.nome;
-                        voci.push({ id, file: new File([(await Biblioteca.file(id)).blob], x.nome.replace(/\.pdf$/i, '') + '.pdf', { type: 'application/pdf' }) });
-                    }
+                    stato.textContent = 'Leggo «' + l.nome + '» dalla Biblioteca…';
+                    const voci = l.pdf.map(x => { const id = x.id || x.nome; return { id, pdf: x, scarica: async () => (await Biblioteca.file(id)).blob }; });
                     const lavoriB = await CodaQuizRunner.creaPianoDaFileConId(account, voci, { ...opzioni(), materia: opzioni().materia || nomeMateria(l.materia) }, piano);
                     await disegna();
                     await esegui(lavoriB[0]);
@@ -3089,11 +3105,8 @@ const CodaQuizUI = (() => {
                     if (!ids.length)
                         throw new Error('il piano non ha fonti Drive: scegli i PDF o incolla il testo');
                     stato.textContent = 'Scarico da Drive i PDF del piano (' + ids.length + ')…';
-                    const voci = [];
-                    for (const id of ids) {
-                        const nomeF = (pianoScelto.unita.find(u => u.fileId === id)?.nomeFile || 'fonte-' + id).replace(/\.pdf$/i, '') + '.pdf';
-                        voci.push({ id, file: new File([await Drive.scaricaBlob(id)], nomeF, { type: 'application/pdf' }) });
-                    }
+                    const voci = ids.map(id => ({ id, scarica: () => Drive.scaricaBlob(id),
+                        pdf: libriScelta().flatMap(l => l.pdf).find(x => x.id === id) || { id, nome: pianoScelto.unita.find(u => u.fileId === id)?.nomeFile || 'fonte-' + id } }));
                     const lavoriD = await CodaQuizRunner.creaPianoDaFileConId(account, voci, opzioni(), piano);
                     await disegna();
                     await esegui(lavoriD[0]);
@@ -4904,30 +4917,35 @@ const StrumentiQuiz = (() => {
         }
     }
     const area = (etichetta, righe, sola = false) => h('textarea', { rows: righe, 'aria-label': etichetta, readonly: sola || undefined, spellcheck: 'false' });
+    const etichette = async (doc) => { try {
+        return await doc.getPageLabels();
+    }
+    catch (e) {
+        console.warn('[misura] etichette pagine', e);
+        return null;
+    } };
     async function misuraPdf(dati, avanza) {
-        return TestoPdf.con(dati, async (doc) => {
-            const tot = doc.numPages, campione = new Set(MasterPrompt.pagineCampione(tot));
-            let et = null;
-            try {
-                et = await doc.getPageLabels();
-            }
-            catch (e) {
-                console.warn('[misura] etichette pagine', e);
-            }
-            const conEtichette = !!(et && MappaPagine.daEtichette(et));
-            const testi = [], numeri = [];
-            for (let i = 1; i <= tot; i++) {
-                if (conEtichette && !campione.has(i))
-                    continue;
-                if (avanza && !conEtichette && i % 20 === 0)
-                    avanza('Leggo i numeri di pagina: ' + i + '/' + tot + '…');
-                const t = await TestoPdf.pagina(doc, i, 'eol');
-                if (campione.has(i))
-                    testi.push(t);
-                numeri[i - 1] = conEtichette ? [] : MasterPrompt.numeroStampato(t);
-            }
-            return { lettura: MasterPrompt.indiceLettura(testi), mappa: Centro.mappaAuto(et, numeri), pagine: tot };
-        });
+        return TestoPdf.con(dati, async (doc) => misuraDa(doc.numPages, await etichette(doc), i => TestoPdf.pagina(doc, i, 'eol'), avanza));
+    }
+    async function misuraSalvata(f, e, avanza) {
+        const testi = await testoAlPosto(f.id, f.name, e), pz = await paginaAPezzi({ id: f.id, nome: f.name }, 1);
+        return misuraDa(testi.length, pz ? await etichette(pz.doc) : null, async (i) => testi[i - 1] || '', avanza);
+    }
+    async function misuraDa(tot, et, testo, avanza) {
+        const campione = new Set(MasterPrompt.pagineCampione(tot));
+        const conEtichette = !!(et && MappaPagine.daEtichette(et));
+        const testi = [], numeri = [];
+        for (let i = 1; i <= tot; i++) {
+            if (conEtichette && !campione.has(i))
+                continue;
+            if (avanza && !conEtichette && i % 20 === 0)
+                avanza('Leggo i numeri di pagina: ' + i + '/' + tot + '…');
+            const t = await testo(i);
+            if (campione.has(i))
+                testi.push(t);
+            numeri[i - 1] = conEtichette ? [] : MasterPrompt.numeroStampato(t);
+        }
+        return { lettura: MasterPrompt.indiceLettura(testi), mappa: Centro.mappaAuto(et, numeri), pagine: tot };
     }
     async function misura(g, avanza) {
         let lettura = null;
@@ -4935,7 +4953,8 @@ const StrumentiQuiz = (() => {
         for (const [k, f] of g.files.entries()) {
             const pre = g.files.length > 1 ? 'PDF ' + (k + 1) + '/' + g.files.length + ': ' : '';
             avanza(pre + (f.file ? 'leggo il file…' : 'scarico da Drive…'));
-            const r = await misuraPdf(f.file || await Drive.scaricaBlob(f.id), m => avanza(pre + m));
+            const passo = (m) => avanza(pre + m);
+            const r = f.file ? await misuraPdf(f.file, passo) : await Drive.scaricaBlob(f.id).then(b => misuraPdf(b, passo), e => misuraSalvata(f, e, passo));
             if (!lettura || r.lettura.pct < lettura.pct)
                 lettura = r.lettura;
             segmenti.push({ mappa: r.mappa, base: g.libro.segmenti ? (MasterPrompt.segmentoDa(f.name) || 1) - 1 : 0 });
@@ -5156,14 +5175,25 @@ const StrumentiQuiz = (() => {
             const sk = h('span.scheletro.blocco', { 'aria-hidden': 'true' });
             tela.before(sk);
             try {
-                let b = x.f.file || blobLibro.get(x.f.id);
-                if (!b) {
-                    b = await Drive.scaricaBlob(x.f.id);
-                    blobLibro.set(x.f.id, b);
-                }
-                const doc = await TestoPdf.apri(b);
+                let b = x.f.file || blobLibro.get(x.f.id), pz = null;
+                const n = pdf - x.base;
+                if (!b)
+                    try {
+                        b = await Drive.scaricaBlob(x.f.id);
+                        blobLibro.set(x.f.id, b);
+                    }
+                    catch (e) {
+                        pz = await paginaAPezzi({ id: x.f.id, nome: x.f.name }, n);
+                        if (!pz) {
+                            const r = ((await testoAlPosto(x.f.id, x.f.name, e))[n - 1] || '').split('\n').map(s => s.trim()).filter(Boolean);
+                            nota.textContent = r.length ? 'In Claude la pagina ' + pdf + ' c’è solo come testo. Inizia con «' + r[0].slice(0, 80) + '» e finisce con «' + r[r.length - 1].slice(0, 80) + '»: quale numero è stampato?'
+                                : 'La pagina ' + pdf + ' non ha testo: apri tu il PDF e leggi il numero stampato.';
+                            tela.hidden = true;
+                            return;
+                        }
+                    }
+                const doc = pz ? pz.doc : await TestoPdf.apri(b);
                 try {
-                    const n = pdf - x.base;
                     if (n > doc.numPages) {
                         nota.textContent = 'Il PDF ha solo ' + (doc.numPages + x.base) + ' pagine.';
                         tela.hidden = true;
@@ -5182,7 +5212,8 @@ const StrumentiQuiz = (() => {
                     nota.textContent = 'Pagina ' + pdf + ' del PDF: quale numero è stampato (in alto o in basso)?';
                 }
                 finally {
-                    await TestoPdf.chiudi(doc);
+                    if (!pz)
+                        await TestoPdf.chiudi(doc);
                 }
             }
             catch (e) {
