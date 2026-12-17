@@ -56,8 +56,9 @@ const CodaQuizUI = (() => {
     const giorno = !!(o.unita && o.unita.length), scelte = new Set(o.unita || []), esame = !!o.tutte || giorno;
     const hud = h('section.cq-hud', { 'data-avanzamento': '', hidden: true }) as HTMLElement;
     const avanzate = h('details.cq-avanzate', { 'data-avanzate': '' }, h('summary', null, 'Avanzate: stato dell’AI, coda ed errori')) as HTMLDetailsElement;
-    let fase = 0, faseUnita = '', attesaFino = 0, inizioLotto = 0, hudVisto = false;
-    const tempiLotto: number[] = [];
+    let fase = 0, faseUnita = '', attesaFino = 0, hudVisto = false;
+    // 17/12 (foto dell'utente: «12 minuti», dopo 20 ancora 31 su 83): la stima viene dal ritmo vero di domande pronte, non da «5 per lotto»
+    let ritmo: { t: number; p: number } | null = null;
     const FASI = ['Leggo il libro', 'Scrivo', 'Controllo', ...(o.carte ? ['Flashcard'] : []), 'Pronti'];
     const segnaFase = (txt: string) => { fase = /Scrivo|Rigenero/.test(txt) ? 1 : /Controll|Revision/.test(txt) ? 2 : fase; };
     const titoloLavoro = (l: LavoroQuiz) => { const id = String(l.specifica.microstep || ''); return unitaPiano.get(id)?.titolo || String(l.specifica.argomento || id || 'unità'); };
@@ -84,8 +85,9 @@ const CodaQuizUI = (() => {
         '<circle class="pieno" cx="100" cy="100" r="86" fill="none" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - quota)).toFixed(1) + '" transform="rotate(-90 100 100)"/>' +
         '<text x="100" y="98" text-anchor="middle" font-size="38" font-weight="700">' + pronte + '</text>' +
         '<text class="sotto" x="100" y="124" text-anchor="middle" font-size="14">di ' + tot + ' pronte</text></svg>';
-      const restano = tot - pronte, lotti = Math.ceil(restano / 5), media = tempiLotto.length ? tempiLotto.reduce((a, b) => a + b, 0) / tempiLotto.length : 0;
-      const minuti = media && lotti ? Math.max(1, Math.round(media * lotti / 60000)) : 0;
+      const restano = tot - pronte;
+      if (finito || inAttesa) ritmo = null; else if (!ritmo || pronte < ritmo.p) ritmo = { t: ora, p: pronte };
+      const minuti = CodaQuizUI.stima(ritmo, pronte, restano, ora);
       const msg = finito && mancanti.length ? mancanti.length + ' unità ancora senza quiz · ' + pronte + (pronte === 1 ? ' domanda pronta' : ' domande pronte')
         : finito ? (pausa.length ? 'Fatto: ' + pronte + ' domande pronte · ' + pausa.length + (pausa.length === 1 ? ' unità da completare' : ' unità da completare') : giorno ? 'Pronti: ' + pronte + ' domande' + (o.carte ? ' e ' + nCarte(pid, ls) + ' flashcard' : '') + ' su ' + ls.length + (ls.length === 1 ? ' argomento' : ' argomenti') : 'Pronti: ' + pronte + ' domande su ' + ls.length + ' unità')
         : inAttesa ? 'In pausa breve' : quota >= 0.85 ? 'Quasi fatto: controllo le ultime ' + restano
@@ -93,7 +95,7 @@ const CodaQuizUI = (() => {
       const msg2 = finito && mancanti.length ? 'Le unità con i quiz si studiano già; quelle mancanti usano solo le loro pagine.'
         : finito ? (pausa.length ? 'Le unità da completare hanno «Rigenera» qui sotto; le buone si studiano già.' : 'Ogni domanda pronta ha superato il controllo del revisore sulle pagine ' + (ls.some(l => (l.input?.fonti || []).length) ? 'del libro.' : 'della fonte.'))
         : inAttesa ? 'L’AI gratuita si ricarica alle ' + dataOra(attesaFino) + ': riprendo da solo.'
-        : (minuti ? 'Circa ' + minuti + (minuti === 1 ? ' minuto' : ' minuti') + ' · ' : '') + 'lascia aperta questa schermata: dopo le pause riprendo da solo.';
+        : (minuti ? 'Circa ' + minuti + (minuti === 1 ? ' minuto' : ' minuti') + ' al ritmo attuale · ' : 'Calcolo il tempo dalle prime domande pronte · ') + 'lascia aperta questa schermata: dopo le pause riprendo da solo.';
       const stUnita = (l: LavoroQuiz) => l.stato === 'completato' && !CodaQuiz.incompleta(l) ? p(l) + '/' + q(l) : l.stato === 'in_pausa' || l.stato === 'completato' ? p(l) + '/' + q(l) + ' · da completare' : l.stato === 'in_esecuzione' ? p(l) + '/' + q(l) : l.stato === 'annullato' ? 'annullata' : 'in attesa';
       const ordine = (l: LavoroQuiz) => ({ in_esecuzione: 0, in_pausa: 1, in_coda: 2, completato: 3, annullato: 4 } as Record<string, number>)[l.stato] ?? 5;
       const righe = [...ls.slice().sort((a, b) => ordine(a) - ordine(b)).map(l => [titoloLavoro(l), stUnita(l)]), ...mancanti.map(id => [unitaPiano.get(id)?.titolo || id, 'senza quiz'])], vista = righe.slice(0, 5);
@@ -249,7 +251,8 @@ const CodaQuizUI = (() => {
       const l = L.reduce((a, b) => (a.prossimoTentativoIl || 0) <= (b.prossimoTentativoIl || 0) ? a : b);
       ripresa = window.setTimeout(() => { void esegui(l); }, Math.max(300, (l.prossimoTentativoIl || 0) - Date.now() + 250));
     }
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) void pianifica(); }, { signal: acFoglio.signal });
+    // 17/12: a schermo spento iPadOS ferma la coda: al ritorno la misura del ritmo riparte, se no la stima conterebbe la pausa
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { ritmo = null; void pianifica(); } }, { signal: acFoglio.signal });
     async function esegui(l: LavoroQuiz): Promise<void> {
       if (occupato) return; occupato = guida = true; CodaQuiz.sveglia('foglio'); let altrove = false;
       try {
@@ -261,10 +264,9 @@ const CodaQuizUI = (() => {
         stato.textContent = IA.paralleli > 1 ? 'Generazione in corso con Claude: ' + IA.paralleli + ' lavori insieme al massimo.' : 'Generazione in corso: il router AI gestisce la quota.';
         const finiti = new Set<string>();   // guardia: mai due prosecuzioni dopo lo stesso lavoro completato
         while (elenco.isConnected) {
-          inizioLotto = Date.now(); fase = 0; faseUnita = ''; attesaFino = 0;
+          fase = 0; faseUnita = ''; attesaFino = 0;
           const soloLavori = (await CodaQuiz.lista(account)).filter(diCoda).map(x => x.id);   // U-087: la corsa del foglio non prende i lavori di altri fogli
           const r = await CodaQuizRunner.avanzaN(account, undefined, { soloLavori, ...(esame ? { passo: (x: string) => { segnaFase(x); void CodaQuiz.lista(account).then(disegnaHud); } } : {}) });
-          if (r.esito === 'checkpoint' || r.esito === 'completato') tempiLotto.push(Date.now() - inizioLotto);
           await disegna();
           if (r.esito === 'checkpoint') { const q = r.lavoro?.rapportoQualita; stato.textContent = 'Checkpoint salvato: ' + (q ? q.pronte + ' pronte · ' + q.daCorreggere + ' da correggere · ' + q.daRivedere + ' da rivedere' : (r.lavoro?.risultati || []).length + ' domande') + '. Continuo…'; continue; }
           if (r.esito === 'completato') { const q = r.lavoro?.rapportoQualita, n = (r.lavoro?.risultati || []).length;
@@ -456,5 +458,11 @@ const CodaQuizUI = (() => {
     (p.querySelector('.audio-stato') as HTMLElement).textContent = testo;
     p.setAttribute('aria-label', testo + '. Tocca per aprire la coda.');
   }
-  return { apri, prosegui };
+  /** 17/12: minuti che restano al ritmo misurato da `r` (ora e pronte all'inizio della misura); 0 = non ancora misurabile
+   *  (servono almeno 2 domande nuove e 1 minuto, se no la prima domanda veloce promette troppo). Pura: la prova il test. */
+  function stima(r: { t: number; p: number } | null, pronte: number, restano: number, ora: number): number {
+    const fatte = r ? pronte - r.p : 0, dt = r ? ora - r.t : 0;
+    return restano > 0 && fatte >= 2 && dt >= 60000 ? Math.max(1, Math.ceil(restano * dt / fatte / 60000)) : 0;
+  }
+  return { apri, prosegui, stima };
 })();
