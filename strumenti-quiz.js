@@ -1660,7 +1660,9 @@ const CodaQuiz = (() => {
             const valide = risultati.length + revisioni.filter(r => r.domanda.daVerificare).length;
             const ultimi = [...cps.slice(l.giroDa || 0), cp].slice(-3), fermo = ultimi.length === 3 && ultimi.every(x => !x.ottenute);
             const pieno = valide >= Math.max(1, totale);
-            const auto = !pieno && fermo && (l.autoGiri || 0) < AUTO_GIRI;
+            const claude = typeof claudeRuntime === 'function' && !!claudeRuntime(), giri = claude ? AUTO_GIRI_CLAUDE : AUTO_GIRI;
+            const fatti = claude && cp.ottenute > 0 ? 0 : (l.autoGiri || 0);
+            const auto = !pieno && fermo && fatti < giri;
             const storiche = pieno || auto ? [...(l.revisioniStoriche || []), ...revisioni.filter(sospesa)] : l.revisioniStoriche;
             if (pieno || auto)
                 for (let i = revisioni.length - 1; i >= 0; i--)
@@ -1668,13 +1670,15 @@ const CodaQuiz = (() => {
                         revisioni.splice(i, 1);
             const pausa = fermo && !pieno && !auto;
             return { ...cambia(l, pieno ? 'completato' : pausa ? 'in_pausa' : 'in_coda', ora), risultati: risultati.slice(0, totale), revisioni, revisioniStoriche: storiche,
-                ...(auto ? { autoGiri: (l.autoGiri || 0) + 1, giroDa: cps.length + 1 } : {}),
+                ...(auto ? { autoGiri: fatti + 1, giroDa: cps.length + 1 } : fatti !== (l.autoGiri || 0) ? { autoGiri: fatti } : {}),
                 rapportoQualita: CodaQuizQualita.rapporto(risultati, revisioni, ora), checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null,
-                ultimoErrore: pausa ? '3 lotti di fila senza domande valide anche dopo ' + AUTO_GIRI + ' giri automatici: «Rigenera» per riprovare con altri modelli'
-                    : auto ? 'Giro automatico ' + ((l.autoGiri || 0) + 1) + ' di ' + AUTO_GIRI + ': rigenero le domande mancanti' : null };
+                ultimoErrore: pausa ? (claude ? (3 + 3 * giri) + ' lotti di fila senza domande nuove: le pagine di quest’unità non ne danno altre. Controlla le pagine o «Rigenera»'
+                    : '3 lotti di fila senza domande valide anche dopo ' + giri + ' giri automatici: «Rigenera» per riprovare con altri modelli')
+                    : auto ? 'Giro automatico ' + (fatti + 1) + ' di ' + giri + ': rigenero le domande mancanti' : null };
         });
     }
     const AUTO_GIRI = 2;
+    const AUTO_GIRI_CLAUDE = 5;
     const sospesa = (r) => r.domanda.motore === 'cervello' && !r.domanda.daVerificare;
     const bocciata = (r) => r.stato === 'da_rivedere' && !r.domanda.daVerificare;
     const valideDi = (risultati, revisioni) => risultati.length + revisioni.filter(r => r.domanda.daVerificare).length;
