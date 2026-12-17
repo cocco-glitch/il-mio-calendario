@@ -230,6 +230,7 @@ giornata_pdf_grande 20 m
 coda_piano_claude 25 m
 creaquiz_pdf_grande 20 m
 strumentiquiz_pdf_grande 20 m
+quizpiano_pdf_grande 20 m
 lezione_dividi 5 m
 uso_registro 12 m
 artefatto_nuvola.mjs 2 c

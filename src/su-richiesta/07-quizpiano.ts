@@ -55,9 +55,9 @@ const QuizPiano = (() => {
     for (const x of t) {
       if (n >= MAX_PAGINE) break;
       passo('Scarico «' + x.nome + '»…');
-      await TestoPdf.con((await Biblioteca.file(x.id)).blob, async d => {
-        for (let i = x.da; i <= Math.min(x.a, d.numPages) && n < MAX_PAGINE; i++, n++) { passo('Leggo pagina ' + i + '…'); out.push('[p. ' + i + '] ' + await TestoPdf.pagina(d, i)); }
-      });
+      // 17/12 allineamento 3: in Claude un PDF oltre 10 MB non arriva dal connettore: le stesse pagine dal testo salvato della stessa versione
+      const b = await pdfOTesto(Biblioteca.file(x.id).then(r => r.blob), Biblioteca.pdfDi(x.id) || x, passo);
+      for (const [i, s] of await pagineDi(b, x.da, Math.min(x.a, x.da + MAX_PAGINE - n - 1), passo)) { out.push('[p. ' + i + '] ' + s); n++; }
     }
     return out.join('\n');
   }
@@ -175,7 +175,8 @@ const QuizPiano = (() => {
       const nota = () => prova(async () => {
         const l = lib(), f = l.pdf.find(x => x.id), k = l.pdf;
         if (!mappa() && f && !misure.has(k)) { misure.set(k, null); await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
-          misure.set(k, await TestoPdf.con((await Biblioteca.file(f.id!)).blob, async d => MappaPagine.daEtichette(await d.getPageLabels() || []))); }
+          // 17/12 allineamento 3: in Claude, oltre 10 MB, le etichette dai blocchi del PDF; senza blocchi restano le pagine del PDF
+          const e = await etichettePdf(Biblioteca.file(f.id!).then(r => r.blob), f); misure.set(k, e && MappaPagine.daEtichette(e)); }
         if (l === lib()) testoNota.textContent = mappa() ? 'Pagine stampate sul libro.' : 'Pagine del PDF (mappa del libro non pronta).';
       });
       const avanti = () => nota().then(() => {
@@ -212,7 +213,7 @@ const QuizPiano = (() => {
       // U-086: aperto dal solo libro, il quiz prende il nome del capitolo (o «Libro, pp. …»), non quello del libro
       const tit = c.generico ? f.titolo : c.t;
       const via = (scrivo: boolean) => () => prova(async () => {
-        const q = Math.min(60, Math.max(1, Math.round(n.valueAsNumber) || 12)), t = (await testo(f.tratti, s => { stato.textContent = s; })).slice(0, IA.gemini ? 120000 : 22000);
+        const q = Math.min(60, Math.max(1, Math.round(n.valueAsNumber) || 12)), t = (await testo(f.tratti, s => { stato.textContent = s; })).slice(0, IA.gemini || IA.claude ? 120000 : 22000);   // 17/12: col piano Claude quanto Gemini (BUDGET_CLAUDE)
         if (!t.replace(/\[p\. \d+\]/g, '').trim()) throw new Error('queste pagine non hanno testo leggibile: fai prima l’OCR dalla Biblioteca');
         fg.chiudi();
         if (scrivo || !IA.unaChiave || Dominio.senzaAI()) { CreaQuiz.leggero({ titolo: tit, testo: t, ...base(f) }); return; }
@@ -229,5 +230,5 @@ const QuizPiano = (() => {
     const lv = c.voce != null ? Stato.prendi<LibroRec>(c.libro || '') : undefined;
     if (lv) prova(async () => { const f = await conMappa(lv, c.voce!).catch((e: unknown) => { console.warn('Quiz dal capitolo', e); return null; }); if (f) conferma(f); else inizio(); }); else inizio();   // mai un foglio vuoto
   }
-  return { tratti, automatica, apri, daLibro, daVoce, perArgomento, interni: { perLivello, daRifare } };
+  return { tratti, automatica, apri, daLibro, daVoce, perArgomento, interni: { perLivello, daRifare, testo } };
 })();
