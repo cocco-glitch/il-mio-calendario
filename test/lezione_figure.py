@@ -4,7 +4,7 @@
   regola sulla struttura del libro, in italiano e in inglese; i rimandi nel testo («Figure 3 shows…») e «Table of contents» non contano;
 - con il PDF sul dispositivo: la pagina diventa un'immagine (lo stesso disegno degli appunti da PDF) che va a Claude in `images`
   solo per la schermata che la contiene (al massimo 2), e il prompt dice quali pagine sono;
-- nella schermata: miniatura della pagina con la didascalia e la pagina stampata; un tocco apre il libro lì;
+- nella schermata: miniatura della pagina con la didascalia e la pagina stampata; un tocco la apre grande (153), «Apri nel libro» porta lì;
 - senza PDF (artefatto, PDF oltre 10 MB, o mai scaricato): nessun download, nessuna immagine, il prompt dice che la figura non si vede
   e la schermata mostra solo la didascalia con il tasto per il libro;
 - 360 px: niente scorrimento orizzontale.
@@ -127,9 +127,12 @@ with sync_playwright() as pw:
     pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'lezione_l5.png'))
     # nessuna figura salvata nel record (si sincronizza su Drive: niente immagini pesanti)
     ok('data:image' not in pg.evaluate("JSON.stringify(Lezione.prendi(Lezione.idDi('lzf-anat', [1,2,3])))"), 'record della lezione senza immagini dentro')
-    pg.locator('.lz-fig').click()
+    # 153 (D2, 17/12): il tocco apre la figura grande sopra la lezione; «Apri nel libro» porta alla pagina
+    pg.locator('.lz-fig').click(); pg.wait_for_selector('.fig-zoom img', timeout=8000)
+    ok(not pg.locator('.pdf-num').count() and pg.locator('.lz').count() == 1, 'tocco sulla miniatura: la figura grande sopra la lezione, nessun lettore')
+    pg.get_by_role('button', name='Apri nel libro').click()
     pg.wait_for_function("() => document.querySelector('.pdf-num') && document.querySelector('.pdf-num').textContent.startsWith('2 / 3')", timeout=8000)
-    ok(True, 'tocco sulla miniatura: il libro si apre alla pagina della figura')
+    ok(not pg.locator('.fig-zoom').count(), '«Apri nel libro»: il libro si apre alla pagina della figura')
     pg.evaluate("() => document.querySelectorAll('.visore').forEach(v => v.via ? v.via() : v.remove())")
 
     # 3. senza PDF sul dispositivo: nessun download, solo testo e didascalia

@@ -81,6 +81,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `quiz-sessione.js` | quizsessione, risultatoquiz, unita |  |
 | `quiz-configura.js` | configuraquiz |  |
 | `pagina-libro.js` | paginalibro | 16/12 R5: l'unica sorgente delle immagini di pagina dei libri (pagina dal PDF locale o dal pezzo in Claude, JPEG, righe, fascia della figura, ritaglio), per la lezione e la foto nei quiz |
+| `figure-libro.js` | figurelibro | 17/12 (153): figure della pagina ritagliate una per una (operator list di pdf.js e didascalia per riga), posto nella lezione, visore con zoom, figure per Claude; usa pagina-libro.js |
 | `quiz-foto.js` | quizfoto | 16/12 R5: foto della pagina citata dopo la risposta (scheda docs/scouting/2026-12-16-foto-nei-quiz.md), al primo uso |
 | `quiz-estrai.js` | quizestrai | 16/12 R5 (spazio in app.js): estrazione delle domande da un quiz HTML della banca, al primo download di una scheda |
 | `quiz-calcolatrice.js` | calcolatrice | v0.72: calcolatrice a tasti del quiz, al primo «Calcolo» |

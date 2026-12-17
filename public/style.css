@@ -1801,3 +1801,20 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .lz-figure { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0 0 12px; } .lz-figure:empty { display: none; }
 .lz-fig { display: grid; gap: 6px; justify-items: start; padding: 8px; text-align: left; font: inherit; font-size: var(--t-1); line-height: 1.35; color: var(--testo); background: var(--sup); border: 1px solid var(--linea); border-radius: var(--r-m); }
 .lz-fig img { width: 100%; max-height: 260px; object-fit: contain; border-radius: var(--r-xs); }
+.lz-testo > .lz-fig { width: 100%; margin: 4px 0 12px; }
+/* 153 (17/12, direzione unslop confermata): la figura del libro grande sopra la lezione. Fondo scuro neutro in ogni tema: l'unica cosa
+   a colori è la figura; la didascalia sotto in testo normale; pulsanti a contorno su una riga a 360 px. */
+.fig-zoom { position: fixed; inset: 0; z-index: var(--z-zoom); display: grid; grid-template-rows: minmax(0, 1fr) auto auto; height: 100dvh;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); background: rgb(17 16 15); color: rgb(240 236 228); }
+.fig-zoom-area { display: grid; place-items: center; min-height: 0; padding: 64px 12px 8px; overflow: hidden; touch-action: none; }
+.fig-zoom-tela { display: grid; place-items: center; min-height: 0; max-width: 100%; max-height: 100%; transform-origin: 0 0; }
+.fig-zoom-tela img { display: block; max-width: 100%; max-height: calc(100dvh - 200px); object-fit: contain; background: rgb(255 255 255); border-radius: var(--r-xs); user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+.fig-zoom-piu { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px; display: flex; gap: 8px; }
+.fig-zoom-b { min-width: 44px; min-height: 44px; padding: 0 14px; font: inherit; font-size: var(--t-2); color: inherit; white-space: nowrap;
+  background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .3); border-radius: var(--r-pillola); }
+.fig-zoom-b:focus-visible { outline: 2px solid rgb(240 236 228); outline-offset: 2px; }
+.fig-zoom-b.largo { font-size: var(--t-1); }
+.fig-zoom-piu .fig-zoom-b { background: rgb(17 16 15 / .88); }   /* sopra la figura ingrandita restano leggibili */
+.fig-zoom-dida { margin: 0; padding: 8px 16px 0; max-height: 28dvh; overflow: auto; font-size: var(--t-1); line-height: 1.45; }
+.fig-zoom-barra { display: flex; gap: 8px; padding: 10px 12px 12px; }
+.fig-zoom-barra .linguetta { display: inline-flex; align-items: center; margin-right: auto; background: transparent; color: inherit; outline: 1px solid rgb(255 255 255 / .3); outline-offset: -1px; }

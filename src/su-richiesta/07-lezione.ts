@@ -85,6 +85,8 @@ const Lezione = (() => {
   };
   const NOMI: Record<LivelloLezione, string> = { breve: 'Semplice', media: 'Medio', dettagliata: 'Dettagliato' };
   const CIT = /\[(pp?)\.\s*([0-9ivxlcdm]+)(?:\s*[-–]\s*([0-9ivxlcdm]+))?\]/gi;
+  /** 153: il corsivo e il grassetto di Claude (*parola*, **parola**) diventano corsivo, mai asterischi a vista. */
+  const em = (s: string) => s.split(/\*{1,2}([^*\n]+?)\*{1,2}/).map((x, i) => i % 2 ? h('em', null, x) : x);
   const paragrafi = (t: string) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
   const etichetta = (l: LibroRec, n: number) => String((l.mappa && l.mappa.tratti.length ? MappaPagine.aStampata(l.mappa, n) : null) ?? n);
   const pagineTesto = (t: PagLz[], max: number) => t.map(p => '[p. ' + p.s + ']\n' + p.testo.replace(/\s+/g, ' ').trim().slice(0, max)).join('\n\n');
@@ -175,11 +177,8 @@ const Lezione = (() => {
   /** R5 (16/12): pagine, immagini e ritagli dei libri sono in pagina-libro.js (una sola sorgente per lezione e quiz). */
   const pl = () => caricaChunk('pagina-libro.js', () => typeof PaginaLibro !== 'undefined');
   const figura = (lib: LibroRec, n: number, soloFigure = false): Promise<string | null> => pl().then(() => PaginaLibro.immagine(lib, n, soloFigure), () => null);
-  /** 19 (voce 128): la fascia della figura sulla pagina. */
-  async function fascia(lib: LibroRec, n: number, dida: string): Promise<[number, number] | null> {
-    await pl(); const q = await PaginaLibro.pagina(lib, n);
-    return q ? PaginaLibro.fascia(await q.doc.getPage(q.n), dida) : null;
-  }
+  /** 153 (17/12): le figure ritagliate una per una, il loro posto e il visore sono in figure-libro.js. */
+  const fl = () => pl().then(() => caricaChunk('figure-libro.js', () => typeof FigureLibro !== 'undefined'));
   function libera(): void {
     if (typeof PaginaLibro !== 'undefined') PaginaLibro.libera();
     if (typeof PdfPezzi !== 'undefined' && !Lettore.ora()) PdfPezzi.chiudi();
@@ -190,6 +189,9 @@ const Lezione = (() => {
     const fig = figureDi(sc, t), lib = Stato.prendi<LibroRec>(lz.fileId);
     if (!lib) return fa('');
     if (IN_ARTEFATTO) {
+      // D3 (153): le figure ritagliate e nominate; senza ritagli, le pagine intere come prima
+      const pc = await fl().then(() => FigureLibro.perClaude(lib, pagDi(sc, t)), () => null);
+      if (pc) return [{ type: 'text', text: fa(pc.nota) }, ...pc.img.map(u => ({ type: 'image_url', image_url: { url: u } }))];
       const altre = pagDi(sc, t).filter(p => !fig.includes(p));
       fig.push(...altre.slice(0, 2 - fig.length));
     }
@@ -334,13 +336,13 @@ const Lezione = (() => {
     return paragrafi(testo).map(par => {
       const p = h('p' + (nuovo ? '.arrivato' : '')); let da = 0;
       for (const x of Array.from(par.matchAll(CIT))) {
-        p.append(par.slice(da, x.index), ' '); da = (x.index || 0) + x[0].length;
+        p.append(...em(par.slice(da, x.index)), ' '); da = (x.index || 0) + x[0].length;
         const c = cv[k++] || { esito: '❓' }, pg = c.a || x[2], et = c.a ? 'p. ' + c.a : (x[3] ? 'pp. ' + x[2] + '-' + x[3] : 'p. ' + x[2]), no = c.esito === '✗' || c.esito === '⚠';
         p.append(ok.has(x[2].toLowerCase()) ? h('button.linguetta' + (no ? '.dubbia' : ''), { type: 'button', onclick: () => apriLibroA(lib, pg),
           'aria-label': no ? 'Controlla sul libro: le parole del paragrafo non sono a pagina ' + pg : 'Apri la pagina ' + pg + ' del libro' }, et + (no ? '?' : ''))
           : h('span.linguetta.dubbia', { title: 'Pagina non trovata tra quelle della lezione' }, et + '?'));
       }
-      p.append(par.slice(da)); return p;
+      p.append(...em(par.slice(da))); return p;
     });
   }
   function frase(c: ReturnType<typeof citazioni>, cv: ReturnType<typeof controllo> = []): string {
@@ -361,14 +363,9 @@ const Lezione = (() => {
     const sez = h('section.lz-dom', { 'aria-label': 'Verifica' }), consiglio = h('p.lz-consiglio', { role: 'status' });
     v.corpo.append(h('div.lz', null, pos, livelli, testo, figs, fonti, mod, sez, h('div.lz-nav', null, indietro, avanti)));
     v.segnale.addEventListener('abort', libera);
-    /** L5: le pagine con figura della schermata, vicino alla spiegazione: miniatura (se il PDF è sul dispositivo), didascalia e pagina;
-     *  un tocco apre il libro lì (nel lettore si ingrandisce). */
-    const figure = (sc: SchermataLezione) => figs.replaceChildren(...figureDi(sc, t).map(p => {
-      const b = h('button.lz-fig', { type: 'button', 'aria-label': 'Apri la pagina ' + p.s + ' del libro: ' + didascalia(p.testo), onclick: () => apriLibroA(lib, p.s) },
-        h('span', null, didascalia(p.testo)), h('span.linguetta', null, 'p. ' + p.s));
-      void figura(lib, p.n).then(async u => { if (!u) return; const f = await fascia(lib, p.n, didascalia(p.testo) || '').catch(() => null); b.prepend(h('img', { src: f ? await PaginaLibro.ritaglia(u, f) : u, alt: '' })); });
-      return b;
-    }));
+    /** 153: le figure della schermata ritagliate una per una: la citata dopo il suo paragrafo, le altre in fondo; il tocco la apre
+     *  grande sopra la lezione. Senza PDF: didascalia e pagina, il tocco apre il libro. */
+    const figure = (sc: SchermataLezione) => void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t)), () => undefined);
     const vai = (d: number) => {
       if (lz.pos + d >= lz.schermate.length) {
         const c = consegna(lz); v.chiudi();   // con la scheda l'avviso (annullabile) lo dà Cattura.salva
@@ -475,7 +472,7 @@ const Lezione = (() => {
         return;
       }
       testo.replaceChildren(h('span.scheletro'), h('span.scheletro'), h('span.scheletro.corto')); fonti.textContent = ''; mod.textContent = 'Wind scrive…'; sez.replaceChildren();
-      ascolta.set(k, x => { if (lz.pos === i && chiave(lz, i) === k) testo.replaceChildren(...paragrafi(x).map(r => h('p', null, r))); });
+      ascolta.set(k, x => { if (lz.pos === i && chiave(lz, i) === k) testo.replaceChildren(...paragrafi(x).map(r => h('p', null, ...em(r)))); });
       genera(lz, t, i).then(() => { ascolta.delete(k); if (lz.pos === i && !v.segnale.aborted) disegna(true); }, e => {
         ascolta.delete(k); if (lz.pos !== i || v.segnale.aborted) return;
         mod.textContent = ''; testo.replaceChildren(h('p', null, 'Wind non è riuscito a scrivere questa spiegazione: ' + errore(e) + '.'),
