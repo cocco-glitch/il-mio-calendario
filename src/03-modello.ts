@@ -166,6 +166,14 @@ const Stato = (() => {
   let gruppo: Map<string, Rec> | null = null;
   const daRitentare = new Map<string, Rec>();
   let riparati = 0;   // U-046: record illeggibili scartati all'avvio
+  // P0-4 audit 17/12: un record con id e tipo validi che riparaRec non sa usare (evento senza date, versione più nuova) resta fuori
+  // dalle viste ma si CONSERVA e si riscrive su Drive e nel backup (esportaTutto). Prima la sync riscriveva dati.json senza di lui.
+  const opachi = new Map<string, Rec>();
+  const opaco = (x: unknown) => {
+    const o = x as Rec;
+    if (!o || typeof o !== 'object' || Array.isArray(o) || typeof o.id !== 'string' || !o.id || o.id.length > 300 || typeof o.type !== 'string' || !o.type || o.type.length > 60) return;
+    const v = opachi.get(o.id); if (!v || (o.updatedAt || 0) > (v.updatedAt || 0)) opachi.set(o.id, o);
+  };
   const TIPI_SERVIZIO = new Set(['notifica']);       // v0.17: lapidi ripulibili dopo 7 giorni
   const lapideScaduta = (r: Rec) => TIPI_SERVIZIO.has(r.type) && (r.updatedAt || 0) < Date.now() - 7 * 86400000;
   const inCorso = new Set<Promise<void>>();         // v0.56.1: scritture IndexedDB non ancora confermate
@@ -268,7 +276,7 @@ const Stato = (() => {
     },
 
     async carica(): Promise<void> {
-      for (const x of await DB.apri()) { const r = riparaRec(x); if (r) rec.set(r.id, r); else riparati++; }
+      for (const x of await DB.apri()) { const r = riparaRec(x); if (r) rec.set(r.id, r); else { riparati++; opaco(x); } }
       ver++;
       // U-004: modifiche rimaste senza conferma all'ultima chiusura → riassorbite (vince la più recente) e riscritte
       try {
@@ -353,7 +361,7 @@ const Stato = (() => {
       const senzaData = (r: Rec) => JSON.stringify({ ...r, updatedAt: 0, acc: 0 });
       for (const x of esterni) {
         const e = riparaRec(x, limite);
-        if (!e) continue;
+        if (!e) { opaco(x); continue; }
         if (e.deleted && lapideScaduta(e) && !rec.has(e.id)) continue;   // v0.17: lapidi vecchie già ripulite
         const mio = rec.get(e.id);
         // v0.48: statistiche per domanda = contatore per dispositivo (si sommano, non vince l'ultimo)
@@ -367,15 +375,18 @@ const Stato = (() => {
       return cambiati.length;
     },
     esporta(): Rec[] { return Array.from(rec.values()); },
+    /** P0-4: come esporta più i record messi da parte (opachi), per ciò che riscrive i dati altrove: Drive e backup. */
+    esportaTutto(): Rec[] { const l = Array.from(rec.values()); for (const [id, o] of opachi) if (!rec.has(id)) l.push(o); return l; },
+    get opachi(): number { let n = 0; for (const id of opachi.keys()) if (!rec.has(id)) n++; return n; },
     /** v0.44: cancella TUTTI i dati locali di questo dispositivo (quelli su Drive restano dove sono). */
     async svuotaLocale(): Promise<void> {
-      daRitentare.clear(); copiaEmergenza(); segnalaNonSalvati();
+      daRitentare.clear(); opachi.clear(); copiaEmergenza(); segnalaNonSalvati();
       const ids = Array.from(rec.keys()); rec.clear(); const p = predefiniti();
       for (const r of p) rec.set(r.id, r);
       ver++; gen++; await DB.rimuovi(ids); await DB.salva(p); notifica();
     },
     /** v0.44: rimuove davvero dal dispositivo (senza lapide) i record indicati. */
-    async togliLocale(ids: string[]): Promise<void> { for (const id of ids) { rec.delete(id); daRitentare.delete(id); } copiaEmergenza(); ver++; gen++; await DB.rimuovi(ids); notifica(); },
+    async togliLocale(ids: string[]): Promise<void> { for (const id of ids) { rec.delete(id); daRitentare.delete(id); opachi.delete(id); } copiaEmergenza(); ver++; gen++; await DB.rimuovi(ids); notifica(); },
   };
 })();
 
