@@ -112,6 +112,11 @@ with sync_playwright() as pw:
         r = pg.evaluate(ALTRO_ID, arg)
         ok('non è nella Biblioteca' not in r[0] and r[1], 'B1 PDF del piano con un altro id (%s): la lezione si apre (%s)' % (nome_c, r))
 
+    # 17/12 (153): le lezioni di B1, chiuse subito, finiscono in sottofondo (con le figure da ritagliare la risposta arriva più tardi)
+    # e ogni loro salvataggio ridisegna il piano: si aspetta che smettano (1,2 s senza salvataggi di lezioni) prima di toccare il ⋯
+    pg.evaluate('''() => { window.__lzUltimo = performance.now(); const o = Stato.salva;
+      Stato.salva = function (r, ...x) { if (r && r.type === 'lezione') window.__lzUltimo = performance.now(); return o.call(this, r, ...x); }; }''')
+    pg.wait_for_function("() => performance.now() - window.__lzUltimo > 1200", timeout=15000)
     # in app, 360 px: ⋯ della riga → «Lezione con Wind» → la lezione si apre sulle pagine dell'unità
     pg.evaluate("() => { document.querySelectorAll('.avviso').forEach(x => x.remove()); vaiStudio('piano', { piano: 'ai-lz' }); }")
     t = pg.locator('button.tendina-btn[aria-label="Azioni: %s"]' % v1['t']).first

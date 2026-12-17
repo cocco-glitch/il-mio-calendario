@@ -22,6 +22,8 @@ env:
   TS_VERSIONE: 5.6.3
   ESBUILD_VERSIONE: 0.28.2   # P1-7 (17/12): minifica app.js in build.mjs; stessa versione di package.json
   PLAYWRIGHT_VERSIONE: 1.63.0
+  REPORTLAB_VERSIONE: 5.0.1
+  PILLOW_VERSIONE: 13.0.0
 
 jobs:
   # 16/12 (l'utente: «le CI ci mettono troppo»): un push su main di un commit già verde sul ramo (workflow_dispatch, stesso SHA)
@@ -102,6 +104,10 @@ jobs:
         with:
           browser: chromium
           versione: ${{ env.PLAYWRIGHT_VERSIONE }}
+
+      - name: Pacchetti Python dei test
+        # 17/12 (153): test/pdf_due_colonne.py genera il PDF di prova a due colonne (figure_ritagliate, figure_allineate)
+        run: python -m pip install reportlab==$REPORTLAB_VERSIONE pillow==$PILLOW_VERSIONE
 
       - name: Rete esterna chiusa (come nel container dove i test sono scritti)
         # proxy che risponde 403 a ogni CONNECT: Chromium dà net::ERR_TUNNEL_CONNECTION_FAILED come in locale

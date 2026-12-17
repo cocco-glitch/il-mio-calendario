@@ -50,6 +50,8 @@ with sync_playwright() as pw:
     ctx = br.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
     ctx.add_init_script(SAMPLE); ctx.add_init_script("try { localStorage.setItem('imc-mascotte', '0'); } catch (e) {}")
     pg = ctx.new_page(); errs = []
+    # 17/12: orologio fisso al mattino. Dopo le ~20 il pianificatore (finestre 08–21) mette la prima voce a domani e C1 («voce L1 di oggi») non ha nulla da trovare
+    pg.clock.install(time='2026-12-17T09:00:00+01:00')
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => IN_ARTEFATTO && typeof Pianificatore !== 'undefined'")
     pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
