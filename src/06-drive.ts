@@ -88,6 +88,8 @@ const Drive = (() => {
   let timerSync = 0;
   let uscito = false;   // U-008: dopo «Esci» niente sincronizzazioni (timer in sospeso, rinnovo silenzioso del token) finché non si riaccede
   let inCorso = false;
+  /** P0-3 audit 17/12: una sync chiesta mentre un'altra è in corso non si scarta: riparte appena quella finisce. */
+  let ancora = false;
   let ponteSubito = false;   // I1 del ponte: «Sincronizza ora» manda subito i dati a Claude, senza aspettare i 10 minuti
   const stato = { sync: 'spento' as StatoSync, messaggio: '', email: '', ultimoSync: 0 };
   const ascoltatori: Array<() => void> = [];
@@ -313,7 +315,8 @@ const Drive = (() => {
   let noto: { firma: string; agg: Map<string, number>; gen: number; email: string } | null = null;
   async function sincronizza(forzaLogin = false): Promise<void> {
     if (IN_ARTEFATTO) { await caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined'); return Artefatto.sincronizza(); }   // F3
-    if (inCorso || uscito) return;
+    if (uscito) return;
+    if (inCorso) { ancora = true; return; }
     if (!navigator.onLine) { cambia('offline', 'Sei offline: le modifiche partiranno appena torna la rete.'); return; }
     inCorso = true;
     cambia('incorso');
@@ -405,7 +408,11 @@ const Drive = (() => {
       if (m === 'NOLOGIN') { serveAccesso = !!stato.email; cambia(stato.email ? 'attesa' : 'spento', stato.email ? 'Tocca per accedere di nuovo a Google.' : ''); }
       else if (m.includes('Failed to fetch') || e.name === 'TimeoutError') cambia('offline', 'Rete assente o Google non raggiungibile.');
       else { cambia('errore', leggibile(e)); Registro.errore('sync', e); }   // intervento 1 (06/12): il guasto vero entra nel registro (non «non collegato» né offline)
-    } finally { inCorso = false; }
+    } finally {
+      inCorso = false;
+      // la modifica arrivata durante il caricamento non è in «miei»: si riparte solo se la sync è andata bene (offline o accesso scaduto riprovano da sé)
+      if (ancora) { ancora = false; if (stato.sync === 'ok') programma(); }
+    }
   }
 
   /** Sync "a breve": dopo una modifica aspetto 3 s per raggruppare. */
