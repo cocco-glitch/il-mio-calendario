@@ -8,10 +8,40 @@ const PianoCrea = (() => {
   const GIORNI = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'], BOZZA = 'imc-bozza-piano';
   const idDaLink = (s: string) => { const m = /[-\w]{25,}/.exec(s); return m ? m[0] : ''; };
   type Blocco = { el: HTMLElement; materia: { el: HTMLElement; value: string }; libro: HTMLSelectElement | null; indice: HTMLTextAreaElement; fonti: HTMLInputElement;
-    programma: HTMLTextAreaElement; usaMappato: () => string | undefined; stato: () => Record<string, unknown>; ripristina: (x: any) => void; };
-  type Bozza = { quando: number; blocchi: any[]; data: string; ore: string; giorni: boolean[]; av: Record<string, any> };
+    programma: HTMLTextAreaElement; usaMappato: () => string | undefined; stato: () => StatoBlocco; ripristina: (x: StatoBlocco) => void; };
+  /** Bozza: materia scelta (m) o nuova (n), libro, indice, fonti, programma e nomi dei file di ogni blocco; poi i campi comuni. */
+  type StatoBlocco = { m: string; n: string; l: string; i: string; f: string; p: string; file: string[] };
+  type Bozza = { quando: number; blocchi: StatoBlocco[]; data: string; ore: string; giorni: boolean[];
+    av: { int?: string; par?: string; ob?: string; da?: string; a?: string; sera?: string; prof?: string; ai?: boolean; gf?: number | null } };
   const leggiBozza = (): Bozza | null => { try { return JSON.parse(localStorage.getItem(BOZZA) || 'null'); } catch (_) { return null; } };
   const viaBozza = () => { try { localStorage.removeItem(BOZZA); } catch (_) { /* privata */ } };
+
+  const STATO: Record<string, string> = { ottimale: 'Ci sta', serrato: 'Stretto', critico: 'Non ci sta' };
+  const oreIt = (x: number) => String(Math.round(x * 10) / 10).replace('.', ',');
+  /** La scala dei gradini (wizard e Ricalcola): ore che servono e che ci sono, cosa toglie ognuno; il consigliato è il primo che ci sta. */
+  function listaScala(sc: ScalaPiano, f: FattibilitaAI, n: number, scegli: (g: number) => void, coda: Node | null, testa = 'Le ore non bastano: scegli cosa togliere'): HTMLElement {
+    const riga = (x: GradinoScala) => { const quota = Math.min(1, x.disponibili / Math.max(0.1, x.ore)), cons = x.g === sc.primo;
+      return h('li', null, h('button.pai-gradino' + (cons ? '.consigliato' : ''), { type: 'button', 'data-stato': x.stato, onclick: () => scegli(x.g) },
+        h('span.pai-g-num', null, String(x.g)),
+        h('span.pai-g-corpo', null,
+          h('span.pai-g-testa', null, h('b', null, x.nome), h('span.pai-g-stato', null, (cons ? 'Consigliato · ' : '') + STATO[x.stato])),
+          h('span.pai-g-barra', { role: 'img', 'aria-label': x.disponibili + ' ore disponibili su ' + x.ore + ' necessarie' }, h('i', { style: { transform: 'scaleX(' + quota.toFixed(3) + ')' } })),
+          h('span.pai-g-ore', null, oreIt(x.ore) + ' h servono · ' + oreIt(x.disponibili) + ' h ci sono'),
+          h('span.pai-g-tolto', null, x.tolto + (x.fuori && x.fuori.length ? ' Fuori: ' + x.fuori.slice(0, 6).join(', ') + (x.fuori.length > 6 ? ' e altre ' + (x.fuori.length - 6) : '') + '.' : '')))));
+    };
+    return h('div.pai-scala', null, h('h3', null, testa),
+      h('p.tenue', null, (n > 1 ? 'Per le ' + n + ' materie insieme servono ' : 'Servono ') + oreIt(sc.gradini[0].ore) + ' h, ne hai ' + oreIt(sc.gradini[0].disponibili) + ' h fino all’esame.'
+        + (f.taglioSera ? ' Le finestre arrivano alle ' + f.taglioSera + ', ma il piano si ferma alle 21:30: puoi studiare fino alle ' + f.taglioSera + ' qui sotto.' : '')
+        + ' Ogni gradino toglie qualcosa in più: il consigliato è il primo che ci sta. Nessuna chiamata AI.'),
+      h('ol.pai-gradini', null, ...sc.gradini.map(riga)), coda);
+  }
+  /** 156: Ricalcola che non ci sta più (AdattaPiano.ricalcola) → la stessa scala in un foglio; il gradino scelto si riapplica al piano.
+   *  `deload`: giorno di ripresa se era un de-load (niente scala: il de-load non si applica); `ore`: da «Ore e livello» (lì restano i rimedi). */
+  function critico(r: { fatt: FattibilitaAI; scala?: ScalaPiano }, deload: string, ore: boolean, scegli: (g: number) => void, altro: () => void): void {
+    if (deload || ore || !r.scala) { avviso((deload ? 'Servirebbe un de-load di 48 h, ma dal ' + deload + ' il piano non regge: niente de-load. ' : 'Il piano non ci sta: ') + r.fatt.rimedi.map(x => x.testo).join(' · '), 12000); return; }
+    const sh = foglio({ titolo: 'Ricalcola il piano', corpo: listaScala(r.scala, r.fatt, 1, g => { sh.chiudi(); scegli(g); },
+      h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: () => { sh.chiudi(); altro(); } }, 'Cambia ore e livello')), 'Da oggi le ore non bastano: scegli cosa togliere') });
+  }
 
   /** `dalLibro`: true = il libro più adatto della Biblioteca; un id = proprio quel libro (dalla scheda del libro). */
   function apri(dalLibro: boolean | string = false): void { void PianiAI.adatta(A => apri0(A, dalLibro)); }
@@ -54,7 +84,7 @@ const PianoCrea = (() => {
           const li = h('li', null, h('span.pai-file-nome', null, f.name), h('span.tenue', null, 'leggo…')); elenco.append(li);
           try { const t = await LettoreFile.testo(f); if (!t) throw new Error('nessun testo trovato');
             programma.value = (programma.value.trim() ? programma.value.trim() + '\n\n' : '') + '## ' + f.name + '\n' + t; li.replaceWith(voceFile(f.name, t.length.toLocaleString('it') + ' caratteri'));
-          } catch (e: any) { li.replaceWith(h('li.pai-file-errore', null, f.name + ': non letto (' + (e && e.message || e) + ')')); }
+          } catch (e) { li.replaceWith(h('li.pai-file-errore', null, f.name + ': non letto (' + (e instanceof Error ? e.message : e) + ')')); }
         }
         if (programma.value.length > 20000) avviso('Il programma supera 20.000 caratteri: il piano usa i primi 20.000. Togli i file che non servono.', 8000);
         programma.dispatchEvent(new Event('input', { bubbles: true }));
@@ -68,7 +98,7 @@ const PianoCrea = (() => {
           libro ? h('details.pai-blk-indice', null, h('summary', null, 'Indice incollato'), indice) : null, fonti,
           programma, h('div.pai-file-barra', null, h('button.btn.neutro', { type: 'button', onclick: () => scegli.click() }, icona('graffetta'), ' Aggiungi file'), h('span.tenue', null, 'PDF, foto, testo o Word')), scegli, elenco),
         usaMappato: () => { const l = libroMappato(libro ? libro.value : '', materia.value); if (!l) return; if (libro) { libro.value = l.id; tab(l); } return indice.value = testoIndiceLibro(l); },
-        stato: () => ({ m: sel()?.value || '', n: nuova()?.value || '', l: libro ? libro.value : '', i: indice.value, f: fonti.value, p: programma.value, file: [...elenco.querySelectorAll('.pai-file-nome')].map(x => x.textContent) }),
+        stato: () => ({ m: sel()?.value || '', n: nuova()?.value || '', l: libro ? libro.value : '', i: indice.value, f: fonti.value, p: programma.value, file: [...elenco.querySelectorAll('.pai-file-nome')].map(x => x.textContent || '') }),
         ripristina: x => { const s = sel(); if (s) { if (![...s.options].some(o => o.value === x.m)) s.append(h('option', { value: x.m }, x.m)); s.value = x.m; nuova().hidden = x.m !== '__nuova__'; } if (nuova()) nuova().value = x.n || '';
           if (libro) { libro.value = x.l; tab(tutti().find(l => l.id === x.l)); } indice.value = x.i || ''; fonti.value = x.f || ''; programma.value = x.p || '';
           elenco.replaceChildren(...(x.file || []).map((n: string) => voceFile(n))); } };
@@ -88,7 +118,7 @@ const PianoCrea = (() => {
       traQuanto.textContent = d && n > 0 ? 'tra ' + plurale(n, 'giorno', 'giorni') + ' · ' + fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }) : ''; };
     const partenza = selettore([['da_zero', 'Da zero'], ['ripasso', 'Ripasso'], ['raffinamento', 'Raffinamento']], 'da_zero');
     const obiettivo = selettore([['1', '1 · Comprensione'], ['2', '2 · Elaborazione'], ['3', '3 · Applicazione'], ['4', '4 · Transfer']], '4');
-    const giorni = [1, 2, 3, 4, 5, 6, 0].map(g => { const c = h('input', { type: 'checkbox', checked: g !== 0, 'aria-label': GIORNI[g] }) as HTMLInputElement; (c as any)._g = g; return c; });
+    const giorni = [1, 2, 3, 4, 5, 6, 0].map(g => { const c = h('input', { type: 'checkbox', checked: g !== 0, 'aria-label': GIORNI[g], 'data-g': String(g) }) as HTMLInputElement; return c; });
     const oraDa = h('input', { type: 'time', value: '15:00' }) as HTMLInputElement, oraA = h('input', { type: 'time', value: '19:00' }) as HTMLInputElement;
     const sera = PianiAI.sceltaSera(oraA, false);   // U-186: limite serale detto sotto «Alle»
     // l'intensità si deduce dalle ore (il più basso che le contiene); si cambia in «Avanzate»
@@ -122,7 +152,7 @@ const PianoCrea = (() => {
       return {
         materiaCodice: m, archetipo: Dominio.archetipoMateria(m), sorgentiDriveIds: b.fonti.value.split(/[,\s]+/).map(idDaLink).filter(Boolean),
         dataTarget: data.value, livelloPartenza: partenza.value as LivelloPartenzaAI, livelloObiettivo: (+obiettivo.value || 4) as 1 | 2 | 3 | 4,
-        finestreSettimanali: giorni.filter(c => c.checked).map(c => ({ giornoSettimana: (c as any)._g, oraInizio: oraDa.value || '15:00', oraFine: oraA.value || '19:00' })),
+        finestreSettimanali: giorni.filter(c => c.checked).map(c => ({ giornoSettimana: +c.dataset.g!, oraInizio: oraDa.value || '15:00', oraFine: oraA.value || '19:00' })),
         maxOreGiorno: parseFloat(oreMax.value) || 3, ...(giorniFinale != null ? { giorniFinale } : {}),
         ...(profondita.value ? { profonditaIndice: +profondita.value as 1 | 2 | 3 } : {}),
         ...(b.programma.value.trim() ? { programma: b.programma.value.trim().slice(0, 20000) } : {}),
@@ -140,26 +170,11 @@ const PianoCrea = (() => {
       return v;
     };
     const dipDi = (b: Blocco, v: VincoliPianoAI, pid?: string, solo = false) => ({ ...PianiAI.dipendenze({ usaAI: usaAI.checked, testoIndice: b.indice.value, materia: nomeMateria(v.materiaCodice), titolo: PianiAI.titolo(v.materiaCodice, v.dataTarget), pid }), soloStima: solo });
-    const STATO: Record<string, string> = { ottimale: 'Ci sta', serrato: 'Stretto', critico: 'Non ci sta' };
 
     // ---------- la scala dei gradini (il momento del wizard): ore necessarie contro disponibili, cosa toglie ognuno ----------
     function mostraScala(sh: { chiudi: () => void }, sc: ScalaPiano, f: FattibilitaAI, n: number): void {
       svuota(esito);
-      const riga = (x: GradinoScala) => { const quota = Math.min(1, x.disponibili / Math.max(0.1, x.ore)), cons = x.g === sc.primo;
-        return h('li', null, h('button.pai-gradino' + (cons ? '.consigliato' : ''), { type: 'button', 'data-stato': x.stato, onclick: () => void crea(sh, x.g) },
-          h('span.pai-g-num', null, String(x.g)),
-          h('span.pai-g-corpo', null,
-            h('span.pai-g-testa', null, h('b', null, x.nome), h('span.pai-g-stato', null, (cons ? 'Consigliato · ' : '') + STATO[x.stato])),
-            h('span.pai-g-barra', { role: 'img', 'aria-label': x.disponibili + ' ore disponibili su ' + x.ore + ' necessarie' }, h('i', { style: { transform: 'scaleX(' + quota.toFixed(3) + ')' } })),
-            h('span.pai-g-ore', null, oreIt(x.ore) + ' h servono · ' + oreIt(x.disponibili) + ' h ci sono'),
-            h('span.pai-g-tolto', null, x.tolto + (x.fuori && x.fuori.length ? ' Fuori: ' + x.fuori.slice(0, 6).join(', ') + (x.fuori.length > 6 ? ' e altre ' + (x.fuori.length - 6) : '') + '.' : '')))));
-      };
-      esito.append(h('div.pai-scala', null,
-        h('h3', null, 'Le ore non bastano: scegli cosa togliere'),
-        h('p.tenue', null, (n > 1 ? 'Per le ' + n + ' materie insieme servono ' : 'Servono ') + oreIt(sc.gradini[0].ore) + ' h, ne hai ' + oreIt(sc.gradini[0].disponibili) + ' h fino all’esame.'
-          + (f.taglioSera ? ' Le finestre arrivano alle ' + f.taglioSera + ', ma il piano si ferma alle 21:30: puoi studiare fino alle ' + f.taglioSera + ' qui sotto.' : '')
-          + ' Ogni gradino toglie qualcosa in più: il consigliato è il primo che ci sta. Nessuna chiamata AI.'),
-        h('ol.pai-gradini', null, ...sc.gradini.map(riga)),
+      esito.append(listaScala(sc, f, n, g => void crea(sh, g),
         f.rimedi.length ? h('details.pai-rimedi', { open: !!f.taglioSera }, h('summary', null, 'Oppure allunga il tempo'), ...f.rimedi.map(r => h('button.btn.neutro', { type: 'button', onclick: () => {
           if (r.livelloObiettivo) obiettivo.value = String(r.livelloObiettivo);
           if (r.maxOreGiorno) { oreMax.value = String(r.maxOreGiorno); oreMax.dispatchEvent(new Event('input', { bubbles: true })); }
@@ -171,7 +186,6 @@ const PianoCrea = (() => {
         } }, r.testo))) : null));
       esito.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
-    const oreIt = (x: number) => String(Math.round(x * 10) / 10).replace('.', ',');
     /** Scale delle materie sommate gradino per gradino: lo stato è il peggiore, il consigliato il primo in cui ci stanno tutte. */
     const somma = (sc: ScalaPiano[], nomi: string[]): ScalaPiano => {
       const peso: Record<string, number> = { ottimale: 0, serrato: 1, critico: 2 }, st = ['ottimale', 'serrato', 'critico'] as StatoFattibilita[];
@@ -243,7 +257,7 @@ const PianoCrea = (() => {
     };
 
     const stimaAI = h('div.tenue.piccolo', null, senza ? 'Modalità 100% senza AI: mappa dall’indice locale, 0 token' : 'Con l’AI: circa 3.200 token per blocco, 1–3 chiamate. L’indice resta la mappa; se l’AI non risponde si usa l’indice locale, 0 token.');
-    const giorniEl = h('div.pai-giorni', { role: 'group', 'aria-label': 'Giorni di studio' }, ...giorni.map(c => h('label', null, c, h('span', null, GIORNI[(c as any)._g]))));
+    const giorniEl = h('div.pai-giorni', { role: 'group', 'aria-label': 'Giorni di studio' }, ...giorni.map(c => h('label', null, c, h('span', null, GIORNI[+c.dataset.g!]))));
     const bozza0 = leggiBozza();
     const barraBozza = bozza0 && bozza0.blocchi && bozza0.blocchi.length ? h('div.pai-bozza', null,
       h('span', null, 'Bozza del ' + fmt(new Date(bozza0.quando), { day: 'numeric', month: 'short' }) + ', ' + new Date(bozza0.quando).toTimeString().slice(0, 5)
@@ -312,5 +326,5 @@ const PianoCrea = (() => {
       + (p.vincoliAI.personalizzata ? ' · Personalizzata, parametri L' : ' · L') + (p.livelloIntensita || '?') + (p.avvisiBio ? ' · ' + p.avvisiBio.join(' ') : '') + testoProg, lett ? 14000 : 9000);
   }
 
-  return { apri };
+  return { apri, critico };
 })();

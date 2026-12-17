@@ -71,7 +71,7 @@ with sync_playwright() as p:
         if attesa == 'fine': ok(any(21 * 60 + 30 < f <= 22 * 60 + 59 for _, f, _ in s), 'B: c\'è almeno un giorno che finisce fra 21:30 e 22:59 (notifica alla fine)')
         if attesa == 'fisso': ok(all(t == 21 * 60 + 30 for _, _, t in s), 'C: chi studia di giorno riceve il ripasso alle 21:30 come prima')
 
-    # D) avviso del ricalcolo critico con l'azione «⚙ Ore e livello»
+    # D) ricalcolo critico: 156, la scala dei gradini in un foglio, con «Cambia ore e livello» (prima l'avviso con «⚙ Ore e livello»)
     pg.evaluate(PULISCI)
     r = pg.evaluate(CREA, ['ai-crit', '15:00', '19:00', None, 4, 6, 20])
     ok(r.get('ok'), 'D: piano creato (%s)' % r)
@@ -79,10 +79,10 @@ with sync_playwright() as p:
         # da oggi regge solo con 4 h: con 0,5 h al giorno il ricalcolo è critico
         pg.evaluate("""async () => { await caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined');
           const p = Studio.pkPiani().find(x => x.id === 'ai-crit'); p.vincoliAI = { ...p.vincoliAI, maxOreGiorno: 0.5 }; await AdattaPiano.ricalcola(p); }""")
-        av = pg.locator('.avviso', has_text='critico')
-        ok(av.count() == 1, 'D: «Ricalcola da oggi» critico mostra l\'avviso con i rimedi (%d)' % av.count())
-        bt = av.get_by_role('button', name='Ore e livello')
-        ok(bt.count() == 1, 'D: l\'avviso ha il pulsante «⚙ Ore e livello»')
+        pg.wait_for_selector('.foglio .pai-scala', timeout=10000)
+        ok(pg.locator('.foglio .pai-gradino').count() == 7, 'D: «Ricalcola da oggi» critico mostra la scala dei gradini (%d)' % pg.locator('.foglio .pai-gradino').count())
+        bt = pg.locator('.foglio button', has_text='Cambia ore e livello')
+        ok(bt.count() == 1, 'D: il foglio della scala ha «Cambia ore e livello»')
         if bt.count():
             if '--foto' in sys.argv:
                 pg.wait_for_function("() => [...document.querySelectorAll('.avviso')].every(x => getComputedStyle(x).opacity === '1')")
@@ -93,8 +93,8 @@ with sync_playwright() as p:
             # dal foglio stesso: ore a 0,5 e «Ricalcola» → critico, avviso senza pulsante (niente secondo foglio sopra il primo)
             pg.locator('.foglio input[aria-label="Ore massime al giorno"]').fill('0.5')
             pg.locator('.foglio-testa button.forte', has_text='Ricalcola').click()
-            pg.wait_for_function("() => [...document.querySelectorAll('.avviso')].some(x => /critico/.test(x.textContent))", timeout=10000)
-            ok(pg.locator('.avviso', has_text='critico').get_by_role('button').count() == 0 and pg.locator('.foglio').count() == 1,
+            pg.wait_for_function("() => [...document.querySelectorAll('.avviso')].some(x => /non ci sta/.test(x.textContent))", timeout=10000)
+            ok(pg.locator('.avviso', has_text='non ci sta').get_by_role('button').count() == 0 and pg.locator('.foglio').count() == 1,
                'D: dal foglio «⚙ Ore e livello» l\'avviso critico non ripropone il foglio (resta aperto quello)')
             largo = pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth")
             ok(largo, 'D: niente scorrimento orizzontale a 360 px')

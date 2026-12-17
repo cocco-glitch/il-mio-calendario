@@ -54,13 +54,15 @@ const AdattaPiano = (() => {
     if (dlo) for (const { v, g } of voci(p)) if (v.isRipassoFSRS && g.data >= oggiV && g.data < oggi) s.fatti[v.uid + '~' + (/R\d+$/.exec(v.k) || [''])[0]] = { data: g.data, quota: 1 };
     // D19 (allineamento A): il ricalcolo usa il profilo di studio attuale, non quello salvato nel piano alla creazione
     const v = vb.livelloIntensita ? { ...vb, profiloBio: PianiAI.profiloSalvato() || vb.profiloBio, livelloIntensita: v0 ? vb.livelloIntensita : Pianificatore.livelloEffettivo(p, oggi) } : vb;
-    const unita = (p.unita || []).map(u => ({ ...u, minutiBase: Math.round(u.minutiBase * s.ritmo) }));
+    const tutte = (p.unita || []).concat(p.unitaFuori || []), unita = tutte.map(u => ({ ...u, minutiBase: Math.round(u.minutiBase * s.ritmo) }));   // 156: le unità fuori (G6) tornano se c'è tempo
     const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita, pid: p.id, titolo: p.titolo }), fatti: s.fatti, rev, ...(dlo ? { oggi, adesso: undefined } : {}) });
     if (dl && !dl.vivo()) return false;
     const gm = oggi.slice(8, 10) + '/' + oggi.slice(5, 7);
-    if (!r.piano) { avviso((dlo ? '🛌 Servirebbe un de-load di 48 h, ma dal ' + gm + ' il piano non regge: niente de-load. ' : '⛔ Da oggi il piano è critico: ') + r.fatt.rimedi.map(x => x.testo).join(' · '), 12000, undefined, v0 ? undefined : [{ testo: '⚙ Ore e livello', fn: () => modifica(p) }]); return false; }   // allineamento U-186: i rimedi si applicano lì (dal foglio stesso no: resta aperto)
+    // 156: al posto di «⛔ critico» la scala dei gradini del wizard (piano-crea.js); il gradino scelto si riapplica (vincoliAI.gradino)
+    if (!r.piano) { void caricaChunk('piano-crea.js', () => typeof PianoCrea !== 'undefined').then(() => PianoCrea.critico(r, dlo ? gm : '', !!v0, g => { p.vincoliAI.gradino = g; void ricalcola(p); }, () => modifica(p))); return false; }
     const n = r.piano;
-    n.unita = p.unita; n.rev = rev; n.vincoliAI = v === vb ? vb : { ...vb, profiloBio: v.profiloBio }; if (s.ritmo !== 1) n.ritmo = s.ritmo;
+    n.unita = n.gradino ? tutte.filter(u => n.unita.some(x => x.uid === u.uid)) : p.unita; n.rev = rev;
+    if (n.unitaFuori) n.unitaFuori = tutte.filter(u => !n.unita.includes(u));   // senza il ritmo: non si moltiplica a ogni ricalcolo n.vincoliAI = v === vb ? vb : { ...vb, profiloBio: v.profiloBio }; if (s.ritmo !== 1) n.ritmo = s.ritmo;
     conAvvisi(n);
     if (p.deload && !v0) n.deload = p.deload;
     if (p.avvisiCopertura) n.avvisiCopertura = p.avvisiCopertura;
