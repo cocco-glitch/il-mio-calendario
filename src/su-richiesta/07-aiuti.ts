@@ -134,7 +134,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-17', 'In Claude «Prepara la giornata» usa il tuo piano Claude, senza chiave, e i PDF grandi.', ['giornata']],
+    ['2026-12-17', 'In Claude «Prepara la giornata» e Crea: il tuo piano Claude, senza chiave, e i PDF grandi.', ['giornata', 'crea']],
     ['2026-12-17', 'Crea piano usa l’indice della Biblioteca; Mese: titoli con «…».', ['paiavanzate']],
     ['2026-12-17', 'I miei dati: «Copie automatiche», una al giorno anche senza Drive.', ['copie']],
     ['2026-12-17', 'Piano: ogni voce propone il suo passo (prova a freddo anche in Adesso, mappa, carte, quiz).', ['pianoazioni']],

@@ -41,6 +41,9 @@ function caricaFontiStudio(): Promise<void> {
   return Promise.all([caricaChunk('fonti-studio.js', () => typeof FontiStudioUI !== 'undefined'), caricaChunk('mappa-libro.js', () => typeof MappaLibro !== 'undefined')]).then(() => undefined);
 }
 function caricaFontiDrive():Promise<void>{return caricaChunk('fonti-drive.js',()=>typeof FontiStudioDrive!=='undefined');}
+/** 17/12: pagine ('eol') di un PDF di Drive che non arriva (in Claude il connettore si ferma a 10 MB) dal testo salvato della stessa versione;
+ *  senza testo spiega cosa fare (FontiStudioDrive.alPosto). Un solo punto per coda, Crea quiz e strumenti. */
+async function testoAlPosto(id:string,nome:string,e:unknown):Promise<string[]>{await caricaFontiDrive();return FontiStudioDrive.alPosto({id,nome},e);}
 /** 16/12 intervento 13: la padronanza (motore-studio.js) apre la lezione sul concetto debole senza nominare il chunk della lezione. */
 /** Un solo caricatore della lezione per gli ingressi fuori dal suo chunk (padronanza nel motore, voce del piano): per nome, così il motore non nomina Lezione. */
 /** 16/12 notte: «Prepara la giornata» (chunk giornata.js). */

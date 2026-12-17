@@ -149,7 +149,7 @@ const CodaQuizRunner = (() => {
     try { b = await v.scarica(); }
     catch (e) {
       await caricaFontiDrive();
-      const pagine = (await FontiStudioDrive.alPosto(v.pdf, e)).map((t, i) => ({ n: i + 1, testo: t.replace(/\n/g, ' ').slice(0, -1) }));
+      const pagine = (await FontiStudioDrive.alPosto(v.pdf, e)).map((t, i) => ({ n: i + 1, testo: TestoPdf.spaziDaEol(t) }));
       return { id: v.id, nome, versione: 'sha256:' + sha256Hex(pagine.map(x => x.testo).join('\n')), pagine };
     }
     return estraiPdf(new File([b], nome, { type: 'application/pdf' }), v.id);

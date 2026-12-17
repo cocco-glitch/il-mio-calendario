@@ -92,5 +92,7 @@ const TestoPdf = (() => {
     if (chiave) await inCache(chiave, modo, pagine);
     return pagine;
   }
-  return { apri, chiudi, con, elementi, contenuto, pagina, formatta, righe, tutte, daCache, inCache, CACHE };
+  /** 17/12: testo 'eol' (salvato su Drive) → 'spazi' esatto: ogni elemento ha dopo di sé uno spazio o un a capo, 'spazi' li unisce con uno spazio. */
+  const spaziDaEol = (t: string): string => t.replace(/\n/g, ' ').slice(0, -1);
+  return { apri, chiudi, con, elementi, contenuto, pagina, formatta, righe, tutte, daCache, inCache, CACHE, spaziDaEol };
 })();

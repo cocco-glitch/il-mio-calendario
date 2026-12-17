@@ -52,13 +52,18 @@ const CreaQuiz = (() => {
     try {
       if (f.mimeType === 'application/pdf') {
         passo('Leggo «' + f.name + '»…');
-        const grezze: { i: number; t: string }[] = [];
-        await TestoPdf.con(await Drive.scaricaBlob(f.id), async doc => {   // blocco 1: prima il documento non veniva mai chiuso
-          for (let i = 1; i <= Math.min(doc.numPages, 700); i++) {
-            if (i % 25 === 0) passo('Leggo «' + f.name + '» · pagina ' + i + '/' + doc.numPages);
-            grezze.push({ i, t: (await TestoPdf.pagina(doc, i, 'eol')).replace(/[ \t]+/g, ' ').trim() });
-          }
-        });
+        const grezze: { i: number; t: string }[] = [], pulisci = (t: string) => t.replace(/[ \t]+/g, ' ').trim();
+        try {
+          await TestoPdf.con(await Drive.scaricaBlob(f.id), async doc => {   // blocco 1: prima il documento non veniva mai chiuso
+            for (let i = 1; i <= Math.min(doc.numPages, 700); i++) {
+              if (i % 25 === 0) passo('Leggo «' + f.name + '» · pagina ' + i + '/' + doc.numPages);
+              grezze.push({ i, t: pulisci(await TestoPdf.pagina(doc, i, 'eol')) });
+            }
+          });
+        } catch (e) {   // 17/12: in Claude un PDF oltre 10 MB non arriva: il testo salvato, nello stesso formato 'eol'
+          grezze.length = 0; passo('Leggo «' + f.name + '» dal testo salvato…');
+          (await testoAlPosto(f.id, f.name, e)).slice(0, 700).forEach((t, k) => grezze.push({ i: k + 1, t: pulisci(t) }));
+        }
         // v0.44 locale: via intestazioni/piè di pagina ripetuti e righe spezzate (meno token), radici e sinonimi per trovare le pagine
         const pulite = Locale.pulisciPagine(grezze.map(x => x.t)), rad = Locale.espandi(chiavi).map(Locale.radice);
         const pag: { i: number; t: string; s: number }[] = [];
@@ -221,24 +226,27 @@ const CreaQuiz = (() => {
     const aggiorna = () => { stima.textContent = testo.value.length + ' caratteri · circa ' + Math.ceil(testo.value.length / 4) + ' token di fonte'; };
     testo.addEventListener('input', aggiorna); aggiorna();
     let occupato = false;
-    const estrai = async (nome: string, apri: () => Promise<Blob>) => {
+    /** `alPosto` (17/12, PDF di Drive): se il PDF non arriva (in Claude oltre 10 MB) le pagine vengono dal testo salvato, senza OCR. */
+    const estrai = async (nome: string, apri: () => Promise<Blob>, alPosto?: (e: unknown) => Promise<string[]>) => {
       if (occupato) return false;
       occupato = true;
       try {
-        const doc = await TestoPdf.apri(await apri());
+        let doc: Awaited<ReturnType<typeof TestoPdf.apri>> | null = null, salvate: string[] = [];
+        try { doc = await TestoPdf.apri(await apri()); } catch (e) { if (!alPosto) throw e; salvate = await alPosto(e); }
+        const nPag = doc ? doc.numPages : salvate.length;
         try {
           const pagine = new Set<number>();
-          for (const parte of /^\s*tutte\s*$/i.test(intervalli.value) ? ['1-' + doc.numPages] : intervalli.value.split(',')) {
+          for (const parte of /^\s*tutte\s*$/i.test(intervalli.value) ? ['1-' + nPag] : intervalli.value.split(',')) {
             const m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(parte);
             const a = Number(m?.[1]), b = Number(m?.[2] || a);
-            if (!m || a < 1 || b < a || b > doc.numPages) throw new Error('Scegli pagine PDF tra 1 e ' + doc.numPages + '.');
+            if (!m || a < 1 || b < a || b > nPag) throw new Error('Scegli pagine PDF tra 1 e ' + nPag + '.');
             for (let i = a; i <= b; i++) pagine.add(i);
           }
           const brani: string[] = [], lacune: number[] = [];
           for (const i of pagine) {
             stato.textContent = 'Lettura pagina ' + i;
-            let t = (await TestoPdf.pagina(doc, i, 'spazi')).trim();
-            if (t.replace(/\s/g, '').length < 25) {
+            let t = (doc ? await TestoPdf.pagina(doc, i, 'spazi') : TestoPdf.spaziDaEol(salvate[i - 1])).trim();
+            if (doc && t.replace(/\s/g, '').length < 25) {
               const pagina = await doc.getPage(i);   // solo per l'OCR locale della pagina scansionata
               const Detector = (window as Window & { TextDetector?: new () => { detect(c: HTMLCanvasElement): Promise<{ rawValue: string }[]> } }).TextDetector;
               if (Detector) {
@@ -264,7 +272,7 @@ const CreaQuiz = (() => {
       } catch (e) { stato.textContent = e instanceof Error ? e.message : 'PDF illeggibile.'; return false; }
       finally { occupato = false; }
     };
-    const drive = (id: string, nome: string) => estrai(nome, () => Drive.scaricaBlob(id));
+    const drive = (id: string, nome: string) => estrai(nome, () => Drive.scaricaBlob(id), e => testoAlPosto(id, nome, e));
     const tanti = async (fs: { n: string; b: () => Promise<Blob> }[]) => { let ok = 0; for (const f of fs) if (await estrai(f.n, f.b)) ok++; if (fs.length > 1) stato.textContent = 'PDF letti: ' + ok + ' di ' + fs.length + (ok < fs.length ? ' (gli altri: pagine fuori dal file o illeggibili)' : ''); };
     const daLibro = async () => {
       await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
