@@ -111,6 +111,8 @@ const MenuLungo = {
     // 17/12 (scheda 2026-12-17-ordine-strumenti-nel-piano.md, blocco A): ogni livello del piano AI apre per primo il suo strumento.
     // L1 prova a freddo → lezione; L2 mappa da costruire → carte; L3/L4 quiz del livello → mappa a memoria; ripasso carte → quiz → mappa.
     const L = t || !v.livelloCognitivo ? -1 : v.isRipassoFSRS ? 0 : v.livelloCognitivo, mu = L < 0 ? undefined : mappaUnita(p, v);
+    // 156: piano nato da G2 in su = solo lezione e quiz; mappe, flashcard e appunti restano nei loro posti (Studio, Appunti), non qui
+    const solo = !!p.vincoliAI?.taglio?.strumenti, tieni = (x: VoceLungo | null) => !!x && !(solo && /^(Mappa|Costruisci|Ricostruisci|Flashcard|Appunto|Nuovo appunto)/.test(x.t));
     return [
       L === 1 && !Freddo.rec(v.k) ? { t: 'Prova a freddo', sotto: 'prima di leggere: 5 domande, non conta', ic: 'bersaglio', f: () => void freddoPiano(p, v) } : null,
       t ? { t: 'Studia', sotto: 'le pagine di ' + et, ic: 'libri', f: () => conFontiStudio(() => FontiStudioUI.daVoce(v)) } : null,
@@ -125,7 +127,7 @@ const MenuLungo = {
       mz.length ? { t: 'Flashcard dello step', sotto: plurale(Carte.conta(mz.map(m => m.id)).totale, 'carta', 'carte'), ic: 'carte', f: () => vaiStudio('carte') } : null,
       ap.length ? { t: 'Appunto: ' + (ap[0].titolo || et), ic: 'documento', f: () => apriAppunto(ap[0]) }
         : { t: 'Nuovo appunto su ' + et, ic: 'piu', f: () => apriAppunto(undefined, t ? { sub: k } : { titolo: v.t }) },
-    ].filter(Boolean) as VoceLungo[];
+    ].filter(tieni) as VoceLungo[];
   },
   /** U-073 I4: varianti del quiz di una scheda (tocco prolungato su «Inizia il quiz» e ⋯ accanto); `prima` salva e chiude il foglio. */
   scheda(pk: PkStep, m: string, micro: string, s: SchedaS, prima: () => void): VoceLungo[] {
