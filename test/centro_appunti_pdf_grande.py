@@ -141,5 +141,5 @@ with sync_playwright() as pw:
     br.close()
 
 srv.shutdown()
-print('\n%d controlli falliti' % len(err) if err else '\nTutto verde')
+print('\n%d controlli falliti' % len(err) if err else '\nTUTTO OK')
 raise SystemExit(1 if err else 0)
