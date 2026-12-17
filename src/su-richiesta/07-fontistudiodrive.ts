@@ -72,9 +72,9 @@ const FontiStudioDrive=(()=>{
   const nomeParte=(f:{id:string;modificato:string},i:number)=>prefisso(f)+(i?'.p'+(i+1):'')+'.json';
   /** Voci (pagine del libro, o record per il Ponte) → parti di al più PARTE byte (UTF-8 del JSON); una voce più grande di PARTE resta
    *  da sola nella sua parte. Unico divisore per tutto ciò che l'artefatto legge col connettore (≤ 10 MB per file). */
-  function dividi<T>(voci:T[]):{da:number;voci:T[]}[]{
+  function dividi<T>(voci:T[],max=PARTE):{da:number;voci:T[]}[]{
     const out:{da:number;voci:T[]}[]=[],enc=new TextEncoder();let cur:T[]=[],da=0,peso=200;
-    voci.forEach((p,i)=>{const b=enc.encode(JSON.stringify(p)).length+1;if(cur.length&&peso+b>PARTE){out.push({da,voci:cur});cur=[];da=i;peso=200;}cur.push(p);peso+=b;});
+    voci.forEach((p,i)=>{const b=enc.encode(JSON.stringify(p)).length+1;if(cur.length&&peso+b>max){out.push({da,voci:cur});cur=[];da=i;peso=200;}cur.push(p);peso+=b;});
     out.push({da,voci:cur});return out;
   }
   /** Testo già salvato su Drive per questa versione del PDF, o null (manca una parte, formato diverso, Drive non raggiungibile). */

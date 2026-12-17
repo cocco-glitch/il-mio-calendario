@@ -22,11 +22,12 @@ const codice = ['07-fontistudiodrive.ts', '07-ponte.ts', '07-riepilogo.ts'].map(
 // ---------- Drive finto, in comune: file con cartella, versione (modifiedTime) e contenuto; la ricerca per prefisso del nome come Drive v3 ----------
 let files = [], prossimo = 1, orologio = Date.parse('2026-12-15T16:00:00Z'), scaricati = 0;
 const scritto = () => new Date(orologio++).toISOString();
-let creaRifiuta = false, scopeVero = false;   // scopeVero: la PWA (drive.file) non può modificare i file creati dal connettore di Claude
+let creaRifiuta = false, scopeVero = false, limiteInput = 0;   // limiteInput: il connettore vero rifiuta un input troppo grande (iPad, 17/12)   // scopeVero: la PWA (drive.file) non può modificare i file creati dal connettore di Claude
 /** Il connettore di Claude: solo create_file (parte 3). Crea, non riscrive. */
 const artefattoFinto = conta => ({ async strumento(nome, x) {
   vero(nome === 'create_file' && x.contentMimeType === 'application/json' && x.disableConversionToGoogleType === true, 'create_file: ' + nome);
   if (creaRifiuta) throw new Error('Accesso a Google Drive non concesso a questa pagina');
+  if (limiteInput && Buffer.byteLength(JSON.stringify(x)) > limiteInput) { conta.troppo = (conta.troppo || 0) + 1; throw new Error('Drive ha rifiutato la richiesta: tool input is too large or too deeply nested'); }
   vero(!files.some(f => f.name === x.title && f.parent === x.parentId), 'create_file non riscrive: ' + x.title);
   conta.create.push(x.title); files.push({ id: 'f' + prossimo++, name: x.title, parent: x.parentId, mimeType: 'application/json', testo: x.textContent, modifiedTime: scritto(), altrui: true }); return { payload: {} };
 } });
@@ -283,11 +284,12 @@ await t('C5 una lezione fatta in Claude arriva nella PWA intera (schermate e ris
   a.salva(lz); eq(await a.P.versoPwa(dopo(3)), 1); await p.P.forse(dopo(10));
   eq(p.stato.get('lz-abc'), lz);
 });
-await t('C7 ~20 MB cambiati in Claude → 3 file ≤ 9 MB (seconda e terza prima, la prima per ultima); la PWA li unisce tutti, in ordine', async () => {
+await t('C7 ~20 MB cambiati in Claude → file ≤ 1 MB (17/12: il connettore vero rifiuta input grandi; la prima parte per ultima); la PWA li unisce tutti, in ordine', async () => {
   const { p, a } = await coppia(); const molti = Array.from({ length: 40 }, (_, i) => ({ ...grande(i, 500), updatedAt: dopo(2) }));
   molti.forEach(r => a.salva(r)); eq(await a.P.versoPwa(dopo(3)), 40);
-  eq(a.conta.create.map(x => x.replace(/^claude\.[\w-]+\./, '')), ['p2.json', 'p3.json', 'p1.json']);
-  vero(claudeF().every(f => Buffer.byteLength(f.testo) <= 9e6), 'byte per parte');
+  const nomi = a.conta.create.map(x => x.replace(/^claude\.[\w-]+\./, '')), n = nomi.length;
+  vero(n >= 20, 'parti: ' + n); eq(nomi, [...Array.from({ length: n - 1 }, (_, i) => 'p' + (i + 2) + '.json'), 'p1.json']);
+  vero(claudeF().every(f => Buffer.byteLength(f.testo) <= 1 << 20), 'byte per parte');
   await p.P.forse(dopo(10)); eq(molti.every(r => p.stato.get(r.id) && p.stato.get(r.id).testo === r.testo), true); eq(claudeF().filter(f => f.parent === 'cart-ponte').length, 0);
 });
 await t('C6 artefatto senza dati della PWA su Drive: niente scritto, errore spiegato; connettore che rifiuta: errore, l\'invio si ripete dopo', async () => {
@@ -332,6 +334,24 @@ await t('C10 invio fallito senza tocco: l\'esito resta scritto («non riuscito»
   a.salva(rec('dom-chem2', Date.now() + 2, { type: 'domanda', testo: 'Which bond is ionic?' })); await a.P.daPwa(true); await pausa();
   vero(/^Ultimo invio alla PWA: \d/.test(a.P.esito()), a.P.esito());
   vero(claudeF().some(f => JSON.parse(f.testo).records.some(r => r.id === 'pk-ai-chim')), 'il piano rimasto indietro parte al primo invio riuscito');
+});
+
+await t('C11 il connettore rifiuta un input troppo grande (iPad 17/12): Claude divide in parti più piccole finché passano, la PWA unisce tutto (IT+EN), e la misura buona resta per il giro dopo', async () => {
+  const { p, a } = await coppia(); limiteInput = 40000;
+  try {
+    const lungo = (i, en, q = 3) => rec('big-' + i, dopo(q), { type: 'domanda', testo: (en ? 'Which statement about the membrane potential is correct? ' : 'Quale affermazione sul potenziale di membrana è corretta? ').repeat(12) + i });
+    for (let i = 0; i < 160; i++) a.salva(lungo(i, i % 2));
+    eq(await a.P.versoPwa(dopo(4)), 160, 'tutti mandati');
+    vero(a.conta.troppo > 0, 'il primo tentativo era troppo grande');
+    const c = claudeF().filter(f => f.parent === 'cart-ponte');
+    vero(c.every(f => Buffer.byteLength(f.testo) < 40000) && c.length > 4, 'parti piccole: ' + c.length);
+    await p.P.forse(dopo(12), true);
+    eq(Array.from({ length: 160 }, (_, i) => !!p.stato.get('big-' + i)).every(Boolean), true, 'la PWA ha tutto');
+    const r0 = a.conta.troppo; for (let i = 0; i < 80; i++) a.salva(lungo('b' + i, i % 2, 15));
+    eq(await a.P.versoPwa(dopo(20)), 80); eq(a.conta.troppo, r0, 'secondo invio: nessun rifiuto, parte già dalla misura buona');
+    limiteInput = 100; a.salva(lungo('x', 0, 25)); let m = ''; try { await a.P.versoPwa(dopo(30)); } catch (e) { m = e.message; }
+    vero(/too large/.test(m), 'sotto il minimo l\'errore resta detto: ' + m);
+  } finally { limiteInput = 0; }
 });
 
 console.log('\nPonte ' + ok + '/' + (ok + ko));

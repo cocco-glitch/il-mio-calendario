@@ -45,6 +45,8 @@ window.claude = { use: async c => c !== 'mcp' ? null : { async callTool(server, 
     // 15/12 (sonda f2f50cd9): forma vera nel visore di claude.ai, base64 in payload.content e content vuoto (non la risorsa `blob` di Claude Code)
     const carico = { id: f.id, title: f.name, mimeType: 'application/json', content: btoa(s) };
     return { content: [], structuredContent: carico, payload: carico }; }
+  // 17/12 (iPad): il connettore vero rifiuta un input troppo grande; __limite lo simula (byte del JSON dell'input)
+  if (tool === 'create_file' && window.__limite && JSON.stringify(input).length > __limite) { window.__rifiuti = (window.__rifiuti || 0) + 1; throw Object.assign(new Error('tool input is too large or too deeply nested'), { code: 'tool_error' }); }
   if (tool === 'create_file') { const f = { id: 'c' + __files.length, name: input.title, parent: input.parentId, testo: input.textContent, modifiedTime: new Date().toISOString() };
     __files.push(f); return { payload: { id: f.id, title: f.name } }; }   // parte 3: il connettore crea, non riscrive
   throw Object.assign(new Error('strumento non previsto: ' + tool), { code: 'x' }); } } };"""
@@ -169,15 +171,18 @@ with sync_playwright() as p:
       const sc = (c, p, t) => ({ concetto: c, pagine: [p], testo: t, livello: 'media', domande: t ? [{ q: 'Cosa succede nella fase S?', opts: ['Il DNA si replica', 'La cellula si divide'], giusta: 'Il DNA si replica' }] : [] });
       Stato.salva({ id: __lz, type: 'lezione', v: 1, fileId: 'lib-l7', pagine: [12, 13], titolo: 'Ciclo cellulare', livello: 'media', pos: 0,
         schermate: [sc('Fase S', 12, 'Nella fase S il DNA si replica e ogni cromosoma ha due cromatidi.'), sc('Mitosi', 13, '')] });
-      document.querySelectorAll('.avviso, [role=status], .toast').forEach(x => x.remove()); }""")
+      for (let i = 0; i < 6; i++) Stato.salva({ id: 'pz-g' + i, type: 'appunto', titolo: 'Appunto lungo ' + i, testo: (i % 2 ? 'The resting membrane potential depends on potassium leak channels. ' : 'Il potenziale di riposo dipende dai canali di fuga del potassio. ').repeat(9) });
+      window.__limite = 3000; document.querySelectorAll('.avviso, [role=status], .toast').forEach(x => x.remove()); }""")
     art.click('section.card:has(h2:text-is("Google Drive")) button:text-is("Sincronizza con la PWA")')
     art.wait_for_function("() => /Mandati alla PWA: \\d+ element/.test((" + AVVISI + ")())", timeout=15000)
     es = art.evaluate("() => document.querySelector('section.card .ponte-esito')?.textContent || ''")
     ok(es.startswith('Ultimo invio alla PWA: '), 'H la scheda Google Drive di Claude dice l\'esito dell\'ultimo invio (%r)' % es)
     LZ = art.evaluate("() => __lz")
     cf = [f for f in art.evaluate("() => __files") if f['name'].startswith('claude.')]
+    ok(art.evaluate("() => window.__rifiuti || 0") > 0 and len(cf) > 1 and all(len(f['testo']) < 3000 for f in cf),
+       'H il connettore rifiuta l\'input troppo grande (come l\'iPad) e l\'artefatto riprova da sé in parti più piccole (%d file, rifiuti %s)' % (len(cf), art.evaluate("() => window.__rifiuti")))
     ids = [r['id'] for f in cf for r in json.loads(f['testo'])['records']]
-    ok(cf and all(f['parent'] == 'cart-ponte' for f in cf) and 'pz-c1' in ids and LZ in ids and 'pz-1' not in ids,
+    ok(cf and all(f['parent'] == 'cart-ponte' for f in cf) and 'pz-c1' in ids and 'pz-g5' in ids and LZ in ids and 'pz-1' not in ids,
        'H l\'artefatto crea claude.*.json nella cartella del ponte col connettore, solo ciò che è cambiato in Claude (%d file, %s)' % (len(cf), sorted(set(ids))[:6]))
     pwa.evaluate("(f) => { for (const x of f) if (!__files.some(y => y.name === x.name)) __files.push({ ...x, id: 'q' + __files.length }); document.querySelectorAll('.avviso, [role=status], .toast').forEach(x => x.remove()); }", cf)
     pwa.evaluate("() => Ponte.forse(Date.now(), true)")

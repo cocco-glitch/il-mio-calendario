@@ -89,22 +89,33 @@ const Ponte = (() => {
   const nomeC = (serie: string, i: number): string => 'claude.' + serie + '.p' + (i + 1) + '.json';
   // 17/12 (segnalazione dell'utente: piani e quiz fatti in Claude non arrivavano): prima valeva un solo istante, l'ultima scrittura della PWA
   // letta, e ciò che era nato in Claude PRIMA di una scrittura più nuova non partiva più. Ora la versione di ogni record nei dati della PWA.
-  const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e';
+  const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l';
   let vers: Record<string, number> | null = null, cartella = '', giaC = -1e9;
   const versioni = (): Record<string, number> | null => { const x = vers || leggi(KV) as Record<string, number>; return Object.keys(x).length ? vers = x : null; };
   /** Artefatto: i record più nuovi della loro versione nei dati della PWA (o che la PWA non ha) e cambiati dopo l'ultimo invio riuscito, in
-   *  parti ≤ 9 MB nella cartella del ponte (la stessa di dati.p1.json). Ritorna quanti record ha scritto; senza dati della PWA: errore detto. */
+   *  parti piccole quanto il connettore accetta nella cartella del ponte (la stessa di dati.p1.json). Ritorna quanti record ha scritto; senza dati della PWA: errore detto. */
   async function versoPwa(ora = Date.now()): Promise<number> {
     const v = versioni(), da = Number(leggi(KU).t) || 0, u = (r: Rec) => r.updatedAt || 0;
     if (!cartella || !v) throw Error(NESSUNO);
     const recs = Stato.esporta().filter(r => u(r) > da && u(r) <= ora && u(r) > (v[r.id] ?? -1));
     if (!recs.length) return 0;
-    const parti = FontiStudioDrive.dividi(recs), serie = ora.toString(36) + '-' + Math.random().toString(36).slice(2, 6), quando = new Date(ora).toISOString();
-    for (const i of [...parti.keys()].slice(1).concat(0)) {
-      const corpo: Parte = { formato: FC, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci };
-      await Artefatto.strumento('create_file', { title: nomeC(serie, i), parentId: cartella, textContent: JSON.stringify(corpo), contentMimeType: 'application/json', disableConversionToGoogleType: true });
+    // 17/12 (iPad): il connettore rifiuta un input troppo grande («tool input is too large») ben sotto i 10 MB dei file. Misura ignota:
+    // si parte da 1 MB, a ogni rifiuto si rifà la serie con parti grandi la metà di quella rifiutata, e la misura buona si ricorda.
+    // Una serie interrotta resta senza p1 (scritta per ultima): la PWA la ignora.
+    let lim = Number(leggi(KB).b) || 1 << 20;
+    for (;;) {
+      const parti = FontiStudioDrive.dividi(recs, lim), serie = ora.toString(36) + '-' + Math.random().toString(36).slice(2, 6), quando = new Date(ora).toISOString();
+      let s = lim;
+      try {
+        for (const i of [...parti.keys()].slice(1).concat(0)) {
+          const testo = JSON.stringify({ formato: FC, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci } as Parte);
+          s = testo.length;
+          await Artefatto.strumento('create_file', { title: nomeC(serie, i), parentId: cartella, textContent: testo, contentMimeType: 'application/json', disableConversionToGoogleType: true });
+        }
+        break;
+      } catch (e) { if (!/too large/i.test(String((e as Error)?.message || e)) || lim < 8192) throw e; lim = Math.min(lim, s) >> 1; }
     }
-    ricorda(KU, { t: ora });
+    ricorda(KB, { b: lim }); ricorda(KU, { t: ora });
     return recs.length;
   }
   /** PWA: unisce le serie complete scritte da Claude, dalla più vecchia, e ne sposta i file in «_cestino app». Una serie a metà (Claude sta
