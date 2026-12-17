@@ -174,6 +174,7 @@ const Stato = (() => {
     if (!o || typeof o !== 'object' || Array.isArray(o) || typeof o.id !== 'string' || !o.id || o.id.length > 300 || typeof o.type !== 'string' || !o.type || o.type.length > 60) return;
     const v = opachi.get(o.id); if (!v || (o.updatedAt || 0) > (v.updatedAt || 0)) opachi.set(o.id, o);
   };
+  const tutto = () => { const l = Array.from(rec.values()); for (const [id, o] of opachi) if (!rec.has(id)) l.push(o); return l; };
   const TIPI_SERVIZIO = new Set(['notifica']);       // v0.17: lapidi ripulibili dopo 7 giorni
   const lapideScaduta = (r: Rec) => TIPI_SERVIZIO.has(r.type) && (r.updatedAt || 0) < Date.now() - 7 * 86400000;
   const inCorso = new Set<Promise<void>>();         // v0.56.1: scritture IndexedDB non ancora confermate
@@ -359,6 +360,7 @@ const Stato = (() => {
       const cambiati: Rec[] = [];
       const ora = Date.now(), limite = ora + 86400000;   // U-045: un updatedAt oltre domani non vince per sempre
       const senzaData = (r: Rec) => JSON.stringify({ ...r, updatedAt: 0, acc: 0 });
+      const prima = esterni.length >= 20 && typeof CopieLocali !== 'undefined' ? tutto() : null;   // P0-5: fotografia per la copia «prima dell'unione»
       for (const x of esterni) {
         const e = riparaRec(x, limite);
         if (!e) { opaco(x); continue; }
@@ -371,12 +373,13 @@ const Stato = (() => {
         if (forza) e.updatedAt = ora;
         if (modo === 'unisci' ? !mio || (e.updatedAt || 0) > (mio.updatedAt || 0) : forza) { rec.set(e.id, e); cambiati.push(e); ver++; }
       }
+      if (prima && cambiati.length >= 20) CopieLocali.primaDiUnire(JSON.stringify(prima), prima.filter(r => !r.deleted).length);
       if (cambiati.length) { traccia(scrivi(cambiati), cambiati); notifica(); }
       return cambiati.length;
     },
     esporta(): Rec[] { return Array.from(rec.values()); },
     /** P0-4: come esporta più i record messi da parte (opachi), per ciò che riscrive i dati altrove: Drive e backup. */
-    esportaTutto(): Rec[] { const l = Array.from(rec.values()); for (const [id, o] of opachi) if (!rec.has(id)) l.push(o); return l; },
+    esportaTutto: () => tutto(),
     get opachi(): number { let n = 0; for (const id of opachi.keys()) if (!rec.has(id)) n++; return n; },
     /** v0.44: cancella TUTTI i dati locali di questo dispositivo (quelli su Drive restano dove sono). */
     async svuotaLocale(): Promise<void> {

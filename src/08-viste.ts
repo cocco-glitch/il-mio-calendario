@@ -613,10 +613,12 @@ function vistaAltro(): HTMLElement {
   const sezDati = scheda('I miei dati',
       h('div.tenue.piccolo', null, 'Salvataggio: ' + memoria + '.'), boxSpazio,
       anteprima ? h('div.tenue.piccolo', null, 'Questa è l\'anteprima di prova: i dati restano solo in questo browser e possono andare persi.') : null,
-      h('div.tenue.piccolo', null, 'Il backup contiene eventi, promemoria, appunti, flashcard, quiz, piani, impostazioni e immagini dei fogli a mano. Non contiene le chiavi AI né i PDF della Biblioteca.'),   // U-007
+      h('div.tenue.piccolo', null, 'Il backup contiene eventi, promemoria, appunti, flashcard, quiz, piani, impostazioni e immagini dei fogli a mano. Non contiene le chiavi AI né i PDF della Biblioteca. Una copia automatica al giorno resta anche su questo dispositivo.'),   // U-007, P0-5
       h('div.bottoni', null,
         h('button.btn', { onclick: esporta }, 'Esporta backup'),
         h('button.btn.neutro', { onclick: () => fileImport.click() }, 'Importa backup'), fileImport,
+        // P0-5 audit 17/12: copie automatiche di questo dispositivo, anche senza Drive (03-copielocali.ts)
+        h('button.btn.neutro.copie-btn', { onclick: () => conBackup(() => caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => Backup.copie())) }, 'Copie automatiche'),
         // U-009: senza Drive non c'era modo di cancellare i dati da qui (con Drive è in «Esci da questo dispositivo»)
         Drive.collegato || IN_ARTEFATTO ? null : h('button.btn.neutro', { onclick: () => conBackup(() => Backup.cancellaQui()) }, 'Cancella i dati da qui')));
   const versione = h('div.tenue.piccolo.centro', null, 'Il mio calendario · v' + VERSIONE, ' · ', h('button.btn-testo', { type: 'button', onclick: apriProblemi }, 'Problemi tecnici (' + Registro.errori().length + ')'));   // accorgimento 6

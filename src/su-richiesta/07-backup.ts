@@ -37,6 +37,10 @@ const Backup = (() => {
       } catch (e) { rotti++; Registro.errore('import', e, 'avviso', ['backup non leggibile']); }
     }
     if (!recs.length) { avviso(rotti ? 'File non valido: non è un backup di Il mio calendario.' : 'Il backup è vuoto.'); return; }
+    await scegli(recs, allegati, data, rotti);
+  }
+  /** Scelta e unione, per un file di backup e per le copie automatiche (P0-5). */
+  async function scegli(recs: Rec[], allegati: Record<string, string>, data: string, rotti: number): Promise<void> {
     const qui = Stato.esporta().filter(r => !r.deleted).length, nImg = Object.keys(allegati).length;
     const quando = data ? 'del ' + new Date(data).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : 'senza data';
     const scelta = await chiedi('Importare il backup?', [
@@ -69,6 +73,16 @@ const Backup = (() => {
     if (base.length && buchi.length) avviso('Scaricati 2 file: «' + nome + '» (carte base) e «' + nome + ' (completamento)» da importare in Anki con il tipo «Cloze».');
     return (base.length || !buchi.length ? 1 : 0) + (buchi.length ? 1 : 0);
   }
+  /** P0-5 audit 17/12: le copie automatiche di questo dispositivo (03-copielocali.ts), dalla più recente; «Ripristina…» chiede come per un backup. */
+  async function copie(): Promise<void> {
+    const l = await CopieLocali.elenco();
+    const { chiudi } = foglio({ titolo: 'Copie automatiche', senzaBozza: true, etichettaSalva: 'Chiudi', corpo: h('div', null,
+      h('p.tenue.piccolo', null, 'Una al giorno (le ultime 7) e una prima di ogni grande unione (le ultime 3), solo su questo dispositivo, senza le immagini dei fogli.'),
+      l.length ? l.map(c => h('div.riga-copia', null,
+        h('span', null, new Date(c.quando).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + c.n + ' elementi' + (c.tipo === 'unione' ? ', prima di un’unione' : '')),
+        h('button.btn.neutro', { type: 'button', onclick: async () => { const r = await CopieLocali.leggi(c.k); chiudi(); await scegli(r, {}, new Date(c.quando).toISOString(), 0); } }, 'Ripristina…')))
+        : vuoto('Ancora nessuna copia: la prima arriva poco dopo l’apertura.')) });
+  }
   /** U-009: senza Drive, cancellare i dati da questo dispositivo (prima si propone il backup: si perdono). */
   async function cancellaQui(): Promise<void> {
     const s = await chiedi('Cancellare i dati da questo dispositivo?', [{ testo: 'Esporta prima il backup', valore: 'bk' }, { testo: 'Cancella i dati', valore: 'via', pericolo: true }],
@@ -76,5 +90,5 @@ const Backup = (() => {
     if (s === 'bk') await esporta();
     else if (s === 'via') { await Privacy.svuotaAccount(); location.reload(); }
   }
-  return { esporta, importa, riepilogo, esportaMazzo, cancellaQui };
+  return { esporta, importa, copie, riepilogo, esportaMazzo, cancellaQui };
 })();

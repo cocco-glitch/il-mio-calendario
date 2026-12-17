@@ -34,7 +34,7 @@ with sync_playwright() as p:
     pg.evaluate("() => vai('cal', 'agenda')"); pg.wait_for_selector('.agenda-altro')
     cdp = ctx.new_cdp_session(pg); cdp.send('Performance.enable')
     # un ridisegno di assestamento: il primo con l'Agenda aperta carica una volta i giorni vicini (+~670 nodi, poi piatto)
-    pg.evaluate("() => disegna()"); pg.wait_for_timeout(100)
+    pg.evaluate("() => disegna()"); pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
     a0, n0 = ascolti(cdp), nodi(cdp)
     for _ in range(30):
         pg.evaluate("() => disegna()")

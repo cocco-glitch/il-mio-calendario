@@ -411,6 +411,7 @@ async function avvia(): Promise<void> {
   if (DB.modo !== 'idb') setTimeout(() => DB.modo !== 'idb' && avviso(DB.modo === 'ls' ? '⚠ Archivio ridotto: questo browser non apre l’archivio completo. I dati restano qui, ma lo spazio è poco: esporta un backup.'
     : '⚠ Questa finestra non permette di salvare: le modifiche si perdono alla chiusura. Esporta un backup prima di uscire.', 0, dati, [{ testo: 'Backup', fn: dati }]), 800);
   if (DB.riassorbiti) setTimeout(() => avviso('Ho recuperato ' + DB.riassorbiti + (DB.riassorbiti === 1 ? ' dato salvato' : ' dati salvati') + ' nell’archivio ridotto.'), 1000);
+  CopieLocali.avvia();   // P0-5 audit 17/12: copia giornaliera dei dati su questo dispositivo, anche senza Drive
   if (Stato.riparati) setTimeout(() => avviso('Ho messo da parte ' + Stato.riparati + (Stato.riparati === 1 ? ' dato illeggibile' : ' dati illeggibili') + ': il resto funziona.'), 1200);   // U-046
   applicaTema();
   const v = imp().vistaIniziale;

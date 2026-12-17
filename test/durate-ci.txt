@@ -220,6 +220,7 @@ p0_wind_fab 6 m
 p0_agenda_memoria 5 m
 p0_sync_ancora 6 m
 p0_record_opachi 6 m
+p0_copie_locali 8 m
 lezione_ascolta 14 m
 voce_claude 8 c
 genera_giornata 25 m

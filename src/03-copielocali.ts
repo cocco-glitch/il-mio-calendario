@@ -1,0 +1,70 @@
+// =====================================================================
+// 03-copielocali.ts — P0-5 audit di solidità (17/12/2026, ok dell'utente): copie automatiche dei dati SU QUESTO DISPOSITIVO,
+// anche senza Google Drive. Prima, senza Drive, l'unica difesa era il backup a mano: se il browser svuotava IndexedDB
+// (Safari lo fa dopo 7 giorni senza visite ai siti non installati) o un'unione sbagliata sovrascriveva tutto, non c'era ritorno.
+// - una copia al giorno (le ultime 7) e una prima di ogni unione che cambia almeno 20 elementi (le ultime 3);
+// - database IndexedDB a parte («imc-copie»), così una copia non sparisce insieme ai dati se si svuota l'archivio principale;
+// - testo JSON compresso con CompressionStream (gzip) dove c'è, salvato come ArrayBuffer (i Blob in IndexedDB su Safari vecchi danno guai);
+// - record compresi quelli messi da parte (Stato.esportaTutto); le immagini dei fogli restano nel loro archivio, non si copiano.
+// Il ripristino passa da Altro › I miei dati › «Copie automatiche» (chunk backup.js), con la stessa scelta del backup.
+// =====================================================================
+interface CopiaLocale { k: string; quando: number; tipo: 'giorno' | 'unione'; n: number; gz: boolean; dati?: ArrayBuffer }
+const CopieLocali = (() => {
+  const NOME = 'imc-copie', ST = 'copie', TETTO = { giorno: 7, unione: 3 };
+  let db: Promise<IDBDatabase | null> | null = null;
+  const apri = () => db || (db = new Promise<IDBDatabase | null>(ok => {
+    try {
+      const r = indexedDB.open(NOME, 1);
+      r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(ST)) r.result.createObjectStore(ST, { keyPath: 'k' }); };
+      r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); r.onblocked = () => ok(null);
+    } catch (_) { ok(null); }
+  }));
+  /** Una richiesta su «copie» che non rifiuta mai: senza IndexedDB (finestra privata, test in Node) restituisce il ripiego. */
+  async function richiesta<T>(modo: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest, ripiego: T): Promise<T> {
+    const d = await apri(); if (!d) return ripiego;
+    return new Promise<T>(ok => { try { const q = f(d.transaction(ST, modo).objectStore(ST)); q.onsuccess = () => ok(q.result as T); q.onerror = () => ok(ripiego); } catch (_) { ok(ripiego); } });
+  }
+  async function comprimi(testo: string): Promise<[ArrayBuffer, boolean]> {
+    if (typeof CompressionStream === 'function') try {
+      return [await new Response(new Blob([testo]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(), true];
+    } catch (_) { /* senza compressione */ }
+    return [new TextEncoder().encode(testo).buffer as ArrayBuffer, false];
+  }
+  async function scrivi(tipo: 'giorno' | 'unione', testo: string, n: number, k: string): Promise<boolean> {
+    const [dati, gz] = await comprimi(testo);
+    if (!await richiesta('readwrite', s => s.put({ k, quando: Date.now(), tipo, n, gz, dati }), null as unknown)) return false;
+    // si tengono le più recenti di ogni tipo: le altre si tolgono
+    const vecchie = (await elenco()).filter(c => c.tipo === tipo).slice(TETTO[tipo]);
+    for (const c of vecchie) await richiesta('readwrite', s => s.delete(c.k), null);
+    return true;
+  }
+  const elementi = (recs: Rec[]) => recs.filter(r => !r.deleted).length;
+  /** Una copia al giorno, alla prima occasione (avvio e poi ogni ora finché l'app resta aperta). */
+  async function giornaliera(): Promise<boolean> {
+    const k = 'g-' + ymd(new Date());
+    if (await richiesta('readonly', s => s.getKey(k), undefined as IDBValidKey | undefined) !== undefined) return false;
+    const recs = Stato.esportaTutto();
+    if (!elementi(recs)) return false;   // dispositivo vuoto: niente copia che ne nasconda una piena
+    return scrivi('giorno', JSON.stringify(recs), elementi(recs), k);
+  }
+  /** Chiamata da Stato.unisci con la fotografia di PRIMA (già in testo: i record si modificano sul posto dopo). */
+  function primaDiUnire(testo: string, n: number): void { void scrivi('unione', testo, n, 'u-' + Date.now()); }
+  /** Dalla più recente; senza il contenuto. */
+  async function elenco(): Promise<CopiaLocale[]> {
+    const l = await richiesta<CopiaLocale[]>('readonly', s => s.getAll(), []);
+    return l.map(({ dati: _, ...c }) => c).sort((a, b) => b.quando - a.quando);
+  }
+  async function leggi(k: string): Promise<Rec[]> {
+    const c = await richiesta<CopiaLocale | undefined>('readonly', s => s.get(k), undefined);
+    if (!c || !c.dati) return [];
+    const testo = c.gz ? await new Response(new Blob([c.dati]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(c.dati);
+    const l = JSON.parse(testo); return Array.isArray(l) ? l : [];
+  }
+  let avviate = false;
+  function avvia(): void {
+    if (avviate || typeof indexedDB === 'undefined') return; avviate = true;
+    setTimeout(() => void giornaliera(), 15000);   // dopo l'avvio e la prima sync, fuori dal momento più pesante
+    setInterval(() => void giornaliera(), 3600000);
+  }
+  return { giornaliera, primaDiUnire, elenco, leggi, avvia };
+})();
