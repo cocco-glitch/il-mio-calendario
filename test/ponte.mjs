@@ -326,12 +326,13 @@ await t('C9 la PWA non può spostare i file di Claude (Drive drive.file): unisce
 await t('C10 invio fallito senza tocco: l\'esito resta scritto («non riuscito») e si dice una volta sola; dopo un invio riuscito l\'esito torna buono', async () => {
   const { a } = await coppia(); const pausa = () => new Promise(r => setTimeout(r, 0));
   eq(a.P.esito(), 'Ancora niente mandato alla PWA.');
-  a.salva(rec('pk-ai-chim', Date.now() + 1, { type: 'pacchetto', titolo: 'Piano di chimica: legami' })); creaRifiuta = true;
+  // 17/12: orari nel passato: versoPwa() prende i record con updatedAt ≤ Date.now(); con «+1» nello stesso millisecondo non partiva niente (CI rossa)
+  a.salva(rec('pk-ai-chim', Date.now() - 5, { type: 'pacchetto', titolo: 'Piano di chimica: legami' })); creaRifiuta = true;
   await a.P.daPwa(false); await pausa(); await a.P.daPwa(false); await pausa(); creaRifiuta = false;
   const detti = a.conta.avvisi.filter(m => /^Claude non riesce a mandare i dati alla PWA: .*non concesso/.test(m));
   eq(detti.length, 1, 'detto una volta: ' + a.conta.avvisi.join(' | '));
   vero(/^Ultimo invio alla PWA non riuscito: .*non concesso/.test(a.P.esito()), a.P.esito());
-  a.salva(rec('dom-chem2', Date.now() + 2, { type: 'domanda', testo: 'Which bond is ionic?' })); await a.P.daPwa(true); await pausa();
+  a.salva(rec('dom-chem2', Date.now() - 1, { type: 'domanda', testo: 'Which bond is ionic?' })); await a.P.daPwa(true); await pausa();
   vero(/^Ultimo invio alla PWA: \d/.test(a.P.esito()), a.P.esito());
   vero(claudeF().some(f => JSON.parse(f.testo).records.some(r => r.id === 'pk-ai-chim')), 'il piano rimasto indietro parte al primo invio riuscito');
 });
