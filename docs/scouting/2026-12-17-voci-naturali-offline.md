@@ -182,3 +182,9 @@ Lo studente ascolta lezioni, quiz e flashcard, in italiano e in inglese, di qual
   - Li et al. 2025, meta-analisi — https://doi.org/10.3389/fpsyg.2025.1635465
   - Govender & King 2018 — https://doi.org/10.21437/interspeech.2018-1174 · https://era.ed.ac.uk/items/8d24fada-9933-41fd-bc77-94dd69556f1d
   - Già citata il 16/12: Clinton-Lisell 2022 [A].
+
+## Decisioni dell'utente (17/12/2026, ~21:10 UTC)
+1. **Percorso: ibrido a cancelli.** V0 (voce di sistema scelta per qualità + tendina) → V1 pagina di prova Piper sull'iPad vero con soglia (primo suono ≤ 1,5 s, RTF ≤ 0,5, 10 min senza crash, prova alla cieca vinta) → V2–V4 solo se la soglia passa; altrimenti stessa prova con Pocket TTS.
+2. **Voci: Paola IT + Cori EN** (~141 MB con il motore). Serena esclusa per ora.
+3. **Origine: Hugging Face a commit fisso**, impronta SHA-256 controllata per ogni file; `huggingface.co` (e l'host dei file LFS che serve davvero, da misurare) in `connect-src` della CSP.
+- Non chiesti, scelti con la regola più prudente: licenze NC escluse; `voce-studio.js` (13 B liberi) non si alza: `voce()` si sposta dove c'è spazio (un cambio di tetto richiede l'ok dell'utente).
