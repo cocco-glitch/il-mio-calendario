@@ -5,6 +5,8 @@ Caso dell'utente: Cinematica ferma a 14/15 (1 bocciata), «Rigenera» → la cod
 - C: «Rigenera tutte» (stessa priorità) va nell'ordine del piano e prima delle unità mai toccate.
 - D: 3 lotti a vuoto non mettono più in pausa: 2 giri automatici (le sospese in archivio), poi la pausa con il motivo.
 - E: un giro automatico che trova le domande chiude l'unità «completata».
+- G (17/12, scelta dell'utente: con Claude un'unità va finita): 5 giri automatici, un lotto con domande li azzera; pausa solo dopo
+    18 lotti di fila a vuoto, con un motivo che parla delle pagine e non di «altri modelli»; fuori da Claude restano 2 giri (D).
 - F: runner vero (CodaQuizRunner.avanza, cervello simulato): «Rigenera» su Cinematica la completa prima di toccare Massa."""
 import os
 from playwright.sync_api import sync_playwright
@@ -96,6 +98,21 @@ with sync_playwright() as p:
     d4 = pg.evaluate("""async acc => { const U = (await CodaQuiz.lista(acc)).find(x => x.specifica.argomento === 'Vuota');
       const r = await CodaQuiz.rigeneraCoda(acc, U.id); return [r.stato, r.autoGiri || 0]; }""", ACC)
     ok(d4 == ['in_coda', 0], '«Rigenera» a mano dopo la pausa: di nuovo 2 giri automatici disponibili (%s)' % d4)
+
+    # G: con Claude (claudeRuntime presente) 5 giri, azzerati da un lotto con domande; pausa dopo 18 lotti di fila a vuoto
+    g = pg.evaluate("""async acc => { await CodaQuiz.svuotaTutto(); const vero = window.claudeRuntime; window.claudeRuntime = () => ({ use: async () => null });
+      try {
+        const U = await _unita(acc, 'Lunga', 20), giri = []; await _lotto(acc, U.id, 2, 0, 20);
+        for (let g = 0; g < 3; g++) { let x; for (let i = 0; i < 3; i++) x = await _lotto(acc, U.id, 0, 1, 20); giri.push([x.stato, x.autoGiri, x.ultimoErrore]); }
+        const dopo = await _lotto(acc, U.id, 1, 0, 20);
+        let x, n = 0; do { x = await _lotto(acc, U.id, 0, 1, 20); n++; } while (x && x.stato === 'in_coda' && n < 40);
+        return { giri, azzera: [dopo.stato, dopo.autoGiri || 0], fine: [x.stato, n, (x.risultati || []).length, x.ultimoErrore] };
+      } finally { window.claudeRuntime = vero; } }""", ACC)
+    ok([x[0] for x in g['giri']] == ['in_coda'] * 3 and [x[1] for x in g['giri']] == [1, 2, 3] and 'di 5' in (g['giri'][2][2] or ''),
+       'G Claude: dopo 9 lotti a vuoto è ancora in coda, giro 3 di 5 (%s)' % g['giri'])
+    ok(g['azzera'] == ['in_coda', 0], 'G Claude: un lotto con 1 domanda azzera i giri automatici (%s)' % g['azzera'])
+    ok(g['fine'][0] == 'in_pausa' and g['fine'][1] == 18 and g['fine'][2] == 3 and '18 lotti di fila' in (g['fine'][3] or '') and 'altri modelli' not in (g['fine'][3] or ''),
+       'G Claude: pausa solo dopo 18 lotti di fila a vuoto, 3 domande buone tenute, motivo sulle pagine (%s)' % g['fine'])
 
     # E: il giro automatico che trova le domande chiude l'unità
     e = pg.evaluate("""async acc => { await CodaQuiz.svuotaTutto();

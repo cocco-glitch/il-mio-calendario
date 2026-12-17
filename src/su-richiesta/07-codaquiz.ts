@@ -268,21 +268,29 @@ const CodaQuiz = (() => {
       const valide = risultati.length + revisioni.filter(r => r.domanda.daVerificare).length;
       const ultimi = [...cps.slice(l.giroDa || 0), cp].slice(-3), fermo = ultimi.length === 3 && ultimi.every(x => !x.ottenute);   // 3 lotti di fila senza pronte: la fonte non basta
       const pieno = valide >= Math.max(1, totale);
-      // 09/12 (scelta dell'utente): fermo a quiz non pieno → fino a AUTO_GIRI «Rigenera» automatici prima della pausa (le sospese in archivio, conteggio da capo)
-      const auto = !pieno && fermo && (l.autoGiri || 0) < AUTO_GIRI;
+      // 17/12 (scelta dell'utente: «un'unità va finita prima di passare oltre, il modello adesso è Claude»): con Claude i giri automatici sono
+      // AUTO_GIRI_CLAUDE e un lotto che dà domande li azzera (l'unità avanza, non è ferma); la pausa resta solo dopo 3 + 3 × AUTO_GIRI_CLAUDE
+      // lotti di fila senza domande, per non consumare la quota dell'abbonamento su una fonte che non ne dà più
+      const claude = typeof claudeRuntime === 'function' && !!claudeRuntime(), giri = claude ? AUTO_GIRI_CLAUDE : AUTO_GIRI;
+      const fatti = claude && cp.ottenute > 0 ? 0 : (l.autoGiri || 0);
+      // 09/12 (scelta dell'utente): fermo a quiz non pieno → fino a `giri` «Rigenera» automatici prima della pausa (le sospese in archivio, conteggio da capo)
+      const auto = !pieno && fermo && fatti < giri;
       // B4: a quiz pieno le sospese avanzate non servono più (come in Crea quiz): vanno in archivio
       const storiche = pieno || auto ? [...(l.revisioniStoriche || []), ...revisioni.filter(sospesa)] : l.revisioniStoriche;
       if (pieno || auto) for (let i = revisioni.length - 1; i >= 0; i--) if (sospesa(revisioni[i])) revisioni.splice(i, 1);
       const pausa = fermo && !pieno && !auto;
       return { ...cambia(l, pieno ? 'completato' : pausa ? 'in_pausa' : 'in_coda', ora), risultati: risultati.slice(0, totale), revisioni, revisioniStoriche: storiche,
-        ...(auto ? { autoGiri: (l.autoGiri || 0) + 1, giroDa: cps.length + 1 } : {}),
+        ...(auto ? { autoGiri: fatti + 1, giroDa: cps.length + 1 } : fatti !== (l.autoGiri || 0) ? { autoGiri: fatti } : {}),
         rapportoQualita: CodaQuizQualita.rapporto(risultati, revisioni, ora), checkpoint: [...cps, { ...cp, salvatoIl: ora }], prossimoTentativoIl: null,
-        ultimoErrore: pausa ? '3 lotti di fila senza domande valide anche dopo ' + AUTO_GIRI + ' giri automatici: «Rigenera» per riprovare con altri modelli'
-          : auto ? 'Giro automatico ' + ((l.autoGiri || 0) + 1) + ' di ' + AUTO_GIRI + ': rigenero le domande mancanti' : null };
+        ultimoErrore: pausa ? (claude ? (3 + 3 * giri) + ' lotti di fila senza domande nuove: le pagine di quest’unità non ne danno altre. Controlla le pagine o «Rigenera»'
+            : '3 lotti di fila senza domande valide anche dopo ' + giri + ' giri automatici: «Rigenera» per riprovare con altri modelli')
+          : auto ? 'Giro automatico ' + (fatti + 1) + ' di ' + giri + ': rigenero le domande mancanti' : null };
     });
   }
   /** 09/12 (scelta dell'utente): giri di «Rigenera» automatici di un'unità del cervello prima di fermarsi e chiedere. */
   const AUTO_GIRI = 2;
+  /** 17/12 (scelta dell'utente): con Claude, giri automatici prima della pausa (18 lotti di fila a vuoto); un lotto con domande li azzera. */
+  const AUTO_GIRI_CLAUDE = 5;
   /** B4: domanda del cervello bocciata dal revisore (non quella pronta in attesa della verifica scientifica). */
   const sospesa = (r: RevisioneDomandaQuiz) => r.domanda.motore === 'cervello' && !r.domanda.daVerificare;
   /** 06/12 (regola dell'utente: «pronta» = tutte le richieste fatte bene). Bocciata = da rivedere e non in attesa della verifica dello studente. */
