@@ -162,7 +162,8 @@ const CodaQuiz = (() => {
     return 'ospite:' + (typeof Privacy !== 'undefined' ? Privacy.idDispositivo() : 'locale');
   }
 
-  const db = idbCache<IDBDatabase>(() => new Promise<IDBDatabase>((ok, ko) => {
+  let dbc: (() => Promise<IDBDatabase>) | null = null;   // creata al primo uso: il modulo si carica anche senza app.js (test in Node)
+  const db = () => (dbc ||= idbCache<IDBDatabase>(() => new Promise<IDBDatabase>((ok, ko) => {
       try {
         const rq = indexedDB.open(NOME_DB, 1);
         rq.onupgradeneeded = () => {
@@ -173,7 +174,7 @@ const CodaQuiz = (() => {
         rq.onerror = () => ko(rq.error || new Error('IndexedDB della coda non disponibile'));
         rq.onblocked = () => ko(new Error('IndexedDB della coda bloccato'));
       } catch (e) { ko(e); }
-    }), STORE_LEASE);
+    }), STORE_LEASE))();
   const chiave = (account: string, id: string): [string, string] => [accountPulito(account), id];
   function tuttiDaStore(st: IDBObjectStore, ok: (x: LavoroQuiz[]) => void, ko: (e: unknown) => void): void {
     const rq = st.getAll(); rq.onsuccess = () => ok((rq.result || []) as LavoroQuiz[]); rq.onerror = () => ko(rq.error);

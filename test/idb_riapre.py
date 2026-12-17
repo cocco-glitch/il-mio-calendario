@@ -34,7 +34,7 @@ with sync_playwright() as p:
     ctx.route('https://**/*', lambda r: r.abort())
     pg = ctx.new_page(); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
-    pg.goto(url); pg.wait_for_selector('.tabbar'); pg.wait_for_timeout(1500)
+    pg.goto(url); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => typeof DB !== 'undefined' && DB.modo === 'idb'")
     ok(pg.evaluate('DB.modo') == 'idb', 'avvio: archivio completo')
 
     def dopo_sospensione(nome, codice):
@@ -52,7 +52,7 @@ with sync_playwright() as p:
     ok(pg.evaluate(IN_IDB, 'idb-1') is None, 'la rimozione dopo la chiusura è avvenuta')
     ok(pg.evaluate('DB.modo') == 'idb', 'resta sull\u2019archivio completo (nessun ripiego su localStorage)')
     pg.evaluate("Stato.salva((" + REC + ")('idb-stato')); __sospendi(); Stato.salva((" + REC + ")('idb-stato2'))")
-    pg.wait_for_function("() => true"); pg.wait_for_timeout(600)
+    pg.wait_for_function("""() => new Promise(ok => { const q = indexedDB.open('il-mio-calendario'); q.onsuccess = () => { const d = q.result, g = d.transaction('records').objectStore('records').get('idb-stato2'); g.onsuccess = () => { ok(!!g.result); d.close(); }; }; })""")
     ok(pg.evaluate(IN_IDB, 'idb-stato2') == 'Titolo idb-stato2', 'Stato.salva dal flusso normale dell\u2019app arriva in IndexedDB dopo la chiusura')
 
     # 2. Connessione chiusa a metà scrittura: la transazione viene annullata, la scrittura si rifà una volta su una connessione nuova
