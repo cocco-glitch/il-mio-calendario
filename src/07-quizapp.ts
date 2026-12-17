@@ -605,8 +605,10 @@ const QuizApp = (() => {
     app.addEventListener('click', ev => {
       const b = (ev.target as Element).closest('button') as HTMLButtonElement | null; if (!b || b.disabled) return;
       if (b.dataset.zoom) {
-        const z = h('div.qz-zoom', { onclick: () => z.remove() }); z.innerHTML = '<div class="qz-zoom-box">' + svgSicuro(dati.immagini[b.dataset.zoom] || '') + '</div><div class="qz-zoom-x">Tocca per chiudere</div>';
-        v.corpo.appendChild(z); return;
+        // allineamento 1 della 153 (17/12): l'unico visore delle figure (due dita, +/−, Esc), quello della lezione
+        const k = h('div'); k.innerHTML = svgSicuro(dati.immagini[b.dataset.zoom] || '');
+        void caricaFigure().then(() => FigureLibro.zoom(b, k.firstElementChild || k, { dida: b.closest('figure')?.querySelector('figcaption')?.textContent || 'Immagine' }), () => avviso('Visore non disponibile: riprova con la rete.'));
+        return;
       }
       if (b.dataset.k != null) { rispondi(parseInt(b.dataset.k, 10)); return; }
       if (b.dataset.seq != null) {   // v0.52: sequenza, un tocco per elemento; completata → si verifica

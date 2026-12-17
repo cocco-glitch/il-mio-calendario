@@ -168,10 +168,12 @@ with sync_playwright() as p:
         pg.evaluate("() => { const f = foglio({ titolo: 'Origine', corpo: h('p', null, 'x') }); visore('Nato dal foglio'); f.chiudi(); }"); giro(pg)
         ok(pg.locator('.visore').count() == 1 and pg.evaluate("document.querySelector('.visore').open"), 'visore aperto da un foglio che poi si chiude: resta aperto')
         pg.evaluate("document.querySelector('.visore').chiudi()")
-        # v0.80.1, allineamento 1: Esc chiude lo zoom dell'immagine del quiz, non il visore (prima Esc non faceva nulla)
-        pg.evaluate("() => { const v = visore('Quiz con figura'); v.corpo.append(h('button', { id: 'b-zoom' }, 'figura'), h('div.qz-zoom', null, 'zoom')); document.getElementById('b-zoom').focus(); }"); giro(pg)
-        pg.keyboard.press('Escape'); finche(pg, NIENTE('.qz-zoom'))
-        ok(pg.locator('.qz-zoom').count() == 0 and pg.locator('.visore').count() == 1, 'Esc chiude lo zoom del quiz e il visore resta')
+        # v0.80.1, allineamento 1: Esc chiude lo zoom dell'immagine del quiz, non il visore (prima Esc non faceva nulla);
+        # 153-bis (17/12): lo zoom è il visore unico delle figure (FigureLibro.zoom), con il suo Esc
+        pg.evaluate("async () => { await caricaFigure(); const v = visore('Quiz con figura'), b = h('button', { id: 'b-zoom' }, 'figura'); v.corpo.append(b); FigureLibro.zoom(b, h('div', null, 'zoom'), { dida: 'Figura' }); }")
+        finche(pg, "() => !!document.querySelector('.fig-zoom')")
+        pg.keyboard.press('Escape'); finche(pg, NIENTE('.fig-zoom'))
+        ok(pg.locator('.fig-zoom').count() == 0 and pg.locator('.visore').count() == 1, 'Esc chiude lo zoom del quiz e il visore resta')
         pg.keyboard.press('Escape'); finche(pg, NIENTE('.visore'))
         ok(pg.locator('.visore').count() == 0, 'secondo Esc: chiude il visore')
         # v0.80.1, allineamento 2: Esc esce dal tutto schermo dell'appunto a mano, il visore resta

@@ -47,7 +47,7 @@ const Aiuti = (() => {
     { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) apre gli altri comandi in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi, Fonti (libro, pagina) e Vista (schermo pulito, lettura). Resta come lo lasci.' },
     { id: 'perche', dove: [], sel: '[data-ai="perche"]', scorri: true, testo: 'Perché ho sbagliato: l’errore spiegato dalla frase del libro, anche senza AI.' },
     { id: 'copie', dove: [], sel: '.copie-btn', testo: 'Una copia dei dati al giorno resta su questo dispositivo, anche senza Drive: da qui la rimetti.' },
-    { id: 'quizfoto', dove: [], sel: '.qz-pag-b', scorri: true, testo: 'Dopo la risposta: il pezzo di pagina del libro con la frase citata evidenziata. Toccalo per aprirla nel pannello Libro.' },
+    { id: 'quizfoto', dove: [], sel: '.qz-pag-b', scorri: true, testo: 'Dopo la risposta: il pezzo di pagina del libro con la frase citata evidenziata. Toccalo per aprirla nel pannello Libro; una figura si apre grande.' },
     { id: 'giornata', dove: ['studio', 'biblioteca'], sel: '[aria-label="Prepara la giornata"]', testo: '«Prepara la giornata» genera insieme i quiz e le flashcard delle giornate o degli argomenti che scegli. Tieni premuto per oggi, domani o tutto il piano.' },
     { id: 'giornatascelta', dove: [], sel: '[data-apri]', testo: 'La casella della giornata la sceglie tutta; la freccia apre i suoi argomenti, da scegliere uno per uno. Puoi prendere una giornata e metà di un’altra.' },
     { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: 'Gestisci apre le azioni del piano. Elimina il piano conserva schede e punteggi. Tieni premuto Prepara la giornata per scegliere i giorni.' },
@@ -135,7 +135,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-17', 'Nella lezione ogni figura del libro arriva ritagliata, dopo il paragrafo che la cita: un tocco la apre grande, con lo zoom a due dita.', ['lezione']],
+    ['2026-12-17', 'Le figure del libro arrivano ritagliate (nella lezione dopo il paragrafo che le cita, nei quiz e a Wind): un tocco le apre grandi, con lo zoom a due dita.', ['lezione', 'quizfoto']],
     ['2026-12-17', 'Ascolta: la voce scelta vale per ogni riga, anche in Claude con le sue voci; la lezione fatta in Claude riparte dal ⋯ del piano.', ['ascolta', 'pianoazioni']],
     ['2026-12-17', '«Prepara la giornata» di un piano nato dall’indice fa i quiz dalle pagine giuste del libro; la voce del piano dice il nome del libro.', ['giornatascelta', 'pianoazioni']],
     ['2026-12-17', '«Lezione con Wind», quiz e mappa dal ⋯ del piano trovano il libro anche se il piano è nato dall’indice: pagine del libro portate a quelle del PDF.', ['pianoazioni']],

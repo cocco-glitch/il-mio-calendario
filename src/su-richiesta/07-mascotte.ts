@@ -41,16 +41,17 @@ const Mascotte = (() => {
   });
 
   // ---------- contesto della schermata ----------
-  type Contesto = { dove: string; pagina?: { libro: string; n: number; testo: string; img?: string | null }; domanda?: string };
-  const conPagina = (t: string, ctx: Contesto) => ctx.pagina?.img
-    ? [{ type: 'text', text: t }, { type: 'image_url', image_url: { url: ctx.pagina.img } }] : t;
+  type Contesto = { dove: string; pagina?: { libro: string; n: number; testo: string; img?: string[]; nota?: string }; domanda?: string };
+  const conPagina = (t: string, ctx: Contesto) => ctx.pagina?.img?.length
+    ? [{ type: 'text', text: t }, ...ctx.pagina.img.map(url => ({ type: 'image_url', image_url: { url } }))] : t;
   async function contesto(): Promise<Contesto> {
     const c: Contesto = { dove: UI.scheda }, l = lettore();
     if (l) { try {
       const n = l.pagina(), t = await l.testo(n).catch(() => '');
       if (l !== lettore() || n !== l.pagina()) return c;
       c.pagina = { libro: l.libro, n, testo: t.slice(0, 6000) }; c.dove = 'lettore PDF';
-      if (IN_ARTEFATTO) c.pagina.img = await l.immagine(!!t.trim() && !Lettore.didascalia(t)).catch(() => null);
+      // allineamento 3 della 153 (17/12): le figure ritagliate della pagina (FigureLibro, come la lezione), se no la pagina intera
+      if (IN_ARTEFATTO) Object.assign(c.pagina, await caricaFigure().then(() => FigureLibro.perPagina(l, n, t)).catch(() => null));
     } catch (_) { /* chiuso nel frattempo */ } }
     const q = document.querySelector<HTMLElement>('.qz-carta'), k = document.querySelector<HTMLElement>('.carte-area');
     if (q) { c.domanda = (q.innerText || '').slice(0, 1500); c.dove = 'quiz'; } else if (k) { c.domanda = (k.innerText || '').slice(0, 800); c.dove = 'flashcard'; }
@@ -164,7 +165,7 @@ const Mascotte = (() => {
       await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined');
       await caricaChunk('assistente.js', () => typeof AssistenteAI !== 'undefined');
       const ctx = await contesto();
-      const extra = 'Oggi è ' + ymd(new Date()) + '. Schermata: ' + ctx.dove + '.' + (ctx.pagina ? '\nPAGINA APERTA (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + (ctx.pagina.img ? '; l\'immagine allegata è questa pagina, con la figura' : '') + '):\n' + ctx.pagina.testo : '') + (ctx.domanda ? '\nIN CORSO (' + ctx.dove + '):\n' + ctx.domanda : '');
+      const extra = 'Oggi è ' + ymd(new Date()) + '. Schermata: ' + ctx.dove + '.' + (ctx.pagina ? '\nPAGINA APERTA (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + (ctx.pagina.nota ? '' : ctx.pagina.img ? '; l\'immagine allegata è questa pagina, con la figura' : '') + '):\n' + ctx.pagina.testo + (ctx.pagina.nota || '') : '') + (ctx.domanda ? '\nIN CORSO (' + ctx.dove + '):\n' + ctx.domanda : '');
       // il system resta identico fra un messaggio e l'altro (cache dei prompt): schermata e pagina vanno nell'ultimo messaggio;
       // gli ultimi 12 messaggi della conversazione più la richiesta (numero dispari: si comincia sempre da una domanda)
       const turni = storia.slice(-13).map((m, i, a) => i < a.length - 1 ? m :

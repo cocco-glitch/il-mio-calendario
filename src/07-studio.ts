@@ -334,9 +334,9 @@ function visore(titolo: string, alChiudi?: () => void): Visore {
   el.chiudi = chiudi;
   el.dataset.titolo = titolo; el.dataset.aperto = String(Date.now());
   // Esc chiude il visore se non si sta scrivendo e sopra non c'è un menu o un fumetto (hanno il loro Esc).
-  // v0.80.1 (allineamento 1-2): uno zoom o la mano a tutto schermo si chiudono prima, con il loro .esc o togliendoli.
+  // v0.80.1 (allineamento 1-2): la mano a tutto schermo si chiude prima (lo zoom delle figure, 153, ha il suo Esc).
   const m = modale(el, e => {
-    const sopra = el.querySelector<HTMLElement & { esc?: () => void }>('.qz-zoom, .mano-zona.pieno');
+    const sopra = el.querySelector<HTMLElement & { esc?: () => void }>('.mano-zona.pieno');
     if (sopra) { if (sopra.esc) sopra.esc(); else sopra.remove(); return; }
     if (e && (e.target as Element).closest?.('input, textarea, select, [contenteditable]')) return;
     if (el.querySelector('.tendina-menu, .lungo-sfondo, .aiuto') || document.querySelector('.aiuto')) return;

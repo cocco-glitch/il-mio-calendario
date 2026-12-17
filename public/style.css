@@ -696,10 +696,6 @@ body:has(.visore) .foglio-sfondo { z-index: var(--z-foglio-visore); }
   --line: var(--linea); --ok: #2fa866; --bad: var(--rosso); --warn: #d9921a; }
 .qz-zoom-b { display: block; width: 100%; padding: 8px; border: 1px solid var(--linea); border-radius: var(--r-m); background: var(--sup); cursor: zoom-in; color: var(--testo); }
 .qz-zoom-b svg { display: block; width: 100%; height: auto; max-height: 340px; }
-.qz-zoom { position: fixed; inset: 0; z-index: var(--z-zoom); background: color-mix(in srgb, var(--bg) 92%, transparent); display: grid; place-items: center; padding: 16px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.qz-zoom-box { width: 100%; max-width: 900px; background: var(--sup); border-radius: var(--r-m); padding: 12px; }
-.qz-zoom-box svg { display: block; width: 100%; height: auto; max-height: 80vh; }
-.qz-zoom-x { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom)); font-size: 13px; color: var(--tenue); }
 .qz-avviso { background: color-mix(in srgb, #d9921a 16%, var(--sup)); border: 1px solid #d9921a; border-radius: var(--r-m); padding: 10px 12px; font-size: 15px; line-height: 1.45; }
 /* v0.54 (BP3): quiz neuro — certezza, esito della matrice, fatica, export */
 .qz-cert { margin: 8px 0 4px; } .qz-cert .chips { margin-top: 4px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -1814,6 +1810,8 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
   background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .3); border-radius: var(--r-pillola); }
 .fig-zoom-b:focus-visible { outline: 2px solid rgb(240 236 228); outline-offset: 2px; }
 .fig-zoom-b.largo { font-size: var(--t-1); }
+.fig-zoom-barra > :last-child { margin-left: auto; }
+.fig-zoom-tela > svg { display: block; width: min(calc(100vw - 24px), 900px); height: auto; max-height: calc(100dvh - 200px); background: rgb(255 255 255); border-radius: var(--r-xs); }
 .fig-zoom-piu .fig-zoom-b { background: rgb(17 16 15 / .88); }   /* sopra la figura ingrandita restano leggibili */
 .fig-zoom-dida { margin: 0; padding: 8px 16px 0; max-height: 28dvh; overflow: auto; font-size: var(--t-1); line-height: 1.45; }
 .fig-zoom-barra { display: flex; gap: 8px; padding: 10px 12px 12px; }

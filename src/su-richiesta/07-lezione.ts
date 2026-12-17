@@ -178,7 +178,7 @@ const Lezione = (() => {
   const pl = () => caricaChunk('pagina-libro.js', () => typeof PaginaLibro !== 'undefined');
   const figura = (lib: LibroRec, n: number, soloFigure = false): Promise<string | null> => pl().then(() => PaginaLibro.immagine(lib, n, soloFigure), () => null);
   /** 153 (17/12): le figure ritagliate una per una, il loro posto e il visore sono in figure-libro.js. */
-  const fl = () => pl().then(() => caricaChunk('figure-libro.js', () => typeof FigureLibro !== 'undefined'));
+  const fl = caricaFigure;
   function libera(): void {
     if (typeof PaginaLibro !== 'undefined') PaginaLibro.libera();
     if (typeof PdfPezzi !== 'undefined' && !Lettore.ora()) PdfPezzi.chiudi();

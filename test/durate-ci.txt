@@ -213,6 +213,7 @@ lezione_ripara 9 m
 lezione_ingressi 9 m
 lezione_figure 9 m
 figure_ritagliate 12 m
+figure_allineate 25 m
 lezione_parole 9 m
 lezione_contorno 6 m
 lezione_piano 12 m

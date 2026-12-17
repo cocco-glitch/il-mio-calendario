@@ -91,16 +91,19 @@ const QuizFoto = (() => {
       if (!p) continue;
       let ab: [number, number] = [p.a, p.z], lr: [number, number] = [p.l, p.dx], ev = p.ev;
       const dida = await chunk('lettore.js', () => typeof Lettore !== 'undefined') && Lettore.didascalia(p.r.s);
+      // allineamento R5 3 (16/12): nel quiz con gli strumenti il pannello «Libro» prende la pagina (quiz-sessione.js, come «Apri pagina
+      // citata»); senza pannello, o PDF senza versione, il lettore a tutto schermo
+      const apri = (el: Element) => { uso('foto-apri', d.id); const sg = PaginaLibro.segmento(x.lib, n);
+        if (sg && (!sg.f.versione || el.dispatchEvent(new CustomEvent('qz-pagina', { bubbles: true, cancelable: true,
+          detail: { libro: x.lib.id, fonte: { libro: x.lib.nome, file: sg.f.nome, versione: sg.f.versione, pagina: String(n - sg.base), numerazione: 'pdf' } } })))) void chunk('lettore.js', () => typeof Lettore !== 'undefined').then(ok => { if (ok) void Lettore.apri(x.lib, sg.f, n - sg.base); }); };
+      // allineamento 2 della 153 (17/12): la figura trovata sulla pagina (FigureLibro), che il tocco apre grande; se no, la fascia
+      const fg = dida && await chunk('figure-libro.js', () => typeof FigureLibro !== 'undefined') && await FigureLibro.fotoQuiz(x.lib, n, et, dida, apri);
+      if (fg) return fg;
       if (dida) { const fa = await PaginaLibro.fascia(pg, dida); if (fa) { ab = [fa[0], Math.min(1, Math.max(fa[1], (p.r.y + 8) / H))]; lr = [0, 1]; ev = []; } }
       const u = await PaginaLibro.immagine(x.lib, n); if (!u) return null;
       const img = await PaginaLibro.ritaglia(u, ab, lr), alto = ab[1] - ab[0], largo = lr[1] - lr[0];
-      // allineamento R5 3 (16/12): nel quiz con gli strumenti il pannello «Libro» prende la pagina (quiz-sessione.js, come «Apri pagina
-      // citata»); senza pannello, o PDF senza versione, il lettore a tutto schermo
-      const apri = (e: Event) => { uso('foto-apri', d.id); const sg = PaginaLibro.segmento(x.lib, n);
-        if (sg && (!sg.f.versione || (e.currentTarget as Element).dispatchEvent(new CustomEvent('qz-pagina', { bubbles: true, cancelable: true,
-          detail: { libro: x.lib.id, fonte: { libro: x.lib.nome, file: sg.f.nome, versione: sg.f.versione, pagina: String(n - sg.base), numerazione: 'pdf' } } })))) void chunk('lettore.js', () => typeof Lettore !== 'undefined').then(ok => { if (ok) void Lettore.apri(x.lib, sg.f, n - sg.base); }); };
       return h('figure.qz-pag', null,
-        h('button.qz-pag-b', { type: 'button', 'aria-label': 'Apri la pagina ' + et + ' del libro', onclick: apri },
+        h('button.qz-pag-b', { type: 'button', 'aria-label': 'Apri la pagina ' + et + ' del libro', onclick: (e: Event) => apri(e.currentTarget as Element) },
           h('img', { src: img, alt: 'Pagina ' + et + ' del libro, la parte ' + (dida ? 'della figura' : 'citata') }),
           ...ev.map(([a, z, sx, dx]) => h('span.qz-pag-ev', { 'aria-hidden': 'true', style: { top: ((a - ab[0]) / alto * 100).toFixed(1) + '%', height: ((z - a) / alto * 100).toFixed(1) + '%', left: ((sx - lr[0]) / largo * 100).toFixed(1) + '%', width: ((dx - sx) / largo * 100).toFixed(1) + '%' } }))),
         h('figcaption.tenue.piccolo', null, (dida ? dida + ' · ' : 'Dal libro · ') + 'p. ' + et + ' · tocca per la pagina'));

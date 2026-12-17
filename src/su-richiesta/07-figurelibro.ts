@@ -147,7 +147,7 @@ const FigureLibro = (() => {
     for (const f of fs) {
       const b = h('button.lz-fig', { type: 'button', 'data-num': f.num, 'aria-label': 'Mostra grande: ' + f.dida + ', pagina ' + f.s },
         h('span', null, f.dida), h('span.linguetta', null, 'p. ' + f.s));
-      b.onclick = () => void f.img.then(u => u ? zoom(b, u, f, lib) : apriLibroA(lib, f.s));
+      b.onclick = () => void f.img.then(u => u ? zoom(b, u, { dida: f.dida, s: f.s, apri: () => apriLibroA(lib, f.s) }) : apriLibroA(lib, f.s));
       void f.img.then(u => { if (u) b.prepend(h('img', { src: u, alt: '' })); });
       const re = f.num && new RegExp('\\b(fig(ura|ure)?|tab(ella|le)?)\\.?\\s*' + f.num.replace(/[.\-–]/g, '[.\\-–]') + '(?!\\d|[.\\-–]\\d)', 'i');
       const p = re && ps.find(x => re.test(x.textContent || ''));
@@ -157,11 +157,12 @@ const FigureLibro = (() => {
   }
 
   /** D2: la figura grande sopra la lezione (dentro il visore, che resta com'è): zoom con due dita, +/−, doppio tocco, rotella con
-   *  Ctrl; «Apri nel libro» e «Chiudi»; Esc chiude solo la figura; il fuoco torna alla miniatura senza muovere la lezione. */
-  function zoom(da: HTMLElement, u: string, f: FigLz, lib: LibroRec): void {
-    const sopra = da.closest('dialog') || document.body, img = h('img', { src: u, alt: f.dida, draggable: 'false' }) as HTMLImageElement;
+   *  Ctrl; «Apri nel libro» (se c'è `apri`) e «Chiudi»; Esc chiude solo la figura; il fuoco torna a `da` senza muovere ciò che sta sotto.
+   *  Allineamento 1 (17/12): l'unico visore di figure dell'app, anche per le immagini del quiz (`cont` = SVG) e la foto nei quiz. */
+  function zoom(da: HTMLElement, cont: string | Element, o: { dida: string; s?: string; apri?: () => void }): void {
+    const sopra = da.closest('dialog') || document.body, img = (typeof cont == 'string' ? h('img', { src: cont, alt: o.dida, draggable: 'false' }) : cont) as HTMLElement;
     let s = 1, x = 0, y = 0;
-    const pon = () => { const lim = (k: number) => (s - 1) * k / 2; x = Math.max(-lim(img.offsetWidth), Math.min(lim(img.offsetWidth), x)); y = Math.max(-lim(img.offsetHeight), Math.min(lim(img.offsetHeight), y));
+    const pon = () => { const lim = (k: number) => (s - 1) * k / 2; x = Math.max(-lim(tela.offsetWidth), Math.min(lim(tela.offsetWidth), x)); y = Math.max(-lim(tela.offsetHeight), Math.min(lim(tela.offsetHeight), y));
       img.style.transform = s === 1 ? '' : 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')'; };
     const scala = (k: number) => { s = Math.max(1, Math.min(6, k)); pon(); };
     const tela = h('div.fig-zoom-tela', null, img), area = h('div.fig-zoom-area', null, tela);
@@ -169,10 +170,10 @@ const FigureLibro = (() => {
       const via = () => { el.remove(); da.focus({ preventScroll: true }); };
       if (muovi() && !subito) el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in' }).onfinish = via; else via(); };
     const btn = (t: string, et: string, fz: () => void, c = '') => h('button.fig-zoom-b' + c, { type: 'button', 'aria-label': et, onclick: fz }, t);
-    const el = h('div.fig-zoom', { role: 'dialog', 'aria-modal': 'true', 'aria-label': f.dida },
+    const el = h('div.fig-zoom', { role: 'dialog', 'aria-modal': 'true', 'aria-label': o.dida },
       area, h('div.fig-zoom-piu', null, btn('−', 'Rimpicciolisci', () => scala(s / 1.6)), btn('+', 'Ingrandisci', () => scala(s * 1.6))),
-      h('p.fig-zoom-dida', null, f.dida),
-      h('div.fig-zoom-barra', null, h('span.linguetta', null, 'p. ' + f.s), btn('Apri nel libro', 'Apri nel libro', () => { chiudi(true); apriLibroA(lib, f.s); }, '.largo'), btn('Chiudi', 'Chiudi la figura', () => chiudi(), '.largo')));
+      h('p.fig-zoom-dida', null, o.dida),
+      h('div.fig-zoom-barra', null, o.s ? h('span.linguetta', null, 'p. ' + o.s) : null, o.apri ? btn('Apri nel libro', 'Apri nel libro', () => { chiudi(true); o.apri!(); }, '.largo') : null, btn('Chiudi', 'Chiudi la figura', () => chiudi(), '.largo')));
     // Esc e Tab restano nella figura: Esc non chiude la lezione sotto, Tab gira fra i suoi pulsanti
     function tasto(e: KeyboardEvent): void {
       if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); chiudi(); return; }
@@ -204,8 +205,8 @@ const FigureLibro = (() => {
     // nasce dalla miniatura: 220 ms di transform e opacità, niente con il movimento ridotto
     if (!muovi()) return;
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
-    void img.decode().catch(() => undefined).then(() => {
-      const a = (da.querySelector('img') || da).getBoundingClientRect(), b = tela.getBoundingClientRect(); if (!b.width) return;
+    void (img instanceof HTMLImageElement ? img.decode() : Promise.resolve()).catch(() => undefined).then(() => {
+      const a = (da.querySelector('img, svg') || da).getBoundingClientRect(), b = tela.getBoundingClientRect(); if (!b.width) return;
       tela.animate([{ transform: 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px) scale(' + a.width / b.width + ')' }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
     });
   }
@@ -222,5 +223,26 @@ const FigureLibro = (() => {
       + '. Se servono al concetto, usale (cosa mostrano, come leggerle) e nominale col loro numero, per esempio «Figura ' + es.f.num + '» [p. ' + es.p.s + ']; se non servono, ignorale.'
       + (no.length ? '\nAltre figure che non vedi, solo con la didascalia: ' + el(no) + '. Se servono, rimanda al libro, senza descriverle.' : '') };
   }
-  return { trova, metti, perClaude };
+  /** Allineamento 2 (17/12): la figura della didascalia `dida` sulla pagina n (foto nei quiz): il ritaglio trovato e la didascalia intera, o null. */
+  async function diDidascalia(lib: LibroRec, n: number, dida: string): Promise<{ u: string; dida: string } | null> {
+    const k = dida.replace(/\s+/g, '').slice(0, 12), f = (await diPagina(lib, n))?.find(x => x.dida.replace(/\s+/g, '').startsWith(k)), u = f && await ritaglio(lib, n, f);
+    return u ? { u, dida: f.dida } : null;
+  }
+  /** Allineamento 2 (17/12): la foto nei quiz quando la frase citata è la didascalia `dida` della pagina n (stampata `et`): la figura
+   *  ritagliata con la didascalia intera; il tocco la apre grande, «Apri nel libro» chiama `apri`. null se la figura non si trova. */
+  async function fotoQuiz(lib: LibroRec, n: number, et: string, dida: string, apri: (el: Element) => void): Promise<HTMLElement | null> {
+    const g = await diDidascalia(lib, n, dida); if (!g) return null;
+    const b: HTMLElement = h('button.qz-pag-b', { type: 'button', 'aria-label': 'Mostra grande: ' + g.dida + ', pagina ' + et, onclick: () => zoom(b, g.u, { dida: g.dida, s: et, apri: () => apri(b) }) },
+      h('img', { src: g.u, alt: 'Pagina ' + et + ' del libro, la parte della figura' }));
+    return h('figure.qz-pag', null, b, h('figcaption.tenue.piccolo', null, g.dida + ' · p. ' + et + ' · tocca per vederla grande'));
+  }
+  /** Allineamento 3 (17/12): Wind nel lettore (artefatto), pagina n con il testo `t`: con una didascalia, le figure ritagliate e la nota
+   *  come nella lezione; se no, o senza ritagli, la pagina intera dal lettore (solo con una figura vera), come prima. */
+  async function perPagina(l: { id: string; immagine: (soloFigure?: boolean) => Promise<string | null> }, n: number, t: string): Promise<{ img: string[]; nota?: string } | null> {
+    const d = Lettore.didascalia(t), lib = d && Stato.prendi<LibroRec>(l.id), fg = lib && await perClaude(lib, [{ n, s: String(n), testo: t }]);
+    if (fg) return fg;
+    const u = await l.immagine(!!t.trim() && !d).catch(() => null);
+    return u ? { img: [u] } : null;
+  }
+  return { trova, metti, perClaude, zoom, fotoQuiz, perPagina };
 })();
