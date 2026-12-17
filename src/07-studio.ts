@@ -615,14 +615,6 @@ function indicatoreStudio(): HTMLElement | null {
   return rip || quali ? h('div.indicatore-riga', null, ind, quali, rip) : ind;
 }
 
-/** Redesign blocco 4: un solo pulsante «Step ▾» al posto della fila di chip degli step; «+ Nuovo corso» sta nel suo menu. */
-function selettoreStep(pks: PkStep[], pk: PkStep): HTMLElement {
-  const nome = (p: PkStep) => (p.proprio ? '★ ' : '') + p.titolo;
-  const b = tendina(nome(pk) + ' ▾', () => [...pks.map(p => ({ testo: nome(p), attiva: p.id === pk.id, azione: () => { UI.studioStep = p.id; disegna(); } })),
-    { testo: '+ Nuovo corso', azione: () => editorCorso() }], 'Cambia step o corso, ora ' + nome(pk));
-  b.classList.add('chip', 'selettore-step'); return b;
-}
-
 /** Fase C (03/12): il foglio unico «＋ Crea» e gli «Strumenti avanzati» stanno nel chunk crea.js (al primo tocco). */
 function conCrea(f: () => void): void { caricaChunk('crea.js', () => typeof Crea !== 'undefined').then(f, () => avviso('Crea non disponibile: controlla la connessione.')); }
 function apriCrea(cosa?: CosaCrea): void { conCrea(() => Crea.apri(cosa)); }
@@ -632,16 +624,29 @@ function vistaStudio(): HTMLElement {
   const pks = Studio.pkStep(), piano = Studio.pkPiano();
   if (UI.studioSub) { const t = Studio.trovaSotto(UI.studioSub); if (t) return vistaSottostep(t.pk, t.mat, t.sub); UI.studioSub = null; }
   const pk = pks.find(p => p.id === UI.studioStep) || pks[pks.length - 1];
-  // v0.60 «Taglio»: 4 schede (Ripassa · Piano · Corsi · Progressi); le viste di prima restano, raggruppate (solo interfaccia)
+  // Le viste secondarie restano raggiungibili anche dai collegamenti diretti.
   type VS = typeof UI.studioVista;
-  const gruppi: [string, VS[], string[]][] = [['Ripassa', ['carte'], ['Flashcard']], ['Piano', ['piano'], ['Piano']], ['Corsi', ['schede', 'syllabus', 'tabelle', 'esami'], ['Schede', 'Syllabus', 'Tabelle', 'Esami']], ['Progressi', ['statistiche', 'errori'], ['Statistiche', 'Errori']]];
+  const gruppi: [string, VS[], string[]][] = [['Ripassa', ['carte'], ['Flashcard']], ['Piano', ['piano'], ['Piano']], ['Progressi', ['statistiche', 'errori'], ['Statistiche', 'Errori']]];
   const vai = (v: VS) => { UI.studioVista = v; UI.pianoScorso = false; disegna(); };
-  const gr = gruppi.find(([, vv]) => vv.includes(UI.studioVista)) || gruppi[2];
+  const gr = gruppi.find(([, vv]) => vv.includes(UI.studioVista));
+  const altro = tendina('Altro ▾', () => [
+    { gruppo: 'Studio', testo: 'Schede', attiva: UI.studioVista === 'schede', azione: () => vai('schede') },
+    { gruppo: 'Studio', testo: 'Esami', attiva: UI.studioVista === 'esami', azione: () => vai('esami') },
+    piano ? { gruppo: 'Studio', testo: 'Syllabus', attiva: UI.studioVista === 'syllabus', azione: () => vai('syllabus') } : null,
+    { gruppo: 'Studio', testo: 'Tabelle', attiva: UI.studioVista === 'tabelle', azione: () => vai('tabelle') },
+    { gruppo: 'Quiz', testo: 'I miei quiz', azione: () => CreaQuiz.elenco() },
+    { gruppo: 'Quiz', testo: 'Sposta quiz importati', azione: () => ImportaDrive.gestisci() },
+    { gruppo: 'Quiz', testo: 'Strumenti avanzati', azione: () => conCrea(() => Crea.avanzati()) },
+    ...pks.map(p => ({ gruppo: 'Schede', testo: p.titolo, attiva: UI.studioVista === 'schede' && p.id === pk.id,
+      azione: () => { UI.studioStep = p.id; vai('schede'); } })),
+    { gruppo: 'Schede', testo: '+ Nuovo corso', azione: () => editorCorso() }
+  ], 'Altro in Studio');
+  altro.classList.add('studio-altro');
+  if (!gr) altro.classList.add('attivo');
   const seg = h('div', null, h('div.segmenti.scorre', { role: 'tablist', 'aria-label': 'Sezioni di Studio' }, gruppi.map(g => h('button' + (g === gr ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(g === gr), onclick: () => vai(g[1][0]) }, g[0])),
     h('div.seg-azioni', null, h('button.cq-studio.crea-btn', { onclick: () => apriCrea(), 'aria-label': 'Crea', title: 'Crea quiz, flashcard o appunti da un piano, un libro o un argomento' }, icona('piu', 16), h('span.seg-testo', null, 'Crea')),   // fase C (03/12): un solo percorso
-    tendina('⋯', () => [{ testo: 'I miei quiz', azione: () => CreaQuiz.elenco() },   // 03/12: «Importa quiz da Drive» solo in Crea
-      { testo: '🧭 Sposta quiz importati', azione: () => ImportaDrive.gestisci() }, { testo: '🛠 Strumenti avanzati', azione: () => conCrea(() => Crea.avanzati()) }] as VoceTendina[], 'Altre azioni dei quiz'))),   // regola menu: 4 sezioni + gruppo azioni (prima 6 sorelle a 360 px)
-    gr[1].length > 1 ? h('div.chips.sotto-viste', { role: 'tablist', 'aria-label': 'Viste di ' + gr[0] }, gr[1].map((v, k) => h('button.chip' + (UI.studioVista === v ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(UI.studioVista === v), onclick: () => vai(v) }, gr[2][k]))) : null);
+    altro)),
+    gr && gr[1].length > 1 ? h('div.chips.sotto-viste', { role: 'tablist', 'aria-label': 'Viste di ' + gr[0] }, gr[1].map((v, k) => h('button.chip' + (UI.studioVista === v ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(UI.studioVista === v), onclick: () => vai(v) }, gr[2][k]))) : null);
   if (UI.studioVista === 'carte') return h('div.pagina', null, seg, widgetRipassa(), vistaCarte());   // U-055: in cima la stessa coda di «Ripassa (N)» in Oggi
   if (UI.studioVista === 'tabelle') return h('div.pagina', null, seg, vistaTabelle());
   if (UI.studioVista === 'errori') return h('div.pagina', null, seg, vistaErrori());
@@ -649,7 +654,7 @@ function vistaStudio(): HTMLElement {
   if (UI.studioVista === 'esami') return h('div.pagina', null, seg, vistaEsami());
   if (UI.studioVista === 'syllabus' && piano) return h('div.pagina', null, seg, vistaCopertura(piano));
   if (UI.studioVista === 'piano' && piano) {
-    const piani = Studio.pkPiani(), scelto = piani.find(p => p.id === UI.studioPiano) || piani.find(p => { const g = p.giorni; return g.length && ymd(oggi()) <= g[g.length - 1].data; }) || piano;
+    const piani = Studio.pkPiani(), scelto = piani.find(p => p.id === UI.studioPiano) || Studio.pianiAttivi().find(p => { const g = p.giorni; return g.length && ymd(oggi()) <= g[g.length - 1].data; }) || Studio.pianiAttivi()[0] || piano;
     // Redesign Piano (14/12, direzione confermata): sopra la lista solo il piano (nome o selettore, ⋯ unico delle azioni) e il righello
     const titoloP = piani.length > 1 ? tendina(scelto.titolo + ' ▾', () => piani.map(p => ({ testo: p.titolo, attiva: p.id === scelto.id, azione: () => { UI.studioPiano = p.id; UI.pianoScorso = false; disegna(); } })), 'Cambia piano, ora ' + scelto.titolo)
       : h('h2.piano-nome', null, scelto.titolo);
@@ -675,7 +680,7 @@ function vistaStudio(): HTMLElement {
   return h('div.pagina', null, seg, indicatoreStudio(),
     pk.proprio ? h('div.bottoni', null, h('button.btn.neutro', { onclick: () => editorCorso(pk) }, 'Modifica corso'), h('button.btn.neutro', { onclick: () => editorSottostep(pk) }, '+ Aggiungi argomento')) : null,
     pk.descrizione ? h('div.tenue.piccolo', null, pk.descrizione) : null,
-    h('section.card', null, h('h2.card-titolo.titolo-step', null, selettoreStep(pks, pk)),
+    h('section.card', null, h('h2.card-titolo.titolo-step', null, 'Schede · ' + pk.titolo),
       h('div.numeri', null, numero(T.Pf + '/' + T.P, 'prioritarie'), numero(T.Rf + '/' + T.R, 'raffinamento'), numero(T.pagFatte.size + '/' + T.pagT.size, 'pag. schede fatte')),
       barra(T.Pf, T.P)),
     pk.materie.map(m => {

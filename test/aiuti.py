@@ -61,7 +61,7 @@ with sync_playwright() as p:
     # 4) usare il pulsante vale come «ho capito»
     pg.evaluate("vai('oggi')"); pg.wait_for_timeout(100); pg.evaluate("vai('studio')"); pg.wait_for_selector('.aiuto', timeout=5000)
     sec = pg.locator('.aiuto').get_attribute('data-aiuto')
-    pg.locator('.selettore-step' if sec == 'step' else '.ripianifica').first.dispatch_event('pointerdown')
+    pg.locator('.studio-altro' if sec == 'step' else '.ripianifica').first.dispatch_event('pointerdown')
     ok(sec in pg.evaluate("imp().aiutiVisti") and pg.locator('.aiuto').count() == 0, 'toccare il pulsante indicato chiude il fumetto (%s)' % sec)
     # 5) «?»: tutti gli aiuti della schermata, anche visti, con «Avanti»; «Crea» (nella fila che scorre) viene mostrato
     pg.evaluate("vai('oggi')"); pg.wait_for_timeout(100); pg.evaluate("vai('studio')"); pg.wait_for_timeout(600)

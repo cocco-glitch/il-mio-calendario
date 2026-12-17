@@ -1,4 +1,4 @@
-"""U-058 (R9): andare a Studio da fuori non azzerava la sotto-vista. Con uno step aperto (Studio › Corsi › un argomento),
+"""U-058 (R9): andare a Studio da fuori non azzerava la sotto-vista. Con uno step aperto (Studio › Altro › Schede › un argomento),
 «In ritardo» / «In pari con il piano» di Oggi riapriva quello step invece del Piano; la tessera «step di oggi» del pilota
 di Oggi riapriva l'ultima vista guardata (per esempio Flashcard); lo stesso per l'assistente («apri piano», «carte»)
 e per «Apri il piano» della coda. Ora ogni ingresso passa da `vaiStudio(vista)`: sceglie la vista, chiude lo step aperto
@@ -28,9 +28,10 @@ def tab(pg, nome):
     pg.wait_for_function('(n) => UI.scheda === n', arg={'Oggi': 'oggi', 'Studio': 'studio'}[nome])
 
 def apri_step(pg):
-    """Percorso vero: Studio › Corsi › primo argomento → pagina dello step."""
+    """Percorso vero: Studio › Altro › Schede › primo argomento → pagina dello step."""
     tab(pg, 'Studio')
-    pg.locator('main .segmenti').get_by_role('tab', name='Corsi').click()
+    pg.locator('.studio-altro').click()
+    pg.get_by_role('menuitem', name='Schede', exact=True).click()
     pg.locator('main .voce-lista.sotto').first.click()
     pg.wait_for_selector('main .sub-titolo')
 
@@ -94,7 +95,7 @@ with sync_playwright() as p:
     apri_step(pg); tab(pg, 'Oggi'); pg.wait_for_selector('main .og-riepilogo')
     pg.locator(TESS).first.click()
     s = in_studio(pg)
-    ok(s['vista'] == 'esami' and not s['step'] and s['chip'] == 'Esami', 'B: da step aperto, tessera dell\'esame apre Esami (%s)' % s)
+    ok(s['vista'] == 'esami' and not s['step'] and pg.get_by_text('+ Aggiungi esame / appello', exact=True).count() == 1, 'B: da step aperto, tessera dell\'esame apre Esami (%s)' % s)
     pg.evaluate("UI.altroSez='aspetto'; vai('altro')")
     pg.locator('.riga', has_text='Nuovo aspetto').locator('select').select_option('no')
 
@@ -114,7 +115,7 @@ with sync_playwright() as p:
 
     # D) controllo: il tasto Studio della barra chiude lo step e resta sull'ultima vista (09-main.ts:190, com'era)
     apri_step(pg); tab(pg, 'Oggi'); tab(pg, 'Studio')
-    s = stato(pg); ok(not s['step'] and s['vista'] == 'schede' and s['seg'] == 'Corsi', 'D: il tasto Studio della barra chiude lo step e resta su Corsi (%s)' % s)
+    s = stato(pg); ok(not s['step'] and s['vista'] == 'schede' and pg.locator('.titolo-step').count() == 1, 'D: il tasto Studio della barra chiude lo step e resta su Schede (%s)' % s)
 
     ok(pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'niente scorrimento orizzontale a 360 px')
     pg.screenshot(path=os.environ.get('FOTO', 'u058-studio.png')) if '--foto' in sys.argv else None

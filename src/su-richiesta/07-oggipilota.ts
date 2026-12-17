@@ -53,7 +53,7 @@ const OggiPilota = (() => {
     if (su) document.querySelector('.testata-tit h1')?.before(su);
   }
   /** D5.5: le schede di Studio erano 6 azioni in una barra che scorreva (a 360 px «Crea» tagliato, «⋯» fuori vista).
-   *  Restano 4 sezioni; «Crea» sale nella testata al posto del «+» del PC, «⋯» accanto alle sezioni. */
+   *  Restano 3 sezioni; «Crea» sale nella testata al posto del «+» del PC, «Altro» accanto alle sezioni. */
   function sezioni(main: HTMLElement): void {
     const seg = main.querySelector<HTMLElement>('.segmenti.scorre'), crea = seg?.querySelector('.crea-btn'), piu = document.querySelector('.testata-azioni .solo-pc');
     if (!seg || !crea) return;
@@ -64,6 +64,7 @@ const OggiPilota = (() => {
   let ascolta = true;   // l'ascoltatore si aggancia al primo disegno (i test Node caricano il chunk senza finestra)
   return {
     disegna(main: HTMLElement): void {
+      if (!main.isConnected) return;   // La testata può già appartenere al disegno successivo.
       posizione(main);
       if (UI.scheda === 'studio') sezioni(main);
       // D5.2: Calendario e Piano → pilota di Piani e Calendario, caricato alla prima visita

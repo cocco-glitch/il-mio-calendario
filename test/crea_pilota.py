@@ -1,5 +1,5 @@
 """D5.5 pilota di Crea, Centro e Strumenti avanzati: spento = Studio com'era (6 azioni nella barra che scorre);
-acceso = 4 sezioni senza scorrere, «⋯» accanto, «Crea» nella testata; Centro e «Genera quiz in app» con al massimo
+acceso = 3 sezioni senza scorrere, «⋯» accanto, «Crea» nella testata; Centro e «Genera quiz in app» con al massimo
 7 impostazioni in vista e il resto piegato in «Altre opzioni» / «Quantità», senza perdere campi."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
@@ -45,7 +45,7 @@ with sync_playwright() as p:
         pg.goto(url); pg.wait_for_function(pronto); pg.wait_for_timeout(300)
         pg.evaluate(STUDIO); pg.wait_for_timeout(500); pg.evaluate(PULISCI)
         sez = [t.strip() for t in pg.locator('.st-riga > .segmenti > button').all_inner_texts()]
-        ok(len(sez) == 4 and not pg.evaluate(SCORRE, '.st-riga > .segmenti'), '%d px: 4 sezioni senza scorrere (%s)' % (w, sez))
+        ok(sez == ['Ripassa', 'Piano', 'Progressi'] and not pg.evaluate(SCORRE, '.st-riga > .segmenti'), '%d px: 3 sezioni senza scorrere (%s)' % (w, sez))
         m = pg.locator('.st-riga > .tendina-btn').bounding_box()
         ok(m is not None and m['x'] + m['width'] <= w, '%d px: «⋯» accanto alle sezioni e in vista' % w)
         c = pg.locator('.testata .crea-btn').bounding_box()
@@ -53,7 +53,7 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width': 360, 'height': 800}); pg.wait_for_timeout(200)
     pg.locator('.st-riga > .tendina-btn').click(); pg.wait_for_selector('.tendina-menu')
     voci = [v.strip() for v in pg.locator('.tendina-menu button').all_inner_texts()]
-    ok(len(voci) >= 2, 'il menu «⋯» ha le voci di prima (%s)' % voci)
+    ok(len(voci) >= 2, 'il menu «Altro» ha le voci di prima (%s)' % voci)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
     pg.locator('.testata .crea-btn').click(); pg.wait_for_selector('.foglio-sfondo, .visore'); pg.wait_for_timeout(400)
     ok(pg.locator('.foglio-sfondo, .visore').count() >= 1, '«Crea» dalla testata apre la scelta')
@@ -81,7 +81,7 @@ with sync_playwright() as p:
         vist.append(pg.locator('.aiuto').get_attribute('data-aiuto')); bt = pg.locator('.aiuto .btn')
         if bt.inner_text() == 'Ho capito': bt.click(); break
         bt.click(); pg.wait_for_selector('.aiuto')
-    ok({'crea', 'studioaltro'} <= set(vist), '«?» in Studio spiega «Crea» e il menu «⋯» (%s)' % vist)
+    ok({'crea', 'step'} <= set(vist), '«?» in Studio spiega «Crea» e il menu «Altro» (%s)' % vist)
     ok(not errors, 'nessun errore di pagina: %s' % (errors or 'nessuno'))
     b.close()
 srv.shutdown()
