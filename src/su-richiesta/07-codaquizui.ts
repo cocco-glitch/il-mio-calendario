@@ -365,7 +365,9 @@ const CodaQuizUI = (() => {
         if (!piano) throw new Error('indica almeno un microstep prima di creare la coda');
         if (!files.length && !testo.value.trim() && pianoScelto) {
           // A1: nessun file scelto = le fonti Drive del piano, con il loro id: ogni unità ritrova le sue pagine
-          const ids = Array.from(new Set(pianoScelto.vincoliAI.sorgentiDriveIds || []));
+          // 17/12: i PDF delle unità scelte (un piano nato dall'indice li ha dal libro del piano); senza, le fonti del piano come prima
+          const delleUnita = idsMicrostep().map(id => unitaPiano.get(id)?.micro.fileId).filter((x): x is string => !!x && x !== 'indice');
+          const ids = Array.from(new Set(delleUnita.length ? delleUnita : pianoScelto.vincoliAI.sorgentiDriveIds || []));
           if (!ids.length) throw new Error('il piano non ha fonti Drive: scegli i PDF o incolla il testo');
           stato.textContent = 'Scarico da Drive i PDF del piano (' + ids.length + ')…';
           // 17/12 (foto dell'utente): la fonte del piano ritrova il PDF del libro anche se nel frattempo è stato sostituito, copiato su Drive,

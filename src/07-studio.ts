@@ -592,7 +592,8 @@ function testoAvanzamento(k: string, p: PkPiano): string { return testoAvanzamen
 function testoAvanzamento0(k: string, p: PkPiano): string {
   if (p.origine === 'ai_neuro') {   // v0.55 (BP4): fonte e ancoraggio; ora e durata le mette `sottoVoce` (U-057)
     const v = p.giorni.reduce<VocePiano | undefined>((r, g) => r || g.voci.find(x => x.k === k), undefined);
-    if (v) return [v.sorgenteRef && v.sorgenteRef.pagine.length ? (v.sorgenteRef.nomeFile || 'fonte') + ' ' + pagTesto(v.sorgenteRef.pagine[0], v.sorgenteRef.pagine[v.sorgenteRef.pagine.length - 1]) : '', v.isRipassoFSRS ? 'ancoraggio FSRS' : ''].filter(Boolean).join(' · ');
+    const r = v && v.sorgenteRef, lib = r && r.fileId === 'indice' ? fonteUnita(p, r)?.l.nome : '';   // 17/12: piano dall'indice → il libro, pagine stampate
+    if (v) return [r && r.pagine.length ? (lib || r.nomeFile || 'fonte') + ' ' + pagTesto(r.pagine[0], r.pagine[r.pagine.length - 1]) : '', v.isRipassoFSRS ? 'ancoraggio FSRS' : ''].filter(Boolean).join(' · ');
   }
   const t = Studio.trovaSotto(k);
   if (!t) return p.modo === 'raffinamento' ? 'schede in preparazione' : 'schede da creare';

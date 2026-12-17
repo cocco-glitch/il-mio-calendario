@@ -57,7 +57,10 @@ const PianificazioneQuiz = (() => {
     }
     for (const k of Object.keys(minuti)) if (!minuti[k]) delete minuti[k];
     const segnali: SegnaliAdapterQuiz = { minutiDisponibili: minuti, livelliRichiesti: livelli };
-    return ((p && p.unita) || []).map((u, i) => ({ u, i })).map(({ u, i }) => ({ i, x: { micro: daUnita(u, String(u.uid), segnali), titolo: u.titolo, primaData: prima.get(u.uid) || '' } }))
+    // 17/12: un'unità nata dall'indice (fileId 'indice', pagine stampate) entra con il PDF del libro del piano e le pagine del PDF
+    const vera = (u: UnitaAI): UnitaAI => { const x = u.fileId === 'indice' && typeof fonteUnita === 'function' ? fonteUnita(p as unknown as PkPiano, u) : undefined;
+      return x ? { ...u, fileId: x.f.id!, nomeFile: x.f.nome, pagine: [x.da, x.a] } : u; };
+    return ((p && p.unita) || []).map((u, i) => ({ u: vera(u), i })).map(({ u, i }) => ({ i, x: { micro: daUnita(u, String(u.uid), segnali), titolo: u.titolo, primaData: prima.get(u.uid) || '' } }))
       .sort((a, b) => (a.x.primaData || '9999') < (b.x.primaData || '9999') ? -1 : (a.x.primaData || '9999') > (b.x.primaData || '9999') ? 1 : a.i - b.i).map(r => r.x);
   }
   /** Unità del pianificatore → segnali di copertura. `minutiBase` non è tempo disponibile e non viene copiato. */
