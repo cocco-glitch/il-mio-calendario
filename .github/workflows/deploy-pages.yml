@@ -20,6 +20,7 @@ permissions:
 
 env:
   TS_VERSIONE: 5.6.3
+  ESBUILD_VERSIONE: 0.28.2   # P1-7 (17/12): minifica app.js in build.mjs; stessa versione di package.json
   PLAYWRIGHT_VERSIONE: 1.63.0
 
 jobs:
@@ -53,15 +54,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
 
       - name: TypeScript (stessa versione usata in locale)
         # globale per `tsc`, locale per la suite Node (require('typescript') nel test del contrasto)
-        run: npm install -g typescript@$TS_VERSIONE && npm install --no-save --no-package-lock typescript@$TS_VERSIONE
+        run: npm install -g typescript@$TS_VERSIONE && npm install --no-save --no-package-lock typescript@$TS_VERSIONE esbuild@$ESBUILD_VERSIONE
 
       - name: Tipi (0 errori)
         run: tsc -p tsconfig.json --noEmit
@@ -83,18 +83,17 @@ jobs:
       matrix:
         gruppo: [1, 2, 3, 4, 5, 6]   # 16/12: 4 → 6 gruppi (8–9 min a gruppo → ~6)
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.13'
 
       - name: TypeScript
-        run: npm install -g typescript@$TS_VERSIONE && npm install --no-save --no-package-lock typescript@$TS_VERSIONE
+        run: npm install -g typescript@$TS_VERSIONE && npm install --no-save --no-package-lock typescript@$TS_VERSIONE esbuild@$ESBUILD_VERSIONE
 
       # 08/12: con cache di Chromium e dei .deb (prima 3 min 26 s di mirror apt nella run 47945866523; 571 e 752 s in altre due)
       - name: Playwright e Chromium
@@ -127,7 +126,7 @@ jobs:
 
       - name: Durate misurate (per aggiornare test/durate-ci.txt)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: durate-gruppo-${{ matrix.gruppo }}
           path: durate-gruppo-${{ matrix.gruppo }}.txt
@@ -135,7 +134,7 @@ jobs:
 
       - name: Schermate dei test (solo se rosso)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: schermate-gruppo-${{ matrix.gruppo }}
           path: test/*.png
@@ -151,18 +150,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25   # 08/12: 20 → 25, così un giro senza cache con il mirror lento (installazione fino a 15) arriva ai test
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.13'
 
       - name: TypeScript
-        run: npm install -g typescript@$TS_VERSIONE && npm install --no-save --no-package-lock typescript@$TS_VERSIONE
+        run: npm install -g typescript@$TS_VERSIONE && npm install --no-save --no-package-lock typescript@$TS_VERSIONE esbuild@$ESBUILD_VERSIONE
 
       # 08/12: cache di WebKit e dei suoi pacchetti apt (~185 .deb dal mirror lento: 2 giri su 9 oltre 20 min). Stessa azione degli E2E.
       - name: Playwright e WebKit
@@ -185,7 +183,7 @@ jobs:
       - name: Schermate WebKit (solo se rosso)
         # 08/12: primo rosso dopo il passaggio a bloccante (scimmia di blocco_app, run 48010094063) senza prove da guardare
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: schermate-webkit
           path: |
@@ -204,18 +202,17 @@ jobs:
     timeout-minutes: 30
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.13'
 
       - name: TypeScript
-        run: npm install -g typescript@$TS_VERSIONE && npm install --no-save --no-package-lock typescript@$TS_VERSIONE
+        run: npm install -g typescript@$TS_VERSIONE && npm install --no-save --no-package-lock typescript@$TS_VERSIONE esbuild@$ESBUILD_VERSIONE
 
       - name: Playwright e Chromium
         timeout-minutes: 15
@@ -227,7 +224,7 @@ jobs:
       # restore + save espliciti: con actions/cache il salvataggio avverrebbe solo a job verde (come nell'azione Playwright)
       - name: Cache dei libri del corpus
         id: libri
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/imc-corpus
           key: corpus-${{ hashFiles('test/corpus/libri.json') }}
@@ -237,7 +234,7 @@ jobs:
 
       - name: Salva la cache dei libri
         if: steps.libri.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/imc-corpus
           key: corpus-${{ hashFiles('test/corpus/libri.json') }}
@@ -258,7 +255,7 @@ jobs:
 
       - name: Esiti (solo numeri)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: corpus-${{ github.run_number }}
           path: test/artifacts/*-${{ github.run_number }}.json
@@ -280,14 +277,13 @@ jobs:
       group: deploy-pages
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
 
       - name: TypeScript
-        run: npm install -g typescript@$TS_VERSIONE
+        run: npm install -g typescript@$TS_VERSIONE && npm install --no-save --no-package-lock typescript@$TS_VERSIONE esbuild@$ESBUILD_VERSIONE
 
       - name: Build
         run: node build.mjs
@@ -299,7 +295,7 @@ jobs:
         run: rm -f dist/anteprima.html
 
       - name: Pubblica dist su gh-pages
-        uses: peaceiris/actions-gh-pages@v4
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages

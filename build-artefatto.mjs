@@ -28,8 +28,9 @@ for (const f of elenca('dist-artefatto')) {
 }
 
 const app = readFileSync('dist-artefatto/app.js', 'utf8');
-const segnaposto = "'__ARTEFATTO__'";
-if (app.split(segnaposto).length !== 2) { console.error('in app.js il segnaposto ' + segnaposto + ' deve comparire una volta sola'); process.exit(1); }
+// P1-7 (17/12): app.js è minificato da esbuild, che scrive le stringhe tra virgolette doppie: il segnaposto si accetta con entrambe
+const segnaposto = /(['"])__ARTEFATTO__\1/g;
+if ((app.match(segnaposto) || []).length !== 1) { console.error('in app.js il segnaposto __ARTEFATTO__ deve comparire una volta sola'); process.exit(1); }
 writeFileSync('dist-artefatto/app.js', app.replace(segnaposto, "'si'"));
 
 let html = readFileSync('dist-artefatto/index.html', 'utf8').replace(/<!--PWA-->[\s\S]*?<!--\/PWA-->\n/, '');

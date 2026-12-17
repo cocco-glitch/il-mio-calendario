@@ -5,7 +5,8 @@
 // L'eccezione finale ferma l'intero app.js (un solo script): niente avvio, niente service worker, niente dati letti.
 /** 14/12 fusione F1: vero solo nella build per claude.ai (build-artefatto.mjs sostituisce il segnaposto). Lì l'app vive sempre in un
  *  iframe del visore di Claude, che è la cornice attesa; nella PWA il segnaposto resta tale e la guardia è quella di sempre. */
-const IN_ARTEFATTO = ('__ARTEFATTO__' as string) === 'si';
+// P1-7 (17/12): String(…) perché esbuild, minificando app.js, calcolerebbe '__ARTEFATTO__' === 'si' in anticipo (false) e il segnaposto sparirebbe
+const IN_ARTEFATTO = String('__ARTEFATTO__') === 'si';
 /** Voce 98: frase unica per ciò che dentro Claude non si può fare (il connettore legge soltanto, niente accesso Google). */
 const SOLO_APP = 'Dentro Claude Google è in sola lettura: si fa dall\'app installata.';
 /** Il runtime che claude.ai mette in window.claude (contratto degli artefatti): si usa solo se IN_ARTEFATTO. */

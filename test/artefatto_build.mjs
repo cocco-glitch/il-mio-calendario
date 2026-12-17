@@ -32,7 +32,7 @@ t('niente service worker né manifest (il visore non li usa)', () => {
   vero(!file.includes('sw.js') && !file.includes('manifest.webmanifest')); vero(!/rel="manifest"/.test(html));
 });
 t('guardia anti-cornice spenta solo qui: IN_ARTEFATTO vero, segnaposto sostituito una volta', () => {
-  vero(app.includes("IN_ARTEFATTO = 'si' === 'si'")); vero(!app.includes('__ARTEFATTO__'));
+  vero(/IN_ARTEFATTO\s*=\s*String\('si'\)\s*===\s*(['"])si\1/.test(app)); vero(!app.includes('__ARTEFATTO__'));
 });
 t('CSP della PWA conservata e chunk artefatto.js presente', () => {
   vero(/http-equiv="Content-Security-Policy"/.test(html)); vero(file.includes('artefatto.js'));
@@ -40,7 +40,7 @@ t('CSP della PWA conservata e chunk artefatto.js presente', () => {
 t('al massimo 2 chiamate di pubblicazione (≤ 512 file)', () => vero(file.length <= 512, String(file.length)));
 t('la PWA resta com\'era: guardia accesa, manifest e worker in dist/', () => {
   const pwa = readFileSync('dist/app.js', 'utf8'), ih = readFileSync('dist/index.html', 'utf8');
-  vero(pwa.includes("IN_ARTEFATTO = '__ARTEFATTO__' === 'si'")); vero(/rel="manifest"/.test(ih)); vero(existsSync('dist/sw.js'));
+  vero(/IN_ARTEFATTO\s*=\s*String\((['"])__ARTEFATTO__\1\)\s*===\s*(['"])si\2/.test(pwa)); vero(/rel="manifest"/.test(ih)); vero(existsSync('dist/sw.js'));
 });
 t('il download passa dal visore solo per <a download> con blob:/data: (gli altri link restano del browser)', () => {
   const ch = readFileSync('dist/artefatto.js', 'utf8');

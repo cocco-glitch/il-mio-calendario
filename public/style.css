@@ -1739,6 +1739,8 @@ dialog.tour::backdrop { background: color-mix(in srgb, var(--testo) 46%, transpa
 .masc-tasto.in-mano .m-anello { animation: wind-gira var(--mv-festa) linear infinite; }
 body:has(#timer-barra) .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 74px); }
 dialog.visore .masc-tasto { bottom: calc(env(safe-area-inset-bottom) + 76px); }
+/* P0-1 audit 17/12: con il «＋» in pagina (Calendario, Promemoria) Wind sale sopra di lui: stessa colonna, prima lo copriva (z 6 su z 5) */
+@media (max-width: 899px) { body:has(.fab) > .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 86px); } body:has(.fab):has(#timer-barra) > .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 146px); } }
 .masc, .masc svg { display: block; width: 100%; height: 100%; overflow: visible; } .masc * { transform-box: fill-box; transform-origin: center; } .masc [data-v] { display: none; }
 [data-s=neutra] [data-v~=neutra], [data-s=ascolto] [data-v~=ascolto], [data-s=pensa] [data-v~=pensa], [data-s=felice] [data-v~=felice],
 [data-s=confusa] [data-v~=confusa], [data-s=errore] [data-v~=errore], [data-s=legge] [data-v~=legge] { display: inline; }

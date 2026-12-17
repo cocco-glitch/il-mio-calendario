@@ -1,8 +1,9 @@
 {
   "name": "il-mio-calendario",
   "private": true,
-  "description": "PWA TypeScript senza bundler: build con `node build.mjs`. Questo file serve solo a fissare TypeScript, così `npx tsc` funziona da solo.",
+  "description": "PWA TypeScript senza bundler: build con `node build.mjs`. Questo file fissa TypeScript (così `npx tsc` funziona da solo) ed esbuild, che minifica app.js (solo spazi).",
   "devDependencies": {
+    "esbuild": "0.28.2",
     "typescript": "5.6.3"
   }
 }

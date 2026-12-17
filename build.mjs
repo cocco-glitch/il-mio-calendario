@@ -24,7 +24,13 @@ execSync(tsc + ' -p tsconfig.json', { stdio: 'inherit' });
 const lf = s => s.replace(/\r\n?/g, '\n');
 const js = readdirSync('build-tmp').filter(f => f.endsWith('.js')).sort()
   .map(f => lf(readFileSync('build-tmp/' + f, 'utf8'))).join('\n');
-const app = '"use strict";\n' + js.replace(/^"use strict";\n/gm, '');
+// P1-7 audit di solidità (17/12, ok dell'utente): app.js minificato da esbuild, SOLO spazi (nomi e struttura invariati: i test e il
+// codice usano i nomi globali). Avvisi di licenza /*! */ conservati, testo UTF-8 com'è. −32 KB gzip sul tetto di 300 KB.
+// esbuild è l'unica dipendenza di build oltre a typescript, versione fissata in package.json (CONSTRAINTS.md, eccezione del 17/12).
+let esbuild;
+try { esbuild = await import('esbuild'); } catch (_) { throw new Error('manca esbuild: npm install (versione fissata in package.json)'); }
+const minifica = c => esbuild.transformSync(c, { minifyWhitespace: true, legalComments: 'inline', charset: 'utf8' }).code;
+const app = minifica('"use strict";\n' + js.replace(/^"use strict";\n/gm, ''));
 // v0.59.2: src/su-richiesta/*.ts → chunk caricati al primo uso, stessi controlli di tipo di app.js.
 // U-135 (09/12): un chunk si registra solo in chunks.json (file di dist → moduli in ordine); prima servivano 5–6 modifiche qui.
 // Il resto di src/su-richiesta va in strumenti-quiz.js; «fuori» = compilati e controllati, mai pubblicati.

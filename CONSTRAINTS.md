@@ -4,7 +4,7 @@ Ultima revisione: 2026-12-16 (tetti di `fonti-studio.js` 13 KB e `motore-studio.
 Dettaglio delle voci A1–A27 citate sotto: rapporto di audit pre-BP6 (sezione S5 · T10).
 
 Scelte di partenza:
-- Nessuna dipendenza nuova: il progetto ha solo `typescript`; tutto gira con tsc, node, Python+Playwright già presenti. Eccezione approvata dall'utente il 09/12/2026: perfect-freehand 1.2.3 (MIT, Stephen Ruiz Ltd) incorporata come sorgente in `src/07-manopf.ts`, con l'avviso di licenza in `/*! */` che resta in app.js; nessun pacchetto npm aggiunto.
+- Nessuna dipendenza nuova: il progetto ha solo `typescript`; tutto gira con tsc, node, Python+Playwright già presenti. Eccezione approvata dall'utente il 09/12/2026: perfect-freehand 1.2.3 (MIT, Stephen Ruiz Ltd) incorporata come sorgente in `src/07-manopf.ts`, con l'avviso di licenza in `/*! */` che resta in app.js; nessun pacchetto npm aggiunto. Eccezione approvata dall'utente il 17/12/2026 (audit di solidità, P1-7): esbuild 0.28.2, solo strumento di build (devDependency fissata in package.json e in `ESBUILD_VERSIONE` della CI), minifica gli spazi di app.js in `build.mjs`; niente codice di esbuild nel sito. app.js da 307.165 a 274.178 B gzip.
 - Il floor **blocca**; le soglie numeriche **bloccano** dove oggi passano, il resto è a cricchetto («non peggiorare»).
 - Controllo veloce < 90 s a fine task; `tutti.sh` completo prima di ogni pubblicazione; in CI (dal 06/12, R15) gli stessi test in 4 gruppi paralleli (`GRUPPO=k/4`) a ogni push su main: un rosso blocca il deploy.
 

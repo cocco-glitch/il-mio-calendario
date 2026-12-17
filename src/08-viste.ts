@@ -429,7 +429,12 @@ function vistaGriglia(nGiorni: number): HTMLElement {
 // comanda il tetto dei giorni, come prima.
 const AGENDA_PRIMO = 14, AGENDA_BLOCCO = 60, AGENDA_TETTO = 730, AGENDA_VOCI_PRIMO = 40, AGENDA_VOCI_BLOCCO = 100;
 let agendaCaricata = { da: '', giorni: AGENDA_PRIMO };
+// P0-2 audit 17/12: un solo ascolto di scorrimento per volta. Prima ogni ridisegno (salvataggio, sync) ne aggiungeva uno che
+// tratteneva la lista vecchia finché non si scorreva: +490 nodi a ridisegno, 40.860 dopo 80 ridisegni.
+let agendaAscolto: AbortController | null = null;
 function vistaAgenda(): HTMLElement {
+  agendaAscolto?.abort(); agendaAscolto = new AbortController();
+  const segnale = agendaAscolto.signal;
   const da = UI.data, chiave = ymd(da);
   // rientro da un'altra vista: la lista riparte dall'alto (lo scorrimento non si conserva), quindi dal primo blocco;
   // un ridisegno con l'Agenda aperta (salvataggio, sync) tiene invece tutti i giorni già caricati
@@ -476,10 +481,11 @@ function vistaAgenda(): HTMLElement {
   let fotogramma = 0;
   const controlla = () => { if (fotogramma) return; fotogramma = requestAnimationFrame(() => { fotogramma = 0; if (vicina()) carica(); }); };
   const suScorri = () => { if (!sentinella.isConnected) { removeEventListener('scroll', suScorri, true); return; } controlla(); };
-  addEventListener('scroll', suScorri, { capture: true, passive: true });
+  addEventListener('scroll', suScorri, { capture: true, passive: true, signal: segnale });
   const io = typeof IntersectionObserver === 'function'
     ? new IntersectionObserver(v => { if (!sentinella.isConnected) { io!.disconnect(); return; } if (v.some(x => x.isIntersecting)) carica(); }, { rootMargin: '0px 0px 600px 0px' })
     : null;
+  segnale.addEventListener('abort', () => io?.disconnect());
   function carica(): void {
     if (!sentinella.isConnected) return;
     const dal = agendaCaricata.giorni, r = blocco(dal, Math.min(AGENDA_TETTO, dal + AGENDA_BLOCCO), AGENDA_VOCI_BLOCCO);

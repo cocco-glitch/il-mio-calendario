@@ -1,0 +1,9 @@
+# P1-11 audit di solidità (17/12/2026): le azioni della CI sono fissate a uno SHA (deploy-pages.yml, actions/playwright).
+# Dependabot propone una volta al mese l'aggiornamento degli SHA come pull request: nessun merge automatico, decide l'utente.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ['/', '/.github/actions/playwright']
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
