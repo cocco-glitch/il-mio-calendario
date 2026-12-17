@@ -134,3 +134,23 @@ L'utente comincia a usare l'app per studiare. Vuole sapere in che ordine il pian
 - AMBOSS Study Plan Overview: https://support.amboss.com/hc/en-us/articles/360039112851-Study-Plan-Overview · Custom Study Plans: https://support.amboss.com/hc/en-us/articles/4416258516884 [C]
 - RemNote: https://www.remnote.com/feature/spaced-repetition · https://help.remnote.com/en/articles/6022755-basics-of-spaced-repetition · https://www.remnote.com/blog/how-to-turn-notes-into-flashcards [C]
 - UWorld, Osmosis, Khan Academy, NotebookLM: fonti nella scheda `2026-12-16-lezione-nel-piano.md` [C]
+
+## Esito (17/12/2026)
+L'utente ha confermato tutte e 4 le decisioni («confermo tutto»).
+
+**Fatto:** blocchi A e B. Test `piano_ricetta` verde. Pesi: app.js 306.902/307.200 B, aiuti.js 7.154/7.168 B, mappe-editor.js 7.678/8.192 B.
+
+**Blocco C:** non serve codice. Senza domande pronte, la prova a freddo propone «Prepara» e apre «Prepara la giornata» di oggi.
+
+**Blocco D (misura):** parte dall'uso reale. Criterio: almeno +10 punti al primo quiz L3, con almeno 8 unità per gruppo (con o senza prova a freddo, con o senza mappa).
+
+**Allineamento con gli strumenti vecchi:**
+
+| Strumento | Dati | Flusso | Interfaccia | Proposta |
+|---|---|---|---|---|
+| «Adesso» / Studia ora (`07-studiaoraui.ts:69`) | 🟡 propone la prova a freddo solo per le schede classiche | 🟡 | ✅ | Proporla anche per le voci L1 del piano AI di oggi |
+| Confronto «a freddo X% → dopo Y%» (`07-freddo.ts:20`, `07-cattura.ts:115`) | 🟡 vale solo per le schede | ❌ nel piano AI non compare | ✅ | Mostrarlo al primo quiz dell'unità |
+| Registro d'uso (`07-uso.ts:105`) | ✅ legge i record `pretest`, chiave della voce compresa | ✅ | ✅ | Niente |
+| Prepara la giornata (`07-giornata.ts`) | ✅ | ✅ ci si arriva dalla prova a freddo | ✅ | Niente |
+| Lista mappe in Appunti | ✅ la mappa dell'unità compare come le altre | ✅ | ✅ | Niente |
+| Wind (guida e novità) | ✅ «pianoazioni» e la riga del 17/12 | ✅ | ✅ | Niente |

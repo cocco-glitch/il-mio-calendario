@@ -58,6 +58,15 @@ function apriMenuLungo(da: HTMLElement, voci: VoceLungo[], titolo?: string): voi
   tastiMenu(menu, chiudi);   // U-023/U-141 (R2): fuoco sulla prima voce, frecce, Home/End; Esc dentro un foglio chiude solo il menu
 }
 
+/** 17/12 (blocco A): la mappa che lo studente costruisce per un'unità del piano AI, legata con `fonte.capitolo = 'u:' + uid`
+ *  (senza libro nella Biblioteca: per titolo). `o` = le opzioni per crearla, se non c'è ancora. */
+function mappaUnita(p: PkPiano, v: VocePianoAI): { m?: MappaRec; o: OpzMappa } {
+  const tit = ((p as PkPianoAI).unita || []).find(u => u.uid === v.uid)?.titolo || v.t, f = v.sorgenteRef, cap = 'u:' + v.uid,
+    l = f && Stato.tutti<LibroRec>('libro').find(x => !x.deleted && x.pdf.some(d => d.id === f.fileId));
+  const m = Stato.tutti<MappaRec>('mappa').filter(x => !x.deleted && (x.fonte ? x.fonte.capitolo === cap : x.titolo === tit)).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  return { m, o: { titolo: tit, ...(l ? { libro: l.id, capitolo: cap } : {}) } };
+}
+
 // ---------- I menu collegati ----------
 const MenuLungo = {
   sezione(s: Scheda): VoceLungo[] {
@@ -99,10 +108,17 @@ const MenuLungo = {
     const t = Studio.trovaSotto(v.k.replace(/^G2-/, '')), k = t ? t.sub.k : '', et = t ? Studio.etichetta(k) : v.t;
     const mz = t ? Carte.mazzi().filter(m => m.sub === k) : [], ap = t ? Appunti.tutti().filter(a => a.sub === k) : [];
     const r = v.sorgenteRef;   // R4 (16/12): la lezione nella voce L1 Comprensione, dopo la lettura (scheda 2026-12-16-lezione-nel-piano.md)
+    // 17/12 (scheda 2026-12-17-ordine-strumenti-nel-piano.md, blocco A): ogni livello del piano AI apre per primo il suo strumento.
+    // L1 prova a freddo → lezione; L2 mappa da costruire → carte; L3/L4 quiz del livello → mappa a memoria; ripasso carte → quiz → mappa.
+    const L = t || !v.livelloCognitivo ? -1 : v.isRipassoFSRS ? 0 : v.livelloCognitivo, mu = L < 0 ? undefined : mappaUnita(p, v);
     return [
+      L === 1 && !Freddo.rec(v.k) ? { t: 'Prova a freddo', sotto: 'prima di leggere: 5 domande, non conta', ic: 'bersaglio', f: () => void freddoPiano(p, v) } : null,
       t ? { t: 'Studia', sotto: 'le pagine di ' + et, ic: 'libri', f: () => conFontiStudio(() => FontiStudioUI.daVoce(v)) } : null,
       r && r.pagine.length && v.livelloCognitivo === 1 && !v.isRipassoFSRS && IA.unaChiave ? { t: 'Lezione con Wind', sotto: 'dopo aver letto ' + pagTesto(r.pagine[0], r.pagine[r.pagine.length - 1]), ic: 'ai', f: () => conLezione('dalPiano', p, v) } : null,
-      { t: 'Quiz', sotto: et, ic: 'quiz', f: () => CreaQuiz.dalPiano(p, v) },
+      L === 2 && mu ? { t: mu.m ? 'Mappa dell’unità' : 'Costruisci la mappa', sotto: 'a parole tue, senza guardare il libro', ic: 'mappa', f: () => apriMappa(mu.m?.id, mu.m ? undefined : mu.o) } : null,
+      L === 2 || L === 0 ? { t: 'Flashcard', sotto: 'le carte da ripassare oggi', ic: 'carte', f: () => vaiStudio('carte') } : null,
+      { t: 'Quiz', sotto: L > 2 ? (L === 3 ? 'applicazione' : 'transfer') + ': domande di livello L' + L : et, ic: 'quiz', f: () => CreaQuiz.dalPiano(p, v) },
+      (L === 0 || L > 2) && mu?.m && mu.m.nodi.length > 2 ? { t: 'Ricostruisci la mappa', sotto: 'a memoria: i vuoti vanno nel ripasso', ic: 'matita', f: () => apriMappa(mu.m!.id, { ricostruisci: true }) } : null,
       g ? { t: 'Sposta', sotto: 'a un altro giorno', ic: 'cal', f: () => apriSposta(v, g, p) } : null,
       { t: 'Avvia timer', sotto: (v.min || Timer.durate().studio) + ' min su ' + et, ic: 'cronometro',
         f: () => Timer.avvia({ m: p.vincoliAI ? p.vincoliAI.materiaCodice : materiaDi(k || v.k), k: k || v.k, titolo: et, durata: v.min || undefined }) },

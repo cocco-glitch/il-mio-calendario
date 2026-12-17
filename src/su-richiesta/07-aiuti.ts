@@ -14,7 +14,7 @@ const Aiuti = (() => {
     { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere la lezione. Tieni premuto per livello, ascolto e riavvio.' },
     { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per flashcard, errori o simulazione.' },
     { id: 'oggipiega', dove: ['oggi'], sel: '.og-piega > summary', testo: 'Sotto «Adesso» tocca i titoli per aprire i riquadri. In alto trovi esami, ripassi e studio.' },
-    { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Studia, Quiz, Sposta, timer, flashcard e appunto di ogni step sono in questo menu, o tieni premuto lo step; nelle voci di comprensione del piano anche la lezione con Wind, dopo la lettura. Tocca il titolo per aprirlo.' },
+    { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz.' },
     { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'In alto trovi giorni di fila, minuti degli ultimi 7 giorni e schede fatte. Tocca i titoli per i dettagli.' },
     { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» riprende il PDF. Nel ⋯ trovi indice, ricerca e OCR. Per le figure in Claude apri il PDF nella PWA con Drive collegato.' },
     { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: i quiz e i piani lo trovano già pronto.' },
@@ -133,13 +133,13 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-17', 'Piano: ogni voce propone il suo passo (prova a freddo, mappa, carte, quiz del livello).', ['pianoazioni']],
     ['2026-12-16', 'Lancia Wind sui bordi. Per la lezione e i quiz scegli fra 5 voci offline in Altro › Aspetto.', ['mascotte', 'ascolta']],
     ['2026-12-16', 'Ciò che fai in Claude arriva nell\'app via Drive; le lezioni salvate si leggono senza PDF.', ['lezione']],
     ['2026-12-16', 'Quiz: dopo la risposta vedi il pezzo di pagina del libro con la frase citata evidenziata; toccalo per aprirla nel pannello Libro.', ['quizfoto']],
     ['2026-12-16', 'In Claude i PDF oltre 10 MB si aprono interi e Wind vede le figure. Tutorial in «?»; tocca Wind per animarlo.', ['bibleggi', 'mascotte']],
     ['2026-12-16', 'Ascolta: con 🔊 Wind legge lezione, quiz e flashcard; tocchi la risposta e senti l\'esito.', ['ascolta', 'lezione']],
     ['2026-12-16', '«Prepara la giornata» da Piano, libro o Crea riunisce quiz e flashcard per giorni o argomenti.', ['giornata', 'giornatascelta', 'pianoaltro']],
-    ['2026-12-16', 'Nel piano, dopo la lettura, ⋯ apre la lezione. I minuti contano nel ritmo del piano.', ['pianoazioni']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

@@ -105,7 +105,7 @@ const MappaModello = (() => {
 
 /** Da dove si apre una mappa: `da` = appunto di partenza (primo nella scelta di «Riporta»), `inserisci` = l'editor di quell'appunto è aperto
  *  e il testo va nel suo campo (salvarlo a parte lo farebbe sovrascrivere), `fine` = alla chiusura, con la mappa salvata o null. */
-interface OpzMappa { titolo?: string; da?: string; inserisci?: (t: string) => void; fine?: (m: MappaRec | null) => void; /** blocco 3: mappa nuova legata a un libro; apri in «Ricostruisci» */ libro?: string; ricostruisci?: boolean }
+interface OpzMappa { titolo?: string; da?: string; inserisci?: (t: string) => void; fine?: (m: MappaRec | null) => void; /** blocco 3: mappa nuova legata a un libro; apri in «Ricostruisci» */ libro?: string; ricostruisci?: boolean; /** 17/12: l'unità del piano AI ('u:' + uid), in fonte.capitolo */ capitolo?: string }
 
 /** Disegno condiviso (editor, miniatura, mappa dentro un appunto), «Riporta», «Sposta». L'editor è nel chunk mappe-editor.js (MappeEditor). */
 const Mappe = (() => {

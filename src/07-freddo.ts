@@ -72,3 +72,18 @@ function rigaFreddo(k: string): HTMLElement | null {
   if (!Freddo.possibile(k)) return null;
   return h('div.bottoni', null, h('button.btn.neutro', { onclick: () => avviaProvaAFreddo(k) }, '🧊 Prova a freddo (prima di studiare)'));
 }
+
+/** 17/12 (scheda 2026-12-17-ordine-strumenti-nel-piano.md, blocco B): prova a freddo dell'unità di un piano AI, dalla voce L1 prima di
+ *  leggere. 5 domande sparse fra quelle già pronte dell'unità (nessuna chiamata AI), in modo prova: niente punteggi, tentativi né carte.
+ *  Il record 'pretest' ha la chiave della voce; senza domande pronte si propone «Prepara la giornata», che le crea. */
+async function freddoPiano(p: PkPiano, v: VocePianoAI): Promise<void> {
+  const qs = CreaQuiz.tutti().filter(r => r.pianoId === p.id && (r.voceId === v.k || !!v.uid && ArchivioQuiz.uidDi(r) === v.uid) && r.domande.length),
+    tutte = qs.flatMap(r => r.domande), n = Math.min(5, tutte.length), d = Array.from({ length: n }, (_, i) => tutte[Math.floor(i * tutte.length / n)]);
+  if (!n) { avviso('Per la prova a freddo servono le domande dell’unità: preparale prima, poi riprova.', 8000, undefined, [{ testo: 'Prepara', fn: () => conGiornata(p.id, 'oggi') }]); return; }
+  if (!await chiedi('Prova a freddo', [{ testo: 'Inizia', valore: 'si' }], n + ' domande prima di leggere: rispondi d’istinto. Non cambia i punteggi: aiuta a fissare le risposte quando poi studi.')) return;
+  const r = qs[0], s = { id: r.id, k: 1, n: 1, titolo: r.titolo, tipo: 'P', problemi: false, pagine: '', quizFile: '' } as SchedaS;
+  void QuizApp.apri({ tipo: 'step', id: 'qc', step: 0, titolo: '', aggiornato: '', risorse: { libri: {}, quiz: {} }, materie: [] } as unknown as PkStep, r.materia, r.titolo, s, () => d,
+    { statiche: true, modo: 'esame', prova: true, occh: 'Prova a freddo · non conta', titolo: v.t, chiudi: () => disegna(),
+      fine: (x: RisultatoQuiz) => { if (x.errori) return; Stato.salva({ id: 'pre-' + v.k, type: 'pretest', updatedAt: 0, k: v.k, schedaId: r.id, data: ymd(new Date()), pct: x.pct, giuste: x.giuste, totale: x.totale } as Pretest);
+        avviso('Prova a freddo: ' + x.pct + '%. Non conta: ora leggi le pagine dell’unità.', 8000); } });
+}
