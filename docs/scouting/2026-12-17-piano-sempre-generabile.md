@@ -48,3 +48,20 @@
 - Node: scala su un caso critico IT (biologia) ed EN (economia): ogni gradino riduce le ore; G7 crea sempre un piano; G4/G5 riducono i ripassi; G2 non contiene voci L2 né `~DIP~` flashcard.
 - E2E: wizard con 2 materie (2 caselle programma), stessa data, ore condivise: 2 piani creati, somma dei minuti giornalieri ≤ ore indicate (o finestra intera se scelto G3); scala mostrata quando critico, tocco → piano creato; nessun «Piano critico» senza uscita.
 - Aggiornare i test che oggi attendono «Piano critico|Piano non creato» (`k08_wizard_materia`, `u186_sera`, `intensita_personalizzata`, `piano_indice_biblioteca`).
+
+## Redesign della scelta dei piani (unslop, dentro la 156) — audit e direzione CONFERMATA dall'utente (17/12/2026)
+Foto «prima» a 360 px rifatte con lo script della sessione (2 piani AI + piano del sito): Studio › Piano, foglio «＋ Crea piano», wizard. Modo: rifinitura (polish) sulla direzione già confermata il 13/12 (`docs/REDESIGN-AUDIT-UNSLOP.md:67`).
+
+**Audit (16 segni)**
+- Studio › Piano: (1) selettore «Piano di studio 11/11 → 03/12» su due righe, altezza diversa da «Gestisci»; (2) due file di controlli a pillola impilate prima del contenuto; (3) «In ritardo di 35 step · Quali» e la riga «35 step non fatti» dicono la stessa cosa (doppione).
+- «＋ Crea piano» (`src/07-generatore.ts:161`): (4) emoji come icone 📅 📖 🗂; (5) tre pulsanti pieni dello stesso peso; (6) paragrafo centrato in un riquadro che ripete le tre opzioni; (7) titolo e «Annulla» in riquadri beige.
+- Wizard (`src/su-richiesta/07-pianocrea.ts`): (8) «✦ Crea Piano Intelligente» (scintilla AI, Iniziali Maiuscole); (9) si parte dall'indice del libro invece che da materia e data; (10) data in formato americano 12/29/2026; (11) giorni su due righe; (12) «Compila ora» va a capo; (13) 8 impostazioni visibili (regola ⭐ tendina oltre 7); (14) nota sotto «Avanzate» che spiega il codice invece di dire cosa succede all'utente; (15) testo piccolo e sottile nelle note; (16) il wizard si ridisegna una volta sola, con le funzioni della 156.
+
+**Direzione (5 righe)**
+1. Prodotto: il calendario di studio di chi prepara gli esami di Medicina: dice cosa studiare, lo verifica e lo rimette in calendario.
+2. Carattere: preciso, paziente, un po' caldo.
+3. Mondo: la scrivania d'esame; neutri grigi appena caldi, accento petrolio #0f6e78 solo sull'azione principale.
+4. Momenti: nel wizard la barra di fattibilità della scala dei gradini (ore necessarie contro disponibili per gradino, disegnata con cura); in Studio la barra del piano che c'è già. Il resto sobrio: le tre scelte di «Crea piano» diventano righe con icona `icona()`, titolo e una riga di spiegazione, accento solo sulla consigliata.
+5. Firma: la linguetta «pp. 1–420» sul libro di ogni materia nel wizard, cifre tabellari e zero barrato.
+
+**Da fare nella 156:** 9 passate unslop su queste 3 schermate (spazi, colore, icone, testi, caratteri, impaginazione, dettagli, immagini, movimento) con i token di `public/style.css` e i cricchetti di `test/metriche_css.py`; wizard: materie a chip → per materia libro (linguetta pagine) + programma → data unica in formato italiano → ore → giorni su una riga (7 interruttori) → tendina «Avanzate» con il resto; selettore in Studio su una riga con titolo + date in secondo piano; doppione del ritardo tolto; checklist con le foto «dopo» a 360 px.
