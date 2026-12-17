@@ -3082,10 +3082,8 @@ const CodaQuizUI = (() => {
             }
         }
         const pdfDelPiano = (id) => {
-            const tutti = Stato.tutti('libro').filter(l => !l.deleted).flatMap(l => [...(l.pdf || []), ...(l.pdfCestino || [])]);
             const nome = [...unitaPiano.values()].find(u => u.micro.fileId === id)?.micro.nomeFile || pianoScelto?.unita.find(u => u.fileId === id)?.nomeFile;
-            return tutti.find(x => x.id === id) || tutti.find(x => x.drive === id || (x.precedenti || []).some(v => v.id === id))
-                || (nome ? tutti.find(x => x.id && norm(x.nome) === norm(nome)) || { nome } : undefined);
+            return pdfDelLibro(id, nome)?.f || (nome ? { nome } : undefined);
         };
         const avvia = async () => {
             if (occupato)

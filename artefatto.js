@@ -460,14 +460,14 @@ const Artefatto = (() => {
     async function provaDrive() {
         try {
             await strumento('search_files', { query: 'trashed = false', pageSize: 1, excludeContentSnippets: true });
-            avviso('Google Drive collegato tramite Claude (sola lettura).');
+            avviso('Google Drive collegato tramite Claude.');
         }
         catch (e) {
             avviso(String(e.message) + '.', 8000);
         }
     }
     function schedaDrive(box) {
-        box.replaceChildren(h('div.tenue.piccolo', null, 'I dati si copiano nella tua area privata di Claude: li vedi solo tu, anche da un altro dispositivo con lo stesso account Claude.'), h('div.tenue.piccolo', null, 'Google Drive si legge dal connettore di Claude: sola lettura, file fino a 10 MB. I dati della PWA arrivano da lì (la PWA li salva al massimo ogni 10 minuti). Backup giornaliero, PDF e audio su Drive solo dall\'app installata.'), h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => void sincronizza() }, 'Copia ora'), h('button.btn.neutro', { type: 'button', onclick: () => void provaDrive() }, 'Prova Drive')), h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: () => void caricaFontiDrive().then(() => Ponte.daPwa(true)) }, 'Aggiorna dalla PWA')));
+        box.replaceChildren(h('div.tenue.piccolo', null, 'I dati si copiano nella tua area privata di Claude: li vedi solo tu, anche da un altro dispositivo con lo stesso account Claude.'), h('div.tenue.piccolo', null, 'Google Drive passa dal connettore di Claude, file fino a 10 MB. I dati della PWA arrivano da lì (la PWA li salva al massimo ogni 10 minuti) e ciò che fai qui torna alla PWA nella stessa cartella. Backup giornaliero, PDF e audio su Drive solo dall\'app installata.'), h('div.tenue.piccolo.ponte-esito', null, typeof Ponte !== 'undefined' ? Ponte.esito() : ''), h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => void sincronizza() }, 'Copia ora'), h('button.btn.neutro', { type: 'button', onclick: () => void provaDrive() }, 'Prova Drive')), h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: () => void caricaFontiDrive().then(() => Ponte.daPwa(true)) }, 'Sincronizza con la PWA')));
     }
     if (typeof Stato !== 'undefined' && claudeRuntime())
         setTimeout(() => { void sincronizza().then(caricaFontiDrive).then(() => Ponte.daPwa(false)).catch(() => 0); }, 1500);

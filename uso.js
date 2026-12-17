@@ -157,17 +157,13 @@ const Uso = (() => {
     }
     function perVoce(timer) {
         const lz = new Map(), sec = new Map(), m = new Map();
-        const pdf = new Map();
-        for (const b of Stato.tutti('libro'))
-            for (const f of b.pdf)
-                pdf.set(f.id, [b.id, (f.segmentoDa || 1) - 1]);
         const vs = Studio.pkPiani().flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => v.livelloCognitivo === 1 && !v.isRipassoFSRS).map(v => ({ v, d: g.data, p }))));
         for (const l of Stato.tutti('lezione')) {
             const P = l.pagine, a = P[0], z = P[P.length - 1];
             let k = l.piano || '', n = 0;
             if (!k)
                 for (const { v } of vs) {
-                    const r = v.sorgenteRef, x = r && pdf.get(r.fileId), c = x && x[0] === l.fileId ? Math.min(z, x[1] + r.pagine[r.pagine.length - 1]) - Math.max(a, x[1] + r.pagine[0]) + 1 : 0;
+                    const r = v.sorgenteRef, x = r && libroDiFonte(r), c = x && x[0] === l.fileId ? Math.min(z, x[1] + r.pagine[r.pagine.length - 1]) - Math.max(a, x[1] + r.pagine[0]) + 1 : 0;
                     if (c > n) {
                         n = c;
                         k = v.k;

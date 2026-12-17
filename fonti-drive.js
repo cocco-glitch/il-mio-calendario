@@ -251,7 +251,7 @@ const Ponte = (() => {
             return 'spento';
         if (ora - giaC > 12e4 || subito) {
             giaC = ora;
-            await daClaude().catch(e => console.warn('[Ponte] dati di Claude non letti', e));
+            await daClaude().catch(e => guasto(false, e));
         }
         const s = leggi(KS), resto = subito ? 0 : (Number(s.t) || 0) + OGNI - ora;
         if (resto > 0 || inCorso) {
@@ -279,23 +279,23 @@ const Ponte = (() => {
             return 'scritto';
         }
         catch (e) {
-            console.warn('[Ponte] dati non scritti su Drive', e);
+            guasto(false, e);
             return 'errore';
         }
         finally {
             inCorso = false;
         }
     }
-    async function parti(fs, p1) {
+    async function parti(fs, p1, fmt = FORMATO, nm = nome) {
         const prima = JSON.parse(await Drive.scaricaTesto(p1.id)), records = [];
-        if (prima.formato !== FORMATO || prima.parte !== 0 || !(prima.parti >= 1))
-            throw Error('Il file dei dati della PWA su Drive non è leggibile (formato diverso).');
+        if (prima.formato !== fmt || prima.parte !== 0 || !(prima.parti >= 1))
+            throw Error('Il file della PWA su Drive non è leggibile.');
         for (let i = 0; i < prima.parti; i++) {
-            const f = i ? fs.find(x => x.name === nome(i)) : p1;
+            const f = i ? fs.find(x => x.name === nm(i)) : p1;
             if (!f)
                 return null;
             const p = i ? JSON.parse(await Drive.scaricaTesto(f.id)) : prima;
-            if (p.formato !== FORMATO || p.serie !== prima.serie || p.parte !== i || p.da !== records.length || !Array.isArray(p.records))
+            if (p.formato !== fmt || p.serie !== prima.serie || p.parte !== i || p.da !== records.length || !Array.isArray(p.records))
                 return null;
             records.push(...p.records);
         }
@@ -308,35 +308,38 @@ const Ponte = (() => {
                 return { stato: 'assente', cambiati: 0, totale: 0, salvatoIl: '' };
             const l = leggi(KL);
             cartella = p1.parents?.[0] || cartella;
-            if (!forza && l.id === p1.id && l.m === p1.modifiedTime) {
-                base = Date.parse(String(l.quando)) || 0;
+            if (!forza && l.id === p1.id && l.m === p1.modifiedTime && versioni())
                 return { stato: 'uguale', cambiati: 0, totale: 0, salvatoIl: String(l.quando || '') };
-            }
             const x = await parti(fs, p1);
             if (!x) {
                 if (giro < 1)
                     continue;
                 throw Error('La PWA sta aggiornando i dati su Drive: riprova tra un minuto.');
             }
-            const validi = x.records.filter(r => !!r && typeof r.id === 'string' && typeof r.type === 'string');
-            await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined');
-            const conto = Riepilogo.conta(validi), cambiati = Stato.unisci(validi);
+            const { c: conto, n: cambiati } = await unisci(x.records);
             ricorda(KL, { id: p1.id, m: p1.modifiedTime, quando: x.prima.salvatoIl });
+            vers = {};
+            for (const r of x.records)
+                if (r && r.id)
+                    vers[r.id] = r.updatedAt || 0;
+            ricorda(KV, vers);
             if (cambiati)
                 Drive.programma();
-            base = Date.parse(x.prima.salvatoIl) || 0;
             return { stato: 'letto', cambiati, totale: x.records.length, salvatoIl: x.prima.salvatoIl, conto };
         }
     }
     const FC = 'imc-ponte-claude-1', KU = 'imc-ponte-uscito', DI_C = /^claude\.([\w-]+)\.p(\d+)\.json$/;
     const nomeC = (serie, i) => 'claude.' + serie + '.p' + (i + 1) + '.json';
-    let base = 0, cartella = '', giaC = -1e9;
+    const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e';
+    let vers = null, cartella = '', giaC = -1e9;
+    const versioni = () => { const x = vers || leggi(KV); return Object.keys(x).length ? vers = x : null; };
     async function versoPwa(ora = Date.now()) {
-        const da = Math.max(base, Number(leggi(KU).t) || 0), recs = Stato.esporta().filter(r => (r.updatedAt || 0) > da && (r.updatedAt || 0) <= ora);
+        const v = versioni(), da = Number(leggi(KU).t) || 0, u = (r) => r.updatedAt || 0;
+        if (!cartella || !v)
+            throw Error(NESSUNO);
+        const recs = Stato.esporta().filter(r => u(r) > da && u(r) <= ora && u(r) > (v[r.id] ?? -1));
         if (!recs.length)
             return 0;
-        if (!cartella)
-            throw Error('Nessun dato della PWA su Drive: apri l’app dal sito e collega Drive, poi riprova.');
         const parti = FontiStudioDrive.dividi(recs), serie = ora.toString(36) + '-' + Math.random().toString(36).slice(2, 6), quando = new Date(ora).toISOString();
         for (const i of [...parti.keys()].slice(1).concat(0)) {
             const corpo = { formato: FC, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci };
@@ -352,71 +355,72 @@ const Ponte = (() => {
             serie.set(k, (serie.get(k) || []).concat(f));
         }
         let n = 0;
+        const uniti = (leggi(KC).s || []);
         for (const k of [...serie.keys()].sort()) {
             const gruppo = serie.get(k), p1 = gruppo.find(f => f.name === nomeC(k, 0));
-            if (!p1)
+            if (!p1 || uniti.includes(k))
                 continue;
-            const prima = JSON.parse(await Drive.scaricaTesto(p1.id)), recs = [];
-            if (prima.formato !== FC || prima.serie !== k)
+            const x = await parti(gruppo, p1, FC, i => nomeC(k, i)).catch(() => null);
+            if (!x || x.prima.serie !== k || !x.records.length)
                 continue;
-            for (let i = 0; i < prima.parti; i++) {
-                const f = gruppo.find(x => x.name === nomeC(k, i)), p = !f ? null : i ? JSON.parse(await Drive.scaricaTesto(f.id)) : prima;
-                if (!p || p.serie !== k || p.parte !== i || p.da !== recs.length || !Array.isArray(p.records)) {
-                    recs.length = 0;
-                    break;
-                }
-                recs.push(...p.records);
-            }
-            if (!recs.length)
-                continue;
-            await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined');
-            const v = recs.filter(r => !!r && typeof r.id === 'string' && typeof r.type === 'string'), c = Riepilogo.conta(v);
-            n += Stato.unisci(v);
+            const { c, n: m } = await unisci(x.records);
+            n += m;
             if (c.nuovi + c.aggiornati + c.saltati)
-                avviso('Da Claude' + data(prima.salvatoIl) + ': ' + Riepilogo.frase(c) + '.', 8000);
+                avviso('Da Claude' + data(x.prima.salvatoIl) + ': ' + Riepilogo.frase(c) + '.', 8000);
+            uniti.push(k);
+            ricorda(KC, { s: uniti.slice(-500) });
             const cestino = Drive.idCartella('_cestino app');
             for (const f of gruppo)
-                await Drive.api('files/' + f.id, { method: 'PATCH', query: { addParents: cestino, removeParents: cart, fields: 'id' } });
+                await Drive.api('files/' + f.id, { method: 'PATCH', query: { addParents: cestino, removeParents: cart, fields: 'id' } }).catch(() => 0);
         }
         return n;
     }
-    const data = (iso) => { const d = new Date(iso); return isNaN(+d) ? '' : ' (salvati il ' + d.toLocaleString('it-IT', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ')'; };
+    async function unisci(rs) {
+        await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined');
+        const v = rs.filter(r => !!r && typeof r.id === 'string' && typeof r.type === 'string');
+        return { c: Riepilogo.conta(v), n: Stato.unisci(v) };
+    }
+    const NESSUNO = 'Nessun dato della PWA su Drive: apri l’app dal sito e collega Drive, poi riprova.';
+    const guasto = (tocco, e) => { if (tocco)
+        avviso(String(e?.message || e).slice(0, 200), 8000);
+    else
+        console.warn('[Ponte]', e); };
+    const data = (iso) => { const d = new Date(iso); return isNaN(+d) ? '' : ' (salvati il ' + d.toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) + ')'; };
     async function daPwa(tocco) {
         try {
             const e = await aggiorna(tocco);
             if (e.stato === 'assente') {
                 if (tocco)
-                    avviso('Nessun dato della PWA su Drive: apri l’app dal sito, collega Drive e aspetta la sincronizzazione.', 8000);
+                    avviso(NESSUNO, 8000);
                 return;
             }
             if (e.stato === 'uguale') {
                 if (tocco)
                     avviso('Già aggiornato con la PWA' + data(e.salvatoIl) + '.');
-                return;
             }
-            if (tocco || e.cambiati)
+            else if (tocco || e.cambiati)
                 avviso('Dalla PWA' + data(e.salvatoIl) + ': ' + (e.conto ? Riepilogo.frase(e.conto) : e.cambiati + ' cambiati') + '.', 8000);
             verso(tocco);
         }
         catch (err) {
-            if (tocco)
-                avviso(String(err?.message || err).slice(0, 200), 8000);
-            else
-                console.warn('[Ponte] dati della PWA non letti', err);
+            guasto(tocco, err);
         }
     }
-    let ogni = 0;
+    const esito = () => {
+        const e = leggi(KE), t = Number(leggi(KU).t) || 0;
+        return Number(e.t) > t ? 'Ultimo invio alla PWA non riuscito: ' + e.m : t ? 'Ultimo invio alla PWA: ' + new Date(t).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) + '.' : 'Ancora niente mandato alla PWA.';
+    };
+    const mostra = () => document.querySelectorAll('.ponte-esito').forEach(x => { x.textContent = esito(); });
+    let ogni = 0, detto = false;
     function verso(tocco) {
-        void versoPwa().then(n => { if (tocco)
-            avviso(n ? 'Mandati alla PWA ' + n + (n === 1 ? ' elemento cambiato' : ' elementi cambiati') + ' in Claude: li unisce alla prossima sincronizzazione.' : 'Niente di nuovo da mandare alla PWA.', 8000); }, e => { if (tocco)
-            avviso(String(e?.message || e).slice(0, 200), 8000);
-        else
-            console.warn('[Ponte] dati non mandati alla PWA', e); });
+        void versoPwa().then(n => { ricorda(KE, {}); mostra(); if (tocco)
+            avviso(n ? 'Mandati alla PWA: ' + n + ' elementi. Li unisce alla prossima sincronizzazione.' : 'Niente di nuovo da mandare alla PWA.', 8000); }, e => { const m = String(e?.message || e).slice(0, 200); ricorda(KE, { t: Date.now(), m }); mostra(); if (tocco || !detto)
+            avviso(tocco ? m : 'Claude non riesce a mandare i dati alla PWA: ' + m, 8000); detto = true; });
         if (!ogni) {
             ogni = setInterval(() => verso(false), OGNI);
             addEventListener('visibilitychange', () => { if (document.hidden)
                 verso(false); });
         }
     }
-    return { forse, aggiorna, daPwa, versoPwa, daClaude, nome, nomeC, FORMATO, FC, OGNI };
+    return { forse, aggiorna, daPwa, versoPwa, daClaude, esito };
 })();

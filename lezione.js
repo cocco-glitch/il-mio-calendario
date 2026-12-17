@@ -604,7 +604,7 @@ const Lezione = (() => {
         return daStudia(l, FontiStudio.numeri(l, r.intervalli), s, focus, { concetto });
     }
     async function dalPiano(p, v) {
-        const r = v.sorgenteRef, l = Stato.tutti('libro').find(x => !x.deleted && x.pdf.some(f => f.id === r.fileId)), f = l?.pdf.find(x => x.id === r.fileId);
+        const r = v.sorgenteRef, x = pdfDelLibro(r.fileId, r.nomeFile), l = x?.l, f = x?.f;
         if (!l || !f) {
             avviso('Il PDF di questa unità non è nella Biblioteca: aggiungilo lì per fare la lezione.', 6000);
             return;
