@@ -157,7 +157,7 @@ with sync_playwright() as p:
     # ---------- allineamento 3: Centro › Fonti › ⚙️ Pagine dice delle pagine sospese (Ottica, fisica) ----------
     OTT = os.path.join(tempfile.mkdtemp(), 'Ottica.pdf'); open(OTT, 'wb').write(bytes(FIS1))
     pg.evaluate("""async () => { document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(x => x.remove()); await caricaStrumentiQuiz(); const id = Centro.idLibro('Fisica', 'Ottica');
-      await Stato.salva({ id, type: 'libro', updatedAt: 0, nome: 'Ottica', materia: 'Fisica', fonte: 'mano', mappa: null, misurata: null, pdf: [{ nome: 'Ottica.pdf' }],
+      await Stato.salva({ id, type: 'libro', updatedAt: 0, nome: 'Ottica', materia: 'Fisica', fonte: 'mano', mappa: null, misurata: null, pdf: [{ nome: 'Ottica.pdf' }], indice: [{ capitolo: '1 Rifrazione', pagina: 3 }, { capitolo: '2 Lenti sottili', pagina: 9 }],
         sospesa: { misurata: null, ancore: [{ stampata: 3, pdf: 5 }, { stampata: 9, pdf: 11 }] } }, true);
       const r = StrumentiQuiz.raccoltaFonti(() => 'Fisica'); r.el.id = 'prova-fonti'; document.querySelector('main, .contenuto, body').prepend(r.el); }""")
     pg.locator('#prova-fonti').get_by_label('Scegli i PDF del libro da misurare').set_input_files(OTT)
@@ -166,6 +166,8 @@ with sync_playwright() as p:
     t = pg.evaluate("(document.querySelector('.foglio [data-sospese]') || {}).textContent || ''")
     ok('2 pagine confermate sulla versione precedente del PDF sono sospese' in t and 'Biblioteca' in t, 'Centro › ⚙️ Pagine: le pagine sospese sono dette, con il rimando alla Biblioteca (%r)' % t)
     ok(pg.evaluate("!!(Stato.tutti('libro').find(l => l.nome === 'Ottica') || {}).sospesa"), 'aprire il foglio non cancella le pagine sospese')
+    ci = pg.evaluate("(document.querySelector('.foglio textarea[aria-label^=\"Incolla qui l’indice\"]') || {}).value || ''")
+    ok('1 Rifrazione ..... 3' in ci and '2 Lenti sottili ..... 9' in ci, '17/12 allineamento: ⚙️ Pagine › C mostra l’indice già mappato in Biblioteca, da correggere (%r)' % ci[:60])
 
     ok(pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), '360 px: niente scorrimento orizzontale')
     ok(not errori, 'nessun errore di pagina (%s)' % errori[:2])

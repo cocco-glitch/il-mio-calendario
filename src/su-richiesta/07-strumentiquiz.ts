@@ -300,6 +300,7 @@ const StrumentiQuiz = (() => {
         } }, '💾 Salva righe'), elencoAncore);
       // --- C indice ---
       const testoIndice = area('Incolla qui l’indice del libro (una voce per riga, con il numero di pagina)', 5);
+      if ((rec.indice || []).length) (testoIndice as HTMLTextAreaElement).value = testoIndiceLibro(rec);   // 17/12: l'indice già mappato in Biblioteca, da correggere qui
       const notaC = h('p.piccolo.tenue', { 'aria-live': 'polite' }, rec.indice ? rec.indice.length + ' voci dell’indice salvate.' : '');
       const sezC = h('details', null, h('summary', null, '📑 C · indice del libro'), testoIndice,
         h('button.chip', { type: 'button', 'aria-label': 'Leggi l’indice', onclick: async () => {
