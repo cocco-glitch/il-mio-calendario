@@ -67,7 +67,7 @@ const PdfPezzi = (() => {
         catch (e) {
             Registro.errore('pdf-pezzi', e, 'avviso', ['blocchi per Claude non preparati: ' + (nome || f.id)]);
             if (nome)
-                avviso('Preparazione per Claude interrotta (' + motivo(e) + '). Riapri «' + nome + '» nella PWA con Drive collegato.', 9000);
+                avviso('Preparazione per Claude interrotta (' + motivo(e) + '). Nella PWA apri «' + nome + '» in Biblioteca e tocca «Prepara per Claude».', 9000);
         }
     }
     async function scheletro(b) {

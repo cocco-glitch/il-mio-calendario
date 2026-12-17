@@ -58,5 +58,45 @@ const CopiaPdf = (() => {
         return lista.length - fatti;
     }
     function copiaTutti() { return corsa || (corsa = giro().finally(() => { corsa = null; })); }
-    return { copiaTutti, daCopiare };
+    async function preparaLibro(l, passo) {
+        await caricaFontiDrive();
+        const ps = l.pdf.filter(p => p.id);
+        for (const [i, p0] of ps.entries()) {
+            const nome = '«' + p0.nome + '»' + (ps.length > 1 ? ' (' + (i + 1) + '/' + ps.length + ')' : '');
+            if (p0.id.startsWith('locale-') && !p0.drive) {
+                passo('Copio ' + nome + ' su Drive…');
+                await copiaTutti();
+            }
+            const p = Stato.prendi(l.id)?.pdf.find(x => x.id === p0.id) || p0, id = p.id.startsWith('locale-') ? p.drive : p.id;
+            if (!id)
+                throw new Error(nome + ' è solo su un altro dispositivo: preparalo da lì.');
+            const m = await Drive.api('files/' + id, { query: { fields: 'modifiedTime,size' } });
+            if (!m.modifiedTime)
+                throw new Error('Drive non dà la versione di ' + nome + '.');
+            const f = { id, modificato: m.modifiedTime };
+            const gia = (await FontiStudioDrive.leggibili([{ ...l, pdf: [{ ...p, id: p.id, drive: id, driveModificato: f.modificato }] }])).n === 1;
+            if (gia && +(m.size || 0) <= 9e6) {
+                await segna(l, p.id, f.modificato);
+                continue;
+            }
+            const b = new Blob([await PdfCache.prendi(p.id, (x, t) => passo('Scarico ' + nome + '… ' + (t ? Math.round(x / t * 100) + '%' : '')))]);
+            if (!gia) {
+                passo('Leggo il testo di ' + nome + '…');
+                await FontiStudioDrive.salvaTesto(f, await TestoPdf.tutte(async () => b, 'drv:' + id + '@' + f.modificato, 'eol'));
+            }
+            await segna(l, p.id, f.modificato);
+            if (b.size > 9e6) {
+                passo('Preparo le figure di ' + nome + '…');
+                await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined');
+                await PdfPezzi.prepara(f, b, '', true);
+            }
+        }
+    }
+    async function segna(l, id, mod) {
+        const r = Stato.prendi(l.id);
+        if (r && r.pdf.some(q => q.id === id && q.driveModificato !== mod))
+            await Stato.salva({ ...r, pdf: r.pdf.map(q => q.id === id ? { ...q, driveModificato: mod } : q) });
+    }
+    const pronto = (l) => caricaFontiDrive().then(() => FontiStudioDrive.leggibili([l])).then(r => r.di > 0 && r.n === r.di);
+    return { copiaTutti, daCopiare, preparaLibro, pronto };
 })();

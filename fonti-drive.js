@@ -139,7 +139,7 @@ const FontiStudioDrive = (() => {
             await TestoPdf.inCache(chiave, 'eol', d);
         return d;
     }
-    const nonArrivato = (nome, e) => Error('Il testo di «' + nome + '» non è ancora su Drive e il PDF non è arrivato dal connettore di Claude (al massimo 10 MB per file). Aprilo nella PWA dal sito con Drive collegato e attendi la conferma prima di riaprirlo qui. (' + String(e && e.message || e).slice(0, 120) + ')');
+    const nonArrivato = (nome, e) => Error('Il testo di «' + nome + '» non è ancora su Drive e il PDF non è arrivato dal connettore di Claude (al massimo 10 MB per file). Nella PWA dal sito tocca «Prepara per Claude» nel libro in Biblioteca. (' + String(e && e.message || e).slice(0, 120) + ')');
     async function testo(nome) {
         const f = await trova(nome), d = await salvato(f);
         if (d)
@@ -158,12 +158,10 @@ const FontiStudioDrive = (() => {
     }
     async function alPosto(p, e) {
         let id = suDrive(p), mod = p.driveModificato;
-        if (!id && IN_ARTEFATTO && /\.pdf$/i.test(p.nome || '')) {
+        if (!id && IN_ARTEFATTO && /\.pdf$/i.test(p.nome)) {
             const f = await trova(p.nome).catch(() => null);
-            if (f) {
-                id = f.id;
-                mod = f.modificato;
-            }
+            if (f)
+                ({ id, modificato: mod } = f);
         }
         mod = mod || (id ? await Drive.api('files/' + id, { query: { fields: 'modifiedTime' } }).then((m) => m.modifiedTime, () => undefined) : undefined);
         const t = id && mod ? await salvato({ id, modificato: mod }) : null;
@@ -215,14 +213,14 @@ const FontiStudioDrive = (() => {
         return pagine;
     }
     const vista = (t, zoom, attesa = false) => h('div', null, h('p.piccolo.tenue', null, attesa ? 'Carico la pagina del PDF da Drive…'
-        : 'Il PDF non è arrivato. Per vedere le figure, apri il libro nella PWA con Drive collegato, attendi la conferma e riaprilo qui.'), h('p.fonti-estratto', { style: { fontSize: zoom + 'em' } }, t || (attesa ? '' : 'Pagina senza testo.')));
+        : 'Il PDF non è arrivato. Per le figure, nella PWA tocca «Prepara per Claude» nel libro in Biblioteca.'), h('p.fonti-estratto', { style: { fontSize: zoom + 'em' } }, t || (attesa ? '' : 'Pagina senza testo.')));
     async function leggibili(libri) {
         const conPdf = libri.filter(l => l.pdf.length);
-        if (!conPdf.some(l => l.pdf.some(p => p.driveModificato)))
-            return { n: 0, di: conPdf.length };
-        const r = await Drive.api('files', { query: { q: "name contains 'testo-' and trashed = false", fields: 'files(id,name)', pageSize: '1000' } });
-        const nomi = new Set((r.files || []).map(x => x.name));
-        return { n: conPdf.filter(l => l.pdf.every(p => { const id = suDrive(p); return id && p.driveModificato && nomi.has(nomeParte({ id, modificato: p.driveModificato }, 0)); })).length, di: conPdf.length };
+        let nomi = new Set();
+        if (conPdf.some(l => l.pdf.some(p => p.driveModificato)))
+            nomi = new Set(((await Drive.api('files', { query: { q: "name contains 'testo-' and trashed = false", fields: 'files(id,name)', pageSize: '1000' } })).files || []).map(x => x.name));
+        const mancano = conPdf.filter(l => !l.pdf.every(p => { const id = suDrive(p); return id && p.driveModificato && nomi.has(nomeParte({ id, modificato: p.driveModificato }, 0)); }));
+        return { n: conPdf.length - mancano.length, di: conPdf.length, mancano };
     }
     return { trova, identifica, testo, dividi, leggiTesto, salvaTesto, salvato, alPosto, vista, leggibili, dalLettore, scaricaLibro, perLettore, pagineLezione };
 })();

@@ -36,7 +36,7 @@ const Artefatto = (() => {
     }
     const KM = 'imc-motore-claude', LIVELLI = ['quick', 'default', 'complex'];
     const NOME = { quick: 'Veloce', default: 'Standard', complex: 'Avanzato' };
-    const AUTO = { modo: 'auto', genera: 'default', revisione: 'default', rapide: 'quick', paralleli: 1 };
+    const AUTO = { modo: 'auto', genera: 'default', revisione: 'default', rapide: 'quick', paralleli: 2 };
     const MAX_BYTE = 250000;
     const livello = (x, d) => LIVELLI.includes(x) ? x : d;
     function scelte() {
@@ -228,7 +228,7 @@ const Artefatto = (() => {
         const livelli = LIVELLI.map(l => [l, NOME[l]]);
         function disegna() {
             const s = scelte();
-            corpo.replaceChildren(scegli('Modalità', [['auto', 'Automatica'], ['manuale', 'Manuale']], s.modo, v => salvaScelte({ modo: v === 'manuale' ? 'manuale' : 'auto' })), ...(s.modo === 'auto' ? [h('div.tenue.piccolo', null, 'Standard per quiz, spiegazioni e revisioni; Veloce per le risposte brevi; un lavoro alla volta.')] : [
+            corpo.replaceChildren(scegli('Modalità', [['auto', 'Automatica'], ['manuale', 'Manuale']], s.modo, v => salvaScelte({ modo: v === 'manuale' ? 'manuale' : 'auto' })), ...(s.modo === 'auto' ? [h('div.tenue.piccolo', null, 'Standard per quiz, spiegazioni e revisioni; Veloce per le risposte brevi; 2 lavori insieme.')] : [
                 scegli('Quiz e spiegazioni', livelli, s.genera, v => salvaScelte({ genera: livello(v, AUTO.genera) })),
                 scegli('Revisione dei quiz', livelli, s.revisione, v => salvaScelte({ revisione: livello(v, AUTO.revisione) })),
                 scegli('Risposte brevi', livelli, s.rapide, v => salvaScelte({ rapide: livello(v, AUTO.rapide) })),
