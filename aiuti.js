@@ -34,15 +34,15 @@ const Aiuti = (() => {
         { id: 'modoesame', dove: ['oggi'], sel: '.oggi-modo .btn-testo', testo: '«Mostra tutto» spegne la Modalità esame e riporta in Oggi tutti i riquadri. La riaccendi da Altro › Aspetto.' },
         { id: 'ripianifica', dove: ['oggi', 'studio'], sel: '.ripianifica', testo: 'Ripianifica sposta gli step rimasti indietro nei prossimi giorni liberi del piano.' },
         { id: 'ritorno', dove: ['studio'], sel: '.testata .indietro', testo: 'In alto a sinistra trovi sempre dove sei e la strada per tornare. Funziona anche il tasto Indietro del telefono.' },
-        { id: 'step', dove: ['studio'], sel: '.selettore-step', testo: 'Qui cambi step o crei un nuovo corso.' },
+        { id: 'step', dove: ['studio'], sel: '.studio-altro', testo: 'In Altro trovi schede, esami, syllabus, tabelle e quiz. In fondo cambi step o crei un corso.' },
         { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) apre gli altri comandi in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi (dubbi e contrassegnate), Fonti (libro, pagina) e Vista (schermo pulito, lettura). Resta come lo lasci.' },
         { id: 'perche', dove: [], sel: '[data-ai="perche"]', scorri: true, testo: 'Perché ho sbagliato: l’errore spiegato dalla frase del libro, anche senza AI.' },
         { id: 'quizfoto', dove: [], sel: '.qz-pag-b', scorri: true, testo: 'Dopo la risposta: il pezzo di pagina del libro con la frase citata evidenziata. Toccalo per aprirla nel pannello Libro.' },
         { id: 'giornata', dove: ['studio', 'biblioteca'], sel: '[aria-label="Prepara la giornata"]', testo: '«Prepara la giornata» genera insieme i quiz e le flashcard delle giornate o degli argomenti che scegli. Tieni premuto per oggi, domani o tutto il piano.' },
         { id: 'giornatascelta', dove: [], sel: '[data-apri]', testo: 'La casella della giornata la sceglie tutta; la freccia apre i suoi argomenti, da scegliere uno per uno. Puoi prendere una giornata e metà di un’altra.' },
-        { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: 'Qui le azioni di ogni piano: crea, preparazione, nascondi o pausa, rigenera, ricalcola, elimina. «Prepara la giornata» resta fuori (tenuto premuto: Oggi, Domani, Tutto il piano); ritardo e «Ripianifica» nel riquadro sotto.' },
+        { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: 'Gestisci apre le azioni del piano. Elimina il piano conserva schede e punteggi. Tieni premuto Prepara la giornata per scegliere i giorni.' },
         { id: 'crea', dove: ['studio'], sel: '.crea-btn', testo: 'Con «Crea» fai quiz, flashcard e appunti: scegli cosa e da dove (piano, libro o argomento), al resto penso io.', scorri: true },
-        { id: 'studioaltro', dove: ['studio'], sel: '.st-riga > .tendina-btn', testo: 'Quiz creati in app, importazione da Drive e Strumenti avanzati sono in questo menu.' },
+        { id: 'studioaltro', dove: [], sel: '.titolo-step', testo: 'Cambia schede da Altro.' },
         { id: 'codarivedere', dove: [], sel: '.coda-scritte > summary', testo: 'Dopo 3 giri a vuoto «Elimina tutte» toglie in un tocco le domande rimaste in coda. Per scriverne o eliminarne una sola, apri questa riga.' },
         { id: 'chiaviai', dove: [], sel: '[data-guida-chiavi] > summary', scorri: true, testo: 'Qui sotto c\'è la riga della chiave Claude: «Incolla chiave», «Salva» e «Prova», come in Altro › Studio e AI. Le chiavi gratuite sono nella riga «Chiavi gratuite», chiusa.' },
         { id: 'evaltri', dove: [], sel: '.ev-altri > summary', testo: 'Ripetizione, luogo, avvisi, checklist, note e allegati sono in questa riga: toccala per aprirli.' },
@@ -125,6 +125,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-17', 'Studio: schede ed esami in Altro. In Piano, Gestisci elimina anche i piani iniziali.', ['step', 'pianoaltro']],
         ['2026-12-16', 'Lancia Wind sui bordi. Per la lezione e i quiz scegli fra 5 voci offline in Altro › Aspetto.', ['mascotte', 'ascolta']],
         ['2026-12-16', 'Ciò che fai in Claude arriva nell\'app via Drive; le lezioni salvate si leggono senza PDF.', ['lezione']],
         ['2026-12-16', 'Quiz: dopo la risposta vedi il pezzo di pagina del libro con la frase citata evidenziata; toccalo per aprirla nel pannello Libro.', ['quizfoto']],

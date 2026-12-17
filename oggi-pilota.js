@@ -58,6 +58,8 @@ const OggiPilota = (() => {
     let ascolta = true;
     return {
         disegna(main) {
+            if (!main.isConnected)
+                return;
             posizione(main);
             if (UI.scheda === 'studio')
                 sezioni(main);

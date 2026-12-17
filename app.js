@@ -8692,21 +8692,26 @@ function bottoniGeneratore(p) {
     if (!p)
         return h('div.bottoni', null, h('button.btn', { onclick: () => scegliPiano() }, '＋ Crea piano'));
     const nas = Studio.nascosto(p.id), ai = PianiAI.eAI(p), riga = PianiAI.bottoni(p);
-    return nas || riga ? h('div', null, nas ? h('div.tenue.piccolo', null, ai ? '⏸ Piano in pausa: non compare in Oggi, nel calendario, nei ritardi e nei ripassi. «▶ Riprendi il piano» è nel menu ⋯.' : '🙈 Piano nascosto: non compare in Oggi, nel calendario, nei ritardi e nei ripassi. «Mostra di nuovo» è nel menu ⋯.') : null, riga ? h('div.bottoni', null, riga) : null) : null;
+    return nas || riga ? h('div', null, nas ? h('div.tenue.piccolo', null, ai ? '⏸ Piano in pausa: non compare in Oggi, nel calendario, nei ritardi e nei ripassi. «▶ Riprendi il piano» è in «Gestisci».' : '🙈 Piano nascosto: non compare in Oggi, nel calendario, nei ritardi e nei ripassi. «Mostra di nuovo» è in «Gestisci».') : null, riga ? h('div.bottoni', null, riga) : null) : null;
 }
 function menuPiano(p) {
     const gen = /^gen-/.test(p.id) ? p : null;
-    return tendina('⋯', () => {
+    return tendina('Gestisci ▾', () => {
         const nas = Studio.nascosto(p.id), ai = PianiAI.eAI(p);
         return [{ testo: '＋ Crea piano', azione: () => scegliPiano() }, { testo: 'Preparazione del piano', azione: () => apriPreparazione(p) },
             ...(ai ? PianiAI.voci(p) : [
-                Studio.pkPiani().length > 1 ? { testo: nas ? '👁 Mostra di nuovo' : '🙈 Nascondi', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } } : null,
+                nas || Studio.pkPiani().length > 1 ? { testo: nas ? '👁 Mostra di nuovo' : '🙈 Nascondi', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } } : null,
                 gen ? { testo: '↻ Rigenera con i dati di oggi', azione: () => apriGeneratore({ ...gen.generato, inizio: gen.generato.inizio < ymd(new Date()) ? ymd(new Date()) : gen.generato.inizio, argomenti: gen.generato.argomenti.filter(k => /^TXT-/.test(k) || !Studio.stepFatto(k, gen)) }, gen.id) } : null,
-                gen ? { testo: '🗑 Elimina il piano', pericolo: true, azione: async () => { if (await chiedi('Eliminare «' + gen.titolo + '»?', [{ testo: 'Elimina il piano', valore: 'si', pericolo: true }], 'Le schede fatte e i punteggi restano: sparisce solo il calendario.') === 'si') {
-                        Generatore.elimina(gen.id);
+                Stato.prendi('pk-' + p.id) ? { testo: '🗑 Elimina il piano', pericolo: true, azione: async () => {
+                        if (await chiedi('Eliminare «' + p.titolo + '»?', [{ testo: 'Elimina il piano', valore: 'si', pericolo: true }], 'Rimuovi solo il piano. Le schede fatte e i punteggi restano.') !== 'si')
+                            return;
+                        if (Studio.nascosto(p.id))
+                            Studio.nascondiPiano(p.id, false);
+                        Generatore.elimina(p.id);
                         UI.studioPiano = '';
+                        UI.pianoScorso = false;
                         disegna();
-                    } } } : null
+                    } } : null
             ])];
     }, 'Altre azioni del piano');
 }
@@ -17217,13 +17222,6 @@ function indicatoreStudio() {
     const rip = Ripianifica.fattibile() ? h('button.btn-testo.ripianifica', { onclick: () => apriRipianifica() }, icona('ripeti', 16), 'Ripianifica') : null;
     return rip || quali ? h('div.indicatore-riga', null, ind, quali, rip) : ind;
 }
-function selettoreStep(pks, pk) {
-    const nome = (p) => (p.proprio ? '★ ' : '') + p.titolo;
-    const b = tendina(nome(pk) + ' ▾', () => [...pks.map(p => ({ testo: nome(p), attiva: p.id === pk.id, azione: () => { UI.studioStep = p.id; disegna(); } })),
-        { testo: '+ Nuovo corso', azione: () => editorCorso() }], 'Cambia step o corso, ora ' + nome(pk));
-    b.classList.add('chip', 'selettore-step');
-    return b;
-}
 function conCrea(f) { caricaChunk('crea.js', () => typeof Crea !== 'undefined').then(f, () => avviso('Crea non disponibile: controlla la connessione.')); }
 function apriCrea(cosa) { conCrea(() => Crea.apri(cosa)); }
 function vistaStudio() {
@@ -17235,11 +17233,25 @@ function vistaStudio() {
         UI.studioSub = null;
     }
     const pk = pks.find(p => p.id === UI.studioStep) || pks[pks.length - 1];
-    const gruppi = [['Ripassa', ['carte'], ['Flashcard']], ['Piano', ['piano'], ['Piano']], ['Corsi', ['schede', 'syllabus', 'tabelle', 'esami'], ['Schede', 'Syllabus', 'Tabelle', 'Esami']], ['Progressi', ['statistiche', 'errori'], ['Statistiche', 'Errori']]];
+    const gruppi = [['Ripassa', ['carte'], ['Flashcard']], ['Piano', ['piano'], ['Piano']], ['Progressi', ['statistiche', 'errori'], ['Statistiche', 'Errori']]];
     const vai = (v) => { UI.studioVista = v; UI.pianoScorso = false; disegna(); };
-    const gr = gruppi.find(([, vv]) => vv.includes(UI.studioVista)) || gruppi[2];
-    const seg = h('div', null, h('div.segmenti.scorre', { role: 'tablist', 'aria-label': 'Sezioni di Studio' }, gruppi.map(g => h('button' + (g === gr ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(g === gr), onclick: () => vai(g[1][0]) }, g[0])), h('div.seg-azioni', null, h('button.cq-studio.crea-btn', { onclick: () => apriCrea(), 'aria-label': 'Crea', title: 'Crea quiz, flashcard o appunti da un piano, un libro o un argomento' }, icona('piu', 16), h('span.seg-testo', null, 'Crea')), tendina('⋯', () => [{ testo: 'I miei quiz', azione: () => CreaQuiz.elenco() },
-        { testo: '🧭 Sposta quiz importati', azione: () => ImportaDrive.gestisci() }, { testo: '🛠 Strumenti avanzati', azione: () => conCrea(() => Crea.avanzati()) }], 'Altre azioni dei quiz'))), gr[1].length > 1 ? h('div.chips.sotto-viste', { role: 'tablist', 'aria-label': 'Viste di ' + gr[0] }, gr[1].map((v, k) => h('button.chip' + (UI.studioVista === v ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(UI.studioVista === v), onclick: () => vai(v) }, gr[2][k]))) : null);
+    const gr = gruppi.find(([, vv]) => vv.includes(UI.studioVista));
+    const altro = tendina('Altro ▾', () => [
+        { gruppo: 'Studio', testo: 'Schede', attiva: UI.studioVista === 'schede', azione: () => vai('schede') },
+        { gruppo: 'Studio', testo: 'Esami', attiva: UI.studioVista === 'esami', azione: () => vai('esami') },
+        piano ? { gruppo: 'Studio', testo: 'Syllabus', attiva: UI.studioVista === 'syllabus', azione: () => vai('syllabus') } : null,
+        { gruppo: 'Studio', testo: 'Tabelle', attiva: UI.studioVista === 'tabelle', azione: () => vai('tabelle') },
+        { gruppo: 'Quiz', testo: 'I miei quiz', azione: () => CreaQuiz.elenco() },
+        { gruppo: 'Quiz', testo: 'Sposta quiz importati', azione: () => ImportaDrive.gestisci() },
+        { gruppo: 'Quiz', testo: 'Strumenti avanzati', azione: () => conCrea(() => Crea.avanzati()) },
+        ...pks.map(p => ({ gruppo: 'Schede', testo: p.titolo, attiva: UI.studioVista === 'schede' && p.id === pk.id,
+            azione: () => { UI.studioStep = p.id; vai('schede'); } })),
+        { gruppo: 'Schede', testo: '+ Nuovo corso', azione: () => editorCorso() }
+    ], 'Altro in Studio');
+    altro.classList.add('studio-altro');
+    if (!gr)
+        altro.classList.add('attivo');
+    const seg = h('div', null, h('div.segmenti.scorre', { role: 'tablist', 'aria-label': 'Sezioni di Studio' }, gruppi.map(g => h('button' + (g === gr ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(g === gr), onclick: () => vai(g[1][0]) }, g[0])), h('div.seg-azioni', null, h('button.cq-studio.crea-btn', { onclick: () => apriCrea(), 'aria-label': 'Crea', title: 'Crea quiz, flashcard o appunti da un piano, un libro o un argomento' }, icona('piu', 16), h('span.seg-testo', null, 'Crea')), altro)), gr && gr[1].length > 1 ? h('div.chips.sotto-viste', { role: 'tablist', 'aria-label': 'Viste di ' + gr[0] }, gr[1].map((v, k) => h('button.chip' + (UI.studioVista === v ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(UI.studioVista === v), onclick: () => vai(v) }, gr[2][k]))) : null);
     if (UI.studioVista === 'carte')
         return h('div.pagina', null, seg, widgetRipassa(), vistaCarte());
     if (UI.studioVista === 'tabelle')
@@ -17253,7 +17265,7 @@ function vistaStudio() {
     if (UI.studioVista === 'syllabus' && piano)
         return h('div.pagina', null, seg, vistaCopertura(piano));
     if (UI.studioVista === 'piano' && piano) {
-        const piani = Studio.pkPiani(), scelto = piani.find(p => p.id === UI.studioPiano) || piani.find(p => { const g = p.giorni; return g.length && ymd(oggi()) <= g[g.length - 1].data; }) || piano;
+        const piani = Studio.pkPiani(), scelto = piani.find(p => p.id === UI.studioPiano) || Studio.pianiAttivi().find(p => { const g = p.giorni; return g.length && ymd(oggi()) <= g[g.length - 1].data; }) || Studio.pianiAttivi()[0] || piano;
         const titoloP = piani.length > 1 ? tendina(scelto.titolo + ' ▾', () => piani.map(p => ({ testo: p.titolo, attiva: p.id === scelto.id, azione: () => { UI.studioPiano = p.id; UI.pianoScorso = false; disegna(); } })), 'Cambia piano, ora ' + scelto.titolo)
             : h('h2.piano-nome', null, scelto.titolo);
         if (piani.length > 1)
@@ -17274,7 +17286,7 @@ function vistaStudio() {
     if (!pk)
         return h('div.pagina', null, seg, primiPassi());
     const tutte = pk.materie.flatMap(m => m.sottostep.flatMap(Studio.schedeDi)), T = Studio.numeri(tutte);
-    return h('div.pagina', null, seg, indicatoreStudio(), pk.proprio ? h('div.bottoni', null, h('button.btn.neutro', { onclick: () => editorCorso(pk) }, 'Modifica corso'), h('button.btn.neutro', { onclick: () => editorSottostep(pk) }, '+ Aggiungi argomento')) : null, pk.descrizione ? h('div.tenue.piccolo', null, pk.descrizione) : null, h('section.card', null, h('h2.card-titolo.titolo-step', null, selettoreStep(pks, pk)), h('div.numeri', null, numero(T.Pf + '/' + T.P, 'prioritarie'), numero(T.Rf + '/' + T.R, 'raffinamento'), numero(T.pagFatte.size + '/' + T.pagT.size, 'pag. schede fatte')), barra(T.Pf, T.P)), pk.materie.map(m => {
+    return h('div.pagina', null, seg, indicatoreStudio(), pk.proprio ? h('div.bottoni', null, h('button.btn.neutro', { onclick: () => editorCorso(pk) }, 'Modifica corso'), h('button.btn.neutro', { onclick: () => editorSottostep(pk) }, '+ Aggiungi argomento')) : null, pk.descrizione ? h('div.tenue.piccolo', null, pk.descrizione) : null, h('section.card', null, h('h2.card-titolo.titolo-step', null, 'Schede · ' + pk.titolo), h('div.numeri', null, numero(T.Pf + '/' + T.P, 'prioritarie'), numero(T.Rf + '/' + T.R, 'raffinamento'), numero(T.pagFatte.size + '/' + T.pagT.size, 'pag. schede fatte')), barra(T.Pf, T.P)), pk.materie.map(m => {
         const N = Studio.numeri(m.sottostep.flatMap(Studio.schedeDi));
         return h('section.card', null, h('h2.card-titolo', { style: { '--c': coloreMateria(m.m) } }, formaMateria(m.m) + ' ' + m.nome + (m.libro ? ' · ' + m.libro : '')), m.sottostep.map(s => {
             const n = Studio.numeri(Studio.schedeDi(s));
@@ -18637,7 +18649,7 @@ function mascotteAccesa() {
     catch (_) { }
     return v === '1' || (v !== '0' && (!navigator.webdriver || !!window.__mascotteAuto));
 }
-const BUILD = 'mxrbifw9';
+const BUILD = 'mxrc8kku';
 const VERSIONE = '0.90.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
