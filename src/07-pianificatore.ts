@@ -135,6 +135,8 @@ interface DipPianificatore {
   /** Ricalcolo: lavoro già fatto per «uid~Ll» (quota 0–1 dei minuti) e ripassi «uid~Rn» fatti; rev rinnova le chiavi delle parti. */
   fatti?: Record<string, { data: string; quota: number }>;
   rev?: number;
+  /** 156 (più materie): solo la stima (fattibilità e scala), senza mappa AI né piano: serve a dividere le ore tra le materie. */
+  soloStima?: boolean;
 }
 
 const Pianificatore = (() => {
@@ -900,9 +902,9 @@ const Pianificatore = (() => {
     const stima = taglia(tutte, prog), qf = (u: UnitaAI) => { let t = 0; for (let l = 1; l <= 4; l++) { const x = dip.fatti && dip.fatti[u.uid + '~L' + l]; if (x) t += QUOTE[l - 1] * clamp(x.quota, 0, 1); } return t; };
     const resta = (u: UnitaAI[]) => dip.fatti ? u.map(x => ({ ...x, minutiBase: x.minutiBase * (1 - qf(x)) })) : u;   // B: si misura solo il lavoro che manca
     const ctx = { oggi: dip.oggi, adesso: dip.adesso, occupato: occ, minutiAltriPiani: dip.minutiAltriPiani, segnali: seg };
-    const g0 = v.gradino && v.gradino > 1 ? clamp(Math.round(v.gradino), 2, 7) : 0;
+    const g0 = v.gradino ? clamp(Math.round(v.gradino), 1, 7) : 0;   // anche G1 scelto dalla scala: il piano nasce, parziale se non ci sta
     let fatt = calcolaFattibilita(v, resta(stima), ctx);
-    if (!stima.length || fatt.stato === 'critico' && !g0) return { piano: null, fatt, segnali: seg, fonte: 'toc', chiamate: 0, tokenStimati: 0, struttura, ...(stima.length ? { scala: scala(v, resta(stima), ctx) } : {}) };
+    if (!stima.length || fatt.stato === 'critico' && !g0 || dip.soloStima) return { piano: null, fatt, segnali: seg, fonte: 'toc', chiamate: 0, tokenStimati: 0, struttura, ...(stima.length ? { scala: scala(v, resta(stima), ctx) } : {}) };
     const m = dip.unita ? { unita: dip.unita, fonte: 'toc' as const, chiamate: 0, tokenStimati: 0 } : await M!.mappaCurriculumAI(struttura, v, seg, dip.ia);
     // l'AI annota le stesse unità (concetti in più per l'abbinamento); se le ha create lei, si riabbina sulle sue
     if (prog && prog.applicato && m.fonte === 'ai') { const p2 = ProgrammaPiano.abbinaProgramma(conProgramma, m.unita); if (p2.applicato) prog = p2; m.unita = taglia(m.unita, p2.applicato ? p2 : prog); }

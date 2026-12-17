@@ -60,6 +60,7 @@
   "ics-piano.js": {"moduli": ["07-icspiano.js"], "nota": "15/12 fusione F5c: blocchi del piano in .ics, pausa dai social e guida a Comandi, dal tasto «Esporta .ics» dopo ics.js"},
   "progressi.js": {"moduli": ["07-progressi.js"], "nota": "09/12 (peso di app.js): «Punti deboli» di Statistiche, all'apertura della vista"},
   "tabelle.js": {"moduli": ["07-tabelleui.js"], "nota": "09/12 (peso di app.js): editor delle tabelle, all'apertura di Studio › Tabelle"},
+  "lettore-file.js": {"moduli": ["07-lettorefile.js"], "nota": "156 (17/12): lettore unico del testo dei file (PDF, foto con OCR, testo, Word .docx) per il programma del wizard e gli allegati degli Appunti"},
   "ocr-pdf.js": {"moduli": ["07-ocrpdf.js"], "nota": "03/12 tappa 2: lettore dei PDF della Biblioteca"},
   "biblioteca.js": {"moduli": ["07-biblioteca.js"]},
   "indice-libro.js": {"moduli": ["07-indicelibro.js"], "nota": "04/12: indice ad argomenti (Biblioteca, Strumenti quiz)"},

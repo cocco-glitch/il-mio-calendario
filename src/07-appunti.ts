@@ -420,7 +420,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     pagina && pagina.aggiornaBarra(); setTimeout(() => pagina && pagina.ridisegna(), 30);
   }
   window.addEventListener('popstate', () => { if (pieno) mettiPieno(false); }, { signal: v.segnale });   // U-157 (R2): prima restava uno per ogni appunto aperto
-  const fileIns = h('input', { type: 'file', accept: '.pdf,image/*,.txt,.md,text/plain,text/markdown', multiple: true, hidden: true, onchange: async () => {
+  const fileIns = h('input', { type: 'file', accept: '.pdf,image/*,.txt,.md,text/plain,text/markdown,.docx', multiple: true, hidden: true, onchange: async () => {
     const files = Array.from(fileIns.files || []); fileIns.value = '';
     for (const f of files) await allegaFile(f);
   } }) as HTMLInputElement;
@@ -435,8 +435,10 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
   }
   async function allegaFile(f: File, da = 1, max = 20): Promise<void> {
     const nome = f.name.replace(/\.[^.]+$/, '');
-    if (/\.(txt|md)$/i.test(f.name) || f.type.startsWith('text/')) {
-      const t = await f.text(); testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + '## ' + nome + '\n' + t.trim() + '\n'; modifica(); salvaOra(); avviso('✓ Testo di «' + nome + '» aggiunto all\'appunto'); return;
+    if (/\.(txt|md|docx)$/i.test(f.name) || f.type.startsWith('text/')) {   // 156: testo e Word dal lettore unico (lettore-file.js)
+      await caricaChunk('lettore-file.js', () => typeof LettoreFile !== 'undefined');
+      const t = await LettoreFile.testo(f).catch(e => { avviso('Non riesco a leggere «' + nome + '»: ' + e.message, 8000); return ''; }); if (!t) return;
+      testo.value = testo.value.replace(/\s*$/, '') + (testo.value.trim() ? '\n\n' : '') + '## ' + nome + '\n' + t.trim() + '\n'; modifica(); salvaOra(); avviso('✓ Testo di «' + nome + '» aggiunto all\'appunto'); return;
     }
     if (modo !== 'mano') modo = 'mano';
     await mostraModo();
@@ -455,7 +457,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
   const opzMano: OpzioniMano = { allaCarta: aggiungiCarta, mappe: { da: ap.id, inserisci: t => aggiungiTesto(t) }, extra: () => [
     { testo: pieno ? '⤡ Esci dal tutto schermo' : '⤢ Tutto schermo', gruppo: 'Foglio', azione: () => { if (pieno) history.back(); else mettiPieno(true); } },
     { testo: '⌨ Leggi la mia scrittura (AI)', azione: leggiOra },   // U-090: ✨ è «Domande con l'AI»
-    { testo: '📎 Inserisci PDF, slide, foto o testo', azione: () => void daBiblioteca() },
+    { testo: '📎 Inserisci PDF, slide, foto, testo o Word', azione: () => void daBiblioteca() },
     pieno ? { testo: '🎙 Lezione audio', azione: () => audioOra() } : null,   // U-090: fuori dal tutto schermo c'è già nella barra del testo
     pieno ? { testo: (testoAperto ? '✓ ' : '') + 'Aa Testo e strumenti di scrittura', gruppo: 'Foglio', attiva: testoAperto, azione: () => apriTesto(!testoAperto) } : null] };
   function mostraModo(): Promise<void> | void {

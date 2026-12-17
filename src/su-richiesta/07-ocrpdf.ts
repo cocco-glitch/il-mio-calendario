@@ -55,7 +55,7 @@ const OcrPdf = (() => {
   }
 
   type Doc = { numPages: number; getPage(n: number): Promise<any> };
-  async function conMotore<T>(fn: (leggi: (pdf: Doc, n: number) => Promise<string>) => Promise<T>): Promise<T> {
+  async function conMotore<T>(fn: (leggi: (pdf: Doc, n: number) => Promise<string>, foto: (img: Blob) => Promise<string>) => Promise<T>): Promise<T> {
     await carica();
     const wp = await workerVerificato();
     // se il motore wasm non parte (rete, CSP) createWorker non si chiude mai: dopo 2 minuti si rinuncia
@@ -69,7 +69,7 @@ const OcrPdf = (() => {
         const cx = c.getContext('2d')!; cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
         await p.render({ canvasContext: cx, viewport: v }).promise;
         try { return (await w.recognize(c)).data.text || ''; } finally { c.width = c.height = 0; if (typeof p.cleanup === 'function') p.cleanup(); }
-      });
+      }, async img => (await w.recognize(img)).data.text || '');
     } finally { await w.terminate().catch(() => undefined); }
   }
   /** Testo di un PDF scansionato nelle pagine utili all'indice. pdf = documento pdf.js già aperto. */
@@ -83,5 +83,8 @@ const OcrPdf = (() => {
   /** 04/12: un solo motore per più pagine (Ripara errori dell'indice). */
   const con = <T>(fn: (leggi: (pdf: Doc, n: number) => Promise<string>) => Promise<T>) => conMotore(fn);
 
-  return { indice, leggiIndice, pagina, con, LINGUE };
+  /** 156: testo di foto (programma d'esame fotografato), un solo motore per tutte; lettore unico LettoreFile. */
+  const foto = (img: Blob[]) => conMotore(async (_l, f) => { const t: string[] = []; for (const x of img) t.push(await f(x)); return t; });
+
+  return { indice, leggiIndice, pagina, con, foto, LINGUE };
 })();

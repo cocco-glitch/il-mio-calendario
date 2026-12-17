@@ -125,6 +125,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `ics-piano.js` | icspiano | 15/12 fusione F5c: blocchi del piano in .ics, pausa dai social e guida a Comandi, dal tasto «Esporta .ics» dopo ics.js |
 | `progressi.js` | progressi | 09/12 (peso di app.js): «Punti deboli» di Statistiche, all'apertura della vista |
 | `tabelle.js` | tabelleui | 09/12 (peso di app.js): editor delle tabelle, all'apertura di Studio › Tabelle |
+| `lettore-file.js` | lettorefile | 156 (17/12): lettore unico del testo dei file (PDF, foto con OCR, testo, Word .docx) per il programma del wizard e gli allegati degli Appunti |
 | `ocr-pdf.js` | ocrpdf | 03/12 tappa 2: lettore dei PDF della Biblioteca |
 | `biblioteca.js` | biblioteca |  |
 | `indice-libro.js` | indicelibro | 04/12: indice ad argomenti (Biblioteca, Strumenti quiz) |

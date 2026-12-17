@@ -101,9 +101,11 @@ with sync_playwright() as p:
     fonti = pg.locator('.foglio input[placeholder^="PDF dalla Biblioteca"]').input_value()
     ok(fonti == pg.evaluate("Stato.tutti('libro').find(x => !x.deleted && x.indice).pdf[0].id"), 'piano dal libro: il PDF del libro è già nelle fonti (%s)' % fonti)
     ok(pg.evaluate("document.querySelector('.foglio').scrollWidth <= 360"), 'piano dal libro a 360 px: niente scorrimento orizzontale')
-    # P1 (04/12): 6 campi in vista (libro, programma, materia, data, ore, giorni); il resto in «Avanzate», chiuso, senza perdere nulla
-    vis = pg.evaluate("[...document.querySelector('.pai-base').children].filter(e => e.querySelector('input,select,textarea') || /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)).length")
-    ok(vis == 6 and pg.locator('.pai-base textarea[aria-label="Programma d’esame o syllabus"]').is_visible(), 'Crea piano: 6 campi in vista, programma/syllabus tra questi (%d)' % vis)
+    # P1 (04/12): 6 campi in vista (libro, programma, materia, data, ore, giorni); il resto in «Avanzate», chiuso, senza perdere nulla.
+    # 156: materia, libro e programma stanno nel blocco della materia; i giorni sono 7 interruttori di un solo campo
+    vis = pg.evaluate("""(() => { const b = document.querySelector('.pai-base'), si = e => e.checkVisibility();   // checkVisibility: il contenuto di un details chiuso non è in vista
+      return [...b.querySelectorAll('select, textarea, input:not([type=hidden]):not([type=file]):not([type=checkbox])')].filter(si).map(e => e.getAttribute('aria-label') || e.type).concat(b.querySelector('.pai-giorni') ? ['giorni'] : []); })()""")
+    ok(len(vis) == 6 and pg.locator('.pai-base textarea[aria-label="Programma d’esame o syllabus"]').is_visible(), 'Crea piano: 6 campi in vista, programma/syllabus tra questi (%s)' % vis)
     av = pg.evaluate("(() => { const d = document.querySelector('details.pai-avanzate'); return { chiuso: !d.open, testo: d.textContent }; })()")
     ok(av['chiuso'] and all(x in av['testo'] for x in ('Intensità', 'Partenza', 'Obiettivo', 'Dalle', 'Google Calendar', 'Unità dall’indice', 'Mappa gli argomenti')), 'Crea piano: Intensità, Partenza, Obiettivo, orari, Calendar, profondità e AI in «Avanzate» chiuso')
     liv = []

@@ -15,7 +15,7 @@ def ok(c, m, dato=''):
     if not c: err.append(m)
 
 VOCI = lambda pre: [{'capitolo': '%d %s %d' % (i + 1, pre, i + 1), 'pagina': 1 + i * 10} for i in range(6)]
-ESITO = "() => [...document.querySelectorAll('.foglio .tenue.piccolo')].map(x => x.textContent).join(' | ')"
+ESITO = "() => [...document.querySelectorAll('.foglio .tenue.piccolo, .foglio .pai-esito')].map(x => x.textContent).join(' | ')"   # 156: l'esito sta in .pai-esito
 
 def prova(pg, materia, libro=None):
     pg.evaluate("() => { document.querySelectorAll('dialog, .visore, .foglio-sfondo').forEach(x => x.remove()); UI.studioPiano = null; PianiAI.apri(); }")
@@ -27,7 +27,7 @@ def prova(pg, materia, libro=None):
     ai = pg.locator('details.pai-avanzate label:has-text("Mappa gli argomenti") input[type=checkbox]')
     if ai.count() and ai.is_enabled() and ai.is_checked(): ai.uncheck()
     pg.locator('.foglio-testa button.forte', has_text='Crea').last.click()
-    pg.wait_for_function("() => (!document.querySelector('.pai-base') && UI.studioPiano) || /mi serve l’indice|Piano critico|Piano non creato/.test([...document.querySelectorAll('.foglio .tenue.piccolo')].map(x => x.textContent).join(' '))", timeout=20000)
+    pg.wait_for_function("() => (!document.querySelector('.pai-base') && UI.studioPiano) || !!document.querySelector('.foglio .pai-scala') || /mi serve l’indice|Piano non creato/.test((document.querySelector('.foglio .pai-esito') || {}).textContent || '')", timeout=20000)
     pid = pg.evaluate("() => !document.querySelector('.pai-base') ? UI.studioPiano : null")
     titoli = pg.evaluate("id => { const p = Studio.pkPiani().find(x => x.id === id); return p ? (p.unita || []).map(u => u.titolo) : []; }", pid) if pid else []
     return pid, titoli, ('' if pid else pg.evaluate(ESITO))

@@ -745,6 +745,7 @@ t('Indice in fondo al PDF e scarto pagina stampata → pagina del PDF', () => {
 const { createRequire: crB3 } = await import('node:module');
 const srcB3 = leggi('su-richiesta/07-pianocrea.ts'), iB3 = srcB3.indexOf('  function descriviLetture(');
 const descriviLetture = vm.runInContext('(' + crB3(import.meta.url)('typescript').transpileModule(srcB3.slice(iB3, srcB3.indexOf('\n  }\n', iB3) + 4), { compilerOptions: { target: 7 } }).outputText + ')', vm.createContext({}));
+// 156 (17/12, redesign unslop): niente emoji nell'avviso delle letture; l'indice si incolla nel blocco della materia
 t('B3: «indice a pag. X, scarto +N»; l\'ultima voce finisce alla Bibliografia o prima dell\'indice in fondo; scansione e indice assente detti', () => {
   const testo = (n, p) => 'Capitolo qualcosa testo della pagina ' + n + '\n' + p;
   const idx = '1 Atomi 1\n1.1 Nucleo 1\n1.2 Elettroni 9\n2 Legami 20\n2.1 Ionico 20\n2.2 Covalente 31';
@@ -754,7 +755,7 @@ t('B3: «indice a pag. X, scarto +N»; l\'ultima voce finisce alla Bibliografia 
   eq(M.strutturaDaFonti([a]).split('\n').map(x => x.split(' | ')[2]).pop(), '43-54', 'ultima voce fino alla pagina prima della Bibliografia (con la mediana sarebbe 43-53)');
   const la = M.letture()[0];
   eq([la.esito, la.pagine, la.scarto, la.voci, la.fine, la.apparato], ['inizio', [3], 12, 6, 54, 'Bibliografia'], 'lettura');
-  eq(descriviLetture(M.letture()), '📖 Libro.pdf: indice a pag. 3 del PDF, scarto +12, 6 voci; il contenuto finisce a pag. 54 (Bibliografia)', 'testo per l\'avviso');
+  eq(descriviLetture(M.letture()), 'Libro.pdf: indice a pag. 3 del PDF, scarto +12, 6 voci; il contenuto finisce a pag. 54 (Bibliografia)', 'testo per l\'avviso');
   // indice in fondo (pag. 291) seguito solo dal colophon: il contenuto finisce a 290
   const b = { fileId: 'b', nome: 'Altro.pdf', numPagine: 293, pagine: Array.from({ length: 15 }, (_, i) => i >= 12 ? testo(i + 1, i - 11) : 'Premessa'),
     coda: ['1 Atomi 1\n1.1 Nucleo 1\n2 Legami 100\n2.1 Ionico 100\n3 Gas 200\n3.1 Ideali 250', 'Finito di stampare nel 2020', 'Colophon'], codaDa: 291 };
@@ -764,7 +765,7 @@ t('B3: «indice a pag. X, scarto +N»; l\'ultima voce finisce alla Bibliografia 
   M.strutturaDaFonti([{ fileId: 's', nome: 'Scansione.pdf', numPagine: 40, pagine: ['', ' ', '\n'], coda: [''], codaDa: 40 },
     { fileId: 'n', nome: 'Saggio.pdf', numPagine: 40, pagine: ['Questo saggio racconta la storia della chimica moderna.'] }]);
   eq(M.letture().map(l => l.esito), ['scansione', 'assente'], 'esiti');
-  vero(/Scansione\.pdf: PDF senza testo \(scansione, OCR non riuscito: serve la connessione la prima volta\): incolla l’indice in «Avanzate».* · 📖 Saggio\.pdf: indice non trovato, piano sull’intero file/.test(descriviLetture(M.letture())), descriviLetture(M.letture()));
+  vero(/Scansione\.pdf: PDF senza testo \(scansione, OCR non riuscito: serve la connessione la prima volta\): incolla l’indice nel blocco della materia.* · Saggio\.pdf: indice non trovato, piano sull’intero file/.test(descriviLetture(M.letture())), descriviLetture(M.letture()));
   M.strutturaDaFonti([{ fileId: 'indice', nome: 'Indice incollato', pagine: [idx] }]);
   eq(descriviLetture(M.letture()), '', 'indice incollato: nessuna lettura da descrivere');
 });
@@ -786,7 +787,7 @@ await t('B3 OCR: si leggono solo le pagine utili all\'indice (prime 15, poi le u
   M.strutturaDaFonti([{ fileId: 'o', nome: 'Scan.pdf', numPagine: 60, ocr: true, pagine: ['Frontespizio', 'Indice\n1 Atomi 1\n1.1 Nucleo 1\n1.2 Elettroni 9\n2 Legami 20\n2.1 Ionico 20'] },
     { fileId: 'v', nome: 'Vuoto.pdf', numPagine: 10, ocr: true, pagine: ['', ''] }]);
   const dl = descriviLetture(M.letture());
-  vero(/^📖 Scan\.pdf: \[OCR ita\+eng\] indice a pag\. 2 del PDF/.test(dl) && /Vuoto\.pdf: \[OCR ita\+eng\] PDF senza testo \(scansione, nulla di leggibile con l’OCR\)/.test(dl), dl);
+  vero(/^Scan\.pdf: \[OCR ita\+eng\] indice a pag\. 2 del PDF/.test(dl) && /Vuoto\.pdf: \[OCR ita\+eng\] PDF senza testo \(scansione, nulla di leggibile con l’OCR\)/.test(dl), dl);
   const mp = leggi('su-richiesta/07-biblioteca.ts');   // C1: leggiFonte spostata in Biblioteca
   vero(/if \(!pagine\.concat\(coda\)\.some\(piena\)\) try \{\s*await caricaChunk\('ocr-pdf\.js'/.test(mp), 'OCR solo se nessuna pagina ha testo, chunk su richiesta');
   vero(nelChunk('ocr-pdf.js', '07-ocrpdf.js') && nelWorker('ocr-pdf.js'), 'build + sw');
@@ -1943,7 +1944,7 @@ await t('Ricalcolo: rev rinnova le chiavi delle parti; la fattibilità conta sol
 t('Ore e livello: il wizard alza il livello per le ore chieste e avvisa se le taglia; «⚙ Ore e livello» sul piano', () => {
   const ui = leggi('07-pianiai.ts');
   vero(/while \(l < 3 && v\.maxOreGiorno > Pianificatore\.configLivello\(l\)\.oreRealiMax\) l\+\+/.test(ui), 'livello alzato dalle ore');
-  vero(/Ore\/giorno ridotte a/.test(ui) && /A\.modifica\(p\)/.test(ui) && /A\.ricalcola\(p\)/.test(ui), 'avviso + bottoni nel chunk');
+  vero(/Ore( al giorno|\/giorno) ridotte a/.test(ui) && /A\.modifica\(p\)/.test(ui) && /A\.ricalcola\(p\)/.test(ui), 'avviso + bottoni nel chunk');
   const ad = leggi('su-richiesta/07-adattapiano.ts');
   vero(/function livelloPerOre/.test(ad) && /function modifica/.test(ad) && /function dopoTimer/.test(ad), 'AdattaPiano completo');
 });

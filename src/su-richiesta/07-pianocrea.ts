@@ -1,207 +1,315 @@
-// 07-pianocrea.ts — 08/12 (peso di app.js, margine sceso a 28 B dopo U-019/U-187): il wizard «✨ Crea Piano Intelligente»
-// esce da app.js nel chunk piano-crea.js, caricato al primo tocco da PianiAI.apri. Codice invariato: cambiano solo i nomi
-// interni di PianiAI, ora letti dall'oggetto (PianiAI.dipendenze, PianiAI.salvaPiano, ...).
+// 07-pianocrea.ts — il wizard «Crea piano» (chunk piano-crea.js, caricato al primo tocco da PianiAI.apri; tetto 12 KB dal 17/12).
+// 156 (17/12): più materie insieme (una data, ore condivise divise per bisogno, un piano per materia con pid distinti), programma
+// da file per materia (lettore unico lettore-file.js: PDF, foto, testo, Word), bozza sul dispositivo a ogni modifica, e al posto
+// del vicolo cieco «Piano critico» la scala dei 7 gradini (Pianificatore.scala): l'utente sceglie cosa togliere e il piano nasce.
+// Redesign unslop (direzione del 13/12): campi raggruppati per materia, linguetta delle pagine del libro, giorni su una riga.
 
 const PianoCrea = (() => {
-  const GIORNI = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+  const GIORNI = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'], BOZZA = 'imc-bozza-piano';
   const idDaLink = (s: string) => { const m = /[-\w]{25,}/.exec(s); return m ? m[0] : ''; };
+  type Blocco = { el: HTMLElement; materia: { el: HTMLElement; value: string }; libro: HTMLSelectElement | null; indice: HTMLTextAreaElement; fonti: HTMLInputElement;
+    programma: HTMLTextAreaElement; usaMappato: () => string | undefined; stato: () => Record<string, unknown>; ripristina: (x: any) => void; };
+  type Bozza = { quando: number; blocchi: any[]; data: string; ore: string; giorni: boolean[]; av: Record<string, any> };
+  const leggiBozza = (): Bozza | null => { try { return JSON.parse(localStorage.getItem(BOZZA) || 'null'); } catch (_) { return null; } };
+  const viaBozza = () => { try { localStorage.removeItem(BOZZA); } catch (_) { /* privata */ } };
 
-  // ---------- wizard «✨ Crea Piano Intelligente» ----------
-  /** `dalLibro` (04/12): «Parto dall'indice del libro» apre questo wizard col libro della Biblioteca già scelto (prima creava un corso). */
-  /** `dalLibro`: true = il libro più adatto della Biblioteca; un id = proprio quel libro (D, 06/12: «Crea piano» dalla scheda del libro). */
-  /** 14/12: il wizard usa la config unica delle intensità (AdattaPiano.configPer/guardia, chunk piano-adatta.js): si apre a chunk caricato. */
+  /** `dalLibro`: true = il libro più adatto della Biblioteca; un id = proprio quel libro (dalla scheda del libro). */
   function apri(dalLibro: boolean | string = false): void { void PianiAI.adatta(A => apri0(A, dalLibro)); }
   function apri0(A: typeof AdattaPiano, dalLibro: boolean | string): void {
     const tutti = () => libriScelta({ serve: 'uno' }), libri = tutti();   // U-052 (R10): l'unica sorgente dei libri
     const l0 = typeof dalLibro === 'string' ? libri.find(l => l.id === dalLibro) : dalLibro ? libri.find(l => (l.indice || []).length) || libri[0] : undefined;
-    // K-08: una materia nuova ha il suo codice subito, ma il record nasce solo col piano salvato (prima: all'apertura e a ogni tentativo)
+    // K-08: una materia nuova ha il suo codice subito, ma il record nasce solo col piano salvato
     const nomi = new Map<string, string>(), perNome = (nome: string) => { const c = materiaPerNome(nome, false); if (c && !Stato.prendi('mat-' + c)) nomi.set(c, nome.trim()); return c; };
-    // U-035 M (R10): la sorgente unica (anche le materie dei libri); senza un libro di partenza «Scegli la materia…» (prima la prima, in silenzio)
-    const l0m = l0 && l0.materia || '', opz = materieScelta(l0m);
-    const materia = campoMateria(opz, l0m, perNome, true);   // v0.58.6 (U4): mai un elenco vuoto
-    const data = h('input', { type: 'date', value: ymd(piuGiorni(new Date(), 21)), min: ymd(piuGiorni(new Date(), 2)) }) as HTMLInputElement;
+    const lettore = () => caricaChunk('lettore-file.js', () => typeof LettoreFile !== 'undefined');
+    void lettore().catch(() => undefined);   // l'accept del selettore di file serve subito (iOS: il click deve restare nel gesto)
+    const esito = h('div.pai-esito', { 'aria-live': 'polite' });
+    const blocchi: Blocco[] = [], zona = h('div.pai-materie');
+
+    // ---------- un blocco per materia: materia, libro (linguetta delle pagine) o indice, programma con i file ----------
+    function blocco(lb?: LibroRec): Blocco {
+      const m0 = lb && lb.materia || '', materia = campoMateria(materieScelta(m0), m0, perNome, true);   // il selettore unico delle materie
+      const indice = h('textarea', { rows: 5, 'aria-label': 'Indice del libro', placeholder: 'Indice del libro, un capitolo per riga:\n1 Introduzione ..... 1\n2 La cellula ..... 15' }) as HTMLTextAreaElement;
+      const pagine = h('span.linguetta.pai-pagine');
+      const fonti = h('input', { type: 'hidden', placeholder: 'PDF dalla Biblioteca, o id/link Drive separati da virgola', oninput: () => {
+        const ids = fonti.value.split(/[,\s]+/).filter(Boolean), dei = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && l.pdf.some(p => ids.includes(p.id!)));
+        if (libro && dei.length === 1 && tutti().some(l => l.id === dei[0].id)) { libro.value = dei[0].id; tab(dei[0]); } } }) as HTMLInputElement;
+      const tab = (l?: LibroRec) => { const p = (l && l.indice || []).map(x => +x.pagina).filter(n => n > 0); pagine.textContent = p.length ? pagTesto(Math.min(...p), Math.max(...p)) : ''; pagine.hidden = !p.length; };
+      const usaLibro = (id: string) => { const l = tutti().find(x => x.id === id); fonti.value = indice.value = ''; tab(l); if (!l) return;
+        const pdf = (l.pdf || []).map(p => p.id!).filter(Boolean), ids = l.indicePdf ? [l.indicePdf] : pdf.length === 1 ? pdf : [];
+        if (!ids.length && (l.indice || []).length) indice.value = testoIndiceLibro(l); else fonti.value = (ids.length ? ids : pdf).join(', '); };
+      const libro = libri.length ? campoLibro(tutti, lb ? lb.id : '', { vuota: 'Nessuno', etichetta: 'Libro della Biblioteca del piano', materia: () => materia.value }) : null;
+      if (libro) libro.addEventListener('change', () => usaLibro(libro.value));
+      if (lb) usaLibro(lb.id); else tab();
+      const biblio = h('button.btn.neutro.pai-ico', { type: 'button', 'aria-label': 'Apri la Biblioteca per scegliere o aggiungere libri', onclick: async () => {
+        await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); Biblioteca.apri(fonti, materia.value); } }, icona('libri'));
+      const programma = h('textarea', { rows: 3, 'aria-label': 'Programma d’esame o syllabus', placeholder: 'Programma d’esame (facoltativo): incollalo o aggiungi i file' }) as HTMLTextAreaElement;
+      const elenco = h('ul.pai-file');
+      // un file = una sezione «## nome» del programma: «Togli» la toglie, il resto del testo resta modificabile
+      const sezione = (nome: string) => new RegExp('(^|\\n)## ' + nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\n[^]*?(?=\\n## |$)');
+      const voceFile = (nome: string, nota = '') => h('li', null, h('span.pai-file-nome', null, nome), nota ? h('span.tenue', null, nota) : null,
+        h('button.btn-testo', { type: 'button', onclick: (e: Event) => { programma.value = programma.value.replace(sezione(nome), '').trim(); (e.target as HTMLElement).closest('li')!.remove(); programma.dispatchEvent(new Event('input', { bubbles: true })); } }, 'Togli'));
+      const scegli = h('input', { type: 'file', multiple: true, hidden: true, onchange: async () => {
+        const fs = Array.from(scegli.files || []); scegli.value = ''; await lettore();
+        for (const f of fs) {
+          const li = h('li', null, h('span.pai-file-nome', null, f.name), h('span.tenue', null, 'leggo…')); elenco.append(li);
+          try { const t = await LettoreFile.testo(f); if (!t) throw new Error('nessun testo trovato');
+            programma.value = (programma.value.trim() ? programma.value.trim() + '\n\n' : '') + '## ' + f.name + '\n' + t; li.replaceWith(voceFile(f.name, t.length.toLocaleString('it') + ' caratteri'));
+          } catch (e: any) { li.replaceWith(h('li.pai-file-errore', null, f.name + ': non letto (' + (e && e.message || e) + ')')); }
+        }
+        if (programma.value.length > 20000) avviso('Il programma supera 20.000 caratteri: il piano usa i primi 20.000. Togli i file che non servono.', 8000);
+        programma.dispatchEvent(new Event('input', { bubbles: true }));
+      } }) as HTMLInputElement;
+      void lettore().then(() => { scegli.accept = LettoreFile.ACCETTA; }, () => undefined);
+      const togli = h('button.btn-testo.pai-togli', { type: 'button', onclick: () => { blocchi.splice(blocchi.indexOf(b), 1); b.el.remove(); aggiorna(); } }, 'Togli materia');
+      const sel = () => materia.el.querySelector('select'), nuova = () => (materia.el.matches('input') ? materia.el : materia.el.querySelector('input')) as HTMLInputElement;   // senza materie salvate il campo è solo il testo
+      const b: Blocco = { materia, libro, indice, fonti, programma,
+        el: h('section.pai-materia', null, h('div.pai-materia-testa', null, riga('Materia', materia.el), togli),
+          libro ? h('div.pai-libro', null, h('div.pai-libro-eti', null, h('span.riga-eti', null, 'Libro'), pagine), h('div.pai-libro-campo', null, libro, biblio)) : h('div', null, indice, h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: () => biblio.click() }, icona('libri'), ' Aggiungi un libro'))),
+          libro ? h('details.pai-blk-indice', null, h('summary', null, 'Indice incollato'), indice) : null, fonti,
+          programma, h('div.pai-file-barra', null, h('button.btn.neutro', { type: 'button', onclick: () => scegli.click() }, icona('graffetta'), ' Aggiungi file'), h('span.tenue', null, 'PDF, foto, testo o Word')), scegli, elenco),
+        usaMappato: () => { const l = libroMappato(libro ? libro.value : '', materia.value); if (!l) return; if (libro) { libro.value = l.id; tab(l); } return indice.value = testoIndiceLibro(l); },
+        stato: () => ({ m: sel()?.value || '', n: nuova()?.value || '', l: libro ? libro.value : '', i: indice.value, f: fonti.value, p: programma.value, file: [...elenco.querySelectorAll('.pai-file-nome')].map(x => x.textContent) }),
+        ripristina: x => { const s = sel(); if (s) { if (![...s.options].some(o => o.value === x.m)) s.append(h('option', { value: x.m }, x.m)); s.value = x.m; nuova().hidden = x.m !== '__nuova__'; } if (nuova()) nuova().value = x.n || '';
+          if (libro) { libro.value = x.l; tab(tutti().find(l => l.id === x.l)); } indice.value = x.i || ''; fonti.value = x.f || ''; programma.value = x.p || '';
+          elenco.replaceChildren(...(x.file || []).map((n: string) => voceFile(n))); } };
+      return b;
+    }
+    const aggiungi = (lb?: LibroRec) => { const b = blocco(lb); blocchi.push(b); zona.append(b.el); aggiorna(); return b; };
+    const piu = h('button.btn.neutro.pai-piu', { type: 'button', onclick: () => { const b = aggiungi(); (b.materia.el.matches('input') ? b.materia.el : b.materia.el.querySelector('select,input') as HTMLElement | null)?.focus(); } }, icona('piu'), ' Aggiungi un’altra materia');
+    function aggiorna(): void {
+      zona.classList.toggle('pai-piu-materie', blocchi.length > 1);
+      notaOre.textContent = blocchi.length > 1 ? 'In tutto, divise tra le ' + blocchi.length + ' materie secondo quanto serve a ciascuna' : '';
+    }
+
+    // ---------- data, ore, giorni ----------
+    const data = h('input', { type: 'date', value: ymd(piuGiorni(new Date(), 21)), min: ymd(piuGiorni(new Date(), 2)), oninput: () => quando() }) as HTMLInputElement;
+    const traQuanto = h('span.tenue.pai-quando');
+    const quando = () => { const d = data.value ? daYmd(data.value) : null, n = d ? Math.round((d.getTime() - oggi().getTime()) / 864e5) : 0;
+      traQuanto.textContent = d && n > 0 ? 'tra ' + plurale(n, 'giorno', 'giorni') + ' · ' + fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }) : ''; };
     const partenza = selettore([['da_zero', 'Da zero'], ['ripasso', 'Ripasso'], ['raffinamento', 'Raffinamento']], 'da_zero');
     const obiettivo = selettore([['1', '1 · Comprensione'], ['2', '2 · Elaborazione'], ['3', '3 · Applicazione'], ['4', '4 · Transfer']], '4');
-    const giorni = [1, 2, 3, 4, 5, 6, 0].map(g => { const c = h('input', { type: 'checkbox', checked: g !== 0 }) as HTMLInputElement; (c as any)._g = g; return c; });
+    const giorni = [1, 2, 3, 4, 5, 6, 0].map(g => { const c = h('input', { type: 'checkbox', checked: g !== 0, 'aria-label': GIORNI[g] }) as HTMLInputElement; (c as any)._g = g; return c; });
     const oraDa = h('input', { type: 'time', value: '15:00' }) as HTMLInputElement, oraA = h('input', { type: 'time', value: '19:00' }) as HTMLInputElement;
     const sera = PianiAI.sceltaSera(oraA, false);   // U-186: limite serale detto sotto «Alle»
-    // 04/12 (P1): il livello d'intensità si deduce dalle ore (il più basso che le contiene); si cambia in «Avanzate»
+    // l'intensità si deduce dalle ore (il più basso che le contiene); si cambia in «Avanzate»
     const oreMax = h('input', { type: 'number', min: '0.5', max: '10', step: '0.5', value: '3', inputMode: 'decimal', 'aria-label': 'Ore al giorno', oninput: () => {
       const o = parseFloat(oreMax.value) || 3, l = Pianificatore.MATRICE_LIVELLI.find(c => o <= c.oreRealiMax); if (intensita.value !== '4') intensita.value = String(l ? l.livello : 3); avvisiBio(); } }) as HTMLInputElement;
+    const notaOre = h('span.tenue.pai-nota-ore');
     const primary = h('input', { type: 'checkbox', checked: !!imp().gcalLeggiPrimary }) as HTMLInputElement;
-    const indice = h('textarea', { rows: 6, placeholder: 'Indice del libro (una riga per capitolo):\n1 Introduzione ..... 1\n2 La cellula ..... 15' }) as HTMLTextAreaElement;
-    // 04/12 (intervento 4): un solo modo di scegliere il libro (menu Libro + «📚»); le fonti restano un dato interno
-    const fonti = h('input', { type: 'hidden', placeholder: 'PDF dalla Biblioteca, o id/link Drive separati da virgola', oninput: () => {
-      const ids = fonti.value.split(/[,\s]+/).filter(Boolean), dei = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && l.pdf.some(p => ids.includes(p.id!)));
-      if (libro && dei.length === 1 && tutti().some(l => l.id === dei[0].id)) libro.value = dei[0].id;
-      esito.textContent = ids.length ? 'Fonti del piano: ' + (dei.map(l => l.nome).join(', ') || ids.length + ' PDF') + '.' : ''; } }) as HTMLInputElement;
-    const scegliLibri = h('button.btn.neutro', { type: 'button', 'aria-label': 'Apri la Biblioteca per scegliere o aggiungere libri', onclick: async () => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); Biblioteca.apri(fonti, materia.value); } }, '📚');
-    // 04/12: il libro porta il PDF dell'indice (indice salvato + mappa → pagine da–a del PDF); senza PDF, l'indice salvato come testo
-    const usaLibro = (id: string) => { const l = tutti().find(x => x.id === id); fonti.value = indice.value = ''; if (!l) return;
-      const pdf = (l.pdf || []).map(p => p.id!).filter(Boolean), ids = l.indicePdf ? [l.indicePdf] : pdf.length === 1 ? pdf : [];
-      if (!ids.length && (l.indice || []).length) indice.value = testoIndiceLibro(l);
-      else fonti.value = (ids.length ? ids : pdf).join(', '); };
-    const usaMappato = () => { const l = libroMappato(libro ? libro.value : '', materia.value); if (!l) return; if (libro) libro.value = l.id; return indice.value = testoIndiceLibro(l); };
-    // U-052 (R10): l'unico selettore dei libri (gruppi per materia, «＋ Aggiungi un libro…»)
-    const libro = libri.length ? campoLibro(tutti, l0 ? l0.id : '', { vuota: 'Nessuno', etichetta: 'Libro della Biblioteca del piano', materia: () => materia.value }) : null;
-    if (libro) libro.addEventListener('change', () => usaLibro(libro.value));
-    if (l0) usaLibro(l0.id);
-    // A2: quanto scendere nell'indice per fare le unità (predefinito: tutte le voci più fini)
     const profondita = selettore([['', 'Tutte le voci (più fini)'], ['1', 'Solo capitoli'], ['2', 'Capitoli e paragrafi'], ['3', 'Fino ai sottoparagrafi']], '');
     profondita.setAttribute('aria-label', 'Profondità dell’indice');
-    // A3: programma d'esame o syllabus in qualsiasi forma; abbinato all'indice senza AI, taglia le unità fuori programma
-    const programma = h('textarea', { rows: 2, 'aria-label': 'Programma d’esame o syllabus', placeholder: 'Programma d’esame o syllabus (facoltativo): incollalo qui' }) as HTMLTextAreaElement;
     const senza = Dominio.senzaAI();
     const sommAI = h('summary'), scriviAI = () => { sommAI.textContent = 'Indice e AI · ' + (usaAI.checked ? 'mappa con l’AI' : 'senza AI'); };
     const usaAI = h('input', { type: 'checkbox', checked: !senza, disabled: senza, onchange: () => scriviAI() }) as HTMLInputElement;
     scriviAI();
-    const esito = h('div.tenue.piccolo');
-    // v0.56 (BP5) · D19: profilo a schede (chunk profilo-studio.js) · v0.60 «Taglio»: intensità a 3 livelli (Leggero, Standard, Intensivo)
-    // 14/12: «4 · Personalizzata»: le ore le sceglie l'utente (fino a 14) e non cambiano più il livello
     const intensita = selettore(Pianificatore.MATRICE_LIVELLI.map(c => [String(c.livello), c.livello + ' · ' + c.nome + ' (' + c.oreRealiMin + '–' + c.oreRealiMax + ' h)'] as [string, string]).concat([A.PERS_VOCE]), '2', function () {
       oreMax.max = this.value === '4' ? '14' : '10'; oreMax.value = String(A.configPer(+this.value, parseFloat(oreMax.value)).oreRealiMax); avvisiBio();
     });
-    // D19 (06/12): il profilo non sta più qui come 6 selettori: una riga con «Modifica»; al primo «Crea» si apre il questionario a schede
     const profilo = (): ProfiloBiopsicologico => PianiAI.profiloSalvato() || Pianificatore.normalizzaProfilo({});
     const boxAvvisi = h('div.tenue.piccolo'), rigaProfilo = h('div.prof-riga');
     function avvisiBio(): void {
       const o = parseFloat(oreMax.value) || 3, g = A.guardia(+intensita.value, o, profilo());
-      boxAvvisi.textContent = (g.livello !== g.richiesto ? '🛡 Livello ' + g.richiesto + ' → ' + g.livello + '. ' : '') + g.avvisi.join(' ')
+      boxAvvisi.textContent = (g.livello !== g.richiesto ? 'Livello ' + g.richiesto + ' → ' + g.livello + '. ' : '') + g.avvisi.join(' ')
         + (intensita.value !== '4' && o > 7 ? ' Oltre 7 h al giorno il piano si ferma a 7: per tenere le tue ore scegli «4 · Personalizzata» in Avanzate.' : '');
       const p = PianiAI.profiloSalvato(); svuota(rigaProfilo);
-      rigaProfilo.append(h('span.prof-riga-testo', null, p ? h('b', null, 'Profilo: ') : null, p ? Pianificatore.descriviProfilo(p) : 'Profilo di studio: te lo chiedo prima di creare il piano (7 tocchi, 1 minuto).'),
+      rigaProfilo.append(h('span.prof-riga-testo', null, p ? h('b', null, 'Profilo: ') : null, p ? Pianificatore.descriviProfilo(p) : 'Profilo di studio: te lo chiedo prima di creare il piano (7 tocchi, 1 minuto)'),
         h('button.btn-testo', { type: 'button', onclick: () => void PianiAI.chiediProfilo().then(avvisiBio) }, p ? 'Modifica' : 'Compila ora'));
     }
 
     let giorniFinale: number | null = null;
-    const vincoli = (): VincoliPianoAI => {
-      const m = codiceMateria(materia.value, perNome);   // U-035 M: una materia del libro scritta per nome diventa un codice
+    const vincoli = (b: Blocco): VincoliPianoAI => {
+      const m = codiceMateria(b.materia.value, perNome);   // U-035 M: una materia del libro scritta per nome diventa un codice
       return {
-        materiaCodice: m, archetipo: Dominio.archetipoMateria(m), sorgentiDriveIds: fonti.value.split(/[,\s]+/).map(idDaLink).filter(Boolean),
+        materiaCodice: m, archetipo: Dominio.archetipoMateria(m), sorgentiDriveIds: b.fonti.value.split(/[,\s]+/).map(idDaLink).filter(Boolean),
         dataTarget: data.value, livelloPartenza: partenza.value as LivelloPartenzaAI, livelloObiettivo: (+obiettivo.value || 4) as 1 | 2 | 3 | 4,
         finestreSettimanali: giorni.filter(c => c.checked).map(c => ({ giornoSettimana: (c as any)._g, oraInizio: oraDa.value || '15:00', oraFine: oraA.value || '19:00' })),
         maxOreGiorno: parseFloat(oreMax.value) || 3, ...(giorniFinale != null ? { giorniFinale } : {}),
         ...(profondita.value ? { profonditaIndice: +profondita.value as 1 | 2 | 3 } : {}),
-        ...(programma.value.trim() ? { programma: programma.value.trim().slice(0, 20000) } : {}),
+        ...(b.programma.value.trim() ? { programma: b.programma.value.trim().slice(0, 20000) } : {}),
         ...(sera.limite() ? { limiteSera: sera.limite() } : {}),
       };
     };
-    /** v0.56: vincoli + intensità dopo i guard-rail e il profilo (D19); ore/giorno mai oltre il livello. */
-    const vincoliBP5 = (): VincoliPianoAI => {
-      const v = vincoli(), p = profilo(), pers = intensita.value === '4';
-      let l = +intensita.value; if (!pers) while (l < 3 && v.maxOreGiorno > Pianificatore.configLivello(l).oreRealiMax) l++;   // 03/12: le ore chieste alzano il livello (14/12: non con la Personalizzata)
+    /** v0.56: vincoli + intensità dopo i guard-rail e il profilo (D19); ore/giorno mai oltre il livello (avviso una volta). */
+    const vincoliBP5 = (v: VincoliPianoAI, dire: boolean): VincoliPianoAI => {
+      const p = profilo(), pers = intensita.value === '4';
+      let l = +intensita.value; if (!pers) while (l < 3 && v.maxOreGiorno > Pianificatore.configLivello(l).oreRealiMax) l++;
       const g = A.guardia(l, v.maxOreGiorno, p), cap = A.configPer(pers ? 4 : g.livello, v.maxOreGiorno).oreRealiMax;
-      if (v.maxOreGiorno > cap && !pers) avviso('🛡 Ore/giorno ridotte a ' + cap + ' h: tetto del livello ' + g.livello + '. Per tenerle scegli «4 · Personalizzata» in Avanzate. ' + g.avvisi.join(' '), 8000);
-      v.livelloIntensita = g.livello; v.profiloBio = p;
-      v.maxOreGiorno = pers ? cap : Math.min(v.maxOreGiorno, cap);   // Personalizzata: le ore scelte (0,5–14), mai tagliate
+      if (dire && v.maxOreGiorno > cap && !pers) avviso('Ore al giorno ridotte a ' + cap + ' h: tetto del livello ' + g.livello + '. Per tenerle scegli «4 · Personalizzata» in Avanzate. ' + g.avvisi.join(' '), 8000);
+      v.livelloIntensita = g.livello; v.profiloBio = p; v.maxOreGiorno = pers ? cap : Math.min(v.maxOreGiorno, cap);
       if (pers) v.personalizzata = true;
       return v;
     };
-    const mostraRimedi = (f: FattibilitaAI) => {
+    const dipDi = (b: Blocco, v: VincoliPianoAI, pid?: string, solo = false) => ({ ...PianiAI.dipendenze({ usaAI: usaAI.checked, testoIndice: b.indice.value, materia: nomeMateria(v.materiaCodice), titolo: PianiAI.titolo(v.materiaCodice, v.dataTarget), pid }), soloStima: solo });
+    const STATO: Record<string, string> = { ottimale: 'Ci sta', serrato: 'Stretto', critico: 'Non ci sta' };
+
+    // ---------- la scala dei gradini (il momento del wizard): ore necessarie contro disponibili, cosa toglie ognuno ----------
+    function mostraScala(sh: { chiudi: () => void }, sc: ScalaPiano, f: FattibilitaAI, n: number): void {
       svuota(esito);
-      esito.append(h('div', null, '⛔ Piano critico: servono ' + f.oreNecessarie + ' h, disponibili ' + f.oreDisponibili + ' h. Nessuna chiamata AI fatta.' +
-        (f.taglioSera ? ' Le finestre arrivano alle ' + f.taglioSera + ', ma il piano si ferma alle 21:30.' : '')));
-      for (const r of f.rimedi) esito.append(h('button.btn.neutro', { onclick: () => {
-        if (r.livelloObiettivo) obiettivo.value = String(r.livelloObiettivo);
-        // U-186: valori già calcolati sulla capacità vera (prima +minuti alle sole ore: con il tetto nelle finestre, ciclo senza uscita)
-        if (r.maxOreGiorno) { oreMax.value = String(r.maxOreGiorno); oreMax.dispatchEvent(new Event('input')); }
-        if (r.finestre && r.finestre[0]) { oraDa.value = r.finestre[0].oraInizio; oraA.value = r.finestre[0].oraFine; oraA.dispatchEvent(new Event('input')); }
-        if (r.limiteSera) sera.accendi();
-        if (r.nuovaData) data.value = r.nuovaData;
-        if (r.giorniFinale != null) giorniFinale = r.giorniFinale;   // blocco 6: emergenza solo su conferma (questo tocco)
-        avviso('Rimedio applicato: premi di nuovo «Crea».');
-      } }, r.testo));
+      const riga = (x: GradinoScala) => { const quota = Math.min(1, x.disponibili / Math.max(0.1, x.ore)), cons = x.g === sc.primo;
+        return h('li', null, h('button.pai-gradino' + (cons ? '.consigliato' : ''), { type: 'button', 'data-stato': x.stato, onclick: () => void crea(sh, x.g) },
+          h('span.pai-g-num', null, String(x.g)),
+          h('span.pai-g-corpo', null,
+            h('span.pai-g-testa', null, h('b', null, x.nome), h('span.pai-g-stato', null, (cons ? 'Consigliato · ' : '') + STATO[x.stato])),
+            h('span.pai-g-barra', { role: 'img', 'aria-label': x.disponibili + ' ore disponibili su ' + x.ore + ' necessarie' }, h('i', { style: { transform: 'scaleX(' + quota.toFixed(3) + ')' } })),
+            h('span.pai-g-ore', null, oreIt(x.ore) + ' h servono · ' + oreIt(x.disponibili) + ' h ci sono'),
+            h('span.pai-g-tolto', null, x.tolto + (x.fuori && x.fuori.length ? ' Fuori: ' + x.fuori.slice(0, 6).join(', ') + (x.fuori.length > 6 ? ' e altre ' + (x.fuori.length - 6) : '') + '.' : '')))));
+      };
+      esito.append(h('div.pai-scala', null,
+        h('h3', null, 'Le ore non bastano: scegli cosa togliere'),
+        h('p.tenue', null, (n > 1 ? 'Per le ' + n + ' materie insieme servono ' : 'Servono ') + oreIt(sc.gradini[0].ore) + ' h, ne hai ' + oreIt(sc.gradini[0].disponibili) + ' h fino all’esame.'
+          + (f.taglioSera ? ' Le finestre arrivano alle ' + f.taglioSera + ', ma il piano si ferma alle 21:30: puoi studiare fino alle ' + f.taglioSera + ' qui sotto.' : '')
+          + ' Ogni gradino toglie qualcosa in più: il consigliato è il primo che ci sta. Nessuna chiamata AI.'),
+        h('ol.pai-gradini', null, ...sc.gradini.map(riga)),
+        f.rimedi.length ? h('details.pai-rimedi', { open: !!f.taglioSera }, h('summary', null, 'Oppure allunga il tempo'), ...f.rimedi.map(r => h('button.btn.neutro', { type: 'button', onclick: () => {
+          if (r.livelloObiettivo) obiettivo.value = String(r.livelloObiettivo);
+          if (r.maxOreGiorno) { oreMax.value = String(r.maxOreGiorno); oreMax.dispatchEvent(new Event('input', { bubbles: true })); }
+          if (r.finestre && r.finestre[0]) { oraDa.value = r.finestre[0].oraInizio; oraA.value = r.finestre[0].oraFine; oraA.dispatchEvent(new Event('input', { bubbles: true })); }
+          if (r.limiteSera) sera.accendi();
+          if (r.nuovaData) { data.value = r.nuovaData; quando(); }
+          if (r.giorniFinale != null) giorniFinale = r.giorniFinale;   // blocco 6: emergenza solo su conferma (questo tocco)
+          avviso('Fatto: tocca di nuovo «Crea».');
+        } }, r.testo))) : null));
+      esito.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+    const oreIt = (x: number) => String(Math.round(x * 10) / 10).replace('.', ',');
+    /** Scale delle materie sommate gradino per gradino: lo stato è il peggiore, il consigliato il primo in cui ci stanno tutte. */
+    const somma = (sc: ScalaPiano[], nomi: string[]): ScalaPiano => {
+      const peso: Record<string, number> = { ottimale: 0, serrato: 1, critico: 2 }, st = ['ottimale', 'serrato', 'critico'] as StatoFattibilita[];
+      const gradini = sc[0].gradini.map((x, i) => ({ ...x, ore: sc.reduce((s, y) => s + y.gradini[i].ore, 0), disponibili: sc.reduce((s, y) => s + y.gradini[i].disponibili, 0),
+        stato: st[Math.max(...sc.map(y => peso[y.gradini[i].stato]))], fuori: sc.flatMap((y, k) => (y.gradini[i].fuori || []).map(t => nomi[k] + ': ' + t)) }));
+      const ok = gradini.find(x => x.stato !== 'critico'); return { gradini, primo: ok ? ok.g : 7 };
     };
-    let inCorso = false;
-    const crea = async (sh: { chiudi: () => void }) => {
+
+    let inCorso = false, creato = false;
+    /** `g`: gradino scelto nella scala (assente = prova senza tagli; se non ci sta, mostra la scala). */
+    const crea = async (sh: { chiudi: () => void }, g?: number) => {
       if (inCorso) return; inCorso = true;
       try {
-        const v0 = vincoli();
-        if (!v0.materiaCodice || !v0.dataTarget || !v0.finestreSettimanali.length) { avviso(!v0.materiaCodice ? 'Scegli la materia del piano (o scrivine una nuova).' : 'Scegli la data e almeno un giorno.'); return; }
-        // D19: la prima volta il questionario a schede si apre prima del piano, dopo i controlli dei campi (chiuso senza salvare → niente piano)
+        const v0 = blocchi.map(vincoli), cod = v0.map(v => v.materiaCodice);
+        if (cod.some(c => !c)) { avviso('Scegli la materia ' + (blocchi.length > 1 ? 'di ogni blocco' : 'del piano') + ' (o scrivine una nuova).'); return; }
+        if (new Set(cod).size < cod.length) { avviso('Ogni materia una volta sola: togli il blocco doppio.'); return; }
+        if (!data.value || !v0[0].finestreSettimanali.length) { avviso('Scegli la data e almeno un giorno.'); return; }
+        // D19: la prima volta il questionario a schede si apre prima del piano (chiuso senza salvare → niente piano)
         if (!PianiAI.profiloSalvato() && !(await PianiAI.chiediProfilo(true))) { esito.textContent = 'Piano non creato: compila il profilo o tocca «Salta» nel questionario.'; return; }
         avvisiBio();
-        const v = vincoliBP5();
         if (!!imp().gcalLeggiPrimary !== primary.checked) {
           const i = imp(), attiva = primary.checked; i.gcalLeggiPrimary = attiva || undefined; Stato.salva(i);
-          // v0.56.1: opt-in → consenso incrementale subito (prima del calcolo); se negato si torna indietro, così il rinnovo
-          // silenzioso del token Drive non chiede mai uno scope non concesso.
-          // U-047 (R16): senza Google collegato l'opzione non può funzionare: lo dico e non la tengo accesa (prima: ignorata in silenzio)
+          // v0.56.1: consenso incrementale subito; se negato si torna indietro (U-047: senza Google collegato non si tiene acceso)
           if (attiva && !Drive.collegato) { i.gcalLeggiPrimary = undefined; Stato.salva(i); primary.checked = false; avviso('Per leggere Google Calendar collega prima Google (Altro › Dati e backup): per ora il piano non ne terrà conto.', 7000); }
-          else if (attiva && !(await Drive.ampliaPermessi())) {
-            i.gcalLeggiPrimary = undefined; Stato.salva(i); primary.checked = false;
-            avviso('Accesso in lettura a Google Calendar non concesso: il piano non terrà conto di «primary».', 6000);
-          }
+          else if (attiva && !(await Drive.ampliaPermessi())) { i.gcalLeggiPrimary = undefined; Stato.salva(i); primary.checked = false; avviso('Accesso in lettura a Google Calendar non concesso: il piano non terrà conto di «primary».', 6000); }
         }
         esito.textContent = 'Calcolo la fattibilità (0 token)…';
         await caricaChunk('piano-mappa.js', () => typeof MappaPiano !== 'undefined'); await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
-        if (v.programma) await caricaChunk('piano-programma.js', () => typeof ProgrammaPiano !== 'undefined');
-        await Studio.pronto();   // i piani del sito occupano minuti: senza, appena avviata l'app il piano nasceva diverso dal primo «Ricalcola»
-        if (!indice.value.trim() && !v.sorgentiDriveIds.length) usaMappato();
-        const crea = () => Pianificatore.creaPiano(v, PianiAI.dipendenze({ usaAI: usaAI.checked, testoIndice: indice.value, materia: nomeMateria(v.materiaCodice), titolo: PianiAI.titolo(v.materiaCodice, v.dataTarget) }));
-        let r = await crea();
-        if (!r.piano && r.fatt.stato !== 'critico' && !indice.value.trim() && usaMappato()) r = await crea();   // PDF dell'indice illeggibile
-        if (!r.piano) { if (r.fatt.stato === 'critico') mostraRimedi(r.fatt); else {
-          // v0.58.6 (U4): materia nuova senza argomenti → niente vicolo cieco: apro «Avanzate» sul campo indice
-          esito.textContent = 'Per questa materia mi serve l’indice: incollalo qui sotto, un capitolo per riga, e tocca di nuovo Crea.';
-          const av = indice.closest('details') as HTMLDetailsElement | null; if (av) av.open = true;
-          indice.focus(); indice.scrollIntoView({ block: 'center' });
-        } return; }
-        // Blocco 7: doppioni e argomenti mancanti della mappa AI (solo avvisi, 0 token; con l'indice locale le unità SONO le voci)
-        if (r.fonte === 'ai' && r.struttura) {
-          try { await caricaMotoreStudio(); const c = Copertura.analizza(r.piano.unita, r.struttura, { radice: Locale.radice, espandi: Locale.espandi }); if (c.avvisi.length) r.piano.avvisiCopertura = c.avvisi; }
-          catch (e) { console.warn('Copertura non calcolata:', e); }
+        if (v0.some(v => v.programma)) await caricaChunk('piano-programma.js', () => typeof ProgrammaPiano !== 'undefined');
+        await Studio.pronto();   // i piani del sito occupano minuti
+        const vs = v0.map((v, i) => vincoliBP5(v, !i)), stime: Awaited<ReturnType<typeof Pianificatore.creaPiano>>[] = [];
+        const stima = (i: number) => Pianificatore.creaPiano(vs[i], dipDi(blocchi[i], vs[i], undefined, true));
+        for (let i = 0; i < blocchi.length; i++) {
+          const b = blocchi[i]; if (!b.indice.value.trim() && !vs[i].sorgentiDriveIds.length) b.usaMappato();
+          let r = await stima(i); if (!r.scala && !b.indice.value.trim() && b.usaMappato()) r = await stima(i);   // PDF dell'indice illeggibile
+          if (!r.scala) {   // v0.58.6 (U4): materia senza argomenti → niente vicolo cieco: il campo dell'indice di quel blocco
+            esito.textContent = 'Per ' + nomeMateria(vs[i].materiaCodice) + ' mi serve l’indice: incollalo nel suo blocco, un capitolo per riga, e tocca di nuovo Crea.';
+            const d = b.indice.closest('details') as HTMLDetailsElement | null; if (d) d.open = true; b.indice.focus(); b.indice.scrollIntoView({ block: 'center' }); return;
+          }
+          stime.push(r);
         }
-        const mc = v.materiaCodice, mn = nomi.get(mc);
-        if (mn && !Stato.prendi('mat-' + mc)) Stato.salva({ id: 'mat-' + mc, type: 'materia', updatedAt: 0, codice: mc, nome: mn, colore: coloreMateria(mc) } as MateriaRec);
-        A.conAvvisi(r.piano);
-        PianiAI.salvaPiano(r.piano);
-        annuncia(r);
-        // 04/12 (simulazione studente): come il generatore classico, si apre il piano appena creato
-        sh.chiudi(); vaiStudio('piano', { piano: r.piano.id });
+        if (blocchi.length > 1) {   // ore condivise: il totale si divide secondo le ore che servono a ogni materia, poi si ristima
+          const tot = vs[0].maxOreGiorno, nec = stime.map(r => Math.max(0.1, r.fatt.oreNecessarie)), s = nec.reduce((a, x) => a + x, 0);
+          for (let i = 0; i < vs.length; i++) { vs[i].maxOreGiorno = Math.max(0.5, Math.floor(tot * nec[i] / s * 4) / 4); stime[i] = await stima(i); }
+        }
+        const sc = blocchi.length > 1 ? somma(stime.map(r => r.scala!), vs.map(v => nomeMateria(v.materiaCodice))) : stime[0].scala!;
+        if (g == null && stime.some(r => r.fatt.stato === 'critico')) { mostraScala(sh, sc, stime.find(r => r.fatt.stato === 'critico')!.fatt, blocchi.length); return; }
+        esito.textContent = blocchi.length > 1 ? 'Creo ' + blocchi.length + ' piani…' : 'Creo il piano…';
+        const fatti: Awaited<ReturnType<typeof Pianificatore.creaPiano>>[] = [], base = Date.now().toString(36);
+        for (let i = 0; i < blocchi.length; i++) {   // in sequenza: il secondo vede gli orari del primo (altriAI)
+          const pid = 'ai-' + base + (blocchi.length > 1 ? i : ''), v = g ? { ...vs[i], gradino: g } : vs[i];
+          let r = await Pianificatore.creaPiano(v, dipDi(blocchi[i], v, pid));
+          if (!r.piano && r.scala) r = await Pianificatore.creaPiano({ ...v, gradino: r.scala.primo }, dipDi(blocchi[i], v, pid));   // sempre generabile
+          if (!r.piano) continue;
+          if (r.fonte === 'ai' && r.struttura) {   // Blocco 7: doppioni e argomenti mancanti della mappa AI (avvisi, 0 token)
+            try { await caricaMotoreStudio(); const c = Copertura.analizza(r.piano.unita, r.struttura, { radice: Locale.radice, espandi: Locale.espandi }); if (c.avvisi.length) r.piano.avvisiCopertura = c.avvisi; }
+            catch (e) { console.warn('Copertura non calcolata:', e); }
+          }
+          const mc = v.materiaCodice, mn = nomi.get(mc);
+          if (mn && !Stato.prendi('mat-' + mc)) Stato.salva({ id: 'mat-' + mc, type: 'materia', updatedAt: 0, codice: mc, nome: mn, colore: coloreMateria(mc) } as MateriaRec);
+          A.conAvvisi(r.piano); PianiAI.salvaPiano(r.piano); fatti.push(r);
+        }
+        if (!fatti.length) { esito.textContent = 'Piano non creato: riprova o cambia le ore.'; return; }
+        creato = true; viaBozza();
+        annuncia(fatti);
+        sh.chiudi(); vaiStudio('piano', { piano: fatti[0].piano!.id });
       } catch (e) { esito.textContent = 'Piano non creato: ' + IA.leggibile(e) + '.'; }
       finally { inCorso = false; }
     };
-    const stima = h('div.tenue.piccolo', null, senza ? 'Modalità 100% senza AI: mappa dall\'indice locale, 0 token.' : 'Con l\'AI: ~3.200 tok per blocco · 1–3 chiamate (catena genera). L\'indice resta la mappa; se l\'AI fallisce: indice locale, 0 token.');
-    const sh = foglio({ titolo: '✨ Crea Piano Intelligente', etichettaSalva: 'Crea',
-      corpo: h('div.modulo', null,
-        // 04/12 (P1): 6 campi in vista: fonte (libro o indice), programma, materia, data, ore, giorni; l'intensità segue le ore
-        h('div.gruppo.pai-base', null, libro ? riga('Libro', h('span', { style: { display: 'flex', gap: '6px' } }, libro, scegliLibri)) : h('div', null, indice, h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: () => scegliLibri.click() }, '📚 Aggiungi un libro'))), programma, riga('Materia', materia.el), riga('Data esame', data), riga('Ore al giorno', oreMax),
-          riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[(c as any)._g])))), rigaProfilo, boxAvvisi),
-        h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'),
-          h('div.gruppo', null, riga('Intensità', intensita), riga('Partenza', partenza), riga('Obiettivo', obiettivo)),
-          h('div.gruppo', null, riga('Dalle', oraDa), riga('Alle', oraA), sera.el,
-            riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))),
-          // U-188 (⭐ menu): aperte, «Avanzate» mostrava 8 impostazioni (9 con l'indice); indice e AI vanno in una riga piegata che dice se l'AI è accesa
-          h('details.pai-indice', null, sommAI, libro ? indice : null, fonti, riga('Unità dall’indice', profondita),
-            h('label', null, usaAI, ' Mappa gli argomenti con l\'AI'), stima)),
-        esito,
-        h('div.tenue.piccolo', null, 'Prima si calcola la fattibilità senza AI; se il piano è critico ti propongo i rimedi e non spendo token.')),
-      salva: () => { crea(sh); return false; } });
-    // 04/12: «dall'indice del libro» senza libri nella Biblioteca → campo indice aperto, niente vicolo cieco
-    if (dalLibro && !l0) { for (let d = indice.closest('details'); d; d = d.parentElement!.closest('details')) d.open = true; esito.textContent = 'Nessun libro nella Biblioteca: incolla l’indice qui sotto o aggiungi il libro con 📚 Biblioteca.'; }
+
+    const stimaAI = h('div.tenue.piccolo', null, senza ? 'Modalità 100% senza AI: mappa dall’indice locale, 0 token' : 'Con l’AI: circa 3.200 token per blocco, 1–3 chiamate. L’indice resta la mappa; se l’AI non risponde si usa l’indice locale, 0 token.');
+    const giorniEl = h('div.pai-giorni', { role: 'group', 'aria-label': 'Giorni di studio' }, ...giorni.map(c => h('label', null, c, h('span', null, GIORNI[(c as any)._g]))));
+    const bozza0 = leggiBozza();
+    const barraBozza = bozza0 && bozza0.blocchi && bozza0.blocchi.length ? h('div.pai-bozza', null,
+      h('span', null, 'Bozza del ' + fmt(new Date(bozza0.quando), { day: 'numeric', month: 'short' }) + ', ' + new Date(bozza0.quando).toTimeString().slice(0, 5)
+        + (bozza0.blocchi.length > 1 ? ' · ' + bozza0.blocchi.length + ' materie' : '')),
+      h('span.bottoni', null, h('button.btn', { type: 'button', onclick: () => riprendi(bozza0) }, 'Riprendi'),
+        h('button.btn.neutro', { type: 'button', onclick: () => { viaBozza(); barraBozza!.remove(); } }, 'Ricomincia'))) : null;
+    const corpo = h('div.modulo', null, barraBozza,
+      h('div.gruppo.pai-base', null, zona, piu,
+        h('label.riga.pai-riga-data', null, h('span.riga-eti', null, 'Data esame'), h('span.riga-campo.pai-data', null, data, traQuanto)),
+        h('label.riga', null, h('span.riga-eti', null, 'Ore al giorno'), h('span.riga-campo', null, oreMax, notaOre)),
+        h('div.pai-giorni-riga', null, h('span.riga-eti', null, 'Giorni'), giorniEl), rigaProfilo, boxAvvisi),
+      h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'),
+        h('div.gruppo', null, riga('Intensità', intensita), riga('Partenza', partenza), riga('Obiettivo', obiettivo)),
+        h('div.gruppo', null, riga('Dalle', oraDa), riga('Alle', oraA), sera.el,
+          riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))),
+        // U-188 (⭐ menu): indice e AI in una riga piegata che dice se l'AI è accesa
+        h('details.pai-indice', null, sommAI, riga('Unità dall’indice', profondita), h('label', null, usaAI, ' Mappa gli argomenti con l’AI'), stimaAI)),
+      esito,
+      h('p.tenue.piccolo.pai-piede', null, 'Se le ore non bastano ti mostro cosa togliere per farcela, senza spendere token.'));
+    // ---------- bozza: salvata a ogni modifica, ripresa dopo che iOS ha ricaricato l'app; via col piano creato o con Annulla ----------
+    let toccato = false, salvaT = 0;
+    const statoBozza = (): Bozza => ({ quando: Date.now(), blocchi: blocchi.map(b => b.stato()), data: data.value, ore: oreMax.value, giorni: giorni.map(c => c.checked),
+      av: { int: intensita.value, par: partenza.value, ob: obiettivo.value, da: oraDa.value, a: oraA.value, sera: sera.limite() || '', prof: profondita.value, ai: usaAI.checked, gf: giorniFinale } });
+    const segna = () => { toccato = true; clearTimeout(salvaT); salvaT = window.setTimeout(() => { if (!creato) try { localStorage.setItem(BOZZA, JSON.stringify(statoBozza())); } catch (_) { /* memoria piena o privata */ } }, 250); };
+    corpo.addEventListener('input', segna); corpo.addEventListener('change', segna);
+    function riprendi(x: Bozza): void {
+      blocchi.splice(0).forEach(b => b.el.remove());
+      for (const s of x.blocchi) aggiungi().ripristina(s);
+      data.value = x.data || data.value; quando(); oreMax.value = x.ore || oreMax.value; x.giorni.forEach((v, i) => { if (giorni[i]) giorni[i].checked = v; });
+      const a = x.av || {}; intensita.value = a.int || intensita.value; partenza.value = a.par || partenza.value; obiettivo.value = a.ob || obiettivo.value;
+      oraDa.value = a.da || oraDa.value; oraA.value = a.a || oraA.value; if (a.sera) sera.accendi(); profondita.value = a.prof || ''; if (!usaAI.disabled) usaAI.checked = !!a.ai; scriviAI();
+      giorniFinale = a.gf == null ? null : a.gf; avvisiBio(); barraBozza?.remove();
+      corpo.dispatchEvent(new Event('input', { bubbles: true }));   // ripresa = modifica: Annulla chiede prima di buttarla
+      avviso('Bozza ripresa.');
+    }
+    const sh = foglio({ titolo: 'Crea piano', etichettaSalva: 'Crea', corpo, salva: () => { void crea(sh); return false; },
+      allaChiusura: () => { clearTimeout(salvaT); if (toccato && !creato) viaBozza(); } });
+    aggiungi(l0); quando();
+    // 04/12: «dall'indice del libro» senza libri nella Biblioteca → campo indice in vista, niente vicolo cieco
+    if (dalLibro && !l0) esito.textContent = 'Nessun libro nella Biblioteca: incolla l’indice nel blocco della materia o aggiungi il libro dalla Biblioteca.';
     avvisiBio();
-    if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('paiavanzate'), true), 700);
+    // 156: il tutorial di «Avanzate» quando la riga entra in vista (col blocco materia più alto sta sotto la piega a 360 px)
+    if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) {
+      const s = corpo.querySelector('.pai-avanzate > summary')!, io = new IntersectionObserver(e => { if (e[0].intersectionRatio >= 1) { io.disconnect(); setTimeout(() => conAiuti(() => Aiuti.uno('paiavanzate'), true), 400); } }, { threshold: 1 });
+      setTimeout(() => io.observe(s), 300);
+    }
   }
 
-  /** B3 (dati da MappaPiano.letture, testo qui per il tetto di piano-mappa.js): «📖 Libro.pdf: indice a pag. 5–7 del PDF, scarto +12, 24 voci; il contenuto finisce a pag. 301 (Bibliografia)». */
+  /** B3 (dati da MappaPiano.letture): «Libro.pdf: indice a pag. 5–7 del PDF, scarto +12, 24 voci; il contenuto finisce a pag. 301 (Bibliografia)». */
   function descriviLetture(letture: ReturnType<typeof MappaPiano.letture>): string {
     const rng = (p: number[]) => p.length > 1 ? p[0] + '–' + p[p.length - 1] : String(p[0]);
-    return letture.map(l => '📖 ' + l.nome + ': ' + (l.ocr ? '[OCR ita+eng] ' : '') + (l.esito === 'scansione' ? 'PDF senza testo (scansione' + (l.ocr ? ', nulla di leggibile con l’OCR' : ', OCR non riuscito: serve la connessione la prima volta') + '): incolla l’indice in «Avanzate» per dividerlo in capitoli'
+    return letture.map(l => l.nome + ': ' + (l.ocr ? '[OCR ita+eng] ' : '') + (l.esito === 'scansione' ? 'PDF senza testo (scansione' + (l.ocr ? ', nulla di leggibile con l’OCR' : ', OCR non riuscito: serve la connessione la prima volta') + '): incolla l’indice nel blocco della materia'
       : l.esito === 'bib' ? 'indice della Biblioteca, ' + l.voci + ' argomenti' + (l.scarto != null ? ', pagine del PDF = pagine del libro ' + (l.scarto >= 0 ? '+' : '') + l.scarto : '')
-      : l.esito === 'assente' ? 'indice non trovato, piano sull’intero file: incolla l’indice in «Avanzate» per dividerlo in capitoli'
+      : l.esito === 'assente' ? 'indice non trovato, piano sull’intero file: incolla l’indice nel blocco della materia'
       : 'indice ' + (l.esito === 'fine' ? 'in fondo, ' : '') + 'a pag. ' + rng(l.pagine!) + ' del PDF, ' + (l.scarto == null ? 'scarto non stimabile (pagine stampate)' : 'scarto ' + (l.scarto >= 0 ? '+' : '') + l.scarto)
         + ', ' + l.voci + ' voci' + (l.fine ? '; il contenuto finisce a pag. ' + l.fine + ' (' + (l.apparato === 'indice' ? 'poi l’indice' : l.apparato) + ')' : ''))).join(' · ');
   }
-  /** Esito della creazione dal wizard (spostato da PianiAI.apri per il tetto di app.js; 14/12 da piano-adatta.js, che lo usava solo da qui). */
-  function annuncia(r: Awaited<ReturnType<typeof Pianificatore.creaPiano>>): void {
-    if (!r.piano) return;
-    const pg = r.piano.programma;
-    // B3: come è stato letto ogni PDF (pagine dell'indice, scarto, fine del contenuto, o perché non si è trovato)
+  /** Esito della creazione: un piano con i dettagli di sempre, più piani in una riga per materia. Il gradino scelto si dice. */
+  function annuncia(rr: Awaited<ReturnType<typeof Pianificatore.creaPiano>>[]): void {
+    const gr = (p: PkPianoAI) => p.gradino ? ' · gradino ' + p.gradino.g + (p.gradino.compresse ? ', ' + p.gradino.compresse.length + ' unità compresse' : '') + (p.gradino.fuori ? ', ' + p.gradino.fuori.length + ' fuori' : '') : '';
+    if (rr.length > 1) { avviso(rr.length + ' piani creati: ' + rr.map(r => nomeMateria(r.piano!.vincoliAI.materiaCodice) + ' (' + r.piano!.statoFattibilita + gr(r.piano!) + ')').join(', ') + '.', 9000); return; }
+    const r = rr[0], p = r.piano!, pg = p.programma;
     const lett = typeof MappaPiano !== 'undefined' ? descriviLetture(MappaPiano.letture()) : '';
-    const testoProg = (pg ? ' · 📋 ' + (pg.applicato ? pg.escluse.length + ' unità fuori programma' : pg.motivo) : '') + (lett ? ' · ' + lett : '');
-    avviso('🧠 Piano creato (' + r.piano.statoFattibilita + (r.piano.nota ? ' · ⚠ ' + r.piano.nota.slice(0, 200) : '') + ', fonte ' + (r.fonte === 'ai' ? 'AI · ' + r.chiamate + (r.chiamate > 1 ? ' chiamate' : ' chiamata') : 'indice locale · 0 token') + ')' + (r.segnali.attiva ? ' · +20% per le ipercorrezioni' : '') + (r.errore ? ' · AI non usata (' + IA.leggibile(r.errore) + '): piano dall\'indice locale' : '')
-      + (r.piano.vincoliAI.personalizzata ? ' · Personalizzata, parametri L' : ' · L') + (r.piano.livelloIntensita || '?') + (r.piano.avvisiBio ? ' · 🛡 ' + r.piano.avvisiBio.join(' ') : '') + testoProg, lett ? 14000 : 9000);
+    const testoProg = (pg ? ' · programma: ' + (pg.applicato ? pg.escluse.length + ' unità fuori programma' : pg.motivo) : '') + (lett ? ' · ' + lett : '');
+    avviso('Piano creato (' + p.statoFattibilita + gr(p) + (p.nota ? ' · ' + p.nota.slice(0, 200) : '') + ', fonte ' + (r.fonte === 'ai' ? 'AI · ' + r.chiamate + (r.chiamate > 1 ? ' chiamate' : ' chiamata') : 'indice locale · 0 token') + ')' + (r.segnali.attiva ? ' · +20% per le ipercorrezioni' : '') + (r.errore ? ' · AI non usata (' + IA.leggibile(r.errore) + '): piano dall’indice locale' : '')
+      + (p.vincoliAI.personalizzata ? ' · Personalizzata, parametri L' : ' · L') + (p.livelloIntensita || '?') + (p.avvisiBio ? ' · ' + p.avvisiBio.join(' ') : '') + testoProg, lett ? 14000 : 9000);
   }
 
   return { apri };

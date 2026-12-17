@@ -4,7 +4,7 @@ Difetto 1: le finestre venivano tagliate alle 21:30 (`LIMITE_SERA`) senza dirlo:
 finestre: se il limite era la fascia, il piano restava critico a ogni «Crea» (ciclo senza uscita).
 Controlli (360 px, owner, 0 token, nessuna rete):
 1. con «Alle» dopo le 21:30, sotto «Alle» si legge che il piano si ferma alle 21:30, con la scelta di studiare fino all'ora scelta;
-2. piano critico per il taglio: il messaggio nomina le 21:30 e c'è il rimedio «fino alle 23:30»;
+2. piano critico per il taglio: la scala dei gradini (156) nomina le 21:30 e c'è il rimedio «fino alle 23:30»;
 3. toccato quel rimedio e di nuovo «Crea», il piano nasce, ha sessioni dopo le 21:30 e nessuna oltre le 23:30;
 4. «⚙ Ore e livello» del piano creato mostra la stessa scelta, già accesa;
 5. fascia corta (19:00–21:00) con le ore già sufficienti: il rimedio dei minuti allarga la fascia e il secondo «Crea» riesce;
@@ -21,13 +21,14 @@ def ok(c, m):
     if not c: err.append(m)
 
 INDICE = lambda n: '\n'.join('%d Capitolo %d ..... %d' % (i + 1, i + 1, 1 + i * 12) for i in range(n))
-ESITO = "() => { const e = [...document.querySelectorAll('.foglio .tenue.piccolo')].find(x => /Piano critico|Piano non creato|Calcolo/.test(x.textContent)); return e ? e.textContent : ''; }"
+ESITO = "() => { const e = document.querySelector('.foglio .pai-esito'); return e ? e.textContent : ''; }"
+SCALA = "() => !!document.querySelector('.foglio .pai-scala')"   # 156: al posto di «Piano critico» la scala dei gradini
 
 def apri(pg, n, da, a, ore):
     pg.evaluate("() => { Studio.pianiAttivi().filter(p => !PianiAI.eAI(p)).forEach(p => Studio.nascondiPiano(p.id, true));\n      document.querySelectorAll('dialog, .visore, .foglio-sfondo').forEach(x => x.remove()); PianiAI.apri(); }")
     pg.wait_for_selector('.pai-base .prof-riga')
     scegli_materia(pg, '.pai-base', 'Biochimica')   # U-035 M: niente materia scelta in silenzio
-    pg.locator('.pai-base textarea').first.fill(INDICE(n))
+    pg.locator('.pai-base textarea[aria-label="Indice del libro"]').first.fill(INDICE(n))
     pg.locator('.pai-base input[aria-label="Ore al giorno"]').fill(str(ore))
     pg.locator('details.pai-avanzate > summary').click()
     pg.locator('details.pai-indice > summary').click()   # U-188: indice e AI in una riga piegata dentro «Avanzate»
@@ -81,9 +82,10 @@ with sync_playwright() as p:
     ok(largo[0] <= largo[1] + 1, '6: foglio senza scorrimento orizzontale a 360 px (%d su %d)' % tuple(largo))
 
     # 2. critico per il taglio: il messaggio lo dice e c'è il rimedio «fino alle 23:30»
-    crea(pg); pg.wait_for_function(ESITO.replace('return e ?', 'return e && /Piano critico|Piano non creato/.test(e.textContent) ?'), timeout=15000)
-    m2 = pg.evaluate("() => { const e = [...document.querySelectorAll('.foglio .tenue.piccolo')].find(x => /Piano critico/.test(x.textContent)); return e && e.firstElementChild ? e.firstElementChild.textContent : ''; }")
-    ok('Piano critico' in m2 and '21:30' in m2 and '23:30' in m2, '2: il messaggio (non solo il rimedio) dice il taglio fra 21:30 e 23:30 (%r)' % m2[:220])
+    crea(pg); pg.wait_for_function(SCALA, timeout=15000)
+    m2 = pg.evaluate("() => document.querySelector('.foglio .pai-scala > p').textContent")
+    ok('21:30' in m2 and '23:30' in m2, '2: il messaggio della scala (non solo il rimedio) dice il taglio fra 21:30 e 23:30 (%r)' % m2[:220])
+    ok(pg.evaluate("() => document.querySelector('.foglio details.pai-rimedi').open"), '2: con il taglio serale i rimedi sono già aperti')
     rim = pg.locator('.foglio button.btn.neutro', has_text='dopo le 21:30')
     ok(rim.count() == 1, '2: rimedio «fino alle 23:30» proposto (%d)' % rim.count())
 
@@ -107,7 +109,8 @@ with sync_playwright() as p:
 
     # 5. fascia corta 19:00–21:00, 4 h al giorno: il tetto è la fascia (2 h), non le ore. Prima il rimedio alzava le ore → ciclo
     apri(pg, 14, '19:00', '21:00', 4)
-    crea(pg); pg.wait_for_function(ESITO.replace('return e ?', 'return e && /Piano critico|Piano non creato/.test(e.textContent) ?'), timeout=15000)
+    crea(pg); pg.wait_for_function(SCALA, timeout=15000)
+    if not pg.evaluate("() => document.querySelector('.foglio details.pai-rimedi').open"): pg.locator('.foglio details.pai-rimedi > summary').click()
     m = pg.locator('.foglio button.btn.neutro', has_text='minuti')
     testo = m.first.inner_text() if m.count() else ''
     ok(m.count() == 1 and ('21:30' in testo or 'dalle' in testo), '5: il rimedio dei minuti dice la fascia nuova (%r)' % testo)

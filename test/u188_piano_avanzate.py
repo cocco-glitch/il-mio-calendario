@@ -32,6 +32,7 @@ with sync_playwright() as p:
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     pg.evaluate("() => { imp().aiutiVisti = %s; document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(a => a.remove()); PianiAI.apri(); }" % OGGI)
     pg.wait_for_selector('.pai-base .prof-riga')
+    pg.locator('details.pai-avanzate > summary').scroll_into_view_if_needed()   # 156: il fumetto nasce quando la riga entra in vista
 
     # 1. tutorial al primo uso, ancorato alla riga «Avanzate»
     try:

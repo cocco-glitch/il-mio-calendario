@@ -1,6 +1,7 @@
 """K-08 (wizard del piano): scrivere una materia nuova e non arrivare al piano (critico, profilo non compilato o
 foglio chiuso) non lascia più un record `materia` orfano; il record nasce solo col piano salvato, con il nome scritto.
 Aprire il wizard da un libro con una materia sconosciuta non crea nulla finché il piano non c'è.
+La 156 mostra la scala dei gradini al posto di «Piano critico» (scegliere un gradino crea il piano).
 Rosso prima: record «Biochimica K08» creato al primo tentativo fallito e «Fisiologia K08» all'apertura."""
 import os
 from playwright.sync_api import sync_playwright
@@ -24,7 +25,7 @@ def compila(pg, nome, n, ore):
     if not nuova.is_visible():
         sel = pg.locator('.pai-base .campo-materia select'); sel.select_option('__nuova__')
     nuova.fill(nome)
-    pg.locator('.pai-base textarea').first.fill(INDICE(n))
+    pg.locator('.pai-base textarea[aria-label="Indice del libro"]').first.fill(INDICE(n))
     pg.locator('.pai-base input[aria-label="Ore al giorno"]').fill(str(ore))
     pg.locator('details.pai-avanzate > summary').click()
     pg.locator('details.pai-indice > summary').click()   # U-188: indice e AI in una riga piegata dentro «Avanzate»
@@ -38,14 +39,14 @@ with sync_playwright() as p:
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_function("() => typeof PianiAI !== 'undefined'")
     pg.evaluate("() => localStorage.setItem('imc-profilo-bio', JSON.stringify({ cronotipo: 'intermedio', oreSonnoMedie: '7-9', bloccoMin: 45 }))")
 
-    # 1) tentativo critico (400 capitoli in 0,5 h al giorno): niente piano, niente materia
+    # 1) tentativo critico (400 capitoli in 0,5 h al giorno): la scala dei gradini (156), niente piano, niente materia
     apri(pg); compila(pg, 'Biochimica K08', 400, 0.5)
     pg.locator('.foglio-testa button.forte', has_text='Crea').last.click()
-    pg.wait_for_function("() => /Piano critico|Piano non creato/.test(document.querySelector('.foglio').textContent)", timeout=20000)
+    pg.wait_for_selector('.pai-scala', timeout=20000)
     ok(pg.evaluate(MAT, 'Biochimica K08') == [], 'tentativo critico: nessun record materia (%s)' % pg.evaluate(MAT, 'Biochimica K08'))
 
     # 2) stesso nome, piano possibile: piano salvato e record creato col codice del piano
-    pg.locator('.pai-base textarea').first.fill(INDICE(4)); pg.locator('.pai-base input[aria-label="Ore al giorno"]').fill('3')
+    pg.locator('.pai-base textarea[aria-label="Indice del libro"]').first.fill(INDICE(4)); pg.locator('.pai-base input[aria-label="Ore al giorno"]').fill('3')
     pg.locator('.foglio-testa button.forte', has_text='Crea').last.click()
     pg.wait_for_function("() => !document.querySelector('.pai-base') && UI.studioPiano", timeout=30000)
     cod = pg.evaluate(MAT, 'Biochimica K08')

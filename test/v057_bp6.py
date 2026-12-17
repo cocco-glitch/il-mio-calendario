@@ -147,8 +147,10 @@ with sync_playwright() as p:
     pg.click('button:has-text("＋ Crea piano")'); pg.wait_for_selector('dialog.dialogo-sfondo[open]')
     t = pg.inner_text('dialog.dialogo-sfondo')
     ok('Ho una data d’esame' in t and 'Parto dall’indice del libro' in t, 'scegliPiano: le modalità in lingua comune in un dialogo')
-    pg.click('dialog.dialogo-sfondo button:has-text("Ho una data d’esame")'); pg.wait_for_timeout(250)
-    ok('Crea Piano Intelligente' in pg.inner_text('body'), 'scelta «Intelligente» apre la procedura di PianiAI')
+    pg.click('dialog.dialogo-sfondo button:has-text("Ho una data d’esame")')
+    try: pg.wait_for_selector('.pai-base', timeout=10000)   # 156: titolo «Crea piano»; prima 250 ms fissi, meno del caricamento del chunk
+    except Exception: pass
+    ok(pg.locator('.foglio-testa', has_text='Crea piano').count() == 1, 'scelta «Intelligente» apre la procedura di PianiAI')
     pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(e => e.remove())")
     bt = pg.evaluate("""(() => { const n = PianiAI.bottoni(undefined); const ai = { id: 'ai-x', titolo: 'X', tipo: 'ai_neuro', giorni: [], vincoliAI: {} };
       let el = null; try { el = PianiAI.eAI(ai) ? PianiAI.bottoni(ai) : null; } catch (e) { el = null; }
