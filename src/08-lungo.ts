@@ -62,7 +62,7 @@ function apriMenuLungo(da: HTMLElement, voci: VoceLungo[], titolo?: string): voi
  *  (senza libro nella Biblioteca: per titolo). `o` = le opzioni per crearla, se non c'è ancora. */
 function mappaUnita(p: PkPiano, v: VocePianoAI): { m?: MappaRec; o: OpzMappa } {
   const tit = ((p as PkPianoAI).unita || []).find(u => u.uid === v.uid)?.titolo || v.t, f = v.sorgenteRef, cap = 'u:' + v.uid,
-    l = f && pdfDelLibro(f.fileId, f.nomeFile)?.l;   // 17/12: stesso PDF anche con un altro id (piano fatto in Claude o da Drive)
+    l = fonteUnita(p, f)?.l;   // 17/12: stesso PDF anche con un altro id, o dal libro del piano se è nato dall'indice
   const m = Stato.tutti<MappaRec>('mappa').filter(x => !x.deleted && (x.fonte ? x.fonte.capitolo === cap : x.titolo === tit)).sort((a, b) => b.updatedAt - a.updatedAt)[0];
   return { m, o: { titolo: tit, ...(l ? { libro: l.id, capitolo: cap } : {}) } };
 }

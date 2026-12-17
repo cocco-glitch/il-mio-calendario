@@ -195,6 +195,48 @@ with sync_playwright() as pw:
     ok(z['libro'] == 'lib-guyton', 'Z mappa dell\'unità legata al libro della Biblioteca (%s)' % z['libro'])
     ok(z['minuti'] == 5, 'Z lezione dal lettore: i 5 minuti vanno alla voce L1 anche con l\'id del dispositivo (+%s)' % z['minuti'])
 
+    # ---------- 17/12 (video dell'utente): piano nato da un indice (incollato o mappato in Biblioteca) ----------
+    # Le unità hanno fileId 'indice' e pagine STAMPATE; il libro è quello del piano (fonti con PDF vivo, se no l'unico della materia con
+    # PDF e indice), le pagine passano per la mappa del libro. Italiano: neuroanatomia, stampata 1 = PDF 15, e un libro vecchio della
+    # stessa materia con il PDF solo nel cestino a cui puntano le fonti del piano (non va scelto). Inglese: microeconomia in due PDF,
+    # stampata 1 = PDF 11, unità nella seconda parte.
+    ix = pg.evaluate("""async () => { await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'); await caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined');
+      const M = (d, s) => ({ fonte: 'auto-stampati', tratti: [{ pdfDa: d, pdfA: 900, stampDa: s }], affidabilita: 'stimata' });
+      Stato.salva({ id: 'lib-neuro-old', type: 'libro', updatedAt: 0, nome: 'Atlante di neuroanatomia', materia: 'Neuro', fonte: 'auto', mappa: M(15, 1), pdf: [],
+        pdfCestino: [{ nome: 'Atlante.pdf', id: 'locale-vecchio', pagine: 300, via: 1 }], indice: [{ capitolo: '3.2 Il talamo', pagina: 40 }] }, true);
+      Stato.salva({ id: 'lib-neuro', type: 'libro', updatedAt: 0, nome: 'Atlante di neuroanatomia', materia: 'Neuro', fonte: 'auto', mappa: M(15, 1),
+        pdf: [{ nome: 'Atlante.pdf', id: 'pdfN', pagine: 300 }], indice: [{ capitolo: '3.2 Il talamo', pagina: 40 }, { capitolo: '4.1 L\u2019ipotalamo', pagina: 61 }] }, true);
+      // un altro libro vivo della stessa materia che ha una voce anche a p. 40 (come Fasano e Scannicchio, entrambi in «B»): vince il libro con più pagine del piano
+      Stato.salva({ id: 'lib-neuro-fis', type: 'libro', updatedAt: 0, nome: 'Neurofisiologia', materia: 'Neuro', fonte: 'auto', mappa: M(9, 1),
+        pdf: [{ nome: 'Neurofisio.pdf', id: 'pdfNF', pagine: 400 }], indice: [{ capitolo: '2.3 Sinapsi', pagina: 40 }] }, true);
+      Stato.salva({ id: 'lib-micro', type: 'libro', updatedAt: 0, nome: 'Microeconomics', materia: 'Econ', fonte: 'auto', mappa: M(11, 1),
+        pdf: [{ nome: 'Micro-1.pdf', id: 'pdfM1', pagine: 200 }, { nome: 'Micro-2.pdf', id: 'pdfM2', pagine: 220, segmentoDa: 201 }], indice: [{ capitolo: '12 Monopoly', pagina: 250 }] }, true);
+      const oggi = new Date(); oggi.setHours(0, 0, 0, 0), out = {};
+      for (const [pid, mat, src, tit, pp] of [['ai-ix-it', 'Neuro', ['locale-vecchio'], 'Il talamo', [40, 42]], ['ai-ix-en', 'Econ', [], 'Monopoly', [250, 251]]]) {
+        const U = [{ uid: 'U1', titolo: tit, prereq: [], densita: 3, minutiBase: 90, concettiChiave: [], fileId: 'indice', nomeFile: 'Indice incollato', pagine: pp },
+          { uid: 'U2', titolo: 'Seconda unità', prereq: ['U1'], densita: 3, minutiBase: 60, concettiChiave: [], fileId: 'indice', nomeFile: 'Indice incollato', pagine: [pp[0] + 21, pp[0] + 22] }];
+        const v = { materiaCodice: mat, archetipo: 'scienze_sperimentali', sorgentiDriveIds: src, dataTarget: ymd(piuGiorni(oggi, 21)), livelloPartenza: 'da_zero', livelloObiettivo: 4,
+          finestreSettimanali: [0, 1, 2, 3, 4, 5, 6].map(g => ({ giornoSettimana: g, oraInizio: '08:00', oraFine: '21:00' })), maxOreGiorno: 6 };
+        const x = await Pianificatore.creaPiano(v, PianiAI.dipendenze({ usaAI: false, unita: U, pid, titolo: 'Piano ' + mat })); x.piano.unita = U; x.piano.vincoliAI = v; PianiAI.salvaPiano(x.piano);
+        const p = Studio.pkPiani().find(q => q.id === pid), vc = p.giorni.flatMap(g => g.voci).find(y => y.uid === 'U1' && y.livelloCognitivo === 1 && !y.isRipassoFSRS);
+        document.querySelectorAll('.avviso').forEach(a => a.remove());
+        await Lezione.dalPiano(p, vc); document.querySelectorAll('dialog[open]').forEach(d => d.close());
+        const lz = Lezione.tutte().find(y => y.piano === vc.k), f = QuizPiano.automatica(p, vc, mat);
+        out[pid] = { avviso: document.querySelector('.avviso')?.textContent || '', lezione: lz ? [lz.fileId, lz.pagine] : null,
+          tratti: f && f.tratti.map(y => [y.id, y.da, y.a]), mappa: mappaUnita(p, vc).o.libro || null };
+      }
+      const tot = m => [...m.values()].reduce((a, b) => a + b, 0), m0 = await AdattaPiano.minuti(), q = Studio.pkPiani().find(y => y.id === 'ai-ix-it'), dX = q.giorni.map(g => g.data).pop();
+      await Lezione.salva(Lezione.nuova({ fileId: 'lib-neuro', pagine: [54, 55], titolo: 'dal lettore', materia: 'x' }));
+      await Stato.salva({ id: 'uso-' + dX + '-ix', type: 'uso', updatedAt: 0, g: dX, dev: 'ix', soglia: 180, l: [['lz', 'lib-neuro:54-55', 240, 240, 1]] }, true);
+      out.minuti = tot(await AdattaPiano.minuti()) - tot(m0); return out; }""")
+    for pid, lib, pag, tr in (('ai-ix-it', 'lib-neuro', [54, 55, 56], [['pdfN', 54, 56]]), ('ai-ix-en', 'lib-micro', [260, 261], [['pdfM2', 60, 61]])):
+        r = ix[pid]
+        ok('non è nella Biblioteca' not in r['avviso'] and r['lezione'] == [lib, pag],
+           'I %s: «Lezione con Wind» da un piano nato dall\'indice si apre sul libro della materia, pagine stampate → PDF %s (%s)' % (pid, pag, r))
+        ok(r['tratti'] == tr, 'I %s: il quiz della voce prende il PDF e le pagine giuste %s (%s)' % (pid, tr, r['tratti']))
+        ok(r['mappa'] == lib, 'I %s: la mappa dell\'unità è legata al libro %s (%s)' % (pid, lib, r['mappa']))
+    ok(ix['minuti'] == 4, 'I lezione dal lettore sulle pagine del PDF 54–55: i 4 minuti vanno alla voce L1 del piano nato dall\'indice (+%s)' % ix['minuti'])
+
     # ---------- tutorial ----------
     tut = pg.evaluate("""async () => { await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); return (Aiuti.ELENCO || []).find(x => x.id === 'pianoazioni')?.testo || ''; }""")
     ok('lezione' in tut.lower(), 'tutorial «pianoazioni» dice della lezione nel menu della voce (%r)' % tut[:120])

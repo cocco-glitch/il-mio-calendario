@@ -42,7 +42,7 @@ const QuizPiano = (() => {
   function automatica(p: PkPiano | undefined, v: VocePiano | undefined, mat: string, tit = v ? v.t : ''): FonteQuizPiano | null {
     const u = p && v && ((p as PkPianoAI).unita || []).find(x => x.uid === (v as VocePianoAI).uid);
     // 17/12: il PDF della Biblioteca anche se il piano lo conosce con un altro id
-    if (u && u.fileId && u.pagine) return { titolo: u.titolo, tratti: [{ ...pdfPiano(u.fileId, u.nomeFile), da: u.pagine[0], a: u.pagine[1] }] };
+    if (u && u.fileId && u.pagine) return { titolo: u.titolo, tratti: [trattoUnita(p, u as Required<UnitaAI>)] };   // anche dall'indice: pagine stampate → PDF
     const t = nq(tit);
     for (const l of libriDi(mat)) {
       const i = (l.indice || []).findIndex(x => t.length > 3 && nq(x.capitolo.replace(/^\s*[\d.]+\s*/, '')) === t);

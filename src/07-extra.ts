@@ -387,9 +387,31 @@ function pdfDelLibro(id: string, nome?: string): { l: LibroRec; f: PdfLibro } | 
   return c.find(x => x.f.id === id) || c.find(x => x.f.drive === id || (x.f.precedenti || []).some(v => v.id === id)) || (nome ? c.find(x => x.f.id && n(x.f.nome) === n(nome)) : undefined);
 }
 /** Il PDF di una fonte del piano come tratto: id e nome di quello della Biblioteca, se c'è (quiz della voce). */
-const pdfPiano = (id: string, nome?: string): { id: string; nome: string } => { const f = pdfDelLibro(id, nome)?.f; return { id: f?.id || id, nome: f?.nome || nome || 'PDF del piano' }; };
-/** Libro della fonte di una voce e pagine prima del suo file (libro diviso in parti): minuti della lezione nel piano. */
-const libroDiFonte = (r: SorgenteRef): [string, number] | undefined => { const y = pdfDelLibro(r.fileId, r.nomeFile); return y && [y.l.id, (y.f.segmentoDa || 1) - 1]; };
+/** 17/12 (video dell'utente): la fonte di un'unità o voce del piano nella Biblioteca: libro, PDF e pagine DEL PDF (`base` + da–a = pagine
+ *  dall'inizio del libro, come Lezione.dalPiano). Un piano nato da un indice (incollato, o quello già mappato in Biblioteca) ha fileId
+ *  'indice' e pagine STAMPATE: il libro è quello del piano (una sua fonte con PDF vivo, se no l'unico libro della sua materia con PDF e
+ *  indice, a parità quello con una voce a quella pagina) e le pagine passano per la mappa del libro. Un solo punto per lezione, quiz,
+ *  mappa dell'unità e minuti. */
+function fonteUnita(p: PkPiano | undefined, r: { fileId?: string; nomeFile?: string; pagine?: number[] } | undefined): { l: LibroRec; f: PdfLibro; base: number; da: number; a: number } | undefined {
+  if (!r || !r.fileId) return undefined;
+  const P = r.pagine || [], da = P[0], a = P[P.length - 1] ?? da;
+  if (r.fileId !== 'indice') { const x = pdfDelLibro(r.fileId, r.nomeFile); return x && { ...x, base: (x.f.segmentoDa || 1) - 1, da, a }; }
+  const vivo = (l?: LibroRec): l is LibroRec => !!l && !l.deleted && (l.pdf || []).some(f => f.id), v = (p as PkPianoAI | undefined)?.vincoliAI;
+  let l = (v?.sorgentiDriveIds || []).map(id => pdfDelLibro(id)?.l).find(vivo);
+  if (!l && v) {   // più libri della materia: vince quello che ha nell'indice più pagine d'inizio delle unità del piano (un indice = un libro)
+    const c = Stato.tutti<LibroRec>('libro').filter(x => vivo(x) && (x.indice || []).length && stessaMateria(x.materia, v.materiaCodice));
+    const pp = new Set([da, ...((p as PkPianoAI).unita || []).filter(u => u.fileId === 'indice' && u.pagine).map(u => u.pagine![0])]);
+    const voti = c.map(x => new Set(x.indice!.map(i => Number(i.pagina)).filter(n => pp.has(n))).size), m = Math.max(0, ...voti);
+    l = m && voti.indexOf(m) === voti.lastIndexOf(m) ? c[voti.indexOf(m)] : undefined; }
+  if (!l) return undefined;
+  const aPdf = (s: number) => { for (const t of l!.mappa?.tratti || []) { const s0 = Number(t.stampDa); if (s0 && s >= s0 && t.pdfDa + s - s0 <= t.pdfA) return t.pdfDa + s - s0; } return s; };
+  const A = da == null ? 1 : aPdf(da), B = a == null ? A : aPdf(a), fs = l.pdf.filter(f => f.id);
+  const f = fs.find(x => (x.segmentoDa || 1) <= A && A < (x.segmentoDa || 1) + (x.pagine || Infinity)) || fs[0], base = (f.segmentoDa || 1) - 1;
+  return { l, f, base, da: A - base, a: B - base };
+}
+/** Il tratto di PDF di un'unità del piano per il quiz della voce (pagine del file); senza libro, quello che il piano sa. */
+const trattoUnita = (p: PkPiano | undefined, u: { fileId: string; nomeFile?: string; pagine: number[] }) => { const x = fonteUnita(p, u);
+  return { id: x ? x.f.id! : u.fileId, nome: x ? x.f.nome : u.nomeFile || 'PDF del piano', da: x ? x.da : u.pagine[0], a: x ? x.a : u.pagine[1] }; };
 const testoIndiceLibro = (l: LibroRec) => (l.indice || []).map(v => v.capitolo + ' ..... ' + v.pagina).join('\n');
 function scegliLibro(titolo: string, opz: { materia?: string; serve?: 'pdf' | 'indice' | 'uno' } = {}): Promise<LibroRec | null> {
   return new Promise(ok => {
