@@ -108,14 +108,15 @@ const CentroUI = (() => {
   const pdfBiblioteca = (l: LibroRec, nome: string) => { const p = l.pdf.find(f => f.nome === nome); return p && p.id && p.id.startsWith('locale-') ? p.id : ''; };
   const bloboBiblioteca = async (id: string) => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); return (await Biblioteca.file(id)).blob; };
   /** Un PDF del libro: scelto dal dispositivo, poi dalla Biblioteca, se no da Drive per nome (cache «imc-pdf»: scaricato una volta sola). */
-  async function datiPdf(l: LibroRec, nome: string, versioni?: Map<string, VersionePdfDrive>): Promise<Uint8Array> {
+  // 17/12 allineamento 4: in Claude un PDF oltre 10 MB non arriva dal connettore: le pagine ('eol') del testo salvato della stessa versione
+  async function datiPdf(l: LibroRec, nome: string, versioni?: Map<string, VersionePdfDrive>): Promise<Uint8Array | string[]> {
     const loc = pdfScelti.get(chiavePdf(l, nome)), bib = pdfBiblioteca(l, nome);
     if (loc) return new Uint8Array(await loc.file.arrayBuffer());
-    if (bib) return new Uint8Array(await (await bloboBiblioteca(bib)).arrayBuffer());
+    if (bib) return pdfOTesto(bloboBiblioteca(bib).then(b => b.arrayBuffer()).then(x => new Uint8Array(x)), l.pdf.find(p => p.id === bib)!);
     // U-047 (R16): per l'ospite il guasto era «google is not defined»; si prova Drive e, se fallisce senza Google collegato, lo si dice
     const f = await pdfDrive(nome).catch(e => { throw Drive.collegato ? e : new Error('il PDF «' + nome + '» non è sul dispositivo e Google Drive non è collegato'); });
     if (versioni) versioni.set(nome, f);
-    return PdfCache.prendi(f.id, undefined, f.modificato);
+    return pdfOTesto(PdfCache.prendi(f.id, undefined, f.modificato), { id: f.id, nome, driveModificato: f.modificato });
   }
   /** Testo delle pagine PDF assolute richieste, aprendo ogni segmento del libro una volta sola (pdf.js senza eval). */
   async function testiPagine(l: LibroRec, pagine: number[], avanza: (m: string) => void, versioni?: Map<string, VersionePdfDrive>): Promise<Map<number, string>> {
@@ -125,7 +126,9 @@ const CentroUI = (() => {
       const fine = k + 1 < seg.length ? seg[k + 1].base : Infinity, mie = pagine.filter(p => p > sg.base && p <= fine);
       if (!mie.length) continue;
       avanza('Apro «' + sg.nome + '»…');
-      await TestoPdf.con(await datiPdf(l, sg.nome, versioni), async doc => {
+      const d = await datiPdf(l, sg.nome, versioni);
+      if (Array.isArray(d)) { for (const p of mie) if (p - sg.base <= d.length) testi.set(p, TestoPdf.spaziDaEol(d[p - sg.base - 1])); continue; }
+      await TestoPdf.con(d, async doc => {
         for (const p of mie) {
           if (p - sg.base > doc.numPages) continue;
           testi.set(p, await TestoPdf.pagina(doc, p - sg.base, 'spazi'));
@@ -914,5 +917,5 @@ const CentroUI = (() => {
     vai(passo);
   }
 
-  return { apri };
+  return { apri, interni: { testiPagine } };
 })();

@@ -47,7 +47,7 @@ async function testoAlPosto(id:string,nome:string,e:unknown):Promise<string[]>{r
 /** Lo stesso col PdfLibro della Biblioteca: un PDF del dispositivo trova il testo della sua copia su Drive (p.drive). */
 async function testoPdfAlPosto(p:PdfLibro,e:unknown):Promise<string[]>{await caricaFontiDrive();return FontiStudioDrive.alPosto(p,e);}
 /** 17/12: il PDF o, se in Claude non arriva dal connettore (oltre 10 MB), le pagine ('eol') del testo salvato della stessa versione. */
-function pdfOTesto(b:Promise<Blob>,p:PdfLibro,passo?:(s:string)=>void):Promise<Blob|string[]>{return b.catch(e=>{passo?.('Leggo «'+p.nome+'» dal testo salvato…');return testoPdfAlPosto(p,e);});}
+function pdfOTesto<T>(b:Promise<T>,p:PdfLibro,passo?:(s:string)=>void):Promise<T|string[]>{return b.catch(e=>{passo?.('Leggo «'+p.nome+'» dal testo salvato…');return testoPdfAlPosto(p,e);});}
 /** Testo ('spazi', come pdf.js) delle pagine da..a di un PDF o del suo testo salvato ('eol'). */
 function pagineDi(b:Blob|string[],da:number,a:number,passo?:(s:string)=>void):Promise<Array<[number,string]>>{
   const out:Array<[number,string]>=[];

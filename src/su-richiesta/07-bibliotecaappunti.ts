@@ -2,7 +2,7 @@
 // Biblioteca. Chunk biblioteca-appunti.js (spostato da biblioteca.js per il suo tetto di 4 KB); si chiama da Biblioteca.perAppunti.
 
 /** 03/12 T12: 📎 degli Appunti. Dispositivo o poche pagine di un libro: 'dev', il PDF con le pagine, o null se annullato. */
-async function PdfPerAppunti(): Promise<'dev' | { f: File; da: number; max: number } | null> {
+async function PdfPerAppunti(): Promise<'dev' | { f: File; da: number; max: number; pagine?: string[] } | null> {
   // U-052 (R10): l'unica sorgente; al massimo 5 scelte, poi «Un altro libro…» con tutta la Biblioteca (prima i 6 PDF più recenti e basta)
   const tutti = libriScelta().flatMap(l => l.pdf.filter(x => x.id).map(x => ({ l, x }))), pdf = tutti.slice(0, tutti.length > 5 ? 4 : 5);
   if (!pdf.length) return 'dev';
@@ -21,6 +21,13 @@ async function PdfPerAppunti(): Promise<'dev' | { f: File; da: number; max: numb
   const m = r && r.match(/(\d+)\s*(?:[-–]\s*(\d+))?/); if (!m) return null;
   const da = Math.max(1, +m[1]), a = Math.max(da, m[2] ? +m[2] : da);
   avviso('📎 Prendo «' + c.l.nome + '» dalla Biblioteca…', 20000);
-  const { blob } = await Biblioteca.file(c.x.id!);
-  return { f: new File([blob], c.l.nome + ' p. ' + da + (a > da ? '-' + a : '') + '.pdf', { type: 'application/pdf' }), da, max: Math.min(20, a - da + 1) };
+  // 17/12 allineamento 4: in Claude un PDF oltre 10 MB non arriva dal connettore: le pagine del testo salvato, come testo
+  // (gli Appunti lo aggiungono come testo; Crea quiz riceve anche tutte le pagine in `pagine`)
+  const b = await pdfOTesto(Biblioteca.file(c.x.id!).then(r => r.blob), c.x), titolo = c.l.nome + ' p. ' + da + (a > da ? '-' + a : ''), max = Math.min(20, a - da + 1);
+  if (Array.isArray(b)) {
+    const t = (await pagineDi(b, da, da + max - 1)).map(([i, s]) => '[p. ' + i + '] ' + s).join('\n');
+    if (!t) throw new Error('il libro ha ' + b.length + ' pagine');
+    return { f: new File([t], titolo + '.txt', { type: 'text/plain' }), da, max, pagine: b };
+  }
+  return { f: new File([b], titolo + '.pdf', { type: 'application/pdf' }), da, max };
 }

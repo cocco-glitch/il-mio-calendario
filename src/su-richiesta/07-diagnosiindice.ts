@@ -153,9 +153,18 @@ const DiagnosiIndice = (() => {
       } });
     const ps = l.pdf.filter(x => x.id), seg = ps.some(x => x.segmentoDa), p0 = ps.find(x => x.id === l.indicePdf) || ps[0];
     const docs = new Map<string, any>(), tot = seg ? ps.reduce((s, x) => Math.max(s, (x.segmentoDa || 1) - 1 + (x.pagine || 0)), 0) : p0 && p0.pagine || 0;
-    const doc = async (x: PdfLibro) => { if (!docs.has(x.id!)) { const { blob } = await Biblioteca.file(x.id!); docs.set(x.id!, await TestoPdf.apri(blob)); } return docs.get(x.id!); };
+    // 17/12 allineamento 4: in Claude un PDF oltre 10 MB non arriva dal connettore: il PDF a blocchi (PdfPezzi, non si chiude qui),
+    // se no le pagine ('eol') del testo salvato della stessa versione
+    const altrove = new Map<string, any>();
+    const doc = async (x: PdfLibro) => {
+      if (!docs.has(x.id!) && !altrove.has(x.id!)) {
+        const b = await Biblioteca.file(x.id!).then(r => r.blob, async e => { const pz = await paginaAPezzi(x, 1); return pz ? pz.doc : testoPdfAlPosto(x, e); });
+        if (b instanceof Blob) docs.set(x.id!, await TestoPdf.apri(b)); else altrove.set(x.id!, b);
+      }
+      return docs.get(x.id!) || altrove.get(x.id!);
+    };
     const parte = (n: number) => pdfDiPagina(l, n);   // allineamento R5 2: la conversione unica di app.js
-    const testo = async (n: number) => { if (chiuso) throw new Error('Interrotto.'); const x = parte(n); return x ? TestoPdf.pagina(await doc(x.f), n - x.base, 'righe') : ''; };
+    const testo = async (n: number) => { if (chiuso) throw new Error('Interrotto.'); const x = parte(n); if (!x) return ''; const d = await doc(x.f); return Array.isArray(d) ? d[n - x.base - 1] || '' : TestoPdf.pagina(d, n - x.base, 'righe'); };
     try {
       if (!p0) throw new Error('nessun PDF');
       await caricaFontiStudio();
@@ -174,7 +183,10 @@ const DiagnosiIndice = (() => {
       else {   // scansione: OCR delle sole pagine nelle finestre degli errori
         stato.textContent = 'PDF scansionato: leggo le pagine con l’OCR (la prima volta scarica il motore, ≈ 9 MB)…';
         await caricaChunk('ocr-pdf.js', () => typeof OcrPdf !== 'undefined');
-        props = await OcrPdf.con(ocr => esegui(async n => { if (chiuso) throw new Error('Interrotto.'); const x = parte(n); return x ? ocr(await doc(x.f), n - x.base) : ''; }));
+        props = await OcrPdf.con(ocr => esegui(async n => {
+          if (chiuso) throw new Error('Interrotto.'); const x = parte(n); if (!x) return ''; const d = await doc(x.f);
+          if (Array.isArray(d)) throw new Error('in Claude questo PDF arriva solo come testo salvato, senza le pagine per l’OCR: usa «Ripara errori» nella PWA');
+          return ocr(d, n - x.base); }));
       }
       if (chiuso) return;
       const risolte = props.filter(p => p.tipo === 'doppione' || p.nuova != null), sicure = risolte.filter(p => p.sicura).length;

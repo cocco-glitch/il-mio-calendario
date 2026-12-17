@@ -276,8 +276,10 @@ const CreaQuiz = (() => {
     const tanti = async (fs: { n: string; b: () => Promise<Blob> }[]) => { let ok = 0; for (const f of fs) if (await estrai(f.n, f.b)) ok++; if (fs.length > 1) stato.textContent = 'PDF letti: ' + ok + ' di ' + fs.length + (ok < fs.length ? ' (gli altri: pagine fuori dal file o illeggibili)' : ''); };
     const daLibro = async () => {
       await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
-      const r = await Biblioteca.perAppunti(); if (!r) return; if (r === 'dev') { file.click(); return; }
-      intervalli.value = r.da + (r.max > 1 ? '-' + (r.da + r.max - 1) : ''); await estrai(r.f.name, async () => r.f);
+      const r = await Biblioteca.perAppunti().catch(e => { stato.textContent = e instanceof Error ? e.message : String(e); return null; }); if (!r) return; if (r === 'dev') { file.click(); return; }
+      // 17/12 allineamento 4: in Claude, oltre 10 MB, il libro arriva come testo salvato (r.pagine): le stesse pagine da lì
+      const p = r.pagine;
+      intervalli.value = r.da + (r.max > 1 ? '-' + (r.da + r.max - 1) : ''); await estrai(r.f.name.replace(/txt$/, 'pdf'), async () => p ? Promise.reject(r) : r.f, p && (async () => p));
     };
     const el = h('fieldset', null, h('legend', null, 'Estratti PDF'), h('label', null, 'Pagine PDF da leggere (per i PDF del Drive; «tutte» = l’intero file)', intervalli),
       h('button.chip', { type: 'button', onclick: () => void daLibro() }, '📚 Pagine da un libro o dal dispositivo'), file, stato, stima);
