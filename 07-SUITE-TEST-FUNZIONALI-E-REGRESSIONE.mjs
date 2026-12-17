@@ -488,6 +488,69 @@ await t('testFattibilitaCritica: 40 unità in ~4 h, esame vicino → critico, ri
   eq(ia, 0, 'chiamate AI'); eq(r.chiamate, 0, 'chiamate dichiarate'); eq(r.tokenStimati, 0, 'token'); eq(chiamateRete - rete0, 0, 'rete');
 });
 
+// 156 (17/12): piano sempre generabile. Scala di 7 gradini (prima taglia, poi allunga), l'utente sceglie. Universalità: un indice
+// di biologia in italiano e uno di economia in inglese; nessuna regola dipende dai titoli.
+const IDX_BIO = ['Introduzione alla biologia', 'La chimica della vita', 'Le macromolecole', 'La cellula', 'Le membrane biologiche', 'Il metabolismo energetico',
+  'La respirazione cellulare', 'La fotosintesi', 'Il ciclo cellulare', 'La meiosi', 'La genetica mendeliana', 'Le basi molecolari dell’ereditarietà', 'Dal gene alla proteina',
+  'La regolazione genica', 'I virus', 'L’evoluzione', 'La speciazione', 'La filogenesi', 'I procarioti', 'I protisti', 'Le piante', 'I funghi', 'Gli invertebrati',
+  'I vertebrati', 'L’ecologia'].map((x, i) => (i + 1) + ' ' + x + ' ..... ' + (1 + i * 24)).join('\n');
+const IDX_ECO = ['Thinking like an economist', 'Interdependence and the gains from trade', 'The market forces of supply and demand', 'Elasticity and its application',
+  'Supply, demand and government policies', 'Consumers, producers and the efficiency of markets', 'Application: the costs of taxation', 'International trade', 'Externalities',
+  'Public goods and common resources', 'The design of the tax system', 'The costs of production', 'Firms in competitive markets', 'Monopoly', 'Monopolistic competition',
+  'Oligopoly', 'The markets for the factors of production', 'Earnings and discrimination', 'Income inequality and poverty', 'The theory of consumer choice',
+  'Measuring a nation’s income', 'Measuring the cost of living', 'Production and growth', 'Saving, investment and the financial system', 'Unemployment']
+  .map((x, i) => (i + 1) + '. ' + x + ' ..... ' + (3 + i * 22)).join('\n');
+const nRipassi = p => tutteVoci(p).filter(x => x.isRipassoFSRS).length;
+for (const [lingua, indice] of [['IT biologia', IDX_BIO], ['EN economia', IDX_ECO]]) {
+  await t('156 scala dei gradini (' + lingua + '): ogni gradino toglie o allunga, l’ultimo crea sempre il piano, senza gradino nessun piano ma la scala', async () => {
+    const v = V({ dataTarget: '2026-12-10', finestreSettimanali: finestre('17:00', '19:00'), maxOreGiorno: 2, livelloIntensita: 2,
+      profiloBio: { cronotipo: 'intermedio', oreSonnoMedie: '7-9', bloccoMin: 45 } });
+    const r = await P.creaPiano(v, { oggi: OGGI, testoIndice: indice });
+    eq(r.fatt.stato, 'critico', 'caso critico'); vero(r.piano === null, 'senza gradino: nessun piano'); vero(r.scala && r.scala.gradini.length === 7, 'scala di 7 gradini');
+    const G = r.scala.gradini, o = i => G[i - 1].ore, d = i => G[i - 1].disponibili;
+    eq(G.map(x => x.g).join(), '1,2,3,4,5,6,7', 'numeri');
+    vero(o(2) < o(1), 'G2 toglie i livelli 2: ' + o(1) + ' → ' + o(2)); vero(d(3) > d(2) * 2, 'G3 finestra intera: disponibili ' + d(2) + ' → ' + d(3));
+    vero(o(4) < o(3) && o(5) < o(4), 'G4/G5 tolgono i ripassi: ' + [o(3), o(4), o(5)].join(' → ')); vero(o(6) <= o(5), 'G6 solo le importanti');
+    const riass = G.map(x => 'G' + x.g + ' ' + x.ore + '/' + x.disponibili + ' ' + x.stato).join(' · ');
+    vero(G[5].fuori && (G[4].stato !== 'critico' || G[5].fuori.length > 0), 'G6 dice quali unità restano fuori quando G5 non ci sta: ' + riass); vero(/08:00/.test(G[2].tolto) && /23:00/.test(G[2].tolto), 'G3 dice la finestra: ' + G[2].tolto);
+    vero(G.every(x => x.tolto && ['ottimale', 'serrato', 'critico'].includes(x.stato)), 'ogni gradino dice cosa toglie e lo stato');
+    vero(r.scala.primo >= 1 && r.scala.primo <= 7 && (r.scala.primo === 7 || G[r.scala.primo - 1].stato !== 'critico'), 'primo gradino che ci sta: G' + r.scala.primo);
+    for (const g of [2, 4, 5, 7]) {
+      const x = await P.creaPiano({ ...v, gradino: g }, { oggi: OGGI, testoIndice: indice, pid: 'ai-g' + g });
+      vero(x.piano, 'G' + g + ': piano creato'); eq(x.piano.gradino.g, g, 'G' + g + ' scritto nel piano'); eq(x.piano.vincoliAI.gradino, g, 'vincoli con il gradino');
+      const voci = tutteVoci(x.piano), unita = x.piano.unita.length;
+      vero(!voci.some(y => / · L2 /.test(y.t)), 'G' + g + ': nessuna voce del livello 2');
+      vero(!voci.some(y => /flashcard|Cornell/i.test(y.t)), 'G' + g + ': né flashcard né Cornell nel piano');
+      if (g === 4) vero(nRipassi(x.piano) <= unita, 'G4: al massimo 1 ripasso per unità (' + nRipassi(x.piano) + ' su ' + unita + ')');
+      if (g >= 5) eq(nRipassi(x.piano), 0, 'G' + g + ': nessun ripasso');
+      vero(voci.every(y => !y.ora || minHM(y.ora) + (y.min || 0) <= (g >= 3 ? 23 * 60 : 19 * 60)), 'G' + g + ': dentro la finestra');
+    }
+    const g7 = await P.creaPiano({ ...v, gradino: 7 }, { oggi: OGGI, testoIndice: indice, pid: 'ai-g7' });
+    vero(g7.piano.gradino.compresse && (G[5].stato !== 'critico' || g7.piano.gradino.compresse.length > 0), 'G7 dice quali unità sono compresse');
+    eq(g7.piano.unita.length, 25, 'G7 tiene tutte le unità');
+  });
+}
+for (const [lingua, indice] of [['IT biologia', IDX_BIO], ['EN economia', IDX_ECO]]) await t('156 caso stretto (' + lingua + '): G5 critico → G6 tiene solo le importanti e ci sta, G7 le tiene tutte comprimendo le altre', async () => {
+  const v = V({ dataTarget: '2026-12-02', finestreSettimanali: finestre('17:00', '19:00', [1, 4]), maxOreGiorno: 2, giorniFinale: 3 });
+  const r = await P.creaPiano(v, { oggi: OGGI, testoIndice: indice }), G = r.scala.gradini, riass = G.map(x => 'G' + x.g + ' ' + x.ore + '/' + x.disponibili + ' ' + x.stato).join(' · ');
+  eq(G[4].stato, 'critico', 'G5 critico: ' + riass); vero(G[5].stato !== 'critico' && G[5].fuori.length > 0 && G[5].fuori.length < 25, 'G6 ci sta con meno unità: ' + riass + ' fuori ' + (G[5].fuori || []).length);
+  const g6 = await P.creaPiano({ ...v, gradino: 6 }, { oggi: OGGI, testoIndice: indice, pid: 'ai-g6' });
+  eq(g6.piano.unita.length + g6.piano.unitaFuori.length, 25, 'G6: le unità fuori restano nel piano per tornarci'); eq(g6.piano.gradino.fuori.length, g6.piano.unitaFuori.length, 'G6: elenco delle fuori');
+  const g7 = await P.creaPiano({ ...v, gradino: 7 }, { oggi: OGGI, testoIndice: indice, pid: 'ai-g7' });
+  eq(g7.piano.unita.length, 25, 'G7: tutte le unità'); vero(g7.piano.gradino.compresse.length > 0, 'G7: elenco delle compresse');
+  const imp = new Set(g6.piano.unita.map(u => u.uid)), l1 = uid => tutteVoci(g7.piano).filter(x => x.uid === uid && x.livelloCognitivo === 1 && !x.isRipassoFSRS).reduce((s, x) => s + (x.min || 0), 0);
+  const a = [...imp].map(l1), b = g7.piano.unita.filter(u => !imp.has(u.uid)).map(u => l1(u.uid));
+  vero(Math.min(...a.filter(Boolean)) >= Math.max(...b), 'G7: la lezione delle importanti non è più corta di quella delle altre (' + Math.min(...a.filter(Boolean)) + ' ≥ ' + Math.max(...b) + ')');
+});
+await t('156 G7 crea il piano anche a 3 giorni dall’esame (prima: sempre nessun piano)', async () => {
+  const r = await P.creaPiano(V({ dataTarget: '2026-11-21', finestreSettimanali: finestre('17:00', '19:00'), maxOreGiorno: 2, gradino: 7 }), { oggi: OGGI, testoIndice: IDX_ECO });
+  vero(r.piano, 'piano creato'); vero(r.piano.nota || r.piano.gradino.compresse.length, 'il piano dice cosa manca o cosa è compresso');
+});
+t('156 calcolaFattibilita senza gradino invariata; con il taglio dei ripassi le ore scendono di 4 × minRipasso × unità', () => {
+  const f = P.calcolaFattibilita(V(), UNITA, { oggi: OGGI }), f0 = P.calcolaFattibilita(V({ taglio: { ripassi: 0 } }), UNITA, { oggi: OGGI });
+  vero(f0.oreNecessarie < f.oreNecessarie, 'senza ripassi: ' + f.oreNecessarie + ' → ' + f0.oreNecessarie);
+});
+
 // U-186 (08/12): chi studia la sera non creava il piano (finestre tagliate alle 21:30 senza dirlo; «più minuti» alzava solo le ore)
 const U186 = n => Array.from({ length: n }, (_, i) => ({ uid: 'S' + i, titolo: 'Cap ' + i, prereq: [], densita: 3, minutiBase: 90, concettiChiave: [] }));
 const fineFin = f => Math.max(...f.giorni.flatMap(g => g.finestre.map(x => x[1])));

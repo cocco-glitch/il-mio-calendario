@@ -31,7 +31,15 @@ interface VincoliPianoAI {
   /** 14/12: intensità 4 «Personalizzata» (AdattaPiano.configPer): le ore al giorno (maxOreGiorno, 0,5–14) le sceglie l'utente e non si
    *  tagliano mai; livelloIntensita resta il livello più vicino per ore (parametri). I guard-rail avvisano senza abbassare. Assente = 1–3. */
   personalizzata?: boolean;
+  /** 156: gradino della scala scelto dall'utente (1 = tutto, 7 = compressione) e tagli che ne derivano (`scala`); assente = 1. */
+  gradino?: number; taglio?: TaglioPiano;
 }
+/** 156 (17/12): tagli della scala, cumulativi. strumenti = via il livello 2 (mappe, flashcard) e le pause con flashcard/Cornell, restano
+ *  lezione e quiz; finestraIntera = la giornata del profilo; ripassi = quanti per unità; soloImportanti = G6; comprimi = G7. */
+interface TaglioPiano { strumenti?: boolean; finestraIntera?: boolean; ripassi?: 0 | 1 | 4; soloImportanti?: boolean; comprimi?: boolean; }
+/** 156: un gradino della scala: ore necessarie, disponibili, stato e cosa toglie; G6 le unità fuori, G7 quelle compresse. */
+interface GradinoScala { g: number; nome: string; ore: number; disponibili: number; stato: StatoFattibilita; tolto: string; fuori?: string[]; compresse?: string[]; }
+interface ScalaPiano { gradini: GradinoScala[]; primo: number; }
 /** A3: esito dell'abbinamento programma → indice. */
 interface EsitoProgramma { applicato: boolean; argomenti: number; tenute: string[]; escluse: string[]; nonTrovati: string[]; motivo?: string; }
 // ---------- v0.56 (BP5): 5 livelli di intensità, profilo di studio (D19: rMEQ, sonno, pausa), Burnout Circuit Breaker ----------
@@ -60,7 +68,9 @@ interface UnitaAI { uid: string; titolo: string; prereq: string[]; densita: numb
   /** A2: esempi svolti, esercizi o casi applicativi stimati (titolo dell'unità e annotazione AI); pesano sulla quantità di quiz. */
   applicazioni?: number;
   /** A3 (facoltativi): numero della voce d'indice e titoli dei capitoli che la contengono. */
-  num?: string; sezione?: string; }
+  num?: string; sezione?: string;
+  /** 156 G7: fattori di compressione dei minuti della lezione (L1) e dei livelli di quiz (L3–L4); assenti = 1. */
+  zL1?: number; zQ?: number; }
 /** Intervallo occupato in ora locale: 'YYYY-MM-DDTHH:MM'. */
 interface IntervalloOcc { inizio: string; fine: string; }
 interface EventoGCal {
@@ -98,6 +108,8 @@ interface PkPianoAI extends PkPiano {
   rev?: number; ritmo?: number;
   /** A3 (facoltativo): esito del programma d'esame (unità escluse, argomenti senza voce nell'indice). */
   programma?: EsitoProgramma;
+  /** 156: gradino della scala con cui è nato il piano (cosa toglie, unità fuori in G6, compresse in G7) e le unità rimaste fuori. */
+  gradino?: { g: number; tolto: string; fuori?: string[]; compresse?: string[] }; unitaFuori?: UnitaAI[];
 }
 interface DipPianificatore {
   oggi: string;
@@ -241,7 +253,12 @@ const Pianificatore = (() => {
     return out;
   }
 
-  const frazioneLivelli = (ob: number) => QUOTE.slice(0, clamp(ob || 4, 1, 4)).reduce((s, x) => s + x, 0);   // B2: ripassi a parte (minRipasso)
+  /** 156: livelli del piano fino all'obiettivo; con il taglio degli strumenti (G2+) senza il 2 (mappe e flashcard): restano lezione e quiz. */
+  const livelliDi = (v: VincoliPianoAI, ob: number): number[] => [1, 2, 3, 4].slice(0, ob).filter(l => l !== 2 || !(v.taglio && v.taglio.strumenti));
+  /** 156: ripassi FSRS per unità (4; 1 in G4; 0 da G5). */
+  const nRip = (v: VincoliPianoAI): number => v.taglio && v.taglio.ripassi != null ? v.taglio.ripassi : 4;
+  /** 156 G7: fattore di compressione del livello l di un'unità (L1 lezione, gli altri quiz). */
+  const zLiv = (u: UnitaAI, l: number): number => { const z = l === 1 ? u.zL1 : u.zQ; return z == null ? 1 : clamp(z, 0, 1); };
   /** B2: minuti di UN ripasso FSRS = quota ripasso di L1 divisa sugli intervalli, minimo 5 (prima 15: 4 ripassi × 15 min per unità
    *  valevano quasi quanto lo studio nuovo e riempivano i giorni corti). */
   const minRipasso = (u: UnitaAI, molt: number) => Math.max(5, Math.round((u.minutiBase || 0) * molt * QUOTE[0] * QUOTA_RIPASSO / 20) * 5);
@@ -249,14 +266,15 @@ const Pianificatore = (() => {
    *  blocchi da 30 a maxB minuti (`pezzi`). Coi minuti grezzi un'unità di 3 pagine valeva 30′, ma nel calendario 4 blocchi da 30′:
    *  la stima diceva «ottimale» (115 h su 173) e il piano usciva «critico» con 9 unità mai iniziate. */
   function oreNecessarie(unita: UnitaAI[], v: VincoliPianoAI, seg?: SegnaliIper | null, obiettivo?: number, maxB?: number): number {
+    const ob = clamp(obiettivo || v.livelloObiettivo || 4, 1, 4), LV = livelliDi(v, ob), nr = nRip(v);   // 156: livelli e ripassi del gradino
     if (maxB) {
-      const ob = clamp(obiettivo || v.livelloObiettivo || 4, 1, 4), m2 = (MOLT[v.livelloPartenza] || 1) * (seg && seg.attiva ? 1.2 : 1);   // come compilaTimelineNeuro
-      return arr1((unita || []).reduce((s, u) => s + QUOTE.slice(0, ob).reduce((t, q) => { const x = pezzi(Math.max(0, +u.minutiBase || 0) * m2 * q, maxB); return t + x.n * x.m; }, 0)
-        + minRipasso(u, m2) * 4, 0) / 60);
+      const m2 = (MOLT[v.livelloPartenza] || 1) * (seg && seg.attiva ? 1.2 : 1);   // come compilaTimelineNeuro
+      return arr1((unita || []).reduce((s, u) => s + LV.reduce((t, l) => { const x = pezzi(Math.max(0, +u.minutiBase || 0) * m2 * QUOTE[l - 1] * zLiv(u, l), maxB); return t + x.n * x.m; }, 0)
+        + minRipasso(u, m2) * nr, 0) / 60);
     }
-    const molt = MOLT[v.livelloPartenza] || 1, fr = frazioneLivelli(obiettivo || v.livelloObiettivo);
+    const molt = MOLT[v.livelloPartenza] || 1;
     // B2: i ripassi si contano con i minuti reali che avranno nel calendario (minimo 5 ciascuno, 4 per unità), non con la sola quota teorica
-    return arr1((unita || []).reduce((s, u) => s + Math.max(0, +u.minutiBase || 0) * molt * fr + minRipasso(u, molt) * 4, 0) / 60 * (seg && seg.attiva ? 1.2 : 1));
+    return arr1((unita || []).reduce((s, u) => s + Math.max(0, +u.minutiBase || 0) * molt * LV.reduce((t, l) => t + QUOTE[l - 1] * zLiv(u, l), 0) + minRipasso(u, molt) * nr, 0) / 60 * (seg && seg.attiva ? 1.2 : 1));
   }
 
   // ---------- Stadio 1: fattibilità (0 token) ----------
@@ -446,8 +464,9 @@ const Pianificatore = (() => {
     const crono = normalizzaProfilo(v.profiloBio).cronotipo, picchi = bio ? picchiCircadiani(crono) : [];
     const DIP = bio ? dipCronotipo(crono) : DIP_BASE;   // D19 (D): il calo di dopo pranzo segue il cronotipo (±30′)
     const lim = limite(v);   // U-186
-    for (const u of ordine) for (let l = 1; l <= ob; l++) {
-      const { n, m } = pezzi(u.minutiBase * molt * QUOTE[l - 1], maxB);
+    const LV = livelliDi(v, ob), prec = (l: number) => LV[LV.indexOf(l) - 1] || 0, strum = !!(v.taglio && v.taglio.strumenti);   // 156
+    for (const u of ordine) for (const l of LV) {
+      const { n, m } = pezzi(u.minutiBase * molt * QUOTE[l - 1] * zLiv(u, l), maxB);
       for (let p = 1; p <= n; p++) coda.push({ u, liv: l as 1 | 2 | 3 | 4, parte: p, parti: n, min: m, ordine: ord++ });
     }
     const giorni = f.giorni.filter(g => g.minuti > 0 || g.leggero), lavoro = giorni.filter(g => !g.leggero);
@@ -465,7 +484,7 @@ const Pianificatore = (() => {
       if (c.liv > 1) return;
       dataL1.set(c.u.uid, d);
       const min = minRipasso(c.u, molt);
-      intervalliFsrs(s0(v.archetipo, c.u.densita, errori || !!c.u.priorita), o.ritenzione, o.intervallo).forEach((gg, i) => {
+      intervalliFsrs(s0(v.archetipo, c.u.densita, errori || !!c.u.priorita), o.ritenzione, o.intervallo).slice(0, nRip(v)).forEach((gg, i) => {
         const d0r = piu(d, gg), dr = (giorni.find(x => x.data >= d0r) || { data: '' }).data; if (!dr || dr > ultimo || fatti[c.u.uid + '~R' + (i + 1)]) return;
         ripassi.push({ data: dr, voce: { k: cod + '~' + pidC + '~' + c.u.uid + '~R' + (i + 1), t: '🔁 Ripasso ' + (i + 1) + ' · ' + c.u.titolo, uid: c.u.uid, livelloCognitivo: 1, isRipassoFSRS: true, min, sorgenteRef: ref(c.u) } });
       });
@@ -499,7 +518,7 @@ const Pianificatore = (() => {
     let finali: UnitaAI[] = [];
     const pronto = (c: Compito, d: string) => {
       if (c.liv <= 2 && d > fin.fineNuovi) return false;   // blocco 6: nella settimana finale niente argomenti nuovi
-      if ((fattiLiv.get(c.u.uid) || 0) < c.liv - 1) return false;
+      if ((fattiLiv.get(c.u.uid) || 0) < prec(c.liv)) return false;   // 156: senza L2 (G2+) L3 segue L1
       if (c.parte > 1 && (fattiLiv.get(c.u.uid + '#' + c.liv) || 0) < c.parte - 1) return false;
       if (c.liv === 1) return c.u.prereq.every(p => (fattiLiv.get(p) || 0) >= 1 || !unita.some(x => x.uid === p));
       const l1 = dataL1.get(c.u.uid); if (!l1) return false;
@@ -534,7 +553,7 @@ const Pianificatore = (() => {
           const ini = posto(g, 15, true);
           if (ini != null && ini >= DIP[0] && ini < DIP[1]) {
             const m = Math.min(DIP[1] - ini, resto, bio.bloccoMin);
-            if (m >= 15 && metti(g, { k: cod + '~' + pidC + '~DIP~' + g.data.replace(/-/g, '') + (nDip ? '-' + nDip : ''), t: '🃏 Dip post-prandiale: flashcard a bassa frizione + cue Cornell', speciale: true, isOffloading: true }, m, true)) { nDip++; continue; }
+            if (m >= 15 && metti(g, { k: cod + '~' + pidC + '~DIP~' + g.data.replace(/-/g, '') + (nDip ? '-' + nDip : ''), t: strum ? '❓ Dip post-prandiale: micro-quiz a bassa frizione' : '🃏 Dip post-prandiale: flashcard a bassa frizione + cue Cornell', speciale: true, isOffloading: true }, m, true)) { nDip++; continue; }
           }
         }
         const pronti = coda.filter(c => c.min <= resto && pronto(c, g.data) && (!bio || !eAnal(c.liv) || (anal.get(g.data) || 0) + c.min <= capAnal));
@@ -560,11 +579,11 @@ const Pianificatore = (() => {
         const set = i < 0 ? [] : finali.concat(unita.filter((_, j) => j % cum.length === i));
         if (metti(g, { k: cod + '~' + pidC + '~FIN~' + g.data.replace(/-/g, ''), speciale: true,
           t: sim ? '📝 Simulazione d\'esame (D−' + dm + ')' : dopoSim ? '🔍 Revisione degli errori della simulazione' : '📚 Settimana finale: quiz cumulativo + ripassi',
-          d: sim ? 'Tempo reale, senza fonti. Domani si rivedono gli errori.' : (set.length ? 'Set finale di ' + set.map(u => u.titolo).join(', ') + ': note, flashcard prioritarie, richiamo attivo dei micro-step deboli e quiz cumulativo. ' : '') + 'Ripassi in scadenza e lacune; niente argomenti nuovi.' }, Math.min(restoFin, sim ? 120 : 90))) finali = []; else if (i >= 0) finali = set;
+          d: sim ? 'Tempo reale, senza fonti. Domani si rivedono gli errori.' : (set.length ? 'Set finale di ' + set.map(u => u.titolo).join(', ') + (strum ? ': richiamo attivo dei micro-step deboli e quiz cumulativo. ' : ': note, flashcard prioritarie, richiamo attivo dei micro-step deboli e quiz cumulativo. ') : '') + 'Ripassi in scadenza e lacune; niente argomenti nuovi.' }, Math.min(restoFin, sim ? 120 : 90))) finali = []; else if (i >= 0) finali = set;
       } else if (cum.includes(g)) finali = finali.concat(unita.filter((_, j) => j % cum.length === cum.indexOf(g)));
       // 2b) BP5 §1.1: oltre l'hard cap analitico → Offloading Attivo Multi-Modale
       restoFin = tetto - (usato.get(g.data) || 0);
-      if (bio && capRaggiunto && restoFin >= 30) metti(g, { k: cod + '~' + pidC + '~OFF~' + g.data.replace(/-/g, ''), t: '🃏 Offloading attivo: ' + modalitaOffloading(MATRICE_LIVELLI[bio.livello - 1]).join(' · '), speciale: true, isOffloading: true }, Math.min(restoFin, 90));
+      if (bio && capRaggiunto && restoFin >= 30) metti(g, { k: cod + '~' + pidC + '~OFF~' + g.data.replace(/-/g, ''), t: strum ? '❓ Offloading attivo: micro-quiz sugli argomenti già studiati' : '🃏 Offloading attivo: ' + modalitaOffloading(MATRICE_LIVELLI[bio.livello - 1]).join(' · '), speciale: true, isOffloading: true }, Math.min(restoFin, 90));
       // 3) buffer per imprevisti (consumati da Ripianifica e dall'hook post-quiz)
       const buf = Math.min(Math.round(g.minuti * f.bufferPct / 5) * 5, g.minuti - (usato.get(g.data) || 0));
       if (f.bufferPct > 0 && buf >= 20) metti(g, { k: cod + '~' + pidC + '~BUF~' + g.data.replace(/-/g, ''), t: '🧩 Buffer (recupero o anticipo)', isBuffer: true, speciale: true }, buf);
@@ -806,9 +825,68 @@ const Pianificatore = (() => {
     const p: PkPianoAI = clona(piano); for (const g of p.giorni) g.voci = g.voci.filter(v => !(v.isBuffer && chiavi.includes(v.k))); return p;
   }
 
+  // ---------- 156: scala dei gradini (piano sempre generabile, 0 token) ----------
+  const NOMI_G = ['', 'Tutto nelle tue ore', 'Solo lezione e quiz', 'Giornata intera', 'Un ripasso per unità', 'Senza ripassi', 'Solo le unità più importanti', 'Tutto, compresso'];
+  /** Giornata intera del profilo, dal cronotipo (spostamento di ~1 h tra le classi rMEQ moderate [C]): intermedio 8–23. */
+  const giornataProfilo = (v: VincoliPianoAI): [number, number] => { const c = normalizzaProfilo(v.profiloBio).cronotipo; return c === 'mattutino' ? [7 * 60, 22 * 60] : c === 'serotino' ? [9 * 60, 24 * 60] : [8 * 60, 23 * 60]; };
+  const taglioDi = (g: number): TaglioPiano => g <= 1 ? {} : { strumenti: true, ...(g >= 3 ? { finestraIntera: true } : {}), ...(g >= 4 ? { ripassi: g >= 5 ? 0 : 1 } : {}),
+    ...(g === 6 ? { soloImportanti: true } : {}), ...(g === 7 ? { comprimi: true } : {}) };
+  /** Vincoli del gradino g: tagli e, da G3, finestre allargate alla giornata del profilo (unione con quelle scelte) e ore = la giornata. */
+  function vincoliDi(v: VincoliPianoAI, g: number): VincoliPianoAI {
+    const t = taglioDi(g), x: VincoliPianoAI = { ...v, gradino: g, taglio: t };
+    if (!t.finestraIntera) return x;
+    const [a, b] = giornataProfilo(v), gs = [...new Set((v.finestreSettimanali || []).map(f => +f.giornoSettimana))];
+    x.finestreSettimanali = gs.map(d => { const f = v.finestreSettimanali.filter(y => +y.giornoSettimana === d);
+      return { giornoSettimana: d, oraInizio: hhmm(Math.min(a, ...f.map(y => minDi(y.oraInizio)))), oraFine: hhmm(Math.max(b, ...f.map(y => minDi(y.oraFine)))) }; });
+    x.maxOreGiorno = Math.max(+v.maxOreGiorno || 0, (b - a) / 60);
+    if (b > limite(v)) x.limiteSera = hhmm(b);
+    return x;
+  }
+  const senzaZ = (u: UnitaAI): UnitaAI => { const { zL1, zQ, ...r } = u; return r; };
+  /** G6/G7: le unità per importanza (priorità del programma o dell'AI, poi densità, poi l'ordine dell'indice). */
+  const rango = (u: UnitaAI[]): UnitaAI[] => u.map((x, i) => ({ x, i })).sort((a, b) => (+!!b.x.priorita - +!!a.x.priorita) || ((+b.x.densita || 0) - (+a.x.densita || 0)) || a.i - b.i).map(o => o.x);
+  const vicinaDi = (v: VincoliPianoAI, oggi: string) => v.dataTarget <= piu(oggi, 1) || finestraFinale(v.dataTarget, giorniFin(v)).fineNuovi < oggi;
+  /** Un gradino calcolato: vincoli, unità tenute (G6) e fattori di compressione (G7) per uid, ore, stato. Ci sta = rapporto ≤ serrato. */
+  function gradinoDi(v: VincoliPianoAI, unita0: UnitaAI[], ctx: CtxFatt, g: number): GradinoScala & { v: VincoliPianoAI; tenute: Set<string>; z: Map<string, { zL1?: number; zQ?: number }> } {
+    const unita = unita0.map(senzaZ), x = vincoliDi(v, g), m = misura(x, ctx), mb = bloccoStima(x, m.giorni), cap = Math.max(0.5, m.disp) * SERRATO;
+    const ore = (u: UnitaAI[]) => oreNecessarie(u, x, ctx.segnali, undefined, mb), z = new Map<string, { zL1?: number; zQ?: number }>();
+    let tenute = new Set(unita.map(u => u.uid)), fuori: string[] | undefined, compresse: string[] | undefined;
+    if (g >= 6) {   // G6: le più importanti finché ci stanno (in ordine, senza saltare); G7 le usa come «importanti»
+      const r = rango(unita), imp = new Set<string>(); let tot = 0;
+      for (const u of r) { const o = ore([u]); if (tot + o > cap) break; tot += o; imp.add(u.uid); }
+      if (!imp.size && r.length) imp.add(r[0].uid);
+      if (g === 6) { tenute = imp; fuori = r.filter(u => !imp.has(u.uid)).map(u => u.titolo); }
+      else {   // G7: prima le altre (lezione e quiz) fino al minimo di un blocco per livello, poi i quiz delle importanti; la loro lezione resta intera
+        const prova = (s: number, t: number) => { z.clear(); for (const u of unita) z.set(u.uid, imp.has(u.uid) ? (t < 1 ? { zQ: t } : {}) : (s < 1 ? { zL1: s, zQ: s } : {}));
+          return ore(unita.map(u => ({ ...u, ...z.get(u.uid) }))); };
+        const cerca = (f: (k: number) => number) => { if (f(1) <= cap) return 1; let lo = 0, hi = 1; for (let i = 0; i < 12; i++) { const k = (lo + hi) / 2; if (f(k) <= cap) lo = k; else hi = k; } return lo; };
+        const s = cerca(k => prova(k, 1)), t = s > 0 ? 1 : cerca(k => prova(0, k)); prova(s, t);
+        compresse = unita.filter(u => imp.has(u.uid) ? t < 1 : s < 1).map(u => u.titolo + (imp.has(u.uid) ? ' (lezione intera, quiz ridotti)' : ''));
+      }
+    }
+    const tenuteU = unita.filter(u => tenute.has(u.uid)).map(u => ({ ...u, ...z.get(u.uid) })), o = ore(tenuteU), rapporto = o / Math.max(0.5, m.disp);
+    const stato: StatoFattibilita = vicinaDi(x, ctx.oggi) ? 'critico' : rapporto <= 0.90 ? 'ottimale' : rapporto <= SERRATO ? 'serrato' : 'critico';
+    const [ga, gb] = giornataProfilo(v);
+    const tolto = ['', 'Niente: tutto il piano nelle ore che hai indicato.',
+      'Via mappe, flashcard extra, appunti e Cornell (livello 2): restano lezione e quiz.',
+      'Come sopra, e studi in tutta la giornata del profilo, ' + hhmm(ga) + '–' + hhmm(gb) + '. Oltre 4 ore al giorno di studio intenso la resa cala e il sonno corto peggiora la memoria.',
+      'Come sopra, con un solo ripasso per unità invece di 4.',
+      'Come sopra, senza ripassi programmati: gli argomenti si dimenticano prima.',
+      'Come sopra, solo ' + tenute.size + ' unità su ' + unita.length + ', le più importanti: le altre restano fuori dal piano.',
+      'Come sopra, tutte le unità: prima si accorciano le meno importanti, poi i quiz delle importanti; la loro lezione resta intera.'][g];
+    return { g, nome: NOMI_G[g], ore: arr1(o), disponibili: arr1(m.disp), stato, tolto, ...(fuori ? { fuori } : {}), ...(compresse ? { compresse } : {}), v: x, tenute, z };
+  }
+  /** 156: la scala intera (G1–G7) e il primo gradino che ci sta (G7 se nessuno: crea comunque il piano, compresso al minimo). */
+  function scala(v: VincoliPianoAI, unita: UnitaAI[], ctx: CtxFatt): ScalaPiano {
+    const gradini = [1, 2, 3, 4, 5, 6, 7].map(g => { const { v: _v, tenute: _t, z: _z, ...r } = gradinoDi(v, unita, ctx, g); return r; });
+    const ok = gradini.find(x => x.stato !== 'critico');
+    return { gradini, primo: ok ? ok.g : 7 };
+  }
+
   // ---------- orchestrazione ----------
   /** Crea il piano: segnali → struttura → fattibilità (0 token) → [critico: stop, rimedi] → mapping (1 chiamata o TOC) → timeline. */
-  async function creaPiano(v: VincoliPianoAI, dip: DipPianificatore): Promise<{ piano: PkPianoAI | null; fatt: FattibilitaAI; segnali: SegnaliIper; fonte: 'ai' | 'toc'; chiamate: number; tokenStimati: number; struttura: string; errore?: string }> {
+  /** 156: con `v.gradino` il piano nasce sempre (tagli del gradino); senza, se critico, nessun piano ma la scala da mostrare all'utente. */
+  async function creaPiano(v: VincoliPianoAI, dip: DipPianificatore): Promise<{ piano: PkPianoAI | null; fatt: FattibilitaAI; segnali: SegnaliIper; fonte: 'ai' | 'toc'; chiamate: number; tokenStimati: number; struttura: string; errore?: string; scala?: ScalaPiano }> {
     const seg = segnaliIper(dip.statq ? dip.statq() : [], v.materiaCodice);
     let occ: IntervalloOcc[] = [];
     if (dip.occupato) { try { occ = await dip.occupato(dip.oggi, v.dataTarget); } catch (_) { occ = []; } }
@@ -822,25 +900,36 @@ const Pianificatore = (() => {
     const stima = taglia(tutte, prog), qf = (u: UnitaAI) => { let t = 0; for (let l = 1; l <= 4; l++) { const x = dip.fatti && dip.fatti[u.uid + '~L' + l]; if (x) t += QUOTE[l - 1] * clamp(x.quota, 0, 1); } return t; };
     const resta = (u: UnitaAI[]) => dip.fatti ? u.map(x => ({ ...x, minutiBase: x.minutiBase * (1 - qf(x)) })) : u;   // B: si misura solo il lavoro che manca
     const ctx = { oggi: dip.oggi, adesso: dip.adesso, occupato: occ, minutiAltriPiani: dip.minutiAltriPiani, segnali: seg };
+    const g0 = v.gradino && v.gradino > 1 ? clamp(Math.round(v.gradino), 2, 7) : 0;
     let fatt = calcolaFattibilita(v, resta(stima), ctx);
-    if (fatt.stato === 'critico' || !stima.length) return { piano: null, fatt, segnali: seg, fonte: 'toc', chiamate: 0, tokenStimati: 0, struttura };
+    if (!stima.length || fatt.stato === 'critico' && !g0) return { piano: null, fatt, segnali: seg, fonte: 'toc', chiamate: 0, tokenStimati: 0, struttura, ...(stima.length ? { scala: scala(v, resta(stima), ctx) } : {}) };
     const m = dip.unita ? { unita: dip.unita, fonte: 'toc' as const, chiamate: 0, tokenStimati: 0 } : await M!.mappaCurriculumAI(struttura, v, seg, dip.ia);
     // l'AI annota le stesse unità (concetti in più per l'abbinamento); se le ha create lei, si riabbina sulle sue
     if (prog && prog.applicato && m.fonte === 'ai') { const p2 = ProgrammaPiano.abbinaProgramma(conProgramma, m.unita); if (p2.applicato) prog = p2; m.unita = taglia(m.unita, p2.applicato ? p2 : prog); }
     else if (prog && prog.applicato) m.unita = taglia(m.unita, prog);
-    if (m.fonte === 'ai') fatt = calcolaFattibilita(v, resta(m.unita), ctx);
-    if (fatt.stato === 'critico') return { piano: null, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura };
+    let vP = v, unitaP = m.unita.map(senzaZ), gr: ReturnType<typeof gradinoDi> | null = null;
+    if (g0) {   // 156: tagli del gradino scelto, ricalcolati sulle unità finali (quelle dell'AI, se ha mappato)
+      gr = gradinoDi(v, resta(unitaP), ctx, g0); vP = gr.v;
+      unitaP = unitaP.filter(u => gr!.tenute.has(u.uid)).map(u => ({ ...u, ...gr!.z.get(u.uid) }));
+      fatt = calcolaFattibilita(vP, resta(unitaP), ctx);
+    } else if (m.fonte === 'ai') fatt = calcolaFattibilita(v, resta(m.unita), ctx);
+    if (fatt.stato === 'critico' && !g0) return { piano: null, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, scala: scala(v, resta(m.unita), ctx) };
     const pid = dip.pid || 'ai-' + Date.now().toString(36);
     const rMin = v.livelloIntensita ? MATRICE_LIVELLI[livelloValido(v.livelloIntensita) - 1].ritenzioneTargetFSRS : 0;
-    const piano = compilaTimelineNeuro(m.unita, v, fatt, seg, { oggi: dip.oggi, pid, titolo: dip.titolo, ritenzione: dip.ritenzione ? dip.ritenzione(rMin) : undefined, intervallo: dip.intervallo, fatti: dip.fatti, rev: dip.rev });
+    const piano = compilaTimelineNeuro(unitaP, vP, fatt, seg, { oggi: dip.oggi, pid, titolo: dip.titolo, ritenzione: dip.ritenzione ? dip.ritenzione(rMin) : undefined, intervallo: dip.intervallo, fatti: dip.fatti, rev: dip.rev });
     piano.fonteMappa = m.fonte;
+    if (gr) {   // i vincoli restano quelli scelti (Ricalcola riapplica il gradino); le unità fuori (G6) restano nel piano per tornarci
+      piano.vincoliAI = { ...v, gradino: g0, taglio: vP.taglio };
+      piano.gradino = { g: g0, tolto: gr.tolto, ...(gr.fuori ? { fuori: gr.fuori } : {}), ...(gr.compresse ? { compresse: gr.compresse } : {}) };
+      const fu = m.unita.filter(u => !gr!.tenute.has(u.uid)).map(senzaZ); if (fu.length) piano.unitaFuori = fu;
+    }
     if (prog) piano.programma = { ...prog, tenute: prog.tenute.slice(0, 500), escluse: prog.escluse.slice(0, 200), nonTrovati: prog.nonTrovati.slice(0, 50) };
     return { piano, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, errore: (m as any).errore };
   }
 
   return { finestraFinale, segnaliIper, materiaSk, occupatoDaEventi, occupatoDaApp, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
     unitaDaStruttura, applicazioniDaTitolo, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
-    compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, LIMITE_SERA, MAX_TOKEN_MAPPA,
+    compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, scala, LIMITE_SERA, MAX_TOKEN_MAPPA,
     // v0.56 (BP5)
     MATRICE_LIVELLI, DIP: DIP_BASE, dipCronotipo, configLivello, sessioniQuiz, normalizzaProfilo, cronotipoDaRmeq, descriviProfilo, applicaGuardRailBiologici,
     picchiCircadiani, modalitaOffloading, monitoraAffaticamento, attivaDeload, livelloEffettivo, aggiornaDeload };
