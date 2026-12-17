@@ -64,8 +64,12 @@ const StudiaOra = (() => {
     // 5: contenuto nuovo previsto dal piano, nell'ordine del piano (prova a freddo prima della lettura)
     let ord = 1000;
     for (const x of vg) {
-      const t = Studio.trovaSotto(x.v.k); if (!t) continue;
-      const data = Studio.dataVoce(x.v, x.g, x.p.id), motivo = data < g ? 'arretrato dal ' + dataBreve(daYmd(data)) : 'previsto oggi dal piano';
+      const t = Studio.trovaSotto(x.v.k), data = Studio.dataVoce(x.v, x.g, x.p.id), motivo = data < g ? 'arretrato dal ' + dataBreve(daYmd(data)) : 'previsto oggi dal piano';
+      // allineamento 1 (17/12): anche la voce L1 di un'unità del piano AI, se ha domande pronte e la prova non è fatta (scheda 2026-12-17-ordine-strumenti)
+      if (!t) { const v = x.v as VocePianoAI; if (v.livelloCognitivo === 1 && !Freddo.rec(v.k) && quizUnita(x.p, v).length)
+        out.push({ id: 'freddo:' + v.k, livello: 5, ind: ord--, metodo: 'diagnostico', min: MIN, motivo: motivo + ' · prima di leggere',
+          voce: { tipo: 'freddo', titolo: '🧊 Prova a freddo · ' + v.t.replace(/ · L1 .*$/, ''), sotto: 'Prima di leggere: d\'istinto, non conta', min: MIN, k: v.k } });
+        continue; }
       if (Freddo.possibile(x.v.k) && !Freddo.rec(x.v.k))
         out.push({ id: 'freddo:' + x.v.k, livello: 5, ind: ord--, metodo: 'diagnostico', min: MIN, motivo: motivo + ' · prima di leggere',
           voce: { tipo: 'freddo', titolo: '🧊 Prova a freddo ' + Studio.etichetta(x.v.k), sotto: 'Prima di leggere: d\'istinto, non conta', min: MIN, k: x.v.k } });
@@ -179,7 +183,9 @@ function eseguiVoce(v: VoceSessione): void {
   if(qs && !qs.stato.finito && qs.scheda.id===v.id && qs.dispositivo===Privacy.idDispositivo()) {
     void caricaChunk('quiz-sessione.js',()=>typeof SessioneQuiz!=='undefined').then(()=>SessioneQuiz.riprendi(qs.id)).catch(e=>avviso('Ripresa non disponibile: '+String(e)));return;
   }
-  if (v.tipo === 'freddo' && v.k) { avviaProvaAFreddo(v.k); return; }
+  if (v.tipo === 'freddo' && v.k) {
+    const k = v.k, p = Studio.trovaSotto(k) ? null : Studio.pkPiani().find(x => x.giorni.some(g => g.voci.some(y => y.k === k)));
+    if (p) void freddoPiano(p, p.giorni.flatMap(g => g.voci).find(y => y.k === k)!); else avviaProvaAFreddo(k); return; }
   if (v.tipo === 'carte') {
     const ids = v.ids && new Set(v.ids), coda = ids && Carte.coda().filter(x => ids.has(x.c.id));
     avviaCarte(undefined, 'Flashcard', { coda, fine: Date.now() + v.min * 60000 }); return;

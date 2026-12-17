@@ -127,6 +127,30 @@ with sync_playwright() as pw:
     pg.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
     ok('Prova a freddo' not in [x[0] for x in pg.evaluate(MENU, ['U1', 1])], 'B2 fatta la prova, la voce L1 non la propone più')
 
+    # ---------- C1. allineamento 1: «Adesso» propone la prova a freddo dell'unità ----------
+    pre = pg.evaluate("k => Freddo.rec(k)", v1['k'])
+    pg.evaluate("k => Stato.elimina('pre-' + k)", v1['k'])
+    c = pg.evaluate("""async k => { await caricaMotoreStudio(); const x = StudiaOra.istantanea(new Date()).find(c => c.id === 'freddo:' + k); return x && [x.voce.tipo, x.voce.titolo, x.motivo]; }""", v1['k'])
+    ok(c and c[0] == 'freddo' and 'Potenziale di membrana' in c[1] and 'prima di leggere' in c[2], 'C1 «Adesso»: prova a freddo della voce L1 di oggi, con domande pronte (%s)' % c)
+    pg.evaluate("""async k => { const x = StudiaOra.istantanea(new Date()).find(c => c.id === 'freddo:' + k); eseguiVoce(x.voce); }""", v1['k'])
+    pg.get_by_role('button', name='Inizia', exact=True).wait_for(timeout=5000)
+    ok(pg.locator('dialog[open]', has_text='domande prima di leggere').count() >= 1, 'C1 dalla voce di «Adesso» si apre la prova a freddo dell\'unità')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    nou = pg.evaluate("""() => StudiaOra.istantanea(new Date()).some(c => c.id.startsWith('freddo:') && c.id.includes('~U2~'))""")
+    ok(nou is False, 'C1 U2 senza domande pronte: «Adesso» non propone la prova')
+    pg.evaluate("r => Stato.salva(r, true)", pre)
+
+    # ---------- C2. allineamento 2: il quiz dell'unità si confronta con la prova a freddo ----------
+    pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.querySelectorAll('.avviso').forEach(x => x.remove()); CreaQuiz.tentativo(Stato.prendi('qc-rc'), Stato.prendi('qc-rc').domande.slice(0, 5), 'esame'); }")
+    pg.wait_for_selector('dialog.visore[open] .qz-domanda', timeout=8000)
+    for i in range(5):
+        q = pg.locator('dialog.visore[open] .qz-domanda').inner_text(); n = int(q.split('vale ')[1].split(' ')[0])
+        pg.fill('#qz-ans', str(n + 1)); pg.locator('.qz-fill button[type=submit]').click(); pg.click('[data-az="avanti"]')
+    pg.wait_for_function("() => [...document.querySelectorAll('.avviso')].some(a => /Salvato/.test(a.textContent))", timeout=8000)
+    av = pg.evaluate("() => [...document.querySelectorAll('.avviso')].map(a => a.textContent).find(t => /Salvato/.test(t))")
+    ok('a freddo era 20% (+80)' in av, 'C2 fine del quiz dell\'unità: «a freddo era 20%% (+80)» (%r)' % av[:120])
+    pg.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+
     # ---------- tutorial e novità ----------
     tut = pg.evaluate("""async () => { await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); return [(Aiuti.ELENCO.find(x => x.id === 'pianoazioni') || {}).testo || '', Aiuti.NOVITA[0]]; }""")
     ok('prova a freddo' in tut[0] and 'mappa' in tut[0], 'tutorial «pianoazioni» dice della prova a freddo e della mappa (%r)' % tut[0][:120])

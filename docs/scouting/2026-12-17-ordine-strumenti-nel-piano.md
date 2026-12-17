@@ -154,3 +154,9 @@ L'utente ha confermato tutte e 4 le decisioni («confermo tutto»).
 | Prepara la giornata (`07-giornata.ts`) | ✅ | ✅ ci si arriva dalla prova a freddo | ✅ | Niente |
 | Lista mappe in Appunti | ✅ la mappa dell'unità compare come le altre | ✅ | ✅ | Niente |
 | Wind (guida e novità) | ✅ «pianoazioni» e la riga del 17/12 | ✅ | ✅ | Niente |
+
+**Allineamento 1 e 2 fatti (17/12, «si agli allineamenti»):**
+1. «Adesso» propone «🧊 Prova a freddo · <unità>» per la voce L1 di oggi di un piano AI, se ha domande pronte e la prova non è fatta. Dalla sessione apre `freddoPiano`; finita la prova, la voce si spunta (`07-studiaoraui.ts`, `quizUnita` in `07-freddo.ts`).
+2. Alla fine del quiz di un'unità, «✅ Salvato …» aggiunge «a freddo era X% (+Y)», con il confronto sulla chiave `…~uid~L1` (`Freddo.confronto`).
+
+Test `piano_ricetta` C1–C2. Mutazioni: «Adesso» senza prova → 1 rosso; confronto rotto → 2 rossi.

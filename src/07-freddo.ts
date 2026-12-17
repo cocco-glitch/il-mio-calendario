@@ -19,8 +19,10 @@ const Freddo = {
   scheda(k: string): SchedaS | null { const t = Studio.trovaSotto(k); return t ? Studio.schedeDi(t.sub).find(x => x.tipo === 'P') || null : null; },
   /** Testo di confronto per l'avviso quando la scheda della prova a freddo viene fatta sul serio. */
   confronto(schedaId: string, pct: number): string {
-    const t = trovaScheda(schedaId); const r = t ? Freddo.rec(t.k) : undefined;
-    if (!r || r.schedaId !== schedaId) return '';
+    // allineamento 2 (17/12): un quiz creato dal piano AI si confronta con la prova a freddo della sua unità (chiave «…~uid~L1»)
+    const t = trovaScheda(schedaId), q = t ? undefined : Stato.prendi<QCreato>(schedaId), u = q && ArchivioQuiz.uidDi(q),
+      r = t ? Freddo.rec(t.k) : u ? Stato.tutti<Pretest>('pretest').find(x => !x.deleted && x.k.includes('~' + u + '~L1')) : undefined;
+    if (!r || t && r.schedaId !== schedaId) return '';
     const d = pct - r.pct;
     return ' · a freddo era ' + r.pct + '% (' + (d >= 0 ? '+' : '') + d + ')';
   },
@@ -76,8 +78,10 @@ function rigaFreddo(k: string): HTMLElement | null {
 /** 17/12 (scheda 2026-12-17-ordine-strumenti-nel-piano.md, blocco B): prova a freddo dell'unità di un piano AI, dalla voce L1 prima di
  *  leggere. 5 domande sparse fra quelle già pronte dell'unità (nessuna chiamata AI), in modo prova: niente punteggi, tentativi né carte.
  *  Il record 'pretest' ha la chiave della voce; senza domande pronte si propone «Prepara la giornata», che le crea. */
+/** Le domande già pronte dell'unità (quiz creati dal piano per la stessa voce o la stessa unità); anche per «Adesso» (allineamento 1, 17/12). */
+const quizUnita = (p: PkPiano, v: VocePianoAI) => CreaQuiz.tutti().filter(r => r.pianoId === p.id && (r.voceId === v.k || !!v.uid && ArchivioQuiz.uidDi(r) === v.uid) && r.domande.length);
 async function freddoPiano(p: PkPiano, v: VocePianoAI): Promise<void> {
-  const qs = CreaQuiz.tutti().filter(r => r.pianoId === p.id && (r.voceId === v.k || !!v.uid && ArchivioQuiz.uidDi(r) === v.uid) && r.domande.length),
+  const qs = quizUnita(p, v),
     tutte = qs.flatMap(r => r.domande), n = Math.min(5, tutte.length), d = Array.from({ length: n }, (_, i) => tutte[Math.floor(i * tutte.length / n)]);
   if (!n) { avviso('Per la prova a freddo servono le domande dell’unità: preparale prima, poi riprova.', 8000, undefined, [{ testo: 'Prepara', fn: () => conGiornata(p.id, 'oggi') }]); return; }
   if (!await chiedi('Prova a freddo', [{ testo: 'Inizia', valore: 'si' }], n + ' domande prima di leggere: rispondi d’istinto. Non cambia i punteggi: aiuta a fissare le risposte quando poi studi.')) return;
@@ -85,5 +89,5 @@ async function freddoPiano(p: PkPiano, v: VocePianoAI): Promise<void> {
   void QuizApp.apri({ tipo: 'step', id: 'qc', step: 0, titolo: '', aggiornato: '', risorse: { libri: {}, quiz: {} }, materie: [] } as unknown as PkStep, r.materia, r.titolo, s, () => d,
     { statiche: true, modo: 'esame', prova: true, occh: 'Prova a freddo · non conta', titolo: v.t, chiudi: () => disegna(),
       fine: (x: RisultatoQuiz) => { if (x.errori) return; Stato.salva({ id: 'pre-' + v.k, type: 'pretest', updatedAt: 0, k: v.k, schedaId: r.id, data: ymd(new Date()), pct: x.pct, giuste: x.giuste, totale: x.totale } as Pretest);
-        avviso('Prova a freddo: ' + x.pct + '%. Non conta: ora leggi le pagine dell’unità.', 8000); } });
+        avviso('Prova a freddo: ' + x.pct + '%. Non conta: ora leggi le pagine dell’unità.', 8000); spuntaFreddo(v.k); } });
 }

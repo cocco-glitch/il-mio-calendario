@@ -133,7 +133,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-17', 'Piano: ogni voce propone il suo passo (prova a freddo, mappa, carte, quiz del livello).', ['pianoazioni']],
+    ['2026-12-17', 'Piano: ogni voce propone il suo passo (prova a freddo, anche in Adesso; mappa; carte; quiz).', ['pianoazioni']],
     ['2026-12-16', 'Lancia Wind sui bordi. Per la lezione e i quiz scegli fra 5 voci offline in Altro › Aspetto.', ['mascotte', 'ascolta']],
     ['2026-12-16', 'Ciò che fai in Claude arriva nell\'app via Drive; le lezioni salvate si leggono senza PDF.', ['lezione']],
     ['2026-12-16', 'Quiz: dopo la risposta vedi il pezzo di pagina del libro con la frase citata evidenziata; toccalo per aprirla nel pannello Libro.', ['quizfoto']],
