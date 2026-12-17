@@ -152,9 +152,9 @@ with sync_playwright() as pw:
     pg.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
 
     # ---------- tutorial e novità ----------
-    tut = pg.evaluate("""async () => { await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); return [(Aiuti.ELENCO.find(x => x.id === 'pianoazioni') || {}).testo || '', Aiuti.NOVITA[0]]; }""")
+    tut = pg.evaluate("""async () => { await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); return [(Aiuti.ELENCO.find(x => x.id === 'pianoazioni') || {}).testo || '', Aiuti.NOVITA.find(r => r[0] === '2026-12-17' && r[2].includes('pianoazioni')) || []]; }""")
     ok('prova a freddo' in tut[0] and 'mappa' in tut[0], 'tutorial «pianoazioni» dice della prova a freddo e della mappa (%r)' % tut[0][:120])
-    ok(tut[1][0] == '2026-12-17' and 'pianoazioni' in tut[1][2], 'NOVITA del 17/12 sulla voce pianoazioni')
+    ok(len(tut[1]) == 3, 'NOVITA del 17/12 sulla voce pianoazioni (cercata in tutte le righe: in cima ne arrivano di nuove)')
     ok(not errs, 'nessun errore di pagina (%s)' % errs[:3])
     br.close()
 srv.shutdown()

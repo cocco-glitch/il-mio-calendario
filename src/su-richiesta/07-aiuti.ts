@@ -24,7 +24,7 @@ const Aiuti = (() => {
     { id: 'mappapagina', dove: [], sel: '.mp-nodo button.linguetta', testo: 'Tocca la linguetta gialla e il libro si apre a quella pagina. Il bordo colorato dice come vanno i quiz lì (legenda in basso).' },
     { id: 'mapparevisione', dove: [], sel: '.mr-voto', testo: 'Voto di prova dai giudizi di Wind. Tocca il concetto per trovarlo, la linguetta per la pagina. Accetta corregge, Scarta lascia com’è. Il tratto a sinistra indica le note aperte.' },
     { id: 'mapparicostruisci', dove: [], sel: '.mp-buco', testo: 'Tocca un «?» e scrivi il concetto che manca. «Controlla» corregge: un refuso vale giusto, i sbagliati vanno nel ripasso.' },
-    { id: 'mappe', dove: [], sel: '.mp-tela .mp-radice', testo: 'Tocca un rettangolo per scriverci; + aggiunge un ramo, la freccia lo apre o chiude. Tieni premuto per far correggere il ramo a Wind, aggiungere accanto, scrivere il legame, collegare o eliminare. Revisione nel ⋯. Due dita per lo zoom; il tasto in basso rimette in vista.' },
+    { id: 'mappe', dove: [], sel: '.mp-tela .mp-radice', testo: 'Tocca un rettangolo per scriverci; + aggiunge un ramo, la freccia lo apre o chiude. Tieni premuto per far correggere a Wind, aggiungere accanto, scrivere il legame, collegare o eliminare. Revisione nel ⋯. Due dita per lo zoom; il tasto in basso rimette in vista.' },
     { id: 'apcomandi', dove: ['appunti'], sel: '.ap-comandi .tendina-btn', testo: 'Scrivi «domanda :: risposta» o {{parola}} in un appunto: diventa una flashcard. Un titolo col numero dello step lo collega al piano. Importa e Seleziona sono in questo menu.' },
     { id: 'mappelista', dove: ['appunti'], sel: '.mp-tessera.ha-lungo', testo: 'Le tue mappe concettuali stanno qui, prima degli appunti. Tieni premuta una mappa per riportarla in un appunto o eliminarla.' },
     { id: 'mappasposta', dove: [], sel: '.appunto-anteprima .mp-blocco.ha-lungo', testo: 'Tocca la mappa per aprirla. Tieni premuto e scegli Sposta: si richiude nel primo rettangolo e vibra; trascinala su o giù, il testo le fa posto.' },
@@ -134,15 +134,16 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-17', 'Crea piano usa da sé l’indice mappato in Biblioteca; Mese: titoli con «…».', ['paiavanzate']],
     ['2026-12-17', 'I miei dati: «Copie automatiche», una al giorno anche senza Drive. Wind non copre più il ＋.', ['copie', 'mascotte']],
     ['2026-12-17', 'Piano: ogni voce propone il suo passo (prova a freddo, anche in Adesso; mappa; carte; quiz).', ['pianoazioni']],
-    ['2026-12-17', 'Studio: schede ed esami in Altro. In Piano, Gestisci elimina anche i piani iniziali.', ['step', 'pianoaltro']],
-    ['2026-12-16', 'Lancia Wind sui bordi. Per lezione e quiz 5 voci offline in Altro › Aspetto.', ['mascotte', 'ascolta']],
-    ['2026-12-16', 'Ciò che fai in Claude arriva nell\'app via Drive; le lezioni salvate si leggono senza PDF.', ['lezione']],
-    ['2026-12-16', 'Quiz: dopo la risposta il pezzo di pagina con la frase citata; toccalo per il pannello Libro.', ['quizfoto']],
-    ['2026-12-16', 'In Claude i PDF oltre 10 MB si aprono interi e Wind vede le figure.', ['bibleggi', 'mascotte']],
-    ['2026-12-16', 'Con 🔊 Wind legge lezione, quiz e flashcard e dice l\'esito.', ['ascolta', 'lezione']],
-    ['2026-12-16', '«Prepara la giornata» da Piano, libro o Crea riunisce quiz e flashcard per giorni o argomenti.', ['giornata', 'giornatascelta', 'pianoaltro']],
+    ['2026-12-17', 'Studio: schede ed esami in Altro; Gestisci elimina anche i piani iniziali.', ['step', 'pianoaltro']],
+    ['2026-12-16', 'Lancia Wind sui bordi. 5 voci offline in Altro › Aspetto.', ['mascotte', 'ascolta']],
+    ['2026-12-16', 'Ciò che fai in Claude arriva nell\'app via Drive; lezioni salvate senza PDF.', ['lezione']],
+    ['2026-12-16', 'Quiz: dopo la risposta la pagina citata; toccala per il Libro.', ['quizfoto']],
+    ['2026-12-16', 'In Claude PDF oltre 10 MB interi; Wind vede le figure.', ['bibleggi', 'mascotte']],
+    ['2026-12-16', 'Con 🔊 Wind legge lezione, quiz e flashcard.', ['ascolta', 'lezione']],
+    ['2026-12-16', '«Prepara la giornata» (Piano, libro, Crea) unisce quiz e flashcard.', ['giornata', 'giornatascelta', 'pianoaltro']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

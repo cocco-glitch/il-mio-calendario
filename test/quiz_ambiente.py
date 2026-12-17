@@ -75,7 +75,7 @@ with sync_playwright() as p:
     assert pg.evaluate("Stato.tutti('statq').length") == 0
     assert pg.evaluate('(id)=>Stato.prendi(id).stato.P[0].problema.testo', sid) == '<b>Chiarire il contesto</b>'
     pg.get_by_role('button', name='Schermo pulito', exact=True).click()
-    assert not pg.get_by_role('button', name='Segnala un problema', exact=True).is_visible()
+    pg.get_by_role('button', name='Segnala un problema', exact=True).wait_for(state='hidden', timeout=3000)   # CI 17/12: lo schermo pulito si ridisegna dopo il clic
     pg.get_by_role('button', name='Mostra strumenti', exact=True).click()
     pg.get_by_role('button', name='Comprimi o espandi il timer').click()
     assert pg.get_by_role('button', name='Comprimi o espandi il timer').inner_text() == 'Mostra tempo'

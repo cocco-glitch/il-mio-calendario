@@ -371,6 +371,14 @@ async function aggiungiLibro(materia: string): Promise<LibroRec | null> {
   });
 }
 /** U-052 (R10): un libro da tutta la Biblioteca in un foglio (per chi offre solo i più recenti); null se si chiude. */
+/** 17/12: l'indice già mappato in Biblioteca vale come indice incollato (Crea piano non lo richiede più).
+ *  Con un libro scelto vale solo il suo; senza, l'UNICO libro mappato della materia (con due non si sceglie a caso). */
+function libroMappato(id: string, materia: string): LibroRec | undefined {
+  const ha = (l: LibroRec) => !!(l.indice || []).length, ls = libriScelta({ serve: 'uno' });
+  const c = (id ? ls.filter(l => l.id === id) : materia ? ls.filter(l => l.materia && stessaMateria(l.materia, materia)) : []).filter(ha);
+  return c.length === 1 ? c[0] : undefined;
+}
+const testoIndiceLibro = (l: LibroRec) => (l.indice || []).map(v => v.capitolo + ' ..... ' + v.pagina).join('\n');
 function scegliLibro(titolo: string, opz: { materia?: string; serve?: 'pdf' | 'indice' | 'uno' } = {}): Promise<LibroRec | null> {
   return new Promise(ok => {
     const sel = campoLibro(() => libriScelta(opz), '', { materia: opz.materia });

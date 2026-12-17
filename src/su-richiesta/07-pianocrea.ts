@@ -39,8 +39,9 @@ const PianoCrea = (() => {
     // 04/12: il libro porta il PDF dell'indice (indice salvato + mappa → pagine da–a del PDF); senza PDF, l'indice salvato come testo
     const usaLibro = (id: string) => { const l = tutti().find(x => x.id === id); fonti.value = indice.value = ''; if (!l) return;
       const pdf = (l.pdf || []).map(p => p.id!).filter(Boolean), ids = l.indicePdf ? [l.indicePdf] : pdf.length === 1 ? pdf : [];
-      if (!ids.length && (l.indice || []).length) indice.value = l.indice!.map(v => v.capitolo + ' ..... ' + v.pagina).join('\n');
+      if (!ids.length && (l.indice || []).length) indice.value = testoIndiceLibro(l);
       else fonti.value = (ids.length ? ids : pdf).join(', '); };
+    const usaMappato = () => { const l = libroMappato(libro ? libro.value : '', materia.value); if (!l) return; if (libro) libro.value = l.id; return indice.value = testoIndiceLibro(l); };
     // U-052 (R10): l'unico selettore dei libri (gruppi per materia, «＋ Aggiungi un libro…»)
     const libro = libri.length ? campoLibro(tutti, l0 ? l0.id : '', { vuota: 'Nessuno', etichetta: 'Libro della Biblioteca del piano', materia: () => materia.value }) : null;
     if (libro) libro.addEventListener('change', () => usaLibro(libro.value));
@@ -136,7 +137,10 @@ const PianoCrea = (() => {
         await caricaChunk('piano-mappa.js', () => typeof MappaPiano !== 'undefined'); await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
         if (v.programma) await caricaChunk('piano-programma.js', () => typeof ProgrammaPiano !== 'undefined');
         await Studio.pronto();   // i piani del sito occupano minuti: senza, appena avviata l'app il piano nasceva diverso dal primo «Ricalcola»
-        const r = await Pianificatore.creaPiano(v, PianiAI.dipendenze({ usaAI: usaAI.checked, testoIndice: indice.value, materia: nomeMateria(v.materiaCodice), titolo: PianiAI.titolo(v.materiaCodice, v.dataTarget) }));
+        if (!indice.value.trim() && !v.sorgentiDriveIds.length) usaMappato();
+        const crea = () => Pianificatore.creaPiano(v, PianiAI.dipendenze({ usaAI: usaAI.checked, testoIndice: indice.value, materia: nomeMateria(v.materiaCodice), titolo: PianiAI.titolo(v.materiaCodice, v.dataTarget) }));
+        let r = await crea();
+        if (!r.piano && r.fatt.stato !== 'critico' && !indice.value.trim() && usaMappato()) r = await crea();   // PDF dell'indice illeggibile
         if (!r.piano) { if (r.fatt.stato === 'critico') mostraRimedi(r.fatt); else {
           // v0.58.6 (U4): materia nuova senza argomenti → niente vicolo cieco: apro «Avanzate» sul campo indice
           esito.textContent = 'Per questa materia mi serve l’indice: incollalo qui sotto, un capitolo per riga, e tocca di nuovo Crea.';
