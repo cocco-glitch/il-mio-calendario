@@ -135,7 +135,7 @@ with sync_playwright() as pw:
     pg.evaluate("""async k => { const x = StudiaOra.istantanea(new Date()).find(c => c.id === 'freddo:' + k); eseguiVoce(x.voce); }""", v1['k'])
     pg.get_by_role('button', name='Inizia', exact=True).wait_for(timeout=5000)
     ok(pg.locator('dialog[open]', has_text='domande prima di leggere').count() >= 1, 'C1 dalla voce di «Adesso» si apre la prova a freddo dell\'unità')
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog[open]')", timeout=5000)
     nou = pg.evaluate("""() => StudiaOra.istantanea(new Date()).some(c => c.id.startsWith('freddo:') && c.id.includes('~U2~'))""")
     ok(nou is False, 'C1 U2 senza domande pronte: «Adesso» non propone la prova')
     pg.evaluate("r => Stato.salva(r, true)", pre)
