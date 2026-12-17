@@ -32,30 +32,26 @@
   "button | #.# · Replicazione del DNA (+ cromosomi, telomeri, genoma umano, trasferimento g",
   "button | #.# · Statica dei fluidi: pressione, Stevino, Pascal, Archimede #/# prioritarie",
   "button | #.# · Termodinamica (entalpia, entropia, Gibbs) e cinetica (Arrhenius, catalisi)",
-  "button | Altre azioni dei quiz",
-  "button | Cambia step o corso, ora Step # (UD#)",
+  "button | Altro in Studio",
   "button | Cerca",
   "button | Crea",
   "button | In ritardo di # step",
   "button | Suggerimenti di questa schermata",
   "summary | Quali",
-  "tab | Corsi",
-  "tab | Esami",
   "tab | Piano",
   "tab | Progressi",
-  "tab | Ripassa",
-  "tab | Schede",
-  "tab | Syllabus",
-  "tab | Tabelle"
+  "tab | Ripassa"
  ],
- "360 · studio › ⋯ Altre azioni dei quiz": [
-  "menuitem | I miei quiz",
-  "menuitem | 🛠 Strumenti avanzati",
-  "menuitem | 🧭 Sposta quiz importati"
- ],
- "360 · studio › ⋯ Cambia step o corso, ora Step # (UD#)": [
+ "360 · studio › ⋯ Altro in Studio": [
   "menuitem | + Nuovo corso",
-  "menuitem | Step # (UD#)"
+  "menuitem | Esami",
+  "menuitem | I miei quiz",
+  "menuitem | Schede",
+  "menuitem | Sposta quiz importati",
+  "menuitem | Step # (UD#)",
+  "menuitem | Strumenti avanzati",
+  "menuitem | Syllabus",
+  "menuitem | Tabelle"
  ],
  "360 · biblioteca": [
   "button | Cerca",
@@ -640,6 +636,7 @@
   "button | Salva l'aspetto attuale come preset",
   "button | Su",
   "button | Suggerimenti di questa schermata",
+  "button | Voci offline Scegli e prova",
   "button | Volume Volume e prova",
   "input:checkbox | Mostra «Adesso (Studia ora)» in Oggi",
   "input:checkbox | Mostra «Appunti» nella barra",
@@ -830,21 +827,15 @@
   "button | #.# · Replicazione del DNA (+ cromosomi, telomeri, genoma umano, trasferimento g",
   "button | #.# · Statica dei fluidi: pressione, Stevino, Pascal, Archimede #/# prioritarie",
   "button | #.# · Termodinamica (entalpia, entropia, Gibbs) e cinetica (Arrhenius, catalisi)",
-  "button | Altre azioni dei quiz",
-  "button | Cambia step o corso, ora Step # (UD#)",
+  "button | Altro in Studio",
   "button | Cerca",
   "button | Crea",
   "button | In ritardo di # step",
   "button | Suggerimenti di questa schermata",
   "summary | Quali",
-  "tab | Corsi",
-  "tab | Esami",
   "tab | Piano",
   "tab | Progressi",
-  "tab | Ripassa",
-  "tab | Schede",
-  "tab | Syllabus",
-  "tab | Tabelle"
+  "tab | Ripassa"
  ],
  "1280 · biblioteca": [
   "button | Cerca",
