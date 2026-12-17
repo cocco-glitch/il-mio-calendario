@@ -341,6 +341,12 @@ const CodaQuizUI = (() => {
             (l.prossimoTentativoIl ? ' · non prima delle ' + dataOra(l.prossimoTentativoIl) : '')), codaRivedere(l), dettagliQualita(l), h('div.chips', null, ...azioni)));
       }
     }
+    const pdfDelPiano = (id: string): PdfLibro | undefined => {
+      const tutti = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted).flatMap(l => [...(l.pdf || []), ...(l.pdfCestino || [])]);
+      const nome = [...unitaPiano.values()].find(u => u.micro.fileId === id)?.micro.nomeFile || pianoScelto?.unita.find(u => u.fileId === id)?.nomeFile;
+      return tutti.find(x => x.id === id) || tutti.find(x => x.drive === id || (x.precedenti || []).some(v => v.id === id))
+        || (nome ? tutti.find(x => x.id && norm(x.nome) === norm(nome)) || { nome } : undefined);
+    };
     const avvia = async () => {
       if (occupato) return;
       try {
@@ -362,8 +368,12 @@ const CodaQuizUI = (() => {
           const ids = Array.from(new Set(pianoScelto.vincoliAI.sorgentiDriveIds || []));
           if (!ids.length) throw new Error('il piano non ha fonti Drive: scegli i PDF o incolla il testo');
           stato.textContent = 'Scarico da Drive i PDF del piano (' + ids.length + ')…';
-          const voci = ids.map(id => ({ id, scarica: () => Drive.scaricaBlob(id),
-            pdf: libriScelta().flatMap(l => l.pdf).find(x => x.id === id) || { id, nome: pianoScelto!.unita.find(u => u.fileId === id)?.nomeFile || 'fonte-' + id } }));
+          // 17/12 (foto dell'utente): la fonte del piano ritrova il PDF del libro anche se nel frattempo è stato sostituito, copiato su Drive,
+          // messo nel cestino o se il piano conosce solo il nome del file; l'id resta quello del piano (le unità lo cercano per fileId)
+          await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+          const voci = ids.map(id => { const p = pdfDelPiano(id);
+            return { id, pdf: p || { id, nome: 'PDF del piano caricato solo su un dispositivo (' + id.slice(0, 14) + '…)' },
+              scarica: async () => p && p.id ? (await Biblioteca.file(p.id)).blob : Drive.scaricaBlob(id) }; });
           const lavoriD = await CodaQuizRunner.creaPianoDaFileConId(account, voci, opzioni(), piano);
           await disegna(); await esegui(lavoriD[0]); return;
         }

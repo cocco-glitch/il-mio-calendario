@@ -126,7 +126,10 @@ const FontiStudioDrive=(()=>{
   /** Pagine del PDF di un libro dal testo salvato (stesso lettore di `testo`); senza testo rilancia l'errore, spiegato nell'artefatto. */
   async function alPosto(p:PdfLibro,e:unknown):Promise<string[]>{
     // 16/12: senza la versione nel libro (i dati della PWA arrivano dopo) la si chiede a Drive: i metadati passano anche dal connettore
-    const id=suDrive(p),mod=p.driveModificato || (id?await Drive.api('files/'+id,{query:{fields:'modifiedTime'}}).then((m:{modifiedTime?:string})=>m.modifiedTime,()=>undefined):undefined);
+    let id=suDrive(p),mod=p.driveModificato;
+    // 17/12 (foto dell'utente): PDF «locale-…» caricato su un altro dispositivo e mai copiato: in Claude lo stesso file, per nome, su Drive (nella PWA no: test E5)
+    if(!id&&IN_ARTEFATTO&&/\.pdf$/i.test(p.nome||'')){const f=await trova(p.nome).catch(()=>null);if(f){id=f.id;mod=f.modificato;}}
+    mod=mod || (id?await Drive.api('files/'+id,{query:{fields:'modifiedTime'}}).then((m:{modifiedTime?:string})=>m.modifiedTime,()=>undefined):undefined);
     const t=id&&mod?await salvato({id,modificato:mod}):null;
     if(t)return t;
     throw IN_ARTEFATTO?nonArrivato(p.nome,e):e;

@@ -7,6 +7,10 @@ Provato nella build vera dell'artefatto (dist-artefatto/) in Chromium a 360 px, 
 - B fonte Drive del piano senza libro in Biblioteca (economics EN, 40 MB): stessa cosa per l'altro ramo della coda.
 - C stesso PDF SENZA testo salvato: a schermo la spiegazione (10 MB, aprirlo nella PWA), non l'errore grezzo; nessun lavoro.
 - D conversione 'eol' → 'spazi' esatta su elementi di pdf.js di due materie e due lingue, pagina vuota compresa.
+- E/F/G (seconda foto dell'utente, 17/12: «Il testo di «fonte-locale-8814…» non è ancora su Drive… Item not found: locale-…»): il piano
+    ha come fonte l'id «locale-<sha256>» di un PDF caricato da un dispositivo. E: il libro in Biblioteca ha sostituito quel PDF con la
+    copia di Drive (id vecchio in `precedenti`) → lavori dal testo salvato. F: nessun libro, il piano sa solo il nome del file → stesso
+    file per nome su Drive e suo testo salvato (economics EN). G: né libro né nome → spiegazione senza l'id grezzo «fonte-locale-…».
 - nessun errore JS, niente scorrimento orizzontale a 360 px.
 Servizi simulati: window.claude (connettore «Google Drive»: search_files, get_file_metadata, download_file_content con il rifiuto
 oltre 10 MB e il testo salvato in base64), nessuna chiave AI (la coda crea i lavori e si ferma), rete esterna bloccata."""
@@ -54,9 +58,12 @@ CONNETTORE = """([pdf, testi, troppo]) => { window.__c = { chiamate: [], files: 
       return { payload: { content: f.b64, mimeType: f.mimeType } }; }
     throw new Error('strumento non simulato: ' + tool); } } };
 }"""
-PIANO = """async ([conLibro]) => { await caricaFontiStudio(); await Studio.pronto(); await caricaStrumentiQuiz(); await CodaQuiz.svuotaTutto();
-  if (conLibro) Stato.salva({ id: 'lib-bio', type: 'libro', updatedAt: 0, nome: 'Fasano', materia: 'Biologia', fonte: 'auto', mappa: null, pdf: [{ nome: 'Fasano bio.pdf', id: 'pdfG' }] }, true);
-  const fonte = conLibro ? { fileId: 'pdfG', nomeFile: 'Fasano bio.pdf' } : { fileId: 'pdfE', nomeFile: 'Mankiw economics.pdf' };
+LOC = 'locale-' + '8814ee1b' * 8
+PIANO = """async ([conLibro, loc]) => { await caricaFontiStudio(); await Studio.pronto(); await caricaStrumentiQuiz(); await CodaQuiz.svuotaTutto();
+  if (conLibro) Stato.salva({ id: 'lib-bio', type: 'libro', updatedAt: 0, nome: 'Fasano', materia: 'Biologia', fonte: 'auto', mappa: null,
+    pdf: [{ nome: 'Fasano bio.pdf', id: 'pdfG', ...(loc ? { precedenti: [{ id: loc, quando: 1 }] } : {}) }] }, true);
+  const fonte = conLibro ? { fileId: loc || 'pdfG', nomeFile: 'Fasano bio.pdf' } : { fileId: loc || 'pdfE', nomeFile: loc === 'senza-nome' ? undefined : 'Mankiw economics.pdf' };
+  if (loc === 'senza-nome') fonte.fileId = '""" + LOC + """';
   const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
   const U = [{ uid: 'U1', titolo: conLibro ? 'Membrana cellulare' : 'Market equilibrium', prereq: [], densita: 3, minutiBase: 60, concettiChiave: [], ...fonte, pagine: [1, 2] }];
   const v = { materiaCodice: 'B', archetipo: 'scienze_sperimentali', sorgentiDriveIds: [fonte.fileId], dataTarget: ymd(piuGiorni(oggi, 14)), livelloPartenza: 'da_zero', livelloObiettivo: 4,
@@ -70,14 +77,14 @@ LAVORI = "async () => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).filter(l
 
 with sync_playwright() as pw:
     br = pw.chromium.launch()
-    def prova(conLibro, testi):
+    def prova(conLibro, testi, loc=None):
         ctx = br.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
         ctx.route('https://**/*', lambda r: r.abort())
         pg = ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(URL); pg.wait_for_function("typeof Stato !== 'undefined' && typeof caricaChunk === 'function' && !!document.querySelector('.tabbar')")
         pg.evaluate(CONNETTORE, [PDF, testi, TROPPO])
-        ids = pg.evaluate(PIANO, [conLibro])
+        ids = pg.evaluate(PIANO, [conLibro, loc])
         pg.evaluate("(ids) => { document.querySelectorAll('.aiuto, .visore, .foglio-sfondo').forEach(x => x.remove()); CodaQuizUI.apri({ pianoId: 'ai-gg', unita: ids, carte: false }); }", ids)
         return pg, errs, ids
 
@@ -117,6 +124,38 @@ with sync_playwright() as pw:
     ok(pg.evaluate(LAVORI) == [], 'C nessun lavoro creato')
     pg.screenshot(path=os.path.join(QUI, 'artifacts', 'giornata_pdf_grande_C.png'))
     ok(not errs, 'C nessun errore JS (%s)' % errs[:2])
+
+    pg.context.close()
+
+    # ---------- E. fonte «locale-…» sostituita in Biblioteca dalla copia di Drive ----------
+    pg, errs, ids = prova(True, [testo_file('pdfG')], LOC)
+    aspetta_lavori(pg, 'E')
+    lav = pg.evaluate(LAVORI)
+    atteso = [t.replace('\n', ' ')[:-1] for t in EOL['pdfG']]
+    ok(bool(lav) and lav[0]['pagine'][:2] == atteso[:2], 'E fonte «locale-…» → PDF attuale del libro, lavori dal testo salvato: %s' % (lav[0]['pagine'] if lav else None))
+    ok(bool(lav) and lav[0]['src'].get('id') == LOC, 'E il lavoro tiene l’id del piano (le unità lo ritrovano per fileId): %s' % (lav[0]['src'] if lav else None))
+    s = pg.evaluate(STATO)
+    ok('fonte-locale' not in s and 'Item not found' not in s, 'E nessun errore a schermo: %r' % s[:160])
+    ok(not errs, 'E nessun errore JS (%s)' % errs[:2])
+    pg.context.close()
+
+    # ---------- F. fonte «locale-…» senza libro: stesso file per nome su Drive (EN) ----------
+    pg, errs, ids = prova(False, [testo_file('pdfE')], LOC)
+    aspetta_lavori(pg, 'F')
+    lav = pg.evaluate(LAVORI)
+    atteso = [t.replace('\n', ' ')[:-1] for t in EOL['pdfE']]
+    ok(bool(lav) and lav[0]['pagine'] == atteso, 'F fonte «locale-…» ritrovata per nome su Drive, lavori dal testo salvato: %s' % (lav[0]['pagine'] if lav else None))
+    ok(not errs, 'F nessun errore JS (%s)' % errs[:2])
+    pg.context.close()
+
+    # ---------- G. fonte «locale-…» senza libro né nome: spiegazione leggibile ----------
+    pg, errs, ids = prova(False, [], 'senza-nome')
+    try: pg.wait_for_function("() => /non è ancora su Drive/.test((document.querySelector('.foglio, [role=dialog]') || {}).innerText || '')", timeout=15000)
+    except Exception: pass
+    s = pg.evaluate(STATO)
+    ok('solo su un dispositivo' in s and 'fonte-locale' not in s, 'G spiegazione leggibile, senza «fonte-locale-…»: %r' % s[:220])
+    ok(pg.evaluate(LAVORI) == [], 'G nessun lavoro creato')
+    ok(not errs, 'G nessun errore JS (%s)' % errs[:2])
 
     # ---------- D. 'eol' → 'spazi' esatto (funzione pura) ----------
     casi = [
