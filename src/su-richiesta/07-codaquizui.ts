@@ -344,10 +344,8 @@ const CodaQuizUI = (() => {
       }
     }
     const pdfDelPiano = (id: string): PdfLibro | undefined => {
-      const tutti = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted).flatMap(l => [...(l.pdf || []), ...(l.pdfCestino || [])]);
       const nome = [...unitaPiano.values()].find(u => u.micro.fileId === id)?.micro.nomeFile || pianoScelto?.unita.find(u => u.fileId === id)?.nomeFile;
-      return tutti.find(x => x.id === id) || tutti.find(x => x.drive === id || (x.precedenti || []).some(v => v.id === id))
-        || (nome ? tutti.find(x => x.id && norm(x.nome) === norm(nome)) || { nome } : undefined);
+      return pdfDelLibro(id, nome)?.f || (nome ? { nome } : undefined);   // 17/12: stesso helper della lezione dal piano
     };
     const avvia = async () => {
       if (occupato) return;

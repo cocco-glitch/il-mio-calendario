@@ -378,6 +378,14 @@ function libroMappato(id: string, materia: string): LibroRec | undefined {
   const c = (id ? ls.filter(l => l.id === id) : materia ? ls.filter(l => l.materia && stessaMateria(l.materia, materia)) : []).filter(ha);
   return c.length === 1 ? c[0] : undefined;
 }
+/** 17/12 (segnalazione dell'utente: «Lezione con Wind» dal piano diceva che il PDF non era in Biblioteca): il PDF di un piano o di una sua
+ *  unità nel libro della Biblioteca. Stesso id; poi copia su Drive di un PDF del dispositivo, versione precedente o cestino; poi stesso nome
+ *  di file (il piano fatto in Claude o da Drive conosce un altro id). Un solo punto per quiz, lezione e mappe. */
+function pdfDelLibro(id: string, nome?: string): { l: LibroRec; f: PdfLibro } | undefined {
+  const n = (x: string) => String(x || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const ls = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted), c = [...ls.flatMap(l => (l.pdf || []).map(f => ({ l, f }))), ...ls.flatMap(l => (l.pdfCestino || []).map(f => ({ l, f })))];
+  return c.find(x => x.f.id === id) || c.find(x => x.f.drive === id || (x.f.precedenti || []).some(v => v.id === id)) || (nome ? c.find(x => x.f.id && n(x.f.nome) === n(nome)) : undefined);
+}
 const testoIndiceLibro = (l: LibroRec) => (l.indice || []).map(v => v.capitolo + ' ..... ' + v.pagina).join('\n');
 function scegliLibro(titolo: string, opz: { materia?: string; serve?: 'pdf' | 'indice' | 'uno' } = {}): Promise<LibroRec | null> {
   return new Promise(ok => {

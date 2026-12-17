@@ -22,13 +22,13 @@ const codice = ['07-fontistudiodrive.ts', '07-ponte.ts', '07-riepilogo.ts'].map(
 // ---------- Drive finto, in comune: file con cartella, versione (modifiedTime) e contenuto; la ricerca per prefisso del nome come Drive v3 ----------
 let files = [], prossimo = 1, orologio = Date.parse('2026-12-15T16:00:00Z'), scaricati = 0;
 const scritto = () => new Date(orologio++).toISOString();
-let creaRifiuta = false;
+let creaRifiuta = false, scopeVero = false;   // scopeVero: la PWA (drive.file) non può modificare i file creati dal connettore di Claude
 /** Il connettore di Claude: solo create_file (parte 3). Crea, non riscrive. */
 const artefattoFinto = conta => ({ async strumento(nome, x) {
   vero(nome === 'create_file' && x.contentMimeType === 'application/json' && x.disableConversionToGoogleType === true, 'create_file: ' + nome);
   if (creaRifiuta) throw new Error('Accesso a Google Drive non concesso a questa pagina');
   vero(!files.some(f => f.name === x.title && f.parent === x.parentId), 'create_file non riscrive: ' + x.title);
-  conta.create.push(x.title); files.push({ id: 'f' + prossimo++, name: x.title, parent: x.parentId, mimeType: 'application/json', testo: x.textContent, modifiedTime: scritto() }); return { payload: {} };
+  conta.create.push(x.title); files.push({ id: 'f' + prossimo++, name: x.title, parent: x.parentId, mimeType: 'application/json', testo: x.textContent, modifiedTime: scritto(), altrui: true }); return { payload: {} };
 } });
 function driveFinto(art, conta) {
   return {
@@ -37,7 +37,9 @@ function driveFinto(art, conta) {
     idCartella: n => 'cart-' + n,
     async api(url, o) {   // parte 3: solo lo spostamento in «_cestino app» (PATCH addParents/removeParents)
       if (art) throw new Error('sola lettura');
-      const f = files.find(x => 'files/' + x.id === url); vero(o.method === 'PATCH' && f.parent === o.query.removeParents, 'spostamento: ' + url);
+      const f = files.find(x => 'files/' + x.id === url);
+      if (scopeVero && f.altrui) { conta.rifiutati = (conta.rifiutati || 0) + 1; throw new Error('Drive 403: insufficientFilePermissions'); }
+      vero(o.method === 'PATCH' && f.parent === o.query.removeParents, 'spostamento: ' + url);
       conta.spostati.push(f.name); f.parent = o.query.addParents; return { id: f.id };
     },
     async scaricaTesto(id) { scaricati++; const f = files.find(x => x.id === id); if (!f) throw new Error('404'); if (conta.dopoLettura) conta.dopoLettura(f); return f.testo; },
@@ -294,6 +296,29 @@ await t('C6 artefatto senza dati della PWA su Drive: niente scritto, errore spie
   const c = await coppia(); c.a.salva(rec('k2', dopo(3))); creaRifiuta = true;
   m = ''; try { await c.a.P.versoPwa(dopo(4)); } catch (e) { m = e.message; } creaRifiuta = false; vero(/non concesso/.test(m), m);
   eq(await c.a.P.versoPwa(dopo(5)), 1, 'al giro dopo lo manda');
+});
+
+await t('C8 ciò che è nato in Claude prima di una scrittura più nuova della PWA arriva lo stesso (piano e quiz, IT+EN), senza rimandare ciò che la PWA ha già', async () => {
+  const { p, a } = await coppia();
+  const piano = rec('pk-ai-bio', dopo(3), { type: 'pacchetto', titolo: 'Piano di biologia: il ciclo cellulare' }), dom = rec('dom-eco', dopo(4), { type: 'domanda', testo: 'What shifts the supply curve?' });
+  a.salva(piano); a.salva(dom); creaRifiuta = true;   // capacità create_file assente: l'invio fallisce
+  try { await a.P.versoPwa(dopo(5)); } catch (_) { /* atteso */ } creaRifiuta = false;
+  p.salva(rec('e2', dopo(10), { type: 'task', titolo: 'Ripasso microeconomia, spostato' })); await p.P.forse(dopo(20), true);   // la PWA riscrive il ponte più nuovo
+  await a.P.aggiorna();
+  eq(await a.P.versoPwa(dopo(25)), 2, 'piano e domanda partono, e2 (già della PWA) no');
+  await p.P.forse(dopo(30), true);
+  eq([p.stato.get('pk-ai-bio')?.titolo, p.stato.get('dom-eco')?.testo], [piano.titolo, dom.testo]);
+});
+await t('C9 la PWA non può spostare i file di Claude (Drive drive.file): unisce tutte le serie, non si ferma alla prima, e non le riprende ai giri dopo', async () => {
+  const { p, a } = await coppia(); scopeVero = true;
+  try {
+    a.salva(rec('pk-ai-fis', dopo(3), { type: 'pacchetto', titolo: 'Piano di fisica: termodinamica' })); await a.P.versoPwa(dopo(4));
+    a.salva(rec('dom-chem', dopo(6), { type: 'domanda', testo: 'Which bond is the strongest?' })); await a.P.versoPwa(dopo(7));
+    await p.P.forse(dopo(12), true);
+    eq([!!p.stato.get('pk-ai-fis'), !!p.stato.get('dom-chem')], [true, true], 'entrambe le serie unite');
+    const n = p.conta.avvisi.length, r = p.conta.rifiutati, s0 = scaricati; await p.P.forse(dopo(40), true);
+    eq([p.conta.avvisi.length, p.conta.rifiutati, scaricati - s0 > 1], [n, r, false], 'secondo giro: niente avvisi, niente spostamenti, solo il ponte');
+  } finally { scopeVero = false; }
 });
 
 console.log('\nPonte ' + ok + '/' + (ok + ko));

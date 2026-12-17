@@ -97,8 +97,20 @@ with sync_playwright() as pw:
        'B1 inglese, libro in due parti: si apre su «Principles of Economics» pp. 101–102, legata alla voce del piano e non a una scheda (%s)' % got)
     ok(got and got[4] == 'Market equilibrium', 'B1 titolo della lezione = titolo dell\'unità, senza «· L1 Comprensione» (%s)' % (got[4] if got else None))
     nolib = pg.evaluate("""async () => { const p = """ + P + """, v = JSON.parse(JSON.stringify(p.giorni.flatMap(g => g.voci).find(x => x.uid === 'U1' && x.livelloCognitivo === 1)));
-      v.sorgenteRef.fileId = 'manca'; await Lezione.dalPiano(p, v); return document.querySelector('.avviso')?.textContent || ''; }""")
+      v.sorgenteRef.fileId = 'manca'; v.sorgenteRef.nomeFile = 'Atlante di istologia.pdf'; await Lezione.dalPiano(p, v); return document.querySelector('.avviso')?.textContent || ''; }""")
     ok('Biblioteca' in nolib, 'B1 PDF dell\'unità non nella Biblioteca: lo dice a parole (%r)' % nolib[:90])
+    # 17/12 (segnalazione dell'utente): il piano fatto in Claude o da Drive conosce un altro id dello stesso PDF. Italiano: id del dispositivo
+    # sconosciuto, solo il nome del file; inglese: id della copia su Drive (campo `drive` del PDF della Biblioteca). La lezione si apre.
+    ALTRO_ID = """async ([u, rif, drv]) => { document.querySelectorAll('.avviso').forEach(x => x.remove()); document.querySelectorAll('dialog[open]').forEach(d => d.close());
+      if (drv) { const l = Stato.prendi('lib-mankiw'); await Stato.salva({ ...l, pdf: l.pdf.map(f => f.id === 'pdfE2' ? { ...f, drive: drv } : f) }, true); }
+      const p = """ + P + """, v = JSON.parse(JSON.stringify(p.giorni.flatMap(g => g.voci).find(x => x.uid === u && x.livelloCognitivo === 1)));
+      v.sorgenteRef.fileId = rif[0]; v.sorgenteRef.nomeFile = rif[1]; await Lezione.dalPiano(p, v);
+      const a = [...document.querySelectorAll('.avviso')].map(x => x.textContent).join(' | '), d = !!document.querySelector('dialog.visore[open]');
+      document.querySelectorAll('dialog[open]').forEach(d => d.close()); return [a, d]; }"""
+    for nome_c, arg in (('italiano, solo il nome del file', ['U1', ['locale-9f3a', 'Manuale.pdf'], '']),
+                        ('inglese, id della copia su Drive', ['U2', ['drvE2', 'Econ-2.pdf'], 'drvE2'])):
+        r = pg.evaluate(ALTRO_ID, arg)
+        ok('non è nella Biblioteca' not in r[0] and r[1], 'B1 PDF del piano con un altro id (%s): la lezione si apre (%s)' % (nome_c, r))
 
     # in app, 360 px: ⋯ della riga → «Lezione con Wind» → la lezione si apre sulle pagine dell'unità
     pg.evaluate("() => { document.querySelectorAll('.avviso').forEach(x => x.remove()); vaiStudio('piano', { piano: 'ai-lz' }); }")

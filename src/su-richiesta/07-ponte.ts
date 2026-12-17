@@ -73,28 +73,34 @@ const Ponte = (() => {
       const fs = (await Drive.cerca('dati.p') as File[]).filter(delPonte), p1 = fs.find(f => f.name === nome(0));   // più recenti prima
       if (!p1) return { stato: 'assente', cambiati: 0, totale: 0, salvatoIl: '' };
       const l = leggi(KL); cartella = p1.parents?.[0] || cartella;
-      if (!forza && l.id === p1.id && l.m === p1.modifiedTime) { base = Date.parse(String(l.quando)) || 0; return { stato: 'uguale', cambiati: 0, totale: 0, salvatoIl: String(l.quando || '') }; }
+      if (!forza && l.id === p1.id && l.m === p1.modifiedTime && versioni()) return { stato: 'uguale', cambiati: 0, totale: 0, salvatoIl: String(l.quando || '') };
       const x = await parti(fs, p1);
       if (!x) { if (giro < 1) continue; throw Error('La PWA sta aggiornando i dati su Drive: riprova tra un minuto.'); }
       const validi = x.records.filter(r => !!r && typeof r.id === 'string' && typeof r.type === 'string');
       await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined');   // I3: gli stessi 4 numeri di «Importa backup»
       const conto = Riepilogo.conta(validi), cambiati = Stato.unisci(validi);
       ricorda(KL, { id: p1.id, m: p1.modifiedTime, quando: x.prima.salvatoIl });
+      vers = {}; for (const r of x.records) if (r && r.id) vers[r.id] = r.updatedAt || 0;
+      ricorda(KV, vers);
       if (cambiati) Drive.programma();   // nell'artefatto: copia nella Nuvola di Claude
-      base = Date.parse(x.prima.salvatoIl) || 0;
       return { stato: 'letto', cambiati, totale: x.records.length, salvatoIl: x.prima.salvatoIl, conto };
     }
   }
   // ---------- Parte 3: artefatto → PWA ----------
   const FC = 'imc-ponte-claude-1', KU = 'imc-ponte-uscito', DI_C = /^claude\.([\w-]+)\.p(\d+)\.json$/;
   const nomeC = (serie: string, i: number): string => 'claude.' + serie + '.p' + (i + 1) + '.json';
-  let base = 0, cartella = '', giaC = -1e9;
-  /** Artefatto: i record cambiati in Claude dopo i dati della PWA letti (`base`) e dopo l'ultimo invio, in parti ≤ 9 MB nella cartella del
-   *  ponte (la stessa di dati.p1.json). Ritorna quanti record ha scritto; nessuna cartella del ponte = la PWA non ha mai scritto: errore detto. */
+  // 17/12 (segnalazione dell'utente: piani e quiz fatti in Claude non arrivavano): prima valeva un solo istante, l'ultima scrittura della PWA
+  // letta, e ciò che era nato in Claude PRIMA di una scrittura più nuova non partiva più. Ora la versione di ogni record nei dati della PWA.
+  const KV = 'imc-ponte-versioni', KC = 'imc-ponte-claude-uniti';
+  let vers: Record<string, number> | null = null, cartella = '', giaC = -1e9;
+  const versioni = (): Record<string, number> | null => vers || (vers = Object.keys(leggi(KV)).length ? leggi(KV) as Record<string, number> : null);
+  /** Artefatto: i record più nuovi della loro versione nei dati della PWA (o che la PWA non ha) e cambiati dopo l'ultimo invio riuscito, in
+   *  parti ≤ 9 MB nella cartella del ponte (la stessa di dati.p1.json). Ritorna quanti record ha scritto; senza dati della PWA: errore detto. */
   async function versoPwa(ora = Date.now()): Promise<number> {
-    const da = Math.max(base, Number(leggi(KU).t) || 0), recs = Stato.esporta().filter(r => (r.updatedAt || 0) > da && (r.updatedAt || 0) <= ora);
+    const v = versioni() || {}, da = Number(leggi(KU).t) || 0, u = (r: Rec) => r.updatedAt || 0;
+    const recs = Stato.esporta().filter(r => u(r) > da && u(r) <= ora && u(r) > (v[r.id] ?? -1));
     if (!recs.length) return 0;
-    if (!cartella) throw Error('Nessun dato della PWA su Drive: apri l’app dal sito e collega Drive, poi riprova.');
+    if (!cartella || !versioni()) throw Error('Nessun dato della PWA su Drive: apri l’app dal sito e collega Drive, poi riprova.');
     const parti = FontiStudioDrive.dividi(recs), serie = ora.toString(36) + '-' + Math.random().toString(36).slice(2, 6), quando = new Date(ora).toISOString();
     for (const i of [...parti.keys()].slice(1).concat(0)) {
       const corpo: Parte = { formato: FC, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci };
@@ -108,10 +114,10 @@ const Ponte = (() => {
   async function daClaude(): Promise<number> {
     const cart = await Drive.sottocartella('ponte'), fs: File[] = (await Drive.elencaTutti(cart)).filter(f => DI_C.test(f.name)), serie = new Map<string, File[]>();
     for (const f of fs) { const k = DI_C.exec(f.name)![1]; serie.set(k, (serie.get(k) || []).concat(f)); }
-    let n = 0;
+    let n = 0; const uniti = (leggi(KC).s || []) as string[];
     for (const k of [...serie.keys()].sort()) {
       const gruppo = serie.get(k)!, p1 = gruppo.find(f => f.name === nomeC(k, 0));
-      if (!p1) continue;
+      if (!p1 || uniti.includes(k)) continue;
       const prima = JSON.parse(await Drive.scaricaTesto(p1.id)) as Parte, recs: Rec[] = [];
       if (prima.formato !== FC || prima.serie !== k) continue;
       for (let i = 0; i < prima.parti; i++) {
@@ -124,8 +130,10 @@ const Ponte = (() => {
       const v = recs.filter(r => !!r && typeof r.id === 'string' && typeof r.type === 'string'), c = Riepilogo.conta(v);
       n += Stato.unisci(v);
       if (c.nuovi + c.aggiornati + c.saltati) avviso('Da Claude' + data(prima.salvatoIl) + ': ' + Riepilogo.frase(c) + '.', 8000);   // anche i saltati: mai in silenzio
+      uniti.push(k); ricorda(KC, { s: uniti.slice(-500) });
+      // 17/12: la PWA (drive.file) non può spostare i file creati dal connettore di Claude: si prova, e se Drive rifiuta restano lì, già uniti
       const cestino = Drive.idCartella('_cestino app');
-      for (const f of gruppo) await Drive.api('files/' + f.id, { method: 'PATCH', query: { addParents: cestino, removeParents: cart, fields: 'id' } });
+      for (const f of gruppo) await Drive.api('files/' + f.id, { method: 'PATCH', query: { addParents: cestino, removeParents: cart, fields: 'id' } }).catch(() => 0);
     }
     return n;
   }
