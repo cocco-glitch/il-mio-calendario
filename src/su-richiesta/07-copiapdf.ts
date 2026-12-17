@@ -56,5 +56,28 @@ const CopiaPdf = (() => {
   }
   /** Copia i PDF che mancano (un giro alla volta); restituisce quanti restano solo su questo dispositivo. */
   function copiaTutti(): Promise<number> { return corsa || (corsa = giro().finally(() => { corsa = null; })); }
-  return { copiaTutti, daCopiare };
+  /** 17/12 (richiesta dell'utente): «Prepara per Claude» della Biblioteca, in chiaro e con gli errori a vista. Ogni PDF: copia su Drive
+   *  se è solo sul dispositivo, testo salvato (quello che leggono giornata, quiz e lettore in Claude), oltre 9 MB i blocchi delle figure. */
+  async function preparaLibro(l: LibroRec, passo: (s: string) => void): Promise<void> {
+    await caricaFontiDrive();
+    const ps = l.pdf.filter(p => p.id);
+    for (const [i, p0] of ps.entries()) {
+      const nome = '«' + p0.nome + '»' + (ps.length > 1 ? ' (' + (i + 1) + '/' + ps.length + ')' : '');
+      if (p0.id!.startsWith('locale-') && !p0.drive) { passo('Copio ' + nome + ' su Drive…'); await copiaTutti(); }
+      const p = Stato.prendi<LibroRec>(l.id)?.pdf.find(x => x.id === p0.id) || p0, id = p.id!.startsWith('locale-') ? p.drive : p.id;
+      if (!id) throw new Error(nome + ' è solo su un altro dispositivo: preparalo da lì.');
+      const m = await Drive.api('files/' + id, { query: { fields: 'modifiedTime' } }) as { modifiedTime?: string };
+      if (!m.modifiedTime) throw new Error('Drive non dà la versione di ' + nome + '.');
+      const f = { id, modificato: m.modifiedTime };
+      const b = new Blob([await PdfCache.prendi(p.id!, (x, t) => passo('Scarico ' + nome + '… ' + (t ? Math.round(x / t * 100) + '%' : ''))) as unknown as BlobPart]);
+      passo('Leggo il testo di ' + nome + '…');
+      await FontiStudioDrive.salvaTesto(f, await TestoPdf.tutte(async () => b, 'drv:' + id + '@' + f.modificato, 'eol'));
+      const r = Stato.prendi<LibroRec>(l.id);
+      if (r) await Stato.salva({ ...r, pdf: r.pdf.map(q => q.id === p.id ? { ...q, driveModificato: f.modificato } : q) });
+      if (b.size > 9e6) { passo('Preparo le figure di ' + nome + '…'); await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined'); await PdfPezzi.prepara(f, b, '', true); }
+    }
+  }
+  /** Tutti i PDF del libro hanno su Drive il testo della loro versione (una ricerca sola). */
+  const pronto = (l: LibroRec) => caricaFontiDrive().then(() => FontiStudioDrive.leggibili([l])).then(r => r.di > 0 && r.n === r.di);
+  return { copiaTutti, daCopiare, preparaLibro, pronto };
 })();

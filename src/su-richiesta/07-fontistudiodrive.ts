@@ -111,7 +111,7 @@ const FontiStudioDrive=(()=>{
     if(d)await TestoPdf.inCache(chiave,'eol',d);
     return d;
   }
-  const nonArrivato=(nome:string,e:unknown)=>Error('Il testo di «'+nome+'» non è ancora su Drive e il PDF non è arrivato dal connettore di Claude (al massimo 10 MB per file). Aprilo nella PWA dal sito con Drive collegato e attendi la conferma prima di riaprirlo qui. ('+String((e as Error)&&(e as Error).message||e).slice(0,120)+')');
+  const nonArrivato=(nome:string,e:unknown)=>Error('Il testo di «'+nome+'» non è ancora su Drive e il PDF non è arrivato dal connettore di Claude (al massimo 10 MB per file). Nella PWA dal sito tocca «Prepara per Claude» nel libro in Biblioteca. ('+String((e as Error)&&(e as Error).message||e).slice(0,120)+')');
   /** Testo di tutte le pagine di un PDF di Drive: cache del dispositivo, poi testo già su Drive, poi PDF (e nella PWA lo salva su Drive). */
   async function testo(nome:string):Promise<string[]>{
     const f=await trova(nome),d=await salvato(f);
@@ -128,7 +128,7 @@ const FontiStudioDrive=(()=>{
     // 16/12: senza la versione nel libro (i dati della PWA arrivano dopo) la si chiede a Drive: i metadati passano anche dal connettore
     let id=suDrive(p),mod=p.driveModificato;
     // 17/12 (foto dell'utente): PDF «locale-…» caricato su un altro dispositivo e mai copiato: in Claude lo stesso file, per nome, su Drive (nella PWA no: test E5)
-    if(!id&&IN_ARTEFATTO&&/\.pdf$/i.test(p.nome||'')){const f=await trova(p.nome).catch(()=>null);if(f){id=f.id;mod=f.modificato;}}
+    if(!id&&IN_ARTEFATTO&&/\.pdf$/i.test(p.nome)){const f=await trova(p.nome).catch(()=>null);if(f)({id,modificato:mod}=f);}
     mod=mod || (id?await Drive.api('files/'+id,{query:{fields:'modifiedTime'}}).then((m:{modifiedTime?:string})=>m.modifiedTime,()=>undefined):undefined);
     const t=id&&mod?await salvato({id,modificato:mod}):null;
     if(t)return t;
