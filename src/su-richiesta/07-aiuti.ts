@@ -136,10 +136,10 @@ const Aiuti = (() => {
   const NOVITA: [string, string, string[]][] = [
     ['2026-12-17', 'In Claude «Prepara la giornata» usa il testo salvato dei PDF grandi.', ['giornata']],
     ['2026-12-17', 'Crea piano usa l’indice della Biblioteca; Mese: titoli con «…».', ['paiavanzate']],
-    ['2026-12-17', 'I miei dati: «Copie automatiche» ogni giorno, anche senza Drive; Wind non copre il ＋.', ['copie', 'mascotte']],
+    ['2026-12-17', 'I miei dati: «Copie automatiche», una al giorno anche senza Drive.', ['copie']],
     ['2026-12-17', 'Piano: ogni voce propone il suo passo (prova a freddo anche in Adesso, mappa, carte, quiz).', ['pianoazioni']],
     ['2026-12-17', 'Studio: schede ed esami in Altro; Gestisci elimina i piani iniziali.', ['step', 'pianoaltro']],
-    ['2026-12-16', 'Lancia Wind sui bordi; 5 voci offline in Altro › Aspetto.', ['mascotte', 'ascolta']],
+    ['2026-12-16', 'Lancia Wind sui bordi; 5 voci offline per la lezione in Altro › Aspetto.', ['mascotte', 'ascolta']],
     ['2026-12-16', 'Ciò che fai in Claude arriva nell\'app; lezioni salvate senza PDF.', ['lezione']],
     ['2026-12-16', 'Quiz: dopo la risposta la pagina citata; toccala per il Libro.', ['quizfoto']],
     ['2026-12-16', 'In Claude i PDF grandi si aprono interi; Wind vede le figure.', ['bibleggi', 'mascotte']],
