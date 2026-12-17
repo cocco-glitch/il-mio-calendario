@@ -3074,6 +3074,12 @@ const CodaQuizUI = (() => {
                     (l.prossimoTentativoIl ? ' · non prima delle ' + dataOra(l.prossimoTentativoIl) : '')), codaRivedere(l), dettagliQualita(l), h('div.chips', null, ...azioni)));
             }
         }
+        const pdfDelPiano = (id) => {
+            const tutti = Stato.tutti('libro').filter(l => !l.deleted).flatMap(l => [...(l.pdf || []), ...(l.pdfCestino || [])]);
+            const nome = [...unitaPiano.values()].find(u => u.micro.fileId === id)?.micro.nomeFile || pianoScelto?.unita.find(u => u.fileId === id)?.nomeFile;
+            return tutti.find(x => x.id === id) || tutti.find(x => x.drive === id || (x.precedenti || []).some(v => v.id === id))
+                || (nome ? tutti.find(x => x.id && norm(x.nome) === norm(nome)) || { nome } : undefined);
+        };
         const avvia = async () => {
             if (occupato)
                 return;
@@ -3101,8 +3107,12 @@ const CodaQuizUI = (() => {
                     if (!ids.length)
                         throw new Error('il piano non ha fonti Drive: scegli i PDF o incolla il testo');
                     stato.textContent = 'Scarico da Drive i PDF del piano (' + ids.length + ')…';
-                    const voci = ids.map(id => ({ id, scarica: () => Drive.scaricaBlob(id),
-                        pdf: libriScelta().flatMap(l => l.pdf).find(x => x.id === id) || { id, nome: pianoScelto.unita.find(u => u.fileId === id)?.nomeFile || 'fonte-' + id } }));
+                    await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+                    const voci = ids.map(id => {
+                        const p = pdfDelPiano(id);
+                        return { id, pdf: p || { id, nome: 'PDF del piano caricato solo su un dispositivo (' + id.slice(0, 14) + '…)' },
+                            scarica: async () => p && p.id ? (await Biblioteca.file(p.id)).blob : Drive.scaricaBlob(id) };
+                    });
                     const lavoriD = await CodaQuizRunner.creaPianoDaFileConId(account, voci, opzioni(), piano);
                     await disegna();
                     await esegui(lavoriD[0]);

@@ -126,6 +126,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-17', 'In Claude «Prepara la giornata» ritrova il libro anche se il piano è nato da un PDF caricato su un altro dispositivo.', ['giornata']],
         ['2026-12-17', 'Su iPad, tornando all’app dopo averla lasciata, niente più «database connection is closing»: salvataggi, coda, immagini e audio ripartono da soli.', ['copie']],
         ['2026-12-17', 'In Claude anche «Ripara errori» dell’indice, il Centro e il 📎 «pagine di un libro» leggono i PDF grandi dal testo salvato.', ['bibripara', 'crea']],
         ['2026-12-17', 'In Claude «Prepara la giornata», Crea, quiz del piano e «Misura pagine»: il tuo piano Claude, senza chiave, e i PDF grandi.', ['giornata', 'crea']],

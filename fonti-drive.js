@@ -157,7 +157,15 @@ const FontiStudioDrive = (() => {
         return pagine;
     }
     async function alPosto(p, e) {
-        const id = suDrive(p), mod = p.driveModificato || (id ? await Drive.api('files/' + id, { query: { fields: 'modifiedTime' } }).then((m) => m.modifiedTime, () => undefined) : undefined);
+        let id = suDrive(p), mod = p.driveModificato;
+        if (!id && IN_ARTEFATTO && /\.pdf$/i.test(p.nome || '')) {
+            const f = await trova(p.nome).catch(() => null);
+            if (f) {
+                id = f.id;
+                mod = f.modificato;
+            }
+        }
+        mod = mod || (id ? await Drive.api('files/' + id, { query: { fields: 'modifiedTime' } }).then((m) => m.modifiedTime, () => undefined) : undefined);
         const t = id && mod ? await salvato({ id, modificato: mod }) : null;
         if (t)
             return t;
