@@ -1537,10 +1537,14 @@ const StudiaOra = (() => {
                 voce: { tipo: 'errore', titolo: '✏️ Da rifare · ' + Studio.etichetta(x.sub.k), sotto: x.s.titolo, min: MIN, k: x.sub.k, id: x.s.id } });
         let ord = 1000;
         for (const x of vg) {
-            const t = Studio.trovaSotto(x.v.k);
-            if (!t)
+            const t = Studio.trovaSotto(x.v.k), data = Studio.dataVoce(x.v, x.g, x.p.id), motivo = data < g ? 'arretrato dal ' + dataBreve(daYmd(data)) : 'previsto oggi dal piano';
+            if (!t) {
+                const v = x.v;
+                if (v.livelloCognitivo === 1 && !Freddo.rec(v.k) && quizUnita(x.p, v).length)
+                    out.push({ id: 'freddo:' + v.k, livello: 5, ind: ord--, metodo: 'diagnostico', min: MIN, motivo: motivo + ' · prima di leggere',
+                        voce: { tipo: 'freddo', titolo: '🧊 Prova a freddo · ' + v.t.replace(/ · L1 .*$/, ''), sotto: 'Prima di leggere: d\'istinto, non conta', min: MIN, k: v.k } });
                 continue;
-            const data = Studio.dataVoce(x.v, x.g, x.p.id), motivo = data < g ? 'arretrato dal ' + dataBreve(daYmd(data)) : 'previsto oggi dal piano';
+            }
             if (Freddo.possibile(x.v.k) && !Freddo.rec(x.v.k))
                 out.push({ id: 'freddo:' + x.v.k, livello: 5, ind: ord--, metodo: 'diagnostico', min: MIN, motivo: motivo + ' · prima di leggere',
                     voce: { tipo: 'freddo', titolo: '🧊 Prova a freddo ' + Studio.etichetta(x.v.k), sotto: 'Prima di leggere: d\'istinto, non conta', min: MIN, k: x.v.k } });
@@ -1712,7 +1716,11 @@ function eseguiVoce(v) {
         return;
     }
     if (v.tipo === 'freddo' && v.k) {
-        avviaProvaAFreddo(v.k);
+        const k = v.k, p = Studio.trovaSotto(k) ? null : Studio.pkPiani().find(x => x.giorni.some(g => g.voci.some(y => y.k === k)));
+        if (p)
+            void freddoPiano(p, p.giorni.flatMap(g => g.voci).find(y => y.k === k));
+        else
+            avviaProvaAFreddo(k);
         return;
     }
     if (v.tipo === 'carte') {

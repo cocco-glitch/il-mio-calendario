@@ -8419,9 +8419,8 @@ const Freddo = {
     },
     scheda(k) { const t = Studio.trovaSotto(k); return t ? Studio.schedeDi(t.sub).find(x => x.tipo === 'P') || null : null; },
     confronto(schedaId, pct) {
-        const t = trovaScheda(schedaId);
-        const r = t ? Freddo.rec(t.k) : undefined;
-        if (!r || r.schedaId !== schedaId)
+        const t = trovaScheda(schedaId), q = t ? undefined : Stato.prendi(schedaId), u = q && ArchivioQuiz.uidDi(q), r = t ? Freddo.rec(t.k) : u ? Stato.tutti('pretest').find(x => !x.deleted && x.k.includes('~' + u + '~L1')) : undefined;
+        if (!r || t && r.schedaId !== schedaId)
             return '';
         const d = pct - r.pct;
         return ' · a freddo era ' + r.pct + '% (' + (d >= 0 ? '+' : '') + d + ')';
@@ -8473,6 +8472,25 @@ function rigaFreddo(k) {
     if (!Freddo.possibile(k))
         return null;
     return h('div.bottoni', null, h('button.btn.neutro', { onclick: () => avviaProvaAFreddo(k) }, '🧊 Prova a freddo (prima di studiare)'));
+}
+const quizUnita = (p, v) => CreaQuiz.tutti().filter(r => r.pianoId === p.id && (r.voceId === v.k || !!v.uid && ArchivioQuiz.uidDi(r) === v.uid) && r.domande.length);
+async function freddoPiano(p, v) {
+    const qs = quizUnita(p, v), tutte = qs.flatMap(r => r.domande), n = Math.min(5, tutte.length), d = Array.from({ length: n }, (_, i) => tutte[Math.floor(i * tutte.length / n)]);
+    if (!n) {
+        avviso('Per la prova a freddo servono le domande dell’unità: preparale prima, poi riprova.', 8000, undefined, [{ testo: 'Prepara', fn: () => conGiornata(p.id, 'oggi') }]);
+        return;
+    }
+    if (!await chiedi('Prova a freddo', [{ testo: 'Inizia', valore: 'si' }], n + ' domande prima di leggere: rispondi d’istinto. Non cambia i punteggi: aiuta a fissare le risposte quando poi studi.'))
+        return;
+    const r = qs[0], s = { id: r.id, k: 1, n: 1, titolo: r.titolo, tipo: 'P', problemi: false, pagine: '', quizFile: '' };
+    void QuizApp.apri({ tipo: 'step', id: 'qc', step: 0, titolo: '', aggiornato: '', risorse: { libri: {}, quiz: {} }, materie: [] }, r.materia, r.titolo, s, () => d, { statiche: true, modo: 'esame', prova: true, occh: 'Prova a freddo · non conta', titolo: v.t, chiudi: () => disegna(),
+        fine: (x) => {
+            if (x.errori)
+                return;
+            Stato.salva({ id: 'pre-' + v.k, type: 'pretest', updatedAt: 0, k: v.k, schedaId: r.id, data: ymd(new Date()), pct: x.pct, giuste: x.giuste, totale: x.totale });
+            avviso('Prova a freddo: ' + x.pct + '%. Non conta: ora leggi le pagine dell’unità.', 8000);
+            spuntaFreddo(v.k);
+        } });
 }
 
 const Fsrs = (() => {
@@ -17667,6 +17685,11 @@ function apriMenuLungo(da, voci, titolo) {
     document.addEventListener('keydown', esc);
     tastiMenu(menu, chiudi);
 }
+function mappaUnita(p, v) {
+    const tit = (p.unita || []).find(u => u.uid === v.uid)?.titolo || v.t, f = v.sorgenteRef, cap = 'u:' + v.uid, l = f && Stato.tutti('libro').find(x => !x.deleted && x.pdf.some(d => d.id === f.fileId));
+    const m = Stato.tutti('mappa').filter(x => !x.deleted && (x.fonte ? x.fonte.capitolo === cap : x.titolo === tit)).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+    return { m, o: { titolo: tit, ...(l ? { libro: l.id, capitolo: cap } : {}) } };
+}
 const MenuLungo = {
     sezione(s) {
         const vs = (v) => () => vaiStudio(v);
@@ -17706,10 +17729,15 @@ const MenuLungo = {
         const t = Studio.trovaSotto(v.k.replace(/^G2-/, '')), k = t ? t.sub.k : '', et = t ? Studio.etichetta(k) : v.t;
         const mz = t ? Carte.mazzi().filter(m => m.sub === k) : [], ap = t ? Appunti.tutti().filter(a => a.sub === k) : [];
         const r = v.sorgenteRef;
+        const L = t || !v.livelloCognitivo ? -1 : v.isRipassoFSRS ? 0 : v.livelloCognitivo, mu = L < 0 ? undefined : mappaUnita(p, v);
         return [
+            L === 1 && !Freddo.rec(v.k) ? { t: 'Prova a freddo', sotto: 'prima di leggere: 5 domande, non conta', ic: 'bersaglio', f: () => void freddoPiano(p, v) } : null,
             t ? { t: 'Studia', sotto: 'le pagine di ' + et, ic: 'libri', f: () => conFontiStudio(() => FontiStudioUI.daVoce(v)) } : null,
             r && r.pagine.length && v.livelloCognitivo === 1 && !v.isRipassoFSRS && IA.unaChiave ? { t: 'Lezione con Wind', sotto: 'dopo aver letto ' + pagTesto(r.pagine[0], r.pagine[r.pagine.length - 1]), ic: 'ai', f: () => conLezione('dalPiano', p, v) } : null,
-            { t: 'Quiz', sotto: et, ic: 'quiz', f: () => CreaQuiz.dalPiano(p, v) },
+            L === 2 && mu ? { t: mu.m ? 'Mappa dell’unità' : 'Costruisci la mappa', sotto: 'a parole tue, senza guardare il libro', ic: 'mappa', f: () => apriMappa(mu.m?.id, mu.m ? undefined : mu.o) } : null,
+            L === 2 || L === 0 ? { t: 'Flashcard', sotto: 'le carte da ripassare oggi', ic: 'carte', f: () => vaiStudio('carte') } : null,
+            { t: 'Quiz', sotto: L > 2 ? (L === 3 ? 'applicazione' : 'transfer') + ': domande di livello L' + L : et, ic: 'quiz', f: () => CreaQuiz.dalPiano(p, v) },
+            (L === 0 || L > 2) && mu?.m && mu.m.nodi.length > 2 ? { t: 'Ricostruisci la mappa', sotto: 'a memoria: i vuoti vanno nel ripasso', ic: 'matita', f: () => apriMappa(mu.m.id, { ricostruisci: true }) } : null,
             g ? { t: 'Sposta', sotto: 'a un altro giorno', ic: 'cal', f: () => apriSposta(v, g, p) } : null,
             { t: 'Avvia timer', sotto: (v.min || Timer.durate().studio) + ' min su ' + et, ic: 'cronometro',
                 f: () => Timer.avvia({ m: p.vincoliAI ? p.vincoliAI.materiaCodice : materiaDi(k || v.k), k: k || v.k, titolo: et, durata: v.min || undefined }) },
@@ -18649,7 +18677,7 @@ function mascotteAccesa() {
     catch (_) { }
     return v === '1' || (v !== '0' && (!navigator.webdriver || !!window.__mascotteAuto));
 }
-const BUILD = 'mxrc8kku';
+const BUILD = 'mxrdd95v';
 const VERSIONE = '0.90.0';
 function suAccento(hex) {
     const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
