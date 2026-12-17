@@ -309,8 +309,8 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
   const v = visore('🃏 ' + titolo, () => { Ascolta.ferma(); disegna(); });
   // NB-3: «🔊 Ascolta» (stessa preferenza del quiz): la voce legge il fronte e, girata la carta, il retro
   let leggi = (): string[] => [];
-  if (Ascolta.puo()) v.barra.appendChild(h('button.chip.piccolo' + (Ascolta.on() ? '.on' : ''), { type: 'button', 'data-az': 'ascolta', 'aria-pressed': String(Ascolta.on()), 'aria-label': 'Ascolta', title: 'Leggi ad alta voce',
-    onclick: (e: Event) => { const b = e.currentTarget as HTMLElement, on = Ascolta.cambia(); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); Ascolta.dici(leggi); } }, '🔊'));
+  if (Ascolta.puo()) v.barra.appendChild(Ascolta.tasto(h('button.chip.piccolo' + (Ascolta.on() ? '.on' : ''), { type: 'button', 'data-az': 'ascolta', 'aria-pressed': String(Ascolta.on()), 'aria-label': 'Ascolta', title: 'Leggi ad alta voce',
+    onclick: (e: Event) => { const b = e.currentTarget as HTMLElement, on = Ascolta.cambia(); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); Ascolta.dici(leggi); } }, '🔊')));
   const contatore = h('span.carte-contatore');
   const sceltaModo = h('div.segmenti.carte-modi', null, ([['auto', 'Auto'], ['gira', 'Gira'], ['scelta', 'Scelta'], ['scrivi', 'Scrivi']] as [ModoCarte | 'auto', string][]).map(([m, t]) =>
     h('button' + (m === modo ? '.attivo' : ''), { onclick: (e: Event) => { modo = m; const i2 = imp() as any; i2.modoCarte = m; Stato.salva(i2, true); sceltaModo.querySelectorAll('button').forEach(b => b.classList.toggle('attivo', b === e.target)); mostra(); } }, t)));

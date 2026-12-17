@@ -201,6 +201,36 @@ with sync_playwright() as p:
     pwa.wait_for_function("() => /non è ancora scritta/.test(document.body.innerText)", timeout=15000)
     ok(pwa.evaluate("() => __ia") == 0, 'H L7: la schermata non scritta lo dice («non è ancora scritta…») senza chiamare l\'AI senza pagine')
 
+    # ---------- C12 (154, 17/12): lezione fatta in Claude dal ⋯ del piano, ripresa nella PWA dallo stesso ⋯, IT + EN ----------
+    # Il piano conosce il PDF con un id che nella Biblioteca della PWA non c'è (e qui il libro non ha il PDF): prima diceva «Il PDF di
+    # questa unità non è nella Biblioteca»; ora riapre la lezione salvata per quella voce del piano, con testo e risposte.
+    pwa.evaluate("document.querySelectorAll('.visore').forEach(v => v.remove()); 0")
+    art.evaluate("""async () => { await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined');
+      const lib = (id, nome, materia) => Stato.salva({ id, type: 'libro', nome, materia, pdf: [] });
+      lib('lib-c12it', 'Fisiologia umana', 'Fisiologia'); lib('lib-c12en', 'Principles of Economics', 'Economia');
+      const lz = (f, pg, k, tit, c, t, q, o) => Stato.salva({ id: Lezione.idDi(f, pg), type: 'lezione', v: 1, fileId: f, pagine: pg, titolo: tit, piano: k, livello: 'media', pos: 0,
+        schermate: [{ concetto: c, pagine: [pg[0]], testo: t, livello: 'media', domande: [{ q, opts: o, giusta: o[0], esiti: [1] }] }] });
+      lz('lib-c12it', [40, 41], 'pk-c12:2026-12-18:0', 'Il potenziale d’azione', 'Depolarizzazione', 'Nella depolarizzazione i canali del sodio si aprono e il sodio entra nella cellula.', 'Quale ione entra nella depolarizzazione?', ['Il sodio', 'Il potassio']);
+      lz('lib-c12en', [77, 78], 'pk-c12:2026-12-18:1', 'Elasticity of demand', 'Price elasticity', 'Price elasticity measures how much the quantity demanded responds to a change in price.', 'What does price elasticity measure?', ['The response of quantity to price', 'The level of income']);
+      document.querySelectorAll('.avviso, [role=status], .toast').forEach(x => x.remove()); }""")
+    art.click('section.card:has(h2:text-is("Google Drive")) button:text-is("Sincronizza con la PWA")')
+    art.wait_for_function("() => /Mandati alla PWA: \\d+ element/.test((" + AVVISI + ")())", timeout=15000)
+    cf = [f for f in art.evaluate("() => __files") if f['name'].startswith('claude.')]
+    pwa.evaluate("(f) => { for (const x of f) if (!__files.some(y => y.name === x.name)) __files.push({ ...x, id: 'q' + __files.length }); document.querySelectorAll('.avviso, [role=status], .toast').forEach(x => x.remove()); }", cf)
+    pwa.evaluate("() => Ponte.forse(Date.now(), true)")
+    pwa.wait_for_function("() => Lezione.tutte().filter(l => /^pk-c12:/.test(l.piano || '')).length === 2", timeout=10000)
+    for k, uid, testo, dom in [('pk-c12:2026-12-18:0', 'u-it', 'Nella depolarizzazione i canali del sodio', 'Quale ione entra'),
+                               ('pk-c12:2026-12-18:1', 'u-en', 'Price elasticity measures how much', 'What does price elasticity measure')]:
+        pwa.evaluate("""([k, uid]) => { document.querySelectorAll('.visore, .avviso, [role=status], .toast').forEach(x => x.remove()); window.__av = []; if (!window.__avw) { window.__avw = 1; const a = window.avviso; window.avviso = (m, ...r) => { __av.push(m); return a(m, ...r); }; }
+          void Lezione.dalPiano({ tipo: 'piano', id: 'pk-c12', titolo: 'Piano', aggiornato: '', giorniTeoria: 1, giorni: [], unita: [] }, { k, t: 'Unità', uid, sorgenteRef: { fileId: 'pdf-visto-da-claude', pagine: [3, 4] } }); return 0; }""", [k, uid])
+        try: pwa.wait_for_function("(t) => document.body.innerText.includes(t) || __av.length", arg=testo, timeout=15000)
+        except Exception: pass
+        r = pwa.evaluate("([t, d]) => ({ testo: document.body.innerText.includes(t), dom: document.body.innerText.includes(d), av: __av, n: Lezione.tutte().length, largo: document.documentElement.scrollWidth })", [testo, dom])
+        ok(r['testo'] and r['dom'] and not r['av'] and r['largo'] <= 360,
+           'C12 %s: nella PWA il ⋯ del piano riprende la lezione fatta in Claude (testo e domanda salvati), senza «PDF non nella Biblioteca», a 360 px (%s)' % (uid, {x: r[x] for x in ('testo', 'dom', 'av', 'largo')}))
+    pwa.screenshot(path=os.path.join(QUI, 'artifacts', 'ponte-c12-lezione-360.png'))
+    ok(pwa.evaluate("() => Lezione.tutte().filter(l => /^pk-c12:/.test(l.piano || '')).length") == 2, 'C12 nessuna lezione doppia: le due di Claude restano due')
+
     ok(not errs1, 'A nessun errore JS nella PWA: %s' % errs1[:3])
     ok(not errs2, 'B nessun errore JS nell\'artefatto: %s' % errs2[:3])
     br.close()

@@ -4,7 +4,7 @@ prima frase della spiegazione. Le risposte passano dal quiz e dalle carte di sem
 - A: nel quiz c'è «Ascolta», spento; da spento non si dice nulla.
 - B: acceso → domanda e opzioni «A: …» nell'ordine a schermo, voce italiana per la domanda in italiano (fisiologia).
 - C: dopo il tocco → «Giusto.», la risposta, la prima frase della spiegazione; la risposta conta come sempre (StatQ n=1, ok=1).
-- D: domanda in inglese (economia) → voce inglese per il contenuto, parole dell'app in italiano.
+- D: domanda in inglese (economia) → voce inglese per tutto, anche l'esito dell'app («Wrong.», 154 del 17/12: una voce per lettura).
 - E: la scelta resta (localStorage, per dispositivo); spegnere o chiudere il quiz ferma la voce.
 - F: flashcard: con «Ascolta» acceso la voce legge il fronte e, dopo «Mostra risposta», il retro.
 - G: senza speechSynthesis il pulsante non c'è. H: voce tutorial in ELENCO. I: nessun errore JS.
@@ -63,10 +63,10 @@ with sync_playwright() as p:
     pg.locator('[data-az="avanti"]').click(); pg.wait_for_function("() => __detto.some(x => x.t && /^Which policy/.test(x.t))", timeout=5000)
     d = detto(pg); q = [x for x in d if x['t'].startswith('Which policy')][0]
     pg.evaluate("() => { __detto.length = 0; }")
-    certezza(pg); pg.locator('.qz-opz-b', has_text='A trade embargo').click(); pg.wait_for_function("() => __detto.some(x => x.t === 'Sbagliato.')", timeout=5000)
+    certezza(pg); pg.locator('.qz-opz-b', has_text='A trade embargo').click(); pg.wait_for_function("() => __detto.some(x => x.t === 'Wrong.')", timeout=5000)
     d2 = detto(pg); lingue = {x['t']: x['l'] for x in d2}
-    ok(q['l'] == 'en-US' and lingue.get('Sbagliato.') == 'it-IT' and lingue.get('La risposta è:') == 'it-IT' and lingue.get('Expansionary fiscal policy.') == 'en-US',
-       'D: contenuto inglese con voce inglese, parole dell’app in italiano (%s)' % lingue)
+    ok(q['l'] == 'en-US' and lingue.get('Wrong.') == 'en-US' and lingue.get('The answer is:') == 'en-US' and lingue.get('Expansionary fiscal policy.') == 'en-US' and set(lingue.values()) == {'en-US'},
+       'D: lettura inglese tutta con la voce inglese, esito dell’app compreso (%s)' % lingue)
     pref = pg.evaluate("() => localStorage.getItem('imc-ascolta')")
     pg.evaluate("() => { __detto.length = 0; }")
     pg.locator('[data-az="ascolta"]').click()

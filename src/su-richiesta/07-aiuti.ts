@@ -30,7 +30,7 @@ const Aiuti = (() => {
     { id: 'mappelista', dove: ['appunti'], sel: '.mp-tessera.ha-lungo', testo: 'Le tue mappe concettuali stanno qui, prima degli appunti. Tieni premuta una mappa per riportarla in un appunto o eliminarla.' },
     { id: 'mappasposta', dove: [], sel: '.appunto-anteprima .mp-blocco.ha-lungo', testo: 'Tocca la mappa per aprirla. Tieni premuto e scegli Sposta: si richiude nel primo rettangolo e vibra; trascinala su o giù, il testo le fa posto.' },
     { id: 'mappamano', dove: [], sel: '.mano-mappa.ha-lungo', testo: 'La mappa ha la sua fascia, senza scrittura. Tieni premuto e scegli Sposta: si richiude e vibra; lasciala fra due righe e la scrittura sotto scende o risale intera. Si collega dal ⋯ › Inserisci.' },
-    { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione. Rispondi e senti l’esito. Voci offline in Altro › Aspetto.' },
+    { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con una voce sola. Tieni premuto per sceglierla e provarla.' },
     { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per cambiare vista: recenti, preferiti, Drive, cartelle e cestino sono qui.' },
     { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
     { id: 'manobarra', dove: [], sel: '.mano-barra > .tendina-btn', testo: 'Barra su una riga: ritocca penna, evidenziatore o gomma per tipo e spessore, il cerchio per i colori. ⋯: Foglio, Inserisci e Dito. ▴ lascia solo lo strumento attivo con annulla e ripeti.' },
@@ -135,6 +135,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-17', 'Ascolta: la voce scelta vale per ogni riga, anche in Claude con le sue voci; la lezione fatta in Claude riparte dal ⋯ del piano.', ['ascolta', 'pianoazioni']],
     ['2026-12-17', '«Prepara la giornata» di un piano nato dall’indice fa i quiz dalle pagine giuste del libro; la voce del piano dice il nome del libro.', ['giornatascelta', 'pianoazioni']],
     ['2026-12-17', '«Lezione con Wind», quiz e mappa dal ⋯ del piano trovano il libro anche se il piano è nato dall’indice: pagine del libro portate a quelle del PDF.', ['pianoazioni']],
     ['2026-12-17', 'Claude manda alla PWA anche molti dati insieme: li divide da sé in pezzi che Drive accetta.', ['motoreclaude']],

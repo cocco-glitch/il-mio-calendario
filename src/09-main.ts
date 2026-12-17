@@ -478,10 +478,8 @@ async function avvia(): Promise<void> {
   // 14/12 fusione F1: dentro claude.ai le funzioni del visore (download, poi Claude e db) stanno nel chunk artefatto.js
   if (IN_ARTEFATTO) {
     caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined').catch(() => undefined);
-    // Il visore non ha service worker. Con voce locale prepara il necessario finché c'è rete.
-    if (localStorage.getItem('imc-voce-locale')) {
-      void caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali.prepara()).catch(() => undefined);
-    } else setTimeout(() => { if (!localStorage.getItem('imc-voce-locale')) claudeRuntime()?.use('tts').catch(() => undefined); }, 2000);
+    // 17/12 (154): nell'artefatto le voci sono quelle di Claude (tts), preparate dopo l'avvio; le voci offline restano alla PWA.
+    setTimeout(() => claudeRuntime()?.use('tts').catch(() => undefined), 2000);
   }
   // Chiedo al browser di non cancellare i dati locali quando lo spazio scarseggia.
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) { /* niente */ }

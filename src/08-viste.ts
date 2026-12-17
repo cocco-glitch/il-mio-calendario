@@ -673,7 +673,7 @@ function sezioneSuoni(salva: SalvaImp): HTMLElement {
   return scheda('Suoni e animazioni',
     riga('Suoni', selettore([['si', 'Attivi'], ['no', 'Spenti']], Tocco.attivo() ? 'si' : 'no', function (this: HTMLSelectElement) { salva({ suono: this.value } as any); if (this.value === 'si') Tocco.clic(); })),
     riga('Volume', h('button.btn.neutro.piccolo', { type: 'button', onclick: () => Tocco.conSuoni(() => Suoni.foglioVolumi(salva)) }, 'Volume e prova')),
-    riga('Voci offline', h('button.btn.neutro.piccolo', { type: 'button', onclick: () => caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali.apri()) }, 'Scegli e prova')),
+    riga('Voce di Ascolta', h('button.btn.neutro.piccolo', { type: 'button', onclick: Ascolta.scegli }, 'Scegli e prova')),
     riga('Animazioni', selettore([['si', 'Attive'], ['no', 'Ridotte']], i.animazioni === 'no' ? 'no' : 'si', function (this: HTMLSelectElement) { salva({ animazioni: this.value } as any); })),
     riga('Nuovo aspetto', selettore([['si', 'Sì'], ['no', 'No']], pilotaOn() ? 'si' : 'no', function (this: HTMLSelectElement) {   // D4: stessa preferenza del quiz (solo dispositivo)
       const p = JSON.parse(localStorage.getItem(PREF_Q) || '{}'); p.pilota = this.value === 'si'; localStorage.setItem(PREF_Q, JSON.stringify(p)); })),

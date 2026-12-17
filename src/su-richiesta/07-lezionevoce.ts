@@ -13,7 +13,7 @@
 // =====================================================================
 const LezioneVoce = (() => {
   // ---------- la voce: di Claude nell'artefatto (tts), altrimenti quella del sistema (VoceStudio) ----------
-  type Frase = string | { app: string };
+  type Frase = string | { app: string; en?: string };   // 154: `en` = la frase dell'app in una lezione inglese (una lingua per lettura)
   const RITMI = [1, 1.25, 1.5, 0.8];
   const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
   /** Le citazioni «[p. N]» restano sullo schermo: a voce sarebbero rumore. */
@@ -32,14 +32,15 @@ const LezioneVoce = (() => {
     let fine: (() => boolean) | null = null;   // la risposta toccata mentre la voce legge le opzioni la ferma
     const stop = () => { if (typeof VoceStudio !== 'undefined') VoceStudio.ferma(); };
 
-    const tasto = h('button.chip.piccolo', { type: 'button', 'data-az': 'ascolta', 'aria-pressed': 'false', 'aria-label': 'Ascolta la lezione', title: 'Leggi ad alta voce',
-      onclick: () => accendi(Ascolta.cambia()) }, '🔊');
+    const tasto = Ascolta.tasto(h('button.chip.piccolo', { type: 'button', 'data-az': 'ascolta', 'aria-pressed': 'false', 'aria-label': 'Ascolta la lezione', title: 'Leggi ad alta voce',
+      onclick: () => accendi(Ascolta.cambia()) }, '🔊'));
     const pausa = h('button.chip.piccolo', { type: 'button', 'data-az': 'pausa', 'aria-pressed': 'false', onclick: () => {
       fermo = !fermo; pausa.setAttribute('aria-pressed', String(fermo)); pausa.textContent = fermo ? 'Riprendi' : 'Pausa'; riavvia(); } }, 'Pausa');
     const nomeR = () => ritmo().toLocaleString('it-IT') + '×';
     const rit = h('button.chip.piccolo', { type: 'button', 'data-az': 'ritmo', 'aria-label': 'Velocità della voce', onclick: () => {
       localStorage.setItem('imc-voce-ritmo', String(RITMI[(RITMI.indexOf(ritmo()) + 1) % RITMI.length])); rit.textContent = nomeR(); if (parla) riavvia(); } }, nomeR());
-    const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, h('span', null, 'Wind legge ad alta voce'), pausa, rit);
+    const scegli = h('button.chip.piccolo', { type: 'button', 'data-az': 'voce', onclick: Ascolta.scegli }, 'Voce');   // 154: la tendina della voce, con «Prova»
+    const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, h('span', null, 'Wind legge ad alta voce'), pausa, rit, scegli);
     const metti = () => { if (!tasto.isConnected && !v.segnale.aborted) v.barra.append(tasto); };
 
     /** Dice le frasi; `false` se nel frattempo l'ascolto è ripartito, in pausa o spento (chi chiama si ferma). */
@@ -48,7 +49,8 @@ const LezioneVoce = (() => {
       parla = true;
       try {
         await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); if (g !== giro) return false;
-        await VoceStudio.dici(frasi.map(f => typeof f === 'string' ? via(f) : f));   // 16/12: un solo motore (voce di Claude nell'artefatto, del sistema altrove)
+        // 16/12: un solo motore; 154: una lingua per tutta la lezione (dal suo testo), anche per titoli ed esiti
+        await VoceStudio.dici(frasi.map(f => typeof f === 'string' ? via(f) : f), VoceStudio.lingua(lz.schermate.map(s => s.concetto + ' ' + s.testo).join(' ')));
       } catch (_) { /* fermata: decide `giro` */ }
       finally { parla = false; }
       return g === giro;
@@ -64,7 +66,7 @@ const LezioneVoce = (() => {
     async function ciclo(g: number): Promise<void> {
       const i = lz.pos, sc = lz.schermate[i], N = lz.schermate.length, L = lz.livello;
       if (!sc || !await finche(() => sc.testo && sc.livello === L && corpo.querySelector('.lz-testo p:not(.scheletro)') && !corpo.querySelector('.lz-testo .scheletro'), g)) return;
-      if (!fatto.has('t' + i)) { if (!await dici([{ app: 'Concetto ' + (i + 1) + ' di ' + N + ': ' + sc.concetto + '.' }], g)) return; fatto.add('t' + i); }
+      if (!fatto.has('t' + i)) { if (!await dici([{ app: 'Concetto ' + (i + 1) + ' di ' + N + ': ' + sc.concetto + '.', en: 'Concept ' + (i + 1) + ' of ' + N + ': ' + sc.concetto + '.' }], g)) return; fatto.add('t' + i); }
       const ps = paragrafi(sc.testo);
       for (let k = 0; k < ps.length; k++) {
         if (fatto.has('p' + i + L + k)) continue;
@@ -79,9 +81,9 @@ const LezioneVoce = (() => {
         if (d.perche) {   // 4a: recupero a mente, poi la risposta attesa dal libro; nessun giudizio di Claude (0 token)
           let sentita = false;
           if (!box()?.querySelector('.lz-sentila')) box()?.append(h('button.btn.neutro.lz-sentila', { type: 'button', onclick: () => { sentita = true; sveglia(); } }, 'Sentila'));
-          if (!await dici([d.q, { app: 'Pensa alla risposta, poi tocca «Sentila».' }], g)) return;
+          if (!await dici([d.q, { app: 'Pensa alla risposta, poi tocca «Sentila».', en: 'Think of the answer, then tap Sentila.' }], g)) return;
           if (!await finche(() => sentita || ultimo(d) !== undefined, g)) return;
-          if (sentita && !await dici([{ app: 'La risposta attesa è:' }, d.giusta], g)) return;
+          if (sentita && !await dici([{ app: 'La risposta attesa è:', en: 'The expected answer is:' }, d.giusta], g)) return;
           continue;
         }
         const n0 = (d.esiti || []).length, risposta = () => (d.esiti || []).length > n0;
@@ -93,11 +95,11 @@ const LezioneVoce = (() => {
           const t = setTimeout(sveglia, 45000), t0 = Date.now();
           const ok = await finche(() => d.ripara || Date.now() - t0 > 44000 || box()?.querySelector('.lz-ripara > .btn'), g); clearTimeout(t);
           if (!ok) return;
-          if (d.ripara && !await dici([{ app: 'Wind lo rispiega:' }, ...paragrafi(d.ripara)], g)) return;
+          if (d.ripara && !await dici([{ app: 'Wind lo rispiega:', en: 'Wind explains it again:' }, ...paragrafi(d.ripara)], g)) return;
         }
       }
-      if (i < N - 1) { if (await dici([{ app: 'Prossimo concetto.' }], g) && lz.pos === i) vai(1); }
-      else await dici([{ app: 'Lezione finita: tocca «Fine» per salvare le risposte.' }], g);
+      if (i < N - 1) { if (await dici([{ app: 'Prossimo concetto.', en: 'Next concept.' }], g) && lz.pos === i) vai(1); }
+      else await dici([{ app: 'Lezione finita: tocca «Fine» per salvare le risposte.', en: 'Lesson over: tap Fine to save your answers.' }], g);
     }
     function riavvia(): void {
       giro++; stop(); evidenzia(); pos = lz.pos; liv = lz.livello;

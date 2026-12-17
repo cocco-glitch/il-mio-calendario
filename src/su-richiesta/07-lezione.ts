@@ -545,13 +545,16 @@ const Lezione = (() => {
    *  Legata alla voce (`piano`), non a una scheda: gli esiti restano qui (la padronanza la fanno i quiz dal libro). Alla chiusura il
    *  «Fine sessione» del timer con i minuti attivi di oggi (registro d'uso). */
   async function dalPiano(p: PkPiano, v: VocePiano): Promise<void> {
-    const x = fonteUnita(p, v.sorgenteRef), l = x?.l;   // 17/12: anche un piano nato dall'indice (pagine stampate → PDF)
-    if (!x || !l) { avviso('Il PDF di questa unità non è nella Biblioteca: aggiungilo lì per fare la lezione.', 6000); return; }
-    const n = Array.from({ length: x.a - x.da + 1 }, (_, i) => x.base + x.da + i), c = l.id + ':' + n[0] + '-' + n[n.length - 1];
+    const x = fonteUnita(p, v.sorgenteRef);   // 17/12: anche un piano nato dall'indice (pagine stampate → PDF)
+    // 154 (17/12): la lezione già fatta per questa voce del piano (anche in Claude, arrivata col ponte) si riprende, con o senza PDF qui
+    const z = tutte().find(q => q.piano === v.k), id = z ? z.fileId : x?.l.id;
+    const n = z ? z.pagine : x ? Array.from({ length: x.a - x.da + 1 }, (_, i) => x.base + x.da + i) : [];
+    if (!id || !n.length) { avviso('Il PDF di questa unità non è nella Biblioteca: aggiungilo lì per fare la lezione.', 6000); return; }
+    const c = id + ':' + n[0] + '-' + n[n.length - 1];
     const fine = () => void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(async () => { await Uso.salva(); const g = ymd(new Date());
       const sec = Uso.leggi(g, g).filter(e => e.s === 'lezione' && e.k === c).reduce((t, e) => t + e.sec, 0);
       if (sec >= 60) await PianiAI.adatta(A => void A.dopoTimer(v.k, Math.round(sec / 60), true)); }, () => undefined);
-    return apri(l.id, n, { titolo: ((p as PkPianoAI).unita || []).find(u => u.uid === v.uid)?.titolo || v.t, piano: v.k, alChiudi: fine });
+    return apri(id, n, { titolo: z?.titolo || ((p as PkPianoAI).unita || []).find(u => u.uid === v.uid)?.titolo || v.t, piano: v.k, alChiudi: fine });
   }
 
   return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, nomeModello, dividi, domandeDa, apri, daStudia, perConcetto, dalPiano };

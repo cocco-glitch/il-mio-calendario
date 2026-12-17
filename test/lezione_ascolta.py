@@ -120,6 +120,8 @@ with sync_playwright() as pw:
     t = detto(pg)
     ok(t[k + 1:k + 5] == ['%s: %s.' % ('ABCD'[i], o) for i, o in enumerate(opz)], 'B: opzioni «A: …» nell\'ordine a schermo (%s)' % t[k + 1:k + 3])
     ok(pg.evaluate("__wl[0]") == 'req', 'B: schermo tenuto acceso (Wake Lock)')
+    ok(pg.locator('.lz-voce [data-az="voce"]').count() == 1 and pg.evaluate("(() => { const r = document.querySelector('.lz-voce').getBoundingClientRect(); return r.right <= 360; })()"),
+       'B: nella barra d\'ascolto «Voce» apre la scelta della voce (154), la barra resta nei 360 px')
 
     # C. giusta → esito, risposta, prima frase della spiegazione; esito salvato
     pg.evaluate("() => { __detto.length = 0; }")

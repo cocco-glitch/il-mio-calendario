@@ -4,18 +4,21 @@
 // (test intercalati [B]): per questo la voce legge la domanda, aspetta la risposta toccata dallo studente e poi dice l'esito.
 // Le risposte passano dal quiz e dalle carte di sempre (StatQ, FSRS): nessun lettore o archivio nuovo.
 // Regola universale: la lingua della voce si sceglie dalle parole funzione dell'italiano e dell'inglese, per qualsiasi libro e materia.
-// Test: test/nb3_ascolta.py.
+// 17/12 (154, segnalazione dell'utente: titoli ed esercizi con una voce, la lettura con un'altra): una voce e una lingua per lettura.
+// La lingua si decide sul contenuto della lettura (o dal suggerimento di chi chiama, come la lezione); una riga cambia lingua solo con
+// almeno 3 parole funzione dell'altra; le frasi dell'app si dicono nella lingua della lettura ({app, en}). Nell'artefatto la voce di
+// Claude scelta (imc-voce-claude) va su ogni riga; le voci offline (imc-voce-locale) solo nella PWA. Test: nb3_ascolta.py, voce_unica.py.
 const VoceStudio = (() => {
   const IT = new Set('il lo la gli le un una di da del della dei delle che non per con su nel nella è sono come quale quali quando dove perché anche più tra'.split(' '));
   const EN = new Set('the a an of to in on is are was were which what when where why how with for from by that this these those not and or be does do'.split(' '));
   /** 'it' o 'en' dalle parole funzione; senza parole funzione (una risposta corta, un'opzione) vale `base`, la lingua del contenuto intorno. */
-  function lingua(t: string, base: 'it' | 'en' = 'it'): 'it' | 'en' {
+  function lingua(t: string, base: 'it' | 'en' = 'it', min = 1): 'it' | 'en' {
     let i = 0, e = 0;
-    for (const w of String(t || '').toLowerCase().split(/[^a-zàèéìòù']+/)) { if (IT.has(w)) i++; if (EN.has(w)) e++; }
-    return e > i ? 'en' : i > e ? 'it' : base;
+    for (const w of String(t || '').toLowerCase().replace(/^[a-h]: /, '').split(/[^a-zàèéìòù']+/)) { if (IT.has(w)) i++; if (EN.has(w)) e++; }   // «A: …» non è l'articolo inglese
+    return e > i && e >= min ? 'en' : i > e && i >= min ? 'it' : base;
   }
-  /** Una frase dell'app (esito, «La risposta è:»): sempre in italiano, e fuori dal calcolo della lingua del contenuto. */
-  type Frase = string | { app: string };
+  /** Una frase dell'app (esito, «La risposta è:»): fuori dal calcolo della lingua, detta nella lingua della lettura (`en` se inglese). */
+  type Frase = string | { app: string; en?: string };
   /** Testo da dire: niente markup, rimandi [[…]], formule tra $…$ lette come sono, abbreviazioni di pagina sciolte. */
   function pulisci(s: string): string {
     const d = document.createElement('div'); d.innerHTML = String(s || '');
@@ -30,39 +33,41 @@ const VoceStudio = (() => {
   let turno = 0;
   // 16/12: nell'artefatto la voce di Claude (capacità tts) per quiz, flashcard e lezione: un solo motore. claude.use() può metterci
   // decine di secondi la prima volta: ogni lettura la aspetta al massimo 2 s, poi usa la voce del sistema, ma non rinuncia per sempre.
-  type Tts = { speak(r: { text: string; language?: string; rate?: number }[]): Promise<unknown>; stop(): void };
+  type Tts = { speak(r: { text: string; language?: string; rate?: number; voice?: string }[]): Promise<unknown>; stop(): void };
   let tts: Tts | null = null, no = false, parla = false;
-  const locale = () => !!localStorage.getItem('imc-voce-locale');
-  const c = typeof claudeRuntime === 'function' ? claudeRuntime() : null;
+  const locale = () => !IN_ARTEFATTO && !!localStorage.getItem('imc-voce-locale');
+  let ult: 'it' | 'en' = 'it';   // lingua dell'ultima lettura: una lettura di sole frasi dell'app resta nella stessa
+  const c = typeof claudeRuntime == 'function' ? claudeRuntime() : null;   // nei test Node (vm) non c'è
   let pronta: Promise<void> | undefined;
   function avvia() { if (c) pronta ??= c.use('tts').then(x => { if (x && typeof (x as Tts).speak === 'function') tts = x as Tts; }, () => undefined); }
   if (c && !locale()) avvia();
   const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
   /** Dice le frasi in fila; la promessa si chiude a fine lettura (o subito se interrotta da una lettura nuova o da ferma()). */
-  async function dici(frasi: Frase[]): Promise<void> {
+  async function dici(frasi: Frase[], suggerita?: 'it' | 'en'): Promise<void> {
     const mio = ++turno;
     const qui = locale();
     if (qui) {
       try { await caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined'); }
-      catch { avviso('Voci offline non trovate. Riapri l’app con la rete attiva.'); return; }
+      catch { avviso('Voci offline assenti: riapri con la rete.'); return; }
     } else avvia();
     if (!qui && pronta && !tts && !no) await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]);
     const claude = qui ? VociLocali : tts && !no ? tts : null;
     if (mio !== turno || !claude && !disponibile()) return;
     if (!claude) speechSynthesis.cancel();
     void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('voc', document.querySelector('.qz-app') ? 'quiz' : document.querySelector('.carta') ? 'carte' : document.querySelector('.lz') ? 'lezione' : '', undefined, () => parla || disponibile() && speechSynthesis.speaking), () => undefined);   // R6a
-    const testi = frasi.map(f => typeof f === 'string' ? { t: pulisci(f), app: false } : { t: f.app, app: true }).filter(x => x.t); if (!testi.length) return;
-    const base = lingua(testi.filter(x => !x.app).map(x => x.t).join(' ')), lin = (t: string, app: boolean) => app ? 'it' : lingua(t, base);   // le parole dell'app in italiano, il contenuto nella lingua del libro
+    const base = ult = lingua(frasi.map(f => typeof f === 'string' ? pulisci(f) : '').join(' '), suggerita || ult);
+    const testi = frasi.map(f => typeof f === 'string' ? { t: pulisci(f), l: lingua(pulisci(f), base, 3) } : { t: base === 'en' && f.en || f.app, l: base }).filter(x => x.t); if (!testi.length) return;
     if (claude) {
       parla = true;
-      try { await claude.speak(testi.map(({ t, app }) => ({ text: t, language: lin(t, app), rate: ritmo() }))); }
+      const voice = localStorage.getItem('imc-voce-claude') || undefined;   // undefined: la voce scelta nelle impostazioni di Claude, per tutta la lettura
+      try { await claude.speak(testi.map(({ t, l }) => ({ text: t, language: l, rate: ritmo(), voice }))); }
       catch (e) { if ((e as { code?: string })?.code === 'not_granted') no = true; }   // fermata: finisce qui; spenta dallo studente: d'ora in poi la voce del sistema
       finally { if (mio === turno) parla = false; }
       return;
     }
     return new Promise(fine => {
-      testi.forEach(({ t, app }, k) => {
-        const l = lin(t, app), v = voce(l), u = new SpeechSynthesisUtterance(t); u.lang = l === 'en' ? 'en-US' : 'it-IT'; if (v) u.voice = v; u.rate = ritmo();   // R3: una sola velocità per quiz, flashcard e lezione
+      testi.forEach(({ t, l }, k) => {
+        const v = voce(l), u = new SpeechSynthesisUtterance(t); u.lang = l === 'en' ? 'en-US' : 'it-IT'; if (v) u.voice = v; u.rate = ritmo();   // R3: una sola velocità per quiz, flashcard e lezione
         if (k === testi.length - 1) { u.onend = () => fine(); u.onerror = () => fine(); }
         if (mio === turno) speechSynthesis.speak(u);
       });
@@ -75,7 +80,7 @@ const VoceStudio = (() => {
   /** Esito dopo la risposta: giusto o no, la risposta corretta, la prima frase della spiegazione (il resto si legge a schermo). */
   function esito(ok: boolean | null, giusta: string, spieg = ''): Frase[] {
     const s = pulisci(spieg), prima = (s.match(/^.{20,}?[.!?](\s|$)/) || [s])[0].trim();
-    return [{ app: ok == null ? '' : ok ? 'Giusto.' : 'Sbagliato.' }, { app: 'La risposta è:' }, pulisci(giusta) + '.', prima];
+    return [{ app: ok == null ? '' : ok ? 'Giusto.' : 'Sbagliato.', en: ok ? 'Correct.' : ok === false ? 'Wrong.' : '' }, { app: 'La risposta è:', en: 'The answer is:' }, pulisci(giusta) + '.', prima];
   }
   return { disponibile, lingua, pulisci, dici, ferma, domanda, esito };
 })();

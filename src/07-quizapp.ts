@@ -440,6 +440,7 @@ const QuizApp = (() => {
       const ultima = cur === P.length - 1;
       s2 += '<div class="qz-nav"><button type="button" class="btn neutro" data-az="prec"' + (cur === 0 ? ' disabled' : '') + '>◀ Indietro</button><button type="button" class="btn' + (a ? '' : ' neutro') + '" data-az="avanti">' + (ultima ? 'Vedi il risultato' : a ? 'Avanti ▶' : 'Salta ▶') + '</button></div></section>';
       app.innerHTML = s2;
+      const tAsc = app.querySelector<HTMLElement>('[data-az="ascolta"]'); if (tAsc) Ascolta.tasto(tAsc);   // 154: tenuto premuto, la voce
       strumenti?.disegna();
       // R5 (16/12, scelta D4): dopo la risposta, mai in Esame (nemmeno a prova consegnata), la foto della pagina citata (quiz-foto.js)
       if (a && mq !== 'esame' && d.cit) void caricaChunk('quiz-foto.js', () => typeof QuizFoto !== 'undefined').then(() => QuizFoto.metti(app, d), () => 0);

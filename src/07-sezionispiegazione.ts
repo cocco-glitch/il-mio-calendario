@@ -35,6 +35,10 @@ const Ascolta = {
   cambia(): boolean { const s = !Ascolta.on(); localStorage.setItem('imc-ascolta', s ? '1' : ''); if (!s) Ascolta.ferma(); return s; },
   dici(f: () => Parameters<typeof VoceStudio.dici>[0]): void { if (Ascolta.on() && Ascolta.puo()) caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.dici(f())).catch(() => undefined); },
   ferma(): void { if (typeof VoceStudio !== 'undefined') VoceStudio.ferma(); },
+  /** 17/12 (154): la tendina «Voce» con «Prova» (chunk voci-locali.js), da Altro › Aspetto e dal 🔊 tenuto premuto. */
+  scegli(): void { caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali.apri(), () => avviso('Serve la rete la prima volta.')); },
+  /** ⭐ tasti multifunzione: 🔊 accende e spegne; tenuto premuto, la scelta della voce (raggiungibile anche da Altro › Aspetto). */
+  tasto: <T extends HTMLElement>(el: T): T => lungo(el, () => [{ t: 'Scegli la voce', sotto: 'e provala', ic: 'altoparlante', f: Ascolta.scegli }], 'Ascolta'),
 };
 /** U-052 I3: con le fonti arriva anche l'unica regola della mappa delle pagine (MappaLibro, chunk mappa-libro.js). */
 function caricaFontiStudio(): Promise<void> {
