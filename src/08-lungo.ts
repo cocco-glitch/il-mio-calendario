@@ -111,15 +111,17 @@ const MenuLungo = {
     // 17/12 (scheda 2026-12-17-ordine-strumenti-nel-piano.md, blocco A): ogni livello del piano AI apre per primo il suo strumento.
     // L1 prova a freddo → lezione; L2 mappa da costruire → carte; L3/L4 quiz del livello → mappa a memoria; ripasso carte → quiz → mappa.
     const L = t || !v.livelloCognitivo ? -1 : v.isRipassoFSRS ? 0 : v.livelloCognitivo, mu = L < 0 ? undefined : mappaUnita(p, v);
+    // 157 fase 4: un'unità breve fa più livelli in una sessione (L1–L4): il menu copre la fascia fino a `livelloFino`
+    const F = L > 0 ? Math.max(L, Number((v as VocePianoAI).livelloFino) || L) : L, d2 = L > 0 && L <= 2 && F >= 2;
     // 156: piano nato da G2 in su = solo lezione e quiz; mappe, flashcard e appunti restano nei loro posti (Studio, Appunti), non qui
     const solo = !!p.vincoliAI?.taglio?.strumenti, tieni = (x: VoceLungo | null) => !!x && !(solo && /^(Mappa|Costruisci|Ricostruisci|Flashcard|Appunto|Nuovo appunto)/.test(x.t));
-    return [
+    const vl = [
       L === 1 && !Freddo.rec(v.k) ? { t: 'Prova a freddo', sotto: 'prima di leggere: 5 domande, non conta', ic: 'bersaglio', f: () => void freddoPiano(p, v) } : null,
       t ? { t: 'Studia', sotto: 'le pagine di ' + et, ic: 'libri', f: () => conFontiStudio(() => FontiStudioUI.daVoce(v)) } : null,
       r && r.pagine.length && v.livelloCognitivo === 1 && !v.isRipassoFSRS && IA.unaChiave ? { t: 'Lezione con Wind', sotto: 'dopo aver letto ' + pagTesto(r.pagine[0], r.pagine[r.pagine.length - 1]), ic: 'ai', f: () => conLezione('dalPiano', p, v) } : null,
-      L === 2 && mu ? { t: mu.m ? 'Mappa dell’unità' : 'Costruisci la mappa', sotto: 'a parole tue, senza guardare il libro', ic: 'mappa', f: () => apriMappa(mu.m?.id, mu.m ? undefined : mu.o) } : null,
-      L === 2 || L === 0 ? { t: 'Flashcard', sotto: 'le carte da ripassare oggi', ic: 'carte', f: () => vaiStudio('carte') } : null,
-      { t: 'Quiz', sotto: L > 2 ? (L === 3 ? 'applicazione' : 'transfer') + ': domande di livello L' + L : et, ic: 'quiz', f: () => CreaQuiz.dalPiano(p, v) },
+      d2 && mu ? { t: mu.m ? 'Mappa dell’unità' : 'Costruisci la mappa', sotto: 'a parole tue, senza guardare il libro', ic: 'mappa', f: () => apriMappa(mu.m?.id, mu.m ? undefined : mu.o) } : null,
+      d2 || L === 0 ? { t: 'Flashcard', sotto: 'le carte da ripassare oggi', ic: 'carte', f: () => vaiStudio('carte') } : null,
+      { t: 'Quiz', sotto: F > L ? 'domande dei livelli L' + L + '–L' + F : L > 2 ? (L === 3 ? 'applicazione' : 'transfer') + ': domande di livello L' + L : et, ic: 'quiz', f: () => CreaQuiz.dalPiano(p, v) },
       (L === 0 || L > 2) && mu?.m && mu.m.nodi.length > 2 ? { t: 'Ricostruisci la mappa', sotto: 'a memoria: i vuoti vanno nel ripasso', ic: 'matita', f: () => apriMappa(mu.m!.id, { ricostruisci: true }) } : null,
       g ? { t: 'Sposta', sotto: 'a un altro giorno', ic: 'cal', f: () => apriSposta(v, g, p) } : null,
       { t: 'Avvia timer', sotto: (v.min || Timer.durate().studio) + ' min su ' + et, ic: 'cronometro',
@@ -128,6 +130,9 @@ const MenuLungo = {
       ap.length ? { t: 'Appunto: ' + (ap[0].titolo || et), ic: 'documento', f: () => apriAppunto(ap[0]) }
         : { t: 'Nuovo appunto su ' + et, ic: 'piu', f: () => apriAppunto(undefined, t ? { sub: k } : { titolo: v.t }) },
     ].filter(tieni) as VoceLungo[];
+    // al massimo 6 voci (regola ⭐): nella sessione a più livelli escono prima l'appunto, poi le flashcard (restano in Appunti e Studio)
+    for (const re of [/^(Nuovo appunto|Appunto)/, /^Flashcard$/]) if (vl.length > 6) { const i = vl.findIndex(x => re.test(x.t)); if (i >= 0) vl.splice(i, 1); }
+    return vl;
   },
   /** U-073 I4: varianti del quiz di una scheda (tocco prolungato su «Inizia il quiz» e ⋯ accanto); `prima` salva e chiude il foglio. */
   scheda(pk: PkStep, m: string, micro: string, s: SchedaS, prima: () => void): VoceLungo[] {

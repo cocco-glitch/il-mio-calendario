@@ -14,7 +14,8 @@ const Aiuti = (() => {
     { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere la lezione. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande.' },
     { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per flashcard, errori o simulazione.' },
     { id: 'oggipiega', dove: ['oggi'], sel: '.og-piega > summary', testo: 'Sotto «Adesso» tocca i titoli per aprire i riquadri. In alto trovi esami, ripassi e studio.' },
-    { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz. Se il piano è nato dal gradino 2 in su, solo lezione e quiz. Un argomento di poche pagine fa tutti i livelli in una sessione (L1–L4).' },
+    { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz. Se il piano è nato dal gradino 2 in su, solo lezione e quiz.' +
+      'Un argomento di poche pagine fa tutti i livelli in una sessione (L1–L4): il suo menu ha la mappa e il quiz di tutti i livelli.' },
     { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'In alto trovi giorni di fila, minuti degli ultimi 7 giorni e schede fatte. Tocca i titoli per i dettagli.' },
     { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» riprende il PDF. Nel ⋯ trovi indice, ricerca e OCR. Per le figure in Claude apri il PDF nella PWA con Drive collegato.' },
     { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: i quiz e i piani lo trovano già pronto. Se l’indice del PDF non si legge, uso i suoi segnalibri.' },
@@ -141,6 +142,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-18', 'Tieni premuta una sessione L1–L4 del piano: trovi la mappa da costruire e il quiz con domande di tutti i livelli.', ['pianoazioni']],
     ['2026-12-18', 'Il piano dà tempo secondo le pagine: un argomento di 1 pagina è una sessione da 30 minuti con tutti i livelli (L1–L4), non più quattro blocchi da mezz’ora.', ['pianoazioni']],
     ['2026-12-18', 'Crea piano mette in calendario le sezioni del programma nell’ordine in cui le scrivi; dentro una sezione resta l’ordine del libro.', ['paifile']],
     ['2026-12-18', 'Crea piano con l’AI: Claude controlla ogni voce del programma sulle pagine del libro e ne cita una frase; l’app la accetta solo se è davvero in quella pagina.', ['paifile']],

@@ -35,7 +35,9 @@ LIBRI = """async () => { await caricaFontiStudio();
 CREA = """async () => { await Studio.pronto();
   const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
   const U = [{ uid: 'U1', titolo: 'Potenziale di membrana', prereq: [], densita: 3, minutiBase: 120, concettiChiave: [], fileId: 'pdfG', nomeFile: 'Manuale.pdf', pagine: [1, 3] },
-    { uid: 'U2', titolo: 'Market equilibrium', prereq: [], densita: 3, minutiBase: 120, concettiChiave: [], fileId: 'pdfE2', nomeFile: 'Econ-2.pdf', pagine: [1, 2] }];
+    { uid: 'U2', titolo: 'Market equilibrium', prereq: [], densita: 3, minutiBase: 120, concettiChiave: [], fileId: 'pdfE2', nomeFile: 'Econ-2.pdf', pagine: [1, 2] },
+    { uid: 'U3', titolo: 'Pompa sodio-potassio', prereq: [], densita: 3, minutiBase: 40, concettiChiave: [], fileId: 'pdfG', nomeFile: 'Manuale.pdf', pagine: [3, 3] },
+    { uid: 'U4', titolo: 'Price elasticity', prereq: [], densita: 3, minutiBase: 40, concettiChiave: [], fileId: 'pdfE1', nomeFile: 'Econ-1.pdf', pagine: [5, 5] }];
   const v = { materiaCodice: 'C', archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: ymd(piuGiorni(oggi, 21)), livelloPartenza: 'da_zero', livelloObiettivo: 4,
     finestreSettimanali: [0, 1, 2, 3, 4, 5, 6].map(g => ({ giornoSettimana: g, oraInizio: '08:00', oraFine: '21:00' })), maxOreGiorno: 6 };
   const x = await Pianificatore.creaPiano(v, PianiAI.dipendenze({ usaAI: false, unita: U, pid: 'ai-rc', titolo: 'Piano ricetta' }));
@@ -56,7 +58,7 @@ with sync_playwright() as pw:
     pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => IN_ARTEFATTO && typeof Pianificatore !== 'undefined'")
     pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
     pg.evaluate(LIBRI)
-    ok(pg.evaluate(CREA) is True, 'piano intelligente con 2 unità: fisiologia (IT) ed economia (EN, libro in due parti)')
+    ok(pg.evaluate(CREA) is True, 'piano intelligente con 4 unità: fisiologia (IT) ed economia (EN, libro in due parti), due brevi')
 
     # ---------- A1. menu per livello ----------
     for u, nome in (('U1', 'IT fisiologia'), ('U2', 'EN economia')):
@@ -69,6 +71,16 @@ with sync_playwright() as pw:
         ok(t[0][:2] == ['Flashcard', 'Quiz'], 'A1 %s ripasso: «Flashcard», poi «Quiz» (%s)' % (nome, t[0]))
         ok(all(1 <= len(t[l]) <= 6 for l in t), 'A1 %s ogni menu ≤ 6 voci (%s)' % (nome, {l: len(t[l]) for l in t}))
         ok(not any('Ricostruisci la mappa' in t[l] for l in t), 'A1 %s senza mappa: nessun «Ricostruisci»' % nome)
+
+    # ---------- A1b. 157: unità breve = una sessione L1–L4 (IT e EN) ----------
+    for u, nome in (('U3', 'IT fisiologia'), ('U4', 'EN economia')):
+        vv = pg.evaluate("([u]) => " + P + ".giorni.flatMap(g => g.voci).filter(v => v.uid === u && !v.isRipassoFSRS).map(v => [v.livelloCognitivo, v.livelloFino || v.livelloCognitivo])", [u])
+        ok(vv == [[1, 4]], 'A1b %s unità breve: una sola sessione L1–L4 (%s)' % (nome, vv))
+        mb = pg.evaluate(MENU, [u, 1]) or []; tb = [x[0] for x in mb]
+        ok(tb[:1] == ['Prova a freddo'] and 'Costruisci la mappa' in tb, 'A1b %s L1–L4: prova a freddo in testa e la mappa da costruire (%s)' % (nome, tb))
+        q = [x[1] for x in mb if x[0] == 'Quiz']
+        ok(q == ['domande dei livelli L1–L4'], 'A1b %s L1–L4: «Quiz» di tutti i livelli della sessione (%s)' % (nome, q))
+        ok(1 <= len(tb) <= 6, 'A1b %s L1–L4: menu ≤ 6 voci (%d)' % (nome, len(tb)))
 
     # ---------- A2. mappa dell'unità ----------
     pg.evaluate("() => { vaiStudio('piano', { piano: 'ai-rc' }); }")
