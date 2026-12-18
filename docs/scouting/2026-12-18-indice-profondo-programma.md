@@ -200,7 +200,11 @@ Ogni chunk nuovo o tetto alzato per la 157 va approvato a parte.
   - `TestoPdf.chiave()`: chiave di confronto con legature ricondotte a una «f» su entrambi i lati («inflammasoma» = «infammasoma», «office» = «ofce»), parole spezzate a fine riga riunite, niente accenti. Limite noto: un composto a capo («self-\nreport») si riunisce, quindi il cercatore confronta anche senza spazi;
   - `'spazi'`, `'eol'` e `'righe'` invariati, così gli hash delle versioni non cambiano; test IT+EN nella suite (192/192).
 - **Cache per libro:** c'è già. `TestoPdf.tutte(dati, chiave, modo)` salva per chiave e per modo, quindi `'struttura'` è coperto senza codice nuovo.
-- **Rimandato, serve un ok:** segnalibri del PDF (`getOutline`) come indice di riserva. Costa circa 300–400 B gzip in `biblioteca.js`, che ha 260 B liberi su 4.096; `indice-libro.js` ne ha 6 su 3.072. Non cambia il banco: i due libri hanno un indice stampato leggibile.
+- **Segnalibri del PDF** (`9e4d8a4`, utente «approvo e procedi»): chunk `indice-segnalibri.js`, 749 B con tetto 2 KB; `biblioteca.js` arriva a 3.909/4.096 B.
+  - Si carica solo quando le pagine d'indice non danno argomenti (`Biblioteca.salvaIndice`).
+  - Stessa regola dell'indice stampato: si tengono le voci che non ne contengono altre, fino al 3° livello. Pagina stampata se c'è la mappa, altrimenti quella del PDF.
+  - Apparato escluso con 3 regole sulla struttura: voce di primo livello senza figli; titolo ripetuto 3 o più volte (Summary, Key Terms); voce senza numero quando la maggioranza è numerata.
+  - Prova: `test/indice_segnalibri.py` IT+EN, rosso → verde. Psychology 2e: 88 voci dai segnalibri = 88 dell'indice stampato, stesse pagine, 0 in più (prima delle regole sull'apparato erano 217).
 - **Test E2E** `bib_indice`, `coda_piano_indice` e `u204_versione_indice`: falliscono anche senza le modifiche in questo container (ambiente pdf.js); fa fede la CI.
 
 ## Fonti
