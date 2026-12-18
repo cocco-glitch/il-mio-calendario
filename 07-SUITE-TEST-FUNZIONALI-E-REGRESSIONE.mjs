@@ -1934,6 +1934,40 @@ t('157 fase 4: sezioni del foglio in calendario nel loro ordine, ordine del libr
   eq(P.ordinaFoglio(ui, ei.voci).map(u => u.uid), ['c', 'd', 'b', 'a'], 'IT: ordine del foglio (Operone, poi Altro che lo segue nel libro, Complemento, Fagocitosi)');
   eq(P.ordinaFoglio(ui, []).map(u => u.uid), ['a', 'b', 'c', 'd'], 'senza voci l’ordine resta quello del libro');
 });
+t('M3: la pagina dove finisce una sezione, parole col trattino, voci coordinate; EN e IT, più materie', () => {
+  const PP = sandbox.ProgrammaPiano, un = (uid, num, titolo, a, b = a) => ({ uid, num, titolo, prereq: [], densita: 1, minutiBase: 30, concettiChiave: [], fileId: 'f', pagine: [a, b] });
+  const lungo = 'This paragraph still belongs to the previous section and carries on for a good few lines before the next heading appears on the page.';
+  // EN, fisica: 2.1 continua in cima a pagina 2 (testo prima del titolo 2.2) → la pagina 2 è anche sua; a pagina 3 solo una testatina
+  const uf = [un('k', '2.1', 'Kinematics', 1), un('f', '2.2', 'Forces', 2), un('e', '2.3', 'Energy', 3)];
+  const pf = ['## 2.1 Kinematics\nPosition changes over time.', lungo + '\nVelocity is the rate of change of position.\n## 2.2 Forces\nA force changes motion.',
+    'Chapter 2 | Motion 37\n## 2.3 Energy\nEnergy is conserved.'];
+  eq(PP.allunga(uf, { f: pf }).map(u => u.pagine), [[1, 2], [2, 2], [3, 3]], 'EN fisica: la pagina dove comincia 2.2 è anche di 2.1; una testatina non basta');
+  // IT, storia: 1.2 finisce a metà di pagina 3; un titolo citato fuori dalle sue pagine (sommario) non apre la sezione
+  const ust = [un('r', '1.1', 'Il Rinascimento', 1), un('f', '1.2', 'La Riforma', 2), un('c', '1.3', 'La Controriforma', 3, 4)];
+  const pst = ['## 1.1 Il Rinascimento\nFirenze e le corti.\n## 1.3 La Controriforma',
+    '## 1.2 La Riforma\nLutero affigge le tesi.', 'Le tesi di Lutero si diffondono rapidamente grazie alla stampa a caratteri mobili e ai predicatori itineranti nelle città tedesche e svizzere.\n## 1.3 La Controriforma\nIl concilio di Trento.', 'Gesuiti.'];
+  eq(PP.allunga(ust, { f: pst }).map(u => u.pagine), [[1, 1], [2, 3], [3, 4]], 'IT storia: 1.2 continua a pagina 3; il richiamo di 1.3 a pagina 1 non conta');
+  // parole col trattino: IT biologia «intra-cellulare», EN sociologia «non-verbal»
+  const ub = [un('a', '4.1', 'Lisosomi', 1), un('b', '4.2', 'Mitocondri', 2), un('c', '4.3', 'Ribosomi', 3)];
+  const pb = ['## 4.1 Lisosomi\nLa digestione intra-cellulare avviene nei lisosomi grazie agli enzimi idrolitici.', '## 4.2 Mitocondri\nLa respirazione cellulare produce ATP.', '## 4.3 Ribosomi\nLa sintesi proteica.'];
+  const vb = PP.abbinaProgramma('- Digestione intracellulare', ub, { f: pb }).voci[0];
+  eq([vb.stato, vb.pagina, vb.unita], ['trovata', 1, ['a']], 'IT biologia: «intra-cellulare» del libro = «intracellulare» del foglio');
+  const us = [un('a', '5.1', 'Language', 1), un('b', '5.2', 'Groups', 2), un('c', '5.3', 'Status', 3)];
+  const ps = ['## 5.1 Language\nGestures and facial expressions are forms of non-verbal communication between people.', '## 5.2 Groups\nGroups shape identity.', '## 5.3 Status\nStatus is a social position.'];
+  const vs = PP.abbinaProgramma('- Nonverbal communication', us, { f: ps }).voci[0];
+  eq([vs.stato, vs.pagina, vs.unita], ['trovata', 1, ['a']], 'EN sociologia: «non-verbal» del libro = «nonverbal» del foglio');
+  // voci coordinate: due argomenti in righe lontane della stessa pagina (EN economia, IT chimica)
+  const ue = [un('a', '6.1', 'Macroeconomics', 1), un('b', '6.2', 'Trade', 2), un('c', '6.3', 'Money', 3)];
+  const pe = ['## 6.1 Macroeconomics\nInflation is a general rise in prices.\nCentral banks set interest rates.\nGovernments collect taxes.\nOutput is measured by GDP.\nUnemployment counts people looking for work.',
+    '## 6.2 Trade\nCountries exchange goods.', '## 6.3 Money\nMoney is a medium of exchange.'];
+  const ve = PP.abbinaProgramma('- Inflation and unemployment', ue, { f: pe }).voci[0];
+  eq([ve.stato, ve.pagina, ve.unita], ['trovata', 1, ['a']], 'EN economia: «A and B» in due righe lontane');
+  const uc = [un('a', '7.1', 'Redox', 1), un('b', '7.2', 'Acidi', 2), un('c', '7.3', 'Gas', 3)];
+  const pc = ['## 7.1 Redox\nNell’ossidazione una specie cede elettroni.\nIl numero di ossidazione si calcola dalla formula.\nLe pile sfruttano le reazioni spontanee.\nIl ponte salino chiude il circuito.\nNella riduzione una specie acquista elettroni.',
+    '## 7.2 Acidi\nGli acidi cedono protoni.', '## 7.3 Gas\nI gas ideali.'];
+  const vc = PP.abbinaProgramma('- Ossidazione; riduzione', uc, { f: pc }).voci[0];
+  eq([vc.stato, vc.pagina, vc.unita], ['trovata', 1, ['a']], 'IT chimica: «A; B» in due righe lontane');
+});
 await t('157 fase 3: Claude sceglie tra le pagine candidate e cita; il motore accetta solo citazioni vere; EN e IT', async () => {
   const PP = sandbox.ProgrammaPiano, un = (uid, num, titolo, a) => ({ uid, num, titolo, prereq: [], densita: 1, minutiBase: 30, concettiChiave: [], fileId: 'f', pagine: [a, a] });
   /** AI finta: per ogni voce del prompt la pagina (del PDF) e la frase decise dal test; 0 = «nessuna pagina la spiega». */

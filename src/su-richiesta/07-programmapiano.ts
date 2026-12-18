@@ -57,7 +57,8 @@ const ProgrammaPiano = (() => {
   /** Sigle (2–6 caratteri con almeno due maiuscole: HPA, IgM, CD8, ADHD) intere e marcate «#»: ridotte alla radice sparirebbero
    *  («hpa» → «hp»). Non nelle righe tutte maiuscole, dove ogni parola corta sembrerebbe una sigla. */
   const sigle = (s: string) => s === s.toUpperCase() ? [] : (s.match(/\b(?=[a-z0-9]*[A-Z][a-z0-9]*[A-Z])[A-Za-z0-9]{2,6}\b/g) || []).map(x => '#' + x.toLowerCase());
-  const tok = (s: string) => senzaAccenti(TestoPdf.chiave(s)).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !/^\d+$/.test(w) && !VUOTE.has(w)).map(radice).filter(w => w.length >= 3).concat(sigle(s));
+  /** M3 (18/12): parole unite da un trattino anche nella forma intera («intra-cellulari» = «intracellulari», «non-verbal» = «nonverbal»). */
+  const tok = (s: string) => senzaAccenti(TestoPdf.chiave(s + ' ' + (s.match(/\p{L}{2,}-\p{L}{3,}/gu) || []).join(' ').replace(/-/g, ''))).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !/^\d+$/.test(w) && !VUOTE.has(w)).map(radice).filter(w => w.length >= 3).concat(sigle(s));
   /** Ogni voce → la pagina dove ne compaiono i termini più rari (almeno il 60% del loro peso idf, contando anche la pagina dopo);
    *  a parità vince la pagina con i termini in un titolo, poi il punteggio BM25 più alto (i titoli «## » contano tre volte).
    *  Prima si cerca nel testo normale; solo se la voce non c'è, anche nelle rubriche (testo sotto un titolo ripetuto 3+ volte nel
@@ -68,7 +69,7 @@ const ProgrammaPiano = (() => {
   function cercaPagine(voci0: string[], unita: UnitaAI[], pagine: Record<string, string[]>) {
     type Riga = { t: string; w: Set<string>; h: boolean; s: string; a: boolean; p: number };
     type Pag = { f: string; p: number; r: Riga[]; tf: Map<string, number>[]; n: number; dopo?: Pag };
-    const P: Pag[] = [], df = new Map<string, number>(), volte = new Map<string, number>();
+    const P: Pag[] = [], df = new Map<string, number>(), volte = new Map<string, number>(), resto = new Map<string, number>();
     const tit = (r: string) => senzaAccenti(r).replace(/[^a-z]+/g, ' ').trim(), F = Object.keys(pagine);
     for (const f of F) for (const t of pagine[f]) for (const r of t.split('\n')) if (r.startsWith('## ')) { const k = tit(r); if (k) volte.set(k, (volte.get(k) || 0) + 1); }
     for (const f of F) {
@@ -88,6 +89,7 @@ const ProgrammaPiano = (() => {
           else a = (volte.get(tit(z.x)) || 0) >= 3;
         }
         R[z.p - 1].push({ t: z.x, w: new Set(tok(z.x)), h: z.h, s, a, p: z.p });
+        const u = !z.h && s ? diNum(s) : undefined; if (u && u.pagine![1] === z.p - 1) resto.set(u.uid, (resto.get(u.uid) || 0) + z.x.length);   // M3: allunga
       });
       R.forEach((r, i) => {
         const p = i + 1, tf = [new Map<string, number>(), new Map<string, number>()]; let n = 0;
@@ -99,13 +101,16 @@ const ProgrammaPiano = (() => {
     }
     const N = P.length || 1, lm = P.reduce((a, x) => a + x.n, 0) / N || 1;
     const idf = (k: string) => Math.log(1 + (N - (df.get(k) || 0) + 0.5) / ((df.get(k) || 0) + 0.5));
-    const vicini = (T: string[], x: Pag, l: number) => {
+    /** M3 (18/12): oppure, in una voce coordinata («A e B», «A; B», «A and B»), una parte di una sola parola presente nella pagina
+     *  («Anergia e superantigeni»: due argomenti in due righe lontane). «Immunità naturale ed acquisita» resta col controllo intero. */
+    const vicini = (T: string[], x: Pag, l: number, G: string[][]) => {
       if (T.length < 2) return true;
       const r = x.r.concat(x.dopo ? x.dopo.r : []).filter(z => l || !z.a);
-      return r.some((z, i) => T.filter(k => z.w.has(k) || !!r[i + 1] && r[i + 1].w.has(k)).length >= 2);
+      return r.some((z, i) => T.filter(k => z.w.has(k) || !!r[i + 1] && r[i + 1].w.has(k)).length >= 2)
+        || G.length > 1 && G.some(g => g.length === 1 && r.some(z => z.w.has(g[0])));
     };
     /** Pagine in ordine di copertura, poi titolo, poi BM25; solo quelle con i termini vicini, al massimo 3. */
-    const cerca = (T: string[], tot: number, l: number) => {
+    const cerca = (T: string[], tot: number, l: number, G: string[][]) => {
       const L: { q: number; h: number; s: number; x: Pag }[] = [];
       for (const x of P) {
         let q = 0, s = 0;
@@ -117,7 +122,7 @@ const ProgrammaPiano = (() => {
       }
       // vicinanza: in una voce di più termini almeno due stanno nella stessa riga o in due righe di fila (parole sparse non spiegano)
       const out: typeof L = [];
-      for (const b of L.sort((a, b) => b.q - a.q || b.h - a.h || b.s - a.s)) { if (b.q < 0.3 || out.length > 2) break; if (vicini(T, b.x, l)) out.push(b); }
+      for (const b of L.sort((a, b) => b.q - a.q || b.h - a.h || b.s - a.s)) { if (b.q < 0.3 || out.length > 2) break; if (vicini(T, b.x, l, G)) out.push(b); }
       return out;
     };
     const righe = (x: Pag, l: number) => x.r.concat(x.dopo ? x.dopo.r : []).filter(z => l || !z.a);
@@ -129,7 +134,9 @@ const ProgrammaPiano = (() => {
     };
     const cand: Pag[][] = [];
     const voci = voci0.map((voce, i): VoceProgramma => {
-      const T = Array.from(new Set(tok(voce))), tot = T.reduce((a, k) => a + idf(k), 0), c0 = T.length ? cerca(T, tot, 0) : [], c1 = T.length ? cerca(T, tot, 1) : [];
+      const T = Array.from(new Set(tok(voce))), tot = T.reduce((a, k) => a + idf(k), 0);
+      const G = voce.split(/\s+(?:e|ed|and|&)\s+|[;,/]/i).map(tok);   // parti coordinate
+      const c0 = T.length ? cerca(T, tot, 0, G) : [], c1 = T.length ? cerca(T, tot, 1, G) : [];
       const l = c0[0] && c0[0].q >= 0.6 ? 0 : 1, b = l ? c1[0] && c1[0].q >= 0.6 ? c1[0] : null : c0[0];
       cand[i] = Array.from(new Set(c0.concat(c1).map(z => z.x))).slice(0, 3);
       if (!b) return { voce, unita: [], stato: 'assente' };
@@ -141,9 +148,16 @@ const ProgrammaPiano = (() => {
     /** Testo della pagina com'è nel PDF (righe d'indice escluse) e luogo di una frase: la riga dove comincia. */
     const testo = (x: Pag) => x.r.map(z => (z.h ? '## ' : '') + z.t).join('\n');
     const luogo = (x: Pag, frase: string) => { const k = ck(frase).slice(0, 12); return unitaDi(x.f, x.r.find(z => ck(z.t).includes(k) || k.startsWith(ck(z.t).slice(0, 12))) || x.r[0]); };
-    return { voci, cand, testo, luogo };
+    return { voci, cand, testo, luogo, resto };
   }
   const ck = (s: string) => TestoPdf.chiave(s).replace(/ /g, '');
+  /** M3 (18/12): l'indice dà solo la pagina d'inizio, così un'unità finiva la pagina prima della sezione dopo. Se in quella pagina, prima
+   *  del titolo della sezione dopo, c'è ancora testo suo (≥ 120 caratteri, oltre a testatine e numeri), la pagina è anche sua: la
+   *  lezione la legge e una citazione lì cade dentro l'unità. Le sezioni si seguono coi titoli numerati di cercaPagine. */
+  const allunga = (unita: UnitaAI[], pagine: Record<string, string[]>): UnitaAI[] => {
+    const r = cercaPagine([], unita, pagine).resto;
+    return unita.map(u => (r.get(u.uid) || 0) >= 120 ? { ...u, pagine: [u.pagine![0], u.pagine![1] + 1] } : u);   // il resto c'è solo se la pagina esiste
+  };
   /** Voci → esito: tenute le unità con una pagina-prova e quelle dei capitoli citati. */
   function daVoci(testo: string, unita: UnitaAI[], voci: VoceProgramma[], vuoto: EsitoProgramma): EsitoProgramma {
     const t = new Set(voci.flatMap(v => v.unita)), cap = argomentiProgramma(testo).capitoli;
@@ -204,5 +218,5 @@ const ProgrammaPiano = (() => {
   function cercaVoci(testo: string, unita: UnitaAI[], pagine: Record<string, string[]>) {
     const s: number[] = [], r = cercaPagine(vociFoglio(testo, s), unita, pagine); r.voci.forEach((v, i) => v.sezione = s[i]); return r;
   }
-  return { argomentiProgramma, abbinaProgramma, vociFoglio, cercaVoci, daVoci, ck };
+  return { argomentiProgramma, abbinaProgramma, vociFoglio, cercaVoci, daVoci, ck, allunga };
 })();

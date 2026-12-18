@@ -944,12 +944,13 @@ const Pianificatore = (() => {
     const struttura = M ? await M.estraiStrutturaFonti(v.sorgentiDriveIds, dip.leggiFonte, dip.testoIndice, v.profonditaIndice) : '';
     // A3: programma d'esame → solo le unità in programma (0 token); con abbinamento non credibile il piano resta completo
     const conProgramma = !dip.unita && M && typeof ProgrammaPiano !== 'undefined' && v.programma && v.programma.trim() ? v.programma : '';
-    const tutte = dip.unita || unitaDaStruttura(struttura);
+    let tutte = dip.unita || unitaDaStruttura(struttura);
     // 157: con il testo delle pagine dei PDF le voci del programma si cercano dentro il libro, non solo nei titoli
     const pag: Record<string, string[]> = {};
     if (conProgramma && dip.testoPagine) for (const id of Array.from(new Set(tutte.filter(u => u.fileId && u.pagine).map(u => u.fileId!)))) {
       try { const t = await dip.testoPagine(id); if (t && t.length) pag[id] = t; } catch (e) { console.warn('[piano] testo delle pagine non letto', e); }
     }
+    const conPag = Object.keys(pag).length > 0; if (conPag) tutte = ProgrammaPiano.allunga(tutte, pag);   // M3: la pagina dove finisce la sezione
     let prog = conProgramma ? ProgrammaPiano.abbinaProgramma(conProgramma, tutte, pag) : undefined;
     const taglia = (u: UnitaAI[], e?: EsitoProgramma) => e && e.applicato ? u.filter(x => e.tenute.includes(x.uid)) : u;
     const stima = taglia(tutte, prog), qf = (u: UnitaAI) => { let t = 0; for (let l = 1; l <= 4; l++) { const x = dip.fatti && dip.fatti[u.uid + '~L' + l]; if (x) t += QUOTE[l - 1] * clamp(x.quota, 0, 1); } return t; };
@@ -959,6 +960,7 @@ const Pianificatore = (() => {
     let fatt = calcolaFattibilita(v, resta(stima), ctx);
     if (!stima.length || fatt.stato === 'critico' && !g0 || dip.soloStima) return { piano: null, fatt, segnali: seg, fonte: 'toc', chiamate: 0, tokenStimati: 0, struttura, ...(stima.length ? { scala: scala(v, resta(stima), ctx) } : {}) };
     const m = dip.unita ? { unita: dip.unita, fonte: 'toc' as const, chiamate: 0, tokenStimati: 0 } : await M!.mappaCurriculumAI(struttura, v, seg, dip.ia);
+    if (conPag) m.unita = ProgrammaPiano.allunga(m.unita, pag);
     // l'AI annota le stesse unità (concetti in più per l'abbinamento); se le ha create lei, si riabbina sulle sue
     const base = m.unita;
     if (prog && prog.applicato && m.fonte === 'ai') { const p2 = ProgrammaPiano.abbinaProgramma(conProgramma, m.unita, pag); if (p2.applicato) prog = p2; m.unita = taglia(m.unita, p2.applicato ? p2 : prog); }
