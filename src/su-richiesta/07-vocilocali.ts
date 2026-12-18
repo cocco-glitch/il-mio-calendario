@@ -1,6 +1,26 @@
 // Un solo worker e un solo buffer in riproduzione, anche cambiando scheda o voce.
 const VociLocali = (() => {
-  const chiave = 'imc-voce-locale';
+  const chiave = 'imc-voce-locale', SIS = 'imc-voce-sistema';
+  // 155 V0 (18/12): la voce del sistema si sceglie per qualità nota, non per ordine d'elenco (su iPad la prima era spesso una Eloquence).
+  // Regola sulla piattaforma, non sui contenuti: fuori Eloquence, voci «effetti» di Apple ed eSpeak del sistema (Readium,
+  // json/filters/novelty.json e veryLowQuality.json, anche coi nomi italiani); poi prima le voci del dispositivo (vanno senza rete),
+  // poi le naturali o migliorate, poi le note in ordine di qualità (Readium json/it.json, en.json). Lette il 18/12/2026.
+  // Le «effetti» e le vecchie MacinTalk si riconoscono dall'identificativo (uguale in ogni lingua), le Eloquence anche dal nome.
+  const ROBOT = /eloquence|espeak|voice\.(albert|badnews|bahh|bells|boing|bubbles|cellos|goodnews|hysterical|organ|princess|trinoids|whisper|deranged|zarvox|fred|junior|kathy|ralph)\b|^(eddy|flo|grandma|grandpa|nonna|nonno|jacques|reed|rocko|sandy|shelley)\b/i;
+  const NOTE = 'federica emma alice paola luca ava zoe allison nicky samantha joelle evan nathan tom alex serena kate daniel jamie oliver stephanie karen lee matilda moira tessa'.split(' ');
+  const robot = (v: SpeechSynthesisVoice): boolean => ROBOT.test(v.name + '|' + v.voiceURI);
+  function punti(v: SpeechSynthesisVoice): number {
+    const n = v.name.toLowerCase(), k = NOTE.indexOf(n.replace(/^microsoft /, '').split(/[ (-]/)[0]);
+    return (robot(v) ? -99 : 0) + (v.localService ? 50 : 0) + (/natural|neural|premium|enhanced|migliorat|^google/.test(n) ? 20 : 0) + (k < 0 ? 0 : 20 - k / 2) + (v.default ? 1 : 0);
+  }
+  /** Voci del sistema per una lingua, dalla migliore. */
+  const voci = (l: 'it' | 'en'): SpeechSynthesisVoice[] => typeof speechSynthesis > 'u' ? [] :
+    speechSynthesis.getVoices().filter(x => x.lang.toLowerCase().startsWith(l)).sort((a, b) => punti(b) - punti(a));
+  /** La voce per una lettura: quella scelta nella tendina se è della lingua e c'è ancora, altrimenti la migliore (Automatica). */
+  function sistema(l: 'it' | 'en'): SpeechSynthesisVoice | null {
+    const v = voci(l), s = localStorage.getItem(SIS);
+    return v.find(x => x.voiceURI === s) || v[0] || null;
+  }
   const profili: [string, string][] = [['', 'Automatica'], ['f2', 'Alba'], ['f3', 'Iris'], ['f5', 'Luce'], ['m1', 'Bruno'], ['m3', 'Elio']];
   let worker: Worker | undefined, audio: AudioBufferSourceNode | undefined, turno = 0;
   let termina: (() => void) | undefined;
@@ -46,8 +66,7 @@ const VociLocali = (() => {
                 if (data.errore) throw Error();
                 if (!data.pcm.length) return ok();
                 const buffer = c.createBuffer(1, data.pcm.length, data.hz);
-                const canale = buffer.getChannelData(0);
-                for (let i = 0; i < canale.length; i++) canale[i] = data.pcm[i] / 32768;
+                buffer.getChannelData(0).set(Float32Array.from(data.pcm as ArrayLike<number>, x => x / 32768));
                 audio = c.createBufferSource();
                 audio.buffer = buffer; audio.connect(c.destination);
                 audio.onended = () => { if (id === turno) audio = undefined; ok(); };
@@ -70,15 +89,35 @@ const VociLocali = (() => {
    *  VoceStudio.dici, la stessa strada di quiz, flashcard e lezione. */
   function apri(): void {
     const k = IN_ARTEFATTO ? 'imc-voce-claude' : chiave;
-    const scelta = selettore(IN_ARTEFATTO ? [['', 'Automatica'], ['buttery', 'Velluto'], ['airy', 'Brezza'], ['glassy', 'Cristallo'], ['rounded', 'Ambra']] : profili, localStorage.getItem(k) || '', function () {
+    const scelta = selettore(IN_ARTEFATTO ? [['', 'Automatica'], ['buttery', 'Velluto'], ['airy', 'Brezza'], ['glassy', 'Cristallo'], ['rounded', 'Ambra']] : [['', 'Automatica']], '', function () {
       ferma();
-      if (this.value) {
-        localStorage.setItem(k, this.value);
+      const v = this.value, sis = v.startsWith('s:');
+      if (sis) localStorage.setItem(SIS, v.slice(2)); else localStorage.removeItem(SIS);
+      if (v && !sis) {
+        localStorage.setItem(k, v);
         if (!IN_ARTEFATTO) void prepara().catch(() => avviso('Riprova con la rete attiva.'));
       }
       else localStorage.removeItem(k);
     });
     scelta.setAttribute('aria-label', 'Voce per Ascolta');
+    // 155 V0: nella PWA una sola tendina con Automatica, le voci del dispositivo (IT poi EN, dalla migliore, senza le robotiche) e le
+    // cinque eSpeak; sotto, quante voci il sistema dà a Safari (su iPad le «Migliorate» non arrivano: WebKit 290497). Chrome dà le voci
+    // dopo: la tendina si ridisegna a «voiceschanged».
+    const diagnosi = h('p.piccolo.tenue', null);
+    function voceSistema(): void {
+      if (IN_ARTEFATTO) return void (scelta.value = localStorage.getItem(k) || '');
+      scelta.replaceChildren(scelta.options[0]);
+      const buone = (l: 'it' | 'en') => voci(l).filter(v => !robot(v)).slice(0, 8), it = buone('it'), en = buone('en');
+      if (it.length + en.length) scelta.append(h('optgroup', { label: 'Voci del dispositivo' }, ...[...it, ...en].map(v =>
+        h('option', { value: 's:' + v.voiceURI }, v.name.replace(/^microsoft | online.*| - .*| \(.*/gi, '') + (it.includes(v) ? ' · italiano' : ' · inglese') + (v.localService ? '' : ' · in rete')))));
+      scelta.append(h('optgroup', { label: 'eSpeak, sempre senza rete' }, ...profili.slice(1).map(([v, t]) => h('option', { value: v }, t))));
+      const s = 's:' + localStorage.getItem(SIS);
+      scelta.value = localStorage.getItem(k) || ([...scelta.options].some(o => o.value === s) ? s : '');
+      const r = [...voci('it'), ...voci('en')].filter(robot).length;
+      diagnosi.textContent = `Voci del dispositivo: ${it.length} italiane, ${en.length} inglesi, ${r} robotiche escluse.`;
+    }
+    voceSistema();
+    if (!IN_ARTEFATTO && typeof speechSynthesis < 'u') speechSynthesis.onvoiceschanged = voceSistema;
     if (IN_ARTEFATTO) void claudeRuntime()?.use('tts').then(t => { if (!t) scelta.querySelectorAll('option[value]:not([value=""])').forEach(o => o.remove()); }, () => undefined);
     let inProva = false;
     const prova = h('button.btn', { type: 'button', onclick: async () => {
@@ -93,7 +132,8 @@ const VociLocali = (() => {
       corpo: h('div', null, riga('Ascolta', scelta),
         h('p.tenue', null, 'Una voce per quiz, flashcard e lezioni, uguale in ogni riga. La scelta resta su questo dispositivo.'),
         prova, h('p.piccolo.tenue', null, IN_ARTEFATTO ? 'Automatica è la voce scelta nelle impostazioni di Claude.'
-          : 'Automatica usa la voce del sistema. Le altre cinque funzionano senza rete con eSpeak NG.')) });
+          : 'Automatica sceglie la voce migliore del dispositivo per ogni lingua. Una voce scelta vale per la sua lingua.'),
+        IN_ARTEFATTO ? null : diagnosi) });
   }
-  return { speak, stop, apri, prepara };
+  return { speak, stop, apri, prepara, sistema };
 })();

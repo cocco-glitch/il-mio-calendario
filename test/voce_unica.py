@@ -80,9 +80,10 @@ with sync_playwright() as p:
     pg.evaluate("UI.altroSez = 'aspetto'; vai('altro')")
     pg.get_by_text('Scegli e prova', exact=True).first.click()
     sel = pg.get_by_label('Voce per Ascolta'); sel.wait_for(timeout=5000)
-    nomi = sel.locator('option').all_inner_texts()
-    ok(nomi == ['Automatica', 'Alba', 'Iris', 'Luce', 'Bruno', 'Elio'] and pg.get_by_text('Prova la voce', exact=True).count() == 1,
-       'D PWA: Altro › Aspetto › Voce: Automatica + 5 voci offline e «Prova la voce» (%s)' % nomi)
+    nomi = sel.locator('option').all_inner_texts()   # 155 V0: in mezzo le voci del dispositivo (Alice, Samantha), dalla migliore
+    ok(nomi == ['Automatica', 'Alice · italiano', 'Luca · italiano · in rete', 'Samantha · inglese', 'Daniel · inglese · in rete', 'Alba', 'Iris', 'Luce', 'Bruno', 'Elio']
+       and pg.get_by_text('Prova la voce', exact=True).count() == 1,
+       'D PWA: Altro › Aspetto › Voce: Automatica + voci del dispositivo + 5 voci offline e «Prova la voce» (%s)' % nomi)
     ok(pg.evaluate("document.documentElement.scrollWidth") <= 360, 'H PWA: foglio della voce a 360 px senza scorrimento laterale')
     pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)")
     pg.screenshot(path=os.path.join(QUI, 'artifacts', 'voce-unica-pwa-360.png'))

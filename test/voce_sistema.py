@@ -1,0 +1,127 @@
+"""155 V0 (18/12/2026, scheda docs/scouting/2026-12-17-voci-naturali-offline.md): la voce del sistema si sceglie per qualità nota,
+non per ordine d'elenco. Prima VoceStudio prendeva la prima voce `localService` della lingua: su iPad spesso una Eloquence
+(«Eddy», «Flo»…), la più robotica. Regola sulla piattaforma, non sui contenuti (universale): Eloquence, voci «effetti» di Apple e
+voci eSpeak del sistema scartate (filtri di Readium, json/filters/novelty.json e veryLowQuality.json, letti il 18/12); poi prima le
+voci del dispositivo (funzionano senza rete), poi quelle segnate naturali/migliorate, poi le voci note in ordine di qualità
+(Readium json/it.json, en.json). Una voce scelta nella tendina «Voce» vale per la sua lingua; se sparisce si torna ad Automatica.
+- A iPad IT: Eddy ed Flo prima nell'elenco → vince Federica (nota, del dispositivo), non Eddy.
+- B iPad EN: Albert, Eddy, Fred prima → vince Samantha; «Google US English» (in rete) non vince su una voce del dispositivo.
+- C lettura vera (VoceStudio.dici): domanda di fisiologia IT con Federica, domanda di economia EN con Samantha, una voce per lettura.
+- D voce scelta (Luca) rispettata per l'italiano; la lettura inglese usa la migliore inglese; voce scelta sparita → Automatica.
+- E desktop tipo Edge: «Microsoft Elsa Online (Natural)» in rete e «Microsoft Elsa» locale → la locale; senza voci locali → Natural.
+- F solo voci robotiche: una voce c'è comunque (meglio di nessuna).
+- G tendina (Altro › Aspetto › Voce): Automatica, gruppo «Voci del dispositivo» (IT poi EN, senza robotiche, «· in rete» se serve
+  la rete), gruppo eSpeak (5 voci); riga diagnostica con i conteggi; scegliere una voce del sistema la salva e toglie eSpeak, e viceversa.
+- H voci che arrivano dopo (Chrome: getVoices() vuoto fino a voiceschanged): la tendina si riempie.
+- I 360 px senza scorrimento laterale, nessun errore JS.
+Servizi simulati: speechSynthesis (getVoices con voci di iPad o di Edge, speak, voiceschanged)."""
+import os
+from playwright.sync_api import sync_playwright
+from comune import servi
+
+QUI = os.path.dirname(os.path.abspath(__file__))
+srv, base = servi(os.path.join(QUI, '..', 'dist'))
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+
+def v(nome, lang, uri, loc=True, dft=False):
+    return {'name': nome, 'lang': lang, 'voiceURI': uri, 'localService': loc, 'default': dft}
+IPAD = [v('Eddy (Italiano (Italia))', 'it-IT', 'com.apple.eloquence.it-IT.Eddy', dft=True), v('Flo (Italiano (Italia))', 'it-IT', 'com.apple.eloquence.it-IT.Flo'),
+        v('Luca', 'it-IT', 'com.apple.voice.compact.it-IT.Luca'), v('Federica', 'it-IT', 'com.apple.voice.compact.it-IT.Federica'),
+        v('Alice', 'it-IT', 'com.apple.voice.compact.it-IT.Alice'),
+        v('Albert', 'en-US', 'com.apple.speech.synthesis.voice.Albert'), v('Eddy (English (US))', 'en-US', 'com.apple.eloquence.en-US.Eddy'),
+        v('Fred', 'en-US', 'com.apple.speech.synthesis.voice.Fred'), v('Brutte notizie', 'en-US', 'com.apple.speech.synthesis.voice.BadNews'),
+        v('Google US English', 'en-US', 'Google US English', loc=False), v('Daniel', 'en-GB', 'com.apple.voice.compact.en-GB.Daniel'),
+        v('Samantha', 'en-US', 'com.apple.voice.compact.en-US.Samantha'), v('Thomas', 'fr-FR', 'com.apple.voice.compact.fr-FR.Thomas')]
+EDGE = [v('Microsoft Elsa Online (Natural) - Italian (Italy)', 'it-IT', 'Microsoft Elsa Online (Natural) - Italian (Italy)', loc=False),
+        v('Microsoft Elsa - Italian (Italy)', 'it-IT', 'Microsoft Elsa - Italian (Italy)'),
+        v('Microsoft Aria Online (Natural) - English (United States)', 'en-US', 'Microsoft Aria Online (Natural) - English (United States)', loc=False),
+        v('Google UK English Male', 'en-GB', 'Google UK English Male', loc=False)]
+ROBOT = [v('Eddy (Italiano (Italia))', 'it-IT', 'com.apple.eloquence.it-IT.Eddy'), v('Reed (English (US))', 'en-US', 'com.apple.eloquence.en-US.Reed')]
+
+FINTO = """voci => { window.__sis = []; window.__voci = voci;
+  class U { constructor(t) { this.text = t; this.lang = ''; this.voice = null; } }
+  const ss = new EventTarget(); Object.assign(ss, { speaking: false, cancel() {}, getVoices: () => window.__voci,
+    speak(u) { __sis.push({ t: u.text, l: u.lang, v: u.voice && u.voice.name }); setTimeout(() => u.onend && u.onend(), 0); } });
+  Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: ss });
+  window.SpeechSynthesisUtterance = U; }"""
+VS = "() => caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'))"
+SCEGLI = "l => { const x = typeof VociLocali !== 'undefined' && VociLocali.sistema ? VociLocali.sistema(l) : null; return x && x.name; }"
+LEGGI = """async ([q, o]) => { __sis.length = 0; await VoceStudio.dici(VoceStudio.domanda(q, o)); return __sis.map(x => x.v); }"""
+IT = ['Quale proteina trasporta l’ossigeno nel sangue dei mammiferi?', ['L’emoglobina', 'La mioglobina', 'Il glucosio']]
+EN = ['Which curve shifts to the right when the income of consumers rises?', ['The demand curve', 'The supply curve', 'The cost curve']]
+
+with sync_playwright() as p:
+    br = p.chromium.launch()
+    def apri(voci):
+        ctx = br.new_context(viewport={'width': 360, 'height': 780}); pg = ctx.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.add_init_script('(' + FINTO + ')(' + __import__('json').dumps(voci) + ')')
+        pg.add_init_script("localStorage.setItem('imc-onboarding-saltato', '1'); window.__mascotteAuto = true;")
+        pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar'); pg.evaluate(VS)
+        return pg, errs
+
+    pg, errs = apri(IPAD)
+    ok(pg.evaluate(SCEGLI, 'it') == 'Federica', 'A iPad IT: vince Federica, non Eddy primo in elenco (%s)' % pg.evaluate(SCEGLI, 'it'))
+    ok(pg.evaluate(SCEGLI, 'en') == 'Samantha', 'B iPad EN: vince Samantha, non Albert/Eddy/Fred né Google in rete (%s)' % pg.evaluate(SCEGLI, 'en'))
+    it, en = pg.evaluate(LEGGI, IT), pg.evaluate(LEGGI, EN)
+    ok(len(it) == 4 and set(it) == {'Federica'}, 'C lettura IT (fisiologia) tutta con Federica (%s)' % it)
+    ok(len(en) == 4 and set(en) == {'Samantha'}, 'C lettura EN (economia) tutta con Samantha (%s)' % en)
+    pg.evaluate("localStorage.setItem('imc-voce-sistema', 'com.apple.voice.compact.it-IT.Luca')")
+    it, en = pg.evaluate(LEGGI, IT), pg.evaluate(LEGGI, EN)
+    ok(set(it) == {'Luca'} and set(en) == {'Samantha'}, 'D voce scelta (Luca) per l\'italiano, la migliore inglese per l\'inglese (%s / %s)' % (set(it), set(en)))
+    pg.evaluate("localStorage.setItem('imc-voce-sistema', 'voce-sparita')")
+    ok(pg.evaluate(SCEGLI, 'it') == 'Federica', 'D voce scelta sparita → Automatica (%s)' % pg.evaluate(SCEGLI, 'it'))
+
+    # G tendina
+    pg.evaluate("localStorage.removeItem('imc-voce-sistema'); UI.altroSez = 'aspetto'; vai('altro')")
+    pg.get_by_text('Scegli e prova', exact=True).first.click()
+    sel = pg.get_by_label('Voce per Ascolta'); sel.wait_for(timeout=5000)
+    gruppi = pg.evaluate("""() => { const s = document.querySelector('select[aria-label="Voce per Ascolta"]');
+      return { primo: s.options[0].text, val: s.value, g: [...s.querySelectorAll('optgroup')].map(g => [g.label, [...g.children].map(o => o.text)]) }; }""")
+    print('   tendina:', gruppi)
+    g = gruppi['g']
+    sis = g[0][1] if g else []
+    ok(gruppi['primo'] == 'Automatica' and gruppi['val'] == '', 'G Automatica in cima e scelta (%s)' % gruppi['primo'])
+    ok(len(g) == 2 and sis[:3] == ['Federica · italiano', 'Alice · italiano', 'Luca · italiano'] and 'Samantha · inglese' in sis and 'Daniel · inglese' in sis
+       and 'Google US English · inglese · in rete' in sis and not any(x.startswith(('Eddy', 'Flo', 'Albert', 'Fred', 'Brutte', 'Thomas')) for x in sis),
+       'G gruppo «Voci del dispositivo»: IT poi EN in ordine di qualità, senza robotiche né altre lingue (%s)' % sis)
+    ok(len(g) == 2 and g[1][1] == ['Alba', 'Iris', 'Luce', 'Bruno', 'Elio'], 'G gruppo eSpeak con le 5 voci offline (%s)' % (g[1:] or ''))
+    diag = pg.locator('.foglio').get_by_text('Voci del dispositivo:')
+    t = diag.inner_text() if diag.count() else ''
+    ok('3 italiane' in t and '3 inglesi' in t and '6 robotiche escluse' in t, 'G riga diagnostica con i conteggi (%s)' % t)
+    def metti(x):
+        if pg.evaluate("x => [...document.querySelector('select[aria-label=\"Voce per Ascolta\"]').options].some(o => o.value === x)", x): sel.select_option(x)
+    metti('s:com.apple.voice.compact.it-IT.Alice')
+    ok(pg.evaluate("[localStorage.getItem('imc-voce-sistema'), localStorage.getItem('imc-voce-locale')]") == ['com.apple.voice.compact.it-IT.Alice', None],
+       'G scegliere Alice la salva come voce del sistema (%s)' % pg.evaluate("[localStorage.getItem('imc-voce-sistema'), localStorage.getItem('imc-voce-locale')]"))
+    metti('m1')
+    ok(pg.evaluate("[localStorage.getItem('imc-voce-sistema'), localStorage.getItem('imc-voce-locale')]") == [None, 'm1'], 'G scegliere Bruno (eSpeak) toglie la voce del sistema')
+    metti('')
+    ok(pg.evaluate("[localStorage.getItem('imc-voce-sistema'), localStorage.getItem('imc-voce-locale')]") == [None, None], 'G Automatica toglie entrambe')
+    ok(pg.evaluate("document.documentElement.scrollWidth") <= 360, 'I foglio della voce a 360 px senza scorrimento laterale')
+    pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)")
+    pg.screenshot(path=os.path.join(QUI, 'artifacts', 'voce-sistema-360.png'))
+    ok(not errs, 'I iPad: nessun errore JS (%s)' % errs[:2])
+
+    pg, errs = apri(EDGE)
+    ok(pg.evaluate(SCEGLI, 'it') == 'Microsoft Elsa - Italian (Italy)', 'E Edge IT: la voce del dispositivo prima di quella in rete (%s)' % pg.evaluate(SCEGLI, 'it'))
+    ok(pg.evaluate(SCEGLI, 'en') == 'Microsoft Aria Online (Natural) - English (United States)', 'E Edge EN senza voci locali: la Natural (%s)' % pg.evaluate(SCEGLI, 'en'))
+    ok(not errs, 'I Edge: nessun errore JS (%s)' % errs[:2])
+
+    pg, errs = apri(ROBOT)
+    ok(pg.evaluate(SCEGLI, 'it') == 'Eddy (Italiano (Italia))' and pg.evaluate(SCEGLI, 'en') == 'Reed (English (US))', 'F solo voci robotiche: una voce c\'è comunque')
+
+    pg, errs = apri([])
+    pg.evaluate("UI.altroSez = 'aspetto'; vai('altro')")
+    pg.get_by_text('Scegli e prova', exact=True).first.click()
+    pg.get_by_label('Voce per Ascolta').wait_for(timeout=5000)
+    pg.evaluate("v => { window.__voci = v; speechSynthesis.onvoiceschanged && speechSynthesis.onvoiceschanged(new Event('voiceschanged')); }", IPAD)
+    n = pg.evaluate("() => [...document.querySelectorAll('select[aria-label=\"Voce per Ascolta\"] optgroup')].map(g => g.children.length)")
+    ok(n[:1] == [6], 'H voci arrivate dopo (voiceschanged): la tendina si riempie (%s)' % n)
+    ok(not errs, 'I voci tardive: nessun errore JS (%s)' % errs[:2])
+    br.close()
+srv.shutdown()
+print('FALLITI: ' + str(len(err)) if err else 'TUTTO OK'); import sys; sys.exit(1 if err else 0)
