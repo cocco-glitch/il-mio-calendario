@@ -4,6 +4,8 @@ Prova nelle due build vere in Chromium a 360 px, con lo Stato vero dell'app (Ind
 - B artefatto (dist-artefatto/): all'apertura legge il ponte dal connettore e lo unisce da solo (avviso «N elementi nuovi o aggiornati»);
     un appunto modificato nell'artefatto dopo la PWA resta com'è; la lapide resta lapide.
 - C tre giri andata e ritorno (nuovo, modifica, eliminazione nella PWA; «Aggiorna dalla PWA» nell'artefatto): 0 doppioni, stessi id.
+- H (18/12) la PWA unisce i file di Claude e li elenca in `uniti` nella prima parte del ponte; l'artefatto, letta la lista, li sposta in
+    «_cestino app» con update_file (la PWA, con drive.file, non può).
 - D scheda Google Drive dell'artefatto a 360 px: tre pulsanti, nessuno fuori dalla scheda, niente scorrimento orizzontale; foto.
 - nessun errore JS nelle due build.
 Servizi simulati: Drive della PWA (collegato, sottocartella, elencaTutti, carica) sostituito sull'oggetto Drive; nell'artefatto un
@@ -37,8 +39,8 @@ DRIVE_PWA = """() => { window.__files = []; let n = 1;
 VISORE = """window.__files = __FILES__; window.__chiamate = [];
 window.claude = { use: async c => c !== 'mcp' ? null : { async callTool(server, tool, input) {
   __chiamate.push(tool);
-  if (tool === 'search_files') { const m = /title contains '([^']*)'/.exec(input.query), q = m ? m[1] : '';
-    return { payload: { files: __files.filter(f => f.name.startsWith(q)).sort((a, b) => a.modifiedTime < b.modifiedTime ? 1 : -1)
+  if (tool === 'search_files') { const m = /title contains '([^']*)'/.exec(input.query), q = m ? m[1] : '', d = /parentId = '([^']*)'/.exec(input.query);
+    return { payload: { files: __files.filter(f => f.name.startsWith(q) && (!d || f.parent === d[1])).sort((a, b) => a.modifiedTime < b.modifiedTime ? 1 : -1)
       .map(f => ({ id: f.id, title: f.name, mimeType: 'application/json', modifiedTime: f.modifiedTime, parentId: f.parent })) } }; }
   if (tool === 'download_file_content') { const f = __files.find(x => x.id === input.fileId);
     const b = new TextEncoder().encode(f.testo); let s = ''; for (const x of b) s += String.fromCharCode(x);
@@ -49,6 +51,7 @@ window.claude = { use: async c => c !== 'mcp' ? null : { async callTool(server, 
   if (tool === 'create_file' && window.__limite && JSON.stringify(input).length > __limite) { window.__rifiuti = (window.__rifiuti || 0) + 1; throw Object.assign(new Error('tool input is too large or too deeply nested'), { code: 'tool_error' }); }
   if (tool === 'create_file') { const f = { id: 'c' + __files.length, name: input.title, parent: input.parentId, testo: input.textContent, modifiedTime: new Date().toISOString() };
     __files.push(f); return { payload: { id: f.id, title: f.name } }; }   // parte 3: il connettore crea, non riscrive
+  if (tool === 'update_file' && input.parentId) { const f = __files.find(x => x.id === input.fileId); f.parent = input.parentId; return { payload: { id: f.id, parentId: f.parent } }; }   // 18/12: sposta, mai elimina
   throw Object.assign(new Error('strumento non previsto: ' + tool), { code: 'x' }); } } };"""
 SCHEDA = "() => [...document.querySelectorAll('section.card')].find(s => s.querySelector('h2')?.textContent === 'Google Drive')"
 AVVISI = "() => [...document.querySelectorAll('.avviso, [role=status], .toast')].map(x => x.textContent).join(' | ')"
@@ -185,12 +188,24 @@ with sync_playwright() as p:
     ok(cf and all(f['parent'] == 'cart-ponte' for f in cf) and 'pz-c1' in ids and 'pz-g5' in ids and LZ in ids and 'pz-1' not in ids,
        'H l\'artefatto crea claude.*.json nella cartella del ponte col connettore, solo ciò che è cambiato in Claude (%d file, %s)' % (len(cf), sorted(set(ids))[:6]))
     pwa.evaluate("(f) => { for (const x of f) if (!__files.some(y => y.name === x.name)) __files.push({ ...x, id: 'q' + __files.length }); document.querySelectorAll('.avviso, [role=status], .toast').forEach(x => x.remove()); }", cf)
-    pwa.evaluate("() => Ponte.forse(Date.now(), true)")
+    # gli avvisi uguali si sostituiscono nel DOM: si contano le chiamate ad avviso()
+    pwa.evaluate("() => { window.__dc = []; const a = window.avviso; window.avviso = (m, ...r) => { if (/^Da Claude/.test(m)) __dc.push(m); return a(m, ...r); }; window.__avH = a; }")
+    pwa.evaluate("() => Promise.all([Ponte.forse(Date.now(), true), Ponte.forse(Date.now(), true)])")   # due sync vicine: una sola unione
     pwa.wait_for_function("() => /Da Claude/.test((" + AVVISI + ")())", timeout=10000)
-    av = pwa.evaluate(AVVISI)
+    av = ' | '.join(pwa.evaluate("() => { window.avviso = __avH; return __dc; }"))
     h = pwa.evaluate("(LZ) => ({ c1: Stato.rec.get('pz-c1')?.testo, lz: Stato.rec.get(LZ)?.schermate?.length, dove: __files.filter(f => f.name.startsWith('claude.')).map(f => f.parent) })", LZ)
-    ok(h['c1'] == 'The cell cycle has four phases.' and h['lz'] == 2 and set(h['dove']) == {'cart-_cestino app'},
-       'H la PWA unisce i record di Claude (stessi id) e sposta i file in «_cestino app»: %s · %s' % (av[:90], h['dove']))
+    ok(h['c1'] == 'The cell cycle has four phases.' and h['lz'] == 2 and set(h['dove']) == {'cart-ponte'} and av.count('Da Claude') == 1 and 'Da Claude (salvati il ' in av,
+       'H la PWA unisce i record di Claude (stessi id) con un solo avviso e non tocca i file del connettore: %s · %s' % (av[:400], h["dove"]))
+    # 18/12: l'artefatto legge il ponte riscritto (con `uniti`) e sposta i suoi file in «_cestino app»
+    p1 = next(f for f in pwa.evaluate("() => __files") if f['name'] == 'dati.p1.json')
+    serie = {f['name'].split('.')[1] for f in cf}
+    ok(set(json.loads(p1['testo']).get('uniti', [])) == serie, 'H la prima parte del ponte elenca le %d serie unite' % len(serie))
+    pu = art.evaluate("""async (p1) => { const f = __files.find(x => x.name === 'dati.p1.json'); f.testo = p1.testo; f.modifiedTime = new Date(Date.now() + 9e5).toISOString();
+      __files.push({ id: 'cart-_cestino app', name: '_cestino app', parent: 'radice', testo: '', modifiedTime: '2026-11-11T01:19:57Z' });
+      await Ponte.aggiorna(true); const n = await Ponte.pulisci();
+      return { n, dove: __files.filter(x => x.name.startsWith('claude.')).map(x => x.parent), update: __chiamate.filter(t => t === 'update_file').length }; }""", p1)
+    ok(pu['n'] == len(cf) and set(pu['dove']) == {'cart-_cestino app'} and pu['update'] == len(cf),
+       'H l\'artefatto sposta in «_cestino app» i %d file uniti, con update_file (spostati %s)' % (len(cf), pu))
     pwa.evaluate("() => { window.__ia = 0; if (typeof IA !== 'undefined') { const c = IA.chiedi; IA.chiedi = (...a) => { __ia++; return c(...a); }; } }")
     pwa.evaluate("() => { void caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(() => Lezione.apri('lib-l7', [12, 13])); return 0; }")
     pwa.wait_for_function("() => /Nella fase S il DNA si replica/.test(document.body.innerText)", timeout=15000)

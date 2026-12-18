@@ -143,6 +143,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-18', 'Più invii da Claude arrivano nella PWA con un solo avviso; poi Claude sposta i file già uniti nel cestino dell’app su Drive.', ['motoreclaude']],
     ['2026-12-18', 'Nelle schede (Calendario, Studio, Tastiera · Penna nel quiz) e nella barra in basso l’evidenza scivola dalla voce di prima; gli interruttori si allungano se premi. Animazioni: Ridotte ferma tutto.', ['persgruppi']],
     ['2026-12-18', 'Con un programma d’esame, lezione e quiz di ogni sessione partono dalle pagine dove il libro spiega le tue voci, non da tutta la sezione.', ['paifile']],
     ['2026-12-18', 'Dopo Crea piano tocca «Rapporto»: ogni voce del programma è verificata (pagina e frase), da controllare o non trovata.', ['paifile']],

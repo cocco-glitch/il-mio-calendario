@@ -22,9 +22,15 @@ const codice = ['07-fontistudiodrive.ts', '07-ponte.ts', '07-riepilogo.ts'].map(
 // ---------- Drive finto, in comune: file con cartella, versione (modifiedTime) e contenuto; la ricerca per prefisso del nome come Drive v3 ----------
 let files = [], prossimo = 1, orologio = Date.parse('2026-12-15T16:00:00Z'), scaricati = 0;
 const scritto = () => new Date(orologio++).toISOString();
-let creaRifiuta = false, scopeVero = false, limiteInput = 0;   // limiteInput: il connettore vero rifiuta un input troppo grande (iPad, 17/12)   // scopeVero: la PWA (drive.file) non può modificare i file creati dal connettore di Claude
-/** Il connettore di Claude: solo create_file (parte 3). Crea, non riscrive. */
+let creaRifiuta = false, scopeVero = false, limiteInput = 0, spostaRifiuta = false;   // spostaRifiuta: update_file non concesso all'artefatto (18/12)   // limiteInput: il connettore vero rifiuta un input troppo grande (iPad, 17/12)   // scopeVero: la PWA (drive.file) non può modificare i file creati dal connettore di Claude
+/** Il connettore di Claude: create_file (parte 3, crea e non riscrive) e update_file con parentId (18/12: sposta, mai elimina). */
 const artefattoFinto = conta => ({ async strumento(nome, x) {
+  if (nome === 'update_file') {
+    conta.update = (conta.update || 0) + 1;
+    if (spostaRifiuta) throw Object.assign(new Error('Accesso a Google Drive non concesso a questa pagina'), { codice: 'not_granted' });
+    const f = files.find(y => y.id === x.fileId); vero(f && x.parentId && Object.keys(x).sort().join() === 'fileId,parentId', 'update_file: ' + JSON.stringify(x));
+    conta.spostati.push(f.name); f.parent = x.parentId; return { payload: {} };
+  }
   vero(nome === 'create_file' && x.contentMimeType === 'application/json' && x.disableConversionToGoogleType === true, 'create_file: ' + nome);
   if (creaRifiuta) throw new Error('Accesso a Google Drive non concesso a questa pagina');
   if (limiteInput && Buffer.byteLength(JSON.stringify(x)) > limiteInput) { conta.troppo = (conta.troppo || 0) + 1; throw new Error('Drive ha rifiutato la richiesta: tool input is too large or too deeply nested'); }
@@ -36,7 +42,9 @@ function driveFinto(art, conta) {
     collegato: true,
     async cerca(testo) { return files.filter(f => f.name.startsWith(testo)).sort((a, b) => (a.modifiedTime < b.modifiedTime ? 1 : -1)).map(f => ({ id: f.id, name: f.name, mimeType: f.mimeType, modifiedTime: f.modifiedTime, parents: [f.parent] })); },
     idCartella: n => 'cart-' + n,
-    async api(url, o) {   // parte 3: solo lo spostamento in «_cestino app» (PATCH addParents/removeParents)
+    async cercaCartelle(t) { return [{ id: 'cart-_cestino app x', name: '_cestino app (vecchio)' }, { id: 'cart-_cestino app', name: '_cestino app' }].filter(c => c.name.includes(t)); },
+    async api(url, o) {   // 18/12: la PWA non sposta più i file di Claude (lo fa l'artefatto): ogni chiamata qui è un errore
+      conta.api = (conta.api || 0) + 1;
       if (art) throw new Error('sola lettura');
       const f = files.find(x => 'files/' + x.id === url);
       if (scopeVero && f.altrui) { conta.rifiutati = (conta.rifiutati || 0) + 1; throw new Error('Drive 403: insufficientFilePermissions'); }
@@ -244,13 +252,16 @@ await t('C1 l\'artefatto manda solo ciò che è cambiato in Claude (1 modificato
   eq([x.formato, x.parte, x.parti, x.records.map(r => r.id).sort()], ['imc-ponte-claude-1', 0, 1, ['e1', 'l1', 'n1']]);
   eq(await a.P.versoPwa(dopo(7)), 0, 'niente di nuovo: nessun file'); eq(claudeF().length, 1);
 });
-await t('C2 la PWA unisce alla sync, lo dice coi 4 numeri e sposta i file in «_cestino app»; un secondo giro non trova nulla', async () => {
+await t('C2 la PWA unisce alla sync e lo dice coi 4 numeri; l\'artefatto, letta la lista `uniti`, sposta i file in «_cestino app»; un secondo giro non trova nulla', async () => {
   const { p, a } = await coppia();
   a.salva(rec('e1', dopo(3), { titolo: 'Lezione di fisiologia spostata alle 10' })); a.salva(rec('n1', dopo(4), { type: 'appunto', testo: 'Il nefrone filtra il plasma.' }));
   await a.P.versoPwa(dopo(6));
   await p.P.forse(dopo(12));
   eq(p.stato.get('e1').titolo, 'Lezione di fisiologia spostata alle 10'); eq(p.stato.get('n1').testo, 'Il nefrone filtra il plasma.');
   vero(p.conta.avvisi.some(m => /^Da Claude .*1 nuovo · 1 aggiornato · 0 già presenti/.test(m)), p.conta.avvisi.join(' | '));
+  eq(claudeF().map(f => f.parent), ['cart-ponte'], 'la PWA non tocca i file del connettore'); eq(p.conta.api, undefined, 'nessuna chiamata di spostamento dalla PWA');
+  eq(parte('dati.p1.json').uniti, [JSON.parse(claudeF()[0].testo).serie], 'la prima parte del ponte dice la serie unita');
+  await a.P.aggiorna(); await a.P.pulisci();
   eq(claudeF().map(f => f.parent), ['cart-_cestino app'], 'spostato, non eliminato');
   const n = p.conta.avvisi.length; await p.P.forse(dopo(30)); eq(p.conta.avvisi.length, n, 'secondo giro muto');
 });
@@ -290,7 +301,9 @@ await t('C7 ~20 MB cambiati in Claude → file ≤ 1 MB (17/12: il connettore ve
   const nomi = a.conta.create.map(x => x.replace(/^claude\.[\w-]+\./, '')), n = nomi.length;
   vero(n >= 20, 'parti: ' + n); eq(nomi, [...Array.from({ length: n - 1 }, (_, i) => 'p' + (i + 2) + '.json'), 'p1.json']);
   vero(claudeF().every(f => Buffer.byteLength(f.testo) <= 1 << 20), 'byte per parte');
-  await p.P.forse(dopo(10)); eq(molti.every(r => p.stato.get(r.id) && p.stato.get(r.id).testo === r.testo), true); eq(claudeF().filter(f => f.parent === 'cart-ponte').length, 0);
+  await p.P.forse(dopo(10)); eq(molti.every(r => p.stato.get(r.id) && p.stato.get(r.id).testo === r.testo), true);
+  eq(p.conta.avvisi.filter(m => /^Da Claude/.test(m)).length, 1, 'una serie in ' + n + ' parti: un avviso');
+  await a.P.aggiorna(); await a.P.pulisci(); eq(claudeF().filter(f => f.parent === 'cart-ponte').length, 0);
 });
 await t('C6 artefatto senza dati della PWA su Drive: niente scritto, errore spiegato; connettore che rifiuta: errore, l\'invio si ripete dopo', async () => {
   nuovoDrive(); const a = app(true); a.salva(rec('k1', dopo(1)));
@@ -353,6 +366,42 @@ await t('C11 il connettore rifiuta un input troppo grande (iPad 17/12): Claude d
     limiteInput = 100; a.salva(lungo('x', 0, 25)); let m = ''; try { await a.P.versoPwa(dopo(30)); } catch (e) { m = e.message; }
     vero(/too large/.test(m), 'sotto il minimo l\'errore resta detto: ' + m);
   } finally { limiteInput = 0; }
+});
+
+await t('C13 più invii di Claude non ancora uniti (24 nella prova dell\'iPad del 18/12): la PWA li unisce in una volta con UN avviso, e un record cambiato in due invii conta una volta col più nuovo (IT+EN, più materie)', async () => {
+  const { p, a } = await coppia();
+  const giri = [[rec('pk-ai-bio2', dopo(2), { type: 'pacchetto', titolo: 'Piano di biologia: la cellula' })],
+    [rec('dom-eco2', dopo(4), { type: 'domanda', testo: 'What shifts the demand curve?' }), rec('e1', dopo(4), { titolo: 'Fisiologia: prima versione' })],
+    [rec('lz-chim', dopo(6), { type: 'lezione', titolo: 'Legami chimici', schermate: [] }), rec('e1', dopo(6), { titolo: 'Fisiologia: versione finale' })]];
+  for (const [g, rs] of giri.entries()) { rs.forEach(r => a.salva(r)); await a.P.versoPwa(dopo(2 * g + 3)); }
+  eq(new Set(claudeF().map(f => f.name.split('.')[1])).size, 3, 'tre serie');
+  const s0 = scaricati; await Promise.all([p.P.forse(dopo(12), true), p.P.forse(dopo(12), true)]);   // due sync vicine: una sola unione
+  eq(scaricati - s0, 3, 'ogni serie scaricata una volta sola');
+  const da = p.conta.avvisi.filter(m => /^Da Claude/.test(m));
+  eq(da.length, 1, 'un avviso: ' + da.join(' | '));
+  vero(/^Da Claude \(3 invii, dal .+ al .+\): 3 nuovi · 1 aggiornato · 0 già presenti\.$/.test(da[0]), da[0]);
+  eq([p.stato.get('e1').titolo, !!p.stato.get('pk-ai-bio2'), !!p.stato.get('dom-eco2'), p.stato.get('lz-chim').type], ['Fisiologia: versione finale', true, true, 'lezione']);
+  eq(parte('dati.p1.json').uniti.length, 3, 'le tre serie nella lista per l\'artefatto');
+  await p.P.forse(dopo(30), true); eq(p.conta.avvisi.filter(m => /^Da Claude/.test(m)).length, 1, 'secondo giro muto');
+});
+await t('C14 pulizia dall\'artefatto: sposta solo le serie unite (mai una arrivata dopo), senza permesso non sposta nulla e non riprova a vuoto; la PWA dimentica le serie spostate', async () => {
+  const { p, a } = await coppia();
+  a.salva(rec('pk-ai-fis2', dopo(2), { type: 'pacchetto', titolo: 'Piano di fisica: ottica' })); await a.P.versoPwa(dopo(3));
+  await p.P.forse(dopo(12), true);                                          // unisce la prima serie e la scrive in `uniti`
+  a.salva(rec('dom-psi', dopo(14), { type: 'domanda', testo: 'Quale area è coinvolta nella memoria a breve termine?' })); await a.P.versoPwa(dopo(15));
+  const [s1, s2] = [...new Set(claudeF().map(f => f.name.split('.')[1]))].sort();
+  spostaRifiuta = true;
+  try {
+    await a.P.aggiorna(true); await a.P.pulisci(); const u = a.conta.update;
+    eq(claudeF().map(f => f.parent), ['cart-ponte', 'cart-ponte'], 'senza permesso nessuno spostamento');
+    await a.P.pulisci(); eq(a.conta.update, u, 'non riprova nella stessa sessione');
+  } finally { spostaRifiuta = false; }
+  const b = app(true); b.ls['imc-ponte-v'] = a.ls['imc-ponte-v'];          // riapertura dell'artefatto (sessione nuova, stessa memoria)
+  await b.P.aggiorna(true); await b.P.pulisci();
+  eq(claudeF().filter(f => f.parent === 'cart-ponte').map(f => f.name.split('.')[1]), [s2], 'resta solo la serie non ancora unita');
+  eq(claudeF().find(f => f.name.includes(s1)).parent, 'cart-_cestino app', 'nella cartella giusta, non in un omonimo');
+  await p.P.forse(dopo(30), true);
+  eq(JSON.parse(p.ls['imc-ponte-c']).s, [s2], 'la PWA ricorda solo ciò che è ancora nella cartella'); vero(!!p.stato.get('dom-psi'), 'e unisce la seconda');
 });
 
 console.log('\nPonte ' + ok + '/' + (ok + ko));

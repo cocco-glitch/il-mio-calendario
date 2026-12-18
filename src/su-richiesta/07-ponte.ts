@@ -5,10 +5,13 @@
 // con Stato.unisci: vince l'updatedAt più alto, quindi niente doppioni e le lapidi restano lapidi. Chunk fonti-drive.js (dopo FontiStudioDrive).
 // Parte 3 (16/12, scelta a della scheda; prova 0a: create_file dall'artefatto riuscito il 15/12): il ritorno. L'artefatto scrive nella stessa
 // cartella claude.<serie>.pN.json con i soli record cambiati in Claude (updatedAt dopo i dati della PWA letti e dopo l'ultimo invio); la PWA
-// li unisce alla sync (stesso riepilogo a 4 numeri) e li sposta in «_cestino app» (mai eliminare). Prima parte scritta per ultima, come sopra.
+// li unisce alla sync (stesso riepilogo a 4 numeri). Prima parte scritta per ultima, come sopra.
+// 18/12 (segnalazione dell'utente: 24 avvisi in fila e cartella che cresce): la PWA unisce tutte le serie nuove in una volta, con UN avviso,
+// e scrive nella prima parte del ponte quali serie ha unito (`uniti`). La PWA (drive.file) non può spostare i file del connettore: li sposta
+// in «_cestino app» l'artefatto (update_file), quando legge quella lista. Mai eliminare.
 const Ponte = (() => {
   const FORMATO = 'imc-ponte-1', OGNI = 6e5, KS = 'imc-ponte', KL = 'imc-ponte-letto';
-  type Parte = { formato: string; schemaVersion: number; serie: string; salvatoIl: string; parte: number; parti: number; da: number; records: Rec[] };
+  type Parte = { formato: string; schemaVersion: number; serie: string; salvatoIl: string; parte: number; parti: number; da: number; records: Rec[]; uniti?: string[] };
   type File = { id: string; name: string; modifiedTime?: string; parents?: string[] };
   const nome = (i: number): string => 'dati.p' + (i + 1) + '.json';
   const delPonte = (f: File): boolean => /^dati\.p\d+\.json$/.test(f.name);
@@ -36,13 +39,14 @@ const Ponte = (() => {
     }
     inCorso = true;
     try {
-      const records = Stato.esporta(), firma = await impronta(JSON.stringify(records));
+      // la lista delle serie di Claude unite entra nella firma: unite senza cambi (tutte «già presenti») vanno dette lo stesso all'artefatto
+      const records = Stato.esporta(), uniti = (leggi(KC).s || []) as string[], firma = await impronta(JSON.stringify(records) + '|' + uniti.join(','));
       if (firma === s.firma) { ricorda(KS, { ...s, t: ora }); riga(); return 'uguale'; }
       const cart = await Drive.sottocartella('ponte'), esistenti: File[] = await Drive.elencaTutti(cart);
       const parti = FontiStudioDrive.dividi(records), serie = firma.slice(0, 12) + '-' + ora.toString(36), quando = new Date(ora).toISOString();
       // prima dalla seconda parte in poi, la prima per ultima: chi legge una prima parte nuova trova le altre già scritte
       for (const i of [...parti.keys()].slice(1).concat(0)) {
-        const corpo: Parte = { formato: FORMATO, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci };
+        const corpo: Parte = { formato: FORMATO, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci, ...(i ? {} : { uniti }) };
         const f = esistenti.find(x => x.name === nome(i));
         await Drive.carica(nome(i), cart, JSON.stringify(corpo), 'application/json', f && f.id);
       }
@@ -77,7 +81,7 @@ const Ponte = (() => {
       const x = await parti(fs, p1);
       if (!x) { if (giro < 1) continue; throw Error('La PWA sta aggiornando i dati su Drive: riprova tra un minuto.'); }
       const { c: conto, n: cambiati } = await unisci(x.records);
-      ricorda(KL, { id: p1.id, m: p1.modifiedTime, quando: x.prima.salvatoIl });
+      ricorda(KL, { id: p1.id, m: p1.modifiedTime, quando: x.prima.salvatoIl }); ricorda(KP, { s: x.prima.uniti || [] }); void pulisci().catch(() => 0);
       vers = {}; for (const r of x.records) if (r && r.id) vers[r.id] = r.updatedAt || 0;
       ricorda(KV, vers);
       if (cambiati) Drive.programma();   // nell'artefatto: copia nella Nuvola di Claude
@@ -89,7 +93,7 @@ const Ponte = (() => {
   const nomeC = (serie: string, i: number): string => 'claude.' + serie + '.p' + (i + 1) + '.json';
   // 17/12 (segnalazione dell'utente: piani e quiz fatti in Claude non arrivavano): prima valeva un solo istante, l'ultima scrittura della PWA
   // letta, e ciò che era nato in Claude PRIMA di una scrittura più nuova non partiva più. Ora la versione di ogni record nei dati della PWA.
-  const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l';
+  const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l', KP = 'imc-ponte-pulisci';
   let vers: Record<string, number> | null = null, cartella = '', giaC = -1e9;
   const versioni = (): Record<string, number> | null => { const x = vers || leggi(KV) as Record<string, number>; return Object.keys(x).length ? vers = x : null; };
   /** Artefatto: i record più nuovi della loro versione nei dati della PWA (o che la PWA non ha) e cambiati dopo l'ultimo invio riuscito, in
@@ -118,25 +122,51 @@ const Ponte = (() => {
     ricorda(KB, { b: lim }); ricorda(KU, { t: ora });
     return recs.length;
   }
-  /** PWA: unisce le serie complete scritte da Claude, dalla più vecchia, e ne sposta i file in «_cestino app». Una serie a metà (Claude sta
-   *  ancora scrivendo, o si è interrotto) resta dov'è. Ritorna i record cambiati. */
-  async function daClaude(): Promise<number> {
+  /** PWA: unisce in una volta le serie complete scritte da Claude e non ancora unite (per id vince l'updatedAt più alto), con un solo avviso.
+   *  Una serie a metà (Claude sta ancora scrivendo, o si è interrotto) resta dov'è. Ricorda solo le serie ancora nella cartella: quelle che
+   *  l'artefatto ha spostato in «_cestino app» escono dalla lista. Ritorna i record cambiati. */
+  let unendo: Promise<number> | null = null;
+  function daClaude(): Promise<number> { return unendo || (unendo = unisciClaude().finally(() => { unendo = null; })); }   // una unione alla volta: due sync vicine non dicono due volte la stessa cosa
+  async function unisciClaude(): Promise<number> {
     const cart = await Drive.sottocartella('ponte'), fs: File[] = (await Drive.elencaTutti(cart)).filter(f => DI_C.test(f.name)), serie = new Map<string, File[]>();
     for (const f of fs) { const k = DI_C.exec(f.name)![1]; serie.set(k, (serie.get(k) || []).concat(f)); }
-    let n = 0; const uniti = (leggi(KC).s || []) as string[];
+    const prima = (leggi(KC).s || []) as string[], uniti = prima.filter(k => serie.has(k)), nuove: string[] = [], tutti = new Map<string, Rec>();
+    let da = '', a = '';
     for (const k of [...serie.keys()].sort()) {
       const gruppo = serie.get(k)!, p1 = gruppo.find(f => f.name === nomeC(k, 0));
       if (!p1 || uniti.includes(k)) continue;
       const x = await parti(gruppo, p1, FC, i => nomeC(k, i)).catch(() => null);   // stesso controllo delle parti della PWA
       if (!x || x.prima.serie !== k || !x.records.length) continue;
-      const { c, n: m } = await unisci(x.records); n += m;
-      if (c.nuovi + c.aggiornati + c.saltati) avviso('Da Claude' + data(x.prima.salvatoIl) + ': ' + Riepilogo.frase(c) + '.', 8000);   // anche i saltati: mai in silenzio
-      uniti.push(k); ricorda(KC, { s: uniti.slice(-500) });
-      // 17/12: la PWA (drive.file) non può spostare i file creati dal connettore di Claude: si prova, e se Drive rifiuta restano lì, già uniti
-      const cestino = Drive.idCartella('_cestino app');
-      for (const f of gruppo) await Drive.api('files/' + f.id, { method: 'PATCH', query: { addParents: cestino, removeParents: cart, fields: 'id' } }).catch(() => 0);
+      for (const r of x.records) { const m = r && tutti.get(r.id); if (r && (!m || (r.updatedAt || 0) >= (m.updatedAt || 0))) tutti.set(r.id, r); }
+      nuove.push(k); da = da || x.prima.salvatoIl; a = x.prima.salvatoIl;
     }
+    let n = 0;
+    if (nuove.length) {
+      const { c, n: m } = await unisci([...tutti.values()]); n = m;
+      const quando = nuove.length < 2 ? data(da) : ' (' + nuove.length + ' invii' + (giorno(da) && giorno(a) ? ', dal ' + giorno(da) + ' al ' + giorno(a) : '') + ')';
+      if (c.nuovi + c.aggiornati + c.saltati) avviso('Da Claude' + quando + ': ' + Riepilogo.frase(c) + '.', 8000);   // anche i saltati: mai in silenzio
+    }
+    if (nuove.length || uniti.length !== prima.length) ricorda(KC, { s: uniti.concat(nuove).slice(-500) });
     return n;
+  }
+  /** Artefatto: sposta in «_cestino app» i file delle serie che la PWA dice di aver unito (prima parte del ponte, `uniti`). Una pulizia
+   *  alla volta; senza il permesso (update_file non concesso) smette fino alla prossima apertura e lascia i file dove sono. Ritorna i file spostati. */
+  let pulendo: Promise<number> | null = null, sposta = true;
+  function pulisci(): Promise<number> {
+    return pulendo || (pulendo = (async () => {
+      const s = (leggi(KP).s || []) as string[];
+      if (!IN_ARTEFATTO || !sposta || !cartella || !s.length) return 0;
+      const fs = (await Drive.elencaTutti(cartella)).filter(f => { const m = DI_C.exec(f.name); return !!m && s.includes(m[1]); });
+      if (!fs.length) return 0;
+      const cestino = (await Drive.cercaCartelle('_cestino app')).find(c => c.name === '_cestino app');
+      if (!cestino) return 0;
+      let n = 0;
+      for (const f of fs) {
+        try { await Artefatto.strumento('update_file', { fileId: f.id, parentId: cestino.id }); n++; }
+        catch (e) { if ((e as { codice?: string })?.codice === 'not_granted') sposta = false; console.warn('[Ponte] pulizia', e); break; }
+      }
+      return n;
+    })().finally(() => { pulendo = null; }));
   }
   /** I3: gli stessi 4 numeri di «Importa backup»; solo record con id e tipo. */
   async function unisci(rs: Rec[]): Promise<{ c: ContoUnione; n: number }> {
@@ -146,7 +176,8 @@ const Ponte = (() => {
   }
   const NESSUNO = 'Nessun dato della PWA su Drive: apri l’app dal sito e collega Drive, poi riprova.';
   const guasto = (tocco: boolean, e: unknown): void => { if (tocco) avviso(String((e as Error)?.message || e).slice(0, 200), 8000); else console.warn('[Ponte]', e); };
-  const data = (iso: string): string => { const d = new Date(iso); return isNaN(+d) ? '' : ' (salvati il ' + d.toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) + ')'; };
+  const giorno = (iso: string): string => { const d = new Date(iso); return isNaN(+d) ? '' : d.toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }); };
+  const data = (iso: string): string => giorno(iso) ? ' (salvati il ' + giorno(iso) + ')' : '';
   /** «Aggiorna dalla PWA» e apertura dell'artefatto: l'esito a parole; all'apertura solo se è arrivato qualcosa o se c'è un guasto vero. */
   async function daPwa(tocco: boolean): Promise<void> {
     try {
@@ -172,5 +203,5 @@ const Ponte = (() => {
     if (!ogni) { ogni = setInterval(() => verso(false), OGNI) as unknown as number; addEventListener('visibilitychange', () => { if (document.hidden) verso(false); }); }
   }
 
-  return { forse, aggiorna, daPwa, versoPwa, daClaude, esito };
+  return { forse, aggiorna, daPwa, versoPwa, daClaude, pulisci, esito };
 })();
