@@ -179,6 +179,22 @@ Ogni chunk nuovo o tetto alzato per la 157 va approvato a parte.
   - **D3. Pagine stampate non agganciate al PDF** (`mappa` nulla, scarto 0) quando il libro non parte da pagina 1. Qui inizia a 261, ma succede con qualsiasi volume diviso in parti. Il numero di pagina c'è nell'intestazione corrente («Capitolo 9. Il complemento 261»).
 - **Prossimo:** fase 1 (indice profondo: D2, D3, segnalibri, intestazioni correnti, titoli del corpo), poi fase 2 (abbinamento sulle pagine: D1).
 
+## Fase 1: avanzamento (18/12)
+- **D2 corretto** (`eb7bacc`): `Pianificatore.righeIndice` accorcia i puntini di guida prima del limite di 160 caratteri. Patologia: indice da 60 a 406 voci. Test IT+EN nella suite (190/190).
+- **D3 corretto** (`eb7bacc`):
+  - `MappaPagine.daStampati` accetta scarti negativi; a parità di voti vince il più piccolo in valore assoluto;
+  - la misura legge le righe per altezza (`'righe'`);
+  - la prima e l'ultima riga della pagina valgono fino a 120 caratteri, per le testatine con il titolo del libro.
+  - Patologia: scarto −248, cioè p. 261 = pagina 13 del PDF. Test in `contratto.mjs` (71/71).
+- **Banco dopo D2–D3:** Patologia M1 da 6 a 3 sezioni ❌, voci coperte da 2/23 a 11/23; Psicologia invariata.
+- **D4 trovato** (va alla fase 2): il wizard passa a `creaPiano` l'indice con le **pagine stampate** (`testoIndiceLibro`) e non sa dove finisce il PDF. Così le voci di capitoli che il PDF non contiene (Patologia 17, 25, 35…) entrano nel piano: 41 falsi positivi su 62 unità.
+- **Da fare nella fase 1:**
+  - segnalibri del PDF (`getOutline`);
+  - titoli del corpo per dimensione del carattere;
+  - testo doppio dei finti grassetti («D D ESTINO ESTINO»): va tolto prima di cercare nelle pagine;
+  - legature perse («infammasoma»).
+- **Test E2E** `bib_indice`, `coda_piano_indice` e `u204_versione_indice`: falliscono anche senza le modifiche in questo container (ambiente pdf.js); fa fede la CI.
+
 ## Fonti
 *Ultima informazione certa: preprint arXiv 2026 e recensioni StudyFetch di novembre 2026.*
 - NotebookLM FAQ — https://support.google.com/notebooklm/answer/16269187 · grounding e allucinazioni — https://zenodo.org/records/18043672
