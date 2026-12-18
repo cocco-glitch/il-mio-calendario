@@ -137,7 +137,7 @@ const PianiAI = (() => {
     const nas = Studio.nascosto(p.id), cop = p.avvisiCopertura && p.avvisiCopertura.length ? p.avvisiCopertura.length : 0;
     return [
         cop ? { testo: '🕳 ' + cop + ' avvisi di copertura', azione: () => adatta(A => A.copertura(p)) } : null,
-        p.programma && p.programma.applicato ? { testo: '📋 Programma d’esame', azione: () => adatta(A => A.programma(p)) } : null,
+        p.programma && p.programma.applicato ? { testo: '📋 Programma d’esame', azione: () => programma(p) } : null,
         { testo: nas ? '▶ Riprendi il piano' : '⏸ Pausa del piano', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } },
         // B (17/12): il gradino con cui è nato il piano, cosa toglie e «Cambia gradino» (piano-crea.js)
         p.gradino ? { testo: '🪜 Gradino ' + p.gradino.g + ': cosa è tolto', azione: () => adatta(A => void caricaChunk('piano-crea.js', () => typeof PianoCrea !== 'undefined').then(() => PianoCrea.gradino(p, A))) } : null,
@@ -158,5 +158,16 @@ const PianiAI = (() => {
     return { el, limite: () => oltre() && c.checked ? alle.value : undefined, accendi: () => { c.checked = true; agg(); } };
   }
 
-  return { apri, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera, titolo, migraTitoli };
+  /** 157 allineamento 3: la finestra «Programma d’esame» (dal piano e dall’avviso di Crea piano) con il rapporto voce per voce:
+   *  verificata (pagina e frase citata), da controllare (trovata dall’app, non da Claude), non trovata. Prima stava in AdattaPiano. */
+  function programma(p: PkPianoAI): void {
+    const g = p.programma; if (!g) return;
+    const v = g.voci || [], n = (s: string) => v.filter(x => x.stato === s).length, a = n('assente');
+    void chiedi('Programma d’esame', [{ testo: 'Ho capito', valore: 'ok' }], (v.length ? n('verificata') + ' verificate, ' + n('trovata') + ' da controllare, ' + a + ' non trovat' + (a === 1 ? 'a' : 'e') + '\n'
+      + v.map(x => '• ' + x.voce + ': ' + (x.stato === 'assente' ? 'non trovata nel libro' : (x.stato === 'verificata' ? 'verificata' : 'da controllare') + ', p. ' + x.pagina + (x.citazione ? ' «' + x.citazione.slice(0, 90) + '»' : ''))).join('\n') + '\n' : '')
+      + 'In programma: ' + g.tenute.length + ' unità.' + (g.escluse.length ? '\nFuori programma (non pianificate): ' + g.escluse.join(' · ') : '')
+      + (!v.length && g.nonTrovati.length ? '\nArgomenti senza voce nell’indice (da studiare a parte): ' + g.nonTrovati.join(' · ') : ''));
+  }
+
+  return { apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera, titolo, migraTitoli };
 })();

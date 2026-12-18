@@ -118,7 +118,9 @@ with sync_playwright() as p:
     n0 = pg.evaluate("document.querySelectorAll('.masc-msg.lei').length")
     pg.get_by_label('Messaggio per la mascotte').fill('cosa c\'è di nuovo?'); pg.keyboard.press('Enter'); pg.wait_for_function("n => document.querySelectorAll('.masc-msg.lei').length > n", arg=n0)
     nov = pg.evaluate("[...document.querySelectorAll('.masc-msg.lei')].pop().textContent")
-    ok('novità' in nov.lower() and nov.find('Prepara la giornata') >= 0, 'senza chiave: «cosa c\'è di nuovo?» elenca le novità (%s)' % nov[:90])
+    # 18/12: si controlla la riga più nuova di NOVITA e il suo posto, non una riga fissa (con 12 righe mostrate, una riga vecchia esce)
+    n1, n2 = pg.evaluate("[Aiuti.NOVITA[0][1].slice(0, 40), Aiuti.NOVITA[1][1].slice(0, 40)]")
+    ok('novità' in nov.lower() and 0 <= nov.find(n1) < nov.find(n2), 'senza chiave: «cosa c\'è di nuovo?» elenca le novità, la più nuova in testa (%s)' % nov[:90])
     # microfono: in Chromium di prova il riconoscimento non c'è → avviso
     # browser senza riconoscimento vocale (lo si toglie anche se Chromium lo avesse): avviso chiaro, niente errori
     pg.evaluate("() => { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; }")

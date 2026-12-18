@@ -354,7 +354,8 @@ const PianoCrea = (() => {
     const lett = typeof MappaPiano !== 'undefined' ? descriviLetture(MappaPiano.letture()) : '';
     const testoProg = (pg ? ' · programma: ' + (pg.applicato ? pg.escluse.length + ' unità fuori programma' : pg.motivo) : '') + (lett ? ' · ' + lett : '');
     avviso('Piano creato (' + p.statoFattibilita + gr(p) + (p.nota ? ' · ' + p.nota.slice(0, 200) : '') + ', fonte ' + (r.fonte === 'ai' ? 'AI · ' + r.chiamate + (r.chiamate > 1 ? ' chiamate' : ' chiamata') : 'indice locale · 0 token') + ')' + (r.segnali.attiva ? ' · +20% per le ipercorrezioni' : '') + (r.errore ? ' · AI non usata (' + IA.leggibile(r.errore) + '): piano dall’indice locale' : '')
-      + (p.vincoliAI.personalizzata ? ' · Personalizzata, parametri L' : ' · L') + (p.livelloIntensita || '?') + (p.avvisiBio ? ' · ' + p.avvisiBio.join(' ') : '') + testoProg, lett ? 14000 : 9000);
+      + (p.vincoliAI.personalizzata ? ' · Personalizzata, parametri L' : ' · L') + (p.livelloIntensita || '?') + (p.avvisiBio ? ' · ' + p.avvisiBio.join(' ') : '') + testoProg, lett ? 14000 : 9000, undefined,
+      pg?.voci?.length ? [{ testo: 'Rapporto', fn: () => PianiAI.programma(p) }] : undefined);   // 157 allineamento 3
   }
 
   return { apri, critico, gradino };

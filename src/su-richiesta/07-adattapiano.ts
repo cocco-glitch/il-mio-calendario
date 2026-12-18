@@ -184,18 +184,12 @@ const AdattaPiano = (() => {
         h('button.btn.neutro', { onclick: () => chiudiCon(false) }, 'Non ancora'))) });
   }
 
-  /** Avvisi di copertura e programma d'esame del piano (spostati qui da PianiAI.bottoni). */
+  /** Avviso di copertura del piano (spostato qui da PianiAI.bottoni); il programma d’esame è in PianiAI.programma (157). */
   const copertura = (p: PkPianoAI) => { void chiedi('Copertura del piano', [{ testo: 'Ho capito', valore: 'ok' }], (p.avvisiCopertura || []).join('\n')); };
-  function programma(p: PkPianoAI): void {
-    const g = p.programma; if (!g) return;
-    void chiedi('Programma d’esame', [{ testo: 'Ho capito', valore: 'ok' }], 'In programma: ' + g.tenute.length + ' unità.'
-      + (g.escluse.length ? '\nFuori programma (non pianificate): ' + g.escluse.join(' · ') : '')
-      + (g.nonTrovati.length ? '\nArgomenti senza voce nell’indice (da studiare a parte): ' + g.nonTrovati.join(' · ') : ''));
-  }
 
   async function elimina(p: PkPianoAI): Promise<void> {
     if (await chiedi('Eliminare «' + p.titolo + '»?', [{ testo: 'Elimina il piano', valore: 'si', pericolo: true }], 'Le schede fatte e i punteggi restano: sparisce solo questo piano intelligente.') === 'si') { Stato.elimina('pk-' + p.id); disegna(); }
   }
 
-  return { stato, minuti: () => usoPronto().then(minutiPerVoce), ricalcola, modifica, dopoTimer, livelloPerOre, copertura, programma, elimina, configPer, guardia, conAvvisi, PERS_VOCE };
+  return { stato, minuti: () => usoPronto().then(minutiPerVoce), ricalcola, modifica, dopoTimer, livelloPerOre, copertura, elimina, configPer, guardia, conAvvisi, PERS_VOCE };
 })();
