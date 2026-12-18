@@ -74,6 +74,13 @@ function transizione(verso: Scheda, fai: () => void): void {
   const t = d.startViewTransition(fai) as { finished?: Promise<unknown>; ready?: Promise<unknown>; updateCallbackDone?: Promise<unknown>; skipTransition?(): void };
   // v0.80.1: su WebKit una transizione interrotta da un'altra rifiuta ready con AbortError e finiva nel registro come errore non gestito
   if (t) for (const p of [t.ready, t.updateCallbackDone]) if (p) p.catch(() => undefined);
+  // 144 allineamento 3: la bolla della barra scivola solo con transform; le voci hanno larghezze diverse, quindi la larghezza diventa uno scaleX
+  if (t && t.ready) t.ready.then(() => {
+    const a = r.getAnimations({ subtree: true }).find(x => (x.effect as KeyframeEffect | null)?.pseudoElement === '::view-transition-group(tab-bolla)'), e = a?.effect as KeyframeEffect | undefined, k = e?.getKeyframes();
+    if (!e || !k || k.length < 2) return;
+    const w0 = parseFloat(String(k[0].width)), w1 = parseFloat(String(k[k.length - 1].width)), s = w0 > 0 && w1 > 0 ? ' scaleX(' + w0 / w1 + ')' : '';
+    e.setKeyframes([{ transform: k[0].transform + s, easing: k[0].easing }, { transform: k[k.length - 1].transform }]);
+  }, () => undefined);
   const via = () => { delete r.dataset.vt; };
   setTimeout(() => { try { if (t.skipTransition) t.skipTransition(); } catch (_) { /* finita */ } }, 1500);
   if (t && t.finished) t.finished.then(via, via); else via();
@@ -209,6 +216,7 @@ function disegna(): void {
   const nav = h('nav.tabbar', { 'aria-label': 'Sezioni' }, schede.filter(([s]) => s === 'oggi' || s === 'altro' || !nascoste.includes(s)).map(([s, t, ic]) => {
     const att = UI.scheda === s || (s === 'altro' && inAltro);
     return lungo(h('button' + (att ? '.attivo' : ''), { onclick: () => transizione(s, () => { if (s === 'studio') UI.studioSub = null; if (s === 'altro') UI.altroSez = null; vai(s); }), 'aria-current': att ? 'page' : null, 'aria-label': s === 'altro' && Aggiornamento.pronto() ? 'Altro · aggiornamento pronto' : null },
+      att ? h('span.tab-bolla', { 'aria-hidden': 'true' }) : null,   // 144 allineamento 3: la bolla (Vetro, telefono) scivola con la View Transition, nome «tab-bolla»
       h('span.tab-ico', null, icona(ic), s === 'altro' && daFare ? h('span.badge', null, String(daFare)) : s === 'altro' && Aggiornamento.pronto() ? h('span.punto-agg', { title: 'Aggiornamento pronto' }) : null),
       h('span.tab-eti', null, t)), () => MenuLungo.sezione(s), t);
   }));

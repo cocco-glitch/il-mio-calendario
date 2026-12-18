@@ -181,11 +181,43 @@ with sync_playwright() as p:
     aspetta(pg, "() => !document.querySelector('.seg-pill')")
     pg.keyboard.press('Escape'); pg.evaluate("() => { localStorage.removeItem('imc-nota-modo'); document.querySelectorAll('dialog[open]').forEach(d => d.close()); vai('oggi'); }")
 
+    # --- J. (allineamento 3) bolla della barra delle sezioni (Vetro, telefono): scivola con la View Transition del cambio di sezione ---
+    pg.evaluate("() => vai('oggi')"); pg.wait_for_selector('.tabbar button.attivo')
+    vetro = pg.evaluate("() => document.documentElement.dataset.vetro")
+    r = pg.evaluate("""async () => {
+      const b = [...document.querySelectorAll('.tabbar button')].find(x => x.textContent.trim() === 'Calendario'); b.click();
+      let a = null;
+      for (let i = 0; i < 30 && !a; i++) { await new Promise(r => requestAnimationFrame(r)); a = document.documentElement.getAnimations({ subtree: true }).find(x => x.effect && x.effect.pseudoElement === '::view-transition-group(tab-bolla)'); }
+      if (!a) return { gruppo: false };
+      await new Promise(r => requestAnimationFrame(r));   // i fotogrammi si riscrivono quando la transizione è pronta
+      const kf = a.effect.getKeyframes(), props = [...new Set(kf.flatMap(k => Object.keys(k).filter(x => !['offset', 'computedOffset', 'easing', 'composite'].includes(x))))];
+      a.pause(); a.currentTime = a.effect.getTiming().duration / 2; window.__p144 = a;   // a metà, per la foto
+      return { gruppo: true, durata: a.effect.getTiming().duration, cambia: props.filter(p => new Set(kf.map(k => k[p])).size > 1),
+        doppia: [...document.querySelectorAll('.tabbar .tab-bolla')].reduce((n, x) => n + x.getAnimations().length, 0) };
+    }""")
+    ok(vetro == 'si', 'J: la prova gira con Vetro attivo (%s)' % vetro)
+    ok(r['gruppo'], 'J: Oggi → Calendario: la bolla ha il suo gruppo nella View Transition (%s)' % r)
+    if r['gruppo']:
+        ok(0 < r['durata'] <= 300, 'J: durata ≤ 300 ms (%s)' % r['durata'])
+        ok(r['cambia'] == ['transform'], 'J: cambia solo transform: la larghezza diversa delle voci diventa scaleX (%s)' % r['cambia'])
+        ok(r['doppia'] == 0, 'J: durante lo scivolo la bolla nuova non rifà anche la vecchia comparsa «pillola» (%d)' % r['doppia'])
+        pg.screenshot(path='test/artifacts/p144-tabbar-scivolo-360.png')
+        pg.evaluate("async () => { const a = window.__p144; a.play(); await a.finished.catch(() => 0); for (let i = 0; i < 3; i++) await new Promise(r => requestAnimationFrame(r)); }")
+    aspetta(pg, "() => !document.documentElement.dataset.vt")
+    fine = pg.evaluate("() => ({ n: document.querySelectorAll('.tabbar .tab-bolla').length, dentro: !!document.querySelector('.tabbar button.attivo .tab-bolla'), att: document.querySelector('.tabbar button.attivo').textContent.trim() })")
+    ok(fine['n'] == 1 and fine['dentro'] and fine['att'] == 'Calendario', 'J: a fine scivolo una sola bolla, dentro Calendario (%s)' % fine)
+    pg.screenshot(path='test/artifacts/p144-tabbar-360.png')
+
     # --- F. movimento spento: nessuno scivolo ---
     pg.evaluate("() => { document.documentElement.dataset.animazioni = 'no'; vai('cal', 'giorno', oggi()); }")
     pg.wait_for_selector('.cal-barra .segmenti button.attivo')
     r = pg.evaluate(SCIVOLA, ['.cal-barra .segmenti', 'Settimana'])
     ok(not r['pillola'] and r['nuova'] == 'Settimana', 'F: con Animazioni: Ridotte la voce cambia senza scivolo (%s)' % r)
+    r = pg.evaluate("""async () => { [...document.querySelectorAll('.tabbar button')].find(x => x.textContent.trim() === 'Studio').click(); await new Promise(r => requestAnimationFrame(r));
+      return { vt: document.documentElement.getAnimations({ subtree: true }).some(x => x.effect && x.effect.pseudoElement === '::view-transition-group(tab-bolla)'),
+        dentro: !!document.querySelector('.tabbar button.attivo .tab-bolla'), att: document.querySelector('.tabbar button.attivo').textContent.trim() }; }""")
+    ok(not r['vt'] and r['dentro'] and r['att'] == 'Studio', 'F: con Animazioni: Ridotte la bolla passa a Studio senza scivolo (%s)' % r)
+    pg.evaluate("() => vai('cal', 'settimana', oggi())"); pg.wait_for_selector('.cal-barra .segmenti button.attivo')
     pg.evaluate("() => { document.documentElement.dataset.animazioni = 'si'; }")
     pg.emulate_media(reduced_motion='reduce')
     r = pg.evaluate(SCIVOLA, ['.cal-barra .segmenti', 'Giorno'])

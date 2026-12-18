@@ -636,7 +636,7 @@ canvas.festa { position: fixed; inset: 0; pointer-events: none; z-index: var(--z
       background: var(--vetro); -webkit-backdrop-filter: var(--vetro-blur); backdrop-filter: var(--vetro-blur); box-shadow: var(--vetro-ombra);
     }
     :root[data-vetro="si"] .tabbar button { height: calc(var(--tab-h) - 2px); border-radius: var(--r-l); position: relative; transition: color var(--mv-breve); }
-    :root[data-vetro="si"] .tabbar button.attivo::before { content: ''; position: absolute; inset: 5px 3px; border-radius: var(--r-l); background: color-mix(in srgb, var(--accento) 15%, transparent); z-index: -1; animation: pillola var(--mv-medio) var(--molla); }
+    :root[data-vetro="si"] .tabbar .tab-bolla { display: block; position: absolute; inset: 5px 3px; border-radius: var(--r-l); background: color-mix(in srgb, var(--accento) 15%, transparent); z-index: -1; animation: pillola var(--mv-medio) var(--molla); view-transition-name: tab-bolla; }
     :root[data-vetro="si"] main { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 10px); }
     :root[data-vetro="si"] .fab { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 22px); }
   }
@@ -909,6 +909,11 @@ main { view-transition-name: pagina; }
 .btn, .chip, .piu-testa, .tabbar button, .btn-testo { position: relative; isolation: isolate; }
 .btn, .chip, .piu-testa, .fab { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-old(pagina), ::view-transition-new(pagina) { animation: none; } }
+/* 18/12 (144, allineamento 3): la bolla della barra delle sezioni (Vetro, telefono) scivola dalla sezione di prima dentro la View Transition
+   del cambio di sezione (09-main.ts, transizione): stessa misura per ogni voce, quindi cambia solo transform. Senza transizione nasce sul posto. */
+.tab-bolla { display: none; }
+:root[data-vt] .tabbar .tab-bolla { animation: none; }   /* dopo la regola della bolla e più specifica: niente doppia comparsa */
+::view-transition-group(tab-bolla) { animation-duration: var(--mv-medio); animation-timing-function: var(--curva); transform-origin: 0 0; }   /* scaleX dal bordo sinistro (09-main.ts) */
 :root[data-animazioni="no"] *, :root[data-animazioni="no"] *::before { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { button:active, .tessera:active { transform: none !important; } }
 .piu-testa { background: var(--accento); color: var(--su-accento); border-radius: 50%; width: 40px; height: 40px; margin-left: 4px; }
