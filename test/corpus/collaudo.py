@@ -15,7 +15,7 @@ Regole (id stabili, usati nei rapporti e nelle mutazioni):
   I1 indice non vuoto e denso (≥ 1 argomento ogni 30 pagine)   I2 pagine dell'indice in ordine (mai indietro)
   I3 nessun argomento mancante o doppio                          I4 nessun argomento oltre la fine del PDF
   P0 piano creato, oppure «critico» dichiarato con ore necessarie > disponibili
-  P1 ogni unità ha tutti i livelli fino all'obiettivo, o il piano lo dichiara (nota «Piano parziale»; senza L1 → critico)
+  P1 ogni unità ha tutti i livelli fino all'obiettivo (una sessione L1–L4 li conta tutti), o il piano lo dichiara (nota «Piano parziale»; senza L1 → critico)
   P9 stima e piano concordano: fattibilità «ottimale» → il piano non esce «critico» (unità mai iniziate)
                                                                  P2 nessuna sessione nel passato (oggi: non prima di adesso)
   P3 nessun giorno oltre le ore massime                          P4 sessioni dentro le finestre del giorno
@@ -96,7 +96,7 @@ REGOLE = """([pid, par, oggiK, adesso]) => {
   const p = Studio.pkPiani().find(x => x.id === pid), cap = par.ore * 60, fin = {}, ko = {};
   const add = (r, x) => (ko[r] = ko[r] || []).push(x);
   for (const f of par.finestre) fin[f.giornoSettimana] = [+f.oraInizio.slice(0, 2) * 60, +f.oraFine.slice(0, 2) * 60];
-  const minDi = s => +s.slice(0, 2) * 60 + +s.slice(3, 5), adessoM = minDi(adesso), perGiorno = {}, primoL = {}, ultimoL = {}, livelli = {};
+  const minDi = s => +s.slice(0, 2) * 60 + +s.slice(3, 5), adessoM = minDi(adesso), perGiorno = {}, primoL = {}, ultimoL = {}, livelli = {}, sess = {};
   for (const g of p.giorni) for (const v of g.voci) {
     if (v.speciale || !v.min) continue;
     const d = Studio.dataVoce(v, g, pid), s = v.ora ? minDi(v.ora) : null;
@@ -105,8 +105,13 @@ REGOLE = """([pid, par, oggiK, adesso]) => {
     if (d > p.vincoliAI.dataTarget) add('P7', d);
     if (s != null && !v.isBuffer) { const w = fin[daYmd(d).getDay()]; if (!w || s < w[0] || s + v.min > w[1]) add('P4', d + ' ' + v.ora + '+' + v.min); }
     if (v.livelloCognitivo && !v.isRipassoFSRS) {
-      const c = v.uid + '~L' + v.livelloCognitivo; (livelli[v.uid] = livelli[v.uid] || new Set()).add(v.livelloCognitivo);
-      const t = d + ' ' + (v.ora || '99:99'); if (!primoL[c] || t < primoL[c]) primoL[c] = t; if (!ultimoL[c] || t > ultimoL[c]) ultimoL[c] = t;   // data e ora: anche nello stesso giorno
+      // 157 fase 4: una sessione delle unità brevi copre la fascia L(livelloCognitivo)–L(livelloFino)
+      const t = d + ' ' + (v.ora || '99:99'), fino = Math.max(v.livelloCognitivo, +v.livelloFino || 0);
+      (sess[v.uid] = sess[v.uid] || []).push([t, v.livelloCognitivo, fino]);
+      for (let l = v.livelloCognitivo; l <= fino; l++) {
+        const c = v.uid + '~L' + l; (livelli[v.uid] = livelli[v.uid] || new Set()).add(l);
+        if (!primoL[c] || t < primoL[c]) primoL[c] = t; if (!ultimoL[c] || t > ultimoL[c]) ultimoL[c] = t;   // data e ora: anche nello stesso giorno
+      }
     }
   }
   for (const [d, xs] of Object.entries(perGiorno)) {
@@ -121,7 +126,13 @@ REGOLE = """([pid, par, oggiK, adesso]) => {
       const detto = (p.nota || '').indexOf(x.titolo + ' · ') >= 0 && (l > 1 || p.statoFattibilita === 'critico');
       add(detto ? 'P1d' : 'P1', i + ' L' + l);
     }
-    for (let l = 1; l < par.livello; l++) { const a = ultimoL[x.uid + '~L' + l], b = primoL[x.uid + '~L' + (l + 1)]; if (a && b && a > b) add('P6', i + ' L' + l); }
+    // P6 sulle fasce [da, fino] in ordine di tempo: né l'inizio né la fine della fascia tornano indietro. Con sessioni di un livello
+    // equivale a «l'ultimo L(n) prima del primo L(n+1)»; le parti 1/2, 2/2 di una sessione L1–L4 hanno la stessa fascia e non scattano.
+    let maxDa = 0, maxFino = 0;
+    for (const [, da, fino] of (sess[x.uid] || []).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1] || a[2] - b[2])) {
+      if (da < maxDa || fino < maxFino) add('P6', i + ' L' + da + (fino > da ? '–L' + fino : ''));
+      maxDa = Math.max(maxDa, da); maxFino = Math.max(maxFino, fino);
+    }
     for (const q of x.prereq || []) { const a = primoL[q + '~L1'], b = primoL[x.uid + '~L1']; if (a && b && a > b) add('P6', i + ' prereq'); }
     const prima = i && primoL[u[i - 1].uid + '~L1'], ora = primoL[x.uid + '~L1']; if (prima && ora && ora < prima) add('P8', i);
   });
@@ -177,7 +188,10 @@ MUTA = """([pid, par, oggiK, nome]) => {
   if (nome === 'P3') v.min += par.ore * 60;
   if (nome === 'P4') v.ora = '03:00';
   if (nome === 'P5') { const w = g.voci.find(x => x !== v && x.ora && x.min); if (w) v.ora = w.ora; else { g.voci.push({ ...v, k: v.k + '~bis' }); } }
-  if (nome === 'P6') { const l1 = voci.find(([gg, x]) => x.uid === v.uid && x.livelloCognitivo === 1 && !x.isRipassoFSRS); l1[1].livelloCognitivo = par.livello; }   // il primo L1 diventa l'ultimo livello: prima dei livelli intermedi
+  if (nome === 'P6') {   // il primo L1 diventa l'ultimo livello: prima dei livelli intermedi. In un'unità con almeno 2 sessioni (una sola sessione L1–L4 non ha un ordine da violare)
+    const n = uid => voci.filter(([gg, x]) => x.uid === uid && x.livelloCognitivo && !x.isRipassoFSRS).length, uid = n(v.uid) > 1 ? v.uid : (voci.find(([gg, x]) => x.livelloCognitivo === 1 && n(x.uid) > 1) || [, v])[1].uid;
+    const l1 = voci.find(([gg, x]) => x.uid === uid && x.livelloCognitivo === 1 && !x.isRipassoFSRS); l1[1].livelloCognitivo = par.livello; delete l1[1].livelloFino;
+  }
   if (nome === 'P7') sposta(ymd(piuGiorni(daYmd(q.vincoliAI.dataTarget), 2)));
   if (nome === 'P8') { const u = q.unita, con = new Set(voci.filter(([gg, x]) => x.livelloCognitivo === 1).map(([gg, x]) => x.uid)), j = u.map((x, i) => con.has(x.uid) ? i : -1).filter(i => i > 1).pop(); [u[1], u[j]] = [u[j], u[1]]; }   // con l'ultima unità che ha sessioni
   q.aggiornato = new Date().toISOString(); Studio.importa(q, false, true);
