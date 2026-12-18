@@ -192,14 +192,17 @@ with sync_playwright() as p:
     ok(fm[0] == 'Mappa vuota' and 'Fisiologia MP3' in fm and 'Economics MP3' in fm, 'F: una mappa vuota o dai titoli dell’indice di un libro (%s)' % fm)
     pg.locator('.crea-indietro').click()
     pg.locator('.crea .voce-lista', has_text='Quiz').first.click(); pg.wait_for_selector('.crea-indietro')
+    # 18/12 (Fase 1 · 145.4): il modulo «Crea un quiz» è tolto; dalla mappa il quiz parte diretto (CreaQuiz.daTesto, spia: niente AI)
+    # (prima nel gruppo «Mappe» del selettore «Fonte» del modulo, tolto) le mappe in Crea › Quiz dicono se sono revisionate
+    sotto = [pg.locator('.crea .voce-lista', has_text=t).filter(has_text='Dal testo della tua mappa').first.inner_text().replace('\n', ' · ') for t in ('Elasticity of demand', 'Fisiologia MP3')]
+    ok(all('Dal testo della tua mappa · non revisionata' in x for x in sotto), 'F: in Crea › Quiz le mappe dicono se sono revisionate (%s)' % sotto)
+    pg.evaluate("() => { window.__cq = []; CreaQuiz.daTesto = o => { window.__cq.push(o); }; }")
     pg.locator('.crea .voce-lista', has_text='Elasticity of demand').click()
-    pg.wait_for_function("() => [...document.querySelectorAll('textarea.campo')].some(t => /Elasticity of demand/.test(t.value))", timeout=8000)
-    tq = pg.evaluate("() => [...document.querySelectorAll('textarea.campo')].find(t => /Elasticity of demand/.test(t.value)).value")
-    arg = pg.evaluate("() => [...document.querySelectorAll('input.campo')].map(i => i.value).filter(Boolean)")
-    ok(tq.split('\n') == ['- Elasticity of demand', '  - Elastic', '    - for example → Luxury goods', '  - Inelastic', '    - for example → Insulin'] and 'Elasticity of demand' in arg,
-       'F: quiz da una mappa: il testo della mappa è l’unica fonte del modulo, l’argomento è il titolo (%r)' % tq)
-    grp = pg.evaluate("() => { const g = [...document.querySelectorAll('select.campo optgroup')].find(o => o.label === 'Mappe'); return g ? [...g.children].map(o => o.textContent) : null; }")
-    ok(grp is not None and 'Elasticity of demand · non revisionata' in grp and 'Fisiologia MP3 · non revisionata' in grp, 'F: il selettore «Fonte» di Crea quiz ha il gruppo «Mappe» (%s)' % grp)
+    pg.wait_for_function("() => window.__cq.length === 1", timeout=8000)
+    q = pg.evaluate("() => window.__cq[0]")
+    tq = q.get('testoIncollato', '')
+    ok(tq.split('\n') == ['- Elasticity of demand', '  - Elastic', '    - for example → Luxury goods', '  - Inelastic', '    - for example → Insulin'] and q.get('argomento') == 'Elasticity of demand',
+       'F: quiz da una mappa: il testo della mappa è l’unica fonte, l’argomento è il titolo (%r)' % tq)
     pg.evaluate("() => document.querySelectorAll('dialog').forEach(d => d.close())")
     pg.evaluate("() => apriCrea('carte')"); pg.wait_for_selector('.crea-indietro')
     pg.locator('.crea .voce-lista', has_text='Elasticity of demand').click()

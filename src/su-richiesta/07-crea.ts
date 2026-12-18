@@ -5,7 +5,7 @@
 
 type CosaCrea = 'quiz' | 'carte' | 'appunti' | 'mappe';
 interface FonteCrea { k: 'piano' | 'libro' | 'altro' | 'appunto' | 'argomento' | 'importa' | 'mazzo' | 'vuoto' | 'mappa' | 'concetti'; id?: string; titolo: string; sotto: string; }
-interface DatiCrea { piani: { id: string; titolo: string }[]; libri: { id: string; nome: string; materia: string; /** blocco 3: la mappa nasce dall'indice */ indice?: boolean }[]; /** blocco 3: le mappe più recenti, fonte di quiz e flashcard */ mappe?: { id: string; titolo: string }[]; appunti: { id: string; titolo: string }[]; /** U-052: altri libri oltre a quelli in elenco */ altri?: boolean; }
+interface DatiCrea { piani: { id: string; titolo: string }[]; libri: { id: string; nome: string; materia: string; /** blocco 3: la mappa nasce dall'indice */ indice?: boolean }[]; /** blocco 3: le mappe più recenti, fonte di quiz e flashcard */ mappe?: { id: string; titolo: string; /** 18/12: voto della revisione, mostrato fra le fonti del quiz (prima nel modulo «Crea un quiz», tolto) */ voto?: number }[]; appunti: { id: string; titolo: string }[]; /** U-052: altri libri oltre a quelli in elenco */ altri?: boolean; }
 
 const Crea = (() => {
   const COSE: [CosaCrea, string, string][] = [
@@ -22,10 +22,11 @@ const Crea = (() => {
     const appunti = d.appunti.map(a => ({ k: 'appunto' as const, id: a.id, titolo: a.titolo || 'Appunto senza titolo', sotto: 'Dal testo del tuo appunto' }));
     // blocco 3: una mappa è una fonte come un appunto. Quiz: l'AI usa solo il testo della mappa (la regola «solo le FONTI» del motore quiz);
     // flashcard: nascono dai rettangoli e dai legami, senza AI.
-    const mappe = (s: string) => (d.mappe || []).map(m => ({ k: 'mappa' as const, id: m.id, titolo: m.titolo || 'Mappa senza titolo', sotto: s }));
+    const mappe = (s: string, rev = false) => (d.mappe || []).map(m => ({ k: 'mappa' as const, id: m.id, titolo: m.titolo || 'Mappa senza titolo',
+      sotto: s + (!rev ? '' : m.voto !== undefined ? ' · revisionata ' + m.voto + '/30' : ' · non revisionata') }));
     if (cosa === 'mappe') return [{ k: 'vuoto', titolo: 'Mappa vuota', sotto: 'Parti dall’argomento centrale' }, { k: 'concetti', titolo: 'Dai concetti dei quiz', sotto: 'Scegli il libro: la mappa nasce già colorata' },
       ...libri.filter(l => l.k === 'altro' || d.libri.some(x => x.id === l.id && x.indice)).map(l => l.k === 'altro' ? l : ({ ...l, sotto: 'Dai titoli dell’indice · ' + l.sotto.split(' · ')[1] }))];
-    if (cosa === 'quiz') return [...piani, ...libri, ...mappe('Dal testo della tua mappa'), { k: 'argomento', titolo: 'Un argomento', sotto: 'Dall’indice, dalle pagine o dal tuo Drive' }, { k: 'importa', titolo: 'Quiz già pronti su Drive', sotto: 'File «… quiz» fatti fuori dall’app' }];
+    if (cosa === 'quiz') return [...piani, ...libri, ...mappe('Dal testo della tua mappa', true), { k: 'argomento', titolo: 'Un argomento', sotto: 'Dall’indice, dalle pagine o dal tuo Drive' }, { k: 'importa', titolo: 'Quiz già pronti su Drive', sotto: 'File «… quiz» fatti fuori dall’app' }];
     if (cosa === 'carte') return [...appunti, ...mappe('Un concetto per carta, senza AI'), { k: 'mazzo', titolo: 'Le scrivo io', sotto: 'Un mazzo nuovo, carta per carta' }, { k: 'importa', titolo: 'Da file', sotto: 'Anki, Quizlet, Markdown o JSON' }];
     return [{ k: 'vuoto', titolo: 'Pagina nuova', sotto: 'Vuota o da un modello' }, ...libri.map(l => l.k === 'altro' ? l : ({ ...l, sotto: 'Appunti sul libro · ' + l.sotto.split(' · ')[1] }))];
   }
@@ -37,7 +38,7 @@ const Crea = (() => {
     const appunti = Stato.tutti<Appunto>('appunto').filter(a => !a.deleted && a.testo.trim()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 6);
     const mappe = Stato.tutti<MappaRec>('mappa').filter(m => !m.deleted && m.nodi.some(n => n.padre !== null && n.t.trim())).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 3);
     return { piani, libri: libri.map(l => ({ id: l.id, nome: l.nome, materia: nomeMateria(l.materia), indice: !!(l.indice || []).length })), appunti, altri: tutti.length > libri.length,
-      mappe: mappe.map(m => ({ id: m.id, titolo: m.titolo })) };
+      mappe: mappe.map(m => ({ id: m.id, titolo: m.titolo, voto: m.revisione ? m.revisione.voto : undefined })) };
   }
   function esegui(cosa: CosaCrea, f: FonteCrea): void {
     if (f.k === 'altro') { void scegliLibro('Scegli il libro').then(l => { if (l) esegui(cosa, { k: 'libro', id: l.id, titolo: l.nome, sotto: '' }); }); return; }   // U-052
