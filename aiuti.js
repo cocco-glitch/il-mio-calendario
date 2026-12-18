@@ -6,10 +6,11 @@ const Aiuti = (() => {
         { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere la lezione. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande.' },
         { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per flashcard, errori o simulazione.' },
         { id: 'oggipiega', dove: ['oggi'], sel: '.og-piega > summary', testo: 'Sotto «Adesso» tocca i titoli per aprire i riquadri. In alto trovi esami, ripassi e studio.' },
-        { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz. Se il piano è nato dal gradino 2 in su, solo lezione e quiz.' },
+        { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz. Se il piano è nato dal gradino 2 in su, solo lezione e quiz.' +
+                'Un argomento di poche pagine fa tutti i livelli in una sessione (L1–L4): il suo menu ha la mappa e il quiz di tutti i livelli.' },
         { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'In alto trovi giorni di fila, minuti degli ultimi 7 giorni e schede fatte. Tocca i titoli per i dettagli.' },
         { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» riprende il PDF. Nel ⋯ trovi indice, ricerca e OCR. Per le figure in Claude apri il PDF nella PWA con Drive collegato.' },
-        { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: i quiz e i piani lo trovano già pronto.' },
+        { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: i quiz e i piani lo trovano già pronto. Se l’indice del PDF non si legge, uso i suoi segnalibri.' },
         { id: 'bibargomenti', dove: ['biblioteca'], sel: '.bib-indice-menu', testo: 'Tocca un argomento per aprirlo nel lettore; le voci ⚠ si toccano per correggere la pagina. Nel ⋯: solo da controllare, correggi una pagina, estrai di nuovo.' },
         { id: 'bibripara', dove: ['biblioteca'], sel: '.bib-ripara', testo: 'Ripara errori controlla solo le voci ⚠: cerca ogni argomento nelle pagine del libro e propone la pagina giusta. Spunta e tocca «Applica»; «Annulla» rimette com’era.' },
         { id: 'bibclaude', dove: ['biblioteca'], sel: '[data-prepara-claude]', testo: '«Prepara per Claude» copia il libro su Drive e ne salva il testo: in Claude giornata, quiz e lettore lo leggono anche oltre i 10 MB. Fallo una volta per libro, nella PWA; un secondo tocco non rilegge il PDF. «I miei dati» elenca i libri da preparare.' },
@@ -22,7 +23,7 @@ const Aiuti = (() => {
         { id: 'mappelista', dove: ['appunti'], sel: '.mp-tessera.ha-lungo', testo: 'Le tue mappe concettuali stanno qui, prima degli appunti. Tieni premuta una mappa per riportarla in un appunto o eliminarla.' },
         { id: 'mappasposta', dove: [], sel: '.appunto-anteprima .mp-blocco.ha-lungo', testo: 'Tocca la mappa per aprirla. Tieni premuto e scegli Sposta: si richiude nel primo rettangolo e vibra; trascinala su o giù, il testo le fa posto.' },
         { id: 'mappamano', dove: [], sel: '.mano-mappa.ha-lungo', testo: 'La mappa ha la sua fascia, senza scrittura. Tieni premuto e scegli Sposta: si richiude e vibra; lasciala fra due righe e la scrittura sotto scende o risale intera. Si collega dal ⋯ › Inserisci.' },
-        { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con una voce sola. Tieni premuto per sceglierla e provarla.' },
+        { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con una voce sola, la migliore del dispositivo. Tieni premuto per sceglierne un’altra e provarla.' },
         { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per cambiare vista: recenti, preferiti, Drive, cartelle e cestino sono qui.' },
         { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
         { id: 'manobarra', dove: [], sel: '.mano-barra > .tendina-btn', testo: 'Barra su una riga: ritocca penna, evidenziatore o gomma per tipo e spessore, il cerchio per i colori. ⋯: Foglio, Inserisci e Dito. ▴ lascia solo lo strumento attivo con annulla e ripeti.' },
@@ -51,7 +52,9 @@ const Aiuti = (() => {
         { id: 'restringi', dove: [], sel: '.studia-restringi > summary', testo: 'Materia, step, concetto e metodi sono piegati in «Restringi»: aprilo per studiare solo una parte. Senza scelte la sessione attinge a tutto il piano.' },
         { id: 'paigradini', dove: [], sel: '.pai-gradino.consigliato', testo: 'Le ore non bastano: scegli un gradino. Ognuno toglie qualcosa in più (mappe e carte, ripassi, le unità meno importanti) e dice quante ore servono e quante ne hai. Il consigliato è il primo che ci sta. Lo stesso in Ricalcola e in «Ore e livello»; dal ⋯ del piano «Gradino N» lo cambia.' },
         { id: 'paimaterie', dove: [], sel: '.pai-piu', testo: 'Più materie con lo stesso esame: «Aggiungi un’altra materia». Ognuna ha libro e programma suoi; le ore al giorno si dividono secondo quanto serve a ciascuna. Nasce un piano per materia.' },
-        { id: 'paifile', dove: [], sel: '.pai-file-barra .btn', testo: '«Aggiungi file» legge il programma d’esame da PDF, foto, testo o Word, anche più file insieme, sul telefono. Ogni file è una sezione che puoi togliere. Il 📎 degli Appunti legge anche Word e il testo delle foto.' },
+        { id: 'paifile', dove: [], sel: '.pai-file-barra .btn', testo: '«Aggiungi file» legge il programma d’esame da PDF, foto, testo o Word, anche più file insieme, sul telefono. Ogni file è una sezione che puoi togliere. '
+                + 'Con un libro della Biblioteca cerco ogni voce nelle pagine del libro: nel piano entrano solo le sezioni che la spiegano. Con l’AI, Claude sceglie la pagina giusta e ne cita una frase, che controllo sul PDF. Il calendario segue l’ordine delle sezioni del programma.' +
+                ' «Rapporto» (o 📋 Programma d’esame nel piano) dice voce per voce: verificata con pagina e frase, da controllare, non trovata. Lezione e quiz partono da quelle pagine. Il 📎 degli Appunti legge anche Word e il testo delle foto.' },
         { id: 'paibozza', dove: [], sel: '.pai-bozza', testo: 'Crea piano si salva da solo mentre scrivi: se l’app si chiude, riaprilo e tocca «Riprendi». «Ricomincia» butta la bozza.' },
         { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI sono piegati qui, con i valori di sempre. Tocca la riga per aprirli. «4 · Personalizzata»: le ore le scegli tu, anche oltre 7.' },
         { id: 'apmodello', dove: [], sel: '.appunto-modelli > summary', testo: 'Il modello della pagina si sceglie in questa riga: Lezione, Cornell, Esercizio, Formula, Definizione e altri. Toccala per aprirla.' },
@@ -131,6 +134,18 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-18', 'Più invii da Claude arrivano nella PWA con un solo avviso; poi Claude sposta i file già uniti nel cestino dell’app su Drive.', ['motoreclaude']],
+        ['2026-12-18', 'Nelle schede (Calendario, Studio, Tastiera · Penna nel quiz) e nella barra in basso l’evidenza scivola dalla voce di prima; gli interruttori si allungano se premi. Animazioni: Ridotte ferma tutto.', ['persgruppi']],
+        ['2026-12-18', 'Con un programma d’esame, lezione e quiz di ogni sessione partono dalle pagine dove il libro spiega le tue voci, non da tutta la sezione.', ['paifile']],
+        ['2026-12-18', 'Dopo Crea piano tocca «Rapporto»: ogni voce del programma è verificata (pagina e frase), da controllare o non trovata.', ['paifile']],
+        ['2026-12-18', 'Tieni premuta una sessione L1–L4 del piano: trovi la mappa da costruire e il quiz con domande di tutti i livelli.', ['pianoazioni']],
+        ['2026-12-18', 'Il piano dà tempo secondo le pagine: un argomento di 1 pagina è una sessione da 30 minuti con tutti i livelli (L1–L4), non più quattro blocchi da mezz’ora.', ['pianoazioni']],
+        ['2026-12-18', 'Crea piano mette in calendario le sezioni del programma nell’ordine in cui le scrivi; dentro una sezione resta l’ordine del libro.', ['paifile']],
+        ['2026-12-18', 'Crea piano con l’AI: Claude controlla ogni voce del programma sulle pagine del libro e ne cita una frase; l’app la accetta solo se è davvero in quella pagina.', ['paifile']],
+        ['2026-12-18', 'Crea piano cerca ogni voce del programma nelle pagine del libro della Biblioteca, non solo nei titoli: entrano le sezioni che la spiegano, e le voci che il libro non tratta sono dichiarate.', ['paifile']],
+        ['2026-12-18', 'Estrai indice usa i segnalibri del PDF quando l’indice stampato non si legge.', ['bibestrai']],
+        ['2026-12-18', 'Estrai indice legge anche gli indici con i puntini lunghi e i libri che non partono da pagina 1 (un volume, un capitolo); Crea piano tiene solo i capitoli che stanno nel PDF.', ['bibestrai', 'paimaterie']],
+        ['2026-12-18', 'Ascolta sceglie la voce migliore del dispositivo, non più una robotica; nella tendina «Voce» puoi scegliere tu tra le voci del dispositivo.', ['ascolta']],
         ['2026-12-17', 'Anche in «Ore e livello» scegli un gradino; dal ⋯ del piano «Gradino N» dice cosa è tolto e lo cambia. Il 📎 degli Appunti legge il testo delle foto.', ['paigradini', 'paifile', 'pianoazioni']],
         ['2026-12-17', 'Crea piano: più materie con lo stesso esame, programma da PDF, foto, testo o Word, bozza che si riprende; se le ore non bastano scegli un gradino (anche in Ricalcola). Il 📎 degli Appunti legge Word.', ['paigradini', 'paimaterie', 'paifile', 'paibozza', 'pianoazioni']],
         ['2026-12-17', 'Le figure del libro arrivano ritagliate (nella lezione dopo il paragrafo che le cita, nei quiz e a Wind): un tocco le apre grandi, con lo zoom a due dita.', ['lezione', 'quizfoto']],

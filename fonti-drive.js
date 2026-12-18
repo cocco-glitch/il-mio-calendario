@@ -261,7 +261,7 @@ const Ponte = (() => {
         }
         inCorso = true;
         try {
-            const records = Stato.esporta(), firma = await impronta(JSON.stringify(records));
+            const records = Stato.esporta(), uniti = (leggi(KC).s || []), firma = await impronta(JSON.stringify(records) + '|' + uniti.join(','));
             if (firma === s.firma) {
                 ricorda(KS, { ...s, t: ora });
                 riga();
@@ -270,7 +270,7 @@ const Ponte = (() => {
             const cart = await Drive.sottocartella('ponte'), esistenti = await Drive.elencaTutti(cart);
             const parti = FontiStudioDrive.dividi(records), serie = firma.slice(0, 12) + '-' + ora.toString(36), quando = new Date(ora).toISOString();
             for (const i of [...parti.keys()].slice(1).concat(0)) {
-                const corpo = { formato: FORMATO, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci };
+                const corpo = { formato: FORMATO, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci, ...(i ? {} : { uniti }) };
                 const f = esistenti.find(x => x.name === nome(i));
                 await Drive.carica(nome(i), cart, JSON.stringify(corpo), 'application/json', f && f.id);
             }
@@ -318,6 +318,8 @@ const Ponte = (() => {
             }
             const { c: conto, n: cambiati } = await unisci(x.records);
             ricorda(KL, { id: p1.id, m: p1.modifiedTime, quando: x.prima.salvatoIl });
+            ricorda(KP, { s: x.prima.uniti || [] });
+            void pulisci().catch(() => 0);
             vers = {};
             for (const r of x.records)
                 if (r && r.id)
@@ -330,7 +332,7 @@ const Ponte = (() => {
     }
     const FC = 'imc-ponte-claude-1', KU = 'imc-ponte-uscito', DI_C = /^claude\.([\w-]+)\.p(\d+)\.json$/;
     const nomeC = (serie, i) => 'claude.' + serie + '.p' + (i + 1) + '.json';
-    const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l';
+    const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l', KP = 'imc-ponte-pulisci';
     let vers = null, cartella = '', giaC = -1e9;
     const versioni = () => { const x = vers || leggi(KV); return Object.keys(x).length ? vers = x : null; };
     async function versoPwa(ora = Date.now()) {
@@ -362,14 +364,16 @@ const Ponte = (() => {
         ricorda(KU, { t: ora });
         return recs.length;
     }
-    async function daClaude() {
+    let unendo = null;
+    function daClaude() { return unendo || (unendo = unisciClaude().finally(() => { unendo = null; })); }
+    async function unisciClaude() {
         const cart = await Drive.sottocartella('ponte'), fs = (await Drive.elencaTutti(cart)).filter(f => DI_C.test(f.name)), serie = new Map();
         for (const f of fs) {
             const k = DI_C.exec(f.name)[1];
             serie.set(k, (serie.get(k) || []).concat(f));
         }
-        let n = 0;
-        const uniti = (leggi(KC).s || []);
+        const prima = (leggi(KC).s || []), uniti = prima.filter(k => serie.has(k)), nuove = [], tutti = new Map();
+        let da = '', a = '';
         for (const k of [...serie.keys()].sort()) {
             const gruppo = serie.get(k), p1 = gruppo.find(f => f.name === nomeC(k, 0));
             if (!p1 || uniti.includes(k))
@@ -377,17 +381,54 @@ const Ponte = (() => {
             const x = await parti(gruppo, p1, FC, i => nomeC(k, i)).catch(() => null);
             if (!x || x.prima.serie !== k || !x.records.length)
                 continue;
-            const { c, n: m } = await unisci(x.records);
-            n += m;
-            if (c.nuovi + c.aggiornati + c.saltati)
-                avviso('Da Claude' + data(x.prima.salvatoIl) + ': ' + Riepilogo.frase(c) + '.', 8000);
-            uniti.push(k);
-            ricorda(KC, { s: uniti.slice(-500) });
-            const cestino = Drive.idCartella('_cestino app');
-            for (const f of gruppo)
-                await Drive.api('files/' + f.id, { method: 'PATCH', query: { addParents: cestino, removeParents: cart, fields: 'id' } }).catch(() => 0);
+            for (const r of x.records) {
+                const m = r && tutti.get(r.id);
+                if (r && (!m || (r.updatedAt || 0) >= (m.updatedAt || 0)))
+                    tutti.set(r.id, r);
+            }
+            nuove.push(k);
+            da = da || x.prima.salvatoIl;
+            a = x.prima.salvatoIl;
         }
+        let n = 0;
+        if (nuove.length) {
+            const { c, n: m } = await unisci([...tutti.values()]);
+            n = m;
+            const quando = nuove.length < 2 ? data(da) : ' (' + nuove.length + ' invii' + (giorno(da) && giorno(a) ? ', dal ' + giorno(da) + ' al ' + giorno(a) : '') + ')';
+            if (c.nuovi + c.aggiornati + c.saltati)
+                avviso('Da Claude' + quando + ': ' + Riepilogo.frase(c) + '.', 8000);
+        }
+        if (nuove.length || uniti.length !== prima.length)
+            ricorda(KC, { s: uniti.concat(nuove).slice(-500) });
         return n;
+    }
+    let pulendo = null, sposta = true;
+    function pulisci() {
+        return pulendo || (pulendo = (async () => {
+            const s = (leggi(KP).s || []);
+            if (!IN_ARTEFATTO || !sposta || !cartella || !s.length)
+                return 0;
+            const fs = (await Drive.elencaTutti(cartella)).filter(f => { const m = DI_C.exec(f.name); return !!m && s.includes(m[1]); });
+            if (!fs.length)
+                return 0;
+            const cestino = (await Drive.cercaCartelle('_cestino app')).find(c => c.name === '_cestino app');
+            if (!cestino)
+                return 0;
+            let n = 0;
+            for (const f of fs) {
+                try {
+                    await Artefatto.strumento('update_file', { fileId: f.id, parentId: cestino.id });
+                    n++;
+                }
+                catch (e) {
+                    if (e?.codice === 'not_granted')
+                        sposta = false;
+                    console.warn('[Ponte] pulizia', e);
+                    break;
+                }
+            }
+            return n;
+        })().finally(() => { pulendo = null; }));
     }
     async function unisci(rs) {
         await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined');
@@ -399,7 +440,8 @@ const Ponte = (() => {
         avviso(String(e?.message || e).slice(0, 200), 8000);
     else
         console.warn('[Ponte]', e); };
-    const data = (iso) => { const d = new Date(iso); return isNaN(+d) ? '' : ' (salvati il ' + d.toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) + ')'; };
+    const giorno = (iso) => { const d = new Date(iso); return isNaN(+d) ? '' : d.toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }); };
+    const data = (iso) => giorno(iso) ? ' (salvati il ' + giorno(iso) + ')' : '';
     async function daPwa(tocco) {
         try {
             const e = await aggiorna(tocco);
@@ -436,5 +478,5 @@ const Ponte = (() => {
                 verso(false); });
         }
     }
-    return { forse, aggiorna, daPwa, versoPwa, daClaude, esito };
+    return { forse, aggiorna, daPwa, versoPwa, daClaude, pulisci, esito };
 })();

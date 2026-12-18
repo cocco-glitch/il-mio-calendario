@@ -19,10 +19,6 @@ const VoceStudio = (() => {
             .replace(/\bpp?\.\s*(\d)/g, 'pagina $1').replace(/\s+/g, ' ').trim();
     }
     const disponibile = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
-    function voce(l) {
-        const v = speechSynthesis.getVoices().filter(x => x.lang.toLowerCase().startsWith(l));
-        return v.find(x => x.localService) || v[0] || null;
-    }
     let turno = 0;
     let tts = null, no = false, parla = false;
     const locale = () => !IN_ARTEFATTO && !!localStorage.getItem('imc-voce-locale');
@@ -37,21 +33,14 @@ const VoceStudio = (() => {
     const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
     async function dici(frasi, suggerita) {
         const mio = ++turno;
-        const qui = locale();
-        if (qui) {
-            try {
-                await caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined');
-            }
-            catch {
-                avviso('Voci offline assenti: riapri con la rete.');
-                return;
-            }
-        }
-        else
+        const qui = locale(), vl = await caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali, () => null);
+        if (qui && !vl)
+            return avviso('Voci offline assenti: riapri con la rete.');
+        if (!qui)
             avvia();
         if (!qui && pronta && !tts && !no)
             await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]);
-        const claude = qui ? VociLocali : tts && !no ? tts : null;
+        const claude = qui ? vl : tts && !no ? tts : null;
         if (mio !== turno || !claude && !disponibile())
             return;
         if (!claude)
@@ -79,7 +68,7 @@ const VoceStudio = (() => {
         }
         return new Promise(fine => {
             testi.forEach(({ t, l }, k) => {
-                const v = voce(l), u = new SpeechSynthesisUtterance(t);
+                const v = vl?.sistema(l), u = new SpeechSynthesisUtterance(t);
                 u.lang = l === 'en' ? 'en-US' : 'it-IT';
                 if (v)
                     u.voice = v;

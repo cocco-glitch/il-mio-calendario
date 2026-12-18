@@ -155,11 +155,11 @@ const SessioneQuiz = (() => {
             });
         }
         function schede(nome, voci, chiave, mostra) {
-            const barra = h('div.qz-schede', { role: 'tablist', 'aria-label': nome });
+            const barra = h('div.segmenti.qz-schede', { role: 'tablist', 'aria-label': nome });
             const bt = voci.map(([k, t]) => h('button', { type: 'button', role: 'tab', onclick: () => scegli(k) }, t));
             function scegli(k) {
                 localStorage.setItem(chiave, k);
-                voci.forEach(([v], i) => bt[i].setAttribute('aria-selected', String(v === k)));
+                voci.forEach(([v], i) => { bt[i].setAttribute('aria-selected', String(v === k)); bt[i].classList.toggle('attivo', v === k); });
                 mostra(k);
             }
             barra.append(...bt);

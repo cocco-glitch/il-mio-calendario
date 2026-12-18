@@ -67,7 +67,7 @@ const MappaPagine = (() => {
         return tratti.length ? { fonte: 'auto-etichette', tratti, affidabilita: 'esatta' } : null;
     }
     function daStampati(numeriPerPagina) {
-        const cand = numeriPerPagina.map((ns, i) => new Set((ns || []).map(n => i + 1 - n).filter(d => d >= 0)));
+        const cand = numeriPerPagina.map((ns, i) => new Set((ns || []).filter(n => n >= 1).map(n => i + 1 - n)));
         const scost = cand.map((c, i) => {
             let best = null, nb = 0;
             c.forEach(d => {
@@ -75,7 +75,7 @@ const MappaPagine = (() => {
                 for (let j = Math.max(0, i - 3); j <= Math.min(cand.length - 1, i + 3); j++)
                     if (cand[j].has(d))
                         v++;
-                if (v > nb || (v === nb && best !== null && d < best)) {
+                if (v > nb || (v === nb && best !== null && Math.abs(d) < Math.abs(best))) {
                     best = d;
                     nb = v;
                 }

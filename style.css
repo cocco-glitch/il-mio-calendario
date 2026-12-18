@@ -361,6 +361,10 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accento); 
 .interruttore span { position: absolute; inset: 0; border-radius: var(--r-m); background: var(--sup2); transition: background var(--mv-breve); pointer-events: none; }
 .interruttore span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: var(--elev-1); transition: transform var(--mv-breve); }
 .interruttore input:checked + span { background: var(--accento); } .interruttore input:checked + span::after { transform: translateX(20px); }
+/* 18/12 (144) toggle squash: mentre premi, il pallino si allunga verso dove andrà (bordo d'origine fermo, dentro la pista) */
+.interruttore span::after { transform-origin: left center; } .interruttore input:active + span::after { transform: scaleX(1.25); } .interruttore input:checked:active + span::after { transform: translateX(14.5px) scaleX(1.25); }
+@media (prefers-reduced-motion: reduce) { .interruttore input:active + span::after { transform: none; } .interruttore input:checked:active + span::after { transform: translateX(20px); } }
+:root[data-animazioni="no"] .interruttore input:active + span::after { transform: none; } :root[data-animazioni="no"] .interruttore input:checked:active + span::after { transform: translateX(20px); }
 .interruttore input:focus-visible + span { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
 
 .dialogo-sfondo { align-items: center; padding: 20px; z-index: var(--z-dialogo); }
@@ -632,7 +636,7 @@ canvas.festa { position: fixed; inset: 0; pointer-events: none; z-index: var(--z
       background: var(--vetro); -webkit-backdrop-filter: var(--vetro-blur); backdrop-filter: var(--vetro-blur); box-shadow: var(--vetro-ombra);
     }
     :root[data-vetro="si"] .tabbar button { height: calc(var(--tab-h) - 2px); border-radius: var(--r-l); position: relative; transition: color var(--mv-breve); }
-    :root[data-vetro="si"] .tabbar button.attivo::before { content: ''; position: absolute; inset: 5px 3px; border-radius: var(--r-l); background: color-mix(in srgb, var(--accento) 15%, transparent); z-index: -1; animation: pillola var(--mv-medio) var(--molla); }
+    :root[data-vetro="si"] .tabbar .tab-bolla { display: block; position: absolute; inset: 5px 3px; border-radius: var(--r-l); background: color-mix(in srgb, var(--accento) 15%, transparent); z-index: -1; animation: pillola var(--mv-medio) var(--molla); view-transition-name: tab-bolla; }
     :root[data-vetro="si"] main { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 10px); }
     :root[data-vetro="si"] .fab { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 22px); }
   }
@@ -657,7 +661,11 @@ canvas.festa { position: fixed; inset: 0; pointer-events: none; z-index: var(--z
 main.entra > .pagina { animation: entra-pagina var(--mv-medio) var(--dolce); }
 main.entra .card { animation: entra-pagina var(--mv-medio) var(--dolce) backwards; }
 main.entra .card:nth-child(2) { animation-delay: .03s; } main.entra .card:nth-child(3) { animation-delay: .06s; } main.entra .card:nth-child(4) { animation-delay: .09s; } main.entra .card:nth-child(n+5) { animation-delay: .12s; }
-.btn, .chip, .voce-lista, .opzione, .voto, .gen-giorno, .segmenti button { transition: transform var(--mv-breve) var(--dolce), background-color var(--mv-breve), box-shadow var(--mv-breve); }
+.btn, .chip, .voce-lista, .opzione, .voto, .gen-giorno { transition: transform var(--mv-breve) var(--dolce), background-color var(--mv-breve), box-shadow var(--mv-breve); }
+/* 18/12 (144) pill glide: l'evidenza della voce scelta scivola dalla voce di prima (.seg-pill, aiuto in 04-componenti.ts); la voce cambia sfondo di colpo, la pressione resta 0,97 */
+.segmenti button { transition: transform var(--mv-breve) var(--dolce); }
+.segmenti.scivola, .segmenti.scivola button { position: relative; } .segmenti.scivola button.attivo { background: transparent; box-shadow: none; }
+.seg-pill { position: absolute; border-radius: var(--r-s); background: var(--sup); box-shadow: var(--elev-1); transform-origin: left center; pointer-events: none; }
 .btn:active, .chip:active, .opzione:active, .voto:active, .gen-giorno:active { transform: scale(.96); }
 .voce-lista:active { transform: scale(.985); }
 .spunta { transition: background-color var(--mv-breve); }
@@ -901,6 +909,11 @@ main { view-transition-name: pagina; }
 .btn, .chip, .piu-testa, .tabbar button, .btn-testo { position: relative; isolation: isolate; }
 .btn, .chip, .piu-testa, .fab { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-old(pagina), ::view-transition-new(pagina) { animation: none; } }
+/* 18/12 (144, allineamento 3): la bolla della barra delle sezioni (Vetro, telefono) scivola dalla sezione di prima dentro la View Transition
+   del cambio di sezione (09-main.ts, transizione): stessa misura per ogni voce, quindi cambia solo transform. Senza transizione nasce sul posto. */
+.tab-bolla { display: none; }
+:root[data-vt] .tabbar .tab-bolla { animation: none; }   /* dopo la regola della bolla e più specifica: niente doppia comparsa */
+::view-transition-group(tab-bolla) { animation-duration: var(--mv-medio); animation-timing-function: var(--curva); transform-origin: 0 0; }   /* scaleX dal bordo sinistro (09-main.ts) */
 :root[data-animazioni="no"] *, :root[data-animazioni="no"] *::before { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { button:active, .tessera:active { transform: none !important; } }
 .piu-testa { background: var(--accento); color: var(--su-accento); border-radius: 50%; width: 40px; height: 40px; margin-left: 4px; }
@@ -1113,7 +1126,7 @@ details.personalizza[open] > summary .ico { transform: rotate(90deg); }
 .chiave-ai > .riga { border-top: 0; }
 .chiave-ai > :last-child { margin-bottom: 10px; }
 .modo-esame { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: var(--raggio); background: color-mix(in srgb, var(--accento) 14%, var(--sup)); font-weight: 600; }
-.sotto-viste { margin-top: 6px; }
+.sotto-viste { margin-top: 6px; }   /* 144 allineamento 2: sono .segmenti.piccoli (07-studio.ts), l'evidenza scivola come nelle sezioni */
 
 /* v0.63 Centro di creazione: passi in colonna, testo a sinistra */
 .centro, .centro-zona, .centro-passo-corpo { display: flex; flex-direction: column; gap: 10px; text-align: left; align-items: stretch; }

@@ -55,11 +55,151 @@ const ProgrammaPiano = (() => {
         }
         return { argomenti: argomenti.slice(0, 300), capitoli: Array.from(capitoli).sort((a, b) => a - b), esclusi: esclusi.slice(0, 100) };
     }
-    function abbinaProgramma(testo, unita) {
+    const PUNTO = /^(?:[-•*·▪◦–—]|\d{1,2}\.\d{1,2}[.)]?|[a-z][.)])\s+/;
+    function vociFoglio(testo, sez = []) {
+        const tutti = new Set(argomentiProgramma(testo).argomenti), out = [];
+        let n = 0;
+        const righe = String(testo || '').slice(0, 20000).split(/\r?\n/).map(r => r.replace(/\s+/g, ' ').trim()).filter(Boolean), elenco = righe.some(r => PUNTO.test(r));
+        for (const r of righe) {
+            if (!elenco || !PUNTO.test(r))
+                n++;
+            if (elenco && !PUNTO.test(r))
+                continue;
+            const v = r.replace(PUNTO, '').trim(), a = argomentiProgramma('- ' + v).argomenti;
+            if (a.length && a.every(x => tutti.has(x)) && !out.includes(v)) {
+                out.push(v);
+                sez.push(n);
+            }
+        }
+        return out.slice(0, 300);
+    }
+    const sigle = (s) => s === s.toUpperCase() ? [] : (s.match(/\b(?=[a-z0-9]*[A-Z][a-z0-9]*[A-Z])[A-Za-z0-9]{2,6}\b/g) || []).map(x => '#' + x.toLowerCase());
+    const tok = (s) => senzaAccenti(TestoPdf.chiave(s)).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !/^\d+$/.test(w) && !VUOTE.has(w)).map(radice).filter(w => w.length >= 3).concat(sigle(s));
+    function cercaPagine(voci0, unita, pagine) {
+        const P = [], df = new Map(), volte = new Map();
+        const tit = (r) => senzaAccenti(r).replace(/[^a-z]+/g, ' ').trim(), F = Object.keys(pagine);
+        for (const f of F)
+            for (const t of pagine[f])
+                for (const r of t.split('\n'))
+                    if (r.startsWith('## ')) {
+                        const k = tit(r);
+                        if (k)
+                            volte.set(k, (volte.get(k) || 0) + 1);
+                    }
+        for (const f of F) {
+            const dentro = unita.filter(u => u.fileId === f && u.pagine);
+            let s = '', a = false, prima;
+            const diNum = (n) => dentro.filter(u => u.num && (n === u.num || n.startsWith(u.num + '.'))).sort((x, y) => y.num.length - x.num.length)[0];
+            const L = pagine[f].flatMap((t, i) => t.split('\n').map(r0 => { const h = r0.startsWith('## '); return { h, x: (h ? r0.slice(3) : r0).trim(), p: i + 1 }; }))
+                .filter(z => z.x && !/(?:\s?[.·…_]){4,}\s?\d{1,4}$/.test(z.x));
+            const R = pagine[f].map(() => []);
+            L.forEach(z => {
+                if (z.h) {
+                    const m = /^(\d{1,3}(?:\.\d{1,3})+)\.?(?:\s|$)/.exec(z.x), u = m && diNum(m[1]);
+                    if (m) {
+                        if (u ? u.pagine[0] - 1 <= z.p && z.p <= u.pagine[1] + 1 : !a) {
+                            s = m[1];
+                            a = false;
+                        }
+                    }
+                    else
+                        a = (volte.get(tit(z.x)) || 0) >= 3;
+                }
+                R[z.p - 1].push({ t: z.x, w: new Set(tok(z.x)), h: z.h, s, a, p: z.p });
+            });
+            R.forEach((r, i) => {
+                const p = i + 1, tf = [new Map(), new Map()];
+                let n = 0;
+                for (const z of r)
+                    for (const k of z.w) {
+                        const c = z.h ? 3 : 1;
+                        for (const m of z.a ? [tf[1]] : tf)
+                            m.set(k, (m.get(k) || 0) + c);
+                        n += c;
+                    }
+                if (dentro.length && !dentro.some(u => u.pagine[0] <= p && p <= u.pagine[1])) {
+                    prima = undefined;
+                    return;
+                }
+                tf[1].forEach((_, k) => df.set(k, (df.get(k) || 0) + 1));
+                const x = { f, p, r, tf, n };
+                if (prima)
+                    prima.dopo = x;
+                P.push(prima = x);
+            });
+        }
+        const N = P.length || 1, lm = P.reduce((a, x) => a + x.n, 0) / N || 1;
+        const idf = (k) => Math.log(1 + (N - (df.get(k) || 0) + 0.5) / ((df.get(k) || 0) + 0.5));
+        const vicini = (T, x, l) => {
+            if (T.length < 2)
+                return true;
+            const r = x.r.concat(x.dopo ? x.dopo.r : []).filter(z => l || !z.a);
+            return r.some((z, i) => T.filter(k => z.w.has(k) || !!r[i + 1] && r[i + 1].w.has(k)).length >= 2);
+        };
+        const cerca = (T, tot, l) => {
+            const L = [];
+            for (const x of P) {
+                let q = 0, s = 0;
+                for (const k of T) {
+                    const c = x.tf[l].get(k) || 0, d = x.dopo && x.dopo.tf[l].get(k) || 0;
+                    if (c || d)
+                        q += idf(k);
+                    if (c)
+                        s += idf(k) * c * 2.2 / (c + 1.2 * (0.25 + 0.75 * x.n / lm));
+                }
+                if (s)
+                    L.push({ q: Math.round(q / tot * 100) / 100, h: T.filter(k => x.r.some(z => z.h && z.w.has(k) && (l || !z.a))).length, s, x });
+            }
+            const out = [];
+            for (const b of L.sort((a, b) => b.q - a.q || b.h - a.h || b.s - a.s)) {
+                if (b.q < 0.3 || out.length > 2)
+                    break;
+                if (vicini(T, b.x, l))
+                    out.push(b);
+            }
+            return out;
+        };
+        const righe = (x, l) => x.r.concat(x.dopo ? x.dopo.r : []).filter(z => l || !z.a);
+        const unitaDi = (f, c) => {
+            const mie = unita.filter(u => u.fileId === f), num = mie.filter(u => u.num && (c.s === u.num || c.s.startsWith(u.num + '.'))).sort((a, z) => z.num.length - a.num.length)[0];
+            const u = num || mie.filter(z => z.pagine && z.pagine[0] <= c.p && c.p <= z.pagine[1]).sort((a, z) => (a.pagine[1] - a.pagine[0]) - (z.pagine[1] - z.pagine[0]))[0];
+            return u ? [u.uid] : [];
+        };
+        const cand = [];
+        const voci = voci0.map((voce, i) => {
+            const T = Array.from(new Set(tok(voce))), tot = T.reduce((a, k) => a + idf(k), 0), c0 = T.length ? cerca(T, tot, 0) : [], c1 = T.length ? cerca(T, tot, 1) : [];
+            const l = c0[0] && c0[0].q >= 0.6 ? 0 : 1, b = l ? c1[0] && c1[0].q >= 0.6 ? c1[0] : null : c0[0];
+            cand[i] = Array.from(new Set(c0.concat(c1).map(z => z.x))).slice(0, 3);
+            if (!b)
+                return { voce, unita: [], stato: 'assente' };
+            const r = righe(b.x, l), conta = (z) => T.filter(k => z.w.has(k)).length;
+            const c = r.reduce((a, z) => conta(z) > conta(a) || conta(z) === conta(a) && z.p < a.p ? z : a, r[0]);
+            let cit = c.t;
+            for (let i = r.indexOf(c) + 1; cit.length < 40 && i < r.length && r[i].p === c.p; i++)
+                cit += ' ' + r[i].t;
+            return { voce, unita: unitaDi(b.x.f, c), pagina: c.p, citazione: cit.slice(0, 240), stato: 'trovata' };
+        });
+        const testo = (x) => x.r.map(z => (z.h ? '## ' : '') + z.t).join('\n');
+        const luogo = (x, frase) => { const k = ck(frase).slice(0, 12); return unitaDi(x.f, x.r.find(z => ck(z.t).includes(k) || k.startsWith(ck(z.t).slice(0, 12))) || x.r[0]); };
+        return { voci, cand, testo, luogo };
+    }
+    const ck = (s) => TestoPdf.chiave(s).replace(/ /g, '');
+    function daVoci(testo, unita, voci, vuoto) {
+        const t = new Set(voci.flatMap(v => v.unita)), cap = argomentiProgramma(testo).capitoli;
+        unita.forEach(u => { const c = parseInt(String(u.num || '').split('.')[0], 10); if (cap.includes(c) && /^\d/.test(String(u.num || '')))
+            t.add(u.uid); });
+        const nonTrovati = voci.filter(v => v.stato === 'assente').map(v => v.voce);
+        if (!t.size)
+            return { ...vuoto, voci, nonTrovati, motivo: 'nessuna voce del programma trovata nelle pagine del libro: piano completo' };
+        return { applicato: true, argomenti: voci.length, tenute: unita.filter(u => t.has(u.uid)).map(u => u.uid), escluse: unita.filter(u => !t.has(u.uid)).map(u => u.titolo), nonTrovati, voci };
+    }
+    function abbinaProgramma(testo, unita, pagine) {
         const { argomenti, capitoli, esclusi } = argomentiProgramma(testo);
         const vuoto = { applicato: false, argomenti: argomenti.length, tenute: unita.map(u => u.uid), escluse: [], nonTrovati: [] };
         if (!argomenti.length && !capitoli.length)
             return { ...vuoto, motivo: 'nessun argomento riconosciuto nel programma' };
+        if (pagine && unita.some(u => u.fileId && pagine[u.fileId]))
+            return daVoci(testo, unita, cercaVoci(testo, unita, pagine).voci, vuoto);
         const ru = unita.map(u => radici([u.titolo.replace(/\(introduzione\)/i, ''), u.sezione || '', ...(u.concettiChiave || [])].join(' ')));
         const tenute = new Set(), trovati = new Set(), via = new Set();
         const df = new Map();
@@ -107,5 +247,10 @@ const ProgrammaPiano = (() => {
         return { applicato: true, argomenti: argomenti.length, tenute: unita.filter(u => tenute.has(u.uid)).map(u => u.uid),
             escluse: unita.filter(u => !tenute.has(u.uid)).map(u => u.titolo), nonTrovati };
     }
-    return { argomentiProgramma, abbinaProgramma };
+    function cercaVoci(testo, unita, pagine) {
+        const s = [], r = cercaPagine(vociFoglio(testo, s), unita, pagine);
+        r.voci.forEach((v, i) => v.sezione = s[i]);
+        return r;
+    }
+    return { argomentiProgramma, abbinaProgramma, vociFoglio, cercaVoci, daVoci, ck };
 })();

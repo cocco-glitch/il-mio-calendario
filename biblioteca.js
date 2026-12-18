@@ -48,7 +48,7 @@ const Biblioteca = (() => {
     const ferma = (c) => { if (c && c.fermo())
         throw new Error('Interrotto.'); };
     const mis = new Map();
-    const bordi = (t) => { const r = t.split(/\n+/).map(x => x.trim()).filter(Boolean); return r.slice(0, 3).concat(r.slice(-3)).filter(x => x.length <= 60).flatMap(x => { const m = /^(\d{1,4})(?:\s|$)/.exec(x) || /(?:^|\s)(\d{1,4})$/.exec(x); return m ? [+m[1]] : []; }); };
+    const bordi = (t) => { const r = t.split(/\n+/).map(x => x.trim()).filter(Boolean); return r.slice(0, 3).concat(r.slice(-3)).filter((x, i) => x.length <= ((i === 0 || i === 5) ? 120 : 60)).flatMap(x => { const m = /^(\d{1,4})(?:\s|$)/.exec(x) || /(?:^|\s)(\d{1,4})$/.exec(x); return m ? [+m[1]] : []; }); };
     function allunga(m, N) {
         if (!m || !m.tratti.length)
             return null;
@@ -65,7 +65,7 @@ const Biblioteca = (() => {
         for (let k = 1; k <= 6; k++)
             for (let n = Math.max(1, Math.round(N * k / 7) - 3), f = n + 7; n < f && n <= N; n++) {
                 ferma(ctl);
-                num[n - 1] = bordi(await TestoPdf.pagina(pdf, n, 'eol'));
+                num[n - 1] = bordi(await TestoPdf.pagina(pdf, n, 'righe'));
             }
         return allunga(MappaPagine.daStampati(num), N);
     }
@@ -107,8 +107,12 @@ const Biblioteca = (() => {
         const sintetico = async (l) => {
             await caricaFontiStudio();
             const righe = [], visti = new Set();
+            const mappa = !!(l.mappa && l.mappa.tratti.length), N = p.pagine || 0;
             for (const v of l.indice) {
-                const pg = ' ..... ' + (MappaPagine.aPdf(l.mappa, v.pagina) ?? v.pagina), c = (/^\s*(\d+)\.\d/.exec(v.capitolo) || [])[1];
+                const a = MappaPagine.aPdf(l.mappa, v.pagina);
+                if (mappa && /^\d+$/.test(String(v.pagina)) && (a == null || N && a > N))
+                    continue;
+                const pg = ' ..... ' + (a ?? v.pagina), c = (/^\s*(\d+)\.\d/.exec(v.capitolo) || [])[1];
                 if (c && !visti.has(c)) {
                     visti.add(c);
                     righe.push(c + ' Capitolo ' + c + pg);
@@ -176,10 +180,16 @@ const Biblioteca = (() => {
     }
     async function salvaIndice(l, id, f, stampati) {
         await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');
-        const out = IndiceArgomenti.scegli([f.pagine, f.coda || []]);
+        let out = IndiceArgomenti.scegli([f.pagine, f.coda || []]);
+        const r = Stato.prendi(l.id) || l;
+        if (!out.length && !f.bib) {
+            await caricaChunk('indice-segnalibri.js', () => typeof IndiceSegnalibri !== 'undefined');
+            const mp = !r.mappa?.tratti.length || indiceVecchio(r) ? stampati || null : r.mappa;
+            out = await TestoPdf.con((await file(id)).blob, d => IndiceSegnalibri.leggi(d, mp));
+        }
         if (!out.length)
             return [];
-        const r = Stato.prendi(l.id) || l, m = (!(r.mappa && r.mappa.tratti.length) || indiceVecchio(r)) && stampati, x = { ...r, indice: out, indicePdf: id, indiceIl: Date.now() };
+        const m = (!(r.mappa && r.mappa.tratti.length) || indiceVecchio(r)) && stampati, x = { ...r, indice: out, indicePdf: id, indiceIl: Date.now() };
         await Stato.salva(m ? MappaLibro.conMisura(x, m) : x);
         return out;
     }

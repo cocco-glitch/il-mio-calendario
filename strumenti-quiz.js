@@ -4631,7 +4631,7 @@ const PianificazioneQuiz = (() => {
         h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
     const segnale = (m, id) => m && Object.prototype.hasOwnProperty.call(m, id) ? m[id] : undefined;
     function daUnita(u, id, s) {
-        const intervallo = u && u.pagine, pagineUnita = intervallo && Number.isFinite(intervallo[0]) && Number.isFinite(intervallo[1]) && intervallo[1] >= intervallo[0]
+        const intervallo = u && (pagineStudio(u) || u.pagine), pagineUnita = intervallo && Number.isFinite(intervallo[0]) && Number.isFinite(intervallo[1]) && intervallo[1] >= intervallo[0]
             ? Math.floor(intervallo[1] - intervallo[0] + 1) : undefined;
         return {
             id,
@@ -4643,7 +4643,7 @@ const PianificazioneQuiz = (() => {
             minutiDisponibili: segnale(s.minutiDisponibili, id),
             priorita: u ? !!u.priorita : undefined,
             argomento: u ? [u.titolo].concat((u.concettiChiave || []).slice(0, 4)).filter(Boolean).join(' · ') : undefined,
-            pagine0: u && pagineUnita ? [Math.floor(u.pagine[0]), Math.floor(u.pagine[1])] : undefined,
+            pagine0: intervallo && pagineUnita ? [Math.floor(intervallo[0]), Math.floor(intervallo[1])] : undefined,
             fileId: u && u.fileId || undefined, nomeFile: u && u.nomeFile || undefined,
         };
     }
@@ -4655,7 +4655,7 @@ const PianificazioneQuiz = (() => {
                 if (!uid || v.isRipassoFSRS || v.isBuffer || v.isOffloading || v.isDeload)
                     continue;
                 minuti[uid] = (minuti[uid] || 0) + (Number(v.min) || 0);
-                livelli[uid] = Math.max(livelli[uid] || 0, Number(v.livelloCognitivo) || 0);
+                livelli[uid] = Math.max(livelli[uid] || 0, Number(v.livelloFino || v.livelloCognitivo) || 0);
                 const d = dataDi(v, g);
                 if (d && (!prima.has(uid) || d < prima.get(uid)))
                     prima.set(uid, d);
