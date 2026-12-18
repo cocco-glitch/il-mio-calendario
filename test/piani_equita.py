@@ -6,7 +6,8 @@ Tre materie di aree diverse, indici in italiano e in inglese (nessuna fonte real
 2) unità iniziate in calendario: la materia meno servita ha almeno il 60 % della quota di quella più servita;
 3) minuti per materia proporzionali al bisogno: scarto dalla quota ≤ 8 punti (le pause dei blocchi contano nella quota);
 4) nessun giorno con sessioni sovrapposte tra i tre piani;
-5) Ricalcola di un solo piano (l'ultimo) non gli toglie la sua parte: unità iniziate ≥ 90 % di prima.
+5) Ricalcola di un solo piano (l'ultimo) non gli toglie la sua parte: unità iniziate ≥ 90 % di prima;
+6) materia eliminata dal gruppo: al Ricalcola la sua parte torna alle altre (quota rinormalizzata, più minuti).
 Rosso prima (88b00d1): Fisica 0–10 % delle unità contro l'80 % di Biologia."""
 import os, sys
 from playwright.sync_api import sync_playwright
@@ -95,6 +96,16 @@ with sync_playwright() as p:
     dopo = {x['id']: x for x in pg.evaluate(MISURA)}[ultimo['id']]
     ok(dopo['iniziate'] >= 0.9 * ultimo['iniziate'], 'Ricalcola di %s: unità iniziate %d → %d (≥ 90 %%)' % (ultimo['m'], ultimo['iniziate'], dopo['iniziate']))
     ok(sovrapposte(pg.evaluate(MISURA)) == 0, 'dopo Ricalcola nessuna sovrapposizione')
+    # 6) materia eliminata: al Ricalcola la sua parte torna alle altre
+    elim = piani[1]
+    pg.evaluate("id => { Stato.elimina('pk-' + id); }", elim['id'])
+    pg.evaluate("async id => { await caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined'); await AdattaPiano.ricalcola(Studio.pkPiani().find(x => x.id === id)); }", ultimo['id'])
+    d2 = {x['id']: x for x in pg.evaluate(MISURA)}
+    ph = d2[ultimo['id']]
+    atteso = round(ultimo['q'] / (ultimo['q'] + piani[0]['q']), 3)
+    ok(elim['id'] not in ph['gr'] and abs((ph['q'] or 0) - atteso) < 0.002, '%s eliminata: quota di %s %.3f → %.3f (attesa %.3f), gruppo %s' % (elim['m'], ultimo['m'], ultimo['q'], ph['q'] or 0, atteso, ph['gr']))
+    ok(ph['minuti'] > 1.15 * dopo['minuti'], 'con più giornata %s riceve più minuti: %d → %d' % (ultimo['m'], dopo['minuti'], ph['minuti']))
+    ok(sovrapposte(list(d2.values())) == 0, 'dopo l\'eliminazione nessuna sovrapposizione')
     ok(not errors, 'nessun errore di pagina (%s)' % errors[:2])
     b.close()
 srv.shutdown()

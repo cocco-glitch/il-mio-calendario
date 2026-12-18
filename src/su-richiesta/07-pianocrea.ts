@@ -59,7 +59,7 @@ const PianoCrea = (() => {
     const elenco = (t: string, x?: string[]) => x && x.length ? h('p', null, h('b', null, t + ' (' + x.length + '): '), x.join(', ') + '.') : null;
     const cambia = async () => {
       sh.chiudi();
-      const s = A.stato(p), tutte = (p.unita || []).concat(p.unitaFuori || []), v = { ...p.vincoliAI, profiloBio: PianiAI.profiloSalvato() || p.vincoliAI.profiloBio, gradino: undefined, taglio: undefined };
+      const s = A.stato(p), tutte = (p.unita || []).concat(p.unitaFuori || []), v = PianiAI.gruppoVivo({ ...p.vincoliAI, profiloBio: PianiAI.profiloSalvato() || p.vincoliAI.profiloBio, gradino: undefined, taglio: undefined }, p.id);
       const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita: tutte.map(u => ({ ...u, minutiBase: Math.round(u.minutiBase * s.ritmo) })), pid: p.id, titolo: p.titolo }), fatti: s.fatti, soloStima: true });
       const sc = r.scala; if (!sc) { avviso('Nessuna unità da pianificare da oggi.'); return; }
       const f2 = foglio({ titolo: 'Cambia gradino', corpo: listaScala(sc, r.fatt, 1, g => {

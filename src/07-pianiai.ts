@@ -30,6 +30,15 @@ const PianiAI = (() => {
     return tot;
   }
 
+  /** Piani-equità: se una materia del gruppo non è più tra i piani attivi (eliminata), la sua parte torna alle altre in proporzione
+   *  alle loro quote; rimasta sola, il piano non ha più quota. Al Ricalcola e a «Cambia gradino». */
+  function gruppoVivo(v: VincoliPianoAI, pid: string): VincoliPianoAI {
+    if (!v.gruppo || !v.quota) return v;
+    const vivi = new Map(Studio.pianiAttivi().filter(eAI).map(p => [p.id, p]));
+    const gr = v.gruppo.filter(id => id === pid || vivi.has(id)); if (gr.length === v.gruppo.length) return v;
+    const s = gr.reduce((t, id) => t + (id === pid ? +v.quota! : +(vivi.get(id)!.vincoliAI.quota || 0)), 0);
+    return gr.length < 2 || !(s > 0) ? { ...v, quota: undefined, gruppo: undefined } : { ...v, gruppo: gr, quota: Math.round(+v.quota / s * 1000) / 1000 };
+  }
   /** Sessioni con orario degli altri piani AI attivi (non `pid`), alla loro data reale (voci spostate comprese). */
   const altriAI = (pid?: string): IntervalloOcc[] => Studio.pianiAttivi().filter(eAI).filter(p => p.id !== pid).flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => v.ora && v.min)
     .map(v => { const i = daDt(Studio.dataVoce(v, g, p.id) + 'T' + v.ora); return { inizio: dtStr(i), fine: dtStr(piuMinuti(i, v.min!)), pid: p.id }; })));
@@ -169,5 +178,5 @@ const PianiAI = (() => {
       + (!v.length && g.nonTrovati.length ? '\nArgomenti senza voce nell’indice (da studiare a parte): ' + g.nonTrovati.join(' · ') : ''));
   }
 
-  return { apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, dipendenze, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera, titolo, migraTitoli };
+  return { apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera, titolo, migraTitoli };
 })();

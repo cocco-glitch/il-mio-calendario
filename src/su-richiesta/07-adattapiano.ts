@@ -53,7 +53,8 @@ const AdattaPiano = (() => {
     const oggiV = ymd(new Date()), dlo = dl && p.deload!, oggi = dlo ? dlo.fino : oggiV, s = stato(p), rev = (p.rev || 0) + 1, vb = v0 || p.vincoliAI;
     if (dlo) for (const { v, g } of voci(p)) if (v.isRipassoFSRS && g.data >= oggiV && g.data < oggi) s.fatti[v.uid + '~' + (/R\d+$/.exec(v.k) || [''])[0]] = { data: g.data, quota: 1 };
     // D19 (allineamento A): il ricalcolo usa il profilo di studio attuale, non quello salvato nel piano alla creazione
-    const v = vb.livelloIntensita ? { ...vb, profiloBio: PianiAI.profiloSalvato() || vb.profiloBio, livelloIntensita: v0 ? vb.livelloIntensita : Pianificatore.livelloEffettivo(p, oggi) } : vb;
+    // piani-equità: la parte di una materia eliminata del gruppo torna alle altre
+    const v = PianiAI.gruppoVivo(vb.livelloIntensita ? { ...vb, profiloBio: PianiAI.profiloSalvato() || vb.profiloBio, livelloIntensita: v0 ? vb.livelloIntensita : Pianificatore.livelloEffettivo(p, oggi) } : vb, p.id);
     const tutte = (p.unita || []).concat(p.unitaFuori || []), unita = tutte.map(u => ({ ...u, minutiBase: Math.round(u.minutiBase * s.ritmo) }));   // 156: le unità fuori (G6) tornano se c'è tempo
     const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita, pid: p.id, titolo: p.titolo }), fatti: s.fatti, rev, ...(dlo ? { oggi, adesso: undefined } : {}) });
     if (dl && !dl.vivo()) return false;
@@ -63,7 +64,7 @@ const AdattaPiano = (() => {
     const n = r.piano;
     n.unita = n.gradino ? tutte.filter(u => n.unita.some(x => x.uid === u.uid)) : p.unita; n.rev = rev;
     if (n.unitaFuori) n.unitaFuori = tutte.filter(u => !n.unita.includes(u));   // senza il ritmo: non si moltiplica a ogni ricalcolo
-    n.vincoliAI = { ...vb, profiloBio: v.profiloBio, taglio: n.vincoliAI.taglio }; if (s.ritmo !== 1) n.ritmo = s.ritmo;   // livello scelto, non quello del de-load
+    n.vincoliAI = { ...vb, profiloBio: v.profiloBio, quota: v.quota, gruppo: v.gruppo, taglio: n.vincoliAI.taglio }; if (s.ritmo !== 1) n.ritmo = s.ritmo;   // livello scelto, non quello del de-load
     conAvvisi(n);
     if (p.deload && !v0) n.deload = p.deload;
     if (p.avvisiCopertura) n.avvisiCopertura = p.avvisiCopertura;
