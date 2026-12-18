@@ -52,7 +52,10 @@ const ProgrammaPiano = (() => {
     return out.slice(0, 300);
   }
   /** Radici di un testo del PDF o del foglio, con la stessa chiave per tutti e due (legature perse, a capo con trattino). */
-  const tok = (s: string) => senzaAccenti(TestoPdf.chiave(s)).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !/^\d+$/.test(w) && !VUOTE.has(w)).map(radice).filter(w => w.length >= 3);
+  /** Sigle (2–6 caratteri con almeno due maiuscole: HPA, IgM, CD8, ADHD) intere e marcate «#»: ridotte alla radice sparirebbero
+   *  («hpa» → «hp»). Non nelle righe tutte maiuscole, dove ogni parola corta sembrerebbe una sigla. */
+  const sigle = (s: string) => s === s.toUpperCase() ? [] : (s.match(/\b(?=[a-z0-9]*[A-Z][a-z0-9]*[A-Z])[A-Za-z0-9]{2,6}\b/g) || []).map(x => '#' + x.toLowerCase());
+  const tok = (s: string) => senzaAccenti(TestoPdf.chiave(s)).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !/^\d+$/.test(w) && !VUOTE.has(w)).map(radice).filter(w => w.length >= 3).concat(sigle(s));
   /** Ogni voce → la pagina dove ne compaiono i termini più rari (almeno il 60% del loro peso idf, contando anche la pagina dopo);
    *  a parità vince la pagina con i termini in un titolo, poi il punteggio BM25 più alto (i titoli «## » contano tre volte).
    *  Prima si cerca nel testo normale; solo se la voce non c'è, anche nelle rubriche (testo sotto un titolo ripetuto 3+ volte nel

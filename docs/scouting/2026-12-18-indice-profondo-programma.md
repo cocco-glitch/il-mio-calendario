@@ -207,6 +207,31 @@ Ogni chunk nuovo o tetto alzato per la 157 va approvato a parte.
   - Prova: `test/indice_segnalibri.py` IT+EN, rosso → verde. Psychology 2e: 88 voci dai segnalibri = 88 dell'indice stampato, stesse pagine, 0 in più (prima delle regole sull'apparato erano 217).
 - **Test E2E** `bib_indice`, `coda_piano_indice` e `u204_versione_indice`: falliscono anche senza le modifiche in questo container (ambiente pdf.js); fa fede la CI.
 
+## Fase 2: abbinamento sulle pagine, 0 token (18/12, fatta)
+- **Cercatore** (`ProgrammaPiano.vociFoglio` + `cercaPagine`, chunk `piano-programma.js` 4.580 B, tetto 3 → 5 KB approvato «Approvo 5 KB»):
+  - voci = righe dell'elenco puntato del foglio (titoli e istruzioni esclusi); senza elenco, ogni riga;
+  - ogni voce → pagina con copertura idf ≥ 60% dei termini (pagina e successiva), a parità titolo e BM25; vicinanza: due termini nella stessa riga o in righe di fila;
+  - non sono prove: righe d'indice con i puntini, rubriche (titolo ripetuto 3+ volte, fino al titolo dopo), richiami numerati fuori dalle pagine della loro sezione, pagine fuori dalle unità; le rubriche si usano solo se la voce non c'è altrove;
+  - sezione = titolo numerato convalidato dall'indice (pagine della sezione ±1), se no l'unità più stretta; sigle intere (HPA, IgM, NK);
+  - citazione = riga della pagina parola per parola (con le seguenti se corta);
+  - unità tenute = solo quelle con una pagina-prova; D1 risolto: nessuna voce trovata = motivo esplicito.
+- **Testo delle pagine:** `dip.testoPagine` (PianiAI → `TestoPdf.tutte` in modo `'struttura'`, cache per PDF e versione).
+- **Banco** (Chromium, generatore vero; tra parentesi la fase 0):
+
+| Misura | Psicologia (EN) | Patologia (IT) |
+|---|---|---|
+| M1 sezioni ❌ | **0** (7) | **0** (6) |
+| M2 falsi positivi | **2** (42) | **0** (47) |
+| M3 citazioni verificate | 0,871 (0) | 0,826 (0) |
+| M4 ordine ρ | −0,16 | 0,29 |
+| M5 assenti dichiarate | **1,0** (0,33) | **1,0** (1,0) |
+| voci coperte | 58/62 (27) | 19/23 (2) |
+
+- **Correzioni del banco** (dichiarate): le unità del libro hanno già le pagine del PDF (prima lo scarto si sommava due volte); citazioni confrontate con il testo pulito della pagina riletto dal PDF.
+- **Errori che restano** (per la fase 3): pagina alla pari tra due sezioni («Strange Situation» in 2.2 e 9.3), termini sparsi su più pagine, sinonimi.
+- **Decisione cambiata dall'utente (18/12, «Claude verifica tutte le voci»):** la decisione 2 passa da «solo le dubbie» a **tutte le voci**: ≈ 145k token d'ingresso + 22k d'uscita per piano.
+- **Da proporre (allineamento):** `IndicePagine` (motore-studio.js) è un secondo indice BM25 per pagina, per i microstep; non ha legature, rubriche, sezione dal titolo, citazioni verbatim. Unificarlo sul cercatore è un intervento a parte.
+
 ## Fonti
 *Ultima informazione certa: preprint arXiv 2026 e recensioni StudyFetch di novembre 2026.*
 - NotebookLM FAQ — https://support.google.com/notebooklm/answer/16269187 · grounding e allucinazioni — https://zenodo.org/records/18043672
