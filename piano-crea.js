@@ -44,7 +44,7 @@ const PianoCrea = (() => {
         const elenco = (t, x) => x && x.length ? h('p', null, h('b', null, t + ' (' + x.length + '): '), x.join(', ') + '.') : null;
         const cambia = async () => {
             sh.chiudi();
-            const s = A.stato(p), tutte = (p.unita || []).concat(p.unitaFuori || []), v = { ...p.vincoliAI, profiloBio: PianiAI.profiloSalvato() || p.vincoliAI.profiloBio, gradino: undefined, taglio: undefined };
+            const s = A.stato(p), tutte = (p.unita || []).concat(p.unitaFuori || []), v = PianiAI.gruppoVivo({ ...p.vincoliAI, profiloBio: PianiAI.profiloSalvato() || p.vincoliAI.profiloBio, gradino: undefined, taglio: undefined }, p.id);
             const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita: tutte.map(u => ({ ...u, minutiBase: Math.round(u.minutiBase * s.ritmo) })), pid: p.id, titolo: p.titolo }), fatti: s.fatti, soloStima: true });
             const sc = r.scala;
             if (!sc) {
@@ -345,6 +345,7 @@ const PianoCrea = (() => {
                     const tot = vs[0].maxOreGiorno, nec = stime.map(r => Math.max(0.1, r.fatt.oreNecessarie)), s = nec.reduce((a, x) => a + x, 0);
                     for (let i = 0; i < vs.length; i++) {
                         vs[i].maxOreGiorno = Math.max(0.5, Math.floor(tot * nec[i] / s * 4) / 4);
+                        vs[i].quota = Math.round(nec[i] / s * 1000) / 1000;
                         stime[i] = await stima(i);
                     }
                 }
@@ -354,9 +355,10 @@ const PianoCrea = (() => {
                     return;
                 }
                 esito.textContent = blocchi.length > 1 ? 'Creo ' + blocchi.length + ' piani…' : 'Creo il piano…';
-                const fatti = [], base = Date.now().toString(36);
-                for (let i = 0; i < blocchi.length; i++) {
-                    const pid = 'ai-' + base + (blocchi.length > 1 ? i : ''), v = g ? { ...vs[i], gradino: g } : vs[i];
+                const fatti = [], base = Date.now().toString(36), n = blocchi.length;
+                const gruppo = n > 1 ? blocchi.map((_, i) => 'ai-' + base + i) : undefined;
+                for (let i = 0; i < n; i++) {
+                    const pid = 'ai-' + base + (n > 1 ? i : ''), v = { ...vs[i], ...(g ? { gradino: g } : {}), ...(gruppo ? { gruppo } : {}) };
                     let r = await Pianificatore.creaPiano(v, dipDi(blocchi[i], v, pid));
                     if (!r.piano && r.scala)
                         r = await Pianificatore.creaPiano({ ...v, gradino: r.scala.primo }, dipDi(blocchi[i], v, pid));

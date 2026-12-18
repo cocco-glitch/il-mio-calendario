@@ -56,7 +56,7 @@ const AdattaPiano = (() => {
             for (const { v, g } of voci(p))
                 if (v.isRipassoFSRS && g.data >= oggiV && g.data < oggi)
                     s.fatti[v.uid + '~' + (/R\d+$/.exec(v.k) || [''])[0]] = { data: g.data, quota: 1 };
-        const v = vb.livelloIntensita ? { ...vb, profiloBio: PianiAI.profiloSalvato() || vb.profiloBio, livelloIntensita: v0 ? vb.livelloIntensita : Pianificatore.livelloEffettivo(p, oggi) } : vb;
+        const v = PianiAI.gruppoVivo(vb.livelloIntensita ? { ...vb, profiloBio: PianiAI.profiloSalvato() || vb.profiloBio, livelloIntensita: v0 ? vb.livelloIntensita : Pianificatore.livelloEffettivo(p, oggi) } : vb, p.id);
         const tutte = (p.unita || []).concat(p.unitaFuori || []), unita = tutte.map(u => ({ ...u, minutiBase: Math.round(u.minutiBase * s.ritmo) }));
         const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita, pid: p.id, titolo: p.titolo }), fatti: s.fatti, rev, ...(dlo ? { oggi, adesso: undefined } : {}) });
         if (dl && !dl.vivo())
@@ -69,7 +69,7 @@ const AdattaPiano = (() => {
         n.rev = rev;
         if (n.unitaFuori)
             n.unitaFuori = tutte.filter(u => !n.unita.includes(u));
-        n.vincoliAI = { ...vb, profiloBio: v.profiloBio, taglio: n.vincoliAI.taglio };
+        n.vincoliAI = { ...vb, profiloBio: v.profiloBio, quota: v.quota, gruppo: v.gruppo, taglio: n.vincoliAI.taglio };
         if (s.ritmo !== 1)
             n.ritmo = s.ritmo;
         conAvvisi(n);
