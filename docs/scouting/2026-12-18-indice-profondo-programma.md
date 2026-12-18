@@ -187,7 +187,12 @@ Ogni chunk nuovo o tetto alzato per la 157 va approvato a parte.
   - la prima e l'ultima riga della pagina valgono fino a 120 caratteri, per le testatine con il titolo del libro.
   - Patologia: scarto −248, cioè p. 261 = pagina 13 del PDF. Test in `contratto.mjs` (71/71).
 - **Banco dopo D2–D3:** Patologia M1 da 6 a 3 sezioni ❌, voci coperte da 2/23 a 11/23; Psicologia invariata.
-- **D4 trovato** (va alla fase 2): il wizard passa a `creaPiano` l'indice con le **pagine stampate** (`testoIndiceLibro`) e non sa dove finisce il PDF. Così le voci di capitoli che il PDF non contiene (Patologia 17, 25, 35…) entrano nel piano: 41 falsi positivi su 62 unità.
+- **D4 trovato:** il wizard passava a `creaPiano` l'indice con le **pagine stampate** (`testoIndiceLibro`) e non sa dove finisce il PDF. Così le voci di capitoli che il PDF non contiene (Patologia 17, 25, 35…) entrano nel piano: 41 falsi positivi su 62 unità.
+- **D4 corretto:**
+  - `Biblioteca.leggiFonte` → `sintetico`: con la mappa, una voce che cade fuori dal PDF non entra più;
+  - `testoIndiceLibro`, ripiego del wizard quando il PDF non si legge: stessa regola.
+  - Test `piano_indice_biblioteca` D, IT ed EN, sulle due strade: rossi prima, verdi dopo.
+  - Banco Patologia: falsi positivi da 41 a 7, voci assenti dichiarate 100%.
 - **Da fare nella fase 1:**
   - segnalibri del PDF (`getOutline`);
   - titoli del corpo per dimensione del carattere;

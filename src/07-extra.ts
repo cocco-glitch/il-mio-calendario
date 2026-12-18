@@ -412,7 +412,12 @@ function fonteUnita(p: PkPiano | undefined, r: { fileId?: string; nomeFile?: str
 /** Il tratto di PDF di un'unità del piano per il quiz della voce (pagine del file); senza libro, quello che il piano sa. */
 const trattoUnita = (p: PkPiano | undefined, u: { fileId: string; nomeFile?: string; pagine: number[] }) => { const x = fonteUnita(p, u);
   return { id: x ? x.f.id! : u.fileId, nome: x ? x.f.nome : u.nomeFile || 'PDF del piano', da: x ? x.da : u.pagine[0], a: x ? x.a : u.pagine[1] }; };
-const testoIndiceLibro = (l: LibroRec) => (l.indice || []).map(v => v.capitolo + ' ..... ' + v.pagina).join('\n');
+/** 157 D4: con la mappa delle pagine e un solo PDF, le voci che cadono fuori dal file (altri volumi, appendici oltre la fine) restano fuori. */
+const testoIndiceLibro = (l: LibroRec) => {
+  const t = (l.mappa && l.mappa.tratti || []).filter(x => /^\d+$/.test(String(x.stampDa))), n = l.pdf && l.pdf.length === 1 ? +(l.pdf[0].pagine || 0) : 0;
+  const dentro = (p: PaginaStampata) => !t.length || !/^\d+$/.test(String(p)) || t.some(x => { const a = x.pdfDa + +p - +x.stampDa; return a >= Math.max(1, x.pdfDa) && a <= Math.min(x.pdfA, n || x.pdfA); });
+  return (l.indice || []).filter(v => dentro(v.pagina)).map(v => v.capitolo + ' ..... ' + v.pagina).join('\n');
+};
 function scegliLibro(titolo: string, opz: { materia?: string; serve?: 'pdf' | 'indice' | 'uno' } = {}): Promise<LibroRec | null> {
   return new Promise(ok => {
     const sel = campoLibro(() => libriScelta(opz), '', { materia: opz.materia });

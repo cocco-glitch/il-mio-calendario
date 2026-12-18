@@ -3,7 +3,10 @@ l'indice mappato in Biblioteca. Ora l'indice mappato vale da solo (0 token, ness
 A. nessun libro scelto, materia con UN libro mappato → il piano nasce dall'indice della Biblioteca, il libro risulta scelto;
 B. libro scelto con il PDF dell'indice non leggibile (Drive scollegato) → si riprova con l'indice mappato, niente richiesta;
 C. materia con DUE libri mappati e nessuno scelto → non se ne sceglie uno a caso: resta la richiesta dell'indice (com'era).
-Esempi di due materie diverse (Neurologia, Economia) per la regola dell'universalità."""
+D (157 D4). Libro con la mappa delle pagine e un PDF che non contiene tutto il libro: le voci dell'indice fuori dal PDF
+(capitoli di un altro volume, appendici oltre l'ultima pagina) non entrano nel piano; prima prendevano il numero stampato
+come pagina del PDF e cadevano su un altro capitolo. IT (parte del libro che parte da p. 261) ed EN (appendice oltre la fine).
+Esempi di più materie (Neurologia, Economia, Immunologia, Physics) per la regola dell'universalità."""
 import sys
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url, scegli_materia
@@ -44,7 +47,15 @@ with sync_playwright() as p:
       const lib = (id, nome, mat, indice, pdf) => Stato.salva({ id, type: 'libro', updatedAt: 0, nome, materia: mat, fonte: 'auto', mappa: null, indice, pdf: pdf || [], ...(pdf ? { indicePdf: pdf[0].id } : {}) }, true);
       lib('lb-neu', 'Neuroanatomia clinica', 'NEU', a);
       lib('lb-eco', 'Microeconomics', 'ECO', b, [{ nome: 'Micro.pdf', id: 'drive-non-leggibile-eco', versione: 'v1', pagine: 300 }]);
-      lib('lb-sto1', 'Storia moderna', 'STO', c); lib('lb-sto2', 'Storia contemporanea', 'STO', d); }""",
+      lib('lb-sto1', 'Storia moderna', 'STO', c); lib('lb-sto2', 'Storia contemporanea', 'STO', d);
+      // 157 D4: libri con la mappa delle pagine e PDF parziale
+      for (const [k, n] of [['IMM', 'Immunologia'], ['FIS', 'Physics']]) Stato.salva({ id: 'mat-' + k, type: 'materia', updatedAt: 0, codice: k, nome: n, colore: '#47a' }, true);
+      const parte = (id, nome, mat, indice, pdfId, pagine, tratti) => Stato.salva({ id, type: 'libro', updatedAt: 0, nome, materia: mat, fonte: 'auto', indice, indicePdf: pdfId,
+        mappa: { fonte: 'auto-stampati', tratti, affidabilita: 'stimata' }, pdf: [{ nome: nome + '.pdf', id: pdfId, versione: 'v1', pagine }] }, true);
+      parte('lb-imm', 'Patologia generale, vol. 2', 'IMM', [['1 Generalia patologica', 1], ['2 Eziologia generale', 21], ['9.1 Generalia sul complemento', 263], ['9.2 Attivazione del complemento', 265],
+        ['10.1 Biologia della fagocitosi', 283], ['17.1 Shock circolatorio', 600]].map(([capitolo, pagina]) => ({ capitolo, pagina })), 'locale-pdf-immunologia-parte-seconda', 40, [{ pdfDa: 1, pdfA: 40, stampDa: 261 }]);
+      parte('lb-fis', 'University Physics', 'FIS', [['1.1 Kinematics', 1], ['1.2 Forces', 20], ['2.1 Energy', 40], ['2.2 Momentum', 47], ['3.1 Rotation', 70], ['3.2 Gravitation', 85]]
+        .map(([capitolo, pagina]) => ({ capitolo, pagina })), 'pdf-fis', 60, [{ pdfDa: 13, pdfA: 60, stampDa: 1 }]); }""",
       [VOCI('Midollo spinale'), VOCI('Demand and supply'), VOCI('Riforma'), VOCI('Guerra')])
 
     pid, tit, es = prova(pg, 'Neurologia')
@@ -55,6 +66,13 @@ with sync_playwright() as p:
 
     pid, tit, es = prova(pg, 'Storia')
     ok(not pid and 'mi serve l’indice' in es, 'C: due libri mappati e nessuno scelto → nessuna scelta a caso, resta la richiesta', pid or es)
+
+    pid, tit, es = prova(pg, 'Immunologia', 'lb-imm')
+    ok(pid and sorted(tit) == ['Attivazione del complemento', 'Biologia della fagocitosi', 'Generalia sul complemento'],
+       'D (IT): PDF che parte da p. 261 → solo i capitoli nel PDF, niente «Generalia patologica» né «Shock» (%d unità)' % len(tit), es or tit)
+    pid, tit, es = prova(pg, 'Physics', 'lb-fis')
+    ok(pid and 'Rotation' not in tit and 'Gravitation' not in tit and 'Momentum' in tit,
+       'D (EN, id corto → indice mappato del ripiego): voci oltre l’ultima pagina del PDF restano fuori (%d unità)' % len(tit), es or tit)
 
     ok(not pagina_err, 'nessun errore in pagina', pagina_err[:2])
     b.close()

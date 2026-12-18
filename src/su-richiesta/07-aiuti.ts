@@ -140,7 +140,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-18', 'Estrai indice legge anche gli indici con i puntini lunghi e i libri che non partono da pagina 1 (un volume, un capitolo): pagine del libro e del PDF tornano.', ['bibestrai']],
+    ['2026-12-18', 'Estrai indice legge anche gli indici con i puntini lunghi e i libri che non partono da pagina 1 (un volume, un capitolo); Crea piano tiene solo i capitoli che stanno nel PDF.', ['bibestrai', 'paimaterie']],
     ['2026-12-18', 'Ascolta sceglie la voce migliore del dispositivo, non più una robotica; nella tendina «Voce» puoi scegliere tu tra le voci del dispositivo.', ['ascolta']],
     ['2026-12-17', 'Anche in «Ore e livello» scegli un gradino; dal ⋯ del piano «Gradino N» dice cosa è tolto e lo cambia. Il 📎 degli Appunti legge il testo delle foto.', ['paigradini', 'paifile', 'pianoazioni']],
     ['2026-12-17', 'Crea piano: più materie con lo stesso esame, programma da PDF, foto, testo o Word, bozza che si riprende; se le ore non bastano scegli un gradino (anche in Ricalcola). Il 📎 degli Appunti legge Word.', ['paigradini', 'paimaterie', 'paifile', 'paibozza', 'pianoazioni']],

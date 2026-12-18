@@ -48,12 +48,13 @@ def banchi():
     return out
 
 
-CARICA = """async ([sha, titolo, materia, pagine]) => {
+CARICA = """async ([sha, titolo, materia, pagine]) => {   // eslint: pagine riassegnata se 0
   await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
   await caricaChunk('piano-mappa.js', () => typeof MappaPiano !== 'undefined');
   await caricaChunk('piano-programma.js', () => typeof ProgrammaPiano !== 'undefined');
   const b = new Uint8Array(await (await fetch('/__corpus/' + sha + '.pdf')).arrayBuffer());
   await PdfCache.conserva('locale-' + sha, b, 'v1');
+  if (!pagine) pagine = await TestoPdf.con(new Blob([b]), async pdf => pdf.numPages);
   const lib = { id: 'bp-' + sha.slice(0, 8), type: 'libro', updatedAt: 0, nome: titolo, materia, fonte: 'auto', mappa: null, pdf: [{ nome: titolo + '.pdf', id: 'locale-' + sha, versione: 'v1', pagine }] };
   await Stato.salva(lib, true);
   const voci = await Biblioteca.estraiIndice(Stato.prendi(lib.id)), l = Stato.prendi(lib.id), tr = l.mappa && l.mappa.tratti[0];
@@ -66,7 +67,10 @@ PIANO = """async ([foglio, materia]) => {
   const fine = new Date(oggi.getTime() + giorni * 864e5), ymd2 = d => d.toISOString().slice(0, 10);
   const v = { materiaCodice: materia, archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: ymd2(fine), livelloPartenza: 'da_zero', livelloObiettivo: 4,
     finestreSettimanali: [0, 1, 2, 3, 4, 5, 6].map(g => ({ giornoSettimana: g, oraInizio: '08:00', oraFine: '21:00' })), maxOreGiorno: 8, programma: foglio, gradino: 1 };
-  const dip = PianiAI.dipendenze({ usaAI: false, testoIndice: testoIndiceLibro(l), pid: 'bp-piano', titolo: 'Banco', materia });
+  // come «Libro della Biblioteca» del wizard (PianoCrea, usaLibro): il PDF dell'indice se c'è, l'indice incollato solo se no
+  const pdf = (l.pdf || []).map(x => x.id).filter(Boolean), ids = l.indicePdf ? [l.indicePdf] : pdf.length === 1 ? pdf : [];
+  if (ids.length) v.sorgentiDriveIds = ids;
+  const dip = PianiAI.dipendenze({ usaAI: false, testoIndice: ids.length ? undefined : testoIndiceLibro(l), pid: 'bp-piano', titolo: 'Banco', materia });
   const x = await Pianificatore.creaPiano(v, dip), p = x.piano;
   if (!p) return { errore: 'nessun piano: ' + (x.errore || x.fatt && x.fatt.stato) };
   const primo = {};
@@ -178,6 +182,7 @@ def misura(b, r, frammenti, verifica):
     passa = {'M1': m['M1'] <= SOGLIE['M1'], 'M2': m['M2'] <= SOGLIE['M2'], 'M3': m['M3'] >= SOGLIE['M3'],
              'M4': m['M4'] is not None and m['M4'] >= SOGLIE['M4'], 'M5': m['M5'] >= SOGLIE['M5'], 'M6': m['M6'] <= SOGLIE['M6']}
     return {'misure': m, 'passa': passa, 'sezioni': sez, 'falsi_positivi': [u['num'] or '(senza numero)' for u in fp],
+            'pagine_fp': [u['pagine'] for u in fp][:8],
             'unita_indice': len(r['unita']), 'unita_tenute': len(tenute), 'voci': len(b['voci']), 'voci_presenti': len(presenti),
             'voci_coperte': sum(esito_voce[i]['coperta'] for i, v in enumerate(b['voci']) if v['attese']),
             'contratto_voci': bool(voci_motore), 'applicato': bool(prog.get('applicato')), 'motivo': prog.get('motivo'),

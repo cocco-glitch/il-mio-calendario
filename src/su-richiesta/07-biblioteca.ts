@@ -118,8 +118,13 @@ const Biblioteca = (() => {
     const sintetico = async (l: LibroRec): Promise<FonteTesto> => {
       await caricaFontiStudio();
       const righe: string[] = [], visti = new Set<string>();
+      const mappa = !!(l.mappa && l.mappa.tratti.length), N = p!.pagine || 0;
       for (const v of l.indice!) {
-        const pg = ' ..... ' + (MappaPagine.aPdf(l.mappa, v.pagina) ?? v.pagina), c = (/^\s*(\d+)\.\d/.exec(v.capitolo) || [])[1];
+        const a = MappaPagine.aPdf(l.mappa, v.pagina);
+        // 157 D4: con la mappa, una voce che cade fuori dal PDF (capitolo di un altro volume, indice di tutto il libro) resta fuori;
+        // prima prendeva il numero stampato come pagina del PDF e finiva su un altro capitolo
+        if (mappa && /^\d+$/.test(String(v.pagina)) && (a == null || N && a > N)) continue;
+        const pg = ' ..... ' + (a ?? v.pagina), c = (/^\s*(\d+)\.\d/.exec(v.capitolo) || [])[1];
         if (c && !visti.has(c)) { visti.add(c); righe.push(c + ' Capitolo ' + c + pg); }
         righe.push(v.capitolo + pg);
       }
