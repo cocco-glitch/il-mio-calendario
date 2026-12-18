@@ -64,7 +64,8 @@ const Biblioteca = (() => {
    * in 6 finestre di 7 pagine (MappaPagine.daStampati); i tratti si allungano fino al successivo, il primo all'indietro.
    */
   const mis = new Map<string, MappaPag | null>();
-  const bordi = (t: string) => { const r = t.split(/\n+/).map(x => x.trim()).filter(Boolean); return r.slice(0, 3).concat(r.slice(-3)).filter(x => x.length <= 60).flatMap(x => { const m = /^(\d{1,4})(?:\s|$)/.exec(x) || /(?:^|\s)(\d{1,4})$/.exec(x); return m ? [+m[1]] : []; }); };
+  /** Numeri ai bordi della pagina: 3 righe in alto e 3 in basso (≤ 60 caratteri; 157 D3: la prima e l'ultima, testatina e piè di pagina, fino a 120). */
+  const bordi = (t: string) => { const r = t.split(/\n+/).map(x => x.trim()).filter(Boolean); return r.slice(0, 3).concat(r.slice(-3)).filter((x, i) => x.length <= ((i === 0 || i === 5) ? 120 : 60)).flatMap(x => { const m = /^(\d{1,4})(?:\s|$)/.exec(x) || /(?:^|\s)(\d{1,4})$/.exec(x); return m ? [+m[1]] : []; }); };
   function allunga(m: MappaPag | null, N: number): MappaPag | null {
     if (!m || !m.tratti.length) return null;
     const t = MappaLibro.indietro(m).tratti.map(x => ({ ...x }));
@@ -75,7 +76,7 @@ const Biblioteca = (() => {
     await caricaFontiStudio();
     const m = et && MappaPagine.daEtichette(et), N: number = pdf.numPages; if (m) return m;
     const num: number[][] = Array.from({ length: N }, () => []);
-    for (let k = 1; k <= 6; k++) for (let n = Math.max(1, Math.round(N * k / 7) - 3), f = n + 7; n < f && n <= N; n++) { ferma(ctl); num[n - 1] = bordi(await TestoPdf.pagina(pdf, n, 'eol')); }
+    for (let k = 1; k <= 6; k++) for (let n = Math.max(1, Math.round(N * k / 7) - 3), f = n + 7; n < f && n <= N; n++) { ferma(ctl); num[n - 1] = bordi(await TestoPdf.pagina(pdf, n, 'righe')); }   // 157 D3: righe per altezza (in «eol» la testatina può finire attaccata al corpo)
     return allunga(MappaPagine.daStampati(num), N);
   }
   /**

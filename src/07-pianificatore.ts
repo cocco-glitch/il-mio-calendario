@@ -366,7 +366,8 @@ const Pianificatore = (() => {
     const rePag = /^([A-Za-zÀ-ÿ][^\d]{2,}?)(?:\s*\.{2,}\s*|\s+)(?:p(?:ag|g)?\.\s*)?(\d{1,4})$/, reCoda = /^(.*?)(?:\s*\.{2,}\s*|\s+)(?:p(?:ag|g)?\.\s*)?(\d{1,4})$/;
     let prima = '';   // riga precedente, se era una voce senza pagina (per i titoli che vanno a capo)
     for (const r0 of String(testo || '').split(/\r?\n/)) {
-      const r = r0.replace(/\s+/g, ' ').trim().replace(/^§ ?/, '').replace(/^(\d{1,2}(?:\.\d{1,2}){0,3})\.?(?=[A-ZÀ-Ý][a-zà-ÿ])/, '$1 '); if (r.length < 3 || r.length > 160 || /^(indice|sommario|contents|index)$/i.test(r)) continue;
+      // 157 D2: i puntini di guida («Titolo ………… 263», anche «. . .» o «···») si accorciano prima del controllo sulla lunghezza
+      const r = r0.replace(/\s+/g, ' ').trim().replace(/(?:\s?[.·…_]){4,}\s?(?=\d{1,4}$)/, ' .... ').replace(/^§ ?/, '').replace(/^(\d{1,2}(?:\.\d{1,2}){0,3})\.?(?=[A-ZÀ-Ý][a-zà-ÿ])/, '$1 '); if (r.length < 3 || r.length > 160 || /^(indice|sommario|contents|index)$/i.test(r)) continue;
       const ult = out[out.length - 1];
       // continuazione: comincia in minuscolo dopo una voce senza pagina («1.2 Le reazioni di ossido-» / «riduzione ..... 45»)
       if (prima && ult && ult.pagina == null && /^[a-zà-ÿ(]/.test(r) && (!elencoLibero || /-$/.test(prima) || reCoda.test(r))) {

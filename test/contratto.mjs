@@ -490,6 +490,11 @@ t('daStampati: PDF a due tratti con rumore → voto a tratti (non un solo offset
   eq([m.fonte, m.affidabilita, m.tratti], ['auto-stampati', 'stimata', [{ pdfDa: 3, pdfA: 20, stampDa: 1 }, { pdfDa: 25, pdfA: 40, stampDa: 19 }]]);
   eq([M.aPdf(m, 18), M.aPdf(m, 19), M.aPdf(m, 24), M.aStampata(m, 22)], [20, 25, 30, null]);
   eq(M.daStampati([[], [], [7]]), null, 'troppo pochi voti: nessuna mappa');
+  // 157 D3: PDF che è una parte del libro (12 pagine iniziali senza numero, poi le pagine stampate 261–300): scarto negativo
+  const parte = Array.from({ length: 52 }, (_, i) => i < 12 ? (i === 5 ? [7] : []) : [i + 1 + 248].concat(i % 9 ? [] : [2019]));
+  const mp = M.daStampati(parte);
+  eq(mp && mp.tratti, [{ pdfDa: 13, pdfA: 52, stampDa: 261 }], 'parte del libro: p. 261 = pagina 13 del PDF');
+  eq([M.aPdf(mp, 263), M.aStampata(mp, 40)], [15, 288]);
 });
 t('daMano: vince su auto, ancore stampata↔pdf (anche romane), ultimo tratto aperto', () => {
   const m = M.daMano([{ stampata: 1, pdf: 15 }, { stampata: 'v', pdf: 9 }, { stampata: 200, pdf: 220 }]);

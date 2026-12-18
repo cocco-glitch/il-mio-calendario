@@ -728,6 +728,12 @@ t('Indice universale: inglese (Chapter/Unit/Section), «p. 45»/«pg.», 4 livel
   eq(r('4.3 Le reazioni di ossido-\nriduzione ..... 45\n4.4 Equilibri in soluzione\nacquosa e solubilità 51\n4.5 Titolazioni 57'),
     [['4.3', 'Le reazioni di ossidoriduzione', 45], ['4.4', 'Equilibri in soluzione acquosa e solubilità', 51], ['4.5', 'Titolazioni', 57]], 'a capo');
   eq(P.righeIndice('acidi e basi\nsali\nbuffer', true).length, 3, 'elenco libero incollato: righe minuscole restano voci');
+  // 157 D2: puntini di guida lunghi (riga oltre 160 caratteri) e numero con il punto finale «9.1.»: la voce resta, IT ed EN
+  const guida = '.'.repeat(170);
+  eq(r('9. Il complemento' + guida + ' 261\n9.1. Generalia sul complemento' + guida + ' 263\n12.10. Risposte cellulari non adattative' + guida + '388'),
+    [['9', 'Il complemento', 261], ['9.1', 'Generalia sul complemento', 263], ['12.10', 'Risposte cellulari non adattative', 388]], 'puntini lunghi (IT)');
+  eq(r('3.2. Cells of the Nervous System ' + '. '.repeat(90) + '78\n4.1 Supply and Demand' + '·'.repeat(200) + '121'),
+    [['3.2', 'Cells of the Nervous System', 78], ['4.1', 'Supply and Demand', 121]], 'puntini lunghi con spazi o punti centrali (EN)');
 });
 t('Indice in fondo al PDF e scarto pagina stampata → pagina del PDF', () => {
   const testo = (n, p) => 'Capitolo qualcosa testo della pagina ' + n + '\n' + p;   // numero stampato in fondo

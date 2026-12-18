@@ -70,13 +70,15 @@ const MappaPagine = (() => {
 
   /** numeriPerPagina[i] = numeri trovati ai bordi della pagina PDF i+1. Scostamento = pdf − stampata, votato pagina per pagina. */
   function daStampati(numeriPerPagina: number[][]): MappaPag | null {
-    const cand = numeriPerPagina.map((ns, i) => new Set((ns || []).map(n => i + 1 - n).filter(d => d >= 0)));
+    // 157 D3: anche scarti negativi (PDF che è una parte del libro: un volume, un capitolo scaricato, che parte da p. 261); a parità di voti
+    // vince lo scarto più piccolo in valore assoluto
+    const cand = numeriPerPagina.map((ns, i) => new Set((ns || []).filter(n => n >= 1).map(n => i + 1 - n)));
     const scost = cand.map((c, i) => {
       let best: number | null = null, nb = 0;
       c.forEach(d => {
         let v = 0;
         for (let j = Math.max(0, i - 3); j <= Math.min(cand.length - 1, i + 3); j++) if (cand[j].has(d)) v++;
-        if (v > nb || (v === nb && best !== null && d < best)) { best = d; nb = v; }
+        if (v > nb || (v === nb && best !== null && Math.abs(d) < Math.abs(best))) { best = d; nb = v; }
       });
       return nb >= 3 ? best : null;
     });
