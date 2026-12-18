@@ -76,3 +76,13 @@ Nessuna app trovata usa un tetto di **fatica** per persona su più materie: tutt
 - Shovel: https://apps.apple.com/us/app/id1467742357
 - Anki: https://forums.ankiweb.net/t/change-the-warning-message/50177
 - Dunlosky et al. 2013; Adesope et al. 2017 (già nella scheda del 17/12)
+
+## Misura di C («Alleggerisci») sui 3 piani veri (18/12 notte, nessun piano modificato)
+Dati: record del ponte (pk-ai-mxt9kg3x0/1/2, Biologia, Chimica, Fisica, livello 3, gradino G6, esame 11/01), caricati in Chromium con la build `5f11101`; simulazione in memoria, niente salvato. Script fuori dal repo (contiene dati dell'utente).
+- Soglia 230 min. Giorni con studio impegnativo da oggi: 17 (18/12–03/01); sopra soglia: 16; il più pesante 493 min il 20/12; media 461 min/giorno.
+- Studio impegnativo totale 7.832 min = **tutto L1 (lezioni nuove)**; **L3 = 0 min**. Motivo: G6 toglie strumenti e ripassi e tiene le unità importanti (`taglioDi`, `07-pianificatore.ts:882`).
+- Settimana finale (04/01–09/01): 320–410 min/giorno di simulazioni, quiz cumulativi, revisione errori e buffer; nessuna lezione.
+- **C così com'è (trasforma le L3 oltre soglia):** trasforma 0 min; i giorni sopra soglia restano 16. Non ha niente su cui lavorare.
+- **C esteso alle L1:** per stare sotto 230 bisogna togliere almeno 3.988 min (51 %); a blocchi interi 4.264 min (54 %) = 142 lezioni su 255. Criterio della scheda (minuti ≥ 97 %, L3 ≤ soglia) non raggiungibile senza perdere copertura.
+- **Spalmare le lezioni anche sulla settimana finale:** 7.832 / 23 giorni = 340 min/giorno, ancora sopra 230, e si perdono le simulazioni (pratica di recupero, prova [A]).
+- Conclusione: su questi dati il vincolo è il tempo totale, non la distribuzione. C non si costruisce; resta B (avviso) e la scelta resta all'utente.
