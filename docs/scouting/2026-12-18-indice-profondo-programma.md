@@ -193,11 +193,14 @@ Ogni chunk nuovo o tetto alzato per la 157 va approvato a parte.
   - `testoIndiceLibro`, ripiego del wizard quando il PDF non si legge: stessa regola.
   - Test `piano_indice_biblioteca` D, IT ed EN, sulle due strade: rossi prima, verdi dopo.
   - Banco Patologia: falsi positivi da 41 a 7, voci assenti dichiarate 100%.
-- **Da fare nella fase 1:**
-  - segnalibri del PDF (`getOutline`);
-  - titoli del corpo per dimensione del carattere;
-  - testo doppio dei finti grassetti («D D ESTINO ESTINO»): va tolto prima di cercare nelle pagine;
-  - legature perse («infammasoma»).
+- **Sottotitoli, finti grassetti, legature** (`f4eeae9`): in `TestoPdf`, l'unico lettore di PDF dell'app.
+  - modo `'struttura'`: scarta il testo ristampato due volte (finto grassetto), riunisce i pezzi che si toccano (maiuscoletto «D» + «ESTINO»), segna `## ` i titoli per carattere ≥ 1,15× il corpo **oppure** per numero di paragrafo a più livelli («10.1.8. Destino»);
+  - prova reale: Patologia pdf 35–42 trova 10.1, 10.1.1–10.1.9, 10.2 (prima solo 10.1 e 10.2); Psychology pdf 90–100 trova 3.2–3.4 e i sottotitoli non numerati, nessun titolo falso nuovo;
+  - rumore che resta: i titoli dei riquadri ripetuti («LINK TO LEARNING»). Regola per la fase 2, sulla struttura e quindi valida per ogni libro: un titolo identico che torna in molte pagine è un riquadro, non una sezione;
+  - `TestoPdf.chiave()`: chiave di confronto con legature ricondotte a una «f» su entrambi i lati («inflammasoma» = «infammasoma», «office» = «ofce»), parole spezzate a fine riga riunite, niente accenti. Limite noto: un composto a capo («self-\nreport») si riunisce, quindi il cercatore confronta anche senza spazi;
+  - `'spazi'`, `'eol'` e `'righe'` invariati, così gli hash delle versioni non cambiano; test IT+EN nella suite (192/192).
+- **Cache per libro:** c'è già. `TestoPdf.tutte(dati, chiave, modo)` salva per chiave e per modo, quindi `'struttura'` è coperto senza codice nuovo.
+- **Rimandato, serve un ok:** segnalibri del PDF (`getOutline`) come indice di riserva. Costa circa 300–400 B gzip in `biblioteca.js`, che ha 260 B liberi su 4.096; `indice-libro.js` ne ha 6 su 3.072. Non cambia il banco: i due libri hanno un indice stampato leggibile.
 - **Test E2E** `bib_indice`, `coda_piano_indice` e `u204_versione_indice`: falliscono anche senza le modifiche in questo container (ambiente pdf.js); fa fede la CI.
 
 ## Fonti
