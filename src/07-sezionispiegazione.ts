@@ -29,16 +29,31 @@ function caricaChunk(file: string, pronto: () => boolean): Promise<void> {
 }
 function caricaMotoreStudio(): Promise<void> { return caricaChunk('motore-studio.js', () => typeof StudiaOraUI !== 'undefined'); }
 /** NB-3 (10/12): «🔊 Ascolta» per quiz e flashcard, voce del sistema (chunk voce-studio.js). Preferenza del dispositivo, non sincronizzata. */
+const RITMI_VOCE = [1, 1.25, 1.5, 0.8], ritmoVoce = (): number => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
 const Ascolta = {
   puo: (): boolean => !!localStorage.getItem('imc-voce-locale') || !!claudeRuntime() || typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined',   // 16/12: nell'artefatto la voce di Claude
   on: (): boolean => localStorage.getItem('imc-ascolta') === '1',
-  cambia(): boolean { const s = !Ascolta.on(); localStorage.setItem('imc-ascolta', s ? '1' : ''); if (!s) Ascolta.ferma(); return s; },
+  cambia(): boolean { const s = !Ascolta.on(); localStorage.setItem('imc-ascolta', s ? '1' : ''); if (!s) Ascolta.ferma(); Ascolta.tutti(); return s; },
   dici(f: () => Parameters<typeof VoceStudio.dici>[0]): void { if (Ascolta.on() && Ascolta.puo()) caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.dici(f())).catch(() => undefined); },
   ferma(): void { if (typeof VoceStudio !== 'undefined') VoceStudio.ferma(); },
   /** 17/12 (154): la tendina «Voce» con «Prova» (chunk voci-locali.js), da Altro › Aspetto e dal 🔊 tenuto premuto. */
   scegli(): void { caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali.apri(), () => avviso('Serve la rete la prima volta.')); },
-  /** ⭐ tasti multifunzione: 🔊 accende e spegne; tenuto premuto, la scelta della voce (raggiungibile anche da Altro › Aspetto). */
-  tasto: <T extends HTMLElement>(el: T): T => lungo(el, () => [{ t: 'Scegli la voce', sotto: 'e provala', ic: 'altoparlante', f: Ascolta.scegli }], 'Ascolta'),
+  /** 18/12 (allineamento 2 di R3): una sola velocità per quiz, flashcard e lezione (`imc-voce-ritmo`, letta anche da VoceStudio). */
+  RITMI: RITMI_VOCE, ritmo: ritmoVoce,
+  nomeRitmo: (r: number = ritmoVoce()): string => r.toLocaleString('it-IT') + '×',
+  /** Cambia la velocità (senza valore: la successiva) e lo dice ai tasti 🔊 e alla barra della lezione (evento `imc:ritmo`). */
+  metti(r: number = RITMI_VOCE[(RITMI_VOCE.indexOf(ritmoVoce()) + 1) % RITMI_VOCE.length]): void {
+    localStorage.setItem('imc-voce-ritmo', String(r)); document.dispatchEvent(new Event('imc:ritmo')); Ascolta.tutti();
+  },
+  tutti: (): void => document.querySelectorAll<HTMLElement>('[data-az="ascolta"]').forEach(Ascolta.segna),
+  /** Il 🔊 acceso mostra la velocità quando non è 1×: in quiz e flashcard è l'unico posto dove si vede. */
+  segna(el: HTMLElement): void {   // l'icona resta (il 🔊 diventa un'icona del set): accanto, la velocità in un suo span
+    const r = ritmoVoce(), t = Ascolta.on() && r !== 1 && !el.dataset.ritmoAltrove ? Ascolta.nomeRitmo(r) : '', s = el.querySelector('.asc-ritmo');
+    if (s) s.textContent = t; else if (t) el.append(h('span.asc-ritmo', null, t));
+  },
+  /** ⭐ tasti multifunzione: 🔊 accende e spegne; tenuto premuto, voce e velocità (raggiungibili anche da Altro › Aspetto). */
+  tasto: <T extends HTMLElement>(el: T): T => (Ascolta.segna(el), lungo(el, () => [{ t: 'Scegli la voce', sotto: 'e provala', ic: 'altoparlante', f: Ascolta.scegli },
+    ...[...RITMI_VOCE].sort((a, b) => a - b).map((r): VoceLungo => ({ t: 'Velocità ' + Ascolta.nomeRitmo(r), sotto: r === ritmoVoce() ? 'in uso' : undefined, f: () => Ascolta.metti(r) }))], 'Ascolta')),
 };
 /** U-052 I3: con le fonti arriva anche l'unica regola della mappa delle pagine (MappaLibro, chunk mappa-libro.js). */
 /** 153 (17/12): figure dei libri ritagliate e visore unico (lezione, quiz, foto nei quiz, Wind nel lettore): pagina-libro.js e figure-libro.js. */

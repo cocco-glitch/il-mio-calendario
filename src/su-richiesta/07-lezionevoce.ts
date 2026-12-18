@@ -14,8 +14,6 @@
 const LezioneVoce = (() => {
   // ---------- la voce: di Claude nell'artefatto (tts), altrimenti quella del sistema (VoceStudio) ----------
   type Frase = string | { app: string; en?: string };   // 154: `en` = la frase dell'app in una lezione inglese (una lingua per lettura)
-  const RITMI = [1, 1.25, 1.5, 0.8];
-  const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
   /** Le citazioni «[p. N]» restano sullo schermo: a voce sarebbero rumore. */
   const via = (s: string) => s.replace(/\s*\[pp?\.\s*[^\]]*\]/gi, '').trim();
   const paragrafi = (t: string) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
@@ -32,13 +30,14 @@ const LezioneVoce = (() => {
     let fine: (() => boolean) | null = null;   // la risposta toccata mentre la voce legge le opzioni la ferma
     const stop = () => { if (typeof VoceStudio !== 'undefined') VoceStudio.ferma(); };
 
-    const tasto = Ascolta.tasto(h('button.chip.piccolo', { type: 'button', 'data-az': 'ascolta', 'aria-pressed': 'false', 'aria-label': 'Ascolta la lezione', title: 'Leggi ad alta voce',
+    const tasto = Ascolta.tasto(h('button.chip.piccolo', { type: 'button', 'data-az': 'ascolta', 'aria-pressed': 'false', 'aria-label': 'Ascolta la lezione', title: 'Leggi ad alta voce', 'data-ritmo-altrove': '1',
       onclick: () => accendi(Ascolta.cambia()) }, '🔊'));
     const pausa = h('button.chip.piccolo', { type: 'button', 'data-az': 'pausa', 'aria-pressed': 'false', onclick: () => {
       fermo = !fermo; pausa.setAttribute('aria-pressed', String(fermo)); pausa.textContent = fermo ? 'Riprendi' : 'Pausa'; riavvia(); } }, 'Pausa');
-    const nomeR = () => ritmo().toLocaleString('it-IT') + '×';
-    const rit = h('button.chip.piccolo', { type: 'button', 'data-az': 'ritmo', 'aria-label': 'Velocità della voce', onclick: () => {
-      localStorage.setItem('imc-voce-ritmo', String(RITMI[(RITMI.indexOf(ritmo()) + 1) % RITMI.length])); rit.textContent = nomeR(); if (parla) riavvia(); } }, nomeR());
+    // 18/12: la velocità è una sola (Ascolta.metti), anche dal 🔊 tenuto premuto e da Altro › Aspetto
+    const rit = h('button.chip.piccolo', { type: 'button', 'data-az': 'ritmo', 'aria-label': 'Velocità della voce', onclick: () => Ascolta.metti() }, Ascolta.nomeRitmo());
+    const suRitmo = () => { rit.textContent = Ascolta.nomeRitmo(); if (parla) riavvia(); };
+    document.addEventListener('imc:ritmo', suRitmo); v.segnale.addEventListener('abort', () => document.removeEventListener('imc:ritmo', suRitmo));
     const scegli = h('button.chip.piccolo', { type: 'button', 'data-az': 'voce', onclick: Ascolta.scegli }, 'Voce');   // 154: la tendina della voce, con «Prova»
     const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, h('span', null, 'Wind legge ad alta voce'), pausa, rit, scegli);
     const metti = () => { if (!tasto.isConnected && !v.segnale.aborted) v.barra.append(tasto); };

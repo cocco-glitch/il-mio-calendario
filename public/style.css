@@ -1851,6 +1851,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
    (voce e testo identici insieme non aiutano); spento, torna il testo intero */
 .lz-voce { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 12px; background: var(--sup2); border-radius: var(--r-m); }
 .lz-voce span { flex: 1; min-width: 0; font-size: var(--t-1); color: var(--tenue); }
+.asc-ritmo { margin-left: 4px; font-variant-numeric: tabular-nums; }   /* 18/12: velocità della voce accanto al 🔊 acceso (quiz, flashcard) */
 .lz.ascolto .lz-testo p:not(.ora) { display: none; }
 .lz-testo p.ora { background: var(--evid); color: var(--su-evid); border-radius: var(--r-xs); box-shadow: 0 0 0 4px var(--evid); }
 .lz-sentila { justify-self: start; }

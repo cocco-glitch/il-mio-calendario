@@ -392,6 +392,7 @@ router_attesa_tpm 3 c
 revisione_mancante 1 c
 nb2_mappa 2 c
 nb3_ascolta 2 c
+ascolta_velocita 2 c
 zero_pronte 2 c
 u186_sera 2 c
 u056_riga 5 c
