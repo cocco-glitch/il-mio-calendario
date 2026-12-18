@@ -94,5 +94,5 @@ with sync_playwright() as p:
         ctx.close()
     b.close()
 srv.shutdown()
-print('richiamo_lezione:', 'FALLITO' if err else 'OK', '(%d errori)' % len(err))
+print('FALLITO richiamo_lezione: %d errori' % len(err) if err else 'TUTTO OK richiamo_lezione: richiamo a fine lezione, IT ed EN')
 sys.exit(1 if err else 0)
