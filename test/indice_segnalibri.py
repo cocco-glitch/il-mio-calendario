@@ -54,12 +54,12 @@ def pdf(pagine, schema=None, etichette=None):
     return list(d)
 
 # IT: copertina e premessa (ii), poi pagine stampate 1–6; nessuna pagina d'indice leggibile
-IT = pdf([['Patologia di prova'], ['Premessa']] + [['Testo della pagina %d' % i] for i in range(1, 7)],
+IT = pdf([['Patologia di prova'], ['Premessa']] + [['Testo della pagina %d del capitolo, senza indice' % i] for i in range(1, 7)],
          [('Copertina', 1, []), ('1 La flogosi', 3, [('1.1 Fagocitosi', 3, []), ('1.2 Mediatori', 5, [('1.2.1 Istamina', 5, [('Nota storica', 6, [])])]), ('Riepilogo', 6, [])]),
           ('2 Immunità', 7, [('2.1 Anticorpi', 8, []), ('Domande di verifica', 8, [])]), ('Indice analitico', 8, [])],
          '0 << /S /r >> 2 << /S /D >>')
 # EN: nessun numero di pagina, sottotitoli senza numero
-EN = pdf([['Psychology test'], ['Memory'], ['Encoding'], ['Retrieval'], ['Sleep'], ['Dreams'], ['Emotion']],
+EN = pdf([[t + ': body text of the chapter, no contents page'] for t in ('Psychology test', 'Memory', 'Encoding', 'Retrieval', 'Sleep', 'Dreams', 'Emotion')],
          [('Chapter 1 Memory', 2, [('Encoding', 3, []), ('Retrieval', 4, []), ('Summary', 4, [])]), ('Chapter 2 Sleep', 5, [('Why We Dream', 6, []), ('Summary', 6, [])]),
           ('Chapter 3 Emotion', 7, [('Basic Emotions', 7, []), ('Summary', 7, [])])])
 # indice stampato leggibile + segnalibri diversi: vince l'indice, il chunk non si carica
@@ -99,6 +99,7 @@ with sync_playwright() as p:
     ok(pg.locator('.bib-indice li').count() == 4, 'la scheda Indice mostra i 4 argomenti')
     ok(not pg.evaluate("(() => { const e = document.querySelector('.pagina.bib'); return e.scrollWidth > e.clientWidth + 1; })()"), 'a 360 px la scheda non scorre di lato')
     pg.screenshot(path='test/artifacts/indice-segnalibri-360.png')
+    ok(not pg.locator('text=PDF scansionato').count(), 'PDF con testo: nessun OCR')
     ok(not errors, 'nessun errore JS (%s)' % errors[:2])
     b.close()
 srv.shutdown()
