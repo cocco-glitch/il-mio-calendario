@@ -33,7 +33,7 @@ with sync_playwright() as p:
     except Exception: pass
     ok(pg.evaluate(FOGLIO), 'Studio › Esami: «Nuova simulazione» apre la simulazione nell\'app')
     ok(pg.evaluate('window.__login') == 0, 'nessuna richiesta di accesso a Google')
-    ok(pg.locator('.foglio button', has_text='Accedi a Google per le simulazioni su Drive').count() == 1, 'Drive resta una seconda scelta nello stesso foglio')
+    ok(pg.locator('.foglio button', has_text='Accedi a Google per le simulazioni su Drive').count() == 0 and pg.locator('.misto-drive').count() == 0, '18/12: niente più simulazioni da Drive nel foglio')
     if pg.evaluate(FOGLIO):
         t = pg.inner_text('.foglio')
         ok('domani la revisione' not in t, 'senza piano non si promette la revisione del giorno dopo')

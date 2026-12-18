@@ -195,9 +195,8 @@ const ComponiQuiz = (() => {
     }).catch(e => { console.warn('ComponiQuiz: configurazione', e); avviso('Configurazione del quiz non disponibile.'); });
   }
 
-  /** Voce speciale del piano: SIM → simulazione in app (o da Drive), REV/revisione → errori della simulazione, VERIFICA → Drive. */
+  /** Voce speciale del piano: SIM e VERIFICA → simulazione in app, REV/revisione → errori della simulazione (18/12: niente più file Drive). */
   function daVoce(p: PkPiano, v: VocePiano): void {
-    if (/^VERIFICA/.test(v.k)) { void apriSimulazioni(); return; }
     if (/^REV-/.test(v.k) || /^🔍/.test(v.t)) { void revisione(p.id); return; }
     const g = (p as PianoGen).generato, materie = g && g.argomenti ? Array.from(new Set(g.argomenti.map(k => materiaDi(k)))).filter(Boolean) : [];
     apri({ tipo: 'cumulativo', esame: true, n: 27, materie, piano: p.id, voce: v.k, titolo: v.t.replace(/^\S+\s/, '') });
