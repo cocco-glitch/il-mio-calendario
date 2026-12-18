@@ -6,7 +6,7 @@ IT: PDF con etichette di pagina (pagine stampate). EN: PDF senza numeri (pagine 
 Un libro con l'indice stampato leggibile non carica il chunk. A 360 px la scheda Indice non scorre di lato."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, pdf_testo as pdf
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -15,43 +15,6 @@ err = []
 def ok(c, m):
     print(('ok  ' if c else 'KO  ') + m)
     if not c: err.append(m)
-
-def pdf(pagine, schema=None, etichette=None):
-    """PDF minimo (Helvetica 14). `schema`: albero dei segnalibri [(titolo, pagina da 1, [figli])]; `etichette`: /PageLabels /Nums."""
-    n = len(pagine); ogg = [None, None]
-    pag_id = [3 + 2 * i for i in range(n)]
-    for i, righe in enumerate(pagine):
-        flusso = ' '.join('BT /F1 14 Tf 72 %d Td (%s) Tj ET' % (720 - 20 * k, r) for k, r in enumerate(righe))
-        ogg += ['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 %d 0 R >> >> /Contents %d 0 R >>' % (3 + 2 * n, 4 + 2 * i),
-                '<< /Length %d >>\nstream\n%s\nendstream' % (len(flusso), flusso)]
-    ogg.append('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>')
-    extra = ''
-    if schema:
-        rad = len(ogg) + 1; ogg.append(None)
-        def nodi(lista, padre):
-            ids = []
-            for t, p, f in lista:
-                ids.append(len(ogg) + 1); ogg.append(None)
-            for k, (t, p, f) in enumerate(lista):
-                me = ids[k]; s = '<< /Title (%s) /Parent %d 0 R /Dest [%d 0 R /Fit]' % (t, padre, pag_id[p - 1])
-                if k: s += ' /Prev %d 0 R' % ids[k - 1]
-                if k + 1 < len(ids): s += ' /Next %d 0 R' % ids[k + 1]
-                if f:
-                    fi = nodi(f, me); s += ' /First %d 0 R /Last %d 0 R /Count %d' % (fi[0], fi[-1], len(fi))
-                ogg[me - 1] = s + ' >>'
-            return ids
-        top = nodi(schema, rad)
-        ogg[rad - 1] = '<< /Type /Outlines /First %d 0 R /Last %d 0 R /Count %d >>' % (top[0], top[-1], len(top))
-        extra += ' /Outlines %d 0 R' % rad
-    if etichette: extra += ' /PageLabels << /Nums [%s] >>' % etichette
-    ogg[0] = '<< /Type /Catalog /Pages 2 0 R%s >>' % extra
-    ogg[1] = '<< /Type /Pages /Kids [%s] /Count %d >>' % (' '.join('%d 0 R' % x for x in pag_id), n)
-    d = bytearray(b'%PDF-1.4\n'); off = []
-    for i, o in enumerate(ogg, 1): off.append(len(d)); d.extend(('%d 0 obj\n%s\nendobj\n' % (i, o)).encode('latin-1'))
-    x = len(d); d.extend(('xref\n0 %d\n0000000000 65535 f \n' % (len(ogg) + 1)).encode())
-    for o in off: d.extend(('%010d 00000 n \n' % o).encode())
-    d.extend(('trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % (len(ogg) + 1, x)).encode())
-    return list(d)
 
 # IT: copertina e premessa (ii), poi pagine stampate 1–6; nessuna pagina d'indice leggibile
 IT = pdf([['Patologia di prova'], ['Premessa']] + [['Testo della pagina %d del capitolo, senza indice' % i] for i in range(1, 7)],

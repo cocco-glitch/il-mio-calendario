@@ -232,6 +232,32 @@ Ogni chunk nuovo o tetto alzato per la 157 va approvato a parte.
 - **Decisione cambiata dall'utente (18/12, «Claude verifica tutte le voci»):** la decisione 2 passa da «solo le dubbie» a **tutte le voci**: ≈ 145k token d'ingresso + 22k d'uscita per piano.
 - **Da proporre (allineamento):** `IndicePagine` (motore-studio.js) è un secondo indice BM25 per pagina, per i microstep; non ha legature, rubriche, sezione dal titolo, citazioni verbatim. Unificarlo sul cercatore è un intervento a parte.
 
+## Fase 3: Claude verifica tutte le voci (18/12, decisione 2 «tutte le voci»)
+Come funziona (`ProgrammaPiano.verificaProgramma`, chiamata da `creaPiano` solo con l'AI accesa e un libro della Biblioteca):
+- il motore a 0 token dà per ogni voce fino a 3 pagine candidate (copertura ≥ 0,3, termini vicini), in ordine;
+- Claude riceve 9 pagine e 10 voci per chiamata (testo della pagina come dato, istruzioni ignorate) e risponde
+  `{"voci":[{"v","p","c"}]}`: la pagina che **spiega** la voce e una frase copiata, oppure p = 0;
+- la voce diventa `verificata` solo se la frase, con la chiave del PDF (legature, a capo, accenti), è davvero in quella pagina;
+  frase inventata o p = 0 lasciano il risultato del motore (scarto minimo); un errore dell'AI ferma la verifica.
+
+Richiamo delle candidate (la pagina giusta è tra le 3): Psicologia 62/62 (1ª 58, 2ª 2, 3ª 2), Patologia 21/23
+(2 voci senza candidate: Mieloperossidasi, Anergia, che il motore non trova nel testo).
+
+Prova con Claude giudice reale (3 subagenti Sonnet, ciechi, sulle stesse 27 richieste che l'app manda):
+
+| Banco | Giuste fase 2 | Giuste fase 3 | Verificate | Falsi positivi | Chiamate | Token in ingresso (stima) |
+|---|---|---|---|---|---|---|
+| Psicologia | 61/65 | 63/65 | 61 | 2 → 1 | 21 | ≈ 148.000 |
+| Patologia | 22/26 | 23/26 | 21 | 0 → 0 | 6 | ≈ 21.000 |
+
+Corrette da Claude: Type A, Teratogens, Algorithms/confirmation bias (Psicologia); Classi IgM/IgA/IgE, Selezione clonale
+(Patologia). Sbagliate da Claude: sintomi della schizofrenia → 16.2 (terapia) invece di 15.8; Linfociti T regolatori → 11.5
+invece di 12.8. Restano: Attachment → 2.2 (esempio nel capitolo dei metodi, motore e Claude d'accordo), 2 assenti.
+Totale 86/91 voci giuste (94,5%) contro 83/91 (91,2%) senza AI. Le citazioni accettate sono frasi vere del PDF: 0 inventate passate.
+
+Test: suite «157 fase 3» (AI finta, EN e IT, citazione inventata rifiutata, errore dell'AI), `test/programma_verifica.py`
+(wizard vero in Chromium a 360 px, EN e IT). Peso `piano-programma.js` 5.694 B: serve l'ok dell'utente per il tetto.
+
 ## Fonti
 *Ultima informazione certa: preprint arXiv 2026 e recensioni StudyFetch di novembre 2026.*
 - NotebookLM FAQ — https://support.google.com/notebooklm/answer/16269187 · grounding e allucinazioni — https://zenodo.org/records/18043672

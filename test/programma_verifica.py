@@ -1,0 +1,101 @@
+"""157 fase 3 (18/12, utente «Claude verifica tutte le voci»): in «Crea piano» con un libro della Biblioteca e l'AI accesa,
+Claude riceve per ogni voce del programma le (al massimo 3) pagine candidate trovate dal motore e risponde con la pagina che
+la spiega e una frase copiata. L'app accetta la voce come «verificata» solo se la frase c'è davvero in quella pagina del PDF;
+una frase inventata lascia il risultato del motore («trovata»), una voce senza pagine resta «assente».
+EN (psicologia): il motore sceglie la pagina che nomina soltanto, Claude quella che spiega → cambia l'unità tenuta.
+IT (patologia e genetica): stessa prova in italiano. AI finta in pagina (nessuna rete), 360 px, nessun errore JS."""
+import sys
+from playwright.sync_api import sync_playwright
+from comune import servi, chiudi_rete, ruolo_url, scegli_materia, pdf_testo as pdf
+
+srv, BASE = servi()
+err = []
+def ok(c, m, dato=''):
+    print(('  ok  ' if c else ' FAIL ') + m + ('' if c else '  → %s' % (dato,)))
+    if not c: err.append(m)
+
+EN = pdf([['1.1 Neurons', 'Neurons communicate with each other.', 'At threshold an action potential', 'travels down the axon.'],
+          ['1.2 Sleep', 'Sleep has several stages.', 'Most dreaming happens during REM sleep.'],
+          ['2.1 Memory', 'In this chapter: serial position effect.', 'Memory has three stages.'],
+          ['2.2 Recall', 'The serial position effect is the', 'tendency to recall the first and last', 'items of a list better than the middle.'],
+          ['3.1 Learning', 'Classical conditioning pairs a neutral', 'stimulus with a meaningful one.']])
+IT = pdf([['1.1 Fagocitosi', 'I fagociti riconoscono le particelle', 'opsonizzate dal complemento.'],
+          ['1.2 Mediatori', 'In questo capitolo: operone lac, repressore.', 'I mediatori della flogosi sono molti.'],
+          ['2.1 Regolazione genica', 'Quando manca il lattosio il repressore', 'si lega all operatore e blocca', 'la trascrizione dell operone lac.'],
+          ['2.2 Altro', 'Niente di pertinente in questa pagina.']])
+LIBRI = [['lb-psi', 'Psychology test', 'PSI', 'Psicologia', EN, [['1.1 Neurons', 1], ['1.2 Sleep', 2], ['2.1 Memory', 3], ['2.2 Recall', 4], ['3.1 Learning', 5]]],
+         ['lb-pat', 'Patologia di prova', 'PAT', 'Patologia', IT, [['1.1 Fagocitosi', 1], ['1.2 Mediatori', 2], ['2.1 Regolazione genica', 3], ['2.2 Altro', 4]]]]
+PREPARA = """async (libri) => { localStorage.setItem('imc-profilo-bio', JSON.stringify({ cronotipo: 'intermedio', oreSonnoMedie: '7-9', bloccoMin: 45 }));
+  await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+  for (const [id, nome, cod, mat, b, indice] of libri) { await PdfCache.conserva('locale-' + id + '-0123456789abcdef0123', new Uint8Array(b), 'v1');
+    Stato.salva({ id: 'mat-' + cod, type: 'materia', updatedAt: 0, codice: cod, nome: mat, colore: '#4a7' }, true);
+    Stato.salva({ id, type: 'libro', updatedAt: 0, nome, materia: cod, fonte: 'auto', indice: indice.map(([capitolo, pagina]) => ({ capitolo, pagina })), indicePdf: 'locale-' + id + '-0123456789abcdef0123',
+      mappa: { fonte: 'auto-stampati', tratti: [{ pdfDa: 1, pdfA: b.length ? 9 : 0, stampDa: 1 }], affidabilita: 'stimata' }, pdf: [{ nome: nome + '.pdf', id: 'locale-' + id + '-0123456789abcdef0123', versione: 'v1', pagine: indice.length }] }, true); }
+  // AI finta: annotazioni dell'indice vuote; verifica: per ogni voce la pagina che contiene la frase decisa dal test
+  Dominio.senzaAI = () => false; window.__ai = [];
+  IA.testo = async (m) => { const s = m[0].content, u = m.map(x => x.content).join('\\n'); window.__ai.push(s.slice(0, 30));
+    if (!/programma d.esame su un libro/.test(s)) return { testo: '{"unita":[]}' };
+    const P = u.split(/\\n\\[(\\d+)\\] \\(pagina \\d+\\)\\n/), pag = {}; for (let i = 1; i < P.length; i += 2) pag[P[i]] = P[i + 1];
+    const voci = [...u.matchAll(/^(\\d+)\\. (.+?) → pagine (.+)$/gm)].map(x => { const f = window.__frasi[x[2]]; if (!f) return { v: +x[1], p: 0, c: '' };
+      const k = x[3].split(', ').find(k => (pag[k] || '').replace(/\\s+/g, ' ').includes(f.split(' ').slice(0, 3).join(' '))) || x[3].split(', ')[0];
+      return { v: +x[1], p: +k, c: f }; });
+    return { testo: JSON.stringify({ voci }) }; }; }"""
+
+def prova(pg, materia, libro, programma, frasi):
+    pg.evaluate("f => { window.__frasi = f; window.__ai = []; document.querySelectorAll('dialog, .visore, .foglio-sfondo').forEach(x => x.remove()); UI.studioPiano = null; PianiAI.apri(); }", frasi)
+    pg.wait_for_selector('.pai-base .prof-riga')
+    scegli_materia(pg, '.pai-base', materia)
+    pg.locator('.pai-base select[aria-label="Libro della Biblioteca del piano"]').select_option(libro)
+    pg.locator('.pai-base input[type=date]').fill('2027-01-20')
+    pg.locator('.pai-materia').nth(0).locator('textarea[aria-label="Programma d’esame o syllabus"]').fill(programma)
+    pg.locator('details.pai-avanzate > summary').click(); pg.locator('details.pai-indice > summary').click()
+    ai = pg.locator('details.pai-avanzate label:has-text("Mappa gli argomenti") input[type=checkbox]')
+    if not ai.is_checked(): ai.check()
+    largo = pg.evaluate("() => { const e = document.querySelector('.foglio'); return e ? e.scrollWidth > e.clientWidth + 1 : false; }")
+    pg.locator('.foglio-testa button.forte', has_text='Crea').last.click()
+    pg.wait_for_function("() => (!document.querySelector('.pai-base') && UI.studioPiano) || !!document.querySelector('.foglio .pai-scala') || /Piano non creato|mi serve/.test((document.querySelector('.foglio .pai-esito') || {}).textContent || '')", timeout=30000)
+    r = pg.evaluate("""() => { const p = Studio.pkPiani().find(x => x.id === UI.studioPiano); if (!p) return null;
+      return { unita: (p.unita || []).map(u => u.titolo), voci: Object.fromEntries((p.programma && p.programma.voci || []).map(v => [v.voce, [v.stato, v.pagina || 0]])), ai: window.__ai }; }""")
+    return r, largo
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+    chiudi_rete(ctx, forza=True)
+    pg = ctx.new_page(); pagina_err = []
+    pg.on('pageerror', lambda e: pagina_err.append(str(e)))
+    pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
+    pg.evaluate(PREPARA, LIBRI)
+
+    r, largo = prova(pg, 'Psicologia', 'lb-psi', '- Serial position effect\n- Action potential and threshold\n- Classical conditioning\n- Lucid dreaming induction',
+                     {'Serial position effect': 'tendency to recall the first and last', 'Action potential and threshold': 'action potentials are generated by sodium channels',
+                      'Classical conditioning': 'Classical conditioning pairs a neutral'})
+    ok(r is not None, 'EN: piano creato', r)
+    if r:
+        v = r['voci']
+        ok(any('Controlli un programma' in x for x in r['ai']), 'EN: Claude interpellato per la verifica', r['ai'])
+        ok(v.get('Serial position effect') == ['verificata', 4], 'EN: pagina che spiega scelta da Claude e frase trovata nel PDF → verificata, p. 4', v)
+        ok(v.get('Action potential and threshold') == ['trovata', 1], 'EN: frase inventata rifiutata → resta il risultato del motore', v)
+        ok(v.get('Classical conditioning') == ['verificata', 5], 'EN: verificata, p. 5', v)
+        ok(v.get('Lucid dreaming induction', [''])[0] == 'assente', 'EN: voce che il libro non tratta dichiarata assente', v)
+        ok(sorted(r['unita']) == ['Learning', 'Neurons', 'Recall'], 'EN: tenute solo le unità con una pagina-prova (Sleep e Memory fuori)', r['unita'])
+    ok(not largo, 'EN: a 360 px il foglio non scorre di lato')
+    pg.screenshot(path='test/artifacts/programma-verifica-360.png')
+
+    r, largo = prova(pg, 'Patologia', 'lb-pat', 'Operone lac e repressore\nFagocitosi e opsonizzazione\nPrioni e malattie da prioni',
+                     {'Operone lac e repressore': 'si lega all operatore e blocca', 'Fagocitosi e opsonizzazione': 'I fagociti riconoscono le particelle'})
+    ok(r is not None, 'IT: piano creato', r)
+    if r:
+        v = r['voci']
+        ok(v.get('Operone lac e repressore') == ['verificata', 3], 'IT: verificata sulla pagina che spiega (p. 3), non su quella che nomina', v)
+        ok(v.get('Fagocitosi e opsonizzazione') == ['verificata', 1], 'IT: verificata, p. 1', v)
+        ok(v.get('Prioni e malattie da prioni', [''])[0] == 'assente', 'IT: assente', v)
+        ok(sorted(r['unita']) == ['Fagocitosi', 'Regolazione genica'], 'IT: tenute le unità verificate', r['unita'])
+    ok(not largo, 'IT: a 360 px il foglio non scorre di lato')
+    ok(not pagina_err, 'nessun errore in pagina', pagina_err[:2])
+    b.close()
+
+srv.shutdown()
+if err:
+    print('\nFALLITI %d' % len(err)); sys.exit(1)
+print('\nTUTTO OK')

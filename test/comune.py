@@ -105,3 +105,41 @@ def azione_piano(pg, testo):
 # 15/12/2026: la mascotte è predefinita e nasconde «Chiedi o aggiungi…». I test del campo di Oggi provano il percorso con la
 # mascotte spenta dall'utente (imc-mascotte = '0'), che è quello in cui il campo esiste; non tocca una scelta già fatta.
 MASCOTTE_SPENTA = "try { if (localStorage.getItem('imc-mascotte') === null) localStorage.setItem('imc-mascotte', '0'); } catch (e) {}"
+
+
+def pdf_testo(pagine, schema=None, etichette=None):
+    """157: PDF minimo con testo vero (niente OCR) (Helvetica 14). `schema`: albero dei segnalibri [(titolo, pagina da 1, [figli])]; `etichette`: /PageLabels /Nums."""
+    n = len(pagine); ogg = [None, None]
+    pag_id = [3 + 2 * i for i in range(n)]
+    for i, righe in enumerate(pagine):
+        flusso = ' '.join('BT /F1 14 Tf 72 %d Td (%s) Tj ET' % (720 - 20 * k, r) for k, r in enumerate(righe))
+        ogg += ['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 %d 0 R >> >> /Contents %d 0 R >>' % (3 + 2 * n, 4 + 2 * i),
+                '<< /Length %d >>\nstream\n%s\nendstream' % (len(flusso), flusso)]
+    ogg.append('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>')
+    extra = ''
+    if schema:
+        rad = len(ogg) + 1; ogg.append(None)
+        def nodi(lista, padre):
+            ids = []
+            for t, p, f in lista:
+                ids.append(len(ogg) + 1); ogg.append(None)
+            for k, (t, p, f) in enumerate(lista):
+                me = ids[k]; s = '<< /Title (%s) /Parent %d 0 R /Dest [%d 0 R /Fit]' % (t, padre, pag_id[p - 1])
+                if k: s += ' /Prev %d 0 R' % ids[k - 1]
+                if k + 1 < len(ids): s += ' /Next %d 0 R' % ids[k + 1]
+                if f:
+                    fi = nodi(f, me); s += ' /First %d 0 R /Last %d 0 R /Count %d' % (fi[0], fi[-1], len(fi))
+                ogg[me - 1] = s + ' >>'
+            return ids
+        top = nodi(schema, rad)
+        ogg[rad - 1] = '<< /Type /Outlines /First %d 0 R /Last %d 0 R /Count %d >>' % (top[0], top[-1], len(top))
+        extra += ' /Outlines %d 0 R' % rad
+    if etichette: extra += ' /PageLabels << /Nums [%s] >>' % etichette
+    ogg[0] = '<< /Type /Catalog /Pages 2 0 R%s >>' % extra
+    ogg[1] = '<< /Type /Pages /Kids [%s] /Count %d >>' % (' '.join('%d 0 R' % x for x in pag_id), n)
+    d = bytearray(b'%PDF-1.4\n'); off = []
+    for i, o in enumerate(ogg, 1): off.append(len(d)); d.extend(('%d 0 obj\n%s\nendobj\n' % (i, o)).encode('latin-1'))
+    x = len(d); d.extend(('xref\n0 %d\n0000000000 65535 f \n' % (len(ogg) + 1)).encode())
+    for o in off: d.extend(('%010d 00000 n \n' % o).encode())
+    d.extend(('trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % (len(ogg) + 1, x)).encode())
+    return list(d)
