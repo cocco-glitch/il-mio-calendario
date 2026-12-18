@@ -67,6 +67,8 @@ interface StatoDeload { attivo: boolean; da: string; fino: string; livelloTarget
 interface EsitoFatica { trigger: boolean; condA: boolean; condB: boolean; tasso2g: number; mediaStorica: number; risposte2g: number; iper48: number; iperPrima: number; }
 interface SorgenteRef { fileId: string; nomeFile: string; pagine: number[]; chunkIds?: string[]; }
 interface UnitaAI { uid: string; titolo: string; prereq: string[]; densita: number; minutiBase: number; fileId?: string; nomeFile?: string; pagine?: [number, number]; concettiChiave: string[]; priorita?: boolean;
+  /** 157 allineamento 4: pagine dove il libro spiega le voci del programma (verificate o trovate), dentro `pagine`. */
+  richieste?: number[];
   /** A2: esempi svolti, esercizi o casi applicativi stimati (titolo dell'unità e annotazione AI); pesano sulla quantità di quiz. */
   applicazioni?: number;
   /** A3 (facoltativi): numero della voce d'indice e titoli dei capitoli che la contengono. */
@@ -143,6 +145,11 @@ interface DipPianificatore {
   soloStima?: boolean;
 }
 
+/** 157 allineamento 4: pagine su cui lavorano lezione e quiz: quelle richieste dal programma più la successiva; senza, tutta l'unità. */
+function pagineStudio(u: UnitaAI): [number, number] | undefined {
+  const p = u.pagine, r = u.richieste;
+  return !p ? undefined : r && r.length ? [r[0], Math.min(r[r.length - 1] + 1, p[1])] : [p[0], p[1]];
+}
 const Pianificatore = (() => {
   const LIMITE_SERA = 21 * 60 + 30;
   const BUFFER_DISP = 0.85;
@@ -430,6 +437,10 @@ const Pianificatore = (() => {
   /** 157 fase 4: ordine del foglio. Le sezioni del foglio vanno in calendario nel loro ordine; dentro una sezione resta l'ordine del
    *  libro (i prerequisiti riordinano solo lì). Un'unità tenuta senza voce (capitolo citato) segue quella che la precede nel libro.
    *  Prerequisiti: catena lineare nel nuovo ordine. Senza sezioni l'ordine resta quello del libro. */
+  /** 157 allineamento 4: a ogni unità le pagine delle sue voci trovate (al massimo 8), solo se cadono dentro la sezione. */
+  function fuoco(unita: UnitaAI[], voci: VoceProgramma[]): UnitaAI[] {
+    return unita.map(u => { const r = [...new Set(voci.filter(v => v.stato !== 'assente' && u.pagine && v.unita.includes(u.uid) && v.pagina! >= u.pagine[0] && v.pagina! <= u.pagine[1]).map(v => v.pagina!))].sort((a, b) => a - b).slice(0, 8); return r.length ? { ...u, richieste: r } : u; });
+  }
   function ordinaFoglio(unita: UnitaAI[], voci: VoceProgramma[]): UnitaAI[] {
     const s = new Map<string, number>(); let k = 0;
     for (const v of voci) if (v.sezione) for (const u of v.unita) s.set(u, Math.min(s.get(u) || 1e9, v.sezione));
@@ -484,7 +495,7 @@ const Pianificatore = (() => {
     const bio = v.livelloIntensita ? applicaGuardRailBiologici(v.livelloIntensita, v.profiloBio, v.personalizzata) : null;
     const capAnal = bio ? MATRICE_LIVELLI[bio.livello - 1].capSforzoAnaliticoMin : Infinity, pausaBio = bio ? bio.pausaMin : 0;
     const anal = new Map<string, number>(), eAnal = (l: number) => l === 1 || l === 3;
-    const ref = (u: UnitaAI): SorgenteRef | undefined => u.fileId ? { fileId: u.fileId, nomeFile: u.nomeFile || '', pagine: u.pagine ? [u.pagine[0], u.pagine[1]] : [] } : undefined;
+    const ref = (u: UnitaAI): SorgenteRef | undefined => u.fileId ? { fileId: u.fileId, nomeFile: u.nomeFile || '', pagine: pagineStudio(u) || [] } : undefined;
     // coda dei compiti: L1→L2 subito, L3 almeno 2 giorni dopo L1, L4 almeno 4 (interleaving con le unità successive)
     const coda: Compito[] = []; const fin = finestraFinale(v.dataTarget, giorniFin(v)); let ord = 0, maxB = bloccoMax(f.giorni.filter(g => g.data <= fin.fineNuovi), f.bufferPct);
     if (bio) maxB = Math.min(maxB, bio.bloccoMin);   // D19: la pausa preferita decide anche la lunghezza dei blocchi (prima solo la pausa)
@@ -946,7 +957,7 @@ const Pianificatore = (() => {
       const { chiamate, token, ...pv } = await VerificaProgramma.verifica(conProgramma, base, pag, dip.ia);
       m.chiamate += chiamate; m.tokenStimati += token; if (pv.applicato) { prog = pv; m.unita = taglia(base, pv); }
     }
-    if (prog && prog.voci) m.unita = ordinaFoglio(m.unita, prog.voci);   // 157 fase 4: ordine delle sezioni del foglio
+    if (prog && prog.voci) m.unita = fuoco(ordinaFoglio(m.unita, prog.voci), prog.voci);   // 157: ordine delle sezioni del foglio (fase 4), pagine richieste (all. 4)
     let vP = v, unitaP = m.unita.map(senzaZ), gr: ReturnType<typeof gradinoDi> | null = null;
     if (g0) {   // 156: tagli del gradino scelto, ricalcolati sulle unità finali (quelle dell'AI, se ha mappato)
       gr = gradinoDi(v, resta(unitaP), ctx, g0); vP = gr.v;
@@ -968,7 +979,7 @@ const Pianificatore = (() => {
   }
 
   return { NOMI_G, finestraFinale, segnaliIper, materiaSk, occupatoDaEventi, occupatoDaApp, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
-    unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
+    unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, fuoco, pagineStudio, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
     compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, scala, LIMITE_SERA, MAX_TOKEN_MAPPA,
     // v0.56 (BP5)
     MATRICE_LIVELLI, DIP: DIP_BASE, dipCronotipo, configLivello, sessioniQuiz, normalizzaProfilo, cronotipoDaRmeq, descriviProfilo, applicaGuardRailBiologici,

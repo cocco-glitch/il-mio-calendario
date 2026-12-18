@@ -63,7 +63,7 @@ const Aiuti = (() => {
     { id: 'paimaterie', dove: [], sel: '.pai-piu', testo: 'Più materie con lo stesso esame: «Aggiungi un’altra materia». Ognuna ha libro e programma suoi; le ore al giorno si dividono secondo quanto serve a ciascuna. Nasce un piano per materia.' },
     { id: 'paifile', dove: [], sel: '.pai-file-barra .btn', testo: '«Aggiungi file» legge il programma d’esame da PDF, foto, testo o Word, anche più file insieme, sul telefono. Ogni file è una sezione che puoi togliere. '
       + 'Con un libro della Biblioteca cerco ogni voce nelle pagine del libro: nel piano entrano solo le sezioni che la spiegano. Con l’AI, Claude sceglie la pagina giusta e ne cita una frase, che controllo sul PDF. Il calendario segue l’ordine delle sezioni del programma.' +
-      ' «Rapporto» (o 📋 Programma d’esame nel piano) dice voce per voce: verificata con pagina e frase, da controllare, non trovata. Il 📎 degli Appunti legge anche Word e il testo delle foto.' },
+      ' «Rapporto» (o 📋 Programma d’esame nel piano) dice voce per voce: verificata con pagina e frase, da controllare, non trovata. Lezione e quiz partono da quelle pagine. Il 📎 degli Appunti legge anche Word e il testo delle foto.' },
     { id: 'paibozza', dove: [], sel: '.pai-bozza', testo: 'Crea piano si salva da solo mentre scrivi: se l’app si chiude, riaprilo e tocca «Riprendi». «Ricomincia» butta la bozza.' },
     { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI sono piegati qui, con i valori di sempre. Tocca la riga per aprirli. «4 · Personalizzata»: le ore le scegli tu, anche oltre 7.' },
     { id: 'apmodello', dove: [], sel: '.appunto-modelli > summary', testo: 'Il modello della pagina si sceglie in questa riga: Lezione, Cornell, Esercizio, Formula, Definizione e altri. Toccala per aprirla.' },
@@ -143,6 +143,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-18', 'Con un programma d’esame, lezione e quiz di ogni sessione partono dalle pagine dove il libro spiega le tue voci, non da tutta la sezione.', ['paifile']],
     ['2026-12-18', 'Dopo Crea piano tocca «Rapporto»: ogni voce del programma è verificata (pagina e frase), da controllare o non trovata.', ['paifile']],
     ['2026-12-18', 'Tieni premuta una sessione L1–L4 del piano: trovi la mappa da costruire e il quiz con domande di tutti i livelli.', ['pianoazioni']],
     ['2026-12-18', 'Il piano dà tempo secondo le pagine: un argomento di 1 pagina è una sessione da 30 minuti con tutti i livelli (L1–L4), non più quattro blocchi da mezz’ora.', ['pianoazioni']],

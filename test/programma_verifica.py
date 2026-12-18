@@ -57,7 +57,7 @@ def prova(pg, materia, libro, programma, frasi):
     pg.wait_for_function("() => (!document.querySelector('.pai-base') && UI.studioPiano) || !!document.querySelector('.foglio .pai-scala') || /Piano non creato|mi serve/.test((document.querySelector('.foglio .pai-esito') || {}).textContent || '')", timeout=30000)
     r = pg.evaluate("""async () => { const p = Studio.pkPiani().find(x => x.id === UI.studioPiano); if (!p) return null; await caricaStrumentiQuiz();
       const sess = p.giorni.flatMap(g => g.voci).filter(v => v.livelloCognitivo && !v.isRipassoFSRS), quiz = PianificazioneQuiz.daPianoAI(p).map(x => JSON.stringify(x.micro));
-      return { unita: (p.unita || []).map(u => u.titolo), voci: Object.fromEntries((p.programma && p.programma.voci || []).map(v => [v.voce, [v.stato, v.pagina || 0]])), ai: window.__ai, sess: sess.map(v => v.t), quiz, ordine: [...new Set(p.giorni.flatMap(g => g.voci.map(v => v.uid)).filter(Boolean))].map(id => (p.unita.find(u => u.uid === id) || {}).titolo) }; }""")
+      return { rich: Object.fromEntries((p.unita || []).map(u => [u.titolo, u.richieste || []])), unita: (p.unita || []).map(u => u.titolo), voci: Object.fromEntries((p.programma && p.programma.voci || []).map(v => [v.voce, [v.stato, v.pagina || 0]])), ai: window.__ai, sess: sess.map(v => v.t), quiz, ordine: [...new Set(p.giorni.flatMap(g => g.voci.map(v => v.uid)).filter(Boolean))].map(id => (p.unita.find(u => u.uid === id) || {}).titolo) }; }""")
     if r is not None:   # 157 allineamento 3: l'avviso del piano creato apre il rapporto voce per voce
         r['btn'] = pg.locator('.avviso button', has_text='Rapporto').count(); r['rapp'] = ''
         if r['btn']:
@@ -97,6 +97,7 @@ with sync_playwright() as p:
         ok(sorted(r['unita']) == ['Learning', 'Neurons', 'Recall'], 'EN: tenute solo le unità con una pagina-prova (Sleep e Memory fuori)', r['unita'])
         ok(all('L1–L4' in t for t in r['sess']) and len(r['sess']) == 3, 'EN (157 fase 4): unità di 1 pagina = una sessione L1–L4 ciascuna, non 4 blocchi da 30′', r['sess'])
         ok(len(r['quiz']) == 3 and all('"livelliRichiesti":4' in q for q in r['quiz']), 'EN (157 fase 4): la coda dei quiz prepara tutti e 4 i livelli della sessione L1–L4', [q[:160] for q in r['quiz']])
+        ok(r['rich'].get('Recall') == [4] and r['rich'].get('Learning') == [5], 'EN (157 all. 4): ogni unità sa in quali pagine il libro spiega le voci del programma', r['rich'])
         ok(r['ordine'] == ['Recall', 'Neurons', 'Learning'], 'EN (157 fase 4): in calendario le sezioni del foglio nel loro ordine (MEMORY, BRAIN, LEARNING), non in quello del libro', r['ordine'])
     if r is not None:
         ok(r['btn'] >= 1, 'EN (157 all. 3): l’avviso del piano creato ha il pulsante «Rapporto»', r['btn'])
@@ -118,6 +119,7 @@ with sync_playwright() as p:
         ok(v.get('Fagocitosi e opsonizzazione') == ['verificata', 1], 'IT: verificata, p. 1', v)
         ok(v.get('Prioni e malattie da prioni', [''])[0] == 'assente', 'IT: assente', v)
         ok(sorted(r['unita']) == ['Fagocitosi', 'Regolazione genica'], 'IT: tenute le unità verificate', r['unita'])
+        ok(r['rich'].get('Regolazione genica') == [3], 'IT (157 all. 4): pagine richieste nell’unità (p. 3, la pagina verificata)', r['rich'])
         ok(r['ordine'] == ['Regolazione genica', 'Fagocitosi'], 'IT (157 fase 4): senza elenco ogni riga è una sezione: prima l’operone, poi la fagocitosi', r['ordine'])
     if r is not None:
         q = r['rapp']

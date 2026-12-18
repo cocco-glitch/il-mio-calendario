@@ -2047,6 +2047,20 @@ t('157 fase 4: tempo proporzionale alle pagine — nelle unità brevi i livelli 
   const sola = P.oreNecessarie([u[0]], v, null, 4, 50);
   vero(sola * 60 <= 40 + 4 * 5, 'stima dell’unità breve come nel calendario (studio + 4 ripassi): ' + sola + ' h');
 });
+t('157 allineamento 4: lezione e quiz dalle pagine richieste dal programma (verificate o trovate), non da tutta la sezione; IT e EN', () => {
+  const u = P.unitaDaStruttura('f | Immunologia | 10-30 | Tolleranza e anergia | 1.1 |\nf | Economics | 40-60 | Market structures | 2.1 |').map(x => ({ ...x, prereq: [] }));
+  const voci = [{ voce: 'Anergia dei linfociti T', unita: [u[0].uid], pagina: 17, stato: 'verificata' }, { voce: 'Monopoly pricing', unita: [u[1].uid], pagina: 52, stato: 'trovata' },
+    { voce: 'Pagina fuori dalla sezione', unita: [u[0].uid], pagina: 99, stato: 'trovata' }, { voce: 'Not in the book', unita: [u[1].uid], stato: 'assente' }];
+  const w = P.fuoco(u, voci);
+  eq(w.map(x => x.richieste), [[17], [52]], 'pagine richieste: solo voci trovate, dentro la sezione');
+  eq(w.map(x => P.pagineStudio(x)), [[17, 18], [52, 53]], 'lezione e quiz: la pagina richiesta e la successiva');
+  eq(P.pagineStudio(u[0]), [10, 30], 'senza programma: tutta la sezione');
+  const v = V({ livelloPartenza: 'intermedio', dataTarget: '2026-12-30' }), f = P.calcolaFattibilita(v, w, { oggi: OGGI });
+  const p = P.compilaTimelineNeuro(w, v, { ...f, stato: 'ottimale' }, null, { oggi: OGGI, pid: 'ai-157f' });
+  const refs = uid => [...new Set(tutteVoci(p).filter(x => x.uid === uid && x.sorgenteRef).map(x => x.sorgenteRef.pagine.join('-')))];
+  eq(refs(w[0].uid), ['17-18'], 'IT: sessioni e ripassi puntano alle pagine richieste');
+  eq(refs(w[1].uid), ['52-53'], 'EN: sessioni e ripassi puntano alle pagine richieste');
+});
 t('B1: nel calendario la riga dello studio mostra orario e durata della sessione', () => {
   // U-057 (08/12): ora e durata una volta sola, da `sottoVoce`, in Oggi/Agenda (rigaStudio) e nel Piano; prima il prefisso di rigaStudio
   // si sommava a quello di testoAvanzamento0 («09:00 · 48 min · 09:00–09:48 · 48 min»)
