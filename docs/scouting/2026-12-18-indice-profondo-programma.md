@@ -1,0 +1,163 @@
+# Scouting — indice profondo del libro e programma verificato sulle pagine (18/12/2026)
+
+## Domanda
+L'utente incolla un programma d'esame (testo libero, sezioni numerate con elenchi di termini specifici) e sceglie un libro (qualsiasi materia, italiano o inglese). Il generatore deve produrre un programma di studio fedele e completo:
+- ogni voce del foglio legata alle pagine esatte del libro, con una prova (citazione della pagina);
+- le voci assenti dal libro dichiarate, non inventate;
+- l'ordine del foglio rispettato;
+- il tempo proporzionato a ciò che c'è da studiare.
+
+Richiesta dell'utente (18/12): «ricopiare l'indice per filo e per segno», usare Claude (motore AI dell'artefatto) per andare nelle pagine e verificare «veridicità e attualità».
+
+**Criterio di fatto (banco, misurabile):**
+- foglio di Biologia + Fasano: 0 sezioni ❌ su 18;
+- falsi positivi (unità tenute che il foglio non chiede) ≤ 2, oggi sono 11;
+- voci del foglio abbinate a pagine con citazione verificata ≥ 90%, oggi 155/300 abbinate ai soli titoli e nessuna verificata;
+- ordine delle sezioni del foglio rispettato: Spearman ρ ≥ 0,9 tra ordine del foglio e prima data in calendario;
+- stesso banco su un secondo libro inglese di un'altra materia (regola dell'universalità), con soglie uguali.
+
+## Premessa da correggere
+L'ipotesi dell'utente («il centro è come l'app mappa l'indice») spiega **una parte** del problema, non tutto. Dati del piano `pk-ai-mxrnf4d0`, rieseguiti con la funzione vera (`ProgrammaPiano.abbinaProgramma`: stesse 133 unità tenute e 34 escluse del piano):
+
+| Causa | Si risolve con un indice più fine? |
+|---|---|
+| 1. 145/300 frammenti del foglio non abbinati (COPI, TFIID, CAP-cAMP stanno nelle pagine, non nei titoli) | **Sì**, ma solo se l'indice nuovo viene dal **corpo delle pagine**: l'indice stampato copiato alla lettera dà le stesse 167 voci |
+| 2. 11 falsi positivi lessicali («Alberi genealogici» → «Albero della vita») | **No**: con più titoli ci sono più coincidenze di parole; peggiorerebbe |
+| 3. Titolo rovinato «VIII INDICE GENERALE Lisosomi» (intestazione della pagina dell'indice incollata) | Sì: pulizia delle intestazioni correnti |
+| 4. Ordine del foglio ignorato: lo scheduler ordina per prerequisiti e densità (`07-pianificatore.ts:415-424`) | **No** |
+| 5. Tempo: 1 pagina = 80 min, 17 pagine = 97 min; 10 unità del foglio fuori calendario mentre l'ultima settimana ha 1.405 min in 7 giorni | **No** |
+
+Altre due correzioni:
+- **L'operone lac non era perso.** L'AI lo ha messo tra i concetti di 5.3.2 «Procarioti» e l'unità è in calendario il 02/01. Mancava solo nel rapporto («non trovati»). Le perdite vere sono 6.3.1 e 6.4.1 (fuori calendario per capienza) e lisosomi, gametogenesi, trinucleotidi e citochinesi (esclusi dall'abbinamento per parole).
+- **«Attualità» è un altro compito.** Una citazione verificata prova che un argomento **c'è** nel libro, non che sia **vero oggi**. Giudicare l'aggiornamento scientifico di un libro richiede fonti esterne. Claude ha una data limite di conoscenza e può sbagliare. Va trattato come segnalazione separata, con fonte, mai come correzione automatica.
+
+## Già nel progetto
+- **Indice stampato → argomenti** (`src/su-richiesta/07-indicelibro.ts:1-5`): legge le righe «2.2 Titolo … 35» delle pagine dell'indice e salva **solo le foglie** (una voce con sottovoci non è un argomento). Fasano: 167 voci, 3 livelli, intervallo medio 3,3 pagine, ma 6.3.1 = 18 pagine e 11.1.3 = 33 pagine in una voce sola.
+- **Unità del piano** (`src/su-richiesta/07-mappapiano.ts:3`, `:206-210`): «l'indice è la mappa». L'AI **non legge le pagine**: dai soli titoli stima densità e fino a 3 concetti chiave.
+- **Abbinamento del programma** (`src/su-richiesta/07-programmapiano.ts:53-85`): frammenti del foglio (spezzati su virgole, punti e virgola, due punti) contro radici di parola di titolo, capitolo e concetti. Unità tenuta con ≥ metà o ≥ 2 radici distintive in comune.
+- **Rapporto**: `nonTrovati` troncato a 50 (`src/07-pianificatore.ts:928`). Fasano: 145 reali, 50 mostrati.
+- **Testo delle pagine:** `TestoPdf` (`src/07-testopdf.ts`) è l'unico punto che apre un PDF. Ha `tutte()` con cache e `getTextContent` con `transform`, da cui si ricava la dimensione del carattere: titoli rilevabili a 0 token.
+- **OCR:** Tesseract 5.1.1 locale (`public/lib/`, chunk `ocr-pdf.js`).
+- **Claude nell'artefatto:** capacità `sample` con immagini (`07-artefatto.ts:130-150`), con limiti d'uso del piano dell'utente.
+- **Pagine come immagini:** `pagina-libro.js` (lezione, foto nei quiz).
+- **Fasano bio.pdf: 225 MB per 557 pagine (≈ 400 KB a pagina).** Il connettore Drive restituisce testo vuoto e non scarica oltre 10 MB.
+  - Probabile scansione senza livello di testo [?, da misurare sul dispositivo].
+  - Se lo è, servono OCR (Tesseract) o la vista di Claude sulle immagini: il motore deve gestire **entrambi** i tipi di PDF.
+- **Difetto collaterale:** il piano pesa 264 KB, oltre il tetto di 250 KB per pacco della copia di Claude (`07-artefatto.ts:229`), quindi non arriva nella copia cloud dell'artefatto.
+
+## Come lo fanno le app
+| App | Soluzione | Punti forti | Punti deboli | Fonte [livello] |
+|---|---|---|---|---|
+| Google NotebookLM | Risposte solo dalle fonti caricate, con citazione dei passaggi | Grounding; fino a 500.000 parole o 200 MB per fonte | Il PDF diventa testo e il layout si perde; citazione di pagina non confermata [?]; il grounding non elimina le allucinazioni [D] | support.google.com/notebooklm/answer/16269187 (2025–26) [C]; zenodo.org/records/18043672 (2025) [D] |
+| Adobe Acrobat AI Assistant | Outline generato; citazioni cliccabili con sezione e pagina | Unico con citazione di pagina dichiarata | Non mappa un programma; nessuna valutazione indipendente; a pagamento | helpx.adobe.com/acrobat/using/view-citations.html (2024–25) [C] |
+| StudyFetch | Materiali → set di studio e «AI Study Calendar» | Il più vicino a «materiali → piano» | Quiz banali; nessuna verifica con pagine; set persi (recensioni) | tldv.io, dupple.com (2026) [D] |
+| Knowt / Quizlet | Note, flashcard e riassunti AI | Gratis o economici | Nessuna mappatura programma → libro | fritz.ai (2025) [D] |
+
+**Schema comune:** nessuna app trovata fa la combinazione «programma con termini → pagine esatte → citazione verificata → voci assenti dichiarate → ordine → calendario» [D, sintesi]. Acrobat e NotebookLM citano; StudyFetch pianifica.
+
+## Conoscenze tecniche (estrazione della struttura e abbinamento)
+- **Fonti della struttura, in ordine di affidabilità:**
+  - segnalibri del PDF (`getOutline` di pdf.js), se l'editore li ha messi [?, conoscenza di Claude];
+  - indice stampato;
+  - titoli del corpo riconosciuti da dimensione del carattere o grassetto, oppure dall'altezza dei riquadri dell'OCR.
+- **Benchmark:** su 49 libri e 9.812 titoli, gli strumenti generici appiattiscono le gerarchie profonde; un metodo combinato arriva a precisione mediana > 0,9 (arxiv.org/html/2509.00909, 2025, preprint) [B/D]. GROBID F1 ≈ 0,74 sulle sezioni, su articoli e non su libri (arXiv 2303.09957, 2023) [B].
+- **Ricerca nel testo:** BM25 è una base robusta fuori dominio. Gli embedding densi possono fare peggio; l'ibrido migliora quasi sempre (BEIR, arXiv 2104.08663, 2021 [A/B]; arXiv 2306.07471, 2023 [B]). Per termini tecnici letterali (TFIID, COPII, SNARE) la ricerca per parole sul **testo delle pagine** è il caso favorevole.
+- **Recupero + modello:** Anthropic dichiara il 49% di fallimenti in meno nei top-20 con BM25 + embedding contestuali (anthropic.com/engineering/contextual-retrieval, 2024) [C, dato del produttore].
+- **Citazioni dei modelli:** un modello senza recupero trova la fonte giusta nel 4–18% dei casi; con validazione tramite recupero arriva al 68%, contro il 69,2% di un umano (CiteGuard, arXiv 2510.17853, 2025) [B, compito diverso dal nostro]. Nessun dato trovato sul tasso di «pagina citata sbagliata» [?].
+- **Controllo deterministico:** la citazione verbatim deve comparire nel testo della pagina dichiarata. Costa 0 token e trasforma un giudizio del modello in un fatto controllabile [D, pratica raccomandata].
+
+## Cosa dice la ricerca (apprendimento)
+- **Pratica distribuita:** Cepeda 2006, 839 confronti in 317 esperimenti [A]; Donoghue & Hattie 2021, d = 0,85 [A]. L'intervallo ottimale dipende dal ritardo del test. 12 h al giorno per 17 giorni contrastano con la distribuzione; mancano dati specifici sulle 12 h [?].
+- **Alternanza (interleaving):** g = 0,42 in generale; con testi espositivi l'effetto **non è significativo** (Brunmair & Richter 2019, 59 studi) [A]. Non va imposta per mescolare capitoli di un libro di biologia.
+- **Ordine del programma:** nessuna prova trovata che il riordino per «densità» batta l'ordine del docente [?]. L'ordine del docente incorpora prerequisiti e allineamento con l'esame (constructive alignment di Biggs [?, non riletto]). Prudenza: **ordine del foglio come predefinito**.
+- **Tempo per pagina:** nessun dato verificato sull'allocazione per lunghezza o per difficoltà [?]. Ragionamento: a parità di densità, 17 pagine non possono valere quanto 1 pagina. La regola più difendibile è pagine × densità, poi corretta da padronanza ed errori.
+
+**Lezioncina di metodo.** Verificare una citazione dimostra la *presenza* di un argomento, non la sua *validità*: sono due misure diverse, come sensibilità e specificità di un test. Un buon sistema le tiene separate: prima «c'è nel libro? a che pagina?» (verificabile al 100% per stringa), poi, a parte, «è ancora vero?» (richiede fonti esterne e resta probabilistico).
+
+## Valutazione
+| Opzione | Efficacia [livello] | Costo stimato | Token per piano | Rischi |
+|---|---|---|---|---|
+| A. Indice stampato copiato «alla lettera» (proposta dell'utente) | Bassa: le 167 voci ci sono già; i sottotitoli non stanno nell'indice stampato [inferenza da Fasano: 3 livelli] | 2 h | 0 | Non risolve 4 cause su 5 |
+| B. Claude legge tutto il libro e scrive il programma | Alta in teoria; citazioni non verificate = allucinazioni possibili [B] | 6 h | ~450–900k (557 pagine, testo o immagini) | Quota del piano Claude esaurita; lento; non vale nella PWA senza chiave |
+| C. **Indice profondo a 0 token + abbinamento sul testo delle pagine + Claude solo per verificare con citazione controllata** | Alta: ricerca per parole forte sui termini tecnici [A/B]; verifica per stringa deterministica | **~22–24 h ±30%** (piano sotto) | ~55k (solo voci dubbie) – 170k (tutte) | Libri scansionati: OCR locale lento la prima volta [?]; tetti dei chunk da approvare |
+| D. Solo correzioni locali (ordine, rapporto completo, intestazioni, tempo per pagina) | Media: chiude le cause 3–5, non la 1 | ~7 h | 0 | Restano i falsi negativi sui termini nelle pagine |
+
+## Proposta di fusione: opzione C
+- **Da Acrobat / NotebookLM:** ogni voce del programma porta la sua citazione di pagina, cliccabile verso il lettore.
+- **Dai benchmark di struttura:** catena segnalibri → indice stampato → titoli del corpo; ogni titolo convalidato sul testo della pagina.
+- **Da BEIR / retrieval:** prima la ricerca per parole sul testo delle pagine (0 token); il modello solo sui candidati.
+- **Dalla ricerca sull'apprendimento:** ordine del foglio; niente alternanza forzata tra capitoli; tempo ∝ pagine × densità; il tetto delle ore al giorno resta un avviso esplicito.
+- **Nostro:**
+  - **unità = sezione dell'indice stampato** (non si frammenta il piano), con dentro i **sottotitoli del corpo** e le **pagine richieste dal foglio**;
+  - unità tenuta solo se una voce del foglio ha una pagina dentro di essa: basta abbinamenti «per titolo»;
+  - tabella di copertura sezione per sezione **prima** di creare il piano;
+  - niente voce del foglio fuori calendario finché un giorno ha margine;
+  - «attualità» come segnalazione separata e facoltativa.
+- **Scartati:**
+  - A, perché non cambia il risultato;
+  - B, per costo, rischio di allucinazioni senza controllo e PWA senza chiave;
+  - embedding locali, per peso (modelli da decine di MB) e guadagno incerto su termini tecnici [B].
+
+## Piano e tattiche
+0. **Banco e misura (3 h).**
+   - Fixture: foglio di Biologia + 167 voci del Fasano + testo di pagine campione; secondo banco **inglese**, di un'altra materia, con un libro a licenza libera (per esempio un manuale OpenStax CC-BY) e un programma.
+   - Test rosso con le soglie del criterio.
+   - Sul dispositivo: misura del livello di testo del Fasano (caratteri per pagina di `TestoPdf`; sotto 200 → scansione).
+1. **Indice profondo, 0 token (5–6 h).**
+   - Segnalibri (`getOutline`).
+   - Pulizia delle intestazioni correnti nell'indice stampato («VIII INDICE GENERALE …», regola sulla struttura di qualsiasi libro).
+   - Titoli del corpo per dimensione del carattere (testo) o altezza dei riquadri OCR (scansioni), agganciati alla sezione stampata.
+   - Cache per libro.
+   - Test: libro di testo IT + libro EN + una scansione.
+2. **Abbinamento sulle pagine, 0 token (4 h).**
+   - Il foglio si legge per struttura: sezione numerata → voci; righe di istruzione come «nell'ordine in cui vanno studiati» riconosciute.
+   - Ricerca per parole (BM25) di ogni voce su testo delle pagine + sottotitoli.
+   - Unità tenute solo con pagina-prova.
+   - Tutte le voci non trovate nel rapporto.
+3. **Verifica con Claude e citazione controllata (4–5 h).**
+   - Per sezione del foglio: voci + pagine candidate.
+   - Claude risponde con pagina e citazione verbatim per voce, oppure «assente».
+   - Il motore controlla la citazione per stringa.
+   - Sinonimi (citodieresi/citochinesi) risolti qui.
+   - Senza Claude (PWA senza chiave) resta il risultato della fase 2, marcato «non verificato».
+4. **Programma e calendario (3 h).**
+   - Ordine del foglio; prerequisiti solo dentro la sezione.
+   - Tempo ∝ pagine richieste × densità.
+   - Le voci del foglio prima di tutto: nessuna fuori calendario se c'è margine, anche nell'ultima settimana (ripassi dopo).
+   - Il piano oltre i 250 KB diviso in pacchi.
+5. **Rapporto e chiusura (3 h).**
+   - Tabella ✅/🟡/❌ per sezione con le pagine nel wizard, prima di «Crea».
+   - `ELENCO` + `NOVITA`; tabella di allineamento (Biblioteca, lezione, quiz dal piano, Copertura `07-copertura.ts`); foto a 360 px; CI.
+
+**Totale:** ~22–24 h ±30%. **Token:** 0 per le fasi 1–2; fase 3 ≈ 55k token di ingresso per piano se vanno a Claude solo le voci dubbie (~35%), ≈ 145k + 22k di uscita se si verifica tutto. Stima: 18 sezioni × (8 pagine × ~900 token + 800 di istruzioni). Nell'artefatto 0 € (consuma la quota del piano Claude dell'utente).
+
+## Decisioni per l'utente
+1. **Granularità delle unità.**
+   - (a) Unità = sezione stampata con i sottotitoli e le pagine richieste dentro. **Consigliata:** il piano resta leggibile (~130 unità).
+   - (b) Unità = ogni sottotitolo (stima 500+ unità per il Fasano [?]).
+2. **Verifica con Claude.**
+   - (a) Solo le voci dubbie (~55k token). **Consigliata.**
+   - (b) Tutte (~170k).
+3. **Ordine.**
+   - (a) Quello del foglio, con i prerequisiti solo dentro la sezione. **Consigliata.**
+   - (b) Quello dell'app.
+4. **Argomenti fuori programma.**
+   - (a) Esclusi. **Consigliata.**
+   - (b) Solo se avanza tempo.
+5. **Attualità.**
+   - (a) Fase separata e facoltativa, segnalazioni con fonte. **Consigliata.**
+   - (b) Dentro la verifica (più token, più rischio di falsi allarmi).
+6. **Libri scansionati.**
+   - (a) OCR locale una volta per libro, con barra di progresso e cache. **Consigliata:** 0 token.
+   - (b) Vista di Claude solo sulle pagine candidate.
+
+## Fonti
+*Ultima informazione certa: preprint arXiv 2026 e recensioni StudyFetch di novembre 2026.*
+- NotebookLM FAQ — https://support.google.com/notebooklm/answer/16269187 · grounding e allucinazioni — https://zenodo.org/records/18043672
+- Acrobat, citazioni — https://helpx.adobe.com/au/acrobat/using/view-citations.html
+- StudyFetch — https://tldv.io/blog/studyfetch-review/ · https://dupple.com/reviews/study-fetch · Knowt — https://fritz.ai/knowt-ai-review/
+- Struttura di libri (49 libri) — https://arxiv.org/html/2509.00909 · GROBID — https://arxiv.org/abs/2303.09957 · READOC — https://arxiv.org/pdf/2409.05137
+- BEIR — https://arxiv.org/pdf/2104.08663 · ibrido — https://arxiv.org/pdf/2306.07471 · Contextual Retrieval — https://www.anthropic.com/engineering/contextual-retrieval
+- CiteGuard — https://arxiv.org/pdf/2510.17853 · CiteCheck — https://arxiv.org/html/2605.27700
+- Cepeda 2006 — https://pubmed.ncbi.nlm.nih.gov/16719566/ · Donoghue & Hattie 2021 — https://www.doi.org/10.3389/feduc.2021.581216 · Brunmair & Richter 2019 — https://pubmed.ncbi.nlm.nih.gov/31556629/
+- Dati interni: piano `pk-ai-mxrnf4d0` (ponte Drive, 17/12 14:22), libro `lib-bi-fasano-bio` (167 voci), funzione `ProgrammaPiano.abbinaProgramma` rieseguita in Node il 18/12.
