@@ -74,7 +74,9 @@ PIANO = """async ([foglio, materia]) => {
   const x = await Pianificatore.creaPiano(v, dip), p = x.piano;
   if (!p) return { errore: 'nessun piano: ' + (x.errore || x.fatt && x.fatt.stato) };
   const primo = {};
-  for (const g of p.giorni) for (const vo of g.voci) if (vo.uid && !(vo.uid in primo)) primo[vo.uid] = g.data;
+  // 157 fase 4: giorno + posto nella giornata (la sequenza in cui si studia); con la sola data, più sezioni nello stesso giorno erano
+  // pareggi e lo Spearman scendeva anche con l'ordine giusto (Patologia: 7 sezioni in 2 giorni, tutte in fila → ρ 0,866)
+  for (const g of p.giorni) g.voci.forEach((vo, k) => { if (vo.uid && !(vo.uid in primo)) primo[vo.uid] = g.data + '#' + String(k).padStart(3, '0'); });
   const dentro = new Set((p.programma && p.programma.tenute) || p.unita.map(u => u.uid));
   return { unita: p.unita.map(u => ({ uid: u.uid, num: u.num || '', titolo: u.titolo, pagine: u.pagine || null, tenuta: dentro.has(u.uid) })),
     programma: p.programma || null, primo, sc: window._libro.sc, indice: (l.indice || []).length };

@@ -1909,6 +1909,26 @@ t('157 fase 2: programma cercato nel testo delle pagine — voce → pagina, cit
   // senza testo delle pagine: vecchio abbinamento per titolo, nessuna voce
   vero(!PP.abbinaProgramma(fe, ue).voci, 'senza pagine nessuna voce inventata');
 });
+t('157 fase 4: sezioni del foglio in calendario nel loro ordine, ordine del libro dentro la sezione; EN e IT', () => {
+  const PP = sandbox.ProgrammaPiano, un = (uid, num, titolo, a) => ({ uid, num, titolo, prereq: [], densita: 3, minutiBase: 30, concettiChiave: [], fileId: 'f', pagine: [a, a] });
+  // EN: titoli numerati del foglio = sezioni; le voci d'elenco ne fanno parte
+  const ue = [un('n', '1.1', 'Neurons', 1), un('s', '1.2', 'Sleep', 2), un('m', '2.1', 'Memory', 3), un('r', '2.2', 'Recall', 4)];
+  const pe = ['## 1.1 Neurons\nAt threshold an action potential travels down the axon.', '## 1.2 Sleep\nMost dreaming happens during REM sleep.',
+    '## 2.1 Memory\nMemory has three stages: encoding, storage and retrieval.', '## 2.2 Recall\nThe serial position effect is the tendency to recall the first and last items.'];
+  const e = PP.abbinaProgramma('EXAM PROGRAM\n1. MEMORY\n- Serial position effect\n- Encoding storage and retrieval\n2. BRAIN\n- REM sleep and dreaming\n- Action potential and threshold', ue, { f: pe });
+  eq(e.voci.map(v => v.sezione), [2, 2, 3, 3], 'EN: sezione del foglio di ogni voce');
+  const o = P.ordinaFoglio(ue, e.voci);
+  eq(o.map(u => u.uid), ['m', 'r', 'n', 's'], 'EN: prima la sezione 1 del foglio (Memory, Recall in ordine di libro), poi la 2');
+  eq(o.map(u => u.prereq), [[], ['m'], ['r'], ['n']], 'EN: catena di prerequisiti nel nuovo ordine');
+  // IT: senza elenco ogni riga è una sezione; un'unità tenuta senza voce segue quella che la precede nel libro
+  const ui = [un('a', '1.1', 'Fagocitosi', 1), un('b', '1.2', 'Complemento', 2), un('c', '2.1', 'Operone', 3), un('d', '2.2', 'Altro', 4)];
+  const pi = ['## 1.1 Fagocitosi\nI fagociti riconoscono le particelle opsonizzate.', '## 1.2 Complemento\nLa via classica del complemento parte dagli anticorpi.',
+    '## 2.1 Operone\nL’operone lac è controllato dal repressore.', '## 2.2 Altro\nNiente.'];
+  const ei = PP.abbinaProgramma('Operone lac e repressore\nVia classica del complemento\nFagociti e opsonizzazione', ui, { f: pi });
+  eq(ei.voci.map(v => v.sezione), [1, 2, 3], 'IT: senza elenco, una sezione per riga');
+  eq(P.ordinaFoglio(ui, ei.voci).map(u => u.uid), ['c', 'd', 'b', 'a'], 'IT: ordine del foglio (Operone, poi Altro che lo segue nel libro, Complemento, Fagocitosi)');
+  eq(P.ordinaFoglio(ui, []).map(u => u.uid), ['a', 'b', 'c', 'd'], 'senza voci l’ordine resta quello del libro');
+});
 await t('157 fase 3: Claude sceglie tra le pagine candidate e cita; il motore accetta solo citazioni vere; EN e IT', async () => {
   const PP = sandbox.ProgrammaPiano, un = (uid, num, titolo, a) => ({ uid, num, titolo, prereq: [], densita: 1, minutiBase: 30, concettiChiave: [], fileId: 'f', pagine: [a, a] });
   /** AI finta: per ogni voce del prompt la pagina (del PDF) e la frase decise dal test; 0 = «nessuna pagina la spiega». */

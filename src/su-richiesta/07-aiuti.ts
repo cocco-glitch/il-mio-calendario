@@ -61,7 +61,7 @@ const Aiuti = (() => {
     { id: 'paigradini', dove: [], sel: '.pai-gradino.consigliato', testo: 'Le ore non bastano: scegli un gradino. Ognuno toglie qualcosa in più (mappe e carte, ripassi, le unità meno importanti) e dice quante ore servono e quante ne hai. Il consigliato è il primo che ci sta. Lo stesso in Ricalcola e in «Ore e livello»; dal ⋯ del piano «Gradino N» lo cambia.' },
     { id: 'paimaterie', dove: [], sel: '.pai-piu', testo: 'Più materie con lo stesso esame: «Aggiungi un’altra materia». Ognuna ha libro e programma suoi; le ore al giorno si dividono secondo quanto serve a ciascuna. Nasce un piano per materia.' },
     { id: 'paifile', dove: [], sel: '.pai-file-barra .btn', testo: '«Aggiungi file» legge il programma d’esame da PDF, foto, testo o Word, anche più file insieme, sul telefono. Ogni file è una sezione che puoi togliere. '
-      + 'Con un libro della Biblioteca cerco ogni voce nelle pagine del libro: nel piano entrano solo le sezioni che la spiegano. Con l’AI, Claude sceglie la pagina giusta e ne cita una frase, che controllo sul PDF. Il 📎 degli Appunti legge anche Word e il testo delle foto.' },
+      + 'Con un libro della Biblioteca cerco ogni voce nelle pagine del libro: nel piano entrano solo le sezioni che la spiegano. Con l’AI, Claude sceglie la pagina giusta e ne cita una frase, che controllo sul PDF. Il calendario segue l’ordine delle sezioni del programma. Il 📎 degli Appunti legge anche Word e il testo delle foto.' },
     { id: 'paibozza', dove: [], sel: '.pai-bozza', testo: 'Crea piano si salva da solo mentre scrivi: se l’app si chiude, riaprilo e tocca «Riprendi». «Ricomincia» butta la bozza.' },
     { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI sono piegati qui, con i valori di sempre. Tocca la riga per aprirli. «4 · Personalizzata»: le ore le scegli tu, anche oltre 7.' },
     { id: 'apmodello', dove: [], sel: '.appunto-modelli > summary', testo: 'Il modello della pagina si sceglie in questa riga: Lezione, Cornell, Esercizio, Formula, Definizione e altri. Toccala per aprirla.' },
@@ -141,6 +141,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-18', 'Crea piano mette in calendario le sezioni del programma nell’ordine in cui le scrivi; dentro una sezione resta l’ordine del libro.', ['paifile']],
     ['2026-12-18', 'Crea piano con l’AI: Claude controlla ogni voce del programma sulle pagine del libro e ne cita una frase; l’app la accetta solo se è davvero in quella pagina.', ['paifile']],
     ['2026-12-18', 'Crea piano cerca ogni voce del programma nelle pagine del libro della Biblioteca, non solo nei titoli: entrano le sezioni che la spiegano, e le voci che il libro non tratta sono dichiarate.', ['paifile']],
     ['2026-12-18', 'Estrai indice usa i segnalibri del PDF quando l’indice stampato non si legge.', ['bibestrai']],

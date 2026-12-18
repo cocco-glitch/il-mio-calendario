@@ -259,6 +259,18 @@ Test: suite «157 fase 3» (AI finta, EN e IT, citazione inventata rifiutata, er
 (wizard vero in Chromium a 360 px, EN e IT). Tetto 5 KB confermato dall'utente: la verifica sta in `07-verificaprogramma.ts`, dentro il chunk
 `piano-crea.js` (il wizard che la usa, 11.993/12.288 B); `piano-programma.js` 4.832 B. Nessun chunk nuovo, nessun tetto alzato.
 
+## Fase 4: ordine del foglio (18/12, fatta) e tempo per pagina (da decidere)
+- **Sezioni del foglio:** con un elenco puntato, ogni riga fuori elenco (titolo, «1. MEMORIA», «## file») apre una sezione; senza
+  elenco ogni riga è una sezione. `VoceProgramma.sezione` la registra.
+- **`Pianificatore.ordinaFoglio`:** sezioni nel loro ordine, ordine del libro dentro la sezione (decisione 3), un'unità tenuta senza
+  voce segue quella che la precede nel libro, catena lineare di prerequisiti. Applicato in `creaPiano` dopo abbinamento e verifica.
+- **M4:** Psicologia −0,16 → 1,0; Patologia 0,289 → 1,0. Misura corretta e dichiarata: il «primo giorno» di una sezione è ora
+  giorno + posto nella giornata; con la sola data Patologia (7 sezioni in fila in 2 giorni) dava 0,866 per i soli pareggi.
+  Controprova: senza `ordinaFoglio` la misura nuova dà −0,036 e −0,127 (rosso): distingue ancora.
+- **Tempo (causa 5), misurato sul banco:** `minutiBase` è già ∝ pagine (8 min/pagina, minimo 30), ma in calendario un'unità da 1 pagina
+  ha 140 min e una da 18 pagine 176 min (corr. 0,79–0,81; 9,8–140 min/pagina). Causa: `pezzi()` dà almeno 30 min a ognuno dei 4
+  livelli L1–L4 (4 × 30 = 120) + 4 ripassi da 5. Correggerlo cambia tutti i piani, non solo quelli col programma: decisione all'utente.
+
 ## Fonti
 *Ultima informazione certa: preprint arXiv 2026 e recensioni StudyFetch di novembre 2026.*
 - NotebookLM FAQ — https://support.google.com/notebooklm/answer/16269187 · grounding e allucinazioni — https://zenodo.org/records/18043672

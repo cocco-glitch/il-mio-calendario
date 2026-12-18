@@ -41,13 +41,15 @@ const ProgrammaPiano = (() => {
   const PUNTO = /^(?:[-•*·▪◦–—]|\d{1,2}\.\d{1,2}[.)]?|[a-z][.)])\s+/;
   /** Righe del foglio → voci. Con un elenco puntato sono voci solo le righe dell'elenco (le altre: titoli, istruzioni); senza, ogni riga.
    *  Una riga è voce se i suoi pezzi sono argomenti del programma (niente sezioni da saltare né esclusi). */
-  function vociFoglio(testo: string): string[] {
-    const tutti = new Set(argomentiProgramma(testo).argomenti), out: string[] = [];
+  function vociFoglio(testo: string, sez: number[] = []): string[] {
+    const tutti = new Set(argomentiProgramma(testo).argomenti), out: string[] = []; let n = 0;
     const righe = String(testo || '').slice(0, 20000).split(/\r?\n/).map(r => r.replace(/\s+/g, ' ').trim()).filter(Boolean), elenco = righe.some(r => PUNTO.test(r));
     for (const r of righe) {
+      // 157 fase 4: con l'elenco una riga fuori elenco (titolo, «1. MEMORIA») apre una sezione del foglio; senza, ogni riga è una sezione
+      if (!elenco || !PUNTO.test(r)) n++;
       if (elenco && !PUNTO.test(r)) continue;
       const v = r.replace(PUNTO, '').trim(), a = argomentiProgramma('- ' + v).argomenti;
-      if (a.length && a.every(x => tutti.has(x)) && !out.includes(v)) out.push(v);
+      if (a.length && a.every(x => tutti.has(x)) && !out.includes(v)) { out.push(v); sez.push(n); }
     }
     return out.slice(0, 300);
   }
@@ -158,7 +160,7 @@ const ProgrammaPiano = (() => {
     const vuoto: EsitoProgramma = { applicato: false, argomenti: argomenti.length, tenute: unita.map(u => u.uid), escluse: [], nonTrovati: [] };
     if (!argomenti.length && !capitoli.length) return { ...vuoto, motivo: 'nessun argomento riconosciuto nel programma' };
     // 157: con il testo delle pagine si tiene solo un'unità con una pagina-prova, e ogni voce dice dov'è (o che non c'è)
-    if (pagine && unita.some(u => u.fileId && pagine[u.fileId])) return daVoci(testo, unita, cercaPagine(vociFoglio(testo), unita, pagine).voci, vuoto);
+    if (pagine && unita.some(u => u.fileId && pagine[u.fileId])) return daVoci(testo, unita, cercaVoci(testo, unita, pagine).voci, vuoto);
     const ru = unita.map(u => radici([u.titolo.replace(/\(introduzione\)/i, ''), u.sezione || '', ...(u.concettiChiave || [])].join(' ')));
     const tenute = new Set<string>(), trovati = new Set<string>(), via = new Set<string>();
     /** 05/12 (simulazione Psichiatria): radici «generiche» = presenti in più del 20% delle unità (es. «disturbo» in un manuale di psichiatria).
@@ -199,6 +201,8 @@ const ProgrammaPiano = (() => {
       escluse: unita.filter(u => !tenute.has(u.uid)).map(u => u.titolo), nonTrovati };
   }
   /** 157 fase 3 (VerificaProgramma, chunk piano-crea.js): voci del foglio con le pagine candidate, chiave del PDF, esito. */
-  const cercaVoci = (testo: string, unita: UnitaAI[], pagine: Record<string, string[]>) => cercaPagine(vociFoglio(testo), unita, pagine);
+  function cercaVoci(testo: string, unita: UnitaAI[], pagine: Record<string, string[]>) {
+    const s: number[] = [], r = cercaPagine(vociFoglio(testo, s), unita, pagine); r.voci.forEach((v, i) => v.sezione = s[i]); return r;
+  }
   return { argomentiProgramma, abbinaProgramma, vociFoglio, cercaVoci, daVoci, ck };
 })();

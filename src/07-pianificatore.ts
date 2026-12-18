@@ -42,7 +42,7 @@ interface GradinoScala { g: number; nome: string; ore: number; disponibili: numb
 interface ScalaPiano { gradini: GradinoScala[]; primo: number; }
 /** A3: esito dell'abbinamento programma → indice. */
 /** 157: voce del foglio d'esame → pagina del PDF (da 1) e riga del libro che la prova; 'verificata' = confermata da Claude (fase 3). */
-interface VoceProgramma { voce: string; unita: string[]; pagina?: number; citazione?: string; stato: 'verificata' | 'trovata' | 'assente'; }
+interface VoceProgramma { voce: string; sezione?: number; unita: string[]; pagina?: number; citazione?: string; stato: 'verificata' | 'trovata' | 'assente'; }
 interface EsitoProgramma { applicato: boolean; argomenti: number; tenute: string[]; escluse: string[]; nonTrovati: string[]; motivo?: string; voci?: VoceProgramma[]; }
 // ---------- v0.56 (BP5): 5 livelli di intensità, profilo di studio (D19: rMEQ, sonno, pausa), Burnout Circuit Breaker ----------
 type IntensitaPiano = 1 | 2 | 3;
@@ -416,6 +416,15 @@ const Pianificatore = (() => {
   // ---------- Stadio 3: mapping del curriculum → chunk piano-mappa.js (MappaPiano) ----------
 
   // ---------- Stadio 4: timeline (Kahn + livelli L1–L4 + FSRS) ----------
+  /** 157 fase 4: ordine del foglio. Le sezioni del foglio vanno in calendario nel loro ordine; dentro una sezione resta l'ordine del
+   *  libro (i prerequisiti riordinano solo lì). Un'unità tenuta senza voce (capitolo citato) segue quella che la precede nel libro.
+   *  Prerequisiti: catena lineare nel nuovo ordine. Senza sezioni l'ordine resta quello del libro. */
+  function ordinaFoglio(unita: UnitaAI[], voci: VoceProgramma[]): UnitaAI[] {
+    const s = new Map<string, number>(); let k = 0;
+    for (const v of voci) if (v.sezione) for (const u of v.unita) s.set(u, Math.min(s.get(u) || 1e9, v.sezione));
+    if (!s.size) return unita;
+    return unita.map((u, i) => ({ u, i, k: k = s.get(u.uid) || k })).sort((a, b) => a.k - b.k || a.i - b.i).map((x, i, A) => ({ ...x.u, prereq: i ? [A[i - 1].u.uid] : [] }));
+  }
   /** Ordine topologico: tra le unità pronte prima le prioritarie (errori), poi la densità più alta. */
   function ordineTopologico(unita: UnitaAI[]): UnitaAI[] {
     const per = new Map(unita.map(u => [u.uid, u])), grado = new Map(unita.map(u => [u.uid, u.prereq.filter(p => per.has(p)).length]));
@@ -925,6 +934,7 @@ const Pianificatore = (() => {
       const { chiamate, token, ...pv } = await VerificaProgramma.verifica(conProgramma, base, pag, dip.ia);
       m.chiamate += chiamate; m.tokenStimati += token; if (pv.applicato) { prog = pv; m.unita = taglia(base, pv); }
     }
+    if (prog && prog.voci) m.unita = ordinaFoglio(m.unita, prog.voci);   // 157 fase 4: ordine delle sezioni del foglio
     let vP = v, unitaP = m.unita.map(senzaZ), gr: ReturnType<typeof gradinoDi> | null = null;
     if (g0) {   // 156: tagli del gradino scelto, ricalcolati sulle unità finali (quelle dell'AI, se ha mappato)
       gr = gradinoDi(v, resta(unitaP), ctx, g0); vP = gr.v;
@@ -946,7 +956,7 @@ const Pianificatore = (() => {
   }
 
   return { NOMI_G, finestraFinale, segnaliIper, materiaSk, occupatoDaEventi, occupatoDaApp, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
-    unitaDaStruttura, applicazioniDaTitolo, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
+    unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
     compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, scala, LIMITE_SERA, MAX_TOKEN_MAPPA,
     // v0.56 (BP5)
     MATRICE_LIVELLI, DIP: DIP_BASE, dipCronotipo, configLivello, sessioniQuiz, normalizzaProfilo, cronotipoDaRmeq, descriviProfilo, applicaGuardRailBiologici,

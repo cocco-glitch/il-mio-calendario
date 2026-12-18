@@ -22,7 +22,7 @@ const VerificaProgramma = (() => {
       try { r = JsonAI.leggi(await ia([{ role: 'system', content: SIS }, { role: 'user', content: u }], { maxOut })); chiamate++; token += Math.round((SIS.length + u.length) / 3.5) + maxOut; } catch (e) { console.warn('[piano] verifica del programma interrotta', e); break; }
       for (const a of r && Array.isArray(r.voci) ? r.voci : []) {
         const j = Number(a.v) - 1, x = pp[Number(a.p) - 1], c = String(a.c || '').replace(/\s+/g, ' ').trim();
-        if (vi.includes(j) && x && ck(c).length >= 12 && ck(tp(x)).includes(ck(c))) voci[j] = { voce: voci[j].voce, unita: luogo(x, c), pagina: x.p, citazione: c.slice(0, 240), stato: 'verificata' };
+        if (vi.includes(j) && x && ck(c).length >= 12 && ck(tp(x)).includes(ck(c))) voci[j] = { ...voci[j], unita: luogo(x, c), pagina: x.p, citazione: c.slice(0, 240), stato: 'verificata' };
       }
     }
     return { ...ProgrammaPiano.daVoci(testo, unita, voci, { applicato: false, argomenti: voci.length, tenute: unita.map(u => u.uid), escluse: [], nonTrovati: [] }), chiamate, token };
