@@ -1,7 +1,7 @@
 // 07-crea.ts — 03/12 (fase C): un solo percorso «＋ Crea» per quiz, flashcard e appunti (chunk crea.js, al primo tocco).
 // Passo 1: cosa creare. Passo 2: da quale fonte (piano AI, libro della Biblioteca, appunto, argomento). Poi parte il flusso
 // che già esiste e lavora da solo. Gli strumenti tecnici (Centro di creazione, coda, quote)
-// non sono qui: restano in Studio → «⋯» → «Strumenti avanzati».
+// non sono qui: il Centro di creazione resta in Studio › Altro › «Centro di creazione (avanzato)».
 
 type CosaCrea = 'quiz' | 'carte' | 'appunti' | 'mappe';
 interface FonteCrea { k: 'piano' | 'libro' | 'altro' | 'appunto' | 'argomento' | 'importa' | 'mazzo' | 'vuoto' | 'mappa' | 'concetti'; id?: string; titolo: string; sotto: string; }
@@ -83,13 +83,9 @@ const Crea = (() => {
     fg = foglio({ titolo: 'Crea', corpo });
     if (cosa) passo2(cosa); else passo1();
   }
-  /** Strumenti tecnici dei quiz, fuori dal percorso di tutti i giorni. */
-  function avanzati(): void {
-    const via = (f: () => void) => () => { fg.chiudi(); conStrumentiQuiz(f); };
-    const fg = foglio({ titolo: 'Strumenti avanzati', corpo: h('div.modulo', null, h('div.tenue.piccolo', null, 'Per chi vuole controllare ogni passo. Per creare e basta usa «Crea».'), h('div.gruppo', null,
-      ([['🏗️ Centro di creazione', 'I quiz di uno step con l’AI, passo per passo', () => CentroUI.apri()], ['⚙️ Genera quiz in app', 'Coda di generazione, quote e provider AI', () => CodaQuizUI.apri()]] as [string, string, () => void][])
-        .map(([t, s, f]) => h('button.voce-lista', { type: 'button', onclick: via(f) }, h('span.voce-corpo', null, h('span.voce-titolo', null, t), h('span.voce-sotto', null, s)))))) });
-  }
+  /** Strumenti tecnici dei quiz, fuori dal percorso di tutti i giorni. 18/12 (Fase 1, 145.5–6): resta solo il Centro di creazione,
+   *  aperto direttamente; il vecchio foglio della coda era un doppione di «Prepara la giornata» e del piano. */
+  function avanzati(): void { conStrumentiQuiz(() => CentroUI.apri()); }
   /** «I miei quiz» (era CreaQuiz.elenco, spostato qui il 06/12 per il peso di app.js). */
   function quizCreati(): void {
     const v = visore('✨ Quiz creati in app', () => { /* */ });

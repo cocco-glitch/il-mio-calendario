@@ -636,7 +636,7 @@ function vistaStudio(): HTMLElement {
     piano ? { gruppo: 'Studio', testo: 'Syllabus', attiva: UI.studioVista === 'syllabus', azione: () => vai('syllabus') } : null,
     { gruppo: 'Quiz', testo: 'I miei quiz', azione: () => CreaQuiz.elenco() },
     { gruppo: 'Quiz', testo: 'Sposta quiz importati', azione: () => ImportaDrive.gestisci() },
-    { gruppo: 'Quiz', testo: 'Strumenti avanzati', azione: () => conCrea(() => Crea.avanzati()) },
+    { gruppo: 'Quiz', testo: 'Centro di creazione (avanzato)', azione: () => conCrea(() => Crea.avanzati()) },
     ...pks.map(p => ({ gruppo: 'Schede', testo: p.titolo, attiva: UI.studioVista === 'schede' && p.id === pk.id,
       azione: () => { UI.studioStep = p.id; vai('schede'); } })),
     { gruppo: 'Schede', testo: '+ Nuovo corso', azione: () => editorCorso() }
