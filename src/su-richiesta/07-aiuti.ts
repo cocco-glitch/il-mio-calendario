@@ -61,6 +61,7 @@ const Aiuti = (() => {
     // 156 (17/12): Crea piano con più materie, file del programma, bozza e scala dei gradini (anche in Ricalcola)
     { id: 'paigradini', dove: [], sel: '.pai-gradino.consigliato', testo: 'Le ore non bastano: scegli un gradino. Ognuno toglie qualcosa in più (mappe e carte, ripassi, le unità meno importanti) e dice quante ore servono e quante ne hai. Il consigliato è il primo che ci sta. Lo stesso in Ricalcola e in «Ore e livello»; dal ⋯ del piano «Gradino N» lo cambia.' },
     { id: 'paimaterie', dove: [], sel: '.pai-piu', testo: 'Più materie con lo stesso esame: «Aggiungi un’altra materia». Ognuna ha libro e programma suoi; ore e giornata si dividono secondo quanto serve a ciascuna, a ogni gradino. Nasce un piano per materia.' },
+    { id: 'richiamo-lezione', dove: [], sel: '[aria-label^="Azioni: "]', testo: 'Lezioni del piano da 20 minuti in su: gli ultimi 4 minuti sono per il richiamo. Dal ⋯ della lezione (o tenendola premuta), «Richiamo»: libro chiuso, scrivi 3–5 concetti e una domanda d’esame, poi «Confronta» con i concetti chiave. Va negli Appunti; la domanda diventa una flashcard.' },
     { id: 'carico', dove: [], sel: '.pai-carico', testo: 'Con più piani, sotto il piano: i giorni in cui lo studio impegnativo (lezioni e quiz che fanno ragionare) supera la soglia del livello, sommando le materie. È un riferimento, non un limite: «Tieni così» o «Ore e livello».' },
     { id: 'paifile', dove: [], sel: '.pai-file-barra .btn', testo: '«Aggiungi file» legge il programma d’esame da PDF, foto, testo o Word, anche più file insieme, sul telefono. Ogni file è una sezione che puoi togliere. '
       + 'Con un libro della Biblioteca cerco ogni voce nelle pagine del libro: nel piano entrano solo le sezioni che la spiegano. Con l’AI, Claude sceglie la pagina giusta e ne cita una frase, che controllo sul PDF. Il calendario segue l’ordine delle sezioni del programma.' +
@@ -144,6 +145,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-18', 'Piano: ogni lezione da 20 minuti in su chiude con 4 minuti di richiamo a libro chiuso (⋯ › Richiamo), dentro i suoi minuti; poi confronti con i concetti chiave.', ['richiamo-lezione']],
     ['2026-12-18', 'Piano: con più materie un avviso dice in quali giorni lo studio impegnativo sommato supera la soglia; niente viene tolto, scegli tu.', ['carico']],
     ['2026-12-18', 'Wind: nell’anteprima di un promemoria o di un evento il giallo sta sotto data e ora, non le copre più a metà.', ['mascotte']],
     ['2026-12-18', 'Ascolta: la velocità della voce si sceglie anche in quiz e flashcard (tieni premuto 🔊) e in Altro › Aspetto; acceso, il 🔊 la mostra.', ['ascolta']],

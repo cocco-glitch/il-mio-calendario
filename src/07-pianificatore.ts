@@ -70,6 +70,10 @@ interface GuardRailBio { livello: IntensitaPiano; richiesto: IntensitaPiano; avv
 interface StatoDeload { attivo: boolean; da: string; fino: string; livelloTarget: IntensitaPiano; livelloRidotto: IntensitaPiano; motivo: string; }
 interface EsitoFatica { trigger: boolean; condA: boolean; condB: boolean; tasso2g: number; mediaStorica: number; risposte2g: number; iper48: number; iperPrima: number; }
 interface SorgenteRef { fileId: string; nomeFile: string; pagine: number[]; chunkIds?: string[]; }
+/** 18/12 (scheda 2026-12-18-lezioni-richiamo-attivo, strada A): ogni lezione L1 pura da almeno `da` minuti chiude con `min` minuti di
+ *  richiamo libero, presi dai suoi minuti (totale del piano invariato). Recupero attivo [A]; durata estrapolata [?]. */
+const RICHIAMO_LEZIONE = { min: 4, da: 20 };
+const richiamoLezione = (v: VocePianoAI): boolean => v.livelloCognitivo === 1 && !v.isRipassoFSRS && (v.livelloFino || 1) <= 1 && (v.min || 0) >= RICHIAMO_LEZIONE.da;
 interface UnitaAI { uid: string; titolo: string; prereq: string[]; densita: number; minutiBase: number; fileId?: string; nomeFile?: string; pagine?: [number, number]; concettiChiave: string[]; priorita?: boolean;
   /** 157 allineamento 4: pagine dove il libro spiega le voci del programma (verificate o trovate), dentro `pagine`. */
   richieste?: number[];
@@ -618,6 +622,8 @@ const Pianificatore = (() => {
         // D19: esempi svolti o problemi secondo quanto sai già (expertise reversal, Kalyuga 2003 [B]), non secondo il carattere
         if (pref.liv === 3) vo.d = v.livelloPartenza === 'da_zero' ? 'Prima 1–2 esempi svolti passo passo, poi esercizi da solo togliendo via via l’aiuto.'
           : v.livelloPartenza === 'raffinamento' ? 'Subito problemi da solo: con buone basi gli esempi svolti rallentano.' : undefined;
+        // 18/12 (scheda 2026-12-18-lezioni-richiamo-attivo, strada A): richiamo libero negli ultimi minuti della lezione, dentro i suoi minuti
+        if (pref.liv === 1 && !multi && pref.min >= RICHIAMO_LEZIONE.da) vo.d = 'Ultimi ' + RICHIAMO_LEZIONE.min + '′: chiudi il libro e scrivi 3–5 concetti e una domanda d’esame (⋯ › Richiamo).';
         if (!metti(g, vo, pref.min)) { coda.splice(coda.indexOf(pref), 1); coda.push(pref); break; }
         coda.splice(coda.indexOf(pref), 1); profondo = !profondo;
         chiudi(pref, g.data);

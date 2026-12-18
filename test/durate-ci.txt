@@ -471,3 +471,4 @@ mascotte_redesign 3 c
 progressi_redesign 2 c
 sync_tocco 12 s
 tetto_persona 60 m
+richiamo_lezione 40 m

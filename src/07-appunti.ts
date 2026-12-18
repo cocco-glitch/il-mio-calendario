@@ -59,10 +59,10 @@ const Appunti = (() => {
    * U-199: il «Richiamo finale» scritto in una sessione diventa un appunto da rileggere: uno per sessione (riscriverlo lo
    * aggiorna), collegato al primo passo della sessione. Testo vuoto: niente appunto.
    */
-  function daRichiamo(sessione: string, testo: string, sub?: string): Appunto | null {
+  function daRichiamo(sessione: string, testo: string, sub?: string, titolo?: string): Appunto | null {
     if (!testo.trim()) return null;
     const id = 'ap-rich-' + Carte.hash(sessione), prima = Stato.prendi<Appunto>(id);
-    const a = prima && !prima.deleted ? { ...prima, testo } : nuovo({ id, titolo: 'Richiamo finale · ' + fmt(new Date(), { day: 'numeric', month: 'short' }), testo, sub, subMano: sub ? 1 : undefined });
+    const a = prima && !prima.deleted ? { ...prima, testo } : nuovo({ id, titolo: titolo || 'Richiamo finale · ' + fmt(new Date(), { day: 'numeric', month: 'short' }), testo, sub, subMano: sub ? 1 : undefined });
     salva(a); return a;
   }
   function nuovo(extra: Partial<Appunto> = {}): Appunto { return { id: 'ap-' + uid(), type: 'appunto', updatedAt: 0, titolo: '', testo: '', creato: ymd(new Date()), ...extra }; }
