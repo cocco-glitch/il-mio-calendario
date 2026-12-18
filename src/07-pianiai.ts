@@ -125,6 +125,29 @@ const PianiAI = (() => {
     return () => { vivo = false; prima.forEach(p => salvaPiano(p)); };
   }
 
+  /** 18/12 (scouting tetto-analitico-persona, scelta B): lo studio analitico (L1 lezione + L3 quiz elaborativi, senza ripassi né offloading)
+   *  sommato su TUTTI i piani AI attivi, giorno per giorno da oggi. Ogni piano rispetta il suo tetto, la persona no (3 materie ≈ 490 min).
+   *  Soglia = tetto analitico del livello più alto tra i piani (230 al livello 3; 230 se nessun piano ha un livello): un riferimento
+   *  (Ericsson 1993, media osservata [C]), non un limite. Si avvisa, non si taglia: decide l'utente. */
+  function carico(): { soglia: number; giorni: [string, number][]; max: [string, number] | null } {
+    const ps = Studio.pianiAttivi().filter(eAI) as PkPianoAI[], oggi = ymd(new Date()), m = new Map<string, number>();
+    const soglia = Math.max(...ps.map(p => p.livelloIntensita ? Pianificatore.configLivello(p.livelloIntensita).capSforzoAnaliticoMin : 0), 0) || 230;
+    for (const p of ps) for (const g of p.giorni) for (const v of g.voci)
+      if ((v.livelloCognitivo === 1 || v.livelloCognitivo === 3) && !v.isRipassoFSRS && !v.isOffloading && v.min) { const d = Studio.dataVoce(v, g, p.id); if (d >= oggi) m.set(d, (m.get(d) || 0) + v.min); }
+    const giorni = [...m].filter(([, x]) => x > soglia).sort((a, b) => a[0] < b[0] ? -1 : 1);
+    return { soglia, giorni, max: giorni.reduce<[string, number] | null>((a, x) => !a || x[1] > a[1] ? x : a, null) };
+  }
+  /** La riga dell'avviso sotto il piano: giorni sopra soglia, il più pesante, e la scelta («Tieni così» lo nasconde finché il carico non cambia). */
+  function avvisoCarico(p: PkPianoAI): HTMLElement | null {
+    const c = carico(), mx = c.max; if (!mx) return null;
+    const firma = c.giorni.length + '|' + mx.join('|'); if (localStorage.getItem('imc-carico-ok') === firma) return null;
+    const n = c.giorni.length, el: HTMLElement = h('div.pai-carico', { role: 'note' },
+      h('p', null, '⚠ Studio impegnativo oltre ' + durata(c.soglia) + ' in ' + n + (n === 1 ? ' giorno' : ' giorni') + ', sommando le materie: il più pesante ' + durata(mx[1]) + ' il ' + mx[0].slice(8, 10) + '/' + mx[0].slice(5, 7) + '.'),
+      h('p.tenue.piccolo', null, 'È un riferimento, non un limite: per ricordare conta di più dormire 7–9 ore.'),
+      h('div.chips', null, h('button.chip', { type: 'button', onclick: () => { localStorage.setItem('imc-carico-ok', firma); el.remove(); } }, 'Tieni così'),
+        h('button.chip', { type: 'button', onclick: () => adatta(A => A.modifica(p)) }, 'Ore e livello')));
+    return el;
+  }
   // ---------- azioni sul piano ----------
   /** 03/12: ore/livello, ricalcolo e timer → piano stanno nel chunk piano-adatta.js. */
   const adatta = (f: (A: typeof AdattaPiano) => void) => caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined').then(() => f(AdattaPiano), e => avviso(String(e)));
@@ -139,7 +162,7 @@ const PianiAI = (() => {
     return h('span', null,
       p.livelloIntensita ? h('span.tenue.piccolo', { title: (p.avvisiBio || []).join(' ') }, dl ? ' 🛌 De-load fino al ' + dl.fino.slice(8, 10) + '/' + dl.fino.slice(5, 7) + ' (L' + dl.livelloRidotto + ' → L' + dl.livelloTarget + ') ' : (p.vincoliAI && p.vincoliAI.personalizzata ? ' Personalizzata · ' + p.vincoliAI.maxOreGiorno + ' h ' : ' L' + p.livelloIntensita + ' ')) : null,
       // 16/12 notte (utente): «Prepara la giornata», quiz e flashcard delle giornate scelte (giornata.js); tieni premuto per oggi, domani, tutto il piano
-      tastoGiornata(p.id));
+      tastoGiornata(p.id), avvisoCarico(p));
   }
   /** Redesign Piano (14/12): le azioni dei piani AI entrano nel menu unico «⋯ Altre azioni del piano» (menuPiano, 07-generatore). */
   function voci(p: PkPianoAI): VoceTendina[] {
@@ -178,5 +201,5 @@ const PianiAI = (() => {
       + (!v.length && g.nonTrovati.length ? '\nArgomenti senza voce nell’indice (da studiare a parte): ' + g.nonTrovati.join(' · ') : ''));
   }
 
-  return { apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera, titolo, migraTitoli };
+  return { apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera, titolo, migraTitoli };
 })();
