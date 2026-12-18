@@ -143,3 +143,14 @@ def pdf_testo(pagine, schema=None, etichette=None):
     for o in off: d.extend(('%010d 00000 n \n' % o).encode())
     d.extend(('trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % (len(ogg) + 1, x)).encode())
     return list(d)
+
+
+WIND = 'dialog.con-wind[open] .masc-tasto'
+def wind(pg, titolo='Wind di prova'):
+    """18/12 (Fase 1): Wind non sta più sulle schermate principali, solo nei visori marcati con conWind (lettore, quiz, lezione).
+    Apre un visore con Wind se non ce n'è uno aperto e restituisce il tasto."""
+    pg.wait_for_function("() => typeof Mascotte !== 'undefined' && Mascotte.accesa", timeout=30000)
+    if not pg.locator(WIND).count():
+        pg.evaluate("t => { conWind(visore(t)); }", titolo)
+        pg.wait_for_selector(WIND, timeout=8000)
+    return pg.locator(WIND).first

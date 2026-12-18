@@ -44,14 +44,13 @@
  ],
  "360 · studio › ⋯ Altro in Studio": [
   "menuitem | + Nuovo corso",
+  "menuitem | Centro di creazione (avanzato)",
   "menuitem | Esami",
   "menuitem | I miei quiz",
   "menuitem | Schede",
   "menuitem | Sposta quiz importati",
   "menuitem | Step # (UD#)",
-  "menuitem | Strumenti avanzati",
-  "menuitem | Syllabus",
-  "menuitem | Tabelle"
+  "menuitem | Syllabus"
  ],
  "360 · biblioteca": [
   "button | Cerca",
@@ -644,7 +643,6 @@
   "input:checkbox | Mostra «Biblioteca» nella barra",
   "input:checkbox | Mostra «Calendario» nella barra",
   "input:checkbox | Mostra «Chiudi la giornata (sera)» in Oggi",
-  "input:checkbox | Mostra «Dalle tue tabelle» in Oggi",
   "input:checkbox | Mostra «Domani» in Oggi",
   "input:checkbox | Mostra «Impegni di oggi» in Oggi",
   "input:checkbox | Mostra «Promemoria» in Oggi",
@@ -670,6 +668,7 @@
   "select | Nuovo aspetto Sì No",
   "select | Suoni Attivi Spenti",
   "select | Tema Automatico Chiaro Scuro",
+  "select | Velocità della voce #,#× #× #,#× #,#×",
   "select | Vista iniziale Oggi Giorno Settimana Mese Agenda",
   "summary | Colori tema, accento, sfondo, vetro",
   "summary | I miei preset salva e riapplica un aspetto",
@@ -709,7 +708,6 @@
   "select | Avviso dalla #ª volta #ª volta #ª volta #ª volta",
   "select | Biologia STEM, Fisica & Calcolo Scienze Sperimentali & Mediche Storia, Filosofia",
   "select | Chimica STEM, Fisica & Calcolo Scienze Sperimentali & Mediche Storia, Filosofia ",
-  "select | Esercizi sui punti deboli nessuno # su # metà # su #",
   "select | Fisica STEM, Fisica & Calcolo Scienze Sperimentali & Mediche Storia, Filosofia &",
   "select | Livello Medie e biennio Superiori e maturità Università e concorsi Adulti e lavo",
   "select | Modello Claude",
@@ -750,6 +748,7 @@
   "button | Cancella i dati da qui",
   "button | Cerca",
   "button | Chiedi protezione",
+  "button | Copie automatiche",
   "button | Esporta backup",
   "button | Importa backup",
   "button | Problemi tecnici (#)",

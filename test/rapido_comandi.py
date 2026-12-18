@@ -11,7 +11,7 @@
 """
 import json, os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, wind
 
 srv, base = servi()
 err = []
@@ -62,10 +62,10 @@ with sync_playwright() as p:
     ok(pg.evaluate("Assistente.eRapida('mettimi un promemoria per domani alle 16:30 in cui devo comprare pane e Nutella')"), 'a la frase resta locale (niente AI)')
 
     # ---------- (b) Wind: una sola conferma, con Annulla e Modifica nel messaggio ----------
-    pg.wait_for_selector('body > .masc-tasto', timeout=10000)
+    wind(pg)
     pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
     pg.evaluate("vai('calendario')"); pg.wait_for_function("() => UI.scheda === 'calendario'")
-    pg.locator('body > .masc-tasto').click(); pg.wait_for_selector('.masc-chat', timeout=5000)
+    wind(pg).click(); pg.wait_for_selector('.masc-chat', timeout=5000)
     campo = pg.get_by_label('Messaggio per la mascotte')
     campo.fill('mettimi un promemoria per domani alle 16:30 in cui devo comprare pane e Nutella'); campo.press('Enter')
     pg.wait_for_function("() => Stato.tutti('task').some(t => t.titolo === 'Comprare pane e Nutella')", timeout=5000)

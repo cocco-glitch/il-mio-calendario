@@ -1,6 +1,6 @@
 """Cinque sintesi locali vere senza rete e lancio touch di Wind."""
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, wind
 import time
 
 server, base = servi()
@@ -52,13 +52,14 @@ with sync_playwright() as pw:
     pg.wait_for_function('() => __audio.length === 6')
     pg.evaluate('VoceStudio.ferma()')
     assert pg.evaluate('__cloud') == 0
+    # 18/12 (Fase 1): Wind sta nei visori (lettore, quiz, lezione); lì restano lancio e urto. Vento e Rimbalzo arrivano col tasto
+    wind = wind(pg)
     pg.wait_for_function("() => typeof Rimbalzo !== 'undefined'")
     pg.evaluate("""async () => {
         await caricaChunk('suoni.js',()=>typeof Suoni!=='undefined');
         window.__toni=0; const c=Tocco.contesto(), nota=c.createOscillator.bind(c);
         c.createOscillator=()=>{__toni++;return nota()};
     }""")
-    wind = pg.locator('body > .masc-tasto')
     cdp = ctx.new_cdp_session(pg)
 
     def lancia():
@@ -80,7 +81,7 @@ with sync_playwright() as pw:
     assert not wind.locator('.scintille').count()
     box = wind.bounding_box()
     assert 8 <= box['x'] <= 300 and 8 <= box['y'] <= 680, box
-    assert abs(pg.evaluate("JSON.parse(localStorage.getItem('imc-wind'))[0]") * 292 + 8 - box['x']) < 1
+    assert abs(pg.evaluate("JSON.parse(localStorage.getItem('imc-wind-lettore'))[0]") * 292 + 8 - box['x']) < 1
     pg.evaluate("imp().suono='no';window.__toni=0")
     lancia()
     wind.locator('.stordito').wait_for(state='attached')

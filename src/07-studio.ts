@@ -346,6 +346,8 @@ function visore(titolo: string, alChiudi?: () => void): Visore {
   primoFuoco(el, tit);
   return { corpo, barra, chiudi, segnale: m.segnale };
 }
+/** 18/12 (Fase 1): visore dove compare Wind (lettore, quiz, lezione). Il MutationObserver della mascotte lo vede dopo questo codice. */
+function conWind<T extends { corpo: HTMLElement }>(v: T): T { v.corpo.closest('dialog')?.classList.add('con-wind'); return v; }
 function serveGoogle(): boolean {
   if (Drive.pronto) return false;
   Drive.login(); avviso('Accedi a Google, poi tocca di nuovo.'); return true;

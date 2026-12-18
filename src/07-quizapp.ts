@@ -218,7 +218,7 @@ const QuizApp = (() => {
     let appena: Voce | null = null;   // 14/12 effetti: la risposta appena data (evidenziatore, spunta, scossa una volta sola)
     let detto = '';   // NB-3: ultima lettura ad alta voce (domanda o esito), per non ripeterla a ogni ridisegno
     const via = (f?: () => void) => () => { Ascolta.ferma(); toastAnnulla?.remove(); toastAnnulla = null; if (f) f(); };   // U-067 (R16): a quiz chiuso il suo «Annulla» sparisce
-    const v = info ? visore(info.titolo, via(info.chiudi)) : visore(micro + (gen ? ' · esercizi nuovi' : ' · scheda ' + s.k + '/' + s.n), via(() => apriScheda(pk, m, micro, s)));
+    const v = conWind(info ? visore(info.titolo, via(info.chiudi)) : visore(micro + (gen ? ' · esercizi nuovi' : ' · scheda ' + s.k + '/' + s.n), via(() => apriScheda(pk, m, micro, s))));
     v.corpo.classList.add('qz');
     v.corpo.appendChild(h('div.vuoto.centro', null, 'Preparo le domande…'));
     let dati: { domande: DomB[]; immagini: Record<string, string>; fonte: string; focus?: string };

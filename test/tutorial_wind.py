@@ -1,7 +1,7 @@
 """Tour e Wind su telefono, senza dati o servizi esterni."""
 import time
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, chiudi_rete
+from comune import servi, ruolo_url, chiudi_rete, wind as apri_wind
 
 server, base = servi()
 url = ruolo_url(base + 'index.html', 'ospite')
@@ -38,7 +38,7 @@ with sync_playwright() as p:
     tour.wait_for(state='detached')
     page.wait_for_function("() => localStorage.getItem('imc-onboarding-saltato') === '1'")
     page.reload()
-    page.wait_for_function("() => typeof Vento !== 'undefined'")
+    page.wait_for_function("() => typeof Mascotte !== 'undefined' && Mascotte.accesa")
     assert page.evaluate("!Dominio.serveBenvenuto()")
     assert not tour.count()
     page.locator('.aiuti-btn').tap()
@@ -46,15 +46,19 @@ with sync_playwright() as p:
     tour.get_by_label('Vai a Wind').tap()
     tour.get_by_text('Fine', exact=True).tap()
     assert not page.locator('.foglio-sfondo').count()
-    wind = page.locator('body > .masc-tasto')
+    # 18/12 (Fase 1): finito il tour Wind non vola sulla pagina; trascinamento e volo si provano nel visore (lettore, quiz, lezione)
+    assert not page.locator('body > .masc-tasto').count()
+    wind = apri_wind(page)
+    page.wait_for_function("() => typeof Vento !== 'undefined'")
     box = wind.bounding_box()
     gesture(box['x'] + 26, box['y'] + 26, 82, 205, posa=True)
-    page.wait_for_function("() => localStorage.getItem('imc-wind') !== null")
+    page.wait_for_function("() => localStorage.getItem('imc-wind-lettore') !== null")
     box = wind.bounding_box()
     assert abs(box['x'] - 56) < 2 and abs(box['y'] - 179) < 2, box
     assert not page.locator('.masc-chat,.lungo-menu').count()
     assert wind.locator('img').evaluate('e=>e.naturalWidth>0')
     page.reload()
+    wind = apri_wind(page)
     page.wait_for_function("() => typeof Vento !== 'undefined'")
     assert abs(wind.bounding_box()['x'] - box['x']) < 2
     page.touchscreen.tap(82, 205)

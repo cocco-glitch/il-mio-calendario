@@ -29,7 +29,7 @@ const Lettore = (() => {
       try { if (compito) compito.cancel(); } catch (_) { /* già finito */ }
       if (aperto) void TestoPdf.chiudi(aperto); aperto = null; if (pz) PdfPezzi.chiudi();
     };
-    const id = pdf.id || pdf.nome, v = visore(pdf.nome.replace(/\.pdf$/i, ''), libera);
+    const id = pdf.id || pdf.nome, v = conWind(visore(pdf.nome.replace(/\.pdf$/i, ''), libera));
     corrente = v.chiudi; void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('let', id, v.corpo), () => undefined);   // R6a: registro d'uso
     const stato = h('div.vuoto.centro', null, 'Apro il PDF…'); v.corpo.appendChild(stato);
     try {

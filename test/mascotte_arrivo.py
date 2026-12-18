@@ -5,7 +5,7 @@ virgolette; «Thinking...» non si mostra. Chromium 360 px su dist-artefatto/, `
 """
 import json, os, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, wind
 
 RAD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
@@ -33,8 +33,8 @@ with sync_playwright() as p:
     pg = ctx.new_page(); perr = []; pg.on('pageerror', lambda e: perr.append(str(e)))
     pg.goto(ruolo_url(base + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
-    pg.wait_for_selector('body > .masc-tasto', timeout=10000)
-    pg.locator('body > .masc-tasto').click(); pg.wait_for_selector('.masc-chat', timeout=5000)
+    wind(pg)
+    wind(pg).click(); pg.wait_for_selector('.masc-chat', timeout=5000)
     pg.get_by_label('Messaggio per la mascotte').fill('Spiegami la mitosi'); pg.get_by_label('Invia', exact=True).click()
     pg.wait_for_function("() => !!window.__via", timeout=15000)
     ok(pg.evaluate("window.__stream") is True, 'la chat passa onText al sample del visore')

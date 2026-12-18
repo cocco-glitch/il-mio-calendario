@@ -16,7 +16,7 @@ Da p. / A p. / Domande e «Crea quiz» passa a CreaQuiz.nuovo (spia) il testo de
 «[[libro, p. N]]»; l'azione AI quiz_pagine apre la stessa scheda già compilata."""
 import json, os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, wind
 
 srv, _ = servi()
 err = []
@@ -76,15 +76,15 @@ with sync_playwright() as p:
     APRI = """() => { const i = document.querySelector('[aria-label="Mascotte assistente"]'); if (!i) return false; for (let d = i.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true; return i.getBoundingClientRect().width > 0; }"""
     sw = pg.get_by_label('Mascotte assistente', exact=True)
     pg.wait_for_function(APRI, timeout=10000)
-    pg.wait_for_selector('body > .masc-tasto', timeout=8000)
+    pg.wait_for_function("() => typeof Mascotte !== 'undefined' && Mascotte.accesa", timeout=10000)
     ok(sw.is_checked() and pg.evaluate("localStorage.getItem('imc-mascotte')") is None, 'interruttore acceso di predefinito (15/12: mascotte predefinita), nessuna preferenza salvata')
     pg.evaluate("vai('oggi')"); pg.wait_for_function("() => UI.scheda === 'oggi' && !!document.querySelector('main .card')")
-    ok(pg.evaluate("(e => !e || getComputedStyle(e).display === 'none')(document.querySelector('.rapido-box'))"), 'Oggi: «Chiedi o aggiungi…» lascia il posto alla mascotte')
-    t = pg.locator('body > .masc-tasto')
+    ok(pg.locator('body > .masc-tasto').count() == 0 and pg.evaluate("(e => !!e && getComputedStyle(e).display !== 'none')(document.querySelector('.rapido-box'))"), 'Oggi (Fase 1, 18/12): niente Wind sulla pagina, «Chiedi o aggiungi…» c\'è')
+    t = wind(pg)
     bb = t.bounding_box()
     ok(bb and bb['width'] >= 44 and bb['height'] >= 44 and bb['x'] + bb['width'] <= 360, 'tasto della mascotte ≥ 44 px, dentro i 360 px (%s)' % bb)
     ok(pg.evaluate("innerWidth >= document.documentElement.scrollWidth"), 'Oggi a 360 px: nessuno scorrimento laterale')
-    forma = pg.evaluate("""() => { const s = document.querySelector('body > .masc-tasto .masc'), n = s && s.querySelector('path[d^="M43 76"]');
+    forma = pg.evaluate("""() => { const s = document.querySelector('dialog.con-wind .masc-tasto .masc'), n = s && s.querySelector('path[d^="M43 76"]');
       return { stato: s && s.dataset.s, nastro: !!n, giallo: n && getComputedStyle(n).fill, segno: getComputedStyle(document.documentElement).getPropertyValue('--evid-segno').trim(),
         anello: getComputedStyle(s.querySelector('.m-a')).stroke, accento: getComputedStyle(document.documentElement).getPropertyValue('--accento').trim(),
         visibili: [...s.querySelectorAll('[data-v]')].filter(x => getComputedStyle(x).display !== 'none').length }; }""")
@@ -109,7 +109,7 @@ with sync_playwright() as p:
     pg.wait_for_function("() => !document.querySelector('.lungo-sfondo') && performance.now() - lungoAppena >= 500")
 
     # --- senza chiave: guida locale ---
-    t.click(); pg.wait_for_selector('.masc-chat', timeout=5000)
+    wind(pg).click(); pg.wait_for_selector('.masc-chat', timeout=5000)
     pg.get_by_label('Messaggio per la mascotte').fill('come aggiungo una chiave?'); pg.keyboard.press('Enter'); pg.wait_for_function("() => document.querySelectorAll('.masc-msg.lei').length >= 1")
     ultimo = pg.evaluate("[...document.querySelectorAll('.masc-msg.lei')].pop().textContent")
     ok('chiave' in ultimo.lower() and 'Claude' in ultimo, 'senza chiave: risposta dalla guida e dove mettere la chiave (%s)' % ultimo[:80])
@@ -126,12 +126,12 @@ with sync_playwright() as p:
     pg.evaluate("() => { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; }")
     # 15/12: senza riconoscimento il microfono non compare (resta la dettatura della tastiera), niente avviso
     pg.keyboard.press('Escape'); pg.wait_for_selector('.masc-chat', state='detached', timeout=5000)
-    pg.locator('body > .masc-tasto').click(); pg.wait_for_selector('.masc-chat', timeout=5000)
+    wind(pg).click(); pg.wait_for_selector('.masc-chat', timeout=5000)
     ok(pg.locator('[aria-label="Detta il messaggio"]').count() == 0, 'dettatura assente: niente microfono, si scrive o si usa la tastiera')
     # dettatura: il testo si AGGIUNGE al campo, non invia da solo; ritoccare il microfono la ferma
     pg.evaluate("() => { window.SpeechRecognition = FintoSR; }")
     pg.keyboard.press('Escape'); pg.wait_for_selector('.masc-chat', state='detached', timeout=5000)
-    pg.locator('body > .masc-tasto').click(); pg.wait_for_selector('.masc-chat', timeout=5000)
+    wind(pg).click(); pg.wait_for_selector('.masc-chat', timeout=5000)
     n_io = pg.evaluate("document.querySelectorAll('.masc-msg.io').length")
     pg.get_by_label('Messaggio per la mascotte').fill('Ciao')
     mic = pg.get_by_label('Detta il messaggio'); mic.click(); pg.wait_for_function("() => window.__sr && __sr.avviato")
