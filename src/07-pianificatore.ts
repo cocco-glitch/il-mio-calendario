@@ -921,8 +921,8 @@ const Pianificatore = (() => {
     if (prog && prog.applicato && m.fonte === 'ai') { const p2 = ProgrammaPiano.abbinaProgramma(conProgramma, m.unita, pag); if (p2.applicato) prog = p2; m.unita = taglia(m.unita, p2.applicato ? p2 : prog); }
     else if (prog && prog.applicato) m.unita = taglia(m.unita, prog);
     // 157 fase 3: con l'AI, Claude sceglie tra le pagine candidate di ogni voce e ne cita una frase, che il motore controlla sul PDF
-    if (prog && prog.voci && dip.ia) {
-      const { chiamate, token, ...pv } = await ProgrammaPiano.verificaProgramma(conProgramma, base, pag, dip.ia);
+    if (prog && prog.voci && dip.ia && typeof VerificaProgramma !== 'undefined') {   // chunk piano-crea.js (il wizard)
+      const { chiamate, token, ...pv } = await VerificaProgramma.verifica(conProgramma, base, pag, dip.ia);
       m.chiamate += chiamate; m.tokenStimati += token; if (pv.applicato) { prog = pv; m.unita = taglia(base, pv); }
     }
     let vP = v, unitaP = m.unita.map(senzaZ), gr: ReturnType<typeof gradinoDi> | null = null;

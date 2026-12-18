@@ -40,7 +40,7 @@
   "giornata.js": {"moduli": ["07-giornata.js"], "nota": "16/12 notte («Prepara la giornata», docs/scouting/2026-12-16-genera-giornata.md): scelta di giornate e argomenti del piano AI; apre il caricatore della coda (strumenti-quiz.js, caricato prima)"},
   "editor-scheda.js": {"moduli": ["07-editorscheda.js"], "nota": "16/12 (R4, peso di app.js): editor della scheda di un corso proprio, al primo tocco"},
   "piano-adatta.js": {"moduli": ["07-adattapiano.js"]},
-  "piano-crea.js": {"moduli": ["07-pianocrea.js"], "nota": "08/12 (peso di app.js): wizard «✨ Crea Piano Intelligente», al primo tocco"},
+  "piano-crea.js": {"moduli": ["07-pianocrea.js", "07-verificaprogramma.js"], "nota": "08/12 (peso di app.js): wizard «✨ Crea Piano Intelligente», al primo tocco"},
   "generatore-ui.js": {"moduli": ["07-generatoreui.js"]},
   "ai-claude.js": {"moduli": ["07-aiclaude.js"], "nota": "notte 13→14/12: fornitore Claude con la chiave dell'utente (Messages API, spesa, riquadro della chiave), al primo uso"},
   "lezione.js": {"moduli": ["07-lezione.js"], "nota": "15/12 «A lezione con Wind» L0: record lezione (una per fonte e pagine), modello per compito (D4), chiamata al gateway; al primo «Lezione con Wind»"},

@@ -256,7 +256,8 @@ invece di 12.8. Restano: Attachment → 2.2 (esempio nel capitolo dei metodi, mo
 Totale 86/91 voci giuste (94,5%) contro 83/91 (91,2%) senza AI. Le citazioni accettate sono frasi vere del PDF: 0 inventate passate.
 
 Test: suite «157 fase 3» (AI finta, EN e IT, citazione inventata rifiutata, errore dell'AI), `test/programma_verifica.py`
-(wizard vero in Chromium a 360 px, EN e IT). Peso `piano-programma.js` 5.694 B: serve l'ok dell'utente per il tetto.
+(wizard vero in Chromium a 360 px, EN e IT). Tetto 5 KB confermato dall'utente: la verifica sta in `07-verificaprogramma.ts`, dentro il chunk
+`piano-crea.js` (il wizard che la usa, 11.993/12.288 B); `piano-programma.js` 4.832 B. Nessun chunk nuovo, nessun tetto alzato.
 
 ## Fonti
 *Ultima informazione certa: preprint arXiv 2026 e recensioni StudyFetch di novembre 2026.*
