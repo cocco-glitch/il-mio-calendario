@@ -127,7 +127,7 @@ interface Occ { ev: Evento; inizio: Date; fine: Date; chiave: string; }
 /** Dati di partenza di un dispositivo nuovo (updatedAt = 1: alla prima sincronizzazione vincono quelli su Drive). */
 function predefiniti(): Rec[] {
   return [
-    { id: 'impostazioni', type: 'impostazioni', updatedAt: 1, tema: 'auto', accento: '#6c8cff', vistaIniziale: 'oggi', widgetNascosti: ['nota', 'tabelle', 'chiusura'] } as Rec,   // v0.60: Nota del giorno, Tabelle e Chiusura spenti di default (non rimossi)
+    { id: 'impostazioni', type: 'impostazioni', updatedAt: 1, tema: 'auto', accento: '#6c8cff', vistaIniziale: 'oggi', widgetNascosti: ['nota', 'chiusura'] } as Rec,   // v0.60: Nota del giorno e Chiusura spenti di default (non rimossi); Tabelle tolte il 18/12 (Fase 1)
     { id: 'cat-studio', type: 'categoria', updatedAt: 1, nome: 'Studio', colore: '#6c8cff', visibile: true, ordine: 0 } as Rec,
     { id: 'cat-personale', type: 'categoria', updatedAt: 1, nome: 'Personale', colore: '#2fbf8f', visibile: true, ordine: 1 } as Rec,
     { id: 'cat-salute', type: 'categoria', updatedAt: 1, nome: 'Salute', colore: '#f0708a', visibile: true, ordine: 2 } as Rec,

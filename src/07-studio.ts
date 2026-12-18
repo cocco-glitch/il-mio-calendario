@@ -634,7 +634,6 @@ function vistaStudio(): HTMLElement {
     { gruppo: 'Studio', testo: 'Schede', attiva: UI.studioVista === 'schede', azione: () => vai('schede') },
     { gruppo: 'Studio', testo: 'Esami', attiva: UI.studioVista === 'esami', azione: () => vai('esami') },
     piano ? { gruppo: 'Studio', testo: 'Syllabus', attiva: UI.studioVista === 'syllabus', azione: () => vai('syllabus') } : null,
-    { gruppo: 'Studio', testo: 'Tabelle', attiva: UI.studioVista === 'tabelle', azione: () => vai('tabelle') },
     { gruppo: 'Quiz', testo: 'I miei quiz', azione: () => CreaQuiz.elenco() },
     { gruppo: 'Quiz', testo: 'Sposta quiz importati', azione: () => ImportaDrive.gestisci() },
     { gruppo: 'Quiz', testo: 'Strumenti avanzati', azione: () => conCrea(() => Crea.avanzati()) },
@@ -649,7 +648,6 @@ function vistaStudio(): HTMLElement {
     altro)),
     gr && gr[1].length > 1 ? h('div.segmenti.piccoli.sotto-viste', { role: 'tablist', 'aria-label': 'Viste di ' + gr[0] }, gr[1].map((v, k) => h('button' + (UI.studioVista === v ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(UI.studioVista === v), onclick: () => vai(v) }, gr[2][k]))) : null);
   if (UI.studioVista === 'carte') return h('div.pagina', null, seg, widgetRipassa(), vistaCarte());   // U-055: in cima la stessa coda di «Ripassa (N)» in Oggi
-  if (UI.studioVista === 'tabelle') return h('div.pagina', null, seg, vistaTabelle());
   if (UI.studioVista === 'errori') return h('div.pagina', null, seg, vistaErrori());
   if (UI.studioVista === 'statistiche') return h('div.pagina', null, seg, vistaStatistiche());
   if (UI.studioVista === 'esami') return h('div.pagina', null, seg, vistaEsami());

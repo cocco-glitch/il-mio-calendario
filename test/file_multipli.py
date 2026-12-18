@@ -58,19 +58,6 @@ with sync_playwright() as p:
     oggetti = re.findall(r"\{[^{}]*type: 'file'[^{}]*\}", src)
     ok(len(oggetti) >= 6 and all('multiple: true' in x for x in oggetti), 'chunk di creazione: %d input di file, tutti con multiple' % len(oggetti))
 
-    # 4) tabelle: righe da 2 CSV nella stessa tabella; celle link con più file; export CSV senza «[object Object]»
-    pg.evaluate("""() => { Stato.salva({ id: 'tab-m', type: 'tabella', updatedAt: 0, nome: 'Esami', colonne: [{ id: 'c1', nome: 'Materia', tipo: 'testo' }, { id: 'c2', nome: 'File', tipo: 'link' }], righe: [] });
-      UI.studioVista = 'tabelle'; UI.tabella = 'tab-m'; vai('studio'); }""")
-    pg.wait_for_selector('input.titolo-tab')
-    pg.locator('input[type=file][accept^=".csv"]').set_input_files([{'name': 'a.csv', 'mimeType': 'text/csv', 'buffer': b'Materia\nChimica\nFisica\n'},
-                                                                     {'name': 'b.csv', 'mimeType': 'text/csv', 'buffer': b'Materia\nBiologia\n'}])
-    pg.wait_for_function("Stato.prendi('tab-m').righe.length >= 3", timeout=5000)
-    ok(pg.evaluate("Stato.prendi('tab-m').righe.length") == 3, 'tabella: righe da 2 CSV insieme (3)')
-    pg.evaluate("() => caricaChunk('tabelle.js', () => typeof vistaTabelleUI !== 'undefined')")   # 09/12: l'editor delle tabelle è nel chunk tabelle.js
-    csv = pg.evaluate("""() => { const t = Stato.prendi('tab-m'); t.righe[0].c.c2 = [{ nome: 'cap1.pdf', url: 'https://x/1' }, { nome: 'cap2.pdf', url: 'https://x/2' }]; Stato.salva(t); return csvDa(t); }""")
-    ok('https://x/1 https://x/2' in csv and 'object' not in csv, 'cella link con 2 file, export CSV leggibile')
-    pg.wait_for_timeout(200)
-    ok(pg.locator('.cella-link a').count() == 2, 'la cella mostra i 2 collegamenti')
     # 5) .ics: 2 file, una sola domanda di categoria
     pg.evaluate("UI.altroSez = 'calendario'; vai('altro')"); pg.wait_for_timeout(200)
     ev0 = pg.evaluate("Stato.tutti('evento').length")

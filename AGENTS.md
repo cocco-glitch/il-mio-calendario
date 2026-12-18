@@ -19,7 +19,12 @@ Il menu si fa con `tendina()` o `foglio()`. Il tutorial è una voce in `ELENCO` 
 - flusso;
 - interfaccia.
 
-All'utente va una tabella ✅/🟡/❌ con `file:riga` e la lista degli interventi in ordine; l'utente conferma ciascun intervento. Niente doppioni: un solo archivio, un solo selettore, una sola interfaccia per la stessa cosa. Dettagli in `CLAUDE.md`.
+All'utente va una tabella ✅/🟡/❌/🗑 con `file:riga` e la lista degli interventi in ordine; l'utente conferma ciascun intervento. 🗑 = lo strumento vecchio fa la stessa cosa del nuovo e si elimina: è il primo esito da valutare, prima di «collegarlo». Niente doppioni: un solo archivio, un solo selettore, una sola interfaccia per la stessa cosa. Dettagli in `CLAUDE.md`.
+
+⭐ Regola della sottrazione dell'utente (18/12/2026, Fase 0 della critica architetturale), vale sempre: ogni aggiunta nomina cosa toglie o unisce.
+- **Prima del commit** di una funzione, schermata, pulsante, impostazione o chunk nuovo, la proposta all'utente dice in una riga quale cosa esistente viene tolta, unita o spostata in «Avanzate». Se non toglie niente, lo dice e spiega perché l'aggiunta non duplica nulla.
+- **Perché:** dal 11/11 al 18/12 le regole chiedevano solo di aggiungere (voci tutorial, righe NOVITA, collegamenti): ne sono nati ~10 modi di creare un quiz, 6 costruttori di piani, 936 controlli in 81 schermate.
+- **Vale anche per i tetti:** alzare un tetto di peso richiede di nominare cosa si è provato a togliere prima.
 
 ⭐ Regola dei tasti multifunzione dell'utente (06/12/2026), vale sempre: un tasto che racchiude più funzioni, tenuto premuto, apre una tendina di scorciatoie a quelle funzioni. Il modello è «Studia» in Oggi (`src/07-studiaora.ts:46`). «Più funzioni» significa una di queste tre cose:
 - apre una sezione con più viste (per esempio Studio, Biblioteca);

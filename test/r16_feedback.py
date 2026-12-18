@@ -243,23 +243,6 @@ with sync_playwright() as p:
     ok(italiano(t, 'guasto momentaneo'), 'quiz pronti su Drive: elenco con Drive 502 → «guasto momentaneo» (%s)' % t)
     pulisci()
 
-    # 07-tabelle: righe dal Google Sheet e file nella cella link con Drive guasto
-    pg.evaluate("() => caricaChunk('tabelle.js', () => typeof vistaTabelleUI !== 'undefined')")   # 09/12: l'editor delle tabelle è nel chunk tabelle.js
-    pg.evaluate("""() => { __finto(Drive, 'pronto', true); __finto(Drive, 'esportaCsv', () => Promise.reject(new Error('Drive 429: rateLimitExceeded')));
-      __finto(window, 'scegliFileDrive', () => Promise.reject(new TypeError('Failed to fetch')));
-      const t = { id: 'r16-tab', type: 'tabella', updatedAt: 0, nome: 'Fonti', colonne: [{ id: 'c1', nome: 'File', tipo: 'link' }], righe: [{ id: 'r1', c: {} }], sheet: { id: 'S1', nome: 'Foglio', url: '' } };
-      Stato.salva(t, true); const v = h('div.visore'); v.appendChild(vistaTabella(Stato.prendi('r16-tab'))); document.body.appendChild(v); }""")
-    clic(pg.locator('.visore button[aria-label="Altre azioni"]'))
-    clic(pg.locator('dialog .dialogo button', has_text='Importa righe dal Google Sheet'))
-    a = avviso_con('Righe non importate')
-    ok(italiano(a, 'Troppe richieste a Google'), 'tabelle: righe dal Google Sheet con 429 → «Troppe richieste a Google» (%s)' % a)
-    clic(pg.locator('.visore .cella-link button'))
-    clic(pg.locator('dialog .dialogo button', has_text='Scegli file dal Drive'))
-    attendi("() => Array.from(document.querySelectorAll('#avvisi .avviso')).some(a => /Connessione|Failed/.test(a.textContent))")
-    a = next((x for x in pg.evaluate(AVVISI) if 'Connessione' in x or 'Failed' in x), '')
-    ok(italiano(a, 'Connessione assente'), 'tabelle: file nella cella senza rete → «Connessione assente» (%s)' % a)
-    pulisci()
-
     # 07-studio: «Scarica i PDF del libro» con Drive guasto
     k = pg.evaluate("""() => { for (const pk of Studio.pkStep()) for (const mat of pk.materie || []) if (pk.risorse && pk.risorse.libri && pk.risorse.libri[mat.m])
       for (const sub of mat.sotto || mat.sottostep || []) return sub.k; return null; }""")

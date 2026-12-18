@@ -483,11 +483,11 @@ t('v0.60 Taglio: Studio 3 sezioni e menu Altro, 3 stili in Aspetto, Modalità es
   const st = leggi('07-studio.ts'), v = leggi('08-viste.ts'), c = leggi('07-carte.ts'), m = leggi('03-modello.ts');
   vero(/\['Ripassa', \['carte'\]/.test(st) && /\['Piano', \['piano'\]/.test(st) && /\['Progressi', \['statistiche', 'errori'\]/.test(st), '3 gruppi');
   vero(!/\['Corsi',/.test(st) && /tendina\('Altro ▾'/.test(st) &&
-    ['Schede', 'Esami', 'Syllabus', 'Tabelle'].every(t => st.includes("gruppo: 'Studio', testo: '" + t + "'")), 'Le viste di Corsi restano in Altro');
+    ['Schede', 'Esami', 'Syllabus'].every(t => st.includes("gruppo: 'Studio', testo: '" + t + "'")) && !st.includes("testo: 'Tabelle'"), 'Le viste di Corsi restano in Altro; Tabelle tolte (Fase 1, 18/12)');
   vero(/details\.personalizza/.test(v) && /function sezionePreset/.test(v) && /role: 'radiogroup'/.test(v), 'U8 preset in cima, Personalizza chiuso');
-  vero(/SUPERFLUI_ESAME = \['nota', 'tabelle', 'domani'\]/.test(v) && /!\(i\.widgetNascosti \|\| \[\]\)\.includes\(w\) && \(!esame/.test(v), 'esame: nascosti restano nascosti');
+  vero(/SUPERFLUI_ESAME = \['nota', 'domani'\]/.test(v) && /!\(i\.widgetNascosti \|\| \[\]\)\.includes\(w\) && \(!esame/.test(v), 'esame: nascosti restano nascosti');
   vero(/modalitaEsame\(\)/.test(c), 'niente carte nuove negli ultimi 3 giorni');
-  vero(/widgetNascosti: \['nota', 'tabelle', 'chiusura'\]/.test(m), 'nota/tabelle/chiusura spenti di default');
+  vero(/widgetNascosti: \['nota', 'chiusura'\]/.test(m) && !/'tabelle'/.test(m), 'nota/chiusura spenti di default, tabelle tolte');
 });
 // ================= BP4 — Pianificatore Neuro-Algoritmico Ibrido =================
 console.log('\n== BP4 Pianificatore Neuro-Algoritmico Ibrido ==');

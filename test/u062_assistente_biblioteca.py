@@ -31,7 +31,7 @@ with sync_playwright() as p:
     pg.wait_for_function("() => !!__msg", timeout=8000)
     sistema = pg.evaluate("__msg[0].content")
     riga = [l for l in sistema.split('\n') if l.startswith('- apri {vista:')]
-    ok(riga and 'biblioteca' in riga[0] and 'oggi' in riga[0] and 'tabelle' in riga[0], 'il prompt elenca anche la biblioteca (%s)' % riga)
+    ok(riga and 'biblioteca' in riga[0] and 'oggi' in riga[0] and 'syllabus' in riga[0], 'il prompt elenca anche la biblioteca (%s)' % riga)
     try: pg.wait_for_function("() => UI.scheda === 'biblioteca'", timeout=8000); c = True
     except Exception: c = False
     ok(c, 'l’azione dell’AI «apri biblioteca» porta alla Biblioteca (%s)' % pg.evaluate("UI.scheda"))
