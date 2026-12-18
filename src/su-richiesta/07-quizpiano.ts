@@ -75,11 +75,13 @@ const QuizPiano = (() => {
    *  alla fascia (quiz misti, Agarwal 2019); se la fascia ne ha poche, il ripiego riempie. In ogni gruppo: mai viste, sbagliate,
    *  giuste (la più vecchia prima). Livello = Neuro.bloom, lo stesso del record qdom; `stimate` = della fascia senza livello scritto.
    *  Puro: test/quizlivello.mjs. */
-  function perLivello(dom: DomB[], L: number, n = 20) {
-    const a = L < 4 ? L : 4, b = L < 4 ? L + 1 : 3, c = L < 4 ? L + .5 : 3.75;
-    const x = dom.map((d, i) => { const v = Neuro.bloom(d), s = st(d); return { d, i, v, k: Math.abs(v - c), f: v === a || v === b, s: s ? s.esito ? 2 : 1 : 0, u: s ? s.ultima : '' }; });
+  // 157 fase 4: `F` > L = sessione L–F di un'unità breve: la fascia va da Bloom L a F (L4 = 4), i livelli si alternano
+  function perLivello(dom: DomB[], L: number, n = 20, F = L) {
+    const r = F > L, a = r || L < 4 ? L : 4, b = r ? F : L < 4 ? L + 1 : 3, c = r ? (a + b) / 2 : L < 4 ? L + .5 : 3.75, nl: number[] = [];
+    const x = dom.map((d, i) => { const v = Neuro.bloom(d), s = st(d); return { d, i, v, k: Math.abs(v - c), f: (v - a) * (v - b) <= 0, s: s ? s.esito ? 2 : 1 : 0, u: s ? s.ultima : '' }; });
     type X = typeof x[0];
     const ord = (p: X, q: X) => p.s - q.s || (p.u < q.u ? -1 : p.u > q.u ? 1 : 0) || p.i - q.i;
+    if (r) x.filter(z => z.f).sort(ord).map(y => y.k = (nl[y.v] = -~nl[y.v]) * 9 + y.v);   // turni: un livello per volta
     const A = x.filter(y => y.f).sort((p, q) => p.s - q.s || p.k - q.k || ord(p, q)), B = x.filter(y => !y.f).sort((p, q) => p.k - q.k || p.v - q.v || ord(p, q));
     const nf = Math.min(A.length, Math.max(Math.ceil(n * .7), n - B.length)), nb = Math.min(B.length, n - nf), t = nf + nb, out: DomB[] = [];
     for (let j = 0, ia = 0, ib = 0; j < t; j++) out.push(ib < nb && Math.floor((j + 1) * nb / t) > ib ? B[ib++].d : A[ia++].d);   // ripiego sparso
@@ -112,14 +114,14 @@ const QuizPiano = (() => {
       const sessioni = p && v ? CreaQuiz.sessioniDalPiano(p, v).filter(x => x.domande.length) : [];
       const vu = v && (v as VocePianoAI).uid, fatti = p && v ? CreaQuiz.tutti().filter(r => r.pianoId === p.id && (r.voceId === v.k || !!vu && ArchivioQuiz.uidDi(r) === vu) && r.domande.length) : [], au = c.libro ? null : automatica(p, v, mat, c.t);
       // U-082 resto: livello della voce (L1–L4); i ripassi (livello 1 per costruzione) restano «nuove o sbagliate»
-      const L = v && !(v as VocePianoAI).isRipassoFSRS && Number((v as VocePianoAI).livelloCognitivo) || 0;
+      const L = v && !(v as VocePianoAI).isRipassoFSRS && Number((v as VocePianoAI).livelloCognitivo) || 0, LF = L && Math.max(L, Number((v as VocePianoAI).livelloFino) || L), LT = 'L' + L + (LF > L ? '–L' + LF : '');
       corpo.append(h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, c.t),
         ...(sessioni.length || fatti.length ? [h('div.tenue.piccolo', null, 'Pronti'), h('div.gruppo', null,
           sessioni.map(x => voce('▶ ' + x.microstep, x.domande.length + '/' + x.richieste + ' pronte · banca ' + x.disponibili, vai(() => CreaQuiz.sessione(p!, v!, x)),
             'Avvia sessione ' + x.microstep + ' con ' + x.domande.length + ' di ' + x.richieste + ' domande pronte; banca ' + x.disponibili)),
-          fatti.flatMap(r => { const x = daRifare(r), y = L > 0 && L < 5 ? perLivello(r.domande, L) : null, f = y && y.fascia, n = y && y.domande.length, torna = () => { /* U-078: «Chiudi» torna al piano, non a «Quiz creati in app» */ };
+          fatti.flatMap(r => { const x = daRifare(r), y = L > 0 && L < 5 ? perLivello(r.domande, L, 20, LF) : null, f = y && y.fascia, n = y && y.domande.length, torna = () => { /* U-078: «Chiudi» torna al piano, non a «Quiz creati in app» */ };
             // U-082: voce L1–L4 con più di 20 domande → 20 per livello; se no, dopo il primo giro prima le mai viste, poi le sbagliate; il quiz intero resta
-            const rr = ([y && n! < r.domande.length ? ['Livello L' + L, ' · L' + L, n + ' domande: ' + f + ' di ' + BLOOM[y.a] + ' o ' + BLOOM[y.b] + (f! < n! ? ', ' + (n! - f!) + ' di altri livelli' : '')
+            const rr = ([y && n! < r.domande.length ? ['Livello ' + LT, ' · ' + LT, n + ' domande: ' + f + ' di ' + BLOOM[y.a] + (LF > L ? '–' : ' o ') + BLOOM[y.b] + (f! < n! ? ', ' + (n! - f!) + ' di altri livelli' : '')
                 + (y.stimate ? ' · ' + y.stimate + ' a livello stimato' : ''), vai(() => CreaQuiz.tentativo(r, y.domande, 'neuro', torna))]
               : x.viste && x.domande.length ? ['Nuove o sbagliate', ' · nuove o sbagliate', x.domande.length + ' di ' + r.domande.length + ': prima le mai viste, poi le sbagliate', vai(() => CreaQuiz.tentativo(r, x.domande, 'neuro', torna))] : null,
               ['Tutto il quiz', '', 'Domande: ' + r.domande.length, vai(() => CreaQuiz.apri(r, torna))]].filter(Boolean)) as [string, string, string, () => void][];

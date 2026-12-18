@@ -69,6 +69,12 @@ t('L2: fascia 2–3; il ripiego prende il richiamo prima dell\'analisi (a pari d
   stat.clear(); const l = [q('bio-r', 1), q('fis-r', 1), q('bio-n', 4), q('fis-n', 4), q('bio-c', 2)];
   const x = PL(l, 2, 3); eq(x.fascia, 1); eq(livelli(x.domande).sort(), [1, 1, 2]);
 });
+t('157: sessione L1–L4 di un\'unità breve: la fascia copre Bloom 1–4, livelli alternati (almeno 2 per livello)', () => {
+  stat.clear(); const x = PL(quiz(), 1, 20, 4), lv = livelli(x.domande);
+  eq(x.domande.length, 20, 'domande'); eq(x.fascia, 20, 'tutte nella fascia'); eq(conta(x.domande, [1, 2, 3, 4]), 20, 'Bloom 1–4');
+  for (const b of [1, 2, 3, 4]) vero(lv.filter(y => y === b).length >= 2, 'livello ' + b + ' con almeno 2 domande: ' + lv);
+  eq([x.a, x.b], [1, 4], 'fascia dichiarata');
+});
 t('dentro la fascia: mai viste, poi sbagliate, poi giuste (la più vecchia prima)', () => {
   stat.clear(); const l = [q('bio-1', 3), q('fis-2', 3), q('bio-3', 3), q('fis-4', 3), q('bio-5', 3)];
   vista('bio-1', true, '2026-12-11'); vista('fis-2', false); vista('fis-4', true, '2026-12-09');
