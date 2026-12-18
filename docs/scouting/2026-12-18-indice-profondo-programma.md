@@ -259,7 +259,7 @@ Test: suite «157 fase 3» (AI finta, EN e IT, citazione inventata rifiutata, er
 (wizard vero in Chromium a 360 px, EN e IT). Tetto 5 KB confermato dall'utente: la verifica sta in `07-verificaprogramma.ts`, dentro il chunk
 `piano-crea.js` (il wizard che la usa, 11.993/12.288 B); `piano-programma.js` 4.832 B. Nessun chunk nuovo, nessun tetto alzato.
 
-## Fase 4: ordine del foglio (18/12, fatta) e tempo per pagina (da decidere)
+## Fase 4: ordine del foglio e tempo per pagina (18/12, fatta)
 - **Sezioni del foglio:** con un elenco puntato, ogni riga fuori elenco (titolo, «1. MEMORIA», «## file») apre una sezione; senza
   elenco ogni riga è una sezione. `VoceProgramma.sezione` la registra.
 - **`Pianificatore.ordinaFoglio`:** sezioni nel loro ordine, ordine del libro dentro la sezione (decisione 3), un'unità tenuta senza
@@ -270,6 +270,15 @@ Test: suite «157 fase 3» (AI finta, EN e IT, citazione inventata rifiutata, er
 - **Tempo (causa 5), misurato sul banco:** `minutiBase` è già ∝ pagine (8 min/pagina, minimo 30), ma in calendario un'unità da 1 pagina
   ha 140 min e una da 18 pagine 176 min (corr. 0,79–0,81; 9,8–140 min/pagina). Causa: `pezzi()` dà almeno 30 min a ognuno dei 4
   livelli L1–L4 (4 × 30 = 120) + 4 ripassi da 5. Correggerlo cambia tutti i piani, non solo quelli col programma: decisione all'utente.
+- **Decisione dell'utente (opzione A, «livelli uniti nelle unità brevi»):** `Pianificatore.gruppiLiv` — un livello sotto i 15′ si fa nella
+  sessione del livello prima (se il primo gruppo è sotto i 15′ ci entra anche quello dopo). La voce dice `L1–L4 Comprensione → Transfer` e
+  porta `livelloFino`; la stima delle ore (`oreNecessarie`) conta gli stessi gruppi. Dopo: 1 pagina 140′ → 50′ (30′ di studio + 4 ripassi da
+  5′), 18 pagine 176′; correlazione pagine–minuti 0,79–0,81 → 0,947–0,99; M1–M6 invariati.
+- **Test cambiati dalla decisione (dichiarati):** testAllocazioneFSRS4Livelli (un livello c'è se una sessione lo comprende), U-208
+  (60 unità da 30′ = 50 h coi blocchi veri, non più 120 h: il piano nasce; resta il controllo stima ≥ studio messo).
+- **Allineamento:** coda dei quiz (`07-pianificazionequiz.ts:55`) usa `livelloFino` (senza, un'unità breve avrebbe avuto solo domande L1:
+  regressione, corretta subito). Da proporre: menu della voce (`08-lungo.ts:113`, mappa e quiz L3/L4 anche nella sessione L1–L4) e quiz
+  dal piano (`07-quizpiano.ts:115`, fascia di livello fino a `livelloFino`).
 
 ## Fonti
 *Ultima informazione certa: preprint arXiv 2026 e recensioni StudyFetch di novembre 2026.*

@@ -1018,7 +1018,9 @@ await t('testFallbackOfflineZeroAI: AI con 429 → indice locale (TOC), piano va
 await t('testAllocazioneFSRS4Livelli: ordine topologico, L1→L4, ripassi FSRS, fine ≤ 21:30, target−1 leggero ≤ 60 min', async () => {
   const r = await P.creaPiano(V({ finestreSettimanali: finestre('18:00', '23:00', [0, 1, 2, 3, 4, 5, 6]) }), { oggi: OGGI, unita: UNITA, pid: 'ai-test2' });
   vero(r.piano, 'piano creato (' + r.fatt.stato + ')'); const voci = tutteVoci(r.piano);
-  const prima = (uid, l) => (voci.filter(v => v.uid === uid && v.livelloCognitivo === l && !v.isRipassoFSRS).map(v => v.data).sort()[0]) || '9999';
+  // 157 fase 4 (utente «livelli uniti nelle unità brevi»): un livello sotto i 15′ sta nella sessione di quello prima (livelloFino):
+  // il livello c'è comunque, dentro la sessione che lo comprende
+  const prima = (uid, l) => (voci.filter(v => v.uid === uid && v.livelloCognitivo <= l && l <= (v.livelloFino || v.livelloCognitivo) && !v.isRipassoFSRS).map(v => v.data).sort()[0]) || '9999';
   for (const u of UNITA) {
     for (let l = 1; l < 4; l++) vero(prima(u.uid, l) <= prima(u.uid, l + 1), u.uid + ' L' + l + ' prima di L' + (l + 1));
     for (const p of u.prereq) vero(prima(p, 1) <= prima(u.uid, 1), p + ' prima di ' + u.uid);
@@ -1127,10 +1129,13 @@ await t('U-208: stima di fattibilità coi blocchi veri del calendario, nessun «
     }
   }
   vero(visti > 0, 'almeno un caso ottimale');
-  // il caso del corpus: coi minuti grezzi (60 × 30′ = 30 h + ripassi) sembrava ottimale su ~60 h; coi blocchi sono 120 h + ripassi
+  // il caso del corpus: coi minuti grezzi (60 × 30′ = 30 h + ripassi) sembrava ottimale su ~60 h; coi blocchi erano 120 h + ripassi.
+  // 157 fase 4 (utente «livelli uniti nelle unità brevi»): un'unità da 30′ è ora UNA sessione da 30′ (L1–L4), non 4 blocchi da 30′:
+  // la stima segue il calendario nuovo, 60 × (30′ + 4 ripassi da 5′) = 50 h, e il piano nasce
   const r = await P.creaPiano(V({ maxOreGiorno: 2, finestreSettimanali: finestre('16:00', '19:00'), dataTarget: dataPiu(40) }), { oggi: OGGI, unita: piccole, pid: 'ai-u208c', minutiAltriPiani: () => 0 });
-  vero(r.fatt.oreNecessarie >= 120, 'ore necessarie coi blocchi: ' + r.fatt.oreNecessarie);
-  vero(r.fatt.stato === 'critico' && !r.piano, 'dichiarato critico prima del calendario (' + r.fatt.stato + ')');
+  eq(r.fatt.oreNecessarie, 50, 'ore necessarie coi blocchi veri (60 sessioni da 30′ + 240 ripassi da 5′)');
+  const st = r.piano ? r.piano.giorni.reduce((s, g) => s + g.voci.filter(x => !x.speciale && !x.isRipassoFSRS && x.min).reduce((t, x) => t + x.min, 0), 0) / 60 : -1;
+  vero(r.piano && st <= r.fatt.oreNecessarie + 0.5, 'piano creato e studio messo (' + st + ' h) entro la stima (' + r.fatt.stato + ')');
   // pezzi non tronca: un livello da 37,5′ con blocco massimo 31′ non perde minuti (de-load, U-187)
   const u = [{ uid: 'T', titolo: 'T', prereq: [], densita: 3, minutiBase: 150, concettiChiave: [] }];
   for (const maxB of [30, 31, 35, 44, 50]) vero(P.oreNecessarie(u, V(), null, 2, maxB) * 60 >= 150 * 0.65 - 1, 'maxB ' + maxB + ': L1+L2 ≥ 97,5′ (' + P.oreNecessarie(u, V(), null, 2, maxB) * 60 + ')');
@@ -2027,6 +2032,21 @@ t('B1: unità mai iniziate per mancanza di spazio → piano «critico» e nota c
   vero(pieno.statoFattibilita !== 'critico', 'con spazio non è critico: ' + pieno.statoFattibilita);
 });
 
+t('157 fase 4: tempo proporzionale alle pagine — nelle unità brevi i livelli sotto i 15′ stanno nella stessa sessione; EN e IT', () => {
+  // unità dall'indice (8′ a pagina, minimo 30′): 1 pagina (EN, psicologia) e 18 pagine (IT, patologia)
+  const u = P.unitaDaStruttura('f | Psychology | 1-1 | Serial position effect | 1.1 |\nf | Patologia | 2-19 | Infiammazione acuta | 1.2 |').map(x => ({ ...x, prereq: [] }));
+  const v = V({ livelloPartenza: 'intermedio', dataTarget: '2026-12-20' }), f = P.calcolaFattibilita(v, u, { oggi: OGGI });
+  const p = P.compilaTimelineNeuro(u, v, { ...f, stato: 'ottimale' }, null, { oggi: OGGI, pid: 'ai-157t' });
+  const studio = uid => tutteVoci(p).filter(x => x.uid === uid && !x.isRipassoFSRS && !x.speciale);
+  const breve = studio(u[0].uid), lunga = studio(u[1].uid), tot = l => l.reduce((a, x) => a + x.min, 0);
+  eq(breve.map(x => x.t), ['Serial position effect · L1–L4 Comprensione → Transfer'], 'EN: 1 pagina = una sola sessione con tutti i livelli');
+  vero(tot(breve) <= 40, 'EN: 1 pagina ≤ 40′ di studio (prima 4 × 30′ = 120′): ' + tot(breve));
+  eq(lunga.map(x => x.livelloCognitivo).filter((l, i, a) => a.indexOf(l) === i), [1, 2, 3, 4], 'IT: 18 pagine: i 4 livelli restano sessioni separate');
+  vero(tot(lunga) >= 3 * tot(breve), 'IT: 18 pagine valgono almeno 3 volte 1 pagina: ' + tot(lunga) + ' contro ' + tot(breve));
+  // la fattibilità conta come il calendario: per la sola unità breve la stima non dice più 2 ore
+  const sola = P.oreNecessarie([u[0]], v, null, 4, 50);
+  vero(sola * 60 <= 40 + 4 * 5, 'stima dell’unità breve come nel calendario (studio + 4 ripassi): ' + sola + ' h');
+});
 t('B1: nel calendario la riga dello studio mostra orario e durata della sessione', () => {
   // U-057 (08/12): ora e durata una volta sola, da `sottoVoce`, in Oggi/Agenda (rigaStudio) e nel Piano; prima il prefisso di rigaStudio
   // si sommava a quello di testoAvanzamento0 («09:00 · 48 min · 09:00–09:48 · 48 min»)

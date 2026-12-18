@@ -94,7 +94,7 @@ interface FattibilitaAI {
 /** pagine = prime pagine del PDF (da 1); coda = ultime pagine, la prima è la pagina codaDa (indice in fondo). */
 interface FonteTesto { fileId: string; nome: string; pagine: string[]; numPagine?: number; coda?: string[]; codaDa?: number; ocr?: boolean; etichette?: Array<string | null> | null; /** 04/12: fonte sintetica dall'indice della Biblioteca. */ bib?: { voci: number; scarto?: number }; }
 interface VocePianoAI extends VocePiano {
-  ora?: string; min?: number; uid?: string; livelloCognitivo?: 1 | 2 | 3 | 4; sorgenteRef?: SorgenteRef; isRipassoFSRS?: boolean; isBuffer?: boolean;
+  ora?: string; min?: number; uid?: string; livelloCognitivo?: 1 | 2 | 3 | 4; /** 157 fase 4: ultimo livello della sessione (unità brevi: L1–L4 insieme). */ livelloFino?: number; sorgenteRef?: SorgenteRef; isRipassoFSRS?: boolean; isBuffer?: boolean;
   /** v0.56: attività di offloading multi-modale / segnaposto del de-load. */
   isOffloading?: boolean; isDeload?: boolean;
 }
@@ -271,11 +271,22 @@ const Pianificatore = (() => {
   /** U-208 (09/12): con `maxB` (blocco massimo dei giorni veri) le ore si contano come le mette il calendario: ogni livello in
    *  blocchi da 30 a maxB minuti (`pezzi`). Coi minuti grezzi un'unità di 3 pagine valeva 30′, ma nel calendario 4 blocchi da 30′:
    *  la stima diceva «ottimale» (115 h su 173) e il piano usciva «critico» con 9 unità mai iniziate. */
+  /** 157 fase 4 (utente «livelli uniti nelle unità brevi»): un livello sotto i 15′ si fa nella stessa sessione di quello prima (se il
+   *  primo gruppo è sotto i 15′, ci entra anche quello dopo). Prima ogni livello aveva un blocco minimo di 30′: un'unità di 1 pagina
+   *  valeva 4 × 30′ = 120′ in calendario, quasi come una di 18 pagine (176′). l = primo livello del gruppo, f = ultimo. */
+  function gruppiLiv(u: UnitaAI, LV: number[], m: number): { l: number; f: number; min: number }[] {
+    const g: { l: number; f: number; min: number }[] = [];
+    for (const l of LV) {
+      const x = Math.max(0, +u.minutiBase || 0) * m * QUOTE[l - 1] * zLiv(u, l), p = g[g.length - 1];
+      if (p && (x < 15 || p.min < 15)) { p.f = l; p.min += x; } else g.push({ l, f: l, min: x });
+    }
+    return g;
+  }
   function oreNecessarie(unita: UnitaAI[], v: VincoliPianoAI, seg?: SegnaliIper | null, obiettivo?: number, maxB?: number): number {
     const ob = clamp(obiettivo || v.livelloObiettivo || 4, 1, 4), LV = livelliDi(v, ob), nr = nRip(v);   // 156: livelli e ripassi del gradino
     if (maxB) {
       const m2 = (MOLT[v.livelloPartenza] || 1) * (seg && seg.attiva ? 1.2 : 1);   // come compilaTimelineNeuro
-      return arr1((unita || []).reduce((s, u) => s + LV.reduce((t, l) => { const x = pezzi(Math.max(0, +u.minutiBase || 0) * m2 * QUOTE[l - 1] * zLiv(u, l), maxB); return t + x.n * x.m; }, 0)
+      return arr1((unita || []).reduce((s, u) => s + gruppiLiv(u, LV, m2).reduce((t, g) => { const x = pezzi(g.min, maxB); return t + x.n * x.m; }, 0)
         + minRipasso(u, m2) * nr, 0) / 60);
     }
     const molt = MOLT[v.livelloPartenza] || 1;
@@ -453,7 +464,7 @@ const Pianificatore = (() => {
     for (const g of INTERVALLI) out.push(Math.max(out.length ? out[out.length - 1] + 1 : 1, Math.round(g * f)));
     return out;
   }
-  interface Compito { u: UnitaAI; liv: 1 | 2 | 3 | 4; parte: number; parti: number; min: number; ordine: number; }
+  interface Compito { u: UnitaAI; liv: 1 | 2 | 3 | 4; fino: number; parte: number; parti: number; min: number; ordine: number; }
   /** Blocchi da 30–max minuti (max 50; meno se i giorni del piano hanno poco tempo utile: un blocco più lungo non entrerebbe mai). */
   /** U-208 (09/12): con n arrotondato per difetto e m tagliato a `max` i minuti si perdevano (L2 da 37,5′ in un blocco da 31′ dopo
    *  il de-load): se n blocchi da `max` non bastano se ne aggiunge uno. */
@@ -481,9 +492,9 @@ const Pianificatore = (() => {
     const DIP = bio ? dipCronotipo(crono) : DIP_BASE;   // D19 (D): il calo di dopo pranzo segue il cronotipo (±30′)
     const lim = limite(v);   // U-186
     const LV = livelliDi(v, ob), prec = (l: number) => LV[LV.indexOf(l) - 1] || 0, strum = !!(v.taglio && v.taglio.strumenti);   // 156
-    for (const u of ordine) for (const l of LV) {
-      const { n, m } = pezzi(u.minutiBase * molt * QUOTE[l - 1] * zLiv(u, l), maxB);
-      for (let p = 1; p <= n; p++) coda.push({ u, liv: l as 1 | 2 | 3 | 4, parte: p, parti: n, min: m, ordine: ord++ });
+    for (const u of ordine) for (const gr of gruppiLiv(u, LV, molt)) {
+      const { n, m } = pezzi(gr.min, maxB);
+      for (let p = 1; p <= n; p++) coda.push({ u, liv: gr.l as 1 | 2 | 3 | 4, fino: gr.f, parte: p, parti: n, min: m, ordine: ord++ });
     }
     const giorni = f.giorni.filter(g => g.minuti > 0 || g.leggero), lavoro = giorni.filter(g => !g.leggero);
     const voci = new Map<string, VocePianoAI[]>(giorni.map(g => [g.data, []]));
@@ -496,7 +507,7 @@ const Pianificatore = (() => {
     function chiudi(c: Compito, d: string): void {
       fattiLiv.set(c.u.uid + '#' + c.liv, c.parte);
       if (c.parte < c.parti) return;
-      fattiLiv.set(c.u.uid, c.liv);
+      fattiLiv.set(c.u.uid, c.fino);   // 157 fase 4: un gruppo L1–L4 chiude tutti i suoi livelli
       if (c.liv > 1) return;
       dataL1.set(c.u.uid, d);
       const min = minRipasso(c.u, molt);
@@ -580,7 +591,8 @@ const Pianificatore = (() => {
         const adatto = (c: Compito) => !bio || ora == null || eAnal(c.liv) === nelPicco;
         const pref = pronti.find(c => (c.liv >= 3) === profondo && adatto(c)) || pronti.find(adatto) || pronti.find(c => (c.liv >= 3) === profondo) || pronti[0];
         const k = cod + '~' + pidC + '~' + pref.u.uid + '~L' + pref.liv + (pref.parti > 1 ? '-' + pref.parte : '') + (o.rev ? '.r' + o.rev : '');
-        const vo: VocePianoAI = { k, t: pref.u.titolo + ' · L' + pref.liv + ' ' + NOMI_LIV[pref.liv] + (pref.parti > 1 ? ' (' + pref.parte + '/' + pref.parti + ')' : ''), uid: pref.u.uid, livelloCognitivo: pref.liv, sorgenteRef: ref(pref.u) };
+        const multi = pref.fino > pref.liv;   // 157 fase 4: sessione con più livelli (unità brevi)
+        const vo: VocePianoAI = { k, t: pref.u.titolo + ' · L' + pref.liv + (multi ? '–L' + pref.fino : '') + ' ' + NOMI_LIV[pref.liv] + (multi ? ' → ' + NOMI_LIV[pref.fino] : '') + (pref.parti > 1 ? ' (' + pref.parte + '/' + pref.parti + ')' : ''), uid: pref.u.uid, livelloCognitivo: pref.liv, ...(multi ? { livelloFino: pref.fino } : {}), sorgenteRef: ref(pref.u) };
         // D19: esempi svolti o problemi secondo quanto sai già (expertise reversal, Kalyuga 2003 [B]), non secondo il carattere
         if (pref.liv === 3) vo.d = v.livelloPartenza === 'da_zero' ? 'Prima 1–2 esempi svolti passo passo, poi esercizi da solo togliendo via via l’aiuto.'
           : v.livelloPartenza === 'raffinamento' ? 'Subito problemi da solo: con buone basi gli esempi svolti rallentano.' : undefined;

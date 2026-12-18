@@ -4,7 +4,7 @@ la spiega e una frase copiata. L'app accetta la voce come «verificata» solo se
 una frase inventata lascia il risultato del motore («trovata»), una voce senza pagine resta «assente».
 EN (psicologia): il motore sceglie la pagina che nomina soltanto, Claude quella che spiega → cambia l'unità tenuta.
 IT (patologia e genetica): stessa prova in italiano.
-157 fase 4: in calendario le sezioni del foglio vanno nel loro ordine, non in quello del libro (EN con titoli di sezione, IT una riga per sezione). AI finta in pagina (nessuna rete), 360 px, nessun errore JS."""
+157 fase 4: unità brevi in una sessione L1–L4 (la coda dei quiz ne prepara i 4 livelli); in calendario le sezioni del foglio vanno nel loro ordine, non in quello del libro (EN con titoli di sezione, IT una riga per sezione). AI finta in pagina (nessuna rete), 360 px, nessun errore JS."""
 import sys
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url, scegli_materia, pdf_testo as pdf
@@ -55,8 +55,9 @@ def prova(pg, materia, libro, programma, frasi):
     largo = pg.evaluate("() => { const e = document.querySelector('.foglio'); return e ? e.scrollWidth > e.clientWidth + 1 : false; }")
     pg.locator('.foglio-testa button.forte', has_text='Crea').last.click()
     pg.wait_for_function("() => (!document.querySelector('.pai-base') && UI.studioPiano) || !!document.querySelector('.foglio .pai-scala') || /Piano non creato|mi serve/.test((document.querySelector('.foglio .pai-esito') || {}).textContent || '')", timeout=30000)
-    r = pg.evaluate("""() => { const p = Studio.pkPiani().find(x => x.id === UI.studioPiano); if (!p) return null;
-      return { unita: (p.unita || []).map(u => u.titolo), voci: Object.fromEntries((p.programma && p.programma.voci || []).map(v => [v.voce, [v.stato, v.pagina || 0]])), ai: window.__ai, ordine: [...new Set(p.giorni.flatMap(g => g.voci.map(v => v.uid)).filter(Boolean))].map(id => (p.unita.find(u => u.uid === id) || {}).titolo) }; }""")
+    r = pg.evaluate("""async () => { const p = Studio.pkPiani().find(x => x.id === UI.studioPiano); if (!p) return null; await caricaStrumentiQuiz();
+      const sess = p.giorni.flatMap(g => g.voci).filter(v => v.livelloCognitivo && !v.isRipassoFSRS), quiz = PianificazioneQuiz.daPianoAI(p).map(x => JSON.stringify(x.micro));
+      return { unita: (p.unita || []).map(u => u.titolo), voci: Object.fromEntries((p.programma && p.programma.voci || []).map(v => [v.voce, [v.stato, v.pagina || 0]])), ai: window.__ai, sess: sess.map(v => v.t), quiz, ordine: [...new Set(p.giorni.flatMap(g => g.voci.map(v => v.uid)).filter(Boolean))].map(id => (p.unita.find(u => u.uid === id) || {}).titolo) }; }""")
     return r, largo
 
 with sync_playwright() as p:
@@ -80,6 +81,8 @@ with sync_playwright() as p:
         ok(v.get('Classical conditioning') == ['verificata', 5], 'EN: verificata, p. 5', v)
         ok(v.get('Lucid dreaming induction', [''])[0] == 'assente', 'EN: voce che il libro non tratta dichiarata assente', v)
         ok(sorted(r['unita']) == ['Learning', 'Neurons', 'Recall'], 'EN: tenute solo le unità con una pagina-prova (Sleep e Memory fuori)', r['unita'])
+        ok(all('L1–L4' in t for t in r['sess']) and len(r['sess']) == 3, 'EN (157 fase 4): unità di 1 pagina = una sessione L1–L4 ciascuna, non 4 blocchi da 30′', r['sess'])
+        ok(len(r['quiz']) == 3 and all('"livelliRichiesti":4' in q for q in r['quiz']), 'EN (157 fase 4): la coda dei quiz prepara tutti e 4 i livelli della sessione L1–L4', [q[:160] for q in r['quiz']])
         ok(r['ordine'] == ['Recall', 'Neurons', 'Learning'], 'EN (157 fase 4): in calendario le sezioni del foglio nel loro ordine (MEMORY, BRAIN, LEARNING), non in quello del libro', r['ordine'])
     ok(not largo, 'EN: a 360 px il foglio non scorre di lato')
     pg.screenshot(path='test/artifacts/programma-verifica-360.png')

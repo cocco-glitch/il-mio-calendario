@@ -52,7 +52,7 @@ const PianificazioneQuiz = (() => {
     for (const g of (p && p.giorni) || []) for (const v of g.voci || []) {
       const uid = v.uid; if (!uid || v.isRipassoFSRS || v.isBuffer || v.isOffloading || v.isDeload) continue;
       minuti[uid] = (minuti[uid] || 0) + (Number(v.min) || 0);
-      livelli[uid] = Math.max(livelli[uid] || 0, Number(v.livelloCognitivo) || 0);
+      livelli[uid] = Math.max(livelli[uid] || 0, Number((v as VocePianoAI).livelloFino || v.livelloCognitivo) || 0);   // 157 fase 4: sessione L1–L4 delle unità brevi
       const d = dataDi(v, g); if (d && (!prima.has(uid) || d < prima.get(uid)!)) prima.set(uid, d);
     }
     for (const k of Object.keys(minuti)) if (!minuti[k]) delete minuti[k];
