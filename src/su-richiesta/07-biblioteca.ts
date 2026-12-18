@@ -161,10 +161,13 @@ const Biblioteca = (() => {
   /** Argomenti dell'indice (chunk indice-libro.js) e, se il PDF ha i numeri di pagina, mappa delle pagine, salvati sul libro. */
   async function salvaIndice(l: LibroRec, id: string, f: FonteTesto, stampati?: MappaPag | null): Promise<VoceIndice[]> {
     await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');
-    const out = IndiceArgomenti.scegli([f.pagine, f.coda || []]);   // la pagina d'indice ha già ≥ 3 righe: bastano anche 2 argomenti
-    if (!out.length) return [];
+    let out = IndiceArgomenti.scegli([f.pagine, f.coda || []]);   // la pagina d'indice ha già ≥ 3 righe: bastano anche 2 argomenti
     // U-204: rileggendo l'indice dopo una versione nuova del PDF si rimisura anche la mappa (prima restava quella vecchia)
-    const r = Stato.prendi<LibroRec>(l.id) || l, m = (!(r.mappa && r.mappa.tratti.length) || indiceVecchio(r)) && stampati, x = { ...r, indice: out, indicePdf: id, indiceIl: Date.now() };
+    const r = Stato.prendi<LibroRec>(l.id) || l;
+    // 157: indice illeggibile → segnalibri del PDF (chunk indice-segnalibri.js, solo qui)
+    if (!out.length && !f.bib) { await caricaChunk('indice-segnalibri.js', () => typeof IndiceSegnalibri !== 'undefined'); const mp = !r.mappa?.tratti.length || indiceVecchio(r) ? stampati || null : r.mappa; out = await TestoPdf.con((await file(id)).blob, d => IndiceSegnalibri.leggi(d, mp)); }
+    if (!out.length) return [];
+    const m = (!(r.mappa && r.mappa.tratti.length) || indiceVecchio(r)) && stampati, x = { ...r, indice: out, indicePdf: id, indiceIl: Date.now() };
     await Stato.salva(m ? MappaLibro.conMisura(x, m) : x);
     return out;
   }

@@ -129,6 +129,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `ocr-pdf.js` | ocrpdf | 03/12 tappa 2: lettore dei PDF della Biblioteca |
 | `biblioteca.js` | biblioteca |  |
 | `indice-libro.js` | indicelibro | 04/12: indice ad argomenti (Biblioteca, Strumenti quiz) |
+| `indice-segnalibri.js` | indicesegnalibri | 157 (18/12, utente «approvo»): indice di riserva dai segnalibri del PDF, solo quando le pagine d'indice non danno argomenti |
 | `diagnosi-indice.js` | diagnosiindice | 04/12: «Ripara errori» dell'indice, al primo uso |
 | `biblioteca-ui.js` | bibliotecaui |  |
 | `biblioteca-pagina.js` | bibliotecapagina |  |

@@ -64,6 +64,7 @@
   "ocr-pdf.js": {"moduli": ["07-ocrpdf.js"], "nota": "03/12 tappa 2: lettore dei PDF della Biblioteca"},
   "biblioteca.js": {"moduli": ["07-biblioteca.js"]},
   "indice-libro.js": {"moduli": ["07-indicelibro.js"], "nota": "04/12: indice ad argomenti (Biblioteca, Strumenti quiz)"},
+  "indice-segnalibri.js": {"moduli": ["07-indicesegnalibri.js"], "nota": "157 (18/12, utente «approvo»): indice di riserva dai segnalibri del PDF, solo quando le pagine d'indice non danno argomenti"},
   "diagnosi-indice.js": {"moduli": ["07-diagnosiindice.js"], "nota": "04/12: «Ripara errori» dell'indice, al primo uso"},
   "biblioteca-ui.js": {"moduli": ["07-bibliotecaui.js"]},
   "biblioteca-pagina.js": {"moduli": ["07-bibliotecapagina.js"]},
