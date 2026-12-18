@@ -318,8 +318,7 @@ const PianoCrea = (() => {
                 esito.textContent = 'Calcolo la fattibilità (0 token)…';
                 await caricaChunk('piano-mappa.js', () => typeof MappaPiano !== 'undefined');
                 await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
-                if (v0.some(v => v.programma))
-                    await caricaChunk('piano-programma.js', () => typeof ProgrammaPiano !== 'undefined');
+                await caricaChunk('piano-programma.js', () => typeof ProgrammaPiano !== 'undefined');
                 await Studio.pronto();
                 const vs = v0.map((v, i) => vincoliBP5(v, !i)), stime = [];
                 const stima = (i) => Pianificatore.creaPiano(vs[i], dipDi(blocchi[i], vs[i], undefined, true));
