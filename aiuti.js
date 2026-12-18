@@ -23,7 +23,7 @@ const Aiuti = (() => {
         { id: 'mappelista', dove: ['appunti'], sel: '.mp-tessera.ha-lungo', testo: 'Le tue mappe concettuali stanno qui, prima degli appunti. Tieni premuta una mappa per riportarla in un appunto o eliminarla.' },
         { id: 'mappasposta', dove: [], sel: '.appunto-anteprima .mp-blocco.ha-lungo', testo: 'Tocca la mappa per aprirla. Tieni premuto e scegli Sposta: si richiude nel primo rettangolo e vibra; trascinala su o giù, il testo le fa posto.' },
         { id: 'mappamano', dove: [], sel: '.mano-mappa.ha-lungo', testo: 'La mappa ha la sua fascia, senza scrittura. Tieni premuto e scegli Sposta: si richiude e vibra; lasciala fra due righe e la scrittura sotto scende o risale intera. Si collega dal ⋯ › Inserisci.' },
-        { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con una voce sola, la migliore del dispositivo. Tieni premuto per sceglierne un’altra e provarla.' },
+        { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con una voce sola, la migliore del dispositivo. Tieni premuto per sceglierne un’altra o la velocità, che acceso compare sul 🔊; anche in Altro › Aspetto.' },
         { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per cambiare vista: recenti, preferiti, Drive, cartelle e cestino sono qui.' },
         { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
         { id: 'manobarra', dove: [], sel: '.mano-barra > .tendina-btn', testo: 'Barra su una riga: ritocca penna, evidenziatore o gomma per tipo e spessore, il cerchio per i colori. ⋯: Foglio, Inserisci e Dito. ▴ lascia solo lo strumento attivo con annulla e ripeti.' },
@@ -52,6 +52,7 @@ const Aiuti = (() => {
         { id: 'restringi', dove: [], sel: '.studia-restringi > summary', testo: 'Materia, step, concetto e metodi sono piegati in «Restringi»: aprilo per studiare solo una parte. Senza scelte la sessione attinge a tutto il piano.' },
         { id: 'paigradini', dove: [], sel: '.pai-gradino.consigliato', testo: 'Le ore non bastano: scegli un gradino. Ognuno toglie qualcosa in più (mappe e carte, ripassi, le unità meno importanti) e dice quante ore servono e quante ne hai. Il consigliato è il primo che ci sta. Lo stesso in Ricalcola e in «Ore e livello»; dal ⋯ del piano «Gradino N» lo cambia.' },
         { id: 'paimaterie', dove: [], sel: '.pai-piu', testo: 'Più materie con lo stesso esame: «Aggiungi un’altra materia». Ognuna ha libro e programma suoi; ore e giornata si dividono secondo quanto serve a ciascuna, a ogni gradino. Nasce un piano per materia.' },
+        { id: 'carico', dove: [], sel: '.pai-carico', testo: 'Con più piani, sotto il piano: i giorni in cui lo studio impegnativo (lezioni e quiz che fanno ragionare) supera la soglia del livello, sommando le materie. È un riferimento, non un limite: «Tieni così» o «Ore e livello».' },
         { id: 'paifile', dove: [], sel: '.pai-file-barra .btn', testo: '«Aggiungi file» legge il programma d’esame da PDF, foto, testo o Word, anche più file insieme, sul telefono. Ogni file è una sezione che puoi togliere. '
                 + 'Con un libro della Biblioteca cerco ogni voce nelle pagine del libro: nel piano entrano solo le sezioni che la spiegano. Con l’AI, Claude sceglie la pagina giusta e ne cita una frase, che controllo sul PDF. Il calendario segue l’ordine delle sezioni del programma.' +
                 ' «Rapporto» (o 📋 Programma d’esame nel piano) dice voce per voce: verificata con pagina e frase, da controllare, non trovata. Lezione e quiz partono da quelle pagine. Il 📎 degli Appunti legge anche Word e il testo delle foto.' },
@@ -134,6 +135,9 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-18', 'Piano: con più materie un avviso dice in quali giorni lo studio impegnativo sommato supera la soglia; niente viene tolto, scegli tu.', ['carico']],
+        ['2026-12-18', 'Wind: nell’anteprima di un promemoria o di un evento il giallo sta sotto data e ora, non le copre più a metà.', ['mascotte']],
+        ['2026-12-18', 'Ascolta: la velocità della voce si sceglie anche in quiz e flashcard (tieni premuto 🔊) e in Altro › Aspetto; acceso, il 🔊 la mostra.', ['ascolta']],
         ['2026-12-18', 'Crea piano da un libro della Biblioteca, anche senza programma: lezione e quiz di una sezione arrivano fino alla pagina dove finisce.', ['paiavanzate']],
         ['2026-12-18', 'Crea piano col programma: una sezione che finisce a metà pagina tiene anche quella pagina, e trova le voci scritte col trattino o con «e» tra due argomenti.', ['paifile']],
         ['2026-12-18', 'Crea piano con più materie: ognuna ha la sua parte della giornata anche al gradino 3; se ne elimini una, Ricalcola dà il suo tempo alle altre.', ['paimaterie']],

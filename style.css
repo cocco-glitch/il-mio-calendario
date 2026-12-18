@@ -285,6 +285,7 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accento); 
 .pai-piu { margin: 0 0 8px; }
 .riga.pai-riga-data { align-items: flex-start; padding: 8px 0; } .pai-riga-data > .riga-eti { padding-top: 10px; }
 .pai-data { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.pai-carico { margin: 8px 0 0; padding: 8px 12px; background: var(--sup2); border-radius: var(--r-m); } .pai-carico p { margin: 0 0 4px; } .pai-carico .chips { margin-top: 8px; }   /* 18/12: studio impegnativo per persona (avviso, non taglio) */
 .pai-quando, .pai-nota-ore, .pai-g-ore { font-size: var(--t-1); font-variant-numeric: tabular-nums; }
 .pai-giorni-riga { padding: 8px 0; }
 .pai-giorni { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
@@ -1832,7 +1833,7 @@ html.con-mascotte .rapido-box { display: none; }
 .masc-riga { display: flex; gap: 8px; align-items: center; } .masc-riga > * { height: 44px; min-height: 0; box-sizing: border-box; flex: none; } .masc-riga input { flex: 1; min-width: 0; }
 .masc-riga .btn { padding-block: 0; } .masc-riga [aria-pressed=true] { background: var(--accento); color: var(--su-accento); }
 .rapido-anteprima.masc-anteprima { color: var(--tenue); font-weight: 400; font-size: var(--t-1); font-variant-numeric: tabular-nums; }
-.masc-quando { color: var(--testo); background: linear-gradient(transparent 58%, var(--evid-segno, var(--evid)) 58%); padding: 0 2px; }
+.masc-quando { color: var(--testo); background: linear-gradient(transparent 84%, var(--evid-segno, var(--evid)) 84%); padding: 0 2px; }   /* 18/12 (109-3a): il segno sta sotto la linea di base: la fascia dal 58% copriva metà di data e ora (in scuro illeggibile) */
 .masc-azione { border: 1px solid var(--accento); border-radius: var(--r-m); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .masc-num label { flex: 1; min-width: 0; } .masc-num input { width: 100%; }
 /* 15/12 «A lezione con Wind» L1: una schermata per concetto (direzione unslop confermata: scrivania d'esame, firma linguetta «p. N»).
@@ -1851,6 +1852,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
    (voce e testo identici insieme non aiutano); spento, torna il testo intero */
 .lz-voce { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 12px; background: var(--sup2); border-radius: var(--r-m); }
 .lz-voce span { flex: 1; min-width: 0; font-size: var(--t-1); color: var(--tenue); }
+.asc-ritmo { margin-left: 4px; font-variant-numeric: tabular-nums; }   /* 18/12: velocità della voce accanto al 🔊 acceso (quiz, flashcard) */
 .lz.ascolto .lz-testo p:not(.ora) { display: none; }
 .lz-testo p.ora { background: var(--evid); color: var(--su-evid); border-radius: var(--r-xs); box-shadow: 0 0 0 4px var(--evid); }
 .lz-sentila { justify-self: start; }

@@ -1,7 +1,5 @@
 "use strict";
 const LezioneVoce = (() => {
-    const RITMI = [1, 1.25, 1.5, 0.8];
-    const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
     const via = (s) => s.replace(/\s*\[pp?\.\s*[^\]]*\]/gi, '').trim();
     const paragrafi = (t) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
     const ultimo = (d) => (d.esiti || []).slice(-1)[0];
@@ -18,7 +16,7 @@ const LezioneVoce = (() => {
         let fine = null;
         const stop = () => { if (typeof VoceStudio !== 'undefined')
             VoceStudio.ferma(); };
-        const tasto = Ascolta.tasto(h('button.chip.piccolo', { type: 'button', 'data-az': 'ascolta', 'aria-pressed': 'false', 'aria-label': 'Ascolta la lezione', title: 'Leggi ad alta voce',
+        const tasto = Ascolta.tasto(h('button.chip.piccolo', { type: 'button', 'data-az': 'ascolta', 'aria-pressed': 'false', 'aria-label': 'Ascolta la lezione', title: 'Leggi ad alta voce', 'data-ritmo-altrove': '1',
             onclick: () => accendi(Ascolta.cambia()) }, '🔊'));
         const pausa = h('button.chip.piccolo', { type: 'button', 'data-az': 'pausa', 'aria-pressed': 'false', onclick: () => {
                 fermo = !fermo;
@@ -26,13 +24,11 @@ const LezioneVoce = (() => {
                 pausa.textContent = fermo ? 'Riprendi' : 'Pausa';
                 riavvia();
             } }, 'Pausa');
-        const nomeR = () => ritmo().toLocaleString('it-IT') + '×';
-        const rit = h('button.chip.piccolo', { type: 'button', 'data-az': 'ritmo', 'aria-label': 'Velocità della voce', onclick: () => {
-                localStorage.setItem('imc-voce-ritmo', String(RITMI[(RITMI.indexOf(ritmo()) + 1) % RITMI.length]));
-                rit.textContent = nomeR();
-                if (parla)
-                    riavvia();
-            } }, nomeR());
+        const rit = h('button.chip.piccolo', { type: 'button', 'data-az': 'ritmo', 'aria-label': 'Velocità della voce', onclick: () => Ascolta.metti() }, Ascolta.nomeRitmo());
+        const suRitmo = () => { rit.textContent = Ascolta.nomeRitmo(); if (parla)
+            riavvia(); };
+        document.addEventListener('imc:ritmo', suRitmo);
+        v.segnale.addEventListener('abort', () => document.removeEventListener('imc:ritmo', suRitmo));
         const scegli = h('button.chip.piccolo', { type: 'button', 'data-az': 'voce', onclick: Ascolta.scegli }, 'Voce');
         const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, h('span', null, 'Wind legge ad alta voce'), pausa, rit, scegli);
         const metti = () => { if (!tasto.isConnected && !v.segnale.aborted)
