@@ -1968,6 +1968,24 @@ t('M3: la pagina dove finisce una sezione, parole col trattino, voci coordinate;
   const vc = PP.abbinaProgramma('- Ossidazione; riduzione', uc, { f: pc }).voci[0];
   eq([vc.stato, vc.pagina, vc.unita], ['trovata', 1, ['a']], 'IT chimica: «A; B» in due righe lontane');
 });
+await t('M3 allineamento: anche SENZA programma il piano legge le pagine del libro e la sezione tiene la pagina dove finisce; EN e IT, più materie', async () => {
+  const lungo = 'This paragraph still belongs to the previous section and carries on for a good few lines before the next heading appears on the page.';
+  const casi = [
+    ['EN fisica', ['2.1 Kinematics 1', '2.2 Forces 2', '2.3 Energy 3'].join('\n'),
+      ['## 2.1 Kinematics\nPosition changes over time.', lungo + '\n## 2.2 Forces\nA force changes motion.', 'Chapter 2 | Motion 37\n## 2.3 Energy\nEnergy is conserved.'], [[1, 2], [2, 2], [3, 3]]],
+    ['IT storia', ['1.1 Il Rinascimento 1', '1.2 La Riforma 2', '1.3 La Controriforma 3'].join('\n'),
+      ['## 1.1 Il Rinascimento\nFirenze e le corti.', '## 1.2 La Riforma\nLutero affigge le tesi.', 'Le tesi di Lutero si diffondono rapidamente grazie alla stampa a caratteri mobili e ai predicatori itineranti nelle città tedesche.\n## 1.3 La Controriforma\nIl concilio di Trento.'], [[1, 1], [2, 3], [3, 3]]],
+  ];
+  for (const [nome, indice, pagine, attese] of casi) {
+    const letti = [], dip = { oggi: OGGI, testoIndice: indice, pid: 'ai-m3', testoPagine: async id => { letti.push(id); return pagine; } };
+    const r = await P.creaPiano(V({ dataTarget: '2026-12-20', gradino: 1 }), dip);
+    vero(r.piano && !r.piano.programma, nome + ': piano senza programma');
+    eq(r.piano.unita.map(u => u.pagine), attese, nome + ': pagine delle unità allungate');
+    eq(letti.length >= 1, true, nome + ': testo delle pagine letto anche senza programma');
+    const s = await P.creaPiano(V({ dataTarget: '2026-12-20', gradino: 1 }), { oggi: OGGI, testoIndice: indice, pid: 'ai-m3b' });
+    eq(s.piano.unita.map(u => u.pagine), attese.map((_, i) => [i + 1, i + 1]), nome + ': senza testo delle pagine resta com\'era');
+  }
+});
 await t('157 fase 3: Claude sceglie tra le pagine candidate e cita; il motore accetta solo citazioni vere; EN e IT', async () => {
   const PP = sandbox.ProgrammaPiano, un = (uid, num, titolo, a) => ({ uid, num, titolo, prereq: [], densita: 1, minutiBase: 30, concettiChiave: [], fileId: 'f', pagine: [a, a] });
   /** AI finta: per ogni voce del prompt la pagina (del PDF) e la frase decise dal test; 0 = «nessuna pagina la spiega». */

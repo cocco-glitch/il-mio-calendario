@@ -1,5 +1,5 @@
 // A3 — programma d'esame o syllabus in qualsiasi forma → unità dell'indice da tenere (0 token).
-// Chunk piano-programma.js, caricato da PianiAI solo se il campo «Programma» è compilato. Modulo puro: nessun DOM o stato.
+// Chunk piano-programma.js, caricato da Crea piano (anche senza programma: allunga, M3). Modulo puro: nessun DOM o stato.
 const ProgrammaPiano = (() => {
   const VUOTE = new Set(('alla alle allo agli dalla dalle dallo degli della delle dello negli nella nelle nello sugli sulla sulle sullo come con per tra fra una uno del dei nel nei sul sui gli che non più loro sono anche '
     + 'the and for with from into this that their what which about over under onto '

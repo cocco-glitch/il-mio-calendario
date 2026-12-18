@@ -945,9 +945,10 @@ const Pianificatore = (() => {
     // A3: programma d'esame → solo le unità in programma (0 token); con abbinamento non credibile il piano resta completo
     const conProgramma = !dip.unita && M && typeof ProgrammaPiano !== 'undefined' && v.programma && v.programma.trim() ? v.programma : '';
     let tutte = dip.unita || unitaDaStruttura(struttura);
-    // 157: con il testo delle pagine dei PDF le voci del programma si cercano dentro il libro, non solo nei titoli
+    // 157: con il testo delle pagine dei PDF le voci del programma si cercano dentro il libro, non solo nei titoli.
+    // M3 allineamento (18/12): le pagine si leggono anche senza programma, perché la sezione tenga la pagina dove finisce
     const pag: Record<string, string[]> = {};
-    if (conProgramma && dip.testoPagine) for (const id of Array.from(new Set(tutte.filter(u => u.fileId && u.pagine).map(u => u.fileId!)))) {
+    if (!dip.unita && M && typeof ProgrammaPiano !== 'undefined' && dip.testoPagine) for (const id of Array.from(new Set(tutte.filter(u => u.fileId && u.pagine).map(u => u.fileId!)))) {
       try { const t = await dip.testoPagine(id); if (t && t.length) pag[id] = t; } catch (e) { console.warn('[piano] testo delle pagine non letto', e); }
     }
     const conPag = Object.keys(pag).length > 0; if (conPag) tutte = ProgrammaPiano.allunga(tutte, pag);   // M3: la pagina dove finisce la sezione
