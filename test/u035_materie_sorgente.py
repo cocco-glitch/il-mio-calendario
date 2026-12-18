@@ -63,9 +63,9 @@ with sync_playwright() as p:
     ok('DIR' not in cod, 'codiciMaterie: la materia eliminata non c\'è (%s)' % cod)
     ok('ECO' in cod and 'Storia moderna' in cod, 'codiciMaterie: materia salvata e materia del libro presenti (%s)' % cod)
 
-    # 4) Crea quiz: niente materie fisse, sorgente unica, nessuna scelta in silenzio
-    pg.evaluate("() => CreaQuiz.nuovo()")
-    cq = pg.locator('.foglio .campo-materia select').first; cq.wait_for(timeout=8000)
+    # 4) (18/12: modulo «Crea un quiz» tolto, stesso campo in «Scrivi o importa») niente materie fisse, sorgente unica, nessuna scelta in silenzio
+    pg.evaluate("() => CreaQuiz.leggero()")
+    cq = pg.locator('.cql .campo-materia select').first; cq.wait_for(timeout=8000)
     op = cq.evaluate(OPZIONI)
     ok(cq.input_value() == '', 'Crea quiz senza contesto: nessuna materia scelta (valore «%s»)' % cq.input_value())
     ok('Economia politica' in op and 'Storia moderna' in op, 'Crea quiz: materia salvata e materia del libro (%s)' % op)
@@ -73,8 +73,8 @@ with sync_playwright() as p:
     fisse = [m for m in ('Chimica', 'Biologia', 'Fisica') if m in op and m not in base]
     ok(not fisse, 'Crea quiz: nessuna materia fissa nel codice (in più: %s)' % fisse)
     pg.evaluate(PULISCI)
-    pg.evaluate("() => CreaQuiz.nuovo({ materia: 'ECO' })")
-    cq = pg.locator('.foglio .campo-materia select').first; cq.wait_for()
+    pg.evaluate("() => CreaQuiz.leggero({ materia: 'ECO' })")
+    cq = pg.locator('.cql .campo-materia select').first; cq.wait_for()
     ok(cq.evaluate("s => s.options[s.selectedIndex].textContent") == 'Economia politica', 'Crea quiz dal contesto (codice): materia proposta per nome')
 
     # 5) Quiz leggero: stesso selettore, la materia del contesto (nome) è scelta

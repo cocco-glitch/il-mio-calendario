@@ -106,7 +106,6 @@ const QuizPiano = (() => {
     const base = (f?: FonteQuizPiano) => ({ ...(p && v ? { pianoId: p.id, voceId: v.k } : {}), materia: c.nome || nomeMateria(mat) || diLibro(f) });
     const primo = (ls: LibroRec[]) => (ls.find(l => l.id === c.libro) || ls[0]).id;
     const pagine = (f: FonteQuizPiano) => f.tratti.map(x => x.nome + ' ' + pagTesto(x.da, x.a)).join(' + ');
-    const nuovo = () => CreaQuiz.nuovo({ argomento: c.t, ...base() });
 
     function inizio(): void {
       svuota(corpo); stato.textContent = '';
@@ -133,10 +132,10 @@ const QuizPiano = (() => {
         h('div.tenue.piccolo', null, 'Crea nuove domande'),
         h('div.gruppo', null,
           // 04/12 (intervento 3): senza pagine note, «Automatica» apre l'indice filtrato sull'argomento (il vecchio modulo solo senza indici)
-          // U-074: con un libro senza indice si scelgono le pagine; senza libri il modulo completo (testo, appunto o Drive, fino a 200
-          // domande, legato al piano), detto nel sottotitolo: «Aggiungi PDF» qui sotto c'è già
-          c.libro ? null : voce('Automatica', au ? pagine(au) : libriDi(mat).some(l => (l.indice || []).length) ? 'Cerco «' + c.t + '» nell’indice dei tuoi libri' : libriDi(mat).length ? 'Scegli le pagine del libro: il resto lo faccio io' : 'Da un testo, un appunto o dal tuo Drive',
-            au ? () => conferma(au) : libriDi(mat).some(l => (l.indice || []).length) ? () => indice(c.t) : libriDi(mat).length ? () => manuale() : vai(nuovo)),
+          // U-074: con un libro senza indice si scelgono le pagine
+          // 18/12 (Fase 1, 145.4): senza libri «Automatica» non compare più (apriva il modulo libero «Crea un quiz», tolto): resta «Aggiungi PDF»
+          c.libro || (!au && !libriDi(mat).length) ? null : voce('Automatica', au ? pagine(au) : libriDi(mat).some(l => (l.indice || []).length) ? 'Cerco «' + c.t + '» nell’indice dei tuoi libri' : 'Scegli le pagine del libro: il resto lo faccio io',
+            au ? () => conferma(au) : libriDi(mat).some(l => (l.indice || []).length) ? () => indice(c.t) : () => manuale()),
           voce('Dall’indice del libro', 'Scegli il capitolo: le pagine le trovo io', () => indice()),
           voce('Scelgo io le pagine', 'Un libro della Biblioteca, da pagina a pagina', () => manuale()),
           voce('Aggiungi PDF', 'Da Drive o dal dispositivo, anche più file', aggiungi),

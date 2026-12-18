@@ -224,13 +224,7 @@ with sync_playwright() as p:
     ok(italiano(t, 'guasto momentaneo'), 'selettore Drive: ricerca con Drive 500 → «guasto momentaneo» (%s)' % t)
     pulisci()
 
-    # 07-creaquiz: fonti cercate con Drive guasto e file sparito durante la lettura
-    pg.evaluate("() => { __finto(Drive, 'pronto', true); __finto(Trova, 'fonti', () => Promise.reject(new Error('Drive 503: backendError'))); CreaQuiz.nuovo({ argomento: 'leve del corpo umano' }); }")
-    clic(pg.locator('button', has_text='Cerca le fonti nel Drive'))
-    attendi("() => /guasto|Drive 503/.test(document.body.textContent)")
-    t = pg.evaluate("() => (Array.from(document.querySelectorAll('.visore *, .foglio *')).find(x => x.children.length === 0 && /guasto|Drive 503/.test(x.textContent)) || {}).textContent || ''")
-    ok(italiano(t, 'guasto momentaneo'), 'crea quiz: cerca le fonti con Drive 503 → «guasto momentaneo» (%s)' % t)
-    pulisci()
+    # 07-creaquiz: file sparito durante la lettura (18/12: «Cerca le fonti nel Drive» tolta col modulo «Crea un quiz»)
     passi = pg.evaluate("""async () => { __finto(Drive, 'scaricaTesto', () => Promise.reject(new Error('Drive 404: {"reason":"notFound"}'))); const p = [];
       await CreaQuiz.interni.leggi({ id: 'f1', name: 'Dispensa leve', mimeType: 'text/plain', modifiedTime: '', punti: 0, perche: [] }, ['leve'], 2000, t => p.push(t)); return p.join(' | '); }""")
     ok(italiano(passi, 'File non trovato su Drive'), 'crea quiz: fonte sparita da Drive → «File non trovato su Drive» (%s)' % passi)

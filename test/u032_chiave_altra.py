@@ -16,11 +16,9 @@ def prova(pg, chiavi):
     pg.evaluate("""(c) => { ['imc-ai-keys', 'imc-groq-chiave', 'imc-gemini-chiave'].forEach(k => localStorage.removeItem(k));
       if (c) localStorage.setItem('imc-ai-keys', JSON.stringify({ v: 2, chiavi: c }));
       if (c && c.gemini) localStorage.setItem('imc-gemini-chiave', c.gemini);   // per Groq e Gemini fa fede la chiave storica (IA.allinea), come la scrive l'app
-      document.querySelectorAll('.foglio-sfondo, .avviso, .toast').forEach(x => x.remove()); CreaQuiz.nuovo({ argomento: 'Stechiometria' }); }""", chiavi)
-    pg.wait_for_selector('.foglio textarea')
-    pg.locator('.foglio textarea').first.fill('La stechiometria studia i rapporti quantitativi tra reagenti e prodotti. ' * 8)
-    scegli_materia(pg, '.foglio', 'Chimica')   # U-035 M: la materia si sceglie (prima «Chimica» in silenzio)
-    pg.locator('.foglio button', has_text='Crea').last.click()
+      document.querySelectorAll('.foglio-sfondo, .avviso, .toast').forEach(x => x.remove());
+      // 18/12 (Fase 1 · 145.4): il modulo «Crea un quiz» è tolto; da un testo pronto il quiz parte diretto con la stessa richiesta
+      CreaQuiz.daTesto({ argomento: 'Stechiometria', materia: 'Chimica', testoIncollato: 'La stechiometria studia i rapporti quantitativi tra reagenti e prodotti. '.repeat(8) }); }""", chiavi)
 
 with sync_playwright() as p:
     b = p.chromium.launch()

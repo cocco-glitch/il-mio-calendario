@@ -144,6 +144,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-18', 'Tolto il modulo «Crea un quiz»: dalla mappa, dalle pagine del libro con Wind o con più di 15 domande il quiz parte diretto; dal piano si crea da libro, indice, pagine o PDF.', ['step']],
     ['2026-12-18', 'Wind ora compare solo nel libro aperto, nel quiz e nella lezione; in Oggi torna il campo per scrivere al volo.', ['mascotte']],
     ['2026-12-18', 'Studio › Altro: «Strumenti avanzati» diventa «Centro di creazione (avanzato)» e apre subito il Centro; tolto il doppione «Genera quiz in app» (la coda parte da «Prepara la giornata» e dal piano).', ['step']],
     ['2026-12-18', 'Simulazione d’esame solo nell’app (minuti a scelta): tolta la scelta dei file HTML su Drive; lo storico resta in Studio › Esami.', ['adesso']],

@@ -12,7 +12,7 @@ API di Anthropic simulata (pg.route): nessuna chiamata vera, nessuna spesa.
 campo senza inviare (SpeechRecognition finto iniettato con add_init_script); «Detta» (ex «Parla») apre la chat con la dettatura accesa;
 chatbot su qualsiasi argomento con la conversazione nel contesto; nel lettore (PDF vero di 6 pagine) la mascotte reagisce
 al cambio pagina (stato «legge»), la chat usa la pagina attuale, «Quiz su più pagine…» (menu e chat) apre la scheda
-Da p. / A p. / Domande e «Crea quiz» passa a CreaQuiz.nuovo (spia) il testo delle pagine scelte con i marcatori
+Da p. / A p. / Domande e «Crea quiz» passa a CreaQuiz.daTesto (spia; 18/12 il modulo libero è tolto) il testo delle pagine scelte con i marcatori
 «[[libro, p. N]]»; l'azione AI quiz_pagine apre la stessa scheda già compilata."""
 import json, os
 from playwright.sync_api import sync_playwright
@@ -210,7 +210,7 @@ with sync_playwright() as p:
     tv = pg.locator('dialog.visore .masc-tasto'); tv.dispatch_event('contextmenu'); pg.wait_for_selector('.lungo-menu button')
     voci = pg.evaluate("[...document.querySelectorAll('.lungo-menu button')].map(b => b.textContent.trim()).filter(Boolean)")
     ok(len(voci) <= 6 and any('Quiz su più pagine' in v for v in voci) and any('Detta' in v for v in voci), 'lettore, tenuto premuto: ≤ 6 scorciatoie con «Quiz su più pagine…» e «Detta» (%s)' % voci)
-    pg.evaluate("() => { window.__cq = []; CreaQuiz.nuovo = o => { window.__cq.push(o); }; }")   # spia: niente modulo vero, niente AI
+    pg.evaluate("() => { window.__cq = []; CreaQuiz.daTesto = o => { window.__cq.push(o); }; }")   # spia: niente modulo vero, niente AI
     pg.wait_for_function(FINESTRA); pg.locator('.lungo-menu button', has_text='Quiz su più pagine').click()
     pg.wait_for_selector('.masc-chat .masc-num', timeout=5000)
     val = pg.evaluate("[...document.querySelectorAll('.masc-num input')].map(i => i.value)")
@@ -224,7 +224,7 @@ with sync_playwright() as p:
     pg.wait_for_function("() => window.__cq.length === 1", timeout=10000)
     q = pg.evaluate("window.__cq[0]")
     t = q.get('testoIncollato', '')
-    ok(q.get('argomento') == 'Biologia mascotte, pp. 2–4' and q.get('nMcq') == 7 and q.get('nFill') == 0, 'Crea quiz → CreaQuiz.nuovo con argomento «libro, pp. 2–4» e 7 domande (%s)' % {k: q.get(k) for k in ('argomento', 'nMcq', 'nFill')})
+    ok(q.get('argomento') == 'Biologia mascotte, pp. 2–4' and q.get('nMcq') == 7 and q.get('nFill') == 0, 'Crea quiz → CreaQuiz.daTesto con argomento «libro, pp. 2–4» e 7 domande (%s)' % {k: q.get(k) for k in ('argomento', 'nMcq', 'nFill')})
     ok('[[Biologia mascotte, p. 2]]' in t and '[[Biologia mascotte, p. 4]]' in t and 'membrana plasmatica' in t and 'mitocondri' in t and 'p. 5]]' not in t and 'mitosi' not in t and 'p. 1]]' not in t,
        'il testo è solo quello delle pagine 2–4, con i marcatori «[[libro, p. N]]» (%r)' % t[:120])
     # A p. oltre la fine del PDF: si ferma all'ultima pagina

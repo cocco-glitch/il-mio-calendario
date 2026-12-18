@@ -123,7 +123,7 @@ const Mascotte = (() => {
     // pagine fuori dal PDF o scansionate (senza testo): lo dice invece di mandare un quiz vuoto
     if (t.replace(/\[\[.*\]\]|\s/g, '').length < 50) { att.textContent = 'Pagine senza testo: fuori dal PDF o scansionate (prova l’OCR nel ⋯).'; umore('confusa'); return; }
     att.textContent = nota + 'Quiz sulle pagine ' + da + '–' + a + '.'; umore('felice');
-    void CreaQuiz.nuovo({ argomento: l.libro + (a > da ? ', pp. ' + da + '–' : ', p. ') + a, testoIncollato: t.trim(), nMcq: Math.max(1, Math.min(30, n || 10)), nFill: 0 });
+    CreaQuiz.daTesto({ argomento: l.libro + (a > da ? ', pp. ' + da + '–' : ', p. ') + a, testoIncollato: t.trim(), nMcq: Math.max(1, Math.min(30, n || 10)), nFill: 0 });
   }
   async function esegui(a: AzioneM, ctx: Contesto): Promise<void> {
     if (a.tipo === 'carte_pagina') {

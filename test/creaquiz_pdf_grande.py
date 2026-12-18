@@ -3,12 +3,12 @@ Crea quiz scaricava il PDF intero dal connettore di Drive (tetto 10 MB) in due p
 (CreaQuiz.interni.leggi) e «Estrai pagine» delle fonti trovate (paginePdf → estrai). Ora, se il PDF non arriva, il testo salvato
 della stessa versione (testoAlPosto → FontiStudioDrive.alPosto), come lettore e coda. Build vera dell'artefatto, Chromium 360 px.
 - A leggi: biologia IT e economics EN, pagine scelte dalle parole chiave nel testo salvato; il PDF intero è chiesto e rifiutato.
-- B «✨ Crea un quiz» › Cerca le fonti › «Estrai pagine» (economics EN, pagine 1-2): testo nel campo, formato 'spazi'; pagine fuori
-    dal libro: «Scegli pagine PDF tra 1 e 2.».
-- C senza testo salvato: leggi dice che il testo non è ancora su Drive (10 MB, PWA) e salta la fonte; «Estrai pagine» lo spiega.
+- B (18/12, Fase 1 · 145.4) tolta con il modulo «Crea un quiz»: «Cerca le fonti › Estrai pagine» non c'è più; l'estrazione
+    dal testo salvato resta provata dal 📎 in centro_appunti_pdf_grande (C, D).
+- C senza testo salvato: leggi dice che il testo non è ancora su Drive (10 MB, PWA) e salta la fonte.
 - nessun errore JS, niente scorrimento orizzontale.
-Servizi simulati: window.claude (connettore «Google Drive»: rifiuto oltre 10 MB, testo salvato in base64), Trova.fonti (ricerca su
-Drive), rete esterna bloccata."""
+Servizi simulati: window.claude (connettore «Google Drive»: rifiuto oltre 10 MB, testo salvato in base64), rete esterna
+bloccata."""
 import os, json, subprocess, hashlib, base64
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
@@ -71,42 +71,13 @@ with sync_playwright() as pw:
     e = pg.evaluate(LEGGI, ['pdfE', 'Mankiw economics.pdf', ['equilibrium', 'demand'], 'market equilibrium'])['r'] or {}
     ok('[[Mankiw economics, p. 1]]' in e.get('testo', '') and 'demand meets supply' in e.get('testo', ''), 'A EN: pagina 1 dal testo salvato: %s' % e.get('pagine'))
 
-    # ---------- B. «Estrai pagine» dalla scheda ----------
-    pg.evaluate("""() => { Trova.fonti = async () => [{ id: 'pdfE', name: 'Mankiw economics.pdf', mimeType: 'application/pdf', cartella: 'Libri', perche: ['equilibrium'] }];
-      document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove()); void CreaQuiz.nuovo({ argomento: 'Market equilibrium', materia: 'Economics' }); }""")
-    pg.get_by_role('button', name='Cerca le fonti nel Drive').click()
-    pg.get_by_role('button', name='Estrai pagine').first.wait_for(timeout=8000)
-    pg.get_by_text('Avanzate (facoltative)').click()   # il campo delle pagine sta in «Avanzate»
-    campo = pg.locator('fieldset:has(legend:text("Estratti PDF")) input.campo')
-    campo.fill('1-2')
-    pg.get_by_role('button', name='Estrai pagine').first.click()
-    pg.wait_for_function("() => /Pagine estratte|Scegli pagine|non è ancora|rifiutato/.test(document.querySelector('fieldset p[role=status]')?.textContent || '')", timeout=10000)
-    st = pg.evaluate("() => document.querySelector('fieldset p[role=status]').textContent")
-    tx = pg.evaluate("() => document.querySelector('.foglio textarea, [role=dialog] textarea').value")
-    ok(st == 'Pagine estratte: 1, 2', 'B stato: %r' % st)
-    ok('[[Mankiw economics.pdf, p. 1]]\nMarket equilibrium occurs where demand meets supply at the equilibrium price.' in tx and 'creates a shortage of the good.' in tx,
-       'B testo delle pagine nel campo, formato spazi: %r' % tx[:160])
-    ok(not pg.evaluate("document.documentElement.scrollWidth > innerWidth + 1"), 'B 360 px senza scorrimento')
-    pg.screenshot(path=os.path.join(QUI, 'artifacts', 'creaquiz_pdf_grande_B.png'))
-    campo.fill('5')
-    pg.get_by_role('button', name='Estrai pagine').first.click()
-    pg.wait_for_function("() => /Scegli pagine/.test(document.querySelector('fieldset p[role=status]')?.textContent || '')", timeout=8000)
-    ok(pg.evaluate("() => document.querySelector('fieldset p[role=status]').textContent") == 'Scegli pagine PDF tra 1 e 2.', 'B pagine fuori dal libro: limite dal testo salvato')
-    ok(not errs, 'A/B nessun errore JS (%s)' % errs[:2])
+    ok(not errs, 'A nessun errore JS (%s)' % errs[:2])
     pg.context.close()
 
     # ---------- C. senza testo salvato ----------
     pg, errs = pagina([])
     a = pg.evaluate(LEGGI, ['pdfG', 'Fasano bio.pdf', ['membrana'], 'membrana'])
     ok(a['r'] is None and any('non è ancora su Drive' in p and '10 MB' in p for p in a['passi']), 'C leggi salta la fonte e lo spiega: %s' % a['passi'][-1:])
-    pg.evaluate("""() => { Trova.fonti = async () => [{ id: 'pdfG', name: 'Fasano bio.pdf', mimeType: 'application/pdf', cartella: 'Libri', perche: ['membrana'] }];
-      document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove()); void CreaQuiz.nuovo({ argomento: 'Membrana cellulare', materia: 'Biologia' }); }""")
-    pg.get_by_role('button', name='Cerca le fonti nel Drive').click()
-    pg.get_by_role('button', name='Estrai pagine').first.click()
-    pg.wait_for_function("() => /non è ancora|rifiutato/.test(document.querySelector('fieldset p[role=status]')?.textContent || '')", timeout=10000)
-    st = pg.evaluate("() => document.querySelector('fieldset p[role=status]').textContent")
-    ok(st.startswith('Il testo di «Fasano bio.pdf» non è ancora su Drive') and 'PWA' in st, 'C «Estrai pagine» lo spiega: %r' % st[:120])
-    pg.screenshot(path=os.path.join(QUI, 'artifacts', 'creaquiz_pdf_grande_C.png'))
     ok(not errs, 'C nessun errore JS (%s)' % errs[:2])
     br.close()
 

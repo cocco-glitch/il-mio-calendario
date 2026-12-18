@@ -62,7 +62,7 @@ const Crea = (() => {
     const l = m.fonte ? Stato.prendi<LibroRec>(m.fonte.libro) : undefined;
     if (cosa === 'quiz') void conMappe().then(() => {
       if (m.nodi.filter(n => n.t.trim()).length < 3) { avviso('La mappa è troppo corta per un quiz: scrivi almeno due concetti oltre al centro.'); return; }
-      void CreaQuiz.nuovo({ argomento: m.titolo, testoIncollato: MappaModello.testo(m), materia: l ? l.materia : '' });
+      CreaQuiz.daTesto({ argomento: m.titolo, testoIncollato: MappaModello.testo(m), materia: l ? l.materia : '' });
     }, () => avviso('Mappa non disponibile: controlla la connessione.'));
     else void conMappaConcetti().then(() => {
       const n = MappaConcetti.ricorda(m, m.nodi.map(x => x.id));
