@@ -44,6 +44,8 @@ const PianiAI = (() => {
       occupato: async (da, a) => occApp(da, a, o.pid).concat(await GCal.occupatoPrimary(da, a)),
       minutiAltriPiani, statq: statqConMateria, leggiFonte: id => Biblioteca.leggiFonte(id, false, undefined, undefined, o.materia),   // C1: chunk biblioteca.js, caricato prima di creaPiano
       ia: o.usaAI && !Dominio.senzaAI() ? (m, x) => IA.testo(m as any, 'genera', { maxOut: x.maxOut, archetipo: x.archetipo } as any).then(r => r.testo) : undefined,
+      // 157: testo delle pagine di un PDF della Biblioteca (una volta per versione, poi dalla cache del dispositivo)
+      testoPagine: async id => { const p = Biblioteca.pdfDi(id); return p && !p.segmentoDa ? TestoPdf.tutte(async () => (await Biblioteca.file(id)).blob, 'pag:' + id + '@' + (p.versione || ''), 'struttura') : null; },
       testoIndice: o.testoIndice, unita: o.unita, pid: o.pid, titolo: o.titolo,
       ritenzione: min => Ripassi.ritenzione(ymd(new Date()), min), intervallo: Ripassi.intervallo,   // v0.57 (A16): unica fonte
     };

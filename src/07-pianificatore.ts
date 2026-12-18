@@ -41,7 +41,9 @@ interface TaglioPiano { strumenti?: boolean; finestraIntera?: boolean; ripassi?:
 interface GradinoScala { g: number; nome: string; ore: number; disponibili: number; stato: StatoFattibilita; tolto: string; fuori?: string[]; compresse?: string[]; }
 interface ScalaPiano { gradini: GradinoScala[]; primo: number; }
 /** A3: esito dell'abbinamento programma → indice. */
-interface EsitoProgramma { applicato: boolean; argomenti: number; tenute: string[]; escluse: string[]; nonTrovati: string[]; motivo?: string; }
+/** 157: voce del foglio d'esame → pagina del PDF (da 1) e riga del libro che la prova; 'verificata' = confermata da Claude (fase 3). */
+interface VoceProgramma { voce: string; unita: string[]; pagina?: number; citazione?: string; stato: 'verificata' | 'trovata' | 'assente'; }
+interface EsitoProgramma { applicato: boolean; argomenti: number; tenute: string[]; escluse: string[]; nonTrovati: string[]; motivo?: string; voci?: VoceProgramma[]; }
 // ---------- v0.56 (BP5): 5 livelli di intensità, profilo di studio (D19: rMEQ, sonno, pausa), Burnout Circuit Breaker ----------
 type IntensitaPiano = 1 | 2 | 3;
 interface ConfigLivelloIntensita {
@@ -125,6 +127,8 @@ interface DipPianificatore {
   /** v0.57 (A16): curva FSRS di Ripassi (giorni per stabilità s e ritenzione r). */
   intervallo?: (s: number, r: number) => number;
   leggiFonte?: (fileId: string) => Promise<FonteTesto | null>;
+  /** 157: testo delle pagine di un PDF (modo 'struttura', pagina 1 = indice 0) per cercarci le voci del programma; null = non disponibile. */
+  testoPagine?: (fileId: string) => Promise<string[] | null>;
   /** Router AI (catena «genera»): riceve i messaggi e { maxOut: 1800 }; restituisce testo o JSON. Assente = 0 token. */
   ia?: (msgs: { role: string; content: string }[], o: { maxOut: number; archetipo?: string }) => Promise<any>;
   /** Unità già note (Ricalcola da oggi): niente estrazione né AI. */
@@ -898,7 +902,12 @@ const Pianificatore = (() => {
     // A3: programma d'esame → solo le unità in programma (0 token); con abbinamento non credibile il piano resta completo
     const conProgramma = !dip.unita && M && typeof ProgrammaPiano !== 'undefined' && v.programma && v.programma.trim() ? v.programma : '';
     const tutte = dip.unita || unitaDaStruttura(struttura);
-    let prog = conProgramma ? ProgrammaPiano.abbinaProgramma(conProgramma, tutte) : undefined;
+    // 157: con il testo delle pagine dei PDF le voci del programma si cercano dentro il libro, non solo nei titoli
+    const pag: Record<string, string[]> = {};
+    if (conProgramma && dip.testoPagine) for (const id of Array.from(new Set(tutte.filter(u => u.fileId && u.pagine).map(u => u.fileId!)))) {
+      try { const t = await dip.testoPagine(id); if (t && t.length) pag[id] = t; } catch (e) { console.warn('[piano] testo delle pagine non letto', e); }
+    }
+    let prog = conProgramma ? ProgrammaPiano.abbinaProgramma(conProgramma, tutte, pag) : undefined;
     const taglia = (u: UnitaAI[], e?: EsitoProgramma) => e && e.applicato ? u.filter(x => e.tenute.includes(x.uid)) : u;
     const stima = taglia(tutte, prog), qf = (u: UnitaAI) => { let t = 0; for (let l = 1; l <= 4; l++) { const x = dip.fatti && dip.fatti[u.uid + '~L' + l]; if (x) t += QUOTE[l - 1] * clamp(x.quota, 0, 1); } return t; };
     const resta = (u: UnitaAI[]) => dip.fatti ? u.map(x => ({ ...x, minutiBase: x.minutiBase * (1 - qf(x)) })) : u;   // B: si misura solo il lavoro che manca
@@ -908,7 +917,7 @@ const Pianificatore = (() => {
     if (!stima.length || fatt.stato === 'critico' && !g0 || dip.soloStima) return { piano: null, fatt, segnali: seg, fonte: 'toc', chiamate: 0, tokenStimati: 0, struttura, ...(stima.length ? { scala: scala(v, resta(stima), ctx) } : {}) };
     const m = dip.unita ? { unita: dip.unita, fonte: 'toc' as const, chiamate: 0, tokenStimati: 0 } : await M!.mappaCurriculumAI(struttura, v, seg, dip.ia);
     // l'AI annota le stesse unità (concetti in più per l'abbinamento); se le ha create lei, si riabbina sulle sue
-    if (prog && prog.applicato && m.fonte === 'ai') { const p2 = ProgrammaPiano.abbinaProgramma(conProgramma, m.unita); if (p2.applicato) prog = p2; m.unita = taglia(m.unita, p2.applicato ? p2 : prog); }
+    if (prog && prog.applicato && m.fonte === 'ai') { const p2 = ProgrammaPiano.abbinaProgramma(conProgramma, m.unita, pag); if (p2.applicato) prog = p2; m.unita = taglia(m.unita, p2.applicato ? p2 : prog); }
     else if (prog && prog.applicato) m.unita = taglia(m.unita, prog);
     let vP = v, unitaP = m.unita.map(senzaZ), gr: ReturnType<typeof gradinoDi> | null = null;
     if (g0) {   // 156: tagli del gradino scelto, ricalcolati sulle unità finali (quelle dell'AI, se ha mappato)
@@ -926,7 +935,7 @@ const Pianificatore = (() => {
       piano.gradino = { g: g0, tolto: gr.tolto, ...(gr.fuori ? { fuori: gr.fuori } : {}), ...(gr.compresse ? { compresse: gr.compresse } : {}) };
       const fu = m.unita.filter(u => !gr!.tenute.has(u.uid)).map(senzaZ); if (fu.length) piano.unitaFuori = fu;
     }
-    if (prog) piano.programma = { ...prog, tenute: prog.tenute.slice(0, 500), escluse: prog.escluse.slice(0, 200), nonTrovati: prog.nonTrovati.slice(0, 50) };
+    if (prog) piano.programma = { ...prog, tenute: prog.tenute.slice(0, 500), escluse: prog.escluse.slice(0, 200), nonTrovati: prog.nonTrovati.slice(0, 300), ...(prog.voci ? { voci: prog.voci.slice(0, 300) } : {}) };
     return { piano, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, errore: (m as any).errore };
   }
 

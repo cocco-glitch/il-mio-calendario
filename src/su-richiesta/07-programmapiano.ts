@@ -37,13 +37,109 @@ const ProgrammaPiano = (() => {
     }
     return { argomenti: argomenti.slice(0, 300), capitoli: Array.from(capitoli).sort((a, b) => a - b), esclusi: esclusi.slice(0, 100) };
   }
+  // ---------- 157 fase 2: voci del foglio cercate nel testo delle pagine (0 token) ----------
+  const PUNTO = /^(?:[-•*·▪◦–—]|\d{1,2}\.\d{1,2}[.)]?|[a-z][.)])\s+/;
+  /** Righe del foglio → voci. Con un elenco puntato sono voci solo le righe dell'elenco (le altre: titoli, istruzioni); senza, ogni riga.
+   *  Una riga è voce se i suoi pezzi sono argomenti del programma (niente sezioni da saltare né esclusi). */
+  function vociFoglio(testo: string): string[] {
+    const tutti = new Set(argomentiProgramma(testo).argomenti), out: string[] = [];
+    const righe = String(testo || '').slice(0, 20000).split(/\r?\n/).map(r => r.replace(/\s+/g, ' ').trim()).filter(Boolean), elenco = righe.some(r => PUNTO.test(r));
+    for (const r of righe) {
+      if (elenco && !PUNTO.test(r)) continue;
+      const v = r.replace(PUNTO, '').trim(), a = argomentiProgramma('- ' + v).argomenti;
+      if (a.length && a.every(x => tutti.has(x)) && !out.includes(v)) out.push(v);
+    }
+    return out.slice(0, 300);
+  }
+  /** Radici di un testo del PDF o del foglio, con la stessa chiave per tutti e due (legature perse, a capo con trattino). */
+  const tok = (s: string) => senzaAccenti(TestoPdf.chiave(s)).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !/^\d+$/.test(w) && !VUOTE.has(w)).map(radice).filter(w => w.length >= 3);
+  /** Ogni voce → la pagina dove ne compaiono i termini più rari (almeno il 60% del loro peso idf, contando anche la pagina dopo);
+   *  a parità vince la pagina con i termini in un titolo, poi il punteggio BM25 più alto (i titoli «## » contano tre volte).
+   *  Prima si cerca nel testo normale; solo se la voce non c'è, anche nelle rubriche (testo sotto un titolo ripetuto 3+ volte nel
+   *  libro, come Summary, Key Terms, Riepilogo, fino al titolo dopo). Le pagine fuori dalle unità del piano non sono prove.
+   *  Unità = quella del titolo numerato che precede la riga citata (la sezione la dice il libro), se no la più stretta che contiene
+   *  la pagina. Citazione = la riga con più termini, parola per parola (con le seguenti se è corta). Le righe d'indice con i
+   *  puntini di guida non sono prove. */
+  function cercaPagine(voci: string[], unita: UnitaAI[], pagine: Record<string, string[]>): VoceProgramma[] {
+    type Riga = { t: string; w: Set<string>; h: boolean; s: string; a: boolean; p: number };
+    type Pag = { f: string; p: number; r: Riga[]; tf: Map<string, number>[]; n: number; dopo?: Pag };
+    const P: Pag[] = [], df = new Map<string, number>(), volte = new Map<string, number>();
+    const tit = (r: string) => senzaAccenti(r).replace(/[^a-z]+/g, ' ').trim(), F = Object.keys(pagine);
+    for (const f of F) for (const t of pagine[f]) for (const r of t.split('\n')) if (r.startsWith('## ')) { const k = tit(r); if (k) volte.set(k, (volte.get(k) || 0) + 1); }
+    for (const f of F) {
+      const dentro = unita.filter(u => u.fileId === f && u.pagine); let s = '', a = false, prima: Pag | undefined;
+      /** Unità con quel numero di sezione (o la sua sezione madre: 10.1.8 → 10.1). */
+      const diNum = (n: string) => dentro.filter(u => u.num && (n === u.num || n.startsWith(u.num + '.'))).sort((x, y) => y.num!.length - x.num!.length)[0];
+      // righe del PDF in fila (le righe d'indice con i puntini di guida e il numero di pagina rimandano, non spiegano: fuori)
+      const L = pagine[f].flatMap((t, i) => t.split('\n').map(r0 => { const h = r0.startsWith('## '); return { h, x: (h ? r0.slice(3) : r0).trim(), p: i + 1 }; }))
+        .filter(z => z.x && !/(?:\s?[.·…_]){4,}\s?\d{1,4}$/.test(z.x));
+      const R: Riga[][] = pagine[f].map(() => []);
+      L.forEach(z => {
+        if (z.h) {
+          const m = /^(\d{1,3}(?:\.\d{1,3})+)\.?(?:\s|$)/.exec(z.x), u = m && diNum(m[1]);
+          // un titolo numerato apre la sua sezione solo nelle pagine che l'indice le dà (±1); altrove è un richiamo (sommario,
+          // schema del capitolo, riassunto) e non cambia nulla
+          if (m) { if (u ? u.pagine![0] - 1 <= z.p && z.p <= u.pagine![1] + 1 : !a) { s = m[1]; a = false; } }
+          else a = (volte.get(tit(z.x)) || 0) >= 3;
+        }
+        R[z.p - 1].push({ t: z.x, w: new Set(tok(z.x)), h: z.h, s, a, p: z.p });
+      });
+      R.forEach((r, i) => {
+        const p = i + 1, tf = [new Map<string, number>(), new Map<string, number>()]; let n = 0;
+        for (const z of r) for (const k of z.w) { const c = z.h ? 3 : 1; for (const m of z.a ? [tf[1]] : tf) m.set(k, (m.get(k) || 0) + c); n += c; }
+        if (dentro.length && !dentro.some(u => u.pagine![0] <= p && p <= u.pagine![1])) { prima = undefined; return; }
+        tf[1].forEach((_, k) => df.set(k, (df.get(k) || 0) + 1));
+        const x: Pag = { f, p, r, tf, n }; if (prima) prima.dopo = x; P.push(prima = x);
+      });
+    }
+    const N = P.length || 1, lm = P.reduce((a, x) => a + x.n, 0) / N || 1;
+    const idf = (k: string) => Math.log(1 + (N - (df.get(k) || 0) + 0.5) / ((df.get(k) || 0) + 0.5));
+    const vicini = (T: string[], x: Pag, l: number) => {
+      if (T.length < 2) return true;
+      const r = x.r.concat(x.dopo ? x.dopo.r : []).filter(z => l || !z.a);
+      return r.some((z, i) => T.filter(k => z.w.has(k) || !!r[i + 1] && r[i + 1].w.has(k)).length >= 2);
+    };
+    const cerca = (T: string[], tot: number, l: number) => {
+      let best: { q: number; h: number; s: number; x: Pag } | null = null;
+      for (const x of P) {
+        let q = 0, s = 0;
+        for (const k of T) {
+          const c = x.tf[l].get(k) || 0, d = x.dopo && x.dopo.tf[l].get(k) || 0;
+          if (c || d) q += idf(k); if (c) s += idf(k) * c * 2.2 / (c + 1.2 * (0.25 + 0.75 * x.n / lm));
+        }
+        if (!s) continue;
+        q = Math.round(q / tot * 100) / 100; const h = T.filter(k => x.r.some(z => z.h && z.w.has(k) && (l || !z.a))).length;
+        // vicinanza: in una voce di più termini almeno due stanno nella stessa riga o in due righe di fila (parole sparse non spiegano)
+        if ((!best || q > best.q || q === best.q && (h > best.h || h === best.h && s > best.s)) && vicini(T, x, l)) best = { q, h, s, x };
+      }
+      return best && best.q >= 0.6 ? best : null;
+    };
+    return voci.map(voce => {
+      const T = Array.from(new Set(tok(voce))), tot = T.reduce((a, k) => a + idf(k), 0), l = T.length ? cerca(T, tot, 0) ? 0 : 1 : 0, b = T.length ? cerca(T, tot, 0) || cerca(T, tot, 1) : null;
+      if (!b) return { voce, unita: [], stato: 'assente' as const };
+      const r = b.x.r.concat(b.x.dopo ? b.x.dopo.r : []).filter(z => l || !z.a), conta = (z: Riga) => T.filter(k => z.w.has(k)).length;
+      const c = r.reduce((a, z) => conta(z) > conta(a) || conta(z) === conta(a) && z.p < a.p ? z : a, r[0]), f = b.x.f;
+      const mie = unita.filter(u => u.fileId === f), num = mie.filter(u => u.num && (c.s === u.num || c.s.startsWith(u.num + '.'))).sort((a, z) => z.num!.length - a.num!.length)[0];
+      const u = num || mie.filter(z => z.pagine && z.pagine[0] <= c.p && c.p <= z.pagine[1]).sort((a, z) => (a.pagine![1] - a.pagine![0]) - (z.pagine![1] - z.pagine![0]))[0];
+      let cit = c.t; for (let i = r.indexOf(c) + 1; cit.length < 40 && i < r.length && r[i].p === c.p; i++) cit += ' ' + r[i].t;   // riga corta: con le seguenti
+      return { voce, unita: u ? [u.uid] : [], pagina: c.p, citazione: cit.slice(0, 240), stato: 'trovata' as const };
+    });
+  }
   /** Programma → unità da tenere. Un argomento abbina un'unità se ne condivide almeno metà delle radici (o 2) con titolo,
    *  capitolo che la contiene e concetti chiave; un capitolo citato tiene tutte le sue voci. Il taglio si applica solo se
    *  l'abbinamento è credibile (≥ 1 unità tenuta e ≥ 30% degli argomenti trovati), altrimenti il piano resta completo. */
-  function abbinaProgramma(testo: string, unita: UnitaAI[]): EsitoProgramma {
+  function abbinaProgramma(testo: string, unita: UnitaAI[], pagine?: Record<string, string[]>): EsitoProgramma {
     const { argomenti, capitoli, esclusi } = argomentiProgramma(testo);
     const vuoto: EsitoProgramma = { applicato: false, argomenti: argomenti.length, tenute: unita.map(u => u.uid), escluse: [], nonTrovati: [] };
     if (!argomenti.length && !capitoli.length) return { ...vuoto, motivo: 'nessun argomento riconosciuto nel programma' };
+    // 157: con il testo delle pagine si tiene solo un'unità con una pagina-prova, e ogni voce dice dov'è (o che non c'è)
+    if (pagine && unita.some(u => u.fileId && pagine[u.fileId])) {
+      const voci = cercaPagine(vociFoglio(testo), unita, pagine), t = new Set(voci.flatMap(v => v.unita));
+      unita.forEach(u => { const c = parseInt(String(u.num || '').split('.')[0], 10); if (capitoli.includes(c) && /^\d/.test(String(u.num || ''))) t.add(u.uid); });
+      const nonTrovati = voci.filter(v => v.stato === 'assente').map(v => v.voce);
+      if (!t.size) return { ...vuoto, voci, nonTrovati, motivo: 'nessuna voce del programma trovata nelle pagine del libro: piano completo' };
+      return { applicato: true, argomenti: voci.length, tenute: unita.filter(u => t.has(u.uid)).map(u => u.uid), escluse: unita.filter(u => !t.has(u.uid)).map(u => u.titolo), nonTrovati, voci };
+    }
     const ru = unita.map(u => radici([u.titolo.replace(/\(introduzione\)/i, ''), u.sezione || '', ...(u.concettiChiave || [])].join(' ')));
     const tenute = new Set<string>(), trovati = new Set<string>(), via = new Set<string>();
     /** 05/12 (simulazione Psichiatria): radici «generiche» = presenti in più del 20% delle unità (es. «disturbo» in un manuale di psichiatria).
@@ -83,5 +179,5 @@ const ProgrammaPiano = (() => {
     return { applicato: true, argomenti: argomenti.length, tenute: unita.filter(u => tenute.has(u.uid)).map(u => u.uid),
       escluse: unita.filter(u => !tenute.has(u.uid)).map(u => u.titolo), nonTrovati };
   }
-  return { argomentiProgramma, abbinaProgramma };
+  return { argomentiProgramma, abbinaProgramma, vociFoglio };
 })();

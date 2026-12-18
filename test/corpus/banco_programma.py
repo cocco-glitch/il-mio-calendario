@@ -83,10 +83,12 @@ PIANO = """async ([foglio, materia]) => {
 # voce del foglio → frammenti con cui l'app la cerca (stima per il motore di oggi, che non dice quale voce ha abbinato a quale unità)
 FRAMMENTI = """(righe) => righe.map(r => ProgrammaPiano.argomentiProgramma('- ' + r).argomenti)"""
 
-CITAZIONI = """async (cit) => {   // [[pagina PDF, citazione]] → true se la citazione (≥ 20 caratteri) è nel testo della pagina
-  const norma = s => String(s || '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+CITAZIONI = """async (cit) => {   // [[pagina PDF, citazione]] → true se la citazione (≥ 12 lettere) è nel testo della pagina riletto dal PDF
+  // 157 fase 2: testo pulito della pagina (modo 'struttura': maiuscoletto riunito, finto grassetto senza doppioni) e chiave senza
+  // spazi né legature; prima il testo grezzo («D D ESTINO ESTINO») bocciava le citazioni giuste dei titoli
+  const norma = s => TestoPdf.chiave(s).replace(/ /g, '');
   const out = []; await TestoPdf.con(new Blob([await PdfCache.prendi('locale-' + window._libro.sha, undefined, 'v1', true)]), async pdf => {
-    for (const [p, c] of cit) { const t = norma(await TestoPdf.pagina(pdf, p)), q = norma(c); out.push(q.length >= 20 && t.includes(q)); } });
+    for (const [p, c] of cit) { const t = norma(await TestoPdf.pagina(pdf, p, 'struttura')), q = norma(c); out.push(q.length >= 12 && t.includes(q)); } });
   return out;
 }"""
 
@@ -159,7 +161,9 @@ def misura(b, r, frammenti, verifica):
         e = esito_voce[i]
         if v['attese'] and e['cit']:
             pag = int(e['cit']['pagina'])
-            dentro = any(unita[u]['pagine'] and unita[u]['pagine'][0] + r['sc'] <= pag <= unita[u]['pagine'][1] + r['sc'] for u in e['unita'])
+            # 157 fase 2: le unità del libro della Biblioteca hanno già le pagine del PDF (Biblioteca.leggiFonte → sintetico); prima qui si
+            # sommava lo scarto stampata→PDF una seconda volta e nessuna citazione poteva cadere dentro l'unità
+            dentro = any(unita[u]['pagine'] and unita[u]['pagine'][0] <= pag <= unita[u]['pagine'][1] for u in e['unita'])
             if dentro:
                 cit.append([pag, e['cit']['citazione']]); idx.append(i)
     ok_cit = sum(verifica(cit)) if cit else 0

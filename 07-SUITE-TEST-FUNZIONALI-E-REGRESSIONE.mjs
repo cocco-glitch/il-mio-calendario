@@ -1874,6 +1874,36 @@ t('A3: abbinamento programma → indice — taglia fuori programma, capitoli int
   vero(!d.applicato && d.tenute.length === u.length && /non abbinato/.test(d.motivo), 'abbinamento non credibile: tutto tenuto');
   eq(sandbox.ProgrammaPiano.abbinaProgramma('   ', u).applicato, false, 'programma vuoto');
 });
+t('157 fase 2: programma cercato nel testo delle pagine — voce → pagina, citazione, unità con prova, assenti dichiarate; EN e IT', () => {
+  const PP = sandbox.ProgrammaPiano, un = (uid, num, titolo, a) => ({ uid, num, titolo, prereq: [], densita: 1, minutiBase: 30, concettiChiave: [], fileId: 'f', pagine: [a, a] });
+  // EN, psicologia: termini solo nel testo, non nei titoli; titoli del foglio e istruzioni non sono voci; voce assente dal libro
+  const ue = [un('n', '3.1', 'Neurons', 1), un('s', '3.2', 'Sleep', 2), un('m', '3.3', 'Memory', 3), un('e', '3.4', 'Emotion', 4)];
+  const pe = ['## 3.1 Neurons\nNeurons communicate with each other.\nWhen the threshold is reached an action potential travels down the axon.',
+    '## 3.2 Sleep\nSleep has several stages.\nMost dreaming happens during REM sleep, when the body is still.',
+    '## 3.3 Memory\nMemory has three stages.\nThe serial position effect is the tendency to recall the first and last items of a list.',
+    '## 3.4 Emotion\nEmotions involve the body and the mind.\nFacial expressions of basic emotions are similar across cultures.'];
+  const fe = 'EXAM PROGRAM\n(topics in the order in which they must be studied)\n\n1. MEMORY\n- Serial position effect\n- Lucid dreaming induction techniques\n2. BRAIN\n- Action potential and threshold';
+  const e = PP.abbinaProgramma(fe, ue, { f: pe }), v = Object.fromEntries((e.voci || []).map(x => [x.voce, x]));
+  eq(Object.keys(v), ['Serial position effect', 'Lucid dreaming induction techniques', 'Action potential and threshold'], 'EN: solo le voci, non titoli né istruzioni');
+  eq([v['Serial position effect'].stato, v['Serial position effect'].pagina, v['Serial position effect'].unita], ['trovata', 3, ['m']], 'EN: termine trovato nel testo della pagina 3');
+  vero(pe[2].includes(v['Serial position effect'].citazione) && /serial position effect/i.test(v['Serial position effect'].citazione), 'EN: citazione presa parola per parola dalla pagina');
+  eq([v['Action potential and threshold'].pagina, v['Action potential and threshold'].unita], [1, ['n']], 'EN: pagina 1');
+  eq([v['Lucid dreaming induction techniques'].stato, v['Lucid dreaming induction techniques'].unita], ['assente', []], 'EN: voce assente dichiarata (una parola su quattro non basta)');
+  vero(e.applicato, 'EN: applicato'); eq(e.tenute, ['n', 'm'], 'EN: tenute solo le unità con una pagina-prova');
+  eq(e.nonTrovati, ['Lucid dreaming induction techniques'], 'EN: le assenti nel rapporto');
+  // IT, patologia e microbiologia: righe senza elenco puntato (ogni riga è una voce), legature perse nel PDF
+  const ui = [un('f', '10.1', 'Biologia della fagocitosi', 1), un('i', '10.2', 'Infiammazione acuta', 2), un('g', '11.1', 'Genetica batterica', 3)];
+  const pi = ['## 10.1 Biologia della fagocitosi\nI fagociti riconoscono le particelle opsonizzate.',
+    '## 10.2 Infiammazione acuta\nL’attivazione dell’infammasoma porta alla produzione di IL-1 attiva.\nLa fogosi ha cinque segni cardinali.',
+    '## 11.1 Genetica batterica\nL’operone lac è controllato dal repressore e dal lattosio.'];
+  const ei = PP.abbinaProgramma('Inflammasoma e produzione di IL-1\nOperone lac e repressore\nPrioni e malattie da prioni', ui, { f: pi }), w = Object.fromEntries(ei.voci.map(x => [x.voce, x]));
+  eq([w['Inflammasoma e produzione di IL-1'].pagina, w['Inflammasoma e produzione di IL-1'].unita], [2, ['i']], 'IT: legatura persa («infammasoma») ritrovata');
+  eq([w['Operone lac e repressore'].pagina, w['Operone lac e repressore'].unita], [3, ['g']], 'IT: termine solo nel testo');
+  eq(w['Prioni e malattie da prioni'].stato, 'assente', 'IT: assente');
+  eq(ei.tenute, ['i', 'g'], 'IT: tenute');
+  // senza testo delle pagine: vecchio abbinamento per titolo, nessuna voce
+  vero(!PP.abbinaProgramma(fe, ue).voci, 'senza pagine nessuna voce inventata');
+});
 t('A3 (simulazione studente 04/12): «Esclusi dal programma: …» toglie quelle unità invece di tenerle', () => {
   const r = sandbox.ProgrammaPiano.argomentiProgramma('Programma\nLegame ionico; legame covalente\nEsclusi dal programma: nucleo, elettroni (secondo modulo)\nNon fanno parte del programma: cap. 1');
   eq(r.esclusi, ['nucleo', 'elettroni (secondo modulo)'], 'esclusi letti a parte: ' + JSON.stringify(r.esclusi));
