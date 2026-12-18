@@ -8,6 +8,7 @@ la firma è il «quando» dell'anteprima sottolineato a evidenziatore. In Chromi
 5 tasto da 52 px che non copre l'ultima riga della vista;
 6 stile della mascotte in style.css (niente <style> iniettato dal chunk).
 """
+import re
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
 
@@ -66,6 +67,9 @@ with sync_playwright() as p:
         ok(st['colore'] == st['tenue'] and st['colore'] != st['accento'] and st['peso'] <= 500, t + '4 anteprima in testo tenue, senza grassetto (%s, %d)' % (st['colore'], st['peso']))
         ok(st['domani'] in st['quando'] and '15:00' in st['quando'], t + '4 il «quando» è un pezzo a sé (%s, domani = %s)' % (st['quando'], st['domani']))
         ok(st['sotto'].strip() not in ('none rgba(0, 0, 0, 0)', ''), t + '4 il «quando» è sottolineato a evidenziatore (%s)' % st['sotto'])
+        # 18/12 (109-3a, utente: la striscia gialla «oscura» l'orario): il segno parte sotto la linea di base, non copre le cifre
+        pc = [float(x) for x in re.findall(r'([\d.]+)%', st['sotto'])]
+        ok(pc and min(pc) >= 80, t + '4 il segno giallo sta sotto le lettere (dal %s%%)' % (min(pc) if pc else '?'))
         ok(pg.evaluate("document.documentElement.scrollWidth <= 360"), t + '360 px senza scorrimento laterale')
         ctx.close()
     ok(not pagina_err, 'nessun errore di pagina (%s)' % pagina_err[:2])

@@ -143,6 +143,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-18', 'Wind: nell’anteprima di un promemoria o di un evento il giallo sta sotto data e ora, non le copre più a metà.', ['mascotte']],
     ['2026-12-18', 'Ascolta: la velocità della voce si sceglie anche in quiz e flashcard (tieni premuto 🔊) e in Altro › Aspetto; acceso, il 🔊 la mostra.', ['ascolta']],
     ['2026-12-18', 'Crea piano da un libro della Biblioteca, anche senza programma: lezione e quiz di una sezione arrivano fino alla pagina dove finisce.', ['paiavanzate']],
     ['2026-12-18', 'Crea piano col programma: una sezione che finisce a metà pagina tiene anche quella pagina, e trova le voci scritte col trattino o con «e» tra due argomenti.', ['paifile']],

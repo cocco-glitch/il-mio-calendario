@@ -1832,7 +1832,7 @@ html.con-mascotte .rapido-box { display: none; }
 .masc-riga { display: flex; gap: 8px; align-items: center; } .masc-riga > * { height: 44px; min-height: 0; box-sizing: border-box; flex: none; } .masc-riga input { flex: 1; min-width: 0; }
 .masc-riga .btn { padding-block: 0; } .masc-riga [aria-pressed=true] { background: var(--accento); color: var(--su-accento); }
 .rapido-anteprima.masc-anteprima { color: var(--tenue); font-weight: 400; font-size: var(--t-1); font-variant-numeric: tabular-nums; }
-.masc-quando { color: var(--testo); background: linear-gradient(transparent 58%, var(--evid-segno, var(--evid)) 58%); padding: 0 2px; }
+.masc-quando { color: var(--testo); background: linear-gradient(transparent 84%, var(--evid-segno, var(--evid)) 84%); padding: 0 2px; }   /* 18/12 (109-3a): il segno sta sotto la linea di base: la fascia dal 58% copriva metà di data e ora (in scuro illeggibile) */
 .masc-azione { border: 1px solid var(--accento); border-radius: var(--r-m); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .masc-num label { flex: 1; min-width: 0; } .masc-num input { width: 100%; }
 /* 15/12 «A lezione con Wind» L1: una schermata per concetto (direzione unslop confermata: scrivania d'esame, firma linguetta «p. N»).
