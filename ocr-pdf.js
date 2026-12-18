@@ -52,6 +52,7 @@ const OcrPdf = (() => {
             throw new Error('motore OCR rifiutato: il file scaricato non supera il controllo di integrità');
         return URL.createObjectURL(new Blob([byte], { type: 'text/javascript' }));
     }
+    const FOTO_MIN = 45;
     async function conMotore(fn) {
         await carica();
         const wp = await workerVerificato();
@@ -80,7 +81,7 @@ const OcrPdf = (() => {
                     if (typeof p.cleanup === 'function')
                         p.cleanup();
                 }
-            });
+            }, async (img) => { const d = (await w.recognize(img)).data; return d.confidence >= FOTO_MIN ? d.text || '' : ''; });
         }
         finally {
             await w.terminate().catch(() => undefined);
@@ -98,5 +99,7 @@ const OcrPdf = (() => {
     }, t => Pianificatore.righeIndice(t).filter(v => v.pagina != null).length >= 3));
     const pagina = (pdf, n) => conMotore(leggi => leggi(pdf, n));
     const con = (fn) => conMotore(fn);
-    return { indice, leggiIndice, pagina, con, LINGUE };
+    const foto = (img) => conMotore(async (_l, f) => { const t = []; for (const x of img)
+        t.push(await f(x)); return t; });
+    return { indice, leggiIndice, pagina, con, foto, LINGUE };
 })();

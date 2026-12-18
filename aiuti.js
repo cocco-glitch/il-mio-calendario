@@ -6,7 +6,7 @@ const Aiuti = (() => {
         { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere la lezione. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande.' },
         { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per flashcard, errori o simulazione.' },
         { id: 'oggipiega', dove: ['oggi'], sel: '.og-piega > summary', testo: 'Sotto «Adesso» tocca i titoli per aprire i riquadri. In alto trovi esami, ripassi e studio.' },
-        { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz.' },
+        { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz. Se il piano è nato dal gradino 2 in su, solo lezione e quiz.' },
         { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'In alto trovi giorni di fila, minuti degli ultimi 7 giorni e schede fatte. Tocca i titoli per i dettagli.' },
         { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» riprende il PDF. Nel ⋯ trovi indice, ricerca e OCR. Per le figure in Claude apri il PDF nella PWA con Drive collegato.' },
         { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: i quiz e i piani lo trovano già pronto.' },
@@ -49,6 +49,10 @@ const Aiuti = (() => {
         { id: 'chiaviai', dove: [], sel: '[data-guida-chiavi] > summary', scorri: true, testo: 'Qui sotto c\'è la riga della chiave Claude: «Incolla chiave», «Salva» e «Prova», come in Altro › Studio e AI. Le chiavi gratuite sono nella riga «Chiavi gratuite», chiusa.' },
         { id: 'evaltri', dove: [], sel: '.ev-altri > summary', testo: 'Ripetizione, luogo, avvisi, checklist, note e allegati sono in questa riga: toccala per aprirli.' },
         { id: 'restringi', dove: [], sel: '.studia-restringi > summary', testo: 'Materia, step, concetto e metodi sono piegati in «Restringi»: aprilo per studiare solo una parte. Senza scelte la sessione attinge a tutto il piano.' },
+        { id: 'paigradini', dove: [], sel: '.pai-gradino.consigliato', testo: 'Le ore non bastano: scegli un gradino. Ognuno toglie qualcosa in più (mappe e carte, ripassi, le unità meno importanti) e dice quante ore servono e quante ne hai. Il consigliato è il primo che ci sta. Lo stesso in Ricalcola e in «Ore e livello»; dal ⋯ del piano «Gradino N» lo cambia.' },
+        { id: 'paimaterie', dove: [], sel: '.pai-piu', testo: 'Più materie con lo stesso esame: «Aggiungi un’altra materia». Ognuna ha libro e programma suoi; le ore al giorno si dividono secondo quanto serve a ciascuna. Nasce un piano per materia.' },
+        { id: 'paifile', dove: [], sel: '.pai-file-barra .btn', testo: '«Aggiungi file» legge il programma d’esame da PDF, foto, testo o Word, anche più file insieme, sul telefono. Ogni file è una sezione che puoi togliere. Il 📎 degli Appunti legge anche Word e il testo delle foto.' },
+        { id: 'paibozza', dove: [], sel: '.pai-bozza', testo: 'Crea piano si salva da solo mentre scrivi: se l’app si chiude, riaprilo e tocca «Riprendi». «Ricomincia» butta la bozza.' },
         { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI sono piegati qui, con i valori di sempre. Tocca la riga per aprirli. «4 · Personalizzata»: le ore le scegli tu, anche oltre 7.' },
         { id: 'apmodello', dove: [], sel: '.appunto-modelli > summary', testo: 'Il modello della pagina si sceglie in questa riga: Lezione, Cornell, Esercizio, Formula, Definizione e altri. Toccala per aprirla.' },
         { id: 'altreopzioni', dove: [], sel: '.centro-altre > summary, .cq-quantita > summary', testo: 'Le opzioni usate meno spesso sono piegate qui, con i valori di sempre. Tocca la riga per aprirle.' },
@@ -127,6 +131,8 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-17', 'Anche in «Ore e livello» scegli un gradino; dal ⋯ del piano «Gradino N» dice cosa è tolto e lo cambia. Il 📎 degli Appunti legge il testo delle foto.', ['paigradini', 'paifile', 'pianoazioni']],
+        ['2026-12-17', 'Crea piano: più materie con lo stesso esame, programma da PDF, foto, testo o Word, bozza che si riprende; se le ore non bastano scegli un gradino (anche in Ricalcola). Il 📎 degli Appunti legge Word.', ['paigradini', 'paimaterie', 'paifile', 'paibozza', 'pianoazioni']],
         ['2026-12-17', 'Le figure del libro arrivano ritagliate (nella lezione dopo il paragrafo che le cita, nei quiz e a Wind): un tocco le apre grandi, con lo zoom a due dita.', ['lezione', 'quizfoto']],
         ['2026-12-17', 'Ascolta: la voce scelta vale per ogni riga, anche in Claude con le sue voci; la lezione fatta in Claude riparte dal ⋯ del piano.', ['ascolta', 'pianoazioni']],
         ['2026-12-17', '«Prepara la giornata» di un piano nato dall’indice fa i quiz dalle pagine giuste del libro; la voce del piano dice il nome del libro.', ['giornatascelta', 'pianoazioni']],
@@ -137,23 +143,9 @@ const Aiuti = (() => {
         ['2026-12-17', '«Lezione con Wind» dal ⋯ di una voce del piano trova il PDF in Biblioteca anche se il piano lo conosce con un altro id o solo per nome.', ['pianoazioni']],
         ['2026-12-17', 'Le domande giuste ma con un indizio (la risposta copiata dal libro o la più lunga) non finiscono più tra «da rivedere»: il revisore le riscrive e diventano pronte.', ['giornata']],
         ['2026-12-17', 'Con Claude un argomento della coda non si ferma dopo pochi tentativi a vuoto: continua finché le sue pagine danno domande.', ['giornata']],
-        ['2026-12-17', 'In Claude «Prepara la giornata» lavora su 2 argomenti insieme e i minuti che restano vengono dal ritmo vero delle domande pronte.', ['giornata']],
         ['2026-12-17', '«Prepara per Claude» anche tenendo premuto un libro e da «Scarica i PDF del libro» in Studio; «I miei dati» elenca i libri da preparare.', ['bibclaude', 'lungolibro']],
-        ['2026-12-17', 'In Biblioteca, nella pagina del libro: «Prepara per Claude» e la scritta «Pronto per Claude».', ['bibclaude']],
-        ['2026-12-17', 'In Claude «Prepara la giornata» ritrova il libro anche se il piano è nato da un PDF caricato su un altro dispositivo.', ['giornata']],
         ['2026-12-17', 'Su iPad, tornando all’app dopo averla lasciata, niente più «database connection is closing»: salvataggi, coda, immagini e audio ripartono da soli.', ['copie']],
-        ['2026-12-17', 'In Claude anche «Ripara errori» dell’indice, il Centro e il 📎 «pagine di un libro» leggono i PDF grandi dal testo salvato.', ['bibripara', 'crea']],
-        ['2026-12-17', 'In Claude «Prepara la giornata», Crea, quiz del piano e «Misura pagine»: il tuo piano Claude, senza chiave, e i PDF grandi.', ['giornata', 'crea']],
-        ['2026-12-17', 'Crea piano usa l’indice della Biblioteca; Mese: titoli con «…».', ['paiavanzate']],
-        ['2026-12-17', 'I miei dati: «Copie automatiche», una al giorno anche senza Drive.', ['copie']],
-        ['2026-12-17', 'Piano: ogni voce propone il suo passo (prova a freddo anche in Adesso, mappa, carte, quiz).', ['pianoazioni']],
-        ['2026-12-17', 'Studio: schede ed esami in Altro; Gestisci elimina i piani iniziali.', ['step', 'pianoaltro']],
-        ['2026-12-16', 'Lancia Wind sui bordi; 5 voci offline per la lezione in Altro › Aspetto.', ['mascotte', 'ascolta']],
-        ['2026-12-16', 'Ciò che fai in Claude arriva nell\'app; lezioni salvate senza PDF.', ['lezione']],
-        ['2026-12-16', 'Quiz: dopo la risposta la pagina citata; toccala per il Libro.', ['quizfoto']],
-        ['2026-12-16', 'In Claude i PDF grandi si aprono interi; Wind vede le figure.', ['bibleggi', 'mascotte']],
         ['2026-12-16', 'Con 🔊 Wind legge lezione, quiz e flashcard.', ['ascolta', 'lezione']],
-        ['2026-12-16', '«Prepara la giornata» (Piano, libro, Crea) unisce quiz e flashcard.', ['giornata', 'giornatascelta', 'pianoaltro']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {

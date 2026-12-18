@@ -268,6 +268,51 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accento); 
 .adesso-testa { margin-bottom: 4px; }
 .pai-avanzate { margin: 8px 0; }
 .pai-avanzate > summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
+/* 156 (17/12) redesign «Crea piano», direzione del 13/12: un blocco per materia, giorni su una riga, scala dei gradini (il momento).
+   Solo token, passo di 4 px; la barra cresce con transform, mai con la larghezza. */
+.pai-materia { padding: 0 0 12px; margin-bottom: 12px; border-bottom: 1px solid var(--linea); }
+.pai-materia-testa { display: flex; align-items: center; gap: 8px; } .pai-materia-testa .riga { flex: 1; min-width: 0; }
+.pai-togli { display: none; } .pai-piu-materie .pai-togli { display: inline-flex; }
+.pai-libro { padding: 8px 0; } .pai-libro-eti { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.pai-libro-campo { display: flex; align-items: center; gap: 8px; } .pai-libro-campo select { flex: 1; min-width: 0; }
+.pai-file-barra .btn, .pai-piu, .pai-materia .bottoni .btn { display: inline-flex; align-items: center; gap: 8px; }
+.pai-pagine { flex: none; } .pai-ico { flex: none; min-width: 44px; padding: 0 12px; }
+.pai-blk-indice > summary, .pai-rimedi > summary { cursor: pointer; padding: 8px 0; color: var(--tenue); font-size: var(--t-1); }
+.pai-file-barra { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: var(--t-1); }
+.pai-file { list-style: none; margin: 4px 0 0; padding: 0; font-size: var(--t-1); }
+.pai-file li { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.pai-file-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pai-file-errore { color: var(--sem-rosso); }
+.pai-piu { margin: 0 0 8px; }
+.riga.pai-riga-data { align-items: flex-start; padding: 8px 0; } .pai-riga-data > .riga-eti { padding-top: 10px; }
+.pai-data { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.pai-quando, .pai-nota-ore, .pai-g-ore { font-size: var(--t-1); font-variant-numeric: tabular-nums; }
+.pai-giorni-riga { padding: 8px 0; }
+.pai-giorni { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
+.pai-giorni label { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: var(--r-s);
+  background: var(--sup2); color: var(--tenue); font-size: var(--t-1); font-weight: 500; transition: background-color var(--mv-breve) var(--curva), color var(--mv-breve) var(--curva); }
+.pai-giorni input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pai-giorni label:has(input:checked) { background: var(--accento); color: var(--su-accento); }
+.pai-giorni label:has(input:focus-visible) { outline: 2px solid var(--accento); outline-offset: 2px; }
+.pai-bozza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; margin-bottom: 12px;
+  border-radius: var(--r-m); background: var(--sup); box-shadow: var(--ombra); font-size: var(--t-1); }
+.pai-piede { margin-top: 12px; }
+.pai-scala h3 { margin: 16px 0 4px; font-family: var(--font-tit); font-size: var(--t-3); font-weight: 500; }
+.pai-gradini { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pai-gradino { display: flex; gap: 12px; width: 100%; padding: 12px 16px; border: 0; border-radius: var(--r-m); background: var(--sup); box-shadow: var(--ombra);
+  color: var(--testo); font: inherit; text-align: left; cursor: pointer; }
+.pai-gradino:active { transform: scale(.99); } .pai-gradino:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
+.pai-gradino.consigliato { box-shadow: 0 0 0 2px var(--accento); }
+.pai-g-num { flex: none; width: 24px; color: var(--tenue); font-family: var(--font-tit); font-size: var(--t-3); font-variant-numeric: tabular-nums slashed-zero; }
+.pai-g-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.pai-g-testa { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .pai-g-testa b { font-weight: 500; }
+.pai-g-stato { flex: none; color: var(--tenue); font-size: var(--t-1); }
+.pai-gradino[data-stato="critico"] .pai-g-stato { color: var(--sem-rosso); } .consigliato .pai-g-stato { color: var(--accento-testo); font-weight: 500; }
+.pai-g-barra { position: relative; height: 8px; overflow: hidden; border-radius: var(--r-xs); background: var(--sup2); }
+.pai-g-barra i { position: absolute; inset: 0; background: var(--muto); transform-origin: left; transition: transform var(--mv-medio) var(--curva); }
+.consigliato .pai-g-barra i { background: var(--accento); }
+.pai-g-ore, .pai-g-tolto { color: var(--tenue); } .pai-g-tolto { font-size: var(--t-1); }
+.pai-rimedi .btn { width: 100%; margin-top: 8px; text-align: left; }
+@media (prefers-reduced-motion: reduce) { .pai-g-barra i, .pai-giorni label { transition: none; } .pai-gradino:active { transform: none; } }
 
 .agenda { display: flex; flex-direction: column; gap: 10px; padding-bottom: 96px; }
 .agenda-giorno { display: flex; gap: 12px; background: var(--sup); border-radius: var(--raggio); padding: 10px 12px; box-shadow: var(--ombra); }
@@ -333,6 +378,15 @@ h2.foglio-titolo { font-size: inherit; margin: 0; }
 .dialogo { background: var(--sup); border-radius: var(--r-l); padding: 18px; width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 8px; }
 .dialogo-titolo { font-size: 18px; font-weight: 600; text-align: center; }
 .dialogo-testo { color: var(--tenue); text-align: center; margin-bottom: 6px; white-space: pre-line; }
+/* 156: scelte con spiegazione (chiedi con `sotto`): righe con icona, titolo e una riga; accento solo sulla consigliata */
+.dialogo-voce { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px; text-align: left; border-radius: var(--r-m); background: var(--sup2); color: var(--testo); }
+.dialogo-voce > .ico { flex: none; color: var(--tenue); }
+.dialogo-voce .voce-corpo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dialogo-voce .voce-sotto { color: var(--tenue); font-size: var(--t-1); }
+.dialogo-voce.consigliata { background: color-mix(in srgb, var(--accento) 14%, var(--sup)); }
+.dialogo-voce.consigliata > .ico { color: var(--accento-testo); }
+.dialogo-voce:active { transform: scale(.985); }
+@media (prefers-reduced-motion: reduce) { .dialogo-voce:active { transform: none; } }
 
 /* v0.58.5: avvisi SEMPRE in basso, sopra la barra (a sinistra del + flottante) e sopra il timer: mai sopra Cerca, + o Annulla/Salva */
 #avvisi { position: fixed; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px); left: 10px; right: 84px; z-index: var(--z-avvisi); display: flex; flex-direction: column-reverse; gap: 6px; align-items: center; pointer-events: none; }
@@ -1401,7 +1455,7 @@ summary, input[type=range] { min-height: 24px; }
 .prof-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .prof-chip { min-height: 44px; padding: 8px 12px; border-radius: var(--r-l); background: color-mix(in srgb, var(--accento) 12%, var(--sup)); border: 1px solid color-mix(in srgb, var(--accento) 35%, transparent); font-weight: 600; text-align: left; }
 .prof-effetti { background: var(--sup2); border-radius: var(--r-m); padding: 10px 12px; font-size: 14px; } .prof-effetti ul { margin: 6px 0 0; padding-left: 18px; } .prof-effetti li + li { margin-top: 4px; }
-.prof-riga { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; padding: 4px 0; } .prof-riga-testo { min-width: 0; }
+.prof-riga { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; padding: 4px 0; } .prof-riga-testo { min-width: 0; } .prof-riga .btn-testo { flex: none; white-space: nowrap; }   /* 156: «Compila ora» non va a capo */
 @media (prefers-reduced-motion: reduce) { .prof-domanda { animation: none; } .prof-punti span { transition: none; } }
 /* K-14 (09/12): stampa. Fondo bianco e testo nero dai token (vale anche per il tema scuro: :not(#_) vince sui temi),
    via barre, pulsanti flottanti, avvisi e campo rapido; le pagine e la griglia escono intere invece del solo pezzo visibile. */
@@ -1462,7 +1516,9 @@ button.mc-nodo { width: 100%; border-top: 0; border-right: 0; border-bottom: 0; 
    giorni passati in una riga, righe con l'urgenza in testa e le pagine in linguetta (la firma). Solo token, 4 px di passo. */
 .piano-testa { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .piano-testa .piano-nome { flex: 1; min-width: 0; margin: 0; font-size: var(--t-3); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.piano-testa .tendina-btn.piano-nome { flex: 0 1 auto; display: flex; align-items: center; gap: 6px; white-space: normal; text-align: left; overflow-wrap: anywhere; height: auto; min-height: 44px; padding: 4px 12px; margin-right: auto; font-size: var(--t-2); }
+.piano-testa .tendina-btn.piano-nome { flex: 0 1 auto; display: flex; align-items: center; gap: 6px; white-space: nowrap; text-align: left; min-width: 0; height: 44px; padding: 0 12px; margin-right: auto; font-size: var(--t-2); }
+.piano-nome-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .piano-nome-quando { flex: none; color: var(--tenue); font-weight: 400; font-size: var(--t-1); }
+.piano-testa h2.piano-nome { display: flex; align-items: baseline; gap: 8px; }
 .piano-testa > .tendina-btn:last-child { min-width: 44px; height: 44px; }
 .piano-righello { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px 4px; background: var(--sup); border-radius: var(--raggio); box-shadow: var(--ombra); }
 .piano-righello .righello { margin-top: 4px; }
@@ -1685,8 +1741,9 @@ dialog.tour::backdrop { background: color-mix(in srgb, var(--testo) 46%, transpa
 .tour-mazzo .fronte { animation: tour-gira var(--mv-medio) ease-in-out calc(var(--mv-istante) * 13.5) both; }
 .tour-mazzo .retro { animation: tour-gira var(--mv-medio) ease-in-out calc(var(--mv-istante) * 13.5) reverse both; }
 .tour-mazzo .retro .tour-azione { animation-delay: 1.76s; }
-.dialogo > div:not(.tour-azione) { padding: 10px; border-radius: var(--r-m); background: var(--sup2); margin-left: 18px; animation: tour-alza var(--mv-esito) var(--curva) calc(var(--mv-istante) * 4.5) backwards; }
-.dialogo > div:nth-child(3) { margin: 0 18px 0 0; background: var(--carta-tour); animation-delay: .95s; }
+/* 156: solo il dialogo del tour (prima .dialogo > div colorava titolo e testo di ogni chiedi()) */
+.tour-foglio.dialogo > div:not(.tour-azione) { padding: 10px; border-radius: var(--r-m); background: var(--sup2); margin-left: 18px; animation: tour-alza var(--mv-esito) var(--curva) calc(var(--mv-istante) * 4.5) backwards; }
+.tour-foglio.dialogo > div:nth-child(3) { margin: 0 18px 0 0; background: var(--carta-tour); animation-delay: .95s; }
 .tour-punti { display: flex; justify-content: center; margin-bottom: 12px; }
 .tour-punti button { width: 44px; height: 44px; display: grid; place-items: center; }
 .tour-punti button::before { content: ''; background: var(--muto); width: 8px; height: 8px; border-radius: var(--r-pillola); opacity: .5; }

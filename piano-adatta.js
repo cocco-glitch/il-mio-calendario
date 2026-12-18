@@ -57,19 +57,19 @@ const AdattaPiano = (() => {
                 if (v.isRipassoFSRS && g.data >= oggiV && g.data < oggi)
                     s.fatti[v.uid + '~' + (/R\d+$/.exec(v.k) || [''])[0]] = { data: g.data, quota: 1 };
         const v = vb.livelloIntensita ? { ...vb, profiloBio: PianiAI.profiloSalvato() || vb.profiloBio, livelloIntensita: v0 ? vb.livelloIntensita : Pianificatore.livelloEffettivo(p, oggi) } : vb;
-        const unita = (p.unita || []).map(u => ({ ...u, minutiBase: Math.round(u.minutiBase * s.ritmo) }));
+        const tutte = (p.unita || []).concat(p.unitaFuori || []), unita = tutte.map(u => ({ ...u, minutiBase: Math.round(u.minutiBase * s.ritmo) }));
         const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita, pid: p.id, titolo: p.titolo }), fatti: s.fatti, rev, ...(dlo ? { oggi, adesso: undefined } : {}) });
         if (dl && !dl.vivo())
             return false;
         const gm = oggi.slice(8, 10) + '/' + oggi.slice(5, 7);
-        if (!r.piano) {
-            avviso((dlo ? '🛌 Servirebbe un de-load di 48 h, ma dal ' + gm + ' il piano non regge: niente de-load. ' : '⛔ Da oggi il piano è critico: ') + r.fatt.rimedi.map(x => x.testo).join(' · '), 12000, undefined, v0 ? undefined : [{ testo: '⚙ Ore e livello', fn: () => modifica(p) }]);
-            return false;
-        }
+        if (!r.piano)
+            return caricaChunk('piano-crea.js', () => typeof PianoCrea !== 'undefined').then(() => PianoCrea.critico(r, dlo ? gm : '', g => { vb.gradino = g; return ricalcola(p, v0); }, v0 ? undefined : () => modifica(p)));
         const n = r.piano;
-        n.unita = p.unita;
+        n.unita = n.gradino ? tutte.filter(u => n.unita.some(x => x.uid === u.uid)) : p.unita;
         n.rev = rev;
-        n.vincoliAI = v === vb ? vb : { ...vb, profiloBio: v.profiloBio };
+        if (n.unitaFuori)
+            n.unitaFuori = tutte.filter(u => !n.unita.includes(u));
+        n.vincoliAI = { ...vb, profiloBio: v.profiloBio, taglio: n.vincoliAI.taglio };
         if (s.ritmo !== 1)
             n.ritmo = s.ritmo;
         conAvvisi(n);
@@ -154,7 +154,7 @@ const AdattaPiano = (() => {
         ore.oninput = allinea;
         liv.onchange = () => { ore.max = pers() ? '14' : '10'; const c = configPer(+liv.value, parseFloat(ore.value)).oreRealiMax; if ((parseFloat(ore.value) || 0) > c)
             ore.value = String(c); nota.textContent = ''; allinea(); };
-        const giorni = [1, 2, 3, 4, 5, 6, 0].map(g => { const c = h('input', { type: 'checkbox', checked: v0.finestreSettimanali.some(f => f.giornoSettimana === g) }); c._g = g; return c; });
+        const giorni = [1, 2, 3, 4, 5, 6, 0].map(g => h('input', { type: 'checkbox', value: g, checked: v0.finestreSettimanali.some(f => f.giornoSettimana === g) }));
         const da = h('input', { type: 'time', value: f0.oraInizio, 'aria-label': 'Dalle' }), a = h('input', { type: 'time', value: f0.oraFine, 'aria-label': 'Alle' });
         const data = h('input', { type: 'date', value: v0.dataTarget, min: ymd(new Date()), 'aria-label': 'Data obiettivo' });
         const sera = PianiAI.sceltaSera(a, !!v0.limiteSera);
@@ -167,7 +167,7 @@ const AdattaPiano = (() => {
         disegnaProf();
         allinea();
         const sh = foglio({ titolo: '⚙ Ore e livello', etichettaSalva: 'Ricalcola',
-            corpo: h('div.modulo', null, h('div.gruppo', null, riga('Ore max/giorno', ore), riga('Intensità', liv), nota, rigaProf), h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[c._g])))), riga('Dalle', da), riga('Alle', a), sera.el, riga('Data obiettivo', data)), h('div.tenue.piccolo', null, 'Si ripianifica da oggi solo ciò che manca; le voci già fatte restano dove sono.')),
+            corpo: h('div.modulo', null, h('div.gruppo', null, riga('Ore max/giorno', ore), riga('Intensità', liv), nota, rigaProf), h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[+c.value])))), riga('Dalle', da), riga('Alle', a), sera.el, riga('Data obiettivo', data)), h('div.tenue.piccolo', null, 'Si ripianifica da oggi solo ciò che manca; le voci già fatte restano dove sono.')),
             salva: () => {
                 if (inCorso)
                     return false;
@@ -181,7 +181,7 @@ const AdattaPiano = (() => {
                 if (oreN > cap)
                     avviso('🛡 Ore ridotte a ' + cap + ' h: tetto del livello ' + gr.livello + '. Per tenerle scegli «4 · Personalizzata». ' + gr.avvisi.join(' '), 8000);
                 const v = { ...v0, maxOreGiorno: Math.min(oreN, cap), livelloIntensita: gr.livello, personalizzata: ps || undefined, dataTarget: data.value,
-                    finestreSettimanali: g.map(c => ({ giornoSettimana: c._g, oraInizio: da.value || '15:00', oraFine: a.value || '19:00' })), limiteSera: sera.limite() };
+                    finestreSettimanali: g.map(c => ({ giornoSettimana: +c.value, oraInizio: da.value || '15:00', oraFine: a.value || '19:00' })), limiteSera: sera.limite() };
                 inCorso = true;
                 void ricalcola(p, v).then(ok => { if (ok)
                     sh.chiudi(); }).finally(() => { inCorso = false; });
