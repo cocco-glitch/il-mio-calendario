@@ -8,9 +8,11 @@
 //   'spazi' → str unite da uno spazio            (Centro, coda quiz, piani AI, pagine scelte in Creaquiz)
 //   'eol'   → str + a capo dove pdf.js segna EOL (misura del master prompt, appunti da PDF, ricerca in Creaquiz)
 //   'righe' → righe ricostruite dalla coordinata y (indice del programma nel wizard)
+//   'struttura' → 157: righe come 'righe', senza i doppioni dei finti grassetti, parole unite se i pezzi si toccano,
+//                 titoli del corpo (carattere più grande del testo della pagina) segnati «## »: per cercare nelle pagine
 
-type ModoTestoPdf = 'spazi' | 'eol' | 'righe';
-interface ElementoTestoPdf { str?: string; hasEOL?: boolean; transform?: number[]; type?: string; id?: string; }
+type ModoTestoPdf = 'spazi' | 'eol' | 'righe' | 'struttura';
+interface ElementoTestoPdf { str?: string; hasEOL?: boolean; transform?: number[]; type?: string; id?: string; width?: number; }
 interface PaginaTestoPdf {
   getTextContent(opzioni?: { includeMarkedContent: true }): Promise<{ items: ElementoTestoPdf[] }>;
   cleanup?: () => unknown;
@@ -28,10 +30,46 @@ const TestoPdf = (() => {
     if (r) out.push(r);
     return out;
   }
+  /**
+   * 157: righe «pulite» per cercare nelle pagine, con i titoli del corpo. Regole sulla forma di qualsiasi PDF:
+   * - finto grassetto: lo stesso pezzo ristampato quasi nello stesso punto (entro 3 punti) si legge una volta;
+   * - due pezzi che si toccano (spazio < 15% del carattere) sono la stessa parola («D» + «ESTINO» in maiuscoletto);
+   * - titolo: riga corta (≤ 90 caratteri, con lettere, non finisce con il punto) con il carattere ≥ 1,15 volte quello del testo
+   *   (mediana pesata sui caratteri della pagina), oppure che comincia con un numero di paragrafo a più livelli («10.1.8. Destino»).
+   */
+  function struttura(items: ElementoTestoPdf[]): string {
+    const dim = (it: ElementoTestoPdf) => it.transform ? Math.hypot(it.transform[2], it.transform[3]) || Math.abs(it.transform[0]) : 0;
+    const visti: ElementoTestoPdf[] = [], buoni: ElementoTestoPdf[] = [];
+    for (const it of items) {
+      const s = it.str || '', t = it.transform;
+      if (!s.trim()) { if (s) buoni.push(it); continue; }
+      if (t && visti.some(v => v.str === s && Math.abs(v.transform![4] - t[4]) < 3 && Math.abs(v.transform![5] - t[5]) < 3)) continue;
+      if (t) { visti.push(it); if (visti.length > 8) visti.shift(); }
+      buoni.push(it);
+    }
+    const pesi: [number, number][] = buoni.filter(x => (x.str || '').trim()).map(x => [dim(x), (x.str || '').trim().length]);
+    pesi.sort((a, b) => a[0] - b[0]);
+    const tot = pesi.reduce((a, x) => a + x[1], 0); let acc = 0, corpo = 0;
+    for (const [d, n] of pesi) { acc += n; if (acc * 2 >= tot) { corpo = d; break; } }
+    const out: string[] = []; let y: number | null = null, r = '', max = 0, prima: ElementoTestoPdf | null = null;
+    const chiudi = () => { const x = r.replace(/\s+/g, ' ').trim(); if (x) out.push(x.length <= 90 && /\p{L}/u.test(x) && !/[.;:,]$/.test(x) && (corpo && max >= corpo * 1.15 || /^\d{1,2}(\.\d{1,2}){1,3}\.?\s+\p{Lu}/u.test(x)) ? '## ' + x : x); r = ''; max = 0; prima = null; };
+    for (const it of buoni) {
+      const t = it.transform, yy = Math.round(t ? t[5] : 0), s = it.str || '';
+      if (y !== null && Math.abs(yy - y) > 2) chiudi();
+      const p: ElementoTestoPdf | null = prima, tp = p && p.transform;
+      const tocca = !!(tp && t && p!.width != null && t[4] - (tp[4] + p!.width) < 0.15 * (dim(it) || 1) && t[4] >= tp[4]);
+      r += r && !tocca && !r.endsWith(' ') && !s.startsWith(' ') ? ' ' + s : s;
+      if (s.trim()) { max = Math.max(max, dim(it)); prima = it; }
+      y = yy;
+    }
+    chiudi();
+    return out.join('\n');
+  }
   /** Testo di una pagina nel formato richiesto (funzione pura, testata in Node). */
   function formatta(items: ElementoTestoPdf[], modo: ModoTestoPdf = 'spazi'): string {
     if (modo === 'eol') return items.map(x => (x.str || '') + (x.hasEOL ? '\n' : ' ')).join('');
     if (modo === 'righe') return righe(items).join('\n');
+    if (modo === 'struttura') return struttura(items);
     return items.map(x => x.str || '').join(' ');
   }
   /** Apre un PDF (Blob, File, ArrayBuffer o byte) con pdf.js, sempre senza eval. `o` al posto dei byte: lettura a intervalli
@@ -94,5 +132,13 @@ const TestoPdf = (() => {
   }
   /** 17/12: testo 'eol' (salvato su Drive) → 'spazi' esatto: ogni elemento ha dopo di sé uno spazio o un a capo, 'spazi' li unisce con uno spazio. */
   const spaziDaEol = (t: string): string => t.replace(/\n/g, ' ').slice(0, -1);
-  return { apri, chiudi, con, elementi, contenuto, pagina, formatta, righe, tutte, daCache, inCache, CACHE, spaziDaEol };
+  /** 157: chiave di confronto tra il testo del PDF e una frase scritta a mano (voce di un programma, titolo, citazione).
+   * Minuscole senza accenti; parole spezzate a fine riga riunite («infiam-\nmazione»); legature tipografiche ricondotte
+   * a una sola «f» su entrambi i lati, perché molti PDF perdono la seconda lettera (fi, fl, ff, ffi, ffl: «inflammasoma» →
+   * «infammasoma», «office» → «ofce»); tutto ciò che non è lettera o cifra diventa uno spazio. Vale per ogni lingua latina. */
+  function chiave(s: string): string {
+    return String(s || '').replace(/[\uFB00-\uFB04]/g, 'f').replace(/(\p{L})[-\u00AD]\s*\n\s*(\p{Ll})/gu, '$1$2').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/f+[il]?/g, 'f').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  }
+  return { apri, chiudi, con, elementi, contenuto, pagina, formatta, righe, struttura, chiave, tutte, daCache, inCache, CACHE, spaziDaEol };
 })();

@@ -156,6 +156,31 @@ const VECCHIO = {
   eol: it => it.map(x => (x.str || '') + (x.hasEOL ? '\n' : ' ')).join(''),
   righe: it => { const righe = []; let y = null, r = ''; for (const x of it) { const yy = Math.round(x.transform ? x.transform[5] : 0); if (y !== null && Math.abs(yy - y) > 2) { righe.push(r); r = ''; } r += (r && !r.endsWith(' ') ? ' ' : '') + x.str; y = yy; } if (r) righe.push(r); return righe.join('\n'); },
 };
+t('TestoPdf «struttura» (157): finti grassetti, maiuscoletto unito, titoli del corpo; IT ed EN', () => {
+  const it = (str, x, y, h = 10, width) => ({ str, transform: [h, 0, 0, h, x, y], ...(width != null ? { width } : {}) });
+  const corpo = (y, s) => it(s, 50, y, 10, s.length * 5);
+  // IT: titolo numerato in maiuscoletto ristampato due volte (finto grassetto), corpo, testatina
+  const ita = [it('10.1.8.', 50, 700, 10, 30), it('10.1.8.', 50.4, 700, 10, 30), it('D', 85, 700, 12, 8), it('D', 85.3, 700, 12, 8), it('ESTINO', 93, 700, 9, 40), it('ESTINO', 93.3, 700, 9, 40),
+    corpo(680, 'Il destino normale delle particelle fagocitate è la degradazione,'), corpo(668, 'seguita dal riciclo dei componenti e dalla presentazione antigenica.')];
+  eq(TP.formatta(ita, 'struttura').split('\n'), ['## 10.1.8. DESTINO', 'Il destino normale delle particelle fagocitate è la degradazione,', 'seguita dal riciclo dei componenti e dalla presentazione antigenica.'], 'IT');
+  // EN: titolo non numerato più grande del testo; riga di testo con un numero non è un titolo
+  const eng = [it('Neuron Structure', 50, 700, 14, 110), corpo(680, 'Neurons are the central building blocks of the nervous system,'), corpo(668, '100 billion strong at birth.'),
+    it('Glial', 50, 640, 14, 32), it(' ', 82, 640, 14, 3), it('Cells', 85, 640, 14, 30), corpo(620, 'Glial cells, or glia, are the other type of cell found in nervous tissue.')];
+  eq(TP.formatta(eng, 'struttura').split('\n'), ['## Neuron Structure', 'Neurons are the central building blocks of the nervous system,', '100 billion strong at birth.', '## Glial Cells', 'Glial cells, or glia, are the other type of cell found in nervous tissue.'], 'EN');
+  eq(TP.formatta(ita, 'righe').includes('D D ESTINO ESTINO'), true, '«righe» resta com\'era (hash delle versioni)');
+});
+t('TestoPdf.chiave (157): legature perse, a capo con trattino, accenti; IT ed EN', () => {
+  const k = TP.chiave;
+  eq(k('Attivazione dell’inflammasoma') === k('attivazione dell infammasoma'), true, 'fl perso (IT)');
+  eq(k('Gli effetti della flogosi') === k('Gli efetti della fogosi'), true, 'ff e fl persi (IT)');
+  eq(k('The office of the firm') === k('The ofce of the frm'), true, 'ffi e fi persi (EN)');
+  eq(k('The ﬁrst ﬂuid') === k('the first fluid'), true, 'legature Unicode (EN)');
+  eq(k('infiam-\nmazione acuta') === k('Infiammazione acuta'), true, 'a capo con trattino (IT)');
+  eq(k('Self-\nreport'), 'selfreport', 'limite noto: un composto a capo si riunisce; il cercatore confronta anche senza spazi');
+  eq(k('Anti-\nInflammatory'), 'anti infammatory', 'davanti alla maiuscola il trattino resta un confine di parola');
+  eq(k('Perché è così'), 'perche e cosi', 'accenti');
+  eq(k('L’operone «lac»: 3 geni'), 'l operone lac 3 geni', 'punteggiatura');
+});
 t('TestoPdf.formatta: «spazi», «eol» e «righe» identici alle formule di prima', () => {
   for (const m of ['spazi', 'eol', 'righe']) eq(TP.formatta(ITEMS, m), VECCHIO[m](ITEMS), m);
   eq(TP.formatta(ITEMS), VECCHIO.spazi(ITEMS), 'predefinito = spazi');
