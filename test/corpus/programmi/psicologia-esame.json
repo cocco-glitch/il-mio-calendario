@@ -1,0 +1,475 @@
+{
+ "id": "psicologia-esame",
+ "libro": "psicologia",
+ "lingua": "en",
+ "materia": "Psicologia",
+ "nota": "Foglio scritto per il banco (non preso da un corso reale), nello stile di un programma d'esame vero: ordine diverso dal libro, termini che stanno nelle pagine e non nei titoli, 3 voci assenti dal libro. Risposte attese = sezione stampata dove il termine è spiegato, annotate leggendo il testo delle pagine (18/12/2026).",
+ "foglio": "PSYCHOLOGY — FINAL EXAM PROGRAM\n(topics in the order in which they must be studied)\n\n1. PSYCHOLOGICAL DISORDERS\n- DSM-5 classification and comorbidity\n- Diathesis-stress model\n- Panic disorder, agoraphobia and specific phobias\n- Hoarding disorder and body dysmorphic disorder\n- Major depressive disorder and bipolar disorder\n- Positive and negative symptoms of schizophrenia; the dopamine hypothesis\n- Autism spectrum disorder and ADHD\n- Borderline and antisocial personality disorder\n\n2. THERAPY AND TREATMENT\n- Deinstitutionalization\n- Exposure therapy and systematic desensitization\n- Antidepressant and antipsychotic medications\n- Electroconvulsive therapy and transcranial magnetic stimulation\n- Group therapy, couples therapy and family therapy\n- Esketamine nasal spray for treatment-resistant depression\n\n3. NEURONS AND THE NERVOUS SYSTEM\n- Glial cells and the myelin sheath\n- Resting potential, action potential and the all-or-none principle\n- Reuptake, agonists and antagonists\n- Sympathetic and parasympathetic nervous system\n- Broca's area and Wernicke's area\n- Neuroplasticity\n- The glymphatic system\n\n4. SLEEP\n- Circadian rhythm and the suprachiasmatic nucleus\n- Melatonin\n- REM sleep, sleep spindles and K-complexes\n- Insomnia, narcolepsy and sleep apnea\n- Sudden infant death syndrome (SIDS)\n\n5. MEMORY\n- Encoding, storage and retrieval\n- Sensory memory and short-term memory\n- Flashbulb memories and the amygdala\n- Anterograde and retrograde amnesia\n- Misinformation effect and eyewitness testimony\n- Mnemonic devices\n\n6. LEARNING\n- Unconditioned and conditioned stimulus; extinction and spontaneous recovery\n- The Little Albert experiment\n- Positive and negative reinforcement; punishment\n- Schedules of reinforcement: fixed ratio and variable interval\n- Latent learning\n- Bandura's Bobo doll experiment and mirror neurons\n\n7. SOCIAL PSYCHOLOGY\n- Fundamental attribution error\n- Stanford prison experiment\n- Cognitive dissonance\n- Asch conformity and Milgram obedience studies\n- Groupthink and social loafing\n- Stereotypes, prejudice and in-group bias\n- Bystander effect\n\n8. STRESS AND HEALTH\n- General adaptation syndrome\n- Cortisol and the HPA axis\n- Type A personality and coronary heart disease\n- Psychoneuroimmunology\n- Coping and social support\n- Positive psychology and flow\n- Polyvagal theory\n\n9. LIFESPAN DEVELOPMENT\n- Piaget: object permanence and conservation\n- Erikson's psychosocial stages\n- Kohlberg's stages of moral development\n- Attachment and the Strange Situation\n- Teratogens and prenatal development\n- Kübler-Ross stages of grief\n\n10. PERSONALITY\n- Id, ego, superego and defense mechanisms\n- Jung's collective unconscious\n- The Big Five personality traits\n- Projective tests (Rorschach, TAT) and the MMPI\n\n11. COGNITION AND INTELLIGENCE\n- Algorithms and heuristics; confirmation bias\n- Gardner's multiple intelligences\n- Wechsler scales and the Flynn effect\n",
+ "sezioni": [
+  "PSYCHOLOGICAL DISORDERS",
+  "THERAPY AND TREATMENT",
+  "NEURONS AND THE NERVOUS SYSTEM",
+  "SLEEP",
+  "MEMORY",
+  "LEARNING",
+  "SOCIAL PSYCHOLOGY",
+  "STRESS AND HEALTH",
+  "LIFESPAN DEVELOPMENT",
+  "PERSONALITY",
+  "COGNITION AND INTELLIGENCE"
+ ],
+ "voci": [
+  {
+   "sezione": 1,
+   "voce": "DSM-5 classification and comorbidity",
+   "attese": [
+    "15.2"
+   ]
+  },
+  {
+   "sezione": 1,
+   "voce": "Diathesis-stress model",
+   "attese": [
+    "15.3"
+   ]
+  },
+  {
+   "sezione": 1,
+   "voce": "Panic disorder, agoraphobia and specific phobias",
+   "attese": [
+    "15.4"
+   ]
+  },
+  {
+   "sezione": 1,
+   "voce": "Hoarding disorder and body dysmorphic disorder",
+   "attese": [
+    "15.5"
+   ]
+  },
+  {
+   "sezione": 1,
+   "voce": "Major depressive disorder and bipolar disorder",
+   "attese": [
+    "15.7"
+   ]
+  },
+  {
+   "sezione": 1,
+   "voce": "Positive and negative symptoms of schizophrenia; the dopamine hypothesis",
+   "attese": [
+    "15.8"
+   ]
+  },
+  {
+   "sezione": 1,
+   "voce": "Autism spectrum disorder and ADHD",
+   "attese": [
+    "15.10"
+   ]
+  },
+  {
+   "sezione": 1,
+   "voce": "Borderline and antisocial personality disorder",
+   "attese": [
+    "15.11"
+   ]
+  },
+  {
+   "sezione": 2,
+   "voce": "Deinstitutionalization",
+   "attese": [
+    "16.1"
+   ]
+  },
+  {
+   "sezione": 2,
+   "voce": "Exposure therapy and systematic desensitization",
+   "attese": [
+    "16.2"
+   ]
+  },
+  {
+   "sezione": 2,
+   "voce": "Antidepressant and antipsychotic medications",
+   "attese": [
+    "16.2"
+   ]
+  },
+  {
+   "sezione": 2,
+   "voce": "Electroconvulsive therapy and transcranial magnetic stimulation",
+   "attese": [
+    "16.2",
+    "16.1"
+   ]
+  },
+  {
+   "sezione": 2,
+   "voce": "Group therapy, couples therapy and family therapy",
+   "attese": [
+    "16.3"
+   ]
+  },
+  {
+   "sezione": 2,
+   "voce": "Esketamine nasal spray for treatment-resistant depression",
+   "attese": []
+  },
+  {
+   "sezione": 3,
+   "voce": "Glial cells and the myelin sheath",
+   "attese": [
+    "3.2"
+   ]
+  },
+  {
+   "sezione": 3,
+   "voce": "Resting potential, action potential and the all-or-none principle",
+   "attese": [
+    "3.2"
+   ]
+  },
+  {
+   "sezione": 3,
+   "voce": "Reuptake, agonists and antagonists",
+   "attese": [
+    "3.2"
+   ]
+  },
+  {
+   "sezione": 3,
+   "voce": "Sympathetic and parasympathetic nervous system",
+   "attese": [
+    "3.3"
+   ]
+  },
+  {
+   "sezione": 3,
+   "voce": "Broca's area and Wernicke's area",
+   "attese": [
+    "3.4"
+   ]
+  },
+  {
+   "sezione": 3,
+   "voce": "Neuroplasticity",
+   "attese": [
+    "3.4"
+   ]
+  },
+  {
+   "sezione": 3,
+   "voce": "The glymphatic system",
+   "attese": []
+  },
+  {
+   "sezione": 4,
+   "voce": "Circadian rhythm and the suprachiasmatic nucleus",
+   "attese": [
+    "4.1"
+   ]
+  },
+  {
+   "sezione": 4,
+   "voce": "Melatonin",
+   "attese": [
+    "4.1",
+    "4.2"
+   ]
+  },
+  {
+   "sezione": 4,
+   "voce": "REM sleep, sleep spindles and K-complexes",
+   "attese": [
+    "4.3"
+   ]
+  },
+  {
+   "sezione": 4,
+   "voce": "Insomnia, narcolepsy and sleep apnea",
+   "attese": [
+    "4.4"
+   ]
+  },
+  {
+   "sezione": 4,
+   "voce": "Sudden infant death syndrome (SIDS)",
+   "attese": [
+    "4.4"
+   ]
+  },
+  {
+   "sezione": 5,
+   "voce": "Encoding, storage and retrieval",
+   "attese": [
+    "8.1"
+   ]
+  },
+  {
+   "sezione": 5,
+   "voce": "Sensory memory and short-term memory",
+   "attese": [
+    "8.1"
+   ]
+  },
+  {
+   "sezione": 5,
+   "voce": "Flashbulb memories and the amygdala",
+   "attese": [
+    "8.2"
+   ]
+  },
+  {
+   "sezione": 5,
+   "voce": "Anterograde and retrograde amnesia",
+   "attese": [
+    "8.3"
+   ]
+  },
+  {
+   "sezione": 5,
+   "voce": "Misinformation effect and eyewitness testimony",
+   "attese": [
+    "8.3"
+   ]
+  },
+  {
+   "sezione": 5,
+   "voce": "Mnemonic devices",
+   "attese": [
+    "8.4"
+   ]
+  },
+  {
+   "sezione": 6,
+   "voce": "Unconditioned and conditioned stimulus; extinction and spontaneous recovery",
+   "attese": [
+    "6.2"
+   ]
+  },
+  {
+   "sezione": 6,
+   "voce": "The Little Albert experiment",
+   "attese": [
+    "6.2"
+   ]
+  },
+  {
+   "sezione": 6,
+   "voce": "Positive and negative reinforcement; punishment",
+   "attese": [
+    "6.3"
+   ]
+  },
+  {
+   "sezione": 6,
+   "voce": "Schedules of reinforcement: fixed ratio and variable interval",
+   "attese": [
+    "6.3"
+   ]
+  },
+  {
+   "sezione": 6,
+   "voce": "Latent learning",
+   "attese": [
+    "6.3"
+   ]
+  },
+  {
+   "sezione": 6,
+   "voce": "Bandura's Bobo doll experiment and mirror neurons",
+   "attese": [
+    "6.4"
+   ]
+  },
+  {
+   "sezione": 7,
+   "voce": "Fundamental attribution error",
+   "attese": [
+    "12.1"
+   ]
+  },
+  {
+   "sezione": 7,
+   "voce": "Stanford prison experiment",
+   "attese": [
+    "12.2"
+   ]
+  },
+  {
+   "sezione": 7,
+   "voce": "Cognitive dissonance",
+   "attese": [
+    "12.3"
+   ]
+  },
+  {
+   "sezione": 7,
+   "voce": "Asch conformity and Milgram obedience studies",
+   "attese": [
+    "12.4"
+   ]
+  },
+  {
+   "sezione": 7,
+   "voce": "Groupthink and social loafing",
+   "attese": [
+    "12.4"
+   ]
+  },
+  {
+   "sezione": 7,
+   "voce": "Stereotypes, prejudice and in-group bias",
+   "attese": [
+    "12.5"
+   ]
+  },
+  {
+   "sezione": 7,
+   "voce": "Bystander effect",
+   "attese": [
+    "12.7",
+    "12.6"
+   ]
+  },
+  {
+   "sezione": 8,
+   "voce": "General adaptation syndrome",
+   "attese": [
+    "14.1"
+   ]
+  },
+  {
+   "sezione": 8,
+   "voce": "Cortisol and the HPA axis",
+   "attese": [
+    "14.1"
+   ]
+  },
+  {
+   "sezione": 8,
+   "voce": "Type A personality and coronary heart disease",
+   "attese": [
+    "14.3"
+   ]
+  },
+  {
+   "sezione": 8,
+   "voce": "Psychoneuroimmunology",
+   "attese": [
+    "14.3"
+   ]
+  },
+  {
+   "sezione": 8,
+   "voce": "Coping and social support",
+   "attese": [
+    "14.4"
+   ]
+  },
+  {
+   "sezione": 8,
+   "voce": "Positive psychology and flow",
+   "attese": [
+    "14.5"
+   ]
+  },
+  {
+   "sezione": 8,
+   "voce": "Polyvagal theory",
+   "attese": []
+  },
+  {
+   "sezione": 9,
+   "voce": "Piaget: object permanence and conservation",
+   "attese": [
+    "9.2"
+   ]
+  },
+  {
+   "sezione": 9,
+   "voce": "Erikson's psychosocial stages",
+   "attese": [
+    "9.2"
+   ]
+  },
+  {
+   "sezione": 9,
+   "voce": "Kohlberg's stages of moral development",
+   "attese": [
+    "9.2"
+   ]
+  },
+  {
+   "sezione": 9,
+   "voce": "Attachment and the Strange Situation",
+   "attese": [
+    "9.3"
+   ]
+  },
+  {
+   "sezione": 9,
+   "voce": "Teratogens and prenatal development",
+   "attese": [
+    "9.3"
+   ]
+  },
+  {
+   "sezione": 9,
+   "voce": "Kübler-Ross stages of grief",
+   "attese": [
+    "9.4"
+   ]
+  },
+  {
+   "sezione": 10,
+   "voce": "Id, ego, superego and defense mechanisms",
+   "attese": [
+    "11.2"
+   ]
+  },
+  {
+   "sezione": 10,
+   "voce": "Jung's collective unconscious",
+   "attese": [
+    "11.3"
+   ]
+  },
+  {
+   "sezione": 10,
+   "voce": "The Big Five personality traits",
+   "attese": [
+    "11.7"
+   ]
+  },
+  {
+   "sezione": 10,
+   "voce": "Projective tests (Rorschach, TAT) and the MMPI",
+   "attese": [
+    "11.9"
+   ]
+  },
+  {
+   "sezione": 11,
+   "voce": "Algorithms and heuristics; confirmation bias",
+   "attese": [
+    "7.3"
+   ]
+  },
+  {
+   "sezione": 11,
+   "voce": "Gardner's multiple intelligences",
+   "attese": [
+    "7.4"
+   ]
+  },
+  {
+   "sezione": 11,
+   "voce": "Wechsler scales and the Flynn effect",
+   "attese": [
+    "7.5"
+   ]
+  }
+ ]
+}

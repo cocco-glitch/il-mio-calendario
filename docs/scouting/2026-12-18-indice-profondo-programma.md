@@ -160,6 +160,25 @@ Altre due correzioni:
 6. Libri scansionati: OCR sul dispositivo una volta per libro, con cache.
 Ogni chunk nuovo o tetto alzato per la 157 va approvato a parte.
 
+## Fase 0: banco e misura di partenza (18/12, fatta)
+- **Banco:** `test/corpus/banco_programma.py` misura il generatore vero dell'app in Chromium (Biblioteca.estraiIndice → indice → `Pianificatore.creaPiano` con il programma, 0 token). I fogli d'esame e le risposte attese stanno in `test/corpus/programmi/`; i PDF non entrano nel repo (pubblico), restano solo le impronte.
+  - **EN, Psicologia:** *Psychology 2e* (OpenStax, CC BY-NC-SA), 11 sezioni, 65 voci, 3 assenti dal libro.
+  - **IT, Patologia generale:** *Lezioni di Patologia generale* III ed. (Unibo AMS Acta, CC BY-NC 3.0), capitoli 9–13 (immunologia). È un libro composto: prime pagine con l'indice di tutto il libro, più 5 capitoli con due pagine stampate per foglio, divise da `scarica._componi`. 7 sezioni, 26 voci, 3 assenti. Le legature fi/ff mancano nel testo («infammasoma»).
+  - **Biologia + Fasano:** banco locale fuori dal repo (`IMC_PROGRAMMI_EXTRA`). Non si può misurare qui: il PDF di 225 MB non passa dal connettore Drive. Il livello di testo va misurato sul dispositivo.
+- **CI:** nel job «Collaudo a corpus», non bloccante, con l'esito in `banco-programma.json`. Non entra in `tutti.sh` finché è rosso.
+- **Misura di partenza (motore di oggi, rosso atteso):**
+
+| Banco | M1 sezioni ❌ (≤0) | M2 falsi positivi (≤2) | M3 citazioni (≥90%) | M4 ρ ordine (≥0,9) | M5 assenti dichiarate (100%) | M6 fuori calendario (0) | Voci coperte |
+|---|---|---|---|---|---|---|---|
+| Psicologia EN | 7 su 11 | 42 | 0% | −0,13 | 33% | 0 | 27/62 |
+| Patologia IT | 6 su 7 | 47 | 0% | n.d. | 100% | 0 | 2/23 |
+
+- **Difetti nuovi trovati dal banco** (regole universali, da correggere nelle fasi 1–2):
+  - **D1. Programma ignorato in silenzio.** Con un foglio fatto di termini, meno del 30% dei frammenti trova un titolo (Psicologia 22/94, Patologia 10/38). Allora `abbinaProgramma` non taglia nulla e il piano contiene tutto il libro (88/88 e 60/60 unità). È il caso peggiore: l'utente crede di avere il suo programma e ha il libro intero.
+  - **D2. Indice con numerazione «9.1.» (punto finale) non letto.** Dell'indice delle prime pagine entrano solo i capitoli («9. Il complemento…261»); i paragrafi «9.1. Generalia…263» si perdono. Entrano invece le voci di terzo livello dall'indice interno del capitolo 9: 60 voci su circa 250.
+  - **D3. Pagine stampate non agganciate al PDF** (`mappa` nulla, scarto 0) quando il libro non parte da pagina 1. Qui inizia a 261, ma succede con qualsiasi volume diviso in parti. Il numero di pagina c'è nell'intestazione corrente («Capitolo 9. Il complemento 261»).
+- **Prossimo:** fase 1 (indice profondo: D2, D3, segnalibri, intestazioni correnti, titoli del corpo), poi fase 2 (abbinamento sulle pagine: D1).
+
 ## Fonti
 *Ultima informazione certa: preprint arXiv 2026 e recensioni StudyFetch di novembre 2026.*
 - NotebookLM FAQ — https://support.google.com/notebooklm/answer/16269187 · grounding e allucinazioni — https://zenodo.org/records/18043672

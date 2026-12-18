@@ -1,0 +1,53 @@
+{
+ "nota": "157 (18/12/2026): libri dei banchi «programma d'esame → pagine del libro». Come test/corpus/libri.json: i PDF NON stanno nel repo (repo pubblico), solo le impronte; scaricati da scarica.py in IMC_CORPUS. Un libro può essere composto da «parti» (scarica._componi, pypdf).",
+ "versione": 1,
+ "libri": [
+  {
+   "id": "patologia-immuno",
+   "titolo": "Lezioni di Patologia generale (III ed.), capitoli 9–13",
+   "materia": "Patologia generale",
+   "lingua": "it",
+   "licenza": "CC BY-NC 3.0",
+   "fonte": "https://amsacta.unibo.it/id/eprint/3942/",
+   "nota": "Libro composto: prime pagine (con l’indice di tutto il libro) + capitoli 9–13, due pagine stampate per foglio divise in due. L’indice elenca 44 capitoli: quelli assenti dal PDF non devono entrare nel piano.",
+   "sha256": "f5f863c1a9ae38d40292a1b559620d1c58756cd5cada63aa7f4187ddcb2d9e39",
+   "parti": [
+    {
+     "url": "https://amsacta.unibo.it/id/eprint/3942/1/00_front_matter_III_ed.pdf",
+     "sha256": "891b2ae278f7482c8eae756e43459ce6cbec99037db6a5229b8439e0985bce4a",
+     "byte": 470996
+    },
+    {
+     "url": "https://amsacta.unibo.it/id/eprint/3942/10/09_il_complemento_III_print_ed.pdf",
+     "sha256": "02921d0e9c1ecd44f11862b03b81407f252f7af22ce58ffa242425a5d5d53cee",
+     "byte": 24778700,
+     "dividi": "verticale"
+    },
+    {
+     "url": "https://amsacta.unibo.it/id/eprint/3942/11/10_la_fagocitosi_III_print_ed.pdf",
+     "sha256": "f8b2ce1e70c9fe428cca2cb093e7e7d3b1e4c95dca14c23344875a603dd8b2c8",
+     "byte": 43420660,
+     "dividi": "verticale"
+    },
+    {
+     "url": "https://amsacta.unibo.it/id/eprint/3942/12/11_generalia_immunologica_III_print_ed.pdf",
+     "sha256": "e03949fb8012914b2f6b9ef97b319281ded2d0c8c824052c6f2e06be2c9a5612",
+     "byte": 23355337,
+     "dividi": "verticale"
+    },
+    {
+     "url": "https://amsacta.unibo.it/id/eprint/3942/13/12_la_risposta_immunitaria_adattativa_III_print_ed.pdf",
+     "sha256": "e550a58c0ca65710b726e29a7a8d1527b4a88c1c3db363011a373cb27c8ca237",
+     "byte": 15072308,
+     "dividi": "verticale"
+    },
+    {
+     "url": "https://amsacta.unibo.it/id/eprint/3942/14/13_anticorpi-_III_print_ed.pdf",
+     "sha256": "07ee7c92319b9bf15df12e44c378b98e1e4178f4cc53345f29b9f732794f54e1",
+     "byte": 9265791,
+     "dividi": "verticale"
+    }
+   ]
+  }
+ ]
+}

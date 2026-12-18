@@ -1,0 +1,204 @@
+{
+ "id": "patologia-immuno",
+ "libro": "patologia-immuno",
+ "lingua": "it",
+ "materia": "Patologia generale",
+ "nota": "Foglio scritto per il banco (non preso da un corso reale): ordine diverso dal libro, termini nelle pagine, 3 voci assenti dal libro; il libro ha le legature fi/ff perse nel testo («infammasoma», «efetti») e l'indice elenca capitoli che il PDF non contiene. Risposte attese annotate leggendo il testo delle pagine (18/12/2026).",
+ "foglio": "PROGRAMMA D'ESAME — IMMUNOPATOLOGIA\n(argomenti nell’ordine in cui vanno studiati)\n\n1. IMMUNITÀ INNATA E ACQUISITA\n- Immunità naturale ed acquisita: differenze\n- Vaccinazione e immunità acquisita artificialmente\n- Cellule natural killer (NK)\n- Linfociti T citotossici\n\n2. ORGANI LINFOIDI\n- Organi linfoidi primari e secondari: timo e linfonodi\n- Tessuto linfoide associato alle mucose (MALT)\n\n3. ANTICORPI\n- Catene pesanti e catene leggere delle immunoglobuline\n- Frammenti Fab ed Fc\n- Classi IgM, IgA ed IgE\n- Ricombinazione dei geni delle immunoglobuline\n\n4. MHC E HLA\n- Complesso maggiore di istocompatibilità e sistema HLA\n- Molecole di classe I e di classe II\n- Associazione HLA-malattie: spondilite anchilosante, diabete\n\n5. COMPLEMENTO\n- Via classica e via alternativa di attivazione\n- C3 convertasi e complesso di attacco alla membrana\n- Opsonizzazione\n- Angioedema ereditario da deficit di C1-inibitore\n\n6. FAGOCITOSI\n- Monociti e fagociti mononucleati\n- Inflammasoma NLRP3\n- Mieloperossidasi e uccisione intracellulare\n- Malattia granulomatosa cronica\n\n7. RISPOSTA ADATTATIVA E SUA REGOLAZIONE\n- Selezione clonale\n- Risposta primaria e risposta secondaria\n- Anergia e superantigeni\n- Linfociti T regolatori\n- Terapia con cellule CAR-T e inibitori dei checkpoint immunitari\n",
+ "sezioni": [
+  "IMMUNITÀ INNATA E ACQUISITA",
+  "ORGANI LINFOIDI",
+  "ANTICORPI",
+  "MHC E HLA",
+  "COMPLEMENTO",
+  "FAGOCITOSI",
+  "RISPOSTA ADATTATIVA E SUA REGOLAZIONE"
+ ],
+ "voci": [
+  {
+   "sezione": 1,
+   "voce": "Immunità naturale ed acquisita: differenze",
+   "attese": [
+    "11.2"
+   ]
+  },
+  {
+   "sezione": 1,
+   "voce": "Vaccinazione e immunità acquisita artificialmente",
+   "attese": [
+    "11.1",
+    "11.2"
+   ]
+  },
+  {
+   "sezione": 1,
+   "voce": "Cellule natural killer (NK)",
+   "attese": [
+    "11.6",
+    "11.5",
+    "12.10"
+   ]
+  },
+  {
+   "sezione": 1,
+   "voce": "Linfociti T citotossici",
+   "attese": [
+    "11.5"
+   ]
+  },
+  {
+   "sezione": 2,
+   "voce": "Organi linfoidi primari e secondari: timo e linfonodi",
+   "attese": [
+    "11.7"
+   ]
+  },
+  {
+   "sezione": 2,
+   "voce": "Tessuto linfoide associato alle mucose (MALT)",
+   "attese": [
+    "11.7"
+   ]
+  },
+  {
+   "sezione": 3,
+   "voce": "Catene pesanti e catene leggere delle immunoglobuline",
+   "attese": [
+    "13.1",
+    "13.2",
+    "13.3"
+   ]
+  },
+  {
+   "sezione": 3,
+   "voce": "Frammenti Fab ed Fc",
+   "attese": [
+    "13.3"
+   ]
+  },
+  {
+   "sezione": 3,
+   "voce": "Classi IgM, IgA ed IgE",
+   "attese": [
+    "13.3"
+   ]
+  },
+  {
+   "sezione": 3,
+   "voce": "Ricombinazione dei geni delle immunoglobuline",
+   "attese": [
+    "13.1",
+    "13.2"
+   ]
+  },
+  {
+   "sezione": 4,
+   "voce": "Complesso maggiore di istocompatibilità e sistema HLA",
+   "attese": [
+    "12.3"
+   ]
+  },
+  {
+   "sezione": 4,
+   "voce": "Molecole di classe I e di classe II",
+   "attese": [
+    "12.4"
+   ]
+  },
+  {
+   "sezione": 4,
+   "voce": "Associazione HLA-malattie: spondilite anchilosante, diabete",
+   "attese": [
+    "12.5"
+   ]
+  },
+  {
+   "sezione": 5,
+   "voce": "Via classica e via alternativa di attivazione",
+   "attese": [
+    "9.2"
+   ]
+  },
+  {
+   "sezione": 5,
+   "voce": "C3 convertasi e complesso di attacco alla membrana",
+   "attese": [
+    "9.2"
+   ]
+  },
+  {
+   "sezione": 5,
+   "voce": "Opsonizzazione",
+   "attese": [
+    "9.3",
+    "10.3",
+    "10.4",
+    "10.6"
+   ]
+  },
+  {
+   "sezione": 5,
+   "voce": "Angioedema ereditario da deficit di C1-inibitore",
+   "attese": []
+  },
+  {
+   "sezione": 6,
+   "voce": "Monociti e fagociti mononucleati",
+   "attese": [
+    "10.2"
+   ]
+  },
+  {
+   "sezione": 6,
+   "voce": "Inflammasoma NLRP3",
+   "attese": [
+    "10.5"
+   ]
+  },
+  {
+   "sezione": 6,
+   "voce": "Mieloperossidasi e uccisione intracellulare",
+   "attese": [
+    "10.6"
+   ]
+  },
+  {
+   "sezione": 6,
+   "voce": "Malattia granulomatosa cronica",
+   "attese": []
+  },
+  {
+   "sezione": 7,
+   "voce": "Selezione clonale",
+   "attese": [
+    "12.6"
+   ]
+  },
+  {
+   "sezione": 7,
+   "voce": "Risposta primaria e risposta secondaria",
+   "attese": [
+    "12.7"
+   ]
+  },
+  {
+   "sezione": 7,
+   "voce": "Anergia e superantigeni",
+   "attese": [
+    "12.7"
+   ]
+  },
+  {
+   "sezione": 7,
+   "voce": "Linfociti T regolatori",
+   "attese": [
+    "12.8"
+   ]
+  },
+  {
+   "sezione": 7,
+   "voce": "Terapia con cellule CAR-T e inibitori dei checkpoint immunitari",
+   "attese": []
+  }
+ ]
+}
