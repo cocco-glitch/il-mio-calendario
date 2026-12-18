@@ -151,6 +151,15 @@ Altre due correzioni:
    - (a) OCR locale una volta per libro, con barra di progresso e cache. **Consigliata:** 0 token.
    - (b) Vista di Claude solo sulle pagine candidate.
 
+## Decisioni dell'utente (18/12, «Confermo le consigliate»)
+1. Unità = sezione stampata del libro, con dentro i sottotitoli e le pagine richieste dal foglio.
+2. Claude verifica solo le voci dubbie (stima ~55k token per programma).
+3. Ordine del foglio; i prerequisiti riordinano solo dentro la stessa sezione del foglio.
+4. Argomenti fuori programma esclusi dal piano.
+5. «Attualità» come fase separata e facoltativa, sempre con la fonte.
+6. Libri scansionati: OCR sul dispositivo una volta per libro, con cache.
+Ogni chunk nuovo o tetto alzato per la 157 va approvato a parte.
+
 ## Fonti
 *Ultima informazione certa: preprint arXiv 2026 e recensioni StudyFetch di novembre 2026.*
 - NotebookLM FAQ — https://support.google.com/notebooklm/answer/16269187 · grounding e allucinazioni — https://zenodo.org/records/18043672
