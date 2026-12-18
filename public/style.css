@@ -1121,7 +1121,7 @@ details.personalizza[open] > summary .ico { transform: rotate(90deg); }
 .chiave-ai > .riga { border-top: 0; }
 .chiave-ai > :last-child { margin-bottom: 10px; }
 .modo-esame { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: var(--raggio); background: color-mix(in srgb, var(--accento) 14%, var(--sup)); font-weight: 600; }
-.sotto-viste { margin-top: 6px; }
+.sotto-viste { margin-top: 6px; }   /* 144 allineamento 2: sono .segmenti.piccoli (07-studio.ts), l'evidenza scivola come nelle sezioni */
 
 /* v0.63 Centro di creazione: passi in colonna, testo a sinistra */
 .centro, .centro-zona, .centro-passo-corpo { display: flex; flex-direction: column; gap: 10px; text-align: left; align-items: stretch; }

@@ -19,7 +19,7 @@ def ok(c, m):
 
 STATO = """() => { const s = document.querySelector('main .segmenti button.attivo');
   return { scheda: UI.scheda, vista: UI.studioVista, sub: UI.studioSub, step: !!document.querySelector('main .sub-titolo'),
-           seg: s ? s.textContent.trim() : '', chip: (document.querySelector('main .sotto-viste .chip.attivo') || {}).textContent || '' }; }"""
+           seg: s ? s.textContent.trim() : '', chip: (document.querySelector('main .sotto-viste button.attivo') || {}).textContent || '' }; }"""
 
 def stato(pg): return pg.evaluate(STATO)
 

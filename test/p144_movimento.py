@@ -106,8 +106,8 @@ with sync_playwright() as p:
     ok(not r['pillola'], 'D: toccare la voce già scelta non fa scivolare nulla')
 
     # --- E. Studio (Ripassa · Piano · Progressi) e un gruppo che scorre e cambia la voce senza ridisegno ---
-    pg.evaluate("() => { UI.studioSub = null; UI.studioVista = 'carte'; vai('studio'); }"); pg.wait_for_selector('.pagina .segmenti button.attivo')
-    r = pg.evaluate(SCIVOLA, ['.pagina .segmenti', 'Progressi'])
+    pg.evaluate("() => { UI.studioSub = null; UI.studioVista = 'carte'; vai('studio'); }"); pg.wait_for_selector('.pagina [aria-label="Sezioni di Studio"] button.attivo')
+    r = pg.evaluate(SCIVOLA, ['.pagina [aria-label="Sezioni di Studio"]', 'Progressi'])
     ok(r['pillola'] and r.get('dentro') and r['partenza'] < 1.5 and r['nuova'] == 'Progressi', 'E: Studio › Progressi: la pillola parte da Ripassa (%s)' % r)
     aspetta(pg, "() => !document.querySelector('.seg-pill')")
     pg.evaluate("""() => { const g = h('div.segmenti.scorre#p144s', null, ['Uno', 'Due', 'Tre', 'Quattro', 'Cinque', 'Sei', 'Sette', 'Otto'].map((t, i) =>
@@ -141,6 +141,19 @@ with sync_playwright() as p:
         ok(abs(r['x'] - r['meta']) < 3, 'G: riprende da dove era (%.0f px, era a %.0f; partenza %.0f, arrivo %.0f)' % (r['x'], r['meta'], r['r0'], r['fine']))
         ok(r['durata'] < 280, 'G: solo per il tempo che restava (%.0f ms)' % r['durata'])
     aspetta(pg, "() => !document.querySelector('.seg-pill') && !document.querySelector('.segmenti.scivola')")
+
+    # --- I. (allineamento 2) sotto-viste di Studio (Statistiche · Errori): `.segmenti.piccoli`, la scelta scivola anche col ridisegno ---
+    pg.evaluate("() => { UI.studioSub = null; UI.studioVista = 'statistiche'; vai('studio'); }"); pg.wait_for_selector('.sotto-viste button.attivo')
+    forma = pg.evaluate("() => { const g = document.querySelector('.sotto-viste'); return { seg: g.matches('.segmenti.piccoli'), chip: g.querySelectorAll('.chip').length, h: Math.round(g.querySelector('button').getBoundingClientRect().height) }; }")
+    ok(forma['seg'] and forma['chip'] == 0 and forma['h'] >= 32, 'I: le sotto-viste di Studio sono .segmenti.piccoli, senza chip (%s)' % forma)
+    r = pg.evaluate(SCIVOLA, ['.sotto-viste', 'Errori'])
+    ok(r['pillola'] and r.get('dentro') and r['partenza'] < 1.5 and r['larghezza'] < 1.5 and r['nuova'] == 'Errori' and r['proprieta'] == ['transform'] and 0 < r['durata'] <= 300,
+       'I: Progressi › Errori: la pillola parte da Statistiche e scivola nel gruppo ridisegnato (%s)' % r)
+    aspetta(pg, "() => !document.querySelector('.seg-pill')")
+    sez = pg.evaluate("() => document.querySelector('.pagina [aria-label=\"Sezioni di Studio\"] button.attivo').textContent.trim()")
+    ok(sez == 'Progressi', 'I: la sezione resta Progressi (%s)' % sez)
+    ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'I: niente scorrimento orizzontale a 360 px')
+    pg.screenshot(path='test/artifacts/p144-sotto-viste-360.png')
 
     # --- H. (allineamento 1) schede del quiz Tastiera/Penna: sono `.segmenti`, la scelta scivola come altrove ---
     pg.wait_for_function("() => !!trovaScheda('C-3.1.1-1')")
