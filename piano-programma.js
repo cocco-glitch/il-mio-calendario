@@ -74,9 +74,9 @@ const ProgrammaPiano = (() => {
         return out.slice(0, 300);
     }
     const sigle = (s) => s === s.toUpperCase() ? [] : (s.match(/\b(?=[a-z0-9]*[A-Z][a-z0-9]*[A-Z])[A-Za-z0-9]{2,6}\b/g) || []).map(x => '#' + x.toLowerCase());
-    const tok = (s) => senzaAccenti(TestoPdf.chiave(s)).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !/^\d+$/.test(w) && !VUOTE.has(w)).map(radice).filter(w => w.length >= 3).concat(sigle(s));
+    const tok = (s) => senzaAccenti(TestoPdf.chiave(s + ' ' + (s.match(/\p{L}{2,}-\p{L}{3,}/gu) || []).join(' ').replace(/-/g, ''))).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !/^\d+$/.test(w) && !VUOTE.has(w)).map(radice).filter(w => w.length >= 3).concat(sigle(s));
     function cercaPagine(voci0, unita, pagine) {
-        const P = [], df = new Map(), volte = new Map();
+        const P = [], df = new Map(), volte = new Map(), resto = new Map();
         const tit = (r) => senzaAccenti(r).replace(/[^a-z]+/g, ' ').trim(), F = Object.keys(pagine);
         for (const f of F)
             for (const t of pagine[f])
@@ -106,6 +106,9 @@ const ProgrammaPiano = (() => {
                         a = (volte.get(tit(z.x)) || 0) >= 3;
                 }
                 R[z.p - 1].push({ t: z.x, w: new Set(tok(z.x)), h: z.h, s, a, p: z.p });
+                const u = !z.h && s ? diNum(s) : undefined;
+                if (u && u.pagine[1] === z.p - 1)
+                    resto.set(u.uid, (resto.get(u.uid) || 0) + z.x.length);
             });
             R.forEach((r, i) => {
                 const p = i + 1, tf = [new Map(), new Map()];
@@ -130,13 +133,14 @@ const ProgrammaPiano = (() => {
         }
         const N = P.length || 1, lm = P.reduce((a, x) => a + x.n, 0) / N || 1;
         const idf = (k) => Math.log(1 + (N - (df.get(k) || 0) + 0.5) / ((df.get(k) || 0) + 0.5));
-        const vicini = (T, x, l) => {
+        const vicini = (T, x, l, G) => {
             if (T.length < 2)
                 return true;
             const r = x.r.concat(x.dopo ? x.dopo.r : []).filter(z => l || !z.a);
-            return r.some((z, i) => T.filter(k => z.w.has(k) || !!r[i + 1] && r[i + 1].w.has(k)).length >= 2);
+            return r.some((z, i) => T.filter(k => z.w.has(k) || !!r[i + 1] && r[i + 1].w.has(k)).length >= 2)
+                || G.length > 1 && G.some(g => g.length === 1 && r.some(z => z.w.has(g[0])));
         };
-        const cerca = (T, tot, l) => {
+        const cerca = (T, tot, l, G) => {
             const L = [];
             for (const x of P) {
                 let q = 0, s = 0;
@@ -154,7 +158,7 @@ const ProgrammaPiano = (() => {
             for (const b of L.sort((a, b) => b.q - a.q || b.h - a.h || b.s - a.s)) {
                 if (b.q < 0.3 || out.length > 2)
                     break;
-                if (vicini(T, b.x, l))
+                if (vicini(T, b.x, l, G))
                     out.push(b);
             }
             return out;
@@ -167,7 +171,9 @@ const ProgrammaPiano = (() => {
         };
         const cand = [];
         const voci = voci0.map((voce, i) => {
-            const T = Array.from(new Set(tok(voce))), tot = T.reduce((a, k) => a + idf(k), 0), c0 = T.length ? cerca(T, tot, 0) : [], c1 = T.length ? cerca(T, tot, 1) : [];
+            const T = Array.from(new Set(tok(voce))), tot = T.reduce((a, k) => a + idf(k), 0);
+            const G = voce.split(/\s+(?:e|ed|and|&)\s+|[;,/]/i).map(tok);
+            const c0 = T.length ? cerca(T, tot, 0, G) : [], c1 = T.length ? cerca(T, tot, 1, G) : [];
             const l = c0[0] && c0[0].q >= 0.6 ? 0 : 1, b = l ? c1[0] && c1[0].q >= 0.6 ? c1[0] : null : c0[0];
             cand[i] = Array.from(new Set(c0.concat(c1).map(z => z.x))).slice(0, 3);
             if (!b)
@@ -181,9 +187,13 @@ const ProgrammaPiano = (() => {
         });
         const testo = (x) => x.r.map(z => (z.h ? '## ' : '') + z.t).join('\n');
         const luogo = (x, frase) => { const k = ck(frase).slice(0, 12); return unitaDi(x.f, x.r.find(z => ck(z.t).includes(k) || k.startsWith(ck(z.t).slice(0, 12))) || x.r[0]); };
-        return { voci, cand, testo, luogo };
+        return { voci, cand, testo, luogo, resto };
     }
     const ck = (s) => TestoPdf.chiave(s).replace(/ /g, '');
+    const allunga = (unita, pagine) => {
+        const r = cercaPagine([], unita, pagine).resto;
+        return unita.map(u => (r.get(u.uid) || 0) >= 120 ? { ...u, pagine: [u.pagine[0], u.pagine[1] + 1] } : u);
+    };
     function daVoci(testo, unita, voci, vuoto) {
         const t = new Set(voci.flatMap(v => v.unita)), cap = argomentiProgramma(testo).capitoli;
         unita.forEach(u => { const c = parseInt(String(u.num || '').split('.')[0], 10); if (cap.includes(c) && /^\d/.test(String(u.num || '')))
@@ -252,5 +262,5 @@ const ProgrammaPiano = (() => {
         r.voci.forEach((v, i) => v.sezione = s[i]);
         return r;
     }
-    return { argomentiProgramma, abbinaProgramma, vociFoglio, cercaVoci, daVoci, ck };
+    return { argomentiProgramma, abbinaProgramma, vociFoglio, cercaVoci, daVoci, ck, allunga };
 })();
