@@ -233,6 +233,57 @@ if (typeof document !== 'undefined') document.addEventListener('click', e => {
   };
   requestAnimationFrame(cerca);
 }, true);   // in cattura: la posizione si legge prima che il clic ridisegni la pagina
+/**
+ * 18/12 (144) pill glide: nei `.segmenti` l'evidenza parte dalla voce di prima e scivola sulla nuova (dice da dove vieni e dove sei).
+ * Un aiuto solo per tutti i gruppi. Il clic di solito ridisegna la pagina: il gruppo nuovo si riconosce dalle stesse voci (il più
+ * vicino a dove stava) e si aspetta con un MutationObserver, che risponde prima del disegno (niente lampo della voce nuova).
+ * Solo transform, durata e curva dai token; con «riduci movimento» o Animazioni: Ridotte la voce cambia e basta.
+ */
+if (typeof document !== 'undefined') (() => {
+  type Rett = { x: number; y: number; w: number };
+  const voci = (g: Element) => Array.from(g.querySelectorAll('button'), x => x.textContent).join('|');
+  const gruppo = (firma: string, y: number) => Array.from(document.querySelectorAll('.segmenti')).filter(x => voci(x) === firma)
+    .sort((a, b) => Math.abs(a.getBoundingClientRect().top - y) - Math.abs(b.getBoundingClientRect().top - y))[0];
+  const tok = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  /** Aspetta il gruppo (lo stesso o il suo sostituto) con una voce attiva che soddisfa `ok`, al massimo `ms`. */
+  function attendi(vecchio: Element, firma: string, y: number, ok: (a: Element) => boolean, fai: (g: Element, a: Element) => void, ms: number): void {
+    const prova = (): boolean => {
+      const g = vecchio.isConnected ? vecchio : gruppo(firma, y), a = g?.querySelector('button.attivo');
+      if (g && a && ok(a)) { fine(); fai(g, a); return true; }
+      return false;
+    };
+    const mo = new MutationObserver(prova), t = setTimeout(fine, ms);
+    function fine(): void { mo.disconnect(); clearTimeout(t); }
+    if (!prova()) mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });   // il gruppo può esserci già
+  }
+  function scivola(g: Element, a: Element, da: Rett, ms: number, firma: string, y: number): void {
+    const r = a.getBoundingClientRect(), rg = g.getBoundingClientRect(), s0 = da.w / (r.width || 1), testo = a.textContent;
+    if (!r.width || (Math.abs(r.left - da.x) < 1 && Math.abs(r.top - da.y) < 1 && Math.abs(r.width - da.w) < 1)) return;
+    g.classList.add('scivola');
+    const p = h('span.seg-pill', { 'aria-hidden': 'true' });
+    p.style.cssText = `left:${r.left - rg.left - g.clientLeft + g.scrollLeft}px;top:${r.top - rg.top - g.clientTop + g.scrollTop}px;width:${r.width}px;height:${r.height}px`;
+    g.prepend(p);
+    const an = p.animate([{ transform: `translate(${da.x - r.left}px, ${da.y - r.top}px) scaleX(${s0})` }, { transform: 'none' }], { duration: ms, easing: tok('--curva') || 'ease-out' });
+    // un secondo ridisegno a metà scivolo (es. un pezzo dell'app arrivato dopo) sostituisce il gruppo: lo scivolo riprende da dove era
+    const mo = new MutationObserver(() => {
+      if (g.isConnected) return;
+      mo.disconnect();
+      const k = an.effect?.getComputedTiming().progress ?? 0, resto = ms - Number(an.currentTime || 0);
+      const qui = { x: r.left + (da.x - r.left) * (1 - k), y: r.top + (da.y - r.top) * (1 - k), w: r.width * (s0 + (1 - s0) * k) };
+      an.cancel();
+      if (resto > 40) attendi(g, firma, y, b => b.textContent === testo, (n, b) => scivola(n, b, qui, resto, firma, y), resto);
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+    const via = () => { mo.disconnect(); p.remove(); if (!g.querySelector('.seg-pill')) g.classList.remove('scivola'); };
+    an.finished.then(via, via);
+  }
+  document.addEventListener('click', e => {
+    const b = (e.target as Element).closest?.('.segmenti button'), s = b?.closest('.segmenti'), da = s?.querySelector('button.attivo');
+    if (!s || !da || da === b || !muovi()) return;
+    const firma = voci(s), prima = da.textContent, r0 = da.getBoundingClientRect(), y = s.getBoundingClientRect().top;
+    attendi(s, firma, y, a => a.textContent !== prima, (g, a) => scivola(g, a, { x: r0.left, y: r0.top, w: r0.width }, parseFloat(tok('--mv-medio')) || 280, firma, y), 600);
+  }, true);   // in cattura: la voce di prima si misura prima che il clic ridisegni la pagina
+})();
 /** «Conta e salta» del premio: il numero sale da 1 ad `a` in 280 ms; `el` ha già il testo finale, che resta. */
 function conta(el: HTMLElement, a: number, testo: (n: number) => string): void {
   if (a < 2 || !muovi()) return;   // il testo finale c'è già
