@@ -10,7 +10,6 @@
   "motore-studio.js": {"moduli": ["07-componiquiz.js", "07-concetti.js", "07-copertura.js", "07-finequiz.js", "07-finequizui.js", "07-indicepagine.js", "07-motorestudio.js", "07-padronanzaui.js", "07-sessionestudio.js", "07-studiaoraui.js", "07-verificaconcetti.js"], "nota": "percorso di studio (Studia ora, fine quiz, concetti, padronanza, IndicePagine, Copertura); strumenti-quiz.js lo richiede caricato prima"},
   "artefatto.js": {"moduli": ["07-artefatto.js"], "nota": "14/12 fusione F1: solo nella build per claude.ai (build-artefatto.mjs), caricato da 09-main se IN_ARTEFATTO: download dal visore; poi Claude e db (F2–F3)"},
   "aiuti.js": {"moduli": ["07-aiuti.js"], "nota": "redesign blocco 5: aiuti contestuali, caricati dopo il disegno di Oggi e Studio"},
-  "esercizi.js": {"moduli": ["07-genesercizi.js"], "nota": "14/12: esercizi numerici generati (Q3), al primo «Esercizi nuovi» o «I tuoi errori tipici»; facciata EserciziGen in app.js"},
   "suoni.js": {"moduli": ["07-suoni.js"], "nota": "D2 (03/12): suoni di pannelli, quiz e traguardi, al primo suono"},
   "lezioni-audio.js": {"moduli": ["07-audio.js"], "nota": "27/11: lezione audio, caricata al primo uso (lezioneAudio)"},
   "quiz-sessione.js": {"moduli": ["07-quizsessione.js", "07-risultatoquiz.js", "07-unita.js"]},

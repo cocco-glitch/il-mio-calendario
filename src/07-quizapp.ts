@@ -232,7 +232,7 @@ const QuizApp = (() => {
     const ripresa = daSessione || giaAperta;
     const app = h('div.qz-app'); svuota(v.corpo);
     if (info) v.corpo.appendChild(h('div.qz-testa', null, h('div.qz-occhiello', null, info.occh)));   // redesign 15/12: il titolo è già in testata (niente h1 doppio)
-    else v.corpo.appendChild(h('div.qz-testa', null, h('div.qz-occhiello', null, (mat0(pk, m).nome || m) + ' · ' + micro + (gen ? ' · esercizi generati' : ' · scheda ' + s.k + ' di ' + s.n)), h('h1.qz-h1', null, gen ? 'Esercizi nuovi: ' + (EserciziGen.titoloMicro(pk, m, micro) || s.titolo) : s.titolo)));
+    else v.corpo.appendChild(h('div.qz-testa', null, h('div.qz-occhiello', null, (mat0(pk, m).nome || m) + ' · ' + micro + ' · scheda ' + s.k + ' di ' + s.n), h('h1.qz-h1', null, s.titolo)));   // 18/12: esercizi generati tolti (Fase 1)
     v.corpo.appendChild(app);
     // R3 U-022: app.innerHTML si riscrive a ogni risposta, quindi l'esito va annunciato da una zona che resta (testo del verdetto, nessun doppione)
     const esito = h('p.solo-lettori', { role: 'status', 'aria-live': 'polite' }); v.corpo.appendChild(esito);

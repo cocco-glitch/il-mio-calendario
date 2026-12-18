@@ -66,25 +66,6 @@ const Regole = (() => {
     const sb = s && !s.deleted ? s.n - s.ok : 0;
     return sb >= R.avvisoDopo ? '⚠️ Hai sbagliato questa domanda ' + sb + ' volte: rileggi la spiegazione dalle fonti e poi chiedi la versione «Dettagliata» all\'AI.' : '';
   }
-  /** Tasso d'errore di un modello generato (0..1), null se pochi tentativi. */
-  function errModello(id: string): number | null {
-    const s = Stato.prendi<StatQ>('sq-g-' + id);
-    if (!s || s.deleted || s.n < get().minTentativi) return null;
-    return (s.n - s.ok) / s.n;
-  }
-  /** Sceglie l'ordine dei modelli per una serie: quota ai più sbagliati, il resto a rotazione. */
-  function scegliModelli<T extends { id: string }>(ms: T[], n: number): T[] {
-    const R = get(), out: T[] = [];
-    const deboli = ms.map(m => ({ m, e: errModello(m.id) })).filter(x => x.e !== null && x.e > 0).sort((a, b) => b.e! - a.e!);
-    const nd = deboli.length ? Math.round(n * R.quotaDeboli) : 0;
-    for (let i = 0; i < nd; i++) {
-      // estrazione pesata sul tasso d'errore
-      const tot = deboli.reduce((a, x) => a + x.e!, 0); let r = Math.random() * tot;
-      const x = deboli.find(y => (r -= y.e!) <= 0) || deboli[0]; out.push(x.m);
-    }
-    for (let i = 0; out.length < n; i++) out.push(ms[i % ms.length]);
-    return out;
-  }
   /** Ordine delle domande del quiz nativo secondo la regola. */
   function ordina(domande: DomB[]): number[] {
     const idx = domande.map((_, k) => k);
@@ -95,24 +76,6 @@ const Regole = (() => {
     const err = (d: DomB) => { const s = sq(d); return s ? s.n - s.ok : 0; };
     const deboli = get().ordineQuiz === 'deboli-prima';
     return idx.sort((a, b) => (urg(domande[b]) - urg(domande[a])) || (deboli ? err(domande[b]) - err(domande[a]) : 0) || a - b);
-  }
-
-  // ---- Studio → Errori: errori tipici ----
-  function sezioneTipici(): HTMLElement | null {
-    // 14/12: i modelli stanno in esercizi.js; se ci sono statistiche di esercizi generati la sezione si completa al caricamento
-    if (typeof Generatori === 'undefined' && Stato.tutti<StatQ>('statq').some(x => x.id.startsWith('sq-g-'))) {
-      const posto = h('div'); void EserciziGen.carica().then(() => { const s = sezioneTipici(); if (s) posto.replaceWith(s); else posto.remove(); }, () => posto.remove());
-      return posto;
-    }
-    const t = perTipo(), R = get();
-    const voci = Object.entries(t).filter(([c]) => R.categorie[c]).sort((a, b) => b[1] - a[1]);
-    const modelli = (typeof Generatori === 'undefined' ? [] : Generatori.MODELLI).map(m => ({ m, e: errModello(m.id), s: Stato.prendi<StatQ>('sq-g-' + m.id) })).filter(x => x.e !== null && x.e >= 0.5).sort((a, b) => b.e! - a.e!);
-    if (!voci.length && !modelli.length) return null;
-    return h('section.card', null, h('h2.card-titolo', null, 'I tuoi errori tipici'),
-      h('div.tenue.piccolo', null, 'Dagli esercizi generati (🎲): che tipo di errore fai più spesso e come evitarlo.'),
-      voci.map(([c, n]) => h('div.dom-voce', null, h('div', null, h('b', null, R.categorie[c].etichetta), ' · ' + n + (n === 1 ? ' volta' : ' volte')), h('div.tenue.piccolo', null, R.categorie[c].consiglio))),
-      modelli.length ? h('div', null, h('div.gruppo-titolo', null, 'Esercizi dove sbagli di più'),
-        modelli.slice(0, 8).map(x => h('div.tenue.piccolo', null, nomeMateria(x.m.m) + ' · ' + x.m.titolo + ' — ' + Math.round(x.e! * 100) + '% di errori su ' + x.s!.n))) : null);
   }
 
   // ---- Altro → Regole dei quiz ----
@@ -141,7 +104,6 @@ const Regole = (() => {
       stato,
       h('div.gruppo', null,
         riga('Avviso dalla', h('select', { onchange: (e: Event) => imposta({ avvisoDopo: +(e.target as HTMLSelectElement).value }) }, [2, 3, 4, 5].map(n => h('option', { value: n, selected: R.avvisoDopo === n }, n + 'ª volta')))),
-        riga('Esercizi sui punti deboli', h('select', { onchange: (e: Event) => imposta({ quotaDeboli: +(e.target as HTMLSelectElement).value }) }, [[0, 'nessuno'], [0.25, '1 su 4'], [0.5, 'metà'], [0.75, '3 su 4']].map(([v, n]) => h('option', { value: v, selected: R.quotaDeboli === v }, String(n))))),
         riga('Ordine nel quiz', h('select', { onchange: (e: Event) => imposta({ ordineQuiz: (e.target as HTMLSelectElement).value as any }) }, [['scheda', 'della scheda'], ['deboli-prima', 'sbagliate prima']].map(([v, n]) => h('option', { value: v, selected: R.ordineQuiz === v }, n))))),
       h('button.btn-testo', { onclick: (e: Event) => { box.hidden = !box.hidden; (e.target as HTMLElement).textContent = box.hidden ? 'Modifica avanzata (JSON)' : 'Chiudi modifica avanzata'; } }, 'Modifica avanzata (JSON)'),
       box);
@@ -152,5 +114,5 @@ const Regole = (() => {
     aggiornaSezione?.();
   }
 
-  return { get, categoriaDi, perTipo, avvisoRisposta, scegliModelli, ordina, sezioneTipici, sezioneAltro };
+  return { get, categoriaDi, perTipo, avvisoRisposta, ordina, sezioneAltro };
 })();

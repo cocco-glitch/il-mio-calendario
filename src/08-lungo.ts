@@ -141,7 +141,6 @@ const MenuLungo = {
     return [
       app ? { t: 'Quiz nell\'app', sotto: 'certezza, spiegazioni e ripassi', ic: 'quiz', f: vai(() => void QuizApp.apri(pk, m, micro, s)) } : null,
       file && app ? { t: pk.proprio ? 'Apri il file' : 'Quiz originale su Drive', sotto: 'il file HTML com\'è', ic: 'documento', f: vai(() => void apriQuiz(pk, m, micro, s)) } : null,
-      EserciziGen.ha(m, micro) ? { t: 'Esercizi nuovi', sotto: 'numeri diversi a ogni giro', ic: 'ripeti', f: vai(() => EserciziGen.apri(pk, m, micro, s)) } : null,
       pk.proprio || Dominio.senzaAI() ? null : { t: 'Domande AI', sotto: 'nuove domande sulla scheda', ic: 'ai', f: vai(() => void AIGen.avvia(pk, m, micro, s)) },
     ].filter(Boolean) as VoceLungo[];
   },
