@@ -33,6 +33,10 @@ interface VincoliPianoAI {
   personalizzata?: boolean;
   /** 156: gradino della scala scelto dall'utente (1 = tutto, 7 = compressione) e tagli che ne derivano (`scala`); assente = 1. */
   gradino?: number; taglio?: TaglioPiano;
+  /** Piani-equità (18/12): wizard a più materie, parte (0–1) dei minuti liberi del giorno che spetta a questa materia, in proporzione alle
+   *  ore che le servono, e i pid dei piani creati insieme (lei compresa). I minuti liberi si contano senza le sessioni del gruppo, così
+   *  l'ordine di creazione non conta. Prima, dal gradino 3, ogni materia aveva tutta la giornata e la prima prendeva quasi tutto. */
+  quota?: number; gruppo?: string[];
 }
 /** 156 (17/12): tagli della scala, cumulativi. strumenti = via il livello 2 (mappe, flashcard) e le pause con flashcard/Cornell, restano
  *  lezione e quiz; finestraIntera = la giornata del profilo; ripassi = quanti per unità; soloImportanti = G6; comprimi = G7. */
@@ -76,7 +80,8 @@ interface UnitaAI { uid: string; titolo: string; prereq: string[]; densita: numb
   /** 156 G7: fattori di compressione dei minuti della lezione (L1) e dei livelli di quiz (L3–L4); assenti = 1. */
   zL1?: number; zQ?: number; }
 /** Intervallo occupato in ora locale: 'YYYY-MM-DDTHH:MM'. */
-interface IntervalloOcc { inizio: string; fine: string; }
+/** pid: sessione di un piano AI (altriAI), per riconoscere i piani dello stesso gruppo (quota). */
+interface IntervalloOcc { inizio: string; fine: string; pid?: string; }
 interface EventoGCal {
   id?: string; summary?: string; status?: string; transparency?: string; description?: string;
   start?: { dateTime?: string; date?: string }; end?: { dateTime?: string; date?: string };
@@ -258,10 +263,16 @@ const Pianificatore = (() => {
   function capacita(v: VincoliPianoAI, oggi: string, occ: IntervalloOcc[], altri?: (d: string) => number, adesso?: string): GiornoCapacita[] {
     if (adesso) occ = occ.concat({ inizio: oggi + 'T00:00', fine: oggi + 'T' + adesso });   // B1: oggi, niente finestre già passate
     const out: GiornoCapacita[] = [], fine = piu(v.dataTarget, -1), tetto = Math.max(0.5, +v.maxOreGiorno || 2) * 60;
+    const q0 = +v.quota! > 0 && +v.quota! < 1 ? +v.quota! : 0, gr = new Set(v.gruppo || []), occG = q0 && gr.size ? occ.filter(o => !o.pid || !gr.has(o.pid)) : occ;
+    // la quota è di studio: ogni blocco porta la sua pausa (BRAC), che occupa la giornata come lo studio (blocco 45′ + 10′ → × 45/55)
+    const bio = q0 && v.livelloIntensita ? applicaGuardRailBiologici(v.livelloIntensita, v.profiloBio, v.personalizzata) : null, q = bio ? q0 * bio.bloccoMin / (bio.bloccoMin + bio.pausaMin) : q0;
+    const somma = (f: [number, number][]) => f.reduce((s, x) => s + x[1] - x[0], 0);
     for (let d = oggi; d <= fine; d = piu(d, 1)) {
-      const fin = finestreLibere(v, d, occ), lib = fin.reduce((s, x) => s + x[1] - x[0], 0);
+      const fin = finestreLibere(v, d, occ), lib = somma(fin), al = Math.max(0, altri ? altri(d) || 0 : 0);
       const leggero = d === fine, max = leggero ? 60 : tetto;
-      out.push({ data: d, finestre: fin, minuti: Math.max(0, Math.min(lib, max - Math.max(0, altri ? altri(d) || 0 : 0))), leggero });
+      // piani-equità: con la quota, la sua parte dei minuti liberi del giorno senza i piani del gruppo (e senza gli altri piani)
+      const parte = q ? Math.round(q * Math.max(0, (occG === occ ? lib : somma(finestreLibere(v, d, occG))) - al)) : Infinity;
+      out.push({ data: d, finestre: fin, minuti: Math.max(0, Math.min(lib, max - al, parte)), leggero });
     }
     return out;
   }

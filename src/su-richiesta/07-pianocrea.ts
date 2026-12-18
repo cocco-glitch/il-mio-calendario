@@ -260,14 +260,16 @@ const PianoCrea = (() => {
         }
         if (blocchi.length > 1) {   // ore condivise: il totale si divide secondo le ore che servono a ogni materia, poi si ristima
           const tot = vs[0].maxOreGiorno, nec = stime.map(r => Math.max(0.1, r.fatt.oreNecessarie)), s = nec.reduce((a, x) => a + x, 0);
-          for (let i = 0; i < vs.length; i++) { vs[i].maxOreGiorno = Math.max(0.5, Math.floor(tot * nec[i] / s * 4) / 4); stime[i] = await stima(i); }
+          // piani-equità: anche la quota dei minuti liberi di ogni giorno, che vale a ogni gradino (dal 3 le ore diventano la giornata intera)
+          for (let i = 0; i < vs.length; i++) { vs[i].maxOreGiorno = Math.max(0.5, Math.floor(tot * nec[i] / s * 4) / 4); vs[i].quota = Math.round(nec[i] / s * 1000) / 1000; stime[i] = await stima(i); }
         }
         const sc = blocchi.length > 1 ? somma(stime.map(r => r.scala!), vs.map(v => nomeMateria(v.materiaCodice))) : stime[0].scala!;
         if (g == null && stime.some(r => r.fatt.stato === 'critico')) { mostraScala(sh, sc, stime.find(r => r.fatt.stato === 'critico')!.fatt, blocchi.length); return; }
         esito.textContent = blocchi.length > 1 ? 'Creo ' + blocchi.length + ' piani…' : 'Creo il piano…';
-        const fatti: Awaited<ReturnType<typeof Pianificatore.creaPiano>>[] = [], base = Date.now().toString(36);
-        for (let i = 0; i < blocchi.length; i++) {   // in sequenza: il secondo vede gli orari del primo (altriAI)
-          const pid = 'ai-' + base + (blocchi.length > 1 ? i : ''), v = g ? { ...vs[i], gradino: g } : vs[i];
+        const fatti: Awaited<ReturnType<typeof Pianificatore.creaPiano>>[] = [], base = Date.now().toString(36), n = blocchi.length;
+        const gruppo = n > 1 ? blocchi.map((_, i) => 'ai-' + base + i) : undefined;   // piani-equità: i minuti liberi si contano senza il gruppo
+        for (let i = 0; i < n; i++) {   // in sequenza: il secondo vede gli orari del primo (altriAI), con la sua quota
+          const pid = 'ai-' + base + (n > 1 ? i : ''), v = { ...vs[i], ...(g ? { gradino: g } : {}), ...(gruppo ? { gruppo } : {}) };
           let r = await Pianificatore.creaPiano(v, dipDi(blocchi[i], v, pid));
           if (!r.piano && r.scala) r = await Pianificatore.creaPiano({ ...v, gradino: r.scala.primo }, dipDi(blocchi[i], v, pid));   // sempre generabile
           if (!r.piano) continue;

@@ -32,7 +32,7 @@ const PianiAI = (() => {
 
   /** Sessioni con orario degli altri piani AI attivi (non `pid`), alla loro data reale (voci spostate comprese). */
   const altriAI = (pid?: string): IntervalloOcc[] => Studio.pianiAttivi().filter(eAI).filter(p => p.id !== pid).flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => v.ora && v.min)
-    .map(v => { const i = daDt(Studio.dataVoce(v, g, p.id) + 'T' + v.ora); return { inizio: dtStr(i), fine: dtStr(piuMinuti(i, v.min!)) }; })));
+    .map(v => { const i = daDt(Studio.dataVoce(v, g, p.id) + 'T' + v.ora); return { inizio: dtStr(i), fine: dtStr(piuMinuti(i, v.min!)), pid: p.id }; })));
   /** Impegni dell'app (U-019) + sessioni degli altri piani AI (allineamento 1) tra due date, estremi inclusi: sincrono. */
   const occApp = (da: string, a: string, pid?: string): IntervalloOcc[] =>
     Pianificatore.occupatoDaApp(Stato.tutti<Evento>('evento').flatMap(ev => occorrenze(ev, daYmd(da), piuGiorni(daYmd(a), 1)))).concat(altriAI(pid));
