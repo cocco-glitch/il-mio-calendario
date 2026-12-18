@@ -240,7 +240,7 @@ if (typeof document !== 'undefined') document.addEventListener('click', e => {
  * Solo transform, durata e curva dai token; con «riduci movimento» o Animazioni: Ridotte la voce cambia e basta.
  */
 if (typeof document !== 'undefined') (() => {
-  type Rett = { x: number; y: number; w: number };
+  type Rett = { x: number; y: number; w: number };   // rispetto al bordo del gruppo: se il gruppo si sposta (un foglio che cresce) la pillola non attraversa lo schermo
   const voci = (g: Element) => Array.from(g.querySelectorAll('button'), x => x.textContent).join('|');
   const gruppo = (firma: string, y: number) => Array.from(document.querySelectorAll('.segmenti')).filter(x => voci(x) === firma)
     .sort((a, b) => Math.abs(a.getBoundingClientRect().top - y) - Math.abs(b.getBoundingClientRect().top - y))[0];
@@ -257,11 +257,11 @@ if (typeof document !== 'undefined') (() => {
     if (!prova()) mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });   // il gruppo può esserci già
   }
   function scivola(g: Element, a: Element, da: Rett, ms: number, firma: string, y: number): void {
-    const r = a.getBoundingClientRect(), rg = g.getBoundingClientRect(), s0 = da.w / (r.width || 1), testo = a.textContent;
+    const rs = a.getBoundingClientRect(), rg = g.getBoundingClientRect(), r = { left: rs.left - rg.left, top: rs.top - rg.top, width: rs.width }, s0 = da.w / (r.width || 1), testo = a.textContent;
     if (!r.width || (Math.abs(r.left - da.x) < 1 && Math.abs(r.top - da.y) < 1 && Math.abs(r.width - da.w) < 1)) return;
     g.classList.add('scivola');
     const p = h('span.seg-pill', { 'aria-hidden': 'true' });
-    p.style.cssText = `left:${r.left - rg.left - g.clientLeft + g.scrollLeft}px;top:${r.top - rg.top - g.clientTop + g.scrollTop}px;width:${r.width}px;height:${r.height}px`;
+    p.style.cssText = `left:${r.left - g.clientLeft + g.scrollLeft}px;top:${r.top - g.clientTop + g.scrollTop}px;width:${r.width}px;height:${rs.height}px`;
     g.prepend(p);
     const an = p.animate([{ transform: `translate(${da.x - r.left}px, ${da.y - r.top}px) scaleX(${s0})` }, { transform: 'none' }], { duration: ms, easing: tok('--curva') || 'ease-out' });
     // un secondo ridisegno a metà scivolo (es. un pezzo dell'app arrivato dopo) sostituisce il gruppo: lo scivolo riprende da dove era
@@ -280,8 +280,8 @@ if (typeof document !== 'undefined') (() => {
   document.addEventListener('click', e => {
     const b = (e.target as Element).closest?.('.segmenti button'), s = b?.closest('.segmenti'), da = s?.querySelector('button.attivo');
     if (!s || !da || da === b || !muovi()) return;
-    const firma = voci(s), prima = da.textContent, r0 = da.getBoundingClientRect(), y = s.getBoundingClientRect().top;
-    attendi(s, firma, y, a => a.textContent !== prima, (g, a) => scivola(g, a, { x: r0.left, y: r0.top, w: r0.width }, parseFloat(tok('--mv-medio')) || 280, firma, y), 600);
+    const firma = voci(s), prima = da.textContent, r0 = da.getBoundingClientRect(), rs = s.getBoundingClientRect(), y = rs.top;
+    attendi(s, firma, y, a => a.textContent !== prima, (g, a) => scivola(g, a, { x: r0.left - rs.left, y: r0.top - rs.top, w: r0.width }, parseFloat(tok('--mv-medio')) || 280, firma, y), 600);
   }, true);   // in cattura: la voce di prima si misura prima che il clic ridisegni la pagina
 })();
 /** «Conta e salta» del premio: il numero sale da 1 ad `a` in 280 ms; `el` ha già il testo finale, che resta. */

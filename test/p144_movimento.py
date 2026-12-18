@@ -29,7 +29,8 @@ INTERRUTTORE = """acceso => { document.getElementById('p144')?.remove();
   l.style.cssText = 'position:fixed;left:40px;top:300px;z-index:99'; document.body.append(l); }"""
 # clic su un'altra voce del gruppo `sel`; appena dopo il ridisegno: pillola, sua posizione e sua animazione
 SCIVOLA = """async ([sel, testo]) => {
-  const s = document.querySelector(sel), da = s.querySelector('button.attivo'), r0 = da.getBoundingClientRect();
+  const s = document.querySelector(sel), da = s.querySelector('button.attivo'), q0 = da.getBoundingClientRect(), s0 = s.getBoundingClientRect();
+  const r0 = { left: q0.left - s0.left, width: q0.width };   // rispetto al gruppo: il gruppo può spostarsi (foglio che cresce)
   const b = [...s.querySelectorAll('button')].find(x => x.textContent.trim() === testo);
   b.click(); await Promise.resolve();
   // la pillola nasce prima del disegno; se un secondo ridisegno la sposta in un gruppo nuovo, si legge quella finale (≤ 300 ms)
@@ -37,7 +38,8 @@ SCIVOLA = """async ([sel, testo]) => {
   if (!pill()) for (let i = 0; i < 20 && !pill(); i++) await new Promise(r => requestAnimationFrame(r));
   const g = [...document.querySelectorAll(sel)].pop(), p = g.querySelector('.seg-pill'), nuova = g.querySelector('button.attivo');
   if (!p) return { pillola: false, nuova: nuova && nuova.textContent.trim() };
-  const a = p.getAnimations()[0], kf = a ? a.effect.getKeyframes() : [], r = p.getBoundingClientRect(), rn = nuova.getBoundingClientRect();
+  const a = p.getAnimations()[0], kf = a ? a.effect.getKeyframes() : [], rg = g.getBoundingClientRect(), rp = p.getBoundingClientRect(), qn = nuova.getBoundingClientRect();
+  const r = { left: rp.left - rg.left, width: rp.width }, rn = { left: qn.left - rg.left };
   return { pillola: true, nuova: nuova.textContent.trim(), dentro: p.parentElement === g,
     partenza: Math.abs(r.left - r0.left), larghezza: Math.abs(r.width - r0.width), arrivo: Math.abs(rn.left - r0.left),
     durata: a ? a.effect.getTiming().duration : -1,
@@ -139,6 +141,32 @@ with sync_playwright() as p:
         ok(abs(r['x'] - r['meta']) < 3, 'G: riprende da dove era (%.0f px, era a %.0f; partenza %.0f, arrivo %.0f)' % (r['x'], r['meta'], r['r0'], r['fine']))
         ok(r['durata'] < 280, 'G: solo per il tempo che restava (%.0f ms)' % r['durata'])
     aspetta(pg, "() => !document.querySelector('.seg-pill') && !document.querySelector('.segmenti.scivola')")
+
+    # --- H. (allineamento 1) schede del quiz Tastiera/Penna: sono `.segmenti`, la scelta scivola come altrove ---
+    pg.wait_for_function("() => !!trovaScheda('C-3.1.1-1')")
+    pg.evaluate("""async () => { localStorage.setItem('imc-quiz-strumenti', '1'); localStorage.removeItem('imc-nota-modo');
+      const t = trovaScheda('C-3.1.1-1');
+      await QuizApp.apri(t.pk, t.m, t.micro, t.s, () => [{ id: 'p144-mcq', sk: t.s.id, t: 'mcq', lv: 'Sbarramento', q: 'Quanta energia?', o: ['10', '20', '30', '40', '50'], e: 'Dieci.' }],
+        { occh: 'Prova', titolo: 'Quiz p144', modo: 'neuro', verifica: true }); }""")
+    pg.wait_for_selector('.qz-domanda'); pg.get_by_role('button', name='Note rapide', exact=True).click()
+    pg.wait_for_selector('.segmenti.qz-schede button.attivo')
+    vecchie = pg.evaluate("() => document.querySelectorAll('.qz-schede:not(.segmenti)').length")
+    ok(vecchie == 0, 'H: le schede del quiz non hanno più un controllo a pillola proprio (%d)' % vecchie)
+    r = pg.evaluate(SCIVOLA, ['.segmenti.qz-schede', 'Penna'])
+    ok(r['pillola'] and r.get('dentro') and r['partenza'] < 1.5 and r['nuova'] == 'Penna' and r['proprieta'] == ['transform'] and 0 < r['durata'] <= 300,
+       'H: Note rapide › Penna: la pillola parte da Tastiera e scivola (%s)' % r)
+    # il foglio cresce passando a Penna (il gruppo sale di ~300 px): la pillola resta nella riga del gruppo, non attraversa lo schermo
+    pg.get_by_role('tab', name='Tastiera').click(); aspetta(pg, "() => !document.querySelector('.seg-pill')")
+    salto = pg.evaluate("""async () => { const g = document.querySelector('.segmenti.qz-schede'), y0 = g.getBoundingClientRect().top; let fuori = 0, mosso = 0, visti = 0;
+      [...g.querySelectorAll('button')][1].click();
+      for (let i = 0; i < 25; i++) { await new Promise(r => requestAnimationFrame(r)); const p = g.querySelector('.seg-pill'); if (!p) break; visti++;
+        const rg = g.getBoundingClientRect(); mosso = Math.max(mosso, Math.abs(rg.top - y0)); fuori = Math.max(fuori, Math.abs(p.getBoundingClientRect().top - rg.top - 3)); }
+      return { fuori: Math.round(fuori), mosso: Math.round(mosso), visti }; }""")
+    ok(salto['visti'] > 3 and salto['fuori'] <= 2, 'H: il foglio si sposta (%d px) ma la pillola resta nella riga del gruppo (scarto massimo %d px, %d fotogrammi)' % (salto['mosso'], salto['fuori'], salto['visti']))
+    sel = pg.evaluate("() => [...document.querySelectorAll('.qz-schede button')].map(b => b.getAttribute('aria-selected') + (b.classList.contains('attivo') ? '*' : '')).join(',')")
+    ok(sel == 'false,true*', 'H: aria-selected e voce attiva coincidono (%s)' % sel)
+    aspetta(pg, "() => !document.querySelector('.seg-pill')")
+    pg.keyboard.press('Escape'); pg.evaluate("() => { localStorage.removeItem('imc-nota-modo'); document.querySelectorAll('dialog[open]').forEach(d => d.close()); vai('oggi'); }")
 
     # --- F. movimento spento: nessuno scivolo ---
     pg.evaluate("() => { document.documentElement.dataset.animazioni = 'no'; vai('cal', 'giorno', oggi()); }")

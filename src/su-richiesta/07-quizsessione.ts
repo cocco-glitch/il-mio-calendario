@@ -108,13 +108,13 @@ const SessioneQuiz = (() => {
       d.append(h('p.tenue.piccolo', null, 'Si salva da sola. Diventa un appunto solo se lo chiedi.'), modi.barra, campo, penna, promuovi, stato);
       modi.avvia();
     }); }
-    /** Schede a pillola (Tastiera/Penna, Tasti/Formule): l'ultima scelta resta su questo dispositivo. */
+    /** Schede a pillola (Tastiera/Penna, Tasti/Formule): l'ultima scelta resta su questo dispositivo. 144 allineamento 1: sono `.segmenti` (scivolo dell'evidenza). */
     function schede(nome: string, voci: [string, string][], chiave: string, mostra: (k: string) => void): { barra: HTMLElement; avvia: () => void } {
-      const barra = h('div.qz-schede', { role: 'tablist', 'aria-label': nome });
+      const barra = h('div.segmenti.qz-schede', { role: 'tablist', 'aria-label': nome });
       const bt = voci.map(([k, t]) => h('button', { type: 'button', role: 'tab', onclick: () => scegli(k) }, t) as HTMLButtonElement);
       function scegli(k: string): void {
         localStorage.setItem(chiave, k);
-        voci.forEach(([v], i) => bt[i].setAttribute('aria-selected', String(v === k)));
+        voci.forEach(([v], i) => { bt[i].setAttribute('aria-selected', String(v === k)); bt[i].classList.toggle('attivo', v === k); });
         mostra(k);
       }
       barra.append(...bt);
