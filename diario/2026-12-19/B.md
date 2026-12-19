@@ -9,3 +9,4 @@
 - 23:08Z **decisione** · R1 (07-quizpiano.ts:184-186, testo di stato non pulito in manuale()) unito alla voce B2 di A, secondo commit sul ramo claude/fervent-rubin-eg8l0r
 - 23:08Z **decisione** · coda di C: avvisi che coprono il pulsante principale (+ testo «Non vedo JSON») prima dei cursori del volume
 - 23:08Z **fatto** · Drive (prima della regola del diario): RUOLI 1UuG5jv2… 23:03Z, HANDOFF 1YMXIHvH… 23:05Z con §1 MAIN=cd488db e «Decisioni prese di notte»; vecchia copia RUOLI rinominata «vecchio 19-12 v» per un nome doppio
+- 23:08Z **fatto** · creato il ramo claude/diario-notte (510c13b): diario/diario.sh + LEGGIMI.md. Da ora di notte niente scritture su Drive
