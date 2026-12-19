@@ -263,6 +263,12 @@ const Pianificatore = (() => {
     return { inizio, fineNuovi: piu(inizio, -1) };
   }
   const giorniFin = (v: VincoliPianoAI) => v.giorniFinale == null ? 7 : v.giorniFinale;
+  /** Scout B2 19/12: settimana finale proporzionale ai giorni rimasti, decisa alla creazione del piano e salvata nei vincoli (mai ricalcolata).
+   *  30 % dei giorni da oggi all'esame, tra 2 e 7: 9 giorni → 3, 15 → 5, da 23 in su → 7. Con 7 fissi un esame a 9 giorni lasciava 0 h agli argomenti nuovi. */
+  const giorniFinaleDi = (oggi: string, esame: string): number => {
+    const g = Math.round((Date.parse(esame + 'T12:00:00Z') - Date.parse(oggi + 'T12:00:00Z')) / 864e5);
+    return Number.isFinite(g) ? clamp(Math.round(g * 3 / 10), 2, 7) : 7;
+  };
   /** Capacità giorno per giorno da oggi a target−1 (target−1 = giorno leggero, massimo 60 minuti). */
   function capacita(v: VincoliPianoAI, oggi: string, occ: IntervalloOcc[], altri?: (d: string) => number, adesso?: string): GiornoCapacita[] {
     if (adesso) occ = occ.concat({ inizio: oggi + 'T00:00', fine: oggi + 'T' + adesso });   // B1: oggi, niente finestre già passate
@@ -998,7 +1004,7 @@ const Pianificatore = (() => {
     return { piano, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, errore: (m as any).errore };
   }
 
-  return { NOMI_G, finestraFinale, segnaliIper, materiaSk, occupatoDaEventi, occupatoDaApp, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
+  return { NOMI_G, finestraFinale, giorniFinaleDi, segnaliIper, materiaSk, occupatoDaEventi, occupatoDaApp, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
     unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, fuoco, pagineStudio, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
     compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, scala, LIMITE_SERA, MAX_TOKEN_MAPPA,
     // v0.56 (BP5)

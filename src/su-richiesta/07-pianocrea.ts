@@ -183,7 +183,9 @@ const PianoCrea = (() => {
         materiaCodice: m, archetipo: Dominio.archetipoMateria(m), sorgentiDriveIds: b.fonti.value.split(/[,\s]+/).map(idDaLink).filter(Boolean),
         dataTarget: data.value, livelloPartenza: partenza.value as LivelloPartenzaAI, livelloObiettivo: (+obiettivo.value || 4) as 1 | 2 | 3 | 4,
         finestreSettimanali: giorni.filter(c => c.checked).map(c => ({ giornoSettimana: +c.dataset.g!, oraInizio: oraDa.value || '15:00', oraFine: oraA.value || '19:00' })),
-        maxOreGiorno: parseFloat(oreMax.value) || 3, ...(giorniFinale != null ? { giorniFinale } : {}),
+        maxOreGiorno: parseFloat(oreMax.value) || 3,
+        // B2: settimana finale proporzionale ai giorni rimasti, salvata col piano; quella d'emergenza (3 giorni) solo se scelta dai rimedi
+        giorniFinale: giorniFinale != null ? giorniFinale : Pianificatore.giorniFinaleDi(ymd(new Date()), data.value),
         ...(profondita.value ? { profonditaIndice: +profondita.value as 1 | 2 | 3 } : {}),
         ...(b.programma.value.trim() ? { programma: b.programma.value.trim().slice(0, 20000) } : {}),
         ...(sera.limite() ? { limiteSera: sera.limite() } : {}),
