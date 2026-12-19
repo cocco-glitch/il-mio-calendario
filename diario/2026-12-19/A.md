@@ -4,3 +4,4 @@
 - 23:13Z **commit** · cbd7d29 su claude/fervent-rubin-eg8l0r: Scout B2, settimana finale = clamp(round(30% dei giorni all'esame), 2, 7), salvata in vincoliAI.giorniFinale (Pianificatore.giorniFinaleDi, 07-pianocrea.ts vincoli())
 - 23:13Z **commit** · 1b31738 su claude/fervent-rubin-eg8l0r: unione di main cd488db (B3 di C); conflitti tutti.sh e NOVITA risolti, 13ª riga in test/novita_archivio.json
 - 23:13Z **commit** · 61f3194 su claude/fervent-rubin-eg8l0r: R1, 07-quizpiano.ts:186 pulisce stato dopo «Aggiungi PDF» (rosso 'Leggo 1 PDF…' poi verde in scout_b1)
+- 23:13Z **verifica** · CI 50551245744 su 61f3194: 10/10 verdi (Pubblica saltato). Locale: suite Node 207/207, tsc 0, 28 voci tutti.sh OK (cricchetti, chunk_guardie, deboli, attese, mascotte_novita, scout_b1, scout_b2, p156_*, piani_*, quiz_piano…). Caso D: G1 da 0 h disponibili (critico, G6) a 7,87/10,2 h (ottimale)
