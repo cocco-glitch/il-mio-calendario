@@ -9,3 +9,4 @@
 - 23:31Z **stato** · consumo della voce ≈ 1,5 $ (contatore 2.257,20 → 2.258,70 $). Contesto al 78%. Fermo, prossima voce in coda: cursori del volume col blu di sistema
 - 23:58Z **commit** · 6ef95c5 su claude/new-session-gh5h1z, solo test/avvisi_liberi.py: IN_FONDO fa scrollIntoView block 'end' dentro wait_for_function e la ripete finché il rettangolo del pulsante sta nello schermo (o sopra la barra delle schede fuori dai dialog), poi 2 fotogrammi rAF, niente sleep. Causa: «Avanti» a 907 px dopo che il quiz ridisegna la barra
 - 23:58Z **commit** · stesso commit: controllo 4 nuovo, in Oggi «Studia ora» riceve il tocco con un avviso a schermo (orologio fisso 14/11, ruolo owner come aiuti.py)
+- 23:58Z **verifica** · avvisi_liberi 10/10 di fila in locale; cricchetto_attese e cricchetto_deboli OK. CI 50556330133 su 6ef95c5 in corso
