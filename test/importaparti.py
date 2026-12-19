@@ -59,7 +59,7 @@ with sync_playwright() as p:
     pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")
     pg.clock.install(time=OGGI + 'T09:00:00+01:00')
     pg.goto(URL); pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("typeof ImportaDrive === 'object' && typeof ImportaParti === 'object'", timeout=10000)
+    pg.wait_for_function("() => (typeof ImportaDrive === 'object' && typeof ImportaParti === 'object')", timeout=10000)
     pg.evaluate(STUB, [FILES, ELENCO])
     # 1) 2 parti su 3 + chiusura → una voce, mancano S05/S06
     t = apri(pg)
@@ -78,7 +78,7 @@ with sync_playwright() as p:
     pg.get_by_label('Corso di destinazione per B3.3').wait_for(timeout=5000)
     pg.get_by_label('Giorno nel piano per B3.3').fill(OGGI)
     pg.get_by_role('button', name='Inserisci B3.3').click()
-    pg.wait_for_function("!!Stato.prendi('inn-B3.3')", timeout=5000)
+    pg.wait_for_function("() => (!!Stato.prendi('inn-B3.3'))", timeout=5000)
     inn = pg.evaluate("(() => { const x = Stato.prendi('inn-B3.3'); return { banche: x.banche.length, rap: !!x.rapporto, rip: x.ripassi.map(r => r.giorni + ':' + (r.target || []).length) }; })()")
     ok(inn == {'banche': 6, 'rap': True, 'rip': ['1:2', '3:1', '7:6']}, '6 schede in Banca, rapporto salvato, ripassi +1/+3/+7 con target: %s' % inn)
     ok('108 domande in Banca' in pg.inner_text('.foglio'), 'esito: 108 domande in Banca')

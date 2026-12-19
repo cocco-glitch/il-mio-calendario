@@ -38,7 +38,7 @@ with sync_playwright() as p:
     except Exception: preso = False
     ok(preso, 'il pilota si aggancia anche al ripasso aperto prima del suo arrivo')
     # percorso normale: modulo arrivato, poi il ripasso (19/12: il pilota non decora più Oggi, che disegna già la forma finale)
-    pg.goto(url); pg.wait_for_function("typeof OggiPilota !== 'undefined'")
+    pg.goto(url); pg.wait_for_function("() => (typeof OggiPilota !== 'undefined')")
     pg.evaluate(APRI); pg.wait_for_selector('.cp-pilota .cp-barra', state='attached')
     ok(pg.locator('.carta.cp-entra').count() == 1, 'la carta entra con il movimento')
     ok(pg.evaluate("document.querySelector('.cp-barra').getBoundingClientRect().width") == 0, 'barra vuota alla prima carta')   # R13 A: avanza con scaleX, si misura il riquadro trasformato
@@ -47,7 +47,7 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('.cp-barra').style.transition = 'none'")
     voto(pg, 3)
     ok(pg.locator('.cp-premio').count() == 1 and '+' in pg.locator('.cp-premio b').inner_text(), 'dopo «Bene» il premio «+N» (%s)' % pg.locator('.cp-premio').inner_text().replace('\n', ' '))
-    try: pg.wait_for_function("document.querySelector('.cp-barra').getBoundingClientRect().width > 0", timeout=3000); avanza = True   # 11/12: la barra si allarga con una transizione (WebKit dà 0 al primo istante)
+    try: pg.wait_for_function("() => (document.querySelector('.cp-barra').getBoundingClientRect().width > 0)", timeout=3000); avanza = True   # 11/12: la barra si allarga con una transizione (WebKit dà 0 al primo istante)
     except Exception: avanza = False
     ok(avanza, 'la barra avanza (%s)' % pg.evaluate("(e => getComputedStyle(e).getPropertyValue('--cp') + ' → ' + e.getBoundingClientRect().width)(document.querySelector('.cp-barra'))"))
     ok(pg.evaluate("document.querySelector('.cp-serie').hidden"), 'serie nascosta sotto 2')

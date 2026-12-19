@@ -16,7 +16,7 @@ with sync_playwright() as p:
     ctx = b.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, locale='it-IT', timezone_id='Europe/Rome')
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.clock.install(time='2026-11-12T09:00:00+01:00')
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano()")
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!Studio.pkPiano())")
     ok(pg.evaluate("document.documentElement.dataset.vetro") == 'si', 'vetro attivo di base')
     st = pg.evaluate("(() => { const s = getComputedStyle(document.querySelector('.tabbar')); return [s.position, s.backdropFilter, s.borderRadius]; })()")
     ok(st[0] == 'fixed' and 'blur' in st[1] and st[2] == '26px', 'barra galleggiante di vetro: %s' % st)

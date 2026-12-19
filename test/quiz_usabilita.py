@@ -26,7 +26,7 @@ with sync_playwright() as p:
     for host in ['api.groq.com', 'generativelanguage.googleapis.com', 'router.requesty.ai', 'api.cohere.com', 'api.xkiro.com']:
         pg.route('https://' + host + '/**', lambda route: (ai.append(route.request.url), route.abort()))
     pg.goto(url); pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     apri = '''async () => { const t = trovaScheda('C-3.1.1-1');
       await QuizApp.apri(t.pk,t.m,t.micro,t.s,()=>[
         {id:'us-1',sk:t.s.id,t:'mcq',lv:'Sbarramento',q:'Prima domanda?',o:['A1','B1','C1','D1'],e:'Uno.'},
@@ -46,7 +46,7 @@ with sync_playwright() as p:
         if not attesa(lambda: pg.wait_for_function("t => document.querySelector('.qz-domanda')?.textContent.includes(t)", arg=testo)): mancati.append(tasto)
     ok(not mancati, 'Invio e frecce navigano tra le domande (non arrivati: %s)' % mancati)
     # A170: autosalvataggio visibile.
-    ok(attesa(lambda: pg.wait_for_function("[...document.querySelectorAll('.qz-strumenti [role=status]')].some(e => e.textContent === 'Salvato')")), 'A170: indicazione «Salvato» dopo la risposta')
+    ok(attesa(lambda: pg.wait_for_function("() => ([...document.querySelectorAll('.qz-strumenti [role=status]')].some(e => e.textContent === 'Salvato'))")), 'A170: indicazione «Salvato» dopo la risposta')
     # Preferenze di lettura.
     prima = pg.evaluate("Stato.tutti('statq').map(r=>[r.id,r.n,r.ok]).sort()")
     fs0 = pg.locator('.qz-domanda').evaluate('e => parseFloat(getComputedStyle(e).fontSize)')

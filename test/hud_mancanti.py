@@ -40,7 +40,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
     ctx.route('https://**/*', lambda r: r.abort())
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
-    pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_function("typeof Stato !== 'undefined' && !!document.querySelector('.tabbar')")
+    pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_function("() => (typeof Stato !== 'undefined' && !!document.querySelector('.tabbar'))")
     r = pg.evaluate(CREA)
     ok(r['unita'] == 12 and len(r['fatte']) == 2, 'premessa: piano di 12 unità, 2 con il quiz già fatto (%s)' % r)
     pg.evaluate("(id) => CodaQuizUI.apri({ pianoId: id, tutte: true })", r['id'])

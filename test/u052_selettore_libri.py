@@ -46,7 +46,7 @@ DATI = """async () => {
 OPZIONI = "(s) => { const e = document.querySelector(s); return e ? { v: e.value, o: [...e.options].map(o => o.textContent), g: [...e.querySelectorAll('optgroup')].map(g => g.label) } : null; }"
 
 def pulisci(pg):   # i dati restano nel database: si riparte da una pagina pulita
-    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("Stato.tutti('libro').length >= 11")
+    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (Stato.tutti('libro').length >= 11)")
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -55,7 +55,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     pg.evaluate(DATI)
-    pg.wait_for_function("Stato.tutti('libro').length >= 11")
+    pg.wait_for_function("() => (Stato.tutti('libro').length >= 11)")
 
     # 1. Sorgente unica: materia del contesto in testa anche se il libro ha il nome e il contesto il codice
     r = pg.evaluate("() => typeof libriScelta === 'function' ? { fis: libriScelta({ materia: 'FIS' }).map(l => l.nome), ind: libriScelta({ serve: 'indice' }).map(l => l.nome), pdf: libriScelta().map(l => l.nome) } : null")

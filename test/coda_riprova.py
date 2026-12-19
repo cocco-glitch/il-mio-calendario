@@ -49,7 +49,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
     ctx.route('https://**/*', lambda r: r.abort()); ctx.add_init_script(MOCK_CERVELLO)
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
-    pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_function("typeof Stato !== 'undefined' && !!document.querySelector('.tabbar')")
+    pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_function("() => (typeof Stato !== 'undefined' && !!document.querySelector('.tabbar'))")
     r = pg.evaluate(CREA)
     ok(pg.evaluate(STATI, r['ids']) == [['in_pausa', 0]] * 3, 'premessa: 3 unità del piano in pausa, ferme, 0 domande')
     # l'AI finta risponde bene: le unità ripartite si completano

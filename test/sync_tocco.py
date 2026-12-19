@@ -35,19 +35,19 @@ with sync_playwright() as p:
     ctx.route('**/apis.google.com/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto'))
     pg.add_init_script(FINTO)
     pg.goto(URL); pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("typeof google !== 'undefined'")
+    pg.wait_for_function("() => (typeof google !== 'undefined')")
     pg.click('body', position={'x': 180, 'y': 5})   # tocco: il popup dell'accesso è permesso
     pg.evaluate("Drive.login()")
-    ok(attesa(lambda: pg.wait_for_function("Drive.stato.sync === 'ok'", timeout=15000)), 'primo accesso: sincronizzato')
+    ok(attesa(lambda: pg.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=15000)), 'primo accesso: sincronizzato')
 
     # A: riapertura dell'app con la libreria di Google ancora in arrivo
     lento['v'] = True
     pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('.tabbar')
     pg.evaluate("void Drive.sincronizza()")
-    pg.wait_for_function("Drive.stato.sync === 'incorso' && typeof google === 'undefined'")   # sync partita, libreria ancora in arrivo
+    pg.wait_for_function("() => (Drive.stato.sync === 'incorso' && typeof google === 'undefined')")   # sync partita, libreria ancora in arrivo
     for r in in_sospeso: r.fulfill(status=200, content_type='application/javascript', body='window.__GOOGLE()')
     lento['v'] = False
-    pg.wait_for_function("Drive.stato.sync !== 'incorso'", timeout=30000)
+    pg.wait_for_function("() => (Drive.stato.sync !== 'incorso')", timeout=30000)
     errori = pg.evaluate("localStorage.getItem('imc-errori') || ''")
     ok('google' not in errori or 'ReferenceError' not in errori, 'A libreria Google in arrivo: nessun «ReferenceError: google» (%s)' % errori[-200:])
     st = pg.evaluate("[Drive.stato.sync, Drive.stato.messaggio]")
@@ -56,7 +56,7 @@ with sync_playwright() as p:
     # B: un tocco qualsiasi nell'app (non sul pallino) rinnova il token e la sync torna verde da sola
     n = pg.evaluate("__gis.length")
     pg.mouse.click(180, 400)
-    attesa(lambda: pg.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000))
+    attesa(lambda: pg.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=10000))
     st = pg.evaluate("[Drive.stato.sync, Drive.stato.messaggio]")
     nuovi = pg.evaluate("__gis.slice(%d)" % n)
     ok(st[0] == 'ok', 'B primo tocco nell\'app: token rinnovato, pallino verde (%s, chiamate %s)' % (st, nuovi))

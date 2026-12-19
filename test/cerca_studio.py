@@ -31,7 +31,7 @@ with sync_playwright() as p:
         pg.route('https://' + host + '/**', lambda route: (ai.append(route.request.url), route.abort()))
     pg.on('request', lambda r: chunk.append(r.url) if 'preparazione.js' in r.url else None)
     pg.clock.install(time='2026-11-12T09:00:00+01:00')
-    pg.goto(url); pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.goto(url); pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     pg.evaluate(DATI)
     pg.evaluate("UI.q = ''; vai('cerca')"); pg.wait_for_selector('input.rapido')
     ok('step, appunti, concetti e domande' in pg.inner_text('main'), 'il messaggio iniziale dichiara cosa si cerca')

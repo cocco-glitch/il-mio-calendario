@@ -38,7 +38,7 @@ with sync_playwright() as p:
     pg.evaluate("() => vai('appunti')"); pg.wait_for_selector('main .stato-vuoto strong')
     ap = pg.evaluate("() => [...document.querySelectorAll('main .stato-vuoto strong')].map(x => x.textContent)")
     ok(ap == ['Ancora nessun appunto'], 'C1: Appunti vuoti con lo stato vuoto unico (%s)' % ap)
-    pg.evaluate("() => vai('biblioteca')"); pg.wait_for_selector('.bib-centro'); pg.wait_for_function("[...document.querySelectorAll('main .stato-vuoto strong')].some(x => x.textContent === 'Biblioteca vuota')")
+    pg.evaluate("() => vai('biblioteca')"); pg.wait_for_selector('.bib-centro'); pg.wait_for_function("() => ([...document.querySelectorAll('main .stato-vuoto strong')].some(x => x.textContent === 'Biblioteca vuota'))")
     bi = pg.evaluate("() => [...document.querySelectorAll('main .stato-vuoto strong')].map(x => x.textContent)")
     ok(bi == ['Biblioteca vuota'], 'C2: Biblioteca vuota con lo stato vuoto unico (%s)' % bi)
     ok(not pe, 'D: nessun errore JS (%s)' % pe[:2])

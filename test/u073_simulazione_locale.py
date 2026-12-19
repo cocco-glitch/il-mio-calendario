@@ -25,7 +25,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.set_default_timeout(8000); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("!!trovaScheda('C-3.1.1-1') && !!trovaScheda('B-3.1.1-1')")
+    pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1') && !!trovaScheda('B-3.1.1-1'))")
     pg.evaluate("() => { window.__login = 0; Drive.login = () => { window.__login++; }; Studio.segna('C-3.1.1-1', { fatta: true }); Studio.segna('B-3.1.1-1', { fatta: true }); }")
 
     # 1. Studio › Esami › «Nuova simulazione»
@@ -39,19 +39,19 @@ with sync_playwright() as p:
         t = pg.inner_text('.foglio')
         ok('domani la revisione' not in t, 'senza piano non si promette la revisione del giorno dopo')
         ok(pg.locator('.foglio input[aria-label="Minuti a disposizione"]').count() == 1, 'minuti a scelta')
-        pg.wait_for_function("[...document.querySelectorAll('.foglio')].every(f => getComputedStyle(f).opacity === '1')"); pg.screenshot(path='test/u073-simulazione-360.png', full_page=True)
+        pg.wait_for_function("() => ([...document.querySelectorAll('.foglio')].every(f => getComputedStyle(f).opacity === '1'))"); pg.screenshot(path='test/u073-simulazione-360.png', full_page=True)
         pg.locator('.foglio button', has_text='Inizia la simulazione').click()
         attesa(lambda: pg.wait_for_selector('dialog.visore[open] .qz-domanda', timeout=8000))
         ok(pg.locator('dialog.visore[open] .qz-domanda').count() == 1, 'la simulazione parte nel quiz dell\'app, con le domande locali')
         ok('Simulazione d' in (pg.locator('dialog.visore[open] .qz-occhiello').first.text_content() or ''), 'occhiello «Simulazione d\'esame»')
         ok(pg.locator('dialog.visore[open] iframe').count() == 0 and pg.evaluate('window.__login') == 0, 'niente Drive, niente Google')
         # 19/12 (allineamento 145.3): come faceva quella da Drive, la simulazione a tempo tiene lo schermo acceso finché è aperta
-        attesa(lambda: pg.wait_for_function('SVEGLIA.attive === 1', timeout=3000))
+        attesa(lambda: pg.wait_for_function('() => (SVEGLIA.attive === 1)', timeout=3000))
         ok(pg.evaluate('SVEGLIA.attive') == 1, 'simulazione a tempo: schermo acceso (%s)' % pg.evaluate('SVEGLIA.attive'))
         pg.locator('dialog.visore[open] .visore-testa button', has_text='Chiudi').first.click()
         conf = pg.locator('.foglio button, dialog[open] button', has_text='Esci')
         if conf.count(): conf.first.click()
-        attesa(lambda: pg.wait_for_function('SVEGLIA.attive === 0', timeout=3000))
+        attesa(lambda: pg.wait_for_function('() => (SVEGLIA.attive === 0)', timeout=3000))
         ok(pg.evaluate('SVEGLIA.attive') == 0 and pg.locator('dialog.visore[open] .qz-domanda').count() == 0, 'chiusa la simulazione, schermo rilasciato (%s)' % pg.evaluate('SVEGLIA.attive'))
     chiudi_fogli(pg)
 
@@ -62,7 +62,7 @@ with sync_playwright() as p:
     chiudi_fogli(pg)
     pg.evaluate("vai('oggi')"); pg.wait_for_selector('.adesso .bottoni button')
     pg.locator('.adesso .bottoni button').first.dispatch_event('contextmenu')
-    pg.wait_for_function("performance.now() - lungoAppena > 500")   # lungo() scarta il clic che segue di poco il tocco prolungato
+    pg.wait_for_function("() => (performance.now() - lungoAppena > 500)")   # lungo() scarta il clic che segue di poco il tocco prolungato
     pg.get_by_role('menuitem', name="Simulazione d'esame").click()
     attesa(lambda: pg.wait_for_function(FOGLIO, timeout=5000))
     ok(pg.evaluate(FOGLIO) and pg.evaluate('window.__login') == 0, 'Oggi, tocco prolungato su «Inizia»: simulazione nell\'app senza Google')

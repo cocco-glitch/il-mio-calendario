@@ -27,7 +27,7 @@ with sync_playwright() as p:
     ctx = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='it-IT', timezone_id='Europe/Rome')
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.clock.install(time='2026-11-12T09:00:00+01:00')
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano() && Studio.pkStep().length >= 3")
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!Studio.pkPiano() && Studio.pkStep().length >= 3)")
     pg.evaluate("((fs, t) => { window.serveGoogle = () => false; Drive.elencaCompleti = async id => fs[id] || []; Drive.scaricaTesto = async id => t[id]; Drive.scaricaBlob = async () => new Blob(['x'], {type: 'image/png'}); })(%s, %s)" % (json.dumps(FS), json.dumps(TESTI)))
 
     # --- formati ---

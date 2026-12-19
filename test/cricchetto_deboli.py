@@ -6,12 +6,17 @@ Si leggono i test con `ast` (stringhe e commenti non contano) e si cercano quatt
   3. if X.count(): … ok(…) …     senza else e senza un ok(… X.count() …) subito prima: se X manca, i controlli saltano in
                                  silenzio. Si aggiunge il controllo della presenza prima, o un else con ok(False, …).
   4. ok(attesa(f, …)) con f che restituisce False invece di sollevare: attesa vede sempre «riuscita». Si scrive ok(f(…), …).
+  5. wait_for_function("espressione") o wait_for_function("async …"). Un'espressione funziona solo se è vera al primo
+                                 controllo: per riprovare Playwright la valuta come stringa e il CSP dell'app (niente
+                                 'unsafe-eval') la blocca con EvalError (provato il 19/12, causa dei rossi a caso). Si scrive
+                                 "() => espressione". Una funzione async restituisce una promessa, «vera» subito: attendi_async.
 
-Le forme 1, 2, 3 e 4 hanno tetto 0. In più si contano gli `if … .count()` usati come istruzione (scelte di percorso, per
+Le forme 1-5 hanno tetto 0. In più si contano gli `if … .count()` usati come istruzione (scelte di percorso, per
 esempio «se c'è il passo della certezza, toccalo»): sono leciti ma non devono crescere, tetto IF_COUNT (può solo scendere).
 I ternari «x.inner_text() if x.count() else ''» dentro un messaggio non contano.
 Uso: python3 test/cricchetto_deboli.py [--elenco]   (uscita 1 se una forma supera il suo tetto)"""
-import ast, os, sys, warnings
+import ast, os, re, sys, warnings
+FUNZIONE = re.compile(r'^\s*(function\b|\(|[A-Za-z_$][\w$]*\s*=>)')   # forma sicura; «async» resta fuori apposta
 
 IF_COUNT = 92   # 19/12/2026: misura di partenza dopo la pulizia (93 → 92: carte_pilota aspetta le opzioni prima del blocco)
 CONTROLLI = {'ok', 'check', 'controlla', 'verifica'}
@@ -46,7 +51,7 @@ def esamina(percorso):
         warnings.simplefilter('ignore', SyntaxWarning)   # sequenze come '\;' nei vecchi test: non sono affare di questo cricchetto
         albero = ast.parse(sorg, percorso)
     seg = lambda n: ast.get_source_segment(sorg, n) or ''
-    trovati = {'ok(True': [], 'except: pass': [], 'if count() silenzioso': [], 'attesa di un aiuto vero/falso': []}
+    trovati = {'ok(True': [], 'except: pass': [], 'if count() silenzioso': [], 'attesa di un aiuto vero/falso': [], 'wait_for_function senza funzione': []}
     n_if = 0
     # aiuti del file che restituiscono False invece di sollevare
     veri_falsi = {f.name for f in ast.walk(albero) if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))
@@ -56,6 +61,9 @@ def esamina(percorso):
             trovati['ok(True'].append(n.lineno)
         if isinstance(n, ast.ExceptHandler) and len(n.body) == 1 and isinstance(n.body[0], ast.Pass):
             trovati['except: pass'].append(n.lineno)
+        if isinstance(n, ast.Call) and nome(n.func) == 'wait_for_function' and n.args and isinstance(n.args[0], ast.Constant) \
+                and isinstance(n.args[0].value, str) and not FUNZIONE.match(n.args[0].value):
+            trovati['wait_for_function senza funzione'].append(n.lineno)
         if isinstance(n, ast.Call) and nome(n.func) == 'attesa' and n.args:
             a = n.args[0]
             f = a.body.func if isinstance(a, ast.Lambda) and isinstance(a.body, ast.Call) else a
@@ -80,7 +88,7 @@ def esamina(percorso):
     return trovati, n_if
 
 
-tot = {'ok(True': 0, 'except: pass': 0, 'if count() silenzioso': 0, 'attesa di un aiuto vero/falso': 0}
+tot = {'ok(True': 0, 'except: pass': 0, 'if count() silenzioso': 0, 'attesa di un aiuto vero/falso': 0, 'wait_for_function senza funzione': 0}
 dove = {k: [] for k in tot}
 n_if = 0; per_file_if = {}
 for radice, cartelle, files in os.walk(QUI):

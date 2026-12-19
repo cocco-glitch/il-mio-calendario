@@ -52,7 +52,7 @@ with sync_playwright() as p:
     br = p.chromium.launch()
     ctx = br.new_context(viewport={'width': 360, 'height': 740}, bypass_csp=True); ctx.add_init_script(TAG)
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("Studio.pkPiani().length > 0")
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (Studio.pkPiani().length > 0)")
     pg.evaluate("""() => { const g = ymd(oggi());
       Stato.salva({ id: 'a11y-e1', type: 'evento', updatedAt: 0, titolo: 'Lezione di psicologia', inizio: g + 'T10:00', fine: g + 'T12:00', tuttoIlGiorno: false, luogo: 'Aula 3' }, true);
       Stato.salva({ id: 'a11y-t1', type: 'task', updatedAt: 0, titolo: 'Comprare il libro', fatto: false, scadenza: g }, true);
@@ -62,7 +62,7 @@ with sync_playwright() as p:
         pg.evaluate("t => { const i = imp(); i.tema = t; applicaTema(); }", tema)
         for nome, js, radice in SCHERMATE:
             pg.evaluate(PULISCI); pg.evaluate(js)
-            pg.wait_for_function("document.querySelector('main') && document.querySelector('main').innerText.trim().length > 20 && document.getAnimations().every(a => a.playState !== 'running')", timeout=10000)
+            pg.wait_for_function("() => (document.querySelector('main') && document.querySelector('main').innerText.trim().length > 20 && document.getAnimations().every(a => a.playState !== 'running'))", timeout=10000)
             if radice: pg.wait_for_selector(radice, timeout=8000)
             r = pg.evaluate(AUDIT, radice)
             if r.get('errore'): ok(False, '%s/%s: %s' % (tema, nome, r['errore'])); continue
@@ -74,7 +74,7 @@ with sync_playwright() as p:
     raggiunti, senza = 0, []
     for nome, js, radice in SCHERMATE:
         pg.evaluate(PULISCI); pg.evaluate(js)
-        pg.wait_for_function("document.querySelector('main') && document.getAnimations().every(a => a.playState !== 'running')", timeout=10000)
+        pg.wait_for_function("() => (document.querySelector('main') && document.getAnimations().every(a => a.playState !== 'running'))", timeout=10000)
         if radice: pg.wait_for_selector(radice, timeout=8000)
         pg.evaluate("document.activeElement && document.activeElement.blur && document.activeElement.blur()")
         visti = set()

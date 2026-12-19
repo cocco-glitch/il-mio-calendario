@@ -17,7 +17,7 @@ with sync_playwright() as p:
     ctx.route(re.compile(r'https://(api\.groq\.com|generativelanguage\.googleapis\.com|api\.xkiro\.com|api\.cohere\.com|router\.requesty\.ai)/.*'), lambda r: (ai.append(r.request.url), r.abort()))
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append(str(e)))
     pg.clock.install(time='2026-11-28T12:00:00Z')
-    pg.goto(URL); pg.wait_for_function("!!trovaScheda('C-3.1.1-1') && Studio.pkPiani().length >= 2")
+    pg.goto(URL); pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1') && Studio.pkPiani().length >= 2)")
     # Due schede, materie diverse; la seconda non ha banca. Il piano comprende anche un argomento senza schede.
     pg.evaluate("""async () => {
       await caricaMotoreStudio();
@@ -161,7 +161,7 @@ with sync_playwright() as p:
     ok('argomenti pianificati senza schede: 1' in pg.locator('[data-prep=incompleta]').inner_text(), 'argomento pianificato senza schede dichiarato non valutabile')
     pg.keyboard.press('Escape')
     pg.evaluate("Banca.scheda=(...a)=>new Promise(r=>window.prepSblocca=()=>r(prepBanca(...a)));apriPreparazione()")
-    pg.wait_for_function("typeof window.prepSblocca==='function'")
+    pg.wait_for_function("() => (typeof window.prepSblocca==='function')")
     pg.evaluate("localStorage.setItem('imc-email','profilo-test-diverso');Stato.notifica()")
     pg.locator('.preparazione').wait_for(state='detached')
     pg.evaluate("prepSblocca();Banca.scheda=prepBanca;localStorage.removeItem('imc-email')")

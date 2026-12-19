@@ -29,7 +29,7 @@ with sync_playwright() as p:
     ok(pg.locator('.bib-riga input[type=checkbox]').count() == 0, 'A: nessuna casella sulle righe finché non si seleziona (%d)' % pg.locator('.bib-riga input[type=checkbox]').count())
     piena = pg.evaluate("() => { const r = [...document.querySelectorAll('.bib-riga')].find(x => x.textContent.includes('Biochimica')); const p = r && r.querySelector('.bib-tit svg path'); return p ? p.getAttribute('fill') : null; }")
     ok(piena == 'currentColor', 'B: il preferito ha la stella piena (fill=%s)' % piena)
-    pg.get_by_role('button', name='Seleziona').first.click(); pg.wait_for_function("document.querySelectorAll('.bib-riga input[type=checkbox]').length > 0")
+    pg.get_by_role('button', name='Seleziona').first.click(); pg.wait_for_function("() => (document.querySelectorAll('.bib-riga input[type=checkbox]').length > 0)")
     ok(pg.locator('.bib-riga input[type=checkbox]').count() == 2, 'C: «Seleziona» mostra le caselle (%d)' % pg.locator('.bib-riga input[type=checkbox]').count())
     pg.locator('.bib-riga input').first.check(); pg.wait_for_selector('.bib-sel')
     ok(pg.locator('.bib-sel').count() == 1, 'D: con un libro scelto compare la barra della selezione')

@@ -17,7 +17,7 @@ def ok(c, m):
 def apri(p, quando):
     ctx = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome')
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
-    pg.clock.install(time=quando); pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano()")
+    pg.clock.install(time=quando); pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!Studio.pkPiano())")
     pg.evaluate("(() => { const i = imp(); i.widgetNascosti = []; i.modoEsame = 'no'; Stato.salva(i, true); vai('oggi'); })()")
     pg.wait_for_selector('.card-titolo')
     return pg
@@ -51,7 +51,7 @@ with sync_playwright() as p:
     d = pg.inner_text('.dialogo-titolo')
     ok('media 5,0 h' in d and 'meno di 6 h' in d, 'sonno medio di 6 notti → proposta di aggiornare il profilo del piano: «%s»' % d)
     pg.click('button:has-text("Aggiorna")')
-    ok(attesa(lambda: pg.wait_for_function("PianiAI.profiloSalvato().oreSonnoMedie === '<6'")), 'profilo del piano aggiornato a «<6» solo dopo il sì')
+    ok(attesa(lambda: pg.wait_for_function("() => (PianiAI.profiloSalvato().oreSonnoMedie === '<6')")), 'profilo del piano aggiornato a «<6» solo dopo il sì')
     pg.wait_for_selector('.adesso p.intenzione')
     ok(pg.locator('.adesso p.intenzione', has_text='Oggi alle 15:30, in biblioteca.').count() == 1 and pg.locator('.adesso .rituale').count() == 0, 'dopo il punto, «Adesso» mostra l\'intenzione al posto dell\'invito')
 
@@ -78,7 +78,7 @@ with sync_playwright() as p:
     ok(r['d'] == 'Ti concentri di più in sessioni da 25 min (4,0/5 su 10), contro 2,0 da 50 min.', 'dopo 20 voti, durata che rende di più: «%s»' % r['d'])
     pg.evaluate("Stato.salva({ id: 'sor-voto', type: 'sessioneora', updatedAt: 0, inizio: Date.now(), minuti: 25, obiettivo: 'auto', voci: [], chiusa: Date.now() }); conRituali(R => R.chiediFocus('sor-voto'))")
     pg.locator('button[aria-label="Concentrazione 4 su 5"]').click()
-    ok(attesa(lambda: pg.wait_for_function("Stato.prendi('sor-voto').focus === 4")), 'voto di concentrazione salvato nella sessione')
+    ok(attesa(lambda: pg.wait_for_function("() => (Stato.prendi('sor-voto').focus === 4)")), 'voto di concentrazione salvato nella sessione')
     pg.context.close()
 
     # ---------- sera: richiamo serale dentro la chiusura ----------
@@ -95,12 +95,12 @@ with sync_playwright() as p:
     ok(pg.locator('textarea[aria-label="Cosa ricordi di oggi"]').count() == 1, 'richiamo vuoto: non si chiude e lo dice')
     pg.fill('textarea[aria-label="Cosa ricordi di oggi"]', 'Membrana, trasporto attivo, pompa sodio-potassio')
     s.locator('button:has-text("Fatto")').click()
-    pg.wait_for_function("!document.querySelector('textarea[aria-label=\"Cosa ricordi di oggi\"]')")
+    pg.wait_for_function("() => (!document.querySelector('textarea[aria-label=\"Cosa ricordi di oggi\"]'))")
     pg.wait_for_selector('button:has-text("Fallo adesso a libro chiuso")', state='detached', timeout=5000)
     ok(pg.locator('.foglio .interruttore input').is_checked() and pg.locator('button:has-text("Fallo adesso a libro chiuso")').count() == 0, 'tornati alla chiusura: ripasso serale già acceso, pulsante sparito')
     ok(pg.evaluate("Stato.prendi('g-2026-11-12').ripassoSerale") is True, 'il richiamo serale scrive lo stesso campo della chiusura (ripassoSerale)')
     ultimo_foglio(pg).locator('button:has-text("Fatto")').click()
-    pg.wait_for_function("Stato.prendi('g-2026-11-12').chiuso === true")
+    pg.wait_for_function("() => (Stato.prendi('g-2026-11-12').chiuso === true)")
     g = pg.evaluate("Stato.prendi('g-2026-11-12')")
     ok(g['ripassoSerale'] and g['sonno'] == 7 and g['mattino'], 'chiudendo la giornata il richiamo serale e il sonno del mattino restano (%s)' % g)
     pg.context.close()

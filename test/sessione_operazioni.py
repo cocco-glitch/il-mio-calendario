@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg=ctx.new_page();pg.on('pageerror',lambda e:err.append(str(e)))
     pg.clock.install(time='2026-11-27T12:00:00Z')
     pg.clock.pause_at('2026-11-27T12:00:01Z')
-    pg.goto(URL);pg.wait_for_selector('.tabbar');pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.goto(URL);pg.wait_for_selector('.tabbar');pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     pg.evaluate("""async()=>{
       await caricaMotoreStudio();
       for(const r of Stato.tutti('sessioneora'))Stato.elimina(r.id);

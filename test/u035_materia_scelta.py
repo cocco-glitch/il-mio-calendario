@@ -19,7 +19,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     pg.evaluate("() => [['CHIM', 'Chimica generale'], ['FIS', 'Fisica'], ['ECO', 'Economia politica']].forEach(([codice, nome]) => Stato.salva({ id: 'mat-' + codice, type: 'materia', updatedAt: 0, codice, nome }))")
-    pg.wait_for_function("Stato.tutti('materia').filter(m => !m.deleted).length >= 3")
+    pg.wait_for_function("() => (Stato.tutti('materia').filter(m => !m.deleted).length >= 3)")
     # Biblioteca › ＋ Aggiungi
     pg.evaluate("vai('biblioteca')")
     pg.get_by_role('button', name='＋ Aggiungi', exact=True).click()
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     scelte = []
     pg.on('filechooser', lambda fc: scelte.append(fc))
     pg.get_by_role('button', name=re.compile('Dal dispositivo')).first.click()
-    pg.wait_for_function("[...document.querySelectorAll('[aria-live=polite]')].some(x => x.textContent.includes('prima la materia'))", timeout=4000)
+    pg.wait_for_function("() => ([...document.querySelectorAll('[aria-live=polite]')].some(x => x.textContent.includes('prima la materia')))", timeout=4000)
     ok(not scelte, 'senza materia «Dal dispositivo» non apre la scelta del file e chiede la materia')
     cod = 'FIS'
     sel.select_option(cod)

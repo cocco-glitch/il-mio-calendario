@@ -1,7 +1,7 @@
 # Test end-to-end della Fase 1 (Playwright). Uso: python3 test/e2e.py
 import sys, os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, attesa
+from comune import servi, attesa, attendi_async
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
@@ -36,7 +36,8 @@ with sync_playwright() as p:
     ok(n == 4, 'ricorrenza settimanale: 4 occorrenze in 28 giorni (trovate %s)' % n)
 
     # persistenza dopo ricarica: aspetto che la transazione IndexedDB sia scritta (ricaricare subito può interromperla)
-    pg.wait_for_function("""new Promise(ok => { const rq = indexedDB.open('il-mio-calendario', 1); rq.onsuccess = () => { const g = rq.result.transaction('records').objectStore('records').getAll();
+    # 19/12: era wait_for_function di una promessa, che conta come «vera» subito (attesa finta): ora attendi_async
+    attendi_async(pg, """async () => new Promise(ok => { const rq = indexedDB.open('il-mio-calendario', 1); rq.onsuccess = () => { const g = rq.result.transaction('records').objectStore('records').getAll();
       g.onsuccess = () => { rq.result.close(); ok(g.result.some(r => r.titolo === 'Palestra' && !r.deleted)); }; g.onerror = () => ok(false); }; rq.onerror = () => ok(false); })""", timeout=5000)
     pg.reload(); pg.wait_for_selector('.tabbar')
     ok(pg.locator('.card >> text=Palestra').count() >= 1, 'evento ancora presente dopo ricarica')

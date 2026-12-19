@@ -47,7 +47,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.set_default_timeout(10000); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     pg.evaluate(DATI, [O5, EW])
     ok(pg.evaluate(CODA) == 'completato', 'un lavoro della coda con una domanda pronta')
     pg.evaluate("UI.q = ''; vai('cerca')"); pg.wait_for_selector('input.rapido')
@@ -100,7 +100,7 @@ with sync_playwright() as p:
     riga.dispatch_event('contextmenu'); pg.wait_for_selector('.lungo-menu')
     voci = pg.locator('.lungo-menu .lungo-voce').all_text_contents()
     ok(len(voci) <= 6 and any('Mostra la risposta' in v for v in voci) and any('Apri il quiz intero' in v for v in voci), 'menu: Rispondi, Mostra la risposta, Apri il quiz intero (%s)' % voci)
-    pg.wait_for_function('performance.now() - lungoAppena > 520')   # lungo() ignora i clic nei 500 ms dopo l\'apertura
+    pg.wait_for_function('() => (performance.now() - lungoAppena > 520)')   # lungo() ignora i clic nei 500 ms dopo l\'apertura
     pg.locator('.lungo-menu .lungo-voce', has_text='Mostra la risposta').click()
     pg.wait_for_selector('.foglio')
     t = pg.inner_text('.foglio')

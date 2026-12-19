@@ -240,7 +240,7 @@ with sync_playwright() as p:
         ok(len(bib) >= 3, 'menu lungo della Biblioteca: scorciatoie alle viste (%s)' % bib)
         if bib:
             pg.evaluate("MenuLungo.sezione('biblioteca').find(v => v.t === 'Preferiti').f()")
-            ok(attesa(lambda: pg.wait_for_function("document.querySelector('main') && /Preferiti/.test(document.querySelector('main').innerText)", timeout=8000)), 'scorciatoia «Preferiti» apre la Biblioteca su quella vista')
+            ok(attesa(lambda: pg.wait_for_function("() => (document.querySelector('main') && /Preferiti/.test(document.querySelector('main').innerText))", timeout=8000)), 'scorciatoia «Preferiti» apre la Biblioteca su quella vista')
     except Exception as e: ok(False, 'sezione interrotta: ' + str(e).split(chr(10))[0][:160]); pg.evaluate("document.querySelectorAll('dialog, .tendina-menu').forEach(x => x.remove())")
     br.close()
 

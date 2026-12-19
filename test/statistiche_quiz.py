@@ -34,10 +34,10 @@ with sync_playwright() as p:
     for host in ['api.groq.com', 'generativelanguage.googleapis.com', 'router.requesty.ai', 'api.cohere.com', 'api.xkiro.com']:
         pg.route('https://' + host + '/**', lambda route: (ai.append(route.request.url), route.abort()))
     pg.clock.install(time='2026-11-12T09:00:00+01:00')
-    pg.goto(url); pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.goto(url); pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     pg.evaluate(DATI)
     pg.evaluate("caricaMotoreStudio().then(() => caricaChunk('preparazione.js', () => typeof Preparazione !== 'undefined'))")
-    pg.wait_for_function("typeof Preparazione !== 'undefined'")
+    pg.wait_for_function("() => (typeof Preparazione !== 'undefined')")
     s = pg.evaluate("Preparazione.statistiche(Stato.tutti('statq'), new Set(['C-3.1.1-1']), '2026-11-12')")
     ok(s['primo'] == [1, 2], 'A146: giuste al primo tentativo solo con registro completo (%s)' % s['primo'])
     ok(s['ultimo'] == [2, 3], 'A145: ultimo tentativo a confronto (%s)' % s['ultimo'])

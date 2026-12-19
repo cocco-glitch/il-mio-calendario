@@ -69,7 +69,7 @@ with sync_playwright() as pw:
         ctx.route('https://**/*', lambda r: r.abort())
         pg = ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.goto(ruolo_url(base + 'index.html', 'owner')); pg.wait_for_function("typeof Stato !== 'undefined' && !!document.querySelector('.tabbar')")
+        pg.goto(ruolo_url(base + 'index.html', 'owner')); pg.wait_for_function("() => (typeof Stato !== 'undefined' && !!document.querySelector('.tabbar'))")
         if visore: pg.evaluate(VISORE, FILES)
         return pg, errs
 
@@ -80,7 +80,7 @@ with sync_playwright() as pw:
     ok(bool(b) and b['prov'] == 'claude' and b['caratteri'] > 10000, 'A budget di «genera» sul piano Claude: %s' % b)
     ok((pg.evaluate("IA.budgetComune('genera', 2000, 5000)") or 0) > 5000, 'A budget comune sul piano Claude')
     ids = pg.evaluate(PIANO)
-    pg.wait_for_function("typeof Artefatto !== 'undefined'", timeout=10000)
+    pg.wait_for_function("() => (typeof Artefatto !== 'undefined')", timeout=10000)
     pg.evaluate(MODELLO)
     pg.evaluate("(ids) => { document.querySelectorAll('.aiuto, .visore, .foglio-sfondo').forEach(x => x.remove()); CodaQuizUI.apri({ pianoId: 'ai-cl', unita: ids, carte: true }); }", ids)
     attesa(lambda: attendi_async(pg, "async () => (" + PRONTE + ")().then(n => n > 0)", timeout=30000))

@@ -42,7 +42,7 @@ with sync_playwright() as p:
     pg.wait_for_selector('.foglio textarea')
     pg.locator('.foglio textarea').first.fill('Che cosa attraversa la membrana semipermeabile nell\'osmosi?')
     pg.locator('.foglio button', has_text='Salva').last.click()
-    pg.wait_for_function("Stato.prendi('qc-u077').domande.length === 1")
+    pg.wait_for_function("() => (Stato.prendi('qc-u077').domande.length === 1)")
     r = pg.evaluate("(() => { const r = Stato.prendi('qc-u077'); return [r.domande.map(d => d.id), (r.daRivedere || []).length]; })()")
     ok(r == [['qc-u077-2'], 1], 'la domanda modificata esce dal quiz e va «da rivedere» (%s)' % r)
 

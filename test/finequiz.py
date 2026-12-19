@@ -133,7 +133,7 @@ try:
         # blocco 7: correzione manuale del concetto dall'editor (record modq) e vista «Padronanza per concetto» in Statistiche
         foc = pg.evaluate("async () => (await Banca.carica(3)).schede['C-3.1.1-1'].focus")
         pg.evaluate("([d, f]) => Editor.apri(d, 'C-3.1.1-1', () => {}, false, f)", [d0, foc])
-        pg.wait_for_function("document.querySelectorAll('[aria-label=\"Concetto della domanda\"] option').length >= 3", timeout=8000)
+        pg.wait_for_function("() => (document.querySelectorAll('[aria-label=\"Concetto della domanda\"] option').length >= 3)", timeout=8000)
         scelta = pg.evaluate("() => { const s = document.querySelector('[aria-label=\"Concetto della domanda\"]'); s.selectedIndex = 2; return s.value; }")
         pg.locator('.foglio button', has_text='Salva').last.click(); pg.wait_for_timeout(300)
         mq = pg.evaluate("id => Stato.prendi('mq-' + id)", d0['id'])

@@ -20,7 +20,7 @@ def ok(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(bypass_csp=True, viewport={'width': 390, 'height': 844}, locale='it-IT', timezone_id='Europe/Rome')
     pe = []; pg.on('pageerror', lambda e: pe.append(str(e)))
-    pg.goto(URL); pg.wait_for_function("typeof Stato === 'object' && typeof Allegati === 'object' && document.querySelector('nav.tabbar')")
+    pg.goto(URL); pg.wait_for_function("() => (typeof Stato === 'object' && typeof Allegati === 'object' && document.querySelector('nav.tabbar'))")
 
     # --- XSS: esc() e md() ---
     x = pg.evaluate("""(() => {

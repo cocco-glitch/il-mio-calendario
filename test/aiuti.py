@@ -31,7 +31,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     # U-153: orologio fisso a piano aperto e con posto per i ritardi (prima girava sulla data reale: dopo la chiusura del piano, 03/12, niente «Ripianifica»)
     pg.clock.install(time='2026-11-14T09:00:00+01:00')
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("Studio.pkPiani().length > 0")
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (Studio.pkPiani().length > 0)")
     # 2) primo uso su Oggi: un fumetto, ancorato, chiudibile con Esc
     pg.wait_for_selector('.aiuto', timeout=5000)
     a = pg.locator('.aiuto')
@@ -93,7 +93,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(400); pg.screenshot(path='test/aiuti.png')
     pg.keyboard.press('Escape'); pg.evaluate("() => { imp().tema = 'chiaro'; applicaTema(); }"); pg.locator('.aiuti-btn').click(); pg.wait_for_selector('.aiuto'); pg.wait_for_timeout(400); pg.screenshot(path='test/aiuti-chiaro.png')
     # 9) ⭐ regola menu + tutorial: nel quiz il fumetto «Strumenti» al primo uso, sopra il visore, e si rivede da «Come si usa»
-    pg.keyboard.press('Escape'); pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.keyboard.press('Escape'); pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     apri_quiz = """async()=>{Banca.scheda=async()=>({domande:[{id:'aq',sk:'C-3.1.1-1',t:'fill',lv:'Completamento',q:'40 + 2?',a:['42'],show:'42',e:'42.'}],immagini:{},fonte:'banca',focus:''});const t=trovaScheda('C-3.1.1-1');await QuizApp.apri(t.pk,t.m,t.micro,t.s);}"""
     pg.evaluate(apri_quiz); pg.wait_for_selector('.aiuto[data-aiuto="quizstrumenti"]', timeout=5000)
     ab, mb = pg.locator('.aiuto').bounding_box(), pg.locator('.qz-menu').bounding_box()
@@ -113,7 +113,7 @@ with sync_playwright() as p:
     # Prima «Strumenti» si perdeva fino alla visita dopo; ora arriva appena l'aiuto di Oggi si chiude (sempre uno alla volta).
     # Tra due aiuti «uno» del quiz resta uno per visita: «Perché» non si accoda a «Strumenti».
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!trovaScheda('C-3.1.1-1') && typeof Aiuti == 'object'"); pg.clock.run_for(1000)   # orologio finto del contesto (caso 2): scatta l'aiuto automatico di Oggi, senza attese fisse
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1') && typeof Aiuti == 'object')"); pg.clock.run_for(1000)   # orologio finto del contesto (caso 2): scatta l'aiuto automatico di Oggi, senza attese fisse
     pg.evaluate("() => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); const i = imp(); i.aiutiVisti = []; Stato.salva(i, true); }")
     # come sulla CI: il tutorial del quiz scatta (Aiuti.uno, 700 ms dopo l'apertura) mentre è aperto l'aiuto di Oggi, la schermata sotto
     pg.evaluate(apri_quiz); pg.wait_for_selector('.aiuto[data-aiuto="quizstrumenti"]', timeout=5000)

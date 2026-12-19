@@ -19,10 +19,10 @@ with sync_playwright() as p:
     ctx = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='it-IT', timezone_id='Europe/Rome')
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.clock.install(time='2026-11-22T09:00:00+01:00')
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano()")
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!Studio.pkPiano())")
     # Il giorno della Simulazione 3: la voce del piano apre la simulazione nell'app (19/12: dal Calendario › Agenda, non più da Oggi)
     pg.evaluate("vai('cal', 'agenda', oggi())"); pg.wait_for_selector('.agenda-giorno.oggi')
-    attesa(lambda: pg.wait_for_function("[...document.querySelectorAll('.voce-lista')].some(v => v.textContent.includes('Simulazione 3') && v.textContent.includes('tocca per iniziare'))", timeout=8000))   # l'agenda si ridisegna all'arrivo del piano
+    attesa(lambda: pg.wait_for_function("() => ([...document.querySelectorAll('.voce-lista')].some(v => v.textContent.includes('Simulazione 3') && v.textContent.includes('tocca per iniziare')))", timeout=8000))   # l'agenda si ridisegna all'arrivo del piano
     voce = pg.locator('.agenda-giorno.oggi .voce-lista', has_text='Simulazione 3').filter(has_text='tocca per iniziare')
     vt = voce.first.text_content() if voce.count() else '(nessuna voce; pagina: ' + pg.text_content('.pagina')[:300] + ')'
     ok('tocca per iniziare' in vt, 'Calendario, oggi: «Simulazione 3 · tocca per iniziare»' + ('' if 'tocca per iniziare' in vt else ' → ' + vt))

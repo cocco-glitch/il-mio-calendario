@@ -91,7 +91,7 @@ def raccogli():
                     schermata(pg, misura + ' · altro › ' + sez, inv)
                 # sessione quiz (la schermata pilota)
                 pg.evaluate("UI.altroSez = null; vai('studio')")
-                pg.wait_for_function("!!trovaScheda('C-3.1.1-1')", timeout=15000)
+                pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))", timeout=15000)
                 pg.evaluate('''async () => { const t = trovaScheda('C-3.1.1-1');
                   const f = [{id:'inv-mcq',sk:t.s.id,t:'mcq',lv:'Sbarramento',q:'Quanta energia?',o:['10','20','30','40','50'],e:'Dieci.'},
                              {id:'inv-fill',sk:t.s.id,t:'fill',lv:'Completamento',q:'Il risultato è ……',a:['42'],show:'42',e:'Quarantadue.'}];

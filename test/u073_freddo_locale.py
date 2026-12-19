@@ -34,7 +34,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.clock.install(time='2026-11-12T09:00:00+01:00')
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("!!Studio.pkPiano() && Studio.pkStep().length >= 3 && !!Freddo.scheda('B2.2')")
+    pg.wait_for_function("() => (!!Studio.pkPiano() && Studio.pkStep().length >= 3 && !!Freddo.scheda('B2.2'))")
     sid = pg.evaluate("Freddo.scheda('B2.2').id")
     pg.evaluate(FINTA)
 
@@ -51,7 +51,7 @@ with sync_playwright() as p:
             pg.fill('#qz-ans', risposta); pg.locator('.qz-fill button[type=submit]').click()
             pg.click('[data-az="avanti"]')
         pg.wait_for_selector('.qz-punti', timeout=5000)
-    pg.wait_for_function("!!Freddo.rec('B2.2')"); pg.evaluate('Stato.scritto()')
+    pg.wait_for_function("() => (!!Freddo.rec('B2.2'))"); pg.evaluate('Stato.scritto()')
     r = pg.evaluate("Freddo.rec('B2.2')")
     ok(bool(r) and r.get('pct') == 50 and r.get('schedaId') == sid, 'pretest salvato: 50%% sulla scheda %s (%s)' % (sid, r))
     ok(pg.evaluate("Stato.tutti('statq').filter(s => /^sq-u073/.test(s.id)).length") == 0, 'nessuna statq: la prova a freddo non conta')

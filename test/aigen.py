@@ -35,7 +35,7 @@ try:
         b = p.chromium.launch(); pg = b.new_page(bypass_csp=True, viewport={'width': 390, 'height': 844}); chiudi_rete(pg.context)
         pg.on('pageerror', lambda e: errori.append(str(e)))
         pg.route('https://api.groq.com/**', rispondi)
-        pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_function("Studio.pkStep().length >= 3", timeout=20000)
+        pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_function("() => (Studio.pkStep().length >= 3)", timeout=20000)
         pg.evaluate("localStorage.setItem('imc-groq-chiave','gsk_finta')")
         # controlli automatici
         assert pg.evaluate("AIGen.controlla({q:'Domanda abbastanza lunga?',o:['a','b','c','d','e'],ew:['1','2','3','4'],e:['x','y']}, [])") is None

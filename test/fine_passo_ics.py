@@ -36,7 +36,7 @@ with sync_playwright() as p:
     for nome, moto in (('movimento', 'no-preference'), ('ridotto', 'reduce')):
         ctx = br.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', reduced_motion=moto)
         pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
-        pg.clock.install(time='2026-11-12T10:00:00+01:00'); pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano()")
+        pg.clock.install(time='2026-11-12T10:00:00+01:00'); pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!Studio.pkPiano())")
         pg.evaluate("() => { window.__tele = 0; new MutationObserver(m => m.forEach(x => x.addedNodes.forEach(n => { if (n.classList && n.classList.contains('festa')) window.__tele++; }))).observe(document.body, { childList: true, subtree: true }); }")
         ids = pg.evaluate("Studio.schedeDi(Studio.trovaSotto('B2.2').sub).filter(x => x.tipo === 'P').map(x => x.id)")
         ok(len(ids) >= 2, '%s: il sotto-passo di prova ha almeno 2 prioritarie (%d)' % (nome, len(ids)))

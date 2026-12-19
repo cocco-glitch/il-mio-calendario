@@ -33,7 +33,7 @@ with sync_playwright() as p:
     pg.evaluate("async () => { await caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'); const l = Stato.prendi('libro-u051'); await Lettore.apri(l, l.pdf[0], 1); }")
     pg.wait_for_selector('.pdf-tela')
     ok(len(scaricati) == 1, 'C il lettore usa la stessa copia: nessun secondo download (%d)' % len(scaricati))
-    pg.wait_for_function("Stato.prendi('libro-u051').pdf[0].pagine > 0")
+    pg.wait_for_function("() => (Stato.prendi('libro-u051').pdf[0].pagine > 0)")
     ok(pg.evaluate("Stato.prendi('libro-u051').pdf[0].pagine") == pg.evaluate("async () => TestoPdf.con(new Blob([(await Biblioteca.file('drv-u051')).blob]), async d => d.numPages)"), 'D pagine contate alla prima apertura')
     pg.keyboard.press('Escape')
     meta['v'] = '2026-02-01T10:00:00.000Z'

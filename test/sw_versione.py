@@ -28,7 +28,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     pg.evaluate("async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; }")
-    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function('!!navigator.serviceWorker.controller')
+    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function('() => (!!navigator.serviceWorker.controller)')
     app = pg.evaluate('VERSIONE')
 
     # --- U-170: la risposta del worker contiene la versione dell'app ---

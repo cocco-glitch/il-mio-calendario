@@ -38,7 +38,7 @@ with sync_playwright() as p:
     ok(attesa(lambda: pg.wait_for_function("() => typeof Uso !== 'undefined' && Uso.attivi().some(x => /^aul:reg-\\d+$/.test(x))", timeout=8000)), 'registro d\'uso: lezione in aula aperta con l\'id della registrazione')
     # 2) app chiusa a metà lezione: ricarico senza toccare «Fine»
     pg.goto(URL); pg.wait_for_selector('.tabbar')
-    ok(attesa(lambda: pg.wait_for_function("[...document.querySelectorAll('[role=status], .avviso, .toast')].some(x => /lezione audio registrata/.test(x.innerText))", timeout=8000)), 'all\'avvio un avviso dice che c\'è una lezione audio non trascritta')
+    ok(attesa(lambda: pg.wait_for_function("() => ([...document.querySelectorAll('[role=status], .avviso, .toast')].some(x => /lezione audio registrata/.test(x.innerText)))", timeout=8000)), 'all\'avvio un avviso dice che c\'è una lezione audio non trascritta')
     ok(pg.evaluate(PEZZI) >= 1, 'dopo la chiusura l\'audio è ancora salvato')
     # 3) la ripropone «🎙 Lezione audio»; la trascrizione fallisce: l'audio resta, «↻ Riprova»
     pg.evaluate("window._giu = true"); pg.evaluate(APRI)
@@ -55,7 +55,7 @@ with sync_playwright() as p:
     pg.evaluate("() => document.querySelector('audio').dispatchEvent(new Event('play'))")
     ok(attesa(lambda: pg.wait_for_function("() => typeof Uso !== 'undefined' && Uso.attivi().some(x => x.startsWith('ria:'))", timeout=8000)), 'registro d\'uso: ▶ nella revisione conta come riascolto')
     pg.get_by_role('button', name='Aggiungi').click()
-    pg.wait_for_function("window._md && window._md.includes('membrana')", timeout=4000)
+    pg.wait_for_function("() => (window._md && window._md.includes('membrana'))", timeout=4000)
     aspetta(pg, "() => dbAudio().then(d => new Promise(ok => { const q = d.transaction('pezzi').objectStore('pezzi').count(); q.onsuccess = () => ok(q.result === 0); }))", 4)
     ok(pg.evaluate(SALVATE) == [], 'dopo «Aggiungi» la registrazione esce dall\'archivio (testo: %s)' % pg.evaluate("window._md").split('\n')[1][:60])
     # 5) «Annulla» durante la registrazione: niente resta salvato

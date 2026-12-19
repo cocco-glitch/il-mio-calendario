@@ -47,17 +47,17 @@ with sync_playwright() as p:
     b=p.chromium.launch();ctx=b.new_context(bypass_csp=True,viewport={'width':360,'height':850});pg=ctx.new_page()
     pg.on('pageerror',lambda e:err.append(str(e)));richieste=[]
     pg.on('request',lambda r:richieste.append(r.url) if '/generateContent' in r.url or '/chat/completions' in r.url or 'googleapis.com/drive/' in r.url else None)
-    pg.goto(URL);pg.wait_for_selector('.tabbar');pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.goto(URL);pg.wait_for_selector('.tabbar');pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     pg.evaluate("async()=>{await caricaFontiStudio();const t=trovaScheda('C-3.1.1-1');FontiStudioUI.apri(t.pk,t.m,t.micro,t.s);}")
     pg.get_by_label('Scegli il PDF da studiare').set_input_files(files)
-    pg.wait_for_function("Stato.tutti('libro').some(l=>l.pdf.length===2)")
+    pg.wait_for_function("() => (Stato.tutti('libro').some(l=>l.pdf.length===2))")
     pg.evaluate("""async()=>{const l=Stato.tutti('libro').find(l=>l.pdf.length===2);window.libIndice=l.id;
       Stato.salva({...l,pdf:l.pdf.map((f,i)=>({...f,segmentoDa:i?25:1})),
         mappa:{fonte:'auto-etichette',affidabilita:'esatta',tratti:[{pdfDa:5,pdfA:48,stampDa:1}]},
         indice:[{capitolo:'1 Membrane',pagina:1},{capitolo:'1.1 Trasportatori',pagina:2},{capitolo:'2 Energia',pagina:5},
           {capitolo:'3 Membrane',pagina:23},{capitolo:'4 Appendice',pagina:30}]},true);await Stato.scritto();} """)
     # Riapertura sul record corrente senza alterare la selezione delle pagine.
-    pg.reload();pg.wait_for_selector('.tabbar');pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.reload();pg.wait_for_selector('.tabbar');pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     pg.evaluate("async()=>{await caricaFontiStudio();const t=trovaScheda('C-3.1.1-1');FontiStudioUI.apri(t.pk,t.m,t.micro,t.s);}")
     pg.get_by_text('Indice e ricerca nel manuale',exact=True).click();pg.get_by_label('Cerca nel manuale',exact=True).wait_for()
     pg.get_by_label('Cerca nel manuale',exact=True).fill('Membrane')
@@ -106,7 +106,7 @@ with sync_playwright() as p:
     pg.get_by_label('Includi termini affini',exact=True).check()
     ok(pg.locator('.fonti-indice button').filter(has_text='Membrane').count()==2,'termini affini locali propongono voci senza attestare equivalenza')
     pg.get_by_role('button',name='Cerca nei PDF locali',exact=True).click()
-    pg.wait_for_function("document.querySelector('.fonti-indice [role=status]').textContent.startsWith('Ricerca terminata:')")
+    pg.wait_for_function("() => (document.querySelector('.fonti-indice [role=status]').textContent.startsWith('Ricerca terminata:'))")
     ok('48 pagine · 2 risultati' in pg.locator('.fonti-indice').inner_text(),'ricerca reale in tutti i segmenti del manuale, anche fuori dalle pagine selezionate')
     cache=pg.evaluate("""async()=>{
       const f=Stato.tutti('libro').find(l=>l.risoluzioniStudio).pdf.find(f=>f.nome==='Parte2.pdf');
@@ -124,7 +124,7 @@ with sync_playwright() as p:
     pg.get_by_label('Includi termini affini',exact=True).uncheck()
     pg.get_by_label('Cerca nel manuale',exact=True).fill('gradiente elettrochimico della pompa protonica')
     pg.get_by_role('button',name='Cerca nei PDF locali',exact=True).click()
-    pg.wait_for_function("document.querySelector('.fonti-indice [role=status]').textContent.startsWith('Ricerca terminata:')")
+    pg.wait_for_function("() => (document.querySelector('.fonti-indice [role=status]').textContent.startsWith('Ricerca terminata:'))")
     ponte=pg.get_by_role('button',name='Parte1.pdf · PDF 24 → Parte2.pdf · PDF 1',exact=True)
     ok(ponte.count()==1 and '48 pagine · 1 risultati' in pg.locator('.fonti-indice').inner_text(), 'fase 2: la frase divisa fra due segmenti contigui compare una volta con entrambe le pagine PDF')
     ok(pg.evaluate("JSON.stringify(Stato.tutti('libro').find(l=>l.risoluzioniStudio).risoluzioniStudio)")==prima,'fase 2: la finestra di confine non cambia le pagine confermate')
@@ -137,44 +137,44 @@ with sync_playwright() as p:
     pg.get_by_text('Indice e ricerca nel manuale',exact=True).click()
     pg.get_by_label('Cerca nel manuale',exact=True).fill('cotrasloca')
     pg.get_by_role('button',name='Cerca nei PDF locali',exact=True).click()
-    pg.wait_for_function("document.querySelector('.fonti-indice [role=status]').textContent.startsWith('Ricerca terminata:')")
+    pg.wait_for_function("() => (document.querySelector('.fonti-indice [role=status]').textContent.startsWith('Ricerca terminata:'))")
     risultati=pg.locator('.fonti-indice button').filter(has_text=' · PDF ').all_text_contents()
     ok(risultati==['Parte1.pdf · PDF 23','Parte2.pdf · PDF 8'],
        'fase 2: il brano identico sulla stessa pagina logica compare una volta; resta il brano su una pagina diversa')
     ok(pg.evaluate("JSON.stringify(Stato.tutti('libro').find(l=>l.risoluzioniStudio).risoluzioniStudio)")==prima,
        'fase 2: deduplicare la ricerca conserva la selezione confermata')
     pg.evaluate("async()=>{const l=Stato.tutti('libro').find(l=>l.risoluzioniStudio);Stato.salva({...l,pdf:[...l.pdf,{nome:'NonLocale.pdf',id:'remoto',versione:'v1',pagine:10}]},true);await Stato.scritto();}")
-    pg.reload();pg.wait_for_selector('.tabbar');pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.reload();pg.wait_for_selector('.tabbar');pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     pg.evaluate("async()=>{await caricaFontiStudio();const t=trovaScheda('C-3.1.1-1');FontiStudioUI.apri(t.pk,t.m,t.micro,t.s);}")
     pg.get_by_text('Indice e ricerca nel manuale',exact=True).click()
     pg.get_by_label('Cerca nel manuale',exact=True).fill('membrana')
     pg.get_by_role('button',name='Cerca nei PDF locali',exact=True).click()
-    pg.wait_for_function("document.querySelector('.fonti-indice [role=status]').textContent.includes('File non cercati: NonLocale.pdf')")
+    pg.wait_for_function("() => (document.querySelector('.fonti-indice [role=status]').textContent.includes('File non cercati: NonLocale.pdf'))")
     ok(not richieste,'PDF remoto mancante dichiarato senza download implicito o richieste AI')
     for w in [360,768,1280]:
         pg.set_viewport_size({'width':w,'height':850})
         ok(pg.evaluate('document.documentElement.scrollWidth<=innerWidth'),'indice/ricerca senza overflow a %d px'%w)
     pg.get_by_role('button',name='Cerca nei PDF locali',exact=True).click();pg.get_by_role('button',name='Interrompi ricerca',exact=True).click()
-    ok(attesa(lambda: pg.wait_for_function("document.querySelector('.fonti-indice [role=status]').textContent.startsWith('Ricerca interrotta')")), 'interruzione conserva uno stato parziale esplicito')
+    ok(attesa(lambda: pg.wait_for_function("() => (document.querySelector('.fonti-indice [role=status]').textContent.startsWith('Ricerca interrotta'))")), 'interruzione conserva uno stato parziale esplicito')
     pg.get_by_role('button',name='Cerca nei PDF locali',exact=True).click()
     pg.evaluate("localStorage.setItem('imc-email','altro-profilo-test')")
     pg.wait_for_timeout(200)
     ok(not pg.locator('.fonti-indice [role=status]').inner_text().startswith('Ricerca terminata'),'cambio account impedisce una falsa ricerca completa')
     pg.evaluate("localStorage.removeItem('imc-email')")
     ok(pg.evaluate("!Stato.tutti('memoria').some(x=>x.id.startsWith('con:') && x.updatedAt>Date.now()-60000)"),'indice, ricerca e conferma non producono padronanza')
-    pg.reload();pg.wait_for_selector('.tabbar');pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.reload();pg.wait_for_selector('.tabbar');pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     pg.evaluate("async()=>{await caricaFontiStudio();const t=trovaScheda('C-3.1.1-1');FontiStudioUI.apri(t.pk,t.m,t.micro,t.s);}")
     pg.get_by_role('button',name='Rivedi le pagine',exact=True).click()
     pg.get_by_label('Libro da studiare',exact=True).select_option('')
     pg.get_by_label('Nome del libro per i PDF',exact=True).fill('Manuale strutturato')
     pg.get_by_label('Scegli il PDF da studiare').set_input_files([taggato])
-    pg.wait_for_function("Stato.tutti('libro').some(l=>l.pdf.some(f=>f.nome==='Struttura.pdf'))")
+    pg.wait_for_function("() => (Stato.tutti('libro').some(l=>l.pdf.some(f=>f.nome==='Struttura.pdf')))")
     pg.get_by_text('Indice e ricerca nel manuale',exact=True).click()
     for query,tipo in [('Intestazione','Titolo'),('Sottosezione','Sottotitolo'),('sperimentale','Paragrafo'),('Entalpia','Tabella'),
                        ('F = m a','Formula'),('Joule','Didascalia'),('calorimetrico','Figura'),('Kelvin','Riferimento')]:
         pg.get_by_label('Cerca nel manuale',exact=True).fill(query)
         pg.get_by_role('button',name='Cerca nei PDF locali',exact=True).click()
-        pg.wait_for_function("document.querySelector('.fonti-indice [role=status]').textContent.startsWith('Ricerca terminata:')")
+        pg.wait_for_function("() => (document.querySelector('.fonti-indice [role=status]').textContent.startsWith('Ricerca terminata:'))")
         ok(pg.locator('[data-tipo-pdf="%s"]' % tipo).count()==1 and pg.get_by_role('button',name='Struttura.pdf · PDF 1',exact=True).count()==1,
            'fase 2: %s dal tag PDF, con pagina identificata' % tipo)
     b.close()

@@ -23,7 +23,7 @@ COPIA = """() => { const p = JSON.parse(JSON.stringify(Studio.pkPiano())); p.id 
 
 def apri(pg, quando):
     pg.clock.install(time=quando)
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano()")
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!Studio.pkPiano())")
     pg.evaluate(COPIA)
 
 def vista(pg, dove, piano=None):

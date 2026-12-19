@@ -24,7 +24,7 @@ def configura(pg, formato):
 
 
 def prepara(pg):
-    pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     pg.evaluate("""async () => {
       const sk = 'C-3.1.1-1';
       Studio.segna(sk, {fatta:true});
@@ -97,7 +97,7 @@ try:
         pg.get_by_role('button', name='Inizia il quiz').click()
         pg.locator('.qz-domanda').wait_for()
         assert pg.locator('.qz-metro span').count() == 5, 'B533: quantità esatta richiesta dal micro-step'
-        pg.wait_for_function("Stato.tutti('quizsessione').some(r=>!r.stato.finito && r.dati.domande.length===5 && r.dati.domande.every(d=>d.sk.startsWith('C-3.1.1-')))")
+        pg.wait_for_function("() => (Stato.tutti('quizsessione').some(r=>!r.stato.finito && r.dati.domande.length===5 && r.dati.domande.every(d=>d.sk.startsWith('C-3.1.1-'))))")
         print('  ok  B533: step e micro-step scelti manualmente, esattamente 5 domande nello stesso ambito')
         pg.locator('.visore-testa').get_by_role('button', name='Chiudi', exact=True).click()
         pg.evaluate("ComponiQuiz.apri({tipo:'cumulativo', step:'C3.1', micro:'3.1.1', n:13})")

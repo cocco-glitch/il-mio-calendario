@@ -22,7 +22,7 @@ with sync_playwright() as p:
     browser=p.chromium.launch(); ctx=browser.new_context(bypass_csp=True,viewport={'width':360,'height':800})
     pg=ctx.new_page(); pg.on('pageerror',lambda e:err.append(str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("!!trovaScheda('C-3.1.1-1') && Studio.pkPiani().some(p=>p.giorni.some(g=>g.voci.some(v=>v.k==='C3.1')))")
+    pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1') && Studio.pkPiani().some(p=>p.giorni.some(g=>g.voci.some(v=>v.k==='C3.1'))))")
     titolo=pg.evaluate("""() => {
       const p=Studio.pkPiani().find(p=>p.giorni.some(g=>g.voci.some(v=>v.k==='C3.1')));
       const v=p.giorni.flatMap(g=>g.voci).find(v=>v.k==='C3.1');
@@ -44,7 +44,7 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Segnalibro su questa pagina',exact=True).click()
     pg.get_by_role('button',name='Pagina successiva',exact=True).click()
     pg.get_by_role('button',name='Pagina successiva',exact=True).click()
-    pg.wait_for_function("document.querySelector('[aria-label=\"Pagina PDF corrente\"]').textContent.startsWith('8 · ')")
+    pg.wait_for_function("() => (document.querySelector('[aria-label=\"Pagina PDF corrente\"]').textContent.startsWith('8 · '))")
     ok(pg.get_by_label('Pagina PDF corrente').inner_text().startswith('8'),'salto della pagina 7 esclusa dagli intervalli')
     stato_pag=lambda: pg.get_by_label('Stato della pagina',exact=True).inner_text()
     ok(stato_pag().startswith('Non ancora letta') and 'Selezione: 0/4 lette' in stato_pag(),'A104: la pagina non spuntata resta distinta dalle lette')
@@ -52,10 +52,10 @@ with sync_playwright() as p:
     ok(stato_pag().startswith('Letta') and '1/4 lette' in stato_pag() and 'nessuna domanda la cita' in stato_pag(),'A104: letta, non coperta da domande e conteggio della selezione')
     pg.get_by_text('Ultime pagine',exact=True).click()
     pg.get_by_role('button',name='Torna alla pagina recente PDF 6',exact=True).click()
-    pg.wait_for_function("document.querySelector('[aria-label=\"Pagina PDF corrente\"]').textContent.startsWith('6 · ')")
+    pg.wait_for_function("() => (document.querySelector('[aria-label=\"Pagina PDF corrente\"]').textContent.startsWith('6 · '))")
     ok(stato_pag().startswith('Non ancora letta'),'A106: la cronologia riporta alla pagina recente con il suo stato')
     pg.get_by_role('button',name='Pagina successiva',exact=True).click()
-    pg.wait_for_function("document.querySelector('[aria-label=\"Pagina PDF corrente\"]').textContent.startsWith('8 · ')")
+    pg.wait_for_function("() => (document.querySelector('[aria-label=\"Pagina PDF corrente\"]').textContent.startsWith('8 · '))")
     ok(pg.evaluate("Stato.tutti('libro')[0].pagineRecenti.map(x=>x.pagina).join(',')")=='8,6,5','A106: cronologia salvata nel libro, più recente prima e senza doppioni')
     pg.get_by_text('Salvato su questo dispositivo',exact=True).wait_for()
     for w in [360,768,1280]:
@@ -63,7 +63,7 @@ with sync_playwright() as p:
         pg.wait_for_function("() => {const c=document.querySelector('.fonti-documento canvas');return c && c.width >= c.parentElement.clientWidth-20;}")
         ok(pg.evaluate('document.documentElement.scrollWidth <= innerWidth'),'layout senza sforamenti a %d px'%w)
     pg.screenshot(path=os.path.join(QUI,'artifacts','fonti-lettura-desktop.png'))
-    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     pg.evaluate("() => {const t=trovaScheda('C-3.1.1-1'); apriScheda(t.pk,t.m,t.micro,t.s);}")
     pg.get_by_role('button',name='Inizia a studiare',exact=True).click()
     pg.get_by_label('Pagina PDF corrente').wait_for(timeout=20000)

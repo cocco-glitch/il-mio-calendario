@@ -28,7 +28,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.set_default_timeout(8000); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("!!trovaScheda('C-3.1.1-1') && !!trovaScheda('C-1.1.1-1')")
+    pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1') && !!trovaScheda('C-1.1.1-1'))")
     pg.evaluate(DATI)
     pad = pg.locator('#pad-u073')
     ok(pad.locator('details.pad-scheda').count() == 2, 'due schede in Padronanza')
@@ -36,7 +36,7 @@ with sync_playwright() as p:
     # 1. scheda solo su Drive: «Rifai il quiz» → quiz HTML di Drive (si chiede Google), niente errore nel quiz dell'app
     d = pad.locator('details.pad-scheda', has_text='1.1.1'); d.locator('summary').click()
     d.get_by_role('button', name='Rifai il quiz').click()
-    try: pg.wait_for_function('window.__login > 0', timeout=5000)
+    try: pg.wait_for_function('() => (window.__login > 0)', timeout=5000)
     except Exception: print('  DIAG', pg.evaluate(DIAG))
     ok(pg.evaluate('window.__login') == 1, 'scheda solo su Drive: si passa al quiz di Drive (accesso a Google)')
     ok(pg.locator('dialog.visore[open]').count() == 0, 'nessun quiz dell\'app fermo su «accedi a Google per estrarla»')

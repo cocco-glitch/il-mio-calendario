@@ -48,7 +48,7 @@ with sync_playwright() as p:
     # 19/12 (audit n. 13): prima wait_for_function di una promessa, che passa subito: ora attendi_async aspetta davvero
     ok(attesa(attendi_async, pg, """async () => { const c = await caches.open('imc-lib'); const k = await c.keys(); return k.filter(x => /lib\\/pdfjs-3\\.11\\.174\\/pdf(\\.worker)?\\.min\\.js$/.test(x.url)).length === 2; }""", timeout=20000), 'service worker: pdf.min.js e pdf.worker.min.js nella cache «imc-lib»')
     # offline: nuova pagina controllata dal service worker, pdf.js dalla cache
-    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!navigator.serviceWorker.controller", timeout=15000)
+    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!navigator.serviceWorker.controller)", timeout=15000)
     ctx.set_offline(True)
     pg.reload(); pg.wait_for_selector('.tabbar', timeout=20000)
     try:

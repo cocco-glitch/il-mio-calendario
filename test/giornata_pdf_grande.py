@@ -82,7 +82,7 @@ with sync_playwright() as pw:
         ctx.route('https://**/*', lambda r: r.abort())
         pg = ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.goto(URL); pg.wait_for_function("typeof Stato !== 'undefined' && typeof caricaChunk === 'function' && !!document.querySelector('.tabbar')")
+        pg.goto(URL); pg.wait_for_function("() => (typeof Stato !== 'undefined' && typeof caricaChunk === 'function' && !!document.querySelector('.tabbar'))")
         pg.evaluate(CONNETTORE, [PDF, testi, TROPPO])
         ids = pg.evaluate(PIANO, [conLibro, loc])
         pg.evaluate("(ids) => { document.querySelectorAll('.aiuto, .visore, .foglio-sfondo').forEach(x => x.remove()); CodaQuizUI.apri({ pianoId: 'ai-gg', unita: ids, carte: false }); }", ids)

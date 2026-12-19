@@ -17,7 +17,7 @@ with sync_playwright() as p:
     browser=p.chromium.launch();ctx=browser.new_context(bypass_csp=True,viewport={'width':360,'height':800})
     pg=ctx.new_page();pg.on('pageerror',lambda e:err.append(str(e)))
     pg.clock.install(time='2026-11-27T12:00:00Z')
-    pg.goto(URL);pg.wait_for_selector('.tabbar');pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.goto(URL);pg.wait_for_selector('.tabbar');pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     pg.evaluate("""async()=>{
       await caricaMotoreStudio();localStorage.setItem('imc-quiz-modo','esame');
       for(const r of Stato.tutti('sessioneora'))Stato.elimina(r.id);
@@ -44,7 +44,7 @@ with sync_playwright() as p:
     ok(pg.input_value('#qz-ans')=='bozza da riprendere','la sessione riapre la seconda domanda con la bozza, senza creare un nuovo quiz')
     ok(pg.evaluate("Stato.tutti('quizsessione').filter(r=>!r.stato.finito).length")==1,'un solo tentativo aperto')
     pg.fill('#qz-ans','42');pg.locator('.qz-fill button[type=submit]').click();pg.click('[data-az="avanti"]')
-    pg.wait_for_function("Stato.prendi('sor-link').voci[0].fatto === true")
+    pg.wait_for_function("() => (Stato.prendi('sor-link').voci[0].fatto === true)")
     pg.evaluate('() => Stato.scritto()')
     ok(pg.evaluate("Stato.prendi('sor-link').voci[0].esitoQuiz")==sid,'solo l’esito completo chiude l’attività collegata')
     ok(pg.locator('#avvisi .avviso',has_text='Risposta registrata').count()==0,'dopo la consegna non resta un annullo della singola risposta ormai inattivo')
@@ -55,7 +55,7 @@ with sync_playwright() as p:
     pg.evaluate('() => Stato.scritto()')
     if pg.evaluate("Stato.prendi('sor-link').voci[0].fatto"):
         print('DIAGNOSI ANNULLO',pg.evaluate("sid=>({voce:Stato.prendi('sor-link').voci[0],esito:!!Stato.prendi('qes-'+sid+'-C-3.1.1-1'),fine:!!Stato.prendi('qfine-'+sid+'-C-3.1.1-1'),avvisi:[...document.querySelectorAll('#avvisi .avviso')].map(x=>x.dataset.testo)})",sid))
-    pg.wait_for_function("Stato.prendi('sor-link').voci[0].fatto === false",timeout=5000)
+    pg.wait_for_function("() => (Stato.prendi('sor-link').voci[0].fatto === false)",timeout=5000)
     pg.evaluate('() => Stato.scritto()')
     ok(pg.evaluate("!Stato.prendi('sor-link').voci[0].esitoQuiz"),'annullare il risultato riapre soltanto l’attività del tentativo')
     browser.close()
