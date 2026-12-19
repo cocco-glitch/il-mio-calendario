@@ -92,6 +92,8 @@ function tastoGiornata(id: string, a: Record<string, string> = {}): HTMLElement 
 }
 /** 18/12: il richiamo a fine lezione del piano usa lo stesso foglio del richiamo finale della sessione (chunk richiamo.js), non un secondo. */
 function conRichiamo(p:PkPianoAI,v:VocePianoAI):void{caricaChunk('richiamo.js',()=>typeof RichiamoFinale!=='undefined').then(()=>RichiamoFinale.lezione(p,v),(e:Error)=>avviso('⚠️ Richiamo non disponibile: '+e.message));}
+/** Il richiamo di una voce del piano dalla sua chiave (avviso del timer). */
+function apriRichiamo(k?:string):void{for(const p of Studio.pianiAttivi())for(const g of p.giorni)for(const v of g.voci)if(v.k===k){conRichiamo(p as PkPianoAI,v as VocePianoAI);return;}}
 function conLezione<K extends 'perConcetto'|'dalPiano'>(k:K,...a:Parameters<(typeof Lezione)[K]>):void{caricaChunk('lezione.js',()=>typeof Lezione!=='undefined').then(()=>(Lezione[k] as (...x:unknown[])=>unknown)(...a)).catch((e:Error)=>avviso(e.message));}
 function caricaStudioVerifica():Promise<void>{return caricaChunk('studio-verifica.js',()=>typeof StudioVerificaUI!=='undefined');}
 function caricaControlliSessione(): Promise<void> { return caricaChunk('sessione-studio.js', () => typeof SessioneStudioUI !== 'undefined'); }

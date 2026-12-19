@@ -90,6 +90,22 @@ with sync_playwright() as p:
         ap = pg.evaluate("(tit) => { const a = Appunti.tutti().find(a => a.titolo === 'Richiamo · ' + tit); return a ? { testo: a.testo, carte: Appunti.estraiCarte(a.testo).length } : null; }", info['tit'])
         ok(bool(ap) and cc[0].split()[0] in ap['testo'].lower(), 'appunto «Richiamo · %s» salvato col testo' % info['tit'])
         ok(bool(ap) and ap['carte'] >= 1, 'la riga «domanda :: risposta» è una flashcard (%s)' % (ap and ap['carte']))
+        # allineamento 1: «Avvia timer» di una L1 lunga avvisa agli ultimi 4′, una volta sola, e «Richiamo» apre il foglio
+        pg.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+        tm = pg.evaluate("""() => { const p = (%s)(); for (const g of p.giorni) for (const v of g.voci) if (/Ultimi 4′/.test(v.d || '')) {
+            MenuLungo.voce(v, p, g).find(x => x.t === 'Avvia timer').f(); const t = JSON.parse(localStorage.getItem('imc-timer'));
+            t.inizio = Date.now() - (t.durata - 3) * 60000; localStorage.setItem('imc-timer', JSON.stringify(t)); Timer.aggiorna(); return t.richiamo; } }""" % PIANO)
+        ok(tm == 4, 'timer della lezione: richiamo a 4′ dalla fine (%s)' % tm)
+        pg.wait_for_selector('#avvisi .avviso:has-text("Ultimi 4 minuti")', timeout=5000)
+        detto = pg.evaluate("() => { Timer.aggiorna(); return JSON.parse(localStorage.getItem('imc-timer')).detto; }")
+        n_av = pg.locator('#avvisi .avviso:has-text("Ultimi 4 minuti")').count()
+        ok(detto is True and n_av == 1, 'timer: «Ultimi 4 minuti» una volta sola (avvisi %d, detto %s)' % (n_av, detto))
+        pg.locator('#avvisi .avviso:has-text("Ultimi 4 minuti") button', has_text='Richiamo').click()
+        pg.wait_for_selector('textarea[aria-label="Testo del richiamo"]', timeout=8000)
+        ok(True, 'timer: il pulsante «Richiamo» dell\'avviso apre il foglio')
+        breve = pg.evaluate("""() => { Timer.ferma(); const p = (%s)(); for (const g of p.giorni) for (const v of g.voci) if (v.livelloCognitivo === 3 && v.min) {
+            MenuLungo.voce(v, p, g).find(x => x.t === 'Avvia timer').f(); const t = JSON.parse(localStorage.getItem('imc-timer')); Timer.ferma(); return t.richiamo || 0; } return -1; }""" % PIANO)
+        ok(breve in (0, -1), 'timer di una voce L3: nessun avviso di richiamo (%s)' % breve)
         ok(not errors, 'nessun errore JS %s' % errors[:2])
         ctx.close()
     b.close()

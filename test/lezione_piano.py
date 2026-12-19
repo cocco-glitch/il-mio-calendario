@@ -143,6 +143,12 @@ with sync_playwright() as pw:
     mv = int(campo.input_value() or 0)
     ok(25 <= mv <= 26, 'B2 chiusa la lezione: «Fine sessione» con i minuti del registro d\'uso (%d, attesi 25)' % mv)
     ok(pg.locator('.foglio', has_text='Potenziale di membrana').count() >= 1, 'B2 il foglio nomina la voce')
+    # 18/12 allineamento 2 (richiamo a fine lezione): chiusa una lezione L1 lunga, l'avviso porta al richiamo; mai su voci brevi o a più livelli
+    rl = pg.evaluate("k => { for (const p of Studio.pianiAttivi()) for (const g of p.giorni) for (const v of g.voci) if (v.k === k) return richiamoLezione(v); return null; }", v1['k'])
+    av = pg.locator('#avvisi .avviso:has-text("minuti di richiamo a libro chiuso")')
+    if rl: pg.wait_for_selector('#avvisi .avviso:has-text("minuti di richiamo a libro chiuso")', timeout=5000)
+    ok((av.count() == 1 and av.locator('button', has_text='Richiamo').count() == 1) if rl else av.count() == 0,
+       'B2 chiusa la lezione: avviso «… minuti di richiamo a libro chiuso?» con «Richiamo» solo se la voce lo prevede (%s, avvisi %d)' % (rl, av.count()))
     ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'B2 360 px: niente scorrimento orizzontale nel foglio')
     if os.environ.get('FOTO2'): pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.environ['FOTO2'])
     campo.fill('30')

@@ -55,7 +55,8 @@ function widgetErrori(): HTMLElement | null {
 }
 
 // ---------- Timer di studio (Pomodoro) ----------
-interface StatoTimer { inizio: number; durata: number; fase: 'studio' | 'pausa'; pausaDa?: number; m?: string; k?: string; schedaId?: string; titolo?: string; sessioneOra?: string; }
+interface StatoTimer { inizio: number; durata: number; fase: 'studio' | 'pausa'; pausaDa?: number; m?: string; k?: string; schedaId?: string; titolo?: string; sessioneOra?: string;
+  /** 18/12 (richiamo a fine lezione, allineamento 1): minuti prima della fine in cui avvisare «ora il richiamo»; `detto` dopo l'avviso. */ richiamo?: number; detto?: boolean; }
 const Timer = (() => {
   const CH = 'imc-timer';
   let tick = 0;
@@ -76,7 +77,7 @@ const Timer = (() => {
     else uno();
     if (/~/.test(t.k || '') && !t.sessioneOra) void PianiAI.adatta(A => A.dopoTimer(t.k!, Math.round(minuti)));   // 03/12: minuti reali → piano
   }
-  function avvia(o: { m?: string; k?: string; schedaId?: string; titolo?: string; durata?: number; sessioneOra?: string }): void {
+  function avvia(o: { m?: string; k?: string; schedaId?: string; titolo?: string; durata?: number; sessioneOra?: string; richiamo?: number }): void {
     const t = leggi(); if (t) registra(t, trascorsi(t) / 60);
     const durata = o.durata || durate().studio;   // v0.15: durata scelta da «Studia ora»; l'avviso dice quella vera, non quella del profilo
     scrivi({ inizio: Date.now(), fase: 'studio', ...o, durata });
@@ -111,6 +112,10 @@ const Timer = (() => {
     const t = leggi(); let bar = document.getElementById('timer-barra');
     if (!t) { if (bar) bar.remove(); clearInterval(tick); tick = 0; return; }   // U-157 (R2): senza timer niente intervallo al secondo
     if (!tick) tick = window.setInterval(aggiorna, 1000);
+    if (t.fase === 'studio' && t.richiamo && !t.detto && !t.pausaDa && restano(t) > 0 && restano(t) <= t.richiamo * 60) {   // allineamento 1: una volta sola
+      try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch (_) { /* niente */ }
+      avviso('🧠 Ultimi ' + t.richiamo + ' minuti: chiudi il libro e fai il richiamo.', 12000, undefined, [{ testo: 'Richiamo', fn: () => apriRichiamo(t.k) }]); scrivi({ ...t, detto: true });
+    }
     if (!t.pausaDa && restano(t) <= 0) {
       if (t.fase === 'studio') {
         registra(t, t.durata);   // U-139: nell'avviso sotto i minuti sono interi (dopo «Riduci» la durata è frazionaria)
