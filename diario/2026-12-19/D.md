@@ -7,3 +7,4 @@
 - 23:17Z **verifica** · P3 con errori aperti, la sessione da 15 min propone «Flashcard errori 2' + Richiamo 5'»; Inizia → «Sessione in corso», 5 tocchi
 - 23:17Z **bloccato** · P2, B2 invariato (atteso, B2 non ancora su main): 5+9+3 tocchi, piano solo con la settimana finale dal 21/12
 - 23:17Z **verifica** · P4 4/14 tocchi (=), P5 9 (=), Cerca trova entrambi; 0 errori di console, 0 scorrimenti orizzontali, 0 testi tagliati, Wind assente in tutti i percorsi
+- 23:18Z **rallenta** · avviso «Annulla» sopra il primo «Avanti» del quiz per 3,5 s (=, voce avvisi di C in corso); R1 «Leggo 1 PDF…» non azzerato (07-quizpiano.ts:186, corretto nel ramo B2 non ancora su main); R4 7 scorrimenti su 7 domande; R6 niente 15 min tra le scelte (invariati)
