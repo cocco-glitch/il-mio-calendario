@@ -11,3 +11,4 @@
 - 23:08Z **fatto** · Drive (prima della regola del diario): RUOLI 1UuG5jv2… 23:03Z, HANDOFF 1YMXIHvH… 23:05Z con §1 MAIN=cd488db e «Decisioni prese di notte»; vecchia copia RUOLI rinominata «vecchio 19-12 v» per un nome doppio
 - 23:08Z **fatto** · creato il ramo claude/diario-notte (510c13b): diario/diario.sh + LEGGIMI.md. Da ora di notte niente scritture su Drive
 - 23:08Z **domanda** · mattina: ok al merge di B2+R1 (A) e della voce avvisi (C) dopo la revisione di B? ok ad aggiungere la regola del diario ad AGENTS.md e RUOLI?
+- 23:09Z **fatto** · regola del diario mandata ad A (B2+R1 invariata), C (via alla voce avvisi + «Non vedo JSON» da main cd488db) e D (SCOUT 3 nel diario, non su Drive)
