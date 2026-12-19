@@ -29,3 +29,4 @@
 - 23:18Z **domanda** · mattina: dopo il merge di B2+R1, A parte subito su B4 (+R3)? In alternativa, toppa minima di C (il pulsante apre «Scelgo io le pagine») finché B4 non è su main
 - 23:18Z **fatto** · A: 11 righe spinte da sé in A.md tra 23:13 e 23:15Z (prima della regola «scrive solo B»): tenute, non doppiano le righe di B
 - 23:28Z **stato** · 23:28Z controllo di riserva programmato (trig_015sasgUvYuYbbr9AXp9p9s8) scattato: superato, B1 e B3 su main da cd488db. Nessuna azione. In attesa di C (avvisi)
+- 23:34Z **verifica** · revisione di B sul ramo di C 5529336: build 0, tsc 0, cricchetti 4/4, chunk_guardie OK, deboli OK, attese OK, suite 204/204, avvisi_liberi, u139_timer_avviso, mascotte_novita, prestazioni, studia_ora_vuoto OK. Diff 8 file +123/-10; liberaPrincipali() in 04-componenti.ts sale fino a 56 px dal bordo alto, solo .btn pieni interamente visibili
