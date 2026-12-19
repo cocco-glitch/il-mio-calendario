@@ -365,10 +365,12 @@ function vistaGriglia(nGiorni: number): HTMLElement {
   const orariLungo = (o: Occ, g: Date) => o.ev.tuttoIlGiorno ? '' : [stessoGiorno(g, o.inizio) ? 'dalle ' + hm(o.inizio) : '', stessoGiorno(g, o.fine) ? 'fino alle ' + hm(o.fine) : ''].filter(Boolean).join(' ');
   const fascia = h('div.gr-fascia', { style: col }, h('span.gr-fascia-eti', null, 'giorno'), giorni.map(g => {
     const occ = (mappa.get(ymd(g)) || []).filter(lungo);
+    // 19/12: prima gli eventi, poi gli step del piano, poi i promemoria. In settimana il pilota (07-calpilota.ts) mostra 2 voci + «+N»:
+    // con gli step davanti, un esame o un viaggio «tutto il giorno» finiva sempre dietro il «+N»
     return h('div.gr-fascia-col', null,
-      Studio.vociDelGiorno(g).filter(x => !(x.v as any).ora).map(x => h('button.mese-chip.studio', { style: { '--c': x.v.speciale ? '#7c8597' : coloreChiave(x.v.k) }, title: x.v.speciale ? x.v.t : Studio.etichetta(x.v.k), onclick: () => rigaStudio(x).click() }, x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + (nGiorni === 1 ? ' · ' + x.v.t : ''))),
       occ.map(o => { const q = orariLungo(o, g);   // U-148: un evento di più giorni con orari dice da quando e fino a quando
         return h('button.mese-chip', { style: { '--c': coloreEvento(o.ev) }, title: o.ev.titolo + (o.ev.tuttoIlGiorno ? '' : ' · da ' + dataBreve(o.inizio) + ' ' + hm(o.inizio) + ' a ' + dataBreve(o.fine) + ' ' + hm(o.fine)), onclick: () => apriEvento(o.ev, o) }, o.ev.titolo, q ? h('span.gr-ev-ora', null, ' ' + q) : null); }),
+      Studio.vociDelGiorno(g).filter(x => !(x.v as any).ora).map(x => h('button.mese-chip.studio', { style: { '--c': x.v.speciale ? '#7c8597' : coloreChiave(x.v.k) }, title: x.v.speciale ? x.v.t : Studio.etichetta(x.v.k), onclick: () => rigaStudio(x).click() }, x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + (nGiorni === 1 ? ' · ' + x.v.t : ''))),
       taskDelGiorno(g).map(t => h('button.mese-chip.task', { style: { '--c': coloreEvento(t) }, title: t.titolo, onclick: () => apriTask(t) }, '○ ' + t.titolo)));
   }));
 
