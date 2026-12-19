@@ -1,10 +1,16 @@
 // Service worker: tiene in cache i file dell'app per aprirla offline.
-// mxumzgvp viene sostituita da build.mjs: a ogni build la cache si rinnova.
-const CACHE = 'imc-mxumzgvp';
+// mxuopb22 viene sostituita da build.mjs: a ogni build la cache si rinnova.
+const CACHE = 'imc-mxuopb22';
 // R21 U-170 (08/12): 0.90.0 = versione dell'app (VERSIONE in src/09-main.ts), per l'etichetta «v0.83.0 → v0.84.0».
 const APP = '0.90.0';
 // R21 U-049 (08/12): l'elenco è generato da build.mjs (tutti i file di dist/ meno le esclusioni dichiarate lì), non più a mano.
-const FILE = ["./","ai-claude.js","aiuti.js","app.js","appunti-pilota.js","archivio-quiz.js","artefatto.js","assistente.js","backup.js","biblioteca-appunti.js","biblioteca-pagina.js","biblioteca-ui.js","biblioteca.js","cal-pilota.js","carte-pilota.js","carte-ripasso.js","copia-pdf.js","crea.js","diagnosi-indice.js","drive-pwa.js","editor-scheda.js","figure-libro.js","font/atkinson-hyperlegible-next-latin-400-normal.woff2","font/atkinson-hyperlegible-next-latin-500-normal.woff2","font/atkinson-hyperlegible-next-latin-600-normal.woff2","font/newsreader-latin-500-normal.woff2","fonti-drive.js","fonti-indice.js","fonti-studio.js","generatore-ui.js","giornata.js","icone/icona-180.png","icone/icona-192.png","icone/icona-512.png","icone/icona-maskable.png","ics-piano.js","ics.js","index.html","indice-libro.js","indice-segnalibri.js","lettore-file.js","lettore.js","lezione-voce.js","lezione.js","lezioni-audio.js","manifest.webmanifest","mano-editor.js","mappa-concetti.js","mappa-libro.js","mappe-editor.js","mappe-mano.js","mappe-revisione.js","mappe.js","mascotte.js","motore-studio.js","ocr-pdf.js","oggi-pilota.js","pagina-libro.js","pdf-pezzi.js","piano-adatta.js","piano-crea.js","piano-mappa.js","piano-programma.js","preparazione.js","profilo-studio.js","prog-pilota.js","progressi.js","proteggi.js","quiz-calcolatrice.js","quiz-cantiere.js","quiz-cervello.js","quiz-configura.js","quiz-estrai.js","quiz-fatti.js","quiz-foto.js","quiz-host.html","quiz-perche.js","quiz-piano.js","quiz-pilota.js","quiz-sessione.css","quiz-sessione.js","richiamo.js","rimbalzo.js","rituali.js","sessione-studio.js","set-pilota.js","spazio.js","strumenti-quiz.js","studio-verifica.js","style.css","suoni.js","tour.js","unione.js","uso.js","vento.js","voce-studio.js","voci-locali.js","voci/COPYING.txt","voci/README.md","voci/espeak-worker.js","wind-anello.png","wind.png"];
+const FILE = ["./","ai-claude.js","aiuti.js","app.js","appunti-pilota.js","archivio-quiz.js","artefatto.js","assistente.js","backup.js","biblioteca-appunti.js","biblioteca-pagina.js","biblioteca-ui.js","biblioteca.js","cal-pilota.js","carte-pilota.js","carte-ripasso.js","copia-pdf.js","crea.js","diagnosi-indice.js","drive-pwa.js","editor-scheda.js","figure-libro.js","fonti-drive.js","fonti-indice.js","fonti-studio.js","generatore-ui.js","giornata.js","ics-piano.js","ics.js","index.html","indice-libro.js","indice-segnalibri.js","lettore-file.js","lettore.js","lezione-voce.js","lezione.js","lezioni-audio.js","manifest.webmanifest","mano-editor.js","mappa-concetti.js","mappa-libro.js","mappe-editor.js","mappe-mano.js","mappe-revisione.js","mappe.js","mascotte.js","motore-studio.js","ocr-pdf.js","oggi-pilota.js","pagina-libro.js","pdf-pezzi.js","piano-adatta.js","piano-crea.js","piano-mappa.js","piano-programma.js","preparazione.js","profilo-studio.js","prog-pilota.js","progressi.js","proteggi.js","quiz-calcolatrice.js","quiz-cantiere.js","quiz-cervello.js","quiz-configura.js","quiz-estrai.js","quiz-fatti.js","quiz-foto.js","quiz-host.html","quiz-perche.js","quiz-piano.js","quiz-pilota.js","quiz-sessione.css","quiz-sessione.js","richiamo.js","rimbalzo.js","rituali.js","sessione-studio.js","set-pilota.js","spazio.js","strumenti-quiz.js","studio-verifica.js","style.css","suoni.js","tour.js","unione.js","uso.js","vento.js","voce-studio.js","voci-locali.js","wind-anello.png","wind.png"];
+// Audit 17/12 n. 16 (19/12): voci, icone e font → impronta del contenuto (generato da build.mjs). Stanno nella cache «imc-statici»,
+// che sopravvive alle versioni: a ogni versione si scaricano solo i file con un'impronta nuova (prima: 3,0 MB ogni volta).
+const STATICI = {"font/atkinson-hyperlegible-next-latin-400-normal.woff2":"5cb240a4d99a","font/atkinson-hyperlegible-next-latin-500-normal.woff2":"f5243b80fbca","font/atkinson-hyperlegible-next-latin-600-normal.woff2":"828f4525c741","font/newsreader-latin-500-normal.woff2":"5613e2fc8377","icone/icona-180.png":"6414a54a3d44","icone/icona-192.png":"19cecd2ef896","icone/icona-512.png":"8a2386dde786","icone/icona-maskable.png":"45784360091c","voci/COPYING.txt":"8ceb4b9ee5ad","voci/README.md":"8ad3ade72026","voci/espeak-worker.js":"e3606aed62b3"};
+const chiaveStatico = p => new URL(p + '?h=' + STATICI[p], self.location).href;
+// v0.37 → 19/12: la banca quiz (/studio/) in una cache sua, conservata fra le versioni (prima si riscaricava dopo ogni «Aggiorna»).
+const STUDIO = 'imc-studio';
 
 // 05/12 (intervento 8): pdf.js è nell'app (lib/pdfjs-<versione>/, file che non cambiano mai): cache «imc-lib» separata,
 // così non si riscarica (1,4 MB) a ogni nuova versione dell'app.
@@ -12,7 +18,10 @@ const PDFJS = ['pdf.min.js', 'pdf.worker.min.js'].map(f => new URL('lib/pdfjs-3.
 self.addEventListener('install', e => {
   // v0.50: niente skipWaiting qui: la nuova versione aspetta il tocco su «Aggiorna» (messaggio 'salta').
   // v0.57: cache 'reload' = mai dalla cache HTTP del browser (eviterebbe file vecchi nella nuova versione)
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE.map(f => new Request(f, { cache: 'reload' })))));
+  // Gli statici: solo quelli che mancano con questa impronta. Se uno non si scarica l'installazione fallisce, come per FILE.
+  const statici = caches.open('imc-statici').then(c => Promise.all(Object.keys(STATICI).map(p => c.match(chiaveStatico(p)).then(r => r ||
+    fetch(new Request(p, { cache: 'reload' })).then(n => { if (!n.ok) throw new Error(p + ': ' + n.status); return c.put(chiaveStatico(p), n); })))));
+  e.waitUntil(Promise.all([caches.open(CACHE).then(c => c.addAll(FILE.map(f => new Request(f, { cache: 'reload' })))), statici]));
   // pdf.js: se il download non riesce l'install non deve fallire (si riprova al primo uso).
   caches.open('imc-lib').then(c => Promise.all(PDFJS.map(u => c.match(u).then(r => r || c.add(u)).catch(() => {})))).catch(() => {});
 });
@@ -25,7 +34,10 @@ self.addEventListener('message', e => {
 self.addEventListener('activate', e => {
   // R21 U-049 (08/12): si cancellano solo le cache delle versioni vecchie dell'app («imc-» + id della build, 8+ caratteri senza trattini).
   // Prima si cancellava tutto tranne imc-pdf e imc-lib: anche il testo estratto dai PDF (imc-testo-pdf) a ogni aggiornamento.
-  e.waitUntil(caches.keys().then(nomi => Promise.all(nomi.filter(n => n !== CACHE && /^imc-[a-z0-9]{8,}$/.test(n)).map(n => caches.delete(n)))).then(() => self.clients.claim()));
+  // «imc-statici» (7 lettere) e «imc-studio» (6) non rientrano nel filtro: restano. Degli statici si tolgono solo le impronte vecchie.
+  const valide = new Set(Object.keys(STATICI).map(chiaveStatico));
+  const pota = caches.open('imc-statici').then(c => c.keys().then(k => Promise.all(k.filter(r => !valide.has(r.url)).map(r => c.delete(r)))));
+  e.waitUntil(Promise.all([caches.keys().then(nomi => Promise.all(nomi.filter(n => n !== CACHE && /^imc-[a-z0-9]{8,}$/.test(n)).map(n => caches.delete(n)))), pota]).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
@@ -33,6 +45,12 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   // lib/ (pdf.js e, da R6 U-043, Tesseract 5.1.1): cartelle con la versione nel nome, file immutabili → prima dalla cache «imc-lib».
   // Tesseract (12,7 MB) non è nella lista dell'installazione: entra in cache al primo OCR.
+  // Statici (voci, icone, font): dalla cache «imc-statici» con l'impronta di questa versione; se manca, dalla rete.
+  const rel = decodeURIComponent(url.pathname.slice(new URL(self.registration.scope).pathname.length));
+  if (Object.prototype.hasOwnProperty.call(STATICI, rel)) {
+    e.respondWith(caches.open('imc-statici').then(c => c.match(chiaveStatico(rel))).then(r => r || fetch(e.request)));
+    return;
+  }
   if (url.pathname.includes('/lib/')) {
     e.respondWith(caches.open('imc-lib').then(c => c.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request).then(n => { if (n.ok) c.put(e.request, n.clone()); return n; }))));
     return;
@@ -43,8 +61,8 @@ self.addEventListener('fetch', e => {
   const dallaCache = () => caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true }));
   // v0.37: i dati di studio (banca domande, pacchetti) si aprono subito dalla cache e si aggiornano in sottofondo: l'unico posto che scrive.
   if (url.pathname.includes('/studio/')) {
-    const rete = fetch(e.request).then(r => { if (r && r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copia)); } return r; });
-    e.respondWith(dallaCache().then(r => r || rete));
+    const rete = fetch(e.request).then(r => { if (r && r.ok) { const copia = r.clone(); caches.open(STUDIO).then(c => c.put(e.request, copia)); } return r; });
+    e.respondWith(caches.open(STUDIO).then(c => c.match(e.request, { ignoreSearch: true })).then(r => r || rete));
     e.waitUntil(rete.catch(() => null));
     return;
   }
