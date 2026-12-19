@@ -1887,3 +1887,25 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .fig-zoom-dida { margin: 0; padding: 8px 16px 0; max-height: 28dvh; overflow: auto; font-size: var(--t-1); line-height: 1.45; }
 .fig-zoom-barra { display: flex; gap: 8px; padding: 10px 12px 12px; }
 .fig-zoom-barra .linguetta { display: inline-flex; align-items: center; margin-right: auto; background: transparent; color: inherit; outline: 1px solid rgb(255 255 255 / .3); outline-offset: -1px; }
+
+/* 19/12 Studio a 3 viste (Fase 1 punto 4, unslop): icone dei pulsanti al posto degli emoji, «Nuovo mazzo» accanto ai mazzi,
+   «Da rifare» in fondo a Ripassa, argomenti dentro la materia e una sola card «Esami e simulazioni» in Progressi. */
+.studia-ora > .ico, .carte-azioni .ico, .card-testa .btn-testo > .ico, .sim-nuova > .ico, .esame-nuovo > .ico, .ripassa-ora > .ico, .carte-niente > .ico { vertical-align: -3px; margin-right: 6px; }
+.carte-azioni { flex-wrap: nowrap; }
+.carte-niente { display: flex; align-items: center; }
+.card-testa { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card-testa > .card-titolo { margin: 0; }
+.card-testa > .btn-testo { padding: 0 4px; }
+.vista-errori .dr-piega > .card { padding-top: 0; }
+.esami-sim > .simulazioni { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--linea); }
+.esami-sim .sim-nuova { width: 100%; }
+.esame-nuovo { align-self: flex-start; margin-top: 4px; }
+.esami-passati, .st-argomenti { margin-top: 8px; border-top: 1px solid var(--linea); }
+.esami-passati > summary, .st-argomenti > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; color: var(--tenue); font-weight: 500; }
+.st-arg-testo { display: flex; flex-direction: column; min-width: 0; }
+.st-arg-pag { font-size: var(--fs-m); font-weight: 400; }
+.esami-passati > summary::-webkit-details-marker, .st-argomenti > summary::-webkit-details-marker { display: none; }
+.esami-passati > summary .ico, .st-argomenti > summary .ico { transition: transform var(--mv-breve); }
+.esami-passati[open] > summary .ico, .st-argomenti[open] > summary .ico { transform: rotate(180deg); }
+.pr-riepilogo { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+@media (prefers-reduced-motion: reduce) { .esami-passati > summary .ico, .st-argomenti > summary .ico { transition: none; } }

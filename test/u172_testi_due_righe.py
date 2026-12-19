@@ -29,7 +29,8 @@ with sync_playwright() as p:
         pg.evaluate("() => { UI.altroSez = ''; vai('altro'); }"); pg.wait_for_selector('main .riga-gruppo')
         t = pg.evaluate(TAGLIATI)
         ok(not t, '%d · Altro: le descrizioni dei gruppi si leggono intere (%s)' % (larg, [x['t'] for x in t]))
-        for n, js in (('Studio', "vai('studio')"), ('Agenda', "vai('cal', 'agenda')")):
+        # Studio (19/12): l'elenco delle schede vive in Progressi › argomenti di ogni materia (aperti tutti per misurarli)
+        for n, js in (('Studio', "vaiStudio('schede'); document.querySelectorAll('details.st-argomenti').forEach(d => d.open = true)"), ('Agenda', "vai('cal', 'agenda')")):
             pg.evaluate("() => { " + js + "; }"); pg.wait_for_selector('main .voce-titolo')
             t = pg.evaluate(TAGLIATI)
             una = [x['t'] for x in t if x['righe'] < 2]

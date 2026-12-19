@@ -119,7 +119,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("Ripassi.ritenzione('2026-11-11')") == 0.9 and pg.evaluate("Ripassi.ritenzione('2026-12-01')") == 0.95, 'ritenzione 0,95 nei 14 giorni prima dell\'esame')
 
     # 10) Chip della memoria nella lista dei sotto-step
-    pg.evaluate("UI.studioStep = Studio.pkStep()[1].id; UI.studioSub = null; UI.studioVista = 'schede'; vai('studio')"); pg.wait_for_selector('.chip-ricordo')
+    pg.evaluate("UI.studioStep = Studio.pkStep()[1].id; UI.studioSub = null; vaiStudio('schede'); document.querySelectorAll('details.st-argomenti').forEach(d => d.open = true)"); pg.wait_for_selector('.chip-ricordo')   # 19/12: argomenti in Progressi
     ok(pg.locator('.chip-ricordo').count() >= 4, 'chip "ricordo %" sui sotto-step completati')
     pg.screenshot(path='test/f2-studio.png', full_page=True)
 

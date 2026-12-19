@@ -35,7 +35,7 @@ const CalPilota = (() => {
       const pag = main.querySelector<HTMLElement>(':scope > .pagina.cal');
       if (UI.scheda !== 'cal') prima = null;
       if (UI.scheda === 'cal' && pag && !pag.classList.contains('cl-pilota')) { pag.classList.add('cl-pilota'); calendario(pag); }
-      if (UI.scheda !== 'studio' || UI.studioVista !== 'piano') return;
+      if (UI.scheda !== 'studio' || vistaStudioBase() !== 'piano') return;
       main.querySelectorAll<HTMLElement>('.agenda:not(.cl-piano)').forEach(ag => {
         if (!ag.querySelector('.voce-lista.task') || ag.parentElement?.closest('.agenda')) return;   // l'agenda annidata la conta quella esterna
         ag.classList.add('cl-piano'); piano(ag);

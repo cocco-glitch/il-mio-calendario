@@ -32,7 +32,7 @@ with sync_playwright() as p:
     ok(not pg.evaluate("document.querySelector('main').classList.contains('entra')"), 'nessuna animazione ai ridisegni della stessa scheda')
     # l'ultimo elemento della pagina non resta sotto la barra
     pg.evaluate("const m = document.querySelector('main'); m.scrollTop = m.scrollHeight"); pg.wait_for_timeout(100)
-    ok(pg.evaluate("(() => { const c = Array.from(document.querySelectorAll('main .card')).pop().getBoundingClientRect(); return c.bottom <= document.querySelector('.tabbar').getBoundingClientRect().top + 1; })()"), 'ultima scheda visibile sopra la barra')
+    ok(pg.evaluate("(() => { const c = Array.from(document.querySelectorAll('main .pagina > *')).pop().getBoundingClientRect();   /* 19/12: Studio si apre sul Piano, che non ha .card */ return c.bottom <= document.querySelector('.tabbar').getBoundingClientRect().top + 1; })()"), 'ultima scheda visibile sopra la barra')
     # 19/12 (Fase 1 punto 6, scelta dell'utente): «Effetto vetro» tolto da Aspetto; un «no» salvato prima è ignorato
     pg.evaluate("() => { imp().vetro = 'no'; applicaTema(); }"); pg.wait_for_timeout(100)
     ok(pg.evaluate("document.documentElement.dataset.vetro") == 'si' and pg.evaluate("getComputedStyle(document.querySelector('.tabbar')).position") == 'fixed', 'un vetro spento salvato è ignorato: barra di vetro')

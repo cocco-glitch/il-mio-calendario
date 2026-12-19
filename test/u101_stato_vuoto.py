@@ -1,7 +1,7 @@
 """U-101 (FINALE.md, R13): lo stato vuoto aveva 4 implementazioni (testo tenue, `.vuoto.centro`, paragrafi propri) e il componente
 `.stato-vuoto` del CSS non era mai usato; in Ripassa senza carte il pulsante principale era pieno ma disattivato («✓ Nessuna carta per oggi»).
 Ora vuoto(testo, titolo?, azione?) è l'unico stato vuoto: con un titolo diventa `.stato-vuoto` (titolo, spiegazione, azione piena se c'è).
-- A: Ripassa senza mazzi: nessun pulsante disattivato; l'azione piena è «＋ Nuovo mazzo» (una sola volta) e il riquadro «Nessun mazzo».
+- A: Ripassa senza mazzi: nessun pulsante disattivato; l'azione piena è «Nuovo mazzo» (19/12: il «＋» è l'icona dell'app) (una sola volta) e il riquadro «Nessun mazzo».
 - B: Ripassa con un mazzo ma nessuna carta per oggi: una riga «✓ Nessuna carta per oggi», nessun pulsante disattivato.
 - C: Appunti vuoti e Biblioteca vuota: `.stato-vuoto` con il titolo.
 - D: nessun errore JS. Chromium a 360 px; servizi simulati: nessuno (dati locali)."""
@@ -31,7 +31,7 @@ with sync_playwright() as p:
     pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').forEach(x => x.remove()); for (const m of Carte.mazzi()) Stato.elimina(m.id); }")
     n = pg.evaluate("() => Carte.mazzi().length")
     a = pg.evaluate(CARTE)
-    ok(n > 0 or (a['dis'] == 0 and a['piena'] == ['＋ Nuovo mazzo'] and a['nuovo'] == 1 and a['vuoto'] == ['Nessun mazzo']), 'A: senza mazzi l\'azione piena è «＋ Nuovo mazzo», nessun pulsante disattivato (%d mazzi, %s)' % (n, a))
+    ok(n > 0 or (a['dis'] == 0 and a['piena'] == ['Nuovo mazzo'] and a['nuovo'] == 1 and a['vuoto'] == ['Nessun mazzo']), 'A: senza mazzi l\'azione piena è «＋ Nuovo mazzo», nessun pulsante disattivato (%d mazzi, %s)' % (n, a))
     pg.evaluate("() => { const m = Carte.nuovoMazzo('Mazzo vuoto di prova'); }")
     bb = pg.evaluate(CARTE)
     ok(bb['dis'] == 0 and bb['riga'] and not bb['piena'], 'B: un mazzo senza carte per oggi: riga «Nessuna carta per oggi», nessun pulsante disattivato (%s)' % bb)

@@ -7,7 +7,7 @@
     ponte parte 1, sta nella riga sotto: lo prova test/ponte_dati.py).
 - C allineamento (A = PWA invariata, B = artefatto): «Cancella i dati da qui» (la copia di Claude li riporta), specchio di Google
     Calendar (GCal.attivo e interruttore), «Carica file» degli allegati, avviso di «Salva su Drive» degli appunti, «Collega Google
-    Drive» nei primi passi dello Studio e nel menu lungo di Altro.
+    Drive» nell'avviso del Piano vuoto di Studio e nel menu lungo di Altro.
 - nessun errore JS nelle due build.
 Servizi simulati: nessun runtime del visore (window.claude assente), quindi la copia risponde «non disponibile qui» e il connettore
 risponde con un errore; Drive.login sostituito da un contatore per provare che non si apre l'accesso Google."""
@@ -48,8 +48,9 @@ def allineamento(pg, art, sig):
     pg.wait_for_function("(atteso) => [...document.querySelectorAll('.avviso, [role=status], .toast')].some(x => x.textContent.includes(atteso))", arg='sola lettura' if art else 'Collega Google Drive')
     av = pg.evaluate("() => [...document.querySelectorAll('.avviso, [role=status], .toast')].map(x => x.textContent).join(' | ')")
     ok(('sola lettura' in av) if art else ('Collega Google Drive' in av), sig + ' «Salva su Drive» di un appunto: %s' % av[:90])
-    pp = pg.evaluate("() => primiPassi().innerText")
-    ok(('Collega Google Drive' not in pp) if art else ('Collega Google Drive' in pp), sig + ' primi passi dello Studio ' + ('senza' if art else 'con') + ' «Collega Google Drive»')
+    # 19/12 (Studio a 3 viste): i primi passi della vista Schede sono diventati l'avviso nello stato vuoto del Piano
+    pp = pg.evaluate("() => { const e = avvisoDatiLocali(); if (e) document.body.appendChild(e); const s = e ? e.innerText : ''; if (e) e.remove(); return s; }")
+    ok(('Collega Google Drive' not in pp) if art else ('Collega Google Drive' in pp), sig + ' avviso dei dati locali nel Piano vuoto ' + ('senza' if art else 'con') + ' «Collega Google Drive»')
     ml = pg.evaluate("() => MenuLungo.sezione('altro').map(v => v.t)")
     ok(('Sincronizza ora' in ml) if art else ('Collega Google Drive' in ml), sig + ' menu lungo di Altro: %s' % ml)
 

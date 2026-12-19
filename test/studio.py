@@ -55,7 +55,7 @@ with sync_playwright() as p:
     tot = pg.evaluate("(() => { const s = PK2().materie.flatMap(m => m.sottostep.flatMap(Studio.schedeDi)); const n = Studio.numeri(s); return [n.P, n.R]; })()")
     ok(tot == [119, 37], 'totale Step 2: %s' % tot)
     # viste native
-    pg.evaluate("UI.studioStep = PK2().id"); pg.click('.tabbar >> text=Studio'); pg.wait_for_selector('.voce-lista.sotto'); pg.screenshot(path='test/22-studio.png', full_page=True)
+    pg.click('.tabbar >> text=Studio'); pg.evaluate("UI.studioStep = PK2().id; vaiStudio('schede'); document.querySelectorAll('details.st-argomenti').forEach(d => d.open = true)"); pg.wait_for_selector('.voce-lista.sotto')   # 19/12: gli argomenti sono in Progressi, card della materia; pg.screenshot(path='test/22-studio.png', full_page=True)
     pg.locator('.voce-lista.sotto', has_text='2.2 · Liquidi').click(); pg.wait_for_selector('.blocchi'); pg.screenshot(path='test/23-sottostep.png', full_page=True)
     ok(pg.locator('.voce-lista.task').count() == 12, '12 schede in Chimica 2.2')
     # spunto una scheda con un tocco, poi apro il foglio di un'altra e apro il quiz
@@ -93,7 +93,10 @@ with sync_playwright() as p:
     ok(pg.evaluate("Studio.inRitardo().every(v => !/^R\\d/.test(v.k))"), 'il raffinamento non conta come ritardo adesso')
     # copertura
     ok(pg.evaluate("Studio.pkPiano().copertura.length") == 124, '124 argomenti del syllabus')
-    pg.click('.tabbar >> text=Studio'); pg.click('.studio-altro'); pg.click('.tendina-menu button >> text=Syllabus'); pg.wait_for_selector('.etichetta.stato-n'); pg.screenshot(path='test/26-syllabus.png')
+    # 19/12 (Studio a 3 viste): il Syllabus di Studio era un doppione: la copertura sta in Preparazione › «Copertura del syllabus»
+    pg.click('.tabbar >> text=Studio'); pg.evaluate("vaiStudio('syllabus')"); pg.wait_for_selector('.foglio details[data-prep=syllabus]', state='attached', timeout=15000)
+    ok('124 voci' in pg.locator('.foglio details[data-prep=syllabus]').first.text_content(), 'copertura del syllabus nella Preparazione: 124 voci'); pg.screenshot(path='test/26-syllabus.png')
+    pg.keyboard.press('Escape')
     # cache PDF: la seconda apertura non riscarica
     r = pg.evaluate("""(async () => { let n = 0; const f = window.fetch; window.fetch = (u, o) => { if (String(u).includes('PDFX') && String(u).includes('alt=media')) n++;   /* U-051: la versione (modifiedTime) è una chiamata a parte, non un download */ return f(u, o); };
       const a = await PdfCache.prendi('PDFX'); const b = await PdfCache.prendi('PDFX'); return [n, a.length === b.length && a.length > 0, await PdfCache.presente('PDFX')]; })()""")

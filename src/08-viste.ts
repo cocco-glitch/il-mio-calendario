@@ -16,14 +16,15 @@ const UI = {
   qNote: '',
   tagNote: '',
   q: '',
-  studioVista: 'schede' as 'schede' | 'carte' | 'piano' | 'errori' | 'statistiche' | 'esami' | 'syllabus',
+  // 19/12 (Fase 1 punto 4, Studio a 3 viste): le viste sono Ripassa ('carte'), Piano, Progressi ('statistiche'). 'errori', 'esami' e 'schede'
+  // restano nomi d'arrivo: aprono la loro vista e scorrono alla sezione (vistaStudioBase). 'syllabus' apre il Piano e la Preparazione.
+  studioVista: 'piano' as 'schede' | 'carte' | 'piano' | 'errori' | 'statistiche' | 'esami' | 'syllabus',
+  studioScorri: '',   // sezione da portare a schermo dopo il prossimo disegno di Studio (solo dagli ingressi con vaiStudio)
   studioPiano: '',
   bibLibro: '',      // U-061: libro da aprire dalla ricerca, letto una volta al montaggio
   bibVista: '',      // U-141 (R2): vista della Biblioteca scelta dal menu a tocco lungo, letta una volta al montaggio
   domQuante: 20,     // v0.57: «Mostra altre» nell'elenco Errori; K-10 (09/12): pagine da 40 senza tetto (prima si fermava a 60)
   carteQuante: { m: '', n: 200 },   // K-10: carte visibili nel mazzo aperto, «Mostra altre» a pagine da 200 (prima «… e altre N» irraggiungibili)
-  copMateria: '',
-  copStato: '',
   tabQ: '',
   tabOrd: '',
   studioStep: '',
@@ -59,10 +60,19 @@ function guardiaIndietro(): void {
 /** U-058 (R9): unico ingresso a Studio da fuori. Apre la vista `v`, chiude lo step aperto (o apre `o.sub`) e riporta il piano su oggi.
  *  Il tasto Studio della barra no: chiude lo step e resta sull'ultima vista (09-main.ts). */
 function vaiStudio(v: typeof UI.studioVista, o: { piano?: string; step?: string; sub?: string } = {}): void {
-  UI.studioVista = v; UI.studioSub = o.sub || null; UI.pianoScorso = false;
+  const syl = v === 'syllabus';
+  UI.studioVista = syl ? 'piano' : v; UI.studioSub = o.sub || null; UI.pianoScorso = false;
+  UI.studioScorri = vistaStudioBase(v) !== v && !syl ? v : '';
   if (o.piano) UI.studioPiano = o.piano;
   if (o.step) UI.studioStep = o.step;
   vai('studio');
+  // 19/12: da dentro Studio (tocco prolungato, link) la vista nuova parte dall'alto, salvo la sezione da raggiungere
+  if (!UI.studioScorri) { const m = document.querySelector('main'); if (m) m.scrollTop = 0; }
+  if (syl) apriPreparazione();   // 19/12: il Syllabus di Studio era un doppione di Preparazione › «Copertura del syllabus»
+}
+/** 19/12 (Studio a 3 viste): la vista che si disegna per un nome di Studio. Errori sta in Ripassa; Esami e Schede in Progressi. */
+function vistaStudioBase(v: typeof UI.studioVista = UI.studioVista): 'carte' | 'piano' | 'statistiche' {
+  return v === 'carte' || v === 'errori' ? 'carte' : v === 'statistiche' || v === 'esami' || v === 'schede' ? 'statistiche' : 'piano';
 }
 
 // ---------- Righe riusabili ----------

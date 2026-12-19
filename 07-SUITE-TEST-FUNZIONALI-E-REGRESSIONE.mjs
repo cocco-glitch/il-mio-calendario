@@ -481,9 +481,11 @@ t('v0.60 N1: nota del giorno = appunto datato (id fisso, migrazione che non ricr
 
 t('v0.60 Taglio: Studio 3 sezioni e menu Altro, Aspetto senza preset (19/12), Modalità esame che nasconde solo il superfluo e non riaccende i nascosti', () => {
   const st = leggi('07-studio.ts'), v = leggi('08-viste.ts'), c = leggi('07-carte.ts'), m = leggi('03-modello.ts');
-  vero(/\['Ripassa', \['carte'\]/.test(st) && /\['Piano', \['piano'\]/.test(st) && /\['Progressi', \['statistiche', 'errori'\]/.test(st), '3 gruppi');
+  // 19/12 (Fase 1 punto 4): 3 viste e nessuna seconda fila; Errori in Ripassa, Esami e Schede in Progressi, Syllabus nella Preparazione
+  vero(/\['Ripassa', 'carte'\], \['Piano', 'piano'\], \['Progressi', 'statistiche'\]/.test(st) && !/sotto-viste/.test(st), '3 viste, nessuna seconda fila');
+  vero(/v === 'carte' \|\| v === 'errori' \? 'carte' : v === 'statistiche' \|\| v === 'esami' \|\| v === 'schede' \? 'statistiche'/.test(v), 'i nomi vecchi aprono la vista dove la funzione vive ora');
   vero(!/\['Corsi',/.test(st) && /tendina\('Altro ▾'/.test(st) &&
-    ['Schede', 'Esami', 'Syllabus'].every(t => st.includes("gruppo: 'Studio', testo: '" + t + "'")) && !st.includes("testo: 'Tabelle'"), 'Le viste di Corsi restano in Altro; Tabelle tolte (Fase 1, 18/12)');
+    !['Schede', 'Esami', 'Syllabus'].some(t => st.includes("testo: '" + t + "'")) && !/function vistaCopertura/.test(st) && !st.includes("testo: 'Tabelle'"), 'Altro solo con azioni: Schede, Esami e Syllabus non sono più viste (19/12); Tabelle tolte (18/12)');
   vero(!/function sezionePreset|PRESET_BASE|pers-gruppo/.test(v) && /function sezioneAspetto/.test(v) && /riga\('Modalità esame'/.test(v.slice(v.indexOf('function sezioneStudio'))), 'Fase 1 punto 6 (19/12): Aspetto senza preset né gruppi, Modalità esame in Studio e AI');
   vero(!/SUPERFLUI_ESAME|ordineWidget|'Riquadri di Oggi'/.test(v) && /modo !== null && modo <= 3 \? h\('div\.oggi-modo'/.test(v), 'esame (19/12): Oggi ha 3 elementi fissi, la Modalità esame si dice solo negli ultimi 3 giorni');
   vero(/modalitaEsame\(\)/.test(c), 'niente carte nuove negli ultimi 3 giorni');
@@ -1371,9 +1373,10 @@ await t('Contrasto: --accento-testo ≥ 4,5:1 nei due temi, CSS usa il token per
 });
 t('U8 vista Piano raggiungibile senza PkPiano, con i due pulsanti del generatore', () => {
   const s = leggi('07-studio.ts'), g = leggi('07-generatore.ts'), pa = leggi('07-pianiai.ts');
-  const vuota = s.indexOf("if (UI.studioVista === 'piano') return h('div.pagina.piano-vuoto'"), redir = s.indexOf("if (UI.studioVista !== 'schede') UI.studioVista = 'schede';");
-  vero(vuota > 0 && vuota < redir, 'stato vuoto prima del rimando a Schede');
-  vero(/piano-vuoto'[\s\S]{0,300}bottoniGeneratore\(\)/.test(s), 'bottoniGeneratore() nello stato vuoto');
+  // 19/12 (Studio a 3 viste): niente più rimando a Schede; senza piano la vista Piano è lo stato vuoto con il generatore
+  const vuota = s.indexOf("vuoto('Nessun piano di studio ancora."), classe = s.indexOf("vuota.classList.add('piano-vuoto')");
+  vero(vuota > 0 && classe > vuota && !s.includes("UI.studioVista = 'schede'"), 'stato vuoto del Piano, senza rimando a Schede');
+  vero(/vuoto\('Nessun piano di studio ancora[^)]*\), bottoniGeneratore\(\),/.test(s), 'bottoniGeneratore() nello stato vuoto');
   vero(g.includes("'＋ Crea piano'") && g.includes('PianiAI.bottoni(p)'), 'Crea piano + PianiAI.bottoni');
   // v0.57 (BP6 · T7-3): un solo ingresso con le tre modalità, niente pulsanti di creazione duplicati
   vero(/function scegliPiano[\s\S]{0,900}apriGeneratore\(\)[\s\S]{0,80}PianiAI\.apri\(\)[\s\S]{0,80}PianiAI\.apri\(true\)/.test(g) && !/wizardPiano/.test(leggi('07-dominio.ts')), 'scegliPiano offre generatore, intelligente e libro; il libro crea un piano, non un corso');

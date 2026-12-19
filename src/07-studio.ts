@@ -623,38 +623,37 @@ function conCrea(f: () => void): void { caricaChunk('crea.js', () => typeof Crea
 function apriCrea(cosa?: CosaCrea): void { conCrea(() => Crea.apri(cosa)); }
 
 // ---------- Vista STUDIO ----------
+/** 19/12 (Fase 1 punto 4): Studio ha 3 viste e nessuna seconda fila. Ripassa = flashcard + «Da rifare» (ex Errori);
+ *  Piano; Progressi = esami e simulazioni + statistiche + argomenti per materia (ex Schede). Il Syllabus è nella Preparazione. */
 function vistaStudio(): HTMLElement {
-  const pks = Studio.pkStep(), piano = Studio.pkPiano();
+  const piano = Studio.pkPiano();
   if (UI.studioSub) { const t = Studio.trovaSotto(UI.studioSub); if (t) return vistaSottostep(t.pk, t.mat, t.sub); UI.studioSub = null; }
-  const pk = pks.find(p => p.id === UI.studioStep) || pks[pks.length - 1];
-  // Le viste secondarie restano raggiungibili anche dai collegamenti diretti.
-  type VS = typeof UI.studioVista;
-  const gruppi: [string, VS[], string[]][] = [['Ripassa', ['carte'], ['Flashcard']], ['Piano', ['piano'], ['Piano']], ['Progressi', ['statistiche', 'errori'], ['Statistiche', 'Errori']]];
-  const vai = (v: VS) => { UI.studioVista = v; UI.pianoScorso = false; disegna(); };
-  const gr = gruppi.find(([, vv]) => vv.includes(UI.studioVista));
+  if (UI.studioVista === 'syllabus') UI.studioVista = 'piano';
+  const base = vistaStudioBase();
+  const viste: [string, 'carte' | 'piano' | 'statistiche'][] = [['Ripassa', 'carte'], ['Piano', 'piano'], ['Progressi', 'statistiche']];
+  const vai = (v: typeof UI.studioVista) => { UI.studioVista = v; UI.studioScorri = ''; UI.pianoScorso = false; disegna(); };
   const altro = tendina('Altro ▾', () => [
-    { gruppo: 'Studio', testo: 'Schede', attiva: UI.studioVista === 'schede', azione: () => vai('schede') },
-    { gruppo: 'Studio', testo: 'Esami', attiva: UI.studioVista === 'esami', azione: () => vai('esami') },
-    piano ? { gruppo: 'Studio', testo: 'Syllabus', attiva: UI.studioVista === 'syllabus', azione: () => vai('syllabus') } : null,
-    { gruppo: 'Quiz', testo: 'I miei quiz', azione: () => CreaQuiz.elenco() },
-    { gruppo: 'Quiz', testo: 'Sposta quiz importati', azione: () => ImportaDrive.gestisci() },
-    { gruppo: 'Quiz', testo: 'Centro di creazione (avanzato)', azione: () => conCrea(() => Crea.avanzati()) },
-    ...pks.map(p => ({ gruppo: 'Schede', testo: p.titolo, attiva: UI.studioVista === 'schede' && p.id === pk.id,
-      azione: () => { UI.studioStep = p.id; vai('schede'); } })),
-    { gruppo: 'Schede', testo: '+ Nuovo corso', azione: () => editorCorso() }
+    { testo: 'I miei quiz', azione: () => CreaQuiz.elenco() },
+    { testo: 'Sposta quiz importati', azione: () => ImportaDrive.gestisci() },
+    { testo: 'Centro di creazione (avanzato)', azione: () => conCrea(() => Crea.avanzati()) },
+    { testo: '+ Nuovo corso', azione: () => editorCorso() }
   ], 'Altro in Studio');
   altro.classList.add('studio-altro');
-  if (!gr) altro.classList.add('attivo');
-  const seg = h('div', null, h('div.segmenti.scorre', { role: 'tablist', 'aria-label': 'Sezioni di Studio' }, gruppi.map(g => h('button' + (g === gr ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(g === gr), onclick: () => vai(g[1][0]) }, g[0])),
+  const seg = h('div', null, h('div.segmenti.scorre', { role: 'tablist', 'aria-label': 'Sezioni di Studio' }, viste.map(([t, v]) => h('button' + (v === base ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(v === base), onclick: () => vai(v) }, t)),
     h('div.seg-azioni', null, h('button.cq-studio.crea-btn', { onclick: () => apriCrea(), 'aria-label': 'Crea', title: 'Crea quiz, flashcard o appunti da un piano, un libro o un argomento' }, icona('piu', 16), h('span.seg-testo', null, 'Crea')),   // fase C (03/12): un solo percorso
-    altro)),
-    gr && gr[1].length > 1 ? h('div.segmenti.piccoli.sotto-viste', { role: 'tablist', 'aria-label': 'Viste di ' + gr[0] }, gr[1].map((v, k) => h('button' + (UI.studioVista === v ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(UI.studioVista === v), onclick: () => vai(v) }, gr[2][k]))) : null);
-  if (UI.studioVista === 'carte') return h('div.pagina', null, seg, widgetRipassa(), vistaCarte());   // U-055: in cima la stessa coda di «Ripassa (N)» in Oggi
-  if (UI.studioVista === 'errori') return h('div.pagina', null, seg, vistaErrori());
-  if (UI.studioVista === 'statistiche') return h('div.pagina', null, seg, vistaStatistiche());
-  if (UI.studioVista === 'esami') return h('div.pagina', null, seg, vistaEsami());
-  if (UI.studioVista === 'syllabus' && piano) return h('div.pagina', null, seg, vistaCopertura(piano));
-  if (UI.studioVista === 'piano' && piano) {
+    altro)));
+  if (!Studio.pkStep().length && Drive.collegato && !(window as any)._pkAuto) {   // v0.42: primo avvio di un nuovo account: cerca da solo i pacchetti nel Drive
+    (window as any)._pkAuto = true;
+    Studio.caricaDaDrive().then(n => { if (n) { avviso('Trovati nel tuo Drive ' + n + ' pacchetti di studio.'); disegna(); } }).catch(() => { /* senza accesso */ });
+  }
+  const pagina = (...corpo: (HTMLElement | null)[]) => {
+    const el = h('div.pagina', null, seg, ...corpo), sez = UI.studioScorri;
+    if (sez) { UI.studioScorri = ''; requestAnimationFrame(() => el.querySelector('[data-sez="' + sez + '"]')?.scrollIntoView({ block: 'start' })); }
+    return el;
+  };
+  if (base === 'carte') return pagina(widgetRipassa(), vistaCarte(), vistaErrori());   // U-055: in cima la stessa coda di «Ripassa (N)»
+  if (base === 'statistiche') return pagina(vistaEsami(), vistaStatistiche());
+  if (piano) {
     const piani = Studio.pkPiani(), scelto = piani.find(p => p.id === UI.studioPiano) || Studio.pianiAttivi().find(p => { const g = p.giorni; return g.length && ymd(oggi()) <= g[g.length - 1].data; }) || Studio.pianiAttivi()[0] || piano;
     // Redesign Piano (14/12, direzione confermata): sopra la lista solo il piano (nome o selettore, ⋯ unico delle azioni) e il righello
     // 156 (redesign unslop): su una riga, nome in chiaro e «entro …» in secondo piano; l'emoji del titolo salvato non si mostra
@@ -663,54 +662,27 @@ function vistaStudio(): HTMLElement {
     const titoloP = piani.length > 1 ? tendina('', () => piani.map(p => ({ testo: p.titolo, attiva: p.id === scelto.id, azione: () => { UI.studioPiano = p.id; UI.pianoScorso = false; disegna(); } })), 'Cambia piano, ora ' + scelto.titolo)
       : h('h2.piano-nome', null, ...nomeP);
     if (piani.length > 1) { titoloP.classList.add('chip', 'piano-nome'); titoloP.append(...nomeP.filter(Boolean) as HTMLElement[], icona('giu', 16)); }
-    return h('div.pagina', null, seg,
+    return pagina(
       h('div.piano-testa', null, titoloP, menuPiano(scelto)),
       bottoniGeneratore(scelto), righelloPiano(scelto),
       scelto.nota ? h('div.tenue.piccolo', null, scelto.nota) : null,
       vistaPiano(scelto));
   }
   // v0.56.2 (U8): senza pacchetto-piano la vista Piano resta raggiungibile, con i due pulsanti del generatore
-  if (UI.studioVista === 'piano') return h('div.pagina.piano-vuoto', null, seg,
-    vuoto('Nessun piano di studio ancora. Generane uno dalle tue schede o crea un piano intelligente su misura.'),
-    bottoniGeneratore());
-  if (UI.studioVista !== 'schede') UI.studioVista = 'schede';
-  if (!pk && Drive.collegato && !(window as any)._pkAuto) {   // v0.42: primo avvio di un nuovo account: cerca da solo i pacchetti nel Drive
-    (window as any)._pkAuto = true;
-    Studio.caricaDaDrive().then(n => { if (n) { avviso('☁︎ Trovati nel tuo Drive ' + n + ' pacchetti di studio.'); disegna(); } }).catch(() => { /* senza accesso */ });
-  }
-  if (!pk) return h('div.pagina', null, seg, primiPassi());
-
-  const tutte = pk.materie.flatMap(m => m.sottostep.flatMap(Studio.schedeDi)), T = Studio.numeri(tutte);
-  return h('div.pagina', null, seg, indicatoreStudio(),
-    pk.proprio ? h('div.bottoni', null, h('button.btn.neutro', { onclick: () => editorCorso(pk) }, 'Modifica corso'), h('button.btn.neutro', { onclick: () => editorSottostep(pk) }, '+ Aggiungi argomento')) : null,
-    pk.descrizione ? h('div.tenue.piccolo', null, pk.descrizione) : null,
-    h('section.card', null, h('h2.card-titolo.titolo-step', null, 'Schede · ' + pk.titolo),
-      h('div.numeri', null, numero(T.Pf + '/' + T.P, 'prioritarie'), numero(T.Rf + '/' + T.R, 'raffinamento'), numero(T.pagFatte.size + '/' + T.pagT.size, 'pag. schede fatte')),
-      barra(T.Pf, T.P)),
-    pk.materie.map(m => {
-      const N = Studio.numeri(m.sottostep.flatMap(Studio.schedeDi));
-      return h('section.card', null, h('h2.card-titolo', { style: { '--c': coloreMateria(m.m) } }, formaMateria(m.m) + ' ' + m.nome + (m.libro ? ' · ' + m.libro : '')),
-        m.sottostep.map(s => { const n = Studio.numeri(Studio.schedeDi(s)); return h('button.voce-lista.sotto', { onclick: () => { UI.studioSub = s.k; disegna(); } },
-          h('span.voce-corpo', null,
-            h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, s.n + ' · ' + s.titolo, chipRicordo(s.k)),
-            h('span.voce-sotto', null, n.Pf + '/' + n.P + ' prioritarie · ' + n.Rf + '/' + n.R + ' raffinamento · ' + pagine(n)),
-            h('span.voce-sotto', null, s.posizione), barra(n.Pf, n.P, coloreMateria(m.m))), icona('dx', 18)); }),
-        h('div.totale-riga', null, 'Totale ' + m.nome + ': ' + N.P + ' prioritarie · ' + N.R + ' raffinamento · ' + pagine(N)));
-    }),
-    h('div.tenue.piccolo', null, 'Aggiornato: ' + (/^\d{4}-/.test(pk.aggiornato) ? dataBreve(daYmd(pk.aggiornato)) : pk.aggiornato) + '.'),
-    null);   // 03/12: «Aggiorna pacchetti da Drive» tolto, i pacchetti si caricano da soli
+  const vuota = pagina(vuoto('Nessun piano di studio ancora. Generane uno dalle tue schede o crea un piano intelligente su misura.'), bottoniGeneratore(),
+    avvisoDatiLocali());
+  vuota.classList.add('piano-vuoto');
+  return vuota;
+}
+/** v0.58.6 (U3) → 19/12: l'avviso sui dati locali stava nella vista Schede (primiPassi), ora nello stato vuoto del Piano,
+ *  dove arriva chi apre Studio senza dati. Nell'artefatto non c'è: Drive passa dal connettore. */
+function avvisoDatiLocali(): HTMLElement | null {
+  return Drive.collegato || IN_ARTEFATTO ? null : h('div.primi-passi', null, h('div.tenue.piccolo', null, 'Senza accesso i dati restano solo su questo dispositivo. Collega Drive per il backup.'),
+    h('div.bottoni', null, h('button.btn.neutro', { onclick: () => Drive.login() }, 'Collega Google Drive')));
 }
 /** Redesign 15/12: «pag. 21 / 19 / 24» con la legenda in fondo → «24 pagine» (unione, senza doppioni); la divisione prioritarie/raffinamento resta nel dettaglio dell'argomento. */
 const pagine = (n: { pagT: Set<string> }) => n.pagT.size + (n.pagT.size === 1 ? ' pagina' : ' pagine');
 function numero(v: string, eti: string): HTMLElement { return h('div.numero', null, h('strong', null, v), h('span', null, eti)); }
-/** v0.57 (BP6 · T7-1) → 19/12 (Oggi a 3 elementi): la guida «Inizia in 3 passi» sta solo in Oggi; qui lo stato vuoto e l'avviso sui dati locali. */
-function primiPassi(): HTMLElement {
-  return h('section.card.primi-passi', null, vuoto('Il piano dal libro si crea da Piano (＋ Crea piano); i corsi a schede da «Altro ▾ › + Nuovo corso».', 'Nessun corso a schede'),
-    Drive.collegato || IN_ARTEFATTO ? null
-      // v0.58.6 (U3): il pulsante Drive non è «in alto» ma in Altro: qui un pulsante diretto (login dal tocco, niente await prima)
-      : h('div', null, h('div.tenue.piccolo', null, 'Senza accesso i dati restano solo su questo dispositivo. Collega Drive per il backup.'),
-          h('div.bottoni', null, h('button.btn.neutro', { onclick: () => Drive.login() }, 'Collega Google Drive'))));
-}
 
 
 function vistaSottostep(pk: PkStep, mat: MateriaS, sub: SottoS): HTMLElement {
@@ -861,23 +833,5 @@ function vistaPiano(piano: PkPiano): HTMLElement {
 }
 
 // ---------- Copertura del syllabus ----------
-function vistaCopertura(piano: PkPiano): HTMLElement {
-  const cop = piano.copertura || [];
-  if (!cop.length) return vuoto('Il piano non contiene la tabella di copertura.');
-  const ETI: Record<string, [string, string]> = { E: ['Schede esistenti', 'stato-e'], I: ['Integrazione', 'stato-i'], N: ['Da creare', 'stato-n'] };
-  const filtrate = cop.filter(c => (!UI.copMateria || c.m === UI.copMateria) && (!UI.copStato || c.stato === UI.copStato));
-  const conta = (st: string) => cop.filter(c => (!UI.copMateria || c.m === UI.copMateria) && c.stato === st).length;
-  return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
-    h('div.chips', null, [['', 'Tutte']].concat(Array.from(new Set(cop.map(c => c.m))).map(m => [m, nomeMateria(m)])).map(([m, t]) => h('button.chip' + (UI.copMateria === m ? '.attivo' : ''), { onclick: () => { UI.copMateria = m; disegna(); } }, t))),
-    h('div.chips', null, h('button.chip' + (!UI.copStato ? '.attivo' : ''), { onclick: () => { UI.copStato = ''; disegna(); } }, 'Tutti · ' + (conta('E') + conta('I') + conta('N'))),
-      ['E', 'I', 'N'].map(st => h('button.chip' + (UI.copStato === st ? '.attivo' : ''), { onclick: () => { UI.copStato = st; disegna(); } }, ETI[st][0] + ' · ' + conta(st)))),
-    Array.from(new Set(cop.map(c => c.m))).filter(m => filtrate.some(c => c.m === m)).map(m => h('section.card', null, h('h2.card-titolo', { style: { '--c': coloreMateria(m) } }, nomeMateria(m) + ' — copertura del syllabus'),
-      filtrate.filter(c => c.m === m).map(c => {
-        const t = Studio.trovaSotto(c.k), fatto = Studio.stepFatto(c.k, piano);
-        return h('button.voce-lista', { onclick: () => { if (t) { UI.studioSub = c.k; disegna(); } } },
-          h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal', fontWeight: '500' } }, (fatto ? '✓ ' : '') + c.a),
-            h('span.voce-sotto', { style: { whiteSpace: 'normal' } }, h('span.etichetta.' + ETI[c.stato][1], null, ETI[c.stato][0]), ' ' + c.ud + ' · Step ' + c.k.slice(1) + ' · ' + c.quando)));
-      }))));
-}
 
 function mat0(pk: PkStep, m: string): MateriaS { return pk.materie.find(x => x.m === m) || { m, nome: nomeMateria(m), libro: '', sottostep: [] }; }

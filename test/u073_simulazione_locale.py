@@ -29,7 +29,7 @@ with sync_playwright() as p:
     pg.evaluate("() => { window.__login = 0; Drive.login = () => { window.__login++; }; Studio.segna('C-3.1.1-1', { fatta: true }); Studio.segna('B-3.1.1-1', { fatta: true }); }")
 
     # 1. Studio › Esami › «Nuova simulazione»
-    pg.evaluate("UI.studioVista = 'esami'; UI.studioSub = null; vai('studio')"); pg.wait_for_selector('text=Simulazioni a tempo')
+    pg.evaluate("UI.studioVista = 'esami'; UI.studioSub = null; vai('studio')"); pg.wait_for_selector('[data-sez=esami] .simulazioni')   # 19/12: card «Esami e simulazioni» in Progressi
     pg.locator('button', has_text='Nuova simulazione').first.click()
     try: pg.wait_for_function(FOGLIO, timeout=5000)
     except Exception: pass

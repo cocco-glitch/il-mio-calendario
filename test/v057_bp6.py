@@ -164,16 +164,15 @@ with sync_playwright() as p:
 
     # --- primi passi (senza corsi, anche senza login) ---
     pg.evaluate("Studio.pkStep().filter(p => p.proprio).forEach(p => Stato.elimina('pk-' + p.id))")
-    vuoto = pg.evaluate("Studio.pkStep().length === 0")
-    if vuoto:
-        pg.evaluate("UI.studioVista = 'schede'; vai('studio')"); pg.wait_for_timeout(150)
-        # 19/12 Oggi a 3 elementi: la guida in 3 passi vive solo in Oggi senza dati; Studio vuoto dice dove si crea cosa
-        t = pg.inner_text('.primi-passi') if pg.locator('.primi-passi').count() == 1 else ''
-        ok('Nessun corso a schede' in t and 'Crea piano' in t and 'Nuovo corso' in t and pg.locator('.primi-passi li, .inizia-3').count() == 0, 'Studio vuoto: stato vuoto con Piano (＋ Crea piano) e «+ Nuovo corso», senza la guida in 3 passi')
-        ok('solo su questo dispositivo' in pg.inner_text('.primi-passi'), 'senza login: avviso sui dati solo locali')
-    else:
-        el = pg.evaluate("(() => { const e = primiPassi(); return { n: e.querySelectorAll('li').length, t: e.textContent }; })()")
-        ok(el['n'] == 0 and 'Nessun corso a schede' in el['t'] and 'Crea piano' in el['t'], 'primiPassi(): stato vuoto con Piano e «+ Nuovo corso» (%s)' % el['t'][:120])   # 19/12: i 3 passi solo in Oggi senza dati   # 06/12: ramo che gira solo se restano corsi; il testo era quello vecchio «Crea un corso»
+    # 19/12 (Studio a 3 viste): niente più vista Schede; Studio si apre sul Piano: senza piano, stato vuoto con il generatore e
+    # l'avviso sui dati locali; «+ Nuovo corso» sta in Altro; la guida in 3 passi vive solo in Oggi senza dati
+    pg.evaluate("UI.studioVista = 'piano'; UI.studioSub = null; vai('studio')"); pg.wait_for_timeout(150)
+    piano = pg.evaluate("!!Studio.pkPiano()"); t = pg.inner_text('main')
+    ok(pg.locator('main .inizia-3, main .primi-passi li').count() == 0 and (piano or ('Nessun piano di studio' in t and 'Crea piano' in t)), 'Studio vuoto: stato vuoto del Piano con il generatore, senza la guida in 3 passi')
+    ok(piano or pg.evaluate("Drive.collegato") or 'solo su questo dispositivo' in t, 'senza login: avviso sui dati solo locali')
+    pg.locator('.studio-altro').click(); pg.wait_for_selector('.tendina-menu [role=menuitem]')
+    ok('+ Nuovo corso' in pg.locator('.tendina-menu [role=menuitem]').all_inner_texts(), '«+ Nuovo corso» in Studio › Altro')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
     ok(not pe, 'nessun errore di pagina (%s)' % (pe[:2] or 'nessuno'))
     b.close()
 srv.shutdown()

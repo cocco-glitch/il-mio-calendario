@@ -1,5 +1,5 @@
 """Redesign di Progressi ed Esami (unslop, 15/12), 360 px, senza studio registrato: le tessere dicono il dato a parole
-(«0 giorni di fila», «nessun dato dei 7 giorni prima») invece di «— studia oggi»; in Esami un solo pulsante primario
+(«0 giorni di fila»; dal 19/12 senza dati dei 7 giorni prima quella tessera non c'è) invece di «— studia oggi»; in Esami un solo pulsante primario
 (la simulazione) e nessuna riga sopra il primo appello. Nessuna AI."""
 import os
 from playwright.sync_api import sync_playwright
@@ -23,13 +23,15 @@ with sync_playwright() as p:
     # 16/12: ancora intermittente in CI dopo l'attesa: si legge il testo dalla struttura (figli della tessera), non dall'impaginazione
     t = pg.evaluate("() => [...document.querySelectorAll('.pr-riepilogo .og-tessera')].map(x => (x.children.length ? [...x.children].map(c => c.textContent.trim()).filter(Boolean).join(' ') : x.textContent.trim()))")
     ok(t[0] == '0 giorni di fila', 'serie detta col numero (%r)' % t[0])
-    ok(t[1] == '— nessun dato dei 7 giorni prima', 'confronto senza dati detto a parole (%r)' % t[1])
+    # 19/12 (Studio a 3 viste): senza i 7 giorni prima la tessera del confronto non c'è più (prima «— nessun dato…»): niente numeri vuoti
+    ok(len(t) == 2 and not any(x.startswith('—') for x in t), 'senza dati dei 7 giorni prima nessuna tessera col trattino (%r)' % t)
     ok(not any('studia oggi' in x for x in t), 'niente «studia oggi» come etichetta di un numero')
-    pg.evaluate("UI.studioVista = 'esami'; vai('studio')"); pg.wait_for_selector('text=+ Aggiungi esame')
-    prim = pg.evaluate("[...document.querySelectorAll('main .btn')].filter(b => b.checkVisibility() && !b.classList.contains('neutro') && !b.classList.contains('btn-testo')).map(b => b.textContent.trim())")
+    # 19/12: Esami è la prima card di Progressi (Esami e simulazioni); i controlli si leggono dentro quella card
+    pg.evaluate("vaiStudio('esami')"); pg.wait_for_selector('[data-sez=esami] .esame-nuovo')
+    prim = pg.evaluate("[...document.querySelectorAll('main [data-sez=esami] .btn')].filter(b => b.checkVisibility() && !b.classList.contains('neutro') && !b.classList.contains('btn-testo')).map(b => b.textContent.trim())")
     ok(len(prim) == 1 and 'simulazione' in prim[0], 'un solo pulsante primario in Esami (%s)' % prim)
-    pg.wait_for_selector('main section.card > .voce-lista')   # la lista degli appelli arriva dopo il pulsante: senza attesa, rosso intermittente nella suite completa
-    bt = pg.evaluate("getComputedStyle(document.querySelector('main section.card > .voce-lista')).borderTopWidth")
+    pg.wait_for_selector('main section.esami-sim > .voce-lista')   # la lista degli appelli arriva dopo il pulsante: senza attesa, rosso intermittente nella suite completa
+    bt = pg.evaluate("getComputedStyle(document.querySelector('main section.esami-sim > .voce-lista')).borderTopWidth")
     ok(bt == '0px', 'nessuna riga sopra il primo appello (%s)' % bt)
     ok(not pg.evaluate('document.documentElement.scrollWidth > innerWidth + 1'), 'nessun overflow a 360 px')
     pg.click('.crea-btn'); pg.wait_for_selector('.foglio .gruppo > .voce-lista')

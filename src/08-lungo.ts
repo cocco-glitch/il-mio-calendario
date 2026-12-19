@@ -80,9 +80,10 @@ const MenuLungo = {
       case 'cal': return (['giorno', 'settimana', 'mese', 'agenda'] as VistaCal[]).map(v => ({ t: maiuscola(v), ic: 'cal', f: () => vai('cal', v) }))   // U-141 (R2): resta sul giorno che si stava guardando
         .concat([{ t: 'Nuovo evento', ic: 'piu', f: () => apriNuovo() }]);
       case 'studio': return [
-        { t: 'Schede dello step', ic: 'quiz', f: vs('schede') }, { t: 'Flashcard', ic: 'carte', f: vs('carte') },
-        { t: 'Piano', ic: 'cal', f: vs('piano') }, { t: 'Errori da rivedere', ic: 'avvertenza', f: vs('errori') },
-        { t: 'Statistiche', ic: 'grafico', f: vs('statistiche') }, { t: 'Esami', ic: 'bersaglio', f: vs('esami') },
+        // 19/12 (Studio a 3 viste): le 3 viste, poi le sezioni più cercate dentro di esse e la Preparazione (ex Syllabus)
+        { t: 'Flashcard', sotto: 'Ripassa', ic: 'carte', f: vs('carte') }, { t: 'Da rifare', sotto: 'Ripassa', ic: 'avvertenza', f: vs('errori') },
+        { t: 'Piano', ic: 'cal', f: vs('piano') }, { t: 'Preparazione e syllabus', ic: 'libri', f: () => apriPreparazione() },
+        { t: 'Progressi', ic: 'grafico', f: vs('statistiche') }, { t: 'Esami e simulazioni', sotto: 'Progressi', ic: 'bersaglio', f: vs('esami') },
       ];
       case 'biblioteca': return ([['tutti', 'Tutti i materiali'], ['recenti', 'Recenti'], ['preferiti', 'Preferiti'], ['cestino', 'Cestino']] as [string, string][])
         .map(([v, t]) => ({ t, ic: v === 'cestino' ? 'cestino' : 'libri', f: () => { UI.bibVista = v; vai('biblioteca'); } }));   // U-141 (R2)

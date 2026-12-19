@@ -65,7 +65,11 @@ with sync_playwright() as p:
     ok(pg.evaluate("window._vt") == 1 and 'verso' not in pg.evaluate("Object.keys(document.documentElement.dataset)") and pg.evaluate("UI.scheda") == 'studio', 'tocco sulla barra: View Transition in dissolvenza (14/12: senza verso), poi la vista giusta')
     ok(finita, 'a transizione finita nessun segno residuo (niente doppia animazione; tolto dopo %s ms dal clic, tetto 2000)'
        % (round(pg.evaluate("window._vtFine") - t0) if pg.evaluate("window._vtFine") else 'mai'))
-    pg.locator('.tabbar button', has_text='Oggi').click(); pg.wait_for_timeout(500)
+    # 19/12: come sopra, si aspetta la fine della transizione (tetto 2 s) invece di 500 ms fissi: su WebKit in CI l'andata a Studio
+    # (ora apre il Piano) è finita a 643 ms e il ritorno a Oggi non era ancora disegnato a 500 ms
+    pg.locator('.tabbar button', has_text='Oggi').click()
+    try: pg.wait_for_function("() => UI.scheda === 'oggi' && window._vt === 2", timeout=2000)
+    except Exception: pass
     ok(pg.evaluate("UI.scheda") == 'oggi' and pg.evaluate("window._vt") == 2, 'tornando a Oggi la stessa dissolvenza (nessun verso)')
     pg.evaluate("vai('studio')")
     ok(pg.evaluate("UI.scheda") == 'studio' and pg.evaluate("window._vt") == 2, 'vai() dal codice resta sincrono (nessuna transizione)')
@@ -121,13 +125,15 @@ with sync_playwright() as p:
     pg.evaluate("UI.studioVista = 'statistiche'; vai('studio')"); pg.wait_for_timeout(300)
     t = pg.locator('main .card:has-text("Tempo di studio")')
     ok(t.count() == 1 and t.locator('button').count() == 0 and 'oggi' in t.inner_text(), 'Tempo di studio in Statistiche: i minuti di oggi, nessun pulsante ▶ doppio')
+    # 19/12 (Studio a 3 viste): niente più selettore degli step in Altro; gli argomenti di ogni corso stanno in Progressi, per materia
     pg.evaluate("UI.studioVista = 'schede'; UI.studioSub = null; vai('studio')"); pg.wait_for_selector('.studio-altro')
-    ok(pg.locator('main .chip', has_text='Nuovo corso').count() == 0 and pg.locator('.studio-altro').get_attribute('aria-label').startswith('Altro'), 'Studio: selezione dello step in Altro (nome accessibile con il testo visibile)')
+    ok(pg.locator('main .chip', has_text='Nuovo corso').count() == 0 and pg.locator('.studio-altro').get_attribute('aria-label').startswith('Altro'), 'Studio: «Altro» con nome accessibile dal testo visibile')
     pg.locator('.studio-altro').click()
-    voci = pg.locator('.tendina-menu [role=group][aria-label=Schede] [role=menuitem]').all_inner_texts()
-    ok(voci[-1] == '+ Nuovo corso' and len(voci) == pg.evaluate("Studio.pkStep().length") + 1, 'menu del selettore: gli step e «+ Nuovo corso» (%s)' % voci)
-    pg.locator('.tendina-menu [role=group][aria-label=Schede] [role=menuitem]').first.click(); pg.wait_for_timeout(100)
-    ok(pg.evaluate("UI.studioStep") == pg.evaluate("Studio.pkStep()[0].id"), 'dal menu si cambia step')
+    voci = pg.locator('.tendina-menu [role=menuitem]').all_inner_texts()
+    titoli_step = pg.evaluate("Studio.pkStep().map(p => p.titolo)")
+    ok(voci and voci[-1] == '+ Nuovo corso' and not any(v in titoli_step for v in voci), 'menu Altro: «+ Nuovo corso» in fondo, nessuno step (%s)' % voci)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
+    ok(pg.locator('main details.st-argomenti').count() >= 1, 'gli argomenti dei corsi sono in Progressi, per materia')
     # blocco 6: accessibilità delle 4 schermate principali (nome accessibile, bersagli ≥ 24 px = WCAG 2.2 AA 2.5.8), niente emoji nella fila di Studio
     CONTROLLI = """() => [...document.querySelectorAll('button, a[href], input, select, summary, [role=button], [role=tab]')].filter(e => e.offsetParent).map(e => {
       const r = e.getBoundingClientRect(), n = (e.getAttribute('aria-label') || e.textContent || e.placeholder || e.title || '').trim();

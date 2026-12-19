@@ -19,7 +19,8 @@ const ProgPilota = (() => {
     return h('div.og-riepilogo.pr-riepilogo', { role: 'group', 'aria-label': 'Riepilogo dei progressi' },
       tessera(String(s), s === 1 ? 'giorno di fila' : 'giorni di fila', '.pr-tempo'),   // 15/12: «0 giorni di fila» si capisce, «— studia oggi» no
       // il totale dei 7 giorni è già nella card sotto: qui il confronto con i 7 giorni prima
-      tessera(prima ? (sett >= prima ? '↑ ' : '↓ ') + Math.abs(Math.round((sett - prima) * 100 / prima)) + '%' : '—', prima ? 'sui 7 giorni prima' : 'nessun dato dei 7 giorni prima', '.pr-tempo'),
+      // 19/12 (unslop di Progressi): senza i 7 giorni prima la tessera «—» non diceva nulla; restano 2 tessere che si dividono la riga
+      prima ? tessera((sett >= prima ? '↑ ' : '↓ ') + Math.abs(Math.round((sett - prima) * 100 / prima)) + '%', 'sui 7 giorni prima', '.pr-tempo') : null,
       tessera(fatte + '/' + tutte.length, 'schede fatte', '.pr-materia', tutte.length ? fatte / tutte.length : 0));
   }
   return {

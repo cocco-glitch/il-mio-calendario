@@ -38,15 +38,15 @@ function prossimaSim(): string {
 }
 
 /** Riquadro in Studio → Esami: storico e pulsante. */
+/** 19/12 (Studio a 3 viste): parte della card «Esami e simulazioni» di Progressi; le ultime 3, le altre nell'andamento. */
 function sezioneSimulazioni(): HTMLElement {
   const s = Simulazioni.tutte();
-  return h('section.card', null, h('h2.card-titolo', null, 'Simulazioni a tempo'),
-    h('div.bottoni', null, h('button.btn', { onclick: () => nuovaSimulazione() }, '▶ Nuova simulazione (' + Simulazioni.minutiPredefiniti() + ' min)'),
-      s.length ? h('button.btn.neutro', { onclick: () => {
-        void caricaChunk('quiz-configura.js', () => typeof apriStoricoSimulazioni !== 'undefined').then(() => apriStoricoSimulazioni())
-          .catch(e => { console.warn('Storico delle simulazioni',e); avviso('Storico delle simulazioni non disponibile.'); });
-      } }, 'Andamento e domande da rifare') : null),
-    s.length ? s.slice(0, 12).map(x => h('div.widget-riga', null,
+  const storico = () => void caricaChunk('quiz-configura.js', () => typeof apriStoricoSimulazioni !== 'undefined').then(() => apriStoricoSimulazioni())
+    .catch(e => { console.warn('Storico delle simulazioni', e); avviso('Storico delle simulazioni non disponibile.'); });
+  return h('div.simulazioni', null,
+    h('button.btn.sim-nuova', { onclick: () => nuovaSimulazione() }, icona('play', 16), 'Nuova simulazione (' + Simulazioni.minutiPredefiniti() + ' min)'),
+    s.length ? s.slice(0, 3).map(x => h('div.widget-riga', null,
       h('span.nome', null, x.nome, h('div.tenue.piccolo', null, x.data.slice(8) + '/' + x.data.slice(5, 7) + ' · ' + x.minuti + '/' + x.limite + ' min' + (x.debole ? ' · debole: ' + x.debole : ''))),
-      h('b', { style: { fontVariantNumeric: 'tabular-nums' } }, x.pct != null ? x.pct + '%' : '—'))) : h('div.tenue.piccolo', null, 'Nessuna simulazione ancora.' + prossimaSim()));
+      h('b', { style: { fontVariantNumeric: 'tabular-nums' } }, x.pct != null ? x.pct + '%' : '—'))) : h('div.tenue.piccolo', null, 'Nessuna simulazione ancora.' + prossimaSim()),
+    s.length ? h('button.btn-testo', { onclick: storico }, s.length > 3 ? 'Andamento e tutte le ' + s.length + ' simulazioni' : 'Andamento e domande da rifare') : null);
 }

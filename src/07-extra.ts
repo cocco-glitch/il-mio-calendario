@@ -24,27 +24,37 @@ function tutteLeSchede(): { pk: PkStep; mat: MateriaS; sub: SottoS; mi: MicroS; 
 }
 
 // ---------- Registro errori ----------
+/** 19/12 (Studio a 3 viste): «Da rifare» sta in fondo a Ripassa (prima Studio › Progressi › Errori). Le domande sbagliate e quelle
+ *  dell'AI si piegano quando non c'è niente da fare; aperte o chiuse restano come le hai lasciate. */
+const piegheErrori = new Map<string, boolean>();
 function vistaErrori(): HTMLElement {
   const lista = tutteLeSchede().filter(x => daRifare(x.s.id));
   const perMat = new Map<string, typeof lista>();
   for (const x of lista) { if (!perMat.has(x.mat.m)) perMat.set(x.mat.m, []); perMat.get(x.mat.m)!.push(x); }
   // U-169: la soglia si cambia in un posto solo (Altro › Studio e AI); qui si legge e si raggiunge con un tocco
   const soglia = h('button.btn-testo', { type: 'button', onclick: () => { UI.altroSez = 'studio'; vai('altro'); } }, sogliaErrori() + '% · Cambia');
-  return h('div.vista-errori', null,   // v0.57 (BP6 · INP): le card fuori schermo non vengono impaginate (content-visibility)
-    sezioneDomande(),
-    AIGen.sezione(),
-    h('section.card', null, h('div.tenue.piccolo', null, 'Qui ci sono le schede sotto la soglia o segnate «da rifare». Rifalle e inserisci il nuovo punteggio: escono da sole.'),
-      riga('Soglia «da rifare»', soglia)),
-    lista.length ? null : vuoto('Nessuna scheda da rifare. 🎉'),
+  const piega = (k: string, titolo: string, apri: boolean, sez: HTMLElement) => {
+    sez.querySelector(':scope > h2.card-titolo')?.remove();
+    const d = h('details.og-piega.dr-piega', { open: piegheErrori.get(k) ?? apri, ontoggle: () => piegheErrori.set(k, d.open) },
+      h('summary', null, h('span', null, titolo), icona('dx', 18)), sez) as HTMLDetailsElement;
+    return d;
+  };
+  const nA = Domande.aperte().length, nP = AIGen.proposte().length;
+  return h('div.vista-errori', { 'data-sez': 'errori' },   // v0.57 (BP6 · INP): le card fuori schermo non vengono impaginate (content-visibility)
+    h('section.card', null, h('h2.card-titolo', null, lista.length ? 'Da rifare · ' + lista.length : 'Da rifare'),
+      riga('Soglia «da rifare»', soglia),
+      lista.length ? null : h('div.tenue.piccolo', null, 'Nessuna scheda da rifare. Qui arrivano le schede sotto la soglia o segnate a mano; escono quando le rifai.')),
     Array.from(perMat.entries()).map(([m, xs]) => h('section.card', null,
-      h('h2.card-titolo', { style: { '--c': coloreMateria(m) } }, nomeMateria(m) + ' · ' + xs.length),
+      h('h2.card-titolo', { style: { '--c': coloreMateria(m) } }, formaMateria(m) + ' ' + nomeMateria(m) + ' · ' + xs.length),
       xs.sort((a, b) => (Studio.prog(a.s.id)!.punteggio ?? 101) - (Studio.prog(b.s.id)!.punteggio ?? 101)).map(x => {
         const p = Studio.prog(x.s.id)!;
         return h('button.voce-lista', { onclick: () => apriScheda(x.pk, x.mat.m, x.mi.n, x.s) },
           h('span.barra', { style: { background: coloreMateria(m) } }),
           h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, x.mi.n + ' · ' + x.s.titolo),
             h('span.voce-sotto', { style: { whiteSpace: 'normal' } }, (p.punteggio != null ? p.punteggio + '%' : 'segnata a mano') + (p.data ? ' · ' + fmt(daYmd(p.data), { day: 'numeric', month: 'short' }) : '') + (p.nota ? ' · ' + p.nota.slice(0, 60) : ''))));
-      }))));
+      }))),
+    piega('domande', nA ? 'Domande sbagliate · ' + nA + ' da rivedere' : 'Domande sbagliate', nA > 0, sezioneDomande()),
+    piega('ai', nP ? 'Domande nuove dall\'AI · ' + nP + ' da approvare' : 'Domande nuove dall\'AI', nP > 0, AIGen.sezione()));
 }
 
 // ---------- Timer di studio (Pomodoro) ----------
@@ -171,7 +181,7 @@ function deboli(): (HTMLElement | null)[] {
 }
 function vistaStatistiche(): HTMLElement {
   const g = oggi(), schede = tutteLeSchede();
-  const codici = Array.from(new Set([...schede.map(x => x.mat.m), ...Stato.tutti<Sessione>('sessione').map(s => s.m || '').filter(Boolean)]));
+  const codici = Array.from(new Set([...schede.map(x => x.mat.m), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m)), ...Stato.tutti<Sessione>('sessione').map(s => s.m || '').filter(Boolean)]));
   const ritardo = Studio.inRitardo();
   const righe = codici.map(m => {
     const mie = schede.filter(x => x.mat.m === m), fatte = mie.filter(x => Studio.fatta(x.s.id));
@@ -185,7 +195,7 @@ function vistaStatistiche(): HTMLElement {
   const ses = Stato.tutti<Sessione>('sessione');
   const perGiorno = giorni.map(d => { const k = ymd(d), o: Record<string, number> = {}; for (const s of ses) if (s.data === k) o[s.m || '?'] = (o[s.m || '?'] || 0) + s.minuti; return o; });
   const max = Math.max(30, ...perGiorno.map(o => Object.values(o).reduce((a, b) => a + b, 0)));
-  const peggiore = righe.filter(r => r.rit > 0).sort((a, b) => b.rit - a.rit)[0];
+  // 19/12: tolta la riga «Materia più indietro», doppione di «In ritardo di N step» e dei ritardi scritti in ogni materia
   return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
     h('section.card', null, h('h2.card-titolo', null, 'Tempo di studio'),
       h('div.numeri', null, numero(durata(minutiStudio(g, g)), 'oggi'), numero(durata(minutiStudio(piuGiorni(g, -6), g)), 'ultimi 7 giorni'), numero(durata(minutiStudio(piuGiorni(g, -29), g)), 'ultimi 30')),
@@ -196,24 +206,52 @@ function vistaStatistiche(): HTMLElement {
     sezionePadronanza(),
     ...deboli(),
     sezioneSonno(),
-    peggiore ? h('div.indicatore.ritardo', null, 'Materia più indietro: ' + nomeMateria(peggiore.m) + ' (' + peggiore.rit + ' step in ritardo)') : null,
-    righe.map(r => h('section.card', null, h('h2.card-titolo', { style: { '--c': coloreMateria(r.m) } }, nomeMateria(r.m)),
+    indicatoreStudio(),   // 19/12: dalla vecchia vista Schede (in ritardo / in pari, «Quali», «Ripianifica»)
+    righe.map((r, i) => h('section.card', i ? null : { 'data-sez': 'schede' }, h('h2.card-titolo', { style: { '--c': coloreMateria(r.m) } }, formaMateria(r.m) + ' ' + nomeMateria(r.m)),
       h('div.numeri', null, numero(r.Pf + '/' + r.P, 'prioritarie'), numero(r.fatte + '/' + r.tot, 'schede fatte'), numero(r.media != null ? r.media + '%' : '—', 'media punteggi')),
       barra(r.fatte, r.tot, coloreMateria(r.m)),
-      h('div.tenue.piccolo', null, durata(r.min7) + ' negli ultimi 7 giorni · ' + r.err + ' da rifare' + (r.rit ? ' · ' + r.rit + ' step in ritardo' : '')))));
+      h('div.tenue.piccolo', null, durata(r.min7) + ' negli ultimi 7 giorni · ' + r.err + ' da rifare' + (r.rit ? ' · ' + r.rit + ' step in ritardo' : '')),
+      argomentiMateria(r.m))));
+}
+/** 19/12 (Studio a 3 viste): gli argomenti di una materia, da tutti i corsi a schede (prima Studio › Altro › Schede, un corso alla volta).
+ *  Un tocco apre l'argomento come prima; nei corsi tuoi anche «Modifica corso» e «+ Aggiungi argomento». */
+const argomentiAperti = new Set<string>();
+function argomentiMateria(m: string): HTMLElement | null {
+  const pks = Studio.pkStep().filter(pk => pk.materie.some(x => x.m === m));
+  const subs = pks.flatMap(pk => pk.materie.filter(x => x.m === m).flatMap(mat => mat.sottostep));
+  const propri = pks.filter(pk => pk.proprio);
+  if (!subs.length && !propri.length) return null;
+  const N = Studio.numeri(subs.flatMap(Studio.schedeDi));
+  const d = h('details.st-argomenti', { open: argomentiAperti.has(m) || !subs.length,   // un corso nuovo senza argomenti mostra subito «+ Aggiungi argomento»
+    ontoggle: () => { d.open ? argomentiAperti.add(m) : argomentiAperti.delete(m); } },
+    // U-083 → 19/12: il totale «pag. schede fatte» (unione delle pagine delle schede fatte) stava nella card dello step, ora per materia
+    // 19/12: su due righe (il numero degli argomenti, sotto le pagine): su una riga sola stava a 3 px dal bordo a 360 px e in CI andava a capo
+    h('summary', null, h('span.st-arg-testo', null, subs.length ? plurale(subs.length, 'argomento', 'argomenti') : 'Argomenti',
+      subs.length ? h('span.st-arg-pag', null, N.pagFatte.size + '/' + N.pagT.size + ' pag. schede fatte') : null), icona('giu', 16)),
+    subs.map(s => { const n = Studio.numeri(Studio.schedeDi(s)); return h('button.voce-lista.sotto', { onclick: () => { UI.studioSub = s.k; disegna(); } },
+      h('span.voce-corpo', null,
+        h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, s.n + ' · ' + s.titolo, chipRicordo(s.k)),
+        h('span.voce-sotto', null, n.Pf + '/' + n.P + ' prioritarie · ' + n.Rf + '/' + n.R + ' raffinamento · ' + pagine(n)),
+        s.posizione ? h('span.voce-sotto', null, s.posizione) : null, barra(n.Pf, n.P, coloreMateria(m))), icona('dx', 18)); }),
+    propri.map(pk => h('div.bottoni', null, h('button.btn.neutro', { onclick: () => editorCorso(pk) }, 'Modifica corso'), h('button.btn.neutro', { onclick: () => editorSottostep(pk) }, '+ Aggiungi argomento')))) as HTMLDetailsElement;
+  return d;
 }
 
 // ---------- Esami ----------
 function giorniA(data: string): number { return Math.round((daYmd(data).getTime() - oggi().getTime()) / 86400000); }
+/** 19/12 (Studio a 3 viste): in cima a Progressi, una sola card con il conto alla rovescia, le simulazioni e «Aggiungi esame».
+ *  Gli esami passati si piegano. */
 function vistaEsami(): HTMLElement {
   const esami = Stato.tutti<Esame>('esame').sort((a, b) => a.data < b.data ? -1 : 1);
-  return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
+  const voce = (e: Esame) => { const d = giorniA(e.data); return lungo(h('button.voce-lista' + (d < 0 ? '.passato' : ''), { onclick: () => editorEsame(e) },
+    h('span.esame-giorni', null, d >= 0 ? String(d) : icona('spunta', 18), h('small', null, d >= 0 ? (d === 1 ? 'giorno' : 'giorni') : '')),
+    h('span.voce-corpo', null, h('span.voce-titolo', null, e.nome), h('span.voce-sotto', null, dataLunga(daYmd(e.data)) + (e.ora ? ' · ' + e.ora : '') + (e.materie && e.materie.length ? ' · ' + e.materie.map(nomeMateria).join(', ') : '')))), () => MenuLungo.esame(e, false), e.nome); };
+  const futuri = esami.filter(e => giorniA(e.data) >= 0), passati = esami.filter(e => giorniA(e.data) < 0);
+  return h('section.card.esami-sim', { 'data-sez': 'esami' }, h('h2.card-titolo', null, 'Esami e simulazioni'),
+    futuri.length ? futuri.map(voce) : h('div.tenue.piccolo', null, 'Nessun esame in arrivo. Le date degli appelli compaiono nel calendario e in Oggi con il conto alla rovescia.'),
+    passati.length ? h('details.esami-passati', null, h('summary', null, h('span', null, 'Esami passati · ' + passati.length), icona('giu', 16)), passati.map(voce)) : null,
     sezioneSimulazioni(),
-    esami.length ? h('section.card', null, esami.map(e => { const d = giorniA(e.data); return lungo(h('button.voce-lista' + (d < 0 ? '.passato' : ''), { onclick: () => editorEsame(e) },
-      h('span.esame-giorni', null, d >= 0 ? String(d) : '✓', h('small', null, d >= 0 ? (d === 1 ? 'giorno' : 'giorni') : '')),
-      h('span.voce-corpo', null, h('span.voce-titolo', null, e.nome), h('span.voce-sotto', null, dataLunga(daYmd(e.data)) + (e.ora ? ' · ' + e.ora : '') + (e.materie && e.materie.length ? ' · ' + e.materie.map(nomeMateria).join(', ') : '')))), () => MenuLungo.esame(e, false), e.nome); }))
-      : vuoto('Nessun esame. Aggiungi le date degli appelli: compaiono nel calendario e in Oggi con il conto alla rovescia.'),
-    h('button.btn.neutro', { onclick: () => editorEsame() }, '+ Aggiungi esame / appello'));   // 15/12: un solo primario per vista (la simulazione)
+    h('button.btn-testo.esame-nuovo', { onclick: () => editorEsame() }, icona('piu', 16), 'Aggiungi esame o appello'));   // 15/12: un solo primario per vista (la simulazione)
 }
 function editorEsame(es?: Esame): void {
   const e: Esame = es ? JSON.parse(JSON.stringify(es)) : { id: 'esame-' + uid(), type: 'esame', updatedAt: 0, nome: '', data: ymd(piuGiorni(oggi(), 30)) };
@@ -455,7 +493,7 @@ function editorCorso(pk0?: PkStep): void {
       pk.titolo = titolo.value.trim(); pk.descrizione = descr.value.trim() || undefined;
       for (const m of pk.materie) { const r = Stato.prendi<MateriaRec>('mat-' + m.m);   // K-08: nuove, rinominate o ricolorate
         if (!r || r.deleted || r.nome !== m.nome || colori.has(m.m)) Stato.salva({ ...r, id: 'mat-' + m.m, type: 'materia', updatedAt: 0, codice: m.m, nome: m.nome, colore: colori.get(m.m) || r && r.colore || coloreMateria(m.m), deleted: undefined } as MateriaRec); }
-      salvaPacchetto(pk); UI.studioStep = pk.id; UI.studioVista = 'schede';
+      salvaPacchetto(pk); UI.studioStep = pk.id; UI.studioVista = 'schede'; UI.studioScorri = 'schede';
     },
     elimina: pk0 ? () => chiedi('Eliminare il corso?', [{ testo: 'Elimina il corso', valore: 'si', pericolo: true }], pk.titolo + ': i progressi restano salvati ma il corso sparisce.').then(s => { if (s) { Stato.elimina('pk-' + pk.id); UI.studioStep = ''; f.chiudi(); } }) : undefined });
   if (!pk0) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) titolo.focus(); }, 50);

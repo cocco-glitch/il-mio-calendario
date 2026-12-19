@@ -87,12 +87,12 @@ function sezioneDomande(): HTMLElement {
   // K-10 (09/12): «Mostra altre» a pagine da 40 fino in fondo (prima si fermava a 60: dalla 61ª in poi irraggiungibili)
   const quante = Math.max(20, UI.domQuante || 20), PAGINA = 40;
   return h('section.card', null, h('h2.card-titolo', null, 'Domande sbagliate'),
-    h('div.tenue.piccolo', null, 'Raccolte in automatico dai quiz fatti nell\'app (sezione «Da rivedere»). Ricorrenti = sbagliate almeno 2 volte: ripassale prima delle simulazioni.'),
+    h('div.tenue.piccolo', null, 'Raccolte dai quiz dell\'app. Ricorrenti = sbagliate almeno 2 volte: ripassale prima delle simulazioni.'),
     h('div.segmenti', null,
       h('button' + (filtro === 'ricorrenti' ? '.attivo' : ''), { onclick: () => { (UI as any).domFiltro = 'ricorrenti'; UI.domQuante = 20; disegna(); } }, 'Ricorrenti ' + nR),
       h('button' + (filtro === 'aperte' ? '.attivo' : ''), { onclick: () => { (UI as any).domFiltro = 'aperte'; UI.domQuante = 20; disegna(); } }, 'Aperte ' + nA),
       h('button' + (filtro === 'risolte' ? '.attivo' : ''), { onclick: () => { (UI as any).domFiltro = 'risolte'; UI.domQuante = 20; disegna(); } }, 'Risolte ' + nG)),
-    nA ? h('button.btn.neutro', { onclick: () => { const n = Carte.daErrori(Domande.aperte(), true).length; if (n) avviso(n + ' errori trasformati in flashcard.'); avviaCarte(['mz-errori'], 'Errori dei quiz', { richiesta: true }); } }, '🃏 Ripassa gli errori come flashcard') : null,
-    elenco.length ? elenco.slice(0, quante).map(vocErrore) : h('div.vuoto', null, filtro === 'ricorrenti' ? 'Nessuna domanda sbagliata due volte. 👍' : 'Niente qui per ora.'),
+    nA ? h('button.btn.neutro', { onclick: () => { const n = Carte.daErrori(Domande.aperte(), true).length; if (n) avviso(n + ' errori trasformati in flashcard.'); avviaCarte(['mz-errori'], 'Errori dei quiz', { richiesta: true }); } }, icona('carte', 16), 'Ripassa gli errori come flashcard') : null,
+    elenco.length ? elenco.slice(0, quante).map(vocErrore) : h('div.vuoto', null, filtro === 'ricorrenti' ? 'Nessuna domanda sbagliata due volte.' : 'Niente qui per ora.'),
     elenco.length > quante ? h('button.btn.neutro', { onclick: () => { UI.domQuante = quante + PAGINA; disegna(); } }, 'Mostra altre ' + Math.min(PAGINA, elenco.length - quante) + ' di ' + (elenco.length - quante)) : null);
 }
