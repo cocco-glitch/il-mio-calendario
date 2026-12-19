@@ -4,6 +4,7 @@
 // 3) public/ viene copiata in dist/ (il sito da pubblicare)
 // 4) dist/anteprima.html = tutto in un solo file (per provarla senza hosting)
 import { execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, rmSync, cpSync, statSync } from 'node:fs';
 
@@ -58,12 +59,15 @@ for (const [nome, c] of Object.entries(codice)) writeFileSync('dist/' + nome, c)
 // R21 U-049 (08/12): l'elenco dei file del worker si genera da dist/ (prima era scritto a mano in public/sw.js).
 // Fuori, dichiarati: il worker stesso, .nojekyll, l'anteprima in un file, piano-classico.js (mai caricato dall'app), la licenza dei font.
 const FUORI_DAL_WORKER = new Set(['sw.js', '.nojekyll', 'anteprima.html', 'piano-classico.js', 'font/OFL.txt']);
-const fileWorker = ['./', ...readdirSync('dist').filter(f => statSync('dist/' + f).isFile()),
-  ...['icone', 'font', 'voci'].flatMap(d => readdirSync('dist/' + d).map(f => d + '/' + f))].filter(f => !FUORI_DAL_WORKER.has(f)).sort();
+// Audit 17/12 n. 16 (19/12): voci, icone e font (3,0 MB su 5,7) non cambiano fra le versioni: vanno nella cache «imc-statici»
+// con chiave = percorso + impronta del contenuto, così il worker riscarica solo quelli che cambiano davvero.
+const statici = Object.fromEntries(['icone', 'font', 'voci'].flatMap(d => readdirSync('dist/' + d).map(f => d + '/' + f))
+  .filter(f => !FUORI_DAL_WORKER.has(f)).sort().map(f => [f, createHash('sha256').update(readFileSync('dist/' + f)).digest('hex').slice(0, 12)]));
+const fileWorker = ['./', ...readdirSync('dist').filter(f => statSync('dist/' + f).isFile())].filter(f => !FUORI_DAL_WORKER.has(f)).sort();
 const versioneApp = (readFileSync('src/09-main.ts', 'utf8').match(/const VERSIONE = '([^']+)'/) || [])[1];
 if (!versioneApp) throw new Error('VERSIONE non trovata in src/09-main.ts');
 writeFileSync('dist/sw.js', readFileSync('public/sw.js', 'utf8').replaceAll('__VERSIONE__', versione).replaceAll('__APP__', versioneApp)
-  .replace("['__FILE__']", JSON.stringify(fileWorker)));   // v0.56.2: tutte le occorrenze (prima restava il segnaposto)
+  .replace("['__FILE__']", JSON.stringify(fileWorker)).replace("{ '__STATICI__': '' }", JSON.stringify(statici)));   // v0.56.2: tutte le occorrenze (prima restava il segnaposto)
 writeFileSync('dist/.nojekyll', '');
 execSync('node studio/genera.mjs', { stdio: 'inherit' });
 cpSync('studio/pacchetti', 'dist/studio', { recursive: true });
