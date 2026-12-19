@@ -9,7 +9,9 @@ Tre materie di aree diverse, indici in italiano e in inglese (nessuna fonte real
 5) «Ore e livello» apre il foglio delle ore del piano;
 6) una materia sola con poche ore: nessun avviso. 7) 360 px senza scorrimento laterale, nessun errore JS.
 8) 19/12 (allineamento b): in Oggi, dentro il riepilogo sotto le tessere (Oggi a 3 elementi, 19/12), una riga solo se OGGI è oltre soglia («Vedi il piano» porta all'avviso);
-   «Tieni così» la nasconde anche lì; con una materia sola niente riga."""
+   «Tieni così» la nasconde anche lì; con una materia sola niente riga.
+9) 19/12 (allineamento a): appena creati i piani si arriva sul giorno di oggi e l'avviso resta sopra lo schermo: l'avviso di «Piani creati»
+   dice lo studio impegnativo oltre soglia e «Vedi l'avviso» lo porta sullo schermo; con una materia sola niente."""
 import os, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete
@@ -57,6 +59,7 @@ def apri_piano(pg):
     pg.evaluate("() => { document.querySelectorAll('.foglio-sfondo[open], .visore').forEach(x => x.close ? x.close() : x.remove()); vaiStudio('piano'); }")
     pg.wait_for_selector('button[aria-label="Prepara la giornata"]', timeout=10000)   # la riga del piano AI, dove sta l'avviso
 
+TOAST = "() => [...document.querySelectorAll('.avviso')].map(a => a.innerText.replace(/\\u00a0/g, ' ')).join(' | ')"
 OGGI = "() => { vai('oggi'); const r = document.querySelector('.pai-carico-oggi'); return r ? r.innerText.replace(/\u00a0/g, ' ') : ''; }"
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -69,6 +72,11 @@ with sync_playwright() as p:
         pg.evaluate(PROFILO)
         if caso == 'tre':
             crea(pg, TRE, 3, gradino=3)   # come il caso dell'utente: dal gradino 3 ogni materia usa la giornata intera
+            t9 = pg.evaluate(TOAST); sog9 = pg.evaluate("() => durata(PianiAI.carico().soglia).trim()")
+            ok('studio impegnativo oltre ' + sog9 in t9 and 'Vedi l’avviso' in t9, '9 l’avviso di creazione dice il carico oltre soglia (%r)' % t9[-160:])
+            pg.locator('.avviso button', has_text='Vedi l’avviso').first.click()
+            pg.wait_for_function("() => { const e = document.querySelector('.pai-carico'); if (!e) return false; const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }", timeout=5000)
+            ok(True, '9 «Vedi l’avviso» porta l’avviso del carico sullo schermo')
             c = pg.evaluate("() => PianiAI.carico()"); somma = pg.evaluate(SOMMA)
             oltre = sorted((d, x) for d, x in somma.items() if x > c['soglia'])
             print('     soglia %d, giorni oltre %d, massimo %s' % (c['soglia'], len(c['giorni']), c['max']))
@@ -120,6 +128,7 @@ with sync_playwright() as p:
             ok(pg.locator('.pai-carico').count() == 1, '4 con un carico diverso l’avviso torna')
         else:
             crea(pg, UNA, 2)
+            ok('studio impegnativo' not in pg.evaluate(TOAST), '9 una materia, 2 h: l’avviso di creazione non parla di carico')
             c = pg.evaluate("() => PianiAI.carico()")
             apri_piano(pg)
             ok(not c['giorni'] and pg.locator('.pai-carico').count() == 0, '6 una materia, 2 h: nessun avviso (%s)' % c)
