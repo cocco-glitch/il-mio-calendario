@@ -12,3 +12,4 @@
 - 23:08Z **fatto** · creato il ramo claude/diario-notte (510c13b): diario/diario.sh + LEGGIMI.md. Da ora di notte niente scritture su Drive
 - 23:08Z **domanda** · mattina: ok al merge di B2+R1 (A) e della voce avvisi (C) dopo la revisione di B? ok ad aggiungere la regola del diario ad AGENTS.md e RUOLI?
 - 23:09Z **fatto** · regola del diario mandata ad A (B2+R1 invariata), C (via alla voce avvisi + «Non vedo JSON» da main cd488db) e D (SCOUT 3 nel diario, non su Drive)
+- 23:09Z **stato** · modalità notte ripresa 23:12Z su richiesta dell'utente; nessun merge né pubblicazione fino alla revisione del mattino
