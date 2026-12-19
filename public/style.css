@@ -181,7 +181,7 @@ textarea { width: 100%; resize: vertical; }
 input[type=number] { width: 72px; }
 input[type=date], input[type=time] { padding: 8px 8px; font-size: 15px; min-width: 0; }
 input[type=color] { width: 40px; height: 40px; padding: 2px; border: 0; background: none; border-radius: var(--r-m); }
-input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accento); }
+input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(--accento); }   /* P1-12 (19/12): 24 px (WCAG 2.5.8) e mai schiacciata dal flex (era 13×22 in Altro › Studio e AI) */
 .rapido { width: 100%; background: var(--sup); box-shadow: var(--ombra); }
 .card > input[type=text] { margin-top: 8px; width: 100%; }
 
@@ -192,7 +192,7 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accento); 
 .dossier { border: 1px solid var(--linea); border-radius: var(--raggio); padding: 8px 10px; margin: 6px 0; }
 .dossier-voce { align-items: flex-start; gap: 10px; margin: 6px 0; line-height: 1.35; }
 .chip { padding: 7px 12px; border-radius: var(--r-pillola); background: var(--sup2); font-size: 14px; font-weight: 500; min-height: 36px; }
-.chip.attivo { background: color-mix(in srgb, var(--accento) 22%, var(--sup)); color: var(--accento-testo); }
+.chip.attivo { background: color-mix(in srgb, var(--accento) 22%, var(--sup)); color: color-mix(in srgb, var(--accento-testo) 80%, var(--testo)); }   /* P1-12: --accento-testo è AA su --sup2, non sul fondo tinto: 7 accenti/temi su 16 a 4,17–4,46; così ≥ 5:1 */
 
 /* ---------- Liste ---------- */
 .voce-lista { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 0; min-height: 48px; border-top: 1px solid var(--linea); }
@@ -451,7 +451,6 @@ body:has(.visore) #avvisi, body:has(.foglio-sfondo) #avvisi { bottom: calc(env(s
 .visore-corpo { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; } .visore-corpo.pdf { background: #555; text-align: center; padding: 4px; }
 .visore-frame { width: 100%; height: 100%; border: 0; display: block; background: #fff; } .pdf-tela { background: #fff; display: inline-block; }
 .blocco strong { font-size: var(--fs-xs); letter-spacing: 0; }
-.etichetta.stato-e { background: color-mix(in srgb, #2fbf8f 18%, transparent); color: #1f9a71; } .etichetta.stato-i { background: color-mix(in srgb, #e9a23b 22%, transparent); color: #b87710; } .etichetta.stato-n { background: color-mix(in srgb, var(--rosso) 15%, transparent); color: var(--rosso); }
 .segmenti button { font-size: 13px; }
 
 /* ---------- Tabelle ---------- */
@@ -512,7 +511,7 @@ body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 .grafico span { font-size: var(--fs-xs); color: var(--tenue); font-variant-numeric: tabular-nums; }
 .esame-giorni { width: 52px; flex: none; text-align: center; font-size: 24px; font-family: var(--font-tit); font-weight: 500; color: var(--accento-testo); line-height: 1; display: flex; flex-direction: column; }
 .esame-giorni small { font-size: var(--fs-xs); color: var(--tenue); font-weight: 600; }
-.voce-lista.passato { opacity: .55; }
+.voce-lista.passato .voce-titolo, .voce-lista.passato .esame-giorni { color: var(--tenue); }   /* P1-12: prima opacità .55 = data a 2,5:1; ora tenue ≥ 4,5:1, sotto «Esami passati» */
 
 .gr-ev { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .gr-ev.trascino { z-index: 5; opacity: .85; box-shadow: var(--elev-3); touch-action: none; }
