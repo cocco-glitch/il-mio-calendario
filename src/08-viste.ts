@@ -23,6 +23,8 @@ const UI = {
   studioPiano: '',
   bibLibro: '',      // U-061: libro da aprire dalla ricerca, letto una volta al montaggio
   bibVista: '',      // U-141 (R2): vista della Biblioteca scelta dal menu a tocco lungo, letta una volta al montaggio
+  domQuante: 20,     // v0.57: «Mostra altre» nell'elenco Errori; K-10 (09/12): pagine da 40 senza tetto (prima si fermava a 60)
+  carteQuante: { m: '', n: 200 },   // K-10: carte visibili nel mazzo aperto, «Mostra altre» a pagine da 200 (prima «… e altre N» irraggiungibili)
   tabQ: '',
   tabOrd: '',
   studioStep: '',
@@ -511,7 +513,7 @@ function vistaTask(): HTMLElement {
     onkeydown: invioSalva(t => Stato.salva({ id: uid(), type: 'task', updatedAt: 0, titolo: t, priorita: 0, fatto: false })) }) as HTMLInputElement;
   const filtri: [typeof UI.filtroTask, string][] = [['dafare', 'Da fare'], ['inbox', 'Inbox'], ['fatti', 'Fatti']];
   const corpo = h('div');
-  const gruppo = (titolo: string, voci: Task[], cls = '') => voci.length ? corpo.appendChild(h('section.card', null, h('h2.card-titolo' + cls, null, titolo + ' · ' + voci.length), aBlocchi(voci, rigaTask, { chiave: 'task-' + titolo, firma: UI.filtroTask }))) : null;   // P1-9: a blocchi da 50
+  const gruppo = (titolo: string, voci: Task[], cls = '') => voci.length ? corpo.appendChild(h('section.card', null, h('h2.card-titolo' + cls, null, titolo + ' · ' + voci.length), voci.map(rigaTask))) : null;
 
   if (UI.filtroTask === 'fatti') {
     const fatti = tutti.filter(t => t.fatto).sort((a, b) => (b.fattoIl || '') < (a.fattoIl || '') ? -1 : 1);

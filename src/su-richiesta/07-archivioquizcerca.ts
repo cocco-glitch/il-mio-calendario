@@ -87,7 +87,8 @@ const ArchivioCerca = (() => {
     const l = await trova(q); if (!l.length) return null;
     const riga = (v: VoceQ) => lungo(h('button.voce-lista', { onclick: () => void apri(v) }, h('span.voce-corpo', null,
       h('span.voce-titolo', null, String(v.d.q).slice(0, 120)), h('span.voce-sotto', null, NOMI[v.origine] + (v.daRivedere ? ' · da rivedere' : '') + ' · ' + v.titolo))), () => voci(v), 'Domanda');
-    const lista = h('div', null, aBlocchi(l.slice(0, TETTO), riga, { chiave: 'cerca-domande', firma: q, primo: MAX, passo: TETTO, altre: true }));   // P1-9: l'aiuto unico
+    const lista = h('div', null, ...l.slice(0, MAX).map(riga)), n = Math.min(l.length, TETTO);
+    if (n > MAX) lista.append(h('button.btn-testo', { type: 'button', onclick: (e: Event) => { (e.currentTarget as HTMLElement).replaceWith(...l.slice(MAX, n).map(riga)); } }, 'Mostra altre ' + (n - MAX)));
     return h('div', { 'data-cerca-domande': '' }, scheda('Domande · ' + l.length, lista));
   }
   return { trova, sezione, apri, risposta };
