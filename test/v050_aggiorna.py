@@ -17,7 +17,8 @@ install = re.search(r"addEventListener\('install'.*?\n\}\);", sw, re.S).group(0)
 ok('skipWaiting' not in re.sub(r'//.*', '', install), 'install senza skipWaiting')
 ok("e.data === 'salta'" in sw and 'self.skipWaiting()' in sw, "skipWaiting solo sul messaggio 'salta'")
 ok("e.data === 'versione?'" in sw and "e.ports[0].postMessage(APP + '+' + CACHE.slice(4))" in sw, 'il worker risponde con versione dell’app e build (B1, R21 U-170)')
-ok('imc-lib' in install and "waitUntil(caches.open(CACHE).then(c => c.addAll(FILE.map(f => new Request(f, { cache: 'reload' })))))" in install
+# audit n. 16 (19/12): il waitUntil critico raccoglie la precache della versione e gli statici (imc-statici), mai pdf.js
+ok('imc-lib' in install and "caches.open(CACHE).then(c => c.addAll(FILE.map(f => new Request(f, { cache: 'reload' }))))" in install.split('waitUntil(')[1].split(chr(10))[0]
    and 'imc-lib' not in install.split('waitUntil(')[1].split(chr(10))[0], 'pdf.js fuori dal waitUntil critico; precache con cache reload (v0.57)')
 
 FINTI = """(opz) => {
@@ -94,7 +95,7 @@ with sync_playwright() as p:
     # --- service worker vero su 127.0.0.1: installa e prende il controllo anche con la CDN di pdf.js irraggiungibile ---
     r = pg.evaluate("""async () => { const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
       for (let i = 0; i < 50 && !navigator.serviceWorker.controller; i++) await new Promise(r => setTimeout(r, 100));
-      const nomi = await caches.keys(); const c = nomi.find(n => n.startsWith('imc-') && n !== 'imc-lib' && n !== 'imc-pdf'); const app = c ? !!(await (await caches.open(c)).match('app.js')) : false;
+      const nomi = await caches.keys(); const c = nomi.find(n => /^imc-[a-z0-9]{8,}$/.test(n));   // la cache della versione (non imc-lib, imc-pdf, imc-statici, imc-studio) const app = c ? !!(await (await caches.open(c)).match('app.js')) : false;
       return { attivo: !!reg.active, ctrl: !!navigator.serviceWorker.controller, c, app }; }""")
     ok(r['attivo'] and r['ctrl'] and r['app'], 'SW installato e attivo senza pdf.js (%s)' % r)
 
