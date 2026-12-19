@@ -286,28 +286,30 @@ const SessioneQuiz = (() => {
         const media = h('span.tenue.piccolo.qz-media');
         const avvisati = new Set();
         function aggiornaTempo() {
-            const s = ctx.leggi();
+            const s = ctx.leggi(), corre = !!r.limite && !s.finito && !s.consegnato;
+            Schermo.tieni('sim:' + r.id, corre);
             if (!s.P.length || account() !== proprietario)
                 return;
             const secondi = Math.max(0, Math.ceil(((r.limite || Date.now()) - (r.limite ? Date.now() : r.inizio)) / 1000));
             tempo.textContent = r.timerChiuso ? 'Mostra tempo' : (r.limite ? 'Resta ' : '') + Math.floor(secondi / 60) + ':' + String(secondi % 60).padStart(2, '0');
             tempo.setAttribute('aria-expanded', String(!r.timerChiuso));
-            if (r.limite && !s.finito && !s.consegnato)
-                for (const k of [10, 1]) {
+            if (corre)
+                for (const k of [10, 1])
                     if (secondi < k * 60 && r.limite - r.inizio > k * 60000 && !avvisati.has(k)) {
                         avvisati.add(k);
                         avviso(k === 1 ? 'Manca 1 minuto' : 'Mancano 10 minuti');
                     }
-                }
-            if (r.limite && !secondi && !s.finito && !s.consegnato) {
+            if (corre && !secondi) {
                 avviso('Tempo scaduto: consegna automatica. Le non risposte contano come errate.');
                 ctx.consegna();
             }
         }
-        const tick = window.setInterval(() => { if (!root?.isConnected)
+        const tick = window.setInterval(() => { if (root?.isConnected)
+            aggiornaTempo();
+        else {
             clearInterval(tick);
-        else
-            aggiornaTempo(); }, 1000);
+            Schermo.tieni('sim:' + r.id, false);
+        } }, 1000);
         function disegna() {
             const p = root?.querySelector('.qz-domanda'), x = corrente();
             if (!p || !x)

@@ -109,9 +109,27 @@ const QuizPiano = (() => {
                                 inizio();
                             } }) }];
                     return rr.map(([, e, s, g]) => lungo(voce('▶ ' + r.titolo + e, s, g), m, r.titolo));
-                }))] : []), h('div.tenue.piccolo', null, 'Crea nuove domande'), h('div.gruppo', null, c.libro || (!au && !libriDi(mat).length) ? null : voce('Automatica', au ? pagine(au) : libriDi(mat).some(l => (l.indice || []).length) ? 'Cerco «' + c.t + '» nell’indice dei tuoi libri' : 'Scegli le pagine del libro: il resto lo faccio io', au ? () => conferma(au) : libriDi(mat).some(l => (l.indice || []).length) ? () => indice(c.t) : () => manuale()), voce('Dall’indice del libro', 'Scegli il capitolo: le pagine le trovo io', () => indice()), voce('Scelgo io le pagine', 'Un libro della Biblioteca, da pagina a pagina', () => manuale()), voce('Aggiungi PDF', 'Da Drive o dal dispositivo, anche più file', aggiungi), p ? voce('Quiz già pronti su Drive', 'File «… quiz» fatti fuori dall’app', vai(() => ImportaDrive.apri())) : null), stato);
+                }))] : []), h('div.tenue.piccolo', null, 'Crea nuove domande'), h('div.gruppo', null, c.libro || (!au && !libriDi(mat).length) ? null : voce('Automatica', au ? pagine(au) : libriDi(mat).some(l => (l.indice || []).length) ? 'Cerco «' + c.t + '» nell’indice dei tuoi libri' : 'Scegli le pagine del libro: il resto lo faccio io', au ? () => conferma(au) : libriDi(mat).some(l => (l.indice || []).length) ? () => indice(c.t) : () => manuale()), voce('Dall’indice del libro', 'Scegli il capitolo: le pagine le trovo io', () => indice()), voce('Scelgo io le pagine', 'Un libro della Biblioteca, da pagina a pagina', () => manuale()), voce('Aggiungi PDF', 'Da Drive o dal dispositivo, anche più file', aggiungi), p ? voce('Da un appunto', 'Il testo di un tuo appunto, quiz legato a questa voce', () => appunti()) : null), stato);
             if (fatti.length && (!navigator.webdriver || window.__aiutiAuto))
                 setTimeout(() => conAiuti(() => Aiuti.uno('lungoquizvoce'), true), 700);
+        }
+        function appunti() {
+            const corto = (t) => { const x = t.replace(/^[\s#>*-]+/gm, '').replace(/\s+/g, ' ').trim(); return x.length > 60 ? x.slice(0, 59) + '…' : x; };
+            const aps = Appunti.tutti().filter(a => (a.testo || '').trim());
+            if (!aps.length) {
+                stato.textContent = 'Nessun appunto con del testo: scrivilo in Appunti, poi torna qui.';
+                return;
+            }
+            const k = v?.k, ord = [...aps.filter(a => k && a.sub === k), ...aps.filter(a => !k || a.sub !== k)].slice(0, 40);
+            svuota(corpo);
+            stato.textContent = '';
+            corpo.append(indietro(), h('div.gruppo', null, ord.map(a => voce(a.titolo || 'Appunto senza titolo', (k && a.sub === k ? 'Di questa voce · ' : '') + corto(a.testo), vai(() => {
+                const b = base();
+                if (IA.unaChiave && !Dominio.senzaAI())
+                    CreaQuiz.daTesto({ ...b, materia: b.materia || 'Generale', argomento: a.titolo || c.t, testoIncollato: a.testo });
+                else
+                    CreaQuiz.leggero({ ...b, titolo: a.titolo || c.t, appunto: a.id });
+            })))), stato);
         }
         function indice(argomento = '') {
             const ls = libriDi(mat).filter(l => (l.indice || []).length);
