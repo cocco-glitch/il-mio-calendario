@@ -8,3 +8,4 @@
 - 23:13Z **decisione** · (a) R1 senza riga NOVITA: è un bug fix di una scritta di stato, non una funzione nuova; la voce lungoleggi era già aggiornata in B1. Da confermare
 - 23:13Z **decisione** · (b) adattapiano (07-adattapiano.ts:150, ...v0) non ricalcola giorniFinale se si sposta la data d'esame: resta quello salvato alla creazione. Lasciato così per non toccare piani esistenti
 - 23:13Z **domanda** · ricalcolare giorniFinale in adattapiano solo quando cambia la data d'esame? (cambio di 3 righe + 1 test, voce futura)
+- 23:13Z **fatto** · nota: riga A della bacheca RUOLI su Drive caricata alle 23:11Z (1Rubp3W29uCMJY23X7DkvEKs19aJxT1bV, vecchia rinominata «vecchio 19-12 w») prima di leggere la regola del diario delle 23:09Z; da ora niente Drive
