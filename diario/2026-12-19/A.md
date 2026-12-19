@@ -10,3 +10,4 @@
 - 23:13Z **domanda** · ricalcolare giorniFinale in adattapiano solo quando cambia la data d'esame? (cambio di 3 righe + 1 test, voce futura)
 - 23:13Z **fatto** · nota: riga A della bacheca RUOLI su Drive caricata alle 23:11Z (1Rubp3W29uCMJY23X7DkvEKs19aJxT1bV, vecchia rinominata «vecchio 19-12 w») prima di leggere la regola del diario delle 23:09Z; da ora niente Drive
 - 23:13Z **fatto** · B2+R1 pronti per il merge: 3 commit su claude/fervent-rubin-eg8l0r (cbd7d29, 1b31738, 61f3194); nessuna voce nuova fino al merge (§2.3)
+- 23:14Z **stato** · B ha riletto 61f3194 senza difetti (suite 207/207, scout_b1/b2 OK); in attesa del merge di B2+R1 al mattino, B4 non iniziato, fermo
