@@ -29,7 +29,8 @@ ok(len(percorsi) >= 4, 'trovati i percorsi «Altro › …» nel JS spedito (%d:
 ok(not vaghi, 'nessun «Collega Google Drive da Altro.» senza dire dove (%s)' % vaghi)
 
 SEZ = {'Aspetto': 'aspetto', 'Studio e AI': 'studio', 'Calendario e notifiche': 'calendario', 'Dati e backup': 'dati'}
-TITOLI = """() => [...document.querySelectorAll('main section.card > h2, main details > summary')].map(x => x.textContent.trim())"""
+# 19/12: il pilota delle Impostazioni (sempre attivo) mette il titolo nella riga della piega con un sottotitolo (<small>): conta il titolo
+TITOLI = """() => [...document.querySelectorAll('main section.card > h2, main details > summary')].map(x => ((x.matches('summary') && x.querySelector(':scope > span')?.firstChild?.textContent) || x.textContent).trim())"""
 
 with sync_playwright() as p:
     b = p.chromium.launch()
