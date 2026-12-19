@@ -74,12 +74,12 @@ const Aiuti = (() => {
     { id: 'altreopzioni', dove: [], sel: '.centro-altre > summary, .cq-quantita > summary', testo: 'Le opzioni usate meno spesso sono piegate qui, con i valori di sempre. Tocca la riga per aprirle.' },
     // 06/12 (⭐ tasti multifunzione): un «Tieni premuto per…» per ogni tasto nuovo con il tocco prolungato
     { id: 'lungoevento', dove: ['cal'], sel: 'button.voce-lista.ha-lungo', testo: 'Tieni premuto un impegno per modificarlo, duplicarlo o eliminarlo.' },
-    { id: 'lungotask', dove: ['task', 'cal'], sel: '.voce-lista.task .voce-corpo.ha-lungo', testo: 'Tieni premuto per completare, rimandare a domani, modificare o eliminare.' },
+    { id: 'lungotask', dove: ['task', 'cal'], sel: '.voce-lista.task .voce-corpo.ha-lungo', testo: 'Tieni premuto per completare, rimandare a domani, modificare o eliminare. Con molti promemoria ne vedi 50 per gruppo: «Mostra altri» in fondo aggiunge i successivi.' },
     { id: 'lungopiu', dove: ['cal', 'task', 'appunti'], sel: '.fab.ha-lungo', testo: 'Tieni premuto + per scegliere subito cosa creare: evento, promemoria, appunto o mappa.' },
     { id: 'lungomese', dove: ['cal'], sel: '.mese-cella.ha-lungo', testo: 'Tieni premuto un giorno per aprirlo, vedere l’agenda da lì o aggiungere un evento o un promemoria.' },
     { id: 'lungoindice', dove: ['biblioteca'], sel: '.bib-arg.ha-lungo', testo: 'Tieni premuto un argomento dell’indice per aprirlo nel lettore, farci un quiz o correggerne la pagina.' },
     { id: 'lungolibro', dove: ['biblioteca'], sel: '.bib-apri.ha-lungo', testo: 'Tieni premuto un libro per leggerlo, aprirne l’indice, selezionarlo, metterlo tra i preferiti, prepararlo per Claude o metterlo nel cestino. «Seleziona» accanto al numero dei libri mostra le caselle.' },
-    { id: 'lungoappunto', dove: ['appunti'], sel: '.voce-lista.ha-lungo, .nota-tessera.ha-lungo', testo: 'Tieni premuto un appunto per aprirlo in Copri e ricorda, in vista Cornell o per ripassarne le carte.' },
+    { id: 'lungoappunto', dove: ['appunti'], sel: '.voce-lista.ha-lungo, .nota-tessera.ha-lungo', testo: 'Tieni premuto un appunto per aprirlo in Copri e ricorda, in vista Cornell o per ripassarne le carte. Con molti appunti ne vedi 50 per gruppo: «Mostra altri» in fondo aggiunge i successivi.' },
     { id: 'lungoquiz', dove: ['studio'], sel: '.qc-riga .ha-lungo', testo: 'Tieni premuto un quiz creato, o tocca ⋯ accanto, per esportarlo, rinominarlo o eliminarlo.' },
     { id: 'lungoquizvoce', dove: [], sel: '.qp .voce-lista.ha-lungo', testo: 'Tieni premuto un quiz pronto per scegliere come farlo (per livello, nuove o sbagliate, tutto), esportarlo o eliminarlo.' },
     { id: 'lungoschedaquiz', dove: ['studio'], sel: '.scheda-quiz.ha-lungo', testo: 'Tieni premuto «Inizia il quiz», o tocca ⋯ accanto, per farlo nell’app o com’è su Drive, o con domande AI.' },
@@ -149,6 +149,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-19', 'Appunti e Promemoria con centinaia di voci si aprono subito: le prime 50 per gruppo, poi «Mostra altri». Stesso pulsante nelle carte di un mazzo, negli Errori e nelle domande di Cerca.', ['lungoappunto', 'lungotask']],
     ['2026-12-19', 'Calendario › Settimana e Giorno: nella fascia in alto gli impegni «tutto il giorno» vengono prima degli step del piano, così un esame o un viaggio non resta nascosto nel «+N».', ['lungoevento']],
     ['2026-12-19', 'Oggi › «Adesso»: il riassunto della sessione consigliata sta su una riga (per intero nella sessione) e «Inizia» è più basso, così Oggi resta in una schermata.', ['adesso']],
     ['2026-12-19', 'Un solo aspetto in tutta l’app: tolta la scelta «Nuovo aspetto» da Quiz › Strumenti › Lettura. In Centro e Genera quiz le opzioni rare restano piegate in «Altre opzioni» e «Quantità».', ['quizstrumenti', 'altreopzioni']],
@@ -160,7 +161,6 @@ const Aiuti = (() => {
     ['2026-12-19', 'Crea piano: se con le altre materie lo studio impegnativo supera la soglia, l’avviso «Piano creato» lo dice; «Vedi l’avviso» porta alle scelte.', ['carico']],
     ['2026-12-19', 'Nel menu di un appunto, «Quiz da questo appunto»: se l’appunto è legato a una voce del piano, il quiz finisce tra i quiz di quella voce.', ['step']],
     ['2026-12-19', 'Nei giorni con troppo studio impegnativo (somma delle materie) Oggi lo dice sotto il riepilogo; «Tieni così» nel piano lo nasconde.', ['carico']],
-    ['2026-12-19', 'Quiz di una voce del piano: nuovo «Da un appunto»; «Quiz già pronti su Drive» ora sta solo in Crea › Quiz.', ['step']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

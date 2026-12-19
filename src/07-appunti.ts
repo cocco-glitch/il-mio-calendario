@@ -561,8 +561,8 @@ function vistaAppunti(): HTMLElement {
       mappe.length ? griglia ? h('section.note-cartella', null, h('h2.gruppo-titolo.fuori', null, 'Mappe · ' + mappe.length), h('div.note-griglia', null, mappe.map(voceMappa)))
         : h('section.card', null, h('h2.card-titolo', null, 'Mappe · ' + mappe.length), mappe.map(voceMappa)) : null,
       ...Array.from(gruppi.entries()).map(([g, l]) => griglia
-        ? h('section.note-cartella', null, h('h2.gruppo-titolo.fuori', null, g + ' · ' + l.length), h('div.note-griglia', null, l.sort((x, y) => y.updatedAt - x.updatedAt).map(voce)))
-        : h('section.card', null, h('h2.card-titolo', null, g + ' · ' + l.length), l.map(voce)))]
+        ? h('section.note-cartella', null, h('h2.gruppo-titolo.fuori', null, g + ' · ' + l.length), aBlocchi(l.sort((x, y) => y.updatedAt - x.updatedAt), voce, { chiave: 'ap-' + g, firma: q, dentro: h('div.note-griglia') }))
+        : h('section.card', null, h('h2.card-titolo', null, g + ' · ' + l.length), aBlocchi(l, voce, { chiave: 'ap-' + g, firma: q })))]   // P1-9: a blocchi da 50
       : h('section.card', null, q ? vuoto('Prova con altre parole o togli il filtro.', 'Nessun appunto trovato') : vuoto('Scrivi il primo appunto, a testo o a mano, oppure disegna una mappa.', 'Ancora nessun appunto')));
 }
 

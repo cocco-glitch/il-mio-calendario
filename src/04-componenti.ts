@@ -316,6 +316,32 @@ function eliminaConAnnulla(ids: string[], testo: string, dopoRipristino?: () => 
   } }]);
 }
 
+/** P1-9 (audit 17/12): l'unico «Mostra altri» delle liste lunghe (Appunti, Promemoria, carte del mazzo, Errori, domande in Cerca).
+ *  Disegna le prime `primo` voci; il pulsante aggiunge in coda le `passo` successive senza ridisegnare la schermata e porta il
+ *  fuoco sulla prima nuova. Quante se ne vedono resta tra un ridisegno e l'altro (`chiave`) finché non cambia `firma` (filtro,
+ *  ricerca, mazzo). Con `dentro` le voci vanno in quel contenitore (una griglia) e il pulsante sotto; senza, voci e pulsante
+ *  sono fratelli. */
+const blocchiVisti = new Map<string, { firma: string; n: number }>();
+function aBlocchi<T>(voci: T[], voce: (v: T) => Node, o: { chiave: string; firma?: string; primo?: number; passo?: number; altre?: boolean; dentro?: HTMLElement }): Node[] {
+  const primo = o.primo || 50, passo = o.passo || primo, firma = o.firma || '', v = blocchiVisti.get(o.chiave);
+  let n = Math.min(voci.length, v && v.firma === firma ? Math.max(primo, v.n) : primo);
+  blocchiVisti.set(o.chiave, { firma, n });
+  const prime = voci.slice(0, n).map(voce);
+  if (o.dentro) o.dentro.append(...prime);
+  const testo = () => 'Mostra ' + (o.altre ? 'altre ' : 'altri ') + Math.min(passo, voci.length - n) + ' di ' + (voci.length - n);
+  const btn = h('button.btn.neutro.mostra-altri', { type: 'button', onclick: () => {
+    const nuove = voci.slice(n, n + passo).map(voce);
+    n += nuove.length; blocchiVisti.set(o.chiave, { firma, n });
+    if (o.dentro) o.dentro.append(...nuove); else btn.before(...nuove);
+    const p = nuove[0] as HTMLElement | undefined, sel = 'button, a[href], input, [tabindex]:not([tabindex="-1"])';
+    const f = p && p.matches ? (p.matches(sel) ? p : p.querySelector<HTMLElement>(sel)) : null;   // una riga-promemoria è un div
+    if (n < voci.length) btn.textContent = testo(); else btn.remove();
+    if (f) f.focus({ preventScroll: true });
+  } }, n < voci.length ? testo() : '');
+  const resto = n < voci.length ? [btn] : [];
+  return o.dentro ? [o.dentro, ...resto] : [...prime, ...resto];
+}
+
 /** Riga di modulo con etichetta. */
 function riga(etichetta: string, ...campo: Figlio[]): HTMLElement {
   const r = h('label.riga', null, h('span.riga-eti', null, etichetta), h('span.riga-campo', null, campo));
