@@ -395,10 +395,12 @@ function tastiMenu(menu: HTMLElement, chiudi: (fuoco?: boolean) => void): void {
 /** P1-9 (audit 17/12, 19/12): lista lunga a blocchi. Si costruiscono le prime `passo` voci in ordine, anche attraverso i gruppi;
  *  un gruppo nasce quando arriva la sua prima voce. «Mostra altri» aggiunge il blocco sul posto (niente ridisegno) e porta il fuoco
  *  sulla prima voce nuova. Quante voci sono aperte resta per `nome` finché la firma (filtro, ricerca, vista) non cambia e non si
- *  rientra nella scheda (come l'Agenda). `sezione()` dà [sezione, contenitore delle voci]. */
+ *  rientra nella scheda (come l'Agenda). `sezione()` dà [sezione, contenitore delle voci]. Opzioni: `passo` (blocco, 50), `primo`
+ *  (primo blocco, = passo), `femm` («Mostra altre» per domande e carte). Allineamento 19/12: anche Errori, mazzo aperto e Cerca. */
 type GruppoBlocchi<T> = { voci: T[]; sezione: () => [HTMLElement, HTMLElement] };
 const BLOCCHI = new Map<string, [string, number]>();
-function aBlocchi<T>(nome: string, firma: string, gruppi: GruppoBlocchi<T>[], voce: (x: T) => HTMLElement, passo = 50): HTMLElement[] {
+function aBlocchi<T>(nome: string, firma: string, gruppi: GruppoBlocchi<T>[], voce: (x: T) => HTMLElement, o: { passo?: number; primo?: number; femm?: boolean } = {}): HTMLElement[] {
+  const passo = o.passo || 50;
   const piatte: [number, T][] = []; gruppi.forEach((g, i) => { for (const x of g.voci) piatte.push([i, x]); });
   const rientro = (document.querySelector('main') as HTMLElement | null)?.dataset.scheda !== UI.scheda, prima = BLOCCHI.get(nome);
   const out: HTMLElement[] = [], dentro = new Map<number, HTMLElement>();
@@ -412,10 +414,11 @@ function aBlocchi<T>(nome: string, firma: string, gruppi: GruppoBlocchi<T>[], vo
       const el = voce(x); c.append(el); primo ??= el;
     }
     const resto = piatte.length - fatte;
-    if (resto) altro.textContent = 'Mostra altri ' + Math.min(passo, resto) + ' di ' + resto; else altro.remove();
+    if (resto) altro.textContent = (o.femm ? 'Mostra altre ' : 'Mostra altri ') + Math.min(passo, resto) + ' di ' + resto; else altro.remove();
     return primo;
   }
-  mostra(!rientro && prima && prima[0] === firma ? Math.max(passo, prima[1]) : passo);
+  const primo = o.primo || passo;
+  mostra(!rientro && prima && prima[0] === firma ? Math.max(primo, prima[1]) : primo);
   BLOCCHI.set(nome, [firma, fatte]);
   if (fatte < piatte.length) out.push(altro);
   return out;
