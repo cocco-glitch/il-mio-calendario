@@ -40,10 +40,11 @@ with sync_playwright() as p:
         # textContent, non innerText: .voce-lista ha content-visibility:auto e prima del primo layout innerText salta le voci
         # (fallimento intermittente: «Concetti · 1 | Domande · 1» senza le voci, presenti nel DOM)
         TESTO = '() => [...document.querySelectorAll("[data-cerca-studio], [data-cerca-domande]")].flatMap(e => [...e.querySelectorAll("h2, .voce-titolo, .voce-sotto")].map(x => x.textContent.trim())).join("\\n")'
-        try: pg.wait_for_function('(a) => (' + TESTO + ')().includes(a)', arg=atteso, timeout=5000)
+        # 19/12: si aspettano tutte le parti attese (concetti e domande arrivano da due fonti, in momenti diversi)
+        try: pg.wait_for_function('(aa) => aa.every(a => (' + TESTO + ')().includes(a))', arg=atteso if isinstance(atteso, list) else [atteso], timeout=5000)
         except Exception: pass
         return pg.evaluate(TESTO)
-    t = cerca('ossidazione', 'ossidazione del ferro')
+    t = cerca('ossidazione', ['ossidazione del ferro', 'Concetti · 1'])
     ok('Concetti · 1' in t and 'Ossidazione' in t, 'A177: trovato il concetto (%s)' % t.replace('\n', ' | '))
     ok('Domande · ' in t and 'ossidazione del ferro' in t, 'A177: trovata la domanda (U-030: sezione di ArchivioCerca, anche la banca)')
     ok(len(chunk) == 1, 'preparazione.js scaricato una sola volta')
