@@ -141,8 +141,8 @@ with sync_playwright() as pw:
     pg.wait_for_selector('.lz-livelli button', timeout=10000)
     pg.locator('.lz-livelli button', has_text='Semplice').click()
     pg.wait_for_selector('.lz-testo p', timeout=8000)
-    # 19/12: solo dentro il dialogo aperto: di sera «Chiudi la giornata» di Oggi, dietro il visore, veniva prima nel DOM (rosso dopo le 19)
-    pg.locator('dialog[open]').last.locator('.dialogo-chiudi, .visore-chiudi, button:has-text("Chiudi")').first.click()
+    # 19/12: solo dentro il visore aperto. Dalle 19 Oggi mostra «Chiudi la giornata», che viene prima nel DOM e sta sotto il visore.
+    pg.locator('dialog.visore[open]').last.locator('.dialogo-chiudi, .visore-chiudi, button:has-text("Chiudi")').first.click()
     pg.evaluate("() => { Lezione.apri('lz-stat', [2, 3], { titolo: 'Solo il teorema', concetti: ['central limit theorem'] }); }")
     pg.wait_for_function("() => document.querySelectorAll('.lz-livelli button[aria-pressed=\"true\"]').length === 1 && !!document.querySelector('.lz-testo p')", timeout=10000)
     ok(pg.locator('.lz-livelli button[aria-pressed="true"]').inner_text().strip() == 'Semplice', 'lezione nuova della stessa materia: parte dal livello scelto l\'ultima volta')

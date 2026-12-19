@@ -3,7 +3,7 @@ in Oggi, menu dell'esame) apre la simulazione nell'app con le domande locali, se
 una seconda scelta nello stesso foglio. Prima questi ingressi aprivano solo l'elenco di Drive (serveGoogle).
 """
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url, classico
+from comune import servi, chiudi_rete, ruolo_url
 
 srv, BASE = servi()
 err = []
@@ -18,7 +18,7 @@ def chiudi_fogli(pg):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = classico(b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome'))
+    ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
     chiudi_rete(ctx, forza=True)
     # 19/12 (allineamento 145.3): Wake Lock finto, per contare lo schermo acceso della simulazione in app
     ctx.add_init_script("window.SVEGLIA = { attive: 0 }; Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { SVEGLIA.attive++; let f = false; return { get released() { return f; }, addEventListener() {}, release: async () => { if (!f) { f = true; SVEGLIA.attive--; } } }; } } });")

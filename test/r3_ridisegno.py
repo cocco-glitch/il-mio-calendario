@@ -6,7 +6,7 @@
    nessun ridisegno mentre si scrive (lo stesso campo resta nella pagina), ridisegno dopo la pausa con testo e fuoco al loro posto."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, classico
+from comune import servi
 
 srv, _ = servi(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist'))
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
@@ -25,7 +25,7 @@ def due_invii(pg, sel, leggi, nome):
        '%s: due Invio = due record giusti, campo vuoto e col fuoco (%s, %s)' % (nome, titoli, stato))
 
 with sync_playwright() as p:
-    b = p.chromium.launch(); pg = classico(b.new_context(viewport={'width': 360, 'height': 800})).new_page()
+    b = p.chromium.launch(); pg = b.new_context(viewport={'width': 360, 'height': 800}).new_page()
     errori = []; pg.on('pageerror', lambda e: errori.append(str(e)))
     pg.clock.install(time='2026-11-12T10:00:00+01:00')
     pg.goto(URL); pg.wait_for_selector('.tabbar')

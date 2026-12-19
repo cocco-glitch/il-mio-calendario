@@ -2,7 +2,7 @@
 import json, os, subprocess, sys, time, glob
 from playwright.sync_api import sync_playwright
 
-from comune import servi, chiudi_rete, ruolo_url, classico   # U-121 (R15): porta scelta dal sistema (prima 8765 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
+from comune import servi, chiudi_rete, ruolo_url   # U-121(R15): porta scelta dal sistema (prima 8765 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1
 srv, BASE = servi()
 errori, chiamate = [], []
 def groq(route):
@@ -12,7 +12,7 @@ def groq(route):
     route.fulfill(status=200, body=json.dumps({'choices': [{'message': {'content': 'Spiegazione AI di prova'}}]}), headers={'content-type': 'application/json', 'access-control-allow-origin': '*'})
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch(); pg = classico(b.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844})).new_page(); chiudi_rete(pg.context)
+        b = p.chromium.launch(); pg = b.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}).new_page(); chiudi_rete(pg.context)
         pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")   # Blocco 3: correzione immediata nel percorso Allenamento; certezza scelta prima della risposta.
         pg.on('pageerror', lambda e: errori.append(str(e)))
         pg.route('https://api.groq.com/**', groq)
@@ -46,7 +46,9 @@ try:
         pg.click('[data-ai=breve]'); pg.wait_for_timeout(300)
         assert len(chiamate) == 2 and 'salvata' in pg.inner_text('.qz-ai'), (len(chiamate), pg.inner_text('.qz-ai'))
         # spiegazione dalle fonti con citazione
-        pg.click('[data-az=fonti]'); assert pg.locator('.qz-box blockquote').count() >= 1
+        # 19/12 (K-21, unica forma): dopo un errore la spiegazione dalle fonti è già aperta; il tocco servirebbe solo a chiuderla
+        if not pg.locator('[data-az=fonti].on').count(): pg.click('[data-az=fonti]')
+        assert pg.locator('.qz-box blockquote').count() >= 1
         # rispondo bene a tutte le altre
         for k in range(1, 18):
             pg.click('[data-az=avanti]')

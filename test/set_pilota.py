@@ -1,9 +1,9 @@
-"""D5.7 pilota delle Impostazioni: spento = Altro com'era; acceso = in Studio e AI «Tipo di materia» e «Spiegazioni AI» piegati
+"""D5.7 pilota delle Impostazioni (dal 19/12 unica forma): in Studio e AI «Tipo di materia» e «Spiegazioni AI» piegati
 (si aprono col titolo), in Calendario ogni categoria è una riga che apre un foglio con nome, colore, visibilità ed Elimina
 (stessi campi di prima). Nessuna schermata di Altro mostra più di 7 impostazioni; Aspetto e Dati restano com'erano."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico
+from comune import servi, ruolo_url
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -16,7 +16,7 @@ CAMPI = "() => [...document.querySelectorAll('main input:not([type=hidden]), mai
 CAT = "n => Stato.tutti('categoria').find(c => c.nome === n)"
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT'))
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT')
     pg = ctx.new_page()
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
@@ -24,14 +24,7 @@ with sync_playwright() as p:
     url = ruolo_url(url, 'owner')  # K-12: proprietario locale esplicito (senza ?ruolo=owner la prova locale gira come utente qualunque)
     pronto = "() => typeof Stato !== 'undefined' && !!document.querySelector('.tabbar')"
     pg.goto(url); pg.wait_for_function(pronto)
-    pg.evaluate(VAI, 'studio'); pg.wait_for_timeout(600)
-    ok(pg.locator('.set-piega').count() == 0 and pg.locator('main .gruppo-titolo', has_text='Tipo di materia').is_visible(), 'spento: Studio e AI resta com\'era')
-    pg.evaluate(VAI, 'calendario'); pg.wait_for_timeout(400)
-    ncat = pg.evaluate("Stato.tutti('categoria').length")
-    ok(pg.locator('.cat-riga').count() == ncat and pg.locator('.cat-voce').count() == 0, 'spento: categorie con i campi in vista (%d)' % ncat)
-
-    pg.evaluate("localStorage.setItem('imc-quiz-preferenze', JSON.stringify({ pilota: true }))")
-    pg.goto(url); pg.wait_for_function(pronto); pg.wait_for_timeout(300)
+    ncat = pg.evaluate("Stato.tutti('categoria').length")   # 19/12: niente più aspetto classico, il pilota è l'unica forma
     pg.evaluate(VAI, 'studio'); pg.wait_for_selector('.set-piega'); pg.wait_for_timeout(200)
     piegati = [s.split('\n')[0].strip() for s in pg.locator('.set-piega > summary').all_inner_texts()]
     ok(piegati == ['Tipo di materia', 'Spiegazioni AI'] and not any(pg.locator('.set-piega').evaluate_all('l => l.map(d => d.open)')), 'Studio e AI: il raro è piegato (%s)' % piegati)

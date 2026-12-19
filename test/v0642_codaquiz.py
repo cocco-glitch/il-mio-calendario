@@ -1,7 +1,7 @@
 # Test v0.64.2–0.64.4: coda persistente, runner sequenziale, qualità e innesto.
 import os, re, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, classico
+from comune import servi
 from mock_cervello import MOCK_CERVELLO   # 04/12 B3: la coda genera con il cervello (5 opzioni, revisore cieco)
 
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
@@ -22,11 +22,11 @@ def carica(pg):
     pg.evaluate('caricaStrumentiQuiz()')
 
 with sync_playwright() as p:
-    ctx = classico(p.chromium.launch().new_context(viewport={'width': 375, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome'))
+    ctx = p.chromium.launch().new_context(viewport={'width': 375, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome')
     ctx.add_init_script(MOCK_CERVELLO)
     a = ctx.new_page(); a.on('pageerror', lambda e: err.append('pageerror A: ' + str(e))); carica(a)
     a.evaluate('CodaQuiz.svuotaTutto()')
-    a.evaluate('CodaQuizUI.apri()')
+    a.evaluate('CodaQuizUI.apri()'); a.evaluate("document.querySelectorAll('.cq-quantita').forEach(d => d.open = true)")   # 19/12: quantità piegata (unica forma)
     ok(a.locator('textarea[aria-label="Testo da cui generare il quiz"]').count() == 1
        and a.get_by_role('button', name='Genera nella coda').count() == 1
        and a.locator('input[aria-label="Uno o più PDF testuali da cui generare il quiz"][multiple]').count() == 1,
@@ -277,7 +277,7 @@ with sync_playwright() as p:
       await giro(); for (let g = 0; g < 3; g++) { await CodaQuiz.rigeneraCoda(acc, l.id); await giro(); }
       return l.id;
     }""")
-    a.evaluate('CodaQuizUI.apri()')
+    a.evaluate('CodaQuizUI.apri()'); a.evaluate("document.querySelectorAll('.cq-quantita').forEach(d => d.open = true)")   # 19/12: quantità piegata (unica forma)
     blocco = a.locator('section.card[data-coda-id="%s"] [data-coda-rivedere]' % giri)
     blocco.wait_for()
     riga = blocco.locator('p').first.inner_text()
@@ -346,7 +346,7 @@ with sync_playwright() as p:
       return [r.esito, r.lavoro.risultati.length, l.id];
     }""")
     ok(prova[:2] == ['completato', 1], 'quiz pronto per la prova immediata (%s)' % prova)
-    a.evaluate('CodaQuizUI.apri()')
+    a.evaluate('CodaQuizUI.apri()'); a.evaluate("document.querySelectorAll('.cq-quantita').forEach(d => d.open = true)")   # 19/12: quantità piegata (unica forma)
     scheda_prova = a.locator('section.card[data-coda-id="%s"]' % prova[2])
     bottone_prova = scheda_prova.get_by_role('button', name='Prova 1 domanda pronta')
     rapporto_ui = scheda_prova.locator('summary').filter(has_text='Dettagli qualità · 1 pronte')

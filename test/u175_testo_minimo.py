@@ -30,11 +30,9 @@ LARGO = "() => document.documentElement.scrollWidth - innerWidth"
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for pilota in (False, True):
+    for pilota in (False,):   # 19/12: una sola forma (il pilota è sempre attivo), basta un giro
         pg = b.new_page(viewport={'width': 360, 'height': 800}); pg.on('pageerror', lambda e: js.append(str(e)))
         pg.goto(URL); pg.wait_for_selector('.tabbar')
-        if pilota:
-            pg.evaluate("localStorage.setItem('imc-quiz-preferenze', JSON.stringify({ pilota: true }))"); pg.reload(); pg.wait_for_selector('.tabbar')
         nome = 'pilota' if pilota else 'normale'
         for scheda, vista in [('oggi', None), ('cal', 'mese'), ('cal', 'settimana'), ('cal', 'giorno'), ('cal', 'agenda'), ('studio', None), ('appunti', None), ('altro', None)]:
             pg.evaluate("([s, v]) => vai(s, v || undefined)", [scheda, vista])

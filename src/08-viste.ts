@@ -668,10 +668,6 @@ const PAROLE_ALTRO: Record<string, string> = {
   dati: 'drive google sincronizza sincronizzazione backup esporta importa dati account scollega problemi tecnici registro versione salvataggio memoria',
 };
 
-const PREF_Q = 'imc-quiz-preferenze';
-// D3 parte 2: il nuovo aspetto è il predefinito. 19/12 (Fase 1 punto 6): tolto l'interruttore «Nuovo aspetto» da Aspetto;
-// la preferenza resta solo per i test dell'aspetto classico (classico() in test/comune.py), finché i rami vecchi non si tolgono
-const pilotaOn = () => !/"pilota":false/.test(localStorage.getItem(PREF_Q) || '');
 
 // ---------- Impostazioni: aspetto ----------
 type SalvaImp = (mod: Partial<Impostazioni>) => void;

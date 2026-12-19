@@ -8,7 +8,7 @@ B) Piano: voce senza schede (Chi 4.2): il tocco apre il menu (prima tocco morto)
 C) Calendario › Agenda, oggi (dal 19/12 le righe di studio non sono più in Oggi): ⋯ e tocco prolungato uguali, niente «Inizia a studiare»/«Quiz» in fila. D) Agenda: nessun «Quiz» in fila."""
 import os, sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url, classico
+from comune import servi, chiudi_rete, ruolo_url
 
 srv, BASE = servi()
 err = []
@@ -36,7 +36,7 @@ def lungo(pg, el):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'))
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
     chiudi_rete(ctx, forza=True)
     pg = ctx.new_page(); errori = []
     pg.on('pageerror', lambda e: errori.append(str(e)))

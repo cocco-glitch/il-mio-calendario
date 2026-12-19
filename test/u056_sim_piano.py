@@ -8,7 +8,7 @@ B) Ogni voce avviabile del piano (SIM, VERIFICA, REV-, ~FIN~ con 📝/🔍) ha �
 C) Controllo: nel Calendario › Agenda (dove la riga di studio vive dal 19/12, Oggi a 3 elementi) la stessa voce apre lo stesso foglio."""
 import os, sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url, classico
+from comune import servi, chiudi_rete, ruolo_url
 
 srv, BASE = servi()
 err = []
@@ -29,7 +29,7 @@ def chiudi(pg):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'))
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
     chiudi_rete(ctx, forza=True)
     pg = ctx.new_page(); errori = []
     pg.on('pageerror', lambda e: errori.append(str(e)))

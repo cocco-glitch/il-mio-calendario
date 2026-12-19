@@ -1,9 +1,9 @@
-"""D5.4 pilota degli Appunti: spento = com'era; acceso = barra del testo a 5 pulsanti (✨ Domande con l'AI e 🎙 Lezione audio nel menu ▾,
+"""D5.4 pilota degli Appunti (dal 19/12 unica forma): barra del testo a 5 pulsanti (✨ Domande con l'AI e 🎙 Lezione audio nel menu ▾,
 stessi pulsanti di prima toccati dal menu). La barra della penna a gruppi (cerchio dei colori, penna toccata di nuovo) è passata
-nella barra vera (F, 09/12): qui si controlla che sia la stessa con e senza interruttore. Testo dell'appunto invariato."""
+nella barra vera (F, 09/12): qui si controlla che il pilota non la rimaneggi. Testo dell'appunto invariato."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, classico
+from comune import servi
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -18,17 +18,17 @@ APRI = """() => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').f
 VIS = "[...document.querySelectorAll('.appunto-barra > button')].filter(b => b.offsetParent).length"
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block'))
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block')
     pg = ctx.new_page()
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
     url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
     pg.goto(url); pg.wait_for_function("() => typeof Appunti !== 'undefined' && !!document.querySelector('main')")
     pg.evaluate(APRI); pg.wait_for_selector('.appunto-barra'); pg.wait_for_timeout(300)
-    ok(pg.evaluate(VIS) == 5, 'senza interruttore la barra del testo è già a 5 pulsanti (11/12: ✨ e 🎙 nella ▾ per tutti) (%d)' % pg.evaluate(VIS))
+    ok(pg.evaluate(VIS) == 5, 'la barra del testo è a 5 pulsanti (11/12: ✨ e 🎙 nella ▾ per tutti) (%d)' % pg.evaluate(VIS))
     pg.locator('.appunto-modo button').nth(1).click(); pg.wait_for_selector('.mano-barra')
-    ok(pg.locator('.mano-barra .mano-gruppo').count() == 2 and pg.locator('.mano-barra .mp-gruppo').count() == 0, 'senza interruttore la barra della penna è quella a gruppi (F)')
-    pg.evaluate("localStorage.setItem('imc-quiz-preferenze', JSON.stringify({ pilota: true })); const i = imp(); i.modoAppunti = 'testo'; Stato.salva(i, true)")
+    ok(pg.locator('.mano-barra .mano-gruppo').count() == 2 and pg.locator('.mano-barra .mp-gruppo').count() == 0, 'la barra della penna è quella a gruppi (F)')
+    pg.evaluate("const i = imp(); i.modoAppunti = 'testo'; Stato.salva(i, true)")
     pg.goto(url); pg.wait_for_function("() => typeof OggiPilota !== 'undefined'")
     pg.evaluate(APRI); pg.wait_for_selector('.appunto-barra.mp'); pg.wait_for_timeout(200)
     eti = pg.evaluate("[...document.querySelectorAll('.appunto-barra > button')].filter(b => b.offsetParent).map(b => b.getAttribute('aria-label') || b.title)")

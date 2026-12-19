@@ -71,15 +71,12 @@ def voce_penna(pg, testo):
     pg.locator('.tendina-menu button', has_text=testo).first.click()
 
 
-CLASSICO = "() => { try { if (!localStorage.getItem('imc-quiz-preferenze')) localStorage.setItem('imc-quiz-preferenze', '{\"pilota\":false}'); } catch (e) {} }"
+def apri_pieghe(pg):
+    """19/12: il pilota di Progressi è sempre attivo e piega gli approfondimenti (.pr-piega). Si aspetta che abbia decorato
+    la pagina (piega presente) e le si apre tutte, così i test leggono il testo come prima."""
+    pg.wait_for_selector('.pr-piega', state='attached')
+    pg.evaluate("document.querySelectorAll('.pr-piega').forEach(d => d.open = true)")
 
-
-def classico(ctx):
-    """D3 parte 2 (09/12): i piloti («Nuovo aspetto») sono accesi di predefinito. Un test che prova l'aspetto classico lo
-    dichiara con classico(ctx), subito dopo new_context: la preferenza diventa «spento» solo se il test non l'ha già scritta,
-    quindi un interruttore acceso più avanti nel test (o da una sua init script) vale ancora."""
-    ctx.add_init_script('(' + CLASSICO + ')()')
-    return ctx
 
 def scegli_materia(pg, dentro, nome):
     """U-035 M (11/12): i selettori delle materie partono da «Scegli la materia…» (prima la prima, in silenzio).

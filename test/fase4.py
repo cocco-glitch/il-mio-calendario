@@ -1,7 +1,7 @@
 # Test Fase 4: aggiunta rapida, .ics, specchio Google Calendar, aspetto e barra (preset tolti il 19/12).
 import re, os, sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico, MASCOTTE_SPENTA
+from comune import servi, ruolo_url, MASCOTTE_SPENTA
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
@@ -37,7 +37,6 @@ window.fetch = async (url, opz = {}) => {
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='it-IT', timezone_id='Europe/Rome', color_scheme='dark')
-    classico(ctx)   # D3 parte 2: prova l'aspetto classico (piloti accesi di predefinito)
     ctx.route('**/accounts.google.com/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='//'))
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.add_init_script(MASCOTTE_SPENTA)   # 15/12: il campo di Oggi c'è con la mascotte spenta

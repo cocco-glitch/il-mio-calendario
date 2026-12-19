@@ -1,4 +1,4 @@
-// D4 (03/12/2026) pilota di Oggi e della navigazione, nato in direzione B «Vivace» (ritirata il 13/12/2026: aspetto dai token di A). Dietro lo stesso interruttore del quiz, «Nuovo aspetto (prova)».
+// D4 (03/12/2026) pilota di Oggi e della navigazione, nato in direzione B «Vivace» (ritirata il 13/12/2026: aspetto dai token di A). Sempre attivo dal 19/12 (tolto l'aspetto classico).
 // Solo UI: posizione del «‹ indietro», sezioni di Studio e caricamento dei piloti delle altre schede. Dal 19/12 Oggi non passa più di qui.
 const OggiPilota = (() => {
   // 19/12 (Oggi a 3 elementi): riepilogo, righello e riquadri piegati di Oggi non stanno più qui: Oggi si disegna una volta sola (vistaOggi).
@@ -10,9 +10,9 @@ const OggiPilota = (() => {
       ascolta = false;
       // D5.1: ripasso delle Flashcard (visore aperto sul body) → pilota delle carte, caricato al primo ripasso
       // D5.4: appunto aperto (visore) → pilota degli Appunti
-      const pilotaDi = (n: Node) => { const q = pilotaOn() && (n as Element).querySelector;
-        if (q && (n as Element).querySelector('.carte-area')) void caricaChunk('carte-pilota.js', () => typeof CartePilota < 'u').then(() => CartePilota.aggancia(n as HTMLElement));
-        else if (q && (n as Element).querySelector('.appunto-titolo')) void caricaChunk('appunti-pilota.js', () => typeof AppuntiPilota < 'u').then(() => AppuntiPilota.aggancia(n as HTMLElement)); };
+      const pilotaDi = (n: Node) => { const q = n instanceof Element;
+        if (q && (n as Element).querySelector('.carte-area')) void caricaChunk('carte-pilota.js', () => typeof CartePilota < 'u').then(() => CartePilota.aggancia(n as HTMLElement), () => undefined);
+        else if (q && (n as Element).querySelector('.appunto-titolo')) void caricaChunk('appunti-pilota.js', () => typeof AppuntiPilota < 'u').then(() => AppuntiPilota.aggancia(n as HTMLElement), () => undefined); };
       new MutationObserver(r => r.forEach(m => m.addedNodes.forEach(pilotaDi))).observe(document.body, { childList: true });
       // v0.82.1: un ripasso o un appunto aperto mentre questo modulo arrivava era già nel body, e l'osservatore non lo vedeva più
       [...document.body.children].forEach(pilotaDi);
@@ -36,11 +36,11 @@ const OggiPilota = (() => {
       posizione(main);
       if (UI.scheda === 'studio') sezioni(main);
       // D5.2: Calendario e Piano → pilota di Piani e Calendario, caricato alla prima visita
-      if (UI.scheda === 'cal' || UI.scheda === 'studio' && vistaStudioBase() === 'piano') void caricaChunk('cal-pilota.js', () => typeof CalPilota < 'u').then(() => CalPilota.disegna(main));
+      if (UI.scheda === 'cal' || UI.scheda === 'studio' && vistaStudioBase() === 'piano') void caricaChunk('cal-pilota.js', () => typeof CalPilota < 'u').then(() => CalPilota.disegna(main), () => undefined);
       // D5.6: Studio › Statistiche → pilota dei Progressi
-      if (UI.scheda === 'studio' && vistaStudioBase() === 'statistiche') void caricaChunk('prog-pilota.js', () => typeof ProgPilota < 'u').then(() => ProgPilota.disegna(main));
+      if (UI.scheda === 'studio' && vistaStudioBase() === 'statistiche') void caricaChunk('prog-pilota.js', () => typeof ProgPilota < 'u').then(() => ProgPilota.disegna(main), () => undefined);
       // D5.7: Altro › Studio e AI, Calendario → pilota delle Impostazioni
-      if (UI.scheda === 'altro' && /^(studio|calendario)$/.test(UI.altroSez || '')) void caricaChunk('set-pilota.js', () => typeof SetPilota < 'u').then(() => SetPilota.disegna(main));
+      if (UI.scheda === 'altro' && /^(studio|calendario)$/.test(UI.altroSez || '')) void caricaChunk('set-pilota.js', () => typeof SetPilota < 'u').then(() => SetPilota.disegna(main), () => undefined);
     },
   };
 })();
