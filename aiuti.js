@@ -29,12 +29,12 @@ const Aiuti = (() => {
         { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
         { id: 'manobarra', dove: [], sel: '.mano-barra > .tendina-btn', testo: 'Barra su una riga: ritocca penna, evidenziatore o gomma per tipo e spessore, il cerchio per i colori. ⋯: Foglio, Inserisci e Dito. ▴ lascia solo lo strumento attivo con annulla e ripeti.' },
         { id: 'manopenna', dove: [], sel: '.mano-attrezzi [aria-label^="Penna"]', testo: 'Tieni premuto la penna: il dito scrive o scorre, tipo e spessore. Anche in fondo al ⋯.' },
-        { id: 'persgruppi', dove: ['altro'], sel: '.pers-gruppo > summary', testo: 'Personalizza è diviso in gruppi: tocca un titolo per aprirlo. Resta aperto mentre cambi le impostazioni.' },
+        { id: 'aspetto', dove: ['altro'], sel: '.apre', testo: 'Aspetto ha 7 righe. Colore accento, Suoni e voce e Sezioni nella barra aprono un foglio con le scelte; la riga mostra quella in uso.' },
         { id: 'setpiega', dove: [], sel: '.set-piega > summary', testo: 'Le impostazioni che si cambiano di rado sono chiuse qui: tocca il titolo per aprirle.' },
         { id: 'setcat', dove: [], sel: '.cat-voce', testo: 'Tocca per rinominare, colorare, nascondere o eliminare una categoria.' },
         { id: 'barra', dove: ['oggi'], sel: '.tabbar button[aria-current="page"]', testo: 'Tieni premuta una sezione della barra per aprire le sue scorciatoie.' },
         { id: 'claude-legge', dove: ['oggi'], sel: 'input.rapido', testo: 'Scrivi un promemoria o un evento come lo diresti. Con Claude lo legge lui; se la lettura veloce capisce un altro giorno o ora, scegli tu. Senza rete vale la lettura veloce.' },
-        { id: 'modoesame', dove: ['oggi'], sel: '.oggi-modo .btn-testo', testo: '«Spegni» toglie la Modalità esame: tornano le carte nuove anche negli ultimi 3 giorni. La riaccendi da Altro › Aspetto.' },
+        { id: 'modoesame', dove: ['oggi'], sel: '.oggi-modo .btn-testo', testo: '«Spegni» toglie la Modalità esame: tornano le carte nuove anche negli ultimi 3 giorni. La riaccendi da Altro › Studio e AI.' },
         { id: 'ripianifica', dove: ['studio'], sel: '.ripianifica', testo: 'Ripianifica sposta gli step rimasti indietro nei prossimi giorni liberi del piano.' },
         { id: 'ritorno', dove: ['studio'], sel: '.testata .indietro', testo: 'In alto a sinistra trovi sempre dove sei e la strada per tornare. Funziona anche il tasto Indietro del telefono.' },
         { id: 'step', dove: ['studio'], sel: '.studio-altro', testo: 'In Altro trovi i tuoi quiz, il Centro di creazione e «+ Nuovo corso». Gli argomenti dei corsi e gli esami sono in Progressi, gli errori in Ripassa › Da rifare, il syllabus nella Preparazione del piano.' },
@@ -138,6 +138,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-19', 'Aspetto ha 7 righe: tema, colore, testo, suoni e voce, animazioni, vista iniziale, barra. Tolti preset, carattere, densità, angoli, vetro e sfondo. Modalità esame: in Studio e AI.', ['aspetto', 'modoesame']],
         ['2026-12-19', 'Studio ha tre viste: Ripassa (flashcard e schede da rifare), Piano e Progressi (esami e simulazioni, numeri, argomenti di ogni materia). Il syllabus è nella Preparazione del piano.', ['studiotre', 'progpiega', 'step']],
         ['2026-12-19', 'Oggi ha tre parti: le tessere in alto, «Adesso» e l’Agenda di oggi con impegni e promemoria insieme. Tempo di studio è in Studio › Progressi.', ['oggipiega', 'agendaoggi', 'adesso']],
         ['2026-12-19', 'Crea piano: se con le altre materie lo studio impegnativo supera la soglia, l’avviso «Piano creato» lo dice; «Vedi l’avviso» porta alle scelte.', ['carico']],
@@ -149,7 +150,6 @@ const Aiuti = (() => {
         ['2026-12-18', 'Piano: ogni lezione da 20 minuti in su chiude con 4 minuti di richiamo a libro chiuso (⋯ › Richiamo), dentro i suoi minuti; poi confronti con i concetti chiave.', ['richiamo-lezione']],
         ['2026-12-18', 'Tolto il modulo «Crea un quiz»: da mappa, pagine con Wind o oltre 15 domande il quiz parte diretto; dal piano da libro, indice, pagine o PDF; in Crea › Quiz la mappa dice se è revisionata.', ['step']],
         ['2026-12-18', 'Wind ora compare solo nel libro aperto, nel quiz e nella lezione; in Oggi torna il campo per scrivere al volo.', ['mascotte']],
-        ['2026-12-18', 'Studio › Altro: «Strumenti avanzati» diventa «Centro di creazione (avanzato)» e apre subito il Centro; tolto il doppione «Genera quiz in app» (la coda parte da «Prepara la giornata» e dal piano).', ['step']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {

@@ -68,15 +68,15 @@ const Suoni = (() => {
         }
         catch (_) { }
     }
-    function foglioVolumi(salva) {
+    function foglioVoce(salva, ...testa) {
         const i = imp();
         const cursore = (etichetta, valore, cambia, prova) => riga(etichetta, h('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(valore), 'aria-label': 'Volume: ' + etichetta,
             onchange: (e) => { cambia(+e.target.value); prova(); } }), h('button.btn.neutro.piccolo', { type: 'button', 'aria-label': 'Prova: ' + etichetta, onclick: prova }, 'Prova'));
         const volumi = (g, n) => salva({ volumi: { ...(imp().volumi || {}), [g]: n } });
         foglio({
-            titolo: 'Volume e prova',
-            corpo: h('div', null, cursore('Tocco', typeof i.volumeTap === 'number' ? i.volumeTap : 0.35, n => salva({ volumeTap: n }), () => Tocco.clic(1)), cursore('Pannelli', volume('nav'), n => volumi('nav', n), () => suona('nav', true)), cursore('Quiz', volume('quiz'), n => volumi('quiz', n), () => { suona('giusta', true); setTimeout(() => suona('sbagliata', true), 420); }), cursore('Fine quiz', volume('traguardi'), n => volumi('traguardi', n), () => suona('traguardo', true)), h('p.tenue.piccolo', null, 'Volume a zero spegne solo quel tipo. Per spegnere tutto usa «Suoni» nella scheda.')),
+            titolo: 'Suoni e voce', allaChiusura: () => disegna(),
+            corpo: h('div', null, ...testa, h('div.gruppo-titolo', null, 'Volume'), cursore('Tocco', typeof i.volumeTap === 'number' ? i.volumeTap : 0.35, n => salva({ volumeTap: n }), () => Tocco.clic(1)), cursore('Pannelli', volume('nav'), n => volumi('nav', n), () => suona('nav', true)), cursore('Quiz', volume('quiz'), n => volumi('quiz', n), () => { suona('giusta', true); setTimeout(() => suona('sbagliata', true), 420); }), cursore('Fine quiz', volume('traguardi'), n => volumi('traguardi', n), () => suona('traguardo', true)), h('p.tenue.piccolo', null, 'Volume a zero spegne solo quel tipo. Su iPhone il suono parte al primo tocco.')),
         });
     }
-    return { suona, foglioVolumi };
+    return { suona, foglioVoce };
 })();
