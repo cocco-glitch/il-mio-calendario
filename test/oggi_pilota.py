@@ -1,8 +1,8 @@
 """19/12 (Fase 1 della critica, punto 1, scelte dell'utente): Oggi a 3 elementi fissi, disegnati una volta sola da vistaOggi.
 Riepilogo (tessere esame / ripassi / step + righello), «Adesso» (l'unico pulsante pieno; dentro quiz da riprendere, mattino e
 fine giornata) e Agenda di oggi (impegni e promemoria in un solo elenco per ora, col campo «Chiedi o aggiungi»). Tolti i riquadri
-piegati del pilota, la loro personalizzazione in Aspetto e il secondo campo dei promemoria. Restano da D4: interruttore «Nuovo
-aspetto» (non cambia più Oggi), ritorno con il tasto Indietro, righello sotto le tessere.
+piegati del pilota, la loro personalizzazione in Aspetto e il secondo campo dei promemoria. Restano da D4: ritorno con il tasto
+Indietro, righello sotto le tessere (l'interruttore «Nuovo aspetto» è tolto del tutto il 19/12 sera).
 Cricchetti della misura a 360×780 (profilo: piano con 3 voci, esame, 1 impegno oggi e 1 domani, 3 promemoria di cui 1 scaduto):
 prima 8 blocchi, 26 controlli, 899 px con 3 voci; ora 4 blocchi, ≤ 16 controlli, ≤ 880 px con 4 voci e la riga di domani.
 19/12 sera (Oggi senza scorrere, scelte dell'utente): ≤ 719 px = l'area che scorre a 360×780 (61 px di testata, la barra copre 66 px
@@ -117,7 +117,7 @@ with sync_playwright() as p:
     pg.evaluate("Studio.inRitardo = __ir")
     # «Nuovo aspetto» non cambia più Oggi
     pg.evaluate("""localStorage.setItem('imc-quiz-preferenze', '{"pilota":false}'); vai('oggi')""")
-    ok(pg.evaluate(MISURA)['blocchi'][1:] == ['og-riepilogo', 'card adesso', 'card agenda-oggi'], 'Nuovo aspetto spento: Oggi resta a 3 elementi')
+    ok(pg.evaluate(MISURA)['blocchi'][1:] == ['og-riepilogo', 'card adesso', 'card agenda-oggi'], 'preferenza vecchia «pilota: false» ignorata: Oggi resta a 3 elementi')
     pg.evaluate("localStorage.removeItem('imc-quiz-preferenze')")
     # Aspetto: niente più «Riquadri di Oggi»
     pg.evaluate("UI.altroSez = 'aspetto'; vai('altro')")

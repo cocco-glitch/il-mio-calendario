@@ -5,7 +5,7 @@
   senza orario), solo le novità, pausa dai social («PAUSA STUDIO» senza avviso), guida a Comandi."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico
+from comune import servi, ruolo_url
 
 RADICE = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(RADICE)
@@ -34,7 +34,7 @@ def eventi(ics, tutti=False):   # solo il piano di prova (il piano classico pred
 with sync_playwright() as p:
     br = p.chromium.launch()
     for nome, moto in (('movimento', 'no-preference'), ('ridotto', 'reduce')):
-        ctx = classico(br.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', reduced_motion=moto))
+        ctx = br.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', reduced_motion=moto)
         pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
         pg.clock.install(time='2026-11-12T10:00:00+01:00'); pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano()")
         pg.evaluate("() => { window.__tele = 0; new MutationObserver(m => m.forEach(x => x.addedNodes.forEach(n => { if (n.classList && n.classList.contains('festa')) window.__tele++; }))).observe(document.body, { childList: true, subtree: true }); }")

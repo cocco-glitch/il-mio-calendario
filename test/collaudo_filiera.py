@@ -5,7 +5,7 @@
 # 0 chiamate AI. pdf.js arriva da cdnjs; se la CDN non è raggiungibile (container) PDFJS_DIR indica una copia locale di pdfjs-dist 3.11.174/build.
 import os, re, json, http.server, threading, functools, zlib
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico, azione_piano
+from comune import servi, ruolo_url, azione_piano, apri_pieghe
 
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
@@ -83,7 +83,7 @@ def pagina(ctx, quando):
 
 with sync_playwright() as p:
     br = p.chromium.launch()
-    ctx = classico(br.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, locale='it-IT', timezone_id='Europe/Rome'))
+    ctx = br.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, locale='it-IT', timezone_id='Europe/Rome')
     prepara(ctx)
 
     # ---------- 1. libro mai visto ----------
@@ -225,8 +225,8 @@ with sync_playwright() as p:
     print('— 5. Statistiche › Padronanza per concetto')
     pg = pagina(ctx, '2026-11-13T18:00:00+01:00')
     pg.evaluate("UI.studioVista = 'statistiche'; vai('studio')"); pg.wait_for_function("document.body.innerText.includes('Padronanza per concetto')", timeout=8000)
-    pg.wait_for_timeout(800)
-    sez = pg.evaluate("(() => { const h = [...document.querySelectorAll('h2, h3')].find(x => /Padronanza per concetto/.test(x.textContent)); const s = h && h.closest('section'); return s ? s.innerText : ''; })()")
+    pg.wait_for_timeout(800); apri_pieghe(pg)   # 19/12: Progressi piega gli approfondimenti; la sezione è .pad-sezione (il titolo sta nella riga della piega)
+    sez = pg.evaluate("(() => { const s = document.querySelector('.pad-sezione'); return s ? s.innerText : ''; })()")
     print('        ' + sez.replace('\n', ' | ')[:260])
     ok(re.search(r'\d+ di \d+', sez) is not None and 'Rifai' in sez or 'Inizia' in sez, 'vista: «N di M» e un\'azione')
     pg.close()
@@ -297,7 +297,7 @@ with sync_playwright() as p:
 
     # ---------- 7. dati popolati, offline con i due chunk ----------
     print('— 7. Offline: service worker e chunk in cache')
-    c2 = classico(br.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, locale='it-IT', timezone_id='Europe/Rome', service_workers='allow')); prepara(c2)
+    c2 = br.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, locale='it-IT', timezone_id='Europe/Rome', service_workers='allow'); prepara(c2)
     pg = c2.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     print('        service worker: ' + str(pg.evaluate("'serviceWorker' in navigator ? navigator.serviceWorker.getRegistration().then(r => r ? (r.active ? 'attivo' : 'in installazione') : 'non registrato') : 'non supportato'")))

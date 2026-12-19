@@ -4,7 +4,7 @@
 # U-043 (07/12): l'OCR è servito dall'app (public/lib/tesseract-5.1.1); i file manomessi si simulano intercettando quei percorsi.
 import os, re, json, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi as servi_comune, ruolo_url, classico
+from comune import servi as servi_comune, ruolo_url
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.join(QUI, '..')
 DIST = os.environ.get('IMC_TEST_DIST', os.path.join(RADICE, 'dist'))
@@ -35,7 +35,7 @@ MANOMESSO = "window.__manomesso = 1; window.Tesseract = { createWorker: async ()
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome'))
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
     rete = {'ntfy': [], 'google': [], 'cdn': [], 'altre': []}
     file_ocr = {'tesseract.min.js': 'manomesso', 'worker.min.js': 'manomesso'}
     def instrada(r):
@@ -105,8 +105,9 @@ with sync_playwright() as p:
 
     # ---------- U-041: Strict Privacy ----------
     ok(pg.evaluate("IA.PROVIDER_FREE_QUOTAS.gemini.trainsOnFreeTier === true"), 'U-041: Gemini (piano gratuito) è marcato come fornitore che addestra sui dati')
-    pg.evaluate("UI.altroSez = 'studio'; vai('altro')"); pg.wait_for_function("[...document.querySelectorAll('main section.card h2')].some(h => /Spiegazioni AI/.test(h.textContent))")
-    pg.evaluate("() => { const s = [...document.querySelectorAll('main section.card')].find(c => /Spiegazioni AI/.test((c.querySelector('h2') || {}).textContent || '')); if (s) { s.id = 'sez-ai'; s.querySelectorAll('details').forEach(d => d.open = true); } }")
+    # 19/12: il pilota delle Impostazioni (sempre attivo) piega la scheda #sez-ai in «Spiegazioni AI»: si aspetta la piega e si apre tutto
+    pg.evaluate("UI.altroSez = 'studio'; vai('altro')"); pg.wait_for_selector('.set-piega #sez-ai', state='attached')
+    pg.evaluate("() => { const s = document.querySelector('#sez-ai'); s.closest('details').open = true; s.querySelectorAll('details').forEach(d => d.open = true); }")
     spunta = pg.locator('#sez-ai label', has_text='Strict Privacy')
     ok(spunta.count() == 1, 'U-041: la casella «Strict Privacy» compare in Altro › Spiegazioni AI')
     if spunta.count():

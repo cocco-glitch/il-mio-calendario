@@ -1,4 +1,4 @@
-// D5.2 (03/12/2026) pilota di Piani e Calendario, nato in direzione B «Vivace» (ritirata il 13/12/2026: aspetto dai token di A). Dietro «Nuovo aspetto (prova)», agganciato da oggi-pilota.js.
+// D5.2 (03/12/2026) pilota di Piani e Calendario, nato in direzione B «Vivace» (ritirata il 13/12/2026: aspetto dai token di A). Sempre attivo dal 19/12, agganciato da oggi-pilota.js.
 // Solo UI, dopo il disegno. Nel Piano: Studia · Quiz · Sposta di ogni step vanno in un menu ⋯ (regola ⭐: a 360 px schiacciavano il titolo);
 // il menu clicca i pulsanti originali, nascosti ma presenti, quindi nessuna azione è riscritta. Per giorno il conto «fatti/totali».
 // Nel Calendario la griglia entra dal lato verso cui si va. Mai dati, spostamenti, spunte o eventi.

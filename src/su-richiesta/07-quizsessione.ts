@@ -301,7 +301,7 @@ const SessioneQuiz = (() => {
     const riprova = bottone('Riprova salvataggio', () => salva());
     // A169/A171/A172/A173: preferenze di lettura del dispositivo, mai sincronizzate né legate alla padronanza.
     type Pref = PrefQuiz;
-    const leggiPref = (): Pref => { let p = {}; try { p = JSON.parse(localStorage.getItem('imc-quiz-preferenze') || '{}'); } catch (_) { /* predefinite */ } return { testo: 0, senzaStat: false, calmo: false, vibra: true, pilota: true, ...p }; };   // D3 parte 2: pilota predefinito
+    const leggiPref = (): Pref => { let p = {}; try { p = JSON.parse(localStorage.getItem('imc-quiz-preferenze') || '{}'); } catch (_) { /* predefinite */ } return { testo: 0, senzaStat: false, calmo: false, vibra: true, ...p }; };
     let pref = leggiPref(), risposte = -1;
     const applica = () => { if (!root) return; for (const k of [1, 2]) root.classList.toggle('qz-testo-' + k, pref.testo === k);
       root.classList.toggle('qz-senza-stat', pref.senzaStat); root.classList.toggle('qz-calmo', pref.calmo); };
@@ -324,8 +324,8 @@ const SessioneQuiz = (() => {
     function aggiorna(): void {
       const s = ctx.leggi();
       const fatte = s.P.filter(risposta).length; applica();
-      // D3: il pilota decora dopo il disegno (la promessa arriva a disegno finito, anche sul risultato)
-      if (pref.pilota && root) caricaChunk('quiz-pilota.js', () => typeof QuizPilota < 'u').then(() => QuizPilota.disegna(root, ctx.leggi()));
+      // D3: il pilota decora dopo il disegno (la promessa arriva a disegno finito, anche sul risultato). 19/12: sempre, niente più aspetto classico
+      if (root) caricaChunk('quiz-pilota.js', () => typeof QuizPilota < 'u').then(() => QuizPilota.disegna(root, ctx.leggi()), () => undefined);
       if (risposte >= 0 && fatte > risposte && pref.vibra && !s.finito) try { navigator.vibrate?.(12); } catch (_) { /* non supportata */ }
       // 11/12 notte, variante L blocco 3: dopo una risposta il fumetto su «Perché ho sbagliato»; Aiuti.uno salta se il tasto non c'è (risposta giusta) o se è già visto
       if (risposte >= 0 && fatte > risposte) aiuto('perche');

@@ -1,13 +1,13 @@
 """D3 pilota del quiz: interruttore in Lettura, serie sicura, «+N giorni», etichetta di memoria, fonti aperte sull'errore, traguardi. Solo UI."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico
+from comune import servi, ruolo_url
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block'))
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block')
     pg = ctx.new_page()
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
@@ -19,14 +19,13 @@ with sync_playwright() as p:
       await QuizApp.apri(t.pk,t.m,t.micro,t.s,()=>[q('pil-1','Prima domanda?'),q('pil-2','Seconda domanda?'),q('pil-3','Terza domanda?')],{occh:'Quiz',titolo:'Pilota'});
     }''')
     pg.wait_for_selector('.qz-opz-b')
-    assert pg.locator('.qz-memoria, .qz-pilota').count() == 0, 'senza interruttore il quiz resta com\'era'
     if pg.locator('.qz-cert').count() == 0:   # redesign 15/12: il pulsante dice «Allenamento», non più «neuro»; conta il passo di certezza
         pg.click('[data-az="modo"]')
     pg.wait_for_selector('.qz-cert')
-    # Interruttore in Lettura (menu «Strumenti»)
+    # 19/12: niente più interruttore «Nuovo aspetto» in Lettura: il pilota è l'unica forma
     pg.get_by_role('button', name='Strumenti', exact=True).click()
     pg.get_by_role('button', name='Lettura', exact=True).click()
-    pg.get_by_label('Nuovo aspetto').check()
+    assert pg.get_by_label('Nuovo aspetto').count() == 0, 'Lettura senza l\'interruttore «Nuovo aspetto»'
     pg.get_by_role('button', name='Chiudi pannello').click()
     pg.click('.qz-cert [data-cert="3"]')
     pg.wait_for_selector('.qz-carta.qz-pilota .qz-memoria')
@@ -57,7 +56,6 @@ with sync_playwright() as p:
     assert 'Serie sicura migliore' in tr and 'Padronanze' in tr, tr
     assert pg.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'nessuno scorrimento orizzontale a 360 px'
     assert pg.locator('.qz-traguardo').evaluate_all('els => els.every(e => e.scrollWidth <= e.clientWidth + 1)'), 'traguardi senza testo tagliato'
-    assert pg.evaluate("JSON.parse(localStorage.getItem('imc-quiz-preferenze')).pilota") is True, 'preferenza solo del dispositivo'
     assert not errors, errors
     b.close()
 print('TUTTO OK')

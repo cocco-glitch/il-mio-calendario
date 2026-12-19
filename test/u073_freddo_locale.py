@@ -4,7 +4,7 @@ Solo se la scheda esiste solo come quiz HTML su Drive si passa dal quiz di Drive
 I2: finita la prova, la voce «Prova a freddo» della sessione aperta si spunta da sola.
 """
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url, classico
+from comune import servi, chiudi_rete, ruolo_url
 
 srv, BASE = servi()
 err = []
@@ -28,7 +28,7 @@ FINTA = """async () => {
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = classico(b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome'))
+    ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
     chiudi_rete(ctx, forza=True)
     pg = ctx.new_page(); pg.set_default_timeout(8000); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))

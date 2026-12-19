@@ -1306,7 +1306,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 @media (prefers-reduced-motion: reduce) { .btn[aria-busy="true"]::after { animation: none; } }
 :root[data-animazioni="no"] .btn[aria-busy="true"]::after { animation: none; }
 
-/* D4 (03/12/2026) pilota di Oggi (oggi-pilota.js, dietro «Nuovo aspetto (prova)»): riepilogo in 3 tessere e riquadri piegati sotto «Adesso» */
+/* D4 (03/12/2026) pilota di Oggi (oggi-pilota.js, sempre attivo dal 19/12): riepilogo in 3 tessere e riquadri piegati sotto «Adesso» */
 .og-riepilogo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 0; }   /* 19/12: tra i blocchi di Oggi solo il gap di 12 px */
 .og-riepilogo > .righello { grid-column: 1 / -1; order: 1; margin-top: 2px; }   /* R13 A: righello del piano sotto le tessere */
 .og-riepilogo > .oggi-modo, .og-riepilogo > .pai-carico { grid-column: 1 / -1; order: 2; margin: 0; }   /* 19/12: righe di stato a tutta larghezza, sotto tessere e righello */
@@ -1333,7 +1333,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .inizia-3 { background: var(--sup); border-radius: max(var(--raggio), 18px); padding: 16px; }   /* D5.8 U10: la prima schermata dell'ospite è una carta come le altre */
 .inizia-3 .primo-passo strong { color: var(--accento-testo); }
 
-/* D5.1 (03/12/2026) pilota delle Flashcard (carte-pilota.js, dietro «Nuovo aspetto (prova)»): barra che si accende, carta che entra,
+/* D5.1 (03/12/2026) pilota delle Flashcard (carte-pilota.js, sempre attivo dal 19/12): barra che si accende, carta che entra,
    premio «+N giorni», serie di carte ricordate e traguardi alla fine. Stessi colori e movimenti del quiz pilota (D3). */
 .cp-barra { display: block; height: 4px; width: 100%; background: var(--accento); transform-origin: 0 50%; transform: scaleX(var(--cpn, 0)); transition: transform var(--mv-medio) var(--curva); }   /* R13 A (13/12): avanza con transform, non con la larghezza (regola del movimento) */
 .cp-serie { padding: 2px 10px; border-radius: var(--r-l); background: var(--serie-bg); color: var(--serie-testo); font-weight: 600; font-variant-numeric: tabular-nums; animation: pillola var(--mv-medio) var(--curva-molla); }

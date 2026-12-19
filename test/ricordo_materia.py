@@ -10,7 +10,7 @@ D) il tocco su «a rischio» apre Studio › Ripassa. Nessun errore JavaScript, 
 Uso: PYTHONPATH=test python3 test/ricordo_materia.py   (stampa «TUTTO OK» se verde)"""
 from datetime import date
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url, classico
+from comune import servi, chiudi_rete, ruolo_url
 
 srv, BASE = servi()
 err = []
@@ -47,7 +47,7 @@ DATI = """() => {
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = classico(b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'))
+    ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
     chiudi_rete(ctx, forza=True)
     pg = ctx.new_page(); errori_js = []
     pg.on('pageerror', lambda e: errori_js.append(str(e)))

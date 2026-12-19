@@ -4,7 +4,7 @@
 # sul concetto debole che apre la mini-verifica; accessibilità e niente sforamento a 375 px.
 import os, re, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico
+from comune import servi, ruolo_url, apri_pieghe
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -17,7 +17,7 @@ def ok(c, m):
 
 SK = 'C-3.1.1-1'
 with sync_playwright() as p:
-    ctx = classico(p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 375, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome'))
+    ctx = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 375, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome')
     ctx.route(re.compile(r'https://(api\.groq\.com|generativelanguage\.googleapis\.com|api\.xkiro\.com|api\.cohere\.com|router\.requesty\.ai)/.*'),
               lambda r: (rete_ai.append(r.request.url), r.abort()))
     # 08/12 (run 47945866523): da proprietario i pacchetti del sito arrivano dopo l'avvio (Studio.caricaDalSito) e ognuno ridisegna;
@@ -34,6 +34,7 @@ with sync_playwright() as p:
     pg.evaluate("UI.studioVista = 'statistiche'; vai('studio')")
     # la sezione si riempie a richiesta (chunk del motore): si tocca la scheda solo a sezione completa
     pg.wait_for_function("() => { const s = document.querySelector('.pad-sezione'); return !!(s && s.querySelector('.pad-scheda') && !/Carico…/.test(s.textContent)); }", timeout=15000)
+    apri_pieghe(pg)   # 19/12: Progressi piega gli approfondimenti
     scheda = pg.locator('.pad-scheda').first
     # 08/12 (run 47945866523: aperta False dopo il clic): si segna la scheda cliccata e main, per distinguere ridisegno completo
     # (main nuovo), sezione riempita di nuovo (scheda cliccata sparita, main uguale) e clic che non apre (scheda cliccata chiusa)

@@ -1,8 +1,8 @@
-"""D5.2 pilota di Piani e Calendario: spento = com'era; acceso = Studia/Quiz/Sposta nel menu ⋯ di ogni step (stesse azioni),
+"""D5.2 pilota di Piani e Calendario (dal 19/12 unica forma): Studia/Quiz/Sposta nel menu ⋯ di ogni step (stesse azioni),
 conto «fatti/totali» per giorno, suono quando si spunta, griglia del calendario che entra dal lato verso cui si va."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, classico
+from comune import servi
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -20,18 +20,12 @@ PIANO = """() => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').
   UI.studioVista = 'piano'; UI.studioPiano = 'cl-prova'; UI.studioSub = null; vai('studio'); }"""
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block'))
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block')
     pg = ctx.new_page()
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
     url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
-    pg.goto(url); pg.wait_for_function("() => typeof Studio !== 'undefined' && !!document.querySelector('main')")
-    pg.evaluate(PIANO); pg.wait_for_selector('.agenda .voce-lista.task'); pg.wait_for_timeout(300)
     vis = lambda: pg.evaluate("[...document.querySelectorAll('.agenda .voce-lista.task > .btn-testo')].filter(b => b.offsetParent).length")
-    ok(pg.locator('.cl-conto').count() == 0 and vis() == 0 and pg.locator('.st-azioni').count() == 3, 'senza interruttore: niente conto, i 3 step hanno già il ⋯ (U-056) e nessun pulsante di testo (%d)' % vis())
-    pg.evaluate("vai('cal', 'mese', oggi())"); pg.wait_for_timeout(200)
-    ok(pg.locator('.cl-pilota').count() == 0, 'senza interruttore il Calendario resta com\'era')
-    pg.evaluate("localStorage.setItem('imc-quiz-preferenze', JSON.stringify({ pilota: true }))")
     pg.goto(url); pg.wait_for_function("() => typeof OggiPilota !== 'undefined'")
     pg.evaluate(PIANO); pg.wait_for_selector('.cl-piano .cl-conto')
     ok(vis() == 0 and pg.locator('.st-azioni').count() == 3, 'i 3 step hanno un solo menu ⋯ (U-056: nasce con la riga) e nessun pulsante di testo in vista')

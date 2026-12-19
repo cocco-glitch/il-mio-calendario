@@ -1,4 +1,4 @@
-// D5.4 (03/12/2026) pilota degli Appunti, nato in direzione B «Vivace» (ritirata il 13/12/2026: aspetto dai token di A), dietro «Nuovo aspetto (prova)». Caricato da oggi-pilota all'apertura di un appunto.
+// D5.4 (03/12/2026) pilota degli Appunti, nato in direzione B «Vivace» (ritirata il 13/12/2026: aspetto dai token di A). Sempre attivo dal 19/12. Caricato da oggi-pilota all'apertura di un appunto.
 // Solo UI, regola «menu + tutorial»: barra del testo da 7 a 5 pulsanti (✨ e 🎙 passano nel menu ▾; i pulsanti restano nascosti, li tocca
 // il menu e l'assistente vocale). La barra della penna a gruppi (cerchio dei colori, penna toccata di nuovo) è passata nella barra vera
 // (intervento F, 09/12): qui non si tocca più. Non cambia tratti, testo, salvataggi né preferenze.

@@ -1,4 +1,4 @@
-// D3 (03/12/2026) pilota del quiz, nato in direzione B «Vivace» (ritirata il 13/12/2026: aspetto dai token di A) con le luci di C. Dietro l'interruttore «Nuovo aspetto del quiz» (Lettura).
+// D3 (03/12/2026) pilota del quiz, nato in direzione B «Vivace» (ritirata il 13/12/2026: aspetto dai token di A) con le luci di C. Sempre attivo dal 19/12 (tolto l'interruttore di Lettura).
 // Solo UI: legge lo stato del quiz e lo decora dopo ogni disegno; mai logica di quiz, correzione, FSRS o salvataggio.
 // §5: niente punti né XP, solo la serie «sicuro e giusto» e i «+N giorni» del ripasso. In Esame (prima della consegna) nessun esito.
 const QuizPilota = (() => {
