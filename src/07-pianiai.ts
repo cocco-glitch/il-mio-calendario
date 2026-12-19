@@ -149,6 +149,11 @@ const PianiAI = (() => {
         h('button.chip', { type: 'button', onclick: () => adatta(A => A.modifica(p)) }, 'Ore e livello')));
     return el;
   }
+  /** 19/12 (allineamento a): la frase per l'avviso di «Piano creato» (dopo «Crea» si arriva su oggi e l'avviso del piano resta sopra lo schermo). */
+  function fraseCarico(): string | null {
+    const c = carico(), n = c.giorni.length; if (!c.max || tenuto(c)) return null;
+    return '⚠ studio impegnativo oltre ' + durata(c.soglia).trim() + ' in ' + n + (n === 1 ? ' giorno' : ' giorni') + ', sommando le materie';
+  }
   /** 19/12 (allineamento b): in Oggi, dentro «Studio di oggi», una riga solo se quel giorno è oltre soglia; «Tieni così» la nasconde anche qui. */
   function caricoGiorno(d: string): HTMLElement | null {
     const nb = (t: string) => t.trim().replace(/ /g, '\u00a0');   // la durata non va a capo a metà («3 h 50 min»)
@@ -209,5 +214,5 @@ const PianiAI = (() => {
       + (!v.length && g.nonTrovati.length ? '\nArgomenti senza voce nell’indice (da studiare a parte): ' + g.nonTrovati.join(' · ') : ''));
   }
 
-  return { apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera, titolo, migraTitoli };
+  return { apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera, titolo, migraTitoli };
 })();
