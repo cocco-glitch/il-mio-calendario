@@ -7,7 +7,7 @@ lo stesso interruttore. Il test rende ogni suono in un OfflineAudioContext al po
 - D: volume a zero o «Suoni: Spenti» = nessun nodo audio creato;
 - E: il foglio «Volume e prova» si apre da Altro › Aspetto e ogni «Prova» crea i nodi del suono nuovo nell'audio dell'app.
 La rete esterna è bloccata (l'app prova a caricare l'accesso Google)."""
-import os
+import os, re
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
@@ -61,9 +61,9 @@ with sync_playwright() as p:
     spento = pg.evaluate("""async () => { await caricaChunk('suoni.js', () => typeof Suoni !== 'undefined'); const i = imp(), s = i.suono, prima = Tocco.contesto; let chiesto = 0;
       Tocco.contesto = () => { chiesto++; return null; }; i.suono = 'no'; try { Tocco.suono('giusta'); Suoni.suona('traguardo'); } finally { i.suono = s; Tocco.contesto = prima; } return chiesto; }""")
     ok(spento == 0, 'D: con «Suoni: Spenti» nessun suono chiede l’audio (%d)' % spento)
-    # E: percorso reale Altro › Aspetto › «Volume e prova», prove dei tre tipi di suono
+    # E: percorso reale Altro › Aspetto › «Suoni e voce», prove dei tre tipi di suono
     pg.evaluate("document.querySelectorAll('.aiuto').forEach(x => x.remove()); UI.altroSez = 'aspetto'; vai('altro')")
-    pg.locator('button', has_text='Volume e prova').first.click()
+    pg.get_by_role('button', name=re.compile('^Suoni e voce: ')).click()   # 19/12: foglio «Suoni e voce» (prima «Volume e prova»)
     pg.wait_for_selector('text=Volume a zero spegne solo quel tipo')
     # nodi creati da ogni prova: [sorgenti di rumore, oscillatori] (Tocco = clic di 04-tocco.ts, fuori da questo cambio)
     pg.evaluate("""() => { const c = Tocco.contesto(); window.__n = [0, 0];

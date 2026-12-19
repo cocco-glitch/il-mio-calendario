@@ -4,7 +4,7 @@ Una sola velocità (`imc-voce-ritmo`, Ascolta.metti) per quiz, flashcard e lezio
 - B: 🔊 tenuto premuto (tasto destro): «Scegli la voce» + 4 velocità, al massimo 6 voci, quella in uso segnata.
 - C: scelta 1,25× → salvata, il 🔊 mostra «1,25×», la frase dopo esce a 1,25.
 - D: flashcard: il 🔊 acceso mostra la stessa velocità; spento, solo 🔊.
-- E: Altro › Aspetto › «Velocità della voce» mostra 1,25× e la cambia per tutti (0,8×).
+- E: Altro › Aspetto › Suoni e voce › «Velocità della voce» mostra 1,25× e la cambia per tutti (0,8×).
 - F: barra del quiz su una riga a 360 px (nessuno scorrimento laterale). G: Wind (ELENCO `ascolta` e NOVITA) ne parla. H: nessun errore JS.
 Servizi simulati: speechSynthesis (registra frase, lingua e velocità, finisce subito)."""
 import os, re
@@ -76,6 +76,7 @@ with sync_playwright() as p:
     pg.evaluate("() => document.querySelectorAll('.visore').forEach(v => v.remove())")
     # E: Altro › Aspetto
     pg.click('.tabbar >> text=Altro'); pg.click('.riga-gruppo >> text=Aspetto')
+    pg.get_by_role('button', name=re.compile('^Suoni e voce: ')).click()   # 19/12: velocità nel foglio «Suoni e voce»
     sel = pg.locator('.riga', has_text='Velocità della voce').locator('select')
     prima = sel.input_value(); sel.select_option('0.8')
     ok(prima == '1.25' and pg.evaluate("() => localStorage.getItem('imc-voce-ritmo')") == '0.8', 'E: Aspetto mostra 1,25× (%s) e la cambia in 0,8×' % prima)

@@ -612,7 +612,7 @@ function vistaAltro(): HTMLElement {
 
   // v0.34: Altro = scorciatoie in vista + 4 gruppi di impostazioni (sotto-pagine)
   switch (UI.altroSez) {
-    case 'aspetto': return h('div.pagina.sotto', null, sezioneAspetto(salvaImp));   // Fase 1 punto 6 (19/12): 38 → 8 controlli
+    case 'aspetto': return h('div.pagina.sotto', null, sezioneAspetto(salvaImp));   // Fase 1 punto 6 (19/12): 38 → 7 controlli
     case 'studio': return h('div.pagina.sotto', null, Dominio.sezione(), sezioneStudio(salvaImp), Spiega.sezione(), h('details.personalizza', null, h('summary', null, 'Avanzate', icona('dx', 18)), Regole.sezioneAltro()));   // v0.60: il raro in «Avanzate»   // v0.52: profilo e materie
     case 'calendario': return h('div.pagina.sotto', null, scheda('Categorie', cats, nuovaCat), sezioneNotifiche(salvaImp), sezioneCalendari(salvaImp));
     case 'dati': return h('div.pagina.sotto', null, sezDrive, sezDati, versione);
@@ -665,10 +665,11 @@ const SEZIONI_BARRA: [string, string][] = [['cal', 'Calendario'], ['studio', 'St
 /** U-114: l'accento in uso, con la stessa migrazione dell'avvio (`09-main.ts`): i vecchi blu valgono il predefinito. */
 const accentoInUso = (i: Impostazioni) => !i.accento || i.accento === '#6c8cff' || i.accento === '#2f6bea' ? '#0f6e78' : i.accento;
 
-/** Fase 1 punto 6 (19/12/2026, scelte dell'utente): Aspetto da 38 a 8 controlli, in una scheda sola e senza gruppi da aprire.
+/** Fase 1 punto 6 (19/12/2026, scelte dell'utente): Aspetto da 38 a 7 controlli, in una scheda sola e senza gruppi da aprire.
  *  Tolti: i 3 preset e «I miei preset», carattere, densità, angoli, effetto vetro, sfondo, colore libero, «Nuovo aspetto».
  *  I loro valori salvati restano nei dati e sono ignorati (`applicaTema`, 09-main.ts). Modalità esame è in Studio e AI.
- *  Tre righe aprono un foglio: colore (8 campioni), voce e volume (Suoni.foglioVoce), sezioni nella barra. */
+ *  Tre righe aprono un foglio: colore (8 campioni), suoni e voce (Suoni.foglioVoce), sezioni nella barra.
+ *  Erano 8 righe nella proposta; «Suoni» è entrato nel foglio per la ⭐ regola dei menu (più di 7 impostazioni → menu). */
 function sezioneAspetto(salva: SalvaImp): HTMLElement {
   const i = imp() as any, acc = accentoInUso(i), nomeAcc = NOMI_ACCENTO[acc] || 'Personale', tabN = new Set<string>(i.tabNascoste || []);
   const sel = (o: [string, string][], v: string, k: string, num = false) => selettore(o, v, function (this: HTMLSelectElement) { salva({ [k]: num ? +this.value : this.value } as any); });
@@ -687,18 +688,22 @@ function sezioneAspetto(salva: SalvaImp): HTMLElement {
     riga('Barra su PC', selettore([['auto', 'Laterale'], ['basso', 'In basso']], i.nav || 'auto', function (this: HTMLSelectElement) { salva({ nav: this.value as Impostazioni['nav'] }); })),
     h('div.tenue.piccolo', null, 'Oggi e Altro restano sempre nella barra.')) });
   const visibili = SEZIONI_BARRA.filter(([s]) => !tabN.has(s)).length;
+  // in testa al foglio «Suoni e voce» (07-suoni.ts): interruttore unico dei suoni (D2) e la voce di Ascolta, la stessa del 🔊 tenuto premuto
+  const righeVoce = () => [
+    riga('Suoni', selettore([['si', 'Attivi'], ['no', 'Spenti']], Tocco.attivo() ? 'si' : 'no', function (this: HTMLSelectElement) { salva({ suono: this.value } as any); if (this.value === 'si') Tocco.clic(); })),
+    riga('Voce di Ascolta', h('button.btn.neutro.piccolo', { type: 'button', onclick: Ascolta.scegli }, 'Scegli e prova')),
+    riga('Velocità della voce', selettore([...Ascolta.RITMI].sort((a, b) => a - b).map(r => [String(r), Ascolta.nomeRitmo(r)] as [string, string]), String(Ascolta.ritmo()), function (this: HTMLSelectElement) { Ascolta.metti(Number(this.value)); }))];
   // senza titolo della scheda: la pagina si chiama già «Aspetto» (unslop: niente doppioni di intestazione)
   return h('section.card', { 'aria-label': 'Aspetto' },
     riga('Tema', sel([['auto', 'Automatico'], ['chiaro', 'Chiaro'], ['scuro', 'Scuro']], i.tema, 'tema')),
     riga('Colore accento', apre('Colore accento', nomeAcc, colore, h('span.pallino-acc', { style: { background: acc }, 'aria-hidden': 'true' }))),
     riga('Dimensione testo', sel([['0.9', 'Piccolo'], ['1', 'Normale'], ['1.1', 'Grande'], ['1.25', 'Molto grande']], String(i.scala || 1), 'scala', true)),
-    // D2: interruttore unico in vista (acceso di predefinito)
-    riga('Suoni', selettore([['si', 'Attivi'], ['no', 'Spenti']], Tocco.attivo() ? 'si' : 'no', function (this: HTMLSelectElement) { salva({ suono: this.value } as any); if (this.value === 'si') Tocco.clic(); })),
-    riga('Voce e volume', apre('Voce e volume', 'Scegli e prova', () => Tocco.conSuoni(() => Suoni.foglioVoce(salva)))),
+    // ⭐ regola dei menu (al più 7 impostazioni in vista): l'interruttore dei suoni sta in testa al foglio «Suoni e voce»
+    riga('Suoni e voce', apre('Suoni e voce', Tocco.attivo() ? 'Attivi' : 'Spenti', () => Tocco.conSuoni(() => Suoni.foglioVoce(salva, ...righeVoce())))),
     riga('Animazioni', sel([['si', 'Attive'], ['no', 'Ridotte']], i.animazioni === 'no' ? 'no' : 'si', 'animazioni')),
     riga('Vista iniziale', sel([['oggi', 'Oggi'], ['giorno', 'Giorno'], ['settimana', 'Settimana'], ['mese', 'Mese'], ['agenda', 'Agenda']], i.vistaIniziale, 'vistaIniziale')),
     riga('Sezioni nella barra', apre('Sezioni nella barra', visibili + ' su ' + SEZIONI_BARRA.length, barra)),
-    h('div.tenue.piccolo', null, 'Su iPhone il suono parte al primo tocco; «Riduci movimento» del dispositivo spegne le animazioni.'));
+    h('div.tenue.piccolo', null, '«Riduci movimento» del dispositivo spegne le animazioni anche qui.'));
 }
 
 /** R16 (U-047): un errore dello specchio su Google Calendar si dice sempre; prima tre interruttori lo inghiottivano. */

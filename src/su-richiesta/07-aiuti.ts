@@ -37,7 +37,7 @@ const Aiuti = (() => {
     { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
     { id: 'manobarra', dove: [], sel: '.mano-barra > .tendina-btn', testo: 'Barra su una riga: ritocca penna, evidenziatore o gomma per tipo e spessore, il cerchio per i colori. ⋯: Foglio, Inserisci e Dito. ▴ lascia solo lo strumento attivo con annulla e ripeti.' },
     { id: 'manopenna', dove: [], sel: '.mano-attrezzi [aria-label^="Penna"]', testo: 'Tieni premuto la penna: il dito scrive o scorre, tipo e spessore. Anche in fondo al ⋯.' },
-    { id: 'aspetto', dove: ['altro'], sel: '.apre', testo: 'Aspetto ha 8 righe. Colore accento, Voce e volume e Sezioni nella barra aprono un foglio con le scelte; la riga mostra quella in uso.' },
+    { id: 'aspetto', dove: ['altro'], sel: '.apre', testo: 'Aspetto ha 7 righe. Colore accento, Suoni e voce e Sezioni nella barra aprono un foglio con le scelte; la riga mostra quella in uso.' },
     { id: 'setpiega', dove: [], sel: '.set-piega > summary', testo: 'Le impostazioni che si cambiano di rado sono chiuse qui: tocca il titolo per aprirle.' },
     { id: 'setcat', dove: [], sel: '.cat-voce', testo: 'Tocca per rinominare, colorare, nascondere o eliminare una categoria.' },
     { id: 'barra', dove: ['oggi'], sel: '.tabbar button[aria-current="page"]', testo: 'Tieni premuta una sezione della barra per aprire le sue scorciatoie.' },
@@ -149,7 +149,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-19', 'Aspetto ha 8 righe: tema, colore, testo, suoni, voce e volume, animazioni, vista iniziale, barra. Tolti preset, carattere, densità, angoli, vetro e sfondo. Modalità esame: in Studio e AI.', ['aspetto', 'modoesame']],
+    ['2026-12-19', 'Aspetto ha 7 righe: tema, colore, testo, suoni e voce, animazioni, vista iniziale, barra. Tolti preset, carattere, densità, angoli, vetro e sfondo. Modalità esame: in Studio e AI.', ['aspetto', 'modoesame']],
     ['2026-12-19', 'Oggi ha tre parti: le tessere in alto, «Adesso» e l’Agenda di oggi con impegni e promemoria insieme. Tempo di studio è in Statistiche.', ['oggipiega', 'agendaoggi', 'adesso']],
     ['2026-12-19', 'Crea piano: se con le altre materie lo studio impegnativo supera la soglia, l’avviso «Piano creato» lo dice; «Vedi l’avviso» porta alle scelte.', ['carico']],
     ['2026-12-19', 'Nel menu di un appunto, «Quiz da questo appunto»: se l’appunto è legato a una voce del piano, il quiz finisce tra i quiz di quella voce.', ['step']],

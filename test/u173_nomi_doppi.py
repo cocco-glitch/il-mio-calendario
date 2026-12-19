@@ -2,6 +2,7 @@
 e due preset omonimi risultavano «attivi» insieme); un preset eliminato restava il preset «attivo» nelle impostazioni.
 Ora: una categoria nuova o rinominata con un nome già usato (maiuscole a parte) non si crea e un avviso dice quale c'è già;
 un preset con il nome di un altro (di base o tuo) non si salva e il foglio lo spiega; eliminato il preset attivo, nessuno è attivo.
+19/12 (Fase 1 punto 6): i preset sono tolti da Aspetto; resta la parte delle categorie.
 """
 import sys
 from playwright.sync_api import sync_playwright
@@ -49,28 +50,8 @@ with sync_playwright() as p:
     ok(pg.evaluate("() => categorie().some(c => c.nome === 'Palestra')") and campo.input_value() == 'Palestra', 'la categoria rinominata torna a «Palestra», anche nel campo')
     pg.keyboard.press('Escape')
 
-    # 3. preset con un nome già usato, poi uno nuovo, poi eliminato
-    pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
-    pg.click('.tabbar >> text=Altro'); pg.click('.riga-gruppo >> text=Aspetto')
-    pg.locator('details.personalizza > summary').click(); pg.evaluate("document.querySelectorAll('details.pers-gruppo').forEach(d => d.open = true)")
-    salva_preset = pg.locator('button', has_text='Salva l\'aspetto attuale come preset')
-    salva_preset.scroll_into_view_if_needed(); salva_preset.click()
-    pg.locator('input[placeholder^="Nome del preset"]').fill('minimal')
-    pg.locator('.foglio-testa button', has_text='Salva').last.click()
-    pg.wait_for_function("() => /C’è già un preset «minimal»/.test(document.body.textContent)", timeout=5000)
-    ok(pg.evaluate("() => Stato.tutti('preset').length") == 0, 'preset «minimal» non salvato: c’è già «Minimal» di base')
-    pg.locator('input[placeholder^="Nome del preset"]').fill('Esami')
-    pg.locator('.foglio-testa button', has_text='Salva').last.click()
-    pg.wait_for_function("() => Stato.tutti('preset').some(p => p.nome === 'Esami') && imp().preset === 'Esami'", timeout=5000)
-    ok(True, 'un preset con un nome nuovo si salva ed è attivo')
-    pg.wait_for_selector('details.personalizza')
-    if not pg.evaluate("() => document.querySelector('details.personalizza').open"): pg.locator('details.personalizza > summary').click(); pg.evaluate("document.querySelectorAll('details.pers-gruppo').forEach(d => d.open = true)")   # ridisegnata dopo il salvataggio
-    chip = pg.locator('button.chip', has_text='Esami'); chip.wait_for()   # ★ diventa un'icona SVG
-    ok('attivo' in (chip.get_attribute('class') or ''), 'il chip «Esami» è acceso')
-    chip.click(); pg.locator('dialog button', has_text='Elimina preset').click()
-    pg.wait_for_function("() => !Stato.tutti('preset').some(p => p.nome === 'Esami')", timeout=5000)
-    pg.wait_for_function("() => imp().preset === ''", timeout=5000)
-    ok(pg.locator('.preset-schede .attivo, button.chip.attivo:has-text("Esami")').count() == 0, 'eliminato il preset attivo, nessun preset risulta attivo')
+    # 3. (19/12, Fase 1 punto 6) i preset sono tolti da Aspetto: resta solo la parte delle categorie
+    ok(pg.evaluate("() => typeof PRESET_BASE === 'undefined'"), 'preset tolti: nessun PRESET_BASE nell\'app')
 
     ok(not pagina_err, 'nessun errore di pagina %s' % pagina_err[:2])
     b.close()

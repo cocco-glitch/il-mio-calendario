@@ -15,7 +15,7 @@ voci del dispositivo (funzionano senza rete), poi quelle segnate naturali/miglio
 - H voci che arrivano dopo (Chrome: getVoices() vuoto fino a voiceschanged): la tendina si riempie.
 - I 360 px senza scorrimento laterale, nessun errore JS.
 Servizi simulati: speechSynthesis (getVoices con voci di iPad o di Edge, speak, voiceschanged)."""
-import os
+import os, re
 from playwright.sync_api import sync_playwright
 from comune import servi
 
@@ -77,7 +77,7 @@ with sync_playwright() as p:
 
     # G tendina
     pg.evaluate("localStorage.removeItem('imc-voce-sistema'); UI.altroSez = 'aspetto'; vai('altro')")
-    pg.get_by_text('Scegli e prova', exact=True).first.click()
+    pg.get_by_role('button', name=re.compile('^Suoni e voce: ')).click(); pg.locator('.foglio button', has_text='Scegli e prova').click()   # 19/12: dentro il foglio «Suoni e voce»
     sel = pg.get_by_label('Voce per Ascolta'); sel.wait_for(timeout=5000)
     gruppi = pg.evaluate("""() => { const s = document.querySelector('select[aria-label="Voce per Ascolta"]');
       return { primo: s.options[0].text, val: s.value, g: [...s.querySelectorAll('optgroup')].map(g => [g.label, [...g.children].map(o => o.text)]) }; }""")
@@ -116,7 +116,7 @@ with sync_playwright() as p:
 
     pg, errs = apri([])
     pg.evaluate("UI.altroSez = 'aspetto'; vai('altro')")
-    pg.get_by_text('Scegli e prova', exact=True).first.click()
+    pg.get_by_role('button', name=re.compile('^Suoni e voce: ')).click(); pg.locator('.foglio button', has_text='Scegli e prova').click()   # 19/12: dentro il foglio «Suoni e voce»
     pg.get_by_label('Voce per Ascolta').wait_for(timeout=5000)
     pg.evaluate("v => { window.__voci = v; speechSynthesis.onvoiceschanged && speechSynthesis.onvoiceschanged(new Event('voiceschanged')); }", IPAD)
     n = pg.evaluate("() => [...document.querySelectorAll('select[aria-label=\"Voce per Ascolta\"] optgroup')].map(g => g.children.length)")

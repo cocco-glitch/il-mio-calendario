@@ -1,4 +1,4 @@
-# Test v0.20: vetro leggero — attivo di base, disattivabile, barra galleggiante, forme delle materie, movimento ridotto.
+# Test v0.20: vetro leggero — attivo di base (dal 19/12 sempre: un «no» salvato è ignorato), barra galleggiante, forme delle materie, movimento ridotto.
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
@@ -33,9 +33,11 @@ with sync_playwright() as p:
     # l'ultimo elemento della pagina non resta sotto la barra
     pg.evaluate("const m = document.querySelector('main'); m.scrollTop = m.scrollHeight"); pg.wait_for_timeout(100)
     ok(pg.evaluate("(() => { const c = Array.from(document.querySelectorAll('main .card')).pop().getBoundingClientRect(); return c.bottom <= document.querySelector('.tabbar').getBoundingClientRect().top + 1; })()"), 'ultima scheda visibile sopra la barra')
-    pg.evaluate("UI.altroSez='aspetto'; vai('altro'); document.querySelectorAll('details.personalizza, details.pers-gruppo').forEach(d => d.open = true)"); pg.wait_for_timeout(200)  # v0.60: opzioni sotto «Personalizza»
-    pg.locator('.riga', has_text='Effetto vetro').locator('select').select_option('no'); pg.wait_for_timeout(200)
-    ok(pg.evaluate("document.documentElement.dataset.vetro") == 'no' and pg.evaluate("getComputedStyle(document.querySelector('.tabbar')).position") != 'fixed', 'disattivato: superfici piene, barra normale')
+    # 19/12 (Fase 1 punto 6, scelta dell'utente): «Effetto vetro» tolto da Aspetto; un «no» salvato prima è ignorato
+    pg.evaluate("() => { imp().vetro = 'no'; applicaTema(); }"); pg.wait_for_timeout(100)
+    ok(pg.evaluate("document.documentElement.dataset.vetro") == 'si' and pg.evaluate("getComputedStyle(document.querySelector('.tabbar')).position") == 'fixed', 'un vetro spento salvato è ignorato: barra di vetro')
+    pg.evaluate("UI.altroSez='aspetto'; vai('altro')"); pg.wait_for_timeout(200)
+    ok(pg.locator('.riga', has_text='Effetto vetro').count() == 0, 'nessuna riga «Effetto vetro» in Aspetto')
     ctx2 = b.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
     pg2 = ctx2.new_page(); pg2.goto(URL); pg2.wait_for_selector('.tabbar'); pg2.wait_for_timeout(500); pg2.evaluate("vai('task')")
     ok(pg2.evaluate("getComputedStyle(document.querySelector('main.entra > .pagina')).animationName") == 'none', 'movimento ridotto rispettato')
