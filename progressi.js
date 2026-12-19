@@ -38,22 +38,3 @@ function sezionePuntiDeboli() {
     return h('section.card', null, h('h2.card-titolo', null, 'Punti deboli per tipo di domanda'), quiz ? h('div.tenue.piccolo', null, 'Da ' + quiz + (quiz === 1 ? ' quiz letto' : ' quiz letti') + ' in automatico. Dove la percentuale è bassa, allenati su quel tipo: rileggi la «Correzione» e la «Spiegazione» delle domande sbagliate.')
         : h('div.tenue.piccolo', null, 'Si riempie da sola man mano che finisci i quiz dentro l\'app (i punteggi scritti a mano non contengono i tipi di domanda).'), gruppi.map(g => h('div.debole-gruppo', null, h('div.gruppo-titolo', { style: { color: g.colore } }, g.nome), g.righe.map((r, i) => riga(r, i === 0, g.colore)))));
 }
-function sezioneSottostepDeboli() {
-    const out = [];
-    for (const pk of Studio.pkStep())
-        for (const mat of pk.materie)
-            for (const sub of mat.sottostep) {
-                const pt = Studio.schedeDi(sub).filter(x => x.tipo === 'P').map(x => Studio.prog(x.id)).filter(p => p && p.fatta && p.punteggio != null).map(p => p.punteggio);
-                if (pt.length)
-                    out.push({ k: sub.k, titolo: sub.titolo, media: Math.round(pt.reduce((a, b) => a + b, 0) / pt.length), n: pt.length, r: Ripassi.ricordo(sub.k) });
-            }
-    if (!out.length)
-        return null;
-    out.sort((a, b) => a.media - b.media || (a.r ?? 1) - (b.r ?? 1));
-    return h('section.card', null, h('h2.card-titolo', null, 'Sotto-step più deboli'), h('div.tenue.piccolo', null, 'Media dei punteggi delle prioritarie fatte; 🧠 = probabilità di ricordarlo oggi.'), out.slice(0, 5).map(x => h('button.voce-lista', { onclick: () => { const t = Studio.trovaSotto(x.k); if (t) {
-            UI.studioStep = t.pk.id;
-            UI.studioSub = x.k;
-            UI.studioVista = 'schede';
-            disegna();
-        } } }, h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, Studio.etichetta(x.k) + ' · ' + x.titolo), h('span.voce-sotto', null, 'media ', h('b', { style: { color: coloreRicordo(x.media / 100) } }, x.media + '%'), ' su ' + x.n + (x.n === 1 ? ' scheda' : ' schede') + (x.r != null ? ' · 🧠 ' + Math.round(x.r * 100) + '%' : ''))), icona('dx', 18))));
-}
