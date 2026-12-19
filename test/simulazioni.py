@@ -20,12 +20,13 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.clock.install(time='2026-11-22T09:00:00+01:00')
     pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano()")
-    # Il giorno della Simulazione 3: la voce del piano apre la simulazione nell'app
-    try: pg.wait_for_function("[...document.querySelectorAll('.voce-lista')].some(v => v.textContent.includes('Simulazione 3') && v.textContent.includes('tocca per iniziare'))", timeout=8000)   # la pagina Oggi si ridisegna
+    # Il giorno della Simulazione 3: la voce del piano apre la simulazione nell'app (19/12: dal Calendario › Agenda, non più da Oggi)
+    pg.evaluate("vai('cal', 'agenda', oggi())"); pg.wait_for_selector('.agenda-giorno.oggi')
+    try: pg.wait_for_function("[...document.querySelectorAll('.voce-lista')].some(v => v.textContent.includes('Simulazione 3') && v.textContent.includes('tocca per iniziare'))", timeout=8000)   # l'agenda si ridisegna all'arrivo del piano
     except Exception: pass
-    voce = pg.locator('.voce-lista', has_text='Simulazione 3').filter(has_text='tocca per iniziare')
+    voce = pg.locator('.agenda-giorno.oggi .voce-lista', has_text='Simulazione 3').filter(has_text='tocca per iniziare')
     vt = voce.first.text_content() if voce.count() else '(nessuna voce; pagina: ' + pg.text_content('.pagina')[:300] + ')'
-    ok('tocca per iniziare' in vt, 'Oggi: «Simulazione 3 · tocca per iniziare»' + ('' if 'tocca per iniziare' in vt else ' → ' + vt))
+    ok('tocca per iniziare' in vt, 'Calendario, oggi: «Simulazione 3 · tocca per iniziare»' + ('' if 'tocca per iniziare' in vt else ' → ' + vt))
     voce.first.click(); pg.wait_for_selector('.foglio >> text=Inizia la simulazione', timeout=8000)
     ok(pg.locator('.foglio input[aria-label="Minuti a disposizione"]').count() == 1, 'foglio della simulazione in app: minuti a scelta')
     ok(pg.locator('.misto-drive').count() == 0 and 'Drive' not in pg.inner_text('.foglio'), '18/12: nel foglio niente file Drive')

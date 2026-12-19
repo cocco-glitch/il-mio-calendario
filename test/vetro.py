@@ -20,7 +20,9 @@ with sync_playwright() as p:
     ok(pg.evaluate("document.documentElement.dataset.vetro") == 'si', 'vetro attivo di base')
     st = pg.evaluate("(() => { const s = getComputedStyle(document.querySelector('.tabbar')); return [s.position, s.backdropFilter, s.borderRadius]; })()")
     ok(st[0] == 'fixed' and 'blur' in st[1] and st[2] == '26px', 'barra galleggiante di vetro: %s' % st)
-    ok(pg.locator('.voce-lista .forma-mat').count() >= 2, 'forme delle materie nelle voci di studio')
+    pg.evaluate("vai('cal', 'agenda', oggi())"); pg.wait_for_selector('.agenda-giorno.oggi')   # 19/12: le voci di studio di oggi stanno nel Calendario, non in Oggi
+    ok(pg.locator('.agenda-giorno.oggi .voce-lista .forma-mat').count() >= 2, 'forme delle materie nelle voci di studio')
+    pg.evaluate("vai('oggi')"); pg.wait_for_selector('.og-riepilogo')
     ok(pg.evaluate("formaMateria('C') + formaMateria('B') + formaMateria('F')") == '◆●▲', 'forme base Chi/Bio/Fis')
     # l'avvio salva i pacchetti e ridisegna la stessa scheda (senza .entra): si cambia scheda a app ferma da 300 ms (gara vista il 27/11, max 3 s)
     pg.evaluate("new Promise(ok => { let t = setTimeout(ok, 300); const m = new MutationObserver(() => { clearTimeout(t); t = setTimeout(ok, 300); }); m.observe(document.getElementById('app'), { childList: true }); setTimeout(ok, 3000); })")
