@@ -6,3 +6,4 @@
 - 23:08Z **commit** · main cd488db: merge B3 di C (2679b41). Verifiche: suite 204/204, studia_ora_vuoto, mascotte_novita, u194_vuoto, prestazioni OK; CI 50550035625 11/11, sito 23:01Z = build salvo BUILD, 360 px 0 errori
 - 23:08Z **fatto** · artefatto 39bdc108: 1797716085-76a5 → 1797721334-1d24 (app.js, aiuti.js, quiz-cantiere.js, sessione-studio.js; sha verificati)
 - 23:08Z **decisione** · conflitto NOVITA in B3: voce B3 poi B1, la 13ª («Crea piano: se con le altre materie…») in test/novita_archivio.json
+- 23:08Z **decisione** · R1 (07-quizpiano.ts:184-186, testo di stato non pulito in manuale()) unito alla voce B2 di A, secondo commit sul ramo claude/fervent-rubin-eg8l0r
