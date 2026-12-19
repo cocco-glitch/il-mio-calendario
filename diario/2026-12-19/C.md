@@ -5,3 +5,4 @@
 - 23:31Z **verifica** · misure a 360×780 in Chromium. Prima: «Salva 3 domande e apri» coperto 3,9 s, «Avanti» del quiz coperto 7,9 s. Dopo: 0 s, elementFromPoint colpisce il pulsante in entrambi (avvisi a y 616–681, pulsante a 733–780). Durate nel codice: prima 10 valori diversi (2,5–20 s), ora una regola sola
 - 23:31Z **decisione** · 07-extra.ts:126, «⏰ Fine sessione» del timer, ora fisso (durata 0): con la regola unica durava 6 s e la fine arriva anche a schermo non guardato (u139 rosso in CI 50551304375). File fuori dalla prenotazione di C: da rivedere al mattino
 - 23:31Z **decisione** · altre due instabilità corrette sul ramo: il primo «Avanti» ora si cerca con un selettore stabile (CI 50552260392 rossa: il quiz ridisegna la barra)
+- 23:31Z **bloccato** · riga C della bacheca RUOLI su Drive ancora «in corso» (file prenotati 04-componenti.ts, style.css, 07-creaquiz.ts:440, 07-aiuti.ts, test): di notte Drive vietato, da portare a «fatto, attende merge» al mattino
