@@ -49,7 +49,7 @@ const Lettore = (() => {
             if (pz)
                 PdfPezzi.chiudi();
         };
-        const id = pdf.id || pdf.nome, v = visore(pdf.nome.replace(/\.pdf$/i, ''), libera);
+        const id = pdf.id || pdf.nome, v = conWind(visore(pdf.nome.replace(/\.pdf$/i, ''), libera));
         corrente = v.chiudi;
         void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('let', id, v.corpo), () => undefined);
         const stato = h('div.vuoto.centro', null, 'Apro il PDF…');

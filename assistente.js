@@ -4,7 +4,7 @@ const AssistenteAI = (() => {
     const VISTE = {
         oggi: () => vai('oggi'), calendario: () => vai('cal'), studio: () => vaiStudio('schede'), piano: () => vaiStudio('piano'),
         carte: () => vaiStudio('carte'), errori: () => vaiStudio('errori'), statistiche: () => vaiStudio('statistiche'),
-        esami: () => vaiStudio('esami'), syllabus: () => vaiStudio('syllabus'), tabelle: () => vaiStudio('tabelle'),
+        esami: () => vaiStudio('esami'), syllabus: () => vaiStudio('syllabus'),
         appunti: () => vai('appunti'), promemoria: () => vai('task'), note: () => vai('appunti'), impostazioni: () => vai('altro'), altro: () => vai('altro'),
         biblioteca: () => vai('biblioteca'),
     };

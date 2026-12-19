@@ -89,7 +89,6 @@ const QuizPiano = (() => {
         const base = (f) => ({ ...(p && v ? { pianoId: p.id, voceId: v.k } : {}), materia: c.nome || nomeMateria(mat) || diLibro(f) });
         const primo = (ls) => (ls.find(l => l.id === c.libro) || ls[0]).id;
         const pagine = (f) => f.tratti.map(x => x.nome + ' ' + pagTesto(x.da, x.a)).join(' + ');
-        const nuovo = () => CreaQuiz.nuovo({ argomento: c.t, ...base() });
         function inizio() {
             svuota(corpo);
             stato.textContent = '';
@@ -110,7 +109,7 @@ const QuizPiano = (() => {
                                 inizio();
                             } }) }];
                     return rr.map(([, e, s, g]) => lungo(voce('▶ ' + r.titolo + e, s, g), m, r.titolo));
-                }))] : []), h('div.tenue.piccolo', null, 'Crea nuove domande'), h('div.gruppo', null, c.libro ? null : voce('Automatica', au ? pagine(au) : libriDi(mat).some(l => (l.indice || []).length) ? 'Cerco «' + c.t + '» nell’indice dei tuoi libri' : libriDi(mat).length ? 'Scegli le pagine del libro: il resto lo faccio io' : 'Da un testo, un appunto o dal tuo Drive', au ? () => conferma(au) : libriDi(mat).some(l => (l.indice || []).length) ? () => indice(c.t) : libriDi(mat).length ? () => manuale() : vai(nuovo)), voce('Dall’indice del libro', 'Scegli il capitolo: le pagine le trovo io', () => indice()), voce('Scelgo io le pagine', 'Un libro della Biblioteca, da pagina a pagina', () => manuale()), voce('Aggiungi PDF', 'Da Drive o dal dispositivo, anche più file', aggiungi), p ? voce('Quiz già pronti su Drive', 'File «… quiz» fatti fuori dall’app', vai(() => ImportaDrive.apri())) : null), stato);
+                }))] : []), h('div.tenue.piccolo', null, 'Crea nuove domande'), h('div.gruppo', null, c.libro || (!au && !libriDi(mat).length) ? null : voce('Automatica', au ? pagine(au) : libriDi(mat).some(l => (l.indice || []).length) ? 'Cerco «' + c.t + '» nell’indice dei tuoi libri' : 'Scegli le pagine del libro: il resto lo faccio io', au ? () => conferma(au) : libriDi(mat).some(l => (l.indice || []).length) ? () => indice(c.t) : () => manuale()), voce('Dall’indice del libro', 'Scegli il capitolo: le pagine le trovo io', () => indice()), voce('Scelgo io le pagine', 'Un libro della Biblioteca, da pagina a pagina', () => manuale()), voce('Aggiungi PDF', 'Da Drive o dal dispositivo, anche più file', aggiungi), p ? voce('Quiz già pronti su Drive', 'File «… quiz» fatti fuori dall’app', vai(() => ImportaDrive.apri())) : null), stato);
             if (fatti.length && (!navigator.webdriver || window.__aiutiAuto))
                 setTimeout(() => conAiuti(() => Aiuti.uno('lungoquizvoce'), true), 700);
         }

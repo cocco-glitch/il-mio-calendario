@@ -544,7 +544,7 @@ const Lezione = (() => {
             localStorage.setItem('imc-ascolta', '1');
         if (o.livello || o.inizio)
             void salva(lz);
-        const v = visore('Lezione · ' + lz.titolo, o.alChiudi), st = h('p', { role: 'status' }, 'Leggo le pagine…');
+        const v = conWind(visore('Lezione · ' + lz.titolo, o.alChiudi)), st = h('p', { role: 'status' }, 'Leggo le pagine…');
         v.corpo.append(st);
         void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', libroId + ':' + pag[0] + '-' + pag[pag.length - 1], v.corpo), () => undefined);
         try {

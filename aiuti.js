@@ -2,7 +2,7 @@
 const Aiuti = (() => {
     const tour = () => Dominio.tutorial();
     const ELENCO = [
-        { id: 'mascotte', dove: ['oggi', 'studio', 'biblioteca', 'altro'], sel: '.masc-tasto', testo: 'Tocca Wind per la chat, col microfono detti. Trascinalo o lancialo. Due tocchi per volare. Tieni premuto per le scorciatoie, nel lettore anche lezione, quiz su più pagine e flashcard.' },
+        { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat, col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard.' },
         { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere la lezione. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande.' },
         { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per flashcard, errori o simulazione.' },
         { id: 'oggipiega', dove: ['oggi'], sel: '.og-piega > summary', testo: 'Sotto «Adesso» tocca i titoli per aprire i riquadri. In alto trovi esami, ripassi e studio.' },
@@ -36,7 +36,7 @@ const Aiuti = (() => {
         { id: 'modoesame', dove: ['oggi'], sel: '.oggi-modo .btn-testo', testo: '«Mostra tutto» spegne la Modalità esame e riporta in Oggi tutti i riquadri. La riaccendi da Altro › Aspetto.' },
         { id: 'ripianifica', dove: ['oggi', 'studio'], sel: '.ripianifica', testo: 'Ripianifica sposta gli step rimasti indietro nei prossimi giorni liberi del piano.' },
         { id: 'ritorno', dove: ['studio'], sel: '.testata .indietro', testo: 'In alto a sinistra trovi sempre dove sei e la strada per tornare. Funziona anche il tasto Indietro del telefono.' },
-        { id: 'step', dove: ['studio'], sel: '.studio-altro', testo: 'In Altro trovi schede, esami, syllabus, tabelle e quiz. In fondo cambi step o crei un corso.' },
+        { id: 'step', dove: ['studio'], sel: '.studio-altro', testo: 'In Altro trovi schede, esami, syllabus e quiz. In fondo cambi step o crei un corso.' },
         { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) apre gli altri comandi in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi, Fonti (libro, pagina) e Vista (schermo pulito, lettura). Resta come lo lasci.' },
         { id: 'perche', dove: [], sel: '[data-ai="perche"]', scorri: true, testo: 'Perché ho sbagliato: l’errore spiegato dalla frase del libro, anche senza AI.' },
         { id: 'copie', dove: [], sel: '.copie-btn', testo: 'Una copia dei dati al giorno resta su questo dispositivo, anche senza Drive: da qui la rimetti.' },
@@ -70,7 +70,7 @@ const Aiuti = (() => {
         { id: 'lungoappunto', dove: ['appunti'], sel: '.voce-lista.ha-lungo, .nota-tessera.ha-lungo', testo: 'Tieni premuto un appunto per aprirlo in Copri e ricorda, in vista Cornell o per ripassarne le carte.' },
         { id: 'lungoquiz', dove: ['studio'], sel: '.qc-riga .ha-lungo', testo: 'Tieni premuto un quiz creato, o tocca ⋯ accanto, per esportarlo, rinominarlo o eliminarlo.' },
         { id: 'lungoquizvoce', dove: [], sel: '.qp .voce-lista.ha-lungo', testo: 'Tieni premuto un quiz pronto per scegliere come farlo (per livello, nuove o sbagliate, tutto), esportarlo o eliminarlo.' },
-        { id: 'lungoschedaquiz', dove: ['studio'], sel: '.scheda-quiz.ha-lungo', testo: 'Tieni premuto «Inizia il quiz», o tocca ⋯ accanto, per farlo nell’app o com’è su Drive, con esercizi nuovi o domande AI.' },
+        { id: 'lungoschedaquiz', dove: ['studio'], sel: '.scheda-quiz.ha-lungo', testo: 'Tieni premuto «Inizia il quiz», o tocca ⋯ accanto, per farlo nell’app o com’è su Drive, o con domande AI.' },
         { id: 'lungocerca', dove: ['cerca'], sel: 'button.voce-lista.ha-lungo:not([data-cerca-domande] *)', testo: 'Tieni premuto un risultato per modificarlo, duplicarlo o eliminarlo senza aprirlo.' },
         { id: 'lungodomanda', dove: ['cerca'], sel: '[data-cerca-domande] .voce-lista.ha-lungo', testo: 'Tocca una domanda per risponderle: la risposta resta nascosta finché non scegli. Tieni premuto per vedere subito la risposta o aprire il quiz intero.' },
         { id: 'motoreclaude', dove: ['altro'], sel: '.motore-claude select', testo: 'In Claude il motore AI è il tuo piano. «Automatica» sceglie il livello; con «Manuale» scegli Veloce, Standard o Avanzato e quanti lavori insieme (1–4). Avanzato consuma di più.' },
@@ -137,6 +137,12 @@ const Aiuti = (() => {
     }
     const NOVITA = [
         ['2026-12-18', 'Piano: ogni lezione da 20 minuti in su chiude con 4 minuti di richiamo a libro chiuso (⋯ › Richiamo), dentro i suoi minuti; poi confronti con i concetti chiave.', ['richiamo-lezione']],
+        ['2026-12-18', 'Tolto il modulo «Crea un quiz»: da mappa, pagine con Wind o oltre 15 domande il quiz parte diretto; dal piano da libro, indice, pagine o PDF; in Crea › Quiz la mappa dice se è revisionata.', ['step']],
+        ['2026-12-18', 'Wind ora compare solo nel libro aperto, nel quiz e nella lezione; in Oggi torna il campo per scrivere al volo.', ['mascotte']],
+        ['2026-12-18', 'Studio › Altro: «Strumenti avanzati» diventa «Centro di creazione (avanzato)» e apre subito il Centro; tolto il doppione «Genera quiz in app» (la coda parte da «Prepara la giornata» e dal piano).', ['step']],
+        ['2026-12-18', 'Simulazione d’esame solo nell’app (minuti a scelta): tolta la scelta dei file HTML su Drive; lo storico resta in Studio › Esami.', ['adesso']],
+        ['2026-12-18', 'Tolti gli esercizi numerici generati (tocco prolungato su «Inizia il quiz» e «I tuoi errori tipici» in Errori): valevano per un solo corso.', ['lungoschedaquiz']],
+        ['2026-12-18', 'Tolte le Tabelle (Studio › Altro e riquadro in Oggi): le righe che avevi restano nei tuoi dati.', ['step']],
         ['2026-12-18', 'Piano: con più materie un avviso dice in quali giorni lo studio impegnativo sommato supera la soglia; niente viene tolto, scegli tu.', ['carico']],
         ['2026-12-18', 'Wind: nell’anteprima di un promemoria o di un evento il giallo sta sotto data e ora, non le copre più a metà.', ['mascotte']],
         ['2026-12-18', 'Ascolta: la velocità della voce si sceglie anche in quiz e flashcard (tieni premuto 🔊) e in Altro › Aspetto; acceso, il 🔊 la mostra.', ['ascolta']],

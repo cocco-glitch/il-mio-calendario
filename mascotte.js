@@ -155,7 +155,7 @@ const Mascotte = (() => {
         }
         att.textContent = nota + 'Quiz sulle pagine ' + da + '–' + a + '.';
         umore('felice');
-        void CreaQuiz.nuovo({ argomento: l.libro + (a > da ? ', pp. ' + da + '–' : ', p. ') + a, testoIncollato: t.trim(), nMcq: Math.max(1, Math.min(30, n || 10)), nFill: 0 });
+        CreaQuiz.daTesto({ argomento: l.libro + (a > da ? ', pp. ' + da + '–' : ', p. ') + a, testoIncollato: t.trim(), nMcq: Math.max(1, Math.min(30, n || 10)), nFill: 0 });
     }
     async function esegui(a, ctx) {
         if (a.tipo === 'carte_pagina') {
@@ -369,7 +369,7 @@ const Mascotte = (() => {
         return b;
     }
     function aggancia(n) {
-        if (vivo && n instanceof HTMLDialogElement && n.classList.contains('visore') && !n.querySelector('.masc-tasto'))
+        if (vivo && n instanceof HTMLDialogElement && n.classList.contains('con-wind') && !n.querySelector('.masc-tasto'))
             n.append(tasto());
     }
     let osserva;
@@ -377,9 +377,7 @@ const Mascotte = (() => {
         if (vivo)
             return;
         vivo = true;
-        document.documentElement.classList.add('con-mascotte');
-        document.body.append(tasto());
-        document.querySelectorAll('dialog.visore').forEach(aggancia);
+        document.querySelectorAll('dialog.con-wind').forEach(aggancia);
         osserva = new MutationObserver(r => r.forEach(m => {
             m.addedNodes.forEach(aggancia);
             if (m.removedNodes.length)
@@ -393,7 +391,6 @@ const Mascotte = (() => {
     function spegni() {
         osserva?.disconnect();
         vivo = false;
-        document.documentElement.classList.remove('con-mascotte');
         tasti.forEach(t => t.remove());
         tasti.clear();
     }

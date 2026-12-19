@@ -1824,7 +1824,6 @@ dialog.visore .masc-tasto { bottom: calc(env(safe-area-inset-bottom) + 76px); }
 [data-s=pensa] .m-t { transform: rotate(4deg); } [data-s=pensa] .m-o { transform: translate(2.5px, -3px); } [data-s=confusa] .m-t { transform: rotate(-6deg); } [data-s=legge] .m-o { transform: translateY(4px); }
 [data-s=ascolto] .m-x { animation: m-pu .3s ease-in-out infinite alternate; } [data-s=errore] .m-t { animation: m-sc var(--mv-breve); }
 @keyframes m-pu { from { opacity: .25; transform: scale(.85); } } @keyframes m-sc { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
-html.con-mascotte .rapido-box { display: none; }
 /* foglio: testa in alto, conversazione al centro, campo in fondo a portata di pollice */
 .foglio-corpo:has(> .masc-corpo) { flex: 1; } .masc-corpo { flex: 1; min-height: 0; }
 .masc-testa { display: flex; align-items: center; gap: 12px; } .masc-testa .masc { width: 44px; height: 44px; flex: none; }

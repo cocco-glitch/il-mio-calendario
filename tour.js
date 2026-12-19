@@ -5,7 +5,7 @@ const Tour = (() => {
         ['Piano', 'Dal libro al piano', 'Aggiungi il PDF in Biblioteca. In Studio apri Piano e scegli Prepara la giornata per creare quiz e flashcard.'],
         ['Quiz', 'Riparti da dove eri', 'Se ti interrompi, riapri lo stesso quiz su questo dispositivo. Ritrovi le risposte e la domanda successiva.'],
         ['Ripasso', 'Cosa ripasso oggi?', 'Riprova le domande sbagliate e gira le flashcard in scadenza. Indica quanto è stato facile ricordare la risposta.'],
-        ['Wind', 'Chiedilo a Wind', 'Tocca Wind per scrivere, tieni premuto per le scorciatoie. Trascinalo piano per spostarlo, lancialo per farlo rimbalzare. Due tocchi per volare.'],
+        ['Wind', 'Chiedilo a Wind', 'Wind ti aspetta nel libro, nel quiz e nella lezione. Toccalo per scrivere o dettare, tienilo premuto per le scorciatoie.'],
     ];
     function esempio(i) {
         const riga = (a, b) => h('div.tour-riga', null, h('span', null, a), h('strong', null, b));
@@ -17,7 +17,7 @@ const Tour = (() => {
             case 1: return h('div.tour-foglio.piano', null, nota('Biologia.pdf'), titolo('La cellula'), riga('01', 'Leggi le pagine 12–18'), riga('02', 'Quiz di 30 domande'), riga('03', 'Ripassa 5 flashcard'), azione('Prepara la giornata'));
             case 2: return h('div.tour-foglio.prova', null, nota('Domanda 12 di 30'), h('div.tour-barra', null, h('i')), titolo('Dove avviene la sintesi proteica?'), riga('A', 'Nei lisosomi'), riga('B', 'Sui ribosomi'));
             case 3: return h('div.tour-mazzo', null, h('div.tour-foglio.fronte', null, nota('Flashcard  1 / 5'), titolo('A cosa servono i ribosomi?'), h('span', null, 'Gira la carta')), h('div.tour-foglio.retro', null, nota('Biologia  ·  pagina 14'), titolo('Producono proteine.'), azione('Ricordata')));
-            default: return h('div.tour-foglio.dialogo', null, nota('Wind'), h('div', null, 'Ricordami di ripassare biologia domani alle 9.'), h('div', null, 'Ripassare biologia', h('br'), h('strong', null, 'Domani alle 09:00')), azione('Conferma'));
+            default: return h('div.tour-foglio.dialogo', null, nota('Wind'), h('div', null, 'Spiegami questa pagina in parole semplici.'), h('div', null, 'I ribosomi', h('br'), h('strong', null, 'Producono le proteine')), azione('Quiz su questa pagina'));
         }
     }
     function apri(primo = false) {

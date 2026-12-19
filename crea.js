@@ -12,12 +12,13 @@ const Crea = (() => {
         if (d.altri)
             libri.push({ k: 'altro', titolo: 'Un altro libro…', sotto: 'Tutta la Biblioteca' });
         const appunti = d.appunti.map(a => ({ k: 'appunto', id: a.id, titolo: a.titolo || 'Appunto senza titolo', sotto: 'Dal testo del tuo appunto' }));
-        const mappe = (s) => (d.mappe || []).map(m => ({ k: 'mappa', id: m.id, titolo: m.titolo || 'Mappa senza titolo', sotto: s }));
+        const mappe = (s, rev = false) => (d.mappe || []).map(m => ({ k: 'mappa', id: m.id, titolo: m.titolo || 'Mappa senza titolo',
+            sotto: s + (!rev ? '' : m.voto !== undefined ? ' · revisionata ' + m.voto + '/30' : ' · non revisionata') }));
         if (cosa === 'mappe')
             return [{ k: 'vuoto', titolo: 'Mappa vuota', sotto: 'Parti dall’argomento centrale' }, { k: 'concetti', titolo: 'Dai concetti dei quiz', sotto: 'Scegli il libro: la mappa nasce già colorata' },
                 ...libri.filter(l => l.k === 'altro' || d.libri.some(x => x.id === l.id && x.indice)).map(l => l.k === 'altro' ? l : ({ ...l, sotto: 'Dai titoli dell’indice · ' + l.sotto.split(' · ')[1] }))];
         if (cosa === 'quiz')
-            return [...piani, ...libri, ...mappe('Dal testo della tua mappa'), { k: 'argomento', titolo: 'Un argomento', sotto: 'Dall’indice, dalle pagine o dal tuo Drive' }, { k: 'importa', titolo: 'Quiz già pronti su Drive', sotto: 'File «… quiz» fatti fuori dall’app' }];
+            return [...piani, ...libri, ...mappe('Dal testo della tua mappa', true), { k: 'argomento', titolo: 'Un argomento', sotto: 'Dall’indice, dalle pagine o dal tuo Drive' }, { k: 'importa', titolo: 'Quiz già pronti su Drive', sotto: 'File «… quiz» fatti fuori dall’app' }];
         if (cosa === 'carte')
             return [...appunti, ...mappe('Un concetto per carta, senza AI'), { k: 'mazzo', titolo: 'Le scrivo io', sotto: 'Un mazzo nuovo, carta per carta' }, { k: 'importa', titolo: 'Da file', sotto: 'Anki, Quizlet, Markdown o JSON' }];
         return [{ k: 'vuoto', titolo: 'Pagina nuova', sotto: 'Vuota o da un modello' }, ...libri.map(l => l.k === 'altro' ? l : ({ ...l, sotto: 'Appunti sul libro · ' + l.sotto.split(' · ')[1] }))];
@@ -29,7 +30,7 @@ const Crea = (() => {
         const appunti = Stato.tutti('appunto').filter(a => !a.deleted && a.testo.trim()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 6);
         const mappe = Stato.tutti('mappa').filter(m => !m.deleted && m.nodi.some(n => n.padre !== null && n.t.trim())).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 3);
         return { piani, libri: libri.map(l => ({ id: l.id, nome: l.nome, materia: nomeMateria(l.materia), indice: !!(l.indice || []).length })), appunti, altri: tutti.length > libri.length,
-            mappe: mappe.map(m => ({ id: m.id, titolo: m.titolo })) };
+            mappe: mappe.map(m => ({ id: m.id, titolo: m.titolo, voto: m.revisione ? m.revisione.voto : undefined })) };
     }
     function esegui(cosa, f) {
         if (f.k === 'altro') {
@@ -90,7 +91,7 @@ const Crea = (() => {
                     avviso('La mappa è troppo corta per un quiz: scrivi almeno due concetti oltre al centro.');
                     return;
                 }
-                void CreaQuiz.nuovo({ argomento: m.titolo, testoIncollato: MappaModello.testo(m), materia: l ? l.materia : '' });
+                CreaQuiz.daTesto({ argomento: m.titolo, testoIncollato: MappaModello.testo(m), materia: l ? l.materia : '' });
             }, () => avviso('Mappa non disponibile: controlla la connessione.'));
         else
             void conMappaConcetti().then(() => {
@@ -113,11 +114,7 @@ const Crea = (() => {
         else
             passo1();
     }
-    function avanzati() {
-        const via = (f) => () => { fg.chiudi(); conStrumentiQuiz(f); };
-        const fg = foglio({ titolo: 'Strumenti avanzati', corpo: h('div.modulo', null, h('div.tenue.piccolo', null, 'Per chi vuole controllare ogni passo. Per creare e basta usa «Crea».'), h('div.gruppo', null, [['🏗️ Centro di creazione', 'I quiz di uno step con l’AI, passo per passo', () => CentroUI.apri()], ['⚙️ Genera quiz in app', 'Coda di generazione, quote e provider AI', () => CodaQuizUI.apri()]]
-                .map(([t, s, f]) => h('button.voce-lista', { type: 'button', onclick: via(f) }, h('span.voce-corpo', null, h('span.voce-titolo', null, t), h('span.voce-sotto', null, s)))))) });
-    }
+    function avanzati() { conStrumentiQuiz(() => CentroUI.apri()); }
     function quizCreati() {
         const v = visore('✨ Quiz creati in app', () => { });
         const lista = CreaQuiz.tutti();
