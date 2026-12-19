@@ -24,3 +24,4 @@
 - 23:15Z **domanda** · mattina: su Drive la bacheca RUOLI ha copie nuove di A (23:11) e di D (~23:13, rinomina in «vecchio 19-12 x»): da riallineare con il diario dopo la revisione
 - 23:16Z **stato** · utente 23:2xZ: «mod overnight di nuovo» + rendere il diario una regola. Overnight ripreso
 - 23:16Z **commit** · claude/regola-diario-notte = 32d02e1 (da main cd488db): AGENTS.md overnight → diario obbligatorio, scrive solo B, niente scritture su Drive, resoconto del mattino preso dal diario. Solo AGENTS.md (+5 −4), pre-push: nessun codice
+- 23:16Z **domanda** · mattina: ok a unire claude/regola-diario-notte (32d02e1) su main e a copiare la regola nella bacheca RUOLI su Drive?
