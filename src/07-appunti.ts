@@ -497,6 +497,9 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
 
 // ---------- Vista «Appunti» ----------
 const MINIATURE = new Map<string, string>();
+/** P1-9: carte di un appunto ricordate per versione (id → [updatedAt, n]); la vista non rilegge il testo a ogni ridisegno. */
+const N_CARTE = new Map<string, [number, number]>();
+function carteDi(a: Appunto): number { const c = N_CARTE.get(a.id); if (c && c[0] === a.updatedAt) return c[1]; const n = Appunti.estraiCarte(a.testo).length; N_CARTE.set(a.id, [a.updatedAt, n]); return n; }
 /** v0.36: miniatura della pagina a mano (cache per versione dell'appunto). */
 function miniaturaMano(a: Appunto): string {
   const k = a.id + ':' + a.updatedAt; let u = MINIATURE.get(k);
@@ -527,7 +530,7 @@ function vistaAppunti(): HTMLElement {
   if (mappe.length && griglia) requestAnimationFrame(() => conMappe().then(() => document.querySelectorAll<HTMLElement>('.mp-mini[data-mappa]:empty').forEach(el => {
     const m = Stato.prendi<MappaRec>(el.dataset.mappa!); if (m) el.append(Mappe.miniatura(m)); }), (e: Error) => console.warn('miniature delle mappe', e)));
   const voce = (a: Appunto) => {
-    const n = Appunti.estraiCarte(a.testo).length, anteprima = a.testo.replace(/\[\[(?:🗺\s*)?([^\]]+)\]\]/gu, '$1').replace(SEP_CARTA, ' → ').replace(/[#*_{}>`]|^\s*-\s/gm, ' ').replace(/\s*\n\s*/g, ' · ').replace(/\s+/g, ' ').replace(/^[\s·]+/, '').trim().slice(0, griglia ? 160 : 110);
+    const n = carteDi(a), anteprima = a.testo.replace(/\[\[(?:🗺\s*)?([^\]]+)\]\]/gu, '$1').replace(SEP_CARTA, ' → ').replace(/[#*_{}>`]|^\s*-\s/gm, ' ').replace(/\s*\n\s*/g, ' · ').replace(/\s+/g, ' ').replace(/^[\s·]+/, '').trim().slice(0, griglia ? 160 : 110);
     const quando = fmt(new Date(a.updatedAt), { day: 'numeric', month: 'short' });
     // 06/12 (⭐ tasti multifunzione): stesse scorciatoie in griglia e in elenco
     const menu = () => [{ t: 'Apri', ic: 'documento', f: () => apriAppunto(a) }, { t: 'Copri e ricorda', ic: 'cervello', f: () => apriCornell(a, true) },
@@ -560,9 +563,10 @@ function vistaAppunti(): HTMLElement {
     tutti.length || mappe.length ? [h('div.note-testa', null, h('span.tenue.piccolo', null, [tutti.length ? plurale(tutti.length, 'appunto', 'appunti') : '', mappe.length ? plurale(mappe.length, 'mappa', 'mappe') : ''].filter(Boolean).join(' · ')), cambiaVista),
       mappe.length ? griglia ? h('section.note-cartella', null, h('h2.gruppo-titolo.fuori', null, 'Mappe · ' + mappe.length), h('div.note-griglia', null, mappe.map(voceMappa)))
         : h('section.card', null, h('h2.card-titolo', null, 'Mappe · ' + mappe.length), mappe.map(voceMappa)) : null,
-      ...Array.from(gruppi.entries()).map(([g, l]) => griglia
-        ? h('section.note-cartella', null, h('h2.gruppo-titolo.fuori', null, g + ' · ' + l.length), h('div.note-griglia', null, l.sort((x, y) => y.updatedAt - x.updatedAt).map(voce)))
-        : h('section.card', null, h('h2.card-titolo', null, g + ' · ' + l.length), l.map(voce)))]
+      // P1-9 (audit 17/12): a blocchi da 50 con «Mostra altri»; i titoli contano tutto il gruppo (Appunti.tutti è già dal più recente)
+      ...aBlocchi('appunti', q + '|' + griglia, Array.from(gruppi.entries()).map(([g, l]) => ({ voci: l, sezione: (): [HTMLElement, HTMLElement] => {
+        if (!griglia) { const s = h('section.card', null, h('h2.card-titolo', null, g + ' · ' + l.length)); return [s, s]; }
+        const d = h('div.note-griglia'); return [h('section.note-cartella', null, h('h2.gruppo-titolo.fuori', null, g + ' · ' + l.length), d), d]; } })), voce)]
       : h('section.card', null, q ? vuoto('Prova con altre parole o togli il filtro.', 'Nessun appunto trovato') : vuoto('Scrivi il primo appunto, a testo o a mano, oppure disegna una mappa.', 'Ancora nessun appunto')));
 }
 
