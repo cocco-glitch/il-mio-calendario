@@ -1,3 +1,4 @@
 # Notte del 2026-12-19 · sessione C
 
 - 23:31Z **fatto** · voce «avvisi che coprono il pulsante principale» chiusa, attende merge. Ramo claude/new-session-gh5h1z = 5529336 = main cd488db + 3 commit: 44b211a (avviso(): liberaPrincipali() alza la zona #avvisi sopra il .btn principale visibile, ricalcolo su scroll; durataAvviso() = regola unica 3–6 s per lunghezza, 8 s con azioni, 0 = fisso; via «Non vedo JSON» in 07-creaquiz.ts:440, doppione di «N domande dal testo, senza AI»; ELENCO 'avvisi' + riga NOVITA, la più vecchia in novita_archivio.json; test/avvisi_liberi.py 7 controlli in tutti.sh), 54342ec, 5529336
+- 23:31Z **verifica** · CI 50553195434 su 5529336: 10/10 job verdi (Pubblica saltato). Locale: Node 204/204, avvisi_liberi 7/7 ×3, u139_timer_avviso, mascotte_novita, mascotte, aiuti, tutorial_wind, u071, prestazioni, cricchetto_attese, cricchetto_deboli, metriche_css OK. Sul codice vecchio avvisi_liberi 5 KO su 7
