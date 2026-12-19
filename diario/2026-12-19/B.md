@@ -34,3 +34,4 @@
 - 23:35Z **commit** · prova d'unione per il mattino: ramo claude/mattino-merge-19-12 = 1656b14 = main cd488db + merge B2+R1 (14392d1) + merge avvisi. Conflitti risolti: NOVITA (avvisi poi B2, la 13ª «Studio ha tre viste» in archivio), tutti.sh, novita_archivio.json. Locale: suite 207/207 + 8 E2E OK. Al mattino, con l'ok dell'utente: main avanza a questo ramo (fast-forward) senza nuovo lavoro
 - 23:35Z **fatto** · C: riga della bacheca RUOLI ancora «in corso» su Drive: la porto io a posto al mattino insieme a quelle di A e D
 - 23:44Z **bloccato** · push di claude/mattino-merge-19-12 (1656b14) fermato dal pre-push due volte: FAIL u187_deload (5: «niente perso», U1~L2…U4~L2) e FAIL avvisi_liberi (2: «Avanti» a y 907–954 fuori dallo schermo di 780). Ramo NON spinto: resta solo locale
+- 23:44Z **verifica** · u187_deload: main 2/5 falliti, ramo B2 2/5, unione 1/3. Sempre «5: niente perso». Instabilità già presente su main, non viene da B2 né da C
