@@ -261,14 +261,14 @@ const SessioneStudioUI = (() => {
     const chiusoPoi = (f: () => void) => () => { fs.chiudi(); f(); };
     // B3 (scout D, 19/12): con un piano ma niente da proporre si dice il motivo vero e si offre un'azione che porta a studiare
     // (prima: «Nessuna attività disponibile» per ogni causa). Sola lettura dei piani: il motore non cambia.
-    const perche = (p: PropostaS): { testo: string; azioni: [string, () => void][] } => {
-      const az: [string, () => void][] = [], pi = Studio.pianiAttivi(), g = ymd(oggi());
+    const perche = (p: PropostaS): { testo: string; azioni: [string, () => void, boolean?][] } => {
+      const az: [string, () => void, boolean?][] = [], pi = Studio.pianiAttivi(), g = ymd(oggi());
       if (!Studio.pkPiani().length) return { testo: 'Non c\'è ancora niente da studiare: serve un piano, o un libro nella Biblioteca da cui crearlo.',
         azioni: [['＋ Crea piano', () => void scegliPiano()], ['📚 Apri la Biblioteca', () => vai('biblioteca')]] };
       if (p.esclusi.length) return { testo: 'Con ' + minuti + ' minuti non entra nessuna attività: il motivo è qui sotto.', azioni: az };
       if ((ambito() || metodi.solo) && conStudio(StudiaOra.proposta(minuti, oggi(), ob, StudiaOra.prefGlobali())))
         return { testo: 'Il filtro di «Restringi» lascia fuori tutto il lavoro di oggi.', azioni: [['Togli il filtro', () => {
-          materia.value = ''; metodi = StudiaOra.prefGlobali(); materia.dispatchEvent(new Event('change')); }]] };
+          materia.value = ''; metodi = StudiaOra.prefGlobali(); materia.dispatchEvent(new Event('change')); }, true]] };
       let dopo: [string, VocePiano] | undefined, fatti = false, fuori = '';
       for (const x of pi) {
         fuori ||= (/fuori calendario \((\d+)/.exec(x.nota || '') || [])[1] || '';
@@ -286,8 +286,8 @@ const SessioneStudioUI = (() => {
         + (fuori && ' ' + fuori + ' attività fuori calendario: per farle entrare, allunga il tempo nel piano.'), azioni: az };
     };
     const vuoto = (p: PropostaS) => { const m = perche(p);
-      return h('div.gruppo', null, h('p.piccolo', null, m.testo), h('div.bottoni', null, m.azioni.map(([t, f], i) =>
-        h('button.btn' + (i ? '.neutro' : ''), { type: 'button', onclick: t[0] == 'T' ? f : chiusoPoi(f) }, t)))); };
+      return h('div.gruppo', null, h('p.piccolo', null, m.testo), h('div.bottoni', null, m.azioni.map(([t, f, resta], i) =>
+        h('button.btn' + (i ? '.neutro' : ''), { type: 'button', onclick: resta ? f : chiusoPoi(f) }, t)))); };
     const disegna = () => {
       svuota(corpo);
       restringi.firstChild!.textContent = 'Restringi: materia, passo, metodi' + (materia.value ? ' · ' + nomeMateria(materia.value) : '');
