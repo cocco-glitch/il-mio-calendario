@@ -104,19 +104,24 @@ with sync_playwright() as p:
     ok(e['rit'] and e['dopo'] == 0 and all(ee.values()), 'E: il nuovo tentativo li salva tutti')
 
     # --- F: occorrenzeTra con 3.000 eventi, stesso risultato del calcolo di riferimento ---
-    f = pg.evaluate("""() => {
-      const base = new Date(2027, 0, 4, 8, 0);
+    # Si entra e si esce dalle API (unisci, togliLocale), non da Stato.rec: la cache per tipo segue Stato.ver, e scrivere in
+    # Stato.rec non la cambia. Con unisci([]) dopo Stato.rec.set il caso era instabile: 0 occorrenze se un ridisegno aveva già
+    # chiesto gli eventi alla stessa versione. Il tutti() qui sotto riproduce quel ridisegno e rende il caso deterministico.
+    f = pg.evaluate("""async () => {
+      const base = new Date(2027, 0, 4, 8, 0), ev = [];
+      Stato.tutti('evento');   // come un ridisegno già avvenuto: cache per tipo calda alla versione corrente
       for (let i = 0; i < 3000; i++) { const d = new Date(base.getTime() + (i % 300) * 3600000), e = new Date(d.getTime() + 1800000);
-        Stato.rec.set('lotto-f-' + i, { id: 'lotto-f-' + i, type: 'evento', titolo: 'E' + (i % 7), inizio: dtStr(d), fine: dtStr(e), updatedAt: 1 }); }
-      Stato.unisci([]); const da = new Date(2027, 0, 4), a = new Date(2027, 0, 20);
+        ev.push({ id: 'lotto-f-' + i, type: 'evento', titolo: 'E' + (i % 7), inizio: dtStr(d), fine: dtStr(e), updatedAt: 1 }); }
+      Stato.unisci(ev); const da = new Date(2027, 0, 4), a = new Date(2027, 0, 20);
       const rif = Stato.tutti('evento').filter(ev => categoriaVisibile(ev.categoriaId)).flatMap(ev => occorrenze(ev, da, a))
         .sort((x, y) => x.inizio.getTime() - y.inizio.getTime() || (x.ev.titolo < y.ev.titolo ? -1 : 1));
       const t = performance.now(), o = occorrenzeTra(da, a), ms = performance.now() - t;
       const ug = o.length === rif.length && o.every((x, i) => x.ev.id === rif[i].ev.id && x.inizio.getTime() === rif[i].inizio.getTime());
-      for (let i = 0; i < 3000; i++) Stato.rec.delete('lotto-f-' + i);
-      return { n: o.length, ug, ms: Math.round(ms) };
+      await Stato.scritto(); await Stato.togliLocale(ev.map(x => x.id));
+      return { n: o.length, ug, ms: Math.round(ms), resto: Stato.tutti('evento').filter(x => x.id.startsWith('lotto-f-')).length };
     }""")
     ok(f['ug'] and f['n'] >= 3000, 'F: occorrenzeTra con 3.000 eventi = stesso elenco e stesso ordine del riferimento (%d occorrenze, %d ms)' % (f['n'], f['ms']))
+    ok(f['resto'] == 0, 'F: tolti con togliLocale, nessun evento di prova resta nella cache per tipo (%d)' % f['resto'])
 
     # --- G: usiLibro serializza ogni record una volta sola ---
     g = pg.evaluate("""async () => {
