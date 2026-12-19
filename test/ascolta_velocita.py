@@ -66,6 +66,9 @@ with sync_playwright() as p:
     ok(en and en[0][0] == 'en-US' and abs(en[0][1] - 1.25) < 1e-6, 'C: anche la domanda inglese esce a 1,25 (%s)' % en)
     pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('.qz-opz-b')", timeout=5000)
     # D: flashcard
+    # 19/12 (CI 50531372694): chiudere il quiz riapre «Quiz creati in app» dopo il caricamento di crea.js (07-creaquiz.ts,
+    # chiudi: elenco()). Tolto prima che arrivasse, compariva sopra le carte e prendeva il clic su 🔊 (stessa gara di nb3_ascolta).
+    pg.wait_for_selector('.visore[data-titolo*="Quiz creati"]', state='attached', timeout=10000)
     pg.evaluate("() => document.querySelectorAll('.visore').forEach(v => v.remove())")
     pg.evaluate("""() => { Stato.salva({ id: 'mz-av', type: 'mazzo', updatedAt: 0, nome: 'Mazzo velocità' }, true);
       Carte.riempi('mz-av', [{ f: 'What does the sodium-potassium pump move?', r: 'Three sodium ions out and two potassium ions in.', tag: 't' }]); avviaCarte(['mz-av'], 'Velocità'); }""")
