@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Pre-push rapido (audit 17/12, P2-14): prima di ogni `git push`, in meno di 3 minuti, i controlli che più probabilmente
+cadono per i file cambiati. Non sostituisce la CI (tutti gli E2E in 6 gruppi): ferma prima i rossi più probabili.
+
+Cosa gira:
+  1. tipi (`tsc --noEmit`), in parallelo al resto;
+  2. con `test/tutti.sh` (SOLO=...), che fa la build e giudica ogni test come in CI:
+     suite Node, tutti i test .mjs, i cricchetti statici veloci;
+  3. gli E2E scelti per i file cambiati, finché sta nel tempo (`--budget`, 150 s: il totale misurato resta sotto 3 min):
+     prima i test toccati nel diff, poi quelli con più punti. Punti di un test per un file sorgente cambiato:
+       - 3 per ogni commit della storia recente che ha cambiato insieme il file e il test (co-modifica);
+       - 2 se il test nomina il file (es. «07-calpilota.ts» nella docstring);
+       - 1 per ogni nome globale del file (Studio, PianiAI…) usato dal test, pesato per rarità (un nome usato da tutti vale ~0).
+Quale diff: da hook, i commit che stai spingendo (riga di git su stdin); a mano, `origin/main...HEAD` o la base data.
+Si salta: `git push --no-verify`, oppure PREPUSH=0. Senza file di codice cambiati (solo docs) esce subito.
+
+Uso a mano:  python3 scripts/prepush.py [base] [--fino rev] [--budget 150] [--elenco]
+             base..fino (default: origin/main...HEAD); --elenco mostra la scelta senza eseguire; --fino serve a misurarla sul passato.
+Hook:        .githooks/pre-push, attivato da `npm install` (script «prepare»: git config core.hooksPath .githooks).
+"""
+import math
+import os
+import re
+import subprocess
+import sys
+import time
+from collections import Counter, defaultdict
+
+RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ZERI = '0' * 40
+TESTI = os.path.join(RADICE, 'test')   # cartella dei test letti per i punti (la misura retrospettiva la sposta)
+STATICI = ['metriche_css', 'mascotte_novita', 'cricchetto_attese', 'csp']   # 0–4 s l'uno, prendono i rossi «di forma»
+CODICE = re.compile(r'^(src/|public/|test/|build\.mjs$|chunks\.json$|tsconfig\.json$|07-SUITE|package\.json$)')
+STORIA = 1500   # commit guardati per le co-modifiche (~38 giorni di lavoro al ritmo di dicembre)
+SOGLIA = 0.3   # punti minimi per entrare (misura in docs/audit: recall a pari tempo)
+
+
+def git(*a):
+    return subprocess.run(['git', *a], cwd=RADICE, capture_output=True, text=True, encoding='utf-8').stdout
+
+
+def voci_tutti():
+    """Le voci di test/tutti.sh, lette dal file (una sola fonte: niente elenco doppio da tenere allineato)."""
+    t = open(os.path.join(RADICE, 'test', 'tutti.sh'), encoding='utf-8').read()
+    mjs = re.search(r'^MJS="([^"]*)"', t, re.M).group(1).split()
+    py = re.search(r'^PY="([^"]*)"', t, re.M).group(1).split()
+    nb = re.search(r'^NON_BLOCCANTI="([^"]*)"', t, re.M).group(1).split()
+    return mjs, py, set(nb)
+
+
+def durate():
+    d = {}
+    for r in open(os.path.join(RADICE, 'test', 'durate-ci.txt'), encoding='utf-8'):
+        p = r.split()
+        if len(p) >= 2 and not r.startswith('#'):
+            d[p[0]] = float(p[1])
+    return d
+
+
+def base_da_stdin():
+    """Da hook git scrive «<ref locale> <sha locale> <ref remoto> <sha remoto>» per ogni ramo spinto."""
+    if sys.stdin is None or sys.stdin.isatty():
+        return None
+    righe = [r.split() for r in sys.stdin.read().splitlines() if r.strip()]
+    for loc_ref, loc_sha, _rem_ref, rem_sha in (r for r in righe if len(r) == 4):
+        if loc_sha == ZERI:
+            continue   # cancellazione di un ramo remoto: niente da provare
+        if rem_sha != ZERI and git('cat-file', '-t', rem_sha).strip() == 'commit':
+            return rem_sha + '..' + loc_sha
+        return 'origin/main...' + loc_sha   # ramo nuovo: tutto quello che non è su main
+    return ''   # solo cancellazioni
+
+
+def cambiati(rango):
+    return [f for f in git('diff', '--name-only', rango).splitlines() if f]
+
+
+def comodifiche(fino='HEAD'):
+    """{file sorgente: Counter(test → commit in comune)} sulla storia recente fino a `fino` compreso."""
+    out, co, attuale = git('log', '-n', str(STORIA), '--name-only', '--format=@@', fino), defaultdict(Counter), []
+    def chiudi():
+        tt = [f[5:-3] for f in attuale if f.startswith('test/') and f.endswith('.py')]
+        for f in attuale:
+            if not f.startswith('test/'):
+                for t in tt:
+                    co[f][t] += 1
+    for r in out.splitlines():
+        if r == '@@':
+            chiudi(); attuale = []
+        elif r:
+            attuale.append(r)
+    chiudi()
+    return co
+
+
+PAROLA = re.compile(r'[A-Za-z_][A-Za-z0-9_-]{5,}')
+NOME = re.compile(r'^(?:const|let|var|function|class|namespace|interface|type)\s+([A-Z][A-Za-z0-9_]{3,})', re.M)
+
+
+def nomi_globali(f):
+    try:
+        return set(NOME.findall(open(os.path.join(RADICE, f), encoding='utf-8').read()))
+    except OSError:
+        return set()   # file cancellato nel diff
+
+
+def scegli(file, py, dur, budget, fino='HEAD', rango=None):
+    testi = {}
+    for t in py:
+        try:
+            testi[t] = open(os.path.join(TESTI, t + '.py'), encoding='utf-8').read()
+        except OSError:
+            pass
+    punti, perche = Counter(), defaultdict(list)
+    toccati = [t for t in py if 'test/' + t + '.py' in file]
+    sorgenti = [f for f in file if not f.startswith('test/') and CODICE.match(f)]
+    co = comodifiche(fino) if sorgenti else {}
+    rarita = lambda k: math.log(len(testi) / k) / math.log(len(testi)) if k else 0   # 1 = indizio unico, 0 = lo hanno tutti
+    for f in sorgenti:
+        cf = {t: n for t, n in co.get(f, {}).items() if t in testi}
+        w = rarita(len(cf))   # tutti.sh o 07-aiuti.ts cambiano con quasi ogni test: il loro legame vale poco
+        for t, n in cf.items():
+            punti[t] += 3 * n * w; perche[t].append(f'{n}× con {os.path.basename(f)}')
+        base = os.path.basename(f)
+        cit = [t for t, s in testi.items() if base in s]
+        for t in cit:
+            punti[t] += 2 * rarita(len(cit)); perche[t].append('nomina ' + base)
+        if f.endswith('.ts') and not rango:   # senza diff (solo l'elenco dei file): i nomi globali del file
+            for nome in nomi_globali(f):
+                usa = [t for t, s in testi.items() if re.search(r'\b' + nome + r'\b', s)]
+                if usa:
+                    for t in usa:
+                        punti[t] += rarita(len(usa))
+    if rango and sorgenti:
+        # le parole delle righe cambiate (funzioni, campi, classi CSS, testi): il test che le nomina prova proprio quel punto
+        righe = [r[1:] for r in git('diff', '-U0', rango, '--', *sorgenti).splitlines() if r[:1] in '+-' and r[:3] not in ('+++', '---')]
+        parole = set(PAROLA.findall('\n'.join(righe)))
+        for p in parole:
+            usa = [t for t, s in testi.items() if p in s]
+            if 0 < len(usa) <= len(testi) // 20:   # in più di 1 test su 20 è una parola comune, non un indizio
+                for t in usa:
+                    punti[t] += rarita(len(usa)); perche[t].append('usa «' + p + '»')
+    scelti, speso = [], 0.0
+    # a pari tempo conviene il test con più punti al secondo (zaino greedy): 3 test da 5 s valgono più di 1 da 15 s
+    altri = sorted((t for t in punti if t not in toccati and punti[t] >= SOGLIA), key=lambda t: -punti[t] / dur.get(t, 20))
+    ordine = toccati + altri
+    for t in ordine:
+        d = dur.get(t, 20)
+        if speso + d > budget and t not in toccati:
+            continue   # un test toccato nel diff gira sempre; gli altri solo se c'è tempo
+        scelti.append(t); speso += d
+    return scelti, speso, punti, perche, toccati
+
+
+def main():
+    args = sys.argv[1:]
+    elenco = '--elenco' in args
+    fino = args[args.index('--fino') + 1] if '--fino' in args else 'HEAD'
+    budget = float(args[args.index('--budget') + 1]) if '--budget' in args else 150.0
+    pos = [a for i, a in enumerate(args) if not a.startswith('--') and (i == 0 or args[i - 1] not in ('--budget', '--fino'))]
+    if os.environ.get('PREPUSH') == '0':
+        print('pre-push: saltato (PREPUSH=0)'); return 0
+    rango = pos[0] + '..' + fino if pos else base_da_stdin()
+    if rango is None:
+        rango = 'origin/main...' + fino
+    if rango == '':
+        return 0
+    file = cambiati(rango)
+    codice = [f for f in file if CODICE.match(f)]
+    if not codice:
+        print(f'pre-push: {len(file)} file cambiati ({rango}), nessuno di codice: niente da provare'); return 0
+    mjs, py, nb = voci_tutti()
+    dur = durate()
+    nodo = ['suite-node'] + [m + '.mjs' for m in mjs]   # ~30 s, girano in parallelo agli E2E: fuori dal conto del tempo
+    t_fissi = 10 + sum(dur.get(v, 2) for v in STATICI)   # 10 s = build
+    e2e, speso, punti, perche, toccati = scegli(codice, py, dur, max(0.0, budget - t_fissi), fino, rango)
+    e2e = [t for t in e2e if t not in STATICI]
+    print(f'pre-push: {len(codice)} file di codice cambiati ({rango})')
+    print(f'  fissi: tipi e suite Node + {len(mjs)} .mjs (in parallelo), build, {", ".join(STATICI)} (~{t_fissi:.0f} s)')
+    print(f'  E2E scelti: {len(e2e)} (~{speso:.0f} s in CI) su {len(py)}')
+    for t in e2e:
+        motivo = 'toccato nel diff' if t in toccati else '; '.join(perche[t][:2]) or 'nomi in comune'
+        print(f'    {t:28} {dur.get(t, 20):>4.0f} s  {punti[t]:5.1f} p  {motivo}{"  (non bloccante)" if t in nb else ""}')
+    if elenco:
+        return 0
+    if git('status', '--porcelain', '--untracked-files=no').strip():
+        print('  ⚠ modifiche non committate: i test girano sui file come sono ora, non sui commit spinti')
+    t0 = time.time()
+    sfondo = dict(cwd=RADICE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8')
+    tsc = subprocess.Popen(['npx', 'tsc', '-p', 'tsconfig.json', '--noEmit'], shell=(os.name == 'nt'), **sfondo)
+    if subprocess.run(['node', 'build.mjs'], cwd=RADICE, stdout=subprocess.DEVNULL).returncode:
+        tsc.kill(); print('pre-push: ROSSO, la build non parte'); return 1
+    # una build sola: le due istanze di tutti.sh la saltano (SENZA_BUILD); i test Node non usano il browser, gli E2E restano in serie
+    env = dict(os.environ, SENZA_BUILD='1', TEMPO_MAX=os.environ.get('TEMPO_MAX', '120'))
+    nodi = subprocess.Popen(['bash', 'test/tutti.sh'], env=dict(env, SOLO=' '.join(nodo)), **sfondo)
+    rc = subprocess.run(['bash', 'test/tutti.sh'], cwd=RADICE, env=dict(env, SOLO=' '.join(STATICI + e2e))).returncode
+    out_nodi = nodi.communicate()[0]
+    print('\n'.join(('test Node: ' + r) if r[:1].isdigit() else r for r in out_nodi.splitlines() if not r.startswith('  ok  ')))   # solo rossi e conto
+    out_tsc = tsc.communicate()[0]
+    if tsc.returncode:
+        print(' FAIL tipi (tsc)'); print('\n'.join('        ' + r for r in out_tsc.splitlines()[:8]))
+    else:
+        print('  ok  tipi (tsc)')
+    esito = rc == 0 and nodi.returncode == 0 and tsc.returncode == 0
+    print(f'pre-push: {"verde" if esito else "ROSSO"} in {time.time() - t0:.0f} s'
+          + ('' if esito else ' — push fermato. Correggi, oppure `git push --no-verify` se il rosso è noto e non tuo.'))
+    return 0 if esito else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

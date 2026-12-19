@@ -6,6 +6,7 @@
 #   ELENCO=1      stampa le voci scelte senza build e senza eseguirle
 #   TEMPO_MAX=s   ferma un test che supera s secondi (timeout di coreutils) e lo conta fallito
 #   DURATE=file   aggiunge «voce secondi» per ogni test eseguito (per aggiornare test/durate-ci.txt)
+#   SENZA_BUILD=1 non rifà la build (la fa una volta scripts/prepush.py, che lancia due istanze)
 #   DETTAGLI=n    per un test Python fallito stampa anche le sue ultime n righe (diagnosi in CI, dove non si rilancia a mano)
 export PYTHONUTF8=1   # Windows: accenti nei print dei test
 cd "$(dirname "$0")/.." || exit 1
@@ -45,7 +46,7 @@ NON_BLOCCANTI="fonte_per_lotto rigenera_finestra e1_rotazione"
 non_bloccante() { case " $NON_BLOCCANTI " in *" $1 "*) return 0;; esac; return 1; }
 esegui() { if [ -n "$TEMPO_MAX" ]; then timeout -k 10 "$TEMPO_MAX" "$@"; else "$@"; fi; }
 tempo() { [ -n "$DURATE" ] && echo "$1 $(( SECONDS - t0 ))" >> "$DURATE"; [ -n "$GRUPPO$SOLO$DURATE" ] && echo " ($(( SECONDS - t0 )) s)"; }
-node build.mjs > /dev/null || exit 1
+[ -n "$SENZA_BUILD" ] || node build.mjs > /dev/null || exit 1   # SENZA_BUILD=1: dist/ già fatta (scripts/prepush.py)
 ok=0; ko=0; sk=0; nb=0
 # stessa suite Node che blocca il deploy in CI (.github/workflows/deploy-pages.yml)
 if scelta suite-node; then t0=$SECONDS
