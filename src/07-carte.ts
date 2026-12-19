@@ -487,21 +487,19 @@ function vistaCarte(): HTMLElement {
 }
 
 function vistaMazzo(m: Mazzo): HTMLElement {
-  const n = Carte.conta([m.id]), cc = Carte.carteDi(m.id), PAGINA = 200;
-  if (UI.carteQuante.m !== m.id) UI.carteQuante = { m: m.id, n: PAGINA };
-  const quante = UI.carteQuante.n;
+  const n = Carte.conta([m.id]), cc = Carte.carteDi(m.id);
+  const titolo = () => h('section.card', null, h('h2.card-titolo', null, cc.length + ' carte'));
   return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
     h('button.btn-testo', { style: { alignSelf: 'flex-start' }, onclick: () => { (UI as any).mazzoAperto = m.padre && Stato.prendi(m.padre) ? m.padre : undefined; disegna(); } }, '‹ Mazzi'),
     h('section.card', null, h('h2.card-titolo', null, m.nome),
       m.sub ? h('div.tenue.piccolo', null, 'Collegato a ' + Studio.etichetta(m.sub) + (m.micro ? ' · microstep ' + m.micro : '') + ': compare nei ripassi e in «Studia ora».') : null,
       h('button.btn.studia-ora', { disabled: !(n.nuove + n.ripasso), onclick: () => avviaCarte([m.id], m.nome) }, n.nuove + n.ripasso ? '▶ Ripassa ' + (n.nuove + n.ripasso) + ' carte' : '✓ Niente per oggi'),
       h('div.bottoni', null, h('button.btn.neutro', { onclick: () => editorCarta(m.id) }, '＋ Carta'), h('button.btn.neutro', { onclick: () => importaCarte(m.id) }, '⤓ Importa qui'), h('button.btn.neutro', { onclick: () => opzioniMazzo(m) }, '⋯ Altro'))),
-    h('section.card', null, h('h2.card-titolo', null, cc.length + ' carte'),
-      cc.slice(0, quante).map(c => { const me = Carte.mem({ c, rev: false }); return h('button.voce-lista', { onclick: () => editorCarta(c.mazzo, c) },
+    // K-10 (09/12): prima «… e altre N» senza modo di vederle. Allineamento P1-9 (19/12): aBlocchi da 200, sul posto senza ridisegno
+    cc.length ? aBlocchi('mazzo', m.id, [{ voci: cc, sezione: () => { const s = titolo(); return [s, s]; } }], c => { const me = Carte.mem({ c, rev: false }); return h('button.voce-lista', { onclick: () => editorCarta(c.mazzo, c) },
         h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, testoPiano(c.f.replace(/\{\{([^}]+)\}\}/g, '[$1]')).slice(0, 120)),
-          h('span.voce-sotto', null, testoPiano(c.r).slice(0, 90) || (c.tipo === 'cloze' ? 'completamento' : ''), me ? ' · 🧠 ' + Math.round(Ripassi.recuperabilita(Math.max(0, Math.round((inizioGiorno(new Date()).getTime() - inizioGiorno(daDt(me.ultimo!)).getTime()) / 86400000)), me.s) * 100) + '%' : ' · nuova'))); }),
-      // K-10 (09/12): prima «… e altre N» senza modo di vederle
-      cc.length > quante ? h('button.btn.neutro', { onclick: () => { UI.carteQuante = { m: m.id, n: quante + PAGINA }; disegna(); } }, 'Mostra altre ' + Math.min(PAGINA, cc.length - quante) + ' di ' + (cc.length - quante)) : null));
+          h('span.voce-sotto', null, testoPiano(c.r).slice(0, 90) || (c.tipo === 'cloze' ? 'completamento' : ''), me ? ' · 🧠 ' + Math.round(Ripassi.recuperabilita(Math.max(0, Math.round((inizioGiorno(new Date()).getTime() - inizioGiorno(daDt(me.ultimo!)).getTime()) / 86400000)), me.s) * 100) + '%' : ' · nuova'))); }, { passo: 200, femm: true })
+      : titolo());
 }
 
 /** Nel sotto-step: carte collegate. */
