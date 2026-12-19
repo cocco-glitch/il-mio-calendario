@@ -5,7 +5,8 @@ const Aiuti = (() => {
         { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat, col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard.' },
         { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere la lezione. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande.' },
         { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per flashcard, errori o simulazione.' },
-        { id: 'oggipiega', dove: ['oggi'], sel: '.og-piega > summary', testo: 'Sotto «Adesso» tocca i titoli per aprire i riquadri. In alto trovi esami, ripassi e studio.' },
+        { id: 'oggipiega', dove: ['oggi'], sel: '.og-riepilogo .og-tessera', testo: 'Le tre tessere: l’esame apre la preparazione, i ripassi la coda in Studio, gli step il Piano di oggi.' },
+        { id: 'agendaoggi', dove: ['oggi'], sel: '.agenda-oggi .ag-lista', testo: 'Impegni e promemoria di oggi in un solo elenco: a sinistra l’ora, in cima gli scaduti. Tieni premuta una riga per le azioni.' },
         { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz. Se il piano è nato dal gradino 2 in su, solo lezione e quiz.' +
                 'Un argomento di poche pagine fa tutti i livelli in una sessione (L1–L4): il suo menu ha la mappa e il quiz di tutti i livelli.' },
         { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'In alto trovi giorni di fila, minuti degli ultimi 7 giorni e schede fatte. Tocca i titoli per i dettagli.' },
@@ -33,8 +34,8 @@ const Aiuti = (() => {
         { id: 'setcat', dove: [], sel: '.cat-voce', testo: 'Tocca per rinominare, colorare, nascondere o eliminare una categoria.' },
         { id: 'barra', dove: ['oggi'], sel: '.tabbar button[aria-current="page"]', testo: 'Tieni premuta una sezione della barra per aprire le sue scorciatoie.' },
         { id: 'claude-legge', dove: ['oggi'], sel: 'input.rapido', testo: 'Scrivi un promemoria o un evento come lo diresti. Con Claude lo legge lui; se la lettura veloce capisce un altro giorno o ora, scegli tu. Senza rete vale la lettura veloce.' },
-        { id: 'modoesame', dove: ['oggi'], sel: '.oggi-modo .btn-testo', testo: '«Mostra tutto» spegne la Modalità esame e riporta in Oggi tutti i riquadri. La riaccendi da Altro › Aspetto.' },
-        { id: 'ripianifica', dove: ['oggi', 'studio'], sel: '.ripianifica', testo: 'Ripianifica sposta gli step rimasti indietro nei prossimi giorni liberi del piano.' },
+        { id: 'modoesame', dove: ['oggi'], sel: '.oggi-modo .btn-testo', testo: '«Spegni» toglie la Modalità esame: tornano le carte nuove anche negli ultimi 3 giorni. La riaccendi da Altro › Aspetto.' },
+        { id: 'ripianifica', dove: ['studio'], sel: '.ripianifica', testo: 'Ripianifica sposta gli step rimasti indietro nei prossimi giorni liberi del piano.' },
         { id: 'ritorno', dove: ['studio'], sel: '.testata .indietro', testo: 'In alto a sinistra trovi sempre dove sei e la strada per tornare. Funziona anche il tasto Indietro del telefono.' },
         { id: 'step', dove: ['studio'], sel: '.studio-altro', testo: 'In Altro trovi schede, esami, syllabus e quiz. In fondo cambi step o crei un corso.' },
         { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) apre gli altri comandi in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi, Fonti (libro, pagina) e Vista (schermo pulito, lettura). Resta come lo lasci.' },
@@ -78,7 +79,7 @@ const Aiuti = (() => {
         { id: 'profilo', dove: ['altro'], sel: '.prof-modifica', testo: 'Il profilo di studio (7 tocchi) decide orari, blocchi e pause del piano: lo cambi qui o da «Modifica» nel modulo del piano.' },
         { id: 'cqlaltre', dove: [], sel: '.cql-altre', testo: 'Le altre fonti delle domande sono in questo menu: file .json, quiz su Drive, un appunto, una domanda scritta a mano o l’AI.' },
         { id: 'lungoleggi', dove: [], sel: '.cql-leggi.ha-lungo', testo: '«Leggi» importa il JSON incollato, o fa i completamenti se è un testo. Tieni premuto per i completamenti, un file, Drive o un appunto.' },
-        { id: 'lungoesame', dove: ['oggi', 'studio'], sel: '.oggi-esame.ha-lungo, .ha-lungo:has(> .esame-giorni)', testo: 'Tieni premuto un esame per modificarlo, simularlo, vedere errori e statistiche o eliminarlo.' },
+        { id: 'lungoesame', dove: ['studio'], sel: '.ha-lungo:has(> .esame-giorni)', testo: 'Tieni premuto un esame per modificarlo, simularlo, vedere errori e statistiche o eliminarlo.' },
     ];
     let giaMostrato = false;
     const visti = () => imp().aiutiVisti || [];
@@ -137,6 +138,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-19', 'Oggi ha tre parti: le tessere in alto, «Adesso» e l’Agenda di oggi con impegni e promemoria insieme. Tempo di studio è in Statistiche.', ['oggipiega', 'agendaoggi', 'adesso']],
         ['2026-12-19', 'Crea piano: se con le altre materie lo studio impegnativo supera la soglia, l’avviso «Piano creato» lo dice; «Vedi l’avviso» porta alle scelte.', ['carico']],
         ['2026-12-19', 'Nel menu di un appunto, «Quiz da questo appunto»: se l’appunto è legato a una voce del piano, il quiz finisce tra i quiz di quella voce.', ['step']],
         ['2026-12-19', 'Nei giorni con troppo studio impegnativo (somma delle materie) Oggi lo dice sotto il riepilogo; «Tieni così» nel piano lo nasconde.', ['carico']],
@@ -148,7 +150,6 @@ const Aiuti = (() => {
         ['2026-12-18', 'Wind ora compare solo nel libro aperto, nel quiz e nella lezione; in Oggi torna il campo per scrivere al volo.', ['mascotte']],
         ['2026-12-18', 'Studio › Altro: «Strumenti avanzati» diventa «Centro di creazione (avanzato)» e apre subito il Centro; tolto il doppione «Genera quiz in app» (la coda parte da «Prepara la giornata» e dal piano).', ['step']],
         ['2026-12-18', 'Simulazione d’esame solo nell’app (minuti a scelta): tolta la scelta dei file HTML su Drive; lo storico resta in Studio › Esami.', ['adesso']],
-        ['2026-12-18', 'Tolti gli esercizi numerici generati (tocco prolungato su «Inizia il quiz» e «I tuoi errori tipici» in Errori): valevano per un solo corso.', ['lungoschedaquiz']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {
