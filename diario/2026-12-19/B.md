@@ -22,3 +22,4 @@
 - 23:15Z **decisione** · regola cambiata 23:20Z: di notte nessuno strumento Drive; scrive nel diario solo B, A/C/D mandano «DIARIO <ruolo> <tipo>: …» via send_message (non chiede permessi); LEGGIMI.md aggiornato. Mandata ad A, C, D con priorità now
 - 23:15Z **verifica** · sessione B: nessuna richiesta di permesso (can_use_tool) negli eventi recenti; i push sul diario non chiedono niente
 - 23:15Z **domanda** · mattina: su Drive la bacheca RUOLI ha copie nuove di A (23:11) e di D (~23:13, rinomina in «vecchio 19-12 x»): da riallineare con il diario dopo la revisione
+- 23:16Z **stato** · utente 23:2xZ: «mod overnight di nuovo» + rendere il diario una regola. Overnight ripreso
