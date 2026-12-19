@@ -389,6 +389,13 @@ t('JSON sporco riparato (markdown, virgole finali, alias)', () => {
 });
 t('importa pacchetto .imcpack/oggetto {domande:[…]}', () => { const r = N.importa(JSON.stringify({ domande: [{ q: 'Che cos\'è un acido?', a: ['donatore di protoni'] }] }), 's'); eq(r.domande.length, 1); eq(r.domande[0].t, 'fill'); });
 t('JSON illeggibile → errore chiaro, nessuna eccezione', () => { const r = N.importa('{{{ niente', 's'); vero(r.errore && !r.domande.length); });
+// B1 scout 19/12: Crea quiz mandava al lettore JSON qualunque testo con una «[», anche le pagine del libro con «[p. N]» → «JSON non leggibile».
+// Regola sul formato, uguale per ogni libro e materia: JSON = un'apertura di struttura ([{  ["  {"  anche con virgolette tipografiche), ovunque nel testo
+t('Scout B1: sembraJson riconosce il JSON (anche dopo un preambolo o in ```json) e non i marcatori di pagina, i rimandi numerici o le {{graffe}}', () => {
+  for (const s of ['[{"q":"a","o":["x","y"]}]', '{"domande":[]}', 'Ecco le domande:\n```json\n[\n  {"q": "a"}]\n```', '[ {“q”: “a”}]', '  ["a", "b"]', sporco]) vero(N.sembraJson(s), 'JSON non visto: ' + s.slice(0, 40));
+  for (const s of ['[p. 1] La mitosi è il processo con cui una cellula si divide.\n[p. 2] Il ribosoma sintetizza le proteine.', '[p. xii] Refraction is the bending of light.',
+    'La presa della {{Bastiglia}} avviene nel 1789.', 'Inflation rose in 2022 [1], see also [2, 3].', 'L\'intervallo [0, 1] è chiuso.', 'Testo semplice senza parentesi.']) vero(!N.sembraJson(s), 'preso per JSON: ' + s.slice(0, 40));
+});
 t('deduplica con badge «Nuove: X | Già presenti saltate: Y»', () => {
   const r = N.importa(sporco, 'qc-x'), d = N.deduplica(r.domande.concat([{ q: 'QUAL È il pH  neutro??' }]), [{ q: 'Gli enzimi abbassano...' }]);
   eq(d.nuove.length, 1); eq(d.saltate, 2); eq(d.badge, 'Nuove: 1 | Già presenti saltate: 2');

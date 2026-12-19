@@ -373,6 +373,9 @@ const Neuro = (() => {
     if (tipo === 'fill') { y.a = Array.isArray(g.a) && g.a.length ? g.a : g.o; delete y.o; }
     return y;
   }
+  /** Scout B1 19/12: c'è JSON da leggere? Un'apertura di struttura ([{  ["  {"  anche con virgolette tipografiche), ovunque nel testo
+   *  (preambolo del chatbot, ```json). Prima bastava una «[»: le pagine del libro con «[p. N]» finivano nel lettore JSON e davano errore. */
+  const sembraJson = (t: string): boolean => /\[\s*[{"“]|\{\s*["“]/.test(String(t || ''));
   /** Testo incollato (JSON sporco, pacchetto .imcpack o {domande|questions:[…]}) → domande pulite. */
   function importa(t: string, sk: string): { domande: any[]; scartate: number; riparazioni: string[]; errore?: string } {
     const p = parseTollerante(t);
@@ -435,5 +438,5 @@ const Neuro = (() => {
   return { MAX_LOG, MAX_TOKEN_MICRO, TESTO_FATICA, NOMI_DISTR,
     bloom, normalizza, aggiungiTentativo, stepDi, tipoDistrattore, caso, votoCaso, pianifica, piuGiorni,
     interleave, filaMax, fatica, prontaL1, imbuto, promptMicro, parole, serveBreaker, promptGemini,
-    calcola, varianti, cloze, parseTollerante, importa, formaMultipla, deduplica, daEsportare, compatto, pacchetto, copertura, prossimoStato };
+    calcola, varianti, cloze, parseTollerante, sembraJson, importa, formaMultipla, deduplica, daEsportare, compatto, pacchetto, copertura, prossimoStato };
 })();

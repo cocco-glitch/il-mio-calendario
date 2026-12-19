@@ -221,7 +221,13 @@ const CantiereQuiz = (() => {
   /** Testo senza pagine (appunto, testo incollato in Crea quiz): frasi divise sulla punteggiatura e sugli a capo, poi L1–L5;
    *  le frasi rimaste danno un completamento sul termine in grassetto o sulla parola lunga più rara del testo (prima in Neuro.cloze, app.js). */
   function daTesto(testo: string, max = 12): ItemCantiere[] {
-    const frasi = [''].concat(testo.split(/(?<=[.!?])\s+|\n+/).map(x => x.trim().replace(/^(?:[-*•]|\d+[.)]|#+)\s*/, '')).filter(x => x.length >= 20)), pag = frasi.map(() => '');
+    // Scout B1 19/12: le pagine del libro arrivano come «[p. N] testo» (anche [[file, p. N]]): il marcatore si stacca prima di dividere in frasi
+    // (il punto di «p.» spezzava la frase: domande con «1]» in testa) e la pagina vale per le righe seguenti fino al marcatore successivo
+    const frasi: string[] = [''], pag: string[] = ['']; let p0 = '';
+    for (const riga of testo.split(/\n+/)) {
+      const m = /^\s*\[\[?([^\]\n]*?\bpp?\.\s*[\dxivlc]+[^\]\n]*)\]\]?\s*/i.exec(riga); if (m) p0 = m[1].trim();
+      for (const x of riga.slice(m ? m[0].length : 0).split(/(?<=[.!?])\s+/)) { const s = x.trim().replace(/^(?:[-*•]|\d+[.)]|#+)\s*/, ''); if (s.length >= 20) { frasi.push(s); pag.push(p0); } }
+    }
     const out = genera(frasi, pag, { max }), fatte = new Set(out.map(d => d.n)), freq = new Map<string, number>(), Z = zona(frasi);
     for (const w of n2(testo).match(/[a-zà-ÿ]{7,}/g) || []) freq.set(w, (freq.get(w) || 0) + 1);
     frasi.forEach((s, n) => {
@@ -229,7 +235,7 @@ const CantiereQuiz = (() => {
       const k = (/\*\*([^*]{2,40})\*\*/.exec(s) || [])[1] || (p.match(/[A-Za-zÀ-ÿ]{7,}/g) || []).filter(w => !FUNZ.has(n2(w)) && !NON_X.test(w))
         .sort((a, b) => (freq.get(n2(a)) || 0) - (freq.get(n2(b)) || 0) || b.length - a.length)[0];
       const q = k ? p.replace(k, '……') : p; if (q === p || out.some(d => d.a && n2(d.a[0]) === n2(k))) return;
-      out.push({ t: 'fill', lv: 'Completamento', q: 'Completa: «' + q + '»', a: [k], show: k, e: passi('la parola che completa la frase.', frasi, pag, n, k), ew: [], cit: [{ t: s }], tipo: 'T3', n });
+      out.push({ t: 'fill', lv: 'Completamento', q: 'Completa: «' + q + '»', a: [k], show: k, e: passi('la parola che completa la frase.', frasi, pag, n, k), ew: [], cit: [pag[n] ? { t: s, f: pag[n] } : { t: s }], tipo: 'T3', n });
     });
     return out;
   }

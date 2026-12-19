@@ -437,7 +437,7 @@ const CreaQuiz = (() => {
     };
     const daTesto = (t: string) => {
       if (!t.trim()) { avviso('Incolla prima qualcosa.'); return; }
-      if (!/[[{]/.test(t)) { avviso('Non vedo JSON: uso il testo per le domande automatiche.'); return daCloze(t); }
+      if (!Neuro.sembraJson(t)) { avviso('Non vedo JSON: uso il testo per le domande automatiche.'); return daCloze(t); }
       const r = Neuro.importa(t, idQuiz);
       if (r.errore && !r.domande.length) { avviso(r.errore, 6000); return; }
       mostra(r.domande, [r.riparazioni.length ? 'Riparato: ' + r.riparazioni.join(', ') : '', r.scartate ? r.scartate + ' scartate (incomplete)' : '']);
