@@ -27,12 +27,29 @@ with sync_playwright() as p:
     pg.evaluate(APRI); pg.wait_for_selector('.qp .voce-lista')
     modi = pg.evaluate("[...document.querySelectorAll('.qp .voce-lista .voce-titolo')].map(e => e.textContent)")   # textContent: il foglio entra con un'animazione
     # 18/12 (Fase 1 · 145.4): senza libri «Automatica» non c'è più (apriva il modulo libero a 12 campi, tolto)
-    ok(modi == ['Dall’indice del libro', 'Scelgo io le pagine', 'Aggiungi PDF', 'Quiz già pronti su Drive'], 'quattro modi senza libri, niente modulo a 12 campi: %s' % modi)
+    # 19/12 (Fase 1, 145.4): «Da un appunto» al posto di «Quiz già pronti su Drive» (resta in Crea › Quiz)
+    ok(modi == ['Dall’indice del libro', 'Scelgo io le pagine', 'Aggiungi PDF', 'Da un appunto'], 'quattro modi senza libri, niente modulo a 12 campi: %s' % modi)
     ok(pg.locator('.qp input, .qp select').count() == 0, 'la prima schermata non chiede niente: solo scelte')
     ok(pg.evaluate("document.querySelector('.foglio').scrollWidth <= 360"), '360 px: niente scorrimento orizzontale')
     # nessun libro con indice → messaggio, resta sulla scelta
     pg.locator('.qp .voce-lista', has_text='Dall’indice del libro').click()
     ok('Nessun libro con l’indice' in pg.locator('.qp [role=status]').inner_text(), 'indice senza libri: spiega cosa fare')
+    # «Da un appunto»: senza appunti lo dice; poi prima l'appunto della voce, quiz con l'AI legato al piano e alla voce
+    pg.locator('.qp .voce-lista', has_text='Da un appunto').click()
+    ok('Nessun appunto con del testo' in pg.locator('.qp [role=status]').inner_text(), 'da un appunto, senza appunti: spiega cosa fare')
+    pg.evaluate("""() => { Stato.salva({ id: 'ap-qp1', type: 'appunto', updatedAt: 0, titolo: 'Trasporto attivo', testo: 'La pompa sodio-potassio usa ATP.', sub: 'B3.3' });
+      Stato.salva({ id: 'ap-qp2', type: 'appunto', updatedAt: 0, titolo: 'Altro argomento', testo: 'Il diritto romano distingue res mancipi e nec mancipi.' });
+      window.__dt = []; CreaQuiz.daTesto = o => __dt.push(o); window.__sa = Dominio.senzaAI; Dominio.senzaAI = () => false; Object.defineProperty(IA, 'unaChiave', { configurable: true, get: () => true }); }""")
+    pg.evaluate(APRI); pg.wait_for_selector('.qp .voce-lista')
+    pg.locator('.qp .voce-lista', has_text='Da un appunto').click()
+    titoli = pg.evaluate("[...document.querySelectorAll('.qp .voce-lista .voce-titolo')].map(e => e.textContent)")
+    ok(titoli[:2] == ['Trasporto attivo', 'Altro argomento'] and 'Di questa voce' in pg.locator('.qp .voce-lista').first.inner_text(), 'da un appunto: prima quello della voce (%s)' % titoli)
+    ok(pg.evaluate("document.querySelector('.foglio').scrollWidth <= 360"), 'da un appunto, 360 px: niente scorrimento orizzontale')
+    pg.locator('.qp .voce-lista', has_text='Trasporto attivo').click()
+    dt = pg.evaluate("__dt")
+    ok(len(dt) == 1 and dt[0]['pianoId'] == 'qp-piano' and dt[0]['voceId'] == 'B3.3' and 'ATP' in dt[0]['testoIncollato'] and dt[0]['argomento'] == 'Trasporto attivo',
+       'da un appunto: quiz con l’AI legato a piano e voce (%s)' % dt)
+    pg.evaluate("() => { delete IA.unaChiave; Dominio.senzaAI = __sa; Stato.elimina('ap-qp1'); Stato.elimina('ap-qp2'); }"); pg.evaluate(APRI); pg.wait_for_selector('.qp .voce-lista')
     # «Scelgo io» senza libri porta ad «Aggiungi PDF»; due file dal dispositivo vanno nella Biblioteca
     pg.locator('.qp .voce-lista', has_text='Scelgo io le pagine').click()
     pg.get_by_role('button', name='Dal dispositivo', exact=True).wait_for()
