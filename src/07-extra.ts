@@ -225,7 +225,9 @@ function argomentiMateria(m: string): HTMLElement | null {
   const d = h('details.st-argomenti', { open: argomentiAperti.has(m) || !subs.length,   // un corso nuovo senza argomenti mostra subito «+ Aggiungi argomento»
     ontoggle: () => { d.open ? argomentiAperti.add(m) : argomentiAperti.delete(m); } },
     // U-083 → 19/12: il totale «pag. schede fatte» (unione delle pagine delle schede fatte) stava nella card dello step, ora per materia
-    h('summary', null, h('span', null, subs.length ? plurale(subs.length, 'argomento', 'argomenti') + ' · ' + N.pagFatte.size + '/' + N.pagT.size + ' pag. schede fatte' : 'Argomenti'), icona('giu', 16)),
+    // 19/12: su due righe (il numero degli argomenti, sotto le pagine): su una riga sola stava a 3 px dal bordo a 360 px e in CI andava a capo
+    h('summary', null, h('span.st-arg-testo', null, subs.length ? plurale(subs.length, 'argomento', 'argomenti') : 'Argomenti',
+      subs.length ? h('span.st-arg-pag', null, N.pagFatte.size + '/' + N.pagT.size + ' pag. schede fatte') : null), icona('giu', 16)),
     subs.map(s => { const n = Studio.numeri(Studio.schedeDi(s)); return h('button.voce-lista.sotto', { onclick: () => { UI.studioSub = s.k; disegna(); } },
       h('span.voce-corpo', null,
         h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, s.n + ' · ' + s.titolo, chipRicordo(s.k)),

@@ -42,44 +42,44 @@ with sync_playwright() as p:
     schede = pg.evaluate("() => [...document.querySelectorAll('main [role=tablist][aria-label=\"Sezioni di Studio\"] [role=tab]')].map(b => b.textContent.trim())")
     ok(schede == ['Ripassa', 'Piano', 'Progressi'], 'A: 3 schede Ripassa · Piano · Progressi (%s)' % schede)
     for v in ['carte', 'piano', 'statistiche']:
-        pg.evaluate("v => vaiStudio(v)", v); pg.wait_for_timeout(300)
+        pg.evaluate("v => vaiStudio(v)", v); pg.wait_for_function("t => (document.querySelector('main [role=tab][aria-selected=true]') || {}).textContent === t", arg={'carte': 'Ripassa', 'piano': 'Piano', 'statistiche': 'Progressi'}[v])
         ok(pg.locator('main .sotto-viste').count() == 0, 'A: nessuna seconda fila in %s' % v)
         ok(pg.evaluate("() => { const s = document.querySelector('main .segmenti'); return s.scrollWidth <= s.clientWidth + 1; }"), 'A: la barra delle sezioni non scorre a 360 px (%s)' % v)
     pg.locator('.studio-altro').click(); pg.wait_for_selector('[role=menuitem]')
     voci = pg.evaluate("() => [...document.querySelectorAll('[role=menuitem]')].map(e => e.textContent.trim())")
     ok(voci == ['I miei quiz', 'Sposta quiz importati', 'Centro di creazione (avanzato)', '+ Nuovo corso'], 'A: Altro ha 4 azioni e nessuna vista (%s)' % voci)
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    pg.keyboard.press('Escape'); pg.wait_for_selector('[role=menuitem]', state='detached')
 
     # B) i nomi vecchi portano dove vive la funzione
     attiva = "() => (document.querySelector('main [role=tab][aria-selected=true]') || {}).textContent"
-    pg.evaluate("vaiStudio('errori')"); pg.wait_for_timeout(500)
+    pg.evaluate("vaiStudio('errori')"); pg.wait_for_function("s => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }", arg='[data-sez=errori]')
     ok(pg.evaluate(attiva) == 'Ripassa' and in_vista(pg, '[data-sez=errori]'), 'B: errori → Ripassa, «Da rifare» a schermo')
     ok(pg.locator('main .mazzo-riga, main .stato-vuoto, main .card-testa').count() > 0, 'B: in Ripassa ci sono anche i mazzi')
-    pg.evaluate("vaiStudio('esami')"); pg.wait_for_timeout(500)
+    pg.evaluate("vaiStudio('esami')"); pg.wait_for_function("t => (document.querySelector('main [role=tab][aria-selected=true]') || {}).textContent === t", arg='Progressi'); pg.wait_for_function("s => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }", arg='[data-sez=esami]')
     ok(pg.evaluate(attiva) == 'Progressi' and in_vista(pg, '[data-sez=esami]'), 'B: esami → Progressi, «Esami e simulazioni» a schermo')
     ok(pg.locator('main [data-sez=esami]').get_by_role('button', name='Nuova simulazione').count() == 1
        and pg.locator('main [data-sez=esami]').get_by_role('button', name='Aggiungi esame o appello').count() == 1, 'B: nella card ci sono simulazione e «Aggiungi esame o appello»')
-    pg.evaluate("vaiStudio('schede')"); pg.wait_for_timeout(500)
+    pg.evaluate("vaiStudio('schede')"); pg.wait_for_function("s => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }", arg='[data-sez=schede]')
     ok(pg.evaluate(attiva) == 'Progressi' and in_vista(pg, '[data-sez=schede]'), 'B: schede → Progressi, materie a schermo')
     pg.evaluate("vaiStudio('syllabus')")
     pg.wait_for_selector('.foglio', timeout=8000)
     ok(pg.evaluate(attiva) == 'Piano' and 'Preparazione' in pg.locator('.foglio').first.inner_text(), 'B: syllabus → Piano + Preparazione')
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.keyboard.press('Escape')
     pg.evaluate("document.querySelectorAll('.foglio-sfondo, .visore').forEach(e => e.remove())")
 
     # C) argomenti per materia, IT ed EN, da un corso proprio
-    pg.evaluate(CORSO); pg.evaluate("vaiStudio('statistiche')"); pg.wait_for_timeout(500)
+    pg.evaluate(CORSO); pg.evaluate("vaiStudio('statistiche')"); pg.wait_for_selector('main h2.card-titolo:has-text("Economics")')
     for nome, attesi in [('Citologia', ['La membrana plasmatica e il trasporto attivo']), ('Economics', ['Price elasticity of demand', 'Market equilibrium and surplus'])]:
         card = pg.locator('main section.card', has=pg.locator('h2.card-titolo', has_text=nome)).first
         ok(card.count() == 1, 'C: %s ha la sua card in Progressi' % nome)
-        card.locator('details.st-argomenti > summary').click(); pg.wait_for_timeout(200)
+        card.locator('details.st-argomenti > summary').click(); card.locator('details.st-argomenti[open] .voce-lista.sotto').first.wait_for()
         righe = card.locator('details.st-argomenti .voce-lista.sotto .voce-titolo').all_inner_texts()
         ok([r.split(' · ', 1)[-1].strip() for r in righe] == attesi, 'C: %s elenca i suoi argomenti (%s)' % (nome, righe))
         ok(card.get_by_role('button', name='Modifica corso').count() == 1, 'C: %s: «Modifica corso» nel corso proprio' % nome)
     pg.locator('main details.st-argomenti .voce-lista.sotto', has_text='Price elasticity').click()
     pg.wait_for_selector('main .sub-titolo')
     ok(pg.evaluate("UI.studioSub") == 'ECO1', 'C: il tocco apre l’argomento inglese (ECO1)')
-    pg.evaluate("UI.studioSub = null; vaiStudio('carte')"); pg.wait_for_timeout(400)
+    pg.evaluate("UI.studioSub = null; vaiStudio('carte')"); pg.wait_for_selector('main .carte-azioni')
 
     # D) Ripassa a 360 px: azioni su una riga, niente emoji nei titoli; tocco prolungato su Studio
     tops = pg.evaluate("() => [...document.querySelectorAll('main .carte-azioni > button')].map(b => Math.round(b.getBoundingClientRect().top))")
@@ -92,15 +92,17 @@ with sync_playwright() as p:
     lv = pg.evaluate("() => [...document.querySelectorAll('.lungo-menu .lungo-t')].map(e => e.textContent)")
     ok(len(lv) <= 6 and {'Flashcard', 'Piano', 'Progressi', 'Da rifare', 'Esami e simulazioni'} <= set(lv), 'D: tocco prolungato su Studio, ≤ 6 voci con le 3 viste (%s)' % lv)
 
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.keyboard.press('Escape'); pg.wait_for_selector('.lungo-menu', state='detached')
 
     # E) da dentro Studio una scorciatoia apre la vista nuova dall'alto; un nome vecchio scorre alla sua sezione
-    pg.evaluate("vaiStudio('statistiche')"); pg.wait_for_timeout(300)
-    pg.evaluate("document.querySelector('main').scrollTop = 600"); pg.wait_for_timeout(100)
+    pg.evaluate("vaiStudio('statistiche')"); pg.wait_for_function("t => (document.querySelector('main [role=tab][aria-selected=true]') || {}).textContent === t", arg='Progressi')
+    pg.evaluate("document.querySelector('main').scrollTop = 600")
     giu = pg.evaluate("document.querySelector('main').scrollTop")
-    pg.evaluate("vaiStudio('piano')"); pg.wait_for_timeout(300)
+    pg.evaluate("vaiStudio('piano')"); pg.wait_for_function("t => (document.querySelector('main [role=tab][aria-selected=true]') || {}).textContent === t", arg='Piano')
     ok(giu > 0 and pg.evaluate("document.querySelector('main').scrollTop") == 0, 'E: Progressi (scorso di %d px) › Piano: si parte dall\'alto' % giu)
-    pg.evaluate("vaiStudio('errori')"); pg.wait_for_timeout(500)
+    pg.evaluate("vaiStudio('errori')")
+    try: pg.wait_for_function("() => document.querySelector('main').scrollTop > 0 && document.querySelector('[data-sez=errori]').getBoundingClientRect().top < 500", timeout=3000)
+    except Exception: pass
     top = pg.evaluate("Math.round(document.querySelector('[data-sez=errori]').getBoundingClientRect().top)")
     ok(pg.evaluate("document.querySelector('main').scrollTop") > 0 and top < 500, 'E: «errori» scorre a Da rifare (top %d px)' % top)
 

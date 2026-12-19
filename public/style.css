@@ -1904,6 +1904,8 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .esame-nuovo { align-self: flex-start; margin-top: 4px; }
 .esami-passati, .st-argomenti { margin-top: 8px; border-top: 1px solid var(--linea); }
 .esami-passati > summary, .st-argomenti > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; color: var(--tenue); font-weight: 500; }
+.st-arg-testo { display: flex; flex-direction: column; min-width: 0; }
+.st-arg-pag { font-size: var(--fs-m); font-weight: 400; }
 .esami-passati > summary::-webkit-details-marker, .st-argomenti > summary::-webkit-details-marker { display: none; }
 .esami-passati > summary .ico, .st-argomenti > summary .ico { transition: transform var(--mv-breve); }
 .esami-passati[open] > summary .ico, .st-argomenti[open] > summary .ico { transform: rotate(180deg); }

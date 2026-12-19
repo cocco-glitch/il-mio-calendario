@@ -20,7 +20,7 @@ def ok(c, m):
 NUMERI = """() => [...document.querySelectorAll('main section.card .numeri .numero')].map(n => ({
   v: n.querySelector('strong').textContent, e: n.querySelector('span').textContent, h: Math.round(n.querySelector('span').getBoundingClientRect().height) }))"""
 TOTALE = """(x) => { const c = [...document.querySelectorAll('main section.card')].find(c => (c.querySelector('h2.card-titolo') || {}).textContent?.includes(nomeMateria(x.m)));
-  const s = c && c.querySelector('details.st-argomenti > summary > span'); if (!s) return null;
+  const s = c && c.querySelector('details.st-argomenti > summary .st-arg-pag'); if (!s) return null;   // 19/12: le pagine sono la seconda riga del titolo
   const m = s.textContent.match(/(\\d+\\/\\d+) (pag\\. schede fatte)$/);
   return { t: s.textContent, v: m ? m[1] : '', e: m ? m[2] : '', h: Math.round(s.getBoundingClientRect().height),
     etichette: [...c.querySelectorAll('.numeri .numero span')].map(e => e.textContent) }; }"""

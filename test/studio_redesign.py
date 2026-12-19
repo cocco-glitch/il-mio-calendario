@@ -31,7 +31,7 @@ with sync_playwright() as p:
         giuste = [re.search(r'(\d+) pagin[ae]$', t) and int(re.search(r'(\d+) pagin[ae]$', t).group(1)) == a for t, a in zip(r['righe'], r['attese'])]
         ok(n and all(giuste), '%s: ogni argomento dice «N pagine» e N è l\'unione delle pagine delle sue schede (%s)' % (tema, r['righe'][:2]))
         ok(not re.search(r'pag\. \d+ / \d+', r['testo']) and 'unione, non somma' not in r['testo'], '%s: niente «pag. a / b / c» né legenda per decifrarlo' % tema)
-        ok(r['totali'] and all(re.search(r'\d+ argoment[oi] · \d+/\d+ pag\. schede fatte', t) for t in r['totali']), '%s: il totale di ogni materia dice argomenti e pagine fatte (%s)' % (tema, r['totali'][:1]))
+        ok(r['totali'] and all(re.search(r'^\d+ argoment[oi]\s*\d+/\d+ pag\. schede fatte$', t.strip()) for t in r['totali']), '%s: il totale di ogni materia dice argomenti e pagine fatte (%s)' % (tema, r['totali'][:1]))
         ok(not re.search(r'(^|\n)totale(\n|$)', r['testo'], re.I), '%s: nessun «totale» da solo' % tema)
         ok(not r['oriz'], '%s: niente scorrimento orizzontale a 360 px' % tema)
         ctx.close()
