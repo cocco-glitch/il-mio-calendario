@@ -234,7 +234,20 @@ const CantiereQuiz = (() => {
         return out;
     }
     function daTesto(testo, max = 12) {
-        const frasi = [''].concat(testo.split(/(?<=[.!?])\s+|\n+/).map(x => x.trim().replace(/^(?:[-*•]|\d+[.)]|#+)\s*/, '')).filter(x => x.length >= 20)), pag = frasi.map(() => '');
+        const frasi = [''], pag = [''];
+        let p0 = '';
+        for (const riga of testo.split(/\n+/)) {
+            const m = /^\s*\[\[?([^\]\n]*?\bpp?\.\s*[\dxivlc]+[^\]\n]*)\]\]?\s*/i.exec(riga);
+            if (m)
+                p0 = m[1].trim();
+            for (const x of riga.slice(m ? m[0].length : 0).split(/(?<=[.!?])\s+/)) {
+                const s = x.trim().replace(/^(?:[-*•]|\d+[.)]|#+)\s*/, '');
+                if (s.length >= 20) {
+                    frasi.push(s);
+                    pag.push(p0);
+                }
+            }
+        }
         const out = genera(frasi, pag, { max }), fatte = new Set(out.map(d => d.n)), freq = new Map(), Z = zona(frasi);
         for (const w of n2(testo).match(/[a-zà-ÿ]{7,}/g) || [])
             freq.set(w, (freq.get(w) || 0) + 1);
@@ -247,7 +260,7 @@ const CantiereQuiz = (() => {
             const q = k ? p.replace(k, '……') : p;
             if (q === p || out.some(d => d.a && n2(d.a[0]) === n2(k)))
                 return;
-            out.push({ t: 'fill', lv: 'Completamento', q: 'Completa: «' + q + '»', a: [k], show: k, e: passi('la parola che completa la frase.', frasi, pag, n, k), ew: [], cit: [{ t: s }], tipo: 'T3', n });
+            out.push({ t: 'fill', lv: 'Completamento', q: 'Completa: «' + q + '»', a: [k], show: k, e: passi('la parola che completa la frase.', frasi, pag, n, k), ew: [], cit: [pag[n] ? { t: s, f: pag[n] } : { t: s }], tipo: 'T3', n });
         });
         return out;
     }

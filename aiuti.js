@@ -78,7 +78,7 @@ const Aiuti = (() => {
         { id: 'motoreclaude', dove: ['altro'], sel: '.motore-claude select', testo: 'In Claude il motore AI è il tuo piano. «Automatica» sceglie il livello; con «Manuale» scegli Veloce, Standard o Avanzato e quanti lavori insieme (1–4). Avanzato consuma di più.' },
         { id: 'profilo', dove: ['altro'], sel: '.prof-modifica', testo: 'Il profilo di studio (7 tocchi) decide orari, blocchi e pause del piano: lo cambi qui o da «Modifica» nel modulo del piano.' },
         { id: 'cqlaltre', dove: [], sel: '.cql-altre', testo: 'Le altre fonti delle domande sono in questo menu: file .json, quiz su Drive, un appunto, una domanda scritta a mano o l’AI.' },
-        { id: 'lungoleggi', dove: [], sel: '.cql-leggi.ha-lungo', testo: '«Leggi» importa il JSON incollato, o fa i completamenti se è un testo. Tieni premuto per i completamenti, un file, Drive o un appunto.' },
+        { id: 'lungoleggi', dove: [], sel: '.cql-leggi.ha-lungo', testo: '«Leggi» importa il JSON incollato, o fa i completamenti se è un testo, anche le pagine del libro senza chiave AI. Tieni premuto per i completamenti, un file, Drive o un appunto.' },
         { id: 'lungoesame', dove: ['studio'], sel: '.ha-lungo:has(> .esame-giorni)', testo: 'Tieni premuto un esame per modificarlo, simularlo, vedere le schede da rifare e i progressi o eliminarlo.' },
     ];
     let giaMostrato = false;
@@ -138,6 +138,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-19', 'Quiz senza chiave AI dalle pagine di un PDF: «Leggi» fa le domande dal testo invece di dire «JSON non leggibile», senza «[p. N]» nelle domande e con la pagina nella spiegazione.', ['lungoleggi']],
         ['2026-12-19', 'Più leggibile: gli esami passati in Studio › Progressi non sono più sbiaditi, i pulsanti scelti (es. «50 min» in Studia ora) hanno il testo più scuro e le caselle di spunta sono più grandi.', ['lungoesame', 'progpiega']],
         ['2026-12-19', 'Appunti e Promemoria più veloci: 50 voci alla volta, «Mostra altri» aggiunge le successive senza ricaricare (anche in Errori e mazzi). In Cerca si vedono tutti i risultati, non solo i primi 50.', ['apcomandi', 'lungotask']],
         ['2026-12-19', 'Calendario › Settimana e Giorno: nella fascia in alto gli impegni «tutto il giorno» vengono prima degli step del piano, così un esame o un viaggio non resta nascosto nel «+N».', ['lungoevento']],
@@ -149,7 +150,6 @@ const Aiuti = (() => {
         ['2026-12-19', 'Studio ha tre viste: Ripassa (flashcard e schede da rifare), Piano e Progressi (esami e simulazioni, numeri, argomenti di ogni materia). Il syllabus è nella Preparazione del piano.', ['studiotre', 'progpiega', 'step']],
         ['2026-12-19', 'Oggi ha tre parti: le tessere in alto, «Adesso» e l’Agenda di oggi con impegni e promemoria insieme. Tempo di studio è in Studio › Progressi.', ['oggipiega', 'agendaoggi', 'adesso']],
         ['2026-12-19', 'Crea piano: se con le altre materie lo studio impegnativo supera la soglia, l’avviso «Piano creato» lo dice; «Vedi l’avviso» porta alle scelte.', ['carico']],
-        ['2026-12-19', 'Nel menu di un appunto, «Quiz da questo appunto»: se l’appunto è legato a una voce del piano, il quiz finisce tra i quiz di quella voce.', ['step']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {
