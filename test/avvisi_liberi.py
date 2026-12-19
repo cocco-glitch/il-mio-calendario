@@ -50,9 +50,11 @@ with sync_playwright() as p:
     pg.locator('#qz-ans').fill('neurone')
     pg.get_by_role('button', name='Sicuro').click(); pg.get_by_role('button', name='Verifica').click()
     pg.wait_for_function("() => [...document.querySelectorAll('#avvisi .avviso')].some(a => a.textContent.startsWith('Risposta registrata'))")
-    pg.evaluate("() => { const a = [...document.querySelectorAll('dialog.visore .qz-nav button')].find(b => b.textContent.includes('Avanti')); a.id = 'qz-avanti-prova'; a.scrollIntoView({ block: 'end' }); }")
+    AVANTI = 'dialog.visore .qz-nav .btn:not(.neutro)'   # «Avanti» pieno dopo la risposta; il quiz ridisegna la barra, quindi niente segnaposto
+    pg.wait_for_function("(s) => (document.querySelector(s) || {}).textContent?.includes('Avanti')", arg=AVANTI)
+    pg.evaluate("(s) => document.querySelector(s).scrollIntoView({ block: 'end' })", AVANTI)
     pg.wait_for_function(FERMO)
-    r = pg.evaluate(COLPITO, '#qz-avanti-prova')
+    r = pg.evaluate(COLPITO, AVANTI)
     ok(r['avviso'] and r['pulsante'], '2. «Avanti» riceve il tocco con «Risposta registrata · Annulla» a schermo %s' % r)
     pg.screenshot(path=os.path.join(os.environ.get('IMC_FOTO', '/tmp'), 'avvisi_liberi_quiz.png'))
     ann = pg.locator('#avvisi .avviso-azione', has_text='Annulla')
