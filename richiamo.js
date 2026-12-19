@@ -85,7 +85,7 @@ const RichiamoFinale = (() => {
                         const r = rad(x);
                         return h('li', null, (r.filter(w => t.has(w)).length * 2 >= r.length ? '✓ ' : '○ ') + x);
                     }), h('li.piccolo', null, '○ = da rileggere' + (pg.length ? ', ' + pagTesto(pg[0], pg[pg.length - 1]) : '') + '. Controllo a parole, non a senso.'));
-                } }, 'Confronta'), esito, h('button.btn', { onclick: () => { const ap = Appunti.daRichiamo(id, campo.value, undefined, 'Richiamo · ' + tit); f.chiudi(); if (ap)
+                } }, 'Confronta'), esito, h('button.btn', { onclick: () => { const ap = Appunti.daRichiamo(id, campo.value, v.k, 'Richiamo · ' + tit); f.chiudi(); if (ap)
                     avviso('Richiamo salvato negli Appunti.', 6000, () => apriAppunto(ap)); } }, 'Salva negli Appunti')) });
     }
     return { apri, lezione };

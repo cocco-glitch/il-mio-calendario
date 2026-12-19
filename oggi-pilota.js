@@ -78,7 +78,11 @@ const OggiPilota = (() => {
             if (!pag.querySelector('.studia-ora'))
                 return;
             const testa = pag.querySelector('.oggi-esami') || pag.querySelector('.oggi-testa');
-            testa?.after(riepilogo());
+            const rie = riepilogo();
+            testa?.after(rie);
+            const cg = pag.querySelector('.pai-carico-oggi');
+            if (cg)
+                rie.after(cg);
             let n = 0;
             pag.querySelectorAll(':scope > section.card').forEach(c => {
                 if (c.classList.contains('adesso') || c.querySelector('.studia-ora'))

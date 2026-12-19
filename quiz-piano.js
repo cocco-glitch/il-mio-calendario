@@ -120,10 +120,11 @@ const QuizPiano = (() => {
                 stato.textContent = 'Nessun appunto con del testo: scrivilo in Appunti, poi torna qui.';
                 return;
             }
-            const k = v?.k, ord = [...aps.filter(a => k && a.sub === k), ...aps.filter(a => !k || a.sub !== k)].slice(0, 40);
+            const k = v?.k, vu = v && v.uid, sua = (a) => !!k && !!a.sub && (a.sub === k || !!vu && a.sub.split('~')[2] === vu);
+            const ord = [...aps.filter(sua), ...aps.filter(a => !sua(a))].slice(0, 40);
             svuota(corpo);
             stato.textContent = '';
-            corpo.append(indietro(), h('div.gruppo', null, ord.map(a => voce(a.titolo || 'Appunto senza titolo', (k && a.sub === k ? 'Di questa voce · ' : '') + corto(a.testo), vai(() => {
+            corpo.append(indietro(), h('div.gruppo', null, ord.map(a => voce(a.titolo || 'Appunto senza titolo', (sua(a) ? 'Di questa voce · ' : '') + corto(a.testo), vai(() => {
                 const b = base();
                 if (IA.unaChiave && !Dominio.senzaAI())
                     CreaQuiz.daTesto({ ...b, materia: b.materia || 'Generale', argomento: a.titolo || c.t, testoIncollato: a.testo });
