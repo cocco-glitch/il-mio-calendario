@@ -21,7 +21,7 @@ Regole (id stabili, usati nei rapporti e nelle mutazioni):
   P3 nessun giorno oltre le ore massime                          P4 sessioni dentro le finestre del giorno
   P5 nessuna sovrapposizione                                     P6 livelli in ordine e prerequisiti rispettati
   P7 nessuna sessione dopo la data dell'esame                    P8 unità iniziate nell'ordine del libro
-  O1 «Studio di oggi» mostra tutte e sole le voci di oggi        A1 Agenda: giorni in ordine, da oggi, voci = voci del giorno
+  O1 Oggi: la tessera degli step dice fatte/voci di oggi          A1 Agenda: giorni in ordine, da oggi, voci = voci del giorno
   R1 Ripianifica: ritardi = voci passate non fatte               R2 proposte da domani (lo stesso giorno solo in un buffer) all'esame
   R3 dopo «applica» nessun giorno oltre le ore massime           R4 fattibile() vero se e solo se almeno una proposta ha posto
 """
@@ -142,9 +142,11 @@ REGOLE = """([pid, par, oggiK, adesso]) => {
 VISTE = """async ([pid, oggiK]) => {
   const ko = {}, add = (r, x) => (ko[r] = ko[r] || []).push(x);
   vai('oggi'); await new Promise(r => setTimeout(r, 300));
-  const attese = Studio.vociDelGiorno(oggi()).length, sch = [...document.querySelectorAll('section.card')].find(s => ((s.querySelector('.card-titolo') || s.closest('details')?.querySelector('summary > span') || {}).textContent || '').replace(/\s*\(\d+\)$/, '') === 'Studio di oggi');   // D3 parte 2: col nuovo aspetto il titolo è nel riquadro piegato
-  const viste = sch ? sch.querySelectorAll('.voce-lista').length : 0;
-  if (viste !== attese) add('O1', viste + ' righe contro ' + attese + ' voci' + (sch ? '' : ' (scheda assente)'));
+  // 19/12 (Oggi a 3 elementi): il riquadro «Studio di oggi» non c'è più; in Oggi lo studio è la tessera «fatte/voci» degli step di oggi
+  const voci = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale), fatte = voci.filter(x => Studio.stepFatto(x.v.k, x.p)).length;
+  const tes = [...document.querySelectorAll('.og-riepilogo .og-tessera')].find(t => /step|piano|niente oggi/.test(t.textContent || ''));
+  const cifra = tes ? (tes.querySelector('b') || {}).textContent || '' : '', attesa = voci.length ? fatte + '/' + voci.length : '—';
+  if (cifra.trim() !== attesa) add('O1', 'tessera «' + cifra.trim() + '» contro ' + attesa + (tes ? '' : ' (tessera assente)'));
   vai('cal', 'agenda'); await new Promise(r => setTimeout(r, 300));
   const gg = [...document.querySelectorAll('.agenda .agenda-giorno')];
   let prec = '';
