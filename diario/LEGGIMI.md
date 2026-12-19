@@ -2,6 +2,8 @@
 
 Richiesta dell'utente del 19/12/2026 alle 23:07: «trova un modo di tenere gli aggiornamenti scritti, locali e intercomunicanti tra le sessioni, nonostante i compattamenti, così da farmeli revisionare la mattina e metterli nell'handoff».
 
+**È una regola ⭐ dell'utente (19/12/2026, 23:2xZ): «rendere il report nel diario durante la modalità overnight una regola».** In modalità overnight il diario è obbligatorio per tutte le sessioni. Testo per `AGENTS.md` pronto sul ramo `claude/regola-diario-notte` (32d02e1), da unire a main al mattino con l'ok dell'utente.
+
 ## Perché un ramo git e non Drive
 - Su Drive non si può aggiungere in coda a un file: ogni modifica è rinomina più ricrea, e la notte del 19/12 due sessioni hanno prodotto copie con lo stesso nome («vecchio 19-12 s» e «u» doppie).
 - Qui ogni sessione scrive **solo il proprio file**, quindi due sessioni non toccano mai lo stesso file. Lo script rifà fetch e reset prima di ogni riga e riprova il push fino a 6 volte.
