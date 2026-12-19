@@ -140,6 +140,9 @@ with sync_playwright() as p:
         pwa.evaluate("document.querySelectorAll('.avviso, [role=status], .toast').forEach(x => x.remove()); UI.altroSez = 'dati'; vai('altro'); 0")
         pwa.wait_for_selector('button:has-text("Importa backup")')
         pwa.locator('input[type=file][accept=".json,application/json"]').set_input_files(files=[{ 'name': 'backup.json', 'mimeType': 'application/json', 'buffer': bk.encode() }])
+        # 19/12 (rosso 2 volte su 8): cliccato durante l'entrata del dialogo (entra-dialogo, molla) il tasto riceveva pointerdown e
+        # mousedown ma non mouseup né click, e il dialogo restava aperto. Si clicca a dialogo fermo.
+        pwa.wait_for_function("() => { const d = document.querySelector('dialog.dialogo-sfondo[open]'); return !!d && !d.getAnimations({ subtree: true }).length; }")
         pwa.locator('dialog[open] button', has_text='Unisci').click()
         pwa.wait_for_function("(a) => (" + AVVISI + ")().includes(a)", arg=atteso, timeout=10000)
         return pwa.evaluate(AVVISI)
