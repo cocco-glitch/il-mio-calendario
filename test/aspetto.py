@@ -65,7 +65,11 @@ with sync_playwright() as p:
     ok(pg.evaluate("window._vt") == 1 and 'verso' not in pg.evaluate("Object.keys(document.documentElement.dataset)") and pg.evaluate("UI.scheda") == 'studio', 'tocco sulla barra: View Transition in dissolvenza (14/12: senza verso), poi la vista giusta')
     ok(finita, 'a transizione finita nessun segno residuo (niente doppia animazione; tolto dopo %s ms dal clic, tetto 2000)'
        % (round(pg.evaluate("window._vtFine") - t0) if pg.evaluate("window._vtFine") else 'mai'))
-    pg.locator('.tabbar button', has_text='Oggi').click(); pg.wait_for_timeout(500)
+    # 19/12: come sopra, si aspetta la fine della transizione (tetto 2 s) invece di 500 ms fissi: su WebKit in CI l'andata a Studio
+    # (ora apre il Piano) è finita a 643 ms e il ritorno a Oggi non era ancora disegnato a 500 ms
+    pg.locator('.tabbar button', has_text='Oggi').click()
+    try: pg.wait_for_function("() => UI.scheda === 'oggi' && window._vt === 2", timeout=2000)
+    except Exception: pass
     ok(pg.evaluate("UI.scheda") == 'oggi' and pg.evaluate("window._vt") == 2, 'tornando a Oggi la stessa dissolvenza (nessun verso)')
     pg.evaluate("vai('studio')")
     ok(pg.evaluate("UI.scheda") == 'studio' and pg.evaluate("window._vt") == 2, 'vai() dal codice resta sincrono (nessuna transizione)')
