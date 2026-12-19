@@ -1,7 +1,7 @@
 """D5.1 pilota delle Flashcard: spento = com'era; acceso = barra, carta che entra, premio «+N giorni», serie, traguardi. Solo UI: voti e FSRS invariati."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, classico
+from comune import servi, classico, attesa
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -66,7 +66,8 @@ with sync_playwright() as p:
     pg.mouse.move(cx, cy); pg.mouse.down(); pg.mouse.move(cx + 60, cy, steps=3); pg.mouse.move(cx + 140, cy, steps=3); pg.mouse.up(); pg.wait_for_function("() => window.__valuta >= 4")
     ok(pg.locator('.cp-premio').count() == 1 and '+' in pg.locator('.cp-premio b').inner_text(), 'scorrimento a destra: premio «+N» (%s)' % (pg.locator('.cp-premio').all_inner_texts() or '—'))
     # Modo Scelta: l'esito si vede subito, premio accanto ad «Avanti»
-    pg.locator('.carte-modi button', has_text='Scelta').click(); pg.wait_for_timeout(150)
+    pg.locator('.carte-modi button', has_text='Scelta').click()
+    ok(attesa(lambda: pg.wait_for_selector('.carte-opzioni', timeout=3000)), 'Scelta: compaiono le opzioni')   # 19/12 (audit n. 13): prima se mancavano il blocco saltava in silenzio
     if pg.locator('.carte-opzioni').count():
         giusta = pg.evaluate("(() => { const r = document.querySelector('.carta-faccia.retro').textContent.trim(); return [...document.querySelectorAll('.carte-opzioni .opzione')].findIndex(b => b.textContent.endsWith(r)); })()")
         pg.locator('.carte-opzioni .opzione').nth(max(giusta, 0)).click()

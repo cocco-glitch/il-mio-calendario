@@ -35,7 +35,11 @@ with sync_playwright() as pw:
     pg.get_by_role('button', name=re.compile('^Suoni e voce: ')).tap(); pg.locator('.foglio button', has_text='Scegli e prova').tap()   # 19/12: dentro il foglio «Suoni e voce»
     scelta = pg.get_by_label('Voce per Ascolta')
     scelta.wait_for()
-    assert scelta.locator('option').count() == 6
+    # 19/12 (instabile in CI): la tendina ha Automatica + le voci del dispositivo + le 5 eSpeak e si ridisegna a «voiceschanged»,
+    # che Chrome manda dopo (07-vocilocali.ts). Contare tutte le opzioni (== 6) dipendeva dalle voci del runner e dal momento:
+    # si contano le due parti che non dipendono dalla macchina.
+    espeak = scelta.locator('optgroup[label="eSpeak, sempre senza rete"] option')
+    assert scelta.locator('option[value=""]').count() == 1 and espeak.count() == 5, (scelta.locator('option[value=""]').count(), espeak.all_inner_texts())
     for i, v in enumerate(['f2', 'f3', 'f5', 'm1', 'm3']):
         scelta.select_option(v)
         pg.get_by_text('Prova la voce', exact=True).tap()

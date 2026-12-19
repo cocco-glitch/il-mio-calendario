@@ -17,7 +17,7 @@ Pagine di due materie e due lingue (fisiologia IT, economics EN). Servizi simula
 PdfCache.prendi (il PDF non arriva), Banca.scheda (focus della scheda), sample del visore. Uso: python3 test/lezione_ingressi.py"""
 import os, json, subprocess, hashlib
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RAD = os.path.join(QUI, '..')
@@ -103,22 +103,19 @@ with sync_playwright() as p:
     pg.wait_for_function("() => (Lezione.tutte().find(x => x.voce === 'C-3.1.1-1') || {}).pos === 1")
     pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog.visore[open] .lz-testo')")
     # intervento 12: chiusa la lezione, il tasto dice dove riprende
-    pg.wait_for_function("() => document.querySelector('.fonti-contesto .lz-entra')?.textContent.trim() === 'Riprendi la lezione · 2 di 2'", timeout=5000)
-    ok(True, 'A 12 chiusa la lezione, il tasto diventa «Riprendi la lezione · 2 di 2»')
+    ok(attesa(lambda: pg.wait_for_function("() => document.querySelector('.fonti-contesto .lz-entra')?.textContent.trim() === 'Riprendi la lezione · 2 di 2'", timeout=5000)), 'A 12 chiusa la lezione, il tasto diventa «Riprendi la lezione · 2 di 2»')
     if os.environ.get('FOTO5'): tasto.scroll_into_view_if_needed(); pg.screenshot(path=os.environ['FOTO5'])
     ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'A 12 360 px: niente scorrimento orizzontale col testo lungo')
     tasto.dispatch_event('contextmenu'); pg.wait_for_selector('.lungo-menu .lungo-voce')
     pg.wait_for_function(FINESTRA); pg.locator('.lungo-menu .lungo-voce', has_text='Ricomincia dal primo concetto').click()
     pg.wait_for_selector('dialog.visore[open] .lz-testo', timeout=15000)
-    pg.wait_for_function("() => (Lezione.tutte().find(x => x.voce === 'C-3.1.1-1') || {}).pos === 0")
-    ok(True, '«Ricomincia dal primo concetto»: la lezione torna alla prima schermata')
+    ok(attesa(lambda: pg.wait_for_function("() => (Lezione.tutte().find(x => x.voce === 'C-3.1.1-1') || {}).pos === 0")), '«Ricomincia dal primo concetto»: la lezione torna alla prima schermata')
     pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog.visore[open] .lz-testo')")
     # tocco normale: riprende la stessa lezione (nessun doppione)
     tasto.click(); pg.wait_for_selector('dialog.visore[open] .lz-testo', timeout=15000)
     ok(pg.evaluate("Lezione.tutte().filter(x => x.voce === 'C-3.1.1-1').length") == 1, 'A tocco: riprende la stessa lezione, nessun doppione')
     pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog.visore[open] .lz-testo')")
-    pg.wait_for_function("() => document.querySelector('.fonti-contesto .lz-entra')?.textContent.trim() === 'Riprendi la lezione · 1 di 2'", timeout=5000)
-    ok(True, 'A 12 dopo «Ricomincia» il tasto dice «Riprendi la lezione · 1 di 2»')
+    ok(attesa(lambda: pg.wait_for_function("() => document.querySelector('.fonti-contesto .lz-entra')?.textContent.trim() === 'Riprendi la lezione · 1 di 2'", timeout=5000)), 'A 12 dopo «Ricomincia» il tasto dice «Riprendi la lezione · 1 di 2»')
     pg.get_by_role('button', name='Chiudi', exact=True).click()
 
     # ---------- D. intervento 13: matrice della padronanza, concetto debole → «Lezione» sul suo concetto ----------

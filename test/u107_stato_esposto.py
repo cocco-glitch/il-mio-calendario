@@ -3,7 +3,7 @@ Promemoria (role=tab) non avevano aria-selected; i chip della certezza nel quiz 
 Ora un lettore di schermo sente quale vista è attiva e quale certezza è scelta."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -25,8 +25,7 @@ with sync_playwright() as p:
     t = pg.evaluate(SEL, '.cal-barra [role=tab]')
     ok(t == ['Giorno=false', 'Settimana=true', 'Mese=false', 'Agenda=false'], 'Calendario: la vista attiva ha aria-selected=true, le altre false (%s)' % t)
     pg.locator('.cal-barra [role=tab]', has_text='Mese').click()
-    pg.wait_for_function("() => document.querySelector('.cal-barra [role=tab][aria-selected=true]').textContent.trim() === 'Mese'")
-    ok(True, 'cambiando vista lo stato segue')
+    ok(attesa(lambda: pg.wait_for_function("() => document.querySelector('.cal-barra [role=tab][aria-selected=true]').textContent.trim() === 'Mese'")), 'cambiando vista lo stato segue')
     pg.evaluate("() => vai('task')"); pg.wait_for_selector('[role=tablist] [role=tab]')
     t = pg.evaluate(SEL, '[role=tablist] [role=tab]')
     ok(sum(x.endswith('=true') for x in t) == 1 and all(x.endswith(('=true', '=false')) for x in t), 'Promemoria: un solo filtro selezionato, tutti dichiarati (%s)' % t)

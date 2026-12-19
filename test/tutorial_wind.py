@@ -26,6 +26,10 @@ with sync_playwright() as p:
         for i in range(9):
             pt = {'x': x + (end_x - x) * i / 8, 'y': y + (end_y - y) * i / 8}
             session.send('Input.dispatchTouchEvent', {'type': 'touchMove' if i else 'touchStart', 'touchPoints': [pt], 'timestamp': t+i*.03})
+        # 19/12 (instabile in CI: Wind a 36,142 invece di 56,179): Rimbalzo misura la velocità con l'ora vera dei
+        # pointer event (ultimi 95 ms), non con il timestamp CDP. Senza una pausa vera il dito si alzava in pochi ms
+        # dall'ultimo movimento e la posa diventava un lancio. «Posa» = fermo 200 ms reali prima di alzare il dito.
+        if posa: time.sleep(.2)
         session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': [], 'timestamp': t+(.42 if posa else .25)})
 
     gesture(300, 240, 40, 260)

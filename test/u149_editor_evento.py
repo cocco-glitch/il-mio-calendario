@@ -5,7 +5,7 @@ qualcuno; il titolo conta gli avvisi, così si vedono anche da chiuso. Tutorial 
 """
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, attesa
 
 srv, BASE = servi()
 err = []
@@ -32,8 +32,7 @@ with sync_playwright() as p:
         v = pg.evaluate(VISIBILI)
         ok(len(v) <= 7, '%d · nuovo evento: %d impostazioni visibili (prima 14): %s' % (larg, len(v), v))
         ok(not pg.evaluate(APERTO) and pg.evaluate(SOMMARIO).startswith('Altri dettagli'), '%d · nuovo evento: «Altri dettagli» chiuso (%s)' % (larg, pg.evaluate(SOMMARIO)))
-        pg.wait_for_function("() => [...document.querySelectorAll('.aiuto')].some(a => /Ripetizione, luogo, avvisi/.test(a.textContent))", timeout=10000)
-        ok(True, '%d · al primo uso il tutorial indica «Altri dettagli»' % larg)
+        ok(attesa(lambda: pg.wait_for_function("() => [...document.querySelectorAll('.aiuto')].some(a => /Ripetizione, luogo, avvisi/.test(a.textContent))", timeout=10000)), '%d · al primo uso il tutorial indica «Altri dettagli»' % larg)
         pg.evaluate("() => document.querySelectorAll('.aiuto').forEach(a => a.remove())")
         pg.locator('.ev-altri > summary').click()
         for nome in ('Aggiungi luogo', 'Aggiungi voce…'):

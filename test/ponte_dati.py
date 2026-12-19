@@ -13,7 +13,7 @@ runtime del visore finto (window.claude) con il solo connettore `mcp` (search_fi
 (la copia nella Nuvola risponde «non disponibile qui»)."""
 import base64, json, os, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RAD = os.path.join(QUI, '..')
@@ -113,8 +113,7 @@ with sync_playwright() as p:
     ok(m['pz-n1']['d'] and m['pz-n2']['d'] and not m['pz-n3']['d'] and m['pz-1']['t'] == 'Fisiologia, giro 3', 'C dopo 3 giri: eliminati restano eliminati, ultimo nuovo vivo, modifica dell\'ultimo giro arrivata')
     ok(art.evaluate("() => Stato.esporta().length") == len(set(r['id'] for r in art.evaluate("() => Stato.esporta()"))), 'C nessun id doppio in tutto lo Stato dell\'artefatto')
     art.click('section.card:has(h2:text-is("Google Drive")) button:text-is("Sincronizza con la PWA")')
-    art.wait_for_function("() => /: 0 nuovi · 0 aggiornati · \\d+ già presenti/.test((" + AVVISI + ")())", timeout=15000)
-    ok(True, 'C quarto tocco senza novità: «0 nuovi · 0 aggiornati · N già presenti»')
+    ok(attesa(lambda: art.wait_for_function("() => /: 0 nuovi · 0 aggiornati · \\d+ già presenti/.test((" + AVVISI + ")())", timeout=15000)), 'C quarto tocco senza novità: «0 nuovi · 0 aggiornati · N già presenti»')
 
     # ---------- E. I1–I2: scheda Google Drive della PWA collegata (chunk drive-pwa.js) ----------
     pwa.evaluate("Drive.stato.email = 'prova@example.com'; const s = JSON.parse(localStorage.getItem('imc-ponte')); s.t = Date.parse('2026-12-01T09:05:00'); localStorage.setItem('imc-ponte', JSON.stringify(s)); UI.altroSez = 'dati'; vai('altro'); 0")
@@ -148,7 +147,7 @@ with sync_playwright() as p:
     a2 = importa('Importato: 0 nuovi · 0 aggiornati · 2 già presenti')
     pwa.evaluate("Stato.salva({ ...Stato.rec.get('bk-2'), titolo: 'cambiato qui' }); 0")
     a3 = importa('Importato: 0 nuovi · 0 aggiornati · 1 già presenti · 1 saltato perché modificato qui dopo')
-    ok(True, 'F «Importa backup › Unisci» dice i 4 numeri; reimport = 0 nuovi; il modificato qui dopo è «saltato» (%s)' % a3[:110])
+    ok('2 nuovi' in a1 and '2 già presenti' in a2 and '1 saltato perché modificato qui dopo' in a3, 'F «Importa backup › Unisci» dice i 4 numeri; reimport = 0 nuovi; il modificato qui dopo è «saltato» (%s)' % a3[:110])
     ok(pwa.evaluate("() => Stato.rec.get('bk-2').titolo") == 'cambiato qui', 'F il saltato resta com\'era qui')
 
     # ---------- G. I4: immagini dei record (archivio allegati, «Allegati app» su Drive) lette nell'artefatto dal connettore ----------
@@ -238,8 +237,7 @@ with sync_playwright() as p:
                                ('pk-c12:2026-12-18:1', 'u-en', 'Price elasticity measures how much', 'What does price elasticity measure')]:
         pwa.evaluate("""([k, uid]) => { document.querySelectorAll('.visore, .avviso, [role=status], .toast').forEach(x => x.remove()); window.__av = []; if (!window.__avw) { window.__avw = 1; const a = window.avviso; window.avviso = (m, ...r) => { __av.push(m); return a(m, ...r); }; }
           void Lezione.dalPiano({ tipo: 'piano', id: 'pk-c12', titolo: 'Piano', aggiornato: '', giorniTeoria: 1, giorni: [], unita: [] }, { k, t: 'Unità', uid, sorgenteRef: { fileId: 'pdf-visto-da-claude', pagine: [3, 4] } }); return 0; }""", [k, uid])
-        try: pwa.wait_for_function("(t) => document.body.innerText.includes(t) || __av.length", arg=testo, timeout=15000)
-        except Exception: pass
+        attesa(lambda: pwa.wait_for_function("(t) => document.body.innerText.includes(t) || __av.length", arg=testo, timeout=15000))
         r = pwa.evaluate("([t, d]) => ({ testo: document.body.innerText.includes(t), dom: document.body.innerText.includes(d), av: __av, n: Lezione.tutte().length, largo: document.documentElement.scrollWidth })", [testo, dom])
         ok(r['testo'] and r['dom'] and not r['av'] and r['largo'] <= 360,
            'C12 %s: nella PWA il ⋯ del piano riprende la lezione fatta in Claude (testo e domanda salvati), senza «PDF non nella Biblioteca», a 360 px (%s)' % (uid, {x: r[x] for x in ('testo', 'dom', 'av', 'largo')}))

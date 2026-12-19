@@ -3,7 +3,7 @@ dopo il primo giro, propone in testa «nuove o sbagliate»: prima le domande mai
 (stesso criterio di ComponiQuiz). Il quiz intero resta. Senza domande viste la riga non compare (sarebbe un doppione)."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', 'dist')))
 err = []
@@ -40,8 +40,7 @@ with sync_playwright() as p:
     pg.locator('.qp .voce-lista', has_text='nuove o sbagliate').click()
     pg.wait_for_function("() => !!window._presi")
     ok(pg.evaluate("window._presi") == ['m3', 'm4', 'm2'], 'avvia prima le mai viste, poi la sbagliata: %s' % pg.evaluate("window._presi"))
-    pg.wait_for_selector('.qz-occhiello', timeout=10000)
-    ok(True, 'il quiz si apre')
+    ok(attesa(lambda: pg.wait_for_selector('.qz-occhiello', timeout=10000)), 'il quiz si apre')
     # 3) tutte viste e giuste → la riga sparisce, resta il quiz intero
     pg.evaluate("""() => ['m2', 'm3', 'm4'].forEach(id => Stato.salva({ id: 'sq-' + id, type: 'statq', updatedAt: 0, sk: 'qc-u082', n: 1, ok: 1, ultima: '2026-12-09', esito: true }))""")
     pg.evaluate(APRI, 'BIO~ai82~U2~R1'); pg.wait_for_selector('.qp .voce-lista')

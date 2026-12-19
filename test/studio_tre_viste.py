@@ -8,7 +8,7 @@ C) argomenti per materia (ex Schede) da un corso proprio con una materia in ital
 D) Ripassa: le due azioni su una riga a 360 px, niente emoji nei titoli; tocco prolungato su Studio: al massimo 6 voci, con le 3 viste.
 Uso: PYTHONPATH=test python3 test/studio_tre_viste.py   (stampa «TUTTO OK» se verde)"""
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url, classico
+from comune import servi, chiudi_rete, ruolo_url, classico, attesa
 
 srv, BASE = servi()
 err = []
@@ -101,8 +101,7 @@ with sync_playwright() as p:
     pg.evaluate("vaiStudio('piano')"); pg.wait_for_function("t => (document.querySelector('main [role=tab][aria-selected=true]') || {}).textContent === t", arg='Piano')
     ok(giu > 0 and pg.evaluate("document.querySelector('main').scrollTop") == 0, 'E: Progressi (scorso di %d px) › Piano: si parte dall\'alto' % giu)
     pg.evaluate("vaiStudio('errori')")
-    try: pg.wait_for_function("() => document.querySelector('main').scrollTop > 0 && document.querySelector('[data-sez=errori]').getBoundingClientRect().top < 500", timeout=3000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("() => document.querySelector('main').scrollTop > 0 && document.querySelector('[data-sez=errori]').getBoundingClientRect().top < 500", timeout=3000))
     top = pg.evaluate("Math.round(document.querySelector('[data-sez=errori]').getBoundingClientRect().top)")
     ok(pg.evaluate("document.querySelector('main').scrollTop") > 0 and top < 500, 'E: «errori» scorre a Da rifare (top %d px)' % top)
 

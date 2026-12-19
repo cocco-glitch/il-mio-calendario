@@ -65,6 +65,33 @@ def attendi_async(pg, condizione, arg=None, timeout=10000):
 attendi_async.n = 0
 
 
+def attesa(fn, *a, **k):
+    """Audit 17/12 n. 13: un'attesa di Playwright come CONTROLLO. Esegue fn(*a, **k) (wait_for_function, wait_for_selector,
+    locator.wait_for, expect(...).to_*, attendi_async…) e restituisce True se riesce, False se scade o fallisce, senza eccezione.
+    Al posto di «attesa; ok(True, msg)» si scrive ok(attesa(...), msg): il FAIL dice quale passo non è arrivato e il test
+    prosegue. Al posto di «try: attesa / except: pass» (attesa tollerante seguita da un controllo) si scrive attesa(...).
+    Il motivo dell'ultimo fallimento resta in attesa.errore, per i messaggi."""
+    try:
+        fn(*a, **k); attesa.errore = ''; return True
+    except Exception as e:   # noqa: BLE001 — TimeoutError di Playwright o predicato che lancia: per il test è «non arrivato»
+        attesa.errore = str(e).split('\n')[0][:200]; return False
+attesa.errore = ''
+
+
+def gsi_pronto(pg, secondi=15):
+    """19/12 (instabili p0_record_opachi & co.): con pg.clock.install() l'orologio finto muove i timer, ma la libreria Google
+    (<script> gsi/client, servito dalla route finta) arriva in tempo REALE con il suo onload. aspetta() faceva 100 giri da
+    100 ms finti, circa 1 s reale: su un runner carico lo script arrivava dopo e la sync restava «spento». Qui si aspetta in
+    tempo reale (fino a `secondi`) il segnale del Google finto: window.__gsiPronto, messo da initTokenClient, che l'app chiama
+    solo dopo l'onload dello script. (Resource Timing non serve: Chromium non registra le richieste servite da una route.)"""
+    import time
+    fine = time.monotonic() + secondi
+    while not pg.evaluate('() => !!window.__gsiPronto'):
+        if time.monotonic() > fine: return False
+        attesa(pg.wait_for_event, 'requestfinished', timeout=200)   # torna alla prima richiesta finita, al più dopo 200 ms reali
+    return True
+
+
 def voce_penna(pg, testo):
     """F (09/12): opzioni della penna, sfondo, tutto schermo, lettura AI e PDF stanno nel ⋯ della barra della penna."""
     pg.locator('.mano-barra > .tendina-btn').click()

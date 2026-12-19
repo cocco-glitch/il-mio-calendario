@@ -7,7 +7,7 @@ qui si controlla che resti dentro lo schermo.
 """
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, attesa
 
 srv, BASE = servi()
 err = []
@@ -36,8 +36,7 @@ with sync_playwright() as p:
 
     # 1. tutorial al primo uso, ancorato alla riga «Avanzate»
     try:
-        pg.wait_for_function("() => [...document.querySelectorAll('.aiuto')].some(a => /Intensità, orari, indice e AI/.test(a.textContent))", timeout=10000)
-        ok(True, 'al primo uso il tutorial spiega cosa c’è in «Avanzate»')
+        ok(attesa(lambda: pg.wait_for_function("() => [...document.querySelectorAll('.aiuto')].some(a => /Intensità, orari, indice e AI/.test(a.textContent))", timeout=10000)), 'al primo uso il tutorial spiega cosa c’è in «Avanzate»')
     except Exception:
         ok(False, 'al primo uso il tutorial spiega cosa c’è in «Avanzate» (nessun fumetto)')
     pg.locator('.aiuto[data-aiuto="paiavanzate"] button', has_text='Ho capito').click()

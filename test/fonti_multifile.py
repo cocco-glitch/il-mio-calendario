@@ -1,7 +1,7 @@
 # Due PDF reali, intervalli separati e sovrapposti, conferma unica, navigazione e ripresa.
 import os,http.server,threading,functools,tempfile
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 QUI=os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version='HTTP/1.1'
 srv, _ = servi(os.path.join(QUI,'..','dist'))
@@ -35,8 +35,7 @@ with sync_playwright() as p:
     ok('Parte2.pdf' in pg.get_by_label('Pagina PDF corrente').inner_text(),'lettura passa dalla fine del primo intervallo alla pagina locale del secondo file')
     pg.evaluate('()=>Stato.scritto()');pg.reload();pg.wait_for_selector('.tabbar');pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
     pg.evaluate("async()=>{await caricaFontiStudio();const t=trovaScheda('C-3.1.1-1');FontiStudioUI.apri(t.pk,t.m,t.micro,t.s);}")
-    pg.wait_for_function("document.querySelector('[aria-label=\"Pagina PDF corrente\"]')?.textContent.startsWith('8 · Parte2.pdf')")
-    ok(True,'reload riprende file e pagina esatti della conferma su più PDF')
+    ok(attesa(lambda: pg.wait_for_function("document.querySelector('[aria-label=\"Pagina PDF corrente\"]')?.textContent.startsWith('8 · Parte2.pdf')")), 'reload riprende file e pagina esatti della conferma su più PDF')
     pg.get_by_role('button',name='Rivedi le pagine',exact=True).click()
     ok(pg.get_by_label('File PDF aggiuntivo 1',exact=True).input_value()=='Parte2.pdf','correzione manuale conserva tutte le righe dopo la riapertura')
     nuovo=os.path.join(cartella,'NuovaEdizione.pdf');ns['pdf_libro'](nuovo)

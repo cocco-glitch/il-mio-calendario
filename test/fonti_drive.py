@@ -1,7 +1,7 @@
 # Drive simulato solo al confine remoto: download reale via fetch, pdf.js e cache dell'app.
 import os,http.server,threading,functools,tempfile
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 QUI=os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version='HTTP/1.1'
 srv, _ = servi(os.path.join(QUI,'..','dist'))
@@ -50,9 +50,11 @@ with sync_playwright() as p:
     pg.evaluate("async()=>{Drive.cerca=async()=>{throw Error('Drive non disponibile')};const t=trovaScheda('C-3.1.1-1');FontiStudioUI.apri(t.pk,t.m,t.micro,t.s,{libro:Stato.tutti('libro')[0].id});}")
     pg.wait_for_function("document.querySelector('[aria-label=\"Pagina PDF corrente\"]')?.textContent.startsWith('7 · ')")
     ok(len(download)==prima,'fonte già confermata riaperta dalla cache anche con Drive non disponibile')
+    larghe=[]
     for w in [360,768,1280]:
-        pg.set_viewport_size({'width':w,'height':900});pg.wait_for_function('document.documentElement.scrollWidth<=innerWidth')
-    ok(True,'lettura da Drive contenuta su mobile, tablet e desktop')
+        pg.set_viewport_size({'width':w,'height':900})
+        if not attesa(lambda: pg.wait_for_function('document.documentElement.scrollWidth<=innerWidth',timeout=5000)): larghe.append(w)
+    ok(not larghe,'lettura da Drive contenuta su mobile, tablet e desktop (scorre a %s)' % larghe)
     b.close()
 srv.shutdown()
 if err:print('\n'.join('FAIL '+e for e in err));raise SystemExit(1)

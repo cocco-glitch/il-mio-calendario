@@ -1,7 +1,7 @@
 # Test v0.64.2–0.64.4: coda persistente, runner sequenziale, qualità e innesto.
 import os, re, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, classico
+from comune import servi, classico, attesa
 from mock_cervello import MOCK_CERVELLO   # 04/12 B3: la coda genera con il cervello (5 opzioni, revisore cieco)
 
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
@@ -287,17 +287,14 @@ with sync_playwright() as p:
        and blocco.get_by_role('button', name='Elimina tutte (6)').count() == 1
        and blocco.get_by_role('button', name='Scrivila tu').count() == 6, 'B4: dopo 3 giri «Rigenera tutte (6)» ancora lì, più «Elimina tutte (6)» e 6 × «Scrivila tu / Elimina» piegate (%s)' % riga)
     blocco.get_by_role('button', name='Elimina', exact=True).first.click()
-    a.wait_for_function("""id => document.querySelector('section.card[data-coda-id="' + id + '"] [data-coda-rivedere] p').textContent.startsWith('0/2 fatte bene · 5 da rigenerare')""", arg=giri)
-    ok(True, 'B4: «Elimina» toglie la domanda dalla coda (5 in coda)')
+    ok(attesa(lambda: a.wait_for_function("""id => document.querySelector('section.card[data-coda-id="' + id + '"] [data-coda-rivedere] p').textContent.startsWith('0/2 fatte bene · 5 da rigenerare')""", arg=giri)), 'B4: «Elimina» toglie la domanda dalla coda (5 in coda)')
     apri()
     blocco.get_by_role('button', name='Scrivila tu').first.click()
     a.locator('.foglio, .visore').last.get_by_role('button', name='Salva', exact=False).first.click()
-    a.wait_for_function("""id => document.querySelector('section.card[data-coda-id="' + id + '"] [data-coda-rivedere] p').textContent.startsWith('1/2 fatte bene · 4 da rigenerare')""", arg=giri)
-    ok(True, 'B4: «Scrivila tu» porta la domanda tra le pronte (1/2, 4 in coda)')
+    ok(attesa(lambda: a.wait_for_function("""id => document.querySelector('section.card[data-coda-id="' + id + '"] [data-coda-rivedere] p').textContent.startsWith('1/2 fatte bene · 4 da rigenerare')""", arg=giri)), 'B4: «Scrivila tu» porta la domanda tra le pronte (1/2, 4 in coda)')
     blocco.get_by_role('button', name='Elimina tutte (4)').click()
     a.get_by_role('button', name='Elimina tutte', exact=True).last.click()
-    a.wait_for_function("""id => { const c = document.querySelector('section.card[data-coda-id="' + id + '"]'); return c && !c.querySelector('[data-coda-rivedere]') && /1\/2 pronte/.test(c.textContent); }""", arg=giri)
-    ok(True, '«Elimina tutte»: 2 tocchi (pulsante + conferma), coda vuota, resta la domanda scritta a mano (1/2)')
+    ok(attesa(lambda: a.wait_for_function("""id => { const c = document.querySelector('section.card[data-coda-id="' + id + '"]'); return c && !c.querySelector('[data-coda-rivedere]') && /1\/2 pronte/.test(c.textContent); }""", arg=giri)), '«Elimina tutte»: 2 tocchi (pulsante + conferma), coda vuota, resta la domanda scritta a mano (1/2)')
     a.evaluate("document.querySelectorAll('.foglio-sfondo, .foglio, .visore').forEach(v => v.remove())")
 
     riaperta = a.evaluate("""async acc => {

@@ -2,7 +2,7 @@
 Chunk preparazione.js al primo uso della ricerca; esportazione del mazzo spostata nello stesso chunk. Nessuna AI."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
@@ -41,8 +41,7 @@ with sync_playwright() as p:
         # (fallimento intermittente: «Concetti · 1 | Domande · 1» senza le voci, presenti nel DOM)
         TESTO = '() => [...document.querySelectorAll("[data-cerca-studio], [data-cerca-domande]")].flatMap(e => [...e.querySelectorAll("h2, .voce-titolo, .voce-sotto")].map(x => x.textContent.trim())).join("\\n")'
         # 19/12: si aspettano tutte le parti attese (concetti e domande arrivano da due fonti, in momenti diversi)
-        try: pg.wait_for_function('(aa) => aa.every(a => (' + TESTO + ')().includes(a))', arg=atteso if isinstance(atteso, list) else [atteso], timeout=5000)
-        except Exception: pass
+        attesa(lambda: pg.wait_for_function('(aa) => aa.every(a => (' + TESTO + ')().includes(a))', arg=atteso if isinstance(atteso, list) else [atteso], timeout=5000))
         return pg.evaluate(TESTO)
     t = cerca('ossidazione', ['ossidazione del ferro', 'Concetti · 1'])
     ok('Concetti · 1' in t and 'Ossidazione' in t, 'A177: trovato il concetto (%s)' % t.replace('\n', ' | '))

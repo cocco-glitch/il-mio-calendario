@@ -14,7 +14,7 @@
 Servizi simulati: IA.testo finto (registra il prompt) o in errore, rete esterna bloccata."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -71,8 +71,7 @@ with sync_playwright() as p:
                 if 'Strumenti' in t: break
         sbaglia(pg, d0['o'][0])
         if lingua == 'it':
-            try: pg.wait_for_function("() => /Perché ho sbagliato/.test(document.querySelector('.aiuto')?.textContent || '')", timeout=5000)
-            except Exception: pass
+            attesa(lambda: pg.wait_for_function("() => /Perché ho sbagliato/.test(document.querySelector('.aiuto')?.textContent || '')", timeout=5000))
             aiuto = pg.evaluate("() => { const a = document.querySelector('.aiuto'); return a ? a.textContent : ''; }")
             ok('Perché ho sbagliato' in aiuto or 'perché' in aiuto.lower(), 'F: al primo errore il fumetto tutorial sul tasto «Perché ho sbagliato» (%s)' % aiuto[:90])
             pg.screenshot(path='test/artifacts/perche-tutorial-360.png')

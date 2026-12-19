@@ -7,7 +7,7 @@ all'apertura e compaiono con un salvataggio.
 """
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, attesa
 
 srv, BASE = servi()
 err = []
@@ -26,13 +26,11 @@ with sync_playwright() as p:
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     # come all'avvio: all'apertura non c'è ancora nessuna scheda
     pg.evaluate("() => { window.__schede = tutteLeSchede; window.tutteLeSchede = () => []; apriPreparazione(); }")
-    pg.wait_for_selector('.preparazione [role=status]:has-text("Nessuna scheda in questo ambito")')
-    ok(True, 'aperta senza dati: «Nessuna scheda in questo ambito»')
+    ok(attesa(lambda: pg.wait_for_selector('.preparazione [role=status]:has-text("Nessuna scheda in questo ambito")')), 'aperta senza dati: «Nessuna scheda in questo ambito»')
     # arrivano i dati (un salvataggio, come il caricamento del pacchetto di studio)
     pg.evaluate("() => { window.tutteLeSchede = window.__schede; Stato.salva({ id: 'prep-avvio', type: 'nota', updatedAt: Date.now(), testo: 'x' }); Stato.notifica(); }")
     try:
-        pg.wait_for_function(RIEPILOGO, timeout=60000)
-        ok(True, 'arrivati i dati, il riepilogo si rilegge da solo, senza toccare «Aggiorna riepilogo»')
+        ok(attesa(lambda: pg.wait_for_function(RIEPILOGO, timeout=60000)), 'arrivati i dati, il riepilogo si rilegge da solo, senza toccare «Aggiorna riepilogo»')
     except Exception:
         ok(False, 'arrivati i dati, il riepilogo si rilegge da solo (stato: %r)' % pg.inner_text('.preparazione [role=status]'))
     ok('Dati cambiati' not in pg.inner_text('.preparazione'), 'nessun «Dati cambiati» rimasto nel foglio')

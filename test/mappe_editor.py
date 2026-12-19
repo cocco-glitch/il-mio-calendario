@@ -13,7 +13,7 @@ linee curve, rami che si aprono e chiudono, «+» sul rettangolo scelto, tenuto 
 Servizi simulati: nessuno."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -66,8 +66,7 @@ def menu(pg):
 
 def aspetta(pg, cond, ms=3000):
     """Attende una condizione; se non arriva, prosegue e il controllo che segue fallisce col suo messaggio."""
-    try: pg.wait_for_function(cond, timeout=ms)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function(cond, timeout=ms))
 
 with sync_playwright() as p:
     b = p.chromium.launch()

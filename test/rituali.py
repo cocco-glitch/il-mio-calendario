@@ -4,7 +4,7 @@ con 2 giorni salvati al mese, concentrazione a fine sessione con durata consigli
 voce «Richiamo serale» nel menu lungo di Studia ora."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico
+from comune import servi, ruolo_url, classico, attesa
 
 RADICE = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(RADICE)
@@ -51,8 +51,7 @@ with sync_playwright() as p:
     d = pg.inner_text('.dialogo-titolo')
     ok('media 5,0 h' in d and 'meno di 6 h' in d, 'sonno medio di 6 notti → proposta di aggiornare il profilo del piano: «%s»' % d)
     pg.click('button:has-text("Aggiorna")')
-    pg.wait_for_function("PianiAI.profiloSalvato().oreSonnoMedie === '<6'")
-    ok(True, 'profilo del piano aggiornato a «<6» solo dopo il sì')
+    ok(attesa(lambda: pg.wait_for_function("PianiAI.profiloSalvato().oreSonnoMedie === '<6'")), 'profilo del piano aggiornato a «<6» solo dopo il sì')
     pg.wait_for_selector('.adesso p.intenzione')
     ok(pg.locator('.adesso p.intenzione', has_text='Oggi alle 15:30, in biblioteca.').count() == 1 and pg.locator('.adesso .rituale').count() == 0, 'dopo il punto, «Adesso» mostra l\'intenzione al posto dell\'invito')
 
@@ -79,8 +78,7 @@ with sync_playwright() as p:
     ok(r['d'] == 'Ti concentri di più in sessioni da 25 min (4,0/5 su 10), contro 2,0 da 50 min.', 'dopo 20 voti, durata che rende di più: «%s»' % r['d'])
     pg.evaluate("Stato.salva({ id: 'sor-voto', type: 'sessioneora', updatedAt: 0, inizio: Date.now(), minuti: 25, obiettivo: 'auto', voci: [], chiusa: Date.now() }); conRituali(R => R.chiediFocus('sor-voto'))")
     pg.locator('button[aria-label="Concentrazione 4 su 5"]').click()
-    pg.wait_for_function("Stato.prendi('sor-voto').focus === 4")
-    ok(True, 'voto di concentrazione salvato nella sessione')
+    ok(attesa(lambda: pg.wait_for_function("Stato.prendi('sor-voto').focus === 4")), 'voto di concentrazione salvato nella sessione')
     pg.context.close()
 
     # ---------- sera: richiamo serale dentro la chiusura ----------

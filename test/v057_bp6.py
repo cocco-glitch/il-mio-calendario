@@ -3,6 +3,7 @@
 # chiedi() come <dialog> (Esc + focus), ingresso unico «＋ Crea piano», primi passi e PianiAI.bottoni.
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
+from comune import attesa
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.ThreadingHTTPServer.request_queue_size = 128
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
@@ -148,8 +149,7 @@ with sync_playwright() as p:
     t = pg.inner_text('dialog.dialogo-sfondo')
     ok('Ho una data d’esame' in t and 'Parto dall’indice del libro' in t, 'scegliPiano: le modalità in lingua comune in un dialogo')
     pg.click('dialog.dialogo-sfondo button:has-text("Ho una data d’esame")')
-    try: pg.wait_for_selector('.pai-base', timeout=10000)   # 156: titolo «Crea piano»; prima 250 ms fissi, meno del caricamento del chunk
-    except Exception: pass
+    attesa(lambda: pg.wait_for_selector('.pai-base', timeout=10000))   # 156: titolo «Crea piano»; prima 250 ms fissi, meno del caricamento del chunk
     ok(pg.locator('.foglio-testa', has_text='Crea piano').count() == 1, 'scelta «Intelligente» apre la procedura di PianiAI')
     pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(e => e.remove())")
     bt = pg.evaluate("""(() => { const n = PianiAI.bottoni(undefined); const ai = { id: 'ai-x', titolo: 'X', tipo: 'ai_neuro', giorni: [], vincoliAI: {} };

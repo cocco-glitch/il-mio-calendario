@@ -1,7 +1,7 @@
 # PDF vero a fianco del quiz su desktop, pannello su mobile, stessa bozza e stesso tentativo dopo reload.
 import os,http.server,threading,functools,tempfile
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 QUI=os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version='HTTP/1.1'
 srv, _ = servi(os.path.join(QUI,'..','dist'))
@@ -49,8 +49,7 @@ with sync_playwright() as p:
     ok(pg.locator('.qz-libro').get_by_label('Pagina PDF corrente').inner_text().startswith('5'),'il quiz usa il libro e la pagina confermati nella lettura')
     pg.screenshot(path=os.path.join(QUI,'artifacts','quiz-libro-desktop.png'))
     pg.get_by_role('button',name='Apri pagina citata',exact=True).click()
-    pg.wait_for_function("document.querySelector('.qz-libro [aria-label=\"Pagina PDF corrente\"]')?.textContent.startsWith('6 · ')")
-    ok(True,'citazione alla pagina stampata 2 apre la pagina PDF 6 della versione identificata')
+    ok(attesa(lambda: pg.wait_for_function("document.querySelector('.qz-libro [aria-label=\"Pagina PDF corrente\"]')?.textContent.startsWith('6 · ')")), 'citazione alla pagina stampata 2 apre la pagina PDF 6 della versione identificata')
     ok(pg.evaluate("Stato.tutti('libro')[0].risoluzioniStudio['C-3.1.1-1'].intervalli[0].da===5"),'aprire una citazione non modifica le pagine di studio confermate')
     pg.evaluate('() => Stato.scritto()');pg.reload();pg.wait_for_selector('.tabbar')
     pg.get_by_role('button',name='Riprendi quiz',exact=False).click();pg.locator('.qz-libro canvas').wait_for(timeout=20000)

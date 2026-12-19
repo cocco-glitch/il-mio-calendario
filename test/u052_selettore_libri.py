@@ -6,7 +6,7 @@ e un solo selettore, `campoLibro`: parte da una voce vuota, raggruppa per materi
 l'unico ingresso della Biblioteca e il libro aggiunto diventa la scelta. Esempi di più materie, titoli in italiano e inglese."""
 import os, re
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', 'dist')))
 URL = ruolo_url('http://127.0.0.1:%d/index.html' % srv.server_address[1], 'owner')
@@ -84,11 +84,8 @@ with sync_playwright() as p:
         with pg.expect_file_chooser(timeout=5000) as fc:
             pg.get_by_role('button', name=re.compile('Dal dispositivo')).last.click()
         fc.value.set_files(files=[{'name': 'Thermodynamics.pdf', 'mimeType': 'application/pdf', 'buffer': pdf('Thermodynamics')}])
-        try:
-            pg.wait_for_function("(s) => { const e = document.querySelector(s); return e && e.selectedOptions[0] && e.selectedOptions[0].textContent === 'Thermodynamics'; }", arg=S, timeout=8000)
-            ok(True, 'il libro aggiunto dalla Biblioteca diventa la scelta del selettore')
-        except Exception:
-            ok(False, 'il libro aggiunto dalla Biblioteca diventa la scelta del selettore (ora: %s)' % sel.input_value())
+        ok(attesa(lambda: pg.wait_for_function("(s) => { const e = document.querySelector(s); return e && e.selectedOptions[0] && e.selectedOptions[0].textContent === 'Thermodynamics'; }", arg=S, timeout=8000)),
+           'il libro aggiunto dalla Biblioteca diventa la scelta del selettore (ora: %s)' % sel.input_value())
         ok(pg.evaluate("() => Stato.tutti('libro').filter(l => !l.deleted && l.nome === 'Thermodynamics' && l.materia === 'FIS').length") == 1, 'un solo libro nuovo, nella materia scelta')
     else:
         ok(False, 'coda quiz: manca «＋ Aggiungi un libro…»')

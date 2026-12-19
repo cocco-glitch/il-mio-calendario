@@ -1,7 +1,7 @@
 # Fonte vera, revisione esplicita, diagnostica non valutativa e generazione del solo deficit nella coda reale.
 import os,http.server,threading,functools,tempfile
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 from mock_cervello import MOCK_CERVELLO   # 04/12 B3: la coda genera con il cervello (5 opzioni, revisore cieco)
 QUI=os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version='HTTP/1.1'
@@ -139,7 +139,8 @@ with sync_playwright() as p:
     pg.wait_for_function("document.body.innerText.includes('3 domande riusabili')")
     ok(pg.locator('.visore details').count()==3,'revisioni e nuove domande persistono senza duplicati dopo reload')
     for w in [360,768,1280]:
-        pg.set_viewport_size({'width':w,'height':900});pg.wait_for_function('document.documentElement.scrollWidth<=innerWidth')
+        pg.set_viewport_size({'width':w,'height':900})
+        ok(attesa(lambda: pg.wait_for_function('document.documentElement.scrollWidth<=innerWidth',timeout=5000)),'revisione e copertura senza scorrimento orizzontale a %d px'%w)
         ok(pg.locator('.visore .bottoni .btn').evaluate_all('(bs)=>bs.every(b=>b.scrollWidth<=b.clientWidth+1)'),'testo dei pulsanti interamente leggibile a %d px'%w)
     pg.get_by_role('button',name='Inizia la verifica con domande controllate',exact=True).click()
     pg.wait_for_function("Stato.tutti('quizsessione').some(r=>r.info?.verifica && !r.info.diagnostica)")
@@ -158,7 +159,7 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Verifica quello che hai studiato',exact=True).click()
     pg.get_by_text('Fonte incompleta: controlla il PDF',exact=False).wait_for()
     ok(not pg.get_by_role('button',name='Genera solo il deficit',exact=True).is_enabled(),'estrazione incompleta dichiarata e generazione bloccata prima del consumo')
-    ok(True,'revisione e copertura leggibili a mobile, tablet e desktop');b.close()
+    b.close()
 srv.shutdown()
 if err:print('\n'.join('FAIL '+e for e in err));raise SystemExit(1)
 print('TUTTO OK')

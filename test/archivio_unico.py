@@ -7,7 +7,7 @@ Chromium a 360 px, nessuna AI, nessun Drive (dati solo sul dispositivo):
 3) dopo un nuovo riavvio il quiz si apre con le domande giuste e Cerca › Domande lo trova; nessun overflow a 360 px."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 srv, _ = servi(root)
@@ -70,8 +70,7 @@ with sync_playwright() as p:
     pg.evaluate("UI.q = ''; vai('cerca')"); pg.wait_for_selector('input.rapido')
     pg.fill('input.rapido', 'organulo produce ATP')
     TESTO = '() => [...document.querySelectorAll("[data-cerca-domande]")].flatMap(e => [...e.querySelectorAll("h2, .voce-titolo, .voce-sotto")].map(x => x.textContent.trim())).join("\\n")'
-    try: pg.wait_for_function('() => (' + TESTO + ')().includes("variante 2")', timeout=8000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function('() => (' + TESTO + ')().includes("variante 2")', timeout=8000))
     t = pg.evaluate(TESTO)
     ok('variante 2' in t and 'Respirazione cellulare' in t, 'Cerca › Domande trova le domande del quiz migrato (%s)' % t.replace('\n', ' | ')[:200])
     ok(not pg.evaluate('document.documentElement.scrollWidth > innerWidth + 1'), 'Cerca senza overflow a 360 px')

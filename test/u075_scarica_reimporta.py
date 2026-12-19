@@ -3,7 +3,7 @@ Prima scriveva {formato: 'quiz-v2', quiz} senza materia né step: ImportaDrive.t
 quindi il file scaricato non si poteva reimportare. Senza step numerico resta il vecchio formato, con un avviso che lo dice."""
 import json, sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete
+from comune import servi, chiudi_rete, attesa
 
 srv, BASE = servi()
 err, fallimenti = [], 0
@@ -44,8 +44,7 @@ with sync_playwright() as p:
     ok(r == ['ok', 3, 0, '3.3'], 'il file scaricato si reimporta: ImportaDrive.traduci lo accetta con 3 domande e 0 scartate nel 3.3 (%s)' % r)
     j2 = scarica(senza[0])
     ok(len(j2.get('quiz', [])) == 3, 'senza step: il file ha comunque le 3 domande')
-    pg.wait_for_function("() => [...document.querySelectorAll('.avviso, [role=status], [role=alert]')].some(a => /step/i.test(a.textContent) && /reimport/i.test(a.textContent))", timeout=5000)
-    ok(True, 'senza step: un avviso dice che per reimportarlo serve lo step')
+    ok(attesa(lambda: pg.wait_for_function("() => [...document.querySelectorAll('.avviso, [role=status], [role=alert]')].some(a => /step/i.test(a.textContent) && /reimport/i.test(a.textContent))", timeout=5000)), 'senza step: un avviso dice che per reimportarlo serve lo step')
     ok(not err, 'nessun errore JS: %s' % err[:3])
 srv.shutdown()
 print('TUTTO OK' if not fallimenti else 'FALLITI: %d' % fallimenti)

@@ -7,7 +7,7 @@
 Foto a 360 px in test/artifacts/ (fuori da git)."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 
 srv, base = servi()
 ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'artifacts'); os.makedirs(ART, exist_ok=True)
@@ -71,8 +71,7 @@ with sync_playwright() as p:
     stato = pg.evaluate("document.querySelector('.mano-foglio').classList.contains('dito')")
     pg.wait_for_function("() => performance.now() - lungoAppena > 520")   # il clic subito dopo il tocco prolungato si ignora apposta (08-lungo.ts)
     pg.locator('.lungo-menu .lungo-voce', has_text='Scorri col dito' if stato else 'Scrivi col dito').click()
-    pg.wait_for_function("s => document.querySelector('.mano-foglio').classList.contains('dito') !== s", arg=stato)
-    ok(True, '4: la scelta dal tocco prolungato cambia il modo del dito')
+    ok(attesa(lambda: pg.wait_for_function("s => document.querySelector('.mano-foglio').classList.contains('dito') !== s", arg=stato)), '4: la scelta dal tocco prolungato cambia il modo del dito')
     ok(pg.evaluate("async () => { await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); return true; }") and
        pg.evaluate("document.querySelector('.mano-attrezzi [aria-label^=\"Penna\"]') !== null"), '4: il tasto del tutorial «manopenna» esiste')
     b.close()

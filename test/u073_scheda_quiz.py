@@ -3,7 +3,7 @@ domande AI): con le domande locali parte il quiz dell'app senza Google, con una 
 Le varianti stanno nel tocco prolungato e nel ⋯ accanto (regola ⭐: mai solo nel tocco prolungato); azioni visibili ≤ 5.
 """
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url, classico
+from comune import servi, chiudi_rete, ruolo_url, classico, attesa
 
 srv, BASE = servi()
 err = []
@@ -54,8 +54,7 @@ with sync_playwright() as p:
     chiudi_tutto(pg)
     pg.evaluate(APRI, 'C-3.1.1-1'); pg.wait_for_selector('.foglio .scheda-quiz')
     pg.locator('.foglio .scheda-quiz').click()
-    try: pg.wait_for_selector('dialog.visore[open] .qz-app button', timeout=8000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_selector('dialog.visore[open] .qz-app button', timeout=8000))
     ok(pg.locator('dialog.visore[open] .qz-app button').count() >= 1, 'domande in banca: «Inizia il quiz» apre il quiz dell\'app')
     ok(pg.evaluate('window.__login') == 1 and pg.locator('dialog.visore[open] iframe').count() == 0, 'senza Google (nessuna richiesta in più) e senza quiz HTML')
 

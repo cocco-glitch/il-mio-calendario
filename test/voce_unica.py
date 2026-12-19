@@ -17,7 +17,7 @@ Artefatto (dist-artefatto/):
 Servizi simulati: speechSynthesis (due voci per lingua), VociLocali.speak, window.claude con `tts` (voices, speak, stop)."""
 import os, re, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_fogli
+from comune import servi, chiudi_fogli, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RAD = os.path.join(QUI, '..')
@@ -98,8 +98,7 @@ with sync_playwright() as p:
     ok(voce.count() == 1, 'D PWA: nel quiz, tenendo premuto 🔊, «Scegli la voce»')
     if voce.count():
         pg.wait_for_function("() => performance.now() - lungoAppena > 600"); voce.click()   # come un dito: il clic subito dopo il tocco prolungato è ignorato per scelta (08-lungo.ts)
-        try: pg.get_by_label('Voce per Ascolta').wait_for(timeout=5000)
-        except Exception: pass
+        attesa(lambda: pg.get_by_label('Voce per Ascolta').wait_for(timeout=5000))
         ok(pg.get_by_label('Voce per Ascolta').count() == 1, 'D PWA: dal quiz si apre la stessa tendina della voce')
         ok(pg.locator('[data-az="ascolta"]').get_attribute('aria-pressed') == 'false', 'D PWA: tenere premuto non accende né spegne Ascolta')
     ok(not errs, 'H PWA: nessun errore JS (%s)' % errs[:2])
@@ -110,16 +109,14 @@ with sync_playwright() as p:
     pg.evaluate("UI.altroSez = 'aspetto'; vai('altro')")
     pg.get_by_role('button', name=re.compile('^Suoni e voce: ')).click(); pg.locator('.foglio button', has_text='Scegli e prova').click()   # 19/12: dentro il foglio «Suoni e voce»
     sel = pg.get_by_label('Voce per Ascolta'); sel.wait_for(timeout=5000)
-    try: pg.wait_for_function("() => document.querySelectorAll('select[aria-label=\"Voce per Ascolta\"] option').length === 5", timeout=5000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("() => document.querySelectorAll('select[aria-label=\"Voce per Ascolta\"] option').length === 5", timeout=5000))
     nomi = sel.locator('option').all_inner_texts(); val = [sel.locator('option').nth(i).get_attribute('value') for i in range(len(nomi))]
     ok(len(nomi) == 5 and nomi[0] == 'Automatica' and val == ['', 'buttery', 'airy', 'glassy', 'rounded'] and not any(n in nomi for n in ['Alba', 'Bruno']),
        'E artefatto: Automatica + le 4 voci di Claude con nomi italiani (%s)' % list(zip(nomi, val)))
     if 'airy' in val: sel.select_option('airy')
     else: pg.evaluate("localStorage.setItem('imc-voce-claude', 'airy')")
     pg.get_by_text('Prova la voce', exact=True).click()
-    try: pg.wait_for_function("() => __tl.length > 0", timeout=5000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("() => __tl.length > 0", timeout=5000))
     ok(pg.evaluate("__tl") and all(x['v'] == 'airy' for x in pg.evaluate("__tl")), 'E artefatto: «Prova la voce» parla con la voce scelta (%s)' % pg.evaluate("__tl")[:1])
     ok(pg.evaluate("document.documentElement.scrollWidth") <= 360, 'H artefatto: foglio della voce a 360 px senza scorrimento laterale')
     pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)")

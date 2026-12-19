@@ -3,7 +3,7 @@ Pronti in cima, 5 modi per crearne di nuovi; PDF dal dispositivo (più file) nel
 finiscono nello stesso passo «Conferma»; il libro su più file si divide nelle pagine giuste di ciascun file."""
 import functools, http.server, os, tempfile, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, voce_penna
+from comune import servi, voce_penna, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.join(QUI, '..', 'dist'))
@@ -59,8 +59,7 @@ with sync_playwright() as p:
     ok(len(libro) == 2 and all(l['n'] == 1 and l['mat'] == 'B' for l in libro), 'i due PDF sono nella Biblioteca, materia del piano: %s' % libro)
     ok(pg.locator('.qp select option').count() == 2, 'e si scelgono nel campo «Libro»')
     # pagine scelte → conferma
-    pg.wait_for_function("document.querySelector('.qp').textContent.includes('Pagine stampate sul libro')", timeout=20000)
-    ok(True, 'PDF appena aggiunto: le etichette di pagina danno subito i numeri stampati')
+    ok(attesa(lambda: pg.wait_for_function("document.querySelector('.qp').textContent.includes('Pagine stampate sul libro')", timeout=20000)), 'PDF appena aggiunto: le etichette di pagina danno subito i numeri stampati')
     pg.get_by_label('Dalla pagina', exact=True).fill('2'); pg.get_by_label('Alla pagina', exact=True).fill('3')
     pg.get_by_role('button', name='Avanti', exact=True).click()
     pg.get_by_role('button', name='Genera il quiz', exact=True).wait_for()

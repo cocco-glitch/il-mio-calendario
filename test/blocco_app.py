@@ -6,6 +6,7 @@ sys.path.insert(0, os.getcwd())
 src = open('test/bib_indice.py', encoding='utf-8').read()
 exec(src.split('def apri_indice')[0])
 from playwright.sync_api import sync_playwright
+from comune import attesa
 
 W = int(sys.argv[1]) if len(sys.argv) > 1 else 360
 LUNGO = pdf([['Libro lungo']] + [['Pagina %d' % i, 'Testo della pagina %d senza indice' % i] for i in range(1, 160)])
@@ -29,8 +30,7 @@ with sync_playwright() as p:
     pg.locator('.bib-apri').first.click(); pg.wait_for_selector('.bib-dettaglio')
     pg.locator('.bib-dettaglio .segmenti button', has_text='Indice').click(); pg.wait_for_selector('.bib-estrai')
     pg.locator('.bib-estrai').click()
-    pg.wait_for_selector('.bib-msg button:has-text("Interrompi")', timeout=5000)
-    ok(True, 'durante l’estrazione c’è «Interrompi»')
+    ok(attesa(lambda: pg.wait_for_selector('.bib-msg button:has-text("Interrompi")', timeout=5000)), 'durante l’estrazione c’è «Interrompi»')
     pg.locator('.bib-msg button', has_text='Interrompi').click()
     pg.wait_for_function("() => /interrotta/.test((document.querySelector('.bib-msg') || {}).textContent || '')", timeout=20000)
     ok(not pg.evaluate("() => (Stato.prendi('bi1').indice || []).length"), '«Interrompi» ferma l’estrazione, nessun indice salvato a metà')
@@ -48,8 +48,8 @@ with sync_playwright() as p:
     ok(pg.locator('.visore').count() == 1, 'Esc con un foglio sopra non chiude il Lettore (fogli %d)' % pg.locator('.foglio-sfondo').count())
     for _ in range(2): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     ok(pg.locator('.visore, .foglio-sfondo').count() == 0, 'altri Esc chiudono tutto')
-    tb = pg.locator('.tabbar button').first; tb.click(timeout=3000)
-    ok(True, 'la barra in basso è toccabile')
+    tb = pg.locator('.tabbar button').first
+    ok(attesa(lambda: tb.click(timeout=3000)), 'la barra in basso è toccabile')
     # schermo intero: un avviso e un foglio finiscono dentro l'elemento a schermo intero
     pg.evaluate("() => { const l = Stato.prendi('bi1'); return Lettore.apri(l, l.pdf[0], 3); }"); pg.wait_for_selector('.visore canvas.pdf-tela')
     # R2: a schermo intero va .visore-dentro (un <dialog> non può); il foglio è un modale nel top layer, sopra lo schermo intero

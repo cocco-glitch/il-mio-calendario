@@ -4,7 +4,7 @@
 # deve avviare il timer di pausa. Poi una sessione nuova composta dal motore: le pause hanno chiavi diverse.
 import os, http.server
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 QUI = os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(os.path.join(QUI, '..', 'dist'))
@@ -34,8 +34,7 @@ with sync_playwright() as p:
     pause = pg.locator('.voce-lista button.voce-corpo', has_text='Pausa')
     ok(pause.count() == 2, 'la sessione mostra 2 pause (%d)' % pause.count())
     pause.nth(1).click()
-    try: pg.wait_for_function('() => Timer.inPausa()', timeout=5000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function('() => Timer.inPausa()', timeout=5000))
     ok(pg.evaluate('Timer.inPausa()'), 'il tocco sulla seconda pausa avvia il timer di pausa')
     ok(pg.evaluate("StudiaOra.leggi().attiva") == 3, 'la voce attiva è la seconda pausa (indice 3: %r)' % pg.evaluate("StudiaOra.leggi().attiva"))
     chiavi = pg.evaluate("""() => MotoreStudio.componi('ordinaria', 120, { quiz: true, carte: true, appunti: true },

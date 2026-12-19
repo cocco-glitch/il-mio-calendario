@@ -5,7 +5,7 @@
 # Caso 3 (iPhone, 16/12): il tempo massimo non vale per lo scaricamento di un file (un PDF grande ci mette minuti): niente «Fetch is aborted».
 import os, sys, json
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa, gsi_pronto
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 srv, _ = servi(RADICE)
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
@@ -18,7 +18,8 @@ FINTO = r"""
   const S = window.__drive = { files: {}, next: 1, muto: false, appeso: false };
   window.google = { accounts: { oauth2: {
     // rinnovo silenzioso (prompt 'none') che non chiama mai né callback né error_callback quando __drive.muto
-    initTokenClient: (o) => ({ requestAccessToken(p) { if (S.muto && p && p.prompt === 'none') return; setTimeout(() => this.callback({ access_token: 'tok', expires_in: 3600 }), 0); } }),
+    // 19/12: l'app chiama initTokenClient solo dopo l'onload di gsi/client (precarica, accedi): il segnale per gsi_pronto()
+    initTokenClient: (o) => (window.__gsiPronto = true, { requestAccessToken(p) { if (S.muto && p && p.prompt === 'none') return; setTimeout(() => this.callback({ access_token: 'tok', expires_in: 3600 }), 0); } }),
     revoke: (t, cb) => cb && cb(),
   } } };
   const risp = (obj, ct = 'application/json') => new Response(typeof obj === 'string' ? obj : JSON.stringify(obj), { status: 200, headers: { 'content-type': ct } });
@@ -63,10 +64,10 @@ with sync_playwright() as p:
     pg.add_init_script(FINTO)
     pg.clock.install()
     pg.goto(URL); pg.wait_for_selector('.tabbar')
+    ok(gsi_pronto(pg), 'la libreria Google (finta) è arrivata prima del login')
     pg.evaluate("Drive.login()")
     pg.clock.run_for(2000)
-    aspetta(pg, "Drive.stato.sync === 'ok'")
-    ok(True, 'primo accesso: sincronizzato')
+    ok(attesa(lambda: aspetta(pg, "Drive.stato.sync === 'ok'")), 'primo accesso: sincronizzato')
 
     # Caso 1: un'ora e più dopo il token è scaduto; Google non risponde al rinnovo silenzioso
     pg.evaluate("window.__drive.muto = true")
@@ -80,8 +81,7 @@ with sync_playwright() as p:
     pg.evaluate("window.__drive.muto = false")
     pg.evaluate("void Drive.syncOra()")
     pg.clock.run_for(2000)
-    aspetta(pg, "Drive.stato.sync === 'ok'")
-    ok(True, 'dopo il tocco la sync riparte e torna verde')
+    ok(attesa(lambda: aspetta(pg, "Drive.stato.sync === 'ok'")), 'dopo il tocco la sync riparte e torna verde')
 
     # Caso 2: Drive non risponde a una lettura
     pg.evaluate("window.__drive.appeso = true")
@@ -94,8 +94,7 @@ with sync_playwright() as p:
     pg.evaluate("window.__drive.appeso = false")
     pg.evaluate("void Drive.syncOra()")
     pg.clock.run_for(2000)
-    aspetta(pg, "Drive.stato.sync === 'ok'")
-    ok(True, 'al ritorno di Drive la sync torna verde')
+    ok(attesa(lambda: aspetta(pg, "Drive.stato.sync === 'ok'")), 'al ritorno di Drive la sync torna verde')
 
     # Caso 3: PDF grande, 2 minuti per scaricarlo
     pg.evaluate("window.__drive.lento = true; window.__pdf = null; void Drive.scaricaBlob('libro1').then(b => b.text()).then(t => window.__pdf = t, e => window.__pdf = 'ERRORE ' + e.message)")

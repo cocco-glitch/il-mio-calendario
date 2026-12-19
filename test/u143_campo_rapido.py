@@ -4,7 +4,7 @@ in tutte le viste del Calendario; ✨ a vuoto mette il cursore nel campo e mostr
 («Chiedi o aggiungi…») che sta intero, l'esempio compare sotto il campo quando è vuoto e attivo."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, MASCOTTE_SPENTA
+from comune import servi, MASCOTTE_SPENTA, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -29,14 +29,12 @@ with sync_playwright() as p:
         ok(pg.locator('.cal .rapido').count() == 1 and pg.evaluate(INTERO), '%s: campo rapido presente, segnaposto intero a 360 px' % v)
     pg.evaluate("() => vai('cal', 'giorno', oggi())"); pg.wait_for_selector('.cal .rapido-ai')
     pg.locator('.cal .rapido-ai').click()
-    pg.wait_for_function("() => document.activeElement === document.querySelector('.cal .rapido') && /^Es\\./.test(document.querySelector('.cal .rapido-anteprima').textContent)")
-    ok(True, '✨ a campo vuoto: cursore nel campo ed esempio sotto')
+    ok(attesa(lambda: pg.wait_for_function("() => document.activeElement === document.querySelector('.cal .rapido') && /^Es\\./.test(document.querySelector('.cal .rapido-anteprima').textContent)")), '✨ a campo vuoto: cursore nel campo ed esempio sotto')
     pg.locator('.cal .rapido').fill('Dentista domani alle 15')
     t = pg.locator('.cal .rapido-anteprima').inner_text()
     ok('Dentista' in t and not t.startswith('Es.'), 'scrivendo, l’anteprima descrive cosa verrà creato (%s)' % t)
     pg.keyboard.press('Enter')
-    pg.wait_for_function("() => [...Stato.rec.values()].some(r => r.type === 'evento' && /Dentista/.test(r.titolo) && !r.deleted)")
-    ok(True, 'Invio dal Giorno crea l’evento (stesso flusso di Oggi e Agenda)')
+    ok(attesa(lambda: pg.wait_for_function("() => [...Stato.rec.values()].some(r => r.type === 'evento' && /Dentista/.test(r.titolo) && !r.deleted)")), 'Invio dal Giorno crea l’evento (stesso flusso di Oggi e Agenda)')
     pg.evaluate("() => vai('oggi')"); pg.wait_for_selector('.rapido')
     ok(pg.evaluate(INTERO), 'Oggi: segnaposto intero a 360 px')
     b.close()

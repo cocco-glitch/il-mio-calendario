@@ -4,7 +4,7 @@ da altri livelli, i più vicini prima; quante sono della fascia lo dice il sotto
 Un quiz con 20 domande o meno non ha la riga (sarebbe il quiz intero). Il quiz ha l'uid solo dentro voceId (intervento 2)."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', 'dist')))
 err = []
@@ -68,8 +68,7 @@ with sync_playwright() as p:
     presi = pg.evaluate("window._presi")
     ok(len(presi) == 20 and sum(1 for x in presi if x[0] in 'an') == 6 and sum(1 for x in presi if x[0] == 'c') == 6, 'avvia 20 domande: 6 della fascia, poi le 6 di comprensione, poi richiamo mai visto (%s)' % presi)
     ok('r0' not in presi, 'il richiamo di ripiego prende prima le mai viste: la sbagliata r0 resta fuori')
-    pg.wait_for_selector('.qz-occhiello', timeout=10000)
-    ok(True, 'il quiz si apre')
+    ok(attesa(lambda: pg.wait_for_selector('.qz-occhiello', timeout=10000)), 'il quiz si apre')
     # 2) voce L1: 14 di richiamo o comprensione, 6 di applicazione e analisi in mezzo (quiz misto)
     pg.evaluate(APRI, {'k': 'BIO~lv82~U7~L1', 'livelloCognitivo': 1}); pg.wait_for_selector('.qp .voce-lista')
     r = pg.evaluate(RIGHE)

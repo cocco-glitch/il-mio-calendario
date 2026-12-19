@@ -7,7 +7,7 @@ Il punteggio del quiz d'origine non cambia (la domanda si apre con un id di sche
 """
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, attesa
 
 srv, BASE = servi()
 err = []
@@ -54,8 +54,7 @@ with sync_playwright() as p:
 
     def cerca(t, n=1):
         pg.fill('input.rapido', t)
-        try: pg.wait_for_function("n => document.querySelectorAll('main [data-cerca-domande] .voce-lista').length >= n", arg=n, timeout=10000)
-        except Exception: pass
+        attesa(lambda: pg.wait_for_function("n => document.querySelectorAll('main [data-cerca-domande] .voce-lista').length >= n", arg=n, timeout=10000))
         return pg.evaluate(RIGHE)
 
     # 1. tutti gli archivi sul dispositivo e la coda

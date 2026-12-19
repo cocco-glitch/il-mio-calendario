@@ -3,7 +3,7 @@
 il quiz di Drive (prima QuizApp provava a estrarla e, senza Google, si fermava su un errore).
 """
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url, classico
+from comune import servi, chiudi_rete, ruolo_url, classico, attesa
 
 srv, BASE = servi()
 err = []
@@ -44,8 +44,7 @@ with sync_playwright() as p:
     # 2. scheda nella banca: quiz dell'app, nessuna richiesta in più
     d = pad.locator('details.pad-scheda', has_text='3.1.1'); d.locator('summary').click()
     d.get_by_role('button', name='Rifai il quiz').click()
-    try: pg.wait_for_selector('dialog.visore[open] .qz-app button', timeout=8000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_selector('dialog.visore[open] .qz-app button', timeout=8000))
     ok(pg.locator('dialog.visore[open] .qz-app button').count() >= 1, 'scheda in banca: quiz dell\'app')
     ok(pg.evaluate('window.__login') == 1 and pg.locator('dialog.visore[open] iframe').count() == 0, 'senza Google (nessuna richiesta in più) e senza quiz HTML')
 

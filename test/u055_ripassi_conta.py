@@ -3,7 +3,7 @@
 # con 3 carte, 2 quiz da rifare e 1 appunto la notifica diceva «1 ripasso» mentre Oggi diceva «Ripassa (8)».
 import os, re
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico
+from comune import servi, ruolo_url, classico, attesa
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.environ.get('IMC_TEST_DIST') or os.path.join(QUI, '..', 'dist')
 srv, _ = servi(RADICE)
@@ -62,8 +62,7 @@ with sync_playwright() as p:
         if voce.count():
             prima = pg.evaluate("location.hash + '|' + (UI.studioVista || '') + '|' + document.querySelectorAll('.visore, .foglio, .modale').length")
             voce.first.click()
-            try: pg.wait_for_function("p => location.hash + '|' + (UI.studioVista || '') + '|' + document.querySelectorAll('.visore, .foglio, .modale').length !== p", arg=prima, timeout=4000)
-            except Exception: pass
+            attesa(lambda: pg.wait_for_function("p => location.hash + '|' + (UI.studioVista || '') + '|' + document.querySelectorAll('.visore, .foglio, .modale').length !== p", arg=prima, timeout=4000))
             dopo = pg.evaluate("location.hash + '|' + (UI.studioVista || '') + '|' + document.querySelectorAll('.visore, .foglio, .modale').length")
             ok(dopo != prima, '%s: la voce della coda apre la cosa da ripassare (%s → %s)' % (nome, prima, dopo))
         else: ok(False, '%s: la voce della coda apre la cosa da ripassare (nessuna voce)' % nome)

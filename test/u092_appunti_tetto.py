@@ -3,7 +3,7 @@ ne proponeva 12 in un giorno (48 min) oltre ai ripassi degli step. Ora vale lo s
 4 min ad appunto): con 30 min ne entrano 7, prima i più vecchi; gli altri restano dovuti e Oggi dice quanti aspettano."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico
+from comune import servi, ruolo_url, classico, attesa
 
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', 'dist')))
 URL = ruolo_url('http://127.0.0.1:%d/index.html' % srv.server_address[1], 'owner')
@@ -50,8 +50,7 @@ with sync_playwright() as p:
         pg.evaluate("(() => { const i = imp(); i.ripassoMinuti = 60; Stato.salva(i); })()")
         ok(len(pg.evaluate(APP)) == 12, '%s: con 60 min entrano tutti e 12' % nome)
         pg.evaluate("vai('oggi'); vaiStudio('carte')")
-        try: pg.wait_for_function("!(document.querySelector('.card.ripassa')?.textContent || 'appunti nei prossimi').includes('appunti nei prossimi')", timeout=4000)
-        except Exception: pass
+        attesa(lambda: pg.wait_for_function("!(document.querySelector('.card.ripassa')?.textContent || 'appunti nei prossimi').includes('appunti nei prossimi')", timeout=4000))
         ok('appunti nei prossimi giorni' not in pg.locator('.card.ripassa').inner_text(), '%s: nessun appunto in attesa' % nome)
         # «Ripassa appunti» della vista Appunti resta sull'elenco intero (scelta esplicita dell'utente)
         ok(pg.evaluate("Appunti.appuntiDaRipassare().length") == 12, '%s: l\'elenco degli appunti da ripassare resta intero' % nome)

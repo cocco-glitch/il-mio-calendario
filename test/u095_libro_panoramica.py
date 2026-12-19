@@ -3,7 +3,7 @@ appunti erano testo non cliccabile e il piano compariva con l'id («pk-…») pe
 Ora id e impronte stanno in «Dettagli tecnici», ogni elemento si apre e il piano ha il suo titolo."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', 'dist')))
 URL = ruolo_url('http://127.0.0.1:%d/index.html' % srv.server_address[1], 'owner')
@@ -41,13 +41,11 @@ with sync_playwright() as p:
     ok(any('Piano · Piano di microeconomia' in x for x in testi), 'il piano compare con il suo titolo, non con l\'id (%s)' % testi)
     ok(any('Quiz · Quiz elasticità' in x for x in testi), 'il quiz compare ed è un pulsante (%s)' % testi)
     pg.locator('.bib-dettaglio button.voce-lista', has_text='Quiz elasticità').click()
-    pg.wait_for_function("() => [...document.querySelectorAll('dialog.visore[open] .visore-titolo, .qz-occhiello')].some(x => /elasticità/i.test(x.textContent))", timeout=8000)
-    ok(True, 'toccare il quiz lo apre')
+    ok(attesa(lambda: pg.wait_for_function("() => [...document.querySelectorAll('dialog.visore[open] .visore-titolo, .qz-occhiello')].some(x => /elasticità/i.test(x.textContent))", timeout=8000)), 'toccare il quiz lo apre')
     pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(x => x.remove()); vai('biblioteca'); }")
     pg.wait_for_selector('.bib-dettaglio button.voce-lista')
     pg.locator('.bib-dettaglio button.voce-lista', has_text='Piano di microeconomia').click()
-    pg.wait_for_function("() => UI.scheda === 'studio' && UI.studioVista === 'piano' && UI.studioPiano === 'ai-u095'", timeout=8000)
-    ok(True, 'toccare il piano apre Studio › Piano su quel piano')
+    ok(attesa(lambda: pg.wait_for_function("() => UI.scheda === 'studio' && UI.studioVista === 'piano' && UI.studioPiano === 'ai-u095'", timeout=8000)), 'toccare il piano apre Studio › Piano su quel piano')
     ok(pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), '360 px: niente scorrimento orizzontale')
     ok(not errors, 'nessun errore di pagina (%s)' % errors[:2])
     b.close()

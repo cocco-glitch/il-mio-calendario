@@ -3,7 +3,7 @@ sono alte almeno 24 px anche senza il pilota del Calendario. Prima: 38×15 a 360
 """
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url, classico
+from comune import servi, chiudi_rete, ruolo_url, classico, attesa
 
 srv, BASE = servi()
 err = []
@@ -29,8 +29,8 @@ with sync_playwright() as p:
             m = pg.evaluate(MISURA)
             ok(m and all(w >= 24 and h >= 24 for w, h in m), '%d · %s: le voci della fascia sono almeno 24×24 (%s)' % (larg, vista, m[:4]))
             chip = pg.locator('.gr-fascia-col .mese-chip', has_text='Tutto il giorno 1').first
-            chip.click(); pg.wait_for_selector('dialog .foglio', timeout=5000)
-            ok(True, '%d · %s: un tocco sulla voce apre l\'evento' % (larg, vista))
+            chip.click()
+            ok(attesa(lambda: pg.wait_for_selector('dialog .foglio', timeout=5000)), '%d · %s: un tocco sulla voce apre l\'evento' % (larg, vista))
             pg.evaluate("() => document.querySelectorAll('dialog').forEach(d => d.remove())")
         ok(not pagina_err, '%d: nessun errore in pagina (%s)' % (larg, pagina_err[:2]))
         ctx.close()

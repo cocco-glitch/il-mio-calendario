@@ -10,7 +10,7 @@ già compresi nel margine sotto la pagina). Prima 821 la mattina e 867 la sera; 
 giornata e «Domani» nelle righe dei titoli, righe dell'agenda a 4 px, margine sotto le pagine 78 px, elenco dell'agenda al più 4 righe (da 5 voci: 3 + «Altri N»)."""
 import datetime, os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -102,8 +102,7 @@ with sync_playwright() as p:
     pg.evaluate("vai('oggi')"); pg.locator('.og-tessera').nth(2).click(); pg.wait_for_function("UI.scheda === 'studio'")
     ok(pg.evaluate("UI.studioVista") == 'piano', 'tessera step: apre il Piano')
     pg.evaluate("vai('oggi')"); pg.locator('.og-tessera').nth(0).click()
-    pg.wait_for_selector('.foglio .preparazione', timeout=15000)
-    ok(True, 'tessera esame: apre «Preparazione»')
+    ok(attesa(lambda: pg.wait_for_selector('.foglio .preparazione', timeout=15000)), 'tessera esame: apre «Preparazione»')
     # ritardo a parole e Modalità esame negli ultimi 3 giorni
     pg.evaluate("""() => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').forEach(x => x.remove());
       window.__ir = Studio.inRitardo; Studio.inRitardo = () => [{ k: 'B3.3' }, { k: 'C2.1' }];

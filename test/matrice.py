@@ -4,7 +4,7 @@
 # sul concetto debole che apre la mini-verifica; accessibilità e niente sforamento a 375 px.
 import os, re, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico
+from comune import servi, ruolo_url, classico, attesa
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -54,10 +54,7 @@ with sync_playwright() as p:
         cliccata: (c => c ? (c.open ? 'aperta' : 'chiusa') : 'sparita')(document.querySelector('.pad-scheda[data-cliccata]')),
         mainUguale: document.querySelector('main') === window.__main };"""
     STATO_MATRICE = '() => { ' + CORPO + ' return x; }'
-    try:
-        pg.wait_for_function('() => { ' + CORPO + " return x.righe > 0 || !!(x.stato && !x.stato.startsWith('⏳')); }", timeout=20000)
-    except Exception:
-        pass
+    attesa(lambda: pg.wait_for_function('() => { ' + CORPO + " return x.righe > 0 || !!(x.stato && !x.stato.startsWith('⏳')); }", timeout=20000))   # l'esito lo dice il controllo che segue
     sm = pg.evaluate(STATO_MATRICE)
     ok(sm['righe'] > 0, 'la scheda aperta diventa la matrice (%s)' % sm)
     if not sm['righe']:

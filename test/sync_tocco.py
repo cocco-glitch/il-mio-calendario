@@ -6,7 +6,7 @@
 # Servizi simulati: Google Identity (rinnovo riuscito solo con un gesto dell'utente, come su iPhone), Drive (fetch finto di sync_bloccata).
 import os, re, sys
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.join(QUI, '..', 'dist'))
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
@@ -38,8 +38,7 @@ with sync_playwright() as p:
     pg.wait_for_function("typeof google !== 'undefined'")
     pg.click('body', position={'x': 180, 'y': 5})   # tocco: il popup dell'accesso è permesso
     pg.evaluate("Drive.login()")
-    pg.wait_for_function("Drive.stato.sync === 'ok'", timeout=15000)
-    ok(True, 'primo accesso: sincronizzato')
+    ok(attesa(lambda: pg.wait_for_function("Drive.stato.sync === 'ok'", timeout=15000)), 'primo accesso: sincronizzato')
 
     # A: riapertura dell'app con la libreria di Google ancora in arrivo
     lento['v'] = True
@@ -57,8 +56,7 @@ with sync_playwright() as p:
     # B: un tocco qualsiasi nell'app (non sul pallino) rinnova il token e la sync torna verde da sola
     n = pg.evaluate("__gis.length")
     pg.mouse.click(180, 400)
-    try: pg.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000))
     st = pg.evaluate("[Drive.stato.sync, Drive.stato.messaggio]")
     nuovi = pg.evaluate("__gis.slice(%d)" % n)
     ok(st[0] == 'ok', 'B primo tocco nell\'app: token rinnovato, pallino verde (%s, chiamate %s)' % (st, nuovi))

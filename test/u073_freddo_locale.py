@@ -4,7 +4,7 @@ Solo se la scheda esiste solo come quiz HTML su Drive si passa dal quiz di Drive
 I2: finita la prova, la voce «Prova a freddo» della sessione aperta si spunta da sola.
 """
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url, classico
+from comune import servi, chiudi_rete, ruolo_url, classico, attesa
 
 srv, BASE = servi()
 err = []
@@ -41,8 +41,7 @@ with sync_playwright() as p:
     # 1. Dalla sessione: Prova a freddo di Bio 2.2 con le domande nell'app → QuizApp, nessun accesso a Google
     pg.get_by_role('button', name='Prova a freddo Bio 2.2', exact=True).first.click()
     pg.get_by_role('button', name='Inizia la prova', exact=True).click()
-    try: pg.wait_for_selector('dialog.visore[open] .qz-domanda', timeout=5000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_selector('dialog.visore[open] .qz-domanda', timeout=5000))
     ok(pg.locator('dialog.visore[open] .qz-domanda').count() == 1, 'domande locali: la prova si apre nel quiz dell\'app')
     ok(pg.locator('dialog.visore[open] iframe').count() == 0, 'nessun quiz HTML da Drive')
     ok(pg.evaluate('window.__login') == 0, 'nessuna richiesta di accesso a Google')
@@ -59,8 +58,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("Stato.tutti('quizsessione').filter(q => q.scheda && q.scheda.id === '%s').length" % sid) == 0, 'nessun tentativo di quiz salvato')
     ok(not pg.evaluate("Studio.prog('%s')" % sid), 'punteggio della scheda NON toccato')
     # I2: la voce della sessione si spunta da sola, l'altra no
-    try: pg.wait_for_function("(Stato.prendi('sor-u073').voci[0] || {}).fatto === true", timeout=3000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("(Stato.prendi('sor-u073').voci[0] || {}).fatto === true", timeout=3000))
     voci = pg.evaluate("Stato.prendi('sor-u073').voci.map(v => !!v.fatto)")
     ok(voci == [True, False], 'I2: voce «Prova a freddo Bio 2.2» spuntata da sola, Chi 2.3 no (%s)' % voci)
     while pg.locator('dialog.visore[open] .visore-testa button', has_text='Chiudi').count():

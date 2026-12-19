@@ -3,7 +3,7 @@
 # fuori da app.js. Nei test automatici i fumetti non si aprono da soli (qui si accendono con window.__aiutiAuto). 0 chiamate esterne.
 import os, re, json, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico
+from comune import servi, ruolo_url, classico, attesa
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -101,8 +101,8 @@ with sync_playwright() as p:
     ok(sopra and abs((ab['y'] - 12) - (mb['y'] + mb['height'])) < 3, 'quiz: fumetto «Strumenti» ancorato al menu e sopra il visore')
     pg.locator('.qz-menu').dispatch_event('pointerdown'); pg.locator('.qz-menu').click()
     ok('quizstrumenti' in pg.evaluate("imp().aiutiVisti") and pg.locator('.aiuto').count() == 0 and pg.locator('.qz-altri').is_visible(), 'usare il menu chiude il fumetto, lo segna e apre gli strumenti')
-    pg.get_by_role('button', name='Come si usa', exact=True).click(); pg.wait_for_selector('.aiuto[data-aiuto="quizstrumenti"]')
-    ok(True, '«Come si usa» mostra di nuovo il tutorial del menu')
+    pg.get_by_role('button', name='Come si usa', exact=True).click()
+    ok(attesa(lambda: pg.wait_for_selector('.aiuto[data-aiuto="quizstrumenti"]')), '«Come si usa» mostra di nuovo il tutorial del menu')
     pg.keyboard.press('Escape'); pg.locator('.visore .btn-testo').first.click()
     pg.evaluate(apri_quiz); pg.wait_for_selector('.qz-menu'); pg.wait_for_timeout(1200)
     ok(pg.locator('.aiuto').count() == 0, 'riaperto il quiz, il fumetto già visto non torna')

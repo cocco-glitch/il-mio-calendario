@@ -18,8 +18,15 @@ def ascolti(cdp):
     return sum(1 for l in cdp.send('DOMDebugger.getEventListeners', {'objectId': w})['listeners'] if l['type'] == 'scroll')
 
 def nodi(cdp):
-    cdp.send('HeapProfiler.collectGarbage')
-    return next(m['value'] for m in cdp.send('Performance.getMetrics')['metrics'] if m['name'] == 'Nodes')
+    # 19/12: dopo un solo GC «Nodes» può valere 795 e poi 1207 con lo stesso DOM (nodi staccati liberati in ritardo):
+    # si ripete il GC finché tre letture di fila sono uguali (al più 12 giri) e si prende quel valore.
+    seq = []
+    for _ in range(12):
+        cdp.send('HeapProfiler.collectGarbage')
+        seq.append(next(m['value'] for m in cdp.send('Performance.getMetrics')['metrics'] if m['name'] == 'Nodes'))
+        if len(seq) >= 3 and seq[-1] == seq[-2] == seq[-3]:
+            break
+    return seq[-1]
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -34,11 +41,21 @@ with sync_playwright() as p:
     pg.evaluate("() => vai('cal', 'agenda')"); pg.wait_for_selector('.agenda-altro')
     cdp = ctx.new_cdp_session(pg); cdp.send('Performance.enable')
     # un ridisegno di assestamento: il primo con l'Agenda aperta carica una volta i giorni vicini (+~670 nodi, poi piatto)
-    pg.evaluate("() => disegna()"); pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+    # 19/12 (instabile, +413 nodi al primo giro in CI): i giorni vicini arrivano a catena, un blocco per fotogramma
+    # (IntersectionObserver → carica → controlla → requestAnimationFrame) finché la sentinella non è oltre 600 px sotto lo
+    # schermo (vistaAgenda, 08-viste.ts). Due fotogrammi non bastavano: la misura di base cadeva a metà catena e i blocchi
+    # arrivati dopo sembravano una perdita. Si aspetta la stessa condizione con cui l'Agenda smette di caricare.
+    FERMA = "() => { const s = document.querySelector('.agenda-altro'); return !s || s.getBoundingClientRect().top >= innerHeight + 600; }"
+    # e la pagina è ferma: stessa altezza e stesso numero di elementi per 10 fotogrammi di fila (misurato: con 14 giorni
+    # già nel DOM l'altezza passava da 1547 a 3853 px mentre i giorni si riempivano, e la base cadeva a metà)
+    QUIETA = """() => new Promise(r => { let k = 0, prec = ''; const f = () => {
+      const s = document.documentElement.scrollHeight + ':' + document.getElementsByTagName('*').length;
+      k = s === prec ? k + 1 : 0; prec = s; k >= 10 ? r(true) : requestAnimationFrame(f); }; f(); })"""
+    pg.evaluate("() => disegna()"); pg.wait_for_function(FERMA, timeout=10000); pg.evaluate(QUIETA)
     a0, n0 = ascolti(cdp), nodi(cdp)
     for _ in range(30):
         pg.evaluate("() => disegna()")
-    pg.wait_for_selector('.agenda-altro')
+    pg.wait_for_selector('.agenda-altro'); pg.wait_for_function(FERMA, timeout=10000); pg.evaluate(QUIETA)
     a1, n1 = ascolti(cdp), nodi(cdp)
     ok(a1 <= a0, 'ascolti di scorrimento su window dopo 30 ridisegni: %d (prima %d)' % (a1, a0))
     ok(n1 - n0 < 100, 'nodi vivi dopo GC: +%d in 30 ridisegni (prima del fix +20.131)' % (n1 - n0))

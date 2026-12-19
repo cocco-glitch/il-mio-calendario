@@ -11,7 +11,7 @@ mazzi per Stato.ver. Controlli (lavoro contato con spie, non col cronometro):
 4. mazzi: a dati fermi nessun nuovo ordinamento; un mazzo nuovo compare al suo posto; la lista restituita è una copia."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -47,8 +47,8 @@ with sync_playwright() as p:
     pg.evaluate("async () => { await caricaChunk('archivio-quiz.js', () => typeof ArchivioCerca !== 'undefined'); await ArchivioCerca.sezione('anat'); }")
     azzera(); campo.fill('anato'); s = spia()
     ok(s['norm'] <= 20, '1: Cerca: un tasto in più con 400 eventi non rinormalizza i record (norm chiamata %d volte)' % s['norm'])
-    campo.fill('lezione 7 di anatomia'); pg.wait_for_function("() => Array.from(document.querySelectorAll('.voce-titolo')).some(e => e.textContent === 'Lezione 7 di Anatomia')", timeout=3000)
-    ok(True, '1: Cerca trova gli eventi')
+    campo.fill('lezione 7 di anatomia')
+    ok(attesa(lambda: pg.wait_for_function("() => Array.from(document.querySelectorAll('.voce-titolo')).some(e => e.textContent === 'Lezione 7 di Anatomia')", timeout=3000)), '1: Cerca trova gli eventi')
     pg.evaluate("() => { const e = Stato.prendi('evm7'); e.titolo = 'Esercitazione speciale'; Stato.salva(e); }")
     campo.fill('esercitazione speciale')
     ok(pg.locator('.voce-titolo', has_text='Esercitazione speciale').count() == 1, '1: un evento modificato si trova col testo nuovo')

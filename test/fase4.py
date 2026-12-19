@@ -1,7 +1,7 @@
 # Test Fase 4: aggiunta rapida, .ics, specchio Google Calendar, aspetto e barra (preset tolti il 19/12).
 import re, os, sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico, MASCOTTE_SPENTA
+from comune import servi, ruolo_url, classico, MASCOTTE_SPENTA, attesa
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
@@ -63,14 +63,12 @@ with sync_playwright() as p:
     pg.wait_for_function("!!Studio.pkPiano()")
     for _ in range(3):
         pg.fill('.rapido-box .rapido', 'domani 15-17 Chimica 3.1')
-        try: pg.wait_for_function("(document.querySelector('.rapido-anteprima') || {}).textContent?.includes('12 novembre')", timeout=3000); break
-        except Exception: pass
+        if attesa(lambda: pg.wait_for_function("(document.querySelector('.rapido-anteprima') || {}).textContent?.includes('12 novembre')", timeout=3000)): break
     # R15 U-122: prima bastava «12 novembre» nel testo; ora l'anteprima intera (tipo, titolo, giorno, orario, categoria)
     ap = pg.inner_text('.rapido-anteprima').strip()
     ok(ap == 'Evento: «Chimica 3.1» — Giovedì 12 novembre · 15:00–17:00 · Studio', 'anteprima: ' + ap)
     pg.press('.rapido-box .rapido', 'Enter')
-    try: pg.wait_for_function("Stato.tutti('evento').some(e => e.titolo === 'Chimica 3.1')", timeout=5000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("Stato.tutti('evento').some(e => e.titolo === 'Chimica 3.1')", timeout=5000))
     ok(pg.evaluate("Stato.tutti('evento').some(e => e.titolo === 'Chimica 3.1' && e.inizio === '2026-11-12T15:00' && e.fine === '2026-11-12T17:00')"), 'evento creato dal campo rapido')
     pg.screenshot(path='test/30-rapido.png')
     # ICS: esporta e reimporta (andata/ritorno)

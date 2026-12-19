@@ -2,7 +2,7 @@
 testo ingrandibile, statistiche nascondibili. Solo presentazione: punteggio, padronanza e banca invariati. Nessuna AI."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
@@ -40,13 +40,13 @@ with sync_playwright() as p:
     P = pg.evaluate("(() => { const r = Stato.tutti('quizsessione')[0]; return r.stato.P.map(x => [x.picked, x.cert]); })()")
     ok(P[0][0] is not None and P[0][1] == 2, 'tasti 2 + a: certezza e risposta registrate (%s)' % P[0])
     ok(len(pg.evaluate("window._vibra")) == 1, 'A169: vibrazione leggera alla conferma (predefinita)')
-    pg.keyboard.press('Enter'); pg.wait_for_function("document.querySelector('.qz-domanda')?.textContent.includes('Seconda')")
-    pg.keyboard.press('ArrowLeft'); pg.wait_for_function("document.querySelector('.qz-domanda')?.textContent.includes('Prima')")
-    pg.keyboard.press('ArrowRight'); pg.wait_for_function("document.querySelector('.qz-domanda')?.textContent.includes('Seconda')")
-    ok(True, 'Invio e frecce navigano tra le domande')
+    mancati = []
+    for tasto, testo in (('Enter', 'Seconda'), ('ArrowLeft', 'Prima'), ('ArrowRight', 'Seconda')):
+        pg.keyboard.press(tasto)
+        if not attesa(lambda: pg.wait_for_function("t => document.querySelector('.qz-domanda')?.textContent.includes(t)", arg=testo)): mancati.append(tasto)
+    ok(not mancati, 'Invio e frecce navigano tra le domande (non arrivati: %s)' % mancati)
     # A170: autosalvataggio visibile.
-    pg.wait_for_function("[...document.querySelectorAll('.qz-strumenti [role=status]')].some(e => e.textContent === 'Salvato')")
-    ok(True, 'A170: indicazione «Salvato» dopo la risposta')
+    ok(attesa(lambda: pg.wait_for_function("[...document.querySelectorAll('.qz-strumenti [role=status]')].some(e => e.textContent === 'Salvato')")), 'A170: indicazione «Salvato» dopo la risposta')
     # Preferenze di lettura.
     prima = pg.evaluate("Stato.tutti('statq').map(r=>[r.id,r.n,r.ok]).sort()")
     fs0 = pg.locator('.qz-domanda').evaluate('e => parseFloat(getComputedStyle(e).fontSize)')

@@ -4,7 +4,7 @@ cancellava il testo scritto prima, non il «# » appena aggiunto. Ora scrivono c
 (Le aggiunte in coda dei pulsanti ✨ e 🎙 sono la parte M, non coperta qui.)"""
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete
+from comune import servi, chiudi_rete, attesa
 
 srv, BASE = servi()
 err, fallimenti = [], 0
@@ -49,8 +49,7 @@ with sync_playwright() as p:
     t.focus(); pg.keyboard.press('Control+z')
     ok(val() in ('# ciao x', '# # ciao x'), 'Ctrl+Z dopo l\'Anteprima non rompe il testo (%r)' % val())
     if val() != '# ciao x': t.fill('# ciao x')
-    pg.wait_for_function("() => Stato.tutti('appunto').some(a => a.testo === '# ciao x')", timeout=8000)
-    ok(True, 'il salvataggio automatico segue anche Annulla (testo salvato = testo nel campo)')
+    ok(attesa(lambda: pg.wait_for_function("() => Stato.tutti('appunto').some(a => a.testo === '# ciao x')", timeout=8000)), 'il salvataggio automatico segue anche Annulla (testo salvato = testo nel campo)')
     ok(not err, 'nessun errore JS: %s' % err[:3])
 srv.shutdown()
 print('TUTTO OK' if not fallimenti else 'FALLITI: %d' % fallimenti)

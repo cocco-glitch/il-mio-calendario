@@ -5,7 +5,7 @@
 import json, re, subprocess, sys, time, socket
 from playwright.sync_api import sync_playwright
 
-from comune import servi, chiudi_rete, ruolo_url, classico   # U-121 (R15): porta scelta dal sistema (prima 8766 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1; K-12: goto con ?ruolo=owner
+from comune import servi, chiudi_rete, ruolo_url, classico, attesa   # U-121 (R15): porta scelta dal sistema (prima 8766 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1; K-12: goto con ?ruolo=owner
 srv, BASE = servi()
 err, rete_ai = [], []
 def ok(c, m):
@@ -105,8 +105,7 @@ try:
         pg.locator('.finequiz button', has_text='Ripassale ora').click()
         pg.get_by_role('button', name='Mostra risposta', exact=True).click()
         pg.get_by_role('button', name='Bene', exact=False).click()
-        pg.locator('.carte-fine').get_by_role('button', name='Fine', exact=True).click()
-        ok(True, '«Ripassale ora» apre le carte degli errori anche a 2 giorni dall\'esame')
+        ok(attesa(lambda: pg.locator('.carte-fine').get_by_role('button', name='Fine', exact=True).click(timeout=5000)), '«Ripassale ora» apre le carte degli errori anche a 2 giorni dall\'esame')
         pg.evaluate("""() => { Stato.salva({ ...Stato.prendi('es-finequiz'), deleted: true }, true); Stato.salva({ ...imp(), modoEsame: 'no' }, true); }""")
         pg.evaluate("""() => {
           const a = Stato.tutti('appunto').find(x => x.origine?.modello === 'errori');

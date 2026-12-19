@@ -12,7 +12,7 @@ Chromium 360 px su dist-artefatto/, `sample` finto del visore. Nessun servizio v
 """
 import json, os, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, MASCOTTE_SPENTA
+from comune import servi, MASCOTTE_SPENTA, attesa
 
 RAD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
@@ -122,8 +122,7 @@ with sync_playwright() as pw:
 
     # 5. il tasto del prerequisito porta alla sua schermata
     pg.locator('.lz-prereq button', has_text='Sampling distribution').first.click()
-    pg.wait_for_function("() => /Concetto 1 di 2/.test(document.querySelector('.lz-pos').textContent)", timeout=5000)
-    ok(True, 'prerequisito: il tasto porta al concetto 1')
+    ok(attesa(lambda: pg.wait_for_function("() => /Concetto 1 di 2/.test(document.querySelector('.lz-pos').textContent)", timeout=5000)), 'prerequisito: il tasto porta al concetto 1')
 
     # 6. riaperta: rispiegazioni e varianti al loro posto, nessuna chiamata; «Fine» conta anche le varianti
     n0 = pg.evaluate("window.__chiamate.length")
@@ -141,7 +140,9 @@ with sync_playwright() as pw:
     pg.wait_for_selector('.lz-livelli button', timeout=10000)
     pg.locator('.lz-livelli button', has_text='Semplice').click()
     pg.wait_for_selector('.lz-testo p', timeout=8000)
-    pg.locator('.dialogo-chiudi, .visore-chiudi, button:has-text("Chiudi")').first.click()
+    # 19/12 (instabile, dalle 19:00): «button:has-text("Chiudi")» prendeva anche «Chiudi la giornata» di Oggi sotto il visore
+    # (07-chiusura.ts, solo di sera) e il clic restava coperto. Si chiude il visore aperto, con la sua X.
+    pg.locator('dialog.visore[open] .visore-testa').last.get_by_role('button', name='Chiudi', exact=True).click()
     pg.evaluate("() => { Lezione.apri('lz-stat', [2, 3], { titolo: 'Solo il teorema', concetti: ['central limit theorem'] }); }")
     pg.wait_for_function("() => document.querySelectorAll('.lz-livelli button[aria-pressed=\"true\"]').length === 1 && !!document.querySelector('.lz-testo p')", timeout=10000)
     ok(pg.locator('.lz-livelli button[aria-pressed="true"]').inner_text().strip() == 'Semplice', 'lezione nuova della stessa materia: parte dal livello scelto l\'ultima volta')

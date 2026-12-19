@@ -16,7 +16,7 @@ Servizi simulati: window.claude (connettore «Google Drive»: search_files, get_
 oltre 10 MB e il testo salvato in base64), nessuna chiave AI (la coda crea i lavori e si ferma), rete esterna bloccata."""
 import os, json, subprocess, hashlib, base64
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, attendi_async
+from comune import servi, ruolo_url, attendi_async, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RAD = os.path.join(QUI, '..')
@@ -116,8 +116,7 @@ with sync_playwright() as pw:
 
     # ---------- C. senza testo salvato: spiegazione, non errore grezzo ----------
     pg, errs, ids = prova(True, [])
-    try: pg.wait_for_function("() => /non è ancora su Drive/.test((document.querySelector('.foglio, [role=dialog]') || {}).innerText || '')", timeout=15000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("() => /non è ancora su Drive/.test((document.querySelector('.foglio, [role=dialog]') || {}).innerText || '')", timeout=15000))
     s = pg.evaluate(STATO)
     ok('Fasano bio.pdf' in s and '10 MB' in s and 'PWA' in s, 'C spiegazione con il nome del file, i 10 MB e la PWA: %r' % s[:200])
     ok(not s.lstrip().startswith('Drive ha rifiutato'), 'C non inizia con l’errore grezzo')
@@ -150,8 +149,7 @@ with sync_playwright() as pw:
 
     # ---------- G. fonte «locale-…» senza libro né nome: spiegazione leggibile ----------
     pg, errs, ids = prova(False, [], 'senza-nome')
-    try: pg.wait_for_function("() => /non è ancora su Drive/.test((document.querySelector('.foglio, [role=dialog]') || {}).innerText || '')", timeout=15000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("() => /non è ancora su Drive/.test((document.querySelector('.foglio, [role=dialog]') || {}).innerText || '')", timeout=15000))
     s = pg.evaluate(STATO)
     ok('solo su un dispositivo' in s and 'fonte-locale' not in s, 'G spiegazione leggibile, senza «fonte-locale-…»: %r' % s[:220])
     ok(pg.evaluate(LAVORI) == [], 'G nessun lavoro creato')

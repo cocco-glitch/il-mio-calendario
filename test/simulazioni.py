@@ -1,7 +1,7 @@
 # Test v0.11: modalità simulazione d'esame. 18/12 (Fase 1, 145.3): solo in app; le simulazioni da file HTML su Drive sono tolte.
 import os, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico
+from comune import servi, ruolo_url, classico, attesa
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
@@ -22,8 +22,7 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano()")
     # Il giorno della Simulazione 3: la voce del piano apre la simulazione nell'app (19/12: dal Calendario › Agenda, non più da Oggi)
     pg.evaluate("vai('cal', 'agenda', oggi())"); pg.wait_for_selector('.agenda-giorno.oggi')
-    try: pg.wait_for_function("[...document.querySelectorAll('.voce-lista')].some(v => v.textContent.includes('Simulazione 3') && v.textContent.includes('tocca per iniziare'))", timeout=8000)   # l'agenda si ridisegna all'arrivo del piano
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("[...document.querySelectorAll('.voce-lista')].some(v => v.textContent.includes('Simulazione 3') && v.textContent.includes('tocca per iniziare'))", timeout=8000))   # l'agenda si ridisegna all'arrivo del piano
     voce = pg.locator('.agenda-giorno.oggi .voce-lista', has_text='Simulazione 3').filter(has_text='tocca per iniziare')
     vt = voce.first.text_content() if voce.count() else '(nessuna voce; pagina: ' + pg.text_content('.pagina')[:300] + ')'
     ok('tocca per iniziare' in vt, 'Calendario, oggi: «Simulazione 3 · tocca per iniziare»' + ('' if 'tocca per iniziare' in vt else ' → ' + vt))

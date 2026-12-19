@@ -3,7 +3,7 @@
 # nessuna etichetta in maiuscolo tracciato. 0 chiamate di rete esterne.
 import os, re, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico
+from comune import servi, ruolo_url, classico, attesa
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -68,8 +68,7 @@ with sync_playwright() as p:
     # 19/12: come sopra, si aspetta la fine della transizione (tetto 2 s) invece di 500 ms fissi: su WebKit in CI l'andata a Studio
     # (ora apre il Piano) è finita a 643 ms e il ritorno a Oggi non era ancora disegnato a 500 ms
     pg.locator('.tabbar button', has_text='Oggi').click()
-    try: pg.wait_for_function("() => UI.scheda === 'oggi' && window._vt === 2", timeout=2000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("() => UI.scheda === 'oggi' && window._vt === 2", timeout=2000))
     ok(pg.evaluate("UI.scheda") == 'oggi' and pg.evaluate("window._vt") == 2, 'tornando a Oggi la stessa dissolvenza (nessun verso)')
     pg.evaluate("vai('studio')")
     ok(pg.evaluate("UI.scheda") == 'studio' and pg.evaluate("window._vt") == 2, 'vai() dal codice resta sincrono (nessuna transizione)')

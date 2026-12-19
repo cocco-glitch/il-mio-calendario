@@ -8,7 +8,7 @@
 - U-192: passo 4 del Centro con una riga per domanda e gli avvisi per tipo, col conteggio."""
 import functools, http.server, os, re, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico, scegli_materia
+from comune import servi, ruolo_url, classico, scegli_materia, attesa
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
@@ -339,8 +339,7 @@ with sync_playwright() as p:
       window.google = { accounts: { oauth2: { initTokenClient: () => ({ requestAccessToken() { setTimeout(() => this.callback({ access_token: 'tok', expires_in: 3600 }), 0); } }), revoke: (t, cb) => cb && cb() } } };""")
     pg2.goto(url); pg2.wait_for_selector('.tabbar')
     pg2.evaluate("() => Drive.sincronizza(true)")
-    try: pg2.wait_for_function("() => Drive.stato.sync === 'errore'", timeout=8000)
-    except Exception: pass
+    attesa(lambda: pg2.wait_for_function("() => Drive.stato.sync === 'errore'", timeout=8000))
     t = pg2.evaluate("() => descrSync().testo")
     ok(italiano(t, 'guasto momentaneo'), 'sincronizzazione: Drive 503 → «Errore sync: Google ha un guasto momentaneo…» (%s)' % t[:140])
     ctx2.close()

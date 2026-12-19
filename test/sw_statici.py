@@ -7,7 +7,7 @@ font 0,06 MB). Ora stanno nella cache «imc-statici», con chiave = percorso + i
 Il server è una copia di dist/, così il test cambia i file «sul server» come farebbe un rilascio."""
 import os, re, json, shutil, tempfile, hashlib
 from playwright.sync_api import sync_playwright
-from comune import servi, attendi_async
+from comune import servi, attendi_async, attesa
 
 dist = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 tmp = tempfile.mkdtemp(); radice = os.path.join(tmp, 'd'); shutil.copytree(dist, radice)
@@ -56,8 +56,7 @@ with sync_playwright() as p:
     # banca quiz: un file di studio letto prima dell'aggiornamento
     studio = next(f for f in sorted(os.listdir(os.path.join(radice, 'studio'))) if f.endswith('.json'))
     ok(pg.evaluate(LUNGHEZZA, 'studio/' + studio) > 0, 'il file di studio %s si legge' % studio)
-    try: attendi_async(pg, "async (u) => !!(await (await caches.open('imc-studio')).match(u, { ignoreSearch: true }))", 'studio/' + studio, timeout=5000); ok(True, 'il file di studio entra in imc-studio')
-    except Exception: ok(False, 'il file di studio entra in imc-studio')
+    ok(attesa(attendi_async, pg, "async (u) => !!(await (await caches.open('imc-studio')).match(u, { ignoreSearch: true }))", 'studio/' + studio, timeout=5000), 'il file di studio entra in imc-studio')
 
     # --- rilascio nuovo: build diversa, un font tolto dal server (stessa impronta), un'icona cambiata (impronta nuova) ---
     font = sorted(k for k in statici if k.startswith('font/'))[0]

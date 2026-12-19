@@ -1,7 +1,7 @@
 # Indice e ricerca: due PDF sintetici reali, conferme e cache dell'app, zero provider/Drive.
 import os,http.server,threading,functools,tempfile
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 QUI=os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version='HTTP/1.1'
 srv, _ = servi(os.path.join(QUI,'..','dist'))
@@ -155,8 +155,7 @@ with sync_playwright() as p:
         pg.set_viewport_size({'width':w,'height':850})
         ok(pg.evaluate('document.documentElement.scrollWidth<=innerWidth'),'indice/ricerca senza overflow a %d px'%w)
     pg.get_by_role('button',name='Cerca nei PDF locali',exact=True).click();pg.get_by_role('button',name='Interrompi ricerca',exact=True).click()
-    pg.wait_for_function("document.querySelector('.fonti-indice [role=status]').textContent.startsWith('Ricerca interrotta')")
-    ok(True,'interruzione conserva uno stato parziale esplicito')
+    ok(attesa(lambda: pg.wait_for_function("document.querySelector('.fonti-indice [role=status]').textContent.startsWith('Ricerca interrotta')")), 'interruzione conserva uno stato parziale esplicito')
     pg.get_by_role('button',name='Cerca nei PDF locali',exact=True).click()
     pg.evaluate("localStorage.setItem('imc-email','altro-profilo-test')")
     pg.wait_for_timeout(200)
