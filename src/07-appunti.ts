@@ -209,7 +209,20 @@ const Appunti = (() => {
     for (const pk of Studio.pkStep()) for (const ma of pk.materie) for (const s of ma.sottostep) metti(s.k, s.titolo);
     return out;
   }
-  return { daRichiamo, passiCollegabili, idGiorno, testoGiorno, salvaGiorno, sincronizzaGiorno, migraNote, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive, impronta };
+  /** 19/12 (allineamento 145.4): piano e voce a cui è legato un appunto, per il quiz da Appunti. Prima la chiave uguale, poi lo
+   *  stesso uid della stessa materia e piano (la chiave cambia con «Ricalcola», l'uid no: come ArchivioQuiz.uidDi). */
+  function vocePiano(sub?: string): { pianoId?: string; voceId?: string } {
+    if (!sub) return {};
+    const [m, q, u, l] = sub.split('~'), simili: [PkPiano, VocePiano][] = [];
+    for (const p of Studio.pianiAttivi()) for (const g of p.giorni) for (const v of g.voci) {
+      if (v.speciale) continue;
+      if (v.k === sub) return { pianoId: p.id, voceId: v.k };
+      const x = v.k.split('~'); if (u && x[0] === m && x[1] === q && x[2] === u) simili.push([p, v]);
+    }
+    const t = simili.find(([, v]) => v.k.split('~')[3] === l) || simili[0];
+    return t ? { pianoId: t[0].id, voceId: t[1].k } : {};
+  }
+  return { vocePiano, daRichiamo, passiCollegabili, idGiorno, testoGiorno, salvaGiorno, sincronizzaGiorno, migraNote, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive, impronta };
 })();
 
 /** Chiede conferma e salva la copia su Drive (regola: niente su Drive senza conferma). */
@@ -369,7 +382,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     if (s === 'cornell' || s === 'copri') { salvaOra(); const x = Stato.prendi<Appunto>(ap.id); if (x) { cambiato = false; v.chiudi(); apriCornell(x, s === 'copri'); } }
     if (s === 'feyn') { salvaOra(); const x = Stato.prendi<Appunto>(ap.id); if (x) { const sz = Appunti.sezioni(x); if (!sz.length) avviso('Scrivi prima qualcosa.'); else if (sz.length === 1) spiegamelo(x, sz[0]); else chiedi('Quale sezione?', sz.map(z => ({ testo: z.titolo, valore: z.id }))).then(id => { const z = sz.find(q => q.id === id); if (z) spiegamelo(x, z); }); } }
     if (s === 'airiass') { salvaOra(); const x = Stato.prendi<Appunto>(ap.id); if (x) aiRiassunto(x); }
-    if (s === 'quiz') { salvaOra(); const x = Stato.prendi<Appunto>(ap.id); if (x) { if (!x.testo.trim()) { avviso('Scrivi prima qualcosa.'); return; } cambiato = false; v.chiudi(); CreaQuiz.leggero({ titolo: x.titolo, appunto: x.id }); } }   // v0.58 (Q5)
+    if (s === 'quiz') { salvaOra(); const x = Stato.prendi<Appunto>(ap.id); if (x) { if (!x.testo.trim()) { avviso('Scrivi prima qualcosa.'); return; } cambiato = false; v.chiudi(); CreaQuiz.leggero({ titolo: x.titolo, appunto: x.id, ...Appunti.vocePiano(x.sub) }); } }   // v0.58 (Q5)
     if (s === 'carte') { salvaOra(); avviaCarte(['mz-ap-' + ap.id.replace(/^ap-/, '')], ap.titolo, { richiesta: true }); }
     if (s === 'del') { const x = Stato.prendi<Appunto>(ap.id); if (x) Appunti.elimina(x); cambiato = false; v.chiudi(); }
   };
