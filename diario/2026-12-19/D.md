@@ -2,3 +2,4 @@
 
 - 23:17Z **stato** · inizio SCOUT 3, ricontrollo di cd488db, 23:03Z (ora nella riga = trascrizione di B alle 23:1xZ)
 - 23:17Z **verifica** · P1 primo quiz, B1 risolto: quiz al tocco 14 senza aggiramento, risultato al 35 (giro 2: 15/36), 7 domande dal testo, nessun «[p.» nelle domande, pagina nella spiegazione (p. 2, p. 1), 0 errori di console
+- 23:17Z **bloccato** · P3, il pulsante di B3 «Quiz su un capitolo del libro» → Dall'indice → Capitolo 1 → «A che pagina del PDF inizia?» 1 → Salva → «riprova», ciclo infinito (5 giri, 18 tocchi). È B4 (+R3): 07-quizpiano.ts:27 (ripiego che fallisce su «Capitolo N»), domanda 07-biblioteca.ts:92, errore 07-quizpiano.ts:179. Rimedio minimo: il pulsante apre «Scelgo io le pagine», che funziona
