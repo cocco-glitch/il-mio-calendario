@@ -61,21 +61,15 @@ with sync_playwright() as pw:
     # Allineamento 1+2 (07/12): dal modulo vero, sola Groq, 117k incollati. Prima: «Riduci il testo a 22000 caratteri» e stima ~276 mila token
     # (tutto il testo a ogni richiesta); ora il testo passa (TESTO_MAX = 120.000) e la stima conta la finestra (≤ FONTE_LOTTO per lotto)
     if not os.environ.get('IMC_SCENARIO') or 'modulo' in os.environ['IMC_SCENARIO']:
-        print('— modulo Crea quiz, sola Groq', flush=True)
+        print('— quiz da testo pronto (CreaQuiz.daTesto), sola Groq', flush=True)
         ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT'); ctx.add_init_script(RETE)
         pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
         pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
-        pg.evaluate("async () => { await caricaStrumentiQuiz(); IA.impostaChiave('groq', 'gsk_' + 'x'.repeat(48)); CreaQuiz.nuovo(); }")
-        pg.get_by_label('Argomento').fill('origine e natura del genio secondo Lombroso')
-        scegli_materia(pg, '.foglio', 'Criminologia')   # U-035 M: mai «Studio» d'ufficio
-        pg.get_by_label('Testo o appunti da usare come fonte').fill(TESTO)
-        pg.get_by_label('Quante domande').fill('12')
-        stima = pg.locator('[data-stima-ai]').inner_text()
-        ok('9 richieste' in stima and '44 mila token' in stima, 'stima sulla finestra per lotto, non su tutto il testo: «%s»' % stima)
-        pg.get_by_role('button', name='Crea', exact=True).click()
+        # 18/12 (Fase 1 · 145.4): il modulo «Crea un quiz» (e la sua stima) è tolto; il testo pronto parte diretto con la stessa richiesta
+        pg.evaluate("async t => { await caricaStrumentiQuiz(); IA.impostaChiave('groq', 'gsk_' + 'x'.repeat(48)); CreaQuiz.daTesto({ argomento: 'origine e natura del genio secondo Lombroso', materia: 'Criminologia', testoIncollato: t, nMcq: 8, nFill: 4 }); }", TESTO)
         pg.wait_for_function("() => _rete.some(x => x.fase === 'genera') || /Riduci il testo/.test(document.body.innerText)", timeout=20000)
         r = pg.evaluate("() => ({ riduci: /Riduci il testo/.test(document.body.innerText), gen: _rete.filter(x => x.fase === 'genera').map(x => x.fonti) })")
-        ok(not r['riduci'] and r['gen'] and max(r['gen']) <= 12000, 'il modulo accetta 117k con la sola Groq e il primo lotto legge una finestra (%s)' % r)
+        ok(not r['riduci'] and r['gen'] and max(r['gen']) <= 12000, 'il testo da 117k passa con la sola Groq e il primo lotto legge una finestra (%s)' % r)
         pg.screenshot(path=os.path.join(RADICE, 'test', 'fonte-per-lotto.png'))
         ctx.close()
     # D1: un errore che non passa aspettando («supera il limite») va in pausa col motivo vero; prima finiva in «rimandato» ogni 65 s per sempre

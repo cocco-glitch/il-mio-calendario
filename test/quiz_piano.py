@@ -26,7 +26,8 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.evaluate(PIANO)
     pg.evaluate(APRI); pg.wait_for_selector('.qp .voce-lista')
     modi = pg.evaluate("[...document.querySelectorAll('.qp .voce-lista .voce-titolo')].map(e => e.textContent)")   # textContent: il foglio entra con un'animazione
-    ok(modi == ['Automatica', 'Dall’indice del libro', 'Scelgo io le pagine', 'Aggiungi PDF', 'Quiz già pronti su Drive'], 'cinque modi, niente più modulo a 12 campi: %s' % modi)
+    # 18/12 (Fase 1 · 145.4): senza libri «Automatica» non c'è più (apriva il modulo libero a 12 campi, tolto)
+    ok(modi == ['Dall’indice del libro', 'Scelgo io le pagine', 'Aggiungi PDF', 'Quiz già pronti su Drive'], 'quattro modi senza libri, niente modulo a 12 campi: %s' % modi)
     ok(pg.locator('.qp input, .qp select').count() == 0, 'la prima schermata non chiede niente: solo scelte')
     ok(pg.evaluate("document.querySelector('.foglio').scrollWidth <= 360"), '360 px: niente scorrimento orizzontale')
     # nessun libro con indice → messaggio, resta sulla scelta

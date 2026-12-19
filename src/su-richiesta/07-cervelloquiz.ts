@@ -673,8 +673,7 @@ const CervelloQuiz = (() => {
     const rec: QCreato = { id, misure, type: 'qcreato', updatedAt: 0, titolo: o.argomento.charAt(0).toUpperCase() + o.argomento.slice(1), materia: o.materia, argomento: o.argomento, cosa: o.cosa,
       fonti: fonti.map(f => ({ nome: f.nome, id: f.id, pagine: f.pagine, mimeType: o.fonti.find(x => x.id === f.id)?.mimeType })), testoIncollato, applicazioni, domande, daRivedere, creato: new Date().toISOString(), modelli: Array.from(modelli), scartate };
     void ArchivioQuiz.salvaQuiz(rec);
-    // v0.43 memoria: dove stava cosa (argomento → file) e quali pagine hanno dato citazioni buone
-    Trova.ricordaPosto(o.argomento, o.fonti.filter(f => fonti.some(x => x.id === f.id)));
+    // v0.43 memoria: quali pagine hanno dato citazioni buone (18/12: «dove stava cosa» tolto con il modulo «Crea un quiz», unico lettore)
     for (const f of fonti) { const pp = new Set<string>(); for (const d of domande) for (const c of d.cit || []) { const m = /p\.\s*(\d+)/.exec(c.f); if (m && n2(c.f).includes(n2(f.nome).slice(0, 15))) pp.add(m[1]); } if (pp.size) MemoriaIA.nota('ricerca', 'pagine', f.id + '|' + o.argomento, Array.from(pp).join(',')); }
     return rec;
   }

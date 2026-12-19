@@ -493,7 +493,7 @@ const Lezione = (() => {
     if (o.inizio) lz.pos = 0;
     if (o.ascolta) localStorage.setItem('imc-ascolta', '1');
     if (o.livello || o.inizio) void salva(lz);
-    const v = visore('Lezione · ' + lz.titolo, o.alChiudi), st = h('p', { role: 'status' }, 'Leggo le pagine…');
+    const v = conWind(visore('Lezione · ' + lz.titolo, o.alChiudi)), st = h('p', { role: 'status' }, 'Leggo le pagine…');
     v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', libroId + ':' + pag[0] + '-' + pag[pag.length - 1], v.corpo), () => undefined);   // R6a
     try {
       await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined')]);

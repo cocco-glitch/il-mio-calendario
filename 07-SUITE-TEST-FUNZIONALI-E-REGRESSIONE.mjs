@@ -483,11 +483,11 @@ t('v0.60 Taglio: Studio 3 sezioni e menu Altro, 3 stili in Aspetto, Modalità es
   const st = leggi('07-studio.ts'), v = leggi('08-viste.ts'), c = leggi('07-carte.ts'), m = leggi('03-modello.ts');
   vero(/\['Ripassa', \['carte'\]/.test(st) && /\['Piano', \['piano'\]/.test(st) && /\['Progressi', \['statistiche', 'errori'\]/.test(st), '3 gruppi');
   vero(!/\['Corsi',/.test(st) && /tendina\('Altro ▾'/.test(st) &&
-    ['Schede', 'Esami', 'Syllabus', 'Tabelle'].every(t => st.includes("gruppo: 'Studio', testo: '" + t + "'")), 'Le viste di Corsi restano in Altro');
+    ['Schede', 'Esami', 'Syllabus'].every(t => st.includes("gruppo: 'Studio', testo: '" + t + "'")) && !st.includes("testo: 'Tabelle'"), 'Le viste di Corsi restano in Altro; Tabelle tolte (Fase 1, 18/12)');
   vero(/details\.personalizza/.test(v) && /function sezionePreset/.test(v) && /role: 'radiogroup'/.test(v), 'U8 preset in cima, Personalizza chiuso');
-  vero(/SUPERFLUI_ESAME = \['nota', 'tabelle', 'domani'\]/.test(v) && /!\(i\.widgetNascosti \|\| \[\]\)\.includes\(w\) && \(!esame/.test(v), 'esame: nascosti restano nascosti');
+  vero(/SUPERFLUI_ESAME = \['nota', 'domani'\]/.test(v) && /!\(i\.widgetNascosti \|\| \[\]\)\.includes\(w\) && \(!esame/.test(v), 'esame: nascosti restano nascosti');
   vero(/modalitaEsame\(\)/.test(c), 'niente carte nuove negli ultimi 3 giorni');
-  vero(/widgetNascosti: \['nota', 'tabelle', 'chiusura'\]/.test(m), 'nota/tabelle/chiusura spenti di default');
+  vero(/widgetNascosti: \['nota', 'chiusura'\]/.test(m) && !/'tabelle'/.test(m), 'nota/chiusura spenti di default, tabelle tolte');
 });
 // ================= BP4 — Pianificatore Neuro-Algoritmico Ibrido =================
 console.log('\n== BP4 Pianificatore Neuro-Algoritmico Ibrido ==');
@@ -925,7 +925,7 @@ await t('Fase C: un solo «Crea» per quiz, flashcard e appunti; strumenti tecni
   eq(C.fonti('quiz', { piani: [], libri: [], appunti: [] }).map(f => f.k), ['argomento', 'importa'], 'senza piani né libri resta l’argomento');
   eq([C.fonti('quiz', { ...d, altri: true }), C.fonti('appunti', { ...d, altri: true })].map(x => x.map(f => f.k).join(',')), ['piano,libro,altro,argomento,importa', 'vuoto,libro,altro'], 'U-052: con altri libri oltre a quelli in elenco, «Un altro libro…» (tutta la Biblioteca)');
   vero(/conGiornata\(f\.id!?\)/.test(src) && /CreaQuiz\.perLibro\(libro\)/.test(src) && /CreaQuiz\.perArgomento\(/.test(src) && /aiDomande\(ap,/.test(src), 'ogni fonte avvia il flusso che genera da solo (il piano: «Prepara la giornata», G-3)');
-  vero(/crea-btn/.test(studio) && !/'Centro di creazione'\),\s*\/\/ v0\.63/.test(studio) && !/>\s*'Genera quiz in app'\)/.test(studio) && /'Strumenti avanzati', azione: \(\) => conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(studio) && /CentroUI\.apri\(\)\], \['⚙️ Genera quiz in app'/.test(src) && !/CentroUI\.apri\(\)\]/.test(studio), 'Studio: un pulsante «Crea»; Centro, coda, prompt e diagnostica solo in «Strumenti avanzati»');
+  vero(/crea-btn/.test(studio) && !/'Centro di creazione'\),\s*\/\/ v0\.63/.test(studio) && !/>\s*'Genera quiz in app'\)/.test(studio) && /'Centro di creazione \(avanzato\)', azione: \(\) => conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(studio) && /function avanzati\(\): void \{ conStrumentiQuiz\(\(\) => CentroUI\.apri\(\)\); \}/.test(src) && !/Genera quiz in app/.test(src) && !/CentroUI\.apri\(\)\]/.test(studio), 'Studio: un pulsante «Crea»; Centro, coda, prompt e diagnostica solo in «Strumenti avanzati»');
   // U-096 (09/12): in Studio il «＋» dell'intestazione non c'è più (era un doppione di «Crea», che resta l'unico)
   vero(/UI\.scheda === 'altro' \|\| UI\.scheda === 'studio' \|\| UI\.scheda === 'biblioteca' \? null/.test(leggi('09-main.ts')) && nelChunk('crea.js', '07-crea.js') && nelWorker('crea.js'), 'in Studio niente «＋» doppione di «Crea»; chunk nel build e nel service worker');
   vero(/h\('details\.card', null, h\('summary', null, 'Dettagli tecnici/.test(leggi('su-richiesta/07-quoteui.ts')), 'quote dei provider chiuse di default');
@@ -1726,7 +1726,7 @@ await t('v0.59.2: quiz in app — confutazioni da spiegazioneDistrattori, sezion
   vero(/ew = ewDi\(d\)/.test(qa) && /spiegazioneDistrattori/.test(qa), 'correzione usa le confutazioni dei quiz da Drive');
   vero(/sezioniSpiegazione\(d\.e\)/.test(qa) && /function sezioniSpiegazione/.test(sp) && /RISPOSTA ESATTA\|PERCH/.test(qa), 'spiegazione a sezioni, lettere originali omesse');
   vero(/d\.erroreTipico/.test(qa) && /d\.erroreTipico = s\(x\.erroreTipico\)/.test(id), 'erroreTipico importato e mostrato');
-  const cr = leggi('su-richiesta/07-crea.ts'); vero(/conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(st) && /fg\.chiudi\(\); conStrumentiQuiz\(f\)/.test(cr) && !/StrumentiQuiz\.(prompt|diagnostica)\(\)/.test(cr), 'voci in Studio «⋯ → Strumenti avanzati» (chunk crea.js), caricate su richiesta; prompt esterno e diagnostica scartati il 03/12');
+  const cr = leggi('su-richiesta/07-crea.ts'); vero(/conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(st) && /conStrumentiQuiz\(\(\) => CentroUI\.apri\(\)\)/.test(cr) && !/StrumentiQuiz\.(prompt|diagnostica)\(\)/.test(cr), 'Centro in Studio › Altro (chunk crea.js), caricate su richiesta; prompt esterno e diagnostica scartati il 03/12');
   vero(/codice\['strumenti-quiz\.js'\] = unisci\(suRichiesta\.filter\(f => !posto\.has\(f\)\)\)/.test(bm) && nelChunk('motore-studio.js') && CHUNKS.anteprima.slice(0, 2).join() === 'motore-studio.js,strumenti-quiz.js' && /\[app, \.\.\.CH\.anteprima\.map/.test(bm) && nelWorker('motore-studio.js') && nelWorker('strumenti-quiz.js'), 'strumenti-quiz.js e motore-studio.js costruiti, nell\'anteprima e in cache offline');
   vero(!fs.readdirSync(SRC).some(f => /diagnosiquiz|masterprompt|strumentiquiz/.test(f)), 'strumenti quiz fuori dal pacchetto principale');
   vero(/TestoPdf\.(con|apri)\(/.test(sq) && !/getDocument\(/.test(sq) && !/innerHTML/.test(sq), 'pdf.js solo via TestoPdf (senza eval, U5), niente innerHTML');
@@ -1766,7 +1766,7 @@ t('v0.64.3 P0-B: ingresso UI alla coda, nessun OCR o racing, risultati scaricabi
   const ui = leggi('su-richiesta/07-codaquizui.ts'), runner = leggi('su-richiesta/07-codaquizrunner.ts'), studio = leggi('07-studio.ts');
   vero(/CodaQuizRunner\.creaPianoDaPdf/.test(ui) && /CodaQuizRunner\.creaPianoDaTesto/.test(ui) && /CodaQuizRunner\.avanza/.test(ui), 'testo/PDF → piano quantità → runner');
   vero(/Pausa/.test(ui) && /Riprendi/.test(ui) && /Annulla/.test(ui) && /Scarica JSON/.test(ui), 'controlli della coda');
-  vero(/conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(studio) && /CodaQuizUI\.apri\(\)/.test(leggi('su-richiesta/07-crea.ts')), 'ingresso da Studio (⋯ → Strumenti avanzati, chunk crea.js)');
+  vero(/conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(studio) && !/CodaQuizUI\.apri\(\)/.test(leggi('su-richiesta/07-crea.ts')) && /CodaQuizUI\.apri\(\{ pianoId/.test(leggi('su-richiesta/07-giornata.ts')), 'coda solo da «Prepara la giornata» e dal piano (18/12: tolto il doppione «Genera quiz in app» da Studio)');
   // 14/12 fusione F2 (intervento 3 confermato dall'utente, D3 = a): l'unico parallelo ammesso è avanzaN, su lavori diversi e limitato da
   // IA.paralleli e dai lavori dovuti; fuori da avanzaN il runner resta sequenziale, e race/any/fetch restano vietati ovunque.
   const avanzaN = (runner.match(/async function avanzaN[\s\S]*?\n  }\n/) || [''])[0], resto = runner.replace(avanzaN, '');

@@ -123,7 +123,7 @@ const Mascotte = (() => {
     // pagine fuori dal PDF o scansionate (senza testo): lo dice invece di mandare un quiz vuoto
     if (t.replace(/\[\[.*\]\]|\s/g, '').length < 50) { att.textContent = 'Pagine senza testo: fuori dal PDF o scansionate (prova l’OCR nel ⋯).'; umore('confusa'); return; }
     att.textContent = nota + 'Quiz sulle pagine ' + da + '–' + a + '.'; umore('felice');
-    void CreaQuiz.nuovo({ argomento: l.libro + (a > da ? ', pp. ' + da + '–' : ', p. ') + a, testoIncollato: t.trim(), nMcq: Math.max(1, Math.min(30, n || 10)), nFill: 0 });
+    CreaQuiz.daTesto({ argomento: l.libro + (a > da ? ', pp. ' + da + '–' : ', p. ') + a, testoIncollato: t.trim(), nMcq: Math.max(1, Math.min(30, n || 10)), nFill: 0 });
   }
   async function esegui(a: AzioneM, ctx: Contesto): Promise<void> {
     if (a.tipo === 'carte_pagina') {
@@ -257,16 +257,15 @@ const Mascotte = (() => {
     void caricaChunk('vento.js', () => typeof Vento !== 'undefined').then(() => Vento.lega(b), () => { /* Rimane disponibile la chat. */ });
     lungo(b, scorciatoie, 'Mascotte'); tasti.add(b); return b;
   }
-  /** Un tasto sul body e uno dentro ogni lettore aperto (il lettore è un dialog modale: sta sopra a tutto). */
+  /** 18/12 (Fase 1, scelta dell'utente): Wind sta solo dove aiuta, cioè nei visori marcati `con-wind` (lettore, quiz, lezione).
+   *  Sulle schermate principali niente tasto, niente volo né lancio: torna il campo rapido di Oggi. */
   function aggancia(n: Node): void {
-    if (vivo && n instanceof HTMLDialogElement && n.classList.contains('visore') && !n.querySelector('.masc-tasto')) n.append(tasto());
+    if (vivo && n instanceof HTMLDialogElement && n.classList.contains('con-wind') && !n.querySelector('.masc-tasto')) n.append(tasto());
   }
   let osserva: MutationObserver;
   function accendi(): void {
     if (vivo) return; vivo = true;
-    document.documentElement.classList.add('con-mascotte');
-    document.body.append(tasto());
-    document.querySelectorAll('dialog.visore').forEach(aggancia);
+    document.querySelectorAll('dialog.con-wind').forEach(aggancia);
     osserva = new MutationObserver(r => r.forEach(m => {
       m.addedNodes.forEach(aggancia);
       if (m.removedNodes.length) tasti.forEach(t => { if (!t.isConnected) tasti.delete(t); });
@@ -275,7 +274,7 @@ const Mascotte = (() => {
     void caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); prendiClaude();
   }
   function spegni(): void {
-    osserva?.disconnect(); vivo = false; document.documentElement.classList.remove('con-mascotte');
+    osserva?.disconnect(); vivo = false;
     tasti.forEach(t => t.remove()); tasti.clear();
   }
   /** Interruttore (Altro › Studio e AI › Claude). */

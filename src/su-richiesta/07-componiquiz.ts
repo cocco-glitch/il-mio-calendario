@@ -155,7 +155,7 @@ const ComponiQuiz = (() => {
     lista.push(...intreccia(gruppi.map(g => g.filter(d => precedenti.has(d.id))), o.n - lista.length));
     if (!lista.length) { avviso(formato === 'quiz' ? '⚠️ Domande non disponibili (serve la connessione la prima volta).' : 'Nessuna domanda disponibile per questo tipo di prova.', 6000); return; }
     if (precedenti.size && lista.every(d => precedenti.has(d.id))) { avviso('Per una nuova combinazione servono altre domande in questo ambito.'); return; }
-    if (lista.length < o.n) avviso('Disponibili ' + lista.length + ' domande su ' + o.n + '. Puoi aggiungerne da Studio con «Genera quiz in app».', 8000);
+    if (lista.length < o.n) avviso('Disponibili ' + lista.length + ' domande su ' + o.n + '. Puoi aggiungerne con «Prepara la giornata» dal piano.', 8000);
     const sim = !!o.piano || !!o.sim;
     apriMisto(lista, immagini, focus, { occh: (sim ? '📝 Simulazione d\'esame' : o.tipo === 'deboli' ? '🎯 Quiz sui punti deboli' : '📚 Quiz cumulativo') + ' · ' + lista.length + ' domande · '
       + gruppi.length + (gruppi.length === 1 ? ' scheda' : ' schede') + (o.esame ? ' · correzione alla fine' + (o.minuti ? ' · ' + o.minuti + ' min' : '') : ''),
@@ -195,9 +195,8 @@ const ComponiQuiz = (() => {
     }).catch(e => { console.warn('ComponiQuiz: configurazione', e); avviso('Configurazione del quiz non disponibile.'); });
   }
 
-  /** Voce speciale del piano: SIM → simulazione in app (o da Drive), REV/revisione → errori della simulazione, VERIFICA → Drive. */
+  /** Voce speciale del piano: SIM e VERIFICA → simulazione in app, REV/revisione → errori della simulazione (18/12: niente più file Drive). */
   function daVoce(p: PkPiano, v: VocePiano): void {
-    if (/^VERIFICA/.test(v.k)) { void apriSimulazioni(); return; }
     if (/^REV-/.test(v.k) || /^🔍/.test(v.t)) { void revisione(p.id); return; }
     const g = (p as PianoGen).generato, materie = g && g.argomenti ? Array.from(new Set(g.argomenti.map(k => materiaDi(k)))).filter(Boolean) : [];
     apri({ tipo: 'cumulativo', esame: true, n: 27, materie, piano: p.id, voce: v.k, titolo: v.t.replace(/^\S+\s/, '') });

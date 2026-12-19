@@ -40,14 +40,7 @@ with sync_playwright() as p:
       return { p: prompts[0], t: r.seg[0].t, nota: r.corr[0] && r.corr[0].nota, chat }; }''')
     ok('entalpia' in a['p'], 'Whisper riceve i termini imparati nel prompt')
     ok(a['t'] == 'Oggi parliamo di entalpia di reazione.' and 'dalla memoria' in (a['nota'] or ''), 'la parola sentita male è corretta dalla memoria e mostrata in revisione')
-    # 4) ricerca nel Drive: con la memoria basta 1 query invece di 6
-    q = pg.evaluate('''async () => { let n = 0; Drive.api = async (perc, o) => { if (perc.startsWith('files/')) return { name: 'Fisica', parents: [] }; n++; return { files: [{ id: 'pdfL', name: 'Leve.pdf', mimeType: 'application/pdf', modifiedTime: new Date().toISOString(), parents: ['c'] }] }; };
-      await Trova.fonti('leve del corpo umano guadagno', [], 10); const prima = n; n = 0;
-      Trova.ricordaPosto('leve del corpo umano guadagno', [{ id: 'pdfL', name: 'Leve.pdf', mimeType: 'application/pdf' }]);
-      const r = await Trova.fonti('leve del corpo umano e guadagno', [], 10); return [prima, n, r[0].id, r[0].perche[0]]; }''')
-    ok(q[0] >= 5 and q[1] == 1, 'ricerca fonti: %d query senza memoria, %d con la memoria' % (q[0], q[1]))
-    # R15 U-122: prima «a and b or c» (bastava «testo» nel motivo, anche con un altro file in cima)
-    ok(q[2] == 'pdfL' and 'già usata' in q[3], 'il file ricordato è in cima: %s · %s' % (q[2], q[3]))
+    # 4) (18/12, Fase 1 · 145.4) la ricerca delle fonti nel Drive (Trova.fonti) è stata tolta con il modulo «Crea un quiz»
     # 5) pacchetti: il secondo giro non riscarica quelli invariati
     k = pg.evaluate('''async () => { let scaricati = 0; const mod = new Date().toISOString();
       window.chiedi = async () => '1';   // K-19: fuori dalla cartella dell'app si importa dopo «Importa»

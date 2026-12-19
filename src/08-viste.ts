@@ -16,7 +16,7 @@ const UI = {
   qNote: '',
   tagNote: '',
   q: '',
-  studioVista: 'schede' as 'schede' | 'carte' | 'piano' | 'errori' | 'statistiche' | 'esami' | 'syllabus' | 'tabelle',
+  studioVista: 'schede' as 'schede' | 'carte' | 'piano' | 'errori' | 'statistiche' | 'esami' | 'syllabus',
   studioPiano: '',
   bibLibro: '',      // U-061: libro da aprire dalla ricerca, letto una volta al montaggio
   bibVista: '',      // U-141 (R2): vista della Biblioteca scelta dal menu a tocco lungo, letta una volta al montaggio
@@ -24,7 +24,6 @@ const UI = {
   carteQuante: { m: '', n: 200 },   // K-10: carte visibili nel mazzo aperto, «Mostra altre» a pagine da 200 (prima «… e altre N» irraggiungibili)
   copMateria: '',
   copStato: '',
-  tabella: null as string | null,
   tabQ: '',
   tabOrd: '',
   studioStep: '',
@@ -123,7 +122,7 @@ function taskDelGiorno(g: Date): Task[] {
 }
 
 // ---------- OGGI (Home/Dashboard) ----------
-const WIDGET: [string, string][] = [['ripassi', 'Ripassa (sotto-step, carte, quiz, appunti)'], ['chiusura', 'Chiudi la giornata (sera)'], ['studiaora', 'Adesso (Studia ora)'], ['esami', 'Prossimi esami'], ['impegni', 'Impegni di oggi'], ['studio', 'Studio di oggi'], ['timer', 'Timer e tempo di studio'], ['errori', 'Schede da rifare'], ['promemoria', 'Promemoria'], ['tabelle', 'Dalle tue tabelle'], ['nota', 'Appunto di oggi'], ['domani', 'Domani']];
+const WIDGET: [string, string][] = [['ripassi', 'Ripassa (sotto-step, carte, quiz, appunti)'], ['chiusura', 'Chiudi la giornata (sera)'], ['studiaora', 'Adesso (Studia ora)'], ['esami', 'Prossimi esami'], ['impegni', 'Impegni di oggi'], ['studio', 'Studio di oggi'], ['timer', 'Timer e tempo di studio'], ['errori', 'Schede da rifare'], ['promemoria', 'Promemoria'], ['nota', 'Appunto di oggi'], ['domani', 'Domani']];
 /** Riquadri di Oggi nell'ordine scelto, senza quelli nascosti (quelli nuovi in fondo). */
 function ordineWidget(): string[] {
   const i = imp(), ord = (i.widget || []).filter(w => WIDGET.some(x => x[0] === w));
@@ -132,7 +131,7 @@ function ordineWidget(): string[] {
   const esame = modalitaEsame() !== null;
   return ord.filter(w => !(i.widgetNascosti || []).includes(w) && (!esame || !SUPERFLUI_ESAME.includes(w)));
 }
-const SUPERFLUI_ESAME = ['nota', 'tabelle', 'domani'];
+const SUPERFLUI_ESAME = ['nota', 'domani'];
 let timerNotaGiorno = 0;
 function vistaOggi(): HTMLElement {
   const g = oggi();
@@ -183,7 +182,6 @@ function vistaOggi(): HTMLElement {
         case 'impegni': return scheda('Impegni di oggi', occ.length ? occ.map(o => rigaOcc(o, g)) : vuoto('Nessun impegno. Scrivi sopra o tocca +.'));
         case 'promemoria': return scheda('Promemoria', tasks.length ? tasks.map(rigaTask) : vuoto('Niente in scadenza.'), rapido);
         case 'studio': { const st = Studio.vociDelGiorno(g); return Studio.pkPiani().length ? scheda('Studio di oggi', indicatoreStudio(), st.length ? st.map(rigaStudio) : vuoto('Niente dal piano per oggi.'), bottoniFreddo(st)) : null; }
-        case 'tabelle': { const r = righeDelGiorno(g); return r.length ? scheda('Dalle tue tabelle', r.map(rigaTabellaGiorno)) : null; }
         case 'nota': return scheda('Appunto di oggi', area, h('div.bottoni', null, apriGiorno));
         case 'domani': return occDomani.length ? scheda('Domani', occDomani.map(o => rigaOcc(o, domani))) : null;
         // v0.57.1 (D3) → v0.58: anche con corsi propri, carte, appunti o quiz da rifare (sempre)
@@ -323,8 +321,8 @@ function vistaMese(): HTMLElement {
     h('div.card.giorno-sel', null,
       h('div.card-titolo.riga-tra', null, h('span', null, dataLunga(UI.data)),
         h('button.btn-testo', { onclick: () => vai('cal', 'giorno', UI.data) }, 'Apri giorno')),
-      Studio.vociDelGiorno(UI.data).map(rigaStudio), righeDelGiorno(UI.data).map(rigaTabellaGiorno), occSel.map(o => rigaOcc(o, UI.data)), taskSel.map(rigaTask),
-      !occSel.length && !taskSel.length && !Studio.vociDelGiorno(UI.data).length && !righeDelGiorno(UI.data).length ? vuoto('Niente in programma.') : null,
+      Studio.vociDelGiorno(UI.data).map(rigaStudio), occSel.map(o => rigaOcc(o, UI.data)), taskSel.map(rigaTask),
+      !occSel.length && !taskSel.length && !Studio.vociDelGiorno(UI.data).length ? vuoto('Niente in programma.') : null,
     ));
 }
 
@@ -364,7 +362,7 @@ function vistaGriglia(nGiorni: number): HTMLElement {
       Studio.vociDelGiorno(g).filter(x => !(x.v as any).ora).map(x => h('button.mese-chip.studio', { style: { '--c': x.v.speciale ? '#7c8597' : coloreChiave(x.v.k) }, title: x.v.speciale ? x.v.t : Studio.etichetta(x.v.k), onclick: () => rigaStudio(x).click() }, x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) + (nGiorni === 1 ? ' · ' + x.v.t : ''))),
       occ.map(o => { const q = orariLungo(o, g);   // U-148: un evento di più giorni con orari dice da quando e fino a quando
         return h('button.mese-chip', { style: { '--c': coloreEvento(o.ev) }, title: o.ev.titolo + (o.ev.tuttoIlGiorno ? '' : ' · da ' + dataBreve(o.inizio) + ' ' + hm(o.inizio) + ' a ' + dataBreve(o.fine) + ' ' + hm(o.fine)), onclick: () => apriEvento(o.ev, o) }, o.ev.titolo, q ? h('span.gr-ev-ora', null, ' ' + q) : null); }),
-      taskDelGiorno(g).map(t => h('button.mese-chip.task', { style: { '--c': coloreEvento(t) }, title: t.titolo, onclick: () => apriTask(t) }, '○ ' + t.titolo)), righeDelGiorno(g).map(chipTabella));
+      taskDelGiorno(g).map(t => h('button.mese-chip.task', { style: { '--c': coloreEvento(t) }, title: t.titolo, onclick: () => apriTask(t) }, '○ ' + t.titolo)));
   }));
 
   // U-070: colonne per gruppo di sovrapposti che stanno a 24 px (larghezza dalla pagina di adesso; nel giorno nessun limite)
@@ -448,16 +446,16 @@ function vistaAgenda(): HTMLElement {
     let voci = 0;
     for (let i = dal; i < al; i++) {
       const g = piuGiorni(da, i);
-      const occ = mappa.get(ymd(g)) || [], tasks = taskDelGiorno(g), st = Studio.vociDelGiorno(g), tb = righeDelGiorno(g);   // D13: anche le righe datate delle tabelle
-      if (!occ.length && !tasks.length && !st.length && !tb.length) continue;
+      const occ = mappa.get(ymd(g)) || [], tasks = taskDelGiorno(g), st = Studio.vociDelGiorno(g);
+      if (!occ.length && !tasks.length && !st.length) continue;
       giorni.push(h('div.agenda-giorno' + (stessoGiorno(g, oggi()) ? '.oggi' : ''), { 'data-data': ymd(g) },   // come nel Piano
         h('button.agenda-data', { 'aria-label': fmt(g, { weekday: 'long', day: 'numeric', month: 'long' }), onclick: () => vai('cal', 'giorno', g) },
           h('span.agenda-num', null, String(g.getDate())), h('span.agenda-sett', null, fmt(g, { weekday: 'short' })),
           // allineamento al Piano (14/12): il mese solo al primo giorno della lista e quando cambia, non ripetuto in ogni giorno
           g.getMonth() !== agendaMese ? h('span.agenda-mese', null, fmt(g, { month: 'short' })) : null),
-        h('div.agenda-voci', null, st.map(rigaStudio), tb.map(rigaTabellaGiorno), occ.map(o => rigaOcc(o, g)), tasks.map(rigaTask))));
+        h('div.agenda-voci', null, st.map(rigaStudio), occ.map(o => rigaOcc(o, g)), tasks.map(rigaTask))));
       agendaMese = g.getMonth();
-      voci += st.length + occ.length + tasks.length + tb.length;
+      voci += st.length + occ.length + tasks.length;
       if (voci >= tetto) return { giorni, fine: i + 1 };
     }
     return { giorni, fine: al };
@@ -732,9 +730,9 @@ function sezioneLayout(salva: SalvaImp): HTMLElement[] {
 }
 
 const PRESET_BASE: { nome: string; valori: Partial<Impostazioni> }[] = [
-  { nome: 'Predefinito', valori: { tema: 'auto', accento: '#0f6e78', sfondo: '', font: 'sistema', scala: 1, densita: 'comoda', raggio: 12, widget: [], widgetNascosti: ['nota', 'tabelle', 'chiusura'], tabNascoste: [], nav: 'auto', vistaIniziale: 'oggi' } },
-  { nome: 'Studio intenso', valori: { tema: 'scuro', accento: '#e9a23b', sfondo: '', font: 'sistema', scala: 1, densita: 'compatta', raggio: 10, widget: ['studio', 'impegni', 'promemoria', 'tabelle', 'nota', 'domani'], widgetNascosti: ['domani'], tabNascoste: [], nav: 'auto', vistaIniziale: 'oggi' } },
-  { nome: 'Minimal', valori: { tema: 'chiaro', accento: '#64748b', sfondo: '#ffffff', font: 'sistema', scala: 1, densita: 'comoda', raggio: 4, widget: ['impegni', 'promemoria', 'studio', 'nota', 'tabelle', 'domani'], widgetNascosti: ['tabelle', 'domani'], tabNascoste: ['note'], nav: 'auto', vistaIniziale: 'oggi' } },
+  { nome: 'Predefinito', valori: { tema: 'auto', accento: '#0f6e78', sfondo: '', font: 'sistema', scala: 1, densita: 'comoda', raggio: 12, widget: [], widgetNascosti: ['nota', 'chiusura'], tabNascoste: [], nav: 'auto', vistaIniziale: 'oggi' } },
+  { nome: 'Studio intenso', valori: { tema: 'scuro', accento: '#e9a23b', sfondo: '', font: 'sistema', scala: 1, densita: 'compatta', raggio: 10, widget: ['studio', 'impegni', 'promemoria', 'nota', 'domani'], widgetNascosti: ['domani'], tabNascoste: [], nav: 'auto', vistaIniziale: 'oggi' } },
+  { nome: 'Minimal', valori: { tema: 'chiaro', accento: '#64748b', sfondo: '#ffffff', font: 'sistema', scala: 1, densita: 'comoda', raggio: 4, widget: ['impegni', 'promemoria', 'studio', 'nota', 'domani'], widgetNascosti: ['domani'], tabNascoste: ['note'], nav: 'auto', vistaIniziale: 'oggi' } },
 ];
 const DESC_PRESET: Record<string, string> = { 'Predefinito': 'Tema automatico, riquadri essenziali', 'Studio intenso': 'Scuro e compatto, lo studio in cima', 'Minimal': 'Chiaro e pulito, solo l\'indispensabile' };
 const applicaPreset = (salva: SalvaImp, nome: string, v: Partial<Impostazioni>) => { salva({ ...JSON.parse(JSON.stringify(v)), preset: nome }); Stato.scritto().then(() => avviso('Preset «' + nome + '» applicato')); };   // v0.56.1: avviso solo a scrittura confermata

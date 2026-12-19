@@ -7,7 +7,7 @@ Build vera dell'artefatto, Chromium 360 px.
     (PDF trovato su Drive per nome), pagine 3-4 dal testo salvato in formato 'spazi'.
 - B «Ripara errori», biologia IT: pagina con una cifra in più, voce ripetuta, argomento mancante, cercati nel testo salvato
     (libro spostato di 2 pagine): le tre proposte come col PDF vero.
-- C 📎 di Crea quiz, economics EN: libro › «3-4» › nel campo il testo delle pagine 3-4 citato «[[… p. 3-4.pdf, p. 3]]»;
+- C 📎 di «Scrivi o importa domande» (18/12: il modulo «Crea un quiz» è tolto), economics EN: libro › «3-4» › nel campo il testo delle pagine 3-4 citato «[[… p. 3-4.pdf, p. 3]]»;
     Biblioteca.perAppunti dà agli Appunti un file di testo con le pagine 3-4.
 - D senza testo salvato: Centro e 📎 spiegano che il testo non è ancora su Drive (10 MB, PWA).
 - nessun errore JS, niente scorrimento orizzontale.
@@ -106,8 +106,8 @@ with sync_playwright() as pw:
     fg.locator('button', has_text='Annulla').click()
 
     # ---------- C. 📎 «Pagine da un libro»: Crea quiz e Appunti ----------
-    pg.evaluate("() => { document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove()); void CreaQuiz.nuovo({ argomento: 'Market equilibrium', materia: 'Economics' }); }")
-    pg.get_by_text('Avanzate (facoltative)').click()
+    pg.evaluate("() => { document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove()); CreaQuiz.leggero({ titolo: 'Market equilibrium', materia: 'Economics' }); }")
+    pg.get_by_text('Pagine di riferimento (facoltative)').click()   # 18/12: il 📎 sta in «Scrivi o importa» (modulo «Crea un quiz» tolto)
     pg.get_by_role('button', name='Pagine da un libro o dal dispositivo').click()
     scegli_libro(pg, 'Mankiw economics', '3-4')
     pg.wait_for_function("() => /Pagine estratte|non è ancora|Scegli pagine/.test(document.querySelector('fieldset')?.closest('form, .foglio, main, body').textContent)", timeout=20000)
@@ -130,8 +130,8 @@ with sync_playwright() as pw:
     e = pg.evaluate(CENTRO, [{'nome': 'Mankiw economics.pdf'}])
     ok(e.get('e', '').startswith('Il testo di «Mankiw economics.pdf» non è ancora su Drive') and '10 MB' in e.get('e', '') and 'PWA' in e.get('e', ''),
        'D Centro: spiega che il testo non è ancora su Drive: %s' % e.get('e', e)[:120])
-    pg.evaluate("() => { document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove()); void CreaQuiz.nuovo({ argomento: 'Market equilibrium', materia: 'Economics' }); }")
-    pg.get_by_text('Avanzate (facoltative)').click()
+    pg.evaluate("() => { document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove()); CreaQuiz.leggero({ titolo: 'Market equilibrium', materia: 'Economics' }); }")
+    pg.get_by_text('Pagine di riferimento (facoltative)').click()   # 18/12: il 📎 sta in «Scrivi o importa» (modulo «Crea un quiz» tolto)
     pg.get_by_role('button', name='Pagine da un libro o dal dispositivo').click()
     scegli_libro(pg, 'Mankiw economics', '3-4')
     pg.wait_for_function("() => /non è ancora su Drive/.test(document.querySelector('fieldset')?.parentElement.textContent || '')", timeout=20000)

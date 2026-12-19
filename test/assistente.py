@@ -144,22 +144,9 @@ with sync_playwright() as p:
       Drive.scaricaTesto = async () => { window._lettureDrive++; throw Error('Drive non disponibile'); };
       CreaQuiz.elenco();
     }""")
-    pg.get_by_role('button', name='＋ Crea un quiz').click()
-    # U-074: «＋ Crea un quiz» apre «Crea» (fonti); il modulo completo (testo, appunto o Drive) è «Un argomento» › «Automatica» senza libri
-    pg.locator('.foglio .voce-lista', has_text='Un argomento').click()
-    pg.locator('dialog[open] input').last.fill('Quiz da testo sulle leve'); pg.get_by_role('button', name='Avanti').click()
-    pg.locator('.foglio .voce-lista', has_text='Automatica').click()
-    pg.get_by_label('Argomento', exact=True).fill('Quiz da testo sulle leve')
-    pg.get_by_label('Testo o appunti da usare come fonte').fill(FONTE)
-    ok(pg.locator('.foglio details.cq-avanzate').evaluate('d => !d.open'), 'Crea un quiz: «Avanzate» chiuso, in vista argomento, materia, fonte e quante domande')
-    pg.get_by_label('Quante domande').fill('30')
-    ok(pg.get_by_label('Risposte multiple').input_value() == '20' and pg.get_by_label('Completamenti', exact=True).input_value() == '10', '«Quante domande» 30 → 20 multiple e 10 completamenti')
-    pg.locator('.foglio details.cq-avanzate summary').click()
-    pg.get_by_label('Risposte multiple').fill('30')
-    pg.get_by_label('Completamenti', exact=True).fill('0')
+    # 18/12 (Fase 1 · 145.4): il modulo «Crea un quiz» è tolto; il quiz da un testo pronto parte diretto (CreaQuiz.daTesto), 30 risposte multiple
     pg.evaluate("window._interrompi = true")
-    scegli_materia(pg, '.foglio', 'Fisica')   # U-035 M: la materia si sceglie (prima la prima in silenzio)
-    pg.locator('.foglio').get_by_role('button', name='Crea', exact=True).click()
+    pg.evaluate("t => CreaQuiz.daTesto({ argomento: 'Quiz da testo sulle leve', materia: 'Fisica', testoIncollato: t, nMcq: 30, nFill: 0 })", FONTE)
     pg.wait_for_function("document.querySelector('.audio-pillola')?.textContent.includes('Nessuna domanda')")
     pg.evaluate("window._interrompi = false; CreaQuiz.elenco()")
     pg.locator('.voce-lista', has_text='Quiz da testo sulle leve').click()
@@ -174,7 +161,7 @@ with sync_playwright() as p:
       return _lettureDrive === 0 && _passiTesto.size === 2 && quiz.testoIncollato === _F
         && quiz.fonti.length === 1 && quiz.fonti[0].nome === 'Testo incollato'
         && quiz.domande.length === 30 && new Set(quiz.domande.map(d => d.q)).size === 30 && quiz.domande.every(d => d.cit.every(c => !c.l));
-    }"""), 'testo incollato dal modulo: generazione, revisione e apertura quiz senza leggere Drive')
+    }"""), 'testo pronto (CreaQuiz.daTesto): generazione, revisione e apertura quiz senza leggere Drive')
     # Sessione breve: ripasso, salvataggio singolo e annullamento.
     for i in range(10):
         pg.locator('.qz-opz-b', has_text='Sbagliata A').first.click()
@@ -201,13 +188,11 @@ with sync_playwright() as p:
     }""")
     pg.get_by_role('button', name='Azioni: Leve e momenti', exact=True).first.click()   # U-056: «Quiz» è nel ⋯ della riga
     pg.locator('.tendina-menu').get_by_role('menuitem', name='Quiz', exact=True).click()
-    pg.locator('.qp .voce-lista', has_text='Automatica').click()   # 03/12: senza pagine note, «Automatica» cerca nel Drive col modulo completo
-    pg.get_by_label('Fonte', exact=True).select_option('a:app-leve')
-    ok('Appunto sulle leve' in pg.get_by_label('Testo o appunti da usare come fonte').input_value(), 'Fonte → appunto: il testo dell’appunto entra nella fonte')
-    pg.locator('.foglio details.cq-avanzate summary').click()
-    pg.get_by_label('Risposte multiple').fill('200')
-    pg.get_by_label('Completamenti', exact=True).fill('0')
-    pg.locator('.foglio').get_by_role('button', name='Crea', exact=True).click()
+    # 18/12 (Fase 1 · 145.4): senza libri «Automatica» non c'è più (apriva il modulo libero, tolto). Qui si prova il motore:
+    # 200 domande da un testo pronto (l'appunto), legate alla voce del piano. Lacuna d'interfaccia annotata nell'handoff.
+    pg.locator('.qp .voce-lista', has_text='Aggiungi PDF').wait_for()
+    ok(pg.locator('.qp .voce-lista', has_text='Automatica').count() == 0, 'piano senza libri: niente «Automatica» (modulo libero tolto)')
+    pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.querySelectorAll('.foglio-sfondo').forEach(x => x.remove()); CreaQuiz.daTesto({ argomento: 'Leve e momenti', materia: 'Fisica', testoIncollato: Stato.prendi('app-leve').testo, nMcq: 200, nFill: 0, pianoId: _piano.id, voceId: 'F7.5' }); }")
     assert not pg.locator('.foglio').count(), (pg.locator('#avvisi').all_text_contents(), err)
     try:
         pg.wait_for_function("document.querySelector('.audio-fine') || Array.from(document.querySelectorAll('.audio-pillola')).at(-1)?.textContent.startsWith('⚠')", timeout=15000)

@@ -206,13 +206,13 @@ t('D4 al massimo 6 pagine, ciascuna tagliata attorno al tratto più denso', () =
 });
 
 // ---------- E. guardie statiche sugli agganci ----------
-const ED = leggi('su-richiesta/07-mappeeditor.ts'), CQ = leggi('07-creaquiz.ts');
+const ED = leggi('su-richiesta/07-mappeeditor.ts'), CR = leggi('su-richiesta/07-crea.ts');   // 18/12: il modulo «Crea un quiz» è tolto, le mappe stanno in Crea › Quiz
 t('E1 editor: ⋯ «Revisione», tenuto premuto «Chiedi alla mascotte» (max 6 voci), segno a margine detto a parole', () => {
   vero(/testo: m\.revisione \? 'Nuova revisione' : 'Revisione della mascotte'/.test(ED)); vero(/t: 'Chiedi alla mascotte'/.test(ED) && !/t: 'Aggiungi ramo'/.test(ED));
   vero(/classList\.toggle\('mp-nota', !rc && nt\.has\(n\.id\)\)/.test(ED) && /con una nota della revisione/.test(ED));
 });
-t('E2 CreaQuiz: le mappe dicono se sono revisionate; chunk registrato', () => {
-  vero(/revisionata ' \+ m\.revisione\.voto \+ '\/30' : ' · non revisionata'/.test(CQ));
+t('E2 Crea › Quiz: le mappe dicono se sono revisionate; chunk registrato', () => {
+  vero(/' · revisionata ' \+ m\.voto \+ '\/30' : ' · non revisionata'/.test(CR) && /voto: m\.revisione \? m\.revisione\.voto : undefined/.test(CR));
   vero(JSON.parse(fs.readFileSync(path.join(SRC, '..', 'chunks.json'), 'utf8')).chunk['mappe-revisione.js'].moduli.join() === '07-mapperevisione.js');
 });
 

@@ -13,7 +13,7 @@ Nei test automatici (navigator.webdriver) la mascotte parte solo se chiesta: qui
 """
 import os, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, wind
 
 RAD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv, base = servi()
@@ -48,13 +48,13 @@ with sync_playwright() as p:
     pg.goto(ruolo_url(base + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     pulisci(pg)
     ok(pg.evaluate("localStorage.getItem('imc-mascotte')") is None, 'A profilo nuovo: nessuna preferenza salvata')
-    pg.wait_for_selector('body > .masc-tasto', timeout=10000)
+    pg.wait_for_function("() => typeof Mascotte !== 'undefined' && Mascotte.accesa", timeout=10000)
     pg.evaluate("vai('oggi')"); pg.wait_for_function("() => UI.scheda === 'oggi' && !!document.querySelector('main .card')")
-    ok(pg.evaluate("(e => !e || getComputedStyle(e).display === 'none')(document.querySelector('.rapido-box'))"), 'A predefinita: tasto presente e «Chiedi o aggiungi…» di Oggi nascosto')
+    ok(pg.locator('body > .masc-tasto').count() == 0 and pg.evaluate("(e => !!e && getComputedStyle(e).display !== 'none')(document.querySelector('.rapido-box'))"), 'A predefinita: Wind acceso ma non su Oggi, «Chiedi o aggiungi…» c\'è (Fase 1, 18/12)')
     ok(pg.evaluate("document.documentElement.scrollWidth <= 360"), 'A 360 px senza scorrimento laterale')
 
     # C: chat senza voce
-    pulisci(pg); pg.locator('body > .masc-tasto').click(); pg.wait_for_selector('.masc-chat', timeout=5000)
+    pulisci(pg); wind(pg).click(); pg.wait_for_selector('.masc-chat', timeout=5000)
     ok(pg.locator('text=Leggi le risposte').count() == 0 and pg.locator('[aria-label="Voce della mascotte"]').count() == 0, 'C nessuna scelta della voce nella chat')
     pg.get_by_label('Messaggio per la mascotte').fill('Come si usa l\'app?'); pg.get_by_label('Invia', exact=True).click()
     pg.wait_for_function("() => document.querySelectorAll('.masc-msg.lei').length >= 1", timeout=10000)
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     ok(pg.locator('[aria-label="Detta il messaggio"]').count() == 0, 'D senza riconoscimento vocale il microfono non c\'è')
     ok(pg.evaluate("!/dettatura non disponibile/i.test(document.getElementById('avvisi').textContent)"), 'D nessun avviso d\'errore')
     pg.keyboard.press('Escape'); pg.wait_for_selector('.masc-chat', state='detached', timeout=5000)
-    pg.locator('body > .masc-tasto').dispatch_event('contextmenu'); pg.wait_for_selector('.lungo-menu button')
+    wind(pg).dispatch_event('contextmenu'); pg.wait_for_selector('.lungo-menu button')
     voci = pg.evaluate("[...document.querySelectorAll('.lungo-menu button')].map(b => b.textContent.trim())")
     ok(not any(v in ('Parla', 'Detta') for v in voci) and 2 <= len(voci) <= 6, 'D tenuto premuto senza «Detta» né «Parla» (%s)' % voci)
     pg.keyboard.press('Escape')
@@ -72,7 +72,7 @@ with sync_playwright() as p:
     pg.evaluate("vai('oggi')"); pg.wait_for_function("() => UI.scheda === 'oggi'")
     # lungo() scarta i tocchi entro 500 ms dal tenuto premuto di D: si aspetta quella finestra, a menu chiuso
     pg.wait_for_function("() => !document.querySelector('.lungo-menu') && performance.now() - lungoAppena >= 500")
-    pulisci(pg); pg.locator('body > .masc-tasto').click(); pg.wait_for_selector('.masc-chat', timeout=5000)
+    pulisci(pg); wind(pg).click(); pg.wait_for_selector('.masc-chat', timeout=5000)
     campo = pg.get_by_label('Messaggio per la mascotte'); ant = pg.locator('.masc-anteprima')
     ok(ant.count() == 1 and ant.get_attribute('aria-live') == 'polite', 'G anteprima sotto il campo della chat, letta dai lettori di schermo')
     campo.fill(''); campo.press_sequentially('ricordami di comprare il latte')
@@ -121,9 +121,9 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto(ruolo_url(base2 + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     ok(pg.evaluate("() => IN_ARTEFATTO"), 'E build dell\'artefatto')
-    pulisci(pg); pg.wait_for_selector('body > .masc-tasto', timeout=10000)
+    pulisci(pg); wind(pg)
     pg.wait_for_function("() => __d.chiesta")   # use('dictation') risponde dopo l'avvio (contratto: mai nel primo giro dello script)
-    pg.locator('body > .masc-tasto').click(); pg.wait_for_selector('.masc-chat', timeout=5000)
+    wind(pg).click(); pg.wait_for_selector('.masc-chat', timeout=5000)
     mic = pg.locator('[aria-label="Detta il messaggio"]')
     ok(mic.count() == 1, 'E con la dettatura di Claude il microfono c\'è')
     pg.get_by_label('Messaggio per la mascotte').fill('Ciao')

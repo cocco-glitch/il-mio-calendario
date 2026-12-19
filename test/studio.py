@@ -92,23 +92,6 @@ with sync_playwright() as p:
     # copertura
     ok(pg.evaluate("Studio.pkPiano().copertura.length") == 124, '124 argomenti del syllabus')
     pg.click('.tabbar >> text=Studio'); pg.click('.studio-altro'); pg.click('.tendina-menu button >> text=Syllabus'); pg.wait_for_selector('.etichetta.stato-n'); pg.screenshot(path='test/26-syllabus.png')
-    # tabelle
-    pg.click('.studio-altro'); pg.click('.tendina-menu button >> text=Tabelle'); pg.click('text=+ Nuova tabella'); pg.fill('.foglio .titolo-grande', 'Errori ricorrenti'); pg.locator('.foglio select').select_option('vuota'); pg.click('.foglio-testa >> text=Crea')
-    pg.wait_for_selector('table.tab'); pg.locator('table.tab textarea').first.fill('Osmolarità'); pg.locator('table.tab textarea').first.dispatch_event('change')
-    pg.locator('table.tab input[type=date]').first.fill('2026-11-12'); pg.locator('table.tab input[type=date]').first.dispatch_event('change')
-    pg.click('text=+ Aggiungi riga'); pg.wait_for_timeout(200)
-    t = pg.evaluate("Stato.tutti('tabella')[0]")
-    ok(t['nome'] == 'Errori ricorrenti' and len(t['colonne']) == 3 and len(t['righe']) == 2, 'tabella creata con 3 colonne e 2 righe (D13: niente modello «Studio» a materie fisse)')
-    ok(pg.evaluate("righeDelGiorno(daYmd('2026-11-12')).length") == 1, 'riga con data collegata al giorno')
-    csv = pg.evaluate("csvRighe('a;b\\n\"x;1\";2\\n')")
-    ok(csv == [['a', 'b'], ['x;1', '2']], 'CSV con ; e virgolette: %s' % csv)
-    pg.evaluate("(async () => { const t = Stato.tutti('tabella')[0]; importaRighe(t, csvRighe(await Drive.esportaCsv('S1'))); Stato.salva(t); })()"); pg.wait_for_timeout(300)
-    ok(pg.evaluate("Stato.tutti('tabella')[0].righe.length") == 4 and pg.evaluate("righeDelGiorno(daYmd('2026-11-13')).length") == 1, 'import da Google Sheet (CSV) con date italiane')
-    pg.screenshot(path='test/27-tabella.png', full_page=True)
-    # collegare un Google Sheet dal selettore interno (senza Picker / chiave API)
-    pg.evaluate("void collegaSheet(Stato.tutti('tabella')[0], false)"); pg.wait_for_selector('.lista-file .voce-lista'); pg.screenshot(path='test/28-scegli-sheet.png')
-    pg.click('.lista-file .voce-lista'); pg.click('.foglio-testa >> text=Aggiungi'); pg.click('.dialogo >> text=No, solo collegamento')   # 27/11: selezione multipla (tocchi i fogli, poi «Aggiungi»); pg.wait_for_timeout(300)
-    ok(pg.evaluate("Stato.tutti('tabella')[0].sheet && Stato.tutti('tabella')[0].sheet.id") == 'S1', 'Google Sheet collegato senza chiave API')
     # cache PDF: la seconda apertura non riscarica
     r = pg.evaluate("""(async () => { let n = 0; const f = window.fetch; window.fetch = (u, o) => { if (String(u).includes('PDFX') && String(u).includes('alt=media')) n++;   /* U-051: la versione (modifiedTime) è una chiamata a parte, non un download */ return f(u, o); };
       const a = await PdfCache.prendi('PDFX'); const b = await PdfCache.prendi('PDFX'); return [n, a.length === b.length && a.length > 0, await PdfCache.presente('PDFX')]; })()""")

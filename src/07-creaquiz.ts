@@ -272,7 +272,6 @@ const CreaQuiz = (() => {
       } catch (e) { stato.textContent = e instanceof Error ? e.message : 'PDF illeggibile.'; return false; }
       finally { occupato = false; }
     };
-    const drive = (id: string, nome: string) => estrai(nome, () => Drive.scaricaBlob(id), e => testoAlPosto(id, nome, e));
     const tanti = async (fs: { n: string; b: () => Promise<Blob> }[]) => { let ok = 0; for (const f of fs) if (await estrai(f.n, f.b)) ok++; if (fs.length > 1) stato.textContent = 'PDF letti: ' + ok + ' di ' + fs.length + (ok < fs.length ? ' (gli altri: pagine fuori dal file o illeggibili)' : ''); };
     const daLibro = async () => {
       await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
@@ -281,117 +280,20 @@ const CreaQuiz = (() => {
       const p = r.pagine;
       intervalli.value = r.da + (r.max > 1 ? '-' + (r.da + r.max - 1) : ''); await estrai(r.f.name.replace(/txt$/, 'pdf'), async () => p ? Promise.reject(r) : r.f, p && (async () => p));
     };
-    const el = h('fieldset', null, h('legend', null, 'Estratti PDF'), h('label', null, 'Pagine PDF da leggere (per i PDF del Drive; «tutte» = l’intero file)', intervalli),
+    const el = h('fieldset', null, h('legend', null, 'Estratti PDF'), h('label', null, 'Pagine PDF da leggere («tutte» = l’intero file)', intervalli),
       h('button.chip', { type: 'button', onclick: () => void daLibro() }, '📚 Pagine da un libro o dal dispositivo'), file, stato, stima);
-    return { el, drive, occupato: () => occupato };
+    return { el, occupato: () => occupato };
   }
 
-  async function nuovo(pre: Partial<RichiestaQuiz> = {}): Promise<void> {
-
-    const arg = h('input.campo', { type: 'text', value: pre.argomento || '', placeholder: 'Argomento preciso (es. «leve del corpo umano e guadagno meccanico»)' }) as HTMLInputElement;
-    // v0.58.6 (U4): niente più «Studio» d'ufficio: elenco vuoto → si scrive il nome, che crea la materia (riappare la volta dopo)
-    // U-035 M (R10): la sorgente unica (prima Chimica, Biologia, Fisica fisse per il proprietario); senza contesto «Scegli la materia…».
-    // Il quiz salva il nome, come prima (PianiAI.materiaDiSk lo riporta al codice).
-    const mat = campoMateria(materieScelta(pre.materia).map(([, n]) => [n, n] as [string, string]), pre.materia || '', nome => { materiaPerNome(nome); return nome.trim(); }, true);
-    if (pre.materia && !mat.value) mat.value = pre.materia;
-    let cosa = pre.cosa || 'misto';
-    const cose: [string, string][] = [['misto', 'Misto (come le schede)'], ['teoria', 'Teoria e definizioni'], ['problemi', 'Problemi con calcoli'], ['trabocchetti', 'Trabocchetti']];
-    const chips = h('div.chips', null, ...cose.map(([k, t]) => h('button.chip' + (k === cosa ? '.attivo' : ''), { type: 'button', onclick: (e: Event) => { cosa = k; chips.querySelectorAll('.chip').forEach(c => c.classList.remove('attivo')); (e.target as HTMLElement).classList.add('attivo'); } }, t)));
-    const extra = h('input.campo', { type: 'text', value: pre.extra || '', placeholder: 'Parole chiave in più (sinonimi, capitolo, libro, docente, «slide UD2»)' }) as HTMLInputElement;
-    const quantita = (n: number) => h('input.campo', { type: 'number', min: 0, max: 200, value: n }) as HTMLInputElement;
-    const multiple = quantita(pre.nMcq ?? 12), completamenti = quantita(pre.nFill ?? 6);
-    const piano = h('textarea.campo', { rows: 3, placeholder: 'Una scheda per riga: microstep | prioritaria o raffinamento | applicazione attesa' }) as HTMLTextAreaElement;
-    const preset = selettore([['libero', 'Quantità libere'], ['claude', 'Modello Claude per step']], 'libero');
-    const campiPiano = h('label', null, 'Schede in ordine di progressione. Le quantità sotto valgono per ogni scheda.', piano);
-    campiPiano.hidden = true;
-    preset.onchange = () => { campiPiano.hidden = preset.value !== 'claude'; if (!campiPiano.hidden) { multiple.value = '12'; completamenti.value = '6'; } };
-    const minuti = h('input.campo', { type:'number', min:1, max:480, value: pre.minuti || 20 }) as HTMLInputElement;
-    const riferimento = selettore([['','Nessuno'], ...tutti().filter(r => r.domande.length).map(r => [r.id, r.titolo] as [string,string])], '');
-    const categoria = CategoriaQuiz.selettore();   // fusione F4: prioritarie, raffinamento o entrambe (preferenza unica)
-    const difficolta = selettore([['', 'Adatta al materiale'], ['base', 'Base'], ['intermedia', 'Intermedia'], ['avanzata', 'Avanzata']], '');
-    // 04/12 (intervento 1): i libri vengono dalla Biblioteca (un solo archivio): si apre il quiz dal libro, con indice e pagine
-    const libri = libriScelta({ materia: pre.materia });   // U-052 (R10): l'unica sorgente dei libri
-    // 04/12 (Q1): un solo selettore «Fonte» al posto di tre (appunto, file del corso, domande di un quiz): ognuna aggiunge al testo
-    const gruppo = (eti: string, pre: string, v: [string, string][]) => v.length ? h('optgroup', { label: eti }, ...v.map(([id, t]) => h('option', { value: pre + id }, t))) : null;
-    const fonte = h('select.campo', { 'aria-label': 'Fonte', onchange: async () => {
-      const [k, id] = [fonte.value.slice(0, 2), fonte.value.slice(2)]; fonte.value = '';
-      if (k === 'q:') { const q = ArchivioQuiz.quiz(id); if (q) testo.value = [testo.value, '[[' + q.titolo + ']]', ...q.domande.map(d =>
-        [d.q, d.o?.[0] || d.show || d.a?.join(' / '), Array.isArray(d.e) ? d.e.join(' ') : d.e].filter(Boolean).join('\n'))].filter(Boolean).join('\n\n'); }
-      if (k === 'a:') { const a = Stato.prendi<Appunto>(id); if (a) { testo.value = [testo.value, '[[' + a.titolo + ']]\n' + a.testo].filter(Boolean).join('\n\n'); if (!arg.value) arg.value = a.titolo; } }
-      if (k === 'b:') { const l = Stato.prendi<LibroRec>(id); if (l) { fs.chiudi(); await caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined'); QuizPiano.daLibro(l, arg.value.trim()); } }
-      // blocco 3 (14/12): una mappa concettuale come fonte, col suo testo (elenco con legami e pagine): il motore usa solo le FONTI
-      if (k === 'm:') { const m = Stato.prendi<MappaRec>(id); if (m) { await conMappe(); testo.value = [testo.value, '[[' + m.titolo + ']]\n' + MappaModello.testo(m)].filter(Boolean).join('\n\n'); if (!arg.value) arg.value = m.titolo; stimaCosto(); } }
-    } }, h('option', { value: '' }, 'Testo qui sotto (incolla o scrivi)'),
-      gruppo('Appunti', 'a:', Appunti.tutti().map(a => [a.id, a.titolo] as [string, string])),
-      gruppo('Libri della Biblioteca (indice e pagine)', 'b:', libri.map(l => [l.id, l.nome] as [string, string])),
-      gruppo('Mappe', 'm:', Stato.tutti<MappaRec>('mappa').filter(m => !m.deleted && m.nodi.length > 1).map(m => [m.id, m.titolo + (m.revisione ? ' · revisionata ' + m.revisione.voto + '/30' : ' · non revisionata')] as [string, string])),   // blocco 4, intervento 7
-      gruppo('Domande di un quiz', 'q:', tutti().filter(q => q.domande.length).map(q => [q.id, q.titolo] as [string, string]))) as HTMLSelectElement;
-    // «Quante domande»: 2/3 risposte multiple e 1/3 completamenti; le due quantità si regolano a parte in «Avanzate»
-    const quante = h('input.campo', { type: 'number', min: 1, max: 200, value: (pre.nMcq ?? 12) + (pre.nFill ?? 6), 'aria-label': 'Quante domande', oninput: () => {
-      const n = Math.max(0, Math.min(200, quante.valueAsNumber || 0)); multiple.value = String(Math.round(n * 2 / 3)); completamenti.value = String(n - Math.round(n * 2 / 3)); stimaCosto(); } }) as HTMLInputElement;
-    const testo = h('textarea.campo', { rows: 5, value: pre.testoIncollato || '', oninput: () => stimaCosto() }) as HTMLTextAreaElement;
-    // A4b (04/12): stima prima di creare. Lotti da 6 (+1/3 per rimpiazzare le scartate) × 3 richieste (scrittura, revisione, correzioni),
-    // ciascuna con una finestra delle fonti (07/12: al massimo FONTE_LOTTO caratteri per lotto, non più tutto il testo) + ~1500 token di istruzioni.
-    // Token = caratteri / 3,5 come il router. È un tetto, non una misura.
-    const costo = h('p.piccolo.tenue', { 'data-stima-ai': '' });
-    const stimaCosto = () => { const n = Math.max(0, quante.valueAsNumber || 0), lotti = Math.ceil(n / LOTTO_DOMANDE), giri = lotti + Math.ceil(lotti / 3), richieste = giri * 3;
-      const tok = richieste * (Math.ceil(Math.min(testo.value.trim().length || FONTE_LOTTO, FONTE_LOTTO) / 3.5) + 1500);
-      costo.textContent = n ? 'Stima: fino a ' + richieste + ' richieste AI · circa ' + (tok >= 1000 ? Math.round(tok / 1000) + ' mila' : tok) + ' token' : ''; };
-    stimaCosto();
-    const lettore = paginePdf(testo), vedi = () => { const d = lettore.el.closest('details'); if (d) d.open = true; };   // stato della lettura PDF
-    const box = h('div.cq-fonti'), stato = h('div.tenue.piccolo');
-    let fonti: (Trovato & { usa: boolean })[] = [];
-    const cercaFonti = async () => {
-      if (arg.value.trim().length < 4) { avviso('Scrivi l\'argomento.'); return; }
-      svuota(box); stato.textContent = 'Cerco le fonti in tutto il tuo Drive…';
-      try { fonti = (await Trova.fonti(arg.value + ' ' + mat.value, extra.value.split(/[,;]/).map(x => x.trim()).filter(Boolean), 10)).map((f, i) => ({ ...f, usa: i < 3 })); }
-      catch (e) { stato.textContent = Drive.leggibile(e); return; }
-      stato.textContent = fonti.length ? 'Fonti trovate (le prime 3 sono già scelte; tocca per cambiare):' : 'Nessuna fonte trovata: prova con altre parole chiave (sinonimi, nome del capitolo o del libro).';
-      box.append(...fonti.map(f => h('label.cq-fonte', null, h('input', { type: 'checkbox', checked: f.usa, onchange: (e: Event) => f.usa = (e.target as HTMLInputElement).checked }),
-        h('span', null, h('b', null, f.name), h('span.tenue.piccolo', null, ' · ' + (f.cartella ? '«' + f.cartella + '» · ' : '') + f.perche.slice(0, 3).join(', '))), f.mimeType === 'application/pdf' ? h('button.chip', { type: 'button', onclick: async (e: Event) => { e.preventDefault(); const input = (e.currentTarget as HTMLElement).closest('label')?.querySelector('input'); vedi(); if (await lettore.drive(f.id, f.name)) { f.usa = false; if (input) input.checked = false; } } }, 'Estrai pagine') : null)));
-    };
-    const fs = foglio({ titolo: '✨ Crea un quiz', etichettaSalva: 'Crea', corpo: h('div.modulo', null,
-      // 04/12 (Q1): in vista argomento, materia, fonte, quante domande; il resto in «Avanzate», chiuso, senza togliere nulla
-      h('label', null, 'Argomento', arg), h('label', null, 'Materia', mat.el), h('label', null, 'Fonte', fonte),
-      h('label', null, 'Testo o appunti da usare come fonte', testo), h('label', null, 'Quante domande', quante), costo,
-      h('button.btn.neutro', { type: 'button', onclick: cercaFonti }, '🔎 Cerca le fonti nel Drive'), stato, box,
-      h('button.chip', { onclick: () => { fs.chiudi(); leggero({ titolo: arg.value, materia: mat.value, testo: testo.value, pianoId: pre.pianoId, voceId: pre.voceId }); } }, 'Scrivi o importa domande'),
-      h('details.cq-avanzate', null, h('summary', null, 'Avanzate (facoltative)'),
-        h('div', null, h('div.piccolo', null, 'Cosa vuoi'), chips), h('label', null, 'Aiuta la ricerca (facoltativo)', extra),
-        h('div.tenue.piccolo', null, '💡 Più l\'argomento è preciso, migliori sono le fonti e le domande: nomina il capitolo o la lezione, aggiungi sinonimi e il nome del libro o del docente.'),
-        h('label', null, 'Risposte multiple', multiple), h('label', null, 'Completamenti', completamenti), h('label', null, 'Tipo di domande', categoria), h('label', null, 'Difficoltà', difficolta),
-        h('label', null, 'Durata indicativa della sessione (minuti)', minuti), h('label', null, 'Quiz di riferimento per lo stile', riferimento),
-        h('label', null, 'Modello dello step', preset), campiPiano, lettore.el)),
-      salva: () => {
-        const scelte: Trovato[] = fonti.filter(f => f.usa);
-        if (scelte.some(f => f.mimeType === 'application/pdf')) { avviso('Estrai prima le pagine dei PDF selezionati.'); return false; }
-        if (!arg.value.trim()) { avviso('Scrivi l’argomento del quiz.'); return false; }
-        if (!mat.value) { avviso('Scegli la materia del quiz (o scrivine una nuova).'); return false; }   // U-035 M: mai «Studio» d'ufficio
-        if (!scelte.length && !testo.value.trim()) { avviso('Incolla un testo o scegli una fonte da Drive.'); return false; }
-        if (testo.value.trim().length > TESTO_MAX) { avviso('Riduci il testo a ' + TESTO_MAX.toLocaleString('it-IT') + ' caratteri.'); return false; }   // 07/12: lo leggono i lotti a finestre, con qualsiasi chiave
-        if (lettore.occupato()) { avviso('Attendi la lettura del PDF.'); return false; }
-        if (!IA.unaChiave || Dominio.senzaAI()) { avviso('Per generare configura un provider AI, oppure scegli Scrivi o importa domande.'); return false; }
-        const nM = multiple.valueAsNumber, nF = completamenti.valueAsNumber;
-        if (![nM,nF].every(n => Number.isInteger(n) && n >= 0) || nM+nF < 1 || nM+nF > 200) { avviso('Scegli da 1 a 200 domande totali.'); return false; }
-        if (!Number.isInteger(minuti.valueAsNumber) || minuti.valueAsNumber < 1 || minuti.valueAsNumber > 480) { avviso('Scegli da 1 a 480 minuti.'); return false; }
-        let pianoSchede: SchedaQuiz[] | undefined;
-        if (preset.value === 'claude') {
-          const righe = piano.value.trim().split(/\r?\n/).map(r => r.split('|').map(s => s.trim()));
-          if (righe.some(r => r.length !== 3 || !r[0] || !/^(prioritaria|raffinamento)$/i.test(r[1]) || !r[2])) { avviso('Indica microstep, prioritaria o raffinamento e copertura per ogni scheda.'); return false; }
-          if (righe.length * (nM + nF) > 200) { avviso('Il piano supera 200 domande. Riduci quantità o schede.'); return false; }
-          pianoSchede = righe.map(([micro, priorita, copertura]) => ({ micro, priorita, copertura, multiple: nM, completamenti: nF }));
-        }
-        const parti = () => {
-        const modello = ArchivioQuiz.quiz(riferimento.value);
-        const stile = modello?.domande.slice(0, 2).map(d => JSON.stringify({ q:d.q, lv:d.lv, opzioni:d.o, spiegazione:d.e })).join('\n');
-        avvia({ minuti: minuti.valueAsNumber, pianoId: pre.pianoId, voceId: pre.voceId, argomento: arg.value.trim(), materia: mat.value, cosa: ({ misto: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', teoria: 'soprattutto teoria e definizioni (Sbarramento), qualche applicativa', problemi: 'soprattutto problemi con calcoli (Problema), con passaggi numerici completi', trabocchetti: 'soprattutto trabocchetti sugli errori tipici' } as any)[cosa], extra: [extra.value.trim(), stile && 'Esempi solo di stile, verifica il contenuto sulle fonti: ' + stile.slice(0, 3000), difficolta.value && 'Difficoltà ' + difficolta.value].filter(Boolean).join(' · '), testoIncollato: testo.value.trim(), categoria: CategoriaQuiz.valida(categoria.value), fonti: scelte, pianoSchede, nMcq: nM * (pianoSchede?.length || 1), nFill: nF * (pianoSchede?.length || 1) });
-        };
-        // D5.8: dialogo dell'app al posto di confirm; il foglio resta aperto finché non confermi
-        if (pianoSchede) { const n = pianoSchede.length; void chiedi('Confermi ' + n + ' schede e ' + n * (nM + nF) + ' domande?', [{ testo: 'Genera', valore: 's' }], piano.value).then(r => { if (r) { fs.chiudi(); parti(); } }); return false; }
-        parti();
-      } });
-    void fs;
-
+  /** 18/12 (Fase 1, 145.4, scelta dell'utente): il modulo libero «✨ Crea un quiz» non c'è più. Da un testo già pronto (mappa,
+   *  pagine del lettore, più di 15 domande da «Scrivi o importa») il quiz parte diretto, con la stessa richiesta che il modulo
+   *  mandava di predefinito: «Misto», 2/3 risposte multiple e 1/3 completamenti, 20 minuti. La materia è quella del contesto. */
+  function quizDaTesto(pre: { argomento: string; testoIncollato: string; materia?: string; nMcq?: number; nFill?: number; pianoId?: string; voceId?: string }): void {
+    const testo = pre.testoIncollato.trim();
+    if (!IA.unaChiave || Dominio.senzaAI()) { avviso('Per generare configura un provider AI, oppure usa «Scrivi o importa domande».'); return; }
+    if (!testo) { avviso('Non c\u2019è testo da cui fare il quiz.'); return; }
+    void avvia({ argomento: pre.argomento.trim() || 'Quiz', materia: pre.materia || '', cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: '',
+      testoIncollato: testo.slice(0, TESTO_MAX), fonti: [], nMcq: pre.nMcq ?? 12, nFill: pre.nFill ?? 6, minuti: 20, pianoId: pre.pianoId, voceId: pre.voceId });
   }
   const lavori = new Set<string>();
   /** All'apertura dell'app riprende da solo i quiz la cui generazione era in coda (non quelli fermati da un errore). */
@@ -565,7 +467,7 @@ const CreaQuiz = (() => {
       const prompt = Neuro.promptGemini({ argomento: arg, materia: materia.value || undefined, archetipo: Dominio.archetipoMateria(codMat()), n, testo: testo.value.trim() || undefined, stepId: step.value.trim() || undefined });
       svuota(breaker);
       if (Neuro.serveBreaker(n) && !Dominio.senzaAI() && IA.unaChiave) {
-        nuovo({ argomento: arg, materia: materia.value, testoIncollato: testo.value.trim(), nMcq: n, nFill: 0 });
+        quizDaTesto({ argomento: arg, materia: materia.value, testoIncollato: testo.value.trim(), nMcq: n, nFill: 0, pianoId: pre.pianoId, voceId: pre.voceId });
         return;
       }
       if (Dominio.senzaAI() || !IA.unaChiave) {
@@ -662,5 +564,5 @@ const CreaQuiz = (() => {
     if (t) { qp(() => QuizPiano.perArgomento(t, materia)); return; }
     void chiedi('Su che argomento?', [{ testo: 'Avanti', valore: '' }], 'Es. «Membrane cellulari» o il titolo di un capitolo.', '').then(x => { if (x && x.trim()) perArgomento(x.trim(), materia); });
   }
-  return { tentativo: avviaTentativo, sessioniDalPiano, sessione: apriSessioneDalPiano, dalPiano, perLibro, perArgomento, nuovo, avvia, elenco, apri, tutti, crea, lotto, riprendiInterrotte, proseguiPiani, interni: { n2, parole, LV, limiteTesto, leggi, fontiDi, MAX_TENTATIVI }, leggero };
+  return { tentativo: avviaTentativo, sessioniDalPiano, sessione: apriSessioneDalPiano, dalPiano, perLibro, perArgomento, daTesto: quizDaTesto, avvia, elenco, apri, tutti, crea, lotto, riprendiInterrotte, proseguiPiani, interni: { n2, parole, LV, limiteTesto, leggi, fontiDi, MAX_TENTATIVI }, leggero };
 })();

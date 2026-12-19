@@ -32,7 +32,6 @@ function vistaErrori(): HTMLElement {
   const soglia = h('button.btn-testo', { type: 'button', onclick: () => { UI.altroSez = 'studio'; vai('altro'); } }, sogliaErrori() + '% · Cambia');
   return h('div.vista-errori', null,   // v0.57 (BP6 · INP): le card fuori schermo non vengono impaginate (content-visibility)
     sezioneDomande(),
-    Regole.sezioneTipici(),
     AIGen.sezione(),
     h('section.card', null, h('div.tenue.piccolo', null, 'Qui ci sono le schede sotto la soglia o segnate «da rifare». Rifalle e inserisci il nuovo punteggio: escono da sole.'),
       riga('Soglia «da rifare»', soglia)),

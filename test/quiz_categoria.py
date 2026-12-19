@@ -76,15 +76,12 @@ with sync_playwright() as p:
     ok(d['a'] == 'R' and d['b'] == 'P' and d['c'] is None and d['e'] == 'R', 'import da Drive: raffinamento → R, prioritaria → P, assente → nessuna (%s)' % d)
     ok(d['sp'] in ('raffinamento', 'n/d'), 'coda dei piani: senza scelta usa la preferenza ricordata (%s)' % d['sp'])
 
-    # 4. Crea quiz: selettore nelle Avanzate, ricordato
-    pg.evaluate("() => { const i = imp(); i.quizCategoria = 'entrambi'; Stato.salva(i); CreaQuiz.nuovo(); }")
-    sel = pg.locator('select[aria-label="Tipo di domande da generare"]')
-    sel.wait_for(state='attached')
-    ok(sel.count() == 1 and pg.evaluate("() => !!document.querySelector('select[aria-label=\"Tipo di domande da generare\"]').closest('details.cq-avanzate')"), 'Crea quiz: «Tipo di domande» sta nelle Avanzate (⭐ tendina)')
-    pg.locator('details.cq-avanzate summary').click()
+    # 4. selettore «Tipo di domande», ricordato (18/12: il modulo «Crea un quiz» è tolto; il selettore resta nella coda dei piani)
+    pg.evaluate("() => { const i = imp(); i.quizCategoria = 'entrambi'; Stato.salva(i); const s = CategoriaQuiz.selettore(); s.id = 'sel-prova'; document.body.append(s); }")
+    sel = pg.locator('#sel-prova')
     sel.select_option('essenziali')
     ok(pg.evaluate("() => imp().quizCategoria") == 'essenziali', 'la scelta resta come preferenza unica (imp().quizCategoria)')
-    pg.keyboard.press('Escape')
+    pg.evaluate("() => document.getElementById('sel-prova').remove()")
 
     # 5. avvio di un quiz con entrambe le categorie: filtro e etichette
     pg.evaluate("""async () => { await ArchivioQuiz.pronto();

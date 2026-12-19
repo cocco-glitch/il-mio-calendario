@@ -10,7 +10,7 @@ l'AI solo con la chiave Claude; riserva locale dopo 5 s. Chromium 360 px, nessun
 Frasi di ambiti diversi (anatomia, statistica, storia, chimica, vita quotidiana): il confronto è fra campi, non fra parole."""
 import json, os, subprocess, time
 from playwright.sync_api import sync_playwright
-from comune import servi, MASCOTTE_SPENTA
+from comune import servi, MASCOTTE_SPENTA, wind
 
 RAD = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)   # dist-artefatto/ fatta qui, come ponte_dati: in CI i gruppi non garantiscono l'ordine
@@ -174,9 +174,9 @@ with sync_playwright() as p:
     pg.wait_for_function("t => Stato.tutti('task').some(x => x.titolo.includes(t))", arg='PA10', timeout=5000)
 
     # 11. Wind: stessa lettura di Claude, conferma nel messaggio
-    pg.evaluate("localStorage.setItem('imc-mascotte', '1')"); pg.reload(); pg.wait_for_selector('body > .masc-tasto', timeout=10000)
+    pg.evaluate("localStorage.setItem('imc-mascotte', '1')"); pg.reload(); wind(pg)
     pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
-    pg.locator('body > .masc-tasto').click(); pg.wait_for_selector('.masc-chat', timeout=5000)
+    wind(pg).click(); pg.wait_for_selector('.masc-chat', timeout=5000)
     n0 = len(viste)
     stato['j'] = {'azioni': [{'tipo': 'promemoria', 'titolo': 'Portare il camice in laboratorio PA11', 'data': DOMANI, 'ora': '08:00'}]}
     pg.get_by_label('Messaggio per la mascotte').fill('ricordami domani alle 8 che devo portare il camice in laboratorio PA11'); pg.keyboard.press('Enter')

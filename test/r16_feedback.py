@@ -224,13 +224,7 @@ with sync_playwright() as p:
     ok(italiano(t, 'guasto momentaneo'), 'selettore Drive: ricerca con Drive 500 → «guasto momentaneo» (%s)' % t)
     pulisci()
 
-    # 07-creaquiz: fonti cercate con Drive guasto e file sparito durante la lettura
-    pg.evaluate("() => { __finto(Drive, 'pronto', true); __finto(Trova, 'fonti', () => Promise.reject(new Error('Drive 503: backendError'))); CreaQuiz.nuovo({ argomento: 'leve del corpo umano' }); }")
-    clic(pg.locator('button', has_text='Cerca le fonti nel Drive'))
-    attendi("() => /guasto|Drive 503/.test(document.body.textContent)")
-    t = pg.evaluate("() => (Array.from(document.querySelectorAll('.visore *, .foglio *')).find(x => x.children.length === 0 && /guasto|Drive 503/.test(x.textContent)) || {}).textContent || ''")
-    ok(italiano(t, 'guasto momentaneo'), 'crea quiz: cerca le fonti con Drive 503 → «guasto momentaneo» (%s)' % t)
-    pulisci()
+    # 07-creaquiz: file sparito durante la lettura (18/12: «Cerca le fonti nel Drive» tolta col modulo «Crea un quiz»)
     passi = pg.evaluate("""async () => { __finto(Drive, 'scaricaTesto', () => Promise.reject(new Error('Drive 404: {"reason":"notFound"}'))); const p = [];
       await CreaQuiz.interni.leggi({ id: 'f1', name: 'Dispensa leve', mimeType: 'text/plain', modifiedTime: '', punti: 0, perche: [] }, ['leve'], 2000, t => p.push(t)); return p.join(' | '); }""")
     ok(italiano(passi, 'File non trovato su Drive'), 'crea quiz: fonte sparita da Drive → «File non trovato su Drive» (%s)' % passi)
@@ -241,23 +235,6 @@ with sync_playwright() as p:
     STATO = "() => (Array.from(document.querySelectorAll('.foglio [role=status]')).find(x => /guasto|Drive/.test(x.textContent)) || {}).textContent || ''"
     attendi(STATO, None, 10000); t = pg.evaluate(STATO)
     ok(italiano(t, 'guasto momentaneo'), 'quiz pronti su Drive: elenco con Drive 502 → «guasto momentaneo» (%s)' % t)
-    pulisci()
-
-    # 07-tabelle: righe dal Google Sheet e file nella cella link con Drive guasto
-    pg.evaluate("() => caricaChunk('tabelle.js', () => typeof vistaTabelleUI !== 'undefined')")   # 09/12: l'editor delle tabelle è nel chunk tabelle.js
-    pg.evaluate("""() => { __finto(Drive, 'pronto', true); __finto(Drive, 'esportaCsv', () => Promise.reject(new Error('Drive 429: rateLimitExceeded')));
-      __finto(window, 'scegliFileDrive', () => Promise.reject(new TypeError('Failed to fetch')));
-      const t = { id: 'r16-tab', type: 'tabella', updatedAt: 0, nome: 'Fonti', colonne: [{ id: 'c1', nome: 'File', tipo: 'link' }], righe: [{ id: 'r1', c: {} }], sheet: { id: 'S1', nome: 'Foglio', url: '' } };
-      Stato.salva(t, true); const v = h('div.visore'); v.appendChild(vistaTabella(Stato.prendi('r16-tab'))); document.body.appendChild(v); }""")
-    clic(pg.locator('.visore button[aria-label="Altre azioni"]'))
-    clic(pg.locator('dialog .dialogo button', has_text='Importa righe dal Google Sheet'))
-    a = avviso_con('Righe non importate')
-    ok(italiano(a, 'Troppe richieste a Google'), 'tabelle: righe dal Google Sheet con 429 → «Troppe richieste a Google» (%s)' % a)
-    clic(pg.locator('.visore .cella-link button'))
-    clic(pg.locator('dialog .dialogo button', has_text='Scegli file dal Drive'))
-    attendi("() => Array.from(document.querySelectorAll('#avvisi .avviso')).some(a => /Connessione|Failed/.test(a.textContent))")
-    a = next((x for x in pg.evaluate(AVVISI) if 'Connessione' in x or 'Failed' in x), '')
-    ok(italiano(a, 'Connessione assente'), 'tabelle: file nella cella senza rete → «Connessione assente» (%s)' % a)
     pulisci()
 
     # 07-studio: «Scarica i PDF del libro» con Drive guasto

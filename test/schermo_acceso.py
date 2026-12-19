@@ -46,14 +46,6 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
 
-    print('— Simulazione a tempo', flush=True)
-    pg.evaluate("""(q) => { Drive.scaricaTesto = async () => q; Object.defineProperty(Drive, 'pronto', { get: () => true }); void avviaSimulazione('f1', 'Simulazione mista 1', 50); }""", QUIZ)
-    pg.wait_for_selector('.visore iframe')
-    ok(condizione(pg, 'SVEGLIA.attive === 1'), 'simulazione: schermo acceso all\'avvio')
-    giro_sottofondo(pg, 'simulazione')
-    pg.click('.visore-testa button:has-text("Chiudi")'); pg.wait_for_selector('.visore', state='detached')
-    ok(condizione(pg, 'SVEGLIA.attive === 0'), 'simulazione: chiuso il visore, schermo rilasciato')
-
     print('— Registrazione della lezione', flush=True)
     pg.evaluate("() => caricaChunk('lezioni-audio.js', () => typeof Lezioni !== 'undefined').then(() => { Spiega.pronta = async () => true; lezioneAudio({ titolo: 'Cellula', step: '', testo: '' }, () => {}); })")
     pg.get_by_role('button', name='Registra ora').click(); pg.wait_for_selector('.audio-pillola')

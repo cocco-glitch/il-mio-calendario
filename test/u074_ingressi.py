@@ -1,7 +1,6 @@
 """U-074 (R8, passo S): ingressi duplicati per generare quiz.
 1. Foglio Quiz di un argomento senza libri con l'indice: con un libro «Automatica» porta alle pagine da scegliere, non al modulo
-   completo; senza libri apre il modulo completo (testo, appunto o Drive, legato al piano) e lo dice nel sottotitolo
-   (11/12: prima portava ad «Aggiungi PDF», doppione della voce subito sotto, e il quiz da appunto legato al piano non era più raggiungibile).
+   completo; senza libri (18/12, Fase 1 · 145.4: il modulo completo è stato tolto) «Automatica» non compare e resta «Aggiungi PDF».
 2. «I miei quiz» › «＋ Crea un quiz» apre lo stesso «Crea» di sempre, non il vecchio modulo.
 3. Modulo leggero senza AI: il prompt è per qualsiasi chatbot; con gli appunti negati il prompt va in un riquadro suo e il testo
    incollato dallo studente resta com'era (prima veniva sovrascritto).
@@ -42,14 +41,12 @@ with sync_playwright() as p:
     chiudi_tutto(pg)
     pg.evaluate("() => Stato.elimina('lib-u074')")
 
-    # 1b. Automatica senza libri: il modulo completo, detto nel sottotitolo; «Aggiungi PDF» resta una voce sua
+    # 1b. (18/12, Fase 1 · 145.4) senza libri «Automatica» non c'è più (apriva il modulo completo, tolto); «Aggiungi PDF» resta una voce sola
     pg.evaluate("() => CreaQuiz.perArgomento('Fotosintesi clorofilliana', 'Biologia')")
-    auto = pg.locator('.foglio .voce-lista', has_text='Automatica').first; auto.wait_for()
-    ok('testo, un appunto' in auto.inner_text() and pg.locator('.foglio .voce-lista', has_text='Aggiungi PDF').count() == 1,
-       '1b: senza libri «Automatica» dice testo, appunto o Drive; «Aggiungi PDF» è una voce sola (%s)' % auto.inner_text().replace('\n', ' · '))
-    auto.click()
-    pg.wait_for_function(VECCHIO)
-    ok(pg.locator('input[placeholder^="Argomento preciso"]').input_value() == 'Fotosintesi clorofilliana', '1b: il modulo completo parte con l\'argomento scelto')
+    pg.locator('.foglio .voce-lista', has_text='Aggiungi PDF').first.wait_for()
+    ok(pg.locator('.foglio .voce-lista', has_text='Automatica').count() == 0 and pg.locator('.foglio .voce-lista', has_text='Aggiungi PDF').count() == 1,
+       '1b: senza libri niente «Automatica»; «Aggiungi PDF» è una voce sola')
+    ok(not pg.evaluate(VECCHIO), '1b: nessun modulo completo')
     chiudi_tutto(pg)
 
     # 2. «I miei quiz» › «＋ Crea un quiz»
