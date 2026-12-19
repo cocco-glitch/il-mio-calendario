@@ -123,7 +123,7 @@ const Timer = (() => {
       if (t.fase === 'studio') {
         registra(t, t.durata);   // U-139: nell'avviso sotto i minuti sono interi (dopo «Riduci» la durata è frazionaria)
         try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (_) { /* niente */ }
-        avviso('⏰ Fine sessione: ' + Math.round(t.durata) + ' minuti di studio registrati. Pausa di ' + durate().pausa + ' minuti.', 12000);
+        avviso('⏰ Fine sessione: ' + Math.round(t.durata) + ' minuti di studio registrati. Pausa di ' + durate().pausa + ' minuti.', 0);   // fisso (19/12): la fine arriva anche quando non guardi lo schermo
         scrivi({ ...t, inizio: t.inizio + t.durata * 60000, durata: durate().pausa, fase: 'pausa' });
         if(t.sessioneOra)conMotoreStudio(()=>{void StudiaOra.daTimer(t.sessioneOra!,true);});
         Stato.notifica();
