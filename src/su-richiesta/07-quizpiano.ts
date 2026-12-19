@@ -183,7 +183,7 @@ const QuizPiano = (() => {
     }
     function manuale(scelto?: string): void {
       const ls = libriDi(mat); if (!ls.length) { aggiungi(); return; }
-      svuota(corpo);
+      svuota(corpo); stato.textContent = '';   // R1: come alle righe 111 e 155; dopo «Aggiungi PDF» restava «Leggo N PDF…»
       const sel = selettore(ls.map(l => [l.id, l.nome] as [string, string]), scelto || primo(ls), () => nota());
       const num = (eti: string) => h('input', { type: 'number', min: '1', inputmode: 'numeric', 'aria-label': eti }) as HTMLInputElement, da = num('Dalla pagina'), a = num('Alla pagina');
       const testoNota = h('div.tenue.piccolo'), lib = () => ls.find(l => l.id === sel.value)!;

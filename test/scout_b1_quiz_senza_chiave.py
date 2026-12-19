@@ -32,6 +32,9 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Dal dispositivo', exact=True).wait_for()
     pg.locator('.qp input[type=file]').set_input_files(PDF)
     pg.get_by_label('Dalla pagina', exact=True).wait_for(timeout=20000)
+    # R1 (scout 19/12 n. 2): il PDF si legge in meno di un secondo, ma «Leggo 1 PDF…» restava per sempre sotto la scelta delle pagine
+    st = pg.locator('.qp [role=status]').inner_text()
+    ok('Leggo' not in st, 'letto il PDF, la scritta «Leggo 1 PDF…» sparisce (%r)' % st)
     pg.get_by_label('Dalla pagina', exact=True).fill('1'); pg.get_by_label('Alla pagina', exact=True).fill('2')
     pg.get_by_role('button', name='Avanti', exact=True).click()
     pg.get_by_role('button', name='Genera il quiz', exact=True).click()

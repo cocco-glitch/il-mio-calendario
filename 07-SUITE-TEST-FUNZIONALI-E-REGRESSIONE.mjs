@@ -556,6 +556,34 @@ await t('testFattibilitaCritica: 40 unità in ~4 h, esame vicino → critico, ri
   eq(ia, 0, 'chiamate AI'); eq(r.chiamate, 0, 'chiamate dichiarate'); eq(r.tokenStimati, 0, 'token'); eq(chiamateRete - rete0, 0, 'rete');
 });
 
+// Scout B2 (19/12): settimana finale proporzionale ai giorni rimasti (30 %, tra 2 e 7), decisa alla creazione e salvata nei vincoli.
+// Caso dello scout: sabato 19/12 sera, esame lunedì 28/12, 3 h, lun–sab 15–19: con 7 giorni fissi il gradino 1 aveva 0 h e nessuna lezione.
+t('Scout B2: giorniFinaleDi = round(30 % dei giorni all’esame) tra 2 e 7 (9 → 3, 15 → 5, 23 → 7)', () => {
+  const g = n => { const d = new Date('2026-12-19T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return P.giorniFinaleDi('2026-12-19', d.toISOString().slice(0, 10)); };
+  eq([1, 5, 9, 11, 12, 15, 20, 23, 60].map(g), [2, 2, 3, 3, 4, 5, 6, 7, 7], 'giorni → settimana finale');
+  eq(P.giorniFinaleDi('2026-12-19', ''), 7, 'senza data: 7 come prima');
+});
+await t('Scout B2: esame a 9 giorni (caso dello scout) → il gradino 1 ha ore e il piano ha lezioni prima della settimana finale; senza il valore salvato resta come prima', async () => {
+  const ctx = { oggi: '2026-12-19', adesso: '21:30' }, base = V({ dataTarget: '2026-12-28' }), gf = P.giorniFinaleDi(ctx.oggi, base.dataTarget), v = { ...base, giorniFinale: gf };
+  eq(gf, 3, 'settimana finale');
+  const prima = P.scala(base, UNITA, ctx).gradini[0], dopo = P.scala(v, UNITA, ctx).gradini[0];
+  eq(prima.disponibili, 0, 'piano vecchio (giorniFinale assente = 7): gradino 1 con 0 h, come misurato dallo scout');
+  vero(dopo.disponibili > 0 && dopo.stato !== 'critico', 'gradino 1 con ore: ' + dopo.disponibili + ' h, ' + dopo.stato);
+  const r = await P.creaPiano(v, { ...ctx, unita: UNITA, pid: 'ai-b2' }), fin = P.finestraFinale(v.dataTarget, gf);
+  vero(r.piano, 'piano creato senza scegliere gradini'); eq(r.piano.vincoliAI.giorniFinale, 3, 'valore salvato nei vincoli del piano');
+  const lezioni = tutteVoci(r.piano).filter(x => / · L1 /.test(x.t) && x.data < fin.inizio);
+  vero(lezioni.length >= UNITA.length, 'lezioni prima della settimana finale: ' + lezioni.length + ' (unità ' + UNITA.length + ')');
+});
+t('Scout B2: «finale_breve» solo con la settimana finale ancora sopra 3 giorni (niente doppioni per gli esami vicini); i piani esistenti restano a 7', () => {
+  const ctx = { oggi: '2026-12-19', adesso: '21:30' }, v = V({ dataTarget: '2026-12-28' }), U = UNITA.concat(UNITA.map(u => ({ ...u, uid: u.uid + 'b', prereq: [] })));
+  vero(P.calcolaFattibilita(v, U, ctx).rimedi.some(r => r.tipo === 'finale_breve'), 'piano vecchio a 7 giorni critico: il rimedio c’è ancora');
+  vero(!P.calcolaFattibilita({ ...v, giorniFinale: 3 }, U, ctx).rimedi.some(r => r.tipo === 'finale_breve'), 'settimana finale già di 3 giorni: il rimedio non si ripete');
+  // esame dell'11/01 (i piani dell'utente): 23 giorni → 7, la stessa settimana finale di un piano senza il valore salvato
+  const ue = V({ dataTarget: '2027-01-11' });
+  eq(P.giorniFinaleDi(ctx.oggi, ue.dataTarget), 7, 'esame dell’11/01: 7 giorni');
+  eq(JSON.stringify(P.scala(ue, UNITA, ctx)), JSON.stringify(P.scala({ ...ue, giorniFinale: 7 }, UNITA, ctx)), 'assente = 7: piani esistenti identici');
+});
+
 // 156 (17/12): piano sempre generabile. Scala di 7 gradini (prima taglia, poi allunga), l'utente sceglie. Universalità: un indice
 // di biologia in italiano e uno di economia in inglese; nessuna regola dipende dai titoli.
 const IDX_BIO = ['Introduzione alla biologia', 'La chimica della vita', 'Le macromolecole', 'La cellula', 'Le membrane biologiche', 'Il metabolismo energetico',
