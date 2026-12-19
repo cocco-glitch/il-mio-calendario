@@ -38,11 +38,14 @@ function widgetStudiaOra(): HTMLElement {
   caricaMotoreStudio().then(() => setTimeout(() => {   // dopo il disegno: Oggi resta nel budget dei tempi
     if (!riassunto.isConnected) return;
     const a = StudiaOraUI.adesso(); riassunto.textContent = a.riassunto;
+    if (!a.minuti) riassunto.remove();   // 19/12: «Niente in scadenza…» non portava a nessuna azione: lo dice già «Studio libero»
     durata.textContent = a.minuti ? ' · ' + a.minuti + ' min' : ''; if (!a.minuti) btn.textContent = '▶ Studio libero';   // redesign blocco 4: su una riga a 375 px (il timer parte comunque)
   }, 0), (e: Error) => { riassunto.textContent = '⚠️ ' + e.message; });
+  // 19/12 (Oggi ≤ 719 px): «Inizia/Chiudi la giornata» sta nella riga del titolo; l'intenzione del mattino resta una riga sua
+  const rit = rigaRituali(), inTesta = rit?.classList.contains('rituale');
   return h('section.card.adesso', null,
-    h('div.adesso-testa', null, h('b', null, 'Adesso'), durata),   // esame e ritardo stanno nelle tessere del riepilogo (19/12)
-    riassunto, quizDaRiprendere(), rigaRituali(),
+    h('div.adesso-testa', null, h('b', null, 'Adesso'), durata, inTesta ? rit : null),   // esame e ritardo stanno nelle tessere del riepilogo (19/12)
+    riassunto, quizDaRiprendere(), inTesta ? null : rit,
     h('div.bottoni', null, lungo(btn, () => [
       { t: 'Scegli quanto tempo hai', ic: 'cronometro', f: () => apriStudiaOra() },
       { t: 'Ripassa le flashcard', ic: 'carte', f: () => vaiStudio('carte') },

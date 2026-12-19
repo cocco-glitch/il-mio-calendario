@@ -4,7 +4,10 @@ fine giornata) e Agenda di oggi (impegni e promemoria in un solo elenco per ora,
 piegati del pilota, la loro personalizzazione in Aspetto e il secondo campo dei promemoria. Restano da D4: interruttore «Nuovo
 aspetto» (non cambia più Oggi), ritorno con il tasto Indietro, righello sotto le tessere.
 Cricchetti della misura a 360×780 (profilo: piano con 3 voci, esame, 1 impegno oggi e 1 domani, 3 promemoria di cui 1 scaduto):
-prima 8 blocchi, 26 controlli, 899 px con 3 voci; ora 4 blocchi, ≤ 16 controlli, ≤ 880 px con 4 voci e la riga di domani."""
+prima 8 blocchi, 26 controlli, 899 px con 3 voci; ora 4 blocchi, ≤ 16 controlli, ≤ 880 px con 4 voci e la riga di domani.
+19/12 sera (Oggi senza scorrere, scelte dell'utente): ≤ 719 px = l'area che scorre a 360×780 (61 px di testata, la barra copre 66 px
+già compresi nel margine sotto la pagina). Prima 821 la mattina e 867 la sera; tolta la riga «Niente in scadenza…», il rito della
+giornata e «Domani» nelle righe dei titoli, righe dell'agenda a 4 px, margine sotto le pagine 78 px, elenco dell'agenda al più 4 righe (da 5 voci: 3 + «Altri N»)."""
 import datetime, os
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
@@ -37,6 +40,13 @@ MISURA = """() => { const pag = document.querySelector('main > .pagina'), vis = 
     xTitoli: [...pag.querySelectorAll('.ag-riga .voce-titolo')].map(t => Math.round(t.getBoundingClientRect().left)),
     domani: pag.querySelector('.ag-domani')?.textContent || '', adesso: pag.querySelector('.card.adesso')?.innerText || '' }; }"""
 
+def pronto(pg):
+    """Agenda disegnata e riassunto di «Adesso» calcolato (si scrive dopo il disegno: senza attesa l'altezza oscillava di 19 px)."""
+    pg.wait_for_selector('.agenda-oggi .ag-riga')
+    for _ in range(100):
+        if pg.evaluate("() => { const r = document.querySelector('.card.adesso > .tenue.piccolo'); return !r || r.textContent !== '…'; }"): break
+        pg.wait_for_timeout(50)
+
 def pagina(b, ora):
     ctx = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block')
     pg = ctx.new_page(); errors = []
@@ -49,7 +59,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     # ---- Mattina (10:00) ----
     ctx, pg, errors = pagina(b, 10)
-    pg.evaluate(SEED); pg.clock.run_for(1500); pg.wait_for_selector('.agenda-oggi .ag-riga')
+    pg.evaluate(SEED); pg.clock.run_for(1500); pronto(pg)
     m = pg.evaluate(MISURA)
     ok(m['blocchi'] == ['oggi-testa', 'og-riepilogo', 'card adesso', 'card agenda-oggi'], 'Oggi: data + 3 elementi, in quest\'ordine (%s)' % m['blocchi'])
     ok(m['ctrl'] <= 16, 'Oggi: al più 16 controlli in vista (%d; prima 26)' % m['ctrl'])
@@ -65,11 +75,27 @@ with sync_playwright() as p:
     ok('Inizia la giornata' in m['adesso'] and 'Chiudi la giornata' not in m['adesso'], 'mattina: il rituale del mattino sta in «Adesso», su una riga')
     ok(pg.evaluate("[...document.querySelectorAll('.rituale button, .adesso-quiz')].every(b => b.classList.contains('btn-testo'))"), 'rituale e quiz da riprendere sono pulsanti di testo')
     ok(pg.locator('.rapido-ai svg').count() == 1 and '✨' not in pg.locator('.rapido-ai').inner_text(), 'assistente: icona del set, non ✨')
-    ok(m['alto'] <= 880, 'altezza di Oggi ≤ 880 px (%d)' % m['alto'])
+    ok(m['alto'] <= 719, 'altezza di Oggi ≤ 719 px: sta in una schermata a 360×780 (%d; prima 821)' % m['alto'])
+    ok(pg.locator('.card.adesso > .tenue.piccolo').count() == 0, 'niente in scadenza: nessuna riga di riassunto (prima «Niente in scadenza…», ripeteva «Studio libero»)')
+    ok(pg.locator('.adesso-testa .rituale button', has_text='Inizia la giornata').count() == 1, '«Inizia la giornata» sta nella riga del titolo di «Adesso»')
+    ok(pg.evaluate("[...document.querySelectorAll('.ag-riga')].every(r => r.getBoundingClientRect().height >= 44)"), 'righe dell\'agenda più basse ma con bersaglio ≥ 44 px')
     t = pg.evaluate("[...document.querySelectorAll('.og-tessera')].map(t => t.innerText.replace(/\\s+/g, ' '))")
     ok(len(t) == 3 and t[0].endswith('all’esame') and 'ripass' in t[1] and t[2].endswith('step di oggi'), 'riepilogo in 3 tessere: %s' % t)
     ok(pg.locator('.oggi-modo').count() == 0, 'esame fra 23 giorni: nessuna riga della Modalità esame')
     pg.screenshot(path='test/artifacts/oggi-tre-360.png', full_page=True)
+    # tetto dell'agenda: con 6 voci se ne vedono 4, le altre dal Calendario sul giorno; l'altezza non cresce oltre la schermata
+    pg.evaluate("""() => { const g = ymd(oggi());
+      Stato.salva({id:'t-o3d', type:'task', updatedAt:0, titolo:'Ritirare libro', priorita:0, fatto:false, scadenza:g+'T17:00'});
+      Stato.salva({id:'t-o3e', type:'task', updatedAt:0, titolo:'Chiamare segreteria', priorita:0, fatto:false, scadenza:g+'T18:00'}); vai('oggi'); }""")
+    pronto(pg); m = pg.evaluate(MISURA)
+    ok(len(m['agenda']) == 3 and pg.locator('.ag-altre').inner_text().startswith('Altri 3 nel calendario'), 'agenda con 6 voci: 3 righe e «Altri 3 nel calendario», 4 righe in tutto (%s)' % m['agenda'])
+    ok(m['agenda'][0] == ['scaduto', 'Mail al tutor'], 'tetto: lo scaduto resta in cima')
+    ok(m['alto'] <= 719, 'tetto: con 6 voci Oggi resta ≤ 719 px (%d)' % m['alto'])
+    pg.locator('.ag-altre').click(); pg.wait_for_function("UI.scheda === 'cal'")
+    ok(pg.evaluate("UI.vista") == 'giorno' and pg.evaluate("ymd(UI.data)") == pg.evaluate("ymd(oggi())"), '«Altri N» apre il calendario su oggi')
+    pg.evaluate("""() => { for (const id of ['t-o3d', 't-o3e']) Stato.salva({ ...Stato.prendi(id), fatto: true }); vai('oggi'); }""")
+    pronto(pg)
+    ok(pg.locator('.ag-altre').count() == 0, 'con 4 voci niente «Altri N»')
     # tessere: ripassi → Studio › Ripassa, step → Piano, esame → Preparazione
     pg.locator('.og-tessera').nth(1).click(); pg.wait_for_function("UI.scheda === 'studio'")
     ok(pg.evaluate("UI.studioVista") == 'carte', 'tessera ripassi: apre la coda in Studio › Ripassa')
@@ -100,12 +126,14 @@ with sync_playwright() as p:
     ctx.close()
     # ---- Sera (20:00) ----
     ctx, pg, errors = pagina(b, 20)
-    pg.evaluate(SEED); pg.clock.run_for(1500); pg.wait_for_selector('.agenda-oggi .ag-riga')
+    pg.evaluate(SEED); pg.clock.run_for(1500); pronto(pg)
     m = pg.evaluate(MISURA)
     ok(m['agenda'][:2] == [['scaduto', 'Mail al tutor'], ['scaduto', 'Pagare tassa']], 'sera: anche il promemoria delle 12 è scaduto (%s)' % m['agenda'][:2])
-    ok(m['domani'].startswith('Domani: 1 impegno'), 'sera: ultima riga dell\'Agenda, domani (%r)' % m['domani'])
+    ok(m['domani'].startswith('Domani: 1 impegno'), 'sera: l\'Agenda dice cosa c\'è domani (%r)' % m['domani'])
+    ok(pg.locator('.agenda-oggi .ag-testa .ag-domani').count() == 1, 'sera: «Domani» sta nella riga del titolo dell\'Agenda (prima una riga sua)')
+    ok(pg.locator('.adesso-testa .rituale button', has_text='Chiudi la giornata').count() == 1, 'sera: «Chiudi la giornata» nella riga del titolo di «Adesso»')
     ok('Chiudi la giornata' in m['adesso'], 'sera: «Chiudi la giornata» sta in «Adesso»')
-    ok(m['ctrl'] <= 16 and m['alto'] <= 880, 'sera: ≤ 16 controlli e ≤ 880 px (%d, %d)' % (m['ctrl'], m['alto']))
+    ok(m['ctrl'] <= 16 and m['alto'] <= 719, 'sera: ≤ 16 controlli e ≤ 719 px (%d, %d; prima 867)' % (m['ctrl'], m['alto']))
     pg.locator('.ag-domani').click(); pg.wait_for_function("UI.scheda === 'cal'")
     ok(pg.evaluate("UI.vista") == 'giorno' and pg.evaluate("ymd(UI.data)") == pg.evaluate("ymd(piuGiorni(oggi(), 1))"), 'la riga di domani apre il calendario su domani')
     ok(not errors, 'sera: nessun errore di pagina (%s)' % (errors or 'nessuno'))

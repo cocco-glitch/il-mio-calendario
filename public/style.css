@@ -121,7 +121,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: i
 .testata h1 { font-size: var(--t-5); font-family: var(--font-tit); font-weight: 500; letter-spacing: 0; margin: 0; }
 .testata-azioni { display: flex; gap: 4px; }
 main { grid-area: main; overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; }
-.pagina { padding: 6px 14px 96px; max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.pagina { padding: 6px 14px 78px; max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 .pagina.cal { max-width: 1200px; height: 100%; padding-bottom: 0; }
 .btn-ico.solo-pc { display: none; }
 
@@ -264,7 +264,7 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accento); 
 .gr-adesso::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--rosso); }
 /* v0.58: card «Adesso» in Oggi, pulsante Quiz in Studio, «Avanzate» del wizard */
 .card.adesso { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accento) 45%, var(--linea)); }   /* R13 A (13/12): niente riga colorata a sinistra (segno unslop); la carta si distingue per bordo appena tinto, titolo e pulsante pieno */
-.adesso-testa { margin-bottom: 4px; }
+.adesso-testa { display: flex; align-items: center; gap: 0 6px; margin-bottom: 4px; } .adesso-testa > .rituale { margin: 0 0 0 auto; }   /* 19/12: il rito della giornata nella riga del titolo */
 .pai-avanzate { margin: 8px 0; }
 .pai-avanzate > summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
 /* 156 (17/12) redesign «Crea piano», direzione del 13/12: un blocco per materia, giorni su una riga, scala dei gradini (il momento).
@@ -1307,7 +1307,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 :root[data-animazioni="no"] .btn[aria-busy="true"]::after { animation: none; }
 
 /* D4 (03/12/2026) pilota di Oggi (oggi-pilota.js, dietro «Nuovo aspetto (prova)»): riepilogo in 3 tessere e riquadri piegati sotto «Adesso» */
-.og-riepilogo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 10px; }
+.og-riepilogo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 0; }   /* 19/12: tra i blocchi di Oggi solo il gap di 12 px */
 .og-riepilogo > .righello { grid-column: 1 / -1; order: 1; margin-top: 2px; }   /* R13 A: righello del piano sotto le tessere */
 .og-riepilogo > .oggi-modo, .og-riepilogo > .pai-carico { grid-column: 1 / -1; order: 2; margin: 0; }   /* 19/12: righe di stato a tutta larghezza, sotto tessere e righello */
 .og-tessera { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: 10px 12px; border-radius: var(--r-m); background: var(--sup); box-shadow: var(--ombra); text-align: left; overflow: hidden; color: var(--testo); }
@@ -1317,12 +1317,13 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .og-barra { position: absolute; left: 0; bottom: 0; height: 4px; width: var(--og); background: var(--accento); }
 .og-tessera .og-ritardo { color: var(--rosso); font-weight: 600; }   /* 19/12: il ritardo anche a parole, non solo col colore */
 .agenda-oggi .rapido-box { margin: 4px 0 8px; }
-.ag-riga { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--linea); } .ag-riga > .voce-lista { flex: 1; min-width: 0; border-top: 0; }
+.ag-testa { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .ag-testa > .card-titolo { margin: 0; }   /* 19/12: «Domani» nella riga del titolo */
+.ag-riga { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--linea); } .ag-riga > .voce-lista { flex: 1; min-width: 0; border-top: 0; padding: 4px 0; }   /* 19/12: 4 px, il bersaglio resta ≥ 44 */
 .ag-riga .voce-lista > .barra { margin: 0 13px; }   /* 13 + 4 + 13 = la spunta dei promemoria (26 + 2 + 2): i titoli partono dalla stessa riga */
 .ag-riga .task > .voce-corpo { min-height: 44px; justify-content: center; }   /* senza la riga sotto il bersaglio restava alto 23 px (WCAG 2.5.8) */
 .ag-ora { flex: none; width: 52px; font-size: var(--t-1); color: var(--tenue); font-variant-numeric: tabular-nums slashed-zero; }
 .ag-ora.scaduto { color: var(--rosso); font-weight: 600; }
-.ag-domani, .adesso-quiz { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
+.ag-domani, .ag-altre, .adesso-quiz { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
 .og-piega { background: var(--sup); border-radius: var(--raggio); box-shadow: var(--ombra); }
 .og-piega > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 0 14px; font-weight: 600; color: var(--testo); }
 .og-piega > summary::-webkit-details-marker { display: none; }

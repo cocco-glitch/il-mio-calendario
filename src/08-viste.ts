@@ -194,12 +194,20 @@ function agendaOggi(g: Date): HTMLElement {
   ].sort((a, b) => a.peso - b.peso);
   const riga = (r: Riga) => h('div.ag-riga', null, h('span.ag-ora' + (r.scaduto ? '.scaduto' : ''), null, r.scaduto ? 'scaduto' : r.ora), r.el);
   const domani = piuGiorni(g, 1), nDomani = new Date().getHours() >= 19 ? occorrenzeDelGiorno(domani).length : 0;
-  return h('section.card.agenda-oggi', { 'aria-label': 'Agenda di oggi' }, h('h2.card-titolo', null, 'Agenda di oggi'),
+  // 19/12 (Oggi ≤ 719 px a 360×780, scelta dell'utente): l'elenco occupa al più 4 righe. Con 4 voci si vedono tutte; da 5 in su
+  // 3 voci (gli scaduti per primi) e «Altri N nel calendario», che apre il giorno. Con 4 voci + la riga la mattina erano 722 px.
+  // «Domani» sta nella riga del titolo (prima una riga sua, 46 px).
+  const tutte = [...scaduti.map(t => riga({ ora: '', peso: 0, el: rigaTaskIn(t, true), scaduto: true })), ...righe.map(riga)];
+  const viste = tutte.length > AGENDA_OGGI_RIGHE ? AGENDA_OGGI_RIGHE - 1 : tutte.length, altre = tutte.length - viste;
+  const titolo = h('h2.card-titolo', null, 'Agenda di oggi');
+  return h('section.card.agenda-oggi', { 'aria-label': 'Agenda di oggi' },
+    nDomani ? h('div.ag-testa', null, titolo, h('button.btn-testo.ag-domani', { type: 'button', onclick: () => vai('cal', 'giorno', domani) }, 'Domani: ' + plurale(nDomani, 'impegno', 'impegni'), icona('dx', 16))) : titolo,
     campoRapido(),
-    scaduti.length || righe.length ? h('div.ag-lista', null, scaduti.map(t => riga({ ora: '', peso: 0, el: rigaTaskIn(t, true), scaduto: true })), righe.map(riga))
-      : vuoto('Niente in agenda. Scrivi sopra un impegno o un promemoria.'),
-    nDomani ? h('button.btn-testo.ag-domani', { type: 'button', onclick: () => vai('cal', 'giorno', domani) }, 'Domani: ' + plurale(nDomani, 'impegno', 'impegni'), icona('dx', 16)) : null);
+    tutte.length ? h('div.ag-lista', null, tutte.slice(0, viste),
+      altre ? h('button.btn-testo.ag-altre', { type: 'button', onclick: () => vai('cal', 'giorno', g) }, 'Altri ' + altre + ' nel calendario', icona('dx', 16)) : null)
+      : vuoto('Niente in agenda. Scrivi sopra un impegno o un promemoria.'));
 }
+const AGENDA_OGGI_RIGHE = 4;
 
 /** 04/12 (A1, simulazione studente) → 19/12: la guida libro → piano → studio, solo in Oggi e solo finché non c'è nessun dato. */
 function iniziaIn3Passi(): HTMLElement {
