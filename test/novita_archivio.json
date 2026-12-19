@@ -1,6 +1,7 @@
 [
-["2026-12-19","Crea piano: se con le altre materie lo studio impegnativo supera la soglia, l’avviso «Piano creato» lo dice; «Vedi l’avviso» porta alle scelte.",["carico"]],
-["2026-12-19","Nel menu di un appunto, «Quiz da questo appunto»: se l’appunto è legato a una voce del piano, il quiz finisce tra i quiz di quella voce.",["step"]],
+["2026-12-19", "Oggi ha tre parti: le tessere in alto, «Adesso» e l’Agenda di oggi con impegni e promemoria insieme. Tempo di studio è in Studio › Progressi.", ["oggipiega", "agendaoggi", "adesso"]],
+["2026-12-19", "Crea piano: se con le altre materie lo studio impegnativo supera la soglia, l’avviso «Piano creato» lo dice; «Vedi l’avviso» porta alle scelte.", ["carico"]],
+["2026-12-19", "Nel menu di un appunto, «Quiz da questo appunto»: se l’appunto è legato a una voce del piano, il quiz finisce tra i quiz di quella voce.", ["step"]],
 ["2026-12-19", "Nei giorni con troppo studio impegnativo (somma delle materie) Oggi lo dice sotto il riepilogo; «Tieni così» nel piano lo nasconde.", ["carico"]],
 ["2026-12-19", "Quiz di una voce del piano: nuovo «Da un appunto»; «Quiz già pronti su Drive» ora sta solo in Crea › Quiz.", ["step"]],
 ["2026-12-19", "Simulazione d’esame: lo schermo resta acceso fino alla consegna.", ["adesso"]],

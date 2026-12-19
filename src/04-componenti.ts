@@ -170,7 +170,34 @@ function zonaAvvisi(): HTMLElement {
 /** U-104: toglie subito un avviso ancora a schermo (per testo), quando ciò che chiedeva è stato fatto. */
 function chiudiAvviso(testo: string): void {
   document.querySelectorAll<HTMLElement>('#avvisi .avviso').forEach(a => { if (a.dataset.testo === testo) a.remove(); });
+  liberaPrincipali();
 }
+/** Scout D (19/12): un avviso non copre mai il pulsante principale. Se la zona degli avvisi cadrebbe su un `.btn` pieno visibile
+ *  (es. «Salva 3 domande e apri», «Avanti» del quiz: prima coperti 3,9 s e 7,9 s), sale sopra di lui; si ricontrolla allo scorrimento. */
+function liberaPrincipali(): void {
+  const zona = document.getElementById('avvisi'); if (!zona) return;
+  if (!zona.children.length) { zona.style.transform = ''; return; }
+  const su = Number(zona.dataset.su || 0), r = zona.getBoundingClientRect(), basso = r.bottom + su, alto0 = r.top + su;
+  let d = 0;
+  for (let giro = 0; giro < 3; giro++) {
+    const sopra = alto0 - d, sotto = basso - d;
+    const b = [...document.querySelectorAll<HTMLElement>('.btn:not(.neutro):not(:disabled)')].map(e => e.getBoundingClientRect())
+      .filter(x => x.height && x.bottom > sopra && x.top < sotto && x.right > r.left && x.left < r.right && x.top > 0 && x.bottom <= innerHeight);
+    if (!b.length) break;
+    d = basso - Math.min(...b.map(x => x.top)) + 8;
+  }
+  d = Math.max(0, Math.min(d, alto0 - 56));
+  zona.dataset.su = String(d); zona.style.transform = d ? 'translateY(' + -d + 'px)' : '';
+}
+let liberaInCorso = 0;
+if (typeof document !== 'undefined') document.addEventListener('scroll', () => {
+  if (liberaInCorso || !document.querySelector('#avvisi .avviso')) return;
+  liberaInCorso = requestAnimationFrame(() => { liberaInCorso = 0; liberaPrincipali(); });
+}, { capture: true, passive: true });
+/** Scout D (19/12): una regola sola per quanto resta un avviso (prima ogni chiamata sceglieva da 2,5 a 20 s).
+ *  Senza pulsanti: 3–6 s secondo la lunghezza del testo (~15 caratteri al secondo). Con un pulsante (Annulla, Apri…): 8 s.
+ *  `durataMs <= 0` = fisso, finché non si tocca o chi l'ha aperto lo chiude. Il tocco lo chiude sempre. */
+function durataAvviso(testo: string, conAzioni: boolean): number { return conAzioni ? 8000 : Math.min(6000, Math.max(3000, 1200 + testo.length * 65)); }
 function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: { testo: string; fn: () => void }[]): void {
   const zona = zonaAvvisi();
   // U-067: «· tocca per annullare/riprovare» diventa un vero pulsante (Tab, lettore di schermo); il tocco sull'avviso resta.
@@ -184,14 +211,15 @@ function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: {
   // U-067: al massimo 2; si toglie prima un avviso semplice, poi uno con un pulsante, per ultimi quelli senza scadenza
   const via = () => Array.from(zona.children).find(x => !x.classList.contains('fisso') && !x.querySelector('.avviso-azione')) || zona.querySelector('.avviso:not(.fisso)') || zona.firstElementChild!;
   while (zona.children.length >= 2) via().remove();
-  const el = h('div.avviso' + (durataMs > 0 ? '' : '.fisso'), { 'data-testo': testo, onclick: () => { el.remove(); if (alTocco) alTocco(); } }, testo);
+  const via1 = () => { el.remove(); liberaPrincipali(); };
+  const el = h('div.avviso' + (durataMs > 0 ? '' : '.fisso'), { 'data-testo': testo, onclick: () => { via1(); if (alTocco) alTocco(); } }, testo);
   // v0.58.6 (U7): azioni esplicite (es. «Annulla», «Modifica») come pulsanti nel toast
   if (azioni && azioni.length) el.appendChild(h('span.avviso-azioni', null, azioni.map(a =>
-    h('button.avviso-azione', { type: 'button', onclick: (e: Event) => { e.stopPropagation(); el.remove(); a.fn(); } }, a.testo))));
-  zona.appendChild(el);
+    h('button.avviso-azione', { type: 'button', onclick: (e: Event) => { e.stopPropagation(); via1(); a.fn(); } }, a.testo))));
+  zona.appendChild(el); liberaPrincipali();
   // 14/12 effetti: l'avviso nasce sopra il punto appena toccato (il pulsante che l'ha chiesto), non dal centro
   if (Date.now() - ultimoTocco.t < 1000) { const b = el.getBoundingClientRect(); el.style.setProperty('--ox', Math.round(Math.max(0, Math.min(b.width, ultimoTocco.x - b.left))) + 'px'); }
-  if (durataMs > 0) setTimeout(() => el.remove(), durataMs);
+  if (durataMs > 0) setTimeout(via1, durataAvviso(testo, !!(azioni && azioni.length)));
 }
 let ultimoTocco = { x: 0, t: 0 };
 if (typeof document !== 'undefined') document.addEventListener('pointerdown', e => { ultimoTocco = { x: e.clientX, t: Date.now() }; }, true);
