@@ -161,10 +161,10 @@ with sync_playwright() as p:
     ok('1 mappa' in rie and 'altri' not in rie, 'F il riepilogo del backup nomina la mappa (%r)' % rie)
     c2 = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block'); p2 = c2.new_page()
     p2.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); p2.wait_for_selector('.tabbar')
-    ok(p2.locator('.inizia-3 button', has_text='Nascondi').count() == 0, 'F senza dati Oggi mostra la guida di benvenuto, non nascondibile (controllo di partenza)')
+    ok(p2.locator('.inizia-3').count() == 1 and p2.locator('.og-riepilogo').count() == 0, 'F senza dati Oggi mostra la guida di benvenuto al posto delle tessere (controllo di partenza)')
     p2.evaluate("() => { Stato.salva({ id: 'mp-9', type: 'mappa', updatedAt: Date.now(), titolo: 'Sola', creato: '2026-12-14', legami: [], nodi: [{ id: 'n1', t: 'Sola', padre: null }] }); vai('oggi'); }")
     p2.wait_for_selector('.oggi-testa')
-    ok(p2.locator('.inizia-3 button', has_text='Nascondi').count() == 1, 'F con una sola mappa salvata, Oggi non la tratta come «nessun dato»: pagina normale e guida nascondibile')
+    ok(p2.locator('.inizia-3').count() == 0 and p2.locator('.og-riepilogo').count() == 1, 'F con una sola mappa salvata, Oggi non la tratta come «nessun dato»: pagina normale, senza guida (19/12)')
     c2.close()
     b.close()
 

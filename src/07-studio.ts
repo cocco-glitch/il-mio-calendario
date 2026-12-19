@@ -703,12 +703,12 @@ function vistaStudio(): HTMLElement {
 /** Redesign 15/12: «pag. 21 / 19 / 24» con la legenda in fondo → «24 pagine» (unione, senza doppioni); la divisione prioritarie/raffinamento resta nel dettaglio dell'argomento. */
 const pagine = (n: { pagT: Set<string> }) => n.pagT.size + (n.pagT.size === 1 ? ' pagina' : ' pagine');
 function numero(v: string, eti: string): HTMLElement { return h('div.numero', null, h('strong', null, v), h('span', null, eti)); }
-/** v0.57 (BP6 · T7-1) → 04/12 (A1): la stessa guida di Oggi (libro → piano → studio), più l'avviso sui dati locali. */
+/** v0.57 (BP6 · T7-1) → 19/12 (Oggi a 3 elementi): la guida «Inizia in 3 passi» sta solo in Oggi; qui lo stato vuoto e l'avviso sui dati locali. */
 function primiPassi(): HTMLElement {
-  return iniziaIn3Passi(false,
+  return h('section.card.primi-passi', null, vuoto('Il piano dal libro si crea da Piano (＋ Crea piano); i corsi a schede da «Altro ▾ › + Nuovo corso».', 'Nessun corso a schede'),
     Drive.collegato || IN_ARTEFATTO ? null
       // v0.58.6 (U3): il pulsante Drive non è «in alto» ma in Altro: qui un pulsante diretto (login dal tocco, niente await prima)
-      : h('div', null, h('div.tenue.piccolo', null, '🔒 Senza accesso i dati restano solo su questo dispositivo. Collega Drive per il backup.'),
+      : h('div', null, h('div.tenue.piccolo', null, 'Senza accesso i dati restano solo su questo dispositivo. Collega Drive per il backup.'),
           h('div.bottoni', null, h('button.btn.neutro', { onclick: () => Drive.login() }, 'Collega Google Drive'))));
 }
 

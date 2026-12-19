@@ -29,10 +29,11 @@ def apri(pg, quando):
 def vista(pg, dove, piano=None):
     # niente attese fisse: si tolgono indicatore, righello e fogli, poi si aspetta quello ridisegnato
     # (dal passo 3 del redesign il Piano mostra il righello del piano scelto, con i ritardi di quel piano soltanto)
-    pg.evaluate("document.querySelectorAll('.foglio-sfondo, .visore, dialog, .indicatore-riga, .indicatore, .piano-righello').forEach(x => x.remove())")
+    pg.evaluate("document.querySelectorAll('.foglio-sfondo, .visore, dialog, .indicatore-riga, .indicatore, .piano-righello, .og-riepilogo').forEach(x => x.remove())")
     if dove == 'oggi': pg.evaluate("vai('oggi')")
     else: pg.evaluate("UI.studioPiano = %s; vaiStudio('piano')" % ("'%s'" % piano if piano else 'null'))
-    pg.wait_for_function("UI.scheda === '%s' && !!document.querySelector('%s')" % (dove, '.indicatore' if dove == 'oggi' else '.piano-righello'))
+    # 19/12 (Oggi a 3 elementi): in Oggi il ritardo è nella tessera degli step («N in ritardo»); «Ripianifica» e «Quali» stanno nel Piano
+    pg.wait_for_function("UI.scheda === '%s' && !!document.querySelector('%s')" % (dove, '.og-riepilogo' if dove == 'oggi' else '.piano-righello'))
     if piano: pg.wait_for_selector('.piano-testa .piano-nome:has-text("Copia U-153")')
 
 def voci_esame(pg):
@@ -65,8 +66,8 @@ with sync_playwright() as p:
         vista(pg, dove)
         ok(pg.locator('button.ripianifica').count() == 0, 'A %s: «Ripianifica» non proposto' % dove)
         if dove == 'oggi':
-            ind = pg.locator('.indicatore.ritardo').first.inner_text() if pg.locator('.indicatore.ritardo').count() else ''
-            ok(('In ritardo di %d step' % tutti) in ind and pg.locator('.ritardo-quali').count() == 1, 'A oggi: restano «In ritardo di %d step» e «Quali»' % tutti)
+            ind = pg.locator('.og-ritardo').first.inner_text() if pg.locator('.og-ritardo').count() else ''
+            ok(('%d in ritardo' % tutti) in ind, 'A oggi: la tessera degli step dice «%d in ritardo» (%s)' % (tutti, ind))
         else:   # il righello del Piano conta i ritardi del piano principale
             ind = pg.locator('.piano-righello .righello-stato').inner_text()
             ok(('In ritardo di %d step' % n) in ind and pg.locator('.piano-righello .ritardo-quali').count() == 1, 'A studio: righello «In ritardo di %d step» e «Quali» (%s)' % (n, ind))
@@ -100,10 +101,11 @@ with sync_playwright() as p:
     ok('Ripianifica i ritardi' in voci_esame(pg), 'B menu esame: «Ripianifica i ritardi» presente')
     for dove in ('oggi', 'studio'):
         vista(pg, dove)
-        ok(pg.locator('button.ripianifica').count() == 1, 'B %s: «Ripianifica» proposto' % dove)
+        if dove == 'oggi': ok(pg.locator('button.ripianifica').count() == 0 and pg.locator('.og-ritardo').count() == 1, 'B oggi: il ritardo nella tessera, «Ripianifica» nel Piano')
+        else: ok(pg.locator('button.ripianifica').count() == 1, 'B %s: «Ripianifica» proposto' % dove)
     vista(pg, 'studio', 'gen-u153')
     ok(pg.locator('.piano-righello button.ripianifica').count() == 1, 'B piano scelto: «Ripianifica» del righello proposto')
-    vista(pg, 'oggi')
+    vista(pg, 'studio')   # 19/12: piano principale, lo stesso foglio che prima si apriva da Oggi
     pg.locator('button.ripianifica').click(); pg.wait_for_selector('.foglio')
     t = pg.locator('.foglio-testa button').all_inner_texts()
     ok('Conferma' in t, 'B foglio: «Conferma» (%s)' % t)

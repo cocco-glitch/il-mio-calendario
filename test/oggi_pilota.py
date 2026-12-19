@@ -1,63 +1,127 @@
-"""D4 pilota di Oggi (D3 parte 2, 09/12: acceso di predefinito, senza lampo dell'Oggi classico all'avvio): interruttore in Aspetto (stessa preferenza del quiz), riepilogo in 3 tessere, riquadri piegati sotto «Adesso», un solo «Inizia». Solo UI."""
-import functools, http.server, os, threading
+"""19/12 (Fase 1 della critica, punto 1, scelte dell'utente): Oggi a 3 elementi fissi, disegnati una volta sola da vistaOggi.
+Riepilogo (tessere esame / ripassi / step + righello), «Adesso» (l'unico pulsante pieno; dentro quiz da riprendere, mattino e
+fine giornata) e Agenda di oggi (impegni e promemoria in un solo elenco per ora, col campo «Chiedi o aggiungi»). Tolti i riquadri
+piegati del pilota, la loro personalizzazione in Aspetto e il secondo campo dei promemoria. Restano da D4: interruttore «Nuovo
+aspetto» (non cambia più Oggi), ritorno con il tasto Indietro, righello sotto le tessere.
+Cricchetti della misura a 360×780 (profilo: piano con 3 voci, esame, 1 impegno oggi e 1 domani, 3 promemoria di cui 1 scaduto):
+prima 8 blocchi, 26 controlli, 899 px con 3 voci; ora 4 blocchi, ≤ 16 controlli, ≤ 880 px con 4 voci e la riga di domani."""
+import datetime, os
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
+URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
 err = []
 def ok(c, m):
     print(('ok  ' if c else 'KO  ') + m)
     if not c: err.append(m)
+SEED = """() => {
+  const g = ymd(oggi()), ieri = ymd(piuGiorni(oggi(), -1)), dom = ymd(piuGiorni(oggi(), 1));
+  const voci = [{k:'B3.3', t:'Membrane', ora:'09:00', min:48}, {k:'C2.1', t:'Legame chimico', ora:'10:00', min:48}, {k:'F1.2', t:'Cinematica', ora:'15:00', min:48}];
+  Studio.importa({formato:'pacchetto-studio', tipo:'piano', id:'o3-piano', titolo:'Piano O3', aggiornato:g, giorniTeoria:1, giorni:[{data:g, voci}]});
+  Stato.salva({id:'esame-o3', type:'esame', updatedAt:0, nome:'Primo semestre filtro', data:ymd(piuGiorni(oggi(), 23))});
+  Stato.salva({id:'ev-o3', type:'evento', updatedAt:0, titolo:'Lezione di anatomia', inizio:g+'T14:00', fine:g+'T16:00'});
+  Stato.salva({id:'ev-o3d', type:'evento', updatedAt:0, titolo:'Laboratorio', inizio:dom+'T09:00', fine:dom+'T11:00'});
+  Stato.salva({id:'t-o3a', type:'task', updatedAt:0, titolo:'Stampare dispense', priorita:0, fatto:false, scadenza:g});
+  Stato.salva({id:'t-o3b', type:'task', updatedAt:0, titolo:'Pagare tassa', priorita:1, fatto:false, scadenza:g+'T12:00'});
+  Stato.salva({id:'t-o3c', type:'task', updatedAt:0, titolo:'Mail al tutor', priorita:0, fatto:false, scadenza:ieri});
+  document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').forEach(x => x.remove()); vai('oggi'); }"""
+MISURA = """() => { const pag = document.querySelector('main > .pagina'), vis = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const blocchi = [...pag.children].filter(vis), tab = document.querySelector('.tabbar');
+  const ctrl = [...pag.querySelectorAll('button, a[href], input, textarea, select, summary')].filter(vis).length;
+  return { blocchi: blocchi.map(b => b.className), ctrl, alto: pag.scrollHeight, sw: document.documentElement.scrollWidth,
+    pieni: [...pag.querySelectorAll('.btn:not(.neutro)')].filter(vis).map(b => b.className),
+    campi: [...pag.querySelectorAll('input[type=text], textarea')].filter(vis).length,
+    agenda: [...pag.querySelectorAll('.ag-riga')].map(r => [r.querySelector('.ag-ora').textContent, r.querySelector('.voce-titolo').textContent.replace(/^!+ /, '')]),
+    xTitoli: [...pag.querySelectorAll('.ag-riga .voce-titolo')].map(t => Math.round(t.getBoundingClientRect().left)),
+    domani: pag.querySelector('.ag-domani')?.textContent || '', adesso: pag.querySelector('.card.adesso')?.innerText || '' }; }"""
+
+def pagina(b, ora):
+    ctx = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block')
+    pg = ctx.new_page(); errors = []
+    pg.on('pageerror', lambda e: errors.append(str(e)))
+    pg.clock.install(time=datetime.datetime(2026, 12, 19, ora, 0))
+    pg.goto(URL); pg.wait_for_selector('.tabbar')   # senza il ruolo di proprietario: il piano vero del sito arrivava a volte dopo i dati di prova
+    return ctx, pg, errors
+
 with sync_playwright() as p:
     b = p.chromium.launch()
+    # ---- Mattina (10:00) ----
+    ctx, pg, errors = pagina(b, 10)
+    pg.evaluate(SEED); pg.clock.run_for(1500); pg.wait_for_selector('.agenda-oggi .ag-riga')
+    m = pg.evaluate(MISURA)
+    ok(m['blocchi'] == ['oggi-testa', 'og-riepilogo', 'card adesso', 'card agenda-oggi'], 'Oggi: data + 3 elementi, in quest\'ordine (%s)' % m['blocchi'])
+    ok(m['ctrl'] <= 16, 'Oggi: al più 16 controlli in vista (%d; prima 26)' % m['ctrl'])
+    ok(m['sw'] <= 360, '360 px: niente scorrimento orizzontale (%d)' % m['sw'])
+    ok(len(m['pieni']) == 1 and 'studia-ora' in m['pieni'][0], 'un solo pulsante pieno, quello di «Adesso» (%s)' % m['pieni'])
+    ok(m['campi'] == 1, 'un solo campo di testo: «Chiedi o aggiungi» (prima anche «+ Promemoria veloce» e l\'appunto del giorno): %d' % m['campi'])
+    ok(pg.locator('main .og-piega, main .nota-giorno, main .ripassa').count() == 0, 'niente riquadri piegati, appunto del giorno né riquadro Ripassa in Oggi')
+    ok(m['agenda'] == [['scaduto', 'Mail al tutor'], ['12:00', 'Pagare tassa'], ['14:00', 'Lezione di anatomia'], ['', 'Stampare dispense']],
+       'Agenda: scaduti in cima (a parole), poi per ora, i promemoria senza ora in fondo (%s)' % m['agenda'])
+    ok(len(set(m['xTitoli'])) == 1, 'Agenda: i titoli di impegni e promemoria partono dalla stessa riga (%s)' % m['xTitoli'])
+    ok(pg.locator('.ag-riga', has_text='Stampare dispense').locator('.voce-sotto').count() == 0, 'Agenda: «Oggi» non si ripete sotto i promemoria di oggi')
+    ok(m['domani'] == '', 'la mattina niente riga di domani')
+    ok('Inizia la giornata' in m['adesso'] and 'Chiudi la giornata' not in m['adesso'], 'mattina: il rituale del mattino sta in «Adesso», su una riga')
+    ok(pg.evaluate("[...document.querySelectorAll('.rituale button, .adesso-quiz')].every(b => b.classList.contains('btn-testo'))"), 'rituale e quiz da riprendere sono pulsanti di testo')
+    ok(pg.locator('.rapido-ai svg').count() == 1 and '✨' not in pg.locator('.rapido-ai').inner_text(), 'assistente: icona del set, non ✨')
+    ok(m['alto'] <= 880, 'altezza di Oggi ≤ 880 px (%d)' % m['alto'])
+    t = pg.evaluate("[...document.querySelectorAll('.og-tessera')].map(t => t.innerText.replace(/\\s+/g, ' '))")
+    ok(len(t) == 3 and t[0].endswith('all’esame') and 'ripass' in t[1] and t[2].endswith('step di oggi'), 'riepilogo in 3 tessere: %s' % t)
+    ok(pg.locator('.oggi-modo').count() == 0, 'esame fra 23 giorni: nessuna riga della Modalità esame')
+    pg.screenshot(path='test/artifacts/oggi-tre-360.png', full_page=True)
+    # tessere: ripassi → Studio › Ripassa, step → Piano, esame → Preparazione
+    pg.locator('.og-tessera').nth(1).click(); pg.wait_for_function("UI.scheda === 'studio'")
+    ok(pg.evaluate("UI.studioVista") == 'carte', 'tessera ripassi: apre la coda in Studio › Ripassa')
+    pg.evaluate("vai('oggi')"); pg.locator('.og-tessera').nth(2).click(); pg.wait_for_function("UI.scheda === 'studio'")
+    ok(pg.evaluate("UI.studioVista") == 'piano', 'tessera step: apre il Piano')
+    pg.evaluate("vai('oggi')"); pg.locator('.og-tessera').nth(0).click()
+    pg.wait_for_selector('.foglio .preparazione', timeout=15000)
+    ok(True, 'tessera esame: apre «Preparazione»')
+    # ritardo a parole e Modalità esame negli ultimi 3 giorni
+    pg.evaluate("""() => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').forEach(x => x.remove());
+      window.__ir = Studio.inRitardo; Studio.inRitardo = () => [{ k: 'B3.3' }, { k: 'C2.1' }];
+      const e = Stato.prendi('esame-o3'); Stato.salva({ ...e, data: ymd(piuGiorni(oggi(), 2)) }); vai('oggi'); }""")
+    pg.wait_for_selector('.og-ritardo')
+    ok(pg.locator('.og-ritardo').inner_text() == '2 in ritardo', 'ritardo detto a parole nella tessera degli step')
+    ok('niente carte nuove' in pg.locator('.oggi-modo').inner_text(), 'esame fra 2 giorni: la Modalità esame dice cosa cambia')
+    pg.locator('.oggi-modo .btn-testo').click()
+    ok(pg.evaluate("imp().modoEsame") == 'no', '«Spegni» spegne la Modalità esame')
+    pg.evaluate("Studio.inRitardo = __ir")
+    # «Nuovo aspetto» non cambia più Oggi
+    pg.evaluate("""localStorage.setItem('imc-quiz-preferenze', '{"pilota":false}'); vai('oggi')""")
+    ok(pg.evaluate(MISURA)['blocchi'][1:] == ['og-riepilogo', 'card adesso', 'card agenda-oggi'], 'Nuovo aspetto spento: Oggi resta a 3 elementi')
+    pg.evaluate("localStorage.removeItem('imc-quiz-preferenze')")
+    # Aspetto: niente più «Riquadri di Oggi»
+    pg.evaluate("UI.altroSez = 'aspetto'; vai('altro')")
+    ok(pg.locator('main', has_text='Riquadri di Oggi').count() == 0, 'Aspetto: tolti ordine e visibilità dei riquadri di Oggi')
+    ok(not errors, 'mattina: nessun errore di pagina (%s)' % (errors or 'nessuno'))
+    ctx.close()
+    # ---- Sera (20:00) ----
+    ctx, pg, errors = pagina(b, 20)
+    pg.evaluate(SEED); pg.clock.run_for(1500); pg.wait_for_selector('.agenda-oggi .ag-riga')
+    m = pg.evaluate(MISURA)
+    ok(m['agenda'][:2] == [['scaduto', 'Mail al tutor'], ['scaduto', 'Pagare tassa']], 'sera: anche il promemoria delle 12 è scaduto (%s)' % m['agenda'][:2])
+    ok(m['domani'].startswith('Domani: 1 impegno'), 'sera: ultima riga dell\'Agenda, domani (%r)' % m['domani'])
+    ok('Chiudi la giornata' in m['adesso'], 'sera: «Chiudi la giornata» sta in «Adesso»')
+    ok(m['ctrl'] <= 16 and m['alto'] <= 880, 'sera: ≤ 16 controlli e ≤ 880 px (%d, %d)' % (m['ctrl'], m['alto']))
+    pg.locator('.ag-domani').click(); pg.wait_for_function("UI.scheda === 'cal'")
+    ok(pg.evaluate("UI.vista") == 'giorno' and pg.evaluate("ymd(UI.data)") == pg.evaluate("ymd(piuGiorni(oggi(), 1))"), 'la riga di domani apre il calendario su domani')
+    ok(not errors, 'sera: nessun errore di pagina (%s)' % (errors or 'nessuno'))
+    ctx.close()
+    # ---- Primo avvio, nessun dato: la guida al posto di «Adesso»; in Studio non c'è più ----
+    ctx, pg, errors = pagina(b, 10)
+    pg.evaluate("vai('oggi')"); pg.wait_for_selector('.inizia-3')
+    ok(pg.locator('main .card.adesso, main .og-riepilogo').count() == 0 and pg.locator('main .agenda-oggi').count() == 1, 'senza dati: guida + Agenda, niente «Adesso» né tessere')
+    pg.evaluate("vaiStudio('schede')"); pg.wait_for_timeout(300)
+    ok(pg.locator('main .inizia-3').count() == 0, 'la guida sta solo in Oggi (prima anche in Studio)')
+    ctx.close()
+    # ---- Da D4: ritorno con il tasto Indietro e righello sotto le tessere (profilo «owner» con i corsi) ----
     ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block')
-    # D3 parte 2: a ogni fotogramma, un Oggi classico visibile prima che il pilota lo sistemi è un «lampo»
-    ctx.add_init_script("""() => { window.__lampo = 0; const giro = () => { const m = document.querySelector('main[data-scheda="oggi"] > .pagina');
-      if (m && !m.classList.contains('og-pilota') && m.querySelector('.studia-ora') && getComputedStyle(m).visibility === 'visible') window.__lampo++;
-      if (performance.now() < 8000) requestAnimationFrame(giro); }; requestAnimationFrame(giro); }""".replace('() => {', '(() => {', 1) + ')()')
-    pg = ctx.new_page()
-    errors = []
+    pg = ctx.new_page(); errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
-    pg.goto(ruolo_url('http://127.0.0.1:%d/index.html' % srv.server_address[1], 'owner'))
+    pg.goto(ruolo_url(URL, 'owner'))
     pg.wait_for_function("() => !!trovaScheda('C-3.1.1-1')")
-    pg.evaluate("vai('oggi')")
-    pg.wait_for_selector('.og-pilota .og-riepilogo')
-    ok(pg.evaluate("localStorage.getItem('imc-quiz-preferenze')") is None, 'nessuna preferenza scritta: è il predefinito')
-    ok(pg.evaluate("window.__lampo") == 0, 'all\'avvio nessun lampo dell\'Oggi classico (%d fotogrammi)' % pg.evaluate("window.__lampo"))
-    # Interruttore in Altro › Aspetto › Suoni e animazioni
-    pg.evaluate("UI.altroSez='aspetto'; vai('altro')")
-    sel = pg.locator('.riga', has_text='Nuovo aspetto').locator('select')
-    ok(sel.count() == 1 and sel.input_value() == 'si', 'interruttore in Aspetto, acceso di base')
-    sel.select_option('no')
-    pg.evaluate("vai('oggi')"); pg.wait_for_selector('.studia-ora')
-    ok(pg.locator('.og-riepilogo, .og-piega').count() == 0, 'spento: Oggi resta com\'era')
-    pg.evaluate("UI.altroSez='aspetto'; vai('altro')")
-    sel.select_option('si')
-    ok(pg.evaluate("JSON.parse(localStorage.getItem('imc-quiz-preferenze')).pilota") is True, 'stessa preferenza del quiz')
-    pg.evaluate("vai('oggi')")
-    pg.wait_for_selector('.og-pilota .og-riepilogo')
-    ok(pg.locator('.og-tessera').count() == 3, 'riepilogo in 3 tessere')
-    pieghe = pg.locator('.og-piega')
-    ok(pieghe.count() >= 1, 'riquadri sotto «Adesso» piegati (%d)' % pieghe.count())
-    ok(pg.evaluate("[...document.querySelectorAll('.og-piega')].every(d => !d.open)"), 'piegati chiusi di base')
-    # 15/12: «Inizia la giornata» (rituale del mattino, F5a, solo 5–12) non è l'avvio dello studio: il test lo contava e falliva
-    # solo di mattina. Si contano gli avvii dello studio; il rituale resta un pulsante di testo (btn-testo) in «Adesso».
-    inizia = pg.evaluate("[...document.querySelectorAll('main button')].filter(b => /Inizia/.test(b.textContent) && b.offsetParent && !b.closest('.rituale')).length")
-    ok(pg.evaluate("[...document.querySelectorAll('.rituale button')].every(b => b.classList.contains('btn-testo'))"), 'il rituale del mattino, se c\'è, è un pulsante di testo (non compete con «Inizia»)')
-    ok(inizia == 1, 'un solo «Inizia» in vista (%d)' % inizia)
-    ok(pg.locator('.og-pilota > section.card:not(.adesso)').count() == 0, 'nessun muro di riquadri aperti')
-    # Aprire un riquadro: resta aperto al ridisegno
-    t = pieghe.first.locator('summary').inner_text()
-    pieghe.first.locator('summary').click()
-    pg.evaluate('disegna()')
-    pg.wait_for_selector('.og-piega')
-    ok(pg.evaluate("[...document.querySelectorAll('.og-piega')].some(d => d.open && d.querySelector('summary').textContent === %r)" % t), 'riquadro aperto resta aperto al ridisegno')
-    # Tessera dei ripassi apre «Ripassa», se c'è
-    if pg.locator('.og-piega .ripassa').count():
-        pg.evaluate('disegna()'); pg.wait_for_selector('.og-tessera')
-        pg.locator('.og-tessera').nth(1).click()
-        ok(pg.evaluate("document.querySelector('.ripassa').closest('details').open"), 'tessera ripassi apre «Ripassa»')
     # Posizione e ritorno: Altro › sezione e Studio › sotto-step, tasto Indietro del telefono
     pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').forEach(x => x.remove()); UI.altroSez = GRUPPI_ALTRO[0][0]; vai('altro')")
     pg.wait_for_function("history.state && document.querySelector('.testata .indietro')")
@@ -89,9 +153,6 @@ with sync_playwright() as p:
     ok('3 step fatti su 12' in (rg['label'] or ''), 'righello: etichetta per i lettori di schermo (%s)' % rg['label'])
     ok(rg['dentro'] and rg['sotto'] and pg.evaluate("innerWidth >= document.documentElement.scrollWidth"), 'righello: sotto le tessere, dentro i 360 px')
     pg.locator('.og-riepilogo').screenshot(path='test/artifacts/r13-righello-oggi.png')
-    # Spento: Oggi torna com'era
-    pg.evaluate("localStorage.setItem('imc-quiz-preferenze', '{\"pilota\":false}'); disegna()")
-    ok(pg.locator('.og-riepilogo, .og-piega').count() == 0, 'spento: Oggi torna com\'era')
     ok(not errors, 'nessun errore di pagina: %s' % (errors or 'nessuno'))
     b.close()
 srv.shutdown()

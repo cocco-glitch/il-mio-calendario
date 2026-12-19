@@ -48,12 +48,13 @@ with sync_playwright() as p:
     ok(q['tetto'] == 20 and q['fuori'] >= 1, 'tetto = doppio di «Ripassi al giorno» (10 → 20 min): il resto finisce «oltre il tetto» (%s fuori)' % q['fuori'])
     ok(q['tit'] and q['tit'].startswith('✍️ A memoria · ') and 'ricordo ' in q['sotto'], '«A memoria» nella coda con pagine e ricordo: %s · %s' % (q['tit'], q['sotto']))
     ok(q['studia'] == 0, 'Studia ora (dovuti senza «pagine») non riceve ancora gli elementi «A memoria»')
-    pg.evaluate("vai('oggi')"); pg.wait_for_selector('.ripassa')
+    # 19/12 (Oggi a 3 elementi): il riquadro «Ripassa» sta in Studio › Ripassa; in Oggi resta la tessera con il numero
+    pg.evaluate("vaiStudio('carte')"); pg.wait_for_selector('.ripassa')
     t = pg.inner_text('.ripassa')
-    ok('oltre il tetto di 20 min' in t, 'Oggi dice a parole quanti ripassi tornano nei prossimi giorni: «%s»' % [l for l in t.split('\n') if 'tetto' in l])
+    ok('oltre il tetto di 20 min' in t, 'Studio › Ripassa dice a parole quanti ripassi tornano nei prossimi giorni: «%s»' % [l for l in t.split('\n') if 'tetto' in l])
 
     # 4. flusso «A memoria» dal riquadro Ripassa
-    pg.evaluate("(() => { const i = imp(); i.ripassoMinuti = 60; Stato.salva(i, true); vai('oggi'); })()"); pg.wait_for_selector('.ripassa')
+    pg.evaluate("(() => { const i = imp(); i.ripassoMinuti = 60; Stato.salva(i, true); vai('oggi'); vaiStudio('carte'); })()"); pg.wait_for_selector('.ripassa')
     pg.locator('.ripassa button.voce-lista', has_text='A memoria').first.click()
     pg.wait_for_selector('textarea[aria-label="Cosa ricordi delle pagine"]')
     pg.click('button:has-text("Ho finito: confronta")')

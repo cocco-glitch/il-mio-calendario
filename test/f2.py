@@ -75,10 +75,10 @@ with sync_playwright() as p:
     prop = pg.evaluate("Ripassi.schedaDaProporre('C2.1').id")
     ok(prop == ids[-1], 'proposta la scheda più debole (60%%): %s' % prop)
 
-    # 4) Riquadro in Oggi, in cima
-    pg.evaluate("vai('oggi')"); pg.wait_for_timeout(300)
+    # 4) Riquadro «Ripassa (N)»: dal 19/12 in Studio › Ripassa (in Oggi la tessera dei ripassi lo apre)
+    pg.evaluate("vai('oggi')"); pg.wait_for_selector('.og-tessera'); pg.locator('.og-tessera').nth(1).click(); pg.wait_for_selector('.card.ripassa')
     titoli = pg.eval_on_selector_all('.card-titolo', 'els => els.map(e => e.textContent)')
-    ok(titoli and titoli[0].strip().startswith('Ripassa ('), 'riquadro «Ripassa (N)» (v0.59) in cima a Oggi (dopo «Studia ora»): %s' % titoli[:3])
+    ok(titoli and titoli[0].strip().startswith('Ripassa ('), 'riquadro «Ripassa (N)» (v0.59) in cima a Studio › Ripassa, dalla tessera di Oggi: %s' % titoli[:3])
     t0 = pg.locator('.card.ripassa').inner_text()
     ok('Chi 2.1' in t0 and 'Rifai:' in t0, 'riga: sotto-step e scheda da rifare')
     pg.screenshot(path='test/f2-oggi.png', full_page=True)
@@ -119,7 +119,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("Ripassi.ritenzione('2026-11-11')") == 0.9 and pg.evaluate("Ripassi.ritenzione('2026-12-01')") == 0.95, 'ritenzione 0,95 nei 14 giorni prima dell\'esame')
 
     # 10) Chip della memoria nella lista dei sotto-step
-    pg.evaluate("UI.studioStep = Studio.pkStep()[1].id; UI.studioSub = null; vai('studio')"); pg.wait_for_selector('.chip-ricordo')
+    pg.evaluate("UI.studioStep = Studio.pkStep()[1].id; UI.studioSub = null; UI.studioVista = 'schede'; vai('studio')"); pg.wait_for_selector('.chip-ricordo')
     ok(pg.locator('.chip-ricordo').count() >= 4, 'chip "ricordo %" sui sotto-step completati')
     pg.screenshot(path='test/f2-studio.png', full_page=True)
 

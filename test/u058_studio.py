@@ -3,8 +3,9 @@
 di Oggi riapriva l'ultima vista guardata (per esempio Flashcard); lo stesso per l'assistente («apri piano», «carte»)
 e per «Apri il piano» della coda. Ora ogni ingresso passa da `vaiStudio(vista)`: sceglie la vista, chiude lo step aperto
 e rimette lo scorrimento del piano sul giorno di oggi.
-A) proprietario, 360 px, rete chiusa, 16/11: step aperto o Flashcard → Oggi › «In ritardo»/«In pari» → Piano; riga di uno step → quello step.
-B) pilota di Oggi: step aperto o Flashcard → tessera «step di oggi» → Piano; tessera dell'esame → Esami.
+A) proprietario, 360 px, rete chiusa, 16/11: step aperto o Flashcard → Oggi › tessera «step di oggi» → Piano; riga di uno step
+   (Calendario › Agenda dal 19/12) → quello step.
+B) pilota di Oggi: step aperto o Flashcard → tessera «step di oggi» → Piano; tessera dell'esame → Preparazione (dal 19/12).
 C) assistente: step aperto → «apri piano» → Piano; «carte» → Flashcard. Coda: apriPianoDi(id) → Piano di quel piano.
 D) controllo: il tasto Studio della barra chiude lo step e resta sull'ultima vista, come prima."""
 import os, sys
@@ -58,24 +59,24 @@ with sync_playwright() as p:
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     pg.wait_for_function("() => Studio.pkStep().length >= 3 && Studio.pkPiani().length >= 1", timeout=20000)
 
-    # A) Oggi › «In ritardo» / «In pari con il piano» (riquadro «Studio di oggi»)
-    IND = 'main .indicatore'
+    # A) 19/12 (Oggi a 3 elementi): «In ritardo»/«In pari» e le righe di «Studio di oggi» sono uscite da Oggi. Il loro ingresso
+    #    al Piano è la tessera «step di oggi» (sotto e in B); la riga di uno step di oggi sta nel Calendario › Agenda (stessa rigaStudio)
+    TSTEP = lambda: pg.locator('main .og-tessera', has_text='step')
     for prima, fa in (('step aperto', apri_step), ('Flashcard', apri_flashcard)):
         fa(pg); tab(pg, 'Oggi')
-        ind = pg.locator(IND).first; ind.wait_for()
-        eti = ind.inner_text().strip()
-        ind.click()
+        t = TSTEP(); t.wait_for(); eti = t.inner_text().replace('\n', ' ')
+        t.click()
         s = in_studio(pg)
-        ok(e_piano(s), 'A: da «%s», Oggi › «%s» apre il Piano (%s)' % (prima, eti, s))
-    # riga di uno step in «Studio di oggi»: apre quello step (vaiStudio con sub e step), anche se prima si era su Flashcard
-    apri_flashcard(pg); tab(pg, 'Oggi')
+        ok(e_piano(s), 'A: da «%s», Oggi › tessera «%s» apre il Piano (%s)' % (prima, eti, s))
+    # riga di uno step di oggi (Calendario › Agenda): apre quello step (vaiStudio con sub e step), anche se prima si era su Flashcard
+    apri_flashcard(pg); pg.evaluate("vai('cal', 'agenda', oggi())"); pg.wait_for_selector('.agenda-giorno.oggi')
     k = pg.evaluate("Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale)[0].v.k")
-    pg.locator('main section.card', has_text='Studio di oggi').locator('.voce-lista').first.click()
+    pg.locator('.agenda-giorno.oggi .voce-lista').first.click()
     s = in_studio(pg)
-    ok(s['sub'] == k and s['step'], 'A: da «Flashcard», Oggi › riga «%s» apre lo step (%s)' % (k, s))
+    ok(s['sub'] == k and s['step'], 'A: da «Flashcard», Calendario › riga di oggi «%s» apre lo step (%s)' % (k, s))
     # scorrimento: rientrando nel piano da fuori si torna sul giorno di oggi (pianoScorso azzerato)
     apri_step(pg); pg.evaluate("UI.pianoScorso = true"); tab(pg, 'Oggi')
-    pg.locator(IND).first.click(); in_studio(pg)
+    TSTEP().click(); in_studio(pg)
     # vistaPiano scorre su #piano-oggi dopo 30 ms solo se pianoScorso è falso, e allora lo rimette a vero
     pg.wait_for_function("() => !document.getElementById('piano-oggi') || UI.pianoScorso === true", timeout=3000)
     ok(pg.evaluate("(() => { const e = document.getElementById('piano-oggi'); return !!e && e.getBoundingClientRect().top < innerHeight; })()"),
@@ -93,9 +94,11 @@ with sync_playwright() as p:
         s = in_studio(pg)
         ok(e_piano(s), 'B: da «%s», tessera «%s» apre il Piano (%s)' % (prima, eti, s))
     apri_step(pg); tab(pg, 'Oggi'); pg.wait_for_selector('main .og-riepilogo')
-    pg.locator(TESS).first.click()
-    s = in_studio(pg)
-    ok(s['vista'] == 'esami' and not s['step'] and pg.get_by_text('+ Aggiungi esame / appello', exact=True).count() == 1, 'B: da step aperto, tessera dell\'esame apre Esami (%s)' % s)
+    pg.locator(TESS).first.click()   # 19/12: con un esame noto la tessera apre «Preparazione» sopra Oggi (tutti gli esami: Studio › Esami)
+    try: pg.get_by_role('dialog', name='Preparazione e programma', exact=True).wait_for(timeout=8000); prep = True
+    except Exception: prep = False
+    ok(prep, 'B: da step aperto, la tessera dell\'esame apre «Preparazione e programma»')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     pg.evaluate("UI.altroSez='aspetto'; vai('altro')")
     pg.locator('.riga', has_text='Nuovo aspetto').locator('select').select_option('no')
 

@@ -58,7 +58,7 @@ with sync_playwright() as p:
     pg.locator('.adesso').filter(has_text='Energia').wait_for()
     ok('previsto oggi dal piano' in pg.locator('.adesso').inner_text(), 'Oggi mostra il titolo reale e il motivo della priorità prevista oggi')
     ok(pg.locator('.adesso .studia-ora').evaluate('(b)=>b.scrollWidth<=b.clientWidth && b.getBoundingClientRect().height<64'), 'azione principale di Oggi su una riga anche a 360 px')
-    pg.get_by_role('button', name='Preparazione', exact=True).click()
+    pg.locator('.og-tessera[aria-label$="apri la preparazione"]').click()   # 19/12: fuori sessione «Preparazione» si apre dalla tessera dell'esame
     pg.locator('[data-prep=padronanza]').wait_for()
     ok('0 di 2' in pg.locator('[data-prep=padronanza]').inner_text() and '2 mai verificati' in pg.locator('[data-prep=padronanza]').inner_text(), 'concetti della banca mai verificati inclusi nel denominatore')
     ok('schede con banca non disponibile: 1' in pg.locator('[data-prep=incompleta]').inner_text(), 'banca offline dichiarata, nessuna falsa copertura completa')

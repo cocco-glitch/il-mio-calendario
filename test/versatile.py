@@ -60,7 +60,8 @@ with sync_playwright() as p:
     # --- esami
     pg.click('.studio-altro'); pg.click('.tendina-menu button >> text=Esami'); pg.click('text=+ Aggiungi esame'); pg.fill('.foglio .titolo-grande', 'Primo appello'); pg.fill('.foglio input[type=date]', '2026-12-10'); pg.click('.foglio-testa >> text=Salva')
     pg.click('.tabbar >> text=Oggi'); pg.wait_for_timeout(1100); txt = pg.inner_text('.pagina')
-    ok('28' in txt and '1° appello' in txt, 'Oggi: conto alla rovescia 28 giorni')
+    es = pg.locator('.og-tessera').first   # 19/12: l'esame più vicino è la prima tessera; il nome nell'etichetta accessibile
+    ok('28 gg' in txt and 'Primo appello' in (es.get_attribute('aria-label') or '') and 'fra 28 giorni' in (es.get_attribute('aria-label') or ''), 'Oggi: conto alla rovescia 28 giorni (%r)' % es.get_attribute('aria-label'))
     ok(any('Primo appello' in x for x in pg.evaluate("Studio.vociDelGiorno(daYmd('2026-12-10')).map(x => x.v.t)")), 'esame nel calendario')
     pg.screenshot(path='test/43-oggi.png', full_page=True)
     # --- trascinamento (mouse) nella vista Giorno

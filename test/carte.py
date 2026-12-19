@@ -105,8 +105,11 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
 
     # --- integrazioni ---
-    pg.evaluate("vai('oggi')"); pg.wait_for_timeout(200)
-    ok(pg.locator('.card.ripassa', has_text='carte').count() == 1, 'carte nel riquadro «Ripassa» di Oggi (v0.59)')
+    pg.evaluate("vai('oggi')"); pg.wait_for_timeout(200)   # 19/12: in Oggi la tessera conta i ripassi; il riquadro sta in Studio › Ripassa
+    n = pg.evaluate("CodaRipasso.conta()")
+    ok(n > 0 and pg.locator('.og-tessera', has_text='ripass').locator('b').inner_text().strip() == str(n), 'Oggi: la tessera dei ripassi conta anche carte (%d)' % n)
+    pg.locator('.og-tessera', has_text='ripass').click(); pg.wait_for_timeout(300)
+    ok(pg.locator('.card.ripassa', has_text='carte').count() == 1, 'carte nel riquadro «Ripassa» di Studio, aperto dalla tessera (v0.59)')
     pg.evaluate('caricaStrumentiQuiz()')   # blocco 4: Studia ora sta nel chunk su richiesta
     ok(any(v['tipo'] == 'carte' for v in pg.evaluate("StudiaOra.componi(60)")), 'voce in «Studia ora»')
     pg.evaluate("UI.studioStep = Studio.pkStep()[1].id; UI.studioSub = 'C2.2'; UI.studioVista = 'schede'; vai('studio')"); pg.wait_for_timeout(200)

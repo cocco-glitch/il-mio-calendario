@@ -111,13 +111,14 @@ with sync_playwright() as p:
     ok(not errori, 'C: nessun errore di pagina (%s)' % errori[:2])
     # Allineamento 1: «Ripassa» usa la stessa parola di «Adesso» per i ripassi dei sotto-step
     RIP = "() => { const c = document.querySelector('.card.ripassa'); return c ? [...c.querySelectorAll(':scope > .tenue.piccolo')].map(e => e.textContent) : null; }"
+    pg.evaluate("vaiStudio('carte')"); pg.wait_for_selector('.card.ripassa')   # 19/12 (Oggi a 3 elementi): il riquadro sta in Studio › Ripassa
     rc = pg.evaluate(RIP) or []
     ok(bool(rc) and rc[0].startswith('1 ripasso · 3 carte · '), 'C: «Ripassa» conta «1 ripasso» come «Adesso» (%s)' % rc[:1])
     ok(pg.evaluate("() => !/sotto-step/.test(document.querySelector('.card.ripassa')?.textContent || 'sotto-step')"), 'C: nessun «sotto-step» nel riquadro «Ripassa»')
     # D) tetto di 10 minuti e due sotto-step scaduti: 1 ripasso oggi, 1 in coda per i prossimi giorni
     pg.evaluate("""() => { const i = imp(); i.ripassoMinuti = 10; Stato.salva(i);
       Studio.schedeDi(Studio.trovaSotto('B2.1').sub).filter(x => x.tipo === 'P').forEach((x, n) => Studio.segna(x.id, { fatta: true, data: '2026-11-11', punteggio: n ? 80 : 60 })); }""")
-    ricarica(pg); pg.wait_for_selector('.card.ripassa', state='attached')
+    ricarica(pg); pg.evaluate("vaiStudio('carte')"); pg.wait_for_selector('.card.ripassa', state='attached')
     rd = pg.evaluate(RIP) or []
     ok(pg.evaluate("() => { const r = Ripassi.delGiorno(ymd(oggi())); return r.oggi.length === 1 && r.coda.length === 1; }"), 'D: scenario con 1 ripasso oggi e 1 in coda')
     ok(bool(rd) and rd[0].startswith('1 ripasso · '), 'D: «Ripassa» conta «1 ripasso» (%s)' % rd[:1])

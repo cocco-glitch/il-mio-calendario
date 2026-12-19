@@ -165,6 +165,6 @@ function campoRapido(): HTMLElement {
     // il cursore torna solo se si stava scrivendo adesso (< 5 s): tornando a Oggi più tardi la tastiera non si apre da sola
     if (Date.now() - bozzaIl < 5000) setTimeout(() => { if (campo.isConnected && (!document.activeElement || document.activeElement === document.body)) { campo.focus(); campo.setSelectionRange(campo.value.length, campo.value.length); } }, 0);
   }
-  const bottone = h('button.rapido-ai', { type: 'button', 'aria-label': 'Chiedi all\'assistente', title: 'Assistente', onclick: invia }, '✨');
+  const bottone = h('button.rapido-ai', { type: 'button', 'aria-label': 'Chiedi all\'assistente', title: 'Assistente', onclick: invia }, icona('ai', 20));   // 19/12 (unslop): icona del set al posto di ✨
   return h('div.rapido-box', null, h('div.rapido-riga', null, campo, bottone), anteprima);
 }

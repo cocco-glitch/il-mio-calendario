@@ -29,9 +29,12 @@ with sync_playwright() as p:
     ok(leg == ['2026-12-01', '2026-12-02', '2026-11-19', '2026-12-01', '2026-12-02'], 'giorni leggeri: %s' % leg)
     pre = pg.evaluate("Ripianifica.proponi('presto').map(x => x.a)")
     ok(pre == ['2026-11-15', '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19'], 'prima possibile: %s' % pre)
-    # Interfaccia: pulsante in Oggi → anteprima → conferma → annulla
+    # Interfaccia (19/12, Oggi a 3 elementi): in Oggi la tessera degli step dice «N in ritardo» e porta al Piano, dove c'è «Ripianifica»
     pg.evaluate("vai('oggi')"); pg.wait_for_timeout(200)
-    pg.click('button.ripianifica'); pg.wait_for_selector('.foglio')
+    t = pg.locator('.og-tessera:has(.og-ritardo)')
+    ok(t.count() == 1 and '5 in ritardo' in t.inner_text(), 'Oggi: la tessera degli step dice «5 in ritardo» (%s)' % (t.inner_text().replace('\n', ' ') if t.count() else '—'))
+    t.click(); pg.wait_for_selector('button.ripianifica')
+    pg.locator('button.ripianifica').first.click(); pg.wait_for_selector('.foglio')
     t = pg.inner_text('.foglio')
     ok('Fis 2.2' in t and '01/12' in t, 'anteprima con gli spostamenti')
     pg.click('.foglio >> text=Prima possibile'); pg.wait_for_timeout(100)

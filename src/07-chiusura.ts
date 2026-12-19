@@ -23,12 +23,6 @@ const Giornata = {
   oraDiChiudere(): boolean { const d = new Date(); return d.getHours() >= 19 && !Giornata.rec().chiuso; },
 };
 
-function widgetChiusura(): HTMLElement | null {
-  if (!Giornata.oraDiChiudere()) return null;
-  return scheda('Chiudi la giornata',
-    h('div.tenue.piccolo', null, '2 minuti: cosa hai fatto, cosa slitta, come stai. Serve a ripianificare bene e a vedere come sonno e concentrazione influiscono sui risultati.'),
-    h('div.bottoni', null, h('button.btn', { onclick: apriChiusura }, '🌙 Chiudi la giornata')));
-}
 
 /** Fusione F5a: il foglio della chiusura sta nel chunk rituali.js (Rituali.chiusura), insieme al mattino e al richiamo serale. */
 function apriChiusura(): void { conRituali(R => R.chiusura()); }
@@ -39,8 +33,12 @@ function conRituali(f: (r: typeof Rituali) => void, zitto = false): void {
  *  non fai il punto, «Inizia la giornata»; dopo, fino alle 20, l'intenzione del giorno. */
 function rigaRituali(): HTMLElement | null {
   const g = Giornata.rec(), o = new Date().getHours();
-  if (o >= 5 && o < 12 && !g.mattino) return h('div.rituale', null, h('span.tenue.piccolo', null, '2 minuti per partire: sonno, energia, quando e dove studi.'),
-    h('button.btn-testo', { type: 'button', onclick: () => conRituali(R => R.apriMattino()) }, icona('tazza', 18), ' Inizia la giornata'));
+  // 19/12 (unslop, testi): una riga sola, il tasto dice cosa e quanto; il resto lo spiega il foglio che apre
+  const riga = (testo: string, ic: string, aria: string, f: () => void) => h('div.rituale', null,
+    h('button.btn-testo', { type: 'button', 'aria-label': aria, onclick: f }, icona(ic, 18), ' ' + testo, h('span.tenue', null, ' · 2 min')));
+  if (o >= 5 && o < 12 && !g.mattino) return riga('Inizia la giornata', 'tazza', 'Inizia la giornata: sonno, energia, quando e dove studi (2 minuti)', () => conRituali(R => R.apriMattino()));
+  // dalle 19, finché non la chiudi, «Chiudi la giornata» sta qui (prima un riquadro a parte, nascosto di serie)
+  if (Giornata.oraDiChiudere()) return riga('Chiudi la giornata', 'luna', 'Chiudi la giornata: cosa hai fatto, cosa slitta, come stai (2 minuti)', apriChiusura);
   return g.intenzione && o < 20 ? h('p.tenue.piccolo.intenzione', null, g.intenzione) : null;
 }
 

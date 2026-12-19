@@ -61,22 +61,21 @@ with sync_playwright() as p:
         pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(e => e.remove())")
         d = pg.evaluate("[materiaPerNome('anatomia '), materiaPerNome('Anatomia'), Stato.tutti('materia').filter(m => !m.deleted && /anatomia/i.test(m.nome)).length]")
         ok(d[0] == d[1] and d[2] == 1, '%s: materia deduplicata per nome (%s)' % (nome, d))
-        # v0.59.1: con un piano (o carte/appunti) ma senza agenda, Oggi mostra la guida SOPRA i riquadri soliti, non al loro posto
-        pg.evaluate("(() => { const mz = Carte.nuovoMazzo('Vicoli'); Carte.riempi(mz.id, [{ f: 'Osso', r: 'tessuto' }]); vai('oggi'); })()"); pg.wait_for_timeout(200)
-        # 09/12 (U-054): la data d'esame del wizard («Ho una data d'esame», fra 21 giorni) ora vale come esame → modalità esame,
-        # che in Oggi toglie i riquadri superflui (nota, tabelle, domani). Poi i riquadri soliti con la modalità esame spenta.
-        ok(pg.evaluate("modalitaEsame()") == 21 and pg.locator('.inizia-3').count() == 1 and pg.locator('.card.ripassa').count() == 1 and pg.locator('.nota-giorno').count() == 0,
-           '%s: piano con esame fra 21 giorni → modalità esame: guida + «Ripassa (N)», senza la nota del giorno' % nome)
-        pg.evaluate("(() => { imp().modoEsame = 'no'; vai('oggi'); })()"); pg.wait_for_selector('.nota-giorno')
-        ok(pg.locator('.inizia-3').count() == 1 and pg.locator('.card.ripassa').count() == 1 and pg.locator('.nota-giorno').count() == 1,
-           '%s: piano + carte senza agenda → guida + «Ripassa (N)» + riquadri soliti' % nome)
+        # 19/12 Oggi a 3 elementi (scelta 3): la guida in 3 passi c'è solo senza alcun dato; con un piano o delle carte Oggi è la pagina
+        # normale: tessere (esame, ripassi, step), «Adesso», Agenda. La riga della Modalità esame compare solo a ≤ 3 giorni.
+        pg.evaluate("(() => { const mz = Carte.nuovoMazzo('Vicoli'); Carte.riempi(mz.id, [{ f: 'Osso', r: 'tessuto' }]); vai('oggi'); })()"); pg.wait_for_selector('.og-riepilogo')
+        blocchi = "[...document.querySelector('.pagina.oggi').children].map(e => e.className)"
+        ok(pg.evaluate("modalitaEsame()") == 21 and pg.locator('.inizia-3').count() == 0 and pg.locator('.oggi-modo').count() == 0
+           and pg.evaluate(blocchi) == ['oggi-testa', 'og-riepilogo', 'card adesso', 'card agenda-oggi'] and 'gg' in pg.locator('.og-tessera').first.inner_text(),
+           '%s: piano con esame fra 21 giorni → pagina normale con la tessera dell\'esame, senza guida né riga della modalità esame (%s)' % (nome, pg.evaluate(blocchi)))
+        pg.evaluate("(() => { imp().modoEsame = 'no'; vai('oggi'); })()"); pg.wait_for_selector('.og-riepilogo')
+        ok(pg.locator('.inizia-3').count() == 0 and pg.evaluate(blocchi) == ['oggi-testa', 'og-riepilogo', 'card adesso', 'card agenda-oggi'],
+           '%s: modalità esame spenta → stessi 3 elementi' % nome)
         pg.evaluate("Stato.tutti('carta').concat(Stato.tutti('mazzo')).forEach(r => Stato.elimina(r.id))")
 
-        # --- U10: chi ha già impegni ma nessun corso vede la guida sopra i riquadri soliti, e può nasconderla ---
+        # --- U10 (19/12): chi ha già impegni ma nessun corso vede la pagina normale, con l'impegno nell'Agenda di oggi ---
         pg.evaluate("Stato.salva({ id: 'ev-t1', type: 'evento', updatedAt: 0, titolo: 'Riunione', inizio: ymd(new Date()) + 'T09:00', fine: ymd(new Date()) + 'T10:00', tuttoIlGiorno: false, categoriaId: (categorie()[0] || {}).id, promemoria: [], checklist: [] }); vai('oggi')"); pg.wait_for_timeout(150)
-        ok(pg.locator('.inizia-3').count() == 1 and pg.locator('.nota-giorno').count() == 1, '%s: con dati ma senza corsi: guida + riquadri soliti' % nome)
-        pg.click('.inizia-3 button:has-text("Nascondi")'); pg.wait_for_timeout(150)
-        ok(pg.locator('.inizia-3').count() == 0, '%s: «Nascondi» toglie la guida' % nome)
+        ok(pg.locator('.inizia-3').count() == 0 and pg.locator('.agenda-oggi .ag-riga', has_text='Riunione').count() == 1, '%s: con dati ma senza corsi: niente guida, l\'impegno nell\'Agenda di oggi' % nome)
         pg.evaluate("localStorage.removeItem('imc-guida-3passi'); Stato.elimina('ev-t1'); imp().modoEsame = undefined")
 
         # --- U10: il riquadro sparisce al primo corso ---

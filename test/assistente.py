@@ -205,7 +205,7 @@ with sync_playwright() as p:
       return q.voceId === 'F7.5' && q.domande.length === 200 && new Set(q.domande.map(d => d.q)).size === 200 && !q.ripresa;
     }"""), '200 domande da appunto in un quiz collegato al piano')
     pg.evaluate("""() => { document.querySelectorAll('.visore').forEach(v => v.remove());
-      const i = imp(); i.widget = ['studio']; i.widgetNascosti = []; Stato.salva(i); vai('oggi'); }""")
+      UI.studioVista = 'piano'; UI.studioPiano = _piano.id; vai('studio'); }""")   # 19/12: le righe di studio non sono più in Oggi (prima: riquadro «Studio di oggi»)
     pg.get_by_role('button', name='Azioni: Leve e momenti', exact=True).first.click()   # U-056
     pg.locator('.tendina-menu').get_by_role('menuitem', name='Quiz', exact=True).click()
     pg.locator('.qp .voce-lista', has_text='Domande: 200').click()   # 03/12: il quiz già fatto è in cima, in «Pronti»

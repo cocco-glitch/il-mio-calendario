@@ -41,14 +41,15 @@ with sync_playwright() as p:
         ok(len(a) == 7, '%s: con 30 min al giorno entrano 7 appunti, non 12 (%d)' % (nome, len(a)))
         ok(a[:3] == ['Equilibrio chimico', 'Memoria di lavoro', 'Rivoluzione francese'], '%s: prima i più vecchi (%s)' % (nome, a[:3]))
         ok('Domanda e offerta' not in a, '%s: il più recente aspetta' % nome)
-        pg.evaluate("vai('oggi')"); pg.wait_for_selector('.card.ripassa')
+        # 19/12 (Oggi a 3 elementi): il riquadro «Ripassa» sta in Studio › Ripassa; in Oggi resta la tessera con il numero
+        pg.evaluate("vaiStudio('carte')"); pg.wait_for_selector('.card.ripassa')
         t = pg.locator('.card.ripassa').inner_text()
-        ok('+5 appunti nei prossimi giorni' in t, '%s: Oggi dice quanti aspettano («+5 appunti nei prossimi giorni»)' % nome)
+        ok('+5 appunti nei prossimi giorni' in t, '%s: Studio › Ripassa dice quanti aspettano («+5 appunti nei prossimi giorni»)' % nome)
         ok(pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), '%s: niente scorrimento orizzontale' % nome)
         # tetto più alto → tutti; la riga sparisce
         pg.evaluate("(() => { const i = imp(); i.ripassoMinuti = 60; Stato.salva(i); })()")
         ok(len(pg.evaluate(APP)) == 12, '%s: con 60 min entrano tutti e 12' % nome)
-        pg.evaluate("vai('oggi')")
+        pg.evaluate("vai('oggi'); vaiStudio('carte')")
         try: pg.wait_for_function("!(document.querySelector('.card.ripassa')?.textContent || 'appunti nei prossimi').includes('appunti nei prossimi')", timeout=4000)
         except Exception: pass
         ok('appunti nei prossimi giorni' not in pg.locator('.card.ripassa').inner_text(), '%s: nessun appunto in attesa' % nome)

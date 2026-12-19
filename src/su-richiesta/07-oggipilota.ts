@@ -1,39 +1,7 @@
 // D4 (03/12/2026) pilota di Oggi e della navigazione, nato in direzione B «Vivace» (ritirata il 13/12/2026: aspetto dai token di A). Dietro lo stesso interruttore del quiz, «Nuovo aspetto (prova)».
-// Solo UI: dopo il disegno di Oggi aggiunge il riepilogo (prossimo esame, ripassi, studio di oggi) e piega i riquadri
-// sotto «Adesso», così resta un solo «Inizia» in vista. Non cambia dati, coda, FSRS né l'ordine scelto dei riquadri.
+// Solo UI: posizione del «‹ indietro», sezioni di Studio e caricamento dei piloti delle altre schede. Dal 19/12 Oggi non passa più di qui.
 const OggiPilota = (() => {
-  const aperte = new Set<string>();   // riquadri aperti dall'utente: restano aperti ai ridisegni della visita
-  const chiave = (t: string) => t.replace(/\s*\(\d+\)$/, '').trim();
-  function riepilogo(): HTMLElement {
-    const es = esamiNoti().filter(e => giorniA(e.data) >= 0).sort((a, b) => a.data < b.data ? -1 : 1)[0];
-    const rip = CodaRipasso.dovuti().reduce((t, e) => t + e.n, 0);
-    const voci = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale), fatte = voci.filter(x => Studio.stepFatto(x.v.k, x.p)).length;
-    // 14/12 effetti: la cifra cambiata dall'ultimo disegno scorre (rullo); la chiave è la tessera
-    const tessera = (cifra: string, eti: string, f: () => void, pieno = 0, k = eti) => h('button.og-tessera', { type: 'button', onclick: f },
-      h('b', null, rullo('og-' + k, cifra)), h('span', null, eti), pieno ? h('i.og-barra', { style: { '--og': Math.round(pieno * 100) + '%' } }) : null);
-    const studio = (v: 'esami' | 'piano') => () => vaiStudio(v);   // U-058: «step di oggi» apre il Piano, non l'ultima vista guardata
-    const rg = righello();
-    return h('div.og-riepilogo', { role: 'group', 'aria-label': 'Riepilogo di oggi' }, rg,
-      es ? tessera(giorniA(es.data) === 0 ? 'Oggi' : giorniA(es.data) + ' gg', 'all’esame', studio('esami'), 0, 'esame') : tessera('—', 'nessun esame', studio('esami')),
-      tessera(rip ? String(rip) : '✓', rip === 1 ? 'ripasso' : rip ? 'ripassi' : 'ripassi in pari', () => piega('.ripassa', true), 0, 'ripassi'),
-      voci.length ? tessera(fatte + '/' + voci.length, 'step di oggi', studio('piano'), fatte / voci.length, 'step') : tessera('—', Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', studio('piano')));
-  }
-  /** R13 A, allineamento 2 (14/12): barra unica «piano + giorni» a righello. Celle = gli step del piano in corso raggruppati in
-   *  al massimo 7, riempite d'evidenziatore per la parte fatta; tacche = i giorni del piano (al massimo 29, lunga ogni 7);
-   *  segno = oggi nel tempo del piano. Solo lettura: niente dati nuovi. Qui si sceglie il piano, il disegno è barraRighello. */
-  function righello(): HTMLElement | null {
-    const oggiK = ymd(oggi()), estremi = (q: PkPiano) => q.giorni.map(g => g.data).filter(Boolean).sort();
-    // il piano in corso: finisce oggi o dopo; fra più piani, quello che finisce prima (l'esame più vicino)
-    const p = Studio.pianiAttivi().filter(q => { const e = estremi(q); return e.length > 1 && e[e.length - 1] >= oggiK; })
-      .sort((a, b) => { const x = estremi(a), y = estremi(b); return x[x.length - 1] < y[y.length - 1] ? -1 : 1; })[0];
-    // redesign Piano (14/12, allineamento): il disegno è uno solo, barraRighello in 07-studio.ts, usato anche nel Piano
-    return p ? barraRighello(p) : null;
-  }
-  /** Apre il riquadro piegato che contiene `sel` e lo porta in vista. */
-  function piega(sel: string, apri: boolean): void {
-    const d = document.querySelector(sel)?.closest('details');
-    if (d) { d.open = apri; d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-  }
+  // 19/12 (Oggi a 3 elementi): riepilogo, righello e riquadri piegati di Oggi non stanno più qui: Oggi si disegna una volta sola (vistaOggi).
   /** Posizione: il «‹ indietro» della pagina sale nella testata, accanto al titolo della sezione. Il tasto Indietro del telefono
    *  è uno solo per i due aspetti (U-144, guardiaIndietro in 08-viste.ts): D3 parte 2 ha tolto la cronologia propria del pilota,
    *  che col pilota acceso non chiudeva i fogli, non tornava a Oggi da Altro e non avvisava prima di uscire. */
@@ -73,23 +41,6 @@ const OggiPilota = (() => {
       if (UI.scheda === 'studio' && UI.studioVista === 'statistiche') void caricaChunk('prog-pilota.js', () => typeof ProgPilota < 'u').then(() => ProgPilota.disegna(main));
       // D5.7: Altro › Studio e AI, Calendario → pilota delle Impostazioni
       if (UI.scheda === 'altro' && /^(studio|calendario)$/.test(UI.altroSez || '')) void caricaChunk('set-pilota.js', () => typeof SetPilota < 'u').then(() => SetPilota.disegna(main));
-      if (UI.scheda !== 'oggi') return;
-      const pag = main.querySelector<HTMLElement>(':scope > .pagina');
-      if (!pag || pag.classList.contains('og-pilota')) return;
-      pag.classList.add('og-pilota');
-      if (!pag.querySelector('.studia-ora')) return;   // stato vuoto: resta la guida «Inizia in 3 passi», solo restilizzata
-      const testa = pag.querySelector('.oggi-esami') || pag.querySelector('.oggi-testa');
-      testa?.after(riepilogo());
-      let n = 0;
-      pag.querySelectorAll<HTMLElement>(':scope > section.card').forEach(c => {
-        if (c.classList.contains('adesso') || c.querySelector('.studia-ora')) return;
-        const tit = c.querySelector(':scope > h2.card-titolo'), t = tit?.textContent || '';
-        if (!t) return;
-        const k = chiave(t), d = h('details.og-piega', { open: aperte.has(k), ontoggle: () => { d.open ? aperte.add(k) : aperte.delete(k); } },
-          h('summary', null, h('span', null, t), icona('dx', 18))) as HTMLDetailsElement;
-        tit!.remove(); c.replaceWith(d); d.append(c); n++;
-      });
-      if (n) pag.dataset.piegati = String(n);
     },
   };
 })();

@@ -5,7 +5,7 @@ la STESSA lista (`MenuLungo.voce`, ≤ 6 voci): Studia · Quiz · Sposta · Avvi
 A) Piano, 360 px, proprietario, rete chiusa, orologio 16/11: testo ≥ 140 px, niente pulsanti in fila, ⋯ ≥ 40 px con le voci attese,
    tocco prolungato = stesse voci, «Sposta» dal ⋯ apre il foglio, tocco normale apre ancora lo step.
 B) Piano: voce senza schede (Chi 4.2): il tocco apre il menu (prima tocco morto), senza «Studia».
-C) Oggi «Studio di oggi»: ⋯ e tocco prolungato uguali, niente «Inizia a studiare»/«Quiz» in fila. D) Agenda: nessun «Quiz» in fila."""
+C) Calendario › Agenda, oggi (dal 19/12 le righe di studio non sono più in Oggi): ⋯ e tocco prolungato uguali, niente «Inizia a studiare»/«Quiz» in fila. D) Agenda: nessun «Quiz» in fila."""
 import os, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url, classico
@@ -79,16 +79,20 @@ with sync_playwright() as p:
     ok(vb[:3] == ['Quiz', 'Sposta', 'Avvia timer'] and 'Studia' not in vb, 'B: il tocco su una voce senza schede apre il menu, senza «Studia» (%s)' % vb)
     ok(pg.evaluate("UI.studioSub") is None, 'B: e non apre uno step inesistente')
 
-    # C) Oggi › Studio di oggi
-    pg.evaluate("vai('oggi')"); card = pg.locator('main section.card', has_text='Studio di oggi'); card.wait_for()
+    # C) le righe di studio di oggi nel Calendario › Agenda (19/12: Oggi ha solo tessere, «Adesso» e l'Agenda di oggi)
+    pg.evaluate("vai('oggi')"); pg.wait_for_selector('main .og-riepilogo')
+    ok(pg.locator('main .riga-azioni').count() == 0, 'C: Oggi non ha più righe di studio con ⋯')
+    pg.evaluate("vai('cal', 'agenda', oggi())"); card = pg.locator('main .agenda-giorno.oggi'); card.wait_for()
     ok(card.locator('.btn-testo', has_text='Inizia a studiare').count() == 0 and card.get_by_role('button', name='Quiz', exact=True).count() == 0,
-       'C: in «Studio di oggi» niente «Inizia a studiare»/«Quiz» in fila')
+       'C: nelle righe di oggi niente «Inizia a studiare»/«Quiz» in fila')
     rc = card.locator('.riga-azioni').first
     vc = tendina(pg, rc.locator('.st-azioni'))
-    ok(vc[:4] == ATTESE, 'C: il ⋯ di Oggi ha le stesse azioni del Piano, «Sposta» compreso (%s)' % vc)
+    ok(vc[:4] == ATTESE, 'C: il ⋯ delle righe di oggi ha le stesse azioni del Piano, «Sposta» compreso (%s)' % vc)
     ok(lungo(pg, rc.locator('> .voce-lista')) == vc, 'C: tocco prolungato = ⋯')
-    w = pg.evaluate("(() => { const r = document.querySelector('main .riga-azioni > .voce-lista').getBoundingClientRect(); return Math.round(r.width); })()")
-    ok(w >= 200, 'C: la riga resta larga (%d px)' % w)
+    # 19/12: nell'Agenda la colonna della data toglie ~50 px; la riga deve occupare tutta la sua colonna, meno il ⋯
+    w = pg.evaluate("""(() => { const r = document.querySelector('main .agenda-giorno.oggi .riga-azioni'), v = r.querySelector(':scope > .voce-lista'), a = r.querySelector('.st-azioni');
+      return [Math.round(v.getBoundingClientRect().width), Math.round(r.getBoundingClientRect().width - a.getBoundingClientRect().width)]; })()""")
+    ok(w[0] >= 180 and w[0] >= w[1] - 12, 'C: la riga resta larga (%d px su %d disponibili)' % (w[0], w[1]))
 
     # D) Agenda
     pg.evaluate("vai('cal', 'agenda')"); pg.wait_for_selector('main .agenda-voci .riga-azioni')

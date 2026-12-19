@@ -43,8 +43,10 @@ with sync_playwright() as p:
     # criterio: il 12/11 mostra Bio 2.2 + Chi 2.3
     v = pg.evaluate("Studio.vociDelGiorno(daYmd('2026-11-12')).map(x => Studio.etichetta(x.v.k))")
     ok(v == ['Bio 2.2', 'Chi 2.3'], '12/11 dal piano: %s' % v)
-    ok(pg.locator('.card:has-text("Studio di oggi") .voce-lista').count() == 2, 'Oggi mostra i 2 blocchi studio')
-    ok('In ritardo di 2 step' in pg.locator('.indicatore').first.inner_text(), 'indicatore: ' + pg.locator('.indicatore').first.inner_text())
+    # 19/12 (Oggi a 3 elementi): i blocchi del giorno sono nella tessera degli step (le righe nel Calendario e nel Piano)
+    st = pg.locator('.og-tessera', has_text='step di oggi').inner_text()
+    ok('/2' in st, 'Oggi: tessera con i 2 blocchi studio (%r)' % st)
+    ok('2 in ritardo' in st, 'Oggi: ritardo di 2 step detto nella tessera (%r)' % st)
     pg.screenshot(path='test/20-oggi-studio.png')
     pg.click('.tabbar >> text=Calendario'); pg.wait_for_selector('.mese'); ok(pg.locator('.mese-chip.studio:text("Bio 2.2")').count() == 1, 'mese: chip Bio 2.2'); pg.screenshot(path='test/21-mese-studio.png')
     # criterio: numeri Step 2 = scheda PDF (C2.2: 9 3 19 11 19)

@@ -212,7 +212,6 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accento); 
 .oggi-testa { display: flex; align-items: center; gap: 14px; padding: 4px 2px; }
 .oggi-giorno { font-size: 52px; font-family: var(--font-tit); font-weight: 500; letter-spacing: -.02em; line-height: 1; color: var(--accento-testo); }
 .oggi-sett { font-size: 20px; font-family: var(--font-tit); font-weight: 500; }
-.nota-giorno { border: 0; background: transparent; padding: 0; min-height: 90px; }
 
 /* ---------- Calendario ---------- */
 .cal-barra { display: flex; flex-direction: column; gap: 8px; }
@@ -1184,10 +1183,6 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 @media (prefers-reduced-motion: reduce) { body::after { display: none; } }
 :root[data-animazioni="no"] body::after { display: none; }
 /* Redesign blocco 4 (27/11): Oggi con una sola card in risalto; esami in una riga sotto la data; ritardo in una riga con l'elenco a richiesta. */
-.oggi-esami { display: flex; flex-direction: column; gap: 2px; padding: 0 2px; margin-top: -8px; font-size: var(--t-2); }
-.oggi-esame { display: flex; gap: 8px; align-items: baseline; min-height: 32px; text-align: left; color: var(--testo); }
-.oggi-esame:first-child b { color: var(--accento-testo); }
-.oggi-esame span { color: var(--tenue); }
 .oggi-modo { font-size: var(--t-1); display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; color: var(--tenue); }
 .oggi-modo .btn-testo { min-height: 32px; }
 .adesso .bottoni { flex-wrap: nowrap; align-items: center; }
@@ -1318,17 +1313,22 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .og-tessera span { font-size: var(--fs-s); color: var(--tenue); }
 .og-tessera .rullo, .og-tessera .rullo > span { font-size: inherit; color: inherit; }   /* 14/12: la cifra del rullo resta la cifra */
 .og-barra { position: absolute; left: 0; bottom: 0; height: 4px; width: var(--og); background: var(--accento); }
-.pilota-attesa main[data-scheda="oggi"] > .pagina:not(.og-pilota) { visibility: hidden; }   /* D3 parte 2: niente Oggi classico per un istante */
-.og-pilota .card.adesso { margin-bottom: 6px; }
-.og-pilota .oggi-esame { display: none; }   /* il più vicino è nella prima tessera; tutti in Studio › Esami */
+.og-tessera .og-ritardo { color: var(--rosso); font-weight: 600; }   /* 19/12: il ritardo anche a parole, non solo col colore */
+.agenda-oggi .rapido-box { margin: 4px 0 8px; }
+.ag-riga { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--linea); } .ag-riga > .voce-lista { flex: 1; min-width: 0; border-top: 0; }
+.ag-riga .voce-lista > .barra { margin: 0 13px; }   /* 13 + 4 + 13 = la spunta dei promemoria (26 + 2 + 2): i titoli partono dalla stessa riga */
+.ag-riga .task > .voce-corpo { min-height: 44px; justify-content: center; }   /* senza la riga sotto il bersaglio restava alto 23 px (WCAG 2.5.8) */
+.ag-ora { flex: none; width: 52px; font-size: var(--t-1); color: var(--tenue); font-variant-numeric: tabular-nums slashed-zero; }
+.ag-ora.scaduto { color: var(--rosso); font-weight: 600; }
+.ag-domani, .adesso-quiz { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
 .og-piega { background: var(--sup); border-radius: var(--raggio); box-shadow: var(--ombra); }
 .og-piega > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 0 14px; font-weight: 600; color: var(--testo); }
 .og-piega > summary::-webkit-details-marker { display: none; }
 .og-piega > summary .ico { color: var(--tenue); transition: transform var(--mv-breve); }
 .og-piega[open] > summary .ico { transform: rotate(90deg); }
 .og-piega > .card { box-shadow: none; padding-top: 0; background: transparent; }
-.og-pilota .inizia-3 { background: var(--sup); border-radius: max(var(--raggio), 18px); padding: 16px; }   /* D5.8 U10: la prima schermata dell'ospite è una carta come le altre */
-.og-pilota .inizia-3 .primo-passo strong { color: var(--accento-testo); }
+.inizia-3 { background: var(--sup); border-radius: max(var(--raggio), 18px); padding: 16px; }   /* D5.8 U10: la prima schermata dell'ospite è una carta come le altre */
+.inizia-3 .primo-passo strong { color: var(--accento-testo); }
 
 /* D5.1 (03/12/2026) pilota delle Flashcard (carte-pilota.js, dietro «Nuovo aspetto (prova)»): barra che si accende, carta che entra,
    premio «+N giorni», serie di carte ricordate e traguardi alla fine. Stessi colori e movimenti del quiz pilota (D3). */

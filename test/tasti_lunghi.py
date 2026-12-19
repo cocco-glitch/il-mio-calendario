@@ -196,8 +196,8 @@ with sync_playwright() as p:
     rip = ['Ripianifica i ritardi'] if pg.evaluate("Ripianifica.fattibile()") else []   # U-153: la voce c'è solo se qualche step trova posto (i due casi a orologio fisso in u153_ripianifica)
     ok([x[0] for x in v] == ["Simulazione d'esame", 'Errori da rivedere', 'Statistiche'] + rip + ['Elimina…'], '10 esame in Studio (%s)' % v); regole(v, '10 esame Studio')
     pg.keyboard.press('Escape'); pg.wait_for_selector('.lungo-sfondo', state='detached')
-    pg.evaluate("() => vai('oggi')"); pg.wait_for_selector('.oggi-esame.ha-lungo')
-    v = menu(pg, pg.locator('.oggi-esame', has_text='Anatomia').first)
+    pg.evaluate("() => vai('oggi')"); pg.wait_for_selector('.og-tessera.ha-lungo')   # 19/12: l'esame più vicino è la prima tessera di Oggi
+    v = menu(pg, pg.locator('.og-tessera.ha-lungo[aria-label^="Anatomia"]').first)
     ok([x[0] for x in v][:1] == ["Modifica l'esame"] and v[-1] == ['Elimina…', True] and len(v) <= 6, '10 esame in Oggi: Modifica l\'esame … Elimina… (%s)' % v); regole(v, '10 esame Oggi')
     scegli(pg, "Modifica l'esame"); pg.wait_for_selector('input.titolo-grande')
     ok(pg.input_value('input.titolo-grande') == 'Anatomia', '10 esame in Oggi: «Modifica l\'esame» apre l\'editor di quell\'esame')

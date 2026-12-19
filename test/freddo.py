@@ -22,11 +22,12 @@ with sync_playwright() as p:
     pg.evaluate("(q => { window.serveGoogle = () => false; Studio.idQuiz = async () => 'q1'; Drive.scaricaTesto = async () => q; })(%s)" % json.dumps(QUIZ))
     # U-073: qui si prova la strada del quiz HTML di Drive (scheda non nella banca); quella nell'app è in u073_freddo_locale.py
     pg.evaluate("() => { const vera = Banca.scheda; Banca.scheda = async (pk, m, micro, s, solo) => { if (solo) throw new Error('solo su Drive'); return vera(pk, m, micro, s, solo); }; }")
-    pg.evaluate("vai('oggi')"); pg.wait_for_timeout(200)
-    chips = pg.locator('.chip', has_text='Prova a freddo')
-    ok(chips.count() == 2 and 'Bio 2.2' in chips.nth(0).inner_text() and 'Chi 2.3' in chips.nth(1).inner_text(), 'Oggi: prova a freddo per Bio 2.2 e Chi 2.3')
+    # 19/12 (Oggi a 3 elementi): i pulsanti «Prova a freddo» non stanno più in Oggi; si parte dal sotto-step (e dalla voce L1 nei piani AI)
+    APRI = "k => { const t = Studio.trovaSotto(k); UI.studioStep = t.pk.id; UI.studioSub = k; vai('studio'); }"
+    ok(pg.evaluate("['B2.2', 'C2.3'].every(k => Freddo.possibile(k) && !Freddo.rec(k))"), 'prova a freddo possibile per Bio 2.2 e Chi 2.3, i due step di oggi')
+    pg.evaluate(APRI, 'B2.2'); pg.wait_for_selector('button:has-text("Prova a freddo (prima di studiare)")')
     pg.screenshot(path='test/freddo-oggi.png', full_page=True)
-    chips.nth(0).click(); pg.wait_for_selector('text=Inizia la prova')
+    pg.locator('button', has_text='Prova a freddo (prima di studiare)').click(); pg.wait_for_selector('text=Inizia la prova')
     ok('SENZA aver studiato' in pg.inner_text('body'), 'spiegazione prima di iniziare')
     pg.click('text=Inizia la prova'); pg.wait_for_selector('.visore iframe')
     pg.frame_locator('.visore iframe').locator('#fine').click(); pg.wait_for_timeout(400)
@@ -38,7 +39,8 @@ with sync_playwright() as p:
     ok('Prova a freddo: 42%' in pg.inner_text('#avvisi'), 'avviso dopo la prova')
     pg.click('.visore-testa button:has-text("Chiudi")'); pg.wait_for_timeout(200)
     ok(pg.locator('.foglio').count() == 0, 'chiudendo non si apre il foglio della scheda')
-    ok(pg.locator('.chip', has_text='Prova a freddo · Bio 2.2').count() == 0 and pg.locator('.chip', has_text='Prova a freddo · Chi 2.3').count() == 1, 'il pulsante di Bio 2.2 sparisce, resta Chi 2.3')
+    pg.evaluate("disegna()"); pg.wait_for_timeout(200)
+    ok(pg.locator('button', has_text='Prova a freddo (prima di studiare)').count() == 0 and pg.evaluate("Freddo.possibile('C2.3') && !Freddo.rec('C2.3')"), 'il pulsante di Bio 2.2 sparisce, Chi 2.3 resta da provare')
     # Dopo aver studiato: la stessa scheda fatta sul serio mostra il confronto
     pg.evaluate("void Cattura.salva('%s', { imc: 'quiz-risultato', pct: 83, giuste: 10, totale: 12, livelli: [], debole: null, errori: false })" % sid); pg.wait_for_timeout(200)
     ok('a freddo era 42% (+41)' in pg.inner_text('#avvisi') and 'Annullato' not in pg.inner_text('#avvisi'), 'confronto dopo lo studio: ' + pg.inner_text('#avvisi'))

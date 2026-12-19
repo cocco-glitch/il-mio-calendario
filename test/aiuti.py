@@ -78,7 +78,7 @@ with sync_playwright() as p:
     # 6) sincronizzazione: i visti stanno nel record impostazioni, che riparte con l'app
     pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_timeout(900)
     ok(set(pg.evaluate("imp().aiutiVisti")) >= {'adesso', 'ripianifica', 'step', 'crea'}, 'dopo il riavvio i visti restano: %s' % pg.evaluate("imp().aiutiVisti"))
-    ok(pg.locator('.aiuto').get_attribute('data-aiuto') == 'barra' if pg.locator('.aiuto').count() else False, 'Oggi riparte dal successivo non visto («barra»)')
+    ok(pg.locator('.aiuto').get_attribute('data-aiuto') == 'oggipiega' if pg.locator('.aiuto').count() else False, 'Oggi riparte dal successivo non visto («oggipiega», 19/12: le tessere vengono prima della barra)')
     # 7) fuori da Oggi e Studio niente fumetti automatici; U-071 (09/12): il «?» però c'è in ogni scheda
     pg.keyboard.press('Escape'); pg.evaluate("vai('cal')"); pg.wait_for_timeout(600)
     ok(pg.locator('.aiuto').count() == 0 and pg.locator('.testata .aiuti-btn').count() == 1, 'Calendario: «?» nella testata, nessun fumetto automatico')

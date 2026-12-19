@@ -93,8 +93,10 @@ function etichettaScadenza(t: Task): string {
   const d = daDt(t.scadenza);
   return dataRelativa(d) + (t.scadenza.length > 10 ? ' ' + hm(d) : '');
 }
-function rigaTask(t: Task): HTMLElement {
-  const scad = taskScaduto(t);
+/** `inAgenda` (19/12, Agenda di oggi): data e ora di oggi le dice già la colonna dell'ora, sotto resta solo la ricorrenza. */
+function rigaTask(t: Task): HTMLElement { return rigaTaskIn(t, false); }   // usata anche in .map(): niente secondo parametro
+function rigaTaskIn(t: Task, inAgenda: boolean): HTMLElement {
+  const scad = taskScaduto(t), data = !(inAgenda && t.scadenza && t.scadenza.slice(0, 10) === ymd(new Date()));
   return h('div.voce-lista.task' + (t.fatto ? '.fatto' : ''), null,
     h('button.spunta' + (t.fatto ? '.on' : ''), {
       'aria-label': t.fatto ? 'Segna da fare' : 'Segna fatto',
@@ -103,7 +105,7 @@ function rigaTask(t: Task): HTMLElement {
     }, t.fatto ? segnoSpunta() : ''),
     lungo(h('button.voce-corpo', { onclick: () => apriTask(t) },
       h('span.voce-titolo', null, t.priorita ? h('span.prio.p' + t.priorita, null, '!'.repeat(t.priorita) + ' ') : null, t.titolo),
-      (t.scadenza || t.rrule) ? h('span.voce-sotto' + (scad ? '.scaduto' : ''), null, etichettaScadenza(t), t.rrule ? ' · ' + testoRicorrenza(t.rrule) : null) : null,
+      (t.scadenza && data || t.rrule) ? h('span.voce-sotto' + (scad ? '.scaduto' : ''), null, data ? etichettaScadenza(t) : null, t.rrule ? (data ? ' · ' : '') + testoRicorrenza(t.rrule) : null) : null,
     ), () => MenuLungo.task(t), t.titolo),
   );
 }
@@ -122,85 +124,73 @@ function taskDelGiorno(g: Date): Task[] {
 }
 
 // ---------- OGGI (Home/Dashboard) ----------
-const WIDGET: [string, string][] = [['ripassi', 'Ripassa (sotto-step, carte, quiz, appunti)'], ['chiusura', 'Chiudi la giornata (sera)'], ['studiaora', 'Adesso (Studia ora)'], ['esami', 'Prossimi esami'], ['impegni', 'Impegni di oggi'], ['studio', 'Studio di oggi'], ['timer', 'Timer e tempo di studio'], ['errori', 'Schede da rifare'], ['promemoria', 'Promemoria'], ['nota', 'Appunto di oggi'], ['domani', 'Domani']];
-/** Riquadri di Oggi nell'ordine scelto, senza quelli nascosti (quelli nuovi in fondo). */
-function ordineWidget(): string[] {
-  const i = imp(), ord = (i.widget || []).filter(w => WIDGET.some(x => x[0] === w));
-  for (const [w] of WIDGET) if (!ord.includes(w)) (w === 'ripassi' || w === 'chiusura' || w === 'studiaora') ? ord.unshift(w) : ord.push(w); // v0.7: i ripassi in cima
-  // v0.60: Modalità esame (≤ 21 giorni da un esame): Oggi mostra solo l'essenziale
-  const esame = modalitaEsame() !== null;
-  return ord.filter(w => !(i.widgetNascosti || []).includes(w) && (!esame || !SUPERFLUI_ESAME.includes(w)));
-}
-const SUPERFLUI_ESAME = ['nota', 'domani'];
-let timerNotaGiorno = 0;
+// 19/12 (Fase 1 della critica, punto 1, scelte dell'utente): Oggi ha 3 elementi fissi, disegnati una volta sola.
+//  1. Riepilogo: esame, ripassi, step di oggi e righello del piano (prima in OggiPilota, dopo il disegno).
+//  2. «Adesso» (07-studiaora.ts): l'unico pulsante pieno; dentro anche quiz da riprendere, mattino e fine giornata.
+//  3. Agenda di oggi: impegni e promemoria in un solo elenco per ora, col campo «Chiedi o aggiungi» in testa.
+// Tolti: i riquadri configurabili (ordine e visibilità in Aspetto), Tempo di studio (Studio › Statistiche), Schede da rifare
+// (Studio › Errori), Ripassa (Studio › Ripassa, dalla tessera), Appunto di oggi (Appunti), il secondo campo «+ Promemoria veloce».
 function vistaOggi(): HTMLElement {
-  const g = oggi();
-  const occ = occorrenzeDelGiorno(g);
-  const tasks = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(g))).sort(ordinaTask);
-
-  // v0.60 (N1): la nota del giorno è l'appunto datato 'ap-giorno-<data>' (id fisso: niente doppioni tra dispositivi).
-  const kG = ymd(g);
-  const area = h('textarea.nota-giorno', {
-    rows: 4, placeholder: 'Appunti di oggi… (domanda :: risposta diventa una flashcard)', 'aria-label': 'Appunto di oggi', value: Appunti.testoGiorno(kG),
-    oninput: () => {
-      clearTimeout(timerNotaGiorno);
-      timerNotaGiorno = window.setTimeout(() => { Appunti.salvaGiorno(kG, area.value); }, 500);
-    },
-    onchange: () => { clearTimeout(timerNotaGiorno); Appunti.salvaGiorno(kG, area.value); Appunti.sincronizzaGiorno(kG); },
-  }) as HTMLTextAreaElement;
-  const apriGiorno = h('button.btn.neutro.piccolo', { onclick: () => { clearTimeout(timerNotaGiorno); const a = Appunti.salvaGiorno(kG, area.value); apriAppunto(a); } }, '📝 Apri negli appunti');
-
-  const rapido = h('input', { type: 'text', placeholder: '+ Promemoria veloce', enterKeyHint: 'done',
-    onkeydown: invioSalva(t => Stato.salva({ id: uid(), type: 'task', updatedAt: 0, titolo: t, priorita: 0, fatto: false, scadenza: ymd(g) })) }) as HTMLInputElement;
-
-  const domani = piuGiorni(g, 1);
-  const occDomani = occorrenzeDelGiorno(domani);
-
-  // v0.58.6 (U10): chi non ha ancora nessun dato vede un solo riquadro «Inizia in 3 passi» al posto dei riquadri vuoti;
-  // chi usa già agenda o note (ma non ha corsi) lo vede sopra i riquadri soliti, finché non lo nasconde.
-  const senzaCorsi = !Studio.pkStep().length;
-  // v0.59.1: conta anche lo studio (piani, carte, appunti): chi ha solo quelli deve vedere «Ripassa (N)» e i riquadri soliti.
-  const vuotoTotale = senzaCorsi && !Studio.pkPiani().length && !CodaRipasso.conta()
+  const g = oggi(), testa = h('div.oggi-testa', null, maiuscola(fmt(g, { weekday: 'long', day: 'numeric', month: 'long' })));
+  // v0.58.6 (U10) → 19/12: chi non ha ancora nessun dato vede «Inizia in 3 passi» al posto di «Adesso» (l'unico posto della guida)
+  const vuotoTotale = !Studio.pkStep().length && !Studio.pkPiani().length && !CodaRipasso.conta()
     && !['evento', 'task', 'nota', 'appunto', 'mazzo', 'mappa'].some(t => Stato.tutti<Rec>(t).some(r => !r.deleted));
-  if (vuotoTotale) return h('div.pagina', null,
-    quizDaRiprendere(),
-    h('div.oggi-testa', null, maiuscola(fmt(g, { weekday: 'long', day: 'numeric', month: 'long' }))),
-    campoRapido(),
-    iniziaIn3Passi(),
-    occ.length ? scheda('Impegni di oggi', occ.map(o => rigaOcc(o, g))) : null,
-    tasks.length ? scheda('Promemoria', tasks.map(rigaTask)) : null,
-    occDomani.length ? scheda('Domani', occDomani.map(o => rigaOcc(o, domani))) : null);
-
-  return h('div.pagina', null,
-    quizDaRiprendere(),
-    h('div.oggi-testa', null, maiuscola(fmt(g, { weekday: 'long', day: 'numeric', month: 'long' }))),
-    rigaEsami(),   // redesign blocco 4: al posto del banner «Modalità esame» e dei riquadri degli esami (bannerModoEsame e widgetEsami sono in su-richiesta/07-conservati.ts)
-    campoRapido(),
-    senzaCorsi && !guidaNascosta() && !(Studio.pkPiani().length && Stato.tutti<LibroRec>('libro').some(l => !l.deleted)) ? iniziaIn3Passi(true) : null,
-    ordineWidget().map(w => {
-      switch (w) {
-        case 'impegni': return scheda('Impegni di oggi', occ.length ? occ.map(o => rigaOcc(o, g)) : vuoto('Nessun impegno. Scrivi sopra o tocca +.'));
-        case 'promemoria': return scheda('Promemoria', tasks.length ? tasks.map(rigaTask) : vuoto('Niente in scadenza.'), rapido);
-        case 'studio': { const st = Studio.vociDelGiorno(g); return Studio.pkPiani().length ? scheda('Studio di oggi', indicatoreStudio(), st.length ? st.map(rigaStudio) : vuoto('Niente dal piano per oggi.'), bottoniFreddo(st)) : null; }
-        case 'nota': return scheda('Appunto di oggi', area, h('div.bottoni', null, apriGiorno));
-        case 'domani': return occDomani.length ? scheda('Domani', occDomani.map(o => rigaOcc(o, domani))) : null;
-        // v0.57.1 (D3) → v0.58: anche con corsi propri, carte, appunti o quiz da rifare (sempre)
-        case 'studiaora': return widgetStudiaOra();   // v0.58: card «Adesso» sempre in cima, anche senza pacchetti-step
-        case 'ripassi': return widgetRipassa();   // v0.59: coda unica al posto di ripassi, carte e appunti
-        case 'chiusura': return widgetChiusura();
-        case 'esami': return null;   // redesign blocco 4: gli esami sono nella riga sotto la data (rigaEsami)
-        case 'timer': return widgetTimer();
-        case 'errori': return widgetErrori();
-      }
-      return null;
-    }),
-  );
+  return h('div.pagina.oggi', null, testa,
+    vuotoTotale ? null : riepilogoOggi(),
+    vuotoTotale ? iniziaIn3Passi() : widgetStudiaOra(),
+    agendaOggi(g));
 }
 
-/** 04/12 (A1, simulazione studente): UNA guida per Oggi e Studio, libro → piano → studio; il corso è facoltativo.
- *  Sparisce da sola al primo corso (Oggi) o quando libro e piano ci sono già. */
-function guidaNascosta(): boolean { try { return localStorage.getItem('imc-guida-3passi') === 'no'; } catch (_) { return false; } }
-function iniziaIn3Passi(nascondibile = false, extra: HTMLElement | null = null): HTMLElement {
+/** Elemento 1: tre tessere (esame, ripassi, step di oggi) e il righello del piano in corso. Solo lettura. */
+function riepilogoOggi(): HTMLElement {
+  const es = esamiNoti().filter(e => giorniA(e.data) >= 0).sort((a, b) => a.data < b.data ? -1 : 1)[0];
+  const rip = CodaRipasso.conta();
+  const voci = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale), fatte = voci.filter(x => Studio.stepFatto(x.v.k, x.p)).length;
+  const ritardo = Studio.pkPiani().length ? Studio.inRitardo().length : 0, modo = modalitaEsame();
+  // 14/12 effetti: la cifra cambiata dall'ultimo disegno scorre (rullo); la chiave è la tessera
+  const tessera = (k: string, cifra: string, eti: string, f: () => void, pieno = 0, sotto: HTMLElement | null = null, aria = '') => h('button.og-tessera', { type: 'button', onclick: f, ...(aria ? { 'aria-label': aria, title: aria } : {}) },
+    h('b', null, rullo('og-' + k, cifra)), h('span', null, eti), sotto, pieno ? h('i.og-barra', { style: { '--og': Math.round(pieno * 100) + '%' } }) : null);
+  const oggiK = ymd(oggi()), estremi = (q: PkPiano) => q.giorni.map(x => x.data).filter(Boolean).sort();
+  // righello: il piano in corso che finisce prima (l'esame più vicino); stesso disegno del Piano (barraRighello)
+  const piano = Studio.pianiAttivi().filter(q => { const e = estremi(q); return e.length > 1 && e[e.length - 1] >= oggiK; })
+    .sort((a, b) => { const x = estremi(a), y = estremi(b); return x[x.length - 1] < y[y.length - 1] ? -1 : 1; })[0];
+  return h('div.og-riepilogo', { role: 'group', 'aria-label': 'Riepilogo di oggi' }, piano ? barraRighello(piano) : null,
+    // l'esame apre «Preparazione» (com'è messa la preparazione per quell'esame); tutti gli esami in Studio › Altro › Esami
+    // tocco prolungato: lo stesso menu dell'esame di prima (Modifica l'esame … Elimina…)
+    es ? lungo(tessera('esame', giorniA(es.data) === 0 ? 'Oggi' : giorniA(es.data) + ' gg', 'all’esame', () => apriPreparazione(), 0, null,
+      es.nome + ', ' + (giorniA(es.data) === 0 ? 'oggi' : 'fra ' + plurale(giorniA(es.data), 'giorno', 'giorni')) + ': apri la preparazione'), () => MenuLungo.esame(Stato.prendi<Esame>(es.id || '')), es.nome)
+      : tessera('esame', '—', 'nessun esame', () => vaiStudio('esami')),
+    tessera('ripassi', rip ? String(rip) : '✓', rip === 1 ? 'ripasso' : rip ? 'ripassi' : 'ripassi in pari', () => vaiStudio('carte')),
+    voci.length ? tessera('step', fatte + '/' + voci.length, 'step di oggi', () => vaiStudio('piano'), fatte / voci.length, ritardo ? h('span.og-ritardo', null, ritardo + ' in ritardo') : null)
+      : tessera('step', '—', Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', () => vaiStudio('piano'), 0, ritardo ? h('span.og-ritardo', null, ritardo + ' in ritardo') : null),
+    // la Modalità esame cambia qualcosa solo negli ultimi 3 giorni (niente carte nuove, 07-carte.ts): solo allora si dice
+    modo !== null && modo <= 3 ? h('div.oggi-modo', { role: 'status' }, h('span', null, 'Modalità esame: niente carte nuove, solo ripasso.'),
+      h('button.btn-testo', { onclick: () => { const i = imp(); i.modoEsame = 'no'; Stato.salva(i); avviso('Modalità esame spenta: la riattivi da Altro › Aspetto.'); } }, 'Spegni')) : null);
+}
+
+/** Elemento 3: impegni e promemoria di oggi in un solo elenco per ora. Prima gli scaduti, poi quelli di tutto il giorno, poi per ora;
+ *  i promemoria senza ora in fondo. Dalle 19 l'ultima riga dice cosa c'è domani. */
+function agendaOggi(g: Date): HTMLElement {
+  const k = ymd(g), aperti = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza);
+  const scaduti = aperti.filter(t => taskScaduto(t) && t.scadenza!.slice(0, 10) !== k).sort(ordinaTask);
+  type Riga = { ora: string; peso: number; el: HTMLElement; scaduto?: boolean };
+  const righe: Riga[] = [
+    ...occorrenzeDelGiorno(g).map(o => { const intero = o.ev.tuttoIlGiorno || !stessoGiorno(o.inizio, g);
+      return { ora: intero ? '' : hm(o.inizio), peso: intero ? 1 : 2 + o.inizio.getHours() * 60 + o.inizio.getMinutes(), el: rigaOcc(o, g) }; }),
+    ...aperti.filter(t => t.scadenza!.slice(0, 10) === k).sort(ordinaTask).map(t => { const d = daDt(t.scadenza!), conOra = t.scadenza!.length > 10;
+      return { ora: conOra ? hm(d) : '', peso: conOra ? 2 + d.getHours() * 60 + d.getMinutes() : 5000, el: rigaTaskIn(t, true), scaduto: taskScaduto(t) }; }),
+  ].sort((a, b) => a.peso - b.peso);
+  const riga = (r: Riga) => h('div.ag-riga', null, h('span.ag-ora' + (r.scaduto ? '.scaduto' : ''), null, r.scaduto ? 'scaduto' : r.ora), r.el);
+  const domani = piuGiorni(g, 1), nDomani = new Date().getHours() >= 19 ? occorrenzeDelGiorno(domani).length : 0;
+  return h('section.card.agenda-oggi', { 'aria-label': 'Agenda di oggi' }, h('h2.card-titolo', null, 'Agenda di oggi'),
+    campoRapido(),
+    scaduti.length || righe.length ? h('div.ag-lista', null, scaduti.map(t => riga({ ora: '', peso: 0, el: rigaTaskIn(t, true), scaduto: true })), righe.map(riga))
+      : vuoto('Niente in agenda. Scrivi sopra un impegno o un promemoria.'),
+    nDomani ? h('button.btn-testo.ag-domani', { type: 'button', onclick: () => vai('cal', 'giorno', domani) }, 'Domani: ' + plurale(nDomani, 'impegno', 'impegni'), icona('dx', 16)) : null);
+}
+
+/** 04/12 (A1, simulazione studente) → 19/12: la guida libro → piano → studio, solo in Oggi e solo finché non c'è nessun dato. */
+function iniziaIn3Passi(): HTMLElement {
   const conPiano = Studio.pkPiani().length > 0;   // anche i piani «ai_neuro» sono pacchetti-piano
   const conLibro = libriScelta().length > 0;   // U-052: un PDF «non salvato» non fa il passo 1
   const passo = (n: string, titolo: string, testo: string, fatto: boolean, azione: HTMLElement | null) =>
@@ -208,13 +198,10 @@ function iniziaIn3Passi(nascondibile = false, extra: HTMLElement | null = null):
   return h('section.scheda.primi-passi.inizia-3', { 'aria-label': 'Inizia in 3 passi' },
     h('h2', null, 'Inizia in 3 passi'),
     h('ol', null,
-      passo('1.', 'Aggiungi il libro', 'Il PDF del manuale nella Biblioteca: l’indice e le pagine li leggo io.', conLibro, h('button.btn', { onclick: () => vai('biblioteca') }, '📚 Apri la Biblioteca')),
-      passo('2.', 'Crea il piano', 'Dal libro e dal programma d’esame: scegli data e ore, il resto lo calcolo io.', conPiano, h('button.btn' + (conLibro ? '' : '.neutro'), { onclick: () => scegliPiano() }, '＋ Crea piano')),
+      passo('1.', 'Aggiungi il libro', 'Il PDF del manuale nella Biblioteca: l’indice e le pagine li leggo io.', conLibro, h('button.btn', { onclick: () => vai('biblioteca') }, icona('libri', 18), ' Apri la Biblioteca')),
+      passo('2.', 'Crea il piano', 'Dal libro e dal programma d’esame: scegli data e ore, il resto lo calcolo io.', conPiano, h('button.btn' + (conLibro ? '' : '.neutro'), { onclick: () => scegliPiano() }, icona('piu', 18), ' Crea piano')),
       passo('3.', 'Studia ogni giorno', 'Qui in Oggi trovi la sessione del piano con quiz e ripassi.', false, null)),
-    h('div.bottoni', null, h('button.btn-testo', { onclick: () => editorCorso() }, 'Preferisci i corsi? + Nuovo corso'),
-      nascondibile ? h('button.btn.neutro', { onclick: () => {
-        try { localStorage.setItem('imc-guida-3passi', 'no'); } catch (_) { /* senza memoria locale: torna alla prossima apertura */ }
-        disegna(); } }, 'Nascondi') : null), extra);
+    h('div.bottoni', null, h('button.btn-testo', { onclick: () => editorCorso() }, 'Preferisci i corsi? + Nuovo corso')));
 }
 
 // ---------- CALENDARIO ----------
@@ -623,10 +610,10 @@ function vistaAltro(): HTMLElement {
 
   // v0.34: Altro = scorciatoie in vista + 4 gruppi di impostazioni (sotto-pagine)
   switch (UI.altroSez) {
-    case 'aspetto': { const [colori, testo] = sezioneAspetto(salvaImp), [schermo, riquadri] = sezioneLayout(salvaImp), g = '.og-piega.pers-gruppo';   // U-068: 25 impostazioni insieme → 5 gruppi
+    case 'aspetto': { const [colori, testo] = sezioneAspetto(salvaImp), schermo = sezioneLayout(salvaImp), g = '.og-piega.pers-gruppo';   // U-068: 25 impostazioni insieme → 5 gruppi
       return h('div.pagina.sotto', null, sezionePreset(salvaImp), sezioneSuoni(salvaImp), piegato('.personalizza', 'Personalizza', null,
         piegato(g, 'Colori', 'tema, accento, sfondo, vetro', colori), piegato(g, 'Testo e forme', 'carattere, dimensione, densità, angoli', testo),
-        piegato(g, 'Schermata e barra', 'vista iniziale, sezioni nella barra', schermo), piegato(g, 'Riquadri di Oggi', 'ordine e visibilità', riquadri),
+        piegato(g, 'Schermata e barra', 'vista iniziale, sezioni nella barra', schermo),
         piegato(g, 'I miei preset', 'salva e riapplica un aspetto', sezionePresetMiei(salvaImp)))); }   // v0.60 (U8)
     case 'studio': return h('div.pagina.sotto', null, Dominio.sezione(), sezioneStudio(salvaImp), Spiega.sezione(), h('details.personalizza', null, h('summary', null, 'Avanzate', icona('dx', 18)), Regole.sezioneAltro()));   // v0.60: il raro in «Avanzate»   // v0.52: profilo e materie
     case 'calendario': return h('div.pagina.sotto', null, scheda('Categorie', cats, nuovaCat), sezioneNotifiche(salvaImp), sezioneCalendari(salvaImp));
@@ -659,7 +646,7 @@ const GRUPPI_ALTRO: [string, string, string, string, string][] = [
 ];
 /** Parole che portano a ciascun gruppo dalla ricerca. */
 const PAROLE_ALTRO: Record<string, string> = {
-  aspetto: 'tema scuro chiaro colore accento sfondo vetro carattere font testo dimensione densità angoli layout riquadri widget barra sezioni preset voce voci offline ascolta suono suoni tap clic animazioni movimento stile',
+  aspetto: 'tema scuro chiaro colore accento sfondo vetro carattere font testo dimensione densità angoli layout barra sezioni preset voce voci offline ascolta suono suoni tap clic animazioni movimento stile',
   studio: 'studio piano ripassi ripasso fsrs ai intelligenza artificiale groq chiave regole quiz profilo cronotipo sonno pausa serale sera silenzio soglia rifare metodi spiegazioni',
   calendario: 'categorie categoria notifiche notifica avvisi promemoria google calendar ics calendari esterni',
   dati: 'drive google sincronizza sincronizzazione backup esporta importa dati account scollega problemi tecnici registro versione salvataggio memoria',
@@ -710,31 +697,25 @@ function sezioneAspetto(salva: SalvaImp): HTMLElement[] {
     riga('Angoli', sel([['4', 'Squadrati'], ['10', 'Leggeri'], ['12', 'Carta (predefinito)'], ['14', 'Arrotondati'], ['22', 'Molto arrotondati']], String(i.raggio != null ? i.raggio : 12), 'raggio', true)))];
 }
 
-function sezioneLayout(salva: SalvaImp): HTMLElement[] {
-  const i = imp(), ord = (() => { const o = (i.widget || []).filter(w => WIDGET.some(x => x[0] === w)); for (const [w] of WIDGET) if (!o.includes(w)) (w === 'ripassi' || w === 'chiusura' || w === 'studiaora') ? o.unshift(w) : o.push(w); return o; })();
-  const nasc = new Set(i.widgetNascosti || []), tabN = new Set(i.tabNascoste || []);
-  const sposta = (idx: number, d: number) => { const o = ord.slice(); const [x] = o.splice(idx, 1); o.splice(idx + d, 0, x); salva({ widget: o, preset: '' }); };
-  return [scheda('Schermata e barra',
+/** 19/12 (Oggi a 3 elementi): tolti ordine e visibilità dei riquadri di Oggi (11 interruttori e 22 frecce): i 3 elementi sono fissi.
+ *  I campi `widget` e `widgetNascosti` restano nei dati salvati, ignorati. */
+function sezioneLayout(salva: SalvaImp): HTMLElement {
+  const i = imp(), tabN = new Set(i.tabNascoste || []);
+  return scheda('Schermata e barra',
     riga('Vista iniziale', selettore([['oggi', 'Oggi'], ['giorno', 'Giorno'], ['settimana', 'Settimana'], ['mese', 'Mese'], ['agenda', 'Agenda']], i.vistaIniziale, function (this: HTMLSelectElement) { salva({ vistaIniziale: this.value as Impostazioni['vistaIniziale'], preset: '' }); })),
     riga('Barra delle sezioni su PC', selettore([['auto', 'Laterale'], ['basso', 'In basso']], i.nav || 'auto', function (this: HTMLSelectElement) { salva({ nav: this.value as Impostazioni['nav'], preset: '' }); })),
     h('div.gruppo-titolo', null, 'Sezioni nella barra'),
     // U-115: solo le sezioni che la barra ha davvero (09-main.ts, `schede`): «Promemoria» e «Note» non ci sono, i loro interruttori non facevano nulla
     [['cal', 'Calendario'], ['studio', 'Studio'], ['biblioteca', 'Biblioteca'], ['appunti', 'Appunti']].map(([s, t]) => h('div.widget-riga', null, h('span.nome', null, t),
-      h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + t + '» nella barra', checked: !tabN.has(s), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? tabN.delete(s) : tabN.add(s); salva({ tabNascoste: Array.from(tabN), preset: '' }); } }), h('span'))))),
-    scheda('Riquadri di Oggi',
-    ord.map((w, idx) => h('div.widget-riga', null,
-      h('span.nome', null, (WIDGET.find(x => x[0] === w) || [w, w])[1]),
-      h('button.btn-ico', { 'aria-label': 'Su', disabled: idx === 0, onclick: () => sposta(idx, -1) }, '↑'),
-      h('button.btn-ico', { 'aria-label': 'Giù', disabled: idx === ord.length - 1, onclick: () => sposta(idx, 1) }, '↓'),
-      h('label.interruttore', { title: 'Mostra' }, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + (WIDGET.find(x => x[0] === w) || [w, w])[1] + '» in Oggi', checked: !nasc.has(w), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? nasc.delete(w) : nasc.add(w); salva({ widgetNascosti: Array.from(nasc), preset: '' }); } }), h('span')))))];
+      h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + t + '» nella barra', checked: !tabN.has(s), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? tabN.delete(s) : tabN.add(s); salva({ tabNascoste: Array.from(tabN), preset: '' }); } }), h('span')))));
 }
 
 const PRESET_BASE: { nome: string; valori: Partial<Impostazioni> }[] = [
-  { nome: 'Predefinito', valori: { tema: 'auto', accento: '#0f6e78', sfondo: '', font: 'sistema', scala: 1, densita: 'comoda', raggio: 12, widget: [], widgetNascosti: ['nota', 'chiusura'], tabNascoste: [], nav: 'auto', vistaIniziale: 'oggi' } },
-  { nome: 'Studio intenso', valori: { tema: 'scuro', accento: '#e9a23b', sfondo: '', font: 'sistema', scala: 1, densita: 'compatta', raggio: 10, widget: ['studio', 'impegni', 'promemoria', 'nota', 'domani'], widgetNascosti: ['domani'], tabNascoste: [], nav: 'auto', vistaIniziale: 'oggi' } },
-  { nome: 'Minimal', valori: { tema: 'chiaro', accento: '#64748b', sfondo: '#ffffff', font: 'sistema', scala: 1, densita: 'comoda', raggio: 4, widget: ['impegni', 'promemoria', 'studio', 'nota', 'domani'], widgetNascosti: ['domani'], tabNascoste: ['note'], nav: 'auto', vistaIniziale: 'oggi' } },
+  { nome: 'Predefinito', valori: { tema: 'auto', accento: '#0f6e78', sfondo: '', font: 'sistema', scala: 1, densita: 'comoda', raggio: 12, tabNascoste: [], nav: 'auto', vistaIniziale: 'oggi' } },
+  { nome: 'Studio intenso', valori: { tema: 'scuro', accento: '#e9a23b', sfondo: '', font: 'sistema', scala: 1, densita: 'compatta', raggio: 10, tabNascoste: [], nav: 'auto', vistaIniziale: 'oggi' } },
+  { nome: 'Minimal', valori: { tema: 'chiaro', accento: '#64748b', sfondo: '#ffffff', font: 'sistema', scala: 1, densita: 'comoda', raggio: 4, tabNascoste: ['note'], nav: 'auto', vistaIniziale: 'oggi' } },
 ];
-const DESC_PRESET: Record<string, string> = { 'Predefinito': 'Tema automatico, riquadri essenziali', 'Studio intenso': 'Scuro e compatto, lo studio in cima', 'Minimal': 'Chiaro e pulito, solo l\'indispensabile' };
+const DESC_PRESET: Record<string, string> = { 'Predefinito': 'Tema automatico e colori calmi', 'Studio intenso': 'Scuro e compatto, per le sere lunghe', 'Minimal': 'Chiaro e pulito, solo l\'indispensabile' };
 const applicaPreset = (salva: SalvaImp, nome: string, v: Partial<Impostazioni>) => { salva({ ...JSON.parse(JSON.stringify(v)), preset: nome }); Stato.scritto().then(() => avviso('Preset «' + nome + '» applicato')); };   // v0.56.1: avviso solo a scrittura confermata
 /** v0.60 (U8): i 3 preset in cima, come schede grandi: si parte da qui, il resto è in «Personalizza». */
 function sezionePreset(salva: SalvaImp): HTMLElement {

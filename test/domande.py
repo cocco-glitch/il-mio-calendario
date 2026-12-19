@@ -79,9 +79,12 @@ with sync_playwright() as p:
     pg.locator('#avvisi .avviso button.avviso-azione', has_text='Annulla').last.dispatch_event('click')   # U-067: vero pulsante «Annulla»; pg.wait_for_timeout(200)
     ok(pg.evaluate("Carte.carteDi('mz-errori').length") == 0, "annulla del salvataggio: tolte anche le carte create in automatico")
     pg.evaluate("document.getElementById('q').remove(); vai('studio')")
-    # Riquadro in Oggi
+    # 19/12 Oggi a 3 elementi: il riquadro «Schede da rifare» è uscito da Oggi; le ricorrenti si leggono in Studio › Errori
     pg.evaluate("Domande.segna(Domande.tutte()[0].id, false); Domande.segna(Domande.tutte()[0].id, false); vai('oggi')"); pg.wait_for_timeout(200)
-    ok('domanda ricorrente' in pg.inner_text('body'), 'Oggi: riquadro errori con le ricorrenti')
+    ok('domanda ricorrente' not in pg.inner_text('main'), 'Oggi: niente riquadro errori')
+    pg.evaluate("vaiStudio('errori')"); pg.wait_for_timeout(300)
+    nr = pg.evaluate("Domande.ricorrenti().length")
+    ok(nr >= 1 and pg.locator('main .segmenti button.attivo', has_text='Ricorrenti %d' % nr).count() == 1, 'Studio › Errori: le ricorrenti (%d) in primo piano' % nr)
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

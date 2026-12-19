@@ -26,7 +26,7 @@ function quizDaRiprendere(): HTMLElement | null {
   const r = lista.filter(r => !r.stato.finito).sort((a, b) => b.updatedAt - a.updatedAt)[0]
     || lista.filter(r => r.stato.P.some(x => x.nota?.trim() || x.segnata || x.problema || x.causa || x.evidenze?.length)).sort((a, b) => b.updatedAt - a.updatedAt)[0];
   if (!r) return null;
-  return h('button.btn.neutro', { type: 'button', onclick: () => {
+  return h('button.btn-testo.adesso-quiz', { type: 'button', onclick: () => {   // 19/12: una riga dentro «Adesso», non un pulsante sopra la data
     caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined').then(() => SessioneQuiz.riprendi(r.id), e => avviso('Ripresa non disponibile: ' + e.message));
-  } }, (r.stato.finito ? r.stato.P.some(x => x.nota?.trim()) ? 'Note dell’ultimo quiz · ' : 'Rivedi ultimo quiz · ' : 'Riprendi quiz · ') + (r.info?.titolo || r.scheda.titolo));
+  } }, icona('quiz', 18), (r.stato.finito ? r.stato.P.some(x => x.nota?.trim()) ? 'Note dell’ultimo quiz · ' : 'Rivedi ultimo quiz · ' : 'Riprendi quiz · ') + (r.info?.titolo || r.scheda.titolo));
 }

@@ -23,8 +23,8 @@ with sync_playwright() as p:
     pg = apri(p, '2026-11-12T10:00:00+01:00')
     ok(pg.locator('text=Chiudi la giornata').count() == 0, 'di mattina il riquadro non c\'è')
     pg = apri(p, '2026-11-12T21:30:00+01:00')
-    tit = pg.eval_on_selector_all('.card-titolo', 'els => els.map(e => e.textContent)')
-    ok(tit[0] == 'Chiudi la giornata', 'la sera è in cima a Oggi: %s' % tit[:2])
+    # 19/12 (Oggi a 3 elementi): la sera «Chiudi la giornata» è una riga di «Adesso», non un riquadro (prima nascosto di serie)
+    ok(pg.locator('.card.adesso .rituale button', has_text='Chiudi la giornata').count() == 1, 'la sera «Chiudi la giornata» sta in «Adesso»')
     # B2.2 completato oggi, C2.3 no
     pg.evaluate("Studio.schedeDi(Studio.trovaSotto('B2.2').sub).filter(x => x.tipo === 'P').forEach(x => Studio.segna(x.id, { fatta: true, data: '2026-11-12', punteggio: 80 }))")
     pg.click('button:has-text("Chiudi la giornata")'); pg.wait_for_selector('.foglio')

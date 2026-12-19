@@ -381,7 +381,7 @@ t('v0.57.1 D1/D2/D3/D5/Q3/Q6: guardie statiche', () => {
   vero(!/MATERIE_BASE/.test(leggi('07-studio.ts') + leggi('07-dominio.ts') + leggi('07-extra.ts') + leggi('07-pianiai.ts') + leggi('07-quizapp.ts'))
     && /function materieScelta[\s\S]*Stato\.tutti<MateriaRec>\('materia'\)/.test(leggi('07-extra.ts')), 'D1/T11 materie solo dai dati (U-035 M: sorgente unica materieScelta)');
   vero(!/\['Chimica', 'Biologia', 'Fisica'\]/.test(leggi('07-creaquiz.ts')) && /materieScelta\(pre\.materia\)/.test(leggi('07-creaquiz.ts')), 'D2 → U-035 M: Crea quiz senza materie fisse, dalla sorgente unica');
-  vero(/case 'studiaora': return widgetStudiaOra\(\)/.test(leggi('08-viste.ts')), 'D3 Studia ora (v0.58: sempre)');
+  vero(/vuotoTotale \? iniziaIn3Passi\(\) : widgetStudiaOra\(\)/.test(leggi('08-viste.ts')), 'D3 Studia ora (v0.58: sempre; 19/12: uno dei 3 elementi fissi di Oggi)');
   vero(/MATRICE_LIVELLI\.map\(/.test(leggi('07-pianiai.ts')) && !/MATRICE_5_LIVELLI/.test(leggi('07-pianiai.ts')), 'D5 → v0.60: wizard 1–3');
   vero(/for \(const c of carteNuove\) Stato\.elimina\(c\)/.test(leggi('07-quizapp.ts')) && /annullaPiani\(\)/.test(leggi('07-quizapp.ts')), 'Q3 annulla completo');
   vero(/dataset\.titolo === titolo/.test(leggi('07-studio.ts')), 'Q6 un solo visore');
@@ -474,10 +474,10 @@ t('regola utente 27/11: ogni selettore di file è multiplo (eccezioni elencate c
 t('v0.58.4: build senza commenti (peso app.js)', () => vero(/"removeComments": *true/.test(fs.readFileSync(new URL('tsconfig.json', import.meta.url), 'utf8'))));
 t('v0.58.5: niente banner fisso di aggiornamento, avvisi al massimo 2', () => vero(!/avviso\('Nuova versione/.test(leggi('09-main.ts')) && /zona\.children\.length >= 2/.test(leggi('04-componenti.ts'))));
 t('v0.58.6: nessun vicolo cieco (materia al volo, Annulla nel toast, guida su Oggi)', () => vero(/function campoMateria/.test(leggi('07-extra.ts')) && /testo: 'Annulla'/.test(leggi('07-rapido.ts')) && /function iniziaIn3Passi/.test(leggi('08-viste.ts')) && /Ho una data d’esame/.test(leggi('07-generatore.ts'))));
-t('v0.59: coda unica di ripasso (CodaRipasso, un solo riquadro Ripassa, Studia ora dalla coda)', () => vero(/const CodaRipasso/.test(leggi('07-coda.ts')) && /function widgetRipassa/.test(leggi('07-coda.ts')) && !/function widgetCarte|function widgetAppunti|function widgetRipassi/.test(leggi('07-carte.ts') + leggi('07-appunti.ts') + leggi('07-memoria.ts')) && /CodaRipasso\.dovuti/.test(leggi('su-richiesta/07-studiaoraui.ts')) && /case 'ripassi': return widgetRipassa\(\)/.test(leggi('08-viste.ts'))));
-t('v0.59.1: Oggi «vuoto» solo senza studio (piani, coda, appunti, mazzi)', () => vero(/vuotoTotale = senzaCorsi && !Studio\.pkPiani\(\)\.length && !CodaRipasso\.conta\(\)/.test(leggi('08-viste.ts'))));
+t('v0.59: coda unica di ripasso (CodaRipasso, un solo riquadro Ripassa, Studia ora dalla coda)', () => vero(/const CodaRipasso/.test(leggi('07-coda.ts')) && /function widgetRipassa/.test(leggi('07-coda.ts')) && !/function widgetCarte|function widgetAppunti|function widgetRipassi/.test(leggi('07-carte.ts') + leggi('07-appunti.ts') + leggi('07-memoria.ts')) && /CodaRipasso\.dovuti/.test(leggi('su-richiesta/07-studiaoraui.ts')) && /widgetRipassa\(\), vistaCarte\(\)/.test(leggi('07-studio.ts')) && /tessera\('ripassi'[^\n]*vaiStudio\('carte'\)/.test(leggi('08-viste.ts'))));   // 19/12: in Oggi la tessera dei ripassi apre la coda in Studio › Ripassa
+t('v0.59.1: Oggi «vuoto» solo senza studio (piani, coda, appunti, mazzi)', () => vero(/vuotoTotale = !Studio\.pkStep\(\)\.length && !Studio\.pkPiani\(\)\.length && !CodaRipasso\.conta\(\)/.test(leggi('08-viste.ts'))));
 t('v0.60 N2: appunto collegato a uno step scelto da un elenco (piani attivi + corsi), il titolo non lo sovrascrive', () => { const a = leggi('07-appunti.ts'); vero(/function passiCollegabili/.test(a) && /Studio\.pianiAttivi\(\)/.test(a) && /'aria-label': 'Collega a uno step'/.test(a) && /if \(!a\.subMano\) \{ const col = Carte\.collega/.test(a)); });
-t('v0.60 N1: nota del giorno = appunto datato (id fisso, migrazione che non ricrea gli eliminati, nota vecchia intatta)', () => { const a = leggi('07-appunti.ts'), v = leggi('08-viste.ts'); vero(/'ap-giorno-' \+ k/.test(a) && /Stato\.esiste\(idGiorno\(x\.giorno\)\)/.test(a) && /giorno\?: string; sub\?/.test(a), 'appunti'); vero(/esiste\(id: string\): boolean \{ return rec\.has\(id\)/.test(leggi('03-modello.ts')), 'Stato.esiste'); vero(/Appunti\.salvaGiorno\(kG/.test(v) && !/type: 'nota', updatedAt: 0, titolo: 'Nota del '/.test(v), 'Oggi'); vero(/Appunti\.migraNote\(\)/.test(leggi('09-main.ts')), 'avvio'); });
+t('v0.60 N1: nota del giorno = appunto datato (id fisso, migrazione che non ricrea gli eliminati, nota vecchia intatta)', () => { const a = leggi('07-appunti.ts'), v = leggi('08-viste.ts'); vero(/'ap-giorno-' \+ k/.test(a) && /Stato\.esiste\(idGiorno\(x\.giorno\)\)/.test(a) && /giorno\?: string; sub\?/.test(a), 'appunti'); vero(/esiste\(id: string\): boolean \{ return rec\.has\(id\)/.test(leggi('03-modello.ts')), 'Stato.esiste'); vero(!/salvaGiorno|nota-giorno/.test(v) && !/type: 'nota', updatedAt: 0, titolo: 'Nota del '/.test(v), 'Oggi (19/12: niente riquadro della nota; l\'appunto datato resta negli Appunti)'); vero(/Appunti\.migraNote\(\)/.test(leggi('09-main.ts')), 'avvio'); });
 
 t('v0.60 Taglio: Studio 3 sezioni e menu Altro, 3 stili in Aspetto, Modalità esame che nasconde solo il superfluo e non riaccende i nascosti', () => {
   const st = leggi('07-studio.ts'), v = leggi('08-viste.ts'), c = leggi('07-carte.ts'), m = leggi('03-modello.ts');
@@ -485,7 +485,7 @@ t('v0.60 Taglio: Studio 3 sezioni e menu Altro, 3 stili in Aspetto, Modalità es
   vero(!/\['Corsi',/.test(st) && /tendina\('Altro ▾'/.test(st) &&
     ['Schede', 'Esami', 'Syllabus'].every(t => st.includes("gruppo: 'Studio', testo: '" + t + "'")) && !st.includes("testo: 'Tabelle'"), 'Le viste di Corsi restano in Altro; Tabelle tolte (Fase 1, 18/12)');
   vero(/details\.personalizza/.test(v) && /function sezionePreset/.test(v) && /role: 'radiogroup'/.test(v), 'U8 preset in cima, Personalizza chiuso');
-  vero(/SUPERFLUI_ESAME = \['nota', 'domani'\]/.test(v) && /!\(i\.widgetNascosti \|\| \[\]\)\.includes\(w\) && \(!esame/.test(v), 'esame: nascosti restano nascosti');
+  vero(!/SUPERFLUI_ESAME|ordineWidget|'Riquadri di Oggi'/.test(v) && /modo !== null && modo <= 3 \? h\('div\.oggi-modo'/.test(v), 'esame (19/12): Oggi ha 3 elementi fissi, la Modalità esame si dice solo negli ultimi 3 giorni');
   vero(/modalitaEsame\(\)/.test(c), 'niente carte nuove negli ultimi 3 giorni');
   vero(/widgetNascosti: \['nota', 'chiusura'\]/.test(m) && !/'tabelle'/.test(m), 'nota/chiusura spenti di default, tabelle tolte');
 });
@@ -1431,7 +1431,7 @@ await t('v0.58 Q2: QuizRifare.dovute — l\'illusione di oggi torna oggi, in tes
   eq(sb.QuizRifare.minuti(25), 10, 'massimo 10 minuti');
 });
 t('v0.58: guardie statiche (Adesso, scorciatoie PWA, quiz da appunto, pulsante Studio, wizard corto)', () => {
-  vero(/case 'studiaora': return widgetStudiaOra\(\)/.test(leggi('08-viste.ts')), 'Adesso sempre in Oggi');
+  vero(/vuotoTotale \? iniziaIn3Passi\(\) : widgetStudiaOra\(\)/.test(leggi('08-viste.ts')), 'Adesso sempre in Oggi (tranne la prima volta, senza dati)');
   const so = leggi('07-studiaora.ts') + leggi('su-richiesta/07-studiaoraui.ts');   // blocco 4: composizione e fogli nel chunk
   vero(/section\.card\.adesso/.test(so) && /QuizRifare\.conta/.test(so) && /tipo === 'quiz'/.test(so), 'card Adesso + voce quiz');
   const man = JSON.parse(fs.readFileSync(path.join(RADICE, 'public', 'manifest.webmanifest'), 'utf8'));

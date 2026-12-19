@@ -89,8 +89,11 @@ with sync_playwright() as p:
     pg.clock.set_fixed_time('2026-11-14T09:00:00+01:00')
     pg.evaluate('caricaStrumentiQuiz()')   # blocco 4: Studia ora sta nel chunk su richiesta
     ok(any(v['tipo'] == 'appunto' for v in pg.evaluate("StudiaOra.componi(90)")), 'domani: appunti in «Studia ora»')
-    pg.evaluate("vai('oggi')"); pg.wait_for_timeout(200)
-    ok(pg.locator('.card.ripassa', has_text='appunt').count() == 1, 'appunti nel riquadro «Ripassa» di Oggi (v0.59)')
+    pg.evaluate("vai('oggi')"); pg.wait_for_timeout(200)   # 19/12: in Oggi la tessera conta i ripassi; il riquadro sta in Studio › Ripassa
+    n = pg.evaluate("CodaRipasso.conta()")
+    ok(n > 0 and pg.locator('.og-tessera', has_text='ripass').locator('b').inner_text().strip() == str(n), 'Oggi: la tessera dei ripassi conta anche appunti (%d)' % n)
+    pg.locator('.og-tessera', has_text='ripass').dispatch_event('click'); pg.wait_for_timeout(300)   # resta aperto il dialogo «Salvare su Drive?» di un passo prima
+    ok(pg.locator('.card.ripassa', has_text='appunt').count() == 1, 'appunti nel riquadro «Ripassa» di Studio, aperto dalla tessera (v0.59)')
     pg.evaluate('''() => { const s = Studio.schedeDi(Studio.trovaSotto('C2.2').sub)[0];
       Stato.salva({ id: 'dom-x', type: 'domanda', updatedAt: 0, schedaId: s.id, titolo: 't', q: 'Calore latente di vaporizzazione?', giusta: '2260 J/g', volte: 1, giuste: 0, ultima: '2026-11-13', esito: 'sbagliata' }); }''')
     ok(len(pg.evaluate("Appunti.errori(Appunti.tutti().find(a => a.sub === 'C2.2'))")) == 1, 'errori del quiz dello stesso step')

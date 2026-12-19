@@ -167,11 +167,13 @@ with sync_playwright() as p:
     vuoto = pg.evaluate("Studio.pkStep().length === 0")
     if vuoto:
         pg.evaluate("UI.studioVista = 'schede'; vai('studio')"); pg.wait_for_timeout(150)
-        ok(pg.locator('.primi-passi').count() == 1 and pg.locator('.primi-passi li').count() == 3, 'Studio vuoto: primi passi Corso → Piano → Quiz/Schede')
+        # 19/12 Oggi a 3 elementi: la guida in 3 passi vive solo in Oggi senza dati; Studio vuoto dice dove si crea cosa
+        t = pg.inner_text('.primi-passi') if pg.locator('.primi-passi').count() == 1 else ''
+        ok('Nessun corso a schede' in t and 'Crea piano' in t and 'Nuovo corso' in t and pg.locator('.primi-passi li, .inizia-3').count() == 0, 'Studio vuoto: stato vuoto con Piano (＋ Crea piano) e «+ Nuovo corso», senza la guida in 3 passi')
         ok('solo su questo dispositivo' in pg.inner_text('.primi-passi'), 'senza login: avviso sui dati solo locali')
     else:
         el = pg.evaluate("(() => { const e = primiPassi(); return { n: e.querySelectorAll('li').length, t: e.textContent }; })()")
-        ok(el['n'] == 3 and 'Aggiungi il libro' in el['t'] and 'Crea il piano' in el['t'] and 'Studia ogni giorno' in el['t'], 'primiPassi(): tre passi Libro → Piano → Studia (%s)' % el['t'][:120])   # 06/12: ramo che gira solo se restano corsi; il testo era quello vecchio «Crea un corso»
+        ok(el['n'] == 0 and 'Nessun corso a schede' in el['t'] and 'Crea piano' in el['t'], 'primiPassi(): stato vuoto con Piano e «+ Nuovo corso» (%s)' % el['t'][:120])   # 19/12: i 3 passi solo in Oggi senza dati   # 06/12: ramo che gira solo se restano corsi; il testo era quello vecchio «Crea un corso»
     ok(not pe, 'nessun errore di pagina (%s)' % (pe[:2] or 'nessuno'))
     b.close()
 srv.shutdown()

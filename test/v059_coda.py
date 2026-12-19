@@ -82,10 +82,13 @@ with sync_playwright() as p:
         ok(sorted(n2['step']) == sorted(v['step']) and max(float(x.split(':')[1]) for x in n2['tutti']) > max(pr), '%s: esame vicino → priorità più alta, stessi elementi' % nome)
         pg.evaluate("Stato.elimina('es-coda')")
 
-        # --- Oggi: un solo riquadro di ripasso (U6) ---
+        # --- Oggi: una sola cifra di ripasso nella tessera (U6); il riquadro «Ripassa (N)» si apre da lì, in Studio › Ripassa (19/12) ---
         pg.evaluate("vai('oggi')"); pg.wait_for_timeout(300)
         titoli = pg.eval_on_selector_all('.card-titolo', 'els => els.map(e => e.textContent)')
         ok(not any(t in ('Ripassi di oggi', 'Flashcard di oggi', 'Appunti da ripassare') for t in titoli), '%s: niente più 3 riquadri separati %s' % (nome, titoli))
+        tes = pg.locator('.og-tessera', has_text='ripass')
+        ok(tes.count() == 1 and tes.locator('b').inner_text().strip() == str(n['conta']), '%s: la tessera dei ripassi dice %d' % (nome, n['conta']))
+        tes.click(); pg.wait_for_timeout(300)
         rip = pg.locator('.card.ripassa')
         ok(rip.count() == 1, '%s: un solo riquadro «Ripassa»' % nome)
         t = rip.inner_text() if rip.count() else ''
@@ -105,7 +108,7 @@ with sync_playwright() as p:
         ok(pg.evaluate(STATI) == prima, '%s: stati di ripasso identici prima e dopo (letti, non riscritti)' % nome)
 
         # --- tocco su «Ripassa ora» (U-098: era «Inizia», nome già usato da «Adesso») apre la voce più urgente (senza i quiz finti, che offline non si ricostruiscono: in cima va il sotto-step) ---
-        pg.evaluate("['sq-coda1', 'sq-coda2'].forEach(id => Stato.elimina(id)); vai('oggi')"); pg.wait_for_timeout(300)
+        pg.evaluate("['sq-coda1', 'sq-coda2'].forEach(id => Stato.elimina(id)); vai('oggi'); vaiStudio('carte')"); pg.wait_for_timeout(300)   # 19/12: il riquadro sta in Studio › Ripassa
         pg.click('.card.ripassa button:has-text("Ripassa ora")'); pg.wait_for_timeout(500)
         ok(pg.locator('.foglio').count() >= 1 and 'Ripasso' in pg.inner_text('.foglio'), '%s: «Ripassa ora» apre il ripasso del sotto-step più a rischio' % nome)
         ctx.close()

@@ -176,17 +176,7 @@ const Appunti = (() => {
   /** Id fisso per data (come la vecchia nota 'giorno-<data>'): niente doppioni tra dispositivi. */
   const idGiorno = (k: string) => 'ap-giorno-' + k;
   const titoloGiorno = (k: string) => 'Appunto del ' + fmt(daYmd(k), { day: 'numeric', month: 'long', year: 'numeric' });
-  /** Testo dell'appunto del giorno; se non c'è ancora, quello della vecchia nota del giorno (migrazione in lettura). */
-  function testoGiorno(k: string): string {
-    const a = Stato.prendi<Appunto>(idGiorno(k)); if (a) return a.testo;
-    const n = Stato.prendi<Nota>('giorno-' + k); return n ? n.testo : '';
-  }
-  /** Salvataggio mentre si scrive in Oggi: silenzioso (non ridisegna). Le carte si allineano con `sincronizzaGiorno` all'uscita dal campo. */
-  function salvaGiorno(k: string, testo: string): Appunto {
-    const a: Appunto = { ...(Stato.prendi<Appunto>(idGiorno(k)) || nuovo({ id: idGiorno(k), titolo: titoloGiorno(k), creato: k, giorno: k })), testo };
-    Stato.salva(a, true); return a;
-  }
-  function sincronizzaGiorno(k: string): [number, number] { const a = Stato.prendi<Appunto>(idGiorno(k)); return a ? sincronizzaCarte(a) : [0, 0]; }
+  // 19/12 (Oggi a 3 elementi): il riquadro «Appunto di oggi» non c'è più; testoGiorno/salvaGiorno/sincronizzaGiorno tolti. L'appunto datato resta negli Appunti.
   /** Una tantum, idempotente: ogni vecchia nota con testo diventa un appunto e la nota resta intatta (si può tornare indietro).
    *  N1 (v0.60): la nota del giorno → l'appunto datato di quel giorno. D10 (09/12): le altre note di Altro → `ap-nota-<id>`,
    *  con i tag in fondo come #tag e la data della nota; un solo archivio di testo libero. */
@@ -209,7 +199,7 @@ const Appunti = (() => {
     for (const pk of Studio.pkStep()) for (const ma of pk.materie) for (const s of ma.sottostep) metti(s.k, s.titolo);
     return out;
   }
-  return { daRichiamo, passiCollegabili, idGiorno, testoGiorno, salvaGiorno, sincronizzaGiorno, migraNote, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive, impronta };
+  return { daRichiamo, passiCollegabili, idGiorno, migraNote, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive, impronta };
 })();
 
 /** Chiede conferma e salva la copia su Drive (regola: niente su Drive senza conferma). */

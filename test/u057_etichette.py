@@ -5,7 +5,7 @@ compatta («Chi FIN 20261222») o la chiave grezza («C~chi~RIPOSO»); il titolo
 («🧠 Chimica entro 2026-12-29»); nel Piano il Buffer non aveva orario.
 Controlli (360 px, owner, rete chiusa, 0 token, orologio 08/12 07:00):
 A) Piano: titoli senza codici né date ISO, «L1» una volta; sottotitolo con ora e durata una volta; Buffer con orario.
-B) Oggi «Studio di oggi» e C) Agenda: ora e durata una volta, titolo senza codici.
+B) righe di studio di oggi (dal 19/12 nel Calendario › Agenda, non più in Oggi) e C) Agenda: ora e durata una volta, titolo senza codici.
 D) `Studio.etichetta` di ogni chiave del piano AI: niente «~», niente date compatte o ISO; FIN con «22 dic».
 E) foglio «Sposta» dal ⋯ e griglia del giorno: niente codici; F) piano classico invariato («Chi 3.2 · …»).
 G) titolo del piano: nuovo senza data ISO; uno salvato con la data ISO viene migrato all'avvio."""
@@ -69,17 +69,17 @@ with sync_playwright() as p:
     ok(pulito(tf) and 'Sposta' in tf, 'E: titolo del foglio «Sposta» senza codici (%s)' % tf.split('\n')[0])
     pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('.foglio-sfondo')", timeout=3000)
 
-    # B) Oggi
-    pg.evaluate("vai('oggi')"); card = pg.locator('main section.card', has_text='Studio di oggi'); card.wait_for()
-    ro = pg.evaluate(RIGHE, 'main section.card .voce-lista')
+    # B) le righe di studio di oggi: dal 19/12 nel Calendario › Agenda (giorno di oggi)
+    pg.evaluate("vai('cal', 'agenda', oggi())"); card = pg.locator('main .agenda-giorno.oggi'); card.wait_for()
+    ro = pg.evaluate(RIGHE, 'main .agenda-giorno.oggi .voce-lista')
     so = [r for r in ro if 'Legami' in r['t']]; bo = [r for r in ro if 'Buffer' in r['t']]
-    ok(len(so) >= 3 and all(una_volta(r['s']) for r in so + bo), 'B: in Oggi ora e durata una volta (%s)' % [r['s'] for r in so + bo][:2])
-    ok(all(pulito(r['t']) for r in so), 'B: in Oggi titoli senza codici (%s)' % [r['t'] for r in so][:1])
+    ok(len(so) >= 3 and all(una_volta(r['s']) for r in so + bo), 'B: oggi ora e durata una volta (%s)' % [r['s'] for r in so + bo][:2])
+    ok(all(pulito(r['t']) for r in so), 'B: oggi titoli senza codici (%s)' % [r['t'] for r in so][:1])
     # allineamento 1: il titolo in Oggi sta su una riga; il livello deve restare visibile prima dei puntini
-    vis = pg.evaluate("""() => [...document.querySelectorAll('main section.card .voce-lista .voce-titolo')].filter(e => /Legami/.test(e.textContent)).map(e => {
+    vis = pg.evaluate("""() => [...document.querySelectorAll('main .agenda-giorno.oggi .voce-lista .voce-titolo')].filter(e => /Legami/.test(e.textContent)).map(e => {
       const r = document.createRange(), n = [...e.childNodes].find(x => x.nodeType === 3 && /L\\d/.test(x.textContent)); if (!n) return false;
       const i = n.textContent.search(/L\\d/); r.setStart(n, i); r.setEnd(n, i + 2); return r.getBoundingClientRect().right <= e.getBoundingClientRect().right; })""")
-    ok(vis and all(vis), 'B: in Oggi il livello (L1…) si vede prima dei puntini (%s)' % vis)
+    ok(vis and all(vis), 'B: oggi il livello (L1…) si vede prima dei puntini (%s)' % vis)
     if '--foto' in sys.argv:
         card.scroll_into_view_if_needed(); pg.screenshot(path=os.environ.get('FOTO', 'u057') + '-oggi.png')
 

@@ -150,8 +150,9 @@ with sync_playwright() as p:
     pg.wait_for_function("(() => { const c = document.querySelector('.card.adesso'); return !!c && !/…/.test(c.innerText); })()", timeout=8000)
     ad = pg.inner_text('.card.adesso'); print('        Adesso: ' + ad.replace('\n', ' | ')[:160])
     ok('Inizia' in ad, 'card «Adesso» pronta con [Inizia]')
-    es = pg.inner_text('.oggi-esami') if pg.locator('.oggi-esami').count() else ''   # redesign blocco 4: il conto alla rovescia sta sotto la data di Oggi
-    ok('9 giorni' in es, 'F4: Oggi conta i giorni all\'esame del piano generato (22/11 → 9 giorni): %s' % es.replace('\n', ' | '))
+    t = pg.locator('.og-riepilogo .og-tessera').first   # 19/12 Oggi a 3 elementi: il conto alla rovescia è la prima tessera (cifra «9 gg», nome accessibile «fra 9 giorni»)
+    es = (t.inner_text() + ' | ' + (t.get_attribute('aria-label') or '')) if t.count() else ''
+    ok('9 gg' in es and 'fra 9 giorni' in es, 'F4: Oggi conta i giorni all\'esame del piano generato (22/11 → 9 giorni): %s' % es.replace('\n', ' | '))
     for minuti in (25, 50, 90):
         pr = pg.evaluate("StudiaOraUI && StudiaOra.proposta(%d)" % minuti) if False else pg.evaluate("(() => { const p = StudiaOra.proposta(%d); return { ob: p.obiettivo, v: p.voci.map(v => [v.tipo, v.min, v.titolo, v.motivo || '']), es: p.esclusi.length }; })()" % minuti)
         tot = sum(v[1] for v in pr['v'])
@@ -160,7 +161,7 @@ with sync_playwright() as p:
     piano_oggi = pg.evaluate("Studio.vociDelGiorno(new Date('2026-11-13T12:00')).filter(x => /^gen-/.test(x.p.id)).map(x => x.v.k)")
     p50 = pg.evaluate("StudiaOra.proposta(50).voci.map(v => v.k || '')")
     ok(any(k in p50 for k in piano_oggi), 'Studia ora 50 min contiene un argomento del piano di oggi (%s → %s)' % (piano_oggi, [k for k in p50 if k]))
-    pg.get_by_role('button', name='Preparazione', exact=True).click()
+    pg.locator('.og-tessera[aria-label$="apri la preparazione"]').click()   # 19/12: fuori sessione «Preparazione» si apre dalla tessera dell'esame
     preparazione = pg.get_by_role('dialog', name='Preparazione e programma', exact=True)
     preparazione.locator('[data-prep=programma]').wait_for()
     ok(preparazione.locator('[data-prep=materiali]').is_visible(), 'fase 14: programma e materiali visibili nello stesso profilo che ha generato il piano')
@@ -254,8 +255,8 @@ with sync_playwright() as p:
         print('              Studia ora 50 → %d min: %s' % (r['tot'], r['voci'])); print('              esclusi: %s' % (r['esc'][:4] or '—'))
         if g == '2026-11-14': ok(r['qr'] >= 2 and any(c.startswith('quiz:') for c in r['coda']), 'D+1: le 2 domande sbagliate tornano in «Quiz da rifare»')
         if g == '2026-11-14':
-            pg.evaluate("vai('oggi')"); pg.wait_for_selector('.card.ripassa'); rip = pg.inner_text('.card.ripassa')
-            ok('concett' in rip and 'Verifica concetti' in rip, 'Oggi «Ripassa»: conta i concetti e mostra la verifica (%s)' % rip.split('\n')[1][:90])
+            pg.evaluate("vaiStudio('carte')"); pg.wait_for_selector('.card.ripassa'); rip = pg.inner_text('.card.ripassa')   # 19/12: il riquadro sta in Studio › Ripassa
+            ok('concett' in rip and 'Verifica concetti' in rip, 'Studio › Ripassa: conta i concetti e mostra la verifica (%s)' % rip.split('\n')[1][:90])
             pg.locator('.card.ripassa button', has_text='Verifica concetti').first.click(); pg.wait_for_selector('.qz-domanda', timeout=8000)
             ok('il punteggio della scheda non cambia' in pg.inner_text('.qz-testa').lower(), 'dal tocco in Oggi si apre la mini-verifica, dichiarata come tale')
             pg.keyboard.press('Escape')

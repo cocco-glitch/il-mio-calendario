@@ -46,12 +46,6 @@ function vistaErrori(): HTMLElement {
             h('span.voce-sotto', { style: { whiteSpace: 'normal' } }, (p.punteggio != null ? p.punteggio + '%' : 'segnata a mano') + (p.data ? ' · ' + fmt(daYmd(p.data), { day: 'numeric', month: 'short' }) : '') + (p.nota ? ' · ' + p.nota.slice(0, 60) : ''))));
       }))));
 }
-function widgetErrori(): HTMLElement | null {
-  const n = tutteLeSchede().filter(x => daRifare(x.s.id)).length, nr = Domande.ricorrenti().length;
-  if (!n && !nr) return null;
-  return scheda('Schede da rifare', h('button.voce-lista', { onclick: () => vaiStudio('errori') },
-    h('span.voce-corpo', null, h('span.voce-titolo', null, n + (n === 1 ? ' scheda da rifare' : ' schede da rifare') + (nr ? ' · ' + nr + (nr === 1 ? ' domanda ricorrente' : ' domande ricorrenti') : '')), h('span.voce-sotto', null, 'Punteggio sotto il ' + sogliaErrori() + '% o segnate a mano' + (nr ? '; domande sbagliate 2+ volte' : ''))), icona('dx', 18)));
-}
 
 // ---------- Timer di studio (Pomodoro) ----------
 interface StatoTimer { inizio: number; durata: number; fase: 'studio' | 'pausa'; pausaDa?: number; m?: string; k?: string; schedaId?: string; titolo?: string; sessioneOra?: string;
@@ -154,12 +148,6 @@ function minutiStudio(da: Date, a: Date, m?: string): number {
   return Stato.tutti<Sessione>('sessione').filter(s => s.data >= x && s.data <= y && (!m || s.m === m)).reduce((t, s) => t + s.minuti, 0);
 }
 function durata(min: number): string { return min >= 60 ? Math.floor(min / 60) + ' h ' + (min % 60 ? pad2(min % 60) + ' min' : '') : min + ' min'; }
-/** Redesign blocco 4: solo i minuti; i pulsanti ▶ per step stavano già in «Adesso» e in «Studio di oggi» (widgetTimerAvvii è in su-richiesta/07-conservati.ts). */
-function widgetTimer(): HTMLElement {
-  const g = oggi();
-  return scheda('Tempo di studio', h('p.tempo-riga', null, 'Oggi ', h('b', null, durata(minutiStudio(g, g))), ', questa settimana ', h('b', null, durata(minutiStudio(lunedi(g), g)))),
-    h('div.tenue.piccolo', null, 'Sessioni da ' + Timer.durate().studio + ' min + pausa ' + Timer.durate().pausa + ' (dal profilo di studio: Altro › Studio e AI).'));
-}
 
 // ---------- Statistiche ----------
 /** Blocco 7: guscio della vista «Padronanza per concetto»; il contenuto (PadronanzaUI) sta nel chunk e si carica solo se c'è almeno un record 'con:'. */
@@ -226,20 +214,6 @@ function vistaEsami(): HTMLElement {
       h('span.voce-corpo', null, h('span.voce-titolo', null, e.nome), h('span.voce-sotto', null, dataLunga(daYmd(e.data)) + (e.ora ? ' · ' + e.ora : '') + (e.materie && e.materie.length ? ' · ' + e.materie.map(nomeMateria).join(', ') : '')))), () => MenuLungo.esame(e, false), e.nome); }))
       : vuoto('Nessun esame. Aggiungi le date degli appelli: compaiono nel calendario e in Oggi con il conto alla rovescia.'),
     h('button.btn.neutro', { onclick: () => editorEsame() }, '+ Aggiungi esame / appello'));   // 15/12: un solo primario per vista (la simulazione)
-}
-/** Redesign blocco 4: una riga per i 2 esami più vicini sotto la data di Oggi, con la Modalità esame; sostituisce banner e riquadri. */
-function rigaEsami(): HTMLElement | null {
-  const modo = modalitaEsame(), nascosti = (imp().widgetNascosti || []).includes('esami');
-  const prossimi = nascosti ? [] : esamiNoti().filter(e => giorniA(e.data) >= 0).sort((a, b) => a.data < b.data ? -1 : 1).slice(0, 2);
-  if (!prossimi.length && modo === null) return null;
-  const apri = () => vaiStudio('esami');
-  const quando = (d: number) => d === 0 ? 'oggi' : d === 1 ? 'domani' : 'tra ' + d + ' giorni';
-  return h('div.oggi-esami', null,
-    prossimi.map(e => { const d = giorniA(e.data); return lungo(h('button.oggi-esame', { onclick: apri },
-      h('b', null, e.nome.replace(/ semestre filtro$/i, '').replace(/^primo /i, '1° ').replace(/^secondo /i, '2° ').replace(/^terzo /i, '3° ')),
-      h('span', null, fmt(daYmd(e.data), { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + quando(d))), () => MenuLungo.esame(Stato.prendi<Esame>(e.id || '')), e.nome); }),
-    modo !== null ? h('div.oggi-modo', { role: 'status' }, h('span', null, modo <= 3 ? 'Modalità esame: solo ripasso.' : 'Modalità esame: solo l’essenziale.'),
-      h('button.btn-testo', { onclick: () => { const i = imp(); i.modoEsame = 'no'; Stato.salva(i); avviso('Modalità esame spenta: la riattivi da Altro › Aspetto.'); } }, 'Mostra tutto')) : null);
 }
 function editorEsame(es?: Esame): void {
   const e: Esame = es ? JSON.parse(JSON.stringify(es)) : { id: 'esame-' + uid(), type: 'esame', updatedAt: 0, nome: '', data: ymd(piuGiorni(oggi(), 30)) };

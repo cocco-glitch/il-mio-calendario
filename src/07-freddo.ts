@@ -59,13 +59,6 @@ function spuntaFreddo(k: string): void {
   void caricaMotoreStudio().then(() => StudiaOra.segnaFatto(i)).catch(e => console.warn('Prova a freddo: spunta della sessione', e));
 }
 
-/** Pulsanti "Prova a freddo" per gli step di oggi non ancora iniziati (riquadro Studio di oggi). */
-function bottoniFreddo(voci: VoceGiorno[]): HTMLElement | null {
-  const ks = voci.filter(x => !x.v.speciale && x.p.modo !== 'raffinamento' && Freddo.possibile(x.v.k) && !Freddo.rec(x.v.k)).map(x => x.v.k);
-  if (!ks.length) return null;
-  return h('div', null, h('div.tenue.piccolo', { style: { margin: '8px 0 4px' } }, 'Prima di leggere: 5–10 min a freddo sulla prima scheda (non conta, aiuta a ricordare).'),
-    h('div.chips', null, ks.map(k => h('button.chip', { onclick: () => avviaProvaAFreddo(k) }, '🧊 Prova a freddo · ' + Studio.etichetta(k)))));
-}
 
 /** Riga nella scheda del sotto-step: pulsante o risultato. */
 function rigaFreddo(k: string): HTMLElement | null {

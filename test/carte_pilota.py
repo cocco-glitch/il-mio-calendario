@@ -42,8 +42,8 @@ with sync_playwright() as p:
     try: pg.wait_for_selector('.cp-pilota .cp-barra', state='attached', timeout=10000); preso = True
     except Exception: preso = False
     ok(preso, 'il pilota si aggancia anche al ripasso aperto prima del suo arrivo')
-    # percorso normale: modulo arrivato e Oggi decorato, poi il ripasso
-    pg.goto(url); pg.wait_for_selector('.pagina.og-pilota', state='attached')
+    # percorso normale: modulo arrivato, poi il ripasso (19/12: il pilota non decora più Oggi, che disegna già la forma finale)
+    pg.goto(url); pg.wait_for_function("typeof OggiPilota !== 'undefined'")
     pg.evaluate(APRI); pg.wait_for_selector('.cp-pilota .cp-barra', state='attached')
     ok(pg.locator('.carta.cp-entra').count() == 1, 'la carta entra con il movimento')
     ok(pg.evaluate("document.querySelector('.cp-barra').getBoundingClientRect().width") == 0, 'barra vuota alla prima carta')   # R13 A: avanza con scaleX, si misura il riquadro trasformato

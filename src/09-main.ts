@@ -406,10 +406,6 @@ function eseguiMigrazioni(): void {
 }
 async function avvia(): Promise<void> {
   zonaAvvisi();   // U-067
-  // D3 parte 2 (09/12): con i piloti predefiniti Oggi non deve comparire classico e poi cambiare. Il chunk parte subito
-  // e Oggi resta nascosto finché il pilota non lo ha sistemato, al massimo 0,4 s (poi si vede com'è, anche se il chunk tarda)
-  if (pilotaOn()) { const via = () => document.body.classList.remove('pilota-attesa'); document.body.classList.add('pilota-attesa');
-    caricaChunk('oggi-pilota.js', () => typeof OggiPilota < 'u').then(() => setTimeout(via, 50), via); setTimeout(via, 400); }
   if (mascotteAccesa()) void caricaChunk('mascotte.js', () => typeof Mascotte < 'u');   // 15/12 (utente): mascotte predefinita
   await Stato.carica();
   eseguiMigrazioni();

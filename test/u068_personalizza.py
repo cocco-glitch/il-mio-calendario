@@ -1,8 +1,9 @@
 """U-068 (⭐ regola dei menu, 09/12/2026): Altro › Aspetto › «Personalizza» aperto mostrava 25 impostazioni insieme e si richiudeva a ogni scelta.
 - A: a 360 px la pagina Aspetto mostra al massimo 7 impostazioni.
-- B: aperto «Personalizza», 5 gruppi piegati (Colori, Testo e forme, Schermata e barra, Riquadri di Oggi, I miei preset) e nessuna impostazione in vista.
-- C: ogni gruppo aperto da solo mostra al massimo 7 impostazioni, tranne «Riquadri di Oggi» (un elenco: ordine e visibilità dei riquadri).
-- D: nessuna impostazione persa: nei gruppi ci sono le stesse di prima (Tema … Angoli, Vista iniziale, Barra, 4 sezioni, i riquadri di Oggi).
+- B: aperto «Personalizza», 4 gruppi piegati (Colori, Testo e forme, Schermata e barra, I miei preset) e nessuna impostazione in vista.
+  19/12 (Oggi a 3 elementi): il gruppo «Riquadri di Oggi» è tolto, perché Oggi non ha più riquadri da ordinare o nascondere.
+- C: ogni gruppo aperto da solo mostra al massimo 7 impostazioni.
+- D: nessuna impostazione persa: nei gruppi ci sono le stesse di prima (Tema … Angoli, Vista iniziale, Barra, le 4 righe delle sezioni); nessuna riga dei riquadri di Oggi.
 - E: cambiare il tema ridisegna la pagina e «Personalizza» e «Colori» restano aperti.
 - F: nessun errore JS. Servizi simulati: nessuno (solo dati locali)."""
 import os
@@ -26,16 +27,16 @@ with sync_playwright() as p:
     n = pg.evaluate(VIS); ok(n <= 7, 'A: Aspetto a 360 px mostra %d impostazioni (≤ 7)' % n)
     pg.locator('details.personalizza > summary').click()
     gruppi = pg.evaluate("[...document.querySelectorAll('details.personalizza > details.pers-gruppo > summary > span:first-child')].map(s => s.firstChild.textContent)")
-    ok(gruppi == ['Colori', 'Testo e forme', 'Schermata e barra', 'Riquadri di Oggi', 'I miei preset'] and pg.evaluate(VIS) == n,
-       'B: 5 gruppi piegati, nessuna impostazione in più in vista (%s, %d)' % (gruppi, pg.evaluate(VIS)))
+    ok(gruppi == ['Colori', 'Testo e forme', 'Schermata e barra', 'I miei preset'] and pg.evaluate(VIS) == n,
+       'B: 4 gruppi piegati, nessuna impostazione in più in vista (%s, %d)' % (gruppi, pg.evaluate(VIS)))
     tot = 0
     for g in gruppi:
         pg.evaluate("t => document.querySelectorAll('details.pers-gruppo').forEach(d => d.open = d.querySelector('summary > span').firstChild.textContent === t)", g)
         k = pg.evaluate(VIS) - n; tot += k
-        ok(k <= 7 or g == 'Riquadri di Oggi', 'C: «%s» aperto da solo mostra %d impostazioni' % (g, k))
+        ok(k <= 7, 'C: «%s» aperto da solo mostra %d impostazioni' % (g, k))
     etichette = pg.evaluate("[...document.querySelectorAll('details.pers-gruppo .riga')].map(r => r.firstChild.textContent.trim())")
     ok(all(x in etichette for x in ['Tema', 'Colore accento', 'Sfondo', 'Effetto vetro', 'Carattere', 'Dimensione testo', 'Densità', 'Angoli', 'Vista iniziale', 'Barra delle sezioni su PC'])
-       and pg.locator('details.pers-gruppo .widget-riga').count() >= 12, 'D: tutte le impostazioni di prima ci sono (%d campi nei gruppi, %d righe)' % (tot, pg.locator('details.pers-gruppo .widget-riga').count()))
+       and pg.locator('details.pers-gruppo .widget-riga').count() == 4, 'D: tutte le impostazioni di prima ci sono (%d campi nei gruppi, %d righe)' % (tot, pg.locator('details.pers-gruppo .widget-riga').count()))
     pg.evaluate("document.querySelectorAll('details.pers-gruppo').forEach(d => d.open = d.querySelector('summary > span').firstChild.textContent === 'Colori')")
     pg.locator('details.pers-gruppo .riga', has_text='Tema').locator('select').first.select_option('scuro')
     pg.wait_for_function("document.documentElement.dataset.tema === 'scuro'")

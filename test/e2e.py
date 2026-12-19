@@ -97,6 +97,8 @@ with sync_playwright() as p:
     except Exception: visto = False
     ok(visto, 'appunto creato e visibile negli Appunti')
     pg.click('[aria-label=Cerca]'); pg.fill('.rapido', 'boyle')
+    try: pg.wait_for_selector('.card >> text=Idee', timeout=5000)   # 19/12: la ricerca risponde dopo la pausa di battitura
+    except Exception: pass
     ok(pg.locator('.card >> text=Idee').count() == 1, 'ricerca globale trova l\'appunto')
 
     # tema chiaro salvato

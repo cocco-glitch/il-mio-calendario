@@ -16,7 +16,7 @@ with sync_playwright() as p:
     chiudi_rete(ctx, forza=True)
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
-    pg.get_by_role('button', name='Preparazione', exact=True).click(); pg.locator('.preparazione ol > li').first.wait_for(timeout=20000)
+    pg.locator('.og-tessera[aria-label$="apri la preparazione"]').click(); pg.locator('.preparazione ol > li').first.wait_for(timeout=20000)   # 19/12: fuori sessione «Preparazione» si apre dalla tessera dell'esame
     r = pg.evaluate("""() => { const d = document.querySelector('.preparazione'), voci = [...d.querySelectorAll('ol > li')];
       return { n: voci.length, testo: d.innerText,
         pulsanti: voci.map(li => [...li.querySelectorAll('button')].map(b => [b.textContent.trim(), b.getAttribute('aria-label') || '', Math.round(b.getBoundingClientRect().top)])),

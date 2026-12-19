@@ -38,9 +38,10 @@ with sync_playwright() as p:
         ok(n >= 5 and {'carte', 'quiz', 'appunti'} <= set(sorg), '%s: dati di prova dovuti in più sorgenti (%d: %s)' % (nome, n, sorg))
 
         # Oggi
-        pg.evaluate("vai('oggi')"); pg.wait_for_selector('.card.ripassa')
-        t = pg.locator('.card.ripassa').inner_text()
-        ok(('Ripassa (%d)' % n) in t, '%s: Oggi «Ripassa (%d)»' % (nome, n))
+        # 19/12 (Oggi a 3 elementi): in Oggi la coda è la tessera dei ripassi; il riquadro «Ripassa (N)» sta in Studio › Ripassa (sotto)
+        pg.evaluate("vai('oggi')"); pg.wait_for_selector('.og-riepilogo')
+        t = pg.locator('.og-tessera', has_text='ripass')
+        ok(t.count() == 1 and t.locator('b').inner_text().strip() == str(n), '%s: Oggi, tessera dei ripassi «%d»' % (nome, n))
 
         # Notifica del mattino: stesso numero e minuti della coda
         st = pg.evaluate("Notifiche.calcola().filter(x => x.chiave === 'studio:%s').map(x => x.testo)" % G)

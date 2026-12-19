@@ -25,7 +25,8 @@ with sync_playwright() as p:
     # (le flashcard nuove non bastano: i dati demo hanno un esame entro 3 giorni e la modalità esame azzera le carte nuove)
     pg.evaluate("(() => { const a = Appunti.nuovo({ titolo: 'Osmosi U-098', testo: '# A\\nx' }); Stato.salva(a); })()")
     pg.clock.set_fixed_time('2026-11-14T09:00:00+01:00')
-    pg.evaluate("vai('oggi')"); pg.wait_for_selector('.card.ripassa')
+    # 19/12 (Oggi a 3 elementi): il riquadro «Ripassa» sta in Studio › Ripassa; in Oggi resta la tessera con il numero
+    pg.evaluate("vaiStudio('carte')"); pg.wait_for_selector('.card.ripassa')
 
     # 1. il pulsante del riquadro: secondario, con testo e nome che dicono cosa apre
     bt = pg.locator('.card.ripassa .bottoni button')
@@ -37,10 +38,12 @@ with sync_playwright() as p:
     primo = pg.evaluate("document.querySelector('.card.ripassa .voce-titolo').textContent")
     ok(nome == 'Ripassa ora: Osmosi U-098, 4 min' and 'Osmosi U-098' in primo and testo == 'Ripassa ora (4 min)', 'nome accessibile con il ripasso più a rischio, senza emoji: %r (primo: %r)' % (nome, primo))
 
-    # 2. in tutta Oggi un solo pulsante pieno chiamato «Inizia», ed è quello di «Adesso»
+    # 2. in tutta Oggi un solo pulsante pieno chiamato «Inizia», ed è quello di «Adesso» (19/12: il riquadro è in Studio, si torna a Oggi per contarli)
+    pg.evaluate("vai('oggi')"); pg.wait_for_selector('.card.adesso')
     pieni = pg.evaluate("""() => [...document.querySelectorAll('main button.btn:not(.neutro):not(.piccolo)')]
         .filter(e => e.getClientRects().length && /Inizia/.test(e.textContent)).map(e => e.closest('section') ? e.closest('section').className : '?')""")
     ok(len(pieni) == 1 and 'adesso' in pieni[0], 'in Oggi un solo «Inizia» pieno, in «Adesso» (%s)' % pieni)
+    pg.evaluate("vaiStudio('carte')"); pg.wait_for_selector('.card.ripassa')
     ok(pg.get_by_role('button', name='Ripassa ora', exact=False).count() == 1, 'il ruolo «button» lo trova per nome «Ripassa ora»')
 
     # 3. a 360 px il pulsante sta nel riquadro, senza tagli

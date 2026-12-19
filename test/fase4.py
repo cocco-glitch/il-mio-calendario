@@ -127,7 +127,8 @@ with sync_playwright() as p:
     ok(pg.evaluate("[document.documentElement.dataset.tema, document.documentElement.dataset.densita, imp().accento]") == ['scuro', 'compatta', '#e9a23b'], 'preset Studio intenso applicato')
     pg.screenshot(path='test/31-impostazioni.png', full_page=True)
     pg.click('.tabbar >> text=Oggi'); pg.wait_for_function("document.querySelector('main').dataset.scheda === 'oggi'"); t = pg.locator('.card-titolo').all_inner_texts()   # redesign blocco 2: il cambio dalla barra è una View Transition (asincrono)
-    ok(t[0].upper().startswith('STUDIO'), 'Oggi: primo riquadro = Studio (%s)' % t[:3])
+    # 19/12 (Oggi a 3 elementi): gli stili non ordinano più i riquadri; Oggi è sempre riepilogo, «Adesso», Agenda
+    ok(t == ['Agenda di oggi'] and pg.locator('main .og-riepilogo').count() == 1 and pg.locator('main .card.adesso').count() == 1, 'Oggi: 3 elementi fissi anche con lo stile Studio intenso (%s)' % t[:3])
     pg.click('.tabbar >> text=Altro'); pg.click('.riga-gruppo >> text=Aspetto'); pg.click('.chip >> text=Minimal'); pg.wait_for_timeout(200)
     ok(pg.locator('.tabbar button', has_text='Note').count() == 0 and pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()") == '#ffffff', 'Minimal: sezione Note nascosta, sfondo bianco')
     pg.click('.tabbar >> text=Oggi'); pg.screenshot(path='test/32-minimal.png')

@@ -26,9 +26,9 @@ function widgetStudiaOra(): HTMLElement {
   const s = sessioneAperta();
   if (s) {
     const prossima = s.voci[voceDaRiprendere(s)], fatte = s.voci.filter(v => v.fatto && !v.esclusa).length;
-    return statoOggi(h('section.card', null, h('button.btn.studia-ora', { onclick: apriSessione }, '▶ Sessione in '+(s.pausaDal!==undefined?'pausa':'corso')+' · ' + fatte + '/' + s.voci.filter(v=>!v.esclusa).length),
+    return statoOggi(h('section.card.adesso', null, h('button.btn.studia-ora', { onclick: apriSessione }, '▶ Sessione in '+(s.pausaDal!==undefined?'pausa':'corso')+' · ' + fatte + '/' + s.voci.filter(v=>!v.esclusa).length),
       prossima ? h('div.tenue.piccolo', { style: { marginTop: '6px' } }, 'Prossima: ' + prossima.titolo) : null,
-      h('button.btn-testo', { onclick: () => apriPreparazione() }, 'Preparazione')));
+      quizDaRiprendere(), h('button.btn-testo', { onclick: () => apriPreparazione() }, 'Preparazione')));
   }
   // v0.58: card «Adesso» — cosa fare ora in una riga, durata stimata e [Inizia] che avvia subito la sessione (2 tocchi da app chiusa)
   // Il riassunto (2 composizioni della sessione) si calcola dopo il disegno: Oggi resta nel budget dei tempi (prestazioni.py).
@@ -40,9 +40,9 @@ function widgetStudiaOra(): HTMLElement {
     const a = StudiaOraUI.adesso(); riassunto.textContent = a.riassunto;
     durata.textContent = a.minuti ? ' · ' + a.minuti + ' min' : ''; if (!a.minuti) btn.textContent = '▶ Studio libero';   // redesign blocco 4: su una riga a 375 px (il timer parte comunque)
   }, 0), (e: Error) => { riassunto.textContent = '⚠️ ' + e.message; });
-  return statoOggi(h('section.card.adesso', null,
-    h('div.adesso-testa', null, h('b', null, 'Adesso'), durata),   // redesign blocco 4: esame e ritardo stanno sotto la data e in «Studio di oggi»
-    riassunto, rigaRituali(),
+  return h('section.card.adesso', null,
+    h('div.adesso-testa', null, h('b', null, 'Adesso'), durata),   // esame e ritardo stanno nelle tessere del riepilogo (19/12)
+    riassunto, quizDaRiprendere(), rigaRituali(),
     h('div.bottoni', null, lungo(btn, () => [
       { t: 'Scegli quanto tempo hai', ic: 'cronometro', f: () => apriStudiaOra() },
       { t: 'Ripassa le flashcard', ic: 'carte', f: () => vaiStudio('carte') },
@@ -50,8 +50,7 @@ function widgetStudiaOra(): HTMLElement {
       { t: 'Studio libero con timer', ic: 'cronometro', f: () => Timer.avvia({ titolo: 'Studio libero' }) },
       { t: 'Simulazione d\'esame', ic: 'quiz', f: () => nuovaSimulazione() },
       { t: 'Richiamo serale', ic: 'luna', f: () => conRituali(R => R.apriSerale()) }], 'Studia ora'),
-      h('button.btn-testo', { onclick: apriStudiaOra }, 'Altra durata')),
-    h('button.btn-testo', { onclick: () => apriPreparazione() }, 'Preparazione')));
+      h('button.btn-testo', { onclick: apriStudiaOra }, 'Altra durata')));   // 19/12: «Preparazione» dalla tessera dell'esame (e dal Piano)
 }
 
 /** v0.58: esame più vicino (oggi compreso) e stato rispetto al piano. */

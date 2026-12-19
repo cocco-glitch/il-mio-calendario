@@ -5,7 +5,7 @@ Ora il Piano usa lo stesso criterio di Oggi (un solo predicato) e lo stesso avvi
 A) Piano, 360 px, proprietario, rete chiusa, orologio 22/11 (giorno della Simulazione 3 nel piano del sito):
    la riga dice «▶ tocca per iniziare», il tocco apre il foglio della simulazione, il tocco prolungato apre le azioni d'esame.
 B) Ogni voce avviabile del piano (SIM, VERIFICA, REV-, ~FIN~ con 📝/🔍) ha «tocca per iniziare»; le altre speciali no.
-C) Controllo: in Oggi la stessa voce apre lo stesso foglio (comportamento invariato)."""
+C) Controllo: nel Calendario › Agenda (dove la riga di studio vive dal 19/12, Oggi a 3 elementi) la stessa voce apre lo stesso foglio."""
 import os, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url, classico
@@ -76,15 +76,15 @@ with sync_playwright() as p:
     ok(f, 'D: il tocco su «📝 Simulazione d\'esame» apre il foglio della simulazione')
     if f: chiudi(pg)
 
-    # C) controllo: Oggi invariato
-    pg.locator('.tabbar').get_by_text('Oggi', exact=True).click(); pg.wait_for_function("() => UI.scheda === 'oggi'")
-    v = pg.locator('main .voce-lista', has_text='Simulazione 3').filter(has_text='tocca per iniziare')
-    ok(v.count() >= 1, 'C: in Oggi «Simulazione 3 · tocca per iniziare»')
+    # C) controllo: la riga di studio di oggi nel Calendario › Agenda (Oggi dal 19/12 ha solo le tessere, «Adesso» e l'Agenda di oggi)
+    pg.evaluate("vai('cal', 'agenda', oggi())"); pg.wait_for_selector('.agenda-giorno.oggi')
+    v = pg.locator('.agenda-giorno.oggi .voce-lista', has_text='Simulazione 3').filter(has_text='tocca per iniziare')
+    ok(v.count() >= 1, 'C: nel Calendario › Agenda, oggi «Simulazione 3 · tocca per iniziare»')
     if v.count():
         v.first.click()
         try: pg.wait_for_selector(FOGLIO, timeout=5000); c = True
         except Exception: c = False
-        ok(c, 'C: in Oggi il tocco apre lo stesso foglio')
+        ok(c, 'C: nel Calendario il tocco apre lo stesso foglio')
 
     ok(pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'niente scorrimento orizzontale a 360 px')
     ok(not errori, 'nessun errore di pagina (%s)' % errori[:2])
