@@ -146,6 +146,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-19', 'Quiz di una voce del piano: «Dai tuoi appunti» genera le domande dagli appunti legati alla voce, anche dal richiamo di fine lezione.', ['pianoazioni']],
     ['2026-12-19', 'Richiamo a fine lezione: il timer della lezione avvisa quando restano 4 minuti, e chiusa la Lezione con Wind un avviso ti porta al richiamo.', ['richiamo-lezione']],
     ['2026-12-18', 'Piano: ogni lezione da 20 minuti in su chiude con 4 minuti di richiamo a libro chiuso (⋯ › Richiamo), dentro i suoi minuti; poi confronti con i concetti chiave.', ['richiamo-lezione']],
     ['2026-12-18', 'Tolto il modulo «Crea un quiz»: da mappa, pagine con Wind o oltre 15 domande il quiz parte diretto; dal piano da libro, indice, pagine o PDF; in Crea › Quiz la mappa dice se è revisionata.', ['step']],
@@ -178,10 +179,8 @@ const Aiuti = (() => {
     ['2026-12-17', 'Ascolta: la voce scelta vale per ogni riga, anche in Claude con le sue voci; la lezione fatta in Claude riparte dal ⋯ del piano.', ['ascolta', 'pianoazioni']],
     ['2026-12-17', '«Prepara la giornata» di un piano nato dall’indice fa i quiz dalle pagine giuste del libro; la voce del piano dice il nome del libro.', ['giornatascelta', 'pianoazioni']],
     ['2026-12-17', '«Lezione con Wind», quiz e mappa dal ⋯ del piano trovano il libro anche se il piano è nato dall’indice: pagine del libro portate a quelle del PDF.', ['pianoazioni']],
-    ['2026-12-17', 'Claude manda alla PWA anche molti dati insieme: li divide da sé in pezzi che Drive accetta.', ['motoreclaude']],
     ['2026-12-17', 'In Claude, Altro › Dati e backup › Google Drive dice quando è partito l’ultimo invio alla PWA o perché no; il tasto è «Sincronizza con la PWA».', ['motoreclaude']],
     ['2026-12-17', 'Piani, quiz, flashcard e lezioni fatti in Claude arrivano nella PWA via Drive, anche quelli nati prima dell’ultimo salvataggio della PWA.', ['motoreclaude']],
-    ['2026-12-17', '«Lezione con Wind» dal ⋯ di una voce del piano trova il PDF in Biblioteca anche se il piano lo conosce con un altro id o solo per nome.', ['pianoazioni']],
     ['2026-12-17', 'Le domande giuste ma con un indizio (la risposta copiata dal libro o la più lunga) non finiscono più tra «da rivedere»: il revisore le riscrive e diventano pronte.', ['giornata']],
     ['2026-12-17', 'Con Claude un argomento della coda non si ferma dopo pochi tentativi a vuoto: continua finché le sue pagine danno domande.', ['giornata']],
     ['2026-12-17', '«Prepara per Claude» anche tenendo premuto un libro e da «Scarica i PDF del libro» in Studio; «I miei dati» elenca i libri da preparare.', ['bibclaude', 'lungolibro']],

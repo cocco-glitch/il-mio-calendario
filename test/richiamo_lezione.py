@@ -87,8 +87,10 @@ with sync_playwright() as p:
         larga = pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth + 1")
         ok(larga, '360 px: nessuno scorrimento laterale col foglio aperto')
         pg.locator('button', has_text='Salva negli Appunti').click()
-        ap = pg.evaluate("(tit) => { const a = Appunti.tutti().find(a => a.titolo === 'Richiamo · ' + tit); return a ? { testo: a.testo, carte: Appunti.estraiCarte(a.testo).length } : null; }", info['tit'])
+        ap = pg.evaluate("(tit) => { const a = Appunti.tutti().find(a => a.titolo === 'Richiamo · ' + tit); return a ? { testo: a.testo, carte: Appunti.estraiCarte(a.testo).length, sub: a.sub || '' } : null; }", info['tit'])
         ok(bool(ap) and cc[0].split()[0] in ap['testo'].lower(), 'appunto «Richiamo · %s» salvato col testo' % info['tit'])
+        legata = bool(ap) and pg.evaluate("(k) => { const p = (%s)(); return !!k && p.giorni.some(g => g.voci.some(v => v.k === k)); }" % PIANO, ap['sub'])
+        ok(legata, '19/12: l\'appunto del richiamo è legato alla voce della lezione (fonte di «Dai tuoi appunti» nel foglio Quiz): %s' % (ap and ap['sub']))
         ok(bool(ap) and ap['carte'] >= 1, 'la riga «domanda :: risposta» è una flashcard (%s)' % (ap and ap['carte']))
         # allineamento 1: «Avvia timer» di una L1 lunga avvisa agli ultimi 4′, una volta sola, e «Richiamo» apre il foglio
         pg.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")

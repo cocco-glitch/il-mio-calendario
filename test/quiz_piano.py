@@ -27,7 +27,9 @@ with sync_playwright() as p:
     pg.evaluate(APRI); pg.wait_for_selector('.qp .voce-lista')
     modi = pg.evaluate("[...document.querySelectorAll('.qp .voce-lista .voce-titolo')].map(e => e.textContent)")   # textContent: il foglio entra con un'animazione
     # 18/12 (Fase 1 · 145.4): senza libri «Automatica» non c'è più (apriva il modulo libero a 12 campi, tolto)
-    ok(modi == ['Dall’indice del libro', 'Scelgo io le pagine', 'Aggiungi PDF', 'Quiz già pronti su Drive'], 'quattro modi senza libri, niente modulo a 12 campi: %s' % modi)
+    # 19/12 (⭐ sottrazione): «Quiz già pronti su Drive» è un'importazione: esce dai modi di creare e resta come link sotto
+    ok(modi == ['Dall’indice del libro', 'Scelgo io le pagine', 'Aggiungi PDF'], 'tre modi senza libri né appunti, niente modulo a 12 campi: %s' % modi)
+    ok(pg.locator('.qp button.btn-testo', has_text='Quiz già pronti su Drive').count() == 1, '«Quiz già pronti su Drive» resta, come link')
     ok(pg.locator('.qp input, .qp select').count() == 0, 'la prima schermata non chiede niente: solo scelte')
     ok(pg.evaluate("document.querySelector('.foglio').scrollWidth <= 360"), '360 px: niente scorrimento orizzontale')
     # nessun libro con indice → messaggio, resta sulla scelta
