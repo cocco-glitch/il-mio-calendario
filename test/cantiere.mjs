@@ -111,6 +111,26 @@ t('daTesto: testo incollato senza definizioni né grassetto (EN e IT) → comple
   const it = C.daTesto('La fotosintesi avviene nei cloroplasti delle cellule vegetali.\nDurante la notte la pianta consuma ossigeno con la respirazione cellulare.', 12);
   for (const [x, l] of [[en, 'EN'], [it, 'IT']]) { vero(x.length >= 2, l + ': ' + x.length); for (const d of x) vero(d.t === 'fill' && d.q.includes('……') && !FUNZIONE.test(d.a[0]), l + ': ' + d.q + ' → ' + d.a); }
 });
+// Scout B1 19/12: le pagine del libro arrivano a Crea quiz come «[p. N] testo» (quizpiano, appunti dalla Biblioteca). Il punto di «p.» spezzava
+// la frase: le domande cominciavano con «1]» e la citazione perdeva la pagina. Regola sulla struttura di un libro qualsiasi (numero arabo o romano).
+t('daTesto: marcatori «[p. N]» (biologia ed economia IT, fisica e farmacologia EN) → mai nella domanda; la pagina va in citazione e spiegazione', () => {
+  const it = ['[p. 4] La mitosi è il processo con cui una cellula si divide in due cellule figlie identiche. Il ribosoma è la struttura cellulare che sintetizza le proteine a partire dall’RNA messaggero.',
+    '[p. 5] Il mitocondrio è l’organulo che produce la maggior parte dell’energia della cellula.', 'Durante la fase S il nucleo della cellula duplica il DNA prima della divisione.',
+    '[p. 47] La banca centrale è l’istituzione che controlla la quantità di moneta in circolazione.'].join('\n');
+  const en = ['[p. 12] Refraction is the bending of light as it passes from one medium into another. Polarization is the restriction of the vibrations of a light wave to a single plane.',
+    '[p. xii] An anticoagulant is a medication that slows the clotting of the blood in the veins.', 'An analgesic is a medication that relieves pain without causing loss of consciousness.'].join('\n');
+  const pag = { mitosi: 'p. 4', ribosoma: 'p. 4', mitocondrio: 'p. 5', 'fase S': 'p. 5', banca: 'p. 47', Refraction: 'p. 12', Polarization: 'p. 12', anticoagulant: 'p. xii', analgesic: 'p. xii' };
+  for (const [l, t] of [['IT', it], ['EN', en]]) {
+    const d = C.daTesto(t, 12);
+    vero(d.length >= 3, l + ': domande ' + d.length);
+    for (const x of d) {
+      vero(!/\[p\.|«\s*[\dxivlc]+\]|^[\dxivlc]+\]/i.test(x.q), l + ': marcatore nella domanda: ' + x.q);
+      const f = (x.cit || [])[0] || {}, k = Object.keys(pag).find(w => (f.t || '').includes(w));
+      vero(k && f.f === pag[k], l + ': pagina sbagliata: ' + JSON.stringify(f));
+      vero(x.e.join(' ').includes('(' + pag[k] + ')'), l + ': la spiegazione non dice la pagina: ' + x.e[1]);
+    }
+  }
+});
 t('daTesto: rispetta il massimo e salta titoli, elenchi corti e righe senza frase', () => {
   const t = Array.from({ length: 20 }, (_, i) => 'La proteina numero ' + (i + 1) + ' regola il metabolismo cellulare attraverso fosforilazioni successive.').join('\n');
   vero(C.daTesto(t, 5).length <= 5, 'massimo superato');
