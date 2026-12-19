@@ -179,8 +179,8 @@ const AIGen = (() => {
   /** Riquadro in Studio → Errori. */
   function sezione(): HTMLElement {
     const n = proposte().length, x = piuDebole();
-    return h('section.card', null, h('h2.card-titolo', null, '🤖 Domande nuove con l\'AI'),
-      h('div.tenue.piccolo', null, 'L\'AI scrive domande dalle citazioni del libro, le controlla risolvendole alla cieca e le mette qui: entrano nei quiz solo se le approvi.'),
+    return h('section.card', null, h('h2.card-titolo', null, 'Domande nuove dall\'AI'),
+      h('div.tenue.piccolo', null, 'Scritte dall\'AI sulle citazioni del libro e controllate alla cieca: entrano nei quiz solo se le approvi.'),
       h('div.bottoni', null,
         n ? h('button.btn', { onclick: () => coda() }, 'Da approvare (' + n + ')') : null,
         x ? h('button.btn.neutro', { onclick: () => avvia(x.pk, x.mat.m, x.mi.n, x.s) }, 'Genera per il punto più debole') : null),

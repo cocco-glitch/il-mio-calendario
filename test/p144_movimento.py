@@ -142,14 +142,15 @@ with sync_playwright() as p:
         ok(r['durata'] < 280, 'G: solo per il tempo che restava (%.0f ms)' % r['durata'])
     aspetta(pg, "() => !document.querySelector('.seg-pill') && !document.querySelector('.segmenti.scivola')")
 
-    # --- I. (allineamento 2) sotto-viste di Studio (Statistiche · Errori): `.segmenti.piccoli`, la scelta scivola anche col ridisegno ---
-    pg.evaluate("() => { UI.studioSub = null; UI.studioVista = 'statistiche'; vai('studio'); }"); pg.wait_for_selector('.sotto-viste button.attivo')
-    forma = pg.evaluate("() => { const g = document.querySelector('.sotto-viste'); return { seg: g.matches('.segmenti.piccoli'), chip: g.querySelectorAll('.chip').length, h: Math.round(g.querySelector('button').getBoundingClientRect().height) }; }")
-    ok(forma['seg'] and forma['chip'] == 0 and forma['h'] >= 32, 'I: le sotto-viste di Studio sono .segmenti.piccoli, senza chip (%s)' % forma)
-    r = pg.evaluate(SCIVOLA, ['.sotto-viste', 'Errori'])
-    ok(r['pillola'] and r.get('dentro') and r['partenza'] < 1.5 and r['larghezza'] < 1.5 and r['nuova'] == 'Errori' and r['proprieta'] == ['transform'] and 0 < r['durata'] <= 300,
-       'I: Progressi › Errori: la pillola parte da Statistiche e scivola nel gruppo ridisegnato (%s)' % r)
+    # --- I. (allineamento 2) Studio a 3 viste (19/12): le sotto-viste (Statistiche · Errori) non esistono più; resta un solo gruppo, e la scelta scivola anche all'indietro col ridisegno ---
+    pg.evaluate("() => { UI.studioSub = null; vaiStudio('statistiche'); }"); pg.wait_for_selector('.pagina [aria-label="Sezioni di Studio"] button.attivo')
+    gruppi = pg.evaluate("() => [...document.querySelectorAll('.pagina .segmenti')].map(g => g.getAttribute('aria-label'))")
+    ok(gruppi == ['Sezioni di Studio'] and not pg.evaluate("() => !!document.querySelector('.sotto-viste')"), 'I: in Progressi un solo gruppo di schede, nessuna seconda fila (%s)' % gruppi)
+    r = pg.evaluate(SCIVOLA, ['.pagina [aria-label="Sezioni di Studio"]', 'Ripassa'])
+    ok(r['pillola'] and r.get('dentro') and r['partenza'] < 1.5 and r['larghezza'] < 1.5 and r['nuova'] == 'Ripassa' and r['proprieta'] == ['transform'] and 0 < r['durata'] <= 300,
+       'I: Progressi › Ripassa: la pillola parte da Progressi e scivola nel gruppo ridisegnato (%s)' % r)
     aspetta(pg, "() => !document.querySelector('.seg-pill')")
+    pg.evaluate("() => vaiStudio('statistiche')"); pg.wait_for_selector('.pagina [aria-label="Sezioni di Studio"] button.attivo')
     sez = pg.evaluate("() => document.querySelector('.pagina [aria-label=\"Sezioni di Studio\"] button.attivo').textContent.trim()")
     ok(sez == 'Progressi', 'I: la sezione resta Progressi (%s)' % sez)
     ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'I: niente scorrimento orizzontale a 360 px')

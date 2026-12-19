@@ -299,7 +299,7 @@ type VoceCarta = ReturnType<typeof Carte.coda>[number];
 const mazzoPiano = (pid: string, uid?: string): string => 'mz-pg-' + (pid + (uid ? '-' + uid : '')).replace(/[^a-z0-9-]/gi, '-').slice(-48);
 function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCarta[]; libere?: Set<VoceCarta>; fine?: number; richiesta?: boolean } = {}): void {
   const coda = opz.coda || Carte.coda(ids, undefined, opz.richiesta);
-  if (!coda.length) { avviso('Nessuna carta da ripassare oggi. 🎉'); return; }
+  if (!coda.length) { avviso('Nessuna carta da ripassare oggi.'); return; }
   // F4 (fusione, intervento 11): «Auto» = il modo segue la memoria della carta: riconoscere (scelta) finché la stabilità FSRS è < 3 giorni,
   // girare fino a 10, scrivere oltre (dal riconoscimento alla produzione, più difficile e più utile quando la traccia c'è già). Predefinito: Gira.
   let modo = ((imp() as any).modoCarte as ModoCarte | 'auto') || 'gira', modoOra: ModoCarte = modo === 'auto' ? 'gira' : modo;
@@ -475,12 +475,14 @@ function vistaCarte(): HTMLElement {
   return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
     h('section.card', null,
       // U-101 (09/12): niente pulsante pieno disattivato. Senza mazzi l'azione piena è «＋ Nuovo mazzo»; senza carte per oggi una riga che lo dice
-      tot.nuove + tot.ripasso ? h('button.btn.studia-ora', { onclick: () => avviaCarte(undefined, 'Tutti i mazzi') }, '▶ Ripassa ' + (tot.nuove + tot.ripasso) + ' carte')
-        : radici.length ? h('p.voce-titolo', null, '✓ Nessuna carta per oggi') : h('button.btn.studia-ora', { onclick: nuovoMazzo }, '＋ Nuovo mazzo'),
-      h('div.tenue.piccolo', { style: { marginTop: '6px' } }, tot.ripasso + ' da ripassare + ' + tot.nuove + ' nuove · al massimo ' + ((imp() as any).carteNuove || 20) + ' nuove al giorno, alternando i mazzi.'),
-      h('div.bottoni', null, radici.length ? h('button.btn.neutro', { onclick: nuovoMazzo }, '＋ Nuovo mazzo') : null, h('button.btn.neutro', { onclick: () => importaCarte() }, '⤓ Importa'),
-        h('button.btn.neutro', { onclick: () => caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.apri(), (e: Error) => avviso('⚠️ Ripasso su misura non disponibile: ' + e.message)) }, '🎯 Ripasso su misura'))),
-    h('section.card', null, h('h2.card-titolo', null, 'Mazzi'),
+      tot.nuove + tot.ripasso ? h('button.btn.studia-ora', { onclick: () => avviaCarte(undefined, 'Tutti i mazzi') }, icona('play', 18), 'Ripassa ' + (tot.nuove + tot.ripasso) + ' carte')
+        : radici.length ? h('p.voce-titolo.carte-niente', null, icona('spunta', 18), 'Nessuna carta per oggi') : h('button.btn.studia-ora', { onclick: nuovoMazzo }, icona('piu', 18), 'Nuovo mazzo'),
+      h('div.tenue.piccolo', { style: { marginTop: '6px' } }, tot.ripasso + ' da ripassare + ' + tot.nuove + ' nuove · al massimo ' + ((imp() as any).carteNuove || 20) + ' nuove al giorno, alternando i mazzi'),
+      // 19/12 (unslop di Ripassa): due azioni su una riga a 360 px; «Nuovo mazzo» sta accanto ai mazzi
+      h('div.bottoni.carte-azioni', null, h('button.btn.neutro', { onclick: () => importaCarte() }, icona('carica', 16), 'Importa'),
+        h('button.btn.neutro', { 'aria-label': 'Ripasso su misura', onclick: () => caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.apri(), (e: Error) => avviso('Ripasso su misura non disponibile: ' + e.message)) }, icona('bersaglio', 16), 'Su misura'))),
+    h('section.card', null, h('div.card-testa', null, h('h2.card-titolo', null, 'Mazzi'),
+        radici.length ? h('button.btn-testo', { onclick: nuovoMazzo }, icona('piu', 16), 'Nuovo mazzo') : null),
       radici.length ? radici.flatMap(m => riga(m, 0)) : vuoto('Creane uno con «＋ Nuovo mazzo» o importa da Drive (file o cartelle), da Anki o da Quizlet.', 'Nessun mazzo')));
 }
 

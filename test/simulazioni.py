@@ -34,7 +34,7 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     # storico: un record salvato (anche quelli vecchi da Drive) resta in Studio › Esami
     pg.evaluate("Stato.salva({ id: 'sim-1', type: 'simulazione', updatedAt: 0, data: '2026-11-22', ora: '09:00', fileId: 'f1', nome: 'Simulazione mista 1', pct: 77, giuste: 24, totale: 31, minuti: 40, limite: 50, debole: 'Completamento' })")
-    pg.evaluate("UI.studioVista = 'esami'; UI.studioSub = null; vai('studio')"); pg.wait_for_selector('text=Simulazioni a tempo')
+    pg.evaluate("UI.studioVista = 'esami'; UI.studioSub = null; vai('studio')"); pg.wait_for_selector('[data-sez=esami] .simulazioni')   # 19/12: card «Esami e simulazioni» in Progressi
     ok('77%' in pg.inner_text('.pagina') and '40/50 min' in pg.inner_text('.pagina'), 'storico in Studio → Esami')
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))

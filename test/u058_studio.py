@@ -1,4 +1,4 @@
-"""U-058 (R9): andare a Studio da fuori non azzerava la sotto-vista. Con uno step aperto (Studio › Altro › Schede › un argomento),
+"""U-058 (R9): andare a Studio da fuori non azzerava la sotto-vista. Con uno step aperto (Studio › Progressi › un argomento; prima Altro › Schede),
 «In ritardo» / «In pari con il piano» di Oggi riapriva quello step invece del Piano; la tessera «step di oggi» del pilota
 di Oggi riapriva l'ultima vista guardata (per esempio Flashcard); lo stesso per l'assistente («apri piano», «carte»)
 e per «Apri il piano» della coda. Ora ogni ingresso passa da `vaiStudio(vista)`: sceglie la vista, chiude lo step aperto
@@ -29,11 +29,13 @@ def tab(pg, nome):
     pg.wait_for_function('(n) => UI.scheda === n', arg={'Oggi': 'oggi', 'Studio': 'studio'}[nome])
 
 def apri_step(pg):
-    """Percorso vero: Studio › Altro › Schede › primo argomento → pagina dello step."""
+    """Percorso vero (19/12, Studio a 3 viste): Studio › Progressi › una materia › argomenti › primo argomento → pagina dello step."""
     tab(pg, 'Studio')
-    pg.locator('.studio-altro').click()
-    pg.get_by_role('menuitem', name='Schede', exact=True).click()
-    pg.locator('main .voce-lista.sotto').first.click()
+    if pg.locator('main .sub-titolo').count(): pg.locator('main .btn-testo.indietro').first.click()
+    pg.locator('main .segmenti').get_by_role('tab', name='Progressi').click()
+    d = pg.locator('main details.st-argomenti').first
+    if not d.evaluate('d => d.open'): d.locator('summary').click()
+    d.locator('.voce-lista.sotto').first.click()
     pg.wait_for_selector('main .sub-titolo')
 
 def apri_flashcard(pg):
@@ -110,7 +112,7 @@ with sync_playwright() as p:
     apri_step(pg); pg.evaluate("AssistenteAI.esegui({ tipo: 'carte' }); 0")
     s = in_studio(pg); ok(s['vista'] == 'carte' and not s['step'] and s['seg'] == 'Ripassa', 'C: da step aperto, assistente «carte» apre le Flashcard (%s)' % s)
     apri_step(pg); pg.evaluate("AssistenteAI.esegui({ tipo: 'apri', vista: 'errori' }); 0")
-    s = in_studio(pg); ok(s['vista'] == 'errori' and not s['step'], 'C: da step aperto, assistente «apri errori» apre Errori (%s)' % s)
+    s = in_studio(pg); ok(s['vista'] == 'errori' and not s['step'] and s['seg'] == 'Ripassa', 'C: da step aperto, assistente «apri errori» apre Ripassa › Da rifare (%s)' % s)
     pid = pg.evaluate("Studio.pkPiani()[Studio.pkPiani().length - 1].id")
     apri_step(pg); pg.evaluate("(id) => { apriPianoDi(id); }", pid)
     s = in_studio(pg)
@@ -118,7 +120,7 @@ with sync_playwright() as p:
 
     # D) controllo: il tasto Studio della barra chiude lo step e resta sull'ultima vista (09-main.ts:190, com'era)
     apri_step(pg); tab(pg, 'Oggi'); tab(pg, 'Studio')
-    s = stato(pg); ok(not s['step'] and s['vista'] == 'schede' and pg.locator('.titolo-step').count() == 1, 'D: il tasto Studio della barra chiude lo step e resta su Schede (%s)' % s)
+    s = stato(pg); ok(not s['step'] and s['vista'] == 'statistiche' and s['seg'] == 'Progressi' and pg.locator('main details.st-argomenti').count() >= 1, 'D: il tasto Studio della barra chiude lo step e resta su Progressi, dove si era aperto (%s)' % s)
 
     ok(pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'niente scorrimento orizzontale a 360 px')
     pg.screenshot(path=os.environ.get('FOTO', 'u058-studio.png')) if '--foto' in sys.argv else None

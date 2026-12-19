@@ -36,9 +36,9 @@ const OggiPilota = (() => {
       posizione(main);
       if (UI.scheda === 'studio') sezioni(main);
       // D5.2: Calendario e Piano → pilota di Piani e Calendario, caricato alla prima visita
-      if (UI.scheda === 'cal' || UI.scheda === 'studio' && UI.studioVista === 'piano') void caricaChunk('cal-pilota.js', () => typeof CalPilota < 'u').then(() => CalPilota.disegna(main));
+      if (UI.scheda === 'cal' || UI.scheda === 'studio' && vistaStudioBase() === 'piano') void caricaChunk('cal-pilota.js', () => typeof CalPilota < 'u').then(() => CalPilota.disegna(main));
       // D5.6: Studio › Statistiche → pilota dei Progressi
-      if (UI.scheda === 'studio' && UI.studioVista === 'statistiche') void caricaChunk('prog-pilota.js', () => typeof ProgPilota < 'u').then(() => ProgPilota.disegna(main));
+      if (UI.scheda === 'studio' && vistaStudioBase() === 'statistiche') void caricaChunk('prog-pilota.js', () => typeof ProgPilota < 'u').then(() => ProgPilota.disegna(main));
       // D5.7: Altro › Studio e AI, Calendario → pilota delle Impostazioni
       if (UI.scheda === 'altro' && /^(studio|calendario)$/.test(UI.altroSez || '')) void caricaChunk('set-pilota.js', () => typeof SetPilota < 'u').then(() => SetPilota.disegna(main));
     },

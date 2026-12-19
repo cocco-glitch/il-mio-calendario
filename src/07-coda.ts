@@ -170,14 +170,14 @@ function apriPianoDi(pid: string): void { vaiStudio('piano', { piano: pid }); }
 /** v0.59 (U6): un solo riquadro in Oggi al posto di «Ripassi di oggi», «Flashcard di oggi» e «Appunti da ripassare». */
 function widgetRipassa(): HTMLElement | null {
   const el = CodaRipasso.dovuti(undefined, true), r = Ripassi.delGiorno(), oltre = CodaRipasso.oltreTetto(undefined, true);
-  if (!el.length) return r.fatti.length ? h('section.card.ripassa', null, h('h2.card-titolo', null, '🧠 Ripassa'),
-    h('div.tenue.piccolo', null, '✓ Ripassi di oggi fatti (' + r.fatti.length + '). Ottimo: la fatica di ricordare è ciò che fissa la memoria.')) : null;
+  if (!el.length) return r.fatti.length ? h('section.card.ripassa', null, h('h2.card-titolo', null, 'Ripassa'),
+    h('div.tenue.piccolo', null, 'Ripassi di oggi fatti: ' + r.fatti.length + '. La fatica di ricordare è ciò che fissa la memoria.')) : null;
   const somma = (s: SorgenteCoda) => el.filter(e => e.sorgente === s).reduce((t, e) => t + e.n, 0);
   const nomi: [SorgenteCoda, string, string][] = [['step', 'ripasso', 'ripassi'], ['carte', 'carta', 'carte'], ['quiz', 'quiz', 'quiz'], ['appunti', 'appunto', 'appunti'], ['piano', 'dal piano', 'dal piano'], ['concetti', 'concetto', 'concetti'], ['pagine', 'pagina a memoria', 'pagine a memoria']];
   const pezzi = nomi.map(([s, uno, piu]) => { const n = somma(s); return n ? n + ' ' + (n === 1 ? uno : piu) : ''; }).filter(Boolean);
   const min = el.reduce((t, e) => t + e.min, 0), N = el.reduce((t, e) => t + e.n, 0), MAX = 5, m0 = Math.max(1, Math.round(el[0].min));
   return h('section.card.ripassa', null,
-    h('h2.card-titolo', null, '🧠 Ripassa (' + N + ')'),
+    h('h2.card-titolo', null, 'Ripassa (' + N + ')'),
     h('div.tenue.piccolo', null, pezzi.join(' · ') + ' · circa ' + min + ' min, prima il più a rischio'),
     el.slice(0, MAX).map(e => h('button.voce-lista', { onclick: () => e.apri() },
       h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, e.titolo), h('span.voce-sotto', null, e.sotto)), icona('dx', 18))),
@@ -186,5 +186,5 @@ function widgetRipassa(): HTMLElement | null {
     CodaRipasso.appuntiInAttesa() ? h('div.tenue.piccolo', null, '+' + plurale(CodaRipasso.appuntiInAttesa(), 'appunto', 'appunti') + ' nei prossimi giorni (tetto: ' + (imp().ripassoMinuti || 30) + ' min al giorno).') : null,
     r.coda.length ? h('div.tenue.piccolo', null, '+' + r.coda.length + (r.coda.length === 1 ? ' ripasso' : ' ripassi') + ' in coda per i prossimi giorni (tetto: ' + (imp().ripassoMinuti || 30) + ' min al giorno).') : null,
     // U-098 (D4, scelta a): un solo pulsante pieno in Oggi («Inizia» di «Adesso»); questo dice cosa apre, il ripasso più a rischio
-    h('div.bottoni', null, h('button.btn.neutro.ripassa-ora', { 'aria-label': 'Ripassa ora: ' + el[0].titolo.replace(/^[^\p{L}\p{N}]+/u, '') + ', ' + m0 + ' min', onclick: () => el[0].apri() }, '▶ Ripassa ora (' + m0 + ' min)')));
+    h('div.bottoni', null, h('button.btn.neutro.ripassa-ora', { 'aria-label': 'Ripassa ora: ' + el[0].titolo.replace(/^[^\p{L}\p{N}]+/u, '') + ', ' + m0 + ' min', onclick: () => el[0].apri() }, icona('play', 16), 'Ripassa ora (' + m0 + ' min)')));
 }

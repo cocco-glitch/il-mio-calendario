@@ -55,13 +55,15 @@ with sync_playwright() as p:
     # 3) Studio: il primo non visto della schermata
     pg.evaluate("UI.studioVista = 'schede'; vai('studio')"); pg.wait_for_selector('.aiuto', timeout=5000)
     primo = pg.locator('.aiuto').get_attribute('data-aiuto')
+    # 19/12 (Studio a 3 viste): «schede» apre Progressi; la riga di Ripianifica è più in basso, fuori schermo, quindi il primo è «step»
     ok(primo in ('ripianifica', 'step') and pg.locator('.aiuto').count() == 1, 'Studio: un fumetto (%s)' % primo)
     pg.locator('.aiuto .btn').click()
     ok(primo in pg.evaluate("imp().aiutiVisti") and pg.locator('.aiuto').count() == 0, '«Ho capito» chiude e segna')
     # 4) usare il pulsante vale come «ho capito»
     pg.evaluate("vai('oggi')"); pg.wait_for_timeout(100); pg.evaluate("vai('studio')"); pg.wait_for_selector('.aiuto', timeout=5000)
     sec = pg.locator('.aiuto').get_attribute('data-aiuto')
-    pg.locator('.studio-altro' if sec == 'step' else '.ripianifica').first.dispatch_event('pointerdown')
+    SEL = {'step': '.studio-altro', 'ripianifica': '.ripianifica', 'crea': '.crea-btn', 'studiotre': '[aria-label="Sezioni di Studio"]'}
+    pg.locator(SEL[sec]).first.dispatch_event('pointerdown')
     ok(sec in pg.evaluate("imp().aiutiVisti") and pg.locator('.aiuto').count() == 0, 'toccare il pulsante indicato chiude il fumetto (%s)' % sec)
     # 5) «?»: tutti gli aiuti della schermata, anche visti, con «Avanti»; «Crea» (nella fila che scorre) viene mostrato
     pg.evaluate("vai('oggi')"); pg.wait_for_timeout(100); pg.evaluate("vai('studio')"); pg.wait_for_timeout(600)
@@ -72,12 +74,12 @@ with sync_playwright() as p:
         vist.append(pg.locator('.aiuto').get_attribute('data-aiuto')); b = pg.locator('.aiuto .btn')
         if b.inner_text() == 'Ho capito': b.click(); break
         b.click(); pg.wait_for_selector('.aiuto')
-    ok(set(vist) == {'ripianifica', 'step', 'crea'} and pg.locator('.aiuto').count() == 0, '«?» in Studio: %s, l\'ultimo dice «Ho capito»' % vist)
+    ok({'step', 'crea', 'studiotre'} <= set(vist) <= {'ripianifica', 'step', 'crea', 'studiotre', 'lungoesame'} and pg.locator('.aiuto').count() == 0, '«?» in Studio: %s, l\'ultimo dice «Ho capito»' % vist)
     c = pg.locator('.crea-btn').first.bounding_box()
     ok(c['x'] + c['width'] <= 375, 'la fila scorre fino a mostrare «Crea»')
     # 6) sincronizzazione: i visti stanno nel record impostazioni, che riparte con l'app
     pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_timeout(900)
-    ok(set(pg.evaluate("imp().aiutiVisti")) >= {'adesso', 'ripianifica', 'step', 'crea'}, 'dopo il riavvio i visti restano: %s' % pg.evaluate("imp().aiutiVisti"))
+    ok(set(pg.evaluate("imp().aiutiVisti")) >= {'adesso', 'step', 'crea', 'studiotre'}, 'dopo il riavvio i visti restano: %s' % pg.evaluate("imp().aiutiVisti"))
     ok(pg.locator('.aiuto').get_attribute('data-aiuto') == 'oggipiega' if pg.locator('.aiuto').count() else False, 'Oggi riparte dal successivo non visto («oggipiega», 19/12: le tessere vengono prima della barra)')
     # 7) fuori da Oggi e Studio niente fumetti automatici; U-071 (09/12): il «?» però c'è in ogni scheda
     pg.keyboard.press('Escape'); pg.evaluate("vai('cal')"); pg.wait_for_timeout(600)

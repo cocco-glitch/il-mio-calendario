@@ -26,7 +26,7 @@ const scegliTra = (t: string, o: { testo: string; valore: string; pericolo?: boo
 
 const AssistenteAI = (() => {
   const VISTE: Record<string, () => void> = {
-    oggi: () => vai('oggi'), calendario: () => vai('cal'), studio: () => vaiStudio('schede'), piano: () => vaiStudio('piano'),
+    oggi: () => vai('oggi'), calendario: () => vai('cal'), studio: () => vaiStudio('piano'), piano: () => vaiStudio('piano'),
     carte: () => vaiStudio('carte'), errori: () => vaiStudio('errori'), statistiche: () => vaiStudio('statistiche'),
     esami: () => vaiStudio('esami'), syllabus: () => vaiStudio('syllabus'),
     appunti: () => vai('appunti'), promemoria: () => vai('task'), note: () => vai('appunti'), impostazioni: () => vai('altro'), altro: () => vai('altro'),

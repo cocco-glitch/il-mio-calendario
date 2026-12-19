@@ -32,7 +32,7 @@ with sync_playwright() as p:
     ok(not pg.evaluate("document.querySelector('main').classList.contains('entra')"), 'nessuna animazione ai ridisegni della stessa scheda')
     # l'ultimo elemento della pagina non resta sotto la barra
     pg.evaluate("const m = document.querySelector('main'); m.scrollTop = m.scrollHeight"); pg.wait_for_timeout(100)
-    ok(pg.evaluate("(() => { const c = Array.from(document.querySelectorAll('main .card')).pop().getBoundingClientRect(); return c.bottom <= document.querySelector('.tabbar').getBoundingClientRect().top + 1; })()"), 'ultima scheda visibile sopra la barra')
+    ok(pg.evaluate("(() => { const c = Array.from(document.querySelectorAll('main .pagina > *')).pop().getBoundingClientRect();   /* 19/12: Studio si apre sul Piano, che non ha .card */ return c.bottom <= document.querySelector('.tabbar').getBoundingClientRect().top + 1; })()"), 'ultima scheda visibile sopra la barra')
     pg.evaluate("UI.altroSez='aspetto'; vai('altro'); document.querySelectorAll('details.personalizza, details.pers-gruppo').forEach(d => d.open = true)"); pg.wait_for_timeout(200)  # v0.60: opzioni sotto «Personalizza»
     pg.locator('.riga', has_text='Effetto vetro').locator('select').select_option('no'); pg.wait_for_timeout(200)
     ok(pg.evaluate("document.documentElement.dataset.vetro") == 'no' and pg.evaluate("getComputedStyle(document.querySelector('.tabbar')).position") != 'fixed', 'disattivato: superfici piene, barra normale')
