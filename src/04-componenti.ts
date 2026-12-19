@@ -72,6 +72,7 @@ function modale(d: HTMLDialogElement, esc: (e?: KeyboardEvent) => void): { chiud
     d.remove();
     radice().append(...z);
     gemello(prima)?.focus?.({ preventScroll: true });   // dopo un ridisegno: il pulsante nuovo uguale
+    document.dispatchEvent(new Event('imc-modale-chiuso'));   // audit 17/12 n. 8: 09-main ridisegna ora ciò che è cambiato sotto un visore
   };
   return { chiudi, segnale: ac.signal };
 }
