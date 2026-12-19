@@ -11,3 +11,4 @@
 - 23:58Z **commit** · stesso commit: controllo 4 nuovo, in Oggi «Studia ora» riceve il tocco con un avviso a schermo (orologio fisso 14/11, ruolo owner come aiuti.py)
 - 23:58Z **verifica** · avvisi_liberi 10/10 di fila in locale; cricchetto_attese e cricchetto_deboli OK. CI 50556330133 su 6ef95c5 in corso
 - 23:58Z **decisione** · ipotesi di difetto in liberaPrincipali() se si scorre mentre la zona sale: il test apposta passava anche sul codice vecchio, scartato; 04-componenti.ts identico a 5529336
+- 23:58Z **stato** · fermo (§2.3); cursori del volume dopo il merge
