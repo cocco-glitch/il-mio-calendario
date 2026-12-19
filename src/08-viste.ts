@@ -163,6 +163,8 @@ function riepilogoOggi(): HTMLElement {
     tessera('ripassi', rip ? String(rip) : '✓', rip === 1 ? 'ripasso' : rip ? 'ripassi' : 'ripassi in pari', () => vaiStudio('carte')),
     voci.length ? tessera('step', fatte + '/' + voci.length, 'step di oggi', () => vaiStudio('piano'), fatte / voci.length, ritardo ? h('span.og-ritardo', null, ritardo + ' in ritardo') : null)
       : tessera('step', '—', Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', () => vaiStudio('piano'), 0, ritardo ? h('span.og-ritardo', null, ritardo + ' in ritardo') : null),
+    // 19/12 (tetto per persona, allineamento b): nei giorni oltre soglia una riga sotto le tessere; «Tieni così» nel piano la nasconde
+    PianiAI.caricoGiorno(oggiK),
     // la Modalità esame cambia qualcosa solo negli ultimi 3 giorni (niente carte nuove, 07-carte.ts): solo allora si dice
     modo !== null && modo <= 3 ? h('div.oggi-modo', { role: 'status' }, h('span', null, 'Modalità esame: niente carte nuove, solo ripasso.'),
       h('button.btn-testo', { onclick: () => { const i = imp(); i.modoEsame = 'no'; Stato.salva(i); avviso('Modalità esame spenta: la riattivi da Altro › Aspetto.'); } }, 'Spegni')) : null);

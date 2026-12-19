@@ -7,7 +7,9 @@ Tre materie di aree diverse, indici in italiano e in inglese (nessuna fonte real
 3) Studio › Piano: riga «Studio impegnativo oltre … in N giorni … il più pesante …», «È un riferimento, non un limite», «dormire 7–9 ore»;
 4) «Tieni così» la nasconde e resta nascosta al ridisegno; se il carico cambia torna;
 5) «Ore e livello» apre il foglio delle ore del piano;
-6) una materia sola con poche ore: nessun avviso. 7) 360 px senza scorrimento laterale, nessun errore JS."""
+6) una materia sola con poche ore: nessun avviso. 7) 360 px senza scorrimento laterale, nessun errore JS.
+8) 19/12 (allineamento b): in Oggi, dentro il riepilogo sotto le tessere (Oggi a 3 elementi, 19/12), una riga solo se OGGI è oltre soglia («Vedi il piano» porta all'avviso);
+   «Tieni così» la nasconde anche lì; con una materia sola niente riga."""
 import os, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete
@@ -55,6 +57,7 @@ def apri_piano(pg):
     pg.evaluate("() => { document.querySelectorAll('.foglio-sfondo[open], .visore').forEach(x => x.close ? x.close() : x.remove()); vaiStudio('piano'); }")
     pg.wait_for_selector('button[aria-label="Prepara la giornata"]', timeout=10000)   # la riga del piano AI, dove sta l'avviso
 
+OGGI = "() => { vai('oggi'); const r = document.querySelector('.pai-carico-oggi'); return r ? r.innerText.replace(/\u00a0/g, ' ') : ''; }"
 with sync_playwright() as p:
     b = p.chromium.launch()
     for caso in ('tre', 'una'):
@@ -91,12 +94,27 @@ with sync_playwright() as p:
             pg.wait_for_selector('.foglio-sfondo[open]', timeout=10000)
             ok(pg.locator('.foglio-sfondo[open]').count() >= 1, '5 «Ore e livello» apre il foglio del piano')
             pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('.foglio-sfondo[open]')", timeout=5000)
+            # 8) Oggi: la riga c'è solo se oggi è oltre soglia
+            oggi = pg.evaluate("() => ymd(new Date())"); t8 = pg.evaluate(OGGI); di_oggi = dict(oltre).get(oggi)
+            if di_oggi:
+                ok(('Oggi ' + pg.evaluate("s => durata(s)", di_oggi)) in t8 and ('oltre ' + sog) in t8 and 'riferimento, non un limite' in t8,
+                   '8 Oggi oltre soglia: riga nel riepilogo con minuti, soglia e «riferimento» (%r)' % t8)
+                ok(pg.locator('.pai-carico-oggi').is_visible() and pg.evaluate("() => { const r = document.querySelector('.og-riepilogo > .pai-carico-oggi'), t = document.querySelector('.og-riepilogo .og-tessera'); return !!r && !!t && r.getBoundingClientRect().top > t.getBoundingClientRect().bottom && r.getBoundingClientRect().width > 3 * t.getBoundingClientRect().width; }"),
+                   '8 la riga si vede subito, sotto il riepilogo (niente riquadro nuovo, niente riquadro piegato da aprire)')
+                ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), '8 Oggi a 360 px senza scorrimento laterale')
+                pg.locator('.pai-carico-oggi button', has_text='Vedi il piano').click()
+                pg.wait_for_selector('.pai-carico', timeout=5000)
+                ok(pg.locator('.pai-carico').count() == 1, '8 «Vedi il piano» porta all\'avviso con le scelte')
+            else:
+                ok(t8 == '', '8 oggi non è oltre soglia: niente riga in Oggi (%r)' % t8)
             # 4) «Tieni così»
             apri_piano(pg)
             pg.locator('.pai-carico button', has_text='Tieni così').first.click()
             pg.wait_for_function("() => !document.querySelector('.pai-carico')", timeout=5000)
             apri_piano(pg); pg.evaluate("() => disegna()")
             ok(pg.locator('.pai-carico').count() == 0, '4 «Tieni così» la nasconde anche al ridisegno')
+            ok(pg.evaluate(OGGI) == '', '8 «Tieni così» nasconde anche la riga in Oggi')
+            apri_piano(pg)
             pg.evaluate("() => { localStorage.setItem('imc-carico-ok', 'carico-di-prima'); disegna(); }")
             pg.wait_for_function("() => !!document.querySelector('.pai-carico')", timeout=5000)
             ok(pg.locator('.pai-carico').count() == 1, '4 con un carico diverso l’avviso torna')
@@ -105,6 +123,7 @@ with sync_playwright() as p:
             c = pg.evaluate("() => PianiAI.carico()")
             apri_piano(pg)
             ok(not c['giorni'] and pg.locator('.pai-carico').count() == 0, '6 una materia, 2 h: nessun avviso (%s)' % c)
+            ok(pg.evaluate(OGGI) == '', '8 una materia, 2 h: niente riga in Oggi')
         ok(not errors, '7 nessun errore di pagina [%s] (%s)' % (caso, errors[:2]))
         ctx.close()
     b.close()

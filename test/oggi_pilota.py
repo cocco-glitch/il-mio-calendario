@@ -85,6 +85,7 @@ with sync_playwright() as p:
     pg.wait_for_selector('.og-ritardo')
     ok(pg.locator('.og-ritardo').inner_text() == '2 in ritardo', 'ritardo detto a parole nella tessera degli step')
     ok('niente carte nuove' in pg.locator('.oggi-modo').inner_text(), 'esame fra 2 giorni: la Modalità esame dice cosa cambia')
+    ok(pg.evaluate("() => { const m = document.querySelector('.og-riepilogo > .oggi-modo'), r = document.querySelector('.og-riepilogo'); return Math.abs(m.getBoundingClientRect().width - r.getBoundingClientRect().width) < 2; }"), 'la riga della Modalità esame occupa tutta la larghezza del riepilogo')
     pg.locator('.oggi-modo .btn-testo').click()
     ok(pg.evaluate("imp().modoEsame") == 'no', '«Spegni» spegne la Modalità esame')
     pg.evaluate("Studio.inRitardo = __ir")

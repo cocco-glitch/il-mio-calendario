@@ -149,10 +149,12 @@ const QuizPiano = (() => {
       const corto = (t: string) => { const x = t.replace(/^[\s#>*-]+/gm, '').replace(/\s+/g, ' ').trim(); return x.length > 60 ? x.slice(0, 59) + '…' : x; };
       const aps = Appunti.tutti().filter(a => (a.testo || '').trim());
       if (!aps.length) { stato.textContent = 'Nessun appunto con del testo: scrivilo in Appunti, poi torna qui.'; return; }
-      const k = v?.k, ord = [...aps.filter(a => k && a.sub === k), ...aps.filter(a => !k || a.sub !== k)].slice(0, 40);
+      // 19/12: «di questa voce» anche dopo «Ricalcola», che rinumera le voci: stesso uid (terzo pezzo di «COD~pid~uid~L…»), come i quiz (U-031)
+      const k = v?.k, vu = v && (v as VocePianoAI).uid, sua = (a: Appunto) => !!k && !!a.sub && (a.sub === k || !!vu && a.sub.split('~')[2] === vu);
+      const ord = [...aps.filter(sua), ...aps.filter(a => !sua(a))].slice(0, 40);
       svuota(corpo); stato.textContent = '';
       corpo.append(indietro(), h('div.gruppo', null, ord.map(a => voce(a.titolo || 'Appunto senza titolo',
-        (k && a.sub === k ? 'Di questa voce · ' : '') + corto(a.testo),
+        (sua(a) ? 'Di questa voce · ' : '') + corto(a.testo),
         vai(() => { const b = base();
           if (IA.unaChiave && !Dominio.senzaAI()) CreaQuiz.daTesto({ ...b, materia: b.materia || 'Generale', argomento: a.titolo || c.t, testoIncollato: a.testo });
           else CreaQuiz.leggero({ ...b, titolo: a.titolo || c.t, appunto: a.id }); })))), stato);

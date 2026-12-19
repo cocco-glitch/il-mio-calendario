@@ -138,15 +138,23 @@ const PianiAI = (() => {
     return { soglia, giorni, max: giorni.reduce<[string, number] | null>((a, x) => !a || x[1] > a[1] ? x : a, null) };
   }
   /** La riga dell'avviso sotto il piano: giorni sopra soglia, il più pesante, e la scelta («Tieni così» lo nasconde finché il carico non cambia). */
+  const firmaCarico = (c: ReturnType<typeof carico>) => c.giorni.length + '|' + c.max!.join('|'), tenuto = (c: ReturnType<typeof carico>) => localStorage.getItem('imc-carico-ok') === firmaCarico(c);
   function avvisoCarico(p: PkPianoAI): HTMLElement | null {
-    const c = carico(), mx = c.max; if (!mx) return null;
-    const firma = c.giorni.length + '|' + mx.join('|'); if (localStorage.getItem('imc-carico-ok') === firma) return null;
+    const c = carico(), mx = c.max; if (!mx || tenuto(c)) return null;
+    const firma = firmaCarico(c);
     const n = c.giorni.length, el: HTMLElement = h('div.pai-carico', { role: 'note' },
       h('p', null, '⚠ Studio impegnativo oltre ' + durata(c.soglia) + ' in ' + n + (n === 1 ? ' giorno' : ' giorni') + ', sommando le materie: il più pesante ' + durata(mx[1]) + ' il ' + mx[0].slice(8, 10) + '/' + mx[0].slice(5, 7) + '.'),
       h('p.tenue.piccolo', null, 'È un riferimento, non un limite: per ricordare conta di più dormire 7–9 ore.'),
       h('div.chips', null, h('button.chip', { type: 'button', onclick: () => { localStorage.setItem('imc-carico-ok', firma); el.remove(); } }, 'Tieni così'),
         h('button.chip', { type: 'button', onclick: () => adatta(A => A.modifica(p)) }, 'Ore e livello')));
     return el;
+  }
+  /** 19/12 (allineamento b): in Oggi, dentro «Studio di oggi», una riga solo se quel giorno è oltre soglia; «Tieni così» la nasconde anche qui. */
+  function caricoGiorno(d: string): HTMLElement | null {
+    const nb = (t: string) => t.trim().replace(/ /g, '\u00a0');   // la durata non va a capo a metà («3 h 50 min»)
+    const c = carico(), x = c.giorni.find(g => g[0] === d); if (!x || tenuto(c)) return null;
+    return h('div.pai-carico.pai-carico-oggi', { role: 'note' }, h('p', null, '⚠ Oggi ' + nb(durata(x[1])) + ' di studio impegnativo, oltre ' + nb(durata(c.soglia)) + ': è un riferimento, non un limite.'),
+      h('button.btn-testo', { type: 'button', onclick: () => vaiStudio('piano') }, 'Vedi il piano'));
   }
   // ---------- azioni sul piano ----------
   /** 03/12: ore/livello, ricalcolo e timer → piano stanno nel chunk piano-adatta.js. */
@@ -201,5 +209,5 @@ const PianiAI = (() => {
       + (!v.length && g.nonTrovati.length ? '\nArgomenti senza voce nell’indice (da studiare a parte): ' + g.nonTrovati.join(' · ') : ''));
   }
 
-  return { apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera, titolo, migraTitoli };
+  return { apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera, titolo, migraTitoli };
 })();

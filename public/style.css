@@ -1308,6 +1308,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 /* D4 (03/12/2026) pilota di Oggi (oggi-pilota.js, dietro «Nuovo aspetto (prova)»): riepilogo in 3 tessere e riquadri piegati sotto «Adesso» */
 .og-riepilogo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 10px; }
 .og-riepilogo > .righello { grid-column: 1 / -1; order: 1; margin-top: 2px; }   /* R13 A: righello del piano sotto le tessere */
+.og-riepilogo > .oggi-modo, .og-riepilogo > .pai-carico { grid-column: 1 / -1; order: 2; margin: 0; }   /* 19/12: righe di stato a tutta larghezza, sotto tessere e righello */
 .og-tessera { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: 10px 12px; border-radius: var(--r-m); background: var(--sup); box-shadow: var(--ombra); text-align: left; overflow: hidden; color: var(--testo); }
 .og-tessera b { font-size: 20px; font-family: var(--font-tit); font-weight: 500; line-height: 1.1; color: var(--accento-testo); font-variant-numeric: tabular-nums; }
 .og-tessera span { font-size: var(--fs-s); color: var(--tenue); }
