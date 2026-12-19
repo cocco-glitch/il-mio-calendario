@@ -513,7 +513,9 @@ function vistaTask(): HTMLElement {
     onkeydown: invioSalva(t => Stato.salva({ id: uid(), type: 'task', updatedAt: 0, titolo: t, priorita: 0, fatto: false })) }) as HTMLInputElement;
   const filtri: [typeof UI.filtroTask, string][] = [['dafare', 'Da fare'], ['inbox', 'Inbox'], ['fatti', 'Fatti']];
   const corpo = h('div');
-  const gruppo = (titolo: string, voci: Task[], cls = '') => voci.length ? corpo.appendChild(h('section.card', null, h('h2.card-titolo' + cls, null, titolo + ' · ' + voci.length), voci.map(rigaTask))) : null;
+  // P1-9 (audit 17/12): i gruppi si raccolgono e si disegnano a blocchi da 50 con «Mostra altri» (i titoli contano tutto il gruppo)
+  const gruppi: GruppoBlocchi<Task>[] = [];
+  const gruppo = (titolo: string, voci: Task[], cls = '') => { if (voci.length) gruppi.push({ voci, sezione: () => { const s = h('section.card', null, h('h2.card-titolo' + cls, null, titolo + ' · ' + voci.length)); return [s, s]; } }); };
 
   if (UI.filtroTask === 'fatti') {
     const fatti = tutti.filter(t => t.fatto).sort((a, b) => (b.fattoIl || '') < (a.fattoIl || '') ? -1 : 1);
@@ -530,6 +532,7 @@ function vistaTask(): HTMLElement {
     gruppo('Inbox (senza data)', aperti.filter(t => !t.scadenza));
     if (!aperti.length) corpo.appendChild(vuoto('Tutto fatto. Niente da fare.'));
   }
+  aggiungi(corpo, aBlocchi('task', UI.filtroTask, gruppi, rigaTask));
   return h('div.pagina', null,
     h('div.segmenti', { role: 'tablist' }, filtri.map(([v, t]) => h('button' + (UI.filtroTask === v ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(UI.filtroTask === v), onclick: () => { UI.filtroTask = v; disegna(); } }, t))),
     rapido, corpo);

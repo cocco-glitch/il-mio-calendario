@@ -154,6 +154,7 @@ main { grid-area: main; overflow-y: auto; -webkit-overflow-scrolling: touch; min
 .btn-testo.forte { font-weight: 600; }
 .btn { background: var(--accento); color: var(--su-accento); font-weight: 500; border-radius: var(--r-s); padding: 12px 16px; min-height: 46px; text-align: center; }
 .btn.neutro { background: var(--sup2); color: var(--testo); }
+.blocchi-altro { display: block; width: 100%; margin-top: 4px; }   /* P1-9: «Mostra altri» largo come la lista, in Appunti e in Promemoria */
 .btn.pericolo { background: transparent; color: var(--rosso); border: 1px solid color-mix(in srgb, var(--rosso) 45%, transparent); }
 .bottoni { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; } .bottoni .btn { flex: 1; min-width: fit-content; }   /* U-025: con overflow:hidden il pulsante si stringeva fino a tagliare il testo («Selez|iona»); ora la riga va a capo */
 /* R13 A (13/12) — firma: linguetta di pagina «p. 42» (giallo evidenziatore, cifre tabellari, zero barrato).
