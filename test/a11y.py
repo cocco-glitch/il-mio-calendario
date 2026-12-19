@@ -19,7 +19,7 @@ def ok(c, m):
     if not c: err.append(m)
 
 # tetti a cricchetto (misurati il 06/12/2026 sulla v0.80.0): somma sulle schermate e sui due temi
-TETTO_CONTRASTO = 92   # cricchetto U-024 misurato il 06/12 (v0.80.0, 2 giri uguali): si abbassa quando si correggono i colori, non si alza
+TETTO_CONTRASTO = 0    # U-024: 92 il 06/12 (v0.80.0); P1-12 (19/12): 1 → 0 (chip attivo), più 3 schermate nuove. Resta 0
 TETTO_BERSAGLI = 0     # WCAG 2.5.8: nessun bersaglio < 24 px senza spazio intorno
 TAG = """(() => { const o = EventTarget.prototype.addEventListener; EventTarget.prototype.addEventListener = function (t, f, op) {
   if (this instanceof Element && /^(click|pointerdown|pointerup|touchstart|touchend|mousedown|mouseup)$/.test(t)) (this.__clic = this.__clic || new Set()).add(t);
@@ -35,6 +35,10 @@ SCHERMATE = [
     ('altro', "UI.altroSez = null; vai('altro')", None),
     ('foglio evento', "vai('oggi'); apriEvento(undefined, undefined, { inizio: oggi() })", '.foglio-sfondo'),
     ('visore appunto', "vai('appunti'); apriAppunto()", '.visore'),
+    # P1-12 (19/12): le schermate dove la misura larga (24 schermate × 2 temi) ha trovato difetti fuori dalle 9 di prima
+    ('studio esami', "vaiStudio('esami')", None),
+    ('altro studio e AI', "UI.altroSez = 'studio'; vai('altro')", None),
+    ('foglio studia ora', "vai('oggi'); apriStudiaOra()", '.foglio-sfondo'),
 ]
 # ⭐ Regola della rifinitura (13/12), punto 11: ogni elemento raggiunto con Tab mostra un anello di focus (outline o ombra).
 # Unico sostituto ammesso: il titolo dell'appunto, sottolineato di 2 px nel colore d'accento quando ha il fuoco (style.css:696).
@@ -46,6 +50,15 @@ SONDA_FUOCO = """() => { const e = document.activeElement; if (!e || e === docum
     || (el === 'input.appunto-titolo' && (%s));
   return { el, testo: (e.getAttribute('aria-label') || e.innerText || e.value || '').trim().slice(0, 30), anello: anello && e.matches(':focus-visible') }; }""" % SOSTITUTI['input.appunto-titolo']
 TETTO_FUOCO = 0
+# P1-12 (audit 17/12): caselle di spunta e radio di almeno 24×24 px (WCAG 2.5.8; misurate 13×22 in Altro › Studio e AI, schiacciate dal flex)
+CASELLE = """r => Array.from((r ? document.querySelector(r) : document.body).querySelectorAll('input[type=checkbox], input[type=radio]'))
+  .filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && getComputedStyle(e).visibility !== 'hidden'; })
+  .map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height), (e.closest('label') || e.parentElement).innerText.trim().slice(0, 25)]; })
+  .filter(([w, h]) => w < 24 || h < 24)"""
+CASELLE_PICCOLE = []
+# P1-12: il chip attivo con OGNI accento dell'app e nei due temi (la misura del 19/12: 7 casi su 16 sotto 4,5:1, peggiore 4,17)
+CHIP = """() => { const m = document.querySelector('main'); const c = document.createElement('div'); c.id = 'a11y-chip';
+  c.innerHTML = '<div class="chips"><button class="chip attivo">Automatico</button><button class="chip">50 min</button></div>'; m.prepend(c); }"""
 CONOSCIUTI = {}   # schermata/tema → numero, stampato per aggiornare i tetti
 
 with sync_playwright() as p:
@@ -56,6 +69,7 @@ with sync_playwright() as p:
     pg.evaluate("""() => { const g = ymd(oggi());
       Stato.salva({ id: 'a11y-e1', type: 'evento', updatedAt: 0, titolo: 'Lezione di psicologia', inizio: g + 'T10:00', fine: g + 'T12:00', tuttoIlGiorno: false, luogo: 'Aula 3' }, true);
       Stato.salva({ id: 'a11y-t1', type: 'task', updatedAt: 0, titolo: 'Comprare il libro', fatto: false, scadenza: g }, true);
+      Stato.salva({ id: 'a11y-x1', type: 'esame', updatedAt: 0, nome: 'Appello passato', data: ymd(new Date(Date.now() - 9 * 864e5)) }, true);
       Appunti.salva({ id: 'a11y-a1', type: 'appunto', updatedAt: 0, titolo: 'Neurotrasmettitori', testo: 'Dopamina, serotonina', creato: g }); }""")
     tot_c = tot_b = 0
     for tema in ('chiaro', 'scuro'):
@@ -68,9 +82,19 @@ with sync_playwright() as p:
             if r.get('errore'): ok(False, '%s/%s: %s' % (tema, nome, r['errore'])); continue
             c = len(r['contrasto']); b = len([x for x in r['bersagli'] if not x['spaziato'] and not x['inline']])
             tot_c += c; tot_b += b; CONOSCIUTI['%s/%s' % (tema, nome)] = (c, b)
+            cb = pg.evaluate(CASELLE, radice); CASELLE_PICCOLE.extend('%s/%s: %s' % (tema, nome, x) for x in cb)
             ok(not r['overflowX'], '%s/%s: niente scorrimento orizzontale a 360 px (largo %d)' % (tema, nome, r['scrollW']))
             if c: print('        contrasto %s/%s: %s' % (tema, nome, '; '.join('%s «%s» %.2f<%.1f' % (x['el'], x['testo'], x['r'], x['soglia']) for x in r['contrasto'][:3])))
-    pg.evaluate("t => { const i = imp(); i.tema = t; applicaTema(); }", 'chiaro')
+    ok(not CASELLE_PICCOLE, 'caselle di spunta e radio < 24 px: %d %s' % (len(CASELLE_PICCOLE), '; '.join(CASELLE_PICCOLE[:4])))
+    chip_bassi = []
+    pg.evaluate(PULISCI); pg.evaluate("vai('oggi')")
+    for tema in ('chiaro', 'scuro'):
+        for acc in pg.evaluate('ACCENTI'):
+            pg.evaluate("([t, a]) => { const i = imp(); i.tema = t; i.accento = a; applicaTema(); document.getElementById('a11y-chip')?.remove(); }", [tema, acc])
+            pg.evaluate(CHIP); r = pg.evaluate(AUDIT, '#a11y-chip')
+            chip_bassi += ['%s %s «%s» %.2f' % (tema, acc, x['testo'], x['r']) for x in r['contrasto']]
+    pg.evaluate("() => { document.getElementById('a11y-chip')?.remove(); const i = imp(); delete i.accento; i.tema = 'chiaro'; applicaTema(); }")
+    ok(not chip_bassi, 'chip attivo e non attivo ≥ 4,5:1 con gli 8 accenti nei due temi: %d sotto %s' % (len(chip_bassi), '; '.join(chip_bassi[:4])))
     raggiunti, senza = 0, []
     for nome, js, radice in SCHERMATE:
         pg.evaluate(PULISCI); pg.evaluate(js)
