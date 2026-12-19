@@ -243,6 +243,24 @@ const Stato = (() => {
     Promise.resolve().then(() => { inAttesa = false; [...ascoltatori].forEach(f => f()); });
   }
 
+  // Audit 17/12 n. 10: i salva dello stesso giro vanno in UNA transazione IndexedDB (500 salva in ciclo: 533 → ~60 ms a CPU 4x).
+  // Al momento di scrivere si prende la versione in memoria: un'unione o un atomico arrivati nel frattempo non vengono scavalcati,
+  // un record tolto (togliLocale, pulisci) non rinasce. Un record non clonabile si riprova da solo: non trascina gli altri.
+  let lotto: Set<string> | null = null, esitoLotto: Promise<Map<string, unknown>> = Promise.resolve(new Map());
+  function scriviLotto(): Promise<Map<string, unknown>> {
+    const l = Array.from(lotto || [], id => rec.get(id)).filter((r): r is Rec => !!r), falliti = new Map<string, unknown>();
+    lotto = null;
+    if (!l.length) return Promise.resolve(falliti);
+    return scrivi(l).then(() => falliti, (e: any) => l.length > 1 && e && e.name === 'DataCloneError'
+      ? Promise.all(l.map(r => scrivi([r]).catch(e2 => { falliti.set(r.id, e2); }))).then(() => falliti)
+      : (l.forEach(r => falliti.set(r.id, e)), falliti));
+  }
+  function accoda(id: string): Promise<void> {
+    if (!lotto) { lotto = new Set(); esitoLotto = Promise.resolve().then(scriviLotto); }
+    lotto.add(id);
+    return esitoLotto.then(f => { if (f.has(id)) throw f.get(id); });
+  }
+
   /** Anche una scrittura ordinaria può sostituire una copia in attesa di riprova. */
   function scrivi(lista: Rec[]): Promise<void> {
     const sostituiti = lista.filter(r => daRitentare.has(r.id)).map(r => JSON.parse(JSON.stringify(r)) as Rec);
@@ -335,7 +353,7 @@ const Stato = (() => {
       try { const em = JSON.parse(localStorage.getItem('imc-email') || '""'); if (em) (r as any).acc = String(em).toLowerCase(); } catch (_) { /* */ }
       rec.set(r.id, r); ver++;
       if (gruppo) { gruppo.set(r.id, JSON.parse(JSON.stringify(r))); return Promise.resolve(); }
-      const p = traccia(scrivi([r]), [r]);   // v0.56.1: promise risolta solo a transazione IndexedDB completata (oncomplete)
+      const p = traccia(accoda(r.id), [r]);   // v0.56.1: promise risolta solo a transazione IndexedDB completata (oncomplete)
       if (!silenzioso) notifica(); // silenzioso: non ridisegna (es. mentre scrivi la nota del giorno)
       if (typeof Drive !== 'undefined') Drive.programma();
       if (typeof GCal !== 'undefined' && (r.type === 'evento' || r.type === 'task')) GCal.programma();
@@ -546,10 +564,10 @@ const Serie = {
 
 /** Tutte le occorrenze visibili in [da, a), ordinate. */
 function occorrenzeTra(da: Date, a: Date): Occ[] {
-  let out: Occ[] = [];
+  const out: Occ[] = [];   // audit 17/12 n. 10: push, non concat (concat ricopiava tutto l'elenco a ogni evento)
   for (const ev of Stato.tutti<Evento>('evento')) {
     if (!categoriaVisibile(ev.categoriaId)) continue;
-    out = out.concat(occorrenze(ev, da, a));
+    for (const o of occorrenze(ev, da, a)) out.push(o);
   }
   return out.sort((x, y) => x.inizio.getTime() - y.inizio.getTime() || (x.ev.titolo < y.ev.titolo ? -1 : 1));
 }

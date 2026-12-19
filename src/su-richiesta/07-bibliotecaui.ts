@@ -119,7 +119,8 @@ const BibliotecaUI = (() => {
   }
 
   /** Elementi salvati (piani, quiz, appunti…) che citano l'id del file. */
-  const citatoDa = (id: string) => Array.from(Stato.rec.values()).filter(r => !r.deleted && r.type !== 'libro' && JSON.stringify(r).includes('"' + id + '"'));
+  /** Audit 17/12 n. 10: più id in una passata (usiLibro serializzava ogni record una volta per PDF). */
+  const citatoDa = (id: string | string[]) => { const q = ([] as string[]).concat(id).map(x => '"' + x + '"'); return q.length ? Array.from(Stato.rec.values()).filter(r => { if (r.deleted || r.type === 'libro') return false; const t = JSON.stringify(r); return q.some(x => t.includes(x)); }) : []; };
   /** Eliminazione definitiva: bloccata se il PDF serve ancora (pagine confermate, letture, piani salvati). Vero se eliminato. */
   async function eliminaPerSempre(l: LibroRec, p: PdfLibro, msg: (t: string) => void): Promise<boolean> {
     const usi = l.pdf.some(x => x.nome === p.nome) ? [] : usiPdf(l, p.nome), piani = citatoDa(p.id!).length;
@@ -220,7 +221,7 @@ const BibliotecaUI = (() => {
   /** 06/12: cosa usa un libro (passi, elementi salvati, piani AI); qui e non in biblioteca-pagina.js, che era al tetto di 8 KB. */
   function usiLibro(l: LibroRec): { passi: string[]; elementi: Rec[]; piani: PkPianoAI[] } {
     const passi = Array.from(new Set([...Object.keys(l.risoluzioniStudio || {}), ...Object.keys(l.lettureStudio || {})])), el = new Map<string, Rec>();
-    for (const p of [...l.pdf, ...(l.pdfCestino || [])]) if (p.id) citatoDa(p.id).forEach(r => el.set(r.id, r));
+    citatoDa([...l.pdf, ...(l.pdfCestino || [])].map(p => p.id!).filter(Boolean)).forEach(r => el.set(r.id, r));
     const elementi = Array.from(el.values());
     const piani = elementi.filter(r => r.type === 'pacchetto' && (r as any).contenuto?.origine === 'ai_neuro').map(r => (r as any).contenuto as PkPianoAI)
       .sort((a, b) => String(a.aggiornato || '').localeCompare(String(b.aggiornato || '')));
