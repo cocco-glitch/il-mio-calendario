@@ -113,7 +113,6 @@ const QuizPiano = (() => {
       const sessioni = p && v ? CreaQuiz.sessioniDalPiano(p, v).filter(x => x.domande.length) : [];
       const vu = v && (v as VocePianoAI).uid, fatti = p && v ? CreaQuiz.tutti().filter(r => r.pianoId === p.id && (r.voceId === v.k || !!vu && ArchivioQuiz.uidDi(r) === vu) && r.domande.length) : [], au = c.libro ? null : automatica(p, v, mat, c.t);
       // U-082 resto: livello della voce (L1–L4); i ripassi (livello 1 per costruzione) restano «nuove o sbagliate»
-      const ap = p && v ? Stato.tutti<Appunto>('appunto').filter(a => !a.deleted && !!a.sub && (a.testo || '').trim() && (a.sub === v.k || !!vu && a.sub.split('~')[2] === vu)) : [];
       const L = v && !(v as VocePianoAI).isRipassoFSRS && Number((v as VocePianoAI).livelloCognitivo) || 0, LF = L && Math.max(L, Number((v as VocePianoAI).livelloFino) || L), LT = 'L' + L + (LF > L ? '–L' + LF : '');
       corpo.append(h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, c.t),
         ...(sessioni.length || fatti.length ? [h('div.tenue.piccolo', null, 'Pronti'), h('div.gruppo', null,
@@ -137,14 +136,28 @@ const QuizPiano = (() => {
           // 18/12 (Fase 1, 145.4): senza libri «Automatica» non compare più (apriva il modulo libero «Crea un quiz», tolto): resta «Aggiungi PDF»
           c.libro || (!au && !libriDi(mat).length) ? null : voce('Automatica', au ? pagine(au) : libriDi(mat).some(l => (l.indice || []).length) ? 'Cerco «' + c.t + '» nell’indice dei tuoi libri' : 'Scegli le pagine del libro: il resto lo faccio io',
             au ? () => conferma(au) : libriDi(mat).some(l => (l.indice || []).length) ? () => indice(c.t) : () => manuale()),
-          // 19/12 (lacuna 145.4): gli appunti legati alla voce (Appunto.sub, anche dopo «Ricalcola» per uid) tornano fonte del quiz
-          ap.length ? voce('Dai tuoi appunti', ap.length > 1 ? ap.length + ' appunti legati a questa voce' : ap[0].titolo || 'Appunto senza titolo', () => ap.length > 1 ? appunti(ap) : daAppunto(ap[0])) : null,
           voce('Dall’indice del libro', 'Scegli il capitolo: le pagine le trovo io', () => indice()),
           voce('Scelgo io le pagine', 'Un libro della Biblioteca, da pagina a pagina', () => manuale()),
-          voce('Aggiungi PDF', 'Da Drive o dal dispositivo, anche più file', aggiungi)),
-        // 19/12 (⭐ sottrazione): importare non è creare: il link esce dai modi, che restano al massimo 5
-        ...p ? [h('button.btn-testo', { type: 'button', onclick: vai(() => ImportaDrive.apri()) }, 'Quiz già pronti su Drive')] : [], stato);
+          voce('Aggiungi PDF', 'Da Drive o dal dispositivo, anche più file', aggiungi),
+          // 19/12 (Fase 1, 145.4, scelta dell'utente): «Da un appunto» al posto di «Quiz già pronti su Drive», che resta in Crea › Quiz
+          p ? voce('Da un appunto', 'Il testo di un tuo appunto, quiz legato a questa voce', () => appunti()) : null), stato);
       if (fatti.length && (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('lungoquizvoce'), true), 700);
+    }
+    /** 19/12 (Fase 1, 145.4): quiz da un appunto, legato alla voce del piano (pianoId, voceId). Prima gli appunti della voce;
+     *  con l'AI CreaQuiz.daTesto, senza chiave i completamenti locali di CreaQuiz.leggero. */
+    function appunti(): void {
+      const corto = (t: string) => { const x = t.replace(/^[\s#>*-]+/gm, '').replace(/\s+/g, ' ').trim(); return x.length > 60 ? x.slice(0, 59) + '…' : x; };
+      const aps = Appunti.tutti().filter(a => (a.testo || '').trim());
+      if (!aps.length) { stato.textContent = 'Nessun appunto con del testo: scrivilo in Appunti, poi torna qui.'; return; }
+      // 19/12: «di questa voce» anche dopo «Ricalcola», che rinumera le voci: stesso uid (terzo pezzo di «COD~pid~uid~L…»), come i quiz (U-031)
+      const k = v?.k, vu = v && (v as VocePianoAI).uid, sua = (a: Appunto) => !!k && !!a.sub && (a.sub === k || !!vu && a.sub.split('~')[2] === vu);
+      const ord = [...aps.filter(sua), ...aps.filter(a => !sua(a))].slice(0, 40);
+      svuota(corpo); stato.textContent = '';
+      corpo.append(indietro(), h('div.gruppo', null, ord.map(a => voce(a.titolo || 'Appunto senza titolo',
+        (sua(a) ? 'Di questa voce · ' : '') + corto(a.testo),
+        vai(() => { const b = base();
+          if (IA.unaChiave && !Dominio.senzaAI()) CreaQuiz.daTesto({ ...b, materia: b.materia || 'Generale', argomento: a.titolo || c.t, testoIncollato: a.testo });
+          else CreaQuiz.leggero({ ...b, titolo: a.titolo || c.t, appunto: a.id }); })))), stato);
     }
     function indice(argomento = ''): void {
       const ls = libriDi(mat).filter(l => (l.indice || []).length);
@@ -212,41 +225,24 @@ const QuizPiano = (() => {
         h('div.bottoni', null, file, h('button.btn', { type: 'button', onclick: () => file.click() }, 'Dal dispositivo'),
           h('button.btn.neutro', { type: 'button', onclick: () => prova(async () => { await ui(); fatto(await BibliotecaUI.daDrive(mat, '')); }) }, 'Da Drive')), stato);
     }
-    /** Genera dal testo (pagine o appunto) o, senza chiave AI o con «Le scrivo io», apre «Scrivi o importa domande». */
-    function parti(scrivo: boolean, n: HTMLInputElement, t: string, tit: string, extra: string, leggero: Parameters<typeof CreaQuiz.leggero>[0], f?: FonteQuizPiano): void {
-      const q = Math.min(60, Math.max(1, Math.round(n.valueAsNumber) || 12)), mcq = Math.round(q * 2 / 3), b = base(f);
-      fg.chiudi();
-      if (scrivo || !IA.unaChiave || Dominio.senzaAI()) { CreaQuiz.leggero(leggero); return; }
-      void CreaQuiz.avvia({ ...b, materia: b.materia || 'Generale', argomento: tit, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra, fonti: [],
-        testoIncollato: t.slice(0, IA.gemini || IA.claude ? 120000 : 22000), nMcq: mcq, nFill: q - mcq, minuti: v && (v as VocePianoAI).min });   // 17/12: col piano Claude quanto Gemini (BUDGET_CLAUDE)
-    }
-    const quante = (x: number) => h('input', { type: 'number', min: '1', max: '60', inputmode: 'numeric', value: String(Math.min(30, Math.max(6, Math.round(x)))), 'aria-label': 'Quante domande' }) as HTMLInputElement;
-    const bottoni = (via: (scrivo: boolean) => () => void) => h('div.bottoni', null, h('button.btn', { type: 'button', onclick: via(false) }, 'Genera il quiz'), h('button.btn.neutro', { type: 'button', onclick: via(true) }, 'Le scrivo io'));
-    function appunti(ls: Appunto[]): void {
-      svuota(corpo);
-      corpo.append(indietro(), h('div.gruppo', null, ls.map(a => voce(a.titolo || 'Appunto senza titolo', a.testo.trim().split(/\s+/).length + ' parole', () => daAppunto(a)))), stato);
-    }
-    function daAppunto(a: Appunto): void {
-      svuota(corpo);
-      const t = (a.testo + (a.riassunto ? '\n\n' + a.riassunto : '')).trim(), parole = t.split(/\s+/).length, n = quante(parole / 60);
-      corpo.append(indietro(), h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, a.titolo || 'Appunto senza titolo'),
-        h('div.tenue.piccolo', null, parole + ' parole · le domande vengono solo da questo testo')),
-        h('div.gruppo', null, riga('Domande', n)), bottoni(scrivo => () => parti(scrivo, n, t, c.t, a.titolo || '', { titolo: a.titolo || c.t, appunto: a.id, ...base() })), stato);
-    }
     function conferma(f: FonteQuizPiano): void {
       svuota(corpo);
       const pag = f.tratti.reduce((s, x) => s + x.a - x.da + 1, 0);
-      const n = quante(pag * 2);
+      const n = h('input', { type: 'number', min: '1', max: '60', inputmode: 'numeric', value: String(Math.min(30, Math.max(6, pag * 2))), 'aria-label': 'Quante domande' }) as HTMLInputElement;
       // U-086: aperto dal solo libro, il quiz prende il nome del capitolo (o «Libro, pp. …»), non quello del libro
       const tit = c.generico ? f.titolo : c.t;
       const via = (scrivo: boolean) => () => prova(async () => {
-        const t = await testo(f.tratti, s => { stato.textContent = s; });
+        const q = Math.min(60, Math.max(1, Math.round(n.valueAsNumber) || 12)), t = (await testo(f.tratti, s => { stato.textContent = s; })).slice(0, IA.gemini || IA.claude ? 120000 : 22000);   // 17/12: col piano Claude quanto Gemini (BUDGET_CLAUDE)
         if (!t.replace(/\[p\. \d+\]/g, '').trim()) throw new Error('queste pagine non hanno testo leggibile: fai prima l’OCR dalla Biblioteca');
-        parti(scrivo, n, t, tit, f.titolo, { titolo: tit, testo: t.slice(0, IA.gemini || IA.claude ? 120000 : 22000), ...base(f) }, f);
+        fg.chiudi();
+        if (scrivo || !IA.unaChiave || Dominio.senzaAI()) { CreaQuiz.leggero({ titolo: tit, testo: t, ...base(f) }); return; }
+        const mcq = Math.round(q * 2 / 3), b = base(f);
+        void CreaQuiz.avvia({ ...b, materia: b.materia || 'Generale', argomento: tit, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: f.titolo, fonti: [], testoIncollato: t, nMcq: mcq, nFill: q - mcq, minuti: v && (v as VocePianoAI).min });
       });
       corpo.append(indietro(), h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, f.titolo),
         h('div.tenue.piccolo', null, pagine(f) + (pag > MAX_PAGINE ? ' · leggo le prime ' + MAX_PAGINE : ''))),
-        h('div.gruppo', null, riga('Domande', n)), bottoni(via), stato);
+        h('div.gruppo', null, riga('Domande', n)),
+        h('div.bottoni', null, h('button.btn', { type: 'button', onclick: via(false) }, 'Genera il quiz'), h('button.btn.neutro', { type: 'button', onclick: via(true) }, 'Le scrivo io')), stato);
     }
     const fg = foglio({ titolo: 'Quiz · ' + (v ? Studio.etichetta(v.k) : c.t), corpo });
     // 04/12 (A2): dalla voce dell'indice della Biblioteca si va diretti alla conferma (pagine dalla mappa del libro)

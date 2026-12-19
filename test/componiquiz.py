@@ -75,13 +75,19 @@ try:
         pg.click('.visore-testa button:has-text("Chiudi")')
 
         # 2) simulazione in app a tempo: 3 domande, 1 minuto; il tempo scade senza risposte
+        # 19/12 (Fase 1, 145.3): finto Wake Lock per controllare che lo schermo resti acceso fino alla consegna
+        pg.evaluate("(() => { window.__wl = { chiesti: 0, lasciati: 0 }; Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: () => { __wl.chiesti++; const b = { released: false, release: () => { b.released = true; __wl.lasciati++; return Promise.resolve(); } }; return Promise.resolve(b); } } }); })()")
         pg.evaluate("ComponiQuiz.avvia({ tipo: 'cumulativo', materie: [], n: 3, esame: true, minuti: 1, piano: 'gen-prova', voce: 'SIM-1', titolo: 'Simulazione 1' })")
         pg.wait_for_selector('.qz-domanda', timeout=10000)
         ok('Simulazione d\'esame' in pg.text_content('.qz-occhiello') and 'correzione alla fine' in pg.text_content('.qz-occhiello'), 'occhiello della simulazione')
         t0 = pg.text_content('.misto-tempo').strip(); ok(t0.endswith(('0:59', '0:58', '1:00')), 'conto alla rovescia nella barra: %s' % t0)
+        pg.wait_for_timeout(1300); wl = pg.evaluate("({ ...__wl })")
+        ok(wl['chiesti'] == 1 and wl['lasciati'] == 0, 'simulazione in corso: schermo acceso (Wake Lock chiesto una volta): %s' % wl)
         pg.evaluate("(() => { const n0 = Date.now(), now = Date.now.bind(Date); Date.now = () => now() + 61000; })()")
         pg.wait_for_selector('.qz-punti', timeout=4000); pg.wait_for_timeout(600)
         sim = pg.evaluate("Stato.tutti('simulazione').filter(s => s.piano === 'gen-prova').map(s => ({ pct: s.pct, totale: s.totale, errate: (s.errate || []).length, limite: s.limite, fileId: s.fileId }))")
+        pg.wait_for_timeout(700); wl = pg.evaluate("({ ...__wl })")
+        ok(wl['lasciati'] == 1, 'simulazione consegnata: schermo lasciato: %s' % wl)
         ok(len(sim) == 1 and sim[0]['errate'] == 3 and sim[0]['limite'] == 1 and sim[0]['fileId'] == 'app', 'tempo scaduto: quiz chiuso, simulazione salvata, le 3 senza risposta tra le errate (per la revisione): %s' % sim)
         pg.click('[data-az=tutto]'); pg.wait_for_timeout(300)
         n2 = pg.evaluate("Stato.tutti('simulazione').filter(s => s.piano === 'gen-prova').length")

@@ -147,8 +147,8 @@ const Aiuti = (() => {
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
     ['2026-12-19', 'Nei giorni con troppo studio impegnativo (somma delle materie) Oggi lo dice sotto il riepilogo; «Tieni così» nel piano lo nasconde.', ['carico']],
-    ['2026-12-19', 'La simulazione d’esame a tempo tiene lo schermo acceso finché è aperta, come faceva quella da Drive.', ['adesso']],
-    ['2026-12-19', 'Quiz di una voce del piano: «Dai tuoi appunti» genera le domande dagli appunti legati alla voce, anche dal richiamo di fine lezione.', ['pianoazioni']],
+    ['2026-12-19', 'Quiz di una voce del piano: nuovo «Da un appunto»; «Quiz già pronti su Drive» ora sta solo in Crea › Quiz.', ['step']],
+    ['2026-12-19', 'Simulazione d’esame: lo schermo resta acceso fino alla consegna.', ['adesso']],
     ['2026-12-19', 'Richiamo a fine lezione: il timer della lezione avvisa quando restano 4 minuti, e chiusa la Lezione con Wind un avviso ti porta al richiamo.', ['richiamo-lezione']],
     ['2026-12-18', 'Piano: ogni lezione da 20 minuti in su chiude con 4 minuti di richiamo a libro chiuso (⋯ › Richiamo), dentro i suoi minuti; poi confronti con i concetti chiave.', ['richiamo-lezione']],
     ['2026-12-18', 'Tolto il modulo «Crea un quiz»: da mappa, pagine con Wind o oltre 15 domande il quiz parte diretto; dal piano da libro, indice, pagine o PDF; in Crea › Quiz la mappa dice se è revisionata.', ['step']],

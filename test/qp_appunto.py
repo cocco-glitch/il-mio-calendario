@@ -1,13 +1,10 @@
-"""19/12 (lacuna della Fase 1, 145.4): dal foglio «Quiz» di una voce del piano si torna a fare il quiz dai propri appunti.
-Il modulo libero «Crea un quiz» è stato tolto il 18/12; da allora un appunto legato alla voce (Appunto.sub) non diventava più un quiz con l'AI.
-Un appunto in italiano (biologia) e uno in inglese (economics):
-1) senza appunti legati la riga non c'è; «Quiz già pronti su Drive» esce dai modi di creare (è un'importazione) e resta come link;
-   i modi di creare restano al massimo 5 (regola dei menu);
-2) appunto legato per chiave della voce → riga «Dai tuoi appunti» col titolo; appunti di altre voci, vuoti o eliminati no;
-3) legato per uid dopo «Ricalcola» (chiave della voce cambiata, uid uguale) → la riga resta; con due appunti si sceglie quale;
-4) senza chiave AI «Genera il quiz» apre «Scrivi o importa domande» con l'appunto; con la chiave parte la generazione dal testo
-   dell'appunto, legata alla voce (pianoId, voceId), col numero di domande scelto (2/3 risposte multiple);
-5) 360 px senza scorrimento laterale, nessun errore JS."""
+"""19/12 (lacuna della Fase 1, 145.4): «Da un appunto» nel foglio Quiz di una voce del piano (9a1a082, altra sessione), con due
+aggiunte di questa: l'appunto resta «Di questa voce» anche dopo «Ricalcola» (chiave della voce cambiata, stesso uid, come i quiz
+U-031) e l'appunto del richiamo a fine lezione nasce legato alla voce (richiamo_lezione.py).
+Un appunto in italiano (biologia) e uno in inglese (economics), più un appunto di un'altra voce e uno senza voce:
+1) l'appunto legato per chiave e quello legato per uid vengono prima e dicono «Di questa voce»; gli altri dopo, senza;
+2) con la chiave AI parte CreaQuiz.daTesto dal testo dell'appunto, legato alla voce (pianoId, voceId);
+3) 360 px senza scorrimento laterale, nessun errore JS."""
 import os
 from playwright.sync_api import sync_playwright
 from comune import servi
@@ -27,8 +24,7 @@ PIANO = """([cod, t]) => { const voce = {k: cod + '~qa~u7~L1', t, uid: 'u7', liv
     giorni:[{data:'2026-12-19', voci:[voce, altra]}]};
   Studio.importa(piano); window._qa = {piano, voce, altra}; }"""
 APRI = "() => { document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove()); CreaQuiz.dalPiano(_qa.piano, _qa.voce); }"
-MODI = "[...document.querySelectorAll('.qp .voce-lista .voce-titolo')].map(e => e.textContent)"
-APPUNTO = "([id, titolo, testo, sub, extra]) => Stato.salva({ id, type: 'appunto', updatedAt: 0, titolo, testo, sub, ...(extra || {}) }, true)"
+APPUNTO = "([id, titolo, testo, sub]) => Stato.salva({ id, type: 'appunto', updatedAt: Date.now(), titolo, testo, sub: sub || undefined }, true)"
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -37,52 +33,28 @@ with sync_playwright() as p:
         pg.on('pageerror', lambda e: err.append(str(e)))
         pg.goto(BASE + 'index.html'); pg.wait_for_selector('.tabbar'); pg.evaluate(PIANO, [cod, tit])
         print('--', lingua)
-        # 1) nessun appunto legato
-        pg.evaluate("() => Stato.salva({ id: 'ap-altra', type: 'appunto', updatedAt: 0, titolo: 'Di un\\'altra voce', testo: 'testo', sub: _qa.altra.k }, true)")
-        pg.evaluate("() => Stato.salva({ id: 'ap-vuoto', type: 'appunto', updatedAt: 0, titolo: 'Vuoto', testo: '  ', sub: _qa.voce.k }, true)")
-        pg.evaluate("() => Stato.salva({ id: 'ap-via', type: 'appunto', updatedAt: 0, titolo: 'Eliminato', testo: 'testo', sub: _qa.voce.k, deleted: true }, true)")
+        pg.evaluate(APPUNTO, ['ap-altra', 'Di un’altra voce', 'Testo di un altro argomento, più recente.', cod + '~qa~u8~L1'])
+        pg.evaluate(APPUNTO, ['ap-' + lingua, titAp, testo, cod + '~qa~u7~L1'])
+        pg.evaluate(APPUNTO, ['ap-' + lingua + '-uid', titAp + ' (dopo Ricalcola)', testo + ' 2', cod + '~qa~u7~L2'])   # chiave vecchia, stesso uid
+        pg.evaluate(APPUNTO, ['ap-zz', 'Ultimo scritto', 'Appunto senza voce, il più recente di tutti.', ''])
         pg.evaluate(APRI); pg.wait_for_selector('.qp .voce-lista')
-        modi = pg.evaluate(MODI)
-        ok('Dai tuoi appunti' not in modi, '%s: senza appunti legati (altra voce, vuoto, eliminato) la riga non c\'è: %s' % (lingua, modi))
-        ok('Quiz già pronti su Drive' not in modi and pg.locator('.qp button.btn-testo', has_text='Quiz già pronti su Drive').count() == 1,
-           '%s: «Quiz già pronti su Drive» è un link fuori dai modi di creare' % lingua)
-        # 2) appunto legato per chiave
-        pg.evaluate(APPUNTO, ['ap-' + lingua, titAp, testo, pg.evaluate("_qa.voce.k"), None])
-        pg.evaluate(APRI); pg.wait_for_selector('.qp .voce-lista')
-        modi = pg.evaluate(MODI)
-        ok('Dai tuoi appunti' in modi and len(modi) <= 5, '%s: riga «Dai tuoi appunti», modi di creare ≤ 5: %s' % (lingua, modi))
-        riga = pg.locator('.qp .voce-lista', has_text='Dai tuoi appunti')
-        ok(titAp in riga.inner_text(), '%s: la riga dice quale appunto (%s)' % (lingua, riga.inner_text().replace('\n', ' · ')))
+        pg.locator('.qp .voce-lista', has_text='Da un appunto').click()
+        pg.locator('.qp .voce-lista', has_text='Ultimo scritto').wait_for()
+        righe = pg.evaluate("[...document.querySelectorAll('.qp .voce-lista')].map(e => e.innerText.replace(/\\n/g, ' · '))")
+        prime = righe[:2]
+        ok(all('Di questa voce' in r for r in prime) and any(titAp + ' (dopo Ricalcola)' in r for r in prime),
+           '%s: per chiave e per uid (dopo «Ricalcola») vengono prima, «Di questa voce»: %s' % (lingua, prime))
+        ok(len(righe) == 4 and not any('Di questa voce' in r for r in righe[2:]), '%s: l’altra voce e l’appunto senza voce dopo, senza etichetta (%d righe)' % (lingua, len(righe)))
         ok(pg.evaluate("document.querySelector('.foglio').scrollWidth <= 360"), '%s: 360 px senza scorrimento laterale' % lingua)
-        # 4a) senza chiave: «Scrivi o importa domande» con l'appunto
-        riga.click(); pg.get_by_role('button', name='Genera il quiz', exact=True).wait_for()
-        ok(titAp in pg.locator('.qp').inner_text() and pg.get_by_label('Quante domande').count() == 1, '%s: passo di conferma con titolo e numero di domande' % lingua)
-        pg.get_by_role('button', name='Genera il quiz', exact=True).click()
-        pg.wait_for_function("!document.querySelector('.qp')", timeout=10000)
-        aperto = pg.evaluate("[...document.querySelectorAll('.visore')].map(v => v.textContent).join(' ')")
-        ok('Scrivi o importa domande' in aperto, '%s: senza chiave AI si apre «Scrivi o importa domande»' % lingua)
-        # 3) legato per uid dopo «Ricalcola» (chiave diversa, stesso uid) + secondo appunto: si sceglie
-        pg.evaluate("() => document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove())")
-        pg.evaluate(APPUNTO, ['ap-' + lingua + '-2', titAp + ' (2)', testo + ' 2', cod + '~qa~u7~L2', None])
-        pg.evaluate(APRI); pg.wait_for_selector('.qp .voce-lista')
-        riga = pg.locator('.qp .voce-lista', has_text='Dai tuoi appunti')
-        ok('2 appunti' in riga.inner_text(), '%s: l\'appunto legato per uid conta anche dopo «Ricalcola»: %s' % (lingua, riga.inner_text().replace('\n', ' · ')))
-        riga.click()
-        pg.locator('.qp .voce-lista', has_text=titAp + ' (2)').wait_for()
-        ok(pg.locator('.qp .voce-lista').count() == 2, '%s: con due appunti si sceglie quale' % lingua)
-        # 4b) con la chiave: generazione dal testo dell'appunto, legata alla voce
         pg.evaluate("""() => { Object.defineProperty(IA, 'unaChiave', { get: () => true, configurable: true }); Dominio.senzaAI = () => false;
-          window._avvio = null; CreaQuiz.avvia = o => { window._avvio = o; return Promise.resolve(); }; }""")
-        pg.locator('.qp .voce-lista', has_text=titAp + ' (2)').click()
-        pg.get_by_label('Quante domande').fill('9')
-        pg.get_by_role('button', name='Genera il quiz', exact=True).click()
+          window._avvio = null; CreaQuiz.daTesto = o => { window._avvio = o; }; }""")
+        pg.locator('.qp .voce-lista', has_text=titAp + ' (dopo Ricalcola)').click()
         pg.wait_for_function("!!window._avvio", timeout=10000)
         o = pg.evaluate("window._avvio")
-        ok(o['testoIncollato'].strip().startswith(testo) and o['pianoId'] == 'qa-' + cod and o['voceId'] == pg.evaluate("_qa.voce.k"),
-           '%s: generazione dal testo dell\'appunto, legata alla voce (%s, %s)' % (lingua, o['pianoId'], o['voceId']))
-        ok(o['nMcq'] == 6 and o['nFill'] == 3 and o['argomento'] == tit, '%s: 9 domande = 6 risposte multiple + 3 completamenti, argomento della voce (%s)' % (lingua, o['argomento']))
+        ok(o['testoIncollato'].strip().startswith(testo) and o['pianoId'] == 'qa-' + cod and o['voceId'] == cod + '~qa~u7~L1',
+           '%s: quiz dal testo dell’appunto, legato alla voce (%s, %s)' % (lingua, o['pianoId'], o['voceId']))
         pg.close()
     b.close()
 
-print('ERRORI:', err) if err else print('TUTTO OK qp_appunto: quiz dai propri appunti dal foglio Quiz del piano, IT ed EN')
+print('ERRORI:', err) if err else print('TUTTO OK qp_appunto: «Da un appunto» riconosce la voce anche dopo «Ricalcola», IT ed EN')
 raise SystemExit(1 if err else 0)
