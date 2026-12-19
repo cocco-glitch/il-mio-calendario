@@ -143,6 +143,7 @@ VISTE = """async ([pid, oggiK]) => {
   const ko = {}, add = (r, x) => (ko[r] = ko[r] || []).push(x);
   vai('oggi'); await new Promise(r => setTimeout(r, 300));
   // 19/12 (Oggi a 3 elementi): il riquadro «Studio di oggi» non c'è più; in Oggi lo studio è la tessera «fatte/voci» degli step di oggi
+  const attese = Studio.vociDelGiorno(oggi()).length;   // voci di oggi, anche speciali: servono alla regola A1 dell'Agenda qui sotto
   const voci = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale), fatte = voci.filter(x => Studio.stepFatto(x.v.k, x.p)).length;
   const tes = [...document.querySelectorAll('.og-riepilogo .og-tessera')].find(t => /step|piano|niente oggi/.test(t.textContent || ''));
   const cifra = tes ? (tes.querySelector('b') || {}).textContent || '' : '', attesa = voci.length ? fatte + '/' + voci.length : '—';
