@@ -95,6 +95,7 @@ for nome, tetto in TETTI:
 # 13/12 (utente): quiz-cervello.js 26 → 29 KB per le leve 1c + D1 del laboratorio a 0 token (doppioni di scala e di formula, relazioni fuori scala, convergenza a quota: 26.604 → 28.802 B)
 # 09/12 sera (utente): strumenti-quiz.js 100 → 104 KB e quiz-cervello.js 20 → 24 KB per i confini dell'unità, il testo rimescolato e «correggi invece di scartare»
 # 18/12 sera (utente, «Sì, tetto a 6 KB»): piano-programma.js 5 → 6 KB, 5.149 B con le regole di M3 (pagina dove finisce la sezione, trattino, voci coordinate)
+# 19/12 (utente, «si»): NOVITA ridotta alle 12 righe che l'app usa, le altre in test/novita_archivio.json: aiuti.js 10.213 → 8.568 B, tetto 10 KB invariato
 # 18/12 sera (utente, «Tetto a 10 KB»): aiuti.js 9 → 10 KB, era a 9.201/9.216 B con la NOVITA di piani-equità; la riga di M3 non ci stava
 # 18/12 (utente, «tetto a 9 KB»): aiuti.js 8 → 9 KB, era a 8.192/8.192 B con la NOVITA della 155 V0 (voce del sistema scelta per qualità)
 # 17/12 (utente, «sì procedi»): aiuti.js 7 → 8 KB, era a 7.168/7.168 B con la NOVITA della giornata e di Crea: ogni allineamento dei PDF oltre 10 MB porta la sua riga
