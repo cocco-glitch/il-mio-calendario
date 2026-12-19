@@ -6,3 +6,4 @@
 - 23:17Z **fastidio** · P3, il motivo di B3 non dice «il piano riprende il 21/12» né offre «Anticipa»: perche() 07-sessionestudioui.ts:274-277 salta le voci speciali; dipende da B2
 - 23:17Z **verifica** · P3 con errori aperti, la sessione da 15 min propone «Flashcard errori 2' + Richiamo 5'»; Inizia → «Sessione in corso», 5 tocchi
 - 23:17Z **bloccato** · P2, B2 invariato (atteso, B2 non ancora su main): 5+9+3 tocchi, piano solo con la settimana finale dal 21/12
+- 23:17Z **verifica** · P4 4/14 tocchi (=), P5 9 (=), Cerca trova entrambi; 0 errori di console, 0 scorrimenti orizzontali, 0 testi tagliati, Wind assente in tutti i percorsi
