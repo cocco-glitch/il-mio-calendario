@@ -7,3 +7,4 @@
 - 23:13Z **verifica** · CI 50551245744 su 61f3194: 10/10 verdi (Pubblica saltato). Locale: suite Node 207/207, tsc 0, 28 voci tutti.sh OK (cricchetti, chunk_guardie, deboli, attese, mascotte_novita, scout_b1, scout_b2, p156_*, piani_*, quiz_piano…). Caso D: G1 da 0 h disponibili (critico, G6) a 7,87/10,2 h (ottimale)
 - 23:13Z **decisione** · (a) R1 senza riga NOVITA: è un bug fix di una scritta di stato, non una funzione nuova; la voce lungoleggi era già aggiornata in B1. Da confermare
 - 23:13Z **decisione** · (b) adattapiano (07-adattapiano.ts:150, ...v0) non ricalcola giorniFinale se si sposta la data d'esame: resta quello salvato alla creazione. Lasciato così per non toccare piani esistenti
+- 23:13Z **domanda** · ricalcolare giorniFinale in adattapiano solo quando cambia la data d'esame? (cambio di 3 righe + 1 test, voce futura)
