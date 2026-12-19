@@ -12,7 +12,6 @@ Tre materie di aree diverse, indici in italiano e in inglese (nessuna fonte real
    «Tieni così» la nasconde anche lì; con una materia sola niente riga.
 9) 19/12 (allineamento a): appena creati i piani si arriva sul giorno di oggi e l'avviso resta sopra lo schermo: l'avviso di «Piani creati»
    dice lo studio impegnativo oltre soglia e «Vedi l'avviso» lo porta sullo schermo; con una materia sola niente."""
-
 import os, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete
