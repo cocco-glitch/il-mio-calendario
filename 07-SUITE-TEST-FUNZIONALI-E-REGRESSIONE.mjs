@@ -479,14 +479,14 @@ t('v0.59.1: Oggi «vuoto» solo senza studio (piani, coda, appunti, mazzi)', () 
 t('v0.60 N2: appunto collegato a uno step scelto da un elenco (piani attivi + corsi), il titolo non lo sovrascrive', () => { const a = leggi('07-appunti.ts'); vero(/function passiCollegabili/.test(a) && /Studio\.pianiAttivi\(\)/.test(a) && /'aria-label': 'Collega a uno step'/.test(a) && /if \(!a\.subMano\) \{ const col = Carte\.collega/.test(a)); });
 t('v0.60 N1: nota del giorno = appunto datato (id fisso, migrazione che non ricrea gli eliminati, nota vecchia intatta)', () => { const a = leggi('07-appunti.ts'), v = leggi('08-viste.ts'); vero(/'ap-giorno-' \+ k/.test(a) && /Stato\.esiste\(idGiorno\(x\.giorno\)\)/.test(a) && /giorno\?: string; sub\?/.test(a), 'appunti'); vero(/esiste\(id: string\): boolean \{ return rec\.has\(id\)/.test(leggi('03-modello.ts')), 'Stato.esiste'); vero(!/salvaGiorno|nota-giorno/.test(v) && !/type: 'nota', updatedAt: 0, titolo: 'Nota del '/.test(v), 'Oggi (19/12: niente riquadro della nota; l\'appunto datato resta negli Appunti)'); vero(/Appunti\.migraNote\(\)/.test(leggi('09-main.ts')), 'avvio'); });
 
-t('v0.60 Taglio: Studio 3 sezioni e menu Altro, 3 stili in Aspetto, Modalità esame che nasconde solo il superfluo e non riaccende i nascosti', () => {
+t('v0.60 Taglio: Studio 3 sezioni e menu Altro, Aspetto senza preset (19/12), Modalità esame che nasconde solo il superfluo e non riaccende i nascosti', () => {
   const st = leggi('07-studio.ts'), v = leggi('08-viste.ts'), c = leggi('07-carte.ts'), m = leggi('03-modello.ts');
   // 19/12 (Fase 1 punto 4): 3 viste e nessuna seconda fila; Errori in Ripassa, Esami e Schede in Progressi, Syllabus nella Preparazione
   vero(/\['Ripassa', 'carte'\], \['Piano', 'piano'\], \['Progressi', 'statistiche'\]/.test(st) && !/sotto-viste/.test(st), '3 viste, nessuna seconda fila');
   vero(/v === 'carte' \|\| v === 'errori' \? 'carte' : v === 'statistiche' \|\| v === 'esami' \|\| v === 'schede' \? 'statistiche'/.test(v), 'i nomi vecchi aprono la vista dove la funzione vive ora');
   vero(!/\['Corsi',/.test(st) && /tendina\('Altro ▾'/.test(st) &&
     !['Schede', 'Esami', 'Syllabus'].some(t => st.includes("testo: '" + t + "'")) && !/function vistaCopertura/.test(st) && !st.includes("testo: 'Tabelle'"), 'Altro solo con azioni: Schede, Esami e Syllabus non sono più viste (19/12); Tabelle tolte (18/12)');
-  vero(/details\.personalizza/.test(v) && /function sezionePreset/.test(v) && /role: 'radiogroup'/.test(v), 'U8 preset in cima, Personalizza chiuso');
+  vero(!/function sezionePreset|PRESET_BASE|pers-gruppo/.test(v) && /function sezioneAspetto/.test(v) && /riga\('Modalità esame'/.test(v.slice(v.indexOf('function sezioneStudio'))), 'Fase 1 punto 6 (19/12): Aspetto senza preset né gruppi, Modalità esame in Studio e AI');
   vero(!/SUPERFLUI_ESAME|ordineWidget|'Riquadri di Oggi'/.test(v) && /modo !== null && modo <= 3 \? h\('div\.oggi-modo'/.test(v), 'esame (19/12): Oggi ha 3 elementi fissi, la Modalità esame si dice solo negli ultimi 3 giorni');
   vero(/modalitaEsame\(\)/.test(c), 'niente carte nuove negli ultimi 3 giorni');
   vero(/widgetNascosti: \['nota', 'chiusura'\]/.test(m) && !/'tabelle'/.test(m), 'nota/chiusura spenti di default, tabelle tolte');

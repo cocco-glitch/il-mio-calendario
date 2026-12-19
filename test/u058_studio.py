@@ -86,7 +86,7 @@ with sync_playwright() as p:
 
     # B) pilota di Oggi: tessere del riepilogo
     pg.evaluate("UI.altroSez='aspetto'; vai('altro')")
-    pg.locator('.riga', has_text='Nuovo aspetto').locator('select').select_option('si')
+    pg.evaluate("localStorage.setItem('imc-quiz-preferenze', JSON.stringify({ ...JSON.parse(localStorage.getItem('imc-quiz-preferenze') || '{}'), pilota: true }))")   # 19/12: «Nuovo aspetto» tolto da Aspetto, resta la preferenza
     TESS = 'main .og-tessera'
     for prima, fa in (('Flashcard', apri_flashcard), ('step aperto', apri_step)):
         fa(pg); tab(pg, 'Oggi')
@@ -102,7 +102,7 @@ with sync_playwright() as p:
     ok(prep, 'B: da step aperto, la tessera dell\'esame apre «Preparazione e programma»')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     pg.evaluate("UI.altroSez='aspetto'; vai('altro')")
-    pg.locator('.riga', has_text='Nuovo aspetto').locator('select').select_option('no')
+    pg.evaluate("localStorage.setItem('imc-quiz-preferenze', JSON.stringify({ ...JSON.parse(localStorage.getItem('imc-quiz-preferenze') || '{}'), pilota: false }))")   # 19/12: «Nuovo aspetto» tolto da Aspetto, resta la preferenza
 
     # C) assistente e coda
     pg.evaluate("caricaChunk('assistente.js', () => typeof AssistenteAI !== 'undefined')")

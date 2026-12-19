@@ -165,3 +165,12 @@ def aiuti_con_archivio():
     arch = _json.load(open(os.path.join(qui, 'novita_archivio.json'), encoding='utf-8'))
     return src + '\n' + '\n'.join("    ['%s', '%s', [%s]]," % (d, t.replace("'", "\\'"), ', '.join("'%s'" % v for v in vv)) for d, t, vv in arch)
 
+
+
+def chiudi_fogli(pg, n=3):
+    """19/12 (Fase 1 punto 6): Esc finché non resta nessun foglio aperto. La scelta della voce si apre sopra il foglio
+    «Suoni e voce» di Aspetto: un solo Esc chiude quella in cima e lascia l'altro."""
+    for _ in range(n):
+        if not pg.locator('.foglio-sfondo').count(): return
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(250)
+    pg.wait_for_selector('.foglio-sfondo', state='detached')

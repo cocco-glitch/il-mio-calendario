@@ -1,5 +1,5 @@
-# Test Fase 4: aggiunta rapida, .ics, specchio Google Calendar, preset e layout.
-import os, sys, http.server, threading, functools, json
+# Test Fase 4: aggiunta rapida, .ics, specchio Google Calendar, aspetto e barra (preset tolti il 19/12).
+import re, os, sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, classico, MASCOTTE_SPENTA
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
@@ -122,23 +122,26 @@ with sync_playwright() as p:
     pg.evaluate('''async () => { const f = window.fetch; window.fetch = async (u, o = {}) => /calendar/.test(String(u)) ? new Response('{}', { status: 401 }) : f(u, o);
       try { await GCal.allinea(true); } catch (_) { /* atteso */ } finally { window.fetch = f; } }''')
     ok(len(pg.evaluate(REG)) == 1, '401 (autorizzazione) non aggiunge voci al registro')
-    # Preset e layout
-    pg.click('.tabbar >> text=Altro'); pg.click('.riga-gruppo >> text=Aspetto'); pg.click('.chip >> text=Studio intenso'); pg.wait_for_timeout(200)
-    ok(pg.evaluate("[document.documentElement.dataset.tema, document.documentElement.dataset.densita, imp().accento]") == ['scuro', 'compatta', '#e9a23b'], 'preset Studio intenso applicato')
+    # 19/12 (Fase 1 punto 6): niente preset; tema e accento da Aspetto, sezione nascosta dal foglio «Sezioni nella barra»
+    pg.click('.tabbar >> text=Altro'); pg.click('.riga-gruppo >> text=Aspetto')
+    pg.locator('.riga', has_text='Tema').locator('select').select_option('scuro')
+    pg.get_by_role('button', name=re.compile('^Colore accento: ')).click(); pg.get_by_role('radio', name='Ambra').click(); pg.wait_for_selector('.foglio-sfondo', state='detached')
+    ok(pg.evaluate("[document.documentElement.dataset.tema, imp().accento]") == ['scuro', '#e9a23b'] and pg.locator('main .chip').count() == 0, 'tema scuro e accento Ambra da Aspetto, nessun preset')
     pg.screenshot(path='test/31-impostazioni.png', full_page=True)
     pg.click('.tabbar >> text=Oggi'); pg.wait_for_function("document.querySelector('main').dataset.scheda === 'oggi'"); t = pg.locator('.card-titolo').all_inner_texts()   # redesign blocco 2: il cambio dalla barra è una View Transition (asincrono)
-    # 19/12 (Oggi a 3 elementi): gli stili non ordinano più i riquadri; Oggi è sempre riepilogo, «Adesso», Agenda
-    ok(t == ['Agenda di oggi'] and pg.locator('main .og-riepilogo').count() == 1 and pg.locator('main .card.adesso').count() == 1, 'Oggi: 3 elementi fissi anche con lo stile Studio intenso (%s)' % t[:3])
-    pg.click('.tabbar >> text=Altro'); pg.click('.riga-gruppo >> text=Aspetto'); pg.click('.chip >> text=Minimal'); pg.wait_for_timeout(200)
-    ok(pg.locator('.tabbar button', has_text='Note').count() == 0 and pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()") == '#ffffff', 'Minimal: sezione Note nascosta, sfondo bianco')
+    # 19/12 (Oggi a 3 elementi): Oggi è sempre riepilogo, «Adesso», Agenda
+    ok(t == ['Agenda di oggi'] and pg.locator('main .og-riepilogo').count() == 1 and pg.locator('main .card.adesso').count() == 1, 'Oggi: 3 elementi fissi (%s)' % t[:3])
+    pg.click('.tabbar >> text=Altro'); pg.click('.riga-gruppo >> text=Aspetto')
+    pg.get_by_role('button', name=re.compile('^Sezioni nella barra: ')).click(); pg.get_by_label('Mostra «Appunti» nella barra').uncheck(force=True); pg.keyboard.press('Escape'); pg.wait_for_selector('.foglio-sfondo', state='detached')
+    ok(pg.locator('.tabbar button', has_text='Appunti').count() == 0, 'sezione Appunti nascosta dalla barra')
     pg.click('.tabbar >> text=Oggi'); pg.screenshot(path='test/32-minimal.png')
     pg.evaluate("(async () => { const i = imp(); i.scala = 1.25; i.font = 'serif'; await Stato.salva(i); applicaTema(); await Stato.scritto(); })()")
     # v0.56.1: attesa deterministica — il record impostazioni deve risultare su IndexedDB prima del reload
     su_idb = pg.evaluate("""() => new Promise(ok => { const rq = indexedDB.open('il-mio-calendario'); rq.onsuccess = () => {
       const db = rq.result, g = db.transaction('records').objectStore('records').get('impostazioni');
-      g.onsuccess = () => { db.close(); ok(g.result ? [g.result.scala, g.result.preset] : null); }; }; })""")
-    ok(su_idb == [1.25, 'Minimal'], 'impostazioni confermate su IndexedDB prima del reload (%s)' % su_idb)
+      g.onsuccess = () => { db.close(); ok(g.result ? [g.result.scala, g.result.tabNascoste] : null); }; }; })""")
+    ok(su_idb == [1.25, ['appunti']], 'impostazioni confermate su IndexedDB prima del reload (%s)' % su_idb)
     pg.reload(); pg.wait_for_selector('.tabbar')
-    ok(pg.evaluate("[getComputedStyle(document.documentElement).getPropertyValue('--scala').trim(), imp().preset]") == ['1.25', 'Minimal'], 'aspetto salvato dopo ricarica')
+    ok(pg.evaluate("[getComputedStyle(document.documentElement).getPropertyValue('--scala').trim(), imp().tabNascoste, document.documentElement.style.getPropertyValue('--font')]") == ['1.25', ['appunti'], ''], 'aspetto salvato dopo ricarica; il carattere «serif» salvato è ignorato')
     b.close()
 print('ERRORI:' if err else 'TUTTO OK', *err, sep='\n'); sys.exit(1 if err else 0)

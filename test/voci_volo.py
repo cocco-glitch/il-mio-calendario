@@ -1,7 +1,7 @@
 """Cinque sintesi locali vere senza rete e lancio touch di Wind."""
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url, wind
-import time
+from comune import servi, chiudi_rete, ruolo_url, wind, chiudi_fogli
+import re, time
 
 server, base = servi()
 with sync_playwright() as pw:
@@ -32,7 +32,7 @@ with sync_playwright() as pw:
     pg.reload()
     pg.wait_for_selector('.tabbar')
     pg.evaluate("UI.altroSez = 'aspetto'; vai('altro')")
-    pg.get_by_text('Scegli e prova', exact=True).first.tap()
+    pg.get_by_role('button', name=re.compile('^Suoni e voce: ')).tap(); pg.locator('.foglio button', has_text='Scegli e prova').tap()   # 19/12: dentro il foglio «Suoni e voce»
     scelta = pg.get_by_label('Voce per Ascolta')
     scelta.wait_for()
     assert scelta.locator('option').count() == 6
@@ -43,8 +43,7 @@ with sync_playwright() as pw:
         pg.get_by_text('Ferma', exact=True).tap()
     dati = pg.evaluate('__audio')
     assert len(set(n for n, ok in dati if ok)) == 5, dati
-    pg.keyboard.press('Escape')
-    pg.wait_for_selector('.foglio-sfondo', state='detached')
+    chiudi_fogli(pg)   # 19/12: la voce si apre sopra il foglio «Suoni e voce»
     assert pg.evaluate("localStorage.getItem('imc-voce-locale')") == 'm3'
     pg.evaluate("""async () => {
         await caricaChunk('voce-studio.js',()=>typeof VoceStudio!=='undefined');

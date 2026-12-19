@@ -49,16 +49,15 @@ function applicaTema(): void {
   st.setProperty('--su-accento', suAccento(accento));   // testo sui pulsanti pieni: bianco o inchiostro, quello col contrasto maggiore
   st.setProperty('--accento-testo', accentoTesto(accento, scuro));   // v0.56.2: testo accento ≥ 4,5:1 (WCAG AA) nei due temi
   r.dataset.animazioni = (i as any).animazioni === 'no' ? 'no' : 'si';
-  if (i.sfondo) st.setProperty('--bg', i.sfondo); else st.removeProperty('--bg');
-  const FONT: Record<string, string> = { sistema: '', arrotondato: 'ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif', serif: 'ui-serif, "New York", Georgia, "Times New Roman", serif', mono: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace' };
-  if (i.font && FONT[i.font]) st.setProperty('--font', FONT[i.font]); else st.removeProperty('--font');
+  // 19/12 (Fase 1 punto 6, scelta dell'utente): sfondo, carattere, angoli, densità ed effetto vetro non si scelgono più;
+  // i valori salvati restano nei dati e sono ignorati, come lo stile «Vivace» (R13)
+  st.removeProperty('--bg'); st.removeProperty('--font');
   st.setProperty('--scala', String(i.scala || 1));
-  st.setProperty('--raggio', (i.raggio != null ? i.raggio : 12) + 'px');
-  r.dataset.densita = i.densita || 'comoda';
+  st.setProperty('--raggio', '12px');
   r.dataset.nav = i.nav || 'auto';
-  r.dataset.vetro = (i as any).vetro === false || (i as any).vetro === 'no' ? 'no' : 'si';   // v0.20: vetro leggero (disattivabile)
+  r.dataset.vetro = 'si';
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', i.sfondo || (scuro ? '#161513' : '#f7f4ee'));
+  if (meta) meta.setAttribute('content', scuro ? '#161513' : '#f7f4ee');
 }
 
 /**

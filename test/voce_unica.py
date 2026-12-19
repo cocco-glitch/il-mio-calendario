@@ -15,9 +15,9 @@ Artefatto (dist-artefatto/):
 - G Automatica: nessuna riga nomina una voce (quella scelta nelle impostazioni di Claude per tutta la lettura).
 - H 360 px senza scorrimento laterale nel foglio; nessun errore JS.
 Servizi simulati: speechSynthesis (due voci per lingua), VociLocali.speak, window.claude con `tts` (voices, speak, stop)."""
-import os, subprocess
+import os, re, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, chiudi_fogli
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RAD = os.path.join(QUI, '..')
@@ -78,7 +78,7 @@ with sync_playwright() as p:
       localStorage.removeItem('imc-voce-locale'); return out; }""", [IT, EN])
     ok(len(r) == 2 and r[0] and set(r[0]) == {'it'} and r[1] and set(r[1]) == {'en'}, 'C voce offline: ogni riga della lettura con la stessa lingua (%s)' % r)
     pg.evaluate("UI.altroSez = 'aspetto'; vai('altro')")
-    pg.get_by_text('Scegli e prova', exact=True).first.click()
+    pg.get_by_role('button', name=re.compile('^Suoni e voce: ')).click(); pg.locator('.foglio button', has_text='Scegli e prova').click()   # 19/12: dentro il foglio «Suoni e voce»
     sel = pg.get_by_label('Voce per Ascolta'); sel.wait_for(timeout=5000)
     nomi = sel.locator('option').all_inner_texts()   # 155 V0: in mezzo le voci del dispositivo (Alice, Samantha), dalla migliore
     ok(nomi == ['Automatica', 'Alice · italiano', 'Luca · italiano · in rete', 'Samantha · inglese', 'Daniel · inglese · in rete', 'Alba', 'Iris', 'Luce', 'Bruno', 'Elio']
@@ -87,7 +87,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("document.documentElement.scrollWidth") <= 360, 'H PWA: foglio della voce a 360 px senza scorrimento laterale')
     pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)")
     pg.screenshot(path=os.path.join(QUI, 'artifacts', 'voce-unica-pwa-360.png'))
-    pg.keyboard.press('Escape'); pg.wait_for_selector('.foglio-sfondo', state='detached')
+    chiudi_fogli(pg)
     pg.evaluate("""() => Stato.salva({ id: 'qc-vu', type: 'qcreato', updatedAt: 0, titolo: 'Quiz voce', materia: 'Fisiologia', argomento: 'x', cosa: 'mcq', fonti: [], creato: '2026-12-17', modelli: [], scartate: 0,
       domande: [{ id: 'vu-q1', sk: 'qc-vu', t: 'mcq', lv: 'Sbarramento', q: 'Quale ione esce durante la ripolarizzazione?', o: ['Il potassio', 'Il sodio', 'Il calcio', 'Il cloro'], e: 'Escono ioni potassio.', cit: [{ t: 'x', f: 'f.pdf, p. 1' }] }] }, true)""")
     pg.evaluate("async () => { await caricaStrumentiQuiz(); CreaQuiz.apri(Stato.prendi('qc-vu')); }")
@@ -108,7 +108,7 @@ with sync_playwright() as p:
     pg, errs = apri(base2, CLAUDE)
     pg.evaluate("() => localStorage.setItem('imc-voce-locale', 'f2')")   # rimasta da prima: nell'artefatto le voci offline non ci sono
     pg.evaluate("UI.altroSez = 'aspetto'; vai('altro')")
-    pg.get_by_text('Scegli e prova', exact=True).first.click()
+    pg.get_by_role('button', name=re.compile('^Suoni e voce: ')).click(); pg.locator('.foglio button', has_text='Scegli e prova').click()   # 19/12: dentro il foglio «Suoni e voce»
     sel = pg.get_by_label('Voce per Ascolta'); sel.wait_for(timeout=5000)
     try: pg.wait_for_function("() => document.querySelectorAll('select[aria-label=\"Voce per Ascolta\"] option').length === 5", timeout=5000)
     except Exception: pass
@@ -124,7 +124,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("document.documentElement.scrollWidth") <= 360, 'H artefatto: foglio della voce a 360 px senza scorrimento laterale')
     pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)")
     pg.screenshot(path=os.path.join(QUI, 'artifacts', 'voce-unica-artefatto-360.png'))
-    pg.keyboard.press('Escape'); pg.wait_for_selector('.foglio-sfondo', state='detached')
+    chiudi_fogli(pg)
     pg.evaluate("() => { __tl.length = 0; }"); pg.evaluate(LEGGI, IT); it = pg.evaluate("__tl")
     pg.evaluate("() => { __tl.length = 0; }"); pg.evaluate(LEGGI, EN); en = pg.evaluate("__tl")
     ok(len(it) >= 7 and len(en) >= 7 and all(x['v'] == 'airy' for x in it + en), 'F artefatto: la voce scelta su OGNI riga (%s)' % sorted({x['v'] for x in it + en}))

@@ -1,4 +1,5 @@
 [
+["2026-12-18", "Studio › Altro: «Strumenti avanzati» diventa «Centro di creazione (avanzato)» e apre subito il Centro; tolto il doppione «Genera quiz in app» (la coda parte da «Prepara la giornata» e dal piano).", ["step"]],
 ["2026-12-18", "Simulazione d’esame solo nell’app (minuti a scelta): tolta la scelta dei file HTML su Drive; lo storico resta in Studio › Esami.", ["adesso"]],
 ["2026-12-18", "Tolti gli esercizi numerici generati (tocco prolungato su «Inizia il quiz» e «I tuoi errori tipici» in Errori): valevano per un solo corso.", ["lungoschedaquiz"]],
 ["2026-12-18", "Tolte le Tabelle (Studio › Altro e riquadro in Oggi): le righe che avevi restano nei tuoi dati.", ["step"]],
@@ -9,7 +10,7 @@
 ["2026-12-18", "Crea piano col programma: una sezione che finisce a metà pagina tiene anche quella pagina, e trova le voci scritte col trattino o con «e» tra due argomenti.", ["paifile"]],
 ["2026-12-18", "Crea piano con più materie: ognuna ha la sua parte della giornata anche al gradino 3; se ne elimini una, Ricalcola dà il suo tempo alle altre.", ["paimaterie"]],
 ["2026-12-18", "Più invii da Claude arrivano nella PWA con un solo avviso; poi Claude sposta i file già uniti nel cestino dell’app su Drive.", ["motoreclaude"]],
-["2026-12-18", "Nelle schede (Calendario, Studio, Tastiera · Penna nel quiz) e nella barra in basso l’evidenza scivola dalla voce di prima; gli interruttori si allungano se premi. Animazioni: Ridotte ferma tutto.", ["persgruppi"]],
+["2026-12-18", "Nelle schede (Calendario, Studio, Tastiera · Penna nel quiz) e nella barra in basso l’evidenza scivola dalla voce di prima; gli interruttori si allungano se premi. Animazioni: Ridotte ferma tutto.", ["aspetto"]],
 ["2026-12-18", "Con un programma d’esame, lezione e quiz di ogni sessione partono dalle pagine dove il libro spiega le tue voci, non da tutta la sezione.", ["paifile"]],
 ["2026-12-18", "Dopo Crea piano tocca «Rapporto»: ogni voce del programma è verificata (pagina e frase), da controllare o non trovata.", ["paifile"]],
 ["2026-12-18", "Tieni premuta una sessione L1–L4 del piano: trovi la mappa da costruire e il quiz con domande di tutti i livelli.", ["pianoazioni"]],

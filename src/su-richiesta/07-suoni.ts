@@ -5,7 +5,7 @@
 // l'esito anche a volume basso (giusta sale, sbagliata scende). Tutto sintetizzato
 // con Web Audio (niente file), caricato al primo suono.
 // Categorie: navigazione (apertura di un pannello), quiz (giusta / sbagliata),
-// traguardi (fine quiz). Volume per tipo in Altro › Aspetto › «Volume e prova».
+// traguardi (fine quiz). Volume per tipo in Altro › Aspetto › «Suoni e voce» (dal 19/12).
 // L'interruttore generale resta imp().suono (acceso di predefinito).
 // ============================================================
 
@@ -73,8 +73,9 @@ const Suoni = (() => {
     } catch (_) { /* senza audio */ }
   }
 
-  /** Foglio «Volume e prova»: un cursore e un tasto di prova per ogni tipo di suono. */
-  function foglioVolumi(salva: (mod: Partial<Impostazioni>) => void): void {
+  /** Foglio «Volume e prova» (dal 19/12 parte del foglio «Suoni e voce»): un cursore e un tasto di prova per ogni tipo di suono. */
+  /** 19/12 (Fase 1 punto 6): un foglio solo per suoni, voce di Ascolta, velocità e volumi (prima quattro righe di Aspetto). */
+  function foglioVoce(salva: (mod: Partial<Impostazioni>) => void, ...testa: HTMLElement[]): void {
     const i = imp() as any;
     const cursore = (etichetta: string, valore: number, cambia: (n: number) => void, prova: () => void) =>
       riga(etichetta,
@@ -83,15 +84,17 @@ const Suoni = (() => {
           h('button.btn.neutro.piccolo', { type: 'button', 'aria-label': 'Prova: ' + etichetta, onclick: prova }, 'Prova'));
     const volumi = (g: Gruppo, n: number) => salva({ volumi: { ...((imp() as any).volumi || {}), [g]: n } } as any);
     foglio({
-      titolo: 'Volume e prova',
+      titolo: 'Suoni e voce', allaChiusura: () => disegna(),   // la riga di Aspetto mostra «Attivi» o «Spenti»
       corpo: h('div', null,
+        ...testa,   // suoni, voce e velocità: righe costruite in app.js (sezioneAspetto), il chunk resta sotto i 2 KB
+        h('div.gruppo-titolo', null, 'Volume'),
         cursore('Tocco', typeof i.volumeTap === 'number' ? i.volumeTap : 0.35, n => salva({ volumeTap: n } as any), () => Tocco.clic(1)),
         cursore('Pannelli', volume('nav'), n => volumi('nav', n), () => suona('nav', true)),
         cursore('Quiz', volume('quiz'), n => volumi('quiz', n), () => { suona('giusta', true); setTimeout(() => suona('sbagliata', true), 420); }),
         cursore('Fine quiz', volume('traguardi'), n => volumi('traguardi', n), () => suona('traguardo', true)),
-        h('p.tenue.piccolo', null, 'Volume a zero spegne solo quel tipo. Per spegnere tutto usa «Suoni» nella scheda.')),
+        h('p.tenue.piccolo', null, 'Volume a zero spegne solo quel tipo. Su iPhone il suono parte al primo tocco.')),
     });
   }
 
-  return { suona, foglioVolumi };
+  return { suona, foglioVoce };
 })();
