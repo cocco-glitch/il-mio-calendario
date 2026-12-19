@@ -10,7 +10,11 @@ pulsante aggiunge il blocco successivo sul posto, senza ridisegnare la schermata
 - F: l'ultimo blocco toglie il pulsante (800 = 16 blocchi).
 - G: Promemoria «Fatti» con 800 completati = 50 righe e pulsante; «Mostra altri» = 100; cambiando filtro si riparte da 50.
 - H: «Da fare» con gruppi Scaduti/Oggi/Prossimi/Inbox: i gruppi oltre il blocco nascono quando arriva la loro prima voce.
-- I: nodi e tempo di vistaAppunti e vistaTask con 800 voci (CPU 4x): sotto la metà dei nodi di partenza."""
+- I: nodi e tempo di vistaAppunti e vistaTask con 800 voci (CPU 4x): sotto la metà dei nodi di partenza.
+Allineamento (19/12, utente «tutti e tre»): le altre liste lunghe sullo stesso componente aBlocchi.
+- J: Studio › Errori: 20 domande, «Mostra altre 40 di N» sul posto senza ridisegno (prima ridisegnava); cambiando filtro si riparte da 20.
+- K: mazzo aperto: 200 carte, «Mostra altre 200 di N» senza ridisegno.
+- L: Cerca: eventi e promemoria a blocchi da 50; prima oltre la 50ª voce non c'era modo di vederle."""
 import os
 from playwright.sync_api import sync_playwright
 from comune import servi
@@ -39,6 +43,7 @@ SEMINA = """() => {
 TESSERE = "() => document.querySelectorAll('main .nota-tessera:not(.mp-tessera)').length"
 RIGHE = "() => document.querySelectorAll('main .voce-lista').length"
 ALTRO = "() => { const b = document.querySelector('main .blocchi-altro'); return b ? b.textContent.trim() : ''; }"
+TESTI_ALTRO = "() => Array.from(document.querySelectorAll('main .blocchi-altro')).map(b => b.textContent.trim())"
 MISURA = """(f) => { const t = performance.now(); const el = window[f](); const ms = performance.now() - t; return [Math.round(ms), el.querySelectorAll('*').length]; }"""
 
 with sync_playwright() as p:
@@ -121,6 +126,40 @@ with sync_playwright() as p:
     cdp.send('Emulation.setCPUThrottlingRate', {'rate': 1})
     print('  ..  CPU 4x, 800 voci: Appunti %s ms / %d nodi; Promemoria «Fatti» %s ms / %d nodi' % ([x[0] for x in ap], ap[0][1], [x[0] for x in tk], tk[0][1]))
     ok(ap[0][1] < 1640 and tk[0][1] < 1640, 'I: nodi sotto la metà della partenza (3.277): Appunti %d, Promemoria %d' % (ap[0][1], tk[0][1]))
+
+    # --- J: allineamento, Studio › Errori ---
+    pg.evaluate("""() => { const r = []; for (let i = 0; i < 130; i++) r.push({ id: 'dom-bl-' + i, type: 'domanda', updatedAt: Date.now(), schedaId: 'sim:bl', titolo: 'Prova BL',
+      q: 'Domanda BL numero ' + i, giusta: 'R' + i, volte: 1, giuste: 0, ultima: '2026-12-0' + (1 + i % 9), esito: 'sbagliata' }); Stato.unisci(r);
+      UI.studioVista = 'errori'; UI.domFiltro = 'aperte'; vai('studio'); }"""); pg.evaluate(ATTESA)
+    DOM = "() => document.querySelectorAll('main .dom-voce').length"
+    ok(pg.evaluate(DOM) == 20 and pg.evaluate(ALTRO) == 'Mostra altre 40 di 110', 'J: Errori = 20 domande e «Mostra altre 40 di 110»: %d «%s»' % (pg.evaluate(DOM), pg.evaluate(ALTRO)))
+    pg.evaluate("() => { window.__n = 0; }"); pg.locator('main .blocchi-altro').click(); pg.evaluate(ATTESA)
+    ok(pg.evaluate(DOM) == 60 and pg.evaluate("() => window.__n") == 0, 'J: «Mostra altre» = 60 senza ridisegno (prima ridisegnava): %d, ridisegni %d' % (pg.evaluate(DOM), pg.evaluate("() => window.__n")))
+    pg.locator('main .segmenti button', has_text='Ricorrenti').click(); pg.evaluate(ATTESA)
+    pg.locator('main .segmenti button', has_text='Aperte').click(); pg.evaluate(ATTESA)
+    ok(pg.evaluate(DOM) == 20, 'J: cambiando filtro si riparte da 20: %d' % pg.evaluate(DOM))
+
+    # --- K: allineamento, mazzo aperto ---
+    pg.evaluate("""() => { const m = Carte.nuovoMazzo('Mazzo BL'); const r = []; for (let i = 0; i < 450; i++) r.push({ id: 'car-bl-' + i, type: 'carta', updatedAt: Date.now(), mazzo: m.id, f: 'Fronte BL ' + i, r: 'Retro ' + i, tipo: 'base' });
+      Stato.unisci(r); UI.studioVista = 'carte'; UI.mazzoAperto = m.id; vai('studio'); }"""); pg.evaluate(ATTESA)
+    CAR = "() => Array.from(document.querySelectorAll('main button.voce-lista')).filter(x => x.textContent.includes('Fronte BL')).length"
+    ok(pg.evaluate(CAR) == 200 and 'Mostra altre 200 di 250' in pg.evaluate(TESTI_ALTRO), 'K: mazzo = 200 carte e «Mostra altre 200 di 250»: %d «%s»' % (pg.evaluate(CAR), pg.evaluate(TESTI_ALTRO)))
+    pg.evaluate("() => { window.__n = 0; }"); pg.locator('main .blocchi-altro', has_text='Mostra altre 200').click(); pg.evaluate(ATTESA)
+    ok(pg.evaluate(CAR) == 400 and pg.evaluate("() => window.__n") == 0, 'K: «Mostra altre» = 400 senza ridisegno: %d, ridisegni %d' % (pg.evaluate(CAR), pg.evaluate("() => window.__n")))
+    pg.evaluate("() => { UI.mazzoAperto = undefined; }")
+
+    # --- L: allineamento, Cerca (prima: oltre la 50ª voce irraggiungibile) ---
+    pg.evaluate("""() => { const r = []; for (let i = 0; i < 60; i++) r.push({ id: 'ev-bl-' + i, type: 'evento', updatedAt: Date.now(), titolo: 'Riunione BL ' + i, inizio: '2026-11-' + String(1 + i % 28).padStart(2, '0') + 'T10:00', fine: '2026-11-' + String(1 + i % 28).padStart(2, '0') + 'T11:00', tuttoGiorno: false });
+      Stato.unisci(r); UI.q = 'Fatto'; vai('cerca'); }"""); pg.evaluate(ATTESA)
+    TK = "() => document.querySelectorAll('main .voce-lista.task').length"
+    ok(pg.evaluate(TK) == 50 and pg.evaluate(ALTRO) == 'Mostra altri 50 di 750', 'L: Cerca «Fatto» = 50 promemoria e «Mostra altri 50 di 750»: %d «%s»' % (pg.evaluate(TK), pg.evaluate(ALTRO)))
+    pg.locator('main .blocchi-altro').click(); pg.evaluate(ATTESA)
+    ok(pg.evaluate(TK) == 100, 'L: «Mostra altri» = 100 promemoria: %d' % pg.evaluate(TK))
+    pg.evaluate("() => { UI.q = 'Riunione BL'; disegna(); }"); pg.evaluate(ATTESA)
+    EV = "() => Array.from(document.querySelectorAll('main button.voce-lista')).filter(x => x.textContent.includes('Riunione BL')).length"
+    ok(pg.evaluate(EV) == 50 and pg.evaluate(ALTRO) == 'Mostra altri 10 di 10', 'L: Cerca eventi = 50 e «Mostra altri 10 di 10»: %d «%s»' % (pg.evaluate(EV), pg.evaluate(ALTRO)))
+    pg.locator('main .blocchi-altro').click(); pg.evaluate(ATTESA)
+    ok(pg.evaluate(EV) == 60 and pg.evaluate(ALTRO) == '', 'L: anche il 60° evento è raggiungibile: %d' % pg.evaluate(EV))
 
     ok(not pagina_err, 'nessun errore di pagina: %s' % pagina_err[:3])
     b.close()
