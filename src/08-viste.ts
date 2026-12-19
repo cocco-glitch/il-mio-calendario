@@ -66,6 +66,8 @@ function vaiStudio(v: typeof UI.studioVista, o: { piano?: string; step?: string;
   if (o.piano) UI.studioPiano = o.piano;
   if (o.step) UI.studioStep = o.step;
   vai('studio');
+  // 19/12: da dentro Studio (tocco prolungato, link) la vista nuova parte dall'alto, salvo la sezione da raggiungere
+  if (!UI.studioScorri) { const m = document.querySelector('main'); if (m) m.scrollTop = 0; }
   if (syl) apriPreparazione();   // 19/12: il Syllabus di Studio era un doppione di Preparazione › «Copertura del syllabus»
 }
 /** 19/12 (Studio a 3 viste): la vista che si disegna per un nome di Studio. Errori sta in Ripassa; Esami e Schede in Progressi. */

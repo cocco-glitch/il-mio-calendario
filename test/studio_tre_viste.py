@@ -92,6 +92,18 @@ with sync_playwright() as p:
     lv = pg.evaluate("() => [...document.querySelectorAll('.lungo-menu .lungo-t')].map(e => e.textContent)")
     ok(len(lv) <= 6 and {'Flashcard', 'Piano', 'Progressi', 'Da rifare', 'Esami e simulazioni'} <= set(lv), 'D: tocco prolungato su Studio, ≤ 6 voci con le 3 viste (%s)' % lv)
 
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+
+    # E) da dentro Studio una scorciatoia apre la vista nuova dall'alto; un nome vecchio scorre alla sua sezione
+    pg.evaluate("vaiStudio('statistiche')"); pg.wait_for_timeout(300)
+    pg.evaluate("document.querySelector('main').scrollTop = 600"); pg.wait_for_timeout(100)
+    giu = pg.evaluate("document.querySelector('main').scrollTop")
+    pg.evaluate("vaiStudio('piano')"); pg.wait_for_timeout(300)
+    ok(giu > 0 and pg.evaluate("document.querySelector('main').scrollTop") == 0, 'E: Progressi (scorso di %d px) › Piano: si parte dall\'alto' % giu)
+    pg.evaluate("vaiStudio('errori')"); pg.wait_for_timeout(500)
+    top = pg.evaluate("Math.round(document.querySelector('[data-sez=errori]').getBoundingClientRect().top)")
+    ok(pg.evaluate("document.querySelector('main').scrollTop") > 0 and top < 500, 'E: «errori» scorre a Da rifare (top %d px)' % top)
+
     ok(not errori_js, 'nessun errore JavaScript (%s)' % errori_js[:2])
     b.close()
 
