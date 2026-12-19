@@ -16,7 +16,7 @@ Si salta: `git push --no-verify`, oppure PREPUSH=0. Senza file di codice cambiat
 
 Uso a mano:  python3 scripts/prepush.py [base] [--fino rev] [--budget 150] [--elenco]
              base..fino (default: origin/main...HEAD); --elenco mostra la scelta senza eseguire; --fino serve a misurarla sul passato.
-Hook:        .githooks/pre-push, attivato da `npm install` (script «prepare»: git config core.hooksPath .githooks).
+Hook:        .githooks/pre-push (lancia `prepush.py --gancio`), attivato da `npm install` (script «prepare»: git config core.hooksPath .githooks).
 """
 import math
 import os
@@ -30,7 +30,7 @@ RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZERI = '0' * 40
 TESTI = os.path.join(RADICE, 'test')   # cartella dei test letti per i punti (la misura retrospettiva la sposta)
 STATICI = ['metriche_css', 'mascotte_novita', 'cricchetto_attese', 'csp']   # 0–4 s l'uno, prendono i rossi «di forma»
-CODICE = re.compile(r'^(src/|public/|test/|build\.mjs$|chunks\.json$|tsconfig\.json$|07-SUITE|package\.json$)')
+CODICE = re.compile(r'^(src/|public/|test/|scripts/|\.githooks/|build\.mjs$|chunks\.json$|tsconfig\.json$|07-SUITE|package\.json$)')
 STORIA = 1500   # commit guardati per le co-modifiche (~38 giorni di lavoro al ritmo di dicembre)
 SOGLIA = 0.3   # punti minimi per entrare (misura in docs/audit: recall a pari tempo)
 
@@ -160,7 +160,10 @@ def main():
     pos = [a for i, a in enumerate(args) if not a.startswith('--') and (i == 0 or args[i - 1] not in ('--budget', '--fino'))]
     if os.environ.get('PREPUSH') == '0':
         print('pre-push: saltato (PREPUSH=0)'); return 0
-    rango = pos[0] + '..' + fino if pos else base_da_stdin()
+    if '--gancio' in args:   # da .githooks/pre-push: i commit spinti arrivano su stdin (gli argomenti di git sono remoto e URL)
+        rango = base_da_stdin()
+    else:
+        rango = pos[0] + '..' + fino if pos else 'origin/main...' + fino
     if rango is None:
         rango = 'origin/main...' + fino
     if rango == '':
