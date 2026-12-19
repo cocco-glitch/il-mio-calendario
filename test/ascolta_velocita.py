@@ -65,6 +65,9 @@ with sync_playwright() as p:
     en = pg.evaluate("() => __detto.filter(x => x.t && /^Which policy/.test(x.t)).map(x => [x.l, x.r])")
     ok(en and en[0][0] == 'en-US' and abs(en[0][1] - 1.25) < 1e-6, 'C: anche la domanda inglese esce a 1,25 (%s)' % en)
     pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('.qz-opz-b')", timeout=5000)
+    # 19/12: chiudere il quiz apre «Quiz creati in app» dopo il caricamento del chunk crea.js (CreaQuiz elenco()): si aspetta che arrivi,
+    # altrimenti su CI lenta compare sopra la flashcard dopo la pulizia e copre il chip Ascolta (CI 50539900525).
+    pg.wait_for_selector('.visore[data-titolo="✨ Quiz creati in app"]', timeout=10000)
     # D: flashcard
     pg.evaluate("() => document.querySelectorAll('.visore').forEach(v => v.remove())")
     pg.evaluate("""() => { Stato.salva({ id: 'mz-av', type: 'mazzo', updatedAt: 0, nome: 'Mazzo velocità' }, true);
