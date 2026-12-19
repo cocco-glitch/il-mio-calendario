@@ -76,7 +76,10 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('.qz-opz-b')", timeout=5000)
     ok(pg.evaluate("() => __detto.some(x => x.stop)"), 'E: chiudere il quiz ferma la voce')
     # F: flashcard, con «Ascolta» già acceso (stessa preferenza)
-    pg.evaluate("() => document.querySelectorAll('.visore').forEach(v => v.remove())")   # la lista «Quiz creati in app» resta sotto il quiz chiuso
+    # la chiusura del quiz riapre «Quiz creati in app» dopo il caricamento di crea.js (src/07-creaquiz.ts, chiudi: elenco()): si aspetta
+    # che compaia prima di toglierla. 19/12 (CI 50525527184): tolta prima che arrivasse, compariva dopo sopra le carte e prendeva il clic.
+    pg.wait_for_selector('.visore[data-titolo*="Quiz creati"]', state='attached', timeout=10000)
+    pg.evaluate("() => document.querySelectorAll('.visore').forEach(v => v.remove())")
     pg.evaluate("""() => { Stato.salva({ id: 'mz-nb3', type: 'mazzo', updatedAt: 0, nome: 'Mazzo NB3' }, true);
       Carte.riempi('mz-nb3', [{ f: 'Che cosa fa la pompa sodio-potassio?', r: 'Porta fuori 3 ioni sodio e dentro 2 ioni potassio.', tag: 't' }]); __detto.length = 0; avviaCarte(['mz-nb3'], 'NB3'); }""")
     pg.wait_for_function("() => __detto.some(x => x.t && /pompa sodio-potassio/.test(x.t))", timeout=5000)
