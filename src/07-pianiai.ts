@@ -214,5 +214,5 @@ const PianiAI = (() => {
       + (!v.length && g.nonTrovati.length ? '\nArgomenti senza voce nell’indice (da studiare a parte): ' + g.nonTrovati.join(' · ') : ''));
   }
 
-  return { apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, sceltaSera, titolo, migraTitoli };
+  return { apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, titolo, migraTitoli };
 })();

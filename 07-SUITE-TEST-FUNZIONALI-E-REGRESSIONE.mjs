@@ -150,6 +150,37 @@ t('§4-F: sotto-step spuntato senza punteggio entra come «esposto» (nessun vot
   eq(FS.esposizione().s, 1); eq(FS.intervallo(FS.esposizione().s, 0.9), 1);
 });
 
+console.log('\n== Fase 1 punto 7: «ricordi oggi» per materia (Fsrs.ricordoMedio, Ripassi.ricordoMateria) ==');
+t('Fsrs.ricordoMedio: media delle R di elementi di fonti diverse (sotto-step, carta, domanda), ogni elemento pesa 1', () => {
+  const g = '2026-12-19', el = [{ s: 10, ultimo: '2026-12-09' }, { s: 3, ultimo: '2026-12-16' }, { s: 30, ultimo: '2026-12-19' }];
+  const r = FS.ricordoMedio(el, g), atteso = [FS.recuperabilita(10, 10), FS.recuperabilita(3, 3), FS.recuperabilita(0, 30)];
+  eq(r.n, 3, 'elementi contati'); vero(Math.abs(r.r - atteso.reduce((a, b) => a + b, 0) / 3) < 1e-9, 'media semplice: ' + r.r);
+  vero(Math.abs(FS.recuperabilita(10, 10) - 0.9) < 1e-9, 'a t = S la R vale 0,90');
+});
+t('Fsrs.ricordoMedio: esposti e mai ripassati esclusi; nessun elemento verificato → null', () => {
+  const g = '2026-12-19';
+  eq(FS.ricordoMedio([{ s: 1, ultimo: '2026-12-18', esposto: true }, { s: 5 }], g), null, 'solo esposti o senza data');
+  eq(FS.ricordoMedio([], g), null, 'materia senza dati');
+  eq(FS.ricordoMedio([{ s: 1, ultimo: '2026-12-18', esposto: true }, { s: 4, ultimo: '2026-12-15' }], g).n, 1, 'l’esposto non entra nella media');
+});
+t('Fsrs.ricordoMedio: alla data dell’esame (senza ripassi) il ricordo è più basso di oggi; «a rischio» = R < 70%', () => {
+  const el = [{ s: 2, ultimo: '2026-12-10' }, { s: 40, ultimo: '2026-12-18' }, { s: 8, ultimo: '2026-12-17' }];
+  const oggi = FS.ricordoMedio(el, '2026-12-19'), esame = FS.ricordoMedio(el, '2027-01-11');
+  vero(esame.r < oggi.r, 'esame ' + esame.r + ' < oggi ' + oggi.r); eq(oggi.n, esame.n, 'stessi elementi');
+  eq(oggi.aRischio, el.filter(x => FS.recuperabilita((Date.parse('2026-12-19') - Date.parse(x.ultimo)) / 864e5, x.s) < 0.7).length, 'a rischio oggi');
+  vero(esame.aRischio >= oggi.aRischio, 'all’esame non meno a rischio');
+  eq(FS.ricordoMedio([{ s: 2, ultimo: '2026-12-10' }], '2026-12-19', 0.5).aRischio, FS.recuperabilita(9, 2) < 0.5 ? 1 : 0, 'soglia passata dal chiamante');
+});
+t('Ripassi.ricordoMateria: tutte le fonti FSRS (sub, carta, con, pag, appunto, domande statq) per materia; card materia senza «media punteggi»; «Sotto-step più deboli» tolta', () => {
+  const m = leggi('07-memoria.ts'), x = leggi('07-extra.ts'), p = leggi('su-richiesta/07-progressi.ts');
+  vero(/function ricordoMateria\(/.test(m) && /Fsrs\.ricordoMedio\(/.test(m), 'ricordoMateria usa il nucleo unico');
+  for (const pre of ["'sub:'", "'carta:'", "'con:'", "'pag:'", "'appunto:'"]) vero(m.includes(pre), 'fonte ' + pre);
+  vero(/'statq'/.test(m) && /PianiAI\.materiaDiSk/.test(m), 'domande dei quiz, piani AI compresi (materiaDiSk)');
+  vero(/A_RISCHIO = 0\.7/.test(m), 'soglia «a rischio» 70% (decisione 4 dell’utente)');
+  vero(!/'media punteggi'/.test(x) && /'ricordi oggi'/.test(x) && /senza ripassi/.test(x) && /a rischio/.test(x), 'card materia: ricordi oggi, previsione all’esame, a rischio');
+  vero(!/sezioneSottostepDeboli|'Sotto-step più deboli'/.test(x + p), 'card «Sotto-step più deboli» tolta');
+  vero(!/🧠/.test(m.slice(m.indexOf('function coloreRicordo'))) && !/#[0-9a-f]{6}/i.test(m.slice(m.indexOf('function coloreRicordo'), m.indexOf('function chipRicordo'))), 'chip senza emoji, colori dai token');
+});
 console.log('\n== Motore unificato · blocco 1: TestoPdf, punto unico di lettura dei PDF ==');
 const ITEMS = [{ str: 'Il', hasEOL: false, transform: [1, 0, 0, 1, 50, 700] }, { str: 'potenziale', hasEOL: true, transform: [1, 0, 0, 1, 60, 700.4] },
   { str: '', hasEOL: false, transform: [1, 0, 0, 1, 50, 690] }, { str: 'd\'azione ', hasEOL: false, transform: [1, 0, 0, 1, 50, 680] }, { str: 'è', hasEOL: true, transform: [1, 0, 0, 1, 90, 681] }, {}];

@@ -519,6 +519,9 @@ body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 .gr-maniglia::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 18px; height: 3px; margin-left: -9px; border-radius: var(--r-xs); background: var(--c); opacity: .7; }
 /* v0.7 — probabilità di ricordare una scheda */
 .chip-ricordo { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid; border-radius: var(--r-pillola); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+/* 19/12 (Fase 1 punto 7): previsione all'esame e «N a rischio · Ripassa» nella card della materia, su una riga a 360 px quando ci stanno */
+.ricordo-materia { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-top: 6px; }
+.ricordo-rischio { color: var(--sem-rosso); white-space: nowrap; padding-inline: 0; }   /* bordo sinistro allineato al testo della card */
 /* v0.11 — simulazione a tempo */
 .sim-orologio { font: 600 17px/1 -apple-system, sans-serif; font-variant-numeric: tabular-nums; padding: 4px 10px; border-radius: var(--r-pillola); background: var(--sup2); }
 .sim-orologio.ultimi { background: var(--rosso); color: #fff; }

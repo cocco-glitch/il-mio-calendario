@@ -161,7 +161,7 @@ const CodaRipasso = (() => {
   const dovuti = (g = ymd(new Date()), pagine = false) => taglia(ordinati(g, pagine)).dentro;
   const oltreTetto = (g = ymd(new Date()), pagine = false) => taglia(ordinati(g, pagine)).fuori;
   const conta = (g?: string) => dovuti(g, true).reduce((s, e) => s + e.n, 0);
-  return { dovuti, oltreTetto, tetto, per, conta, vicinanza, appuntiInAttesa, alterna };
+  return { dovuti, oltreTetto, tetto, per, conta, vicinanza, appuntiInAttesa, alterna, subCarta };   // subCarta: anche per Ripassi.ricordoMateria
 })();
 
 /** Apre un piano nella vista Studio → Piano. */

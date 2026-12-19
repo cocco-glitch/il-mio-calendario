@@ -1,4 +1,5 @@
-# Test v0.12: punti deboli per tipo di domanda e sotto-step più deboli (Studio → Statistiche).
+# Test v0.12: punti deboli per tipo di domanda (Studio → Progressi). 19/12 (Fase 1 punto 7): «Sotto-step più deboli» tolta,
+# il ricordo sta in «ricordi oggi» di ogni materia e nei chip degli argomenti (test/ricordo_materia.py).
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, classico
@@ -35,11 +36,10 @@ with sync_playwright() as p:
     ok([r['tipo'] for r in chi['righe']] == ['Trabocchetto', 'Completamento', 'Sbarramento'] and chi['righe'][0]['ok'] == 2 and chi['righe'][0]['tot'] == 5, 'Chimica: trabocchetto 2/5 per primo')
     ok(d['gruppi'][-1]['nome'] == 'Simulazioni', 'simulazioni in fondo')
     t = pg.inner_text('body'); pg.screenshot(path='test/deboli.png', full_page=True)
-    ok('più debole' in t and '40%' in t and 'sotto-step più deboli' in t.lower(), 'interfaccia: tipo più debole e sotto-step')
-    ok(t.index('Chi 2.1') < t.index('Bio 2.1'), 'sotto-step ordinati dal più debole (Chi 2.1 67% prima di Bio 2.1 90%)')
-    pg.screenshot(path='test/deboli.png', full_page=True)
-    pg.click('.voce-lista >> text=Chi 2.1'); pg.wait_for_timeout(200)
-    ok(pg.evaluate("UI.studioSub") == 'C2.1', 'tocco → apre il sotto-step')
+    ok('più debole' in t and '40%' in t, 'interfaccia: tipo più debole (Trabocchetto 40%)')
+    ok('sotto-step più deboli' not in t.lower(), '19/12: niente card «Sotto-step più deboli» (doppione di «ricordi oggi» e dei chip)')
+    chi_card = pg.locator('main section.card', has=pg.locator('h2.card-titolo', has_text='Chimica')).first
+    ok('ricordi oggi' in chi_card.inner_text(), '19/12: la card di Chimica dice «ricordi oggi»')
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

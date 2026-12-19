@@ -170,24 +170,25 @@ function sezionePadronanza(): HTMLElement {
     (e: Error) => { svuota(el); el.append(h('h2.card-titolo', null, '🧩 Padronanza per concetto'), h('p.tenue.piccolo', null, '⚠️ Non disponibile: ' + (e && e.message))); });
   return el;
 }
-/** 09/12 (peso di app.js): «Punti deboli» e «Sotto-step più deboli» stanno nel chunk progressi.js. La prima volta un segnaposto e,
+/** 09/12 (peso di app.js): «Punti deboli» sta nel chunk progressi.js (19/12: tolta «Sotto-step più deboli»). La prima volta un segnaposto e,
  *  caricato il chunk, un ridisegno: le schede arrivano nel disegno normale (il pilota di Progressi le piega come prima). */
 let debInArrivo = false;   // 14/12: dopo lo scheletro le schede arrivano in dissolvenza, una volta
 function deboli(): (HTMLElement | null)[] {
-  if (typeof puntiDeboli !== 'undefined') { const r = [sezionePuntiDeboli(), sezioneSottostepDeboli()]; if (debInArrivo) { debInArrivo = false; r.forEach(arrivato); } return r; }
+  if (typeof puntiDeboli !== 'undefined') { const r = [sezionePuntiDeboli()]; if (debInArrivo) { debInArrivo = false; r.forEach(arrivato); } return r; }
   debInArrivo = true;
   caricaChunk('progressi.js', () => typeof puntiDeboli !== 'undefined').then(disegnaDaDati, e => console.warn('progressi.js', e));
   return [scheletro('Carico i punti deboli', 2)];
 }
 function vistaStatistiche(): HTMLElement {
   const g = oggi(), schede = tutteLeSchede();
-  const codici = Array.from(new Set([...schede.map(x => x.mat.m), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m)), ...Stato.tutti<Sessione>('sessione').map(s => s.m || '').filter(Boolean)]));
+  // 19/12 (Fase 1 punto 7): anche le materie che hanno solo elementi da ricordare (es. le domande dei piani AI, senza schede)
+  const codici = Array.from(new Set([...schede.map(x => x.mat.m), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m)), ...Stato.tutti<Sessione>('sessione').map(s => s.m || '').filter(Boolean), ...Ripassi.materieConRicordo()]));
   const ritardo = Studio.inRitardo();
   const righe = codici.map(m => {
     const mie = schede.filter(x => x.mat.m === m), fatte = mie.filter(x => Studio.fatta(x.s.id));
-    const punti = fatte.map(x => Studio.prog(x.s.id)!.punteggio).filter((v): v is number => v != null);
+    // 19/12 (Fase 1 punto 7, decisione 3): «media punteggi» sostituita da «ricordi oggi» (il punteggio al quiz è un istante, la R la sua evoluzione)
     return { m, tot: mie.length, P: mie.filter(x => x.s.tipo === 'P').length, Pf: fatte.filter(x => x.s.tipo === 'P').length, fatte: fatte.length,
-      media: punti.length ? Math.round(punti.reduce((a, b) => a + b, 0) / punti.length) : null, err: mie.filter(x => daRifare(x.s.id)).length,
+      ric: Ripassi.ricordoMateria(m, ymd(g)), err: mie.filter(x => daRifare(x.s.id)).length,
       min7: minutiStudio(piuGiorni(g, -6), g, m), rit: ritardo.filter(v => materiaDi(v.k) === m).length };
   });
   // ultimi 14 giorni: minuti per giorno, divisi per materia
@@ -208,10 +209,29 @@ function vistaStatistiche(): HTMLElement {
     sezioneSonno(),
     indicatoreStudio(),   // 19/12: dalla vecchia vista Schede (in ritardo / in pari, «Quali», «Ripianifica»)
     righe.map((r, i) => h('section.card', i ? null : { 'data-sez': 'schede' }, h('h2.card-titolo', { style: { '--c': coloreMateria(r.m) } }, formaMateria(r.m) + ' ' + nomeMateria(r.m)),
-      h('div.numeri', null, numero(r.Pf + '/' + r.P, 'prioritarie'), numero(r.fatte + '/' + r.tot, 'schede fatte'), numero(r.media != null ? r.media + '%' : '—', 'media punteggi')),
+      h('div.numeri', null, numero(r.Pf + '/' + r.P, 'prioritarie'), numero(r.fatte + '/' + r.tot, 'schede fatte'), numeroRicordo(r.ric)),
       barra(r.fatte, r.tot, coloreMateria(r.m)),
       h('div.tenue.piccolo', null, durata(r.min7) + ' negli ultimi 7 giorni · ' + r.err + ' da rifare' + (r.rit ? ' · ' + r.rit + ' step in ritardo' : '')),
+      rigaRicordo(r.m, r.ric, ymd(g)),
       argomentiMateria(r.m))));
+}
+/** 19/12 (Fase 1 punto 7): «ricordi oggi» = media delle probabilità di ricordo FSRS degli elementi della materia (Ripassi.ricordoMateria).
+ *  «~» e nessun decimale: è una stima con i pesi medi di FSRS, non ancora calibrati sull'utente. */
+function numeroRicordo(ric: { r: number } | null): HTMLElement {
+  const el = numero(ric ? '~' + Math.round(ric.r * 100) + '%' : '—', 'ricordi oggi');
+  el.title = ric ? 'Stima FSRS con i pesi medi: probabilità media di ricordare oggi ciò che hai già ripassato' : 'Nessun elemento ripassato almeno una volta';
+  return el;
+}
+/** Previsione al giorno dell'esame della materia, senza ripassi nel mezzo (rende visibile l'oblio, Kornell & Bjork 2009),
+ *  e l'azione: «N a rischio · Ripassa» porta a Studio › Ripassa. Solo esami che nominano la materia. */
+function rigaRicordo(m: string, ric: { aRischio: number } | null, g: string): HTMLElement | null {
+  if (!ric) return null;
+  const es = esamiNoti().filter(e => e.data > g && (e.materie || []).some(x => stessaMateria(x, m))).sort((a, b) => a.data < b.data ? -1 : 1)[0];
+  const pr = es ? Ripassi.ricordoMateria(m, es.data) : null;
+  if (!pr && !ric.aRischio) return null;
+  return h('div.ricordo-materia', null,
+    pr ? h('span.tenue.piccolo', null, 'All’esame del ' + es!.data.slice(8, 10) + '/' + es!.data.slice(5, 7) + ', senza ripassi: ~' + Math.round(pr.r * 100) + '%') : null,
+    ric.aRischio ? h('button.btn-testo.ricordo-rischio', { onclick: () => vaiStudio('carte') }, ric.aRischio + ' a rischio · Ripassa', icona('dx', 16)) : null);
 }
 /** 19/12 (Studio a 3 viste): gli argomenti di una materia, da tutti i corsi a schede (prima Studio › Altro › Schede, un corso alla volta).
  *  Un tocco apre l'argomento come prima; nei corsi tuoi anche «Modifica corso» e «+ Aggiungi argomento». */

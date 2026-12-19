@@ -126,6 +126,40 @@ const Ripassi = (() => {
     const m = mem(k); if (!m || !m.ultimo || m.esposto) return null;
     return recuperabilita(Math.max(0, giorni(m.ultimo, giorno)), m.s);
   }
+  /** Fase 1 punto 7 (19/12, decisione 4 dell'utente): «a rischio» = probabilità di ricordo sotto il 70%, il primo gradino di coloreRicordo. */
+  const A_RISCHIO = 0.7;
+  type ElemR = { s: number; ultimo?: string; esposto?: boolean };
+  let perMat: { v: number; m: Map<string, ElemR[]> } = { v: -1, m: new Map() };
+  /** Elementi FSRS di ogni materia, da tutte le fonti (decisione 1): sotto-step ('sub:'), flashcard ('carta:'), concetti ('con:', non i
+   *  ripieghi), pagine a memoria ('pag:'), sezioni degli appunti ('appunto:') e domande dei quiz ('statq', anche dei piani AI con
+   *  PianiAI.materiaDiSk). La materia scritta per nome («Biologia») va sul codice della card («BIO»). Rifatti solo se i dati cambiano. */
+  function elementiPerMateria(): Map<string, ElemR[]> {
+    if (perMat.v === Stato.ver) return perMat.m;
+    const m = new Map<string, ElemR[]>(), codici = codiciMaterie(), canone = new Map<string, string>();
+    const metti = (mat: string | undefined, x: ElemR) => {
+      if (!mat || !x.ultimo || !(x.s > 0)) return;
+      let c = canone.get(mat); if (c == null) { c = codici.find(k => stessaMateria(k, mat)) || mat; canone.set(mat, c); }
+      const l = m.get(c); if (l) l.push(x); else m.set(c, [x]);
+    };
+    const diSk = (sk?: string) => { if (!sk) return undefined; const t = trovaScheda(sk); return t ? materiaDi(t.k) : PianiAI.materiaDiSk(sk); };
+    for (const r of Stato.tutti<MemoriaV & { sk?: string; ripiego?: boolean }>('memoria')) {
+      if (r.deleted) continue;
+      const er = String(r.er || ''); let mat: string | undefined;
+      if (er.startsWith('sub:')) mat = materiaDi(er.slice(4));
+      else if (er.startsWith('carta:')) { const c = Stato.prendi<Carta>(er.slice(6).replace(/:r$/, '')), k = c && !c.deleted ? CodaRipasso.subCarta(c).k : undefined; mat = k && materiaDi(k); }
+      else if (er.startsWith('con:')) mat = r.ripiego ? undefined : diSk(r.sk);
+      else if (er.startsWith('pag:')) mat = diSk(er.slice(4));
+      else if (er.startsWith('appunto:')) { const a = Stato.prendi<Appunto>(er.slice(8, er.lastIndexOf(':'))); mat = a && !a.deleted && a.sub ? materiaDi(a.sub) : undefined; }
+      metti(mat, { s: r.s, ultimo: r.ultimo, esposto: !!r.esposto });
+    }
+    for (const q of Stato.tutti<StatQ>('statq')) if (!q.deleted && q.neuro && q.neuro.s && q.neuro.ultimo) metti(diSk(q.sk), { s: q.neuro.s, ultimo: q.neuro.ultimo });
+    perMat = { v: Stato.ver, m }; return m;
+  }
+  /** «Ricordi oggi» di una materia (o, con un giorno futuro, la previsione senza ripassi): media delle R, ogni elemento pesa 1 (decisione 2). */
+  function ricordoMateria(mat: string, giorno = ymd(new Date())): { r: number; n: number; aRischio: number } | null {
+    return Fsrs.ricordoMedio(elementiPerMateria().get(mat) || [], giorno, A_RISCHIO);
+  }
+  const materieConRicordo = (): string[] => [...elementiPerMateria().keys()];
   /** Scheda da proporre per il ripasso: una prioritaria non usata negli ultimi ripassi, la più debole (punteggio più basso). */
   function schedaDaProporre(k: string): SchedaS | null {
     const t = Studio.trovaSotto(k); if (!t) return null;
@@ -150,7 +184,7 @@ const Ripassi = (() => {
     return { oggi: scadute.slice(0, posti), coda: scadute.slice(posti), fatti, minuti: Math.min(posti, scadute.length) * MIN_SCHEDA };
   }
 
-  return { W, voto, passo, recuperabilita, intervallo, ritenzione, registra, inizializza, mem, ricordo, delGiorno, quanteAlGiorno, schedaDaProporre, dataApprendimento, MIN_SCHEDA };
+  return { W, voto, passo, recuperabilita, intervallo, ritenzione, registra, inizializza, mem, ricordo, ricordoMateria, materieConRicordo, A_RISCHIO, delGiorno, quanteAlGiorno, schedaDaProporre, dataApprendimento, MIN_SCHEDA };
 })();
 
 /** Trova una scheda dei pacchetti dal suo id (per aprirla dai ripassi). */
@@ -165,10 +199,11 @@ function trovaScheda(id: string): { pk: PkStep; m: string; micro: string; s: Sch
   return indiceSchede.m.get(id) || null;
 }
 
-/** Colore della probabilità di ricordare (scala unica del piano: corallo → ambra → verde → teal). */
-function coloreRicordo(r: number): string { return r < 0.7 ? '#e8590c' : r < 0.85 ? '#f59f00' : r < 0.95 ? '#2f9e44' : '#0b7285'; }
+/** Colore della probabilità di ricordare, dai token semantici (19/12, unslop): rosso = a rischio (< 70%), arancio, verde, blu. */
+function coloreRicordo(r: number): string { return r < Ripassi.A_RISCHIO ? 'var(--sem-rosso)' : r < 0.85 ? 'var(--sem-arancio)' : r < 0.95 ? 'var(--sem-verde)' : 'var(--sem-blu)'; }
+/** Chip del ricordo di un argomento: a parole, non con un'emoji; sotto il 70% dice anche «a rischio» (l'urgenza non solo col colore). */
 function chipRicordo(k: string): HTMLElement | null {
   const r = Ripassi.ricordo(k); if (r == null) return null;
-  return h('span.chip-ricordo', { style: { color: coloreRicordo(r), borderColor: coloreRicordo(r) }, title: 'Probabilità di ricordare questo sotto-step oggi' }, '🧠 ' + Math.round(r * 100) + '%');
+  return h('span.chip-ricordo', { style: { color: coloreRicordo(r), borderColor: coloreRicordo(r) }, title: 'Probabilità di ricordare questo argomento oggi (stima FSRS)' }, 'ricordo ' + Math.round(r * 100) + '%' + (r < Ripassi.A_RISCHIO ? ', a rischio' : ''));
 }
 

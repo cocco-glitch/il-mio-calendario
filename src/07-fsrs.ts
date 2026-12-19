@@ -39,5 +39,14 @@ const Fsrs = (() => {
    *  difficoltà neutra. Non è un voto: il primo punteggio vero riparte da passo(null, g, 0). */
   function esposizione(): { d: number; s: number } { return { d: d0(3), s: 1 }; }
 
-  return { W, F, recuperabilita, intervallo, passo, daSm2, esposizione, d0 };
+  /** Fase 1 punto 7 (19/12): ricordo medio di un gruppo di elementi in un giorno, ogni elemento pesa 1 (come «Estimated total
+   *  knowledge» di Anki). Contano solo gli elementi verificati almeno una volta (con `ultimo`, non solo esposti); null se nessuno.
+   *  `aRischio`: quanti hanno R sotto la soglia. Con un giorno futuro è la previsione «senza ripassi» (nessun ripasso nel mezzo). */
+  function ricordoMedio(el: { s: number; ultimo?: string; esposto?: boolean }[], giorno: string, soglia = 0.7): { r: number; n: number; aRischio: number } | null {
+    const gg = (a: string) => Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10)) / 864e5;
+    const rs = el.filter(x => x.ultimo && !x.esposto && x.s > 0).map(x => recuperabilita(Math.max(0, gg(giorno) - gg(x.ultimo!)), x.s));
+    return rs.length ? { r: rs.reduce((a, b) => a + b, 0) / rs.length, n: rs.length, aRischio: rs.filter(r => r < soglia).length } : null;
+  }
+
+  return { W, F, recuperabilita, intervallo, passo, daSm2, esposizione, d0, ricordoMedio };
 })();
