@@ -670,11 +670,15 @@ function vistaStudio(): HTMLElement {
   }
   // v0.56.2 (U8): senza pacchetto-piano la vista Piano resta raggiungibile, con i due pulsanti del generatore
   const vuota = pagina(vuoto('Nessun piano di studio ancora. Generane uno dalle tue schede o crea un piano intelligente su misura.'), bottoniGeneratore(),
-    // v0.58.6 (U3) → 19/12: l'avviso sui dati locali stava nella vista Schede, ora nello stato vuoto del Piano (dove arriva chi apre Studio senza dati)
-    Drive.collegato || IN_ARTEFATTO ? null : h('div.primi-passi', null, h('div.tenue.piccolo', null, 'Senza accesso i dati restano solo su questo dispositivo. Collega Drive per il backup.'),
-      h('div.bottoni', null, h('button.btn.neutro', { onclick: () => Drive.login() }, 'Collega Google Drive'))));
+    avvisoDatiLocali());
   vuota.classList.add('piano-vuoto');
   return vuota;
+}
+/** v0.58.6 (U3) → 19/12: l'avviso sui dati locali stava nella vista Schede (primiPassi), ora nello stato vuoto del Piano,
+ *  dove arriva chi apre Studio senza dati. Nell'artefatto non c'è: Drive passa dal connettore. */
+function avvisoDatiLocali(): HTMLElement | null {
+  return Drive.collegato || IN_ARTEFATTO ? null : h('div.primi-passi', null, h('div.tenue.piccolo', null, 'Senza accesso i dati restano solo su questo dispositivo. Collega Drive per il backup.'),
+    h('div.bottoni', null, h('button.btn.neutro', { onclick: () => Drive.login() }, 'Collega Google Drive')));
 }
 /** Redesign 15/12: «pag. 21 / 19 / 24» con la legenda in fondo → «24 pagine» (unione, senza doppioni); la divisione prioritarie/raffinamento resta nel dettaglio dell'argomento. */
 const pagine = (n: { pagT: Set<string> }) => n.pagT.size + (n.pagT.size === 1 ? ' pagina' : ' pagine');
