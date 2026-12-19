@@ -165,8 +165,14 @@ function staScrivendo(): boolean {
   // campo vuoto = niente da perdere (dopo Invio invioSalva lo svuota): il ridisegno resta immediato e la voce nuova compare subito
   return campo && (a as HTMLInputElement).value !== '' && !!a!.closest('main') && Date.now() - ultimoTasto < PAUSA_SCRITTURA;
 }
+/** Audit 17/12 n. 8 (19/12): ogni risposta di un quiz passa da Stato.atomico e ridisegnava tutta la schermata nascosta sotto il visore
+ *  (10 risposte = 10 ridisegni di Studio, 744 ms a CPU 4x). Con un visore aperto la schermata si segna «da ridisegnare» e si ridisegna
+ *  una volta, alla chiusura dell'ultimo visore; se chi chiude ridisegna già da sé (alChiudi), disegna() toglie il segno e basta quello. */
+let daRidisegnare = false;
+const visoreAperto = () => !!document.querySelector('dialog.visore');
 function disegnaDaDati(): void {
   clearTimeout(ridisegnoRinviato);
+  if (visoreAperto()) { daRidisegnare = true; return; }
   if (staScrivendo()) { ridisegnoRinviato = window.setTimeout(disegnaDaDati, PAUSA_SCRITTURA - (Date.now() - ultimoTasto) + 20); return; }
   disegna();
 }
@@ -186,6 +192,7 @@ function traguardoPiani(): void {
 }
 function disegna(): void {
   const app = document.getElementById('app')!;
+  daRidisegnare = false;
   try { traguardoPiani(); } catch (_) { /* dati in caricamento: al prossimo disegno */ }
   const fuoco = ricordaFuoco(app);
   const aperti = new Set(Array.from(app.querySelectorAll<HTMLDetailsElement>('main details[open]')).map(chiaveDettagli).filter(Boolean));
@@ -421,6 +428,7 @@ async function avvia(): Promise<void> {
   if (v && v !== 'oggi') { UI.scheda = 'cal'; UI.vista = v; }
   document.addEventListener('input', e => { if ((e.target as Element).closest?.('main')) ultimoTasto = Date.now(); }, true);   // U-020
   Stato.ascolta(disegnaDaDati);
+  document.addEventListener('imc-modale-chiuso', () => { if (daRidisegnare) queueMicrotask(() => { if (daRidisegnare && !visoreAperto()) disegnaDaDati(); }); });   // audit n. 8
   Ripassi.inizializza();
   Stato.pulisci(); // v0.17: lapidi vecchie del registro notifiche
   Stato.ascolta(() => { Ripassi.inizializza(); }); // v0.7: memoria per le schede fatte (anche da altri dispositivi)
