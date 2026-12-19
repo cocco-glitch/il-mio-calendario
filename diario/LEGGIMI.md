@@ -7,24 +7,15 @@ Richiesta dell'utente del 19/12/2026 alle 23:07: «trova un modo di tenere gli a
 - Qui ogni sessione scrive **solo il proprio file**, quindi due sessioni non toccano mai lo stesso file. Lo script rifà fetch e reset prima di ogni riga e riprova il push fino a 6 volte.
 - Il ramo è su GitHub: sopravvive ai compattamenti e ai container che si spengono. Tutte le sessioni A–D hanno il repo, e l'utente lo legge dal telefono.
 
-## Regole (di notte valgono per A, B, C, D, Codex, Gemini)
-1. **Una riga per ogni evento, subito**, prima di rispondere o di passare oltre: `bash diario/diario.sh A commit "B2: abc1234 su claude/fervent-rubin-eg8l0r, test X 12/12"`.
-2. I tipi sono: `fatto`, `commit` (hash + ramo), `verifica` (comando + esito con numeri), `decisione` (cosa hai scelto al posto dell'utente e perché), `bloccato`, `domanda` (per l'utente al mattino), `stato`.
-3. **Dopo un compattamento, o all'avvio, si legge per prima cosa** `bash diario/diario.sh leggi`. Il diario vale più del riassunto della conversazione.
-4. **Di notte non si scrive su Drive**: né handoff né bacheca RUOLI. Le assegnazioni di B passano da `send_message` e finiscono anche nel diario di B.
+## Regole (di notte; aggiornate alle 23:20Z dopo due permessi chiesti all'utente)
+0. **Nessuna richiesta di permesso all'utente di notte.** Le due delle 23:10 e 23:12 erano rinomine su Google Drive (A e D). Il connettore Drive chiede l'ok per **ogni** modifica (regola del server, in qualunque modalità). Quindi di notte **nessuno strumento Drive**. Se un'azione chiederebbe un permesso, non si fa: si manda `bloccato` a B.
+1. **Scrive solo B.** A, C, D, Codex e Gemini mandano a B con `send_message` righe nella forma `DIARIO <ruolo> <tipo>: testo` (più righe per messaggio vanno bene). B le trascrive subito nel file di quel ruolo (`diario/<notte>/<ruolo>.md`). Gli altri non spingono su questo ramo.
+2. Tipi: `fatto`, `commit` (hash + ramo), `verifica` (comando + esito con numeri), `decisione` (cosa hai scelto al posto dell'utente e perché), `bloccato`, `domanda` (per l'utente al mattino), `stato`. Per lo scout: `bloccato` / `rallenta` / `fastidio`.
+3. **Dopo un compattamento, o all'avvio, si rilegge per prima cosa il diario**, in sola lettura: `git fetch origin +refs/heads/claude/diario-notte:refs/remotes/origin/claude/diario-notte && git show origin/claude/diario-notte:diario/<notte>/<ruolo>.md`. B usa `bash diario/diario.sh leggi`. Il diario vale più del riassunto della conversazione.
+4. Le assegnazioni di B passano da `send_message` e finiscono anche nel diario di B.
 5. Il ramo **non si unisce mai a main**. Contiene solo `diario/`.
 
 ## La mattina
 1. B fa `bash diario/diario.sh leggi` e prepara `diario/AAAA-MM-GG/RIEPILOGO.md` con: fatto, commit, verifiche, decisioni da confermare, domande, bloccati, merge in attesa di ok.
 2. L'utente lo rivede (su GitHub: ramo `claude/diario-notte`, cartella `diario/`) e approva, corregge o boccia una voce alla volta.
 3. Solo le voci approvate vanno da B nell'handoff e nella bacheca su Drive. Il diario resta come storico.
-
-## Uso da un'altra sessione
-```
-cd /home/user/il-mio-calendario
-git fetch origin +refs/heads/claude/diario-notte:refs/remotes/origin/claude/diario-notte
-git show origin/claude/diario-notte:diario/diario.sh > /tmp/diario.sh
-bash /tmp/diario.sh C stato "letto il diario, riprendo dalla voce avvisi"
-bash /tmp/diario.sh leggi
-```
-Se il clone non sta in `/home/user/il-mio-calendario`: `REPO=/percorso bash /tmp/diario.sh …`.
