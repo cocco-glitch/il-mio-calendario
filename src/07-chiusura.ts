@@ -35,7 +35,7 @@ function rigaRituali(): HTMLElement | null {
   const g = Giornata.rec(), o = new Date().getHours();
   // 19/12 (unslop, testi): una riga sola, il tasto dice cosa e quanto; il resto lo spiega il foglio che apre
   const riga = (testo: string, ic: string, aria: string, f: () => void) => h('div.rituale', null,
-    h('button.btn-testo', { type: 'button', 'aria-label': aria, onclick: f }, icona(ic, 18), ' ' + testo, h('span.tenue', null, ' · 2 min')));
+    h('button.btn-testo', { type: 'button', 'aria-label': aria, onclick: f }, icona(ic, 18), ' ' + testo));   // «2 minuti» nell'etichetta e nel foglio (19/12: la riga sta nel titolo di «Adesso»)
   if (o >= 5 && o < 12 && !g.mattino) return riga('Inizia la giornata', 'tazza', 'Inizia la giornata: sonno, energia, quando e dove studi (2 minuti)', () => conRituali(R => R.apriMattino()));
   // dalle 19, finché non la chiudi, «Chiudi la giornata» sta qui (prima un riquadro a parte, nascosto di serie)
   if (Giornata.oraDiChiudere()) return riga('Chiudi la giornata', 'luna', 'Chiudi la giornata: cosa hai fatto, cosa slitta, come stai (2 minuti)', apriChiusura);
