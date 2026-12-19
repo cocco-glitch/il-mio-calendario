@@ -28,3 +28,4 @@
 - 23:18Z **decisione** · SCOUT 3 di D: B4 sale di priorità (il pulsante di B3 «Quiz su un capitolo del libro» finisce nel ciclo di B4). Resta il primo lavoro di A subito dopo il merge di B2+R1 (§2.3: niente voce nuova con un ramo non unito). Niente toppa temporanea di C: C resta sulla voce avvisi, A fa la correzione vera (ripiego in 07-quizpiano.ts:27 per «Capitolo/Chapter N» + mappa salvata, anche R3)
 - 23:18Z **domanda** · mattina: dopo il merge di B2+R1, A parte subito su B4 (+R3)? In alternativa, toppa minima di C (il pulsante apre «Scelgo io le pagine») finché B4 non è su main
 - 23:18Z **fatto** · A: 11 righe spinte da sé in A.md tra 23:13 e 23:15Z (prima della regola «scrive solo B»): tenute, non doppiano le righe di B
+- 23:28Z **stato** · 23:28Z controllo di riserva programmato (trig_015sasgUvYuYbbr9AXp9p9s8) scattato: superato, B1 e B3 su main da cd488db. Nessuna azione. In attesa di C (avvisi)
