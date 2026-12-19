@@ -21,3 +21,4 @@
 - 23:15Z **bloccato** · due permessi chiesti all'utente mentre dormiva: 23:10:51Z A rinomina RUOLI 1UuG5jv2 in «vecchio 19-12 w», 23:12:57Z D rinomina 1Rubp3W2 in «vecchio 19-12 x» (Google Drive update_file, regola mcpServerPolicy: chiede sempre). Fatti prima che leggessero la regola del diario
 - 23:15Z **decisione** · regola cambiata 23:20Z: di notte nessuno strumento Drive; scrive nel diario solo B, A/C/D mandano «DIARIO <ruolo> <tipo>: …» via send_message (non chiede permessi); LEGGIMI.md aggiornato. Mandata ad A, C, D con priorità now
 - 23:15Z **verifica** · sessione B: nessuna richiesta di permesso (can_use_tool) negli eventi recenti; i push sul diario non chiedono niente
+- 23:15Z **domanda** · mattina: su Drive la bacheca RUOLI ha copie nuove di A (23:11) e di D (~23:13, rinomina in «vecchio 19-12 x»): da riallineare con il diario dopo la revisione
