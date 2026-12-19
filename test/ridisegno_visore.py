@@ -33,7 +33,7 @@ with sync_playwright() as p:
     ctx.route('https://**/*', lambda r: r.abort())
     pg = ctx.new_page(); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
-    pg.goto(url); pg.wait_for_selector('.tabbar'); pg.wait_for_function('typeof Stato !== "undefined" && Stato.ver > 0')
+    pg.goto(url); pg.wait_for_selector('.tabbar'); pg.wait_for_function('() => (typeof Stato !== "undefined" && Stato.ver > 0)')
     pg.evaluate("() => { document.querySelectorAll('.foglio-sfondo, dialog').forEach(x => x.remove()); vai('task'); }")
     pg.evaluate(SPIA)
 

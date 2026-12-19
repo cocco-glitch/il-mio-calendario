@@ -49,7 +49,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.clock.install(time=OGGI + 'T09:00:00+01:00')
     pg.goto(URL); pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("Studio.pkStep().some(p => p.id === 'step-3') && Studio.pkPiani().some(p => p.id === 'piano')", timeout=10000)
+    pg.wait_for_function("() => (Studio.pkStep().some(p => p.id === 'step-3') && Studio.pkPiani().some(p => p.id === 'piano'))", timeout=10000)
     pg.evaluate(STUB, [FILES, NOMI])
     prima = pg.evaluate(CONTA, 'B3.3')
     ok(prima['corsi'] == [] and prima['voci'] == ['piano@2026-11-18'], 'prima: B3.3 previsto nel piano il 18/11, nessun corso lo contiene: %s' % prima)
@@ -138,7 +138,7 @@ with sync_playwright() as p:
     pg.add_init_script("""new MutationObserver((l, o) => { if (!document.querySelector('.tabbar')) return; o.disconnect();
       window.__primoDisegno = { inn: !!Stato.prendi('inn-B6.1'), pk: !!Stato.prendi('pk-drv-b-6.1'), bq: (Stato.prendi('bq-B-6.1.1-1') || {}).pk || '', fogli: document.querySelectorAll('.foglio-sfondo').length }; })
       .observe(document, { childList: true, subtree: true })""")
-    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function('!!window.__primoDisegno', timeout=5000)
+    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function('() => (!!window.__primoDisegno)', timeout=5000)
     pd = pg.evaluate('window.__primoDisegno')
     ok(pd == {'inn': True, 'pk': False, 'bq': 'inn-B6.1', 'fogli': 0}, 'avvio: al primo disegno pk-drv-b-6.1 è già innesto (Banca passata), senza aprire fogli: %s' % pd)
     ok(pg.evaluate("Studio.trovaSotto('B6.1').pk.id") == 'drv-ud-6', 'avvio: B6.1 nel corso «Step 6 (UD6) · importati»')
@@ -158,7 +158,7 @@ with sync_playwright() as p:
     pg2 = ctx2.new_page(); pg2.on('pageerror', lambda e: err.append('collegato pageerror: ' + str(e)))
     pg2.goto(URL); pg2.wait_for_selector('.tabbar')
     pg2.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))")
-    pg2.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000); pg2.wait_for_timeout(3500); pg2.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000)   # anche il sync a 3 s delle materie di base
+    pg2.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=10000); pg2.wait_for_timeout(3500); pg2.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=10000)   # anche il sync a 3 s delle materie di base
     pg2.evaluate("""async () => {
       const em = Drive.stato.email, T = Date.now() - 1000, prima = Date.now() - 60000;
       const pk = (u, s) => ({ id: 'pk-drv-b-' + s, type: 'pacchetto', updatedAt: prima, acc: em, contenuto: { tipo: 'step', id: 'drv-b-' + s, step: u, titolo: 'B ' + s, aggiornato: '', proprio: true, descrizione: 'Importato da Drive · UD' + u, risorse: { libri: {}, quiz: {} },
@@ -175,20 +175,20 @@ with sync_playwright() as p:
     ctx2.add_init_script("""new MutationObserver((l, o) => { if (!document.querySelector('.tabbar')) return; o.disconnect();
       window.__primoDisegno = { collegato: Drive.collegato, inn6: !!Stato.prendi('inn-B6.1'), inn7: !!Stato.prendi('inn-B7.1'), pk6: !!Stato.prendi('pk-drv-b-6.1'), pk7: !!Stato.prendi('pk-drv-b-7.1') }; })
       .observe(document, { childList: true, subtree: true })""")
-    pg2.reload(); pg2.wait_for_selector('.tabbar'); pg2.wait_for_function('!!window.__primoDisegno', timeout=5000)
+    pg2.reload(); pg2.wait_for_selector('.tabbar'); pg2.wait_for_function('() => (!!window.__primoDisegno)', timeout=5000)
     pd = pg2.evaluate('window.__primoDisegno')
     ok(pd == {'collegato': True, 'inn6': False, 'inn7': False, 'pk6': True, 'pk7': True}, 'collegato: al primo disegno nessuna migrazione (aspetta il sync): %s' % pd)
     pg2.wait_for_timeout(1000)
     st = pg2.evaluate("[Drive.stato.sync, !!Stato.prendi('inn-B6.1'), !!Stato.prendi('inn-B7.1')]")
     ok(st == ['attesa', False, False], 'collegato: sync non riuscito (niente token) → ancora nessun innesto creato in locale: %s' % st)
     pg2.evaluate("window.__noTok = false; Drive.sincronizza(false)")
-    pg2.wait_for_function("Drive.stato.sync !== 'incorso' && !!Stato.prendi('inn-B6.1')", timeout=10000)
+    pg2.wait_for_function("() => (Drive.stato.sync !== 'incorso' && !!Stato.prendi('inn-B6.1'))", timeout=10000)
     ok(pg2.evaluate("!Stato.prendi('pk-drv-b-6.1') && Stato.prendi('bq-B-6.1.1-1').pk === 'inn-B6.1' && Studio.trovaSotto('B6.1').pk.id === 'drv-ud-6'"), 'collegato: dopo il sync riuscito B6.1 (assente su Drive) diventa innesto, Banca passata')
     i7 = pg2.evaluate("(x => x && { ripassi: x.ripassi, data: x.data })(Stato.prendi('inn-B7.1'))")
     ok(i7 == {'ripassi': [{'giorni': 3, 'etichetta': 'A'}], 'data': '2026-12-01'}, 'collegato: B7.1 resta l\'innesto di A (ripasso e data intatti), non una copia vuota: %s' % i7)
     ok(pg2.evaluate("!Stato.prendi('pk-drv-b-7.1') && Stato.prendi('bq-B-7.1.1-1').pk === 'inn-B7.1'"), 'collegato: lapide del vecchio pacchetto B7.1 rispettata')
     ok(not any('pacchetti da Drive' in (v.get('m') or '') for v in pg2.evaluate('Registro.errori()')), 'collegato: nessun avviso di migrazione rimandata nel registro')
-    pg2.wait_for_timeout(3500); pg2.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000)   # il sync a 3 s porta su Drive l'innesto nuovo
+    pg2.wait_for_timeout(3500); pg2.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=10000)   # il sync a 3 s porta su Drive l'innesto nuovo
     remoto = pg2.evaluate("""() => { const j = JSON.parse(Object.values(window.__drive.files).find(x => x.name === 'dati.json').body), r = id => j.records.find(x => x.id === id) || {};
       return { inn6: !!r('inn-B6.1').sub && !r('inn-B6.1').deleted, pk6: !!r('pk-drv-b-6.1').deleted, rip7: r('inn-B7.1').ripassi }; }""")
     ok(remoto == {'inn6': True, 'pk6': True, 'rip7': [{'giorni': 3, 'etichetta': 'A'}]}, 'collegato: su Drive l\'innesto B6.1 nuovo, la lapide del vecchio pacchetto e B7.1 di A intatto: %s' % remoto)

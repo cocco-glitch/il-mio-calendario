@@ -12,7 +12,7 @@ Chromium 360 px su dist-artefatto/, `sample` finto del visore. Nessun servizio v
 """
 import json, os, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, MASCOTTE_SPENTA
+from comune import servi, MASCOTTE_SPENTA, attesa
 
 RAD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
@@ -97,8 +97,7 @@ with sync_playwright() as pw:
     pg.evaluate("() => { window.__anim = []; document.addEventListener('animationstart', e => window.__anim.push(e.animationName), true); }")
     q0.locator('.qz-opz-b', has_text='La distribuzione della popolazione').click()
     ok(q0.locator('.qz-opz-b.ko').count() == 1 and q0.locator('.qz-opz-b.ok', has_text='tutti i campioni possibili').count() == 1, 'sbagliata: la scelta in rosso, la giusta evidenziata')
-    pg.wait_for_function("() => window.__anim.includes('scossa') && window.__anim.includes('evidenzia')", timeout=3000)
-    ok(True, 'sbagliata: scossa sulla scelta ed evidenziatore sulla giusta')
+    ok(attesa(lambda: pg.wait_for_function("() => window.__anim.includes('scossa') && window.__anim.includes('evidenzia')", timeout=3000)), 'sbagliata: scossa sulla scelta ed evidenziatore sulla giusta')
     ok(q0.locator('.qz-verdetto').inner_text().startswith('Sbagliata'), 'sbagliata detta a parole (%s)' % q0.locator('.qz-verdetto').inner_text())
     ok(q0.locator('.qz-box button.linguetta', has_text='p. 1').count() == 1, 'soluzione con la linguetta «p. 1» che apre il libro')
     ok(q0.locator('.qz-opz-b:not([disabled])').count() == 0, 'risposta data: opzioni ferme')
@@ -146,8 +145,7 @@ with sync_playwright() as pw:
     sk, r = pg.evaluate("window.__cat[0]")
     ok(sk == 'lz-sk-1' and r.get('verifica') is True and r['totale'] == 4 and r['giuste'] == 3 and r['pct'] == 75, 'Fine: Cattura.salva sulla scheda, verifica 3/4 (%s %s/%s)' % (sk, r.get('giuste'), r.get('totale')))
     ok({e['concetto'] for e in r['dettagli']} == {'Sampling distribution', 'Central limit theorem standard error'} and 'Sampling distribution' in r['focus'], 'Fine: ogni esito col suo concetto (focus = concetti della lezione)')
-    pg.wait_for_function("() => Stato.tutti('memoria').filter(m => m.sk === 'lz-sk-1' && /^con:/.test(m.er || '')).length === 2", timeout=8000)
-    ok(True, 'padronanza: 2 concetti aggiornati sulla scheda')
+    ok(attesa(lambda: pg.wait_for_function("() => Stato.tutti('memoria').filter(m => m.sk === 'lz-sk-1' && /^con:/.test(m.er || '')).length === 2", timeout=8000)), 'padronanza: 2 concetti aggiornati sulla scheda')
     nota = pg.evaluate("(Studio.prog('lz-sk-1') || {}).nota || ''")
     ok('Lezione ' in nota and 'Verifica concetti' not in nota and '3/4' in nota, 'nota della scheda: «Lezione gg/mm: 3/4», non «Verifica concetti» (%r)' % nota)
     ok(pg.evaluate("(id) => Lezione.prendi(id).schermate.every(s => s.domande.every(d => (d.inviati || 0) === (d.esiti || []).length))", idl), 'esiti segnati come inviati')

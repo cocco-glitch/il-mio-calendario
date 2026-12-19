@@ -4,7 +4,7 @@
 3) nessuna richiesta verso cdnjs."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa, attendi_async
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -45,10 +45,10 @@ with sync_playwright() as p:
     # l'app registra il service worker solo in https (sito vero): qui lo registro come test/v050_aggiorna.py
     pg.evaluate("""async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
       for (let i = 0; i < 50 && !navigator.serviceWorker.controller; i++) await new Promise(r => setTimeout(r, 100)); return 0; }""")
-    pg.wait_for_function("""(async () => { const c = await caches.open('imc-lib'); const k = await c.keys(); return k.filter(x => /lib\\/pdfjs-3\\.11\\.174\\/pdf(\\.worker)?\\.min\\.js$/.test(x.url)).length === 2; })()""", timeout=20000)
-    ok(True, 'service worker: pdf.min.js e pdf.worker.min.js nella cache «imc-lib»')
+    # 19/12 (audit n. 13): prima wait_for_function di una promessa, che passa subito: ora attendi_async aspetta davvero
+    ok(attesa(attendi_async, pg, """async () => { const c = await caches.open('imc-lib'); const k = await c.keys(); return k.filter(x => /lib\\/pdfjs-3\\.11\\.174\\/pdf(\\.worker)?\\.min\\.js$/.test(x.url)).length === 2; }""", timeout=20000), 'service worker: pdf.min.js e pdf.worker.min.js nella cache «imc-lib»')
     # offline: nuova pagina controllata dal service worker, pdf.js dalla cache
-    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!navigator.serviceWorker.controller", timeout=15000)
+    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!navigator.serviceWorker.controller)", timeout=15000)
     ctx.set_offline(True)
     pg.reload(); pg.wait_for_selector('.tabbar', timeout=20000)
     try:

@@ -5,7 +5,7 @@ Allineamento 06/12 sera: 7 quiz creato (I miei quiz), anche dal ⋯ visibile del
 Per ogni menu: voci attese, al massimo 6, quelle pericolose in fondo e in rosso, il tocco normale invariato, l'effetto delle scorciatoie.
 Uso: PYTHONPATH=test python3 test/tasti_lunghi.py   (stampa «TUTTO OK» se verde)"""
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete
+from comune import servi, chiudi_rete, attesa
 
 srv, BASE = servi()
 FAIL = []
@@ -65,8 +65,7 @@ with sync_playwright() as p:
     testi = pg.locator('dialog.dialogo-sfondo[open] button').all_inner_texts()
     ok('Solo questo evento' in testi and 'Tutta la serie' in testi, '1 evento: «Elimina…» su una serie chiede conferma, solo questo o tutta la serie (%s)' % testi)
     pg.locator('dialog.dialogo-sfondo[open] button', has_text='Solo questo evento').click()
-    pg.wait_for_function("() => (Stato.prendi('ev-serie').exdate || []).length === 1")
-    ok(True, '1 evento: «Solo questo evento» aggiunge l\'eccezione alla serie')
+    ok(attesa(lambda: pg.wait_for_function("() => (Stato.prendi('ev-serie').exdate || []).length === 1")), '1 evento: «Solo questo evento» aggiunge l\'eccezione alla serie')
     pg.locator('.agenda button.voce-lista', has_text='Ricevimento').first.click(); pg.wait_for_selector('dialog.foglio[open], .foglio')
     ok(pg.locator('.foglio button', has_text='Elimina').count() >= 1, '1 evento: il tocco normale apre ancora l\'editor')
     chiudi_tutto(pg)
@@ -114,8 +113,7 @@ with sync_playwright() as p:
     # 17/12: «Prepara per Claude» (PWA, libro con PDF di Drive), sopra «Nel cestino…»: 6 voci, il massimo della regola
     ok([x[0] for x in v] == ['Leggi', 'Indice', 'Seleziona', 'Aggiungi ai preferiti', 'Prepara per Claude', 'Nel cestino…'], '3 libro: Leggi · Indice · Seleziona (09/12, U-178) · Preferiti · Prepara per Claude (17/12) · Nel cestino… (%s)' % v); regole(v, '3 libro')
     scegli(pg, 'Aggiungi ai preferiti')
-    pg.wait_for_function("() => Stato.prendi('bk-1').preferito === true")
-    ok(True, '3 libro: «Aggiungi ai preferiti» lo segna')
+    ok(attesa(lambda: pg.wait_for_function("() => Stato.prendi('bk-1').preferito === true")), '3 libro: «Aggiungi ai preferiti» lo segna')
     menu(pg, pg.locator('.bib-apri', has_text='Campbell').first); scegli(pg, 'Indice')
     pg.wait_for_selector('.bib-dettaglio [role=tab][aria-selected=true]')
     ok(pg.locator('.bib-dettaglio [role=tab][aria-selected=true]').inner_text().strip() == 'Indice', '3 libro: «Indice» apre il libro sulla sezione Indice')

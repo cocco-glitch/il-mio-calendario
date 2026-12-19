@@ -11,7 +11,7 @@ Controlli (360 px, owner, 0 token, nessuna rete):
 6. nessuno scorrimento orizzontale del foglio a 360 px."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, scegli_materia
+from comune import servi, ruolo_url, scegli_materia, attesa
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, BASE = servi(root)
@@ -68,8 +68,7 @@ with sync_playwright() as p:
     # eventi e piani classici di prova del ruolo owner occupano ore (U-019, minutiAltriPiani: ~135 min/giorno da 3 giorni dopo
     # l'apertura) e cambiano con la data: tolti e messi in pausa, così i conti del test non dipendono dal giorno in cui gira
     # i piani arrivano coi pacchetti, dopo l'apertura: si aspettano (fino a 10 s) e si rimettono in pausa a ogni apertura del modulo
-    try: pg.wait_for_function("() => Studio.pkPiani().length > 0", timeout=10000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("() => Studio.pkPiani().length > 0", timeout=10000))
     pg.evaluate("() => Stato.tutti('evento').forEach(e => { e.deleted = true; Stato.salva(e); })")
 
     # 1. 18 capitoli, 19:00–23:30, 4 h: tagliato alle 21:30 è critico (servono ~35 h, ce ne sono 25,5); intero sta in 40,8 h

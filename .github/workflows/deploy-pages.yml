@@ -75,6 +75,10 @@ jobs:
       - name: Cricchetti di CONSTRAINTS.md (any, righe lunghe, soppressioni)
         run: node test/cricchetti.mjs
 
+      - name: Guardie dei chunk (audit 17/12 n. 15)
+        # ogni globale di un chunk usato fuori dal suo chunk ha typeof, caricaChunk o un chiamante che lo carica; i vecchi in chunk_guardie_noti.json
+        run: node test/chunk_guardie.mjs
+
   e2e:
     name: E2E gruppo ${{ matrix.gruppo }}/6
     needs: gia

@@ -1,7 +1,7 @@
 # Blocco 4: dati del corso e banca sintetici, moduli/DOM/IndexedDB/Concetti reali, nessun provider.
 import os, re, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, azione_piano
+from comune import servi, ruolo_url, azione_piano, attesa
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist'))
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
@@ -17,7 +17,7 @@ with sync_playwright() as p:
     ctx.route(re.compile(r'https://(api\.groq\.com|generativelanguage\.googleapis\.com|api\.xkiro\.com|api\.cohere\.com|router\.requesty\.ai)/.*'), lambda r: (ai.append(r.request.url), r.abort()))
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append(str(e)))
     pg.clock.install(time='2026-11-28T12:00:00Z')
-    pg.goto(URL); pg.wait_for_function("!!trovaScheda('C-3.1.1-1') && Studio.pkPiani().length >= 2")
+    pg.goto(URL); pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1') && Studio.pkPiani().length >= 2)")
     # Due schede, materie diverse; la seconda non ha banca. Il piano comprende anche un argomento senza schede.
     pg.evaluate("""async () => {
       await caricaMotoreStudio();
@@ -128,8 +128,7 @@ with sync_playwright() as p:
     ok('Negli ultimi 7 giorni: 1 verifica di concetto (' in pg.locator('[data-prep=settimana-oggi]').inner_text(), 'Oggi mostra il progresso settimanale senza aprire altri pannelli (totale della settimana, non una media al giorno)')
     pg.evaluate('StudiaOra.inizia(0)')
     pg.clock.fast_forward(60000)
-    pg.locator('[data-prep=tempo-oggi]').filter(has_text='4 min').wait_for()
-    ok(True, 'tempo attivo aggiornato direttamente in Oggi')
+    ok(attesa(lambda: pg.locator('[data-prep=tempo-oggi]').filter(has_text='4 min').wait_for()), 'tempo attivo aggiornato direttamente in Oggi')
     pg.evaluate('StudiaOra.pausa()')
     pg.locator('[data-prep=tempo-oggi]').filter(has_text='in pausa').wait_for()
     tempo_pausa = pg.locator('[data-prep=tempo-oggi]').inner_text()
@@ -162,7 +161,7 @@ with sync_playwright() as p:
     ok('argomenti pianificati senza schede: 1' in pg.locator('[data-prep=incompleta]').inner_text(), 'argomento pianificato senza schede dichiarato non valutabile')
     pg.keyboard.press('Escape')
     pg.evaluate("Banca.scheda=(...a)=>new Promise(r=>window.prepSblocca=()=>r(prepBanca(...a)));apriPreparazione()")
-    pg.wait_for_function("typeof window.prepSblocca==='function'")
+    pg.wait_for_function("() => (typeof window.prepSblocca==='function')")
     pg.evaluate("localStorage.setItem('imc-email','profilo-test-diverso');Stato.notifica()")
     pg.locator('.preparazione').wait_for(state='detached')
     pg.evaluate("prepSblocca();Banca.scheda=prepBanca;localStorage.removeItem('imc-email')")

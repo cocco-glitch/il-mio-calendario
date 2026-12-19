@@ -10,7 +10,7 @@ già compresi nel margine sotto la pagina). Prima 821 la mattina e 867 la sera; 
 giornata e «Domani» nelle righe dei titoli, righe dell'agenda a 4 px, margine sotto le pagine 78 px, elenco dell'agenda al più 4 righe (da 5 voci: 3 + «Altri N»)."""
 import datetime, os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -109,20 +109,19 @@ with sync_playwright() as p:
     ok(len(m['agenda']) == 3 and pg.locator('.ag-altre').inner_text().startswith('Altri 3 nel calendario'), 'agenda con 6 voci: 3 righe e «Altri 3 nel calendario», 4 righe in tutto (%s)' % m['agenda'])
     ok(m['agenda'][0] == ['scaduto', 'Mail al tutor'], 'tetto: lo scaduto resta in cima')
     ok(m['alto'] <= 719, 'tetto: con 6 voci Oggi resta ≤ 719 px (%d)' % m['alto'])
-    pg.locator('.ag-altre').click(); pg.wait_for_function("UI.scheda === 'cal'")
+    pg.locator('.ag-altre').click(); pg.wait_for_function("() => (UI.scheda === 'cal')")
     ok(pg.evaluate("UI.vista") == 'giorno' and pg.evaluate("ymd(UI.data)") == pg.evaluate("ymd(oggi())"), '«Altri N» apre il calendario su oggi')
     pg.evaluate("""() => { for (const id of ['t-o3d', 't-o3e']) Stato.salva({ ...Stato.prendi(id), fatto: true }); vai('oggi'); }""")
     pronto(pg)
     ok(pg.locator('.ag-altre').count() == 0, 'con 4 voci niente «Altri N»')
     consigliata(pg, 'mattina')
     # tessere: ripassi → Studio › Ripassa, step → Piano, esame → Preparazione
-    pg.locator('.og-tessera').nth(1).click(); pg.wait_for_function("UI.scheda === 'studio'")
+    pg.locator('.og-tessera').nth(1).click(); pg.wait_for_function("() => (UI.scheda === 'studio')")
     ok(pg.evaluate("UI.studioVista") == 'carte', 'tessera ripassi: apre la coda in Studio › Ripassa')
-    pg.evaluate("vai('oggi')"); pg.locator('.og-tessera').nth(2).click(); pg.wait_for_function("UI.scheda === 'studio'")
+    pg.evaluate("vai('oggi')"); pg.locator('.og-tessera').nth(2).click(); pg.wait_for_function("() => (UI.scheda === 'studio')")
     ok(pg.evaluate("UI.studioVista") == 'piano', 'tessera step: apre il Piano')
     pg.evaluate("vai('oggi')"); pg.locator('.og-tessera').nth(0).click()
-    pg.wait_for_selector('.foglio .preparazione', timeout=15000)
-    ok(True, 'tessera esame: apre «Preparazione»')
+    ok(attesa(lambda: pg.wait_for_selector('.foglio .preparazione', timeout=15000)), 'tessera esame: apre «Preparazione»')
     # ritardo a parole e Modalità esame negli ultimi 3 giorni
     pg.evaluate("""() => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').forEach(x => x.remove());
       window.__ir = Studio.inRitardo; Studio.inRitardo = () => [{ k: 'B3.3' }, { k: 'C2.1' }];
@@ -154,7 +153,7 @@ with sync_playwright() as p:
     ok('Chiudi la giornata' in m['adesso'], 'sera: «Chiudi la giornata» sta in «Adesso»')
     ok(m['ctrl'] <= 16 and m['alto'] <= 719, 'sera: ≤ 16 controlli e ≤ 719 px (%d, %d; prima 867)' % (m['ctrl'], m['alto']))
     consigliata(pg, 'sera')
-    pg.locator('.ag-domani').click(); pg.wait_for_function("UI.scheda === 'cal'")
+    pg.locator('.ag-domani').click(); pg.wait_for_function("() => (UI.scheda === 'cal')")
     ok(pg.evaluate("UI.vista") == 'giorno' and pg.evaluate("ymd(UI.data)") == pg.evaluate("ymd(piuGiorni(oggi(), 1))"), 'la riga di domani apre il calendario su domani')
     ok(not errors, 'sera: nessun errore di pagina (%s)' % (errors or 'nessuno'))
     ctx.close()
@@ -173,15 +172,15 @@ with sync_playwright() as p:
     pg.wait_for_function("() => !!trovaScheda('C-3.1.1-1')")
     # Posizione e ritorno: Altro › sezione e Studio › sotto-step, tasto Indietro del telefono
     pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').forEach(x => x.remove()); UI.altroSez = GRUPPI_ALTRO[0][0]; vai('altro')")
-    pg.wait_for_function("history.state && document.querySelector('.testata .indietro')")
-    pg.go_back(); pg.wait_for_function("UI.altroSez === null")
+    pg.wait_for_function("() => (history.state && document.querySelector('.testata .indietro'))")
+    pg.go_back(); pg.wait_for_function("() => (UI.altroSez === null)")
     ok(pg.evaluate("UI.scheda") == 'altro', 'Indietro del telefono: dalla sezione torna ad Altro')
     pg.evaluate("vai('studio')"); pg.wait_for_timeout(500)
     if pg.evaluate("!!document.querySelector('.voce-lista.sotto, .voce-corpo')"):
         pg.evaluate("document.querySelectorAll('.aiuto').forEach(x => x.remove()); document.querySelector('.voce-lista.sotto, .voce-corpo').click()")
-        pg.wait_for_function("UI.studioSub && document.querySelector('.testata .indietro')")
+        pg.wait_for_function("() => (UI.studioSub && document.querySelector('.testata .indietro'))")
         ok(pg.locator('main .btn-testo.indietro').count() == 0, 'sotto-step: il ritorno sale nella testata')
-        pg.go_back(); pg.wait_for_function("UI.studioSub === null")
+        pg.go_back(); pg.wait_for_function("() => (UI.studioSub === null)")
         ok(pg.evaluate("UI.scheda") == 'studio', 'Indietro del telefono: dal sotto-step torna a Studio')
     # R13 A, allineamento 2 (14/12): righello del piano sotto le tessere (celle step ≤ 7, tacche dei giorni, segno di oggi)
     pg.evaluate("""() => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').forEach(x => x.remove());

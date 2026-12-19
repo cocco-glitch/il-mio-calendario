@@ -33,7 +33,7 @@ with sync_playwright() as p:
     ctx = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='it-IT', timezone_id='Europe/Rome')
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.clock.install(time='2026-11-11T09:00:00+01:00')
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("Studio.pkStep().length >= 3")
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (Studio.pkStep().length >= 3)")
 
     # 1) Motore: sequenze di voti confrontate con il riferimento
     for seq in [[(3, 0), (3, 3), (3, 8)], [(4, 0), (1, 16), (3, 2)], [(2, 0), (2, 1), (4, 4), (3, 12)], [(1, 0), (3, 1), (3, 0)]]:

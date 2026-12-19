@@ -1,7 +1,7 @@
 # Test v0.64.5 T13: onboarding ospite in 3 domande, atomico, riapribile e senza Drive.
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
@@ -57,8 +57,7 @@ with sync_playwright() as p:
     av = pg.evaluate("__avvisi")
     ok(any('Passo 1' in a and 'Biblioteca' in a for a in av), 'l’avviso indica il passo 1 della guida (%s)' % av)
     pg.locator('.avviso button, [role=status] button', has_text='Apri la Biblioteca').first.click()
-    pg.wait_for_function("() => UI.scheda === 'biblioteca'")
-    ok(True, '«Apri la Biblioteca» porta al passo 1')
+    ok(attesa(lambda: pg.wait_for_function("() => UI.scheda === 'biblioteca'")), '«Apri la Biblioteca» porta al passo 1')
 
     # Altro → Studio consente la riapertura all'ospite; il proprietario non vede il comando.
     pg.evaluate("UI.scheda='altro'; UI.altroSez='studio'; disegna()")

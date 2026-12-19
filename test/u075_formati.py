@@ -9,7 +9,7 @@ Esempi di due materie (biologia, storia) e due lingue (it, en): le regole sono d
 Servizi simulati: nessuna chiave AI, rete esterna chiusa, nessun account Google, download e scelta file di Playwright. 360 px."""
 import json, os, sys, tempfile
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, attendi_async
+from comune import servi, chiudi_rete, attendi_async, attesa
 
 srv, BASE = servi()
 err = []
@@ -107,20 +107,17 @@ with sync_playwright() as p:
     ok(visto and 'sconosciuto' not in riga, 'I4: «Quiz già pronti» riconosce il .imcpack e offre «Importa come corso» (base: «Formato sconosciuto») — %r' % riga[:160])
     if visto:
         btn.click()
-        attendi_async(pg, "async () => Studio.pkStep().some(p => p.proprio && /Prova U-075/.test(p.titolo))")
-        ok(True, 'I4: «Importa come corso» crea il corso del pacchetto (Studio, corso proprio «Prova U-075 · tutte»)')
+        ok(attesa(lambda: attendi_async(pg, "async () => Studio.pkStep().some(p => p.proprio && /Prova U-075/.test(p.titolo))")), 'I4: «Importa come corso» crea il corso del pacchetto (Studio, corso proprio «Prova U-075 · tutte»)')
     pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); }")
     cartella = tempfile.mkdtemp()
     percorso = os.path.join(cartella, 'centro-2.1.json'); open(percorso, 'w', encoding='utf-8').write(json.dumps(CENTRO, ensure_ascii=False))
     with pg.expect_file_chooser() as fc:
         pg.evaluate("() => { Dominio.importaDaFile(); }")
     fc.value.set_files(percorso)
-    pg.wait_for_function("() => [...document.querySelectorAll('.avviso')].some(a => /Quiz già pronti/.test(a.textContent))", timeout=5000)
-    ok(True, 'I4: «Importa .imcpack» con un pacchetto {meta, quiz} indica «Quiz già pronti» (base: «Non è un pacchetto .imcpack»)')
+    ok(attesa(lambda: pg.wait_for_function("() => [...document.querySelectorAll('.avviso')].some(a => /Quiz già pronti/.test(a.textContent))", timeout=5000)), 'I4: «Importa .imcpack» con un pacchetto {meta, quiz} indica «Quiz già pronti» (base: «Non è un pacchetto .imcpack»)')
     avv = pg.locator('.avviso', has_text='Quiz già pronti').first
     avv.locator('button').first.click()
-    pg.locator(FG).last.wait_for()
-    ok(True, 'I4: il pulsante dell\'avviso apre «Quiz già pronti»')
+    ok(attesa(lambda: pg.locator(FG).last.wait_for()), 'I4: il pulsante dell\'avviso apre «Quiz già pronti»')
 
     larg = pg.evaluate("() => document.documentElement.scrollWidth - innerWidth")
     ok(larg <= 0, '360 px: nessuno scorrimento orizzontale (%d px)' % larg)

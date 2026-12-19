@@ -16,7 +16,7 @@ libro lì; una riga a 360 px; D a Claude le figure ritagliate etichettate (≤ 4
 Servizi simulati: `sample` del visore (window.claude), PDF nella cache locale. Chromium 360 px su dist-artefatto/."""
 import os, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, MASCOTTE_SPENTA
+from comune import servi, MASCOTTE_SPENTA, attesa
 
 RAD = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
@@ -79,8 +79,7 @@ with sync_playwright() as pw:
     # ---------- B. lezione ----------
     pg.evaluate("() => { Lezione.apri('fr-lib', [1], { titolo: 'Meiosi I', concetti: ['meiosi'] }); }")
     pg.wait_for_function("() => window.__chiamate.length >= 1", timeout=10000)
-    try: pg.wait_for_function("() => document.querySelectorAll('.lz .lz-fig img').length >= 2", timeout=15000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("() => document.querySelectorAll('.lz .lz-fig img').length >= 2", timeout=15000))
     st = pg.evaluate("""() => { const ps = [...document.querySelectorAll('.lz-testo > *')];
       return { ordine: ps.map(x => x.classList.contains('lz-fig') ? 'F:' + (x.dataset.num || '') : 'P'), fondo: [...document.querySelectorAll('.lz-figure .lz-fig')].map(x => x.dataset.num),
         img: [...document.querySelectorAll('.lz .lz-fig img')].map(i => [i.naturalWidth, i.naturalHeight]), em: [...document.querySelectorAll('.lz-testo em')].map(e => e.textContent),
@@ -97,8 +96,7 @@ with sync_playwright() as pw:
     pg.evaluate("() => { document.querySelector('.visore-corpo').scrollTop = 120; }")
     y0 = pg.evaluate("() => document.querySelector('.visore-corpo').scrollTop")
     if pg.locator('.lz-testo .lz-fig').count(): pg.locator('.lz-testo .lz-fig').first.click()
-    try: pg.wait_for_selector('.fig-zoom img', timeout=5000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_selector('.fig-zoom img', timeout=5000))
     z = pg.evaluate("""() => ({ zoom: !!document.querySelector('.fig-zoom[role=dialog]'), lz: !!document.querySelector('.lz'), lettore: !!document.querySelector('.pdf-num'),
       dida: document.querySelector('.fig-zoom')?.textContent || '', w: document.querySelector('.fig-zoom img')?.naturalWidth || 0 })""")
     ok(z['zoom'] and z['lz'] and not z['lettore'], 'C il tocco apre la figura sopra la lezione, che resta; nessun lettore del PDF (%s)' % z)
@@ -119,14 +117,12 @@ with sync_playwright() as pw:
         pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)")
         pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'figure-zoom-360.png'))
         pg.get_by_role('button', name='Chiudi la figura').click()
-        try: pg.wait_for_selector('.fig-zoom', state='detached', timeout=3000)
-        except Exception: pass
+        attesa(lambda: pg.wait_for_selector('.fig-zoom', state='detached', timeout=3000))
         ok(not pg.locator('.fig-zoom').count() and pg.evaluate("() => document.querySelector('.visore-corpo').scrollTop") == y0,
            '«Chiudi» torna alla lezione nello stesso punto (scroll %s → %s)' % (y0, pg.evaluate("() => document.querySelector('.visore-corpo').scrollTop")))
         pg.locator('.lz-figure .lz-fig').first.click(); pg.wait_for_selector('.fig-zoom img', timeout=5000)
         pg.keyboard.press('Escape')
-        try: pg.wait_for_selector('.fig-zoom', state='detached', timeout=3000)
-        except Exception: pass
+        attesa(lambda: pg.wait_for_selector('.fig-zoom', state='detached', timeout=3000))
         ok(not pg.locator('.fig-zoom').count() and pg.locator('.lz').count() == 1, 'C Esc chiude la figura e lascia la lezione')
         pg.locator('.lz-testo .lz-fig').first.click(); pg.wait_for_selector('.fig-zoom img', timeout=5000)
         pg.get_by_role('button', name='Apri nel libro').click()
@@ -142,8 +138,7 @@ with sync_playwright() as pw:
 
     # ---------- E. EN ----------
     pg.evaluate("() => { document.querySelectorAll('.visore').forEach(v => v.remove()); Lezione.apri('fr-lib', [2], { titolo: 'Markets', concetti: ['equilibrium'] }); }")
-    try: pg.wait_for_function("() => document.querySelectorAll('.lz-testo .lz-fig img').length >= 1", timeout=15000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("() => document.querySelectorAll('.lz-testo .lz-fig img').length >= 1", timeout=15000))
     en = pg.evaluate("() => [...document.querySelectorAll('.lz-testo > *')].map(x => x.classList.contains('lz-fig') ? 'F:' + (x.dataset.num || '') : 'P')")
     ok(en[:2] == ['P', 'F:3.2'], 'E EN: Figure 3.2 dopo il paragrafo che la nomina (%s)' % en)
     ok(pg.evaluate("[...document.querySelectorAll('.visore-corpo')].every(x => x.scrollWidth <= x.clientWidth + 1)"), 'E 360 px: niente scorrimento orizzontale')

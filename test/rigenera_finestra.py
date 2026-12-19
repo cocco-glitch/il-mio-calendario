@@ -6,7 +6,7 @@ domanda su p. 80 veniva riscritta leggendo l'inizio del libro. Il giro automatic
 Il router è quello vero: si finge solo la rete dei fornitori (test/rete_fornitori.py), con i contatori di quota reali."""
 import os, time
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 from rete_fornitori import RETE
 
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -45,8 +45,7 @@ def scenario(b, nome, chiavi, clic, flag='', testo=TESTO, cit=CIT):
     pg.evaluate("([c, f]) => { window._cit = c; if (f) window[f] = true; }", [cit, flag])
     pg.evaluate(QUIZ, [testo, cit, chiavi, CHIAVI])
     pg.evaluate("t => [...document.querySelectorAll('button')].find(x => x.textContent.startsWith(t)).click()", clic)
-    try: pg.wait_for_function(FERMA, timeout=90000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function(FERMA, timeout=90000))
     r = pg.evaluate("() => ({ limite: /supera il limite/.test(document.body.innerText), rete: _rete, q: Stato.prendi('qc-r4') })")
     gen = [x for x in r['rete'] if x['fase'] == 'genera' and x['esito'] == 200]
     rev = [x for x in r['rete'] if x['fase'] == 'revisiona' and x['esito'] == 200]

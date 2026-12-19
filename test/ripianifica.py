@@ -16,7 +16,7 @@ with sync_playwright() as p:
     ctx = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='it-IT', timezone_id='Europe/Rome')
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.clock.install(time='2026-11-14T09:00:00+01:00')
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano()")
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!Studio.pkPiano())")
     rit = pg.evaluate("Ripianifica.inRitardo().map(x => x.k)")
     ok(rit == ['C2.2', 'F2.2', 'B2.2', 'C2.3', 'B2.3', 'F2.3'], 'in ritardo: %s' % rit)
     # uno step completato non è più in ritardo

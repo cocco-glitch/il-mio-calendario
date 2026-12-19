@@ -5,7 +5,7 @@
 Servizi simulati: AI (IA.chiedi = mockCervello; in B il mock scrive domande con 1 sola opzione, scartate dai controlli locali)."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 from mock_cervello import MOCK_CERVELLO
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
@@ -49,7 +49,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
     ctx.route('https://**/*', lambda r: r.abort()); ctx.add_init_script(MOCK_CERVELLO)
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
-    pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_function("typeof Stato !== 'undefined' && !!document.querySelector('.tabbar')")
+    pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_function("() => (typeof Stato !== 'undefined' && !!document.querySelector('.tabbar'))")
     r = pg.evaluate(CREA)
     ok(pg.evaluate(STATI, r['ids']) == [['in_pausa', 0]] * 3, 'premessa: 3 unità del piano in pausa, ferme, 0 domande')
     # l'AI finta risponde bene: le unità ripartite si completano
@@ -63,8 +63,7 @@ with sync_playwright() as p:
         # (wait_for_function con una funzione async esce subito, la Promise è «vera»: la pagina segna window._fine)
         pg.evaluate("""(ids) => { window._fine = false; const t = setInterval(async () => { const ls = await CodaQuiz.lista(CodaQuiz.accountAttuale());
           if (ids.every(id => !['in_pausa', 'in_coda', 'in_esecuzione'].includes(ls.find(x => x.id === id).stato))) { window._fine = true; clearInterval(t); } }, 500); }""", r['ids'])
-        try: pg.wait_for_function("() => window._fine === true", timeout=180000)
-        except Exception: pass
+        attesa(lambda: pg.wait_for_function("() => window._fine === true", timeout=180000))
         s = pg.evaluate(STATI, r['ids'])
         ok(s == [['completato', 2]] * 3, 'A: «Riprova le unità in pausa» riprende e completa tutte e 3 le unità (%s)' % s)
         pv = pg.evaluate("async (ids) => { const ls = await CodaQuiz.lista(CodaQuiz.accountAttuale()); return [...new Set(ids.flatMap(id => (ls.find(x => x.id === id).risultati || []).map(d => d.prov)))]; }", r['ids'])

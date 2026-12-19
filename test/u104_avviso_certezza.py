@@ -3,7 +3,7 @@
 sopra la spiegazione (a 360 px copre il fondo dello schermo). Ora sparisce appena la certezza arriva."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, attendi_async
+from comune import servi, ruolo_url, attendi_async, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -35,8 +35,7 @@ with sync_playwright() as p:
         print('AVVISI', pg.evaluate("() => window.__avv"), pg.evaluate("() => [typeof ComponiQuiz, location.hash]")); raise
     # 1) risposta prima della certezza → avviso
     pg.locator('.qz-opz-b').first.click()
-    pg.wait_for_function(AVV, timeout=3000)
-    ok(True, 'risposta senza certezza: compare «Prima dimmi quanto sei sicuro»')
+    ok(attesa(lambda: pg.wait_for_function(AVV, timeout=3000)), 'risposta senza certezza: compare «Prima dimmi quanto sei sicuro»')
     # 2) certezza scelta → l'avviso sparisce subito (prima restava fino a 4 s)
     pg.click('.qz-cert [data-cert="2"]')
     pg.wait_for_function("() => document.querySelector('.qz-cert [data-cert=\"2\"]')?.getAttribute('aria-pressed') === 'true'")

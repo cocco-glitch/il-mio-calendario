@@ -3,7 +3,7 @@
 # nessuna etichetta in maiuscolo tracciato. 0 chiamate di rete esterne.
 import os, re, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -68,8 +68,7 @@ with sync_playwright() as p:
     # 19/12: come sopra, si aspetta la fine della transizione (tetto 2 s) invece di 500 ms fissi: su WebKit in CI l'andata a Studio
     # (ora apre il Piano) è finita a 643 ms e il ritorno a Oggi non era ancora disegnato a 500 ms
     pg.locator('.tabbar button', has_text='Oggi').click()
-    try: pg.wait_for_function("() => UI.scheda === 'oggi' && window._vt === 2", timeout=2000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("() => UI.scheda === 'oggi' && window._vt === 2", timeout=2000))
     ok(pg.evaluate("UI.scheda") == 'oggi' and pg.evaluate("window._vt") == 2, 'tornando a Oggi la stessa dissolvenza (nessun verso)')
     pg.evaluate("vai('studio')")
     ok(pg.evaluate("UI.scheda") == 'studio' and pg.evaluate("window._vt") == 2, 'vai() dal codice resta sincrono (nessuna transizione)')
@@ -109,7 +108,7 @@ with sync_playwright() as p:
     # 11/12: il piano vero ha il primo appello il 10/12: dal giorno dopo resta un solo esame futuro. Un esame di prova a +20 giorni
     # rende il controllo indipendente dalla data (la riga mostra comunque i 2 più vicini)
     pg.evaluate("() => { const d = new Date(); d.setDate(d.getDate() + 20); Stato.salva({ id: 'esame-prova-aspetto', type: 'esame', updatedAt: 1, nome: 'Esame di prova', data: ymd(d) }); }")
-    pg.wait_for_function("Studio.pkPiani().length > 0 && esamiNoti().filter(e => giorniA(e.data) >= 0).length >= 2"); pg.evaluate("vai('oggi')"); pg.wait_for_timeout(300)
+    pg.wait_for_function("() => (Studio.pkPiani().length > 0 && esamiNoti().filter(e => giorniA(e.data) >= 0).length >= 2)"); pg.evaluate("vai('oggi')"); pg.wait_for_timeout(300)
     # 19/12 Oggi a 3 elementi: l'esame più vicino sta in una tessera del riepilogo (tutti gli esami in Studio › Esami)
     vicino = pg.evaluate("esamiNoti().filter(e => giorniA(e.data) >= 0).sort((a, b) => a.data < b.data ? -1 : 1)[0].nome")
     tes = pg.locator('.og-riepilogo .og-tessera')

@@ -3,7 +3,7 @@ Pronti in cima, 5 modi per crearne di nuovi; PDF dal dispositivo (più file) nel
 finiscono nello stesso passo «Conferma»; il libro su più file si divide nelle pagine giuste di ciascun file."""
 import functools, http.server, os, tempfile, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, voce_penna
+from comune import servi, voce_penna, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.join(QUI, '..', 'dist'))
@@ -59,15 +59,14 @@ with sync_playwright() as p:
     ok(len(libro) == 2 and all(l['n'] == 1 and l['mat'] == 'B' for l in libro), 'i due PDF sono nella Biblioteca, materia del piano: %s' % libro)
     ok(pg.locator('.qp select option').count() == 2, 'e si scelgono nel campo «Libro»')
     # pagine scelte → conferma
-    pg.wait_for_function("document.querySelector('.qp').textContent.includes('Pagine stampate sul libro')", timeout=20000)
-    ok(True, 'PDF appena aggiunto: le etichette di pagina danno subito i numeri stampati')
+    ok(attesa(lambda: pg.wait_for_function("() => (document.querySelector('.qp').textContent.includes('Pagine stampate sul libro'))", timeout=20000)), 'PDF appena aggiunto: le etichette di pagina danno subito i numeri stampati')
     pg.get_by_label('Dalla pagina', exact=True).fill('2'); pg.get_by_label('Alla pagina', exact=True).fill('3')
     pg.get_by_role('button', name='Avanti', exact=True).click()
     pg.get_by_role('button', name='Genera il quiz', exact=True).wait_for()
     ok(pg.get_by_label('Quante domande').input_value() != '' and 'pp. 2–3' in pg.locator('.qp').inner_text(), 'conferma: pagine e quante domande')
     # «Le scrivo io» legge davvero le pagine del PDF e apre il quiz leggero col testo
     pg.get_by_role('button', name='Le scrivo io', exact=True).click()
-    pg.wait_for_function("!document.querySelector('.qp')", timeout=20000)
+    pg.wait_for_function("() => (!document.querySelector('.qp'))", timeout=20000)
     testo = pg.evaluate("[...document.querySelectorAll('textarea')].map(t => t.value).join(' ')")
     ok('glicolisi' in testo and '[p. 6]' in testo, '«Le scrivo io» apre il quiz leggero col testo delle pagine stampate 2–3 (PDF 6–7): %s' % testo[:80])
     # tratti: libro in due file da 24 pagine → pagine giuste di ciascun file
@@ -162,7 +161,7 @@ with sync_playwright() as p:
     voce_penna(pg, 'Inserisci PDF')
     pg.locator('dialog .dialogo button', has_text=lib).first.click()
     pg.locator('dialog .dialogo input').fill('6-7'); pg.get_by_role('button', name='Inserisci', exact=True).click()
-    pg.wait_for_function("[...document.querySelectorAll('textarea')].some(t => t.value.includes('### Pagina 7'))", timeout=30000)
+    pg.wait_for_function("() => ([...document.querySelectorAll('textarea')].some(t => t.value.includes('### Pagina 7')))", timeout=30000)
     tx = pg.evaluate("[...document.querySelectorAll('textarea')].map(t => t.value).join(' ')")
     ok('### Pagina 6' in tx and '### Pagina 5' not in tx and 'glicolisi' in tx, 'Appunti → libro della Biblioteca: solo le pagine 6–7 del PDF')
     # T9: il foglio d'importazione ha lo stesso nome della voce in «Crea»

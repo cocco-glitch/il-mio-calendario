@@ -38,7 +38,7 @@ with sync_playwright() as p:
     for host in ['api.groq.com', 'generativelanguage.googleapis.com', 'router.requesty.ai', 'api.cohere.com', 'api.xkiro.com']:
         pg.route('https://' + host + '/**', lambda route: (ai.append(route.request.url), route.abort()))
     pg.goto(url); pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     # ComponiQuiz sta nel chunk del motore: dopo U-183 le schede arrivano prima che il chunk sia caricato
     # da altro, quindi lo si chiede esplicitamente come fa l'app (conMotoreStudio) e come test/componiquiz.py
     pg.evaluate("caricaMotoreStudio()")
@@ -67,7 +67,7 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Mostra strumenti', exact=True).click()
     ok(visibile(pg, 'Segnala un problema') and visibile(pg, 'Schermo pulito'), 'A154: gli strumenti secondari si possono riaprire')
     # Esame con calcolo e libro, senza note.
-    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     apri(pg, {'note': False, 'calcolo': True, 'fonti': True})
     ok(visibile(pg, 'Note rapide') and visibile(pg, 'Calcolo') and visibile(pg, 'Libro'), 'A166: libro se scelto; v0.72: note e calcolo sempre')
     # A156: dopo la consegna le risposte restano quelle date.

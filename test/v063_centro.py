@@ -178,7 +178,7 @@ with sync_playwright() as p:
     ok(chiamate and chiamate[-1] == ['pdf-remoto', '2026-11-20T08:00:00Z'], 'la cache PDF usa anche modifiedTime (%s)' % chiamate)
     pg.evaluate("window._driveMod = '2026-11-21T08:00:00Z'")
     zona().get_by_role('button', name='Ricontrolla', exact=False).click()
-    pg.wait_for_function("document.querySelector('.centro-zona').innerText.includes('Verifica precedente da ripetere')")
+    pg.wait_for_function("() => (document.querySelector('.centro-zona').innerText.includes('Verifica precedente da ripetere'))")
     ok('Verificate il' not in zona().inner_text(), 'modifica del PDF Drive: il riepilogo precedente non vale più')
 
     # T6 (03/12): libro della Biblioteca salvato sul dispositivo → la verifica legge da lì, senza scegliere il PDF né usare Drive

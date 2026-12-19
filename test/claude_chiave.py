@@ -7,7 +7,7 @@ API di Anthropic simulata (pg.route): nessuna chiamata vera, nessuna spesa.
 - Altro › Studio e AI: riquadro Claude aperto, chiavi gratuite in una riga chiusa; a 360 px niente scorrimento laterale."""
 import json, os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -88,8 +88,7 @@ with sync_playwright() as p:
     ok(all(pg.get_by_role('button', name=a + ' chiave Claude', exact=True).count() >= 1 for a in ('Incolla', 'Salva', 'Prova', 'Elimina')), 'Incolla, Salva, Prova, Elimina')
     ok(pg.locator('#sez-ai details.chiavi-gratuite').get_attribute('open') is None and not pg.get_by_label('Chiave Groq', exact=True).first.is_visible(), 'chiavi gratuite nascoste in una riga chiusa')
     pg.get_by_role('button', name='Prova chiave Claude', exact=True).first.click()
-    pg.wait_for_function("() => [...document.querySelectorAll('.chiave-claude [aria-live]')].some(e => /funziona/.test(e.textContent))", timeout=10000)
-    ok(True, '«Prova» chiama Claude e dice che la chiave funziona')
+    ok(attesa(lambda: pg.wait_for_function("() => [...document.querySelectorAll('.chiave-claude [aria-live]')].some(e => /funziona/.test(e.textContent))", timeout=10000)), '«Prova» chiama Claude e dice che la chiave funziona')
     ok(not pg.evaluate("document.documentElement.scrollWidth > innerWidth + 1"), 'a 360 px senza scorrimento laterale')
     pg.screenshot(path=os.path.join('test', 'artifacts', 'claude-chiave.png')) if os.path.isdir(os.path.join('test', 'artifacts')) else None
 

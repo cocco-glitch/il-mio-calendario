@@ -1,7 +1,7 @@
 # Test Fase 4: aggiunta rapida, .ics, specchio Google Calendar, aspetto e barra (preset tolti il 19/12).
 import re, os, sys, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, MASCOTTE_SPENTA
+from comune import servi, ruolo_url, MASCOTTE_SPENTA, attesa
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
@@ -59,17 +59,15 @@ with sync_playwright() as p:
         ok(not bad, 'rapido «%s»%s' % (frase, '' if not bad else ' → diverso: %s' % bad))
     # campo rapido nell'interfaccia
     # la pagina Oggi si ridisegna quando finisce di caricare il piano: se il campo viene sostituito dopo il fill, riscrivo
-    pg.wait_for_function("!!Studio.pkPiano()")
+    pg.wait_for_function("() => (!!Studio.pkPiano())")
     for _ in range(3):
         pg.fill('.rapido-box .rapido', 'domani 15-17 Chimica 3.1')
-        try: pg.wait_for_function("(document.querySelector('.rapido-anteprima') || {}).textContent?.includes('12 novembre')", timeout=3000); break
-        except Exception: pass
+        if attesa(lambda: pg.wait_for_function("(document.querySelector('.rapido-anteprima') || {}).textContent?.includes('12 novembre')", timeout=3000)): break
     # R15 U-122: prima bastava «12 novembre» nel testo; ora l'anteprima intera (tipo, titolo, giorno, orario, categoria)
     ap = pg.inner_text('.rapido-anteprima').strip()
     ok(ap == 'Evento: «Chimica 3.1» — Giovedì 12 novembre · 15:00–17:00 · Studio', 'anteprima: ' + ap)
     pg.press('.rapido-box .rapido', 'Enter')
-    try: pg.wait_for_function("Stato.tutti('evento').some(e => e.titolo === 'Chimica 3.1')", timeout=5000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("() => (Stato.tutti('evento').some(e => e.titolo === 'Chimica 3.1'))", timeout=5000))
     ok(pg.evaluate("Stato.tutti('evento').some(e => e.titolo === 'Chimica 3.1' && e.inizio === '2026-11-12T15:00' && e.fine === '2026-11-12T17:00')"), 'evento creato dal campo rapido')
     pg.screenshot(path='test/30-rapido.png')
     # ICS: esporta e reimporta (andata/ritorno)
@@ -86,7 +84,7 @@ with sync_playwright() as p:
     pg.evaluate("importaIcs(%s)" % json.dumps(gics))
     ok(pg.evaluate("(() => { const a = Stato.tutti('evento').find(e => e.titolo === 'Da Google'), b = Stato.tutti('evento').find(e => e.titolo === 'Tutto il giorno'); return a.inizio === '2026-11-20T15:00' && b.tuttoIlGiorno && b.inizio === '2026-11-25T00:00' && b.fine === '2026-11-25T23:59'; })()"), '.ics di Google: ora UTC → Roma, tutto il giorno corretto')
     # Specchio Google Calendar
-    pg.evaluate("Drive.login()"); pg.wait_for_function("Drive.pronto")
+    pg.evaluate("Drive.login()"); pg.wait_for_function("() => (Drive.pronto)")
     pg.evaluate("(() => { const i = imp(); i.gcal = true; Stato.salva(i); })()")
     ok('calendar.app.created' in pg.evaluate("scopeAttuale()"), 'permesso Calendar richiesto solo con lo specchio attivo')
     n = pg.evaluate("GCal.allinea(true)")
@@ -127,7 +125,7 @@ with sync_playwright() as p:
     pg.get_by_role('button', name=re.compile('^Colore accento: ')).click(); pg.get_by_role('radio', name='Ambra').click(); pg.wait_for_selector('.foglio-sfondo', state='detached')
     ok(pg.evaluate("[document.documentElement.dataset.tema, imp().accento]") == ['scuro', '#e9a23b'] and pg.locator('main .chip').count() == 0, 'tema scuro e accento Ambra da Aspetto, nessun preset')
     pg.screenshot(path='test/31-impostazioni.png', full_page=True)
-    pg.click('.tabbar >> text=Oggi'); pg.wait_for_function("document.querySelector('main').dataset.scheda === 'oggi'"); t = pg.locator('.card-titolo').all_inner_texts()   # redesign blocco 2: il cambio dalla barra è una View Transition (asincrono)
+    pg.click('.tabbar >> text=Oggi'); pg.wait_for_function("() => (document.querySelector('main').dataset.scheda === 'oggi')"); t = pg.locator('.card-titolo').all_inner_texts()   # redesign blocco 2: il cambio dalla barra è una View Transition (asincrono)
     # 19/12 (Oggi a 3 elementi): Oggi è sempre riepilogo, «Adesso», Agenda
     ok(t == ['Agenda di oggi'] and pg.locator('main .og-riepilogo').count() == 1 and pg.locator('main .card.adesso').count() == 1, 'Oggi: 3 elementi fissi (%s)' % t[:3])
     pg.click('.tabbar >> text=Altro'); pg.click('.riga-gruppo >> text=Aspetto')

@@ -6,7 +6,7 @@ e un solo selettore, `campoLibro`: parte da una voce vuota, raggruppa per materi
 l'unico ingresso della Biblioteca e il libro aggiunto diventa la scelta. Esempi di più materie, titoli in italiano e inglese."""
 import os, re
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', 'dist')))
 URL = ruolo_url('http://127.0.0.1:%d/index.html' % srv.server_address[1], 'owner')
@@ -46,7 +46,7 @@ DATI = """async () => {
 OPZIONI = "(s) => { const e = document.querySelector(s); return e ? { v: e.value, o: [...e.options].map(o => o.textContent), g: [...e.querySelectorAll('optgroup')].map(g => g.label) } : null; }"
 
 def pulisci(pg):   # i dati restano nel database: si riparte da una pagina pulita
-    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("Stato.tutti('libro').length >= 11")
+    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (Stato.tutti('libro').length >= 11)")
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -55,7 +55,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     pg.evaluate(DATI)
-    pg.wait_for_function("Stato.tutti('libro').length >= 11")
+    pg.wait_for_function("() => (Stato.tutti('libro').length >= 11)")
 
     # 1. Sorgente unica: materia del contesto in testa anche se il libro ha il nome e il contesto il codice
     r = pg.evaluate("() => typeof libriScelta === 'function' ? { fis: libriScelta({ materia: 'FIS' }).map(l => l.nome), ind: libriScelta({ serve: 'indice' }).map(l => l.nome), pdf: libriScelta().map(l => l.nome) } : null")
@@ -84,11 +84,8 @@ with sync_playwright() as p:
         with pg.expect_file_chooser(timeout=5000) as fc:
             pg.get_by_role('button', name=re.compile('Dal dispositivo')).last.click()
         fc.value.set_files(files=[{'name': 'Thermodynamics.pdf', 'mimeType': 'application/pdf', 'buffer': pdf('Thermodynamics')}])
-        try:
-            pg.wait_for_function("(s) => { const e = document.querySelector(s); return e && e.selectedOptions[0] && e.selectedOptions[0].textContent === 'Thermodynamics'; }", arg=S, timeout=8000)
-            ok(True, 'il libro aggiunto dalla Biblioteca diventa la scelta del selettore')
-        except Exception:
-            ok(False, 'il libro aggiunto dalla Biblioteca diventa la scelta del selettore (ora: %s)' % sel.input_value())
+        ok(attesa(lambda: pg.wait_for_function("(s) => { const e = document.querySelector(s); return e && e.selectedOptions[0] && e.selectedOptions[0].textContent === 'Thermodynamics'; }", arg=S, timeout=8000)),
+           'il libro aggiunto dalla Biblioteca diventa la scelta del selettore (ora: %s)' % sel.input_value())
         ok(pg.evaluate("() => Stato.tutti('libro').filter(l => !l.deleted && l.nome === 'Thermodynamics' && l.materia === 'FIS').length") == 1, 'un solo libro nuovo, nella materia scelta')
     else:
         ok(False, 'coda quiz: manca «＋ Aggiungi un libro…»')

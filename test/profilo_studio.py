@@ -6,7 +6,7 @@ Layout a 360 px senza scorrimento orizzontale, scelte alte almeno 44 px. Servizi
 Uso: PYTHONPATH=test python3 test/profilo_studio.py   (stampa «TUTTO OK» se verde)"""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete
+from comune import servi, chiudi_rete, attesa
 
 srv, BASE = servi()
 FAIL = []
@@ -105,8 +105,8 @@ with sync_playwright() as p:
     pg.wait_for_function("() => !!document.querySelector('%s input:checked')" % DLG); pg.clock.run_for(400)
     ok(passo(pg).startswith('Domanda 6') and pg.evaluate("() => document.querySelector('%s input:checked').closest('label').textContent.includes('6 – 7')" % DLG), '4 freccia: sceglie «6 – 7» e resta sulla domanda 6')
     ok(pg.locator(DLG + ' .prof-azioni .btn:not(.neutro)', has_text='Avanti').is_enabled(), '4 «Avanti» attivo dopo la scelta')
-    pg.keyboard.press('Enter'); pg.wait_for_function("() => document.querySelector('%s .prof-testa .tenue').textContent.startsWith('Domanda 7')" % DLG)
-    ok(True, '4 Invio: domanda 7')
+    pg.keyboard.press('Enter')
+    ok(attesa(lambda: pg.wait_for_function("() => document.querySelector('%s .prof-testa .tenue').textContent.startsWith('Domanda 7')" % DLG)), '4 Invio: domanda 7')
     # 5. «Non so» → valore prudente (45) e riepilogo
     pg.locator(DLG + ' .prof-azioni button', has_text='Non so').click(); pg.wait_for_selector(DLG + ' .prof-chips')
     chips = pg.locator(DLG + ' .prof-chip').all_inner_texts()
@@ -154,8 +154,7 @@ with sync_playwright() as p:
     pg.locator(DLG + ' .prof-azioni button', has_text='Salta').click(); pg.wait_for_selector(DLG, state='detached')
     pf = pg.evaluate("() => JSON.parse(localStorage.getItem('imc-profilo-bio'))")
     ok(pf == {'cronotipo': 'intermedio', 'oreSonnoMedie': '7-9', 'bloccoMin': 45}, '11 «Salta»: valori prudenti (%s)' % pf)
-    pg.wait_for_function("() => document.querySelector('button.prof-modifica').textContent === 'Modifica'")
-    ok(True, '11 dopo il salvataggio la riga dice «Modifica»')
+    ok(attesa(lambda: pg.wait_for_function("() => document.querySelector('button.prof-modifica').textContent === 'Modifica'")), '11 dopo il salvataggio la riga dice «Modifica»')
 
     # 12. allineamento B: un solo valore per blocco e pausa; il timer li prende dal profilo, Altro non ha più «Sessione di studio» e «Pausa»
     ok(pg.evaluate("() => JSON.stringify(Timer.durate())") == '{"studio":45,"pausa":10}', '12 timer dal profilo: 45 + 10')

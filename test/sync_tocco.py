@@ -6,7 +6,7 @@
 # Servizi simulati: Google Identity (rinnovo riuscito solo con un gesto dell'utente, come su iPhone), Drive (fetch finto di sync_bloccata).
 import os, re, sys
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.join(QUI, '..', 'dist'))
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
@@ -17,8 +17,8 @@ def ok(c, m):
 FINTO = re.search(r'FINTO = r"""(.*?)"""', open(os.path.join(QUI, 'sync_bloccata.py'), encoding='utf-8').read(), re.S).group(1)
 # Google arriva solo dallo script (non nell'init): il rinnovo silenzioso riesce solo dentro un gesto dell'utente
 FINTO = FINTO.replace('window.google = {', "window.__gis = []; window.__gesto = false; addEventListener('pointerdown', () => { __gesto = true; setTimeout(() => __gesto = false, 0); }, true); window.__GOOGLE = () => window.google = {", 1).replace(
-    "initTokenClient: (o) => ({ requestAccessToken(p) { if (S.muto && p && p.prompt === 'none') return;",
-    "initTokenClient: (o) => ({ requestAccessToken(p) { __gis.push([p && p.prompt, __gesto]);"
+    "{ requestAccessToken(p) { if (S.muto && p && p.prompt === 'none') return;",
+    "{ requestAccessToken(p) { __gis.push([p && p.prompt, __gesto]);"
     " if (p && p.prompt === 'none' && !__gesto) return setTimeout(() => this.error_callback && this.error_callback({ type: 'popup_failed_to_open' }), 0);")
 assert '__GOOGLE' in FINTO and '__gis.push' in FINTO
 in_sospeso = []
@@ -35,20 +35,19 @@ with sync_playwright() as p:
     ctx.route('**/apis.google.com/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto'))
     pg.add_init_script(FINTO)
     pg.goto(URL); pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("typeof google !== 'undefined'")
+    pg.wait_for_function("() => (typeof google !== 'undefined')")
     pg.click('body', position={'x': 180, 'y': 5})   # tocco: il popup dell'accesso è permesso
     pg.evaluate("Drive.login()")
-    pg.wait_for_function("Drive.stato.sync === 'ok'", timeout=15000)
-    ok(True, 'primo accesso: sincronizzato')
+    ok(attesa(lambda: pg.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=15000)), 'primo accesso: sincronizzato')
 
     # A: riapertura dell'app con la libreria di Google ancora in arrivo
     lento['v'] = True
     pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('.tabbar')
     pg.evaluate("void Drive.sincronizza()")
-    pg.wait_for_function("Drive.stato.sync === 'incorso' && typeof google === 'undefined'")   # sync partita, libreria ancora in arrivo
+    pg.wait_for_function("() => (Drive.stato.sync === 'incorso' && typeof google === 'undefined')")   # sync partita, libreria ancora in arrivo
     for r in in_sospeso: r.fulfill(status=200, content_type='application/javascript', body='window.__GOOGLE()')
     lento['v'] = False
-    pg.wait_for_function("Drive.stato.sync !== 'incorso'", timeout=30000)
+    pg.wait_for_function("() => (Drive.stato.sync !== 'incorso')", timeout=30000)
     errori = pg.evaluate("localStorage.getItem('imc-errori') || ''")
     ok('google' not in errori or 'ReferenceError' not in errori, 'A libreria Google in arrivo: nessun «ReferenceError: google» (%s)' % errori[-200:])
     st = pg.evaluate("[Drive.stato.sync, Drive.stato.messaggio]")
@@ -57,8 +56,7 @@ with sync_playwright() as p:
     # B: un tocco qualsiasi nell'app (non sul pallino) rinnova il token e la sync torna verde da sola
     n = pg.evaluate("__gis.length")
     pg.mouse.click(180, 400)
-    try: pg.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=10000))
     st = pg.evaluate("[Drive.stato.sync, Drive.stato.messaggio]")
     nuovi = pg.evaluate("__gis.slice(%d)" % n)
     ok(st[0] == 'ok', 'B primo tocco nell\'app: token rinnovato, pallino verde (%s, chiamate %s)' % (st, nuovi))

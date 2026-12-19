@@ -25,7 +25,7 @@ def apri(p, quando):
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.clock.install(time=quando)
     pg.goto(URL); pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("Studio.pkPiano() !== null", timeout=10000)
+    pg.wait_for_function("() => (Studio.pkPiano() !== null)", timeout=10000)
     return pg, inviati
 
 def avanza(pg, ms=6000):
@@ -90,7 +90,7 @@ with sync_playwright() as p:
 
     # Simulazione vicina: il 19/11 la SIM3 (22/11) è tra 3 giorni
     pg2, inv2 = apri(p, '2026-11-19T07:00:00+01:00')
-    pg2.wait_for_function("Studio.pkPiani().length > 0")   # le simulazioni vengono dal piano, caricato con una richiesta vera: prima di attivare le notifiche
+    pg2.wait_for_function("() => (Studio.pkPiani().length > 0)")   # le simulazioni vengono dal piano, caricato con una richiesta vera: prima di attivare le notifiche
     pg2.evaluate("(() => { const i = imp(); i.ntfy = true; i.ntfyTopic = 'imc-test'; Stato.salva(i); })()")
     avanza(pg2)
     for _ in range(10):   # fino a ~3 s reali per l'invio (gara vista il 27/11: 1 corsa su ~8 partiva dopo i 300 ms di avanza)

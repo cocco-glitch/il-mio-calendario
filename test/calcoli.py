@@ -1,7 +1,7 @@
 # Test v0.41: calcoli dopo «=» (testo e a mano), lezione audio con autocorrezione, menu a tendina.
 import os, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
@@ -30,8 +30,7 @@ with sync_playwright() as p:
     pg.click('.appunto-barra .tendina-btn'); pg.wait_for_selector('.tendina-menu')
     ok(pg.locator('.tendina-menu button', has_text='Grassetto').count() == 1, 'menu a tendina della barra del testo')
     pg.mouse.click(5, 1090)
-    try: pg.wait_for_function("() => !document.querySelector('.tendina-menu')", timeout=3000)   # prima 100 ms fissi: in CI non bastavano
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("() => !document.querySelector('.tendina-menu')", timeout=3000))   # prima 100 ms fissi: in CI non bastavano
     ok(pg.locator('.tendina-menu').count() == 0, 'il menu si chiude toccando fuori (sotto il punto: %s)' % pg.evaluate("(() => { const e = document.elementFromPoint(5, 1090); return e ? e.tagName + '.' + e.className : '-'; })()"))
     # v0.80.2: tocco fuori subito dopo l'apertura (sotto carico il timer di registrazione arrivava dopo il tocco: rosso solo in CI)
     r = pg.evaluate("""() => { document.querySelector('.appunto-barra .tendina-btn').click(); const aperto = !!document.querySelector('.tendina-menu');
@@ -60,8 +59,7 @@ with sync_playwright() as p:
     pg.evaluate("() => { window.__n = 0; window.__sc = Drive.sottocartella; Drive.sottocartella = () => { window.__n++; return Promise.reject(new TypeError('Failed to fetch')); }; }")
     pg.click('.foglio button:has-text("Salva anche")')
     AV = "() => (Array.from(document.querySelectorAll('#avvisi .avviso')).find(a => /Audio non salvato|Drive:/.test(a.textContent)) || {}).textContent || ''"
-    try: pg.wait_for_function(AV, timeout=5000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function(AV, timeout=5000))
     a = pg.evaluate(AV)
     ok('Audio non salvato su Drive. Connessione assente' in a and 'Failed' not in a, 'audio su Drive senza rete: messaggio in italiano (%s)' % a)
     rip = pg.locator('#avvisi .avviso', has_text='Audio non salvato').locator('button.avviso-azione', has_text='Riprova')
@@ -98,7 +96,6 @@ with sync_playwright() as p:
     ok('nota presa mentre registro' in pg.input_value('.appunto-testo'), 'si scrive l\'appunto mentre la registrazione va in sottofondo')
     pg.screenshot(path='test/audio-sottofondo.png')
     pg.click('.audio-pillola button[aria-label="Fine e trascrivi"]')
-    pg.wait_for_selector('.audio-pillola.pronta', timeout=15000)
-    ok(True, 'fine → trascrizione in sottofondo → «Rivedi»')
+    ok(attesa(lambda: pg.wait_for_selector('.audio-pillola.pronta', timeout=15000)), 'fine → trascrizione in sottofondo → «Rivedi»')
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

@@ -12,7 +12,7 @@ D) «Ricalcola da oggi» critico → scala dei gradini con «Cambia ore e livell
    sopra il foglio (156 A, 17/12: prima solo l'avviso con i rimedi), senza «Cambia ore e livello»; scelto il gradino si chiudono entrambi."""
 import os, sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, attesa
 
 srv, BASE = servi()
 err = []
@@ -50,8 +50,7 @@ with sync_playwright() as p:
     # alle 00:05 i prossimi 3 giorni contano interi (la notifica di oggi alle 21:30 è ancora nel futuro)
     pg.clock.install(time='2026-12-09T00:05:00+01:00')
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
-    try: pg.wait_for_function("() => Studio.pkPiani().length > 0", timeout=10000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("() => Studio.pkPiani().length > 0", timeout=10000))
     pg.evaluate("() => Stato.tutti('evento').forEach(e => { e.deleted = true; Stato.salva(e); })")
     pg.evaluate("() => localStorage.setItem('imc-profilo-bio', JSON.stringify({ cronotipo: 'serotino', oreSonnoMedie: '7-9', bloccoMin: 45 }))")
 

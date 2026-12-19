@@ -6,7 +6,7 @@ un preset con il nome di un altro (di base o tuo) non si salva e il foglio lo sp
 """
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, attesa
 
 srv, BASE = servi()
 err = []
@@ -32,15 +32,13 @@ with sync_playwright() as p:
     pg.wait_for_function("() => /«Studio» c’è già/.test(document.body.textContent)", timeout=5000)
     ok(pg.evaluate(NOMI) == prima, 'categoria «studio» non creata: c’è già «Studio» (%s)' % pg.evaluate(NOMI))
     nuova.fill('Palestra'); nuova.press('Enter')
-    pg.wait_for_function("() => categorie().some(c => c.nome === 'Palestra')", timeout=5000)
-    ok(True, 'una categoria con un nome nuovo si crea come prima')
+    ok(attesa(lambda: pg.wait_for_function("() => categorie().some(c => c.nome === 'Palestra')", timeout=5000)), 'una categoria con un nome nuovo si crea come prima')
 
     # 2. categoria rinominata con il nome di un'altra
     voce = pg.locator('.cat-voce', has_text='Palestra')
     # Con il pilota delle impostazioni la riga diventa una voce che apre un foglio. 12/12: il pilota decora DOPO il ridisegno
     # (SetPilota.disegna in un .then): senza attesa il test marcava l'input della riga semplice, che il pilota poi staccava (CI, 30 s).
-    try: voce.first.wait_for(timeout=5000); voce.first.click()
-    except Exception: pass   # pilota spento: la riga resta com'è
+    if attesa(lambda: voce.first.wait_for(timeout=5000)): voce.first.click()   # pilota spento: la riga resta com'è
     pg.wait_for_function("() => [...document.querySelectorAll('input[aria-label=\"Nome categoria\"]')].some(i => i.value === 'Palestra' && i.getClientRects().length)")
     pg.evaluate("() => [...document.querySelectorAll('input[aria-label=\"Nome categoria\"]')].find(i => i.value === 'Palestra' && i.getClientRects().length).dataset.prova = '1'")
     campo = pg.locator('input[data-prova="1"]')

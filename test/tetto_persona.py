@@ -14,7 +14,7 @@ Tre materie di aree diverse, indici in italiano e in inglese (nessuna fonte real
    dice lo studio impegnativo oltre soglia e «Vedi l'avviso» lo porta sullo schermo; con una materia sola niente."""
 import os, sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete
+from comune import servi, chiudi_rete, attesa
 
 srv, BASE = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', 'dist')))
 err = []
@@ -75,8 +75,7 @@ with sync_playwright() as p:
             t9 = pg.evaluate(TOAST); sog9 = pg.evaluate("() => durata(PianiAI.carico().soglia).trim()")
             ok('studio impegnativo oltre ' + sog9 in t9 and 'Vedi l’avviso' in t9, '9 l’avviso di creazione dice il carico oltre soglia (%r)' % t9[-160:])
             pg.locator('.avviso button', has_text='Vedi l’avviso').first.click()
-            pg.wait_for_function("() => { const e = document.querySelector('.pai-carico'); if (!e) return false; const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }", timeout=5000)
-            ok(True, '9 «Vedi l’avviso» porta l’avviso del carico sullo schermo')
+            ok(attesa(lambda: pg.wait_for_function("() => { const e = document.querySelector('.pai-carico'); if (!e) return false; const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }", timeout=5000)), '9 «Vedi l’avviso» porta l’avviso del carico sullo schermo')
             c = pg.evaluate("() => PianiAI.carico()"); somma = pg.evaluate(SOMMA)
             oltre = sorted((d, x) for d, x in somma.items() if x > c['soglia'])
             print('     soglia %d, giorni oltre %d, massimo %s' % (c['soglia'], len(c['giorni']), c['max']))

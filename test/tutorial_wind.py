@@ -10,6 +10,7 @@ with sync_playwright() as p:
     ctx = browser.new_context(viewport={'width': 360, 'height': 740}, has_touch=True, is_mobile=True)
     chiudi_rete(ctx)
     ctx.add_init_script("Object.defineProperty(navigator,'webdriver',{get:()=>false})")
+    ctx.add_init_script("addEventListener('pointermove', e => { window.__ultimoMove = e.timeStamp; }, true)")
     page = ctx.new_page()
     page.set_default_timeout(6000)
     errors = []
@@ -26,6 +27,11 @@ with sync_playwright() as p:
         for i in range(9):
             pt = {'x': x + (end_x - x) * i / 8, 'y': y + (end_y - y) * i / 8}
             session.send('Input.dispatchTouchEvent', {'type': 'touchMove' if i else 'touchStart', 'touchPoints': [pt], 'timestamp': t+i*.03})
+        # 19/12 (instabile in CI: Wind a 36,142 invece di 56,179): Rimbalzo misura la velocità con l'ora vera dei
+        # pointer event (ultimi 95 ms), non con il timestamp CDP. Senza una pausa vera il dito si alzava in pochi ms
+        # dall'ultimo movimento e la posa diventava un lancio. «Posa» = si alza il dito solo quando l'ultimo pointermove
+        # è più vecchio di 120 ms, la stessa finestra con cui Rimbalzo decide (oltre 95 ms: nessun lancio).
+        if posa: page.wait_for_function("() => performance.now() - (window.__ultimoMove || 0) > 120")
         session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': [], 'timestamp': t+(.42 if posa else .25)})
 
     gesture(300, 240, 40, 260)

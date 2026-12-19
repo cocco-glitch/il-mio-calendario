@@ -5,7 +5,7 @@
 # tocco lungo in Biblioteca e senza perdere il giorno (U-141). 0 chiamate esterne. IMC_TEST_DIST = altra build (prova rossa).
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, voce_penna
+from comune import servi, ruolo_url, voce_penna, attesa
 RADICE = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -240,8 +240,7 @@ with sync_playwright() as p:
         ok(len(bib) >= 3, 'menu lungo della Biblioteca: scorciatoie alle viste (%s)' % bib)
         if bib:
             pg.evaluate("MenuLungo.sezione('biblioteca').find(v => v.t === 'Preferiti').f()")
-            pg.wait_for_function("document.querySelector('main') && /Preferiti/.test(document.querySelector('main').innerText)", timeout=8000)
-            ok(True, 'scorciatoia «Preferiti» apre la Biblioteca su quella vista')
+            ok(attesa(lambda: pg.wait_for_function("() => (document.querySelector('main') && /Preferiti/.test(document.querySelector('main').innerText))", timeout=8000)), 'scorciatoia «Preferiti» apre la Biblioteca su quella vista')
     except Exception as e: ok(False, 'sezione interrotta: ' + str(e).split(chr(10))[0][:160]); pg.evaluate("document.querySelectorAll('dialog, .tendina-menu').forEach(x => x.remove())")
     br.close()
 

@@ -3,7 +3,7 @@
 # con 3 carte, 2 quiz da rifare e 1 appunto la notifica diceva «1 ripasso» mentre Oggi diceva «Ripassa (8)».
 import os, re
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.environ.get('IMC_TEST_DIST') or os.path.join(QUI, '..', 'dist')
 srv, _ = servi(RADICE)
@@ -31,7 +31,7 @@ with sync_playwright() as p:
         ctx.route('**/cdnjs.cloudflare.com/**', lambda r: r.abort())
         pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
         pg.clock.install(time=G + 'T05:00:00+01:00')
-        pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano() && Studio.pkStep().length >= 3")
+        pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!Studio.pkPiano() && Studio.pkStep().length >= 3)")
         pg.evaluate(DATI); pg.wait_for_function("CodaRipasso.conta('%s') >= 5" % G)
         n = pg.evaluate("CodaRipasso.conta('%s')" % G)
         sorg = pg.evaluate("[...new Set(CodaRipasso.dovuti('%s').map(e => e.sorgente))].sort()" % G)
@@ -62,8 +62,7 @@ with sync_playwright() as p:
         if voce.count():
             prima = pg.evaluate("location.hash + '|' + (UI.studioVista || '') + '|' + document.querySelectorAll('.visore, .foglio, .modale').length")
             voce.first.click()
-            try: pg.wait_for_function("p => location.hash + '|' + (UI.studioVista || '') + '|' + document.querySelectorAll('.visore, .foglio, .modale').length !== p", arg=prima, timeout=4000)
-            except Exception: pass
+            attesa(lambda: pg.wait_for_function("p => location.hash + '|' + (UI.studioVista || '') + '|' + document.querySelectorAll('.visore, .foglio, .modale').length !== p", arg=prima, timeout=4000))
             dopo = pg.evaluate("location.hash + '|' + (UI.studioVista || '') + '|' + document.querySelectorAll('.visore, .foglio, .modale').length")
             ok(dopo != prima, '%s: la voce della coda apre la cosa da ripassare (%s → %s)' % (nome, prima, dopo))
         else: ok(False, '%s: la voce della coda apre la cosa da ripassare (nessuna voce)' % nome)

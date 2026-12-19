@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.on('request', lambda r: ai.append(r.url) if any(h in r.url for h in ('groq.com', 'googleapis.com', 'requesty', 'cohere', 'anthropic')) else None)
     pg.clock.set_fixed_time('2026-11-12T15:00:00+01:00')
-    pg.goto(BASE + 'index.html?ruolo=owner'); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano() && Studio.pkStep().length >= 3")
+    pg.goto(BASE + 'index.html?ruolo=owner'); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!Studio.pkPiano() && Studio.pkStep().length >= 3)")
     pg.wait_for_selector('.card.adesso'); pg.click('.card.adesso >> text=Altra durata'); pg.wait_for_selector('.foglio >> text=Quanto tempo hai?')
     f = pg.evaluate(FRECCE)
     ok(f and all(not x['nativo'] and x['freccia'] for x in f), 'scelta: tutti i gruppi con la freccia dell’app (%s)' % f)

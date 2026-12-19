@@ -49,9 +49,8 @@ with sync_playwright() as p:
         titoli[g] = pg.evaluate(TITOLI)
     for g0, s in sorted(percorsi):
         g = next((x for x in SEZ if g0.startswith(x)), None)   # il testo può continuare dopo il nome («… per usare gli allegati»)
-        if not g: ok(False, '«Altro › %s» non è un gruppo di Altro (gruppi: %s)' % (g0, list(SEZ))); continue
-        if s: ok(any(s.startswith(t) for t in titoli[g] if t), '«Altro › %s › %s»: la scheda c\'è (%s)' % (g, s, titoli[g]))
-        else: ok(True, '«Altro › %s»: il gruppo c\'è' % g0)
+        ok(g is not None, '«Altro › %s»: è un gruppo di Altro (gruppi: %s)' % (g0, list(SEZ)))
+        if g and s: ok(any(s.startswith(t) for t in titoli[g] if t), '«Altro › %s › %s»: la scheda c\'è (%s)' % (g, s, titoli[g]))
     ok(not pagina_err, 'nessun errore in pagina (%s)' % pagina_err[:2])
     b.close()
 

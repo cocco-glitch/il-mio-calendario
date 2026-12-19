@@ -8,7 +8,7 @@ Drive finto (fetch e GIS simulati) come in sync.py, con il caricamento a riprese
 """
 import os, sys, http.server, json
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -84,7 +84,7 @@ with sync_playwright() as p:
         ctx.route('**/apis.google.com/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto'))
         pg.add_init_script('window.__drive = ' + json.dumps(stato_drive) + ';' + FINTO)
         pg.goto(URL); pg.wait_for_selector('.tabbar')
-        pg.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))"); pg.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000)
+        pg.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))"); pg.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=10000)
         return pg
     caricamenti = lambda pg: [l for l in pg.evaluate('window.__drive.log') if 'uploadType=resumable' in l and 'upload_id' not in l]
 
@@ -97,9 +97,8 @@ with sync_playwright() as p:
     ok(len(caricamenti(a)) == 1 and any('upload_id' in l and l.startswith('PUT') for l in a.evaluate('window.__drive.log')), 'caricamento a riprese: sessione + PUT (%s)' % caricamenti(a))
     ok(bool(cart) and cart['id'] in f['parents'], 'la copia sta in «Biblioteca app»')
     ok(f['name'] == 'Fisiologia.pdf' and f['appProperties'] == {'imcHash': h1} and len(f['bin']) == 3000 and f['dichiarati'] == 3000, 'nome, impronta e 3000 byte dichiarati e arrivati')
-    a.wait_for_selector('#avvisi .avviso:has-text("1 PDF della Biblioteca copiato su Drive.")', timeout=5000)
-    ok(True, 'avviso «1 PDF della Biblioteca copiato su Drive.»')
-    a.evaluate("async () => { await Drive.sincronizza(); await conCopiaPdf(); }"); a.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000)
+    ok(attesa(lambda: a.wait_for_selector('#avvisi .avviso:has-text("1 PDF della Biblioteca copiato su Drive.")', timeout=5000)), 'avviso «1 PDF della Biblioteca copiato su Drive.»')
+    a.evaluate("async () => { await Drive.sincronizza(); await conCopiaPdf(); }"); a.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=10000)
     ok(len(caricamenti(a)) == 1, 'secondo giro: nessun nuovo caricamento')
     a.evaluate("() => { UI.altroSez = 'dati'; vai('altro'); }"); a.wait_for_selector('.spazio')
     ok('solo su questo dispositivo' not in a.inner_text('.spazio'), 'il misuratore non lo conta più come «solo qui»')

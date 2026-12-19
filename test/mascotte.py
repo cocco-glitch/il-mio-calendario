@@ -16,7 +16,7 @@ Da p. / A p. / Domande e «Crea quiz» passa a CreaQuiz.daTesto (spia; 18/12 il 
 «[[libro, p. N]]»; l'azione AI quiz_pagine apre la stessa scheda già compilata."""
 import json, os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, wind
+from comune import servi, ruolo_url, wind, attesa
 
 srv, _ = servi()
 err = []
@@ -160,7 +160,7 @@ with sync_playwright() as p:
     ok(c['messages'][-1]['content'].startswith('Oggi è') and 'Schermata: oggi' in c['messages'][-1]['content'] and c['messages'][-1]['content'].endswith('RICHIESTA: dove sono i miei libri?'), 'schermata e richiesta nell\'ultimo messaggio')
     ok(c.get('cache_control') == {'type': 'ephemeral'}, 'cache dei prompt accesa (cache_control)')
     ok('Apro la Biblioteca.' in pg.evaluate("[...document.querySelectorAll('.masc-msg.lei')].map(x => x.textContent).join(' | ')"), 'risposta mostrata nella chat')
-    ok(True, 'azione innocua «apri biblioteca» eseguita senza conferma')
+    ok(pg.evaluate("UI.scheda") == 'biblioteca' and pg.locator('.masc-azione').count() == 0, 'azione innocua «apri biblioteca» eseguita senza conferma (scheda %s, richieste di conferma %d)' % (pg.evaluate("UI.scheda"), pg.locator('.masc-azione').count()))
     # azione che crea dati → scheda «Avvia / Annulla»
     np0 = pg.evaluate("Stato.tutti('task').length")
     risposta['j'] = {'risposta': 'Posso farlo.', 'azioni': [{'tipo': 'promemoria', 'titolo': 'Ripassa la mitosi'}]}
@@ -201,8 +201,7 @@ with sync_playwright() as p:
     ok(pg.locator('dialog.visore[open] .masc-tasto').count() == 1, 'lettore aperto: la mascotte c\'è anche lì')
     # cambio pagina: la mascotte «legge con te» (stato legge, poi torna neutra)
     pg.locator('button[aria-label="Pagina successiva"]').click()
-    pg.wait_for_function("() => !!document.querySelector('dialog.visore .masc[data-s=legge]')", timeout=3000)
-    ok(True, 'cambio pagina nel lettore: la mascotte guarda in basso (stato «legge»)')
+    ok(attesa(lambda: pg.wait_for_function("() => !!document.querySelector('dialog.visore .masc[data-s=legge]')", timeout=3000)), 'cambio pagina nel lettore: la mascotte guarda in basso (stato «legge»)')
     pg.wait_for_function("() => !!document.querySelector('dialog.visore .masc[data-s=neutra]')", timeout=5000)
     ok(pg.evaluate("Lettore.ora().pagina()") == 2, 'dopo la reazione torna neutra; il lettore è a pagina 2')
     # tenuto premuto nel lettore: ≤ 6 voci, c'è «Quiz su più pagine…»

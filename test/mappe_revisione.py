@@ -15,7 +15,7 @@ pagina da accettare o scartare, ingressi dal ⋯ e dal tenuto premuto («Chiedi 
 Servizi simulati: IA.chiedi (risposta JSON fissa, nessun token), testoLibro (pagine del libro in memoria), Lettore.apri (spia)."""
 import os, json
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -25,8 +25,7 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 def aspetta(pg, cond, ms=5000):
-    try: pg.wait_for_function(cond, timeout=ms)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function(cond, timeout=ms))
 def premi(pg, sel):
     """Tasto destro = tenuto premuto; lungo() ignora un secondo menu entro 600 ms dal primo (08-lungo.ts)."""
     pg.wait_for_function("() => !document.querySelector('.lungo-sfondo') && performance.now() - lungoAppena > 620")

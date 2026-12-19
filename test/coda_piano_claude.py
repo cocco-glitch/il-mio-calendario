@@ -11,7 +11,7 @@ Pagine di biologia (IT) ed economics (EN). Servizi simulati: window.claude (samp
 mockCervello al posto del modello dietro Artefatto.invia, rete esterna bloccata."""
 import os, sys, base64, json, hashlib
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, attendi_async
+from comune import servi, ruolo_url, attendi_async, attesa
 from mock_cervello import MOCK_CERVELLO
 import subprocess
 
@@ -69,7 +69,7 @@ with sync_playwright() as pw:
         ctx.route('https://**/*', lambda r: r.abort())
         pg = ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.goto(ruolo_url(base + 'index.html', 'owner')); pg.wait_for_function("typeof Stato !== 'undefined' && !!document.querySelector('.tabbar')")
+        pg.goto(ruolo_url(base + 'index.html', 'owner')); pg.wait_for_function("() => (typeof Stato !== 'undefined' && !!document.querySelector('.tabbar'))")
         if visore: pg.evaluate(VISORE, FILES)
         return pg, errs
 
@@ -80,11 +80,10 @@ with sync_playwright() as pw:
     ok(bool(b) and b['prov'] == 'claude' and b['caratteri'] > 10000, 'A budget di «genera» sul piano Claude: %s' % b)
     ok((pg.evaluate("IA.budgetComune('genera', 2000, 5000)") or 0) > 5000, 'A budget comune sul piano Claude')
     ids = pg.evaluate(PIANO)
-    pg.wait_for_function("typeof Artefatto !== 'undefined'", timeout=10000)
+    pg.wait_for_function("() => (typeof Artefatto !== 'undefined')", timeout=10000)
     pg.evaluate(MODELLO)
     pg.evaluate("(ids) => { document.querySelectorAll('.aiuto, .visore, .foglio-sfondo').forEach(x => x.remove()); CodaQuizUI.apri({ pianoId: 'ai-cl', unita: ids, carte: true }); }", ids)
-    try: attendi_async(pg, "async () => (" + PRONTE + ")().then(n => n > 0)", timeout=30000)
-    except Exception: pass
+    attesa(lambda: attendi_async(pg, "async () => (" + PRONTE + ")().then(n => n > 0)", timeout=30000))
     n = pg.evaluate(PRONTE)
     ok(n > 0, 'B domande pronte senza nessuna chiave API: %d (errori: %s)' % (n, pg.evaluate(ERRORI)[:2]))
     ok(pg.evaluate("__inv") > 0, 'B ogni chiamata AI passa dal piano Claude (Artefatto.invia): %d' % pg.evaluate("__inv"))

@@ -17,7 +17,7 @@ def ok(c, m):
 def ntfy(r):
     if r.request.method == 'POST':
         try: posta.append(json.loads(r.request.post_data or '{}'))
-        except Exception: pass
+        except ValueError: posta.append({'illeggibile': r.request.post_data})   # una notifica malformata conta e si vede, non sparisce
     r.fulfill(status=200, body='{}', headers={'Access-Control-Allow-Origin': '*'})
 EVENTO = """() => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(12, 0, 0, 0); const p2 = n => String(n).padStart(2, '0');
   const dt = x => x.getFullYear() + '-' + p2(x.getMonth() + 1) + '-' + p2(x.getDate()) + 'T' + p2(x.getHours()) + ':' + p2(x.getMinutes());

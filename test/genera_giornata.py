@@ -77,7 +77,7 @@ with sync_playwright() as p:
     ctx.add_init_script(MOCK_CERVELLO)
     ctx.route('https://**/*', lambda r: r.abort())
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
-    pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_function("typeof Stato !== 'undefined' && !!document.querySelector('.tabbar')")
+    pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_function("() => (typeof Stato !== 'undefined' && !!document.querySelector('.tabbar'))")
     r = pg.evaluate(CREA)
     ok('id' in r and r['unita'] == 12, 'piano AI di prova con 12 argomenti (%s)' % r)
     pid = r['id']

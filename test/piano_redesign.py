@@ -23,7 +23,7 @@ with sync_playwright() as p:
         ctx.route('**/accounts.google.com/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='//'))
         pg = ctx.new_page(); pagerr = []; pg.on('pageerror', lambda e: pagerr.append(str(e)))
         pg.clock.install(time='2026-12-14T09:00:00+01:00')
-        pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("Studio.pkPiani().length > 0", timeout=15000)
+        pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (Studio.pkPiani().length > 0)", timeout=15000)
         pg.evaluate("UI.studioPiano = 'piano-raffinamento'; UI.studioVista = 'piano'; vai('studio')")
         pg.wait_for_selector('.piano-righello')
         t = ' [%s]' % tema
@@ -45,7 +45,7 @@ with sync_playwright() as p:
         ok(det.count() == 1 and not det.evaluate('d => d.open') and 'da recuperare' in det.locator('summary').inner_text(), 'C: giorni passati in una riga chiusa che dice se ci sono step da recuperare (156: il numero solo nel righello)' + t)
         primo = pg.evaluate("document.querySelector('.pagina > .piano-lista > .agenda-giorno')?.id")
         ok(primo == 'piano-oggi', 'C: la lista parte da oggi (%s)' % primo + t)
-        det.locator('summary').click(); pg.wait_for_function("document.querySelector('details.piano-passati').open")
+        det.locator('summary').click(); pg.wait_for_function("() => (document.querySelector('details.piano-passati').open)")
         s0 = pg.locator('details.piano-passati .voce-sotto').first.inner_text()
         ok(s0.startswith('In ritardo'), 'C: aperta, la riga passata inizia con «In ritardo» (%s)' % s0[:30] + t)
         # D

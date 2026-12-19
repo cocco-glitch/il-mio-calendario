@@ -18,7 +18,7 @@ with sync_playwright() as p:
     ctx = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='it-IT', timezone_id='Europe/Rome')
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.clock.install(time='2026-11-12T09:00:00+01:00')
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano() && Studio.pkStep().length >= 3")
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!Studio.pkPiano() && Studio.pkStep().length >= 3)")
     pg.evaluate("(q => { window.serveGoogle = () => false; Studio.idQuiz = async () => 'q1'; Drive.scaricaTesto = async () => q; })(%s)" % json.dumps(QUIZ))
     # U-073: qui si prova la strada del quiz HTML di Drive (scheda non nella banca); quella nell'app è in u073_freddo_locale.py
     pg.evaluate("() => { const vera = Banca.scheda; Banca.scheda = async (pk, m, micro, s, solo) => { if (solo) throw new Error('solo su Drive'); return vera(pk, m, micro, s, solo); }; }")

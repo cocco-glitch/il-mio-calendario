@@ -70,7 +70,7 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     pg.evaluate("Stato.salva({id:'t0',type:'task',updatedAt:0,titolo:'primo',priorita:0,fatto:false})")
     pg.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))")
-    pg.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000)
+    pg.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=10000)
     J = "(() => Object.values(window.__drive.files).find(f => f.name === 'dati.json'))()"
     # gli id di dati.json si rileggono ogni volta (dopo lo svuotamento del punto 7 il file può cambiare id)
     conta = lambda: pg.evaluate("""() => { const L = window.__drive.log, ids = Object.values(window.__drive.files).filter(f => f.name === 'dati.json').map(f => f.id);
@@ -130,7 +130,7 @@ with sync_playwright() as p:
     # 7. logout e nuovo login: si riparte completi
     pg.evaluate("() => Drive.logout()")
     pg.evaluate("new Promise(r => { window.__drive.log = []; Drive.login(); setTimeout(r, 300); })")
-    pg.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000)
+    pg.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=10000)
     ok(conta()['giu'] >= 1, '7: dopo il logout il primo sync è completo (%s)' % conta())
     ok(pg.evaluate("Drive.stato.sync") == 'ok', 'sync ok alla fine')
     b.close()

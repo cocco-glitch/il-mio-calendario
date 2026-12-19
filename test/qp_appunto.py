@@ -49,7 +49,7 @@ with sync_playwright() as p:
         pg.evaluate("""() => { Object.defineProperty(IA, 'unaChiave', { get: () => true, configurable: true }); Dominio.senzaAI = () => false;
           window._avvio = null; CreaQuiz.daTesto = o => { window._avvio = o; }; }""")
         pg.locator('.qp .voce-lista', has_text=titAp + ' (dopo Ricalcola)').click()
-        pg.wait_for_function("!!window._avvio", timeout=10000)
+        pg.wait_for_function("() => (!!window._avvio)", timeout=10000)
         o = pg.evaluate("window._avvio")
         ok(o['testoIncollato'].strip().startswith(testo) and o['pianoId'] == 'qa-' + cod and o['voceId'] == cod + '~qa~u7~L1',
            '%s: quiz dal testo dell’appunto, legato alla voce (%s, %s)' % (lingua, o['pianoId'], o['voceId']))
@@ -59,7 +59,7 @@ with sync_playwright() as p:
             pg.evaluate("id => { document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove()); apriAppunto(Stato.prendi(id)); }", ida)
             pg.locator('button[aria-label="Azioni dell\'appunto"]').last.click()
             pg.get_by_text('Quiz da questo appunto').last.click()
-            pg.wait_for_function("window._legg.length > 0", timeout=10000)
+            pg.wait_for_function("() => (window._legg.length > 0)", timeout=10000)
             o = pg.evaluate("window._legg.pop()")
             ok((o.get('pianoId'), o.get('voceId')) == atteso and o.get('appunto') == ida,
                '%s: Appunti › Quiz da «%s» → piano %s, voce %s' % (lingua, ida, o.get('pianoId'), o.get('voceId')))

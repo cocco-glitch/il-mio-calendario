@@ -4,7 +4,7 @@ inattività 3 min, 12 mesi poi riassunto per settimana, solo trasparenza (riga i
 orologio finto di Playwright, nessuna AI, nessuna spesa. Materiali di più materie e due lingue (anatomia IT, statistica EN)."""
 import json, os, re
 from playwright.sync_api import sync_playwright
-from comune import servi, MASCOTTE_SPENTA
+from comune import servi, MASCOTTE_SPENTA, attesa
 
 RAD = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 srv, base = servi(os.path.join(RAD, 'dist'))
@@ -91,27 +91,22 @@ with sync_playwright() as pw:
         pdf: [{ nome: 'anat.pdf', id: 'locale-uso1', versione: 'v1', pagine: 2 }] });
       await caricaChunk('lettore.js', () => typeof Lettore !== 'undefined');
       void Lettore.apri(Stato.prendi('uso-anat'), { nome: 'anat.pdf', id: 'locale-uso1', versione: 'v1', pagine: 2 }, 1); }""", pdf(ANAT))
-    pg.wait_for_function("() => Uso.attivi().includes('let:locale-uso1')", timeout=8000)
-    ok(True, 'lettore aperto → registrato con l\'id del PDF')
+    ok(attesa(lambda: pg.wait_for_function("() => Uso.attivi().includes('let:locale-uso1')", timeout=8000)), 'lettore aperto → registrato con l\'id del PDF')
     ok(pg.evaluate("[...document.querySelectorAll('.visore-corpo')].every(x => x.scrollWidth <= x.clientWidth + 1)"), 'niente scorrimento orizzontale a 360 px')
     pg.evaluate("() => document.querySelector('dialog.visore').chiudi()")
     pg.evaluate("async () => { await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'); void Lezione.apri('uso-anat', [1, 2], { concetti: ['Cuore', 'Valvole'] }); }")
-    pg.wait_for_function("() => Uso.attivi().includes('lz:uso-anat:1-2')", timeout=8000)
-    ok(True, 'lezione aperta → registrata con libro e pagine (uso-anat:1-2)')
+    ok(attesa(lambda: pg.wait_for_function("() => Uso.attivi().includes('lz:uso-anat:1-2')", timeout=8000)), 'lezione aperta → registrata con libro e pagine (uso-anat:1-2)')
     pg.evaluate("() => document.querySelectorAll('dialog.visore').forEach(d => d.chiudi())")
     pg.evaluate("""async () => { await caricaChunk('mappe.js', () => typeof MappaModello !== 'undefined'); await caricaChunk('mappe-editor.js', () => typeof MappeEditor !== 'undefined');
       MappeEditor.apri(undefined, { titolo: 'Inference' }); }""")
-    pg.wait_for_function("() => Uso.attivi().some(x => x.startsWith('map:'))", timeout=8000)
-    ok(True, 'mappa aperta → registrata con l\'id della mappa')
+    ok(attesa(lambda: pg.wait_for_function("() => Uso.attivi().some(x => x.startsWith('map:'))", timeout=8000)), 'mappa aperta → registrata con l\'id della mappa')
     pg.evaluate("() => document.querySelectorAll('dialog').forEach(d => d.remove())"); pg.clock.run_for(6000)
     ok(not any(x.startswith('map:') for x in pg.evaluate('Uso.attivi()')), 'mappa chiusa → esce dal cronometro')
     pg.evaluate("""async () => { await caricaChunk('mano-editor.js', () => typeof paginaMano !== 'undefined'); const c = document.createElement('div'); c.id = 'mano'; document.body.append(c); paginaMano(c, undefined, () => {}, undefined, { mappe: { da: 'ap-anat1' } }); }""")
-    pg.wait_for_function("() => Uso.attivi().includes('pen:ap-anat1')", timeout=8000)
-    ok(True, 'foglio a penna di un appunto → registrato con l\'id dell\'appunto (intervento D)')
+    ok(attesa(lambda: pg.wait_for_function("() => Uso.attivi().includes('pen:ap-anat1')", timeout=8000)), 'foglio a penna di un appunto → registrato con l\'id dell\'appunto (intervento D)')
     pg.evaluate("() => document.getElementById('mano').remove()")
     pg.evaluate("""async (t) => { await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); const q = document.createElement('div'); q.className = 'qz-app'; q.id = 'qzfinto'; document.body.append(q); void VoceStudio.dici([t]); }""", TESTO_UTENTE)
-    pg.wait_for_function("() => Uso.attivi().includes('voc:quiz')", timeout=8000)
-    ok(True, 'voce che legge un quiz → ascolto registrato come «quiz» (intervento D)')
+    ok(attesa(lambda: pg.wait_for_function("() => Uso.attivi().includes('voc:quiz')", timeout=8000)), 'voce che legge un quiz → ascolto registrato come «quiz» (intervento D)')
     pg.evaluate("() => document.getElementById('qzfinto').remove()")
     pg.clock.run_for(200000); pg.evaluate("Uso.salva()")
 
@@ -169,8 +164,7 @@ with sync_playwright() as pw:
     pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'uso_registro.png'), scale='device')
     pg.get_by_role('button', name='Svuota l’uso').click()
     pg.get_by_role('button', name='Svuota', exact=True).last.click()
-    pg.wait_for_function("() => Stato.tutti('uso').every(r => r.deleted)")
-    ok(True, 'Svuota l\'uso: tutti i record d\'uso cancellati (anche degli altri dispositivi)')
+    ok(attesa(lambda: pg.wait_for_function("() => Stato.tutti('uso').every(r => r.deleted)")), 'Svuota l\'uso: tutti i record d\'uso cancellati (anche degli altri dispositivi)')
     ok(pg.evaluate("Stato.tutti('memoria').filter(r => !r.deleted).length") == 2, 'Svuota l\'uso non tocca carte e verifiche')
     ok(not perr, 'nessun errore di pagina (%s)' % perr[:2])
     b.close()

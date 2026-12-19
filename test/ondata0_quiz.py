@@ -24,7 +24,7 @@ with sync_playwright() as p:
     ctx.add_init_script(MOCK_CERVELLO)
     ctx.route('https://**/*', lambda r: r.abort())
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("typeof Stato !== 'undefined'"); pg.wait_for_timeout(300); pg.evaluate(PULISCI)
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (typeof Stato !== 'undefined')"); pg.wait_for_timeout(300); pg.evaluate(PULISCI)
 
     # --- G: dimensione dell'ultimo lotto ---
     g = pg.evaluate("""async () => { await caricaStrumentiQuiz();

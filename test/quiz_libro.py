@@ -1,7 +1,7 @@
 # PDF vero a fianco del quiz su desktop, pannello su mobile, stessa bozza e stesso tentativo dopo reload.
 import os,http.server,threading,functools,tempfile
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 QUI=os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version='HTTP/1.1'
 srv, _ = servi(os.path.join(QUI,'..','dist'))
@@ -18,7 +18,7 @@ def ok(c,m):
     if not c:err.append(m)
 with sync_playwright() as p:
     b=p.chromium.launch();ctx=b.new_context(bypass_csp=True,viewport={'width':1280,'height':900});ctx.add_init_script("localStorage.setItem('imc-quiz-strumenti','1')");pg=ctx.new_page()  # menu «Strumenti» aperto
-    pg.on('pageerror',lambda e:err.append(str(e)));pg.goto(URL);pg.wait_for_selector('.tabbar');pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.on('pageerror',lambda e:err.append(str(e)));pg.goto(URL);pg.wait_for_selector('.tabbar');pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     pg.evaluate("""()=>{localStorage.setItem('imc-quiz-modo','neuro');Banca.scheda=async()=>({domande:[Neuro.normalizza({...ImportaDrive.domanda(
       {id:'lib-q',tipo:'completamento',livello:2,domanda:'Quanto vale 40 + 2? ___',risposte:['42'],spiegazione:'42.',
        sourceRef:{libro:Stato.tutti('libro')[0].nome,pagina:'2',file:'Manuale.pdf',versione:Stato.tutti('libro')[0].pdf[0].versione,numerazione:'stampata'}},
@@ -49,14 +49,13 @@ with sync_playwright() as p:
     ok(pg.locator('.qz-libro').get_by_label('Pagina PDF corrente').inner_text().startswith('5'),'il quiz usa il libro e la pagina confermati nella lettura')
     pg.screenshot(path=os.path.join(QUI,'artifacts','quiz-libro-desktop.png'))
     pg.get_by_role('button',name='Apri pagina citata',exact=True).click()
-    pg.wait_for_function("document.querySelector('.qz-libro [aria-label=\"Pagina PDF corrente\"]')?.textContent.startsWith('6 · ')")
-    ok(True,'citazione alla pagina stampata 2 apre la pagina PDF 6 della versione identificata')
+    ok(attesa(lambda: pg.wait_for_function("() => (document.querySelector('.qz-libro [aria-label=\"Pagina PDF corrente\"]')?.textContent.startsWith('6 · '))")), 'citazione alla pagina stampata 2 apre la pagina PDF 6 della versione identificata')
     ok(pg.evaluate("Stato.tutti('libro')[0].risoluzioniStudio['C-3.1.1-1'].intervalli[0].da===5"),'aprire una citazione non modifica le pagine di studio confermate')
     pg.evaluate('() => Stato.scritto()');pg.reload();pg.wait_for_selector('.tabbar')
     pg.get_by_role('button',name='Riprendi quiz',exact=False).click();pg.locator('.qz-libro canvas').wait_for(timeout=20000)
     ok(pg.input_value('#qz-ans')=='prima bozza','reload: bozza e pannello libro ripristinati nello stesso tentativo')
     ok(pg.locator('.qz-libro').get_by_label('Pagina PDF corrente').inner_text().startswith('6'),'reload conserva anche il contesto della pagina citata')
-    pg.set_viewport_size({'width':360,'height':800});pg.wait_for_function('document.documentElement.scrollWidth<=innerWidth')
+    pg.set_viewport_size({'width':360,'height':800});pg.wait_for_function('() => (document.documentElement.scrollWidth<=innerWidth)')
     ok(pg.locator('.qz-libro').bounding_box()['width']<=360,'mobile: pannello PDF contenuto nello schermo')
     pg.screenshot(path=os.path.join(QUI,'artifacts','quiz-libro-mobile.png'))
     pg.get_by_role('button',name='Chiudi libro',exact=True).click();ok(pg.input_value('#qz-ans')=='prima bozza','chiudere il libro non perde la risposta in corso')
@@ -65,17 +64,17 @@ with sync_playwright() as p:
     pg.click('[data-az="modo"]');pg.click('[data-cert="3"]')
     pg.evaluate("()=>{window.passiRipasso=0;const originale=Ripassi.registra;Ripassi.registra=(...a)=>{window.passiRipasso++;return originale(...a)};Stato.salva({id:'dom-book',type:'domanda',updatedAt:0,schedaId:'C-3.1.1-1',titolo:'Somma',q:'Quanto vale 40 + 2?',giusta:'42',volte:1,giuste:0,ultima:'2026-11-26',esito:'sbagliata'},true);}")
     pg.fill('#qz-ans','42');pg.locator('.qz-fill button[type=submit]').click();pg.click('[data-az="avanti"]')
-    pg.wait_for_function("Stato.tutti('quizesito').some(r=>r.id.startsWith('qfine-'))")
+    pg.wait_for_function("() => (Stato.tutti('quizesito').some(r=>r.id.startsWith('qfine-')))")
     ok(pg.evaluate("!Stato.prendi('sq-lib-q') && !Stato.tutti('memoria').some(r=>r.id.startsWith('mem-con-')) && passiRipasso===0 && Studio.prog('C-3.1.1-1')?.punteggio===undefined"),'risposta con libro: niente avanzamento FSRS, padronanza o punteggio della scheda')
     ok(pg.locator('.qz-consultazione').count()==1 and pg.locator('.qz-solido').count()==0,'riepilogo distingue la consultazione e non dichiara tutto solido')
     ok(pg.evaluate("Stato.tutti('quizesito')[0].risultato?.dettagli[0].consultataFonte===true"),'esito conserva la consultazione per distinguere la prova assistita')
     ok(pg.evaluate("Stato.prendi('dom-book').esito==='sbagliata' && Stato.prendi('dom-book').giuste===0"),'risposta con libro non risolve un errore precedente')
-    pulito=b.new_context(bypass_csp=True);pulito.add_init_script("localStorage.setItem('imc-quiz-strumenti','1')");pn=pulito.new_page();pn.goto(URL);pn.wait_for_selector('.tabbar');pn.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pulito=b.new_context(bypass_csp=True);pulito.add_init_script("localStorage.setItem('imc-quiz-strumenti','1')");pn=pulito.new_page();pn.goto(URL);pn.wait_for_selector('.tabbar');pn.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     pn.evaluate("""async()=>{Banca.scheda=async()=>({domande:[{id:'no-book',sk:'C-3.1.1-1',t:'fill',lv:'Completamento',q:'40 + 2?',a:['42'],show:'42',e:'42.',concetto:'Somma'}],immagini:{},fonte:'banca',focus:'Somma'});const t=trovaScheda('C-3.1.1-1');await QuizApp.apri(t.pk,t.m,t.micro,t.s);}""")
     pn.get_by_role('button',name='Libro',exact=True).click();pn.get_by_label('Scegli il PDF da studiare').wait_for()
     ok(pn.evaluate("!Stato.tutti('quizsessione')[0].stato.P[0].consultataFonte"),'aprire il selettore senza visualizzare un PDF non segna una consultazione')
     pn.get_by_role('button',name='Chiudi libro',exact=True).click();pn.click('[data-cert="3"]');pn.fill('#qz-ans','42');pn.locator('.qz-fill button[type=submit]').click();pn.click('[data-az="avanti"]')
-    pn.wait_for_function("Stato.tutti('quizesito').some(r=>r.id.startsWith('qfine-'))")
+    pn.wait_for_function("() => (Stato.tutti('quizesito').some(r=>r.id.startsWith('qfine-')))")
     ok(pn.evaluate("!!Stato.prendi('sq-no-book') && Stato.tutti('memoria').some(r=>r.id.startsWith('mem-con-')) && Studio.prog('C-3.1.1-1')?.punteggio===100"),'controllo senza libro: statistiche, padronanza e punteggio continuano ad aggiornarsi')
     b.close()
 srv.shutdown()

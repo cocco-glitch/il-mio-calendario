@@ -27,7 +27,7 @@ with sync_playwright() as p:
     for host in ['api.groq.com', 'generativelanguage.googleapis.com', 'router.requesty.ai', 'api.cohere.com']:
         pg.route('https://' + host + '/**', lambda route: route.abort())
     pg.goto(url); pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     pg.evaluate('''async () => { const t = trovaScheda('C-3.1.1-1');
       await QuizApp.apri(t.pk,t.m,t.micro,t.s,()=>[
         {id:'u80-1',sk:t.s.id,t:'mcq',lv:'Sbarramento',q:'Quale organo pompa il sangue?',o:['Cuore','Fegato','Rene','Milza'],e:'Il cuore.'},

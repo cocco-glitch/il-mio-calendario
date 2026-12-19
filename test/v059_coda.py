@@ -61,7 +61,7 @@ with sync_playwright() as p:
         ctx.route('**/cdnjs.cloudflare.com/**', lambda r: r.abort())
         pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
         pg.clock.install(time=G + 'T15:00:00+01:00')
-        pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano() && Studio.pkStep().length >= 3")
+        pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!Studio.pkPiano() && Studio.pkStep().length >= 3)")
         pg.evaluate(DATI); pg.wait_for_timeout(200)
 
         # --- equivalenza sulle 5 sorgenti (scritta prima della UI) ---

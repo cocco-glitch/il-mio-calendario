@@ -7,7 +7,7 @@ Chromium a 360 px, nessuna AI, nessun Drive (dati solo sul dispositivo):
 3) dopo un nuovo riavvio il quiz si apre con le domande giuste e Cerca › Domande lo trova; nessun overflow a 360 px."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 srv, _ = servi(root)
@@ -37,11 +37,11 @@ with sync_playwright() as p:
     for host in ['api.groq.com', 'generativelanguage.googleapis.com', 'router.requesty.ai', 'api.cohere.com', 'api.xkiro.com', 'openrouter.ai']:
         pg.route('https://' + host + '/**', lambda route: (ai.append(route.request.url), route.abort()))
     pg.on('request', lambda r: chunk.append(r.url) if 'archivio-quiz.js' in r.url else None)
-    pg.goto(url); pg.wait_for_function("typeof ArchivioQuiz !== 'undefined' && Stato.ver > 0")
+    pg.goto(url); pg.wait_for_function("() => (typeof ArchivioQuiz !== 'undefined' && Stato.ver > 0)")
     # 1) il codice di prima scriveva il quiz intero, senza firma: lo metto così com'era e riavvio
     pg.evaluate("async (q) => { await Stato.salva(q); await Stato.scritto(); }", VECCHIO)
     ok(pg.evaluate("(" + QDOM + ")('qc-e2e').length") == 0, 'prima del riavvio: nessun record per domanda')
-    pg.reload(); pg.wait_for_function("typeof ArchivioQuiz !== 'undefined' && Stato.tutti('qdom').filter(x => x.quiz === 'qc-e2e').length === 4", timeout=10000)
+    pg.reload(); pg.wait_for_function("() => (typeof ArchivioQuiz !== 'undefined' && Stato.tutti('qdom').filter(x => x.quiz === 'qc-e2e').length === 4)", timeout=10000)
     l = pg.evaluate("(" + QDOM + ")('qc-e2e').sort((a, b) => a.id < b.id ? -1 : 1).map(x => [x.d.id, x.stato, x.pianoId, x.uid, x.bloomLevel === Neuro.bloom(x.d) && x.bloomLevel, !!x.bloomStimato])")
     # bloomLevel = quello scritto (e1: 3) o la stima di Neuro.bloom, segnata «stimato» (scelta dell'utente del 13/12)
     ok(l == [['e1', 'pronta', 'pk-ai-e2e', 'u-resp', 3, False], ['e2', 'pronta', 'pk-ai-e2e', 'u-resp', 1, True], ['e3', 'pronta', 'pk-ai-e2e', 'u-resp', 1, True],
@@ -58,20 +58,19 @@ with sync_playwright() as p:
     pg.screenshot(path='test/archivio-unico-360.png')
     scritti = pg.evaluate("""() => { window.__scritti = []; const o = DB.salva.bind(DB); DB.salva = l => { window.__scritti.push(...l.map(r => r.id + (r.deleted ? ' †' + (r.d ? ' con domanda' : '') : ''))); return o(l); }; return true; }""")
     pg.locator('button.chip', has_text='Elimina').click()
-    pg.wait_for_function("Stato.prendi('qc-e2e').daRivedere.length === 0")
+    pg.wait_for_function("() => (Stato.prendi('qc-e2e').daRivedere.length === 0)")
     pg.evaluate("Stato.scritto()")   # evaluate attende la promessa: scritture IndexedDB confermate
     s = sorted(set(pg.evaluate("window.__scritti")))
     ok(s == ['qc-e2e', 'qd-qc-e2e~e4 †'], 'Elimina: scritti solo il contenitore e la lapide leggera della domanda (%s)' % s)
     # 3) riavvio: il quiz si riapre con le sue 3 domande, nessuna sospesa; Cerca lo trova
-    pg.reload(); pg.wait_for_function("typeof ArchivioQuiz !== 'undefined' && Stato.ver > 0")
+    pg.reload(); pg.wait_for_function("() => (typeof ArchivioQuiz !== 'undefined' && Stato.ver > 0)")
     q = pg.evaluate("(() => { const q = ArchivioQuiz.quiz('qc-e2e'); return [q.domande.map(d => d.id), q.daRivedere.length]; })()")
     ok(q == [['e1', 'e2', 'e3'], 0], 'dopo il riavvio: 3 domande nell\'ordine, nessuna in coda (%s)' % q)
     ok(pg.evaluate("(" + QDOM + ")('qc-e2e').length") == 3 and pg.evaluate("Stato.rec.get('qd-qc-e2e~e4').deleted"), 'la domanda eliminata non rinasce')
     pg.evaluate("UI.q = ''; vai('cerca')"); pg.wait_for_selector('input.rapido')
     pg.fill('input.rapido', 'organulo produce ATP')
     TESTO = '() => [...document.querySelectorAll("[data-cerca-domande]")].flatMap(e => [...e.querySelectorAll("h2, .voce-titolo, .voce-sotto")].map(x => x.textContent.trim())).join("\\n")'
-    try: pg.wait_for_function('() => (' + TESTO + ')().includes("variante 2")', timeout=8000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function('() => (' + TESTO + ')().includes("variante 2")', timeout=8000))
     t = pg.evaluate(TESTO)
     ok('variante 2' in t and 'Respirazione cellulare' in t, 'Cerca › Domande trova le domande del quiz migrato (%s)' % t.replace('\n', ' | ')[:200])
     ok(not pg.evaluate('document.documentElement.scrollWidth > innerWidth + 1'), 'Cerca senza overflow a 360 px')

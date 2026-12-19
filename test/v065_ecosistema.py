@@ -33,7 +33,7 @@ with sync_playwright() as p:
     ok(prima['stat'][0]['n']==1 and prima['stat'][0]['ok']==0 and prima['piano']=='mutato-dal-circuito','errore aggiorna stat/FSRS e circuito fatica')
     ok(prima['errori']==0, 'gli errori di sessione vengono consolidati una sola volta al risultato')
     pg.click('[data-az=avanti]'); pg.wait_for_selector('.qz-punti'); pg.wait_for_timeout(120)
-    pg.wait_for_function("Carte.carte().length >= 1", timeout=10000)
+    pg.wait_for_function("() => (Carte.carte().length >= 1)", timeout=10000)
     salvato=pg.evaluate("""() => ({prog:!!Studio.prog('qc-v065-rollback'),errori:Domande.aperte().length,carte:Carte.carte().length,dovuti:CodaRipasso.dovuti().length})""")
     ok(salvato['prog'] and salvato['errori']==1 and salvato['carte']>=1 and salvato['dovuti']>=1,'risultato propagato a Studio, Errori, carte/Ripassa e coda Oggi')
     # Il click ripetuto sul risultato non deve salvare una seconda volta.

@@ -22,7 +22,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: perr.append(str(e)))
     pg.on('request', lambda r: chunk.append(r.url) if 'quiz-perche.js' in r.url else None)
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("!!Studio.pkPiano() && Studio.pkStep().length >= 3")
+    pg.wait_for_function("() => (!!Studio.pkPiano() && Studio.pkStep().length >= 3)")
     # ids con e senza «perché»: la scelta viene dall'impronta (Carte.hash) dell'id
     ids = pg.evaluate("() => { const si = [], no = []; for (let i = 0; i < 200 && (si.length < 2 || no.length < 1); i++) { const id = 'pq-' + i; (parseInt(Carte.hash(id), 36) % 5 === 0 ? si : no).push(id); } return { si, no }; }")
     dom = [dict(id=ids['si'][0], **{'q': BASI[0][0], 'o': BASI[0][1], 'e': BASI[0][2]}), dict(id=ids['si'][1], **{'q': BASI[1][0], 'o': BASI[1][1], 'e': BASI[1][2]}),

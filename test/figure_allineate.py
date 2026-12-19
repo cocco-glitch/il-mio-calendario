@@ -9,7 +9,7 @@ Servizi simulati: banca del quiz finta (Banca.scheda), `sample` del visore (wind
 Chromium 360 px: PWA su dist/ (A, B) e artefatto su dist-artefatto/ (C)."""
 import os, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, MASCOTTE_SPENTA, ruolo_url
+from comune import servi, MASCOTTE_SPENTA, ruolo_url, attesa
 from pdf_due_colonne import pdf
 
 RAD = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -67,8 +67,7 @@ with sync_playwright() as pw:
         s0 = pg.evaluate(SCALA, '.fig-zoom-tela > svg'); pg.get_by_role('button', name='Ingrandisci', exact=True).click(); s1 = pg.evaluate(SCALA, '.fig-zoom-tela > svg')
         ok(s1 > s0 * 1.3, 'A + ingrandisce l\'immagine del quiz (%.2f → %.2f)' % (s0, s1))
         pg.keyboard.press('Escape')
-        try: pg.wait_for_selector('.fig-zoom', state='detached', timeout=3000)
-        except Exception: pass
+        attesa(lambda: pg.wait_for_selector('.fig-zoom', state='detached', timeout=3000))
         ok(not pg.locator('.fig-zoom').count() and pg.locator('.qz-opz-b').count() > 0, 'A Esc chiude solo la figura, il quiz resta')
 
     # B. foto nei quiz: la citazione è la didascalia → la figura trovata

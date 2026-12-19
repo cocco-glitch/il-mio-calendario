@@ -5,7 +5,7 @@ che può non arrivare se si chiude l'app. Ora la richiesta lascia un segno («an
 Drive finto (lo stesso di test/sync_bloccata.py) con il caricamento trattenuto a comando; orologio finto."""
 import os, sys, json
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa, gsi_pronto
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 srv, _ = servi(RADICE)
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
@@ -18,7 +18,8 @@ FINTO = r"""
   const S = window.__drive = { files: {}, next: 1, muto: false, appeso: false };
   window.google = { accounts: { oauth2: {
     // rinnovo silenzioso (prompt 'none') che non chiama mai né callback né error_callback quando __drive.muto
-    initTokenClient: (o) => ({ requestAccessToken(p) { if (S.muto && p && p.prompt === 'none') return; setTimeout(() => this.callback({ access_token: 'tok', expires_in: 3600 }), 0); } }),
+    // 19/12: l'app chiama initTokenClient solo dopo l'onload di gsi/client (precarica, accedi): il segnale per gsi_pronto()
+    initTokenClient: (o) => (window.__gsiPronto = true, { requestAccessToken(p) { if (S.muto && p && p.prompt === 'none') return; setTimeout(() => this.callback({ access_token: 'tok', expires_in: 3600 }), 0); } }),
     revoke: (t, cb) => cb && cb(),
   } } };
   const risp = (obj, ct = 'application/json') => new Response(typeof obj === 'string' ? obj : JSON.stringify(obj), { status: 200, headers: { 'content-type': ct } });
@@ -65,10 +66,10 @@ with sync_playwright() as p:
     pg.add_init_script(FINTO)
     pg.clock.install()
     pg.goto(URL); pg.wait_for_selector('.tabbar')
+    ok(gsi_pronto(pg), 'la libreria Google (finta) è arrivata prima del login')
     pg.evaluate("Drive.login()")
     pg.clock.run_for(2000)
-    aspetta(pg, "Drive.stato.sync === 'ok'")
-    ok(True, 'primo accesso: sincronizzato')
+    ok(attesa(lambda: aspetta(pg, "Drive.stato.sync === 'ok'")), 'primo accesso: sincronizzato')
     # 1. una modifica fa partire la sync; il caricamento di dati.json resta appeso
     pg.evaluate("window.__drive.trattieni = true; Stato.salva({ id: 'ev-p03-a', type: 'evento', updatedAt: Date.now(), titolo: 'Prima', inizio: '2026-12-20T09:00', fine: '2026-12-20T10:00' })")
     pg.clock.run_for(3500)

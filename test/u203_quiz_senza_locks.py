@@ -24,7 +24,7 @@ with sync_playwright() as p:
     ctx.add_init_script("delete Navigator.prototype.locks")
     pg = ctx.new_page(); errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
-    pg.goto(url); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.goto(url); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     ok(pg.evaluate("!navigator.locks"), 'navigator.locks assente (come in una pagina non sicura)')
     pg.evaluate("() => { window.__avvisi = []; const v = window.avviso; window.avviso = (t, ...r) => { __avvisi.push(t); return v(t, ...r); }; }")
     pg.evaluate(APRI, 'uno')
