@@ -541,6 +541,7 @@ body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 .voce-lista.sessione-ora { background: color-mix(in srgb, var(--accento) 12%, transparent); border-radius: var(--r-m); }
 /* v0.16 — domande sbagliate */
 .dom-voce { padding: 10px 0; border-top: 1px solid var(--linea); display: grid; gap: 6px; }
+.dom-elenco { display: contents; }   /* allineamento P1-9: contenitore di aBlocchi in Errori, le voci restano figlie della card per l’impaginazione */
 .dom-q { font-weight: 600; line-height: 1.4; }
 .dom-risposta { display: grid; gap: 6px; padding: 8px 10px; border-radius: var(--r-m); background: var(--sup2); }
 

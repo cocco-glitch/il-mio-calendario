@@ -138,7 +138,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
-        ['2026-12-19', 'Appunti e Promemoria si aprono più veloci: mostrano 50 voci alla volta, «Mostra altri» in fondo aggiunge le successive. I numeri nei titoli e la ricerca contano sempre tutte le voci.', ['apcomandi', 'lungotask']],
+        ['2026-12-19', 'Appunti e Promemoria più veloci: 50 voci alla volta, «Mostra altri» aggiunge le successive senza ricaricare (anche in Errori e mazzi). In Cerca si vedono tutti i risultati, non solo i primi 50.', ['apcomandi', 'lungotask']],
         ['2026-12-19', 'Calendario › Settimana e Giorno: nella fascia in alto gli impegni «tutto il giorno» vengono prima degli step del piano, così un esame o un viaggio non resta nascosto nel «+N».', ['lungoevento']],
         ['2026-12-19', 'Oggi › «Adesso»: il riassunto della sessione consigliata sta su una riga (per intero nella sessione) e «Inizia» è più basso, così Oggi resta in una schermata.', ['adesso']],
         ['2026-12-19', 'Un solo aspetto in tutta l’app: tolta la scelta «Nuovo aspetto» da Quiz › Strumenti › Lettura. In Centro e Genera quiz le opzioni rare restano piegate in «Altre opzioni» e «Quantità».', ['quizstrumenti', 'altreopzioni']],
