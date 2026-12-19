@@ -456,7 +456,7 @@ const SessioneQuiz = (() => {
         const leggiPref = () => { let p = {}; try {
             p = JSON.parse(localStorage.getItem('imc-quiz-preferenze') || '{}');
         }
-        catch (_) { } return { testo: 0, senzaStat: false, calmo: false, vibra: true, pilota: true, ...p }; };
+        catch (_) { } return { testo: 0, senzaStat: false, calmo: false, vibra: true, ...p }; };
         let pref = leggiPref(), risposte = -1;
         const applica = () => {
             if (!root)
@@ -486,8 +486,8 @@ const SessioneQuiz = (() => {
             const s = ctx.leggi();
             const fatte = s.P.filter(risposta).length;
             applica();
-            if (pref.pilota && root)
-                caricaChunk('quiz-pilota.js', () => typeof QuizPilota < 'u').then(() => QuizPilota.disegna(root, ctx.leggi()));
+            if (root)
+                caricaChunk('quiz-pilota.js', () => typeof QuizPilota < 'u').then(() => QuizPilota.disegna(root, ctx.leggi()), () => undefined);
             if (risposte >= 0 && fatte > risposte && pref.vibra && !s.finito)
                 try {
                     navigator.vibrate?.(12);

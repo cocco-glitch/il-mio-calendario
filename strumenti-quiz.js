@@ -836,10 +836,9 @@ const CentroUI = (() => {
                     intensita: intens.value, fonti: fv });
                 vai(Math.max(2, Centro.passoDi(rec)));
             }
-            if (pilotaOn() && (!navigator.webdriver || window.__aiutiAuto))
+            if ((!navigator.webdriver || window.__aiutiAuto))
                 setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
-            return h('div.centro-passo-corpo', null, h('p.piccolo.tenue', null, 'Scegli la materia e lo step: l\'app prepara il prompt del piano, poi quello di ogni scheda.'), riprendi, nuovo, h('label.piccolo', null, 'Materia'), cm.el, ...(pilotaOn() ? [h('label.piccolo', null, 'Step'), step, h('details.centro-altre', null, h('summary', null, 'Altre opzioni: data, titolo, quantità di schede, tipo di materia, AI'), data, titolo, intens, h('label.piccolo', null, 'Tipo di materia'), arch, campoAI())]
-                : [h('div.chips', null, step, data), titolo, intens, h('label.piccolo', null, 'Tipo di materia'), arch, campoAI()]), h('h3.centro-sotto', null, 'Fonti'), fonti.el, h('button.btn', { type: 'button', onclick: avanti }, 'Avanti →'));
+            return h('div.centro-passo-corpo', null, h('p.piccolo.tenue', null, 'Scegli la materia e lo step: l\'app prepara il prompt del piano, poi quello di ogni scheda.'), riprendi, nuovo, h('label.piccolo', null, 'Materia'), cm.el, h('label.piccolo', null, 'Step'), step, h('details.centro-altre', null, h('summary', null, 'Altre opzioni: data, titolo, quantità di schede, tipo di materia, AI'), data, titolo, intens, h('label.piccolo', null, 'Tipo di materia'), arch, campoAI()), h('h3.centro-sotto', null, 'Fonti'), fonti.el, h('button.btn', { type: 'button', onclick: avanti }, 'Avanti →'));
         }
         function opzioniMP(r) {
             const fv = r.fonti || { libri: [], slide: [], guide: [], indici: [], quiz: [], vietati: [] };
@@ -3139,7 +3138,7 @@ const CodaQuizUI = (() => {
         const riassunto = h('summary'), testoQta = () => { riassunto.textContent = 'Quantità: ' + (modalita.value === 'manuale' ? quantita.value + ' domande' : 'automatica') + ', ' + intensita.selectedOptions[0].text.toLowerCase(); };
         [modalita, quantita, intensita].forEach(x => x.addEventListener('change', testoQta));
         testoQta();
-        const corpo = giorno ? h('div', null, hud, guidaChiavi, stato, h('div', { hidden: true }, elenco)) : h('div', null, h('p.piccolo.tenue', null, 'Genera con l’AI già configurata, a piccoli lotti.'), h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano, h('div.chips', null, materia.el, argomento), aMano, ...(pilotaOn() ? [h('details.cq-quantita', null, riassunto, ...qta), proposta] : [qta[0], qta[1], proposta, qta[2]]), senza, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), ...(esame ? [guidaChiavi, avanzate] : [aiRiga, guidaChiavi, stato, h('h3', null, 'Coda locale'), elenco]), quote);
+        const corpo = giorno ? h('div', null, hud, guidaChiavi, stato, h('div', { hidden: true }, elenco)) : h('div', null, h('p.piccolo.tenue', null, 'Genera con l’AI già configurata, a piccoli lotti.'), h('div.chips', null, sceltaPiano, libro), elencoUnita, dalPiano, h('div.chips', null, materia.el, argomento), aMano, h('details.cq-quantita', null, riassunto, ...qta), proposta, senza, h('button.btn', { type: 'button', onclick: avvia }, 'Genera nella coda'), ...(esame ? [guidaChiavi, avanzate] : [aiRiga, guidaChiavi, stato, h('h3', null, 'Coda locale'), elenco]), quote);
         if (esame && !giorno) {
             avanzate.open = true;
             avanzate.append(aiRiga, stato, h('h3', null, 'Coda locale'), elenco);
@@ -3148,7 +3147,7 @@ const CodaQuizUI = (() => {
         const fg = foglio({ titolo: giorno ? 'Prepara la giornata' : 'Genera quiz in app', corpo, allaChiusura: () => { clearTimeout(ripresa); CodaQuiz.sveglia('foglio', false); setTimeout(() => { void CreaQuiz.proseguiPiani(); }, 300); } });
         chiudiFoglio = fg.chiudi;
         fg.segnale.addEventListener('abort', () => acFoglio.abort());
-        if (!giorno && pilotaOn() && (!navigator.webdriver || window.__aiutiAuto))
+        if (!giorno && (!navigator.webdriver || window.__aiutiAuto))
             setTimeout(() => conAiuti(() => Aiuti.uno('altreopzioni'), true), 700);
         const pre = o.pianoId && pianiAI().some(p => p.id === o.pianoId) ? o.pianoId : (pianiAI()[0] || { id: '' }).id;
         if (pre) {

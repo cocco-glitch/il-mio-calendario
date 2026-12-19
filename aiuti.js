@@ -138,6 +138,8 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-19', 'Oggi › «Adesso»: il riassunto della sessione consigliata sta su una riga (per intero nella sessione) e «Inizia» è più basso, così Oggi resta in una schermata.', ['adesso']],
+        ['2026-12-19', 'Un solo aspetto in tutta l’app: tolta la scelta «Nuovo aspetto» da Quiz › Strumenti › Lettura. In Centro e Genera quiz le opzioni rare restano piegate in «Altre opzioni» e «Quantità».', ['quizstrumenti', 'altreopzioni']],
         ['2026-12-19', 'Studio › Progressi: ogni materia dice quanto ricordi oggi, quanto ricorderai all’esame senza ripassi e quanti elementi sono a rischio, con «Ripassa». Tolta «Sotto-step più deboli».', ['progpiega']],
         ['2026-12-19', 'Oggi sta in una schermata anche con l’agenda piena: «Inizia/Chiudi la giornata» e «Domani» nelle righe dei titoli, l’agenda occupa al più 4 righe (da 5 voci, «Altri N nel calendario»).', ['agendaoggi', 'adesso']],
         ['2026-12-19', 'Aspetto ha 7 righe: tema, colore, testo, suoni e voce, animazioni, vista iniziale, barra. Tolti preset, carattere, densità, angoli, vetro e sfondo. Modalità esame: in Studio e AI.', ['aspetto', 'modoesame']],
@@ -148,8 +150,6 @@ const Aiuti = (() => {
         ['2026-12-19', 'Nei giorni con troppo studio impegnativo (somma delle materie) Oggi lo dice sotto il riepilogo; «Tieni così» nel piano lo nasconde.', ['carico']],
         ['2026-12-19', 'Quiz di una voce del piano: nuovo «Da un appunto»; «Quiz già pronti su Drive» ora sta solo in Crea › Quiz.', ['step']],
         ['2026-12-19', 'Simulazione d’esame: lo schermo resta acceso fino alla consegna.', ['adesso']],
-        ['2026-12-19', 'Richiamo a fine lezione: il timer della lezione avvisa quando restano 4 minuti, e chiusa la Lezione con Wind un avviso ti porta al richiamo.', ['richiamo-lezione']],
-        ['2026-12-18', 'Piano: ogni lezione da 20 minuti in su chiude con 4 minuti di richiamo a libro chiuso (⋯ › Richiamo), dentro i suoi minuti; poi confronti con i concetti chiave.', ['richiamo-lezione']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {

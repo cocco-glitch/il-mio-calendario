@@ -4,11 +4,11 @@ const OggiPilota = (() => {
         if (ascolta) {
             ascolta = false;
             const pilotaDi = (n) => {
-                const q = pilotaOn() && n.querySelector;
+                const q = n instanceof Element;
                 if (q && n.querySelector('.carte-area'))
-                    void caricaChunk('carte-pilota.js', () => typeof CartePilota < 'u').then(() => CartePilota.aggancia(n));
+                    void caricaChunk('carte-pilota.js', () => typeof CartePilota < 'u').then(() => CartePilota.aggancia(n), () => undefined);
                 else if (q && n.querySelector('.appunto-titolo'))
-                    void caricaChunk('appunti-pilota.js', () => typeof AppuntiPilota < 'u').then(() => AppuntiPilota.aggancia(n));
+                    void caricaChunk('appunti-pilota.js', () => typeof AppuntiPilota < 'u').then(() => AppuntiPilota.aggancia(n), () => undefined);
             };
             new MutationObserver(r => r.forEach(m => m.addedNodes.forEach(pilotaDi))).observe(document.body, { childList: true });
             [...document.body.children].forEach(pilotaDi);
@@ -40,11 +40,11 @@ const OggiPilota = (() => {
             if (UI.scheda === 'studio')
                 sezioni(main);
             if (UI.scheda === 'cal' || UI.scheda === 'studio' && vistaStudioBase() === 'piano')
-                void caricaChunk('cal-pilota.js', () => typeof CalPilota < 'u').then(() => CalPilota.disegna(main));
+                void caricaChunk('cal-pilota.js', () => typeof CalPilota < 'u').then(() => CalPilota.disegna(main), () => undefined);
             if (UI.scheda === 'studio' && vistaStudioBase() === 'statistiche')
-                void caricaChunk('prog-pilota.js', () => typeof ProgPilota < 'u').then(() => ProgPilota.disegna(main));
+                void caricaChunk('prog-pilota.js', () => typeof ProgPilota < 'u').then(() => ProgPilota.disegna(main), () => undefined);
             if (UI.scheda === 'altro' && /^(studio|calendario)$/.test(UI.altroSez || ''))
-                void caricaChunk('set-pilota.js', () => typeof SetPilota < 'u').then(() => SetPilota.disegna(main));
+                void caricaChunk('set-pilota.js', () => typeof SetPilota < 'u').then(() => SetPilota.disegna(main), () => undefined);
         },
     };
 })();

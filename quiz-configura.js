@@ -75,5 +75,5 @@ function pannelloLettura(d, pref, cambia) {
     };
     aggiungi(d, [h('p.tenue.piccolo', null, 'Solo su questo dispositivo; punteggio e padronanza non cambiano.'), testo,
         scelta('Nascondi punteggio e tempo medio durante lo studio', 'senzaStat'), scelta('Riduci le animazioni', 'calmo'),
-        'vibrate' in navigator && scelta('Vibrazione leggera alla conferma della risposta', 'vibra'), scelta('Nuovo aspetto', 'pilota')]);
+        'vibrate' in navigator && scelta('Vibrazione leggera alla conferma della risposta', 'vibra')]);
 }

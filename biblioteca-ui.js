@@ -136,7 +136,8 @@ const BibliotecaUI = (() => {
         }
         catch (_) { }
     }
-    const citatoDa = (id) => Array.from(Stato.rec.values()).filter(r => !r.deleted && r.type !== 'libro' && JSON.stringify(r).includes('"' + id + '"'));
+    const citatoDa = (id) => { const q = [].concat(id).map(x => '"' + x + '"'); return q.length ? Array.from(Stato.rec.values()).filter(r => { if (r.deleted || r.type === 'libro')
+        return false; const t = JSON.stringify(r); return q.some(x => t.includes(x)); }) : []; };
     async function eliminaPerSempre(l, p, msg) {
         const usi = l.pdf.some(x => x.nome === p.nome) ? [] : usiPdf(l, p.nome), piani = citatoDa(p.id).length;
         if (usi.length || piani) {
@@ -278,9 +279,7 @@ const BibliotecaUI = (() => {
     }
     function usiLibro(l) {
         const passi = Array.from(new Set([...Object.keys(l.risoluzioniStudio || {}), ...Object.keys(l.lettureStudio || {})])), el = new Map();
-        for (const p of [...l.pdf, ...(l.pdfCestino || [])])
-            if (p.id)
-                citatoDa(p.id).forEach(r => el.set(r.id, r));
+        citatoDa([...l.pdf, ...(l.pdfCestino || [])].map(p => p.id).filter(Boolean)).forEach(r => el.set(r.id, r));
         const elementi = Array.from(el.values());
         const piani = elementi.filter(r => r.type === 'pacchetto' && r.contenuto?.origine === 'ai_neuro').map(r => r.contenuto)
             .sort((a, b) => String(a.aggiornato || '').localeCompare(String(b.aggiornato || '')));
