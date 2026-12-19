@@ -475,3 +475,4 @@ sync_tocco 12 s
 tetto_persona 60 m
 richiamo_lezione 40 m
 qp_appunto 15 s
+liste_blocchi 3 s

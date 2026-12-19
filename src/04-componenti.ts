@@ -392,6 +392,35 @@ function tastiMenu(menu: HTMLElement, chiudi: (fuoco?: boolean) => void): void {
   voci()[0]?.focus({ preventScroll: true });
 }
 
+/** P1-9 (audit 17/12, 19/12): lista lunga a blocchi. Si costruiscono le prime `passo` voci in ordine, anche attraverso i gruppi;
+ *  un gruppo nasce quando arriva la sua prima voce. «Mostra altri» aggiunge il blocco sul posto (niente ridisegno) e porta il fuoco
+ *  sulla prima voce nuova. Quante voci sono aperte resta per `nome` finché la firma (filtro, ricerca, vista) non cambia e non si
+ *  rientra nella scheda (come l'Agenda). `sezione()` dà [sezione, contenitore delle voci]. */
+type GruppoBlocchi<T> = { voci: T[]; sezione: () => [HTMLElement, HTMLElement] };
+const BLOCCHI = new Map<string, [string, number]>();
+function aBlocchi<T>(nome: string, firma: string, gruppi: GruppoBlocchi<T>[], voce: (x: T) => HTMLElement, passo = 50): HTMLElement[] {
+  const piatte: [number, T][] = []; gruppi.forEach((g, i) => { for (const x of g.voci) piatte.push([i, x]); });
+  const rientro = (document.querySelector('main') as HTMLElement | null)?.dataset.scheda !== UI.scheda, prima = BLOCCHI.get(nome);
+  const out: HTMLElement[] = [], dentro = new Map<number, HTMLElement>();
+  let fatte = 0;
+  const altro = h('button.btn.neutro.blocchi-altro', { type: 'button', onclick: () => { const el = mostra(passo); BLOCCHI.set(nome, [firma, fatte]); if (el) { if (!el.matches('button, a, input')) el.tabIndex = -1; el.focus(); } } });
+  function mostra(n: number): HTMLElement | undefined {
+    let primo: HTMLElement | undefined;
+    for (const fine = Math.min(piatte.length, fatte + n); fatte < fine; fatte++) {
+      const [i, x] = piatte[fatte]; let c = dentro.get(i);
+      if (!c) { const [s, d] = gruppi[i].sezione(); dentro.set(i, c = d); if (altro.isConnected) altro.before(s); else out.push(s); }
+      const el = voce(x); c.append(el); primo ??= el;
+    }
+    const resto = piatte.length - fatte;
+    if (resto) altro.textContent = 'Mostra altri ' + Math.min(passo, resto) + ' di ' + resto; else altro.remove();
+    return primo;
+  }
+  mostra(!rientro && prima && prima[0] === firma ? Math.max(passo, prima[1]) : passo);
+  BLOCCHI.set(nome, [firma, fatte]);
+  if (fatte < piatte.length) out.push(altro);
+  return out;
+}
+
 /** v0.41 STANDARD «menu a tendina»: un pulsante che apre un piccolo menu accanto a sé.
  *  Regola d'interfaccia: in ogni barra restano in vista le 3-5 azioni frequenti; le rare vanno qui.
  *  Si chiude toccando fuori, con Esc o scegliendo una voce. */
