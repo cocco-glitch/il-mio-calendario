@@ -259,10 +259,35 @@ const SessioneStudioUI = (() => {
     // U-194: contano solo le voci di studio. Pausa e richiamo finale da soli non sono una sessione (prima: 50' di solo richiamo).
     const conStudio = (p: PropostaS) => p.voci.some(v => v.tipo !== 'pausa' && v.tipo !== 'richiamo');
     const chiusoPoi = (f: () => void) => () => { fs.chiudi(); f(); };
-    const vuoto = () => Studio.pkPiani().length ? h('p.piccolo', null, 'Nessuna attività disponibile. Cambia ambito, metodo o durata.')
-      : h('div.gruppo', null, h('p.piccolo', null, 'Non c\'è ancora niente da studiare: serve un piano, o un libro nella Biblioteca da cui crearlo.'),
-        h('div.bottoni', null, h('button.btn', { type: 'button', onclick: chiusoPoi(() => void scegliPiano()) }, '＋ Crea piano'),   // stessi ingressi di «Inizia in 3 passi»
-          h('button.btn.neutro', { type: 'button', onclick: chiusoPoi(() => vai('biblioteca')) }, '📚 Apri la Biblioteca')));
+    // B3 (scout D, 19/12): con un piano ma niente da proporre si dice il motivo vero e si offre un'azione che porta a studiare
+    // (prima: «Nessuna attività disponibile» per ogni causa). Sola lettura dei piani: il motore non cambia.
+    const perche = (p: PropostaS): { testo: string; azioni: [string, () => void, boolean?][] } => {
+      const az: [string, () => void, boolean?][] = [], pi = Studio.pianiAttivi(), g = ymd(oggi());
+      if (!Studio.pkPiani().length) return { testo: 'Non c\'è ancora niente da studiare: serve un piano, o un libro nella Biblioteca da cui crearlo.',
+        azioni: [['＋ Crea piano', () => void scegliPiano()], ['📚 Apri la Biblioteca', () => vai('biblioteca')]] };
+      if (p.esclusi.length) return { testo: 'Con ' + minuti + ' minuti non entra nessuna attività: il motivo è qui sotto.', azioni: az };
+      if ((ambito() || metodi.solo) && conStudio(StudiaOra.proposta(minuti, oggi(), ob, StudiaOra.prefGlobali())))
+        return { testo: 'Il filtro di «Restringi» lascia fuori tutto il lavoro di oggi.', azioni: [['Togli il filtro', () => {
+          materia.value = ''; metodi = StudiaOra.prefGlobali(); materia.dispatchEvent(new Event('change')); }, true]] };
+      let dopo: [string, VocePiano] | undefined, fatti = false, fuori = '';
+      for (const x of pi) {
+        fuori ||= (/fuori calendario \((\d+)/.exec(x.nota || '') || [])[1] || '';
+        for (const gp of x.giorni) for (const v of gp.voci) if (!v.speciale && !v.isRipassoFSRS && x.modo !== 'raffinamento') {
+          const d = Studio.dataVoce(v, gp, x.id); fatti ||= d <= g;
+          if (d > g && !Studio.stepFatto(v.k, x) && (!dopo || d < dopo[0])) dopo = [d, v];
+        }
+      }
+      const il = dopo ? ' il ' + fmt(new Date(dopo[0] + 'T12:00'), { day: 'numeric', month: 'long' }) + '.' : '';
+      if (dopo) az.push(['Anticipa ' + Studio.etichetta(dopo[1].k), () => conFontiStudio(() => FontiStudioUI.daVoce(dopo![1]))]);
+      const libro = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+      if (libro && !dopo) az.push(['Quiz su un capitolo del libro', () => CreaQuiz.perLibro(libro)]);
+      return { testo: (fatti ? 'Hai fatto tutto quello che il piano chiedeva fino a oggi.' + (il && ' La prossima attività è' + il)
+        : 'Oggi il piano non ha attività di studio.' + (il && ' Il piano inizia' + il))
+        + (fuori && ' ' + fuori + ' attività fuori calendario: per farle entrare, allunga il tempo nel piano.'), azioni: az };
+    };
+    const vuoto = (p: PropostaS) => { const m = perche(p);
+      return h('div.gruppo', null, h('p.piccolo', null, m.testo), h('div.bottoni', null, m.azioni.map(([t, f, resta], i) =>
+        h('button.btn' + (i ? '.neutro' : ''), { type: 'button', onclick: resta ? f : chiusoPoi(f) }, t)))); };
     const disegna = () => {
       svuota(corpo);
       restringi.firstChild!.textContent = 'Restringi: materia, passo, metodi' + (materia.value ? ' · ' + nomeMateria(materia.value) : '');
@@ -278,16 +303,17 @@ const SessioneStudioUI = (() => {
         restringi,
         h('div.gruppo-titolo', null, 'La tua sessione'),
         conStudio(p) ? h('div.gruppo', null, p.voci.map(v => h('div.widget-riga', null, h('span.nome', null, v.titolo, h('div.tenue.piccolo', null, v.motivo || v.sotto)), h('span.tenue.piccolo', null, v.min + "'"))))
-          : vuoto(),
+          : vuoto(p),
         p.esclusi.length ? h('details', null, h('summary.tenue.piccolo', null, 'Non entrano (' + p.esclusi.length + ')'),
           h('div.gruppo', null, p.esclusi.slice(0, 12).map(x => h('div.tenue.piccolo', null, x.titolo + ' — ' + x.perche)))) : null,
-        h('div.tenue.piccolo', null, 'Almeno il 10% del tempo resta libero o è riservato a pause e richiamo. Le attività escluse riportano il motivo.'),
+        h('div.tenue.piccolo', null, 'Almeno il 10% del tempo resta libero o è riservato a pause e richiamo.' + (p.esclusi.length ? ' Le attività escluse riportano il motivo.' : '')),
       ].forEach(el => el && corpo.appendChild(el));
     };
     disegna();
     const fs = foglio({ titolo: '▶ Studia ora', corpo, etichettaSalva: 'Inizia', senzaBozza: true, salva: () => {
-      if (!conStudio(StudiaOra.proposta(minuti, oggi(), ob, metodi, ambito()))) {
-        avviso(Studio.pkPiani().length ? 'Niente da studiare con queste scelte: cambia ambito, metodo o durata.' : 'Niente da studiare: crea un piano o aggiungi un libro nella Biblioteca.');
+      const pr = StudiaOra.proposta(minuti, oggi(), ob, metodi, ambito());
+      if (!conStudio(pr)) {
+        avviso(perche(pr).testo, 8000);
         return false;
       }
       StudiaOra.avvia(minuti, ob, metodi, ambito()); setTimeout(apri, 50);
