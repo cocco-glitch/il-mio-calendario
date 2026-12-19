@@ -16,7 +16,7 @@ const ProgPilota = (() => {
         const tutte = tutteLeSchede(), fatte = tutte.filter(x => Studio.fatta(x.s.id)).length, s = serie();
         const vai = (sel) => () => pag.querySelector(sel)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
         const tessera = (cifra, eti, sel, pieno = 0) => h('button.og-tessera', { type: 'button', onclick: vai(sel) }, h('b', null, cifra), h('span', null, eti), pieno ? h('i.og-barra', { style: { '--og': Math.round(Math.min(1, pieno) * 100) + '%' } }) : null);
-        return h('div.og-riepilogo.pr-riepilogo', { role: 'group', 'aria-label': 'Riepilogo dei progressi' }, tessera(String(s), s === 1 ? 'giorno di fila' : 'giorni di fila', '.pr-tempo'), tessera(prima ? (sett >= prima ? '↑ ' : '↓ ') + Math.abs(Math.round((sett - prima) * 100 / prima)) + '%' : '—', prima ? 'sui 7 giorni prima' : 'nessun dato dei 7 giorni prima', '.pr-tempo'), tessera(fatte + '/' + tutte.length, 'schede fatte', '.pr-materia', tutte.length ? fatte / tutte.length : 0));
+        return h('div.og-riepilogo.pr-riepilogo', { role: 'group', 'aria-label': 'Riepilogo dei progressi' }, tessera(String(s), s === 1 ? 'giorno di fila' : 'giorni di fila', '.pr-tempo'), prima ? tessera((sett >= prima ? '↑ ' : '↓ ') + Math.abs(Math.round((sett - prima) * 100 / prima)) + '%', 'sui 7 giorni prima', '.pr-tempo') : null, tessera(fatte + '/' + tutte.length, 'schede fatte', '.pr-materia', tutte.length ? fatte / tutte.length : 0));
     }
     return {
         disegna(main) {

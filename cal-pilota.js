@@ -37,7 +37,7 @@ const CalPilota = (() => {
                 pag.classList.add('cl-pilota');
                 calendario(pag);
             }
-            if (UI.scheda !== 'studio' || UI.studioVista !== 'piano')
+            if (UI.scheda !== 'studio' || vistaStudioBase() !== 'piano')
                 return;
             main.querySelectorAll('.agenda:not(.cl-piano)').forEach(ag => {
                 if (!ag.querySelector('.voce-lista.task') || ag.parentElement?.closest('.agenda'))

@@ -39,9 +39,9 @@ const OggiPilota = (() => {
             posizione(main);
             if (UI.scheda === 'studio')
                 sezioni(main);
-            if (UI.scheda === 'cal' || UI.scheda === 'studio' && UI.studioVista === 'piano')
+            if (UI.scheda === 'cal' || UI.scheda === 'studio' && vistaStudioBase() === 'piano')
                 void caricaChunk('cal-pilota.js', () => typeof CalPilota < 'u').then(() => CalPilota.disegna(main));
-            if (UI.scheda === 'studio' && UI.studioVista === 'statistiche')
+            if (UI.scheda === 'studio' && vistaStudioBase() === 'statistiche')
                 void caricaChunk('prog-pilota.js', () => typeof ProgPilota < 'u').then(() => ProgPilota.disegna(main));
             if (UI.scheda === 'altro' && /^(studio|calendario)$/.test(UI.altroSez || ''))
                 void caricaChunk('set-pilota.js', () => typeof SetPilota < 'u').then(() => SetPilota.disegna(main));
