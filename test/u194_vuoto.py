@@ -53,10 +53,10 @@ with sync_playwright() as p:
        'A: niente scorrimento orizzontale a 360 px')
     pg.screenshot(path=os.environ.get('FOTO', 'u194-vuoto.png')) if '--foto' in sys.argv else None
     f.get_by_role('button', name='Inizia', exact=True).click()
-    pg.wait_for_function("() => document.body.innerText.toLowerCase().includes('crea un piano o aggiungi un libro')", timeout=5000)   # l'avviso arriva dopo il clic
+    pg.wait_for_function("() => [...document.querySelectorAll('#avvisi .avviso')].some(a => a.textContent.includes('serve un piano'))", timeout=5000)   # l'avviso arriva dopo il clic; B3 (19/12): stesso testo del foglio
     ok(pg.evaluate("Stato.tutti('sessioneora').length") == 0 and not pg.evaluate("Timer.attivo()"), 'A: «Inizia» non crea sessioni né avvia il timer')
     ok(pg.locator(FOGLIO).count() == 1, 'A: il foglio resta aperto')
-    ok('crea un piano' in pg.inner_text('body').lower(), 'A: «Inizia» spiega cosa fare (avviso)')
+    ok('serve un piano, o un libro' in ' '.join(pg.locator('#avvisi .avviso').all_inner_texts()), 'A: «Inizia» spiega cosa fare (avviso, stesso testo del foglio)')
 
     # B) i pulsanti dello stato vuoto
     pg.locator(FOGLIO).get_by_role('button', name='Apri la Biblioteca').click()
