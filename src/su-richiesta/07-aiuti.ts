@@ -146,6 +146,7 @@ const Aiuti = (() => {
    *  che le spiegano. Wind le legge nella guida (con la chiave) e in `novita()` (senza). Il cricchetto test/mascotte_novita.py vuole una riga
    *  qui per ogni voce nuova di ELENCO: così a ogni intervento la mascotte sa cosa è cambiato. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-19', 'La simulazione d’esame a tempo tiene lo schermo acceso finché è aperta, come faceva quella da Drive.', ['adesso']],
     ['2026-12-19', 'Quiz di una voce del piano: «Dai tuoi appunti» genera le domande dagli appunti legati alla voce, anche dal richiamo di fine lezione.', ['pianoazioni']],
     ['2026-12-19', 'Richiamo a fine lezione: il timer della lezione avvisa quando restano 4 minuti, e chiusa la Lezione con Wind un avviso ti porta al richiamo.', ['richiamo-lezione']],
     ['2026-12-18', 'Piano: ogni lezione da 20 minuti in su chiude con 4 minuti di richiamo a libro chiuso (⋯ › Richiamo), dentro i suoi minuti; poi confronti con i concetti chiave.', ['richiamo-lezione']],

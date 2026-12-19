@@ -217,7 +217,9 @@ const QuizApp = (() => {
     const daSessione = info?.sessione ? SessioneQuiz.leggi(info.sessione) : undefined;
     let appena: Voce | null = null;   // 14/12 effetti: la risposta appena data (evidenziatore, spunta, scossa una volta sola)
     let detto = '';   // NB-3: ultima lettura ad alta voce (domanda o esito), per non ripeterla a ogni ridisegno
-    const via = (f?: () => void) => () => { Ascolta.ferma(); toastAnnulla?.remove(); toastAnnulla = null; if (f) f(); };   // U-067 (R16): a quiz chiuso il suo «Annulla» sparisce
+    // 19/12 (allineamento 145.3): la simulazione a tempo tiene lo schermo acceso finché è aperta, come quella da Drive (Schermo, 01-util.ts)
+    const sveglia = !prova && !!(info?.limite || daSessione?.limite); if (sveglia) Schermo.tieni('simulazione');
+    const via = (f?: () => void) => () => { if (sveglia) Schermo.tieni('simulazione', false); Ascolta.ferma(); toastAnnulla?.remove(); toastAnnulla = null; if (f) f(); };   // U-067 (R16): a quiz chiuso il suo «Annulla» sparisce
     const v = conWind(info ? visore(info.titolo, via(info.chiudi)) : visore(micro + (gen ? ' · esercizi nuovi' : ' · scheda ' + s.k + '/' + s.n), via(() => apriScheda(pk, m, micro, s))));
     v.corpo.classList.add('qz');
     v.corpo.appendChild(h('div.vuoto.centro', null, 'Preparo le domande…'));

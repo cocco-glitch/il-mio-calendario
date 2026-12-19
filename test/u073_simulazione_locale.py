@@ -20,6 +20,8 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = classico(b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome'))
     chiudi_rete(ctx, forza=True)
+    # 19/12 (allineamento 145.3): Wake Lock finto, per contare lo schermo acceso della simulazione in app
+    ctx.add_init_script("window.SVEGLIA = { attive: 0 }; Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { SVEGLIA.attive++; let f = false; return { get released() { return f; }, addEventListener() {}, release: async () => { if (!f) { f = true; SVEGLIA.attive--; } } }; } } });")
     pg = ctx.new_page(); pg.set_default_timeout(8000); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
@@ -45,6 +47,16 @@ with sync_playwright() as p:
         ok(pg.locator('dialog.visore[open] .qz-domanda').count() == 1, 'la simulazione parte nel quiz dell\'app, con le domande locali')
         ok('Simulazione d' in (pg.locator('dialog.visore[open] .qz-occhiello').first.text_content() or ''), 'occhiello «Simulazione d\'esame»')
         ok(pg.locator('dialog.visore[open] iframe').count() == 0 and pg.evaluate('window.__login') == 0, 'niente Drive, niente Google')
+        # 19/12 (allineamento 145.3): come faceva quella da Drive, la simulazione a tempo tiene lo schermo acceso finché è aperta
+        try: pg.wait_for_function('SVEGLIA.attive === 1', timeout=3000)
+        except Exception: pass
+        ok(pg.evaluate('SVEGLIA.attive') == 1, 'simulazione a tempo: schermo acceso (%s)' % pg.evaluate('SVEGLIA.attive'))
+        pg.locator('dialog.visore[open] .visore-testa button', has_text='Chiudi').first.click()
+        conf = pg.locator('.foglio button, dialog[open] button', has_text='Esci')
+        if conf.count(): conf.first.click()
+        try: pg.wait_for_function('SVEGLIA.attive === 0', timeout=3000)
+        except Exception: pass
+        ok(pg.evaluate('SVEGLIA.attive') == 0 and pg.locator('dialog.visore[open] .qz-domanda').count() == 0, 'chiusa la simulazione, schermo rilasciato (%s)' % pg.evaluate('SVEGLIA.attive'))
     chiudi_fogli(pg)
 
     # 2. Menu dell'esame (MenuLungo.esame) e tocco prolungato su «Inizia» in Oggi: stessa simulazione nell'app
