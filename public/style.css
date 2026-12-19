@@ -1309,7 +1309,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .og-riepilogo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 10px; }
 .og-riepilogo > .righello { grid-column: 1 / -1; order: 1; margin-top: 2px; }   /* R13 A: righello del piano sotto le tessere */
 .og-tessera { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: 10px 12px; border-radius: var(--r-m); background: var(--sup); box-shadow: var(--ombra); text-align: left; overflow: hidden; color: var(--testo); }
-.og-tessera b { font-size: 20px; font-family: var(--font-tit); font-weight: 500; line-height: 1.1; color: var(--accento-testo); }
+.og-tessera b { font-size: 20px; font-family: var(--font-tit); font-weight: 500; line-height: 1.1; color: var(--accento-testo); font-variant-numeric: tabular-nums; }
 .og-tessera span { font-size: var(--fs-s); color: var(--tenue); }
 .og-tessera .rullo, .og-tessera .rullo > span { font-size: inherit; color: inherit; }   /* 14/12: la cifra del rullo resta la cifra */
 .og-barra { position: absolute; left: 0; bottom: 0; height: 4px; width: var(--og); background: var(--accento); }
