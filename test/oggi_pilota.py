@@ -47,6 +47,24 @@ def pronto(pg):
         if pg.evaluate("() => { const r = document.querySelector('.card.adesso > .tenue.piccolo'); return !r || r.textContent !== '…'; }"): break
         pg.wait_for_timeout(50)
 
+# 19/12 sera: sessione consigliata (3 flashcard nuove → «Adesso» con minuti e riassunto) e il riassunto più lungo visto in u142 (B)
+CARTE = """() => { const m = Carte.nuovoMazzo('Mazzo O3'); Carte.riempi(m.id, [{ f: 'Uno', r: '1' }, { f: 'Due', r: '2' }, { f: 'Tre', r: '3' }]); vai('oggi'); }"""
+LUNGO = ('Da rifare · Bio 1.1 · Acqua, gruppi funzionali, carboidrati e lipidi · errori aperti in questa scheda. '
+         'Poi: 2 schede da rifare + 1 prova a freddo + 3 schede da studiare (Chi 2.2)')
+RIASSUNTO = "() => { const r = document.querySelector('.card.adesso > .adesso-riassunto'); return r && [r.textContent, r.title, Math.round(r.getBoundingClientRect().height), r.scrollWidth > r.clientWidth]; }"
+
+def consigliata(pg, quando):
+    """Con una sessione consigliata il riassunto sta su una riga (prima fino a 4: 765 px la mattina, 781 la sera) e Oggi resta ≤ 719 px."""
+    pg.evaluate(CARTE); pronto(pg)
+    r = pg.evaluate(RIASSUNTO)
+    ok(r and r[0].strip() and r[0] != '…' and r[0].strip() in r[1] and r[2] <= 24, '%s, sessione consigliata: riassunto su una riga, intero in title (%s)' % (quando, r))
+    ok(pg.locator('.card.adesso .btn.studia-ora').bounding_box()['height'] >= 44, '%s: «Inizia» resta un bersaglio ≥ 44 px' % quando)
+    ok(pg.evaluate(MISURA)['alto'] <= 719, '%s, sessione consigliata: Oggi ≤ 719 px (%d)' % (quando, pg.evaluate(MISURA)['alto']))
+    pg.evaluate("t => { const r = document.querySelector('.card.adesso > .adesso-riassunto'); r.textContent = t; r.title = t; }", LUNGO)
+    r = pg.evaluate(RIASSUNTO); m = pg.evaluate(MISURA)
+    ok(r[2] <= 24 and r[3] and m['alto'] <= 719, '%s, riassunto lungo (u142 B): una riga con i puntini e Oggi ≤ 719 px (%d px, %d)' % (quando, r[2], m['alto']))
+    pg.evaluate("vai('oggi')"); pronto(pg)
+
 def pagina(b, ora):
     ctx = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block')
     pg = ctx.new_page(); errors = []
@@ -96,6 +114,7 @@ with sync_playwright() as p:
     pg.evaluate("""() => { for (const id of ['t-o3d', 't-o3e']) Stato.salva({ ...Stato.prendi(id), fatto: true }); vai('oggi'); }""")
     pronto(pg)
     ok(pg.locator('.ag-altre').count() == 0, 'con 4 voci niente «Altri N»')
+    consigliata(pg, 'mattina')
     # tessere: ripassi → Studio › Ripassa, step → Piano, esame → Preparazione
     pg.locator('.og-tessera').nth(1).click(); pg.wait_for_function("UI.scheda === 'studio'")
     ok(pg.evaluate("UI.studioVista") == 'carte', 'tessera ripassi: apre la coda in Studio › Ripassa')
@@ -115,7 +134,7 @@ with sync_playwright() as p:
     pg.locator('.oggi-modo .btn-testo').click()
     ok(pg.evaluate("imp().modoEsame") == 'no', '«Spegni» spegne la Modalità esame')
     pg.evaluate("Studio.inRitardo = __ir")
-    # «Nuovo aspetto» non cambia più Oggi
+    # una preferenza vecchia «pilota: false» (interruttore tolto il 19/12) non cambia Oggi
     pg.evaluate("""localStorage.setItem('imc-quiz-preferenze', '{"pilota":false}'); vai('oggi')""")
     ok(pg.evaluate(MISURA)['blocchi'][1:] == ['og-riepilogo', 'card adesso', 'card agenda-oggi'], 'preferenza vecchia «pilota: false» ignorata: Oggi resta a 3 elementi')
     pg.evaluate("localStorage.removeItem('imc-quiz-preferenze')")
@@ -134,6 +153,7 @@ with sync_playwright() as p:
     ok(pg.locator('.adesso-testa .rituale button', has_text='Chiudi la giornata').count() == 1, 'sera: «Chiudi la giornata» nella riga del titolo di «Adesso»')
     ok('Chiudi la giornata' in m['adesso'], 'sera: «Chiudi la giornata» sta in «Adesso»')
     ok(m['ctrl'] <= 16 and m['alto'] <= 719, 'sera: ≤ 16 controlli e ≤ 719 px (%d, %d; prima 867)' % (m['ctrl'], m['alto']))
+    consigliata(pg, 'sera')
     pg.locator('.ag-domani').click(); pg.wait_for_function("UI.scheda === 'cal'")
     ok(pg.evaluate("UI.vista") == 'giorno' and pg.evaluate("ymd(UI.data)") == pg.evaluate("ymd(piuGiorni(oggi(), 1))"), 'la riga di domani apre il calendario su domani')
     ok(not errors, 'sera: nessun errore di pagina (%s)' % (errors or 'nessuno'))

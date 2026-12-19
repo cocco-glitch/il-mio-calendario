@@ -32,12 +32,12 @@ function widgetStudiaOra(): HTMLElement {
   }
   // v0.58: card «Adesso» — cosa fare ora in una riga, durata stimata e [Inizia] che avvia subito la sessione (2 tocchi da app chiusa)
   // Il riassunto (2 composizioni della sessione) si calcola dopo il disegno: Oggi resta nel budget dei tempi (prestazioni.py).
-  const durata = h('span'), riassunto = h('div.tenue.piccolo', { style: { margin: '2px 0 8px' } }, '…');
+  const durata = h('span'), riassunto = h('div.tenue.piccolo.adesso-riassunto', null, '…');   // 19/12 sera: una riga (Oggi ≤ 719 px), il testo intero in title
   const inizia = () => conMotoreStudio(() => StudiaOraUI.studia());
   const btn = h('button.btn.studia-ora', { onclick: inizia }, '▶ Inizia');
   caricaMotoreStudio().then(() => setTimeout(() => {   // dopo il disegno: Oggi resta nel budget dei tempi
     if (!riassunto.isConnected) return;
-    const a = StudiaOraUI.adesso(); riassunto.textContent = a.riassunto;
+    const a = StudiaOraUI.adesso(); riassunto.textContent = a.riassunto; riassunto.title = a.riassunto;
     if (!a.minuti) riassunto.remove();   // 19/12: «Niente in scadenza…» non portava a nessuna azione: lo dice già «Studio libero»
     durata.textContent = a.minuti ? ' · ' + a.minuti + ' min' : ''; if (!a.minuti) btn.textContent = '▶ Studio libero';   // redesign blocco 4: su una riga a 375 px (il timer parte comunque)
   }, 0), (e: Error) => { riassunto.textContent = '⚠️ ' + e.message; });
