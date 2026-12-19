@@ -5,7 +5,7 @@
 // l'esito anche a volume basso (giusta sale, sbagliata scende). Tutto sintetizzato
 // con Web Audio (niente file), caricato al primo suono.
 // Categorie: navigazione (apertura di un pannello), quiz (giusta / sbagliata),
-// traguardi (fine quiz). Volume per tipo in Altro › Aspetto › «Volume e prova».
+// traguardi (fine quiz). Volume per tipo in Altro › Aspetto › «Suoni e voce» (dal 19/12).
 // L'interruttore generale resta imp().suono (acceso di predefinito).
 // ============================================================
 
@@ -73,7 +73,7 @@ const Suoni = (() => {
     } catch (_) { /* senza audio */ }
   }
 
-  /** Foglio «Volume e prova»: un cursore e un tasto di prova per ogni tipo di suono. */
+  /** Foglio «Volume e prova» (dal 19/12 parte del foglio «Suoni e voce»): un cursore e un tasto di prova per ogni tipo di suono. */
   /** 19/12 (Fase 1 punto 6): un foglio solo per suoni, voce di Ascolta, velocità e volumi (prima quattro righe di Aspetto). */
   function foglioVoce(salva: (mod: Partial<Impostazioni>) => void, ...testa: HTMLElement[]): void {
     const i = imp() as any;
