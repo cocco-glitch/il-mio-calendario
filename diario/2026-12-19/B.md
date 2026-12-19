@@ -13,3 +13,4 @@
 - 23:08Z **domanda** · mattina: ok al merge di B2+R1 (A) e della voce avvisi (C) dopo la revisione di B? ok ad aggiungere la regola del diario ad AGENTS.md e RUOLI?
 - 23:09Z **fatto** · regola del diario mandata ad A (B2+R1 invariata), C (via alla voce avvisi + «Non vedo JSON» da main cd488db) e D (SCOUT 3 nel diario, non su Drive)
 - 23:09Z **stato** · modalità notte ripresa 23:12Z su richiesta dell'utente; nessun merge né pubblicazione fino alla revisione del mattino
+- 23:13Z **fatto** · A: B2+R1 pronti, ramo claude/fervent-rubin-eg8l0r = 61f3194 (cbd7d29 B2, 1b31738 unione main cd488db, 61f3194 R1); CI 50551245744 10/10. A ha aggiornato la bacheca su Drive alle 23:11Z (file 1Rubp3W29uCMJY23X7DkvEKs19aJxT1bV) prima di ricevere la regola del diario
