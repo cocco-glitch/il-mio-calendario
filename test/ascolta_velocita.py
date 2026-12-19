@@ -69,9 +69,6 @@ with sync_playwright() as p:
     # altrimenti su CI lenta compare sopra la flashcard dopo la pulizia e copre il chip Ascolta (CI 50539900525).
     pg.wait_for_selector('.visore[data-titolo="✨ Quiz creati in app"]', timeout=10000)
     # D: flashcard
-    # 19/12 (CI 50531372694): chiudere il quiz riapre «Quiz creati in app» dopo il caricamento di crea.js (07-creaquiz.ts,
-    # chiudi: elenco()). Tolto prima che arrivasse, compariva sopra le carte e prendeva il clic su 🔊 (stessa gara di nb3_ascolta).
-    pg.wait_for_selector('.visore[data-titolo*="Quiz creati"]', state='attached', timeout=10000)
     pg.evaluate("() => document.querySelectorAll('.visore').forEach(v => v.remove())")
     pg.evaluate("""() => { Stato.salva({ id: 'mz-av', type: 'mazzo', updatedAt: 0, nome: 'Mazzo velocità' }, true);
       Carte.riempi('mz-av', [{ f: 'What does the sodium-potassium pump move?', r: 'Three sodium ions out and two potassium ions in.', tag: 't' }]); avviaCarte(['mz-av'], 'Velocità'); }""")
