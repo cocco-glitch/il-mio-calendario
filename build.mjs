@@ -102,6 +102,7 @@ writeFileSync('dist/studio/banca/testi.json', JSON.stringify(readdirSync('studio
 // Anteprima in un solo file: niente manifest/service worker.
 const html = readFileSync('public/index.html', 'utf8')
   .replace(/<!--PWA-->[\s\S]*?<!--\/PWA-->\n/, '')
+  .replace(/<link rel="preload" href="app\.js"[^\n]*\n/, '')   // n. 18: qui app.js è inline, il preload scaricherebbe un file inutile
   .replace('<link rel="stylesheet" href="style.css">', () => '<style data-quiz-sessione>\n' + readFileSync('public/style.css', 'utf8') + '\n' + readFileSync('public/quiz-sessione.css', 'utf8') + '</style>')
   .replace('<script src="app.js"></script>', () => '<script>\n' + [app, ...CH.anteprima.map(n => codice[n])].join('\n').replace(/<\/script/g, '<\\/script') + '</script>');
 // R6 U-040: l'anteprima ha tutto il codice in un <script> inline, quindi (solo qui, file di prova locale) torna 'unsafe-inline'
