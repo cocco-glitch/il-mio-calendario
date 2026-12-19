@@ -41,7 +41,7 @@ with sync_playwright() as p:
     ctx.route('https://**/*', lambda r: r.abort())
     pg = ctx.new_page(); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
-    pg.goto(url); pg.wait_for_selector('.tabbar'); pg.wait_for_function('typeof Stato !== "undefined" && Stato.ver > 0')
+    pg.goto(url); pg.wait_for_selector('.tabbar'); pg.wait_for_function('() => (typeof Stato !== "undefined" && Stato.ver > 0)')
     pg.wait_for_timeout(800)
 
     # --- A: 500 salva nello stesso giro ---
@@ -51,7 +51,7 @@ with sync_playwright() as p:
       await Stato.scritto(); return { tx: window.__tx - t0, non: Stato.nonSalvati };
     }""")
     ok(a['tx'] == 1 and a['non'] == 0, 'A: 500 salva nello stesso giro = 1 transazione IndexedDB (erano 500): %d' % a['tx'])
-    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function('typeof Stato !== "undefined" && Stato.ver > 0')
+    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function('() => (typeof Stato !== "undefined" && Stato.ver > 0)')
     n = pg.evaluate("() => Array.from(Stato.rec.keys()).filter(k => k.startsWith('lotto-a-')).length")
     ok(n == 500, 'A: dopo il ricaricamento ci sono tutti i 500 record (%d)' % n)
 

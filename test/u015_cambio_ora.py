@@ -6,7 +6,7 @@ in minuti d'orologio.
 """
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, attesa
 
 srv, BASE = servi()
 err = []
@@ -40,7 +40,12 @@ with sync_playwright() as p:
 
     # 2. trascinamento vero (mouse) in Settimana: sabato 28/03 10:00 → domenica 29/03, stessa ora
     pg.evaluate("vai('cal', 'settimana', daYmd('2026-03-28'))")
-    ev = pg.locator('.gr-ev', has_text='Lezione sab'); ev.wait_for(); ev.scroll_into_view_if_needed()
+    ev = pg.locator('.gr-ev', has_text='Lezione sab'); ev.wait_for()
+    # 19/12 (instabile in CI: «scroll_into_view_if_needed: Element is not attached to the DOM»): un ridisegno della Settimana
+    # subito dopo vai() sostituisce il nodo, e scroll_into_view_if_needed (a differenza di click) non riprova da solo.
+    # Si ripete solo lo scorrimento sul locator, che ritrova il nodo nuovo; il cambio d'ora resta controllato sotto.
+    in_vista = any(attesa(ev.scroll_into_view_if_needed, timeout=3000) for _ in range(3))
+    ok(in_vista, 'Settimana: l\'evento di sabato si porta in vista (%s)' % attesa.errore)
     bb = ev.bounding_box(); larg = pg.evaluate("() => document.querySelector('.gr-ev').parentElement.getBoundingClientRect().width")
     x, y = bb['x'] + bb['width'] / 2, bb['y'] + 8
     pg.mouse.move(x, y); pg.mouse.down()

@@ -32,7 +32,7 @@ with sync_playwright() as p:
     pg = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT').new_page()
     pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
-    pg.evaluate('caricaStrumentiQuiz()'); pg.wait_for_function("typeof CodaQuizRunner !== 'undefined'")
+    pg.evaluate('caricaStrumentiQuiz()'); pg.wait_for_function("() => (typeof CodaQuizRunner !== 'undefined')")
     r = pg.evaluate(CASI)
     ok(r['nuovo'] == 6, 'lavoro nuovo: lotto da 6 = LOTTO_DOMANDE (%s)' % r['nuovo'])
     ok(r['parziali'] == 6, 'lotti parziali (1-2 pronte, resa normale ~30%%): resta 6 (%s)' % r['parziali'])

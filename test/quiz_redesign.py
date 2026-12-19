@@ -11,7 +11,7 @@ A 360 × 780, in chiaro e in scuro, un quiz composto di 3 domande fisse (2 righe
 Servizi simulati: nessuno (banca delle domande del sito, fornitori AI bloccati)."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, attendi_async
+from comune import servi, ruolo_url, attendi_async, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -69,8 +69,7 @@ with sync_playwright() as p:
         if FOTO: pg.screenshot(path=os.path.join(FOTO, 'quiz-%s.png' % tema))
         # la certezza funziona ancora: 2 → risposta → la domanda si chiude
         pg.click('.qz-cert [data-cert="2"]'); pg.locator('.qz-opz-b').first.click()
-        pg.wait_for_function("() => !document.querySelector('.qz-cert') && !!document.querySelector('.qz-opz-b.ok')", timeout=5000)
-        ok(True, '%s: certezza e risposta chiudono la domanda' % tema)
+        ok(attesa(lambda: pg.wait_for_function("() => !document.querySelector('.qz-cert') && !!document.querySelector('.qz-opz-b.ok')", timeout=5000)), '%s: certezza e risposta chiudono la domanda' % tema)
         pg.context.close()
     # esame: niente aiuti né punteggio
     pg = apri(b, 'light', 'classico')

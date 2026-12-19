@@ -13,7 +13,7 @@ In Chromium a 360 px, con Drive simulato (collegato, sottocartella, carica, sinc
 - nessun errore JS."""
 import os, re, json
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete
+from comune import servi, chiudi_rete, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, BASE = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -102,10 +102,9 @@ with sync_playwright() as p:
     pg2.add_init_script('window.__drive = ' + json.dumps({'files': {}, 'next': 1, 'log': []}) + ';' + FINTO)
     pg2.goto(BASE + 'index.html'); pg2.wait_for_selector('.tabbar')
     pg2.evaluate(METTI, ['r9', 'Lezione rene', 2, '2026-12-15T15:00:00.000Z'])
-    pg2.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))"); pg2.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000)
+    pg2.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))"); pg2.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=10000)
     TROVA = "() => { const F = Object.values(window.__drive.files), c = F.find(x => x.name === 'Lezioni audio'); return c ? F.filter(x => (x.parents || []).includes(c.id)).map(x => x.name) : []; }"
-    try: pg2.wait_for_function("() => (" + TROVA + ")().length > 0", timeout=10000)
-    except Exception: pass
+    attesa(lambda: pg2.wait_for_function("() => (" + TROVA + ")().length > 0", timeout=10000))
     ok(pg2.evaluate(TROVA) == ['Lezione rene 2026-12-15 15-00.webm'], 'H dopo la sincronizzazione la registrazione è in «Lezioni audio»: %s' % pg2.evaluate(TROVA))
     ok(not js, 'nessun errore JS: %s' % js[:2])
     b.close()

@@ -9,7 +9,7 @@ Controlli (360 px, owner, 0 token, nessuna rete, orologio fisso):
 6. un piano salvato con livello 4 «vecchio» (senza `personalizzata`) resta 3: nel selettore, nei guard-rail e nel ricalcolo."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, scegli_materia
+from comune import servi, ruolo_url, scegli_materia, attesa
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, BASE = servi(root)
@@ -70,8 +70,7 @@ with sync_playwright() as p:
     pg.clock.install(time='2026-12-10T06:00:00+01:00')
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     pg.evaluate("() => localStorage.setItem('imc-profilo-bio', JSON.stringify({ cronotipo: 'intermedio', oreSonnoMedie: '7-9', bloccoMin: 45 }))")
-    try: pg.wait_for_function("() => Studio.pkPiani().length > 0", timeout=10000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("() => Studio.pkPiani().length > 0", timeout=10000))
     pg.evaluate("() => Stato.tutti('evento').forEach(e => { e.deleted = true; Stato.salva(e); })")
 
     # 1. creatore con «4 · Personalizzata» e 9 h

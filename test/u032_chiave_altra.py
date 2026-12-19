@@ -4,7 +4,7 @@ Ora conta qualunque chiave (IA.unaChiave): la generazione parte e chiama il forn
 Rete: Gemini finto (page.route; 12/12: prima xkiro, poi Cohere, ritirati), 0 rete esterna. Rosso prima: nessuna richiesta e l'avviso «configura»."""
 import os, json
 from playwright.sync_api import sync_playwright
-from comune import servi, scegli_materia
+from comune import servi, scegli_materia, attesa
 
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', 'dist')))
 err = []
@@ -36,8 +36,7 @@ with sync_playwright() as p:
     testo = pg.inner_text('body')
     ok('configura un provider' not in testo, 'solo Gemini: nessun rifiuto «configura un provider AI»')
     if not chiamate:   # la prima richiesta può partire dopo la scritta: si aspetta l'evento, non un tempo fisso
-        try: pg.wait_for_event('request', lambda r: 'generativelanguage' in r.url, timeout=8000)
-        except Exception: pass
+        attesa(lambda: pg.wait_for_event('request', lambda r: 'generativelanguage' in r.url, timeout=8000))
     ok(len(chiamate) > 0, 'solo Gemini: la generazione chiama il fornitore (%d richieste)' % len(chiamate))
 
     n0 = len(chiamate); prova(pg, None)

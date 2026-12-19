@@ -10,7 +10,7 @@ Pagine di due materie e due lingue (fisiologia IT, economics EN). Servizi simula
 PdfCache.prendi (il PDF non arriva). Uso: python3 test/fonti_testo_salvato.py"""
 import os, json, subprocess, hashlib
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RAD = os.path.join(QUI, '..')
@@ -60,8 +60,7 @@ with sync_playwright() as p:
     ok(doc.locator('canvas').count() == 0 and PAGINE[1] in doc.inner_text(), 'A pagina 2 mostrata come testo, senza tela del PDF')
     ok('Il PDF non è arrivato' in doc.inner_text(), 'A detto a parole che il PDF non è arrivato')
     pg.get_by_role('button', name='Aumenta zoom PDF', exact=True).click()
-    pg.wait_for_function("() => document.querySelector('.fonti-documento .fonti-estratto')?.style.fontSize === '1.25em'")
-    ok(True, 'A lo zoom ingrandisce il carattere (1.25em)')
+    ok(attesa(lambda: pg.wait_for_function("() => document.querySelector('.fonti-documento .fonti-estratto')?.style.fontSize === '1.25em'")), 'A lo zoom ingrandisce il carattere (1.25em)')
     pg.get_by_role('button', name='Pagina successiva', exact=True).click()
     pg.wait_for_function("() => document.querySelector('[aria-label=\"Pagina PDF corrente\"]')?.textContent.startsWith('3 · ')")
     ok(PAGINE[2] in doc.inner_text(), 'A pagina successiva: testo della pagina 3')

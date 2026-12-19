@@ -36,16 +36,16 @@ with sync_playwright() as p:
     pg = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, locale='it-IT').new_page()
     errori = []; pg.on('pageerror', lambda e: errori.append(str(e)))
     esterne = []; pg.on('request', lambda r: esterne.append(r.url) if '/generateContent' in r.url or '/chat/completions' in r.url or 'googleapis.com/drive/' in r.url else None)
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
 
     # ---------- 1. Fonti › «Conferma la corrispondenza» (biologia) ----------
     pg.evaluate("async()=>{await caricaFontiStudio();const t=trovaScheda('C-3.1.1-1');FontiStudioUI.apri(t.pk,t.m,t.micro,t.s);}")
     pg.get_by_label('Scegli il PDF da studiare').set_input_files(files)
-    pg.wait_for_function("Stato.tutti('libro').some(l=>l.pdf.length===2)")
+    pg.wait_for_function("() => (Stato.tutti('libro').some(l=>l.pdf.length===2))")
     pg.evaluate("""async m=>{const l=Stato.tutti('libro').find(l=>l.pdf.length===2);
       Stato.salva({...l,pdf:l.pdf.map((f,i)=>({...f,segmentoDa:i?25:1})),fonte:'auto',mappa:m,
         indice:[{capitolo:'1 Membrane',pagina:1},{capitolo:'2 Energia',pagina:5},{capitolo:'3 Trasporto',pagina:23},{capitolo:'4 Appendice',pagina:30}]},true);await Stato.scritto();}""", STIM)
-    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.reload(); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     pg.evaluate("async()=>{await caricaFontiStudio();const t=trovaScheda('C-3.1.1-1');FontiStudioUI.apri(t.pk,t.m,t.micro,t.s);}")
     pg.get_by_label('File PDF degli intervalli', exact=True).select_option('Parte2.pdf')
     pg.get_by_label('Intervalli di pagine del PDF', exact=True).fill('3-4')

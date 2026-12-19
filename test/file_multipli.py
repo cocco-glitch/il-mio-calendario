@@ -42,7 +42,7 @@ with sync_playwright() as p:
     nomi = sorted(pg.evaluate("Stato.tutti('mazzo').map(m => m.nome)"))[-2:]
     ok(pg.evaluate("Stato.tutti('mazzo').length") == prima + 2 and nomi == ['Cap 1', 'Cap 2'], 'flashcard da 2 file = 2 mazzi %s' % nomi)
     # 2) risposta dell'AI da più file (Centro, strumenti quiz): un'unica lettura, in ordine di nome
-    pg.evaluate("caricaStrumentiQuiz()"); pg.wait_for_function("typeof testiDaFile === 'function' && typeof Contratto !== 'undefined'")
+    pg.evaluate("caricaStrumentiQuiz()"); pg.wait_for_function("() => (typeof testiDaFile === 'function' && typeof Contratto !== 'undefined')")
     r = pg.evaluate("""async ([a, b, c]) => { const dt = new DataTransfer();
         dt.items.add(new File([c], 'risposta parte 10.json')); dt.items.add(new File([a], 'risposta parte 1.json')); dt.items.add(new File([b], 'risposta parte 2.json'));
         const t = await testiDaFile(dt.files), l = Contratto.leggi(t), d = (l.dati && l.dati.quiz) || [];

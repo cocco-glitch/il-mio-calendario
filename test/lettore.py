@@ -3,7 +3,7 @@ pagina stampata dalla mappa, indice di lato che salta alla pagina, ricerca nel t
 A 360 la barra del lettore non scorre (azioni secondarie nella tendina). Screenshot a 360/768/1280 in test/artifacts/."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -47,8 +47,7 @@ with sync_playwright() as p:
         pg.evaluate(PREPARA, pdf(TESTI)); pg.wait_for_selector('.bib-apri'); pg.locator('.bib-apri').first.click(); pg.wait_for_selector('.bib-dettaglio')
         pg.locator('.bib-dettaglio .segmenti button', has_text='File').click()
         pg.locator('button[aria-label="Leggi Biologia.pdf"]').click()
-        pg.wait_for_selector('.visore .pdf-tela', timeout=30000); pg.wait_for_function("() => /^1 \\/ 6/.test(document.querySelector('.pdf-num').textContent)", timeout=30000)
-        ok(True, '%d px: «Leggi» apre il lettore alla pagina 1 di 6' % larg)
+        ok(attesa(lambda: pg.wait_for_selector('.visore .pdf-tela', timeout=30000)) and attesa(lambda: pg.wait_for_function("() => /^1 \\/ 6/.test(document.querySelector('.pdf-num').textContent)", timeout=30000)), '%d px: «Leggi» apre il lettore alla pagina 1 di 6' % larg)
         pg.locator('button[aria-label="Pagina successiva"]').click(); pg.locator('button[aria-label="Pagina successiva"]').click()
         pg.wait_for_function("() => document.querySelector('.pdf-num').textContent.startsWith('3 / 6')")
         ok('p. 1' in pg.locator('.pdf-num').inner_text(), 'la pagina 3 del PDF mostra la pagina stampata 1 (%s)' % pg.locator('.pdf-num').inner_text())
@@ -60,8 +59,7 @@ with sync_playwright() as p:
         ok(len(voci) == 7 and 'Indice' in voci and 'Leggi con l’OCR' in voci and 'Lezione con Wind · pp. 3–6' in voci, 'la tendina ha le 7 azioni (%s)' % voci)
         pg.locator('.tendina-menu button', has_text='Indice').click()
         pg.locator('.lettore-lato button', has_text='Il DNA').click()
-        pg.wait_for_function("() => document.querySelector('.pdf-num').textContent.startsWith('5 / 6')")
-        ok(True, 'l\'indice di lato salta alla pagina del capitolo (stampata 3 → PDF 5)')
+        ok(attesa(lambda: pg.wait_for_function("() => document.querySelector('.pdf-num').textContent.startsWith('5 / 6')")), 'l\'indice di lato salta alla pagina del capitolo (stampata 3 → PDF 5)')
         pg.wait_for_timeout(600); pg.screenshot(path='test/artifacts/lettore-%d.png' % larg)
         pg.locator('button[aria-label="Azioni del lettore"]').click(); pg.locator('.tendina-menu button', has_text='Cerca').click()
         pg.locator('.lettore-lato input').fill('membrana'); pg.keyboard.press('Enter')
@@ -70,12 +68,10 @@ with sync_playwright() as p:
         pg.locator('.lettore-lato li button').first.click(); pg.wait_for_function("() => document.querySelector('.pdf-num').textContent.startsWith('4 / 6')")
         pg.locator('.visore .btn-testo', has_text='Chiudi').first.click()
         pg.locator('button[aria-label="Leggi Biologia.pdf"]').click()
-        pg.wait_for_function("() => (document.querySelector('.pdf-num') || {}).textContent?.startsWith('4 / 6')", timeout=30000)
-        ok(True, 'riaperto, riprende dall\'ultima pagina letta (4)')
+        ok(attesa(lambda: pg.wait_for_function("() => (document.querySelector('.pdf-num') || {}).textContent?.startsWith('4 / 6')", timeout=30000)), 'riaperto, riprende dall\'ultima pagina letta (4)')
         pg.locator('.visore .btn-testo', has_text='Chiudi').first.click()
         pg.evaluate("apriPdf('locale-lt', 5, 'Biologia.pdf')")   # T7: schede e Studia ora passano dal lettore
-        pg.wait_for_function("() => (document.querySelector('.pdf-num') || {}).textContent?.startsWith('5 / 6 · p. 3')", timeout=30000)
-        ok(True, 'apriPdf (schede, Studia ora) apre il lettore con la pagina stampata del libro')
+        ok(attesa(lambda: pg.wait_for_function("() => (document.querySelector('.pdf-num') || {}).textContent?.startsWith('5 / 6 · p. 3')", timeout=30000)), 'apriPdf (schede, Studia ora) apre il lettore con la pagina stampata del libro')
         ok(not errors, 'nessun errore di pagina: %s' % (errors or 'nessuno'))
         ctx.close()
     b.close()

@@ -38,7 +38,7 @@ with sync_playwright() as p:
     pg.clock.install(time='2026-11-12T09:00:00+01:00')   # "oggi" = giovedì 12/11/2026
     pg.add_init_script(FINTO)
     pg.add_init_script("window.PK2 = () => Studio.pkStep().find(p => p.id === 'step-2')")
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("Studio.pkStep().length >= 3 && Studio.pkPiani().length === 2 && !!Studio.pkPiano()")
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (Studio.pkStep().length >= 3 && Studio.pkPiani().length === 2 && !!Studio.pkPiano())")
     # criterio: il 12/11 mostra Bio 2.2 + Chi 2.3
     v = pg.evaluate("Studio.vociDelGiorno(daYmd('2026-11-12')).map(x => Studio.etichetta(x.v.k))")
     ok(v == ['Bio 2.2', 'Chi 2.3'], '12/11 dal piano: %s' % v)
@@ -60,7 +60,7 @@ with sync_playwright() as p:
     # spunto una scheda con un tocco, poi apro il foglio di un'altra e apro il quiz
     pg.locator('.voce-lista.task .spunta').first.click(); pg.wait_for_selector('.voce-lista.task.fatto')
     ok(pg.evaluate("Studio.fatta('C-2.2.1-1')"), 'scheda spuntata')
-    pg.evaluate("Drive.login()"); pg.wait_for_function("Drive.pronto")
+    pg.evaluate("Drive.login()"); pg.wait_for_function("() => (Drive.pronto)")
     pg.locator('.voce-corpo', has_text='calcolo del calore').click(); pg.wait_for_selector('.foglio'); pg.screenshot(path='test/24-scheda.png')
     pg.click('.foglio .tendina-btn[aria-label="Altri modi di fare il quiz"]'); pg.click('.tendina-menu >> text=Quiz originale su Drive'); pg.wait_for_selector('.visore-frame')   # U-073 I4: il quiz HTML com'è, dal ⋯
     fr = pg.frame_locator('.visore-frame'); fr.locator('#t').wait_for()

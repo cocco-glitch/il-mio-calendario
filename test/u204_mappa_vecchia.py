@@ -59,7 +59,7 @@ with sync_playwright() as p:
     ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, locale='it-IT')
     pg = ctx.new_page(); errori = []; pg.on('pageerror', lambda e: errori.append(str(e)))
     esterne = []; pg.on('request', lambda r: esterne.append(r.url) if '/generateContent' in r.url or '/chat/completions' in r.url else None)
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     pg.evaluate("""() => { Stato.salva({ id: 'mat-FIS', type: 'materia', updatedAt: 0, codice: 'FIS', nome: 'Fisica' });
       Stato.salva({ id: 'mat-BIO', type: 'materia', updatedAt: 0, codice: 'BIO', nome: 'Cell biology' });
       Stato.salva({ id: 'mat-STO', type: 'materia', updatedAt: 0, codice: 'STO', nome: 'Storia' }); }""")
@@ -91,7 +91,7 @@ with sync_playwright() as p:
     pg.screenshot(path=os.path.join(QUI, 'artifacts', 'u204-mappa-sospesa-360.png'))
     d.get_by_role('button', name='Scarta', exact=True).click()
     ok('Scartare le pagine sospese?' in pg.locator('dialog').inner_text(), '«Scarta» chiede conferma'); pg.locator('dialog').get_by_role('button', name='Scarta', exact=True).click()
-    pg.wait_for_function("!Stato.prendi('fis').sospesa")
+    pg.wait_for_function("() => (!Stato.prendi('fis').sospesa)")
     ok('confermata a mano' not in panoramica(pg, 'Fisica generale').inner_text() and scarto(pg.evaluate("Stato.prendi('fis')")) == 3, '«Scarta»: niente più ancore sospese, la misura della v2 resta')
 
     # ---------- 2. Cell Biology (inglese): stessa numerazione ----------
@@ -107,12 +107,12 @@ with sync_playwright() as p:
         mappa: { fonte: 'mano', affidabilita: 'esatta', tratti: [{ pdfDa: 8, pdfA: 99999, stampDa: 6 }] }, indice: [{ capitolo: '1 Riforma', pagina: 2 }], indiceIl: ieri,
         pdf: [{ nome: 'storia.pdf', id: 'locale-sto2', versione: 'w2', precedenti: [{ id: 'locale-sto1', versione: 'w1', quando: Date.now() }] }] }, true); await Stato.scritto(); }""")
     pg.reload(); pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("Stato.prendi('sto') && !Stato.prendi('sto').mappa", timeout=8000)
+    pg.wait_for_function("() => (Stato.prendi('sto') && !Stato.prendi('sto').mappa)", timeout=8000)
     s = pg.evaluate("Stato.prendi('sto')")
     ok(s.get('mappa') is None and (s.get('sospesa') or {}).get('ancore') == [{'stampata': 6, 'pdf': 8}], 'migrazione all’avvio: la mappa di prima della versione nuova è sospesa (%s)' % s.get('sospesa'))
     d = panoramica(pg, 'Storia moderna')
     d.get_by_role('button', name='Riprendi', exact=True).click()
-    pg.wait_for_function("!Stato.prendi('sto').sospesa")
+    pg.wait_for_function("() => (!Stato.prendi('sto').sospesa)")
     s = pg.evaluate("Stato.prendi('sto')")
     a8 = [t['stampDa'] + 8 - t['pdfDa'] for t in s['mappa']['tratti'] if t['pdfDa'] <= 8 <= t['pdfA']] if s.get('mappa') else []
     ok(s.get('ancore') == [{'stampata': 6, 'pdf': 8}] and a8 == [6] and s.get('mappaPer') == [['storia.pdf', 'locale-sto2', 'w2']],
@@ -143,7 +143,7 @@ with sync_playwright() as p:
     QP = """async () => { document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(x => x.remove()); await caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined'); QuizPiano.daLibro(Stato.prendi('eco')); }"""
     def nota_pagine():
         pg.evaluate(QP); pg.locator('.qp .voce-lista', has_text='Scelgo io le pagine').click()
-        pg.wait_for_function("[...document.querySelectorAll('.qp .tenue.piccolo')].some(x => /^Pagine (stampate|del PDF)/.test(x.textContent))")
+        pg.wait_for_function("() => ([...document.querySelectorAll('.qp .tenue.piccolo')].some(x => /^Pagine (stampate|del PDF)/.test(x.textContent)))")
         return pg.evaluate("[...document.querySelectorAll('.qp .tenue.piccolo')].map(x => x.textContent).find(t => /^Pagine (stampate|del PDF)/.test(t))")
     pg.evaluate("""async ([a, b]) => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); await caricaFontiStudio();
       Stato.salva({ id: 'mat-ECO', type: 'materia', updatedAt: 0, codice: 'ECO', nome: 'Economia' });

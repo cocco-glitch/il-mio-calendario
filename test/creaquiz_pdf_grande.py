@@ -55,7 +55,7 @@ with sync_playwright() as pw:
         ctx.route('https://**/*', lambda r: r.abort())
         pg = ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.goto(URL); pg.wait_for_function("typeof Stato !== 'undefined' && typeof CreaQuiz !== 'undefined' && !!document.querySelector('.tabbar')")
+        pg.goto(URL); pg.wait_for_function("() => (typeof Stato !== 'undefined' && typeof CreaQuiz !== 'undefined' && !!document.querySelector('.tabbar'))")
         pg.evaluate(CONNETTORE, PDF + testi)
         return pg, errs
 

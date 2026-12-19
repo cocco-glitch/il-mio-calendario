@@ -3,7 +3,7 @@ apriva «✨ Quiz creati in app» invece di tornare al piano. Ora torna al piano
 ancora (comportamento di prima, invariato)."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', 'dist')))
 err = []
@@ -36,8 +36,7 @@ with sync_playwright() as p:
     pg.locator('dialog.visore[open] .voce-titolo', has_text='Quiz stechiometria U078').click()
     pg.wait_for_function("() => [...document.querySelectorAll('dialog.visore[open] .visore-titolo')].some(x => x.textContent.includes('Quiz stechiometria U078'))")
     pg.locator('dialog.visore[open] .visore-testa button', has_text='Chiudi').last.click()
-    pg.wait_for_function("() => [...document.querySelectorAll('dialog.visore[open] .visore-titolo')].some(x => x.textContent.includes('Quiz creati in app'))")
-    ok(True, 'da «Quiz creati in app»: «Chiudi» ci torna (invariato)')
+    ok(attesa(lambda: pg.wait_for_function("() => [...document.querySelectorAll('dialog.visore[open] .visore-titolo')].some(x => x.textContent.includes('Quiz creati in app'))")), 'da «Quiz creati in app»: «Chiudi» ci torna (invariato)')
     ok(not errors, 'nessun errore di pagina (%s)' % errors[:2])
     b.close()
 

@@ -7,7 +7,7 @@ Servizi simulati: IA.chiedi = mockCervello (nessuna rete, https bloccato), navig
 document.hidden/visibilityState finti con l'evento visibilitychange."""
 import os, time
 from playwright.sync_api import sync_playwright
-from comune import servi, attendi_async
+from comune import servi, attendi_async, attesa
 from mock_cervello import MOCK_CERVELLO
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
@@ -40,13 +40,11 @@ STATO = "async (id) => { const l = (await CodaQuiz.lista(CodaQuiz.accountAttuale
 
 def aspetta(pg, id, secondi, fine=('completato',)):
     t0 = time.time()
-    try: attendi_async(pg, "async ([id, f]) => f.includes((await CodaQuiz.lista(CodaQuiz.accountAttuale())).find(x => x.id === id).stato)", [id, list(fine)], int(secondi * 1000))
-    except Exception: pass   # scaduto: l'esito lo dice il controllo che segue
+    attesa(lambda: attendi_async(pg, "async ([id, f]) => f.includes((await CodaQuiz.lista(CodaQuiz.accountAttuale())).find(x => x.id === id).stato)", [id, list(fine)], int(secondi * 1000)))   # scaduto: l'esito lo dice il controllo che segue
     return pg.evaluate(STATO, id), time.time() - t0
 
 def senza_sveglia(pg):
-    try: pg.wait_for_function("() => SVEGLIA.attive === 0", timeout=5000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("() => SVEGLIA.attive === 0", timeout=5000))
     return pg.evaluate("() => ({ ...SVEGLIA })")
 
 def chiudi(pg):

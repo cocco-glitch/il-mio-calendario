@@ -47,7 +47,7 @@ try:
         assert len(chiamate) == 2 and 'salvata' in pg.inner_text('.qz-ai'), (len(chiamate), pg.inner_text('.qz-ai'))
         # spiegazione dalle fonti con citazione
         # 19/12 (K-21, unica forma): dopo un errore la spiegazione dalle fonti è già aperta; il tocco servirebbe solo a chiuderla
-        if not pg.locator('[data-az=fonti].on').count(): pg.click('[data-az=fonti]')
+        assert pg.locator('[data-az=fonti].on').count() == 1, 'dopo un errore la spiegazione dalle fonti è già aperta'
         assert pg.locator('.qz-box blockquote').count() >= 1
         # rispondo bene a tutte le altre
         for k in range(1, 18):

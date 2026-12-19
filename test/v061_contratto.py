@@ -32,7 +32,7 @@ with sync_playwright() as p:
     pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")
     pg.clock.install(time=OGGI + 'T09:00:00+01:00')
     pg.goto(URL); pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("typeof ImportaDrive === 'object'", timeout=10000)
+    pg.wait_for_function("() => (typeof ImportaDrive === 'object')", timeout=10000)
     ok(not pg.evaluate('Drive.pronto'), 'ospite: Drive non collegato')
     # 1) il foglio si apre anche senza Drive
     pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(e => e.remove()); ImportaDrive.apri()")
@@ -52,7 +52,7 @@ with sync_playwright() as p:
     pg.get_by_label('Corso di destinazione per B3.3').wait_for(timeout=5000)
     pg.get_by_label('Giorno nel piano per B3.3').fill(OGGI)
     pg.get_by_role('button', name='Inserisci B3.3').click()
-    pg.wait_for_function("!!Stato.prendi('inn-B3.3')", timeout=5000)
+    pg.wait_for_function("() => (!!Stato.prendi('inn-B3.3'))", timeout=5000)
     ok('36 domande in Banca' in pg.inner_text('.foglio'), 'esito: 36 domande in Banca')
     banca = pg.evaluate("Stato.tutti('bancaimc').filter(r => /^B-3[.]3/.test(r.sk)).flatMap(r => r.domande.map(d => ({ sk: r.sk, id: d.id, giusta: d.o[0], e: String(d.e) })))")
     ok(len(banca) == 36 and all(b['giusta'].startswith('Giusta') for b in banca), 'in Banca la giusta è quella di opzioni[0] di Gemini (36/36)')

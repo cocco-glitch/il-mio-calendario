@@ -8,7 +8,7 @@ Un piano in italiano (biologia) e uno in inglese (economics), indici senza fonti
 5) 360 px senza scorrimento laterale, nessun errore JS."""
 import os, sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete
+from comune import servi, chiudi_rete, attesa
 
 srv, BASE = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', 'dist')))
 err = []
@@ -103,8 +103,7 @@ with sync_playwright() as p:
         n_av = pg.locator('#avvisi .avviso:has-text("Ultimi 4 minuti")').count()
         ok(detto is True and n_av == 1, 'timer: «Ultimi 4 minuti» una volta sola (avvisi %d, detto %s)' % (n_av, detto))
         pg.locator('#avvisi .avviso:has-text("Ultimi 4 minuti") button', has_text='Richiamo').click()
-        pg.wait_for_selector('textarea[aria-label="Testo del richiamo"]', timeout=8000)
-        ok(True, 'timer: il pulsante «Richiamo» dell\'avviso apre il foglio')
+        ok(attesa(lambda: pg.wait_for_selector('textarea[aria-label="Testo del richiamo"]', timeout=8000)), 'timer: il pulsante «Richiamo» dell\'avviso apre il foglio')
         breve = pg.evaluate("""() => { Timer.ferma(); const p = (%s)(); for (const g of p.giorni) for (const v of g.voci) if (v.livelloCognitivo === 3 && v.min) {
             MenuLungo.voce(v, p, g).find(x => x.t === 'Avvia timer').f(); const t = JSON.parse(localStorage.getItem('imc-timer')); Timer.ferma(); return t.richiamo || 0; } return -1; }""" % PIANO)
         ok(breve in (0, -1), 'timer di una voce L3: nessun avviso di richiamo (%s)' % breve)

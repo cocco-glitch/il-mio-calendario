@@ -14,7 +14,7 @@ tenuto premuto = lungo() con «Sposta»; vibrazione continua come eccezione alla
 Servizi simulati: nessuno."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -34,8 +34,7 @@ def voci(pg):
 
 def aspetta(pg, cond, ms=3000):
     """Attende una condizione; se non arriva, prosegue e il controllo che segue fallisce col suo messaggio."""
-    try: pg.wait_for_function(cond, timeout=ms)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function(cond, timeout=ms))
 
 MODELLO = """() => {
   const M = MappaModello;
@@ -112,8 +111,8 @@ with sync_playwright() as p:
     pg.click('.appunto-anteprima .mp-blocco'); pg.wait_for_selector('.mp .mp-radice')
     ok(pg.locator('.mp .mp-nodo').count() == 4, 'C il tocco apre la mappa nell’editor')
     pg.keyboard.press('Escape'); pg.wait_for_selector('dialog.mp-sfondo', state='detached')
-    pg.locator('.appunto-anteprima a.ap-link', has_text='Elasticity').click(); pg.wait_for_selector('.mp .mp-radice:has-text("Elasticity")')
-    ok(True, 'C il collegamento [[🗺 …]] dentro una frase apre la mappa')
+    pg.locator('.appunto-anteprima a.ap-link', has_text='Elasticity').click()
+    ok(attesa(lambda: pg.wait_for_selector('.mp .mp-radice:has-text("Elasticity")')), 'C il collegamento [[🗺 …]] dentro una frase apre la mappa')
     pg.keyboard.press('Escape'); pg.wait_for_selector('dialog.mp-sfondo', state='detached')
 
     # D: Sposta

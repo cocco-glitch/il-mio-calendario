@@ -147,7 +147,7 @@ with sync_playwright() as p:
     # 18/12 (Fase 1 · 145.4): il modulo «Crea un quiz» è tolto; il quiz da un testo pronto parte diretto (CreaQuiz.daTesto), 30 risposte multiple
     pg.evaluate("window._interrompi = true")
     pg.evaluate("t => CreaQuiz.daTesto({ argomento: 'Quiz da testo sulle leve', materia: 'Fisica', testoIncollato: t, nMcq: 30, nFill: 0 })", FONTE)
-    pg.wait_for_function("document.querySelector('.audio-pillola')?.textContent.includes('Nessuna domanda')")
+    pg.wait_for_function("() => (document.querySelector('.audio-pillola')?.textContent.includes('Nessuna domanda'))")
     pg.evaluate("window._interrompi = false; CreaQuiz.elenco()")
     pg.locator('.voce-lista', has_text='Quiz da testo sulle leve').click()
     pg.get_by_role('button', name='Riprendi generazione').click()
@@ -195,7 +195,7 @@ with sync_playwright() as p:
     pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.querySelectorAll('.foglio-sfondo').forEach(x => x.remove()); CreaQuiz.daTesto({ argomento: 'Leve e momenti', materia: 'Fisica', testoIncollato: Stato.prendi('app-leve').testo, nMcq: 200, nFill: 0, pianoId: _piano.id, voceId: 'F7.5' }); }")
     assert not pg.locator('.foglio').count(), (pg.locator('#avvisi').all_text_contents(), err)
     try:
-        pg.wait_for_function("document.querySelector('.audio-fine') || Array.from(document.querySelectorAll('.audio-pillola')).at(-1)?.textContent.startsWith('⚠')", timeout=15000)
+        pg.wait_for_function("() => (document.querySelector('.audio-fine') || Array.from(document.querySelectorAll('.audio-pillola')).at(-1)?.textContent.startsWith('⚠'))", timeout=15000)
     except Exception:
         print(pg.locator('.audio-pillola').all_text_contents(), err, flush=True)
         raise

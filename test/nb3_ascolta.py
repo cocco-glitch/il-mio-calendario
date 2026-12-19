@@ -11,7 +11,7 @@ prima frase della spiegazione. Le risposte passano dal quiz e dalle carte di sem
 Servizi simulati: speechSynthesis (registra le frasi e la lingua, finisce subito)."""
 import os, re
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -86,8 +86,8 @@ with sync_playwright() as p:
     ok(pg.locator('.visore [data-az="ascolta"][aria-pressed="true"]').count() == 1, 'F: nelle flashcard «Ascolta» è già acceso (stessa preferenza)')
     # 12/12: Stato.salva del mazzo ridisegna la lista «Quiz creati in app» tolta sopra, che a volte ricompariva sopra le carte e prendeva il clic (intermittente)
     pg.evaluate("() => { document.querySelectorAll('.visore[data-titolo*=\"Quiz creati\"]').forEach(v => v.remove()); __detto.length = 0; }")
-    pg.locator('.carte-mostra').click(); pg.wait_for_function("() => __detto.some(x => x.t && /3 ioni sodio/.test(x.t))", timeout=5000)
-    ok(True, 'F: dopo «Mostra risposta» la voce legge il retro')
+    pg.locator('.carte-mostra').click()
+    ok(attesa(lambda: pg.wait_for_function("() => __detto.some(x => x.t && /3 ioni sodio/.test(x.t))", timeout=5000)), 'F: dopo «Mostra risposta» la voce legge il retro')
     # G: senza voce di sistema
     pg2 = b.new_context(viewport={'width': 360, 'height': 800}); pg2.add_init_script(SENZA); q2 = pg2.new_page()
     q2.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); q2.wait_for_selector('.tabbar')

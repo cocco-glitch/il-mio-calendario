@@ -46,7 +46,7 @@ with sync_playwright() as p:
       Stato.salva({id: Centro.idLibro('Biologia', 'Manuale'), type: 'libro', updatedAt: 0, ...libro}, true);
       CentroUI.apri();
     }''', [CRE, LIBRO, dati])
-    pg.wait_for_function("/Includo |Testo del PDF non disponibile/.test(document.querySelector('.centro-zona')?.innerText || '')", timeout=30000)
+    pg.wait_for_function("() => (/Includo |Testo del PDF non disponibile/.test(document.querySelector('.centro-zona')?.innerText || ''))", timeout=30000)
     zona = pg.locator('.centro-zona')
     ok('Includo 44 pagine' in zona.inner_text(), 'capitolo con figli: incluse tutte le 44 pagine fino al prossimo fratello')
     ok('tagliato' not in zona.inner_text(), 'nessun taglio implicito a 40 pagine')
@@ -61,7 +61,7 @@ with sync_playwright() as p:
       Stato.salva({...l, indice: [l.indice[0]]}, true);
       CentroUI.apri();
     }''')
-    pg.wait_for_function("/Includo |Testo del PDF non disponibile/.test(document.querySelector('.centro-zona')?.innerText || '')", timeout=30000)
+    pg.wait_for_function("() => (/Includo |Testo del PDF non disponibile/.test(document.querySelector('.centro-zona')?.innerText || ''))", timeout=30000)
     ok('fine da confermare' in zona.inner_text(), 'fine ignota dichiarata nel percorso del prompt')
     ok('Testo del PDF non disponibile' in zona.inner_text(), 'nessun estratto arbitrario passato al generatore')
     browser.close()

@@ -78,7 +78,7 @@ def prepara(ctx):
 def pagina(ctx, quando):
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.clock.install(time=quando)
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano() && Studio.pkStep().length >= 3")
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!Studio.pkPiano() && Studio.pkStep().length >= 3)")
     return pg
 
 with sync_playwright() as p:
@@ -89,7 +89,7 @@ with sync_playwright() as p:
     # ---------- 1. libro mai visto ----------
     print('— 1. Libro mai visto (PDF sintetico, %d pagine, pdf.js vero)' % len(LIBRO))
     pg = pagina(ctx, '2026-11-12T09:00:00+01:00')
-    pg.evaluate('caricaStrumentiQuiz()'); pg.wait_for_function("typeof Centro !== 'undefined'")
+    pg.evaluate('caricaStrumentiQuiz()'); pg.wait_for_function("() => (typeof Centro !== 'undefined')")
     b = list(pdf_testo(LIBRO))
     res = pg.evaluate("""async ([b, query]) => {
       const blob = new Blob([new Uint8Array(b)], { type: 'application/pdf' });
@@ -224,7 +224,7 @@ with sync_playwright() as p:
     # ---------- 5. padronanza in Statistiche ----------
     print('— 5. Statistiche › Padronanza per concetto')
     pg = pagina(ctx, '2026-11-13T18:00:00+01:00')
-    pg.evaluate("UI.studioVista = 'statistiche'; vai('studio')"); pg.wait_for_function("document.body.innerText.includes('Padronanza per concetto')", timeout=8000)
+    pg.evaluate("UI.studioVista = 'statistiche'; vai('studio')"); pg.wait_for_function("() => (document.body.innerText.includes('Padronanza per concetto'))", timeout=8000)
     pg.wait_for_timeout(800); apri_pieghe(pg)   # 19/12: Progressi piega gli approfondimenti; la sezione è .pad-sezione (il titolo sta nella riga della piega)
     sez = pg.evaluate("(() => { const s = document.querySelector('.pad-sezione'); return s ? s.innerText : ''; })()")
     print('        ' + sez.replace('\n', ' | ')[:260])
@@ -234,7 +234,7 @@ with sync_playwright() as p:
     # ---------- 6. giorni simulati ----------
     print('— 6. Cosa torna nei giorni dopo (sk %s, sbagliate %s)' % (sk, sbagliate))
     # storico realistico: altre 5 schede già verificate il 13/11 (Concetti.aggiorna, la stessa funzione del fine quiz)
-    pg = pagina(ctx, '2026-11-14T08:00:00+01:00'); pg.evaluate('caricaMotoreStudio()'); pg.wait_for_function("typeof Concetti !== 'undefined'")
+    pg = pagina(ctx, '2026-11-14T08:00:00+01:00'); pg.evaluate('caricaMotoreStudio()'); pg.wait_for_function("() => (typeof Concetti !== 'undefined')")
     seme = pg.evaluate("""async () => { const out = [];
       for (const [st, m] of [[2, 'C'], [2, 'B'], [3, 'B'], [2, 'F'], [3, 'F']]) { const B = await Banca.carica(st, m); if (!B) continue;
         const sk = Object.keys(B.schede).find(k => trovaScheda(k) && Concetti.etichette(B.schede[k].focus || '').length >= 3); if (!sk) continue;
@@ -245,7 +245,7 @@ with sync_playwright() as p:
     print('        storico seminato: %s' % seme); ok(len(seme) >= 4, 'storico di %d schede in 3 materie' % len(seme))
     pg.close()
     for g in ('2026-11-14', '2026-11-16', '2026-11-20', '2026-11-23'):
-        pg = pagina(ctx, g + 'T15:00:00+01:00'); pg.evaluate('caricaMotoreStudio()'); pg.wait_for_function("typeof StudiaOra !== 'undefined'")
+        pg = pagina(ctx, g + 'T15:00:00+01:00'); pg.evaluate('caricaMotoreStudio()'); pg.wait_for_function("() => (typeof StudiaOra !== 'undefined')")
         r = pg.evaluate("""([sk, g]) => { const coda = CodaRipasso.dovuti().map(e => e.sorgente + ':' + (e.voce.id || '') + ' ' + e.sotto);
           const p = StudiaOra.proposta(50);
           const scad = Stato.tutti('memoria').filter(m => m.er.startsWith('con:' + sk + '|') && !m.ripiego && m.due <= g).map(m => m.etichetta);

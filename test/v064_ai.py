@@ -88,7 +88,7 @@ with sync_playwright() as p:
     # riapro: il Centro torna al passo 3, ora a parti
     pg.evaluate(APRI, [None, None]); pg.wait_for_selector('.centro-zona')
     ok('Parti di S01 · 0 di 3 incollate' in zona().inner_text(), 'riaperto: S01 in 3 parti, nessuna incollata')
-    pg.wait_for_function("/Testo del PDF non disponibile/.test(document.querySelector('.centro-zona').innerText)", timeout=15000)
+    pg.wait_for_function("() => (/Testo del PDF non disponibile/.test(document.querySelector('.centro-zona').innerText))", timeout=15000)
     ok('Testo del PDF non disponibile' in zona().inner_text() and 'non incluso' in prompt().lower(), 'senza PDF scelto: il prompt dichiara il materiale non incluso')
     viste = []
     for k, da in enumerate([1, 7, 13], 1):
@@ -108,7 +108,7 @@ with sync_playwright() as p:
     pg.get_by_label('Scegli dal dispositivo il PDF di Manuale').set_input_files(PDF)
     zona().get_by_role('button', name='Torna alle schede').click(); pg.wait_for_timeout(200)
     zona().get_by_role('button', name='Riscrivi la scheda S01').click()
-    pg.wait_for_function("/Includo \\d+ pagine/.test(document.querySelector('.centro-zona').innerText)", timeout=15000)
+    pg.wait_for_function("() => (/Includo \\d+ pagine/.test(document.querySelector('.centro-zona').innerText))", timeout=15000)
     riga = pg.get_by_role('checkbox', name='Includo', exact=False)
     ok('Includo 3 pagine' in zona().inner_text() and riga.is_checked(), 'PDF scelto: «Includo 3 pagine …» con la casella spuntata (PDF 5–7 = p. 1–3)')
     ok('bilancio energetico' in prompt(), 'il testo del PDF entra nel prompt')

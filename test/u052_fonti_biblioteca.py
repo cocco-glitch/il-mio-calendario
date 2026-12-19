@@ -34,7 +34,7 @@ CON = "n => Stato.tutti('libro').filter(l => !l.deleted && l.pdf.some(f => f.nom
 with sync_playwright() as p:
     br = p.chromium.launch(); ctx = br.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}); pg = ctx.new_page()
     pg.on('pageerror', lambda e: err.append(str(e)))
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     m, nome = pg.evaluate("() => { const t = trovaScheda('C-3.1.1-1'); return [t.m, t.pk.materie.find(x => x.m === t.m).nome]; }")
     a = pg.evaluate(DA_BIBLIOTECA, ['Manuale.pdf', b64(MAN), m])
     bib = pg.evaluate("n => (" + CON + ")(n).map(l => [l.id, l.materia])", 'Manuale.pdf')

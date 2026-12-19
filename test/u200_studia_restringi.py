@@ -5,7 +5,7 @@ e al primo uso un tutorial (voce «restringi» in ELENCO) spiega dove sono. Le s
 """
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, attesa
 
 srv, BASE = servi()
 err = []
@@ -38,8 +38,7 @@ with sync_playwright() as p:
         ok(not foglio.get_by_label('Materia della sessione').is_visible() and not foglio.get_by_role('button', name='Scegli metodi', exact=True).is_visible(),
            '%d: materia e metodi sono dentro «Restringi»' % larg)
         # tutorial al primo uso, ancorato al titolo di «Restringi»
-        pg.wait_for_function("() => [...document.querySelectorAll('.aiuto')].some(a => /Restringi/.test(a.textContent))", timeout=10000)
-        ok(True, '%d: al primo uso il tutorial spiega «Restringi»' % larg)
+        ok(attesa(lambda: pg.wait_for_function("() => [...document.querySelectorAll('.aiuto')].some(a => /Restringi/.test(a.textContent))", timeout=10000)), '%d: al primo uso il tutorial spiega «Restringi»' % larg)
         pg.evaluate("() => document.querySelectorAll('.aiuto').forEach(a => a.remove())")
         # scelte dentro «Restringi»: materia e step
         pg.wait_for_function("() => !!document.querySelector('[aria-label=\"Materia della sessione\"] option[value=C]')")

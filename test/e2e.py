@@ -1,7 +1,7 @@
 # Test end-to-end della Fase 1 (Playwright). Uso: python3 test/e2e.py
 import sys, os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa, attendi_async
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
@@ -36,7 +36,8 @@ with sync_playwright() as p:
     ok(n == 4, 'ricorrenza settimanale: 4 occorrenze in 28 giorni (trovate %s)' % n)
 
     # persistenza dopo ricarica: aspetto che la transazione IndexedDB sia scritta (ricaricare subito può interromperla)
-    pg.wait_for_function("""new Promise(ok => { const rq = indexedDB.open('il-mio-calendario', 1); rq.onsuccess = () => { const g = rq.result.transaction('records').objectStore('records').getAll();
+    # 19/12: era wait_for_function di una promessa, che conta come «vera» subito (attesa finta): ora attendi_async
+    attendi_async(pg, """async () => new Promise(ok => { const rq = indexedDB.open('il-mio-calendario', 1); rq.onsuccess = () => { const g = rq.result.transaction('records').objectStore('records').getAll();
       g.onsuccess = () => { rq.result.close(); ok(g.result.some(r => r.titolo === 'Palestra' && !r.deleted)); }; g.onerror = () => ok(false); }; rq.onerror = () => ok(false); })""", timeout=5000)
     pg.reload(); pg.wait_for_selector('.tabbar')
     ok(pg.locator('.card >> text=Palestra').count() >= 1, 'evento ancora presente dopo ricarica')
@@ -47,8 +48,7 @@ with sync_playwright() as p:
     attese = pg.evaluate("""(() => { const p = new Date(UI.data.getFullYear(), UI.data.getMonth(), 1), gm = new Date(p.getFullYear(), p.getMonth() + 1, 0).getDate();
       const fine = piuGiorni(lunedi(p), Math.ceil((((p.getDay() + 6) % 7) + gm) / 7) * 7);
       return occorrenzeTra(oggi(), fine).filter(o => o.ev.titolo === 'Palestra').length; })()""")
-    try: pg.wait_for_function("n => Array.from(document.querySelectorAll('.mese-chip')).filter(c => c.textContent.includes('Palestra')).length >= n", arg=attese, timeout=5000)   # 06/12: in WebKit (CI) il conteggio arrivava prima del disegno
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("n => Array.from(document.querySelectorAll('.mese-chip')).filter(c => c.textContent.includes('Palestra')).length >= n", arg=attese, timeout=5000))   # 06/12: in WebKit (CI) il conteggio arrivava prima del disegno
     nc = pg.locator('.mese-chip:text("Palestra")').count()
     ok(attese >= 1 and nc == attese, 'mese mostra la serie (%d di %d; chip nel mese: %s)' % (nc, attese, pg.evaluate("Array.from(document.querySelectorAll('.mese-chip')).slice(0, 4).map(c => c.textContent.trim()).join(' / ') || (document.querySelector('.mese, .griglia-mese') ? 'griglia senza chip' : 'nessuna griglia: ' + (document.querySelector('main') || document.body).className)")))
     pg.click('.segmenti >> text=Settimana'); pg.wait_for_selector('.gr-ev'); pg.screenshot(path='test/04-settimana.png')
@@ -97,8 +97,7 @@ with sync_playwright() as p:
     except Exception: visto = False
     ok(visto, 'appunto creato e visibile negli Appunti')
     pg.click('[aria-label=Cerca]'); pg.fill('.rapido', 'boyle')
-    try: pg.wait_for_selector('.card >> text=Idee', timeout=5000)   # 19/12: la ricerca risponde dopo la pausa di battitura
-    except Exception: pass
+    attesa(lambda: pg.wait_for_selector('.card >> text=Idee', timeout=5000))   # 19/12: la ricerca risponde dopo la pausa di battitura
     ok(pg.locator('.card >> text=Idee').count() == 1, 'ricerca globale trova l\'appunto')
 
     # tema chiaro salvato

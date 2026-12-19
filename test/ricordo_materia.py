@@ -10,7 +10,7 @@ D) il tocco su «a rischio» apre Studio › Ripassa. Nessun errore JavaScript, 
 Uso: PYTHONPATH=test python3 test/ricordo_materia.py   (stampa «TUTTO OK» se verde)"""
 from datetime import date
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, attesa
 
 srv, BASE = servi()
 err = []
@@ -69,8 +69,8 @@ with sync_playwright() as p:
 
     # B) previsione all'esame solo dove c'è un esame; «a rischio › Ripassa» su una riga
     t_cit = card('Citologia').inner_text(); t_eco = card('Economics').inner_text()
-    attesa = "All’esame del %02d/%02d, senza ripassi: ~%d%%" % (ESAME.day, ESAME.month, media(CIT, ESAME))
-    ok(attesa in t_cit, 'B: Citologia: «%s» (%s)' % (attesa, [x for x in t_cit.split('\n') if 'esame' in x.lower()]))
+    previsione = "All’esame del %02d/%02d, senza ripassi: ~%d%%" % (ESAME.day, ESAME.month, media(CIT, ESAME))
+    ok(previsione in t_cit, 'B: Citologia: «%s» (%s)' % (previsione, [x for x in t_cit.split('\n') if 'esame' in x.lower()]))
     ok(media(CIT, ESAME) < media(CIT), 'B: all’esame il ricordo scende (%d%% → %d%%)' % (media(CIT), media(CIT, ESAME)))
     ok('senza ripassi' not in t_eco, 'B: Economics senza esame: nessuna previsione')
     for nome, dati in [('Citologia', CIT), ('Economics', ECO)]:
@@ -95,8 +95,7 @@ with sync_playwright() as p:
     # D) il tocco su «a rischio» porta a Ripassa
     rip = card('Economics').get_by_role('button', name='%d a rischio · Ripassa' % rischio(ECO))
     if rip.count(): rip.click()
-    try: pg.wait_for_function("t => (document.querySelector('main [role=tab][aria-selected=true]') || {}).textContent === t", arg='Ripassa', timeout=5000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("t => (document.querySelector('main [role=tab][aria-selected=true]') || {}).textContent === t", arg='Ripassa', timeout=5000))
     vista = pg.evaluate("() => (document.querySelector('main [role=tab][aria-selected=true]') || {}).textContent")
     ok(vista == 'Ripassa', 'D: «a rischio · Ripassa» apre Studio › Ripassa (%s)' % vista)
 

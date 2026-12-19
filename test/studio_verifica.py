@@ -1,7 +1,7 @@
 # Fonte vera, revisione esplicita, diagnostica non valutativa e generazione del solo deficit nella coda reale.
 import os,http.server,threading,functools,tempfile
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 from mock_cervello import MOCK_CERVELLO   # 04/12 B3: la coda genera con il cervello (5 opzioni, revisore cieco)
 QUI=os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version='HTTP/1.1'
@@ -33,7 +33,7 @@ def revisione(pg,n):
 with sync_playwright() as p:
     b=p.chromium.launch();pg=b.new_page(bypass_csp=True,viewport={'width':360,'height':900});pg.on('pageerror',lambda e:err.append(str(e)))
     pg.goto(URL);pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("!!trovaScheda('C-3.1.1-1') && Studio.pkPiani().some(p=>p.giorni.some(g=>g.voci.some(v=>v.k==='C3.1')))")
+    pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1') && Studio.pkPiani().some(p=>p.giorni.some(g=>g.voci.some(v=>v.k==='C3.1'))))")
     pg.evaluate(BANK)
     titolo=pg.evaluate("""()=>{
       const p=Studio.pkPiani().find(p=>p.giorni.some(g=>g.voci.some(v=>v.k==='C3.1')));
@@ -82,7 +82,7 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Conferma verifica della domanda',exact=True).click()
     ok(pg.get_by_text('Controlla espressione',exact=False).is_visible(),'risultato numerico incompatibile rifiutato dal calcolatore locale')
     pg.get_by_label('Risultato numerico atteso',exact=True).fill('42');pg.get_by_role('button',name='Conferma verifica della domanda',exact=True).click()
-    pg.wait_for_function("Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Inizia la verifica con domande controllate' && !b.disabled)")
+    pg.wait_for_function("() => (Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Inizia la verifica con domande controllate' && !b.disabled))")
     ok(pg.get_by_role('button',name='Inizia la verifica con domande controllate',exact=True).is_enabled(),'revisione valida riusa la domanda esistente nella stessa banca')
     ok(pg.evaluate("!!Stato.prendi('mq-q-studio').campi.verificaStudio && Stato.prendi('mq-q-studio').campi.sourceRef.versione===Stato.tutti('libro')[0].pdf[0].versione"),'prova e citazione conservano la versione reale della fonte')
     pg.get_by_label('Domande per concetto',exact=True).fill('3')
@@ -95,7 +95,7 @@ with sync_playwright() as p:
       await CodaQuiz.aggiungi(CodaQuiz.accountAttuale(),{tipo:'testo',id:'lavoro-da-non-eseguire',versione:'1'},{quantita:1},Date.now()-1000);
     }""")
     pg.get_by_role('button',name='Genera solo il deficit',exact=True).click()
-    try:pg.wait_for_function("chiamateStudio.length===1 && document.body.innerText.includes('Candidati conservati.')")
+    try:pg.wait_for_function("() => (chiamateStudio.length===1 && document.body.innerText.includes('Candidati conservati.'))")
     except Exception:
         print('DIAGNOSI',pg.evaluate("async()=>({chiamate:chiamateStudio.length,testo:document.body.innerText.slice(-1800),lavori:(await CodaQuiz.lista(CodaQuiz.accountAttuale())).map(l=>({stato:l.stato,spec:l.specifica,revisioni:l.revisioni?.map(r=>({stato:r.stato,motivi:r.motivi}))}))})"));raise
     ok(pg.evaluate("chiamateStudio[0].some(m=>m.content.includes('Scrivi 2 domande a risposta multipla'))"),'una sola richiesta al router, per le due domande mancanti invece di rigenerare la banca')
@@ -103,13 +103,13 @@ with sync_playwright() as p:
     r=pg.evaluate("async()=>{const ls=await CodaQuiz.lista(CodaQuiz.accountAttuale()),s=ls.find(l=>l.specifica.studioVerifica);return {stretto:s.risultati.length===0 && s.revisioni.length===2,altro:ls.find(l=>l.sorgente.id==='lavoro-da-non-eseguire').stato};}")
     ok(r['stretto'] and r['altro']=='in_coda','formato valido resta in revisione scientifica; altro lavoro della coda intatto')
     pg.get_by_role('button',name='Genera solo il deficit',exact=True).click()
-    pg.wait_for_function("Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Genera solo il deficit' && !b.disabled)")
+    pg.wait_for_function("() => (Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Genera solo il deficit' && !b.disabled))")
     ok(pg.evaluate('chiamateStudio.length')==1,'secondo comando riusa i candidati pendenti senza nuovo consumo')
     ok(pg.get_by_role('button',name='Riprendi generazione locale',exact=True).count()==1,'U-190: con un lavoro della verifica «Riprendi generazione locale» c’è')
     pg.evaluate('()=>Stato.scritto()');pg.reload();pg.wait_for_selector('.tabbar');apri(pg)
     pg.get_by_role('button',name='Verifica quello che hai studiato',exact=True).click()
     pg.get_by_label('Domande per concetto',exact=True).fill('3')
-    pg.wait_for_function("document.body.innerText.includes('3. ')")
+    pg.wait_for_function("() => (document.body.innerText.includes('3. '))")
     ok(pg.locator('.visore details').count()==3,'reload recupera i due candidati dalla coda e la domanda già controllata')
     pg.evaluate("()=>{window.chiamateStudio=[];IA.chiedi=async()=>{chiamateStudio.push('vietata');throw Error('Nessuna AI prevista');};}")
     for n in [2,3]:
@@ -136,13 +136,14 @@ with sync_playwright() as p:
     pg.evaluate('()=>Stato.scritto()');pg.reload();pg.wait_for_selector('.tabbar');apri(pg)
     pg.get_by_role('button',name='Verifica quello che hai studiato',exact=True).click()
     pg.get_by_label('Domande per concetto',exact=True).fill('3')
-    pg.wait_for_function("document.body.innerText.includes('3 domande riusabili')")
+    pg.wait_for_function("() => (document.body.innerText.includes('3 domande riusabili'))")
     ok(pg.locator('.visore details').count()==3,'revisioni e nuove domande persistono senza duplicati dopo reload')
     for w in [360,768,1280]:
-        pg.set_viewport_size({'width':w,'height':900});pg.wait_for_function('document.documentElement.scrollWidth<=innerWidth')
+        pg.set_viewport_size({'width':w,'height':900})
+        ok(attesa(lambda: pg.wait_for_function('() => (document.documentElement.scrollWidth<=innerWidth)',timeout=5000)),'revisione e copertura senza scorrimento orizzontale a %d px'%w)
         ok(pg.locator('.visore .bottoni .btn').evaluate_all('(bs)=>bs.every(b=>b.scrollWidth<=b.clientWidth+1)'),'testo dei pulsanti interamente leggibile a %d px'%w)
     pg.get_by_role('button',name='Inizia la verifica con domande controllate',exact=True).click()
-    pg.wait_for_function("Stato.tutti('quizsessione').some(r=>r.info?.verifica && !r.info.diagnostica)")
+    pg.wait_for_function("() => (Stato.tutti('quizsessione').some(r=>r.info?.verifica && !r.info.diagnostica))")
     ok(pg.evaluate("Stato.tutti('quizsessione').some(r=>r.info?.verifica && r.dati.domande.length===3 && !r.info.diagnostica)"),'avvio finale delle tre domande controllate con checkpoint valutativo')
     for _ in range(3):
         if pg.locator('[data-cert="3"]').count(): pg.click('[data-cert="3"]')
@@ -158,7 +159,7 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Verifica quello che hai studiato',exact=True).click()
     pg.get_by_text('Fonte incompleta: controlla il PDF',exact=False).wait_for()
     ok(not pg.get_by_role('button',name='Genera solo il deficit',exact=True).is_enabled(),'estrazione incompleta dichiarata e generazione bloccata prima del consumo')
-    ok(True,'revisione e copertura leggibili a mobile, tablet e desktop');b.close()
+    b.close()
 srv.shutdown()
 if err:print('\n'.join('FAIL '+e for e in err));raise SystemExit(1)
 print('TUTTO OK')

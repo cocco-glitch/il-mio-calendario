@@ -3,7 +3,7 @@ sono alte almeno 24 px (dal 19/12 il pilota del Calendario è sempre attivo). Pr
 """
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, attesa
 
 srv, BASE = servi()
 err = []
@@ -33,8 +33,8 @@ with sync_playwright() as p:
             if not chip.is_visible():
                 pg.locator('.cl-piu:visible').first.click(); pg.wait_for_function("() => UI.vista === 'giorno'")
                 chip = pg.locator('.gr-fascia-col .mese-chip:visible', has_text='Tutto il giorno 1').first
-            chip.click(); pg.wait_for_selector('dialog .foglio', timeout=5000)
-            ok(True, '%d · %s: un tocco sulla voce apre l\'evento' % (larg, vista))
+            chip.click()
+            ok(attesa(lambda: pg.wait_for_selector('dialog .foglio', timeout=5000)), '%d · %s: un tocco sulla voce apre l\'evento' % (larg, vista))
             pg.evaluate("() => document.querySelectorAll('dialog').forEach(d => d.remove())")
         ok(not pagina_err, '%d: nessun errore in pagina (%s)' % (larg, pagina_err[:2]))
         ctx.close()

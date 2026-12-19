@@ -5,7 +5,7 @@
 # e lo svuotamento al cambio di account.
 import os, sys
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, attendi_async
+from comune import servi, ruolo_url, attendi_async, attesa
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 srv, BASE = servi(RADICE)
 URL = ruolo_url(BASE + 'index.html', 'owner')
@@ -35,18 +35,15 @@ with sync_playwright() as p:
     r = pg.evaluate(SALVATE)
     ok(len(r) == 1 and r[0][1] >= 1 and r[0][0].startswith('Lezione '), 'registrando, i blocchi da 10 s finiscono in IndexedDB (%s)' % r)
     # 16/12 R6a intervento B: la lezione in aula registrata entra nel registro d'uso (id della registrazione, nessun testo)
-    pg.wait_for_function("() => typeof Uso !== 'undefined' && Uso.attivi().some(x => /^aul:reg-\\d+$/.test(x))", timeout=8000)
-    ok(True, 'registro d\'uso: lezione in aula aperta con l\'id della registrazione')
+    ok(attesa(lambda: pg.wait_for_function("() => typeof Uso !== 'undefined' && Uso.attivi().some(x => /^aul:reg-\\d+$/.test(x))", timeout=8000)), 'registro d\'uso: lezione in aula aperta con l\'id della registrazione')
     # 2) app chiusa a metà lezione: ricarico senza toccare «Fine»
     pg.goto(URL); pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("[...document.querySelectorAll('[role=status], .avviso, .toast')].some(x => /lezione audio registrata/.test(x.innerText))", timeout=8000)
-    ok(True, 'all\'avvio un avviso dice che c\'è una lezione audio non trascritta')
+    ok(attesa(lambda: pg.wait_for_function("() => ([...document.querySelectorAll('[role=status], .avviso, .toast')].some(x => /lezione audio registrata/.test(x.innerText)))", timeout=8000)), 'all\'avvio un avviso dice che c\'è una lezione audio non trascritta')
     ok(pg.evaluate(PEZZI) >= 1, 'dopo la chiusura l\'audio è ancora salvato')
     # 3) la ripropone «🎙 Lezione audio»; la trascrizione fallisce: l'audio resta, «↻ Riprova»
     pg.evaluate("window._giu = true"); pg.evaluate(APRI)
     voce = pg.get_by_role('button', name='Trascrivi «')
-    try: voce.first.wait_for(timeout=8000)   # il foglio legge l'archivio audio da IndexedDB (asincrono): prima si contava troppo presto
-    except Exception: pass
+    attesa(lambda: voce.first.wait_for(timeout=8000))   # il foglio legge l'archivio audio da IndexedDB (asincrono): prima si contava troppo presto
     ok(voce.count() == 1, '«🎙 Lezione audio» propone di trascrivere la registrazione salvata')
     ok(pg.get_by_role('button', name='Butta la registrazione salvata').count() == 1, 'e di buttarla (ultima voce, con conferma)')
     voce.click(); pg.wait_for_selector('.audio-pillola button:has-text("Riprova")', timeout=8000)
@@ -56,18 +53,16 @@ with sync_playwright() as p:
     pg.evaluate("window._giu = false"); pg.click('.audio-pillola button:has-text("Riprova")')
     pg.click('.audio-pillola button:has-text("Rivedi")', timeout=8000)
     pg.evaluate("() => document.querySelector('audio').dispatchEvent(new Event('play'))")
-    pg.wait_for_function("() => typeof Uso !== 'undefined' && Uso.attivi().some(x => x.startsWith('ria:'))", timeout=8000)
-    ok(True, 'registro d\'uso: ▶ nella revisione conta come riascolto')
+    ok(attesa(lambda: pg.wait_for_function("() => typeof Uso !== 'undefined' && Uso.attivi().some(x => x.startsWith('ria:'))", timeout=8000)), 'registro d\'uso: ▶ nella revisione conta come riascolto')
     pg.get_by_role('button', name='Aggiungi').click()
-    pg.wait_for_function("window._md && window._md.includes('membrana')", timeout=4000)
+    pg.wait_for_function("() => (window._md && window._md.includes('membrana'))", timeout=4000)
     aspetta(pg, "() => dbAudio().then(d => new Promise(ok => { const q = d.transaction('pezzi').objectStore('pezzi').count(); q.onsuccess = () => ok(q.result === 0); }))", 4)
     ok(pg.evaluate(SALVATE) == [], 'dopo «Aggiungi» la registrazione esce dall\'archivio (testo: %s)' % pg.evaluate("window._md").split('\n')[1][:60])
     # 5) «Annulla» durante la registrazione: niente resta salvato
     pg.evaluate(APRI); pg.get_by_role('button', name='Registra ora').click(); pg.wait_for_selector('.audio-pillola')
     aspetta(pg, "() => dbAudio().then(d => new Promise(ok => { const q = d.transaction('reg').objectStore('reg').count(); q.onsuccess = () => ok(q.result === 1); }))", 20)
     pg.get_by_role('button', name='Annulla la registrazione').click(); pg.get_by_role('button', name='Annulla e butta l\'audio').click()
-    aspetta(pg, "() => dbAudio().then(d => new Promise(ok => { const q = d.transaction('reg').objectStore('reg').count(); q.onsuccess = () => ok(q.result === 0); }))", 4)
-    ok(True, '«Annulla e butta l\'audio» toglie anche la copia salvata')
+    ok(aspetta(pg, "() => dbAudio().then(d => new Promise(ok => { const q = d.transaction('reg').objectStore('reg').count(); q.onsuccess = () => ok(q.result === 0); }))", 4), '«Annulla e butta l\'audio» toglie anche la copia salvata')
     # 6) cambio di account: le registrazioni dell'account precedente spariscono
     pg.evaluate("() => dbAudio().then(d => new Promise(ok => { const t = d.transaction(['reg', 'pezzi'], 'readwrite'); t.objectStore('reg').put({ id: 'reg-1', nome: 'Vecchia', tipo: 'audio/webm', n: 1, quando: '2026-12-01' }, 'reg-1'); t.objectStore('pezzi').put(new Blob(['x']), 'reg-1|000000'); t.oncomplete = ok; }))")
     pg.evaluate("() => Privacy.svuotaAccount ? Privacy.svuotaAccount() : null")

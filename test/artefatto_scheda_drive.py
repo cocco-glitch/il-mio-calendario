@@ -13,7 +13,7 @@ Servizi simulati: nessun runtime del visore (window.claude assente), quindi la c
 risponde con un errore; Drive.login sostituito da un contatore per provare che non si apre l'accesso Google."""
 import os, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RAD = os.path.join(QUI, '..')
@@ -89,8 +89,7 @@ with sync_playwright() as p:
     ok(len(set(pos['top'])) == 1 and pos['dentro'] and pos['largo'] <= 360, 'B a 360 px: pulsanti su una riga, dentro la scheda, niente scorrimento (%s)' % pos)
     ok(pg.evaluate("() => Drive.stato.sync") != 'attesa', 'B prima del tocco la copia non è partita (fuori da Claude non parte da sola)')
     pg.click('section.card:has(h2:text-is("Google Drive")) button:text-is("Copia ora")')
-    pg.wait_for_function("() => Drive.stato.sync === 'attesa' && /area di Claude/.test(Drive.stato.messaggio)", timeout=10000)
-    ok(True, 'B «Copia ora» avvia la copia di Claude (qui senza runtime: «non disponibile qui»)')
+    ok(attesa(lambda: pg.wait_for_function("() => Drive.stato.sync === 'attesa' && /area di Claude/.test(Drive.stato.messaggio)", timeout=10000)), 'B «Copia ora» avvia la copia di Claude (qui senza runtime: «non disponibile qui»)')
     pg.click('section.card:has(h2:text-is("Google Drive")) button:text-is("Prova Drive")')
     pg.wait_for_selector('text=/connettore|Claude/', timeout=10000)
     ok(pg.evaluate("() => __c.login") == 0, 'B «Prova Drive» non apre l\'accesso Google')

@@ -8,7 +8,7 @@ B) Piano: voce senza schede (Chi 4.2): il tocco apre il menu (prima tocco morto)
 C) Calendario › Agenda, oggi (dal 19/12 le righe di studio non sono più in Oggi): ⋯ e tocco prolungato uguali, niente «Inizia a studiare»/«Quiz» in fila. D) Agenda: nessun «Quiz» in fila."""
 import os, sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, attesa
 
 srv, BASE = servi()
 err = []
@@ -65,8 +65,7 @@ with sync_playwright() as p:
     ok('Sposta' in pg.inner_text('.foglio-sfondo'), 'A: «Sposta» dal ⋯ apre il foglio per spostare lo step')
     pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('.foglio-sfondo')", timeout=3000)
     righe.first.locator('> .voce-corpo').click()
-    pg.wait_for_function("() => UI.studioSub === 'C3.2'", timeout=3000)
-    ok(True, 'A: il tocco normale sul titolo apre ancora lo step (C3.2)')
+    ok(attesa(lambda: pg.wait_for_function("() => UI.studioSub === 'C3.2'", timeout=3000)), 'A: il tocco normale sul titolo apre ancora lo step (C3.2)')
 
     # B) voce senza schede: il tocco apre il menu
     pg.evaluate("vaiStudio('piano')"); pg.wait_for_selector('#piano-oggi')

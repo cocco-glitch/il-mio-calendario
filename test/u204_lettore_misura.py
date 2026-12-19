@@ -48,7 +48,7 @@ with sync_playwright() as p:
     ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, locale='it-IT')
     pg = ctx.new_page(); errori = []; pg.on('pageerror', lambda e: errori.append(str(e)))
     esterne = []; pg.on('request', lambda r: esterne.append(r.url) if '/generateContent' in r.url or '/chat/completions' in r.url else None)
-    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     pg.evaluate("""() => { for (const [c, n] of [['FIS', 'Fisica'], ['BIO', 'Cell biology'], ['STO', 'Storia'], ['ECO', 'Economia']]) Stato.salva({ id: 'mat-' + c, type: 'materia', updatedAt: 0, codice: c, nome: n }); }""")
 
     # ---------- 1. Fisica, mai misurata ----------

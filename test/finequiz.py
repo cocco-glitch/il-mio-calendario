@@ -5,7 +5,7 @@
 import json, re, subprocess, sys, time, socket
 from playwright.sync_api import sync_playwright
 
-from comune import servi, chiudi_rete, ruolo_url, apri_pieghe   # U-121(R15): porta scelta dal sistema (prima 8766 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1; K-12: goto con ?ruolo=owner
+from comune import servi, chiudi_rete, ruolo_url, apri_pieghe, attesa   # U-121(R15): porta scelta dal sistema (prima 8766 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1; K-12: goto con ?ruolo=owner
 srv, BASE = servi()
 err, rete_ai = [], []
 def ok(c, m):
@@ -105,8 +105,7 @@ try:
         pg.locator('.finequiz button', has_text='Ripassale ora').click()
         pg.get_by_role('button', name='Mostra risposta', exact=True).click()
         pg.get_by_role('button', name='Bene', exact=False).click()
-        pg.locator('.carte-fine').get_by_role('button', name='Fine', exact=True).click()
-        ok(True, '«Ripassale ora» apre le carte degli errori anche a 2 giorni dall\'esame')
+        ok(attesa(lambda: pg.locator('.carte-fine').get_by_role('button', name='Fine', exact=True).click(timeout=5000)), '«Ripassale ora» apre le carte degli errori anche a 2 giorni dall\'esame')
         pg.evaluate("""() => { Stato.salva({ ...Stato.prendi('es-finequiz'), deleted: true }, true); Stato.salva({ ...imp(), modoEsame: 'no' }, true); }""")
         pg.evaluate("""() => {
           const a = Stato.tutti('appunto').find(x => x.origine?.modello === 'errori');
@@ -134,7 +133,7 @@ try:
         # blocco 7: correzione manuale del concetto dall'editor (record modq) e vista «Padronanza per concetto» in Statistiche
         foc = pg.evaluate("async () => (await Banca.carica(3)).schede['C-3.1.1-1'].focus")
         pg.evaluate("([d, f]) => Editor.apri(d, 'C-3.1.1-1', () => {}, false, f)", [d0, foc])
-        pg.wait_for_function("document.querySelectorAll('[aria-label=\"Concetto della domanda\"] option').length >= 3", timeout=8000)
+        pg.wait_for_function("() => (document.querySelectorAll('[aria-label=\"Concetto della domanda\"] option').length >= 3)", timeout=8000)
         scelta = pg.evaluate("() => { const s = document.querySelector('[aria-label=\"Concetto della domanda\"]'); s.selectedIndex = 2; return s.value; }")
         pg.locator('.foglio button', has_text='Salva').last.click(); pg.wait_for_timeout(300)
         mq = pg.evaluate("id => Stato.prendi('mq-' + id)", d0['id'])

@@ -5,7 +5,7 @@
 - un errore qualsiasi non è scambiato per memoria piena; 360 px senza scorrimento orizzontale.
 """
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, attesa
 
 srv, BASE = servi()
 err = []
@@ -53,8 +53,7 @@ with sync_playwright() as p:
     pg.evaluate("() => segnalaPiena(new DOMException('pieno', 'QuotaExceededError'), 'il PDF scaricato')")
     ok(pg.locator('#avvisi .avviso', has_text='Memoria del dispositivo piena').count() == 1, 'una volta al minuto: niente secondo avviso')
     av.locator('.avviso-azione').click()
-    pg.wait_for_selector('.spazio')
-    ok(True, '«Apri» porta allo spazio in Dati e backup')
+    ok(attesa(lambda: pg.wait_for_selector('.spazio')), '«Apri» porta allo spazio in Dati e backup')
     ok(not perr, 'nessun errore in pagina (%s)' % perr[:2])
     b.close()
 srv.shutdown()

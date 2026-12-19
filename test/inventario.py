@@ -5,7 +5,7 @@ menu «⋯» (tendine) e la sessione quiz; per ogni schermata elenca pulsanti, c
 I nomi passano per norm(): cifre → #, così date e contatori non rendono il confronto instabile."""
 import functools, http.server, json, os, re, sys, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.join(QUI, '..', 'dist')
@@ -60,11 +60,11 @@ def schermata(pg, chiave, inv, tendine=True):
         b = pg.locator('main button.tendina-btn, header button.tendina-btn').nth(i)
         if not b.is_visible(): continue
         etichetta = b.get_attribute('aria-label') or 'menu %d' % i
-        try:
-            b.click(timeout=3000); pg.wait_for_selector('.tendina-menu', timeout=2000)
+        # 19/12 (audit n. 13): un menu che non si apre resta nell'inventario come tale (prima spariva in silenzio)
+        if attesa(lambda: b.click(timeout=3000)) and attesa(lambda: pg.wait_for_selector('.tendina-menu', timeout=2000)):
             inv[chiave + ' › ⋯ ' + norm(etichetta)] = pg.evaluate(RACCOGLI, '.tendina-menu')
-        except Exception:
-            pass
+        else:
+            inv[chiave + ' › ⋯ ' + norm(etichetta)] = ['(il menu non si apre: %s)' % attesa.errore[:80]]
         pulisci(pg)
 
 def raccogli():
@@ -91,7 +91,7 @@ def raccogli():
                     schermata(pg, misura + ' · altro › ' + sez, inv)
                 # sessione quiz (la schermata pilota)
                 pg.evaluate("UI.altroSez = null; vai('studio')")
-                pg.wait_for_function("!!trovaScheda('C-3.1.1-1')", timeout=15000)
+                pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))", timeout=15000)
                 pg.evaluate('''async () => { const t = trovaScheda('C-3.1.1-1');
                   const f = [{id:'inv-mcq',sk:t.s.id,t:'mcq',lv:'Sbarramento',q:'Quanta energia?',o:['10','20','30','40','50'],e:'Dieci.'},
                              {id:'inv-fill',sk:t.s.id,t:'fill',lv:'Completamento',q:'Il risultato è ……',a:['42'],show:'42',e:'Quarantadue.'}];

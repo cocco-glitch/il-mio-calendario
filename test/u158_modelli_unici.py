@@ -5,7 +5,7 @@ Insieme: «Problemi tecnici» passa da aiuti.js a backup.js (non è un aiuto) e 
 """
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, attesa
 
 srv, BASE = servi()
 err = []
@@ -30,8 +30,7 @@ with sync_playwright() as p:
 
     # 1. tutorial al primo uso sulla riga dei modelli
     try:
-        pg.wait_for_function("() => [...document.querySelectorAll('.aiuto')].some(a => /modello della pagina/.test(a.textContent))", timeout=10000)
-        ok(True, 'al primo appunto nuovo il tutorial indica la riga «Modello»')
+        ok(attesa(lambda: pg.wait_for_function("() => [...document.querySelectorAll('.aiuto')].some(a => /modello della pagina/.test(a.textContent))", timeout=10000)), 'al primo appunto nuovo il tutorial indica la riga «Modello»')
         pg.locator('.aiuto[data-aiuto="apmodello"] button', has_text='Ho capito').click()
     except Exception:
         ok(False, 'al primo appunto nuovo il tutorial indica la riga «Modello» (nessun fumetto)')

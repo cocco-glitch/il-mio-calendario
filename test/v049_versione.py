@@ -58,7 +58,7 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     pg.evaluate("Stato.salva({id:'t0',type:'task',updatedAt:0,titolo:'primo',priorita:0,fatto:false})")
     pg.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))")
-    pg.wait_for_function("Drive.stato.sync === 'ok'", timeout=10000)
+    pg.wait_for_function("() => (Drive.stato.sync === 'ok')", timeout=10000)
     J = "(() => { const f = Object.values(window.__drive.files).find(f => f.name === 'dati.json'); return f; })()"
     f = pg.evaluate(J); corpo = json.loads(f['body'])
     ok(corpo.get('versione') == 1 and corpo.get('schemaVersion') == 2 and corpo.get('formato') == 'il-mio-calendario', 'involucro: versione 1 + schemaVersion 2')

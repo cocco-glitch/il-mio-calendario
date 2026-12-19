@@ -3,7 +3,7 @@ se il chunk fonti-studio non era ancora caricato: conMappa usava FontiStudio, l'
 chunk da sé e, se la strada diretta fallisce, il foglio mostra il menu dei modi invece di restare vuoto."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, attesa
 
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', 'dist')))
 err = []
@@ -25,8 +25,7 @@ with sync_playwright() as p:
     ok(pieno and '1.2 Nucleo' in t and 'Dall’indice del libro' in t, 'il foglio Quiz non è vuoto: titolo dell’argomento e modi (%s)' % t.replace('\n', ' | ')[:160])
     pg.locator('.qp .voce-lista', has_text='Dall’indice del libro').click()
     pg.locator('.qp-indice .voce-lista', has_text='Nucleo').click()
-    try: pg.wait_for_function("() => [...document.querySelectorAll('.qp [role=status]')].some(x => x.textContent.trim())", timeout=15000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function("() => [...document.querySelectorAll('.qp [role=status]')].some(x => x.textContent.trim())", timeout=15000))
     s = ' '.join(pg.locator('.qp [role=status]').all_inner_texts())
     ok('FontiStudio' not in s and ('PDF' in s or 'pagina' in s), 'scegliendo il capitolo un messaggio leggibile, non un ReferenceError (%s)' % s)
     ok(not errors, 'nessun errore di pagina (%s)' % errors[:2])

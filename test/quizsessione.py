@@ -20,7 +20,7 @@ with sync_playwright() as p:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(url)
     page.wait_for_selector('.tabbar')
-    page.wait_for_function("!!trovaScheda('C-3.1.1-1')")
+    page.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
     page.evaluate('''async () => {
       const t = trovaScheda('C-3.1.1-1');
       window.fixture = [
@@ -35,7 +35,7 @@ with sync_playwright() as p:
     page.get_by_role('button', name='Note rapide', exact=True).click()
     note = page.get_by_role('textbox', name='Nota della domanda')
     note.fill('La mia nota temporanea :: non creare carte')
-    page.wait_for_function("Stato.tutti('quizsessione').some(r=>r.stato.P[0].nota?.includes('temporanea'))")
+    page.wait_for_function("() => (Stato.tutti('quizsessione').some(r=>r.stato.P[0].nota?.includes('temporanea')))")
     assert page.evaluate("Stato.tutti('appunto').length") == 0
     assert page.evaluate("Stato.tutti('carta').length") == 0
     # v0.72: nota anche a penna (pagina a mano), poi di nuovo tastiera
@@ -70,14 +70,14 @@ with sync_playwright() as p:
     assert page.locator('.calcolo-unita').inner_text() == ''
     calc.press('Enter')
     assert calc.input_value().endswith('72 km/h in m/s = 20 m/s'), calc.input_value()
-    page.wait_for_function("Stato.tutti('quizsessione')[0].calcolo.endsWith('20 m/s')")
+    page.wait_for_function("() => (Stato.tutti('quizsessione')[0].calcolo.endsWith('20 m/s'))")
     page.keyboard.press('Escape')
     page.click('[data-cert="3"]')
     page.locator('.qz-opz-b').first.click()
     page.wait_for_selector('#qz-why')
     page.click('[data-az="avanti"]')
     page.fill('#qz-ans', 'risposta incompleta')
-    page.wait_for_function("Stato.tutti('quizsessione')[0].stato.P[1].bozza==='risposta incompleta'")
+    page.wait_for_function("() => (Stato.tutti('quizsessione')[0].stato.P[1].bozza==='risposta incompleta')")
     page.evaluate('Stato.scritto()')
     before = page.evaluate("Stato.tutti('statq').map(r=>[r.id,r.n,r.ok]).sort()")
     choices = page.evaluate("Stato.tutti('quizsessione')[0].stato.P[0].ord")

@@ -6,7 +6,7 @@
 4. un pacchetto che non arriva non ferma gli altri (prima un errore di rete interrompeva l'elenco)."""
 import os, re
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -56,8 +56,7 @@ with sync_playwright() as p:
             ok(passi == [1, 2, 3], '3: importati tutti gli step, in ordine (%s)' % passi)
             ok(pg.evaluate("() => Studio.pkPiani().length") >= 1, '3: importati anche i piani')
         else:
-            try: pg.wait_for_function("() => Studio.pkStep().length >= 2 && Studio.pkPiani().length >= 1", timeout=8000)
-            except Exception: pass
+            attesa(lambda: pg.wait_for_function("() => Studio.pkStep().length >= 2 && Studio.pkPiani().length >= 1", timeout=8000))
             passi = pg.evaluate("() => Studio.pkStep().map(s => s.step)")
             ok(1 in passi and 3 in passi and 2 not in passi, '4: step-2 non arriva, gli altri sì (%s)' % passi)
         ok(not pagina_err, '%s: nessun errore in pagina (%s)' % (caso, pagina_err[:2]))

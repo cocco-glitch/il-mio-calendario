@@ -3,7 +3,7 @@
 # se prima correva; se era già in pausa resta in pausa; dopo «Ricomponi» resta com'era (in pausa).
 import os, http.server
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 QUI = os.path.dirname(os.path.abspath(__file__))
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(os.path.join(QUI, '..', 'dist'))
@@ -24,8 +24,7 @@ IMPOSTA = """async () => {
 }"""
 in_pausa = "() => StudiaOra.leggi().pausaDal !== undefined"
 def attendi(pg, cond):
-    try: pg.wait_for_function(cond, timeout=5000)
-    except Exception: pass
+    attesa(lambda: pg.wait_for_function(cond, timeout=5000))
 with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800})
     pg = ctx.new_page(); pg.on('pageerror', lambda e: perr.append(str(e)))

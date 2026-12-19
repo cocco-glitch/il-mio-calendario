@@ -55,7 +55,7 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width': 360, 'height': 780})
     pg.evaluate("apriRipianifica(Studio.pkPiani().find(x => x.id === 'gen-u209'))"); pg.wait_for_selector('.foglio')
     t = pg.inner_text('.foglio')
-    pg.wait_for_function("document.getAnimations().every(a => a.playState !== 'running')")
+    pg.wait_for_function("() => (document.getAnimations().every(a => a.playState !== 'running'))")
     ok('nessun posto' not in t and ('16/12' in t or '17/12' in t), 'foglio «Ripianifica i ritardi»: date entro le ore massime', t[:300])
     pg.screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'artifacts', 'u209_ripianifica.png'))
     b.close()

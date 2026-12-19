@@ -5,7 +5,7 @@ Ora: stesso stato → nessun avviso (Drive.cambia); stato diverso → si aggiorn
 Si ridisegna tutto solo se cambia l'account, se l'indicatore compare o sparisce, o in Altro (che mostra lo stato di Drive)."""
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete
+from comune import servi, chiudi_rete, attesa
 
 srv, BASE = servi()
 err, fallimenti = [], 0
@@ -46,8 +46,7 @@ with sync_playwright() as p:
     # in Altro lo stato di Drive è nella pagina: lì si ridisegna
     pg.evaluate("() => { UI.altroSez = 'dati'; vai('altro'); }"); pg.wait_for_selector('main[data-scheda=altro]')
     pg.evaluate("() => { window.__main = 0; Drive.programma(); }")
-    pg.wait_for_function("() => window.__main >= 1", timeout=5000)
-    ok(True, 'in Altro un cambio di stato ridisegna la pagina (mostra lo stato di Drive)')
+    ok(attesa(lambda: pg.wait_for_function("() => window.__main >= 1", timeout=5000)), 'in Altro un cambio di stato ridisegna la pagina (mostra lo stato di Drive)')
     ok(not err, 'nessun errore JS: %s' % err[:3])
 srv.shutdown()
 print('TUTTO OK' if not fallimenti else 'FALLITI: %d' % fallimenti)
