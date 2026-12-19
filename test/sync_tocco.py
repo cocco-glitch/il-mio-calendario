@@ -17,8 +17,8 @@ def ok(c, m):
 FINTO = re.search(r'FINTO = r"""(.*?)"""', open(os.path.join(QUI, 'sync_bloccata.py'), encoding='utf-8').read(), re.S).group(1)
 # Google arriva solo dallo script (non nell'init): il rinnovo silenzioso riesce solo dentro un gesto dell'utente
 FINTO = FINTO.replace('window.google = {', "window.__gis = []; window.__gesto = false; addEventListener('pointerdown', () => { __gesto = true; setTimeout(() => __gesto = false, 0); }, true); window.__GOOGLE = () => window.google = {", 1).replace(
-    "initTokenClient: (o) => ({ requestAccessToken(p) { if (S.muto && p && p.prompt === 'none') return;",
-    "initTokenClient: (o) => ({ requestAccessToken(p) { __gis.push([p && p.prompt, __gesto]);"
+    "{ requestAccessToken(p) { if (S.muto && p && p.prompt === 'none') return;",
+    "{ requestAccessToken(p) { __gis.push([p && p.prompt, __gesto]);"
     " if (p && p.prompt === 'none' && !__gesto) return setTimeout(() => this.error_callback && this.error_callback({ type: 'popup_failed_to_open' }), 0);")
 assert '__GOOGLE' in FINTO and '__gis.push' in FINTO
 in_sospeso = []
