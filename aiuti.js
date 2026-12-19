@@ -137,6 +137,8 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-19', 'Crea piano: se con le altre materie lo studio impegnativo supera la soglia, l’avviso «Piano creato» lo dice; «Vedi l’avviso» porta alle scelte.', ['carico']],
+        ['2026-12-19', 'Nel menu di un appunto, «Quiz da questo appunto»: se l’appunto è legato a una voce del piano, il quiz finisce tra i quiz di quella voce.', ['step']],
         ['2026-12-19', 'Nei giorni con troppo studio impegnativo (somma delle materie) Oggi lo dice sotto il riepilogo; «Tieni così» nel piano lo nasconde.', ['carico']],
         ['2026-12-19', 'Quiz di una voce del piano: nuovo «Da un appunto»; «Quiz già pronti su Drive» ora sta solo in Crea › Quiz.', ['step']],
         ['2026-12-19', 'Simulazione d’esame: lo schermo resta acceso fino alla consegna.', ['adesso']],
@@ -147,8 +149,6 @@ const Aiuti = (() => {
         ['2026-12-18', 'Studio › Altro: «Strumenti avanzati» diventa «Centro di creazione (avanzato)» e apre subito il Centro; tolto il doppione «Genera quiz in app» (la coda parte da «Prepara la giornata» e dal piano).', ['step']],
         ['2026-12-18', 'Simulazione d’esame solo nell’app (minuti a scelta): tolta la scelta dei file HTML su Drive; lo storico resta in Studio › Esami.', ['adesso']],
         ['2026-12-18', 'Tolti gli esercizi numerici generati (tocco prolungato su «Inizia il quiz» e «I tuoi errori tipici» in Errori): valevano per un solo corso.', ['lungoschedaquiz']],
-        ['2026-12-18', 'Tolte le Tabelle (Studio › Altro e riquadro in Oggi): le righe che avevi restano nei tuoi dati.', ['step']],
-        ['2026-12-18', 'Piano: con più materie un avviso dice in quali giorni lo studio impegnativo sommato supera la soglia; niente viene tolto, scegli tu.', ['carico']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {

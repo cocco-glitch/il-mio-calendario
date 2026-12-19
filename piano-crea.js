@@ -467,15 +467,17 @@ const PianoCrea = (() => {
     }
     function annuncia(rr) {
         const gr = (p) => p.gradino ? ' · gradino ' + p.gradino.g + (p.gradino.compresse ? ', ' + p.gradino.compresse.length + ' unità compresse' : '') + (p.gradino.fuori ? ', ' + p.gradino.fuori.length + ' fuori' : '') : '';
+        const fc = PianiAI.fraseCarico(), vedi = fc ? [{ testo: 'Vedi l’avviso', fn: () => document.querySelector('.pai-carico:not(.pai-carico-oggi)')?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }] : [];
         if (rr.length > 1) {
-            avviso(rr.length + ' piani creati: ' + rr.map(r => nomeMateria(r.piano.vincoliAI.materiaCodice) + ' (' + r.piano.statoFattibilita + gr(r.piano) + ')').join(', ') + '.', 9000);
+            avviso(rr.length + ' piani creati: ' + rr.map(r => nomeMateria(r.piano.vincoliAI.materiaCodice) + ' (' + r.piano.statoFattibilita + gr(r.piano) + ')').join(', ') + (fc ? '. ' + fc : '') + '.', fc ? 14000 : 9000, undefined, vedi.length ? vedi : undefined);
             return;
         }
         const r = rr[0], p = r.piano, pg = p.programma;
         const lett = typeof MappaPiano !== 'undefined' ? descriviLetture(MappaPiano.letture()) : '';
+        const az = [...(pg?.voci?.length ? [{ testo: 'Rapporto', fn: () => PianiAI.programma(p) }] : []), ...vedi];
         const testoProg = (pg ? ' · programma: ' + (pg.applicato ? pg.escluse.length + ' unità fuori programma' : pg.motivo) : '') + (lett ? ' · ' + lett : '');
         avviso('Piano creato (' + p.statoFattibilita + gr(p) + (p.nota ? ' · ' + p.nota.slice(0, 200) : '') + ', fonte ' + (r.fonte === 'ai' ? 'AI · ' + r.chiamate + (r.chiamate > 1 ? ' chiamate' : ' chiamata') : 'indice locale · 0 token') + ')' + (r.segnali.attiva ? ' · +20% per le ipercorrezioni' : '') + (r.errore ? ' · AI non usata (' + IA.leggibile(r.errore) + '): piano dall’indice locale' : '')
-            + (p.vincoliAI.personalizzata ? ' · Personalizzata, parametri L' : ' · L') + (p.livelloIntensita || '?') + (p.avvisiBio ? ' · ' + p.avvisiBio.join(' ') : '') + testoProg, lett ? 14000 : 9000, undefined, pg?.voci?.length ? [{ testo: 'Rapporto', fn: () => PianiAI.programma(p) }] : undefined);
+            + (p.vincoliAI.personalizzata ? ' · Personalizzata, parametri L' : ' · L') + (p.livelloIntensita || '?') + (p.avvisiBio ? ' · ' + p.avvisiBio.join(' ') : '') + testoProg + (fc ? ' · ' + fc : ''), lett || fc ? 14000 : 9000, undefined, az.length ? az : undefined);
     }
     return { apri, critico, gradino };
 })();
