@@ -12,9 +12,9 @@ Build vera dell'artefatto (dist-artefatto/), Chromium a 360 px, `sample` finto d
     né tentativo; poi la voce L1 non la propone più.
 - Tutorial: «pianoazioni» dice della prova a freddo e della mappa; riga NOVITA del 17/12.
 Uso: python3 test/piano_ricetta.py"""
-import os, json, subprocess
+import re, os, json, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, aiuti_con_archivio
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RAD = os.path.join(QUI, '..')
@@ -168,7 +168,9 @@ with sync_playwright() as pw:
     # ---------- tutorial e novità ----------
     tut = pg.evaluate("""async () => { await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); return [(Aiuti.ELENCO.find(x => x.id === 'pianoazioni') || {}).testo || '', Aiuti.NOVITA.find(r => r[0] === '2026-12-17' && r[2].includes('pianoazioni')) || []]; }""")
     ok('prova a freddo' in tut[0] and 'mappa' in tut[0], 'tutorial «pianoazioni» dice della prova a freddo e della mappa (%r)' % tut[0][:120])
-    ok(len(tut[1]) == 3, 'NOVITA del 17/12 sulla voce pianoazioni (cercata in tutte le righe: in cima ne arrivano di nuove)')
+    # 19/12: le righe oltre le 12 più nuove stanno in test/novita_archivio.json: si cerca in NOVITA e nell'archivio
+    ok(len(tut[1]) == 3 or re.search(r"\['2026-12-17', '(?:[^'\\]|\\.)*', \[[^\]]*'pianoazioni'", aiuti_con_archivio()) is not None,
+       'NOVITA del 17/12 sulla voce pianoazioni (in app o nell\'archivio)')
     ok(not errs, 'nessun errore di pagina (%s)' % errs[:3])
     br.close()
 srv.shutdown()

@@ -9,7 +9,7 @@ Una sola velocità (`imc-voce-ritmo`, Ascolta.metti) per quiz, flashcard e lezio
 Servizi simulati: speechSynthesis (registra frase, lingua e velocità, finisce subito)."""
 import os, re
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, aiuti_con_archivio
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -79,7 +79,7 @@ with sync_playwright() as p:
     sel = pg.locator('.riga', has_text='Velocità della voce').locator('select')
     prima = sel.input_value(); sel.select_option('0.8')
     ok(prima == '1.25' and pg.evaluate("() => localStorage.getItem('imc-voce-ritmo')") == '0.8', 'E: Aspetto mostra 1,25× (%s) e la cambia in 0,8×' % prima)
-    src = open(os.path.join(QUI, '..', 'src', 'su-richiesta', '07-aiuti.ts'), encoding='utf-8').read()
+    src = aiuti_con_archivio()   # 19/12: NOVITA vecchie in test/novita_archivio.json
     voce = re.search(r"id: 'ascolta'[^}]*", src).group(0)
     ok('velocità' in voce and re.search(r"\['2026-12-18', '[^']*velocità[^']*', \['ascolta'\]\]", src) is not None, 'G: Wind sa della velocità (ELENCO e NOVITA)')
     ok(not pagina_err, 'H: nessun errore JS (%s)' % pagina_err[:2])

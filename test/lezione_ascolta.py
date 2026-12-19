@@ -19,7 +19,7 @@ Biologia in italiano con la voce del sistema (speechSynthesis finta); economia i
 """
 import json, os, re, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, MASCOTTE_SPENTA
+from comune import servi, MASCOTTE_SPENTA, aiuti_con_archivio
 
 RAD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
@@ -225,7 +225,7 @@ with sync_playwright() as pw:
     m = re.search(r"\{ id: 'ascolta'[^\n]*", ai)
     ok(m is not None and 'lezione' in m.group(0).lower(), 'K: il tutorial «ascolta» parla anche della lezione')
     # 16/12: le righe nuove vanno in cima, quindi si cerca la riga dell'ascolto fra quelle del 16/12, non per forza la prima
-    nov = [m for m in re.finditer(r"\['(2026-12-16)', '((?:[^'\\]|\\.)*)', \[([^\]]*)\]", ai) if 'ascolta' in m.group(3)]
+    nov = [m for m in re.finditer(r"\['(2026-12-16)', '((?:[^'\\]|\\.)*)', \[([^\]]*)\]", aiuti_con_archivio()) if 'ascolta' in m.group(3)]
     ok(bool(nov) and 'lezione' in nov[0].group(2).lower(), 'K: riga NOVITA sull\'ascolto della lezione')
     ok(not perr, 'nessun errore di pagina (%s)' % perr[:2])
     b.close()

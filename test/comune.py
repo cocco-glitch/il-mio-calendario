@@ -154,3 +154,14 @@ def wind(pg, titolo='Wind di prova'):
         pg.evaluate("t => { conWind(visore(t)); }", titolo)
         pg.wait_for_selector(WIND, timeout=8000)
     return pg.locator(WIND).first
+
+
+def aiuti_con_archivio():
+    """19/12: sorgente di src/su-richiesta/07-aiuti.ts più le righe NOVITA spostate in test/novita_archivio.json (in app ne restano 12),
+    scritte come in TS (['data', 'testo', ['voci']], apostrofi con \\'): i test che cercano una riga NOVITA vecchia la trovano lì."""
+    import json as _json
+    qui = os.path.dirname(os.path.abspath(__file__))
+    src = open(os.path.join(qui, '..', 'src', 'su-richiesta', '07-aiuti.ts'), encoding='utf-8').read()
+    arch = _json.load(open(os.path.join(qui, 'novita_archivio.json'), encoding='utf-8'))
+    return src + '\n' + '\n'.join("    ['%s', '%s', [%s]]," % (d, t.replace("'", "\\'"), ', '.join("'%s'" % v for v in vv)) for d, t, vv in arch)
+
