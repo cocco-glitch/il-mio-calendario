@@ -37,3 +37,4 @@
 - 23:44Z **verifica** · u187_deload: main 2/5 falliti, ramo B2 2/5, unione 1/3. Sempre «5: niente perso». Instabilità già presente su main, non viene da B2 né da C
 - 23:45Z **verifica** · avvisi_liberi sull'unione: da solo 1/3 falliti, in parallelo 6/6 verdi. Il test misura «Avanti» fuori dallo schermo: difetto del test di C, non del codice (liberaPrincipali ignora giustamente i pulsanti non visibili). Mandato a C: correzione sul suo ramo + 10/10
 - 23:45Z **decisione** · u187_deload: voce per A dopo il merge (causa, mai quarantena: regola del progetto). Non blocca il merge del mattino perché è rosso anche su main
+- 23:45Z **domanda** · mattina: avvisi di C si unisce solo dopo la correzione di avvisi_liberi (se C la chiude stanotte, rifaccio io l'unione e la CI). Ok a dare u187_deload ad A dopo B4?
