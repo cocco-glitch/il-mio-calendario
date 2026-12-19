@@ -473,9 +473,6 @@ body:has(.visore) #avvisi, body:has(.foglio-sfondo) #avvisi { bottom: calc(env(s
 /* ---------- Fase 4: personalizzazione ---------- */
 body { font-family: var(--font, var(--font-base)); }
 #app { zoom: var(--scala, 1); height: calc(100dvh / var(--scala, 1)); }
-:root[data-densita="compatta"] .voce-lista { min-height: 38px; padding: 4px 0; }
-:root[data-densita="compatta"] .card { padding: 8px 12px; } :root[data-densita="compatta"] .pagina { gap: 8px; }
-:root[data-densita="compatta"] .mese-cella { min-height: 60px; }
 @media (min-width: 900px) { :root[data-nav="basso"] #app { grid-template: "testa" auto "main" 1fr "nav" auto / 100%; }
   :root[data-nav="basso"] .tabbar { flex-direction: row; border-right: 0; border-top: 1px solid var(--linea); padding: 0; }
   :root[data-nav="basso"] .tabbar button { flex: 1; flex-direction: column; height: var(--tab-h); gap: 2px; justify-content: center; border-radius: 0; } :root[data-nav="basso"] .tab-eti { font-size: 12px; } }
@@ -486,6 +483,13 @@ body { font-family: var(--font, var(--font-base)); }
 .anteprima-tema { display: flex; gap: 6px; flex-wrap: wrap; }
 .campione { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--sup); box-shadow: var(--ombra); }
 .campione.attivo { box-shadow: 0 0 0 2px var(--accento); }
+/* Fase 1 punto 6 (19/12): Aspetto a 8 righe; tre righe aprono un foglio e mostrano il valore in uso */
+.apre { display: inline-flex; align-items: center; gap: 6px; }
+.apre .ico { color: var(--tenue); }
+.pallino-acc { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.acc-scelte { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.acc-scelta { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 72px; padding: 8px 4px; border-radius: var(--raggio); background: transparent; color: var(--testo); }
+.acc-scelta[aria-checked="true"] { font-weight: 600; }
 
 /* ---------- Studio versatile ---------- */
 .segmenti.scorre { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; } .segmenti.scorre::-webkit-scrollbar { display: none; }
@@ -1109,17 +1113,11 @@ button, a, .chip, [role=tab], .nota-tessera { touch-action: manipulation; }   /*
 .avviso-azione { background: transparent; color: inherit; border: 1.5px solid currentColor; border-radius: var(--r-m); padding: 6px 12px; min-height: 36px; font: inherit; font-size: 14px; cursor: pointer; }
 .primi-passi .primo-passo.fatto strong { color: var(--tenue); }
 /* v0.60 «Taglio»: preset in cima (U8), «Personalizza» chiuso, Modalità esame, sotto-viste di Studio */
-.preset-schede { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
-.preset-scheda { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border-radius: var(--raggio); min-height: 72px; padding: 12px; }
-.preset-scheda .preset-nome { font-size: 16px; }
-.preset-scheda.attivo { outline: 2px solid var(--accento-testo); }
 details.personalizza { margin-top: 8px; }
 details.personalizza > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 4px; font-weight: 600; min-height: 44px; }   /* redesign 15/12: la freccia dell'app al posto del triangolo nativo */
 details.personalizza > summary::-webkit-details-marker { display: none; }
 details.personalizza > summary .ico { color: var(--tenue); transition: transform var(--mv-breve); }
 details.personalizza[open] > summary .ico { transform: rotate(90deg); }
-.pers-gruppo { margin-top: 8px; }   /* U-068: i 5 gruppi di Personalizza */
-.pers-gruppo > summary small { display: block; font-weight: 400; }
 /* U-113 (R16): una sola interfaccia per le chiavi AI (IA.campoChiave), un fornitore per riga apribile */
 .chiave-ai { border-top: 1px solid var(--linea); }
 .chiave-ai > summary { cursor: pointer; padding: 12px 4px; font-weight: 600; min-height: 44px; }

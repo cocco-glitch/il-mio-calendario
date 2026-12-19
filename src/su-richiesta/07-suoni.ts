@@ -74,7 +74,8 @@ const Suoni = (() => {
   }
 
   /** Foglio «Volume e prova»: un cursore e un tasto di prova per ogni tipo di suono. */
-  function foglioVolumi(salva: (mod: Partial<Impostazioni>) => void): void {
+  /** 19/12 (Fase 1 punto 6): un foglio solo per voce di Ascolta, velocità e volumi (prima tre righe di Aspetto). */
+  function foglioVoce(salva: (mod: Partial<Impostazioni>) => void): void {
     const i = imp() as any;
     const cursore = (etichetta: string, valore: number, cambia: (n: number) => void, prova: () => void) =>
       riga(etichetta,
@@ -83,8 +84,12 @@ const Suoni = (() => {
           h('button.btn.neutro.piccolo', { type: 'button', 'aria-label': 'Prova: ' + etichetta, onclick: prova }, 'Prova'));
     const volumi = (g: Gruppo, n: number) => salva({ volumi: { ...((imp() as any).volumi || {}), [g]: n } } as any);
     foglio({
-      titolo: 'Volume e prova',
+      titolo: 'Voce e volume',
       corpo: h('div', null,
+        // la voce e la velocità sono le stesse del 🔊 tenuto premuto e della lezione (Ascolta.scegli, Ascolta.metti)
+        riga('Voce di Ascolta', h('button.btn.neutro.piccolo', { type: 'button', onclick: Ascolta.scegli }, 'Scegli e prova')),
+        riga('Velocità della voce', selettore([...Ascolta.RITMI].sort((a, b) => a - b).map(r => [String(r), Ascolta.nomeRitmo(r)] as [string, string]), String(Ascolta.ritmo()), function (this: HTMLSelectElement) { Ascolta.metti(Number(this.value)); })),
+        h('div.gruppo-titolo', null, 'Volume'),
         cursore('Tocco', typeof i.volumeTap === 'number' ? i.volumeTap : 0.35, n => salva({ volumeTap: n } as any), () => Tocco.clic(1)),
         cursore('Pannelli', volume('nav'), n => volumi('nav', n), () => suona('nav', true)),
         cursore('Quiz', volume('quiz'), n => volumi('quiz', n), () => { suona('giusta', true); setTimeout(() => suona('sbagliata', true), 420); }),
@@ -93,5 +98,5 @@ const Suoni = (() => {
     });
   }
 
-  return { suona, foglioVolumi };
+  return { suona, foglioVoce };
 })();

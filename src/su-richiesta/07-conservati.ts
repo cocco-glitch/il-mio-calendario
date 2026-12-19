@@ -34,7 +34,7 @@ function widgetEsami(): HTMLElement | null {
 function bannerModoEsame(): HTMLElement | null {
   const n = modalitaEsame(); if (n === null) return null;
   return h('div.modo-esame', { role: 'status' }, '🎯 Modalità esame · ' + (n === 0 ? 'oggi' : n === 1 ? 'domani' : 'tra ' + n + ' giorni') + (n <= 3 ? ' · solo ripasso' : ''),
-    h('button.btn-testo', { onclick: () => { const i = imp(); i.modoEsame = 'no'; Stato.salva(i); avviso('Modalità esame spenta: la riattivi da Altro › Aspetto.'); } }, 'Mostra tutto'));
+    h('button.btn-testo', { onclick: () => { const i = imp(); i.modoEsame = 'no'; Stato.salva(i); avviso('Modalità esame spenta: la riattivi da Altro › Studio e AI.'); } }, 'Mostra tutto'));
 }
 
 // da 07-studiaora.ts (blocco 4): esame più vicino e stato del piano per la riga di «Adesso» (ora la riga è rigaEsami)

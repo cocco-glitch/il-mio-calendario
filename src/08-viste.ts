@@ -167,7 +167,7 @@ function riepilogoOggi(): HTMLElement {
     PianiAI.caricoGiorno(oggiK),
     // la Modalità esame cambia qualcosa solo negli ultimi 3 giorni (niente carte nuove, 07-carte.ts): solo allora si dice
     modo !== null && modo <= 3 ? h('div.oggi-modo', { role: 'status' }, h('span', null, 'Modalità esame: niente carte nuove, solo ripasso.'),
-      h('button.btn-testo', { onclick: () => { const i = imp(); i.modoEsame = 'no'; Stato.salva(i); avviso('Modalità esame spenta: la riattivi da Altro › Aspetto.'); } }, 'Spegni')) : null);
+      h('button.btn-testo', { onclick: () => { const i = imp(); i.modoEsame = 'no'; Stato.salva(i); avviso('Modalità esame spenta: la riattivi da Altro › Studio e AI.'); } }, 'Spegni')) : null);
 }
 
 /** Elemento 3: impegni e promemoria di oggi in un solo elenco per ora. Prima gli scaduti, poi quelli di tutto il giorno, poi per ora;
@@ -612,11 +612,7 @@ function vistaAltro(): HTMLElement {
 
   // v0.34: Altro = scorciatoie in vista + 4 gruppi di impostazioni (sotto-pagine)
   switch (UI.altroSez) {
-    case 'aspetto': { const [colori, testo] = sezioneAspetto(salvaImp), schermo = sezioneLayout(salvaImp), g = '.og-piega.pers-gruppo';   // U-068: 25 impostazioni insieme → 5 gruppi
-      return h('div.pagina.sotto', null, sezionePreset(salvaImp), sezioneSuoni(salvaImp), piegato('.personalizza', 'Personalizza', null,
-        piegato(g, 'Colori', 'tema, accento, sfondo, vetro', colori), piegato(g, 'Testo e forme', 'carattere, dimensione, densità, angoli', testo),
-        piegato(g, 'Schermata e barra', 'vista iniziale, sezioni nella barra', schermo),
-        piegato(g, 'I miei preset', 'salva e riapplica un aspetto', sezionePresetMiei(salvaImp)))); }   // v0.60 (U8)
+    case 'aspetto': return h('div.pagina.sotto', null, sezioneAspetto(salvaImp));   // Fase 1 punto 6 (19/12): 38 → 8 controlli
     case 'studio': return h('div.pagina.sotto', null, Dominio.sezione(), sezioneStudio(salvaImp), Spiega.sezione(), h('details.personalizza', null, h('summary', null, 'Avanzate', icona('dx', 18)), Regole.sezioneAltro()));   // v0.60: il raro in «Avanzate»   // v0.52: profilo e materie
     case 'calendario': return h('div.pagina.sotto', null, scheda('Categorie', cats, nuovaCat), sezioneNotifiche(salvaImp), sezioneCalendari(salvaImp));
     case 'dati': return h('div.pagina.sotto', null, sezDrive, sezDati, versione);
@@ -641,115 +637,69 @@ function vistaAltro(): HTMLElement {
 
 /** v0.34: i gruppi di Altro: [chiave, titolo, sottotitolo, icona, colore]. Anche la ricerca li usa. */
 const GRUPPI_ALTRO: [string, string, string, string, string][] = [
-  ['aspetto', 'Aspetto', 'Tema, colori, carattere, suoni e animazioni, layout', 'ingranaggio', '#0B5FD9'],
+  ['aspetto', 'Aspetto', 'Tema, colore, testo, suoni e voce, barra', 'ingranaggio', '#0B5FD9'],
   ['studio', 'Studio e AI', 'Piano, ripassi, chiave AI, regole', 'studio', '#0E9F6E'],
   ['calendario', 'Calendario e notifiche', 'Categorie, avvisi, Google Calendar e .ics', 'cal', '#D97706'],
   ['dati', 'Dati e backup', 'Google Drive, esporta, importa', 'nuvola', '#64748B'],
 ];
 /** Parole che portano a ciascun gruppo dalla ricerca. */
 const PAROLE_ALTRO: Record<string, string> = {
-  aspetto: 'tema scuro chiaro colore accento sfondo vetro carattere font testo dimensione densità angoli layout barra sezioni preset voce voci offline ascolta suono suoni tap clic animazioni movimento stile',
-  studio: 'studio piano ripassi ripasso fsrs ai intelligenza artificiale groq chiave regole quiz profilo cronotipo sonno pausa serale sera silenzio soglia rifare metodi spiegazioni',
+  aspetto: 'tema scuro chiaro colore accento testo dimensione grande barra sezioni vista iniziale voce voci velocità volume offline ascolta suono suoni tap clic animazioni movimento',
+  studio: 'studio modalità esame piano ripassi ripasso fsrs ai intelligenza artificiale groq chiave regole quiz profilo cronotipo sonno pausa serale sera silenzio soglia rifare metodi spiegazioni',
   calendario: 'categorie categoria notifiche notifica avvisi promemoria google calendar ics calendari esterni',
   dati: 'drive google sincronizza sincronizzazione backup esporta importa dati account scollega problemi tecnici registro versione salvataggio memoria',
 };
 
-function sezioneSuoni(salva: SalvaImp): HTMLElement {
-  // D2: interruttore unico in vista (acceso di predefinito); volumi per tipo e prova nel chunk suoni.js
-  const i = imp() as any;
-  return scheda('Suoni e animazioni',
-    riga('Suoni', selettore([['si', 'Attivi'], ['no', 'Spenti']], Tocco.attivo() ? 'si' : 'no', function (this: HTMLSelectElement) { salva({ suono: this.value } as any); if (this.value === 'si') Tocco.clic(); })),
-    riga('Volume', h('button.btn.neutro.piccolo', { type: 'button', onclick: () => Tocco.conSuoni(() => Suoni.foglioVolumi(salva)) }, 'Volume e prova')),
-    riga('Voce di Ascolta', h('button.btn.neutro.piccolo', { type: 'button', onclick: Ascolta.scegli }, 'Scegli e prova')),
-    riga('Velocità della voce', selettore([...Ascolta.RITMI].sort((a, b) => a - b).map(r => [String(r), Ascolta.nomeRitmo(r)]), String(Ascolta.ritmo()), function (this: HTMLSelectElement) { Ascolta.metti(Number(this.value)); })),
-    riga('Animazioni', selettore([['si', 'Attive'], ['no', 'Ridotte']], i.animazioni === 'no' ? 'no' : 'si', function (this: HTMLSelectElement) { salva({ animazioni: this.value } as any); })),
-    riga('Nuovo aspetto', selettore([['si', 'Sì'], ['no', 'No']], pilotaOn() ? 'si' : 'no', function (this: HTMLSelectElement) {   // D4: stessa preferenza del quiz (solo dispositivo)
-      const p = JSON.parse(localStorage.getItem(PREF_Q) || '{}'); p.pilota = this.value === 'si'; localStorage.setItem(PREF_Q, JSON.stringify(p)); })),
-    h('div.tenue.piccolo', null, 'Su iPhone il suono parte al primo tocco; «Riduci movimento» spegne le animazioni.'));
-}
 const PREF_Q = 'imc-quiz-preferenze';
-const pilotaOn = () => !/"pilota":false/.test(localStorage.getItem(PREF_Q) || '');   // D3 parte 2: il nuovo aspetto è il predefinito; «No» lo spegne
+// D3 parte 2: il nuovo aspetto è il predefinito. 19/12 (Fase 1 punto 6): tolto l'interruttore «Nuovo aspetto» da Aspetto;
+// la preferenza resta solo per i test dell'aspetto classico (classico() in test/comune.py), finché i rami vecchi non si tolgono
+const pilotaOn = () => !/"pilota":false/.test(localStorage.getItem(PREF_Q) || '');
 
-// ---------- Impostazioni: aspetto, layout, preset, calendari esterni ----------
+// ---------- Impostazioni: aspetto ----------
 type SalvaImp = (mod: Partial<Impostazioni>) => void;
 const ACCENTI = ['#0f6e78', '#2fbf8f', '#e9a23b', '#f0708a', '#a78bfa', '#38bdf8', '#f97316', '#64748b'];
-const CAMPI_ASPETTO: (keyof Impostazioni)[] = ['tema', 'accento', 'sfondo', 'font', 'scala', 'densita', 'raggio', 'widget', 'widgetNascosti', 'tabNascoste', 'nav', 'vistaIniziale'];
+/** 19/12: il nome di ogni campione, scritto nella riga e letto dai lettori di schermo (prima «Accento #0f6e78»). */
+const NOMI_ACCENTO: Record<string, string> = { '#0f6e78': 'Petrolio', '#2fbf8f': 'Menta', '#e9a23b': 'Ambra', '#f0708a': 'Rosa', '#a78bfa': 'Lavanda', '#38bdf8': 'Cielo', '#f97316': 'Arancio', '#64748b': 'Ardesia' };
+const SEZIONI_BARRA: [string, string][] = [['cal', 'Calendario'], ['studio', 'Studio'], ['biblioteca', 'Biblioteca'], ['appunti', 'Appunti']];
 
 /** U-114: l'accento in uso, con la stessa migrazione dell'avvio (`09-main.ts`): i vecchi blu valgono il predefinito. */
 const accentoInUso = (i: Impostazioni) => !i.accento || i.accento === '#6c8cff' || i.accento === '#2f6bea' ? '#0f6e78' : i.accento;
-/** U-068 (⭐ menu): un gruppo apribile che resta aperto ai ridisegni dopo un salvataggio (prima «Personalizza» si richiudeva a ogni scelta). */
-const persAperte = new Set<string>();
-function piegato(cls: string, t: string, sotto: string | null, ...el: (HTMLElement | null)[]): HTMLDetailsElement {
-  const d = h('details' + cls, { open: persAperte.has(t), ontoggle: () => { d.open ? persAperte.add(t) : persAperte.delete(t); } },
-    h('summary', null, sotto === null ? t : h('span', null, t, h('small.tenue', null, sotto)), icona('dx', 18)), ...el) as HTMLDetailsElement;
-  return d;
-}
-function sezioneAspetto(salva: SalvaImp): HTMLElement[] {
-  const i = imp(), sel = (o: [string, string][], v: string, k: keyof Impostazioni, num = false) => selettore(o, v, function (this: HTMLSelectElement) { salva({ [k]: num ? +this.value : this.value, preset: '' } as any); });
-  return [scheda('Colori',
+
+/** Fase 1 punto 6 (19/12/2026, scelte dell'utente): Aspetto da 38 a 8 controlli, in una scheda sola e senza gruppi da aprire.
+ *  Tolti: i 3 preset e «I miei preset», carattere, densità, angoli, effetto vetro, sfondo, colore libero, «Nuovo aspetto».
+ *  I loro valori salvati restano nei dati e sono ignorati (`applicaTema`, 09-main.ts). Modalità esame è in Studio e AI.
+ *  Tre righe aprono un foglio: colore (8 campioni), voce e volume (Suoni.foglioVoce), sezioni nella barra. */
+function sezioneAspetto(salva: SalvaImp): HTMLElement {
+  const i = imp() as any, acc = accentoInUso(i), nomeAcc = NOMI_ACCENTO[acc] || 'Personale', tabN = new Set<string>(i.tabNascoste || []);
+  const sel = (o: [string, string][], v: string, k: string, num = false) => selettore(o, v, function (this: HTMLSelectElement) { salva({ [k]: num ? +this.value : this.value } as any); });
+  // una riga che apre un foglio: mostra il valore in uso e la freccia (direzione unslop confermata il 19/12)
+  const apre = (nome: string, valore: string, f: () => void, prima?: HTMLElement) =>
+    h('button.btn.neutro.piccolo.apre', { type: 'button', 'aria-label': nome + ': ' + valore, onclick: f }, prima || null, h('span', null, valore), icona('dx', 16));
+  const colore = () => {
+    const f = foglio({ titolo: 'Colore accento', senzaBozza: true, corpo: h('div.acc-scelte', { role: 'radiogroup', 'aria-label': 'Colore accento' },
+      ACCENTI.map(c => h('button.acc-scelta', { type: 'button', role: 'radio', 'aria-checked': String(c === acc), onclick: () => { f.chiudi(); salva({ accento: c }); disegna(); } },
+        h('span.campione' + (c === acc ? '.attivo' : ''), { style: { background: c }, 'aria-hidden': 'true' }), h('span', null, NOMI_ACCENTO[c])))) });
+  };
+  const barra = () => foglio({ titolo: 'Sezioni nella barra', senzaBozza: true, allaChiusura: () => disegna(), corpo: h('div', null,
+    // U-115: solo le sezioni che la barra ha davvero (09-main.ts, `schede`); Oggi e Altro restano sempre
+    SEZIONI_BARRA.map(([s, t]) => h('div.widget-riga', null, h('span.nome', null, t),
+      h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + t + '» nella barra', checked: !tabN.has(s), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? tabN.delete(s) : tabN.add(s); salva({ tabNascoste: Array.from(tabN) }); } }), h('span')))),
+    riga('Barra su PC', selettore([['auto', 'Laterale'], ['basso', 'In basso']], i.nav || 'auto', function (this: HTMLSelectElement) { salva({ nav: this.value as Impostazioni['nav'] }); })),
+    h('div.tenue.piccolo', null, 'Oggi e Altro restano sempre nella barra.')) });
+  const visibili = SEZIONI_BARRA.filter(([s]) => !tabN.has(s)).length;
+  // senza titolo della scheda: la pagina si chiama già «Aspetto» (unslop: niente doppioni di intestazione)
+  return h('section.card', { 'aria-label': 'Aspetto' },
     riga('Tema', sel([['auto', 'Automatico'], ['chiaro', 'Chiaro'], ['scuro', 'Scuro']], i.tema, 'tema')),
-    riga('Colore accento', h('span.anteprima-tema', null, ACCENTI.map(c => h('button.campione' + (c === accentoInUso(i) ? '.attivo' : ''), { style: { background: c }, 'aria-label': 'Accento ' + c, onclick: () => salva({ accento: c, preset: '' }) })),
-      h('input', { type: 'color', value: accentoInUso(i), 'aria-label': 'Altro colore', onchange: (e: Event) => salva({ accento: (e.target as HTMLInputElement).value, preset: '' }) }))),
-    riga('Sfondo', h('input', { type: 'color', value: i.sfondo || (document.documentElement.dataset.tema === 'scuro' ? '#161513' : '#f7f4ee'), onchange: (e: Event) => salva({ sfondo: (e.target as HTMLInputElement).value, preset: '' }) }),
-      i.sfondo ? h('button.btn-testo', { onclick: () => salva({ sfondo: '', preset: '' }) }, 'Del tema') : null),
-    riga('Effetto vetro', sel([['si', 'Vetro leggero'], ['no', 'Superfici piene']], (i as any).vetro === false || (i as any).vetro === 'no' ? 'no' : 'si', 'vetro' as any), h('span.tenue.piccolo', null, 'Barra e fogli traslucidi'))),
-    scheda('Testo e forme', riga('Carattere', sel([['sistema', 'Sistema'], ['arrotondato', 'Arrotondato'], ['serif', 'Serif'], ['mono', 'Monospazio']], i.font || 'sistema', 'font')),
+    riga('Colore accento', apre('Colore accento', nomeAcc, colore, h('span.pallino-acc', { style: { background: acc }, 'aria-hidden': 'true' }))),
     riga('Dimensione testo', sel([['0.9', 'Piccolo'], ['1', 'Normale'], ['1.1', 'Grande'], ['1.25', 'Molto grande']], String(i.scala || 1), 'scala', true)),
-    riga('Densità', sel([['comoda', 'Comoda'], ['compatta', 'Compatta']], i.densita || 'comoda', 'densita')),
-    riga('Angoli', sel([['4', 'Squadrati'], ['10', 'Leggeri'], ['12', 'Carta (predefinito)'], ['14', 'Arrotondati'], ['22', 'Molto arrotondati']], String(i.raggio != null ? i.raggio : 12), 'raggio', true)))];
+    // D2: interruttore unico in vista (acceso di predefinito)
+    riga('Suoni', selettore([['si', 'Attivi'], ['no', 'Spenti']], Tocco.attivo() ? 'si' : 'no', function (this: HTMLSelectElement) { salva({ suono: this.value } as any); if (this.value === 'si') Tocco.clic(); })),
+    riga('Voce e volume', apre('Voce e volume', 'Scegli e prova', () => Tocco.conSuoni(() => Suoni.foglioVoce(salva)))),
+    riga('Animazioni', sel([['si', 'Attive'], ['no', 'Ridotte']], i.animazioni === 'no' ? 'no' : 'si', 'animazioni')),
+    riga('Vista iniziale', sel([['oggi', 'Oggi'], ['giorno', 'Giorno'], ['settimana', 'Settimana'], ['mese', 'Mese'], ['agenda', 'Agenda']], i.vistaIniziale, 'vistaIniziale')),
+    riga('Sezioni nella barra', apre('Sezioni nella barra', visibili + ' su ' + SEZIONI_BARRA.length, barra)),
+    h('div.tenue.piccolo', null, 'Su iPhone il suono parte al primo tocco; «Riduci movimento» del dispositivo spegne le animazioni.'));
 }
-
-/** 19/12 (Oggi a 3 elementi): tolti ordine e visibilità dei riquadri di Oggi (11 interruttori e 22 frecce): i 3 elementi sono fissi.
- *  I campi `widget` e `widgetNascosti` restano nei dati salvati, ignorati. */
-function sezioneLayout(salva: SalvaImp): HTMLElement {
-  const i = imp(), tabN = new Set(i.tabNascoste || []);
-  return scheda('Schermata e barra',
-    riga('Vista iniziale', selettore([['oggi', 'Oggi'], ['giorno', 'Giorno'], ['settimana', 'Settimana'], ['mese', 'Mese'], ['agenda', 'Agenda']], i.vistaIniziale, function (this: HTMLSelectElement) { salva({ vistaIniziale: this.value as Impostazioni['vistaIniziale'], preset: '' }); })),
-    riga('Barra delle sezioni su PC', selettore([['auto', 'Laterale'], ['basso', 'In basso']], i.nav || 'auto', function (this: HTMLSelectElement) { salva({ nav: this.value as Impostazioni['nav'], preset: '' }); })),
-    h('div.gruppo-titolo', null, 'Sezioni nella barra'),
-    // U-115: solo le sezioni che la barra ha davvero (09-main.ts, `schede`): «Promemoria» e «Note» non ci sono, i loro interruttori non facevano nulla
-    [['cal', 'Calendario'], ['studio', 'Studio'], ['biblioteca', 'Biblioteca'], ['appunti', 'Appunti']].map(([s, t]) => h('div.widget-riga', null, h('span.nome', null, t),
-      h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + t + '» nella barra', checked: !tabN.has(s), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? tabN.delete(s) : tabN.add(s); salva({ tabNascoste: Array.from(tabN), preset: '' }); } }), h('span')))));
-}
-
-const PRESET_BASE: { nome: string; valori: Partial<Impostazioni> }[] = [
-  { nome: 'Predefinito', valori: { tema: 'auto', accento: '#0f6e78', sfondo: '', font: 'sistema', scala: 1, densita: 'comoda', raggio: 12, tabNascoste: [], nav: 'auto', vistaIniziale: 'oggi' } },
-  { nome: 'Studio intenso', valori: { tema: 'scuro', accento: '#e9a23b', sfondo: '', font: 'sistema', scala: 1, densita: 'compatta', raggio: 10, tabNascoste: [], nav: 'auto', vistaIniziale: 'oggi' } },
-  { nome: 'Minimal', valori: { tema: 'chiaro', accento: '#64748b', sfondo: '#ffffff', font: 'sistema', scala: 1, densita: 'comoda', raggio: 4, tabNascoste: ['note'], nav: 'auto', vistaIniziale: 'oggi' } },
-];
-const DESC_PRESET: Record<string, string> = { 'Predefinito': 'Tema automatico e colori calmi', 'Studio intenso': 'Scuro e compatto, per le sere lunghe', 'Minimal': 'Chiaro e pulito, solo l\'indispensabile' };
-const applicaPreset = (salva: SalvaImp, nome: string, v: Partial<Impostazioni>) => { salva({ ...JSON.parse(JSON.stringify(v)), preset: nome }); Stato.scritto().then(() => avviso('Preset «' + nome + '» applicato')); };   // v0.56.1: avviso solo a scrittura confermata
-/** v0.60 (U8): i 3 preset in cima, come schede grandi: si parte da qui, il resto è in «Personalizza». */
-function sezionePreset(salva: SalvaImp): HTMLElement {
-  const i = imp();
-  return scheda('Stile',
-    h('div.preset-schede', { role: 'radiogroup', 'aria-label': 'Preset' },
-      PRESET_BASE.map(p => h('button.preset-scheda.chip' + (i.preset === p.nome ? '.attivo' : ''), { role: 'radio', 'aria-checked': String(i.preset === p.nome), onclick: () => applicaPreset(salva, p.nome, p.valori) },
-        h('span.preset-nome', null, p.nome), h('span.tenue.piccolo', null, DESC_PRESET[p.nome] || '')))),
-    riga('Modalità esame', selettore([['auto', 'Ultimi 21 giorni'], ['no', 'Spenta']], i.modoEsame === 'no' ? 'no' : 'auto', function (this: HTMLSelectElement) { salva({ modoEsame: this.value as Impostazioni['modoEsame'] }); })));
-}
-function sezionePresetMiei(salva: SalvaImp): HTMLElement {
-  const i = imp(), miei = Stato.tutti<Preset>('preset').sort((a, b) => a.nome.localeCompare(b.nome));
-  const applica = (nome: string, v: Partial<Impostazioni>) => applicaPreset(salva, nome, v);
-  return scheda('I miei preset',
-    h('div.chips', null,
-      miei.map(p => h('button.chip' + (i.preset === p.nome ? '.attivo' : ''), { onclick: async () => {
-        const s = await chiedi(p.nome, [{ testo: 'Applica', valore: 'a' }, { testo: 'Sovrascrivi con l\'aspetto attuale', valore: 's' }, { testo: 'Elimina preset', valore: 'd', pericolo: true }]);
-        if (s === 'a') applica(p.nome, p.valori);
-        else if (s === 's') { p.valori = valoriAttuali(); Stato.salva(p); avviso('Preset aggiornato'); }
-        else if (s === 'd') { Stato.elimina(p.id); if (imp().preset === p.nome) salva({ preset: '' }); }   // U-173: eliminato non resta «attivo»
-      } }, '★ ' + p.nome))),
-    h('button.btn.neutro', { style: { marginTop: '8px' }, onclick: () => {
-      const nome = h('input.titolo-grande', { type: 'text', placeholder: 'Nome del preset (es. Esami)' }) as HTMLInputElement, errore = h('div.piccolo', { role: 'alert' });
-      foglio({ titolo: 'Salva preset', corpo: h('div.modulo', null, nome, errore, h('div.tenue.piccolo', null, 'Salva tema, colori, carattere, densità e layout attuali.')),
-        salva: () => { const n = nome.value.trim(); if (!n) return false;
-          // U-173: due preset con lo stesso nome si accendevano insieme; per cambiarne uno: toccalo e «Sovrascrivi»
-          if (PRESET_BASE.concat(miei).some(p => p.nome.toLocaleLowerCase() === n.toLocaleLowerCase())) { errore.textContent = 'C’è già un preset «' + n + '»: scegli un altro nome, oppure tocca il preset e «Sovrascrivi».'; return false; }
-          Stato.salva({ id: 'preset-' + uid(), type: 'preset', updatedAt: 0, nome: n, valori: valoriAttuali() }); salva({ preset: n }); } });
-      setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) nome.focus(); }, 50);
-    } }, 'Salva l\'aspetto attuale come preset'));
-}
-function valoriAttuali(): Partial<Impostazioni> { const i = imp(), v: any = {}; for (const k of CAMPI_ASPETTO) if ((i as any)[k] !== undefined) v[k] = JSON.parse(JSON.stringify((i as any)[k])); return v; }
 
 /** R16 (U-047): un errore dello specchio su Google Calendar si dice sempre; prima tre interruttori lo inghiottivano. */
 function erroreGC(err: unknown): void {
@@ -848,6 +798,8 @@ function sezioneStudio(salva: SalvaImp): HTMLElement {
     riga('Ripassi al giorno', num('ripassoMinuti', 30, 10, 240), h('span.dopo', null, 'min')),
     riga('Metodi di studio', h('button.btn-testo', { onclick: () => conMotoreStudio(() => StudiaOraUI.preferenze()) }, 'Scegli')),
     // D19 (06/12): il profilo che il piano usa (rMEQ, sonno, pausa), lo stesso del modulo del piano
+    // 19/12 (Fase 1 punto 6): da Aspetto a qui; «Spegni» in Oggi e «Mostra tutto» nei conservati la spengono, qui si riaccende
+    riga('Modalità esame', selettore([['auto', 'Ultimi 21 giorni'], ['no', 'Spenta']], i.modoEsame === 'no' ? 'no' : 'auto', function (this: HTMLSelectElement) { salva({ modoEsame: this.value as Impostazioni['modoEsame'] }); })),
     riga('Profilo di studio', h('button.btn-testo.prof-modifica', { onclick: () => void PianiAI.chiediProfilo().then(() => disegna()) }, PianiAI.profiloSalvato() ? 'Modifica' : 'Compila')),
     h('div.tenue.piccolo', null, 'Le schede fatte tornano nei ripassi (FSRS) quando stai per dimenticarle. Circa ' + Ripassi.MIN_SCHEDA + ' min a scheda.'));
 }
