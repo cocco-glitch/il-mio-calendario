@@ -3,7 +3,7 @@
 # nessuna etichetta in maiuscolo tracciato. 0 chiamate di rete esterne.
 import os, re, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico, attesa
+from comune import servi, ruolo_url, attesa
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -23,7 +23,7 @@ COPPIE = [['--testo', '--bg'], ['--testo', '--sup'], ['--testo', '--sup2'], ['--
           ['--serie-testo', '--serie-bg'], ['--su-ok', '--ok'], ['--testo', '--ok-bg']]   # D2: ruoli del gioco
 
 with sync_playwright() as p:
-    ctx = classico(p.chromium.launch().new_context(viewport={'width': 375, 'height': 760}))
+    ctx = p.chromium.launch().new_context(viewport={'width': 375, 'height': 760})
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(URL); pg.wait_for_selector('.tabbar')
     accenti = pg.evaluate("ACCENTI")
@@ -144,7 +144,8 @@ with sync_playwright() as p:
         piccoli = [x for x in c if x['w'] < 24 or x['h'] < 24]
         ok(not piccoli, '%s: bersagli ≥ 24×24 px %s' % (v, piccoli[:3]))
     pg.evaluate("vai('studio')")
-    eti = pg.locator('.segmenti .cq-studio').all_inner_texts()
+    pg.wait_for_selector('.st-riga > .segmenti > button')   # 19/12: la fila di Studio è quella del pilota (unica forma)
+    eti = pg.locator('.st-riga > .segmenti > button').all_inner_texts()
     ok(eti and not any(any(ord(ch) > 0x2700 for ch in t) for t in eti), 'Studio: etichette della fila senza emoji (icone SVG) %s' % eti)
     pg.evaluate("vai('altro')")
     ok(pg.locator('.drive-mini').count() == 0 and pg.locator('.riga-gruppo', has_text='Dati e backup').count() == 1, 'Altro: lo stato di Drive è una riga di «Dati e backup», non una card doppia')

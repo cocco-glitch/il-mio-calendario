@@ -10,7 +10,7 @@ C) assistente: step aperto → «apri piano» → Piano; «carte» → Flashcard
 D) controllo: il tasto Studio della barra chiude lo step e resta sull'ultima vista, come prima."""
 import os, sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url, classico
+from comune import servi, chiudi_rete, ruolo_url
 
 srv, BASE = servi()
 err = []
@@ -53,7 +53,7 @@ def e_piano(s): return s['vista'] == 'piano' and s['sub'] is None and not s['ste
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'))
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
     chiudi_rete(ctx, forza=True)
     pg = ctx.new_page(); errori = []
     pg.on('pageerror', lambda e: errori.append(str(e)))
@@ -86,7 +86,6 @@ with sync_playwright() as p:
 
     # B) pilota di Oggi: tessere del riepilogo
     pg.evaluate("UI.altroSez='aspetto'; vai('altro')")
-    pg.evaluate("localStorage.setItem('imc-quiz-preferenze', JSON.stringify({ ...JSON.parse(localStorage.getItem('imc-quiz-preferenze') || '{}'), pilota: true }))")   # 19/12: «Nuovo aspetto» tolto da Aspetto, resta la preferenza
     TESS = 'main .og-tessera'
     for prima, fa in (('Flashcard', apri_flashcard), ('step aperto', apri_step)):
         fa(pg); tab(pg, 'Oggi')
@@ -102,7 +101,6 @@ with sync_playwright() as p:
     ok(prep, 'B: da step aperto, la tessera dell\'esame apre «Preparazione e programma»')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     pg.evaluate("UI.altroSez='aspetto'; vai('altro')")
-    pg.evaluate("localStorage.setItem('imc-quiz-preferenze', JSON.stringify({ ...JSON.parse(localStorage.getItem('imc-quiz-preferenze') || '{}'), pilota: false }))")   # 19/12: «Nuovo aspetto» tolto da Aspetto, resta la preferenza
 
     # C) assistente e coda
     pg.evaluate("caricaChunk('assistente.js', () => typeof AssistenteAI !== 'undefined')")

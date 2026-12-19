@@ -84,8 +84,8 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `quiz-foto.js` | quizfoto | 16/12 R5: foto della pagina citata dopo la risposta (scheda docs/scouting/2026-12-16-foto-nei-quiz.md), al primo uso |
 | `quiz-estrai.js` | quizestrai | 16/12 R5 (spazio in app.js): estrazione delle domande da un quiz HTML della banca, al primo download di una scheda |
 | `quiz-calcolatrice.js` | calcolatrice | v0.72: calcolatrice a tasti del quiz, al primo «Calcolo» |
-| `quiz-pilota.js` | quizpilota | D3 (03/12): pilota del quiz, dietro «Nuovo aspetto (prova)» |
-| `oggi-pilota.js` | oggipilota | D4 (03/12): pilota di Oggi, stesso interruttore |
+| `quiz-pilota.js` | quizpilota | D3 (03/12): pilota del quiz; sempre attivo dal 19/12 |
+| `oggi-pilota.js` | oggipilota | D4 (03/12): pilota di Oggi; sempre attivo dal 19/12 |
 | `carte-pilota.js` | cartepilota | D5.1 (03/12): pilota delle Flashcard, caricato da oggi-pilota al primo ripasso |
 | `cal-pilota.js` | calpilota | D5.2 (03/12): pilota di Piani e Calendario, caricato da oggi-pilota |
 | `appunti-pilota.js` | appuntipilota | D5.4 (03/12): pilota degli Appunti, caricato da oggi-pilota all'apertura di un appunto |

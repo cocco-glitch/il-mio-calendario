@@ -4,7 +4,7 @@
 # import → 18 domande nel programma; reimport → ancora 18; il profilo si ritrova riaprendo il Centro.
 import os, json, http.server, threading, functools, tempfile
 from playwright.sync_api import sync_playwright
-from comune import servi, classico
+from comune import servi
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.join(QUI, '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
@@ -58,7 +58,7 @@ INNESTI = """JSON.stringify(Stato.tutti('innesto').filter(r => !r.deleted).map(x
   dom: x.banche.reduce((a, sk) => a + ((Stato.prendi('bq-' + sk) || {}).domande || []).length, 0) })))"""
 
 with sync_playwright() as p:
-    ctx = classico(p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, device_scale_factor=2, locale='it-IT', timezone_id='Europe/Rome'))
+    ctx = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, device_scale_factor=2, locale='it-IT', timezone_id='Europe/Rome')
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.clock.install(time=OGGI + 'T09:00:00+01:00')
     pg.goto(URL); pg.wait_for_selector('.tabbar')
@@ -76,6 +76,7 @@ with sync_playwright() as p:
     # passo 1: senza profilo vale Gemini (il prompt di v0.63: 18 in una risposta); si sceglie «AI locale»
     ok('Passo 3 di 7' in passo() and 'Parti di S01' not in zona().inner_text(), 'senza profilo (Gemini): nessuna divisione in parti')
     indietro_a(1)
+    pg.evaluate("document.querySelectorAll('.centro-altre').forEach(d => d.open = true)")   # 19/12: la scelta dell'AI sta in «Altre opzioni» (unica forma)
     sel = pg.get_by_label('Quale AI usi?')
     ok(sel.input_value() == 'gemini', 'il selettore parte da Gemini')
     sel.select_option('locale'); pg.wait_for_timeout(200)

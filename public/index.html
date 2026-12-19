@@ -39,7 +39,22 @@
 <link rel="apple-touch-icon" href="icone/icona-180.png">
 <link rel="icon" type="image/png" href="icone/icona-192.png">
 <!--/PWA-->
-<link rel="stylesheet" href="style.css">
+<!-- Audit 17/12 n. 18 (19/12): scheletro statico. A freddo il primo disegno aspettava app.js (~283 KB gzip): su rete lenta
+     (1,6 Mbps, 150 ms) e CPU 4x il primo contenuto arrivava a ~2,5 s. Lo scheletro si disegna senza JS, con lo stile qui sotto
+     (indipendente da style.css, fermo: niente luccichio) e i colori del tema di sistema; disegna() lo toglie con svuota(#app).
+     style.css sta nel body dopo lo scheletro: in head bloccava il primo disegno fino a 1,15 s (ora 0,32 s; lo script dopo il
+     link aspetta comunque il CSS, quindi l’app non si disegna mai senza stile). Misura: test/prestazioni.py, «avvio a freddo». -->
+<style>
+.sk{position:fixed;inset:0;display:flex;flex-direction:column;gap:12px;padding:calc(16px + env(safe-area-inset-top)) 16px 0;background:#f7f4ee;color:#5e554a;font:500 16px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+.sk i{display:block;border-radius:8px;background:#efe9df}
+.sk-nome{margin:6px 0 0;font:500 25px/1.2 Georgia,"Times New Roman",serif;color:#1f1b16}
+.sk-card{display:flex;flex-direction:column;gap:12px;padding:20px 16px;border-radius:16px;background:#fdfbf7}
+.sk-barra{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;align-items:center;height:56px;border-radius:20px;background:#fdfbf7}
+.sk-barra i{width:28px;height:28px;border-radius:50%}
+@media (prefers-color-scheme:dark){.sk{background:#161513;color:#aaa398}.sk i{background:#262421}.sk-nome{color:#efe9de}.sk-card,.sk-barra{background:#1c1a18}}
+@media (min-width:900px){.sk{padding-left:calc(50vw - 420px);padding-right:calc(50vw - 420px)}}
+</style>
+<link rel="preload" href="app.js" as="script">   <!-- n. 18: style.css è dopo lo scheletro; senza preload app.js partiva solo a CSS finito (+100 ms) -->
 <!-- U-183 (R21): i due font dell'interfaccia partono subito, non quando il CSS li chiede -->
 <link rel="preload" href="font/atkinson-hyperlegible-next-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="font/atkinson-hyperlegible-next-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -47,7 +62,13 @@
 <link rel="preload" href="font/newsreader-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><div class="sk" role="status" aria-label="Caricamento dell'app">
+<p class="sk-nome">Il mio calendario</p><i style="width:40%;height:14px"></i>
+<div class="sk-card"><i style="width:60%;height:22px"></i><i style="height:14px"></i><i style="width:80%;height:14px"></i><i style="width:55%;height:44px;border-radius:12px"></i></div>
+<div class="sk-card"><i style="width:45%;height:18px"></i><i style="height:44px;border-radius:12px"></i></div>
+<div class="sk-barra"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div></div>
+<link rel="stylesheet" href="style.css">
 <script src="app.js"></script>
 </body>
 </html>

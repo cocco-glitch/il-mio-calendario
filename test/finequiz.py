@@ -5,7 +5,7 @@
 import json, re, subprocess, sys, time, socket
 from playwright.sync_api import sync_playwright
 
-from comune import servi, chiudi_rete, ruolo_url, classico, attesa   # U-121 (R15): porta scelta dal sistema (prima 8766 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1; K-12: goto con ?ruolo=owner
+from comune import servi, chiudi_rete, ruolo_url, apri_pieghe, attesa   # U-121(R15): porta scelta dal sistema (prima 8766 fissa), rete esterna chiudibile con IMC_RETE_CHIUSA=1; K-12: goto con ?ruolo=owner
 srv, BASE = servi()
 err, rete_ai = [], []
 def ok(c, m):
@@ -44,7 +44,7 @@ def giro(pg, sbagliate):
     return prima
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch(); pg = classico(b.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844})).new_page(); chiudi_rete(pg.context)
+        b = p.chromium.launch(); pg = b.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}).new_page(); chiudi_rete(pg.context)
         pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")
         pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
         for host in ['api.groq.com', 'generativelanguage.googleapis.com', 'api.xkiro.com', 'api.cohere.com', 'router.requesty.ai']:
@@ -143,9 +143,9 @@ try:
         ok(mem_salvata == mem_ripassi, 'fasi 13 e 15: scadenze e storico distinti persistono alla riapertura'
            + ('' if mem_salvata == mem_ripassi else ' (%r → %r)' % (mem_ripassi, mem_salvata)))
         pg.evaluate("UI.studioVista = 'statistiche'; vai('studio')")
-        pg.wait_for_selector('.pad-materia', timeout=8000)
+        apri_pieghe(pg); pg.wait_for_selector('.pad-materia', timeout=8000)   # 19/12: Progressi piega gli approfondimenti
         tp = pg.inner_text('.pad-sezione')
-        ok('Padronanza per concetto' in tp and re.search(r'\d+ di \d+ concetti consolidati', tp) is not None and pg.locator('.pad-scheda').count() >= 1, 'vista padronanza: materia, «N di M», scheda')
+        ok('Padronanza per concetto' in pg.inner_text('main') and re.search(r'\d+ di \d+ concetti consolidati', tp) is not None and pg.locator('.pad-scheda').count() >= 1, 'vista padronanza: materia, «N di M», scheda')
         ok(pg.locator('.pad-barra[role=img]').count() >= 1 and '%' not in pg.inner_text('.pad-legenda') + (pg.get_attribute('.pad-barra', 'aria-label') or ''), 'barra accessibile; conteggi senza percentuali inventate')
         pg.locator('.pad-scheda summary').first.click(); pg.wait_for_timeout(200)
         ok(pg.locator('.pad-concetti li').count() >= 1 and pg.locator('.pad-scheda button', has_text='Rifai il quiz').count() >= 1, 'dettaglio: concetti con stato e motivo, azione «Rifai il quiz»')

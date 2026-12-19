@@ -7,7 +7,7 @@
    il generatore «van 't Hoff» non restituisce più null con glucosio e NaCl."""
 import functools, http.server, os, threading, time
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico
+from comune import servi, ruolo_url, apri_pieghe
 from mock_cervello import MOCK_CERVELLO
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
@@ -22,7 +22,7 @@ PULISCI = "() => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto, .
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome'))
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
     ctx.add_init_script(MOCK_CERVELLO)
     ctx.route('https://**/*', lambda r: r.abort())
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
@@ -90,7 +90,7 @@ with sync_playwright() as p:
     pg.evaluate("""async () => { await caricaMotoreStudio(); const sk = 'C-3.1.1-1', B = await Banca.carica(3), et = Concetti.etichette(B.schede[sk].focus);
       const m = Concetti.aggiorna(undefined, { id: 'mem-con-ridisegno', chiave: Concetti.chiave(sk, et[0]), sk, etichetta: et[0], ripiego: false, nEt: et.length },
         [{ ok: false }, { ok: false }], ymd(new Date())); Stato.salva(m, true); UI.studioVista = 'statistiche'; vai('studio'); }""")
-    pg.wait_for_selector('.pad-scheda', timeout=10000)
+    apri_pieghe(pg); pg.wait_for_selector('.pad-scheda', timeout=10000)   # 19/12: Progressi piega gli approfondimenti
     pg.locator('.pad-scheda').first.locator('summary').click(); pg.wait_for_selector('.pad-matrice', timeout=10000)
     pg.evaluate("Stato.salva({ id: 'nota-ridisegno', type: 'nota', updatedAt: 0, titolo: 'x2', testo: 'y', tag: [] }); 0"); pg.wait_for_timeout(300)
     ok(pg.locator('details.pad-scheda[open]').count() == 1, '6: dopo un salvataggio in sottofondo il pannello aperto resta aperto (%d aperti)' % pg.locator('details.pad-scheda[open]').count())

@@ -1,4 +1,4 @@
-// D5.6 (03/12/2026) pilota di Statistiche e Progressi, nato in direzione B «Vivace» (ritirata il 13/12/2026: aspetto dai token di A). Stesso interruttore «Nuovo aspetto (prova)».
+// D5.6 (03/12/2026) pilota di Statistiche e Progressi, nato in direzione B «Vivace» (ritirata il 13/12/2026: aspetto dai token di A). Sempre attivo dal 19/12.
 // Solo UI: dopo il disegno di Studio › Statistiche aggiunge in alto 3 tessere (giorni di fila, ultimi 7 giorni, schede fatte),
 // accende la colonna di oggi nel grafico e piega le sezioni di approfondimento, come in Oggi. Dati e calcoli invariati.
 const ProgPilota = (() => {

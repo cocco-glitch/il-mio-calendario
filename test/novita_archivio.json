@@ -1,4 +1,6 @@
 [
+["2026-12-19", "Richiamo a fine lezione: il timer della lezione avvisa quando restano 4 minuti, e chiusa la Lezione con Wind un avviso ti porta al richiamo.", ["richiamo-lezione"]],
+["2026-12-18", "Piano: ogni lezione da 20 minuti in su chiude con 4 minuti di richiamo a libro chiuso (⋯ › Richiamo), dentro i suoi minuti; poi confronti con i concetti chiave.", ["richiamo-lezione"]],
 ["2026-12-18", "Tolto il modulo «Crea un quiz»: da mappa, pagine con Wind o oltre 15 domande il quiz parte diretto; dal piano da libro, indice, pagine o PDF; in Crea › Quiz la mappa dice se è revisionata.", ["step"]],
 ["2026-12-18", "Wind ora compare solo nel libro aperto, nel quiz e nella lezione; in Oggi torna il campo per scrivere al volo.", ["mascotte"]],
 ["2026-12-18", "Studio › Altro: «Strumenti avanzati» diventa «Centro di creazione (avanzato)» e apre subito il Centro; tolto il doppione «Genera quiz in app» (la coda parte da «Prepara la giornata» e dal piano).", ["step"]],

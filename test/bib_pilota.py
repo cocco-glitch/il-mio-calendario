@@ -23,8 +23,7 @@ with sync_playwright() as p:
     url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
     pg.goto(url); pg.wait_for_function("() => typeof Stato !== 'undefined' && !!document.querySelector('main')")
     pg.evaluate(LIBRI); pg.wait_for_selector('.bib-riga'); pg.wait_for_timeout(200)
-    ok(pg.locator('.bib-lati, .bib-voce').count() == 0 and pg.locator('.bv-viste').count() == 1, 'dal 04/12 anche senza interruttore le viste stanno nel menu sul titolo')
-    pg.evaluate("localStorage.setItem('imc-quiz-preferenze', JSON.stringify({ pilota: true }))")
+    ok(pg.locator('.bib-lati, .bib-voce').count() == 0 and pg.locator('.bv-viste').count() == 1, 'le viste stanno nel menu sul titolo')
     pg.goto(url); pg.wait_for_function("() => typeof Stato !== 'undefined' && !!document.querySelector('main')")
     pg.evaluate(LIBRI); pg.wait_for_selector('.bv-viste'); pg.wait_for_timeout(200)
     ok(pg.locator('.bib-lati, .bib-voce').count() == 0, 'acceso: nessuna barra laterale')

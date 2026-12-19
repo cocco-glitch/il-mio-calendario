@@ -4,7 +4,7 @@ con 2 giorni salvati al mese, concentrazione a fine sessione con durata consigli
 voce «Richiamo serale» nel menu lungo di Studia ora."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico, attesa
+from comune import servi, ruolo_url, attesa
 
 RADICE = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(RADICE)
@@ -15,7 +15,7 @@ def ok(c, m):
     if not c: err.append(m)
 
 def apri(p, quando):
-    ctx = classico(p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome'))
+    ctx = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome')
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.clock.install(time=quando); pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano()")
     pg.evaluate("(() => { const i = imp(); i.widgetNascosti = []; i.modoEsame = 'no'; Stato.salva(i, true); vai('oggi'); })()")

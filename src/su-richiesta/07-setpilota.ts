@@ -1,4 +1,4 @@
-// D5.7 (03/12/2026) pilota delle Impostazioni, nato in direzione B «Vivace» (ritirata il 13/12/2026: aspetto dai token di A). Stesso interruttore «Nuovo aspetto (prova)».
+// D5.7 (03/12/2026) pilota delle Impostazioni, nato in direzione B «Vivace» (ritirata il 13/12/2026: aspetto dai token di A). Sempre attivo dal 19/12.
 // Solo UI: Altro › Studio e AI mostrava 10 impostazioni insieme, Altro › Calendario 15 (3 campi per categoria).
 // Qui il raro si piega (tipo di materia, spiegazioni AI) e ogni categoria diventa una riga che apre un foglio
 // con gli stessi campi di prima, spostati e non rifatti: gestori e salvataggio invariati.

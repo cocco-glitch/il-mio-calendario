@@ -70,6 +70,41 @@ ok(med('salvataggio') < 80, 'salvataggio su Oggi < 80 ms (mediana %d su %s)' % (
 print('errori:',errs or 'nessuno'); ok(not errs, 'nessun errore di pagina')
 kb = len(gzip.compress(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', 'app.js'), 'rb').read(), 9)) / 1024
 ok(kb <= 300, 'app.js gzip <= 300 KB (%d KB)' % kb)   # 09/12: 306 → 305 (filtro dei quiz in quiz-cervello.js); 305 → 300, l'editor a penna in mano-editor.js (intervento G)
+# Audit 17/12 n. 18 (19/12): avvio a freddo su rete lenta, come lo vede il telefono la prima volta (niente cache né service worker).
+#  Rete 1,6 Mbps / 150 ms e CPU 4x come nell'audit; file serviti in gzip come da GitHub Pages (il server di prova non comprime:
+#  app.js in chiaro sono ~780 KB e la misura non direbbe niente). Primo contenuto = 'first-contentful-paint'.
+#  Prima dello scheletro statico in index.html: 2.492 ms (mediana di 5), app pronta 2.656 ms. Dopo: 316 ms, app pronta 2.683 ms.
+#  Soglia 1.000 ms (obiettivo dell'audit, «circa 1 s»): margine per macchine CI più lente.
+_DIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
+_GZ = {}
+class _Gzip(http.server.SimpleHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'
+    def log_message(self, *a): pass
+    def do_GET(self):
+        f = os.path.join(_DIST, self.path.split('?')[0].lstrip('/') or 'index.html')
+        if not os.path.isfile(f) or not f.endswith(('.js', '.css', '.html', '.json', '.webmanifest', '.svg')): return super().do_GET()
+        if f not in _GZ: _GZ[f] = gzip.compress(open(f, 'rb').read(), 6)
+        self.send_response(200); self.send_header('Content-Type', self.guess_type(f)); self.send_header('Content-Encoding', 'gzip')
+        self.send_header('Content-Length', str(len(_GZ[f]))); self.end_headers(); self.wfile.write(_GZ[f])
+_srvz = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(_Gzip, directory=_DIST))
+threading.Thread(target=_srvz.serve_forever, daemon=True).start()
+fcp, pronta, resti = [], [], []
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for _ in range(3):
+        ctx = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT')
+        pg = ctx.new_page(); cdp = ctx.new_cdp_session(pg); pg.on('pageerror', lambda e: errs.append(str(e)))
+        cdp.send('Network.enable'); cdp.send('Network.setCacheDisabled', {'cacheDisabled': True})
+        cdp.send('Network.emulateNetworkConditions', {'offline': False, 'latency': 150, 'downloadThroughput': 200000, 'uploadThroughput': 93750})
+        cdp.send('Emulation.setCPUThrottlingRate', {'rate': 4})
+        pg.goto('http://127.0.0.1:%d/index.html' % _srvz.server_address[1], wait_until='commit'); pg.wait_for_selector('.tabbar', timeout=60000)
+        r = pg.evaluate("(()=>{const e=performance.getEntriesByName('first-contentful-paint')[0];return [e?Math.round(e.startTime):99999,Math.round(performance.now()),document.querySelectorAll('.sk').length]})()")
+        fcp.append(r[0]); pronta.append(r[1]); resti.append(r[2]); ctx.close()
+    b.close()
+_srvz.shutdown()
+ok(statistics.median(fcp) < 1000, 'avvio a freddo, rete lenta: primo contenuto < 1000 ms (mediana %d su %s; app pronta %s)' % (statistics.median(fcp), fcp, pronta))
+ok(not any(resti), 'lo scheletro statico sparisce al primo disegno dell\'app (%s)' % resti)
+ok(not errs, 'nessun errore di pagina all\'avvio a freddo (%s)' % (errs or 'nessuno'))
 # Divisione del chunk (motore unificato): tetti vincolanti dei due chunk su richiesta
 # 14/12 fusione F1: artefatto.js 8 KB = download dal visore (F1) + Nuvola privata e Drive col connettore (F3, docs/scouting/2026-12-14-fusione-artefatti.md)
 # 15/12 allineamento 4 di B1 (ok dell'utente): lettore.js 4→5 KB = modalità testo del lettore quando il PDF non arriva (testo salvato su Drive)

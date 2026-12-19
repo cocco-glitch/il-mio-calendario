@@ -1,9 +1,9 @@
-"""D5.5 pilota di Crea, Centro e Strumenti avanzati: spento = Studio com'era (6 azioni nella barra che scorre);
-acceso = 3 sezioni senza scorrere, «⋯» accanto, «Crea» nella testata; Centro e «Genera quiz in app» con al massimo
+"""D5.5 pilota di Crea, Centro e Strumenti avanzati (dal 19/12 unica forma):
+3 sezioni senza scorrere, «⋯» accanto, «Crea» nella testata; Centro e «Genera quiz in app» con al massimo
 7 impostazioni in vista e il resto piegato in «Altre opzioni» / «Quantità», senza perdere campi."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, classico
+from comune import servi
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -20,7 +20,7 @@ TUTTE = """() => [...document.querySelectorAll('.foglio-sfondo, .visore')].pop()
 SCORRE = "s => { const e = document.querySelector(s); return !!e && e.scrollWidth > e.clientWidth + 1; }"
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block'))
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block')
     pg = ctx.new_page()
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
@@ -28,18 +28,8 @@ with sync_playwright() as p:
     pronto = "() => typeof Stato !== 'undefined' && !!document.querySelector('main')"
     pg.goto(url); pg.wait_for_function(pronto)
     pg.evaluate(STUDIO); pg.wait_for_timeout(400); pg.evaluate(PULISCI)
-    ok(pg.locator('.segmenti .crea-btn').count() == 1 and pg.locator('.st-riga').count() == 0, 'senza interruttore «Crea» resta nella barra di Studio, com\'era')
-    # centro e coda spenti: tutti i campi in vista, come prima
-    pg.evaluate("() => conStrumentiQuiz(() => CentroUI.apri())"); pg.wait_for_selector('.foglio-sfondo, .visore'); pg.wait_for_timeout(600)
-    spento_centro = pg.evaluate(TUTTE)
-    ok(pg.locator('.centro-altre').count() == 0, 'Centro spento: nessuna sezione piegata')
-    pg.evaluate(PULISCI)
-    pg.evaluate("() => conStrumentiQuiz(() => CodaQuizUI.apri())"); pg.wait_for_selector('.foglio-sfondo, .visore'); pg.wait_for_timeout(600)
-    spento_coda = pg.evaluate(TUTTE)
-    ok(pg.locator('.cq-quantita').count() == 0, 'Coda spenta: quantità in vista come prima')
-    pg.evaluate(PULISCI)
-
-    pg.evaluate("localStorage.setItem('imc-quiz-preferenze', JSON.stringify({ pilota: true }))")
+    # 19/12: niente più aspetto classico; i campi in tutto sono quelli della forma classica (misurati il 19/12 prima di toglierla)
+    spento_centro, spento_coda = 14, 18
     for w in (360, 1280):
         pg.set_viewport_size({'width': w, 'height': 800})
         pg.goto(url); pg.wait_for_function(pronto); pg.wait_for_timeout(300)

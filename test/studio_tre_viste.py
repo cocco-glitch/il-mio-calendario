@@ -8,7 +8,7 @@ C) argomenti per materia (ex Schede) da un corso proprio con una materia in ital
 D) Ripassa: le due azioni su una riga a 360 px, niente emoji nei titoli; tocco prolungato su Studio: al massimo 6 voci, con le 3 viste.
 Uso: PYTHONPATH=test python3 test/studio_tre_viste.py   (stampa «TUTTO OK» se verde)"""
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url, classico, attesa
+from comune import servi, chiudi_rete, ruolo_url, attesa
 
 srv, BASE = servi()
 err = []
@@ -29,7 +29,7 @@ def in_vista(pg, sel):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = classico(b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'))
+    ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
     chiudi_rete(ctx, forza=True)
     pg = ctx.new_page(); errori_js = []
     pg.on('pageerror', lambda e: errori_js.append(str(e)))

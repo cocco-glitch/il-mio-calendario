@@ -1,7 +1,7 @@
 # Test v0.13: chiusura serale della giornata.
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, classico
+from comune import servi, ruolo_url, apri_pieghe
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
@@ -13,7 +13,7 @@ def ok(c, m):
     if not c: err.append(m)
 
 def apri(p, quando):
-    ctx = classico(p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='it-IT', timezone_id='Europe/Rome'))
+    ctx = p.chromium.launch().new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='it-IT', timezone_id='Europe/Rome')
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.clock.install(time=quando); pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.wait_for_function("!!Studio.pkPiano()")
     pg.evaluate("(() => { const i = imp(); i.widgetNascosti = []; i.modoEsame = 'no'; Stato.salva(i, true); vai('oggi'); })()"); pg.wait_for_timeout(200)  # v0.60: chiusura spenta di default
@@ -48,6 +48,7 @@ with sync_playwright() as p:
       Stato.salva({ id: 'g-' + d, type: 'giorno', updatedAt: 0, data: d, sonno: s, focus: f, chiuso: true });
       Stato.salva({ id: 'prog-X-' + i, type: 'progresso', updatedAt: 0, fatta: true, data: d, punteggio: pt }); }); })()""")
     pg.evaluate("UI.studioVista = 'statistiche'; vai('studio')"); pg.wait_for_timeout(300)
+    apri_pieghe(pg)   # 19/12: Progressi piega gli approfondimenti
     t = pg.inner_text('body')
     ok('sonno, concentrazione e risultati' in t.lower() and 'con ≥ 7 h' in t, 'statistiche sonno/concentrazione')
 

@@ -5,7 +5,7 @@ il gruppo è uno dei gruppi di Altro e la scheda, se c'è, è un titolo di quell
 """
 import os, re, sys, glob
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url, classico
+from comune import servi, chiudi_rete, ruolo_url
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 DIST = os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))
@@ -29,11 +29,12 @@ ok(len(percorsi) >= 4, 'trovati i percorsi «Altro › …» nel JS spedito (%d:
 ok(not vaghi, 'nessun «Collega Google Drive da Altro.» senza dire dove (%s)' % vaghi)
 
 SEZ = {'Aspetto': 'aspetto', 'Studio e AI': 'studio', 'Calendario e notifiche': 'calendario', 'Dati e backup': 'dati'}
-TITOLI = """() => [...document.querySelectorAll('main section.card > h2, main details > summary')].map(x => x.textContent.trim())"""
+# 19/12: il pilota delle Impostazioni (sempre attivo) mette il titolo nella riga della piega con un sottotitolo (<small>): conta il titolo
+TITOLI = """() => [...document.querySelectorAll('main section.card > h2, main details > summary')].map(x => ((x.matches('summary') && x.querySelector(':scope > span')?.firstChild?.textContent) || x.textContent).trim())"""
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = classico(b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome'))
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
     chiudi_rete(ctx, forza=True)
     pg = ctx.new_page(); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))

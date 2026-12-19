@@ -3,7 +3,7 @@ nel gruppo «?»: la materia della voce del piano (voceId «CHI~…») o, senza 
 programma (id «BIO1.1-…») restano come prima. Rosso prima: i quiz qc- finivano tutti in «?»."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, classico
+from comune import servi, apri_pieghe
 
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', 'dist')))
 err = []
@@ -13,7 +13,7 @@ def ok(c, m):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    pg = classico(b.new_context(viewport={'width': 360, 'height': 800})).new_page(); errors = []
+    pg = b.new_context(viewport={'width': 360, 'height': 800}).new_page(); errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_function("() => typeof vai === 'function'")
     g = pg.evaluate("""async () => { await caricaChunk('progressi.js', () => typeof puntiDeboli !== 'undefined');
@@ -28,10 +28,11 @@ with sync_playwright() as p:
     ok(d.get('BIO') == 'Trabocchetto', 'schede del programma invariate (BIO): %s' % g)
     ok(d.get('?') == 'Problema', 'solo un quiz senza record resta in «?»: %s' % g)
     pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, .aiuto').forEach(x => x.remove()); UI.studioVista = 'statistiche'; vai('studio'); 0")
-    pg.wait_for_selector('.debole-riga')
-    card = pg.locator('section.card', has_text='Punti deboli per tipo di domanda').inner_text()
+    apri_pieghe(pg); pg.wait_for_selector('.debole-riga')   # 19/12: Progressi piega gli approfondimenti
+    piega = pg.locator('.pr-piega', has_text='Punti deboli per tipo di domanda')   # il titolo sta nella riga della piega
+    card = piega.inner_text()
     ok('Storia' in card and 'Applicativo' in card and card.count('?') <= 1, 'Studio › Progressi › Statistiche mostra i gruppi per materia (%s)' % card.replace('\n', ' | ')[:200])
-    pg.locator('section.card', has_text='Punti deboli per tipo di domanda').screenshot(path='test/artifacts/u027-deboli-360.png')
+    piega.screenshot(path='test/artifacts/u027-deboli-360.png')
     ok(not errors, 'nessun errore di pagina (%s)' % errors[:2])
     b.close()
 

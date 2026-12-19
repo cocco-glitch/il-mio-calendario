@@ -1,7 +1,7 @@
-"""D5.1 pilota delle Flashcard: spento = com'era; acceso = barra, carta che entra, premio «+N giorni», serie, traguardi. Solo UI: voti e FSRS invariati."""
+"""D5.1 pilota delle Flashcard (dal 19/12 unica forma): barra, carta che entra, premio «+N giorni», serie, traguardi. Solo UI: voti e FSRS invariati."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, classico, attesa
+from comune import servi, attesa
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -21,15 +21,10 @@ def voto(pg, g):
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block')
-    classico(ctx)   # D3 parte 2: prova l'aspetto classico (piloti accesi di predefinito)
     pg = ctx.new_page()
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
     url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
-    pg.goto(url); pg.wait_for_function("() => typeof Carte !== 'undefined' && !!document.querySelector('main')")
-    pg.evaluate(APRI); pg.wait_for_selector('.carte-area .carta'); pg.wait_for_timeout(300)
-    ok(pg.locator('.cp-pilota, .cp-barra').count() == 0, 'senza interruttore il ripasso resta com\'era')
-    pg.evaluate("localStorage.setItem('imc-quiz-preferenze', JSON.stringify({ pilota: true }))")
     # v0.82.1: ripasso aperto mentre oggi-pilota.js è ancora in arrivo (la corsa che in CI lasciava le carte senza pilota)
     tenuto = []
     pg.route('**/oggi-pilota.js*', lambda r: tenuto.append(r))
