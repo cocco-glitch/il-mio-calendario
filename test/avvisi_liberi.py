@@ -6,7 +6,7 @@
 (3) niente più «Non vedo JSON»: l'anteprima dice già «N domande dal testo, senza AI»."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ruolo_url
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.join(QUI, '..', 'dist'))
@@ -20,7 +20,12 @@ COLPITO = """(sel) => { const b = document.querySelector(sel), r = b.getBounding
   const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
   return { pulsante: !!e && b.contains(e), avviso: !!document.querySelector('#avvisi .avviso'), top: Math.round(r.top), bottom: Math.round(r.bottom),
     av: [...document.querySelectorAll('#avvisi .avviso')].map(a => { const q = a.getBoundingClientRect(); return [Math.round(q.top), Math.round(q.bottom)]; }) }; }"""
+IN_FONDO = """(s) => { const b = document.querySelector(s); if (!b) return false; b.scrollIntoView({ block: 'end' });
+  const tb = document.querySelector('.tabbar'), f = tb && tb.getBoundingClientRect().height > 0 && !b.closest('dialog') ? tb.getBoundingClientRect().top : innerHeight;   // sopra la barra delle schede, che è fissa
+  let r = b.getBoundingClientRect(); if (r.bottom > f) { let c = b.parentElement; while (c && !(c.scrollHeight > c.clientHeight && /auto|scroll/.test(getComputedStyle(c).overflowY))) c = c.parentElement; (c || document.scrollingElement).scrollTop += r.bottom - f + 2; r = b.getBoundingClientRect(); }
+  return r.bottom <= f + 1 && r.top > f - 160; }"""   # riprova se la vista si ridisegna dopo lo scroll
 FERMO = "() => !document.getAnimations().some(a => a.playState === 'running')"
+DUE_FOTOGRAMMI = "() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok(1))))"   # il ricalcolo dopo lo scroll va al fotogramma dopo
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_context(viewport={'width': 360, 'height': 780}, is_mobile=True, has_touch=True).new_page()
     pg.on('pageerror', lambda e: err.append(str(e)))
@@ -38,7 +43,7 @@ with sync_playwright() as p:
     ok('JSON' not in corpo.split('Domande in JSON o testo')[-1] and 'dal testo, senza AI' in corpo, '1. niente «Non vedo JSON»; resta «N domande dal testo, senza AI»')
     pg.evaluate("() => document.querySelector('.cql-salva').scrollIntoView({ block: 'end' })")
     pg.evaluate("() => avviso('Avviso di prova abbastanza lungo da andare su due righe a 360 px di larghezza.')")
-    pg.wait_for_function(FERMO)
+    pg.evaluate(DUE_FOTOGRAMMI); pg.wait_for_function(FERMO)
     r = pg.evaluate(COLPITO, '.cql-salva')
     ok(r['avviso'] and r['pulsante'], '1. «Salva … e apri» riceve il tocco con l\'avviso a schermo %s' % r)
     pg.screenshot(path=os.path.join(os.environ.get('IMC_FOTO', '/tmp'), 'avvisi_liberi_salva.png'))
@@ -52,8 +57,7 @@ with sync_playwright() as p:
     pg.wait_for_function("() => [...document.querySelectorAll('#avvisi .avviso')].some(a => a.textContent.startsWith('Risposta registrata'))")
     AVANTI = 'dialog.visore .qz-nav .btn:not(.neutro)'   # «Avanti» pieno dopo la risposta; il quiz ridisegna la barra, quindi niente segnaposto
     pg.wait_for_function("(s) => (document.querySelector(s) || {}).textContent?.includes('Avanti')", arg=AVANTI)
-    pg.evaluate("(s) => document.querySelector(s).scrollIntoView({ block: 'end' })", AVANTI)
-    pg.wait_for_function(FERMO)
+    pg.wait_for_function(IN_FONDO, arg=AVANTI); pg.evaluate(DUE_FOTOGRAMMI); pg.wait_for_function(FERMO); pg.wait_for_function(IN_FONDO, arg=AVANTI)
     r = pg.evaluate(COLPITO, AVANTI)
     ok(r['avviso'] and r['pulsante'], '2. «Avanti» riceve il tocco con «Risposta registrata · Annulla» a schermo %s' % r)
     pg.screenshot(path=os.path.join(os.environ.get('IMC_FOTO', '/tmp'), 'avvisi_liberi_quiz.png'))
@@ -75,6 +79,22 @@ with sync_playwright() as p:
     ok(7800 <= d <= 8300, '3. con un pulsante 8 s: %s ms' % d)
     pg.evaluate("() => avviso('Avviso fisso di prova', 0)")
     ok(pg.locator('#avvisi .avviso.fisso').count() == 1, '3. un avviso fisso (durata 0) resta finché non si tocca')
+
+    # 4. Oggi: «Studia ora» (pulsante principale della card Adesso) portato in fondo allo schermo, con un avviso aperto
+    # (orologio fisso a piano demo aperto, come aiuti.py: dopo la chiusura del piano Oggi non ha la card «Adesso»)
+    pg = b.new_context(viewport={'width': 360, 'height': 780}, is_mobile=True, has_touch=True).new_page()
+    pg.on('pageerror', lambda e: err.append(str(e)))
+    pg.clock.install(time='2026-11-14T09:00:00+01:00')
+    pg.goto(ruolo_url(URL, 'owner')); pg.wait_for_selector('.tabbar'); pg.wait_for_function("() => (Studio.pkPiani().length > 0)")   # K-12: il piano demo c'è solo da proprietario
+    pg.wait_for_selector('.card.adesso .studia-ora', timeout=15000)
+    pg.evaluate("() => document.querySelectorAll('.aiuto').forEach(a => a.remove())")
+    # spessore sotto la card, perché «Studia ora» possa scendere in fondo allo schermo (in Oggi sta in alto)
+    pg.evaluate("() => { const d = document.createElement('div'); d.style.height = '1200px'; const ad = document.querySelector('.card.adesso'); ad.parentNode.insertBefore(d, ad); }")
+    pg.wait_for_function(IN_FONDO, arg='.card.adesso .studia-ora')
+    pg.evaluate("() => avviso('Avviso di prova in Oggi, abbastanza lungo da andare su due righe a 360 px.')")
+    pg.evaluate(DUE_FOTOGRAMMI); pg.wait_for_function(FERMO)
+    r = pg.evaluate(COLPITO, '.card.adesso .studia-ora')
+    ok(r['avviso'] and r['pulsante'], '4. in Oggi «Studia ora» riceve il tocco con l\'avviso a schermo %s' % r)
     b.close()
 srv.shutdown()
 if err: print('\n'.join('FAIL ' + e for e in err)); raise SystemExit(1)
