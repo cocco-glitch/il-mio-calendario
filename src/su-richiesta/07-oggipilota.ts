@@ -79,7 +79,9 @@ const OggiPilota = (() => {
       pag.classList.add('og-pilota');
       if (!pag.querySelector('.studia-ora')) return;   // stato vuoto: resta la guida «Inizia in 3 passi», solo restilizzata
       const testa = pag.querySelector('.oggi-esami') || pag.querySelector('.oggi-testa');
-      testa?.after(riepilogo());
+      const rie = riepilogo(); testa?.after(rie);
+      // 19/12 (tetto per persona, allineamento b): la riga del carico esce da «Studio di oggi», che qui è piegato, e va sotto il riepilogo
+      const cg = pag.querySelector('.pai-carico-oggi'); if (cg) rie.after(cg);
       let n = 0;
       pag.querySelectorAll<HTMLElement>(':scope > section.card').forEach(c => {
         if (c.classList.contains('adesso') || c.querySelector('.studia-ora')) return;
