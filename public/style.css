@@ -1866,6 +1866,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .lz-voce-nome { flex: 1 0 100%; font-size: var(--t-1); color: var(--tenue); }   /* L2: riferimento dell'utente; a 360 px accanto ai tasti restavano 17 px su 64: riga sua sopra Pausa */
 .lz-voce .lz-voce-host { margin-left: auto; }
 .lz-voce .lz-voce-host { flex: none; width: 44px; height: 44px; }   /* L1: qui l'app Claude disegna il suo tasto audio (tts.soundButton) */
+.asc-host { flex: none; display: inline-block; width: 40px; height: 40px; vertical-align: middle; }   /* L2: qui l'app Claude disegna il suo tasto audio in quiz e flashcard */
 .asc-ritmo { margin-left: 4px; font-variant-numeric: tabular-nums; }   /* 18/12: velocità della voce accanto al 🔊 acceso (quiz, flashcard) */
 .lz.ascolto .lz-testo p:not(.ora) { display: none; }
 .lz-testo p.ora { background: var(--evid); color: var(--su-evid); border-radius: var(--r-xs); box-shadow: 0 0 0 4px var(--evid); }

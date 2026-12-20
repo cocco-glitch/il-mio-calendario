@@ -150,7 +150,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-20', 'Ascolta la lezione: Wind legge titolo e spiegazione e poi dice «Ora le domande sullo schermo»; le domande non le legge. ‹ › salta di paragrafo, Pausa riprende dalla stessa frase.', ['ascolta', 'lezione']],
+    ['2026-12-20', 'Ascolta: nella lezione Wind legge la spiegazione, poi «Ora le domande sullo schermo»; ‹ › salta di paragrafo, Pausa riprende dalla frase. In Claude il tasto audio sta in alto anche in quiz e carte.', ['ascolta', 'lezione']],
     ['2026-12-20', 'Lezione con Wind: se le pagine danno per noto un termine, Wind lo spiega in 1-2 frasi in apertura con «Ti serve sapere (non dal libro)»; simboli e sigle detti a parole.', ['lezione']],
     ['2026-12-20', 'Lezione con Wind: la risposta giusta non è più la più lunga. Se Wind non riesce ad accorciarla, la domanda si fa lo stesso ma non conta per la padronanza, e lo dice.', ['lezione']],
     ['2026-12-20', 'Lezione: la figura aperta ha «Chiudi» in alto a sinistra e, con l’ascolto acceso, il tasto audio di Claude sta nella barra «Wind legge ad alta voce» invece che sopra i tasti in basso.', ['lezione']],
