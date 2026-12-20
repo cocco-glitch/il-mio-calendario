@@ -333,10 +333,12 @@ const Dominio = (() => {
     return primo;
   });
   function serveBenvenuto(): boolean {
+    if (!Drive.primaFatta) return false;   // voce (1) 20/12: il profilo (= benvenuto già fatto) arriva con la prima sync dell'avvio
     if (navigator.webdriver || wizardAperto || ruolo() !== 'ospite' || onboardingSaltato()) return false;
     return !Stato.prendi<ProfiloRec>(ID_PROFILO);
   }
   async function benvenuto(forza = false): Promise<void> {
+    if (!forza) await Drive.primaSync();
     if (ruolo() !== 'ospite' || (!forza && !serveBenvenuto())) return;
     wizardAperto = true;
     if (!forza) {
