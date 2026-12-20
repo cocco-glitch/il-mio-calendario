@@ -41,5 +41,6 @@ const IndiceSegnalibri = (() => {
         const num = (v) => /^\d{1,3}(\.\d{1,3})*\.?\s/.test(v.capitolo), r = out.filter(v => volte.get(k(v)) < 3);
         return r.filter(num).length * 2 > r.length ? r.filter(num) : r;
     }
-    return { leggi };
+    const paginePdf = (N) => ({ fonte: 'auto-etichette', tratti: [{ pdfDa: 1, pdfA: N, stampDa: 1 }], affidabilita: 'esatta' });
+    return { leggi, paginePdf };
 })();

@@ -82,6 +82,7 @@ const QuizPiano = (() => {
     function con(c) {
         const { p, v, mat } = c, corpo = h('div.modulo.crea.qp');
         const stato = h('div.tenue.piccolo', { role: 'status', 'aria-live': 'polite' });
+        const letti = new Set();
         const prova = (f) => Promise.resolve().then(f).catch((e) => { stato.textContent = '⚠️ ' + (e && e.message || e); });
         const vai = (f) => () => { fg.chiudi(); f(); };
         const indietro = () => h('button.btn-testo.crea-indietro', { type: 'button', onclick: inizio }, '‹ Tutti i modi');
@@ -133,7 +134,22 @@ const QuizPiano = (() => {
             })))), stato);
         }
         function indice(argomento = '') {
-            const ls = libriDi(mat).filter(l => (l.indice || []).length);
+            const ls = libriDi(mat).filter(l => (l.indice || []).length), senza = libriDi(mat).filter(l => !(l.indice || []).length && l.pdf.some(f => f.id) && !letti.has(l.id));
+            const daLeggere = senza.filter(l => l.id === c.libro).concat(ls.length ? [] : senza.filter(l => l.id !== c.libro)).slice(0, 3);
+            if (daLeggere.length) {
+                void prova(async () => {
+                    await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+                    for (const l of daLeggere) {
+                        letti.add(l.id);
+                        stato.textContent = 'Leggo l’indice di «' + l.nome + '»…';
+                        await Biblioteca.estraiIndice(l).catch(() => []);
+                    }
+                    stato.textContent = libriDi(mat).some(l => (l.indice || []).length) ? '' : 'Non trovo l’indice nel PDF: scegli tu le pagine.';
+                    if (!stato.textContent)
+                        indice(argomento);
+                });
+                return;
+            }
             if (!ls.length) {
                 stato.textContent = 'Nessun libro con l’indice letto: aprilo nella Biblioteca, oppure scegli tu le pagine.';
                 return;

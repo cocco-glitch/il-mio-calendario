@@ -73,14 +73,22 @@ const Biblioteca = (() => {
         const id = l.indicePdf || (l.pdf.find(x => x.id) || {}).id, v = (l.indice || [])[i];
         if (!id)
             return l;
-        const m = await TestoPdf.con((await file(id)).blob, async (d) => misura(d, await etichette(d), ctl));
+        let N = 0;
+        await caricaChunk('mappa-libro.js', () => typeof MappaLibro !== 'undefined');
+        const m = await TestoPdf.con((await file(id)).blob, async (d) => { N = d.numPages; return misura(d, await etichette(d), ctl); });
         if (m)
             return salvaMappa(l, r => MappaLibro.conMisura(r, m));
         if (!v)
             return l;
-        const r = await chiedi('A che pagina del PDF inizia?', [{ testo: 'Salva', valore: '' }], '«' + v.capitolo + '» è a p. ' + v.pagina + ' del libro. Scrivi il numero di pagina del PDF (quello del lettore): le altre pagine si ricavano da qui.', '');
-        const a = { stampata: v.pagina, pdf: parseInt(r || '', 10) };
-        return a.pdf > 0 && MappaLibro.valida(a) ? salvaMappa(l, x => MappaLibro.conAncore(x, a)) : l;
+        for (;;) {
+            const r = await chiedi('A che pagina del PDF inizia?', [{ testo: 'Salva', valore: '' }], '«' + v.capitolo + '» è a p. ' + v.pagina + ' del libro. Scrivi il numero di pagina del PDF (quello del lettore): le altre pagine si ricavano da qui.', '');
+            const a = { stampata: v.pagina, pdf: parseInt(r || '', 10) };
+            if (!(a.pdf > 0 && MappaLibro.valida(a)))
+                return l;
+            const dubbio = MappaLibro.dubbio(l.indice || [], i, a.pdf, N);
+            if (!dubbio || await chiedi('Pagina giusta?', [{ testo: 'Correggo', valore: '' }, { testo: 'Sì, il PDF parte da qui', valore: 'si' }], dubbio) === 'si')
+                return salvaMappa(l, x => MappaLibro.conAncore(x, a));
+        }
     }
     const etichette = async (d) => { try {
         return await d.getPageLabels();
@@ -186,6 +194,8 @@ const Biblioteca = (() => {
             await caricaChunk('indice-segnalibri.js', () => typeof IndiceSegnalibri !== 'undefined');
             const mp = !r.mappa?.tratti.length || indiceVecchio(r) ? stampati || null : r.mappa;
             out = await TestoPdf.con((await file(id)).blob, d => IndiceSegnalibri.leggi(d, mp));
+            if (!mp && out.length && f.numPagine)
+                stampati = IndiceSegnalibri.paginePdf(f.numPagine);
         }
         if (!out.length)
             return [];

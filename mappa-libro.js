@@ -81,6 +81,12 @@ const MappaLibro = (() => {
         out.mappa = mappaDi(out);
         return out;
     }
+    function dubbio(voci, i, pdf, N) {
+        if (N && pdf > N)
+            return 'Il PDF ha ' + N + ' pagine: p. ' + pdf + ' non c’è.';
+        const s = Number(voci[i] && voci[i].pagina), fuori = voci.slice(0, i).filter(x => /^\d+$/.test(String(x.pagina)) && Number(x.pagina) + pdf - s < 1);
+        return fuori.length && s > 0 ? 'Con p. ' + pdf + ', «' + fuori[0].capitolo + '»' + (fuori.length > 1 ? ' e altre ' + (fuori.length - 1) + ' voci' : '') + ' prima di «' + voci[i].capitolo + '» starebbero fuori dal PDF.' : '';
+    }
     function conProva(r, risposte, quando) {
         const norma = (x) => String(x == null ? '' : x).trim().toLowerCase();
         let out = { ...r, misurata: misurataDi(r) };
@@ -96,5 +102,5 @@ const MappaLibro = (() => {
         out.prova = { quando, ok, tot: risposte.length };
         return out;
     }
-    return { misurataDi, mappaDi, daVecchio, indietro, valida, conAncore, conMisura, conFonte, conProva, sospendi, riprendi, scarta };
+    return { misurataDi, mappaDi, daVecchio, indietro, valida, conAncore, conMisura, conFonte, conProva, sospendi, riprendi, scarta, dubbio };
 })();
