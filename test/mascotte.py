@@ -158,7 +158,7 @@ with sync_playwright() as p:
     ok('Sei Wind' in c.get('system', '') and 'Bussola' not in c.get('system', ''), 'la mascotte si chiama Wind (system)')
     ok('GUIDA DELL\'APP' in c.get('system', '') and 'Tieni premuto' in c.get('system', '') and 'Schermata' not in c.get('system', ''), 'system = istruzioni + guida dell\'app (ELENCO), uguale a ogni messaggio (cache dei prompt)')
     sc = c.get('system', ''); car = pg.evaluate("() => carattereWind()")
-    ok(car in sc and 'caldo e incoraggiante' in car and sc.index(car) > sc.index('GUIDA DELL\'APP'), 'system: dopo la guida il carattere di Wind (predefinito Amichevole, voce 3 del 20/12)')
+    ok(car in sc and 'scherzoso e vicino' in car and sc.index(car) > sc.index('GUIDA DELL\'APP'), 'system: dopo la guida il carattere di Wind (predefinito Amichevole, voce 3 del 20/12)')
     ok(c['messages'][-1]['content'].startswith('Oggi è') and 'Schermata: oggi' in c['messages'][-1]['content'] and c['messages'][-1]['content'].endswith('RICHIESTA: dove sono i miei libri?'), 'schermata e richiesta nell\'ultimo messaggio')
     ok(c.get('cache_control') == {'type': 'ephemeral'}, 'cache dei prompt accesa (cache_control)')
     ok('Apro la Biblioteca.' in pg.evaluate("[...document.querySelectorAll('.masc-msg.lei')].map(x => x.textContent).join(' | ')"), 'risposta mostrata nella chat')

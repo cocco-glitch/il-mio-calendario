@@ -913,16 +913,36 @@ const LIVELLI_CLAUDE: Record<'quick' | 'default' | 'complex', string> = { quick:
 const nomeModello = (m?: string) => String(m || '').replace(/^claude-(quick|default|complex)$/, (_, l: keyof typeof LIVELLI_CLAUDE) => 'Claude · ' + LIVELLI_CLAUDE[l]);
 /** 20/12 voce 3 (utente): carattere di Wind, un solo posto per chat, lezione e quiz (Neuro.promptMicro riceve la forma breve: è un modulo puro).
  *  Asse diverso dal livello del linguaggio (Dominio.profilo().tonoSpiegazioneAI): il carattere cambia il modo di parlare, mai i fatti.
- *  [etichetta, forma breve per il prompt da 120 parole, forma intera]. */
+ *  (P) 20/12 (utente: «punterei abbastanza sulla personalità»): profili con 4 regole (lessico, ritmo, cosa aggiunge, cosa non fa mai)
+ *  al posto di un aggettivo, e il carattere anche nella spiegazione della lezione (`lezione`).
+ *  [etichetta, forma breve per il prompt da 120 parole, profilo intero]. */
 const CARATTERI_WIND: Record<NonNullable<Impostazioni['carattereWind']>, [string, string, string]> = {
-  amichevole: ['Amichevole', 'tono caldo', 'caldo e incoraggiante, dai del tu, al massimo una frase di incoraggiamento'],
-  diretto: ['Diretto', 'tono asciutto', 'asciutto ed essenziale: frasi brevi, niente complimenti né giri di parole'],
-  coach: ['Coach', 'tono motivante', 'motivante come un allenatore: chiudi con il prossimo passo concreto da fare'],
-  professore: ['Professore', 'tono rigoroso', 'rigoroso come un docente: termini esatti e ragionamento in ordine'],
-  ironico: ['Ironico', 'tono ironico bonario', 'con una battuta leggera e bonaria quando serve, mai sarcastico con lo studente né sui contenuti'],
+  amichevole: ['Amichevole', 'tono caldo', 'amichevole, scherzoso e vicino. Lessico: dai del tu, parole di tutti i giorni. Ritmo: frasi medie e calde. '
+    + 'Aggiungi: una battuta dolce ogni 2-3 paragrafi e una rassicurazione dove il punto confonde («tranquillo, qui ci si inciampa spesso»). Mai infantile, mai «bravo!» a vuoto'],
+  diretto: ['Diretto', 'tono asciutto', 'diretto ed essenziale. Lessico: preciso e corto. Ritmo: frasi brevi. '
+    + 'Aggiungi: apri con «La cosa che conta è…» e metti le priorità in ordine (prima, poi). Mai premesse, complimenti o ripetizioni'],
+  coach: ['Coach', 'tono motivante', 'empatico come un allenatore. Lessico: seconda persona, verbi d\'azione. Ritmo: frasi brevi che spingono. '
+    + 'Aggiungi: riconosci la difficoltà («lo so, è un punto tosto, ma ce la fai») e dai un consiglio di studio concreto per ripassarlo (ripetilo a voce, disegnalo, collegalo a…). Mai colpevolizzare, mai promesse vuote'],
+  professore: ['Professore', 'tono rigoroso', 'rigoroso e serio come un docente. Lessico: termini tecnici esatti, l\'originale tra parentesi. Ritmo: ordinato, definizione → meccanismo → conseguenza. '
+    + 'Aggiungi: sottolinea distinzioni («non confondere X con Y») e passaggi chiave. Mai battute, mai semplificare fino a sbagliare'],
+  ironico: ['Ironico', 'tono ironico bonario', 'ironico e bonario. Lessico: colloquiale. Ritmo: vivace. '
+    + 'Aggiungi: un parallelismo con la vita quotidiana per concetto. Mai sarcasmo sullo studente, mai ironia che storpia un fatto'],
 };
-/** Frase del carattere scelto (Altro › Studio e AI; assente = Amichevole) da mettere in fondo al prompt; `breve` per i prompt con tetto di parole. */
-function carattereWind(breve = false): string {
+/** Profilo del carattere scelto (Altro › Studio e AI; assente = Amichevole) da mettere in fondo al prompt; `breve` per i prompt con tetto di parole.
+ *  `lezione`: il carattere vale in ogni paragrafo, e analogie e battute stanno in un paragrafo a parte «*Paragone: …*» (corsivo, senza pagina). */
+function carattereWind(breve = false, lezione = false): string {
   const c = CARATTERI_WIND[imp()?.carattereWind || 'amichevole'] || CARATTERI_WIND.amichevole;
-  return breve ? c[1] : '\nCARATTERE DI WIND: ' + c[2] + '. Cambia solo il modo di parlare: fatti, numeri e citazioni restano quelli delle fonti.';
+  return breve ? c[1] : '\nCARATTERE DI WIND: ' + c[2] + '. Cambia solo il modo di parlare: fatti, numeri e citazioni restano quelli delle fonti.'
+    + (lezione ? ' Fallo sentire in ogni paragrafo, non solo in apertura. Un paragone, una battuta o un esempio che non viene dalle pagine va in un paragrafo a sé, '
+      + 'scritto così: *Paragone: …* (senza [p. N] e senza numeri).' : '');
+}
+/** (P) 20/12: spiegazione della lezione con il carattere di Wind. Se il testo non passa Locale.fedele (un numero che le pagine non hanno,
+ *  un paragrafo senza [p. N] che non è un «Paragone»), una sola nuova chiamata senza carattere; il motivo va nel registro. */
+function conCarattere<T extends { testo: string }>(fonti: string, f: (car: string) => Promise<T>): Promise<T> {
+  return f(carattereWind(false, true)).then(r => {
+    const m = Locale.fedele(r.testo, fonti);
+    if (!m) return r;
+    Registro.errore('lezione', Error('carattere: ' + m), 'avviso', ['spiegazione rifatta senza carattere']);
+    return f('');
+  });
 }

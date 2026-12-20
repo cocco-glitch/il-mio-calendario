@@ -1,5 +1,5 @@
 """Carattere di Wind (20/12/2026, voce 3 di B, approvata dall'utente): Amichevole (predefinito), Diretto, Coach, Professore, Ironico.
-Si sceglie in Altro › Studio e AI; vale per la chat di Wind e per le rispiegazioni (lezione e «perché ho sbagliato» del quiz).
+Si sceglie in Altro › Studio e AI; vale per la chat di Wind, per la spiegazione della lezione (P, 20/12) e per le rispiegazioni (lezione e «perché ho sbagliato» del quiz).
 La frase del carattere viene da un posto solo (carattereWind, in app.js) e porta sempre lo stesso vincolo: i fatti restano quelli delle fonti.
 - A Altro › Studio e AI a 360 px: «Carattere di Wind» con 5 voci in ordine, Amichevole se non scelto; la riga sta nello schermo.
 - B scelta salvata nel record «impostazioni» (quello sincronizzato), anche dopo il ricaricamento.
@@ -8,6 +8,11 @@ La frase del carattere viene da un posto solo (carattereWind, in app.js) e porta
 - E lezione: il prompt della rispiegazione dopo un errore finisce con il carattere scelto e mantiene «Usa SOLO le pagine».
 - F nomeModello (ora in app.js, un solo elenco dei livelli di Claude): «claude-complex» → «Claude · Avanzato».
 - H revisione della mappa (chunk mappe-revisione.js, voce 3b): il sistema chiude con il carattere scelto e chiede ancora SOLO i brani.
+- I (P, 20/12) Locale.fedele a 0 token, su più materie e lingue (fisiologia IT, economia EN): numeri delle pagine (segno e separatori
+    a parte, ordinali «1°» esclusi, [p. N] escluso) e ogni paragrafo con la sua pagina, tranne Paragone, Ti serve sapere, Qui lascio fuori.
+- J (P) il prompt della SPIEGAZIONE della lezione porta il profilo del carattere e la regola «*Paragone: …*», prima delle pagine.
+- K (P) spiegazione con un numero che le pagine non hanno → una sola nuova chiamata senza carattere; a schermo il testo fedele; nel registro il motivo.
+- L (P) «*Paragone: …*» a schermo in corsivo, non contato come «paragrafo senza pagina»; la voce lo legge senza asterischi.
 - G 0 errori di pagina.
 Servizi simulati: window.claude (sample della lezione e delle rispiegazioni, tts) da test/lezione_rispiega_voce.py. Chromium 360×780, build artefatto."""
 import os, re, sys, json, subprocess
@@ -24,10 +29,14 @@ src = open(os.path.join(RAD, 'test', 'lezione_rispiega_voce.py')).read()
 ns = {'json': json}; exec(re.search(r"^BIO = .*?(?=^aspetta = )", src, re.S | re.M).group(0), ns)
 # registra i prompt delle rispiegazioni prima di passarli al sample del test della lezione
 SPIA = """(() => { const u = window.claude.use; window.__rip_p = []; window.claude.use = async c => { const f = await u(c); return c !== 'sample' ? f
-  : async (t, o) => { const p = t.map(x => typeof x.content === 'string' ? x.content : JSON.stringify(x.content)).join('\\n'); if (p.includes('ha sbagliato')) window.__rip_p.push(p); return f(t, o); }; }; })()"""
+  : async (t, o) => { const p = t.map(x => typeof x.content === 'string' ? x.content : JSON.stringify(x.content)).join('\\n'); if (p.includes('ha sbagliato')) window.__rip_p.push(p);
+    if (p.includes('Spiega il concetto')) { window.__sp_p.push(p); const car = p.includes('CARATTERE DI WIND');
+      if (car && window.__modo === 'inventa') return { text: 'Il potenziale vale circa -95 mV [p. 1].\\n\\nLo mantengono i gradienti [p. 2].', modelTierApplied: o.modelTier, modelApplied: null };
+      if (car && window.__modo === 'paragone') return { text: 'Il potenziale a riposo nasce dai gradienti degli ioni [p. 1].\\n\\n*Paragone: come due stanze piene di gente da una parte sola.*', modelTierApplied: o.modelTier, modelApplied: null }; }
+    return f(t, o); }; }; window.__sp_p = []; })()"""
 VINCOLO = 'Cambia solo il modo di parlare: fatti, numeri e citazioni restano quelli delle fonti.'
-ATTESE = [('amichevole', 'Amichevole', 'caldo e incoraggiante'), ('diretto', 'Diretto', 'asciutto ed essenziale'), ('coach', 'Coach', 'come un allenatore'),
-          ('professore', 'Professore', 'rigoroso come un docente'), ('ironico', 'Ironico', 'battuta leggera e bonaria')]
+ATTESE = [('amichevole', 'Amichevole', 'scherzoso e vicino'), ('diretto', 'Diretto', 'diretto ed essenziale'), ('coach', 'Coach', 'empatico come un allenatore'),
+          ('professore', 'Professore', 'rigoroso e serio come un docente'), ('ironico', 'Ironico', 'ironico e bonario')]
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
@@ -50,6 +59,7 @@ with sync_playwright() as pw:
     for k, _, pezzo in ATTESE:
         frasi[k] = pg.evaluate("k => { const i = imp(); i.carattereWind = k; return carattereWind(); }", k)
         ok(pezzo in frasi[k] and frasi[k].endswith(VINCOLO), f'C {k}: «{pezzo}» e vincolo delle fonti')
+        ok(all(x in frasi[k] for x in ('Lessico:', 'Ritmo:', 'Aggiungi:', 'Mai ')), f'C {k}: profilo con 4 regole (lessico, ritmo, cosa aggiunge, cosa non fa mai)')
     ok(len(set(frasi.values())) == 5, 'C cinque frasi diverse')
     ok(pg.evaluate("() => { const i = imp(); delete i.carattereWind; return carattereWind(); }") == frasi['amichevole'], 'C senza scelta = Amichevole')
     lunga = 'parola ' * 200
@@ -67,6 +77,40 @@ with sync_playwright() as pw:
     p = pg.evaluate("() => window.__rip_p[0]")
     ok(frasi['professore'] in p and 'Usa SOLO le pagine' in p, 'E rispiegazione della lezione: carattere Professore e «Usa SOLO le pagine»')
     ok(p.index(frasi['professore']) < p.index('[p. 1]') if '[p. 1]' in p else True, 'E il carattere sta prima delle pagine del libro')
+    # J: la spiegazione della lezione (aperta in E con Professore) porta il profilo e la regola del Paragone, prima delle pagine
+    sp = pg.evaluate("() => window.__sp_p[0] || ''"); lz = pg.evaluate("() => carattereWind(false, true)")
+    ok(lz.startswith(frasi['professore']) and lz in sp and '*Paragone: …*' in lz and sp.index(lz) < sp.index('[p. 1]'), 'J spiegazione della lezione: profilo Professore e regola «*Paragone: …*», prima delle pagine')
+    n1 = pg.evaluate("() => window.__sp_p.filter(p => p.includes('«potenziale di membrana»')).length")
+    ok(n1 == 1, 'J testo fedele: una sola chiamata per la schermata (%d)' % n1)
+    # I: Locale.fedele su più materie e lingue
+    FED = [('fisiologia IT ok', 'Il potenziale di riposo vale circa -70 mV; la pompa porta fuori 3 ioni sodio e dentro 2 potassio.',
+            'A riposo il neurone sta a circa −70 mV [p. 41].\n\nLa pompa: 3 Na+ fuori, 2 K+ dentro [pp. 41-42].\n\n*Paragone: un buttafuori che fa uscire tre persone.*', ''),
+           ('fisiologia IT numero inventato', 'Il potenziale di riposo vale circa -70 mV.', 'A riposo vale −90 mV [p. 41].', 'numeri non nelle pagine: 90'),
+           ('economia EN decimali e ordinali', 'GDP grew by 2.5% in 2019, after the 2008 crisis.',
+            'The thing that matters: 1° GDP grew 2,5% in 2019 [p. 7].\n\nTi serve sapere (non dal libro): GDP means gross domestic product.', ''),
+           ('psicologia EN numeri in lettere nelle pagine', 'The pump transports three sodium ions out of the cell for every two potassium ions.',
+            'The pump: 3 Na+ out, 2 K+ in [p. 77].', ''),
+           ('economia IT numeri in lettere nelle pagine', 'La spesa pubblica era circa dieci per cento del PIL, venti anni dopo il doppio.', 'Circa il 10% del PIL; 20 anni dopo il doppio [p. 12].', ''),
+           ('economia EN paragrafo senza pagina', 'GDP grew by 2.5% in 2019.', 'GDP grew 2.5% in 2019 [p. 7].\n\nThat is a lot of growth for one year.', '1 paragrafi senza pagina')]
+    for nome, fonti, testo, atteso in FED:
+        r = pg.evaluate("([t, f]) => Locale.fedele(t, f)", [testo, fonti])
+        ok(r == atteso, f'I {nome}: «{r}»')
+    # K (sul 2° concetto: il 1° ha la memoria dell'errore di E, «ha sbagliato», che il campione finto prende per una rispiegazione): numero inventato con il carattere → una sola nuova chiamata senza carattere; motivo nel registro
+    pg.evaluate("() => { document.querySelectorAll('dialog').forEach(x => x.remove()); window.__modo = 'inventa'; window.__sp_p = []; }")
+    pg.evaluate(ns['LIBRO'], ['lz-bio2', 'Fisiologia 2', 'Fisiologia', ns['BIO']])
+    pg.evaluate("() => Lezione.apri('lz-bio2', [1, 2, 3], { titolo: 'Membrana 2', concetti: ['potenziale di membrana', 'pompa sodio potassio'] })")
+    pg.wait_for_function("() => window.__sp_p.filter(p => p.includes('«pompa sodio potassio»')).length >= 2 && /usa ATP/.test([...Stato.rec.values()].find(r => r.type === 'lezione' && r.titolo === 'Membrana 2')?.schermate?.[1]?.testo || '')", timeout=15000)
+    k = pg.evaluate("() => ({ n: window.__sp_p.filter(p => p.includes('«pompa sodio potassio»')).length, car: window.__sp_p.map(p => p.includes('CARATTERE DI WIND')), testo: [...Stato.rec.values()].find(r => r.type === 'lezione' && r.titolo === 'Membrana 2')?.schermate?.[1]?.testo || '', reg: Registro.testo() })")
+    ok(k['n'] == 2 and k['car'][:2] == [True, False] and '95' not in k['testo'], f'K numero inventato: rifatta una volta senza carattere, salvato il testo fedele ({k["n"]}, {k["car"]})')
+    ok('carattere: numeri non nelle pagine: 95' in k['reg'], 'K nel registro il motivo («numeri non nelle pagine: 95»)')
+    # L: Paragone in corsivo, non «senza pagina»; la voce lo legge senza asterischi
+    pg.evaluate("() => { document.querySelectorAll('dialog').forEach(x => x.remove()); window.__modo = 'paragone'; window.__sp_p = []; }")
+    pg.evaluate(ns['LIBRO'], ['lz-bio3', 'Fisiologia 3', 'Fisiologia', ns['BIO']])
+    pg.evaluate("() => Lezione.apri('lz-bio3', [1, 2, 3], { titolo: 'Membrana 3', concetti: ['potenziale di membrana', 'pompa sodio potassio'] })")
+    pg.wait_for_selector('.lz-testo em', timeout=15000)
+    l = pg.evaluate("() => ({ em: document.querySelector('.lz-testo em').textContent, fonti: [...document.querySelectorAll('.lz-fonti')].map(x => x.textContent).join(' '), voce: Locale.parlabile('*Paragone: come due stanze.*') })")
+    ok(l['em'].startswith('Paragone:') and 'senza pagina' not in l['fonti'] and '*' not in l['voce'], f'L Paragone in corsivo, non «senza pagina», letto senza asterischi ({l})')
+    ok(pg.evaluate("() => window.__sp_p.filter(p => p.includes('«potenziale di membrana»')).length") == 1, 'L testo con Paragone fedele: nessuna seconda chiamata')
     ok(pg.evaluate("() => nomeModello('claude-complex')") == 'Claude · Avanzato' and pg.evaluate("() => nomeModello('claude-sonnet-x')") == 'claude-sonnet-x', 'F nomi dei livelli di Claude da app.js')
     # H revisione della mappa con Coach (chunk vero, caricato come dall'editor)
     pg.evaluate("() => caricaChunk('mappe.js', () => typeof MappaModello !== 'undefined').then(() => caricaChunk('mappe-revisione.js', () => typeof MappaRevisione !== 'undefined'))")

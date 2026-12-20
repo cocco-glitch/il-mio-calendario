@@ -133,11 +133,32 @@ const Locale = (() => {
   })();
   const APICI = '⁰¹²³⁴⁵⁶⁷⁸⁹', OP = '(√?[\\p{L}\\p{N}]{1,2}|\\d+(?:[.,]\\d+)?)';
   const FRAZ = RegExp('(?<![\\p{L}\\p{N}/])' + OP + '\\s*\\/\\s*' + OP + '(?![\\p{L}\\p{N}/])', 'gu');
+  /** Numeri in lettere (italiano e inglese) → valore, per Locale.fedele: 0–20, decine, cento, mille. Regola sulla lingua, non su una fonte. */
+  const NUMERI_PAROLA = (() => {
+    const o = new Map<string, number>([['una', 1]]), d = [30, 40, 50, 60, 70, 80, 90, 100, 1000];
+    'zero uno due tre quattro cinque sei sette otto nove dieci undici dodici tredici quattordici quindici sedici diciassette diciotto diciannove venti'.split(' ').forEach((w, i) => o.set(w, i));
+    'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ').forEach((w, i) => o.set(w, i));
+    'trenta quaranta cinquanta sessanta settanta ottanta novanta cento mille'.split(' ').forEach((w, i) => o.set(w, d[i]));
+    'thirty forty fifty sixty seventy eighty ninety hundred thousand'.split(' ').forEach((w, i) => o.set(w, d[i]));
+    return o;
+  })();
+  /** (P) 20/12: il testo «con carattere» resta fedele alle pagine, a 0 token; '' = sì, altrimenti il motivo. Regole sulla struttura, per ogni
+   *  libro e lingua: ogni numero (cifre, segno e separatori a parte; non gli ordinali «1°») sta nelle pagine; ogni paragrafo ha la sua [p. N],
+   *  tranne «Paragone», «Ti serve sapere» e «Qui lascio fuori», che per natura non citano. */
+  function fedele(testo: string, fonti: string): string {
+    const cifre = (x: string) => new Set((x.replace(/\[pp?\.[^\]]*\]/gi, '').replace(/\d+°/g, '').match(/\d+(?:[.,]\d+)*/g) || []).map(n => n.replace(/[.,]/g, '')));
+    // banco (P): le pagine scrivono spesso i numeri in lettere («three sodium ions», «tre ioni»): valgono come cifre (regola sulla lingua, IT ed EN)
+    const qui = cifre(String(fonti || '').toLowerCase().replace(/\p{L}+/gu, w => NUMERI_PAROLA.has(w) ? String(NUMERI_PAROLA.get(w)) : w));
+    const via = [...cifre(testo)].filter(n => !qui.has(n));
+    if (via.length) return 'numeri non nelle pagine: ' + via.slice(0, 3).join(', ');
+    const senza = String(testo || '').split(/\n\s*\n/).map(x => x.trim()).filter(x => x && !/\[pp?\.\s*[0-9ivxlcdm]/i.test(x) && !/^\W*(paragone|ti serve sapere|qui lascio fuori)/i.test(x));
+    return senza.length ? senza.length + ' paragrafi senza pagina' : '';
+  }
   function parlabile(testo: string, l: 'it' | 'en' = 'it'): string {
     const it = l !== 'en';
     const pot = (meno: string, v: string) => !meno && v === '2' ? (it ? 'al quadrato' : 'squared') : !meno && v === '3' ? (it ? 'al cubo' : 'cubed')
       : (it ? 'alla ' : 'to the ') + (meno ? (it ? 'meno ' : 'minus ') : '') + v;
-    let s = String(testo || '')   // carica di uno ione (Ca²⁺, [H⁺], SO₄²⁻): il segno dopo l'apice non è una potenza
+    let s = String(testo || '').replace(/\*+/g, '')   // (P) «*Paragone: …*» senza asterischi; carica di uno ione (Ca²⁺, [H⁺], SO₄²⁻): il segno dopo l'apice non è una potenza
       .replace(/([\p{L}\p{N})\]])([⁰¹²³⁴⁵⁶⁷⁸⁹]*)([⁺⁻])(?![⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ])/gu, (_, a: string, n: string, m: string) => a + ' ' + (n ? [...n].map(c => APICI.indexOf(c)).join('') + ' ' : '') + (m === '⁺' ? (it ? 'più' : 'plus') : (it ? 'meno' : 'minus')))
       .replace(/([\p{L}\p{N})\]])([⁻⁺]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]+|ⁿ)/gu, (_, a: string, m: string, e: string) => a + ' ' + pot(m === '⁻' ? '-' : '', e === 'ⁿ' ? 'n' : [...e].map(c => APICI.indexOf(c)).join('')))
       .replace(/([\p{L}\p{N})\]])\^\(?(-?)(\d+|[a-zA-Z])\)?/gu, (_, a: string, m: string, e: string) => a + ' ' + pot(m, e))
@@ -448,6 +469,6 @@ const Locale = (() => {
     return { punteggio: punti.length ? coperti.length / punti.length : 0, coperti, mancanti };
   }
 
-  return { didascalia, radice, espandi, pulisciPagine, frasiChiave, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, parlabile, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
+  return { fedele, didascalia, radice, espandi, pulisciPagine, frasiChiave, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, parlabile, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
     formula, damerau, diagnosticaPerArchetipo, rubrica};
 })();

@@ -99,7 +99,7 @@ const Lezione = (() => {
     let totali = 0, trovate = 0, senza = 0;
     for (const par of paragrafi(testo)) {
       const m = Array.from(par.matchAll(CIT));
-      if (!m.length) { if (!/^qui lascio fuori/i.test(par)) senza++; continue; }
+      if (!m.length) { if (!/^\W*(qui lascio fuori|paragone)/i.test(par)) senza++; continue; }
       for (const x of m) { totali++; if (ok.has(x[2].toLowerCase()) && (!x[3] || ok.has(x[3].toLowerCase()))) trovate++; else dubbie.push(x[2]); }
     }
     return { totali, trovate, dubbie, senza };
@@ -233,7 +233,7 @@ const Lezione = (() => {
     if (!t.length) return Promise.reject(Error(SENZA));
     let p = inCorso.get(k);
     if (!p) {
-      p = messaggio(lz, sc, t, f => prompt(sc, t, liv, f, lz.schermate.slice(0, lz.schermate.indexOf(sc)).map(x => x.concetto))).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x)))
+      p = conCarattere(t.map(x => x.testo).join(' '), car => messaggio(lz, sc, t, f => prompt(sc, t, liv, f + car, lz.schermate.slice(0, lz.schermate.indexOf(sc)).map(x => x.concetto))).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x))))
         .then(r => { if (!r.testo) throw Error('risposta vuota'); metti(sc, liv, Locale.nonDalLibro(r.testo), r.modello); void salva(lz); })
         .finally(() => inCorso.delete(k));
       inCorso.set(k, p);
