@@ -124,7 +124,7 @@ with sync_playwright() as pw:
     n = nlet(pg)
     pg.locator('.lz-q.lz-variante .qz-opz-b', has_text='La luce').click()
     aspetta(pg, "() => !!document.querySelector('.lz-q.lz-variante .qz-verdetto')")
-    pg.wait_for_timeout(300)   # nessun evento da aspettare: si controlla che non arrivi niente
+    # riparo() della variante restituisce null subito (nessuna chiamata asincrona): basta il verdetto a schermo
     ok(pg.evaluate("() => __rip") == 1 and nlet(pg) == n, 'F variante sbagliata: nessuna rispiegazione né lettura (%d chiamate, %d letture)' % (pg.evaluate("() => __rip"), nlet(pg)))
 
     # G. voce spenta: la rispiegazione resta a schermo; riaccesa, si legge il concetto e non la rispiegazione già scritta
