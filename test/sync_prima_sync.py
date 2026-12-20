@@ -53,6 +53,12 @@ with sync_playwright() as p:
     ok(r is True, 'pacchetto del sito eliminato altrove: dopo un aggiornamento non rinasce sopra la lapide (%s)' % r)
     ok(not pe, 'nessun errore nella pagina %s' % pe[:2])
     ctx.close()
+    # 3. etichetta dello stato: il giorno quando l'ultima sync non è di oggi
+    ctx, pg, pe = pagina(b)
+    r = pg.evaluate("""() => { Drive.stato.sync = 'ok'; Drive.stato.ultimoSync = Date.now() - 2 * 86400000; const vecchia = descrSync().testo;
+      Drive.stato.ultimoSync = Date.now(); return [vecchia, descrSync().testo, new Date(Date.now() - 2 * 86400000).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })]; }""")
+    ok(r[2] in r[0] and r[2] not in r[1] and r[1].startswith('Sincronizzato · '), 'stato «Sincronizzato»: giorno solo se non è oggi %s' % r[:2])
+    ctx.close()
     b.close()
 srv.shutdown()
 if err: print('\n'.join('FAIL ' + e for e in err)); sys.exit(1)

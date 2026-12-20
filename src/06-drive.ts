@@ -514,7 +514,10 @@ function descrSync(): { testo: string; cls: string } {
   const s = Drive.stato;
   switch (s.sync) {
     case 'spento': return { testo: 'Drive non collegato', cls: 'sync-spento' };
-    case 'ok': return { testo: 'Sincronizzato' + (s.ultimoSync ? ' · ' + hm(new Date(s.ultimoSync)) : ''), cls: 'sync-ok' };
+    case 'ok': {   // 20/12: il giorno quando non è oggi («Sincronizzato · 17:42» di due giorni prima sembrava di oggi)
+      const d = new Date(s.ultimoSync);
+      return { testo: 'Sincronizzato' + (s.ultimoSync ? ' · ' + (stessoGiorno(d, new Date()) ? '' : d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ', ') + hm(d) : ''), cls: 'sync-ok' };
+    }
     case 'attesa': return { testo: s.messaggio || 'In attesa di sincronizzazione', cls: 'sync-attesa' };
     case 'incorso': return { testo: 'Sincronizzo…', cls: 'sync-attesa' };
     case 'offline': return { testo: 'Offline · modifiche in coda', cls: 'sync-attesa' };
