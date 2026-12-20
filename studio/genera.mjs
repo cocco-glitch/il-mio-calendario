@@ -4,6 +4,14 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 const qui = fileURLToPath(new URL('.', import.meta.url));   // v0.44.2: funziona anche su Windows
 const OGGI = new Date().toISOString().slice(0, 10);
+/** 20/12 (sync dei piani, punto 3): «aggiornato» è la data del contenuto, non della build. Prima ogni build scriveva la data di oggi:
+ *  a ogni versione nuova i pacchetti cambiavano e l'app li risalvava con updatedAt = adesso su ogni dispositivo (e il repo restava sporco).
+ *  Se il contenuto è uguale al file già scritto, resta la sua data; altrimenti oggi. */
+function scriviPacchetto(nome, p) {
+  const senza = x => JSON.stringify({ ...x, aggiornato: '' });
+  try { const v = JSON.parse(readFileSync(qui + 'pacchetti/' + nome, 'utf8')); if (senza(v) === senza(p) && v.aggiornato) p.aggiornato = v.aggiornato; } catch (_) { /* file nuovo */ }
+  writeFileSync(qui + 'pacchetti/' + nome, JSON.stringify(p));
+}
 const NOMI = { C: ['Chimica', 'Bettelheim'], B: ['Biologia', 'Fasano'], F: ['Fisica', 'Scannicchio'] };
 // Risorse su Drive (dal file "00 - DIRETTIVE CLAUDE quiz"): libri divisi in PDF e cartelle quiz.
 // pagina PDF assoluta = pagina libro + offset; ogni file contiene `blocco` pagine; `file` = prima pagina → id Drive.
@@ -55,7 +63,7 @@ mkdirSync(qui + 'pacchetti', { recursive: true });
 const indice = [];
 for (const f of readdirSync(qui + 'sorgenti').filter(f => /^step-\d+\.txt$/.test(f)).sort()) {
   console.log(f); const p = step(f);
-  writeFileSync(qui + 'pacchetti/' + p.id + '.json', JSON.stringify(p)); indice.push(p.id + '.json');
+  scriviPacchetto(p.id + '.json', p); indice.push(p.id + '.json');
 }
 // ---------- Piano di studio (dal PDF "Piano di studio Claude (11-11 → 03-12)") ----------
 const g = (data, n, voci, nota) => ({ data: '2026-' + data, ...(n ? { n } : {}), voci, ...(nota ? { nota } : {}) });
@@ -220,7 +228,7 @@ F|UD7|Fotone (E = hf), assorbimento e legge di Lambert-Beer|N|4.4|Sab 28/11
 F|UD7|Radioattività: decadimenti α/β/γ, attività, emivita; radiazioni ionizzanti e non|N|4.4|Sab 28/11
 F|UD7|Ottica: riflessione, rifrazione, indice di rifrazione, lenti sottili e punti coniugati|N|4.4|Sab 28/11`;
 piano.copertura = COP.trim().split('\n').map(r => { const [m, ud, a, st, step, q] = r.split('|'); return { m, ud, a, stato: st, k: m + step, quando: q }; });
-writeFileSync(qui + 'pacchetti/piano.json', JSON.stringify(piano)); indice.push('piano.json');
+scriviPacchetto('piano.json', piano); indice.push('piano.json');
 console.log('  copertura syllabus: ' + piano.copertura.length + ' argomenti');
 
 // ---------- Piano di raffinamento 10/12 → 10/01 (dal PDF "Piano di raffinamento Claude") ----------
@@ -248,7 +256,7 @@ const raff = { formato: 'pacchetto-studio', versione: 1, tipo: 'piano', id: 'pia
     ...SPEC.map(([d, t, desc], i) => ({ data: (d.startsWith('01') ? '2027-' : '2026-') + d, n: ++ng, voci: [{ k: 'R' + i, t, d: desc, speciale: true }] })),
   ] };
 for (const g of raff.giorni) for (const v of g.voci) if (!v.t) throw new Error('titolo mancante ' + v.k);
-writeFileSync(qui + 'pacchetti/piano-raffinamento.json', JSON.stringify(raff)); indice.push('piano-raffinamento.json');
+scriviPacchetto('piano-raffinamento.json', raff); indice.push('piano-raffinamento.json');
 writeFileSync(qui + 'pacchetti/indice.json', JSON.stringify(indice));
 console.log(errori ? 'ERRORI: ' + errori : 'TUTTO OK · ' + indice.join(', '));
 process.exit(errori ? 1 : 0);
