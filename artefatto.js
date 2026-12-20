@@ -256,10 +256,26 @@ const Artefatto = (() => {
         disegna();
         return h('details.chiave-ai.chiave-claude.motore-claude', { open: true }, h('summary', null, 'Motore AI: Claude'), h('div.tenue.piccolo', null, 'Dentro Claude l’app usa il tuo piano Claude: niente chiavi e niente costi a parte. Il visore chiede il permesso al primo uso.'), corpo, h('div.bottoni', null, h('button.btn.neutro', { onclick: prova, 'aria-label': 'Prova il motore Claude' }, 'Prova')), esito);
     }
-    const PACCHI = 64, TETTO = 250000, KR = 'imc-nuvola-rec';
-    const nuvola = { stato: 'spenta', ultimo: 0, scartati: 0, migrati: 0, messaggio: '' };
-    const paccoDi = (id) => { let x = 0; for (let i = 0; i < id.length; i++)
-        x = (x * 31 + id.charCodeAt(i)) >>> 0; return 'p' + (x % PACCHI); };
+    const PACCHI = 64, TETTO = 250000, KR = 'imc-nuvola-rec', CAPIENZA = 100e6;
+    const nuvola = { stato: 'spenta', ultimo: 0, migrati: 0, messaggio: '' };
+    const hash = (id, m) => { let x = 0; for (let i = 0; i < id.length; i++)
+        x = (Math.imul(x, m) + id.charCodeAt(i)) >>> 0; return x; };
+    const paccoDi = (id) => 'p' + (hash(id, 31) % PACCHI);
+    const grandeDi = (id) => 'g' + hash(id, 31).toString(36) + hash(id, 131).toString(36);
+    function documentiGrandi(x) {
+        const g = grandeDi(x.id), testo = JSON.stringify(x);
+        const pezzi = [];
+        let i = 0;
+        const passo = TETTO - 1000;
+        while (i < testo.length) {
+            let t = testo.slice(i, i + passo);
+            while (JSON.stringify(t).length > TETTO - 400)
+                t = t.slice(0, Math.floor(t.length * 0.8));
+            pezzi.push(t);
+            i += t.length;
+        }
+        return pezzi.map((t, k) => [g + '-' + k, { v: 1, z: { id: x.id, u: x.updatedAt || 0, k, n: pezzi.length, s: t } }]);
+    }
     const valido = (r) => !!r && typeof r.id === 'string' && typeof r.type === 'string';
     const conTempo = (p, ms) => Promise.race([p, new Promise(ok => setTimeout(() => ok(null), ms))]).catch(() => null);
     let spazio = null;
@@ -302,14 +318,31 @@ const Artefatto = (() => {
             }
             segna('incorso');
             const r = sp.db.collection(sp.coll), snap = await r.get(), remoti = new Map(), agg = new Map();
+            const grandi = new Map(), pezzi = new Map();
+            const prendi = (x) => { const y = agg.get(x.id); if (!y || (x.updatedAt || 0) > (y.updatedAt || 0))
+                agg.set(x.id, x); };
             for (const d of snap.docs) {
-                const o = d.data()?.r;
-                if (o && typeof o === 'object') {
+                const c = d.data(), o = c?.r, z = c?.z;
+                if (z && typeof z.id === 'string') {
+                    pezzi.set(z.id, (pezzi.get(z.id) || []).concat(z));
+                    grandi.set(z.id, (grandi.get(z.id) || []).concat(d.id));
+                }
+                else if (o && typeof o === 'object') {
                     remoti.set(d.id, o);
                     for (const k in o)
                         if (valido(o[k]))
-                            agg.set(k, o[k]);
+                            prendi(o[k]);
                 }
+            }
+            for (const l of pezzi.values()) {
+                const u = Math.max(...l.map(x => x.u)), v = l.filter(x => x.u === u).sort((a, b) => a.k - b.k);
+                if (v.length && v.length === v[0].n && v.every((x, i) => x.k === i))
+                    try {
+                        const x = JSON.parse(v.map(y => y.s).join(''));
+                        if (valido(x))
+                            prendi(x);
+                    }
+                    catch (_) { }
             }
             const esterni = Array.from(agg.values());
             let daRec = 0;
@@ -343,6 +376,7 @@ const Artefatto = (() => {
                 if (!y || (x.updatedAt || 0) > (y.updatedAt || 0) || (x.type === 'statq' && JSON.stringify(x) !== JSON.stringify(y)))
                     sporchi.add(paccoDi(x.id));
             }
+            const vuoto = { v: 1 };
             for (const p of sporchi) {
                 const ref = r.doc(p), fresco = await ref.get().catch(() => null), base = { ...((fresco && fresco.exists && fresco.data()?.r) || remoti.get(p) || {}) };
                 for (const k in base)
@@ -351,14 +385,28 @@ const Artefatto = (() => {
                 for (const x of miei)
                     if (paccoDi(x.id) === p)
                         base[x.id] = x;
+                const fuori = [];
                 let testo = JSON.stringify({ v: 1, r: base });
                 while (testo.length > TETTO) {
                     const k = Object.keys(base).reduce((a, b) => JSON.stringify(base[b]).length > JSON.stringify(base[a]).length ? b : a);
+                    fuori.push(base[k]);
                     delete base[k];
-                    nuvola.scartati++;
                     testo = JSON.stringify({ v: 1, r: base });
                 }
+                for (const x of fuori) {
+                    const y = agg.get(x.id), docs = documentiGrandi(x), nomi = new Set(docs.map(d => d[0]));
+                    if (y && (y.updatedAt || 0) === (x.updatedAt || 0) && JSON.stringify(y) === JSON.stringify(x) && (grandi.get(x.id) || []).every(n => nomi.has(n)))
+                        continue;
+                    for (const [n, c] of docs)
+                        await scrivi(r.doc(n), c);
+                    for (const n of grandi.get(x.id) || [])
+                        if (!nomi.has(n))
+                            await scrivi(r.doc(n), vuoto);
+                }
                 await scrivi(ref, JSON.parse(testo));
+                for (const k in base)
+                    for (const n of grandi.get(k) || [])
+                        await scrivi(r.doc(n), vuoto);
             }
             if (daRec) {
                 nuvola.migrati = daRec - 1;
@@ -369,7 +417,7 @@ const Artefatto = (() => {
             }
             nuvola.ultimo = Date.now();
             Drive.stato.ultimoSync = nuvola.ultimo;
-            segna('ok', nuvola.scartati ? nuvola.scartati + ' record troppo grandi restano solo su questo dispositivo.' : '');
+            segna('ok');
         }
         catch (e) {
             const c = String(e?.code || '');
@@ -377,6 +425,7 @@ const Artefatto = (() => {
         }
         finally {
             inCorso = false;
+            Drive.finePrima?.();
             if (ancora) {
                 ancora = false;
                 programma();
@@ -471,5 +520,5 @@ const Artefatto = (() => {
     }
     if (typeof Stato !== 'undefined' && claudeRuntime())
         setTimeout(() => { void sincronizza().then(caricaFontiDrive).then(() => Ponte.daPwa(false)).catch(() => 0); }, 1500);
-    return { prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, strumento, provaDrive, schedaDrive, paccoDi, nuvola, capienza: PACCHI * TETTO };
+    return { prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, strumento, provaDrive, schedaDrive, paccoDi, nuvola, capienza: CAPIENZA };
 })();

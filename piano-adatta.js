@@ -97,7 +97,7 @@ const AdattaPiano = (() => {
         }
         n.giorni.sort((a, b) => a.data < b.data ? -1 : 1);
         n.giorniTeoria = n.giorni.length;
-        PianiAI.salvaPiano(n);
+        PianiAI.salvaPiano(n, !!dl);
         avviso(dlo ? '🛌 Circuit breaker: ' + dlo.motivo + '. Per 48 h livello ' + dlo.livelloRidotto + ': solo ripasso FSRS leggero + Wakeful Rest; il resto ripianificato dal ' + gm + '.' : '↻ Piano ricalcolato da oggi' + (s.ritmo !== 1 ? ' · ritmo ×' + s.ritmo + ' (' + s.misurati + ' min misurati)' : '') + ' (' + n.statoFattibilita + ', 0 token).', 7000);
         if (typeof disegna === 'function')
             disegna();
