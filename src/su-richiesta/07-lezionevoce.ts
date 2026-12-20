@@ -18,7 +18,7 @@ const LezioneVoce = (() => {
   type Riga = { text: string; id: string; language?: string; voice?: string; gapBeforeMs?: number };
   type Tts = { speak(r: Riga[], o?: { rate?: number }): Promise<unknown>; pause?(): Promise<void>; resume?(): Promise<void>; setRate?(r: number): Promise<void>;
     onLine?(f: (e: { id?: string }) => void): () => void; onPosition?(f: (e: { ms: number; id?: string }) => void): () => void;
-    onSound?(f: (e: { drawn: boolean; on: boolean }) => void): () => void; soundButton?(el: Element | null): Promise<boolean> };
+    onSound?(f: (e: { drawn: boolean; on: boolean }) => void): () => void; soundButton?(el: Element | null): Promise<boolean>; mute?(): Promise<void> };
   /** Le citazioni «[p. N]» restano sullo schermo: a voce sarebbero rumore. */
   const via = (s: string) => s.replace(/\s*\[pp?\.\s*[^\]]*\]/gi, '').trim();
   const paragrafi = (t: string) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
@@ -154,7 +154,7 @@ const LezioneVoce = (() => {
       if (on && !fermo) void ciclo(giro); else disegna();
     }
     function spegni(): void {
-      giro++; stop(); tts?.soundButton?.(null).catch(() => false); mo.disconnect(); Schermo.tieni('lezione-voce', false);
+      giro++; stop(); void restituisci(tts); mo.disconnect(); Schermo.tieni('lezione-voce', false);
       for (const t of ['pointerdown', 'keydown']) document.removeEventListener(t, segna, true);
     }
     function accendi(si: boolean): void {
