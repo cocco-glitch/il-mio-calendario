@@ -101,7 +101,7 @@ const Ponte = (() => {
   // 17/12 (segnalazione dell'utente: piani e quiz fatti in Claude non arrivavano): prima valeva un solo istante, l'ultima scrittura della PWA
   // letta, e ciò che era nato in Claude PRIMA di una scrittura più nuova non partiva più. Ora la versione di ogni record nei dati della PWA.
   const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l', KP = 'imc-ponte-pulisci', KM = 'imc-ponte-mandati';
-  const TRASPORTO = /large|no reply|request failed|time|network|fetch/i;   // errori del connettore da ritentare più piccoli
+  const TRASPORTO = /large|risposto|no reply|request failed|time|network|fetch/i;   // errori del connettore da ritentare più piccoli
   let vers: Record<string, number> | null = null, cartella = '', giaC = -1e9;
   const versioni = (): Record<string, number> | null => { const x = vers || leggi(KV) as Record<string, number>; return Object.keys(x).length ? vers = x : null; };
   /** Artefatto: i record più nuovi della loro versione nei dati della PWA (o che la PWA non ha) e cambiati dopo l'ultimo invio riuscito, in
@@ -214,7 +214,7 @@ const Ponte = (() => {
   let ogni = 0, detto = false;
   function verso(tocco: boolean): void {
     void versoPwa().then(n => { ricorda(KE, {}); mostra(); if (tocco) avviso(n ? 'Mandati alla PWA: ' + n + ' elementi. Li unisce alla prossima sincronizzazione.' : 'Niente di nuovo da mandare alla PWA.', 8000); },
-      e => { const m = String((e as Error)?.message || e).slice(0, 200); ricorda(KE, { t: Date.now(), m }); mostra(); if (tocco || !detto) avviso(tocco ? m : 'Claude non riesce a mandare i dati alla PWA: ' + m, 8000); detto = true; });
+      e => { const m = String((e as Error)?.message || e).slice(0, 200); ricorda(KE, { t: Date.now(), m }); mostra(); if (tocco || !detto) avviso('Invio alla PWA non riuscito: ' + m, 8000); detto = true; });
     if (!ogni) { ogni = setInterval(() => verso(false), OGNI) as unknown as number; addEventListener('visibilitychange', () => { if (document.hidden) verso(false); }); }
   }
 

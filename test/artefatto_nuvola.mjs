@@ -217,6 +217,12 @@ await t('Drive: sola lettura (POST, upload, Calendar) e errori del connettore in
   vero(e && /non è collegato a Claude/.test(e.message) && m.chiamate.length === 1, e && e.message);
   const s2 = sandbox({ db: dbFinto().db, mcp: null }); e = null; try { await s2.A.drive('https://www.googleapis.com/drive/v3/files'); } catch (x) { e = x; }
   vero(e && /non è disponibile/.test(e.message), e && e.message);
+  // P-13.1 (SCOUT 13, 20/12): «no reply from shell» e «request failed» del connettore detti in italiano, senza il messaggio tecnico
+  for (const msg of ['no reply from shell', 'request failed']) {
+    const s3 = sandbox({ db: dbFinto().db, mcp: mcpFinto({ create_file: new Error(msg) }).mcp }); e = null;
+    try { await s3.A.strumento('create_file', { title: 'x' }); } catch (x) { e = x; }
+    vero(e && e.message === 'Claude non ha risposto: riprovo tra 10 minuti', msg + ' → ' + (e && e.message));
+  }
 });
 
 await t('🟡 2 del ponte: la prima lettura della copia di Claude dice i 4 numeri se porta qualcosa; le sync dopo restano mute', async () => {

@@ -344,7 +344,7 @@ await t('C10 invio fallito senza tocco: l\'esito resta scritto («non riuscito»
   // 17/12: orari nel passato: versoPwa() prende i record con updatedAt ≤ Date.now(); con «+1» nello stesso millisecondo non partiva niente (CI rossa)
   a.salva(rec('pk-ai-chim', Date.now() - 5, { type: 'pacchetto', titolo: 'Piano di chimica: legami' })); creaRifiuta = true;
   await a.P.daPwa(false); await pausa(); await a.P.daPwa(false); await pausa(); creaRifiuta = false;
-  const detti = a.conta.avvisi.filter(m => /^Claude non riesce a mandare i dati alla PWA: .*non concesso/.test(m));
+  const detti = a.conta.avvisi.filter(m => /^Invio alla PWA non riuscito: .*non concesso/.test(m));
   eq(detti.length, 1, 'detto una volta: ' + a.conta.avvisi.join(' | '));
   vero(/^Ultimo invio alla PWA non riuscito: .*non concesso/.test(a.P.esito()), a.P.esito());
   a.salva(rec('dom-chem2', Date.now() - 1, { type: 'domanda', testo: 'Which bond is ionic?' })); await a.P.daPwa(true); await pausa();
@@ -407,7 +407,7 @@ await t('C14 pulizia dall\'artefatto: sposta solo le serie unite (mai una arriva
 });
 
 await t('C15 (20/12, iPad con ~17 MB) errori di trasporto non definitivi («no reply from shell», «request failed», timeout): si dimezza e si riprova come per «too large»; la PWA riceve tutto (IT+EN)', async () => {
-  for (const m of ['Drive ha rifiutato la richiesta: no reply from shell', 'Drive ha rifiutato la richiesta: request failed', 'The operation timed out']) {
+  for (const m of ['Drive ha rifiutato la richiesta: no reply from shell', 'Drive ha rifiutato la richiesta: request failed', 'The operation timed out', 'Claude non ha risposto: riprovo tra 10 minuti']) {
     const { p, a } = await coppia(); limiteInput = 40000; msgGrande = m;
     try {
       for (let i = 0; i < 60; i++) a.salva(rec('t-' + i, dopo(3), { type: 'domanda', testo: (i % 2 ? 'Which ion enters the cell during depolarisation? ' : 'Quale ione entra nella cellula durante la depolarizzazione? ').repeat(20) + i }));

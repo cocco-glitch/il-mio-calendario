@@ -338,7 +338,8 @@ const Artefatto = (() => {
     const m = await prendiMcp();
     if (!m) throw errore('Il connettore Google Drive non è disponibile in questa pagina', { codice: 'assente' });
     try { return await m.callTool('Google Drive', nome, input); }
-    catch (e) { const c = String((e as { code?: string })?.code || ''); throw errore(SPIEGA[c] || 'Drive ha rifiutato la richiesta: ' + String((e as Error)?.message || c || e).slice(0, 160), { codice: c }); }
+    catch (e) { const c = String((e as { code?: string })?.code || ''), t = String((e as Error)?.message || c || e);   // P-13.1 (SCOUT 13): niente errore tecnico in inglese
+      throw errore(SPIEGA[c] || (/no reply|request failed/i.test(t) ? 'Claude non ha risposto: riprovo tra 10 minuti' : 'Drive ha rifiutato la richiesta: ' + t.slice(0, 160)), { codice: c }); }
   }
   /** Risposta del connettore → oggetto: `payload` se c'è, altrimenti il primo testo JSON. */
   function oggetto<T>(r: RispMcp): Partial<T> {
