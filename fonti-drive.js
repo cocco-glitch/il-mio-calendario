@@ -226,7 +226,8 @@ const FontiStudioDrive = (() => {
 })();
 
 const Ponte = (() => {
-    const FORMATO = 'imc-ponte-1', OGNI = 6e5, KS = 'imc-ponte', KL = 'imc-ponte-letto';
+    const FORMATO = 'imc-ponte-1', F2 = 'imc-ponte-2', OGNI = 6e5, KS = 'imc-ponte', KL = 'imc-ponte-letto';
+    const nomeS = (pos, i) => 'dati.' + pos + '.p' + (i + 1) + '.json';
     const nome = (i) => 'dati.p' + (i + 1) + '.json';
     const delPonte = (f) => /^dati\.p\d+\.json$/.test(f.name);
     const leggi = (k) => { try {
@@ -249,9 +250,11 @@ const Ponte = (() => {
     async function forse(ora = Date.now(), subito = false) {
         if (IN_ARTEFATTO || !Drive.collegato)
             return 'spento';
-        if (ora - giaC > 12e4 || subito) {
+        if (!Drive.lettura)
+            esitoC('per riceverli concedi la lettura di Drive (pulsante qui sotto).');
+        else if (ora - giaC > 12e4 || subito) {
             giaC = ora;
-            await daClaude().catch(e => guasto(false, e));
+            await daClaude().then(() => esitoC(''), e => { guasto(false, e); esitoC(String(e?.message || e).slice(0, 160)); });
         }
         const s = leggi(KS), resto = subito ? 0 : (Number(s.t) || 0) + OGNI - ora;
         if (resto > 0 || inCorso) {
@@ -267,13 +270,12 @@ const Ponte = (() => {
                 riga();
                 return 'uguale';
             }
-            const cart = await Drive.sottocartella('ponte'), esistenti = await Drive.elencaTutti(cart);
-            const parti = FontiStudioDrive.dividi(records), serie = firma.slice(0, 12) + '-' + ora.toString(36), quando = new Date(ora).toISOString();
-            for (const i of [...parti.keys()].slice(1).concat(0)) {
-                const corpo = { formato: FORMATO, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci, ...(i ? {} : { uniti }) };
-                const f = esistenti.find(x => x.name === nome(i));
-                await Drive.carica(nome(i), cart, JSON.stringify(corpo), 'application/json', f && f.id);
-            }
+            const cart = await Drive.sottocartella('ponte'), esistenti = await Drive.elencaTutti(cart), id = (n) => esistenti.find(x => x.name === n)?.id;
+            const parti = FontiStudioDrive.dividi(records), serie = firma.slice(0, 12) + '-' + ora.toString(36), quando = new Date(ora).toISOString(), f = id(nome(0));
+            const ora0 = f ? await Drive.scaricaTesto(f).then(t => JSON.parse(t), () => null) : null, pos = ora0 && ora0.formato === F2 && ora0.pos === 'a' ? 'b' : 'a';
+            for (const i of parti.keys())
+                await Drive.carica(nomeS(pos, i), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci }), 'application/json', id(nomeS(pos, i)));
+            await Drive.carica(nome(0), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, pos, salvatoIl: quando, parte: -1, parti: parti.length, da: 0, records: [], uniti }), 'application/json', f);
             ricorda(KS, { t: ora, firma, parti: parti.length });
             riga();
             return 'scritto';
@@ -286,8 +288,16 @@ const Ponte = (() => {
             inCorso = false;
         }
     }
-    async function parti(fs, p1, fmt = FORMATO, nm = nome) {
-        const prima = JSON.parse(await Drive.scaricaTesto(p1.id)), records = [];
+    function esitoC(m) {
+        ricorda('imc-ponte-cq', { m });
+        riga();
+        if (m && !detto) {
+            detto = true;
+            avviso('Dati da Claude non uniti: ' + m, 8000);
+        }
+    }
+    async function parti(fs, p1, fmt = FORMATO, nm = nome, letta) {
+        const prima = letta || JSON.parse(await Drive.scaricaTesto(p1.id)), records = [];
         if (prima.formato !== fmt || prima.parte !== 0 || !(prima.parti >= 1))
             throw Error('Il file della PWA su Drive non è leggibile.');
         for (let i = 0; i < prima.parti; i++) {
@@ -310,7 +320,13 @@ const Ponte = (() => {
             cartella = p1.parents?.[0] || cartella;
             if (!forza && l.id === p1.id && l.m === p1.modifiedTime && versioni())
                 return { stato: 'uguale', cambiati: 0, totale: 0, salvatoIl: String(l.quando || '') };
-            const x = await parti(fs, p1);
+            const i0 = JSON.parse(await Drive.scaricaTesto(p1.id));
+            const pos = i0.pos || 'a';
+            const x = i0.formato === F2 ? await (async () => {
+                const fs2 = await Drive.cerca('dati.' + pos + '.p'), d0 = fs2.find(f => f.name === nomeS(pos, 0));
+                const y = d0 && await parti(fs2, d0, F2, i => nomeS(pos, i));
+                return y && y.prima.serie === i0.serie && y.prima.parti === i0.parti ? { records: y.records, prima: i0 } : null;
+            })() : await parti(fs, p1, FORMATO, nome, i0);
             if (!x) {
                 if (giro < 1)
                     continue;
@@ -332,17 +348,18 @@ const Ponte = (() => {
     }
     const FC = 'imc-ponte-claude-1', KU = 'imc-ponte-uscito', DI_C = /^claude\.([\w-]+)\.p(\d+)\.json$/;
     const nomeC = (serie, i) => 'claude.' + serie + '.p' + (i + 1) + '.json';
-    const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l', KP = 'imc-ponte-pulisci';
+    const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l', KP = 'imc-ponte-pulisci', KM = 'imc-ponte-mandati';
+    const TRASPORTO = /large|risposto|no reply|request failed|time|network|fetch/i;
     let vers = null, cartella = '', giaC = -1e9;
     const versioni = () => { const x = vers || leggi(KV); return Object.keys(x).length ? vers = x : null; };
     async function versoPwa(ora = Date.now()) {
-        const v = versioni(), da = Number(leggi(KU).t) || 0, u = (r) => r.updatedAt || 0;
+        const v = versioni(), m = leggi(KM), u = (r) => r.updatedAt || 0;
         if (!cartella || !v)
             throw Error(NESSUNO);
-        const recs = Stato.esporta().filter(r => u(r) > da && u(r) <= ora && u(r) > (v[r.id] ?? -1));
+        const recs = Stato.esporta().filter(r => u(r) <= ora && u(r) > (v[r.id] ?? -1) && u(r) > (m[r.id] ?? -1));
         if (!recs.length)
             return 0;
-        let lim = Number(leggi(KB).b) || 1 << 20;
+        let lim = Number(leggi(KB).b) || 1 << 20, tentativi = 0;
         for (;;) {
             const parti = FontiStudioDrive.dividi(recs, lim), serie = ora.toString(36) + '-' + Math.random().toString(36).slice(2, 6), quando = new Date(ora).toISOString();
             let s = lim;
@@ -355,13 +372,19 @@ const Ponte = (() => {
                 break;
             }
             catch (e) {
-                if (!/too large/i.test(String(e?.message || e)) || lim < 8192)
+                if (!TRASPORTO.test(String(e?.message || e)) || lim < 8192 || ++tentativi >= 10)
                     throw e;
                 lim = Math.min(lim, s) >> 1;
             }
         }
+        for (const r of recs)
+            m[r.id] = u(r);
+        for (const id in m)
+            if ((v[id] ?? -1) >= m[id])
+                delete m[id];
         ricorda(KB, { b: lim });
         ricorda(KU, { t: ora });
+        ricorda(KM, m);
         return recs.length;
     }
     let unendo = null;
@@ -374,12 +397,18 @@ const Ponte = (() => {
         }
         const prima = (leggi(KC).s || []), uniti = prima.filter(k => serie.has(k)), nuove = [], tutti = new Map();
         let da = '', a = '';
+        const saltate = [];
         for (const k of [...serie.keys()].sort()) {
             const gruppo = serie.get(k), p1 = gruppo.find(f => f.name === nomeC(k, 0));
             if (!p1 || uniti.includes(k))
                 continue;
-            const x = await parti(gruppo, p1, FC, i => nomeC(k, i)).catch(() => null);
-            if (!x || x.prima.serie !== k || !x.records.length)
+            let motivo = 'una parte manca';
+            const x = await parti(gruppo, p1, FC, i => nomeC(k, i)).catch(e => { motivo = String(e?.message || e).slice(0, 80); return null; });
+            if (!x || x.prima.serie !== k) {
+                saltate.push(k + ': ' + motivo);
+                continue;
+            }
+            if (!x.records.length)
                 continue;
             for (const r of x.records) {
                 const m = r && tutti.get(r.id);
@@ -400,6 +429,8 @@ const Ponte = (() => {
         }
         if (nuove.length || uniti.length !== prima.length)
             ricorda(KC, { s: uniti.concat(nuove).slice(-500) });
+        if (saltate.length)
+            throw Error((nuove.length + saltate.length) + ' invii trovati, ' + nuove.length + ' uniti, ' + saltate.length + ' illeggibili (' + saltate[0] + ').');
         return n;
     }
     let pulendo = null, sposta = true;
@@ -471,7 +502,7 @@ const Ponte = (() => {
     function verso(tocco) {
         void versoPwa().then(n => { ricorda(KE, {}); mostra(); if (tocco)
             avviso(n ? 'Mandati alla PWA: ' + n + ' elementi. Li unisce alla prossima sincronizzazione.' : 'Niente di nuovo da mandare alla PWA.', 8000); }, e => { const m = String(e?.message || e).slice(0, 200); ricorda(KE, { t: Date.now(), m }); mostra(); if (tocco || !detto)
-            avviso(tocco ? m : 'Claude non riesce a mandare i dati alla PWA: ' + m, 8000); detto = true; });
+            avviso('Invio alla PWA non riuscito: ' + m, 8000); detto = true; });
         if (!ogni) {
             ogni = setInterval(() => verso(false), OGNI);
             addEventListener('visibilitychange', () => { if (document.hidden)

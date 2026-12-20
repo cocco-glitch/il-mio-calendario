@@ -141,6 +141,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-20', 'In Claude «Esporta backup» funziona, senza «anteprima di prova». Piani ed eliminazioni fatti in Claude arrivano nella PWA anche dopo errori di rete; se no, lo dice Altro › Dati e backup.', ['copie', 'pianoaltro']],
         ['2026-12-20', 'Lezione ad alta voce: se sbagli, Wind legge anche la rispiegazione (Pausa e velocità come sempre), poi riprende la spiegazione da dove era. Domande e varianti non si leggono.', ['ascolta', 'lezione']],
         ['2026-12-20', 'Libri a due colonne: la didascalia della figura, nel quiz e nella lezione, non prende più il testo della colonna accanto («Figura 4.12cioè…»).', ['quizfoto', 'lezione']],
         ['2026-12-20', 'I piani non spariscono più e quelli eliminati non ritornano tra iPad e altri dispositivi, anche dopo un aggiornamento dell\'app. «Sincronizzato» dice anche il giorno se l\'ultima volta non è oggi.', ['pianoaltro']],
@@ -152,7 +153,6 @@ const Aiuti = (() => {
         ['2026-12-20', 'Lezione: la figura aperta ha «Chiudi» in alto a sinistra e, con l’ascolto acceso, il tasto audio di Claude sta nella barra «Wind legge ad alta voce» invece che sopra i tasti in basso.', ['lezione']],
         ['2026-12-20', 'Libro appena aggiunto: «Dall’indice del libro» legge da solo l’indice dai segnalibri del PDF, senza chiederti a che pagina inizia. Una pagina che lascia fuori i capitoli prima chiede conferma.', ['bibestrai']],
         ['2026-12-20', 'Biblioteca › Indice e lettore: l’ultimo argomento mostra le pagine fino a fine libro («pp. 7–8», non più «p. 7»), come quiz e piani; senza corrispondenza delle pagine dice «da p. 7».', ['bibargomenti']],
-        ['2026-12-20', 'Spostata la data dell’esame in «Ore e livello»? La settimana finale si ricalcola dalla data nuova: da 9 a 30 giorni passa da 3 a 7. Se la data non cambia resta quella scelta.', ['paigradini']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {

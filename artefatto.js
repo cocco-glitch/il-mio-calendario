@@ -445,8 +445,8 @@ const Artefatto = (() => {
             return await m.callTool('Google Drive', nome, input);
         }
         catch (e) {
-            const c = String(e?.code || '');
-            throw errore(SPIEGA[c] || 'Drive ha rifiutato la richiesta: ' + String(e?.message || c || e).slice(0, 160), { codice: c });
+            const c = String(e?.code || ''), t = String(e?.message || c || e);
+            throw errore(SPIEGA[c] || (/no reply|request failed/i.test(t) ? 'Claude non ha risposto: riprovo tra 10 minuti' : 'Drive ha rifiutato la richiesta: ' + t.slice(0, 160)), { codice: c });
         }
     }
     function oggetto(r) {
