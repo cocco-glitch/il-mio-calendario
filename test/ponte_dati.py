@@ -146,9 +146,12 @@ with sync_playwright() as p:
         # 19/12 (rosso 2 volte su 8): cliccato durante l'entrata del dialogo (entra-dialogo, molla) il tasto riceveva pointerdown e
         # mousedown ma non mouseup né click, e il dialogo restava aperto. Si clicca a dialogo fermo.
         pwa.wait_for_function("() => { const d = document.querySelector('dialog.dialogo-sfondo[open]'); return !!d && !d.getAnimations({ subtree: true }).length; }")
+        # 20/12: dal «un avviso alla volta» (84533d0) un altro avviso può sostituire «Importato: …» nel DOM prima del controllo
+        # (rosso 2 volte su 9): si contano le chiamate ad avviso(), come in H
+        pwa.evaluate("() => { window.__imp = []; if (!window.__avI) { window.__avI = window.avviso; window.avviso = (m, ...r) => { (window.__imp || []).push(String(m)); return window.__avI(m, ...r); }; } }")
         pwa.locator('dialog[open] button', has_text='Unisci').click()
-        pwa.wait_for_function("(a) => (" + AVVISI + ")().includes(a)", arg=atteso, timeout=10000)
-        return pwa.evaluate(AVVISI)
+        pwa.wait_for_function("(a) => window.__imp.some(m => m.includes(a))", arg=atteso, timeout=10000)
+        return ' | '.join(pwa.evaluate("() => window.__imp"))
     a1 = importa('Importato: 2 nuovi · 0 aggiornati · 0 già presenti')
     a2 = importa('Importato: 0 nuovi · 0 aggiornati · 2 già presenti')
     pwa.evaluate("Stato.salva({ ...Stato.rec.get('bk-2'), titolo: 'cambiato qui' }); 0")

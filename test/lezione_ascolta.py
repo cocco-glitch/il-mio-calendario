@@ -5,7 +5,8 @@ Biologia in italiano con la voce del sistema (speechSynthesis finta); economia i
 - A: nella barra della lezione c'è 🔊, spento; da spento non si dice nulla.
 - B: acceso → «Concetto 1 di 2: …», poi i paragrafi senza le citazioni «[p. N]», il paragrafo detto evidenziato (.ora) e solo
      lui a schermo; schermo tenuto acceso (Wake Lock); poi solo «Ora le domande sullo schermo.» (L2, 20/12: domande mai lette).
-- C: risposte toccate (giusta, sbagliata con rispiegazione): la voce tace; niente «Sentila»; esito nel record della lezione.
+- C: risposte toccate (giusta, sbagliata): esiti e domande non si leggono; la rispiegazione arrivata sì, da sola (20/12, richiesta
+    dell'utente; test completo in test/lezione_rispiega_voce.py); niente «Sentila»; esito nel record della lezione.
 - F: «Avanti» → il concetto dopo si legge da sé; all'ultimo la lezione resta aperta.
 - G: «Paragrafo prima» rilegge; ⏸ ferma la voce, ▶ riprende dal paragrafo; il ritmo cambia la velocità e resta sul dispositivo.
 - H: spegnere ferma la voce e lascia lo schermo; la preferenza è quella di quiz e flashcard (imc-ascolta).
@@ -117,13 +118,14 @@ with sync_playwright() as pw:
     ok(pg.locator('.lz-voce [data-az="voce"]').count() == 0 and pg.evaluate("(() => { const r = document.querySelector('.lz-voce').getBoundingClientRect(); return r.right <= 360; })()"),
        'B: la barra d\'ascolto resta nei 360 px; la voce si sceglie tenendo premuto 🔊 (L2: tolta dalla barra)')
 
-    # C. risposte toccate: nessuna voce (esito, rispiegazione e «perché» si leggono a schermo); nessun «Sentila»
+    # C. risposte toccate: esito e «perché» solo a schermo; la rispiegazione si legge (20/12); nessun «Sentila»
     pg.evaluate("() => { __detto.length = 0; }")
     pg.locator('.lz-dom .lz-q').nth(0).locator('.qz-opz-b', has_text='Dalla diversa concentrazione').click()
     pg.locator('.lz-dom .lz-q').nth(1).locator('.qz-opz-b', has_text='Il sodio').click()
     aspetta(pg, "() => !!Lezione.tutte()[0].schermate[0].domande[1].ripara", 8000)
     ok(pg.evaluate("Lezione.tutte()[0].schermate[0].domande[0].esiti") == [1], 'C: esito nel record della lezione')
-    ok(not detto(pg), 'C: giusta, sbagliata e rispiegazione arrivata: la voce tace (%s)' % detto(pg))
+    aspetta(pg, "() => __detto.some(x => x.t === 'Rispiegazione del punto con un esempio.')", 8000)
+    ok(detto(pg) == ['Rispiegazione del punto con un esempio.'], 'C: giusta e sbagliata non si leggono; la rispiegazione arrivata sì, da sola, senza «[p. N]» (%s)' % detto(pg))
     ok(pg.locator('.lz-sentila').count() == 0 and not [c for c in pg.evaluate("window.__chiamate") if 'Valuta la risposta' in c], 'C: niente «Sentila», nessuna chiamata a Claude per il «perché»')
 
     # F. «Avanti»: il concetto dopo si legge da sé
