@@ -76,7 +76,7 @@ with sync_playwright() as pw:
     ok(pg.evaluate("() => __s.letture.length") == 0, 'A suono spento all\'avvio: nessuna lettura prima di onSound (%s)' % pg.evaluate("() => __s.letture.length"))
     pg.evaluate("() => __accendi()")
     aspetta(pg, "() => __s.letture.length === 1")
-    ok(True, 'A acceso il suono dal tasto dell\'host, parte la lettura')
+    ok(pg.evaluate("() => __s.letture.length === 1 && __s.letture[0].r[0].id === 't'"), 'A acceso il suono dal tasto dell\'host, parte la lettura dal titolo')
 
     # B. una lettura per concetto
     r = pg.evaluate("() => __s.letture[0].r")
