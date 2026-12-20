@@ -146,6 +146,24 @@ const Locale = (() => {
     });
     return s.replace(/[ \t]{2,}/g, ' ').trim();
   }
+  // ---------- E. lezione: prerequisiti «non dal libro» (L3b, 20/12, decisione dell'utente) ----------
+  /** Frase del prompt della spiegazione: simboli nominati a parole e prerequisito spiegato in 1-2 frasi con l'etichetta. */
+  const PREREQ = 'Ogni simbolo o sigla, alla prima comparsa, nominalo a parole e di\' cosa indica (es. Δ, «delta»: la variazione). '
+    + 'Un termine che le pagine usano senza definirlo: se la definizione è nelle pagine, usa quella con la sua pagina; altrimenti (unica eccezione alla regola delle pagine) '
+    + 'apri con un solo paragrafo «Ti serve sapere (non dal libro): …» che lo spiega in 1-2 frasi, senza pagina.';
+  /** Prima ripara, poi giudica (0 token): i paragrafi «Ti serve sapere» diventano UNO in apertura, con l'etichetta, al più 2 frasi; uno che cita
+   *  le pagine viene dal libro e torna un paragrafo normale. Il giudice di fedeltà conta a parte i paragrafi con l'etichetta. */
+  function nonDalLibro(testo: string): string {
+    const TSS = /^\s*\**\s*ti serve sapere\s*(?:\(non dal libro\))?\s*\**\s*:\s*\**\s*/i, M = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+    const par = String(testo || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), frasi: string[] = [], resto: string[] = [];
+    for (const x of par) {
+      if (!TSS.test(x)) { resto.push(x); continue; }
+      const corpo = x.replace(TSS, '').trim();
+      if (/\[pp?\.\s*[0-9ivxlcdm]/i.test(corpo)) resto.push(M(corpo)); else frasi.push(...corpo.split(/(?<=[.!?])\s+(?=\S)/));
+    }
+    if (!frasi.length) return par.some(x => TSS.test(x)) ? resto.join('\n\n') : String(testo || '');
+    return ['Ti serve sapere (non dal libro): ' + frasi.slice(0, 2).map((f, i) => i ? M(f) : f).join(' '), ...resto].join('\n\n');
+  }
   /** U-212 (08/12): tratto della fonte che la citazione copia, letto parola per parola. Tollera solo i simboli che il PDF ha perso
    *  (formule, pedici: «is f = 1/T or» contro «is  or») e la punteggiatura; restituisce il testo vero della fonte, senza le aggiunte. */
   function trattoFonte(c: string, fonte: string): string | null {
@@ -411,6 +429,6 @@ const Locale = (() => {
     return { punteggio: punti.length ? coperti.length / punti.length : 0, coperti, mancanti };
   }
 
-  return { radice, espandi, pulisciPagine, frasiChiave, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, parlabile, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
+  return { radice, espandi, pulisciPagine, frasiChiave, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, parlabile, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
     formula, damerau, diagnosticaPerArchetipo, rubrica};
 })();

@@ -2362,6 +2362,25 @@ await t('L3a: simboli a parole per la voce (Locale.parlabile), IT ed EN, regola 
   eq(P('Ca²⁺ and SO₄²⁻ ions', 'en'), 'Ca 2 plus and SO₄ 2 minus ions', 'biologia/chimica EN: cariche, non «squared»');
   eq(P('p < 0,05 e x == 3', 'it'), 'p minore di 0,05 e x uguale a 3', 'minore di; «==» detto una volta');
 });
+await t('L3b: prerequisito spiegato in 1-2 frasi «Ti serve sapere (non dal libro):», riparato a 0 token; frase nel prompt della lezione', async () => {
+  const ts = crB3(import.meta.url)('typescript'), sb = { console }; vm.createContext(sb);
+  vm.runInContext(ts.transpileModule(fs.readFileSync(path.join(SRC, '07-locale.ts'), 'utf8'), { compilerOptions: { target: 7 } }).outputText + '\n;this.Locale = Locale;', sb);
+  const N = sb.Locale.nonDalLibro, E = 'Ti serve sapere (non dal libro): ';
+  vero(typeof N === 'function' && /Ti serve sapere \(non dal libro\)/.test(sb.Locale.PREREQ || ''), 'Locale.nonDalLibro e la frase del prompt (Locale.PREREQ)');
+  // biologia: etichetta mancante aggiunta, 3 frasi → 2, spostato in apertura
+  const bio = 'La cellula usa l\'ATP per lavorare [p. 4].\n\nTi serve sapere: il mitocondrio è l\'organello che produce ATP. Ha una doppia membrana. Contiene DNA proprio.';
+  eq(N(bio), E + 'il mitocondrio è l\'organello che produce ATP. Ha una doppia membrana.\n\nLa cellula usa l\'ATP per lavorare [p. 4].', 'biologia: etichetta, 2 frasi, in apertura');
+  // fisica: due paragrafi di prerequisiti uniti fino a 2 frasi; la spiegazione dal libro resta identica
+  const fis = 'Ti serve sapere (non dal libro): la forza si misura in newton.\n\nLa seconda legge lega forza e accelerazione [p. 12].\n\nTi serve sapere: l\'accelerazione è la variazione della velocità nel tempo. Si misura in m/s².';
+  eq(N(fis), E + 'la forza si misura in newton. L\'accelerazione è la variazione della velocità nel tempo.\n\nLa seconda legge lega forza e accelerazione [p. 12].', 'fisica: due prerequisiti uniti, al più 2 frasi');
+  // con una citazione non è «non dal libro»: etichetta tolta, paragrafo normale
+  eq(N('Ti serve sapere (non dal libro): la media è la somma divisa per n [p. 3].'), 'La media è la somma divisa per n [p. 3].', 'statistica: citato dalle pagine → paragrafo normale');
+  // senza prerequisiti il testo non cambia (anche in inglese tra parentesi)
+  const pulito = 'Il pH misura l\'acidità (acidity) [p. 2].\n\nScende quando aumentano gli ioni H+ [p. 2].';
+  eq(N(pulito), pulito, 'chimica: nessun prerequisito, testo identico');
+  const lz = fs.readFileSync(path.join(SRC, 'su-richiesta', '07-lezione.ts'), 'utf8');
+  vero(/Locale\.PREREQ/.test(lz) && /Locale\.nonDalLibro\(/.test(lz), 'lezione: frase nel prompt e riparazione prima di salvare la spiegazione');
+});
 await t('U-135/U-137: chunk registrati in chunks.json, un modulo in un posto solo, mappa in docs/MANUTENZIONE.md uguale a quella generata', async () => {
   const { leggi: leggiMappa, INIZIO, FINE } = await import('./scripts/mappa-chunk.mjs');
   const { ch, moduli, doc, atteso } = leggiMappa(), js = moduli.map(f => f.replace(/\.ts$/, '.js'));

@@ -156,10 +156,10 @@ const Lezione = (() => {
     if (!out.length) throw Error('Claude non ha diviso le pagine in concetti');
     return out;
   }
-  const prompt = (sc: SchermataLezione, t: PagLz[], liv: LivelloLezione, fig = '') => 'Sei Wind, il tutor dell\'app. Spiega il concetto «' + sc.concetto + '» ' + ISTR[liv] + '.\n'
+  const prompt = (sc: SchermataLezione, t: PagLz[], liv: LivelloLezione, fig = '', gia: string[] = []) => 'Sei Wind, il tutor dell\'app. Spiega il concetto «' + sc.concetto + '» ' + ISTR[liv] + '.\n'
     + 'Usa SOLO le pagine qui sotto: niente che non ci sia scritto. Ogni paragrafo finisce con la pagina da cui viene, nella forma [p. N] (più pagine: [pp. N-M]). '
     + 'Se le pagine non bastano, dillo. Scrivi in italiano anche se le pagine sono in un\'altra lingua, con i termini tecnici anche in originale tra parentesi. '
-    + 'Paragrafi separati da una riga vuota, senza titoli né elenchi.' + memoria(sc.concetto) + fig + '\n\n' + pagineTesto(pagDi(sc, t), 6000) + bordi(pagDi(sc, t), t);
+    + 'Paragrafi separati da una riga vuota, senza titoli né elenchi. ' + Locale.PREREQ + (gia.length ? ' Già spiegati nelle schermate prima: ' + gia.join('; ') + '.' : '') + memoria(sc.concetto) + fig + '\n\n' + pagineTesto(pagDi(sc, t), 6000) + bordi(pagDi(sc, t), t);
   /** 18 (banco L6: 2 dei 3 paragrafi infedeli dicevano «il testo si interrompe» col seguito nella pagina dopo): l'ultima pagina della
    *  schermata finisce senza punteggiatura finale → l'inizio della pagina dopo della lezione fino alla prima frase chiusa (al più 800
    *  battute); la prima comincia con la minuscola → la fine della pagina prima (600). Regola sulla struttura di un libro qualsiasi. */
@@ -233,8 +233,8 @@ const Lezione = (() => {
     if (!t.length) return Promise.reject(Error(SENZA));
     let p = inCorso.get(k);
     if (!p) {
-      p = messaggio(lz, sc, t, f => prompt(sc, t, liv, f)).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x)))
-        .then(r => { if (!r.testo) throw Error('risposta vuota'); metti(sc, liv, r.testo, r.modello); void salva(lz); })
+      p = messaggio(lz, sc, t, f => prompt(sc, t, liv, f, lz.schermate.slice(0, lz.schermate.indexOf(sc)).map(x => x.concetto))).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x)))
+        .then(r => { if (!r.testo) throw Error('risposta vuota'); metti(sc, liv, Locale.nonDalLibro(r.testo), r.modello); void salva(lz); })
         .finally(() => inCorso.delete(k));
       inCorso.set(k, p);
     }
