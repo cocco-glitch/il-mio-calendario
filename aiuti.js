@@ -25,7 +25,8 @@ const Aiuti = (() => {
         { id: 'mappelista', dove: ['appunti'], sel: '.mp-tessera.ha-lungo', testo: 'Le tue mappe concettuali stanno qui, prima degli appunti. Tieni premuta una mappa per riportarla in un appunto o eliminarla.' },
         { id: 'mappasposta', dove: [], sel: '.appunto-anteprima .mp-blocco.ha-lungo', testo: 'Tocca la mappa per aprirla. Tieni premuto e scegli Sposta: si richiude nel primo rettangolo e vibra; trascinala su o giù, il testo le fa posto.' },
         { id: 'mappamano', dove: [], sel: '.mano-mappa.ha-lungo', testo: 'La mappa ha la sua fascia, senza scrittura. Tieni premuto e scegli Sposta: si richiude e vibra; lasciala fra due righe e la scrittura sotto scende o risale intera. Si collega dal ⋯ › Inserisci.' },
-        { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con una voce sola, la migliore del dispositivo. Nella lezione legge titolo e spiegazione: tocca o trascina la barra (o ‹ ›) per cambiare paragrafo; Pausa riprende dalla stessa frase. In Claude, acceso il suono, rilegge la domanda o la carta. Tieni premuto per voce o velocità.' },
+        { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con una voce sola, la migliore del dispositivo. Nella lezione legge titolo, spiegazione e, dopo un errore, la rispiegazione di Wind (non le domande):'
+                + ' tocca o trascina la barra (o ‹ ›) per cambiare paragrafo; Pausa riprende dalla stessa frase. In Claude, acceso il suono, rilegge la domanda o la carta. Tieni premuto per voce o velocità.' },
         { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per cambiare vista: recenti, preferiti, Drive, cartelle e cestino sono qui.' },
         { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
         { id: 'manobarra', dove: [], sel: '.mano-barra > .tendina-btn', testo: 'Barra su una riga: ritocca penna, evidenziatore o gomma per tipo e spessore, il cerchio per i colori. ⋯: Foglio, Inserisci e Dito. ▴ lascia solo lo strumento attivo con annulla e ripeti.' },
@@ -140,6 +141,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-20', 'Lezione ad alta voce: se sbagli, Wind legge anche la rispiegazione (Pausa e velocità come sempre), poi riprende la spiegazione da dove era. Domande e varianti non si leggono.', ['ascolta', 'lezione']],
         ['2026-12-20', 'Libri a due colonne: la didascalia della figura, nel quiz e nella lezione, non prende più il testo della colonna accanto («Figura 4.12cioè…»).', ['quizfoto', 'lezione']],
         ['2026-12-20', 'I piani non spariscono più e quelli eliminati non ritornano tra iPad e altri dispositivi, anche dopo un aggiornamento dell\'app. «Sincronizzato» dice anche il giorno se l\'ultima volta non è oggi.', ['pianoaltro']],
         ['2026-12-20', 'Quiz e flashcard in Claude: se il suono del telefono o del tablet era spento, accendendolo dal tasto audio Wind rilegge la domanda o la carta sullo schermo.', ['ascolta']],
@@ -151,7 +153,6 @@ const Aiuti = (() => {
         ['2026-12-20', 'Libro appena aggiunto: «Dall’indice del libro» legge da solo l’indice dai segnalibri del PDF, senza chiederti a che pagina inizia. Una pagina che lascia fuori i capitoli prima chiede conferma.', ['bibestrai']],
         ['2026-12-20', 'Biblioteca › Indice e lettore: l’ultimo argomento mostra le pagine fino a fine libro («pp. 7–8», non più «p. 7»), come quiz e piani; senza corrispondenza delle pagine dice «da p. 7».', ['bibargomenti']],
         ['2026-12-20', 'Spostata la data dell’esame in «Ore e livello»? La settimana finale si ricalcola dalla data nuova: da 9 a 30 giorni passa da 3 a 7. Se la data non cambia resta quella scelta.', ['paigradini']],
-        ['2026-12-20', 'Nel quiz, nel libro e nella lezione, in fondo alla pagina c’è spazio per Wind: non copre più «Avanti» e «Salta».', ['mascotte']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {

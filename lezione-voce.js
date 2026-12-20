@@ -2,20 +2,26 @@
 const LezioneVoce = (() => {
     const via = (s) => s.replace(/\s*\[pp?\.\s*[^\]]*\]/gi, '').trim();
     const paragrafi = (t) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
-    const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
-    function aggancia(v, lz, _vai) {
+    function aggancia(v, lz) {
         const corpo = v.corpo, chiave = lz.fileId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1];
         let on = false, fermo = false, parla = false, vivo = false, giro = 0, pos = -1, liv = '', tocco = Date.now();
         let tts = null, preso = null, disegnato = false, suono = true, sentito = false;
         let righe = [], cur = -1, salto = null, pre = '', lingua = 'it';
         const fatto = new Set(), attese = [], via0 = [];
         const sveglia = () => attese.splice(0).forEach(f => f());
-        const mo = new MutationObserver(() => { if (lz.pos !== pos || lz.livello !== liv) {
-            cur = -1;
-            riavvia();
-        }
-        else
-            sveglia(); });
+        const lette = new WeakSet(), nuova = () => lz.schermate[lz.pos]?.domande.find(d => d.ripara && !lette.has(d));
+        let dove = () => [], attesa;
+        const mo = new MutationObserver(() => {
+            const d = lz.pos !== pos || lz.livello !== liv || on && !fermo && nuova();
+            if (d && d !== attesa) {
+                if (d !== true)
+                    attesa = d;
+                cur = -1;
+                riavvia();
+            }
+            else
+                sveglia();
+        });
         const segna = () => { tocco = Date.now(); };
         const stop = () => { if (typeof VoceStudio !== 'undefined')
             VoceStudio.ferma(); };
@@ -48,7 +54,7 @@ const LezioneVoce = (() => {
         const ava = h('button.chip.piccolo', { type: 'button', 'data-az': 'avanti', 'aria-label': 'Paragrafo dopo', onclick: () => salta(1) }, icona('dx', 18));
         const rit = h('button.chip.piccolo', { type: 'button', 'data-az': 'ritmo', 'aria-label': 'Velocità della voce', onclick: () => Ascolta.metti() }, Ascolta.nomeRitmo());
         const suRitmo = () => { rit.textContent = Ascolta.nomeRitmo(); if (tts?.setRate && vivo)
-            void tts.setRate(ritmo()).catch(() => undefined);
+            void tts.setRate(Ascolta.ritmo()).catch(() => undefined);
         else if (parla)
             riavvia(); };
         document.addEventListener('imc:ritmo', suRitmo);
@@ -94,7 +100,7 @@ const LezioneVoce = (() => {
             }
         }
         function evidenzia(el) {
-            corpo.querySelectorAll('.lz-testo p.ora').forEach(p => p.classList.remove('ora'));
+            corpo.querySelectorAll('.lz p.ora').forEach(p => p.classList.remove('ora'));
             if (el) {
                 el.classList.add('ora');
                 el.scrollIntoView?.({ block: 'nearest' });
@@ -108,7 +114,7 @@ const LezioneVoce = (() => {
                 for (let k = cur; k < j; k++)
                     fatto.add(pre + righe[k].id);
             cur = j;
-            evidenzia(id[0] === 'p' ? corpo.querySelectorAll('.lz-testo p')[+id.slice(1)] : null);
+            evidenzia(id[0] === 'p' ? dove()[+id.slice(1)] : null);
             disegna();
         }
         const prendi = () => preso ?? (preso = caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.claude()).then(async (x) => {
@@ -119,7 +125,7 @@ const LezioneVoce = (() => {
             }
             tts = t;
             via0.push(t.onLine?.(e => linea(e.id)) || (() => undefined), t.onPosition?.(e => { const r = righe[cur]; if (r && e.id === r.id)
-                disegna(Math.min(0.95, e.ms * ritmo() / (r.text.length * 62))); }) || (() => undefined), t.onSound?.(e => { sentito = true; disegnato = e.drawn; const era = suono; suono = !e.drawn || e.on; if (suono && !era && on && !fermo && !vivo)
+                disegna(Math.min(0.95, e.ms * Ascolta.ritmo() / (r.text.length * 62))); }) || (() => undefined), t.onSound?.(e => { sentito = true; disegnato = e.drawn; const era = suono; suono = !e.drawn || e.on; if (suono && !era && on && !fermo && !vivo)
                 riavvia(); }) || (() => undefined));
             if (on && await t.soundButton?.(slot).catch(() => false) && !sentito) {
                 disegnato = true;
@@ -136,7 +142,7 @@ const LezioneVoce = (() => {
                 vivo = parla = true;
                 const voice = localStorage.getItem('imc-voce-claude') || undefined;
                 try {
-                    await tts.speak(rr.map((r, j) => ({ ...r, text: Locale.parlabile(r.text, lingua), language: lingua, voice, gapBeforeMs: j ? 600 : undefined })), { rate: ritmo() });
+                    await tts.speak(rr.map((r, j) => ({ ...r, text: Locale.parlabile(r.text, lingua), language: lingua, voice, gapBeforeMs: j ? 600 : undefined })), { rate: Ascolta.ritmo() });
                 }
                 catch (e) {
                     if (e?.code === 'not_granted') {
@@ -182,19 +188,28 @@ const LezioneVoce = (() => {
             await prendi();
             if (g !== giro)
                 return;
-            lingua = VoceStudio.lingua(lz.schermate.map(s => s.concetto + ' ' + s.testo).join(' '));
-            const en = lingua === 'en';
-            pre = i + L + ':';
-            righe = [{ id: 't', text: (en ? 'Concept ' + (i + 1) + ' of ' : 'Concetto ' + (i + 1) + ' di ') + N + ': ' + sc.concetto + '.' },
-                ...paragrafi(sc.testo).map((p, k) => ({ id: 'p' + k, text: via(p) })).filter(r => r.text),
-                { id: 'q', text: en ? 'Now the questions on the screen.' : 'Ora le domande sullo schermo.' }];
-            const da = salto ?? righe.findIndex(r => !fatto.has(pre + r.id));
-            salto = null;
-            if (da < 0) {
-                disegna();
-                return;
+            for (;;) {
+                const d = attesa = nuova(), t = d ? d.ripara : sc.testo;
+                lingua = d ? 'it' : VoceStudio.lingua(lz.schermate.map(s => s.concetto + ' ' + s.testo).join(' '));
+                const en = lingua === 'en';
+                pre = d ? d.q : i + L + ':';
+                dove = () => d ? corpo.querySelectorAll('.lz-q')[sc.domande.indexOf(d)]?.querySelectorAll('.lz-ripara>.qz-etich~p') || [] : corpo.querySelectorAll('.lz-testo p');
+                righe = paragrafi(t).map((p, k) => ({ id: 'p' + k, text: via(p) })).filter(r => r.text);
+                if (!d)
+                    righe = [{ id: 't', text: (en ? 'Concept ' + (i + 1) + ' of ' : 'Concetto ' + (i + 1) + ' di ') + N + ': ' + sc.concetto + '.' }, ...righe,
+                        { id: 'q', text: en ? 'Now the questions on the screen.' : 'Ora le domande sullo schermo.' }];
+                const da = salto ?? righe.findIndex(r => !fatto.has(pre + r.id));
+                salto = null;
+                if (da >= 0 && !await leggi(da, g))
+                    return;
+                if (d)
+                    lette.add(d);
+                else if (!nuova()) {
+                    if (da < 0)
+                        disegna();
+                    return;
+                }
             }
-            await leggi(da, g);
         }
         function riavvia() {
             giro++;
@@ -224,6 +239,7 @@ const LezioneVoce = (() => {
             const el = corpo.querySelector('.lz');
             el?.classList.toggle('ascolto', si);
             if (si) {
+                lz.schermate.forEach(s => s.domande.forEach(d => d.ripara && lette.add(d)));
                 Schermo.tieni('lezione-voce', true);
                 el?.prepend(barra);
                 mo.observe(corpo, { childList: true, subtree: true });

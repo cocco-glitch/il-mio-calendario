@@ -545,7 +545,7 @@ const Lezione = (() => {
             });
         };
         disegna();
-        LezioneVoce.aggancia(v, lz, vai);
+        LezioneVoce.aggancia(v, lz);
     }
     async function apri(libroId, pag, o = {}) {
         const lib = Stato.prendi(libroId);
