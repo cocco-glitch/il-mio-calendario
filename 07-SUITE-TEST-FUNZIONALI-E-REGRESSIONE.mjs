@@ -2337,6 +2337,31 @@ await t('L4-a: una sola regola «la giusta è la più lunga» in Locale (4 copie
   const lz = leggiS('su-richiesta/07-lezione.ts');
   vero(/Locale\.lungheDaRiparare\(/.test(lz) && /\(d\.nonConta \? \[\] : d\.esiti/.test(lz), 'lezione: ripara, poi la domanda non riparata non va in Cattura.salva');
 });
+await t('L3a: simboli a parole per la voce (Locale.parlabile), IT ed EN, regola di notazione valida per ogni materia', async () => {
+  const ts = crB3(import.meta.url)('typescript');
+  const sb = { console }; vm.createContext(sb);
+  vm.runInContext(ts.transpileModule(fs.readFileSync(path.join(SRC, '07-locale.ts'), 'utf8'), { compilerOptions: { target: 7 } }).outputText + '\n;this.Locale = Locale;', sb);
+  const P = sb.Locale.parlabile;
+  vero(typeof P === 'function', 'Locale.parlabile esiste');
+  // fisica (IT): lettere greche, frazione tra operandi, potenze, uguale
+  eq(P('v = Δx/Δt', 'it'), 'v uguale a delta x fratto delta t', 'fisica IT: velocità media');
+  eq(P('E = mc²', 'it'), 'E uguale a mc al quadrato', 'fisica IT: quadrato');
+  eq(P('ω = 2π/T', 'it'), 'omega uguale a 2 pi greco fratto T', 'fisica IT: greche minuscole e frazione');
+  // chimica (EN): pedici restano, simboli di relazione
+  eq(P('ΔG ≤ 0 at equilibrium', 'en'), 'delta G less than or equal to 0 at equilibrium', 'chimica EN: ≤');
+  eq(P('K ≈ 1.8 × 10⁻⁵', 'en'), 'K approximately equal to 1.8 times 10 to the minus 5', 'chimica EN: ≈ × e potenza negativa');
+  // statistica (EN e IT): radice, più o meno, potenza generica, sigma
+  eq(P('SE = σ/√n', 'en'), 'SE equals sigma over the square root of n', 'statistica EN: radice');
+  eq(P('x̄ ± 1,96·σ', 'it'), 'x̄ più o meno 1,96 per sigma', 'statistica IT: ± e · tra operandi');
+  eq(P('a^n ≠ b³', 'it'), 'a alla n diverso da b al cubo', 'potenza n e cubo');
+  eq(P('p ≥ 0,05', 'it'), 'p maggiore o uguale a 0,05', 'maggiore o uguale');
+  // biologia (IT): la prosa resta com'è; separatori, «e/o», date e parole con la barra non si toccano
+  const prosa = 'I mitocondri e/o i cloroplasti · Studio · Progressi: 12/03/2026, input/output, km/h.';
+  eq(P(prosa, 'it'), prosa.replace('km/h', 'km fratto h'), 'biologia IT: prosa, separatore «·» con spazi, e/o, date e parole intatti');
+  eq(P('Il pH = −log[H⁺]', 'it'), 'Il pH uguale a −log[H più]', 'chimica IT: carica dello ione, non una potenza');
+  eq(P('Ca²⁺ and SO₄²⁻ ions', 'en'), 'Ca 2 plus and SO₄ 2 minus ions', 'biologia/chimica EN: cariche, non «squared»');
+  eq(P('p < 0,05 e x == 3', 'it'), 'p minore di 0,05 e x uguale a 3', 'minore di; «==» detto una volta');
+});
 await t('U-135/U-137: chunk registrati in chunks.json, un modulo in un posto solo, mappa in docs/MANUTENZIONE.md uguale a quella generata', async () => {
   const { leggi: leggiMappa, INIZIO, FINE } = await import('./scripts/mappa-chunk.mjs');
   const { ch, moduli, doc, atteso } = leggiMappa(), js = moduli.map(f => f.replace(/\.ts$/, '.js'));
