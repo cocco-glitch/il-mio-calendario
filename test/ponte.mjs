@@ -462,5 +462,16 @@ await t('C19 (20/12, ponte v-b) PWA con il solo permesso drive.file (consenso gr
   p.sb.Drive.lettura = true; await p.P.forse(dopo(14), true);
   vero(p.stato.get('pk-ai-g0') && !/non uniti/.test(p.sb.D.rigaPonte()), 'con la lettura: unito');
 });
+await t('C20 (20/12, ponte v-a) una serie di Claude con la prima parte ma una parte illeggibile non si salta in silenzio: le altre si uniscono e la riga del ponte dice quanti invii trovati, uniti e illeggibili, con il motivo', async () => {
+  const { p, a } = await coppia();
+  a.salva(rec('ok1', dopo(3), { type: 'appunto', testo: 'Serie buona: la glicolisi produce 2 ATP netti.' })); await a.P.versoPwa(dopo(4));
+  a.salva(rec('ko1', dopo(5), { type: 'appunto', testo: 'Serie rovinata.' })); await a.P.versoPwa(dopo(6));
+  const rotta = claudeF().filter(f => f.parent === 'cart-ponte').sort((x, y) => (x.name < y.name ? 1 : -1))[0];
+  rotta.testo = '{ rovinato';   // la prima parte della seconda serie non è JSON
+  await p.P.forse(dopo(12), true);
+  vero(p.stato.get('ok1') && !p.stato.get('ko1'), 'la serie buona unita, la rovinata no');
+  const r = p.sb.D.rigaPonte();
+  vero(/2 invii trovati, 1 uniti, 1 illeggibili \(/.test(r), 'riga: ' + r);
+});
 console.log('\nPonte ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

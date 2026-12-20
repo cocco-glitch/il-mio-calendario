@@ -148,11 +148,15 @@ const Ponte = (() => {
     for (const f of fs) { const k = DI_C.exec(f.name)![1]; serie.set(k, (serie.get(k) || []).concat(f)); }
     const prima = (leggi(KC).s || []) as string[], uniti = prima.filter(k => serie.has(k)), nuove: string[] = [], tutti = new Map<string, Rec>();
     let da = '', a = '';
+    const saltate: string[] = [];
     for (const k of [...serie.keys()].sort()) {
       const gruppo = serie.get(k)!, p1 = gruppo.find(f => f.name === nomeC(k, 0));
       if (!p1 || uniti.includes(k)) continue;
-      const x = await parti(gruppo, p1, FC, i => nomeC(k, i)).catch(() => null);   // stesso controllo delle parti della PWA
-      if (!x || x.prima.serie !== k || !x.records.length) continue;
+      // 20/12 (ponte v-a): una serie con la prima parte ma illeggibile non si salta più in silenzio: motivo nella riga del ponte
+      let motivo = 'una parte manca';
+      const x = await parti(gruppo, p1, FC, i => nomeC(k, i)).catch(e => { motivo = String((e as Error)?.message || e).slice(0, 80); return null; });
+      if (!x || x.prima.serie !== k) { saltate.push(k + ': ' + motivo); continue; }
+      if (!x.records.length) continue;
       for (const r of x.records) { const m = r && tutti.get(r.id); if (r && (!m || (r.updatedAt || 0) >= (m.updatedAt || 0))) tutti.set(r.id, r); }
       nuove.push(k); da = da || x.prima.salvatoIl; a = x.prima.salvatoIl;
     }
@@ -163,6 +167,7 @@ const Ponte = (() => {
       if (c.nuovi + c.aggiornati + c.saltati) avviso('Da Claude' + quando + ': ' + Riepilogo.frase(c) + '.', 8000);   // anche i saltati: mai in silenzio
     }
     if (nuove.length || uniti.length !== prima.length) ricorda(KC, { s: uniti.concat(nuove).slice(-500) });
+    if (saltate.length) throw Error((nuove.length + saltate.length) + ' invii trovati, ' + nuove.length + ' uniti, ' + saltate.length + ' illeggibili (' + saltate[0] + ').');
     return n;
   }
   /** Artefatto: sposta in «_cestino app» i file delle serie che la PWA dice di aver unito (prima parte del ponte, `uniti`). Una pulizia
