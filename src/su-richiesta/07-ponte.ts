@@ -31,7 +31,8 @@ const Ponte = (() => {
    *  di Drive non esce di qui («errore» e console): riprova alla prossima sync. `subito` (I1, «Sincronizza ora»): senza i 10 minuti. */
   async function forse(ora = Date.now(), subito = false): Promise<'spento' | 'attesa' | 'uguale' | 'scritto' | 'errore'> {
     if (IN_ARTEFATTO || !Drive.collegato) return 'spento';
-    if (ora - giaC > 12e4 || subito) { giaC = ora; await daClaude().then(() => esitoC(''), e => { guasto(false, e); esitoC(String((e as Error)?.message || e).slice(0, 160)); }); }
+    if (!Drive.lettura) esitoC('per riceverli concedi la lettura di Drive (pulsante qui sotto).');
+    else if (ora - giaC > 12e4 || subito) { giaC = ora; await daClaude().then(() => esitoC(''), e => { guasto(false, e); esitoC(String((e as Error)?.message || e).slice(0, 160)); }); }
     const s = leggi(KS), resto = subito ? 0 : (Number(s.t) || 0) + OGNI - ora;
     if (resto > 0 || inCorso) {
       if (!timer) timer = setTimeout(() => { timer = 0; void forse(); }, Math.max(resto, 6e4)) as unknown as number;

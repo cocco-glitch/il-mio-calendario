@@ -15,6 +15,7 @@ const DrivePwa = (() => {
     box.replaceChildren(
       h('div.tenue.piccolo', null, 'Account: ' + Drive.stato.email + '. Dati in "Calendario personale/dati", backup giornaliero in "backup" (ultimi 30). L\'app non elimina mai file: al massimo li sposta in "_cestino app".'),
       h('div.tenue.piccolo', { 'data-ponte': '' }, rigaPonte()),
+      ...(Drive.lettura ? [] : [h('div.bottoni', null, h('button.btn.neutro', { onclick: () => void Drive.ampliaPermessi().then(s => { if (s) Drive.syncOra(); }) }, 'Concedi lettura di Drive'))]),   // 20/12 (ponte v-b)
       h('div.bottoni', null,
         h('button.btn', { onclick: () => Drive.syncOra() }, 'Sincronizza ora'),   // U-116: prima con lo stato diverso da «ok» (es. modifiche in attesa) apriva l'accesso a Google
         // U-168: un solo comando d'uscita (prima anche in «Dispositivi riconosciuti»)

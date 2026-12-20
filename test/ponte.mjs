@@ -40,7 +40,7 @@ const artefattoFinto = conta => ({ async strumento(nome, x) {
 } });
 function driveFinto(art, conta) {
   return {
-    collegato: true,
+    collegato: true, lettura: true,
     async cerca(testo) { return files.filter(f => f.name.startsWith(testo)).sort((a, b) => (a.modifiedTime < b.modifiedTime ? 1 : -1)).map(f => ({ id: f.id, name: f.name, mimeType: f.mimeType, modifiedTime: f.modifiedTime, parents: [f.parent] })); },
     idCartella: n => 'cart-' + n,
     async cercaCartelle(t) { return [{ id: 'cart-_cestino app x', name: '_cestino app (vecchio)' }, { id: 'cart-_cestino app', name: '_cestino app' }].filter(c => c.name.includes(t)); },
@@ -453,6 +453,14 @@ await t('C18 (20/12, caso dei piani dell\'iPad) 3 piani vecchi nella PWA; in Cla
   eq(['pk-ai-n0', 'pk-ai-n1'].map(id => !!p.stato.get(id) && !p.stato.get(id).deleted), [true, true], 'nella PWA i nuovi ci sono');
   vero(p.conta.avvisi.some(m => /^Da Claude .*3 nuovi · 3 aggiornati/.test(m)), p.conta.avvisi.join(' | '));
   eq(await a.P.versoPwa(dopo(14)), 0, 'già mandati: non si rimandano');
+});
+await t('C19 (20/12, ponte v-b) PWA con il solo permesso drive.file (consenso granulare): non vede i file di Claude; la riga del ponte lo dice e chiede la lettura; concessa, unisce', async () => {
+  const { p, a } = await coppia();
+  a.salva(rec('pk-ai-g0', dopo(3), { type: 'pacchetto', contenuto: { id: 'ai-g0', origine: 'ai_neuro', titolo: 'Genetics plan' } })); await a.P.versoPwa(dopo(4));
+  p.sb.Drive.lettura = false; await p.P.forse(dopo(12), true);
+  vero(/concedi la lettura di Drive/.test(p.sb.D.rigaPonte()) && !p.stato.get('pk-ai-g0'), 'senza lettura: detto e non unito (' + p.sb.D.rigaPonte() + ')');
+  p.sb.Drive.lettura = true; await p.P.forse(dopo(14), true);
+  vero(p.stato.get('pk-ai-g0') && !/non uniti/.test(p.sb.D.rigaPonte()), 'con la lettura: unito');
 });
 console.log('\nPonte ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

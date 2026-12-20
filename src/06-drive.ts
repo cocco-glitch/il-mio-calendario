@@ -92,6 +92,8 @@ const Drive = (() => {
   let ancora = false;
   let ponteSubito = false;   // I1 del ponte: «Sincronizza ora» manda subito i dati a Claude, senza aspettare i 10 minuti
   const stato = { sync: 'spento' as StatoSync, messaggio: '', email: '', ultimoSync: 0 };
+  let lettura = true;   // drive.readonly concesso (letto dal token a ogni accesso)
+  const haLettura = (r: { scope?: string }): boolean => !r.scope || r.scope.includes('drive.readonly');
   /** C2 (20/12, sync dei piani): la prima sync dell'avvio, riuscita o no. Le scritture automatiche dei piani e i pacchetti del sito
    *  la aspettano: su un dispositivo con la copia vecchia battevano la lapide arrivata da un altro (updatedAt più nuovo). */
   let primaFatta = false, finePrima = (): void => { /* sostituita sotto */ };
@@ -133,7 +135,8 @@ const Drive = (() => {
       setTimeout(() => ok(false), interattivo ? 18e4 : 2e4);
       if (!client) client = google.accounts.oauth2.initTokenClient({ client_id: G_CLIENT_ID, scope: G_SCOPE, callback: () => { /* impostata sotto */ } });
       client.callback = (r: any) => {
-        if (r && r.access_token) { token = r.access_token; scadenzaToken = Date.now() + (r.expires_in - 60) * 1000; ok(true); }
+        // 20/12 (ponte v-b): con il consenso granulare di Google si può concedere solo drive.file; allora la PWA non vede i file di Claude
+        if (r && r.access_token) { token = r.access_token; scadenzaToken = Date.now() + (r.expires_in - 60) * 1000; lettura = haLettura(r); ok(true); }
         else ok(false);
       };
       client.error_callback = () => ok(false);
@@ -459,7 +462,7 @@ const Drive = (() => {
     const primaVolta = !stato.email;
     client.callback = async (r: any) => {
       if (!r || !r.access_token) { cambia('errore', 'Accesso annullato o non riuscito.'); return; }
-      token = r.access_token; scadenzaToken = Date.now() + (r.expires_in - 60) * 1000;
+      token = r.access_token; scadenzaToken = Date.now() + (r.expires_in - 60) * 1000; lettura = haLettura(r);
       if (primaVolta) stato.email = '';
       await sincronizza(false);
       if (stato.sync === 'ok' && primaVolta) avviso('Collegato a Google Drive come ' + stato.email);
@@ -497,6 +500,7 @@ const Drive = (() => {
     caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
     elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
     get collegato() { return !!stato.email; },
+    get lettura() { return lettura; },
     primaSync, finePrima, get primaFatta() { return fatta(); },
     /** v0.26: proprietario dell'app, o nessun account ancora collegato (anteprima, primo avvio). */
     eProprietario(): boolean { return stato.email ? hashEmail(stato.email) === HASH_PROPRIETARIO : (['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'file:') && /[?&]ruolo=owner(&|$)/.test(location.search); },  // v0.26.2: senza account solo in prova locale; K-12 (R15, 07/12): e solo se chiesto con ?ruolo=owner, altrimenti la prova locale è un utente qualunque
