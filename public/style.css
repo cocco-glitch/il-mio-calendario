@@ -1889,6 +1889,23 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .lz-ripara { display: grid; gap: 8px; padding-left: 12px; border-left: 3px solid var(--accento); }
 .lz-ripara p { margin: 0; line-height: 1.55; } .lz-ripara > .btn { justify-self: start; }
 .lz-prereq { font-size: var(--t-1); } .lz-prereq .btn-testo { margin-left: 4px; }
+/* 20/12 voce 2, lezione in orizzontale (direzione approvata dall'utente): da 900 px in orizzontale due colonne. A sinistra «leggo»:
+   barra della voce, concetto e livello fissi in cima, testo che scorre (righe ≤ ~68 caratteri), Indietro/Avanti fissi in fondo.
+   A destra «faccio»: figura, fonti e Verifica, che scorrono da sole; in fondo lo spazio di Wind, che resta sulla colonna destra.
+   In verticale .lz-lato non esiste per l'impaginazione (display: contents): stesso ordine e stesse misure di prima. */
+.lz-lato { display: contents; }
+@media (min-width: 900px) and (orientation: landscape) {
+  dialog.con-wind .visore-corpo:has(> .lz) { padding-bottom: 0; overflow: hidden; }
+  .lz { box-sizing: border-box; height: 100%; display: grid; grid-template-columns: minmax(0, 68ch) minmax(360px, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; column-gap: 32px; padding: 16px 24px; }
+  .lz > * { grid-column: 1; min-width: 0; }
+  .lz > .lz-voce { grid-row: 1; } .lz > .lz-pos { grid-row: 2; } .lz > .lz-livelli { grid-row: 3; } .lz > .lz-nav { grid-row: 5; margin-top: 12px; }
+  .lz > .lz-voce .lz-voce-nome { flex: 0 1 auto; } .lz > .lz-voce .lz-traccia { flex: 1 1 96px; }   /* nome, tasti e barra su una riga quando c'è posto */
+  /* le zone che scorrono lasciano 4 px per l'ombra dell'evidenziatore (p.ora), senza scorrimento laterale */
+  .lz > .lz-testo, .lz > .lz-lato { overflow-y: auto; overscroll-behavior: contain; padding-inline: 4px; margin-inline: -4px; }
+  .lz > .lz-testo { grid-row: 4; }
+  .lz > .lz-lato { grid-column: 2; grid-row: 1 / -1; display: block; padding-bottom: calc(env(safe-area-inset-bottom) + 76px + var(--wind-lato) + 8px); }
+  .lz-lato > .lz-dom:first-child, .lz-lato > .lz-figure:empty + .lz-fonti:empty + .lz-modello:empty + .lz-dom { margin-top: 0; border-top: 0; padding-top: 0; }
+}
 /* 16/12 L5: le pagine con figura vicino alla spiegazione (contiguità): miniatura della pagina, didascalia e linguetta «p. N»; il tocco apre il libro lì */
 .lz-figure { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0 0 12px; } .lz-figure:empty { display: none; }
 .lz-fig { display: grid; gap: 6px; justify-items: start; padding: 8px; text-align: left; font: inherit; font-size: var(--t-1); line-height: 1.35; color: var(--testo); background: var(--sup); border: 1px solid var(--linea); border-radius: var(--r-m); }
