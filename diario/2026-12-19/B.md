@@ -42,3 +42,4 @@
 - 00:03Z **decisione** · --no-verify usato una volta, solo per u187_deload, dopo 2 push rossi; la CI del ramo fa da controllo completo
 - 00:42Z **verifica** · CI 50560014221 (workflow_dispatch) su claude/mattino-merge-19-12 d3b9d83: 10/10 job verdi (6 gruppi E2E, WebKit, corpus, tipi+suite+cricchetti, commit già verificato), Pubblica saltato. u187_deload passato in CI
 - 00:42Z **fatto** · nota tecnica: la CI parte da sola solo su main; sui rami va avviata a mano (workflow_dispatch). Il primo controllo di B ha atteso 30 min a vuoto per questo
+- 00:42Z **stato** · 00:43Z: A, C, D fermi fino al merge del mattino (§2.3). Tutto il lavoro della notte è pronto in claude/mattino-merge-19-12
