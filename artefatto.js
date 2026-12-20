@@ -35,7 +35,6 @@ const Artefatto = (() => {
         };
     }
     const KM = 'imc-motore-claude', LIVELLI = ['quick', 'default', 'complex'];
-    const NOME = { quick: 'Veloce', default: 'Standard', complex: 'Avanzato' };
     const AUTO = { modo: 'auto', genera: 'default', revisione: 'default', rapide: 'quick', paralleli: 2 };
     const MAX_BYTE = 250000;
     const livello = (x, d) => LIVELLI.includes(x) ? x : d;
@@ -214,9 +213,9 @@ const Artefatto = (() => {
         const liv = livello(r.modelTierApplied, opz.modelTier);
         stato.chiamate++;
         stato.ms = Date.now() - t0;
-        stato.ultimo = r.modelApplied ? String(r.modelApplied) : 'livello ' + NOME[liv];
+        stato.ultimo = r.modelApplied ? String(r.modelApplied) : 'livello ' + LIVELLI_CLAUDE[liv];
         const out = { testo, prov: 'claude',
-            modello: r.modelApplied ? String(r.modelApplied) : 'Claude · ' + NOME[liv],
+            modello: r.modelApplied ? String(r.modelApplied) : 'Claude · ' + LIVELLI_CLAUDE[liv],
             uso: { in: Math.ceil(JSON.stringify(turni).length / 4), out: Math.ceil(testo.length / 4) } };
         if (comeJson)
             out.j = j;
@@ -225,7 +224,7 @@ const Artefatto = (() => {
     function pannello() {
         const corpo = h('div'), esito = h('div.tenue.piccolo', { 'aria-live': 'polite' });
         const scegli = (etichetta, valori, att, salva) => riga(etichetta, h('select', { 'aria-label': etichetta, onchange: (e) => { salva(e.target.value); disegna(); } }, ...valori.map(([v, t]) => h('option', { value: v, selected: v === att }, t))));
-        const livelli = LIVELLI.map(l => [l, NOME[l]]);
+        const livelli = LIVELLI.map(l => [l, LIVELLI_CLAUDE[l]]);
         function disegna() {
             const s = scelte();
             corpo.replaceChildren(scegli('Modalità', [['auto', 'Automatica'], ['manuale', 'Manuale']], s.modo, v => salvaScelte({ modo: v === 'manuale' ? 'manuale' : 'auto' })), ...(s.modo === 'auto' ? [h('div.tenue.piccolo', null, 'Standard per quiz, spiegazioni e revisioni; Veloce per le risposte brevi; 2 lavori insieme.')] : [

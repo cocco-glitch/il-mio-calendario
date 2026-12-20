@@ -71,7 +71,7 @@ const Mascotte = (() => {
         + 'Rispondi SOLO con JSON {"risposta":testo,"azioni":[{"tipo":nome,...campi}]} (di solito nessuna azione). Azioni:\n' + AssistenteAI.AZIONI
         + '- quiz_pagina {n} | carte_pagina {n} = quiz o flashcard sulla pagina aperta nel lettore\n- quiz_pagine {da,a,n} = quiz sulle pagine da-a del libro aperto (max 20)\n'
         + '- lezione {da,a} = lezione con Wind (spiegazione passo passo e domande) sulle pagine da-a del libro aperto; proponila se chiede di spiegargli quelle pagine\n'
-        + 'LEZIONE PASSO PASSO (chiesta in un quiz o una flashcard): un passo per volta, «Passo 1 di N», mai l\'opzione giusta prima della sua risposta; chiudi chiedendo se proseguire.\n\nGUIDA DELL\'APP:\n' + Aiuti.guida();
+        + 'LEZIONE PASSO PASSO (chiesta in un quiz o una flashcard): un passo per volta, «Passo 1 di N», mai l\'opzione giusta prima della sua risposta; chiudi chiedendo se proseguire.\n\nGUIDA DELL\'APP:\n' + Aiuti.guida() + carattereWind();
     let lista = null, campo = null, mic = null, ant = null;
     const mostra = () => {
         const f = campo ? campo.value.trim() : '', r = f ? rapidoPer(f) : null;

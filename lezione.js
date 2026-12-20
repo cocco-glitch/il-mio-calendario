@@ -287,7 +287,7 @@ const Lezione = (() => {
         + 'Rispiega SOLO il punto sbagliato in un altro modo rispetto alla spiegazione già data (un esempio concreto diverso o parole più semplici), in italiano, '
         + 'in 1-2 paragrafi brevi che finiscono con [p. N]. Usa SOLO le pagine qui sotto.\nPoi una riga con solo === e sotto una variante della domanda sullo stesso punto, '
         + 'con parole e opzioni diverse, in JSON: {"q":"…","opts":["…","…","…","…"],"giusta":"testo identico dell\'opzione giusta","spieg":"perché è giusta [p. N]"}'
-        + memoria(sc.concetto) + '\n\n' + pagineTesto(pagDi(sc, t), 6000);
+        + memoria(sc.concetto) + carattereWind() + '\n\n' + pagineTesto(pagDi(sc, t), 6000);
     const riparando = new Map(), ascoltaR = new Map();
     function ripara(lz, t, sc, d) {
         let p = riparando.get(d);
@@ -333,7 +333,6 @@ const Lezione = (() => {
         return 'inviati';
     }
     const errore = (e) => String(e?.message || e);
-    const nomeModello = (m) => String(m || '').replace(/^claude-(quick|default|complex)$/, (_, l) => 'Claude · ' + { quick: 'Veloce', default: 'Standard', complex: 'Avanzato' }[l]);
     function righe(testo, lib, ok, nuovo, cv = []) {
         let k = 0;
         return paragrafi(testo).map(par => {
@@ -639,5 +638,5 @@ const Lezione = (() => {
         }, () => undefined);
         return apri(id, n, { titolo: z?.titolo || (p.unita || []).find(u => u.uid === v.uid)?.titolo || v.t, piano: v.k, alChiudi: fine });
     }
-    return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, nomeModello, dividi, domandeDa, apri, daStudia, perConcetto, dalPiano };
+    return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, dividi, domandeDa, apri, daStudia, perConcetto, dalPiano };
 })();
