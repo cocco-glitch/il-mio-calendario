@@ -598,7 +598,8 @@ function vistaAltro(): HTMLElement {
     const fs = Array.from(fileImport.files || []); fileImport.value = '';
     if (fs.length) void conBackup(() => caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => Backup.importa(fs)));
   } }) as HTMLInputElement;
-  const anteprima = !document.querySelector('link[rel="manifest"]'); // versione di prova a file unico
+  // versione di prova a file unico. 20/12: l'artefatto di Claude non ha il manifest ma non è un'anteprima (bloccava «Esporta backup»)
+  const anteprima = !IN_ARTEFATTO && !document.querySelector('link[rel="manifest"]');
   const esporta = () => {
     if (anteprima) { avviso("Nell'anteprima l'esportazione non è disponibile: funziona nell'app installata."); return; }
     void conBackup(() => Backup.esporta());
