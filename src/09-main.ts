@@ -351,14 +351,14 @@ function controllaAvvisi(): void {
       const scatto = o.inizio.getTime() - min * 60000;
       if (scatto > ultimo && scatto <= adesso) {
         const quando = stessoGiorno(o.inizio, new Date()) ? 'alle ' + hm(o.inizio) : dataRelativa(o.inizio).toLowerCase() + ' alle ' + hm(o.inizio);
-        avviso('🔔 ' + o.ev.titolo + (o.ev.tuttoIlGiorno ? ' — ' + dataRelativa(o.inizio).toLowerCase() : ' — ' + quando), 15000, () => apriEvento(o.ev, o));
+        avviso('🔔 ' + o.ev.titolo + (o.ev.tuttoIlGiorno ? ' — ' + dataRelativa(o.inizio).toLowerCase() : ' — ' + quando), 0, () => apriEvento(o.ev, o));   // 20/12: fisso, come «Fine sessione» (un promemoria non si perde se non guardi lo schermo)
       }
     }
   }
   for (const t of Stato.tutti<Task>('task')) {
     if (t.fatto || !t.scadenza || t.scadenza.length <= 10) continue;
     const scatto = daDt(t.scadenza).getTime();
-    if (scatto > ultimo && scatto <= adesso) avviso('☑️ ' + t.titolo + ' — scade adesso', 15000, () => apriTask(t));
+    if (scatto > ultimo && scatto <= adesso) avviso('☑️ ' + t.titolo + ' — scade adesso', 0, () => apriTask(t));   // 20/12: fisso, come i promemoria 🔔
   }
 }
 

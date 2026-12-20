@@ -208,9 +208,11 @@ function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: {
     if (m) testo = testo.slice(0, m.index);
   }
   for (const vecchio of Array.from(zona.children)) if ((vecchio as HTMLElement).dataset.testo === testo) vecchio.remove();
-  // U-067: al massimo 2; si toglie prima un avviso semplice, poi uno con un pulsante, per ultimi quelli senza scadenza
-  const via = () => Array.from(zona.children).find(x => !x.classList.contains('fisso') && !x.querySelector('.avviso-azione')) || zona.querySelector('.avviso:not(.fisso)') || zona.firstElementChild!;
-  while (zona.children.length >= 2) via().remove();
+  // Scout 4 (20/12): un avviso alla volta (in Mese due impilati coprivano 2 settimane, 187 px). Il nuovo chiude i precedenti;
+  // uno con pulsanti lo chiude solo un altro con pulsanti (U-067: un avviso informativo non fa perdere «Annulla»); i fissi restano
+  const conAzioni = !!(azioni && azioni.length);
+  for (const x of Array.from(zona.children)) if (!x.classList.contains('fisso') && (conAzioni || !x.querySelector('.avviso-azione'))) x.remove();
+  while (zona.children.length >= 2) zona.firstElementChild!.remove();   // al massimo 2 (avvisi fissi)
   const via1 = () => { el.remove(); liberaPrincipali(); };
   const el = h('div.avviso' + (durataMs > 0 ? '' : '.fisso'), { 'data-testo': testo, onclick: () => { via1(); if (alTocco) alTocco(); } }, testo);
   // v0.58.6 (U7): azioni esplicite (es. «Annulla», «Modifica») come pulsanti nel toast
