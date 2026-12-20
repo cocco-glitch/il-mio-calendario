@@ -51,7 +51,7 @@ TTS = """(() => { const S = window.__s = { letture: [], ev: [], suono: false, di
   const ferma = reason => { if (L) { const x = L; L = null; x.no({ code: 'stopped', reason }); } };
   window.__tts = { speak(r, o) { ferma('replaced'); S.letture.push({ r: r.map(l => ({ ...l })), rate: o && o.rate });
       if (S.disegna && !S.suono) return Promise.reject({ code: 'stopped', reason: 'viewer_stopped' });
-      return new Promise((ok, no) => { L = { r, k: 0, ok, no }; setTimeout(inizia, 0); }); },
+      return new Promise((ok, no) => { const me = L = { r, k: 0, ok, no }; setTimeout(() => L === me && inizia(), 0); }); },
     add(r, o) { return this.speak(r, o); }, stop: async () => { S.ev.push('stop'); ferma('stopped'); },
     pause: async () => { S.ev.push('pause'); }, resume: async () => { S.ev.push('resume'); }, setRate: async r => { S.ev.push('rate:' + r); },
     onLine: f => (h.line.push(f), () => {}), onPosition: f => (h.pos.push(f), () => {}), active: () => !!L,
