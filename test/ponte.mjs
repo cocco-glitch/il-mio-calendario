@@ -16,8 +16,8 @@ let ok = 0, ko = 0;
 async function t(nome, fn) { try { await fn(); ok++; console.log('  ✓ ' + nome); } catch (e) { ko++; console.log('  ✗ ' + nome + ' — ' + (e && e.message)); } }
 function eq(a, b, m) { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error((m || 'atteso') + ': ' + y.slice(0, 200) + ', ottenuto ' + x.slice(0, 200)); }
 function vero(c, m) { if (!c) throw new Error(m || 'condizione falsa'); }
-const codice = ['07-fontistudiodrive.ts', '07-ponte.ts', '07-riepilogo.ts'].map(f => ts.transpileModule(fs.readFileSync(path.join(SRC, f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n')
-  + '\n;this.P = Ponte; this.F = FontiStudioDrive; this.R = Riepilogo;';
+const codice = ['07-fontistudiodrive.ts', '07-ponte.ts', '07-riepilogo.ts', '07-drivepwa.ts'].map(f => ts.transpileModule(fs.readFileSync(path.join(SRC, f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n')
+  + '\n;this.P = Ponte; this.F = FontiStudioDrive; this.R = Riepilogo; this.D = DrivePwa;';
 
 // ---------- Drive finto, in comune: file con cartella, versione (modifiedTime) e contenuto; la ricerca per prefisso del nome come Drive v3 ----------
 let files = [], prossimo = 1, orologio = Date.parse('2026-12-15T16:00:00Z'), scaricati = 0;
@@ -73,6 +73,7 @@ function app(art, locali = []) {
     setTimeout: (fn, ms) => { conta.timer.push(ms); return conta.timer.length; },
     localStorage: { getItem: k => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); } },
     avviso: m => conta.avvisi.push(m), caricaChunk: async () => {},
+    ymd: d => d.toISOString().slice(0, 10), hm: d => d.toISOString().slice(11, 16),   // per DrivePwa.rigaPonte
     Stato: {
       rec: stato,
       unisci(est) { let n = 0; for (const e of est) { const m = stato.get(e.id); if (!m || (e.updatedAt || 0) > (m.updatedAt || 0)) { stato.set(e.id, JSON.parse(JSON.stringify(e))); n++; } } return n; },
@@ -426,6 +427,17 @@ await t('C16 errore di permesso: definitivo, nessun nuovo tentativo; guasto di t
   a.conta.guasti = 0; sempreGuasto = 'Drive ha rifiutato la richiesta: request failed'; m = '';
   try { await a.P.versoPwa(dopo(5)); } catch (e) { m = e.message; } finally { sempreGuasto = ''; }
   vero(/request failed/.test(m) && a.conta.guasti > 1 && a.conta.guasti <= 10, 'trasporto: si riprova ma con un tetto (' + a.conta.guasti + ') — ' + m);
+});
+await t('C17 (20/12, ponte iii) nella PWA un guasto dell\'unione delle serie di Claude non resta in console: riga del ponte e un avviso per sessione; un\'unione riuscita lo toglie', async () => {
+  const { p, a } = await coppia();
+  a.salva(rec('m1', dopo(3), { type: 'appunto', testo: 'Mitosis: prophase, metaphase, anaphase, telophase.' })); await a.P.versoPwa(dopo(4));
+  const el = p.sb.Drive.elencaTutti; p.sb.Drive.elencaTutti = async () => { throw new Error('Drive 500: Backend Error'); };
+  await p.P.forse(dopo(12), true); await p.P.forse(dopo(14), true);
+  vero(/Backend Error/.test(p.sb.D.rigaPonte()), 'riga del ponte: ' + p.sb.D.rigaPonte());
+  eq(p.conta.avvisi.filter(m => /non arrivano nella PWA/.test(m)).length, 1, 'un avviso per sessione');
+  vero(!p.stato.get('m1'), 'non unito');
+  p.sb.Drive.elencaTutti = el; await p.P.forse(dopo(16), true);
+  vero(p.stato.get('m1') && !/non uniti/.test(p.sb.D.rigaPonte()), 'dopo un\'unione riuscita: unito e riga di nuovo normale (' + p.sb.D.rigaPonte() + ')');
 });
 console.log('\nPonte ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);
