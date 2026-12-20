@@ -223,5 +223,34 @@ await t('🟡 2 del ponte: prima lettura senza novità = nessun avviso', async (
   vero(s.avvisi.length === 0 && s.stato.size === 1, 'avvisi ' + JSON.stringify(s.avvisi));
 });
 
+// ---- 20/12 (voce di B, segnalazione dell'utente): «i 3 programmi salvati nell'iPad non si sincronizzano bene tra i vari device:
+// a volte me ne ritrovo altri che avevo già eliminato, a volte mi spariscono». Due dispositivi X e Y sulla stessa nuvola.
+// Misura vera: dati.json su Drive pesa 12,9 MB → in media ~200 KB per pacco (64 pacchi, tetto 250 KB); un piano AI di 18 giorni
+// pesa ~50 KB (misurato con piani_equita) e la sua lapide lo stesso (Stato.elimina tiene tutto il contenuto, 03-modello.ts:367).
+const stessoPacco = (A, id, n) => { const p = A.paccoDi(id), l = []; for (let i = 0; l.length < n; i++) if (A.paccoDi('f' + i) === p) l.push('f' + i); return l; };
+const piano = (u, extra = {}) => ({ id: 'pk-ai-prova', type: 'pacchetto', updatedAt: u, contenuto: { id: 'ai-prova', origine: 'ai_neuro', giorni: 'g'.repeat(60000) }, ...extra });
+const elimina = (s, id, u) => { const r = s.stato.get(id); s.stato.set(id, { ...r, deleted: true, updatedAt: u }); };   // come Stato.elimina: deleted + salva
+await t('due dispositivi, (b): un piano salvato su X arriva su Y anche con il pacco quasi pieno (~200 KB, la media reale)', async () => {
+  const f = dbFinto(), m = { 'imc-nuvola-rec': '1' };
+  const X0 = sandbox({ db: f.db, memoria: m }), riemp = stessoPacco(X0.A, 'pk-ai-prova', 5).map((id, i) => rec(id, 1 + i, { testo: 'x'.repeat(40000) }));
+  const Y = sandbox({ db: f.db, locali: riemp.map(r => ({ ...r })), memoria: { ...m } }); await Y.A.sincronizza();
+  const X = sandbox({ db: f.db, locali: riemp.map(r => ({ ...r })).concat([piano(100)]), memoria: { ...m } }); await X.A.sincronizza();
+  await Y.A.sincronizza();
+  vero(Y.stato.has('pk-ai-prova'), 'su Y il piano non è arrivato; scartati da X: ' + X.A.nuvola.scartati);
+});
+await t('due dispositivi, (a): un piano eliminato su X resta eliminato su Y (la lapide arriva anche col pacco quasi pieno)', async () => {
+  const f = dbFinto(), m = { 'imc-nuvola-rec': '1' };
+  const X0 = sandbox({ db: f.db, memoria: m }), riemp = stessoPacco(X0.A, 'pk-ai-prova', 4).map((id, i) => rec(id, 1 + i, { testo: 'x'.repeat(40000) }));
+  const comuni = () => riemp.map(r => ({ ...r })).concat([piano(10)]);
+  const X = sandbox({ db: f.db, locali: comuni(), memoria: { ...m } }), Y = sandbox({ db: f.db, locali: comuni(), memoria: { ...m } });
+  await X.A.sincronizza(); await Y.A.sincronizza();
+  vero([...f.docs.values()].some(d => d.r && d.r['pk-ai-prova']), 'prima: il piano è nella nuvola');
+  X.stato.set('f-nuovo', rec(stessoPacco(X.A, 'pk-ai-prova', 5)[4], 50, { testo: 'x'.repeat(30000) }));   // nel frattempo il pacco cresce (appunti, quiz)
+  elimina(X, 'pk-ai-prova', 100); await X.A.sincronizza();
+  await Y.A.sincronizza();
+  const y = Y.stato.get('pk-ai-prova');
+  vero(y && y.deleted, 'su Y il piano eliminato su X è ancora vivo; scartati da X: ' + X.A.nuvola.scartati);
+});
+
 console.log((ko ? '✗ ' : '') + 'Nuvola ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);
