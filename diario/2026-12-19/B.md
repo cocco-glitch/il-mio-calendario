@@ -49,3 +49,4 @@
 - 07:26Z **verifica** · sito 07:25Z: app.js = build salvo BUILD; aiuti.js, piano-crea.js, quiz-piano.js, style.css = build; 360 px, larghezza 360, 0 errori, liberaPrincipali e giorniFinaleDi presenti
 - 07:26Z **fatto** · artefatto 39bdc108: 1797721334-1d24 → 1797751556-7e45 (app.js, aiuti.js, piano-crea.js, quiz-piano.js, style.css)
 - 07:26Z **fatto** · assegnate: A → B4+R3, poi u187_deload; C → cursori del volume (prima la proposta all'utente); D → SCOUT 4 su d3b9d83
+- 07:26Z **domanda** · ancora aperte (RIEPILOGO §3 e §4): 6 decisioni notturne, data d'esame spostata (b), B4 confermato?, u187 ad A, regola del diario in AGENTS.md (32d02e1). Drive aggiornato in un solo giro dopo le risposte
