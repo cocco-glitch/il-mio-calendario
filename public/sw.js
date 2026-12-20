@@ -5,7 +5,7 @@ const CACHE = 'imc-__VERSIONE__';
 const APP = '__APP__';
 // R21 U-049 (08/12): l'elenco è generato da build.mjs (tutti i file di dist/ meno le esclusioni dichiarate lì), non più a mano.
 const FILE = ['__FILE__'];
-// Audit 17/12 n. 16 (19/12): voci, icone e font → impronta del contenuto (generato da build.mjs). Stanno nella cache «imc-statici»,
+// Audit 17/12 n. 16 (19/12): icone e font (V1, 20/12: senza le voci eSpeak) → impronta del contenuto (generato da build.mjs). Stanno nella cache «imc-statici»,
 // che sopravvive alle versioni: a ogni versione si scaricano solo i file con un'impronta nuova (prima: 3,0 MB ogni volta).
 const STATICI = { '__STATICI__': '' };
 const chiaveStatico = p => new URL(p + '?h=' + STATICI[p], self.location).href;
@@ -45,7 +45,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   // lib/ (pdf.js e, da R6 U-043, Tesseract 5.1.1): cartelle con la versione nel nome, file immutabili → prima dalla cache «imc-lib».
   // Tesseract (12,7 MB) non è nella lista dell'installazione: entra in cache al primo OCR.
-  // Statici (voci, icone, font): dalla cache «imc-statici» con l'impronta di questa versione; se manca, dalla rete.
+  // Statici (icone, font): dalla cache «imc-statici» con l'impronta di questa versione; se manca, dalla rete.
   const rel = decodeURIComponent(url.pathname.slice(new URL(self.registration.scope).pathname.length));
   if (Object.prototype.hasOwnProperty.call(STATICI, rel)) {
     e.respondWith(caches.open('imc-statici').then(c => c.match(chiaveStatico(rel))).then(r => r || fetch(e.request)));

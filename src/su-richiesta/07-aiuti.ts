@@ -156,6 +156,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-20', 'Voce: via le voci robotiche (Alba, Iris, Luce, Bruno, Elio); «Prova» parla nella lingua della voce scelta.', ['ascolta']],
     ['2026-12-20', 'Piano: «Ordine» degli argomenti (per argomento, del corso, prerequisiti prima, misto) in Crea piano › Avanzate e in ⋯ › «↻ Ricalcola…», che unisce «Ore e livello» e «Ricalcola da oggi».', ['paiavanzate', 'ricalcola']],
     ['2026-12-20', 'In Claude, chiusi lezione, quiz o flashcard con il suono acceso, il tasto audio sparisce invece di restare in un angolo. Alla prossima apertura il suono riparte spento: riaccendilo dal tasto.', ['ascolta']],
     ['2026-12-20', 'App installata: quando l’accesso a Google è scaduto, il primo tocco (per esempio «Unisci» di un backup) non va più perso. Il pulsante risponde e intanto l’accesso si rinnova.', ['copie']],
@@ -167,7 +168,6 @@ const Aiuti = (() => {
     ['2026-12-20', 'Lezione ad alta voce: se sbagli, Wind legge anche la rispiegazione (Pausa e velocità come sempre), poi riprende la spiegazione da dove era. Domande e varianti non si leggono.', ['ascolta', 'lezione']],
     ['2026-12-20', 'Libri a due colonne: la didascalia della figura, nel quiz e nella lezione, non prende più il testo della colonna accanto («Figura 4.12cioè…»).', ['quizfoto', 'lezione']],
     ['2026-12-20', 'I piani non spariscono più e quelli eliminati non ritornano tra iPad e altri dispositivi, anche dopo un aggiornamento dell\'app. «Sincronizzato» dice anche il giorno se l\'ultima volta non è oggi.', ['pianoaltro']],
-    ['2026-12-20', 'Quiz e flashcard in Claude: se il suono del telefono o del tablet era spento, accendendolo dal tasto audio Wind rilegge la domanda o la carta sullo schermo.', ['ascolta']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

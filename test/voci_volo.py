@@ -1,4 +1,5 @@
-"""Cinque sintesi locali vere senza rete e lancio touch di Wind."""
+"""Senza rete: la tendina della voce senza eSpeak (V1, 20/12: le cinque voci offline tolte su richiesta dell'utente), Ascolta con la
+voce del sistema e non con quella di Claude; lancio touch di Wind, urto, suono, posizione e movimento ridotto."""
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url, wind, chiudi_fogli
 import re, time
@@ -14,16 +15,9 @@ with sync_playwright() as pw:
     pg.on('pageerror', lambda e: errori.append(str(e)))
     pg.add_init_script("""window.__mascotteAuto = true;
         localStorage.setItem('imc-onboarding-saltato','1');
-        window.__audio = []; window.__cloud = 0;
+        window.__cloud = 0; window.__sis = 0;
         window.claude = {use: async c => c === 'tts' ? {speak:async()=>__cloud++,stop:()=>{}} : null};
-        const start = AudioBufferSourceNode.prototype.start;
-        AudioBufferSourceNode.prototype.start = function(...args) {
-          if (this.buffer?.sampleRate === 22050 && this.buffer.length > 2000) {
-            const pcm = this.buffer.getChannelData(0);
-            __audio.push([pcm.reduce((n,x,i)=>n+(x>0 && pcm[i-1]<0),0),pcm.some(x=>Math.abs(x)>.01)]);
-          }
-          return start.apply(this,args);
-        };""")
+        const parla = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = u => { __sis++; parla(u); };""")
     pg.goto(ruolo_url(base + 'index.html', 'ospite'))
     pg.wait_for_selector('.tabbar')
     pg.evaluate("async () => {await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready}")
@@ -35,24 +29,14 @@ with sync_playwright() as pw:
     pg.get_by_role('button', name=re.compile('^Suoni e voce: ')).tap(); pg.locator('.foglio button', has_text='Scegli e prova').tap()   # 19/12: dentro il foglio «Suoni e voce»
     scelta = pg.get_by_label('Voce per Ascolta')
     scelta.wait_for()
-    # 19/12 (instabile in CI): la tendina ha Automatica + le voci del dispositivo + le 5 eSpeak e si ridisegna a «voiceschanged»,
-    # che Chrome manda dopo (07-vocilocali.ts). Contare tutte le opzioni (== 6) dipendeva dalle voci del runner e dal momento:
-    # si contano le due parti che non dipendono dalla macchina.
-    espeak = scelta.locator('optgroup[label="eSpeak, sempre senza rete"] option')
-    assert scelta.locator('option[value=""]').count() == 1 and espeak.count() == 5, (scelta.locator('option[value=""]').count(), espeak.all_inner_texts())
-    for i, v in enumerate(['f2', 'f3', 'f5', 'm1', 'm3']):
-        scelta.select_option(v)
-        pg.get_by_text('Prova la voce', exact=True).tap()
-        pg.wait_for_function('n => __audio.length > n', arg=i)
-        pg.get_by_text('Ferma', exact=True).tap()
-    dati = pg.evaluate('__audio')
-    assert len(set(n for n, ok in dati if ok)) == 5, dati
+    # V1 (20/12): niente più gruppo eSpeak; senza rete la tendina ha Automatica (+ le voci del dispositivo, che dipendono dal runner)
+    assert scelta.locator('option[value=""]').count() == 1 and not scelta.locator('optgroup[label*="eSpeak"]').count(), scelta.locator('option').all_inner_texts()
+    assert not any(v in scelta.locator('option').all_inner_texts() for v in ['Alba', 'Iris', 'Luce', 'Bruno', 'Elio'])
     chiudi_fogli(pg)   # 19/12: la voce si apre sopra il foglio «Suoni e voce»
-    assert pg.evaluate("localStorage.getItem('imc-voce-locale')") == 'm3'
     pg.evaluate("""async () => {
         await caricaChunk('voce-studio.js',()=>typeof VoceStudio!=='undefined');
         void VoceStudio.dici(['What is the name of the book?']); }""")
-    pg.wait_for_function('() => __audio.length === 6')
+    pg.wait_for_function('() => __sis > 0')
     pg.evaluate('VoceStudio.ferma()')
     assert pg.evaluate('__cloud') == 0
     # 18/12 (Fase 1): Wind sta nei visori (lettore, quiz, lezione); lì restano lancio e urto. Vento e Rimbalzo arrivano col tasto
@@ -96,4 +80,4 @@ with sync_playwright() as pw:
     assert not pg.locator('.masc-chat,.lungo-menu').count() and not errori, errori
     browser.close()
 server.shutdown()
-print('TUTTO OK — 5 voci offline, Ascolta, lancio, urto, suono, posizione e movimento ridotto')
+print('TUTTO OK — voce senza eSpeak, Ascolta col sistema, lancio, urto, suono, posizione e movimento ridotto')

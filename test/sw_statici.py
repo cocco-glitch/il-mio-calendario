@@ -1,4 +1,4 @@
-"""Audit 17/12 n. 16 (19/12): voci, icone e font non si riscaricano a ogni versione dell'app.
+"""Audit 17/12 n. 16 (19/12): icone e font (e fino al 20/12 le voci eSpeak) non si riscaricano a ogni versione dell'app.
 Prima: a ogni versione il worker riscaricava 5,7 MB (102 file), di cui 3,0 MB che non cambiano mai (voci 2,1 MB, icone 0,86 MB,
 font 0,06 MB). Ora stanno nella cache «imc-statici», con chiave = percorso + impronta del contenuto calcolata dalla build:
 - un file con la stessa impronta non si riscarica (prova: lo si toglie dal server e l'aggiornamento riesce lo stesso);
@@ -25,8 +25,9 @@ SW = os.path.join(radice, 'sw.js')
 with open(SW, encoding='utf-8') as f: testo_sw = f.read()
 m = re.search(r'const STATICI = (\{[^}]*\});', testo_sw)
 statici = json.loads(m.group(1)) if m else {}
-attesi = {d + '/' + f for d in ('icone', 'font', 'voci') for f in os.listdir(os.path.join(radice, d))} - {'font/OFL.txt'}
-ok(m is not None and set(statici) == attesi, 'build: STATICI elenca voci, icone e font (%d attesi, %d trovati)' % (len(attesi), len(statici)))
+attesi = {d + '/' + f for d in ('icone', 'font') for f in os.listdir(os.path.join(radice, d))} - {'font/OFL.txt'}   # V1 (20/12): niente più voci eSpeak
+ok(m is not None and set(statici) == attesi, 'build: STATICI elenca icone e font (%d attesi, %d trovati)' % (len(attesi), len(statici)))
+ok(not os.path.exists(os.path.join(radice, 'voci')) and not any(k.startswith('voci/') for k in statici), 'V1: nessuna voce eSpeak in dist/ né in STATICI')
 ok(all(statici.get(k) == impronta(k) for k in attesi), 'build: l’impronta di ogni file è lo sha256 del contenuto (12 cifre)')
 
 CHIAVI = """async (n) => (await (await caches.open(n)).keys()).map(r => { const u = new URL(r.url); return u.pathname.replace(/^\\//, '') + u.search; })"""
@@ -50,7 +51,7 @@ with sync_playwright() as p:
     nella_statici = set(pg.evaluate(CHIAVI, 'imc-statici'))
     ok(nella_statici == {k + '?h=' + v for k, v in statici.items()} and nella_statici, 'imc-statici ha ogni file immutabile con la sua impronta (%d voci)' % len(nella_statici))
     nella_versione = {k.split('?')[0] for k in pg.evaluate(CHIAVI, vecchia)} if vecchia else set()
-    ok(vecchia and not (nella_versione & attesi), 'la cache della versione non contiene più voci, icone e font (%d in comune)' % len(nella_versione & attesi))
+    ok(vecchia and not (nella_versione & attesi), 'la cache della versione non contiene più icone e font (%d in comune)' % len(nella_versione & attesi))
     ok('app.js' in nella_versione and 'index.html' in nella_versione, 'la cache della versione ha ancora i file dell’app')
 
     # banca quiz: un file di studio letto prima dell'aggiornamento
@@ -82,7 +83,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("async (u) => !!(await (await caches.open('imc-studio')).match(u, { ignoreSearch: true }))", 'studio/' + studio), 'la banca quiz (imc-studio) resta dopo «Aggiorna»')
     ctx.set_offline(True)
     ok(pg.evaluate(LUNGHEZZA, 'studio/' + studio) > 0, 'offline il file di studio si legge ancora dopo l’aggiornamento')
-    ok(pg.evaluate(LUNGHEZZA, 'voci/' + sorted(os.listdir(os.path.join(radice, 'voci')))[0]) > 0, 'offline una voce si legge dalla cache')
+    ok(pg.evaluate(LUNGHEZZA, 'icone/' + sorted(os.listdir(os.path.join(radice, 'icone')))[0]) > 0, 'offline un\'icona si legge dalla cache')
     ctx.set_offline(False)
     b.close()
 srv.shutdown(); shutil.rmtree(tmp, ignore_errors=True)

@@ -7,14 +7,14 @@ lingua solo con almeno 3 parole funzione dell'altra; le frasi dell'app si dicono
 PWA (dist/):
 - A IT (fisiologia) con un'opzione inglese corta: domanda, opzioni ed esito con la stessa voce e la stessa lingua.
 - B EN (economia): domanda, opzioni ed esito tutti in inglese con la stessa voce; l'esito dell'app detto in inglese («Correct.»).
-- C voce offline scelta (Bruno): ogni riga va a VociLocali con la stessa lingua.
-- D tendina: Altro › Aspetto › «Voce» → Automatica + 5 voci offline, «Prova la voce»; nel quiz, tenendo premuto 🔊 → «Scegli la voce».
+- C V1 (20/12): le voci offline eSpeak non ci sono più; una scelta rimasta salvata (imc-voce-locale) non conta: legge la voce del sistema.
+- D tendina: Altro › Aspetto › «Voce» → Automatica + voci del dispositivo, «Prova la voce»; nel quiz, tenendo premuto 🔊 → «Scegli la voce».
 Artefatto (dist-artefatto/):
 - E tendina con Automatica + le 4 voci di Claude (nomi italiani); «Prova la voce» parla con la voce scelta.
 - F voce scelta (airy) su OGNI riga di una lettura IT e di una EN, una lingua per lettura; un'eventuale voce offline salvata non conta.
 - G Automatica: nessuna riga nomina una voce (quella scelta nelle impostazioni di Claude per tutta la lettura).
 - H 360 px senza scorrimento laterale nel foglio; nessun errore JS.
-Servizi simulati: speechSynthesis (due voci per lingua), VociLocali.speak, window.claude con `tts` (voices, speak, stop)."""
+Servizi simulati: speechSynthesis (due voci per lingua), window.claude con `tts` (voices, speak, stop)."""
 import os, re, subprocess
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_fogli, attesa
@@ -72,18 +72,16 @@ with sync_playwright() as p:
     ok(len(s) >= 7 and {x['l'] for x in s} == {'en-US'} and len({x['v'] for x in s}) == 1,
        'B EN: domanda, opzioni ed esito tutti in inglese con una voce (%s)' % sorted({(x['l'], x['v']) for x in s}))
     ok([x['t'] for x in s[len(EN[1]) + 1:len(EN[1]) + 3]] == ['Wrong.', 'The answer is:'], 'B EN: l\'esito dell\'app detto in inglese (%s)' % [x['t'] for x in s[len(EN[1]) + 1:]][:2])
-    r = pg.evaluate("""async ([IT, EN]) => { localStorage.setItem('imc-voce-locale', 'm1'); await caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined');
-      const out = []; VociLocali.speak = async righe => { out.push(righe.map(x => x.language)); };
-      await VoceStudio.dici(VoceStudio.domanda(IT[0], IT[1])); await VoceStudio.dici(VoceStudio.esito(false, EN[1][0], EN[3]));
-      localStorage.removeItem('imc-voce-locale'); return out; }""", [IT, EN])
-    ok(len(r) == 2 and r[0] and set(r[0]) == {'it'} and r[1] and set(r[1]) == {'en'}, 'C voce offline: ogni riga della lettura con la stessa lingua (%s)' % r)
+    r = pg.evaluate("""async IT => { localStorage.setItem('imc-voce-locale', 'm1'); __sis.length = 0;   // eSpeak scelta prima della V1
+      await VoceStudio.dici(VoceStudio.domanda(IT[0], IT[1])); localStorage.removeItem('imc-voce-locale'); return __sis.map(x => x.l); }""", IT)
+    ok(len(r) >= 4 and set(r) == {'it-IT'}, 'C V1: scelta eSpeak rimasta salvata → legge la voce del sistema, una lingua (%s)' % r)
     pg.evaluate("UI.altroSez = 'aspetto'; vai('altro')")
     pg.get_by_role('button', name=re.compile('^Suoni e voce: ')).click(); pg.locator('.foglio button', has_text='Scegli e prova').click()   # 19/12: dentro il foglio «Suoni e voce»
     sel = pg.get_by_label('Voce per Ascolta'); sel.wait_for(timeout=5000)
     nomi = sel.locator('option').all_inner_texts()   # 155 V0: in mezzo le voci del dispositivo (Alice, Samantha), dalla migliore
-    ok(nomi == ['Automatica', 'Alice · italiano', 'Luca · italiano · in rete', 'Samantha · inglese', 'Daniel · inglese · in rete', 'Alba', 'Iris', 'Luce', 'Bruno', 'Elio']
+    ok(nomi == ['Automatica', 'Alice · italiano', 'Luca · italiano · in rete', 'Samantha · inglese', 'Daniel · inglese · in rete']
        and pg.get_by_text('Prova la voce', exact=True).count() == 1,
-       'D PWA: Altro › Aspetto › Voce: Automatica + voci del dispositivo + 5 voci offline e «Prova la voce» (%s)' % nomi)
+       'D PWA: Altro › Aspetto › Voce: Automatica + voci del dispositivo (niente eSpeak) e «Prova la voce» (%s)' % nomi)
     ok(pg.evaluate("document.documentElement.scrollWidth") <= 360, 'H PWA: foglio della voce a 360 px senza scorrimento laterale')
     pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)")
     pg.screenshot(path=os.path.join(QUI, 'artifacts', 'voce-unica-pwa-360.png'))

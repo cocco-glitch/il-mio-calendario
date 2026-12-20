@@ -7,7 +7,7 @@
 // 17/12 (154, segnalazione dell'utente: titoli ed esercizi con una voce, la lettura con un'altra): una voce e una lingua per lettura.
 // La lingua si decide sul contenuto della lettura (o dal suggerimento di chi chiama, come la lezione); una riga cambia lingua solo con
 // almeno 3 parole funzione dell'altra; le frasi dell'app si dicono nella lingua della lettura ({app, en}). Nell'artefatto la voce di
-// Claude scelta (imc-voce-claude) va su ogni riga; L2 (20/12): simboli a parole nella lingua della riga (Locale.parlabile: «delta», «x al quadrato»); le voci offline (imc-voce-locale) solo nella PWA. Test: nb3_ascolta.py, voce_unica.py.
+// Claude scelta (imc-voce-claude) va su ogni riga; L2 (20/12): simboli a parole nella lingua della riga (Locale.parlabile: «delta», «x al quadrato»). V1 (20/12, utente): tolte le voci offline eSpeak («quasi inquietanti»); nella PWA solo la voce del sistema. Test: nb3_ascolta.py, voce_unica.py.
 const VoceStudio = (() => {
   const IT = new Set('il lo la gli le un una di da del della dei delle che non per con su nel nella è sono come quale quali quando dove perché anche più tra'.split(' '));
   const EN = new Set('the a an of to in on is are was were which what when where why how with for from by that this these those not and or be does do'.split(' '));
@@ -31,21 +31,19 @@ const VoceStudio = (() => {
   // decine di secondi la prima volta: ogni lettura la aspetta al massimo 2 s, poi usa la voce del sistema, ma non rinuncia per sempre.
   type Tts = { speak(r: { text: string; language?: string; rate?: number; voice?: string }[]): Promise<unknown>; stop(): void};
   let tts: Tts | null = null, no = false, parla = false;
-  const locale = () => !IN_ARTEFATTO && !!localStorage.getItem('imc-voce-locale');
   let ult: 'it' | 'en' = 'it';   // lingua dell'ultima lettura: una lettura di sole frasi dell'app resta nella stessa
   const c = typeof claudeRuntime == 'function' ? claudeRuntime() : null;   // nei test Node (vm) non c'è
   let pronta: Promise<void> | undefined;
   function avvia() { if (c) pronta ??= c.use('tts').then(x => { if (x && typeof (x as Tts).speak === 'function') tts = x as Tts; }, () => undefined); }
-  if (c && !locale()) avvia();
+  if (c) avvia();
   const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
   /** Dice le frasi in fila; la promessa si chiude a fine lettura (o subito se interrotta da una lettura nuova o da ferma()). */
   async function dici(frasi: Frase[], suggerita?: 'it' | 'en'): Promise<void> {
     const mio = ++turno;
-    const qui = locale(), vl = await caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali, () => null);   // 155: anche la voce del sistema si sceglie lì
-    if (qui && !vl) return avviso('Voci offline assenti: riapri con la rete.');
-    if (!qui) avvia();
-    if (!qui && pronta && !tts && !no) await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]);
-    const claude = qui ? vl : tts && !no ? tts : null;
+    const vl = await caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali, () => null);   // 155: la voce del sistema si sceglie lì
+    avvia();
+    if (pronta && !tts && !no) await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]);
+    const claude = tts && !no ? tts : null;
     if (mio !== turno || !claude && !disponibile()) return;
     if (!claude) speechSynthesis.cancel();
     void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('voc', document.querySelector('.qz-app') ? 'quiz' : document.querySelector('.carta') ? 'carte' : document.querySelector('.lz') ? 'lezione' : '', undefined, () => parla || disponibile() && speechSynthesis.speaking), () => undefined);   // R6a
@@ -68,9 +66,9 @@ const VoceStudio = (() => {
     });
   }
   /** L2 (20/12): la voce di Claude per il lettore della lezione (righe con id, pausa, velocità dal vivo, tasto audio dell'host);
-   *  null nella PWA, con le voci offline o se tarda più di 2 s (si riprova alla lettura dopo). */
-  async function claude(): Promise<Tts | null> { if (locale()) return null; avvia(); await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]); return no ? null : tts; }
-  function ferma(): void { turno++; parla = false; if (typeof VociLocali !== 'undefined') VociLocali.stop(); if (tts) tts.stop(); if (disponibile()) speechSynthesis.cancel(); }
+   *  null nella PWA o se tarda più di 2 s (si riprova alla lettura dopo). */
+  async function claude(): Promise<Tts | null> { avvia(); await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]); return no ? null : tts; }
+  function ferma(): void { turno++; parla = false; if (tts) tts.stop(); if (disponibile()) speechSynthesis.cancel(); }
   const LETTERE = 'ABCDEFGH';
   /** Domanda con le opzioni nell'ordine mostrato («A: …»), così si risponde toccando la lettera sentita. */
   const domanda = (q: string, opzioni: string[] = []): string[] => [q, ...opzioni.map((o, k) => LETTERE[k] + ': ' + pulisci(o) + '.')];

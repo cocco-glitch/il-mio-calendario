@@ -59,9 +59,10 @@ for (const [nome, c] of Object.entries(codice)) writeFileSync('dist/' + nome, c)
 // R21 U-049 (08/12): l'elenco dei file del worker si genera da dist/ (prima era scritto a mano in public/sw.js).
 // Fuori, dichiarati: il worker stesso, .nojekyll, l'anteprima in un file, la licenza dei font.
 const FUORI_DAL_WORKER = new Set(['sw.js', '.nojekyll', 'anteprima.html', 'font/OFL.txt']);
-// Audit 17/12 n. 16 (19/12): voci, icone e font (3,0 MB su 5,7) non cambiano fra le versioni: vanno nella cache «imc-statici»
+// Audit 17/12 n. 16 (19/12): icone e font non cambiano fra le versioni: vanno nella cache «imc-statici»
 // con chiave = percorso + impronta del contenuto, così il worker riscarica solo quelli che cambiano davvero.
-const statici = Object.fromEntries(['icone', 'font', 'voci'].flatMap(d => readdirSync('dist/' + d).map(f => d + '/' + f))
+// V1 (20/12): tolte le voci eSpeak (public/voci, 2,1 MB a ogni installazione).
+const statici = Object.fromEntries(['icone', 'font'].flatMap(d => readdirSync('dist/' + d).map(f => d + '/' + f))
   .filter(f => !FUORI_DAL_WORKER.has(f)).sort().map(f => [f, createHash('sha256').update(readFileSync('dist/' + f)).digest('hex').slice(0, 12)]));
 const fileWorker = ['./', ...readdirSync('dist').filter(f => statSync('dist/' + f).isFile())].filter(f => !FUORI_DAL_WORKER.has(f)).sort();
 const versioneApp = (readFileSync('src/09-main.ts', 'utf8').match(/const VERSIONE = '([^']+)'/) || [])[1];
