@@ -2,57 +2,97 @@
 const LezioneVoce = (() => {
     const via = (s) => s.replace(/\s*\[pp?\.\s*[^\]]*\]/gi, '').trim();
     const paragrafi = (t) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
-    const ultimo = (d) => (d.esiti || []).slice(-1)[0];
-    function aggancia(v, lz, vai) {
+    const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
+    function aggancia(v, lz, _vai) {
         const corpo = v.corpo, chiave = lz.fileId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1];
-        let on = false, fermo = false, parla = false, giro = 0, pos = -1, liv = '', tocco = Date.now(), timer = 0;
-        const fatto = new Set(), attese = [];
+        let on = false, fermo = false, parla = false, vivo = false, giro = 0, pos = -1, liv = '', tocco = Date.now();
+        let tts = null, preso = null, disegnato = false, suono = true, sentito = false;
+        let righe = [], cur = -1, salto = null, pre = '', lingua = 'it';
+        const fatto = new Set(), attese = [], via0 = [];
         const sveglia = () => attese.splice(0).forEach(f => f());
-        const mo = new MutationObserver(() => { if (lz.pos !== pos || lz.livello !== liv)
+        const mo = new MutationObserver(() => { if (lz.pos !== pos || lz.livello !== liv) {
+            cur = -1;
             riavvia();
+        }
         else
             sveglia(); });
         const segna = () => { tocco = Date.now(); };
-        let fine = null;
         const stop = () => { if (typeof VoceStudio !== 'undefined')
             VoceStudio.ferma(); };
         const tasto = Ascolta.tasto(h('button.chip.piccolo', { type: 'button', 'data-az': 'ascolta', 'aria-pressed': 'false', 'aria-label': 'Ascolta la lezione', title: 'Leggi ad alta voce', 'data-ritmo-altrove': '1',
             onclick: () => accendi(Ascolta.cambia()) }, '🔊'));
         const pausa = h('button.chip.piccolo', { type: 'button', 'data-az': 'pausa', 'aria-pressed': 'false', onclick: () => {
                 fermo = !fermo;
-                pausa.setAttribute('aria-pressed', String(fermo));
-                pausa.textContent = fermo ? 'Riprendi' : 'Pausa';
-                riavvia();
+                scrivi();
+                const f = tts && vivo ? (fermo ? tts.pause : tts.resume) : undefined;
+                if (f)
+                    void f.call(tts).catch(riavvia);
+                else
+                    riavvia();
             } }, 'Pausa');
+        const scrivi = () => { pausa.setAttribute('aria-pressed', String(fermo)); pausa.textContent = fermo ? 'Riprendi' : 'Pausa'; };
+        const vaiA = (j) => {
+            if (!righe.length || j < 0)
+                return;
+            salto = Math.max(0, Math.min(righe.length - 1, j));
+            righe.slice(salto).forEach(r => fatto.delete(pre + r.id));
+            fermo = false;
+            scrivi();
+            riavvia();
+        };
+        const salta = (d) => vaiA(Math.max(0, Math.max(cur, 0) + d));
+        const nP = () => righe.filter(r => r.id[0] === 'p').length;
+        const ilP = () => { const id = righe[cur]?.id || ''; return id[0] === 'p' ? +id.slice(1) : id === 'q' ? nP() - 1 : 0; };
+        const aP = (k) => vaiA(righe.findIndex(r => r.id === 'p' + Math.max(0, Math.min(nP() - 1, k))));
+        const ind = h('button.chip.piccolo', { type: 'button', 'data-az': 'indietro', 'aria-label': 'Paragrafo prima', onclick: () => salta(-1) }, icona('sx', 18));
+        const ava = h('button.chip.piccolo', { type: 'button', 'data-az': 'avanti', 'aria-label': 'Paragrafo dopo', onclick: () => salta(1) }, icona('dx', 18));
         const rit = h('button.chip.piccolo', { type: 'button', 'data-az': 'ritmo', 'aria-label': 'Velocità della voce', onclick: () => Ascolta.metti() }, Ascolta.nomeRitmo());
-        const suRitmo = () => { rit.textContent = Ascolta.nomeRitmo(); if (parla)
+        const suRitmo = () => { rit.textContent = Ascolta.nomeRitmo(); if (tts?.setRate && vivo)
+            void tts.setRate(ritmo()).catch(() => undefined);
+        else if (parla)
             riavvia(); };
         document.addEventListener('imc:ritmo', suRitmo);
         v.segnale.addEventListener('abort', () => document.removeEventListener('imc:ritmo', suRitmo));
-        const scegli = h('button.chip.piccolo', { type: 'button', 'data-az': 'voce', onclick: Ascolta.scegli }, 'Voce');
         const slot = h('span.lz-voce-host', { 'aria-hidden': 'true' });
-        const posto = (el) => { if (el || typeof VoceStudio !== 'undefined')
-            void caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.posto(el), () => false); };
-        const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, h('span', null, 'Wind legge ad alta voce'), pausa, rit, scegli, slot);
+        let tira = -1;
+        const traccia = h('div.lz-traccia', { role: 'slider', tabindex: '0', 'aria-label': 'Paragrafo della lezione', 'aria-valuemin': '1',
+            onkeydown: (e) => {
+                const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+                const k = d ? ilP() + d : e.key === 'Home' ? 0 : e.key === 'End' ? nP() - 1 : -1;
+                if (k < 0 && !d)
+                    return;
+                e.preventDefault();
+                aP(k);
+            } });
+        const sotto = (x) => { const k = [...traccia.children].findIndex(e => x < e.getBoundingClientRect().right); return k < 0 ? nP() - 1 : k; };
+        const scegliP = (e) => { tira = sotto(e.clientX); [...traccia.children].forEach((s, k) => s.classList.toggle('scelto', k === tira)); traccia.setAttribute('aria-valuenow', String(tira + 1)); };
+        traccia.addEventListener('pointerdown', e => { if (!nP())
+            return; traccia.setPointerCapture?.(e.pointerId); scegliP(e); });
+        traccia.addEventListener('pointermove', e => { if (tira >= 0)
+            scegliP(e); });
+        traccia.addEventListener('pointerup', () => { if (tira < 0)
+            return; const k = tira; tira = -1; aP(k); });
+        traccia.addEventListener('pointercancel', () => { tira = -1; disegna(); });
+        const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, h('span.lz-voce-nome', null, 'Wind legge ad alta voce'), ind, pausa, ava, rit, slot, traccia);
         const metti = () => { if (!tasto.isConnected && !v.segnale.aborted)
             v.barra.append(tasto); };
-        async function dici(frasi, g) {
-            if (g !== giro)
-                return false;
-            parla = true;
-            try {
-                await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined');
-                if (g !== giro)
-                    return false;
-                await VoceStudio.dici(frasi.map(f => typeof f === 'string' ? via(f) : f), VoceStudio.lingua(lz.schermate.map(s => s.concetto + ' ' + s.testo).join(' ')));
+        function disegna(f = 0) {
+            const ps = righe.filter(r => r.id[0] === 'p');
+            if (traccia.childElementCount !== ps.length)
+                traccia.replaceChildren(...ps.map(() => h('span', null, h('i'))));
+            ps.forEach((r, k) => {
+                const s = traccia.children[k], ora = righe[cur]?.id === r.id;
+                s.classList.toggle('ora', ora);
+                s.firstChild.style.transform = 'scaleX(' + (fatto.has(pre + r.id) ? 1 : ora ? f : 0) + ')';
+            });
+            if (tira < 0) {
+                traccia.querySelectorAll('.scelto').forEach(x => x.classList.remove('scelto'));
+                const k = ilP() + 1;
+                traccia.setAttribute('aria-valuemax', String(ps.length));
+                traccia.setAttribute('aria-valuenow', String(k));
+                traccia.setAttribute('aria-valuetext', 'Paragrafo ' + k + ' di ' + ps.length);
             }
-            catch (_) { }
-            finally {
-                parla = false;
-            }
-            return g === giro;
         }
-        const finche = (f, g) => new Promise(ok => { const prova = () => g !== giro ? ok(false) : f() ? ok(true) : attese.push(prova); prova(); });
         function evidenzia(el) {
             corpo.querySelectorAll('.lz-testo p.ora').forEach(p => p.classList.remove('ora'));
             if (el) {
@@ -60,78 +100,122 @@ const LezioneVoce = (() => {
                 el.scrollIntoView?.({ block: 'nearest' });
             }
         }
+        function linea(id) {
+            const j = righe.findIndex(r => r.id === id);
+            if (j < 0)
+                return;
+            if (cur >= 0 && cur < j)
+                for (let k = cur; k < j; k++)
+                    fatto.add(pre + righe[k].id);
+            cur = j;
+            evidenzia(id[0] === 'p' ? corpo.querySelectorAll('.lz-testo p')[+id.slice(1)] : null);
+            disegna();
+        }
+        const prendi = () => preso ?? (preso = caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.claude()).then(async (x) => {
+            const t = x;
+            if (!t || v.segnale.aborted) {
+                preso = null;
+                return;
+            }
+            tts = t;
+            via0.push(t.onLine?.(e => linea(e.id)) || (() => undefined), t.onPosition?.(e => { const r = righe[cur]; if (r && e.id === r.id)
+                disegna(Math.min(0.95, e.ms * ritmo() / (r.text.length * 62))); }) || (() => undefined), t.onSound?.(e => { sentito = true; disegnato = e.drawn; const era = suono; suono = !e.drawn || e.on; if (suono && !era && on && !fermo && !vivo)
+                riavvia(); }) || (() => undefined));
+            if (on && await t.soundButton?.(slot).catch(() => false) && !sentito) {
+                disegnato = true;
+                suono = false;
+            }
+        }, () => { preso = null; }));
+        async function leggi(da, g) {
+            cur = da;
+            disegna();
+            const rr = righe.slice(da), ult = pre + rr[rr.length - 1].id;
+            if (tts) {
+                if (disegnato && !suono)
+                    return false;
+                vivo = parla = true;
+                const voice = localStorage.getItem('imc-voce-claude') || undefined;
+                try {
+                    await tts.speak(rr.map((r, j) => ({ ...r, text: Locale.parlabile(r.text, lingua), language: lingua, voice, gapBeforeMs: j ? 600 : undefined })), { rate: ritmo() });
+                }
+                catch (e) {
+                    if (e?.code === 'not_granted') {
+                        tts = null;
+                        accendi(false);
+                    }
+                    return false;
+                }
+                finally {
+                    if (g === giro)
+                        vivo = parla = false;
+                }
+            }
+            else {
+                for (const r of rr) {
+                    if (g !== giro)
+                        return false;
+                    linea(r.id);
+                    parla = true;
+                    try {
+                        await VoceStudio.dici([r.text], lingua);
+                    }
+                    catch (_) { }
+                    finally {
+                        parla = false;
+                    }
+                }
+            }
+            if (g !== giro)
+                return false;
+            fatto.add(ult);
+            cur = -1;
+            evidenzia();
+            disegna();
+            return true;
+        }
+        const finche = (f, g) => new Promise(ok => { const prova = () => g !== giro ? ok(false) : f() ? ok(true) : attese.push(prova); prova(); });
         async function ciclo(g) {
             const i = lz.pos, sc = lz.schermate[i], N = lz.schermate.length, L = lz.livello;
             if (!sc || !await finche(() => sc.testo && sc.livello === L && corpo.querySelector('.lz-testo p:not(.scheletro)') && !corpo.querySelector('.lz-testo .scheletro'), g))
                 return;
-            if (!fatto.has('t' + i)) {
-                if (!await dici([{ app: 'Concetto ' + (i + 1) + ' di ' + N + ': ' + sc.concetto + '.', en: 'Concept ' + (i + 1) + ' of ' + N + ': ' + sc.concetto + '.' }], g))
-                    return;
-                fatto.add('t' + i);
-            }
-            const ps = paragrafi(sc.testo);
-            for (let k = 0; k < ps.length; k++) {
-                if (fatto.has('p' + i + L + k))
-                    continue;
-                evidenzia(corpo.querySelectorAll('.lz-testo p')[k]);
-                const ok = await dici([ps[k]], g);
-                evidenzia();
-                if (!ok)
-                    return;
-                fatto.add('p' + i + L + k);
-            }
-            if (!await finche(() => sc.domande.length && corpo.querySelector('.lz-dom .lz-q'), g))
+            await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined');
+            await prendi();
+            if (g !== giro)
                 return;
-            for (let j = 0; j < sc.domande.length; j++) {
-                const d = sc.domande[j], box = () => corpo.querySelectorAll('.lz-dom .lz-q')[j];
-                if (ultimo(d) !== undefined)
-                    continue;
-                box()?.scrollIntoView?.({ block: 'nearest' });
-                if (d.perche) {
-                    let sentita = false;
-                    if (!box()?.querySelector('.lz-sentila'))
-                        box()?.append(h('button.btn.neutro.lz-sentila', { type: 'button', onclick: () => { sentita = true; sveglia(); } }, 'Sentila'));
-                    if (!await dici([d.q, { app: 'Pensa alla risposta, poi tocca «Sentila».', en: 'Think of the answer, then tap Sentila.' }], g))
-                        return;
-                    if (!await finche(() => sentita || ultimo(d) !== undefined, g))
-                        return;
-                    if (sentita && !await dici([{ app: 'La risposta attesa è:', en: 'The expected answer is:' }, d.giusta], g))
-                        return;
-                    continue;
-                }
-                const n0 = (d.esiti || []).length, risposta = () => (d.esiti || []).length > n0;
-                fine = risposta;
-                const letta = await dici(VoceStudio.domanda(d.q, d.opts), g);
-                fine = null;
-                if (!letta || !await finche(risposta, g))
-                    return;
-                if (!await dici(VoceStudio.esito(ultimo(d) === 1, d.giusta, via(d.spieg || '')), g))
-                    return;
-                if (ultimo(d) === 0 && !d.variante) {
-                    const t = setTimeout(sveglia, 45000), t0 = Date.now();
-                    const ok = await finche(() => d.ripara || Date.now() - t0 > 44000 || box()?.querySelector('.lz-ripara > .btn'), g);
-                    clearTimeout(t);
-                    if (!ok)
-                        return;
-                    if (d.ripara && !await dici([{ app: 'Wind lo rispiega:', en: 'Wind explains it again:' }, ...paragrafi(d.ripara)], g))
-                        return;
-                }
+            lingua = VoceStudio.lingua(lz.schermate.map(s => s.concetto + ' ' + s.testo).join(' '));
+            const en = lingua === 'en';
+            pre = i + L + ':';
+            righe = [{ id: 't', text: (en ? 'Concept ' + (i + 1) + ' of ' : 'Concetto ' + (i + 1) + ' di ') + N + ': ' + sc.concetto + '.' },
+                ...paragrafi(sc.testo).map((p, k) => ({ id: 'p' + k, text: via(p) })).filter(r => r.text),
+                { id: 'q', text: en ? 'Now the questions on the screen.' : 'Ora le domande sullo schermo.' }];
+            const da = salto ?? righe.findIndex(r => !fatto.has(pre + r.id));
+            salto = null;
+            if (da < 0) {
+                disegna();
+                return;
             }
-            if (i < N - 1) {
-                if (await dici([{ app: 'Prossimo concetto.', en: 'Next concept.' }], g) && lz.pos === i)
-                    vai(1);
-            }
-            else
-                await dici([{ app: 'Lezione finita: tocca «Fine» per salvare le risposte.', en: 'Lesson over: tap Fine to save your answers.' }], g);
+            await leggi(da, g);
         }
         function riavvia() {
             giro++;
             stop();
+            vivo = parla = false;
             evidenzia();
             pos = lz.pos;
             liv = lz.livello;
             if (on && !fermo)
                 void ciclo(giro);
+            else
+                disegna();
+        }
+        function spegni() {
+            giro++;
+            stop();
+            tts?.soundButton?.(null).catch(() => false);
+            mo.disconnect();
+            Schermo.tieni('lezione-voce', false);
+            for (const t of ['pointerdown', 'keydown'])
+                document.removeEventListener(t, segna, true);
         }
         function accendi(si) {
             on = si;
@@ -139,56 +223,32 @@ const LezioneVoce = (() => {
             tasto.classList.toggle('on', si);
             const el = corpo.querySelector('.lz');
             el?.classList.toggle('ascolto', si);
-            Schermo.tieni('lezione-voce', si);
             if (si) {
+                Schermo.tieni('lezione-voce', true);
                 el?.prepend(barra);
                 mo.observe(corpo, { childList: true, subtree: true });
-                clearInterval(timer);
-                timer = setInterval(() => {
-                    if (fine && fine()) {
-                        fine = null;
-                        stop();
-                    }
-                    sveglia();
-                }, 400);
                 for (const t of ['pointerdown', 'keydown'])
                     document.addEventListener(t, segna, true);
                 void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => {
                     Uso.a('lz', chiave, undefined, () => !on ? null : parla && Date.now() - tocco >= 180000 ? true : 'pausa');
                     Uso.a('voc', 'lezione', undefined, () => on ? parla : null);
                 }, () => undefined);
+                if (tts)
+                    void tts.soundButton?.(slot).catch(() => false);
                 riavvia();
-                posto(slot);
             }
             else {
-                giro++;
-                stop();
+                spegni();
                 evidenzia();
                 barra.remove();
-                mo.disconnect();
-                clearInterval(timer);
                 fermo = false;
-                pausa.setAttribute('aria-pressed', 'false');
-                pausa.textContent = 'Pausa';
-                for (const t of ['pointerdown', 'keydown'])
-                    document.removeEventListener(t, segna, true);
-                corpo.querySelectorAll('.lz-sentila').forEach(x => x.remove());
-                posto(null);
+                scrivi();
             }
         }
-        v.segnale.addEventListener('abort', () => {
-            if (on) {
-                on = false;
-                giro++;
-                stop();
-                posto(null);
-                Schermo.tieni('lezione-voce', false);
-                mo.disconnect();
-                clearInterval(timer);
-                for (const t of ['pointerdown', 'keydown'])
-                    document.removeEventListener(t, segna, true);
-            }
-        });
+        v.segnale.addEventListener('abort', () => { via0.splice(0).forEach(f => f()); if (on) {
+            on = false;
+            spegni();
+        } });
         if (Ascolta.puo()) {
             metti();
             if (Ascolta.on())

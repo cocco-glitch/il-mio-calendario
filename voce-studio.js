@@ -47,7 +47,7 @@ const VoceStudio = (() => {
             speechSynthesis.cancel();
         void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('voc', document.querySelector('.qz-app') ? 'quiz' : document.querySelector('.carta') ? 'carte' : document.querySelector('.lz') ? 'lezione' : '', undefined, () => parla || disponibile() && speechSynthesis.speaking), () => undefined);
         const base = ult = lingua(frasi.map(f => typeof f === 'string' ? pulisci(f) : '').join(' '), suggerita || ult);
-        const testi = frasi.map(f => typeof f === 'string' ? { t: pulisci(f), l: lingua(pulisci(f), base, 3) } : { t: base === 'en' && f.en || f.app, l: base }).filter(x => x.t);
+        const testi = frasi.map(f => typeof f === 'string' ? (p => (l => ({ t: Locale.parlabile(p, l), l }))(lingua(p, base, 3)))(pulisci(f)) : { t: base === 'en' && f.en || f.app, l: base }).filter(x => x.t);
         if (!testi.length)
             return;
         if (claude) {
@@ -82,13 +82,8 @@ const VoceStudio = (() => {
             });
         });
     }
-    async function posto(el) {
-        if (locale())
-            return false;
-        avvia();
-        await pronta;
-        return tts?.soundButton ? tts.soundButton(el).catch(() => false) : false;
-    }
+    async function claude() { if (locale())
+        return null; avvia(); await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]); return no ? null : tts; }
     function ferma() { turno++; parla = false; if (typeof VociLocali !== 'undefined')
         VociLocali.stop(); if (tts)
         tts.stop(); if (disponibile())
@@ -99,5 +94,5 @@ const VoceStudio = (() => {
         const s = pulisci(spieg), prima = (s.match(/^.{20,}?[.!?](\s|$)/) || [s])[0].trim();
         return [{ app: ok == null ? '' : ok ? 'Giusto.' : 'Sbagliato.', en: ok ? 'Correct.' : ok === false ? 'Wrong.' : '' }, { app: 'La risposta è:', en: 'The answer is:' }, pulisci(giusta) + '.', prima];
     }
-    return { disponibile, lingua, pulisci, dici, ferma, domanda, esito, posto };
+    return { disponibile, lingua, pulisci, dici, ferma, domanda, esito, claude };
 })();
