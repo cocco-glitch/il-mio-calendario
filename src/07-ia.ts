@@ -943,6 +943,7 @@ function conCarattere<T extends { testo: string }>(fonti: string, f: (car: strin
     const m = Locale.fedele(r.testo, fonti);
     if (!m) return r;
     Registro.errore('lezione', Error('carattere: ' + m), 'avviso', ['spiegazione rifatta senza carattere']);
+    avviso('Wind riscrive la spiegazione più fedele al libro…');   // B/utente 20/12: il testo a schermo ricomincia, si dice perché
     return f('');
   });
 }

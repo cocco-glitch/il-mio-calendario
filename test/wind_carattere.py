@@ -11,7 +11,8 @@ La frase del carattere viene da un posto solo (carattereWind, in app.js) e porta
 - I (P, 20/12) Locale.fedele a 0 token, su più materie e lingue (fisiologia IT, economia EN): numeri delle pagine (segno e separatori
     a parte, ordinali «1°» esclusi, [p. N] escluso) e ogni paragrafo con la sua pagina, tranne Paragone, Ti serve sapere, Qui lascio fuori.
 - J (P) il prompt della SPIEGAZIONE della lezione porta il profilo del carattere e la regola «*Paragone: …*», prima delle pagine.
-- K (P) spiegazione con un numero che le pagine non hanno → una sola nuova chiamata senza carattere; a schermo il testo fedele; nel registro il motivo.
+- K (P) spiegazione con un numero che le pagine non hanno → avviso «Wind riscrive la spiegazione più fedele al libro…», poi una sola nuova
+    chiamata senza carattere; salvato il testo fedele; nel registro il motivo.
 - L (P) «*Paragone: …*» a schermo in corsivo, non contato come «paragrafo senza pagina»; la voce lo legge senza asterischi.
 - G 0 errori di pagina.
 Servizi simulati: window.claude (sample della lezione e delle rispiegazioni, tts) da test/lezione_rispiega_voce.py. Chromium 360×780, build artefatto."""
@@ -30,10 +31,11 @@ ns = {'json': json}; exec(re.search(r"^BIO = .*?(?=^aspetta = )", src, re.S | re
 # registra i prompt delle rispiegazioni prima di passarli al sample del test della lezione
 SPIA = """(() => { const u = window.claude.use; window.__rip_p = []; window.claude.use = async c => { const f = await u(c); return c !== 'sample' ? f
   : async (t, o) => { const p = t.map(x => typeof x.content === 'string' ? x.content : JSON.stringify(x.content)).join('\\n'); if (p.includes('ha sbagliato')) window.__rip_p.push(p);
-    if (p.includes('Spiega il concetto')) { window.__sp_p.push(p); const car = p.includes('CARATTERE DI WIND');
+    if (p.includes('Spiega il concetto')) { window.__sp_p.push(p); const car = p.includes('CARATTERE DI WIND'); window.__ord.push(car ? 'spiega con carattere' : 'spiega senza');
       if (car && window.__modo === 'inventa') return { text: 'Il potenziale vale circa -95 mV [p. 1].\\n\\nLo mantengono i gradienti [p. 2].', modelTierApplied: o.modelTier, modelApplied: null };
       if (car && window.__modo === 'paragone') return { text: 'Il potenziale a riposo nasce dai gradienti degli ioni [p. 1].\\n\\n*Paragone: come due stanze piene di gente da una parte sola.*', modelTierApplied: o.modelTier, modelApplied: null }; }
-    return f(t, o); }; }; window.__sp_p = []; })()"""
+    return f(t, o); }; }; window.__sp_p = []; window.__ord = [];
+  addEventListener('DOMContentLoaded', () => { const a = window.avviso; window.avviso = (m, ...r) => { window.__ord.push('avviso: ' + m); return a(m, ...r); }; }); })()"""
 VINCOLO = 'Cambia solo il modo di parlare: fatti, numeri e citazioni restano quelli delle fonti.'
 ATTESE = [('amichevole', 'Amichevole', 'scherzoso e vicino'), ('diretto', 'Diretto', 'diretto ed essenziale'), ('coach', 'Coach', 'empatico come un allenatore'),
           ('professore', 'Professore', 'rigoroso e serio come un docente'), ('ironico', 'Ironico', 'ironico e bonario')]
@@ -103,6 +105,10 @@ with sync_playwright() as pw:
     k = pg.evaluate("() => ({ n: window.__sp_p.filter(p => p.includes('«pompa sodio potassio»')).length, car: window.__sp_p.map(p => p.includes('CARATTERE DI WIND')), testo: [...Stato.rec.values()].find(r => r.type === 'lezione' && r.titolo === 'Membrana 2')?.schermate?.[1]?.testo || '', reg: Registro.testo() })")
     ok(k['n'] == 2 and k['car'][:2] == [True, False] and '95' not in k['testo'], f'K numero inventato: rifatta una volta senza carattere, salvato il testo fedele ({k["n"]}, {k["car"]})')
     ok('carattere: numeri non nelle pagine: 95' in k['reg'], 'K nel registro il motivo («numeri non nelle pagine: 95»)')
+    o = pg.evaluate("() => window.__ord.filter(x => !x.startsWith('avviso') || x.includes('riscrive'))")
+    i1 = o.index('spiega con carattere') if 'spiega con carattere' in o else -1; av = 'avviso: Wind riscrive la spiegazione più fedele al libro…'
+    ok(av in o and i1 < o.index(av) < o.index('spiega senza', o.index(av)) if av in o and 'spiega senza' in o[o.index(av):] else False,
+       'K prima del secondo streaming l\'avviso «Wind riscrive la spiegazione più fedele al libro…» (%s)' % o)
     # L: Paragone in corsivo, non «senza pagina»; la voce lo legge senza asterischi
     pg.evaluate("() => { document.querySelectorAll('dialog').forEach(x => x.remove()); window.__modo = 'paragone'; window.__sp_p = []; }")
     pg.evaluate(ns['LIBRO'], ['lz-bio3', 'Fisiologia 3', 'Fisiologia', ns['BIO']])
