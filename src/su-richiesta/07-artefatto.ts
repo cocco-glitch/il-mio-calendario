@@ -50,7 +50,6 @@ const Artefatto = (() => {
 
   // ---------------- F2: motore `sample` ----------------
   const KM = 'imc-motore-claude', LIVELLI: LivelloSample[] = ['quick', 'default', 'complex'];
-  const NOME: Record<LivelloSample, string> = { quick: 'Veloce', default: 'Standard', complex: 'Avanzato' };
   /** Profilo Claude Pro (scheda dello scouting, «Regole del profilo Pro»): Standard per scrivere e rivedere, Veloce per le risposte brevi,
    *  Avanzato solo a mano; fino a 4 in Manuale. 17/12 (foto dell'utente: 31 domande su 83 in 20 minuti): 2 lavori insieme, quanti la
    *  piattaforma ne fa girare davvero per persona (misura del 14/12, docs/scouting/2026-12-14-pwa-artefatto-claude.md); con 1 metà restava ferma. */
@@ -174,10 +173,10 @@ const Artefatto = (() => {
     }
     if (!testo) throw errore('risposta vuota', { stato: 500, transitorio: true, riprovaIl: Date.now() + 5e3 });
     const liv = livello(r.modelTierApplied, opz.modelTier);
-    stato.chiamate++; stato.ms = Date.now() - t0; stato.ultimo = r.modelApplied ? String(r.modelApplied) : 'livello ' + NOME[liv];
+    stato.chiamate++; stato.ms = Date.now() - t0; stato.ultimo = r.modelApplied ? String(r.modelApplied) : 'livello ' + LIVELLI_CLAUDE[liv];
     // `sample` non dice i token: stima a ~4 caratteri per token, solo per le statistiche
     const out: { testo: string; prov: 'claude'; modello: string; uso: { in: number; out: number }; j?: unknown } = { testo, prov: 'claude',
-      modello: r.modelApplied ? String(r.modelApplied) : 'Claude · ' + NOME[liv],   // 21 (voce 128): il livello col nome del Motore, non «claude-default»
+      modello: r.modelApplied ? String(r.modelApplied) : 'Claude · ' + LIVELLI_CLAUDE[liv],   // 21 (voce 128): il livello col nome del Motore, non «claude-default»
       uso: { in: Math.ceil(JSON.stringify(turni).length / 4), out: Math.ceil(testo.length / 4) } };
     if (comeJson) out.j = j;
     return out;
@@ -189,7 +188,7 @@ const Artefatto = (() => {
     const scegli = (etichetta: string, valori: [string, string][], att: string, salva: (v: string) => void) =>
       riga(etichetta, h('select', { 'aria-label': etichetta, onchange: (e: Event) => { salva((e.target as HTMLSelectElement).value); disegna(); } },
         ...valori.map(([v, t]) => h('option', { value: v, selected: v === att }, t))));
-    const livelli: [string, string][] = LIVELLI.map(l => [l, NOME[l]]);
+    const livelli: [string, string][] = LIVELLI.map(l => [l, LIVELLI_CLAUDE[l]]);
     function disegna(): void {
       const s = scelte();
       corpo.replaceChildren(

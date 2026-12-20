@@ -73,6 +73,8 @@ interface Impostazioni extends Rec {
   widgetNascosti?: string[];
   /** v0.60: «Modalità esame» automatica a ≤ 21 giorni da un esame ('no' = spenta). */
   modoEsame?: 'auto' | 'no';
+  /** 20/12 voce 3: carattere di Wind nella chat e nelle rispiegazioni (assente = amichevole). Sincronizzato con il record. */
+  carattereWind?: 'amichevole' | 'diretto' | 'coach' | 'professore' | 'ironico';
   tabNascoste?: string[];                // sezioni nascoste dalla barra
   nav?: 'auto' | 'basso';
   preset?: string;                       // nome dell'ultimo preset applicato
