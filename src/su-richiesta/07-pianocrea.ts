@@ -12,7 +12,7 @@ const PianoCrea = (() => {
   /** Bozza: materia scelta (m) o nuova (n), libro, indice, fonti, programma e nomi dei file di ogni blocco; poi i campi comuni. */
   type StatoBlocco = { m: string; n: string; l: string; i: string; f: string; p: string; file: string[] };
   type Bozza = { quando: number; blocchi: StatoBlocco[]; data: string; ore: string; giorni: boolean[];
-    av: { int?: string; par?: string; ob?: string; da?: string; a?: string; sera?: string; prof?: string; ai?: boolean; gf?: number | null } };
+    av: { int?: string; par?: string; ob?: string; da?: string; a?: string; sera?: string; prof?: string; lg?: string; ai?: boolean; gf?: number | null } };
   const leggiBozza = (): Bozza | null => { try { return JSON.parse(localStorage.getItem(BOZZA) || 'null'); } catch (_) { return null; } };
   const viaBozza = () => { try { localStorage.removeItem(BOZZA); } catch (_) { /* privata */ } };
 
@@ -158,10 +158,11 @@ const PianoCrea = (() => {
     const primary = h('input', { type: 'checkbox', checked: !!imp().gcalLeggiPrimary }) as HTMLInputElement;
     const profondita = selettore([['', 'Tutte le voci (più fini)'], ['1', 'Solo capitoli'], ['2', 'Capitoli e paragrafi'], ['3', 'Fino ai sottoparagrafi']], '');
     profondita.setAttribute('aria-label', 'Profondità dell’indice');
+    // voce 4b: logica dei materiali; senza AI (o se l'AI non risponde) il piano segue l'ordine del corso
     const senza = Dominio.senzaAI();
     const sommAI = h('summary'), scriviAI = () => { sommAI.textContent = 'Indice e AI · ' + (usaAI.checked ? 'mappa con l’AI' : 'senza AI'); };
     const usaAI = h('input', { type: 'checkbox', checked: !senza, disabled: senza, onchange: () => scriviAI() }) as HTMLInputElement;
-    scriviAI();
+    scriviAI(); const logica = PianiAI.sceltaOrdine('argomento', usaAI);   // 4c: senza AI solo «Ordine del corso»
     const intensita = selettore(Pianificatore.MATRICE_LIVELLI.map(c => [String(c.livello), c.livello + ' · ' + c.nome + ' (' + c.oreRealiMin + '–' + c.oreRealiMax + ' h)'] as [string, string]).concat([A.PERS_VOCE]), '2', function () {
       oreMax.max = this.value === '4' ? '14' : '10'; oreMax.value = String(A.configPer(+this.value, parseFloat(oreMax.value)).oreRealiMax); avvisiBio();
     });
@@ -188,7 +189,7 @@ const PianoCrea = (() => {
         giorniFinale: giorniFinale != null ? giorniFinale : Pianificatore.giorniFinaleDi(ymd(new Date()), data.value),
         ...(profondita.value ? { profonditaIndice: +profondita.value as 1 | 2 | 3 } : {}),
         ...(b.programma.value.trim() ? { programma: b.programma.value.trim().slice(0, 20000) } : {}),
-        ...(sera.limite() ? { limiteSera: sera.limite() } : {}),
+        ...(sera.limite() ? { limiteSera: sera.limite() } : {}), logica: logica.value as VincoliPianoAI['logica'],
       };
     };
     /** v0.56: vincoli + intensità dopo i guard-rail e il profilo (D19); ore/giorno mai oltre il livello (avviso una volta). */
@@ -291,7 +292,7 @@ const PianoCrea = (() => {
       finally { inCorso = false; }
     };
 
-    const stimaAI = h('div.tenue.piccolo', null, senza ? 'Modalità 100% senza AI: mappa dall’indice locale, 0 token' : 'Con l’AI: circa 3.200 token per blocco, 1–3 chiamate. L’indice resta la mappa; se l’AI non risponde si usa l’indice locale, 0 token.');
+    const stimaAI = h('div.tenue.piccolo', null, senza ? 'Modalità 100% senza AI: mappa dall’indice locale, 0 token' : 'Con l’AI: 1–3 chiamate da circa 6.000 token. Se non risponde: indice locale e ordine del corso, 0 token.');
     const giorniEl = h('div.pai-giorni', { role: 'group', 'aria-label': 'Giorni di studio' }, ...giorni.map(c => h('label', null, c, h('span', null, GIORNI[+c.dataset.g!]))));
     const bozza0 = leggiBozza();
     const barraBozza = bozza0 && bozza0.blocchi && bozza0.blocchi.length ? h('div.pai-bozza', null,
@@ -309,13 +310,13 @@ const PianoCrea = (() => {
         h('div.gruppo', null, riga('Dalle', oraDa), riga('Alle', oraA), sera.el,
           riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))),
         // U-188 (⭐ menu): indice e AI in una riga piegata che dice se l'AI è accesa
-        h('details.pai-indice', null, sommAI, riga('Unità dall’indice', profondita), h('label', null, usaAI, ' Mappa gli argomenti con l’AI'), stimaAI)),
+        h('details.pai-indice', null, sommAI, riga('Unità dall’indice', profondita), riga('Ordine', logica), h('label', null, usaAI, ' Mappa gli argomenti con l’AI'), stimaAI)),
       esito,
       h('p.tenue.piccolo.pai-piede', null, 'Se le ore non bastano ti mostro cosa togliere per farcela, senza spendere token.'));
     // ---------- bozza: salvata a ogni modifica, ripresa dopo che iOS ha ricaricato l'app; via col piano creato o con Annulla ----------
     let toccato = false, salvaT = 0;
     const statoBozza = (): Bozza => ({ quando: Date.now(), blocchi: blocchi.map(b => b.stato()), data: data.value, ore: oreMax.value, giorni: giorni.map(c => c.checked),
-      av: { int: intensita.value, par: partenza.value, ob: obiettivo.value, da: oraDa.value, a: oraA.value, sera: sera.limite() || '', prof: profondita.value, ai: usaAI.checked, gf: giorniFinale } });
+      av: { int: intensita.value, par: partenza.value, ob: obiettivo.value, da: oraDa.value, a: oraA.value, sera: sera.limite() || '', prof: profondita.value, lg: logica.value, ai: usaAI.checked, gf: giorniFinale } });
     const segna = () => { toccato = true; clearTimeout(salvaT); salvaT = window.setTimeout(() => { if (!creato) try { localStorage.setItem(BOZZA, JSON.stringify(statoBozza())); } catch (_) { /* memoria piena o privata */ } }, 250); };
     corpo.addEventListener('input', segna); corpo.addEventListener('change', segna);
     function riprendi(x: Bozza): void {
@@ -323,7 +324,7 @@ const PianoCrea = (() => {
       for (const s of x.blocchi) aggiungi().ripristina(s);
       data.value = x.data || data.value; quando(); oreMax.value = x.ore || oreMax.value; x.giorni.forEach((v, i) => { if (giorni[i]) giorni[i].checked = v; });
       const a = x.av || {}; intensita.value = a.int || intensita.value; partenza.value = a.par || partenza.value; obiettivo.value = a.ob || obiettivo.value;
-      oraDa.value = a.da || oraDa.value; oraA.value = a.a || oraA.value; if (a.sera) sera.accendi(); profondita.value = a.prof || ''; if (!usaAI.disabled) usaAI.checked = !!a.ai; scriviAI();
+      oraDa.value = a.da || oraDa.value; oraA.value = a.a || oraA.value; if (a.sera) sera.accendi(); profondita.value = a.prof || ''; if (!usaAI.disabled) usaAI.checked = !!a.ai; usaAI.dispatchEvent(new Event('change')); logica.value = a.lg || logica.value;
       giorniFinale = a.gf == null ? null : a.gf; avvisiBio(); barraBozza?.remove();
       corpo.dispatchEvent(new Event('input', { bubbles: true }));   // ripresa = modifica: Annulla chiede prima di buttarla
       avviso('Bozza ripresa.');

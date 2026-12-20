@@ -37,6 +37,9 @@ interface VincoliPianoAI {
    *  ore che le servono, e i pid dei piani creati insieme (lei compresa). I minuti liberi si contano senza le sessioni del gruppo, così
    *  l'ordine di creazione non conta. Prima, dal gradino 3, ogni materia aveva tutta la giornata e la prima prendeva quasi tutto. */
   quota?: number; gruppo?: string[];
+  /** Voce 4b (20/12): logica dei materiali. argomento = un argomento alla volta (etichette AI), corso = ordine dell'indice (senza AI),
+   *  prereq = prima i prerequisiti, misto = argomenti diversi alternati nello stesso capitolo. Assente = corso (piani esistenti invariati). */
+  logica?: 'argomento' | 'corso' | 'prereq' | 'misto';
 }
 /** 156 (17/12): tagli della scala, cumulativi. strumenti = via il livello 2 (mappe, flashcard) e le pause con flashcard/Cornell, restano
  *  lezione e quiz; finestraIntera = la giornata del profilo; ripassi = quanti per unità; soloImportanti = G6; comprimi = G7. */
@@ -82,7 +85,9 @@ interface UnitaAI { uid: string; titolo: string; prereq: string[]; densita: numb
   /** A3 (facoltativi): numero della voce d'indice e titoli dei capitoli che la contengono. */
   num?: string; sezione?: string;
   /** 156 G7: fattori di compressione dei minuti della lezione (L1) e dei livelli di quiz (L3–L4); assenti = 1. */
-  zL1?: number; zQ?: number; }
+  zL1?: number; zQ?: number;
+  /** Voce 4b: etichette dell'annotazione AI, salvate e mai rigenerate: argomento (nome dalla legenda) e prerequisiti veri (uid). */
+  arg?: string; dip?: string[]; }
 /** Intervallo occupato in ora locale: 'YYYY-MM-DDTHH:MM'. */
 /** pid: sessione di un piano AI (altriAI), per riconoscere i piani dello stesso gruppo (quota). */
 interface IntervalloOcc { inizio: string; fine: string; pid?: string; }
@@ -401,6 +406,21 @@ const Pianificatore = (() => {
   }
 
   // ---------- Stadio 2: struttura delle fonti (indice locale, 0 token) ----------
+  /** Scarto tra pagina stampata e pagina del PDF (copertine, estratti di un capitolo): numero a inizio o fine pagina,
+   *  stesso scarto su ≥ 3 pagine e su almeno metà di quelle numerate. undefined = non stimabile (si usano i numeri stampati). */
+  function scartoPagine(pagine: { n: number; testo: string }[]): number | undefined {
+    const voti = new Map<number, number>(); let numerate = 0;
+    for (const { n, testo } of pagine) {
+      const t = String(testo || '').replace(/\s+/g, ' ').trim(), c = new Set<number>();
+      const x = /^(\d{1,4})\b/.exec(t), y = /\b(\d{1,4})$/.exec(t);
+      if (x) c.add(n - +x[1]); if (y) c.add(n - +y[1]);
+      if (c.size) numerate++;
+      c.forEach(d => voti.set(d, (voti.get(d) || 0) + 1));
+    }
+    let best: number | undefined, nb = 0; voti.forEach((v, d) => { if (v > nb) { nb = v; best = d; } });
+    return nb >= 3 && nb * 2 >= numerate ? best : undefined;
+  }
+
   /** Righe d'indice «1.2 Titolo ..... 34», «Capitolo 3 – Titolo 51», «Unit 2 Title p. 12», «Titolo 12»; titolo a capo su più righe. */
   function righeIndice(testo: string, elencoLibero = false, tutte = false): { num: string; titolo: string; pagina?: number }[] {
     const out: { num: string; titolo: string; pagina?: number }[] = [];
@@ -430,7 +450,7 @@ const Pianificatore = (() => {
     }
     return tutte ? out : out.filter((c, i) => !(out[i + 1] && out[i + 1].num.startsWith(c.num + '.')));   // solo le foglie (tutte: anche i capitoli, per gli intervalli di MappaPiano)
   }
-  const pulisci = (s: string) => String(s || '').replace(/[|\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const pulisci = (s: unknown) => String(s == null ? '' : s).replace(/[|\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();   // anche per MappaPiano (voce 4b: un solo pulisci)
   /** Fallback offline: una unità per riga della struttura, catena lineare di prerequisiti. */
   function unitaDaStruttura(struttura: string): UnitaAI[] {
     const out: UnitaAI[] = [];
@@ -468,11 +488,11 @@ const Pianificatore = (() => {
     if (!s.size) return unita;
     return unita.map((u, i) => ({ u, i, k: k = s.get(u.uid) || k })).sort((a, b) => a.k - b.k || a.i - b.i).map((x, i, A) => ({ ...x.u, prereq: i ? [A[i - 1].u.uid] : [] }));
   }
-  /** Ordine topologico: tra le unità pronte prima le prioritarie (errori), poi la densità più alta. */
-  function ordineTopologico(unita: UnitaAI[]): UnitaAI[] {
+  /** Ordine topologico: tra le unità pronte prima le prioritarie (errori), poi la densità più alta (o la chiave `rango`, voce 4b). */
+  function ordineTopologico(unita: UnitaAI[], rango?: (u: UnitaAI) => number): UnitaAI[] {
     const per = new Map(unita.map(u => [u.uid, u])), grado = new Map(unita.map(u => [u.uid, u.prereq.filter(p => per.has(p)).length]));
     const fatti = new Set<string>(), out: UnitaAI[] = [];
-    const chiave = (u: UnitaAI) => (u.priorita ? 0 : 1) * 10 - u.densita;
+    const chiave = rango || ((u: UnitaAI) => (u.priorita ? 0 : 1) * 10 - u.densita);
     while (out.length < unita.length) {
       const pronte = unita.filter(u => !fatti.has(u.uid) && (grado.get(u.uid) || 0) === 0).sort((a, b) => chiave(a) - chiave(b) || unita.indexOf(a) - unita.indexOf(b));
       const u = pronte[0] || unita.find(x => !fatti.has(x.uid))!;   // ciclo: si spezza nell'ordine originale
@@ -480,6 +500,19 @@ const Pianificatore = (() => {
       for (const x of unita) if (x.prereq.includes(u.uid)) grado.set(x.uid, Math.max(0, (grado.get(x.uid) || 0) - 1));
     }
     return out;
+  }
+  /** Voce 4b: ordine delle unità secondo la logica. Senza etichette AI o con «corso» è l'ordine di sempre; le altre usano i prerequisiti
+   *  dell'AI (`dip`) al posto della catena dell'indice e, a pari condizioni, l'ordine dell'indice («argomento»: prima l'argomento
+   *  comparso prima). Le unità salvate nel piano restano quelle di partenza: si può tornare all'ordine del corso. */
+  /** Voce 4b: le 4 logiche con il loro nome, uniche per il menu della creazione (piano-crea.js) e del Ricalcola (fase c). */
+  const LOGICHE: [string, string][] = [['argomento', 'Per argomento (AI)'], ['corso', 'Ordine del corso'], ['prereq', 'Prima i prerequisiti (AI)'], ['misto', 'Misto (AI)']];
+  const logicaDi = (v: VincoliPianoAI, unita: UnitaAI[]) => v.logica && v.logica !== 'corso' && unita.some(u => u.arg) ? v.logica : '';
+  function ordineLogica(unita: UnitaAI[], lg: string): UnitaAI[] {
+    if (!lg || lg === 'corso') return ordineTopologico(unita);
+    const pos = new Map<string, number>(), primo = new Map<string | undefined, number>();
+    unita.forEach((u, i) => { pos.set(u.uid, i); if (!primo.has(u.arg)) primo.set(u.arg, i); });
+    return ordineTopologico(sanitizzaPrereq(unita.map(u => u.dip ? { ...u, prereq: u.dip } : u)),
+      u => (u.priorita ? 0 : 1e6) + (lg === 'argomento' ? primo.get(u.arg)! * 1e3 : 0) + pos.get(u.uid)!);
   }
   /** v0.55.1 — anti-ciclo: toglie i prerequisiti che puntano a unità successive nell'ordine di Kahn (archi all'indietro
    *  di un ciclo U1↔U2) e quelli inesistenti. Senza, le unità in ciclo non avrebbero mai L1 «pronta». Copia, non muta. */
@@ -514,7 +547,9 @@ const Pianificatore = (() => {
     const unita = sanitizzaPrereq(unita0 || []);
     const ob = clamp(v.livelloObiettivo || 4, 1, 4), molt = (MOLT[v.livelloPartenza] || 1) * (seg && seg.attiva ? 1.2 : 1);
     const cod = String(v.materiaCodice || 'X').toUpperCase().replace(/[^A-Z]/g, '') || 'X', pidC = o.pid.replace(/^ai-/, '');
-    const ordine = ordineTopologico(unita), errori = !!(seg && seg.attiva);
+    const lg = logicaDi(v, unita), ordine = ordineLogica(unita, lg), errori = !!(seg && seg.attiva);
+    const argDi = new Map(unita.map(u => [u.uid, u.arg]));
+    let prima: UnitaAI | undefined;   // voce 4b: unità dell'ultimo compito in calendario (affinità di «argomento» e «misto»)
     // v0.56 (BP5): con un livello di intensità → hard cap analitico (L1+L3), pause Wakeful Rest BRAC, calo di dopo pranzo (per cronotipo) senza teoria/calcolo
     const bio = v.livelloIntensita ? applicaGuardRailBiologici(v.livelloIntensita, v.profiloBio, v.personalizzata) : null;
     const capAnal = bio ? MATRICE_LIVELLI[bio.livello - 1].capSforzoAnaliticoMin : Infinity, pausaBio = bio ? bio.pausaMin : 0;
@@ -575,6 +610,13 @@ const Pianificatore = (() => {
       if (vo.livelloCognitivo && !vo.isRipassoFSRS && eAnal(vo.livelloCognitivo)) anal.set(g.data, (anal.get(g.data) || 0) + min);
       return true;
     }
+    /** Voce 4b: con una logica scelta i ripassi del giorno si alternano per argomento (interleaving, Brunmair & Richter 2019). */
+    const misto = <T extends { voce: VocePianoAI }>(l: T[]): T[] => {
+      if (!lg) return l;
+      const out: T[] = [], resto = l.slice();
+      while (resto.length) { const p = out.length ? argDi.get(out[out.length - 1].voce.uid!) : undefined, i = resto.findIndex(x => argDi.get(x.voce.uid!) !== p); out.push(resto.splice(Math.max(0, i), 1)[0]); }
+      return out;
+    };
     // fase 12: ogni step ha il suo set finale (note, flashcard prioritarie, richiamo dei micro-step deboli) in un giorno cumulativo
     const cum = lavoro.filter(g => g.data >= fin.inizio && ![2, 3, 5, 6].includes(diff(g.data, v.dataTarget)));
     let finali: UnitaAI[] = [];
@@ -606,7 +648,7 @@ const Pianificatore = (() => {
       if (bio && v.profiloBio && !cursore.has(g.data)) { const s = inizioNelPicco(g, tetto); if (s != null) cursore.set(g.data, s); }
       // 1) ancoraggi FSRS del giorno (brevi, prima di tutto)
       // B2: finché c'è studio in coda i ripassi lasciano posto a un blocco intero; quelli in più (o in un giorno senza studio) slittano al giorno dopo
-      for (const r of ripassi.filter(x => x.data && x.data <= g.data)) r.data = r.voce.min! <= tetto - (usato.get(g.data) || 0) - (coda.length ? maxB : 0) && metti(g, r.voce, r.voce.min!) ? '' : piu(g.data, 1);
+      for (const r of misto(ripassi.filter(x => x.data && x.data <= g.data))) r.data = r.voce.min! <= tetto - (usato.get(g.data) || 0) - (coda.length ? maxB : 0) && metti(g, r.voce, r.voce.min!) ? '' : piu(g.data, 1);
       // 2) compiti: alterna «nuovo» (L1–L2) e «profondo» (L3–L4)
       let profondo = false, capRaggiunto = false, nDip = 0;
       for (let giri = 0; giri < 200; giri++) {
@@ -624,7 +666,10 @@ const Pianificatore = (() => {
         // D19: nella fascia migliore del cronotipo prima i compiti analitici (L1, L3), fuori dalla fascia prima L2 e L4; le ore restano le stesse
         const ora = bio ? posto(g, 15) : null, nelPicco = ora != null && picchi.some(([a, b]) => ora >= a && ora < b);
         const adatto = (c: Compito) => !bio || ora == null || eAnal(c.liv) === nelPicco;
-        const pref = pronti.find(c => (c.liv >= 3) === profondo && adatto(c)) || pronti.find(adatto) || pronti.find(c => (c.liv >= 3) === profondo) || pronti[0];
+        // voce 4b: affinità prima della catena: «argomento» resta sull'argomento dell'ultimo compito, «misto» ne cambia restando nel capitolo
+        const aff = (c: Compito) => lg === 'argomento' ? c.u.arg === prima!.arg : c.u.arg !== prima!.arg && c.u.sezione === prima!.sezione;
+        const pool = prima && (lg === 'argomento' || lg === 'misto') && pronti.some(aff) ? pronti.filter(aff) : pronti;
+        const pref = pool.find(c => (c.liv >= 3) === profondo && adatto(c)) || pool.find(adatto) || pool.find(c => (c.liv >= 3) === profondo) || pool[0];
         const k = cod + '~' + pidC + '~' + pref.u.uid + '~L' + pref.liv + (pref.parti > 1 ? '-' + pref.parte : '') + (o.rev ? '.r' + o.rev : '');
         const multi = pref.fino > pref.liv;   // 157 fase 4: sessione con più livelli (unità brevi)
         const vo: VocePianoAI = { k, t: pref.u.titolo + ' · L' + pref.liv + (multi ? '–L' + pref.fino : '') + ' ' + NOMI_LIV[pref.liv] + (multi ? ' → ' + NOMI_LIV[pref.fino] : '') + (pref.parti > 1 ? ' (' + pref.parte + '/' + pref.parti + ')' : ''), uid: pref.u.uid, livelloCognitivo: pref.liv, ...(multi ? { livelloFino: pref.fino } : {}), sorgenteRef: ref(pref.u) };
@@ -634,7 +679,7 @@ const Pianificatore = (() => {
         // 18/12 (scheda 2026-12-18-lezioni-richiamo-attivo, strada A): richiamo libero negli ultimi minuti della lezione, dentro i suoi minuti
         if (pref.liv === 1 && !multi && pref.min >= RICHIAMO_LEZIONE.da) vo.d = 'Ultimi ' + RICHIAMO_LEZIONE.min + '′: chiudi il libro e scrivi 3–5 concetti e una domanda d’esame (⋯ › Richiamo).';
         if (!metti(g, vo, pref.min)) { coda.splice(coda.indexOf(pref), 1); coda.push(pref); break; }
-        coda.splice(coda.indexOf(pref), 1); profondo = !profondo;
+        coda.splice(coda.indexOf(pref), 1); profondo = !profondo; prima = pref.u;
         chiudi(pref, g.data);
       }
       // 2a) blocco 6: settimana finale — simulazione a D−6 e D−3 (revisione degli errori il giorno dopo), altrimenti ripasso cumulativo
@@ -1008,8 +1053,8 @@ const Pianificatore = (() => {
   }
 
   return { NOMI_G, finestraFinale, giorniFinaleDi, segnaliIper, materiaSk, occupatoDaEventi, occupatoDaApp, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
-    unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, fuoco, pagineStudio, ordineTopologico, sanitizzaPrereq, intervalliFsrs, s0,
-    compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, scala, LIMITE_SERA, MAX_TOKEN_MAPPA,
+    unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, fuoco, pagineStudio, ordineTopologico, ordineLogica, sanitizzaPrereq, intervalliFsrs, s0,
+    compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, scala, LIMITE_SERA, MAX_TOKEN_MAPPA, pulisci, clamp, scartoPagine, LOGICHE,
     // v0.56 (BP5)
     MATRICE_LIVELLI, DIP: DIP_BASE, dipCronotipo, configLivello, sessioniQuiz, normalizzaProfilo, cronotipoDaRmeq, descriviProfilo, applicaGuardRailBiologici,
     picchiCircadiani, modalitaOffloading, monitoraAffaticamento, attivaDeload, livelloEffettivo, aggiornaDeload };
