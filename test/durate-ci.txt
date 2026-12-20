@@ -479,3 +479,4 @@ richiamo_lezione 40 m
 qp_appunto 15 s
 liste_blocchi 3 s
 b2_data_esame 2 m
+r3_indice_segnalibri 15 m
