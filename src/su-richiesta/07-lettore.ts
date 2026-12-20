@@ -127,12 +127,11 @@ const Lettore = (() => {
         } };
       const pannello = (titolo: string, ...corpo: Figlio[]) => { svuota(lato); lato.hidden = false; aggiungi(lato, [h('div.lettore-lato-testa', null, h('b', null, titolo), h('button.btn-ico', { type: 'button', 'aria-label': 'Chiudi il pannello', onclick: () => { lato.hidden = true; void mostra(); } }, '✕')), ...corpo]); void mostra(); };
       async function indice(): Promise<void> {
-        // 04/12: gli argomenti della Biblioteca con l'intervallo, calcolato come nella scheda Indice (IndiceArgomenti.fine)
+        // 04/12: gli argomenti della Biblioteca con l'intervallo, lo stesso testo della scheda Indice (pagineArgomento)
         const v = l && l.indice || [];
         if (v.length) await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');
-        const fine = (i: number) => { const b = IndiceArgomenti.fine(v, i); return String(b) === String(v[i].pagina) ? '' : '–' + b; };
-        const voci = v.map((x, i) => ({ x, r: fine(i), n: l!.mappa ? MappaPagine.aPdf(l!.mappa, x.pagina) : null })).map(o => ({ ...o, n: o.n != null ? o.n - offset : null }));
-        pannello('Indice', voci.length ? h('ol.lettore-voci', null, voci.map(o => h('li', null, h('button.btn-testo', { type: 'button', disabled: o.n == null || o.n < 1 || o.n > N, onclick: () => salta(o.n!) }, o.x.capitolo, h('span.tenue', null, (o.r ? ' pp. ' : ' p. ') + o.x.pagina + o.r)))))
+        const voci = v.map((x, i) => ({ x, r: pagineArgomento(v, i, IndiceArgomenti.fine(v, i), l || undefined), n: l!.mappa ? MappaPagine.aPdf(l!.mappa, x.pagina) : null })).map(o => ({ ...o, n: o.n != null ? o.n - offset : null }));
+        pannello('Indice', voci.length ? h('ol.lettore-voci', null, voci.map(o => h('li', null, h('button.btn-testo', { type: 'button', disabled: o.n == null || o.n < 1 || o.n > N, onclick: () => salta(o.n!) }, o.x.capitolo, h('span.tenue', null, ' ' + o.r)))))
           : h('p.tenue.piccolo', null, 'Indice non ancora estratto: Biblioteca → libro → Indice → «Estrai indice».'));
       }
       function cerca(): void {
