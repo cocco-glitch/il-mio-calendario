@@ -440,7 +440,10 @@ const Drive = (() => {
    *  («Failed to open popup window») → pallino giallo. Il primo tocco qualsiasi nell'app, con il token scaduto
    *  (il token ha già 60 s di margine), lo rinnova dentro il gesto, dove il popup è permesso; poi la sync riparte da sola. Al massimo una prova ogni 30 s. */
   let prova = 0;   // prossima prova permessa (al massimo una ogni 30 s)
-  function tocca(): void {   // registrato da precarica (solo nella PWA); accedi chiama Google subito, ancora dentro il tocco
+  /** Registrato da precarica (solo nella PWA); accedi chiama Google subito, ancora dentro il gesto.
+   *  20/12 (C): sul `click`, non sul `pointerdown`: il popup di Google aperto alla pressione prendeva il rilascio del dito, e il tocco
+   *  che lo faceva partire (es. «Unisci» di «Importare il backup?») andava perso. Al `click` il tocco è già arrivato al suo pulsante. */
+  function tocca(): void {
     if (stato.email && Date.now() > prova && !(token && Date.now() < scadenzaToken)) {
       prova = Date.now() + 3e4;
       accedi(false).then(r => { r && sincronizza(false); });
@@ -451,7 +454,7 @@ const Drive = (() => {
     if (IN_ARTEFATTO) return;   // F3: Google Identity è bloccato dal visore
     script('https://accounts.google.com/gsi/client').then(() => {
       if (!client) client = google.accounts.oauth2.initTokenClient({ client_id: G_CLIENT_ID, scope: G_SCOPE, callback: () => { /* impostata dopo */ } });
-      document.addEventListener('pointerdown', tocca, true);   // stessa funzione: registrata una volta sola anche se precarica torna
+      document.addEventListener('click', tocca, true);   // stessa funzione: registrata una volta sola anche se precarica torna
     }).catch(() => { /* offline */ });
   }
   /** DA CHIAMARE DIRETTAMENTE DAL TOCCO (niente await prima): apre il popup Google. */
