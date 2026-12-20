@@ -439,5 +439,15 @@ await t('C17 (20/12, ponte iii) nella PWA un guasto dell\'unione delle serie di 
   p.sb.Drive.elencaTutti = el; await p.P.forse(dopo(16), true);
   vero(p.stato.get('m1') && !/non uniti/.test(p.sb.D.rigaPonte()), 'dopo un\'unione riuscita: unito e riga di nuovo normale (' + p.sb.D.rigaPonte() + ')');
 });
+await t('C18 (20/12, sintomo b dell\'iPad) un\'eliminazione o un piano arrivati nell\'artefatto DOPO l\'ultimo invio ma con una data più vecchia (fatti in Claude su un altro dispositivo, arrivati dalla nuvola) partono lo stesso; la PWA li unisce; niente reinvii a vuoto', async () => {
+  const { p, a } = await coppia();
+  a.salva(rec('n1', dopo(5), { type: 'appunto', testo: 'Primo invio.' })); eq(await a.P.versoPwa(dopo(6)), 1);
+  // dalla nuvola: lapide di un piano vecchio della PWA e un piano nuovo, fatti su un altro dispositivo PRIMA dell'invio qui sopra
+  a.sb.Stato.unisci([{ ...IN[3], deleted: true, updatedAt: dopo(4) }, rec('pk-ai-nuovo', dopo(4), { type: 'pacchetto', contenuto: { id: 'ai-nuovo', origine: 'ai_neuro', titolo: 'Biology plan' } })]);
+  eq(await a.P.versoPwa(dopo(8)), 2, 'mandati anche se più vecchi dell\'ultimo invio');
+  await p.P.forse(dopo(12), true);
+  vero(p.stato.get('l1').deleted && p.stato.get('pk-ai-nuovo'), 'la PWA ha la lapide e il piano nuovo');
+  eq(await a.P.versoPwa(dopo(14)), 0, 'già mandati: non si rimandano');
+});
 console.log('\nPonte ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

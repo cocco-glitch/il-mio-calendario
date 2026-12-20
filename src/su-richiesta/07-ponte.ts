@@ -101,16 +101,19 @@ const Ponte = (() => {
   const nomeC = (serie: string, i: number): string => 'claude.' + serie + '.p' + (i + 1) + '.json';
   // 17/12 (segnalazione dell'utente: piani e quiz fatti in Claude non arrivavano): prima valeva un solo istante, l'ultima scrittura della PWA
   // letta, e ciò che era nato in Claude PRIMA di una scrittura più nuova non partiva più. Ora la versione di ogni record nei dati della PWA.
-  const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l', KP = 'imc-ponte-pulisci';
+  const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l', KP = 'imc-ponte-pulisci', KM = 'imc-ponte-mandati';
   const TRASPORTO = /too large|no reply|request failed|timed? ?out|network|failed to fetch/i;   // errori del connettore da ritentare più piccoli
   let vers: Record<string, number> | null = null, cartella = '', giaC = -1e9;
   const versioni = (): Record<string, number> | null => { const x = vers || leggi(KV) as Record<string, number>; return Object.keys(x).length ? vers = x : null; };
   /** Artefatto: i record più nuovi della loro versione nei dati della PWA (o che la PWA non ha) e cambiati dopo l'ultimo invio riuscito, in
    *  parti piccole quanto il connettore accetta nella cartella del ponte (la stessa di dati.p1.json). Ritorna quanti record ha scritto; senza dati della PWA: errore detto. */
   async function versoPwa(ora = Date.now()): Promise<number> {
-    const v = versioni(), da = Number(leggi(KU).t) || 0, u = (r: Rec) => r.updatedAt || 0;
+    // 20/12 (sintomo b dell'iPad): prima si mandava solo ciò che era cambiato dopo l'ultimo invio (`updatedAt > ora dell'invio`). Un record
+    // arrivato qui dopo, ma con una data più vecchia (fatto in Claude su un altro dispositivo, arrivato dalla nuvola), non partiva mai e
+    // l'esito diceva «Niente di nuovo». Ora si ricorda la versione mandata di ogni record (KM) finché la PWA non la ha (v).
+    const v = versioni(), m = leggi(KM) as Record<string, number>, u = (r: Rec) => r.updatedAt || 0;
     if (!cartella || !v) throw Error(NESSUNO);
-    const recs = Stato.esporta().filter(r => u(r) > da && u(r) <= ora && u(r) > (v[r.id] ?? -1));
+    const recs = Stato.esporta().filter(r => u(r) <= ora && u(r) > (v[r.id] ?? -1) && u(r) > (m[r.id] ?? -1));
     if (!recs.length) return 0;
     // 17/12 (iPad): il connettore rifiuta un input troppo grande («tool input is too large») ben sotto i 10 MB dei file. Misura ignota:
     // si parte da 1 MB, a ogni rifiuto si rifà la serie con parti grandi la metà di quella rifiutata, e la misura buona si ricorda.
@@ -130,7 +133,9 @@ const Ponte = (() => {
         break;
       } catch (e) { if (!TRASPORTO.test(String((e as Error)?.message || e)) || lim < 8192 || ++tentativi >= 10) throw e; lim = Math.min(lim, s) >> 1; }
     }
-    ricorda(KB, { b: lim }); ricorda(KU, { t: ora });
+    for (const r of recs) m[r.id] = u(r);
+    for (const id in m) if ((v[id] ?? -1) >= m[id]) delete m[id];   // la PWA le ha già: la lista resta corta
+    ricorda(KB, { b: lim }); ricorda(KU, { t: ora }); ricorda(KM, m);
     return recs.length;
   }
   /** PWA: unisce in una volta le serie complete scritte da Claude e non ancora unite (per id vince l'updatedAt più alto), con un solo avviso.
