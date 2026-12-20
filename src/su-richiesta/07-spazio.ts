@@ -48,7 +48,7 @@ const Spazio = (() => {
         if (m.length) leg.after(h('div.piccolo', { 'data-da-preparare': '' }, t + ': ', m.length > 5 ? tendina(m.length + ' libri ▾', () => voci, t)
           : voci.map((v, i) => [i ? ', ' : '', h('button.btn-testo', { type: 'button', onclick: v.azione }, v.testo)]))); }).catch(() => leg.remove());
     }
-    if (IN_ARTEFATTO && typeof Artefatto !== 'undefined') {   // F3: la copia di Claude ha un tetto suo (64 pacchi da 250.000 caratteri)
+    if (IN_ARTEFATTO && typeof Artefatto !== 'undefined') {   // F3: la copia di Claude ha un tetto suo (100 MB del db; S1 20/12: i record grandi in documenti propri)
       const usato = JSON.stringify(Stato.esporta()).length;
       righe.push(h('div.tenue.piccolo', null, 'Copia di Claude: ' + peso(usato) + ' su ' + peso(Artefatto.capienza) + ' (' + Math.round(usato / Artefatto.capienza * 100) + ' %).'));
     }

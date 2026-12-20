@@ -226,9 +226,21 @@ const Artefatto = (() => {
   type Raccolta = { get(): Promise<{ docs: Snap[]; metadata: { fromCache: boolean } }>; doc(id: string): RifDoc };
   type NuvolaDb = { collection(p: string): Raccolta };
   type UtenteClaude = { id(): Promise<string | null>; isOwner(): Promise<boolean> };
-  const PACCHI = 64, TETTO = 250000, KR = 'imc-nuvola-rec';
-  const nuvola = { stato: 'spenta', ultimo: 0, scartati: 0, migrati: 0, messaggio: '' };
-  const paccoDi = (id: string): string => { let x = 0; for (let i = 0; i < id.length; i++) x = (x * 31 + id.charCodeAt(i)) >>> 0; return 'p' + (x % PACCHI); };
+  // S1 (20/12, sync dei piani): un record che non entra nel suo pacco va nei documenti «g<hash>-k» (1 o più pezzi ≤ 250 KB).
+  // Prima si scartava il più grande: piani e loro lapidi (~50 KB) sparivano dalla nuvola o tornavano dopo l'eliminazione.
+  const PACCHI = 64, TETTO = 250000, KR = 'imc-nuvola-rec', CAPIENZA = 100e6;   // CAPIENZA: spazio del db di un artefatto (db_usage, 20/12: «su 100 MB»)
+  const nuvola = { stato: 'spenta', ultimo: 0, migrati: 0, messaggio: '' };
+  const hash = (id: string, m: number): number => { let x = 0; for (let i = 0; i < id.length; i++) x = (Math.imul(x, m) + id.charCodeAt(i)) >>> 0; return x; };
+  const paccoDi = (id: string): string => 'p' + (hash(id, 31) % PACCHI);
+  const grandeDi = (id: string): string => 'g' + hash(id, 31).toString(36) + hash(id, 131).toString(36);
+  type Pezzo = { id: string; u: number; k: number; n: number; s: string };
+  /** Documenti di un record grande: pezzi da ≤ TETTO caratteri. */
+  function documentiGrandi(x: Rec): [string, object][] {
+    const g = grandeDi(x.id), testo = JSON.stringify(x);
+    const pezzi: string[] = []; let i = 0; const passo = TETTO - 1000;
+    while (i < testo.length) { let t = testo.slice(i, i + passo); while (JSON.stringify(t).length > TETTO - 400) t = t.slice(0, Math.floor(t.length * 0.8)); pezzi.push(t); i += t.length; }
+    return pezzi.map((t, k) => [g + '-' + k, { v: 1, z: { id: x.id, u: x.updatedAt || 0, k, n: pezzi.length, s: t } }]);
+  }
   const valido = (r: unknown): r is Rec => !!r && typeof (r as Rec).id === 'string' && typeof (r as Rec).type === 'string';
   const conTempo = <T>(p: Promise<T>, ms: number): Promise<T | null> => Promise.race([p, new Promise<null>(ok => setTimeout(() => ok(null), ms))]).catch(() => null);
   let spazio: Promise<{ db: NuvolaDb; coll: string; utente: UtenteClaude } | null> | null = null;
@@ -257,7 +269,17 @@ const Artefatto = (() => {
       if (!sp) { segna('assente', 'Copia nella tua area di Claude non disponibile qui: i dati restano su questo dispositivo.'); return; }
       segna('incorso');
       const r = sp.db.collection(sp.coll), snap = await r.get(), remoti = new Map<string, Record<string, Rec>>(), agg = new Map<string, Rec>();
-      for (const d of snap.docs) { const o = d.data()?.r; if (o && typeof o === 'object') { remoti.set(d.id, o); for (const k in o) if (valido(o[k])) agg.set(k, o[k]); } }
+      const grandi = new Map<string, string[]>(), pezzi = new Map<string, Pezzo[]>();   // S1: id → documenti g che lo contengono
+      const prendi = (x: Rec) => { const y = agg.get(x.id); if (!y || (x.updatedAt || 0) > (y.updatedAt || 0)) agg.set(x.id, x); };
+      for (const d of snap.docs) {
+        const c = d.data(), o = c?.r, z = (c as { z?: Pezzo } | undefined)?.z;
+        if (z && typeof z.id === 'string') { pezzi.set(z.id, (pezzi.get(z.id) || []).concat(z)); grandi.set(z.id, (grandi.get(z.id) || []).concat(d.id)); }
+        else if (o && typeof o === 'object') { remoti.set(d.id, o); for (const k in o) if (valido(o[k])) prendi(o[k]); }
+      }
+      for (const l of pezzi.values()) {   // un record a pezzi vale solo se ci sono tutti i pezzi della stessa versione
+        const u = Math.max(...l.map(x => x.u)), v = l.filter(x => x.u === u).sort((a, b) => a.k - b.k);
+        if (v.length && v.length === v[0].n && v.every((x, i) => x.k === i)) try { const x = JSON.parse(v.map(y => y.s).join('')); if (valido(x)) prendi(x); } catch (_) { /* pezzi rovinati: resta la copia di prima */ }
+      }
       const esterni = Array.from(agg.values());
       let daRec = 0;
       const migrata = (() => { try { return !!localStorage.getItem(KR); } catch (_) { return true; } })();
@@ -270,20 +292,29 @@ const Artefatto = (() => {
       if (snap.metadata.fromCache) { segna('attesa', 'Copia di Claude non confermata: riprovo alla prossima modifica.'); return; }
       const miei = Stato.esporta(), locali = new Map(miei.map(x => [x.id, x])), sporchi = new Set<string>();
       for (const x of miei) { const y = agg.get(x.id); if (!y || (x.updatedAt || 0) > (y.updatedAt || 0) || (x.type === 'statq' && JSON.stringify(x) !== JSON.stringify(y))) sporchi.add(paccoDi(x.id)); }
+      const vuoto = { v: 1 };
       for (const p of sporchi) {
         const ref = r.doc(p), fresco = await ref.get().catch(() => null), base: Record<string, Rec> = { ...((fresco && fresco.exists && fresco.data()?.r) || remoti.get(p) || {}) };
         for (const k in base) if (!locali.has(k) && base[k].deleted) delete base[k];   // lapide già ripulita qui
         for (const x of miei) if (paccoDi(x.id) === p) base[x.id] = x;
+        const fuori: Rec[] = [];
         let testo = JSON.stringify({ v: 1, r: base });
-        while (testo.length > TETTO) {   // pacco pieno: fuori il record più grande (resta su questo dispositivo), contato e detto
+        while (testo.length > TETTO) {   // S1: pacco pieno → il record più grande nel suo documento (mai scartato)
           const k = Object.keys(base).reduce((a, b) => JSON.stringify(base[b]).length > JSON.stringify(base[a]).length ? b : a);
-          delete base[k]; nuvola.scartati++; testo = JSON.stringify({ v: 1, r: base });
+          fuori.push(base[k]); delete base[k]; testo = JSON.stringify({ v: 1, r: base });
+        }
+        for (const x of fuori) {
+          const y = agg.get(x.id), docs = documentiGrandi(x), nomi = new Set(docs.map(d => d[0]));
+          if (y && (y.updatedAt || 0) === (x.updatedAt || 0) && JSON.stringify(y) === JSON.stringify(x) && (grandi.get(x.id) || []).every(n => nomi.has(n))) continue;   // già lì, uguale
+          for (const [n, c] of docs) await scrivi(r.doc(n), c);
+          for (const n of grandi.get(x.id) || []) if (!nomi.has(n)) await scrivi(r.doc(n), vuoto);   // pezzi in più della versione di prima
         }
         await scrivi(ref, JSON.parse(testo));
+        for (const k in base) for (const n of grandi.get(k) || []) await scrivi(r.doc(n), vuoto);   // ora sta nel pacco (es. lapide più piccola): il documento grande si svuota
       }
       if (daRec) { nuvola.migrati = daRec - 1; try { localStorage.setItem(KR, '1'); } catch (_) { /* si ricopierà: Stato.unisci non duplica */ } }
       nuvola.ultimo = Date.now(); Drive.stato.ultimoSync = nuvola.ultimo;
-      segna('ok', nuvola.scartati ? nuvola.scartati + ' record troppo grandi restano solo su questo dispositivo.' : '');
+      segna('ok');
     } catch (e) {
       const c = String((e as { code?: string })?.code || '');
       segna('errore', c === 'quota_exceeded' ? 'Spazio di Claude pieno: i dati restano su questo dispositivo.' : 'Copia di Claude non aggiornata: ' + String((e as Error)?.message || e).slice(0, 120));
@@ -376,5 +407,5 @@ const Artefatto = (() => {
   // ponte parte 1: poi i dati scritti dalla PWA su Drive (Ponte, in fonti-drive.js)
   if (typeof Stato !== 'undefined' && claudeRuntime()) setTimeout(() => { void sincronizza().then(caricaFontiDrive).then(() => Ponte.daPwa(false)).catch(() => 0); }, 1500);
 
-  return { prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, strumento, provaDrive, schedaDrive, paccoDi, nuvola, capienza: PACCHI * TETTO };
+  return { prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, strumento, provaDrive, schedaDrive, paccoDi, nuvola, capienza: CAPIENZA };
 })();

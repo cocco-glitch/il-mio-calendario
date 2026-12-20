@@ -113,12 +113,26 @@ await t('lapide già ripulita qui: non torna nel pacco riscritto', async () => {
   await s.A.sincronizza();
   vero(!f.docs.get(C + '/' + pc).r[morto] && f.docs.get(C + '/' + pc).r.c, Object.keys(f.docs.get(C + '/' + pc).r).join());
 });
-await t('pacco pieno: il record più grande resta sul dispositivo, contato e detto; il documento sta sotto i 256 KiB', async () => {
-  const f = dbFinto();
-  const s = sandbox({ db: f.db, locali: [rec('g', 1, { testo: 'x'.repeat(300000) }), rec('c', 1)], memoria: { 'imc-nuvola-rec': '1' } });
+await t('pacco pieno (S1, 20/12): il record oltre 250 KB va a pezzi nei suoi documenti g…, ogni documento sotto i 256 KiB; un altro dispositivo lo ricompone', async () => {
+  const f = dbFinto(), g = rec('g', 1, { testo: 'x"\\'.repeat(100000) });
+  const s = sandbox({ db: f.db, locali: [g, rec('c', 1)], memoria: { 'imc-nuvola-rec': '1' } });
   await s.A.sincronizza();
-  const tutti = [...f.docs.values()].flatMap(d => Object.keys(d.r));
-  vero(!tutti.includes('g') && tutti.includes('c') && s.A.nuvola.scartati === 1 && /troppo grandi/.test(s.cambi.at(-1)[1]), JSON.stringify([tutti, s.A.nuvola, s.cambi.at(-1)]));
+  const nomi = [...f.docs.keys()].filter(p => /\/g[0-9a-z]+-\d+$/.test(p));
+  vero(nomi.length >= 2 && s.cambi.at(-1)[0] === 'ok' && !/troppo grandi/.test(s.cambi.at(-1)[1] || ''), JSON.stringify([nomi, s.cambi.at(-1)]));
+  const y = sandbox({ db: f.db, memoria: { 'imc-nuvola-rec': '1' } }); await y.A.sincronizza();
+  vero(y.stato.has('c') && y.stato.get('g') && y.stato.get('g').testo === g.testo, 'ricomposto: ' + !!y.stato.get('g'));
+});
+await t('S1: la lapide piccola torna nel pacco e il documento grande si svuota; una versione nuova a meno pezzi svuota i pezzi in più', async () => {
+  const f = dbFinto(), m = { 'imc-nuvola-rec': '1' };
+  const s = sandbox({ db: f.db, locali: [rec('g', 1, { testo: 'x'.repeat(600000) })], memoria: m }); await s.A.sincronizza();
+  const prima = [...f.docs.keys()].filter(p => /\/g/.test(p)).length;
+  s.stato.set('g', { ...s.stato.get('g'), testo: 'x'.repeat(300000), updatedAt: 2 }); await s.A.sincronizza();
+  const pieni = () => [...f.docs.entries()].filter(([p, d]) => /\/g/.test(p) && d.z).length;
+  vero(prima >= 3 && pieni() === 2, 'pezzi ' + prima + ' → pieni ' + pieni());
+  s.stato.set('g', { id: 'g', type: 'evento', updatedAt: 3, deleted: true }); await s.A.sincronizza();
+  vero(pieni() === 0, 'documenti grandi ancora pieni: ' + pieni());
+  const y = sandbox({ db: f.db, memoria: { ...m } }); await y.A.sincronizza();
+  vero(y.stato.get('g') && y.stato.get('g').deleted, 'la lapide arriva');
 });
 await t('lettura dalla cache non confermata: si unisce, ma non si scrive', async () => {
   const f = dbFinto(); f.st.cache = true;
