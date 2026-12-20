@@ -38,13 +38,13 @@ with sync_playwright() as p:
     # --- U-049: precache = tutti i file dell'app (generato dalla build), con le esclusioni dichiarate ---
     nella = set(pg.evaluate("""async () => { const k = (await caches.keys()).find(n => n.startsWith('imc-') && (n.includes('+') || /^imc-(app-)?[a-z0-9]{8,}$/.test(n)));
       return (await (await caches.open(k)).keys()).map(r => new URL(r.url).pathname.replace(/^\\//, '')); }"""))
-    attesi = {f for f in os.listdir(radice) if os.path.isfile(os.path.join(radice, f))} | {'icone/' + f for f in os.listdir(os.path.join(radice, 'icone'))} | {d + '/' + f for d in ('font', 'voci') for f in os.listdir(os.path.join(radice, d))}
+    attesi = {f for f in os.listdir(radice) if os.path.isfile(os.path.join(radice, f))} | {'icone/' + f for f in os.listdir(os.path.join(radice, 'icone'))} | {d + '/' + f for d in ('font',) for f in os.listdir(os.path.join(radice, d))}
     fuori = {'sw.js', '.nojekyll', 'anteprima.html', 'font/OFL.txt'}
-    # audit n. 16 (19/12): voci, icone e font stanno in «imc-statici» (conservata fra le versioni, test/sw_statici.py)
-    statici = {f for f in attesi if f.split('/')[0] in ('icone', 'font', 'voci')} - fuori
+    # audit n. 16 (19/12): icone e font (le voci eSpeak fino alla V1 del 20/12) stanno in «imc-statici» (conservata fra le versioni, test/sw_statici.py)
+    statici = {f for f in attesi if f.split('/')[0] in ('icone', 'font')} - fuori
     nella_statici = set(pg.evaluate("async () => (await (await caches.open('imc-statici')).keys()).map(r => new URL(r.url).pathname.replace(/^\\//, ''))"))
     ok(attesi - fuori - statici <= nella, 'U-049: ogni file dell’app è nella cache della versione (mancano: %s)' % sorted(attesi - fuori - statici - nella))
-    ok(statici and statici <= nella_statici, 'U-049: voci, icone e font sono in imc-statici (mancano: %s)' % sorted(statici - nella_statici))
+    ok(statici and statici <= nella_statici, 'U-049: icone e font sono in imc-statici (mancano: %s)' % sorted(statici - nella_statici))
 
     # --- K-09 / U-180: un file cambiato sul server non entra nella versione in uso prima di «Aggiorna» ---
     with open(os.path.join(radice, 'aiuti.js'), 'a', encoding='utf-8') as f: f.write('\n/*VERSIONE-NUOVA*/\n')
