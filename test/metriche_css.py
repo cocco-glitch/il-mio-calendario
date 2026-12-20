@@ -19,11 +19,13 @@ M = {
     'z-index letterali diversi': len(lett('z-index')),
     'keyframes doppi': len({x for x in k if k.count(x) > 1}),
     '!important': s.count('!important'),
+    'zero barrato (solo codici e numeri)': s.count('slashed-zero'),
 }
 TETTO = {   # 13/12 R13 A (U-099/U-100): hex 88 → 53 (accento con --su-accento, risposte del quiz e premio sui token), ombre 26 → 20 (vetro e alone tolti dai pulsanti); 03/12 D2 passo 2 (neon Vivace + ombre sui livelli --elev-* + font fuori scala); passo 1 (la durata rimasta è il timer lineare di 1 s); prima: hex 95, durate 26, curve 5, raggi 27, font 30, ombre 30, z 19, doppi 3, important 19
     'hex fuori dai token': 53, 'durate letterali (no cicli infiniti)': 1, 'curve cubic-bezier diverse': 4,
     'raggi letterali diversi': 1, 'font-size diversi': 24, 'box-shadow diverse': 20, 'z-index letterali diversi': 7,
     'keyframes doppi': 0, '!important': 19,
+    'zero barrato (solo codici e numeri)': 4,   # 20/12 C: tolto da ore e date (.ag-ora, .righello-testa, .pai-g-num); restano linguetta «p. 42», premio, voti
 }
 ko = 0
 for n, v in M.items():
