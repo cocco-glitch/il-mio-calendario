@@ -147,7 +147,7 @@ const Lezione = (() => {
         }
         return out;
     }
-    const didascalia = (testo) => Lettore.didascalia(testo);
+    const didascalia = Locale.didascalia;
     const figureDi = (sc, t) => pagDi(sc, t).filter(p => didascalia(p.testo)).slice(0, 2);
     const pl = () => caricaChunk('pagina-libro.js', () => typeof PaginaLibro !== 'undefined');
     const figura = (lib, n, soloFigure = false) => pl().then(() => PaginaLibro.immagine(lib, n, soloFigure), () => null);

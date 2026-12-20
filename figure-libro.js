@@ -133,18 +133,18 @@ const FigureLibro = (() => {
     });
     const diPagina = (lib, n) => una('f|' + lib.id + '|' + n, async () => {
         const q = await PaginaLibro.pagina(lib, n);
-        return q ? trova(await q.doc.getPage(q.n), Lettore.didascalia) : null;
+        return q ? trova(await q.doc.getPage(q.n), Locale.didascalia) : null;
     }).catch(() => null);
     async function delConcetto(lib, pagine) {
         const out = [];
-        for (const p of pagine.filter(x => Lettore.didascalia(x.testo))) {
+        for (const p of pagine.filter(x => Locale.didascalia(x.testo))) {
             const fs = await diPagina(lib, p.n);
             if (fs?.length) {
                 for (const f of fs)
                     out.push({ num: f.num, dida: f.dida, n: p.n, s: p.s, img: ritaglio(lib, p.n, f) });
                 continue;
             }
-            const d = Lettore.didascalia(p.testo) || '';
+            const d = Locale.didascalia(p.testo) || '';
             out.push({ num: (d.match(/\d+(?:[.\-–]\d+)*/) || [''])[0], dida: d, n: p.n, s: p.s, img: fs ? PaginaLibro.immagine(lib, p.n).then(async (u) => {
                     if (!u)
                         return null;
@@ -268,7 +268,7 @@ const FigureLibro = (() => {
     }
     async function perClaude(lib, pagine) {
         const fs = [];
-        for (const p of pagine.filter(x => Lettore.didascalia(x.testo)))
+        for (const p of pagine.filter(x => Locale.didascalia(x.testo)))
             for (const f of await diPagina(lib, p.n) || [])
                 fs.push({ f, p });
         const img = (await Promise.all(fs.slice(0, 4).map(x => ritaglio(lib, x.p.n, x.f, 800).catch(() => null)))), si = fs.filter((_, k) => img[k]), no = fs.filter((_, k) => !img[k]);
@@ -291,7 +291,7 @@ const FigureLibro = (() => {
         return h('figure.qz-pag', null, b, h('figcaption.tenue.piccolo', null, g.dida + ' · p. ' + et + ' · tocca per vederla grande'));
     }
     async function perPagina(l, n, t) {
-        const d = Lettore.didascalia(t), lib = d && Stato.prendi(l.id), fg = lib && await perClaude(lib, [{ n, s: String(n), testo: t }]);
+        const d = Locale.didascalia(t), lib = d && Stato.prendi(l.id), fg = lib && await perClaude(lib, [{ n, s: String(n), testo: t }]);
         if (fg)
             return fg;
         const u = await l.immagine(!!t.trim() && !d).catch(() => null);

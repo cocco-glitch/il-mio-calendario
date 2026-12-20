@@ -27,26 +27,54 @@ const PaginaLibro = (() => {
             }).catch(() => null));
         return p;
     }
+    function margini(es, W) {
+        const per = new Map(), ini = [];
+        for (const e of es) {
+            const y = Math.round(e.transform[5] / 3);
+            per.set(y, [...(per.get(y) || []), e]);
+        }
+        for (const r of per.values()) {
+            let z = -1e9;
+            for (const e of r.sort((p, q) => p.transform[4] - q.transform[4])) {
+                const x = e.transform[4];
+                if (x - z > (e.height || 8))
+                    ini.push(x);
+                z = Math.max(z, x + (e.width || 0));
+            }
+        }
+        const fr = ini.map(x => [x, ini.filter(v => Math.abs(v - x) <= 3).length]).sort((p, q) => q[1] - p[1]), bs = [];
+        for (const [x, n] of fr)
+            if (n >= Math.max(4, .2 * ini.length) && bs.every(b => Math.abs(b - x) > .2 * W))
+                bs.push(x);
+        return bs.sort((p, q) => p - q);
+    }
     async function righe(pg, colonne = false) {
         const { width: W, height: H } = pg.getViewport({ scale: 1 }), m = new Map();
-        for (const it of (await TestoPdf.contenuto(pg))) {
-            if (!it.str || !it.transform)
-                continue;
-            const y = Math.round(it.transform[5] / 3) * 3, x = it.transform[4];
+        const es = (await TestoPdf.contenuto(pg)).filter(it => it.str && it.transform), bs = colonne ? margini(es.filter(e => e.str.trim()), W) : [];
+        let u = { y: NaN, c: 0, z: 0 };
+        for (const it of es) {
+            const y = Math.round(it.transform[5] / 3) * 3, x = it.transform[4], h = it.height || 8;
             let c = 0;
-            while (colonne && m.has(y + '|' + c) && x - m.get(y + '|' + c).z > 2.5 * (it.height || 8))
-                c++;
+            if (bs.length > 1) {
+                c = Math.max(0, bs.filter(b => b <= x + 3).length - 1);
+                if (u.y === y && u.c < c && x - u.z < .8 * h)
+                    c = u.c;
+            }
+            else
+                while (colonne && m.has(y + '|' + c) && x - m.get(y + '|' + c).z > 2.5 * h)
+                    c++;
             const ky = y + '|' + c, r = m.get(ky) || { s: '', a: 1e9, z: 0, h: 0 };
             if (!it.str.trim()) {
                 if (r.s && !/\s$/.test(r.s))
                     r.s += ' ';
                 continue;
             }
-            r.s += (r.s && it.transform[4] - r.z > .2 * (it.height || 8) && !/\s$/.test(r.s) && !/^\s/.test(it.str) ? ' ' : '') + it.str;
-            r.a = Math.min(r.a, it.transform[4]);
-            r.z = Math.max(r.z, it.transform[4] + (it.width || 0));
+            r.s += (r.s && x - r.z > .2 * h && !/\s$/.test(r.s) && !/^\s/.test(it.str) ? ' ' : '') + it.str;
+            r.a = Math.min(r.a, x);
+            r.z = Math.max(r.z, x + (it.width || 0));
             r.h = Math.max(r.h, it.height || 0);
             m.set(ky, r);
+            u = { y, c, z: r.z };
         }
         return { W, H, ls: [...m].map(([k, r]) => ({ y: H - parseInt(k, 10), ...r })).sort((a, b) => a.y - b.y || a.a - b.a) };
     }

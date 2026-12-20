@@ -102,7 +102,7 @@ const QuizFoto = (() => {
             if (!p)
                 continue;
             let ab = [p.a, p.z], lr = [p.l, p.dx], ev = p.ev;
-            const dida = await chunk('lettore.js', () => typeof Lettore !== 'undefined') && Lettore.didascalia(p.r.s);
+            const dida = Locale.didascalia(p.r.s);
             const apri = (el) => {
                 uso('foto-apri', d.id);
                 const sg = PaginaLibro.segmento(x.lib, n);

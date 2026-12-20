@@ -290,5 +290,5 @@ const Lettore = (() => {
             stato.textContent = 'Non riesco ad aprire il PDF: ' + String(e.message || e);
         }
     }
-    return { apri, ultima, ora: () => ora, didascalia: Locale.didascalia };
+    return { apri, ultima, ora: () => ora };
 })();
