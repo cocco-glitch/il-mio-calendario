@@ -49,7 +49,7 @@ const Lezione = (() => {
     }
     function livelloAI(c) {
         const s = typeof Artefatto !== 'undefined' ? Artefatto.scelte() : null;
-        return s && s.modo === 'manuale' ? s.genera : c === 'ripara' ? 'complex' : 'default';
+        return s && s.modo === 'manuale' ? s.genera : c === 'ripara' ? 'complex' : c === 'opzioni' ? 'quick' : 'default';
     }
     async function chiedi(c, msgs, onText) {
         const r = await IA.testo(msgs, 'genera', { livello: livelloAI(c), tronca: false, onText: onText && (x => { if (!/^Thinking\.*$/.test(x.text))
@@ -131,10 +131,10 @@ const Lezione = (() => {
             throw Error('Claude non ha diviso le pagine in concetti');
         return out;
     }
-    const prompt = (sc, t, liv, fig = '') => 'Sei Wind, il tutor dell\'app. Spiega il concetto «' + sc.concetto + '» ' + ISTR[liv] + '.\n'
+    const prompt = (sc, t, liv, fig = '', gia = []) => 'Sei Wind, il tutor dell\'app. Spiega il concetto «' + sc.concetto + '» ' + ISTR[liv] + '.\n'
         + 'Usa SOLO le pagine qui sotto: niente che non ci sia scritto. Ogni paragrafo finisce con la pagina da cui viene, nella forma [p. N] (più pagine: [pp. N-M]). '
         + 'Se le pagine non bastano, dillo. Scrivi in italiano anche se le pagine sono in un\'altra lingua, con i termini tecnici anche in originale tra parentesi. '
-        + 'Paragrafi separati da una riga vuota, senza titoli né elenchi.' + memoria(sc.concetto) + fig + '\n\n' + pagineTesto(pagDi(sc, t), 6000) + bordi(pagDi(sc, t), t);
+        + 'Paragrafi separati da una riga vuota, senza titoli né elenchi. ' + Locale.PREREQ + (gia.length ? ' Già spiegati nelle schermate prima: ' + gia.join('; ') + '.' : '') + memoria(sc.concetto) + fig + '\n\n' + pagineTesto(pagDi(sc, t), 6000) + bordi(pagDi(sc, t), t);
     function bordi(p, t) {
         const piano = (x) => x.testo.replace(/\s+/g, ' ').trim(), a = p[0], z = p[p.length - 1];
         const prima = t.find(x => x.n === a.n - 1), dopo = t.find(x => x.n === z.n + 1);
@@ -212,14 +212,15 @@ const Lezione = (() => {
             return Promise.reject(Error(SENZA));
         let p = inCorso.get(k);
         if (!p) {
-            p = messaggio(lz, sc, t, f => prompt(sc, t, liv, f)).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x)))
+            p = messaggio(lz, sc, t, f => prompt(sc, t, liv, f, lz.schermate.slice(0, lz.schermate.indexOf(sc)).map(x => x.concetto))).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x)))
                 .then(r => { if (!r.testo)
-                throw Error('risposta vuota'); metti(sc, liv, r.testo, r.modello); void salva(lz); })
+                throw Error('risposta vuota'); metti(sc, liv, Locale.nonDalLibro(r.testo), r.modello); void salva(lz); })
                 .finally(() => inCorso.delete(k));
             inCorso.set(k, p);
         }
         return p;
     }
+    const ordina = (q, op) => op.sort((a, b) => impronta(q + a) < impronta(q + b) ? -1 : 1);
     function domandeDa(j) {
         const o = ogg(j), out = [];
         for (const x of lista(o?.domande).map(ogg)) {
@@ -228,7 +229,7 @@ const Lezione = (() => {
             const q = str(x.q).trim(), op = Array.from(new Set(lista(x.opts).map(y => str(y).trim()).filter(Boolean))), g = str(x.giusta).trim();
             const giusta = /^[a-e]$/i.test(g) && !op.includes(g) ? op[g.toUpperCase().charCodeAt(0) - 65] : op.find(y => y.toLowerCase() === g.toLowerCase());
             if (q && giusta && op.length >= 3 && op.length <= 5)
-                out.push({ q, opts: op.sort((a, b) => impronta(q + a) < impronta(q + b) ? -1 : 1), giusta, spieg: str(x.spieg).trim() });
+                out.push({ q, opts: ordina(q, op), giusta, spieg: str(x.spieg).trim() });
         }
         const p = ogg(o?.perche), pq = str(p?.q).trim();
         if (pq && str(p.attesa).trim())
@@ -238,7 +239,7 @@ const Lezione = (() => {
     const pagDi = (sc, t) => { const x = t.filter(p => sc.pagine.includes(p.n)); return x.length ? x : t; };
     const promptDom = (sc, t, fig = '') => 'Sei Wind, il tutor dell\'app. Scrivi le domande di verifica sul concetto «' + sc.concetto + '», in italiano, dalle pagine qui sotto.\n'
         + 'Da 2 a 5 domande a scelta multipla, una per ogni punto chiave del concetto, con 4 opzioni plausibili e una sola giusta; poi una domanda «Perché…?» '
-        + 'a risposta libera su una causa o un meccanismo. Usa SOLO le pagine: ogni spiegazione e la risposta attesa finiscono con [p. N].\n'
+        + 'a risposta libera su una causa o un meccanismo. ' + Locale.REGOLA_LUNGA + ' Usa SOLO le pagine: ogni spiegazione e la risposta attesa finiscono con [p. N].\n'
         + 'Solo JSON: {"domande":[{"q":"…","opts":["…","…","…","…"],"giusta":"testo identico dell\'opzione giusta","spieg":"perché è giusta [p. N]"}],'
         + '"perche":{"q":"Perché …?","attesa":"risposta attesa in 1-2 frasi [p. N]"}}' + fig + '\n\n' + pagineTesto(pagDi(sc, t), 6000);
     function generaDomande(lz, t, i) {
@@ -251,11 +252,25 @@ const Lezione = (() => {
         if (!p) {
             p = messaggio(lz, sc, t, f => promptDom(sc, t, f)).then(c => IA.chiedi([{ role: 'user', content: c }], 'genera', { livello: livelloAI('domande'), tronca: false }))
                 .then(r => { const d = domandeDa(r.j); if (!d.length)
-                throw Error('nessuna domanda valida nella risposta'); sc.domande = d; void salva(lz); })
+                throw Error('nessuna domanda valida nella risposta'); return lunghe(lz, sc, i, d).then(() => { sc.domande = d; void salva(lz); }); })
                 .finally(() => inCorso.delete(k));
             inCorso.set(k, p);
         }
         return p;
+    }
+    async function lunghe(lz, sc, i, ds) {
+        const da = Locale.lungheDaRiparare(ds, Locale.contaLunghe(lz.schermate.filter((_, k) => k !== i).flatMap(s => s.domande))).da.map(k => ds[k]);
+        if (!da.length)
+            return;
+        let nuove = [];
+        try {
+            nuove = lista(ogg((await IA.chiedi([{ role: 'user', content: Locale.promptOpzioni(sc.concetto, da) }], 'genera', { livello: livelloAI('opzioni'), tronca: false })).j)?.domande);
+        }
+        catch (e) {
+            console.warn('Lezione: opzioni non riscritte', errore(e));
+        }
+        Locale.opzioniNuove(da, nuove).forEach((x, n) => { if (x)
+            da[n].opts = ordina(da[n].q, da[n].opts); });
     }
     async function giudica(d, risposta) {
         const r = await IA.chiedi([{ role: 'user', content: 'Valuta la risposta di uno studente alla domanda «' + d.q + '».\nRisposta attesa (dal libro): «' + d.giusta
@@ -285,6 +300,8 @@ const Lezione = (() => {
                     w = domandeDa({ domande: [JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf('}') + 1))] })[0];
                 }
                 catch (_) { }
+                if (w && Locale.lungheDaRiparare([w]).da.length)
+                    w.nonConta = true;
                 if (!testo.trim())
                     throw Error('risposta vuota');
                 d.ripara = testo.trim();
@@ -299,7 +316,7 @@ const Lezione = (() => {
     }
     function consegna(lz) {
         const det = [];
-        lz.schermate.forEach((sc, i) => sc.domande.forEach((d, j) => (d.esiti || []).slice(d.inviati || 0).forEach((e, n) => det.push({ id: lz.id + '-' + i + '-' + j + '-' + ((d.inviati || 0) + n),
+        lz.schermate.forEach((sc, i) => sc.domande.forEach((d, j) => (d.nonConta ? [] : d.esiti || []).slice(d.inviati || 0).forEach((e, n) => det.push({ id: lz.id + '-' + i + '-' + j + '-' + ((d.inviati || 0) + n),
             q: d.q, giusta: d.giusta, spieg: d.spieg, ok: e === 1, scelta: d.perche ? d.risposta : d.scelta, concetto: nome(sc.concetto) }))));
         if (!det.length)
             return 'niente';
@@ -422,6 +439,8 @@ const Lezione = (() => {
                     }
                     return b;
                 })));
+                if (d.nonConta)
+                    box.append(h('p.lz-nota', null, 'Non conta per la padronanza: la risposta giusta si riconosce dalla lunghezza.'));
                 if (fatta)
                     box.append(h('div.qz-box', null, verdetto(d.scelta === d.giusta, 'Sbagliata: la risposta è «' + d.giusta + '»'), d.spieg ? h('div.lz-testo', null, ...righe(d.spieg, lib, ok, false)) : null));
                 const r = fatta && d.scelta !== d.giusta ? riparo(sc, d, lz.pos, fresca) : null;

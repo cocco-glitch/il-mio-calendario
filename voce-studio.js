@@ -82,6 +82,13 @@ const VoceStudio = (() => {
             });
         });
     }
+    async function posto(el) {
+        if (locale())
+            return false;
+        avvia();
+        await pronta;
+        return tts?.soundButton ? tts.soundButton(el).catch(() => false) : false;
+    }
     function ferma() { turno++; parla = false; if (typeof VociLocali !== 'undefined')
         VociLocali.stop(); if (tts)
         tts.stop(); if (disponibile())
@@ -92,5 +99,5 @@ const VoceStudio = (() => {
         const s = pulisci(spieg), prima = (s.match(/^.{20,}?[.!?](\s|$)/) || [s])[0].trim();
         return [{ app: ok == null ? '' : ok ? 'Giusto.' : 'Sbagliato.', en: ok ? 'Correct.' : ok === false ? 'Wrong.' : '' }, { app: 'La risposta è:', en: 'The answer is:' }, pulisci(giusta) + '.', prima];
     }
-    return { disponibile, lingua, pulisci, dici, ferma, domanda, esito };
+    return { disponibile, lingua, pulisci, dici, ferma, domanda, esito, posto };
 })();

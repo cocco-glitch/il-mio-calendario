@@ -134,13 +134,7 @@ const FiltroQuiz = (() => {
     const ESTREMO = /\b(?:sempre|mai|nessun[oa]?|esclusiv\w*|unicamente|soltanto|definitiv\w*|assolut\w*|scompars\w*|eliminazion\w*|total(?:e|mente)|completa(?:mente)?|divieto|obbligo)\b/i;
     const RESTRIZIONE = /^\s*(?:sol(?:o|amente|tanto)|esclusivamente|unicamente|only|solely|exclusively)\b/i;
     const NON_DIGITABILE = /[²³¹⁰⁴-⁹⁻⁺·×÷Δδπ→←↔≈≠≤≥√∞°µ±_^]/;
-    const LUNGA = { rapporto: 1.65, differenza: 22, quota: 0.25 };
-    function correttaLunga(o) {
-        const c = o[0].length, alt = o.slice(1).map(x => x.length), med = alt.slice().sort((a, b) => a - b)[1] || 1;
-        if (c <= Math.max(...alt))
-            return 0;
-        return c / Math.max(1, med) >= LUNGA.rapporto && c - med >= LUNGA.differenza ? 2 : 1;
-    }
+    const { LUNGA, correttaLunga } = Locale;
     const NULLO = /\b(?:azzer\w*|(?:pari|ugual[ei]|scend\w*) a(?:llo)? zero|esattamente zero|annull\w* (?:complet|total|del tutto|istantan|qualsiasi|ogni)\w*|(?:complet|total)\w* annullamento|istantaneamente|(?<!tende )allinfinito|(?:becomes?|(?:drop|fall)s? to|exactly) zero|instant(?:ly|aneously)|infinitely|vanish\w* completely|completely cancel\w*)\b/;
     const SCALA = [
         ['«/2»', '(?:si )?dimezz\\w*|(?:diventa|si riduce a|scende a|cala a|ridott\\w* a|pari a|e) (?:la |alla )?meta|(?:diminuisce|cala|si riduce) di (?:meta|due volte)|(?:is |gets )?halved|halves|(?:becomes |drops to |falls to )?(?:one )?half'],
@@ -483,7 +477,7 @@ const CervelloQuiz = (() => {
         'Un valore di un esempio o grafico del libro (D0, «6%») non è un fatto generale: chiedi il concetto o dai i dati nella domanda.',
         'Usa SOLO le informazioni delle FONTI: niente dati, numeri o fatti che non ci sono. Se un calcolo serve, i dati devono essere nel testo della domanda.',
         REGOLA_ARGOMENTO,
-        'Multiple (t:"mcq"): 5 opzioni in "o", la CORRETTA È SEMPRE LA PRIMA (verranno mescolate). La corretta NON deve essere la più lunga né la più dettagliata: scrivila breve e simile ai distrattori; allunga i distrattori se serve. '
+        'Multiple (t:"mcq"): 5 opzioni in "o", la CORRETTA È SEMPRE LA PRIMA (verranno mescolate). ' + Locale.REGOLA_LUNGA + ' '
             + 'Ogni distrattore nasce da un errore tipico preciso (formula invertita, unità non convertita, fattore 2, concetti simili confusi, lettura affrettata), plausibile per chi ha studiato poco: '
             + 'mai estremo o assurdo («eliminazione totale», «uso esclusivo», «Solo…»), stesso formato della corretta.',
         'Completamenti (t:"fill", lv:"Completamento"): testo con «……» al posto della risposta; "a" = risposte accettate DIGITABILI da tastiera iPhone (numeri semplici, parole; niente apici, pedici, ², ⁻, ·, Δ, π, →); varianti utili (sinonimi, singolare/plurale, con/senza unità); "show" = risposta da mostrare.',

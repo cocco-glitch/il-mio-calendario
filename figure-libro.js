@@ -195,7 +195,8 @@ const FigureLibro = (() => {
                 via();
         };
         const btn = (t, et, fz, c = '') => h('button.fig-zoom-b' + c, { type: 'button', 'aria-label': et, onclick: fz }, t);
-        const el = h('div.fig-zoom', { role: 'dialog', 'aria-modal': 'true', 'aria-label': o.dida }, area, h('div.fig-zoom-piu', null, btn('−', 'Rimpicciolisci', () => scala(s / 1.6)), btn('+', 'Ingrandisci', () => scala(s * 1.6))), h('p.fig-zoom-dida', null, o.dida), h('div.fig-zoom-barra', null, o.s ? h('span.linguetta', null, 'p. ' + o.s) : null, o.apri ? btn('Apri nel libro', 'Apri nel libro', () => { chiudi(true); o.apri(); }, '.largo') : null, btn('Chiudi', 'Chiudi la figura', () => chiudi(), '.largo')));
+        const chiudiB = btn('Chiudi', 'Chiudi la figura', () => chiudi(), '.largo.fig-zoom-chiudi');
+        const el = h('div.fig-zoom', { role: 'dialog', 'aria-modal': 'true', 'aria-label': o.dida }, area, chiudiB, h('div.fig-zoom-piu', null, btn('−', 'Rimpicciolisci', () => scala(s / 1.6)), btn('+', 'Ingrandisci', () => scala(s * 1.6))), h('p.fig-zoom-dida', null, o.dida), h('div.fig-zoom-barra', null, o.s ? h('span.linguetta', null, 'p. ' + o.s) : null, o.apri ? btn('Apri nel libro', 'Apri nel libro', () => { chiudi(true); o.apri(); }, '.largo') : null));
         function tasto(e) {
             if (e.key === 'Escape') {
                 e.preventDefault();
@@ -254,7 +255,7 @@ const FigureLibro = (() => {
         area.addEventListener('wheel', e => { if (!e.ctrlKey)
             return; e.preventDefault(); scala(s * Math.exp(-e.deltaY / 200)); }, { passive: false });
         sopra.append(el);
-        el.querySelector('.fig-zoom-barra .largo:last-child').focus({ preventScroll: true });
+        chiudiB.focus({ preventScroll: true });
         if (!muovi())
             return;
         el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });

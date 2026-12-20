@@ -30,7 +30,10 @@ const LezioneVoce = (() => {
         document.addEventListener('imc:ritmo', suRitmo);
         v.segnale.addEventListener('abort', () => document.removeEventListener('imc:ritmo', suRitmo));
         const scegli = h('button.chip.piccolo', { type: 'button', 'data-az': 'voce', onclick: Ascolta.scegli }, 'Voce');
-        const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, h('span', null, 'Wind legge ad alta voce'), pausa, rit, scegli);
+        const slot = h('span.lz-voce-host', { 'aria-hidden': 'true' });
+        const posto = (el) => { if (el || typeof VoceStudio !== 'undefined')
+            void caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.posto(el), () => false); };
+        const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, h('span', null, 'Wind legge ad alta voce'), pausa, rit, scegli, slot);
         const metti = () => { if (!tasto.isConnected && !v.segnale.aborted)
             v.barra.append(tasto); };
         async function dici(frasi, g) {
@@ -155,6 +158,7 @@ const LezioneVoce = (() => {
                     Uso.a('voc', 'lezione', undefined, () => on ? parla : null);
                 }, () => undefined);
                 riavvia();
+                posto(slot);
             }
             else {
                 giro++;
@@ -169,6 +173,7 @@ const LezioneVoce = (() => {
                 for (const t of ['pointerdown', 'keydown'])
                     document.removeEventListener(t, segna, true);
                 corpo.querySelectorAll('.lz-sentila').forEach(x => x.remove());
+                posto(null);
             }
         }
         v.segnale.addEventListener('abort', () => {
@@ -176,6 +181,7 @@ const LezioneVoce = (() => {
                 on = false;
                 giro++;
                 stop();
+                posto(null);
                 Schermo.tieni('lezione-voce', false);
                 mo.disconnect();
                 clearInterval(timer);

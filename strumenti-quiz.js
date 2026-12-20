@@ -5371,7 +5371,7 @@ const StrumentiQuiz = (() => {
 })();
 
 const PROFILO_STANDARD = { perScheda: 18, opzioni: 4, quoteLivello: [25, 35, 25, 15], rangeScheda: [[4, 5], [6, 7], [4, 5], [2, 3]], spiegazioneMin: 600, confutazioneMin: 30,
-    tolLivello: 3, tolPosizione: 10, lungaMax: 25, schedeStep: [18, 25], brac: [45, 50], biasRapporto: 1.65, biasDifferenza: 22 };
+    tolLivello: 3, tolPosizione: 10, lungaMax: 25, schedeStep: [18, 25], brac: [45, 50] };
 const Validatore = (() => {
     const LETTERE = 'ABCD';
     const oggetto = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -5466,7 +5466,7 @@ const Validatore = (() => {
             const e = Number(q.esatta), o = (q.opzioni || []).map(x => s(x).length);
             if (e >= 0 && e < P.opzioni)
                 pos[e]++;
-            if (o.length > 1 && o.every((l, i) => i === e || l < o[e]))
+            if (o.length > 1 && e >= 0 && e < o.length && Locale.correttaLunga((q.opzioni || []).map(s), e))
                 lunga++;
         }
         const pp = pos.map(n => pct(n, tot));
@@ -5570,10 +5570,10 @@ const Validatore = (() => {
                 else {
                     const e = q.esatta, c = op[e], altre = op.filter((_, j) => j !== e);
                     es[e]++;
-                    const med = altre.map(x => x.length).sort((a, b) => a - b)[1] || 1, rapporto = c.length / Math.max(1, med);
-                    if (c.length >= Math.max(...altre.map(x => x.length))) {
+                    const lv = Locale.correttaLunga(op, e);
+                    if (lv) {
                         lunga++;
-                        add(rapporto >= (P.biasRapporto || 1.65) && c.length - med >= (P.biasDifferenza || 22) ? 'err' : 'info', id, rapporto >= (P.biasRapporto || 1.65) && c.length - med >= (P.biasDifferenza || 22) ? 'la risposta corretta è marcatamente più lunga dei distrattori' : 'la risposta corretta è la più lunga');
+                        add(lv === 2 ? 'err' : 'info', id, lv === 2 ? 'la risposta corretta è marcatamente più lunga dei distrattori' : 'la risposta corretta è la più lunga');
                     }
                     const numero = (s) => /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(s.trim()) ? Number(s.trim().replace(',', '.')) : NaN;
                     if (altre.some(x => !(Number.isFinite(numero(c)) && Number.isFinite(numero(x)) && numero(c) !== numero(x)) && x.toLowerCase().includes(c.toLowerCase())))
