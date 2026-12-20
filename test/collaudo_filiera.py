@@ -147,7 +147,7 @@ with sync_playwright() as p:
     # ---------- 3. Oggi «Adesso» e Studia ora (13/11, primo giorno del piano) ----------
     print('— 3. Oggi e Studia ora il 13/11')
     pg = pagina(ctx, '2026-11-13T15:00:00+01:00')
-    pg.wait_for_function("(() => { const c = document.querySelector('.card.adesso'); return !!c && !/…/.test(c.innerText); })()", timeout=8000)
+    pg.wait_for_function("() => { const c = document.querySelector('.card.adesso'); return !!c && !/…/.test(c.innerText); }", timeout=8000)
     ad = pg.inner_text('.card.adesso'); print('        Adesso: ' + ad.replace('\n', ' | ')[:160])
     ok('Inizia' in ad, 'card «Adesso» pronta con [Inizia]')
     t = pg.locator('.og-riepilogo .og-tessera').first   # 19/12 Oggi a 3 elementi: il conto alla rovescia è la prima tessera (cifra «9 gg», nome accessibile «fra 9 giorni»)

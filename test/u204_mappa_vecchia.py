@@ -131,7 +131,7 @@ with sync_playwright() as p:
         ancore: [{ stampata: 10, pdf: 13 }], mappa: { fonte: 'mano', affidabilita: 'esatta', tratti: [{ pdfDa: 3, pdfA: 12, stampDa: 1 }, { pdfDa: 13, pdfA: 24, stampDa: 10 }] } };
       await Stato.salva(l, true); const t = trovaScheda('C-3.1.1-1'); FontiStudioUI.apri(t.pk, t.m, t.micro, t.s, { libro: l.id }); }""")
     pg.get_by_role('button', name='Collega o aggiorna i PDF da Drive', exact=True).click()
-    pg.wait_for_function("(Stato.tutti('libro').find(l => l.nome === 'Manuale') || {}).pdf[0].driveModificato === 'r9'")
+    pg.wait_for_function("() => ((Stato.tutti('libro').find(l => l.nome === 'Manuale') || {}).pdf || [{}])[0].driveModificato === 'r9'")
     c = pg.evaluate("Stato.tutti('libro').find(l => l.nome === 'Manuale')")
     v = c['pdf'][0]
     ok(len(scaricati) == 1 and len(v['versione']) == 64 and (v.get('precedenti') or [{}])[0].get('versione') == 'vecchia', 'Drive: versione nuova dai byte, la vecchia tra le precedenti (%s)' % (v.get('precedenti'),))

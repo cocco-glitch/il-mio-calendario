@@ -3,18 +3,14 @@ menu «⋯» (tendine) e la sessione quiz; per ogni schermata elenca pulsanti, c
   python3 test/inventario.py            → confronta con docs/inventario-controlli.json: nessuna azione sparita
   python3 test/inventario.py --aggiorna → riscrive il riferimento (solo dopo un cambio voluto e approvato)
 I nomi passano per norm(): cifre → #, così date e contatori non rendono il confronto instabile."""
-import functools, http.server, json, os, re, sys, threading
+import json, os, re, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.join(QUI, '..', 'dist')
 RIF = os.path.join(QUI, '..', 'docs', 'inventario-controlli.json')
-http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
-srv, _ = servi(RADICE)
-http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
-URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
-URL = ruolo_url(URL, 'owner')  # K-12: proprietario locale esplicito (senza ?ruolo=owner la prova locale gira come utente qualunque)
+MENU_CHIUSO = 'menu-chiuso'   # voce di un menu «⋯» che non si apre: resta nell'inventario, conta come sparita, non è un controllo piccolo
 
 RACCOGLI = """(radice) => {
   const r = radice ? document.querySelector(radice) : document.body; if (!r) return [];
@@ -64,10 +60,12 @@ def schermata(pg, chiave, inv, tendine=True):
         if attesa(lambda: b.click(timeout=3000)) and attesa(lambda: pg.wait_for_selector('.tendina-menu', timeout=2000)):
             inv[chiave + ' › ⋯ ' + norm(etichetta)] = pg.evaluate(RACCOGLI, '.tendina-menu')
         else:
-            inv[chiave + ' › ⋯ ' + norm(etichetta)] = ['(il menu non si apre: %s)' % attesa.errore[:80]]
+            inv[chiave + ' › ⋯ ' + norm(etichetta)] = [{'tipo': MENU_CHIUSO, 'nome': '(il menu non si apre: %s)' % attesa.errore[:80], 'w': 0, 'h': 0}]
         pulisci(pg)
 
 def raccogli():
+    srv, _ = servi(RADICE)
+    URL = ruolo_url('http://127.0.0.1:%d/index.html' % srv.server_address[1], 'owner')  # K-12: proprietario locale esplicito
     inv = {}
     with sync_playwright() as p:
         br = p.chromium.launch()
@@ -105,16 +103,26 @@ def raccogli():
                     inv['360 · quiz dopo scelta'] = pg.evaluate(RACCOGLI, '.visore')
             ctx.close()
         br.close()
+    srv.shutdown()
     return inv
+
+def riassumi(inv):
+    """Puro (test/inventario_casi.py): totale dei controlli, controlli sotto 24 px, firme per il confronto col riferimento."""
+    tot = sum(len(v) for v in inv.values())
+    piccoli = sorted({'%s · %s (%d×%d)' % (k, c['nome'] or c['tipo'], c['w'], c['h']) for k, v in inv.items() for c in v
+                      if min(c['w'], c['h']) < 24 and c['tipo'] not in ('input:checkbox', 'input:radio', MENU_CHIUSO)})
+    firme = {k: sorted({norm(c['tipo'] + ' | ' + c['nome']) for c in v if c['nome']}) for k, v in inv.items()}
+    return tot, piccoli, firme
+
+def spariti(rif, firme):
+    return ['%s → %s' % (k, n) for k, v in rif.items() for n in v if n not in set(firme.get(k, []))]
 
 def main():
     inv = raccogli()
-    tot = sum(len(v) for v in inv.values())
-    piccoli = sorted({'%s · %s (%d×%d)' % (k, c['nome'] or c['tipo'], c['w'], c['h']) for k, v in inv.items() for c in v if min(c['w'], c['h']) < 24 and c['tipo'] not in ('input:checkbox', 'input:radio')})
+    tot, piccoli, firme = riassumi(inv)
     os.makedirs(os.path.join(QUI, 'artifacts'), exist_ok=True)
     with open(os.path.join(QUI, 'artifacts', 'inventario-completo.json'), 'w', encoding='utf-8') as f:
         json.dump({'schermate': inv, 'sotto_24px': piccoli}, f, ensure_ascii=False, indent=1)
-    firme = {k: sorted({norm(c['tipo'] + ' | ' + c['nome']) for c in v if c['nome']}) for k, v in inv.items()}
     print('schermate %d · controlli %d · sotto 24 px %d' % (len(inv), tot, len(piccoli)))
     avv = sorted(set(AVVISI))
     print('regola menu + tutorial: %d schermate da raccogliere in un menu (avviso, non blocca)' % len(avv))
@@ -123,11 +131,12 @@ def main():
         with open(RIF, 'w', encoding='utf-8') as f: json.dump(firme, f, ensure_ascii=False, indent=1)
         print('riferimento scritto: docs/inventario-controlli.json\nTUTTO OK'); return
     rif = json.load(open(RIF, encoding='utf-8'))
-    spariti = ['%s → %s' % (k, n) for k, v in rif.items() for n in v if n not in set(firme.get(k, []))]
-    if spariti:
-        print(' FAIL controlli spariti rispetto al riferimento (%d):' % len(spariti))
-        for s in spariti[:25]: print('       ' + s)
+    via = spariti(rif, firme)
+    if via:
+        print(' FAIL controlli spariti rispetto al riferimento (%d):' % len(via))
+        for s in via[:25]: print('       ' + s)
         sys.exit(1)
     print('  ok  nessun controllo sparito (%d schermate di riferimento)\nTUTTO OK' % len(rif))
 
-main()
+if __name__ == '__main__':
+    main()

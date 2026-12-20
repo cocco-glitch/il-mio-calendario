@@ -62,7 +62,7 @@ with sync_playwright() as p:
     pg.wait_for_function("() => (!!Studio.pkPiano())")
     for _ in range(3):
         pg.fill('.rapido-box .rapido', 'domani 15-17 Chimica 3.1')
-        if attesa(lambda: pg.wait_for_function("(document.querySelector('.rapido-anteprima') || {}).textContent?.includes('12 novembre')", timeout=3000)): break
+        if attesa(lambda: pg.wait_for_function("() => (document.querySelector('.rapido-anteprima') || {}).textContent?.includes('12 novembre')", timeout=3000)): break
     # R15 U-122: prima bastava «12 novembre» nel testo; ora l'anteprima intera (tipo, titolo, giorno, orario, categoria)
     ap = pg.inner_text('.rapido-anteprima').strip()
     ok(ap == 'Evento: «Chimica 3.1» — Giovedì 12 novembre · 15:00–17:00 · Studio', 'anteprima: ' + ap)

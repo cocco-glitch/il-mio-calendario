@@ -90,7 +90,7 @@ with sync_playwright() as p:
 
     pg.get_by_label('Scegli dal dispositivo il PDF di Manuale').set_input_files(PDF)
     pg.get_by_role('button', name='Verifica le citazioni sul PDF di Manuale').click()
-    pg.wait_for_function("(Stato.prendi('cre-biologia-3.3') || {}).citazioni", timeout=15000); pg.wait_for_timeout(300)
+    pg.wait_for_function("() => (Stato.prendi('cre-biologia-3.3') || {}).citazioni", timeout=15000); pg.wait_for_timeout(300)
     c = pg.evaluate("Stato.prendi('cre-biologia-3.3').citazioni")
     ok(len(c['registro']) == 2 and not c['problemi'] and c['ok'] == 34, 'citazioni: 34 giuste, le 2 su p. 2 spostate alla pagina accanto (%s)' % json.dumps(c, ensure_ascii=False)[:300])
     f2 = pg.evaluate("Stato.prendi('prq-biologia-3.3-s1').quiz.filter(q => /Domanda 1\\.2 /.test(q.domanda)).map(q => q.fonte + ' | ' + q.spiegazione.slice(-30))")
@@ -170,7 +170,7 @@ with sync_playwright() as p:
     pg.wait_for_selector('.centro-zona'); pg.get_by_role('button', name='Torna al passo precedente').click(); pg.get_by_role('button', name='Torna al passo precedente').click()
     ok('Passo 4 di 7' in passo(), 'fixture remota riaperta al Controllo')
     pg.get_by_role('button', name='Verifica le citazioni sul PDF di Manuale').click()
-    pg.wait_for_function("((Stato.prendi('cre-biologia-3.3').citazioni || {}).drive || []).length > 0", timeout=15000)
+    pg.wait_for_function("() => ((Stato.prendi('cre-biologia-3.3').citazioni || {}).drive || []).length > 0", timeout=15000)
     c = pg.evaluate("Stato.prendi('cre-biologia-3.3').citazioni")
     chiamate = pg.evaluate("window._pdfCalls")
     ok(c['drive'] == [{'nome': 'Manuale.pdf', 'id': 'pdf-remoto', 'modificato': '2026-11-20T08:00:00Z'}],
@@ -199,7 +199,7 @@ with sync_playwright() as p:
         pg.get_by_role('button', name='Torna al passo precedente').click()
     ok('Il PDF viene dalla Biblioteca (salvato su questo dispositivo)' in zona().inner_text(), 'T6: il Centro dice da dove prende il PDF')
     pg.get_by_role('button', name='Verifica le citazioni sul PDF di Manuale').click()
-    pg.wait_for_function("(Stato.prendi('cre-biologia-3.3').citazioni || {}).firma", timeout=15000)
+    pg.wait_for_function("() => (Stato.prendi('cre-biologia-3.3').citazioni || {}).firma", timeout=15000)
     c = pg.evaluate("Stato.prendi('cre-biologia-3.3').citazioni"); chiamate = pg.evaluate("window._pdfCalls")
     ok(c['drive'] == [] and chiamate and all(x[0] == 'locale-abc' for x in chiamate),
        'T6: citazioni verificate sul PDF della Biblioteca, senza sceglierlo e senza Drive (%s · ok %s)' % (chiamate, c.get('ok')))

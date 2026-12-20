@@ -16,7 +16,11 @@ esempio «se c'è il passo della certezza, toccalo»): sono leciti ma non devono
 I ternari «x.inner_text() if x.count() else ''» dentro un messaggio non contano.
 Uso: python3 test/cricchetto_deboli.py [--elenco]   (uscita 1 se una forma supera il suo tetto)"""
 import ast, os, re, sys, warnings
-FUNZIONE = re.compile(r'^\s*(function\b|\(|[A-Za-z_$][\w$]*\s*=>)')   # forma sicura; «async» resta fuori apposta
+FUNZIONE = re.compile(r'^\s*(function\b|\([^()]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>)')   # forma sicura; «async» resta fuori apposta
+# rilievo 2 della revisione di b6f90df (19/12): prima bastava una «(» in testa, e «(a || b) && c» passava per una funzione
+for testo, atteso in [('() => x', True), ('(a, b) => a', True), ('x => x', True), ('function () { return 1 }', True),
+                      ('(document.body) && x', False), ('(a || b) && c', False), ('async () => x', False), ('document.querySelector(".a")', False)]:
+    assert bool(FUNZIONE.match(testo)) == atteso, 'FUNZIONE sbaglia su %r' % testo
 
 IF_COUNT = 92   # 19/12/2026: misura di partenza dopo la pulizia (93 → 92: carte_pilota aspetta le opzioni prima del blocco)
 CONTROLLI = {'ok', 'check', 'controlla', 'verifica'}

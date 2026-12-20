@@ -58,7 +58,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("Stato.tutti('quizsessione').filter(q => q.scheda && q.scheda.id === '%s').length" % sid) == 0, 'nessun tentativo di quiz salvato')
     ok(not pg.evaluate("Studio.prog('%s')" % sid), 'punteggio della scheda NON toccato')
     # I2: la voce della sessione si spunta da sola, l'altra no
-    attesa(lambda: pg.wait_for_function("(Stato.prendi('sor-u073').voci[0] || {}).fatto === true", timeout=3000))
+    attesa(lambda: pg.wait_for_function("() => (Stato.prendi('sor-u073').voci[0] || {}).fatto === true", timeout=3000))
     voci = pg.evaluate("Stato.prendi('sor-u073').voci.map(v => !!v.fatto)")
     ok(voci == [True, False], 'I2: voce «Prova a freddo Bio 2.2» spuntata da sola, Chi 2.3 no (%s)' % voci)
     while pg.locator('dialog.visore[open] .visore-testa button', has_text='Chiudi').count():

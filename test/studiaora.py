@@ -20,7 +20,7 @@ with sync_playwright() as p:
     # C2.1 completato il 02/11 → ripasso oggi; una scheda di C2.1 con 50% → anche "da rifare"
     pg.evaluate("Studio.schedeDi(Studio.trovaSotto('C2.1').sub).filter(x => x.tipo === 'P').forEach((x, i) => Studio.segna(x.id, { fatta: true, data: '2026-11-11', punteggio: i ? 80 : 50 }))")
     # v0.50: si guarda il pulsante dentro la prima card, non la prima riga di innerText (instabile mentre la vista si ridisegna)
-    pg.wait_for_function("(() => { const c = document.querySelector('.card'); return !!(c && c.querySelector('.studia-ora')); })()", timeout=5000)
+    pg.wait_for_function("() => { const c = document.querySelector('.card'); return !!(c && c.querySelector('.studia-ora')); }", timeout=5000)
     tit = pg.eval_on_selector_all('.card', 'els => els.slice(0, 2).map(e => (e.querySelector(".studia-ora") || e).textContent.trim().slice(0, 40))')
     # v0.58: la prima card è «Adesso» con [▶ Inizia] (avvio diretto) e «Altra durata» (scelta del tempo)
     ok('Inizia' in tit[0] and 'Adesso' in pg.inner_text('.card.adesso'), 'card Adesso in cima a Oggi: %s' % tit)
