@@ -192,9 +192,9 @@ t('D2 il prompt di un ramo contiene solo quel ramo (più il centro) e non chiede
 });
 t('D4 il sistema chiude con il carattere di Wind scelto (Amichevole se nessuno), lo schema JSON resta intero; niente «gentili» fisso', () => {
   sb.__imp = {}; const s0 = R.prompt(FISIO, BR_F)[0].content;
-  vero(s0.endsWith(sb.carattereWind()) && /caldo e incoraggiante/.test(s0) && s0.includes('"mancano":[{"padre":"n2"'), 'Amichevole in coda, schema intero');
+  vero(s0.endsWith(sb.carattereWind()) && /scherzoso e vicino/.test(s0) && s0.includes('"mancano":[{"padre":"n2"'), 'Amichevole in coda, schema intero');
   sb.__imp = { carattereWind: 'diretto' }; const s1 = R.prompt(ECON, BR_E, 'n2')[0].content;
-  vero(s1.endsWith(sb.carattereWind()) && /asciutto ed essenziale/.test(s1) && !/caldo/.test(s1) && /fatti, numeri e citazioni restano/.test(s1), 'Diretto sul ramo inglese');
+  vero(s1.endsWith(sb.carattereWind()) && /diretto ed essenziale/.test(s1) && !/scherzoso/.test(s1) && /fatti, numeri e citazioni restano/.test(s1), 'Diretto sul ramo inglese');
   vero(!/gentili/.test(s0 + s1), 'il tono non è più fisso'); sb.__imp = {};
 });
 t('D3 brani BM25: pagine dei concetti della mappa, ognuna col suo numero, in due lingue', () => {
