@@ -11,7 +11,7 @@ const Aiuti = (() => {
   const tour = () => Dominio.tutorial();
   const ELENCO: Aiuto[] = [
     { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat, col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard. In fondo alla pagina c\'è posto per lui: non copre «Avanti».' },
-    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere la lezione. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande: «Chiudi» è in alto a sinistra.' },
+    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere la lezione. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande: «Chiudi» è in alto a sinistra. Una domanda che si indovinerebbe dalla lunghezza della risposta non conta per la padronanza.' },
     { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per flashcard, errori o simulazione.' },
     { id: 'oggipiega', dove: ['oggi'], sel: '.og-riepilogo .og-tessera', testo: 'Le tre tessere: l’esame apre la preparazione, i ripassi la coda in Studio, gli step il Piano di oggi.' },
     { id: 'agendaoggi', dove: ['oggi'], sel: '.agenda-oggi .ag-lista', testo: 'Impegni e promemoria di oggi in un solo elenco: a sinistra l’ora, in cima gli scaduti. Da 5 voci in su se ne vedono 3 e «Altri N nel calendario» apre il giorno intero. Tieni premuta una riga per le azioni.' },
@@ -19,7 +19,7 @@ const Aiuti = (() => {
       'Un argomento di poche pagine fa tutti i livelli in una sessione (L1–L4): il suo menu ha la mappa e il quiz di tutti i livelli.' },
     { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'Progressi: in cima esami e simulazioni, poi giorni di fila, schede fatte e tempo di studio; in fondo ogni materia con «ricordi oggi» (stima di quanto ricordi di ciò che hai ripassato), quanto ricorderai all’esame senza ripassi e «a rischio · Ripassa». Sotto, gli argomenti: toccali per aprirli.' },
     { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» riprende il PDF. Nel ⋯ trovi indice, ricerca e OCR. Per le figure in Claude apri il PDF nella PWA con Drive collegato.' },
-    { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: i quiz e i piani lo trovano già pronto. Se l’indice del PDF non si legge, uso i suoi segnalibri. Le voci «Capitolo 3» o «Chapter IV» valgono come «3»; se il PDF non ha numeri di pagina chiedo una pagina sola, una volta per libro.' },
+    { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: i quiz e i piani lo trovano già pronto. Se l’indice del PDF non si legge, uso i suoi segnalibri. Le voci «Capitolo 3» o «Chapter IV» valgono come «3». Con i segnalibri le pagine sono già quelle del PDF; se l’indice è stampato e il PDF non ha numeri di pagina chiedo una pagina sola, una volta per libro, e se lascia fuori dal PDF i capitoli prima ti chiedo conferma. In Crea › Quiz «Dall’indice del libro» estrae da solo l’indice di un libro appena aggiunto.' },
     { id: 'bibargomenti', dove: ['biblioteca'], sel: '.bib-indice-menu', testo: 'Tocca un argomento per aprirlo nel lettore; le voci ⚠ si toccano per correggere la pagina. L’ultimo argomento va fino a fine libro: «da p. 7» finché manca la corrispondenza delle pagine. Nel ⋯: solo da controllare, correggi una pagina, estrai di nuovo.' },
     { id: 'bibripara', dove: ['biblioteca'], sel: '.bib-ripara', testo: 'Ripara errori controlla solo le voci ⚠: cerca ogni argomento nelle pagine del libro e propone la pagina giusta. Spunta e tocca «Applica»; «Annulla» rimette com’era.' },
     { id: 'bibclaude', dove: ['biblioteca'], sel: '[data-prepara-claude]', testo: '«Prepara per Claude» copia il libro su Drive e ne salva il testo: in Claude giornata, quiz e lettore lo leggono anche oltre i 10 MB. Fallo una volta per libro, nella PWA; un secondo tocco non rilegge il PDF. «I miei dati» elenca i libri da preparare.' },
@@ -151,7 +151,10 @@ const Aiuti = (() => {
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
     ['2026-12-20', 'Ascolta la lezione: Wind legge titolo e spiegazione e poi dice «Ora le domande sullo schermo»; le domande non le legge. ‹ › salta di paragrafo, Pausa riprende dalla stessa frase.', ['ascolta', 'lezione']],
-    ['2026-12-20', 'Lezione: la figura aperta ha «Chiudi» in alto a sinistra e, con l’ascolto acceso, il tasto audio di Claude sta nella barra dell’ascolto invece che sopra i tasti in basso.', ['lezione']],
+    ['2026-12-20', 'Lezione con Wind: se le pagine danno per noto un termine, Wind lo spiega in 1-2 frasi in apertura con «Ti serve sapere (non dal libro)»; simboli e sigle detti a parole.', ['lezione']],
+    ['2026-12-20', 'Lezione con Wind: la risposta giusta non è più la più lunga. Se Wind non riesce ad accorciarla, la domanda si fa lo stesso ma non conta per la padronanza, e lo dice.', ['lezione']],
+    ['2026-12-20', 'Lezione: la figura aperta ha «Chiudi» in alto a sinistra e, con l’ascolto acceso, il tasto audio di Claude sta nella barra «Wind legge ad alta voce» invece che sopra i tasti in basso.', ['lezione']],
+    ['2026-12-20', 'Libro appena aggiunto: «Dall’indice del libro» legge da solo l’indice dai segnalibri del PDF, senza chiederti a che pagina inizia. Una pagina che lascia fuori i capitoli prima chiede conferma.', ['bibestrai']],
     ['2026-12-20', 'Biblioteca › Indice e lettore: l’ultimo argomento mostra le pagine fino a fine libro («pp. 7–8», non più «p. 7»), come quiz e piani; senza corrispondenza delle pagine dice «da p. 7».', ['bibargomenti']],
     ['2026-12-20', 'Spostata la data dell’esame in «Ore e livello»? La settimana finale si ricalcola dalla data nuova: da 9 a 30 giorni passa da 3 a 7. Se la data non cambia resta quella scelta.', ['paigradini']],
     ['2026-12-20', 'Nel quiz, nel libro e nella lezione, in fondo alla pagina c’è spazio per Wind: non copre più «Avanti» e «Salta».', ['mascotte']],
@@ -159,9 +162,6 @@ const Aiuti = (() => {
     ['2026-12-20', 'Un avviso alla volta: il nuovo chiude il precedente, così in Mese non coprono più due settimane. I promemoria 🔔 e le scadenze restano finché non li tocchi.', ['avvisi']],
     ['2026-12-20', 'Quiz da un capitolo dell’indice scritto «Capitolo 1» o «Chapter 2»: trova le pagine e arriva alle domande; se il PDF non ha numeri chiede una pagina sola, se no passi alle pagine a mano.', ['bibestrai']],
     ['2026-12-20', 'I cursori del volume in Aspetto › Suoni e voce (e quello della larghezza del libro nel quiz) hanno il colore dell’app, non più il blu del telefono.', ['aspetto']],
-    ['2026-12-19', 'Gli avvisi non coprono più il pulsante principale (es. «Salva … e apri», «Avanti» nel quiz) e durano 3–6 s, 8 s con un pulsante.', ['avvisi']],
-    ['2026-12-19', 'Crea piano con l’esame vicino: la settimana finale è il 30 % dei giorni che mancano (da 2 a 7), così restano giorni per gli argomenti nuovi. A 9 giorni: 3.', ['paigradini']],
-    ['2026-12-19', '«Studia ora» senza niente da fare oggi dice perché (piano che inizia più avanti, filtro, tutto fatto, fuori calendario) e propone «Togli il filtro», «Anticipa» o un quiz sul libro.', ['restringi']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

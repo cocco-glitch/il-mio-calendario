@@ -86,12 +86,17 @@ const Biblioteca = (() => {
   async function assicuraMappa(l: LibroRec, ctl?: Controllo, i = 0): Promise<LibroRec> {
     const id = l.indicePdf || (l.pdf.find(x => x.id) || {} as PdfLibro).id, v = (l.indice || [])[i];
     if (!id) return l;
-    const m = await TestoPdf.con((await file(id)).blob, async d => misura(d, await etichette(d), ctl));
+    let N = 0; await caricaChunk('mappa-libro.js', () => typeof MappaLibro !== 'undefined');
+    const m = await TestoPdf.con((await file(id)).blob, async d => { N = d.numPages; return misura(d, await etichette(d), ctl); });
     if (m) return salvaMappa(l, r => MappaLibro.conMisura(r, m));
     if (!v) return l;
-    const r = await chiedi('A che pagina del PDF inizia?', [{ testo: 'Salva', valore: '' }], '«' + v.capitolo + '» è a p. ' + v.pagina + ' del libro. Scrivi il numero di pagina del PDF (quello del lettore): le altre pagine si ricavano da qui.', '');
-    const a = { stampata: v.pagina, pdf: parseInt(r || '', 10) };
-    return a.pdf > 0 && MappaLibro.valida(a) ? salvaMappa(l, x => MappaLibro.conAncore(x, a)) : l;
+    for (;;) {   // «Correggo» rifà la domanda; Annulla o campo vuoto: niente ancora
+      const r = await chiedi('A che pagina del PDF inizia?', [{ testo: 'Salva', valore: '' }], '«' + v.capitolo + '» è a p. ' + v.pagina + ' del libro. Scrivi il numero di pagina del PDF (quello del lettore): le altre pagine si ricavano da qui.', '');
+      const a = { stampata: v.pagina, pdf: parseInt(r || '', 10) };
+      if (!(a.pdf > 0 && MappaLibro.valida(a))) return l;
+      const dubbio = MappaLibro.dubbio(l.indice || [], i, a.pdf, N);
+      if (!dubbio || await chiedi('Pagina giusta?', [{ testo: 'Correggo', valore: '' }, { testo: 'Sì, il PDF parte da qui', valore: 'si' }], dubbio) === 'si') return salvaMappa(l, x => MappaLibro.conAncore(x, a));
+    }
   }
   const etichette = async (d: any): Promise<Array<string | null> | null> => { try { return await d.getPageLabels(); } catch (_) { return null; } };
   /**
@@ -165,7 +170,10 @@ const Biblioteca = (() => {
     // U-204: rileggendo l'indice dopo una versione nuova del PDF si rimisura anche la mappa (prima restava quella vecchia)
     const r = Stato.prendi<LibroRec>(l.id) || l;
     // 157: indice illeggibile → segnalibri del PDF (chunk indice-segnalibri.js, solo qui)
-    if (!out.length && !f.bib) { await caricaChunk('indice-segnalibri.js', () => typeof IndiceSegnalibri !== 'undefined'); const mp = !r.mappa?.tratti.length || indiceVecchio(r) ? stampati || null : r.mappa; out = await TestoPdf.con((await file(id)).blob, d => IndiceSegnalibri.leggi(d, mp)); }
+    if (!out.length && !f.bib) { await caricaChunk('indice-segnalibri.js', () => typeof IndiceSegnalibri !== 'undefined'); const mp = !r.mappa?.tratti.length || indiceVecchio(r) ? stampati || null : r.mappa; out = await TestoPdf.con((await file(id)).blob, d => IndiceSegnalibri.leggi(d, mp));
+      // R3 (20/12): senza mappa le pagine dei segnalibri SONO pagine del PDF (un PDF senza etichette ha solo i numeri del lettore):
+      // la mappa «pagina = pagina» si salva con l'indice, così nessuno chiede «A che pagina del PDF inizia?» su un numero già del PDF
+      if (!mp && out.length && f.numPagine) stampati = IndiceSegnalibri.paginePdf(f.numPagine); }
     if (!out.length) return [];
     const m = (!(r.mappa && r.mappa.tratti.length) || indiceVecchio(r)) && stampati, x = { ...r, indice: out, indicePdf: id, indiceIl: Date.now() };
     await Stato.salva(m ? MappaLibro.conMisura(x, m) : x);

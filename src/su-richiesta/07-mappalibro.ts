@@ -116,6 +116,17 @@ const MappaLibro = (() => {
     return out;
   }
 
+  /**
+   * R3 (20/12, SCOUT 4–7): l'ancora che lo studente dà per la voce i. Una pagina del PDF che lascia fuori dal PDF le voci prima di questa (scarto che le porta sotto p. 1),
+   * o che supera le pagine del PDF, è quasi sempre una svista («1» per «il capitolo inizia alla prima pagina del lettore»).
+   * Solo struttura del libro: voci numerate che vengono prima. Restituisce il motivo del dubbio, o '' se la pagina è plausibile.
+   */
+  function dubbio(voci: VoceIndice[], i: number, pdf: number, N: number): string {
+    if (N && pdf > N) return 'Il PDF ha ' + N + ' pagine: p. ' + pdf + ' non c’è.';
+    const s = Number(voci[i] && voci[i].pagina), fuori = voci.slice(0, i).filter(x => /^\d+$/.test(String(x.pagina)) && Number(x.pagina) + pdf - s < 1);
+    return fuori.length && s > 0 ? 'Con p. ' + pdf + ', «' + fuori[0].capitolo + '»' + (fuori.length > 1 ? ' e altre ' + (fuori.length - 1) + ' voci' : '') + ' prima di «' + voci[i].capitolo + '» starebbero fuori dal PDF.' : '';
+  }
+
   /** Prova a 3 pagine: le risposte sbagliate diventano ancore B; l'esito «k/n» resta nel record. */
   function conProva(r: LibroRec, risposte: Array<{ pdf: number; stampata: PaginaStampata; letta: string }>, quando: string): LibroRec {
     const norma = (x: unknown) => String(x == null ? '' : x).trim().toLowerCase();
@@ -129,5 +140,5 @@ const MappaLibro = (() => {
     return out;
   }
 
-  return { misurataDi, mappaDi, daVecchio, indietro, valida, conAncore, conMisura, conFonte, conProva, sospendi, riprendi, scarta };
+  return { misurataDi, mappaDi, daVecchio, indietro, valida, conAncore, conMisura, conFonte, conProva, sospendi, riprendi, scarta, dubbio };
 })();
