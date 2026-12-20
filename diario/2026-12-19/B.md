@@ -43,3 +43,4 @@
 - 00:42Z **verifica** · CI 50560014221 (workflow_dispatch) su claude/mattino-merge-19-12 d3b9d83: 10/10 job verdi (6 gruppi E2E, WebKit, corpus, tipi+suite+cricchetti, commit già verificato), Pubblica saltato. u187_deload passato in CI
 - 00:42Z **fatto** · nota tecnica: la CI parte da sola solo su main; sui rami va avviata a mano (workflow_dispatch). Il primo controllo di B ha atteso 30 min a vuoto per questo
 - 00:42Z **stato** · 00:43Z: A, C, D fermi fino al merge del mattino (§2.3). Tutto il lavoro della notte è pronto in claude/mattino-merge-19-12
+- 00:43Z **fatto** · RIEPILOGO.md scritto (diario/2026-12-19/RIEPILOGO.md): un solo ok per il merge, 6 decisioni da confermare, 4 domande con proposta
