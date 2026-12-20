@@ -10,11 +10,11 @@
 // ImportaParti e DiagnosiQuiz ne restano adapter sottili (stessa API di v0.60).
 // =====================================================================
 interface ProfiloQuiz { perScheda: number; opzioni: number; quoteLivello: number[]; rangeScheda: Array<[number, number]>; spiegazioneMin: number; confutazioneMin: number;
-  tolLivello: number; tolPosizione: number; lungaMax: number; schedeStep: [number, number]; brac: [number, number]; biasRapporto?: number; biasDifferenza?: number; }
+  tolLivello: number; tolPosizione: number; lungaMax: number; schedeStep: [number, number]; brac: [number, number] }
 interface ValidazioneQ { bloccanti: Map<string, string[]>; qualita: ProblemaQ[]; insieme: ProblemaQ[]; pronte: number; analisi: AnalisiQ; }
 
 const PROFILO_STANDARD: ProfiloQuiz = { perScheda: 18, opzioni: 4, quoteLivello: [25, 35, 25, 15], rangeScheda: [[4, 5], [6, 7], [4, 5], [2, 3]], spiegazioneMin: 600, confutazioneMin: 30,
-  tolLivello: 3, tolPosizione: 10, lungaMax: 25, schedeStep: [18, 25], brac: [45, 50], biasRapporto: 1.65, biasDifferenza: 22 };
+  tolLivello: 3, tolPosizione: 10, lungaMax: 25, schedeStep: [18, 25], brac: [45, 50] };
 
 const Validatore = (() => {
   const LETTERE = 'ABCD';
@@ -82,7 +82,7 @@ const Validatore = (() => {
     for (const q of quiz) {
       const e = Number(q.esatta), o = (q.opzioni || []).map(x => s(x).length);
       if (e >= 0 && e < P.opzioni) pos[e]++;
-      if (o.length > 1 && o.every((l, i) => i === e || l < o[e])) lunga++;
+      if (o.length > 1 && e >= 0 && e < o.length && Locale.correttaLunga((q.opzioni || []).map(s), e)) lunga++;   // L4-a: la regola unica di Locale
     }
     const pp = pos.map(n => pct(n, tot));
     righe.push('Esatta in A/B/C/D: ' + pp.join('/') + '% · corretta più lunga: ' + pct(lunga, tot) + '%');
@@ -149,8 +149,8 @@ const Validatore = (() => {
         else {
           const e = q.esatta as number, c = op[e], altre = op.filter((_, j) => j !== e);
           es[e]++;
-          const med = altre.map(x => x.length).sort((a, b) => a - b)[1] || 1, rapporto = c.length / Math.max(1, med);
-          if (c.length >= Math.max(...altre.map(x => x.length))) { lunga++; add(rapporto >= (P.biasRapporto || 1.65) && c.length - med >= (P.biasDifferenza || 22) ? 'err' : 'info', id, rapporto >= (P.biasRapporto || 1.65) && c.length - med >= (P.biasDifferenza || 22) ? 'la risposta corretta è marcatamente più lunga dei distrattori' : 'la risposta corretta è la più lunga'); }
+          const lv = Locale.correttaLunga(op, e);   // L4-a: la regola unica di Locale (prima qui una copia con i pari merito contati)
+          if (lv) { lunga++; add(lv === 2 ? 'err' : 'info', id, lv === 2 ? 'la risposta corretta è marcatamente più lunga dei distrattori' : 'la risposta corretta è la più lunga'); }
           // Numeri distinti non sono risposte sovrapposte solo perché condividono cifre (2 e 42).
           const numero = (s: string) => /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(s.trim()) ? Number(s.trim().replace(',', '.')) : NaN;
           if (altre.some(x => !(Number.isFinite(numero(c)) && Number.isFinite(numero(x)) && numero(c) !== numero(x)) && x.toLowerCase().includes(c.toLowerCase()))) add('err', id, 'il testo della corretta è contenuto in un distrattore');

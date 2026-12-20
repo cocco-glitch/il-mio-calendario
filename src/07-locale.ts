@@ -51,14 +51,124 @@ const Locale = (() => {
     return scelte.sort((a, b) => a.i - b.i).map(x => x.t).join(' ');
   }
   // ---------- C. quiz ----------
-  /** La corretta è più lunga dei distrattori: prova ad accorciarla togliendo parentesi e incisi finali. */
-  function accorciaCorretta(d: any): boolean {
-    if (!d || d.t !== 'mcq' || !Array.isArray(d.o) || d.o.length !== 5 || d.o.some((x: unknown) => typeof x !== 'string')) return false;   // 09/12: opzioni non testuali → ci pensa `controlla`
+  /** L4-a (20/12): «la giusta è la più lunga», UNA regola per motore, validatore, editor e lezione (prima 4 copie con 3 soglie).
+   *  05/12 (simulazione studente, intervento 5): con k opzioni la giusta è la più lunga per caso in 1/k dei casi, quindi da sola non è un
+   *  indizio. Lo è se è MARCATA (≥ 1,65 volte e ≥ 22 caratteri oltre il secondo distrattore più corto) o se capita in troppe domande: quota
+   *  = caso + 5 punti (25% con 5 opzioni, 30% con 4), applicata da chi raccoglie le domande. Regola di forma, nessun lessico (⭐ universalità). */
+  const LUNGA = { rapporto: 1.65, differenza: 22, quota: 0.25 } as const;
+  const quotaLunga = (k: number) => 1 / Math.max(2, k) + (LUNGA.quota - 0.2);
+  /** 0 = la giusta (o[g]) non è la più lunga (pari merito compreso); 1 = è la più lunga di poco (conta per la quota); 2 = marcatamente. */
+  function correttaLunga(o: string[], g = 0): 0 | 1 | 2 {
+    const c = String(o[g] ?? '').length, alt = o.filter((_, j) => j !== g).map(x => String(x ?? '').length), med = alt.slice().sort((a, b) => a - b)[1] || 1;
+    if (!alt.length || c <= Math.max(...alt)) return 0;
+    return c / Math.max(1, med) >= LUNGA.rapporto && c - med >= LUNGA.differenza ? 2 : 1;
+  }
+  /** La frase del prompt, la stessa per il motore (07-cervelloquiz.ts) e per le domande della lezione. */
+  const REGOLA_LUNGA = 'La corretta NON deve essere la più lunga né la più dettagliata: scrivila breve e simile ai distrattori; allunga i distrattori se serve.';
+  /** La corretta (o[0]) è più lunga dei distrattori: prova ad accorciarla togliendo parentesi e incisi finali (motore: 5 opzioni, com'era).
+   *  `sicura` (L4-a, lezione, da 3 a 5 opzioni): misura del 20/12 sulla banca (2.604 domande, 10.416 varianti da 4 opzioni) → togliere l'ultima
+   *  parte dopo la virgola tronca elenchi e coppie («Acetil-CoA, CO2 e NADH» → «Acetil-CoA») e la parentesi rompe le formule
+   *  («n_A / (n_A + n_B)» → «n_A /»). Qui solo glosse tra parentesi con lettere e senza simboli, e incisi esplicativi (IT/EN); mai su una formula. */
+  function accorciaCorretta(d: any, sicura = false): boolean {
+    if (!d || d.t !== 'mcq' || !Array.isArray(d.o) || (sicura ? d.o.length < 3 || d.o.length > 5 : d.o.length !== 5) || d.o.some((x: unknown) => typeof x !== 'string')) return false;   // 09/12: opzioni non testuali → ci pensa `controlla`
     const max = Math.max(...d.o.slice(1).map((x: string) => x.length)); if (d.o[0].length <= max) return false;
-    const prove = [(x: string) => x.replace(/\s*\([^)]*\)/g, ''), (x: string) => x.replace(/[,;:]\s*(cioè|ovvero|ossia|quindi|perché|poiché|in quanto|dato che)\b.*$/i, ''), (x: string) => x.replace(/[,;]\s[^,;]*$/, '')];
+    if (sicura && /[=^_+×·÷/→←↔≤≥≠≈√∑∫]/.test(d.o[0])) return false;
+    const prove = sicura ? [(x: string) => x.replace(/\s+\((?=[^()]*\p{L})[^()\d=+\-−×·/^_]*\)/gu, ''), (x: string) => x.replace(/[,;:]\s*(cioè|ovvero|ossia|quindi|perché|poiché|in quanto|dato che|i\.e\.|that is|because|since|which means)(?=\s|$).*$/i, '')]
+      : [(x: string) => x.replace(/\s*\([^)]*\)/g, ''), (x: string) => x.replace(/[,;:]\s*(cioè|ovvero|ossia|quindi|perché|poiché|in quanto|dato che)\b.*$/i, ''), (x: string) => x.replace(/[,;]\s[^,;]*$/, '')];
     let c = d.o[0];
     for (const p of prove) { c = p(c).trim(); if (c.length <= max && c.length > 2) { d.o[0] = c; return true; } }
     return false;
+  }
+  /** L4-a, domande della lezione ({opts, giusta} con la giusta in qualsiasi posizione), ⭐ scarto minimo: prima la riparazione locale a 0 token
+   *  (accorciaCorretta, la giusta cambia anche tra le opzioni), poi il giudizio. `da` = indici ancora da riparare (marcate, o di poco oltre la
+   *  quota della lezione intera, come nel motore: la prima di poco passa sempre); `prima` = lunghe di poco e domande a scelta già contate. */
+  function lungheDaRiparare(ds: { opts?: string[]; giusta: string }[], prima = { lunghe: 0, tot: 0 }): { da: number[]; riparate: number; lunghe: number; tot: number } {
+    let { lunghe, tot } = prima, riparate = 0; const da: number[] = [];
+    ds.forEach((d, i) => {
+      const o = d.opts, g = o ? o.indexOf(d.giusta) : -1; if (!o || g < 0) return;
+      tot++;
+      const segnala = (lv: number) => lv === 2 || lv === 1 && lunghe > 0 && lunghe + 1 > quotaLunga(o.length) * tot;
+      if (segnala(correttaLunga(o, g))) { const x = { t: 'mcq', o: [d.giusta, ...o.filter((_, j) => j !== g)] }; if (accorciaCorretta(x, true)) { o[g] = d.giusta = x.o[0]; riparate++; } }
+      const lv = correttaLunga(o, g);
+      if (segnala(lv)) da.push(i); else if (lv === 1) lunghe++;
+    });
+    return { da, riparate, lunghe, tot };
+  }
+  type DomOpz = { q: string; opts?: string[]; giusta: string; nonConta?: boolean };
+  /** Domande a scelta già fatte che contano per la quota: { lunghe di poco, totale }. */
+  function contaLunghe(ds: DomOpz[]) {
+    let lunghe = 0, tot = 0;
+    for (const d of ds) if (d.opts && !d.nonConta && d.opts.includes(d.giusta)) { tot++; if (correttaLunga(d.opts, d.opts.indexOf(d.giusta)) === 1) lunghe++; }
+    return { lunghe, tot };
+  }
+  /** Prompt dell'unica chiamata `quick` per le domande che restano da riparare: riscrive le sole opzioni. */
+  const promptOpzioni = (concetto: string, ds: DomOpz[]) => 'Queste domande a scelta multipla sul concetto «' + concetto + '» hanno la risposta giusta più lunga delle altre: si indovina dalla lunghezza. '
+    + 'Riscrivi SOLO le opzioni, in italiano: la giusta resta vera e con lo stesso significato, le sbagliate restano plausibili. ' + REGOLA_LUNGA
+    + ' Stesso numero di opzioni, nessun doppione, stesso ordine delle domande.\nSolo JSON: {"domande":[{"opts":["…"],"giusta":"testo identico dell\'opzione giusta"}]}\n\n'
+    + JSON.stringify(ds.map(d => ({ q: d.q, opts: d.opts, giusta: d.giusta })));
+  /** Risposta della chiamata: le opzioni nuove sostituiscono le vecchie solo se stesse in numero, con la giusta tra loro e, dopo la riparazione
+   *  locale, non più la più lunga; altrimenti la domanda resta com'era con `nonConta` (non va in Cattura.salva). true = sostituite. */
+  function opzioniNuove(ds: DomOpz[], nuove: unknown[]): boolean[] {
+    return ds.map((d, n) => {
+      const x = nuove[n] as { opts?: unknown; giusta?: unknown } | null, op = Array.isArray(x?.opts) ? Array.from(new Set(x!.opts.map(y => String(y ?? '').trim()).filter(Boolean))) : [];
+      const g = String(x?.giusta ?? '').trim().toLowerCase(), w = { q: d.q, opts: op, giusta: op.find(y => y.toLowerCase() === g) || '' };
+      if (w.giusta) lungheDaRiparare([w]);
+      const buona = !!w.giusta && op.length === (d.opts || []).length && !correttaLunga(w.opts, w.opts.indexOf(w.giusta));
+      if (buona) { d.opts = w.opts; d.giusta = w.giusta; } else d.nonConta = true;
+      return buona;
+    });
+  }
+  // ---------- D. voce: simboli a parole (L3a, 20/12) ----------
+  /** Testo da dire → simboli e notazione a parole nella lingua della lettura (VoceStudio, per lezione, quiz, flashcard e sezioni).
+   *  ⭐ universalità: solo regole di notazione (lettere greche, frazioni tra operandi brevi, potenze, radice, relazioni), nessun lessico di
+   *  materia. Cariche degli ioni a parole («Ca²⁺» → «Ca 2 più»). Si lasciano come sono: prosa, «e/o», date (12/03/2026), parole con la barra (input/output), separatori « · » tra parole. */
+  const GRECHE = 'αβγδεζηθικλμνξοπρστυφχψω';
+  const NOMI_GR = { it: 'alfa beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi_greco rho sigma tau ipsilon fi chi psi omega', en: 'alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega' };
+  const VOCE_SIMB: Record<'it' | 'en', [RegExp, string][]> = (() => {
+    const r = (it: string[], en: string[]) => ({ it, en }), t = [
+      ['≤', r(['minore o uguale a'], ['less than or equal to'])], ['≥', r(['maggiore o uguale a'], ['greater than or equal to'])], ['≠', r(['diverso da'], ['not equal to'])],
+      ['≈', r(['circa uguale a'], ['approximately equal to'])], ['±', r(['più o meno'], ['plus or minus'])], ['×', r(['per'], ['times'])], ['<', r(['minore di'], ['less than'])], ['>', r(['maggiore di'], ['greater than'])], ['=+', r(['uguale a'], ['equals'])]] as [string, { it: string[]; en: string[] }][];
+    const f = (l: 'it' | 'en'): [RegExp, string][] => t.map(([k, v]) => [RegExp('\\s*' + k + '\\s*', 'g'), ' ' + v[l][0] + ' ']);
+    return { it: f('it'), en: f('en') };
+  })();
+  const APICI = '⁰¹²³⁴⁵⁶⁷⁸⁹', OP = '(√?[\\p{L}\\p{N}]{1,2}|\\d+(?:[.,]\\d+)?)';
+  const FRAZ = RegExp('(?<![\\p{L}\\p{N}/])' + OP + '\\s*\\/\\s*' + OP + '(?![\\p{L}\\p{N}/])', 'gu');
+  function parlabile(testo: string, l: 'it' | 'en' = 'it'): string {
+    const it = l !== 'en';
+    const pot = (meno: string, v: string) => !meno && v === '2' ? (it ? 'al quadrato' : 'squared') : !meno && v === '3' ? (it ? 'al cubo' : 'cubed')
+      : (it ? 'alla ' : 'to the ') + (meno ? (it ? 'meno ' : 'minus ') : '') + v;
+    let s = String(testo || '')   // carica di uno ione (Ca²⁺, [H⁺], SO₄²⁻): il segno dopo l'apice non è una potenza
+      .replace(/([\p{L}\p{N})\]])([⁰¹²³⁴⁵⁶⁷⁸⁹]*)([⁺⁻])(?![⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ])/gu, (_, a: string, n: string, m: string) => a + ' ' + (n ? [...n].map(c => APICI.indexOf(c)).join('') + ' ' : '') + (m === '⁺' ? (it ? 'più' : 'plus') : (it ? 'meno' : 'minus')))
+      .replace(/([\p{L}\p{N})\]])([⁻⁺]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]+|ⁿ)/gu, (_, a: string, m: string, e: string) => a + ' ' + pot(m === '⁻' ? '-' : '', e === 'ⁿ' ? 'n' : [...e].map(c => APICI.indexOf(c)).join('')))
+      .replace(/([\p{L}\p{N})\]])\^\(?(-?)(\d+|[a-zA-Z])\)?/gu, (_, a: string, m: string, e: string) => a + ' ' + pot(m, e))
+      .replace(FRAZ, (x, a: string, b: string) => /^(?:e\/o|w\/o|n\/a|c\/o)$/i.test(x.replace(/\s/g, '')) ? x : a + (it ? ' fratto ' : ' over ') + b)
+      .replace(/√\s*/g, it ? 'radice di ' : 'the square root of ')
+      .replace(/(?<=[\p{L}\p{N})])·(?=[\p{L}\p{N}(])|(?<=(?:^|[^\p{L}\p{N}])[\p{L}\p{N}]{1,2}) · (?=[\p{L}\p{N}]{1,2}(?:[^\p{L}\p{N}]|$))/gu, it ? ' per ' : ' times ');
+    for (const [re, w] of VOCE_SIMB[it ? 'it' : 'en']) s = s.replace(re, w);
+    const nomi = NOMI_GR[it ? 'it' : 'en'].split(' ');
+    s = s.replace(/[\u0391-\u03A9\u03B1-\u03C9ϕϵϑς]/g, (c, i: number, t: string) => {
+      const k = GRECHE.indexOf(({ ϕ: 'φ', ϵ: 'ε', ϑ: 'θ', ς: 'σ' } as Record<string, string>)[c] || c.toLowerCase()); if (k < 0) return c;
+      return (/[\p{L}\p{N}]/u.test(t[i - 1] || '') ? ' ' : '') + nomi[k].replace('_', ' ') + (/[\p{L}\p{N}]/u.test(t[i + 1] || '') ? ' ' : '');
+    });
+    return s.replace(/[ \t]{2,}/g, ' ').trim();
+  }
+  // ---------- E. lezione: prerequisiti «non dal libro» (L3b, 20/12, decisione dell'utente) ----------
+  /** Frase del prompt della spiegazione: simboli nominati a parole e prerequisito spiegato in 1-2 frasi con l'etichetta. */
+  const PREREQ = 'Ogni simbolo o sigla, alla prima comparsa, nominalo a parole e di\' cosa indica (es. Δ, «delta»: la variazione). '
+    + 'Un termine che le pagine usano senza definirlo: se la definizione è nelle pagine, usa quella con la sua pagina; altrimenti (unica eccezione alla regola delle pagine) '
+    + 'apri con un solo paragrafo «Ti serve sapere (non dal libro): …» che lo spiega in 1-2 frasi, senza pagina.';
+  /** Prima ripara, poi giudica (0 token): i paragrafi «Ti serve sapere» diventano UNO in apertura, con l'etichetta, al più 2 frasi; uno che cita
+   *  le pagine viene dal libro e torna un paragrafo normale. Il giudice di fedeltà conta a parte i paragrafi con l'etichetta. */
+  function nonDalLibro(testo: string): string {
+    const TSS = /^\s*\**\s*ti serve sapere\s*(?:\(non dal libro\))?\s*\**\s*:\s*\**\s*/i, M = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+    const par = String(testo || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), frasi: string[] = [], resto: string[] = [];
+    for (const x of par) {
+      if (!TSS.test(x)) { resto.push(x); continue; }
+      const corpo = x.replace(TSS, '').trim();
+      if (/\[pp?\.\s*[0-9ivxlcdm]/i.test(corpo)) resto.push(M(corpo)); else frasi.push(...corpo.split(/(?<=[.!?])\s+(?=\S)/));
+    }
+    if (!frasi.length) return par.some(x => TSS.test(x)) ? resto.join('\n\n') : String(testo || '');
+    return ['Ti serve sapere (non dal libro): ' + frasi.slice(0, 2).map((f, i) => i ? M(f) : f).join(' '), ...resto].join('\n\n');
   }
   /** U-212 (08/12): tratto della fonte che la citazione copia, letto parola per parola. Tollera solo i simboli che il PDF ha perso
    *  (formule, pedici: «is f = 1/T or» contro «is  or») e la punteggiatura; restituisce il testo vero della fonte, senza le aggiunte. */
@@ -325,6 +435,6 @@ const Locale = (() => {
     return { punteggio: punti.length ? coperti.length / punti.length : 0, coperti, mancanti };
   }
 
-  return { radice, espandi, pulisciPagine, frasiChiave, accorciaCorretta, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
+  return { radice, espandi, pulisciPagine, frasiChiave, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, parlabile, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
     formula, damerau, diagnosticaPerArchetipo, rubrica};
 })();

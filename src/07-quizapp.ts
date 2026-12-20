@@ -732,9 +732,8 @@ const Editor = (() => {
     }, (e: Error) => console.warn('Editor: concetti non disponibili', e && e.message));
     const controlla = () => {
       if (tipo.value !== 'mcq') { nota.textContent = ''; return; }
-      const g = opz[0].value.trim().length, max = Math.max(...opz.slice(1).map(x => x.value.trim().length));
       const doppie = Neuro.formaMultipla(opz.map(x => x.value).filter(v => v.trim())).errore === 'Due opzioni sono uguali.';
-      nota.textContent = doppie ? '⚠️ Due opzioni sono uguali.' : g > max ? '⚠️ La risposta corretta è più lunga di tutti i distrattori: si riconosce a colpo d\'occhio.' : '';
+      nota.textContent = doppie ? '⚠️ Due opzioni sono uguali.' : Locale.correttaLunga(opz.map(x => x.value.trim())) === 2 ? '⚠️ La risposta corretta è molto più lunga dei distrattori: si riconosce a colpo d\'occhio.' : '';   // L4-a: la regola unica di Locale
     };
     opz.forEach(x => x.addEventListener('input', controlla));
     const disegnaTipo = () => {
