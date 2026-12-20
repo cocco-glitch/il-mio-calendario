@@ -11,7 +11,7 @@ const Aiuti = (() => {
   const tour = () => Dominio.tutorial();
   const ELENCO: Aiuto[] = [
     { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat, col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard. In fondo alla pagina c\'è posto per lui: non copre «Avanti».' },
-    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere la lezione. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande.' },
+    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere la lezione. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande: «Chiudi» è in alto a sinistra.' },
     { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per flashcard, errori o simulazione.' },
     { id: 'oggipiega', dove: ['oggi'], sel: '.og-riepilogo .og-tessera', testo: 'Le tre tessere: l’esame apre la preparazione, i ripassi la coda in Studio, gli step il Piano di oggi.' },
     { id: 'agendaoggi', dove: ['oggi'], sel: '.agenda-oggi .ag-lista', testo: 'Impegni e promemoria di oggi in un solo elenco: a sinistra l’ora, in cima gli scaduti. Da 5 voci in su se ne vedono 3 e «Altri N nel calendario» apre il giorno intero. Tieni premuta una riga per le azioni.' },
@@ -150,6 +150,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-20', 'Lezione: la figura aperta ha «Chiudi» in alto a sinistra e, con l’ascolto acceso, il tasto audio di Claude sta nella barra «Wind legge ad alta voce» invece che sopra i tasti in basso.', ['lezione']],
     ['2026-12-20', 'Biblioteca › Indice e lettore: l’ultimo argomento mostra le pagine fino a fine libro («pp. 7–8», non più «p. 7»), come quiz e piani; senza corrispondenza delle pagine dice «da p. 7».', ['bibargomenti']],
     ['2026-12-20', 'Spostata la data dell’esame in «Ore e livello»? La settimana finale si ricalcola dalla data nuova: da 9 a 30 giorni passa da 3 a 7. Se la data non cambia resta quella scelta.', ['paigradini']],
     ['2026-12-20', 'Nel quiz, nel libro e nella lezione, in fondo alla pagina c’è spazio per Wind: non copre più «Avanti» e «Salta».', ['mascotte']],
@@ -161,7 +162,6 @@ const Aiuti = (() => {
     ['2026-12-19', 'Crea piano con l’esame vicino: la settimana finale è il 30 % dei giorni che mancano (da 2 a 7), così restano giorni per gli argomenti nuovi. A 9 giorni: 3.', ['paigradini']],
     ['2026-12-19', '«Studia ora» senza niente da fare oggi dice perché (piano che inizia più avanti, filtro, tutto fatto, fuori calendario) e propone «Togli il filtro», «Anticipa» o un quiz sul libro.', ['restringi']],
     ['2026-12-19', 'Quiz senza chiave AI dalle pagine di un PDF: «Leggi» fa le domande dal testo invece di dire «JSON non leggibile», senza «[p. N]» nelle domande e con la pagina nella spiegazione.', ['lungoleggi']],
-    ['2026-12-19', 'Più leggibile: gli esami passati in Studio › Progressi non sono più sbiaditi, i pulsanti scelti (es. «50 min» in Studia ora) hanno il testo più scuro e le caselle di spunta sono più grandi.', ['lungoesame', 'progpiega']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

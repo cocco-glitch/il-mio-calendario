@@ -104,7 +104,7 @@ with sync_playwright() as pw:
     sc = lambda: pg.evaluate("() => { const m = getComputedStyle(document.querySelector('.fig-zoom img')).transform; return m === 'none' ? 1 : new DOMMatrix(m).a; }")
     if z['zoom']:
         riga = pg.evaluate(RIGA, '.fig-zoom-barra > *')
-        ok(riga['n'] >= 3 and riga['righe'] == 1 and not riga['fuori'], 'C linguetta, «Apri nel libro» e «Chiudi» su una riga a 360 px (%s)' % riga)
+        ok(riga['n'] >= 2 and riga['righe'] == 1 and not riga['fuori'], 'C linguetta e «Apri nel libro» su una riga a 360 px; «Chiudi» in alto a sinistra (L1) (%s)' % riga)
         pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)")
         pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'figure-zoom-intera-360.png'))
         s0 = sc(); pg.get_by_role('button', name='Ingrandisci').click(); s1 = sc()
