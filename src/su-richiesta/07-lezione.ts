@@ -389,10 +389,12 @@ const Lezione = (() => {
     };
     // D3: Wind consiglia di proseguire quando il concetto ha 1 giusta; «Avanti» resta sempre attivo
     const ultimo = (d: DomandaLezione) => (d.esiti || []).slice(-1)[0];
+    // R-9.1 (SCOUT 9, 20/12): solo le domande che contano; un «non conta» risposto da solo non verifica il concetto
     const consiglia = (sc: SchermataLezione) => {
-      const r = sc.domande.map(ultimo);
+      const r = sc.domande.filter(d => !d.nonConta).map(ultimo);
       consiglio.textContent = r.includes(1) ? 'Concetto verificato: puoi andare avanti.'
-        : r.length && r.every(x => x === 0) ? 'Nessuna giusta: rileggi la spiegazione o prova il livello Semplice, poi vai avanti quando vuoi.' : '';
+        : r.length && r.every(x => x === 0) ? 'Nessuna giusta: rileggi la spiegazione o prova il livello Semplice, poi vai avanti quando vuoi.'
+        : !r.some(x => x != null) && sc.domande.some(d => ultimo(d) != null) ? 'Questa risposta non conta per la verifica: vai avanti quando vuoi.' : '';
     };
     const verdetto = (giusta: boolean, testoNo: string) => h('p.qz-verdetto.' + (giusta ? 'ok' : 'ko'), null, giusta ? 'Giusta' : testoNo);
     /** Prerequisiti deboli: concetti precedenti della lezione da studiare o da consolidare (padronanza `con:` della scheda) o tutti

@@ -90,6 +90,8 @@ with sync_playwright() as pw:
     ok('Non conta per la padronanza' in q1.inner_text() and 'lunghezza' in q1.inner_text(), 'fisica EN: «Non conta per la padronanza», con il motivo')
     q1.locator('.qz-opz-b', has_text='net force').click()
     ok(q1.locator('.qz-verdetto').inner_text().startswith('Giusta'), 'fisica EN: si può rispondere lo stesso')
+    cons = pg.locator('.lz-consiglio').inner_text()
+    ok('verificato' not in cons and 'non conta' in cons, 'R-9.1: l’unica domanda non conta → niente «Concetto verificato», frase neutra («%s»)' % cons)
     ok(pg.evaluate("document.documentElement.scrollWidth <= 360"), '360 px senza scorrimento laterale')
     os.makedirs(os.path.join(RAD, 'test', 'artifacts'), exist_ok=True)
     q1.scroll_into_view_if_needed(); pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'lezione_lunga.png'))
