@@ -366,7 +366,8 @@ const Lezione = (() => {
         const pos = h('p.lz-pos'), testo = h('div.lz-testo', { 'aria-live': 'polite' }), fonti = h('p.lz-fonti'), mod = h('p.lz-modello'), figs = h('div.lz-figure');
         const livelli = h('div.segmenti.lz-livelli', { role: 'group', 'aria-label': 'Livello della spiegazione' }), indietro = h('button.btn.neutro', { type: 'button', onclick: () => vai(-1) }, 'Indietro'), avanti = h('button.btn', { type: 'button', onclick: () => vai(1) }, 'Avanti');
         const sez = h('section.lz-dom', { 'aria-label': 'Verifica' }), consiglio = h('p.lz-consiglio', { role: 'status' });
-        v.corpo.append(h('div.lz', null, pos, livelli, testo, figs, fonti, mod, sez, h('div.lz-nav', null, indietro, avanti)));
+        const lato = h('div.lz-lato', null, figs, fonti, mod, sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
+        v.corpo.append(h('div.lz', null, pos, livelli, testo, lato, h('div.lz-nav', null, indietro, avanti)));
         v.segnale.addEventListener('abort', libera);
         const figure = (sc) => void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t)), () => undefined);
         const vai = (d) => {
@@ -380,7 +381,7 @@ const Lezione = (() => {
             lz.pos = Math.max(0, lz.pos + d);
             void salva(lz);
             disegna();
-            v.corpo.scrollTop = 0;
+            su();
         };
         const ultimo = (d) => (d.esiti || []).slice(-1)[0];
         const consiglia = (sc) => {
@@ -397,7 +398,7 @@ const Lezione = (() => {
                 return st === 'da_studiare' || st === 'da_consolidare' || s.domande.length > 0 && s.domande.every(d => ultimo(d) === 0);
             });
             return deb.length ? h('p.lz-prereq', null, 'Prima di riprovare, ripassa: ', ...deb.map(x => h('button.btn-testo', { type: 'button',
-                onclick: () => { lz.pos = x.k; void salva(lz); disegna(); v.corpo.scrollTop = 0; } }, x.s.concetto))) : null;
+                onclick: () => { lz.pos = x.k; void salva(lz); disegna(); su(); } }, x.s.concetto))) : null;
         };
         function riparo(sc, d, i, avvia) {
             if (d.variante)
