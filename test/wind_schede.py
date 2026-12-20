@@ -50,7 +50,6 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar')
     pg.wait_for_function("() => typeof Mascotte !== 'undefined' && Mascotte.accesa", timeout=30000)
-    ok(True, 'Wind accesa (Mascotte.accesa): la misura non è vuota per mascotte spenta')
     for nome, js in SCHEDE:
         pg.evaluate(js); pg.wait_for_selector('main'); pg.evaluate(FERMO)
         ok(pg.evaluate("() => UI.scheda") == {'calendario': 'cal'}.get(nome, nome.split('-')[0]), '%s: la scheda è aperta' % nome)
