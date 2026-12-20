@@ -297,7 +297,7 @@ const Pianificatore = (() => {
    *  valevano quasi quanto lo studio nuovo e riempivano i giorni corti). */
   const minRipasso = (u: UnitaAI, molt: number) => Math.max(5, Math.round((u.minutiBase || 0) * molt * QUOTE[0] * QUOTA_RIPASSO / 20) * 5);
   /** U-208 (09/12): con `maxB` (blocco massimo dei giorni veri) le ore si contano come le mette il calendario: ogni livello in
-   *  blocchi da 30 a maxB minuti (`pezzi`). Coi minuti grezzi un'unità di 3 pagine valeva 30′, ma nel calendario 4 blocchi da 30′:
+   *  blocchi fino a maxB minuti (`pezzi`, lunghi quanto il contenuto dal 20/12). Coi minuti grezzi un'unità di 3 pagine valeva 30′, ma nel calendario 4 blocchi da 30′:
    *  la stima diceva «ottimale» (115 h su 173) e il piano usciva «critico» con 9 unità mai iniziate. */
   /** 157 fase 4 (utente «livelli uniti nelle unità brevi»): un livello sotto i 15′ si fa nella stessa sessione di quello prima (se il
    *  primo gruppo è sotto i 15′, ci entra anche quello dopo). Prima ogni livello aveva un blocco minimo di 30′: un'unità di 1 pagina
@@ -497,11 +497,13 @@ const Pianificatore = (() => {
     return out;
   }
   interface Compito { u: UnitaAI; liv: 1 | 2 | 3 | 4; fino: number; parte: number; parti: number; min: number; ordine: number; }
-  /** Blocchi da 30–max minuti (max 50; meno se i giorni del piano hanno poco tempo utile: un blocco più lungo non entrerebbe mai). */
+  /** Blocchi fino a max minuti (max 50; meno se i giorni del piano hanno poco tempo utile: un blocco più lungo non entrerebbe mai). */
   /** U-208 (09/12): con n arrotondato per difetto e m tagliato a `max` i minuti si perdevano (L2 da 37,5′ in un blocco da 31′ dopo
-   *  il de-load): se n blocchi da `max` non bastano se ne aggiunge uno. */
+   *  il de-load): se n blocchi da `max` non bastano se ne aggiunge uno.
+   *  u187 (20/12, scelta (c) dell'utente): i pezzi sono lunghi quanto il contenuto, senza il minimo di 30. Prima 22′ diventavano
+   *  un blocco da 30′ e 38′ con max 30 diventavano 2×30′: 9,8 % di minuti in più nel piano, che sparivano al primo ricalcolo. */
   const pezzi = (min: number, max = 50) => { let n = Math.max(1, Math.round(min / (max - 5))); if (n * max < min) n = Math.ceil(min / max);
-    const m = Math.max(30, Math.min(max, Math.round(min / n))); return { n, m }; };
+    return { n, m: Math.min(max, Math.round(min / n)) }; };
   /** B2: tempo utile di un giorno (al netto del buffer); sotto i 30 minuti non ci sta nessun blocco e non conta. */
   const utile = (min: number, buffer: number) => (min = Math.floor(min * (1 - buffer))) < 30 ? 0 : min;
   /** B2: blocco massimo = 25° percentile del tempo utile dei giorni di lavoro meno 10 minuti per i ripassi, tra 30 e 50 minuti. */

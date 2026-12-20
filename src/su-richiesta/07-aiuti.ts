@@ -87,7 +87,7 @@ const Aiuti = (() => {
     { id: 'lungocerca', dove: ['cerca'], sel: 'button.voce-lista.ha-lungo:not([data-cerca-domande] *)', testo: 'Tieni premuto un risultato per modificarlo, duplicarlo o eliminarlo senza aprirlo.' },
     { id: 'lungodomanda', dove: ['cerca'], sel: '[data-cerca-domande] .voce-lista.ha-lungo', testo: 'Tocca una domanda per risponderle: la risposta resta nascosta finché non scegli. Tieni premuto per vedere subito la risposta o aprire il quiz intero.' },
     { id: 'motoreclaude', dove: ['altro'], sel: '.motore-claude select', testo: 'In Claude il motore AI è il tuo piano. «Automatica» sceglie il livello; con «Manuale» scegli Veloce, Standard o Avanzato e quanti lavori insieme (1–4). Avanzato consuma di più.' },
-    { id: 'profilo', dove: ['altro'], sel: '.prof-modifica', testo: 'Il profilo di studio (7 tocchi) decide orari, blocchi e pause del piano: lo cambi qui o da «Modifica» nel modulo del piano.' },
+    { id: 'profilo', dove: ['altro'], sel: '.prof-modifica', testo: 'Il profilo di studio (7 tocchi) decide orari, blocchi e pause del piano: lo cambi qui o da «Modifica» nel modulo del piano. Un blocco dura quanto il suo contenuto: le parti brevi restano da 15–25 minuti.' },
     // U-074 (11/12): modulo leggero ridisegnato, fonti nel menu e scorciatoie su «Leggi»
     { id: 'cqlaltre', dove: [], sel: '.cql-altre', testo: 'Le altre fonti delle domande sono in questo menu: file .json, quiz su Drive, un appunto, una domanda scritta a mano o l’AI.' },
     { id: 'lungoleggi', dove: [], sel: '.cql-leggi.ha-lungo', testo: '«Leggi» importa il JSON incollato, o fa i completamenti se è un testo, anche le pagine del libro senza chiave AI. Tieni premuto per i completamenti, un file, Drive o un appunto.' },
@@ -150,6 +150,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-20', 'Piani: ogni blocco dura quanto il suo contenuto. Una parte da 22 minuti non diventa più un blocco da 30, né una da 38 due blocchi da 30: niente minuti finti che sparivano al ricalcolo.', ['profilo']],
     ['2026-12-20', 'Quiz da un capitolo dell’indice scritto «Capitolo 1» o «Chapter 2»: trova le pagine e arriva alle domande; se il PDF non ha numeri chiede una pagina sola, se no passi alle pagine a mano.', ['bibestrai']],
     ['2026-12-20', 'I cursori del volume in Aspetto › Suoni e voce (e quello della larghezza del libro nel quiz) hanno il colore dell’app, non più il blu del telefono.', ['aspetto']],
     ['2026-12-19', 'Gli avvisi non coprono più il pulsante principale (es. «Salva … e apri», «Avanti» nel quiz) e durano 3–6 s, 8 s con un pulsante.', ['avvisi']],
@@ -161,7 +162,6 @@ const Aiuti = (() => {
     ['2026-12-19', 'Calendario › Settimana e Giorno: nella fascia in alto gli impegni «tutto il giorno» vengono prima degli step del piano, così un esame o un viaggio non resta nascosto nel «+N».', ['lungoevento']],
     ['2026-12-19', 'Oggi › «Adesso»: il riassunto della sessione consigliata sta su una riga (per intero nella sessione) e «Inizia» è più basso, così Oggi resta in una schermata.', ['adesso']],
     ['2026-12-19', 'Un solo aspetto in tutta l’app: tolta la scelta «Nuovo aspetto» da Quiz › Strumenti › Lettura. In Centro e Genera quiz le opzioni rare restano piegate in «Altre opzioni» e «Quantità».', ['quizstrumenti', 'altreopzioni']],
-    ['2026-12-19', 'Studio › Progressi: ogni materia dice quanto ricordi oggi, quanto ricorderai all’esame senza ripassi e quanti elementi sono a rischio, con «Ripassa». Tolta «Sotto-step più deboli».', ['progpiega']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

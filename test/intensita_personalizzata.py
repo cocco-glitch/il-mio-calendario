@@ -2,7 +2,7 @@
 Il resto del piano usa i parametri del livello più vicino per ore (fino a 2,5 h Leggero, fino a 4,5 h Standard, oltre Intensivo).
 Controlli (360 px, owner, 0 token, nessuna rete, orologio fisso):
 1. creatore: scelta «4 · Personalizzata», 9 h → il livello non cambia con le ore, campo libero fino a 14, avviso «oltre 7 ore»;
-2. «Crea» → vincoli con maxOreGiorno 9 (non tagliato a 7), personalizzata, parametri = Intensivo; giorni pianificati oltre 7 h, mai oltre 9;
+2. «Crea» → vincoli con maxOreGiorno 9 (non tagliato a 7), personalizzata, parametri = Intensivo; il pianificatore conta giorni da 9 h, nessun giorno pianificato oltre 9 (u187: prima «giorni oltre 7 h», raggiunti solo coi blocchi gonfiati);
 3. configPer: 2 h → parametri di Leggero, 4 h → Standard, 20 h → 14 (tetto del campo);
 4. sonno < 6 h: avviso a parole visibile, ma livello e ore invariati (con l'Intensivo normale il livello scende a 2, come prima);
 5. «⚙ Ore e livello» del piano: «4 · Personalizzata» scelta, 10 h → nessun cambio di livello, «Ricalcola» tiene 10 h;
@@ -31,7 +31,10 @@ PARAMETRI = """([l, ore]) => { const c = AdattaPiano.configPer(l, ore), { nome, 
   const base = Pianificatore.configLivello(c.livello), { nome: n2, oreRealiMin: a2, oreRealiMax: b2, ...resto2 } = base;
   return { livello: c.livello, nome, ore: [oreRealiMin, oreRealiMax], uguali: JSON.stringify(resto) === JSON.stringify(resto2) }; }"""
 GIORNI = """id => { const p = Studio.pkPiani().find(x => x.id === id), tot = p.giorni.map(g => g.voci.filter(v => !v.speciale && v.min).reduce((a, v) => a + v.min, 0));
-  return { max: Math.max(...tot), n: tot.filter(m => m > 7 * 60).length, livello: p.livelloIntensita, v: p.vincoliAI, avvisi: p.avvisiBio || [] }; }"""
+  // u187 (20/12): la capacità del giorno che il pianificatore usa (9 h, non le 7 del livello 3). Prima si contavano i giorni pianificati
+  // oltre 7 h, ma ci arrivavano solo grazie ai blocchi gonfiati a 30′ (1 giorno da 438′ su 8); con i minuti veri il giorno più pieno fa 391′
+  const cap = Math.max(...Pianificatore.capacita(p.vincoliAI, ymd(piuGiorni(new Date(), 1)), []).map(g => g.minuti));
+  return { max: Math.max(...tot), n: tot.filter(m => m > 7 * 60).length, cap, livello: p.livelloIntensita, v: p.vincoliAI, avvisi: p.avvisiBio || [] }; }"""
 
 # de-load di 48 h dal giorno più carico: minuti per giorno (come GIORNI) nella finestra del de-load
 DELOAD = """id => { const p = Studio.pkPiani().find(x => x.id === id), tot = g => g.voci.filter(v => !v.speciale && v.min).reduce((a, v) => a + v.min, 0);
@@ -100,7 +103,7 @@ with sync_playwright() as p:
     ok(pid, '2: piano creato', pg.evaluate(ESITO)[:200])
     if pid:
         g = pg.evaluate(GIORNI, pid)
-        ok(g['n'] > 0 and g['max'] <= 9 * 60, '2: giorni oltre le 7 h (%d), nessuno oltre 9 h (massimo %d min)' % (g['n'], g['max']), g['max'])
+        ok(g['cap'] == 9 * 60 and g['max'] <= 9 * 60, '2: giorni da 9 h per il pianificatore (%d min), nessuno pianificato oltre 9 h (massimo %d min)' % (g['cap'], g['max']), (g['cap'], g['max']))
         ok(g['livello'] == 3 and g['v'].get('personalizzata') is True and g['v']['maxOreGiorno'] == 9, '2: piano salvato: livello 3, personalizzata, 9 h', g['livello'])
         ok(any('Oltre 7 ore' in a for a in g['avvisi']), '2: l\'avviso sulle ore resta nel piano', g['avvisi'])
         et = pg.evaluate("() => [...document.querySelectorAll('span.tenue.piccolo')].map(e => e.textContent.trim()).find(t => /Personalizzata ·|^L\\d$/.test(t)) || ''")
@@ -133,7 +136,7 @@ with sync_playwright() as p:
     ok(pid4, '4: piano creato anche con poco sonno', pg.evaluate(ESITO)[:200])
     if pid4:
         g = pg.evaluate(GIORNI, pid4)
-        ok(g['livello'] == 3 and g['max'] > 7 * 60 and any('6 ore di sonno' in a for a in g['avvisi']), '4: piano livello 3, giorni oltre 7 h, avviso sul sonno salvato', (g['livello'], g['max'], g['avvisi']))
+        ok(g['livello'] == 3 and g['cap'] == 9 * 60 and g['max'] <= 9 * 60 and any('6 ore di sonno' in a for a in g['avvisi']), '4: piano livello 3, giorni da 9 h, avviso sul sonno salvato', (g['livello'], g['cap'], g['max'], g['avvisi']))
     ctrl = pg.evaluate("() => [AdattaPiano.guardia(3, 7, { oreSonnoMedie: '<6' }).livello, Pianificatore.applicaGuardRailBiologici(3, { oreSonnoMedie: '<6' }).livello, AdattaPiano.guardia(4, 9, { oreSonnoMedie: '<6' }).livello]")
     ok(ctrl == [2, 2, 3], '4: l\'Intensivo normale con poco sonno scende ancora a 2; la Personalizzata no', ctrl)
     pg.evaluate("() => localStorage.setItem('imc-profilo-bio', JSON.stringify({ cronotipo: 'intermedio', oreSonnoMedie: '7-9', bloccoMin: 45 }))")

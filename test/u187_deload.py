@@ -60,6 +60,7 @@ with sync_playwright() as p:
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
 
     r = pg.evaluate("""async () => {
+      await Studio.pronto();   // come l'app (07-pianocrea.ts:251) e il ricalcolo (07-adattapiano.ts:52): prima a volte i piani del sito non c'erano ancora
       const oggi = new Date(); oggi.setHours(0, 0, 0, 0); const k = d => ymd(d);
       const U = [1, 2, 3, 4, 5, 6].map(i => ({ uid: 'U' + i, titolo: 'Unità ' + i, prereq: i > 1 ? ['U' + (i - 1)] : [], densita: 3, minutiBase: 150, concettiChiave: [] }));
       // domani, così le 48 h del de-load (da oggi) hanno capitoli da togliere anche se oggi è già sera
