@@ -14,14 +14,16 @@
 //   5. il chunk che lo usa è caricato SOLO dopo il chunk di X (DIPENDENZE qui sotto, ognuna con il perché).
 // Gli usi non guardati che c'erano al 19/12 sono congelati in test/chunk_guardie_noti.json (cricchetto: possono solo
 // diminuire; uno nuovo fa fallire il test). Per toglierne uno: aggiungere la guardia in src/ e rilanciare con --aggiorna.
-// Uso: node test/chunk_guardie.mjs [--aggiorna] [--elenco]   (uscita 1 se c'è un uso nuovo senza guardia)
+// Uso: node test/chunk_guardie.mjs [--aggiorna] [--elenco] [--json]   (--json: solo l'elenco degli usi senza guardia)   (uscita 1 se c'è un uso nuovo senza guardia)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
-const RADICE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ts = createRequire(import.meta.url)(path.join(RADICE, 'node_modules', 'typescript'));
+const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+// CG_RADICE: un altro progetto con src/, chunks.json e tsconfig.json (i casi di test/chunk_guardie_casi.mjs)
+const RADICE = process.env.CG_RADICE ? path.resolve(process.env.CG_RADICE) : REPO;
+const ts = createRequire(import.meta.url)(path.join(REPO, 'node_modules', 'typescript'));
 const NOTI = path.join(RADICE, 'test', 'chunk_guardie_noti.json');
 const args = new Set(process.argv.slice(2));
 
@@ -91,10 +93,12 @@ function garantisce(e) {
     if (ts.isIdentifier(f.expression) && f.expression.text === 'Promise' && f.name.text === 'all' && e.arguments[0] && ts.isArrayLiteralExpression(e.arguments[0]))
       return chiudi(new Set(e.arguments[0].elements.flatMap(x => [...garantisce(x)])));
     // p.then(a) → ciò che garantisce p, più ciò che garantisce la promessa restituita da a
+    // p.finally(f) → ciò che garantisce p (un rifiuto passa oltre); p.then(a, b) → si risolve anche dal ramo d'errore b:
+    // solo ciò che garantiscono entrambi i rami (rilievo 3 della revisione di b6f90df)
     if (f.name.text === 'then' || f.name.text === 'finally') {
-      const base = garantisce(f.expression);
-      const cb = e.arguments[0] && togliParentesi(e.arguments[0]);
-      if (f.name.text === 'then' && cb) for (const c of restituisce(ts.isFunctionLike(cb) ? cb : funzioneDi(cb))) base.add(c);   // .then(caricaFontiDrive)
+      const base = garantisce(f.expression), cbDi = x => { x = x && togliParentesi(x); return x ? restituisce(ts.isFunctionLike(x) ? x : funzioneDi(x)) : new Set(); };
+      if (f.name.text === 'then' && e.arguments[0]) for (const c of cbDi(e.arguments[0])) base.add(c);   // .then(caricaFontiDrive)
+      if (f.name.text === 'then' && e.arguments[1]) { const errore = cbDi(e.arguments[1]); return chiudi(new Set([...base].filter(x => errore.has(x)))); }
       return chiudi(base);
     }
   }
@@ -122,13 +126,17 @@ function restituisce(fn) {
   if (!fn || !(ts.isFunctionDeclaration(fn) || ts.isArrowFunction(fn) || ts.isFunctionExpression(fn) || ts.isMethodDeclaration(fn)) || !fn.body) return new Set();
   if (memo.has(fn)) return memo.get(fn);
   memo.set(fn, new Set());
-  const out = new Set();
+  let out = new Set();
   if (!ts.isBlock(fn.body)) for (const c of garantisce(fn.body)) out.add(c);
-  else (function giro(n) {
-    if (n !== fn && ts.isFunctionLike(n)) return;
-    if (ts.isReturnStatement(n) && n.expression) for (const c of garantisce(n.expression)) out.add(c);
-    ts.forEachChild(n, giro);
-  })(fn.body);
+  else {   // vale ciò che garantiscono TUTTI i return: uno senza caricamento annulla la garanzia (rilievo 4)
+    let tutti = null;
+    (function giro(n) {
+      if (n !== fn && ts.isFunctionLike(n)) return;
+      if (ts.isReturnStatement(n)) { const g = n.expression ? garantisce(n.expression) : new Set(); tutti = tutti === null ? g : new Set([...tutti].filter(x => g.has(x))); }
+      ts.forEachChild(n, giro);
+    })(fn.body);
+    out = tutti || new Set();
+  }
   memo.set(fn, out); return out;
 }
 /** chunk che una funzione con callback (conCrea(f), conMotoreStudio(f)…) garantisce quando chiama il parametro i */
@@ -182,7 +190,9 @@ function garanziaDi(n, fino) {
     if ((ts.isFunctionLike(c) || ts.isIdentifier(c)) && ts.isCallExpression(a) && a.arguments.includes(c)) {
       const f = togliParentesi(a.expression);
       const i = a.arguments.indexOf(c);
-      if (ts.isPropertyAccessExpression(f) && (f.name.text === 'then' && i === 0 || f.name.text === 'finally')) for (const x of garantisce(f.expression)) out.add(x);
+      // la callback di .finally gira anche sul rifiuto: non garantisce niente (rilievo 3)
+      if (ts.isPropertyAccessExpression(f) && f.name.text === 'then' && i === 0) for (const x of garantisce(f.expression)) out.add(x);
+      else if (ts.isPropertyAccessExpression(f) && f.name.text === 'finally') { /* nessuna garanzia */ }
       else { const d = funzioneDi(f); if (d) for (const x of garantiscePerCallback(d, i)) out.add(x); }
     }
     for (const x of tuttiIChunk) if (protettoDaIf(c, a, x)) out.add(x);
@@ -194,6 +204,10 @@ function garanziaDi(n, fino) {
           if (ts.isFunctionLike(x)) return;
           // try { await caricaChunk(…) } catch { … }: vale solo se il catch esce (altrimenti si prosegue anche senza chunk)
           if (ts.isTryStatement(x) && x.catchClause && !esce(x.catchClause.block)) { if (x.finallyBlock) giro(x.finallyBlock); return; }
+          // un await in un ramo (if, ?:, && || ??, ciclo, switch, catch, ?.) può non avvenire: non garantisce il resto (rilievo 5)
+          if (ts.isIfStatement(x) || ts.isConditionalExpression(x) || ts.isIterationStatement(x, false) || ts.isSwitchStatement(x) || ts.isCatchClause(x)
+            || ts.isBinaryExpression(x) && [K.AmpersandAmpersandToken, K.BarBarToken, K.QuestionQuestionToken].includes(x.operatorToken.kind)
+            || (ts.isCallExpression(x) || ts.isPropertyAccessExpression(x)) && x.questionDotToken) return;
           if (ts.isAwaitExpression(x)) for (const g of garantisce(x.expression)) out.add(g);
           ts.forEachChild(x, giro);
         })(st);
@@ -217,25 +231,31 @@ function protettoDaIf(c, a, ch) {
 function chiudi(s) { for (const c of [...s]) for (const d of dipendenze[c] || []) s.add(d); return s; }
 
 // --- 6. chi chiama la funzione: se TUTTE le chiamate avvengono con il chunk caricato, dentro la funzione è sicuro ---
-/** indice simbolo → identificatori che lo nominano (tutti i file pubblicati) */
+/** indice simbolo → identificatori che lo nominano (tutti i file pubblicati). Una proprietà vale per la sua dichiarazione:
+ *  `X.f` dopo `const X = { f }` (o `return { f }`) ha un simbolo nuovo (tipo allargato), con la stessa dichiarazione. */
 const indice = new Map();
+const canone = s => s && s.flags & ts.SymbolFlags.Property && s.declarations && s.declarations.length ? s.declarations[0] : s;
 for (const sf of prog.getSourceFiles()) {
   const p = posto.get(path.resolve(sf.fileName));
   if (!p || p === '(fuori)') continue;
+  const metti = (s, n) => { const k = canone(s); if (k) { if (!indice.has(k)) indice.set(k, []); indice.get(k).push(n); } };
   (function giro(n) {
-    if (ts.isIdentifier(n)) { const s = tc.getSymbolAtLocation(n); if (s) { if (!indice.has(s)) indice.set(s, []); indice.get(s).push(n); } }
+    if (ts.isIdentifier(n)) metti(tc.getSymbolAtLocation(n), n);
+    // rilievo 8: { f } nomina anche la funzione f (getSymbolAtLocation dà solo la proprietà); O['f'] nomina la proprietà f
+    if (ts.isShorthandPropertyAssignment(n)) metti(tc.getShorthandAssignmentValueSymbol(n), n.name);
+    if (ts.isElementAccessExpression(n) && ts.isStringLiteralLike(n.argumentExpression)) metti(tc.getSymbolAtLocation(n.argumentExpression), n.argumentExpression);
     ts.forEachChild(n, giro);
   })(sf);
 }
 /** punti in cui si chiama la funzione o se ne prende il valore */
 function chiamateDi(s, visti = new Set()) {
-  if (!s || visti.has(s)) return [];
-  visti.add(s);
+  if (!s || visti.has(canone(s))) return [];
+  visti.add(canone(s));
   const out = [];
-  for (const id of indice.get(s) || []) {
+  for (const id of indice.get(canone(s)) || []) {
     const pa = id.parent;
     if ((s.declarations || []).some(d => d.name === id)) continue;
-    if (ts.isShorthandPropertyAssignment(pa) && pa.name === id) { const r = chiamateDi(tc.getSymbolAtLocation(id), visti); if (!r) return null; out.push(...r); continue; }
+    if (ts.isShorthandPropertyAssignment(pa) && pa.name === id && canone(tc.getSymbolAtLocation(id)) !== canone(s)) { const r = chiamateDi(tc.getSymbolAtLocation(id), visti); if (!r) return null; out.push(...r); continue; }
     if (ts.isTypeOfExpression(pa) || inTipo(id)) continue;
     // chiamata o valore preso (`.then(f)`, `onclick: f`, setTimeout(f)): la funzione gira solo dopo che il riferimento è stato
     // valutato, e un globale caricato non sparisce più; quindi ciò che è garantito qui vale anche dentro la funzione.
@@ -257,14 +277,16 @@ function garantitoDaiChiamanti(fn, prof) {
   if (prof > 8) return new Set();
   memoChiamanti.set(fn, IN_CORSO);
   const chiamate = chiamateDi(nomeDi(fn));
-  let out = null;
+  let out = null, parziale = false;
   for (const c of chiamate || []) {
     const g = garanziaCompleta(c, prof + 1);
-    if (g === IN_CORSO) continue;   // ricorsione: la prima chiamata da fuori decide
+    if (g === IN_CORSO) { parziale = true; continue; }   // ricorsione: la prima chiamata da fuori decide
     out = out === null ? new Set(g) : new Set([...out].filter(x => g.has(x)));
   }
   out = chiamate && out ? out : new Set();
-  memoChiamanti.set(fn, out); return out;
+  // un risultato che ha saltato un chiamante in corso vale solo dentro questo giro: in cache resterebbe troppo ottimista (rilievo 6)
+  if (parziale && prof > 0) memoChiamanti.delete(fn); else memoChiamanti.set(fn, out);
+  return out;
 }
 /** chunk sicuramente caricati nel punto n: regola 3 + il chunk del file stesso + ciò che garantiscono i chiamanti */
 function garanziaCompleta(n, prof = 0) {
@@ -284,13 +306,22 @@ function garanziaCompleta(n, prof = 0) {
 
 // --- 5 automatico: un chunk caricato solo in punti dove un altro è già caricato dipende da quello ---
 let dipendenze = { ...DIPENDENZE };
-const caricamenti = {};   // chunk → chiamate caricaChunk('chunk', …)
+const caricamenti = {}, ignoti = [];   // chunk → chiamate caricaChunk('chunk', …); ignoti: chunk non riconoscibile
 for (const sf of prog.getSourceFiles()) {
   const p = posto.get(path.resolve(sf.fileName));
   if (!p || p === '(fuori)') continue;
   (function giro(n) {
     if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'caricaChunk' && n.arguments[0] && ts.isStringLiteralLike(n.arguments[0]))
       (caricamenti[n.arguments[0].text] ||= []).push(n);
+    else if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'caricaChunk') {
+      // rilievo 7: caricaChunk(n, …) con n parametro di una funzione con nome → i chunk sono i letterali che le passano i chiamanti;
+      // un sito che resta ignoto vale per tutti i chunk (può caricarne uno qualsiasi, senza ciò che gli altri siti garantiscono)
+      const a = togliParentesi(n.arguments[0]); let fn = n.parent; while (fn && !ts.isFunctionLike(fn)) fn = fn.parent;
+      const i = fn && a && ts.isIdentifier(a) ? fn.parameters.findIndex(p => ts.isIdentifier(p.name) && p.name.text === a.text) : -1, ch = i >= 0 ? chiamateDi(nomeDi(fn)) : null;
+      if (!ch) ignoti.push(n);
+      else for (const id of ch) { const call = id.parent; const x = ts.isCallExpression(call) && call.expression === id ? call.arguments[i] : null;
+        if (x && ts.isStringLiteralLike(x)) (caricamenti[x.text] ||= []).push(call); else ignoti.push(call); }
+    }
     ts.forEachChild(n, giro);
   })(sf);
 }
@@ -299,7 +330,7 @@ for (let giro = 0; giro < 4; giro++) {
   const nuove = {};
   for (const [ch, siti] of Object.entries(caricamenti)) {
     let comuni = null;
-    for (const s of siti) { const g = garanziaCompleta(s); comuni = comuni === null ? new Set(g) : new Set([...comuni].filter(x => g.has(x))); }
+    for (const s of siti.concat(ignoti)) { const g = garanziaCompleta(s); comuni = comuni === null ? new Set(g) : new Set([...comuni].filter(x => g.has(x))); }
     comuni.delete(ch);
     const tutte = new Set([...(DIPENDENZE[ch] || []), ...comuni]);
     if (tutte.size) nuove[ch] = [...tutte].sort();
@@ -315,7 +346,7 @@ function guardato(id, sym, pDef, pUso) {
   for (let c = id, a = id.parent; a; c = a, a = a.parent) {
     if (ts.isTypeOfExpression(a) && a.expression === c) return 'typeof';
     if (protettoDaIf(c, a, pDef)) return 'if';
-    if (!funzione && ts.isTryStatement(a) && c === a.tryBlock && a.catchClause) return 'try';
+    if (!funzione && ts.isTryStatement(a) && c === a.tryBlock && a.catchClause && !rilancia(a.catchClause.block)) return 'try';   // rilievo 9
     if (ts.isFunctionLike(a)) funzione = a;
   }
   if (garanziaDi(id, undefined).has(pDef)) return 'caricato';
@@ -324,6 +355,8 @@ function guardato(id, sym, pDef, pUso) {
   return null;
 }
 
+/** un throw nel catch (fuori da funzioni annidate): l'errore esce lo stesso, il try non protegge */
+function rilancia(b) { let r = false; (function giro(x) { if (ts.isFunctionLike(x)) return; if (ts.isThrowStatement(x)) r = true; ts.forEachChild(x, giro); })(b); return r; }
 function inTipo(n) {
   for (let a = n.parent, c = n; a; c = a, a = a.parent) {
     if (ts.isTypeNode(a) && !ts.isExpressionWithTypeArguments(a)) return true;
@@ -358,6 +391,7 @@ const chiave = u => u.file + ' › ' + u.nome;
 const ora = {};
 for (const u of usi) ora[chiave(u)] = (ora[chiave(u)] || 0) + 1;
 const tot = Object.values(conti).reduce((a, b) => a + b, 0);
+if (args.has('--json')) { console.log(JSON.stringify({ usi, conti })); process.exit(0); }
 console.log('Usi di globali di un chunk fuori dal loro chunk: ' + (tot + usi.length) + ' (guardati ' + tot + ': ' +
   Object.entries(conti).map(([k, v]) => k + ' ' + v).join(', ') + '; senza guardia ' + usi.length + ')');
 if (args.has("--elenco")) console.log("Dipendenze:", JSON.stringify(dipendenze));
