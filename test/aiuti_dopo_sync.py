@@ -89,6 +89,26 @@ with sync_playwright() as p:
         const prima = [Drive.primaFatta, Dominio.serveBenvenuto()]; Drive.finePrima(); return [...prima, Dominio.serveBenvenuto()]; }""")
     ok(r == [False, False, True], 'benvenuto: no prima della prima sync, sì dopo (profilo assente) %s' % r)
     ctx.close()
+    # 5. memoria vuota (localStorage perso, app iOS) + nuvola con il profilo, oppure con «benvenuto saltato»: nessun tour
+    for caso, nuvola in (('profilo', "Stato.unisci([{ id: 'profilo', type: 'profilo', updatedAt: Date.now() - 60000, modalita: 'standard', benvenuto: true }])"),
+                         ('saltato', "Stato.unisci([{ ...Stato.prendi('impostazioni'), onboardingSaltato: true, updatedAt: Date.now() - 60000 }])")):
+        ctx, pg, pe = pagina(b)
+        pg.goto(ruolo_url(BASE + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar')
+        r = pg.evaluate("""() => { Drive.stato.email = 'prova@example.com'; Object.defineProperty(navigator, 'webdriver', { get: () => false, configurable: true });
+            try { localStorage.removeItem('imc-onboarding-saltato'); } catch (e) {}
+            const prima = Dominio.serveBenvenuto(); %s; Drive.finePrima(); return [prima, Dominio.serveBenvenuto()]; }""" % nuvola)
+        ok(r == [False, False], 'nuvola con %s, memoria vuota: il tour non riparte né prima né dopo la sync %s' % (caso, r))
+        ok(not pe, 'nessun errore nella pagina %s' % pe[:2])
+        ctx.close()
+    # 6. «Salta» scrive il flag nelle impostazioni sincronizzate, non solo in localStorage
+    ctx, pg, pe = pagina(b)
+    pg.goto(ruolo_url(BASE + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar')
+    r = pg.evaluate("""async () => { Object.defineProperty(navigator, 'webdriver', { get: () => false, configurable: true });
+        const p = Dominio.benvenuto(true); await new Promise(ok => requestAnimationFrame(() => ok()));
+        const s = [...document.querySelectorAll('button')].find(x => /salta/i.test(x.textContent || '')); if (s) s.click();
+        return { salta: !!s, flag: !!Stato.prendi('impostazioni').onboardingSaltato }; }""")
+    ok(r == {'salta': True, 'flag': True}, '«Salta» nella configurazione iniziale: onboardingSaltato nelle impostazioni %s' % r)
+    ctx.close()
     b.close()
 srv.shutdown()
 if err: print('\n'.join('FAIL ' + e for e in err)); sys.exit(1)

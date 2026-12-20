@@ -60,6 +60,7 @@ interface Categoria extends Rec {
 interface Impostazioni extends Rec {
   type: 'impostazioni';
   aiutiVisti?: string[];   // redesign blocco 5: aiuti contestuali già chiusi (sincronizzati con l'account)
+  onboardingSaltato?: boolean;   // voce (1) 20/12: benvenuto saltato, sincronizzato (localStorage nell'app iOS si perde)
   tema: 'auto' | 'chiaro' | 'scuro';
   accento: string;
   vistaIniziale: 'oggi' | 'giorno' | 'settimana' | 'mese' | 'agenda';
