@@ -35,7 +35,11 @@ const Ascolta = {
   on: (): boolean => localStorage.getItem('imc-ascolta') === '1',
   cambia(): boolean { const s = !Ascolta.on(); localStorage.setItem('imc-ascolta', s ? '1' : ''); if (!s) Ascolta.ferma(); Ascolta.tutti(); return s; },
   dici(f: () => Parameters<typeof VoceStudio.dici>[0]): void { if (Ascolta.on() && Ascolta.puo()) caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.dici(f())).catch(() => undefined); },
-  ferma(): void { if (typeof VoceStudio !== 'undefined') VoceStudio.ferma(); },
+  ferma(): void { if (typeof VoceStudio !== 'undefined') { VoceStudio.ferma(); Ascolta.posto(null); } },
+  /** L2 (20/12): nell'artefatto lo spazio `el` accanto al 🔊 acceso di quiz e flashcard per il tasto audio dell'app Claude
+   *  (tts.soundButton), invece che sopra i tasti in un angolo; null lo restituisce (ascolto spento, visore chiuso). */
+  posto(el: Element | null): void { if (claudeRuntime() && (el || typeof VoceStudio !== 'undefined')) void Ascolta.tts().then(t => t?.soundButton?.(el)).catch(() => undefined); },
+  tts: () => caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.claude() as Promise<{ soundButton?(e: Element | null): Promise<boolean>; setRate?(r: number): Promise<void> } | null>),
   /** 17/12 (154): la tendina «Voce» con «Prova» (chunk voci-locali.js), da Altro › Aspetto e dal 🔊 tenuto premuto. */
   scegli(): void { caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali.apri(), () => avviso('Serve la rete la prima volta.')); },
   /** 18/12 (allineamento 2 di R3): una sola velocità per quiz, flashcard e lezione (`imc-voce-ritmo`, letta anche da VoceStudio). */
@@ -44,6 +48,7 @@ const Ascolta = {
   /** Cambia la velocità (senza valore: la successiva) e lo dice ai tasti 🔊 e alla barra della lezione (evento `imc:ritmo`). */
   metti(r: number = RITMI_VOCE[(RITMI_VOCE.indexOf(ritmoVoce()) + 1) % RITMI_VOCE.length]): void {
     localStorage.setItem('imc-voce-ritmo', String(r)); document.dispatchEvent(new Event('imc:ritmo')); Ascolta.tutti();
+    if (typeof VoceStudio !== 'undefined') void Ascolta.tts().then(t => t?.setRate?.(r)).catch(() => undefined);   // L2: la voce di Claude cambia passo mentre legge
   },
   tutti: (): void => document.querySelectorAll<HTMLElement>('[data-az="ascolta"]').forEach(Ascolta.segna),
   /** Il 🔊 acceso mostra la velocità quando non è 1×: in quiz e flashcard è l'unico posto dove si vede. */

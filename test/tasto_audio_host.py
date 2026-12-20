@@ -1,7 +1,7 @@
 """L1 (20/12/2026, segnalazione dell'utente su iPad, artefatto in Claude): aperta una figura della lezione, il tasto audio di Claude
 (controllo dell'host per la voce `tts`, fuori dall'iframe) stava in basso a destra, sopra «Chiudi la figura». L'app non chiamava mai
 `tts.soundButton(slot)`, quindi il tasto dell'host fluttuava nell'angolo.
-- A con l'ascolto acceso, l'app dà all'host uno spazio per il suo tasto dentro la barra «Wind legge ad alta voce» (.lz-voce):
+- A con l'ascolto acceso, l'app dà all'host uno spazio per il suo tasto dentro la barra dell'ascolto (.lz-voce):
     largo 32–48 px, entro 120 px dall'alto (limiti del contratto tts 0.2.111); spento l'ascolto lo restituisce (soundButton(null)).
 - B figura aperta: «Chiudi» in alto a sinistra; nessun tasto della figura sotto il tasto dell'host né nell'angolo in basso
     a destra (64×64, --angolo-libero, dove il tasto dell'host fluttua quando non ha uno spazio).
@@ -51,7 +51,7 @@ with sync_playwright() as pw:
         ok(s['dentro'], '%d px A lo spazio del tasto dell\'host è nella barra della voce' % W)
         ok(32 <= r[2] - r[0] <= 48 and r[1] <= 120, '%d px A spazio largo 32–48 px entro 120 px dall\'alto (%s)' % (W, [round(x) for x in r]))
         # C: barra su una riga
-        riga = pg.evaluate("() => { const b = document.querySelector('.lz-voce'); const q = [...b.children].map(c => c.getBoundingClientRect()), y = q[0].top + q[0].height / 2; return { righe: q.every(r => r.top <= y && r.bottom >= y) ? 1 : 2, fuori: b.scrollWidth > b.clientWidth + 1, alte: q.map(r => [Math.round(r.top), Math.round(r.bottom)]) }; }")
+        riga = pg.evaluate("() => { const b = document.querySelector('.lz-voce'); const q = [...b.querySelectorAll(':scope > button, :scope > .lz-voce-host')].map(c => c.getBoundingClientRect()), y = q[0].top + q[0].height / 2; return { righe: q.every(r => r.top <= y && r.bottom >= y) ? 1 : 2, fuori: b.scrollWidth > b.clientWidth + 1, alte: q.map(r => [Math.round(r.top), Math.round(r.bottom)]) }; }")
         ok(riga['righe'] == 1 and not riga['fuori'], '%d px C barra della voce su una riga (%s)' % (W, riga))
         # B: figura aperta
         pg.locator('.lz-fig').first.click(); pg.wait_for_selector('.fig-zoom img', timeout=8000)

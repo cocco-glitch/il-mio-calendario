@@ -4,17 +4,15 @@ Chromium 360 px su dist-artefatto/, `sample` finto del visore. Nessun servizio v
 Biologia in italiano con la voce del sistema (speechSynthesis finta); economia in inglese con la voce di Claude (`tts` finta).
 - A: nella barra della lezione c'è 🔊, spento; da spento non si dice nulla.
 - B: acceso → «Concetto 1 di 2: …», poi i paragrafi senza le citazioni «[p. N]», il paragrafo detto evidenziato (.ora) e solo
-     lui a schermo; schermo tenuto acceso (Wake Lock); poi la domanda e le opzioni «A: …» nell'ordine a schermo.
-- C: tocco sulla giusta → «Giusto.», la risposta, la prima frase della spiegazione; esito nel record della lezione.
-- D: tocco sulla sbagliata → «Sbagliato.» e, quando arriva, «Wind lo rispiega:» con la rispiegazione.
-- E: «Perché…?» (4a): la voce la legge e chiede di pensare; «Sentila» legge la risposta attesa; nessuna chiamata a Claude.
-- F: finite le domande va da sola al concetto dopo; all'ultimo dice di toccare «Fine» e la lezione resta aperta.
-- G: ⏸ ferma la voce, ▶ riprende; il ritmo cambia la velocità (anche di quiz e flashcard: stessa voce) e resta sul dispositivo.
+     lui a schermo; schermo tenuto acceso (Wake Lock); poi solo «Ora le domande sullo schermo.» (L2, 20/12: domande mai lette).
+- C: risposte toccate (giusta, sbagliata con rispiegazione): la voce tace; niente «Sentila»; esito nel record della lezione.
+- F: «Avanti» → il concetto dopo si legge da sé; all'ultimo la lezione resta aperta.
+- G: «Paragrafo prima» rilegge; ⏸ ferma la voce, ▶ riprende dal paragrafo; il ritmo cambia la velocità e resta sul dispositivo.
 - H: spegnere ferma la voce e lascia lo schermo; la preferenza è quella di quiz e flashcard (imc-ascolta).
 - I: registro d'uso: il tempo d'ascolto conta per la lezione (`lz`, stessa chiave) solo dopo 3 min senza tocchi (niente doppio
      conteggio col tempo a schermo); l'ascolto (`voc`) dice «lezione».
-- J: nell'artefatto con la voce di Claude (`tts`): le righe vanno a Claude con la lingua giusta (opzione inglese «en», frasi dell'app
-     «it»), la voce del sistema tace.
+- J: nell'artefatto con la voce di Claude (`tts`): le righe vanno a Claude con la lingua della lezione, la voce del sistema tace,
+     domanda e opzioni inglesi mai lette (lettore completo: test/lezione_lettore.py).
 - K: 360 px senza scorrimento laterale; tasto «Lezione con Wind»: 4ª voce «Ascolta la lezione»; tutorial e riga NOVITA.
 """
 import json, os, re, subprocess
@@ -105,78 +103,54 @@ with sync_playwright() as pw:
     tasto = pg.locator('.visore [data-az="ascolta"]')
     ok(tasto.count() == 1 and tasto.get_attribute('aria-pressed') == 'false' and not detto(pg), 'A: 🔊 nella barra della lezione, spento, nessuna frase')
 
-    # B. acceso: titolo del concetto, paragrafi senza citazioni ed evidenziati, poi domanda e opzioni
+    # B. acceso: titolo, paragrafi senza citazioni ed evidenziati, poi «Ora le domande sullo schermo.»; le domande non si leggono (L2)
     tasto.click()
-    aspetta(pg, "() => __detto.some(x => x.t && /^Da cosa dipende/.test(x.t))")
+    aspetta(pg, "() => __detto.some(x => x.t === 'Ora le domande sullo schermo.')")
     d = pg.evaluate("() => __detto.filter(x => x.t)")
     t = [x['t'] for x in d]
     ok(tasto.get_attribute('aria-pressed') == 'true' and pg.evaluate("localStorage.getItem('imc-ascolta')") == '1', 'B: acceso, stessa preferenza di quiz e flashcard')
     ok(t[0] == 'Concetto 1 di 2: potenziale di membrana.' and d[0]['l'] == 'it-IT', 'B: prima «Concetto 1 di 2: …» (%s)' % t[:1])
     ok(t[1] == 'Il potenziale a riposo nasce dai gradienti degli ioni.' and t[2] == 'I canali del potassio lo rendono negativo.', 'B: paragrafi senza «[p. N]» (%s)' % t[1:3])
     ok(d[1]['ora'].startswith('Il potenziale a riposo') and d[2]['ora'].startswith('I canali del potassio') and d[1]['vis'] == 1, 'B: il paragrafo detto è evidenziato e solo lui a schermo (%s)' % [(x['ora'][:15], x['vis']) for x in d[1:3]])
-    k = t.index('Da cosa dipende il potenziale di membrana a riposo?')
-    opz = [re.sub(r'\s+', ' ', re.sub(r'^[A-E]\s*', '', x)).strip() for x in pg.locator('.lz-dom .lz-q').nth(0).locator('.qz-opz-b').all_inner_texts()]
-    aspetta(pg, "() => __detto.filter(x => x.t).length >= %d" % (k + 5))
-    t = detto(pg)
-    ok(t[k + 1:k + 5] == ['%s: %s.' % ('ABCD'[i], o) for i, o in enumerate(opz)], 'B: opzioni «A: …» nell\'ordine a schermo (%s)' % t[k + 1:k + 3])
+    ok(t[3:] == ['Ora le domande sullo schermo.'], 'B: poi solo «Ora le domande sullo schermo.»: domande e opzioni mai lette (%s)' % t[3:])
     ok(pg.evaluate("__wl[0]") == 'req', 'B: schermo tenuto acceso (Wake Lock)')
-    ok(pg.locator('.lz-voce [data-az="voce"]').count() == 1 and pg.evaluate("(() => { const r = document.querySelector('.lz-voce').getBoundingClientRect(); return r.right <= 360; })()"),
-       'B: nella barra d\'ascolto «Voce» apre la scelta della voce (154), la barra resta nei 360 px')
+    ok(pg.locator('.lz-voce [data-az="voce"]').count() == 0 and pg.evaluate("(() => { const r = document.querySelector('.lz-voce').getBoundingClientRect(); return r.right <= 360; })()"),
+       'B: la barra d\'ascolto resta nei 360 px; la voce si sceglie tenendo premuto 🔊 (L2: tolta dalla barra)')
 
-    # C. giusta → esito, risposta, prima frase della spiegazione; esito salvato
+    # C. risposte toccate: nessuna voce (esito, rispiegazione e «perché» si leggono a schermo); nessun «Sentila»
     pg.evaluate("() => { __detto.length = 0; }")
     pg.locator('.lz-dom .lz-q').nth(0).locator('.qz-opz-b', has_text='Dalla diversa concentrazione').click()
-    aspetta(pg, "() => __detto.some(x => x.t === 'Giusto.')")
-    aspetta(pg, "() => __detto.some(x => x.t && /^Quale ione esce/.test(x.t))")
-    t = detto(pg)
-    ok(t[:4] == ['Giusto.', 'La risposta è:', 'Dalla diversa concentrazione degli ioni.', 'Dipende dai gradienti ionici ai due lati.'], 'C: esito, risposta e prima frase (%s)' % t[:4])
-    ok(pg.evaluate("Lezione.tutte()[0].schermate[0].domande[0].esiti") == [1], 'C: esito nel record della lezione')
-
-    # D. sbagliata → «Sbagliato.», poi la rispiegazione di Wind quando arriva
-    pg.evaluate("() => { __detto.length = 0; }")
     pg.locator('.lz-dom .lz-q').nth(1).locator('.qz-opz-b', has_text='Il sodio').click()
-    aspetta(pg, "() => __detto.some(x => x.t && /^Rispiegazione del punto/.test(x.t))", 8000)
-    t = detto(pg)
-    ok(t[0] == 'Sbagliato.' and 'Wind lo rispiega:' in t and t[t.index('Wind lo rispiega:') + 1] == 'Rispiegazione del punto con un esempio.', 'D: sbagliata, poi la rispiegazione senza citazioni (%s)' % t)
+    aspetta(pg, "() => !!Lezione.tutte()[0].schermate[0].domande[1].ripara", 8000)
+    ok(pg.evaluate("Lezione.tutte()[0].schermate[0].domande[0].esiti") == [1], 'C: esito nel record della lezione')
+    ok(not detto(pg), 'C: giusta, sbagliata e rispiegazione arrivata: la voce tace (%s)' % detto(pg))
+    ok(pg.locator('.lz-sentila').count() == 0 and not [c for c in pg.evaluate("window.__chiamate") if 'Valuta la risposta' in c], 'C: niente «Sentila», nessuna chiamata a Claude per il «perché»')
 
-    # E. «Perché…?»: letta, «Sentila» legge la risposta attesa, nessun giudizio di Claude
-    aspetta(pg, "() => __detto.some(x => x.t && /^Perché l'interno/.test(x.t))")
-    aspetta(pg, "() => !!document.querySelector('.lz-dom .qz-elabora .lz-sentila')")
-    t = detto(pg)
-    ok(any('Sentila' in x for x in t[t.index("Perché l'interno della cellula è negativo a riposo?"):]), 'E: la voce chiede di pensare e poi toccare «Sentila» (%s)' % t[-2:])
-    pg.evaluate("() => { __detto.length = 0; }")
-    pg.locator('.lz-dom .qz-elabora .lz-sentila').click()
-    aspetta(pg, "() => __detto.some(x => x.t && /^Perché il potassio esce/.test(x.t))")
-    t = detto(pg)
-    ok(t[:2] == ['La risposta attesa è:', 'Perché il potassio esce e lascia dentro cariche negative.'], 'E: «Sentila» legge la risposta attesa dal libro (%s)' % t[:2])
-    ok(not [c for c in pg.evaluate("window.__chiamate") if 'Valuta la risposta' in c], 'E: nessuna chiamata a Claude per il «perché» (0 token)')
-
-    # F. da sola al concetto dopo
+    # F. «Avanti»: il concetto dopo si legge da sé
+    pg.locator('.lz-nav .btn', has_text='Avanti').click()
     aspetta(pg, "() => __detto.some(x => x.t === 'Concetto 2 di 2: pompa sodio potassio.')", 8000)
-    ok(pg.evaluate("Lezione.tutte()[0].pos") == 1, 'F: finite le domande, va da sola al concetto 2')
+    aspetta(pg, "() => __detto.filter(x => x.t === 'Ora le domande sullo schermo.').length === 1")
+    ok(pg.evaluate("Lezione.tutte()[0].pos") == 1 and 'La pompa usa ATP per mantenere i gradienti.' in detto(pg), 'F: «Avanti» → concetto 2 letto da sé')
 
-    # G. ⏸ / ▶ e ritmo
-    aspetta(pg, "() => __detto.some(x => x.t && /^Quanti ioni sodio/.test(x.t))")
+    # G. «Paragrafo prima», ⏸ / ▶ e ritmo (voce del sistema: ripresa dall'inizio della riga)
     pg.evaluate("() => { __lento = 300; __detto.length = 0; }")
     pg.locator('.lz-voce [data-az="ritmo"]').click()
     ritmo = pg.evaluate("localStorage.getItem('imc-voce-ritmo')")
+    pg.locator('.lz-voce [data-az="indietro"]').click()
+    aspetta(pg, "() => __detto.some(x => x.t && /^La pompa usa/.test(x.t))")
     pg.locator('.lz-voce [data-az="pausa"]').click()
     aspetta(pg, "() => __detto.some(x => x.stop) && document.querySelector('.lz-voce [data-az=pausa]').getAttribute('aria-pressed') === 'true'")
     # l'assenza di un evento non ha una condizione da aspettare: si guarda per 1 s (3 frasi da 300 ms) che non arrivi nessuna frase nuova
     muto = pg.evaluate("() => new Promise(r => { const n = __detto.filter(x => x.t).length; setTimeout(() => r(__detto.filter(x => x.t).length === n), 1000); })")
     ok(muto, 'G: ⏸ ferma la voce e non riparte da sola')
+    pg.evaluate("() => { __detto.length = 0; }")
     pg.locator('.lz-voce [data-az="pausa"]').click()
-    aspetta(pg, "() => __detto.some(x => x.t && /^Quanti ioni sodio/.test(x.t))")
+    aspetta(pg, "() => __detto.some(x => x.t && /^La pompa usa/.test(x.t))")
     r = pg.evaluate("__detto.filter(x => x.t).map(x => x.r)")
-    ok(ritmo == '1.25' and r and all(abs(x - 1.25) < 1e-6 for x in r), 'G: ▶ riprende dalla domanda; ritmo 1,25× salvato e usato (%s, %s)' % (ritmo, r[:3]))
+    ok(ritmo == '1.25' and r and all(abs(x - 1.25) < 1e-6 for x in r), 'G: ▶ riprende dal paragrafo; ritmo 1,25× salvato e usato (%s, %s)' % (ritmo, r[:3]))
     pg.evaluate("() => { __lento = 0; }")
-
-    # F (fine): all'ultimo concetto dice di toccare «Fine»; la lezione resta aperta
-    q = pg.locator('.lz-dom .lz-q').nth(0)
-    aspetta(pg, "() => __detto.some(x => x.t && /: Quattro\\.$/.test(x.t))")
-    q.locator('.qz-opz-b', has_text='Tre').click()
-    aspetta(pg, "() => __detto.some(x => x.t && /Fine/.test(x.t) && /salv/.test(x.t))")
-    ok(pg.locator('.lz').count() == 1 and pg.evaluate("Lezione.tutte()[0].pos") == 1, 'F: all\'ultimo concetto «tocca Fine», la lezione resta aperta')
+    aspetta(pg, "() => __detto.some(x => x.t === 'Ora le domande sullo schermo.')")
+    ok(pg.locator('.lz').count() == 1 and pg.evaluate("Lezione.tutte()[0].pos") == 1, 'F: all\'ultimo concetto la lezione resta aperta')
 
     # I. registro d'uso
     uso = pg.evaluate("() => window.__uso.map(a => [a[0], a[1], !!a[2], typeof a[3]])")
@@ -184,7 +158,7 @@ with sync_playwright() as pw:
     ok(['lz', chiave, False, 'function'] in uso, 'I: l\'ascolto apre un tempo `lz` con la stessa chiave della lezione (%s)' % uso)
     ok(any(a[0] == 'voc' and a[1] == 'lezione' for a in uso), 'I: l\'ascolto (`voc`) dice «lezione»')
     viv = pg.evaluate("""() => { const f = window.__uso.find(a => a[0] === 'lz' && !a[2] && typeof a[3] === 'function')[3]; __lento = 2000;
-      document.querySelector('.lz-voce [data-az="pausa"]').click(); document.querySelector('.lz-voce [data-az="pausa"]').click();
+      document.querySelector('.lz-voce [data-az="indietro"]').click();
       return new Promise(ok => setTimeout(() => { const n = Date.now, a = f(); Date.now = () => n() + 200000; const b = f(); Date.now = n; ok([a, b]); }, 300)); }""")
     ok(viv == ['pausa', True], 'I: mentre parla conta solo dopo 3 min senza tocchi (prima resta il tempo a schermo) (%s)' % viv)
     pg.evaluate("() => { __lento = 0; }")
@@ -210,13 +184,12 @@ with sync_playwright() as pw:
     p2.evaluate(LIBRO, ['lz-eco', 'Economics', 'Economics', ECO])
     p2.evaluate("() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')")
     p2.evaluate("() => { localStorage.setItem('imc-ascolta', '1'); Lezione.apri('lz-eco', [1, 2, 3], { titolo: 'Fiscal policy', concetti: ['expansionary fiscal policy', 'contractionary fiscal policy'] }); }")
-    p2.wait_for_function("() => __tl.some(x => x.t && /: The government spends more\\.$/.test(x.t))", timeout=10000)
+    p2.wait_for_function("() => __tl.some(x => x.t === 'Ora le domande sullo schermo.')", timeout=10000)
     tl = p2.evaluate("__tl.filter(x => x.t)")
-    lin = {x['t']: x['l'] for x in tl}
     ok(p2.evaluate("__detto.filter(x => x.t).length") == 0, 'J: con la voce di Claude la voce del sistema tace')
-    ok(lin.get('Concetto 1 di 2: expansionary fiscal policy.') == 'it' and any(v == 'en' for k2, v in lin.items() if k2.endswith('The government spends more.')),
-       'J: righe a Claude con la lingua: frasi dell\'app «it», opzione inglese «en» (%s)' % [(x['t'][:25], x['l']) for x in tl[:6]])
+    ok(tl[0]['t'] == 'Concetto 1 di 2: expansionary fiscal policy.' and all(x['l'] == 'it' for x in tl), 'J: righe a Claude con la lingua della lezione (%s)' % [(x['t'][:25], x['l']) for x in tl[:4]])
     ok(tl[1]['t'].startswith('La politica fiscale espansiva') and '[p.' not in tl[1]['t'], 'J: spiegazione senza citazioni (%s)' % tl[1]['t'][:40])
+    ok(not any('government' in x['t'] or 'Quale politica' in x['t'] for x in tl), 'J: domanda e opzioni inglesi mai lette')
 
     # K. tasto «Lezione con Wind»: 4ª voce; tutorial; NOVITA
     fs = open(os.path.join(RAD, 'src', 'su-richiesta', '07-fontistudioui.ts'), encoding='utf-8').read()
