@@ -20,7 +20,7 @@ const elenca = d => readdirSync(d).flatMap(f => statSync(d + '/' + f).isDirector
 const tolti = [], rinominati = [];
 for (const f of elenca('dist-artefatto')) {
   const rel = f.slice('dist-artefatto/'.length), nome = rel.split('/').pop();
-  if (FUORI.has(rel) || rel.startsWith('lib/pdf-lib-') || rel.startsWith('prova-piper/')) { rmSync(f); tolti.push(rel); continue; }   // prova-piper: pagina di prova della sola PWA (P0, 20/12)   // pdf-lib: solo per i PDF di prova dei test (figura_vera), l'app non lo usa più (16/12)
+  if (FUORI.has(rel) || rel.startsWith('lib/pdf-lib-')) { rmSync(f); tolti.push(rel); continue; }   // pdf-lib: solo per i PDF di prova dei test (figura_vera), l'app non lo usa più (16/12)
   if (rel.split('/').some(p => p.startsWith('_'))) { rmSync(f); tolti.push(rel + ' (nome riservato)'); continue; }
   if (TIPI.test(nome)) continue;
   if (!nome.includes('.')) { renameSync(f, f + '.txt'); rinominati.push(rel + ' → ' + rel + '.txt'); continue; } // LICENSE e simili: testo
