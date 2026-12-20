@@ -92,7 +92,7 @@ const Aiuti = (() => {
     { id: 'lungocerca', dove: ['cerca'], sel: 'button.voce-lista.ha-lungo:not([data-cerca-domande] *)', testo: 'Tieni premuto un risultato per modificarlo, duplicarlo o eliminarlo senza aprirlo.' },
     { id: 'lungodomanda', dove: ['cerca'], sel: '[data-cerca-domande] .voce-lista.ha-lungo', testo: 'Tocca una domanda per risponderle: la risposta resta nascosta finché non scegli. Tieni premuto per vedere subito la risposta o aprire il quiz intero.' },
     { id: 'motoreclaude', dove: ['altro'], sel: '.motore-claude select', testo: 'In Claude il motore AI è il tuo piano. «Automatica» sceglie il livello; con «Manuale» scegli Veloce, Standard o Avanzato e quanti lavori insieme (1–4). Avanzato consuma di più.' },
-    { id: 'carattere', dove: ['altro'], sel: '.carattere-wind', testo: 'Carattere di Wind, in Altro › Studio e AI: Amichevole, Diretto, Coach, Professore o Ironico. Cambia come parla Wind in chat, nella lezione, quando rispiega un errore e quando rivede una mappa. Paragoni e battute in corsivo («Paragone:») non vengono dal libro; fatti e numeri sì.' },
+    { id: 'carattere', dove: ['altro'], sel: '.carattere-wind', testo: 'Carattere di Wind: Amichevole, Diretto, Coach, Professore o Ironico. Cambia come parla Wind ovunque; i paragoni in corsivo («Paragone:») non sono del libro.' },
     { id: 'profilo', dove: ['altro'], sel: '.prof-modifica', testo: 'Il profilo di studio (7 tocchi) decide orari, blocchi e pause del piano: lo cambi qui o da «Modifica» nel modulo del piano. Un blocco dura quanto il suo contenuto: niente minuti aggiunti per arrivare a 30.' },
     // U-074 (11/12): modulo leggero ridisegnato, fonti nel menu e scorciatoie su «Leggi»
     { id: 'cqlaltre', dove: [], sel: '.cql-altre', testo: 'Le altre fonti delle domande sono in questo menu: file .json, quiz su Drive, un appunto, una domanda scritta a mano o l’AI.' },
@@ -156,7 +156,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-20', 'Lezione: Wind spiega con il carattere scelto in ogni paragrafo, non solo quando rispiega. Paragoni e battute sono in corsivo con «Paragone:»: non vengono dal libro.', ['carattere', 'lezione']],
+    ['2026-12-20', 'Lezione: Wind spiega col carattere scelto; paragoni in corsivo («Paragone:»), non dal libro.', ['carattere', 'lezione']],
     ['2026-12-20', 'Piano: «Ordine» degli argomenti (per argomento, del corso, prerequisiti prima, misto) in Crea piano › Avanzate e in ⋯ › «↻ Ricalcola…», che unisce «Ore e livello» e «Ricalcola da oggi».', ['paiavanzate', 'ricalcola']],
     ['2026-12-20', 'In Claude, chiusi lezione, quiz o flashcard con il suono acceso, il tasto audio sparisce invece di restare in un angolo. Alla prossima apertura il suono riparte spento: riaccendilo dal tasto.', ['ascolta']],
     ['2026-12-20', 'App installata: quando l’accesso a Google è scaduto, il primo tocco (per esempio «Unisci» di un backup) non va più perso. Il pulsante risponde e intanto l’accesso si rinnova.', ['copie']],
