@@ -39,7 +39,7 @@ with sync_playwright() as p:
     nella = set(pg.evaluate("""async () => { const k = (await caches.keys()).find(n => n.startsWith('imc-') && (n.includes('+') || /^imc-(app-)?[a-z0-9]{8,}$/.test(n)));
       return (await (await caches.open(k)).keys()).map(r => new URL(r.url).pathname.replace(/^\\//, '')); }"""))
     attesi = {f for f in os.listdir(radice) if os.path.isfile(os.path.join(radice, f))} | {'icone/' + f for f in os.listdir(os.path.join(radice, 'icone'))} | {d + '/' + f for d in ('font', 'voci') for f in os.listdir(os.path.join(radice, d))}
-    fuori = {'sw.js', '.nojekyll', 'anteprima.html', 'piano-classico.js', 'font/OFL.txt'}
+    fuori = {'sw.js', '.nojekyll', 'anteprima.html', 'font/OFL.txt'}
     # audit n. 16 (19/12): voci, icone e font stanno in «imc-statici» (conservata fra le versioni, test/sw_statici.py)
     statici = {f for f in attesi if f.split('/')[0] in ('icone', 'font', 'voci')} - fuori
     nella_statici = set(pg.evaluate("async () => (await (await caches.open('imc-statici')).keys()).map(r => new URL(r.url).pathname.replace(/^\\//, ''))"))

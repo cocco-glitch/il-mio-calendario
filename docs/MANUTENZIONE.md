@@ -99,8 +99,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `mappa-libro.js` | mappalibro | U-052 I3 (11/12): l'unica regola della mappa delle pagine, caricata con fonti-studio.js (caricaFontiStudio): fuori da lì per il suo tetto |
 | `piano-mappa.js` | mappapiano |  |
 | `mano-editor.js` | manoeditor | 09/12 intervento G: editor a penna fuori da app.js (disegno e dati restano in app.js) |
-| `piano-programma.js` | programmapiano | 04/12: vecchio corso dall'indice, fuori da app.js |
-| `piano-classico.js` | pianoclassico |  |
+| `piano-programma.js` | programmapiano | M3/157: programma d'esame e pagina dove finisce la sezione, caricato da Crea piano |
 | `giornata.js` | giornata | 16/12 notte («Prepara la giornata», docs/scouting/2026-12-16-genera-giornata.md): scelta di giornate e argomenti del piano AI; apre il caricatore della coda (strumenti-quiz.js, caricato prima) |
 | `editor-scheda.js` | editorscheda | 16/12 (R4, peso di app.js): editor della scheda di un corso proprio, al primo tocco |
 | `piano-adatta.js` | adattapiano |  |
