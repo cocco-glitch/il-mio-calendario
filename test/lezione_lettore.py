@@ -10,6 +10,7 @@ Il tts finto avanza solo quando il test lo dice (__passo: finisce la riga che si
 - E velocità dal vivo: tts.setRate(1.25), nessuna lettura nuova.
 - F salto: «Paragrafo prima» rilegge da p0, «Paragrafo dopo» da p1 (letture nuove con le righe da lì).
 - G a fine lettura nessuna voce sulle domande; «Avanti» porta al concetto 2, letto in una lettura nuova.
+- G bis: Δ e x² arrivano a speak() già in parole («delta», «x al quadrato», Locale.parlabile).
 - H 360 px: barra della voce su una riga, al massimo 5 azioni (⭐ regola dei menu), nessuno scorrimento laterale.
 Servizi simulati: window.claude (sample della lezione, tts). Chromium 360×780 su dist-artefatto."""
 import json, os, subprocess
@@ -34,7 +35,7 @@ SAMPLE = """window.claude = { use: async c => c === 'tts' ? window.__tts : c !==
   const p = turni.map(t => typeof t.content === 'string' ? t.content : JSON.stringify(t.content)).join('\\n'); let t;
   if (p.includes('domande di verifica')) t = JSON.stringify(p.includes('«potenziale di membrana»') ? %s : %s);
   else if (p.includes('«potenziale di membrana»')) t = 'Il potenziale a riposo nasce dai gradienti degli ioni [p. 1].\\n\\nI canali del potassio lo rendono negativo [p. 2].';
-  else t = 'La pompa usa ATP per mantenere i gradienti [p. 3].';
+  else t = 'La pompa usa ATP per tenere Δ di x² costante [p. 3].';
   return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };""" % (json.dumps(D1), json.dumps(D2))
 # tts finto: una lettura alla volta; __passo() finisce la riga che si sente (onLine della dopo, o fine lettura); __pos(ms) = onPosition
 TTS = """(() => { const S = window.__s = { letture: [], ev: [], slot: [], suono: false, disegna: true, sb: 0 }; let L = null; const h = { line: [], pos: [], sound: [] };
@@ -135,12 +136,15 @@ with sync_playwright() as pw:
     aspetta(pg, "() => __s.letture.length === 4", 15000)
     r = pg.evaluate("() => __s.letture[3].r")
     ok(r[0]['text'] == 'Concetto 2 di 2: pompa sodio potassio.' and [x.get('id') for x in r] == ['t', 'p0', 'q'], 'G «Avanti»: concetto 2 in una lettura nuova (%s)' % [x.get('id') for x in r])
+    ok('delta' in r[1]['text'] and 'x al quadrato' in r[1]['text'] and 'Δ' not in r[1]['text'] and '²' not in r[1]['text'], 'G simboli a parole prima di speak() (Locale.parlabile): %s' % r[1]['text'])
 
     # H. 360 px: una riga, ≤ 5 azioni, niente scorrimento
     riga = pg.evaluate("""() => { const b = document.querySelector('.lz-voce'), q = [...b.querySelectorAll(':scope > button, :scope > .lz-voce-host')].map(c => c.getBoundingClientRect()),
       y = q[0].top + q[0].height / 2; return { una: q.every(r => r.top <= y && r.bottom >= y), fuori: b.scrollWidth > b.clientWidth + 1, tasti: b.querySelectorAll(':scope > button').length, dx: b.getBoundingClientRect().right }; }""")
     ok(riga['una'] and not riga['fuori'] and riga['tasti'] <= 5 and riga['dx'] <= 360, 'H barra della voce su una riga, %d azioni (≤ 5), dentro i 360 px (%s)' % (riga['tasti'], riga))
     ok(pg.evaluate("document.documentElement.scrollWidth <= 360"), 'H 360 px senza scorrimento laterale')
+    nome = pg.evaluate("() => { const n = document.querySelector('.lz-voce-nome'); return { t: n.textContent, intera: n.scrollWidth <= n.clientWidth, w: Math.round(n.getBoundingClientRect().width), sw: n.scrollWidth }; }")
+    ok(nome['t'] == 'Wind legge ad alta voce' and nome['intera'], 'H scritta «Wind legge ad alta voce» intera, sulla riga sopra i tasti (%s)' % nome)
     os.makedirs(os.path.join(RAD, 'test', 'artifacts'), exist_ok=True)
     pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'lezione_lettore.png'))
     if os.environ.get('IMC_FOTO'): pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'lezione_lettore_360.png'))

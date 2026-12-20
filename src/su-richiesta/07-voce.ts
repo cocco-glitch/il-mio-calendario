@@ -7,7 +7,7 @@
 // 17/12 (154, segnalazione dell'utente: titoli ed esercizi con una voce, la lettura con un'altra): una voce e una lingua per lettura.
 // La lingua si decide sul contenuto della lettura (o dal suggerimento di chi chiama, come la lezione); una riga cambia lingua solo con
 // almeno 3 parole funzione dell'altra; le frasi dell'app si dicono nella lingua della lettura ({app, en}). Nell'artefatto la voce di
-// Claude scelta (imc-voce-claude) va su ogni riga; le voci offline (imc-voce-locale) solo nella PWA. Test: nb3_ascolta.py, voce_unica.py.
+// Claude scelta (imc-voce-claude) va su ogni riga; L2 (20/12): simboli a parole nella lingua della riga (Locale.parlabile: «delta», «x al quadrato»); le voci offline (imc-voce-locale) solo nella PWA. Test: nb3_ascolta.py, voce_unica.py.
 const VoceStudio = (() => {
   const IT = new Set('il lo la gli le un una di da del della dei delle che non per con su nel nella è sono come quale quali quando dove perché anche più tra'.split(' '));
   const EN = new Set('the a an of to in on is are was were which what when where why how with for from by that this these those not and or be does do'.split(' '));
@@ -50,7 +50,7 @@ const VoceStudio = (() => {
     if (!claude) speechSynthesis.cancel();
     void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('voc', document.querySelector('.qz-app') ? 'quiz' : document.querySelector('.carta') ? 'carte' : document.querySelector('.lz') ? 'lezione' : '', undefined, () => parla || disponibile() && speechSynthesis.speaking), () => undefined);   // R6a
     const base = ult = lingua(frasi.map(f => typeof f === 'string' ? pulisci(f) : '').join(' '), suggerita || ult);
-    const testi = frasi.map(f => typeof f === 'string' ? { t: pulisci(f), l: lingua(pulisci(f), base, 3) } : { t: base === 'en' && f.en || f.app, l: base }).filter(x => x.t); if (!testi.length) return;
+    const testi = frasi.map(f => typeof f === 'string' ? (p => (l => ({ t: Locale.parlabile(p, l), l }))(lingua(p, base, 3)))(pulisci(f)) : { t: base === 'en' && f.en || f.app, l: base }).filter(x => x.t); if (!testi.length) return;
     if (claude) {
       parla = true;
       const voice = localStorage.getItem('imc-voce-claude') || undefined;   // undefined: la voce scelta nelle impostazioni di Claude, per tutta la lettura

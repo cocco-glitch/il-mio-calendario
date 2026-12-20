@@ -51,7 +51,7 @@ const LezioneVoce = (() => {
     // L1 (20/12): lo spazio del tasto audio dell'host (app Claude): lì e non nell'angolo in basso, sopra i tasti di figure e visori
     const slot = h('span.lz-voce-host', { 'aria-hidden': 'true' });
     const traccia = h('div.lz-traccia', { 'aria-hidden': 'true' });   // L2: un tratto per paragrafo, pieno quando è stato detto
-    const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, ind, pausa, ava, rit, slot, traccia);
+    const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, h('span.lz-voce-nome', null, 'Wind legge ad alta voce'), ind, pausa, ava, rit, slot, traccia);
     const metti = () => { if (!tasto.isConnected && !v.segnale.aborted) v.barra.append(tasto); };
 
     /** Disegna la barra a paragrafi: pieni i detti, quello che si sente riempito per la parte `f` (0–1). */
@@ -87,7 +87,7 @@ const LezioneVoce = (() => {
         if (disegnato && !suono) return false;   // L2: aspetta che lo studente accenda il suono dal tasto dell'host (onSound)
         vivo = parla = true;
         const voice = localStorage.getItem('imc-voce-claude') || undefined;
-        try { await tts.speak(rr.map((r, j) => ({ ...r, language: lingua, voice, gapBeforeMs: j ? 600 : undefined })), { rate: ritmo() }); }
+        try { await tts.speak(rr.map((r, j) => ({ ...r, text: Locale.parlabile(r.text, lingua), language: lingua, voice, gapBeforeMs: j ? 600 : undefined })), { rate: ritmo() }); }
         catch (e) { if ((e as { code?: string })?.code === 'not_granted') { tts = null; accendi(false); } return false; }
         finally { if (g === giro) vivo = parla = false; }
       } else {

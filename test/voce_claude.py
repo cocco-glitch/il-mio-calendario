@@ -51,6 +51,9 @@ with sync_playwright() as p:
     righe = {x['t']: x for x in tl}
     ok(righe.get('Correct.', {}).get('l') == 'en' and 'Giusto.' not in righe and righe.get('Marginal cost is the cost of one more unit of output.', {}).get('l') == 'en', 'B lingua: una per lettura, la frase dell\'app in inglese con il contenuto inglese')
     ok(all(x['r'] == 1.25 for x in tl if x['t'] in righe and 'Marginal' in x['t']), 'B velocità scelta passata alla voce di Claude')
+    pg.evaluate("() => VoceStudio.dici(['La variazione Δ di x² vale tre.'])")
+    ul = pg.evaluate("() => __tl.filter(x => x.t).slice(-1)[0].t")
+    ok('delta' in ul and 'x al quadrato' in ul and 'Δ' not in ul, 'B simboli a parole nella lingua della riga (Locale.parlabile): %s' % ul)
     pg.evaluate("() => { void VoceStudio.dici(['Una spiegazione lunga da interrompere.']); }")
     pg.wait_for_function("() => __tl.some(x => /interrompere/.test(x.t || ''))", timeout=4000)
     pg.evaluate("() => VoceStudio.ferma()")
