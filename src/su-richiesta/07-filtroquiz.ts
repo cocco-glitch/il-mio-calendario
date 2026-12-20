@@ -120,17 +120,8 @@ const FiltroQuiz = (() => {
    *  alla frase è spesso un errore plausibile («possono sciogliersi solo se riscaldati»: i giudici la danno buona) e non conta. */
   const RESTRIZIONE = /^\s*(?:sol(?:o|amente|tanto)|esclusivamente|unicamente|only|solely|exclusively)\b/i;
   const NON_DIGITABILE = /[²³¹⁰⁴-⁹⁻⁺·×÷Δδπ→←↔≈≠≤≥√∞°µ±_^]/;
-  /** 05/12 (simulazione studente, intervento 5): «corretta più lunga» come nel validatore (`07-validatore.ts`, biasRapporto/biasDifferenza/lungaMax).
-   *  Con 5 opzioni la corretta è la più lunga nel 20% dei casi per puro caso: da sola non è un indizio. Lo è se è MARCATA (≥ 1,65 volte e
-   *  ≥ 22 caratteri oltre la mediana dei distrattori) o se capita in troppe domande (> 25%: la quota la applica chi raccoglie le domande,
-   *  es. il cervello). Prima si scartava anche con 1 carattere in più: 77 dei 123 scarti locali nella simulazione Psichiatria. */
-  const LUNGA = { rapporto: 1.65, differenza: 22, quota: 0.25 } as const;
-  /** 0 = la corretta (o[0]) non è la più lunga; 1 = è la più lunga ma di poco (conta per la quota); 2 = marcatamente più lunga. */
-  function correttaLunga(o: string[]): 0 | 1 | 2 {
-    const c = o[0].length, alt = o.slice(1).map(x => x.length), med = alt.slice().sort((a, b) => a - b)[1] || 1;
-    if (c <= Math.max(...alt)) return 0;
-    return c / Math.max(1, med) >= LUNGA.rapporto && c - med >= LUNGA.differenza ? 2 : 1;
-  }
+  /** L4-a (20/12): «la giusta è la più lunga» è una regola sola, in Locale (app.js): soglie, quota e riparazione; qui si usa e si riesporta. */
+  const { LUNGA, correttaLunga } = Locale;
   /** 13/12 (giro g57, giudici Opus: distrattori doppioni o assurdi = primo difetto delle pronte, 16%; ⭐ scarto minimo: «togliere il distrattore doppio
    *  o assurdo» a 0 token). Solo regole di lingua e di forma, nessun lessico di materia:
    *  - estremo nullo o infinito detto a parole («si azzera», «pari a zero», «annulla completamente», «istantaneamente», «drops to zero»…), parente dei

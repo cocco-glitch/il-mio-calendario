@@ -42,6 +42,7 @@ SAMPLE = """window.__chiamate = []; window.__failDom = 0; window.claude = { use:
   const p = turni.map(t => t.content).join('\\n'); window.__chiamate.push({ p, tier: o.modelTier });
   let t;
   if (p.includes('Dividi queste pagine')) t = JSON.stringify({ concetti: [{ titolo: 'Sampling distribution', pagine: ['1'] }, { titolo: 'Central limit theorem, standard error', pagine: ['2', '3'] }] });
+  else if (p.includes('Riscrivi SOLO le opzioni')) t = JSON.stringify({ domande: JSON.parse(p.slice(p.indexOf('[{"q":'), p.lastIndexOf(']') + 1)).map(d => ({ opts: d.opts.map(o => o === d.giusta ? o : o + ' secondo una lettura diversa e incompleta'), giusta: d.giusta })) });   // L4-a: riparazione finta riuscita
   else if (p.includes('domande di verifica')) {
     if (window.__failDom > 0) { window.__failDom--; throw Object.assign(new Error('rete assente'), { code: 'network' }); }
     t = JSON.stringify(p.includes('«Sampling distribution»') ? %s : %s);

@@ -1527,7 +1527,7 @@ t('v0.58: guardie statiche (Adesso, scorciatoie PWA, quiz da appunto, pulsante S
 await t('v0.58.2: ImportaDrive — traduci (schema 2 e 0.58) + riconosci (dove va) + innesti', async () => {
   const { createRequire } = await import('node:module');
   const ts = createRequire(import.meta.url)('typescript');
-  const js = ['01-json.ts', '07-sezionispiegazione.ts', '07-importadrive-parti.ts', '07-importadrive.ts', 'su-richiesta/07-contratto.ts', 'su-richiesta/07-diagnosiquiz.ts', 'su-richiesta/07-validatore.ts'].map(f => ts.transpileModule(leggi(f), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
+  const js = ['01-json.ts', '07-locale.ts', '07-sezionispiegazione.ts', '07-importadrive-parti.ts', '07-importadrive.ts', 'su-richiesta/07-contratto.ts', 'su-richiesta/07-diagnosiquiz.ts', 'su-richiesta/07-validatore.ts'].map(f => ts.transpileModule(leggi(f), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
   const ymdF = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const materiaDi = k => { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; };
   const sb = { console, ymd: ymdF, oggi: () => new Date(), materiaDi };
@@ -1675,7 +1675,7 @@ await t('v0.58.3: quiz a PARTI — classifica, raggruppa, unisci (ordine qualsia
 await t('v0.59.2: DiagnosiQuiz — lettura chat, controlli, auto-fix, patch, prompt di correzione, piano', async () => {
   const { createRequire } = await import('node:module');
   const ts = createRequire(import.meta.url)('typescript');
-  const js = ['01-json.ts', '07-sezionispiegazione.ts', '07-importadrive-parti.ts', 'su-richiesta/07-contratto.ts', 'su-richiesta/07-diagnosiquiz.ts', 'su-richiesta/07-mappapagine.ts', 'su-richiesta/07-masterprompt.ts', 'su-richiesta/07-validatore.ts'].map(f => ts.transpileModule(leggi(f), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
+  const js = ['01-json.ts', '07-locale.ts', '07-sezionispiegazione.ts', '07-importadrive-parti.ts', 'su-richiesta/07-contratto.ts', 'su-richiesta/07-diagnosiquiz.ts', 'su-richiesta/07-mappapagine.ts', 'su-richiesta/07-masterprompt.ts', 'su-richiesta/07-validatore.ts'].map(f => ts.transpileModule(leggi(f), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
   const sb = { console }; vm.createContext(sb);
   vm.runInContext(js + '\n;this.DiagnosiQuiz = DiagnosiQuiz; this.MasterPrompt = MasterPrompt;', sb);
   const DQ = sb.DiagnosiQuiz; globalThis.__DQ_SANDBOX = sb;
@@ -2289,6 +2289,53 @@ await t('B2: in un giorno corto i ripassi lasciano posto a un blocco di studio; 
   vero(r.piano.giorni.some(g => studio(g) && g.voci.some(v => v.isRipassoFSRS)), 'ripassi e studio nello stesso giorno');
   vero(!/· L1|Ripasso/.test(r.piano.nota || ''), 'nessuna L1 né ripasso fuori calendario: ' + r.piano.nota);
   vero(tutteVoci(r.piano).filter(v => v.isRipassoFSRS).every(v => v.data < r.piano.vincoliAI.dataTarget), 'ripassi prima della data obiettivo');
+});
+await t('L4-a: una sola regola «la giusta è la più lunga» in Locale (4 copie → 1); prima ripara a 0 token, poi segnala solo ciò che resta (2 materie, IT/EN)', async () => {
+  const ts = crB3(import.meta.url)('typescript'), leggiS = f => fs.readFileSync(path.join(SRC, f), 'utf8');
+  const sb = { console }; vm.createContext(sb);
+  vm.runInContext(ts.transpileModule(leggiS('07-locale.ts'), { compilerOptions: { target: 7 } }).outputText + '\n;this.Locale = Locale;', sb);
+  const L = sb.Locale;
+  vero(typeof L.correttaLunga === 'function' && L.LUNGA && typeof L.lungheDaRiparare === 'function' && typeof L.REGOLA_LUNGA === 'string', 'Locale espone correttaLunga, LUNGA, quotaLunga, lungheDaRiparare, REGOLA_LUNGA');
+  eq(JSON.parse(JSON.stringify(L.LUNGA)), { rapporto: 1.65, differenza: 22, quota: 0.25 }, 'soglie invariate per il motore');
+  // giusta in qualsiasi posizione (la lezione mescola le opzioni), 4 e 5 opzioni
+  const bioIT = ['Sintetizzano le proteine', 'Producono la maggior parte dell\'ATP della cellula con la respirazione aerobica', 'Conservano il DNA', 'Digeriscono i rifiuti'];
+  eq(L.correttaLunga(bioIT, 1), 2, 'biologia IT, giusta in B: marcatamente più lunga');
+  eq(L.correttaLunga(bioIT, 0), 0, 'la stessa lista con la giusta in A: non è la più lunga');
+  eq(L.correttaLunga(['Accelerates', 'It accelerates uniformly', 'Stops', 'Slows', 'Floats'], 0), 0, '5 opzioni, giusta corta: 0');
+  eq(L.correttaLunga(['The mean of samples is normal', 'Variance grows', 'Each sample', 'Nothing at all'], 0), 1, 'statistica EN: di poco (conta solo per la quota)');
+  eq(L.correttaLunga(['abc', 'abc', 'ab', 'a'], 0), 0, 'pari merito con un distrattore: non è la più lunga');
+  eq([L.quotaLunga(5), L.quotaLunga(4)].map(x => Math.round(x * 100)), [25, 30], 'quota = caso + 5 punti: 25% con 5 opzioni (motore), 30% con 4 (lezione)');
+  // accorciaCorretta anche con 4 opzioni (prima solo 5)
+  const d4 = { t: 'mcq', o: ['Producono ATP (tramite la respirazione cellulare aerobica nelle creste)', 'Sintetizzano proteine', 'Conservano il DNA', 'Degradano rifiuti'] };
+  vero(L.accorciaCorretta(d4) && d4.o[0] === 'Producono ATP', '4 opzioni: tolta la parentesi (' + d4.o[0] + ')');
+  // lezione: prima ripara, poi segnala; la giusta resta tra le opzioni
+  const ds = [
+    { q: 'Funzione dei mitocondri?', opts: ['Sintetizzano proteine', 'Producono ATP (tramite la respirazione cellulare aerobica nelle creste)', 'Conservano il DNA', 'Degradano rifiuti'], giusta: 'Producono ATP (tramite la respirazione cellulare aerobica nelle creste)' },
+    { q: 'What does Newton\'s second law state?', opts: ['Force is constant', 'The net force on a body equals its mass times its acceleration, so more force gives more acceleration', 'Mass is energy', 'Bodies float'], giusta: 'The net force on a body equals its mass times its acceleration, so more force gives more acceleration' },
+    { q: 'Perché?', giusta: 'Perché sì [p. 1]', perche: true },
+    { q: 'Dove avviene la glicolisi?', opts: ['Nel citoplasma', 'Nel nucleo', 'Nei mitocondri', 'Nel reticolo'], giusta: 'Nel citoplasma' }];
+  const r = L.lungheDaRiparare(ds, { lunghe: 0, tot: 0 });
+  eq(r.da, [1], 'resta da riparare con l\'AI solo la domanda di fisica (EN)');
+  vero(ds[0].giusta === 'Producono ATP' && ds[0].opts.includes('Producono ATP') && !ds[0].opts.some(o => o.includes('(')), 'biologia (IT) riparata a 0 token, giusta e opzioni allineate');
+  eq([r.riparate, r.lunghe, r.tot], [1, 0, 3], 'contatori: 1 riparata in locale, 0 lunghe di poco, 3 a scelta multipla');
+  // quota sulla lezione intera: la prima «di poco» passa, oltre il 30% (4 opzioni) va riparata
+  const poco = () => ({ q: 'x', opts: ['The mean of samples is normal', 'Variance grows', 'Each sample', 'Nothing at all'], giusta: 'The mean of samples is normal' });
+  eq(L.lungheDaRiparare([poco()], { lunghe: 0, tot: 3 }).da, [], 'prima di poco: passa');
+  eq(L.lungheDaRiparare([poco()], { lunghe: 1, tot: 2 }).da, [0], 'seconda di poco su 3: oltre la quota, da riparare');
+  // risposta della chiamata quick: sostituisce solo se valida; altrimenti la domanda non conta
+  const fis = { q: 'Newton?', opts: ['Force is constant', 'The net force on a body equals its mass times its acceleration', 'Mass is energy', 'Bodies float'], giusta: 'The net force on a body equals its mass times its acceleration' };
+  const chi = { q: 'Legame ionico?', opts: ['Condivisione di elettroni', 'Trasferimento di elettroni da un atomo che li cede a uno che li acquista', 'Forze di van der Waals', 'Ponte a idrogeno'], giusta: 'Trasferimento di elettroni da un atomo che li cede a uno che li acquista' };
+  eq(L.opzioniNuove([fis, chi], [{ opts: ['F = m a', 'F = m / a', 'F = a / m', 'F = m + a'], giusta: 'f = m a' }, { opts: ['Elettroni ceduti', 'Condivisi'], giusta: 'Elettroni ceduti' }]), [true, false], 'EN sostituita; IT con meno opzioni rifiutata');
+  vero(fis.giusta === 'F = m a' && fis.opts.length === 4 && !fis.nonConta && chi.nonConta === true && chi.opts.length === 4, 'giusta nuova tra le opzioni; la rifiutata resta com\'era, segnata «non conta»');
+  eq(JSON.parse(JSON.stringify(L.contaLunghe([poco(), poco(), { ...poco(), nonConta: true }, { q: 'p', giusta: 'x', perche: true }]))), { lunghe: 2, tot: 2 }, 'contaLunghe: le «non conta» e le aperte fuori dalla quota');
+  vero(L.promptOpzioni('Legge di Newton', [fis]).includes(L.REGOLA_LUNGA) && L.promptOpzioni('X', [fis]).includes('"q":"Newton?"'), 'prompt della chiamata quick: regola e domande da riscrivere');
+  // sottrazione: soglie in un posto solo, le copie usano Locale
+  const tutti = fs.readdirSync(SRC).filter(f => f.endsWith('.ts')).map(f => [f, leggiS(f)]).concat(fs.readdirSync(path.join(SRC, 'su-richiesta')).filter(f => f.endsWith('.ts')).map(f => ['su-richiesta/' + f, leggiS('su-richiesta/' + f)]));
+  eq(tutti.filter(([, x]) => /rapporto:\s*1\.65|biasRapporto|function correttaLunga/.test(x)).map(([f]) => f), ['07-locale.ts'], 'soglie e regola solo in Locale');
+  vero(/Locale\.correttaLunga\(/.test(leggiS('su-richiesta/07-validatore.ts')) && /Locale\.correttaLunga\(/.test(leggiS('07-quizapp.ts')), 'Validatore ed editor delle domande usano Locale.correttaLunga');
+  vero(/Locale\.REGOLA_LUNGA/.test(leggiS('su-richiesta/07-cervelloquiz.ts')) && /Locale\.REGOLA_LUNGA/.test(leggiS('su-richiesta/07-lezione.ts')), 'stessa frase nel prompt del motore e della lezione');
+  const lz = leggiS('su-richiesta/07-lezione.ts');
+  vero(/Locale\.lungheDaRiparare\(/.test(lz) && /\(d\.nonConta \? \[\] : d\.esiti/.test(lz), 'lezione: ripara, poi la domanda non riparata non va in Cattura.salva');
 });
 await t('U-135/U-137: chunk registrati in chunks.json, un modulo in un posto solo, mappa in docs/MANUTENZIONE.md uguale a quella generata', async () => {
   const { leggi: leggiMappa, INIZIO, FINE } = await import('./scripts/mappa-chunk.mjs');

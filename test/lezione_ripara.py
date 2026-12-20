@@ -39,6 +39,7 @@ SAMPLE = """window.__chiamate = []; window.__failRip = 0; window.__tieni = false
   const p = turni.map(t => t.content).join('\\n'); window.__chiamate.push({ p, tier: o.modelTier });
   let t;
   if (p.includes('Dividi queste pagine')) t = JSON.stringify({ concetti: [{ titolo: 'Sampling distribution', pagine: ['1'] }, { titolo: 'Central limit theorem', pagine: ['2', '3'] }] });
+  else if (p.includes('Riscrivi SOLO le opzioni')) t = JSON.stringify({ domande: JSON.parse(p.slice(p.indexOf('[{"q":'), p.lastIndexOf(']') + 1)).map(d => ({ opts: d.opts.map(o => o === d.giusta ? o : o + ' secondo una lettura diversa e incompleta'), giusta: d.giusta })) });   // L4-a: riparazione finta riuscita
   else if (p.includes('domande di verifica')) t = JSON.stringify(p.includes('«Sampling distribution»') ? %s : %s);
   else if (p.includes('ha sbagliato')) {
     if (window.__failRip > 0) { window.__failRip--; throw Object.assign(new Error('rete assente'), { code: 'network' }); }
@@ -86,7 +87,7 @@ with sync_playwright() as pw:
     ok('La varianza cresce con n' in p and 'La media dei campioni tende a una normale' in p and 'Cosa dice il teorema' in p, 'riparazione: domanda, scelta sbagliata e giusta nel prompt')
     ok(STAT[1][:40] in p and STAT[0][:40] not in p, 'riparazione: solo le pagine del concetto')
     ok('Usa esempi numerici' in p, 'riparazione: linee guida di MemoriaIA spiegazioni nel prompt')
-    ok(all(c['tier'] == 'default' for c in pg.evaluate("window.__chiamate.filter(c => !c.p.includes('ha sbagliato'))")), 'complex solo per riparare: il resto default')
+    ok(all(c['tier'] == ('quick' if 'Riscrivi SOLO le opzioni' in c['p'] else 'default') for c in pg.evaluate("window.__chiamate.filter(c => !c.p.includes('ha sbagliato'))")), 'complex solo per riparare: il resto default, le opzioni troppo lunghe quick (L4-a)')
     pg.wait_for_function("() => /Pensa a tirare/.test((document.querySelector('.lz-ripara') || {}).textContent || '')", timeout=5000)
     t = pg.locator('.lz-ripara').inner_text()
     ok('===' not in t and '{' not in t and 'Thinking' not in t, 'testo in arrivo senza separatore né JSON (%r)' % t[:80])

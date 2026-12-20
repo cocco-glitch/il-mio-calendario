@@ -8,12 +8,13 @@
 // in Manuale vale la scelta del motore. Il modello che ha risposto si conserva e si mostra (modelApplied, altrimenti il livello).
 // =====================================================================
 type LivelloLezione = 'breve' | 'media' | 'dettagliata';   // i tre di Spiega
-type CompitoLezione = 'spiega' | 'domande' | 'ripara' | 'chat';
+type CompitoLezione = 'spiega' | 'domande' | 'opzioni' | 'ripara' | 'chat';
 type LivelloAI = 'quick' | 'default' | 'complex';
 /** L2: a scelta (opts, giusta = testo dell'opzione) o «perché…?» libera (giusta = risposta attesa dal libro). esiti: 1 giusta, 0 sbagliata;
  *  inviati = esiti già passati a Cattura.salva; scelta/risposta/giudizio = l'ultima risposta, per ridisegnarla. */
 interface DomandaLezione { q: string; opts?: string[]; giusta: string; perche?: boolean; spieg?: string; esiti?: number[]; inviati?: number; scelta?: string; risposta?: string; giudizio?: string;
-  /** L3: variante nata da una riparazione (non ne apre un'altra); ripara/rmod = rispiegazione di Wind dopo l'errore e modello. */ variante?: boolean; ripara?: string; rmod?: string }
+  /** L3: variante nata da una riparazione (non ne apre un'altra); ripara/rmod = rispiegazione di Wind dopo l'errore e modello. */ variante?: boolean; ripara?: string; rmod?: string;
+  /** L4-a: la giusta si riconosce dalla lunghezza anche dopo le riparazioni → si risponde, ma non va in Cattura.salva. */ nonConta?: boolean }
 interface SchermataLezione { concetto: string; pagine: number[]; testo: string; livello: LivelloLezione; domande: DomandaLezione[]; modello?: string;
   /** L1: le spiegazioni già scritte negli altri livelli (si torna a un livello senza nuova chiamata). */
   altri?: Partial<Record<LivelloLezione, { testo: string; modello?: string }>> }
@@ -67,7 +68,7 @@ const Lezione = (() => {
    *  del motore (Altro › Studio e AI), l'unico selettore del modello: nessuna forzatura a parte. Nella PWA conta il modello scelto. */
   function livelloAI(c: CompitoLezione): LivelloAI {
     const s = typeof Artefatto !== 'undefined' ? Artefatto.scelte() : null;
-    return s && s.modo === 'manuale' ? s.genera : c === 'ripara' ? 'complex' : 'default';
+    return s && s.modo === 'manuale' ? s.genera : c === 'ripara' ? 'complex' : c === 'opzioni' ? 'quick' : 'default';
   }
   /** Una chiamata al gateway unico (IA): nell'artefatto `sample` col livello del compito, nella PWA il modello scelto. */
   async function chiedi(c: CompitoLezione, msgs: { role: string; content: unknown }[], onText?: (t: string) => void): Promise<{ testo: string; modello: string }> {
@@ -242,13 +243,14 @@ const Lezione = (() => {
   // ---------- L2: domande e padronanza ----------
   /** Domande dalla risposta di Claude, a 0 token: 2-5 a scelta valide (giusta tra le opzioni; data come lettera o con altre maiuscole si
    *  ripara), opzioni senza doppioni in ordine stabile dall'impronta (la giusta non sempre in testa), poi il «perché…?» libero. */
+  const ordina = (q: string, op: string[]) => op.sort((a, b) => impronta(q + a) < impronta(q + b) ? -1 : 1);
   function domandeDa(j: unknown): DomandaLezione[] {
     const o = ogg(j), out: DomandaLezione[] = [];
     for (const x of lista(o?.domande).map(ogg)) {
       if (!x || out.length >= 5) continue;
       const q = str(x.q).trim(), op = Array.from(new Set(lista(x.opts).map(y => str(y).trim()).filter(Boolean))), g = str(x.giusta).trim();
       const giusta = /^[a-e]$/i.test(g) && !op.includes(g) ? op[g.toUpperCase().charCodeAt(0) - 65] : op.find(y => y.toLowerCase() === g.toLowerCase());
-      if (q && giusta && op.length >= 3 && op.length <= 5) out.push({ q, opts: op.sort((a, b) => impronta(q + a) < impronta(q + b) ? -1 : 1), giusta, spieg: str(x.spieg).trim() });
+      if (q && giusta && op.length >= 3 && op.length <= 5) out.push({ q, opts: ordina(q, op), giusta, spieg: str(x.spieg).trim() });
     }
     const p = ogg(o?.perche), pq = str(p?.q).trim();
     if (pq && str(p!.attesa).trim()) out.push({ q: pq, giusta: str(p!.attesa).trim(), perche: true });
@@ -257,7 +259,7 @@ const Lezione = (() => {
   const pagDi = (sc: SchermataLezione, t: PagLz[]) => { const x = t.filter(p => sc.pagine.includes(p.n)); return x.length ? x : t; };
   const promptDom = (sc: SchermataLezione, t: PagLz[], fig = '') => 'Sei Wind, il tutor dell\'app. Scrivi le domande di verifica sul concetto «' + sc.concetto + '», in italiano, dalle pagine qui sotto.\n'
     + 'Da 2 a 5 domande a scelta multipla, una per ogni punto chiave del concetto, con 4 opzioni plausibili e una sola giusta; poi una domanda «Perché…?» '
-    + 'a risposta libera su una causa o un meccanismo. Usa SOLO le pagine: ogni spiegazione e la risposta attesa finiscono con [p. N].\n'
+    + 'a risposta libera su una causa o un meccanismo. ' + Locale.REGOLA_LUNGA + ' Usa SOLO le pagine: ogni spiegazione e la risposta attesa finiscono con [p. N].\n'
     + 'Solo JSON: {"domande":[{"q":"…","opts":["…","…","…","…"],"giusta":"testo identico dell\'opzione giusta","spieg":"perché è giusta [p. N]"}],'
     + '"perche":{"q":"Perché …?","attesa":"risposta attesa in 1-2 frasi [p. N]"}}' + fig + '\n\n' + pagineTesto(pagDi(sc, t), 6000);
   /** Domande della schermata i: già scritte o una chiamata JSON (una sola alla volta); non dipendono dal livello della spiegazione. */
@@ -268,11 +270,21 @@ const Lezione = (() => {
     let p = inCorso.get(k);
     if (!p) {
       p = messaggio(lz, sc, t, f => promptDom(sc, t, f)).then(c => IA.chiedi([{ role: 'user', content: c }], 'genera', { livello: livelloAI('domande'), tronca: false }))
-        .then(r => { const d = domandeDa(r.j); if (!d.length) throw Error('nessuna domanda valida nella risposta'); sc.domande = d; void salva(lz); })
+        .then(r => { const d = domandeDa(r.j); if (!d.length) throw Error('nessuna domanda valida nella risposta'); return lunghe(lz, sc, i, d).then(() => { sc.domande = d; void salva(lz); }); })
         .finally(() => inCorso.delete(k));
       inCorso.set(k, p);
     }
     return p;
+  }
+  /** L4-a (⭐ scarto minimo): la giusta che si riconosce dalla lunghezza gonfierebbe la padronanza. Prima la riparazione locale a 0 token
+   *  (Locale.lungheDaRiparare, quota sulla lezione intera), poi, solo se resta qualcosa, UNA chiamata `quick` che riscrive le sole opzioni;
+   *  quella che neanche così torna a posto si fa lo stesso, ma non conta per la padronanza (lo dice sotto le opzioni). */
+  async function lunghe(lz: LezioneRec, sc: SchermataLezione, i: number, ds: DomandaLezione[]): Promise<void> {
+    const da = Locale.lungheDaRiparare(ds, Locale.contaLunghe(lz.schermate.filter((_, k) => k !== i).flatMap(s => s.domande))).da.map(k => ds[k]); if (!da.length) return;
+    let nuove: unknown[] = [];
+    try { nuove = lista(ogg((await IA.chiedi([{ role: 'user', content: Locale.promptOpzioni(sc.concetto, da) }], 'genera', { livello: livelloAI('opzioni'), tronca: false })).j)?.domande); }
+    catch (e) { console.warn('Lezione: opzioni non riscritte', errore(e)); }
+    Locale.opzioniNuove(da, nuove).forEach((x, n) => { if (x) da[n].opts = ordina(da[n].q, da[n].opts!); });
   }
   /** «Perché…?»: Claude confronta la risposta con quella attesa dal libro (una chiamata JSON). */
   async function giudica(d: DomandaLezione, risposta: string): Promise<{ ok: boolean; commento: string }> {
@@ -300,6 +312,7 @@ const Lezione = (() => {
         const [testo, js] = r.testo.split(/\n\s*===+\s*\n?/);
         let w: DomandaLezione | undefined;
         try { w = domandeDa({ domande: [JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf('}') + 1))] })[0]; } catch (_) { /* senza variante: resta la rispiegazione */ }
+        if (w && Locale.lungheDaRiparare([w]).da.length) w.nonConta = true;   // L4-a: la variante non ha una chiamata in più
         if (!testo.trim()) throw Error('risposta vuota');
         d.ripara = testo.trim(); d.rmod = r.modello;
         if (w) sc.domande.splice(sc.domande.indexOf(d) + 1, 0, { ...w, variante: true });
@@ -313,7 +326,7 @@ const Lezione = (() => {
    *  dagli errori come ogni verifica; il punteggio della scheda non cambia). Senza scheda restano nella lezione. */
   function consegna(lz: LezioneRec): 'inviati' | 'senza' | 'niente' {
     const det: EsitoQ[] = [];
-    lz.schermate.forEach((sc, i) => sc.domande.forEach((d, j) => (d.esiti || []).slice(d.inviati || 0).forEach((e, n) => det.push({ id: lz.id + '-' + i + '-' + j + '-' + ((d.inviati || 0) + n),
+    lz.schermate.forEach((sc, i) => sc.domande.forEach((d, j) => (d.nonConta ? [] : d.esiti || []).slice(d.inviati || 0).forEach((e, n) => det.push({ id: lz.id + '-' + i + '-' + j + '-' + ((d.inviati || 0) + n),
       q: d.q, giusta: d.giusta, spieg: d.spieg, ok: e === 1, scelta: d.perche ? d.risposta : d.scelta, concetto: nome(sc.concetto) }))));
     if (!det.length) return 'niente';
     if (!lz.voce || !trovaScheda(lz.voce)) return 'senza';
@@ -420,6 +433,7 @@ const Lezione = (() => {
           if (fatta && g) { const sp = segnoSpunta(); sp.classList.add('qz-spunta'); b.append(sp); }
           return b;
         })));
+        if (d.nonConta) box.append(h('p.lz-nota', null, 'Non conta per la padronanza: la risposta giusta si riconosce dalla lunghezza.'));
         if (fatta) box.append(h('div.qz-box', null, verdetto(d.scelta === d.giusta, 'Sbagliata: la risposta è «' + d.giusta + '»'), d.spieg ? h('div.lz-testo', null, ...righe(d.spieg, lib, ok, false)) : null));
         const r = fatta && d.scelta !== d.giusta ? riparo(sc, d, lz.pos, fresca) : null; if (r) box.append(r);
       };
