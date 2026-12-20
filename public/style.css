@@ -62,6 +62,7 @@
   --vetro-ombra: 0 8px 32px rgba(20, 24, 40, .14), inset 0 1px 0 rgba(255, 255, 255, .5);
   --vetro-blur: blur(22px) saturate(1.7);
   --tab-h: 58px;
+  --wind-lato: 52px;   /* tasto di Wind nei visori: lo usano .masc-tasto e lo spazio in fondo di dialog.con-wind */
   color-scheme: light;
 }
 :root[data-tema="scuro"] {
@@ -1800,8 +1801,10 @@ dialog.tour::backdrop { background: color-mix(in srgb, var(--testo) 46%, transpa
    Segnalibro di stoffa sulla scrivania d'esame: la figura è l'unico momento a colori pieni (anello petrolio, stella e nastro
    evidenziatore); il foglio della chat resta quieto, un solo accento su «Invia». Firma: il «quando» dell'anteprima a evidenziatore.
    Tasto: stesso bordo basso degli avvisi (#avvisi lascia libera la colonna a destra), 52 px, sopra la barra delle schede. */
-.masc-tasto { position: fixed; right: 14px; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px); z-index: 6; width: 52px; height: 52px; padding: 0; border-radius: 50%; background: transparent; border: 0; touch-action: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.masc-tasto { position: fixed; right: 14px; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px); z-index: 6; width: var(--wind-lato); height: var(--wind-lato); padding: 0; border-radius: 50%; background: transparent; border: 0; touch-action: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
 .masc-tasto:active { cursor: grabbing; }
+/* 20/12: a fine scorrimento l'ultima riga del visore (Salta/Avanti del quiz) restava sotto Wind (23 % coperto): spazio pari a Wind + 8 px */
+dialog.con-wind .visore-corpo { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px + var(--wind-lato) + 8px); }
 .masc { position: relative; pointer-events: none; }
 .masc .m-anello { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 55.556%; }
 .masc-tasto .masc { transform: scale(1.16); }
