@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prova voce Piper</title>
+<style>
+  :root { color-scheme: light dark; --testo: #1d1d1f; --fondo: #fafaf7; --riga: #d9d6cf; --tenue: #5b5a56; --ok: #1d6b3a; --no: #a3261b; }
+  @media (prefers-color-scheme: dark) { :root { --testo: #ecebe6; --fondo: #161614; --riga: #3a3934; --tenue: #a9a79f; --ok: #6fcf8f; --no: #ff8a7a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font: 16px/1.5 system-ui, -apple-system, sans-serif; color: var(--testo); background: var(--fondo); max-width: 40rem; }
+  h1 { font-size: 1.3rem; margin: 0 0 4px; }
+  h2 { font-size: 1.05rem; margin: 24px 0 8px; }
+  p { margin: 0 0 12px; }
+  .tenue { color: var(--tenue); font-size: .94rem; }
+  button { font: inherit; min-height: 44px; padding: 8px 14px; border: 1px solid var(--riga); border-radius: 10px; background: transparent; color: inherit; cursor: pointer; }
+  button.primo { background: var(--testo); color: var(--fondo); border-color: var(--testo); }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, textarea:focus-visible { outline: 3px solid #2f6fdb; outline-offset: 2px; }
+  .fila { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  ol { padding-left: 1.3rem; margin: 0; }
+  li { margin: 0 0 10px; }
+  li button { margin-top: 4px; }
+  textarea { width: 100%; min-height: 5rem; font: inherit; padding: 8px; border: 1px solid var(--riga); border-radius: 10px; background: transparent; color: inherit; }
+  progress { width: 100%; height: 10px; }
+  pre { white-space: pre-wrap; word-break: break-word; font: 13px/1.45 ui-monospace, Menlo, monospace; border: 1px solid var(--riga); border-radius: 10px; padding: 10px; margin: 0; font-variant-numeric: slashed-zero tabular-nums; }
+  .esito-ok { color: var(--ok); } .esito-no { color: var(--no); }
+</style>
+</head>
+<body>
+<h1>Prova voce Piper (italiano, «paola»)</h1>
+<p class="tenue">Pagina di prova, separata dall'app. Misura se una voce neurale che gira sul dispositivo, senza rete dopo il primo scarico, è abbastanza veloce. Al primo avvio scarica circa 95 MB (voce 63 MB, motore 29 MB); le volte dopo li prende dal dispositivo.</p>
+
+<div class="fila">
+  <button id="avvia" class="primo">Scarica e avvia</button>
+  <button id="copia" disabled>Copia i risultati</button>
+</div>
+<progress id="barra" max="1" value="0" hidden></progress>
+<p id="stato" role="status" aria-live="polite">Pronto a scaricare.</p>
+
+<h2>Cinque frasi da lezione</h2>
+<ol id="frasi"></ol>
+
+<h2>Testo libero</h2>
+<textarea id="libero" aria-label="Testo da leggere">Il sonno consolida la memoria: dopo una notte di riposo ricordiamo meglio ciò che abbiamo studiato.</textarea>
+<div class="fila"><button id="leggi" disabled>Leggi</button><button id="ferma" disabled>Ferma</button></div>
+
+<h2>Senza rete</h2>
+<p class="tenue">Dopo un avvio riuscito: attiva la modalità aereo, ricarica la pagina e premi «Scarica e avvia». Se tutto arriva dal dispositivo, la riga «Scarico» dice «tutto dal dispositivo» e la prova senza rete è superata.</p>
+
+<h2>Risultati</h2>
+<pre id="esito">Nessuna misura ancora.</pre>
+
+<h2>Licenze</h2>
+<p class="tenue">Motore ONNX Runtime Web 1.18.0: MIT. Fonemizzatore piper-wasm 1.0.0: il pacchetto si dichiara MIT, ma contiene eSpeak NG compilato, che è GPL-3.0: se la voce entrasse nell'app, l'app dovrebbe rispettare la GPL per quel file. Voce it_IT-paola-medium (rhasspy/piper-voices): la scheda dice «See URL» e rimanda al dataset paolapersico1/Voice-Dataset-Italian, licenza [DA VERIFICARE] prima di qualsiasi uso fuori da questa prova.</p>
+<p class="tenue">Soglia di riuscita: prima voce in meno di 2 s sulla frase media, pagina che non si blocca (pausa più lunga sotto 200 ms), funziona senza rete.</p>
+
+<script>
+'use strict';
+const FRASI = [
+  ['corta', 'Ripassiamo il capitolo tre.'],
+  ['media', 'La memoria di lavoro trattiene poche informazioni per pochi secondi, quindi conviene studiare a blocchi brevi.'],
+  ['lunga', 'Il ripasso distanziato funziona perché ogni richiamo, fatto quando il ricordo comincia a sbiadire, rende la traccia più stabile. Per questo il piano non ripete tutto ogni giorno: sceglie le schede che stanno per essere dimenticate e lascia riposare quelle già solide, così il tempo di studio rende di più.'],
+  ['numeri', "Nel 2024 lo studio ha coinvolto 1.250 persone, con un'efficacia del 37,5 per cento dopo 12 settimane."],
+  ['termini medici', "La schizofrenia si tratta spesso con antipsicotici atipici, come l'aripiprazolo, agonista parziale dei recettori dopaminergici D2."]
+];
+const $ = id => document.getElementById(id);
+const misure = { avvio: null, frasi: {} };
+let w = null, sr = 22050, pronto = false, corrente = null, coda = [], suona = false, contatore = 0;
+const audio = new Audio();
+audio.preload = 'auto';
+
+// Pausa più lunga del filo principale durante la sintesi (vale anche su Safari, che non ha «longtask»).
+let ultimoFotogramma = 0, pausaMax = 0, guardia = false;
+function osserva() { guardia = true; pausaMax = 0; ultimoFotogramma = performance.now(); requestAnimationFrame(passo); }
+function passo(t) { if (!guardia) return; pausaMax = Math.max(pausaMax, t - ultimoFotogramma); ultimoFotogramma = t; requestAnimationFrame(passo); }
+
+// Pezzi: si taglia a fine frase e alla prima virgola dopo 40 caratteri, perché la prima voce arrivi presto.
+function pezzi(testo) {
+  const out = []; let cur = '';
+  for (const parola of testo.trim().split(/\s+/)) {
+    cur = cur ? cur + ' ' + parola : parola;
+    if (/[.!?;:]$/.test(parola) || (/,$/.test(parola) && cur.length >= 40)) { out.push(cur); cur = ''; }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+function wav(pcm) {
+  const b = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(b), s = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  s(0, 'RIFF'); v.setUint32(4, 36 + pcm.length * 2, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, pcm.length * 2, true);
+  for (let i = 0; i < pcm.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i])) * 0x7fff, true);
+  return new Blob([b], { type: 'audio/wav' });
+}
+
+// Un solo elemento <audio>: su iPhone e iPad suona anche col tasto silenzioso, a differenza di Web Audio.
+function prossimo() {
+  if (suona || !coda.length) return;
+  const u = URL.createObjectURL(coda.shift()); suona = true;
+  audio.src = u; audio.play().catch(e => { suona = false; stato('Il dispositivo ha bloccato l\'audio: ' + e.message); });
+  audio.onended = () => { URL.revokeObjectURL(u); suona = false; prossimo(); };
+}
+function sblocca() {   // nel tocco: un attimo di silenzio, così i pezzi dopo possono suonare
+  audio.src = URL.createObjectURL(wav(new Float32Array(sr / 20))); audio.play().catch(() => {});
+}
+function ferma() { coda = []; audio.pause(); suona = false; corrente = null; guardia = false; abilita(); }
+
+const stato = t => { $('stato').textContent = t; };
+const s = ms => (ms / 1000).toFixed(2).replace('.', ',') + ' s';   // virgola decimale, come in italiano
+function abilita() {
+  const libero = pronto && !corrente;
+  document.querySelectorAll('[data-frase]').forEach(b => b.disabled = !libero);
+  $('leggi').disabled = !libero; $('ferma').disabled = !corrente; $('copia').disabled = !misure.avvio;
+}
+
+function parla(chiave, testo) {
+  sblocca();
+  const p = pezzi(testo), id = ++contatore;
+  corrente = { id, chiave, t0: performance.now(), prima: null, sint: 0, fon: 0, sec: 0, n: p.length, fatti: 0 };
+  coda = []; osserva(); abilita(); stato('Sintesi di «' + chiave + '» (' + p.length + ' pezzi)…');
+  w.postMessage({ tipo: 'parla', id, pezzi: p });
+}
+
+function riassunto() {
+  const a = misure.avvio, r = [];
+  r.push('Prova Piper paola-medium · ' + new Date().toISOString().slice(0, 16).replace('T', ' '));
+  r.push('Dispositivo: ' + navigator.userAgent);
+  r.push('Core: ' + (navigator.hardwareConcurrency || '?') + (navigator.deviceMemory ? ' · RAM ~' + navigator.deviceMemory + ' GB' : '') + ' · rete: ' + (navigator.onLine ? 'sì' : 'no'));
+  if (a) {
+    r.push('Scarico: voce ' + a.mb.toFixed(1).replace('.', ',') + ' MB in ' + s(a.scarico) + (a.da === 'cache' ? ' · tutto dal dispositivo' : ' · almeno un file dalla rete'));
+    r.push('Avvio: motore (file + script) ' + s(a.script) + ' · fonemizzatore ' + s(a.fonemizzatore) + ' · motore ' + s(a.sessione) + ' · totale ' + s(a.totale));
+    if (a.mem) r.push('Memoria JS (solo Chromium): ' + a.mem);
+    if (a.spazio) r.push('Spazio usato dal sito: ' + a.spazio);
+  }
+  for (const [k, m] of Object.entries(misure.frasi))
+    r.push(k + ': prima voce ' + s(m.prima) + ' · sintesi ' + s(m.sint) + ' (fonemi ' + s(m.fon) + ') per ' + m.sec.toFixed(1).replace('.', ',') + ' s di audio · RTF ' + (m.sint / 1000 / m.sec).toFixed(2).replace('.', ',') + ' · pausa max ' + Math.round(m.pausa) + ' ms');
+  const med = misure.frasi.media;
+  if (med) r.push('Soglia: prima voce < 2 s ' + (med.prima < 2000 ? 'SÌ' : 'NO') + ' · pausa max < 200 ms ' + (Math.max(...Object.values(misure.frasi).map(m => m.pausa)) < 200 ? 'SÌ' : 'NO') + ' · senza rete ' + (a && a.da === 'cache' && !navigator.onLine ? 'SÌ' : 'da provare (modalità aereo)'));
+  return r.join('\n');
+}
+const mostra = () => { $('esito').textContent = riassunto(); };
+
+function avvia() {
+  $('avvia').disabled = true; $('barra').hidden = false; stato('Avvio del motore…');
+  if (!w) {
+    w = new Worker('worker.js');
+    w.onmessage = e => {
+      const d = e.data;
+      if (d.tipo === 'scarico') { $('barra').max = d.tot || 1; $('barra').value = d.n; stato('Scarico ' + d.etichetta + ': ' + (d.n / 1e6).toFixed(1) + (d.tot ? ' di ' + (d.tot / 1e6).toFixed(1) : '') + ' MB'); }
+      else if (d.tipo === 'pronto') {
+        sr = d.sr; pronto = true; misure.avvio = d.t; $('barra').hidden = true;
+        if (performance.memory) misure.avvio.mem = (performance.memory.usedJSHeapSize / 1e6).toFixed(0) + ' MB';
+        stato('Voce pronta in ' + s(d.t.totale) + '. Tocca una frase.'); abilita(); mostra();
+        if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(x => { misure.avvio.spazio = (x.usage / 1e6).toFixed(0) + ' MB'; mostra(); });
+      } else if (d.tipo === 'audio' && corrente && d.id === corrente.id) {
+        const c = corrente;
+        if (c.prima === null) c.prima = performance.now() - c.t0;
+        c.sint += d.tInf + d.tFon; c.fon += d.tFon; c.sec += d.pcm.length / sr; c.fatti++;
+        coda.push(wav(d.pcm)); prossimo();
+        if (d.ultimo) {
+          guardia = false;
+          misure.frasi[c.chiave] = { prima: c.prima, sint: c.sint, fon: c.fon, sec: c.sec, pausa: pausaMax };
+          corrente = null; stato('Fatto: «' + c.chiave + '», prima voce in ' + s(c.prima) + '.'); abilita(); mostra();
+        }
+      } else if (d.tipo === 'errore') { corrente = null; guardia = false; stato('Errore: ' + d.msg); $('avvia').disabled = pronto; abilita(); }
+    };
+  }
+  w.postMessage({ tipo: 'avvia' });
+}
+
+for (const [k, t] of FRASI) {
+  const li = document.createElement('li'), p = document.createElement('div'), b = document.createElement('button');
+  p.textContent = t; b.textContent = 'Ascolta (' + k + ')'; b.dataset.frase = k; b.disabled = true;
+  b.onclick = () => parla(k, t); li.append(p, b); $('frasi').append(li);
+}
+$('avvia').onclick = avvia;
+$('leggi').onclick = () => { const t = $('libero').value.trim(); if (t) parla('testo libero', t.slice(0, 2000)); };
+$('ferma').onclick = ferma;
+$('copia').onclick = () => navigator.clipboard.writeText(riassunto()).then(() => stato('Risultati copiati.'), () => stato('Copia non riuscita: seleziona il riquadro dei risultati.'));
+if (navigator.audioSession) try { navigator.audioSession.type = 'playback'; } catch (e) {}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>
