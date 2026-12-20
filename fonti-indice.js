@@ -114,7 +114,7 @@ const FontiIndiceUI = (() => {
             else if (!voci.length)
                 indice.appendChild(h('p.piccolo', null, 'Nessuna voce dell’indice corrispondente.'));
             for (const { v, i } of voci) {
-                const livello = (/^\s*(\d+(?:\.\d+)*)/.exec(v.capitolo)?.[1] || '').split('.').length;
+                const livello = MappaPagine.codiceVoce(v.capitolo).split('.').length;
                 const b = h('button.btn-testo', { type: 'button', onclick: () => {
                         const l = corrente();
                         if (!l) {

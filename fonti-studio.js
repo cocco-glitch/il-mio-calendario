@@ -23,6 +23,13 @@ const MappaPagine = (() => {
             }
         return i === s.length && n > 0 && aRomano(n) === s ? n : null;
     }
+    const VOCE = /^\s*(?:(\d+(?:\.\d+)*)|(?:capitolo|chapter|lezione|lesson|sezione|section|modulo|module|unit[àa]|unit|cap|chap|ch)\.?\s*(\d+(?:\.\d+)*|[ivxl]+(?![a-z\d])))/i;
+    function codiceVoce(t) {
+        const s = String(t || ''), m = VOCE.exec(s);
+        if (!m || m[1] || /\d/.test(m[2]))
+            return m ? m[1] || m[2] : '';
+        return m[2] !== m[2].toUpperCase() && !/^\s*(?:[:.–—-]|$)/.test(s.slice(m[0].length)) ? '' : String(daRomano(m[2]) || '');
+    }
     function leggiNumero(x) {
         if (typeof x === 'number')
             return Number.isInteger(x) && x > 0 ? { romano: false, n: x, maiuscolo: false } : null;
@@ -40,7 +47,8 @@ const MappaPagine = (() => {
         return { da: scrivi(x.romano, x.n, x.maiuscolo), a: y && x.romano === y.romano && y.n > x.n ? scrivi(x.romano, y.n - 1, x.maiuscolo) : null };
     }
     function dallIndice(indice, mappa, codice) {
-        const numero = (v) => (/^\s*(\d+(?:\.\d+)*)/.exec(v.capitolo) || ['', ''])[1];
+        codice = codiceVoce(codice);
+        const numero = (v) => codiceVoce(v.capitolo);
         const voci = indice.filter(v => v && numero(v)), dentro = (v) => !!v && (numero(v) + '.').startsWith(codice + '.'), i = voci.findIndex(dentro);
         if (i < 0 || voci.filter(v => numero(v) === codice).length > 1 || mappa?.fonte === 'nessuna')
             return null;
@@ -181,7 +189,7 @@ const MappaPagine = (() => {
     function nomeLibro(nome) {
         return String(nome || '').replace(/\.pdf$/i, '').replace(/\d{1,4}\s*[-–_]\s*\d{1,4}/g, ' ').replace(/[\s_\-–()]+/g, ' ').trim() || String(nome || '');
     }
-    return { APERTO, aRomano, daRomano, intervallo, dallIndice, daEtichette, daStampati, daMano, aPdf, aStampata, parole, verifica, campioneProva, segmento, segmentoDa, nomeLibro };
+    return { APERTO, aRomano, daRomano, codiceVoce, intervallo, dallIndice, daEtichette, daStampati, daMano, aPdf, aStampata, parole, verifica, campioneProva, segmento, segmentoDa, nomeLibro };
 })();
 
 const FontiStudio = (() => {
@@ -271,8 +279,7 @@ const FontiStudio = (() => {
             return out;
         }
         out.motivi.push('titolo esatto nell’indice');
-        const codice = (/^\s*(\d+(?:\.\d+)*)/.exec(voce.capitolo) || ['', ''])[1];
-        const p = MappaPagine.dallIndice(l.indice, l.mappa, codice);
+        const p = MappaPagine.dallIndice(l.indice, l.mappa, voce.capitolo);
         if (!p || p.pdfDa === null || p.pdfA === null) {
             out.motivi.push('confini PDF incompleti: conferma la corrispondenza delle pagine e la fine del capitolo');
             return out;

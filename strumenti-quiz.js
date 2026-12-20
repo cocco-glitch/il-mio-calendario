@@ -262,7 +262,7 @@ const Centro = (() => {
         out.meta = { ...(out.meta || {}), domandeTotali: out.quiz.length };
         return out;
     }
-    const codiceVoce = (v) => (/^\s*(\d+(?:\.\d+)*)/.exec(s(v.capitolo)) || ['', ''])[1];
+    const codiceVoce = (v) => MappaPagine.codiceVoce(s(v.capitolo));
     function pagineMicrostep(indice, mappa, ms) {
         return MappaPagine.dallIndice(indice || [], mappa, s(ms));
     }
