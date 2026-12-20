@@ -261,7 +261,7 @@ const SessioneStudioUI = (() => {
     const chiusoPoi = (f: () => void) => () => { fs.chiudi(); f(); };
     // B3 (scout D, 19/12): con un piano ma niente da proporre si dice il motivo vero e si offre un'azione che porta a studiare
     // (prima: «Nessuna attività disponibile» per ogni causa). Sola lettura dei piani: il motore non cambia.
-    const perche = (p: PropostaS): { testo: string; azioni: [string, () => void, boolean?][] } => {
+    const perche = (p: PropostaS): { testo: string; azioni: [string, (e?: Event) => void, boolean?][] } => {
       const az: [string, () => void, boolean?][] = [], pi = Studio.pianiAttivi(), g = ymd(oggi());
       if (!Studio.pkPiani().length) return { testo: 'Non c\'è ancora niente da studiare: serve un piano, o un libro nella Biblioteca da cui crearlo.',
         azioni: [['＋ Crea piano', () => void scegliPiano()], ['📚 Apri la Biblioteca', () => vai('biblioteca')]] };
@@ -269,16 +269,19 @@ const SessioneStudioUI = (() => {
       if ((ambito() || metodi.solo) && conStudio(StudiaOra.proposta(minuti, oggi(), ob, StudiaOra.prefGlobali())))
         return { testo: 'Il filtro di «Restringi» lascia fuori tutto il lavoro di oggi.', azioni: [['Togli il filtro', () => {
           materia.value = ''; metodi = StudiaOra.prefGlobali(); materia.dispatchEvent(new Event('change')); }, true]] };
-      let dopo: [string, VocePiano] | undefined, fatti = false, fuori = '';
+      let dopo: [string, VocePiano, PkPiano, GiornoPiano] | undefined, fatti = false, fuori = '';
       for (const x of pi) {
         fuori ||= (/fuori calendario \((\d+)/.exec(x.nota || '') || [])[1] || '';
         for (const gp of x.giorni) for (const v of gp.voci) if (!v.speciale && !v.isRipassoFSRS && x.modo !== 'raffinamento') {
           const d = Studio.dataVoce(v, gp, x.id); fatti ||= d <= g;
-          if (d > g && !Studio.stepFatto(v.k, x) && (!dopo || d < dopo[0])) dopo = [d, v];
+          if (d > g && !Studio.stepFatto(v.k, x) && (!dopo || d < dopo[0])) dopo = [d, v, x, gp];
         }
       }
       const il = dopo ? ' il ' + fmt(new Date(dopo[0] + 'T12:00'), { day: 'numeric', month: 'long' }) + '.' : '';
-      if (dopo) az.push(['Anticipa ' + Studio.etichetta(dopo[1].k), () => conFontiStudio(() => FontiStudioUI.daVoce(dopo![1]))]);
+      // scout 4 (20/12): una voce di piano AI non è uno step (daVoce diceva solo «Apri il dettaglio…»): le sue azioni, come il ⋯ di Studio › Piano
+      if (dopo) { const [, v, x, gp] = dopo, step = !!Studio.trovaSotto(v.k);
+        az.push(['Anticipa ' + Studio.etichetta(v.k), step ? () => conFontiStudio(() => FontiStudioUI.daVoce(v))
+          : (e?: Event) => apriMenuLungo(e!.currentTarget as HTMLElement, MenuLungo.voce(v, x, gp).filter(Boolean).map(y => ({ ...y, f: chiusoPoi(y.f) })), v.t), !step]); }
       const libro = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted).sort((a, b) => b.updatedAt - a.updatedAt)[0];
       if (libro && !dopo) az.push(['Quiz su un capitolo del libro', () => CreaQuiz.perLibro(libro)]);
       return { testo: (fatti ? 'Hai fatto tutto quello che il piano chiedeva fino a oggi.' + (il && ' La prossima attività è' + il)

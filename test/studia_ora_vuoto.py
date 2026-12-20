@@ -97,6 +97,31 @@ with sync_playwright() as p:
     pg.wait_for_function("() => [...document.querySelectorAll('.foglio-sfondo')].some(f => !f.querySelector('.studia-sess'))", timeout=10000)
     tit = pg.evaluate("() => [...document.querySelectorAll('.foglio-sfondo')].filter(f => !f.querySelector('.studia-sess')).map(f => (f.querySelector('h2, .foglio-titolo') || f).textContent.slice(0, 80))")
     ok(len(tit) >= 1 and 'Neuroscienze di prova' in tit[0], 'D2. «Quiz su un capitolo del libro» apre il foglio dei quiz · %s' % tit)
+
+    # E. Scout 4 (20/12): piano AI che inizia domani. «Anticipa …» chiudeva il foglio e diceva solo «Apri il dettaglio di questa
+    #    attività…» (FontiStudioUI.daVoce cerca la voce tra gli step, dove le voci dei piani AI non stanno). Ora apre il menu
+    #    della voce, lo stesso del ⋯ di Studio › Piano (MenuLungo.voce)
+    pg.evaluate("""() => { const g = d => ymd(piuGiorni(oggi(), d));
+      Studio.pkPiani().filter(p => p.id !== 'sv-ai').forEach(p => Studio.nascondiPiano(p.id, true));
+      Studio.importa({formato:'pacchetto-studio', tipo:'piano', id:'sv-ai', titolo:'Piano AI SV', aggiornato:g(0), giorniTeoria:3,
+        giorni:[1, 2].map(i => ({data:g(i), voci:[{k:'SVAI-' + i, t:'Il neurone ' + i, min:40, livelloCognitivo:1}]}))});
+      document.querySelectorAll('.visore, .foglio-sfondo, .aiuto, .avviso').forEach(x => x.remove()); }""")
+    ok(pg.evaluate("() => !Studio.trovaSotto('SVAI-1')"), 'E0. la voce del piano AI non è uno step (premessa del caso)')
+    pg.evaluate(APRI); pg.wait_for_selector('.studia-sess .bottoni button')
+    ant = pg.locator('.studia-sess .bottoni button:has-text("Anticipa")')
+    ok(ant.count() == 1, 'E1. c\'è «Anticipa» per la prima voce del piano AI')
+    ant.click()
+    pg.wait_for_function("() => document.querySelector('.lungo-sfondo [role=menuitem], .lungo-sfondo button') || [...document.querySelectorAll('.avviso')].some(a => /Apri il dettaglio/.test(a.textContent))", timeout=5000)
+    r = pg.evaluate("""() => ({ menu: [...document.querySelectorAll('.lungo-sfondo button')].map(b => b.textContent.trim()).filter(Boolean),
+      vago: [...document.querySelectorAll('.avviso')].some(a => /Apri il dettaglio/.test(a.textContent)), sw: document.documentElement.scrollWidth })""")
+    ok(r['menu'] and not r['vago'], 'E2. «Anticipa» apre le azioni della voce, non l\'avviso vago · %s' % r)
+    ok(r['sw'] <= 360, 'E3. nessuno scorrimento orizzontale a 360 px (%s)' % r['sw'])
+    pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running')")
+    pg.screenshot(path=os.path.join(os.environ.get('IMC_FOTO', '/tmp'), 'studia_ora_vuoto_E.png'))
+    pg.locator('.lungo-sfondo button:has-text("Sposta")').click()
+    pg.wait_for_function("() => !document.querySelector('.studia-sess') && (document.querySelector('.foglio-sfondo, dialog[open], .visore'))", timeout=5000)
+    r = pg.evaluate("() => [...document.querySelectorAll('.foglio-sfondo, dialog[open]')].map(f => (f.querySelector('h2, .foglio-titolo') || f).textContent.trim().slice(0, 60))")
+    ok(len(r) >= 1, 'E4. scelta «Sposta», il foglio di Studia ora si chiude e si apre lo spostamento · %s' % r)
     b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else 'ERRORI: %d' % len(err))
