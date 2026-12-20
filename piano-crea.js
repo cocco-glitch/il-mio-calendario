@@ -194,6 +194,7 @@ const PianoCrea = (() => {
         const sommAI = h('summary'), scriviAI = () => { sommAI.textContent = 'Indice e AI · ' + (usaAI.checked ? 'mappa con l’AI' : 'senza AI'); };
         const usaAI = h('input', { type: 'checkbox', checked: !senza, disabled: senza, onchange: () => scriviAI() });
         scriviAI();
+        const logica = PianiAI.sceltaOrdine('argomento', usaAI);
         const intensita = selettore(Pianificatore.MATRICE_LIVELLI.map(c => [String(c.livello), c.livello + ' · ' + c.nome + ' (' + c.oreRealiMin + '–' + c.oreRealiMax + ' h)']).concat([A.PERS_VOCE]), '2', function () {
             oreMax.max = this.value === '4' ? '14' : '10';
             oreMax.value = String(A.configPer(+this.value, parseFloat(oreMax.value)).oreRealiMax);
@@ -220,7 +221,7 @@ const PianoCrea = (() => {
                 giorniFinale: giorniFinale != null ? giorniFinale : Pianificatore.giorniFinaleDi(ymd(new Date()), data.value),
                 ...(profondita.value ? { profonditaIndice: +profondita.value } : {}),
                 ...(b.programma.value.trim() ? { programma: b.programma.value.trim().slice(0, 20000) } : {}),
-                ...(sera.limite() ? { limiteSera: sera.limite() } : {}),
+                ...(sera.limite() ? { limiteSera: sera.limite() } : {}), logica: logica.value,
             };
         };
         const vincoliBP5 = (v, dire) => {
@@ -399,15 +400,15 @@ const PianoCrea = (() => {
                 inCorso = false;
             }
         };
-        const stimaAI = h('div.tenue.piccolo', null, senza ? 'Modalità 100% senza AI: mappa dall’indice locale, 0 token' : 'Con l’AI: circa 3.200 token per blocco, 1–3 chiamate. L’indice resta la mappa; se l’AI non risponde si usa l’indice locale, 0 token.');
+        const stimaAI = h('div.tenue.piccolo', null, senza ? 'Modalità 100% senza AI: mappa dall’indice locale, 0 token' : 'Con l’AI: 1–3 chiamate da circa 6.000 token. Se non risponde: indice locale e ordine del corso, 0 token.');
         const giorniEl = h('div.pai-giorni', { role: 'group', 'aria-label': 'Giorni di studio' }, ...giorni.map(c => h('label', null, c, h('span', null, GIORNI[+c.dataset.g]))));
         const bozza0 = leggiBozza();
         const barraBozza = bozza0 && bozza0.blocchi && bozza0.blocchi.length ? h('div.pai-bozza', null, h('span', null, 'Bozza del ' + fmt(new Date(bozza0.quando), { day: 'numeric', month: 'short' }) + ', ' + new Date(bozza0.quando).toTimeString().slice(0, 5)
             + (bozza0.blocchi.length > 1 ? ' · ' + bozza0.blocchi.length + ' materie' : '')), h('span.bottoni', null, h('button.btn', { type: 'button', onclick: () => riprendi(bozza0) }, 'Riprendi'), h('button.btn.neutro', { type: 'button', onclick: () => { viaBozza(); barraBozza.remove(); } }, 'Ricomincia'))) : null;
-        const corpo = h('div.modulo', null, barraBozza, h('div.gruppo.pai-base', null, zona, piu, h('label.riga.pai-riga-data', null, h('span.riga-eti', null, 'Data esame'), h('span.riga-campo.pai-data', null, data, traQuanto)), h('label.riga', null, h('span.riga-eti', null, 'Ore al giorno'), h('span.riga-campo', null, oreMax, notaOre)), h('div.pai-giorni-riga', null, h('span.riga-eti', null, 'Giorni'), giorniEl), rigaProfilo, boxAvvisi), h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'), h('div.gruppo', null, riga('Intensità', intensita), riga('Partenza', partenza), riga('Obiettivo', obiettivo)), h('div.gruppo', null, riga('Dalle', oraDa), riga('Alle', oraA), sera.el, riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))), h('details.pai-indice', null, sommAI, riga('Unità dall’indice', profondita), h('label', null, usaAI, ' Mappa gli argomenti con l’AI'), stimaAI)), esito, h('p.tenue.piccolo.pai-piede', null, 'Se le ore non bastano ti mostro cosa togliere per farcela, senza spendere token.'));
+        const corpo = h('div.modulo', null, barraBozza, h('div.gruppo.pai-base', null, zona, piu, h('label.riga.pai-riga-data', null, h('span.riga-eti', null, 'Data esame'), h('span.riga-campo.pai-data', null, data, traQuanto)), h('label.riga', null, h('span.riga-eti', null, 'Ore al giorno'), h('span.riga-campo', null, oreMax, notaOre)), h('div.pai-giorni-riga', null, h('span.riga-eti', null, 'Giorni'), giorniEl), rigaProfilo, boxAvvisi), h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'), h('div.gruppo', null, riga('Intensità', intensita), riga('Partenza', partenza), riga('Obiettivo', obiettivo)), h('div.gruppo', null, riga('Dalle', oraDa), riga('Alle', oraA), sera.el, riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))), h('details.pai-indice', null, sommAI, riga('Unità dall’indice', profondita), riga('Ordine', logica), h('label', null, usaAI, ' Mappa gli argomenti con l’AI'), stimaAI)), esito, h('p.tenue.piccolo.pai-piede', null, 'Se le ore non bastano ti mostro cosa togliere per farcela, senza spendere token.'));
         let toccato = false, salvaT = 0;
         const statoBozza = () => ({ quando: Date.now(), blocchi: blocchi.map(b => b.stato()), data: data.value, ore: oreMax.value, giorni: giorni.map(c => c.checked),
-            av: { int: intensita.value, par: partenza.value, ob: obiettivo.value, da: oraDa.value, a: oraA.value, sera: sera.limite() || '', prof: profondita.value, ai: usaAI.checked, gf: giorniFinale } });
+            av: { int: intensita.value, par: partenza.value, ob: obiettivo.value, da: oraDa.value, a: oraA.value, sera: sera.limite() || '', prof: profondita.value, lg: logica.value, ai: usaAI.checked, gf: giorniFinale } });
         const segna = () => { toccato = true; clearTimeout(salvaT); salvaT = window.setTimeout(() => { if (!creato)
             try {
                 localStorage.setItem(BOZZA, JSON.stringify(statoBozza()));
@@ -435,7 +436,8 @@ const PianoCrea = (() => {
             profondita.value = a.prof || '';
             if (!usaAI.disabled)
                 usaAI.checked = !!a.ai;
-            scriviAI();
+            usaAI.dispatchEvent(new Event('change'));
+            logica.value = a.lg || logica.value;
             giorniFinale = a.gf == null ? null : a.gf;
             avvisiBio();
             barraBozza?.remove();

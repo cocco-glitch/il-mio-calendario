@@ -166,8 +166,9 @@ const AdattaPiano = (() => {
         };
         disegnaProf();
         allinea();
-        const sh = foglio({ titolo: '⚙ Ore e livello', etichettaSalva: 'Ricalcola',
-            corpo: h('div.modulo', null, h('div.gruppo', null, riga('Ore max/giorno', ore), riga('Intensità', liv), nota, rigaProf), h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[+c.value])))), riga('Dalle', da), riga('Alle', a), sera.el, riga('Data obiettivo', data)), h('div.tenue.piccolo', null, 'Si ripianifica da oggi solo ciò che manca; le voci già fatte restano dove sono.')),
+        const ord = PianiAI.ordine(p);
+        const sh = foglio({ titolo: '↻ Ricalcola', etichettaSalva: 'Ricalcola',
+            corpo: h('div.modulo', null, h('div.gruppo', null, ord.el, riga('Ore max/giorno', ore), nota), h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[+c.value])))), riga('Dalle', da), riga('Alle', a), sera.el, riga('Data obiettivo', data)), h('details.pai-indice', null, h('summary', null, 'Avanzate · intensità e profilo'), riga('Intensità', liv), rigaProf)),
             salva: () => {
                 if (inCorso)
                     return false;
@@ -182,9 +183,10 @@ const AdattaPiano = (() => {
                     avviso('🛡 Ore ridotte a ' + cap + ' h: tetto del livello ' + gr.livello + '. Per tenerle scegli «4 · Personalizzata». ' + gr.avvisi.join(' '), 8000);
                 const giorniFinale = data.value === v0.dataTarget ? v0.giorniFinale : Pianificatore.giorniFinaleDi(ymd(new Date()), data.value);
                 const v = { ...v0, maxOreGiorno: Math.min(oreN, cap), livelloIntensita: gr.livello, personalizzata: ps || undefined, dataTarget: data.value, giorniFinale,
-                    finestreSettimanali: g.map(c => ({ giornoSettimana: +c.value, oraInizio: da.value || '15:00', oraFine: a.value || '19:00' })), limiteSera: sera.limite() };
+                    finestreSettimanali: g.map(c => ({ giornoSettimana: +c.value, oraInizio: da.value || '15:00', oraFine: a.value || '19:00' })), limiteSera: sera.limite(), logica: ord.s.value };
                 inCorso = true;
-                void ricalcola(p, v).then(ok => { if (ok)
+                void ord.prima()
+                    .then(() => ricalcola(p, v)).then(ok => { if (ok)
                     sh.chiudi(); }).finally(() => { inCorso = false; });
                 return false;
             } });
