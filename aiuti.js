@@ -143,6 +143,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-20', 'App installata: quando l’accesso a Google è scaduto, il primo tocco (per esempio «Unisci» di un backup) non va più perso. Il pulsante risponde e intanto l’accesso si rinnova.', ['copie']],
         ['2026-12-20', 'Revisione delle mappe: le note di Wind seguono il carattere scelto in Altro › Studio e AI.', ['mappe', 'carattere']],
         ['2026-12-20', 'Carattere di Wind in Altro › Studio e AI: Amichevole (come prima), Diretto, Coach, Professore o Ironico. Vale per la chat e per le rispiegazioni di quiz e lezione.', ['carattere']],
         ['2026-12-20', 'I suggerimenti già chiusi non ricompaiono dopo un aggiornamento o su un altro dispositivo: fumetti e benvenuto aspettano la prima sincronizzazione, e gli aiuti visti su ogni dispositivo si sommano.', ['adesso']],
@@ -154,7 +155,6 @@ const Aiuti = (() => {
         ['2026-12-20', 'Quiz e flashcard in Claude: se il suono del telefono o del tablet era spento, accendendolo dal tasto audio Wind rilegge la domanda o la carta sullo schermo.', ['ascolta']],
         ['2026-12-20', 'Ascolta: nella lezione Wind legge la spiegazione, poi «Ora le domande sullo schermo»; tocca o trascina la barra per tornare a un paragrafo. In Claude il tasto audio sta in alto anche in quiz e carte.', ['ascolta', 'lezione']],
         ['2026-12-20', 'Lettore senza corrispondenza delle pagine: voci dell’indice grigie, con il perché. «Dall’indice del libro» mostra le pagine («pp. 4–8»). Data spostata in «Ore e livello»: il titolo la segue.', ['paigradini', 'bibargomenti']],
-        ['2026-12-20', 'Lezione con Wind: se le pagine danno per noto un termine, Wind lo spiega in 1-2 frasi in apertura con «Ti serve sapere (non dal libro)»; simboli e sigle detti a parole.', ['lezione']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {
