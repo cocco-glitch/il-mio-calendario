@@ -101,8 +101,8 @@ with sync_playwright() as p:
     #    «Annulla» perso per un avviso informativo); gli avvisi fissi restano
     pg.evaluate("() => { document.querySelectorAll('#avvisi .avviso, .spinta-prova').forEach(x => x.remove()); vai('cal', 'mese'); }")
     pg.wait_for_selector('.mese-cella')
-    pg.evaluate("""() => { avviso('✓ Fatto: 1 elemento creato', 5000, () => {});
-      avviso('Creato: Promemoria «chiamare il tutor» mar 22 dic', 7000, () => {}, [{ testo: 'Annulla', fn: () => {} }, { testo: 'Modifica', fn: () => {} }]); }""")
+    pg.evaluate("""() => new Promise(ok => { avviso('✓ Fatto: 1 elemento creato', 5000, () => {});   // due creazioni a qualche secondo di distanza, come nello scout
+      setTimeout(() => { avviso('Creato: Promemoria «chiamare il tutor» mar 22 dic', 7000, () => {}, [{ testo: 'Annulla', fn: () => {} }, { testo: 'Modifica', fn: () => {} }]); ok(1); }, 1600); })""")
     pg.evaluate(DUE_FOTOGRAMMI); pg.wait_for_function(FERMO)
     r = pg.evaluate("""() => { const av = [...document.querySelectorAll('#avvisi .avviso')], q = av.map(a => a.getBoundingClientRect());
       const top = Math.min(...q.map(a => a.top)), bot = Math.max(...q.map(a => a.bottom));
@@ -112,6 +112,8 @@ with sync_playwright() as p:
     if os.environ.get('IMC_FOTO'): pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'avvisi_mese.png'))
     pg.evaluate("() => { document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove()); avviso('Fine sessione di prova', 0); avviso('Nuovo avviso dopo un fisso'); }")
     ok(pg.locator('#avvisi .avviso').count() == 2 and pg.locator('#avvisi .avviso.fisso').count() == 1, '5. un avviso fisso resta quando ne arriva uno nuovo')
+    pg.evaluate("() => { document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove()); avviso('Dalla PWA: 3 cambiati.'); avviso('Mandati alla PWA: 2 elementi.'); }")
+    ok(pg.locator('#avvisi .avviso').count() == 2, '5. due avvisi nati insieme (lettura e invio del ponte) restano entrambi')
     b.close()
 srv.shutdown()
 if err: print('\n'.join('FAIL ' + e for e in err)); raise SystemExit(1)
