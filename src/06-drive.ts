@@ -498,7 +498,7 @@ const Drive = (() => {
     /** U-116: «Sincronizza ora» (Altro e menu del tasto Altro): sincronizza; apre l'accesso a Google solo se serve davvero. */
     syncOra(): void { ponteSubito = true; if (serveAccesso) login(); else void sincronizza(false); },
     caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
-    elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
+    elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa, cestinaApp,
     get collegato() { return !!stato.email; },
     get lettura() { return lettura; },
     primaSync, finePrima, get primaFatta() { return fatta(); },
