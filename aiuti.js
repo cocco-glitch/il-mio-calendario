@@ -142,6 +142,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-20', 'I suggerimenti già chiusi non ricompaiono dopo un aggiornamento o su un altro dispositivo: fumetti e benvenuto aspettano la prima sincronizzazione, e gli aiuti visti su ogni dispositivo si sommano.', ['adesso']],
         ['2026-12-20', 'Lezione su tablet o computer in orizzontale: spiegazione a sinistra e domande a destra, ognuna scorre da sola; Avanti resta in basso a sinistra.', ['lezione']],
         ['2026-12-20', 'In Claude «Esporta backup» funziona, senza «anteprima di prova». Piani ed eliminazioni fatti in Claude arrivano nella PWA anche dopo errori di rete; se no, lo dice Altro › Dati e backup.', ['copie', 'pianoaltro']],
         ['2026-12-20', 'Lezione ad alta voce: se sbagli, Wind legge anche la rispiegazione (Pausa e velocità come sempre), poi riprende la spiegazione da dove era. Domande e varianti non si leggono.', ['ascolta', 'lezione']],
@@ -153,7 +154,6 @@ const Aiuti = (() => {
         ['2026-12-20', 'Lezione con Wind: se le pagine danno per noto un termine, Wind lo spiega in 1-2 frasi in apertura con «Ti serve sapere (non dal libro)»; simboli e sigle detti a parole.', ['lezione']],
         ['2026-12-20', 'Lezione con Wind: la risposta giusta non è più la più lunga. Se Wind non riesce ad accorciarla, la domanda si fa lo stesso ma non conta per la padronanza né per «Concetto verificato», e lo dice.', ['lezione']],
         ['2026-12-20', 'Lezione: la figura aperta ha «Chiudi» in alto a sinistra e, con l’ascolto acceso, il tasto audio di Claude sta nella barra «Wind legge ad alta voce» invece che sopra i tasti in basso.', ['lezione']],
-        ['2026-12-20', 'Libro appena aggiunto: «Dall’indice del libro» legge da solo l’indice dai segnalibri del PDF, senza chiederti a che pagina inizia. Una pagina che lascia fuori i capitoli prima chiede conferma.', ['bibestrai']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {
@@ -166,6 +166,11 @@ const Aiuti = (() => {
         dopo(s, nuova) {
             if (nuova)
                 giaMostrato = false;
+            if (!Drive.primaFatta) {
+                void Drive.primaSync().then(() => { if (UI.scheda === s)
+                    Aiuti.dopo(s, false); });
+                return;
+            }
             if (Dominio.serveBenvenuto() || s !== UI.scheda || giaMostrato || document.querySelector('.aiuto, .foglio, .lungo-sfondo, .tour'))
                 return;
             const v = visti();
@@ -183,6 +188,11 @@ const Aiuti = (() => {
             const a = ELENCO.find(x => x.id === id), el = a && ancora(a);
             if (!a || (!sempre && visti().includes(id)))
                 return;
+            if (!sempre && !Drive.primaFatta) {
+                void Drive.primaSync().then(() => { if (el?.isConnected)
+                    Aiuti.uno(id); });
+                return;
+            }
             const aperto = document.querySelector('.aiuto');
             if (aperto) {
                 if (el && ELENCO.find(x => x.id === aperto.dataset.aiuto)?.dove.length)
