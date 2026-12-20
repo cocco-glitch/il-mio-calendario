@@ -81,7 +81,7 @@ const Aiuti = (() => {
         { id: 'lungocerca', dove: ['cerca'], sel: 'button.voce-lista.ha-lungo:not([data-cerca-domande] *)', testo: 'Tieni premuto un risultato per modificarlo, duplicarlo o eliminarlo senza aprirlo.' },
         { id: 'lungodomanda', dove: ['cerca'], sel: '[data-cerca-domande] .voce-lista.ha-lungo', testo: 'Tocca una domanda per risponderle: la risposta resta nascosta finché non scegli. Tieni premuto per vedere subito la risposta o aprire il quiz intero.' },
         { id: 'motoreclaude', dove: ['altro'], sel: '.motore-claude select', testo: 'In Claude il motore AI è il tuo piano. «Automatica» sceglie il livello; con «Manuale» scegli Veloce, Standard o Avanzato e quanti lavori insieme (1–4). Avanzato consuma di più.' },
-        { id: 'carattere', dove: ['altro'], sel: '.carattere-wind', testo: 'Carattere di Wind, in Altro › Studio e AI: Amichevole, Diretto, Coach, Professore o Ironico. Cambia come parla Wind nella chat, quando rispiega un errore nel quiz o nella lezione e quando rivede una mappa; i fatti restano quelli del libro.' },
+        { id: 'carattere', dove: ['altro'], sel: '.carattere-wind', testo: 'Carattere di Wind, in Altro › Studio e AI: Amichevole, Diretto, Coach, Professore o Ironico. Cambia come parla Wind in chat, lezione, errori e mappe; paragoni in corsivo («Paragone:») non dal libro, fatti e numeri sì.' },
         { id: 'profilo', dove: ['altro'], sel: '.prof-modifica', testo: 'Il profilo di studio (7 tocchi) decide orari, blocchi e pause del piano: lo cambi qui o da «Modifica» nel modulo del piano. Un blocco dura quanto il suo contenuto: niente minuti aggiunti per arrivare a 30.' },
         { id: 'cqlaltre', dove: [], sel: '.cql-altre', testo: 'Le altre fonti delle domande sono in questo menu: file .json, quiz su Drive, un appunto, una domanda scritta a mano o l’AI.' },
         { id: 'lungoleggi', dove: [], sel: '.cql-leggi.ha-lungo', testo: '«Leggi» importa il JSON incollato, o fa i completamenti se è un testo, anche le pagine del libro senza chiave AI. Tieni premuto per i completamenti, un file, Drive o un appunto.' },
@@ -144,6 +144,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-20', 'Lezione: Wind spiega con il carattere scelto. Paragoni e battute in corsivo («Paragone:») non vengono dal libro.', ['carattere', 'lezione']],
         ['2026-12-20', 'Piano: «Ordine» degli argomenti (per argomento, del corso, prerequisiti prima, misto) in Crea piano › Avanzate e in ⋯ › «↻ Ricalcola…», che unisce «Ore e livello» e «Ricalcola da oggi».', ['paiavanzate', 'ricalcola']],
         ['2026-12-20', 'In Claude, chiusi lezione, quiz o flashcard con il suono acceso, il tasto audio sparisce invece di restare in un angolo. Alla prossima apertura il suono riparte spento: riaccendilo dal tasto.', ['ascolta']],
         ['2026-12-20', 'App installata: quando l’accesso a Google è scaduto, il primo tocco (per esempio «Unisci» di un backup) non va più perso. Il pulsante risponde e intanto l’accesso si rinnova.', ['copie']],
@@ -155,7 +156,6 @@ const Aiuti = (() => {
         ['2026-12-20', 'Lezione ad alta voce: se sbagli, Wind legge anche la rispiegazione (Pausa e velocità come sempre), poi riprende la spiegazione da dove era. Domande e varianti non si leggono.', ['ascolta', 'lezione']],
         ['2026-12-20', 'Libri a due colonne: la didascalia della figura, nel quiz e nella lezione, non prende più il testo della colonna accanto («Figura 4.12cioè…»).', ['quizfoto', 'lezione']],
         ['2026-12-20', 'I piani non spariscono più e quelli eliminati non ritornano tra iPad e altri dispositivi, anche dopo un aggiornamento dell\'app. «Sincronizzato» dice anche il giorno se l\'ultima volta non è oggi.', ['pianoaltro']],
-        ['2026-12-20', 'Quiz e flashcard in Claude: se il suono del telefono o del tablet era spento, accendendolo dal tasto audio Wind rilegge la domanda o la carta sullo schermo.', ['ascolta']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {
