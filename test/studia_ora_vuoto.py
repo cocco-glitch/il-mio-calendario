@@ -122,6 +122,13 @@ with sync_playwright() as p:
     pg.wait_for_function("() => !document.querySelector('.studia-sess') && (document.querySelector('.foglio-sfondo, dialog[open], .visore'))", timeout=5000)
     r = pg.evaluate("() => [...document.querySelectorAll('.foglio-sfondo, dialog[open]')].map(f => (f.querySelector('h2, .foglio-titolo') || f).textContent.trim().slice(0, 60))")
     ok(len(r) >= 1, 'E4. scelta «Sposta», il foglio di Studia ora si chiude e si apre lo spostamento · %s' % r)
+    # E5. Scout 5 (20/12): nel menu di una voce di domani «Flashcard» diceva «le carte da ripassare oggi», come se fossero quelle della voce.
+    #     Il tasto apre il ripasso di oggi (tutte le carte): il sottotitolo resta solo sulle voci di oggi
+    r = pg.evaluate("""() => { const g = d => ymd(piuGiorni(oggi(), d)), p = { id: 'sv-fc', giorni: [] };
+      const sotto = d => { const gp = { data: g(d), voci: [] }, v = { k: 'SVFC-' + d, t: 'Unità', min: 30, livelloCognitivo: 2 };
+        gp.voci.push(v); p.giorni.push(gp); return (MenuLungo.voce(v, p, gp).find(x => x && x.t === 'Flashcard') || {}).sotto ?? null; };
+      return { oggi: sotto(0), domani: sotto(1) }; }""")
+    ok(r['oggi'] == 'le carte da ripassare oggi' and not r['domani'], 'E5. «Flashcard» dice «oggi» solo sulle voci di oggi · %s' % r)
     b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else 'ERRORI: %d' % len(err))
