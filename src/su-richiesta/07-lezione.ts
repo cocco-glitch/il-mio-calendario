@@ -374,7 +374,9 @@ const Lezione = (() => {
     const livelli = h('div.segmenti.lz-livelli', { role: 'group', 'aria-label': 'Livello della spiegazione' }),
       indietro = h('button.btn.neutro', { type: 'button', onclick: () => vai(-1) }, 'Indietro'), avanti = h('button.btn', { type: 'button', onclick: () => vai(1) }, 'Avanti');
     const sez = h('section.lz-dom', { 'aria-label': 'Verifica' }), consiglio = h('p.lz-consiglio', { role: 'status' });
-    v.corpo.append(h('div.lz', null, pos, livelli, testo, figs, fonti, mod, sez, h('div.lz-nav', null, indietro, avanti)));
+    // voce 2 (20/12): .lz-lato = colonna destra in orizzontale (style.css); in verticale `display: contents`, ordine di sempre
+    const lato = h('div.lz-lato', null, figs, fonti, mod, sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
+    v.corpo.append(h('div.lz', null, pos, livelli, testo, lato, h('div.lz-nav', null, indietro, avanti)));
     v.segnale.addEventListener('abort', libera);
     /** 153: le figure della schermata ritagliate una per una: la citata dopo il suo paragrafo, le altre in fondo; il tocco la apre
      *  grande sopra la lezione. Senza PDF: didascalia e pagina, il tocco apre il libro. */
@@ -385,7 +387,7 @@ const Lezione = (() => {
         if (c !== 'inviati' && !lz.piano) avviso(c === 'senza' ? 'Lezione salvata con le tue risposte. La padronanza si aggiorna solo dalle lezioni aperte da una scheda di Studio.' : 'Lezione salvata: la riprendi da qui quando vuoi.', 6000);
         return;
       }
-      lz.pos = Math.max(0, lz.pos + d); void salva(lz); disegna(); v.corpo.scrollTop = 0;
+      lz.pos = Math.max(0, lz.pos + d); void salva(lz); disegna(); su();
     };
     // D3: Wind consiglia di proseguire quando il concetto ha 1 giusta; «Avanti» resta sempre attivo
     const ultimo = (d: DomandaLezione) => (d.esiti || []).slice(-1)[0];
@@ -406,7 +408,7 @@ const Lezione = (() => {
         return st === 'da_studiare' || st === 'da_consolidare' || s.domande.length > 0 && s.domande.every(d => ultimo(d) === 0);
       });
       return deb.length ? h('p.lz-prereq', null, 'Prima di riprovare, ripassa: ', ...deb.map(x => h('button.btn-testo', { type: 'button',
-        onclick: () => { lz.pos = x.k; void salva(lz); disegna(); v.corpo.scrollTop = 0; } }, x.s.concetto))) : null;
+        onclick: () => { lz.pos = x.k; void salva(lz); disegna(); su(); } }, x.s.concetto))) : null;
     };
     /** Dopo un errore: Wind rispiega subito (alla risposta appena data; riaperta la lezione, solo a richiesta) e aggiunge la variante. */
     function riparo(sc: SchermataLezione, d: DomandaLezione, i: number, avvia: boolean): HTMLElement | null {
