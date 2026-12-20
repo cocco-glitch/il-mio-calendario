@@ -290,7 +290,7 @@ const BibliotecaPagina = (() => {
         if (!vedi)
             IX.solo = false;
         const pad = v.length ? padDi(l) : null;
-        const pp = (i) => { const a = IndiceArgomenti.fine(v, i); return String(a) === String(v[i].pagina) ? 'p. ' + a : 'pp. ' + v[i].pagina + '–' + a; };
+        const pp = (i) => pagineArgomento(v, i, IndiceArgomenti.fine(v, i), l);
         const lista = () => {
             const parole = norm(IX.cerca).split(/\s+/).filter(Boolean), righe = v.map((x, i) => i).filter(i => (!IX.solo || c.dubbie.has(i) || c.doppie.has(i) || c.lunghe.has(i)) && parole.every(w => norm(v[i].capitolo).includes(w)));
             return righe.length ? h('ol.bib-indice', null, righe.map(i => {

@@ -196,9 +196,8 @@ const Lettore = (() => {
                 const v = l && l.indice || [];
                 if (v.length)
                     await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');
-                const fine = (i) => { const b = IndiceArgomenti.fine(v, i); return String(b) === String(v[i].pagina) ? '' : '–' + b; };
-                const voci = v.map((x, i) => ({ x, r: fine(i), n: l.mappa ? MappaPagine.aPdf(l.mappa, x.pagina) : null })).map(o => ({ ...o, n: o.n != null ? o.n - offset : null }));
-                pannello('Indice', voci.length ? h('ol.lettore-voci', null, voci.map(o => h('li', null, h('button.btn-testo', { type: 'button', disabled: o.n == null || o.n < 1 || o.n > N, onclick: () => salta(o.n) }, o.x.capitolo, h('span.tenue', null, (o.r ? ' pp. ' : ' p. ') + o.x.pagina + o.r)))))
+                const voci = v.map((x, i) => ({ x, r: pagineArgomento(v, i, IndiceArgomenti.fine(v, i), l || undefined), n: l.mappa ? MappaPagine.aPdf(l.mappa, x.pagina) : null })).map(o => ({ ...o, n: o.n != null ? o.n - offset : null }));
+                pannello('Indice', voci.length ? h('ol.lettore-voci', null, voci.map(o => h('li', null, h('button.btn-testo', { type: 'button', disabled: o.n == null || o.n < 1 || o.n > N, onclick: () => salta(o.n) }, o.x.capitolo, h('span.tenue', null, ' ' + o.r)))))
                     : h('p.tenue.piccolo', null, 'Indice non ancora estratto: Biblioteca → libro → Indice → «Estrai indice».'));
             }
             function cerca() {
