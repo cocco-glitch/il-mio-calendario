@@ -95,7 +95,7 @@ def giro(pw, build):
     # tutorial della voce: l'ancora è nel foglio; si apre al primo uso (Aiuti.uno), qui chiesto anche a mano per la foto
     pg.evaluate("() => conAiuti(() => Aiuti.uno('ricalcola', true))"); pg.wait_for_selector('.aiuto', timeout=8000)
     ok('etichetta una volta' in pg.locator('.aiuto').inner_text(), build + ': tutorial «ricalcola» sopra la tendina')
-    pg.wait_for_timeout(400); pg.screenshot(path=os.path.join(FOTO, 'ricalcola-ordine-%s.png' % build))
+    pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.path.join(FOTO, 'ricalcola-ordine-%s.png' % build))
     pg.evaluate("() => document.querySelectorAll('.aiuto').forEach(x => x.remove())")
 
     # 2. Ricalcola: una chiamata, etichette e logica salvate, argomenti per giorno in calo

@@ -230,7 +230,7 @@ const PianiAI = (() => {
   function ordine(p: PkPianoAI): { el: HTMLElement; s: HTMLSelectElement; prima: () => Promise<unknown> } {
     const tutte = p.unita.concat(p.unitaFuori || []), arg = () => tutte.some(u => u.arg), s = sceltaOrdine(p.vincoliAI.logica || 'argomento'), nota = h('div.tenue.piccolo');
     const mappa = () => caricaChunk('piano-mappa.js', () => typeof MappaPiano !== 'undefined'), ia = () => s.value !== 'corso' && !arg() && dipendenze({ usaAI: true }).ia;
-    const scrivi = () => { nota.textContent = s.value === 'corso' ? '' : !ia() ? 'Argomenti già etichettati: 0 token.' : typeof MappaPiano > 'u' ? '' : 'L’AI etichetta prima gli argomenti, una volta sola: circa ' + MappaPiano.stima(tutte).toLocaleString('it') + ' token.'; };
+    const scrivi = () => { nota.textContent = s.value === 'corso' ? '' : !ia() ? 'Argomenti già etichettati: 0 token.' : typeof MappaPiano !== 'undefined' ? 'L’AI etichetta prima gli argomenti, una volta sola: circa ' + MappaPiano.stima(tutte).toLocaleString('it') + ' token.' : ''; };
     s.addEventListener('change', scrivi); void mappa().then(scrivi, () => undefined);
     if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('ricalcola'), true), 600);   // tutorial al primo uso
     return { el: h('div.pai-ordine', null, riga('Ordine', s), nota), s, prima: async () => { const f = ia(); if (!f) return;
