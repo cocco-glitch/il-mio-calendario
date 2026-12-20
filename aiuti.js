@@ -50,8 +50,9 @@ const Aiuti = (() => {
         { id: 'codarivedere', dove: [], sel: '.coda-scritte > summary', testo: 'Dopo 3 giri a vuoto «Elimina tutte» toglie in un tocco le domande rimaste in coda. Per scriverne o eliminarne una sola, apri questa riga.' },
         { id: 'chiaviai', dove: [], sel: '[data-guida-chiavi] > summary', scorri: true, testo: 'Qui sotto c\'è la riga della chiave Claude: «Incolla chiave», «Salva» e «Prova», come in Altro › Studio e AI. Le chiavi gratuite sono nella riga «Chiavi gratuite», chiusa.' },
         { id: 'evaltri', dove: [], sel: '.ev-altri > summary', testo: 'Ripetizione, luogo, avvisi, checklist, note e allegati sono in questa riga: toccala per aprirli.' },
+        { id: 'avvisi', dove: [], sel: '#avvisi .avviso', testo: 'Gli avvisi in basso si chiudono da soli dopo 3–6 secondi (8 se hanno un pulsante come «Annulla») e si tolgono toccandoli. Non coprono mai il pulsante principale: se servirebbe, salgono sopra.' },
         { id: 'restringi', dove: [], sel: '.studia-restringi > summary', testo: 'Materia, step, concetto e metodi sono piegati in «Restringi»: aprilo per studiare solo una parte. Senza scelte la sessione attinge a tutto il piano. Se non c\'è niente da studiare, la sessione dice perché (piano che inizia più avanti, filtro troppo stretto, tutto fatto, attività fuori calendario) e propone cosa fare: «Togli il filtro», «Anticipa» la prossima voce o un quiz sul libro.' },
-        { id: 'paigradini', dove: [], sel: '.pai-gradino.consigliato', testo: 'Le ore non bastano: scegli un gradino. Ognuno toglie qualcosa in più (mappe e carte, ripassi, le unità meno importanti) e dice quante ore servono e quante ne hai. Il consigliato è il primo che ci sta. Lo stesso in Ricalcola e in «Ore e livello»; dal ⋯ del piano «Gradino N» lo cambia.' },
+        { id: 'paigradini', dove: [], sel: '.pai-gradino.consigliato', testo: 'Le ore non bastano: scegli un gradino. Ognuno toglie qualcosa in più (mappe e carte, ripassi, le unità meno importanti) e dice quante ore servono e quante ne hai. Il consigliato è il primo che ci sta. Lo stesso in Ricalcola e in «Ore e livello»; dal ⋯ del piano «Gradino N» lo cambia. Con l’esame vicino la settimana finale (ripassi e simulazioni) si accorcia da sola: il 30 % dei giorni che mancano, da 2 a 7.' },
         { id: 'paimaterie', dove: [], sel: '.pai-piu', testo: 'Più materie con lo stesso esame: «Aggiungi un’altra materia». Ognuna ha libro e programma suoi; ore e giornata si dividono secondo quanto serve a ciascuna, a ogni gradino. Nasce un piano per materia.' },
         { id: 'richiamo-lezione', dove: [], sel: '[aria-label^="Azioni: "]', testo: 'Lezioni del piano da 20 minuti in su: gli ultimi 4 minuti sono per il richiamo. Dal ⋯ della lezione (o tenendola premuta), «Richiamo»: libro chiuso, scrivi 3–5 concetti e una domanda d’esame, poi «Confronta» con i concetti chiave. Va negli Appunti; la domanda diventa una flashcard.'
                 + ' Il timer della lezione avvisa agli ultimi 4 minuti, e chiusa la Lezione con Wind un avviso porta al richiamo.' },
@@ -138,6 +139,8 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-19', 'Gli avvisi non coprono più il pulsante principale (es. «Salva … e apri», «Avanti» nel quiz) e durano 3–6 s, 8 s con un pulsante.', ['avvisi']],
+        ['2026-12-19', 'Crea piano con l’esame vicino: la settimana finale è il 30 % dei giorni che mancano (da 2 a 7), così restano giorni per gli argomenti nuovi. A 9 giorni: 3.', ['paigradini']],
         ['2026-12-19', '«Studia ora» senza niente da fare oggi dice perché (piano che inizia più avanti, filtro, tutto fatto, fuori calendario) e propone «Togli il filtro», «Anticipa» o un quiz sul libro.', ['restringi']],
         ['2026-12-19', 'Quiz senza chiave AI dalle pagine di un PDF: «Leggi» fa le domande dal testo invece di dire «JSON non leggibile», senza «[p. N]» nelle domande e con la pagina nella spiegazione.', ['lungoleggi']],
         ['2026-12-19', 'Più leggibile: gli esami passati in Studio › Progressi non sono più sbiaditi, i pulsanti scelti (es. «50 min» in Studia ora) hanno il testo più scuro e le caselle di spunta sono più grandi.', ['lungoesame', 'progpiega']],
@@ -148,8 +151,6 @@ const Aiuti = (() => {
         ['2026-12-19', 'Studio › Progressi: ogni materia dice quanto ricordi oggi, quanto ricorderai all’esame senza ripassi e quanti elementi sono a rischio, con «Ripassa». Tolta «Sotto-step più deboli».', ['progpiega']],
         ['2026-12-19', 'Oggi sta in una schermata anche con l’agenda piena: «Inizia/Chiudi la giornata» e «Domani» nelle righe dei titoli, l’agenda occupa al più 4 righe (da 5 voci, «Altri N nel calendario»).', ['agendaoggi', 'adesso']],
         ['2026-12-19', 'Aspetto ha 7 righe: tema, colore, testo, suoni e voce, animazioni, vista iniziale, barra. Tolti preset, carattere, densità, angoli, vetro e sfondo. Modalità esame: in Studio e AI.', ['aspetto', 'modoesame']],
-        ['2026-12-19', 'Studio ha tre viste: Ripassa (flashcard e schede da rifare), Piano e Progressi (esami e simulazioni, numeri, argomenti di ogni materia). Il syllabus è nella Preparazione del piano.', ['studiotre', 'progpiega', 'step']],
-        ['2026-12-19', 'Oggi ha tre parti: le tessere in alto, «Adesso» e l’Agenda di oggi con impegni e promemoria insieme. Tempo di studio è in Studio › Progressi.', ['oggipiega', 'agendaoggi', 'adesso']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {

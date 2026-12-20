@@ -174,6 +174,7 @@ const QuizPiano = (() => {
                 return;
             }
             svuota(corpo);
+            stato.textContent = '';
             const sel = selettore(ls.map(l => [l.id, l.nome]), scelto || primo(ls), () => nota());
             const num = (eti) => h('input', { type: 'number', min: '1', inputmode: 'numeric', 'aria-label': eti }), da = num('Dalla pagina'), a = num('Alla pagina');
             const testoNota = h('div.tenue.piccolo'), lib = () => ls.find(l => l.id === sel.value);
