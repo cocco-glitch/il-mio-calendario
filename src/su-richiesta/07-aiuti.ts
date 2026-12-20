@@ -150,6 +150,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-20', 'I cursori del volume in Aspetto › Suoni e voce (e quello della larghezza del libro nel quiz) hanno il colore dell’app, non più il blu del telefono.', ['aspetto']],
     ['2026-12-19', 'Gli avvisi non coprono più il pulsante principale (es. «Salva … e apri», «Avanti» nel quiz) e durano 3–6 s, 8 s con un pulsante.', ['avvisi']],
     ['2026-12-19', 'Crea piano con l’esame vicino: la settimana finale è il 30 % dei giorni che mancano (da 2 a 7), così restano giorni per gli argomenti nuovi. A 9 giorni: 3.', ['paigradini']],
     ['2026-12-19', '«Studia ora» senza niente da fare oggi dice perché (piano che inizia più avanti, filtro, tutto fatto, fuori calendario) e propone «Togli il filtro», «Anticipa» o un quiz sul libro.', ['restringi']],
@@ -161,7 +162,6 @@ const Aiuti = (() => {
     ['2026-12-19', 'Un solo aspetto in tutta l’app: tolta la scelta «Nuovo aspetto» da Quiz › Strumenti › Lettura. In Centro e Genera quiz le opzioni rare restano piegate in «Altre opzioni» e «Quantità».', ['quizstrumenti', 'altreopzioni']],
     ['2026-12-19', 'Studio › Progressi: ogni materia dice quanto ricordi oggi, quanto ricorderai all’esame senza ripassi e quanti elementi sono a rischio, con «Ripassa». Tolta «Sotto-step più deboli».', ['progpiega']],
     ['2026-12-19', 'Oggi sta in una schermata anche con l’agenda piena: «Inizia/Chiudi la giornata» e «Domani» nelle righe dei titoli, l’agenda occupa al più 4 righe (da 5 voci, «Altri N nel calendario»).', ['agendaoggi', 'adesso']],
-    ['2026-12-19', 'Aspetto ha 7 righe: tema, colore, testo, suoni e voce, animazioni, vista iniziale, barra. Tolti preset, carattere, densità, angoli, vetro e sfondo. Modalità esame: in Studio e AI.', ['aspetto', 'modoesame']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

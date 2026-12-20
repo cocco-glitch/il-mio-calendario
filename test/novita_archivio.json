@@ -1,4 +1,5 @@
 [
+["2026-12-19", "Aspetto ha 7 righe: tema, colore, testo, suoni e voce, animazioni, vista iniziale, barra. Tolti preset, carattere, densità, angoli, vetro e sfondo. Modalità esame: in Studio e AI.", ["aspetto", "modoesame"]],
 ["2026-12-19", "Studio ha tre viste: Ripassa (flashcard e schede da rifare), Piano e Progressi (esami e simulazioni, numeri, argomenti di ogni materia). Il syllabus è nella Preparazione del piano.", ["studiotre", "progpiega", "step"]],
 ["2026-12-19", "Oggi ha tre parti: le tessere in alto, «Adesso» e l’Agenda di oggi con impegni e promemoria insieme. Tempo di studio è in Studio › Progressi.", ["oggipiega", "agendaoggi", "adesso"]],
 ["2026-12-19", "Crea piano: se con le altre materie lo studio impegnativo supera la soglia, l’avviso «Piano creato» lo dice; «Vedi l’avviso» porta alle scelte.", ["carico"]],
