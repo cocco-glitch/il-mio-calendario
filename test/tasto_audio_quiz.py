@@ -3,6 +3,7 @@ spazio accanto al 🔊 acceso anche nel quiz e nelle flashcard, non in un angolo
 - A quiz con l'ascolto acceso: spazio largo 32–48 px nella riga degli strumenti del visore (il 🔊 del quiz sta a ~220 px, oltre i 120 px del
     contratto tts), entro 120 px dall'alto; testata su una riga, niente scorrimento a 360 px.
 - B quiz: la velocità scelta dal 🔊 tenuto premuto va subito alla voce di Claude (setRate), senza attendere la frase dopo.
+- A bis: ascolto spento → nessuno spazio vuoto di 40 px in testata; riacceso torna.
 - C quiz chiuso: spazio restituito (soundButton(null)).
 - D flashcard: spazio accanto al 🔊 nella barra del visore, entro 120 px dall'alto; spento il 🔊, restituito.
 - E PWA (dist/, senza window.claude): nessuno spazio in più accanto al 🔊.
@@ -57,6 +58,14 @@ with sync_playwright() as pw:
     pg.evaluate("() => Ascolta.metti(1.5)")
     pg.wait_for_function("() => __rate.length > 0", timeout=8000)
     ok(pg.evaluate("() => __rate") == [1.5], 'B quiz: velocità 1,5× passata subito alla voce di Claude (setRate %s)' % pg.evaluate("() => __rate"))
+    # A bis: spento l'ascolto, nessuno spazio vuoto nella testata del quiz
+    pg.evaluate("() => document.querySelectorAll('.visore[data-titolo*=\"Quiz creati\"]').forEach(v => v.remove())")
+    pg.locator('.qz-stat [data-az="ascolta"]').click()
+    pg.wait_for_function("() => document.querySelector('.qz-stat [data-az=ascolta]')?.getAttribute('aria-pressed') === 'false'", timeout=5000)
+    ok(pg.locator('.asc-host').count() == 0 and pg.evaluate("() => __slot[__slot.length - 1] === null"), 'A quiz: ascolto spento → niente spazio vuoto in testata, spazio restituito')
+    pg.locator('.qz-stat [data-az="ascolta"]').click()
+    pg.wait_for_function("() => !!document.querySelector('.asc-host') && __slot[__slot.length - 1] !== null", timeout=8000)
+    ok(pg.locator('.asc-host').count() == 1, 'A quiz: riacceso, lo spazio torna')
     # C
     pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('.qz-opz-b')", timeout=5000)
     pg.wait_for_function("() => __slot[__slot.length - 1] === null", timeout=8000)

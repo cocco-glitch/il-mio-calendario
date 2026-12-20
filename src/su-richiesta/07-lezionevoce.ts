@@ -40,8 +40,14 @@ const LezioneVoce = (() => {
       const f = tts && vivo ? (fermo ? tts.pause : tts.resume) : undefined;   // L2: la voce di Claude si ferma e riprende nella stessa frase
       if (f) void f.call(tts).catch(riavvia); else riavvia(); } }, 'Pausa');
     const scrivi = () => { pausa.setAttribute('aria-pressed', String(fermo)); pausa.textContent = fermo ? 'Riprendi' : 'Pausa'; };
-    const salta = (d: number) => { if (!righe.length) return; const j = salto = Math.max(0, Math.min(righe.length - 1, Math.max(cur, 0) + d));
-      righe.slice(j).forEach(r => fatto.delete(pre + r.id)); fermo = false; scrivi(); riavvia(); };   // da lì si rilegge: torna «da leggere»
+    /** Riparte dalla riga `j` (da lì si rilegge: torna «da leggere»). */
+    const vaiA = (j: number) => { if (!righe.length || j < 0) return; salto = Math.max(0, Math.min(righe.length - 1, j));
+      righe.slice(salto).forEach(r => fatto.delete(pre + r.id)); fermo = false; scrivi(); riavvia(); };
+    const salta = (d: number) => vaiA(Math.max(0, Math.max(cur, 0) + d));
+    const nP = () => righe.filter(r => r.id[0] === 'p').length;
+    /** Paragrafo che si sente (0…n−1): il titolo conta come il primo, «Ora le domande» come l'ultimo. */
+    const ilP = () => { const id = righe[cur]?.id || ''; return id[0] === 'p' ? +id.slice(1) : id === 'q' ? nP() - 1 : 0; };
+    const aP = (k: number) => vaiA(righe.findIndex(r => r.id === 'p' + Math.max(0, Math.min(nP() - 1, k))));
     const ind = h('button.chip.piccolo', { type: 'button', 'data-az': 'indietro', 'aria-label': 'Paragrafo prima', onclick: () => salta(-1) }, icona('sx', 18));
     const ava = h('button.chip.piccolo', { type: 'button', 'data-az': 'avanti', 'aria-label': 'Paragrafo dopo', onclick: () => salta(1) }, icona('dx', 18));
     // 18/12: la velocità è una sola (Ascolta.metti), anche dal 🔊 tenuto premuto e da Altro › Aspetto; L2: dal vivo con setRate
@@ -50,7 +56,18 @@ const LezioneVoce = (() => {
     document.addEventListener('imc:ritmo', suRitmo); v.segnale.addEventListener('abort', () => document.removeEventListener('imc:ritmo', suRitmo));
     // L1 (20/12): lo spazio del tasto audio dell'host (app Claude): lì e non nell'angolo in basso, sopra i tasti di figure e visori
     const slot = h('span.lz-voce-host', { 'aria-hidden': 'true' });
-    const traccia = h('div.lz-traccia', { 'aria-hidden': 'true' });   // L2: un tratto per paragrafo, pieno quando è stato detto
+    // L2: barra «come nei video»: un tratto per paragrafo, pieno quando è stato detto; tocca o trascina per tornare indietro o
+    // andare avanti (il tts non ha seek: si salta al paragrafo); frecce ←/→ da tastiera. Area di tocco alta 44 px.
+    let tira = -1;
+    const traccia = h('div.lz-traccia', { role: 'slider', tabindex: '0', 'aria-label': 'Paragrafo della lezione', 'aria-valuemin': '1',
+      onkeydown: (e: KeyboardEvent) => { const d = ({ ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 } as Record<string, number>)[e.key];
+        const k = d ? ilP() + d : e.key === 'Home' ? 0 : e.key === 'End' ? nP() - 1 : -1; if (k < 0 && !d) return; e.preventDefault(); aP(k); } });
+    const sotto = (x: number) => { const k = [...traccia.children].findIndex(e => x < e.getBoundingClientRect().right); return k < 0 ? nP() - 1 : k; };
+    const scegliP = (e: PointerEvent) => { tira = sotto(e.clientX); [...traccia.children].forEach((s, k) => s.classList.toggle('scelto', k === tira)); traccia.setAttribute('aria-valuenow', String(tira + 1)); };
+    traccia.addEventListener('pointerdown', e => { if (!nP()) return; traccia.setPointerCapture?.(e.pointerId); scegliP(e); });
+    traccia.addEventListener('pointermove', e => { if (tira >= 0) scegliP(e); });
+    traccia.addEventListener('pointerup', () => { if (tira < 0) return; const k = tira; tira = -1; aP(k); });
+    traccia.addEventListener('pointercancel', () => { tira = -1; disegna(); });
     const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, h('span.lz-voce-nome', null, 'Wind legge ad alta voce'), ind, pausa, ava, rit, slot, traccia);
     const metti = () => { if (!tasto.isConnected && !v.segnale.aborted) v.barra.append(tasto); };
 
@@ -60,6 +77,8 @@ const LezioneVoce = (() => {
       if (traccia.childElementCount !== ps.length) traccia.replaceChildren(...ps.map(() => h('span', null, h('i'))));
       ps.forEach((r, k) => { const s = traccia.children[k] as HTMLElement, ora = righe[cur]?.id === r.id;
         s.classList.toggle('ora', ora); (s.firstChild as HTMLElement).style.transform = 'scaleX(' + (fatto.has(pre + r.id) ? 1 : ora ? f : 0) + ')'; });
+      if (tira < 0) { traccia.querySelectorAll('.scelto').forEach(x => x.classList.remove('scelto')); const k = ilP() + 1;
+        traccia.setAttribute('aria-valuemax', String(ps.length)); traccia.setAttribute('aria-valuenow', String(k)); traccia.setAttribute('aria-valuetext', 'Paragrafo ' + k + ' di ' + ps.length); }
     }
     function evidenzia(el?: Element | null): void {
       corpo.querySelectorAll('.lz-testo p.ora').forEach(p => p.classList.remove('ora'));

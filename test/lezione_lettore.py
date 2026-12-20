@@ -11,6 +11,8 @@ Il tts finto avanza solo quando il test lo dice (__passo: finisce la riga che si
 - F salto: «Paragrafo prima» rilegge da p0, «Paragrafo dopo» da p1 (letture nuove con le righe da lì).
 - G a fine lettura nessuna voce sulle domande; «Avanti» porta al concetto 2, letto in una lettura nuova.
 - G bis: Δ e x² arrivano a speak() già in parole («delta», «x al quadrato», Locale.parlabile).
+- I barra «come nei video» (richiesta dell'utente): slider per paragrafo con area di tocco ≥ 44 px; tocco sul 3° tratto → p2;
+    freccia ← → paragrafo prima; trascinando il paragrafo scelto segue il dito, al rilascio riparte da lì.
 - H 360 px: barra della voce su una riga, al massimo 5 azioni (⭐ regola dei menu), nessuno scorrimento laterale.
 Servizi simulati: window.claude (sample della lezione, tts). Chromium 360×780 su dist-artefatto."""
 import json, os, subprocess
@@ -35,7 +37,7 @@ SAMPLE = """window.claude = { use: async c => c === 'tts' ? window.__tts : c !==
   const p = turni.map(t => typeof t.content === 'string' ? t.content : JSON.stringify(t.content)).join('\\n'); let t;
   if (p.includes('domande di verifica')) t = JSON.stringify(p.includes('«potenziale di membrana»') ? %s : %s);
   else if (p.includes('«potenziale di membrana»')) t = 'Il potenziale a riposo nasce dai gradienti degli ioni [p. 1].\\n\\nI canali del potassio lo rendono negativo [p. 2].';
-  else t = 'La pompa usa ATP per tenere Δ di x² costante [p. 3].';
+  else t = 'La pompa usa ATP per tenere Δ di x² costante [p. 3].\\n\\nLa pompa lavora senza sosta [p. 3].\\n\\nSenza ATP la pompa si ferma [p. 3].';
   return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };""" % (json.dumps(D1), json.dumps(D2))
 # tts finto: una lettura alla volta; __passo() finisce la riga che si sente (onLine della dopo, o fine lettura); __pos(ms) = onPosition
 TTS = """(() => { const S = window.__s = { letture: [], ev: [], slot: [], suono: false, disegna: true, sb: 0 }; let L = null; const h = { line: [], pos: [], sound: [] };
@@ -135,8 +137,28 @@ with sync_playwright() as pw:
     pg.locator('.lz-nav .btn', has_text='Avanti').click()
     aspetta(pg, "() => __s.letture.length === 4", 15000)
     r = pg.evaluate("() => __s.letture[3].r")
-    ok(r[0]['text'] == 'Concetto 2 di 2: pompa sodio potassio.' and [x.get('id') for x in r] == ['t', 'p0', 'q'], 'G «Avanti»: concetto 2 in una lettura nuova (%s)' % [x.get('id') for x in r])
+    ok(r[0]['text'] == 'Concetto 2 di 2: pompa sodio potassio.' and [x.get('id') for x in r] == ['t', 'p0', 'p1', 'p2', 'q'], 'G «Avanti»: concetto 2 in una lettura nuova (%s)' % [x.get('id') for x in r])
     ok('delta' in r[1]['text'] and 'x al quadrato' in r[1]['text'] and 'Δ' not in r[1]['text'] and '²' not in r[1]['text'], 'G simboli a parole prima di speak() (Locale.parlabile): %s' % r[1]['text'])
+
+    # I. barra «come nei video»: tocco sul 3° tratto → riparte da p2; frecce; slider accessibile, area di tocco ≥ 44 px
+    aspetta(pg, "() => document.querySelectorAll('.lz-traccia span').length === 3")
+    sl = pg.evaluate("() => { const t = document.querySelector('.lz-traccia'), r = t.getBoundingClientRect(); return { role: t.getAttribute('role'), max: t.getAttribute('aria-valuemax'), now: t.getAttribute('aria-valuenow'), h: r.height, hidden: t.getAttribute('aria-hidden') }; }")
+    ok(sl['role'] == 'slider' and sl['max'] == '3' and sl['now'] == '1' and sl['h'] >= 44 and not sl['hidden'], 'I traccia: slider 1 di 3, area di tocco %d px (≥ 44), non nascosta (%s)' % (sl['h'], sl))
+    n = pg.evaluate("() => __s.letture.length")
+    pg.locator('.lz-traccia span').nth(2).click()
+    pg.wait_for_function("n => __s.letture.length === n + 1", arg=n, timeout=8000)
+    ok(ids(pg, n) == ['p2', 'q'], 'I tocco sul 3° tratto: la lettura riparte da p2 (%s)' % ids(pg, n))
+    pg.wait_for_function("() => document.querySelector('.lz-traccia').getAttribute('aria-valuenow') === '3'", timeout=8000)
+    pg.locator('.lz-traccia').focus(); pg.keyboard.press('ArrowLeft')
+    pg.wait_for_function("n => __s.letture.length === n + 2", arg=n, timeout=8000)
+    ok(ids(pg, n + 1) == ['p1', 'p2', 'q'], 'I freccia ← dalla traccia: riparte dal paragrafo prima, p1 (%s)' % ids(pg, n + 1))
+    box = pg.locator('.lz-traccia').bounding_box()
+    pg.mouse.move(box['x'] + 4, box['y'] + box['height'] / 2); pg.mouse.down()
+    pg.mouse.move(box['x'] + box['width'] * 0.5, box['y'] + box['height'] / 2, steps=4)
+    ok(pg.evaluate("() => document.querySelector('.lz-traccia').getAttribute('aria-valuenow')") == '2', 'I trascinando a metà il paragrafo scelto segue il dito (2 di 3)')
+    pg.mouse.up()
+    pg.wait_for_function("n => __s.letture.length === n + 3", arg=n, timeout=8000)
+    ok(ids(pg, n + 2) == ['p1', 'p2', 'q'], 'I rilasciato a metà: riparte da p1 (%s)' % ids(pg, n + 2))
 
     # H. 360 px: una riga, ≤ 5 azioni, niente scorrimento
     riga = pg.evaluate("""() => { const b = document.querySelector('.lz-voce'), q = [...b.querySelectorAll(':scope > button, :scope > .lz-voce-host')].map(c => c.getBoundingClientRect()),

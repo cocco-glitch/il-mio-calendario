@@ -1862,7 +1862,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .lz-nav { display: flex; gap: 8px; margin-top: 16px; } .lz-nav .btn { flex: 1; }
 /* 16/12 R3 «Ascolta la lezione»: barra della voce in cima (pausa, velocità); a schermo solo il paragrafo che si sente, evidenziato
    (voce e testo identici insieme non aiutano); spento, torna il testo intero */
-.lz-voce { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 12px; padding: 8px 12px 14px; background: var(--sup2); border-radius: var(--r-m); }
+.lz-voce { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 12px; padding: 8px 12px; background: var(--sup2); border-radius: var(--r-m); }
 .lz-voce-nome { flex: 1 0 100%; font-size: var(--t-1); color: var(--tenue); }   /* L2: riferimento dell'utente; a 360 px accanto ai tasti restavano 17 px su 64: riga sua sopra Pausa */
 .lz-voce .lz-voce-host { margin-left: auto; }
 .lz-voce .lz-voce-host { flex: none; width: 44px; height: 44px; }   /* L1: qui l'app Claude disegna il suo tasto audio (tts.soundButton) */
@@ -1871,8 +1871,10 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .lz.ascolto .lz-testo p:not(.ora) { display: none; }
 .lz-testo p.ora { background: var(--evid); color: var(--su-evid); border-radius: var(--r-xs); box-shadow: 0 0 0 4px var(--evid); }
 /* L2 (20/12): barra a paragrafi sotto i tasti della voce; un tratto per paragrafo, pieno quando è stato detto (solo transform) */
-.lz-traccia { position: absolute; left: 12px; right: 12px; bottom: 5px; display: flex; gap: 3px; height: 3px; }
-.lz-traccia span { flex: 1; overflow: hidden; border-radius: var(--r-xs); background: var(--linea); }
+.lz-traccia { flex: 1 0 100%; display: flex; align-items: center; gap: 3px; height: 44px; touch-action: none; cursor: pointer; border-radius: var(--r-xs); }   /* L2: si tocca e si trascina per paragrafo; tratto sottile, area 44 px */
+.lz-traccia:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
+.lz-traccia span { flex: 1; height: 4px; overflow: hidden; border-radius: var(--r-xs); background: var(--linea); }
+.lz-traccia span.scelto { background: var(--accento-testo); }
 .lz-traccia i { display: block; height: 100%; background: var(--accento); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-2) linear; }
 @media (prefers-reduced-motion: reduce) { .lz-traccia i { transition: none; } }
 /* 15/12 L2: verifica sotto la spiegazione con le opzioni, la spunta e la scossa del quiz (.qz-opz, .qz-appena: una sola interfaccia) */

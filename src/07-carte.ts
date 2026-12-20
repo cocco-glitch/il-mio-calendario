@@ -311,8 +311,8 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
   let leggi = (): string[] => [];
   const sl = h('span.asc-host', { 'aria-hidden': 'true' });   // L2: lo spazio del tasto audio di Claude accanto al 🔊 (nell'artefatto)
   if (Ascolta.puo()) v.barra.append(Ascolta.tasto(h('button.chip.piccolo' + (Ascolta.on() ? '.on' : ''), { type: 'button', 'data-az': 'ascolta', 'aria-pressed': String(Ascolta.on()), 'aria-label': 'Ascolta', title: 'Leggi ad alta voce',
-    onclick: (e: Event) => { const b = e.currentTarget as HTMLElement, on = Ascolta.cambia(); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); if (on) Ascolta.posto(sl); Ascolta.dici(leggi); } }, '🔊')), ...claudeRuntime() ? [sl] : []);
-  if (Ascolta.on()) Ascolta.posto(sl);
+    onclick: (e: Event) => { const b = e.currentTarget as HTMLElement, on = Ascolta.cambia(); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); if (on && claudeRuntime()) { b.after(sl); Ascolta.posto(sl); } else sl.remove(); Ascolta.dici(leggi); } }, '🔊')));
+  if (Ascolta.on() && claudeRuntime()) { v.barra.append(sl); Ascolta.posto(sl); }
   const contatore = h('span.carte-contatore');
   const sceltaModo = h('div.segmenti.carte-modi', null, ([['auto', 'Auto'], ['gira', 'Gira'], ['scelta', 'Scelta'], ['scrivi', 'Scrivi']] as [ModoCarte | 'auto', string][]).map(([m, t]) =>
     h('button' + (m === modo ? '.attivo' : ''), { onclick: (e: Event) => { modo = m; const i2 = imp() as any; i2.modoCarte = m; Stato.salva(i2, true); sceltaModo.querySelectorAll('button').forEach(b => b.classList.toggle('attivo', b === e.target)); mostra(); } }, t)));
