@@ -153,7 +153,7 @@ const PianiAI = (() => {
       h('p', null, '⚠ Studio impegnativo oltre ' + durata(c.soglia) + ' in ' + n + (n === 1 ? ' giorno' : ' giorni') + ', sommando le materie: il più pesante ' + durata(mx[1]) + ' il ' + mx[0].slice(8, 10) + '/' + mx[0].slice(5, 7) + '.'),
       h('p.tenue.piccolo', null, 'È un riferimento, non un limite: per ricordare conta di più dormire 7–9 ore.'),
       h('div.chips', null, h('button.chip', { type: 'button', onclick: () => { localStorage.setItem('imc-carico-ok', firma); el.remove(); } }, 'Tieni così'),
-        h('button.chip', { type: 'button', onclick: () => adatta(A => A.modifica(p)) }, 'Ore e livello')));
+        h('button.chip', { type: 'button', onclick: () => adatta(A => A.modifica(p)) }, '↻ Ricalcola…')));
     return el;
   }
   /** 19/12 (allineamento a): la frase per l'avviso di «Piano creato» (dopo «Crea» si arriva su oggi e l'avviso del piano resta sopra lo schermo). */
@@ -193,8 +193,8 @@ const PianiAI = (() => {
         { testo: nas ? '▶ Riprendi il piano' : '⏸ Pausa del piano', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } },
         // B (17/12): il gradino con cui è nato il piano, cosa toglie e «Cambia gradino» (piano-crea.js)
         p.gradino ? { testo: '🪜 Gradino ' + p.gradino.g + ': cosa è tolto', azione: () => adatta(A => void caricaChunk('piano-crea.js', () => typeof PianoCrea !== 'undefined').then(() => PianoCrea.gradino(p, A))) } : null,
-        { testo: '⚙ Ore e livello', azione: () => adatta(A => A.modifica(p)) },
-        { testo: '↻ Ricalcola da oggi', azione: () => adatta(A => void A.ricalcola(p)) },
+        // voce 4c (ok utente): una voce sola per «Ore e livello» e «Ricalcola da oggi»; il foglio ha anche l'«Ordine» dei materiali
+        { testo: '↻ Ricalcola…', azione: () => adatta(A => A.modifica(p)) },
         { testo: '🗑 Elimina il piano', pericolo: true, azione: () => adatta(A => void A.elimina(p)) }];
   }
 
@@ -210,6 +210,35 @@ const PianiAI = (() => {
     return { el, limite: () => oltre() && c.checked ? alle.value : undefined, accendi: () => { c.checked = true; agg(); } };
   }
 
+  /** Voce 4c (20/12): la tendina «Ordine» dei materiali, unica per la creazione e il Ricalcola (voci in Pianificatore.LOGICHE).
+   *  Senza AI (modalità senza AI o `ai` spenta) le logiche AI restano in elenco, spente e con il perché; si torna alla scelta
+   *  di prima quando l'AI si riaccende. */
+  function sceltaOrdine(val: string, ai?: HTMLInputElement): HTMLSelectElement {
+    const s = selettore(Pianificatore.LOGICHE, val), agg = () => {
+      const no = Dominio.senzaAI() || !!ai && !ai.checked, era = s.options[0].disabled;
+      if (no && !era) val = s.value;
+      for (const o of Array.from(s.options)) if (o.value !== 'corso') { o.disabled = no; o.textContent = o.textContent!.replace(/\(.*\)/, no ? '(serve l’AI)' : '(AI)'); }
+      if (no) s.value = 'corso'; else if (era) s.value = val;
+    };
+    s.setAttribute('aria-label', 'Ordine dei materiali'); if (ai) ai.addEventListener('change', agg); agg();
+    return s;
+  }
+
+  /** Voce 4c: «Ordine» nel Ricalcola di un piano (foglio di AdattaPiano), predefinita la logica salvata o «Per argomento». Un piano senza
+   *  etichette le prende una volta sola dall'annotazione dell'indice sulle unità salvate (stima dei token sotto la tendina); `prima`
+   *  la fa partire se serve. Se l'AI non risponde il piano segue l'ordine del corso, e lo dice. Le etichette salvate costano 0 token. */
+  function ordine(p: PkPianoAI): { el: HTMLElement; s: HTMLSelectElement; prima: () => Promise<unknown> } {
+    const tutte = p.unita.concat(p.unitaFuori || []), arg = () => tutte.some(u => u.arg), s = sceltaOrdine(p.vincoliAI.logica || 'argomento'), nota = h('div.tenue.piccolo');
+    const mappa = () => caricaChunk('piano-mappa.js', () => typeof MappaPiano !== 'undefined'), ia = () => s.value !== 'corso' && !arg() && dipendenze({ usaAI: true }).ia;
+    const scrivi = () => { nota.textContent = s.value === 'corso' ? '' : !ia() ? 'Argomenti già etichettati: 0 token.' : typeof MappaPiano !== 'undefined' ? 'L’AI etichetta prima gli argomenti, una volta sola: circa ' + MappaPiano.stima(tutte).toLocaleString('it') + ' token.' : ''; };
+    s.addEventListener('change', scrivi); void mappa().then(scrivi, () => undefined);
+    if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) setTimeout(() => conAiuti(() => Aiuti.uno('ricalcola'), true), 600);   // tutorial al primo uso
+    return { el: h('div.pai-ordine', null, riga('Ordine', s), nota), s, prima: async () => { const f = ia(); if (!f) return;
+      avviso('L’AI etichetta gli argomenti…'); let e = 'risposta vuota';
+      try { await mappa(); e = (await MappaPiano.annotaIndice(tutte, p.vincoliAI, null, f)).errore || e; } catch (x) { e = String(x); }
+      if (!arg()) avviso('Etichette non riuscite (' + e.slice(0, 80) + '): resta l’ordine del corso.', 8000); } };
+  }
+
   /** 157 allineamento 3: la finestra «Programma d’esame» (dal piano e dall’avviso di Crea piano) con il rapporto voce per voce:
    *  verificata (pagina e frase citata), da controllare (trovata dall’app, non da Claude), non trovata. Prima stava in AdattaPiano. */
   function programma(p: PkPianoAI): void {
@@ -221,5 +250,5 @@ const PianiAI = (() => {
       + (!v.length && g.nonTrovati.length ? '\nArgomenti senza voce nell’indice (da studiare a parte): ' + g.nonTrovati.join(' · ') : ''));
   }
 
-  return { apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, titolo, titoloPerData, migraTitoli };
+  return { apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, sceltaOrdine, ordine, titolo, titoloPerData, migraTitoli };
 })();

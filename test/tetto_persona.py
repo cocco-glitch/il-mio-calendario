@@ -97,7 +97,7 @@ with sync_playwright() as p:
             larga = pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth")
             ok(larga, '7 360 px senza scorrimento laterale')
             # 5) «Ore e livello» apre il foglio delle ore
-            riga.locator('button', has_text='Ore e livello').click()
+            riga.locator('button', has_text='Ricalcola').click()   # voce 4c: il chip «Ore e livello» è «↻ Ricalcola…»
             pg.wait_for_selector('.foglio-sfondo[open]', timeout=10000)
             ok(pg.locator('.foglio-sfondo[open]').count() >= 1, '5 «Ore e livello» apre il foglio del piano')
             pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('.foglio-sfondo[open]')", timeout=5000)

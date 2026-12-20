@@ -825,7 +825,7 @@ t('Voce 4a: righe compatte — riga tagliata al tetto scartata, FINE, elenchi, s
   eq(M.leggiRighe('- U1 | 3 | 0 | 0 | sinapsi\n* U2|2|1|0|recettori', 400).map(x => x.uid), ['U1', 'U2'], 'elenchi puntati tollerati');
   eq(M.leggiRighe('{"unita":[{"uid":"U1","densita":2}]}', 400)[0].uid, 'U1', 'un modello che risponde in JSON resta valido');
   const p = M.promptAnnota(['U1 | 1-5 | Atomo'], VM(), null)[0].content;
-  vero(/UID\|densità\|applicazioni\|priorità\|concetto/.test(p) && /FINE/.test(p) && !/"unita"/.test(p), 'il prompt chiede righe, non JSON');
+  vero(/UID\|densità\|applicazioni\|priorità\|A1\|prerequisiti\|concetto/.test(p) && /A1=/.test(p) && /FINE/.test(p) && !/"unita"/.test(p), 'il prompt chiede righe (voce 4b: legenda, argomento e prerequisiti), non JSON');
 });
 t('G4 senza indice: unità create dall\'AI con prerequisiti quasi assenti → catena nell\'ordine dato; rampa di densità neutralizzata', () => {
   const u = M.qualita(M.normalizzaUnita([1, 2, 3, 4, 5].map(k => ({ uid: 'A' + k, titolo: 'Argomento ' + k, densita: k, prereq: k === 3 ? ['A1'] : [], concettiChiave: ['3 concetti', 'entalpia'] })), 'f | F.pdf | 1-40 | F.pdf'));
@@ -881,13 +881,13 @@ t('Indice in fondo al PDF e scarto pagina stampata → pagina del PDF', () => {
   const testo = (n, p) => 'Capitolo qualcosa testo della pagina ' + n + '\n' + p;   // numero stampato in fondo
   const f = { fileId: 'f', nome: 'Libro.pdf', numPagine: 300, pagine: Array.from({ length: 15 }, () => 'Premessa e frontespizio'),
     coda: ['1 Atomi 1\n1.1 Nucleo 1\n1.2 Elettroni 9\n2 Legami 20\n2.1 Ionico 20\n2.2 Covalente 31', ...Array.from({ length: 9 }, (_, i) => testo(292 + i, 280 + i))], codaDa: 291 };
-  eq(M.scartoPagine(f.coda.slice(1).map((t, i) => ({ n: 292 + i, testo: t }))), 12, 'scarto 12 (copertina e indice romano)');
+  eq(P.scartoPagine(f.coda.slice(1).map((t, i) => ({ n: 292 + i, testo: t }))), 12, 'scarto 12 (copertina e indice romano)');
   eq(M.strutturaDaFonti([f]).split('\n').map(x => x.split(' | ')[2]), ['13-20', '21-31', '32-42', '43-53'], 'intervalli nel PDF');
   const l0 = M.letture()[0];
   eq([l0.esito, l0.pagine, l0.scarto, l0.fine], ['fine', [291], 12, undefined], 'indice in fondo, ma dopo prosegue il testo numerato: non chiude il contenuto');
-  eq(M.scartoPagine([{ n: 1, testo: 'testo senza numeri' }, { n: 2, testo: '3.1 sezione 5' }]), undefined, 'non stimabile → numeri stampati');
+  eq(P.scartoPagine([{ n: 1, testo: 'testo senza numeri' }, { n: 2, testo: '3.1 sezione 5' }]), undefined, 'non stimabile → numeri stampati');
   const estratto = Array.from({ length: 6 }, (_, i) => ({ n: i + 1, testo: (203 + i) + ' Capitolo 8 Equilibrio' }));
-  eq(M.scartoPagine(estratto), -202, 'estratto di un capitolo: pagina 1 del PDF = pagina 203 stampata');
+  eq(P.scartoPagine(estratto), -202, 'estratto di un capitolo: pagina 1 del PDF = pagina 203 stampata');
 });
 // B3: il testo dell'avviso sta nel chunk piano-adatta.js (UI): la funzione pura si estrae dal sorgente e si compila qui
 const { createRequire: crB3 } = await import('node:module');

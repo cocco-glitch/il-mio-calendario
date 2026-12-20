@@ -1,5 +1,5 @@
 // 07-adattapiano.ts — 03/12: il piano intelligente si adatta (chunk piano-adatta.js, caricato al primo uso).
-// 1) «⚙ Ore e livello»: ore al giorno, fasce, giorni, intensità e data si cambiano anche dopo la creazione.
+// 1) «↻ Ricalcola…» (era «⚙ Ore e livello»): ordine dei materiali (voce 4c), ore al giorno, fasce, giorni, intensità e data si cambiano anche dopo la creazione.
 // 2) Timer → piano: a fine sessione su una voce del piano i minuti reali (correggibili) danno il ritmo personale
 //    e la parte non finita; «Ricalcola» ripianifica da oggi solo il lavoro che manca, con le durate al tuo ritmo.
 // Tutto a 0 token: nessuna chiamata AI.
@@ -113,7 +113,7 @@ const AdattaPiano = (() => {
     return liv;
   }
 
-  /** «⚙ Ore e livello» su un piano già creato. */
+  /** «↻ Ricalcola…» su un piano già creato (era «⚙ Ore e livello»; voce 4c: con l'«Ordine» dei materiali in cima, intensità e profilo in Avanzate). */
   function modifica(p: PkPianoAI): void {
     const v0 = p.vincoliAI, f0 = v0.finestreSettimanali[0] || { giornoSettimana: 1, oraInizio: '15:00', oraFine: '19:00' };
     const ore = h('input', { type: 'number', min: '0.5', max: v0.personalizzata ? '14' : '10', step: '0.5', value: String(v0.maxOreGiorno), inputMode: 'decimal', 'aria-label': 'Ore massime al giorno' }) as HTMLInputElement;
@@ -136,11 +136,12 @@ const AdattaPiano = (() => {
     const disegnaProf = () => { svuota(rigaProf); rigaProf.append(h('span.prof-riga-testo', null, h('b', null, 'Profilo: '), Pianificatore.descriviProfilo(Pianificatore.normalizzaProfilo(prof()))),
       h('button.btn-testo', { type: 'button', onclick: () => void PianiAI.chiediProfilo().then(disegnaProf) }, 'Modifica')); };
     disegnaProf(); allinea();
-    const sh = foglio({ titolo: '⚙ Ore e livello', etichettaSalva: 'Ricalcola',
+    const ord = PianiAI.ordine(p);   // voce 4c
+    const sh = foglio({ titolo: '↻ Ricalcola', etichettaSalva: 'Ricalcola',
       corpo: h('div.modulo', null,
-        h('div.gruppo', null, riga('Ore max/giorno', ore), riga('Intensità', liv), nota, rigaProf),
+        h('div.gruppo', null, ord.el, riga('Ore max/giorno', ore), nota),
         h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[+c.value])))), riga('Dalle', da), riga('Alle', a), sera.el, riga('Data obiettivo', data)),
-        h('div.tenue.piccolo', null, 'Si ripianifica da oggi solo ciò che manca; le voci già fatte restano dove sono.')),
+        h('details.pai-indice', null, h('summary', null, 'Avanzate · intensità e profilo'), riga('Intensità', liv), rigaProf)),
       salva: () => {
         if (inCorso) return false;
         const g = giorni.filter(c => c.checked); if (!g.length || !data.value) { avviso('Scegli almeno un giorno e la data.'); return false; }
@@ -150,9 +151,10 @@ const AdattaPiano = (() => {
         // B2 (20/12): data spostata → settimana finale dalla data nuova; data uguale → quella salvata (anche la finale d'emergenza)
         const giorniFinale = data.value === v0.dataTarget ? v0.giorniFinale : Pianificatore.giorniFinaleDi(ymd(new Date()), data.value);
         const v: VincoliPianoAI = { ...v0, maxOreGiorno: Math.min(oreN, cap), livelloIntensita: gr.livello, personalizzata: ps || undefined, dataTarget: data.value, giorniFinale,
-          finestreSettimanali: g.map(c => ({ giornoSettimana: +c.value, oraInizio: da.value || '15:00', oraFine: a.value || '19:00' })), limiteSera: sera.limite() };
+          finestreSettimanali: g.map(c => ({ giornoSettimana: +c.value, oraInizio: da.value || '15:00', oraFine: a.value || '19:00' })), limiteSera: sera.limite(), logica: ord.s.value as VincoliPianoAI['logica'] };
         inCorso = true;
-        void ricalcola(p, v).then(ok => { if (ok) sh.chiudi(); }).finally(() => { inCorso = false; });
+        void ord.prima()
+          .then(() => ricalcola(p, v)).then(ok => { if (ok) sh.chiudi(); }).finally(() => { inCorso = false; });
         return false;
       } });
   }
