@@ -73,10 +73,11 @@ with sync_playwright() as pw:
         pg.wait_for_function("() => __slot.length > 1 && __slot[__slot.length - 1] === null", timeout=8000)
         ok(pg.evaluate("() => __slot[__slot.length - 1] === null && !document.querySelector('.lz-voce')"), '%d px A spento l\'ascolto lo spazio torna all\'host (soundButton(null))' % W)
         # D (2b, iPad 20/12): col suono acceso, chiusa la lezione (✕, Esc, Indietro) il tasto dell'host sparisce, non resta in un angolo
+        pg.locator('dialog.visore[open] .visore-testa > button', has_text='Chiudi').last.click(); pg.wait_for_selector('dialog.visore[open]', state='detached', timeout=8000)
         for uscita in (('Chiudi', 'Esc', 'Indietro') if W == 360 else ()):
-            pg.evaluate("() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(() => Lezione.apri('lzf-anat', [1, 2, 3], { titolo: 'Plesso', concetti: ['fasci e figura', 'nervo mediano'] }))")
-            pg.wait_for_selector('.lz-fig img', timeout=15000)
-            if not pg.locator('.lz-voce').count(): pg.locator('[data-az="ascolta"]').click(); pg.wait_for_selector('.lz-voce')
+            # l'ascolto è una preferenza salvata (Ascolta.on, imc-ascolta): acceso, la lezione parte già con la barra della voce
+            pg.evaluate("() => { localStorage.setItem('imc-ascolta', '1'); return caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(() => Lezione.apri('lzf-anat', [1, 2, 3], { titolo: 'Plesso', concetti: ['fasci e figura', 'nervo mediano'] })); }")
+            pg.wait_for_selector('.lz-fig img', timeout=15000); pg.wait_for_selector('.lz-voce', timeout=8000)
             pg.wait_for_function("() => __host.vis", timeout=8000)
             pg.evaluate("() => { __host.suono = true; __host.f.forEach(f => f({ drawn: true, on: true })); }")
             if uscita == 'Chiudi': pg.locator('dialog.visore[open] .visore-testa > button', has_text='Chiudi').last.click()
