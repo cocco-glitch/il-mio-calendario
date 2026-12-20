@@ -159,11 +159,10 @@ const PianoCrea = (() => {
     const profondita = selettore([['', 'Tutte le voci (più fini)'], ['1', 'Solo capitoli'], ['2', 'Capitoli e paragrafi'], ['3', 'Fino ai sottoparagrafi']], '');
     profondita.setAttribute('aria-label', 'Profondità dell’indice');
     // voce 4b: logica dei materiali; senza AI (o se l'AI non risponde) il piano segue l'ordine del corso
-    const logica = selettore(Pianificatore.LOGICHE, 'argomento');
     const senza = Dominio.senzaAI();
     const sommAI = h('summary'), scriviAI = () => { sommAI.textContent = 'Indice e AI · ' + (usaAI.checked ? 'mappa con l’AI' : 'senza AI'); };
     const usaAI = h('input', { type: 'checkbox', checked: !senza, disabled: senza, onchange: () => scriviAI() }) as HTMLInputElement;
-    scriviAI();
+    scriviAI(); const logica = PianiAI.sceltaOrdine('argomento', usaAI);   // 4c: senza AI solo «Ordine del corso»
     const intensita = selettore(Pianificatore.MATRICE_LIVELLI.map(c => [String(c.livello), c.livello + ' · ' + c.nome + ' (' + c.oreRealiMin + '–' + c.oreRealiMax + ' h)'] as [string, string]).concat([A.PERS_VOCE]), '2', function () {
       oreMax.max = this.value === '4' ? '14' : '10'; oreMax.value = String(A.configPer(+this.value, parseFloat(oreMax.value)).oreRealiMax); avvisiBio();
     });
@@ -325,7 +324,7 @@ const PianoCrea = (() => {
       for (const s of x.blocchi) aggiungi().ripristina(s);
       data.value = x.data || data.value; quando(); oreMax.value = x.ore || oreMax.value; x.giorni.forEach((v, i) => { if (giorni[i]) giorni[i].checked = v; });
       const a = x.av || {}; intensita.value = a.int || intensita.value; partenza.value = a.par || partenza.value; obiettivo.value = a.ob || obiettivo.value;
-      oraDa.value = a.da || oraDa.value; oraA.value = a.a || oraA.value; if (a.sera) sera.accendi(); profondita.value = a.prof || ''; logica.value = a.lg || 'argomento'; if (!usaAI.disabled) usaAI.checked = !!a.ai; scriviAI();
+      oraDa.value = a.da || oraDa.value; oraA.value = a.a || oraA.value; if (a.sera) sera.accendi(); profondita.value = a.prof || ''; if (!usaAI.disabled) usaAI.checked = !!a.ai; usaAI.dispatchEvent(new Event('change')); logica.value = a.lg || logica.value;
       giorniFinale = a.gf == null ? null : a.gf; avvisiBio(); barraBozza?.remove();
       corpo.dispatchEvent(new Event('input', { bubbles: true }));   // ripresa = modifica: Annulla chiede prima di buttarla
       avviso('Bozza ripresa.');

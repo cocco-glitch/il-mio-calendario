@@ -51,8 +51,9 @@ with sync_playwright() as p:
     ok(menu.count() == 1, 'menu «⋯ Altre azioni del piano»')
     menu.click(); pg.wait_for_selector('.tendina-menu')
     voci = pg.locator('.tendina-menu button').all_inner_texts()
-    ok(any('Pausa' in v for v in voci) and any('Ore e livello' in v for v in voci) and any('Ricalcola' in v for v in voci) and any('Elimina' in v for v in voci),
-       'nel menu: pausa, ore e livello, ricalcolo, eliminazione (%s)' % voci)
+    # voce 4c (20/12, ok utente): «Ore e livello» e «Ricalcola da oggi» sono una voce sola, «↻ Ricalcola…»
+    ok(any('Pausa' in v for v in voci) and sum('Ricalcola' in v for v in voci) == 1 and not any('Ore e livello' in v for v in voci) and any('Elimina' in v for v in voci),
+       'nel menu: pausa, una sola voce di ricalcolo (con ore e ordine), eliminazione (%s)' % voci)
     pg.locator('.tendina-menu button', has_text='Pausa').click(); pg.wait_for_timeout(300)
     ok(pg.evaluate("(id) => Studio.nascosto(id)", r['id']), 'la voce «Pausa del piano» funziona dal menu')
     ok(pg.get_by_role('button', name='Nascondi').count() == 0 and pg.get_by_role('button', name='Mostra di nuovo').count() == 0,

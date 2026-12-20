@@ -117,14 +117,41 @@ await t('Ricalcolo: unità ed etichette salvate, nessuna nuova chiamata AI, stes
   const r2 = await P.creaPiano(r.vincoliAI, { oggi: OGGI, unita: r.unita, pid: r.id, ia: async () => { chiamate++; return ''; } });
   eq(chiamate, 0, 'nessuna chiamata'); eq(firma(r2.piano), firma(r), 'stesso piano'); eq(r2.piano.vincoliAI.logica, 'argomento');
 });
+// ---------- voce 4c (20/12, ok utente): Ricalcola con l'«Ordine» su un piano già esistente ----------
+for (const lingua of ['IT', 'EN']) {
+  await t(lingua + ': piano vecchio senza etichette → etichette una volta (solo argomento e prerequisiti), «Per argomento» migliora, «corso» identico', async () => {
+    const vecchio = (await P.creaPiano(V({}), { oggi: OGGI, testoIndice: indice(LIBRI[lingua]), pid: 'ai-old-' + lingua })).piano;
+    vero(!vecchio.vincoliAI.logica && vecchio.unita.every(u => !u.arg), 'piano vecchio: nessuna logica, nessuna etichetta');
+    const prima = JSON.stringify(vecchio.unita.map(u => [u.uid, u.densita, u.minutiBase, u.concettiChiave, u.prereq]));
+    const uso = [], stima = M.stima(vecchio.unita), r = await M.annotaIndice(vecchio.unita, vecchio.vincoliAI, null, finta(uso));
+    eq(uso.length, 1, 'una chiamata per 24 unità'); eq(r.tokenStimati, stima, 'la stima mostrata sotto la tendina = token dell\'annotazione');
+    vero(vecchio.unita.every(u => LIBRI[lingua].arg.includes(u.arg)), 'etichette scritte sulle unità salvate');
+    eq(JSON.stringify(vecchio.unita.map(u => [u.uid, u.densita, u.minutiBase, u.concettiChiave, u.prereq])), prima, 'densità, minuti, concetti e prerequisiti dell\'indice invariati');
+    const ric = async (logica, ia) => (await P.creaPiano({ ...vecchio.vincoliAI, logica }, { oggi: OGGI, unita: vecchio.unita, pid: vecchio.id, ia })).piano;
+    eq(firma(await ric('corso')), firma(vecchio), '«Ordine del corso» = voci identiche al piano vecchio');
+    let chiamate = 0; const a = await ric('argomento', async () => { chiamate++; return ''; }), c = await ric('corso');
+    eq(chiamate, 0, '2° ricalcolo: etichette riusate, 0 chiamate'); eq(a.vincoliAI.logica, 'argomento', 'la scelta diventa la logica salvata');
+    console.log('    ' + lingua + ': piano vecchio ricalcolato, argomenti distinti per giorno (mediana): argomento ' + distinti(a) + ' · corso ' + distinti(c));
+    vero(distinti(a) < distinti(c), 'argomento ' + distinti(a) + ' < corso ' + distinti(c));
+  });
+}
+await t('Stima dei token dell\'annotazione: ~7k a 150 unità, ~13-15k a 300, tetto a 3 blocchi', async () => {
+  const u = n => Array.from({ length: n }, (_, i) => ({ uid: 'U' + (i + 1), titolo: 'Sezione ' + (i + 1) + ' del capitolo ' + (1 + (i >> 3)), pagine: [i * 3 + 1, i * 3 + 3] }));
+  const s150 = M.stima(u(150)), s300 = M.stima(u(300)), s600 = M.stima(u(600));
+  console.log('    stima: 150 unità ' + s150 + ' · 300 unità ' + s300 + ' · 600 unità ' + s600);
+  vero(s150 > 6000 && s150 < 8500, '150: ' + s150); vero(s300 > 12000 && s300 < 16000, '300: ' + s300); eq(s600, s300, 'oltre 300 unità non si annota (3 blocchi)');
+});
 await t('Righe con colonne mancanti o legenda assente: concetti salvi, argomento solo se valido', async () => {
   const x = M.leggiRighe('A1=Termodinamica\nU1|3|0|0|A1|-|entalpia; entropia\nU2|2|1|0|A9|U1 U7|lavoro\nU3|4|0|0|calore specifico\nFINE', 400);
   eq(x.map(r => [r.uid, r.arg || '', (r.dip || []).join(' '), r.concettiChiave.length]), [['U1', 'Termodinamica', '', 2], ['U2', '', 'U1 U7', 1], ['U3', '', '', 1]], 'A9 senza legenda: nessun argomento');
 });
-await t('Wizard: menu «Ordine» con 4 voci, predefinita «Per argomento», salvata nella bozza e nei vincoli', async () => {
-  const s = leggi('su-richiesta/07-pianocrea.ts');
+await t('Tendina «Ordine» unica: wizard e Ricalcola usano PianiAI.sceltaOrdine (LOGICHE); salvata nella bozza e nei vincoli', async () => {
+  const s = leggi('su-richiesta/07-pianocrea.ts'), a = leggi('su-richiesta/07-adattapiano.ts'), pa = leggi('07-pianiai.ts');
   eq(P.LOGICHE.map(x => x[0]), ['argomento', 'corso', 'prereq', 'misto'], 'le 4 logiche, una sola definizione');
-  vero(/selettore\(Pianificatore\.LOGICHE, 'argomento'\)/.test(s), 'menu del wizard dalle LOGICHE, predefinita «Per argomento»');
+  vero(/PianiAI\.sceltaOrdine\('argomento', usaAI\)/.test(s), 'wizard: predefinita «Per argomento», spenta con «Mappa con l\'AI» spenta');
+  vero(/selettore\(Pianificatore\.LOGICHE/.test(pa) && (pa.match(/selettore\(Pianificatore\.LOGICHE/g) || []).length === 1 && !/LOGICHE/.test(s + a), 'un solo selettore delle logiche');
+  vero(/sceltaOrdine\(p\.vincoliAI\.logica \|\| 'argomento'\)/.test(pa), 'Ricalcola: predefinita la logica salvata, «Per argomento» per i piani vecchi');
+  vero(/PianiAI\.ordine\(p\)/.test(a) && /logica: ord\.s\.value/.test(a) && /ord\.prima\(\)/.test(a), 'Ricalcola: tendina nel foglio, logica nei vincoli, etichette prima del ricalcolo');
   vero(/logica: logica\.value/.test(s), 'logica nei vincoli'); vero(/lg: logica\.value/.test(s) && /logica\.value = a\.lg/.test(s), 'bozza');
 });
 

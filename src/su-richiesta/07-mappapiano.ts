@@ -230,15 +230,17 @@ const MappaPiano = (() => {
   type Esito = { unita: UnitaAI[]; fonte: 'ai' | 'toc'; chiamate: number; tokenStimati: number; errore?: string };
   const msgErr = (e: any) => String(e && e.message || e).slice(0, 120);
   /** Indice come mappa: blocchi di righe ≤ MAX_BLOCCO caratteri, una chiamata per blocco, stop al primo errore. */
+  const blocchiDi = (toc: UnitaAI[]) => aBlocchi(toc.map(u => u.uid + ' | ' + (u.pagine ? u.pagine.join('-') : '—') + ' | ' + u.titolo)).slice(0, MAX_PASSATE);
+  const costo = (b: string[]) => Math.round((700 + b.join('\n').length) / 3.5) + uscitaBlocco(b.length);
   async function annotaIndice(toc: UnitaAI[], v: VincoliPianoAI, seg: SegnaliIper | null, ia: NonNullable<DipPianificatore['ia']>): Promise<Esito> {
-    const blocchi = aBlocchi(toc.map(u => u.uid + ' | ' + (u.pagine ? u.pagine.join('-') : '—') + ' | ' + u.titolo));
+    const blocchi = blocchiDi(toc);
     const perUid = new Map(toc.map(u => [u.uid, u]));
     const note = new Map<string, any>(); let chiamate = 0, token = 0, errore: string | undefined;
-    for (const b of blocchi.slice(0, MAX_PASSATE)) {
+    for (const b of blocchi) {
       chiamate++;
       try {
         const maxOut = uscitaBlocco(b.length), lista = leggiRighe(await ia(promptAnnota(b, v, seg), { maxOut, archetipo: v.archetipo }), maxOut);
-        token += Math.round((700 + b.join('\n').length) / 3.5) + maxOut;
+        token += costo(b);
         for (const x of lista) {
           if (!x || typeof x !== 'object') continue;
           const u = perUid.get(String(x.uid));   // voce 4b: solo per UID (righe e JSON lo riportano; il titolo non torna più)
@@ -248,6 +250,9 @@ const MappaPiano = (() => {
     }
     const annotate = toc.filter(u => note.has(u.uid));
     const dens = annotate.map(u => Math.round(+note.get(u.uid).densita)), densOk = !rampa(dens.filter(d => d >= 1 && d <= 5));
+    // voce 4b: argomento e prerequisiti; voce 4c: scritti anche sulle unità date, così il Ricalcola di un piano senza etichette
+    // le salva senza cambiare densità, minuti e concetti («Ordine del corso» dà le stesse voci)
+    for (const u of toc) { const x = note.get(u.uid); if (x) { if (x.arg) u.arg = x.arg; if (x.dip) u.dip = x.dip.filter((d: string) => d !== u.uid && perUid.has(d)).slice(0, 3); } }
     const out = toc.map(u => ({ ...u, concettiChiave: [] as string[] }));
     let valide = 0;
     for (const u of out) {
@@ -255,7 +260,6 @@ const MappaPiano = (() => {
       const d = Math.round(+x.densita), c = concetti(x.concettiChiave), dv = densOk && d >= 1 && d <= 5;
       if (dv) { u.densita = d; u.minutiBase = clamp(Math.round(u.minutiBase * (1 + (d - 3) * 0.15)), 20, 300); }
       u.concettiChiave = c; if (x.priorita === true) u.priorita = true;
-      if (x.arg) u.arg = x.arg; if (x.dip) u.dip = x.dip.filter((d: string) => d !== u.uid && perUid.has(d)).slice(0, 3);   // voce 4b
       const app = applicazioniAI(x.applicazioni); if (app > (u.applicazioni || 0)) u.applicazioni = app;
       if (dv || c.length) valide++;
     }
@@ -276,5 +280,5 @@ const MappaPiano = (() => {
   }
 
   return { apparato, letture: (): Lettura[] => letture, inizioApparato, MAX_BLOCCO, MAX_PASSATE, sembraIndice, intervalli, strutturaDaFonti, estraiStrutturaFonti, recuperaArrayParziale, leggiRisposta,
-    normalizzaUnita, qualita, promptMappa, promptAnnota, leggiRighe, mappaCurriculumAI };
+    normalizzaUnita, qualita, promptMappa, promptAnnota, leggiRighe, mappaCurriculumAI, annotaIndice, stima: (toc: UnitaAI[]) => blocchiDi(toc).reduce((n, b) => n + costo(b), 0) };
 })();
