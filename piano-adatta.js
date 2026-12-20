@@ -58,7 +58,7 @@ const AdattaPiano = (() => {
                     s.fatti[v.uid + '~' + (/R\d+$/.exec(v.k) || [''])[0]] = { data: g.data, quota: 1 };
         const v = PianiAI.gruppoVivo(vb.livelloIntensita ? { ...vb, profiloBio: PianiAI.profiloSalvato() || vb.profiloBio, livelloIntensita: v0 ? vb.livelloIntensita : Pianificatore.livelloEffettivo(p, oggi) } : vb, p.id);
         const tutte = (p.unita || []).concat(p.unitaFuori || []), unita = tutte.map(u => ({ ...u, minutiBase: Math.round(u.minutiBase * s.ritmo) }));
-        const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita, pid: p.id, titolo: p.titolo }), fatti: s.fatti, rev, ...(dlo ? { oggi, adesso: undefined } : {}) });
+        const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita, pid: p.id, titolo: PianiAI.titoloPerData(p.titolo, p.vincoliAI?.dataTarget || '', vb?.dataTarget || '') }), fatti: s.fatti, rev, ...(dlo ? { oggi, adesso: undefined } : {}) });
         if (dl && !dl.vivo())
             return false;
         const gm = oggi.slice(8, 10) + '/' + oggi.slice(5, 7);

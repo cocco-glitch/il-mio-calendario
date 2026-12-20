@@ -154,6 +154,10 @@ const QuizPiano = (() => {
                 stato.textContent = 'Nessun libro con l’indice letto: aprilo nella Biblioteca, oppure scegli tu le pagine.';
                 return;
             }
+            if (typeof IndiceArgomenti === 'undefined') {
+                void prova(() => caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined').then(() => indice(argomento)));
+                return;
+            }
             svuota(corpo);
             const lista = h('div.gruppo.qp-indice'), nota = h('div.tenue.piccolo', { role: 'status' });
             const sel = selettore(ls.map(l => [l.id, l.nome]), primo(ls), () => { nota.textContent = ''; disegna(); });
@@ -173,7 +177,7 @@ const QuizPiano = (() => {
                 if (indiceVecchio(l))
                     lista.append(h('div.tenue.piccolo', { role: 'status', style: { padding: '10px 14px' } }, AVVISO_VERSIONE));
                 lista.append(...l.indice.map((x, i) => ({ x, i })).filter(({ x }) => !q || nq(x.capitolo).includes(q)).slice(0, 30)
-                    .map(({ x, i }) => voce(x.capitolo, 'p. ' + x.pagina, () => prova(async () => {
+                    .map(({ x, i }) => voce(x.capitolo, pagineArgomento(l.indice, i, IndiceArgomenti.fine(l.indice, i), l), () => prova(async () => {
                     stato.textContent = '';
                     const f = await conMappa(l, i);
                     if (f)

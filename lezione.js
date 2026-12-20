@@ -384,9 +384,10 @@ const Lezione = (() => {
         };
         const ultimo = (d) => (d.esiti || []).slice(-1)[0];
         const consiglia = (sc) => {
-            const r = sc.domande.map(ultimo);
+            const r = sc.domande.filter(d => !d.nonConta).map(ultimo);
             consiglio.textContent = r.includes(1) ? 'Concetto verificato: puoi andare avanti.'
-                : r.length && r.every(x => x === 0) ? 'Nessuna giusta: rileggi la spiegazione o prova il livello Semplice, poi vai avanti quando vuoi.' : '';
+                : r.length && r.every(x => x === 0) ? 'Nessuna giusta: rileggi la spiegazione o prova il livello Semplice, poi vai avanti quando vuoi.'
+                    : !r.some(x => x != null) && sc.domande.some(d => ultimo(d) != null) ? 'Questa risposta non conta per la verifica: vai avanti quando vuoi.' : '';
         };
         const verdetto = (giusta, testoNo) => h('p.qz-verdetto.' + (giusta ? 'ok' : 'ko'), null, giusta ? 'Giusta' : testoNo);
         const prereq = (i) => {

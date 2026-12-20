@@ -22,9 +22,6 @@ const Lettore = (() => {
     catch (_) { } };
     const ultima = (id) => segni()[id] || 1;
     let corrente = null, ora = null;
-    const DIDA = /^(?:[Ff]ig(?:ura|ure)?|FIG(?:URA|URE)?|[Tt]ab(?:ella|le)?|TAB(?:ELLA|LE)?)\.?\s*(?:[A-Z][.-]?)?\d+(?:[.\-–]\d+)*[a-z]?(?=\s*[.:–—|-]|\s+[A-ZÀ-Ý]|$)/;
-    const CRED = /\s*[([]?\s*(?:image\s+|photo\s+)?(?:credits?|crediti|fonte|source|foto|photo)\s*:.*$/i;
-    const didascalia = (testo) => { const r = testo.split('\n').map(r => r.replace(/\s+/g, ' ').trim()).find(r => DIDA.test(r)); return r && (r.replace(CRED, '').trim() || r); };
     async function apri(l, pdf, pagina) {
         if (corrente)
             corrente();
@@ -85,6 +82,7 @@ const Lettore = (() => {
             let p = Math.min(Math.max(1, pagina || ultima(id)), N), zoom = 1, giro = 0, cur = null;
             const tela = h('canvas.pdf-tela'), num = h('span.pdf-num', { 'aria-live': 'polite' });
             const lato = h('aside.lettore-lato', { hidden: true, 'aria-label': 'Indice e ricerca' });
+            let mis = false;
             const area = h('div.lettore-area', null, tela);
             const offset = pdf.segmentoDa ? pdf.segmentoDa - 1 : 0;
             const stampata = (n) => { const s = l && l.mappa ? MappaPagine.aStampata(l.mappa, n + offset) : null; return s != null && String(s) !== String(n) ? ' · p. ' + s : ''; };
@@ -196,8 +194,12 @@ const Lettore = (() => {
                 const v = l && l.indice || [];
                 if (v.length)
                     await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');
-                const voci = v.map((x, i) => ({ x, r: pagineArgomento(v, i, IndiceArgomenti.fine(v, i), l || undefined), n: l.mappa ? MappaPagine.aPdf(l.mappa, x.pagina) : null })).map(o => ({ ...o, n: o.n != null ? o.n - offset : null }));
-                pannello('Indice', voci.length ? h('ol.lettore-voci', null, voci.map(o => h('li', null, h('button.btn-testo', { type: 'button', disabled: o.n == null || o.n < 1 || o.n > N, onclick: () => salta(o.n) }, o.x.capitolo, h('span.tenue', null, ' ' + o.r)))))
+                const voci = v.map((x, i) => {
+                    const a = l.mappa ? MappaPagine.aPdf(l.mappa, x.pagina) : null, n = a == null ? 0 : a - offset;
+                    return { x, r: pagineArgomento(v, i, IndiceArgomenti.fine(v, i), l), n, ferma: a == null || n < 1 || n > N };
+                });
+                const perche = voci.some(o => o.ferma) && !l.mappa ? senzaMappa(mis) : null;
+                pannello('Indice', voci.length ? [perche, h('ol.lettore-voci', null, voci.map(o => h('li', null, h('button.btn-testo', { type: 'button', disabled: o.ferma, 'aria-describedby': o.ferma && perche ? perche.id : undefined, onclick: () => salta(o.n) }, o.x.capitolo, h('span.tenue', null, ' ' + o.r)))))]
                     : h('p.tenue.piccolo', null, 'Indice non ancora estratto: Biblioteca → libro → Indice → «Estrai indice».'));
             }
             function cerca() {
@@ -267,12 +269,16 @@ const Lettore = (() => {
                 vai(p - 1); };
             document.addEventListener('keydown', tasti);
             await mostra();
-            if (l && doc)
+            if (l && doc) {
+                mis = true;
                 void caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => Biblioteca.misuraLettore(l, pdf, doc, () => chiuso))
                     .then(r => { if (r && !chiuso) {
                     l = r;
                     num.textContent = p + ' / ' + N + stampata(p);
-                } }, () => undefined);
+                } }, () => undefined)
+                    .finally(() => { mis = false; if (!chiuso && lato.querySelector('#lt-perche'))
+                    void indice(); });
+            }
             if (p > 1 && !pagina)
                 avviso('Riprendi da pagina ' + p + '.', 4000, undefined, [{ testo: 'Dall’inizio', fn: () => vai(1) }]);
         }
@@ -284,5 +290,5 @@ const Lettore = (() => {
             stato.textContent = 'Non riesco ad aprire il PDF: ' + String(e.message || e);
         }
     }
-    return { apri, ultima, ora: () => ora, didascalia };
+    return { apri, ultima, ora: () => ora, didascalia: Locale.didascalia };
 })();
