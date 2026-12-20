@@ -56,7 +56,7 @@ const AdattaPiano = (() => {
     // piani-equità: la parte di una materia eliminata del gruppo torna alle altre
     const v = PianiAI.gruppoVivo(vb.livelloIntensita ? { ...vb, profiloBio: PianiAI.profiloSalvato() || vb.profiloBio, livelloIntensita: v0 ? vb.livelloIntensita : Pianificatore.livelloEffettivo(p, oggi) } : vb, p.id);
     const tutte = (p.unita || []).concat(p.unitaFuori || []), unita = tutte.map(u => ({ ...u, minutiBase: Math.round(u.minutiBase * s.ritmo) }));   // 156: le unità fuori (G6) tornano se c'è tempo
-    const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita, pid: p.id, titolo: p.titolo }), fatti: s.fatti, rev, ...(dlo ? { oggi, adesso: undefined } : {}) });
+    const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita, pid: p.id, titolo: PianiAI.titoloPerData(p.titolo, p.vincoliAI?.dataTarget || '', vb?.dataTarget || '') }), fatti: s.fatti, rev, ...(dlo ? { oggi, adesso: undefined } : {}) });
     if (dl && !dl.vivo()) return false;
     const gm = oggi.slice(8, 10) + '/' + oggi.slice(5, 7);
     // 156: la scala dei gradini (piano-crea.js), anche da «Ore e livello» (v0, A 17/12); il gradino scelto si riapplica

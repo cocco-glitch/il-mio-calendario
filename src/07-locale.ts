@@ -229,6 +229,15 @@ const Locale = (() => {
     return (s.lp != null && s.lp < -.6) || (s.cr || 0) > 2.4 || s.t.length < 3 || quasiTermini(s.t, termini).length > 0 || /(\b\w+\b)(?:\s+\1\b){2,}/i.test(s.t);
   }
   // ---------- E. flashcard: dal 12/12 in CantiereQuiz.carte (chunk quiz-cantiere.js, italiano e inglese) ----------
+  // ---------- didascalie (struttura del libro, IT/EN) ----------
+  /** Didascalia di figura o tabella in testa a una riga (Figura 2.1 …, Fig. 3:, FIGURE 1-2, Tabella 1 –, Table 3.1.): struttura del libro,
+   *  in italiano e in inglese. Numero subito dopo e poi punteggiatura, maiuscola o fine riga: i rimandi («Figure 3 shows…») restano fuori.
+   *  L5 (16/12): l'unica regola delle pagine con figura, per la lezione e per Wind nel lettore (qui da lettore.js dal 20/12). */
+  const DIDA = /^(?:[Ff]ig(?:ura|ure)?|FIG(?:URA|URE)?|[Tt]ab(?:ella|le)?|TAB(?:ELLA|LE)?)\.?\s*(?:[A-Z][.-]?)?\d+(?:[.\-–]\d+)*[a-z]?(?=\s*[.:–—|-]|\s+[A-ZÀ-Ý]|$)/;
+  /** 20 (voce 128): i crediti dell'immagine («Image credit: …», «(Credit: …)», «Fonte: …», «Photo: …») non sono la didascalia. */
+  const CRED = /\s*[([]?\s*(?:image\s+|photo\s+)?(?:credits?|crediti|fonte|source|foto|photo)\s*:.*$/i;
+  const didascalia = (testo: string) => { const r = testo.split('\n').map(r => r.replace(/\s+/g, ' ').trim()).find(r => DIDA.test(r)); return r && (r.replace(CRED, '').trim() || r); };
+
   // ---------- F. spiegazione breve ----------
   function spiegazioneBreve(e: string | string[]): string | null {
     const passi = (Array.isArray(e) ? e : [e]).map(String);
@@ -435,6 +444,6 @@ const Locale = (() => {
     return { punteggio: punti.length ? coperti.length / punti.length : 0, coperti, mancanti };
   }
 
-  return { radice, espandi, pulisciPagine, frasiChiave, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, parlabile, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
+  return { didascalia, radice, espandi, pulisciPagine, frasiChiave, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, parlabile, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
     formula, damerau, diagnosticaPerArchetipo, rubrica};
 })();

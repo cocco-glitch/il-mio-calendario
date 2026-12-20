@@ -2,7 +2,10 @@
 piano (Pianificatore.giorniFinaleDi: 30 % dei giorni all'esame, tra 2 e 7) e restava quella anche spostando la data in
 «⚙ Ore e livello»: piano creato a 9 giorni (finale di 3), esame spostato a 30 giorni → la finale restava 3 invece di 7.
 Ora, se la data cambia, la finale si ricalcola dalla data nuova; se non cambia resta quella salvata, compresa la finale di
-3 giorni scelta come piano d'emergenza (rimedio «finale_breve»). 360 px, owner, 0 token, rete chiusa."""
+3 giorni scelta come piano d'emergenza (rimedio «finale_breve»). 360 px, owner, 0 token, rete chiusa.
+R-8.1 (SCOUT 8, 20/12): con la data nuova la testata diceva ancora «… entro <data vecchia>» (titolo fisso, ricalcola passava
+p.titolo). Ora il titolo automatico segue la data; uno scritto a mano resta com'è."""
+import os
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url
 
@@ -13,14 +16,14 @@ def ok(c, m):
     if not c: err.append(m)
 
 # piano AI senza wizard (stesso pianificatore), finestre tutti i giorni, finale salvata come alla creazione (o scelta a mano)
-CREA = """async ([pid, giorni, finale]) => {
+CREA = """async ([pid, giorni, finale, tit]) => {
   Studio.pkPiani().forEach(p => Studio.nascondiPiano(p.id, true));
   const oggi = new Date(); oggi.setHours(0, 0, 0, 0); const data = ymd(piuGiorni(oggi, giorni));
   const v = { materiaCodice: 'C', archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: data, livelloPartenza: 'da_zero', livelloObiettivo: 1,
     giorniFinale: finale == null ? Pianificatore.giorniFinaleDi(ymd(oggi), data) : finale, maxOreGiorno: 3, livelloIntensita: 2,
     finestreSettimanali: [0, 1, 2, 3, 4, 5, 6].map(g => ({ giornoSettimana: g, oraInizio: '09:00', oraFine: '13:00' })) };
   const U = Array.from({ length: 4 }, (_, i) => ({ uid: pid + i, titolo: 'Cap ' + (i + 1), prereq: [], densita: 3, minutiBase: 90, concettiChiave: [] }));
-  const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita: U, pid, titolo: pid }), unita: U, adesso: '00:00' });
+  const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita: U, pid, titolo: tit === 'auto' ? PianiAI.titolo('C', data) : tit || pid }), unita: U, adesso: '00:00' });
   r.piano.unita = U; r.piano.vincoliAI = v; PianiAI.salvaPiano(r.piano); return v.giorniFinale; }"""
 APRI = """async id => { document.querySelectorAll('dialog, .visore, .foglio-sfondo').forEach(x => x.remove());
   await caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined'); AdattaPiano.modifica(Studio.pkPiani().find(p => p.id === id)); }"""
@@ -62,6 +65,22 @@ with sync_playwright() as p:
     ok(pg.evaluate(CREA, ['b2-accorcia', 30, None]) == 7, '4: piano a 30 giorni, finale di 7')
     f = ricalcola(pg, 'b2-accorcia', 9)
     ok(f == 3, '4: esame anticipato da 30 a 9 giorni → finale di 3 (%r)' % f)
+    # 5. R-8.1: titolo automatico «🧠 <materia> entro <data>» → dopo lo spostamento dice la data nuova, anche nella testata del piano
+    TIT = "id => Studio.pkPiani().find(p => p.id === id).titolo"
+    pg.evaluate(CREA, ['r81-auto', 9, None, 'auto'])
+    t0 = pg.evaluate(TIT, 'r81-auto'); ricalcola(pg, 'r81-auto', 30)
+    t1, atteso = pg.evaluate(TIT, 'r81-auto'), pg.evaluate("g => PianiAI.titolo('C', ymd(piuGiorni(new Date(), g)))", 30)
+    ok(t0 != atteso and t1 == atteso, '5: titolo automatico segue la data nuova (%r → %r)' % (t0, t1))
+    pg.evaluate("id => { document.querySelectorAll('dialog, .visore, .foglio-sfondo').forEach(x => x.remove()); apriPianoDi(id); }", 'r81-auto')
+    VIS = "t => [...document.querySelectorAll('main *')].some(e => e.offsetParent && !e.children.length && e.textContent.includes(t))"
+    pg.wait_for_function(VIS, arg='entro ' + atteso.split(' entro ')[1], timeout=10000)   # se la testata non la mostra, il test si ferma qui (rosso)
+    vis = pg.evaluate(VIS, 'entro ' + atteso.split(' entro ')[1])
+    pg.screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'artifacts', 'r81_titolo.png'))
+    ok(vis, '5: la testata del piano aperto mostra «entro %s»' % atteso.split(' entro ')[1])
+    # 6. titolo scritto a mano: resta com'è anche spostando la data
+    pg.evaluate(CREA, ['r81-mano', 9, None, 'Il mio esame di giugno'])
+    ricalcola(pg, 'r81-mano', 30)
+    ok(pg.evaluate(TIT, 'r81-mano') == 'Il mio esame di giugno', '6: titolo scritto a mano invariato')
     ok(not pagina_err, 'nessun errore di pagina (%s)' % pagina_err[:2])
     b.close()
 srv.shutdown()

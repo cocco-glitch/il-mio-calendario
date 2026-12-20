@@ -65,6 +65,8 @@ const PianiAI = (() => {
    *  già salvati (registro MIGRAZIONI, idempotente): solo il titolo automatico, dal record salvato (non dalla vista con gli innesti di Drive). */
   const entro = (data: string): string => fmt(daYmd(data), { day: 'numeric', month: 'short' });
   const titolo = (cod: string, data: string): string => '🧠 ' + nomeMateria(cod) + ' entro ' + entro(data);
+  /** R-8.1 (SCOUT 8, 20/12): data obiettivo spostata da «Ore e livello» → il titolo automatico segue la data nuova; uno scritto a mano resta. */
+  const titoloPerData = (t: string, prima: string, dopo: string): string => { const m = /^(🧠 .+ entro )(.+)$/.exec(t || ''); return m && prima !== dopo && (m[2] === entro(prima) || m[2] === prima) ? m[1] + entro(dopo) : t; };
   function migraTitoli(): number {
     let n = 0;
     for (const r of Stato.tutti<Rec>('pacchetto')) {
@@ -214,5 +216,5 @@ const PianiAI = (() => {
       + (!v.length && g.nonTrovati.length ? '\nArgomenti senza voce nell’indice (da studiare a parte): ' + g.nonTrovati.join(' · ') : ''));
   }
 
-  return { apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, titolo, migraTitoli };
+  return { apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, titolo, titoloPerData, migraTitoli };
 })();

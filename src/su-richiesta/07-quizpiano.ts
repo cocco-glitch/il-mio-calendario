@@ -169,6 +169,8 @@ const QuizPiano = (() => {
         for (const l of daLeggere) { letti.add(l.id); stato.textContent = 'Leggo l’indice di «' + l.nome + '»…'; await Biblioteca.estraiIndice(l).catch(() => []); }
         stato.textContent = libriDi(mat).some(l => (l.indice || []).length) ? '' : 'Non trovo l’indice nel PDF: scegli tu le pagine.'; if (!stato.textContent) indice(argomento); }); return; }
       if (!ls.length) { stato.textContent = 'Nessun libro con l’indice letto: aprilo nella Biblioteca, oppure scegli tu le pagine.'; return; }
+      // R-8.3 (SCOUT 8, 20/12): l'intervallo dell'argomento come nella scheda Indice e nel lettore (pagineArgomento), non la sola pagina d'inizio
+      if (typeof IndiceArgomenti === 'undefined') { void prova(() => caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined').then(() => indice(argomento))); return; }
       svuota(corpo);
       const lista = h('div.gruppo.qp-indice'), nota = h('div.tenue.piccolo', { role: 'status' });   // U-156: argomento non trovato, detto (sparisce cambiando libro o ricerca)
       const sel = selettore(ls.map(l => [l.id, l.nome] as [string, string]), primo(ls), () => { nota.textContent = ''; disegna(); });
@@ -183,7 +185,7 @@ const QuizPiano = (() => {
         const l = ls.find(x => x.id === sel.value)!, q = nq(cerca.value);
         svuota(lista); if (indiceVecchio(l)) lista.append(h('div.tenue.piccolo', { role: 'status', style: { padding: '10px 14px' } }, AVVISO_VERSIONE));   // U-204
         lista.append(...l.indice!.map((x, i) => ({ x, i })).filter(({ x }) => !q || nq(x.capitolo).includes(q)).slice(0, 30)
-          .map(({ x, i }) => voce(x.capitolo, 'p. ' + x.pagina, () => prova(async () => { stato.textContent = ''; const f = await conMappa(l, i); if (f) conferma(f);
+          .map(({ x, i }) => voce(x.capitolo, pagineArgomento(l.indice!, i, IndiceArgomenti.fine(l.indice!, i), l), () => prova(async () => { stato.textContent = ''; const f = await conMappa(l, i); if (f) conferma(f);
             // R3: niente più «riprova» che riporta alla stessa domanda: si passa alle pagine scelte a mano, con lo stesso libro
             else { manuale(l.id); stato.textContent = 'Non trovo nel PDF le pagine di «' + x.capitolo + '»: scrivi da quale a quale pagina.'; } }))));
         if (!lista.querySelector('.voce-lista')) lista.append(h('div.tenue.piccolo', { style: { padding: '10px 14px' } }, 'Nessun capitolo con queste parole.'));

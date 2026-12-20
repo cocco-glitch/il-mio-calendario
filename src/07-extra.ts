@@ -462,6 +462,12 @@ function pagineArgomento(v: VoceIndice[], i: number, a: PaginaStampata, l?: Libr
   const da = v[i].pagina, u = i < v.length - 1 || !/^\d+$/.test(String(da)) ? +da : l ? ultimaPaginaStampata(l) : null;
   return String(a) !== String(da) ? 'pp. ' + da + '–' + a : u === null ? 'da p. ' + da : u > +da ? 'pp. ' + da + '–' + u : 'p. ' + da;
 }
+/** R-8.2 (SCOUT 8, 20/12): dove si crea la corrispondenza delle pagine (numero stampato ↔ pagina del file), detto uguale ovunque. */
+const DOVE_MAPPA = 'Obiettivo → Fonti → ⚙️ Pagine';
+/** R-8.2: perché le voci dell'indice nel lettore non si aprono senza corrispondenza, e come crearla (qui: lettore.js è al tetto).
+ *  `id` per l'aria-describedby delle voci ferme. */
+const senzaMappa = (misura: boolean): HTMLElement => h('p.tenue.piccolo', { id: 'lt-perche' }, 'Le voci in grigio non si aprono: serve la corrispondenza delle pagine (numero stampato sul libro ↔ pagina del file). '
+  + (misura ? 'La sto calcolando da questo PDF: le voci si attivano da sole.' : 'Da questo PDF non si ricava (numeri di pagina non leggibili): si crea in ' + DOVE_MAPPA + ', con una pagina di riferimento.'));
 /** 157 D4: con la mappa delle pagine e un solo PDF, le voci che cadono fuori dal file (altri volumi, appendici oltre la fine) restano fuori. */
 const testoIndiceLibro = (l: LibroRec) => {
   const t = (l.mappa && l.mappa.tratti || []).filter(x => /^\d+$/.test(String(x.stampDa))), n = l.pdf && l.pdf.length === 1 ? +(l.pdf[0].pagine || 0) : 0;
