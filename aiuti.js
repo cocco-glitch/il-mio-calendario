@@ -24,7 +24,7 @@ const Aiuti = (() => {
         { id: 'mappelista', dove: ['appunti'], sel: '.mp-tessera.ha-lungo', testo: 'Le tue mappe concettuali stanno qui, prima degli appunti. Tieni premuta una mappa per riportarla in un appunto o eliminarla.' },
         { id: 'mappasposta', dove: [], sel: '.appunto-anteprima .mp-blocco.ha-lungo', testo: 'Tocca la mappa per aprirla. Tieni premuto e scegli Sposta: si richiude nel primo rettangolo e vibra; trascinala su o giù, il testo le fa posto.' },
         { id: 'mappamano', dove: [], sel: '.mano-mappa.ha-lungo', testo: 'La mappa ha la sua fascia, senza scrittura. Tieni premuto e scegli Sposta: si richiude e vibra; lasciala fra due righe e la scrittura sotto scende o risale intera. Si collega dal ⋯ › Inserisci.' },
-        { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con una voce sola, la migliore del dispositivo. Nella lezione legge solo titolo e spiegazione: tocca o trascina la barra (o ‹ ›) per cambiare paragrafo, Pausa riprende dalla stessa frase. Tieni premuto per la voce o la velocità; anche in Altro › Aspetto.' },
+        { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con una voce sola, la migliore del dispositivo. Nella lezione legge titolo e spiegazione: tocca o trascina la barra (o ‹ ›) per cambiare paragrafo; Pausa riprende dalla stessa frase. In Claude, acceso il suono, rilegge la domanda o la carta. Tieni premuto per voce o velocità.' },
         { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per cambiare vista: recenti, preferiti, Drive, cartelle e cestino sono qui.' },
         { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
         { id: 'manobarra', dove: [], sel: '.mano-barra > .tendina-btn', testo: 'Barra su una riga: ritocca penna, evidenziatore o gomma per tipo e spessore, il cerchio per i colori. ⋯: Foglio, Inserisci e Dito. ▴ lascia solo lo strumento attivo con annulla e ripeti.' },
@@ -139,6 +139,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-20', 'Quiz e flashcard in Claude: se il suono del telefono o del tablet era spento, accendendolo dal tasto audio Wind rilegge la domanda o la carta sullo schermo.', ['ascolta']],
         ['2026-12-20', 'Ascolta: nella lezione Wind legge la spiegazione, poi «Ora le domande sullo schermo»; tocca o trascina la barra per tornare a un paragrafo. In Claude il tasto audio sta in alto anche in quiz e carte.', ['ascolta', 'lezione']],
         ['2026-12-20', 'Lezione con Wind: se le pagine danno per noto un termine, Wind lo spiega in 1-2 frasi in apertura con «Ti serve sapere (non dal libro)»; simboli e sigle detti a parole.', ['lezione']],
         ['2026-12-20', 'Lezione con Wind: la risposta giusta non è più la più lunga. Se Wind non riesce ad accorciarla, la domanda si fa lo stesso ma non conta per la padronanza, e lo dice.', ['lezione']],
@@ -150,7 +151,6 @@ const Aiuti = (() => {
         ['2026-12-20', 'Piani: ogni blocco dura quanto il suo contenuto. Una parte da 22 minuti non diventa più un blocco da 30, né una da 38 due blocchi da 30: niente minuti finti che sparivano al ricalcolo.', ['profilo']],
         ['2026-12-20', 'Un avviso alla volta: il nuovo chiude il precedente, così in Mese non coprono più due settimane. I promemoria 🔔 e le scadenze restano finché non li tocchi.', ['avvisi']],
         ['2026-12-20', 'Quiz da un capitolo dell’indice scritto «Capitolo 1» o «Chapter 2»: trova le pagine e arriva alle domande; se il PDF non ha numeri chiede una pagina sola, se no passi alle pagine a mano.', ['bibestrai']],
-        ['2026-12-20', 'I cursori del volume in Aspetto › Suoni e voce (e quello della larghezza del libro nel quiz) hanno il colore dell’app, non più il blu del telefono.', ['aspetto']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {
