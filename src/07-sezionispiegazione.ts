@@ -34,12 +34,26 @@ const Ascolta = {
   puo: (): boolean => !!localStorage.getItem('imc-voce-locale') || !!claudeRuntime() || typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined',   // 16/12: nell'artefatto la voce di Claude
   on: (): boolean => localStorage.getItem('imc-ascolta') === '1',
   cambia(): boolean { const s = !Ascolta.on(); localStorage.setItem('imc-ascolta', s ? '1' : ''); if (!s) Ascolta.ferma(); Ascolta.tutti(); return s; },
-  dici(f: () => Parameters<typeof VoceStudio.dici>[0]): void { if (Ascolta.on() && Ascolta.puo()) caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.dici(f())).catch(() => undefined); },
-  ferma(): void { if (typeof VoceStudio !== 'undefined') { VoceStudio.ferma(); Ascolta.posto(null); } },
+  dici(f: () => Parameters<typeof VoceStudio.dici>[0]): void { if (Ascolta.on() && Ascolta.puo()) caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => (Ascolta.ult = f, VoceStudio.dici(f()))).catch(() => undefined); },
+  ferma(): void { Ascolta.ult = null; if (typeof VoceStudio !== 'undefined') { VoceStudio.ferma(); Ascolta.posto(null); } },
+  /** 20/12: l'ultima lettura di quiz e flashcard e il suono dell'host (undefined finché non si sa). Il tasto audio dell'app Claude parte
+   *  spento su tablet e telefono: la lettura è rifiutata; acceso il suono (onSound) si rilegge la sola ultima, una volta, come la lezione. */
+  ult: null as null | (() => Parameters<typeof VoceStudio.dici>[0]), suono: undefined as boolean | undefined, ascolta: false, el: null as Element | null,
   /** L2 (20/12): nell'artefatto lo spazio `el` accanto al 🔊 acceso di quiz e flashcard per il tasto audio dell'app Claude
    *  (tts.soundButton), invece che sopra i tasti in un angolo; null lo restituisce (ascolto spento, visore chiuso). */
-  posto(el: Element | null): void { if (claudeRuntime() && (el || typeof VoceStudio !== 'undefined')) void Ascolta.tts().then(t => t?.soundButton?.(el)).catch(() => undefined); },
-  tts: () => caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.claude() as Promise<{ soundButton?(e: Element | null): Promise<boolean>; setRate?(r: number): Promise<void> } | null>),
+  posto(el: Element | null): void {
+    Ascolta.el = el;   // spazio del tasto audio: c'è finché il visore di quiz o flashcard è aperto con l'ascolto acceso
+    if (claudeRuntime() && (el || typeof VoceStudio !== 'undefined')) void Ascolta.tts().then(t => {
+      if (t?.onSound && !Ascolta.ascolta) Ascolta.ascolta = !!t.onSound(e => {
+        const s = !e.drawn || e.on, f = Ascolta.ult;
+        if (s && Ascolta.suono === false && f && Ascolta.el?.isConnected) Ascolta.dici(f);
+        Ascolta.suono = s;
+      });
+      return t?.soundButton?.(el).then(d => { if (d && el && Ascolta.suono === undefined) Ascolta.suono = false; });
+    }).catch(() => undefined);
+  },
+  tts: () => caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.claude() as Promise<{ soundButton?(e: Element | null): Promise<boolean>; setRate?(r: number): Promise<void>;
+    onSound?(f: (e: { drawn: boolean; on: boolean }) => void): () => void } | null>),
   /** 17/12 (154): la tendina «Voce» con «Prova» (chunk voci-locali.js), da Altro › Aspetto e dal 🔊 tenuto premuto. */
   scegli(): void { caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali.apri(), () => avviso('Serve la rete la prima volta.')); },
   /** 18/12 (allineamento 2 di R3): una sola velocità per quiz, flashcard e lezione (`imc-voce-ritmo`, letta anche da VoceStudio). */
