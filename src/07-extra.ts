@@ -456,10 +456,10 @@ function ultimaPaginaStampata(l: LibroRec): number | null {
   return t && /^\d+$/.test(String(t.stampDa)) ? +t.stampDa + N - t.pdfDa : null;
 }
 /** Le pagine di un argomento dell'indice come si leggono: «p. 4», «pp. 4–6». L'ultimo va fino a fine libro: «pp. 7–8» con la mappa,
- *  se no «da p. 7». Un solo testo per la scheda Indice e il lettore, che hanno già il chunk indice-libro.js (IndiceArgomenti.fine);
- *  qui e non nel chunk per il suo tetto di 3 KB (prima l'ultimo usciva «p. 7», mentre quiz e piano usano 7–8). */
-function pagineArgomento(v: VoceIndice[], i: number, l?: LibroRec): string {
-  const da = v[i].pagina, a = IndiceArgomenti.fine(v, i), u = i < v.length - 1 || !/^\d+$/.test(String(da)) ? +da : l ? ultimaPaginaStampata(l) : null;
+ *  se no «da p. 7». Un solo testo per la scheda Indice e il lettore; `a` = IndiceArgomenti.fine(v, i), dal chunk indice-libro.js che
+ *  i due chiamanti hanno già. Qui e non nel chunk per il suo tetto di 3 KB (prima l'ultimo usciva «p. 7», mentre quiz e piano usano 7–8). */
+function pagineArgomento(v: VoceIndice[], i: number, a: PaginaStampata, l?: LibroRec): string {
+  const da = v[i].pagina, u = i < v.length - 1 || !/^\d+$/.test(String(da)) ? +da : l ? ultimaPaginaStampata(l) : null;
   return String(a) !== String(da) ? 'pp. ' + da + '–' + a : u === null ? 'da p. ' + da : u > +da ? 'pp. ' + da + '–' + u : 'p. ' + da;
 }
 /** 157 D4: con la mappa delle pagine e un solo PDF, le voci che cadono fuori dal file (altri volumi, appendici oltre la fine) restano fuori. */
