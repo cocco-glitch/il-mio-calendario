@@ -2305,9 +2305,18 @@ await t('L4-a: una sola regola «la giusta è la più lunga» in Locale (4 copie
   eq(L.correttaLunga(['The mean of samples is normal', 'Variance grows', 'Each sample', 'Nothing at all'], 0), 1, 'statistica EN: di poco (conta solo per la quota)');
   eq(L.correttaLunga(['abc', 'abc', 'ab', 'a'], 0), 0, 'pari merito con un distrattore: non è la più lunga');
   eq([L.quotaLunga(5), L.quotaLunga(4)].map(x => Math.round(x * 100)), [25, 30], 'quota = caso + 5 punti: 25% con 5 opzioni (motore), 30% con 4 (lezione)');
-  // accorciaCorretta anche con 4 opzioni (prima solo 5)
-  const d4 = { t: 'mcq', o: ['Producono ATP (tramite la respirazione cellulare aerobica nelle creste)', 'Sintetizzano proteine', 'Conservano il DNA', 'Degradano rifiuti'] };
-  vero(L.accorciaCorretta(d4) && d4.o[0] === 'Producono ATP', '4 opzioni: tolta la parentesi (' + d4.o[0] + ')');
+  // accorciaCorretta: il motore resta com'era (solo 5 opzioni); la lezione usa la modalità sicura da 3 a 5 opzioni (misura del 20/12)
+  const d4 = () => ({ t: 'mcq', o: ['Producono ATP (tramite la respirazione cellulare aerobica nelle creste)', 'Sintetizzano proteine', 'Conservano il DNA', 'Degradano rifiuti'] });
+  const m4 = d4(); vero(!L.accorciaCorretta(m4) && m4.o[0].length > 40, 'motore: 4 opzioni intatte, come prima');
+  const s4 = d4(); vero(L.accorciaCorretta(s4, true) && s4.o[0] === 'Producono ATP', 'sicura, 4 opzioni: tolta la glossa (' + s4.o[0] + ')');
+  const en4 = { t: 'mcq', o: ['The net force on the object, that is the vector sum of all forces', 'The mass of the moving body', 'The weight of the object itself', 'The speed of the object now'] };
+  vero(L.accorciaCorretta(en4, true) && en4.o[0] === 'The net force on the object', 'sicura, EN: tolto l\'inciso (' + en4.o[0] + ')');
+  const elenco = { t: 'mcq', o: ['Acetil-CoA, CO2 e NADH prodotti', 'Solo glucosio', 'Ossigeno e acqua', 'Lattato puro'] };
+  vero(!L.accorciaCorretta(elenco, true) && elenco.o[0] === 'Acetil-CoA, CO2 e NADH prodotti', 'sicura: un elenco non si tronca');
+  const formula = { t: 'mcq', o: ['x_A = n_A / (n_A + n_B)', 'x_A = n_B', 'x_A = n', 'x_A = 1'] };
+  vero(!L.accorciaCorretta(formula, true) && formula.o[0] === 'x_A = n_A / (n_A + n_B)', 'sicura: una formula non si tocca');
+  const coppia = { t: 'mcq', o: ['Density as in a liquid, viscosity as in a gas', 'Like a solid', 'Like a gas', 'Like plasma'] };
+  vero(!L.accorciaCorretta(coppia, true), 'sicura, EN: una coppia dopo la virgola non si tronca');
   // lezione: prima ripara, poi segnala; la giusta resta tra le opzioni
   const ds = [
     { q: 'Funzione dei mitocondri?', opts: ['Sintetizzano proteine', 'Producono ATP (tramite la respirazione cellulare aerobica nelle creste)', 'Conservano il DNA', 'Degradano rifiuti'], giusta: 'Producono ATP (tramite la respirazione cellulare aerobica nelle creste)' },

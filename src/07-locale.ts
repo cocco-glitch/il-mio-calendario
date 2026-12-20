@@ -65,11 +65,16 @@ const Locale = (() => {
   }
   /** La frase del prompt, la stessa per il motore (07-cervelloquiz.ts) e per le domande della lezione. */
   const REGOLA_LUNGA = 'La corretta NON deve essere la più lunga né la più dettagliata: scrivila breve e simile ai distrattori; allunga i distrattori se serve.';
-  /** La corretta (o[0]) è più lunga dei distrattori: prova ad accorciarla togliendo parentesi e incisi finali. Da 3 a 5 opzioni (L4-a: prima solo 5). */
-  function accorciaCorretta(d: any): boolean {
-    if (!d || d.t !== 'mcq' || !Array.isArray(d.o) || d.o.length < 3 || d.o.length > 5 || d.o.some((x: unknown) => typeof x !== 'string')) return false;   // 09/12: opzioni non testuali → ci pensa `controlla`
+  /** La corretta (o[0]) è più lunga dei distrattori: prova ad accorciarla togliendo parentesi e incisi finali (motore: 5 opzioni, com'era).
+   *  `sicura` (L4-a, lezione, da 3 a 5 opzioni): misura del 20/12 sulla banca (2.604 domande, 10.416 varianti da 4 opzioni) → togliere l'ultima
+   *  parte dopo la virgola tronca elenchi e coppie («Acetil-CoA, CO2 e NADH» → «Acetil-CoA») e la parentesi rompe le formule
+   *  («n_A / (n_A + n_B)» → «n_A /»). Qui solo glosse tra parentesi con lettere e senza simboli, e incisi esplicativi (IT/EN); mai su una formula. */
+  function accorciaCorretta(d: any, sicura = false): boolean {
+    if (!d || d.t !== 'mcq' || !Array.isArray(d.o) || (sicura ? d.o.length < 3 || d.o.length > 5 : d.o.length !== 5) || d.o.some((x: unknown) => typeof x !== 'string')) return false;   // 09/12: opzioni non testuali → ci pensa `controlla`
     const max = Math.max(...d.o.slice(1).map((x: string) => x.length)); if (d.o[0].length <= max) return false;
-    const prove = [(x: string) => x.replace(/\s*\([^)]*\)/g, ''), (x: string) => x.replace(/[,;:]\s*(cioè|ovvero|ossia|quindi|perché|poiché|in quanto|dato che)\b.*$/i, ''), (x: string) => x.replace(/[,;]\s[^,;]*$/, '')];
+    if (sicura && /[=^_+×·÷/→←↔≤≥≠≈√∑∫]/.test(d.o[0])) return false;
+    const prove = sicura ? [(x: string) => x.replace(/\s+\((?=[^()]*\p{L})[^()\d=+\-−×·/^_]*\)/gu, ''), (x: string) => x.replace(/[,;:]\s*(cioè|ovvero|ossia|quindi|perché|poiché|in quanto|dato che|i\.e\.|that is|because|since|which means)(?=\s|$).*$/i, '')]
+      : [(x: string) => x.replace(/\s*\([^)]*\)/g, ''), (x: string) => x.replace(/[,;:]\s*(cioè|ovvero|ossia|quindi|perché|poiché|in quanto|dato che)\b.*$/i, ''), (x: string) => x.replace(/[,;]\s[^,;]*$/, '')];
     let c = d.o[0];
     for (const p of prove) { c = p(c).trim(); if (c.length <= max && c.length > 2) { d.o[0] = c; return true; } }
     return false;
@@ -82,9 +87,10 @@ const Locale = (() => {
     ds.forEach((d, i) => {
       const o = d.opts, g = o ? o.indexOf(d.giusta) : -1; if (!o || g < 0) return;
       tot++;
-      if (correttaLunga(o, g)) { const x = { t: 'mcq', o: [d.giusta, ...o.filter((_, j) => j !== g)] }; if (accorciaCorretta(x)) { o[g] = d.giusta = x.o[0]; riparate++; } }
+      const segnala = (lv: number) => lv === 2 || lv === 1 && lunghe > 0 && lunghe + 1 > quotaLunga(o.length) * tot;
+      if (segnala(correttaLunga(o, g))) { const x = { t: 'mcq', o: [d.giusta, ...o.filter((_, j) => j !== g)] }; if (accorciaCorretta(x, true)) { o[g] = d.giusta = x.o[0]; riparate++; } }
       const lv = correttaLunga(o, g);
-      if (lv === 2 || lv === 1 && lunghe && lunghe + 1 > quotaLunga(o.length) * tot) da.push(i); else if (lv === 1) lunghe++;
+      if (segnala(lv)) da.push(i); else if (lv === 1) lunghe++;
     });
     return { da, riparate, lunghe, tot };
   }
