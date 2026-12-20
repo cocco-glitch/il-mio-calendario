@@ -434,7 +434,7 @@ await t('C17 (20/12, ponte iii) nella PWA un guasto dell\'unione delle serie di 
   const el = p.sb.Drive.elencaTutti; p.sb.Drive.elencaTutti = async () => { throw new Error('Drive 500: Backend Error'); };
   await p.P.forse(dopo(12), true); await p.P.forse(dopo(14), true);
   vero(/Backend Error/.test(p.sb.D.rigaPonte()), 'riga del ponte: ' + p.sb.D.rigaPonte());
-  eq(p.conta.avvisi.filter(m => /non arrivano nella PWA/.test(m)).length, 1, 'un avviso per sessione');
+  eq(p.conta.avvisi.filter(m => /Dati da Claude non uniti/.test(m)).length, 1, 'un avviso per sessione');
   vero(!p.stato.get('m1'), 'non unito');
   p.sb.Drive.elencaTutti = el; await p.P.forse(dopo(16), true);
   vero(p.stato.get('m1') && !/non uniti/.test(p.sb.D.rigaPonte()), 'dopo un\'unione riuscita: unito e riga di nuovo normale (' + p.sb.D.rigaPonte() + ')');

@@ -31,7 +31,7 @@ const Ponte = (() => {
    *  di Drive non esce di qui («errore» e console): riprova alla prossima sync. `subito` (I1, «Sincronizza ora»): senza i 10 minuti. */
   async function forse(ora = Date.now(), subito = false): Promise<'spento' | 'attesa' | 'uguale' | 'scritto' | 'errore'> {
     if (IN_ARTEFATTO || !Drive.collegato) return 'spento';
-    if (ora - giaC > 12e4 || subito) { giaC = ora; await daClaude().then(() => esitoClaude(''), e => { guasto(false, e); esitoClaude(String((e as Error)?.message || e).slice(0, 160)); }); }
+    if (ora - giaC > 12e4 || subito) { giaC = ora; await daClaude().then(() => esitoC(''), e => { guasto(false, e); esitoC(String((e as Error)?.message || e).slice(0, 160)); }); }
     const s = leggi(KS), resto = subito ? 0 : (Number(s.t) || 0) + OGNI - ora;
     if (resto > 0 || inCorso) {
       if (!timer) timer = setTimeout(() => { timer = 0; void forse(); }, Math.max(resto, 6e4)) as unknown as number;
@@ -58,10 +58,9 @@ const Ponte = (() => {
 
   /** 20/12 (ponte, punto iii): nella PWA un guasto dell'unione delle serie di Claude non resta solo in console. Resta scritto («imc-ponte-cq»),
    *  la riga del ponte nella scheda Google Drive lo mostra (07-drivepwa.ts) e si dice una volta per sessione; un'unione riuscita lo toglie. */
-  let dettoC = false;
-  function esitoClaude(m: string): void {
-    ricorda('imc-ponte-cq', m ? { t: Date.now(), m } : {}); riga();
-    if (m && !dettoC) { dettoC = true; avviso('I dati da Claude non arrivano nella PWA: ' + m + ' Riprovo alla prossima sincronizzazione.', 8000); }
+  function esitoC(m: string): void {
+    ricorda('imc-ponte-cq', { m }); riga();
+    if (m && !detto) { detto = true; avviso('Dati da Claude non uniti: ' + m, 8000); }
   }
 
   // ---------- Artefatto: lettura ----------
@@ -102,7 +101,7 @@ const Ponte = (() => {
   // 17/12 (segnalazione dell'utente: piani e quiz fatti in Claude non arrivavano): prima valeva un solo istante, l'ultima scrittura della PWA
   // letta, e ciò che era nato in Claude PRIMA di una scrittura più nuova non partiva più. Ora la versione di ogni record nei dati della PWA.
   const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l', KP = 'imc-ponte-pulisci', KM = 'imc-ponte-mandati';
-  const TRASPORTO = /too large|no reply|request failed|timed? ?out|network|failed to fetch/i;   // errori del connettore da ritentare più piccoli
+  const TRASPORTO = /large|no reply|request failed|time|network|fetch/i;   // errori del connettore da ritentare più piccoli
   let vers: Record<string, number> | null = null, cartella = '', giaC = -1e9;
   const versioni = (): Record<string, number> | null => { const x = vers || leggi(KV) as Record<string, number>; return Object.keys(x).length ? vers = x : null; };
   /** Artefatto: i record più nuovi della loro versione nei dati della PWA (o che la PWA non ha) e cambiati dopo l'ultimo invio riuscito, in
