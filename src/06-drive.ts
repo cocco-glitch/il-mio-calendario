@@ -92,6 +92,13 @@ const Drive = (() => {
   let ancora = false;
   let ponteSubito = false;   // I1 del ponte: «Sincronizza ora» manda subito i dati a Claude, senza aspettare i 10 minuti
   const stato = { sync: 'spento' as StatoSync, messaggio: '', email: '', ultimoSync: 0 };
+  /** C2 (20/12, sync dei piani): la prima sync dell'avvio, riuscita o no. Le scritture automatiche dei piani e i pacchetti del sito
+   *  la aspettano: su un dispositivo con la copia vecchia battevano la lapide arrivata da un altro (updatedAt più nuovo). */
+  let primaFatta = false, finePrima = (): void => { /* sostituita sotto */ };
+  const prima = new Promise<void>(ok => { finePrima = () => { primaFatta = true; ok(); }; });
+  if (typeof setTimeout === 'function') setTimeout(() => finePrima(), 20000);   // rete lenta o sync mai partita: dopo 20 s si procede
+  const fatta = (): boolean => primaFatta || (!stato.email && !IN_ARTEFATTO);   // senza Drive collegato non c'è niente da aspettare
+  const primaSync = (): Promise<void> => fatta() ? Promise.resolve() : prima;
   const ascoltatori: Array<() => void> = [];
 
   const LS = {
@@ -314,10 +321,10 @@ const Drive = (() => {
    *  Solo in memoria: a ogni apertura il primo sync è completo. */
   let noto: { firma: string; agg: Map<string, number>; gen: number; email: string } | null = null;
   async function sincronizza(forzaLogin = false): Promise<void> {
-    if (IN_ARTEFATTO) { await caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined'); return Artefatto.sincronizza(); }   // F3
+    if (IN_ARTEFATTO) { await caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined'); return Artefatto.sincronizza(); }   // F3 (la Nuvola chiama finePrima)
     if (uscito) return;
     if (inCorso) { ancora = true; return; }
-    if (!navigator.onLine) { cambia('offline', 'Sei offline: le modifiche partiranno appena torna la rete.'); return; }
+    if (!navigator.onLine) { cambia('offline', 'Sei offline: le modifiche partiranno appena torna la rete.'); finePrima(); return; }
     inCorso = true;
     cambia('incorso');
     try {
@@ -409,7 +416,7 @@ const Drive = (() => {
       else if (m.includes('Failed to fetch') || e.name === 'TimeoutError') cambia('offline', 'Rete assente o Google non raggiungibile.');
       else { cambia('errore', leggibile(e)); Registro.errore('sync', e); }   // intervento 1 (06/12): il guasto vero entra nel registro (non «non collegato» né offline)
     } finally {
-      inCorso = false;
+      inCorso = false; finePrima();
       // la modifica arrivata durante il caricamento non è in «miei»: si riparte solo se la sync è andata bene (offline o accesso scaduto riprovano da sé)
       if (ancora) { ancora = false; if (stato.sync === 'ok') programma(); }
     }
@@ -488,6 +495,7 @@ const Drive = (() => {
     caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
     elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
     get collegato() { return !!stato.email; },
+    primaSync, finePrima, get primaFatta() { return fatta(); },
     /** v0.26: proprietario dell'app, o nessun account ancora collegato (anteprima, primo avvio). */
     eProprietario(): boolean { return stato.email ? hashEmail(stato.email) === HASH_PROPRIETARIO : (['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'file:') && /[?&]ruolo=owner(&|$)/.test(location.search); },  // v0.26.2: senza account solo in prova locale; K-12 (R15, 07/12): e solo se chiesto con ?ruolo=owner, altrimenti la prova locale è un utente qualunque
     /** true se c'è un token valido adesso (senza aprire finestre). */

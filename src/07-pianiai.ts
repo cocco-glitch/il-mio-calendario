@@ -60,7 +60,9 @@ const PianiAI = (() => {
     };
   }
 
-  function salvaPiano(p: PkPianoAI): boolean { p.aggiornato = new Date().toISOString(); return Studio.importa(p, false, true); }   // K-17
+  /** K-17: un salvataggio dell'utente rimette anche un piano eliminato. C2 (20/12): uno automatico (`auto`) no, e parte solo dopo la prima
+   *  sync dell'avvio (gli agganci sotto lo controllano), così una copia vecchia non batte la lapide arrivata da un altro dispositivo. */
+  function salvaPiano(p: PkPianoAI, auto = false): boolean { p.aggiornato = new Date().toISOString(); return Studio.importa(p, false, !auto); }
   /** U-057 (08/12): titolo con la data leggibile («🧠 Chimica entro 29 dic»); prima nasceva con la data ISO. `migraTitoli` sistema i piani
    *  già salvati (registro MIGRAZIONI, idempotente): solo il titolo automatico, dal record salvato (non dalla vista con gli innesti di Drive). */
   const entro = (data: string): string => fmt(daYmd(data), { day: 'numeric', month: 'short' });
@@ -68,10 +70,11 @@ const PianiAI = (() => {
   /** R-8.1 (SCOUT 8, 20/12): data obiettivo spostata da «Ore e livello» → il titolo automatico segue la data nuova; uno scritto a mano resta. */
   const titoloPerData = (t: string, prima: string, dopo: string): string => { const m = /^(🧠 .+ entro )(.+)$/.exec(t || ''); return m && prima !== dopo && (m[2] === entro(prima) || m[2] === prima) ? m[1] + entro(dopo) : t; };
   function migraTitoli(): number {
+    if (!Drive.primaFatta) { void Drive.primaSync().then(migraTitoli); return 0; }   // C2
     let n = 0;
     for (const r of Stato.tutti<Rec>('pacchetto')) {
       const c = (r as { contenuto?: PkPianoAI }).contenuto, m = eAI(c) ? /^(🧠 .+ entro )(\d{4}-\d{2}-\d{2})$/.exec(c.titolo || '') : null;
-      if (c && m && salvaPiano({ ...c, titolo: m[1] + entro(m[2]) })) n++;
+      if (c && m && salvaPiano({ ...c, titolo: m[1] + entro(m[2]) }, true)) n++;
     }
     return n;
   }
@@ -95,12 +98,13 @@ const PianiAI = (() => {
   /** v0.57.1 (Q3): restituisce una funzione che rimette i piani com'erano prima dell'anticipo («Annulla» del quiz). */
   function dopoQuiz(sk: string, caso: string): () => void {
     const oggi = ymd(new Date()), prima: PkPianoAI[] = [];
+    if (!Drive.primaFatta) return () => undefined;   // C2: prima della sync dell'avvio niente ritocchi automatici
     for (const p of pianiAI()) {
       if (Studio.nascosto(p.id)) continue;
       const copia = JSON.parse(JSON.stringify(p)) as PkPianoAI;
       const r = Pianificatore.hookIpercorrezione(p, { oggi, sk, caso, materia: materiaDiSk(sk) }, occApp(oggi, ymd(piuGiorni(new Date(), 3)), p.id));   // allineamento 3
       if (!r) continue;
-      salvaPiano(r.piano); prima.push(copia);
+      salvaPiano(r.piano, true); prima.push(copia);
       avviso('🧠 ' + (caso === 'illusione_competenza' ? 'Illusione di competenza' : 'Risposta fortunata') + ': anticipo l\'applicazione dal ' + r.da.slice(8, 10) + '/' + r.da.slice(5, 7) + ' al ' + r.a.slice(8, 10) + '/' + r.a.slice(5, 7) + '.', 6000);
     }
     return () => { for (const p of prima) salvaPiano(p); };
@@ -110,10 +114,11 @@ const PianiAI = (() => {
   /** Dopo un errore nel quiz (e all'apertura dei piani): chiude i de-load scaduti e, se la fatica scatta, attiva il de-load 48 h. */
   function controllaFatica(): () => void {
     const oggi = ymd(new Date()), prima = new Map<string, PkPianoAI>(); let stats: any[] | null = null, vivo = true;
+    if (!Drive.primaFatta) return () => undefined;   // C2
     for (const p0 of pianiAI()) {
       let p: PkPianoAI = p0;
       const agg = Pianificatore.aggiornaDeload(p, oggi);
-      if (agg) { prima.set(p0.id, JSON.parse(JSON.stringify(p0))); salvaPiano(agg); p = agg; if (!agg.deload!.attivo) avviso('🌱 De-load finito: torno al livello ' + agg.livelloIntensita + '.', 5000); }
+      if (agg) { prima.set(p0.id, JSON.parse(JSON.stringify(p0))); salvaPiano(agg, true); p = agg; if (!agg.deload!.attivo) avviso('🌱 De-load finito: torno al livello ' + agg.livelloIntensita + '.', 5000); }
       if (!p.livelloIntensita || Studio.nascosto(p.id) || (p.deload && p.deload.attivo)) continue;
       stats = stats || statqConMateria();
       const f = Pianificatore.monitoraAffaticamento(stats, { oggi, materia: p.vincoliAI.materiaCodice });

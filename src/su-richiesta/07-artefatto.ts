@@ -318,7 +318,7 @@ const Artefatto = (() => {
     } catch (e) {
       const c = String((e as { code?: string })?.code || '');
       segna('errore', c === 'quota_exceeded' ? 'Spazio di Claude pieno: i dati restano su questo dispositivo.' : 'Copia di Claude non aggiornata: ' + String((e as Error)?.message || e).slice(0, 120));
-    } finally { inCorso = false; if (ancora) { ancora = false; programma(); } }
+    } finally { inCorso = false; Drive.finePrima?.(); if (ancora) { ancora = false; programma(); } }   // C2
   }
   /** Dopo una modifica: 3 s per raggruppare, come la sync di Drive. */
   function programma(): void { clearTimeout(timer); timer = setTimeout(() => { void sincronizza(); }, 3000) as unknown as number; }

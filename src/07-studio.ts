@@ -142,6 +142,7 @@ const Studio = (() => {
   function caricaDalSito(): Promise<void> { return sito = leggiSito(); }
   async function leggiSito(): Promise<void> {
     if (!Drive.eProprietario()) return;   // v0.26: il programma del sito è solo del proprietario
+    await Drive.primaSync();   // C2 (20/12): con la memoria vuota (aggiornamento, dispositivo nuovo) un pacchetto eliminato rinasceva sopra la lapide
     try {
       const r = await fetch('studio/indice.json', { cache: 'no-cache' }); if (!r.ok) return;
       // U-183 (R21): si scaricano insieme (prima uno alla volta) e si importano nell'ordine dell'indice;
