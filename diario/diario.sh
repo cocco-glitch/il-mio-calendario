@@ -16,7 +16,9 @@ cd "$WT"
 if [ "${1:-}" = leggi ]; then
   N=${2:-$NOTTE}; git reset -q --hard "origin/$BR"
   [ -d "diario/$N" ] || { echo "nessuna voce per la notte $N"; exit 0; }
-  for f in diario/$N/*.md; do r=$(basename "$f" .md); grep '^- ' "$f" | sed "s/^- \([0-9:]*Z\) /\1 [$r] /"; done | sort -s -k1,1
+  # le ore prima di mezzogiorno sono dopo mezzanotte: vanno dopo quelle della sera (chiave 0/1 davanti, poi tolta)
+  for f in diario/$N/*.md; do r=$(basename "$f" .md); [ "$r" = RIEPILOGO ] && continue; grep '^- ' "$f" | sed "s/^- \([0-9:]*Z\) /\1 [$r] /"; done \
+    | awk '{ h = substr($1, 1, 2) + 0; print (h < 12 ? "1" : "0") "\t" $0 }' | sort -s -t "$(printf '\t')" -k1,1 -k2.1,2.6 | cut -f2-
   exit 0
 fi
 [ $# -ge 3 ] || { sed -n 2,8p "$0"; exit 2; }
