@@ -153,6 +153,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-20', 'I suggerimenti già chiusi non ricompaiono dopo un aggiornamento o su un altro dispositivo: fumetti e benvenuto aspettano la prima sincronizzazione, e gli aiuti visti su ogni dispositivo si sommano.', ['adesso']],
     ['2026-12-20', 'Lezione su tablet o computer in orizzontale: spiegazione a sinistra e domande a destra, ognuna scorre da sola; Avanti resta in basso a sinistra.', ['lezione']],
     ['2026-12-20', 'In Claude «Esporta backup» funziona, senza «anteprima di prova». Piani ed eliminazioni fatti in Claude arrivano nella PWA anche dopo errori di rete; se no, lo dice Altro › Dati e backup.', ['copie', 'pianoaltro']],
     ['2026-12-20', 'Lezione ad alta voce: se sbagli, Wind legge anche la rispiegazione (Pausa e velocità come sempre), poi riprende la spiegazione da dove era. Domande e varianti non si leggono.', ['ascolta', 'lezione']],
@@ -164,7 +165,6 @@ const Aiuti = (() => {
     ['2026-12-20', 'Lezione con Wind: se le pagine danno per noto un termine, Wind lo spiega in 1-2 frasi in apertura con «Ti serve sapere (non dal libro)»; simboli e sigle detti a parole.', ['lezione']],
     ['2026-12-20', 'Lezione con Wind: la risposta giusta non è più la più lunga. Se Wind non riesce ad accorciarla, la domanda si fa lo stesso ma non conta per la padronanza né per «Concetto verificato», e lo dice.', ['lezione']],
     ['2026-12-20', 'Lezione: la figura aperta ha «Chiudi» in alto a sinistra e, con l’ascolto acceso, il tasto audio di Claude sta nella barra «Wind legge ad alta voce» invece che sopra i tasti in basso.', ['lezione']],
-    ['2026-12-20', 'Libro appena aggiunto: «Dall’indice del libro» legge da solo l’indice dai segnalibri del PDF, senza chiederti a che pagina inizia. Una pagina che lascia fuori i capitoli prima chiede conferma.', ['bibestrai']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
@@ -180,6 +180,8 @@ const Aiuti = (() => {
      *  `nuova` = disegno di una schermata appena aperta (non un ridisegno della stessa); un timer di una schermata già lasciata non mostra nulla. */
     dopo(s: Scheda, nuova: boolean): void {
       if (nuova) giaMostrato = false;
+      // Voce (1) 20/12: con la memoria vuota gli aiuti già visti arrivano con la prima sync dell'avvio; prima di lei ogni fumetto sarebbe un doppione
+      if (!Drive.primaFatta) { void Drive.primaSync().then(() => { if (UI.scheda === s) Aiuti.dopo(s, false); }); return; }
       if (Dominio.serveBenvenuto() || s !== UI.scheda || giaMostrato || document.querySelector('.aiuto, .foglio, .lungo-sfondo, .tour')) return;
       const v = visti();
       for (const a of ELENCO) if (a.dove.includes(s) && !v.includes(a.id)) { const el = ancora(a); if (el) { giaMostrato = true; apri([[a, el]], 0); return; } }
@@ -188,6 +190,7 @@ const Aiuti = (() => {
     uno(id: string, sempre = false): void {
       const a = ELENCO.find(x => x.id === id), el = a && ancora(a);
       if (!a || (!sempre && visti().includes(id))) return;
+      if (!sempre && !Drive.primaFatta) { void Drive.primaSync().then(() => { if (el?.isConnected) Aiuti.uno(id); }); return; }   // voce (1): come dopo()
       // 12/12: se è aperto l'aiuto della schermata sotto (es. Oggi sotto il quiz) si riprova quando si chiude, finché l'ancora è sulla pagina;
       // prima si saltava e il tutorial del primo uso andava perso (perche_quiz rosso sulla CI quando il primo aiuto si chiudeva dopo 700 ms).
       // Con aperto un altro aiuto «uno» (dove vuoto) resta uno per visita: il secondo al giro dopo, come prima.
