@@ -56,7 +56,6 @@ function driveFinto(art, conta) {
     async sottocartella(n) { if (art) throw new Error('sola lettura'); return 'cart-' + n; },
     async elencaTutti(parent) { return files.filter(f => f.parent === parent).map(f => ({ id: f.id, name: f.name })); },
     async elencaCompleti(parent) { return files.filter(f => f.parent === parent).map(f => ({ id: f.id, name: f.name, mimeType: f.mimeType, modifiedTime: f.modifiedTime })); },
-    async cestinaApp(id, da) { if (art) throw new Error('sola lettura'); const f = files.find(x => x.id === id); vero(f && f.parent === da, 'cestinaApp: ' + id); f.parent = 'cart-_cestino app'; conta.cestinati = (conta.cestinati || []).concat(f.name); },
     async carica(nome, parent, contenuto, mime, idEsistente) {
       if (art) throw new Error('In Claude Google Drive è in sola lettura');
       conta.scritture.push({ nome, nuovo: !idEsistente, byte: Buffer.byteLength(contenuto) });
@@ -93,20 +92,20 @@ const ponte = () => files.filter(f => /^dati\.p\d+\.json$/.test(f.name));
 const parte = n => JSON.parse(files.find(f => f.name === n).testo);
 const MIN = 6e4;
 const datiS = () => files.filter(f => /^dati\.[\w-]+\.p\d+\.json$/.test(f.name) && f.parent === 'cart-ponte');
-const dati = sr => files.filter(f => f.name.startsWith('dati.' + sr + '.p')).sort((x, y) => (x.name < y.name ? -1 : 1)).map(f => JSON.parse(f.testo));
+const dati = pos => files.filter(f => f.name.startsWith('dati.' + pos + '.p')).sort((x, y) => (x.name < y.name ? -1 : 1)).map(f => JSON.parse(f.testo));
 
 function nuovoDrive() { files = []; prossimo = 1; scaricati = 0; }
 
 // ---------- A. scrittura nella PWA ----------
-await t('A1 prima sync: «scritto»; formato 2 (20/12, vi): i record in dati.<serie>.p1.json, poi l\'indice dati.p1.json (serie, parti, uniti, nessun record) per ultimo', async () => {
+await t('A1 prima sync: «scritto»; formato 2 a doppio buffer (20/12, vi): i record in dati.a.p1.json, poi l\'indice dati.p1.json (pos, serie, parti, uniti, nessun record) per ultimo', async () => {
   nuovoDrive(); const p = app(false, IN);
   eq(await p.P.forse(1e12), 'scritto');
   const i0 = parte('dati.p1.json');
-  eq([i0.formato, i0.schemaVersion, i0.parti, i0.records.length], ['imc-ponte-2', 2, 1, 0], 'indice');
+  eq([i0.formato, i0.schemaVersion, i0.pos, i0.parti, i0.records.length], ['imc-ponte-2', 2, 'a', 1, 0], 'indice');
   vero(/^[0-9a-f]{12}-/.test(i0.serie) && i0.salvatoIl === new Date(1e12).toISOString(), 'serie e data: ' + i0.serie + ' ' + i0.salvatoIl);
-  eq(p.conta.scritture.map(w => w.nome), ['dati.' + i0.serie + '.p1.json', 'dati.p1.json'], 'prima i dati, l\'indice per ultimo');
-  const x = dati(i0.serie)[0];
-  eq([x.formato, x.parte, x.parti, x.da, x.records.length], ['imc-ponte-2', 0, 1, 0, 5]);
+  eq(p.conta.scritture.map(w => w.nome), ['dati.a.p1.json', 'dati.p1.json'], 'prima i dati, l\'indice per ultimo');
+  const x = dati('a')[0];
+  eq([x.formato, x.serie, x.parte, x.parti, x.da, x.records.length], ['imc-ponte-2', i0.serie, 0, 1, 0, 5]);
   eq(x.records.find(r => r.id === 'x1').deleted, true, 'la lapide viaggia come lapide');
 });
 await t('A2 entro 10 minuti non riscrive: «attesa» e un solo nuovo tentativo programmato allo scadere', async () => {
@@ -115,21 +114,22 @@ await t('A2 entro 10 minuti non riscrive: «attesa» e un solo nuovo tentativo p
   eq(await p.P.forse(1e12 + 4 * MIN), 'attesa'); eq(await p.P.forse(1e12 + 5 * MIN), 'attesa');
   eq(p.conta.scritture.length, n, 'nessuna scrittura'); eq(p.conta.timer, [6 * MIN], 'un timer, a 6 minuti dalla prima attesa (scadenza dei 10)');
 });
-await t('A3 dopo 10 minuti senza cambi: «uguale», nessuna scrittura; con un cambio: file dei dati nuovi (nome della serie) e indice riscritto sul posto', async () => {
+await t('A3 dopo 10 minuti senza cambi: «uguale», nessuna scrittura; con un cambio: scrive nella posizione inattiva (b) e riscrive l\'indice sul posto', async () => {
   nuovoDrive(); const p = app(false, IN); await p.P.forse(1e12); const s1 = parte('dati.p1.json').serie, n = p.conta.scritture.length;
   eq(await p.P.forse(1e12 + 10 * MIN), 'uguale'); eq(p.conta.scritture.length, n);
   p.salva(rec('e1', 7, { titolo: 'Lezione spostata' }));
   eq(await p.P.forse(1e12 + 21 * MIN), 'scritto');
-  const s2 = parte('dati.p1.json').serie;
-  vero(s2 !== s1, 'serie nuova'); eq(ponte().length, 1, 'un solo indice');
-  eq(p.conta.scritture.slice(n).map(w => [w.nome, w.nuovo]), [['dati.' + s2 + '.p1.json', true], ['dati.p1.json', false]]);
+  const i0 = parte('dati.p1.json');
+  vero(i0.serie !== s1 && i0.pos === 'b', 'serie nuova in b'); eq(ponte().length, 1, 'un solo indice');
+  eq(p.conta.scritture.slice(n).map(w => [w.nome, w.nuovo]), [['dati.b.p1.json', true], ['dati.p1.json', false]]);
+  eq(dati('a')[0].serie, s1, 'la posizione a resta intera');
 });
 await t('A5 I1 «Sincronizza ora» (subito): entro 10 minuti scrive se è cambiato qualcosa, altrimenti «uguale»; nessun timer', async () => {
   nuovoDrive(); const p = app(false, IN); await p.P.forse(1e12); const n = p.conta.scritture.length;
   eq(await p.P.forse(1e12 + MIN, true), 'uguale'); eq(p.conta.scritture.length, n);
   p.salva(rec('e5', 50, { titolo: 'Seminario di anatomia' }));
   eq(await p.P.forse(1e12 + 2 * MIN, true), 'scritto'); eq(p.conta.timer, [], 'nessun riprova programmato');
-  vero(dati(parte('dati.p1.json').serie)[0].records.some(r => r.id === 'e5'), 'il nuovo record è nel ponte');
+  vero(dati(parte('dati.p1.json').pos)[0].records.some(r => r.id === 'e5'), 'il nuovo record è nel ponte');
 });
 await t('A4 nell\'artefatto e senza Drive collegato non scrive mai («spento»)', async () => {
   nuovoDrive(); const a = app(true, IN); eq(await a.P.forse(1e12), 'spento');
@@ -218,34 +218,38 @@ const grande = (i, kb) => rec('g' + i, 10 + i, { type: 'appunto', testo: (i % 2 
 await t('D1 ~20 MB di record → 3 parti di dati ≤ 9 MB e l\'indice per ultimo; l\'artefatto le legge tutte, in ordine, senza doppioni', async () => {
   nuovoDrive(); const molti = Array.from({ length: 40 }, (_, i) => grande(i, 500)), p = app(false, molti), a = app(true);
   eq(await p.P.forse(1e12), 'scritto');
-  const sr = parte('dati.p1.json').serie;
-  eq(p.conta.scritture.map(w => w.nome), [1, 2, 3].map(i => 'dati.' + sr + '.p' + i + '.json').concat('dati.p1.json'));
+  eq(p.conta.scritture.map(w => w.nome), ['dati.a.p1.json', 'dati.a.p2.json', 'dati.a.p3.json', 'dati.p1.json']);
   vero(p.conta.scritture.every(w => w.byte <= 9e6), 'byte per parte: ' + p.conta.scritture.map(w => w.byte));
-  const pp = dati(sr);
+  const pp = dati('a');
   eq(pp.map(x => [x.parte, x.parti]), [[0, 3], [1, 3], [2, 3]]); eq(new Set(pp.map(x => x.serie)).size, 1, 'stessa serie');
   eq(pp.map(x => x.da), [0, pp[0].records.length, pp[0].records.length + pp[1].records.length]);
   const e = await a.P.aggiorna(); eq([e.cambiati, e.totale], [40, 40]);
   eq([...a.stato.keys()], molti.map(r => r.id), 'tutti, nell\'ordine');
 });
-await t('D2 una scrittura più piccola dopo una grande: serie nuova a 2 parti, indice aggiornato; la serie grande di prima resta intera (mai eliminare) ma non si legge', async () => {
+await t('D2 una scrittura più piccola dopo una grande: 2 parti nella posizione b, indice aggiornato; la posizione a resta intera e non si legge', async () => {
   nuovoDrive(); const molti = Array.from({ length: 40 }, (_, i) => grande(i, 500)), p = app(false, molti), a = app(true);
   await p.P.forse(1e12); const s1 = parte('dati.p1.json').serie;
   for (let i = 0; i < 20; i++) p.salva(rec('g' + i, 1000, { deleted: true }));   // metà eliminati: le lapidi sono piccole
   eq(await p.P.forse(1e12 + 11 * MIN), 'scritto');
-  eq(parte('dati.p1.json').parti, 2); eq(dati(s1).length, 3, 'la serie di prima è ancora intera');
+  eq([parte('dati.p1.json').pos, parte('dati.p1.json').parti], ['b', 2]); eq(dati('a').map(x => x.serie), [s1, s1, s1], 'la posizione a è ancora intera');
   const e = await a.P.aggiorna(); eq(e.totale, 40);
   eq([...a.stato.values()].filter(r => r.deleted).length, 20);
 });
-await t('D3 (20/12, vi) la PWA si interrompe a metà di una scrittura (una parte dei dati o l\'indice non arriva): l\'indice resta quello di prima, che punta a parti intere; l\'artefatto non resta bloccato', async () => {
-  nuovoDrive(); const molti = Array.from({ length: 40 }, (_, i) => grande(i, 500)), p = app(false, molti), a = app(true);
+await t('D3 (20/12, vi, doppio buffer) la PWA si interrompe a metà (una parte dei dati o l\'indice non arriva): l\'indice punta ancora alla posizione intera e l\'artefatto la legge; due dispositivi nella stessa posizione inattiva: parti di serie diverse, «sta aggiornando» detto, poi lettura buona', async () => {
+  nuovoDrive(); const molti = Array.from({ length: 40 }, (_, i) => grande(i, 500)), p = app(false, molti);
   await p.P.forse(1e12); const s1 = parte('dati.p1.json').serie;
-  for (const rompi of ['.p2.json', 'dati.p1.json']) {
+  for (const rompi of ['dati.b.p2.json', 'dati.p1.json']) {
     p.salva(rec('n-' + rompi, 2000 + rompi.length, { titolo: 'Nuovo ' + rompi }));
-    const c = p.sb.Drive.carica; p.sb.Drive.carica = async (nome, ...r) => { if (nome.endsWith(rompi) && (rompi === 'dati.p1.json' ? nome === rompi : nome !== 'dati.p1.json')) throw new Error('Failed to fetch'); return c(nome, ...r); };
+    const c = p.sb.Drive.carica; p.sb.Drive.carica = async (nome, ...r) => { if (nome === rompi) throw new Error('Failed to fetch'); return c(nome, ...r); };
     eq(await p.P.forse(1e12 + (rompi.length + 20) * MIN, true), 'errore', rompi + ': scrittura interrotta'); p.sb.Drive.carica = c;
-    eq(parte('dati.p1.json').serie, s1, rompi + ': l\'indice è ancora quello intero');
-    const b = app(true); const e = await b.P.aggiorna(); eq([e.stato, e.totale], ['letto', 40], rompi + ': l\'artefatto legge la scrittura intera di prima');
+    eq([parte('dati.p1.json').serie, parte('dati.p1.json').pos], [s1, 'a'], rompi + ': l\'indice punta ancora alla posizione intera');
+    const b = app(true); const e = await b.P.aggiorna(); eq([e.stato, e.totale], ['letto', 40], rompi + ': l\'artefatto legge la posizione in vigore');
   }
+  // due dispositivi: l'altro ha riscritto una parte della posizione in vigore con un'altra serie mentre l'artefatto legge
+  const pa = files.find(f => f.name === 'dati.a.p2.json'), buona = pa.testo, x = JSON.parse(buona); x.serie = 'altro-dispositivo'; pa.testo = JSON.stringify(x);
+  const b = app(true); let m = ''; try { await b.P.aggiorna(); } catch (e) { m = e.message; }
+  vero(/sta aggiornando/.test(m) && b.stato.size === 0, 'serie diverse fra le parti: detto, niente unito a metà (' + m + ')');
+  pa.testo = buona; eq((await b.P.aggiorna()).totale, 40, 'alla lettura dopo è a posto');
 });
 await t('V1 (20/12, vi, compatibilità) una PWA non aggiornata scrive ancora il formato 1 (record dentro dati.pN.json): l\'artefatto nuovo lo legge, poi legge anche il formato 2', async () => {
   const T = 1e12;
@@ -256,16 +260,11 @@ await t('V1 (20/12, vi, compatibilità) una PWA non aggiornata scrive ancora il 
   files.splice(0); const p = app(false, IN); await p.P.forse(T + MIN);
   e = await a.P.aggiorna(); eq([e.stato, e.totale], ['letto', 5], 'formato 2 letto');
 });
-await t('V2 (20/12, vi) pulizia della PWA: le serie di dati più vecchie della precedente e di oltre 30 minuti vanno in «_cestino app» (mai eliminate); restano quella in vigore, la precedente e le recenti di un altro dispositivo', async () => {
-  const T = 1e12;
-  nuovoDrive(); const p = app(false, IN);
-  for (let g = 0; g < 4; g++) { p.salva(rec('v' + g, 100 + g)); orologio = T + g * 40 * MIN; await p.P.forse(T + g * 40 * MIN, true); }   // 4 serie, 40 minuti l'una dall'altra
-  const altra = 'bbbbbbbbbbbb-altro'; files.push({ id: 'alt', name: 'dati.' + altra + '.p1.json', parent: 'cart-ponte', mimeType: 'application/json', modifiedTime: new Date(T + 160 * MIN - 5 * MIN).toISOString(), testo: '{}' });
-  p.salva(rec('v9', 999)); orologio = T + 160 * MIN; await p.P.forse(T + 160 * MIN, true);
-  const vive = [...new Set(datiS().map(f => f.name.split('.')[1]))], cestino = [...new Set(files.filter(f => f.parent === 'cart-_cestino app').map(f => f.name.split('.')[1]))];
-  vero(vive.includes(parte('dati.p1.json').serie) && vive.includes(altra), 'restano quella in vigore e la recente di un altro: ' + vive);
-  eq(vive.length, 3, 'in vigore + precedente + recente dell\'altro: ' + vive); vero(cestino.length >= 2, 'le vecchie nel cestino dell\'app: ' + cestino);
-  eq(p.conta.api, undefined, 'nessuna eliminazione');
+await t('V2 (20/12, vi, doppio buffer) dopo 5 scritture i file nella cartella del ponte sono gli stessi: due posizioni riscritte sul posto più l\'indice, nessun file nuovo e niente cestino', async () => {
+  nuovoDrive(); const p = app(false, IN); const conta = [];
+  for (let g = 0; g < 5; g++) { p.salva(rec('v' + g, 100 + g)); await p.P.forse(1e12 + g * 11 * MIN, true); conta.push(files.filter(f => f.parent === 'cart-ponte').length); }
+  eq(conta, [2, 3, 3, 3, 3], 'file nel ponte dopo ogni scrittura');
+  eq(files.filter(f => f.parent !== 'cart-ponte').length, 0, 'niente nel cestino'); eq(parte('dati.p1.json').pos, 'a', 'quinta scrittura di nuovo in a');
 });
 // ---------- C. parte 3: artefatto → PWA ----------
 const claudeF = () => files.filter(f => /^claude\./.test(f.name));
@@ -406,7 +405,7 @@ await t('C13 più invii di Claude non ancora uniti (24 nella prova dell\'iPad de
   for (const [g, rs] of giri.entries()) { rs.forEach(r => a.salva(r)); await a.P.versoPwa(dopo(2 * g + 3)); }
   eq(new Set(claudeF().map(f => f.name.split('.')[1])).size, 3, 'tre serie');
   const s0 = scaricati; await Promise.all([p.P.forse(dopo(12), true), p.P.forse(dopo(12), true)]);   // due sync vicine: una sola unione
-  eq(scaricati - s0, 3, 'ogni serie scaricata una volta sola');
+  eq(scaricati - s0, 4, 'ogni serie scaricata una volta sola (più l\'indice del ponte, letto prima di scrivere: doppio buffer 20/12)');
   const da = p.conta.avvisi.filter(m => /^Da Claude/.test(m));
   eq(da.length, 1, 'un avviso: ' + da.join(' | '));
   vero(/^Da Claude \(3 invii, dal .+ al .+\): 3 nuovi · 1 aggiornato · 0 già presenti\.$/.test(da[0]), da[0]);

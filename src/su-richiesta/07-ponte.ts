@@ -10,11 +10,12 @@
 // e scrive nella prima parte del ponte quali serie ha unito (`uniti`). La PWA (drive.file) non può spostare i file del connettore: li sposta
 // in «_cestino app» l'artefatto (update_file), quando legge quella lista. Mai eliminare.
 const Ponte = (() => {
-  // 20/12 (ponte vi): formato 2. I record vanno in dati.<serie>.pN.json (nomi nuovi: non sovrascrivono nulla); dati.p1.json diventa un
-  // indice piccolo (serie, parti, uniti) scritto PER ULTIMO. Una scrittura che si interrompe lascia l'indice vecchio, che punta a parti vecchie
-  // ancora intere: chi legge non resta bloccato. L'artefatto legge anche il formato 1 (una PWA non aggiornata lo scrive ancora).
+  // 20/12 (ponte vi): formato 2 a doppio buffer. I record vanno in due posizioni fisse, dati.a.pN.json e dati.b.pN.json, riscritte sul posto:
+  // si scrive sempre in quella su cui l'indice NON punta, poi l'indice (dati.p1.json: pos, serie, parti, uniti) PER ULTIMO. Una scrittura che si
+  // interrompe lascia intatta la posizione in vigore; nessun file nuovo, niente che cresce su Drive. L'artefatto legge anche il formato 1.
+  // Due dispositivi nella stessa posizione inattiva: le parti hanno serie diverse dall'indice, chi legge riprova («La PWA sta aggiornando…»).
   const FORMATO = 'imc-ponte-1', F2 = 'imc-ponte-2', OGNI = 6e5, KS = 'imc-ponte', KL = 'imc-ponte-letto';
-  const nomeS = (serie: string, i: number): string => 'dati.' + serie + '.p' + (i + 1) + '.json', DI_S = /^dati\.([\w-]+)\.p\d+\.json$/;
+  const nomeS = (pos: string, i: number): string => 'dati.' + pos + '.p' + (i + 1) + '.json';
   type Parte = { formato: string; schemaVersion: number; serie: string; salvatoIl: string; parte: number; parti: number; da: number; records: Rec[]; uniti?: string[] };
   type File = { id: string; name: string; modifiedTime?: string; parents?: string[] };
   const nome = (i: number): string => 'dati.p' + (i + 1) + '.json';
@@ -47,15 +48,12 @@ const Ponte = (() => {
       // la lista delle serie di Claude unite entra nella firma: unite senza cambi (tutte «già presenti») vanno dette lo stesso all'artefatto
       const records = Stato.esporta(), uniti = (leggi(KC).s || []) as string[], firma = await impronta(JSON.stringify(records) + '|' + uniti.join(','));
       if (firma === s.firma) { ricorda(KS, { ...s, t: ora }); riga(); return 'uguale'; }
-      const cart = await Drive.sottocartella('ponte'), esistenti: File[] = await Drive.elencaCompleti(cart);
-      const parti = FontiStudioDrive.dividi(records), serie = firma.slice(0, 12) + '-' + ora.toString(36), quando = new Date(ora).toISOString();
-      for (const i of parti.keys()) await Drive.carica(nomeS(serie, i), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci }), 'application/json');
-      const f = esistenti.find(x => x.name === nome(0));   // l'indice per ultimo
-      await Drive.carica(nome(0), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: -1, parti: parti.length, da: 0, records: [], uniti }), 'application/json', f && f.id);
+      const cart = await Drive.sottocartella('ponte'), esistenti: File[] = await Drive.elencaTutti(cart), id = (n: string) => esistenti.find(x => x.name === n)?.id;
+      const parti = FontiStudioDrive.dividi(records), serie = firma.slice(0, 12) + '-' + ora.toString(36), quando = new Date(ora).toISOString(), f = id(nome(0));
+      const ora0 = f ? await Drive.scaricaTesto(f).then(t => JSON.parse(t) as Parte & { pos?: string }, () => null) : null, pos = ora0 && ora0.formato === F2 && ora0.pos === 'a' ? 'b' : 'a';
+      for (const i of parti.keys()) await Drive.carica(nomeS(pos, i), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci }), 'application/json', id(nomeS(pos, i)));
+      await Drive.carica(nome(0), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, pos, salvatoIl: quando, parte: -1, parti: parti.length, da: 0, records: [], uniti }), 'application/json', f);   // l'indice per ultimo
       ricorda(KS, { t: ora, firma, parti: parti.length }); riga();
-      // pulizia (mai eliminare: «_cestino app»): restano questa serie, la più recente delle altre e ciò che ha meno di 30 minuti (un altro dispositivo che scrive)
-      const eta = (x: File): number => ora - Date.parse(x.modifiedTime || ''), vecchie = esistenti.filter(x => DI_S.test(x.name) && eta(x) > 18e5).sort((x, y) => eta(x) - eta(y));
-      for (const x of vecchie) if (DI_S.exec(x.name)![1] !== DI_S.exec(vecchie[0].name)![1]) await Drive.cestinaApp(x.id, cart).catch(() => 0);   // vecchie[0]: la precedente
       return 'scritto';
     } catch (e) { guasto(false, e); return 'errore'; } finally { inCorso = false; }
   }
@@ -90,8 +88,9 @@ const Ponte = (() => {
       const l = leggi(KL); cartella = p1.parents?.[0] || cartella;
       if (!forza && l.id === p1.id && l.m === p1.modifiedTime && versioni()) return { stato: 'uguale', cambiati: 0, totale: 0, salvatoIl: String(l.quando || '') };
       const i0 = JSON.parse(await Drive.scaricaTesto(p1.id)) as Parte;
-      const x = i0.formato === F2 ? await (async () => { const fs2 = (await Drive.cerca('dati.' + i0.serie) as File[]).filter(f => f.name.startsWith('dati.' + i0.serie + '.p')), d0 = fs2.find(f => f.name === nomeS(i0.serie, 0));
-        const y = d0 && await parti(fs2, d0, F2, i => nomeS(i0.serie, i)); return y && { records: y.records, prima: i0 }; })() : await parti(fs, p1, FORMATO, nome, i0);
+      const pos = (i0 as { pos?: string }).pos || 'a';
+      const x = i0.formato === F2 ? await (async () => { const fs2 = (await Drive.cerca('dati.' + pos + '.p') as File[]), d0 = fs2.find(f => f.name === nomeS(pos, 0));
+        const y = d0 && await parti(fs2, d0, F2, i => nomeS(pos, i)); return y && y.prima.serie === i0.serie && y.prima.parti === i0.parti ? { records: y.records, prima: i0 } : null; })() : await parti(fs, p1, FORMATO, nome, i0);
       if (!x) { if (giro < 1) continue; throw Error('La PWA sta aggiornando i dati su Drive: riprova tra un minuto.'); }
       const { c: conto, n: cambiati } = await unisci(x.records);
       ricorda(KL, { id: p1.id, m: p1.modifiedTime, quando: x.prima.salvatoIl }); ricorda(KP, { s: x.prima.uniti || [] }); void pulisci().catch(() => 0);

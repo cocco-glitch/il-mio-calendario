@@ -31,7 +31,6 @@ DRIVE_PWA = """() => { window.__files = []; let n = 1;
   Drive.sottocartella = async nome => 'cart-' + nome;
   Drive.elencaTutti = async p => __files.filter(f => f.parent === p).map(f => ({ id: f.id, name: f.name }));
   Drive.elencaCompleti = async p => __files.filter(f => f.parent === p).map(f => ({ id: f.id, name: f.name, mimeType: 'application/json', modifiedTime: f.modifiedTime }));
-  Drive.cestinaApp = async (id, da) => { const f = __files.find(x => x.id === id); if (f.parent !== da) throw Error('cestinaApp ' + id); f.parent = 'cart-_cestino app'; };
   Drive.scaricaTesto = async id => __files.find(f => f.id === id).testo; Drive.idCartella = n => 'cart-' + n;
   Drive.api = async (u, o) => { const f = __files.find(x => 'files/' + x.id === u); if (o.method !== 'PATCH' || f.parent !== o.query.removeParents) throw Error('api ' + u); f.parent = o.query.addParents; return { id: f.id }; };
   Drive.carica = async (nome, parent, testo, mime, id) => { const t = new Date(Date.now() + n).toISOString();
@@ -77,11 +76,11 @@ with sync_playwright() as p:
     r = pwa.evaluate("async () => { await caricaFontiDrive(); return await Ponte.forse(); }")
     files = pwa.evaluate("() => __files")
     ind = json.loads(next(f['testo'] for f in files if f['name'] == 'dati.p1.json')) if files else {}
-    x = json.loads(next((f['testo'] for f in files if f['name'] == 'dati.%s.p1.json' % ind.get('serie')), '{}'))
+    x = json.loads(next((f['testo'] for f in files if f['name'] == 'dati.%s.p1.json' % ind.get('pos')), '{}'))
     tot = pwa.evaluate("() => Stato.esporta().length")
-    ok(r == 'scritto' and [f['name'] for f in files] == ['dati.%s.p1.json' % ind.get('serie'), 'dati.p1.json'] and all(f['parent'] == 'cart-ponte' for f in files),
-       'A la PWA scrive i dati e per ultimo l\'indice ponte/dati.p1.json (formato 2, 20/12) (%s, %s)' % (r, [f['name'] for f in files]))
-    ok(ind.get('formato') == 'imc-ponte-2' and ind.get('records') == [] and x.get('parti') == 1 and len(x.get('records', [])) == tot, 'A tutti i record della PWA nella parte dei dati (%d su %d)' % (len(x.get('records', [])), tot))
+    ok(r == 'scritto' and [f['name'] for f in files] == ['dati.%s.p1.json' % ind.get('pos'), 'dati.p1.json'] and all(f['parent'] == 'cart-ponte' for f in files),
+       'A la PWA scrive i dati (posizione a) e per ultimo l\'indice ponte/dati.p1.json (formato 2 a doppio buffer, 20/12) (%s, %s)' % (r, [f['name'] for f in files]))
+    ok(ind.get('formato') == 'imc-ponte-2' and ind.get('pos') == 'a' and x.get('serie') == ind.get('serie') and ind.get('records') == [] and x.get('parti') == 1 and len(x.get('records', [])) == tot, 'A tutti i record della PWA nella parte dei dati (%d su %d)' % (len(x.get('records', [])), tot))
     ok(any(r['id'] == 'pz-3' and r.get('deleted') for r in x.get('records', [])), 'A la lapide di pz-3 viaggia come lapide')
     pwa.evaluate("Stato.salva({ id: 'pz-4', type: 'appunto', titolo: 'tardi', testo: 'tardi' }); 0")
     ok(pwa.evaluate("() => Ponte.forse()") == 'attesa' and len(pwa.evaluate("() => __files")) == 2, 'A entro 10 minuti non riscrive («attesa»)')
@@ -206,9 +205,9 @@ with sync_playwright() as p:
     p1 = next(f for f in pwa.evaluate("() => __files") if f['name'] == 'dati.p1.json')
     serie = {f['name'].split('.')[1] for f in cf}
     ok(set(json.loads(p1['testo']).get('uniti', [])) == serie, 'H la prima parte del ponte elenca le %d serie unite' % len(serie))
-    nuovi = [f for f in pwa.evaluate("() => __files") if f['name'].startswith('dati.%s.' % json.loads(p1['testo'])['serie'])]   # formato 2: i dati della serie in vigore
+    nuovi = [f for f in pwa.evaluate("() => __files") if f['name'].startswith('dati.%s.' % json.loads(p1['testo'])['pos'])]   # formato 2: i dati della posizione in vigore
     pu = art.evaluate("""async ([p1, nuovi]) => { const f = __files.find(x => x.name === 'dati.p1.json'); f.testo = p1.testo; f.modifiedTime = new Date(Date.now() + 9e5).toISOString();
-      for (const d of nuovi) if (!__files.some(x => x.name === d.name)) __files.push({ ...d });
+      for (const d of nuovi) { const g = __files.find(x => x.name === d.name); if (g) g.testo = d.testo; else __files.push({ ...d }); }
       __files.push({ id: 'cart-_cestino app', name: '_cestino app', parent: 'radice', testo: '', modifiedTime: '2026-11-11T01:19:57Z' });
       await Ponte.aggiorna(true); const n = await Ponte.pulisci();
       return { n, dove: __files.filter(x => x.name.startsWith('claude.')).map(x => x.parent), update: __chiamate.filter(t => t === 'update_file').length }; }""", [p1, nuovi])
