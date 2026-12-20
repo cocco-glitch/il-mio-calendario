@@ -28,6 +28,13 @@ const MappaPagine = (() => {
     for (const [v, r] of ROMANI) while (s.startsWith(r, i)) { n += v; i += r.length; }
     return i === s.length && n > 0 && aRomano(n) === s ? n : null;
   }
+  // B4 (scout 19/12): il numero di una voce dell'indice, in cifre («1.2 …») o dopo la parola della struttura del libro («Capitolo 3»,
+  // «Chapter IV:», «Unità 2», «Lesson 5»). Solo parole della struttura, italiano e inglese; romani solo dopo la parola («Lezione di…» = nessuno).
+  const VOCE = /^\s*(?:(\d+(?:\.\d+)*)|(?:capitolo|chapter|lezione|lesson|sezione|section|modulo|module|unit[àa]|unit|cap|chap|ch)\.?\s*(\d+(?:\.\d+)*|[ivxl]+(?![a-z\d])))/i;
+  function codiceVoce(t: string): string {
+    const m = VOCE.exec(String(t || ''));
+    return !m ? '' : m[1] || (/\d/.test(m[2]) ? m[2] : String(daRomano(m[2]) || ''));
+  }
   /** Una pagina stampata in forma confrontabile: sistema (arabo/romano), valore, maiuscole. */
   function leggiNumero(x: unknown): { romano: boolean; n: number; maiuscolo: boolean } | null {
     if (typeof x === 'number') return Number.isInteger(x) && x > 0 ? { romano: false, n: x, maiuscolo: false } : null;
@@ -43,8 +50,10 @@ const MappaPagine = (() => {
     if (!x) return null;
     return { da: scrivi(x.romano, x.n, x.maiuscolo), a: y && x.romano === y.romano && y.n > x.n ? scrivi(x.romano, y.n - 1, x.maiuscolo) : null };
   }
+  /** `codice`: «2.1» o il titolo della voce («Capitolo 2 …»), letto da codiceVoce. */
   function dallIndice(indice: VoceIndice[], mappa: MappaPag | null, codice: string): PagineMicro | null {
-    const numero = (v: VoceIndice) => (/^\s*(\d+(?:\.\d+)*)/.exec(v.capitolo) || ['', ''])[1];
+    codice = codiceVoce(codice);
+    const numero = (v: VoceIndice) => codiceVoce(v.capitolo);
     // 04/12: un capitolo senza voce propria (indice ad argomenti) va dal suo primo argomento alla fine dell'ultimo
     const voci = indice.filter(v => v && numero(v)), dentro = (v?: VoceIndice) => !!v && (numero(v) + '.').startsWith(codice + '.'), i = voci.findIndex(dentro);
     if (i < 0 || voci.filter(v => numero(v) === codice).length > 1 || mappa?.fonte === 'nessuna') return null;
@@ -169,5 +178,5 @@ const MappaPagine = (() => {
     return String(nome || '').replace(/\.pdf$/i, '').replace(/\d{1,4}\s*[-–_]\s*\d{1,4}/g, ' ').replace(/[\s_\-–()]+/g, ' ').trim() || String(nome || '');
   }
 
-  return { APERTO, aRomano, daRomano, intervallo, dallIndice, daEtichette, daStampati, daMano, aPdf, aStampata, parole, verifica, campioneProva, segmento, segmentoDa, nomeLibro };
+  return { APERTO, aRomano, daRomano, codiceVoce, intervallo, dallIndice, daEtichette, daStampati, daMano, aPdf, aStampata, parole, verifica, campioneProva, segmento, segmentoDa, nomeLibro };
 })();

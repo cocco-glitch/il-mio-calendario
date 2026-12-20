@@ -67,8 +67,7 @@ const FontiStudio = (() => {
     const out:RisoluzioneFonteStudio={stato:voce?'da_confermare':'mancante',voci:voce?[i]:[],intervalli:[],motivi:[]};
     if(!voce){out.motivi.push('Voce dell’indice non disponibile.');return out;}
     out.motivi.push('titolo esatto nell’indice');
-    const codice = (/^\s*(\d+(?:\.\d+)*)/.exec(voce.capitolo) || ['', ''])[1];
-    const p = MappaPagine.dallIndice(l.indice!, l.mappa, codice);
+    const p = MappaPagine.dallIndice(l.indice!, l.mappa, voce.capitolo);
     if (!p || p.pdfDa === null || p.pdfA === null) { out.motivi.push('confini PDF incompleti: conferma la corrispondenza delle pagine e la fine del capitolo'); return out; }
     const seg = l.pdf.map(f => ({...f, base:(f.segmentoDa || 1)-1})).sort((a,b) => a.base-b.base);
     seg.forEach((f,i) => {

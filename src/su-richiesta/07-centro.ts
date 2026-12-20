@@ -316,7 +316,7 @@ const Centro = (() => {
   }
 
   // ---------- pagine per microstep (indice del libro + mappa PDF) ----------
-  const codiceVoce = (v: VoceIndice) => (/^\s*(\d+(?:\.\d+)*)/.exec(s(v.capitolo)) || ['', ''])[1];
+  const codiceVoce = (v: VoceIndice) => MappaPagine.codiceVoce(s(v.capitolo));
   /** I figli appartengono al capitolo: il confine è la prossima voce di livello uguale o superiore. */
   function pagineMicrostep(indice: VoceIndice[], mappa: MappaPag | null, ms: string): PagineMicro | null {
     return MappaPagine.dallIndice(indice || [], mappa, s(ms));

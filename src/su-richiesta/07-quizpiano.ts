@@ -24,7 +24,7 @@ const QuizPiano = (() => {
   }
   /** Una voce dell'indice → tratti, con i confini e la mappa già usati dalle fonti di studio. */
   function daVoceIndice(l: LibroRec, i: number): FonteQuizPiano | null {
-    const r = FontiStudio.daIndice(l, i), c = (/^\s*(\d+(?:\.\d+)*)/.exec(l.indice![i].capitolo) || [])[1], q = c ? MappaPagine.dallIndice(l.indice!, l.mappa, c) : null;
+    const r = FontiStudio.daIndice(l, i), q = MappaPagine.dallIndice(l.indice!, l.mappa, l.indice![i].capitolo);
     let t = r.intervalli.map(x => ({ id: (l.pdf.find(f => f.nome === x.file) || {} as PdfLibro).id!, nome: x.file, da: x.da, a: x.a })).filter(x => x.id);
     // 04/12: l'ultimo argomento non ha fine nell'indice: le sue prime 20 pagine (si correggono nel passo Conferma)
     if (!t.length && q && q.pdfDa) t = tratti(l, q.pdfDa, q.pdfDa + 19);
@@ -176,7 +176,9 @@ const QuizPiano = (() => {
         const l = ls.find(x => x.id === sel.value)!, q = nq(cerca.value);
         svuota(lista); if (indiceVecchio(l)) lista.append(h('div.tenue.piccolo', { role: 'status', style: { padding: '10px 14px' } }, AVVISO_VERSIONE));   // U-204
         lista.append(...l.indice!.map((x, i) => ({ x, i })).filter(({ x }) => !q || nq(x.capitolo).includes(q)).slice(0, 30)
-          .map(({ x, i }) => voce(x.capitolo, 'p. ' + x.pagina, () => prova(async () => { stato.textContent = ''; const f = await conMappa(l, i); if (f) conferma(f); else stato.textContent = 'Serve la pagina del PDF dove inizia «' + x.capitolo + '»: riprova e scrivila.'; }))));
+          .map(({ x, i }) => voce(x.capitolo, 'p. ' + x.pagina, () => prova(async () => { stato.textContent = ''; const f = await conMappa(l, i); if (f) conferma(f);
+            // R3: niente più «riprova» che riporta alla stessa domanda: si passa alle pagine scelte a mano, con lo stesso libro
+            else { manuale(l.id); stato.textContent = 'Non trovo nel PDF le pagine di «' + x.capitolo + '»: scrivi da quale a quale pagina.'; } }))));
         if (!lista.querySelector('.voce-lista')) lista.append(h('div.tenue.piccolo', { style: { padding: '10px 14px' } }, 'Nessun capitolo con queste parole.'));
       }
       corpo.append(indietro(), h('div.gruppo', null, riga('Libro', sel)), nota, cerca, lista, stato); disegna();
