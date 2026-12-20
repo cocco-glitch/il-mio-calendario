@@ -96,9 +96,10 @@ with sync_playwright() as p:
     dom = pg.evaluate("() => [...document.querySelectorAll('.cql-domanda label span')].map(e => e.textContent)")
     ok(len(dom) >= 2, 'arriva al quiz: %d domande dal testo, senza AI (%s)' % (len(dom), dom[:2]))
     pg.screenshot(path=os.path.join(os.environ.get('IMC_FOTO', '/tmp'), 'b4_capitolo_indice.png'))
-    # 3. Capitolo 2 dello stesso libro: la pagina data prima basta, nessuna nuova domanda
+    # 3. Capitolo 2 dello stesso libro, da Crea › Quiz › il libro (l'altra strada di SCOUT 4): la pagina data prima basta
     pg.evaluate(CHIUDI)
-    pg.evaluate("async () => QuizPiano.daLibro(Stato.prendi('b4it'))")
+    pg.evaluate("() => conCrea(() => Crea.apri('quiz'))")
+    pg.locator('.voce-lista', has_text='Neuroscienze B4').first.click()
     pg.locator('.qp .voce-lista', has_text='Dall’indice del libro').click()
     pg.locator('.qp-indice .voce-lista', has_text='Capitolo 2').click()
     pg.wait_for_function("() => document.body.innerText.includes('Genera il quiz') || document.querySelector('dialog.dialogo-sfondo') || document.body.innerText.includes('Serve la pagina')", timeout=20000)
@@ -107,7 +108,8 @@ with sync_playwright() as p:
     # 4. R3: domanda lasciata vuota (anatomia, «Lezione N») → le pagine a mano con lo stesso libro, non più «riprova»
     pg.evaluate(CHIUDI)
     pg.evaluate(LIBRO, ['b4an', 'Anatomia B4', list(NEURO), [{'capitolo': 'Lezione 1 Il cuore', 'pagina': 1}, {'capitolo': 'Lezione 2 I vasi', 'pagina': 3}], 5])
-    pg.evaluate("async () => QuizPiano.daLibro(Stato.prendi('b4an'))")
+    pg.evaluate("() => conCrea(() => Crea.apri('quiz'))")
+    pg.locator('.voce-lista', has_text='Anatomia B4').first.click()
     pg.locator('.qp .voce-lista', has_text='Dall’indice del libro').click()
     pg.locator('.qp-indice .voce-lista', has_text='Lezione 1').click()
     pg.locator('dialog.dialogo-sfondo input').wait_for(timeout=20000)
