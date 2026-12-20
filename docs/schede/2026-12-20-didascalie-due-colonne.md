@@ -44,3 +44,34 @@
 2. **Ok su R1 + R2.** Sottrazione: R1 sostituisce la soglia fissa di 2,5 altezze, non aggiunge un secondo criterio accanto.
 
 **Stima:** circa 2 h di codice e test, 0 token AI.
+
+## Esito (A, 20/12, sera)
+- **Pagina vera: non cercata.** Mandato di B: tetto di 20k token. Su Drive `read_file_content` dà solo il testo, senza le posizioni degli elementi; `download_file_content` restituisce il PDF in base64, troppo grande per il tetto. Per questo ho usato la fixture con flusso intercalato.
+- **Fixture:** `test/pdf_colonne_intercalate.py` (reportlab), con righe giustificate fino al bordo della colonna e intercolonna di 19 pt (meno delle 2,5 altezze di riga della vecchia soglia, che era 23,75 pt).
+  - p. 1, IT fisiologia: didascalia a sinistra e corpo a destra alla stessa y.
+  - p. 2, EN economia: specchiata.
+  - p. 3: una sola colonna (caso negativo).
+- **Rosso prima:** 7 controlli falliti in `test/didascalie_colonne.py`.
+  - IT: «…il potenzialecioè circa 15 volte…».
+  - EN: la riga della didascalia comincia con il corpo della colonna sinistra, quindi la figura non viene trovata.
+  - R2: 3 casi su 6.
+  - Suite Node: 1 test su 212.
+- **Verde dopo:** tutto verde.
+  - Pagina a una colonna invariata.
+  - Didascalie su 2 righe intere.
+  - Test esistenti verdi: `figure_ritagliate`, `figure_allineate`, `figura_vera`, `quiz_foto`, `lezione_figure`.
+- **R1 come fatto:**
+  - Inizi di pezzo: il primo elemento di ogni y, oppure un elemento dopo un vuoto più largo di un'altezza di riga.
+  - Un margine di colonna è usato da almeno il 20% degli inizi (minimo 4) e dista almeno il 20% della larghezza dalla colonna vicina.
+  - Un elemento va nella colonna del margine più a destra che non supera.
+  - Eccezione: se continua senza vuoto (meno di 0,8 altezze) il pezzo a sinistra, resta in quel pezzo (parola in corsivo in una riga larga).
+  - Senza due margini resta la soglia di 2,5 altezze.
+- **Sottrazione:**
+  - una sola regola della didascalia, `Locale.didascalia`: tolto l'alias `Lettore.didascalia`;
+  - il quiz con la foto non carica più `lettore.js` solo per la didascalia.
+- **Limite noto:** una colonna che contiene solo figura e didascalia (meno di 4 inizi) non viene riconosciuta come colonna.
+  - Lì resta la soglia di 2,5 altezze.
+  - Il caso «Figura N» attaccato a una minuscola lo copre comunque R2; non lo copre se lo spazio c'è.
+- **Pesi gzip:**
+  - `pagina-libro.js`: 1.937 B su 2.048 (+384 B);
+  - `lettore.js`: 4.927 B su 5.120.

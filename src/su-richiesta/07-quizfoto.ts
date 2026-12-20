@@ -90,7 +90,7 @@ const QuizFoto = (() => {
       const pg = await q.doc.getPage(q.n), { W, H, ls } = await PaginaLibro.righe(pg, true), p = punta(ls, W, H, c.k, c.bi);
       if (!p) continue;
       let ab: [number, number] = [p.a, p.z], lr: [number, number] = [p.l, p.dx], ev = p.ev;
-      const dida = await chunk('lettore.js', () => typeof Lettore !== 'undefined') && Lettore.didascalia(p.r.s);
+      const dida = Locale.didascalia(p.r.s);
       // allineamento R5 3 (16/12): nel quiz con gli strumenti il pannello «Libro» prende la pagina (quiz-sessione.js, come «Apri pagina
       // citata»); senza pannello, o PDF senza versione, il lettore a tutto schermo
       const apri = (el: Element) => { uso('foto-apri', d.id); const sg = PaginaLibro.segmento(x.lib, n);

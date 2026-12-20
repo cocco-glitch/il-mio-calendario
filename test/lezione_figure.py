@@ -78,7 +78,7 @@ with sync_playwright() as pw:
             'Tab. 12 Costanti di equilibrio': True, 'Figura 7.3': True,
             'Figure 3 shows how it shrinks.': False, 'Table of contents': False, 'La figura 2 mostra il plesso.': False,
             'Il valore in tabella è 3.': False, 'Figurative language in poetry': False, 'Tabelline e calcolo mentale': False}
-    r = pg.evaluate("c => Object.keys(c).map(x => [x, !!Lettore.didascalia(x)])", casi)
+    r = pg.evaluate("c => Object.keys(c).map(x => [x, !!Locale.didascalia(x)])", casi)
     sbagli = [x for x, v in r if v != casi[x]]
     ok(not sbagli, 'didascalie riconosciute in italiano e inglese, rimandi e titoli ignorati (errori: %s)' % sbagli)
     # 20 (voce 128): i crediti dell'immagine non fanno parte della didascalia (forma della didascalia, IT+EN, più materie)
@@ -89,10 +89,10 @@ with sync_playwright() as pw:
             'Figure 7.4 The Parthenon. Photo: Steve Swayne, CC BY 2.0': 'Figure 7.4 The Parthenon.',
             'Figura 5.1 Fonte di energia e catena alimentare': 'Figura 5.1 Fonte di energia e catena alimentare',
             'Table 2.3 Source and sink of carbon': 'Table 2.3 Source and sink of carbon'}
-    r = pg.evaluate("c => Object.keys(c).map(x => [x, Lettore.didascalia(x)])", cred)
+    r = pg.evaluate("c => Object.keys(c).map(x => [x, Locale.didascalia(x)])", cred)
     sbagli = [(x, v) for x, v in r if v != cred[x]]
     ok(not sbagli, '20: crediti tolti dalla didascalia, «Fonte di…»/«Source and…» nel titolo restano (errori: %s)' % sbagli)
-    ok(pg.evaluate("() => Lettore.didascalia('Testo della pagina.\\n  Figura 2.1 Il plesso brachiale e i suoi fasci  \\nAltro.')") == 'Figura 2.1 Il plesso brachiale e i suoi fasci',
+    ok(pg.evaluate("() => Locale.didascalia('Testo della pagina.\\n  Figura 2.1 Il plesso brachiale e i suoi fasci  \\nAltro.')") == 'Figura 2.1 Il plesso brachiale e i suoi fasci',
        'didascalia: la riga intera, ripulita, presa dal testo della pagina')
 
     # 2. con il PDF sul dispositivo: immagine della pagina a Claude e nella schermata
