@@ -10,7 +10,7 @@ A 360×780 e su tablet (820×1180). Servizi simulati: window.claude (sample dell
 import os, re, sys, subprocess
 from playwright.sync_api import sync_playwright
 QUI = os.path.dirname(os.path.abspath(__file__)); RAD = os.path.join(QUI, '..'); sys.path.insert(0, QUI)
-from comune import servi, MASCOTTE_SPENTA
+from comune import servi, attesa, MASCOTTE_SPENTA
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
 srv, base = servi(os.path.join(RAD, 'dist-artefatto'))
 err = []
@@ -23,8 +23,13 @@ exec(re.search(r"^def pdf\(.*?(?=^with sync_playwright)", open(os.path.join(QUI,
 TTS = """(() => { const s = window.claude.use; window.__slot = []; window.__tl = [];
   const tts = { speak(x) { const r = Array.isArray(x) ? x : [{ text: x }]; r.forEach(l => __tl.push(l.text)); return new Promise(ok => setTimeout(() => ok({ playedMs: 1 }), 30)); },
     add(x) { return tts.speak(x); }, stop: async () => {}, pause: async () => {}, resume: async () => {}, setRate: async () => {},
-    onState: () => () => {}, onLine: () => () => {}, onPosition: () => () => {}, onSound: () => () => {}, active: () => false,
-    soundButton: async el => { __slot.push(el ? (() => { const r = el.getBoundingClientRect(); return { dentro: !!el.closest('.lz-voce'), r: [r.left, r.top, r.right, r.bottom] }; })() : null); return true; } };
+    onState: () => () => {}, onLine: () => () => {}, onPosition: () => () => {}, active: () => false,
+    // (2b) come il contratto 0.2.111: null nasconde il tasto solo a suono spento; mute() lo spegne; onSound avvisa dei cambi
+    onSound: f => { __host.f.push(f); return () => { __host.f = __host.f.filter(x => x !== f); }; },
+    mute: async () => { __host.suono = false; __host.f.forEach(f => f({ drawn: true, on: false })); },
+    soundButton: async el => { __slot.push(el ? (() => { const r = el.getBoundingClientRect(); return { dentro: !!el.closest('.lz-voce'), r: [r.left, r.top, r.right, r.bottom] }; })() : null);
+      if (el) __host.vis = true; else if (!__host.suono) __host.vis = false; return true; } };
+  window.__host = { vis: false, suono: false, f: [] };
   window.claude = { use: c => c === 'tts' ? Promise.resolve(tts) : s(c) }; })();"""
 TASTI = """() => [...document.querySelectorAll('.fig-zoom button')].map(b => { const r = b.getBoundingClientRect();
   return { b: b.getAttribute('aria-label'), r: [r.left, r.top, r.right, r.bottom] }; })"""
@@ -67,6 +72,20 @@ with sync_playwright() as pw:
         pg.locator('[data-az="ascolta"]').click()
         pg.wait_for_function("() => __slot.length > 1 && __slot[__slot.length - 1] === null", timeout=8000)
         ok(pg.evaluate("() => __slot[__slot.length - 1] === null && !document.querySelector('.lz-voce')"), '%d px A spento l\'ascolto lo spazio torna all\'host (soundButton(null))' % W)
+        # D (2b, iPad 20/12): col suono acceso, chiusa la lezione (✕, Esc, Indietro) il tasto dell'host sparisce, non resta in un angolo
+        pg.locator('dialog.visore[open] .visore-testa > button', has_text='Chiudi').last.click(); pg.wait_for_selector('dialog.visore[open]', state='detached', timeout=8000)
+        for uscita in (('Chiudi', 'Esc', 'Indietro') if W == 360 else ()):
+            # l'ascolto è una preferenza salvata (Ascolta.on, imc-ascolta): acceso, la lezione parte già con la barra della voce
+            pg.evaluate("() => { localStorage.setItem('imc-ascolta', '1'); return caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(() => Lezione.apri('lzf-anat', [1, 2, 3], { titolo: 'Plesso', concetti: ['fasci e figura', 'nervo mediano'] })); }")
+            pg.wait_for_selector('.lz-fig img', timeout=15000); pg.wait_for_selector('.lz-voce', timeout=8000)
+            pg.wait_for_function("() => __host.vis", timeout=8000)
+            pg.evaluate("() => { __host.suono = true; __host.f.forEach(f => f({ drawn: true, on: true })); }")
+            if uscita == 'Chiudi': pg.locator('dialog.visore[open] .visore-testa > button', has_text='Chiudi').last.click()
+            elif uscita == 'Esc': pg.locator('dialog.visore[open]').last.focus(); pg.keyboard.press('Escape')
+            else: pg.go_back()
+            pg.wait_for_selector('dialog.visore[open]', state='detached', timeout=8000)
+            fine = attesa(pg.wait_for_function, "() => !__host.vis", timeout=5000)
+            ok(fine, '%d px D chiusa la lezione con %s a suono acceso, il tasto audio dell\'host sparisce (%s)' % (W, uscita, pg.evaluate("() => ({ vis: __host.vis, suono: __host.suono, ultimo: __slot[__slot.length - 1] })")))
         ok(not perr, '%d px nessun errore JS (%s)' % (W, perr[:2]))
         ctx.close()
     br.close()

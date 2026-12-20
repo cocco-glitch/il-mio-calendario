@@ -30,6 +30,12 @@ function caricaChunk(file: string, pronto: () => boolean): Promise<void> {
 function caricaMotoreStudio(): Promise<void> { return caricaChunk('motore-studio.js', () => typeof StudiaOraUI !== 'undefined'); }
 /** NB-3 (10/12): «🔊 Ascolta» per quiz e flashcard, voce del sistema (chunk voce-studio.js). Preferenza del dispositivo, non sincronizzata. */
 const RITMI_VOCE = [1, 1.25, 1.5, 0.8], ritmoVoce = (): number => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
+/** (2b) 20/12: restituisce all'app Claude lo spazio del suo tasto audio e lo fa sparire. Per il contratto tts (0.2.111) soundButton(null)
+ *  nasconde il tasto solo a suono spento: col suono acceso restava a galleggiare in un angolo dopo la chiusura di lezione, quiz o carte
+ *  (iPad, segnalazione dell'utente). Prima mute() (non rifiuta mai), poi null. Alla prossima apertura il suono riparte spento, come a ogni carico. */
+function restituisci(t: { mute?(): Promise<void>; soundButton?(e: Element | null): Promise<boolean> } | null | undefined): Promise<unknown> {
+  return t ? Promise.resolve(t.mute?.()).then(() => t.soundButton?.(null)).catch(() => false) : Promise.resolve();
+}
 const Ascolta = {
   puo: (): boolean => !!localStorage.getItem('imc-voce-locale') || !!claudeRuntime() || typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined',   // 16/12: nell'artefatto la voce di Claude
   on: (): boolean => localStorage.getItem('imc-ascolta') === '1',
@@ -49,10 +55,10 @@ const Ascolta = {
         if (s && Ascolta.suono === false && f && Ascolta.el?.isConnected) Ascolta.dici(f);
         Ascolta.suono = s;
       });
-      return t?.soundButton?.(el).then(d => { if (d && el && Ascolta.suono === undefined) Ascolta.suono = false; });
+      return el ? t?.soundButton?.(el).then(d => { if (d && Ascolta.suono === undefined) Ascolta.suono = false; }) : restituisci(t);
     }).catch(() => undefined);
   },
-  tts: () => caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.claude() as Promise<{ soundButton?(e: Element | null): Promise<boolean>; setRate?(r: number): Promise<void>;
+  tts: () => caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.claude() as Promise<{ soundButton?(e: Element | null): Promise<boolean>; mute?(): Promise<void>; setRate?(r: number): Promise<void>;
     onSound?(f: (e: { drawn: boolean; on: boolean }) => void): () => void } | null>),
   /** 17/12 (154): la tendina «Voce» con «Prova» (chunk voci-locali.js), da Altro › Aspetto e dal 🔊 tenuto premuto. */
   scegli(): void { caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali.apri(), () => avviso('Serve la rete la prima volta.')); },
