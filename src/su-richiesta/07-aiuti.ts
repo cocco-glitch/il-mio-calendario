@@ -20,7 +20,7 @@ const Aiuti = (() => {
     { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'Progressi: in cima esami e simulazioni, poi giorni di fila, schede fatte e tempo di studio; in fondo ogni materia con «ricordi oggi» (stima di quanto ricordi di ciò che hai ripassato), quanto ricorderai all’esame senza ripassi e «a rischio · Ripassa». Sotto, gli argomenti: toccali per aprirli.' },
     { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» riprende il PDF. Nel ⋯ trovi indice, ricerca e OCR. Per le figure in Claude apri il PDF nella PWA con Drive collegato.' },
     { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: i quiz e i piani lo trovano già pronto. Se l’indice del PDF non si legge, uso i suoi segnalibri. Le voci «Capitolo 3» o «Chapter IV» valgono come «3»; se il PDF non ha numeri di pagina chiedo una pagina sola, una volta per libro.' },
-    { id: 'bibargomenti', dove: ['biblioteca'], sel: '.bib-indice-menu', testo: 'Tocca un argomento per aprirlo nel lettore; le voci ⚠ si toccano per correggere la pagina. Nel ⋯: solo da controllare, correggi una pagina, estrai di nuovo.' },
+    { id: 'bibargomenti', dove: ['biblioteca'], sel: '.bib-indice-menu', testo: 'Tocca un argomento per aprirlo nel lettore; le voci ⚠ si toccano per correggere la pagina. L’ultimo argomento va fino a fine libro: «da p. 7» se il libro non ha ancora la mappa delle pagine. Nel ⋯: solo da controllare, correggi una pagina, estrai di nuovo.' },
     { id: 'bibripara', dove: ['biblioteca'], sel: '.bib-ripara', testo: 'Ripara errori controlla solo le voci ⚠: cerca ogni argomento nelle pagine del libro e propone la pagina giusta. Spunta e tocca «Applica»; «Annulla» rimette com’era.' },
     { id: 'bibclaude', dove: ['biblioteca'], sel: '[data-prepara-claude]', testo: '«Prepara per Claude» copia il libro su Drive e ne salva il testo: in Claude giornata, quiz e lettore lo leggono anche oltre i 10 MB. Fallo una volta per libro, nella PWA; un secondo tocco non rilegge il PDF. «I miei dati» elenca i libri da preparare.' },
     { id: 'mappalibro', dove: ['biblioteca'], sel: '[data-bib="mappa"]', testo: 'La mappa nasce dall’indice: sotto i titoli scrivi tu i concetti. Tieni premuto per ricostruirla a memoria, farla dai concetti dei quiz o vuota.' },
@@ -150,6 +150,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-20', 'Biblioteca › Indice e indice del lettore: l’ultimo argomento mostra tutte le sue pagine fino a fine libro (es. «pp. 7–8», non più «p. 7»), come quiz e piani; senza mappa delle pagine dice «da p. 7».', ['bibargomenti']],
     ['2026-12-20', 'Nel quiz, nel libro e nella lezione, in fondo alla pagina c’è spazio per Wind: non copre più «Avanti» e «Salta».', ['mascotte']],
     ['2026-12-20', 'Piani: ogni blocco dura quanto il suo contenuto. Una parte da 22 minuti non diventa più un blocco da 30, né una da 38 due blocchi da 30: niente minuti finti che sparivano al ricalcolo.', ['profilo']],
     ['2026-12-20', 'Un avviso alla volta: il nuovo chiude il precedente, così in Mese non coprono più due settimane. I promemoria 🔔 e le scadenze restano finché non li tocchi.', ['avvisi']],
@@ -161,7 +162,6 @@ const Aiuti = (() => {
     ['2026-12-19', 'Quiz senza chiave AI dalle pagine di un PDF: «Leggi» fa le domande dal testo invece di dire «JSON non leggibile», senza «[p. N]» nelle domande e con la pagina nella spiegazione.', ['lungoleggi']],
     ['2026-12-19', 'Più leggibile: gli esami passati in Studio › Progressi non sono più sbiaditi, i pulsanti scelti (es. «50 min» in Studia ora) hanno il testo più scuro e le caselle di spunta sono più grandi.', ['lungoesame', 'progpiega']],
     ['2026-12-19', 'Appunti e Promemoria più veloci: 50 voci alla volta, «Mostra altri» aggiunge le successive senza ricaricare (anche in Errori e mazzi). In Cerca si vedono tutti i risultati, non solo i primi 50.', ['apcomandi', 'lungotask']],
-    ['2026-12-19', 'Calendario › Settimana e Giorno: nella fascia in alto gli impegni «tutto il giorno» vengono prima degli step del piano, così un esame o un viaggio non resta nascosto nel «+N».', ['lungoevento']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

@@ -448,6 +448,20 @@ function fonteUnita(p: PkPiano | undefined, r: { fileId?: string; nomeFile?: str
 /** Il tratto di PDF di un'unità del piano per il quiz della voce (pagine del file); senza libro, quello che il piano sa. */
 const trattoUnita = (p: PkPiano | undefined, u: { fileId: string; nomeFile?: string; pagine: number[] }) => { const x = fonteUnita(p, u);
   return { id: x ? x.f.id! : u.fileId, nome: x ? x.f.nome : u.nomeFile || 'PDF del piano', da: x ? x.da : u.pagine[0], a: x ? x.a : u.pagine[1] }; };
+/** SCOUT 6–7 (20/12): pagina stampata dell'ultima pagina del libro (file in fila, come QuizPiano.tratti; tratto della mappa che la
+ *  contiene): la fine dell'ultimo argomento dell'indice (pagineArgomento). null senza mappa o con numeri romani. */
+function ultimaPaginaStampata(l: LibroRec): number | null {
+  let N = 0; for (const f of l.pdf || []) N = Math.max(N, (f.segmentoDa ? f.segmentoDa - 1 : N) + (f.pagine || 0));
+  const t = N && l.mappa ? l.mappa.tratti.find(x => N >= x.pdfDa && N <= x.pdfA) : undefined;
+  return t && /^\d+$/.test(String(t.stampDa)) ? +t.stampDa + N - t.pdfDa : null;
+}
+/** Le pagine di un argomento dell'indice come si leggono: «p. 4», «pp. 4–6». L'ultimo va fino a fine libro: «pp. 7–8» con la mappa,
+ *  se no «da p. 7». Un solo testo per la scheda Indice e il lettore, che hanno già il chunk indice-libro.js (IndiceArgomenti.fine);
+ *  qui e non nel chunk per il suo tetto di 3 KB (prima l'ultimo usciva «p. 7», mentre quiz e piano usano 7–8). */
+function pagineArgomento(v: VoceIndice[], i: number, l?: LibroRec): string {
+  const da = v[i].pagina, a = IndiceArgomenti.fine(v, i), u = i < v.length - 1 || !/^\d+$/.test(String(da)) ? +da : l ? ultimaPaginaStampata(l) : null;
+  return String(a) !== String(da) ? 'pp. ' + da + '–' + a : u === null ? 'da p. ' + da : u > +da ? 'pp. ' + da + '–' + u : 'p. ' + da;
+}
 /** 157 D4: con la mappa delle pagine e un solo PDF, le voci che cadono fuori dal file (altri volumi, appendici oltre la fine) restano fuori. */
 const testoIndiceLibro = (l: LibroRec) => {
   const t = (l.mappa && l.mappa.tratti || []).filter(x => /^\d+$/.test(String(x.stampDa))), n = l.pdf && l.pdf.length === 1 ? +(l.pdf[0].pagine || 0) : 0;
