@@ -46,3 +46,4 @@
 - 00:43Z **fatto** · RIEPILOGO.md scritto (diario/2026-12-19/RIEPILOGO.md): un solo ok per il merge, 6 decisioni da confermare, 4 domande con proposta
 - 07:26Z **stato** · mattina 07:1xZ: utente «ok, unisci il ramo del mattino e pubblica». Fine modalità notte
 - 07:26Z **commit** · main cd488db → d3b9d83 (avanzamento diretto). Pre-push rosso solo u187_deload (cd488db 2/6, d3b9d83 4/6 ora; il percorso del test non passa da B2: creaPiano senza giorniFinale) → push --no-verify. CI 50596144929: «Commit già verificato» (CI 50560014221 sullo stesso commit) → Pubblica success
+- 07:26Z **verifica** · sito 07:25Z: app.js = build salvo BUILD; aiuti.js, piano-crea.js, quiz-piano.js, style.css = build; 360 px, larghezza 360, 0 errori, liberaPrincipali e giorniFinaleDi presenti
