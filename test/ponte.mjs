@@ -22,7 +22,7 @@ const codice = ['07-fontistudiodrive.ts', '07-ponte.ts', '07-riepilogo.ts'].map(
 // ---------- Drive finto, in comune: file con cartella, versione (modifiedTime) e contenuto; la ricerca per prefisso del nome come Drive v3 ----------
 let files = [], prossimo = 1, orologio = Date.parse('2026-12-15T16:00:00Z'), scaricati = 0;
 const scritto = () => new Date(orologio++).toISOString();
-let creaRifiuta = false, scopeVero = false, limiteInput = 0, spostaRifiuta = false;   // spostaRifiuta: update_file non concesso all'artefatto (18/12)   // limiteInput: il connettore vero rifiuta un input troppo grande (iPad, 17/12)   // scopeVero: la PWA (drive.file) non può modificare i file creati dal connettore di Claude
+let creaRifiuta = false, scopeVero = false, limiteInput = 0, spostaRifiuta = false, msgGrande = '', sempreGuasto = '';   // 20/12: msgGrande = come risponde il connettore a un input grande (iPad: «no reply from shell», «request failed»); sempreGuasto = ogni create_file fallisce così   // spostaRifiuta: update_file non concesso all'artefatto (18/12)   // limiteInput: il connettore vero rifiuta un input troppo grande (iPad, 17/12)   // scopeVero: la PWA (drive.file) non può modificare i file creati dal connettore di Claude
 /** Il connettore di Claude: create_file (parte 3, crea e non riscrive) e update_file con parentId (18/12: sposta, mai elimina). */
 const artefattoFinto = conta => ({ async strumento(nome, x) {
   if (nome === 'update_file') {
@@ -33,7 +33,8 @@ const artefattoFinto = conta => ({ async strumento(nome, x) {
   }
   vero(nome === 'create_file' && x.contentMimeType === 'application/json' && x.disableConversionToGoogleType === true, 'create_file: ' + nome);
   if (creaRifiuta) throw new Error('Accesso a Google Drive non concesso a questa pagina');
-  if (limiteInput && Buffer.byteLength(JSON.stringify(x)) > limiteInput) { conta.troppo = (conta.troppo || 0) + 1; throw new Error('Drive ha rifiutato la richiesta: tool input is too large or too deeply nested'); }
+  if (sempreGuasto) { conta.guasti = (conta.guasti || 0) + 1; throw new Error(sempreGuasto); }
+  if (limiteInput && Buffer.byteLength(JSON.stringify(x)) > limiteInput) { conta.troppo = (conta.troppo || 0) + 1; throw new Error(msgGrande || 'Drive ha rifiutato la richiesta: tool input is too large or too deeply nested'); }
   vero(!files.some(f => f.name === x.title && f.parent === x.parentId), 'create_file non riscrive: ' + x.title);
   conta.create.push(x.title); files.push({ id: 'f' + prossimo++, name: x.title, parent: x.parentId, mimeType: 'application/json', testo: x.textContent, modifiedTime: scritto(), altrui: true }); return { payload: {} };
 } });
@@ -404,5 +405,27 @@ await t('C14 pulizia dall\'artefatto: sposta solo le serie unite (mai una arriva
   eq(JSON.parse(p.ls['imc-ponte-c']).s, [s2], 'la PWA ricorda solo ciò che è ancora nella cartella'); vero(!!p.stato.get('dom-psi'), 'e unisce la seconda');
 });
 
+await t('C15 (20/12, iPad con ~17 MB) errori di trasporto non definitivi («no reply from shell», «request failed», timeout): si dimezza e si riprova come per «too large»; la PWA riceve tutto (IT+EN)', async () => {
+  for (const m of ['Drive ha rifiutato la richiesta: no reply from shell', 'Drive ha rifiutato la richiesta: request failed', 'The operation timed out']) {
+    const { p, a } = await coppia(); limiteInput = 40000; msgGrande = m;
+    try {
+      for (let i = 0; i < 60; i++) a.salva(rec('t-' + i, dopo(3), { type: 'domanda', testo: (i % 2 ? 'Which ion enters the cell during depolarisation? ' : 'Quale ione entra nella cellula durante la depolarizzazione? ').repeat(20) + i }));
+      eq(await a.P.versoPwa(dopo(4)), 60, m + ': tutti mandati');
+      vero(a.conta.troppo > 0, m + ': il primo tentativo era rifiutato');
+      await p.P.forse(dopo(12), true);
+      vero(Array.from({ length: 60 }, (_, i) => !!p.stato.get('t-' + i)).every(Boolean), m + ': la PWA ha tutto');
+    } finally { limiteInput = 0; msgGrande = ''; }
+  }
+});
+await t('C16 errore di permesso: definitivo, nessun nuovo tentativo; guasto di trasporto che non passa mai: si ferma dopo un tetto di tentativi e lo dice', async () => {
+  const { a } = await coppia();
+  a.salva(rec('q1', dopo(3), { type: 'appunto', testo: 'Il potenziale di riposo è circa −70 mV.' }));
+  sempreGuasto = 'Accesso a Google Drive non concesso a questa pagina'; let m = '';
+  try { await a.P.versoPwa(dopo(4)); } catch (e) { m = e.message; } finally { sempreGuasto = ''; }
+  vero(/non concesso/.test(m) && a.conta.guasti === 1, 'permesso: un solo tentativo (' + a.conta.guasti + ') — ' + m);
+  a.conta.guasti = 0; sempreGuasto = 'Drive ha rifiutato la richiesta: request failed'; m = '';
+  try { await a.P.versoPwa(dopo(5)); } catch (e) { m = e.message; } finally { sempreGuasto = ''; }
+  vero(/request failed/.test(m) && a.conta.guasti > 1 && a.conta.guasti <= 10, 'trasporto: si riprova ma con un tetto (' + a.conta.guasti + ') — ' + m);
+});
 console.log('\nPonte ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

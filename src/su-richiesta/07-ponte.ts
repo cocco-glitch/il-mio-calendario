@@ -94,6 +94,7 @@ const Ponte = (() => {
   // 17/12 (segnalazione dell'utente: piani e quiz fatti in Claude non arrivavano): prima valeva un solo istante, l'ultima scrittura della PWA
   // letta, e ciò che era nato in Claude PRIMA di una scrittura più nuova non partiva più. Ora la versione di ogni record nei dati della PWA.
   const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l', KP = 'imc-ponte-pulisci';
+  const TRASPORTO = /too large|no reply|request failed|timed? ?out|network|failed to fetch/i;   // errori del connettore da ritentare più piccoli
   let vers: Record<string, number> | null = null, cartella = '', giaC = -1e9;
   const versioni = (): Record<string, number> | null => { const x = vers || leggi(KV) as Record<string, number>; return Object.keys(x).length ? vers = x : null; };
   /** Artefatto: i record più nuovi della loro versione nei dati della PWA (o che la PWA non ha) e cambiati dopo l'ultimo invio riuscito, in
@@ -106,7 +107,9 @@ const Ponte = (() => {
     // 17/12 (iPad): il connettore rifiuta un input troppo grande («tool input is too large») ben sotto i 10 MB dei file. Misura ignota:
     // si parte da 1 MB, a ogni rifiuto si rifà la serie con parti grandi la metà di quella rifiutata, e la misura buona si ricorda.
     // Una serie interrotta resta senza p1 (scritta per ultima): la PWA la ignora.
-    let lim = Number(leggi(KB).b) || 1 << 20;
+    // 20/12 (iPad, ~17 MB): il connettore risponde anche «no reply from shell», «request failed» o va in timeout con input grandi. Sono errori
+    // di trasporto, non definitivi: si trattano come «too large» (parti grandi la metà), al più 10 tentativi. Un permesso negato resta definitivo.
+    let lim = Number(leggi(KB).b) || 1 << 20, tentativi = 0;
     for (;;) {
       const parti = FontiStudioDrive.dividi(recs, lim), serie = ora.toString(36) + '-' + Math.random().toString(36).slice(2, 6), quando = new Date(ora).toISOString();
       let s = lim;
@@ -117,7 +120,7 @@ const Ponte = (() => {
           await Artefatto.strumento('create_file', { title: nomeC(serie, i), parentId: cartella, textContent: testo, contentMimeType: 'application/json', disableConversionToGoogleType: true });
         }
         break;
-      } catch (e) { if (!/too large/i.test(String((e as Error)?.message || e)) || lim < 8192) throw e; lim = Math.min(lim, s) >> 1; }
+      } catch (e) { if (!TRASPORTO.test(String((e as Error)?.message || e)) || lim < 8192 || ++tentativi >= 10) throw e; lim = Math.min(lim, s) >> 1; }
     }
     ricorda(KB, { b: lim }); ricorda(KU, { t: ora });
     return recs.length;
