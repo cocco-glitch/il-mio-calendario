@@ -53,9 +53,10 @@ const MappaRevisione = (() => {
             + 'v: "giusto" = i brani lo confermano; "impreciso" = vero in parte; "sbagliato" = i brani dicono altro (numero, verso, nome); "fuori" = i brani non ne parlano. '
             + 'Legame: "id" = il concetto sotto; "vero" 1 se la frase «sopra + legame + sotto» è vera per i brani, anche con altre parole; 0.5 se manca un pezzo; 0 se è falsa; "inverso" true se il concetto sopra è più specifico. Trasversale non valido solo se i brani lo smentiscono. '
             + '"cit" = UNA frase copiata parola per parola da un brano, senza [p. N] né puntini; "p" = la sua pagina. nota, proposta e cit solo dove non è giusto; "mancano" = concetti dei brani assenti dalla mappa, al massimo 3. '
-            + 'Note in italiano, gentili e precise, al massimo 20 parole; "proposta" = il testo corretto.\nRispondi SOLO con questo JSON, un elemento per rettangolo tranne il centro:\n{"nodi":[{"id":"' + a + '","v":"giusto|impreciso|sbagliato|fuori","nota":"","proposta":"","p":"","cit":""}],'
+            + 'Note in italiano, precise, al massimo 20 parole; "proposta" = il testo corretto.\nRispondi SOLO con questo JSON, un elemento per rettangolo tranne il centro:\n{"nodi":[{"id":"' + a + '","v":"giusto|impreciso|sbagliato|fuori","nota":"","proposta":"","p":"","cit":""}],'
             + '"legami":[{"id":"' + a + '","vero":1,"inverso":false,"nota":"","proposta":"","p":"","cit":""}],'
-            + (ramo ? '' : '"trasversali":[{"da":"' + a + '","a":"' + b + '","valido":true,"nota":"","p":"","cit":""}],') + '"mancano":[{"padre":"' + a + '","t":"","p":"","cit":""}]}';
+            + (ramo ? '' : '"trasversali":[{"da":"' + a + '","a":"' + b + '","valido":true,"nota":"","p":"","cit":""}],') + '"mancano":[{"padre":"' + a + '","t":"","p":"","cit":""}]}'
+            + carattereWind();
         const u = 'MAPPA (id | concetto | id del concetto sopra: «sopra + legame + sotto»):\n' + testo(m, ramo)
             + '\n\nBRANI DEL LIBRO:\n' + brani.map(b => '[p. ' + b.p + '] ' + b.t).join('\n\n');
         return [{ role: 'system', content: sys }, { role: 'user', content: u }];
