@@ -44,3 +44,4 @@
 - 00:42Z **fatto** · nota tecnica: la CI parte da sola solo su main; sui rami va avviata a mano (workflow_dispatch). Il primo controllo di B ha atteso 30 min a vuoto per questo
 - 00:42Z **stato** · 00:43Z: A, C, D fermi fino al merge del mattino (§2.3). Tutto il lavoro della notte è pronto in claude/mattino-merge-19-12
 - 00:43Z **fatto** · RIEPILOGO.md scritto (diario/2026-12-19/RIEPILOGO.md): un solo ok per il merge, 6 decisioni da confermare, 4 domande con proposta
+- 07:26Z **stato** · mattina 07:1xZ: utente «ok, unisci il ramo del mattino e pubblica». Fine modalità notte
