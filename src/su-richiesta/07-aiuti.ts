@@ -90,6 +90,7 @@ const Aiuti = (() => {
     { id: 'lungocerca', dove: ['cerca'], sel: 'button.voce-lista.ha-lungo:not([data-cerca-domande] *)', testo: 'Tieni premuto un risultato per modificarlo, duplicarlo o eliminarlo senza aprirlo.' },
     { id: 'lungodomanda', dove: ['cerca'], sel: '[data-cerca-domande] .voce-lista.ha-lungo', testo: 'Tocca una domanda per risponderle: la risposta resta nascosta finché non scegli. Tieni premuto per vedere subito la risposta o aprire il quiz intero.' },
     { id: 'motoreclaude', dove: ['altro'], sel: '.motore-claude select', testo: 'In Claude il motore AI è il tuo piano. «Automatica» sceglie il livello; con «Manuale» scegli Veloce, Standard o Avanzato e quanti lavori insieme (1–4). Avanzato consuma di più.' },
+    { id: 'carattere', dove: ['altro'], sel: '.carattere-wind', testo: 'Carattere di Wind, in Altro › Studio e AI: Amichevole, Diretto, Coach, Professore o Ironico. Cambia come parla Wind nella chat e quando rispiega un errore, nel quiz e nella lezione; i fatti restano quelli del libro.' },
     { id: 'profilo', dove: ['altro'], sel: '.prof-modifica', testo: 'Il profilo di studio (7 tocchi) decide orari, blocchi e pause del piano: lo cambi qui o da «Modifica» nel modulo del piano. Un blocco dura quanto il suo contenuto: niente minuti aggiunti per arrivare a 30.' },
     // U-074 (11/12): modulo leggero ridisegnato, fonti nel menu e scorciatoie su «Leggi»
     { id: 'cqlaltre', dove: [], sel: '.cql-altre', testo: 'Le altre fonti delle domande sono in questo menu: file .json, quiz su Drive, un appunto, una domanda scritta a mano o l’AI.' },
@@ -153,6 +154,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-20', 'Carattere di Wind in Altro › Studio e AI: Amichevole (come prima), Diretto, Coach, Professore o Ironico. Vale per la chat e per le rispiegazioni di quiz e lezione.', ['carattere']],
     ['2026-12-20', 'I suggerimenti già chiusi non ricompaiono dopo un aggiornamento o su un altro dispositivo: fumetti e benvenuto aspettano la prima sincronizzazione, e gli aiuti visti su ogni dispositivo si sommano.', ['adesso']],
     ['2026-12-20', 'Lezione su tablet o computer in orizzontale: spiegazione a sinistra e domande a destra, ognuna scorre da sola; Avanti resta in basso a sinistra.', ['lezione']],
     ['2026-12-20', 'In Claude «Esporta backup» funziona, senza «anteprima di prova». Piani ed eliminazioni fatti in Claude arrivano nella PWA anche dopo errori di rete; se no, lo dice Altro › Dati e backup.', ['copie', 'pianoaltro']],
@@ -164,7 +166,6 @@ const Aiuti = (() => {
     ['2026-12-20', 'Lettore senza corrispondenza delle pagine: voci dell’indice grigie, con il perché. «Dall’indice del libro» mostra le pagine («pp. 4–8»). Data spostata in «Ore e livello»: il titolo la segue.', ['paigradini', 'bibargomenti']],
     ['2026-12-20', 'Lezione con Wind: se le pagine danno per noto un termine, Wind lo spiega in 1-2 frasi in apertura con «Ti serve sapere (non dal libro)»; simboli e sigle detti a parole.', ['lezione']],
     ['2026-12-20', 'Lezione con Wind: la risposta giusta non è più la più lunga. Se Wind non riesce ad accorciarla, la domanda si fa lo stesso ma non conta per la padronanza né per «Concetto verificato», e lo dice.', ['lezione']],
-    ['2026-12-20', 'Lezione: la figura aperta ha «Chiudi» in alto a sinistra e, con l’ascolto acceso, il tasto audio di Claude sta nella barra «Wind legge ad alta voce» invece che sopra i tasti in basso.', ['lezione']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

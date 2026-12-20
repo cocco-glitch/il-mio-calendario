@@ -27,6 +27,8 @@ function sandbox(risposte = [], memoria = {}) {
     avviso: () => {}, h: () => ({}), riga: () => ({}),
   };
   vm.createContext(ctx);
+  // 20/12 voce 3: i nomi dei livelli di Claude stanno in app.js (un posto solo): la riga vera, non una copia
+  vm.runInContext(readFileSync('dist/app.js', 'utf8').match(/const LIVELLI_CLAUDE[^;]*;/)[0], ctx);
   vm.runInContext(readFileSync('dist/artefatto.js', 'utf8') + '\n;globalThis.__A = Artefatto;', ctx);
   return { A: ctx.__A, chiamate, massimo: () => massimo, ls };
 }

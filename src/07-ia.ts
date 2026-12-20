@@ -906,3 +906,23 @@ const IA = (() => {
     /** 14/12 fusione F2: passi della coda quiz insieme (CodaQuizRunner.avanzaN): solo dentro claude.ai, dalle scelte del motore; altrove 1. */
     get paralleli(): number { return claudeRuntime() && typeof Artefatto !== 'undefined' ? Artefatto.scelte().paralleli : 1; } };
 })();
+
+/** 20/12 voce 3 (sottrazione): i nomi dei livelli del motore di Claude, in un posto solo (prima: una copia in artefatto e una nella lezione). */
+const LIVELLI_CLAUDE: Record<'quick' | 'default' | 'complex', string> = { quick: 'Veloce', default: 'Standard', complex: 'Avanzato' };
+/** «claude-complex» (lezioni salvate prima del 21) → «Claude · Avanzato»; gli altri nomi restano come sono. */
+const nomeModello = (m?: string) => String(m || '').replace(/^claude-(quick|default|complex)$/, (_, l: keyof typeof LIVELLI_CLAUDE) => 'Claude · ' + LIVELLI_CLAUDE[l]);
+/** 20/12 voce 3 (utente): carattere di Wind, un solo posto per chat, lezione e quiz (Neuro.promptMicro riceve la forma breve: è un modulo puro).
+ *  Asse diverso dal livello del linguaggio (Dominio.profilo().tonoSpiegazioneAI): il carattere cambia il modo di parlare, mai i fatti.
+ *  [etichetta, forma breve per il prompt da 120 parole, forma intera]. */
+const CARATTERI_WIND: Record<NonNullable<Impostazioni['carattereWind']>, [string, string, string]> = {
+  amichevole: ['Amichevole', 'tono caldo', 'caldo e incoraggiante, dai del tu, al massimo una frase di incoraggiamento'],
+  diretto: ['Diretto', 'tono asciutto', 'asciutto ed essenziale: frasi brevi, niente complimenti né giri di parole'],
+  coach: ['Coach', 'tono motivante', 'motivante come un allenatore: chiudi con il prossimo passo concreto da fare'],
+  professore: ['Professore', 'tono rigoroso', 'rigoroso come un docente: termini esatti e ragionamento in ordine'],
+  ironico: ['Ironico', 'tono ironico bonario', 'con una battuta leggera e bonaria quando serve, mai sarcastico con lo studente né sui contenuti'],
+};
+/** Frase del carattere scelto (Altro › Studio e AI; assente = Amichevole) da mettere in fondo al prompt; `breve` per i prompt con tetto di parole. */
+function carattereWind(breve = false): string {
+  const c = CARATTERI_WIND[imp()?.carattereWind || 'amichevole'] || CARATTERI_WIND.amichevole;
+  return breve ? c[1] : '\nCARATTERE DI WIND: ' + c[2] + '. Cambia solo il modo di parlare: fatti, numeri e citazioni restano quelli delle fonti.';
+}
