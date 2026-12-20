@@ -584,6 +584,18 @@ t('Scout B2: «finale_breve» solo con la settimana finale ancora sopra 3 giorni
   eq(JSON.stringify(P.scala(ue, UNITA, ctx)), JSON.stringify(P.scala({ ...ue, giorniFinale: 7 }, UNITA, ctx)), 'assente = 7: piani esistenti identici');
 });
 
+// u187 (20/12, revisione di B su 7c5fc67): senza il minimo di 30 un'unità da 0 minuti dava una voce da 0′ e «raffinamento» (MOLT 0,35)
+// voci da 2′ e 7′. Pezzi con un minimo di 5′, come i ripassi (minRipasso): nessuna voce sotto 5′ né da 0′, in tutti e due i modi.
+await t('u187: nessuna voce sotto 5′ (unità da 0, 5, 20, 30, 150 minuti), né «da zero» né «raffinamento»', async () => {
+  const U = [0, 5, 20, 30, 150].map((m, i) => ({ uid: 'P' + i, titolo: 'Parte ' + i, prereq: [], densita: 2, minutiBase: m, concettiChiave: [] }));
+  for (const lp of ['da_zero', 'raffinamento']) {
+    const r = await P.creaPiano(V({ livelloPartenza: lp, livelloIntensita: 2 }), { oggi: OGGI, unita: U, pid: 'ai-u187-' + lp });
+    vero(r.piano, lp + ': piano creato');
+    const corte = tutteVoci(r.piano).filter(v => !v.speciale && v.min !== undefined && v.min < 5).map(v => v.k + ' ' + v.min + '′');
+    eq(corte, [], lp + ': voci sotto 5′');
+  }
+});
+
 // 156 (17/12): piano sempre generabile. Scala di 7 gradini (prima taglia, poi allunga), l'utente sceglie. Universalità: un indice
 // di biologia in italiano e uno di economia in inglese; nessuna regola dipende dai titoli.
 const IDX_BIO = ['Introduzione alla biologia', 'La chimica della vita', 'Le macromolecole', 'La cellula', 'Le membrane biologiche', 'Il metabolismo energetico',

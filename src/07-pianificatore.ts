@@ -501,9 +501,10 @@ const Pianificatore = (() => {
   /** U-208 (09/12): con n arrotondato per difetto e m tagliato a `max` i minuti si perdevano (L2 da 37,5′ in un blocco da 31′ dopo
    *  il de-load): se n blocchi da `max` non bastano se ne aggiunge uno.
    *  u187 (20/12, scelta (c) dell'utente): i pezzi sono lunghi quanto il contenuto, senza il minimo di 30. Prima 22′ diventavano
-   *  un blocco da 30′ e 38′ con max 30 diventavano 2×30′: 9,8 % di minuti in più nel piano, che sparivano al primo ricalcolo. */
+   *  un blocco da 30′ e 38′ con max 30 diventavano 2×30′: 9,8 % di minuti in più nel piano, che sparivano al primo ricalcolo.
+   *  Minimo 5′, come i ripassi (minRipasso): un'unità da 0 minuti dava una voce da 0′, «raffinamento» voci da 2′. */
   const pezzi = (min: number, max = 50) => { let n = Math.max(1, Math.round(min / (max - 5))); if (n * max < min) n = Math.ceil(min / max);
-    return { n, m: Math.min(max, Math.round(min / n)) }; };
+    return { n, m: Math.max(5, Math.min(max, Math.round(min / n))) }; };
   /** B2: tempo utile di un giorno (al netto del buffer); sotto i 30 minuti non ci sta nessun blocco e non conta. */
   const utile = (min: number, buffer: number) => (min = Math.floor(min * (1 - buffer))) < 30 ? 0 : min;
   /** B2: blocco massimo = 25° percentile del tempo utile dei giorni di lavoro meno 10 minuti per i ripassi, tra 30 e 50 minuti. */
