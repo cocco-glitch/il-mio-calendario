@@ -326,17 +326,23 @@ const Dominio = (() => {
   // ---------- §1 Onboarding in 3 domande (solo ospiti, una volta) ----------
   let wizardAperto = false;
   const CHIAVE_ONBOARDING_SALTATO = 'imc-onboarding-saltato';
-  const onboardingSaltato = (): boolean => { try { return localStorage.getItem(CHIAVE_ONBOARDING_SALTATO) === '1'; } catch (_) { return false; } };
-  const segnaOnboardingSaltato = (v: boolean): void => { try { if (v) localStorage.setItem(CHIAVE_ONBOARDING_SALTATO, '1'); else localStorage.removeItem(CHIAVE_ONBOARDING_SALTATO); } catch (e) { console.warn('Onboarding: preferenza non salvata', e); } };
+  // Voce (1) 20/12 (SCOUT 14 di D): «saltato» anche nelle impostazioni sincronizzate; localStorage da solo nell'app iOS si perde e il tour tornava
+  const onboardingSaltato = (): boolean => { if (imp().onboardingSaltato) return true; try { return localStorage.getItem(CHIAVE_ONBOARDING_SALTATO) === '1'; } catch (_) { return false; } };
+  const segnaOnboardingSaltato = (v: boolean): void => {
+    const i = imp(); if (!!i.onboardingSaltato !== v) { i.onboardingSaltato = v; Stato.salva(i, true); }
+    try { if (v) localStorage.setItem(CHIAVE_ONBOARDING_SALTATO, '1'); else localStorage.removeItem(CHIAVE_ONBOARDING_SALTATO); } catch (e) { console.warn('Onboarding: preferenza non salvata', e); }
+  };
   const tutorial = (primo = false) => caricaChunk('tour.js', () => typeof Tour !== 'undefined').then(() => Tour.apri(primo), () => {
     if (!primo) avviso('Tutorial non disponibile');
     return primo;
   });
   function serveBenvenuto(): boolean {
+    if (!Drive.primaFatta) return false;   // voce (1) 20/12: il profilo (= benvenuto già fatto) arriva con la prima sync dell'avvio
     if (navigator.webdriver || wizardAperto || ruolo() !== 'ospite' || onboardingSaltato()) return false;
     return !Stato.prendi<ProfiloRec>(ID_PROFILO);
   }
   async function benvenuto(forza = false): Promise<void> {
+    if (!forza) await Drive.primaSync();
     if (ruolo() !== 'ospite' || (!forza && !serveBenvenuto())) return;
     wizardAperto = true;
     if (!forza) {
