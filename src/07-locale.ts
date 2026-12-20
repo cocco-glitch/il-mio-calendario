@@ -236,7 +236,11 @@ const Locale = (() => {
   const DIDA = /^(?:[Ff]ig(?:ura|ure)?|FIG(?:URA|URE)?|[Tt]ab(?:ella|le)?|TAB(?:ELLA|LE)?)\.?\s*(?:[A-Z][.-]?)?\d+(?:[.\-–]\d+)*[a-z]?(?=\s*[.:–—|-]|\s+[A-ZÀ-Ý]|$)/;
   /** 20 (voce 128): i crediti dell'immagine («Image credit: …», «(Credit: …)», «Fonte: …», «Photo: …») non sono la didascalia. */
   const CRED = /\s*[([]?\s*(?:image\s+|photo\s+)?(?:credits?|crediti|fonte|source|foto|photo)\s*:.*$/i;
-  const didascalia = (testo: string) => { const r = testo.split('\n').map(r => r.replace(/\s+/g, ' ').trim()).find(r => DIDA.test(r)); return r && (r.replace(CRED, '').trim() || r); };
+  /** R2 (didascalie a due colonne, 20/12): un'etichetta attaccata senza spazio a una parola minuscola («Figura 19.18cioè circa…»,
+   *  «Figure 7.3whereas…») è la colonna accanto letta nel flusso del PDF: si tiene solo l'etichetta. «Figura 3b Le…» resta intera. */
+  const ATT = /^((?:[Ff]ig(?:ura|ure)?|FIG(?:URA|URE)?|[Tt]ab(?:ella|le)?|TAB(?:ELLA|LE)?)\.?\s*(?:[A-Z][.-]?)?\d+(?:[.\-–]\d+)*)\p{Ll}{2}/u;
+  const didascalia = (testo: string) => { const r = testo.split('\n').map(r => r.replace(/\s+/g, ' ').trim()).find(r => DIDA.test(r));
+    return r && (ATT.exec(r)?.[1] || r.replace(CRED, '').trim() || r); };
 
   // ---------- F. spiegazione breve ----------
   function spiegazioneBreve(e: string | string[]): string | null {

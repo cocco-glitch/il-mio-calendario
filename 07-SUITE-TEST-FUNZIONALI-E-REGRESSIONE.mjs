@@ -2346,6 +2346,16 @@ await t('L4-a: una sola regola «la giusta è la più lunga» in Locale (4 copie
   const lz = leggiS('su-richiesta/07-lezione.ts');
   vero(/Locale\.lungheDaRiparare\(/.test(lz) && /\(d\.nonConta \? \[\] : d\.esiti/.test(lz), 'lezione: ripara, poi la domanda non riparata non va in Cattura.salva');
 });
+await t('Didascalie a due colonne (R2): un\'etichetta attaccata a una parola minuscola è la colonna accanto, si tiene solo l\'etichetta (IT/EN)', async () => {
+  const ts = crB3(import.meta.url)('typescript'), leggiS = f => fs.readFileSync(path.join(SRC, f), 'utf8');
+  const sb = { console }; vm.createContext(sb);
+  vm.runInContext(ts.transpileModule(leggiS('07-locale.ts'), { compilerOptions: { target: 7 } }).outputText + '\n;this.Locale = Locale;', sb);
+  const L = sb.Locale;
+  // etichetta attaccata a una minuscola = colonna accanto → solo l'etichetta (IT, EN); il resto intatto
+  for (const [t, a] of [['Figura 19.18cioè circa 15 volte maggiore', 'Figura 19.18'], ['Figure 7.3whereas the market price', 'Figure 7.3'],
+    ['Tabella 2.1nella colonna', 'Tabella 2.1'], ['Figura 3b Le cellule', 'Figura 3b Le cellule'], ['Fig. 2.1 Il cuore (Fonte: Atlante)', 'Fig. 2.1 Il cuore'],
+    ['Table 4 Prices by year', 'Table 4 Prices by year'], ['La figura 3 mostra', undefined]]) vero(L.didascalia(t) === a, 'didascalia: ' + t + ' → ' + L.didascalia(t));
+});
 await t('L3a: simboli a parole per la voce (Locale.parlabile), IT ed EN, regola di notazione valida per ogni materia', async () => {
   const ts = crB3(import.meta.url)('typescript');
   const sb = { console }; vm.createContext(sb);

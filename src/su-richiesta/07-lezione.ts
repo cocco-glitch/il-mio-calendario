@@ -171,8 +171,8 @@ const Lezione = (() => {
     if (dopo && !/[.!?…:;»"”)\]]$/.test(piano(z))) { const d = piano(dopo), k = d.search(/[.!?…](\s|$)/); out += '\n\n[p. ' + dopo.s + ', solo l\'inizio: il discorso continua qui]\n' + d.slice(0, k >= 0 && k < 800 ? k + 1 : 800); }
     return out;
   }
-  // ---------- L5: figure del libro (scheda, «Figure del libro»); la regola della didascalia è Lettore.didascalia ----------
-  const didascalia = (testo: string) => Lettore.didascalia(testo);
+  // ---------- L5: figure del libro (scheda, «Figure del libro»); la regola della didascalia è Locale.didascalia ----------
+  const didascalia = Locale.didascalia;
   /** Pagine della schermata con figura o tabella: al massimo 2, nell'ordine del libro. */
   const figureDi = (sc: SchermataLezione, t: PagLz[]) => pagDi(sc, t).filter(p => didascalia(p.testo)).slice(0, 2);
   /** R5 (16/12): pagine, immagini e ritagli dei libri sono in pagina-libro.js (una sola sorgente per lezione e quiz). */

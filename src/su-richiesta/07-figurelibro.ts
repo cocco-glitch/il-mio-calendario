@@ -117,17 +117,17 @@ const FigureLibro = (() => {
   });
   /** Figure trovate nella pagina n del libro (null: PDF assente). */
   const diPagina = (lib: LibroRec, n: number) => una('f|' + lib.id + '|' + n, async () => {
-    const q = await PaginaLibro.pagina(lib, n); return q ? trova(await q.doc.getPage(q.n), Lettore.didascalia) : null;
+    const q = await PaginaLibro.pagina(lib, n); return q ? trova(await q.doc.getPage(q.n), Locale.didascalia) : null;
   }).catch(() => null);
 
   /** Le figure delle pagine del concetto, nell'ordine del libro. Senza PDF: le didascalie del testo, senza immagine (il tocco apre il
    *  libro). Didascalia nel testo ma nessuna figura trovata sulla pagina: la fascia della pagina, come prima (voce 128). */
   async function delConcetto(lib: LibroRec, pagine: PagLz[]): Promise<FigLz[]> {
     const out: FigLz[] = [];
-    for (const p of pagine.filter(x => Lettore.didascalia(x.testo))) {
+    for (const p of pagine.filter(x => Locale.didascalia(x.testo))) {
       const fs = await diPagina(lib, p.n);
       if (fs?.length) { for (const f of fs) out.push({ num: f.num, dida: f.dida, n: p.n, s: p.s, img: ritaglio(lib, p.n, f) }); continue; }
-      const d = Lettore.didascalia(p.testo) || '';
+      const d = Locale.didascalia(p.testo) || '';
       out.push({ num: (d.match(/\d+(?:[.\-–]\d+)*/) || [''])[0], dida: d, n: p.n, s: p.s, img: fs ? PaginaLibro.immagine(lib, p.n).then(async u => {
         if (!u) return null; const q = await PaginaLibro.pagina(lib, p.n), f = q && await PaginaLibro.fascia(await q.doc.getPage(q.n), d).catch(() => null);
         return f ? PaginaLibro.ritaglia(u, f) : u;
@@ -217,7 +217,7 @@ const FigureLibro = (() => {
    *  ritaglio, solo la didascalia. null se non c'è nessun ritaglio (resta la strada delle pagine intere). */
   async function perClaude(lib: LibroRec, pagine: PagLz[]): Promise<{ nota: string; img: string[] } | null> {
     const fs: { f: Fig; p: PagLz }[] = [];
-    for (const p of pagine.filter(x => Lettore.didascalia(x.testo))) for (const f of await diPagina(lib, p.n) || []) fs.push({ f, p });
+    for (const p of pagine.filter(x => Locale.didascalia(x.testo))) for (const f of await diPagina(lib, p.n) || []) fs.push({ f, p });
     const img = (await Promise.all(fs.slice(0, 4).map(x => ritaglio(lib, x.p.n, x.f, 800).catch(() => null)))), si = fs.filter((_, k) => img[k]), no = fs.filter((_, k) => !img[k]);
     if (!si.length) return null;
     const el = (x: typeof fs) => x.map(y => y.f.dida + ' [p. ' + y.p.s + ']').join('; '), es = si[0];
@@ -241,7 +241,7 @@ const FigureLibro = (() => {
   /** Allineamento 3 (17/12): Wind nel lettore (artefatto), pagina n con il testo `t`: con una didascalia, le figure ritagliate e la nota
    *  come nella lezione; se no, o senza ritagli, la pagina intera dal lettore (solo con una figura vera), come prima. */
   async function perPagina(l: { id: string; immagine: (soloFigure?: boolean) => Promise<string | null> }, n: number, t: string): Promise<{ img: string[]; nota?: string } | null> {
-    const d = Lettore.didascalia(t), lib = d && Stato.prendi<LibroRec>(l.id), fg = lib && await perClaude(lib, [{ n, s: String(n), testo: t }]);
+    const d = Locale.didascalia(t), lib = d && Stato.prendi<LibroRec>(l.id), fg = lib && await perClaude(lib, [{ n, s: String(n), testo: t }]);
     if (fg) return fg;
     const u = await l.immagine(!!t.trim() && !d).catch(() => null);
     return u ? { img: [u] } : null;

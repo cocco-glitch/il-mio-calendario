@@ -33,23 +33,40 @@ const PaginaLibro = (() => {
     }).catch(() => null));
     return p;
   }
+  type ElPdf = { str?: string; transform?: number[]; width?: number; height?: number };
+  /** R1 (didascalie a due colonne, 20/12): i margini sinistri delle colonne sono le x da cui partono molti pezzi di riga (primo elemento
+   *  della sua y, o elemento dopo un vuoto più largo di un'altezza di riga), ciascuno ≥ 20% dei pezzi e ≥ 4, distanti ≥ 20% della pagina. */
+  function margini(es: ElPdf[], W: number): number[] {
+    const per = new Map<number, ElPdf[]>(), ini: number[] = [];
+    for (const e of es) { const y = Math.round(e.transform![5] / 3); per.set(y, [...(per.get(y) || []), e]); }
+    for (const r of per.values()) { let z = -1e9; for (const e of r.sort((p, q) => p.transform![4] - q.transform![4])) { const x = e.transform![4];
+      if (x - z > (e.height || 8)) ini.push(x); z = Math.max(z, x + (e.width || 0)); } }
+    const fr = ini.map(x => [x, ini.filter(v => Math.abs(v - x) <= 3).length]).sort((p, q) => q[1] - p[1]), bs: number[] = [];
+    for (const [x, n] of fr) if (n >= Math.max(4, .2 * ini.length) && bs.every(b => Math.abs(b - x) > .2 * W)) bs.push(x);
+    return bs.sort((p, q) => p - q);
+  }
   /** Righe della pagina dall'alto in basso (elementi di pdf.js con la stessa y, a passi di 3 unità), con larghezza e altezza della pagina.
-   *  `colonne`: un vuoto orizzontale più largo di 2,5 altezze di riga apre un pezzo nuovo (libri a due colonne: il quiz evidenzia solo la
-   *  colonna giusta); senza, la riga va da margine a margine (la regola delle figure conta le righe larghe). */
+   *  `colonne`: un pezzo per colonna (libri a due colonne: il quiz evidenzia solo la colonna giusta, la didascalia non prende la colonna
+   *  accanto). Le colonne sono quelle dei margini sinistri frequenti (R1): un elemento va nella colonna del margine più a destra che
+   *  non supera, salvo che continui senza vuoto il pezzo a sinistra (parola in corsivo di una riga larga). Senza due margini, un vuoto più
+   *  largo di 2,5 altezze di riga apre un pezzo nuovo. Senza `colonne` la riga va da margine a margine (la regola delle figure conta le righe larghe). */
   async function righe(pg: PaginaFig, colonne = false): Promise<{ W: number; H: number; ls: Riga[] }> {
     const { width: W, height: H } = pg.getViewport({ scale: 1 }), m = new Map<string, Omit<Riga, 'y'>>();
-    for (const it of (await TestoPdf.contenuto(pg)) as { str?: string; transform?: number[]; width?: number; height?: number }[]) {
-      if (!it.str || !it.transform) continue;
-      const y = Math.round(it.transform[5] / 3) * 3, x = it.transform[4];
-      let c = 0; while (colonne && m.has(y + '|' + c) && x - m.get(y + '|' + c)!.z > 2.5 * (it.height || 8)) c++;
+    const es = ((await TestoPdf.contenuto(pg)) as ElPdf[]).filter(it => it.str && it.transform), bs = colonne ? margini(es.filter(e => e.str!.trim()), W) : [];
+    let u = { y: NaN, c: 0, z: 0 };
+    for (const it of es) {
+      const y = Math.round(it.transform![5] / 3) * 3, x = it.transform![4], h = it.height || 8;
+      let c = 0;
+      if (bs.length > 1) { c = Math.max(0, bs.filter(b => b <= x + 3).length - 1); if (u.y === y && u.c < c && x - u.z < .8 * h) c = u.c; }
+      else while (colonne && m.has(y + '|' + c) && x - m.get(y + '|' + c)!.z > 2.5 * h) c++;
       const ky = y + '|' + c, r = m.get(ky) || { s: '', a: 1e9, z: 0, h: 0 };
-      // gli spazi di pdf.js sono elementi a sé; fra due pezzi senza spazio, uno solo se c'è un vuoto (pdf.js spezza anche dentro le parole)
-      if (!it.str.trim()) { if (r.s && !/\s$/.test(r.s)) r.s += ' '; continue; }
-      r.s += (r.s && it.transform[4] - r.z > .2 * (it.height || 8) && !/\s$/.test(r.s) && !/^\s/.test(it.str) ? ' ' : '') + it.str;
-      r.a = Math.min(r.a, it.transform[4]); r.z = Math.max(r.z, it.transform[4] + (it.width || 0)); r.h = Math.max(r.h, it.height || 0); m.set(ky, r);
+      if (!it.str!.trim()) { if (r.s && !/\s$/.test(r.s)) r.s += ' '; continue; }
+      r.s += (r.s && x - r.z > .2 * h && !/\s$/.test(r.s) && !/^\s/.test(it.str!) ? ' ' : '') + it.str;
+      r.a = Math.min(r.a, x); r.z = Math.max(r.z, x + (it.width || 0)); r.h = Math.max(r.h, it.height || 0); m.set(ky, r); u = { y, c, z: r.z };
     }
     return { W, H, ls: [...m].map(([k, r]) => ({ y: H - parseInt(k, 10), ...r })).sort((a, b) => a.y - b.y || a.a - b.a) };
   }
+
   /** 19 (voce 128): la miniatura è la figura, non la pagina intera. Le righe di testo larghe (≥45% della pagina) sono il corpo; la
    *  figura è la fascia tra la didascalia e la riga di corpo più vicina sopra o, se troppo bassa, sotto (tabelle col titolo sopra).
    *  Senza didascalia trovata o fascia < 12% della pagina: null (la pagina intera). Regola sulla struttura di una pagina qualsiasi. */

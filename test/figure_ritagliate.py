@@ -4,7 +4,7 @@ fondo); D2 tocco = figura grande SOPRA la lezione, zoom con due dita e +/−, «
 D3 a Claude al massimo 4 figure ritagliate per concetto, oltre solo la didascalia.
 Regola universale (struttura della pagina, nessuna parola di un libro): scatole del disegno dall'operator list di pdf.js (immagini e
 tracciati sotto la matrice corrente), via filetti sottili, fondi a tutta pagina e riquadri di solo testo; scatole vicine raggruppate;
-ogni riga che comincia con una didascalia (Lettore.didascalia, per riga) si lega al gruppo più vicino, sopra, sotto o a lato.
+ogni riga che comincia con una didascalia (Locale.didascalia, per riga) si lega al gruppo più vicino, sopra, sotto o a lato.
 PDF generato a due colonne (reportlab), due materie e due lingue:
 - p. 1 IT (biologia): FIGURA 7.34 col disegno a destra e la didascalia A LATO; FIGURA 7.35 con la didascalia SOTTO; barra di testata,
   filetto separatore, riquadro «Approfondimento» di solo testo, filigrana diagonale; corpo nell'altra colonna.
@@ -53,7 +53,7 @@ with sync_playwright() as pw:
     # ---------- A. rilevamento sulla pagina ----------
     r = pg.evaluate("""async () => { try { await caricaChunk('figure-libro.js', () => typeof FigureLibro !== 'undefined'); } catch (e) { return 'chunk: ' + e.message; }
       await caricaChunk('pagina-libro.js', () => typeof PaginaLibro !== 'undefined'); const lib = Stato.prendi('fr-lib'), out = [];
-      for (const n of [1, 2]) { const q = await PaginaLibro.pagina(lib, n); out.push(await FigureLibro.trova(await q.doc.getPage(q.n), Lettore.didascalia)); }
+      for (const n of [1, 2]) { const q = await PaginaLibro.pagina(lib, n); out.push(await FigureLibro.trova(await q.doc.getPage(q.n), Locale.didascalia)); }
       return out; }""")
     if isinstance(r, str):
         ok(False, 'A FigureLibro nel chunk figure-libro.js (%s)' % r); r = [[], []]

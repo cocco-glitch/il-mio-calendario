@@ -12,7 +12,6 @@ const Lettore = (() => {
   const ultima = (id: string) => segni()[id] || 1;
   /** 04/12 (blocco su iPad): un solo lettore alla volta; chiuderlo libera il PDF (prima restava aperto in memoria a ogni «Leggi»). */
   let corrente: (() => void) | null = null, ora: { libro: string; id: string; pagina: () => number; fine: number; testo: (n?: number) => Promise<string>; immagine: (soloFigure?: boolean) => Promise<string | null> } | null = null;
-  // la regola della didascalia (DIDA, CRED) è Locale.didascalia (app.js, 20/12: lettore.js al tetto); Lettore.didascalia resta per i chiamanti
 
   async function apri(l: LibroRec | null, pdf: PdfLibro, pagina?: number): Promise<void> {
     if (corrente) corrente();
@@ -182,5 +181,5 @@ const Lettore = (() => {
       if (p > 1 && !pagina) avviso('Riprendi da pagina ' + p + '.', 4000, undefined, [{ testo: 'Dall’inizio', fn: () => vai(1) }]);
     } catch (e: any) { if (chiuso) return; svuota(v.corpo); v.corpo.appendChild(stato); stato.textContent = 'Non riesco ad aprire il PDF: ' + String(e.message || e); }
   }
-  return { apri, ultima, ora: () => ora, didascalia: Locale.didascalia };
+  return { apri, ultima, ora: () => ora };
 })();
