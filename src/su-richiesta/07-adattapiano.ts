@@ -147,7 +147,9 @@ const AdattaPiano = (() => {
         const ps = pers(), oreN = ps ? configPer(PERS, parseFloat(ore.value) || v0.maxOreGiorno).oreRealiMax : Math.min(10, Math.max(0.5, parseFloat(ore.value) || v0.maxOreGiorno));
         const gr = guardia(ps ? PERS : livelloPerOre(+liv.value, oreN), oreN, prof()), cap = configPer(ps ? PERS : gr.livello, oreN).oreRealiMax;
         if (oreN > cap) avviso('🛡 Ore ridotte a ' + cap + ' h: tetto del livello ' + gr.livello + '. Per tenerle scegli «4 · Personalizzata». ' + gr.avvisi.join(' '), 8000);
-        const v: VincoliPianoAI = { ...v0, maxOreGiorno: Math.min(oreN, cap), livelloIntensita: gr.livello, personalizzata: ps || undefined, dataTarget: data.value,
+        // B2 (20/12): data spostata → settimana finale dalla data nuova; data uguale → quella salvata (anche la finale d'emergenza)
+        const giorniFinale = data.value === v0.dataTarget ? v0.giorniFinale : Pianificatore.giorniFinaleDi(ymd(new Date()), data.value);
+        const v: VincoliPianoAI = { ...v0, maxOreGiorno: Math.min(oreN, cap), livelloIntensita: gr.livello, personalizzata: ps || undefined, dataTarget: data.value, giorniFinale,
           finestreSettimanali: g.map(c => ({ giornoSettimana: +c.value, oraInizio: da.value || '15:00', oraFine: a.value || '19:00' })), limiteSera: sera.limite() };
         inCorso = true;
         void ricalcola(p, v).then(ok => { if (ok) sh.chiudi(); }).finally(() => { inCorso = false; });

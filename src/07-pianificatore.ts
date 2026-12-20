@@ -263,7 +263,7 @@ const Pianificatore = (() => {
     return { inizio, fineNuovi: piu(inizio, -1) };
   }
   const giorniFin = (v: VincoliPianoAI) => v.giorniFinale == null ? 7 : v.giorniFinale;
-  /** Scout B2 19/12: settimana finale proporzionale ai giorni rimasti, decisa alla creazione del piano e salvata nei vincoli (mai ricalcolata).
+  /** Scout B2 19/12: settimana finale proporzionale ai giorni rimasti, decisa alla creazione del piano e salvata nei vincoli; si ricalcola solo se «Ore e livello» sposta la data (B2, 20/12).
    *  30 % dei giorni da oggi all'esame, tra 2 e 7: 9 giorni → 3, 15 → 5, da 23 in su → 7. Con 7 fissi un esame a 9 giorni lasciava 0 h agli argomenti nuovi. */
   const giorniFinaleDi = (oggi: string, esame: string): number => {
     const g = Math.round((Date.parse(esame + 'T12:00:00Z') - Date.parse(oggi + 'T12:00:00Z')) / 864e5);

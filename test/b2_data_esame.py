@@ -1,0 +1,69 @@
+"""B2, data d'esame spostata (approvata dall'utente il 20/12, «approvo tutto»). La settimana finale si decide alla creazione del
+piano (Pianificatore.giorniFinaleDi: 30 % dei giorni all'esame, tra 2 e 7) e restava quella anche spostando la data in
+«⚙ Ore e livello»: piano creato a 9 giorni (finale di 3), esame spostato a 30 giorni → la finale restava 3 invece di 7.
+Ora, se la data cambia, la finale si ricalcola dalla data nuova; se non cambia resta quella salvata, compresa la finale di
+3 giorni scelta come piano d'emergenza (rimedio «finale_breve»). 360 px, owner, 0 token, rete chiusa."""
+from playwright.sync_api import sync_playwright
+from comune import servi, chiudi_rete, ruolo_url
+
+srv, BASE = servi()
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+
+# piano AI senza wizard (stesso pianificatore), finestre tutti i giorni, finale salvata come alla creazione (o scelta a mano)
+CREA = """async ([pid, giorni, finale]) => {
+  Studio.pkPiani().forEach(p => Studio.nascondiPiano(p.id, true));
+  const oggi = new Date(); oggi.setHours(0, 0, 0, 0); const data = ymd(piuGiorni(oggi, giorni));
+  const v = { materiaCodice: 'C', archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: data, livelloPartenza: 'da_zero', livelloObiettivo: 1,
+    giorniFinale: finale == null ? Pianificatore.giorniFinaleDi(ymd(oggi), data) : finale, maxOreGiorno: 3, livelloIntensita: 2,
+    finestreSettimanali: [0, 1, 2, 3, 4, 5, 6].map(g => ({ giornoSettimana: g, oraInizio: '09:00', oraFine: '13:00' })) };
+  const U = Array.from({ length: 4 }, (_, i) => ({ uid: pid + i, titolo: 'Cap ' + (i + 1), prereq: [], densita: 3, minutiBase: 90, concettiChiave: [] }));
+  const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita: U, pid, titolo: pid }), unita: U, adesso: '00:00' });
+  r.piano.unita = U; r.piano.vincoliAI = v; PianiAI.salvaPiano(r.piano); return v.giorniFinale; }"""
+APRI = """async id => { document.querySelectorAll('dialog, .visore, .foglio-sfondo').forEach(x => x.remove());
+  await caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined'); AdattaPiano.modifica(Studio.pkPiani().find(p => p.id === id)); }"""
+FINALE = "id => Studio.pkPiani().find(p => p.id === id).vincoliAI.giorniFinale"
+FRA = "g => ymd(piuGiorni(new Date(), g))"
+
+def ricalcola(pg, pid, giorni=None):
+    pg.evaluate(APRI, pid)
+    campo = pg.locator('.foglio input[aria-label="Data obiettivo"]')
+    campo.wait_for()
+    if giorni is not None: campo.fill(pg.evaluate(FRA, giorni))
+    rev = pg.evaluate("id => Studio.pkPiani().find(p => p.id === id).rev || 0", pid)
+    pg.locator('.foglio-testa button.forte', has_text='Ricalcola').click()
+    pg.wait_for_function("([id, r]) => (Studio.pkPiani().find(p => p.id === id).rev || 0) > r && !document.querySelector('.foglio input[aria-label=\"Data obiettivo\"]')", arg=[pid, rev], timeout=20000)
+    return pg.evaluate(FINALE, pid)
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+    chiudi_rete(ctx, forza=True)
+    pg = ctx.new_page(); pagina_err = []
+    pg.on('pageerror', lambda e: pagina_err.append(str(e)))
+    pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
+    pg.evaluate("() => localStorage.setItem('imc-profilo-bio', JSON.stringify({ cronotipo: 'intermedio', oreSonnoMedie: '7-9', bloccoMin: 45 }))")
+
+    # 1. creato a 9 giorni (finale 3), esame spostato a 30 giorni → finale 7
+    ok(pg.evaluate(CREA, ['b2-sposta', 9, None]) == 3, '1: piano a 9 giorni, finale di 3 giorni alla creazione')
+    f = ricalcola(pg, 'b2-sposta', 30)
+    ok(f == 7, '1: esame spostato da 9 a 30 giorni → finale di 7 giorni (%r)' % f)
+    # 2. stessa data, solo un altro ricalcolo: la finale resta quella salvata
+    ok(pg.evaluate(CREA, ['b2-ferma', 9, None]) == 3, '2: piano a 9 giorni, finale di 3')
+    f = ricalcola(pg, 'b2-ferma')
+    ok(f == 3, '2: data invariata → la finale resta 3 (%r)' % f)
+    # 3. esame a 30 giorni con la finale d'emergenza di 3 giorni (rimedio «finale_breve» confermato): data invariata → resta 3
+    ok(pg.evaluate(CREA, ['b2-emergenza', 30, 3]) == 3, '3: piano a 30 giorni con la finale d’emergenza di 3')
+    f = ricalcola(pg, 'b2-emergenza')
+    ok(f == 3, '3: emergenza confermata e data invariata → la finale resta 3 (%r)' % f)
+    # 4. la data si accorcia: 30 → 9 giorni, finale da 7 a 3
+    ok(pg.evaluate(CREA, ['b2-accorcia', 30, None]) == 7, '4: piano a 30 giorni, finale di 7')
+    f = ricalcola(pg, 'b2-accorcia', 9)
+    ok(f == 3, '4: esame anticipato da 30 a 9 giorni → finale di 3 (%r)' % f)
+    ok(not pagina_err, 'nessun errore di pagina (%s)' % pagina_err[:2])
+    b.close()
+srv.shutdown()
+if err: print('\n'.join('FAIL ' + e for e in err)); raise SystemExit(1)
+print('TUTTO OK')
