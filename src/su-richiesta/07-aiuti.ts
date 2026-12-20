@@ -153,6 +153,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-20', 'App installata: quando l’accesso a Google è scaduto, il primo tocco (per esempio «Unisci» di un backup) non va più perso. Il pulsante risponde e intanto l’accesso si rinnova.', ['copie']],
     ['2026-12-20', 'Lezione su tablet o computer in orizzontale: spiegazione a sinistra e domande a destra, ognuna scorre da sola; Avanti resta in basso a sinistra.', ['lezione']],
     ['2026-12-20', 'In Claude «Esporta backup» funziona, senza «anteprima di prova». Piani ed eliminazioni fatti in Claude arrivano nella PWA anche dopo errori di rete; se no, lo dice Altro › Dati e backup.', ['copie', 'pianoaltro']],
     ['2026-12-20', 'Lezione ad alta voce: se sbagli, Wind legge anche la rispiegazione (Pausa e velocità come sempre), poi riprende la spiegazione da dove era. Domande e varianti non si leggono.', ['ascolta', 'lezione']],
@@ -164,7 +165,6 @@ const Aiuti = (() => {
     ['2026-12-20', 'Lezione con Wind: se le pagine danno per noto un termine, Wind lo spiega in 1-2 frasi in apertura con «Ti serve sapere (non dal libro)»; simboli e sigle detti a parole.', ['lezione']],
     ['2026-12-20', 'Lezione con Wind: la risposta giusta non è più la più lunga. Se Wind non riesce ad accorciarla, la domanda si fa lo stesso ma non conta per la padronanza né per «Concetto verificato», e lo dice.', ['lezione']],
     ['2026-12-20', 'Lezione: la figura aperta ha «Chiudi» in alto a sinistra e, con l’ascolto acceso, il tasto audio di Claude sta nella barra «Wind legge ad alta voce» invece che sopra i tasti in basso.', ['lezione']],
-    ['2026-12-20', 'Libro appena aggiunto: «Dall’indice del libro» legge da solo l’indice dai segnalibri del PDF, senza chiederti a che pagina inizia. Una pagina che lascia fuori i capitoli prima chiede conferma.', ['bibestrai']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

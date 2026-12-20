@@ -58,10 +58,18 @@ SCHEDA = "() => [...document.querySelectorAll('section.card')].find(s => s.query
 AVVISI = "() => [...document.querySelectorAll('.avviso, [role=status], .toast')].map(x => x.textContent).join(' | ')"
 MIEI = "() => Stato.esporta().filter(r => r.id.startsWith('pz-')).map(r => ({ id: r.id, u: r.updatedAt, d: !!r.deleted, t: r.titolo }))"
 
+# Google Identity finto (prima dalla rete: caricato o no a seconda dei tempi): requestAccessToken apre un popup vero, come Google,
+# e poco dopo risponde «nessun token». Serve a G4: un popup aperto dentro il tocco non deve far perdere il tocco stesso.
+GSI_FINTO = """window.google = { accounts: { oauth2: { initTokenClient: o => ({ callback: o.callback, requestAccessToken() {
+  window.__gsi = (window.__gsi || 0) + 1; const c = this, w = window.open('https://accounts.google.com/o/oauth2/v2/auth?finto=1', 'gsi', 'width=400,height=500');
+  setTimeout(() => { try { w && w.close(); } catch (_) { /* */ } c.error_callback && c.error_callback({ type: 'popup_closed' }); }, 400); } }) } } };"""
+
 with sync_playwright() as p:
     br = p.chromium.launch()
     def pagina(base, init=None):
         ctx = br.new_context(viewport={'width': 360, 'height': 780})
+        ctx.route('**/gsi/client', lambda r: r.fulfill(content_type='application/javascript', body=GSI_FINTO))
+        ctx.route('**/o/oauth2/**', lambda r: r.fulfill(content_type='text/html', body='<title>Accedi</title>Google finto'))
         if init: ctx.add_init_script(script=init)
         pg = ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -139,20 +147,26 @@ with sync_playwright() as p:
     bk = json.dumps({ 'formato': 'il-mio-calendario', 'versione': 1, 'records': [
         { 'id': 'bk-1', 'type': 'appunto', 'updatedAt': 1000, 'titolo': 'Biochimica: glicolisi', 'testo': 'x' },
         { 'id': 'bk-2', 'type': 'appunto', 'updatedAt': 1000, 'titolo': 'Macroeconomics: GDP', 'testo': 'y' }] })
-    def importa(atteso):
+    def importa(atteso, premi=False):
         pwa.evaluate("document.querySelectorAll('.avviso, [role=status], .toast').forEach(x => x.remove()); UI.altroSez = 'dati'; vai('altro'); 0")
         pwa.wait_for_selector('button:has-text("Importa backup")')
         pwa.locator('input[type=file][accept=".json,application/json"]').set_input_files(files=[{ 'name': 'backup.json', 'mimeType': 'application/json', 'buffer': bk.encode() }])
-        # 19/12 (rosso 2 volte su 8): cliccato durante l'entrata del dialogo (entra-dialogo, molla) il tasto riceveva pointerdown e
-        # mousedown ma non mouseup né click, e il dialogo restava aperto. Si clicca a dialogo fermo.
-        pwa.wait_for_function("() => { const d = document.querySelector('dialog.dialogo-sfondo[open]'); return !!d && !d.getAnimations({ subtree: true }).length; }")
+        # 20/12 (C): il rosso «pointerdown e mousedown ma niente mouseup» (2 su 8 il 19/12, 3 su 12 il 20/12) non era l'animazione
+        # d'entrata: Drive.tocca apriva il popup di Google alla pressione e il popup si prendeva il rilascio. Ora apre al click (G4 sotto).
         # 20/12: dal «un avviso alla volta» (84533d0) un altro avviso può sostituire «Importato: …» nel DOM prima del controllo
         # (rosso 2 volte su 9): si contano le chiamate ad avviso(), come in H
         pwa.evaluate("() => { window.__imp = []; if (!window.__avI) { window.__avI = window.avviso; window.avviso = (m, ...r) => { (window.__imp || []).push(String(m)); return window.__avI(m, ...r); }; } }")
-        pwa.locator('dialog[open] button', has_text='Unisci').click()
+        unisci = pwa.locator('dialog[open] button', has_text='Unisci')
+        if premi:   # G4: pressione e rilascio separati, per vedere quando parte il popup
+            unisci.hover(); pwa.mouse.down(); giu = pwa.evaluate("() => window.__gsi"); pwa.mouse.up()
+        else: unisci.click()
         pwa.wait_for_function("(a) => window.__imp.some(m => m.includes(a))", arg=atteso, timeout=10000)
+        if premi: importa.giu = giu
         return ' | '.join(pwa.evaluate("() => window.__imp"))
-    a1 = importa('Importato: 2 nuovi · 0 aggiornati · 0 già presenti')
+    pwa.evaluate("() => { window.__gsi = 0; }")
+    a1 = importa('Importato: 2 nuovi · 0 aggiornati · 0 già presenti', premi=True)
+    g4 = { 'alla pressione': importa.giu, 'dopo il rilascio': pwa.evaluate("() => window.__gsi") }
+    ok(g4['alla pressione'] == 0 and g4['dopo il rilascio'] == 1, 'F G4: col token scaduto il popup di Google parte al rilascio, non alla pressione, e «Unisci» arriva lo stesso (%s)' % g4)
     a2 = importa('Importato: 0 nuovi · 0 aggiornati · 2 già presenti')
     pwa.evaluate("Stato.salva({ ...Stato.rec.get('bk-2'), titolo: 'cambiato qui' }); 0")
     a3 = importa('Importato: 0 nuovi · 0 aggiornati · 1 già presenti · 1 saltato perché modificato qui dopo')
