@@ -57,8 +57,8 @@ if (app.split('__BUILD__').length !== 2) throw new Error('app.js: segnaposto __B
 writeFileSync('dist/app.js', app.replace('__BUILD__', versione));
 for (const [nome, c] of Object.entries(codice)) writeFileSync('dist/' + nome, c);
 // R21 U-049 (08/12): l'elenco dei file del worker si genera da dist/ (prima era scritto a mano in public/sw.js).
-// Fuori, dichiarati: il worker stesso, .nojekyll, l'anteprima in un file, piano-classico.js (mai caricato dall'app), la licenza dei font.
-const FUORI_DAL_WORKER = new Set(['sw.js', '.nojekyll', 'anteprima.html', 'piano-classico.js', 'font/OFL.txt']);
+// Fuori, dichiarati: il worker stesso, .nojekyll, l'anteprima in un file, la licenza dei font.
+const FUORI_DAL_WORKER = new Set(['sw.js', '.nojekyll', 'anteprima.html', 'font/OFL.txt']);
 // Audit 17/12 n. 16 (19/12): voci, icone e font (3,0 MB su 5,7) non cambiano fra le versioni: vanno nella cache «imc-statici»
 // con chiave = percorso + impronta del contenuto, così il worker riscarica solo quelli che cambiano davvero.
 const statici = Object.fromEntries(['icone', 'font', 'voci'].flatMap(d => readdirSync('dist/' + d).map(f => d + '/' + f))

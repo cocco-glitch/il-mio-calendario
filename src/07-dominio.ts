@@ -323,7 +323,6 @@ const Dominio = (() => {
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
 
-  // §5 CreaPianoUniversale (vecchio corso dall'indice): spostato il 04/12 nel chunk piano-classico.js (PianoClassico), mai caricato dall'app
   // ---------- §1 Onboarding in 3 domande (solo ospiti, una volta) ----------
   let wizardAperto = false;
   const CHIAVE_ONBOARDING_SALTATO = 'imc-onboarding-saltato';

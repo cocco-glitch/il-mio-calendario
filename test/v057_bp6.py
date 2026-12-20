@@ -1,5 +1,5 @@
 # Test v0.57 (BP6): XSS di esc()/md(), DB (02-db), Privacy (A6), allegati fuori da dati.json (A14),
-# parser JSON unico (A15), ritenzione unica (A16), tetto LRU della banca quiz, «ricordami di…», corso non duplicato,
+# parser JSON unico (A15), ritenzione unica (A16), tetto LRU della banca quiz, «ricordami di…»,
 # chiedi() come <dialog> (Esc + focus), ingresso unico «＋ Crea piano», primi passi e PianiAI.bottoni.
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
@@ -117,17 +117,6 @@ with sync_playwright() as p:
     ok(q[0] and q[0]['tipo'] == 'task' and q[0]['titolo'] == 'Comprare il latte', 'ricordami di… → «Comprare il latte» (%s)' % (q[0] and q[0]['titolo']))
     ok(q[1] and q[1]['titolo'] == 'Chiamare Luca', 'promemoria: … → «Chiamare Luca» (%s)' % (q[1] and q[1]['titolo']))
     ok(q[2] and not q[2]['titolo'].lower().startswith('che '), 'ricorda che… senza «Che» (%s)' % (q[2] and q[2]['titolo']))
-
-    # --- corso non duplicato in «Crea piano dal libro» ---
-    pg.evaluate("caricaChunk('piano-classico.js', () => typeof PianoClassico !== 'undefined')")   # 04/12: vecchio motore fuori da app.js
-    c = pg.evaluate("""(() => {
-      const o = { nome: 'Storia moderna', testo: '1 Rinascimento .... 1\\n2 Riforma .... 20\\n3 Assolutismo .... 40', esame: ymd(piuGiorni(new Date(), 40)), oreGiorno: 2 };
-      const a = PianoClassico.creaPiano(o), b = PianoClassico.creaPiano(o);
-      return { stesso: a.pk.id === b.pk.id, corsi: Studio.pkStep().filter(p => p.titolo === a.pk.titolo).length,
-        esami: Stato.tutti('esame').filter(e => e.nome === 'Esame di Storia moderna').length };
-    })()""")
-    ok(c['stesso'] and c['corsi'] == 1, 'stesso nome → stesso corso, nessun duplicato (%s)' % c)
-    ok(c['esami'] == 1, 'esame aggiornato, non duplicato (%s)' % c['esami'])
 
     # --- chiedi() come <dialog>: Esc, focus, ripristino del focus ---
     pg.evaluate("vai('oggi')"); pg.wait_for_timeout(100)
