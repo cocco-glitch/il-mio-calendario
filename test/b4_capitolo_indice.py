@@ -49,10 +49,11 @@ with sync_playwright() as p:
             ['Ch. 2 Pharmacokinetics', '2', 'Pharmacokinetics'], ['Unità 5 Le frazioni', '5', 'Le frazioni'], ['Lesson 12 The past tense', '12', 'The past tense'],
             ['Section 3.2 Enzymes', '3.2', 'Enzymes'], ['CAPITOLO XII. La Controriforma', '12', 'La Controriforma'],
             ['Lezione di anatomia', '', 'Lezione di anatomia'], ['Capitale sociale', '', 'Capitale sociale'], ['Unit cost analysis', '', 'Unit cost analysis'],
-            ['Chimica organica', '', 'Chimica organica'], ['CHAPTER MIX', '', 'CHAPTER MIX']]
+            ['Chimica organica', '', 'Chimica organica'], ['CHAPTER MIX', '', 'CHAPTER MIX'],
+            ['Lezione i diritti reali', '', ''], ['Chapter iv: Optics', '4', ''], ['Unit vi', '6', ''], ['Lesson I Greetings', '1', '']]
     r = pg.evaluate("async (c) => { await caricaFontiStudio(); return c.map(([t]) => [t, MappaPagine.codiceVoce(t)]); }", CASI)
     sbagli = [x for x, c in zip(r, CASI) if x != c[:2]]
-    ok(not sbagli, 'numero della voce, %d casi IT/EN di 9 materie: %s' % (len(CASI), sbagli or 'tutti giusti'))
+    ok(not sbagli, 'numero della voce, %d casi IT/EN di 10 materie: %s' % (len(CASI), sbagli or 'tutti giusti'))
 
     # 1. inglese, mappa già salvata (un'ancora): «Chapter 2» va alla conferma senza domande, con le pagine del capitolo
     pg.evaluate(LIBRO, ['b4en', 'Physics B4', list(PHYS), [{'capitolo': 'Chapter 1 Forces', 'pagina': 1}, {'capitolo': 'Chapter 2 Energy', 'pagina': 3}], 4])

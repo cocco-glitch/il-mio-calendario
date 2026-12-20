@@ -31,9 +31,11 @@ const MappaPagine = (() => {
   // B4 (scout 19/12): il numero di una voce dell'indice, in cifre («1.2 …») o dopo la parola della struttura del libro («Capitolo 3»,
   // «Chapter IV:», «Unità 2», «Lesson 5»). Solo parole della struttura, italiano e inglese; romani solo dopo la parola («Lezione di…» = nessuno).
   const VOCE = /^\s*(?:(\d+(?:\.\d+)*)|(?:capitolo|chapter|lezione|lesson|sezione|section|modulo|module|unit[àa]|unit|cap|chap|ch)\.?\s*(\d+(?:\.\d+)*|[ivxl]+(?![a-z\d])))/i;
+  // un romano minuscolo vale solo a fine riga o prima di «: . – —»: «Lezione i diritti» non è la lezione 1
   function codiceVoce(t: string): string {
-    const m = VOCE.exec(String(t || ''));
-    return !m ? '' : m[1] || (/\d/.test(m[2]) ? m[2] : String(daRomano(m[2]) || ''));
+    const s = String(t || ''), m = VOCE.exec(s);
+    if (!m || m[1] || /\d/.test(m[2])) return m ? m[1] || m[2] : '';
+    return m[2] !== m[2].toUpperCase() && !/^\s*(?:[:.–—-]|$)/.test(s.slice(m[0].length)) ? '' : String(daRomano(m[2]) || '');
   }
   /** Una pagina stampata in forma confrontabile: sistema (arabo/romano), valore, maiuscole. */
   function leggiNumero(x: unknown): { romano: boolean; n: number; maiuscolo: boolean } | null {
