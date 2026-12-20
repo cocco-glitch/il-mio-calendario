@@ -39,3 +39,4 @@
 - 23:45Z **decisione** · u187_deload: voce per A dopo il merge (causa, mai quarantena: regola del progetto). Non blocca il merge del mattino perché è rosso anche su main
 - 23:45Z **domanda** · mattina: avvisi di C si unisce solo dopo la correzione di avvisi_liberi (se C la chiude stanotte, rifaccio io l'unione e la CI). Ok a dare u187_deload ad A dopo B4?
 - 00:03Z **commit** · claude/mattino-merge-19-12 = d3b9d83 spinto (main cd488db + B2+R1 + avvisi + 6ef95c5 di C). Pre-push: 59 ok, 1 rosso solo u187_deload (instabile anche su main 2/5) → push con --no-verify, come prevede il messaggio del hook per un rosso noto e non del ramo. avvisi_liberi sull'unione 5/5
+- 00:03Z **decisione** · --no-verify usato una volta, solo per u187_deload, dopo 2 push rossi; la CI del ramo fa da controllo completo
