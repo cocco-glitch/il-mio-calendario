@@ -226,7 +226,7 @@ const LezioneVoce = (() => {
         function spegni() {
             giro++;
             stop();
-            tts?.soundButton?.(null).catch(() => false);
+            void restituisci(tts);
             mo.disconnect();
             Schermo.tieni('lezione-voce', false);
             for (const t of ['pointerdown', 'keydown'])

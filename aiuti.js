@@ -143,6 +143,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-20', 'In Claude, chiusi lezione, quiz o flashcard con il suono acceso, il tasto audio sparisce invece di restare in un angolo. Alla prossima apertura il suono riparte spento: riaccendilo dal tasto.', ['ascolta']],
         ['2026-12-20', 'App installata: quando l’accesso a Google è scaduto, il primo tocco (per esempio «Unisci» di un backup) non va più perso. Il pulsante risponde e intanto l’accesso si rinnova.', ['copie']],
         ['2026-12-20', 'Revisione delle mappe: le note di Wind seguono il carattere scelto in Altro › Studio e AI.', ['mappe', 'carattere']],
         ['2026-12-20', 'Carattere di Wind in Altro › Studio e AI: Amichevole (come prima), Diretto, Coach, Professore o Ironico. Vale per la chat e per le rispiegazioni di quiz e lezione.', ['carattere']],
@@ -154,7 +155,6 @@ const Aiuti = (() => {
         ['2026-12-20', 'I piani non spariscono più e quelli eliminati non ritornano tra iPad e altri dispositivi, anche dopo un aggiornamento dell\'app. «Sincronizzato» dice anche il giorno se l\'ultima volta non è oggi.', ['pianoaltro']],
         ['2026-12-20', 'Quiz e flashcard in Claude: se il suono del telefono o del tablet era spento, accendendolo dal tasto audio Wind rilegge la domanda o la carta sullo schermo.', ['ascolta']],
         ['2026-12-20', 'Ascolta: nella lezione Wind legge la spiegazione, poi «Ora le domande sullo schermo»; tocca o trascina la barra per tornare a un paragrafo. In Claude il tasto audio sta in alto anche in quiz e carte.', ['ascolta', 'lezione']],
-        ['2026-12-20', 'Lettore senza corrispondenza delle pagine: voci dell’indice grigie, con il perché. «Dall’indice del libro» mostra le pagine («pp. 4–8»). Data spostata in «Ore e livello»: il titolo la segue.', ['paigradini', 'bibargomenti']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {
