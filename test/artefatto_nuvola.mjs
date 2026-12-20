@@ -252,5 +252,12 @@ await t('due dispositivi, (a): un piano eliminato su X resta eliminato su Y (la 
   vero(y && y.deleted, 'su Y il piano eliminato su X è ancora vivo; scartati da X: ' + X.A.nuvola.scartati);
 });
 
+await t('due dispositivi, aggiornamento: dopo una versione nuova con la memoria locale vuota il piano salvato si ritrova dalla nuvola', async () => {
+  const f = dbFinto(), m = { 'imc-nuvola-rec': '1' };
+  const X0 = sandbox({ db: f.db, memoria: m }), riemp = stessoPacco(X0.A, 'pk-ai-prova', 5).map((id, i) => rec(id, 1 + i, { testo: 'x'.repeat(40000) }));
+  const X = sandbox({ db: f.db, locali: riemp.map(r => ({ ...r })).concat([piano(100)]), memoria: { ...m } }); await X.A.sincronizza();
+  const X2 = sandbox({ db: f.db, memoria: { ...m } }); await X2.A.sincronizza();   // stesso dispositivo dopo l'aggiornamento, IndexedDB vuoto
+  vero(X2.stato.has('pk-ai-prova'), 'il piano era «solo su questo dispositivo» (scartati ' + X.A.nuvola.scartati + '): con la memoria vuota è perso');
+});
 console.log((ko ? '✗ ' : '') + 'Nuvola ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);
