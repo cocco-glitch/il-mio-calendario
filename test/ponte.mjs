@@ -439,14 +439,19 @@ await t('C17 (20/12, ponte iii) nella PWA un guasto dell\'unione delle serie di 
   p.sb.Drive.elencaTutti = el; await p.P.forse(dopo(16), true);
   vero(p.stato.get('m1') && !/non uniti/.test(p.sb.D.rigaPonte()), 'dopo un\'unione riuscita: unito e riga di nuovo normale (' + p.sb.D.rigaPonte() + ')');
 });
-await t('C18 (20/12, sintomo b dell\'iPad) un\'eliminazione o un piano arrivati nell\'artefatto DOPO l\'ultimo invio ma con una data più vecchia (fatti in Claude su un altro dispositivo, arrivati dalla nuvola) partono lo stesso; la PWA li unisce; niente reinvii a vuoto', async () => {
-  const { p, a } = await coppia();
+await t('C18 (20/12, caso dei piani dell\'iPad) 3 piani vecchi nella PWA; in Claude le 3 lapidi e 2 piani nuovi, anche arrivati dopo l\'ultimo invio con una data più vecchia: partono in serie complete e dopo l\'unione della PWA i nuovi ci sono e i vecchi sono morti; niente reinvii a vuoto', async () => {
+  const piano = (id, u, x = {}) => ({ id, type: 'pacchetto', updatedAt: u, contenuto: { formato: 'pacchetto-studio', id: id.slice(3), tipo: 'piano', origine: 'ai_neuro', titolo: '🧠 ' + id }, ...x });
+  nuovoDrive(); const vecchi = ['pk-ai-v0', 'pk-ai-v1', 'pk-ai-v2'].map(id => piano(id, 2));
+  const p = app(false, IN.concat(vecchi.map(r => JSON.parse(JSON.stringify(r))))), a = app(true); await p.P.forse(T0); await a.P.aggiorna();
+  eq(['pk-ai-v0', 'pk-ai-v1', 'pk-ai-v2'].map(id => !!a.stato.get(id)), [true, true, true], 'l\'artefatto ha i piani vecchi della PWA');
   a.salva(rec('n1', dopo(5), { type: 'appunto', testo: 'Primo invio.' })); eq(await a.P.versoPwa(dopo(6)), 1);
-  // dalla nuvola: lapide di un piano vecchio della PWA e un piano nuovo, fatti su un altro dispositivo PRIMA dell'invio qui sopra
-  a.sb.Stato.unisci([{ ...IN[3], deleted: true, updatedAt: dopo(4) }, rec('pk-ai-nuovo', dopo(4), { type: 'pacchetto', contenuto: { id: 'ai-nuovo', origine: 'ai_neuro', titolo: 'Biology plan' } })]);
-  eq(await a.P.versoPwa(dopo(8)), 2, 'mandati anche se più vecchi dell\'ultimo invio');
+  // eliminati e creati in Claude su un altro dispositivo PRIMA dell'invio qui sopra, arrivati ora dalla nuvola
+  a.sb.Stato.unisci([...vecchi.map(r => ({ ...r, deleted: true, updatedAt: dopo(3) })), piano('pk-ai-n0', dopo(4)), piano('pk-ai-n1', dopo(4))]);
+  eq(await a.P.versoPwa(dopo(8)), 5, '3 lapidi e 2 piani nuovi mandati');
   await p.P.forse(dopo(12), true);
-  vero(p.stato.get('l1').deleted && p.stato.get('pk-ai-nuovo'), 'la PWA ha la lapide e il piano nuovo');
+  eq(['pk-ai-v0', 'pk-ai-v1', 'pk-ai-v2'].map(id => !!p.stato.get(id).deleted), [true, true, true], 'nella PWA i vecchi sono morti');
+  eq(['pk-ai-n0', 'pk-ai-n1'].map(id => !!p.stato.get(id) && !p.stato.get(id).deleted), [true, true], 'nella PWA i nuovi ci sono');
+  vero(p.conta.avvisi.some(m => /^Da Claude .*3 nuovi · 3 aggiornati/.test(m)), p.conta.avvisi.join(' | '));
   eq(await a.P.versoPwa(dopo(14)), 0, 'già mandati: non si rimandano');
 });
 console.log('\nPonte ' + ok + '/' + (ok + ko));
