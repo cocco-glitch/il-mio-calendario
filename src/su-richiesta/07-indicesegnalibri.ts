@@ -39,5 +39,8 @@ const IndiceSegnalibri = (() => {
     const num = (v: VoceIndice) => /^\d{1,3}(\.\d{1,3})*\.?\s/.test(v.capitolo), r = out.filter(v => volte.get(k(v))! < 3);
     return r.filter(num).length * 2 > r.length ? r.filter(num) : r;
   }
-  return { leggi };
+  /** R3 (20/12): senza mappa le pagine dei segnalibri sono pagine del PDF, e un PDF senza etichette ha solo i numeri del lettore:
+   *  la mappa che va salvata con l'indice è «pagina del PDF = pagina», esatta, da 1 a N. */
+  const paginePdf = (N: number): MappaPag => ({ fonte: 'auto-etichette', tratti: [{ pdfDa: 1, pdfA: N, stampDa: 1 }], affidabilita: 'esatta' });
+  return { leggi, paginePdf };
 })();

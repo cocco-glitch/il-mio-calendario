@@ -98,6 +98,7 @@ const QuizPiano = (() => {
   function con(c: CtxQuizPiano): void {
     const { p, v, mat } = c, corpo = h('div.modulo.crea.qp');
     const stato = h('div.tenue.piccolo', { role: 'status', 'aria-live': 'polite' });
+    const letti = new Set<string>();   // R3: libri di cui si è già provato a estrarre l'indice in questo foglio
     const prova = (f: () => Promise<unknown> | unknown) => Promise.resolve().then(f).catch((e: any) => { stato.textContent = '⚠️ ' + (e && e.message || e); });
     const vai = (f: () => void) => () => { fg.chiudi(); f(); };
     const indietro = () => h('button.btn-testo.crea-indietro', { type: 'button', onclick: inizio }, '‹ Tutti i modi');
@@ -160,7 +161,13 @@ const QuizPiano = (() => {
           else CreaQuiz.leggero({ ...b, titolo: a.titolo || c.t, appunto: a.id }); })))), stato);
     }
     function indice(argomento = ''): void {
-      const ls = libriDi(mat).filter(l => (l.indice || []).length);
+      // R3 (20/12): libro appena aggiunto, senza indice (quello da cui si parte, o fino a 3 se nessuno ce l'ha): lo si estrae qui con la
+      // regola della Biblioteca, come fa Crea piano (0 token). Una volta per libro: se il PDF non ha indice si sceglie a mano.
+      const ls = libriDi(mat).filter(l => (l.indice || []).length), senza = libriDi(mat).filter(l => !(l.indice || []).length && l.pdf.some(f => f.id) && !letti.has(l.id));
+      const daLeggere = senza.filter(l => l.id === c.libro).concat(ls.length ? [] : senza.filter(l => l.id !== c.libro)).slice(0, 3);
+      if (daLeggere.length) { void prova(async () => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined');
+        for (const l of daLeggere) { letti.add(l.id); stato.textContent = 'Leggo l’indice di «' + l.nome + '»…'; await Biblioteca.estraiIndice(l).catch(() => []); }
+        stato.textContent = libriDi(mat).some(l => (l.indice || []).length) ? '' : 'Non trovo l’indice nel PDF: scegli tu le pagine.'; if (!stato.textContent) indice(argomento); }); return; }
       if (!ls.length) { stato.textContent = 'Nessun libro con l’indice letto: aprilo nella Biblioteca, oppure scegli tu le pagine.'; return; }
       svuota(corpo);
       const lista = h('div.gruppo.qp-indice'), nota = h('div.tenue.piccolo', { role: 'status' });   // U-156: argomento non trovato, detto (sparisce cambiando libro o ricerca)
