@@ -791,7 +791,41 @@ await t('G1: indice lungo → blocchi ≤8000 caratteri, al massimo 3 chiamate, 
   let m = 0;
   const e = await M.mappaCurriculumAI(st, VM(), null, async () => { if (++m === 2) throw new Error('429 Too Many Requests'); return { unita: [{ uid: 'U1', densita: 2 }] }; });
   eq(m, 2, 'stop al primo errore'); eq(e.fonte, 'ai', 'annotazioni del primo blocco conservate'); vero(/429/.test(e.errore), 'errore riportato');
-  vero(M.stimaToken(st) > M.stimaToken(ST_G4), 'stima proporzionale ai blocchi');
+  // voce 4a: stimaToken tolta (nessun uso nell'app); i token veri sono r.tokenStimati, per blocco
+});
+await t('Voce 4a (20/12): copertura dell\'annotazione AI = 100% su 150 e 300 sezioni (IT fisiologia, EN economics), AI finta che rispetta maxOut', async () => {
+  // L'AI finta annota TUTTE le unità del prompt nel formato che il prompt chiede (JSON o righe) e taglia la risposta a maxOut × 3,5 caratteri,
+  // come un modello vero col tetto di uscita. Prima (JSON, 1.800 token a chiamata): ~36 unità per blocco, 48% a 150 sezioni e 36% a 300.
+  const IT = ['Il potenziale d\'azione nei neuroni mielinizzati', 'Trasporto attivo e pompa sodio-potassio', 'Sinapsi chimiche e neurotrasmettitori', 'Contrazione del muscolo scheletrico', 'Regolazione ormonale della glicemia'];
+  const EN = ['Price elasticity of demand and total revenue', 'Consumer surplus and market efficiency', 'Marginal cost and the supply curve', 'Monopoly pricing and deadweight loss', 'Labour markets and wage determination'];
+  const CONC = ['canali voltaggio-dipendenti del sodio', 'periodo refrattario assoluto', 'conduzione saltatoria lungo l\'assone'];
+  const indice = (base, n) => Array.from({ length: n }, (_, i) => (Math.floor(i / 10) + 1) + '.' + (i % 10 + 1) + ' ' + base[i % base.length] + ' ' + (i + 1) + ' ' + (3 + i * 2)).join('\n');
+  const finta = (uso) => async (msgs, o) => {
+    const uids = [...msgs[1].content.matchAll(/^(U\d+) \|/gm)].map(m => m[1]); uso.push({ n: uids.length, maxOut: o.maxOut, len: msgs[1].content.length });
+    const righe = /\{"unita"/.test(msgs[0].content)
+      ? '{"unita":[' + uids.map(u => JSON.stringify({ uid: u, densita: 3, concettiChiave: CONC, applicazioni: 0, priorita: false })).join(',') + ']}'
+      : uids.map(u => u + '|3|0|0|' + CONC.join('; ')).join('\n') + '\nFINE';
+    return righe.slice(0, Math.floor(o.maxOut * 3.5));
+  };
+  for (const [nome, base] of [['IT', IT], ['EN', EN]]) for (const n of [150, 300]) {
+    const uso = [], st = M.strutturaDaFonti([{ fileId: 'indice', nome: 'Indice ' + nome, pagine: [indice(base, n)] }]);
+    const r = await M.mappaCurriculumAI(st, VM(), null, finta(uso));
+    const annotate = r.unita.filter(u => u.concettiChiave.length === 3).length;
+    eq(r.unita.length, n, nome + ' ' + n + ' unità'); eq(annotate, n, nome + ' ' + n + ' sezioni annotate (era ~' + Math.round(n * (n > 200 ? .36 : .48)) + ')');
+    vero(uso.length <= 3 && uso.every(x => x.len < 8000 + 600), nome + ' ' + n + ': ≤ 3 chiamate da ≤ 8.000 caratteri (' + uso.map(x => x.n + '/' + x.maxOut).join(', ') + ')');
+    vero(uso.every(x => x.maxOut <= 3500), nome + ' ' + n + ': uscita per chiamata ≤ 3.500 token (limiti al minuto dei fornitori gratuiti)');
+  }
+});
+t('Voce 4a: righe compatte — riga tagliata al tetto scartata, FINE, elenchi, segnaposto, risposta in JSON', () => {
+  const ok = 'U1|4|2|0|Kps; ione comune\nU2|2|0|1|legame covalente\nFINE';
+  eq(M.leggiRighe(ok, 400).map(x => [x.uid, x.densita, x.applicazioni, x.priorita, x.concettiChiave.length]), [['U1', '4', '2', false, 2], ['U2', '2', '0', true, 1]], 'due righe');
+  const tagliata = 'U1|3|0|0|' + 'x'.repeat(1300) + '\nU2|3|0|0|demand cur';
+  eq(M.leggiRighe(tagliata, 400).map(x => x.uid), ['U1'], 'vicino al tetto e senza FINE: l\'ultima riga è scartata');
+  eq(M.leggiRighe('U1|3|0|0|supply curve\nU2|3|0|0|marginal cost', 400).map(x => x.uid), ['U1', 'U2'], 'lontano dal tetto: nessuna riga persa anche senza FINE');
+  eq(M.leggiRighe('- U1 | 3 | 0 | 0 | sinapsi\n* U2|2|1|0|recettori', 400).map(x => x.uid), ['U1', 'U2'], 'elenchi puntati tollerati');
+  eq(M.leggiRighe('{"unita":[{"uid":"U1","densita":2}]}', 400)[0].uid, 'U1', 'un modello che risponde in JSON resta valido');
+  const p = M.promptAnnota(['U1 | 1-5 | Atomo'], VM(), null)[0].content;
+  vero(/UID\|densità\|applicazioni\|priorità\|concetto/.test(p) && /FINE/.test(p) && !/"unita"/.test(p), 'il prompt chiede righe, non JSON');
 });
 t('G4 senza indice: unità create dall\'AI con prerequisiti quasi assenti → catena nell\'ordine dato; rampa di densità neutralizzata', () => {
   const u = M.qualita(M.normalizzaUnita([1, 2, 3, 4, 5].map(k => ({ uid: 'A' + k, titolo: 'Argomento ' + k, densita: k, prereq: k === 3 ? ['A1'] : [], concettiChiave: ['3 concetti', 'entalpia'] })), 'f | F.pdf | 1-40 | F.pdf'));
@@ -1077,7 +1111,7 @@ await t('testFallbackOfflineZeroAI: AI con 429 → indice locale (TOC), piano va
   const indice = ['1 Atomo ..... 1', '2 Legami chimici ..... 12', '3 Stechiometria ..... 25', '4 Reazioni ..... 38'].join('\n');
   let viste = 0; const rete0 = chiamateRete;
   const r = await P.creaPiano(V(), { oggi: OGGI, testoIndice: indice, pid: 'ai-test1',
-    ia: async (msgs, o) => { viste++; eq(o.maxOut, 1800, 'max_tokens'); try { await sandbox.fetch('https://api.groq.com/x'); } catch (_) { /* contata */ } const e = new Error('429 Too Many Requests'); e.status = 429; throw e; } });
+    ia: async (msgs, o) => { viste++; eq(o.maxOut, 400, 'max_tokens proporzionale alle unità (voce 4a: 4 righe → minimo 400)'); try { await sandbox.fetch('https://api.groq.com/x'); } catch (_) { /* contata */ } const e = new Error('429 Too Many Requests'); e.status = 429; throw e; } });
   eq(viste, 1, 'una sola chiamata AI'); eq(chiamateRete - rete0, 1, 'una sola richiesta di rete');
   eq(r.fonte, 'toc', 'fonte'); eq(r.tokenStimati, 0, 'token'); vero(r.piano && r.piano.giorni.length > 0, 'piano valido');
   eq(r.piano.fonteMappa, 'toc'); eq(r.piano.unita.length, 4, 'unità dall\'indice'); eq(r.piano.unita[1].prereq, ['U1'], 'prerequisiti lineari');
