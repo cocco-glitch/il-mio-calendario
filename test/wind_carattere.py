@@ -7,6 +7,7 @@ La frase del carattere viene da un posto solo (carattereWind, in app.js) e porta
 - D quiz (promptMicro): forma breve del carattere, il prompt resta entro 120 parole.
 - E lezione: il prompt della rispiegazione dopo un errore finisce con il carattere scelto e mantiene «Usa SOLO le pagine».
 - F nomeModello (ora in app.js, un solo elenco dei livelli di Claude): «claude-complex» → «Claude · Avanzato».
+- H revisione della mappa (chunk mappe-revisione.js, voce 3b): il sistema chiude con il carattere scelto e chiede ancora SOLO i brani.
 - G 0 errori di pagina.
 Servizi simulati: window.claude (sample della lezione e delle rispiegazioni, tts) da test/lezione_rispiega_voce.py. Chromium 360×780, build artefatto."""
 import os, re, sys, json, subprocess
@@ -67,6 +68,12 @@ with sync_playwright() as pw:
     ok(frasi['professore'] in p and 'Usa SOLO le pagine' in p, 'E rispiegazione della lezione: carattere Professore e «Usa SOLO le pagine»')
     ok(p.index(frasi['professore']) < p.index('[p. 1]') if '[p. 1]' in p else True, 'E il carattere sta prima delle pagine del libro')
     ok(pg.evaluate("() => nomeModello('claude-complex')") == 'Claude · Avanzato' and pg.evaluate("() => nomeModello('claude-sonnet-x')") == 'claude-sonnet-x', 'F nomi dei livelli di Claude da app.js')
+    # H revisione della mappa con Coach (chunk vero, caricato come dall'editor)
+    pg.evaluate("() => caricaChunk('mappe.js', () => typeof MappaModello !== 'undefined').then(() => caricaChunk('mappe-revisione.js', () => typeof MappaRevisione !== 'undefined'))")
+    h = pg.evaluate("""() => { imp().carattereWind = 'coach'; const N = (id, t, padre, rel) => ({ id, t, padre, rel, x: 0, y: 0 });
+      const m = { id: 'mp-h', type: 'mappa', titolo: 'Membrana', legami: [], nodi: [N('n1', 'Potenziale di membrana', null), N('n2', 'Potenziale di riposo', 'n1', 'a riposo vale')] };
+      return [MappaRevisione.prompt(m, [{ p: '42', t: 'Il potenziale di riposo vale circa -70 mV.' }])[0].content, carattereWind()]; }""")
+    ok(h[0].endswith(h[1]) and 'come un allenatore' in h[1] and 'SOLO i BRANI' in h[0], 'H revisione della mappa: carattere Coach in fondo al sistema, SOLO i brani')
     ok(not perr, f'G 0 errori di pagina {perr[:2]}')
     b.close()
 srv.shutdown()

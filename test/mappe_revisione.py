@@ -11,6 +11,7 @@ pagina da accettare o scartare, ingressi dal ⋯ e dal tenuto premuto («Chiedi 
     solo quel ramo e senza trasversali, il foglio dice «Ramo «…»».
 - E inglese: «wrong» senza citazione → «Da verificare», non pesa; una mappa senza libro chiede il libro (Biblioteca) e senza scelta non spende;
     una mappa con meno di 5 concetti non parte; un errore del fornitore è detto a parole nel foglio.
+- A bis il sistema inviato chiude con il carattere di Wind scelto (20/12, voce 3b).
 - F nessun errore JS, niente scorrimento orizzontale a 360 px, Accetta e Scarta su una riga; foto in chiaro e in scuro (IMC_FOTO=cartella).
 Servizi simulati: IA.chiedi (risposta JSON fissa, nessun token), testoLibro (pagine del libro in memoria), Lettore.apri (spia)."""
 import os, json
@@ -92,6 +93,7 @@ with sync_playwright() as p:
     u = ch[0]['u'] if ch else ''
     ok(len(ch) == 1 and ch[0]['ruolo'] == 'revisiona' and '[p. 2] ' in u and '[p. 4] ' in u and '[p. 3]' not in u and 'n4 | Canali del sodio | n2: «Potenziale di riposo dipende da Canali del sodio»' in u and 'n2 -> n5' in u,
        'A: una chiamata «revisiona», brani BM25 [p. 2] e [p. 4] (non la 3, fuori tema), mappa e trasversale nel prompt (%s)' % u[:200].replace('\n', ' / '))
+    ok(bool(ch) and ch[0]['s'].endswith(pg.evaluate("() => carattereWind()")) and 'caldo e incoraggiante' in ch[0]['s'], 'A: il sistema inviato chiude con il carattere di Wind (Amichevole, predefinito; voce 3b)')
     voto = pg.inner_text('.mr-voto'); crit = pg.eval_on_selector_all('.mr-crit li', 'l => l.map(x => x.innerText.replace(/\\s+/g, " "))')
     ok(voto.replace('\n', '') == '26/30' and pg.get_attribute('.mr-voto', 'aria-label') == 'Voto 26 su 30, di prova',
        'A: voto 26/30 calcolato in locale (.35×.7 + .30×.9 + .15 + .20), detto «di prova» (%s)' % voto)
