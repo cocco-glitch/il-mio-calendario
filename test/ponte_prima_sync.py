@@ -1,0 +1,52 @@
+"""20/12 (voce di B, punto iv del ponte artefatto → PWA). L'utente elimina i piani vecchi nell'artefatto; la serie claude.*.json con le
+lapidi arriva su Drive. La PWA, riaperta con i piani vecchi in memoria, alla prima sync fa una scrittura automatica sul piano (qui la
+migrazione del titolo, come fatica e de-load) PRIMA di aver unito le serie di Claude: updatedAt = adesso batte la lapide fatta prima in
+Claude e il piano eliminato rinasce. Ora la prima sync dell'avvio, nella PWA, finisce dopo l'unione delle serie di Claude (C2 esteso).
+Drive finto di test/sync.py (fetch e GIS simulati), 0 token."""
+import os, re, sys, json, time
+from playwright.sync_api import sync_playwright
+from comune import servi
+
+QUI = os.path.dirname(os.path.abspath(__file__))
+FINTO = re.search(r'FINTO = r"""(.*?)"""', open(os.path.join(QUI, 'sync.py'), encoding='utf-8').read(), re.S).group(1)
+srv, _ = servi(os.path.join(QUI, '..', 'dist'))
+URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    drive = {'files': {}, 'next': 1, 'log': []}
+    ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
+    ctx.route('**/accounts.google.com/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto'))
+    ctx.route('**/apis.google.com/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto'))
+    ctx.add_init_script('window.__drive = JSON.parse(sessionStorage.getItem("__drive") || "null") || ' + json.dumps(drive) + ';' + FINTO
+                        + ';addEventListener("pagehide", () => sessionStorage.setItem("__drive", JSON.stringify(window.__drive)));')
+    pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
+    pg.goto(URL); pg.wait_for_selector('.tabbar')
+    # 1. PWA collegata; su Drive (dati.json) c'è un piano AI vecchio, col titolo ISO che la migrazione automatica riscrive all'avvio
+    pg.evaluate("new Promise(r => setTimeout(() => { Drive.login(); r(); }, 300))")
+    pg.wait_for_function("() => Drive.stato.sync === 'ok'", timeout=15000)
+    pg.wait_for_function("() => Object.values(window.__drive.files).some(f => f.name === 'dati.p1.json')", timeout=20000)
+    # 2. su Drive: il piano nei dati della PWA (un'ora fa) e, nella cartella del ponte, la serie di Claude con la lapide (5 minuti fa)
+    pg.evaluate("""() => { const S = window.__drive, F = Object.values(S.files), cart = F.find(f => f.name === 'dati.p1.json').parents[0], k = 'mxprova-ab12';
+        const c = { formato: 'pacchetto-studio', id: 'ai-t', tipo: 'piano', origine: 'ai_neuro', titolo: '🧠 Chimica entro 2027-01-11', aggiornato: '2026-12-01', giorni: [], unita: [], vincoliAI: { dataTarget: '2027-01-11', materiaCodice: 'C' } };
+        const d = F.find(f => f.name === 'dati.json'), j = JSON.parse(d.body); j.records.push({ id: 'pk-ai-t', type: 'pacchetto', updatedAt: Date.now() - 3600e3, acc: 'cocco.haloa@gmail.com', contenuto: c });
+        d.body = JSON.stringify(j); d.modifiedTime = new Date().toISOString(); d.version = String(Date.now());
+        const lapide = { id: 'pk-ai-t', type: 'pacchetto', updatedAt: Date.now() - 300000, deleted: true, acc: 'cocco.haloa@gmail.com', contenuto: { ...c, titolo: 'eliminato' } };
+        const id = 'c' + S.next++; S.files[id] = { id, name: 'claude.' + k + '.p1.json', parents: [cart], mimeType: 'application/json', modifiedTime: new Date().toISOString(),
+          body: JSON.stringify({ formato: 'imc-ponte-claude-1', schemaVersion: 2, serie: k, salvatoIl: new Date().toISOString(), parte: 0, parti: 1, da: 0, records: [lapide] }) }; }""")
+    # 3. la PWA si riapre (stesso dispositivo, stessa memoria): migrazioni all'avvio, prima sync, unione delle serie di Claude
+    pg.reload(); pg.wait_for_selector('.tabbar')
+    pg.wait_for_function("() => Drive.stato.sync === 'ok'", timeout=15000)
+    try: pg.wait_for_function("() => (Stato.rec.get('pk-ai-t') || {}).deleted === true && Drive.primaFatta", timeout=8000)
+    except Exception: pass
+    time.sleep(1.5)
+    r = pg.evaluate("() => { const r = Stato.rec.get('pk-ai-t'); return { del: !!r.deleted, titolo: r.contenuto && r.contenuto.titolo, quando: Date.now() - r.updatedAt }; }")
+    ok(r['del'], 'piano eliminato nell\'artefatto: la PWA non lo fa rinascere con una scrittura automatica (%s)' % r)
+    ctx.close(); b.close()
+srv.shutdown()
+if err: print('\n'.join('FAIL ' + e for e in err)); sys.exit(1)
+print('TUTTO OK')

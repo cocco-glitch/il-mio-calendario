@@ -408,7 +408,9 @@ const Drive = (() => {
       stato.ultimoSync = Date.now(); LS.set('ultimoSync', stato.ultimoSync);
       cambia('ok');
       const subito = ponteSubito; ponteSubito = false;
-      void caricaFontiDrive().then(() => Ponte.forse(Date.now(), subito), () => 0);   // ponte parte 1: dati per l'artefatto, ≤ 1 volta ogni 10 min salvo «Sincronizza ora» (Ponte non lancia errori)
+      // 20/12 (ponte, punto iv): nella PWA la prima sync finisce dopo l'unione delle serie di Claude (Ponte.forse), così le scritture automatiche
+      // sui piani non battono le eliminazioni fatte nell'artefatto
+      void caricaFontiDrive().then(() => Ponte.forse(Date.now(), subito), () => 0).finally(finePrima);   // ponte parte 1: dati per l'artefatto, ≤ 1 volta ogni 10 min salvo «Sincronizza ora» (Ponte non lancia errori)
       if (typeof GCal !== 'undefined' && GCal.attivo()) GCal.allinea().catch(e => { if (String(e.message).includes('403') || String(e.message) === 'NOLOGIN') cambia('attesa', 'Tocca per autorizzare Google Calendar.'); else GCal.annota(e); });
     } catch (e: any) {
       const m = String(e && e.message || e);
@@ -416,7 +418,7 @@ const Drive = (() => {
       else if (m.includes('Failed to fetch') || e.name === 'TimeoutError') cambia('offline', 'Rete assente o Google non raggiungibile.');
       else { cambia('errore', leggibile(e)); Registro.errore('sync', e); }   // intervento 1 (06/12): il guasto vero entra nel registro (non «non collegato» né offline)
     } finally {
-      inCorso = false; finePrima();
+      inCorso = false; if (stato.sync !== 'ok') finePrima();   // riuscita: la chiude l'unione del ponte (sopra)
       // la modifica arrivata durante il caricamento non è in «miei»: si riparte solo se la sync è andata bene (offline o accesso scaduto riprovano da sé)
       if (ancora) { ancora = false; if (stato.sync === 'ok') programma(); }
     }
