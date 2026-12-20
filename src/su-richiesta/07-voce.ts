@@ -29,7 +29,7 @@ const VoceStudio = (() => {
   let turno = 0;
   // 16/12: nell'artefatto la voce di Claude (capacità tts) per quiz, flashcard e lezione: un solo motore. claude.use() può metterci
   // decine di secondi la prima volta: ogni lettura la aspetta al massimo 2 s, poi usa la voce del sistema, ma non rinuncia per sempre.
-  type Tts = { speak(r: { text: string; language?: string; rate?: number; voice?: string }[]): Promise<unknown>; stop(): void; soundButton?(el: Element | null): Promise<boolean> };
+  type Tts = { speak(r: { text: string; language?: string; rate?: number; voice?: string }[]): Promise<unknown>; stop(): void};
   let tts: Tts | null = null, no = false, parla = false;
   const locale = () => !IN_ARTEFATTO && !!localStorage.getItem('imc-voce-locale');
   let ult: 'it' | 'en' = 'it';   // lingua dell'ultima lettura: una lettura di sole frasi dell'app resta nella stessa
@@ -67,12 +67,9 @@ const VoceStudio = (() => {
       });
     });
   }
-  /** L1 (20/12): il tasto audio dell'host (app Claude su telefono e tablet) va nello spazio `el` della pagina invece di fluttuare in un
-   *  angolo sopra i tasti; null lo restituisce. false dove l'host non disegna un tasto suo o la voce di Claude non c'è. */
-  async function posto(el: Element | null): Promise<boolean> {
-    if (locale()) return false; avvia(); await pronta;
-    return tts?.soundButton ? tts.soundButton(el).catch(() => false) : false;
-  }
+  /** L2 (20/12): la voce di Claude per il lettore della lezione (righe con id, pausa, velocità dal vivo, tasto audio dell'host);
+   *  null nella PWA, con le voci offline o se tarda più di 2 s (si riprova alla lettura dopo). */
+  async function claude(): Promise<Tts | null> { if (locale()) return null; avvia(); await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]); return no ? null : tts; }
   function ferma(): void { turno++; parla = false; if (typeof VociLocali !== 'undefined') VociLocali.stop(); if (tts) tts.stop(); if (disponibile()) speechSynthesis.cancel(); }
   const LETTERE = 'ABCDEFGH';
   /** Domanda con le opzioni nell'ordine mostrato («A: …»), così si risponde toccando la lettera sentita. */
@@ -82,5 +79,5 @@ const VoceStudio = (() => {
     const s = pulisci(spieg), prima = (s.match(/^.{20,}?[.!?](\s|$)/) || [s])[0].trim();
     return [{ app: ok == null ? '' : ok ? 'Giusto.' : 'Sbagliato.', en: ok ? 'Correct.' : ok === false ? 'Wrong.' : '' }, { app: 'La risposta è:', en: 'The answer is:' }, pulisci(giusta) + '.', prima];
   }
-  return { disponibile, lingua, pulisci, dici, ferma, domanda, esito, posto };
+  return { disponibile, lingua, pulisci, dici, ferma, domanda, esito, claude };
 })();
