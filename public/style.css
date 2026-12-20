@@ -1404,7 +1404,7 @@ input[type=range] { accent-color: var(--accento); }   /* scout D (19/12): tutti 
 .lettore-area { flex: 1; min-width: 0; overflow: auto; padding: 4px; text-align: center; }
 .lettore-lato { width: min(320px, 85vw); flex-shrink: 0; overflow: auto; background: var(--bg); text-align: left; padding: 8px 12px; border-right: 1px solid var(--linea); }
 .lettore-lato-testa { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-.lettore-voci { padding-left: 18px; margin: 6px 0; } .lettore-voci li { margin: 4px 0; } .lettore-voci .btn-testo { text-align: left; white-space: normal; }
+.lettore-voci { padding-left: 0; margin: 6px 0; list-style: none; }   /* R-11.1: le voci hanno già il loro numero, come .bib-indice */ .lettore-voci li { margin: 4px 0; } .lettore-voci .btn-testo { text-align: left; white-space: normal; padding-left: 0; }
 .lettore-voci .btn-testo:disabled { color: var(--muto); font-weight: 400; cursor: default; }   /* R-8.2: non toccabile, non un link */
 .lettore-testo { white-space: pre-wrap; font-size: 14px; }
 .bib-leggi { margin-left: auto; flex-shrink: 0; }

@@ -2,6 +2,7 @@
 dell'indice erano disabilitate ma colorate come link, senza un perché. Ora sono grigie e non toccabili (colore, peso, cursore),
 una riga dice perché, collegata alle voci con aria-describedby, e dice come crearla: si calcola da sola dal PDF aperto (U-204), e le
 voci si attivano senza riaprire il pannello; se il PDF non ha numeri leggibili, si crea in Obiettivo → Fonti → ⚙️ Pagine.
+R-11.1 (SCOUT 11, 20/12): le voci hanno già il loro numero («1 Il neurone»), la lista non ne aggiunge un secondo («1. 1 Il neurone»).
 Regola sulla struttura del libro, uguale per ogni lingua e materia: un caso IT (storia) e uno EN (law). 360×780, build artefatto, 0 token."""
 import os
 from playwright.sync_api import sync_playwright
@@ -25,6 +26,9 @@ LIBRO = """async ([id, nome, a, indice]) => {
   await Stato.salva(l, true); if (typeof BibliotecaPagina !== 'undefined') BibliotecaPagina.stato.libro = ''; vai('biblioteca'); }"""
 VOCI = """() => [...document.querySelectorAll('.lettore-voci li button')].map(b => { const s = getComputedStyle(b);
   return { off: b.disabled, col: s.color, peso: s.fontWeight, cur: s.cursor, desc: b.getAttribute('aria-describedby') }; })"""
+# R-11.1: un solo numero, quello del titolo; voci allineate al bordo del pannello come .bib-indice
+NUMERO = """() => { const o = document.querySelector('.lettore-voci'), s = getComputedStyle(o), li = o.querySelector('li');
+  return { lista: s.listStyleType, sx: s.paddingLeft, marcatore: getComputedStyle(li, '::marker').content, testo: li.innerText.trim() }; }"""
 COLORI = """() => { const t = document.createElement('span'); document.body.append(t); const c = v => { t.style.color = 'var(' + v + ')'; return getComputedStyle(t).color; };
   const r = { muto: c('--muto'), link: c('--accento-testo') }; t.remove(); return r; }"""
 err = []
@@ -59,6 +63,8 @@ with sync_playwright() as p:
     t = pg.locator('#lt-perche').inner_text()
     ok('corrispondenza delle pagine' in t and 'Fonti' in t and 'Pagine' in t, 'IT: la riga dice perché e dove crearla («%s»)' % t)
     ok(pg.locator('#lt-perche').is_visible(), 'IT: la riga è visibile a 360 px')
+    m = pg.evaluate(NUMERO)
+    ok(m['lista'] == 'none' and m['sx'] == '0px' and m['marcatore'] in ('none', 'normal', ''), 'IT: un solo numero nella voce «%s», senza il numero della lista (%s)' % (m['testo'], m))
     ok(pg.evaluate("() => document.scrollingElement.scrollWidth <= 360"), '360 px: niente scorrimento orizzontale')
     pg.screenshot(path=os.path.join(QUI, 'artifacts', 'r82_lettore.png'))
     pg.keyboard.press('Escape')
@@ -69,6 +75,8 @@ with sync_playwright() as p:
     v = pg.evaluate(VOCI)
     ok(all(not x['off'] and x['col'] == col['link'] for x in v), 'EN: con la corrispondenza calcolata le voci sono link attivi')
     ok(pg.locator('#lt-perche').count() == 0, 'EN: nessuna riga di perché quando le voci si aprono')
+    m = pg.evaluate(NUMERO)
+    ok(m['lista'] == 'none' and m['sx'] == '0px' and m['marcatore'] in ('none', 'normal', ''), 'EN: un solo numero nella voce «%s», senza il numero della lista (%s)' % (m['testo'], m))
     pg.locator('.lettore-voci li button', has_text='Torts').click()
     pg.wait_for_function("() => /^5 \\/ 8/.test((document.querySelector('.pdf-num') || {}).textContent || '')", timeout=15000)
     n = pg.locator('.pdf-num').inner_text()
