@@ -28,6 +28,9 @@ const carica = (f, nome) => vm.runInContext(ts.transpileModule(leggi(f), { compi
 vm.runInContext(ts.transpileModule(leggi('01-util.ts').match(/^function norm\(.*$/m)[0], {}).outputText + '\n;this.norm = norm;', sb);   // norm() vero di app.js
 carica('07-locale.ts', 'Locale'); carica('su-richiesta/07-indicepagine.ts', 'IndicePagine'); carica('su-richiesta/07-mappe.ts', 'MappaModello');
 carica('su-richiesta/07-mapperevisione.ts', 'MappaRevisione');
+// carattereWind() vero di app.js (07-ia.ts), con imp() finto: il prompt della revisione chiude con il carattere scelto (voce 3b, 20/12)
+const IA = leggi('07-ia.ts'), CAR = IA.match(/^const CARATTERI_WIND[\s\S]*?^};$/m)[0] + '\n' + IA.match(/^function carattereWind[\s\S]*?^}$/m)[0];
+sb.__imp = {}; vm.runInContext('var imp = () => this.__imp;\n' + ts.transpileModule(CAR, {}).outputText + '\n;this.carattereWind = carattereWind;', sb);
 const R = sb.MappaRevisione, L = { radice: sb.Locale.radice, espandi: sb.Locale.espandi };
 const clona = x => JSON.parse(JSON.stringify(x));
 
@@ -186,6 +189,13 @@ t('D2 il prompt di un ramo contiene solo quel ramo (più il centro) e non chiede
   const [s, x] = R.prompt(FISIO, BR_F, 'n5'), u = x.content;
   vero(u.includes('n6 | Depolarizzazione') && !u.includes('n3 | Pompa') && !/trasversali/i.test(s.content + u));
   vero(/trasversali/.test(R.prompt(FISIO, BR_F)[0].content), 'la mappa intera li chiede');
+});
+t('D4 il sistema chiude con il carattere di Wind scelto (Amichevole se nessuno), lo schema JSON resta intero; niente «gentili» fisso', () => {
+  sb.__imp = {}; const s0 = R.prompt(FISIO, BR_F)[0].content;
+  vero(s0.endsWith(sb.carattereWind()) && /caldo e incoraggiante/.test(s0) && s0.includes('"mancano":[{"padre":"n2"'), 'Amichevole in coda, schema intero');
+  sb.__imp = { carattereWind: 'diretto' }; const s1 = R.prompt(ECON, BR_E, 'n2')[0].content;
+  vero(s1.endsWith(sb.carattereWind()) && /asciutto ed essenziale/.test(s1) && !/caldo/.test(s1) && /fatti, numeri e citazioni restano/.test(s1), 'Diretto sul ramo inglese');
+  vero(!/gentili/.test(s0 + s1), 'il tono non è più fisso'); sb.__imp = {};
 });
 t('D3 brani BM25: pagine dei concetti della mappa, ognuna col suo numero, in due lingue', () => {
   const pagF = ['Introduzione alla cellula e al nucleo.', 'Il potenziale di riposo dipende dalla pompa sodio-potassio e dai canali del potassio.', 'La digestione nello stomaco.',
