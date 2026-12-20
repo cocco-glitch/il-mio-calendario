@@ -60,9 +60,9 @@ with sync_playwright() as pw:
     # 1. citazioni a 0 token
     c = pg.evaluate("""() => [Lezione.citazioni('Primo [p. 41].\\n\\nSecondo [pp. 41-42].\\n\\nTerzo [p. 7].\\n\\nQuarto senza.', ['41', '42', '43']),
         Lezione.citazioni('Intro [p. xii]. Altro [p. XII]', ['xii']), Lezione.citazioni('', ['1'])]""")
-    ok(c[0] == {'totali': 3, 'trovate': 2, 'dubbie': ['7'], 'senza': 1}, 'citazioni: 2 trovate su 3, «7» dubbia, 1 paragrafo senza pagina (%s)' % c[0])
+    ok(c[0] == {'totali': 3, 'trovate': 2, 'dubbie': ['7'], 'senza': 1, 'pa': 0}, 'citazioni: 2 trovate su 3, «7» dubbia, 1 paragrafo senza pagina (%s)' % c[0])
     ok(c[1]['trovate'] == 2 and not c[1]['dubbie'], 'citazioni: numeri romani, maiuscole o minuscole (%s)' % c[1])
-    ok(c[2] == {'totali': 0, 'trovate': 0, 'dubbie': [], 'senza': 0}, 'citazioni: testo vuoto')
+    ok(c[2] == {'totali': 0, 'trovate': 0, 'dubbie': [], 'senza': 0, 'pa': 0}, 'citazioni: testo vuoto')
 
     # 2. concetti → pagine a 0 token, in due lingue
     d = pg.evaluate("""([a, s]) => caricaMotoreStudio().then(() => [
