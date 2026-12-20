@@ -539,7 +539,7 @@ const QuizApp = (() => {
             cache: () => c && !c.deleted ? c.testo : null,
             micro: async () => {
               const tipo = oi != null ? Neuro.tipoDistrattore(d, oi) : null;
-              const p = Neuro.promptMicro({ q: testoPiano(d.q), corretta: testoPiano(dd.corretta), scelta: testoPiano(dd.scelta || ''), archetipo: dd.archetipo, tono: Dominio.profilo().tonoSpiegazioneAI, tipoDistr: tipo, cit: testoPiano(dd.cit) });
+              const p = Neuro.promptMicro({ q: testoPiano(d.q), corretta: testoPiano(dd.corretta), scelta: testoPiano(dd.scelta || ''), archetipo: dd.archetipo, tono: Dominio.profilo().tonoSpiegazioneAI, car: carattereWind(true), tipoDistr: tipo, cit: testoPiano(dd.cit) });
               const g = await IA.testo([{ role: 'user', content: p }], 'micro', { maxOut: Neuro.MAX_TOKEN_MICRO, temp: 0.3, archetipo: dd.archetipo });
               Stato.salva({ id, type: 'spiegazione', updatedAt: 0, q: dd.q, giusta: dd.corretta, livello: l, testo: g.testo, modello: g.modello, quiz: dd.titolo } as Spiegazione, true);
               return { testo: g.testo, modello: g.modello };

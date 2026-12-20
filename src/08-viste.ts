@@ -824,6 +824,8 @@ function sezioneStudio(salva: SalvaImp): HTMLElement {
     // D19 (06/12): il profilo che il piano usa (rMEQ, sonno, pausa), lo stesso del modulo del piano
     // 19/12 (Fase 1 punto 6): da Aspetto a qui; «Spegni» in Oggi e «Mostra tutto» nei conservati la spengono, qui si riaccende
     riga('Modalità esame', selettore([['auto', 'Ultimi 21 giorni'], ['no', 'Spenta']], i.modoEsame === 'no' ? 'no' : 'auto', function (this: HTMLSelectElement) { salva({ modoEsame: this.value as Impostazioni['modoEsame'] }); })),
+    // 20/12 voce 3: come parla Wind nella chat e nelle rispiegazioni (non il livello del linguaggio, che viene dal profilo)
+    riga('Carattere di Wind', Object.assign(selettore(Object.entries(CARATTERI_WIND).map(([k, c]) => [k, c[0]]), i.carattereWind || 'amichevole', function (this: HTMLSelectElement) { salva({ carattereWind: this.value as Impostazioni['carattereWind'] }); }), { className: 'carattere-wind' })),
     riga('Profilo di studio', h('button.btn-testo.prof-modifica', { onclick: () => void PianiAI.chiediProfilo().then(() => disegna()) }, PianiAI.profiloSalvato() ? 'Modifica' : 'Compila')),
     h('div.tenue.piccolo', null, 'Le schede fatte tornano nei ripassi (FSRS) quando stai per dimenticarle. Circa ' + Ripassi.MIN_SCHEDA + ' min a scheda.'));
 }

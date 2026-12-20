@@ -60,6 +60,7 @@ interface Categoria extends Rec {
 interface Impostazioni extends Rec {
   type: 'impostazioni';
   aiutiVisti?: string[];   // redesign blocco 5: aiuti contestuali già chiusi (sincronizzati con l'account)
+  onboardingSaltato?: boolean;   // voce (1) 20/12: benvenuto saltato, sincronizzato (localStorage nell'app iOS si perde)
   tema: 'auto' | 'chiaro' | 'scuro';
   accento: string;
   vistaIniziale: 'oggi' | 'giorno' | 'settimana' | 'mese' | 'agenda';
@@ -73,6 +74,8 @@ interface Impostazioni extends Rec {
   widgetNascosti?: string[];
   /** v0.60: «Modalità esame» automatica a ≤ 21 giorni da un esame ('no' = spenta). */
   modoEsame?: 'auto' | 'no';
+  /** 20/12 voce 3: carattere di Wind nella chat e nelle rispiegazioni (assente = amichevole). Sincronizzato con il record. */
+  carattereWind?: 'amichevole' | 'diretto' | 'coach' | 'professore' | 'ironico';
   tabNascoste?: string[];                // sezioni nascoste dalla barra
   nav?: 'auto' | 'basso';
   preset?: string;                       // nome dell'ultimo preset applicato
@@ -387,6 +390,18 @@ const Stato = (() => {
         // v0.48: statistiche per domanda = contatore per dispositivo (si sommano, non vince l'ultimo)
         const m = mio && e.type === 'statq' && mio.type === 'statq' ? StatQC.unisci(mio, e) : null;
         if (m) { if (!StatQC.uguali(m, mio!)) { rec.set(e.id, m); cambiati.push(m); ver++; } continue; }
+        // Voce (1) 20/12: gli aiuti visti crescono soltanto → unione per insieme. Con la memoria vuota il primo fumetto salvava [quello]
+        // con updatedAt = adesso e cancellava la lista della nuvola: ricomparivano tutti. Le altre LISTE_IMP restano «vince l'ultimo»
+        // (vi si tolgono anche voci: un widget rimostrato tornerebbe nascosto). Se l'unione aggiunge voci al vincitore remoto, +1 ms la rispedisce.
+        if (modo === 'unisci' && mio && e.type === 'impostazioni' && mio.type === 'impostazioni' && !e.deleted && !mio.deleted) {
+          const nuovo = (e.updatedAt || 0) > (mio.updatedAt || 0), v = (nuovo ? e : mio) as Impostazioni, a = (nuovo ? mio : e) as Impostazioni;
+          const extra = (a.aiutiVisti || []).filter(x => !(v.aiutiVisti || []).includes(x));
+          if (extra.length) {
+            const u = { ...v, aiutiVisti: [...(v.aiutiVisti || []), ...extra] } as Impostazioni;
+            if (nuovo) u.updatedAt = (e.updatedAt || 0) + 1;
+            rec.set(e.id, u); cambiati.push(u); ver++; continue;
+          }
+        }
         const forza = modo === 'ripristina' ? !mio || senzaData(mio) !== senzaData(e) : modo === 'mancanti' ? (!mio || !!mio.deleted) && !e.deleted : false;
         if (forza) e.updatedAt = ora;
         if (modo === 'unisci' ? !mio || (e.updatedAt || 0) > (mio.updatedAt || 0) : forza) { rec.set(e.id, e); cambiati.push(e); ver++; }

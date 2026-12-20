@@ -302,7 +302,7 @@ const Lezione = (() => {
     + 'Rispiega SOLO il punto sbagliato in un altro modo rispetto alla spiegazione già data (un esempio concreto diverso o parole più semplici), in italiano, '
     + 'in 1-2 paragrafi brevi che finiscono con [p. N]. Usa SOLO le pagine qui sotto.\nPoi una riga con solo === e sotto una variante della domanda sullo stesso punto, '
     + 'con parole e opzioni diverse, in JSON: {"q":"…","opts":["…","…","…","…"],"giusta":"testo identico dell\'opzione giusta","spieg":"perché è giusta [p. N]"}'
-    + memoria(sc.concetto) + '\n\n' + pagineTesto(pagDi(sc, t), 6000);
+    + memoria(sc.concetto) + carattereWind() + '\n\n' + pagineTesto(pagDi(sc, t), 6000);
   const riparando = new Map<DomandaLezione, Promise<void>>(), ascoltaR = new Map<DomandaLezione, (t: string) => void>();
   function ripara(lz: LezioneRec, t: PagLz[], sc: SchermataLezione, d: DomandaLezione): Promise<void> {
     let p = riparando.get(d);
@@ -339,7 +339,6 @@ const Lezione = (() => {
   }
   const errore = (e: unknown) => String((e as Error)?.message || e);
   // 21 (voce 128): l'artefatto scrive già «Claude · Standard»; le lezioni salvate prima hanno «claude-default»
-  const nomeModello = (m?: string) => String(m || '').replace(/^claude-(quick|default|complex)$/, (_, l: string) => 'Claude · ' + ({ quick: 'Veloce', default: 'Standard', complex: 'Avanzato' } as Record<string, string>)[l]);
 
   /** Testo con le linguette: pagina trovata = tasto che apre il libro lì; non trovata = «p. N?» fermo. Mai HTML dalla risposta.
    *  7 (L6): `cv` = controllo delle parole; ↔ apre la pagina accanto (dove stanno le parole), ⚠/✗ resta un tasto ma segnato «?»
@@ -573,5 +572,5 @@ const Lezione = (() => {
     return apri(id, n, { titolo: z?.titolo || ((p as PkPianoAI).unita || []).find(u => u.uid === v.uid)?.titolo || v.t, piano: v.k, alChiudi: fine });
   }
 
-  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, nomeModello, dividi, domandeDa, apri, daStudia, perConcetto, dalPiano };
+  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, dividi, domandeDa, apri, daStudia, perConcetto, dalPiano };
 })();
