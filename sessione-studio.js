@@ -362,12 +362,15 @@ const SessioneStudioUI = (() => {
                             const d = Studio.dataVoce(v, gp, x.id);
                             fatti || (fatti = d <= g);
                             if (d > g && !Studio.stepFatto(v.k, x) && (!dopo || d < dopo[0]))
-                                dopo = [d, v];
+                                dopo = [d, v, x, gp];
                         }
             }
             const il = dopo ? ' il ' + fmt(new Date(dopo[0] + 'T12:00'), { day: 'numeric', month: 'long' }) + '.' : '';
-            if (dopo)
-                az.push(['Anticipa ' + Studio.etichetta(dopo[1].k), () => conFontiStudio(() => FontiStudioUI.daVoce(dopo[1]))]);
+            if (dopo) {
+                const [, v, x, gp] = dopo, step = !!Studio.trovaSotto(v.k);
+                az.push(['Anticipa ' + Studio.etichetta(v.k), step ? () => conFontiStudio(() => FontiStudioUI.daVoce(v))
+                        : (e) => apriMenuLungo(e.currentTarget, MenuLungo.voce(v, x, gp).filter(Boolean).map(y => ({ ...y, f: chiusoPoi(y.f) })), v.t), !step]);
+            }
             const libro = Stato.tutti('libro').filter(l => !l.deleted).sort((a, b) => b.updatedAt - a.updatedAt)[0];
             if (libro && !dopo)
                 az.push(['Quiz su un capitolo del libro', () => CreaQuiz.perLibro(libro)]);

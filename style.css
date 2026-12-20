@@ -994,7 +994,7 @@ body.mano-pieno .tabbar, body.mano-pieno .fab { display: none !important; }
 .mano-opzioni { display: flex; flex-direction: column; gap: 8px; padding: 10px; margin: 6px 0; border-radius: var(--r-m); background: var(--vetro-forte, var(--sup)); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--linea); animation: manoApri var(--mv-breve) ease-out; }
 .mano-riga { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .mano-riga > span:first-child { min-width: 104px; }
-.mano-riga input[type=range] { flex: 1; min-width: 140px; accent-color: var(--accento); }
+.mano-riga input[type=range] { flex: 1; min-width: 140px; }
 .mano-riga .chip { padding: 6px 10px; border-radius: var(--r-pillola); background: var(--sup2); color: var(--testo); font-size: 14px; transition: transform var(--mv-istante); }
 .mano-riga .chip:active { transform: scale(.94); }
 .mano-riga .chip.attivo { background: color-mix(in srgb, var(--accento) 25%, var(--sup2)); outline: 2px solid var(--accento-testo); }
@@ -1396,6 +1396,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .cl-pilota .cl-piu { background: var(--sup2); color: var(--tenue); border-left-color: transparent; text-align: center; font-weight: 600; }
 /* D5.8 (03/12) U3: cursori e titoli piegabili toccabili (almeno 24 px) */
 summary, input[type=range] { min-height: 24px; }
+input[type=range] { accent-color: var(--accento); }   /* scout D (19/12): tutti i cursori col colore dell'app (i 4 del volume erano blu di sistema); unisce quella di .mano-riga */
 /* 03/12 tappa 2: lettore della Biblioteca */
 .visore-corpo.lettore { display: flex; padding: 0; overflow: hidden; }
 .lettore-area { flex: 1; min-width: 0; overflow: auto; padding: 4px; text-align: center; }
