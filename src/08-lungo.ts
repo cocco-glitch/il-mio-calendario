@@ -122,7 +122,7 @@ const MenuLungo = {
       r && r.pagine.length && v.livelloCognitivo === 1 && !v.isRipassoFSRS && IA.unaChiave ? { t: 'Lezione con Wind', sotto: 'dopo aver letto ' + pagTesto(r.pagine[0], r.pagine[r.pagine.length - 1]), ic: 'ai', f: () => conLezione('dalPiano', p, v) } : null,
       F === 1 && richiamoLezione(v as VocePianoAI) ? { t: 'Richiamo · ' + RICHIAMO_LEZIONE.min + ' min', sotto: 'a fine lezione, senza guardare il libro', ic: 'matita', f: () => conRichiamo(p as PkPianoAI, v as VocePianoAI) } : null,
       d2 && mu ? { t: mu.m ? 'Mappa dell’unità' : 'Costruisci la mappa', sotto: 'a parole tue, senza guardare il libro', ic: 'mappa', f: () => apriMappa(mu.m?.id, mu.m ? undefined : mu.o) } : null,
-      d2 || L === 0 ? { t: 'Flashcard', sotto: 'le carte da ripassare oggi', ic: 'carte', f: () => vaiStudio('carte') } : null,
+      d2 || L === 0 ? { t: 'Flashcard', sotto: g && Studio.dataVoce(v, g, p.id) !== ymd(oggi()) ? undefined : 'le carte da ripassare oggi', ic: 'carte', f: () => vaiStudio('carte') } : null,   // scout 5 (20/12): su una voce di un altro giorno «oggi» sembrava parlare della voce
       { t: 'Quiz', sotto: F > L ? 'domande dei livelli L' + L + '–L' + F : L > 2 ? (L === 3 ? 'applicazione' : 'transfer') + ': domande di livello L' + L : et, ic: 'quiz', f: () => CreaQuiz.dalPiano(p, v) },
       (L === 0 || L > 2) && mu?.m && mu.m.nodi.length > 2 ? { t: 'Ricostruisci la mappa', sotto: 'a memoria: i vuoti vanno nel ripasso', ic: 'matita', f: () => apriMappa(mu.m!.id, { ricostruisci: true }) } : null,
       g ? { t: 'Sposta', sotto: 'a un altro giorno', ic: 'cal', f: () => apriSposta(v, g, p) } : null,

@@ -70,8 +70,8 @@ with sync_playwright() as p:
       const vita = (testo, ms, az) => new Promise(ok => { const t0 = performance.now(); avviso(testo, ms, undefined, az);
         const el = [...document.querySelectorAll('#avvisi .avviso')].find(a => a.dataset.testo === testo);
         new MutationObserver((m, o) => { if (!el.isConnected) { o.disconnect(); ok(Math.round(performance.now() - t0)); } }).observe(document.getElementById('avvisi'), { childList: true }); });
-      const corto = vita('Fatto', 20000), lungo = vita('Piano creato: 3 materie, 24 giorni, ripassi già distribuiti nel calendario fino all\\'esame.', 15000);
-      return [await corto, await lungo]; }""")
+      const corto = await vita('Fatto', 20000);   // uno dopo l'altro: dal 20/12 un avviso nuovo chiude il precedente
+      return [corto, await vita('Piano creato: 3 materie, 24 giorni, ripassi già distribuiti nel calendario fino all\\'esame.', 15000)]; }""")
     ok(2900 <= d[0] <= 3300 and 5800 <= d[1] <= 6300, '3. senza pulsanti 3–6 s secondo il testo, anche se il chiamante chiede 15–20 s: %s ms' % d)
     d = pg.evaluate("""() => new Promise(ok => { const t0 = performance.now(); avviso('Creato: Promemoria', 12000, undefined, [{ testo: 'Apri', fn: () => {} }]);
       const el = document.querySelector('#avvisi .avviso:last-child');
@@ -95,6 +95,25 @@ with sync_playwright() as p:
     pg.evaluate(DUE_FOTOGRAMMI); pg.wait_for_function(FERMO)
     r = pg.evaluate(COLPITO, '.card.adesso .studia-ora')
     ok(r['avviso'] and r['pulsante'], '4. in Oggi «Studia ora» riceve il tocco con l\'avviso a schermo %s' % r)
+
+    # 5. Scout 4 (20/12): in Calendario › Mese due avvisi impilati coprivano 14 celle (21 dic – 3 gen, 187 px) per ~7 s.
+    #    Un avviso alla volta: il nuovo chiude i precedenti; uno con pulsanti lo chiude solo un altro con pulsanti (U-067: niente
+    #    «Annulla» perso per un avviso informativo); gli avvisi fissi restano
+    pg.evaluate("() => { document.querySelectorAll('#avvisi .avviso, .spinta-prova').forEach(x => x.remove()); vai('cal', 'mese'); }")
+    pg.wait_for_selector('.mese-cella')
+    pg.evaluate("""() => new Promise(ok => { avviso('✓ Fatto: 1 elemento creato', 5000, () => {});   // due creazioni a qualche secondo di distanza, come nello scout
+      setTimeout(() => { avviso('Creato: Promemoria «chiamare il tutor» mar 22 dic', 7000, () => {}, [{ testo: 'Annulla', fn: () => {} }, { testo: 'Modifica', fn: () => {} }]); ok(1); }, 1600); })""")
+    pg.evaluate(DUE_FOTOGRAMMI); pg.wait_for_function(FERMO)
+    r = pg.evaluate("""() => { const av = [...document.querySelectorAll('#avvisi .avviso')], q = av.map(a => a.getBoundingClientRect());
+      const top = Math.min(...q.map(a => a.top)), bot = Math.max(...q.map(a => a.bottom));
+      return { testi: av.map(a => a.dataset.testo.slice(0, 30)), px: Math.round(bot - top),
+        celle: [...document.querySelectorAll('.mese-cella')].filter(c => { const y = c.getBoundingClientRect().top + 20; return y > top && y < bot; }).length }; }""")   # celle col numero del giorno coperto
+    ok(len(r['testi']) == 1 and 'Creato' in r['testi'][0] and r['celle'] <= 7, '5. in Mese due avvisi di seguito: ne resta uno, il nuovo, e nasconde il numero di al più una settimana · %s' % r)
+    if os.environ.get('IMC_FOTO'): pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'avvisi_mese.png'))
+    pg.evaluate("() => { document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove()); avviso('Fine sessione di prova', 0); avviso('Nuovo avviso dopo un fisso'); }")
+    ok(pg.locator('#avvisi .avviso').count() == 2 and pg.locator('#avvisi .avviso.fisso').count() == 1, '5. un avviso fisso resta quando ne arriva uno nuovo')
+    pg.evaluate("() => { document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove()); avviso('Dalla PWA: 3 cambiati.'); avviso('Mandati alla PWA: 2 elementi.'); }")
+    ok(pg.locator('#avvisi .avviso').count() == 2, '5. due avvisi nati insieme (lettura e invio del ponte) restano entrambi')
     b.close()
 srv.shutdown()
 if err: print('\n'.join('FAIL ' + e for e in err)); raise SystemExit(1)
