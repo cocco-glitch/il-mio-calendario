@@ -31,7 +31,7 @@ with sync_playwright() as p:
     pg.evaluate("() => caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(() => { window.__esp = 0; Backup.esporta = async () => { window.__esp++; }; })")
     pg.evaluate("() => document.querySelectorAll('#avvisi .avviso').forEach(a => a.remove())")
     pg.get_by_role('button', name='Esporta backup').click()
-    pg.wait_for_timeout(500)
+    pg.wait_for_function("() => window.__esp > 0 || !!document.querySelector('#avvisi .avviso')", timeout=5000)
     av = pg.evaluate("() => [...document.querySelectorAll('#avvisi .avviso')].map(a => a.textContent).join(' | ')")
     ok(pg.evaluate("() => window.__esp") == 1 and 'anteprima' not in av, '«Esporta backup» parte nell\'artefatto (avvisi: «%s»)' % av)
     b.close()

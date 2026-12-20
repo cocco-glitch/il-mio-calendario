@@ -3,7 +3,7 @@ lapidi arriva su Drive. La PWA, riaperta con i piani vecchi in memoria, alla pri
 migrazione del titolo, come fatica e de-load) PRIMA di aver unito le serie di Claude: updatedAt = adesso batte la lapide fatta prima in
 Claude e il piano eliminato rinasce. Ora la prima sync dell'avvio, nella PWA, finisce dopo l'unione delle serie di Claude (C2 esteso).
 Drive finto di test/sync.py (fetch e GIS simulati), 0 token."""
-import os, re, sys, json, time
+import os, re, sys, json
 from playwright.sync_api import sync_playwright
 from comune import servi
 
@@ -41,9 +41,8 @@ with sync_playwright() as p:
     # 3. la PWA si riapre (stesso dispositivo, stessa memoria): migrazioni all'avvio, prima sync, unione delle serie di Claude
     pg.reload(); pg.wait_for_selector('.tabbar')
     pg.wait_for_function("() => Drive.stato.sync === 'ok'", timeout=15000)
-    try: pg.wait_for_function("() => (Stato.rec.get('pk-ai-t') || {}).deleted === true && Drive.primaFatta", timeout=8000)
-    except Exception: pass
-    time.sleep(1.5)
+    # stato finale: o la lapide è arrivata, o la migrazione ha già riscritto il titolo (il guasto)
+    pg.wait_for_function("() => { const r = Stato.rec.get('pk-ai-t'); return Drive.primaFatta && !!r && (!!r.deleted || !/2027-01-11/.test(r.contenuto.titolo)); }", timeout=15000)
     r = pg.evaluate("() => { const r = Stato.rec.get('pk-ai-t'); return { del: !!r.deleted, titolo: r.contenuto && r.contenuto.titolo, quando: Date.now() - r.updatedAt }; }")
     ok(r['del'], 'piano eliminato nell\'artefatto: la PWA non lo fa rinascere con una scrittura automatica (%s)' % r)
     ctx.close(); b.close()
