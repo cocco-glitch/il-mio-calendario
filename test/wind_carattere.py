@@ -108,6 +108,7 @@ with sync_playwright() as pw:
     pg.evaluate(ns['LIBRO'], ['lz-bio3', 'Fisiologia 3', 'Fisiologia', ns['BIO']])
     pg.evaluate("() => Lezione.apri('lz-bio3', [1, 2, 3], { titolo: 'Membrana 3', concetti: ['potenziale di membrana', 'pompa sodio potassio'] })")
     pg.wait_for_selector('.lz-testo em', timeout=15000)
+    if os.environ.get('IMC_FOTO'): pg.locator('.lz-testo em').scroll_into_view_if_needed(); pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'paragone_360.png'))
     l = pg.evaluate("() => ({ em: document.querySelector('.lz-testo em').textContent, fonti: [...document.querySelectorAll('.lz-fonti')].map(x => x.textContent).join(' '), voce: Locale.parlabile('*Paragone: come due stanze.*') })")
     ok(l['em'].startswith('Paragone:') and 'senza pagina' not in l['fonti'] and '*' not in l['voce'], f'L Paragone in corsivo, non «senza pagina», letto senza asterischi ({l})')
     ok(pg.evaluate("() => window.__sp_p.filter(p => p.includes('«potenziale di membrana»')).length") == 1, 'L testo con Paragone fedele: nessuna seconda chiamata')
