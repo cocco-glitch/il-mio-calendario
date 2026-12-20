@@ -2,7 +2,9 @@
    I colori sono variabili: la Fase 4 (editor tema) le cambierà da Impostazioni.
    Redesign 27/11/2026 (blocco 1, docs/scouting/2026-11-27-redesign-interfaccia.md): direzione «neutra e moderna» scelta
    dall'utente — grigi neutri, un solo accento (verde petrolio, modificabile in Aspetto), Atkinson Hyperlegible Next locale,
-   scala tipografica 1,25 (13·16·20·25·31), durate 100–300 ms (NN/g), raggio per gerarchia. */
+   scala tipografica 1,25 (13·16·20·25·31), durate 100–300 ms (NN/g), raggio per gerarchia.
+   Zero barrato (20/12, scelta P3 dell'utente): è il glifo di serie di Atkinson Hyperlegible Next, per leggibilità (0 ≠ O); il carattere
+   non ha varianti né la feature «zero», quindi slashed-zero non serve. Newsreader (titoli) ha lo zero tondo. */
 @font-face { font-family: "Atkinson Next"; font-style: normal; font-weight: 400; font-display: swap; src: url(font/atkinson-hyperlegible-next-latin-400-normal.woff2) format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "Atkinson Next"; font-style: normal; font-weight: 500; font-display: swap; src: url(font/atkinson-hyperlegible-next-latin-500-normal.woff2) format("woff2");
@@ -162,7 +164,7 @@ main { grid-area: main; overflow-y: auto; -webkit-overflow-scrolling: touch; min
 /* R13 A (13/12) — firma: linguetta di pagina «p. 42» (giallo evidenziatore, cifre tabellari, zero barrato).
    .linguetta in riga; .linguetta.bordo appesa al bordo alto di una carta (la carta ha position: relative). */
 .linguetta, .qp-indice .voce-sotto { display: inline-block;   /* la pagina dei capitoli nel piano del quiz: linguetta dal CSS (peso di quiz-piano.js) */
-   padding: 2px 8px; border-radius: var(--r-xs); background: var(--evid); color: var(--su-evid); font-size: var(--t-1); font-weight: 500; font-variant-numeric: tabular-nums slashed-zero; white-space: nowrap; }
+   padding: 2px 8px; border-radius: var(--r-xs); background: var(--evid); color: var(--su-evid); font-size: var(--t-1); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .linguetta.bordo { position: absolute; top: -1px; right: 16px; padding: 4px 10px 6px; border-radius: 0 0 var(--r-s) var(--r-s); }
 /* R13 A — barra unica «esame + step» a righello: celle degli step riempite d'evidenziatore (--p da 0 a 1), tacche dei giorni,
    segno di oggi (--oggi in %). Il riempimento cresce in transform, mai in larghezza. */
@@ -1348,7 +1350,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .cp-entra { animation: entra-pagina var(--mv-medio) var(--curva) backwards; }   /* 14/12 allineamento 6: dissolvenza, non da destra */
 .cp-premio { display: flex; justify-content: center; align-items: baseline; gap: 10px; padding: 12px 16px; border-radius: var(--r-m); background: var(--pre); color: var(--su-pre); box-shadow: var(--pre-ombra); animation: premio-sale var(--mv-medio) var(--curva) both; }
 @keyframes premio-sale { from { opacity: 0; transform: translateY(32px); } }   /* 14/12 effetti: il premio sale dal basso (quiz e flashcard) */
-.cp-premio b { font-size: 24px; font-family: var(--font-tit); font-weight: 500; color: var(--su-pre); font-variant-numeric: tabular-nums slashed-zero; }
+.cp-premio b { font-size: 24px; font-family: var(--font-tit); font-weight: 500; color: var(--su-pre); font-variant-numeric: tabular-nums; }
 .cp-premio span { font-size: var(--t-1); color: var(--su-pre); }
 .cp-traguardi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .cp-traguardo { display: grid; gap: 2px; padding: 12px 8px; border-radius: var(--r-m); background: var(--sup2); }
@@ -1404,7 +1406,7 @@ input[type=range] { accent-color: var(--accento); }   /* scout D (19/12): tutti 
 .lettore-area { flex: 1; min-width: 0; overflow: auto; padding: 4px; text-align: center; }
 .lettore-lato { width: min(320px, 85vw); flex-shrink: 0; overflow: auto; background: var(--bg); text-align: left; padding: 8px 12px; border-right: 1px solid var(--linea); }
 .lettore-lato-testa { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-.lettore-voci { padding-left: 18px; margin: 6px 0; } .lettore-voci li { margin: 4px 0; } .lettore-voci .btn-testo { text-align: left; white-space: normal; }
+.lettore-voci { padding-left: 0; margin: 6px 0; list-style: none; }   /* R-11.1: le voci hanno già il loro numero, come .bib-indice */ .lettore-voci li { margin: 4px 0; } .lettore-voci .btn-testo { text-align: left; white-space: normal; padding-left: 0; }
 .lettore-voci .btn-testo:disabled { color: var(--muto); font-weight: 400; cursor: default; }   /* R-8.2: non toccabile, non un link */
 .lettore-testo { white-space: pre-wrap; font-size: 14px; }
 .bib-leggi { margin-left: auto; flex-shrink: 0; }
@@ -1675,12 +1677,12 @@ button.linguetta::after { content: ""; position: absolute; inset: -8px -4px 0; }
 .mr-stato { margin: 16px 0; color: var(--tenue); }
 .mr-stato.mr-errore { color: var(--rosso); }
 .mr-testa { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 12px; }
-.mr-voto { margin: 0; font-family: var(--font-tit); font-weight: 500; font-variant-numeric: tabular-nums slashed-zero; }
+.mr-voto { margin: 0; font-family: var(--font-tit); font-weight: 500; font-variant-numeric: tabular-nums; }
 .mr-voto b { font-size: 48px; font-weight: 500; line-height: 1; }
 .mr-voto span { font-size: var(--t-3); color: var(--tenue); }
 .mr-crit { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
 .mr-crit li { display: grid; grid-template-columns: 104px 1fr; gap: 2px 12px; align-items: center; }
-.mr-crit li > .tenue { grid-column: 2; font-size: var(--t-1); font-variant-numeric: tabular-nums slashed-zero; }
+.mr-crit li > .tenue { grid-column: 2; font-size: var(--t-1); font-variant-numeric: tabular-nums; }
 .mr-barra { display: block; height: 8px; border-radius: var(--r-xs); background: var(--sup2); overflow: hidden; }
 .mr-barra i { display: block; height: 100%; background: var(--accento); transform-origin: left; animation: evidenzia var(--mv-medio) var(--curva) both; }
 .mr-note { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
