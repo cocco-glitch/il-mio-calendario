@@ -10,6 +10,8 @@ La frase del carattere viene da un posto solo (carattereWind, in app.js) e porta
 - H revisione della mappa (chunk mappe-revisione.js, voce 3b): il sistema chiude con il carattere scelto e chiede ancora SOLO i brani.
 - I (P, 20/12) Locale.fedele a 0 token, su più materie e lingue (fisiologia IT, economia EN): numeri delle pagine (segno e separatori
     a parte, ordinali «1°» esclusi, [p. N] escluso) e ogni paragrafo con la sua pagina, tranne Paragone, Ti serve sapere, Qui lascio fuori.
+- M (21/12, proposta 2 «lezione senza battute») spiegazione della lezione, 5 caratteri: lessico e ritmo della chat, analogie che spiegano il
+    meccanismo nel «*Paragone: …*», niente battute, aneddoti, rassicurazioni o incoraggiamenti (restano in chat e nella rispiegazione).
 - J (P) il prompt della SPIEGAZIONE della lezione porta il profilo del carattere e la regola «*Paragone: …*», prima delle pagine.
 - K (P) spiegazione con un numero che le pagine non hanno → avviso «Wind riscrive la spiegazione più fedele al libro…», poi una sola nuova
     chiamata senza carattere; salvato il testo fedele; nel registro il motivo.
@@ -65,6 +67,21 @@ with sync_playwright() as pw:
         ok(all(x in frasi[k] for x in ('Lessico:', 'Ritmo:', 'Aggiungi:', 'Mai ')), f'C {k}: profilo con 4 regole (lessico, ritmo, cosa aggiunge, cosa non fa mai)')
     ok(len(set(frasi.values())) == 5, 'C cinque frasi diverse')
     ok(pg.evaluate("() => { const i = imp(); delete i.carattereWind; return carattereWind(); }") == frasi['amichevole'], 'C senza scelta = Amichevole')
+    # M (proposta 2 del 21/12, «lezione senza battute»; Rey 2012 d≈−0,30, Sundararajan & Adesope 2020 g≈−0,33 sui dettagli seducenti): nella SPIEGAZIONE
+    #   della lezione il carattere resta nel lessico, nel ritmo e nelle analogie che spiegano il meccanismo; battute, aneddoti, rassicurazioni e
+    #   incoraggiamenti restano in chat e nella rispiegazione (carattereWind() senza `lezione`, invariato).
+    NIENTE = 'niente battute, aneddoti, rassicurazioni o incoraggiamenti'
+    SVAGO = re.compile(r'battut|scherz|rassicur|incoragg|aneddot|tranquill|ce la fai|consigli', re.I)
+    lez = {}
+    for k, nome, _ in ATTESE:
+        lez[k] = pg.evaluate("k => { imp().carattereWind = k; return carattereWind(false, true); }", k)
+        ch = frasi[k]; lr = lambda x: x[x.index('Lessico:'):x.index(' Aggiungi:')] if 'Lessico:' in x and ' Aggiungi:' in x else None
+        ok(lr(lez[k]) is not None and lr(lez[k]) == lr(ch), f'M {k}: lessico e ritmo della lezione = quelli della chat')
+        ok(lez[k].count(NIENTE) == 1 and not SVAGO.search(lez[k].replace(NIENTE, '')), f'M {k}: lezione senza battute né rassicurazioni ({SVAGO.findall(lez[k].replace(NIENTE, ""))})')
+        ok('*Paragone: …*' in lez[k] and 'meccanismo' in lez[k] and VINCOLO in lez[k] and nome in lez[k], f'M {k}: analogie che spiegano il meccanismo in «*Paragone: …*», vincolo delle fonti, nome del carattere')
+        ok('Mai ' in lez[k] and 'Aggiungi:' in lez[k], f'M {k}: la lezione tiene «Aggiungi» e «Mai»')
+    ok(len(set(lez.values())) == 5, 'M cinque profili della lezione diversi')
+    ok(SVAGO.search(frasi['amichevole']) and SVAGO.search(frasi['coach']), 'M in chat Amichevole e Coach tengono battute, rassicurazioni e consigli')
     lunga = 'parola ' * 200
     for k, _, _ in ATTESE:
         p = pg.evaluate("k => { imp().carattereWind = k; return Neuro.promptMicro({ q: '" + lunga + "', corretta: 'A', scelta: 'B', tono: 'didattico_chiaro', car: carattereWind(true) }); }", k)
@@ -82,7 +99,7 @@ with sync_playwright() as pw:
     ok(p.index(frasi['professore']) < p.index('[p. 1]') if '[p. 1]' in p else True, 'E il carattere sta prima delle pagine del libro')
     # J: la spiegazione della lezione (aperta in E con Professore) porta il profilo e la regola del Paragone, prima delle pagine
     sp = pg.evaluate("() => window.__sp_p[0] || ''"); lz = pg.evaluate("() => carattereWind(false, true)")
-    ok(lz.startswith(frasi['professore']) and lz in sp and '*Paragone: …*' in lz and sp.index(lz) < sp.index('[p. 1]'), 'J spiegazione della lezione: profilo Professore e regola «*Paragone: …*», prima delle pagine')
+    ok(lz.startswith('\nCARATTERE DI WIND NELLA LEZIONE (Professore): Lessico:') and lz in sp and '*Paragone: …*' in lz and sp.index(lz) < sp.index('[p. 1]'), 'J spiegazione della lezione: profilo Professore e regola «*Paragone: …*», prima delle pagine')
     n1 = pg.evaluate("() => window.__sp_p.filter(p => p.includes('«potenziale di membrana»')).length")
     ok(n1 == 1, 'J testo fedele: una sola chiamata per la schermata (%d)' % n1)
     # I: Locale.fedele su più materie e lingue

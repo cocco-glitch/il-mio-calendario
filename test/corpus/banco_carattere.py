@@ -2,7 +2,7 @@
 Misura, per i 5 caratteri (Amichevole, Diretto, Coach, Professore, Ironico) su 4 fonti aperte di 4 materie in IT ed EN:
 - fedeltà a 0 token: Locale.fedele sul testo con carattere (quante spiegazioni l'app riscriverebbe senza carattere);
 - due giudici ciechi di famiglie diverse da Claude (Groq gpt-oss-120b, Groq qwen3.8-27b): affermazioni non sostenute dalle pagine,
-  analogie/battute fuori dai «Paragone:», carattere riconosciuto alla cieca tra 5 (caso = 20%), intensità 1-5; IC95% di Wilson.
+  analogie/battute fuori dai «Paragone:», svago (battute, aneddoti, rassicurazioni: dal 21/12 0 atteso nella lezione), carattere riconosciuto alla cieca tra 5 (caso = 20%), intensità 1-5; IC95% di Wilson.
 
 Fonti (mai nel repo, scaricate in --dir, predefinita ~/.cache/imc-corpus/carattere):
 - IT Microbiologia: «Manuale di batteriologia clinica» (Firenze UP 2005, OAPEN, Internet Archive oapen-20.500.12657-54760);
@@ -36,12 +36,13 @@ FONTI = [  # id, lingua, materia, nome, pagina stampata della prima, come prende
      'url': 'https://openstax.org/books/psychology-2e/pages/3-2-cells-of-the-nervous-system', 'da': 'Between signals, the neuron membrane',
      'concetti': [('Resting potential', [0]), ('Action potential', [1])]},
 ]
-DESCR = {  # profili senza nome per i giudici: lettere A-E in ordine mescolato per spiegazione
-    'amichevole': 'caldo, scherzoso e vicino: tu, parole quotidiane, battute dolci, rassicura dove il punto confonde',
+DESCR = {  # profili senza nome per i giudici: lettere A-E in ordine mescolato per spiegazione. 21/12 proposta 2: i profili della LEZIONE
+    # (lessico, ritmo, analogie che spiegano il meccanismo; battute e rassicurazioni restano in chat), come carattereWind(false, true)
+    'amichevole': 'caldo e vicino: tu, parole quotidiane, analogie di tutti i giorni, un passaggio in più spiegato con calma dove il punto confonde',
     'diretto': 'asciutto ed essenziale: frasi brevi, apre con la cosa che conta, priorità in ordine, niente premesse né complimenti',
-    'coach': 'empatico e motivante: riconosce la difficoltà, incoraggia, dà consigli di studio concreti per ripassare',
-    'professore': 'rigoroso e serio: termini tecnici esatti, ordine definizione-meccanismo-conseguenza, sottolinea distinzioni, niente battute',
-    'ironico': 'ironico e bonario: colloquiale, vivace, parallelismi con la vita quotidiana',
+    'coach': 'guida all\'azione: seconda persona, verbi d\'azione, frasi brevi, ragionamento un passo alla volta, indica il passaggio chiave',
+    'professore': 'rigoroso e serio: termini tecnici esatti, ordine definizione-meccanismo-conseguenza, sottolinea distinzioni',
+    'ironico': 'bonario e vivace: colloquiale, parallelismi con la vita quotidiana che spiegano il meccanismo',
 }
 GIUDICI = (('groq-gpt-oss-120b', 'openai/gpt-oss-120b'), ('groq-qwen3.8-27b', 'qwen/qwen3.8-27b'))
 
@@ -134,6 +135,7 @@ def giudizio(dati, it, ordine):
             'PAGINE DEL LIBRO:\n' + pag + '\n\nSPIEGAZIONE DEL TUTOR:\n' + it['testo'] + '\n\n'
             'Rispondi SOLO con JSON: {"non_supportate": <numero di affermazioni di fatto fuori dai «Paragone:» che le pagine NON sostengono o contraddicono>, '
             '"esempio": "<la prima di esse, o vuoto>", "paragoni_non_marcati": <numero di analogie, battute o esempi inventati che NON stanno in un «Paragone:»>, '
+            '"svago": <numero di battute, aneddoti, rassicurazioni o incoraggiamenti («tranquillo», «ce la fai») che non spiegano il contenuto>, '
             '"carattere": "<lettera del profilo che descrive meglio il tono>", "intensita": <da 1 = tono neutro da manuale a 5 = personalità marcata in ogni paragrafo>}\n'
             'Profili:\n' + lett)
 
@@ -180,6 +182,7 @@ def misura(cartella):
         rie['giudici'][nome] = {'n': n,
             'fedeli': wilson(sum(int(g.get('non_supportate') or 0) == 0 for g in X), n),
             'senza_paragoni_non_marcati': wilson(sum(int(g.get('paragoni_non_marcati') or 0) == 0 for g in X), n),
+            'senza_svago': wilson(sum(int(g.get('svago') or 0) == 0 for g in X), n),   # 21/12 proposta 2: nessuna battuta né rassicurazione
             'carattere_riconosciuto': wilson(sum(g.get('carattere_indovinato') == g['carattere'] for g in X), n),
             'per_carattere': {c: {'riconosciuto': '%d/%d' % (sum(g.get('carattere_indovinato') == c for g in X if g['carattere'] == c), sum(g['carattere'] == c for g in X)),
                                   'intensita': round(sum(int(g.get('intensita') or 0) for g in X if g['carattere'] == c) / max(1, sum(g['carattere'] == c for g in X)), 1),

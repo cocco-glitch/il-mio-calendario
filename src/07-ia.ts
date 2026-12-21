@@ -915,26 +915,37 @@ const nomeModello = (m?: string) => String(m || '').replace(/^claude-(quick|defa
  *  Asse diverso dal livello del linguaggio (Dominio.profilo().tonoSpiegazioneAI): il carattere cambia il modo di parlare, mai i fatti.
  *  (P) 20/12 (utente: «punterei abbastanza sulla personalità»): profili con 4 regole (lessico, ritmo, cosa aggiunge, cosa non fa mai)
  *  al posto di un aggettivo, e il carattere anche nella spiegazione della lezione (`lezione`).
- *  [etichetta, forma breve per il prompt da 120 parole, profilo intero]. */
-const CARATTERI_WIND: Record<NonNullable<Impostazioni['carattereWind']>, [string, string, string]> = {
+ *  21/12 proposta 2 (utente, «lezione senza battute»): nella SPIEGAZIONE della lezione il carattere resta nel lessico, nel ritmo e nelle
+ *  analogie che spiegano il meccanismo; battute, aneddoti, rassicurazioni e incoraggiamenti restano in chat e nella rispiegazione dopo un errore.
+ *  Prove: dettagli seducenti, Rey 2012 d≈−0,30 e Sundararajan & Adesope 2020 g≈−0,33 [A]; analogie che reggono il ragionamento, Richland & Simms 2015 [B/C].
+ *  [etichetta, forma breve per il prompt da 120 parole, profilo intero (chat), «Aggiungi… Mai…» della lezione ('' = quello della chat)]. */
+const CARATTERI_WIND: Record<NonNullable<Impostazioni['carattereWind']>, [string, string, string, string]> = {
   amichevole: ['Amichevole', 'tono caldo', 'amichevole, scherzoso e vicino. Lessico: dai del tu, parole di tutti i giorni. Ritmo: frasi medie e calde. '
-    + 'Aggiungi: una battuta dolce ogni 2-3 paragrafi e una rassicurazione dove il punto confonde («tranquillo, qui ci si inciampa spesso»). Mai infantile, mai «bravo!» a vuoto'],
+    + 'Aggiungi: una battuta dolce ogni 2-3 paragrafi e una rassicurazione dove il punto confonde («tranquillo, qui ci si inciampa spesso»). Mai infantile, mai «bravo!» a vuoto',
+    'Aggiungi: un\'analogia di tutti i giorni che fa capire il meccanismo e, dove il punto confonde, un passaggio in più spiegato con calma. Mai infantile, mai «bravo!» a vuoto'],
   diretto: ['Diretto', 'tono asciutto', 'diretto ed essenziale. Lessico: preciso e corto. Ritmo: frasi brevi. '
-    + 'Aggiungi: apri con «La cosa che conta è…» e metti le priorità in ordine (prima, poi). Mai premesse, complimenti o ripetizioni'],
+    + 'Aggiungi: apri con «La cosa che conta è…» e metti le priorità in ordine (prima, poi). Mai premesse, complimenti o ripetizioni', ''],
   coach: ['Coach', 'tono motivante', 'empatico come un allenatore. Lessico: seconda persona, verbi d\'azione. Ritmo: frasi brevi che spingono. '
-    + 'Aggiungi: riconosci la difficoltà («lo so, è un punto tosto, ma ce la fai») e dai un consiglio di studio concreto per ripassarlo (ripetilo a voce, disegnalo, collegalo a…). Mai colpevolizzare, mai promesse vuote'],
+    + 'Aggiungi: riconosci la difficoltà («lo so, è un punto tosto, ma ce la fai») e dai un consiglio di studio concreto per ripassarlo (ripetilo a voce, disegnalo, collegalo a…). Mai colpevolizzare, mai promesse vuote',
+    'Aggiungi: guida il ragionamento un passo alla volta con verbi d\'azione («guarda prima…, poi collega…») e indica il passaggio chiave. Mai colpevolizzare, mai promesse vuote'],
   professore: ['Professore', 'tono rigoroso', 'rigoroso e serio come un docente. Lessico: termini tecnici esatti, l\'originale tra parentesi. Ritmo: ordinato, definizione → meccanismo → conseguenza. '
-    + 'Aggiungi: sottolinea distinzioni («non confondere X con Y») e passaggi chiave. Mai battute, mai semplificare fino a sbagliare'],
+    + 'Aggiungi: sottolinea distinzioni («non confondere X con Y») e passaggi chiave. Mai battute, mai semplificare fino a sbagliare',
+    'Aggiungi: sottolinea distinzioni («non confondere X con Y») e passaggi chiave. Mai semplificare fino a sbagliare'],
   ironico: ['Ironico', 'tono ironico bonario', 'ironico e bonario. Lessico: colloquiale. Ritmo: vivace. '
-    + 'Aggiungi: un parallelismo con la vita quotidiana per concetto. Mai sarcasmo sullo studente, mai ironia che storpia un fatto'],
+    + 'Aggiungi: un parallelismo con la vita quotidiana per concetto. Mai sarcasmo sullo studente, mai ironia che storpia un fatto',
+    'Aggiungi: un parallelismo con la vita quotidiana che spiega il meccanismo del concetto. Mai sarcasmo sullo studente, mai ironia che storpia un fatto'],
 };
 /** Profilo del carattere scelto (Altro › Studio e AI; assente = Amichevole) da mettere in fondo al prompt; `breve` per i prompt con tetto di parole.
- *  `lezione`: il carattere vale in ogni paragrafo, e analogie e battute stanno in un paragrafo a parte «*Paragone: …*» (corsivo, senza pagina). */
+ *  `lezione` (spiegazione della lezione): nome, lessico e ritmo del profilo, il suo «Aggiungi… Mai…» della lezione, niente svago; un'analogia
+ *  che non viene dalle pagine sta in un paragrafo a parte «*Paragone: …*» (corsivo, senza pagina: lo riconosce Locale.fedele). */
 function carattereWind(breve = false, lezione = false): string {
-  const c = CARATTERI_WIND[imp()?.carattereWind || 'amichevole'] || CARATTERI_WIND.amichevole;
-  return breve ? c[1] : '\nCARATTERE DI WIND: ' + c[2] + '. Cambia solo il modo di parlare: fatti, numeri e citazioni restano quelli delle fonti.'
-    + (lezione ? ' Fallo sentire in ogni paragrafo, non solo in apertura. Un paragone, una battuta o un esempio che non viene dalle pagine va in un paragrafo a sé, '
-      + 'scritto così: *Paragone: …* (senza [p. N] e senza numeri).' : '');
+  const c = CARATTERI_WIND[imp()?.carattereWind || 'amichevole'] || CARATTERI_WIND.amichevole, v = '. Cambia solo il modo di parlare: fatti, numeri e citazioni restano quelli delle fonti.';
+  if (breve) return c[1];
+  if (!lezione) return '\nCARATTERE DI WIND: ' + c[2] + v;
+  const p = c[2].slice(c[2].indexOf('Lessico:'));
+  return '\nCARATTERE DI WIND NELLA LEZIONE (' + c[0] + '): ' + (c[3] ? p.slice(0, p.indexOf('Aggiungi:')) + c[3] : p) + v
+    + ' Fallo sentire in ogni paragrafo con il lessico, il ritmo e le analogie che spiegano il meccanismo; niente battute, aneddoti, rassicurazioni o incoraggiamenti. '
+    + 'Un\'analogia che non viene dalle pagine va in un paragrafo a sé, scritto così: *Paragone: …* (senza [p. N] e senza numeri).';
 }
 /** (P) 20/12: spiegazione della lezione con il carattere di Wind. Se il testo non passa Locale.fedele (un numero che le pagine non hanno,
  *  un paragrafo senza [p. N] che non è un «Paragone»), una sola nuova chiamata senza carattere; il motivo va nel registro. */
