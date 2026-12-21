@@ -3,6 +3,7 @@ con la sync, nella PWA e nell'artefatto. Per ognuna libro, pagine, concetto, «s
 (Lezione.apri, come «Riprendi la lezione»); tieni premuto = Riprendi / Dall'inizio / Ascolta / Apri il libro (⭐ tasti multifunzione).
 Una lezione con parti vuote dice «Da completare in Claude» (regola L-B) e la PWA non chiama l'AI. Vuoto: dove si creano.
 Il Cestino è uscito da biblioteca-pagina.js nello stesso chunk (biblioteca-viste.js): deve restare identico (apri, ripristina).
+4b (21/12, allineamento): Panoramica → «Lezioni di questo libro (n)» → vista filtrata; «Cerca…» filtra anche le lezioni.
 Chromium 360 px, nessuna rete (chiudi_rete), IA contata; due lezioni di due materie e due lingue (statistica EN, anatomia IT)."""
 import os, subprocess, time
 from playwright.sync_api import sync_playwright
@@ -102,6 +103,30 @@ with sync_playwright() as p:
     pg.locator('.lungo-menu .lungo-voce', has_text='Apri il libro').click()
     ok(attesa(lambda: pg.wait_for_selector('section.bib-dettaglio[aria-label="Dettaglio di Anatomia"]', timeout=5000)), '4 «Apri il libro» apre il dettaglio del libro')
     ok(pg.evaluate("() => window.__ia") == 0, '4 sempre 0 chiamate AI')
+
+    # ---- 4b. allineamento (21/12, ok utente): Panoramica → «Lezioni di questo libro (n)» → vista filtrata; «Cerca…» filtra le lezioni ----
+    ok(pg.locator('.bib-scheda', has_text='1 lezione creata in Claude').locator('button', has_text='Lezioni di questo libro (1)').count() == 1, '4b Panoramica di Anatomia: scheda Lezioni con «Lezioni di questo libro (1)»')
+    ok(pg.evaluate("() => BibliotecaUI.lezioniDi({ id: 'lib-senza-lezioni' }, () => 0)") is None, '4b un libro senza lezioni non ha la riga')
+    pg.locator('.bib-scheda button', has_text='Lezioni di questo libro').click()
+    pg.wait_for_selector('section.bib-centro[aria-label="Lezioni"] .bib-apri')
+    r = righe(pg); sez = pg.locator('section[aria-label="Lezioni"]').inner_text()
+    ok(len(r) == 1 and r[0].startswith('Plesso brachiale') and 'Solo «Anatomia»' in sez and '1 lezione' in sez, '4b la riga apre la vista Lezioni filtrata sul libro (%s)' % r)
+    pg.locator('section[aria-label="Lezioni"] button', has_text='Tutte le lezioni').click()
+    ok(attesa(lambda: pg.wait_for_function("() => document.querySelectorAll('section[aria-label=\"Lezioni\"] .bib-apri').length === 2", timeout=4000)), '4b «Tutte le lezioni» toglie il filtro')
+    cerca = pg.locator('input.bib-cerca[aria-label^="Cerca nella Biblioteca"]')
+    def cerca_righe(t, n):   # il centro si ridisegna dopo il caricamento del chunk: si aspetta il numero di righe, non un tempo fisso
+        cerca.fill(t); attesa(lambda: pg.wait_for_function("n => document.querySelectorAll('section[aria-label=\"Lezioni\"] .bib-apri').length === n", arg=n, timeout=4000)); return righe(pg)
+    r = cerca_righe('central limit', 1)
+    ok(len(r) == 1 and r[0].startswith('Distribuzioni'), '4b «Cerca…» trova per concetto (EN) (%s)' % r)
+    r = cerca_righe('anatomia', 1)
+    ok(len(r) == 1 and r[0].startswith('Plesso'), '4b «Cerca…» trova per libro (IT) (%s)' % r)
+    r = cerca_righe('plesso brachiale', 1)
+    ok(len(r) == 1 and r[0].startswith('Plesso'), '4b «Cerca…» trova per titolo (%s)' % r)
+    r = cerca_righe('zzzz', 0)
+    ok(not r and 'Nessuna lezione trovata per «zzzz»' in pg.locator('section[aria-label="Lezioni"]').inner_text(), '4b «Cerca…» senza risultati lo dice')
+    r = cerca_righe('', 2)
+    ok(len(r) == 2, '4b «Cerca…» vuoto: di nuovo tutte')
+    ok(not pg.evaluate(sw), '4b a 360 px la pagina non scorre di lato')
 
     # ---- 5. Cestino identico: aprirlo, ripristinare un PDF e un libro intero ----
     pg.evaluate("""() => { const l = Stato.prendi('lib-lc-it'); const p = l.pdf[1]; Stato.salva({ ...l, pdf: [l.pdf[0]], pdfCestino: [{ ...p, via: Date.now() }] }, true);

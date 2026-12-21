@@ -5,7 +5,7 @@
 // Stesso archivio del foglio di «Crea piano» (record `libro`): nessuna seconda copia dei dati.
 
 const BibliotecaPagina = (() => {
-  const S = { vista: 'tutti', cerca: '', libro: '', tab: 'panoramica', scelti: new Set<string>(), file: new Set<string>(), seleziona: false, subito: '',
+  const S = { vista: 'tutti', lez: '', cerca: '', libro: '', tab: 'panoramica', scelti: new Set<string>(), file: new Set<string>(), seleziona: false, subito: '',
     msg: null as null | { t: string; annulla?: () => Promise<void>; ferma?: () => void } };
   let radice: HTMLElement | null = null;
   const norm = (s: string) => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -89,10 +89,10 @@ const BibliotecaPagina = (() => {
           IN_ARTEFATTO || !l.pdf.some(p => p.id) ? null : { t: 'Prepara per Claude', ic: 'nuvola', f: () => { S.subito = l.id; apri(l, 'panoramica'); } },
           { t: 'Nel cestino…', ic: 'cestino', pericolo: true, f: () => void chiedi('Spostare nel cestino?', [{ testo: 'Nel cestino', valore: '1', pericolo: true }], l.nome).then(s => { if (s) void cestinaLibri([l.id]); }) }], l.nome));
   }
-  const C: CtxViste = { btn: (t, f, e) => btn(t, f, e), locale, ridisegna: () => ridisegna(), vecchi, conCestino, msg: t => { S.msg = { t }; }, libro: l => apri(l, 'panoramica'), menu: () => menuViste() };
+  const C: CtxViste = { btn: (t, f, e) => btn(t, f, e), locale, ridisegna: () => ridisegna(), vecchi, conCestino, msg: t => { S.msg = { t }; }, libro: l => apri(l, 'panoramica'), menu: () => menuViste(), st: S };
   const selezione = () => S.seleziona || S.scelti.size > 0, fine = () => { S.scelti.clear(); S.seleziona = false; };
   function apri(l: LibroRec, tab: string): void { S.libro = l.id; S.tab = tab; S.file.clear(); S.msg = null; ridisegna(); }
-  const scegli = (k: string) => { S.vista = k; S.libro = ''; fine(); S.msg = null; ridisegna(); };
+  const scegli = (k: string, lez = '') => { S.vista = k; S.lez = lez; S.libro = ''; fine(); S.msg = null; ridisegna(); };
   /** D5.3 (dal 04/12 per tutti): le viste (fino a 9 con le cartelle) stanno in un menu sul titolo, non in una barra laterale. */
   function menuViste(): HTMLElement {
     const b = tendina(titoloVista() + ' ▾', () => voci().filter(v => typeof v !== 'string').map(v => { const [k, t, n] = v as [string, string, number | null];
@@ -168,6 +168,7 @@ const BibliotecaPagina = (() => {
       sospese(l),
       claude(l),
       studioDelLibro(l, u.piani),
+      BibliotecaUI.lezioniDi(l, () => scegli('lezioni', l.id)),
       scheda('Cartella', h('span', null, cartellaDi(l))),   // 15/12: nome e materia sono già nella testata
       // U-189: un PDF senza id non è su Drive: è solo il nome salvato
       scheda('Disponibilità', h('span', null, dove(l)), h('span.bib-sotto', null, l.pdf.filter(locale).length + ' file sul dispositivo · ' + l.pdf.filter(suDrive).length + ' file su Drive' + (l.pdf.some(p => !p.id) ? ' · ' + plur(l.pdf.filter(p => !p.id).length, 'file non salvato', 'file non salvati') : ''))),

@@ -6,6 +6,7 @@
 type CtxViste = {
   btn: (t: string, fn: () => unknown, eti?: string) => HTMLElement; locale: (p: PdfLibro) => boolean; ridisegna: () => void;
   vecchi: () => LibroRec[]; conCestino: () => LibroRec[]; msg: (t: string) => void; libro: (l: LibroRec) => void; /** il menu «Vista» come titolo */ menu: () => HTMLElement;
+  /** stato della pagina: `lez` = solo le lezioni di quel libro (dalla Panoramica), `cerca` = testo di «Cerca…» */ st: { lez: string; cerca: string };
 };
 
 const BibliotecaViste = (() => {
@@ -17,8 +18,12 @@ const BibliotecaViste = (() => {
     .then(() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'))
     .then(() => Lezione.apri(z.fileId, z.pagine, { titolo: z.titolo, voce: z.voce, piano: z.piano, alChiudi: rid, ...o }), (e: unknown) => avviso(String((e as Error)?.message || e)));
 
+  const norm = (s: string) => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function vistaLezioni(c: CtxViste): HTMLElement {
-    const ls = lezioni();
+    // 21/12 (allineamento L-C, ok utente): filtro sul libro dalla Panoramica e «Cerca…» su titolo, concetti e libro
+    const solo = c.st.lez ? Stato.prendi<LibroRec>(c.st.lez) : undefined, parole = norm(c.st.cerca).split(/\s+/).filter(Boolean);
+    const ls = lezioni().filter(z => (!c.st.lez || z.fileId === c.st.lez) && (!parole.length || (t => parole.every(w => t.includes(w)))(
+      norm([z.titolo, Stato.prendi<LibroRec>(z.fileId)?.nome, ...z.schermate.map(s => s.concetto)].join(' ')))));
     // le pagine stampate vengono dalla mappa del libro (fonti-studio.js): se serve la si carica e si ridisegna
     if (typeof MappaPagine === 'undefined' && ls.some(z => Stato.prendi<LibroRec>(z.fileId)?.mappa?.tratti.length)) void caricaFontiStudio().then(c.ridisegna, () => undefined);
     const righe = ls.map(z => {
@@ -34,7 +39,8 @@ const BibliotecaViste = (() => {
           { t: 'Ascolta', ic: 'altoparlante', f: () => apri(z, { ascolta: true }, c.ridisegna) }, l && !l.deleted ? { t: 'Apri il libro', ic: 'libri', f: () => c.libro(l) } : null], z.titolo));
     });
     return h('section.bib-centro', { 'aria-label': 'Lezioni' }, h('div.bib-intesta', null, h('h2', null, c.menu()), h('span.tenue.piccolo', null, ls.length + (ls.length === 1 ? ' lezione' : ' lezioni'))),
-      ls.length ? h('div.bib-lista', null, righe) : h('div.vuoto', null, 'Le lezioni si creano in Claude, dal libro: qui arrivano da sole.'));
+      c.st.lez ? h('p.tenue.piccolo', null, 'Solo «' + (solo?.nome || 'libro') + '» · ', h('button.btn-testo', { type: 'button', onclick: () => { c.st.lez = ''; c.ridisegna(); } }, 'Tutte le lezioni')) : null,
+      ls.length ? h('div.bib-lista', null, righe) : h('div.vuoto', null, c.st.lez || parole.length ? 'Nessuna lezione trovata' + (parole.length ? ' per «' + c.st.cerca + '»' : '') + '.' : 'Le lezioni si creano in Claude, dal libro: qui arrivano da sole.'));
   }
 
   function cestino(c: CtxViste): HTMLElement {
