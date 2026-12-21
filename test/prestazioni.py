@@ -119,7 +119,7 @@ TETTI = (('figure-libro.js', 6), ('rimbalzo.js', 3), ('voci-locali.js', 3), ('qu
 for nome, tetto in TETTI:
   kc = len(gzip.compress(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', nome), 'rb').read(), 9)) / 1024
   ok(kc <= tetto, '%s gzip <= %d KB (%.1f KB)' % (nome, tetto, kc))
-# 21/12 (utente, mini-prompt del redesign «lezione + Wind»: «Tetti: lezione.js 14 KB, lezione-voce.js 5 KB»): lezione.js 12 → 14 KB (posaWind,
+# 21/12 (utente, «sì a tutto»: L-B + redesign R; tetti dal mini-prompt «lezione.js 14 KB, lezione-voce.js 5 KB»): lezione.js 12 → 14 KB (posaWind,
 #   riga delle fonti), lezione-voce.js 4 → 5 KB (evidenziatore che avanza con la voce). Provato prima a togliere: niente di morto nei due chunk.
 # 16/12 (utente, R3 «Ascolta la lezione», scelta 3a: spazio senza alzare tetti): lezione-voce.js nuovo chunk, tetto 4 KB (3.699 B al primo giro: ascolto
 #   ~3,1 KB + ritaglio delle figure uscito da lezione.js ~0,6 KB; la scheda stimava 2 KB). lezione.js 12.262 → 11.685 B, nessun tetto alzato.
