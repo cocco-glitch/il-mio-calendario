@@ -2,10 +2,13 @@
 const AiClaude = (() => {
     const KC = 'imc-claude-chiave', KM = 'imc-claude-modello', KU = 'imc-claude-uso', KT = 'imc-claude-tetto';
     const MODELLI = [
-        ['claude-opus-5-5', 'Opus 5.5 · il migliore', 4, 20],
-        ['claude-sonnet-5-5', 'Sonnet 5.5 · metà costo', 2, 10],
+        ['claude-opus-5-6', 'Opus 5.6 · il migliore', 4, 20],
+        ['claude-sonnet-5-6', 'Sonnet 5.6 · metà costo', 2, 10],
         ['claude-haiku-5-5', 'Haiku 5.5 · economico', 0.1, 0.5]
     ];
+    const fam = (id) => id.replace(/-\d.*$/, '');
+    const della = (id) => MODELLI.find(m => fam(m[0]) === fam(id));
+    const OPUS = 'claude-opus', SONNET = 'claude-sonnet', HAIKU = 'claude-haiku';
     const SFORZO = { genera: 'medium', revisiona: 'medium', lungo: 'medium', visione: 'medium', veloce: 'low', micro: 'low' };
     const ls = (k) => { try {
         return localStorage.getItem(k) || '';
@@ -14,7 +17,7 @@ const AiClaude = (() => {
         return '';
     } };
     const chiave = () => ls(KC).trim();
-    const modello = () => MODELLI.some(m => m[0] === ls(KM)) ? ls(KM) : MODELLI[0][0];
+    const modello = () => (della(ls(KM)) || MODELLI[0])[0];
     const tetto = () => { const n = parseFloat(ls(KT)); return isFinite(n) && n >= 0 ? n : 2; };
     const oggiK = () => new Date().toISOString().slice(0, 10);
     function uso() { try {
@@ -24,7 +27,7 @@ const AiClaude = (() => {
     }
     catch (_) { } return { giorno: oggiK(), dollari: 0, chiamate: 0, tin: 0, tout: 0 }; }
     function conta(mod, tin, tout) {
-        const p = MODELLI.find(m => m[0] === mod) || MODELLI[0], u = uso();
+        const p = della(mod) || MODELLI[0], u = uso();
         u.dollari += (tin * p[2] + tout * p[3]) / 1e6;
         u.chiamate++;
         u.tin += tin;
@@ -87,28 +90,34 @@ const AiClaude = (() => {
         const u = uso();
         if (u.dollari >= tetto())
             throw errore('Tetto di spesa di oggi raggiunto (' + dollari(u.dollari) + ' su ' + dollari(tetto()) + '): riprova domani, o alza il tetto in Altro › Studio e AI › Spiegazioni AI', { riprovaIl: new Date(new Date().setHours(24, 0, 5, 0)).getTime() });
-        let mod = o && o.economico ? 'claude-haiku-5-5' : modello();
-        if (o && o.evita && o.evita === mod)
-            mod = mod === 'claude-sonnet-5-5' ? 'claude-opus-5-5' : 'claude-sonnet-5-5';
+        let f = o && o.economico ? HAIKU : fam(modello());
+        if (o && o.evita && fam(o.evita) === f)
+            f = f === SONNET ? OPUS : SONNET;
+        const mod = della(f)[0];
         const { system, messages } = traduci(msgs);
         const corpo = { model: mod, max_tokens: 16000, messages, output_config: { effort: SFORZO[ruolo] || 'medium' } };
         if (system)
             corpo.system = system;
         corpo.cache_control = { type: 'ephemeral' };
-        if (mod !== 'claude-haiku-5-5')
+        if (f !== HAIKU)
             corpo.fallbacks = 'default';
         if (comeJson && o && o.schema)
             corpo.output_config.format = { type: 'json_schema', schema: stretto(o.schema) };
         else if (comeJson)
             corpo.system = (system ? system + '\n\n' : '') + 'Rispondi solo con un oggetto JSON valido, senza testo prima o dopo.';
         let { res, j } = await manda(url, corpo, k);
+        const aParole = () => { delete corpo.output_config.format; corpo.system = (system ? system + '\n\n' : '') + 'Rispondi solo con un oggetto JSON valido, senza testo prima o dopo.'; };
+        const segnaUso = () => { const us = j.usage || {}; conta(String(j.model || mod), (us.input_tokens || 0) + 0.1 * (us.cache_read_input_tokens || 0) + 1.25 * (us.cache_creation_input_tokens || 0), us.output_tokens || 0); };
         if (res.status === 400 && (corpo.output_config.format || corpo.fallbacks)) {
-            if (corpo.output_config.format) {
-                delete corpo.output_config.format;
-                corpo.system = (system ? system + '\n\n' : '') + 'Rispondi solo con un oggetto JSON valido, senza testo prima o dopo.';
-            }
+            if (corpo.output_config.format)
+                aParole();
             delete corpo.fallbacks;
             delete corpo.cache_control;
+            ({ res, j } = await manda(url, corpo, k));
+        }
+        if (res.ok && j.stop_reason === 'schema_enforcement_failed') {
+            segnaUso();
+            aParole();
             ({ res, j } = await manda(url, corpo, k));
         }
         if (!res.ok) {
@@ -122,7 +131,7 @@ const AiClaude = (() => {
             throw errore('Claude: ' + msg.slice(0, 160), { stato: s });
         }
         const us = j.usage || {}, tin = (us.input_tokens || 0) + (us.cache_read_input_tokens || 0) + (us.cache_creation_input_tokens || 0), tout = us.output_tokens || 0;
-        conta(String(j.model || mod), (us.input_tokens || 0) + 0.1 * (us.cache_read_input_tokens || 0) + 1.25 * (us.cache_creation_input_tokens || 0), tout);
+        segnaUso();
         if (j.stop_reason === 'refusal')
             throw errore('Claude ha rifiutato questa richiesta (filtro di sicurezza).', { stato: 200 });
         const testo = (j.content || []).filter(b => b && b.type === 'text').map(b => b.text || '').join('').trim();
@@ -209,7 +218,7 @@ const AiClaude = (() => {
             }
             catch (_) { } segna(); } });
         segna();
-        return h('details.chiave-ai.chiave-claude', { open: true }, h('summary', null, 'Claude (Anthropic)', st), h('div.tenue.piccolo', null, 'A pagamento sul tuo account Anthropic: platform.claude.com › API Keys. Con la chiave, spiegazioni, quiz e assistente usano Claude. La chiave resta solo su questo dispositivo: non viene mai copiata su Drive. Costo indicativo con Opus 5.5: una spiegazione circa 2 centesimi, 10 domande di quiz circa 15-20 centesimi.'), riga('Chiave Claude', inp), riga('Modello', sel), riga('Tetto di spesa al giorno ($)', lim), spesa, riga('Mascotte assistente', mascotte()), h('div.bottoni', null, h('button.btn', { onclick: incolla, 'aria-label': 'Incolla chiave Claude' }, 'Incolla chiave'), h('button.btn.neutro', { onclick: salva, 'aria-label': 'Salva chiave Claude' }, 'Salva'), h('button.btn.neutro', { onclick: prova, 'aria-label': 'Prova chiave Claude' }, 'Prova'), h('button.btn.neutro.pericolo', { onclick: elimina, 'aria-label': 'Elimina chiave Claude' }, 'Elimina')), esito);
+        return h('details.chiave-ai.chiave-claude', { open: true }, h('summary', null, 'Claude (Anthropic)', st), h('div.tenue.piccolo', null, 'A pagamento sul tuo account Anthropic: platform.claude.com › API Keys. Con la chiave, spiegazioni, quiz e assistente usano Claude. La chiave resta solo su questo dispositivo: non viene mai copiata su Drive. Costo indicativo con ' + MODELLI[0][1].split(' · ')[0] + ': una spiegazione circa 2 centesimi, 10 domande di quiz circa 15-20 centesimi.'), riga('Chiave Claude', inp), riga('Modello', sel), riga('Tetto di spesa al giorno ($)', lim), spesa, riga('Mascotte assistente', mascotte()), h('div.bottoni', null, h('button.btn', { onclick: incolla, 'aria-label': 'Incolla chiave Claude' }, 'Incolla chiave'), h('button.btn.neutro', { onclick: salva, 'aria-label': 'Salva chiave Claude' }, 'Salva'), h('button.btn.neutro', { onclick: prova, 'aria-label': 'Prova chiave Claude' }, 'Prova'), h('button.btn.neutro.pericolo', { onclick: elimina, 'aria-label': 'Elimina chiave Claude' }, 'Elimina')), esito);
     }
     return { invia, campo, uso, get attiva() { return !!chiave(); } };
 })();
