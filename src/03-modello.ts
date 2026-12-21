@@ -355,7 +355,7 @@ const Stato = (() => {
         if (rec.get(r.id) !== r || !r.deleted) continue;   // cambiato mentre si scriveva la copia (unito, ripristinato anche sul posto): resta com'è
         const m: Rec = { id: r.id, type: r.type, updatedAt: (r.updatedAt || 0) + 1, deleted: true };
         if (r.acc) m.acc = r.acc;
-        if ((r as any).tolto) (m as any).tolto = (r as any).tolto;   // «account»: il programma del sito può tornare (Studio.importa)
+        if ((r as RecAcc).tolto) (m as RecAcc).tolto = (r as RecAcc).tolto;   // «account»: il programma del sito può tornare (Studio.importa)
         rec.set(r.id, m); nuovi.push(m);
       }
       if (nuovi.length) { ver++; traccia(scrivi(nuovi), nuovi); notifica(); if (typeof Drive !== 'undefined') Drive.programma(); }

@@ -9,6 +9,8 @@
 // Il ripristino passa da Altro › I miei dati › «Copie automatiche» (chunk backup.js), con la stessa scelta del backup.
 // =====================================================================
 interface CopiaLocale { k: string; quando: number; tipo: 'giorno' | 'unione' | 'cestino'; n: number; gz: boolean; dati?: ArrayBuffer; nota?: string }
+/** Record con il proprietario (Privacy) e il motivo di una lapide (Studio.togliSito). */
+type RecAcc = Rec & { acc?: string; tolto?: string };
 const CopieLocali = (() => {
   const NOME = 'imc-copie', ST = 'copie', TETTO = { giorno: 7, unione: 3, cestino: 1 }, CESTINO = 4e6,
     NOTA = { giorno: '', unione: ', prima di un’unione', cestino: ' eliminati da oltre 30 giorni' };   // dopo «N elementi» nell'elenco (backup.js)
@@ -73,7 +75,7 @@ const CopieLocali = (() => {
   async function adotta(): Promise<void> {
     const c = await richiesta<CopiaLocale | undefined>('readonly', s => s.get('cestino'), undefined);
     try {
-      const a = Privacy.accLocale(), l = c && a ? await contenuto(c) : [], miei = l.filter(r => !(r as any).acc || (r as any).acc === a);   // i record di un altro account non passano
+      const a = Privacy.accLocale(), l: RecAcc[] = c && a ? await contenuto(c) : [], miei = l.filter(r => !r.acc || r.acc === a);   // i record di un altro account non passano
       if (miei.length && await cestino(miei) && miei.length === l.length) await richiesta('readwrite', s => s.delete('cestino'), null);
     } catch (_) { /* resta dov'è */ }
   }
@@ -91,7 +93,7 @@ const CopieLocali = (() => {
    *  Scout D (21/12): i record di un altro account non si ripristinano mai qui (prima entravano nei dati e su Drive di chi ripristina);
    *  vale per cestino, copie del giorno e copie già scritte. La copia non si tocca: l'altro account la ritrova intera. */
   async function daRipristinare(c: CopiaLocale): Promise<[Rec[], string]> {
-    const io = Privacy.accLocale(), l = await leggi(c.k), miei = l.filter(r => !(r as any).acc || (r as any).acc === io), n = l.length - miei.length;
+    const io = Privacy.accLocale(), l: RecAcc[] = await leggi(c.k), miei = l.filter(r => !r.acc || r.acc === io), n = l.length - miei.length;
     return [c.tipo === 'cestino' ? miei.map(r => ({ ...r, deleted: false })) : miei, n ? ' (' + n + ' di un altro account, non ripristinati)' : ''];
   }
   async function contenuto(c: CopiaLocale): Promise<Rec[]> {
