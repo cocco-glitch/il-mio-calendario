@@ -2,9 +2,10 @@
 const Riepilogo = (() => {
     const senzaData = (r) => JSON.stringify({ ...r, updatedAt: 0, acc: 0 });
     function conta(recs, modo = 'unisci') {
-        const c = { nuovi: 0, aggiornati: 0, presenti: 0, saltati: 0 }, visti = new Set();
-        for (const e of recs) {
-            if (!e || typeof e.id !== 'string' || typeof e.type !== 'string' || visti.has(e.id))
+        const c = { nuovi: 0, aggiornati: 0, presenti: 0, saltati: 0 }, visti = new Set(), limite = Date.now() + 86400000;
+        for (const x of recs) {
+            const e = x && typeof x === 'object' ? riparaRec({ ...x }, limite) : null;
+            if (!e || visti.has(e.id))
                 continue;
             visti.add(e.id);
             const m = Stato.rec.get(e.id);

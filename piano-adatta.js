@@ -225,11 +225,6 @@ const AdattaPiano = (() => {
         const sh = foglio({ titolo: 'Fine sessione', corpo: h('div.modulo', null, h('p', null, v.t), h('div.tenue.piccolo', null, 'Previsti ' + v.min + ' min. ' + (lez ? 'Minuti attivi di oggi nella lezione: correggili se non tornano.' : 'Correggi i minuti se il timer non torna.')), riga('Minuti studiati', campo), h('div.bottoni', null, h('button.btn', { onclick: () => chiudiCon(true) }, '✓ Finita'), h('button.btn.neutro', { onclick: () => chiudiCon(false) }, 'Non ancora'))) });
     }
     const copertura = (p) => { void chiedi('Copertura del piano', [{ testo: 'Ho capito', valore: 'ok' }], (p.avvisiCopertura || []).join('\n')); };
-    async function elimina(p) {
-        if (await chiedi('Eliminare «' + p.titolo + '»?', [{ testo: 'Elimina il piano', valore: 'si', pericolo: true }], 'Le schede fatte e i punteggi restano: sparisce solo questo piano intelligente.') === 'si') {
-            Stato.elimina('pk-' + p.id);
-            disegna();
-        }
-    }
+    const elimina = (p) => MazziPiani.eliminaPiano(p, disegna);
     return { stato, minuti: () => usoPronto().then(minutiPerVoce), ricalcola, modifica, dopoTimer, livelloPerOre, copertura, elimina, configPer, guardia, conAvvisi, PERS_VOCE };
 })();

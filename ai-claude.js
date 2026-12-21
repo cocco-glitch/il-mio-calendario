@@ -19,7 +19,7 @@ const AiClaude = (() => {
     const chiave = () => ls(KC).trim();
     const modello = () => (della(ls(KM)) || MODELLI[0])[0];
     const tetto = () => { const n = parseFloat(ls(KT)); return isFinite(n) && n >= 0 ? n : 2; };
-    const oggiK = () => new Date().toISOString().slice(0, 10);
+    const oggiK = () => ymd(new Date());
     function uso() { try {
         const u = JSON.parse(ls(KU) || '{}');
         if (u.giorno === oggiK())

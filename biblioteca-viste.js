@@ -5,8 +5,10 @@ const BibliotecaViste = (() => {
     const apri = (z, o = {}, rid) => void caricaFontiStudio()
         .then(() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'))
         .then(() => Lezione.apri(z.fileId, z.pagine, { titolo: z.titolo, voce: z.voce, piano: z.piano, alChiudi: rid, ...o }), (e) => avviso(String(e?.message || e)));
+    const norm = (s) => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     function vistaLezioni(c) {
-        const ls = lezioni();
+        const solo = c.st.lez ? Stato.prendi(c.st.lez) : undefined, parole = norm(c.st.cerca).split(/\s+/).filter(Boolean);
+        const ls = lezioni().filter(z => (!c.st.lez || z.fileId === c.st.lez) && (!parole.length || (t => parole.every(w => t.includes(w)))(norm([z.titolo, Stato.prendi(z.fileId)?.nome, ...z.schermate.map(s => s.concetto)].join(' ')))));
         if (typeof MappaPagine === 'undefined' && ls.some(z => Stato.prendi(z.fileId)?.mappa?.tratti.length))
             void caricaFontiStudio().then(c.ridisegna, () => undefined);
         const righe = ls.map(z => {
@@ -17,7 +19,7 @@ const BibliotecaViste = (() => {
             return h('div.bib-riga', null, lungo(h('button.bib-apri', { type: 'button', 'aria-label': 'Riprendi la lezione ' + z.titolo, onclick: () => apri(z, {}, c.ridisegna) }, h('span.bib-testo', null, h('span.bib-tit', null, z.titolo), h('span.bib-sotto', null, z.schermate[i].concetto), h('span.bib-sotto', null, sotto), manca ? h('span.bib-sotto', null, 'Da completare in Claude') : null)), () => [{ t: 'Riprendi', ic: 'documento', f: () => apri(z, {}, c.ridisegna) }, { t: 'Dall\'inizio', ic: 'ripeti', f: () => apri(z, { inizio: true }, c.ridisegna) },
                 { t: 'Ascolta', ic: 'altoparlante', f: () => apri(z, { ascolta: true }, c.ridisegna) }, l && !l.deleted ? { t: 'Apri il libro', ic: 'libri', f: () => c.libro(l) } : null], z.titolo));
         });
-        return h('section.bib-centro', { 'aria-label': 'Lezioni' }, h('div.bib-intesta', null, h('h2', null, c.menu()), h('span.tenue.piccolo', null, ls.length + (ls.length === 1 ? ' lezione' : ' lezioni'))), ls.length ? h('div.bib-lista', null, righe) : h('div.vuoto', null, 'Le lezioni si creano in Claude, dal libro: qui arrivano da sole.'));
+        return h('section.bib-centro', { 'aria-label': 'Lezioni' }, h('div.bib-intesta', null, h('h2', null, c.menu()), h('span.tenue.piccolo', null, ls.length + (ls.length === 1 ? ' lezione' : ' lezioni'))), c.st.lez ? h('p.tenue.piccolo', null, 'Solo «' + (solo?.nome || 'libro') + '» · ', h('button.btn-testo', { type: 'button', onclick: () => { c.st.lez = ''; c.ridisegna(); } }, 'Tutte le lezioni')) : null, ls.length ? h('div.bib-lista', null, righe) : h('div.vuoto', null, c.st.lez || parole.length ? 'Nessuna lezione trovata' + (c.st.lez ? ' in questo libro' : '') + (parole.length ? ' per «' + c.st.cerca + '»' : '') + '.' : 'Le lezioni si creano in Claude, dal libro: qui arrivano da sole.'));
     }
     function cestino(c) {
         const v = c.vecchi(), cl = c.conCestino(), btn = c.btn, locale = c.locale;

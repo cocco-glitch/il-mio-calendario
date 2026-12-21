@@ -132,7 +132,7 @@ const QuizFoto = (() => {
     }
     const fatte = new Map();
     function metti(app, d) {
-        const nav = app.querySelector('.qz-nav');
+        const cor = app.querySelector('.qz-cor');
         let p = fatte.get(d.id);
         if (!p) {
             fatte.set(d.id, p = foto(d).catch(e => { console.warn('[quiz-foto]', e); return null; }));
@@ -140,9 +140,9 @@ const QuizFoto = (() => {
                 uso('foto', d.id); });
         }
         void p.then(el => {
-            if (!el || !nav || !app.contains(nav) || app.querySelector('.qz-pag'))
+            if (!el || !cor || !app.contains(cor) || app.querySelector('.qz-pag'))
                 return;
-            nav.before(el);
+            cor.append(el);
             if (typeof Aiuti !== 'undefined')
                 Aiuti.uno('quizfoto');
         });

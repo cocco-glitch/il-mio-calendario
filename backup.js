@@ -20,11 +20,12 @@ const Backup = (() => {
         return parti.join(', ').replace(/, ([^,]*)$/, ' e $1') || 'nessun elemento';
     }
     const immagini = (n) => n + (n === 1 ? ' immagine' : ' immagini');
+    const quando = (data) => data ? 'del ' + new Date(data).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : 'senza data';
     async function esporta() {
         const { recs, allegati, mancanti } = await scaricaDati('backup'), nImg = Object.keys(allegati).length;
         avviso('Backup: ' + riepilogo(recs) + (nImg || mancanti ? ' · ' + immagini(nImg) : '') + (mancanti ? ' (' + mancanti + ' non trovate su questo dispositivo)' : '') + '.', 7000);
     }
-    async function importa(files) {
+    async function leggiFile(files) {
         const recs = [], allegati = {};
         let rotti = 0, data = '';
         for (const f of files) {
@@ -47,30 +48,56 @@ const Backup = (() => {
         }
         if (!recs.length) {
             avviso(rotti ? 'File non valido: non è un backup di Il mio calendario.' : 'Il backup è vuoto.');
-            return;
+            return null;
         }
-        await scegli(recs, allegati, data, rotti);
+        return { recs, allegati, data, rotti };
     }
-    async function scegli(recs, allegati, data, rotti) {
-        const qui = Stato.esporta().filter(r => !r.deleted).length, nImg = Object.keys(allegati).length;
-        const quando = data ? 'del ' + new Date(data).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : 'senza data';
-        const scelta = await chiedi('Importare il backup?', [
-            { testo: 'Unisci', valore: 'unisci' },
-            { testo: 'Solo mancanti o eliminati', valore: 'mancanti' },
-            { testo: 'Ripristina tutto', valore: 'ripristina', pericolo: true }
-        ], 'Backup ' + quando + ': ' + riepilogo(recs) + (nImg ? ', ' + immagini(nImg) : '') + (rotti ? ' (' + rotti + ' file non leggibili)' : '') + '. Qui ora: ' + qui + ' elementi.\n\n' +
-            '«Unisci»: per ogni elemento vince la versione più recente.\n«Solo mancanti o eliminati»: rimette ciò che qui non c’è più, il resto non cambia.\n' +
-            '«Ripristina tutto»: riporta ogni elemento com’era nel backup, anche sopra modifiche più recenti fatte qui o su altri dispositivi. Ciò che hai creato dopo il backup resta.');
-        if (scelta !== 'unisci' && scelta !== 'mancanti' && scelta !== 'ripristina')
-            return;
+    async function importa(files) {
+        const x = await leggiFile(files);
+        if (x)
+            await scegli(x.recs, x.allegati, x.data, x.rotti ? ' (' + x.rotti + ' file non leggibili)' : '');
+    }
+    async function metti(allegati) {
         let img = 0;
         for (const [rif, d] of Object.entries(allegati))
             if (d.startsWith('data:') && Allegati.rifDi(d) === rif && await Allegati.metti(d))
                 img++;
+        return img;
+    }
+    async function porta() {
+        const { recs } = await scaricaDati('per-la-PWA');
+        Scambio.segna('m', recs.length);
+        avviso('Salvato «calendario-per-la-PWA». Nell’app installata: Altro › Dati e backup › I miei dati, «Prendi da Claude», e scegli questo file.', 9000);
+    }
+    async function prendi(files) {
+        const x = await leggiFile(files);
+        if (!x)
+            return;
+        const c = Riepilogo.conta(x.recs, 'unisci');
+        if (await chiedi('Prendere i dati da Claude?', [{ testo: 'Unisci', valore: 'unisci' }], 'File ' + quando(x.data) + ': ' + Riepilogo.frase(c) + '.\n\nPer ogni elemento resta la versione più recente: ciò che hai fatto qui dopo non si perde.') !== 'unisci')
+            return;
+        const img = await metti(x.allegati);
+        Stato.unisci(x.recs, 'unisci');
+        applicaTema();
+        Scambio.segna('r', x.recs.length);
+        avviso('Da Claude: ' + Riepilogo.frase(c) + (img ? ', ' + immagini(img) : '') + '.', 8000);
+    }
+    async function scegli(recs, allegati, data, nota, cestino = false) {
+        const qui = Stato.esporta().filter(r => !r.deleted).length, nImg = Object.keys(allegati).length;
+        const scelta = await chiedi('Importare il backup?', [
+            ...(cestino ? [] : [{ testo: 'Unisci', valore: 'unisci' }]),
+            { testo: 'Solo mancanti o eliminati', valore: 'mancanti' },
+            { testo: 'Ripristina tutto', valore: 'ripristina', pericolo: true }
+        ], 'Backup ' + quando(data) + ': ' + riepilogo(recs) + (nImg ? ', ' + immagini(nImg) : '') + nota + '. Qui ora: ' + qui + ' elementi.\n\n' +
+            (cestino ? '' : '«Unisci»: per ogni elemento vince la versione più recente.\n') + '«Solo mancanti o eliminati»: rimette ciò che qui non c’è più, il resto non cambia.\n' +
+            '«Ripristina tutto»: riporta ogni elemento com’era nel backup, anche sopra modifiche più recenti, qui o su altri dispositivi. Ciò che hai creato dopo resta.');
+        if (scelta !== 'unisci' && scelta !== 'mancanti' && scelta !== 'ripristina')
+            return;
+        const img = await metti(allegati);
         const c = Riepilogo.conta(recs, scelta);
         Stato.unisci(recs, scelta);
         applicaTema();
-        avviso((scelta === 'ripristina' ? 'Ripristinato: ' : 'Importato: ') + Riepilogo.frase(c) + (nImg ? ', ' + immagini(img) + ' su ' + nImg : '') + '.', 8000);
+        avviso((scelta === 'ripristina' ? 'Ripristinato: ' : 'Importato: ') + Riepilogo.frase(c) + (nImg ? ', ' + immagini(img) + ' su ' + nImg : '') + nota + '.', 8000);
     }
     function esportaMazzo(m) {
         const riga = (a) => a.map(x => (x || '').replace(/[\t\r\n]+/g, ' ')).join('\t'), carte = Carte.carteDi(m.id);
@@ -89,8 +116,8 @@ const Backup = (() => {
     }
     async function copie() {
         const l = await CopieLocali.elenco();
-        const { chiudi } = foglio({ titolo: 'Copie automatiche', senzaBozza: true, etichettaSalva: 'Chiudi', corpo: h('div', null, h('p.tenue.piccolo', null, 'Una al giorno (le ultime 7) e una prima di ogni grande unione (le ultime 3), solo su questo dispositivo, senza le immagini dei fogli.'), l.length ? l.map(c => h('div.riga-copia', null, h('span', null, new Date(c.quando).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + c.n + ' elementi' + (c.tipo === 'unione' ? ', prima di un’unione' : '')), h('button.btn.neutro', { type: 'button', onclick: async () => { const r = await CopieLocali.leggi(c.k); chiudi(); await scegli(r, {}, new Date(c.quando).toISOString(), 0); } }, 'Ripristina…')))
-                : vuoto('Ancora nessuna copia: la prima arriva poco dopo l’apertura.')) });
+        const { chiudi } = foglio({ titolo: 'Copie automatiche', senzaBozza: true, etichettaSalva: 'Chiudi', corpo: h('div', null, h('p.tenue.piccolo', null, 'Una al giorno (ultime 7), una prima di ogni grande unione (ultime 3) e il cestino: solo su questo dispositivo, senza immagini.'), l.length ? l.map(c => h('div.riga-copia', null, h('span', null, new Date(c.quando).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + c.n + ' elementi' + c.nota), h('button.btn.neutro', { type: 'button', onclick: async () => { const [r, nota] = await CopieLocali.daRipristinare(c); chiudi(); await scegli(r, {}, new Date(c.quando).toISOString(), nota, c.tipo === 'cestino'); } }, 'Ripristina…')))
+                : vuoto('Nessuna copia: arriva poco dopo l’apertura.')) });
     }
     async function cancellaQui() {
         const s = await chiedi('Cancellare i dati da questo dispositivo?', [{ testo: 'Esporta prima il backup', valore: 'bk' }, { testo: 'Cancella i dati', valore: 'via', pericolo: true }], 'Senza Google Drive eventi, appunti, flashcard, quiz e piani sono solo qui: si perdono. Esporta prima il backup per tenerli.');
@@ -101,5 +128,5 @@ const Backup = (() => {
             location.reload();
         }
     }
-    return { esporta, importa, copie, riepilogo, esportaMazzo, cancellaQui };
+    return { esporta, importa, porta, prendi, copie, riepilogo, esportaMazzo, cancellaQui };
 })();

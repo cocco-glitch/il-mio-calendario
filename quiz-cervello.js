@@ -896,7 +896,7 @@ const CervelloQuiz = (() => {
                 await caricaChunk('quiz-fatti.js', () => typeof FattiQuiz !== 'undefined');
                 fq = await FattiQuiz.prepara((m, op) => chiediMisurato(c.misure, m, 'genera', op), oo, numera(c.fonti), multiple, gia, x => c.modelli.add(x));
             }
-            const r = await chiediMisurato(c.misure, msgGenera(oo, c.fonti, fq ? fq.fatti.length : multiple, fq ? 0 : completamenti, gia, applicazioni, feedback, fq?.testo), 'genera', { temp: .5, schema: fq ? FattiQuiz.schema(schema(true)) : schema(!!multiple) });
+            const r = await chiediMisurato(c.misure, msgGenera(oo, c.fonti, fq ? fq.fatti.length : multiple, fq ? 0 : completamenti, gia, applicazioni, feedback, fq?.testo), 'genera', { temp: .5, attese: (multiple + completamenti) * IA.TOK_DOMANDA, schema: fq ? FattiQuiz.schema(schema(true)) : schema(!!multiple) });
             c.modelli.add(r.modello);
             if (c.imparaApplicazioni && !applicazioni.length && Array.isArray(r.j?.applicazioni)) {
                 for (const nome of r.j.applicazioni) {

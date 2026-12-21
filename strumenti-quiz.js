@@ -2098,7 +2098,7 @@ const CodaQuizQualita = (() => {
     const mazzoUnita = (pianoId, uid) => mazzoPiano(pianoId, uid);
     function carteUnita(pianoId, uid, titolo, domande) {
         const c = FineQuiz.daPronte(domande), pa = mazzoUnita(pianoId), id = mazzoUnita(pianoId, uid), vivo = (k) => !!Stato.prendi(k) && !Stato.prendi(k).deleted;
-        if (!c.length)
+        if (!c.length || Stato.rec.get('pk-' + pianoId)?.deleted)
             return;
         if (!vivo(pa))
             Carte.nuovoMazzo(Studio.pkPiani().find(x => x.id === pianoId)?.titolo || 'Piano', undefined, { id: pa });
@@ -2106,7 +2106,17 @@ const CodaQuizQualita = (() => {
             Carte.nuovoMazzo(titolo, pa, { id });
         Carte.riempi(id, c.map(x => ({ f: x.f, r: x.r, tag: 'quiz' })));
     }
-    return { firma, gemella, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita, mazzoUnita };
+    function carteMancanti(L) {
+        for (const l of L) {
+            const pid = testo(l.specifica.pianoId), uid = testo(l.specifica.microstep), pk = Stato.rec.get('pk-' + pid);
+            if (!l.specifica.carte || !l.innestoId || !uid || !pk || pk.deleted || Stato.rec.get(mazzoUnita(pid, uid)) || typeof FineQuiz === 'undefined')
+                continue;
+            const q = ArchivioQuiz.quiz(l.innestoId);
+            if (q && !q.deleted)
+                carteUnita(pid, uid, testo(l.specifica.argomento).split(' · ')[0] || uid, q.domande);
+        }
+    }
+    return { firma, gemella, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita, carteMancanti, mazzoUnita };
 })();
 
 const CodaQuizRunner = (() => {
@@ -2250,7 +2260,7 @@ const CodaQuizRunner = (() => {
     }
     const REGOLE_CERVELLO = 3000;
     const NUMERI_FRASI = 1.08;
-    const maxOutPer = (n) => Math.min(4096, Math.max(900, n * 650));
+    const maxOutPer = (n) => Math.min(4096, Math.max(900, n * IA.TOK_DOMANDA));
     function limiteDaMessaggi(l, messaggi, budgetCaratteri) {
         const configurato = intero(l.specifica.maxCaratteriFonte, 2000, 24000, FONTE_LOTTO);
         const istruzioni = messaggi.reduce((tot, m) => tot + m.content.length, 0) + 80;
@@ -2682,6 +2692,8 @@ const CodaQuizRunner = (() => {
 const CodaQuizUI = (() => {
     const etichettaStato = { in_coda: 'In coda', in_esecuzione: 'In esecuzione', in_pausa: 'In pausa', completato: 'Completato', annullato: 'Annullato' };
     const diCoda = (l) => l.sorgente.tipo !== 'qcreato' && !l.specifica.studioVerifica;
+    const pianoVia = (id) => !!id && !!Stato.rec.get('pk-' + id)?.deleted;
+    const daFare = (l) => diCoda(l) && !pianoVia(l.specifica.pianoId);
     const dataOra = (n) => n ? new Date(n).toLocaleString('it-IT', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
     function scarica(l) {
         let j;
@@ -2698,7 +2710,11 @@ const CodaQuizUI = (() => {
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
+    let ultima = {};
     function apri(o = {}) {
+        if (pianoVia(o.pianoId))
+            o = {};
+        ultima = o;
         const account = CodaQuiz.accountAttuale(), materia = campoMateria(materieScelta().map(([, n]) => [n, n]), '', n => { materiaPerNome(n); return n.trim(); }, true);
         const argomento = h('input', { type: 'text', placeholder: 'Argomento', 'aria-label': 'Argomento del quiz' });
         const step = h('input', { type: 'text', placeholder: 'Step (es. 3.3)', 'aria-label': 'Step di destinazione del quiz' });
@@ -2921,7 +2937,7 @@ const CodaQuizUI = (() => {
         async function pianifica() {
             if (occupato || !guida || !elenco.isConnected)
                 return;
-            const L = (await CodaQuiz.lista(account)).filter(x => diCoda(x) && x.stato === 'in_coda');
+            const L = (await CodaQuiz.lista(account)).filter(x => daFare(x) && x.stato === 'in_coda');
             clearTimeout(ripresa);
             CodaQuiz.sveglia('foglio', L.length > 0);
             if (!L.length)
@@ -2941,7 +2957,7 @@ const CodaQuizUI = (() => {
             let altrove = false;
             try {
                 QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]'));
-                if (l.stato === 'completato' && !(await CodaQuiz.lista(account)).some(x => diCoda(x) && x.stato === 'in_coda')) {
+                if (l.stato === 'completato' && !(await CodaQuiz.lista(account)).some(x => daFare(x) && x.stato === 'in_coda')) {
                     stato.textContent = 'Questo lavoro è già completo: puoi scaricare il JSON dalla coda.';
                     return;
                 }
@@ -2959,7 +2975,7 @@ const CodaQuizUI = (() => {
                     fase = 0;
                     faseUnita = '';
                     attesaFino = 0;
-                    const soloLavori = (await CodaQuiz.lista(account)).filter(diCoda).map(x => x.id);
+                    const soloLavori = (await CodaQuiz.lista(account)).filter(x => daFare(x) || x.id === l.id).map(x => x.id);
                     const r = await CodaQuizRunner.avanzaN(account, undefined, { soloLavori, ...(esame ? { passo: (x) => { segnaFase(x); void CodaQuiz.lista(account).then(disegnaHud); } } : {}) });
                     await disegna();
                     if (r.esito === 'checkpoint') {
@@ -2971,11 +2987,11 @@ const CodaQuizUI = (() => {
                         const q = r.lavoro?.rapportoQualita, n = (r.lavoro?.risultati || []).length;
                         stato.textContent = n ? 'Completato: ' + n + ' pronte' + (q && q.daRivedere ? ' · ' + q.daRivedere + ' da rivedere' : '') + '. Solo le pronte contano nella copertura.'
                             : 'Nessuna domanda pronta da quest’unità' + (q && q.daRivedere ? ': ' + q.daRivedere + ' da rivedere in «Dettagli qualità» qui sotto.' : ': prova con più pagine o un’altra unità.');
-                        if (r.lavoro?.stato === 'completato' && !finiti.has(r.lavoro.id) && finiti.add(r.lavoro.id) && (await CodaQuiz.lista(account)).some(x => diCoda(x) && x.id !== r.lavoro?.id && x.stato === 'in_coda'))
+                        if (r.lavoro?.stato === 'completato' && !finiti.has(r.lavoro.id) && finiti.add(r.lavoro.id) && (await CodaQuiz.lista(account)).some(x => daFare(x) && x.id !== r.lavoro?.id && x.stato === 'in_coda'))
                             continue;
                     }
                     else if (r.esito === 'vuoto' && r.lavoro && (r.lavoro.stato === 'in_pausa' || r.lavoro.stato === 'annullato')) {
-                        const resta = (await CodaQuiz.lista(account)).filter(x => diCoda(x) && x.id !== r.lavoro.id && x.stato === 'in_coda').length;
+                        const resta = (await CodaQuiz.lista(account)).filter(x => daFare(x) && x.id !== r.lavoro.id && x.stato === 'in_coda').length;
                         stato.textContent = 'Un’unità è in pausa' + (r.lavoro.ultimoErrore ? ' (' + r.lavoro.ultimoErrore + ')' : '') + (resta ? '. Continuo con le altre ' + resta + '…' : '.');
                         if (resta)
                             continue;
@@ -3175,7 +3191,7 @@ const CodaQuizUI = (() => {
         let tieni = false;
         const acc = CodaQuiz.accountAttuale();
         const aspetta = async (q) => {
-            const quando = q || Math.min(...(await CodaQuiz.lista(acc)).filter(l => diCoda(l) && l.stato === 'in_coda').map(l => l.prossimoTentativoIl || 0));
+            const quando = q || Math.min(...(await CodaQuiz.lista(acc)).filter(l => daFare(l) && l.stato === 'in_coda').map(l => l.prossimoTentativoIl || 0));
             if (!isFinite(quando))
                 return;
             tieni = true;
@@ -3185,11 +3201,12 @@ const CodaQuizUI = (() => {
         };
         try {
             await CodaQuiz.recuperaInterrotti(acc);
+            CodaQuizQualita.carteMancanti(await CodaQuiz.lista(acc));
             const fatti = new Set();
             for (let giri = 0; giri < 500; giri++) {
                 if (document.querySelector('[data-coda-aperta]'))
                     return;
-                const L = (await CodaQuiz.lista(acc)).filter(diCoda), ids = L.filter(l => l.stato === 'in_coda').map(l => l.id);
+                const L = (await CodaQuiz.lista(acc)).filter(daFare), ids = L.filter(l => l.stato === 'in_coda').map(l => l.id);
                 if (!ids.length) {
                     if (fatti.size)
                         avviso('Coda dei piani completata: ' + fatti.size + (fatti.size === 1 ? ' unità pronta.' : ' unità pronte.'));
@@ -3241,7 +3258,7 @@ const CodaQuizUI = (() => {
         }
         if (!p) {
             p = h('button.audio-pillola.coda-sottofondo', { type: 'button', 'data-coda-sottofondo': '', 'aria-live': 'polite',
-                onclick: () => { pillolaCoda(null); apri(); } }, h('span.audio-giro'), h('span.audio-stato'));
+                onclick: () => { pillolaCoda(null); apri(ultima); } }, h('span.audio-giro'), h('span.audio-stato'));
             radice().appendChild(p);
         }
         p.classList.toggle('lavora', lavora);
@@ -3781,7 +3798,7 @@ const DiagnosiQuiz = (() => {
         [/^chiave mancante: (.+)/, m => ['Aggiungi la chiave «' + m[1] + '» con un valore del tipo corretto.', 'L\'import scarta gli oggetti incompleti.']],
         [/^chiave in più: (.+)/, m => ['Rimuovi la chiave «' + m[1] + '»: non fa parte del formato.', 'Il formato è fisso; chiavi estranee confondono l\'import.']],
         [/ID duplicato/, () => ['Assegna un ID univoco materia-x.y-NNN senza riusare numeri già presenti.', 'Con un ID duplicato una domanda sovrascrive l\'altra.']],
-        [/livelloCognitivo deve essere/, () => ['Scrivi livelloCognitivo come numero da 1 a 4, senza virgolette.', 'Serve all\'interleaving per livello di Bloom.']],
+        [/livelloCognitivo deve essere/, () => ['Scrivi livelloCognitivo come numero da 1 a 4, senza virgolette.', 'Serve alla progressione di difficoltà (L1 → L4).']],
         [/non coincide con livelloCognitivo/, () => ['Allinea «livello» a «livelloCognitivo» (3 → "L3").', 'Altrimenti i conteggi per livello sono sbagliati.']],
         [/domanda mancante/, () => ['Scrivi un testo di domanda completo.', 'Senza testo la domanda non è utilizzabile.']],
         [/tutte\/nessuna delle precedenti/, () => ['Elimina «tutte/nessuna delle precedenti» da domanda e opzioni.', 'Si risponde per esclusione senza conoscere il contenuto.']],

@@ -1,6 +1,6 @@
 "use strict";
 const BibliotecaPagina = (() => {
-    const S = { vista: 'tutti', cerca: '', libro: '', tab: 'panoramica', scelti: new Set(), file: new Set(), seleziona: false, subito: '',
+    const S = { vista: 'tutti', lez: '', cerca: '', libro: '', tab: 'panoramica', scelti: new Set(), file: new Set(), seleziona: false, subito: '',
         msg: null };
     let radice = null;
     const norm = (s) => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -111,10 +111,10 @@ const BibliotecaPagina = (() => {
             { t: 'Nel cestino…', ic: 'cestino', pericolo: true, f: () => void chiedi('Spostare nel cestino?', [{ testo: 'Nel cestino', valore: '1', pericolo: true }], l.nome).then(s => { if (s)
                     void cestinaLibri([l.id]); }) }], l.nome));
     }
-    const C = { btn: (t, f, e) => btn(t, f, e), locale, ridisegna: () => ridisegna(), vecchi, conCestino, msg: t => { S.msg = { t }; }, libro: l => apri(l, 'panoramica'), menu: () => menuViste() };
+    const C = { btn: (t, f, e) => btn(t, f, e), locale, ridisegna: () => ridisegna(), vecchi, conCestino, msg: t => { S.msg = { t }; }, libro: l => apri(l, 'panoramica'), menu: () => menuViste(), st: S };
     const selezione = () => S.seleziona || S.scelti.size > 0, fine = () => { S.scelti.clear(); S.seleziona = false; };
     function apri(l, tab) { S.libro = l.id; S.tab = tab; S.file.clear(); S.msg = null; ridisegna(); }
-    const scegli = (k) => { S.vista = k; S.libro = ''; fine(); S.msg = null; ridisegna(); };
+    const scegli = (k, lez = '') => { S.vista = k; S.lez = lez; S.libro = ''; fine(); S.msg = null; ridisegna(); };
     function menuViste() {
         const b = tendina(titoloVista() + ' ▾', () => voci().filter(v => typeof v !== 'string').map(v => {
             const [k, t, n] = v;
@@ -200,7 +200,7 @@ const BibliotecaPagina = (() => {
     }
     function panoramica(l) {
         const u = BibliotecaUI.usiLibro(l), prec = l.pdf.reduce((s, p) => s + (p.precedenti || []).length, 0);
-        return h('div.bib-schede', null, indiceVecchio(l) ? scheda('Da ricontrollare', h('span', null, AVVISO_VERSIONE), h('button.btn-testo', { type: 'button', onclick: () => { S.tab = 'indice'; ridisegna(); } }, 'Vai all’indice')) : null, sospese(l), claude(l), studioDelLibro(l, u.piani), scheda('Cartella', h('span', null, cartellaDi(l))), scheda('Disponibilità', h('span', null, dove(l)), h('span.bib-sotto', null, l.pdf.filter(locale).length + ' file sul dispositivo · ' + l.pdf.filter(suDrive).length + ' file su Drive' + (l.pdf.some(p => !p.id) ? ' · ' + plur(l.pdf.filter(p => !p.id).length, 'file non salvato', 'file non salvati') : ''))), scheda('Versione', ...l.pdf.map(p => h('span.bib-sotto', null, p.nome + ' · ' + (locale(p) ? 'copia su questo dispositivo' : altrove(p) ? 'su un altro dispositivo' : p.driveModificato ? 'su Drive dal ' + new Date(p.driveModificato).toLocaleDateString('it') : 'su Drive'))), prec ? h('span.bib-sotto', null, plur(prec, 'versione precedente conservata', 'versioni precedenti conservate')) : null, h('details.bib-sotto', null, h('summary', null, 'Dettagli tecnici'), l.id, ...l.pdf.map(p => p.versione ? ' · ' + p.nome + ' ' + p.versione.slice(0, 8) : ''))), scheda('Usato da', h('span', null, u.passi.length || u.elementi.length ? [u.passi.length ? plur(u.passi.length, 'passo', 'passi') + ' del percorso' : '', u.elementi.length ? plur(u.elementi.length, 'elemento salvato', 'elementi salvati') : ''].filter(Boolean).join(' · ') : 'Ancora nessuno strumento'), u.passi.length || u.elementi.length ? h('button.btn-testo', { type: 'button', onclick: () => { S.tab = 'collegamenti'; ridisegna(); } }, 'Vedi i collegamenti') : null));
+        return h('div.bib-schede', null, indiceVecchio(l) ? scheda('Da ricontrollare', h('span', null, AVVISO_VERSIONE), h('button.btn-testo', { type: 'button', onclick: () => { S.tab = 'indice'; ridisegna(); } }, 'Vai all’indice')) : null, sospese(l), claude(l), studioDelLibro(l, u.piani), BibliotecaUI.lezioniDi(l, () => scegli('lezioni', l.id)), scheda('Cartella', h('span', null, cartellaDi(l))), scheda('Disponibilità', h('span', null, dove(l)), h('span.bib-sotto', null, l.pdf.filter(locale).length + ' file sul dispositivo · ' + l.pdf.filter(suDrive).length + ' file su Drive' + (l.pdf.some(p => !p.id) ? ' · ' + plur(l.pdf.filter(p => !p.id).length, 'file non salvato', 'file non salvati') : ''))), scheda('Versione', ...l.pdf.map(p => h('span.bib-sotto', null, p.nome + ' · ' + (locale(p) ? 'copia su questo dispositivo' : altrove(p) ? 'su un altro dispositivo' : p.driveModificato ? 'su Drive dal ' + new Date(p.driveModificato).toLocaleDateString('it') : 'su Drive'))), prec ? h('span.bib-sotto', null, plur(prec, 'versione precedente conservata', 'versioni precedenti conservate')) : null, h('details.bib-sotto', null, h('summary', null, 'Dettagli tecnici'), l.id, ...l.pdf.map(p => p.versione ? ' · ' + p.nome + ' ' + p.versione.slice(0, 8) : ''))), scheda('Usato da', h('span', null, u.passi.length || u.elementi.length ? [u.passi.length ? plur(u.passi.length, 'passo', 'passi') + ' del percorso' : '', u.elementi.length ? plur(u.elementi.length, 'elemento salvato', 'elementi salvati') : ''].filter(Boolean).join(' · ') : 'Ancora nessuno strumento'), u.passi.length || u.elementi.length ? h('button.btn-testo', { type: 'button', onclick: () => { S.tab = 'collegamenti'; ridisegna(); } }, 'Vedi i collegamenti') : null));
     }
     const leggi = (l, p, n) => void caricaFontiStudio().then(() => caricaChunk('lettore.js', () => typeof Lettore !== 'undefined')).then(() => Lettore.apri(l, p, n), () => avviso('Lettore non disponibile: controlla la connessione.'));
     const apriA = (l, pag) => apriLibroA(l, pag);

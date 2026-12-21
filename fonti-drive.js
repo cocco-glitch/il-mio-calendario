@@ -270,6 +270,8 @@ const Ponte = (() => {
         try {
             const records = Stato.esporta(), uniti = (leggi(KC).s || []), firma = await impronta(JSON.stringify(records) + '|' + uniti.join(','));
             if (firma === s.firma) {
+                if (!Scambio.quando('m'))
+                    Scambio.segna('m', records.length, Number(s.t) || ora);
                 ricorda(KS, { ...s, t: ora });
                 riga();
                 return 'uguale';
@@ -294,6 +296,7 @@ const Ponte = (() => {
             }
             await Drive.carica(nome(0), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, pos, salvatoIl: quando, parte: -1, parti: parti.length, da: 0, records: [], uniti }), 'application/json', id(nome(0)));
             ricorda(KS, { t: ora, firma, parti: parti.length });
+            Scambio.segna('m', records.length, ora);
             riga();
             return 'scritto';
         }
@@ -364,6 +367,7 @@ const Ponte = (() => {
             ricorda(KV, vers);
             if (cambiati)
                 Drive.programma();
+            Scambio.segna('r', x.records.length);
             return { stato: 'letto', cambiati, totale: x.records.length, salvatoIl: x.prima.salvatoIl, conto };
         }
     }
@@ -406,6 +410,7 @@ const Ponte = (() => {
         ricorda(KB, { b: lim });
         ricorda(KU, { t: ora });
         ricorda(KM, m);
+        Scambio.segna('m', recs.length, ora);
         return recs.length;
     }
     let unendo = null;
@@ -444,6 +449,7 @@ const Ponte = (() => {
         if (nuove.length) {
             const { c, n: m } = await unisci([...tutti.values()]);
             n = m;
+            Scambio.segna('r', tutti.size);
             const quando = nuove.length < 2 ? data(da) : ' (' + nuove.length + ' invii' + (giorno(da) && giorno(a) ? ', dal ' + giorno(da) + ' al ' + giorno(a) : '') + ')';
             if (c.nuovi + c.aggiornati + c.saltati)
                 avviso('Da Claude' + quando + ': ' + Riepilogo.frase(c) + '.', 8000);
@@ -521,7 +527,7 @@ const Ponte = (() => {
     }
     const KR = 'imc-ponte-r', esito = () => {
         const e = leggi(KE), t = Number(leggi(KU).t) || 0, r = String(leggi(KR).m || '');
-        return (r ? 'Dati dalla PWA non letti: ' + r + ' ' : '') + (Number(e.t) > t ? 'Ultimo invio alla PWA non riuscito: ' + e.m : t ? 'Ultimo invio alla PWA: ' + new Date(t).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) + '.' : 'Ancora niente mandato alla PWA.');
+        return (r ? 'Dati dalla PWA non letti: ' + r + ' ' : '') + (Number(e.t) > t ? 'Ultimo invio alla PWA non riuscito: ' + e.m : Scambio.riga());
     };
     const mostra = () => document.querySelectorAll('.ponte-esito').forEach(x => { x.textContent = esito(); });
     let ogni = 0, detto = false;

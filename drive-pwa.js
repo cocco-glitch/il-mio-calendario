@@ -1,11 +1,9 @@
 "use strict";
 const DrivePwa = (() => {
     function rigaPonte() {
-        let t = 0, g = '', m = '';
+        let g = '', m = '';
         try {
-            const s = JSON.parse(localStorage.getItem('imc-ponte') || '{}');
-            t = Number(s.t) || 0;
-            m = String(s.m || '');
+            m = String(JSON.parse(localStorage.getItem('imc-ponte') || '{}').m || '');
             g = String(JSON.parse(localStorage.getItem('imc-ponte-cq') || '{}').m || '');
         }
         catch (_) { }
@@ -13,10 +11,7 @@ const DrivePwa = (() => {
             return 'Dati da Claude non uniti: ' + g.replace(/\.?$/, '.') + ' Riprovo alla prossima sincronizzazione; «Sincronizza ora» riprova subito.';
         if (m)
             return m;
-        if (!t)
-            return 'Dati per Claude: partono con la prossima sincronizzazione.';
-        const d = new Date(t), quando = ymd(d) === ymd(new Date()) ? 'alle ' + hm(d) : 'il ' + d.getDate() + '/' + (d.getMonth() + 1) + ' alle ' + hm(d);
-        return 'Dati per Claude aggiornati ' + quando + '. Partono al massimo ogni 10 minuti; «Sincronizza ora» li manda subito.';
+        return Scambio.riga();
     }
     function scheda(box) {
         box.replaceChildren(h('div.tenue.piccolo', null, 'Account: ' + Drive.stato.email + '. Dati in "Calendario personale/dati", backup giornaliero in "backup" (ultimi 30). L\'app non elimina mai file: al massimo li sposta in "_cestino app".'), h('div.tenue.piccolo', { 'data-ponte': '' }, rigaPonte()), ...(Drive.lettura ? [] : [h('div.bottoni', null, h('button.btn.neutro', { onclick: () => void Drive.ampliaPermessi().then(s => { if (s)
