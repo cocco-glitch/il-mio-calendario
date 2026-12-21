@@ -356,7 +356,7 @@ const Concetti = (() => {
         if (ua < 0.5 || lapsiRecenti >= 2)
             return { ...base, stato: 'da_studiare', motivo: lapsiRecenti >= 2 ? '2 errori nelle ultime 3 verifiche' : 'ultima verifica ' + pct };
         if (giorni < 2 || r < 0.8 || ua < 0.8)
-            return { ...base, stato: 'da_consolidare', motivo: giorni < 2 ? 'verificato in un solo giorno' : r < 0.8 ? 'ricordo stimato ' + Math.round(r * 100) + '%' : 'ultima verifica ' + pct };
+            return { ...base, stato: 'da_consolidare', motivo: giorni < 2 ? 'verificato in un solo giorno' : r < 0.8 ? Fsrs.parola(r) : 'ultima verifica ' + pct };
         const ult2 = v.slice(-2), arco = giorniTra(v[0][0], u[0]);
         const consolidato = giorni >= 3 && arco >= 7 && ult2.every(x => acc(x) >= 0.8) && m.s >= 21 && ult2.every(x => !x[3]) && u[2] >= MIN_AFFIDABILE;
         if (consolidato)
@@ -1575,7 +1575,7 @@ const StudiaOra = (() => {
                     return;
                 }
                 const min = VerificaConcetti.PER * x.etichette.length, sotto = x.etichette.join(' · ');
-                out.push({ id: 'conc:' + x.sk, livello: 6, ind: 1000 - i, metodo: 'quiz', min, motivo: 'settimana finale · ' + Concetti.NOMI[x.peggiore] + ' · ricordo ' + Math.round(x.r * 100) + '%',
+                out.push({ id: 'conc:' + x.sk, livello: 6, ind: 1000 - i, metodo: 'quiz', min, motivo: 'settimana finale · ' + Concetti.NOMI[x.peggiore] + ' · ' + Fsrs.parola(x.r),
                     voce: { tipo: 'concetti', titolo: '🧩 Verifica cumulativa · ' + Studio.etichetta(t.k), sotto, min, k: t.k, id: x.sk, con: x.etichette } });
             });
         const perScheda = new Map();
