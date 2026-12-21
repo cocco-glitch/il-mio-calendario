@@ -83,7 +83,7 @@ with sync_playwright() as p:
     ok('Oggi è ' + OGGI in json.dumps(c, ensure_ascii=False) and 'Europe/Rome' in json.dumps(c, ensure_ascii=False), 'nel prompt la data di oggi e il fuso (il modello copia, non calcola)')
     car = len(json.dumps(c.get('system', ''), ensure_ascii=False)) + len(json.dumps(c['messages'], ensure_ascii=False))
     print('  i   PWA: modello %s, prompt dell\'interprete %d caratteri (~%d token)' % (c['model'], car, car / 3.5))
-    ok(c['model'] == 'claude-haiku-5-5' and pg.evaluate("localStorage.getItem('imc-claude-modello')") in (None, '', 'claude-opus-5-5'),
+    ok(c['model'] == 'claude-haiku-5-5' and pg.evaluate("localStorage.getItem('imc-claude-modello')") in (None, '', 'claude-opus-5-6'),
        '16/12 voce 116: l\'interprete usa Haiku 5.5 anche se il modello scelto è Opus (%s)' % c['model'])
     pg.wait_for_selector('.avviso', timeout=3000)
     ok('Creato:' in pg.locator('.avviso').last.inner_text() and 'senza AI' not in pg.locator('.avviso').last.inner_text(), 'avviso «Creato: …» con Annulla e Modifica come prima')

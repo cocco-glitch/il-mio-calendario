@@ -3,7 +3,8 @@
 // Si carica solo se c'è la chiave (07-ia.ts › invia) o quando si apre Altro › Studio e AI.
 // - Messages API in fetch diretto dal browser (niente SDK: l'app non ha bundler né dipendenze, CONSTRAINTS).
 //   Intestazioni: x-api-key, anthropic-version 2026-10-21 (niente temperature), accesso diretto dal browser.
-// - Modello scelto dall'utente; predefinito Opus 5.5. Il revisore cieco vuole un modello diverso (`evita`): gli si dà l'altro.
+// - Modello scelto dall'utente; predefinito Opus. Il revisore cieco vuole un modello di un'altra famiglia (`evita`): gli si dà l'altro.
+//   ⭐ Regola dei modelli (21/12, AGENTS.md): esce una versione nuova → si cambia solo la riga in MODELLI. Il resto lavora per famiglia.
 // - Sforzo per ruolo (output_config.effort): basso per le risposte veloci, medio per scrivere e rivedere.
 // - JSON: output_config.format json_schema se il chiamante passa lo schema; se il fornitore lo rifiuta (400) si chiede JSON a parole.
 // - Spesa: token veri da `usage`, prezzo del modello, tetto giornaliero in dollari (predefinito 2 $) che ferma le chiamate.
@@ -12,22 +13,26 @@
 
 const AiClaude = (() => {
   const KC = 'imc-claude-chiave', KM = 'imc-claude-modello', KU = 'imc-claude-uso', KT = 'imc-claude-tetto';
-  /** [id, nome, $ per milione in ingresso, $ per milione in uscita] (listino Anthropic, 11/2026). */
+  /** [id, nome, $ per milione in ingresso, $ per milione in uscita] (listino Anthropic, 12/2026). Un id per famiglia, scritto solo qui. */
   const MODELLI: [string, string, number, number][] = [
-    ['claude-opus-5-5', 'Opus 5.5 · il migliore', 4, 20],
-    ['claude-sonnet-5-5', 'Sonnet 5.5 · metà costo', 2, 10],
+    ['claude-opus-5-6', 'Opus 5.6 · il migliore', 4, 20],
+    ['claude-sonnet-5-6', 'Sonnet 5.6 · metà costo', 2, 10],
     ['claude-haiku-5-5', 'Haiku 5.5 · economico', 0.1, 0.5]];
+  /** Famiglia di un id: il nome senza i numeri di versione. scelte salvate, quiz già scritti e ripieghi del server possono nominare una versione vecchia. */
+  const fam = (id: string) => id.replace(/-\d.*$/, '');
+  const della = (id: string) => MODELLI.find(m => fam(m[0]) === fam(id));
+  const OPUS = 'claude-opus', SONNET = 'claude-sonnet', HAIKU = 'claude-haiku';
   const SFORZO: Record<string, string> = { genera: 'medium', revisiona: 'medium', lungo: 'medium', visione: 'medium', veloce: 'low', micro: 'low' };
   const ls = (k: string) => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } };
   const chiave = () => ls(KC).trim();
-  const modello = () => MODELLI.some(m => m[0] === ls(KM)) ? ls(KM) : MODELLI[0][0];
+  const modello = () => (della(ls(KM)) || MODELLI[0])[0];
   const tetto = () => { const n = parseFloat(ls(KT)); return isFinite(n) && n >= 0 ? n : 2; };
   const oggiK = () => new Date().toISOString().slice(0, 10);
   type Uso = { giorno: string; dollari: number; chiamate: number; tin: number; tout: number };
   function uso(): Uso { try { const u = JSON.parse(ls(KU) || '{}'); if (u.giorno === oggiK()) return u; } catch (_) { /* nuovo giorno */ } return { giorno: oggiK(), dollari: 0, chiamate: 0, tin: 0, tout: 0 }; }
   /** `tin` = token d'ingresso pesati come li fattura Anthropic: letti dalla cache ×0,1, scritti in cache ×1,25. */
   function conta(mod: string, tin: number, tout: number): void {
-    const p = MODELLI.find(m => m[0] === mod) || MODELLI[0], u = uso();
+    const p = della(mod) || MODELLI[0], u = uso();
     u.dollari += (tin * p[2] + tout * p[3]) / 1e6; u.chiamate++; u.tin += tin; u.tout += tout;
     try { localStorage.setItem(KU, JSON.stringify(u)); } catch (_) { /* pieno */ }
   }
@@ -76,21 +81,26 @@ const AiClaude = (() => {
   async function invia(url: string, msgs: MsgC[], ruolo: string, o: { evita?: string; schema?: object; economico?: boolean } | undefined, comeJson: boolean, json: (t: string) => unknown): Promise<{ testo: string; prov: 'claude'; modello: string; uso: { in: number; out: number }; j?: unknown }> {
     const k = chiave(); if (!k) throw errore('Manca la chiave Claude: inseriscila in Altro › Studio e AI.');
     const u = uso(); if (u.dollari >= tetto()) throw errore('Tetto di spesa di oggi raggiunto (' + dollari(u.dollari) + ' su ' + dollari(tetto()) + '): riprova domani, o alza il tetto in Altro › Studio e AI › Spiegazioni AI', { riprovaIl: new Date(new Date().setHours(24, 0, 5, 0)).getTime() });
-    // 15/12 (voce 116, utente): l'interprete di promemoria ed eventi chiede `economico`: Haiku 5.5 (≈ 0,00009 $ a frase invece di ≈ 0,0034 $ con Opus)
-    let mod = o && o.economico ? 'claude-haiku-5-5' : modello(); if (o && o.evita && o.evita === mod) mod = mod === 'claude-sonnet-5-5' ? 'claude-opus-5-5' : 'claude-sonnet-5-5';   // revisore cieco: un modello diverso dallo scrittore
+    // 15/12 (voce 116, utente): l'interprete di promemoria ed eventi chiede `economico`: Haiku (≈ 0,00009 $ a frase invece di ≈ 0,0034 $ con Opus)
+    let f = o && o.economico ? HAIKU : fam(modello()); if (o && o.evita && fam(o.evita) === f) f = f === SONNET ? OPUS : SONNET;   // revisore cieco: una famiglia diversa dallo scrittore
+    const mod = della(f)![0];
     const { system, messages } = traduci(msgs);
     const corpo: CorpoC = { model: mod, max_tokens: 16000, messages, output_config: { effort: SFORZO[ruolo] || 'medium' } };
     if (system) corpo.system = system;
     corpo.cache_control = { type: 'ephemeral' };   // notte 13→14/12: cache dei prompt (system e turni già visti uguali → letti a 1/10 del prezzo)
-    if (mod !== 'claude-haiku-5-5') corpo.fallbacks = 'default';   // se un filtro di sicurezza rifiuta, la stessa chiamata passa a un altro modello
+    if (f !== HAIKU) corpo.fallbacks = 'default';   // se un filtro di sicurezza rifiuta, la stessa chiamata passa a un altro modello
     if (comeJson && o && o.schema) corpo.output_config.format = { type: 'json_schema', schema: stretto(o.schema) };
     else if (comeJson) corpo.system = (system ? system + '\n\n' : '') + 'Rispondi solo con un oggetto JSON valido, senza testo prima o dopo.';
     let { res, j } = await manda(url, corpo, k);
+    const aParole = () => { delete corpo.output_config.format; corpo.system = (system ? system + '\n\n' : '') + 'Rispondi solo con un oggetto JSON valido, senza testo prima o dopo.'; };
+    const segnaUso = () => { const us = j.usage || {}; conta(String(j.model || mod), (us.input_tokens || 0) + 0.1 * (us.cache_read_input_tokens || 0) + 1.25 * (us.cache_creation_input_tokens || 0), us.output_tokens || 0); };
     // 400: schema non accettato o ripiego non disponibile → stessa richiesta senza (JSON chiesto a parole)
     if (res.status === 400 && (corpo.output_config.format || corpo.fallbacks)) {
-      if (corpo.output_config.format) { delete corpo.output_config.format; corpo.system = (system ? system + '\n\n' : '') + 'Rispondi solo con un oggetto JSON valido, senza testo prima o dopo.'; }
+      if (corpo.output_config.format) aParole();
       delete corpo.fallbacks; delete corpo.cache_control; ({ res, j } = await manda(url, corpo, k));
     }
+    // Dai modelli 5.6: 200 con il JSON che non rispetta lo schema (può essere tagliato). Si scarta, si conta e si richiede una volta a parole
+    if (res.ok && j.stop_reason === 'schema_enforcement_failed') { segnaUso(); aParole(); ({ res, j } = await manda(url, corpo, k)); }
     if (!res.ok) {
       const s = res.status, msg = String(j && j.error && j.error.message || 'errore ' + s), dopo = (parseFloat(res.headers.get('retry-after') || '') || 30) * 1e3;
       if (s === 401 || s === 403) throw errore('Chiave Claude non valida o senza permessi: controllala in Altro › Studio e AI.', { stato: s });
@@ -99,7 +109,7 @@ const AiClaude = (() => {
       throw errore('Claude: ' + msg.slice(0, 160), { stato: s });
     }
     const us = j.usage || {}, tin = (us.input_tokens || 0) + (us.cache_read_input_tokens || 0) + (us.cache_creation_input_tokens || 0), tout = us.output_tokens || 0;
-    conta(String(j.model || mod), (us.input_tokens || 0) + 0.1 * (us.cache_read_input_tokens || 0) + 1.25 * (us.cache_creation_input_tokens || 0), tout);
+    segnaUso();
     if (j.stop_reason === 'refusal') throw errore('Claude ha rifiutato questa richiesta (filtro di sicurezza).', { stato: 200 });
     const testo = (j.content || []).filter(b => b && b.type === 'text').map(b => b.text || '').join('').trim();
     if (!testo) throw errore('risposta vuota', { transitorio: true, riprovaIl: Date.now() + 5e3 });
@@ -135,7 +145,7 @@ const AiClaude = (() => {
       onchange: (e: Event) => { try { localStorage.setItem(KT, String(Math.max(0, parseFloat((e.target as HTMLInputElement).value) || 0))); } catch (_) { /* pieno */ } segna(); } });
     segna();
     return h('details.chiave-ai.chiave-claude', { open: true }, h('summary', null, 'Claude (Anthropic)', st),
-      h('div.tenue.piccolo', null, 'A pagamento sul tuo account Anthropic: platform.claude.com › API Keys. Con la chiave, spiegazioni, quiz e assistente usano Claude. La chiave resta solo su questo dispositivo: non viene mai copiata su Drive. Costo indicativo con Opus 5.5: una spiegazione circa 2 centesimi, 10 domande di quiz circa 15-20 centesimi.'),
+      h('div.tenue.piccolo', null, 'A pagamento sul tuo account Anthropic: platform.claude.com › API Keys. Con la chiave, spiegazioni, quiz e assistente usano Claude. La chiave resta solo su questo dispositivo: non viene mai copiata su Drive. Costo indicativo con ' + MODELLI[0][1].split(' · ')[0] + ': una spiegazione circa 2 centesimi, 10 domande di quiz circa 15-20 centesimi.'),
       riga('Chiave Claude', inp), riga('Modello', sel), riga('Tetto di spesa al giorno ($)', lim), spesa,
       riga('Mascotte assistente', mascotte()),
       h('div.bottoni', null, h('button.btn', { onclick: incolla, 'aria-label': 'Incolla chiave Claude' }, 'Incolla chiave'),
