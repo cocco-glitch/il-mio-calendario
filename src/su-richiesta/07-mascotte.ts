@@ -62,7 +62,7 @@ const Mascotte = (() => {
     + 'In italiano, corretta; breve (2-4 frasi) salvo richiesta o bisogno. '
     + 'Rispondi SOLO con JSON {"risposta":testo,"azioni":[{"tipo":nome,...campi}]} (di solito nessuna azione). Azioni:\n' + AssistenteAI.AZIONI
     + '- quiz_pagina {n} | carte_pagina {n} = quiz o flashcard sulla pagina aperta nel lettore\n- quiz_pagine {da,a,n} = quiz sulle pagine da-a del libro aperto (max 20)\n'
-    + '- lezione {da,a} = lezione con Wind (spiegazione passo passo e domande) sulle pagine da-a del libro aperto; proponila se chiede di spiegargli quelle pagine\n'
+    + AZIONE_LEZIONE()
     + 'LEZIONE PASSO PASSO (chiesta in un quiz o una flashcard): un passo per volta, «Passo 1 di N», mai l\'opzione giusta prima della sua risposta; chiudi chiedendo se proseguire.\n\nGUIDA DELL\'APP:\n' + Aiuti.guida() + carattereWind();
 
   // ---------- chat ----------
@@ -97,11 +97,14 @@ const Mascotte = (() => {
   function schedaLezione(da?: number, a?: number): void {
     const l = lettore();
     if (!l || !l.id) { messaggio('lei', 'Apri prima un libro della Biblioteca nel lettore dei PDF.'); return; }
-    const p = l.pagina(), c = [num('Da p.', da || p), num('A p.', a || Math.min(p + 4, l.fine))];
-    scheda([h('b', null, 'Lezione con Wind sulle pagine di ' + (Stato.prendi<LibroRec>(l.id)?.nome || l.libro)), h('div.bottoni.masc-num', null, ...c), h('span.tenue.piccolo', null, 'Spiegazione passo passo e domande · usa la tua chiave AI')], 'Inizia', () => {
+    const id = l.id, p = l.pagina();
+    // L-B (21/12): nell'app installata si riprende subito la lezione creata in Claude (0 token, niente scheda); qui non se ne crea una
+    if (!IN_ARTEFATTO) { const z = lezioneDi(id, da || p, a || da || p); if (z) apriLezione(id, z.pagine); else messaggio('lei', LEZIONE_IN_CLAUDE); return; }
+    const c = [num('Da p.', da || p), num('A p.', a || Math.min(p + 4, l.fine))];
+    scheda([h('b', null, 'Lezione con Wind sulle pagine di ' + (Stato.prendi<LibroRec>(id)?.nome || l.libro)), h('div.bottoni.masc-num', null, ...c), h('span.tenue.piccolo', null, 'Spiegazione passo passo e domande · usa la tua chiave AI')], 'Inizia', () => {
       const [x, y] = c.map(e => e.querySelector('input')!.valueAsNumber), b = Math.min(y, x + 19, l.fine);
       if (!(x >= 1 && b >= x)) { messaggio('lei', '«Da p.» deve venire prima di «A p.».'); return; }
-      void caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(() => Lezione.apri(l.id, Array.from({ length: b - x + 1 }, (_, i) => x + i))).catch(e => { messaggio('lei', 'Non riesco ad aprire la lezione: ' + IA.leggibile(e) + '.'); });
+      apriLezione(id, Array.from({ length: b - x + 1 }, (_, i) => x + i));
     });
   }
   function schedaPagine(da?: number, a?: number, n?: number): void {
@@ -246,7 +249,7 @@ const Mascotte = (() => {
     return [
       { t: 'Scrivi', ic: 'matita', f: () => apri() },
       puoDettare() ? { t: 'Detta', ic: 'microfono', f: () => apri(undefined, true) } : null,
-      l && l.id ? { t: 'Lezione con Wind da qui', ic: 'ai', f: () => { apri(); schedaLezione(); } } : null,   // L4: al posto di «Quiz su questa pagina» (resta da «Quiz su più pagine…» e dalla chat)
+      l && l.id && (IN_ARTEFATTO || lezioneDi(l.id, p)) ? { t: 'Lezione con Wind da qui', ic: 'ai', f: () => { apri(); schedaLezione(); } } : null,   // L4: al posto di «Quiz su questa pagina» (resta da «Quiz su più pagine…» e dalla chat)
       pag ? { t: 'Quiz su più pagine…', ic: 'libri', f: () => { apri(); schedaPagine(); } } : null,
       pag ? { t: 'Flashcard da questa pagina', ic: 'carte', f: () => apri('Crea 8 flashcard da questa pagina') } : { t: 'Studia ora', ic: 'play', f: () => apriStudiaOra() },
       { t: 'Come si usa l\'app?', ic: 'salvagente', f: () => apri('Cosa posso fare in questa schermata?') },
