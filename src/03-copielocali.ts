@@ -91,9 +91,11 @@ const CopieLocali = (() => {
   }
   /** Ciò che si può rimettere da una copia, con la nota di ciò che si salta. P8: dal cestino gli elementi escono senza lapide.
    *  Scout D (21/12): i record di un altro account non si ripristinano mai qui (prima entravano nei dati e su Drive di chi ripristina);
-   *  vale per cestino, copie del giorno e copie già scritte. La copia non si tocca: l'altro account la ritrova intera. */
+   *  vale per cestino, copie del giorno e copie già scritte. La copia non si tocca: l'altro account la ritrova intera.
+   *  Senza account noto (artefatto, PWA dopo «Esci e cancella») si rimette tutto: niente sale su Drive, e al primo accesso
+   *  Privacy.primaDiUnire toglie i record di altri. */
   async function daRipristinare(c: CopiaLocale): Promise<[Rec[], string]> {
-    const io = Privacy.accLocale(), l: RecAcc[] = await leggi(c.k), miei = l.filter(r => !r.acc || r.acc === io), n = l.length - miei.length;
+    const io = Privacy.accLocale(), l: RecAcc[] = await leggi(c.k), miei = l.filter(r => !io || !r.acc || r.acc === io), n = l.length - miei.length;
     return [c.tipo === 'cestino' ? miei.map(r => ({ ...r, deleted: false })) : miei, n ? ' (' + n + ' di un altro account, non ripristinati)' : ''];
   }
   async function contenuto(c: CopiaLocale): Promise<Rec[]> {

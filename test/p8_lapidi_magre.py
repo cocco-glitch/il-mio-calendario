@@ -3,10 +3,11 @@ id, tipo, data (+1 ms), deleted e acc; il record intero va prima nel cestino loc
 4 MB di testo, escono per primi i più vecchi). Esclusi i libri (Cestino della Biblioteca) e i tipi di servizio.
 Percorso provato a 360 px: lapidi vecchie → Stato.snellisci → ricarica → Altro › Dati e backup › Copie automatiche →
 riga del cestino → «Solo mancanti o eliminati» → gli elementi tornano. Esempi di più tipi (evento, appunto, carta, quiz)."""
-import sys
+import os, subprocess, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url
 
+RAD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv, BASE = servi()
 err = []
 def ok(c, m):
@@ -165,8 +166,40 @@ with sync_playwright() as p:
     ok([x[1] for x in pg.evaluate(ELE)] == [1], 'A rientra e ritrova il suo cestino (%s)' % pg.evaluate(ELE))
     r = pg.evaluate("async () => { const l = await CopieLocali.elenco(), g = l.find(c => c.tipo === 'giorno'); return (await CopieLocali.leggi(g.k)).filter(r => r.id.startsWith('du-a')).length; }")
     ok(r == 2, 'la copia del giorno di A è ancora intera: niente cancellato (%d)' % r)
+    ctx.close()
+
+    # ---- senza account noto (PWA dopo «Esci e cancella», artefatto) la barriera non vale: sono i dati dell'utente ----
+    def ripristina(pg, cestino, modo='Solo mancanti o eliminati'):
+        pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.querySelectorAll('#avvisi .avviso').forEach(a => a.remove()); UI.altroSez = 'dati'; vai('altro'); }")
+        pg.get_by_role('button', name='Copie automatiche').click(); pg.wait_for_selector('.riga-copia')
+        f = dict(has_text='eliminati da oltre 30 giorni') if cestino else dict(has_not_text='eliminati da oltre 30 giorni')
+        pg.locator('.riga-copia').filter(**f).first.get_by_role('button', name='Ripristina…').click(); pg.get_by_role('button', name=modo).wait_for()
+        t = pg.locator('dialog[open]').last.inner_text(); pg.get_by_role('button', name=modo).click(); pg.wait_for_selector('#avvisi .avviso'); return t + pg.locator('#avvisi').inner_text()
+    COPIE = """async () => { const v = Date.now() - 40 * 864e5, a = 'a@example.com';
+      Stato.unisci([{ id: 'sa-1', type: 'appunto', updatedAt: Date.now() - 1000, titolo: 'Appunto di A', testo: 'testo di A', acc: a }, { id: 'sa-2', type: 'appunto', updatedAt: v, deleted: true, titolo: 'Eliminato di A', testo: 'testo di A', acc: a }]);
+      await CopieLocali.giornaliera(); await Stato.snellisci(); Stato.elimina('sa-1'); return [Privacy.accLocale(), (await CopieLocali.elenco()).map(c => c.tipo).sort()]; }"""
+    VIVI = "() => ['sa-1', 'sa-2'].map(id => { const r = Stato.prendi(id); return r ? r.testo : ''; })"
+    subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
+    srvA, BASE_A = servi(os.path.join(RAD, 'dist-artefatto'))
+    for nome, url in (('PWA senza account', ruolo_url(BASE + 'index.html', 'ospite')), ('artefatto', BASE_A + 'index.html')):
+        ctx = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+        chiudi_rete(ctx, forza=True)
+        if nome == 'artefatto': ctx.add_init_script("window.claude = { complete: async () => '' };")
+        pg = ctx.new_page(); pg.on('pageerror', lambda e: pagina_err.append(str(e)))
+        pg.goto(url); pg.wait_for_selector('.tabbar'); ok(pg.evaluate("() => IN_ARTEFATTO") is (nome == 'artefatto'), '%s: è la build giusta' % nome)
+        c = pg.evaluate(COPIE); ok(c == ['', ['cestino', 'giorno']], '%s: nessun account noto, una copia del giorno e il cestino (%s)' % (nome, c))
+        t = ripristina(pg, False) + ripristina(pg, True)
+        ok(pg.evaluate(VIVI) == ['testo di A'] * 2 and 'altro account' not in t, '%s: copia del giorno e cestino rimettono tutto, senza nota (%s)' % (nome, pg.evaluate(VIVI)))
+        if nome != 'artefatto':   # poi accede un altro account: i record di A rimessi qui non entrano nei suoi dati
+            ripristina(pg, False, 'Ripristina tutto')
+            pg.evaluate("async () => { await Privacy.conProteggi(); Proteggi.cambio = async () => {}; }"); pg.evaluate(ENTRA, 'b@example.com')
+            dati = pg.evaluate("() => JSON.stringify(Stato.esportaTutto())")
+            ok('di A' not in dati and 'a@example.com' not in dati, 'copia di A ripristinata senza account, poi accede B: nessun record di A nei suoi dati né in ciò che va su Drive')
+            ok(pg.evaluate("async () => { const l = await CopieLocali.elenco(); let n = 0; for (const c of l) n += (await CopieLocali.daRipristinare(c))[0].filter(r => r.acc === 'a@example.com').length; return n; }") == 0, 'e B non può rimetterli nemmeno dalle copie')
+        ctx.close()
+    srvA.shutdown()
     ok(not pagina_err, 'nessun errore in pagina (%s)' % pagina_err[:2])
-    ctx.close(); b.close()
+    b.close()
 
 srv.shutdown()
 if err:
