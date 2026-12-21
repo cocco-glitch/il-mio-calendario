@@ -27,3 +27,18 @@
 - 23:23Z da fare al mattino su Drive · handoff §2, bacheca, copie R00 e R04, regola dei modelli in RUOLI, resoconto SCOUT 19 (pronto da D).
 - 23:39Z stato · lavoro notturno di A (20548d0, CI 50924952013 verde) e C (e30fded, CI 50926692611 in corso) verificato e unito nella raccolta claude/integrazione-21-12 = 0a39dfa. NON su main. In locale: tipi, 215/215, 4 test Node, 7 test Python verdi, prestazioni compresa. Rosso sulla base: avvisi_liberi 10 (4 posizioni su 10) e quiz_orizzontale L. CI intera 50927140256 partita.
 - 23:39Z da decidere al mattino · (5) unire 0a39dfa su main e aggiornare sito e artefatto: figura in orizzontale, «Errori» più leggero, avviso sul menu «Motivo dell'errore».
+- 23:48Z fatto · raccolta notturna 0a39dfa: CI 50927140256 VERDE 10/10 al primo giro; verdi anche A 50924952013 e C 50926692611. D non l'ha provata a mano. A, C, D fermi.
+
+## RIEPILOGO PER IL MATTINO
+**Caricato stanotte:** 610f681 su main, sito e artefatto (1797895400-21c5). Ricaricare PWA e artefatto su tutti i dispositivi.
+**Pronto, NON caricato:** 0a39dfa = figura in orizzontale, «Errori» più leggero (53 → 38 ms), avviso sul menu «Motivo dell'errore», test avvisi_liberi stabile.
+**Da decidere:**
+1. Unire 0a39dfa e aggiornare sito e artefatto. Consiglio: sì.
+2. Avviso in alto anche sul tablet in orizzontale (diverso dalla bozza). Consiglio: tenerlo.
+3. «Sequenza» e «abbinamento» in verticale: bozza di A, circa 12 righe CSS. Consiglio: guardare la foto, poi sì.
+4. Cambio di giorno ad app aperta: 25 min + CI. Consiglio: sì.
+5. «Chiudi la giornata» tra 00:00 e 05:00 vale per il giorno prima: 15 min. Consiglio: sì.
+6. Wind sopra «Sicuro» con figure alte: 45–60 min. Consiglio: dopo gli altri.
+7. PWA senza account: il ripristino mostra anche gli elementi dell'altro account fino al prossimo accesso. Consiglio: lasciare così.
+8. Testo di un altro account nelle lapidi già salvate in dati.json: c'era già. Da valutare insieme.
+**Da fare con l'utente presente:** Drive (handoff §2, bacheca, copie R00 e R04, regola dei modelli in RUOLI, resoconto SCOUT 19).
