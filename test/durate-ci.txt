@@ -481,3 +481,5 @@ liste_blocchi 3 s
 b2_data_esame 2 m
 r3_indice_segnalibri 15 m
 lezione_invarianza 15 m
+lezione_lettore 4 m
+ricalcola_esame 6 m
