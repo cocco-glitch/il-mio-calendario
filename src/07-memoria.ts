@@ -29,10 +29,12 @@ const Ripassi = (() => {
 
   /** v0.57 (A16): UNICA fonte della ritenzione desiderata (carte, appunti, pianificatore).
    *  Ordine: scelta manuale → profilo cognitivo (Dominio) → minimo richiesto dal chiamante (es. livello
-   *  d'intensità del piano) → 0,95 nei 14 giorni prima di un esame. Sempre in [0,50; 0,99]. */
-  function ritenzione(giorno: string, minimo = 0): number {
+   *  d'intensità del piano) → 0,95 nei 14 giorni prima di un esame. Sempre in [0,50; 0,99].
+   *  21/12: `esame` = la data d'esame di un piano non ancora salvato (alla creazione non è tra gli esami noti; prima il Ricalcola
+   *  senza cambi dava più ripassi e poteva cambiare lo stato del piano). */
+  function ritenzione(giorno: string, minimo = 0, esame?: string): number {
     const base = Math.max(imp().ritenzione || Dominio.ritenzioneProfilo(), minimo);   // v0.52: senza scelta manuale, la ritenzione del profilo (proprietario: 0,90 come prima)
-    const vicino = esamiNoti().some(e => { const g = giorni(giorno, e.data); return g >= 0 && g <= 14; });   // U-054: stessa lista di esami di tutta l'app (piani AI compresi)
+    const vicino = [...esamiNoti().map(e => e.data), esame].some(d => { if (!d) return false; const g = giorni(giorno, d); return g >= 0 && g <= 14; });   // U-054: stessa lista di esami di tutta l'app (piani AI compresi)
     return lim(vicino ? Math.max(base, 0.95) : base, 0.5, 0.99);
   }
 

@@ -139,7 +139,7 @@ interface DipPianificatore {
   minutiAltriPiani?: (data: string) => number;
   statq?: () => any[];
   /** v0.57 (A16): unica fonte di ritenzione = Ripassi.ritenzione (il minimo è quello del livello d'intensità). */
-  ritenzione?: (minimo: number) => number;
+  ritenzione?: (minimo: number, esame?: string) => number;
   /** v0.57 (A16): curva FSRS di Ripassi (giorni per stabilità s e ritenzione r). */
   intervallo?: (s: number, r: number) => number;
   leggiFonte?: (fileId: string) => Promise<FonteTesto | null>;
@@ -1041,7 +1041,7 @@ const Pianificatore = (() => {
     if (fatt.stato === 'critico' && !g0) return { piano: null, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, scala: scala(v, resta(m.unita), ctx) };
     const pid = dip.pid || 'ai-' + Date.now().toString(36);
     const rMin = v.livelloIntensita ? MATRICE_LIVELLI[livelloValido(v.livelloIntensita) - 1].ritenzioneTargetFSRS : 0;
-    const piano = compilaTimelineNeuro(unitaP, vP, fatt, seg, { oggi: dip.oggi, pid, titolo: dip.titolo, ritenzione: dip.ritenzione ? dip.ritenzione(rMin) : undefined, intervallo: dip.intervallo, fatti: dip.fatti, rev: dip.rev });
+    const piano = compilaTimelineNeuro(unitaP, vP, fatt, seg, { oggi: dip.oggi, pid, titolo: dip.titolo, ritenzione: dip.ritenzione ? dip.ritenzione(rMin, v.dataTarget) : undefined, intervallo: dip.intervallo, fatti: dip.fatti, rev: dip.rev });
     piano.fonteMappa = m.fonte;
     if (gr) {   // i vincoli restano quelli scelti (Ricalcola riapplica il gradino); le unità fuori (G6) restano nel piano per tornarci
       piano.vincoliAI = { ...v, gradino: g0, taglio: vP.taglio };

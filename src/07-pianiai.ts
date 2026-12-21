@@ -56,7 +56,7 @@ const PianiAI = (() => {
       // 157: testo delle pagine di un PDF della Biblioteca (una volta per versione, poi dalla cache del dispositivo)
       testoPagine: async id => { const p = Biblioteca.pdfDi(id); return p && !p.segmentoDa ? TestoPdf.tutte(async () => (await Biblioteca.file(id)).blob, 'pag:' + id + '@' + (p.versione || ''), 'struttura') : null; },
       testoIndice: o.testoIndice, unita: o.unita, pid: o.pid, titolo: o.titolo,
-      ritenzione: min => Ripassi.ritenzione(ymd(new Date()), min), intervallo: Ripassi.intervallo,   // v0.57 (A16): unica fonte
+      ritenzione: (min, esame) => Ripassi.ritenzione(ymd(new Date()), min, esame), intervallo: Ripassi.intervallo,   // v0.57 (A16): unica fonte
     };
   }
 
