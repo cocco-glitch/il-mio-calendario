@@ -316,8 +316,8 @@ const MazziPiani = (() => {
       ...(x ? [{ testo: 'Elimina piano e ' + pl(x.ids.length, 'mazzo', 'mazzi') + ' (' + pl(x.carte.length, 'carta', 'carte') + ')', valore: 'tutto', pericolo: true }] : [])],
       'Le schede fatte e i punteggi restano: sparisce solo questo piano intelligente.' + (x ? '\n\nI suoi mazzi di flashcard restano, se non scegli di eliminarli: eliminandoli si perde anche lo storico dei ripassi delle carte.' : ''));
     if (r !== 'si' && r !== 'tutto') return;
-    Stato.elimina('pk-' + p.id);
-    if (r === 'tutto' && x) eliminaConAnnulla(via(x), 'Piano e mazzi eliminati.', dopo);
+    if (r === 'tutto' && x) eliminaConAnnulla(['pk-' + p.id, ...via(x)], 'Piano e mazzi eliminati.', dopo);   // «Annulla» rimette anche il piano
+    else Stato.elimina('pk-' + p.id);
     dopo();
   }
   /** Mazzi radice di piani che non esistono più e che l'utente non ha tenuto. */

@@ -1,7 +1,7 @@
 """Mazzi dei piani (21/12/2026, ruolo C; brief approvato dall'utente il 20/12, via B). I mazzi di «Prepara la giornata» (mazzoPiano:
 radice mz-pg-<piano> e un figlio per argomento) restavano senza piano quando il piano veniva eliminato.
 1. «Elimina il piano» di un piano AI: due scelte. «Elimina il piano» lascia i mazzi; «Elimina piano e N mazzi (M carte)» li mette
-   nel cestino come lapidi, con «Annulla». Il testo dice che si perde lo storico dei ripassi.
+   nel cestino come lapidi, con «Annulla» che rimette anche il piano (21/12, scout D: prima il piano restava eliminato). Il testo dice che si perde lo storico dei ripassi.
 2. In Carte, i mazzi radice dei piani che non esistono più: una riga con «Tieni» ed «Elimina» (con conferma). «Tieni» si ricorda nel
    mazzo stesso: dopo la ricarica non si richiede, e un altro dispositivo, unendo i dati, non lo richiede (né lo fa ricomparire).
 Due materie e due lingue (biologia IT, statistics EN). Chromium 360 px, rete chiusa, nessuna chiave AI."""
@@ -17,7 +17,7 @@ def ok(c, m):
     if not c: err.append(m)
 
 # un piano AI (pacchetto) e i suoi mazzi come li crea «Prepara la giornata»: radice col titolo del piano, un figlio per argomento
-PIANO = """([pid, titolo, args]) => { Stato.salva({ id: 'pk-' + pid, type: 'pacchetto', contenuto: { id: pid, titolo, origine: 'ai_neuro', giorni: [], unita: [] } }, true);
+PIANO = """([pid, titolo, args]) => { Stato.salva({ id: 'pk-' + pid, type: 'pacchetto', contenuto: { id: pid, tipo: 'piano', titolo, origine: 'ai_neuro', giorni: [], unita: [] } }, true);
   const r = mazzoPiano(pid); Stato.salva({ id: r, type: 'mazzo', nome: titolo }, true);
   args.forEach(([uid, nome, fronti], i) => { const f = mazzoPiano(pid, uid); Stato.salva({ id: f, type: 'mazzo', nome, padre: r }, true);
     fronti.forEach((x, j) => Stato.salva({ id: 'c-' + pid + '-' + i + '-' + j, type: 'carta', mazzo: f, f: x, r: 'risposta', tipo: 'base' }, true)); });
@@ -27,6 +27,7 @@ STAT = ['ai-stat', '🧠 Statistics by 20 Jan', [['2-1', 'Sampling', ['What is a
 VIVI = "(ids) => ids.map(id => { const r = Stato.rec.get(id); return r ? (r.deleted ? 'lapide' : 'vivo') : 'assente'; })"
 ALBERO = "(pid) => { const r = mazzoPiano(pid); const ids = Carte.albero(r); return [r, ...ids.slice(1), ...[...Stato.rec.values()].filter(c => c.type === 'carta' && ids.includes(c.mazzo)).map(c => c.id)]; }"
 ELIMINA = "async (pid) => { await caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined'); const p = Stato.prendi('pk-' + pid).contenuto; void AdattaPiano.elimina(p); }"
+IN_VISTA = "(si) => document.querySelector('main').innerText.includes('Statistics by 20 Jan') === si"   # vista del piano, non Carte (lì c'è il mazzo con lo stesso nome)
 CARTE = "() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); UI.studioVista = 'carte'; vai('studio'); }"
 
 with sync_playwright() as p:
@@ -52,13 +53,21 @@ with sync_playwright() as p:
     ok(st[0] == 'vivo' and all(x == 'vivo' for x in st) and pg.evaluate("() => Stato.rec.get('pk-ai-bio').deleted") is True, '1 «Elimina il piano»: piano nel cestino, mazzi e carte restano (%s)' % st)
 
     # ---- 1b. Elimina piano e mazzi (Statistics): lapidi, «Annulla» li rimette, poi di nuovo ----
+    pg.evaluate("() => { UI.studioPiano = 'ai-stat'; UI.studioVista = 'piano'; vai('studio'); }"); pg.wait_for_function(IN_VISTA, arg=True)
     pg.evaluate(ELIMINA, 'ai-stat'); pg.wait_for_selector('dialog[open] .dialogo-titolo:has-text("Statistics")')
     pg.locator('dialog[open] button', has_text='Elimina piano e 2 mazzi (2 carte)').click(); pg.wait_for_selector('dialog[open]', state='detached')
     st = pg.evaluate(VIVI, stat)
     ok(all(x == 'lapide' for x in st) and pg.evaluate("() => Stato.rec.get('pk-ai-stat').deleted") is True, '1 «Elimina piano e mazzi»: piano, mazzi e carte diventano lapidi (%s)' % st)
+    ok(attesa(lambda: pg.wait_for_function(IN_VISTA, arg=False, timeout=5000)), '1 il piano eliminato sparisce dalla vista')
     pg.locator('#avvisi button', has_text='Annulla').click()
-    ok(attesa(lambda: pg.wait_for_function("(ids) => ids.every(id => Stato.rec.get(id) && !Stato.rec.get(id).deleted)", arg=stat, timeout=5000)), '1 «Annulla» rimette mazzi e carte')
-    # il piano resta eliminato: i suoi mazzi sono ora orfani (come quelli che l'utente ha già)
+    ok(attesa(lambda: pg.wait_for_function("(ids) => ids.every(id => Stato.rec.get(id) && !Stato.rec.get(id).deleted)", arg=['pk-ai-stat'] + stat, timeout=5000)), '1 «Annulla» rimette il piano, i mazzi e le carte')
+    ok(attesa(lambda: pg.wait_for_function(IN_VISTA, arg=True, timeout=5000)), '1 dopo «Annulla» il piano ricompare nella vista, senza ricaricare')
+    pg.evaluate(CARTE); pg.wait_for_selector('[data-mazzi-orfani]')
+    ok('Statistics' not in pg.locator('[data-mazzi-orfani]').inner_text(), '1 dopo «Annulla» i suoi mazzi non sono orfani')
+    # per il punto 2: elimina solo il piano, i suoi mazzi restano orfani (come quelli che l'utente ha già)
+    pg.evaluate(ELIMINA, 'ai-stat'); pg.wait_for_selector('dialog[open] .dialogo-titolo:has-text("Statistics")')
+    pg.locator('dialog[open] button', has_text='Elimina il piano').click(); pg.wait_for_selector('dialog[open]', state='detached')
+    ok(pg.evaluate("() => Stato.rec.get('pk-ai-stat').deleted") is True and pg.evaluate(VIVI, stat) == ['vivo'] * 4, '1 «Elimina il piano» da solo: il piano va via, i mazzi restano')
 
     # ---- 2. Carte: riga dei mazzi orfani, «Tieni» ricordato, «Elimina» con conferma ----
     pg.evaluate(CARTE); pg.wait_for_selector('[data-mazzi-orfani]')
