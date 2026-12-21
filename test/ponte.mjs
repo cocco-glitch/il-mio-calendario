@@ -16,8 +16,8 @@ let ok = 0, ko = 0;
 async function t(nome, fn) { try { await fn(); ok++; console.log('  ✓ ' + nome); } catch (e) { ko++; console.log('  ✗ ' + nome + ' — ' + (e && e.message)); } }
 function eq(a, b, m) { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error((m || 'atteso') + ': ' + y.slice(0, 200) + ', ottenuto ' + x.slice(0, 200)); }
 function vero(c, m) { if (!c) throw new Error(m || 'condizione falsa'); }
-const codice = ['07-fontistudiodrive.ts', '07-ponte.ts', '07-riepilogo.ts', '07-drivepwa.ts'].map(f => ts.transpileModule(fs.readFileSync(path.join(SRC, f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n')
-  + '\n;this.P = Ponte; this.F = FontiStudioDrive; this.R = Riepilogo; this.D = DrivePwa;';
+const codice = ['../07-scambio.ts', '07-fontistudiodrive.ts', '07-ponte.ts', '07-riepilogo.ts', '07-drivepwa.ts'].map(f => ts.transpileModule(fs.readFileSync(path.join(SRC, f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n')
+  + '\n;this.P = Ponte; this.F = FontiStudioDrive; this.R = Riepilogo; this.D = DrivePwa; this.S = Scambio;';
 
 // ---------- Drive finto, in comune: file con cartella, versione (modifiedTime) e contenuto; la ricerca per prefisso del nome come Drive v3 ----------
 let files = [], prossimo = 1, orologio = Date.parse('2026-12-15T16:00:00Z'), scaricati = 0;
@@ -370,9 +370,22 @@ await t('C9 la PWA non può spostare i file di Claude (Drive drive.file): unisce
   } finally { scopeVero = false; }
 });
 
+await t('S1 (21/12, trasferimento sicuro) una riga sola per ponte e file: stesso testo nelle due app, «ricevuti» e «mandati» con quanti e quando; data se non è oggi; i guasti restano prima', async () => {
+  nuovoDrive(); const p = app(false, IN), a = app(true);
+  eq(p.sb.D.rigaPonte(), 'Ancora nessuno scambio con l’artefatto.'); eq(a.P.esito(), 'Ancora nessuno scambio con la PWA.');
+  eq(await p.P.forse(1e12), 'scritto');
+  vero(/^Ultimo scambio con l’artefatto: mandati 5 il \d+\/\d+ alle \d\d:\d\d\.$/.test(p.sb.D.rigaPonte()), 'PWA dopo la scrittura (2001: con la data): ' + p.sb.D.rigaPonte());
+  await a.P.aggiorna(true);
+  vero(/^Ultimo scambio con la PWA: ricevuti 5 alle \d\d:\d\d\.$/.test(a.P.esito()), 'artefatto dopo la lettura (oggi: senza data): ' + a.P.esito());
+  p.sb.S.segna('r', 3); vero(/^Ultimo scambio con l’artefatto: ricevuti 3 alle \d\d:\d\d, mandati 5 il /.test(p.sb.D.rigaPonte()), 'file «Prendi da Claude»: stessa riga ' + p.sb.D.rigaPonte());
+  p.ls['imc-ponte'] = JSON.stringify({ m: 'Dati per Claude non scritti: un altro dispositivo li sta scrivendo insieme a questo.' });
+  vero(/^Dati per Claude non scritti/.test(p.sb.D.rigaPonte()), 'il guasto di A resta prima della riga: ' + p.sb.D.rigaPonte());
+});
+
 await t('C10 invio fallito senza tocco: l\'esito resta scritto («non riuscito») e si dice una volta sola; dopo un invio riuscito l\'esito torna buono', async () => {
   const { a } = await coppia(); const pausa = () => new Promise(r => setTimeout(r, 0));
-  eq(a.P.esito(), 'Ancora niente mandato alla PWA.');
+  // trasferimento sicuro (21/12): la riga unica; dopo la lettura dei dati della PWA «ricevuti», niente ancora «mandati»
+  vero(/^Ultimo scambio con la PWA: ricevuti \d+ alle \d\d:\d\d\.$/.test(a.P.esito()), a.P.esito());
   // 17/12: orari nel passato: versoPwa() prende i record con updatedAt ≤ Date.now(); con «+1» nello stesso millisecondo non partiva niente (CI rossa)
   a.salva(rec('pk-ai-chim', Date.now() - 5, { type: 'pacchetto', titolo: 'Piano di chimica: legami' })); creaRifiuta = true;
   await a.P.daPwa(false); await pausa(); await a.P.daPwa(false); await pausa(); creaRifiuta = false;
@@ -380,7 +393,7 @@ await t('C10 invio fallito senza tocco: l\'esito resta scritto («non riuscito»
   eq(detti.length, 1, 'detto una volta: ' + a.conta.avvisi.join(' | '));
   vero(/^Ultimo invio alla PWA non riuscito: .*non concesso/.test(a.P.esito()), a.P.esito());
   a.salva(rec('dom-chem2', Date.now() - 1, { type: 'domanda', testo: 'Which bond is ionic?' })); await a.P.daPwa(true); await pausa();
-  vero(/^Ultimo invio alla PWA: \d/.test(a.P.esito()), a.P.esito());
+  vero(/^Ultimo scambio con la PWA: ricevuti \d+ alle \d\d:\d\d, mandati [1-9]\d* alle \d\d:\d\d\.$/.test(a.P.esito()), a.P.esito());
   vero(claudeF().some(f => JSON.parse(f.testo).records.some(r => r.id === 'pk-ai-chim')), 'il piano rimasto indietro parte al primo invio riuscito');
 });
 
