@@ -108,9 +108,9 @@ const LezioneVoce = (() => {
             }
         }
         const HL = typeof Highlight != 'undefined' ? CSS.highlights : undefined;
-        let pEl = null, t0 = 0, ferma = 0, tic = 0;
+        let pE = null, t0 = 0, ferma = 0, tic = 0, coda = 0;
         const quota = () => Math.min(.97, (performance.now() - t0) * Ascolta.ritmo() / (Math.max(1, righe[cur]?.text.length || 0) * 62));
-        function avanza(f) {
+        function avanza(f, pEl = pE) {
             if (!HL || !pEl)
                 return;
             const w = document.createTreeWalker(pEl, NodeFilter.SHOW_TEXT), nodi = [], r = document.createRange();
@@ -130,22 +130,35 @@ const LezioneVoce = (() => {
             }
             HL.set('lz-detto', new Highlight(r));
         }
-        function evidenzia(el) {
+        function evidenzia(el, finita = false) {
             corpo.querySelectorAll('.lz p.ora').forEach(p => p.classList.remove('ora'));
-            HL?.delete('lz-detto');
-            pEl = el || null;
+            const prima = pE, c = ++coda;
+            pE = el || null;
             t0 = performance.now();
             clearInterval(tic);
+            const parti = () => {
+                if (c !== coda)
+                    return;
+                HL?.delete('lz-detto');
+                if (el) {
+                    avanza(0);
+                    tic = window.setInterval(() => { if (parla && !fermo) {
+                        const f = quota();
+                        avanza(f);
+                        disegna(f);
+                    } }, 120);
+                }
+            };
             if (el) {
                 el.classList.add('ora');
                 el.scrollIntoView?.({ block: 'nearest' });
-                avanza(0);
-                tic = window.setInterval(() => { if (parla && !fermo) {
-                    const f = quota();
-                    avanza(f);
-                    disegna(f);
-                } }, 120);
             }
+            if (finita && HL && prima && prima !== el) {
+                avanza(1, prima);
+                setTimeout(parti, 300);
+            }
+            else
+                parti();
         }
         function linea(id) {
             const j = righe.findIndex(r => r.id === id);
@@ -155,7 +168,7 @@ const LezioneVoce = (() => {
                 for (let k = cur; k < j; k++)
                     fatto.add(pre + righe[k].id);
             cur = j;
-            evidenzia(id[0] === 'p' ? dove()[+id.slice(1)] : null);
+            evidenzia(id[0] === 'p' ? dove()[+id.slice(1)] : null, true);
             disegna();
         }
         const prendi = () => preso ?? (preso = caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.claude()).then(async (x) => {
@@ -218,7 +231,7 @@ const LezioneVoce = (() => {
                 return false;
             fatto.add(ult);
             cur = -1;
-            evidenzia();
+            evidenzia(null, true);
             disegna();
             return true;
         }
