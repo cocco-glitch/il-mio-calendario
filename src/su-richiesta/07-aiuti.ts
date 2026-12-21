@@ -57,7 +57,7 @@ const Aiuti = (() => {
     { id: 'step', dove: ['studio'], sel: '.studio-altro', testo: 'In Altro trovi i tuoi quiz, il Centro di creazione e «+ Nuovo corso». Gli argomenti dei corsi e gli esami sono in Progressi, gli errori in Ripassa › Da rifare, il syllabus nella Preparazione del piano.' },
     { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) apre gli altri comandi in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi, Fonti (libro, pagina) e Vista (schermo pulito, lettura). Resta come lo lasci.' },
     { id: 'perche', dove: [], sel: '[data-ai="perche"]', scorri: true, testo: 'Perché ho sbagliato: l’errore spiegato dalla frase del libro, anche senza AI.' },
-    { id: 'copie', dove: [], sel: '.copie-btn', testo: 'Una copia dei dati al giorno resta su questo dispositivo, anche senza Drive: da qui la rimetti.' },
+    { id: 'copie', dove: [], sel: '.copie-btn', testo: 'Una copia dei dati al giorno resta su questo dispositivo, anche senza Drive: da qui la rimetti. C’è anche il cestino di ciò che hai eliminato da oltre 30 giorni.' },
     { id: 'quizfoto', dove: [], sel: '.qz-pag-b', scorri: true, testo: 'Dopo la risposta: il pezzo di pagina del libro con la frase citata evidenziata. Toccalo per aprirla nel pannello Libro; una figura si apre grande, con la sua didascalia anche nei libri a due colonne.' },
     { id: 'giornata', dove: ['studio', 'biblioteca'], sel: '[aria-label="Prepara la giornata"]', testo: '«Prepara la giornata» genera insieme i quiz e le flashcard delle giornate o degli argomenti che scegli. Tieni premuto per oggi, domani o tutto il piano. Se chiudi mentre genera, la pillola «Coda in corso» lo riapre.' },
     { id: 'giornatascelta', dove: [], sel: '[data-apri]', testo: 'La casella della giornata la sceglie tutta; la freccia apre i suoi argomenti, da scegliere uno per uno. Puoi prendere una giornata e metà di un’altra.' },
@@ -163,6 +163,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-21', 'Altro › Dati e backup › I miei dati › «Copie automatiche»: ciò che hai eliminato da oltre 30 giorni pesa meno nei dati sincronizzati e resta intero nel cestino di questo dispositivo.', ['copie']],
     ['2026-12-21', 'Prepara la giornata: se chiudi il foglio mentre genera, la pillola «Coda in corso» lo riapre com’era, con l’anello e le fasi, non la schermata della coda.', ['giornata']],
     ['2026-12-21', 'Da Claude all’app con un file: in Claude «Porta nella PWA», nell’app «Prendi da Claude» con i numeri prima di unire. Una riga sola, «Ultimo scambio», dice cosa è arrivato e partito.', ['ponte']],
     ['2026-12-21', 'Accesso a Google scaduto: al primo tocco l’app lo riapre da sola e ora lo dice con «Riapro l’accesso a Google…», così la finestra di Google non arriva senza spiegazione.', ['ponte']],
@@ -174,7 +175,6 @@ const Aiuti = (() => {
     ['2026-12-21', 'App installata: «Lezione con Wind» nel lettore e in Wind c’è solo se una lezione di Claude copre la pagina. Senza chiave, un «Perché…?» lo confronti tu con la risposta del libro.', ['lezione']],
     ['2026-12-21', 'Lezione: Wind controlla i numeri della spiegazione per valore. Se scrive 1,5 dove il libro dice 15, o −70 dove dice 70, la riscrive più fedele al libro; 1.000 e 1,000 restano lo stesso numero.', ['lezione', 'carattere']],
     ['2026-12-21', 'Ricordo a parole, non più in %: «ricordo alto, medio o basso» (basso = a rischio) in Progressi, negli argomenti e nei ripassi. È una stima non ancora tarata su di te.', ['progpiega']],
-    ['2026-12-21', 'Lezione nell\'app installata: identica a quella di Claude, anche senza chiave; «Riprendi la lezione» c\'è sempre. Le parti mancanti dicono «Da completare in Claude»; la rispiegazione non si salva.', ['lezione']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
