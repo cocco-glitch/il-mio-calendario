@@ -7,7 +7,7 @@ Servizi simulati: gli stessi di genera_giornata.py (IA.chiedi → mockCervello, 
 di latenza per chiamata: la generazione è ancora in corso quando si chiude il foglio. Rete esterna bloccata. Chromium 360 px."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, attesa, FERMO
+from comune import servi, attesa, attendi_async, FERMO
 from mock_cervello import MOCK_CERVELLO
 
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -81,7 +81,7 @@ with sync_playwright() as p:
     # il cancello tiene ferme le chiamate AI finché il piano non è eliminato: così i lotti in volo finiscono dopo
     pg.evaluate("() => { const c = IA.chiedi; window.__via = false; IA.chiedi = async (...a) => { while (!window.__via) await new Promise(z => setTimeout(z, 50)); return c(...a); }; }")
     pg.evaluate("(u) => CodaQuizUI.apri({ pianoId: 'ai-due', unita: u, carte: true })", uu)
-    ok(attesa(lambda: pg.wait_for_function("async () => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).some(l => l.specifica.pianoId === 'ai-due')", timeout=30000)), 'coda del secondo piano avviata (%s)' % uu)
+    ok(attesa(lambda: attendi_async(pg, "async () => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).some(l => l.specifica.pianoId === 'ai-due')", timeout=30000)), 'coda del secondo piano avviata (%s)' % uu)
     pg.locator('.foglio-testa button', has_text='Chiudi').click(); pg.wait_for_selector('[data-coda-aperta]', state='detached', timeout=10000)
     ok(attesa(lambda: pill.wait_for(timeout=15000)), 'pillola del secondo piano')
     pg.evaluate("() => { window.__pill = document.querySelector('[data-coda-sottofondo]'); Stato.elimina('pk-ai-due'); window.__via = true; }")
@@ -97,7 +97,7 @@ with sync_playwright() as p:
     pg.locator('.foglio-testa button', has_text='Chiudi').click(); pg.wait_for_selector('[data-coda-aperta]', state='detached', timeout=10000)
     # «Annulla» rimette il piano: la coda riparte da dove era
     pg.evaluate("() => { const x = { ...Stato.rec.get('pk-ai-due') }; delete x.deleted; Stato.salva(x, true); return CodaQuizUI.prosegui(); }")
-    ok(attesa(lambda: pg.wait_for_function("async () => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).filter(l => l.specifica.pianoId === 'ai-due').every(l => l.stato === 'completato')", timeout=60000)), 'piano ripristinato: i suoi lavori finiscono')
+    ok(attesa(lambda: attendi_async(pg, "async () => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).filter(l => l.specifica.pianoId === 'ai-due').every(l => l.stato === 'completato')", timeout=60000)), 'piano ripristinato: i suoi lavori finiscono')
     b.close()
 srv.shutdown()
 print('ERRORI: %d' % len(err) if err else 'TUTTO OK')

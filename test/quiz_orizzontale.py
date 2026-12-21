@@ -102,4 +102,4 @@ with sync_playwright() as p:
         foto(pg, f'{w}'); ctx.close()
     b.close()
 ok(not js, f'I nessun errore JS ({js[:2]})')
-print('quiz_orizzontale: ' + ('ROSSO: ' + str(len(err)) if err else 'verde')); sys.exit(1 if err else 0)
+print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); sys.exit(1 if err else 0)   # tutti.sh riconosce il verde da «TUTTO OK»
