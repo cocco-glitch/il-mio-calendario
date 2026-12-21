@@ -58,7 +58,9 @@ with sync_playwright() as p:
     pg.wait_for_function("() => [...document.querySelectorAll('#avvisi .avviso')].some(a => a.textContent.startsWith('Risposta registrata'))")
     AVANTI = 'dialog.visore .qz-nav .btn:not(.neutro)'   # «Avanti» pieno dopo la risposta; il quiz ridisegna la barra, quindi niente segnaposto
     pg.wait_for_function("(s) => (document.querySelector(s) || {}).textContent?.includes('Avanti')", arg=AVANTI)
-    pg.wait_for_function(IN_FONDO, arg=AVANTI); pg.evaluate(DUE_FOTOGRAMMI); pg.wait_for_function(FERMO); pg.wait_for_function(IN_FONDO, arg=AVANTI)
+    # 21/12 (rosso 5 volte su 54 sotto carico): dopo il primo scorrimento arriva la spiegazione e la pagina cresce; si scorre di nuovo e si
+    # misura solo a zona ferma, non nei 280 ms in cui l'avviso sta salendo
+    for _ in range(3): pg.wait_for_function(IN_FONDO, arg=AVANTI); pg.evaluate(DUE_FOTOGRAMMI); pg.wait_for_function(FERMO)
     r = pg.evaluate(COLPITO, AVANTI)
     ok(r['avviso'] and r['pulsante'], '2. «Avanti» riceve il tocco con «Risposta registrata · Annulla» a schermo %s' % r)
     pg.screenshot(path=os.path.join(os.environ.get('IMC_FOTO', '/tmp'), 'avvisi_liberi_quiz.png'))
@@ -135,7 +137,7 @@ with sync_playwright() as p:
     pg.wait_for_function("(s) => (document.querySelector(s) || {}).textContent?.includes('Avanti')", arg=AVANTI)
     pg.evaluate(DUE_FOTOGRAMMI); pg.wait_for_function(FERMO)
     r = pg.evaluate(COLPITO, AVANTI)
-    ok(r['bottom'] <= 780 and r['bottom'] > 700, '6. «Avanti» è a schermo, nella fascia degli avvisi, senza scorrere (%d–%d)' % (r['top'], r['bottom']))
+    ok(700 < (r['top'] + r['bottom']) / 2 < 780, '6. «Avanti» è a schermo, nella fascia degli avvisi, senza scorrere (%d–%d)' % (r['top'], r['bottom']))
     ok(r['avviso'] and r['pulsante'], '6. «Avanti» disegnato dopo l\'avviso riceve il tocco %s' % r)
     pg.screenshot(path=os.path.join(os.environ.get('IMC_FOTO', '/tmp'), 'avvisi_liberi_dopo.png'))
 
@@ -143,12 +145,21 @@ with sync_playwright() as p:
     #    lo spostamento finale. Il pulsante esce, la zona scende, il pulsante torna
     pg.evaluate("() => { document.querySelectorAll('#avvisi .avviso').forEach(a => a.remove()); liberaPrincipali(); }"); pg.wait_for_function(FERMO)
     r = pg.evaluate("""async (s) => { const z = document.getElementById('avvisi'), btn = document.querySelector(s), due = () => new Promise(o => requestAnimationFrame(() => requestAnimationFrame(o)));
-      avviso('Avviso uno', 8000, undefined, [{ testo: 'Annulla', fn: () => {} }]); await due(); await Promise.all(z.getAnimations().map(a => a.finished));
+      const calma = async e => { while (e.getAnimations().some(a => a.playState === 'running')) await due(); };   // un ricalcolo può sostituire la transizione: non si aspetta «finished»
+      avviso('Avviso uno', 8000, undefined, [{ testo: 'Annulla', fn: () => {} }]); await due(); await calma(z);
       const su = z.getBoundingClientRect().bottom; btn.classList.add('neutro'); liberaPrincipali(); getComputedStyle(z).transform;
       const an = z.getAnimations()[0]; if (!an) return { su, ferma: false }; an.pause(); an.currentTime = 6;
-      btn.classList.remove('neutro'); liberaPrincipali(); z.getAnimations().forEach(a => a.play()); await Promise.all(z.getAnimations().map(a => a.finished.catch(() => 0)));
+      btn.classList.remove('neutro'); liberaPrincipali(); z.getAnimations().forEach(a => a.play()); await due(); await calma(z);
       return { su, ferma: true, poi: z.getBoundingClientRect().bottom, top: btn.getBoundingClientRect().top }; }""", AVANTI)
     ok(r['ferma'] and r['poi'] <= r['top'] and abs(r['poi'] - r['su']) <= 2, '7. ricalcolo a transizione in corso: la zona torna sopra «Avanti», alla stessa altezza %s' % r)
+
+    # 9. (21/12, il rosso intermittente visto da A) il pulsante che sporge dal bordo anche di 0,3 px non contava come visibile: due avvisi lo coprivano
+    pg.evaluate("() => { const b = document.createElement('button'); b.className = 'btn prova-bordo'; b.textContent = 'Avanti'; b.style.cssText = 'position:fixed;left:20px;width:300px;height:47px;margin:0;z-index:1'; document.querySelector('.visore-corpo.qz').append(b); document.querySelector('dialog.visore .qz-nav .btn:not(.neutro)').classList.add('neutro'); }")   # quello vero non conta: qui decide solo il pulsante di prova
+    for fondo in (779.5, 780.3, 790):
+        pg.evaluate("f => { document.querySelectorAll('#avvisi .avviso').forEach(a => a.remove()); liberaPrincipali(); document.querySelector('.prova-bordo').style.top = (f - 47) + 'px'; avviso('Uno'); avviso('Due'); }", fondo)
+        pg.evaluate(DUE_FOTOGRAMMI); pg.wait_for_function(FERMO); r = pg.evaluate(COLPITO, '.prova-bordo')
+        ok(len(r['av']) == 2 and r['pulsante'], '9. pulsante con il fondo a %.1f px su 780: riceve il tocco con due avvisi (%s)' % (fondo, r['av']))
+    pg.evaluate("() => document.querySelector('.prova-bordo').remove()")
 
     # 8. l'osservatore della pagina gira solo mentre c'è un avviso a schermo
     r = pg.evaluate("""async () => { const due = () => new Promise(o => requestAnimationFrame(() => requestAnimationFrame(o))), o0 = MutationObserver.prototype.observe, d0 = MutationObserver.prototype.disconnect; let vivi = 0;
