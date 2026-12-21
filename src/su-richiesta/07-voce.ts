@@ -59,7 +59,7 @@ const VoceStudio = (() => {
     }
     return new Promise(fine => {
       testi.forEach(({ t, l }, k) => {
-        const v = vl?.sistema(l), u = new SpeechSynthesisUtterance(t); u.lang = l === 'en' ? 'en-US' : 'it-IT'; if (v) u.voice = v; u.rate = ritmo();   // R3: una sola velocità per quiz, flashcard e lezione
+        const v = vl?.sistema(l), u = new SpeechSynthesisUtterance(t); u.lang = v ? v.lang.replace('_', '-') : l === 'en' ? 'en-US' : 'it-IT'; if (v) u.voice = v; u.rate = ritmo();   // 21/12: lingua della voce (Daniel en-GB resta en-GB; Android dà it_IT). R3: una sola velocità per quiz, flashcard e lezione
         if (k === testi.length - 1) { u.onend = () => fine(); u.onerror = () => fine(); }
         if (mio === turno) speechSynthesis.speak(u);
       });
