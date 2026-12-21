@@ -69,11 +69,13 @@ const Lezione = (() => {
     const pagineTesto = (t, max) => t.map(p => '[p. ' + p.s + ']\n' + p.testo.replace(/\s+/g, ' ').trim().slice(0, max)).join('\n\n');
     function citazioni(testo, etichette) {
         const ok = new Set(etichette.map(e => e.toLowerCase())), dubbie = [];
-        let totali = 0, trovate = 0, senza = 0;
+        let totali = 0, trovate = 0, senza = 0, pa = 0;
         for (const par of paragrafi(testo)) {
             const m = Array.from(par.matchAll(CIT));
             if (!m.length) {
-                if (!/^\W*(qui lascio fuori|paragone)/i.test(par))
+                if (/^\W*parag/i.test(par))
+                    pa++;
+                else if (!/^\W*(qui lascio fuori|ti serve sapere)/i.test(par))
                     senza++;
                 continue;
             }
@@ -85,7 +87,7 @@ const Lezione = (() => {
                     dubbie.push(x[2]);
             }
         }
-        return { totali, trovate, dubbie, senza };
+        return { totali, trovate, dubbie, senza, pa };
     }
     function controllo(testo, t) {
         const m = { fonte: 'mano', affidabilita: 'esatta', tratti: t.map(p => ({ pdfDa: p.n, pdfA: p.n, stampDa: p.s })) }, tutto = t.map(p => p.testo).join(' ').toLowerCase(), voci = (x) => MappaPagine.parole(x, 99).filter(w => tutto.includes(w)), da = new Map(t.map(p => [p.s.toLowerCase(), p.n])), out = [];
@@ -358,7 +360,8 @@ const Lezione = (() => {
             + (d ? ' · ' + d + (d === 1 ? ' non trovata' : ' non trovate') + ' (p.\u00a0' + c.dubbie.join(', p.\u00a0') + ')' : '')
             + (sp ? ' · ' + sp + (sp === 1 ? ' spostata alla pagina accanto' : ' spostate alla pagina accanto') : '')
             + (no ? ' · ' + no + ' da controllare sul libro: le parole non sono sulla pagina' : '')
-            + (c.senza ? ' · ' + c.senza + (c.senza === 1 ? ' paragrafo senza pagina' : ' paragrafi senza pagina') : '');
+            + (c.senza ? ' · ' + c.senza + (c.senza === 1 ? ' paragrafo senza pagina' : ' paragrafi senza pagina') : '')
+            + (c.pa ? ' · Paragoni non dal\u00a0libro:\u00a0' + c.pa : '');
     }
     function mostra(v, lz, lib, t) {
         const ok = new Set(t.map(p => p.s.toLowerCase()));

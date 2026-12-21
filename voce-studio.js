@@ -21,26 +21,22 @@ const VoceStudio = (() => {
     const disponibile = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
     let turno = 0;
     let tts = null, no = false, parla = false;
-    const locale = () => !IN_ARTEFATTO && !!localStorage.getItem('imc-voce-locale');
     let ult = 'it';
     const c = typeof claudeRuntime == 'function' ? claudeRuntime() : null;
     let pronta;
     function avvia() { if (c)
         pronta ?? (pronta = c.use('tts').then(x => { if (x && typeof x.speak === 'function')
             tts = x; }, () => undefined)); }
-    if (c && !locale())
+    if (c)
         avvia();
     const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
     async function dici(frasi, suggerita) {
         const mio = ++turno;
-        const qui = locale(), vl = await caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali, () => null);
-        if (qui && !vl)
-            return avviso('Voci offline assenti: riapri con la rete.');
-        if (!qui)
-            avvia();
-        if (!qui && pronta && !tts && !no)
+        const vl = await caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali, () => null);
+        avvia();
+        if (pronta && !tts && !no)
             await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]);
-        const claude = qui ? vl : tts && !no ? tts : null;
+        const claude = tts && !no ? tts : null;
         if (mio !== turno || !claude && !disponibile())
             return;
         if (!claude)
@@ -82,10 +78,8 @@ const VoceStudio = (() => {
             });
         });
     }
-    async function claude() { if (locale())
-        return null; avvia(); await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]); return no ? null : tts; }
-    function ferma() { turno++; parla = false; if (typeof VociLocali !== 'undefined')
-        VociLocali.stop(); if (tts)
+    async function claude() { avvia(); await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]); return no ? null : tts; }
+    function ferma() { turno++; parla = false; if (tts)
         tts.stop(); if (disponibile())
         speechSynthesis.cancel(); }
     const LETTERE = 'ABCDEFGH';
