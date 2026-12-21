@@ -5,3 +5,4 @@
 - 21:49Z da fare · Drive a fine blocco: copia di AGENTS.md (R00), regola dei modelli in RUOLI (controllo di B a inizio sessione e prima di ogni merge su main).
 - 21:56Z fatto · raccolta 1fd3b02: revisore di riserva 20b di A (rosso 2 → verde, suite 215/215, pre-push 80+32). rigenera_finestra ed e1_rotazione tornano bloccanti; fonte_per_lotto no.
 - 21:56Z domanda per l'utente · Gemini muto: attesa del primo byte 45 s (07-ia.ts:155), accorciarla? Mancano al blocco: quiz in orizzontale (A, partito), misura a mezzanotte (C), SCOUT 19 (D).
+- 21:58Z decisione · utente: niente attività programmata per i modelli, li segnala lui; attesa di Gemini muto da accorciare (45 → 20 s, più tempo solo per uscite lunghe). Assegnata ad A dopo il quiz in orizzontale. AGENTS.md corretto nella raccolta.
