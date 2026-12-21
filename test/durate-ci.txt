@@ -187,7 +187,7 @@ avvio_leggero 1 c
 banca_scheda 2 c
 intensita_personalizzata 4 c
 profilo_studio 7 c
-fonte_per_lotto 90 c
+fonte_per_lotto 105 c
 rigenera_finestra 12 c
 router_limiti 3 c
 router_coda_continua 1 c

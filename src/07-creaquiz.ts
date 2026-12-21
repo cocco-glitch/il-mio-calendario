@@ -482,7 +482,7 @@ const CreaQuiz = (() => {
       }
       breaker.append(h('div.tenue.piccolo', null, 'Genero ' + n + ' domande con una sola chiamata…'));
       try {
-        const g = await IA.testo([{ role: 'user', content: prompt }], 'genera', { temp: 0.5, archetipo: Dominio.archetipoMateria(codMat()) });
+        const g = await IA.testo([{ role: 'user', content: prompt }], 'genera', { temp: 0.5, attese: n * IA.TOK_DOMANDA, archetipo: Dominio.archetipoMateria(codMat()) });
         svuota(breaker); daTesto(g.testo); breaker.append(h('div.tenue.piccolo', null, 'Generate con ' + g.modello + '. Controllale prima di salvarle.'));
       } catch (e) { svuota(breaker); breaker.append(h('div.tenue.piccolo', null, maiuscola(IA.leggibile(e)))); }
     };

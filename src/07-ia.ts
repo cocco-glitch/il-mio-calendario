@@ -150,24 +150,28 @@ const IA = (() => {
     } catch (_) { ko[ch] = Date.now(); return c ? c.m : null; }
   }
   /** Le chiavi Gemini nuove (prefisso «AQ.», oltre alle vecchie «AIza») si accettano tutte: provo Bearer e, se rifiutato, l'intestazione x-goog-api-key. */
-  type Tempi = { primoByte: number; risposta: number; totale: number };
+  type Tempi = { primoByte: number; risposta: number; totale: number; base?: number; perToken?: number };
+  // 21/12 (voce 4, scelta dell'utente): Gemini muto si lascia dopo `base` + `perToken` per ogni token d'uscita chiesto, mai oltre `primoByte` (il limite di prima).
+  // Senza streaming il primo byte arriva a generazione finita: 20 s uguali per tutto taglierebbero risposte lunghe e valide, con la quota già spesa.
+  // Numeri: mediane pubbliche di Artificial Analysis per i Flash 3.5 (10–17 s col ragionamento prima della risposta, poi 160–340 token/s): 1 s ogni 160 token. Non sono misure nostre.
   const TEMPI: Record<Prov, Tempi> = {
-    groq: { primoByte: 30000, risposta: 90000, totale: 120000 }, gemini: { primoByte: 45000, risposta: 120000, totale: 165000 },
+    groq: { primoByte: 30000, risposta: 90000, totale: 120000 }, gemini: { primoByte: 45000, risposta: 120000, totale: 165000, base: 20000, perToken: 6.25 },
   };
   const tempi: Record<Prov, Tempi> = Object.fromEntries(PROVS.map(p => [p, { ...TEMPI[p] }])) as Record<Prov, Tempi>;
   const metaRisposta = new WeakMap<Response, { p: Prov; m: string; iniziata: number; ac: AbortController; t: Tempi; post: boolean; v: number }>();
   function impostaTimeout(p: Prov, v: Partial<Tempi>): void {
     if (!eProv(p)) return; const t = tempi[p];
-    for (const n of ['primoByte', 'risposta', 'totale'] as (keyof Tempi)[]) if (Number.isFinite(v[n]) && Number(v[n]) > 0) t[n] = Math.max(10, Number(v[n]));
+    for (const n of ['primoByte', 'risposta', 'totale', 'base', 'perToken'] as (keyof Tempi)[]) if (Number.isFinite(v[n]) && Number(v[n]) > 0) t[n] = n === 'perToken' ? Number(v[n]) : Math.max(10, Number(v[n]));
   }
   /** 11/12 (iPad, schermo spento a metà lotto): una richiesta rotta o scaduta mentre la pagina era nascosta è «sospesa»: la rete l'ha
    *  tolta il sistema, non il fornitore. Non mette in pausa il fornitore, non conta come blocco CORS e passa aspettando. */
   let nascoste = 0;
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) nascoste++; });
   const sospesa = (v: number, fase: string) => document.hidden || nascoste !== v ? 'sospesa' : fase;
-  async function fetchTemporizzato(p: Prov, m: string, url: string, op: RequestInit): Promise<Response> {
+  async function fetchTemporizzato(p: Prov, m: string, url: string, op: RequestInit, uscita: number): Promise<Response> {
     const ac = new AbortController(), t = tempi[p], iniziata = Date.now(), post = op.method === 'POST', v = nascoste; let fase = 'timeout_primo_byte';
-    const ms = Math.min(t.primoByte, t.totale), timer = setTimeout(() => { fase = t.totale <= t.primoByte ? 'timeout_totale' : 'timeout_primo_byte'; ac.abort(); }, ms);
+    const primo = t.base ? Math.min(t.primoByte, t.base + uscita * (t.perToken || 0)) : t.primoByte;
+    const ms = Math.min(primo, t.totale), timer = setTimeout(() => { fase = t.totale <= primo ? 'timeout_totale' : 'timeout_primo_byte'; ac.abort(); }, ms);
     try {
       const r = await fetch(url, { ...op, signal: ac.signal }); clearTimeout(timer); metaRisposta.set(r, { p, m, iniziata, ac, t: { ...t }, post, v }); return r;
     } catch (x) {
@@ -186,16 +190,16 @@ const IA = (() => {
       return await Promise.race([corpoJson(res), new Promise((_, no) => { timer = window.setTimeout(() => { x.ac.abort(); no(erroreIncerto(x.p, x.m, sospesa(x.v, x.t.risposta <= rimasto ? 'timeout_risposta' : 'timeout_totale'), x.post)); }, ms); })]);
     } finally { clearTimeout(timer); }
   }
-  /** Richiesta con timeout al primo byte; la lettura del corpo è temporizzata da `leggiJson`. */
-  async function richiesta(p: Prov, perc: string, k: string, corpo?: any, m = ''): Promise<Response> {
+  /** Richiesta con timeout al primo byte (`uscita` = token chiesti: allungano l'attesa di Gemini); la lettura del corpo è temporizzata da `leggiJson`. */
+  async function richiesta(p: Prov, perc: string, k: string, corpo?: any, m = '', uscita = 0): Promise<Response> {
     const gem = p === 'gemini', base = BASE[p], form = typeof FormData !== 'undefined' && corpo instanceof FormData;
     const tipo: Record<string, string> = corpo && !form ? { 'Content-Type': 'application/json' } : {};
     const op: RequestInit = { method: corpo ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + k, ...tipo }, body: corpo ? (form ? corpo : JSON.stringify(corpo)) : undefined };
-    let r = await fetchTemporizzato(p, m, base + perc, op);
+    let r = await fetchTemporizzato(p, m, base + perc, op, uscita);
     if (gem && (r.status === 401 || r.status === 403)) {
-      const r2 = await fetchTemporizzato(p, m, base + perc, { ...op, headers: { 'x-goog-api-key': k, ...tipo } });
+      const r2 = await fetchTemporizzato(p, m, base + perc, { ...op, headers: { 'x-goog-api-key': k, ...tipo } }, uscita);
       if (r2.ok || r2.status === 429) return r2;
-      const r3 = await fetchTemporizzato(p, m, base + perc + (perc.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(k), { ...op, headers: tipo });
+      const r3 = await fetchTemporizzato(p, m, base + perc + (perc.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(k), { ...op, headers: tipo }, uscita);
       if (r3.ok || r3.status === 429) return r3;
     }
     return r;
@@ -252,6 +256,7 @@ const IA = (() => {
   const LIMITI: Record<Prov, { tpm: number; ctx: number }> = {
     groq: { tpm: 8000, ctx: 131072 }, gemini: { tpm: 250000, ctx: 1e6 } };
   /** Token di risposta attesi per ruolo: contano solo nel budget (non si inviano: i token di ragionamento li consumerebbero). */
+  const TOK_DOMANDA = 650;   // stima d'uscita per una domanda di quiz con spiegazione (coda e attesa di Gemini)
   const USCITA: Record<Ruolo, number> = { genera: 1500, revisiona: 1000, veloce: 500, visione: 4096, lungo: 3000, micro: 350 };
 
   // ---- Quote dei piani gratuiti e contatori locali (BP1 §11, v0.51) ----
@@ -554,10 +559,10 @@ const IA = (() => {
   }
   function libera(p: Prov): void { const q = attesa[p], n = q && q.shift(); if (n) n(); else inVolo[p] = Math.max(0, (inVolo[p] || 0) - 1); }
   /** Una richiesta passando dal router: posto libero, esito registrato, errori di rete → fornitore in pausa 30 s. */
-  async function manda(p: Prov, m: string, perc: string, k: string, corpo: any, tok: number): Promise<Response> {
+  async function manda(p: Prov, m: string, perc: string, k: string, corpo: any, tok: number, uscita = 0): Promise<Response> {
     await slot(p);
     let res: Response;
-    try { res = await richiesta(p, perc, k, corpo, m); delete RETE[p]; }
+    try { res = await richiesta(p, perc, k, corpo, m, uscita); delete RETE[p]; }
     catch (e: any) {
       if (e && e.fase === 'sospesa') throw e;   // 11/12: il fornitore non c'entra
       const n = e && e.fase === 'errore_rete' ? (RETE[p] = (RETE[p] || 0) + 1) : 0, fino = Date.now() + (n >= 3 ? 6 * 36e5 : n === 2 ? 5 * 6e4 : 30e3);
@@ -624,13 +629,14 @@ const IA = (() => {
   const consumoDi = (j: any, prima?: Consumo): Consumo | undefined => { const u = j && j.usage; if (!u) return prima;
     return { in: (Number(u.prompt_tokens) || 0) + (prima ? prima.in : 0), out: (Number(u.completion_tokens) || 0) + (prima ? prima.out : 0) }; };
   /** `tronca: false` = non accorciare il testo per farlo stare in un modello piccolo (salta e basta). */
-  type Opz = { attendi?: number; temp?: number; evita?: string; maxOut?: number; tronca?: boolean; archetipo?: string; prudente?: boolean; schema?: object; rifatta?: boolean;
+  type Opz = { attendi?: number; temp?: number; evita?: string; maxOut?: number; attese?: number;   // 21/12 `attese`: token previsti quando non si impone `maxOut`; allungano solo l'attesa di Gemini, il modello non li vede
+    tronca?: boolean; archetipo?: string; prudente?: boolean; schema?: object; rifatta?: boolean;
     onText?: (x: { text: string }) => void;   // L1 lezione (15/12): testo in arrivo, solo nell'artefatto (`sample`); `text` = risposta intera fin qui
     livello?: 'quick' | 'default' | 'complex';   // voce 116 `economico`: con la chiave Claude, Haiku (l'interprete dei promemoria)
     economico?: boolean };   // 09/12 `schema`; F2b `livello` (solo nell'artefatto): forma JSON imposta al fornitore (json_schema)   // `prudente`: dopo un esito incerto/malformato niente seconda richiesta allo STESSO modello; E1: si passa a un altro fornitore (quota separata)
   /** Un tentativo con un modello (più l'eventuale riprova senza modalità JSON / per JSON illeggibile). */
   const RAGIONA_GEMINI = /gemini-.*(pro|hydrogen|flash(?!-lite))/i, MARGINE_RAGIONA = 6000;
-  async function tenta(f: Fornitore, m2: Msg[], o: Opz, comeJson: boolean, tok: number): Promise<{ testo: string; j?: any; prov: Prov; modello: string; uso?: Consumo }> {
+  async function tenta(f: Fornitore, m2: Msg[], o: Opz, comeJson: boolean, tok: number, uscita: number): Promise<{ testo: string; j?: any; prov: Prov; modello: string; uso?: Consumo }> {
     const k = chiave(f.prov);
     const corpo: any = { model: f.modello, temperature: o.temp == null ? .3 : o.temp, messages: m2 };
     // 10/12 (sonda vera, gemini-3.6-flash con max_tokens 1000): ~960 token di ragionamento interno, 39 di risposta, finish «length» → JSON troncato.
@@ -638,10 +644,10 @@ const IA = (() => {
     if (o.maxOut) corpo[f.prov === 'groq' ? 'max_completion_tokens' : 'max_tokens'] = o.maxOut + (f.prov === 'gemini' && RAGIONA_GEMINI.test(f.modello) ? MARGINE_RAGIONA : 0);
     if (f.prov === 'groq' && /gpt-oss/i.test(f.modello)) { corpo.reasoning_effort = 'low'; corpo.include_reasoning = false; }
     if (comeJson) corpo.response_format = o.schema ? { type: 'json_schema', json_schema: { name: 'risposta', schema: o.schema } } : { type: 'json_object' };
-    let res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok);
+    let res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok, uscita);
     // modello senza schema (09/12) → modalità JSON semplice; senza modalità JSON → testo
-    if (res.status === 400 && corpo.response_format?.type === 'json_schema') { corpo.response_format = { type: 'json_object' }; res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok); }
-    if (res.status === 400 && corpo.response_format) { delete corpo.response_format; res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok); }   // modello senza modalità JSON
+    if (res.status === 400 && corpo.response_format?.type === 'json_schema') { corpo.response_format = { type: 'json_object' }; res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok, uscita); }
+    if (res.status === 400 && corpo.response_format) { delete corpo.response_format; res = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok, uscita); }   // modello senza modalità JSON
     const j = await leggiJson(res).catch((e: any) => { if (e && e.consumoIncerto) throw e; return {}; });
     if (!res.ok) throw erroreRisposta(j, res.status, o.prudente);
     const t = contenuto(j);
@@ -652,7 +658,7 @@ const IA = (() => {
     }
     // v0.45: JSON illeggibile → una riprova con lo stesso modello chiedendo solo JSON valido
     corpo.messages = [...m2, { role: 'assistant', content: String(t).slice(0, 2000) }, { role: 'user', content: 'Rispondi solo con JSON valido, senza testo prima o dopo. Nelle stringhe scrivi i backslash del LaTeX doppi (\\\\frac).' }];
-    const res2 = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok), j2 = await leggiJson(res2).catch((e: any) => { if (e && e.consumoIncerto) throw e; return {}; });
+    const res2 = await manda(f.prov, f.modello, '/chat/completions', k, corpo, tok, uscita), j2 = await leggiJson(res2).catch((e: any) => { if (e && e.consumoIncerto) throw e; return {}; });
     if (!res2.ok) throw erroreRisposta(j2, res2.status, o.prudente);
     const t2 = contenuto(j2);
     return { testo: t2, j: json(t2), prov: f.prov, modello: f.modello, uso: consumoDi(j2, consumoDi(j)) };
@@ -685,7 +691,7 @@ const IA = (() => {
       const ripresa = fallito; if (fallito) { registraFailover(fallito.f, f, fallito.motivo); fallito = null; }
       provati++;
       try {
-        const x = await tenta(f, m2, o, comeJson, t);
+        const x = await tenta(f, m2, o, comeJson, t, o.maxOut || o.attese || out);
         conteggi[f.prov] = (conteggi[f.prov] || 0) + 1; if (ripresa) ultimaRipresa = NOMI[f.prov]; if (rota && !f.riserva) paga(f.prov, pesi);
         return x;
       } catch (e: any) {
@@ -869,7 +875,7 @@ const IA = (() => {
     try { lista = idModelli(await leggiJson(r)); } catch (_) { /* elenco illeggibile: provo con la riserva */ }
     const modello = scegli(p, 'genera', lista)[0] || lista[0];
     if (!modello) return { ok: false, msg: '⚠️ Chiave ' + n + ' accettata, ma nessun modello utilizzabile nell\'elenco.' };
-    try { r = await richiesta(p, '/chat/completions', k, { model: modello, max_tokens: 1024, temperature: 0, messages: [{ role: 'user', content: 'Rispondi solo: ok' }] }, modello); } catch (e) { return rete(e); }
+    try { r = await richiesta(p, '/chat/completions', k, { model: modello, max_tokens: 1024, temperature: 0, messages: [{ role: 'user', content: 'Rispondi solo: ok' }] }, modello, 1024); } catch (e) { return rete(e); }
     if (!r.ok) return conMotivo(r, 'risposta di ' + modello);
     let txt = ''; try { const j = await leggiJson(r); txt = String(j.choices?.[0]?.message?.content || '').trim(); } catch (_) { /* */ }
     // 12/12: tetto 1024 (prima 20): i modelli che ragionano (gemma su Requesty) spendevano i 20 token nel ragionamento → «risposto vuoto» a torto;
@@ -919,7 +925,7 @@ const IA = (() => {
     } catch (_) { /* localStorage non disponibile: nulla da pulire */ }
   })();
   return { segnalaQualita, qualita, sli, SLO_QUALITA, rigaDiagnostica, leggibile, provaFornitore, chiedi, testo, json: (msgs: Msg[], r: Ruolo, o?: Opz) => chiedi(msgs, r, o).then(x => x.j), trascrivi, campoChiave, campoAltri, disponibili, catena, ordinePerArchetipo, scegli, accorcia, parseJsonSicuro, budgetCaratteriPrudente, pianificaBudgetCaratteri,
-    soloBloccati, erroreBlocco, budgetComune, USCITA,
+    soloBloccati, erroreBlocco, budgetComune, USCITA, TOK_DOMANDA,
     chiave, impostaChiave, tutteChiavi, formatoOk, stato, snapshotQuote, impostaTimeout, azzera, ALTRI, PROVS, PROVIDER_FREE_QUOTAS, opzioni, impostaOpzione, parseRateLimitInfo,
     _r: { stimaTok, budget, dur, quota, contatori, quotaPiena, CATENA, get RM() { return RM; } },
     get gemini() { return !!chiave('gemini'); },

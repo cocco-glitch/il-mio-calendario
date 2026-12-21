@@ -168,7 +168,7 @@ const CodaQuizRunner = (() => {
   const REGOLE_CERVELLO = 3000;
   /** 09/12: il cervello numera le frasi delle fonti («⟨123⟩ », ~6-8% in più, come finestraLotto): le pagine scelte devono reggerlo (v0642: 8.288 su 8.225). */
   const NUMERI_FRASI = 1.08;
-  const maxOutPer = (n: number) => Math.min(4096, Math.max(900, n * 650));
+  const maxOutPer = (n: number) => Math.min(4096, Math.max(900, n * IA.TOK_DOMANDA));
   function limiteDaMessaggi(l: LavoroQuiz, messaggi: Array<{ content: string }>, budgetCaratteri?: number): number {
     const configurato = intero(l.specifica.maxCaratteriFonte, 2000, 24000, FONTE_LOTTO);
     const istruzioni = messaggi.reduce((tot, m) => tot + m.content.length, 0) + 80;

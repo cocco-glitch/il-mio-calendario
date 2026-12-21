@@ -34,13 +34,30 @@ prima della patch 0/20; con la sola patch del 15/12 6/20 (8 chiamate: ogni revis
 non si riproduce più), ma dura 153 s, oltre i 90 s di `TEMPO_NB`: dentro `tutti.sh`, da non bloccante, risultava rosso per il tetto di tempo.
 Verdi 3 volte di fila (rigenera 12 s, e1 153 s ogni volta): **tolti da `NON_BLOCCANTI` il 21/12**; resta solo `fonte_per_lotto`.
 `fonte_per_lotto`: 503 verde, **«Gemini muto» ancora 0/20**. Il primo byte di Gemini ha un timeout di 45 s (`src/07-ia.ts:155`): due timeout in fila
-più una scrittura riempiono la finestra di 120 s del test. Per chiuderlo serve accorciare il timeout di Gemini, una decisione di prodotto da
-prendere con l'utente: resta in `NON_BLOCCANTI`.
+più una scrittura riempiono la finestra di 120 s del test. Chiuso lo stesso giorno, qui sotto.
+
+**Voce 4 (21/12, decisione dell'utente: «si accorcia l'attesa»): attesa di Gemini in proporzione alla risposta chiesta.**
+- **Regola** (`TEMPI`, `src/07-ia.ts`): 20 s + 1 s ogni 160 token d'uscita, mai oltre i 45 s di prima. Vale per ogni richiesta a Gemini; Groq resta a 30 s.
+  Token d'uscita = `maxOut` se imposto; se no `attese` (chi scrive domande: 650 a domanda, `IA.TOK_DOMANDA`, la stima che la coda usava già); se no la stima del ruolo (`USCITA`).
+- **Perché non 20 s uguali per tutto:** la risposta non è in streaming, il primo byte arriva a generazione finita. Un taglio secco butterebbe le scritture lunghe e valide, con la quota già spesa.
+- **Da dove vengono i numeri:** mediane pubbliche di Artificial Analysis per i Flash 3.5 (10–17 s prima della risposta nei modelli che ragionano, poi 160–340 token/s).
+  Nel progetto non esistono durate reali di Gemini: con la chiave gratuita possono essere più lente. Da rimisurare a giri riaperti (`misure` del quiz registra già `ms` e `tokOut`).
+- **Correzione al dato di sopra:** «Gemini muto 0/20» era l'effetto del taglio a 120 s. La run chiudeva 20/20 a **120,8 s**.
+
+| «Gemini muto», 20 domande, fornitori simulati | Scrittura (6 domande) | Revisione | Fine |
+|---|---|---|---|
+| Prima | 45 s | 45 s | 120,8 s |
+| Adesso | 44,4 s | 26,3 s | 101 s |
+
+- Scartata una prima versione da 86 s: contava 1.500 token (stima del ruolo) per un lotto che ne vale circa 3.900, e avrebbe annullato a 29 s scritture valide.
+- **Resta:** circa 30 s dei 101 sono la pausa del fornitore dopo il timeout: il revisore aspetta Gemini prima di passare alla riserva. Non toccata.
+- Nella coda dei piani `maxOut` vale per tutte le fasi (fino a 4.096 token): lì anche la revisione aspetta fino a 45 s e il guadagno è quasi nullo.
+- Test: `router_limiti` (6 controlli nuovi, 4 rossi prima); `fonte_per_lotto` verde 3 volte di fila (105 s), **tolto da `NON_BLOCCANTI`**, ora vuoto.
 
 **Da fare, ancora aperti dal 15/12:**
 1. Soglia di A «nessun fornitore oltre il 75%» con 2 fornitori: nel test dal 13/12, misurata al 67%, mai approvata dall'utente.
 2. Misura reale del 20b come revisore, a giri riaperti: il 07/12 dava esiti incompleti (0 pronte), ma la misura è precedente allo schema JSON di `9dfb17e`.
 3. Gli altri resti di Cohere (voce 78 dell'handoff): inventario dei controlli (`--aggiorna`, con ok); stato che non si aggiorna dopo «Prova» della chiave Groq/Gemini.
-4. «Gemini muto» di `fonte_per_lotto` (sopra): timeout di Gemini, da decidere con l'utente.
+4. Durate reali di Gemini con la chiave gratuita, per confermare o correggere i 160 token al secondo della voce 4.
 
 **Effetto sul rilascio (15/12, ok dell'utente, strada b):** i 3 test sono in `NON_BLOCCANTI` di `test/tutti.sh`. Girano ancora e il loro rosso si vede (riga «FAIL … non bloccante» e avviso giallo nel riepilogo di GitHub Actions), ma non ferma più «Pubblica». Quando un test torna verde, va tolto dall'elenco. Prima di questa modifica bloccavano il deploy e il sito era fermo a `f9946b1`.

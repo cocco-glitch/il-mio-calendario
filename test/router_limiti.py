@@ -192,6 +192,32 @@ with sync_playwright() as pw:
     r = E("() => chiedi(2000)"); log = E("() => LOG")
     ok(not r['ok'] and 'timeout' in r['msg'] and r['ms'] < 1500 * max(1, len(log)), 'D3: Groq muto annullato al primo byte (%d ms su %d richieste, %s)' % (r['ms'], len(log), r['msg'][:60]))
     ok(log and not any(x['stream'] for x in log), 'D3: nessuna richiesta in streaming dopo il ritiro di Cohere (%s)' % [x['stream'] for x in log])
+    # 21/12 (voce 4, scelta dell'utente: «si accorcia l'attesa»): Gemini muto si lascia dopo 20 s + 1 s ogni 160 token d'uscita chiesti, mai oltre 45 s.
+    # La risposta non è in streaming: il primo byte arriva a generazione finita, un limite uguale per tutti taglierebbe le scritture lunghe e valide.
+    print('— Voce 4 · attesa di Gemini in proporzione alla risposta chiesta', flush=True)
+    r = E("""async () => { const vero = window.setTimeout, out = {};
+      const limite = async (prov, ruolo, maxOut) => { prepara([prov], {}); const visti = [];
+        window.setTimeout = (f, ms, ...a) => { if (ms >= 15000 && ms <= 60000) visti.push(Math.round(ms)); return vero(f, ms, ...a); };
+        try { await IA.chiedi([{ role: 'user', content: 'x' }], ruolo, maxOut && maxOut.attese ? maxOut : maxOut ? { maxOut } : {}); } finally { window.setTimeout = vero; }
+        return visti.pop(); };   // l'ultima richiesta è la chat (prima c'è l'elenco dei modelli)
+      IA.impostaTimeout('groq', { primoByte: 30000, risposta: 90000, totale: 120000 });   // il controllo D3 qui sopra li aveva ridotti
+      out.corta = await limite('gemini', 'genera', 160); out.media = await limite('gemini', 'genera', 1600); out.lunga = await limite('gemini', 'genera', 4096);
+      out.ruolo = await limite('gemini', 'revisiona', 0); out.attese = await limite('gemini', 'genera', { attese: 6 * IA.TOK_DOMANDA }); out.groqCorta = await limite('groq', 'genera', 160); out.groqLunga = await limite('groq', 'genera', 4096); return out; }""")
+    ok(r['corta'] == 21000 and r['media'] == 30000 and r['lunga'] == 45000, 'Gemini: 160 token → 21 s, 1.600 → 30 s, 4.096 → tetto di 45 s (%s)' % r)
+    ok(r['ruolo'] == 26250, 'senza maxOut vale l\'uscita prevista del ruolo: revisiona 1.000 token → 26,25 s (%s)' % r['ruolo'])
+    ok(r['attese'] == 44375, 'lotto da 6 domande senza tetto: vale la lunghezza attesa, 44,4 s; con la stima del ruolo sarebbero 29 s e una scrittura valida verrebbe tagliata (%s)' % r['attese'])
+    ok(r['groqCorta'] == r['groqLunga'] == 30000, 'Groq non cambia: 30 s (%s, %s)' % (r['groqCorta'], r['groqLunga']))
+    # comportamento, tempi veri / 20: base 1 s, tetto 2,25 s, generazione finta 1,7 s (= 34 s veri)
+    G3 = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash']
+    PROVA = """async ([rete, maxOut]) => { prepara(['gemini'], rete); IA.impostaTimeout('gemini', { base: 1000, perToken: 0.3125, primoByte: 2250 });
+      const f0 = window.fetch, tagli = []; window.fetch = async (u, o) => { const t0 = performance.now(); try { return await f0(u, o); } catch (e) { tagli.push(Math.round(performance.now() - t0)); throw e; } };
+      try { const r = await IA.chiedi([{ role: 'user', content: 'x' }], 'genera', { maxOut, tronca: false, prudente: true }); return { ok: true, modello: r.modello, tagli }; }
+      catch (e) { return { ok: false, msg: String(e.message || e), tagli }; } }"""
+    r = E(PROVA, [{'gemini': {m: 'muto' for m in G3}}, 100])
+    ok(not r['ok'] and r['tagli'] and max(r['tagli']) < 1700, 'muto con uscita corta → annullato al limite breve, non al tetto (%s ms, atteso ~1.030)' % r['tagli'])
+    r = E(PROVA, [{'gemini': {m: {'lento': 1700} for m in G3}}, 4096])
+    ok(r['ok'] and not r['tagli'], 'scrittura lunga lenta ma valida → arriva, nessun taglio (%s)' % r)
+    E("() => IA.impostaTimeout('gemini', { base: 20000, perToken: 6.25, primoByte: 45000 })")
     # 09/12 (collaudo della coda): modello ritirato (Gemini «no longer available to new users», 404) → in pausa 24 h solo quel modello, anche fuori da Requesty
     E("(r) => prepara(['gemini'], r)", {'gemini': {'gemini-3.5-flash-lite': 'ritirato'}})
     r1 = E("() => chiedi(2000)"); r2 = E("() => chiedi(2000)"); log = E("() => LOG")
