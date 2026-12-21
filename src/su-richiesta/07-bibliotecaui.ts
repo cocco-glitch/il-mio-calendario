@@ -156,7 +156,7 @@ const BibliotecaUI = (() => {
   function apri(campo?: HTMLInputElement, materia = ''): void {
     const scelti = new Set((campo ? campo.value : '').split(/[,\s]+/).filter(Boolean));
     const cerca = h('input', { type: 'search', placeholder: 'Cerca per titolo, file, cartella o materia…', 'aria-label': 'Cerca nella Biblioteca', oninput: () => disegna() }) as HTMLInputElement;
-    const lista = h('div.lista-file'), cestino = h('div');
+    const lista = h('div.lista-file'), cestino = h('div.tenue.piccolo');
     const mod = moduloAggiungi(materia, '', (a, t) => { a.ids.forEach(id => scelti.add(id)); stato.textContent = t; disegna(); }), stato = mod.stato;
     function disegna(): void {
       svuota(lista);
@@ -179,19 +179,9 @@ const BibliotecaUI = (() => {
           lista.append(h('label', { style: { display: 'block', marginLeft: delLibro.length > 1 ? '1.5em' : '' } }, c, ' 📄 ' + v.titolo + (v.pdf.replace(/\.pdf$/i, '') !== v.titolo ? ' (' + v.pdf + ')' : '') + (v.pagine ? ' · ' + v.pagine + ' pag.' : ''), dove));
         }
       }
-      const aperto = !!cestino.querySelector('details')?.open;   // 08/12: il ridisegno (Cerca, Ripristina, Elimina) non richiude il Cestino
-      svuota(cestino);
-      // libri interi nel cestino (versioni precedenti dell'app) + singoli PDF nel cestino del loro libro
-      const vecchi = Array.from(Stato.rec.values()).filter(r => r.type === 'libro' && r.deleted) as LibroRec[];
-      const pdfVia = libri().filter(l => !l.deleted).flatMap(l => (l.pdfCestino || []).map(p => ({ l, p })));
-      if (vecchi.length + pdfVia.length) cestino.append(h('details', { open: aperto || undefined }, h('summary', null, '🗑 Cestino (' + (vecchi.length + pdfVia.length) + ')'),
-        ...vecchi.map(l => h('div.piccolo', null, '📚 ' + l.nome + ' ', h('button.btn.neutro', { type: 'button', onclick: () => { delete l.deleted; void Stato.salva(l); disegna(); } }, 'Ripristina'))),
-        ...pdfVia.map(({ l, p }) => h('div.piccolo', null, '📄 ' + p.nome + ' (' + l.nome + ') ',
-          h('button.btn.neutro', { type: 'button', 'aria-label': 'Ripristina ' + p.nome, onclick: () => { void Stato.salva(ripristinaPdf(l, p.id!)); disegna(); } }, 'Ripristina'), ' ',
-          h('button.btn.neutro', { type: 'button', 'aria-label': 'Elimina per sempre ' + p.nome, onclick: () => void perSempre(l, p).catch((e: any) => { stato.textContent = 'Errore: ' + (e && e.message || e); }) }, 'Elimina per sempre')))));
-    }
-    async function perSempre(l: LibroRec, p: PdfLibro): Promise<void> {
-      if (await eliminaPerSempre(l, p, t => { stato.textContent = t; })) { scelti.delete(p.id!); disegna(); }
+      // 21/12 (allineamento L-C, ok utente): il Cestino doppio è uscito dal foglio; Ripristina ed Elimina stanno nella vista «Nel cestino»
+      const via = Array.from(Stato.rec.values()).filter(r => r.type === 'libro' && r.deleted).length + libri().reduce((n, l) => n + (l.pdfCestino || []).length, 0);
+      cestino.textContent = via ? '🗑 ' + via + ' nel cestino: si ripristinano in Biblioteca, vista «Nel cestino».' : '';
     }
     const sposta = async () => { const { interi, parziali } = spostabili(libri(), scelti);
       if (parziali.length) { stato.textContent = 'La cartella vale per il libro intero: seleziona tutti i PDF di ' + parziali.map(n => '«' + n + '»').join(', ') + ' (casella «tutto il libro»).'; return; }
@@ -246,5 +236,9 @@ const BibliotecaUI = (() => {
       h('h3', null, 'Elementi salvati'), u.elementi.length ? h('div.gruppo', null, u.elementi.map((r: any) => voceUso((({ pacchetto: 'Piano', qcreato: 'Quiz', carta: 'Flashcard', mazzo: 'Mazzo', appunto: 'Appunto', esame: 'Esame' } as Record<string, string>)[r.type] || 'Elemento') + ' · ' + (r.titolo || r.contenuto?.titolo || r.nome || 'senza titolo'),
         r.contenuto?.tipo === 'piano' ? () => apriPianoDi(r.contenuto.id) : r.type === 'qcreato' ? () => CreaQuiz.apri(r) : r.type === 'appunto' ? () => apriAppunto(r) : /^(mazzo|carta)$/.test(r.type) ? () => vaiStudio('carte') : null))) : h('p.tenue.piccolo', null, 'Nessun piano, quiz o appunto cita i suoi file.'));
   }
-  return { collegamenti, cestinaPdf, capitolo, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, spostabili, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
+  /** 21/12 (allineamento L-C, ok utente): riga della Panoramica che apre la vista «Lezioni» sul solo libro; qui per il tetto di biblioteca-pagina.js. */
+  const lezioniDi = (l: LibroRec, f: () => void) => { const n = Stato.tutti<LezioneRec>('lezione').filter(z => z.fileId === l.id && z.schermate?.length).length;
+    return n ? h('div.bib-scheda', null, h('b', null, 'Lezioni'), h('span', null, n === 1 ? '1 lezione creata in Claude' : n + ' lezioni create in Claude'),
+      h('button.btn-testo', { type: 'button', onclick: f }, 'Lezioni di questo libro (' + n + ')')) : null; };
+  return { lezioniDi, collegamenti, cestinaPdf, capitolo, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, spostabili, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
 })();
