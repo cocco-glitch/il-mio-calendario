@@ -89,7 +89,7 @@ with sync_playwright() as pw:
     SAMPLE = """window.__chiamate = []; window.claude = { use: async c => c !== 'sample' ? null : async (turni, o) => {
       window.__chiamate.push({ turni, tier: o.modelTier }); await new Promise(r => setTimeout(r, 100));
       return { text: o.modelTier === 'complex' ? 'Riparo: le radici sono C5–T1 [p. 41].' : 'Il campionamento… [p. 101]', modelTierApplied: o.modelTier,
-        modelApplied: o.modelTier === 'complex' ? 'claude-opus-5-5' : null }; } };"""
+        modelApplied: o.modelTier === 'complex' ? 'claude-opus-5-6' : null }; } };"""
     ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
     ctx.add_init_script(SAMPLE); ctx.add_init_script(MASCOTTE_SPENTA)
     pg = ctx.new_page(); perr = []; pg.on('pageerror', lambda e: perr.append(str(e)))
@@ -101,7 +101,7 @@ with sync_playwright() as pw:
     ok(pg.evaluate("() => nomeModello('claude-complex')") == 'Claude · Avanzato', 'lezioni salvate prima del 21: «claude-complex» si legge «Claude · Avanzato»')
     a = pg.evaluate("() => Lezione.chiedi('ripara', [{ role: 'user', content: 'Rispiega il punto sbagliato.' }])")
     c = pg.evaluate("window.__chiamate.map(c => c.tier)")
-    ok(c == ['default', 'complex'] and a['modello'] == 'claude-opus-5-5', 'artefatto: riparazione → `complex`, modelApplied mostrato (%s, %s)' % (c, a['modello']))
+    ok(c == ['default', 'complex'] and a['modello'] == 'claude-opus-5-6', 'artefatto: riparazione → `complex`, modelApplied mostrato (%s, %s)' % (c, a['modello']))
     # D4 forzabile a mano con l'unico selettore del modello (Motore: Manuale, «Genera»), niente selettore nuovo
     pg.evaluate("Artefatto.salvaScelte({ modo: 'manuale', genera: 'quick' })")
     ok(pg.evaluate("[Lezione.livelloAI('spiega'), Lezione.livelloAI('ripara')]") == ['quick', 'quick'], 'D4: in Manuale vale «Genera» del motore per tutti i compiti')
