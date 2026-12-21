@@ -75,7 +75,7 @@ const Aiuti = (() => {
     // voce 4c (20/12): «↻ Ricalcola…» del ⋯ del piano (era «Ore e livello» + «Ricalcola da oggi») con l'«Ordine» dei materiali
     { id: 'ricalcola', dove: [], sel: '.pai-ordine select', testo: 'Ricalcola da oggi ciò che manca; le voci fatte restano. «Ordine»: per argomento, del corso, prerequisiti prima o misto. Senza argomenti nel piano l’AI li etichetta una volta (token qui sotto), poi 0 token. Intensità e profilo: Avanzate.' },
     { id: 'paibozza', dove: [], sel: '.pai-bozza', testo: 'Crea piano si salva da solo mentre scrivi: se l’app si chiude, riaprilo e tocca «Riprendi». «Ricomincia» butta la bozza.' },
-    { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI, piegati con i valori di sempre: tocca la riga per aprirli. «4 · Personalizzata»: ore a tua scelta, anche oltre 7. «Ordine» (in Indice e AI): come mettere in fila gli argomenti.' },
+    { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI, piegati con i valori di sempre: tocca la riga per aprirli. «4 · Personalizzata»: ore a tua scelta, anche oltre 7. «Ordine» degli argomenti ora sta sotto la data d’esame.' },
     { id: 'apmodello', dove: [], sel: '.appunto-modelli > summary', testo: 'Il modello della pagina si sceglie in questa riga: Lezione, Cornell, Esercizio, Formula, Definizione e altri. Toccala per aprirla.' },
     { id: 'altreopzioni', dove: [], sel: '.centro-altre > summary, .cq-quantita > summary', testo: 'Le opzioni usate meno spesso sono piegate qui, con i valori di sempre. Tocca la riga per aprirle.' },
     // 06/12 (⭐ tasti multifunzione): un «Tieni premuto per…» per ogni tasto nuovo con il tocco prolungato
@@ -158,6 +158,7 @@ const Aiuti = (() => {
   const NOVITA: [string, string, string[]][] = [
     ['2026-12-21', 'Lezione aperta su più dispositivi: le spiegazioni scritte in Claude e le risposte date nella PWA non si perdono più alla sincronizzazione, si uniscono schermata per schermata.', ['lezione']],
     ['2026-12-21', 'Piano con l’esame entro 14 giorni: i ripassi dell’ultima fase ci sono già quando lo crei, così «↻ Ricalcola…» senza cambi non lo cambia.', ['ricalcola']],
+    ['2026-12-21', 'Crea piano: «Ordine» degli argomenti sotto la data d’esame, senza aprire Avanzate.', ['paiavanzate']],
     ['2026-12-20', 'Voce: via le voci robotiche (Alba, Iris, Luce, Bruno, Elio); «Prova» parla nella lingua della voce scelta.', ['ascolta']],
     ['2026-12-20', 'Lezione: sotto la spiegazione, «Paragoni non dal libro: N»; «Ti serve sapere» non è più un paragrafo senza pagina.', ['lezione']],
     ['2026-12-20', 'Lezione: Wind spiega con il carattere scelto. Paragoni e battute in corsivo («Paragone:») non vengono dal libro.', ['carattere', 'lezione']],
