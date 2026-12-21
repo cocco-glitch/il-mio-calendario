@@ -56,7 +56,7 @@ const Backup = (() => {
   async function porta(): Promise<void> {
     const { recs } = await scaricaDati('per-la-PWA');
     Scambio.segna('m', recs.length);
-    avviso('Salvato «calendario-per-la-PWA». Nell’app installata: Altro › I miei dati › «Prendi da Claude» e scegli questo file.', 9000);
+    avviso('Salvato «calendario-per-la-PWA». Nell’app installata: Altro › Dati e backup › I miei dati, «Prendi da Claude», e scegli questo file.', 9000);
   }
   async function prendi(files: File[]): Promise<void> {
     const x = await leggiFile(files); if (!x) return;
