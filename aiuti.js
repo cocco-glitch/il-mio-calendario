@@ -144,6 +144,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-21', 'Lezione aperta su più dispositivi: le spiegazioni scritte in Claude e le risposte date nella PWA non si perdono più alla sincronizzazione, si uniscono schermata per schermata.', ['lezione']],
         ['2026-12-21', 'Piano con l’esame entro 14 giorni: i ripassi dell’ultima fase ci sono già quando lo crei, così «↻ Ricalcola…» senza cambi non lo cambia.', ['ricalcola']],
         ['2026-12-21', 'Crea piano: «Ordine» degli argomenti sotto la data d’esame, senza aprire Avanzate.', ['paiavanzate']],
         ['2026-12-20', 'Voce: via le voci robotiche (Alba, Iris, Luce, Bruno, Elio); «Prova» parla nella lingua della voce scelta.', ['ascolta']],
@@ -155,7 +156,6 @@ const Aiuti = (() => {
         ['2026-12-20', 'Revisione delle mappe: le note di Wind seguono il carattere scelto in Altro › Studio e AI.', ['mappe', 'carattere']],
         ['2026-12-20', 'Carattere di Wind in Altro › Studio e AI: Amichevole (come prima), Diretto, Coach, Professore o Ironico. Vale per la chat e per le rispiegazioni di quiz e lezione.', ['carattere']],
         ['2026-12-20', 'I suggerimenti già chiusi non ricompaiono dopo un aggiornamento o su un altro dispositivo: fumetti e benvenuto aspettano la prima sincronizzazione, e gli aiuti visti su ogni dispositivo si sommano.', ['adesso']],
-        ['2026-12-20', 'Lezione su tablet o computer in orizzontale: spiegazione a sinistra e domande a destra, ognuna scorre da sola; Avanti resta in basso a sinistra.', ['lezione']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {
