@@ -132,7 +132,7 @@ inventario 14 c
 metriche_css 1 c
 mascotte_novita 1 m
 quiz_venti 71 c
-e1_rotazione 90 c
+e1_rotazione 160 m
 prova_chiave 1 c
 prepara_esame 4 c
 lotto_adattivo 1 c
