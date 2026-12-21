@@ -29,7 +29,7 @@ from collections import Counter, defaultdict
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZERI = '0' * 40
 TESTI = os.path.join(RADICE, 'test')   # cartella dei test letti per i punti (la misura retrospettiva la sposta)
-STATICI = ['metriche_css', 'mascotte_novita', 'cricchetto_attese', 'csp']   # 0–4 s l'uno, prendono i rossi «di forma»
+STATICI = ['metriche_css', 'mascotte_novita', 'cricchetto_attese', 'cricchetto_deboli', 'csp']   # 0–4 s l'uno (cricchetto_deboli ~1 s: 2 rossi in CI nella settimana del 14-21/12, SCOUT 18 n. 1), prendono i rossi «di forma»
 CODICE = re.compile(r'^(src/|public/|test/|scripts/|\.githooks/|build\.mjs$|chunks\.json$|tsconfig\.json$|07-SUITE|package\.json$)')
 STORIA = 1500   # commit guardati per le co-modifiche (~38 giorni di lavoro al ritmo di dicembre)
 SOGLIA = 0.3   # punti minimi per entrare (misura in docs/audit: recall a pari tempo)
