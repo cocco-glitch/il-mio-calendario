@@ -118,7 +118,7 @@ with sync_playwright() as pw:
     if os.environ.get('IMC_FOTO'): pg.locator('.lz-testo em').scroll_into_view_if_needed(); pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'paragone_360.png'))
     l = pg.evaluate("() => ({ em: document.querySelector('.lz-testo em').textContent, fonti: [...document.querySelectorAll('.lz-fonti')].map(x => x.textContent).join(' '), voce: Locale.parlabile('*Paragone: come due stanze.*') })")
     ok(l['em'].startswith('Paragone:') and 'senza pagina' not in l['fonti'] and '*' not in l['voce'], f'L Paragone in corsivo, non «senza pagina», letto senza asterischi ({l})')
-    ok('Paragoni non dal libro: 1' in l['fonti'], f'L (occhio analitico 2) la riga delle fonti conta i Paragoni: «Paragoni non dal libro: 1» ({l["fonti"]})')
+    ok('Paragoni non dal libro: 1' in l['fonti'].replace('\xa0', ' '), f'L (occhio analitico 2) la riga delle fonti conta i Paragoni: «Paragoni non dal libro: 1» ({l["fonti"]})')
     c = pg.evaluate("() => Lezione.citazioni('Ti serve sapere (non dal libro): un ione è un atomo con carica.\\n\\nIl potenziale nasce dai gradienti [p. 1].\\n\\n*Paragone: due stanze.*\\n\\nQui manca la pagina.', ['1'])")
     ok(c['senza'] == 1 and c['pa'] == 1, f'L (occhio analitico 1) «Ti serve sapere» non conta come paragrafo senza pagina, il Paragone si conta a parte ({c})')
     ok(pg.evaluate("() => window.__sp_p.filter(p => p.includes('«potenziale di membrana»')).length") == 1, 'L testo con Paragone fedele: nessuna seconda chiamata')

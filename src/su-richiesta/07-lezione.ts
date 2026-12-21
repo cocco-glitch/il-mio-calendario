@@ -93,13 +93,14 @@ const Lezione = (() => {
   const pagineTesto = (t: PagLz[], max: number) => t.map(p => '[p. ' + p.s + ']\n' + p.testo.replace(/\s+/g, ' ').trim().slice(0, max)).join('\n\n');
 
   /** Citazioni [p. N] / [pp. N-M] controllate a 0 token: la pagina c'è tra quelle della lezione? Paragrafi senza pagina contati
-   *  (non il «Qui lascio fuori» del livello semplice né «Ti serve sapere», che per natura non citano; i «Paragone» contati a parte, `pa`). */
+   *  (non il «Qui lascio fuori» del livello semplice né «Ti serve sapere», che per natura non citano; i «Paragone» contati a parte, `pa`;
+   *  «parag» e non «paragone» per 2 B: lezione.js è a 1 B dal tetto; un raro paragrafo «Paragrafo…» senza pagina finirebbe tra i Paragoni). */
   function citazioni(testo: string, etichette: string[]): { totali: number; trovate: number; dubbie: string[]; senza: number; pa: number } {
     const ok = new Set(etichette.map(e => e.toLowerCase())), dubbie: string[] = [];
     let totali = 0, trovate = 0, senza = 0, pa = 0;
     for (const par of paragrafi(testo)) {
       const m = Array.from(par.matchAll(CIT));
-      if (!m.length) { if (/^\W*paragone/i.test(par)) pa++; else if (!/^\W*(qui lascio fuori|ti serve sapere)/i.test(par)) senza++; continue; }
+      if (!m.length) { if (/^\W*parag/i.test(par)) pa++; else if (!/^\W*(qui lascio fuori|ti serve sapere)/i.test(par)) senza++; continue; }
       for (const x of m) { totali++; if (ok.has(x[2].toLowerCase()) && (!x[3] || ok.has(x[3].toLowerCase()))) trovate++; else dubbie.push(x[2]); }
     }
     return { totali, trovate, dubbie, senza, pa };
@@ -365,7 +366,7 @@ const Lezione = (() => {
       + (sp ? ' · ' + sp + (sp === 1 ? ' spostata alla pagina accanto' : ' spostate alla pagina accanto') : '')
       + (no ? ' · ' + no + ' da controllare sul libro: le parole non sono sulla pagina' : '')
       + (c.senza ? ' · ' + c.senza + (c.senza === 1 ? ' paragrafo senza pagina' : ' paragrafi senza pagina') : '')
-      + (c.pa ? ' · Paragoni non dal libro: ' + c.pa : '');
+      + (c.pa ? ' · Paragoni non dal\u00a0libro:\u00a0' + c.pa : '');
   }
 
   function mostra(v: Visore, lz: LezioneRec, lib: LibroRec, t: PagLz[]): void {
