@@ -88,9 +88,9 @@ L'handoff va aggiornato prima del clear. Dettagli in `CLAUDE.md`.
 - **Rotazione (19/12/2026):** `NOVITA` tiene al più 12 righe, le sole che l'app usa. Aggiungendo una riga in cima, la più vecchia passa in `test/novita_archivio.json`; il cricchetto `mascotte_novita` controlla NOVITA più l'archivio e fallisce oltre le 12 righe.
 - Vale insieme alla regola dei menu e a quella dei tasti multifunzione, che chiedono già la voce in `ELENCO`.
 
-⭐ Regola dei modelli Claude dell'utente (21/12/2026), vale sempre: quando esce una versione nuova dei modelli Claude che l'app usa (Opus, Sonnet, Haiku), l'app passa alla versione nuova appena possibile, senza aspettare che l'utente lo chieda.
+⭐ Regola dei modelli Claude dell'utente (21/12/2026), vale sempre: quando esce una versione nuova dei modelli Claude che l'app usa (Opus, Sonnet, Haiku), l'app passa alla versione nuova appena possibile, senza altre conferme.
 - **Artefatto:** chiede un livello (`modelTier`: Veloce, Standard, Avanzato in `src/su-richiesta/07-artefatto.ts`), mai un nome. Il modello dietro al livello lo aggiorna Claude. Vietato scriverci un id: legherebbe l'app a una versione che invecchia.
 - **App con la chiave Claude:** gli id stanno solo in `MODELLI` di `src/su-richiesta/07-aiclaude.ts`, uno per famiglia. Si cambia quella riga (id, nome, prezzi); scelta salvata, revisore cieco e spesa lavorano per famiglia. `test/claude_chiave.py` fallisce se un id compare altrove.
-- **Quando si controlla:** il Coordinamento (B) guarda l'elenco ufficiale dei modelli all'inizio di ogni sessione e prima di ogni aggiornamento di `main`.
+- **Quando:** lo segnala l'utente (sua scelta, 21/12: niente controlli programmati). Alla segnalazione si aggiorna subito, anche se un blocco di voci è in corso.
 - **Prima di cambiare:** id e prezzi dalla documentazione ufficiale, mai a memoria; guida di migrazione letta fino in fondo; un test rosso→verde per ogni differenza che tocca l'app.
 - **Si chiede all'utente** solo se la versione nuova costa di più, toglie qualcosa che l'app usa o cambia le condizioni sui dati. Se no si aggiorna e glielo si dice. Restano i limiti dell'assetto overnight.
