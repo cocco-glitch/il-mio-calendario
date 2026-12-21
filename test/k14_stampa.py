@@ -3,8 +3,10 @@
 - niente barra delle schede, «＋» flottante, avvisi, campo rapido, frecce e schede del Calendario (il titolo con le date resta);
 - la pagina e la griglia oraria escono intere (prima: solo il pezzo visibile nello schermo, il resto tagliato dallo scorrimento interno).
 Il PDF della settimana si genera davvero (Chromium) e occupa più di una pagina A4.
+21/12: la linea «adesso» non si stampa. Dalle 23:56 alle 23:59 il suo pallino sporgeva sotto la griglia e il test era rosso solo a
+quell'ora (CI del 14/12, 23:59 a Roma): l'ultimo caso fissa l'orologio alle 23:59 e controlla che a schermo la linea resti.
 """
-import sys
+import datetime, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url
 
@@ -48,6 +50,19 @@ with sync_playwright() as p:
             ok(not pg.evaluate(STATO)['barra'], 'stampa di Oggi: niente barra delle schede')
         ok(not pagina_err, '%s: nessun errore in pagina (%s)' % (et, pagina_err[:2]))
         ctx.close()
+    # 21/12: un minuto prima di mezzanotte (orologio fisso: l'esito non dipende dall'ora in cui gira la suite)
+    ctx = b.new_context(viewport={'width': 800, 'height': 900}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+    chiudi_rete(ctx, forza=True)
+    pg = ctx.new_page(); pg.clock.install(time=datetime.datetime.fromisoformat('2026-12-14T23:59:10+01:00'))
+    pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
+    pg.evaluate("vai('cal', 'settimana', oggi())"); pg.wait_for_selector('.gr-scroll')
+    ADESSO = "() => [...document.querySelectorAll('.gr-adesso')].filter(e => e.getClientRects().length && e.getBoundingClientRect().width > 0).length"
+    n = pg.evaluate(ADESSO); ok(n == 1, 'ore 23:59 · a schermo: la linea «adesso» si vede (%d)' % n)
+    pg.emulate_media(media='print')
+    n = pg.evaluate(ADESSO); ok(n == 0, 'ore 23:59 · stampa: niente linea «adesso» (%d)' % n)
+    s = pg.evaluate(STATO)
+    ok(not s['mainTaglia'] and s['grigliaTaglia'] is False, 'ore 23:59 · stampa: griglia intera, nessun taglio (alta %d px)' % s['alta'])
+    ctx.close()
     b.close()
 
 srv.shutdown()
