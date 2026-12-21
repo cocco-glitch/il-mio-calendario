@@ -2,3 +2,7 @@
 - 16:50Z voce ALLINEAMENTI L-C (approvati): 🗑 Cestino doppio nella scheda PDF, riga «Lezioni di questo libro (n)» in Panoramica, «Cerca…» nella vista Lezioni. biblioteca-pagina.js ha 261 B di margine.
 - Coda dopo: O1 → O2 → trasferimento sicuro → pillola → mazzi dei piani.
 - 17:40Z allineamenti L-C verificati (mutante su Cerca: 4 FAIL), in integrazione 92a7fc1. Blocco: O1 → O2 → trasferimento sicuro → pillola → mazzi, da claude/integrazione-21-12.
+- 17:58Z O1 verificato (sync_tocco 2 FAIL prima), in integrazione 80d7924. O2 fatto (sola lettura): 0 falsi verdi; attese bloccabili in 30+5 file.
+- 18:05Z voce TRASFERIMENTO SICURO (stima C 3–3,5 h), ramo claude/trasferimento-sicuro da 80d7924. Percorso «Altro › Dati e backup»; file non valido → detto prima del Riepilogo, niente unione.
+- 18:05Z approvata dall'utente: correzione attese animazioni nei test (FERMO in comune.py, playState; ~1 h, solo test). Dopo il trasferimento, prima della pillola.
+- Coda: trasferimento → attese animazioni → pillola → mazzi.
