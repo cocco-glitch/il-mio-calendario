@@ -5,7 +5,7 @@ pillolaCoda chiamava apri() senza le opzioni dell'apertura (07-codaquizui.ts). S
 come prima (allineamento_0751).
 Servizi simulati: gli stessi di genera_giornata.py (IA.chiedi → mockCervello, Drive.scaricaBlob, creaPianoDaFileConId), con 700 ms
 di latenza per chiamata: la generazione è ancora in corso quando si chiude il foglio. Rete esterna bloccata. Chromium 360 px."""
-import os, re
+import os
 from playwright.sync_api import sync_playwright
 from comune import servi, attesa, FERMO
 from mock_cervello import MOCK_CERVELLO
@@ -47,6 +47,7 @@ with sync_playwright() as p:
     pill = pg.locator('[data-coda-sottofondo]')
     ok(attesa(lambda: pill.wait_for(timeout=15000)), 'chiuso il foglio, la pillola «Coda in corso» (%s)' % (pill.inner_text() if pill.count() else ''))
     pg.wait_for_function(FERMO)
+    pg.evaluate("() => { window.__pill = document.querySelector('[data-coda-sottofondo]'); }")   # per il tocco «a fine corsa» qui sotto
     pill.click()
     ok(attesa(lambda: pg.wait_for_selector('[data-avanzamento]:not([hidden]) svg.anello', timeout=15000)), 'tocco sulla pillola: torna l\'anello')
     h = pg.evaluate(HUD)
@@ -59,6 +60,15 @@ with sync_playwright() as p:
     pg.wait_for_function(FERMO); pg.screenshot(path=os.path.join(QUI, 'pillola-anello-360.png'))
     fine = attesa(lambda: pg.wait_for_function("() => document.querySelector('[data-avanzamento]')?.classList.contains('fatto')", timeout=180000))
     ok(fine, 'la corsa arriva in fondo nel foglio riaperto (%s)' % ((pg.evaluate(HUD) or {}).get('msg')))
+    # B (21/12): a generazione finita il tocco sulla pillola apre il risultato, non l'anello in corsa. A coda finita la pillola sparisce
+    # (allineamento_0751): qui un tocco arrivato proprio alla fine, sulla stessa pillola, con il foglio chiuso
+    pg.locator('.foglio-testa button', has_text='Chiudi').click(); pg.wait_for_selector('[data-coda-aperta]', state='detached', timeout=10000)
+    ok(pg.locator('[data-coda-sottofondo]').count() == 0, 'a corsa finita nessuna pillola a schermo')
+    pg.evaluate("() => window.__pill.click()")
+    ok(attesa(lambda: pg.wait_for_selector('[data-avanzamento].fatto:not([hidden])', timeout=15000)), 'tocco a fine corsa: si apre il risultato')
+    h = pg.evaluate(HUD)
+    ok(h and h['fatto'] and h['msg'].startswith('Pronti') and h['stati'][-1] == 'ora', 'il risultato, non l\'anello in corsa: «Pronti», fase finale (%s)' % (h and h['msg']))
+    ok(pg.locator('[data-coda-sottofondo]').count() == 0, 'nessuna pillola nuova')
     b.close()
 srv.shutdown()
 print('ERRORI: %d' % len(err) if err else 'TUTTO OK')
