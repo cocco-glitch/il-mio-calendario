@@ -19,7 +19,7 @@ const Aiuti = (() => {
     { id: 'agendaoggi', dove: ['oggi'], sel: '.agenda-oggi .ag-lista', testo: 'Impegni e promemoria di oggi in un solo elenco: a sinistra l’ora, in cima gli scaduti. Da 5 voci in su se ne vedono 3 e «Altri N nel calendario» apre il giorno intero. Tieni premuta una riga per le azioni.' },
     { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz. Se il piano è nato dal gradino 2 in su, solo lezione e quiz.' +
       'Un argomento di poche pagine fa tutti i livelli in una sessione (L1–L4): il suo menu ha la mappa e il quiz di tutti i livelli.' },
-    { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'Progressi: in cima esami e simulazioni, poi giorni di fila, schede fatte e tempo di studio; in fondo ogni materia con «ricordi oggi» (stima di quanto ricordi di ciò che hai ripassato), quanto ricorderai all’esame senza ripassi e «a rischio · Ripassa». Sotto, gli argomenti: toccali per aprirli.' },
+    { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'Progressi: in cima esami e simulazioni, poi giorni di fila, schede fatte e tempo di studio; in fondo ogni materia con «ricordi oggi» (alto, medio o basso: stima a fasce, non tarata su di te), quanto ricorderai all’esame senza ripassi e «a rischio · Ripassa». Sotto, gli argomenti: toccali per aprirli.' },
     { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» riprende il PDF. Nel ⋯ trovi indice, ricerca e OCR. Per le figure in Claude apri il PDF nella PWA con Drive collegato.' },
     { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: quiz e piani lo trovano pronto. Se l’indice del PDF non si legge, uso i segnalibri. «Capitolo 3» o «Chapter IV» valgono «3». Con i segnalibri le pagine sono quelle del PDF; se l’indice è stampato e il PDF non ha numeri di pagina chiedo una pagina sola per libro, e se lascia fuori dal PDF i capitoli prima ti chiedo conferma. Crea › Quiz «Dall’indice del libro» estrae da solo l’indice di un libro appena aggiunto.' },
     { id: 'bibargomenti', dove: ['biblioteca'], sel: '.bib-indice-menu', testo: 'Tocca un argomento per aprirlo nel lettore; le voci ⚠ si toccano per correggere la pagina. L’ultimo argomento va fino a fine libro: «da p. 7» finché manca la corrispondenza delle pagine.'
@@ -160,6 +160,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-21', 'Ricordo a parole, non più in %: «ricordo alto, medio o basso» (basso = a rischio) in Progressi, negli argomenti e nei ripassi. È una stima non ancora tarata su di te.', ['progpiega']],
     ['2026-12-21', 'Lezione nell\'app installata: identica a quella di Claude, anche senza chiave; «Riprendi la lezione» c\'è sempre. Le parti mancanti dicono «Da completare in Claude»; la rispiegazione non si salva.', ['lezione']],
     ['2026-12-21', 'Voce più naturale su iPhone, iPad e Android: nel foglio Voce (da Altro › Aspetto, «Suoni e voce») «Come avere una voce migliore» spiega i passi nelle impostazioni del telefono.', ['vocemigliore', 'ascolta']],
     ['2026-12-21', 'Lezione ad alta voce: il giallo avanza parola per parola e i paragrafi già letti restano in grigio. Wind si sposta da solo dove non copre testo o tasti; le figure sono impaginate come nel libro.', ['lezione', 'ascolta']],
@@ -171,7 +172,6 @@ const Aiuti = (() => {
     ['2026-12-20', 'Lezione: Wind spiega con il carattere scelto. Paragoni e battute in corsivo («Paragone:») non vengono dal libro.', ['carattere', 'lezione']],
     ['2026-12-20', 'Piano: «Ordine» degli argomenti (per argomento, del corso, prerequisiti prima, misto) in Crea piano › Avanzate e in ⋯ › «↻ Ricalcola…», che unisce «Ore e livello» e «Ricalcola da oggi».', ['paiavanzate', 'ricalcola']],
     ['2026-12-20', 'In Claude, chiusi lezione, quiz o flashcard con il suono acceso, il tasto audio sparisce invece di restare in un angolo. Alla prossima apertura il suono riparte spento: riaccendilo dal tasto.', ['ascolta']],
-    ['2026-12-20', 'App installata: quando l’accesso a Google è scaduto, il primo tocco (per esempio «Unisci» di un backup) non va più perso. Il pulsante risponde e intanto l’accesso si rinnova.', ['copie']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

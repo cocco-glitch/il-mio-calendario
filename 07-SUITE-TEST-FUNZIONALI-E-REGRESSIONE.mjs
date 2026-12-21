@@ -171,12 +171,18 @@ t('Fsrs.ricordoMedio: alla data dell’esame (senza ripassi) il ricordo è più 
   vero(esame.aRischio >= oggi.aRischio, 'all’esame non meno a rischio');
   eq(FS.ricordoMedio([{ s: 2, ultimo: '2026-12-10' }], '2026-12-19', 0.5).aRischio, FS.recuperabilita(9, 2) < 0.5 ? 1 : 0, 'soglia passata dal chiamante');
 });
+t('Ricordo a fasce, mai in % (21/12, SCOUT 18 n. 3): Fsrs.fascia / Fsrs.parola con le soglie dei colori; nessuna «ricordo N%» nel codice delle viste', () => {
+  eq([0.2, 0.69, 0.7, 0.84, 0.85, 0.99].map(FS.fascia), ['basso', 'basso', 'medio', 'medio', 'alto', 'alto'], 'fasce');
+  eq(FS.parola(0.5), 'ricordo basso, a rischio', 'a rischio a parole'); eq(FS.parola(0.9), 'ricordo alto', 'alto');
+  const viste = ['07-extra.ts', '07-coda.ts', '07-memoria.ts', 'su-richiesta/07-concetti.ts', 'su-richiesta/07-studiaoraui.ts'].map(leggi).join('\n');
+  vero(!/ricord[^\n]{0,60}Math\.round\([^)]*\* 100\) \+ '%'/.test(viste), 'nessun ricordo in percentuale nelle viste');
+});
 t('Ripassi.ricordoMateria: tutte le fonti FSRS (sub, carta, con, pag, appunto, domande statq) per materia; card materia senza «media punteggi»; «Sotto-step più deboli» tolta', () => {
   const m = leggi('07-memoria.ts'), x = leggi('07-extra.ts'), p = leggi('su-richiesta/07-progressi.ts');
   vero(/function ricordoMateria\(/.test(m) && /Fsrs\.ricordoMedio\(/.test(m), 'ricordoMateria usa il nucleo unico');
   for (const pre of ["'sub:'", "'carta:'", "'con:'", "'pag:'", "'appunto:'"]) vero(m.includes(pre), 'fonte ' + pre);
   vero(/'statq'/.test(m) && /PianiAI\.materiaDiSk/.test(m), 'domande dei quiz, piani AI compresi (materiaDiSk)');
-  vero(/A_RISCHIO = 0\.7/.test(m), 'soglia «a rischio» 70% (decisione 4 dell’utente)');
+  vero(/A_RISCHIO = Fsrs\.RISCHIO;/.test(m) && FS.RISCHIO === 0.7, 'soglia «a rischio» 70% (decisione 4 dell’utente), una sola in 07-fsrs.ts');
   vero(!/'media punteggi'/.test(x) && /'ricordi oggi'/.test(x) && /senza ripassi/.test(x) && /a rischio/.test(x), 'card materia: ricordi oggi, previsione all’esame, a rischio');
   vero(!/sezioneSottostepDeboli|'Sotto-step più deboli'/.test(x + p), 'card «Sotto-step più deboli» tolta');
   vero(!/🧠/.test(m.slice(m.indexOf('function coloreRicordo'))) && !/#[0-9a-f]{6}/i.test(m.slice(m.indexOf('function coloreRicordo'), m.indexOf('function chipRicordo'))), 'chip senza emoji, colori dai token');

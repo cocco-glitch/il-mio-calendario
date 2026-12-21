@@ -216,10 +216,11 @@ function vistaStatistiche(): HTMLElement {
       argomentiMateria(r.m))));
 }
 /** 19/12 (Fase 1 punto 7): «ricordi oggi» = media delle probabilità di ricordo FSRS degli elementi della materia (Ripassi.ricordoMateria).
- *  «~» e nessun decimale: è una stima con i pesi medi di FSRS, non ancora calibrati sull'utente. */
+ *  21/12: a fasce (alto, medio, basso) e non in %: i pesi FSRS sono quelli medi, non tarati sull'utente (SCOUT 18 n. 3). */
 function numeroRicordo(ric: { r: number } | null): HTMLElement {
-  const el = numero(ric ? '~' + Math.round(ric.r * 100) + '%' : '—', 'ricordi oggi');
-  el.title = ric ? 'Stima FSRS con i pesi medi: probabilità media di ricordare oggi ciò che hai già ripassato' : 'Nessun elemento ripassato almeno una volta';
+  const el = numero(ric ? Fsrs.fascia(ric.r) : '—', 'ricordi oggi');
+  if (ric) el.style.color = coloreRicordo(ric.r);
+  el.title = ric ? 'Stima FSRS a fasce, con i pesi medi (non ancora tarati su di te): quanto ricordi oggi ciò che hai già ripassato' : 'Nessun elemento ripassato almeno una volta';
   return el;
 }
 /** Previsione al giorno dell'esame della materia, senza ripassi nel mezzo (rende visibile l'oblio, Kornell & Bjork 2009),
@@ -230,7 +231,7 @@ function rigaRicordo(m: string, ric: { aRischio: number } | null, g: string): HT
   const pr = es ? Ripassi.ricordoMateria(m, es.data) : null;
   if (!pr && !ric.aRischio) return null;
   return h('div.ricordo-materia', null,
-    pr ? h('span.tenue.piccolo', null, 'All’esame del ' + es!.data.slice(8, 10) + '/' + es!.data.slice(5, 7) + ', senza ripassi: ~' + Math.round(pr.r * 100) + '%') : null,
+    pr ? h('span.tenue.piccolo', null, 'All’esame del ' + es!.data.slice(8, 10) + '/' + es!.data.slice(5, 7) + ', senza ripassi: ' + Fsrs.parola(pr.r)) : null,
     ric.aRischio ? h('button.btn-testo.ricordo-rischio', { onclick: () => vaiStudio('carte') }, ric.aRischio + ' a rischio · Ripassa', icona('dx', 16)) : null);
 }
 /** 19/12 (Studio a 3 viste): gli argomenti di una materia, da tutti i corsi a schede (prima Studio › Altro › Schede, un corso alla volta).
