@@ -18,6 +18,7 @@ const Backup = (() => {
     return parti.join(', ').replace(/, ([^,]*)$/, ' e $1') || 'nessun elemento';   // «a, b e c» (14/12: più corta, spazio per le mappe nel tetto di 3 KB)
   }
   const immagini = (n: number) => n + (n === 1 ? ' immagine' : ' immagini');
+  const quando = (data: string) => data ? 'del ' + new Date(data).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : 'senza data';
 
   /** R1 allineamento (06/12): file e raccolta delle immagini sono quelli della copia d'emergenza (scaricaDati, 09-main.ts), senza tempo massimo. */
   async function esporta(): Promise<void> {
@@ -25,7 +26,8 @@ const Backup = (() => {
     avviso('Backup: ' + riepilogo(recs) + (nImg || mancanti ? ' · ' + immagini(nImg) : '') + (mancanti ? ' (' + mancanti + ' non trovate su questo dispositivo)' : '') + '.', 7000);
   }
 
-  async function importa(files: File[]): Promise<void> {
+  /** Record, immagini e data dei file scelti; null (detto) se nessuno è un backup. Anche per «Prendi da Claude». */
+  async function leggiFile(files: File[]): Promise<{ recs: Rec[]; allegati: Record<string, string>; data: string; rotti: number } | null> {
     const recs: Rec[] = [], allegati: Record<string, string> = {}; let rotti = 0, data = '';
     for (const f of files) {
       try {
@@ -36,23 +38,46 @@ const Backup = (() => {
         if (typeof d.esportatoIl === 'string' && d.esportatoIl > data) data = d.esportatoIl;
       } catch (e) { rotti++; Registro.errore('import', e, 'avviso', ['backup non leggibile']); }
     }
-    if (!recs.length) { avviso(rotti ? 'File non valido: non è un backup di Il mio calendario.' : 'Il backup è vuoto.'); return; }
-    await scegli(recs, allegati, data, rotti);
+    if (!recs.length) { avviso(rotti ? 'File non valido: non è un backup di Il mio calendario.' : 'Il backup è vuoto.'); return null; }
+    return { recs, allegati, data, rotti };
+  }
+  async function importa(files: File[]): Promise<void> {
+    const x = await leggiFile(files); if (x) await scegli(x.recs, x.allegati, x.data, x.rotti);
+  }
+  /** Immagini dei fogli a mano del file (solo quelle con il riferimento giusto): quante messe. */
+  async function metti(allegati: Record<string, string>): Promise<number> {
+    let img = 0;
+    for (const [rif, d] of Object.entries(allegati)) if (d.startsWith('data:') && Allegati.rifDi(d) === rif && await Allegati.metti(d)) img++;
+    return img;
+  }
+  // Trasferimento sicuro (21/12, progetto approvato dall'utente via B): il percorso che l'utente ha fatto a mano (Esporta backup → file →
+  // Importa), in due tasti certi. Nell'artefatto «Porta nella PWA» salva il backup con un nome riconoscibile; nella PWA «Prendi da Claude»
+  // apre la scelta del file, mostra i 4 numeri PRIMA e unisce (mai «Ripristina»: vince la versione più recente, niente si perde).
+  async function porta(): Promise<void> {
+    const { recs } = await scaricaDati('per-la-PWA');
+    Scambio.segna('m', recs.length);
+    avviso('Salvato «calendario-per-la-PWA». Nell’app installata: Altro › I miei dati › «Prendi da Claude» e scegli questo file.', 9000);
+  }
+  async function prendi(files: File[]): Promise<void> {
+    const x = await leggiFile(files); if (!x) return;
+    const c = Riepilogo.conta(x.recs, 'unisci');
+    if (await chiedi('Prendere i dati da Claude?', [{ testo: 'Unisci', valore: 'unisci' }], 'File ' + quando(x.data) + ': ' + Riepilogo.frase(c) + '.\n\nPer ogni elemento resta la versione più recente: ciò che hai fatto qui dopo non si perde.') !== 'unisci') return;
+    const img = await metti(x.allegati);
+    Stato.unisci(x.recs, 'unisci'); applicaTema(); Scambio.segna('r', x.recs.length);
+    avviso('Da Claude: ' + Riepilogo.frase(c) + (img ? ', ' + immagini(img) : '') + '.', 8000);
   }
   /** Scelta e unione, per un file di backup e per le copie automatiche (P0-5). */
   async function scegli(recs: Rec[], allegati: Record<string, string>, data: string, rotti: number): Promise<void> {
     const qui = Stato.esporta().filter(r => !r.deleted).length, nImg = Object.keys(allegati).length;
-    const quando = data ? 'del ' + new Date(data).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : 'senza data';
     const scelta = await chiedi('Importare il backup?', [
       { testo: 'Unisci', valore: 'unisci' },
       { testo: 'Solo mancanti o eliminati', valore: 'mancanti' },
       { testo: 'Ripristina tutto', valore: 'ripristina', pericolo: true }],
-      'Backup ' + quando + ': ' + riepilogo(recs) + (nImg ? ', ' + immagini(nImg) : '') + (rotti ? ' (' + rotti + ' file non leggibili)' : '') + '. Qui ora: ' + qui + ' elementi.\n\n' +
+      'Backup ' + quando(data) + ': ' + riepilogo(recs) + (nImg ? ', ' + immagini(nImg) : '') + (rotti ? ' (' + rotti + ' file non leggibili)' : '') + '. Qui ora: ' + qui + ' elementi.\n\n' +
       '«Unisci»: per ogni elemento vince la versione più recente.\n«Solo mancanti o eliminati»: rimette ciò che qui non c’è più, il resto non cambia.\n' +
       '«Ripristina tutto»: riporta ogni elemento com’era nel backup, anche sopra modifiche più recenti fatte qui o su altri dispositivi. Ciò che hai creato dopo il backup resta.');
     if (scelta !== 'unisci' && scelta !== 'mancanti' && scelta !== 'ripristina') return;
-    let img = 0;
-    for (const [rif, d] of Object.entries(allegati)) if (d.startsWith('data:') && Allegati.rifDi(d) === rif && await Allegati.metti(d)) img++;
+    const img = await metti(allegati);
     const c = Riepilogo.conta(recs, scelta);   // I3 del ponte: 4 numeri, contati prima dell'unione (unione.js, caricato da 08-viste.ts con backup.js)
     Stato.unisci(recs, scelta);
     applicaTema();
@@ -90,5 +115,5 @@ const Backup = (() => {
     if (s === 'bk') await esporta();
     else if (s === 'via') { await Privacy.svuotaAccount(); location.reload(); }
   }
-  return { esporta, importa, copie, riepilogo, esportaMazzo, cancellaQui };
+  return { esporta, importa, porta, prendi, copie, riepilogo, esportaMazzo, cancellaQui };
 })();

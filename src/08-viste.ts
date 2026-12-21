@@ -594,9 +594,11 @@ function vistaAltro(): HTMLElement {
 
   // U-007 (R1, 06/12): esportazione con le immagini e importazione con riepilogo e scelta (D16) nel chunk backup.js
   const conBackup = (f: () => unknown) => caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(f, () => avviso('Backup non disponibile: serve la connessione la prima volta.'));
+  // trasferimento sicuro (21/12): lo stesso campo file per «Importa backup» e «Prendi da Claude» (`daClaude` dice quale dei due)
+  let daClaude = false;
   const fileImport = h('input', { type: 'file', multiple: true, accept: '.json,application/json', style: { display: 'none' }, onchange: () => {
-    const fs = Array.from(fileImport.files || []); fileImport.value = '';
-    if (fs.length) void conBackup(() => caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => Backup.importa(fs)));
+    const fs = Array.from(fileImport.files || []), c = daClaude; fileImport.value = '';
+    if (fs.length) void conBackup(() => caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => c ? Backup.prendi(fs) : Backup.importa(fs)));
   } }) as HTMLInputElement;
   // versione di prova a file unico. 20/12: l'artefatto di Claude non ha il manifest ma non è un'anteprima (bloccava «Esporta backup»)
   const anteprima = !IN_ARTEFATTO && !document.querySelector('link[rel="manifest"]');
@@ -626,7 +628,10 @@ function vistaAltro(): HTMLElement {
       h('div.tenue.piccolo', null, 'Il backup contiene eventi, promemoria, appunti, flashcard, quiz, piani, impostazioni e immagini dei fogli a mano. Non contiene le chiavi AI né i PDF della Biblioteca. Una copia automatica al giorno resta anche su questo dispositivo.'),   // U-007, P0-5
       h('div.bottoni', null,
         h('button.btn', { onclick: esporta }, 'Esporta backup'),
-        h('button.btn.neutro', { onclick: () => fileImport.click() }, 'Importa backup'), fileImport,
+        h('button.btn.neutro', { onclick: () => { daClaude = false; fileImport.click(); } }, 'Importa backup'), fileImport,
+        // trasferimento sicuro (21/12): dall'artefatto alla PWA con un file, in due tasti (07-backup.ts)
+        IN_ARTEFATTO ? h('button.btn.neutro', { onclick: () => conBackup(() => Backup.porta()) }, 'Porta nella PWA')
+          : h('button.btn.neutro', { onclick: () => { daClaude = true; fileImport.click(); } }, 'Prendi da Claude'),
         // P0-5 audit 17/12: copie automatiche di questo dispositivo, anche senza Drive (03-copielocali.ts)
         h('button.btn.neutro.copie-btn', { onclick: () => conBackup(() => caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => Backup.copie())) }, 'Copie automatiche'),
         // U-009: senza Drive non c'era modo di cancellare i dati da qui (con Drive è in «Esci da questo dispositivo»)

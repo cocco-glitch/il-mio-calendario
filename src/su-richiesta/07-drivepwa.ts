@@ -2,15 +2,13 @@
 // 08-viste.ts per fare spazio in app.js (dentro Claude la scheda la disegna Artefatto.schedaDrive). Chunk drive-pwa.js, caricato
 // all'apertura di Altro › I miei dati con Drive collegato. Testi, pulsanti e uscita sono quelli di prima; in più la riga del ponte.
 const DrivePwa = (() => {
-  /** I2: quando i dati sono andati a Claude (07-ponte.ts scrive «imc-ponte».t a ogni scrittura o controllo senza cambi). */
+  /** I2: la riga del ponte. Guasti prima (unione dei dati di Claude, due dispositivi), poi la riga unica dello scambio (07-scambio.ts). */
   function rigaPonte(): string {
-    let t = 0, g = '', m = '';
-    try { const s = JSON.parse(localStorage.getItem('imc-ponte') || '{}'); t = Number(s.t) || 0; m = String(s.m || ''); g = String(JSON.parse(localStorage.getItem('imc-ponte-cq') || '{}').m || ''); } catch (_) { /* illeggibile: come mai mandati */ }
+    let g = '', m = '';
+    try { m = String(JSON.parse(localStorage.getItem('imc-ponte') || '{}').m || ''); g = String(JSON.parse(localStorage.getItem('imc-ponte-cq') || '{}').m || ''); } catch (_) { /* illeggibile: come mai mandati */ }
     if (g) return 'Dati da Claude non uniti: ' + g.replace(/\.?$/, '.') + ' Riprovo alla prossima sincronizzazione; «Sincronizza ora» riprova subito.';   // 20/12 (ponte iii)
     if (m) return m;   // 21/12 (proposta 5): due dispositivi scrivono insieme
-    if (!t) return 'Dati per Claude: partono con la prossima sincronizzazione.';
-    const d = new Date(t), quando = ymd(d) === ymd(new Date()) ? 'alle ' + hm(d) : 'il ' + d.getDate() + '/' + (d.getMonth() + 1) + ' alle ' + hm(d);
-    return 'Dati per Claude aggiornati ' + quando + '. Partono al massimo ogni 10 minuti; «Sincronizza ora» li manda subito.';
+    return Scambio.riga();   // trasferimento sicuro (21/12): la stessa riga dell'artefatto, per ponte e file
   }
   function scheda(box: HTMLElement): void {
     box.replaceChildren(

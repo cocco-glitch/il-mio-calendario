@@ -14,7 +14,7 @@ Prova nelle due build vere in Chromium a 360 px, con lo Stato vero dell'app (Ind
 Servizi simulati: Drive della PWA (collegato, sottocartella, elencaTutti, carica) sostituito sull'oggetto Drive; nell'artefatto un
 runtime del visore finto (window.claude) con il solo connettore `mcp` (search_files e download_file_content in base64), senza `db`
 (la copia nella Nuvola risponde «non disponibile qui»)."""
-import base64, json, os, subprocess
+import base64, json, os, re, subprocess
 from playwright.sync_api import sync_playwright
 from comune import servi, attesa
 
@@ -130,15 +130,15 @@ with sync_playwright() as p:
     ok(attesa(lambda: art.wait_for_function("() => /: 0 nuovi · 0 aggiornati · \\d+ già presenti/.test((" + AVVISI + ")())", timeout=15000)), 'C quarto tocco senza novità: «0 nuovi · 0 aggiornati · N già presenti»')
 
     # ---------- E. I1–I2: scheda Google Drive della PWA collegata (chunk drive-pwa.js) ----------
-    pwa.evaluate("Drive.stato.email = 'prova@example.com'; const s = JSON.parse(localStorage.getItem('imc-ponte')); s.t = Date.parse('2026-12-01T09:05:00'); localStorage.setItem('imc-ponte', JSON.stringify(s)); UI.altroSez = 'dati'; vai('altro'); 0")
+    pwa.evaluate("Drive.stato.email = 'prova@example.com'; const s = JSON.parse(localStorage.getItem('imc-scambio')); s.m.t = Date.parse('2026-12-01T09:05:00'); localStorage.setItem('imc-scambio', JSON.stringify(s)); UI.altroSez = 'dati'; vai('altro'); 0")
     pwa.wait_for_selector('[data-ponte]', timeout=10000)
     e = pwa.evaluate("() => ({ riga: document.querySelector('[data-ponte]').textContent, b: [...document.querySelectorAll('section.card button')].map(x => x.textContent), chunk: typeof DrivePwa })")
-    ok(e['chunk'] == 'object' and e['riga'].startswith('Dati per Claude aggiornati il 1/12 alle 09:05') and 'Sincronizza ora' in e['b'] and 'Esci' in e['b'],
+    ok(e['chunk'] == 'object' and re.match(r'Ultimo scambio con l’artefatto: (ricevuti \d+ alle \d\d:\d\d, )?mandati \d+ il 1/12 alle 09:05\.$', e['riga']) and 'Sincronizza ora' in e['b'] and 'Esci' in e['b'],
        'E scheda della PWA dal chunk drive-pwa.js: riga del ponte, «Sincronizza ora», «Esci» (%s)' % e['riga'][:70])
     pwa.evaluate("Stato.salva({ id: 'pz-i1', type: 'appunto', titolo: 'I1', testo: 'subito' }); 0")
     r = pwa.evaluate("() => Ponte.forse(Date.now(), true)")
     riga = pwa.evaluate("() => document.querySelector('[data-ponte]').textContent")
-    ok(r == 'scritto' and riga.startswith('Dati per Claude aggiornati alle '), 'E I1 «subito» scrive anche entro 10 minuti e la riga si aggiorna da sola (%s, %s)' % (r, riga[:45]))
+    ok(r == 'scritto' and re.search(r'mandati \d+ alle \d\d:\d\d\.$', riga), 'E I1 «subito» scrive anche entro 10 minuti e la riga si aggiorna da sola (%s, %s)' % (r, riga[:45]))
     # 🟡 1 del ponte: «Esci» (nome completo per i lettori di schermo) sta sulla riga di «Sincronizza ora»; prima andava a capo
     pos = pwa.evaluate("() => { const b = [...document.querySelectorAll('section.card:has([data-ponte]) .bottoni button')]; return { interi: b.every(x => x.scrollWidth <= x.clientWidth + 1), righe: new Set(b.map(x => Math.round(x.getBoundingClientRect().top))).size, n: b.length, largo: document.documentElement.scrollWidth }; }")
     ok(pos['interi'] and pos['righe'] == 1 and pos['n'] == 2 and pos['largo'] <= 360, 'E a 360 px: i 2 pulsanti della PWA su una riga, testo intero, niente scorrimento (%s)' % pos)
@@ -204,7 +204,7 @@ with sync_playwright() as p:
     art.click('section.card:has(h2:text-is("Google Drive")) button:text-is("Sincronizza con la PWA")')
     art.wait_for_function("() => /Mandati alla PWA: \\d+ element/.test((" + AVVISI + ")())", timeout=15000)
     es = art.evaluate("() => document.querySelector('section.card .ponte-esito')?.textContent || ''")
-    ok(es.startswith('Ultimo invio alla PWA: '), 'H la scheda Google Drive di Claude dice l\'esito dell\'ultimo invio (%r)' % es)
+    ok(re.match(r'Ultimo scambio con la PWA: ricevuti \d+ alle \d\d:\d\d, mandati [1-9]\d* alle \d\d:\d\d\.$', es), 'H la scheda Google Drive di Claude dice l\'ultimo scambio, ricevuti e mandati (riga unica, 21/12) (%r)' % es)
     LZ = art.evaluate("() => __lz")
     cf = [f for f in art.evaluate("() => __files") if f['name'].startswith('claude.')]
     ok(art.evaluate("() => window.__rifiuti || 0") > 0 and len(cf) > 1 and all(len(f['testo']) < 3000 for f in cf),
