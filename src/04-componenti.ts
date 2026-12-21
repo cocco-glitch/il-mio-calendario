@@ -173,7 +173,7 @@ function chiudiAvviso(testo: string): void {
   liberaPrincipali();
 }
 /** Scout D (19/12): un avviso non copre mai il pulsante principale. Se la zona degli avvisi cadrebbe su un `.btn` pieno visibile
- *  (es. «Salva 3 domande e apri», «Avanti» del quiz: prima coperti 3,9 s e 7,9 s), sale sopra di lui; si ricontrolla allo scorrimento. */
+ *  o su un controllo `data-libera` da usare subito (es. «Salva 3 domande e apri», «Avanti» del quiz: prima coperti 3,9 s e 7,9 s), sale sopra di lui; si ricontrolla allo scorrimento. */
 function liberaPrincipali(): void {
   const zona = document.getElementById('avvisi'); if (!zona) return;
   if (!zona.children.length) { zona.style.transform = ''; spiaPagina?.disconnect(); spiaPagina = null; return; }
@@ -182,7 +182,7 @@ function liberaPrincipali(): void {
   let d = 0;
   for (let giro = 0; giro < 3; giro++) {
     const sopra = alto0 - d, sotto = basso - d;
-    const b = [...document.querySelectorAll<HTMLElement>('.btn:not(.neutro):not(:disabled)')].map(e => e.getBoundingClientRect())
+    const b = [...document.querySelectorAll<HTMLElement>('.btn:not(.neutro):not(:disabled), [data-libera]')].map(e => e.getBoundingClientRect())
       .filter(x => x.height && x.bottom > sopra && x.top < sotto && x.right > r.left && x.left < r.right && x.top > 0 && x.top + x.height / 2 < innerHeight);   // a schermo = si può toccare al centro (21/12: con 0,3 px oltre il bordo non contava)
     if (!b.length) break;
     d = basso - Math.min(...b.map(x => x.top)) + 8;

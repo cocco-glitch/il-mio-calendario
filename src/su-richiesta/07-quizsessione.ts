@@ -155,7 +155,7 @@ const SessioneQuiz = (() => {
     const risposta = (x: VoceQuiz) => x.risposta !== undefined || (x.picked !== null && !x.daConf);
     const nomiCause = ['Non conoscevo il concetto', 'Ho confuso due formule', 'Ho letto male', 'Ho indovinato'];
     function causa(x: VoceQuiz, d: HTMLElement): void {
-      const sel = h('select', { 'aria-label': 'Motivo dell’errore', onchange: () => { x.causa = sel.value; salva(); } },
+      const sel = h('select', { 'aria-label': 'Motivo dell’errore', 'data-libera': '', onchange: () => { x.causa = sel.value; salva(); } },
         h('option', { value: '' }, 'Scegli il motivo'), ...nomiCause.map(t => h('option', { value: t }, t))) as HTMLSelectElement;
       sel.value = x.causa || ''; d.appendChild(sel);
     }
