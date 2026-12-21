@@ -16,7 +16,9 @@ let ok = 0, ko = 0;
 async function t(nome, fn) { try { await fn(); ok++; console.log('  ✓ ' + nome); } catch (e) { ko++; console.log('  ✗ ' + nome + ' — ' + (e && e.message)); } }
 function eq(a, b, m) { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error((m || 'atteso') + ': ' + y.slice(0, 200) + ', ottenuto ' + x.slice(0, 200)); }
 function vero(c, m) { if (!c) throw new Error(m || 'condizione falsa'); }
-const codice = ['../07-scambio.ts', '07-fontistudiodrive.ts', '07-ponte.ts', '07-riepilogo.ts', '07-drivepwa.ts'].map(f => ts.transpileModule(fs.readFileSync(path.join(SRC, f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n')
+// 21/12: Riepilogo.conta ripara come Stato.unisci, con il riparaRec vero (03-modello.ts, da LISTE_IMP a Stato escluso)
+const modello = fs.readFileSync(path.join(SRC, '../03-modello.ts'), 'utf8'), ripara = modello.slice(modello.indexOf('const LISTE_IMP'), modello.indexOf('const Stato = '));
+const codice = [ts.transpileModule(ripara, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText].concat(['../07-scambio.ts', '07-fontistudiodrive.ts', '07-ponte.ts', '07-riepilogo.ts', '07-drivepwa.ts'].map(f => ts.transpileModule(fs.readFileSync(path.join(SRC, f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText)).join('\n')
   + '\n;this.P = Ponte; this.F = FontiStudioDrive; this.R = Riepilogo; this.D = DrivePwa; this.S = Scambio;';
 
 // ---------- Drive finto, in comune: file con cartella, versione (modifiedTime) e contenuto; la ricerca per prefisso del nome come Drive v3 ----------
@@ -84,7 +86,7 @@ function app(art, locali = []) {
   vm.createContext(sb); vm.runInContext(codice, sb);
   return { P: sb.P, F: sb.F, R: sb.R, stato, conta, ls, sb, salva(r) { stato.set(r.id, r); } };
 }
-const rec = (id, updatedAt, extra = {}) => ({ id, type: 'evento', updatedAt, titolo: 'Evento ' + id, ...extra });
+const rec = (id, updatedAt, extra = {}) => ({ id, type: 'evento', updatedAt, titolo: 'Evento ' + id, inizio: '2026-12-15T09:00', fine: '2026-12-15T10:00', ...extra });
 const IN = [rec('e1', 1, { titolo: 'Lezione di fisiologia: potenziale d’azione' }), rec('e2', 2, { type: 'task', titolo: 'Ripasso microeconomia — supply and demand' }),
   rec('a1', 3, { type: 'appunto', testo: 'Il cuore ha quattro camere.' }), rec('l1', 4, { type: 'libro', titolo: 'Organic Chemistry', pdf: [] }),
   rec('x1', 5, { deleted: true })];
@@ -183,6 +185,12 @@ await t('R3 la stessa unione contata due volte: alla seconda 0 nuovi e 0 aggiorn
   const a = app(true, [rec('a', 1)]), est = [rec('a', 4, { titolo: 'Spostato' }), rec('b', 2)];
   eq(a.R.conta(est), { nuovi: 1, aggiornati: 1, presenti: 0, saltati: 0 }); a.sb.Stato.unisci(est);
   eq(a.R.conta(est), { nuovi: 0, aggiornati: 0, presenti: 2, saltati: 0 });
+});
+await t('R4 (21/12, trovato da C) ciò che Stato.unisci scarta non si conta: evento esistente con date non valide e evento nuovo senza date → né aggiornati né nuovi', async () => {
+  const a = app(true, [rec('a', 1), rec('b', 1)]);
+  const est = [rec('a', 5, { inizio: 'domani', titolo: 'Data scritta male' }), rec('n', 5, { inizio: undefined, fine: undefined }), rec('b', 5, { titolo: 'Seminar moved' })];
+  eq(a.R.conta(est), { nuovi: 0, aggiornati: 1, presenti: 0, saltati: 0 });
+  eq(est[0].inizio, 'domani', 'conta non modifica i record che riceve');
 });
 
 // ---------- C. tre giri andata e ritorno: 0 doppioni, lapidi rispettate, modifiche dell'artefatto più nuove non perse ----------

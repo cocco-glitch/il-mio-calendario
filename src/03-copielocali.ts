@@ -8,9 +8,10 @@
 // - record compresi quelli messi da parte (Stato.esportaTutto); le immagini dei fogli restano nel loro archivio, non si copiano.
 // Il ripristino passa da Altro › I miei dati › «Copie automatiche» (chunk backup.js), con la stessa scelta del backup.
 // =====================================================================
-interface CopiaLocale { k: string; quando: number; tipo: 'giorno' | 'unione'; n: number; gz: boolean; dati?: ArrayBuffer }
+interface CopiaLocale { k: string; quando: number; tipo: 'giorno' | 'unione' | 'cestino'; n: number; gz: boolean; dati?: ArrayBuffer; nota?: string }
 const CopieLocali = (() => {
-  const NOME = 'imc-copie', ST = 'copie', TETTO = { giorno: 7, unione: 3 };
+  const NOME = 'imc-copie', ST = 'copie', TETTO = { giorno: 7, unione: 3, cestino: 1 }, CESTINO = 4e6,
+    NOTA = { giorno: '', unione: ', prima di un’unione', cestino: ' eliminati da oltre 30 giorni' };   // dopo «N elementi» nell'elenco (backup.js)
   const apri = idbCache<IDBDatabase | null>(() => new Promise<IDBDatabase | null>(ok => {
     try {
       const r = indexedDB.open(NOME, 1);
@@ -29,7 +30,7 @@ const CopieLocali = (() => {
     } catch (_) { /* senza compressione */ }
     return [new TextEncoder().encode(testo).buffer as ArrayBuffer, false];
   }
-  async function scrivi(tipo: 'giorno' | 'unione', testo: string, n: number, k: string): Promise<boolean> {
+  async function scrivi(tipo: CopiaLocale['tipo'], testo: string, n: number, k: string): Promise<boolean> {
     const [dati, gz] = await comprimi(testo);
     if (!await richiesta('readwrite', s => s.put({ k, quando: Date.now(), tipo, n, gz, dati }), null as unknown)) return false;
     // si tengono le più recenti di ogni tipo: le altre si tolgono
@@ -48,16 +49,30 @@ const CopieLocali = (() => {
   }
   /** Chiamata da Stato.unisci con la fotografia di PRIMA (già in testo: i record si modificano sul posto dopo). */
   function primaDiUnire(testo: string, n: number): void { void scrivi('unione', testo, n, 'u-' + Date.now()); }
+  /** P8 (21/12): il cestino delle lapidi magre (Stato.snellisci), UNA copia che cresce con i record interi prima di alleggerirli.
+   *  Tetto: 4 MB di testo prima della compressione; oltre, escono per primi i record eliminati da più tempo (updatedAt più basso),
+   *  mai quelli appena arrivati. Vero solo se la copia è scritta: altrimenti le lapidi restano intere. */
+  async function cestino(nuovi: Rec[]): Promise<boolean> {
+    try {
+      const m = new Map<string, Rec>(), arrivati = new Set(nuovi.map(r => r.id));
+      for (const r of [...await leggi('cestino'), ...nuovi]) { const v = m.get(r.id); if (!v || (r.updatedAt || 0) >= (v.updatedAt || 0)) m.set(r.id, r); }
+      const l = Array.from(m.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)), tenuti: Rec[] = [];
+      let byte = l.reduce((n, r) => n + (arrivati.has(r.id) ? JSON.stringify(r).length : 0), 0);   // gli arrivati restano sempre: spazio a loro per primi
+      for (const r of l) { const b = arrivati.has(r.id) ? 0 : JSON.stringify(r).length; if (!b || byte + b <= CESTINO) { tenuti.push(r); byte += b; } }
+      return await scrivi('cestino', JSON.stringify(tenuti), tenuti.length, 'cestino');
+    } catch (_) { return false; }
+  }
   /** Dalla più recente; senza il contenuto. */
   async function elenco(): Promise<CopiaLocale[]> {
     const l = await richiesta<CopiaLocale[]>('readonly', s => s.getAll(), []);
-    return l.map(({ dati: _, ...c }) => c).sort((a, b) => b.quando - a.quando);
+    return l.map(({ dati: _, ...c }) => ({ ...c, nota: NOTA[c.tipo] || '' })).sort((a, b) => b.quando - a.quando);
   }
-  async function leggi(k: string): Promise<Rec[]> {
+  /** P8: con `ripristino`, dal cestino escono gli elementi (senza lapide): «Solo mancanti» e «Ripristina tutto» li rimettono. */
+  async function leggi(k: string, ripristino = false): Promise<Rec[]> {
     const c = await richiesta<CopiaLocale | undefined>('readonly', s => s.get(k), undefined);
     if (!c || !c.dati) return [];
     const testo = c.gz ? await new Response(new Blob([c.dati]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(c.dati);
-    const l = JSON.parse(testo); return Array.isArray(l) ? l : [];
+    const l = JSON.parse(testo); return !Array.isArray(l) ? [] : ripristino && c.tipo === 'cestino' ? l.map((r: Rec) => ({ ...r, deleted: false })) : l;
   }
   let avviate = false;
   function avvia(): void {
@@ -65,5 +80,5 @@ const CopieLocali = (() => {
     setTimeout(() => void giornaliera(), 15000);   // dopo l'avvio e la prima sync, fuori dal momento più pesante
     setInterval(() => void giornaliera(), 3600000);
   }
-  return { giornaliera, primaDiUnire, elenco, leggi, avvia };
+  return { giornaliera, primaDiUnire, cestino, elenco, leggi, avvia };
 })();
