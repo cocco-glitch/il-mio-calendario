@@ -92,6 +92,7 @@ const Privacy = (() => {
       if (altrui.length) await Stato.togliLocale(altrui);
     }
     setAcc(e);
+    if (!prec) await CopieLocali.adotta();
     return svuotato;
   }
   /** Id delle schede, dei sotto-step e dei pacchetti del programma del proprietario (dal sito). */

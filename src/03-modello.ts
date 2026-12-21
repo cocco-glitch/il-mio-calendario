@@ -180,7 +180,7 @@ const Stato = (() => {
   };
   const tutto = () => { const l = Array.from(rec.values()); for (const [id, o] of opachi) if (!rec.has(id)) l.push(o); return l; };
   const TIPI_SERVIZIO = new Set(['notifica']);       // v0.17: lapidi ripulibili dopo 7 giorni
-  const TIPI_INTERI = new Set(['libro']), CAMPI_MAGRA = new Set(['id', 'type', 'updatedAt', 'deleted', 'acc']);   // P8: vedi snellisci
+  const TIPI_INTERI = new Set(['libro']), CAMPI_MAGRA = new Set(['id', 'type', 'updatedAt', 'deleted', 'acc', 'tolto']);   // P8: vedi snellisci
   const lapideScaduta = (r: Rec) => TIPI_SERVIZIO.has(r.type) && (r.updatedAt || 0) < Date.now() - 7 * 86400000;
   const inCorso = new Set<Promise<void>>();         // v0.56.1: scritture IndexedDB non ancora confermate
   // U-004 (R1, 06/12): un salvataggio fallito non si ingoia più. Il record resta in daRitentare, ne va una copia d'emergenza in
@@ -339,8 +339,8 @@ const Stato = (() => {
       return via.length;
     },
     /**
-     * P8 (21/12, proposta 8): lapidi magre. Una lapide eliminata da oltre 30 giorni tiene solo id, tipo, data, deleted e account
-     * (acc, per il filtro di Privacy): il resto pesava in dati.json per sempre. Il record intero va prima nel cestino locale
+     * P8 (21/12, proposta 8): lapidi magre. Una lapide eliminata da oltre 30 giorni tiene solo id, tipo, data, deleted, account
+     * (acc, per il filtro di Privacy) e «tolto»: il resto pesava in dati.json per sempre. Il record intero va prima nel cestino locale
      * (CopieLocali.cestino); se la copia non riesce non si tocca niente. Esclusi i libri (li ripristina il Cestino della Biblioteca)
      * e i tipi di servizio (li toglie pulisci). updatedAt + 1 ms: la magra vince nella sincronizzazione e dati.json si alleggerisce
      * anche dove l'app è vecchia; due dispositivi che la snelliscono da soli arrivano allo stesso record.
@@ -352,9 +352,10 @@ const Stato = (() => {
       if (!l.length || typeof CopieLocali === 'undefined' || !await CopieLocali.cestino(l)) return 0;
       const nuovi: Rec[] = [];
       for (const r of l) {
-        if (rec.get(r.id) !== r) continue;   // cambiato mentre si scriveva la copia (ripristinato, unito): resta com'è
+        if (rec.get(r.id) !== r || !r.deleted) continue;   // cambiato mentre si scriveva la copia (unito, ripristinato anche sul posto): resta com'è
         const m: Rec = { id: r.id, type: r.type, updatedAt: (r.updatedAt || 0) + 1, deleted: true };
         if (r.acc) m.acc = r.acc;
+        if ((r as any).tolto) (m as any).tolto = (r as any).tolto;   // «account»: il programma del sito può tornare (Studio.importa)
         rec.set(r.id, m); nuovi.push(m);
       }
       if (nuovi.length) { ver++; traccia(scrivi(nuovi), nuovi); notifica(); if (typeof Drive !== 'undefined') Drive.programma(); }

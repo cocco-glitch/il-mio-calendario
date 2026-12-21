@@ -38,6 +38,10 @@ const CopieLocali = (() => {
     for (const c of vecchie) await richiesta('readwrite', s => s.delete(c.k), null);
     return true;
   }
+  /** Scout D (21/12): un cestino per account (quello dei dati locali), così dopo un cambio di account i record dell'altro non si vedono
+   *  né si ripristinano qui. Non si cancella: tornando all'account di prima c'è ancora. */
+  const mioCestino = () => { const a = typeof Privacy !== 'undefined' ? Privacy.accLocale() : ''; return 'cestino' + (a ? '-' + a : ''); };
+  const altrui = (c: CopiaLocale) => c.tipo === 'cestino' && c.k !== mioCestino();
   const elementi = (recs: Rec[]) => recs.filter(r => !r.deleted).length;
   /** Una copia al giorno, alla prima occasione (avvio e poi ogni ora finché l'app resta aperta). */
   async function giornaliera(): Promise<boolean> {
@@ -54,25 +58,40 @@ const CopieLocali = (() => {
    *  mai quelli appena arrivati. Vero solo se la copia è scritta: altrimenti le lapidi restano intere. */
   async function cestino(nuovi: Rec[]): Promise<boolean> {
     try {
+      // lettura fallita (null) ≠ cestino che non c'è (undefined): riscriverlo perderebbe i record di prima
+      const k = mioCestino(), c = await richiesta<CopiaLocale | undefined | null>('readonly', s => s.get(k), null);
+      if (c === null) return false;
       const m = new Map<string, Rec>(), arrivati = new Set(nuovi.map(r => r.id));
-      for (const r of [...await leggi('cestino'), ...nuovi]) { const v = m.get(r.id); if (!v || (r.updatedAt || 0) >= (v.updatedAt || 0)) m.set(r.id, r); }
+      for (const r of [...c ? await contenuto(c) : [], ...nuovi]) { const v = m.get(r.id); if (!v || (r.updatedAt || 0) >= (v.updatedAt || 0)) m.set(r.id, r); }
       const l = Array.from(m.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)), tenuti: Rec[] = [];
       let byte = l.reduce((n, r) => n + (arrivati.has(r.id) ? JSON.stringify(r).length : 0), 0);   // gli arrivati restano sempre: spazio a loro per primi
       for (const r of l) { const b = arrivati.has(r.id) ? 0 : JSON.stringify(r).length; if (!b || byte + b <= CESTINO) { tenuti.push(r); byte += b; } }
-      return await scrivi('cestino', JSON.stringify(tenuti), tenuti.length, 'cestino');
+      return await scrivi('cestino', JSON.stringify(tenuti), tenuti.length, k);
     } catch (_) { return false; }
+  }
+  /** Primo accesso su questo dispositivo: il cestino riempito senza account passa all'account, come i dati (Privacy.primaDiUnire). */
+  async function adotta(): Promise<void> {
+    const c = await richiesta<CopiaLocale | undefined>('readonly', s => s.get('cestino'), undefined);
+    try {
+      const a = Privacy.accLocale(), l = c && a ? await contenuto(c) : [], miei = l.filter(r => !(r as any).acc || (r as any).acc === a);   // i record di un altro account non passano
+      if (miei.length && await cestino(miei) && miei.length === l.length) await richiesta('readwrite', s => s.delete('cestino'), null);
+    } catch (_) { /* resta dov'è */ }
   }
   /** Dalla più recente; senza il contenuto. */
   async function elenco(): Promise<CopiaLocale[]> {
     const l = await richiesta<CopiaLocale[]>('readonly', s => s.getAll(), []);
-    return l.map(({ dati: _, ...c }) => ({ ...c, nota: NOTA[c.tipo] || '' })).sort((a, b) => b.quando - a.quando);
+    return l.filter(c => !altrui(c)).map(({ dati: _, ...c }) => ({ ...c, nota: NOTA[c.tipo] || '' })).sort((a, b) => b.quando - a.quando);
   }
   /** P8: con `ripristino`, dal cestino escono gli elementi (senza lapide): «Solo mancanti» e «Ripristina tutto» li rimettono. */
   async function leggi(k: string, ripristino = false): Promise<Rec[]> {
     const c = await richiesta<CopiaLocale | undefined>('readonly', s => s.get(k), undefined);
-    if (!c || !c.dati) return [];
+    if (!c || altrui(c)) return [];
+    const l = await contenuto(c); return ripristino && c.tipo === 'cestino' ? l.map(r => ({ ...r, deleted: false })) : l;
+  }
+  async function contenuto(c: CopiaLocale): Promise<Rec[]> {
+    if (!c.dati) return [];
     const testo = c.gz ? await new Response(new Blob([c.dati]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(c.dati);
-    const l = JSON.parse(testo); return !Array.isArray(l) ? [] : ripristino && c.tipo === 'cestino' ? l.map((r: Rec) => ({ ...r, deleted: false })) : l;
+    const l = JSON.parse(testo); return Array.isArray(l) ? l : [];
   }
   let avviate = false;
   function avvia(): void {
@@ -80,5 +99,5 @@ const CopieLocali = (() => {
     setTimeout(() => void giornaliera(), 15000);   // dopo l'avvio e la prima sync, fuori dal momento più pesante
     setInterval(() => void giornaliera(), 3600000);
   }
-  return { giornaliera, primaDiUnire, cestino, elenco, leggi, avvia };
+  return { giornaliera, primaDiUnire, cestino, adotta, elenco, leggi, avvia };
 })();

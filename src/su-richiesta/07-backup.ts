@@ -67,14 +67,14 @@ const Backup = (() => {
     avviso('Da Claude: ' + Riepilogo.frase(c) + (img ? ', ' + immagini(img) : '') + '.', 8000);
   }
   /** Scelta e unione, per un file di backup e per le copie automatiche (P0-5). */
-  async function scegli(recs: Rec[], allegati: Record<string, string>, data: string, rotti: number): Promise<void> {
+  async function scegli(recs: Rec[], allegati: Record<string, string>, data: string, rotti: number, cestino = false): Promise<void> {
     const qui = Stato.esporta().filter(r => !r.deleted).length, nImg = Object.keys(allegati).length;
     const scelta = await chiedi('Importare il backup?', [
-      { testo: 'Unisci', valore: 'unisci' },
+      ...(cestino ? [] : [{ testo: 'Unisci', valore: 'unisci' }]),   // le lapidi magre sono più recenti: non rimetterebbe nulla
       { testo: 'Solo mancanti o eliminati', valore: 'mancanti' },
       { testo: 'Ripristina tutto', valore: 'ripristina', pericolo: true }],
       'Backup ' + quando(data) + ': ' + riepilogo(recs) + (nImg ? ', ' + immagini(nImg) : '') + (rotti ? ' (' + rotti + ' file non leggibili)' : '') + '. Qui ora: ' + qui + ' elementi.\n\n' +
-      '«Unisci»: per ogni elemento vince la versione più recente.\n«Solo mancanti o eliminati»: rimette ciò che qui non c’è più, il resto non cambia.\n' +
+      (cestino ? '' : '«Unisci»: per ogni elemento vince la versione più recente.\n') + '«Solo mancanti o eliminati»: rimette ciò che qui non c’è più, il resto non cambia.\n' +
       '«Ripristina tutto»: riporta ogni elemento com’era nel backup, anche sopra modifiche più recenti fatte qui o su altri dispositivi. Ciò che hai creato dopo il backup resta.');
     if (scelta !== 'unisci' && scelta !== 'mancanti' && scelta !== 'ripristina') return;
     const img = await metti(allegati);
@@ -102,11 +102,11 @@ const Backup = (() => {
   async function copie(): Promise<void> {
     const l = await CopieLocali.elenco();
     const { chiudi } = foglio({ titolo: 'Copie automatiche', senzaBozza: true, etichettaSalva: 'Chiudi', corpo: h('div', null,
-      h('p.tenue.piccolo', null, 'Una al giorno (le ultime 7) e una prima di ogni grande unione (le ultime 3), solo su questo dispositivo, senza le immagini dei fogli.'),
+      h('p.tenue.piccolo', null, 'Una al giorno (ultime 7), una prima di ogni grande unione (ultime 3) e il cestino: solo su questo dispositivo, senza immagini.'),
       l.length ? l.map(c => h('div.riga-copia', null,
         h('span', null, new Date(c.quando).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + c.n + ' elementi' + c.nota),
-        h('button.btn.neutro', { type: 'button', onclick: async () => { const r = await CopieLocali.leggi(c.k, true); chiudi(); await scegli(r, {}, new Date(c.quando).toISOString(), 0); } }, 'Ripristina…')))
-        : vuoto('Ancora nessuna copia: la prima arriva poco dopo l’apertura.')) });
+        h('button.btn.neutro', { type: 'button', onclick: async () => { const r = await CopieLocali.leggi(c.k, true); chiudi(); await scegli(r, {}, new Date(c.quando).toISOString(), 0, c.tipo === 'cestino'); } }, 'Ripristina…')))
+        : vuoto('Nessuna copia: la prima arriva poco dopo l’apertura.')) });
   }
   /** U-009: senza Drive, cancellare i dati da questo dispositivo (prima si propone il backup: si perdono). */
   async function cancellaQui(): Promise<void> {
