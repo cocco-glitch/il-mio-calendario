@@ -245,6 +245,10 @@ const Ponte = (() => {
         return Array.from(new Uint8Array(d)).map(x => x.toString(16).padStart(2, '0')).join('');
     }
     let inCorso = false, timer = 0;
+    const indice = async (es) => {
+        const f = es.find(x => x.name === nome(0));
+        return f ? Drive.scaricaTesto(f.id).then(t => JSON.parse(t), () => null) : null;
+    };
     const riga = () => { if (typeof DrivePwa !== 'undefined')
         DrivePwa.aggiornaRiga(); };
     async function forse(ora = Date.now(), subito = false) {
@@ -270,12 +274,25 @@ const Ponte = (() => {
                 riga();
                 return 'uguale';
             }
-            const cart = await Drive.sottocartella('ponte'), esistenti = await Drive.elencaTutti(cart), id = (n) => esistenti.find(x => x.name === n)?.id;
-            const parti = FontiStudioDrive.dividi(records), serie = firma.slice(0, 12) + '-' + ora.toString(36), quando = new Date(ora).toISOString(), f = id(nome(0));
-            const ora0 = f ? await Drive.scaricaTesto(f).then(t => JSON.parse(t), () => null) : null, pos = ora0 && ora0.formato === F2 && ora0.pos === 'a' ? 'b' : 'a';
-            for (const i of parti.keys())
-                await Drive.carica(nomeS(pos, i), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci }), 'application/json', id(nomeS(pos, i)));
-            await Drive.carica(nome(0), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, pos, salvatoIl: quando, parte: -1, parti: parti.length, da: 0, records: [], uniti }), 'application/json', f);
+            const cart = await Drive.sottocartella('ponte'), parti = FontiStudioDrive.dividi(records), serie = firma.slice(0, 12) + '-' + ora.toString(36), quando = new Date(ora).toISOString();
+            let es = await Drive.elencaTutti(cart), prima = await indice(es), pos = 'a';
+            const id = (n) => es.find(x => x.name === n)?.id;
+            for (let giro = 1;; giro++) {
+                pos = prima && prima.formato === F2 && prima.pos === 'a' ? 'b' : 'a';
+                for (const i of parti.keys())
+                    await Drive.carica(nomeS(pos, i), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci }), 'application/json', id(nomeS(pos, i)));
+                es = await Drive.elencaTutti(cart);
+                const dopo = await indice(es);
+                if ((dopo?.serie || '') === (prima?.serie || '') && dopo?.pos === prima?.pos)
+                    break;
+                if (giro >= 3) {
+                    ricorda(KS, { t: ora, m: 'Dati per Claude non scritti: un altro dispositivo li sta scrivendo insieme a questo. Riprovo alla prossima sincronizzazione.' });
+                    riga();
+                    return 'errore';
+                }
+                prima = dopo;
+            }
+            await Drive.carica(nome(0), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, pos, salvatoIl: quando, parte: -1, parti: parti.length, da: 0, records: [], uniti }), 'application/json', id(nome(0)));
             ricorda(KS, { t: ora, firma, parti: parti.length });
             riga();
             return 'scritto';
@@ -321,11 +338,15 @@ const Ponte = (() => {
             if (!forza && l.id === p1.id && l.m === p1.modifiedTime && versioni())
                 return { stato: 'uguale', cambiati: 0, totale: 0, salvatoIl: String(l.quando || '') };
             const i0 = JSON.parse(await Drive.scaricaTesto(p1.id));
-            const pos = i0.pos || 'a';
+            const p0 = i0.pos === 'b' ? 'b' : 'a';
             const x = i0.formato === F2 ? await (async () => {
-                const fs2 = await Drive.cerca('dati.' + pos + '.p'), d0 = fs2.find(f => f.name === nomeS(pos, 0));
-                const y = d0 && await parti(fs2, d0, F2, i => nomeS(pos, i));
-                return y && y.prima.serie === i0.serie && y.prima.parti === i0.parti ? { records: y.records, prima: i0 } : null;
+                for (const pos of [p0, p0 === 'a' ? 'b' : 'a']) {
+                    const fs2 = await Drive.cerca('dati.' + pos + '.p'), d0 = fs2.find(f => f.name === nomeS(pos, 0));
+                    const y = d0 && await parti(fs2, d0, F2, i => nomeS(pos, i)).catch(() => null);
+                    if (y)
+                        return { records: y.records, prima: { ...y.prima, uniti: i0.uniti } };
+                }
+                return null;
             })() : await parti(fs, p1, FORMATO, nome, i0);
             if (!x) {
                 if (giro < 1)
@@ -476,6 +497,7 @@ const Ponte = (() => {
     async function daPwa(tocco) {
         try {
             const e = await aggiorna(tocco);
+            ricorda(KR, {});
             if (e.stato === 'assente') {
                 if (tocco)
                     avviso(NESSUNO, 8000);
@@ -490,12 +512,16 @@ const Ponte = (() => {
             verso(tocco);
         }
         catch (err) {
+            ricorda(KR, { m: String(err?.message || err).slice(0, 160) });
             guasto(tocco, err);
         }
+        finally {
+            mostra();
+        }
     }
-    const esito = () => {
-        const e = leggi(KE), t = Number(leggi(KU).t) || 0;
-        return Number(e.t) > t ? 'Ultimo invio alla PWA non riuscito: ' + e.m : t ? 'Ultimo invio alla PWA: ' + new Date(t).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) + '.' : 'Ancora niente mandato alla PWA.';
+    const KR = 'imc-ponte-r', esito = () => {
+        const e = leggi(KE), t = Number(leggi(KU).t) || 0, r = String(leggi(KR).m || '');
+        return (r ? 'Dati dalla PWA non letti: ' + r + ' ' : '') + (Number(e.t) > t ? 'Ultimo invio alla PWA non riuscito: ' + e.m : t ? 'Ultimo invio alla PWA: ' + new Date(t).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) + '.' : 'Ancora niente mandato alla PWA.');
     };
     const mostra = () => document.querySelectorAll('.ponte-esito').forEach(x => { x.textContent = esito(); });
     let ogni = 0, detto = false;

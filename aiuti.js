@@ -88,6 +88,7 @@ const Aiuti = (() => {
         { id: 'lungodomanda', dove: ['cerca'], sel: '[data-cerca-domande] .voce-lista.ha-lungo', testo: 'Tocca una domanda per risponderle: la risposta resta nascosta finché non scegli. Tieni premuto per vedere subito la risposta o aprire il quiz intero.' },
         { id: 'motoreclaude', dove: ['altro'], sel: '.motore-claude select', testo: 'In Claude il motore AI è il tuo piano. «Automatica» sceglie il livello; con «Manuale» scegli Veloce, Standard o Avanzato e quanti lavori insieme (1–4). Avanzato consuma di più.' },
         { id: 'carattere', dove: ['altro'], sel: '.carattere-wind', testo: 'Carattere di Wind, in Altro › Studio e AI: Amichevole, Diretto, Coach, Professore o Ironico. Cambia come parla Wind in chat, lezione, errori e mappe. Nella lezione niente battute: lessico, ritmo e paragoni che spiegano; paragoni in corsivo («Paragone:») non dal libro, fatti e numeri sì.' },
+        { id: 'ponte', dove: ['altro'], sel: '[data-ponte], .ponte-esito', testo: 'In Altro › Dati e backup › Google Drive, la riga del ponte dice quando i dati sono passati tra l’app installata e Claude. Se due dispositivi li mandano insieme, l’app riprova da sola e lo scrive qui.' },
         { id: 'profilo', dove: ['altro'], sel: '.prof-modifica', testo: 'Il profilo di studio (7 tocchi) decide orari, blocchi e pause del piano: lo cambi qui o da «Modifica» nel modulo del piano. Un blocco dura quanto il suo contenuto: niente minuti aggiunti per arrivare a 30.' },
         { id: 'cqlaltre', dove: [], sel: '.cql-altre', testo: 'Le altre fonti delle domande sono in questo menu: file .json, quiz su Drive, un appunto, una domanda scritta a mano o l’AI.' },
         { id: 'lungoleggi', dove: [], sel: '.cql-leggi.ha-lungo', testo: '«Leggi» importa il JSON incollato, o fa i completamenti se è un testo, anche le pagine del libro senza chiave AI. Tieni premuto per i completamenti, un file, Drive o un appunto.' },
@@ -150,6 +151,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-21', 'Due dispositivi che mandano i dati a Claude insieme non bloccano più il ponte: Claude legge sempre dati interi e, se manca qualcosa, lo dice la riga del ponte in Altro › Dati e backup.', ['ponte']],
         ['2026-12-21', 'Biblioteca: nel menu «Vista» c’è «Lezioni», le lezioni create in Claude con libro, pagine, schermata e data. Tocca per riprendere; tieni premuto per ricominciare, ascoltare o aprire il libro.', ['biblezioni', 'bibviste']],
         ['2026-12-21', 'Lezione: Wind spiega senza battute né rassicurazioni; il carattere resta nel modo di parlare e nei paragoni che spiegano. Battute e incoraggiamenti restano in chat e quando rispiega un errore.', ['carattere', 'lezione']],
         ['2026-12-21', 'App installata: «Lezione con Wind» nel lettore e in Wind c’è solo se una lezione di Claude copre la pagina. Senza chiave, un «Perché…?» lo confronti tu con la risposta del libro.', ['lezione']],
@@ -161,7 +163,6 @@ const Aiuti = (() => {
         ['2026-12-21', 'Lezione aperta su più dispositivi: le spiegazioni scritte in Claude e le risposte date nella PWA non si perdono più alla sincronizzazione, si uniscono schermata per schermata.', ['lezione']],
         ['2026-12-21', 'Piano con l’esame entro 14 giorni: i ripassi dell’ultima fase ci sono già quando lo crei, così «↻ Ricalcola…» senza cambi non lo cambia.', ['ricalcola']],
         ['2026-12-21', 'Crea piano: «Ordine» degli argomenti sotto la data d’esame, senza aprire Avanzate.', ['paiavanzate']],
-        ['2026-12-20', 'Voce: via le voci robotiche (Alba, Iris, Luce, Bruno, Elio); «Prova» parla nella lingua della voce scelta.', ['ascolta']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {

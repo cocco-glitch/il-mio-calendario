@@ -1,14 +1,18 @@
 "use strict";
 const DrivePwa = (() => {
     function rigaPonte() {
-        let t = 0, g = '';
+        let t = 0, g = '', m = '';
         try {
-            t = Number(JSON.parse(localStorage.getItem('imc-ponte') || '{}').t) || 0;
+            const s = JSON.parse(localStorage.getItem('imc-ponte') || '{}');
+            t = Number(s.t) || 0;
+            m = String(s.m || '');
             g = String(JSON.parse(localStorage.getItem('imc-ponte-cq') || '{}').m || '');
         }
         catch (_) { }
         if (g)
             return 'Dati da Claude non uniti: ' + g.replace(/\.?$/, '.') + ' Riprovo alla prossima sincronizzazione; «Sincronizza ora» riprova subito.';
+        if (m)
+            return m;
         if (!t)
             return 'Dati per Claude: partono con la prossima sincronizzazione.';
         const d = new Date(t), quando = ymd(d) === ymd(new Date()) ? 'alle ' + hm(d) : 'il ' + d.getDate() + '/' + (d.getMonth() + 1) + ' alle ' + hm(d);
