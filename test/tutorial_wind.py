@@ -1,7 +1,7 @@
 """Tour e Wind su telefono, senza dati o servizi esterni."""
 import time
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, chiudi_rete, wind as apri_wind, FERMA, fermo
+from comune import servi, ruolo_url, chiudi_rete, wind as apri_wind, fermo
 
 server, base = servi()
 url = ruolo_url(base + 'index.html', 'ospite')
@@ -90,7 +90,7 @@ with sync_playwright() as p:
     tour = page.locator('dialog.tour[open]')
     tour.wait_for()
     for i in range(5):
-        assert tour.evaluate('d => d.scrollWidth <= d.clientWidth && d.querySelector(".tour-centro").getAnimations({subtree:true}).every(' + FERMA + ')')
+        assert tour.evaluate('d => d.scrollWidth <= d.clientWidth && d.querySelector(".tour-centro").getAnimations({subtree:true}).every(a => a.playState !== "running")')   # asserzione: niente in corso, infinite comprese; le «both» finite restano e vanno bene
         tour.locator('.tour-piede .btn').click()
     page.get_by_text('Domanda 1 di 3').wait_for()
     browser.close()

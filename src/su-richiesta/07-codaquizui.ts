@@ -18,7 +18,12 @@ const CodaQuizUI = (() => {
   /** `tutte`: da «Prepara i quiz dell'esame» del piano, tutte le unità già spuntate (05/12, intervento 2).
    *  `unita` (16/12 notte, «Prepara la giornata», 07-giornata.ts): solo il caricatore a passi sugli argomenti scelti, le mancanti partono da sole;
    *  `carte`: le domande pronte diventano flashcard (fase «Flashcard»); `intensita`: 1–3 della quantità automatica. */
-  function apri(o: { pianoId?: string; tutte?: boolean; unita?: string[]; carte?: boolean; intensita?: string } = {}): void {
+  type Apertura = { pianoId?: string; tutte?: boolean; unita?: string[]; carte?: boolean; intensita?: string };
+  /** Pillola (21/12, voce assegnata da B): le opzioni dell'ultima apertura. Toccando la pillola dopo «Chiudi» torna lo stesso foglio
+   *  (con «Prepara la giornata» o «Tutto il piano», l'anello), non la schermata della coda. */
+  let ultima: Apertura = {};
+  function apri(o: Apertura = {}): void {
+    ultima = o;
     const account = CodaQuiz.accountAttuale(), materia = campoMateria(materieScelta().map(([, n]) => [n, n] as [string, string]), '', n => { materiaPerNome(n); return n.trim(); }, true);   // U-035 M: selettore unico (prima testo libero)
     const argomento = h('input', { type: 'text', placeholder: 'Argomento', 'aria-label': 'Argomento del quiz' }) as HTMLInputElement;
     const step = h('input', { type: 'text', placeholder: 'Step (es. 3.3)', 'aria-label': 'Step di destinazione del quiz' }) as HTMLInputElement;
@@ -451,7 +456,7 @@ const CodaQuizUI = (() => {
     if (testo === null) { p?.remove(); return; }
     if (!p) {
       p = h('button.audio-pillola.coda-sottofondo', { type: 'button', 'data-coda-sottofondo': '', 'aria-live': 'polite',
-        onclick: () => { pillolaCoda(null); apri(); } }, h('span.audio-giro'), h('span.audio-stato'));
+        onclick: () => { pillolaCoda(null); apri(ultima); } }, h('span.audio-giro'), h('span.audio-stato'));
       radice().appendChild(p);
     }
     p.classList.toggle('lavora', lavora);
