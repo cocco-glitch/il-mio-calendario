@@ -7,7 +7,7 @@ Due build: dist/ (PWA, IA.testo finto) e dist-artefatto/ (window.claude finto, c
 Libro di prova a 6 capitoli × 4 argomenti che tornano in ogni capitolo (caso comune nei manuali), come test/piano_logiche.mjs."""
 import os, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, MASCOTTE_SPENTA
+from comune import servi, chiudi_rete, attesa, MASCOTTE_SPENTA
 
 RAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 FOTO = os.path.join(RAD, 'test', 'artifacts'); os.makedirs(FOTO, exist_ok=True)
@@ -90,6 +90,14 @@ def giro(pw, build):
     ok(('circa ' + st + ' token') in nota, build + ': stima dei token sotto la tendina (%s): %r' % (st, nota))
     vis = pg.evaluate("() => [...document.querySelectorAll('.foglio label.riga')].filter(x => x.checkVisibility()).map(x => x.querySelector('.riga-eti').textContent)")
     ok(len(vis) <= 7 and vis[0] == 'Ordine' and 'Intensità' not in vis, build + ': ≤ 7 impostazioni visibili, Ordine in cima, Intensità in Avanzate (%s)' % vis)
+    # 21/12 (proposta 7): «Misto» dice quando aiuta (esercizi, casi da distinguere) e quando no (capitoli di sola teoria); le altre voci no
+    ok(pg.locator('.foglio .nota-misto').count() == 0, build + ': con «Per argomento» nessuna nota sul Misto')
+    sel.select_option('misto')
+    nm = pg.locator('.foglio .nota-misto')
+    ok(attesa(lambda: nm.wait_for(timeout=3000)) and 'Per argomento' in nm.inner_text() and 'esercizi' in nm.inner_text(), build + ': con «Misto» la riga dice dove aiuta e dove no')
+    pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.path.join(FOTO, 'ricalcola-misto-%s.png' % build))
+    sel.select_option('argomento')
+    ok(attesa(lambda: nm.wait_for(state='detached', timeout=3000)), build + ': tornando a «Per argomento» la nota sparisce')
     larg = pg.evaluate("() => { const f = document.querySelector('.foglio'); return [f.scrollWidth, f.clientWidth]; }")
     ok(larg[0] <= larg[1] + 1, build + ': 360 px senza scorrimento orizzontale (%d su %d)' % tuple(larg))
     # tutorial della voce: l'ancora è nel foglio; si apre al primo uso (Aiuti.uno), qui chiesto anche a mano per la foto
@@ -122,6 +130,10 @@ def giro(pw, build):
         ok(v == 'corso' and all(d == (k != 'corso') for k, d, _ in o) and all('serve l’AI' in t for k, _, t in o if k != 'corso'), build + ': senza AI solo «Ordine del corso» (%s)' % o)
     ok(not perr, build + ': nessun errore di pagina (%s)' % perr[:2])
     b.close(); srv.shutdown()
+
+# proposta 7: l'alternanza delle bande di difficoltà non si presenta come interleaving (Brunmair & Richter 2019 [A]: ≈ 0 sui testi)
+_dq = open(os.path.join(RAD, 'src', 'su-richiesta', '07-diagnosiquiz.ts'), encoding='utf-8').read()
+ok('interleaving per livello di Bloom' not in _dq and 'progressione di difficoltà' in _dq, 'validatore: «progressione di difficoltà», non «interleaving per livello di Bloom»')
 
 with sync_playwright() as pw:
     for build in ('pwa', 'artefatto'): giro(pw, build)

@@ -678,7 +678,7 @@ const QuizApp = (() => {
       else if (e.key === 'ArrowLeft') (app.querySelector('[data-az=prec]') as HTMLElement).click();
     };
     document.addEventListener('keydown', tasti, { signal: v.segnale });   // U-157 (R2): via alla chiusura del visore (prima: solo al tasto successivo)
-    // v0.54 (BP3 §1.3): interleaving — mai più di 2 di fila sullo stesso micro-argomento; Bloom alternato tranne alle medie/biennio
+    // v0.54 (BP3 §1.3): mai più di 2 di fila sullo stesso micro-argomento; bande di difficoltà alternate tranne alle medie/biennio (Neuro §3)
     if (!prova) strumenti = SessioneQuiz.collega(rec, { leggi, vai: sposta, barra: v.barra, consegna });
     const daCapo = () => { if (numeri && P.length) dati.domande = gen!(); nuovo(gen ? dati.domande.map((_, k) => k) : Neuro.interleave(dati.domande, Regole.ordina(dati.domande), { alterna: Dominio.profilo().modalita !== 'medie_biennio' }), false); };
     if (ripresa) {

@@ -57,7 +57,7 @@ interface ConfigLivelloIntensita {
   livello: IntensitaPiano; nome: string; oreRealiMin: number; oreRealiMax: number;
   capSforzoAnaliticoMin: number; ritenzioneTargetFSRS: number; itemPerMicroQuiz: number; maxCardAutogenerateGiorno: number;
   abilitaCornellAuto: boolean; abilitaTrabocchetti: boolean; abilitaMiniCasiCatena: boolean;
-  gradoInterleaving: 'nessuno' | 'intra_materia' | 'multi_materia'; pauseWakefulRestMin: number; moltiplicatoreResaEquivalente: number;
+  pauseWakefulRestMin: number; moltiplicatoreResaEquivalente: number;
 }
 interface BancaMicroQuiz<T extends { id: string }> { microstep: string; domande: T[]; }
 interface SessioneMicroQuiz<T extends { id: string }> { microstep: string; richieste: number; disponibili: number; domande: T[]; }
@@ -729,14 +729,14 @@ const Pianificatore = (() => {
   const dipCronotipo = (c?: string): [number, number] => DIP_CRONOTIPO[normalizzaProfilo({ cronotipo: c }).cronotipo];
   const SERA = LIMITE_SERA - 60;                  // fine della fascia serale del serotino (un’ora prima del limite)
   const L = (livello: IntensitaPiano, nome: string, oreRealiMin: number, oreRealiMax: number, capSforzoAnaliticoMin: number, ritenzioneTargetFSRS: number, itemPerMicroQuiz: number,
-    maxCardAutogenerateGiorno: number, abilitaCornellAuto: boolean, abilitaTrabocchetti: boolean, abilitaMiniCasiCatena: boolean, gradoInterleaving: ConfigLivelloIntensita['gradoInterleaving'],
+    maxCardAutogenerateGiorno: number, abilitaCornellAuto: boolean, abilitaTrabocchetti: boolean, abilitaMiniCasiCatena: boolean,
     pauseWakefulRestMin: number, moltiplicatoreResaEquivalente: number): ConfigLivelloIntensita =>
     ({ livello, nome, oreRealiMin, oreRealiMax, capSforzoAnaliticoMin: Math.min(HARD_CAP_ANALITICO, capSforzoAnaliticoMin), ritenzioneTargetFSRS, itemPerMicroQuiz, maxCardAutogenerateGiorno,
-      abilitaCornellAuto, abilitaTrabocchetti, abilitaMiniCasiCatena, gradoInterleaving, pauseWakefulRestMin, moltiplicatoreResaEquivalente });
+      abilitaCornellAuto, abilitaTrabocchetti, abilitaMiniCasiCatena, pauseWakefulRestMin, moltiplicatoreResaEquivalente });
   const MATRICE_LIVELLI: ConfigLivelloIntensita[] = [
-    L(1, 'Mantenimento Leggero', 1.5, 2.5, 90, 0.85, 5, 0, false, false, false, 'nessuno', 1, 1.05),
-    L(2, 'Standard Strutturato', 3.0, 4.5, 150, 0.88, 6, 8, true, false, false, 'nessuno', 2, 1.25),
-    L(3, 'Intensivo (pre-esame)', 5.0, 7.0, 230, 0.92, 8, 20, true, true, true, 'multi_materia', 3, 1.6),
+    L(1, 'Mantenimento Leggero', 1.5, 2.5, 90, 0.85, 5, 0, false, false, false, 1, 1.05),
+    L(2, 'Standard Strutturato', 3.0, 4.5, 150, 0.88, 6, 8, true, false, false, 2, 1.25),
+    L(3, 'Intensivo (pre-esame)', 5.0, 7.0, 230, 0.92, 8, 20, true, true, true, 3, 1.6),
   ];
   /** v0.60 «Taglio»: 3 livelli invece di 5. I piani salvati con 4 o 5 vengono portati a 3 (il più vicino) alla lettura. */
   const livelloValido = (x: any): IntensitaPiano => clamp(Math.round(+x) || 2, 1, 3) as IntensitaPiano;
