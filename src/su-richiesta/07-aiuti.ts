@@ -41,7 +41,8 @@ const Aiuti = (() => {
     { id: 'vocemigliore', dove: [], sel: '.voce-migliore', testo: 'Automatica usa la voce migliore che il telefono dà all’app, per ogni lingua. iPhone e iPad non danno alle app web le voci «Migliorate»:'
       + ' in Impostazioni › Accessibilità › Contenuto letto ad alta voce (iOS 26: Lettura e voce) attiva «Leggi selezione», poi Voci › Italiano › una «Migliorata» (oltre 100 MB, Wi-Fi).'
       + ' Nella lezione seleziona il testo › «Pronuncia», o due dita giù dall’alto. Android: Accessibilità › Output sintesi vocale › Google › Installa dati vocali › Italiano.' },
-    { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per cambiare vista: recenti, preferiti, Drive, cartelle e cestino sono qui.' },
+    { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per cambiare vista: recenti, preferiti, Drive, cartelle, lezioni e cestino sono qui.' },
+    { id: 'biblezioni', dove: ['biblioteca'], sel: '[aria-label="Lezioni"] .bib-apri', testo: 'Qui ci sono le lezioni create in Claude, con il punto in cui sei. Tocca per riprendere. Tieni premuto per ricominciare, ascoltarla o aprire il libro. Le parti vuote si completano in Claude.' },
     { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
     { id: 'manobarra', dove: [], sel: '.mano-barra > .tendina-btn', testo: 'Barra su una riga: ritocca penna, evidenziatore o gomma per tipo e spessore, il cerchio per i colori. ⋯: Foglio, Inserisci e Dito. ▴ lascia solo lo strumento attivo con annulla e ripeti.' },
     { id: 'manopenna', dove: [], sel: '.mano-attrezzi [aria-label^="Penna"]', testo: 'Tieni premuto la penna: il dito scrive o scorre, tipo e spessore. Anche in fondo al ⋯.' },
@@ -161,6 +162,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-21', 'Biblioteca: nel menu «Vista» c’è «Lezioni», le lezioni create in Claude con libro, pagine, schermata e data. Tocca per riprendere; tieni premuto per ricominciare, ascoltare o aprire il libro.', ['biblezioni', 'bibviste']],
     ['2026-12-21', 'Lezione: Wind spiega senza battute né rassicurazioni; il carattere resta nel modo di parlare e nei paragoni che spiegano. Battute e incoraggiamenti restano in chat e quando rispiega un errore.', ['carattere', 'lezione']],
     ['2026-12-21', 'App installata: «Lezione con Wind» nel lettore e in Wind c’è solo se una lezione di Claude copre la pagina. Senza chiave, un «Perché…?» lo confronti tu con la risposta del libro.', ['lezione']],
     ['2026-12-21', 'Lezione: Wind controlla i numeri della spiegazione per valore. Se scrive 1,5 dove il libro dice 15, o −70 dove dice 70, la riscrive più fedele al libro; 1.000 e 1,000 restano lo stesso numero.', ['lezione', 'carattere']],
@@ -172,7 +174,6 @@ const Aiuti = (() => {
     ['2026-12-21', 'Piano con l’esame entro 14 giorni: i ripassi dell’ultima fase ci sono già quando lo crei, così «↻ Ricalcola…» senza cambi non lo cambia.', ['ricalcola']],
     ['2026-12-21', 'Crea piano: «Ordine» degli argomenti sotto la data d’esame, senza aprire Avanzate.', ['paiavanzate']],
     ['2026-12-20', 'Voce: via le voci robotiche (Alba, Iris, Luce, Bruno, Elio); «Prova» parla nella lingua della voce scelta.', ['ascolta']],
-    ['2026-12-20', 'Lezione: sotto la spiegazione, «Paragoni non dal libro: N»; «Ti serve sapere» non è più un paragrafo senza pagina.', ['lezione']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

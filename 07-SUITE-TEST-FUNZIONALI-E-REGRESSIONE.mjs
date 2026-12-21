@@ -1026,7 +1026,7 @@ await t('Biblioteca come scheda: viste, cartelle, ricerca per libro, ambito libr
   eq([vista('tutti'), vista('preferiti'), vista('dispositivo'), vista('drive'), vista('recenti')], [['a', 'b'], ['a'], ['a'], ['a', 'b'], ['b', 'a']], 'viste: libri senza PDF attivi nascosti, recenti per data');
   eq([vista('c:Esame 1'), vista('c:Biologia BIO'), vista('tutti', 'biolog an2'), vista('tutti', 'BOT')], [['b'], ['a'], ['a'], ['b']], 'cartella (o materia) e ricerca su titolo, materia, cartella e file');
   vero(/'Seleziona il libro '/.test(srcBibPag) && /'PDF ' \+ p\.nome/.test(srcBibPag) && /libri selezionati/.test(srcBibPag) && /file selezionati/.test(srcBibPag), 'ambito dichiarato: libri interi nella lista, file nel dettaglio');
-  vero(/'↶ Annulla'/.test(srcBibPag) && /BibliotecaUI\.eliminaPerSempre/.test(srcBibPag), 'cestino reversibile ed eliminazione protetta condivisa con il foglio');
+  vero(/'↶ Annulla'/.test(srcBibPag) && /BibliotecaUI\.eliminaPerSempre/.test(leggi('su-richiesta/07-bibliotecaviste.ts')), 'cestino reversibile ed eliminazione protetta condivisa con il foglio');
   const main = leggi('09-main.ts'), viste = leggi('08-viste.ts');
   vero(/\['biblioteca', 'Biblioteca', 'libri'\]/.test(main) && /Biblioteca\.pagina\(d\)/.test(viste) && nelChunk('biblioteca-pagina.js', '07-bibliotecapagina.js') && nelWorker('biblioteca-pagina.js'), 'scheda in barra, chunk in build e sw');
 });

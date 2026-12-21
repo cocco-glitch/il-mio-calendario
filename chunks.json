@@ -65,6 +65,7 @@
   "diagnosi-indice.js": {"moduli": ["07-diagnosiindice.js"], "nota": "04/12: «Ripara errori» dell'indice, al primo uso"},
   "biblioteca-ui.js": {"moduli": ["07-bibliotecaui.js"]},
   "biblioteca-pagina.js": {"moduli": ["07-bibliotecapagina.js"]},
+  "biblioteca-viste.js": {"moduli": ["07-bibliotecaviste.js"], "nota": "21/12 L-C (utente via B): viste «Lezioni» e «Nel cestino» della Biblioteca, il Cestino uscito da biblioteca-pagina.js; caricato alla scelta della vista"},
   "biblioteca-appunti.js": {"moduli": ["07-bibliotecaappunti.js"], "nota": "U-052 (11/12): il 📎 di Appunti e Crea quiz (pagine di un libro), fuori da biblioteca.js per il suo tetto"},
   "lettore.js": {"moduli": ["07-lettore.js"]},
   "pdf-pezzi.js": {"moduli": ["07-pdfpezzi.js"], "nota": "16/12 PDF installabile in Claude: la PWA divide il file in blocchi di byte ≤ 9 MB su Drive più uno scheletro dell'apertura (niente pdf-lib); l'artefatto lo apre a intervalli con pdf.js, 0 click"},
