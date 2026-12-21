@@ -3,3 +3,5 @@
 - 21:49Z decisione · utente: ⭐ regola dei modelli Claude (AGENTS.md): versione nuova → l'app si aggiorna appena possibile. Fatto fuori dal blocco: Opus e Sonnet 5.6.
 - 21:49Z fatto · main f491ee3, CI ramo 50904205705 verde, Pubblica 50906456740 ok, sito = build, 360 px errori 0, artefatto 1797889597-fc97 (base confronto $S/m56main). Raccolta 460601c (contiene main). A e C avvisati.
 - 21:49Z da fare · Drive a fine blocco: copia di AGENTS.md (R00), regola dei modelli in RUOLI (controllo di B a inizio sessione e prima di ogni merge su main).
+- 21:56Z fatto · raccolta 1fd3b02: revisore di riserva 20b di A (rosso 2 → verde, suite 215/215, pre-push 80+32). rigenera_finestra ed e1_rotazione tornano bloccanti; fonte_per_lotto no.
+- 21:56Z domanda per l'utente · Gemini muto: attesa del primo byte 45 s (07-ia.ts:155), accorciarla? Mancano al blocco: quiz in orizzontale (A, partito), misura a mezzanotte (C), SCOUT 19 (D).
