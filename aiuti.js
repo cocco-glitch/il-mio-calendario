@@ -28,6 +28,9 @@ const Aiuti = (() => {
         { id: 'mappamano', dove: [], sel: '.mano-mappa.ha-lungo', testo: 'La mappa ha la sua fascia, senza scrittura. Tieni premuto e scegli Sposta: si richiude e vibra; lasciala fra due righe e la scrittura sotto scende o risale intera. Si collega dal ⋯ › Inserisci.' },
         { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con una voce sola, la migliore del dispositivo. Nella lezione legge titolo, spiegazione e, dopo un errore, la rispiegazione di Wind (non le domande):'
                 + ' tocca o trascina la barra (o ‹ ›) per cambiare paragrafo; Pausa riprende dalla stessa frase. In Claude, acceso il suono, rilegge la domanda o la carta. Tieni premuto per voce o velocità.' },
+        { id: 'vocemigliore', dove: [], sel: '.voce-migliore', testo: 'Automatica usa la voce migliore che il telefono dà all’app, per ogni lingua. iPhone e iPad non danno alle app web le voci «Migliorate»:'
+                + ' in Impostazioni › Accessibilità › Contenuto letto ad alta voce (iOS 26: Lettura e voce) attiva «Leggi selezione», poi Voci › Italiano › una «Migliorata» (oltre 100 MB, Wi-Fi).'
+                + ' Nella lezione seleziona il testo › «Pronuncia», o due dita giù dall’alto. Android: Accessibilità › Output sintesi vocale › Google › Installa dati vocali › Italiano.' },
         { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per cambiare vista: recenti, preferiti, Drive, cartelle e cestino sono qui.' },
         { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
         { id: 'manobarra', dove: [], sel: '.mano-barra > .tendina-btn', testo: 'Barra su una riga: ritocca penna, evidenziatore o gomma per tipo e spessore, il cerchio per i colori. ⋯: Foglio, Inserisci e Dito. ▴ lascia solo lo strumento attivo con annulla e ripeti.' },
@@ -129,7 +132,7 @@ const Aiuti = (() => {
             b.classList.toggle('sotto', sotto);
             b.classList.toggle('sopra', !sotto);
             b.style.left = x / z + 'px';
-            b.style.top = (sotto ? r.bottom + 12 : r.top - hh - 12) / z + 'px';
+            b.style.top = Math.max(8, sotto ? r.bottom + 12 : r.top - hh - 12) / z + 'px';
             b.style.setProperty('--freccia', Math.max(16, Math.min(w - 16, r.left + r.width / 2 - x)) / z + 'px');
         };
         metti();
@@ -144,6 +147,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-21', 'Voce più naturale su iPhone, iPad e Android: nel foglio Voce (da Altro › Aspetto, «Suoni e voce») «Come avere una voce migliore» spiega i passi nelle impostazioni del telefono.', ['vocemigliore', 'ascolta']],
         ['2026-12-21', 'Lezione ad alta voce: il giallo avanza parola per parola e i paragrafi già letti restano in grigio. Wind si sposta da solo dove non copre testo o tasti; le figure sono impaginate come nel libro.', ['lezione', 'ascolta']],
         ['2026-12-21', 'Lezione aperta su più dispositivi: le spiegazioni scritte in Claude e le risposte date nella PWA non si perdono più alla sincronizzazione, si uniscono schermata per schermata.', ['lezione']],
         ['2026-12-21', 'Piano con l’esame entro 14 giorni: i ripassi dell’ultima fase ci sono già quando lo crei, così «↻ Ricalcola…» senza cambi non lo cambia.', ['ricalcola']],
@@ -155,7 +159,6 @@ const Aiuti = (() => {
         ['2026-12-20', 'In Claude, chiusi lezione, quiz o flashcard con il suono acceso, il tasto audio sparisce invece di restare in un angolo. Alla prossima apertura il suono riparte spento: riaccendilo dal tasto.', ['ascolta']],
         ['2026-12-20', 'App installata: quando l’accesso a Google è scaduto, il primo tocco (per esempio «Unisci» di un backup) non va più perso. Il pulsante risponde e intanto l’accesso si rinnova.', ['copie']],
         ['2026-12-20', 'Revisione delle mappe: le note di Wind seguono il carattere scelto in Altro › Studio e AI.', ['mappe', 'carattere']],
-        ['2026-12-20', 'Carattere di Wind in Altro › Studio e AI: Amichevole (come prima), Diretto, Coach, Professore o Ironico. Vale per la chat e per le rispiegazioni di quiz e lezione.', ['carattere']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {

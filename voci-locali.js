@@ -64,8 +64,9 @@ const VociLocali = (() => {
         function ferma() { if (typeof VoceStudio !== 'undefined')
             VoceStudio.ferma(); inProva = false; prova.textContent = 'Prova la voce'; }
         foglio({ titolo: 'Voce', senzaBozza: true, allaChiusura: ferma,
-            corpo: h('div', null, riga('Ascolta', scelta), h('p.tenue', null, 'Una voce per quiz, flashcard e lezioni, uguale in ogni riga. La scelta resta su questo dispositivo.'), prova, h('p.piccolo.tenue', null, IN_ARTEFATTO ? 'Automatica è la voce scelta nelle impostazioni di Claude.'
-                : 'Automatica sceglie la voce migliore del dispositivo per ogni lingua. Una voce scelta vale per la sua lingua.'), IN_ARTEFATTO ? null : diagnosi) });
+            corpo: h('div', null, riga('Ascolta', scelta), h('p.tenue', null, 'Una voce per quiz, flashcard e lezioni, uguale in ogni riga. La scelta resta su questo dispositivo.'), prova, IN_ARTEFATTO ? h('p.piccolo.tenue', null, 'Automatica è la voce scelta nelle impostazioni di Claude.') : diagnosi, IN_ARTEFATTO ? null : h('button.btn-testo.voce-migliore', { type: 'button', onclick: () => conAiuti(() => Aiuti.uno('vocemigliore', true)) }, 'Come avere una voce migliore')) });
+        if (!IN_ARTEFATTO && (!navigator.webdriver || window.__aiutiAuto))
+            setTimeout(() => conAiuti(() => Aiuti.uno('vocemigliore'), true), 700);
     }
     return { apri, sistema };
 })();
