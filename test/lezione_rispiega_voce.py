@@ -104,10 +104,10 @@ with sync_playwright() as pw:
     # R (21/12): l'evidenziatore avanza con la voce (CSS Custom Highlight «lz-detto» dentro il paragrafo che si sente); senza l'API, sfondo pieno
     ok(st['vis'] and (st['hl'] > 0 or st['bg'] not in ('rgba(0, 0, 0, 0)', 'transparent')) and st['testo'] == 1, 'C paragrafo della rispiegazione evidenziato (%s)' % st)
     HL = "() => { const r = [...(CSS.highlights.get('lz-detto') || [])][0]; return r ? r.toString().length : -1; }"
-    try: pg.wait_for_function('n => (' + HL + ')() > n', arg=st['hl'], timeout=5000)
-    except Exception: pass
+    try: pg.wait_for_function('n => (' + HL + ')() > n', arg=st['hl'], timeout=5000); avanzato = True
+    except Exception as e: avanzato = False; print('      evidenziatore fermo per 5 s:', str(e)[:80])
     h2 = pg.evaluate(HL)
-    ok(0 < st['hl'] < h2 < st['n'], 'C l\'evidenziatore avanza con la voce, non a blocchi (%s → %s di %s caratteri)' % (st['hl'], h2, st['n']))
+    ok(avanzato and 0 < st['hl'] < h2 < st['n'], 'C l\'evidenziatore avanza con la voce, non a blocchi (%s → %s di %s caratteri)' % (st['hl'], h2, st['n']))
     ok(st['spieg'] not in ('none', 'manca'), 'C con la voce accesa la spiegazione della risposta resta visibile (display %s)' % st['spieg'])
     tr = pg.evaluate("() => [...document.querySelectorAll('.lz-traccia span')].length")
     ok(tr == 2, 'C la barra mostra i 2 paragrafi della rispiegazione (%d)' % tr)

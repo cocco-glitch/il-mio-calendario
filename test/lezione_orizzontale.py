@@ -55,10 +55,10 @@ with sync_playwright() as pw:
           const rr = e => { if (!e.matches('p,h3,label')) return [e.getBoundingClientRect()]; const g = document.createRange(); g.selectNodeContents(e); return [...g.getClientRects()]; };
           return [...document.querySelectorAll('.lz :is(p,h3,button,img,label)')].filter(e => rr(e).some(r =>
             r.width && w.left < r.right && w.right > r.left && w.top < r.bottom && w.bottom > r.top)).map(e => e.textContent.trim().slice(0, 24)); }"""
-        try: pg.wait_for_function('() => !document.getAnimations().some(a => a.playState === "running") && !(' + SOTTO + ')().length', timeout=5000)
-        except Exception: pass
+        try: pg.wait_for_function('() => !document.querySelector("dialog[open] .masc-tasto").getAnimations().length && !(' + SOTTO + ')().length', timeout=5000); posato = True
+        except Exception as e: posato = False; print('      Wind non si è posato in 5 s:', str(e)[:80])
         sotto = pg.evaluate(SOTTO)
-        ok(not sotto, f'G {nome}: Wind posato nello spazio vuoto, nulla sotto di lui ({sotto})')
+        ok(posato and not sotto, f'G {nome}: Wind posato nello spazio vuoto, nulla sotto di lui ({sotto})')
         m = pg.evaluate(R)
         if OUT: pg.screenshot(path=os.path.join(OUT, 'lezione_orizzontale_' + nome + '.png'))
         t, d, v, n = m['testo'], m['dom'], m['voce'], m['nav']
