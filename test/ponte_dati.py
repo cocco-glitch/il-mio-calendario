@@ -389,6 +389,33 @@ with sync_playwright() as p:
     a7.close()
     ok(not any(werr), 'W nessun errore JS nelle due PWA e negli artefatti: %s' % [x[:2] for x in werr if x])
 
+    # X (21/12, P8 lapidi magre, richiesta di B): una lapide magra passa dalla PWA all'artefatto senza diventare un record vivo né opaco.
+    # Prima giro: l'evento eliminato 40 giorni fa arriva intero; poi la PWA lo snellisce (Stato.snellisci, +1 ms) e il giro dopo
+    # l'artefatto ha la magra (senza date: prima di P8 riparaRec l'avrebbe messa tra gli opachi). Anche dopo la ricarica.
+    px, ex = pagina(base1); werr.append(ex); px.evaluate(DRIVE_PWA); px.evaluate("() => caricaFontiDrive()")
+    px.evaluate("""() => Stato.unisci([{ id: 'pz-x1', type: 'evento', updatedAt: Date.now() - 40 * 864e5, deleted: true, titolo: 'Lezione tolta',
+      inizio: '2026-11-01T09:00', fine: '2026-11-01T10:00', note: 'n'.repeat(3000) }])""")
+    px.evaluate("() => Ponte.forse(Date.now(), true)")
+    ax, _, _ = art_w(px.evaluate("() => __files"))
+    LAP = "() => { const r = Stato.rec.get('pz-x1'); return r ? { k: Object.keys(r).sort(), u: r.updatedAt, d: r.deleted } : null; }"
+    VIVO_OPACO = "() => [Stato.tutti('evento').some(e => e.id === 'pz-x1'), Stato.esportaTutto().length - Stato.esporta().length]"
+    x0 = ax.evaluate(LAP)
+    ok(x0 and 'inizio' in x0['k'] and x0['d'], 'X primo giro: l\'artefatto ha la lapide intera (%s)' % x0)
+    nx = px.evaluate("Stato.snellisci()")
+    r = px.evaluate("() => Ponte.forse(Date.now() + 7e5, true)")
+    ax.evaluate("(f) => { window.__files = f; document.querySelectorAll('.avviso, [role=status], .toast').forEach(x => x.remove()); }", px.evaluate("() => __files"))
+    ax.evaluate("UI.altroSez = 'dati'; vai('altro'); 0")
+    ax.wait_for_function("() => !!(" + SCHEDA + ")()")
+    ax.click('section.card:has(h2:text-is("Google Drive")) button:text-is("Sincronizza con la PWA")')
+    attesa(lambda: ax.wait_for_function("() => /Dalla PWA/.test((" + AVVISI + ")())", timeout=15000))
+    x1 = ax.evaluate(LAP)
+    ok(nx == 1 and r == 'scritto' and x1 and x1['k'] == ['deleted', 'id', 'type', 'updatedAt'] and x1['d'] and x1['u'] == x0['u'] + 1,
+       'X la PWA snellisce (%s) e scrive (%s); nell\'artefatto arriva la magra con data + 1 ms (%s)' % (nx, r, x1))
+    ok(ax.evaluate(VIVO_OPACO) == [False, 0], 'X nell\'artefatto la magra non è un evento vivo né un record opaco (%s)' % ax.evaluate(VIVO_OPACO))
+    ax.reload(); ax.wait_for_selector('.tabbar')
+    ok(ax.evaluate(LAP) == x1 and ax.evaluate(VIVO_OPACO) == [False, 0], 'X dopo la ricarica dell\'artefatto: ancora lapide magra, 0 opachi (%s)' % ax.evaluate(LAP))
+    ax.close(); px.close()
+
     ok(not errs1, 'A nessun errore JS nella PWA: %s' % errs1[:3])
     ok(not errs2, 'B nessun errore JS nell\'artefatto: %s' % errs2[:3])
     br.close()

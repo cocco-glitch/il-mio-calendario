@@ -77,10 +77,10 @@ const Backup = (() => {
   async function copie(): Promise<void> {
     const l = await CopieLocali.elenco();
     const { chiudi } = foglio({ titolo: 'Copie automatiche', senzaBozza: true, etichettaSalva: 'Chiudi', corpo: h('div', null,
-      h('p.tenue.piccolo', null, 'Una al giorno (le ultime 7) e una prima di ogni grande unione (le ultime 3), solo su questo dispositivo, senza le immagini dei fogli.'),
+      h('p.tenue.piccolo', null, 'Una al giorno (le ultime 7), una prima di ogni grande unione (le ultime 3) e il cestino di ciò che hai eliminato da oltre 30 giorni, solo su questo dispositivo, senza le immagini dei fogli.'),
       l.length ? l.map(c => h('div.riga-copia', null,
-        h('span', null, new Date(c.quando).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + c.n + ' elementi' + (c.tipo === 'unione' ? ', prima di un’unione' : '')),
-        h('button.btn.neutro', { type: 'button', onclick: async () => { const r = await CopieLocali.leggi(c.k); chiudi(); await scegli(r, {}, new Date(c.quando).toISOString(), 0); } }, 'Ripristina…')))
+        h('span', null, new Date(c.quando).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + c.n + ' elementi' + (c.tipo === 'unione' ? ', prima di un’unione' : c.tipo === 'cestino' ? ' eliminati da oltre 30 giorni' : '')),
+        h('button.btn.neutro', { type: 'button', onclick: async () => { const r = (await CopieLocali.leggi(c.k)).map(x => c.tipo === 'cestino' ? { ...x, deleted: false } : x); chiudi(); await scegli(r, {}, new Date(c.quando).toISOString(), 0); } }, 'Ripristina…')))
         : vuoto('Ancora nessuna copia: la prima arriva poco dopo l’apertura.')) });
   }
   /** U-009: senza Drive, cancellare i dati da questo dispositivo (prima si propone il backup: si perdono). */

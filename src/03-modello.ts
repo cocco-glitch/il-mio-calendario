@@ -152,6 +152,7 @@ function riparaRec(x: unknown, limiteFuturo = 0): Rec | null {
   if (typeof r.updatedAt !== 'number' || !isFinite(r.updatedAt) || r.updatedAt < 0) r.updatedAt = 0;
   if (limiteFuturo && r.updatedAt > limiteFuturo) r.updatedAt = Date.now();
   if (r.deleted !== undefined && typeof r.deleted !== 'boolean') r.deleted = !!r.deleted;
+  if (r.deleted) return r;   // P8 (21/12): una lapide non si disegna, quindi non serve la forma del tipo (la magra non ha date né titolo)
   if (TIPI_TESTO.has(r.type)) for (const k of TESTI) if (k in r && r[k] !== undefined && r[k] !== null && typeof r[k] !== 'string')
     r[k] = typeof r[k] === 'number' || typeof r[k] === 'boolean' ? String(r[k]) : '';
   const DATA = /^\d{4}-\d{2}-\d{2}/;
@@ -179,6 +180,7 @@ const Stato = (() => {
   };
   const tutto = () => { const l = Array.from(rec.values()); for (const [id, o] of opachi) if (!rec.has(id)) l.push(o); return l; };
   const TIPI_SERVIZIO = new Set(['notifica']);       // v0.17: lapidi ripulibili dopo 7 giorni
+  const TIPI_INTERI = new Set(['libro']), CAMPI_MAGRA = new Set(['id', 'type', 'updatedAt', 'deleted', 'acc']);   // P8: vedi snellisci
   const lapideScaduta = (r: Rec) => TIPI_SERVIZIO.has(r.type) && (r.updatedAt || 0) < Date.now() - 7 * 86400000;
   const inCorso = new Set<Promise<void>>();         // v0.56.1: scritture IndexedDB non ancora confermate
   // U-004 (R1, 06/12): un salvataggio fallito non si ingoia più. Il record resta in daRitentare, ne va una copia d'emergenza in
@@ -335,6 +337,28 @@ const Stato = (() => {
       for (const id of via) { rec.delete(id); daRitentare.delete(id); }
       if (via.length) { ver++; gen++; DB.rimuovi(via); if (typeof Drive !== 'undefined') Drive.programma(); }
       return via.length;
+    },
+    /**
+     * P8 (21/12, proposta 8): lapidi magre. Una lapide eliminata da oltre 30 giorni tiene solo id, tipo, data, deleted e account
+     * (acc, per il filtro di Privacy): il resto pesava in dati.json per sempre. Il record intero va prima nel cestino locale
+     * (CopieLocali.cestino); se la copia non riesce non si tocca niente. Esclusi i libri (li ripristina il Cestino della Biblioteca)
+     * e i tipi di servizio (li toglie pulisci). updatedAt + 1 ms: la magra vince nella sincronizzazione e dati.json si alleggerisce
+     * anche dove l'app è vecchia; due dispositivi che la snelliscono da soli arrivano allo stesso record.
+     */
+    async snellisci(ora = Date.now()): Promise<number> {
+      const l: Rec[] = [];
+      rec.forEach(r => { if (r.deleted && !TIPI_INTERI.has(r.type) && !TIPI_SERVIZIO.has(r.type) && (r.updatedAt || 0) < ora - 30 * 86400000
+        && Object.keys(r).some(k => !CAMPI_MAGRA.has(k))) l.push(r); });
+      if (!l.length || typeof CopieLocali === 'undefined' || !await CopieLocali.cestino(l)) return 0;
+      const nuovi: Rec[] = [];
+      for (const r of l) {
+        if (rec.get(r.id) !== r) continue;   // cambiato mentre si scriveva la copia (ripristinato, unito): resta com'è
+        const m: Rec = { id: r.id, type: r.type, updatedAt: (r.updatedAt || 0) + 1, deleted: true };
+        if (r.acc) m.acc = r.acc;
+        rec.set(r.id, m); nuovi.push(m);
+      }
+      if (nuovi.length) { ver++; traccia(scrivi(nuovi), nuovi); notifica(); if (typeof Drive !== 'undefined') Drive.programma(); }
+      return nuovi.length;
     },
     /** U-046: quanti record illeggibili sono stati scartati all'avvio. */
     get riparati(): number { return riparati; },

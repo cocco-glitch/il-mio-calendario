@@ -431,6 +431,7 @@ async function avvia(): Promise<void> {
   document.addEventListener('imc-modale-chiuso', () => { if (daRidisegnare) queueMicrotask(() => { if (daRidisegnare && !visoreAperto()) disegnaDaDati(); }); });   // audit n. 8
   Ripassi.inizializza();
   Stato.pulisci(); // v0.17: lapidi vecchie del registro notifiche
+  void Stato.snellisci(); // P8 (21/12): lapidi di oltre 30 giorni senza contenuto, il record intero nel cestino locale
   Stato.ascolta(() => { Ripassi.inizializza(); }); // v0.7: memoria per le schede fatte (anche da altri dispositivi)
   Stato.ascolta(Notifiche.programma); // v0.7: riallinea le notifiche sul telefono a ogni modifica
   // R1 allineamento: lo stato «ok» si legge una volta (una migrazione che salva rimette il sync in «attesa» e rientra qui)
