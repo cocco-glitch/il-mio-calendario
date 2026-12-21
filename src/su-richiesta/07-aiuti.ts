@@ -159,7 +159,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-21', 'Voce più naturale su iPhone, iPad e Android: in Altro › Aspetto › Voce, «Come avere una voce migliore» spiega i passi nelle impostazioni del telefono.', ['vocemigliore', 'ascolta']],
+    ['2026-12-21', 'Voce più naturale su iPhone, iPad e Android: nel foglio Voce (da Altro › Aspetto, «Suoni e voce») «Come avere una voce migliore» spiega i passi nelle impostazioni del telefono.', ['vocemigliore', 'ascolta']],
     ['2026-12-21', 'Lezione ad alta voce: il giallo avanza parola per parola e i paragrafi già letti restano in grigio. Wind si sposta da solo dove non copre testo o tasti; le figure sono impaginate come nel libro.', ['lezione', 'ascolta']],
     ['2026-12-21', 'Lezione aperta su più dispositivi: le spiegazioni scritte in Claude e le risposte date nella PWA non si perdono più alla sincronizzazione, si uniscono schermata per schermata.', ['lezione']],
     ['2026-12-21', 'Piano con l’esame entro 14 giorni: i ripassi dell’ultima fase ci sono già quando lo crei, così «↻ Ricalcola…» senza cambi non lo cambia.', ['ricalcola']],
