@@ -355,21 +355,58 @@ const Lezione = (() => {
     function frase(c, cv = []) {
         if (!c.totali)
             return 'Nessuna pagina citata: controlla sul libro.';
-        const uno = c.trovate === 1, d = c.dubbie.length, sp = cv.filter(x => x.a).length, no = cv.filter(x => x.esito === '✗' || x.esito === '⚠').length;
-        return c.trovate + (uno ? ' citazione' : ' citazioni') + ' su ' + c.totali + (uno ? ' trovata' : ' trovate') + ' nelle pagine'
+        const d = c.dubbie.length, sp = cv.filter(x => x.a).length, no = cv.filter(x => x.esito === '✗' || x.esito === '⚠').length;
+        return 'Citazioni trovate: ' + c.trovate + ' su ' + c.totali
             + (d ? ' · ' + d + (d === 1 ? ' non trovata' : ' non trovate') + ' (p.\u00a0' + c.dubbie.join(', p.\u00a0') + ')' : '')
             + (sp ? ' · ' + sp + (sp === 1 ? ' spostata alla pagina accanto' : ' spostate alla pagina accanto') : '')
             + (no ? ' · ' + no + ' da controllare sul libro: le parole non sono sulla pagina' : '')
             + (c.senza ? ' · ' + c.senza + (c.senza === 1 ? ' paragrafo senza pagina' : ' paragrafi senza pagina') : '')
             + (c.pa ? ' · Paragoni non dal\u00a0libro:\u00a0' + c.pa : '');
     }
+    function posaWind(v, el) {
+        const L = 52, M = 8;
+        let ult = false, mano = false, t = 0;
+        const posa = () => {
+            const b = el.closest('dialog')?.querySelector('.masc-tasto');
+            if (!b || mano || b.getAnimations().length)
+                return;
+            const a = b.getBoundingClientRect(), c = v.corpo.getBoundingClientRect(), te = el.querySelector('.lz-testo').getBoundingClientRect();
+            if (ult && b.style.left.startsWith('calc')) {
+                mano = true;
+                return;
+            }
+            const pieni = [...el.querySelectorAll('p,h3,label')].flatMap(e => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]; })
+                .concat([...el.querySelectorAll('button,img,.lz-traccia,.lz-voce-host,.scheletro')].map(e => e.getBoundingClientRect())).filter(r => r.width);
+            const vuoto = (x, y) => y >= c.top && !pieni.some(r => x < r.right + M && x + L > r.left - M && y < r.bottom + M && y + L > r.top - M);
+            if (vuoto(a.left, a.top))
+                return;
+            for (const x of [innerWidth - 14 - L, te.right - L, c.left + 14])
+                for (let y = Math.min(innerHeight - 76 - L, c.bottom - L - M); y > c.top; y -= 8)
+                    if (vuoto(x, y)) {
+                        Object.assign(b.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
+                        ult = true;
+                        const dx = a.left - x, dy = a.top - y;
+                        if (muovi())
+                            b.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'translate(' + dx / 2 + 'px,' + (dy / 2 - 24) + 'px)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.7,.3,1)' });
+                        return;
+                    }
+        };
+        const poi = () => { clearTimeout(t); t = window.setTimeout(posa, 200); };
+        const mo = new MutationObserver(poi), ro = new ResizeObserver(poi);
+        mo.observe(el.closest('dialog') || el, { childList: true, subtree: true });
+        ro.observe(el);
+        el.addEventListener('scroll', poi, true);
+        v.segnale.addEventListener('abort', () => { mo.disconnect(); ro.disconnect(); clearTimeout(t); });
+    }
     function mostra(v, lz, lib, t) {
         const ok = new Set(t.map(p => p.s.toLowerCase()));
         const pos = h('p.lz-pos'), testo = h('div.lz-testo', { 'aria-live': 'polite' }), fonti = h('p.lz-fonti'), mod = h('p.lz-modello'), figs = h('div.lz-figure');
         const livelli = h('div.segmenti.lz-livelli', { role: 'group', 'aria-label': 'Livello della spiegazione' }), indietro = h('button.btn.neutro', { type: 'button', onclick: () => vai(-1) }, 'Indietro'), avanti = h('button.btn', { type: 'button', onclick: () => vai(1) }, 'Avanti');
         const sez = h('section.lz-dom', { 'aria-label': 'Verifica' }), consiglio = h('p.lz-consiglio', { role: 'status' });
-        const lato = h('div.lz-lato', null, figs, fonti, mod, sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
-        v.corpo.append(h('div.lz', null, pos, livelli, testo, lato, h('div.lz-nav', null, indietro, avanti)));
+        const lato = h('div.lz-lato', null, figs, h('div.lz-fonti-riga', null, fonti, mod), sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
+        const radice = h('div.lz', null, pos, livelli, testo, lato, h('div.lz-nav', null, indietro, avanti));
+        v.corpo.append(radice);
+        posaWind(v, radice);
         v.segnale.addEventListener('abort', libera);
         const figure = (sc) => void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t)), () => undefined);
         const vai = (d) => {

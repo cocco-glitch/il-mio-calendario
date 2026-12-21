@@ -30,6 +30,10 @@ const LezioneVoce = (() => {
         const pausa = h('button.chip.piccolo', { type: 'button', 'data-az': 'pausa', 'aria-pressed': 'false', onclick: () => {
                 fermo = !fermo;
                 scrivi();
+                if (fermo)
+                    ferma = performance.now();
+                else
+                    t0 += performance.now() - ferma;
                 const f = tts && vivo ? (fermo ? tts.pause : tts.resume) : undefined;
                 if (f)
                     void f.call(tts).catch(riavvia);
@@ -79,7 +83,8 @@ const LezioneVoce = (() => {
         traccia.addEventListener('pointerup', () => { if (tira < 0)
             return; const k = tira; tira = -1; aP(k); });
         traccia.addEventListener('pointercancel', () => { tira = -1; disegna(); });
-        const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, h('span.lz-voce-nome', null, 'Wind legge ad alta voce'), ind, pausa, ava, rit, slot, traccia);
+        const conto = h('span.lz-voce-n', { 'aria-hidden': 'true' });
+        const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, h('span.lz-voce-nome', null, 'Wind legge ad alta voce'), conto, ind, pausa, ava, rit, slot, traccia);
         const metti = () => { if (!tasto.isConnected && !v.segnale.aborted)
             v.barra.append(tasto); };
         function disegna(f = 0) {
@@ -96,14 +101,50 @@ const LezioneVoce = (() => {
                 const k = ilP() + 1;
                 traccia.setAttribute('aria-valuemax', String(ps.length));
                 traccia.setAttribute('aria-valuenow', String(k));
-                traccia.setAttribute('aria-valuetext', 'Paragrafo ' + k + ' di ' + ps.length);
+                const e = 'Paragrafo ' + k + ' di ' + ps.length;
+                traccia.setAttribute('aria-valuetext', e);
+                if (conto.textContent !== e)
+                    conto.textContent = e;
             }
+        }
+        const HL = typeof Highlight != 'undefined' ? CSS.highlights : undefined;
+        let pEl = null, t0 = 0, ferma = 0, tic = 0;
+        const quota = () => Math.min(.97, (performance.now() - t0) * Ascolta.ritmo() / (Math.max(1, righe[cur]?.text.length || 0) * 62));
+        function avanza(f) {
+            if (!HL || !pEl)
+                return;
+            const w = document.createTreeWalker(pEl, NodeFilter.SHOW_TEXT), nodi = [], r = document.createRange();
+            for (let n; (n = w.nextNode());)
+                if (!n.parentElement?.closest('.linguetta'))
+                    nodi.push(n);
+            let resto = Math.round(nodi.reduce((s, n) => s + n.length, 0) * f);
+            r.setStart(pEl, 0);
+            r.setEnd(pEl, pEl.childNodes.length);
+            for (const n of nodi) {
+                if (resto <= n.length) {
+                    const k = n.data.indexOf(' ', resto);
+                    r.setEnd(n, k < 0 ? n.length : k);
+                    break;
+                }
+                resto -= n.length;
+            }
+            HL.set('lz-detto', new Highlight(r));
         }
         function evidenzia(el) {
             corpo.querySelectorAll('.lz p.ora').forEach(p => p.classList.remove('ora'));
+            HL?.delete('lz-detto');
+            pEl = el || null;
+            t0 = performance.now();
+            clearInterval(tic);
             if (el) {
                 el.classList.add('ora');
                 el.scrollIntoView?.({ block: 'nearest' });
+                avanza(0);
+                tic = window.setInterval(() => { if (parla && !fermo) {
+                    const f = quota();
+                    avanza(f);
+                    disegna(f);
+                } }, 120);
             }
         }
         function linea(id) {
@@ -124,8 +165,10 @@ const LezioneVoce = (() => {
                 return;
             }
             tts = t;
-            via0.push(t.onLine?.(e => linea(e.id)) || (() => undefined), t.onPosition?.(e => { const r = righe[cur]; if (r && e.id === r.id)
-                disegna(Math.min(0.95, e.ms * Ascolta.ritmo() / (r.text.length * 62))); }) || (() => undefined), t.onSound?.(e => { sentito = true; disegnato = e.drawn; const era = suono; suono = !e.drawn || e.on; if (suono && !era && on && !fermo && !vivo)
+            via0.push(t.onLine?.(e => linea(e.id)) || (() => undefined), t.onPosition?.(e => { if (righe[cur]?.id === e.id) {
+                t0 = performance.now() - e.ms;
+                disegna(quota());
+            } }) || (() => undefined), t.onSound?.(e => { sentito = true; disegnato = e.drawn; const era = suono; suono = !e.drawn || e.on; if (suono && !era && on && !fermo && !vivo)
                 riavvia(); }) || (() => undefined));
             if (on && await t.soundButton?.(slot).catch(() => false) && !sentito) {
                 disegnato = true;
@@ -238,6 +281,7 @@ const LezioneVoce = (() => {
             tasto.classList.toggle('on', si);
             const el = corpo.querySelector('.lz');
             el?.classList.toggle('ascolto', si);
+            el?.classList.toggle('evid-voce', !!HL);
             if (si) {
                 lz.schermate.forEach(s => s.domande.forEach(d => d.ripara && lette.add(d)));
                 Schermo.tieni('lezione-voce', true);
@@ -261,7 +305,7 @@ const LezioneVoce = (() => {
                 scrivi();
             }
         }
-        v.segnale.addEventListener('abort', () => { via0.splice(0).forEach(f => f()); if (on) {
+        v.segnale.addEventListener('abort', () => { via0.splice(0).forEach(f => f()); clearInterval(tic); HL?.delete('lz-detto'); if (on) {
             on = false;
             spegni();
         } });

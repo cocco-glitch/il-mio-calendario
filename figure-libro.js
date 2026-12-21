@@ -155,6 +155,10 @@ const FigureLibro = (() => {
         return out;
     }
     let giro = 0;
+    const dida = (d) => {
+        const m = d.match(/^((?:fig|tab)[a-z]*\.?\s*[\dIVX]+(?:[.\-–]\d+)*\.?)\s*/i);
+        return m ? [h('b', null, m[1]), ' ' + d.slice(m[0].length)] : [d];
+    };
     async function metti(fondo, testo, lib, pagine) {
         const g = ++giro, fs = await delConcetto(lib, pagine);
         if (g !== giro)
@@ -162,7 +166,7 @@ const FigureLibro = (() => {
         testo.querySelectorAll(':scope > .lz-fig').forEach(x => x.remove());
         const fondi = [], ps = [...testo.querySelectorAll(':scope > p')];
         for (const f of fs) {
-            const b = h('button.lz-fig', { type: 'button', 'data-num': f.num, 'aria-label': 'Mostra grande: ' + f.dida + ', pagina ' + f.s }, h('span', null, f.dida), h('span.linguetta', null, 'p. ' + f.s));
+            const b = h('button.lz-fig', { type: 'button', 'data-num': f.num, 'aria-label': 'Mostra grande: ' + f.dida + ', pagina ' + f.s }, h('span.lz-dida', null, ...dida(f.dida), ' ', h('span.linguetta', null, 'p. ' + f.s)));
             b.onclick = () => void f.img.then(u => u ? zoom(b, u, { dida: f.dida, s: f.s, apri: () => apriLibroA(lib, f.s) }) : apriLibroA(lib, f.s));
             void f.img.then(u => { if (u)
                 b.prepend(h('img', { src: u, alt: '' })); });
