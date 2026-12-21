@@ -16,6 +16,8 @@ voci del dispositivo (funzionano senza rete), poi quelle segnate naturali/miglio
   nome: premium > enhanced > voci note > compact; due «Alice» (compact ed enhanced) → l'enhanced. Prima contava solo il nome.
 - K V1 «Prova la voce» con una voce inglese scelta (Samantha): la frase di prova è in inglese e la dice Samantha (prima sempre
   in italiano, quindi con la migliore italiana: sull'iPad dell'utente «tutte uguali ad Alice»).
+- L tutorial voci (21/12): «Come avere una voce migliore» nel foglio apre il fumetto con i passi di iOS («Leggi selezione», voce
+  Migliorata) e di Android (dati vocali di Google), dentro 360×780; la riga «Automatica sceglie…» è passata nel tutorial.
 - H voci che arrivano dopo (Chrome: getVoices() vuoto fino a voiceschanged): la tendina si riempie.
 - I 360 px senza scorrimento laterale, nessun errore JS.
 Servizi simulati: speechSynthesis (getVoices con voci di iPad o di Edge, speak, voiceschanged)."""
@@ -117,6 +119,20 @@ with sync_playwright() as p:
     ok(pg.evaluate("document.documentElement.scrollWidth") <= 360, 'I foglio della voce a 360 px senza scorrimento laterale')
     pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)")
     pg.screenshot(path=os.path.join(QUI, 'artifacts', 'voce-sistema-360.png'))
+    # L tutorial voci (21/12, SCOUT 16 punto c): «Come avere una voce migliore» apre il fumetto con i passi di iOS e Android;
+    # la riga «Automatica sceglie…» è passata nel tutorial (una riga in meno nel foglio)
+    ok('Automatica sceglie' not in pg.locator('.foglio').last.inner_text(), 'L la riga «Automatica sceglie…» non è più nel foglio')
+    pg.locator('.foglio .voce-migliore').filter(has_text='Come avere una voce migliore').click()
+    a = pg.locator('.aiuto[data-aiuto="vocemigliore"]'); a.wait_for(timeout=5000)
+    t = a.inner_text()
+    ok(all(x in t for x in ('Automatica', 'Leggi selezione', 'Migliorata', 'Pronuncia', 'Android', 'Installa dati vocali')), 'L fumetto con Automatica, passi di iOS e di Android (%s…)' % t[:60])
+    bb = a.bounding_box()
+    ok(bb and bb['x'] >= 0 and bb['x'] + bb['width'] <= 360 and bb['y'] >= 0 and bb['y'] + bb['height'] <= 780, 'L fumetto tutto dentro 360×780 (%s)' % bb)
+    ok(pg.evaluate("!!document.querySelector('dialog .aiuto[data-aiuto=\"vocemigliore\"]')"), 'L fumetto dentro il foglio (non inerte sotto il dialogo)')
+    ok(pg.evaluate("document.documentElement.scrollWidth") <= 360, 'L 360 px senza scorrimento laterale col fumetto aperto')
+    pg.wait_for_timeout(400); pg.screenshot(path=os.path.join(QUI, 'artifacts', 'voce-migliore-360.png'))
+    a.get_by_role('button', name='Ho capito').click()
+    ok(not a.count() and pg.evaluate("(imp().aiutiVisti || []).includes('vocemigliore')"), 'L «Ho capito» chiude e lo segna come visto')
     ok(not errs, 'I iPad: nessun errore JS (%s)' % errs[:2])
 
     pg, errs = apri(EDGE)

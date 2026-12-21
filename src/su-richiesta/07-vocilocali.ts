@@ -70,9 +70,10 @@ const VociLocali = (() => {
     foglio({ titolo: 'Voce', senzaBozza: true, allaChiusura: ferma,
       corpo: h('div', null, riga('Ascolta', scelta),
         h('p.tenue', null, 'Una voce per quiz, flashcard e lezioni, uguale in ogni riga. La scelta resta su questo dispositivo.'),
-        prova, h('p.piccolo.tenue', null, IN_ARTEFATTO ? 'Automatica è la voce scelta nelle impostazioni di Claude.'
-          : 'Automatica sceglie la voce migliore del dispositivo per ogni lingua. Una voce scelta vale per la sua lingua.'),
-        IN_ARTEFATTO ? null : diagnosi) });
+        prova, IN_ARTEFATTO ? h('p.piccolo.tenue', null, 'Automatica è la voce scelta nelle impostazioni di Claude.') : diagnosi,
+        // Tutorial voci (21/12, SCOUT 16 punto c): la voce Migliorata su iOS passa da «Leggi selezione», su Android dai dati vocali di Google; la riga su Automatica è nel tutorial
+        IN_ARTEFATTO ? null : h('button.btn-testo.voce-migliore', { type: 'button', onclick: () => conAiuti(() => Aiuti.uno('vocemigliore', true)) }, 'Come avere una voce migliore')) });
+    if (!IN_ARTEFATTO && (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('vocemigliore'), true), 700);
   }
   return { apri, sistema };
 })();
