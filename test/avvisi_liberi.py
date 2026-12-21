@@ -132,12 +132,15 @@ with sync_playwright() as p:
     pg.locator('.cql-salva').click(); pg.wait_for_selector('.qz-cert [data-cert="2"]', timeout=15000)
     pg.evaluate("() => document.querySelectorAll('#avvisi .avviso').forEach(a => a.remove())")
     pg.click('.qz-cert [data-cert="2"]')
-    pg.evaluate("() => { document.querySelector('.visore-corpo.qz').scrollTop = 120; }"); pg.evaluate(DUE_FOTOGRAMMI); pg.evaluate(DUE_FOTOGRAMMI)
+    pg.wait_for_function(FERMO); pg.evaluate("() => document.fonts.ready")
+    # spazio in fondo: lo scorrimento a 90 px è raggiungibile sempre, anche se prima della risposta la pagina è corta
+    pg.evaluate("() => { const c = document.querySelector('.visore-corpo.qz'); c.style.paddingBottom = '400px'; c.scrollTop = 90; }"); pg.evaluate(DUE_FOTOGRAMMI); pg.evaluate(DUE_FOTOGRAMMI)
+    prima = pg.evaluate("() => document.querySelector('.visore-corpo.qz').scrollTop")
     pg.evaluate("() => { [...document.querySelectorAll('.qz-opz-b')].find(b => b.textContent.includes('Astrocita')).click(); }")   # click in pagina: nessuno scorrimento
     pg.wait_for_function("(s) => (document.querySelector(s) || {}).textContent?.includes('Avanti')", arg=AVANTI)
     pg.evaluate(DUE_FOTOGRAMMI); pg.wait_for_function(FERMO)
     r = pg.evaluate(COLPITO, AVANTI)
-    ok(700 < (r['top'] + r['bottom']) / 2 < 780, '6. «Avanti» è a schermo, nella fascia degli avvisi, senza scorrere (%d–%d)' % (r['top'], r['bottom']))
+    ok(700 < (r['top'] + r['bottom']) / 2 < 780, '6. «Avanti» è a schermo, nella fascia degli avvisi, senza scorrere (%d–%d; scorso %d, poi %d)' % (r['top'], r['bottom'], prima, pg.evaluate("() => document.querySelector('.visore-corpo.qz').scrollTop")))
     ok(r['avviso'] and r['pulsante'], '6. «Avanti» disegnato dopo l\'avviso riceve il tocco %s' % r)
     pg.screenshot(path=os.path.join(os.environ.get('IMC_FOTO', '/tmp'), 'avvisi_liberi_dopo.png'))
 
