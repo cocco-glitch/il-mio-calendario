@@ -500,12 +500,18 @@ const Lezione = (() => {
           return;
         }
         const campo = h('textarea', { rows: 3, 'aria-label': 'La tua risposta: ' + d.q }) as HTMLTextAreaElement;
+        // L-B (21/12): nella PWA senza chiave nessuno legge la risposta: la confronti tu con quella del libro (0 token), l'esito è uguale
+        const tua = (r: string, si: boolean) => { d.risposta = r; d.giudizio = 'Valutata da te: ' + (si ? 'ci sei.' : 'ti manca qualcosa.'); d.esiti = [...(d.esiti || []), si ? 1 : 0]; void salva(lz); ridisegna(true); consiglia(sc); };
+        const confronta = (r: string) => box.replaceChildren(h('p.lz-qt', null, d.q), h('p.lz-nota', null, 'La tua risposta: ' + r), h('div.qz-box', null,
+          h('p.qz-etich', null, 'Risposta attesa'), h('div.lz-testo', null, ...righe(d.giusta, lib, ok, false)), h('p', null, 'Ci sei?'),
+          h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => tua(r, true) }, 'Ci sono'), h('button.btn.neutro', { type: 'button', onclick: () => tua(r, false) }, 'Mi manca qualcosa'))));
         const btn = h('button.btn', { type: 'button', onclick: async () => {
           const r = campo.value.trim(); if (!r) { campo.focus(); return; }
+          if (!IN_ARTEFATTO && !IA.unaChiave) { confronta(r); return; }
           btn.disabled = true; btn.textContent = 'Wind legge…';
           try { const g = await giudica(d, r); d.risposta = r; d.giudizio = g.commento; d.esiti = [...(d.esiti || []), g.ok ? 1 : 0]; void salva(lz); ridisegna(true); consiglia(sc); }
           catch (e) { btn.disabled = false; btn.textContent = 'Controlla'; avviso('Wind non è riuscito a leggere la risposta: ' + errore(e) + '.'); }
-        } }, 'Controlla') as HTMLButtonElement;
+        } }, !IN_ARTEFATTO && !IA.unaChiave ? 'Confronta' : 'Controlla') as HTMLButtonElement;
         box.replaceChildren(h('p.lz-qt', null, d.q), campo, btn);
       };
       ridisegna(false); return box;
@@ -552,7 +558,7 @@ const Lezione = (() => {
     const lib = Stato.prendi<LibroRec>(libroId);
     if (!lib) { avviso('Libro non trovato nella Biblioteca.'); return; }
     // L-B: la PWA non crea lezioni dal libro: si creano in Claude e qui arrivano con la sync
-    if (!IN_ARTEFATTO && !prendi(idDi(libroId, pag))?.schermate.length) { avviso('Da completare in Claude: crea lì la lezione su queste pagine, qui arriva da sola.', 6000); return; }
+    if (!IN_ARTEFATTO && !prendi(idDi(libroId, pag))?.schermate.length) { avviso(LEZIONE_IN_CLAUDE, 6000); return; }
     const lz = nuova({ fileId: libroId, pagine: pag, titolo: o.titolo || lib.nome, materia: lib.materia, voce: o.voce, piano: o.piano, livello: o.livello || preferito(lib.materia) });
     if (o.livello) { lz.livello = o.livello; MemoriaIA.nota('spiegazioni', 'livello', chiaveMat(lib.materia), o.livello); }
     if (o.inizio) lz.pos = 0;
@@ -594,6 +600,11 @@ const Lezione = (() => {
 
   /** Intervento 13 (16/12): dalla padronanza, la lezione della scheda sulle pagine confermate in «Studia», aperta sul concetto debole. */
   async function perConcetto(s: SchedaS, concetto: string, focus?: string): Promise<void> {
+    if (!IN_ARTEFATTO) {   // L-B: nella PWA la lezione della scheda arriva da Claude; senza, lo si dice (non «scegli le pagine»)
+      const z = tutte().find(q => q.voce === s.id && q.schermate.length);
+      if (!z) { avviso(LEZIONE_IN_CLAUDE, 6000); return; }
+      return apri(z.fileId, z.pagine, { titolo: s.titolo, voce: s.id, concetto });
+    }
     await caricaFontiStudio();
     const q = { chiave: s.id, titolo: s.titolo }, quando = (l: LibroRec) => l.lettureStudio?.[s.id]?.quando || 0;
     const l = Stato.tutti<LibroRec>('libro').filter(x => !x.deleted && FontiStudio.risolvi(x, q).stato === 'confermato').sort((a, b) => quando(b) - quando(a))[0];
@@ -611,7 +622,7 @@ const Lezione = (() => {
     // 154 (17/12): la lezione già fatta per questa voce del piano (anche in Claude, arrivata col ponte) si riprende, con o senza PDF qui
     const z = tutte().find(q => q.piano === v.k), id = z ? z.fileId : x?.l.id;
     const n = z ? z.pagine : x ? Array.from({ length: x.a - x.da + 1 }, (_, i) => x.base + x.da + i) : [];
-    if (!id || !n.length) { avviso('Il PDF di questa unità non è nella Biblioteca: aggiungilo lì per fare la lezione.', 6000); return; }
+    if (!id || !n.length) { avviso(IN_ARTEFATTO ? 'Il PDF di questa unità non è nella Biblioteca: aggiungilo lì per fare la lezione.' : LEZIONE_IN_CLAUDE, 6000); return; }
     const c = id + ':' + n[0] + '-' + n[n.length - 1];
     const fine = () => void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(async () => { await Uso.salva(); const g = ymd(new Date());
       const sec = Uso.leggi(g, g).filter(e => e.s === 'lezione' && e.k === c).reduce((t, e) => t + e.sec, 0);

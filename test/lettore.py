@@ -55,8 +55,9 @@ with sync_playwright() as p:
         ok(not pg.evaluate(barra), 'la barra del lettore non scorre di lato')
         pg.locator('button[aria-label="Azioni del lettore"]').click()
         voci = [v.strip() for v in pg.locator('.tendina-menu button').all_inner_texts()]
-        # 16/12 intervento 11: + «Lezione con Wind · pp. …» (libro della Biblioteca: dalla pagina aperta a +4, qui pagina 3 di 6)
-        ok(len(voci) == 7 and 'Indice' in voci and 'Leggi con l’OCR' in voci and 'Lezione con Wind · pp. 3–6' in voci, 'la tendina ha le 7 azioni (%s)' % voci)
+        # 16/12 intervento 11: «Lezione con Wind · pp. …»; L-B (21/12): nella PWA solo se una lezione di Claude copre la pagina (qui nessuna;
+        # il caso con la lezione è in test/lezione_allinea.py)
+        ok(len(voci) == 6 and 'Indice' in voci and 'Leggi con l’OCR' in voci and not any(v.startswith('Lezione con Wind') for v in voci), 'la tendina ha le 6 azioni, senza lezione di Claude niente «Lezione con Wind» (%s)' % voci)
         pg.locator('.tendina-menu button', has_text='Indice').click()
         pg.locator('.lettore-lato button', has_text='Il DNA').click()
         ok(attesa(lambda: pg.wait_for_function("() => document.querySelector('.pdf-num').textContent.startsWith('5 / 6')")), 'l\'indice di lato salta alla pagina del capitolo (stampata 3 → PDF 5)')

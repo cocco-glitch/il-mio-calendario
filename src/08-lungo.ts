@@ -119,7 +119,7 @@ const MenuLungo = {
     const vl = [
       L === 1 && !Freddo.rec(v.k) ? { t: 'Prova a freddo', sotto: 'prima di leggere: 5 domande, non conta', ic: 'bersaglio', f: () => void freddoPiano(p, v) } : null,
       t ? { t: 'Studia', sotto: 'le pagine di ' + et, ic: 'libri', f: () => conFontiStudio(() => FontiStudioUI.daVoce(v)) } : null,
-      r && r.pagine.length && v.livelloCognitivo === 1 && !v.isRipassoFSRS && IA.unaChiave ? { t: 'Lezione con Wind', sotto: 'dopo aver letto ' + pagTesto(r.pagine[0], r.pagine[r.pagine.length - 1]), ic: 'ai', f: () => conLezione('dalPiano', p, v) } : null,
+      r && r.pagine.length && v.livelloCognitivo === 1 && !v.isRipassoFSRS && (IA.unaChiave || !IN_ARTEFATTO) ? { t: 'Lezione con Wind', sotto: 'dopo aver letto ' + pagTesto(r.pagine[0], r.pagine[r.pagine.length - 1]), ic: 'ai', f: () => conLezione('dalPiano', p, v) } : null,
       F === 1 && richiamoLezione(v as VocePianoAI) ? { t: 'Richiamo · ' + RICHIAMO_LEZIONE.min + ' min', sotto: 'a fine lezione, senza guardare il libro', ic: 'matita', f: () => conRichiamo(p as PkPianoAI, v as VocePianoAI) } : null,
       d2 && mu ? { t: mu.m ? 'Mappa dell’unità' : 'Costruisci la mappa', sotto: 'a parole tue, senza guardare il libro', ic: 'mappa', f: () => apriMappa(mu.m?.id, mu.m ? undefined : mu.o) } : null,
       d2 || L === 0 ? { t: 'Flashcard', sotto: g && Studio.dataVoce(v, g, p.id) !== ymd(oggi()) ? undefined : 'le carte da ripassare oggi', ic: 'carte', f: () => vaiStudio('carte') } : null,   // scout 5 (20/12): su una voce di un altro giorno «oggi» sembrava parlare della voce
