@@ -35,7 +35,7 @@ const IA = (() => {
   type Prov = 'groq' | 'gemini';
   type Ruolo = 'genera' | 'revisiona' | 'veloce' | 'visione' | 'lungo' | 'micro';
   type Msg = { role: string; content: any };
-  type Fornitore = { nome: string; prov: Prov; modello: string; gem: boolean };
+  type Fornitore = { nome: string; prov: Prov; modello: string; gem: boolean; riserva?: boolean };
   const PROVS: Prov[] = ['groq', 'gemini'];
   /** Fornitori facoltativi oltre Groq e Gemini: dal 13/12 nessuno (il pannello «Altri fornitori» mostra solo stato e privacy). */
   const ALTRI: Prov[] = [];
@@ -221,8 +221,14 @@ const IA = (() => {
     // un modello fermo per più di 10 minuti non occupa un posto; se sono tutti fermi resta l'elenco intero (l'errore dice quando riprovare)
     const fermo = (p: Prov, m: string) => Math.max((RM[p + ':' + m] || { finoA: 0 }).finoA, contatori(quota(p, m).id).finoA) - Date.now() > 10 * 6e4;
     const vivi = (p: Prov, l: string[] | null) => { const v = l && l.filter(m => !fermo(p, m)); return v && v.length ? v : l; };
-    for (const p of provs) for (const m of scegli(p, r, vivi(p, await disponibili(p)))) { provDi.set(m, p); if (m !== evita && !piccolo(m)) out.push({ nome: NOMI[p] + ' ' + m.replace(/^.*\//, ''), prov: p, modello: m, gem: p === 'gemini' }); }
-    return out;
+    // 15/12 (CI rossa dopo il ritiro di Cohere, scelta dell'utente): con 2 fornitori, se ha scritto il 120b l'unico revisore era Gemini flash
+    // (5 richieste/min, 20/giorno); con Gemini sovraccarico, muto o a fine quota la coda restava ferma, mentre con la sola Groq andava avanti.
+    // Il revisore piccolo resta in fondo come riserva: `invia` lo prova solo quando gli altri non hanno risposto e non conviene aspettarli.
+    const riserva: Fornitore[] = [];
+    for (const p of provs) for (const m of scegli(p, r, vivi(p, await disponibili(p)))) { provDi.set(m, p); if (m === evita) continue;
+      const f = { nome: NOMI[p] + ' ' + m.replace(/^.*\//, ''), prov: p, modello: m, gem: p === 'gemini' };
+      if (!piccolo(m)) out.push(f); else if (r === 'revisiona') riserva.push({ ...f, riserva: true }); }
+    return out.concat(riserva);
   }
 
   // v0.45 (BP1 §4.6) → v0.57 (A15): il parser è uno solo, in 01-json.ts.
@@ -328,7 +334,7 @@ const IA = (() => {
     for (const x of t.matchAll(/\((TPD|RPD)\):\s*Limit\s+\d+,\s*Used\s+(\d+)/gi)) o[x[1].toLowerCase() as 'tpd' | 'rpd'] = parseInt(x[2], 10);
     return o;
   }
-  type StatoM = { finoA: number; k: number; tpm: number; rest?: { tok: number; finoA: number } };
+  type StatoM = { finoA: number; k: number; tpm: number; rest?: { tok: number; finoA: number }; giu?: number };   // giu: fermo perché non risponde (503 di sovraccarico, timeout), non per quota
   let RM: Record<string, StatoM> = {};                                  // per «fornitore:modello»
   let RP: Partial<Record<Prov, { finoA: number; motivo: string }>> = {};   // pausa dell'intero fornitore
   /** U-210 (09/12): fetch rifiutati di fila per fornitore. Un fornitore senza CORS (era xkiro: preflight 404, 401 senza intestazioni) dal browser
@@ -536,7 +542,7 @@ const IA = (() => {
     else if (res.status === 402) { RP[p] = { finoA: ora + 6 * 36e5, motivo: 'piano non attivo' }; d.ripristinoIl = ora + 6 * 36e5; }   // 05/12/2026: 402 = nessun piano/credito (es. Mistral senza «Experiment»): non si risolve riprovando, fornitore fermo 6 h
     // 07/12: un 503 che DICHIARA il sovraccarico del modello (Gemini «high demand», UNAVAILABLE) è un rifiuto prima dell'elaborazione:
     // in pausa 60 s solo quel modello, il fornitore resta disponibile per gli altri (prima: Gemini intero fermo 30 s per un modello pieno)
-    else if (res.status === 503 && SOVRACCARICO.test(JSON.stringify(await res.clone().json().catch(() => '')))) { s.finoA = ora + 60e3; d.ripristinoIl = s.finoA; }
+    else if (res.status === 503 && SOVRACCARICO.test(JSON.stringify(await res.clone().json().catch(() => '')))) { s.finoA = s.giu = ora + 60e3; d.ripristinoIl = s.finoA; }
     else if (res.status >= 500) { RP[p] = { finoA: ora + 30e3, motivo: 'non raggiungibile' }; d.ripristinoIl = ora + 30e3; }
     notificaDiag(p);
   }
@@ -667,7 +673,9 @@ const IA = (() => {
     await Spiega.pronta();
     const tutti = await catena(r, o.evita, o.archetipo); if (!tutti.length) throw new Error('Manca la chiave AI: inseriscila in Altro › Studio e AI › Spiegazioni AI (Claude; le gratuite Groq e Gemini sono nascoste per ora).');
     const out = o.maxOut || USCITA[r], tok = stimaTok(msgs), rota = ROTANTI.includes(r);
-    const { forn, pesi } = rota ? ordina(tutti, o.evita ? provDi.get(o.evita) : undefined, true, r) : { forn: tutti, pesi: {} };
+    // 15/12: la riserva del revisore resta fuori dalla rotazione (il credito è comune ai ruoli: non deve spostare i turni di scrittura) e va in fondo
+    const base = tutti.filter(f => !f.riserva), { forn: ord, pesi } = rota ? ordina(base, o.evita ? provDi.get(o.evita) : undefined, true, r) : { forn: base, pesi: {} };
+    const forn = ord.concat(tutti.filter(f => f.riserva));
     const tetto = new Set(forn.map(f => f.prov)).size;
     const errori: string[] = [], grandi: Fornitore[] = [], quasiPieni: Fornitore[] = [], saltati: string[] = [], dopo: Fornitore[] = [], falliti = new Set<Prov>();
     let ultimo: any = null, solo401 = true, provati = 0, consumati = 0, fallito: { f: Fornitore; motivo: string } | null = null, nonTransitori = 0;
@@ -678,19 +686,20 @@ const IA = (() => {
       provati++;
       try {
         const x = await tenta(f, m2, o, comeJson, t);
-        conteggi[f.prov] = (conteggi[f.prov] || 0) + 1; if (ripresa) ultimaRipresa = NOMI[f.prov]; if (rota) paga(f.prov, pesi);
+        conteggi[f.prov] = (conteggi[f.prov] || 0) + 1; if (ripresa) ultimaRipresa = NOMI[f.prov]; if (rota && !f.riserva) paga(f.prov, pesi);
         return x;
       } catch (e: any) {
-        ultimo = e; erroriSessione++; falliti.add(f.prov); if (rota) paga(f.prov, pesi);   // E3: anche un tentativo fallito paga il turno, se no un fornitore guasto resta sempre primo
+        ultimo = e; erroriSessione++; falliti.add(f.prov); if (rota && !f.riserva) paga(f.prov, pesi);   // E3: anche un tentativo fallito paga il turno, se no un fornitore guasto resta sempre primo
         if (e.stato !== 401 && e.stato !== 403) solo401 = false;
         const bloccoRete = (RP[f.prov] || { motivo: '' }).motivo === BLOCCO;   // U-210: aspettare non serve
         if (bloccoRete || !(e.sovraccarico || e.stato === 429 || e.stato >= 500 || /^(timeout|offline|errore_rete|http_5|sospesa)/.test(e.fase || ''))) nonTransitori++;   // D5: passa aspettando?
         if (!e.sovraccarico && (e.consumoIncerto || !e.stato || e.stato >= 500)) consumati++;   // contano solo i tentativi che possono aver consumato quota (i 4xx e il 503 di sovraccarico dichiarato no)
-        if (e.fase !== 'sospesa' && (e.consumoIncerto || e.message === 'risposta vuota')) { const s = sm(f.prov, f.modello); s.finoA = Math.max(s.finoA, Date.now() + 60e3); diag[f.prov].ripristinoIl = s.finoA; notificaDiag(f.prov); }   // pausa breve del modello
+        if (e.fase !== 'sospesa' && (e.consumoIncerto || e.message === 'risposta vuota')) { const s = sm(f.prov, f.modello); s.finoA = s.giu = Math.max(s.finoA, Date.now() + 60e3); diag[f.prov].ripristinoIl = s.finoA; notificaDiag(f.prov); }   // pausa breve del modello
         const motivo = bloccoRete ? BLOCCO : String(e.message || e).slice(0, 80); errori.push(f.nome + ': ' + motivo); fallito = { f, motivo }; return null;
       }
     };
     for (const f of forn) {
+      if (f.riserva) continue;   // 15/12: il revisore di riserva si prova solo in fondo, dopo la decisione di aspettare (sotto)
       const b = bloccato(f.prov, f.modello, tok + out, chiave(f.prov)); if (b) { saltati.push(b); if (b === 'quota') quasiPieni.push(f); continue; }
       if (tok > budget(f.prov, f.modello, out)) { grandi.push(f); continue; }
       const x = await prova(f, msgs, tok); if (x) return x;
@@ -720,7 +729,7 @@ const IA = (() => {
     // 07/12 (D4, D5): ora vera di ripresa = la prima pausa che finisce tra i candidati (corpo del 429, sovraccarico, timeout); 0 = non nota
     // 10/12 notte (giro v6 farmacologia, 0 pronte su 36): anche la finestra dei token al minuto (x-ratelimit-remaining-tokens basso) è una pausa con un'ora di fine
     const finestra = (s: ReturnType<typeof sm>) => s.rest && s.rest.finoA > Date.now() && s.rest.tok < tok + out ? s.rest.finoA : 0;
-    const fino = forn.map(f => Math.max(sm(f.prov, f.modello).finoA, finestra(sm(f.prov, f.modello)), (RP[f.prov] || { finoA: 0 }).finoA, contatori(quota(f.prov, f.modello).id).finoA)).filter(t => t > Date.now());
+    const fino = forn.filter(f => !f.riserva).map(f => Math.max(sm(f.prov, f.modello).finoA, finestra(sm(f.prov, f.modello)), (RP[f.prov] || { finoA: 0 }).finoA, contatori(quota(f.prov, f.modello).id).finoA)).filter(t => t > Date.now());
     const riprovaIl = fino.length ? Math.min(...fino) : 0, verso = riprovaIl ? ': riprova verso le ' + ora2(riprovaIl) : '';
     // 10/12 notte: chi lavora in sottofondo (coda quiz) passa `attendi`: se la prima pausa finisce entro quel tempo si aspetta e si riprova,
     // invece di buttare il lotto. Prima il revisore cieco su Groq consumava la finestra di 8000 token/min e la correzione, pochi secondi dopo,
@@ -729,11 +738,23 @@ const IA = (() => {
     // 10/12 (giri v6e/v6f: Groq saltato per la finestra TPM, Gemini 503 «high demand»): anche dopo un sovraccarico (5xx) si aspetta il fornitore che torna libero
     // solo se il primo a tornare libero è un fornitore saltato (non provato): se tutti i provati sono sovraccarichi la coda rimanda come prima
     const fermoFino = (f: Fornitore) => Math.max(sm(f.prov, f.modello).finoA, finestra(sm(f.prov, f.modello)), (RP[f.prov] || { finoA: 0 }).finoA, contatori(quota(f.prov, f.modello).id).finoA);
-    const libSalt = forn.filter(f => !falliti.has(f.prov)).map(fermoFino).filter(t => t > Date.now()), saltatoPrimo = libSalt.length > 0 && Math.min(...libSalt) === riprovaIl;
+    const libSalt = forn.filter(f => !f.riserva && !falliti.has(f.prov)).map(fermoFino).filter(t => t > Date.now()), saltatoPrimo = libSalt.length > 0 && Math.min(...libSalt) === riprovaIl;
+    // 15/12 (scelta dell'utente: «il 20b rivede solo se Gemini non risponde»): il revisore di riserva si prova solo quando gli altri, anche col 15% di
+    // quota tenuto da parte, non hanno risposto e non conviene aspettarli; mai accorciato. 21/12: se gli altri sono fermi perché NON RISPONDONO
+    // (503 di sovraccarico o timeout di ciascun modello: `giu`) si prova prima di aspettarli: aspettare Gemini sovraccarico costava 60 s a
+    // ogni revisione (fonte_per_lotto: 6/20 pronte in 120 s). Fermi per quota (429, finestra al minuto): si aspetta come prima.
+    let riservaProvata = false;
+    const riserva = async () => { if (riservaProvata) return null; riservaProvata = true;
+      for (const f of forn) { if (!f.riserva || bloccato(f.prov, f.modello, tok + out, chiave(f.prov)) || tok > budget(f.prov, f.modello, out)) continue;
+        const x = await prova(f, msgs, tok, true); if (x) return x; }
+      return null; };
+    const giu = (f: Fornitore) => (sm(f.prov, f.modello).giu || 0) > Date.now();   // ogni modello fermo per sé (non basta il fornitore in pausa: altri suoi modelli rispondono)
+    if (base.length && base.every(giu)) { const x = await riserva(); if (x) return x; }
     if (o.attendi && riprovaIl && resta >= 0 && (!provati || (ultimo && (ultimo.stato === 429 || (ultimo.stato >= 500 && saltatoPrimo))))) {
       await new Promise(ok => setTimeout(ok, riprovaIl - Date.now() + 250));
       return invia(msgs, r, { ...o, attendi: Math.max(0, resta - 250) }, comeJson);
     }
+    { const x = await riserva(); if (x) return x; }
     /** Errore che passa aspettando: `transitorio` e `riprovaIl` dicono alla coda di rimandare all'ora giusta invece di fermarsi. */
     const transitorio = (msg: string): Error => { const e: any = new Error(msg); e.transitorio = true; e.riprovaIl = riprovaIl || (ultimo && ultimo.fase === 'sospesa' ? Date.now() + 2e3 : 0); return e; };   // 11/12: sospesa → al ritorno subito
     if (!provati) {

@@ -42,7 +42,8 @@ if [ -n "$ELENCO" ]; then echo $scelte; exit 0; fi
 # 15/12/2026 (decisione dell'utente): il motore AI gratuito della PWA è RIMANDATO, l'AI si usa solo nell'artefatto con Claude.
 # Questi test del motore gratuito girano ancora e il loro rosso si vede (riga «FAIL … non bloccante» e avviso in GitHub), ma non conta tra i
 # falliti: non ferma «Pubblica». Diagnosi e patch in docs/rimandati/MOTORE-GRATUITO.md. Togliere una voce da qui quando torna verde; aggiungerne solo con ok dell'utente.
-NON_BLOCCANTI="fonte_per_lotto rigenera_finestra e1_rotazione"
+# 21/12 (voce 2 di A, via di B): rigenera_finestra ed e1_rotazione verdi 3 volte di fila dopo la riserva 20b, tolti (e1 dura ~153 s, ora con TEMPO_MAX pieno).
+NON_BLOCCANTI="fonte_per_lotto"
 non_bloccante() { case " $NON_BLOCCANTI " in *" $1 "*) return 0;; esac; return 1; }
 esegui() { if [ -n "$TEMPO_MAX" ]; then timeout -k 10 "$TEMPO_MAX" "$@"; else "$@"; fi; }
 tempo() { [ -n "$DURATE" ] && echo "$1 $(( SECONDS - t0 ))" >> "$DURATE"; [ -n "$GRUPPO$SOLO$DURATE" ] && echo " ($(( SECONDS - t0 )) s)"; }

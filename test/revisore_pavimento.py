@@ -37,9 +37,28 @@ with sync_playwright() as p:
     G, C = "'gsk_' + 'x'.repeat(48)", "'AIza' + 'x'.repeat(35)"
     r = E("async () => { prepara({ groq: %s, gemini: %s }); const a = await chiedi('revisiona', { evita: 'openai/gpt-oss-120b' }); return { a, log: LOG }; }" % (G, C))
     ok(r['a'] == 'gemini-3.8-flash' and 'openai/gpt-oss-20b' not in r['log'], 'il 120b ha scritto: rivede Gemini, mai il 20b (%s)' % r)
-    # deterministico (la rotazione può mettere Gemini per primo): Gemini in pausa → la catena si esaurisce senza mai chiamare il 20b
+    # 15/12 (scelta dell'utente dopo il ritiro di Cohere): con 2 fornitori il 20b è la RISERVA del revisore. Prima (07/12) la catena si esauriva
+    # e la coda restava ferma finché Gemini tornava (CI rossa: fonte_per_lotto, rigenera_finestra, e1_rotazione); con la sola Groq andava avanti.
+    # Il 20b rivede solo dopo che Gemini ha fallito, mai prima: il primo controllo sopra (Gemini libero → mai il 20b) resta com'era.
     r = E("async () => { prepara({ groq: %s, gemini: %s }, m => m.startsWith('gemini')); const a = await chiedi('revisiona', { evita: 'openai/gpt-oss-120b' }); return { a, log: LOG }; }" % (G, C))
-    ok(r['a'].startswith('ERR') and 'openai/gpt-oss-20b' not in r['log'], 'con 2 fornitori il 20b non rivede mai, nemmeno se l\'altro è in pausa (%s)' % r)
+    g = [i for i, m in enumerate(r['log']) if m.startswith('gemini')]
+    ok(r['a'] == 'openai/gpt-oss-20b' and g and r['log'].index('openai/gpt-oss-20b') > max(g) and 'openai/gpt-oss-120b' not in r['log'],
+       'con 2 fornitori e Gemini in pausa rivede il 20b, solo dopo Gemini e mai il 120b che ha scritto (%s)' % r)
+    # Gemini al 15% di quota tenuto da parte (contatori pieni oltre la soglia di guardia, ma non del tutto): prima la riserva di Gemini, poi il 20b
+    r = E("async () => { prepara({ groq: %s, gemini: %s }); for (let i = 0; i < 4; i++) await chiedi('revisiona', { evita: 'openai/gpt-oss-20b' }); LOG.length = 0; const a = await chiedi('revisiona', { evita: 'openai/gpt-oss-120b' }); return { a, log: LOG }; }" % (G, C))
+    ok(r['a'] == 'gemini-3.8-flash' and 'openai/gpt-oss-20b' not in r['log'], 'Gemini oltre la soglia di guardia ma non pieno: rivede ancora Gemini (15%% tenuto da parte), non il 20b (%s)' % r)
+    # 21/12 (fonte_per_lotto 6/20 in 120 s con la riserva del 15/12): Gemini fermo perché NON RISPONDE (503 «high demand») → il 20b subito,
+    # senza aspettare i 60 s della pausa (prima ogni revisione della coda li aspettava). Gemini fermo per QUOTA (429) → si aspetta Gemini, niente 20b.
+    SOVR = "JSON.stringify({ error: { code: 503, message: 'The model is overloaded due to high demand. Please try again later.', status: 'UNAVAILABLE' } })"
+    r = E("""async () => { prepara({ groq: %s, gemini: %s }); const f0 = window.fetch;
+      window.fetch = async (u, o) => { if (!String(u).endsWith('/models') && String(u).includes('generativelanguage')) { LOG.push('gemini 503'); return new Response(%s, { status: 503 }); } return f0(u, o); };
+      await chiedi('revisiona', { evita: 'openai/gpt-oss-120b' }); LOG.length = 0; const t = Date.now();
+      const a = await chiedi('revisiona', { evita: 'openai/gpt-oss-120b', attendi: 120000 }); return { a, log: LOG, ms: Date.now() - t }; }""" % (G, C, SOVR))
+    ok(r['a'] == 'openai/gpt-oss-20b' and r['ms'] < 5000 and 'gemini 503' not in r['log'], 'Gemini sovraccarico (503) e coda che aspetterebbe: il 20b subito, senza aspettare la pausa (%s)' % r)
+    r = E("""async () => { prepara({ groq: %s, gemini: %s }); const f0 = window.fetch; let n = 0;
+      window.fetch = async (u, o) => { if (!String(u).endsWith('/models') && String(u).includes('generativelanguage') && n++ === 0) { LOG.push('gemini 429'); return new Response(JSON.stringify({ error: { message: 'rate' } }), { status: 429, headers: { 'retry-after': '2' } }); } return f0(u, o); };
+      const t = Date.now(); const a = await chiedi('revisiona', { evita: 'openai/gpt-oss-120b', attendi: 10000 }); return { a, log: LOG, ms: Date.now() - t }; }""" % (G, C))
+    ok(r['a'] == 'gemini-3.8-flash' and 'openai/gpt-oss-20b' not in r['log'], 'Gemini fermo per quota (429, 2 s) e coda che aspetta: aspetta Gemini, non il 20b (%s)' % r)
     r = E("async () => { prepara({ groq: %s }); const a = await chiedi('revisiona', { evita: 'openai/gpt-oss-120b' }); return { a, log: LOG }; }" % G)
     ok(r['a'] == 'openai/gpt-oss-20b', 'sola Groq e 120b escluso: rivede il 20b come prima, i quiz non si fermano (%s)' % r)
     r = E("async () => { prepara({ groq: %s }); const a = await chiedi('revisiona'); return { a, log: LOG }; }" % G)
