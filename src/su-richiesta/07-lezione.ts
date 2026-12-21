@@ -224,14 +224,15 @@ const Lezione = (() => {
   const inCorso = new Map<string, Promise<void>>(), ascolta = new Map<string, (t: string) => void>();
   const chiave = (lz: LezioneRec, i: number) => lz.id + '|' + i + '|' + lz.livello;
   /** Spiegazione della schermata i al livello della lezione: già scritta, da un altro livello salvato, o una chiamata (una sola alla volta). */
-  /** L7 (16/12): nella PWA senza il libro sul dispositivo si leggono solo le schermate già scritte; niente chiamate senza pagine. */
-  const SENZA = 'questa parte non è ancora scritta: aprila con il libro sul dispositivo o in Claude';
+  /** L-B (21/12, decisione dell'utente): la PWA è la bacheca offline dell'artefatto. Una lezione di Claude vi resta identica, con o
+   *  senza chiave: niente spiegazioni, livelli, domande od opzioni scritte qui; quello che manca si completa in Claude. */
+  const SENZA = 'Da completare in Claude: questa parte non è ancora scritta';
   function genera(lz: LezioneRec, t: PagLz[], i: number): Promise<void> {
     const sc = lz.schermate[i], liv = lz.livello, k = chiave(lz, i);
     if (!sc || (sc.testo && sc.livello === liv)) return Promise.resolve();
     const alt = sc.altri && sc.altri[liv];
     if (alt) { metti(sc, liv, alt.testo, alt.modello); void salva(lz); return Promise.resolve(); }
-    if (!t.length) return Promise.reject(Error(SENZA));
+    if (!IN_ARTEFATTO || !t.length) return Promise.reject(Error(SENZA));
     let p = inCorso.get(k);
     if (!p) {
       p = conCarattere(t.map(x => x.testo).join(' '), car => messaggio(lz, sc, t, f => prompt(sc, t, liv, f + car, lz.schermate.slice(0, lz.schermate.indexOf(sc)).map(x => x.concetto))).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x))))
@@ -267,7 +268,7 @@ const Lezione = (() => {
   function generaDomande(lz: LezioneRec, t: PagLz[], i: number): Promise<void> {
     const sc = lz.schermate[i], k = 'd|' + lz.id + '|' + i;
     if (!sc || sc.domande.length) return Promise.resolve();
-    if (!t.length) return Promise.reject(Error(SENZA));
+    if (!IN_ARTEFATTO || !t.length) return Promise.reject(Error(SENZA));
     let p = inCorso.get(k);
     if (!p) {
       p = messaggio(lz, sc, t, f => promptDom(sc, t, f)).then(c => IA.chiedi([{ role: 'user', content: c }], 'genera', { livello: livelloAI('domande'), tronca: false }))
@@ -301,20 +302,23 @@ const Lezione = (() => {
   const promptRip = (sc: SchermataLezione, d: DomandaLezione, t: PagLz[]) => 'Sei Wind, il tutor dell\'app. Lo studente ha sbagliato questa domanda sul concetto «' + sc.concetto
     + '»: «' + d.q + '». Ha risposto «' + (d.perche ? d.risposta : d.scelta) + '»; la risposta giusta è «' + d.giusta + '».\n'
     + 'Rispiega SOLO il punto sbagliato in un altro modo rispetto alla spiegazione già data (un esempio concreto diverso o parole più semplici), in italiano, '
-    + 'in 1-2 paragrafi brevi che finiscono con [p. N]. Usa SOLO le pagine qui sotto.\nPoi una riga con solo === e sotto una variante della domanda sullo stesso punto, '
-    + 'con parole e opzioni diverse, in JSON: {"q":"…","opts":["…","…","…","…"],"giusta":"testo identico dell\'opzione giusta","spieg":"perché è giusta [p. N]"}'
-    + memoria(sc.concetto) + carattereWind() + '\n\n' + pagineTesto(pagDi(sc, t), 6000);
+    + 'in 1-2 paragrafi brevi che finiscono con [p. N]. Usa SOLO le pagine qui sotto.' + (IN_ARTEFATTO ? '\nPoi una riga con solo === e sotto una variante della domanda sullo stesso punto, '
+    + 'con parole e opzioni diverse, in JSON: {"q":"…","opts":["…","…","…","…"],"giusta":"testo identico dell\'opzione giusta","spieg":"perché è giusta [p. N]"}' : '')
+    + memoria(sc.concetto) + carattereWind() + '\n\n' + (t.length ? pagineTesto(pagDi(sc, t), 6000) : '[spiegazione già data, dalle pagine]\n' + sc.testo);
   const riparando = new Map<DomandaLezione, Promise<void>>(), ascoltaR = new Map<DomandaLezione, (t: string) => void>();
+  /** L-B: nella PWA la rispiegazione è effimera: vive qui finché la lezione è aperta, mai nel record (né variante né sync). */
+  const effimere = new WeakMap<DomandaLezione, { t: string; m: string }>();
   function ripara(lz: LezioneRec, t: PagLz[], sc: SchermataLezione, d: DomandaLezione): Promise<void> {
     let p = riparando.get(d);
     if (!p) {
       MemoriaIA.nota('spiegazioni', 'termine', sc.concetto, lz.materia || null);   // concetto difficile: le spiegazioni dei simili ne tengono conto
       p = chiedi('ripara', [{ role: 'user', content: promptRip(sc, d, t) }], x => ascoltaR.get(d)?.(x.split(/\n\s*===/)[0])).then(r => {
         const [testo, js] = r.testo.split(/\n\s*===+\s*\n?/);
+        if (!testo.trim()) throw Error('risposta vuota');
+        if (!IN_ARTEFATTO) return void effimere.set(d, { t: testo.trim(), m: r.modello });
         let w: DomandaLezione | undefined;
         try { w = domandeDa({ domande: [JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf('}') + 1))] })[0]; } catch (_) { /* senza variante: resta la rispiegazione */ }
         if (w && Locale.lungheDaRiparare([w]).da.length) w.nonConta = true;   // L4-a: la variante non ha una chiamata in più
-        if (!testo.trim()) throw Error('risposta vuota');
         d.ripara = testo.trim(); d.rmod = r.modello;
         if (w) sc.domande.splice(sc.domande.indexOf(d) + 1, 0, { ...w, variante: true });
         void salva(lz);
@@ -453,9 +457,10 @@ const Lezione = (() => {
     /** Dopo un errore: Wind rispiega subito (alla risposta appena data; riaperta la lezione, solo a richiesta) e aggiunge la variante. */
     function riparo(sc: SchermataLezione, d: DomandaLezione, i: number, avvia: boolean): HTMLElement | null {
       if (d.variante) return null;
-      const el = h('div.lz-ripara', { 'aria-live': 'polite' }), et = h('p.qz-etich', null, 'Wind lo rispiega in un altro modo'), pre = prereq(i);
+      const el = h('div.lz-ripara', { 'aria-live': 'polite' }), et = h('p.qz-etich', null, 'Wind lo rispiega in un altro modo'), pre = prereq(i), e = effimere.get(d);
       const ancora = () => el.replaceWith(riparo(sc, d, i, true)!);
-      if (d.ripara) { el.append(et, ...righe(d.ripara, lib, ok, false), h('p.lz-modello', null, nomeModello(d.rmod))); if (pre) el.append(pre); return el; }
+      if (d.ripara || e) { el.append(et, ...righe(d.ripara || e!.t, lib, ok, false), h('p.lz-modello', null, nomeModello(d.ripara ? d.rmod : e!.m))); if (pre) el.append(pre); return el; }
+      if (!IA.unaChiave) { if (!pre) return null; el.append(pre); return el; }   // L-B: PWA senza chiave, niente rispiegazione
       if (!avvia && !riparando.has(d)) { el.append(h('button.btn.neutro', { type: 'button', onclick: ancora }, 'Rispiegamelo')); return el; }
       el.append(et, h('span.scheletro'), h('span.scheletro.corto'));
       ascoltaR.set(d, x => el.replaceChildren(et, ...paragrafi(x).map(r => h('p', null, r))));
@@ -511,7 +516,7 @@ const Lezione = (() => {
         sez.replaceChildren(h('h3', null, 'Verifica'), h('p.lz-nota', null, 'Wind prepara le domande…'));
         generaDomande(lz, t, i).then(() => { if (lz.pos === i && !v.segnale.aborted) verifica(i); }, e => {
           if (lz.pos !== i || v.segnale.aborted) return;
-          sez.replaceChildren(h('h3', null, 'Verifica'), h('p', null, 'Domande non pronte: ' + errore(e) + '.'), h('button.btn.neutro', { type: 'button', onclick: () => verifica(i) }, 'Prova di nuovo'));
+          sez.replaceChildren(h('h3', null, 'Verifica'), ...IN_ARTEFATTO ? [h('p', null, 'Domande non pronte: ' + errore(e) + '.'), h('button.btn.neutro', { type: 'button', onclick: () => verifica(i) }, 'Prova di nuovo')] : [h('p', null, SENZA + '.')]);
         });
         return;
       }
@@ -533,8 +538,8 @@ const Lezione = (() => {
       ascolta.set(k, x => { if (lz.pos === i && chiave(lz, i) === k) testo.replaceChildren(...paragrafi(x).map(r => h('p', null, ...em(r)))); });
       genera(lz, t, i).then(() => { ascolta.delete(k); if (lz.pos === i && !v.segnale.aborted) disegna(true); }, e => {
         ascolta.delete(k); if (lz.pos !== i || v.segnale.aborted) return;
-        mod.textContent = ''; testo.replaceChildren(h('p', null, 'Wind non è riuscito a scrivere questa spiegazione: ' + errore(e) + '.'),
-          h('button.btn.neutro', { type: 'button', onclick: () => disegna() }, 'Prova di nuovo'));
+        mod.textContent = ''; testo.replaceChildren(...IN_ARTEFATTO ? [h('p', null, 'Wind non è riuscito a scrivere questa spiegazione: ' + errore(e) + '.'),
+          h('button.btn.neutro', { type: 'button', onclick: () => disegna() }, 'Prova di nuovo')] : [h('p', null, SENZA + '.')]);
       });
     };
     disegna(); LezioneVoce.aggancia(v, lz);   // R3: «Ascolta la lezione»
@@ -546,6 +551,8 @@ const Lezione = (() => {
   async function apri(libroId: string, pag: number[], o: OpzApri = {}): Promise<void> {
     const lib = Stato.prendi<LibroRec>(libroId);
     if (!lib) { avviso('Libro non trovato nella Biblioteca.'); return; }
+    // L-B: la PWA non crea lezioni dal libro: si creano in Claude e qui arrivano con la sync
+    if (!IN_ARTEFATTO && !prendi(idDi(libroId, pag))?.schermate.length) { avviso('Da completare in Claude: crea lì la lezione su queste pagine, qui arriva da sola.', 6000); return; }
     const lz = nuova({ fileId: libroId, pagine: pag, titolo: o.titolo || lib.nome, materia: lib.materia, voce: o.voce, piano: o.piano, livello: o.livello || preferito(lib.materia) });
     if (o.livello) { lz.livello = o.livello; MemoriaIA.nota('spiegazioni', 'livello', chiaveMat(lib.materia), o.livello); }
     if (o.inizio) lz.pos = 0;
@@ -556,13 +563,13 @@ const Lezione = (() => {
     try {
       await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined')]);
       const pagine = await testoLibro(lib).catch(async e => {
-        if (!IN_ARTEFATTO) { if (lz.schermate.some(x => x.testo)) return []; throw e; }   // L7: salvata (anche in Claude), si legge senza il libro
+        if (!IN_ARTEFATTO) return [];   // L7, L-B: la lezione di Claude si legge anche senza il libro
         await caricaFontiDrive();
         return FontiStudioDrive.pagineLezione(lib, lz.pagine, e);
       });
       const dentro = new Set(lz.pagine), t = pagine.filter(p => dentro.has(p.n)).map(p => ({ ...p, s: etichetta(lib, p.n) }));
       const scansione = t.every(p => p.testo.trim().length < 50);
-      if (scansione && (pagine.length || IN_ARTEFATTO) && (!IN_ARTEFATTO || !t.length)) throw Error('le pagine non hanno testo da leggere (scansione senza OCR?)');
+      if (IN_ARTEFATTO && scansione && !t.length) throw Error('le pagine non hanno testo da leggere (scansione senza OCR?)');
       if (!lz.schermate.length) {
         st.textContent = 'Wind divide le pagine in concetti…';
         const parti = scansione ? t.map(p => ({ concetto: 'Pagina ' + p.s, pagine: [p.n] }))
