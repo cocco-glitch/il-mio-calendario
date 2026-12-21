@@ -93,9 +93,9 @@ const LezioneVoce = (() => {
     // R (21/12, redesign approvato): l'evidenziatore avanza con la voce, parola per parola (CSS Custom Highlight, niente DOM toccato);
     // il punto si stima dal tempo (62 ms a carattere, come la barra) e si corregge con onPosition. Senza l'API: il paragrafo intero.
     const HL = typeof Highlight != 'undefined' ? CSS.highlights : undefined;
-    let pEl: Element | null = null, t0 = 0, ferma = 0, tic = 0;
+    let pE: Element | null = null, t0 = 0, ferma = 0, tic = 0, coda = 0;
     const quota = () => Math.min(.97, (performance.now() - t0) * Ascolta.ritmo() / (Math.max(1, righe[cur]?.text.length || 0) * 62));
-    function avanza(f: number): void {
+    function avanza(f: number, pEl = pE): void {
       if (!HL || !pEl) return;
       const w = document.createTreeWalker(pEl, NodeFilter.SHOW_TEXT), nodi: Text[] = [], r = document.createRange();
       for (let n: Node | null; (n = w.nextNode());) if (!n.parentElement?.closest('.linguetta')) nodi.push(n as Text);
@@ -103,17 +103,22 @@ const LezioneVoce = (() => {
       for (const n of nodi) { if (resto <= n.length) { const k = n.data.indexOf(' ', resto); r.setEnd(n, k < 0 ? n.length : k); break; } resto -= n.length; }
       HL.set('lz-detto', new Highlight(r));
     }
-    function evidenzia(el?: Element | null): void {
+    // Ultima parola (21/12, utente): quota() resta ≤ .97 e la fine di una riga si sa solo dall'onLine della riga dopo o dalla fine della
+    // lettura (`finita`): lì il paragrafo appena detto si evidenzia fino all'ultima parola per 300 ms. Il paragrafo «ora», il ritardo e
+    // l'anticipo restano come prima.
+    function evidenzia(el?: Element | null, finita = false): void {
       corpo.querySelectorAll('.lz p.ora').forEach(p => p.classList.remove('ora'));
-      HL?.delete('lz-detto'); pEl = el || null; t0 = performance.now(); clearInterval(tic);
-      if (el) { el.classList.add('ora'); el.scrollIntoView?.({ block: 'nearest' }); avanza(0);
-        tic = window.setInterval(() => { if (parla && !fermo) { const f = quota(); avanza(f); disegna(f); } }, 120); }
+      const prima = pE, c = ++coda; pE = el || null; t0 = performance.now(); clearInterval(tic);
+      const parti = () => { if (c !== coda) return; HL?.delete('lz-detto'); if (el) { avanza(0);
+        tic = window.setInterval(() => { if (parla && !fermo) { const f = quota(); avanza(f); disegna(f); } }, 120); } };
+      if (el) { el.classList.add('ora'); el.scrollIntoView?.({ block: 'nearest' }); }
+      if (finita && HL && prima && prima !== el) { avanza(1, prima); setTimeout(parti, 300); } else parti();
     }
     /** Inizia la riga `id`: la riga di prima è finita davvero (letta), si evidenzia il paragrafo che si sente. */
     function linea(id?: string): void {
       const j = righe.findIndex(r => r.id === id); if (j < 0) return;
       if (cur >= 0 && cur < j) for (let k = cur; k < j; k++) fatto.add(pre + righe[k].id);
-      cur = j; evidenzia(id![0] === 'p' ? dove()[+id!.slice(1)] : null); disegna();
+      cur = j; evidenzia(id![0] === 'p' ? dove()[+id!.slice(1)] : null, true); disegna();
     }
     /** La voce di Claude, presa una volta: righe, posizione e tasto audio dell'host (suono spento all'avvio dove c'è). */
     const prendi = () => preso ??= caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.claude()).then(async x => {
@@ -141,7 +146,7 @@ const LezioneVoce = (() => {
         }
       }
       if (g !== giro) return false;
-      fatto.add(ult); cur = -1; evidenzia(); disegna(); return true;
+      fatto.add(ult); cur = -1; evidenzia(null, true); disegna(); return true;
     }
     /** Aspetta che `f` sia vera (a ogni cambio della schermata); `false` se l'ascolto è ripartito. */
     const finche = (f: () => unknown, g: number) => new Promise<boolean>(ok => { const prova = () => g !== giro ? ok(false) : f() ? ok(true) : attese.push(prova); prova(); });

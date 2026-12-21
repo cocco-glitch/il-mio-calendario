@@ -6,6 +6,7 @@ Il tts finto avanza solo quando il test lo dice (__passo: finisce la riga che si
     l'ultima riga è «Ora le domande sullo schermo.»; le domande e le opzioni non si leggono mai.
 - C barra a paragrafi: onLine evidenzia il paragrafo che si sente; onPosition riempie il suo tratto; una riga è «letta» (tratto
     pieno) solo quando inizia la riga dopo, non quando è stata consegnata.
+- C bis (21/12) a fine riga il paragrafo detto si evidenzia fino all'ultima parola, poi (300 ms) si passa al successivo.
 - D Pausa/Riprendi: tts.pause()/resume() nella stessa frase, nessuna lettura nuova.
 - E velocità dal vivo: tts.setRate(1.25), nessuna lettura nuova.
 - F salto: «Paragrafo prima» rilegge da p0, «Paragrafo dopo» da p1 (letture nuove con le righe da lì).
@@ -98,7 +99,10 @@ with sync_playwright() as pw:
     aspetta(pg, "() => { const t = document.querySelector('.lz-traccia span i').style.transform; return t && t !== 'scaleX(0)'; }")
     tr = pg.evaluate(TRATTI)
     ok(len(tr) == 2 and tr[0][0] and tr[0][1] not in ('scaleX(1)', 'scaleX(0)') and tr[1][1] == 'scaleX(0)', 'C onLine evidenzia p0, onPosition riempie il suo tratto a metà (%s)' % tr)
-    pg.evaluate("() => __passo()")   # finito p0: inizia p1
+    # C bis (21/12, utente): quando la riga finisce, il paragrafo appena detto si evidenzia fino all'ultima parola («ioni»); prima quota()
+    # restava a .97 e l'onLine della riga dopo spostava subito l'evidenziatore: l'ultima parola non si vedeva mai
+    hl = pg.evaluate("() => { __passo(); const h = CSS.highlights.get('lz-detto'); return h ? [...h].map(r => r.toString()).join('') : ''; }")   # finito p0: inizia p1
+    ok('ioni' in hl and hl.startswith('Il potenziale'), 'C bis a fine riga p0 è evidenziato fino all\'ultima parola (%r)' % hl[-30:])
     aspetta(pg, "() => (document.querySelector('.lz-testo p.ora') || {}).textContent?.startsWith('I canali')")
     tr = pg.evaluate(TRATTI)
     ok(tr[0][1] == 'scaleX(1)' and tr[1][0] and tr[1][1] != 'scaleX(1)', 'C p0 «letto» solo all\'inizio di p1; p1 ancora no (%s)' % tr)
