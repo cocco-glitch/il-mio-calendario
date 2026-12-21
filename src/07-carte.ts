@@ -18,7 +18,8 @@
 //  - JSON: { "tipo": "carte", "mazzo": "…", "micro": "2.2.4", "carte": [ { "f": "…", "r": "…" } ] } o un array.
 // Immagini: "![testo](nome.png)" se nome.png è nella cartella Drive importata → "![testo](drive:ID)".
 
-interface Mazzo extends Rec { type: 'mazzo'; nome: string; padre?: string; sub?: string; micro?: string; fonte?: { id: string; tipo: 'file' | 'cartella'; agg?: string }; }
+interface Mazzo extends Rec { type: 'mazzo'; nome: string; padre?: string; sub?: string; micro?: string; fonte?: { id: string; tipo: 'file' | 'cartella'; agg?: string };
+  /** mazzo di un piano eliminato che l'utente ha scelto di tenere (MazziPiani, 21/12): non lo si chiede più, su nessun dispositivo */ tenuto?: boolean; }
 interface Carta extends Rec { type: 'carta'; mazzo: string; f: string; r: string; tipo: 'base' | 'cloze'; inversa?: boolean; tag?: string; ctx?: string;
   /** blocco 5–6: concetto, domande del quiz da cui è nata e impronta del testo generato (diversa = modificata dall'utente). */
   concetto?: string; origine?: { domande: string[]; scheda?: string }; gen?: string; }
@@ -297,6 +298,47 @@ type VoceCarta = ReturnType<typeof Carte.coda>[number];
 /** `richiesta` (v0.82.1): ripasso chiesto a mano di carte appena nate dai propri errori o appunti, fuori dallo zero della modalità esame. */
 /** Id fisso del mazzo di un piano AI o di un suo argomento («Prepara la giornata», 16/12): un solo calcolo per chi crea i mazzi e per chi li apre (G-4). */
 const mazzoPiano = (pid: string, uid?: string): string => 'mz-pg-' + (pid + (uid ? '-' + uid : '')).replace(/[^a-z0-9-]/gi, '-').slice(-48);
+/** Mazzi dei piani (21/12, brief approvato dall'utente il 20/12, via B). «Elimina il piano» di un piano AI chiede se eliminare anche
+ *  i suoi mazzi (mazzoPiano: radice e figli per argomento); i mazzi di piani che non esistono più compaiono in Carte con «Tieni» ed
+ *  «Elimina». Sempre lapidi (Stato.elimina) con «Annulla»; «Tieni» è un campo del mazzo, quindi vale anche sull'altro dispositivo. */
+const MazziPiani = (() => {
+  const pl = (n: number, a: string, b: string) => n + ' ' + (n === 1 ? a : b);
+  /** Il mazzo radice del piano, se c'è, con gli id dell'albero e le carte. */
+  function di(idMazzo: string): { m: Mazzo; ids: string[]; carte: Carta[] } | null {
+    const m = Stato.prendi<Mazzo>(idMazzo); if (!m || m.deleted) return null;
+    const ids = Carte.albero(m.id); return { m, ids, carte: Carte.carte().filter(c => ids.includes(c.mazzo)) };
+  }
+  const via = (x: { ids: string[]; carte: Carta[] }) => [...x.carte.map(c => c.id), ...x.ids];
+  /** «Elimina il piano» di un piano AI (prima in 07-adattapiano.ts, al tetto del suo chunk). */
+  async function eliminaPiano(p: { id: string; titolo: string }, dopo: () => void): Promise<void> {
+    const x = di(mazzoPiano(p.id));
+    const r = await chiedi('Eliminare «' + p.titolo + '»?', [{ testo: 'Elimina il piano', valore: 'si', pericolo: true },
+      ...(x ? [{ testo: 'Elimina piano e ' + pl(x.ids.length, 'mazzo', 'mazzi') + ' (' + pl(x.carte.length, 'carta', 'carte') + ')', valore: 'tutto', pericolo: true }] : [])],
+      'Le schede fatte e i punteggi restano: sparisce solo questo piano intelligente.' + (x ? '\n\nI suoi mazzi di flashcard restano, se non scegli di eliminarli: eliminandoli si perde anche lo storico dei ripassi delle carte.' : ''));
+    if (r !== 'si' && r !== 'tutto') return;
+    Stato.elimina('pk-' + p.id);
+    if (r === 'tutto' && x) eliminaConAnnulla(via(x), 'Piano e mazzi eliminati.', dopo);
+    dopo();
+  }
+  /** Mazzi radice di piani che non esistono più e che l'utente non ha tenuto. */
+  function orfani(): Mazzo[] {
+    const vivi = new Set(Stato.tutti<Rec & { contenuto?: { id?: string } }>('pacchetto').map(r => mazzoPiano(r.contenuto?.id || r.id.replace(/^pk-/, ''))));
+    return Carte.mazzi().filter(m => m.id.startsWith('mz-pg-') && !m.padre && !m.tenuto && !vivi.has(m.id));
+  }
+  /** In Carte, sopra i mazzi: una riga per ogni mazzo orfano, con «Tieni» ed «Elimina». */
+  function sezione(ridisegna: () => void): HTMLElement | null {
+    const o = orfani(); if (!o.length) return null;
+    return h('section.card', { 'data-mazzi-orfani': '' }, h('h2.card-titolo', null, 'Mazzi di piani eliminati'),
+      ...o.map(m => { const x = di(m.id)!;
+        return h('div.mazzo-orfano', null, h('p.piccolo', null, '«' + m.nome + '»: il piano non c’è più · ' + pl(x.carte.length, 'carta', 'carte') + '.'),
+          h('div.bottoni', null,
+            h('button.btn.neutro', { type: 'button', 'aria-label': 'Tieni ' + m.nome, onclick: () => { Stato.salva({ ...m, tenuto: true }); ridisegna(); } }, 'Tieni'),
+            h('button.btn.pericolo', { type: 'button', 'aria-label': 'Elimina ' + m.nome, onclick: async () => {
+              if (await chiedi('Eliminare «' + m.nome + '»?', [{ testo: 'Elimina mazzo e ' + pl(x.carte.length, 'carta', 'carte'), valore: 'si', pericolo: true }], 'Si perde anche lo storico dei ripassi delle carte. Potrai annullare per qualche secondo.') !== 'si') return;
+              eliminaConAnnulla(via(x), 'Mazzo «' + m.nome + '» eliminato.', ridisegna); ridisegna(); } }, 'Elimina'))); }));
+  }
+  return { eliminaPiano, orfani, sezione };
+})();
 function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCarta[]; libere?: Set<VoceCarta>; fine?: number; richiesta?: boolean } = {}): void {
   const coda = opz.coda || Carte.coda(ids, undefined, opz.richiesta);
   if (!coda.length) { avviso('Nessuna carta da ripassare oggi.'); return; }
@@ -475,6 +517,7 @@ function vistaCarte(): HTMLElement {
   };
   const nuovoMazzo = async () => { const n = await chiedi('Nome del mazzo', [{ testo: 'Crea', valore: '' }], 'Es. «2.2.4 Calore latente» per collegarlo allo step.', ''); if (n) { const m = Carte.nuovoMazzo(n); disegna(); editorCarta(m.id); } };
   return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
+    MazziPiani.sezione(disegna),   // 21/12: mazzi di piani eliminati, «Tieni» o «Elimina»
     h('section.card', null,
       // U-101 (09/12): niente pulsante pieno disattivato. Senza mazzi l'azione piena è «＋ Nuovo mazzo»; senza carte per oggi una riga che lo dice
       tot.nuove + tot.ripasso ? h('button.btn.studia-ora', { onclick: () => avviaCarte(undefined, 'Tutti i mazzi') }, icona('play', 18), 'Ripassa ' + (tot.nuove + tot.ripasso) + ' carte')

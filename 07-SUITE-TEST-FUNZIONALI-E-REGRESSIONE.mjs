@@ -1197,8 +1197,11 @@ await t('testIsolamentoPianiEsistenti: opt-in ai_neuro, altri piani intatti, buf
   const rp = leggi('07-ripianifica.ts'), ui = leggi('07-pianiai.ts'), gen = leggi('07-generatore.ts');
   vero(rp.includes('Pianificatore.riassorbi') && rp.includes('Pianificatore.consumaBuffer') && rp.includes('isRipassoFSRS'), 'Ripianifica usa buffer e salta FSRS');
   vero(gen.includes('PianiAI.bottoni(p)') && gen.includes('PianiAI.apri()') && ui.includes('✨ Crea Piano Intelligente'), 'pulsante opt-in (da «＋ Crea piano»)');
-  const uiA = ui + leggi('su-richiesta/07-adattapiano.ts');   // 03/12: la conferma di Elimina sta nel chunk piano-adatta.js
-  vero(uiA.includes("Stato.elimina('pk-' + p.id)") && !/Stato\.elimina\((?!'pk-' \+ p\.id)/.test(uiA), 'Elimina tocca solo pk-<id>');
+  // 21/12 (mazzi dei piani, brief approvato dall'utente): l'eliminazione sta in MazziPiani.eliminaPiano (07-carte.ts, app.js); il chunk la chiama.
+  // Senza la scelta «Elimina piano e mazzi» tocca solo pk-<id>; i mazzi e le carte solo in quel ramo, come lapidi con «Annulla».
+  const ad = leggi('su-richiesta/07-adattapiano.ts'), ca = leggi('07-carte.ts'), ep = ca.slice(ca.indexOf('async function eliminaPiano'), ca.indexOf('function orfani'));
+  vero(ad.includes('MazziPiani.eliminaPiano(p,') && !/Stato\.elimina\(/.test(ui + ad), 'Elimina del piano passa da MazziPiani');
+  vero(ep.includes("Stato.elimina('pk-' + p.id)") && !/Stato\.elimina\((?!'pk-' \+ p\.id)/.test(ep) && /if \(r === 'tutto' && x\) eliminaConAnnulla\(/.test(ep), 'Elimina tocca solo pk-<id>; i mazzi solo se scelti');
   vero(ui.includes("IA.testo(m as any, 'genera'") && ui.includes('Dominio.senzaAI()'), 'router «genera» e modalità senza AI');
 });
 await t('testGuardRailBP4: prereq in ciclo sanificati prima di Kahn, data obiettivo ≤ domani → critico senza AI', async () => {
