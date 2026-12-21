@@ -14,7 +14,7 @@ Build vera dell'artefatto (dist-artefatto/), Chromium a 360 px, `sample` finto d
 Uso: python3 test/piano_ricetta.py"""
 import re, os, json, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, aiuti_con_archivio
+from comune import servi, ruolo_url, aiuti_con_archivio, FERMO
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RAD = os.path.join(QUI, '..')
@@ -90,7 +90,7 @@ with sync_playwright() as pw:
     voce = pg.locator('.tendina-menu button', has_text='Costruisci la mappa')
     ok(voce.count() == 1, 'A2 nel Piano, ⋯ della voce L2: c\'è «Costruisci la mappa»')
     ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'A2 360 px: niente scorrimento orizzontale con il menu aperto')
-    if os.environ.get('FOTO'): pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.environ['FOTO'])
+    if os.environ.get('FOTO'): pg.wait_for_function(FERMO); pg.screenshot(path=os.environ['FOTO'])
     voce.click()
     pg.wait_for_function("() => typeof MappeEditor !== 'undefined' && !!document.querySelector('dialog[open] .mp-nodo')", timeout=15000)
     tit = pg.evaluate("() => document.querySelector('dialog[open] .mp-nodo')?.textContent || ''")

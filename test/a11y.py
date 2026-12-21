@@ -5,7 +5,7 @@
 # solo scendere; quando scende, si abbassa il tetto qui sotto nello stesso commit. Il fuoco nei modali è in r2_modali.py.
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, FERMO
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.environ.get('IMC_TEST_DIST') or os.path.join(QUI, '..', 'dist')
 AUDIT = open(os.path.join(QUI, 'a11y_audit.js'), encoding='utf-8').read()
@@ -76,7 +76,7 @@ with sync_playwright() as p:
         pg.evaluate("t => { const i = imp(); i.tema = t; applicaTema(); }", tema)
         for nome, js, radice in SCHERMATE:
             pg.evaluate(PULISCI); pg.evaluate(js)
-            pg.wait_for_function("() => (document.querySelector('main') && document.querySelector('main').innerText.trim().length > 20 && document.getAnimations().every(a => a.playState !== 'running'))", timeout=10000)
+            pg.wait_for_function("() => (document.querySelector('main') && document.querySelector('main').innerText.trim().length > 20 && (" + FERMO + ")())", timeout=10000)
             if radice: pg.wait_for_selector(radice, timeout=8000)
             r = pg.evaluate(AUDIT, radice)
             if r.get('errore'): ok(False, '%s/%s: %s' % (tema, nome, r['errore'])); continue
@@ -98,7 +98,7 @@ with sync_playwright() as p:
     raggiunti, senza = 0, []
     for nome, js, radice in SCHERMATE:
         pg.evaluate(PULISCI); pg.evaluate(js)
-        pg.wait_for_function("() => (document.querySelector('main') && document.getAnimations().every(a => a.playState !== 'running'))", timeout=10000)
+        pg.wait_for_function("() => (document.querySelector('main') && (" + FERMO + ")())", timeout=10000)
         if radice: pg.wait_for_selector(radice, timeout=8000)
         pg.evaluate("document.activeElement && document.activeElement.blur && document.activeElement.blur()")
         visti = set()

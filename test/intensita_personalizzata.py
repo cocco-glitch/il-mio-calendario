@@ -9,7 +9,7 @@ Controlli (360 px, owner, 0 token, nessuna rete, orologio fisso):
 6. un piano salvato con livello 4 «vecchio» (senza `personalizzata`) resta 3: nel selettore, nei guard-rail e nel ricalcolo."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, scegli_materia, attesa
+from comune import servi, ruolo_url, scegli_materia, attesa, FERMO
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, BASE = servi(root)
@@ -90,7 +90,7 @@ with sync_playwright() as p:
     largo = pg.evaluate("() => { const f = document.querySelector('.foglio'); return [f.scrollWidth, f.clientWidth]; }")
     ok(largo[0] <= largo[1] + 1, '1: foglio senza scorrimento orizzontale a 360 px (%d su %d)' % tuple(largo))
     sel.scroll_into_view_if_needed()
-    pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')")
+    pg.wait_for_function(FERMO)
     pg.screenshot(path=os.path.join(FOTO, 'crea-personalizzata-9h.png'))
     pg.locator(ORE).scroll_into_view_if_needed()
     pg.screenshot(path=os.path.join(FOTO, 'crea-personalizzata-9h-ore.png'))
@@ -151,7 +151,7 @@ with sync_playwright() as p:
         pg.locator('.foglio input[aria-label="Ore massime al giorno"]').fill('10')
         m = pg.evaluate("() => [document.querySelector('.foglio select[aria-label=\"Intensità\"]').value, [...document.querySelectorAll('.foglio .modulo .tenue.piccolo')].map(x => x.textContent).join(' ')]")
         ok(m[0] == '4' and 'Oltre 7 ore' in m[1], '5: 10 h → resta Personalizzata, avviso oltre 7 ore', m)
-        pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')")
+        pg.wait_for_function(FERMO)
         pg.screenshot(path=os.path.join(FOTO, 'adatta-personalizzata.png'))
         larg = pg.evaluate("() => { const f = document.querySelector('.foglio'); return [f.scrollWidth, f.clientWidth]; }")
         ok(larg[0] <= larg[1] + 1, '5: «Ore e livello» senza scorrimento orizzontale a 360 px (%d su %d)' % tuple(larg))

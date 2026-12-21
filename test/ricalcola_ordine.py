@@ -7,7 +7,7 @@ Due build: dist/ (PWA, IA.testo finto) e dist-artefatto/ (window.claude finto, c
 Libro di prova a 6 capitoli × 4 argomenti che tornano in ogni capitolo (caso comune nei manuali), come test/piano_logiche.mjs."""
 import os, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, attesa, MASCOTTE_SPENTA
+from comune import servi, chiudi_rete, attesa, MASCOTTE_SPENTA, FERMO
 
 RAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 FOTO = os.path.join(RAD, 'test', 'artifacts'); os.makedirs(FOTO, exist_ok=True)
@@ -97,7 +97,7 @@ def giro(pw, build):
     ok(attesa(lambda: nm.wait_for(timeout=3000)) and 'Per argomento' in nm.inner_text() and 'esercizi' in nm.inner_text(), build + ': con «Misto» la riga dice dove aiuta e dove no')
     lm = pg.evaluate("() => { const f = document.querySelector('.foglio'), n = f.querySelector('.nota-misto'); return [f.scrollWidth, f.clientWidth, n.scrollWidth, n.clientWidth]; }")
     ok(lm[0] <= lm[1] + 1 and lm[2] <= lm[3] + 1, build + ': con la nota del Misto, 360 px senza scorrimento né testo tagliato (%s)' % lm)
-    pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.path.join(FOTO, 'ricalcola-misto-%s.png' % build))
+    pg.wait_for_function(FERMO); pg.screenshot(path=os.path.join(FOTO, 'ricalcola-misto-%s.png' % build))
     sel.select_option('argomento')
     ok(attesa(lambda: nm.wait_for(state='detached', timeout=3000)), build + ': tornando a «Per argomento» la nota sparisce')
     larg = pg.evaluate("() => { const f = document.querySelector('.foglio'); return [f.scrollWidth, f.clientWidth]; }")
@@ -105,7 +105,7 @@ def giro(pw, build):
     # tutorial della voce: l'ancora è nel foglio; si apre al primo uso (Aiuti.uno), qui chiesto anche a mano per la foto
     pg.evaluate("() => conAiuti(() => Aiuti.uno('ricalcola', true))"); pg.wait_for_selector('.aiuto', timeout=8000)
     ok('etichetta una volta' in pg.locator('.aiuto').inner_text(), build + ': tutorial «ricalcola» sopra la tendina')
-    pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.path.join(FOTO, 'ricalcola-ordine-%s.png' % build))
+    pg.wait_for_function(FERMO); pg.screenshot(path=os.path.join(FOTO, 'ricalcola-ordine-%s.png' % build))
     pg.evaluate("() => document.querySelectorAll('.aiuto').forEach(x => x.remove())")
 
     # 2. Ricalcola: una chiamata, etichette e logica salvate, argomenti per giorno in calo

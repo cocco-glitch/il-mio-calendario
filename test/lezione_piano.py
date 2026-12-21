@@ -17,7 +17,7 @@ Servizi simulati al confine: Drive (cerca, scaricaTesto, api), PdfCache.prendi (
 Uso: python3 test/lezione_piano.py"""
 import os, re, json, subprocess, hashlib
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, FERMO
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RAD = os.path.join(QUI, '..')
@@ -125,7 +125,7 @@ with sync_playwright() as pw:
     voce = pg.locator('.tendina-menu button', has_text='Lezione con Wind')
     ok(voce.count() == 1, 'B1 nel Piano, ⋯ della voce L1: c\'è «Lezione con Wind»')
     ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'B1 360 px: niente scorrimento orizzontale con il menu aperto')
-    if os.environ.get('FOTO'): pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.environ['FOTO'])
+    if os.environ.get('FOTO'): pg.wait_for_function(FERMO); pg.screenshot(path=os.environ['FOTO'])
     voce.click()
     pg.wait_for_selector('dialog.visore[open] .lz-testo', timeout=15000)
     lz = pg.evaluate("() => Lezione.tutte().find(x => x.fileId === 'lib-guyton')")
@@ -150,7 +150,7 @@ with sync_playwright() as pw:
     ok((av.count() == 1 and av.locator('button', has_text='Richiamo').count() == 1) if rl else av.count() == 0,
        'B2 chiusa la lezione: avviso «… minuti di richiamo a libro chiuso?» con «Richiamo» solo se la voce lo prevede (%s, avvisi %d)' % (rl, av.count()))
     ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'B2 360 px: niente scorrimento orizzontale nel foglio')
-    if os.environ.get('FOTO2'): pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.environ['FOTO2'])
+    if os.environ.get('FOTO2'): pg.wait_for_function(FERMO); pg.screenshot(path=os.environ['FOTO2'])
     campo.fill('30')
     pg.get_by_role('button', name='✓ Finita').click()
     pg.wait_for_function("k => Stato.tutti('sessione').some(s => !s.deleted && s.k === k)", arg=v1['k'], timeout=8000)

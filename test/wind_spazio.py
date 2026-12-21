@@ -4,7 +4,7 @@ di Wind, ricavato dalle sue variabili (--wind-lato, --tab-h): a fine scorrimento
 import os, re, sys, json, subprocess
 RAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); sys.path.insert(0, os.path.join(RAD, 'test'))
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, FERMO
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
 srv, base = servi(os.path.join(RAD, 'dist-artefatto'))
 OUT = os.environ.get('IMC_FOTO')
@@ -27,7 +27,7 @@ MISURA = """(nome) => { const w = document.querySelector('dialog[open] .masc-tas
 FONDO = "() => { const d = document.querySelector('dialog[open]'); d.querySelectorAll('*').forEach(e => { if (e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)) e.scrollTop = e.scrollHeight; }); }"
 ris = []
 def misura(pg, nome):
-    pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running')", timeout=10000)
+    pg.wait_for_function(FERMO, timeout=10000)
     ris.append(pg.evaluate(MISURA, nome))
     if OUT: pg.screenshot(path=os.path.join(OUT, 'wind_' + nome + '.png'))
     pg.evaluate(FONDO); pg.evaluate("() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)))")

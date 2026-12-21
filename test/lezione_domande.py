@@ -12,7 +12,7 @@ Chromium 360 px su dist-artefatto/, `sample` finto del visore. Nessun servizio v
 """
 import json, os, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, MASCOTTE_SPENTA, attesa
+from comune import servi, MASCOTTE_SPENTA, attesa, fermo
 
 RAD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
@@ -121,7 +121,7 @@ with sync_playwright() as pw:
     ok(pg.evaluate("document.documentElement.scrollWidth <= 360"), '360 px senza scorrimento laterale')
     os.makedirs(os.path.join(RAD, 'test', 'artifacts'), exist_ok=True)
     # (Chromium senza schermo fa avanzare le animazioni solo quando disegna: si aspetta la fine con il polling a fotogrammi)
-    pg.wait_for_function("() => [...document.querySelectorAll('.lz-dom')].every(x => x.getAnimations({ subtree: true }).every(a => a.playState !== 'running'))", timeout=3000)
+    pg.wait_for_function(fermo('.lz-dom', sotto=True), timeout=3000)
     q1.scroll_into_view_if_needed()
     pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'lezione_l2.png'))
     q2.scroll_into_view_if_needed(); pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'lezione_l2_perche.png'))

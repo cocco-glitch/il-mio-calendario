@@ -6,7 +6,7 @@
 (3) niente più «Non vedo JSON»: l'anteprima dice già «N domande dal testo, senza AI»."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, FERMO
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.join(QUI, '..', 'dist'))
@@ -24,7 +24,7 @@ IN_FONDO = """(s) => { const b = document.querySelector(s); if (!b) return false
   const tb = document.querySelector('.tabbar'), f = tb && tb.getBoundingClientRect().height > 0 && !b.closest('dialog') ? tb.getBoundingClientRect().top : innerHeight;   // sopra la barra delle schede, che è fissa
   let r = b.getBoundingClientRect(); if (r.bottom > f) { let c = b.parentElement; while (c && !(c.scrollHeight > c.clientHeight && /auto|scroll/.test(getComputedStyle(c).overflowY))) c = c.parentElement; (c || document.scrollingElement).scrollTop += r.bottom - f + 2; r = b.getBoundingClientRect(); }
   return r.bottom <= f + 1 && r.top > f - 160; }"""   # riprova se la vista si ridisegna dopo lo scroll
-FERMO = "() => !document.getAnimations().some(a => a.playState === 'running')"
+# FERMO da comune.py
 DUE_FOTOGRAMMI = "() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok(1))))"   # il ricalcolo dopo lo scroll va al fotogramma dopo
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_context(viewport={'width': 360, 'height': 780}, is_mobile=True, has_touch=True).new_page()

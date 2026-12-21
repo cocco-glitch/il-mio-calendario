@@ -10,7 +10,7 @@ l'AI solo con la chiave Claude; riserva locale dopo 5 s. Chromium 360 px, nessun
 Frasi di ambiti diversi (anatomia, statistica, storia, chimica, vita quotidiana): il confronto è fra campi, non fra parole."""
 import json, os, subprocess, time
 from playwright.sync_api import sync_playwright
-from comune import servi, MASCOTTE_SPENTA, wind
+from comune import servi, MASCOTTE_SPENTA, wind, FERMA
 
 RAD = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)   # dist-artefatto/ fatta qui, come ponte_dati: in CI i gruppi non garantiscono l'ordine
@@ -97,7 +97,7 @@ with sync_playwright() as p:
     ok('non coincidono' in dl.inner_text() and 'Claude · ' in bt[0] and '17 dicembre' in bt[0] and bt[1].startswith('Lettura veloce · ') and '16 dicembre' in bt[1] and 'Annulla' in bt[-1] and not pg.evaluate(EV, 'PA3'),
        'date diverse: nulla creato, scelta con Claude in testa (%s)' % bt)
     ok(pg.evaluate("document.documentElement.scrollWidth") <= 360 and dl.locator('.dialogo').bounding_box()['width'] <= 360, '360 px: la scelta sta nello schermo')
-    pg.wait_for_function("() => [...document.querySelectorAll('dialog.dialogo-sfondo[open], dialog.dialogo-sfondo[open] .dialogo')].every(e => getComputedStyle(e).opacity === '1' && !e.getAnimations().length)", timeout=3000)
+    pg.wait_for_function("() => [...document.querySelectorAll('dialog.dialogo-sfondo[open], dialog.dialogo-sfondo[open] .dialogo')].every(e => getComputedStyle(e).opacity === '1' && e.getAnimations().every(" + FERMA + "))", timeout=3000)
     pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'promemoria_ai_scelta.png'))
     dl.locator('button').first.click()
     pg.wait_for_function("t => Stato.tutti('evento').some(x => x.titolo.includes(t))", arg='PA3', timeout=5000)

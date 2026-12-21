@@ -17,7 +17,7 @@ Chromium sulla build artefatto."""
 import os, re, sys, subprocess
 RAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); sys.path.insert(0, os.path.join(RAD, 'test'))
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, FERMO, FERMA, fermo
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
 srv, base = servi(os.path.join(RAD, 'dist-artefatto'))
 OUT = os.environ.get('IMC_FOTO')
@@ -54,13 +54,13 @@ with sync_playwright() as pw:
         pg.evaluate("() => __accendi()"); pg.wait_for_function("() => __s.letture.length === 1")
         pg.locator('.lz-dom .lz-q').nth(0).locator('.qz-opz-b', has_text='Dal colore').click()
         pg.wait_for_selector('.lz-ripara p', timeout=15000)
-        pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running')", timeout=10000)
+        pg.wait_for_function(FERMO, timeout=10000)
         # G (21/12, redesign): Wind si posa nello spazio vuoto, mai sopra testo, opzioni o tasti della lezione (posaWind, 200 ms dopo il cambio)
         SOTTO = """() => { const w = document.querySelector('dialog[open] .masc-tasto').getBoundingClientRect();
           const rr = e => { if (!e.matches('p,h3,label')) return [e.getBoundingClientRect()]; const g = document.createRange(); g.selectNodeContents(e); return [...g.getClientRects()]; };
           return [...document.querySelectorAll('.lz :is(p,h3,button,img,label)')].filter(e => rr(e).some(r =>
             r.width && w.left < r.right && w.right > r.left && w.top < r.bottom && w.bottom > r.top)).map(e => e.textContent.trim().slice(0, 24)); }"""
-        try: pg.wait_for_function('() => !document.querySelector("dialog[open] .masc-tasto").getAnimations().length && !(' + SOTTO + ')().length', timeout=5000); posato = True
+        try: pg.wait_for_function('() => (' + fermo('dialog[open] .masc-tasto') + ')() && !(' + SOTTO + ')().length', timeout=5000); posato = True
         except Exception as e: posato = False; print('      Wind non si è posato in 5 s:', str(e)[:80])
         sotto = pg.evaluate(SOTTO)
         ok(posato and not sotto, f'G {nome}: Wind posato nello spazio vuoto, nulla sotto di lui ({sotto})')
@@ -110,7 +110,7 @@ with sync_playwright() as pw:
         pg.evaluate("() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')")
         pg.evaluate("() => Lezione.apri('lz-bio', [1, 2, 3], { titolo: 'Membrana', concetti: ['potenziale di membrana'] })")
         pg.wait_for_selector('.lz-dom .lz-q', timeout=15000)
-        try: pg.wait_for_function('() => { const w = document.querySelector("dialog[open] .masc-tasto"); return w && !w.getAnimations().length && !(' + TOCCA + ')().length; }', timeout=5000); libero = True
+        try: pg.wait_for_function('() => { const w = document.querySelector("dialog[open] .masc-tasto"); return w && w.getAnimations().every(' + FERMA + ') && !(' + TOCCA + ')().length; }', timeout=5000); libero = True
         except Exception: libero = False
         sotto = pg.evaluate(TOCCA)
         ok(libero and sotto == [], f'G2 {lw}x{lh}: lezione appena aperta, voce spenta: nessun controllo sotto Wind ({sotto})')
