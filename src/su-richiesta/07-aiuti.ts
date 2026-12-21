@@ -165,6 +165,8 @@ const Aiuti = (() => {
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
     ['2026-12-21', 'Quiz col telefono o il tablet in orizzontale: domanda a sinistra, risposte a destra, «Indietro» e «Avanti» sempre in vista. In verticale non cambia nulla.', ['quizstrumenti']],
+    ['2026-12-21', 'Quiz: l’avviso «Risposta registrata · Annulla» non copre più «Avanti»: si sposta sopra il pulsante appena compare.', ['quizstrumenti']],
+    ['2026-12-21', 'Copie automatiche: su un dispositivo usato da due account si ripristinano solo i tuoi elementi; la scelta dice quanti sono di un altro account.', ['copie']],
     ['2026-12-21', 'Chiave Claude: il tetto di spesa del giorno riparte a mezzanotte, non più all’una.', ['chiaviai']],
     ['2026-12-21', 'Con la tua chiave Claude l’app usa Opus 5.6 e Sonnet 5.6, allo stesso prezzo; la scelta salvata passa da sola alla versione nuova. In Claude il modello lo aggiorna già il tuo piano.', ['chiaviai', 'motoreclaude']],
     ['2026-12-21', 'Calendario stampato: niente più linea rossa dell’ora corrente. A schermo resta.', ['lungoevento']],
@@ -174,8 +176,6 @@ const Aiuti = (() => {
     ['2026-12-21', 'Da Claude all’app con un file: in Claude «Porta nella PWA», nell’app «Prendi da Claude» con i numeri prima di unire. Una riga sola, «Ultimo scambio», dice cosa è arrivato e partito.', ['ponte']],
     ['2026-12-21', 'Accesso a Google scaduto: al primo tocco l’app lo riapre da sola e ora lo dice con «Riapro l’accesso a Google…», così la finestra di Google non arriva senza spiegazione.', ['ponte']],
     ['2026-12-21', 'Piano, «Ordine»: con «Misto» una riga dice quando aiuta (esercizi e casi da distinguere) e quando no (capitoli di sola teoria: meglio «Per argomento»).', ['ricalcola']],
-    ['2026-12-21', 'Biblioteca: «Lezioni di questo libro» nella Panoramica apre le sue lezioni; «Cerca…» trova anche le lezioni. Il cestino non è più nel foglio di Crea piano: è nella vista «Nel cestino».', ['biblezioni', 'bibviste']],
-    ['2026-12-21', 'Due dispositivi che mandano i dati a Claude insieme non bloccano più il ponte: Claude legge sempre dati interi e, se manca qualcosa, lo dice la riga del ponte in Altro › Dati e backup.', ['ponte']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

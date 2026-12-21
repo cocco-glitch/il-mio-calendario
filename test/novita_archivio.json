@@ -1,4 +1,6 @@
 [
+["2026-12-21", "Biblioteca: «Lezioni di questo libro» nella Panoramica apre le sue lezioni; «Cerca…» trova anche le lezioni. Il cestino non è più nel foglio di Crea piano: è nella vista «Nel cestino».", ["biblezioni", "bibviste"]],
+["2026-12-21", "Due dispositivi che mandano i dati a Claude insieme non bloccano più il ponte: Claude legge sempre dati interi e, se manca qualcosa, lo dice la riga del ponte in Altro › Dati e backup.", ["ponte"]],
 ["2026-12-21", "Biblioteca: nel menu «Vista» c’è «Lezioni», le lezioni create in Claude con libro, pagine, schermata e data. Tocca per riprendere; tieni premuto per ricominciare, ascoltare o aprire il libro.", ["biblezioni", "bibviste"]],
 ["2026-12-21", "Lezione: Wind spiega senza battute né rassicurazioni; il carattere resta nel modo di parlare e nei paragoni che spiegano. Battute e incoraggiamenti restano in chat e quando rispiega un errore.", ["carattere", "lezione"]],
 ["2026-12-21", "App installata: «Lezione con Wind» nel lettore e in Wind c’è solo se una lezione di Claude copre la pagina. Senza chiave, un «Perché…?» lo confronti tu con la risposta del libro.", ["lezione"]],

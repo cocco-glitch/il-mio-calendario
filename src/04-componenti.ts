@@ -176,24 +176,26 @@ function chiudiAvviso(testo: string): void {
  *  (es. «Salva 3 domande e apri», «Avanti» del quiz: prima coperti 3,9 s e 7,9 s), sale sopra di lui; si ricontrolla allo scorrimento. */
 function liberaPrincipali(): void {
   const zona = document.getElementById('avvisi'); if (!zona) return;
-  if (!zona.children.length) { zona.style.transform = ''; return; }
-  const su = Number(zona.dataset.su || 0), r = zona.getBoundingClientRect(), basso = r.bottom + su, alto0 = r.top + su;
+  if (!zona.children.length) { zona.style.transform = ''; spiaPagina?.disconnect(); spiaPagina = null; return; }
+  // lo spostamento vero di adesso, anche a transizione in corso (21/12: si sommava quello finale e «Avanti» restava coperto)
+  const su = -new DOMMatrixReadOnly(getComputedStyle(zona).transform).m42, r = zona.getBoundingClientRect(), basso = r.bottom + su, alto0 = r.top + su;
   let d = 0;
   for (let giro = 0; giro < 3; giro++) {
     const sopra = alto0 - d, sotto = basso - d;
     const b = [...document.querySelectorAll<HTMLElement>('.btn:not(.neutro):not(:disabled)')].map(e => e.getBoundingClientRect())
-      .filter(x => x.height && x.bottom > sopra && x.top < sotto && x.right > r.left && x.left < r.right && x.top > 0 && x.bottom <= innerHeight);
+      .filter(x => x.height && x.bottom > sopra && x.top < sotto && x.right > r.left && x.left < r.right && x.top > 0 && x.top + x.height / 2 < innerHeight);   // a schermo = si può toccare al centro (21/12: con 0,3 px oltre il bordo non contava)
     if (!b.length) break;
     d = basso - Math.min(...b.map(x => x.top)) + 8;
   }
   d = Math.max(0, Math.min(d, alto0 - 56));
-  zona.dataset.su = String(d); zona.style.transform = d ? 'translateY(' + -d + 'px)' : '';
+  zona.style.transform = d ? 'translateY(' + -d + 'px)' : '';
 }
 let liberaInCorso = 0;
-if (typeof document !== 'undefined') document.addEventListener('scroll', () => {
-  if (liberaInCorso || !document.querySelector('#avvisi .avviso')) return;
-  liberaInCorso = requestAnimationFrame(() => { liberaInCorso = 0; liberaPrincipali(); });
-}, { capture: true, passive: true });
+/** Al più un ricalcolo per fotogramma: allo scorrimento e, solo mentre c'è un avviso, quando la pagina cambia (21/12: nel quiz «Avanti»
+ *  viene disegnato qualche ms dopo «Risposta registrata» e restava sotto). */
+const liberaPresto = () => { if (!liberaInCorso) liberaInCorso = requestAnimationFrame(() => { liberaInCorso = 0; liberaPrincipali(); }); };
+let spiaPagina: MutationObserver | null = null;
+if (typeof document !== 'undefined') document.addEventListener('scroll', () => { if (document.querySelector('#avvisi .avviso')) liberaPresto(); }, { capture: true, passive: true });
 /** Scout D (19/12): una regola sola per quanto resta un avviso (prima ogni chiamata sceglieva da 2,5 a 20 s).
  *  Senza pulsanti: 3–6 s secondo la lunghezza del testo (~15 caratteri al secondo). Con un pulsante (Annulla, Apri…): 8 s.
  *  `durataMs <= 0` = fisso, finché non si tocca o chi l'ha aperto lo chiude. Il tocco lo chiude sempre. */
@@ -222,6 +224,7 @@ function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: {
   if (azioni && azioni.length) el.appendChild(h('span.avviso-azioni', null, azioni.map(a =>
     h('button.avviso-azione', { type: 'button', onclick: (e: Event) => { e.stopPropagation(); via1(); a.fn(); } }, a.testo))));
   zona.appendChild(el); liberaPrincipali();
+  if (!spiaPagina) { spiaPagina = new MutationObserver(liberaPresto); spiaPagina.observe(document.body, { childList: true, subtree: true }); }
   // 14/12 effetti: l'avviso nasce sopra il punto appena toccato (il pulsante che l'ha chiesto), non dal centro
   if (Date.now() - ultimoTocco.t < 1000) { const b = el.getBoundingClientRect(); el.style.setProperty('--ox', Math.round(Math.max(0, Math.min(b.width, ultimoTocco.x - b.left))) + 'px'); }
   if (durataMs > 0) setTimeout(via1, durataAvviso(testo, !!(azioni && azioni.length)));
