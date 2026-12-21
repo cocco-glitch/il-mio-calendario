@@ -82,11 +82,17 @@ const CopieLocali = (() => {
     const l = await richiesta<CopiaLocale[]>('readonly', s => s.getAll(), []);
     return l.filter(c => !altrui(c)).map(({ dati: _, ...c }) => ({ ...c, nota: NOTA[c.tipo] || '' })).sort((a, b) => b.quando - a.quando);
   }
-  /** P8: con `ripristino`, dal cestino escono gli elementi (senza lapide): «Solo mancanti» e «Ripristina tutto» li rimettono. */
-  async function leggi(k: string, ripristino = false): Promise<Rec[]> {
+  async function leggi(k: string): Promise<Rec[]> {
     const c = await richiesta<CopiaLocale | undefined>('readonly', s => s.get(k), undefined);
     if (!c || altrui(c)) return [];
-    const l = await contenuto(c); return ripristino && c.tipo === 'cestino' ? l.map(r => ({ ...r, deleted: false })) : l;
+    return contenuto(c);
+  }
+  /** Ciò che si può rimettere da una copia, con la nota di ciò che si salta. P8: dal cestino gli elementi escono senza lapide.
+   *  Scout D (21/12): i record di un altro account non si ripristinano mai qui (prima entravano nei dati e su Drive di chi ripristina);
+   *  vale per cestino, copie del giorno e copie già scritte. La copia non si tocca: l'altro account la ritrova intera. */
+  async function daRipristinare(c: CopiaLocale): Promise<[Rec[], string]> {
+    const io = Privacy.accLocale(), l = await leggi(c.k), miei = l.filter(r => !(r as any).acc || (r as any).acc === io), n = l.length - miei.length;
+    return [c.tipo === 'cestino' ? miei.map(r => ({ ...r, deleted: false })) : miei, n ? ' (' + n + ' di un altro account, non ripristinati)' : ''];
   }
   async function contenuto(c: CopiaLocale): Promise<Rec[]> {
     if (!c.dati) return [];
@@ -99,5 +105,5 @@ const CopieLocali = (() => {
     setTimeout(() => void giornaliera(), 15000);   // dopo l'avvio e la prima sync, fuori dal momento più pesante
     setInterval(() => void giornaliera(), 3600000);
   }
-  return { giornaliera, primaDiUnire, cestino, adotta, elenco, leggi, avvia };
+  return { giornaliera, primaDiUnire, cestino, adotta, elenco, leggi, daRipristinare, avvia };
 })();

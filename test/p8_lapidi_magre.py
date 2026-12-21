@@ -34,6 +34,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pagina_err = []
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
+    pg.evaluate("localStorage.setItem('imc-accLocale', '\"utente@example.com\"')")   # i dati di questo dispositivo sono suoi: le sue copie si ripristinano
     date = pg.evaluate(PREPARA, [G, TESTO])
     pg.evaluate("() => new Promise(r => setTimeout(r, 300))")
     prima = pg.evaluate(MISURA)
@@ -54,7 +55,7 @@ with sync_playwright() as p:
     # cestino: i record interi, in una sola copia
     c = pg.evaluate("CopieLocali.elenco().then(l => l.filter(c => c.tipo === 'cestino'))")
     ok(len(c) == 1 and c[0]['n'] == 4, 'una copia «cestino» con 4 record (%s)' % c)
-    ok(pg.evaluate("CopieLocali.leggi('cestino').then(l => l.find(r => r.id === 'p8-ev').note.length)") > 1000, 'il cestino ha il record intero (le note dell\'evento)')
+    ok(pg.evaluate("CopieLocali.leggi('cestino-utente@example.com').then(l => l.find(r => r.id === 'p8-ev').note.length)") > 1000, 'il cestino ha il record intero (le note dell\'evento)')
     # pareggio: la lapide intera di un dispositivo che non ha snellito non torna
     pg.evaluate("t => Stato.unisci([{ id: 'p8-ap', type: 'appunto', updatedAt: t, deleted: true, titolo: 'Appunto eliminato', testo: 'x'.repeat(500) }])", date[1])
     ok(pg.evaluate("() => !('testo' in Stato.rec.get('p8-ap'))"), 'unione con la lapide intera di un altro dispositivo: resta la magra')
@@ -67,11 +68,11 @@ with sync_playwright() as p:
     t = pg.evaluate("""async g => { const big = (id, t) => ({ id, type: 'appunto', updatedAt: t, deleted: true, testo: 'y'.repeat(1500000) });
       const ora = Date.now(); await CopieLocali.cestino([big('p8-t1', ora - 90 * g), big('p8-t2', ora - 80 * g)]);
       await CopieLocali.cestino([big('p8-t3', ora - 200 * g)]);
-      const l = await CopieLocali.leggi('cestino'); return l.map(r => r.id); }""", G)
+      const l = await CopieLocali.leggi('cestino-utente@example.com'); return l.map(r => r.id); }""", G)
     ok('p8-t3' in t and 'p8-t1' not in t and 'p8-t2' in t, 'oltre 4 MB esce il più vecchio già nel cestino; l\'arrivato resta anche se più vecchio (%s)' % t)
     # ripristino dall'interfaccia: riparto dal cestino dei 4 record
     pg.evaluate("""async () => { const d = await new Promise(r => { const q = indexedDB.open('imc-copie'); q.onsuccess = () => r(q.result); });
-      await new Promise(r => { const t = d.transaction('copie', 'readwrite'); t.objectStore('copie').delete('cestino'); t.oncomplete = r; }); }""")
+      await new Promise(r => { const t = d.transaction('copie', 'readwrite'); t.objectStore('copie').delete('cestino-utente@example.com'); t.oncomplete = r; }); }""")
     pg.evaluate("""() => CopieLocali.cestino(['p8-ev', 'p8-ap', 'p8-ca', 'p8-qz'].map(id => ({ ...Stato.rec.get(id), testo: 'ripreso dal cestino', titolo: 'Dal cestino ' + id,
       inizio: '2026-10-01T09:00', fine: '2026-10-01T10:00', f: 'F', r: 'R', updatedAt: Stato.rec.get(id).updatedAt - 1 })))""")
     pg.evaluate("() => { UI.altroSez = 'dati'; vai('altro'); }")
@@ -104,7 +105,7 @@ with sync_playwright() as p:
     pg.evaluate(SCRIVI, ['p8-uno', 'uno@example.com']); uno = pg.evaluate(ELE)
     pg.evaluate(ACC, 'due@example.com')
     ok(pg.evaluate(ELE) == [], 'cambio di account: il cestino dell\'altro account non compare (%s)' % pg.evaluate(ELE))
-    ok(len(uno) == 1 and pg.evaluate("k => CopieLocali.leggi(k, true)", uno[0][0]) == [], 'e non si legge nemmeno conoscendone la chiave')
+    ok(len(uno) == 1 and pg.evaluate("k => CopieLocali.leggi(k)", uno[0][0]) == [], 'e non si legge nemmeno conoscendone la chiave')
     pg.evaluate(SCRIVI, ['p8-due', 'due@example.com'])
     due = pg.evaluate("CopieLocali.elenco().then(l => CopieLocali.leggi(l.find(c => c.tipo === 'cestino').k)).then(l => l.map(r => r.id))")
     ok(due == ['p8-due'], 'il cestino del secondo account ha solo i suoi record (%s)' % due)
@@ -134,6 +135,36 @@ with sync_playwright() as p:
     ok('cestino' in intro.lower(), 'l\'introduzione nomina il cestino')
     v, t, _ = scelte(False)
     ok('Unisci' in v and '«Unisci»' in t, 'copia del giorno: «Unisci» resta (%s)' % v)
+    ctx.close()
+
+    # ---- due account sullo stesso dispositivo: A crea ed elimina, B entra e ripristina, poi A rientra ----
+    ctx = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+    chiudi_rete(ctx, forza=True); pg = ctx.new_page(); pg.on('pageerror', lambda e: pagina_err.append(str(e)))
+    pg.goto(ruolo_url(BASE + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar')
+    ENTRA = "async e => { localStorage.setItem('imc-email', JSON.stringify(e)); await Privacy.primaDiUnire(e); localStorage.setItem('imc-email', JSON.stringify(e)); return Privacy.accLocale(); }"
+    # il controllo «c'è qualcosa solo qui?» (Proteggi) ha il suo test: qui risponde sempre sì
+    pg.evaluate("async () => { await Privacy.conProteggi(); Proteggi.cambio = async () => {}; }")
+    pg.evaluate(ENTRA, 'a@example.com')
+    pg.evaluate("() => { for (const i of [1, 2]) Stato.salva({ id: 'du-a' + i, type: 'appunto', updatedAt: 0, titolo: 'Segreto di A ' + i, testo: 'testo di A' }, true); }")
+    pg.evaluate("async () => { await CopieLocali.giornaliera(); Stato.elimina('du-a2'); const r = Stato.rec.get('du-a2'); r.updatedAt = Date.now() - 40 * 864e5; await Stato.snellisci(); }")
+    ok(pg.evaluate(ELE)[0][1] == 1, 'A: una copia del giorno e un elemento nel cestino')
+    ok(pg.evaluate(ENTRA, 'b@example.com') == 'b@example.com' and pg.evaluate("() => !Stato.esportaTutto().some(r => r.id.startsWith('du-a'))"), 'entra B: i dati di A non sono più qui')
+    pg.evaluate("() => Stato.salva({ id: 'du-b1', type: 'appunto', updatedAt: 0, titolo: 'Di B', testo: 'x' }, true)")
+    for modo in ('Solo mancanti o eliminati', 'Ripristina tutto'):
+        pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.querySelectorAll('#avvisi .avviso').forEach(a => a.remove()); UI.altroSez = 'dati'; vai('altro'); }")
+        pg.get_by_role('button', name='Copie automatiche').click(); pg.wait_for_selector('.riga-copia')
+        ok(pg.locator('.riga-copia').filter(has_text='eliminati da oltre 30 giorni').count() == 0, 'B: il cestino di A non è in elenco')
+        pg.locator('.riga-copia').first.get_by_role('button', name='Ripristina…').click(); pg.get_by_role('button', name=modo).wait_for()
+        t = pg.locator('dialog[open]').last.inner_text()
+        ok('di un altro account, non ripristinati' in t, 'B, «%s»: la scelta dice quanti elementi sono di un altro account' % modo)
+        pg.get_by_role('button', name=modo).click(); pg.wait_for_selector('#avvisi .avviso')
+        ok('di un altro account, non ripristinati' in pg.locator('#avvisi').inner_text(), 'B, «%s»: lo dice anche l\'esito (%s)' % (modo, pg.locator('#avvisi').inner_text()[:120]))
+        dati = pg.evaluate("() => JSON.stringify(Stato.esportaTutto())")   # la stessa lista che va in dati.json
+        ok('di A' not in dati and 'a@example.com' not in dati and 'du-b1' in dati, 'B, «%s»: nessun record di A nei dati né in ciò che va su Drive' % modo)
+    pg.evaluate(ENTRA, 'a@example.com')
+    ok([x[1] for x in pg.evaluate(ELE)] == [1], 'A rientra e ritrova il suo cestino (%s)' % pg.evaluate(ELE))
+    r = pg.evaluate("async () => { const l = await CopieLocali.elenco(), g = l.find(c => c.tipo === 'giorno'); return (await CopieLocali.leggi(g.k)).filter(r => r.id.startsWith('du-a')).length; }")
+    ok(r == 2, 'la copia del giorno di A è ancora intera: niente cancellato (%d)' % r)
     ok(not pagina_err, 'nessun errore in pagina (%s)' % pagina_err[:2])
     ctx.close(); b.close()
 
