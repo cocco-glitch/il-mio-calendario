@@ -1,0 +1,116 @@
+"""L-A (21/12/2026, ruolo A): la lezione si unisce schermata per schermata in Stato.unisci, non «vince l'ultimo» sul record intero.
+Prima: Claude scriveva i testi delle schermate 2-3, la PWA intanto salvava solo la posizione (pos) con un updatedAt più nuovo →
+alla sync vinceva la PWA e i testi scritti in Claude sparivano (stessa cosa al contrario per risposte e varianti date nella PWA).
+Due «dispositivi» (due contesti Chromium a 360 px, nessuna rete, 0 chiamate AI) con due copie della stessa lezione modificate in modo
+diverso; si scambiano le copie in entrambi i versi come fa la sync e si controlla che nessuna schermata vada persa e che le due copie
+convergano. Due lezioni di due materie e due lingue (anatomia in italiano, statistica in inglese). Controlli anche dei casi che NON
+si uniscono: lapide più nuova, account diverso, domande nate in modo indipendente sui due dispositivi (niente doppioni)."""
+import json, sys, time
+from playwright.sync_api import sync_playwright
+from comune import servi, chiudi_rete, ruolo_url
+
+srv, BASE = servi()
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+
+# copia della lezione costruita sul dispositivo; t = updatedAt forzato (la sync confronta solo quello)
+METTI = """([r, t]) => { Stato.salva(JSON.parse(JSON.stringify(r)), true); Stato.rec.get(r.id).updatedAt = t; }"""
+PRENDI = "id => JSON.parse(JSON.stringify(Stato.rec.get(id) || null))"
+UNISCI = "rs => Stato.unisci(JSON.parse(JSON.stringify(rs)))"
+
+def S(c, p, testo='', liv='media', dom=None, **k):
+    return dict(concetto=c, pagine=[p], testo=testo, livello=liv, domande=dom or [], **k)
+def D(q, giusta='a', esiti=None, **k):
+    return dict(q=q, opts=['a', 'b', 'c', 'd'], giusta=giusta, esiti=esiti or [], **k)
+def L(id, sch, pos=0, **k):
+    return dict(id=id, type='lezione', v=1, fileId='f-' + id, pagine=sorted({p for s in sch for p in s['pagine']}), titolo=id,
+                livello='media', schermate=sch, pos=pos, **k)
+
+T = int(time.time() * 1000) - 3_600_000   # un'ora fa: oltre domani riparaRec riporterebbe updatedAt ad adesso (U-045)
+# --- anatomia (IT): Claude ha scritto 3 schermate e le domande della 2; la PWA ha aperto solo la prima e ne ha cambiato la posizione ---
+CLAUDE_IT = L('lz-anat', [S('Plesso brachiale', 40, 'Il plesso nasce da C5-T1 [p. 40].'),
+                          S('Fasci', 41, 'Tre fasci attorno all\'arteria [p. 41].', dom=[D('Quanti fasci?', esiti=[1])]),
+                          S('Nervo mediano', 43, 'Nasce dai fasci laterale e mediale [p. 43].')], pos=2, modello='claude')
+PWA_IT = L('lz-anat', [S('Plesso brachiale', 40, 'Il plesso nasce da C5-T1 [p. 40].'),
+                       S('Fasci', 41), S('Nervo mediano', 43)], pos=1)
+# --- statistica (EN): la PWA ha risposto (e sbagliato) e ha la variante della riparazione; Claude ha poi scritto un livello «breve» ---
+BASE_Q = D('What is a sampling distribution?', esiti=[0, 1], ripara='Rispiegazione [p. 1].', rmod='m1', inviati=2)
+PWA_EN = L('lz-stat', [S('Sampling distribution', 1, 'A distribution of a statistic [p. 1].', dom=[BASE_Q, D('Variant: what varies across samples?', esiti=[1], variante=True)]),
+                       S('Central limit theorem', 2, 'Means tend to normal [p. 2].')], pos=1)
+CLAUDE_EN = L('lz-stat', [S('Sampling distribution', 1, 'Breve: statistica tra campioni [p. 1].', liv='breve', dom=[D('What is a sampling distribution?')],
+                            altri={'media': {'testo': 'A distribution of a statistic [p. 1].'}}),
+                          S('Central limit theorem', 2, 'Means tend to normal [p. 2].'),], pos=0)
+
+def dispositivo(b):
+    ctx = b.new_context(viewport={'width': 360, 'height': 780}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
+    chiudi_rete(ctx, forza=True)
+    pg = ctx.new_page(); pe = []
+    pg.on('pageerror', lambda e: pe.append(str(e)))
+    pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
+    return ctx, pg, pe
+
+def sync(a, b, ids):
+    """Un giro di sync tra due dispositivi: ognuno unisce la copia dell'altro (come dati.json / ponte)."""
+    ca = [a.evaluate(PRENDI, i) for i in ids]; cb = [b.evaluate(PRENDI, i) for i in ids]
+    return a.evaluate(UNISCI, cb), b.evaluate(UNISCI, ca)
+
+testi = lambda r: [s['testo'] for s in r['schermate']]
+with sync_playwright() as p:
+    br = p.chromium.launch()
+    c1, pwa, pe1 = dispositivo(br)
+    c2, cla, pe2 = dispositivo(br)
+    pwa.evaluate(METTI, [PWA_IT, T + 5000]); cla.evaluate(METTI, [CLAUDE_IT, T])          # la PWA ha salvato DOPO (solo pos)
+    pwa.evaluate(METTI, [PWA_EN, T]); cla.evaluate(METTI, [CLAUDE_EN, T + 9000])          # qui è Claude ad aver salvato dopo
+    sync(pwa, cla, ['lz-anat', 'lz-stat'])
+    sync(pwa, cla, ['lz-anat', 'lz-stat'])   # secondo giro: le unioni si rispediscono e le copie convergono
+
+    for nome, pg in (('PWA', pwa), ('Claude', cla)):
+        a = pg.evaluate(PRENDI, 'lz-anat'); s = pg.evaluate(PRENDI, 'lz-stat')
+        ok(all(testi(a)), '%s · anatomia: nessuna schermata scritta in Claude persa dopo il pos più nuovo della PWA %s' % (nome, [t[:12] for t in testi(a)]))
+        ok(a['pos'] == 1, '%s · anatomia: la posizione resta quella salvata per ultima (PWA, 1): %s' % (nome, a['pos']))
+        ok([d['esiti'] for d in a['schermate'][1]['domande']] == [[1]], '%s · anatomia: le domande scritte in Claude ci sono, con la risposta' % nome)
+        s0 = s['schermate'][0]
+        ok(s0['livello'] == 'breve' and s0['testo'].startswith('Breve'), '%s · statistica: vince il testo «breve» scritto per ultimo in Claude' % nome)
+        ok((s0.get('altri') or {}).get('media', {}).get('testo', '').startswith('A distribution'), '%s · statistica: il livello «media» resta negli altri livelli' % nome)
+        q = [d['q'] for d in s0['domande']]
+        ok(q == ['What is a sampling distribution?', 'Variant: what varies across samples?'], '%s · statistica: la variante della PWA resta, subito dopo la sua domanda %s' % (nome, q))
+        d0 = s0['domande'][0]
+        ok(d0['esiti'] == [0, 1] and d0.get('ripara') and d0.get('inviati') == 2, '%s · statistica: risposte, rispiegazione e «inviati» della PWA non persi' % nome)
+        ok(s['pos'] == 0, '%s · statistica: posizione di Claude (salvata per ultima): %s' % (nome, s['pos']))
+    for i in ('lz-anat', 'lz-stat'):
+        x, y = pwa.evaluate(PRENDI, i), cla.evaluate(PRENDI, i)
+        ok(json.dumps(x['schermate'], sort_keys=True) == json.dumps(y['schermate'], sort_keys=True) and x['updatedAt'] == y['updatedAt'],
+           '%s: le due copie convergono (schermate e updatedAt uguali)' % i)
+    ok(sync(pwa, cla, ['lz-anat', 'lz-stat']) == (0, 0), 'terzo giro: nessun cambiamento (unione idempotente, niente scritture inutili)')
+
+    # --- casi che non si uniscono ---
+    # domande nate in modo indipendente sui due dispositivi (stessa schermata, testi diversi): niente doppioni, vince chi ha risposto
+    pwa.evaluate(METTI, [L('lz-ind', [S('Mitosis', 5, 'Testo [p. 5].', dom=[D('Q1 pwa'), D('Q2 pwa')])]), T + 100])
+    cla.evaluate(METTI, [L('lz-ind', [S('Mitosis', 5, 'Testo [p. 5].', dom=[D('Q1 claude', esiti=[1]), D('Q2 claude')])]), T])
+    sync(pwa, cla, ['lz-ind']); sync(pwa, cla, ['lz-ind'])
+    q = [d['q'] for d in pwa.evaluate(PRENDI, 'lz-ind')['schermate'][0]['domande']]
+    ok(q == ['Q1 claude', 'Q2 claude'], 'domande indipendenti: niente doppioni, restano quelle con le risposte %s' % q)
+    # lapide più nuova: l'eliminazione vince e non resuscita la lezione
+    pwa.evaluate(METTI, [dict(L('lz-del', [S('Osmosis', 7)]), deleted=True), T + 100])
+    cla.evaluate(METTI, [L('lz-del', [S('Osmosis', 7, 'Testo [p. 7].')]), T])
+    sync(pwa, cla, ['lz-del'])
+    ok(cla.evaluate(PRENDI, 'lz-del').get('deleted') is True, 'lapide più nuova: la lezione resta eliminata anche dove aveva più testo')
+    # account diversi: mai unire (vincolo inviolabile R03), resta «vince l'ultimo»
+    n = pwa.evaluate("""id => { const r = JSON.parse(JSON.stringify(Stato.rec.get(id))); Stato.rec.get(id).acc = 'mio@example.com';
+        const s = r.schermate[1]; s.domande = [...s.domande, { q: 'Altrui?', opts: ['a', 'b'], giusta: 'a', esiti: [] }];
+        Stato.unisci([{ ...r, acc: 'altro@example.com', updatedAt: 1 }]);
+        return Stato.rec.get(id).schermate[1].domande.filter(d => d.q === 'Altrui?').length; }""", 'lz-anat')
+    ok(n == 0, 'record di un altro account: nessuna schermata unita (%d)' % n)
+    # struttura diversa (divisione rifatta) e vincitore senza testi: si tengono le schermate scritte
+    pwa.evaluate(METTI, [L('lz-div', [S('Unico', 9)]), T + 100])
+    cla.evaluate(METTI, [L('lz-div', [S('Parte A', 9, 'A [p. 9].'), S('Parte B', 9, 'B [p. 9].')]), T])
+    sync(pwa, cla, ['lz-div'])
+    ok(testi(pwa.evaluate(PRENDI, 'lz-div')) == ['A [p. 9].', 'B [p. 9].'], 'divisione diversa e vincitore senza testi: restano le schermate scritte')
+
+    ok(not pe1 and not pe2, 'nessun errore nelle pagine %s' % (pe1 + pe2)[:2])
+    c1.close(); c2.close(); br.close()
+srv.shutdown()
+print('TUTTO OK' if not err else 'Sync lezione: %d errori' % len(err))
+sys.exit(1 if err else 0)

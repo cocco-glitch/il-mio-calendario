@@ -390,6 +390,12 @@ const Stato = (() => {
         // v0.48: statistiche per domanda = contatore per dispositivo (si sommano, non vince l'ultimo)
         const m = mio && e.type === 'statq' && mio.type === 'statq' ? StatQC.unisci(mio, e) : null;
         if (m) { if (!StatQC.uguali(m, mio!)) { rec.set(e.id, m); cambiati.push(m); ver++; } continue; }
+        // L-A (21/12): la lezione si unisce schermata per schermata (UnioneLz), non «vince l'ultimo» sul record intero: la PWA che
+        // salvava solo la posizione cancellava le schermate scritte in Claude. Come per aiutiVisti, +1 ms rispedisce l'unione.
+        if (modo === 'unisci' && mio && e.type === 'lezione' && mio.type === 'lezione') {
+          const nuovo = (e.updatedAt || 0) > (mio.updatedAt || 0), u = UnioneLz.unisci((nuovo ? e : mio) as LezioneRec, (nuovo ? mio : e) as LezioneRec);
+          if (u) { if (nuovo) u.updatedAt = (e.updatedAt || 0) + 1; rec.set(e.id, u); cambiati.push(u); ver++; continue; }
+        }
         // Voce (1) 20/12: gli aiuti visti crescono soltanto → unione per insieme. Con la memoria vuota il primo fumetto salvava [quello]
         // con updatedAt = adesso e cancellava la lista della nuvola: ricomparivano tutti. Le altre LISTE_IMP restano «vince l'ultimo»
         // (vi si tolgono anche voci: un widget rimostrato tornerebbe nascosto). Se l'unione aggiunge voci al vincitore remoto, +1 ms la rispedisce.
@@ -452,6 +458,59 @@ const StatQC = {
       c[k] = { n: m('n'), ok: m('ok'), xn: m('xn'), xok: m('xok') };
     }
     const r = { ...vince, c, updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0) }; StatQC.ricalcola(r); return r;
+  },
+};
+
+// ---------- L-A (21/12): lezione unita schermata per schermata ----------
+// Nella lezione il contenuto cresce soltanto: testi che si riempiono, livelli in `altri`, domande scritte una volta, varianti, risposte.
+// L'unione tiene tutto quello che una copia ha e l'altra no; il vincitore (updatedAt) decide posizione, livello mostrato e, tra due
+// versioni della stessa domanda, conta di più quella con più risposte. Domande nate su due dispositivi senza testi in comune = due
+// generazioni indipendenti: resta una sola serie (quella con più risposte), niente doppioni. Lapidi e account diversi: «vince l'ultimo».
+const UnioneLz = {
+  ogg: (x: unknown): x is Rec => !!x && typeof x === 'object' && !Array.isArray(x),
+  arr: (x: unknown): unknown[] => (Array.isArray(x) ? x : []),
+  lista: <T>(x: unknown): T[] => UnioneLz.arr(x).filter(UnioneLz.ogg) as unknown as T[],
+  chiave: (s: SchermataLezione) => String(s.concetto || '').trim().toLowerCase() + '|' + UnioneLz.arr(s.pagine).join(','),
+  scritte: (l: SchermataLezione[]) => l.filter(s => s.testo).length,
+  risposte: (l: DomandaLezione[]) => l.reduce((n, d) => n + UnioneLz.arr(d.esiti).length, 0),
+  tm: (s: SchermataLezione) => (s.modello ? { testo: s.testo, modello: s.modello } : { testo: s.testo }),
+  domanda(v: DomandaLezione, a: DomandaLezione): DomandaLezione {
+    const n = (d: DomandaLezione) => UnioneLz.arr(d.esiti).length, b = n(a) > n(v) ? a : v, o = b === v ? a : v, r = { ...o, ...b };
+    if (o.ripara && !b.ripara) { r.ripara = o.ripara; if (o.rmod) r.rmod = o.rmod; }
+    if ((o.inviati || 0) > (b.inviati || 0)) r.inviati = o.inviati;
+    return r;
+  },
+  domande(v: DomandaLezione[], a: DomandaLezione[]): DomandaLezione[] {
+    if (!a.length) return v;
+    if (!v.length) return a;
+    const qa = new Map(a.map(d => [d.q, d] as [string, DomandaLezione]));
+    if (!v.some(d => qa.has(d.q))) return UnioneLz.risposte(a) > UnioneLz.risposte(v) ? a : v;
+    const r = v.map(d => (qa.has(d.q) ? UnioneLz.domanda(d, qa.get(d.q)!) : d)), qs = new Set(v.map(d => d.q));
+    a.forEach((d, k) => { if (qs.has(d.q)) return; qs.add(d.q); r.splice(k ? r.findIndex(x => x.q === a[k - 1].q) + 1 : 0, 0, d); });   // al suo posto: la variante dopo la sua domanda
+    return r;
+  },
+  schermata(v: SchermataLezione, a: SchermataLezione): SchermataLezione {
+    const r = { ...v }, alt = { ...(UnioneLz.ogg(a.altri) ? a.altri : {}), ...(UnioneLz.ogg(v.altri) ? v.altri : {}) };
+    if (!v.testo && a.testo) { r.testo = a.testo; r.livello = a.livello; if (a.modello) r.modello = a.modello; else delete r.modello; }
+    else if (a.testo && a.livello !== v.livello && !alt[a.livello]) alt[a.livello] = UnioneLz.tm(a);
+    if (r.testo) delete alt[r.livello];
+    if (v.altri || Object.keys(alt).length) r.altri = alt;
+    r.domande = UnioneLz.domande(UnioneLz.lista(v.domande), UnioneLz.lista(a.domande));
+    return r;
+  },
+  /** v = copia vincente (updatedAt più alto), a = l'altra. null = niente da aggiungere a v. */
+  unisci(v: LezioneRec, a: LezioneRec): LezioneRec | null {
+    if (v.deleted || a.deleted || (v.acc && a.acc && v.acc !== a.acc)) return null;
+    const sv = UnioneLz.lista<SchermataLezione>(v.schermate), sa = UnioneLz.lista<SchermataLezione>(a.schermate), k = UnioneLz.chiave;
+    if (!sa.length) return null;
+    const stessa = sv.length === sa.length && sv.every((s, i) => k(s) === k(sa[i]));
+    const base = !stessa && UnioneLz.scritte(sa) > UnioneLz.scritte(sv) ? sa : sv, altra = new Map<string, SchermataLezione>();   // divisione diversa: si tiene quella più scritta
+    for (const s of base === sv ? sa : sv) if (!altra.has(k(s))) altra.set(k(s), s);
+    const sch = base.map((s, i) => { const o = stessa ? sa[i] : altra.get(k(s)); return !o ? s : base === sv ? UnioneLz.schermata(s, o) : UnioneLz.schermata(o, s); });
+    if (JSON.stringify(sch) === JSON.stringify(sv)) return null;
+    const r = { ...v, schermate: sch };
+    if (!(Number(v.pos) < sch.length) || base !== sv) r.pos = base === sv ? 0 : Math.min(Number(a.pos) || 0, sch.length - 1);
+    return r;
   },
 };
 
