@@ -63,13 +63,19 @@ def menu_lettore(pg):
     v = [x.strip() for x in pg.get_by_role('menuitem').all_inner_texts()]
     return v
 def vai_pagina(pg, n):
-    while not pg.evaluate(NUM, n): pg.locator('dialog.visore[open]').last.get_by_role('button', name='Pagina successiva').click(); pg.wait_for_timeout(50)
+    for k in range(1, 7):   # il libro finto ha 6 pagine: una pagina alla volta, ogni passo atteso sul numero
+        if pg.evaluate(NUM, n): return
+        cur = pg.evaluate("() => parseInt(document.querySelector('.pdf-num')?.textContent || '0', 10)")
+        pg.wait_for_function(PRONTO)   # 08-lungo.ts:11: un clic entro 500 ms da un menu lungo si ignora apposta
+        pg.locator('dialog.visore[open]').last.get_by_role('button', name='Pagina successiva').click()
+        pg.wait_for_function("c => parseInt(document.querySelector('.pdf-num')?.textContent || '0', 10) > c", arg=cur, timeout=4000)
+    ok(pg.evaluate(NUM, n), 'il lettore arriva a pagina %d' % n)
 RIGA = "s => [...document.querySelectorAll(s)].map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.top, w: r.width }; })"   # una sola lettura
 PRONTO = "() => performance.now() - lungoAppena > 650"   # 08-lungo.ts: due menu lunghi a meno di 600 ms sono un tocco solo
 def lungo_wind(pg):
     pg.wait_for_function(PRONTO); pg.locator('dialog.visore[open] .masc-tasto').dispatch_event('contextmenu'); pg.wait_for_selector('.lungo-menu .lungo-voce')
     v = [x.strip() for x in pg.locator('.lungo-menu .lungo-t').all_inner_texts()]
-    pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('.lungo-menu')"); return v
+    pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('.lungo-sfondo')"); return v   # lo sfondo resta 160 ms e prende il tocco successivo
 
 with sync_playwright() as p:
     br = p.chromium.launch()
@@ -145,17 +151,16 @@ with sync_playwright() as p:
     box = pg.locator('.lz-dom .lz-q.qz-elabora')
     box.locator('textarea').fill('Perché spinge gli ioni dove sono già tanti.')
     ok(box.get_by_role('button', name='Confronta', exact=True).count() == 1, 'D senza chiave il tasto dice «Confronta» (non «Controlla»: nessuno legge la risposta)')
-    if box.get_by_role('button', name='Confronta', exact=True).count():
-        box.get_by_role('button', name='Confronta', exact=True).click()
-        ok(attesa(lambda: pg.wait_for_function("() => /contro il loro gradiente/.test(document.querySelector('.lz-dom .qz-elabora')?.innerText || '')", timeout=4000)), 'D compare la risposta attesa dal libro')
-        ok(box.get_by_role('button', name='Ci sono', exact=True).count() == 1 and box.get_by_role('button', name='Mi manca qualcosa', exact=True).count() == 1, 'D «Ci sono» e «Mi manca qualcosa»')
-        bb = pg.evaluate(RIGA, '.lz-dom .qz-elabora .bottoni button')
-        ok(len(bb) == 2 and all(x['x'] >= 0 and x['x'] + x['w'] <= 360 for x in bb), 'D i due tasti stanno nei 360 px (%s)' % bb)
-        box.get_by_role('button', name='Mi manca qualcosa', exact=True).click()
-        pg.wait_for_selector('.lz-dom .qz-elabora .qz-verdetto')
-        r = pg.evaluate("id => JSON.parse(JSON.stringify(Stato.rec.get(id)))", LZ['id']); d = r['schermate'][0]['domande'][1]
-        ok(d.get('esiti') == [0] and d.get('risposta') == 'Perché spinge gli ioni dove sono già tanti.' and d.get('giudizio'), 'D esito, risposta e autovalutazione salvati come stato della risposta (%s)' % {k: d.get(k) for k in ('esiti', 'giudizio')})
-        ok('Valutata da te' in pg.locator('.lz-dom .qz-elabora').inner_text(), 'D a schermo si legge che l\'ha valutata lo studente')
+    box.get_by_role('button', name='Confronta', exact=True).click()
+    ok(attesa(lambda: pg.wait_for_function("() => /contro il loro gradiente/.test(document.querySelector('.lz-dom .qz-elabora')?.innerText || '')", timeout=4000)), 'D compare la risposta attesa dal libro')
+    ok(box.get_by_role('button', name='Ci sono', exact=True).count() == 1 and box.get_by_role('button', name='Mi manca qualcosa', exact=True).count() == 1, 'D «Ci sono» e «Mi manca qualcosa»')
+    bb = pg.evaluate(RIGA, '.lz-dom .qz-elabora .bottoni button')
+    ok(len(bb) == 2 and all(x['x'] >= 0 and x['x'] + x['w'] <= 360 for x in bb), 'D i due tasti stanno nei 360 px (%s)' % bb)
+    box.get_by_role('button', name='Mi manca qualcosa', exact=True).click()
+    pg.wait_for_selector('.lz-dom .qz-elabora .qz-verdetto')
+    r = pg.evaluate("id => JSON.parse(JSON.stringify(Stato.rec.get(id)))", LZ['id']); d = r['schermate'][0]['domande'][1]
+    ok(d.get('esiti') == [0] and d.get('risposta') == 'Perché spinge gli ioni dove sono già tanti.' and d.get('giudizio'), 'D esito, risposta e autovalutazione salvati come stato della risposta (%s)' % {k: d.get(k) for k in ('esiti', 'giudizio')})
+    ok('Valutata da te' in pg.locator('.lz-dom .qz-elabora').inner_text(), 'D a schermo si legge che l\'ha valutata lo studente')
     ok(pg.evaluate(IMPRONTA, LZ['id']) == H, 'D impronta della lezione invariata')
     ok(pg.evaluate("() => __ia.length") == 0, 'D 0 chiamate AI (%d)' % pg.evaluate("() => __ia.length"))
     ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'D 360 px: niente scorrimento orizzontale')
