@@ -88,7 +88,7 @@ with sync_playwright() as pw:
     # I: Locale.fedele su più materie e lingue
     FED = [('fisiologia IT ok', 'Il potenziale di riposo vale circa -70 mV; la pompa porta fuori 3 ioni sodio e dentro 2 potassio.',
             'A riposo il neurone sta a circa −70 mV [p. 41].\n\nLa pompa: 3 Na+ fuori, 2 K+ dentro [pp. 41-42].\n\n*Paragone: un buttafuori che fa uscire tre persone.*', ''),
-           ('fisiologia IT numero inventato', 'Il potenziale di riposo vale circa -70 mV.', 'A riposo vale −90 mV [p. 41].', 'numeri non nelle pagine: 90'),
+           ('fisiologia IT numero inventato', 'Il potenziale di riposo vale circa -70 mV.', 'A riposo vale −90 mV [p. 41].', 'numeri non nelle pagine: −90'),
            ('economia EN decimali e ordinali', 'GDP grew by 2.5% in 2019, after the 2008 crisis.',
             'The thing that matters: 1° GDP grew 2,5% in 2019 [p. 7].\n\nTi serve sapere (non dal libro): GDP means gross domestic product.', ''),
            ('psicologia EN numeri in lettere nelle pagine', 'The pump transports three sodium ions out of the cell for every two potassium ions.',
@@ -105,7 +105,7 @@ with sync_playwright() as pw:
     pg.wait_for_function("() => window.__sp_p.filter(p => p.includes('«pompa sodio potassio»')).length >= 2 && /usa ATP/.test([...Stato.rec.values()].find(r => r.type === 'lezione' && r.titolo === 'Membrana 2')?.schermate?.[1]?.testo || '')", timeout=15000)
     k = pg.evaluate("() => ({ n: window.__sp_p.filter(p => p.includes('«pompa sodio potassio»')).length, car: window.__sp_p.map(p => p.includes('CARATTERE DI WIND')), testo: [...Stato.rec.values()].find(r => r.type === 'lezione' && r.titolo === 'Membrana 2')?.schermate?.[1]?.testo || '', reg: Registro.testo() })")
     ok(k['n'] == 2 and k['car'][:2] == [True, False] and '95' not in k['testo'], f'K numero inventato: rifatta una volta senza carattere, salvato il testo fedele ({k["n"]}, {k["car"]})')
-    ok('carattere: numeri non nelle pagine: 95' in k['reg'], 'K nel registro il motivo («numeri non nelle pagine: 95»)')
+    ok('carattere: numeri non nelle pagine: -95' in k['reg'], 'K nel registro il motivo («numeri non nelle pagine: -95»)')
     o = pg.evaluate("() => window.__ord.filter(x => !x.startsWith('avviso') || x.includes('riscrive'))")
     i1 = o.index('spiega con carattere') if 'spiega con carattere' in o else -1; av = 'avviso: Wind riscrive la spiegazione più fedele al libro…'
     ok(av in o and i1 < o.index(av) < o.index('spiega senza', o.index(av)) if av in o and 'spiega senza' in o[o.index(av):] else False,

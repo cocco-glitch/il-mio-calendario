@@ -143,13 +143,23 @@ const Locale = (() => {
     return o;
   })();
   /** (P) 20/12: il testo «con carattere» resta fedele alle pagine, a 0 token; '' = sì, altrimenti il motivo. Regole sulla struttura, per ogni
-   *  libro e lingua: ogni numero (cifre, segno e separatori a parte; non gli ordinali «1°») sta nelle pagine; ogni paragrafo ha la sua [p. N],
+   *  libro e lingua: ogni numero (per valore, segno compreso; non gli ordinali «1°») sta nelle pagine; ogni paragrafo ha la sua [p. N],
    *  tranne «Paragone», «Ti serve sapere» e «Qui lascio fuori», che per natura non citano. */
   function fedele(testo: string, fonti: string): string {
-    const cifre = (x: string) => new Set((x.replace(/\[pp?\.[^\]]*\]/gi, '').replace(/\d+°/g, '').match(/\d+(?:[.,]\d+)*/g) || []).map(n => n.replace(/[.,]/g, '')));
+    // 21/12 (SCOUT 17): per VALORE, non per cifre (prima 1,5 = 15, 2,5% = 25, 0.5 = 05, −70 = 70). Regole sulla scrittura dei numeri, IT ed EN:
+    // segno (−, -, –) se non segue lettera o numero («10-20», «COVID-19» no); «.05» = 0,05; 3 cifre dopo un solo separatore = migliaia o decimale.
+    const num = (x: string) => (x.match(/(?:(?<![\p{L}\p{N}])(?<!\p{N}\s*)[−–-])?(?:\d+(?:[.,]\d+)*|(?<![\p{L}\p{N}])[.,]\d+)/gu) || []).map(n => {
+      const neg = /^[−–-]/.test(n), t = n.replace(/^[−–-]/, ''), g = t.split(/[.,]/), s = t.replace(/\d/g, '');
+      const v = (y: string) => { const k = Number(y); return String(neg && k ? -k : k); }, tre = (a: string[]) => /^[1-9]\d{0,2}$/.test(a[0]) && a.slice(1).every(y => y.length === 3);
+      const l = !s ? [v(t)] : !g[0] ? (g.length === 2 ? [v('0.' + g[1])] : null) : s.length === 1 ? [...tre(g) ? [v(g.join(''))] : [], v(g[0] + '.' + g[1])]
+        : new Set(s).size === 1 ? (tre(g) ? [v(g.join(''))] : null) : !s.slice(0, -1).includes(s.slice(-1)) && tre(g.slice(0, -1)) ? [v(g.slice(0, -1).join('') + '.' + g[g.length - 1])] : null;
+      return { n, l: l || g.filter(Boolean).map(y => String(+y)), parti: !l };   // «2.3.1», «1,2,3»: ogni parte deve stare nelle pagine
+    });
+    const pulito = (x: string) => x.replace(/\[pp?\.[^\]]*\]/gi, '').replace(/\d+°/g, '');
     // banco (P): le pagine scrivono spesso i numeri in lettere («three sodium ions», «tre ioni»): valgono come cifre (regola sulla lingua, IT ed EN)
-    const qui = cifre(String(fonti || '').toLowerCase().replace(/\p{L}+/gu, w => NUMERI_PAROLA.has(w) ? String(NUMERI_PAROLA.get(w)) : w));
-    const via = [...cifre(testo)].filter(n => !qui.has(n));
+    const qui = new Set(num(pulito(String(fonti || '').toLowerCase().replace(/\p{L}+/gu, w => NUMERI_PAROLA.has(w) ? String(NUMERI_PAROLA.get(w)) : w)))
+      .flatMap(x => x.parti ? [...x.l, x.n] : x.l.flatMap(y => [y, y.replace(/^-/, '')])));   // il −70 del libro vale anche «70» (segno detto a parole)
+    const via = [...new Set(num(pulito(String(testo || ''))).filter(x => x.parti ? !qui.has(x.n) && !x.l.every(y => qui.has(y)) : !x.l.some(y => qui.has(y))).map(x => x.n))];
     if (via.length) return 'numeri non nelle pagine: ' + via.slice(0, 3).join(', ');
     const senza = String(testo || '').split(/\n\s*\n/).map(x => x.trim()).filter(x => x && !/\[pp?\.\s*[0-9ivxlcdm]/i.test(x) && !/^\W*(paragone|ti serve sapere|qui lascio fuori)/i.test(x));
     return senza.length ? senza.length + ' paragrafi senza pagina' : '';

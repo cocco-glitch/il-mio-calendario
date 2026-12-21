@@ -160,6 +160,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-21', 'Lezione: Wind controlla i numeri della spiegazione per valore. Se scrive 1,5 dove il libro dice 15, o −70 dove dice 70, la riscrive più fedele al libro; 1.000 e 1,000 restano lo stesso numero.', ['lezione', 'carattere']],
     ['2026-12-21', 'Lezione nell\'app installata: identica a quella di Claude, anche senza chiave; «Riprendi la lezione» c\'è sempre. Le parti mancanti dicono «Da completare in Claude»; la rispiegazione non si salva.', ['lezione']],
     ['2026-12-21', 'Voce più naturale su iPhone, iPad e Android: nel foglio Voce (da Altro › Aspetto, «Suoni e voce») «Come avere una voce migliore» spiega i passi nelle impostazioni del telefono.', ['vocemigliore', 'ascolta']],
     ['2026-12-21', 'Lezione ad alta voce: il giallo avanza parola per parola e i paragrafi già letti restano in grigio. Wind si sposta da solo dove non copre testo o tasti; le figure sono impaginate come nel libro.', ['lezione', 'ascolta']],
@@ -171,7 +172,6 @@ const Aiuti = (() => {
     ['2026-12-20', 'Lezione: Wind spiega con il carattere scelto. Paragoni e battute in corsivo («Paragone:») non vengono dal libro.', ['carattere', 'lezione']],
     ['2026-12-20', 'Piano: «Ordine» degli argomenti (per argomento, del corso, prerequisiti prima, misto) in Crea piano › Avanzate e in ⋯ › «↻ Ricalcola…», che unisce «Ore e livello» e «Ricalcola da oggi».', ['paiavanzate', 'ricalcola']],
     ['2026-12-20', 'In Claude, chiusi lezione, quiz o flashcard con il suono acceso, il tasto audio sparisce invece di restare in un angolo. Alla prossima apertura il suono riparte spento: riaccendilo dal tasto.', ['ascolta']],
-    ['2026-12-20', 'App installata: quando l’accesso a Google è scaduto, il primo tocco (per esempio «Unisci» di un backup) non va più perso. Il pulsante risponde e intanto l’accesso si rinnova.', ['copie']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
