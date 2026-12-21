@@ -132,14 +132,29 @@ with sync_playwright() as p:
     pg.locator('.cql-salva').click(); pg.wait_for_selector('.qz-cert [data-cert="2"]', timeout=15000)
     pg.evaluate("() => document.querySelectorAll('#avvisi .avviso').forEach(a => a.remove())")
     pg.click('.qz-cert [data-cert="2"]')
-    pg.evaluate("() => { document.querySelector('.visore-corpo.qz').scrollTop = 120; }"); pg.evaluate(DUE_FOTOGRAMMI); pg.evaluate(DUE_FOTOGRAMMI)
+    pg.wait_for_function(FERMO); pg.evaluate("() => document.fonts.ready")
+    # spazio in fondo: lo scorrimento a 90 px è raggiungibile sempre, anche se prima della risposta la pagina è corta
+    pg.evaluate("() => { const c = document.querySelector('.visore-corpo.qz'); c.style.paddingBottom = '400px'; c.scrollTop = 90; }"); pg.evaluate(DUE_FOTOGRAMMI); pg.evaluate(DUE_FOTOGRAMMI)
+    prima = pg.evaluate("() => document.querySelector('.visore-corpo.qz').scrollTop")
     pg.evaluate("() => { [...document.querySelectorAll('.qz-opz-b')].find(b => b.textContent.includes('Astrocita')).click(); }")   # click in pagina: nessuno scorrimento
     pg.wait_for_function("(s) => (document.querySelector(s) || {}).textContent?.includes('Avanti')", arg=AVANTI)
     pg.evaluate(DUE_FOTOGRAMMI); pg.wait_for_function(FERMO)
     r = pg.evaluate(COLPITO, AVANTI)
-    ok(700 < (r['top'] + r['bottom']) / 2 < 780, '6. «Avanti» è a schermo, nella fascia degli avvisi, senza scorrere (%d–%d)' % (r['top'], r['bottom']))
+    ok(700 < (r['top'] + r['bottom']) / 2 < 780, '6. «Avanti» è a schermo, nella fascia degli avvisi, senza scorrere (%d–%d; scorso %d, poi %d)' % (r['top'], r['bottom'], prima, pg.evaluate("() => document.querySelector('.visore-corpo.qz').scrollTop")))
     ok(r['avviso'] and r['pulsante'], '6. «Avanti» disegnato dopo l\'avviso riceve il tocco %s' % r)
     pg.screenshot(path=os.path.join(os.environ.get('IMC_FOTO', '/tmp'), 'avvisi_liberi_dopo.png'))
+
+    # 10. (scout D, 21/12) dopo un errore «Motivo dell'errore» si sceglie subito: «Risposta registrata · Annulla» copriva il menu
+    MOTIVO = 'select[aria-label="Motivo dell’errore"]'; coperti = []; visti = 0
+    pg.wait_for_selector(MOTIVO)
+    for st in range(0, 400, 40):
+        pg.evaluate("s => { document.querySelector('.visore-corpo.qz').scrollTop = s; if (!document.querySelector('#avvisi .avviso')) avviso('Risposta registrata', 8000, undefined, [{ testo: 'Annulla', fn: () => {} }]); }", st)
+        pg.evaluate(DUE_FOTOGRAMMI); pg.wait_for_function(FERMO); r = pg.evaluate(COLPITO, MOTIVO)
+        if 0 < (r['top'] + r['bottom']) / 2 < 780:
+            visti += 1
+            if not (r['avviso'] and r['pulsante']): coperti.append((st, r['top'], r['av']))
+    ok(visti >= 3 and not coperti, '10. «Motivo dell’errore» riceve il tocco con l\'avviso a schermo, a ogni scorrimento (%d posizioni, coperto in %s)' % (visti, coperti))
+    pg.evaluate("() => { document.querySelector('.visore-corpo.qz').scrollTop = 120; }"); pg.evaluate(DUE_FOTOGRAMMI); pg.wait_for_function(FERMO)
 
     # 7. (21/12) ricalcolo mentre la zona si sta spostando (transizione ferma al 2%): si misurava la posizione a metà strada e si sommava
     #    lo spostamento finale. Il pulsante esce, la zona scende, il pulsante torna
