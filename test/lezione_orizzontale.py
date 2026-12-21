@@ -10,6 +10,8 @@ a destra fonti, modello e Verifica con la rispiegazione, ognuna con il suo scorr
 - F 0 errori di pagina.
 - H (21/12) il tocco su una linguetta si vede entro 150 ms (punto 1 di B).
 - G (21/12) Wind si posa nello spazio vuoto: nessun testo, opzione o tasto della lezione sotto di lui.
+- G2 (21/12, SCOUT 17 p. 2) lezione appena aperta con la voce spenta, 360×780 e 390×844: nessun controllo sotto Wind (a 360 non c'è
+  posto vuoto: può coprire testo, mai un tasto).
 Servizi simulati: window.claude (sample della lezione e delle rispiegazioni, tts) da test/lezione_rispiega_voce.py.
 Chromium sulla build artefatto."""
 import os, re, sys, subprocess
@@ -91,6 +93,29 @@ with sync_playwright() as pw:
             pg.mouse.move(0, 0); pg.mouse.up()
             ok(premuto, f'H {nome}: la linguetta «p. N» risponde al tocco entro 150 ms')
         ok(not perr, f'F {nome}: 0 errori di pagina {perr[:2]}')
+        ctx.close()
+    # G2 (21/12, SCOUT 17 p. 2): lezione appena aperta, voce spenta. A 360×780 la lezione riempie lo schermo e non c'è un posto vuoto:
+    # Wind restava su «Avanti» (tocco a 15 px dal bordo → Wind). Ora può coprire testo, mai un controllo; a 390×844 nulla sotto
+    TOCCA = """() => { const w = document.querySelector('dialog[open] .masc-tasto'); if (!w) return null; const q = w.getBoundingClientRect();
+      return [...w.closest('dialog').querySelectorAll('button, a[href], input, select, summary, [role=button], img')].filter(e => !w.contains(e) && e.getClientRects().length)
+        .filter(e => { const r = e.getBoundingClientRect(); return q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top; })
+        .map(e => (e.getAttribute('aria-label') || e.textContent).trim().slice(0, 24)); }"""
+    for (lw, lh) in [(360, 780), (390, 844)]:
+        ctx = b.new_context(viewport={'width': lw, 'height': lh}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
+        ctx.add_init_script(ns['SAMPLE']); ctx.add_init_script(ns['TTS']); ctx.add_init_script("try { localStorage.setItem('imc-mascotte', '1'); } catch (e) {}")
+        pg = ctx.new_page(); perr = []; pg.on('pageerror', lambda e: perr.append(str(e)))
+        pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar')
+        pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
+        pg.evaluate(ns['LIBRO'], ['lz-bio', 'Fisiologia', 'Fisiologia', ns['BIO']])
+        pg.evaluate("() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')")
+        pg.evaluate("() => Lezione.apri('lz-bio', [1, 2, 3], { titolo: 'Membrana', concetti: ['potenziale di membrana'] })")
+        pg.wait_for_selector('.lz-dom .lz-q', timeout=15000)
+        try: pg.wait_for_function('() => { const w = document.querySelector("dialog[open] .masc-tasto"); return w && !w.getAnimations().length && !(' + TOCCA + ')().length; }', timeout=5000); libero = True
+        except Exception: libero = False
+        sotto = pg.evaluate(TOCCA)
+        ok(libero and sotto == [], f'G2 {lw}x{lh}: lezione appena aperta, voce spenta: nessun controllo sotto Wind ({sotto})')
+        if OUT: pg.screenshot(path=os.path.join(OUT, f'lezione_apertura_{lw}x{lh}.png'))
+        ok(not perr, f'F G2 {lw}x{lh}: 0 errori di pagina {perr[:2]}')
         ctx.close()
     b.close()
 ok(len({a for _, a in forme}) == 1, f'B la barra della voce è alta uguale a 1024, 1366 e 360 px ({forme})')

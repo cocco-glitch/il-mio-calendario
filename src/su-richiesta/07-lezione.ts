@@ -377,20 +377,27 @@ const Lezione = (() => {
     let ult = false, mano = false, t = 0;
     const posa = () => {
       const b = el.closest('dialog')?.querySelector<HTMLElement>('.masc-tasto');
-      if (!b || mano || b.getAnimations().length) return;
+      if (!b || mano) return;
+      const an = b.getAnimations(); if (an.length) return void Promise.all(an.map(x => x.finished)).then(poi, poi);   // 21/12: Wind che entra: si riprova alla fine
       const a = b.getBoundingClientRect(), c = v.corpo.getBoundingClientRect(), te = el.querySelector('.lz-testo')!.getBoundingClientRect();
       if (ult && b.style.left.startsWith('calc')) { mano = true; return; }   // Vento (trascina, lancia, frecce) scrive «calc(…)»
       // le righe di testo come sono (una riga corta lascia posto a destra), tasti e immagini interi
+      const re = (q: string) => [...el.querySelectorAll(q)].map(e => e.getBoundingClientRect()).filter(r => r.width);
+      const tasti = re('button,a[href],input,select,summary,[role=button],img,.lz-traccia');
       const pieni = [...el.querySelectorAll('p,h3,label')].flatMap(e => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]; })
-        .concat([...el.querySelectorAll('button,img,.lz-traccia,.lz-voce-host,.scheletro')].map(e => e.getBoundingClientRect())).filter(r => r.width);
-      const vuoto = (x: number, y: number) => y >= c.top && !pieni.some(r => x < r.right + M && x + L > r.left - M && y < r.bottom + M && y + L > r.top - M);
-      if (vuoto(a.left, a.top)) return;
-      for (const x of [innerWidth - 14 - L, te.right - L, c.left + 14]) for (let y = Math.min(innerHeight - 76 - L, c.bottom - L - M); y > c.top; y -= 8) if (vuoto(x, y)) {
+        .filter(r => r.width).concat(tasti, re('.lz-voce-host,.scheletro'));
+      const libero = (P: DOMRect[], x: number, y: number) => y >= c.top && !P.some(r => x < r.right + M && x + L > r.left - M && y < r.bottom + M && y + L > r.top - M);
+      const cerca = (P: DOMRect[], giu: number) => { for (const x of [innerWidth - 14 - L, te.right - L, c.left + 14]) for (let y = giu; y > c.top; y -= 8) if (libero(P, x, y)) return [x, y]; };
+      if (libero(pieni, a.left, a.top)) return;
+      // 21/12 (SCOUT 17 p. 2): a 360×780 la lezione appena aperta riempie lo schermo e non c'è un posto vuoto: Wind restava su «Avanti».
+      // Senza spazio vuoto può coprire del testo (si legge scorrendo), mai un controllo toccabile
+      const p = cerca(pieni, Math.min(innerHeight - 76 - L, c.bottom - L - M)) || (libero(tasti, a.left, a.top) ? null : cerca(tasti, c.bottom - L - M));
+      if (p) {
+        const [x, y] = p;
         Object.assign(b.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' }); ult = true;
         const dx = a.left - x, dy = a.top - y;
         if (muovi()) b.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'translate(' + dx / 2 + 'px,' + (dy / 2 - 24) + 'px)' }, { transform: 'none' }],
           { duration: 300, easing: 'cubic-bezier(.2,.7,.3,1)' });
-        return;
       }
     };
     const poi = () => { clearTimeout(t); t = window.setTimeout(posa, 200); };
