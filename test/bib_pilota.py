@@ -32,7 +32,7 @@ with sync_playwright() as p:
     ok(not pg.evaluate(sw), 'a 360 px la pagina non scorre di lato')
     pg.locator('.bv-viste').click(); pg.wait_for_timeout(150)
     voci = [v.strip() for v in pg.locator('.tendina-menu button').all_inner_texts()]
-    ok(len(voci) == 9 and voci[0] == 'Tutti i materiali · 4' and 'Preferiti · 2' in voci and any(v.endswith('Chimica · 2') for v in voci) and voci[-1] == 'Nel cestino · 0', 'il menu ha le 9 viste con gli stessi conteggi (%s)' % voci)
+    ok(len(voci) == 10 and voci[0] == 'Tutti i materiali · 4' and 'Preferiti · 2' in voci and any(v.endswith('Chimica · 2') for v in voci) and voci[-2:] == ['Lezioni · 0', 'Nel cestino · 0'], 'il menu ha le 10 viste (L-C 21/12: + «Lezioni») con gli stessi conteggi (%s)' % voci)
     ok(pg.locator('.tendina-menu button.attiva').count() == 1, 'la vista corrente è segnata')
     pg.locator('.tendina-menu button', has_text='Preferiti').click(); pg.wait_for_timeout(200)
     ok('Preferiti' in pg.locator('.bv-viste').inner_text() and pg.locator('.bib-riga').count() == 2, 'scegliere «Preferiti» filtra come la barra di prima')

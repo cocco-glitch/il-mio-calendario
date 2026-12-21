@@ -130,6 +130,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `diagnosi-indice.js` | diagnosiindice | 04/12: «Ripara errori» dell'indice, al primo uso |
 | `biblioteca-ui.js` | bibliotecaui |  |
 | `biblioteca-pagina.js` | bibliotecapagina |  |
+| `biblioteca-viste.js` | bibliotecaviste | 21/12 L-C (utente via B): viste «Lezioni» e «Nel cestino» della Biblioteca, il Cestino uscito da biblioteca-pagina.js; caricato alla scelta della vista |
 | `biblioteca-appunti.js` | bibliotecaappunti | U-052 (11/12): il 📎 di Appunti e Crea quiz (pagine di un libro), fuori da biblioteca.js per il suo tetto |
 | `lettore.js` | lettore |  |
 | `pdf-pezzi.js` | pdfpezzi | 16/12 PDF installabile in Claude: la PWA divide il file in blocchi di byte ≤ 9 MB su Drive più uno scheletro dell'apertura (niente pdf-lib); l'artefatto lo apre a intervalli con pdf.js, 0 click |
