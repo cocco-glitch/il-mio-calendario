@@ -11,7 +11,7 @@ CodaQuizRunner.creaPianoDaFileConId (il PDF non si legge: i lavori nascono da un
 rete esterna bloccata."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, FERMO
 from mock_cervello import MOCK_CERVELLO
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
@@ -89,7 +89,7 @@ with sync_playwright() as p:
     ok(pg.get_by_role('button', name='Prepara i quiz dell’esame').count() == 0, 'G-1: un solo pulsante principale (i quiz di tutto il piano sono in «Tutto il piano»)')
     ok(not pg.evaluate(FUORI), 'piano a 360 px senza scorrimento laterale')
     ok(gio.evaluate("b => b.scrollWidth <= b.clientWidth + 1 && getComputedStyle(b).whiteSpace !== 'normal' || b.getClientRects().length === 1 && b.getBoundingClientRect().height < 56"), 'il pulsante sta su una riga')
-    if os.environ.get('FOTO0'): gio.scroll_into_view_if_needed(); pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.environ['FOTO0'])
+    if os.environ.get('FOTO0'): gio.scroll_into_view_if_needed(); pg.wait_for_function(FERMO); pg.screenshot(path=os.environ['FOTO0'])
     # tocco prolungato (tasto destro = stesso menu di lungo())
     gio.click(button='right'); pg.wait_for_selector('.lungo-menu .lungo-t', timeout=5000)
     voci = pg.evaluate("() => [...document.querySelectorAll('.lungo-menu .lungo-t')].map(b => b.textContent.trim())")
@@ -100,7 +100,7 @@ with sync_playwright() as p:
 
     # --- schermata unica: giornate a tre stati, argomenti, riepilogo, Genera ---
     gio.click(); pg.wait_for_function("() => !!(document.querySelector('[data-giornata-piede] .gg-riep') || {}).textContent", timeout=20000)
-    pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')")   # il foglio sale (animazione «su»)
+    pg.wait_for_function(FERMO)   # il foglio sale (animazione «su»)
     s = pg.evaluate(SEL)
     ok(s and len(s) >= 3, 'almeno 3 giornate (%d)' % (len(s) if s else 0))
     ok(s and s[0]['tutto'] and all(c for _, c in s[0]['figli']) and not any(c for g in s[1:] for _, c in g['figli']), 'preselezione: la prima giornata da preparare, intera')
@@ -127,7 +127,7 @@ with sync_playwright() as p:
     ok(len(scelti) == n1 + 1, 'scelta finale: una giornata e metà di un’altra (%d argomenti)' % len(scelti))
     fl = pg.locator('[data-giornata] input[data-carte]')
     ok(fl.count() == 1 and fl.is_checked(), '«Flashcard» acceso di base')
-    if os.environ.get('FOTO'): pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.environ['FOTO'])
+    if os.environ.get('FOTO'): pg.wait_for_function(FERMO); pg.screenshot(path=os.environ['FOTO'])
 
     # --- Genera: solo il caricatore a passi ---
     piede.locator('button', has_text='Genera').click()
@@ -155,7 +155,7 @@ with sync_playwright() as p:
     ok(m['padre'] == 'Piano esame' and m['figli'] == len(scelti), 'un mazzo per argomento sotto il mazzo del piano (%s)' % {k: m[k] for k in ('padre', 'figli')})
     ok(m['carte'] and all(n >= 1 for n in m['carte']), 'ogni mazzo ha le sue flashcard (%s)' % m['carte'])
     ok(m['fronti'] and all(f.startswith('Che cosa') for f in m['fronti']), 'solo le domande che stanno in piedi da sole diventano carte')
-    if os.environ.get('FOTO2'): pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.environ['FOTO2'])
+    if os.environ.get('FOTO2'): pg.wait_for_function(FERMO); pg.screenshot(path=os.environ['FOTO2'])
     # rigenerare non duplica: le carte restano quelle
     n0 = len(m['fronti'])
     pg.evaluate("""async () => { const acc = CodaQuiz.accountAttuale(); for (const l of await CodaQuiz.lista(acc)) if (l.specifica.carte) await CodaQuizQualita.innestaUnita(l); }""")
@@ -177,7 +177,7 @@ with sync_playwright() as p:
     dip = pg.locator('.voce-corpo', has_text='Dip post-prandiale').first
     dip.scroll_into_view_if_needed(); dip.click()
     pg.wait_for_selector('.visore', timeout=10000)
-    if os.environ.get('FOTO3'): pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.environ['FOTO3'])
+    if os.environ.get('FOTO3'): pg.wait_for_function(FERMO); pg.screenshot(path=os.environ['FOTO3'])
     tv = pg.evaluate("() => document.querySelector('.visore').innerText")
     ok('Argomenti del giorno' in tv, 'G-4: il tocco su «Dip» apre le flashcard degli argomenti del giorno (%r)' % tv[:80])
     pg.keyboard.press('Escape'); pg.wait_for_selector('.visore', state='detached', timeout=5000)

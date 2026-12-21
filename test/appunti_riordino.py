@@ -7,7 +7,7 @@
 Foto a 360 px in test/artifacts/ (fuori da git)."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, attesa
+from comune import servi, attesa, FERMO
 
 srv, base = servi()
 ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'artifacts'); os.makedirs(ART, exist_ok=True)
@@ -17,7 +17,7 @@ def ok(c, m):
     if not c: err.append(m)
 GRUPPI = """() => [...document.querySelectorAll('.tendina-menu > *')].map(e => e.matches('[role=group]') ? [e.getAttribute('aria-label'), [...e.querySelectorAll('[role=menuitem]')].map(b => b.textContent.trim())]
   : e.matches('[role=separator]') ? ['—'] : ['', [e.textContent.trim()]])"""
-FERMO = "() => document.getAnimations().every(a => a.playState !== 'running')"   # foto a animazioni finite
+# FERMO (foto a animazioni finite) da comune.py
 APRI = """modo => { document.querySelectorAll('.visore, .foglio-sfondo, .aiuto, .lungo-sfondo').forEach(x => x.remove());
   const i = imp(); i.modoAppunti = modo; Stato.salva(i, true);
   Stato.salva({ id: 'ap-rio', type: 'appunto', updatedAt: 1, titolo: 'Glicolisi', testo: '# Glicolisi\\n- 10 reazioni\\n- Resa :: 2 ATP', creato: '2026-12-11' }, true);

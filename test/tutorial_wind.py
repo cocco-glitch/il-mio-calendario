@@ -1,7 +1,7 @@
 """Tour e Wind su telefono, senza dati o servizi esterni."""
 import time
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, chiudi_rete, wind as apri_wind
+from comune import servi, ruolo_url, chiudi_rete, wind as apri_wind, FERMA, fermo
 
 server, base = servi()
 url = ruolo_url(base + 'index.html', 'ospite')
@@ -69,11 +69,11 @@ with sync_playwright() as p:
     assert abs(wind.bounding_box()['x'] - box['x']) < 2
     page.touchscreen.tap(82, 205)
     page.touchscreen.tap(82, 205)
-    page.wait_for_function("() => document.querySelector('.masc-tasto').getAnimations().some(a=>a.effect.getTiming().duration===3000)")
+    page.wait_for_function("() => document.querySelector('.masc-tasto').getAnimations().some(a => !(a instanceof CSSAnimation) && a.effect.getTiming().duration > 0)")   # il volo (animate() di vento.js), senza la durata fissa
     page.wait_for_function("x => Math.abs(document.querySelector('.masc-tasto').getBoundingClientRect().x - x) > 60", arg=box['x'])
     assert not page.locator('.masc-chat').count()
     assert abs(wind.bounding_box()['x'] - box['x']) > 40
-    page.wait_for_function("() => !document.querySelector('.masc-tasto').getAnimations().length")
+    page.wait_for_function(fermo('.masc-tasto'))
     assert abs(wind.bounding_box()['x'] - box['x']) < 2
     wind.tap()
     page.locator('.masc-chat').wait_for()
@@ -90,7 +90,7 @@ with sync_playwright() as p:
     tour = page.locator('dialog.tour[open]')
     tour.wait_for()
     for i in range(5):
-        assert tour.evaluate('d => d.scrollWidth <= d.clientWidth && !d.querySelector(".tour-centro").getAnimations({subtree:true}).length')
+        assert tour.evaluate('d => d.scrollWidth <= d.clientWidth && d.querySelector(".tour-centro").getAnimations({subtree:true}).every(' + FERMA + ')')
         tour.locator('.tour-piede .btn').click()
     page.get_by_text('Domanda 1 di 3').wait_for()
     browser.close()

@@ -5,7 +5,7 @@
 Uso: PYTHONPATH=test python3 test/agenda_elimina.py   (stampa «TUTTO OK» se verde)"""
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete
+from comune import servi, chiudi_rete, fermo
 
 srv, BASE = servi()
 FAIL = []
@@ -85,7 +85,7 @@ with sync_playwright() as p:
             pg.evaluate("() => (document.querySelector('main') || document.scrollingElement).scrollTo(0, 0)")
 
         pg.locator('.agenda .voce-lista', has_text='Palestra').first.tap(); pg.wait_for_selector('dialog.foglio-sfondo[open] .foglio')
-        pg.wait_for_function("() => document.querySelector('.foglio').getAnimations().every(a => a.playState === 'finished')")
+        pg.wait_for_function(fermo('.foglio'))
         ok(elimina_visibile(pg) == 'ok', 'foglio evento: «Elimina» visibile senza scorrere (%s)' % elimina_visibile(pg))
 
         prima = pg.evaluate(GIORNI_PALESTRA)

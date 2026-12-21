@@ -3,7 +3,7 @@ sullo stesso bordo della testata; a fine sessione la barra dei modi sparisce; gl
 testo piccolo (≥ 13 px); il riepilogo dei mazzi non cita altre app. Nessuna AI."""
 import os, re
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, FERMO
 
 root = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 DATI = re.search(r"DATI = '''(.*?)'''", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'carte_ripasso.py')).read(), re.S).group(1)
@@ -29,7 +29,7 @@ with sync_playwright() as p:
         riep = pg.locator('main').inner_text()
         ok('Anki' not in riep and 'al massimo 20 nuove al giorno' in riep, '[%s] riepilogo senza confronti con altre app, tetto delle nuove detto' % tema)
         pg.locator('.studia-ora').first.click(); pg.wait_for_selector('.carta')
-        pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')")
+        pg.wait_for_function(FERMO)
         f = pg.evaluate(BORDI)
         ok(f['carta'][0] >= 12 and f['carta'][1] >= 12, '[%s] la carta non tocca i bordi (%s)' % (tema, f['carta']))
         ok(abs(f['voti'][0] - f['carta'][0]) <= 1 and abs(f['voti'][1] - f['carta'][1]) <= 1, '[%s] «Mostra risposta» sugli stessi bordi della carta (%s / %s)' % (tema, f['voti'], f['carta']))
