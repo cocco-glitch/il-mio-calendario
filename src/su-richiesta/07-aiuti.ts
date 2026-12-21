@@ -163,7 +163,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-21', 'Altro › Dati e backup › Copie automatiche: ciò che hai eliminato da oltre 30 giorni si alleggerisce nei dati sincronizzati e resta intero nel cestino di questo dispositivo, da cui lo rimetti.', ['copie']],
+    ['2026-12-21', 'Altro › Dati e backup › I miei dati › «Copie automatiche»: ciò che hai eliminato da oltre 30 giorni pesa meno nei dati sincronizzati e resta intero nel cestino di questo dispositivo.', ['copie']],
     ['2026-12-21', 'Piano, «Ordine»: con «Misto» una riga dice quando aiuta (esercizi e casi da distinguere) e quando no (capitoli di sola teoria: meglio «Per argomento»).', ['ricalcola']],
     ['2026-12-21', 'Biblioteca: «Lezioni di questo libro» nella Panoramica apre le sue lezioni; «Cerca…» trova anche le lezioni. Il cestino non è più nel foglio di Crea piano: è nella vista «Nel cestino».', ['biblezioni', 'bibviste']],
     ['2026-12-21', 'Due dispositivi che mandano i dati a Claude insieme non bloccano più il ponte: Claude legge sempre dati interi e, se manca qualcosa, lo dice la riga del ponte in Altro › Dati e backup.', ['ponte']],
