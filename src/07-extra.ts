@@ -218,7 +218,7 @@ function vistaStatistiche(): HTMLElement {
 /** 19/12 (Fase 1 punto 7): «ricordi oggi» = media delle probabilità di ricordo FSRS degli elementi della materia (Ripassi.ricordoMateria).
  *  21/12: a fasce (alto, medio, basso) e non in %: i pesi FSRS sono quelli medi, non tarati sull'utente (SCOUT 18 n. 3). */
 function numeroRicordo(ric: { r: number } | null): HTMLElement {
-  const el = numero(ric ? Fsrs.fascia(ric.r) : '—', 'ricordi oggi');
+  const el = numero(ric ? Fsrs.fascia(ric.r) : '—', 'ricordo oggi')   // 21/12: «ricordo», al singolare, sotto la fascia;
   if (ric) el.style.color = coloreRicordo(ric.r);
   el.title = ric ? 'Stima FSRS a fasce, con i pesi medi (non ancora tarati su di te): quanto ricordi oggi ciò che hai già ripassato' : 'Nessun elemento ripassato almeno una volta';
   return el;
@@ -231,7 +231,8 @@ function rigaRicordo(m: string, ric: { aRischio: number } | null, g: string): HT
   const pr = es ? Ripassi.ricordoMateria(m, es.data) : null;
   if (!pr && !ric.aRischio) return null;
   return h('div.ricordo-materia', null,
-    pr ? h('span.tenue.piccolo', null, 'All’esame del ' + es!.data.slice(8, 10) + '/' + es!.data.slice(5, 7) + ', senza ripassi: ' + Fsrs.parola(pr.r)) : null,
+    // 21/12: su una riga a 360 px; «a rischio» lo dice il pulsante sotto
+    pr ? h('span.tenue.piccolo', null, 'All’esame (' + es!.data.slice(8, 10) + '/' + es!.data.slice(5, 7) + ') senza ripassi: ' + Fsrs.fascia(pr.r)) : null,
     ric.aRischio ? h('button.btn-testo.ricordo-rischio', { onclick: () => vaiStudio('carte') }, ric.aRischio + ' a rischio · Ripassa', icona('dx', 16)) : null);
 }
 /** 19/12 (Studio a 3 viste): gli argomenti di una materia, da tutti i corsi a schede (prima Studio › Altro › Schede, un corso alla volta).

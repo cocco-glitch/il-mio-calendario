@@ -183,7 +183,7 @@ t('Ripassi.ricordoMateria: tutte le fonti FSRS (sub, carta, con, pag, appunto, d
   for (const pre of ["'sub:'", "'carta:'", "'con:'", "'pag:'", "'appunto:'"]) vero(m.includes(pre), 'fonte ' + pre);
   vero(/'statq'/.test(m) && /PianiAI\.materiaDiSk/.test(m), 'domande dei quiz, piani AI compresi (materiaDiSk)');
   vero(/A_RISCHIO = Fsrs\.RISCHIO;/.test(m) && FS.RISCHIO === 0.7, 'soglia «a rischio» 70% (decisione 4 dell’utente), una sola in 07-fsrs.ts');
-  vero(!/'media punteggi'/.test(x) && /'ricordi oggi'/.test(x) && /senza ripassi/.test(x) && /a rischio/.test(x), 'card materia: ricordi oggi, previsione all’esame, a rischio');
+  vero(!/'media punteggi'/.test(x) && /'ricordo oggi'/.test(x) && /senza ripassi/.test(x) && /a rischio/.test(x), 'card materia: ricordi oggi, previsione all’esame, a rischio');
   vero(!/sezioneSottostepDeboli|'Sotto-step più deboli'/.test(x + p), 'card «Sotto-step più deboli» tolta');
   vero(!/🧠/.test(m.slice(m.indexOf('function coloreRicordo'))) && !/#[0-9a-f]{6}/i.test(m.slice(m.indexOf('function coloreRicordo'), m.indexOf('function chipRicordo'))), 'chip senza emoji, colori dai token');
 });

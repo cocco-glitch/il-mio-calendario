@@ -1,5 +1,5 @@
 # Test v0.12: punti deboli per tipo di domanda (Studio → Progressi). 19/12 (Fase 1 punto 7): «Sotto-step più deboli» tolta,
-# il ricordo sta in «ricordi oggi» di ogni materia e nei chip degli argomenti (test/ricordo_materia.py).
+# il ricordo sta in «ricordo oggi» di ogni materia e nei chip degli argomenti (test/ricordo_materia.py).
 import os, http.server, threading, functools
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, apri_pieghe
@@ -38,9 +38,9 @@ with sync_playwright() as p:
     apri_pieghe(pg)   # 19/12: Progressi piega gli approfondimenti
     t = pg.inner_text('body'); pg.screenshot(path='test/deboli.png', full_page=True)
     ok('più debole' in t and '40%' in t, 'interfaccia: tipo più debole (Trabocchetto 40%)')
-    ok('sotto-step più deboli' not in t.lower(), '19/12: niente card «Sotto-step più deboli» (doppione di «ricordi oggi» e dei chip)')
+    ok('sotto-step più deboli' not in t.lower(), '19/12: niente card «Sotto-step più deboli» (doppione di «ricordo oggi» e dei chip)')
     chi_card = pg.locator('main section.card', has=pg.locator('h2.card-titolo', has_text='Chimica')).first
-    ok('ricordi oggi' in chi_card.inner_text(), '19/12: la card di Chimica dice «ricordi oggi»')
+    ok('ricordo oggi' in chi_card.inner_text(), '19/12: la card di Chimica dice «ricordo oggi» (21/12: era «ricordi»)')
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

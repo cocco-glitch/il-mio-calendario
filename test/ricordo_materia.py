@@ -3,8 +3,8 @@ Decisioni dell'utente: opzione 2 (tutte le fonti FSRS, previsione all'esame, «a
 «Sotto-step più deboli» e «media punteggi», «a rischio» = probabilità di ricordo sotto il 70%.
 Dati: un corso con una materia in italiano (Citologia: sotto-step + flashcard, esame il 10/12) e una in inglese (Economics: domanda
 della banca + domanda di un quiz creato «qc-…», come i piani AI; un sotto-step solo «esposto», che non conta). Oggi = 16/11/2026.
-A) 360 px: ogni card materia mostra «ricordi oggi» = media delle R FSRS (calcolata qui a parte con la formula di FSRS-5).
-B) Citologia ha un esame: «All'esame del 10/12, senza ripassi: ricordo <fascia>»; Economics no. «N a rischio · Ripassa» su una riga.
+A) 360 px: ogni card materia mostra «ricordo oggi» = media delle R FSRS (calcolata qui a parte con la formula di FSRS-5).
+B) Citologia ha un esame: «All'esame (10/12) senza ripassi: <fascia>» su una riga a 360 px (21/12); Economics no. «N a rischio · Ripassa» su una riga.
 C) tolte la card «Sotto-step più deboli» e la riga «media punteggi»; il chip dell'argomento dice «ricordo <fascia>» senza emoji.
 21/12 (SCOUT 18 n. 3, ok dell'utente): il ricordo si dice a fasce (alto ≥ 85%, medio ≥ 70%, basso = a rischio), mai in %, finché i pesi FSRS
 non sono tarati sull'utente. E) nessun «ricordo N%» visibile né in Progressi né in Ripassa.
@@ -68,16 +68,19 @@ with sync_playwright() as p:
     # A) «ricordi oggi» = media delle R di tutte le fonti FSRS della materia
     for nome, dati in [('Citologia', CIT), ('Economics', ECO)]:
         c = card(nome)
-        num = c.locator('.numero', has_text='ricordi oggi')
-        ok(num.count() == 1, 'A: %s: c’è «ricordi oggi»' % nome)
+        num = c.locator('.numero', has_text='ricordo oggi')
+        ok(num.count() == 1, 'A: %s: c’è «ricordo oggi» (21/12: non più «ricordi»)' % nome)
         v = num.locator('strong').inner_text() if num.count() else ''
-        ok(v == fascia(media(dati)), 'A: %s: ricordi oggi «%s» (atteso «%s»: media %d%% di %d elementi)' % (nome, v, fascia(media(dati)), media(dati), len(dati)))
+        ok(v == fascia(media(dati)), 'A: %s: ricordo oggi «%s» (atteso «%s»: media %d%% di %d elementi)' % (nome, v, fascia(media(dati)), media(dati), len(dati)))
 
     # B) previsione all'esame solo dove c'è un esame; «a rischio › Ripassa» su una riga
     t_cit = card('Citologia').inner_text(); t_eco = card('Economics').inner_text()
-    previsione = "All’esame del %02d/%02d, senza ripassi: %s" % (ESAME.day, ESAME.month, parola(media(CIT, ESAME)))
+    previsione = "All’esame (%02d/%02d) senza ripassi: %s" % (ESAME.day, ESAME.month, fascia(media(CIT, ESAME)))
     ok(previsione in t_cit, 'B: Citologia: «%s» (%s)' % (previsione, [x for x in t_cit.split('\n') if 'esame' in x.lower()]))
     ok(media(CIT, ESAME) < media(CIT), 'B: all’esame il ricordo scende (%d%% → %d%%)' % (media(CIT), media(CIT, ESAME)))
+    riga = card('Citologia').locator('.ricordo-materia > span', has_text='senza ripassi').first; riga.wait_for()
+    hr = riga.evaluate("e => { const r = e.getBoundingClientRect(), l = parseFloat(getComputedStyle(e).lineHeight) || 18; return [r.height, l, r.right]; }") if riga.count() else [0, 1, 999]
+    ok(hr[0] and hr[0] < 1.5 * hr[1] and hr[2] <= 360, 'B: la previsione all’esame sta su una riga a 360 px (altezza %s, riga %s, destra %s)' % tuple(hr))
     ok('senza ripassi' not in t_eco, 'B: Economics senza esame: nessuna previsione')
     for nome, dati in [('Citologia', CIT), ('Economics', ECO)]:
         btn = card(nome).get_by_role('button', name='%d a rischio · Ripassa' % rischio(dati))
