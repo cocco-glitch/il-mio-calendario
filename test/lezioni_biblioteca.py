@@ -78,8 +78,8 @@ with sync_playwright() as p:
     ok(len(r) == 2 and r[0].startswith('Plesso brachiale') and r[1].startswith('Distribuzioni'), '2 le più recenti prima (%s)' % r)
     ok('Origine del plesso' in r[0] and 'Anatomia' in r[0] and 'pp. 40–41' in r[0] and 'schermata 1 di 2' in r[0] and 'Da completare' not in r[0], '2 riga IT: concetto, libro, pagine, schermata 1 di 2 (%s)' % r[0])
     ok('Central limit theorem' in r[1] and 'Statistics sample' in r[1] and 'pp. 1–3' in r[1] and 'schermata 2 di 3' in r[1] and 'Da completare in Claude' in r[1], '2 riga EN: schermata 2 di 3, parte vuota → «Da completare in Claude» (%s)' % r[1])
-    oggi = pg.evaluate("() => new Date().toLocaleDateString('it')")
-    ok(oggi in r[0], '2 la data dell\'ultimo aggiornamento (%s)' % oggi)
+    data = pg.evaluate("t => new Date(t).toLocaleDateString('it')", LZ_IT['updatedAt'])   # la data della lezione (un'ora fa), non oggi: tra le 00:00 e le 01:00 è ieri
+    ok(data in r[0], '2 la data dell\'ultimo aggiornamento (%s)' % data)
     sw = "() => { const e = document.querySelector('.pagina.bib'); return e.scrollWidth > e.clientWidth + 1; }"
     ok(not pg.evaluate(sw), '2 a 360 px la pagina non scorre di lato')
     ok(pg.evaluate("() => [...document.querySelectorAll('section[aria-label=\"Lezioni\"] .bib-apri')].every(b => b.getBoundingClientRect().height >= 44)"), '2 righe toccabili (≥ 44 px)')

@@ -126,6 +126,19 @@ with sync_playwright() as p:
     pg.evaluate("Privacy && Privacy.pulisciLocalStorage ? Privacy.pulisciLocalStorage(false) : null")
     tolta = pg.evaluate("typeof Privacy !== 'undefined' && Privacy.pulisciLocalStorage ? localStorage.getItem('imc-claude-chiave') : 'salta'")
     ok(tolta in (None, 'salta'), 'all\'uscita dall\'account la chiave Claude va via con le altre chiavi (%s)' % tolta)
+
+    # 21/12 (misura a mezzanotte): il giorno della spesa è quello locale. In UTC il tetto si azzerava all'01:00 di Roma (02:00 d'estate)
+    ctx = b.new_context(service_workers='block', locale='it-IT', timezone_id='Europe/Rome'); ctx.route('https://api.anthropic.com/**', anthropic)
+    pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
+    pg.clock.install(time='2026-12-22T00:30:00+01:00')
+    pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
+    prova = """g => { localStorage.setItem('imc-claude-chiave', 'sk-ant-prova'); localStorage.setItem('imc-claude-tetto', '2');
+      localStorage.setItem('imc-claude-uso', JSON.stringify({ giorno: g, dollari: 2, chiamate: 9, tin: 0, tout: 0 }));
+      return IA.testo([{ role: 'user', content: 'ciao' }], 'veloce').then(() => JSON.parse(localStorage.getItem('imc-claude-uso')).giorno, e => e.message); }"""
+    r = pg.evaluate(prova, '2026-12-21')
+    ok(r == '2026-12-22', 'alle 00:30 di Roma la spesa di ieri al tetto non ferma più la chiamata, che conta su oggi (%s)' % r[:60])
+    r = pg.evaluate(prova, '2026-12-22')
+    ok('Tetto di spesa' in r, 'alle 00:30 di Roma il tetto raggiunto oggi ferma la chiamata (%s)' % r[:60])
     b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else 'ERRORI: %d' % len(err))
