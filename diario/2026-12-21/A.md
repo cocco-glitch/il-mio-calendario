@@ -22,3 +22,8 @@ Regola dell'utente: nella PWA (!IN_ARTEFATTO) una lezione creata in Claude resta
 - 15:30Z stato Locale.fedele + allineamenti L-B su main 107b00f (merge 67fbec9). Artefatto 1797866596-dac3.
 - 15:30Z voce PROPOSTA 2 (approvata dall utente, stima A 1 h 15): lezione senza battute. 07-ia.ts:913-937 (righe 921 Amichevole, 929 Ironico, 936 «Fallo sentire»). Con lezione=true restano lessico, ritmo e analogie solo se spiegano il come/perché del meccanismo; battute, aneddoti e rassicurazioni restano in chat, rispiegazione e fine lezione. *Paragone: …* invariato (Locale.fedele). Test sul prompt lezione vs chat per i 5 caratteri, rosso su main → verde; parte a 0 token del banco_carattere. Ramo nuovo da 107b00f.
 - Coda dopo: 5 ponte (scenario in docs/architettura/copertura-tre-moduli.md) → 7 Misto → 8 lapidi → piccolo (2 h ±30) → quiz in orizzontale.
+- 16:20Z stato proposta 2 su main 33f1261. Artefatto 1797869832-1873.
+- 16:49Z fatto proposta 5 (ponte con due scrittori), f2c6212, CI verde. 33 min contro una stima di 2,5–3,5 h.
+- 17:12Z stato proposta 5 su main 9fb1b35 (merge sopra 568ab57, L-C di C). Artefatto 1797873146-41c8.
+- 17:12Z voce PROPOSTA 7 (Misto): stima prima di partire. Da aggiungere: test W6 (prima scrittura di due dispositivi senza file nel ponte) se ≤ 20 min.
+- Coda dopo: 8 lapidi → piccolo (2 h ±30) → quiz in orizzontale.
