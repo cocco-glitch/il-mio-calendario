@@ -333,6 +333,8 @@ function visore(titolo: string, alChiudi?: () => void): Visore {
   const tit = titoloModale(titolo, '.visore-titolo');
   const el = h('dialog.visore', { 'aria-labelledby': tit.id }, h('div.visore-dentro', null, h('div.visore-testa', null, h('button.btn-testo', { type: 'button', onclick: chiudi }, 'Chiudi'), tit, barra), corpo)) as HTMLDialogElement & { chiudi?: () => void; via?: () => void };   // .visore-dentro: è lui che va a schermo intero (un <dialog> non può)
   el.chiudi = chiudi;
+  // 21/12 (R, risposta al tocco): Safari di iPhone e iPad applica :active solo sotto un ascoltatore touchstart; quello di main non copre i visori
+  el.addEventListener('touchstart', () => undefined, { passive: true });
   el.dataset.titolo = titolo; el.dataset.aperto = String(Date.now());
   // Esc chiude il visore se non si sta scrivendo e sopra non c'è un menu o un fumetto (hanno il loro Esc).
   // v0.80.1 (allineamento 1-2): la mano a tutto schermo si chiude prima (lo zoom delle figure, 153, ha il suo Esc).

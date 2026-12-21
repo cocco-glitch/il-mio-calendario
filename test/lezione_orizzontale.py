@@ -2,11 +2,13 @@
 (≥ 900 px e landscape) la lezione va su due colonne: a sinistra barra della voce, concetto, livelli, testo e Avanti/Indietro;
 a destra fonti, modello e Verifica con la rispiegazione, ognuna con il suo scorrimento. In verticale e a 360 px nulla cambia.
 - A 1024×768 e 1366×1024: colonne affiancate senza sovrapposizione, testo a sinistra e Verifica a destra.
-- B barra della voce su una riga (alta ≤ 64 px) e Avanti/Indietro dentro lo schermo senza scorrere.
+- B barra della voce con una forma sola a ogni larghezza (21/12, punto 3 di B: nome e «Paragrafo k di n» sopra, tasti, tratti sotto)
+  e Avanti/Indietro dentro lo schermo senza scorrere.
 - C righe del testo ≤ ~72 caratteri (larghezza della colonna ≤ 68ch del suo carattere), nessuno scorrimento laterale.
 - D a fine scorrimento della colonna destra nessun controllo ha il centro sotto Wind (accesa).
 - E 360×780: una colonna sola, nell'ordine di sempre (testo sopra la Verifica, Avanti in fondo), nessuno scorrimento laterale.
 - F 0 errori di pagina.
+- H (21/12) il tocco su una linguetta si vede entro 150 ms (punto 1 di B).
 - G (21/12) Wind si posa nello spazio vuoto: nessun testo, opzione o tasto della lezione sotto di lui.
 Servizi simulati: window.claude (sample della lezione e delle rispiegazioni, tts) da test/lezione_rispiega_voce.py.
 Chromium sulla build artefatto."""
@@ -33,6 +35,7 @@ COPERTI = """() => { const w = document.querySelector('dialog[open] .masc-tasto'
   return [...dlg.querySelectorAll('button, a[href], input, select, textarea, summary, [role=button]')].filter(e => !w.contains(e) && e.getClientRects().length)
     .filter(e => { const q = e.getBoundingClientRect(), c = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !!c && w.contains(c); })
     .map(e => (e.getAttribute('aria-label') || e.textContent).trim().slice(0, 30)); }"""
+forme = []
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     for (lw, lh) in [(1024, 768), (1366, 1024), (360, 780)]:
@@ -60,12 +63,16 @@ with sync_playwright() as pw:
         sotto = pg.evaluate(SOTTO)
         ok(posato and not sotto, f'G {nome}: Wind posato nello spazio vuoto, nulla sotto di lui ({sotto})')
         m = pg.evaluate(R)
+        f = pg.evaluate("""() => { const q = s => document.querySelector('.lz-voce ' + s).getBoundingClientRect();
+          const n = q('.lz-voce-n'), p = q('[data-az=pausa]'), t = q('.lz-traccia');
+          return { ordine: n.bottom <= p.top + 1 && p.bottom <= t.top + 1, etich: document.querySelector('.lz-voce-n').textContent, alta: Math.round(q('').height) }; }""")
+        forme.append((f['ordine'], f['alta']))
+        ok(f['ordine'] and re.match(r'Paragrafo \d+ di \d+$', f['etich']), f'B {nome}: barra della voce nella forma unica, tratti con etichetta visibile ({f})')
         if OUT: pg.screenshot(path=os.path.join(OUT, 'lezione_orizzontale_' + nome + '.png'))
         t, d, v, n = m['testo'], m['dom'], m['voce'], m['nav']
         if lw >= 900:
             ok(t[2] <= d[0] and d[0] - t[2] >= 16, f'A {nome}: testo [{t[0]:.0f}–{t[2]:.0f}] a sinistra della Verifica [{d[0]:.0f}–{d[2]:.0f}], senza sovrapposizione')
             ok(v[2] <= d[0] and n[2] <= d[0], f'A {nome}: barra della voce e Avanti/Indietro nella colonna sinistra')
-            ok(v[3] - v[1] <= 64, f'B {nome}: barra della voce su una riga ({v[3] - v[1]:.0f} px ≤ 64)')
             ok(n[3] <= m['vh'] and n[1] >= 0, f'B {nome}: Avanti/Indietro dentro lo schermo ({n[1]:.0f}–{n[3]:.0f} su {m["vh"]})')
             ok((t[2] - t[0]) / m['ch'] <= 74, f'C {nome}: colonna del testo {(t[2] - t[0]) / m["ch"]:.0f} caratteri (≤ ~72)')
         else:
@@ -75,9 +82,18 @@ with sync_playwright() as pw:
             cop = pg.evaluate(COPERTI)
             ok(cop is not None, f'D {nome}: Wind accesa nel visore')
             ok(cop == [], f'D {nome}: a fine scorrimento nessun controllo sotto Wind {cop or ""}')
+        if lw == 360:
+            # H (21/12, R punto 1 di B): il tocco su una linguetta «p. N» si vede entro 150 ms (button:active, solo transform)
+            pg.locator('.lz-testo .linguetta').first.scroll_into_view_if_needed()
+            q = pg.locator('.lz-testo .linguetta').first.bounding_box(); pg.mouse.move(q['x'] + q['width'] / 2, q['y'] + q['height'] / 2); pg.mouse.down()
+            try: pg.wait_for_function("() => { const m = getComputedStyle(document.querySelector('.lz-testo .linguetta')).transform; return m !== 'none' && new DOMMatrix(m).a < .995; }", timeout=150); premuto = True
+            except Exception as e: premuto = False; print('      nessuna pressione in 150 ms:', str(e)[:60])
+            pg.mouse.move(0, 0); pg.mouse.up()
+            ok(premuto, f'H {nome}: la linguetta «p. N» risponde al tocco entro 150 ms')
         ok(not perr, f'F {nome}: 0 errori di pagina {perr[:2]}')
         ctx.close()
     b.close()
+ok(len({a for _, a in forme}) == 1, f'B la barra della voce è alta uguale a 1024, 1366 e 360 px ({forme})')
 srv.shutdown()
 print('TUTTO OK' if not err else f'{len(err)} FALLITI')
 sys.exit(1 if err else 0)

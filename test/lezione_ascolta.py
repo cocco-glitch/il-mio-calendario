@@ -112,7 +112,7 @@ with sync_playwright() as pw:
     ok(tasto.get_attribute('aria-pressed') == 'true' and pg.evaluate("localStorage.getItem('imc-ascolta')") == '1', 'B: acceso, stessa preferenza di quiz e flashcard')
     ok(t[0] == 'Concetto 1 di 2: potenziale di membrana.' and d[0]['l'] == 'it-IT', 'B: prima «Concetto 1 di 2: …» (%s)' % t[:1])
     ok(t[1] == 'Il potenziale a riposo nasce dai gradienti degli ioni.' and t[2] == 'I canali del potassio lo rendono negativo.', 'B: paragrafi senza «[p. N]» (%s)' % t[1:3])
-    ok(d[1]['ora'].startswith('Il potenziale a riposo') and d[2]['ora'].startswith('I canali del potassio') and d[1]['vis'] == 1, 'B: il paragrafo detto è evidenziato e solo lui a schermo (%s)' % [(x['ora'][:15], x['vis']) for x in d[1:3]])
+    ok(d[1]['ora'].startswith('Il potenziale a riposo') and d[2]['ora'].startswith('I canali del potassio') and d[1]['vis'] == 1 and d[2]['vis'] == 2, 'B: il paragrafo detto è evidenziato; a schermo lui e i già letti, non i prossimi (21/12) (%s)' % [(x['ora'][:15], x['vis']) for x in d[1:3]])
     ok(t[3:] == ['Ora le domande sullo schermo.'], 'B: poi solo «Ora le domande sullo schermo.»: domande e opzioni mai lette (%s)' % t[3:])
     ok(pg.evaluate("__wl[0]") == 'req', 'B: schermo tenuto acceso (Wake Lock)')
     ok(pg.locator('.lz-voce [data-az="voce"]').count() == 0 and pg.evaluate("(() => { const r = document.querySelector('.lz-voce').getBoundingClientRect(); return r.right <= 360; })()"),

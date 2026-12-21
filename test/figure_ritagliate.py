@@ -105,6 +105,10 @@ with sync_playwright() as pw:
     if z['zoom']:
         riga = pg.evaluate(RIGA, '.fig-zoom-barra > *')
         ok(riga['n'] >= 2 and riga['righe'] == 1 and not riga['fuori'], 'C linguetta e «Apri nel libro» su una riga a 360 px; «Chiudi» in alto a sinistra (L1) (%s)' % riga)
+        # 21/12 (R, punto 4 di B): «Chiudi», «p. 310» e «Apri nel libro» con una forma sola (altezza, raggio, bordo)
+        fo = pg.evaluate("""() => ['.fig-zoom-chiudi', '.fig-zoom-barra .linguetta', '.fig-zoom-barra .fig-zoom-b'].map(q => { const e = document.querySelector(q), c = getComputedStyle(e);
+          return [Math.round(e.getBoundingClientRect().height), c.borderTopLeftRadius, c.borderTopWidth, c.fontSize]; })""")
+        ok(len({tuple(x) for x in fo}) == 1, 'C i tre tasti del visore hanno la stessa forma: altezza, raggio, bordo, testo (%s)' % fo)
         pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)")
         pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'figure-zoom-intera-360.png'))
         s0 = sc(); pg.get_by_role('button', name='Ingrandisci').click(); s1 = sc()

@@ -76,7 +76,9 @@ const LezioneVoce = (() => {
     traccia.addEventListener('pointermove', e => { if (tira >= 0) scegliP(e); });
     traccia.addEventListener('pointerup', () => { if (tira < 0) return; const k = tira; tira = -1; aP(k); });
     traccia.addEventListener('pointercancel', () => { tira = -1; disegna(); });
-    const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, h('span.lz-voce-nome', null, 'Wind legge ad alta voce'), ind, pausa, ava, rit, slot, traccia);
+    // R (21/12, punto 3 di B): la barra ha una forma sola a ogni larghezza; i tratti hanno l'etichetta visibile «Paragrafo k di n»
+    const conto = h('span.lz-voce-n', { 'aria-hidden': 'true' });
+    const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, h('span.lz-voce-nome', null, 'Wind legge ad alta voce'), conto, ind, pausa, ava, rit, slot, traccia);
     const metti = () => { if (!tasto.isConnected && !v.segnale.aborted) v.barra.append(tasto); };
 
     /** Disegna la barra a paragrafi: pieni i detti, quello che si sente riempito per la parte `f` (0–1). */
@@ -86,7 +88,7 @@ const LezioneVoce = (() => {
       ps.forEach((r, k) => { const s = traccia.children[k] as HTMLElement, ora = righe[cur]?.id === r.id;
         s.classList.toggle('ora', ora); (s.firstChild as HTMLElement).style.transform = 'scaleX(' + (fatto.has(pre + r.id) ? 1 : ora ? f : 0) + ')'; });
       if (tira < 0) { traccia.querySelectorAll('.scelto').forEach(x => x.classList.remove('scelto')); const k = ilP() + 1;
-        traccia.setAttribute('aria-valuemax', String(ps.length)); traccia.setAttribute('aria-valuenow', String(k)); traccia.setAttribute('aria-valuetext', 'Paragrafo ' + k + ' di ' + ps.length); }
+        traccia.setAttribute('aria-valuemax', String(ps.length)); traccia.setAttribute('aria-valuenow', String(k)); const e = 'Paragrafo ' + k + ' di ' + ps.length; traccia.setAttribute('aria-valuetext', e); if (conto.textContent !== e) conto.textContent = e; }
     }
     // R (21/12, redesign approvato): l'evidenziatore avanza con la voce, parola per parola (CSS Custom Highlight, niente DOM toccato);
     // il punto si stima dal tempo (62 ms a carattere, come la barra) e si corregge con onPosition. Senza l'API: il paragrafo intero.
