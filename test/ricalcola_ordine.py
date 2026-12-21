@@ -95,6 +95,8 @@ def giro(pw, build):
     sel.select_option('misto')
     nm = pg.locator('.foglio .nota-misto')
     ok(attesa(lambda: nm.wait_for(timeout=3000)) and 'Per argomento' in nm.inner_text() and 'esercizi' in nm.inner_text(), build + ': con «Misto» la riga dice dove aiuta e dove no')
+    lm = pg.evaluate("() => { const f = document.querySelector('.foglio'), n = f.querySelector('.nota-misto'); return [f.scrollWidth, f.clientWidth, n.scrollWidth, n.clientWidth]; }")
+    ok(lm[0] <= lm[1] + 1 and lm[2] <= lm[3] + 1, build + ': con la nota del Misto, 360 px senza scorrimento né testo tagliato (%s)' % lm)
     pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.path.join(FOTO, 'ricalcola-misto-%s.png' % build))
     sel.select_option('argomento')
     ok(attesa(lambda: nm.wait_for(state='detached', timeout=3000)), build + ': tornando a «Per argomento» la nota sparisce')
