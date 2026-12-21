@@ -6,3 +6,5 @@
 - 21:56Z fatto · raccolta 1fd3b02: revisore di riserva 20b di A (rosso 2 → verde, suite 215/215, pre-push 80+32). rigenera_finestra ed e1_rotazione tornano bloccanti; fonte_per_lotto no.
 - 21:56Z domanda per l'utente · Gemini muto: attesa del primo byte 45 s (07-ia.ts:155), accorciarla? Mancano al blocco: quiz in orizzontale (A, partito), misura a mezzanotte (C), SCOUT 19 (D).
 - 21:58Z decisione · utente: niente attività programmata per i modelli, li segnala lui; attesa di Gemini muto da accorciare (45 → 20 s, più tempo solo per uscite lunghe). Assegnata ad A dopo il quiz in orizzontale. AGENTS.md corretto nella raccolta.
+- 22:11Z decisione · utente: ok alla direzione del quiz in orizzontale (A); ok a correggere lezioni_biblioteca e il giorno del tetto di spesa Claude, oggiK in UTC (C). Mezzanotte: 0 difetti dell'app a 23:58 e 00:01.
+- 22:11Z stato · raccolta 338452a. D partito con SCOUT 19 passata 1 (passata 2 = quiz orizzontale, attesa Gemini, tetto spesa). A: attesa Gemini, poi quiz. C: 2 correzioni, poi avvisi_liberi (tetto 45 min, il blocco non lo aspetta).
