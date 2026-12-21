@@ -27,3 +27,4 @@ Regola dell'utente: nella PWA (!IN_ARTEFATTO) una lezione creata in Claude resta
 - 17:12Z stato proposta 5 su main 9fb1b35 (merge sopra 568ab57, L-C di C). Artefatto 1797873146-41c8.
 - 17:12Z voce PROPOSTA 7 (Misto): stima prima di partire. Da aggiungere: test W6 (prima scrittura di due dispositivi senza file nel ponte) se ≤ 20 min.
 - Coda dopo: 8 lapidi → piccolo (2 h ±30) → quiz in orizzontale.
+- 17:40Z P7 + W6 verificati (ricalcola_ordine 3 FAIL prima), in integrazione 92a7fc1. Blocco: 8 lapidi → piccolo → quiz in orizzontale, da claude/integrazione-21-12.

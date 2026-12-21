@@ -1,0 +1,1 @@
+- 17:40Z decisione utente: «prima finiamo il cluster dai vari agenti e poi carichiamo tutto». Main fermo a 9fb1b35; ramo di raccolta claude/integrazione-21-12 = 92a7fc1 (allineamenti L-C + P7 + W6, verificati). §2.3 sospesa solo per questo blocco: ogni voce parte dall'integrazione. Alla fine: un merge su main + un aggiornamento dell'artefatto, con l'ok dell'utente.

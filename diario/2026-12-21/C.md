@@ -1,3 +1,4 @@
 - 16:50Z stato L-C su main 568ab57. Artefatto 1797871898-1a0f.
 - 16:50Z voce ALLINEAMENTI L-C (approvati): 🗑 Cestino doppio nella scheda PDF, riga «Lezioni di questo libro (n)» in Panoramica, «Cerca…» nella vista Lezioni. biblioteca-pagina.js ha 261 B di margine.
 - Coda dopo: O1 → O2 → trasferimento sicuro → pillola → mazzi dei piani.
+- 17:40Z allineamenti L-C verificati (mutante su Cerca: 4 FAIL), in integrazione 92a7fc1. Blocco: O1 → O2 → trasferimento sicuro → pillola → mazzi, da claude/integrazione-21-12.
