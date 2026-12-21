@@ -69,6 +69,35 @@ with sync_playwright() as p:
     h = pg.evaluate(HUD)
     ok(h and h['fatto'] and h['msg'].startswith('Pronti') and h['stati'][-1] == 'ora', 'il risultato, non l\'anello in corsa: «Pronti», fase finale (%s)' % (h and h['msg']))
     ok(pg.locator('[data-coda-sottofondo]').count() == 0, 'nessuna pillola nuova')
+
+    # 21/12 (controllo del blocco): due piani, coda in corso sul secondo, «Chiudi», secondo piano eliminato
+    LAV = "async () => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).map(l => l.specifica.pianoId + '|' + l.specifica.microstep + '|' + l.stato)"
+    r2 = pg.evaluate("(id) => { const a = JSON.parse(JSON.stringify(Stato.prendi('pk-' + id))); a.id = 'pk-ai-due'; a.contenuto.id = 'ai-due'; a.contenuto.titolo = 'Secondo piano'; if (a.titolo) a.titolo = 'Secondo piano'; Stato.salva(a); return Studio.pkPiani().map(p => p.id); }", r['id'])
+    ok('ai-due' in r2, 'secondo piano AI (%s)' % r2)
+    primaL = [x for x in pg.evaluate(LAV) if x.startswith(r['id'] + '|')]
+    pg.locator('.foglio-testa button', has_text='Chiudi').click(); pg.wait_for_selector('[data-coda-aperta]', state='detached', timeout=10000)
+    # solo 3 argomenti: gli altri del primo piano mancano, quindi il ripiego sbagliato li farebbe partire
+    uu = pg.evaluate("() => CodaQuizUI && Stato.prendi('pk-ai-due').contenuto.giorni.flatMap(g => g.voci).map(v => v.uid).filter((u, i, a) => u && a.indexOf(u) === i).slice(-9)")
+    # il cancello tiene ferme le chiamate AI finché il piano non è eliminato: così i lotti in volo finiscono dopo
+    pg.evaluate("() => { const c = IA.chiedi; window.__via = false; IA.chiedi = async (...a) => { while (!window.__via) await new Promise(z => setTimeout(z, 50)); return c(...a); }; }")
+    pg.evaluate("(u) => CodaQuizUI.apri({ pianoId: 'ai-due', unita: u, carte: true })", uu)
+    ok(attesa(lambda: pg.wait_for_function("async () => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).some(l => l.specifica.pianoId === 'ai-due')", timeout=30000)), 'coda del secondo piano avviata (%s)' % uu)
+    pg.locator('.foglio-testa button', has_text='Chiudi').click(); pg.wait_for_selector('[data-coda-aperta]', state='detached', timeout=10000)
+    ok(attesa(lambda: pill.wait_for(timeout=15000)), 'pillola del secondo piano')
+    pg.evaluate("() => { window.__pill = document.querySelector('[data-coda-sottofondo]'); Stato.elimina('pk-ai-due'); window.__via = true; }")
+    ok(attesa(lambda: pill.wait_for(state='detached', timeout=30000)), 'piano eliminato: la coda si ferma e la pillola sparisce')
+    fermi = [x for x in pg.evaluate(LAV) if x.startswith('ai-due|')]
+    ok(any(x.endswith('in_coda') for x in fermi), 'i lavori del piano eliminato restano in coda, fermi (%s)' % fermi)
+    ok(pg.evaluate("() => !Stato.tutti('mazzo').some(m => !m.deleted && m.id.startsWith('mz-pg-ai-due'))"), 'nessun mazzo ricreato per il piano eliminato')
+    pg.evaluate("() => window.__pill.click()"); pg.wait_for_selector('[data-coda-aperta]', state='attached', timeout=15000)
+    ok(pg.locator('.foglio-testa').filter(has_text='Prepara la giornata').count() == 0, 'tocco sulla pillola: non «Prepara la giornata» di un altro piano')
+    pg.wait_for_function(FERMO)
+    dopoL = [x for x in pg.evaluate(LAV) if x.startswith(r['id'] + '|')]
+    ok(dopoL == primaL, 'nessun lavoro nuovo sul primo piano (%d prima, %d dopo)' % (len(primaL), len(dopoL)))
+    pg.locator('.foglio-testa button', has_text='Chiudi').click(); pg.wait_for_selector('[data-coda-aperta]', state='detached', timeout=10000)
+    # «Annulla» rimette il piano: la coda riparte da dove era
+    pg.evaluate("() => { const x = { ...Stato.rec.get('pk-ai-due') }; delete x.deleted; Stato.salva(x, true); return CodaQuizUI.prosegui(); }")
+    ok(attesa(lambda: pg.wait_for_function("async () => (await CodaQuiz.lista(CodaQuiz.accountAttuale())).filter(l => l.specifica.pianoId === 'ai-due').every(l => l.stato === 'completato')", timeout=60000)), 'piano ripristinato: i suoi lavori finiscono')
     b.close()
 srv.shutdown()
 print('ERRORI: %d' % len(err) if err else 'TUTTO OK')

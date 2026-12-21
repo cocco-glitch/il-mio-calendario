@@ -40,7 +40,7 @@ const BibliotecaViste = (() => {
     });
     return h('section.bib-centro', { 'aria-label': 'Lezioni' }, h('div.bib-intesta', null, h('h2', null, c.menu()), h('span.tenue.piccolo', null, ls.length + (ls.length === 1 ? ' lezione' : ' lezioni'))),
       c.st.lez ? h('p.tenue.piccolo', null, 'Solo «' + (solo?.nome || 'libro') + '» · ', h('button.btn-testo', { type: 'button', onclick: () => { c.st.lez = ''; c.ridisegna(); } }, 'Tutte le lezioni')) : null,
-      ls.length ? h('div.bib-lista', null, righe) : h('div.vuoto', null, c.st.lez || parole.length ? 'Nessuna lezione trovata' + (parole.length ? ' per «' + c.st.cerca + '»' : '') + '.' : 'Le lezioni si creano in Claude, dal libro: qui arrivano da sole.'));
+      ls.length ? h('div.bib-lista', null, righe) : h('div.vuoto', null, c.st.lez || parole.length ? 'Nessuna lezione trovata' + (c.st.lez ? ' in questo libro' : '') + (parole.length ? ' per «' + c.st.cerca + '»' : '') + '.' : 'Le lezioni si creano in Claude, dal libro: qui arrivano da sole.'));
   }
 
   function cestino(c: CtxViste): HTMLElement {

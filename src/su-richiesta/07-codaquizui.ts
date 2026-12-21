@@ -6,6 +6,8 @@ const CodaQuizUI = (() => {
   const etichettaStato: Record<StatoLavoroQuiz, string> = { in_coda: 'In coda', in_esecuzione: 'In esecuzione', in_pausa: 'In pausa', completato: 'Completato', annullato: 'Annullato' };
   /** U-087 (08/12): i lavori del foglio della coda. Restano fuori quelli di «Crea quiz» (qcreato) e di «Verifica lettura» (studioVerifica): hanno il loro foglio e la loro corsa. */
   const diCoda = (l: LavoroQuiz) => l.sorgente.tipo !== 'qcreato' && !l.specifica.studioVerifica;
+  /** 21/12 (controllo del blocco): il piano è stato eliminato. I suoi lavori restano fermi in coda, senza spendere AI: con «Annulla» ripartono. */
+  const pianoVia = (id: unknown): boolean => !!id && !!Stato.rec.get('pk-' + id)?.deleted;
   const dataOra = (n: number | null) => n ? new Date(n).toLocaleString('it-IT', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
   function scarica(l: LavoroQuiz): void {
     // U-075: lo stesso pacchetto dell'innesto ({meta, quiz}), che l'import rilegge; senza step numerico resta il solo elenco di domande
@@ -23,6 +25,7 @@ const CodaQuizUI = (() => {
    *  (con «Prepara la giornata» o «Tutto il piano», l'anello), non la schermata della coda. */
   let ultima: Apertura = {};
   function apri(o: Apertura = {}): void {
+    if (pianoVia(o.pianoId)) o = {};   // la pillola di un piano eliminato: prima si ripiegava sul primo piano rimasto e partivano da soli i suoi quiz
     ultima = o;
     const account = CodaQuiz.accountAttuale(), materia = campoMateria(materieScelta().map(([, n]) => [n, n] as [string, string]), '', n => { materiaPerNome(n); return n.trim(); }, true);   // U-035 M: selettore unico (prima testo libero)
     const argomento = h('input', { type: 'text', placeholder: 'Argomento', 'aria-label': 'Argomento del quiz' }) as HTMLInputElement;
@@ -425,7 +428,7 @@ const CodaQuizUI = (() => {
     const acc = CodaQuiz.accountAttuale();
     /** 11/12: in attesa di un limite: pillola, ripresa all'ora del lavoro e schermo acceso (prima, un ritorno nell'app prima della scadenza
      *  cancellava il timer e non lo rimetteva: la coda restava ferma fino al ritorno successivo). */
-    const aspetta = async (q?: number | null) => { const quando = q || Math.min(...(await CodaQuiz.lista(acc)).filter(l => diCoda(l) && l.stato === 'in_coda').map(l => l.prossimoTentativoIl || 0));
+    const aspetta = async (q?: number | null) => { const quando = q || Math.min(...(await CodaQuiz.lista(acc)).filter(l => diCoda(l) && !pianoVia(l.specifica.pianoId) && l.stato === 'in_coda').map(l => l.prossimoTentativoIl || 0));
       if (!isFinite(quando)) return; tieni = true; clearTimeout(ripresaPiani);
       pillolaCoda('Coda in attesa del limite AI · riprende alle ' + new Date(Math.max(quando, Date.now())).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), false);
       ripresaPiani = window.setTimeout(() => { void CreaQuiz.proseguiPiani(); }, Math.max(quando > Date.now() ? 1000 : 5000, quando - Date.now())); };   // già scaduto e non preso: niente giro a vuoto ogni secondo
@@ -434,7 +437,7 @@ const CodaQuizUI = (() => {
       const fatti = new Set<string>();
       for (let giri = 0; giri < 500; giri++) {
         if (document.querySelector('[data-coda-aperta]')) return;
-        const L = (await CodaQuiz.lista(acc)).filter(diCoda), ids = L.filter(l => l.stato === 'in_coda').map(l => l.id);
+        const L = (await CodaQuiz.lista(acc)).filter(l => diCoda(l) && !pianoVia(l.specifica.pianoId)), ids = L.filter(l => l.stato === 'in_coda').map(l => l.id);
         if (!ids.length) { if (fatti.size) avviso('Coda dei piani completata: ' + fatti.size + (fatti.size === 1 ? ' unità pronta.' : ' unità pronte.')); return; }
         const tot = L.filter(l => l.stato !== 'annullato').length, pronte = L.filter(l => l.stato === 'completato').length;
         pillolaCoda('Coda in corso · ' + pronte + '/' + tot + ' unità', true);

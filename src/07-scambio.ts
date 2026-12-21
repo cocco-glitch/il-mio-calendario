@@ -15,11 +15,11 @@ const Scambio = (() => {
     document.querySelectorAll('.ponte-esito').forEach(x => { x.textContent = typeof Ponte !== 'undefined' ? Ponte.esito() : riga(); });
     if (typeof DrivePwa !== 'undefined') DrivePwa.aggiornaRiga();
   }
-  const quando = (t: number): string => { const d = new Date(t); return (ymd(d) === ymd(new Date()) ? '' : 'il ' + d.getDate() + '/' + (d.getMonth() + 1) + ' ') + 'alle ' + hm(d); };
+  const detto = (t: number): string => { const d = new Date(t); return (ymd(d) === ymd(new Date()) ? '' : 'il ' + d.getDate() + '/' + (d.getMonth() + 1) + ' ') + 'alle ' + hm(d); };
   function riga(): string {
     const s = leggi(), con = IN_ARTEFATTO ? 'la PWA' : 'l’artefatto';
-    const p = ([['r', 'ricevuti'], ['m', 'mandati']] as const).filter(([k]) => s[k] && s[k].t).map(([k, w]) => w + ' ' + s[k].n + ' ' + quando(s[k].t));
+    const p = ([['r', 'ricevuti'], ['m', 'mandati']] as const).filter(([k]) => s[k] && s[k].t).map(([k, w]) => w + ' ' + s[k].n + ' ' + detto(s[k].t));
     return p.length ? 'Ultimo scambio con ' + con + ': ' + p.join(', ') + '.' : 'Ancora nessuno scambio con ' + con + '.';
   }
-  return { segna, riga };
+  return { segna, riga, quando: (k: 'r' | 'm'): number => leggi()[k]?.t || 0 };
 })();

@@ -50,7 +50,10 @@ const Ponte = (() => {
     try {
       // la lista delle serie di Claude unite entra nella firma: unite senza cambi (tutte «già presenti») vanno dette lo stesso all'artefatto
       const records = Stato.esporta(), uniti = (leggi(KC).s || []) as string[], firma = await impronta(JSON.stringify(records) + '|' + uniti.join(','));
-      if (firma === s.firma) { ricorda(KS, { ...s, t: ora }); riga(); return 'uguale'; }
+      if (firma === s.firma) {
+        if (!Scambio.quando('m')) Scambio.segna('m', records.length, Number(s.t) || ora);   // collegata da prima della riga unica: l'invio c'era già
+        ricorda(KS, { ...s, t: ora }); riga(); return 'uguale';
+      }
       const cart = await Drive.sottocartella('ponte'), parti = FontiStudioDrive.dividi(records), serie = firma.slice(0, 12) + '-' + ora.toString(36), quando = new Date(ora).toISOString();
       let es: File[] = await Drive.elencaTutti(cart), prima = await indice(es), pos = 'a';
       const id = (n: string) => es.find(x => x.name === n)?.id;

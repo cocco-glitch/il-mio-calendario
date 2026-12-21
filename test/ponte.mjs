@@ -383,6 +383,9 @@ await t('S1 (21/12, trasferimento sicuro) una riga sola per ponte e file: stesso
   eq(p.sb.D.rigaPonte(), 'Ancora nessuno scambio con l’artefatto.'); eq(a.P.esito(), 'Ancora nessuno scambio con la PWA.');
   eq(await p.P.forse(1e12), 'scritto');
   vero(/^Ultimo scambio con l’artefatto: mandati 5 il \d+\/\d+ alle \d\d:\d\d\.$/.test(p.sb.D.rigaPonte()), 'PWA dopo la scrittura (2001: con la data): ' + p.sb.D.rigaPonte());
+  // una PWA collegata da prima della riga unica: l'invio è in imc-ponte, la riga lo dice al primo giro senza cambi
+  delete p.ls['imc-scambio']; eq(await p.P.forse(1e12 + 7e5), 'uguale');
+  vero(/^Ultimo scambio con l’artefatto: mandati 5 il /.test(p.sb.D.rigaPonte()), 'PWA già collegata, nessun cambio: ' + p.sb.D.rigaPonte());
   await a.P.aggiorna(true);
   vero(/^Ultimo scambio con la PWA: ricevuti 5 alle \d\d:\d\d\.$/.test(a.P.esito()), 'artefatto dopo la lettura (oggi: senza data): ' + a.P.esito());
   p.sb.S.segna('r', 3); vero(/^Ultimo scambio con l’artefatto: ricevuti 3 alle \d\d:\d\d, mandati 5 il /.test(p.sb.D.rigaPonte()), 'file «Prendi da Claude»: stessa riga ' + p.sb.D.rigaPonte());
