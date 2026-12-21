@@ -163,6 +163,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-21', 'Accesso a Google scaduto: al primo tocco l’app lo riapre da sola e ora lo dice con «Riapro l’accesso a Google…», così la finestra di Google non arriva senza spiegazione.', ['ponte']],
     ['2026-12-21', 'Piano, «Ordine»: con «Misto» una riga dice quando aiuta (esercizi e casi da distinguere) e quando no (capitoli di sola teoria: meglio «Per argomento»).', ['ricalcola']],
     ['2026-12-21', 'Biblioteca: «Lezioni di questo libro» nella Panoramica apre le sue lezioni; «Cerca…» trova anche le lezioni. Il cestino non è più nel foglio di Crea piano: è nella vista «Nel cestino».', ['biblezioni', 'bibviste']],
     ['2026-12-21', 'Due dispositivi che mandano i dati a Claude insieme non bloccano più il ponte: Claude legge sempre dati interi e, se manca qualcosa, lo dice la riga del ponte in Altro › Dati e backup.', ['ponte']],
@@ -174,7 +175,6 @@ const Aiuti = (() => {
     ['2026-12-21', 'Lezione nell\'app installata: identica a quella di Claude, anche senza chiave; «Riprendi la lezione» c\'è sempre. Le parti mancanti dicono «Da completare in Claude»; la rispiegazione non si salva.', ['lezione']],
     ['2026-12-21', 'Voce più naturale su iPhone, iPad e Android: nel foglio Voce (da Altro › Aspetto, «Suoni e voce») «Come avere una voce migliore» spiega i passi nelle impostazioni del telefono.', ['vocemigliore', 'ascolta']],
     ['2026-12-21', 'Lezione ad alta voce: il giallo avanza parola per parola e i paragrafi già letti restano in grigio. Wind si sposta da solo dove non copre testo o tasti; le figure sono impaginate come nel libro.', ['lezione', 'ascolta']],
-    ['2026-12-21', 'Lezione aperta su più dispositivi: le spiegazioni scritte in Claude e le risposte date nella PWA non si perdono più alla sincronizzazione, si uniscono schermata per schermata.', ['lezione']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

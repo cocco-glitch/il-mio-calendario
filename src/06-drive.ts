@@ -446,6 +446,9 @@ const Drive = (() => {
   function tocca(): void {
     if (stato.email && Date.now() > prova && !(token && Date.now() < scadenzaToken)) {
       prova = Date.now() + 3e4;
+      // O1 (21/12, ok utente via B): la finestra di Google che si apre al tocco non arriva muta. Dopo i gestori del tocco: se aprono un dialogo,
+      // l'avviso va dentro di lui (zonaAvvisi), non sotto la sfocatura; Google invece si chiama subito, dentro il gesto
+      setTimeout(() => avviso('Riapro l’accesso a Google…', 2500), 0);
       accedi(false).then(r => { r && sincronizza(false); });
     }
   }

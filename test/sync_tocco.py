@@ -3,6 +3,7 @@
 #   ancora caricata; script() la dava per pronta → sync in errore. Ora si aspetta il caricamento vero.
 # B «Failed to open popup window»: nella PWA su iPhone il rinnovo silenzioso del token (1 ora) senza un tocco viene bloccato →
 #   pallino giallo «Tocca per accedere». Ora il primo tocco qualsiasi nell'app rinnova il token e la sync riparte da sola.
+# O1 (21/12): quel tocco lo dice a parole, «Riapro l’accesso a Google…», perché la finestra di Google non arrivi muta.
 # Servizi simulati: Google Identity (rinnovo riuscito solo con un gesto dell'utente, come su iPhone), Drive (fetch finto di sync_bloccata).
 import os, re, sys
 from playwright.sync_api import sync_playwright
@@ -61,9 +62,16 @@ with sync_playwright() as p:
     nuovi = pg.evaluate("__gis.slice(%d)" % n)
     ok(st[0] == 'ok', 'B primo tocco nell\'app: token rinnovato, pallino verde (%s, chiamate %s)' % (st, nuovi))
     ok(any(x == ['none', True] for x in nuovi) and not any(x[0] != 'none' for x in nuovi), 'B rinnovo silenzioso dentro il gesto, nessuna finestra di scelta account (%s)' % nuovi)
+    # O1 (21/12, occhio analitico di C, ok utente via B): la finestra di Google che si apre da sola al tocco è spiegata a parole
+    AV = "() => [...document.querySelectorAll('#avvisi .avviso')].map(a => a.dataset.testo)"
+    ok(any('Riapro l’accesso a Google' in t for t in pg.evaluate(AV)), 'O1 il tocco che rinnova l\'accesso lo dice: «Riapro l’accesso a Google…» (%s)' % pg.evaluate(AV))
+    sopra = pg.evaluate("() => { const d = [...document.querySelectorAll('dialog[open]')].pop(); const a = document.querySelector('#avvisi'); return !d || d.contains(a); }")
+    ok(sopra, 'O1 se il tocco apre un dialogo, l\'avviso sta dentro il dialogo, non sotto la sfocatura')
+    pg.evaluate("() => { document.querySelectorAll('#avvisi .avviso').forEach(a => a.remove()); document.querySelectorAll('dialog[open]').forEach(d => d.close()); }")
     # un secondo tocco col token valido non rinnova di nuovo
     n = pg.evaluate("__gis.length"); pg.mouse.click(180, 400)   # il rinnovo partirebbe dentro il tocco: già finito alla domanda dopo
     ok(pg.evaluate("__gis.length") == n, 'B con il token valido i tocchi non chiamano Google')
+    ok(not any('Riapro' in t for t in pg.evaluate(AV)), 'O1 con il token valido nessun avviso di accesso (%s)' % pg.evaluate(AV))
     b.close()
 srv.shutdown()
 print('ERRORI:' if err else 'TUTTO OK', *err, sep='\n'); sys.exit(1 if err else 0)
