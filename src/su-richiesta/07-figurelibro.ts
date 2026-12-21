@@ -137,6 +137,9 @@ const FigureLibro = (() => {
   }
 
   let giro = 0;
+  /** R (21/12): didascalia come nel libro, «Figura 2.1» in neretto e il resto di seguito. */
+  const dida = (d: string): (string | HTMLElement)[] => { const m = d.match(/^((?:fig|tab)[a-z]*\.?\s*[\dIVX]+(?:[.\-–]\d+)*\.?)\s*/i);
+    return m ? [h('b', null, m[1]), ' ' + d.slice(m[0].length)] : [d]; };
   /** Mette le figure del concetto nella lezione: ognuna subito dopo il primo paragrafo di `testo` che la nomina («Figura 7.34»,
    *  «Fig. 3.2», «Table 1»), le altre in `fondo`. Una nuova chiamata annulla quella prima (cambio di concetto o di livello). */
   async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[]): Promise<void> {
@@ -146,7 +149,7 @@ const FigureLibro = (() => {
     const fondi: HTMLElement[] = [], ps = [...testo.querySelectorAll<HTMLElement>(':scope > p')];
     for (const f of fs) {
       const b = h('button.lz-fig', { type: 'button', 'data-num': f.num, 'aria-label': 'Mostra grande: ' + f.dida + ', pagina ' + f.s },
-        h('span', null, f.dida), h('span.linguetta', null, 'p. ' + f.s));
+        h('span.lz-dida', null, ...dida(f.dida), ' ', h('span.linguetta', null, 'p. ' + f.s)));
       b.onclick = () => void f.img.then(u => u ? zoom(b, u, { dida: f.dida, s: f.s, apri: () => apriLibroA(lib, f.s) }) : apriLibroA(lib, f.s));
       void f.img.then(u => { if (u) b.prepend(h('img', { src: u, alt: '' })); });
       const re = f.num && new RegExp('\\b(fig(ura|ure)?|tab(ella|le)?)\\.?\\s*' + f.num.replace(/[.\-–]/g, '[.\\-–]') + '(?!\\d|[.\\-–]\\d)', 'i');

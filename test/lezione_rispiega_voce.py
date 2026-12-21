@@ -4,7 +4,7 @@ lo dice (__passo), quindi nessuna attesa fissa.
 - A lettura del concetto 1 in corso (p0) quando lo studente sbaglia: la rispiegazione la interrompe, in una lettura nuova.
 - B righe della rispiegazione: solo i suoi paragrafi (p0, p1), senza «[p. N]», simboli a parole (Locale.parlabile, «delta»),
     niente domanda, opzioni, «Wind lo rispiega…», variante; lingua «it».
-- C a schermo il paragrafo della rispiegazione che si sente è evidenziato (.lz-ripara p.ora con lo sfondo dell'evidenziatore);
+- C a schermo il paragrafo della rispiegazione che si sente è evidenziato (.lz-ripara p.ora); dal 21/12 l'evidenziatore avanza con la voce;
     con la voce accesa la spiegazione della risposta (.qz-box .lz-testo) resta visibile (prima era nascosta come il testo del concetto).
 - D Pausa/Riprendi nella stessa frase e velocità dal vivo anche sulla rispiegazione (tts.pause/resume/setRate, nessuna lettura nuova).
 - E finita la rispiegazione, il concetto riprende dal paragrafo interrotto (p0, p1, q); la rispiegazione non si rilegge.
@@ -98,8 +98,16 @@ with sync_playwright() as pw:
     # C. evidenziato a schermo; spiegazione della risposta visibile con la voce accesa
     aspetta(pg, ORA + ".startsWith('Immagina')")
     st = pg.evaluate("""() => { const p = document.querySelector('.lz-ripara p.ora'), s = getComputedStyle(p), q = document.querySelector('.qz-box .lz-testo p');
-      return { bg: s.backgroundColor, vis: p.offsetHeight > 0, spieg: q ? getComputedStyle(q).display : 'manca', testo: [...document.querySelectorAll('.lz-ripara p.ora')].length }; }""")
-    ok(st['vis'] and st['bg'] not in ('rgba(0, 0, 0, 0)', 'transparent') and st['testo'] == 1, 'C paragrafo della rispiegazione evidenziato (%s)' % st)
+      const r = CSS.highlights && [...(CSS.highlights.get('lz-detto') || [])][0];
+      return { bg: s.backgroundColor, hl: r && p.contains(r.startContainer) ? r.toString().length : -1, n: p.textContent.length,
+        vis: p.offsetHeight > 0, spieg: q ? getComputedStyle(q).display : 'manca', testo: [...document.querySelectorAll('.lz-ripara p.ora')].length }; }""")
+    # R (21/12): l'evidenziatore avanza con la voce (CSS Custom Highlight «lz-detto» dentro il paragrafo che si sente); senza l'API, sfondo pieno
+    ok(st['vis'] and (st['hl'] > 0 or st['bg'] not in ('rgba(0, 0, 0, 0)', 'transparent')) and st['testo'] == 1, 'C paragrafo della rispiegazione evidenziato (%s)' % st)
+    HL = "() => { const r = [...(CSS.highlights.get('lz-detto') || [])][0]; return r ? r.toString().length : -1; }"
+    try: pg.wait_for_function('n => (' + HL + ')() > n', arg=st['hl'], timeout=5000)
+    except Exception: pass
+    h2 = pg.evaluate(HL)
+    ok(0 < st['hl'] < h2 < st['n'], 'C l\'evidenziatore avanza con la voce, non a blocchi (%s → %s di %s caratteri)' % (st['hl'], h2, st['n']))
     ok(st['spieg'] not in ('none', 'manca'), 'C con la voce accesa la spiegazione della risposta resta visibile (display %s)' % st['spieg'])
     tr = pg.evaluate("() => [...document.querySelectorAll('.lz-traccia span')].length")
     ok(tr == 2, 'C la barra mostra i 2 paragrafi della rispiegazione (%d)' % tr)

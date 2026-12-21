@@ -12,7 +12,7 @@ const Aiuti = (() => {
   const ELENCO: Aiuto[] = [
     { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat, col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard. In fondo alla pagina c\'è posto per lui: non copre «Avanti».' },
     { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere la lezione. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande: «Chiudi» è in alto a sinistra. Una domanda che si indovinerebbe dalla lunghezza della risposta non conta per la padronanza.' +
-      ' Su tablet o computer in orizzontale la spiegazione sta a sinistra e le domande a destra.' },
+      ' Su tablet o computer in orizzontale la spiegazione sta a sinistra e le domande a destra. Ad alta voce il giallo segue la parola che senti.' },
     { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per flashcard, errori o simulazione.' },
     { id: 'oggipiega', dove: ['oggi'], sel: '.og-riepilogo .og-tessera', testo: 'Le tre tessere: l’esame apre la preparazione, i ripassi la coda in Studio, gli step il Piano di oggi.' },
     { id: 'agendaoggi', dove: ['oggi'], sel: '.agenda-oggi .ag-lista', testo: 'Impegni e promemoria di oggi in un solo elenco: a sinistra l’ora, in cima gli scaduti. Da 5 voci in su se ne vedono 3 e «Altri N nel calendario» apre il giorno intero. Tieni premuta una riga per le azioni.' },
@@ -156,6 +156,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-21', 'Lezione ad alta voce: il giallo avanza parola per parola con la voce. Wind si sposta da solo dove non copre testo o tasti; le figure sono impaginate come nel libro, con la didascalia sotto.', ['lezione', 'ascolta']],
     ['2026-12-21', 'Piano con l’esame entro 14 giorni: i ripassi dell’ultima fase ci sono già quando lo crei, così «↻ Ricalcola…» senza cambi non lo cambia.', ['ricalcola']],
     ['2026-12-21', 'Crea piano: «Ordine» degli argomenti sotto la data d’esame, senza aprire Avanzate.', ['paiavanzate']],
     ['2026-12-20', 'Voce: via le voci robotiche (Alba, Iris, Luce, Bruno, Elio); «Prova» parla nella lingua della voce scelta.', ['ascolta']],
@@ -167,7 +168,6 @@ const Aiuti = (() => {
     ['2026-12-20', 'Revisione delle mappe: le note di Wind seguono il carattere scelto in Altro › Studio e AI.', ['mappe', 'carattere']],
     ['2026-12-20', 'Carattere di Wind in Altro › Studio e AI: Amichevole (come prima), Diretto, Coach, Professore o Ironico. Vale per la chat e per le rispiegazioni di quiz e lezione.', ['carattere']],
     ['2026-12-20', 'I suggerimenti già chiusi non ricompaiono dopo un aggiornamento o su un altro dispositivo: fumetti e benvenuto aspettano la prima sincronizzazione, e gli aiuti visti su ogni dispositivo si sommano.', ['adesso']],
-    ['2026-12-20', 'Lezione su tablet o computer in orizzontale: spiegazione a sinistra e domande a destra, ognuna scorre da sola; Avanti resta in basso a sinistra.', ['lezione']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

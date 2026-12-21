@@ -1862,6 +1862,9 @@ dialog.visore .masc-tasto { bottom: calc(env(safe-area-inset-bottom) + 76px); }
 .linguetta.dubbia { background: transparent; color: var(--tenue); outline: 1px dashed currentColor; outline-offset: -1px; }
 button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }   /* 16/12 L6: «p. N?» da controllare è toccabile: l'anello di focus vince sul tratteggio */
 .lz-fonti, .lz-modello, .lz-nota { margin: 4px 0; font-size: var(--t-1); color: var(--tenue); }
+/* R (21/12): fonti e modello su una riga a 360 px; il modello a destra, va a capo solo con le note lunghe delle fonti */
+.lz-fonti-riga { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 16px; margin: 4px 0; }
+.lz-fonti-riga > p { margin: 0; } .lz-fonti-riga > .lz-modello { margin-left: auto; font-variant-numeric: tabular-nums; } .lz-fonti-riga > :empty { display: none; }
 .lz-nav { display: flex; gap: 8px; margin-top: 16px; } .lz-nav .btn { flex: 1; }
 /* 16/12 R3 «Ascolta la lezione»: barra della voce in cima (pausa, velocità); a schermo solo il paragrafo che si sente, evidenziato
    (voce e testo identici insieme non aiutano); spento, torna il testo intero */
@@ -1873,6 +1876,10 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .asc-ritmo { margin-left: 4px; font-variant-numeric: tabular-nums; }   /* 18/12: velocità della voce accanto al 🔊 acceso (quiz, flashcard) */
 .lz.ascolto > .lz-testo p:not(.ora) { display: none; }   /* 20/12: solo il testo del concetto; la spiegazione della risposta (.qz-box .lz-testo) resta */
 .lz-testo p.ora, .lz-ripara p.ora { background: var(--evid); color: var(--su-evid); border-radius: var(--r-xs); box-shadow: 0 0 0 4px var(--evid); }
+/* R (21/12, redesign approvato): l'evidenziatore avanza con la voce, parola per parola (lezione-voce.js, CSS Custom Highlight);
+   senza l'API resta il paragrafo intero qui sopra */
+.lz.evid-voce p.ora { background: none; color: inherit; box-shadow: none; }
+::highlight(lz-detto) { background-color: var(--evid); color: var(--su-evid); }
 /* L2 (20/12): barra a paragrafi sotto i tasti della voce; un tratto per paragrafo, pieno quando è stato detto (solo transform) */
 .lz-traccia { flex: 1 0 100%; display: flex; align-items: center; gap: 3px; height: 44px; touch-action: none; cursor: pointer; border-radius: var(--r-xs); }   /* L2: si tocca e si trascina per paragrafo; tratto sottile, area 44 px */
 .lz-traccia:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
@@ -1904,13 +1911,17 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
   .lz > .lz-testo, .lz > .lz-lato { overflow-y: auto; overscroll-behavior: contain; padding-inline: 4px; margin-inline: -4px; }
   .lz > .lz-testo { grid-row: 4; }
   .lz > .lz-lato { grid-column: 2; grid-row: 1 / -1; display: block; padding-bottom: calc(env(safe-area-inset-bottom) + 76px + var(--wind-lato) + 8px); }
-  .lz-lato > .lz-dom:first-child, .lz-lato > .lz-figure:empty + .lz-fonti:empty + .lz-modello:empty + .lz-dom { margin-top: 0; border-top: 0; padding-top: 0; }
+  .lz-lato > .lz-dom:first-child, .lz-lato > .lz-figure:empty + .lz-fonti-riga:not(:has(:not(:empty))) + .lz-dom { margin-top: 0; border-top: 0; padding-top: 0; }
 }
 /* 16/12 L5: le pagine con figura vicino alla spiegazione (contiguità): miniatura della pagina, didascalia e linguetta «p. N»; il tocco apre il libro lì */
 .lz-figure { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0 0 12px; } .lz-figure:empty { display: none; }
-.lz-fig { display: grid; gap: 6px; justify-items: start; padding: 8px; text-align: left; font: inherit; font-size: var(--t-1); line-height: 1.35; color: var(--testo); background: var(--sup); border: 1px solid var(--linea); border-radius: var(--r-m); }
-.lz-fig img { width: 100%; max-height: 260px; object-fit: contain; border-radius: var(--r-xs); }
-.lz-testo > .lz-fig { width: 100%; margin: 4px 0 12px; }
+/* R (21/12, redesign approvato): la figura impaginata come nel libro, senza cornice di scheda: immagine su carta bianca con un filo,
+   didascalia sotto («Figura 2.1» in neretto, testo secondario) e la linguetta della pagina in coda */
+.lz-fig { display: grid; gap: 8px; justify-items: start; padding: 0; text-align: left; font: inherit; font-size: var(--t-1); line-height: 1.45; color: var(--tenue); background: none; border: 0; border-radius: var(--r-xs); }
+.lz-fig img { width: 100%; max-height: 320px; object-fit: contain; background: #fff; border: 1px solid var(--linea); border-radius: var(--r-xs); }
+.lz-fig b { font-weight: 600; color: var(--testo); } .lz-fig .linguetta { vertical-align: 1px; }
+.lz-fig:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 4px; }
+.lz-testo > .lz-fig { width: 100%; margin: 8px 0 16px; }
 /* 153 (17/12, direzione unslop confermata): la figura del libro grande sopra la lezione. Fondo scuro neutro in ogni tema: l'unica cosa
    a colori è la figura; la didascalia sotto in testo normale; pulsanti a contorno su una riga a 360 px. */
 .fig-zoom { position: fixed; inset: 0; z-index: var(--z-zoom); display: grid; grid-template-rows: minmax(0, 1fr) auto auto; height: 100dvh;

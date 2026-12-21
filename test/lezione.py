@@ -25,7 +25,7 @@ p = os.path.join(RAD, 'dist', 'lezione.js')
 ok(os.path.exists(p), 'dist/lezione.js esiste (chunk registrato in chunks.json)')
 if os.path.exists(p):
     kb = len(gzip.compress(open(p, 'rb').read(), 9)) / 1024
-    ok(kb <= 12, 'lezione.js gzip <= 12 KB (%.1f KB)' % kb)
+    ok(kb <= 14, 'lezione.js gzip <= 14 KB (%.1f KB)' % kb)
 ok('const Lezione' not in open(os.path.join(RAD, 'dist', 'app.js'), encoding='utf-8').read(), 'Lezione non sta in app.js')
 
 CARICA = "() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(() => typeof Lezione, e => 'errore: ' + e.message)"

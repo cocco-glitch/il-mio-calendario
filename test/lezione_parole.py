@@ -108,7 +108,7 @@ with sync_playwright() as pw:
         st = pg.evaluate("() => { const e = document.activeElement, c = getComputedStyle(e); return [e.textContent, c.outlineStyle, c.outlineWidth]; }")
         ok(st == ['p. 41?', 'solid', '2px'], '«p. 41?» da tastiera: anello di focus pieno, non il tratteggio (%s)' % st)
     f = pg.locator('.lz-fonti').inner_text()
-    ok('4 citazioni su 4 trovate nelle pagine' in f and '1 spostata alla pagina accanto' in f and '1 da controllare sul libro: le parole non sono sulla pagina' in f,
+    ok('Citazioni trovate: 4 su 4' in f and '1 spostata alla pagina accanto' in f and '1 da controllare sul libro: le parole non sono sulla pagina' in f,
        'riga delle fonti: correzione e controllo detti a parole (%r)' % f)
     ok(pg.evaluate("[...document.querySelectorAll('.visore-corpo')].every(x => x.scrollWidth <= x.clientWidth + 1)"), 'niente scorrimento orizzontale a 360 px')
     os.makedirs(os.path.join(RAD, 'test', 'artifacts'), exist_ok=True)

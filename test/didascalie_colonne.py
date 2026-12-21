@@ -38,7 +38,7 @@ with sync_playwright() as p:
       const t = document.createElement('div'), f = document.createElement('div'), p = document.createElement('p'); t.className = 'lz-testo';
       p.textContent = 'La Figura 4.12 mostra la conduzione saltatoria.'; t.append(p); document.querySelector('main, body').prepend(t, f);
       await FigureLibro.metti(f, t, Stato.prendi('dc-lib'), [{ n: 1, s: '1', testo: 'Nel neurone…\\nFigura 4.12cioè circa 15 volte maggiore della velocità di un assone\\n…' }]);
-      const b = t.querySelector('.lz-fig'); return b ? b.querySelector('span').textContent : null; }""", pdf())
+      const b = t.querySelector('.lz-fig'); if (!b) return null; const s = b.querySelector('span').cloneNode(true); s.querySelector('.linguetta')?.remove(); return s.textContent.trim(); }""", pdf())
     ok(v == DIDA[0], 'lezione: la figura porta la didascalia intera, senza la colonna accanto (%r)' % v)
     if v:
         pg.locator('.lz-testo .lz-fig').first.click(); pg.wait_for_selector('.fig-zoom-dida')

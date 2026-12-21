@@ -7,6 +7,7 @@ a destra fonti, modello e Verifica con la rispiegazione, ognuna con il suo scorr
 - D a fine scorrimento della colonna destra nessun controllo ha il centro sotto Wind (accesa).
 - E 360×780: una colonna sola, nell'ordine di sempre (testo sopra la Verifica, Avanti in fondo), nessuno scorrimento laterale.
 - F 0 errori di pagina.
+- G (21/12) Wind si posa nello spazio vuoto: nessun testo, opzione o tasto della lezione sotto di lui.
 Servizi simulati: window.claude (sample della lezione e delle rispiegazioni, tts) da test/lezione_rispiega_voce.py.
 Chromium sulla build artefatto."""
 import os, re, sys, subprocess
@@ -49,6 +50,15 @@ with sync_playwright() as pw:
         pg.locator('.lz-dom .lz-q').nth(0).locator('.qz-opz-b', has_text='Dal colore').click()
         pg.wait_for_selector('.lz-ripara p', timeout=15000)
         pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running')", timeout=10000)
+        # G (21/12, redesign): Wind si posa nello spazio vuoto, mai sopra testo, opzioni o tasti della lezione (posaWind, 200 ms dopo il cambio)
+        SOTTO = """() => { const w = document.querySelector('dialog[open] .masc-tasto').getBoundingClientRect();
+          const rr = e => { if (!e.matches('p,h3,label')) return [e.getBoundingClientRect()]; const g = document.createRange(); g.selectNodeContents(e); return [...g.getClientRects()]; };
+          return [...document.querySelectorAll('.lz :is(p,h3,button,img,label)')].filter(e => rr(e).some(r =>
+            r.width && w.left < r.right && w.right > r.left && w.top < r.bottom && w.bottom > r.top)).map(e => e.textContent.trim().slice(0, 24)); }"""
+        try: pg.wait_for_function('() => !document.getAnimations().some(a => a.playState === "running") && !(' + SOTTO + ')().length', timeout=5000)
+        except Exception: pass
+        sotto = pg.evaluate(SOTTO)
+        ok(not sotto, f'G {nome}: Wind posato nello spazio vuoto, nulla sotto di lui ({sotto})')
         m = pg.evaluate(R)
         if OUT: pg.screenshot(path=os.path.join(OUT, 'lezione_orizzontale_' + nome + '.png'))
         t, d, v, n = m['testo'], m['dom'], m['voce'], m['nav']

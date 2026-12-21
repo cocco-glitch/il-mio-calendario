@@ -44,7 +44,7 @@ const LezioneVoce = (() => {
     const tasto = Ascolta.tasto(h('button.chip.piccolo', { type: 'button', 'data-az': 'ascolta', 'aria-pressed': 'false', 'aria-label': 'Ascolta la lezione', title: 'Leggi ad alta voce', 'data-ritmo-altrove': '1',
       onclick: () => accendi(Ascolta.cambia()) }, '🔊'));
     const pausa = h('button.chip.piccolo', { type: 'button', 'data-az': 'pausa', 'aria-pressed': 'false', onclick: () => {
-      fermo = !fermo; scrivi();
+      fermo = !fermo; scrivi(); if (fermo) ferma = performance.now(); else t0 += performance.now() - ferma;
       const f = tts && vivo ? (fermo ? tts.pause : tts.resume) : undefined;   // L2: la voce di Claude si ferma e riprende nella stessa frase
       if (f) void f.call(tts).catch(riavvia); else riavvia(); } }, 'Pausa');
     const scrivi = () => { pausa.setAttribute('aria-pressed', String(fermo)); pausa.textContent = fermo ? 'Riprendi' : 'Pausa'; };
@@ -88,9 +88,24 @@ const LezioneVoce = (() => {
       if (tira < 0) { traccia.querySelectorAll('.scelto').forEach(x => x.classList.remove('scelto')); const k = ilP() + 1;
         traccia.setAttribute('aria-valuemax', String(ps.length)); traccia.setAttribute('aria-valuenow', String(k)); traccia.setAttribute('aria-valuetext', 'Paragrafo ' + k + ' di ' + ps.length); }
     }
+    // R (21/12, redesign approvato): l'evidenziatore avanza con la voce, parola per parola (CSS Custom Highlight, niente DOM toccato);
+    // il punto si stima dal tempo (62 ms a carattere, come la barra) e si corregge con onPosition. Senza l'API: il paragrafo intero.
+    const HL = typeof Highlight != 'undefined' ? CSS.highlights : undefined;
+    let pEl: Element | null = null, t0 = 0, ferma = 0, tic = 0;
+    const quota = () => Math.min(.97, (performance.now() - t0) * Ascolta.ritmo() / (Math.max(1, righe[cur]?.text.length || 0) * 62));
+    function avanza(f: number): void {
+      if (!HL || !pEl) return;
+      const w = document.createTreeWalker(pEl, NodeFilter.SHOW_TEXT), nodi: Text[] = [], r = document.createRange();
+      for (let n: Node | null; (n = w.nextNode());) if (!n.parentElement?.closest('.linguetta')) nodi.push(n as Text);
+      let resto = Math.round(nodi.reduce((s, n) => s + n.length, 0) * f); r.setStart(pEl, 0); r.setEnd(pEl, pEl.childNodes.length);
+      for (const n of nodi) { if (resto <= n.length) { const k = n.data.indexOf(' ', resto); r.setEnd(n, k < 0 ? n.length : k); break; } resto -= n.length; }
+      HL.set('lz-detto', new Highlight(r));
+    }
     function evidenzia(el?: Element | null): void {
       corpo.querySelectorAll('.lz p.ora').forEach(p => p.classList.remove('ora'));
-      if (el) { el.classList.add('ora'); el.scrollIntoView?.({ block: 'nearest' }); }
+      HL?.delete('lz-detto'); pEl = el || null; t0 = performance.now(); clearInterval(tic);
+      if (el) { el.classList.add('ora'); el.scrollIntoView?.({ block: 'nearest' }); avanza(0);
+        tic = window.setInterval(() => { if (parla && !fermo) { const f = quota(); avanza(f); disegna(f); } }, 120); }
     }
     /** Inizia la riga `id`: la riga di prima è finita davvero (letta), si evidenzia il paragrafo che si sente. */
     function linea(id?: string): void {
@@ -103,7 +118,7 @@ const LezioneVoce = (() => {
       const t = x as Tts | null; if (!t || v.segnale.aborted) { preso = null; return; }
       tts = t;
       via0.push(t.onLine?.(e => linea(e.id)) || (() => undefined),
-        t.onPosition?.(e => { const r = righe[cur]; if (r && e.id === r.id) disegna(Math.min(0.95, e.ms * Ascolta.ritmo() / (r.text.length * 62))); }) || (() => undefined),
+        t.onPosition?.(e => { if (righe[cur]?.id === e.id) { t0 = performance.now() - e.ms; disegna(quota()); } }) || (() => undefined),
         t.onSound?.(e => { sentito = true; disegnato = e.drawn; const era = suono; suono = !e.drawn || e.on; if (suono && !era && on && !fermo && !vivo) riavvia(); }) || (() => undefined));
       if (on && await t.soundButton?.(slot).catch(() => false) && !sentito) { disegnato = true; suono = false; }
     }, () => { preso = null; });
@@ -159,7 +174,7 @@ const LezioneVoce = (() => {
     }
     function accendi(si: boolean): void {
       on = si; tasto.setAttribute('aria-pressed', String(si)); tasto.classList.toggle('on', si);
-      const el = corpo.querySelector('.lz'); el?.classList.toggle('ascolto', si);
+      const el = corpo.querySelector('.lz'); el?.classList.toggle('ascolto', si); el?.classList.toggle('evid-voce', !!HL);
       if (si) {
         lz.schermate.forEach(s => s.domande.forEach(d => d.ripara && lette.add(d))); Schermo.tieni('lezione-voce', true);
         el?.prepend(barra); mo.observe(corpo, { childList: true, subtree: true });
@@ -173,7 +188,7 @@ const LezioneVoce = (() => {
         riavvia();
       } else { spegni(); evidenzia(); barra.remove(); fermo = false; scrivi(); }
     }
-    v.segnale.addEventListener('abort', () => { via0.splice(0).forEach(f => f()); if (on) { on = false; spegni(); } });
+    v.segnale.addEventListener('abort', () => { via0.splice(0).forEach(f => f()); clearInterval(tic); HL?.delete('lz-detto'); if (on) { on = false; spegni(); } });
     if (Ascolta.puo()) { metti(); if (Ascolta.on()) accendi(true); }
   }
   return { aggancia };

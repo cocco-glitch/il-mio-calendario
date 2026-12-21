@@ -360,13 +360,44 @@ const Lezione = (() => {
   }
   function frase(c: ReturnType<typeof citazioni>, cv: ReturnType<typeof controllo> = []): string {
     if (!c.totali) return 'Nessuna pagina citata: controlla sul libro.';
-    const uno = c.trovate === 1, d = c.dubbie.length, sp = cv.filter(x => x.a).length, no = cv.filter(x => x.esito === '✗' || x.esito === '⚠').length;
-    return c.trovate + (uno ? ' citazione' : ' citazioni') + ' su ' + c.totali + (uno ? ' trovata' : ' trovate') + ' nelle pagine'
+    const d = c.dubbie.length, sp = cv.filter(x => x.a).length, no = cv.filter(x => x.esito === '✗' || x.esito === '⚠').length;
+    // R (21/12): la frase breve sta su una riga a 360 px insieme al modello (fonti e modello in una riga sola)
+    return 'Citazioni trovate: ' + c.trovate + ' su ' + c.totali
       + (d ? ' · ' + d + (d === 1 ? ' non trovata' : ' non trovate') + ' (p.\u00a0' + c.dubbie.join(', p.\u00a0') + ')' : '')
       + (sp ? ' · ' + sp + (sp === 1 ? ' spostata alla pagina accanto' : ' spostate alla pagina accanto') : '')
       + (no ? ' · ' + no + ' da controllare sul libro: le parole non sono sulla pagina' : '')
       + (c.senza ? ' · ' + c.senza + (c.senza === 1 ? ' paragrafo senza pagina' : ' paragrafi senza pagina') : '')
       + (c.pa ? ' · Paragoni non dal\u00a0libro:\u00a0' + c.pa : '');
+  }
+
+  /** R (21/12, redesign approvato): Wind si posa nello spazio vuoto della lezione, mai su testo, opzioni o tasti, con un volo breve
+   *  (≤ 300 ms, solo transform; con «riduci movimento» solo lo spostamento). Resta dov'è finché il posto è libero; spostato a mano, resta lì. */
+  function posaWind(v: Visore, el: HTMLElement): void {
+    const L = 52, M = 8;
+    let ult = false, mano = false, t = 0;
+    const posa = () => {
+      const b = el.closest('dialog')?.querySelector<HTMLElement>('.masc-tasto');
+      if (!b || mano || b.getAnimations().length) return;
+      const a = b.getBoundingClientRect(), c = v.corpo.getBoundingClientRect(), te = el.querySelector('.lz-testo')!.getBoundingClientRect();
+      if (ult && b.style.left.startsWith('calc')) { mano = true; return; }   // Vento (trascina, lancia, frecce) scrive «calc(…)»
+      // le righe di testo come sono (una riga corta lascia posto a destra), tasti e immagini interi
+      const pieni = [...el.querySelectorAll('p,h3,label')].flatMap(e => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]; })
+        .concat([...el.querySelectorAll('button,img,.lz-traccia,.lz-voce-host,.scheletro')].map(e => e.getBoundingClientRect())).filter(r => r.width);
+      const vuoto = (x: number, y: number) => y >= c.top && !pieni.some(r => x < r.right + M && x + L > r.left - M && y < r.bottom + M && y + L > r.top - M);
+      if (vuoto(a.left, a.top)) return;
+      for (const x of [innerWidth - 14 - L, te.right - L, c.left + 14]) for (let y = Math.min(innerHeight - 76 - L, c.bottom - L - M); y > c.top; y -= 8) if (vuoto(x, y)) {
+        Object.assign(b.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' }); ult = true;
+        const dx = a.left - x, dy = a.top - y;
+        if (muovi()) b.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'translate(' + dx / 2 + 'px,' + (dy / 2 - 24) + 'px)' }, { transform: 'none' }],
+          { duration: 300, easing: 'cubic-bezier(.2,.7,.3,1)' });
+        return;
+      }
+    };
+    const poi = () => { clearTimeout(t); t = window.setTimeout(posa, 200); };
+    const mo = new MutationObserver(poi), ro = new ResizeObserver(poi);
+    mo.observe(el.closest('dialog') || el, { childList: true, subtree: true }); ro.observe(el);
+    el.addEventListener('scroll', poi, true);
+    v.segnale.addEventListener('abort', () => { mo.disconnect(); ro.disconnect(); clearTimeout(t); });
   }
 
   function mostra(v: Visore, lz: LezioneRec, lib: LibroRec, t: PagLz[]): void {
@@ -376,8 +407,9 @@ const Lezione = (() => {
       indietro = h('button.btn.neutro', { type: 'button', onclick: () => vai(-1) }, 'Indietro'), avanti = h('button.btn', { type: 'button', onclick: () => vai(1) }, 'Avanti');
     const sez = h('section.lz-dom', { 'aria-label': 'Verifica' }), consiglio = h('p.lz-consiglio', { role: 'status' });
     // voce 2 (20/12): .lz-lato = colonna destra in orizzontale (style.css); in verticale `display: contents`, ordine di sempre
-    const lato = h('div.lz-lato', null, figs, fonti, mod, sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
-    v.corpo.append(h('div.lz', null, pos, livelli, testo, lato, h('div.lz-nav', null, indietro, avanti)));
+    const lato = h('div.lz-lato', null, figs, h('div.lz-fonti-riga', null, fonti, mod), sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
+    const radice = h('div.lz', null, pos, livelli, testo, lato, h('div.lz-nav', null, indietro, avanti));
+    v.corpo.append(radice); posaWind(v, radice);
     v.segnale.addEventListener('abort', libera);
     /** 153: le figure della schermata ritagliate una per una: la citata dopo il suo paragrafo, le altre in fondo; il tocco la apre
      *  grande sopra la lezione. Senza PDF: didascalia e pagina, il tocco apre il libro. */
