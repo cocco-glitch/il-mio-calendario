@@ -5,7 +5,8 @@ const Aiuti = (() => {
         { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat, col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard. In fondo alla pagina c\'è posto per lui: non copre «Avanti».' },
         { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere la lezione. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande: «Chiudi» è in alto a sinistra. Una domanda che si indovinerebbe dalla lunghezza della risposta non conta per la padronanza.' +
                 ' Su tablet o computer in orizzontale la spiegazione sta a sinistra e le domande a destra. Ad alta voce il giallo segue la parola che senti.' +
-                ' Le lezioni si creano in Claude; nell\'app installata si leggono uguali, anche senza chiave, e dopo un errore Wind rispiega (con una chiave) senza salvare.' },
+                ' Le lezioni si creano in Claude; nell\'app installata si leggono uguali, anche senza chiave, e si riprendono anche dal lettore e da Wind, se coprono la pagina.'
+                + ' Senza chiave un «Perché…?» lo confronti tu con la risposta del libro: «Ci sono» o «Mi manca qualcosa». Dopo un errore Wind rispiega (con una chiave) senza salvare.' },
         { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per flashcard, errori o simulazione.' },
         { id: 'oggipiega', dove: ['oggi'], sel: '.og-riepilogo .og-tessera', testo: 'Le tre tessere: l’esame apre la preparazione, i ripassi la coda in Studio, gli step il Piano di oggi.' },
         { id: 'agendaoggi', dove: ['oggi'], sel: '.agenda-oggi .ag-lista', testo: 'Impegni e promemoria di oggi in un solo elenco: a sinistra l’ora, in cima gli scaduti. Da 5 voci in su se ne vedono 3 e «Altri N nel calendario» apre il giorno intero. Tieni premuta una riga per le azioni.' },
@@ -148,6 +149,8 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-21', 'App installata: «Lezione con Wind» nel lettore e in Wind c’è solo se una lezione di Claude copre la pagina. Senza chiave, un «Perché…?» lo confronti tu con la risposta del libro.', ['lezione']],
+        ['2026-12-21', 'Lezione: Wind controlla i numeri della spiegazione per valore. Se scrive 1,5 dove il libro dice 15, o −70 dove dice 70, la riscrive più fedele al libro; 1.000 e 1,000 restano lo stesso numero.', ['lezione', 'carattere']],
         ['2026-12-21', 'Ricordo a parole, non più in %: «ricordo alto, medio o basso» (basso = a rischio) in Progressi, negli argomenti e nei ripassi. È una stima non ancora tarata su di te.', ['progpiega']],
         ['2026-12-21', 'Lezione nell\'app installata: identica a quella di Claude, anche senza chiave; «Riprendi la lezione» c\'è sempre. Le parti mancanti dicono «Da completare in Claude»; la rispiegazione non si salva.', ['lezione']],
         ['2026-12-21', 'Voce più naturale su iPhone, iPad e Android: nel foglio Voce (da Altro › Aspetto, «Suoni e voce») «Come avere una voce migliore» spiega i passi nelle impostazioni del telefono.', ['vocemigliore', 'ascolta']],
@@ -158,8 +161,6 @@ const Aiuti = (() => {
         ['2026-12-20', 'Voce: via le voci robotiche (Alba, Iris, Luce, Bruno, Elio); «Prova» parla nella lingua della voce scelta.', ['ascolta']],
         ['2026-12-20', 'Lezione: sotto la spiegazione, «Paragoni non dal libro: N»; «Ti serve sapere» non è più un paragrafo senza pagina.', ['lezione']],
         ['2026-12-20', 'Lezione: Wind spiega con il carattere scelto. Paragoni e battute in corsivo («Paragone:») non vengono dal libro.', ['carattere', 'lezione']],
-        ['2026-12-20', 'Piano: «Ordine» degli argomenti (per argomento, del corso, prerequisiti prima, misto) in Crea piano › Avanzate e in ⋯ › «↻ Ricalcola…», che unisce «Ore e livello» e «Ricalcola da oggi».', ['paiavanzate', 'ricalcola']],
-        ['2026-12-20', 'In Claude, chiusi lezione, quiz o flashcard con il suono acceso, il tasto audio sparisce invece di restare in un angolo. Alla prossima apertura il suono riparte spento: riaccendilo dal tasto.', ['ascolta']],
     ];
     const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {

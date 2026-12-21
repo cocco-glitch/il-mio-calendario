@@ -259,8 +259,13 @@ const Lettore = (() => {
                     { testo: zoom > 1 ? 'Torna alla larghezza' : 'Ingrandisci', azione: () => { zoom = zoom > 1 ? 1 : 2; void mostra(); } },
                     ...document.fullscreenEnabled ? [{ testo: document.fullscreenElement ? 'Esci dallo schermo intero' : 'Schermo intero', azione: intero }] : [],
                     ...cur ? [{ testo: 'Leggi con l’OCR', azione: () => void ocr() }] : [],
-                    ...l && l.id ? [((id, da, a) => ({ testo: 'Lezione con Wind · ' + (a > da ? 'pp. ' + da + '–' + a : 'p. ' + da), azione: () => void caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')
-                                .then(() => Lezione.apri(id, Array.from({ length: a - da + 1 }, (_, i) => da + i))) }))(l.id, p + offset, Math.min(p + 4, N) + offset)] : [],
+                    ...(() => {
+                        const z = l && l.id && !IN_ARTEFATTO ? lezioneDi(l.id, p + offset) : undefined, id = l ? l.id : '';
+                        if (!id || !(IN_ARTEFATTO || z))
+                            return [];
+                        const pp = z ? z.pagine : Array.from({ length: Math.min(p + 4, N) - p + 1 }, (_, i) => p + offset + i);
+                        return [{ testo: etichettaLezione(pp), azione: () => apriLezione(id, pp) }];
+                    })(),
                 ], 'Azioni del lettore'),
             ]);
             tasti = e => { if (e.target.tagName === 'INPUT' || document.querySelector('.foglio-sfondo, dialog.dialogo-sfondo[open], .lungo-sfondo'))
