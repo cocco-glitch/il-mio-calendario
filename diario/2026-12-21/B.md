@@ -20,3 +20,8 @@
 - 23:13Z nota · CI di A 50920072614 su 2f58e89 ROSSA su un solo controllo: prestazioni, primo disegno «Errori» 205 ms su 200. A/B alternato di A, 12 giri: 184 ms senza la voce, 176 con, 173 la raccolta. Non è una regressione, il margine è stretto. Tetto non alzato.
 - 23:13Z assegnato · notte, solo rami da 610f681: A figura in orizzontale (domanda nascosta prima della risposta) e margine di «Errori», max 2 h; C avviso/Wind sopra i menu a 360 e misura della mezzanotte ad app aperta, max 1 h 30. D fermo.
 - 23:13Z da decidere al mattino · (3) senza account sulla PWA il ripristino mostra i record dell'altro account fino al prossimo accesso (non salgono su Drive).
+- 23:23Z fatto · **BLOCCO SU MAIN: 610f681** (da f491ee3, avanzamento diretto). CI 50921109277 verde 10/10 al primo giro, D «SI PUÒ UNIRE», pre-push 45 + 32 verde. Pubblica 50924170064 ok; sito = build su 86 file, 360 px con 0 errori. Artefatto aggiornato: 17 file, versione 1797895400-21c5, contratto invariato.
+- 23:23Z decisione · da qui in poi NESSUN merge su main fino al mattino (utente). A e C lavorano solo sui rami.
+- 23:23Z per l'utente al mattino · ricaricare PWA e artefatto su TUTTI i dispositivi: uno rimasto alla versione vecchia continua a mostrare elementi eliminati da più di 30 giorni.
+- 23:23Z da decidere al mattino · (4) nelle lapidi già salvate in dati.json può restare testo di record di un altro account: c'era già prima del blocco.
+- 23:23Z da fare al mattino su Drive · handoff §2, bacheca, copie R00 e R04, regola dei modelli in RUOLI, resoconto SCOUT 19 (pronto da D).
