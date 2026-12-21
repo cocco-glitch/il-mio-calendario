@@ -751,8 +751,9 @@ const FontiStudioUI = (() => {
                 if (vecchie.length)
                     storico.appendChild(h('details', null, h('summary', null, 'Edizioni precedenti (' + vecchie.length + ')'), ...vecchie.map(x => h('p.piccolo', null, x.ultima.file + ' · ultima pagina PDF ' + x.ultima.pagina + ' · ' + x.segnalibri.length + ' segnalibri conservati; pagine da riconfermare per la nuova edizione.'))));
             }
-            const ns = FontiStudio.numeri(l, r.intervalli), entra = h('button.btn.neutro.lz-entra', { hidden: !!opz.soloFonte || !IA.unaChiave, onclick: () => lz() }), scrivi = () => {
+            const ns = FontiStudio.numeri(l, r.intervalli), entra = h('button.btn.neutro.lz-entra', { onclick: () => lz() }), scrivi = () => {
                 const x = Stato.tutti('lezione').find(y => !y.deleted && y.fileId === l.id && y.schermate?.length && y.pagine.join() === ns.join());
+                entra.hidden = !!opz.soloFonte || (IN_ARTEFATTO ? !IA.unaChiave : !x);
                 entra.textContent = x ? 'Riprendi la lezione · ' + (x.pos + 1) + ' di ' + x.schermate.length : 'Lezione con Wind';
             };
             scrivi();
