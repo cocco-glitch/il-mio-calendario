@@ -1493,7 +1493,7 @@ input[type=range] { accent-color: var(--accento); }   /* scout D (19/12): tutti 
   body { background: var(--bg); }
   #app { height: auto; display: block; }
   main, .gr-scroll, .griglia, .pagina.cal { height: auto; overflow: visible; }
-  .tabbar, .fab, .testata-azioni, #avvisi, #timer-barra, .rapido-box, .cal-nav > button:not(.cal-titolo), .segmenti { display: none; }
+  .tabbar, .fab, .testata-azioni, #avvisi, #timer-barra, .rapido-box, .cal-nav > button:not(.cal-titolo), .segmenti, .gr-adesso { display: none; }
   .pagina { padding: 0; max-width: none; }
   .gr-scroll { padding-bottom: 0; }
   .card, .voce-lista, .agenda-giorno, .gr-ev, .mese-cella { break-inside: avoid; }
