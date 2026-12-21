@@ -29,3 +29,7 @@ Regola dell'utente: nella PWA (!IN_ARTEFATTO) una lezione creata in Claude resta
 - Coda dopo: 8 lapidi → piccolo (2 h ±30) → quiz in orizzontale.
 - 17:40Z P7 + W6 verificati (ricalcola_ordine 3 FAIL prima), in integrazione 92a7fc1. Blocco: 8 lapidi → piccolo → quiz in orizzontale, da claude/integrazione-21-12.
 - 21:20Z P8 lapidi magre + Riepilogo.conta in integrazione 9574489 (merge di 44288d2). In corso: `piccolo` (strada (a), patch 15/12), E1 max 45', u210_cors max 15'. Poi quiz in orizzontale.
+- 23:29Z fatto (scritto da B) · notte, ramo claude/fervent-rubin-eg8l0r = 20548d0, da 610f681, NON su main. CI 50924952013 in corso.
+  - 35bccd4 quiz 844×390 con figura: domanda intera in vista prima di rispondere (era 0%), poi figura (62%), etichette in fondo. 360×780 identico. Verificato da B: controllo L rosso su 610f681, verde sul ramo. Non misurata: domanda lunga CON figura.
+  - 20548d0 «Errori»: primo disegno 53 → 38 ms di CPU (mediana, 20 giri alternati). Riusa content-visibility, tolto nella v0.80.2 perché la lista saltava: qui dura 2 fotogrammi e solo entrando in Studio. scorrimento_ridisegno verde da B. Il lavoro è rimandato, non eliminato.
+- 23:29Z da decidere al mattino · unire questi due commit; «sequenza» e «abbinamento»: bozza di circa 12 righe CSS (non esiste nessuna regola per .qz-seq e .qz-abb), foto oggi/bozza nella sessione A.
