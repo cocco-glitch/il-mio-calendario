@@ -7,9 +7,7 @@ Servizi simulati: gli stessi di genera_giornata.py (IA.chiedi → mockCervello, 
 di latenza per chiamata: la generazione è ancora in corso quando si chiude il foglio. Rete esterna bloccata. Chromium 360 px."""
 import os, re
 from playwright.sync_api import sync_playwright
-from comune import servi, attesa
-# come FERMO di comune.py (ramo dei test d'animazione): le animazioni infinite non si aspettano
-FERMO = "() => document.getAnimations().every(a => a.playState !== 'running' || (a.effect && a.effect.getComputedTiming().iterations === Infinity))"
+from comune import servi, attesa, FERMO
 from mock_cervello import MOCK_CERVELLO
 
 QUI = os.path.dirname(os.path.abspath(__file__))
