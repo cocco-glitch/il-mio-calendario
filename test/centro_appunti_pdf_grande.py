@@ -15,7 +15,7 @@ Servizi simulati: window.claude (connettore «Google Drive»: rifiuto oltre 10 M
 rete esterna bloccata."""
 import os, json, subprocess, hashlib, base64
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, fermo
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RAD = os.path.join(QUI, '..')
@@ -101,7 +101,7 @@ with sync_playwright() as pw:
     ok(len(righe) == 3 and '2.2 I ribosomi: p. 100 → 10' in righe[0] and 'ripetuto' in righe[1] and '3.2 La replicazione → p. 18' in righe[2],
        'B: le tre proposte dal testo salvato, come col PDF vero: %s' % (righe or fg.inner_text()[:160]))
     ok(not pg.evaluate("() => { const e = document.querySelector('.foglio'); return e.scrollWidth > e.clientWidth + 1; }"), 'B: a 360 px il foglio non scorre di lato')
-    pg.wait_for_function("() => document.querySelector('.foglio').getAnimations({ subtree: true }).every(a => a.playState !== 'running')")   # foto dopo l'entrata del foglio
+    pg.wait_for_function(fermo('.foglio', sotto=True))   # foto dopo l'entrata del foglio
     pg.screenshot(path=os.path.join(QUI, 'artifacts', 'centro_appunti_pdf_grande_B.png'))
     fg.locator('button', has_text='Annulla').click()
 

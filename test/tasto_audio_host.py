@@ -10,7 +10,7 @@ A 360×780 e su tablet (820×1180). Servizi simulati: window.claude (sample dell
 import os, re, sys, subprocess
 from playwright.sync_api import sync_playwright
 QUI = os.path.dirname(os.path.abspath(__file__)); RAD = os.path.join(QUI, '..'); sys.path.insert(0, QUI)
-from comune import servi, attesa, MASCOTTE_SPENTA
+from comune import servi, attesa, MASCOTTE_SPENTA, FERMO
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
 srv, base = servi(os.path.join(RAD, 'dist-artefatto'))
 err = []
@@ -60,7 +60,7 @@ with sync_playwright() as pw:
         ok(riga['righe'] == 1 and not riga['fuori'], '%d px C barra della voce su una riga (%s)' % (W, riga))
         # B: figura aperta
         pg.locator('.lz-fig').first.click(); pg.wait_for_selector('.fig-zoom img', timeout=8000)
-        pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running')", timeout=10000)
+        pg.wait_for_function(FERMO, timeout=10000)
         tasti = pg.evaluate(TASTI); ch = next(t for t in tasti if t['b'] == 'Chiudi la figura')['r']
         ok(ch[1] < 120 and ch[0] < W / 2, '%d px B «Chiudi» in alto a sinistra (%s)' % (W, [round(x) for x in ch]))
         ang = [W - 64, H - 64, W, H]

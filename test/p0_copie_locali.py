@@ -5,7 +5,7 @@ Ora (src/03-copielocali.ts): una copia al giorno (le ultime 7) e una prima di og
 stessa scelta del backup. Percorso provato a 360 px: dati → copia → eliminazione di tutto → ripristino dei mancanti."""
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, FERMO
 
 srv, BASE = servi()
 err = []
@@ -64,7 +64,7 @@ with sync_playwright() as p:
     ok(righe == 4, 'il foglio elenca 4 copie (1 del giorno + 3 prima di un\'unione): %d' % righe)
     largo = pg.evaluate("() => document.documentElement.scrollWidth - innerWidth")
     ok(largo <= 1, '360 px: niente scorrimento orizzontale nel foglio (+%d px)' % largo)
-    pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running')")
+    pg.wait_for_function(FERMO)
     fuori = pg.evaluate("() => [...document.querySelectorAll('.riga-copia button')].filter(x => { const r = x.getBoundingClientRect(); return r.right > innerWidth || r.left < 0; }).length")
     ok(fuori == 0, '360 px: i pulsanti «Ripristina…» stanno dentro lo schermo (%d fuori)' % fuori)
     pg.screenshot(path='test/artifacts/p0-copie-360.png')

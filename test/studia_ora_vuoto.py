@@ -5,7 +5,7 @@ il filtro «Restringi» lascia fuori tutto, oppure è tutto fatto fino a oggi. L
 almeno un'attività esclusa. Misura di partenza (main ad995ba): 0 motivi su 3 casi, riga orfana in 3 casi su 3."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, FERMO
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     ok(r and not r['generico'] and 'inizia' in r['t'] and inizio in r['t'], 'A. piano che inizia più avanti: dice quando (%s) · %s' % (inizio, r and r['t'][:300]))
     ok(r and not r['orfana'], 'A. niente riga «Le attività escluse riportano il motivo» senza esclusi')
     ok(r and r['sw'] <= 360, 'A. nessuno scorrimento orizzontale a 360 px (%s)' % (r and r['sw']))
-    pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running')")
+    pg.wait_for_function(FERMO)
     pg.screenshot(path=os.path.join(os.environ.get('IMC_FOTO', '/tmp'), 'studia_ora_vuoto_A.png'))
 
     # B. Il piano ha lavoro oggi, ma «Restringi» sceglie una materia che non c'è oggi: lo dice e propone di togliere il filtro
@@ -84,7 +84,7 @@ with sync_playwright() as p:
     ok(r and 'fuori calendario' in r['sess'] and 'allunga il tempo' in r['sess'], 'D. piano di B2: dice che 1 attività è fuori calendario · %s' % (r and r['sess']))
     az = pg.locator('.studia-sess .bottoni button')
     ok(az.count() >= 1 and 'Quiz su un capitolo del libro' in az.all_inner_texts(), 'D. almeno 1 azione che porta a studiare: %s' % az.all_inner_texts())
-    pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running')")   # foglio fermo, per la foto
+    pg.wait_for_function(FERMO)   # foglio fermo, per la foto
     pg.screenshot(path=os.path.join(os.environ.get('IMC_FOTO', '/tmp'), 'studia_ora_vuoto_D.png'))
     # D1. «Inizia» con niente da studiare: l'avviso dice lo stesso motivo
     pg.locator('.foglio-sfondo button:has-text("Inizia")').last.click()
@@ -116,7 +116,7 @@ with sync_playwright() as p:
       vago: [...document.querySelectorAll('.avviso')].some(a => /Apri il dettaglio/.test(a.textContent)), sw: document.documentElement.scrollWidth })""")
     ok(r['menu'] and not r['vago'], 'E2. «Anticipa» apre le azioni della voce, non l\'avviso vago · %s' % r)
     ok(r['sw'] <= 360, 'E3. nessuno scorrimento orizzontale a 360 px (%s)' % r['sw'])
-    pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running')")
+    pg.wait_for_function(FERMO)
     pg.screenshot(path=os.path.join(os.environ.get('IMC_FOTO', '/tmp'), 'studia_ora_vuoto_E.png'))
     pg.locator('.lungo-sfondo button:has-text("Sposta")').click()
     pg.wait_for_function("() => !document.querySelector('.studia-sess') && (document.querySelector('.foglio-sfondo, dialog[open], .visore'))", timeout=5000)

@@ -130,6 +130,15 @@ def azione_piano(pg, testo):
 # mascotte spenta dall'utente (imc-mascotte = '0'), che è quello in cui il campo esiste; non tocca una scelta già fatta.
 MASCOTTE_SPENTA = "try { if (localStorage.getItem('imc-mascotte') === null) localStorage.setItem('imc-mascotte', '0'); } catch (e) {}"
 
+# 21/12/2026 (O2 di C, ok dell'utente): attese «animazioni finite». Un'animazione infinita (spinner .btn[aria-busy], .audio-giro, Wind in
+# mano o in ascolto, rimbalzo) non finisce mai: aspettarla dava un timeout. Un'animazione «both/forwards» finita resta in getAnimations()
+# come «finished»: contare la lunghezza non bastava. Si aspetta che nessuna animazione FINITA sia ancora in corso.
+FERMA = "(a => a.playState !== 'running' || (a.effect && a.effect.getComputedTiming().iterations === Infinity))"
+FERMO = "() => document.getAnimations().every(" + FERMA + ")"
+def fermo(sel, sotto=False):
+    """Come FERMO, solo per gli elementi `sel` (con `sotto` anche i discendenti); vero anche se non ce n'è nessuno."""
+    return "() => [...document.querySelectorAll(%r)].every(e => e.getAnimations(%s).every(%s))" % (sel, '{ subtree: true }' if sotto else '', FERMA)
+
 
 def pdf_testo(pagine, schema=None, etichette=None):
     """157: PDF minimo con testo vero (niente OCR) (Helvetica 14). `schema`: albero dei segnalibri [(titolo, pagina da 1, [figli])]; `etichette`: /PageLabels /Nums."""

@@ -3,7 +3,7 @@ domande AI): con le domande locali parte il quiz dell'app senza Google, con una 
 Le varianti stanno nel tocco prolungato e nel ⋯ accanto (regola ⭐: mai solo nel tocco prolungato); azioni visibili ≤ 5.
 """
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url, attesa
+from comune import servi, chiudi_rete, ruolo_url, attesa, FERMO
 
 srv, BASE = servi()
 err = []
@@ -33,7 +33,7 @@ with sync_playwright() as p:
     ok(len(az) <= 5, 'azioni visibili ≤ 5 (regola ⭐ del menu): %s' % az)
     ok(sum('Inizia il quiz' in x for x in az) == 1 and not any(x in ('Apri il quiz', "🧩 Quiz nell'app") for x in az), 'un solo «Inizia il quiz», niente doppioni: %s' % az)
     ok(pg.locator('.foglio .scheda-quiz.ha-lungo').count() == 1, '«Inizia il quiz» ha il tocco prolungato')
-    pg.wait_for_function("() => (document.getAnimations().every(a => a.playState !== 'running'))"); pg.screenshot(path='test/u073-scheda-360.png')
+    pg.wait_for_function(FERMO); pg.screenshot(path='test/u073-scheda-360.png')
     pg.locator('.foglio .tendina-btn[aria-label="Altri modi di fare il quiz"]').click()
     voci = pg.locator('.tendina-menu [role=menuitem]').all_text_contents()
     ok(any("Quiz nell'app" in v for v in voci) and any('Quiz originale su Drive' in v for v in voci), '⋯: quiz nell\'app e originale su Drive (%s)' % voci)

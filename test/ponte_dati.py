@@ -364,7 +364,7 @@ with sync_playwright() as p:
     ok(r5 == 'errore' and not s5['s'].get('firma') and s5['riga'].startswith('Dati per Claude non scritti: un altro dispositivo') and pc.evaluate("() => __giri") == 4,
        'W5 3 giri senza un indice fermo (4 letture dell\'indice): niente indice nuovo, firma non salvata, la riga della PWA lo dice (%s, %s)' % (r5, s5['riga'][:70]))
     ok(pc.evaluate("() => document.documentElement.scrollWidth") <= 360, 'W5 a 360 px la riga della PWA va a capo, niente scorrimento orizzontale')
-    pc.evaluate("async () => { document.querySelector('[data-ponte]').scrollIntoView({ block: 'center' }); await Promise.all(document.getAnimations().map(a => a.finished.catch(() => 0))); }")
+    pc.evaluate("async () => { document.querySelector('[data-ponte]').scrollIntoView({ block: 'center' }); await Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => 0))); }")
     pc.screenshot(path=os.path.join(QUI, 'artifacts', 'ponte-due-scrittori-pwa-360.png'))
     r6 = pc.evaluate("() => { window.__altro = 0; return Ponte.forse(Date.now() + 7e5); }")
     ok(r6 == 'scritto' and pc.evaluate("() => !JSON.parse(localStorage.getItem('imc-ponte')).m"), 'W5 al giro dopo, senza cambi nei dati, la PWA riscrive e la riga torna normale (%s)' % r6)
