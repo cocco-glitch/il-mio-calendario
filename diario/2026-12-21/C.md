@@ -8,3 +8,9 @@
 - Coda: trasferimento → attese animazioni → pillola → mazzi.
 - 21:20Z in integrazione, tutte verificate da B (rosso prima, verde dopo): trasferimento sicuro 8e41bae, attese animazioni b30fe9b, pillola 9373e1d, mazzi dei piani 32369c0, k14_stampa 1bae258 (linea «adesso» nascosta in stampa).
 - 21:20Z voce approvata dall'utente: suite alle 23:58 e 00:01 simulate, SOLO misura, da 1bae258. Nessuna correzione senza ok.
+- 23:31Z misura (scritto da B, da C) · MEZZANOTTE AD APP APERTA, orologio simulato 23:59:52 → 00:00:12, Roma, PWA ospite. Nessun codice.
+  - Sbagliati: «Oggi» resta al 21 finché qualcosa non ridisegna (09-main.ts:469); «Nuovo → Evento» da Oggi propone il 21 (09-main.ts:232); il Calendario evidenzia il 21 e UI.data resta indietro (09-main.ts:482).
+  - Dubbio: «Chiudi la giornata» aperta DOPO mezzanotte chiude il 22 e lascia aperto il 21 (07-rituali.ts:184, 07-chiusura.ts:23).
+  - Giusti: ritorno in app, voti delle flashcard a cavallo, coda (3 carte nuove), promemoria delle 00:00, contatore di spesa, «Chiudi la giornata» aperta prima. Non provate: carte che scadono il 22.
+- 23:31Z nota · avvisi_liberi, controllo 6, su main può uscire rosso ogni tanto: è il test (dichiarato da C), non l'app. Correzione in e30fded, insieme a 5c3526c. Se intanto un pre-push è rosso SOLO lì, si ripete e si scrive.
+- 23:31Z da decidere al mattino · (a) un solo «cambio di giorno» per ritorno in app e controllo ogni 30 s: copre i tre errori, 25 min + CI, consigliata; (b) tra 00:00 e 05:00 «Chiudi la giornata» vale per il giorno prima? C consiglia sì, 15 min; (c) Wind copre 33 px su 94 di «Sicuro» con figure alte: portare nel quiz la posizione usata nella lezione, 45–60 min.
