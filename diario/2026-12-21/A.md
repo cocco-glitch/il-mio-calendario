@@ -18,3 +18,7 @@ Regola dell'utente: nella PWA (!IN_ARTEFATTO) una lezione creata in Claude resta
 - Piper archiviato; pagina di prova online in /prova-piper/ (commit 8f9dc64a, ripristinata in f91b8c2).
 
 - 13:20Z stato L-B su main ba239ab (aafac14 + 674c5c2, con il pre-push di C). lezione_invarianza 20 FAIL → 53/53. Artefatto 1797859209-4792. Prossima voce: Locale.fedele (stima 1 h 10), poi i 4 allineamenti L-B (~1,5 h), poi 2 → 5 → 7 → 8 → piccolo (2 h ±30) → quiz in orizzontale.
+
+- 15:30Z stato Locale.fedele + allineamenti L-B su main 107b00f (merge 67fbec9). Artefatto 1797866596-dac3.
+- 15:30Z voce PROPOSTA 2 (approvata dall utente, stima A 1 h 15): lezione senza battute. 07-ia.ts:913-937 (righe 921 Amichevole, 929 Ironico, 936 «Fallo sentire»). Con lezione=true restano lessico, ritmo e analogie solo se spiegano il come/perché del meccanismo; battute, aneddoti e rassicurazioni restano in chat, rispiegazione e fine lezione. *Paragone: …* invariato (Locale.fedele). Test sul prompt lezione vs chat per i 5 caratteri, rosso su main → verde; parte a 0 token del banco_carattere. Ramo nuovo da 107b00f.
+- Coda dopo: 5 ponte (scenario in docs/architettura/copertura-tre-moduli.md) → 7 Misto → 8 lapidi → piccolo (2 h ±30) → quiz in orizzontale.
