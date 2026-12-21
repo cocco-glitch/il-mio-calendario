@@ -3,8 +3,9 @@
 (misura sul ramo prima della correzione, elementFromPoint al centro del pulsante). Le durate erano scelte chiamata per chiamata
 (da 2,5 a 20 s). Ora: (1) la zona degli avvisi sale sopra un pulsante pieno visibile, anche quando il pulsante arriva scorrendo;
 (2) una regola sola per la durata: 3–6 s senza pulsanti (secondo la lunghezza), 8 s con un pulsante, fisso solo se chiesto;
+(21/12) si ricalcola anche quando la pagina ridisegna i pulsanti dopo l'avviso e mentre la zona si sta spostando;
 (3) niente più «Non vedo JSON»: l'anteprima dice già «N domande dal testo, senza AI»."""
-import os
+import json, os
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url, FERMO
 
@@ -114,6 +115,49 @@ with sync_playwright() as p:
     ok(pg.locator('#avvisi .avviso').count() == 2 and pg.locator('#avvisi .avviso.fisso').count() == 1, '5. un avviso fisso resta quando ne arriva uno nuovo')
     pg.evaluate("() => { document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove()); avviso('Dalla PWA: 3 cambiati.'); avviso('Mandati alla PWA: 2 elementi.'); }")
     ok(pg.locator('#avvisi .avviso').count() == 2, '5. due avvisi nati insieme (lettura e invio del ponte) restano entrambi')
+
+    # 6. (21/12) «Avanti» disegnato DOPO l'avviso, senza scorrere: domanda a due opzioni, pagina già scorsa, 360×780. L'avviso nasce
+    #    prima che il quiz ridisegni la barra e nessuno ricalcolava: «Avanti» restava sotto fino a 8 s
+    pg = b.new_context(viewport={'width': 360, 'height': 780}, is_mobile=True, has_touch=True, locale='it-IT').new_page()
+    pg.on('pageerror', lambda e: err.append(str(e)))
+    pg.goto(URL); pg.wait_for_selector('.tabbar')
+    pg.evaluate("() => conCrea(() => CreaQuiz.leggero({ titolo: 'Prova Avanti' }))")
+    pg.get_by_label('Domande in JSON o testo').wait_for(timeout=15000)
+    pg.get_by_placeholder("Nome della materia o dell'esame").fill('Neuroscienze')
+    pg.get_by_label('Domande in JSON o testo').fill(json.dumps([{'t': 'mcq', 'q': 'Domanda %d: quale cellula conduce i segnali?' % i, 'o': ['Neurone', 'Astrocita']} for i in range(3)]))
+    pg.locator('.cql-leggi').click()
+    pg.wait_for_function("() => /Salva \\d+ domand/.test(document.querySelector('.cql-salva').textContent)", timeout=15000)
+    pg.locator('.cql-salva').click(); pg.wait_for_selector('.qz-cert [data-cert="2"]', timeout=15000)
+    pg.evaluate("() => document.querySelectorAll('#avvisi .avviso').forEach(a => a.remove())")
+    pg.click('.qz-cert [data-cert="2"]')
+    pg.evaluate("() => { document.querySelector('.visore-corpo.qz').scrollTop = 120; }"); pg.evaluate(DUE_FOTOGRAMMI); pg.evaluate(DUE_FOTOGRAMMI)
+    pg.evaluate("() => { [...document.querySelectorAll('.qz-opz-b')].find(b => b.textContent.includes('Astrocita')).click(); }")   # click in pagina: nessuno scorrimento
+    pg.wait_for_function("(s) => (document.querySelector(s) || {}).textContent?.includes('Avanti')", arg=AVANTI)
+    pg.evaluate(DUE_FOTOGRAMMI); pg.wait_for_function(FERMO)
+    r = pg.evaluate(COLPITO, AVANTI)
+    ok(r['bottom'] <= 780 and r['bottom'] > 700, '6. «Avanti» è a schermo, nella fascia degli avvisi, senza scorrere (%d–%d)' % (r['top'], r['bottom']))
+    ok(r['avviso'] and r['pulsante'], '6. «Avanti» disegnato dopo l\'avviso riceve il tocco %s' % r)
+    pg.screenshot(path=os.path.join(os.environ.get('IMC_FOTO', '/tmp'), 'avvisi_liberi_dopo.png'))
+
+    # 7. (21/12) ricalcolo mentre la zona si sta spostando (transizione ferma al 2%): si misurava la posizione a metà strada e si sommava
+    #    lo spostamento finale. Il pulsante esce, la zona scende, il pulsante torna
+    pg.evaluate("() => { document.querySelectorAll('#avvisi .avviso').forEach(a => a.remove()); liberaPrincipali(); }"); pg.wait_for_function(FERMO)
+    r = pg.evaluate("""async (s) => { const z = document.getElementById('avvisi'), btn = document.querySelector(s), due = () => new Promise(o => requestAnimationFrame(() => requestAnimationFrame(o)));
+      avviso('Avviso uno', 8000, undefined, [{ testo: 'Annulla', fn: () => {} }]); await due(); await Promise.all(z.getAnimations().map(a => a.finished));
+      const su = z.getBoundingClientRect().bottom; btn.classList.add('neutro'); liberaPrincipali(); getComputedStyle(z).transform;
+      const an = z.getAnimations()[0]; if (!an) return { su, ferma: false }; an.pause(); an.currentTime = 6;
+      btn.classList.remove('neutro'); liberaPrincipali(); z.getAnimations().forEach(a => a.play()); await Promise.all(z.getAnimations().map(a => a.finished.catch(() => 0)));
+      return { su, ferma: true, poi: z.getBoundingClientRect().bottom, top: btn.getBoundingClientRect().top }; }""", AVANTI)
+    ok(r['ferma'] and r['poi'] <= r['top'] and abs(r['poi'] - r['su']) <= 2, '7. ricalcolo a transizione in corso: la zona torna sopra «Avanti», alla stessa altezza %s' % r)
+
+    # 8. l'osservatore della pagina gira solo mentre c'è un avviso a schermo
+    r = pg.evaluate("""async () => { const due = () => new Promise(o => requestAnimationFrame(() => requestAnimationFrame(o))), o0 = MutationObserver.prototype.observe, d0 = MutationObserver.prototype.disconnect; let vivi = 0;
+      document.querySelectorAll('#avvisi .avviso').forEach(a => a.remove()); await due(); await due();
+      MutationObserver.prototype.observe = function (n, o) { if (n === document.body) vivi++; return o0.call(this, n, o); };
+      MutationObserver.prototype.disconnect = function () { vivi--; return d0.call(this); };
+      avviso('Primo'); avviso('Secondo'); const con = vivi; document.querySelectorAll('#avvisi .avviso').forEach(a => a.remove()); await due(); await due(); const senza = vivi;
+      MutationObserver.prototype.observe = o0; MutationObserver.prototype.disconnect = d0; return [con, senza]; }""")
+    ok(r == [1, 0], '8. un solo osservatore con due avvisi, nessuno quando spariscono (%s)' % r)
     b.close()
 srv.shutdown()
 if err: print('\n'.join('FAIL ' + e for e in err)); raise SystemExit(1)
