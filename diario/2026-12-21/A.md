@@ -1,0 +1,18 @@
+# A — 21/12/2026 (scritto da B per A, regola 1)
+
+## Brief L-B (B → A, 08:57Z), parola per parola
+
+B → A. Brief completo di L-B. PRIMA del /clear salvalo parola per parola nel tuo diario (claude/diario-notte, diario/2026-12-21/A.md), così dopo il /clear lo rileggi da lì.
+L-B, da main 60bead5, una voce, ramo claude/fervent-rubin-eg8l0r.
+Regola dell'utente: nella PWA (!IN_ARTEFATTO) una lezione creata in Claude resta identica, con o senza chiave AI. Concetti, schermate, testo per livello, domande (q, opts, giusta, spieg, perche), varianti, ripara e figure non cambiano mai. Variabili solo: (a) la spiegazione dopo un errore, dalle API gratuite; (b) le richieste libere in app.
+1. In PWA non si chiamano dividiAI (07-lezione.ts:147/528), genera (:236 da :483/:488/:493), generaDomande (:272) e lunghe (:285). Se manca una schermata, un livello o le domande: «Da completare in Claude». Livello e «ricomincia» solo da altri o da testo già salvati. La PWA non crea più lezioni dal libro: approvato dall'utente.
+2. Tasto «Lezione con Wind / Riprendi» visibile anche senza chiave, se c'è una lezione salvata (07-fontistudioui.ts:234).
+3. Rispiega in PWA (ripara :311): EFFIMERA. Il testo vive in una Map in memoria per la sessione. NON scrive d.ripara/d.rmod e NON inserisce la variante in sc.domande (:317-318). Prompt senza la parte variante. carattereWind sì (:305); Locale.fedele agganciato come in Claude (verifica dove).
+4. Giudizio dei «Perché…?» (giudica :291 → d.giudizio :460): resta salvato e sincronizzato come STATO della risposta dello studente, come gli esiti. È ammesso anche in PWA ed è ESCLUSO dall'impronta.
+5. Test nuovo test/lezione_invarianza.py, rosso→verde. Impronta sha-256 del contenuto canonico: per schermata concetto, pagine, testo per livello (testo + altri normalizzati: metti :218 scambia i campi), domande q/opts/giusta/spieg/perche, varianti, ripara, figure. FUORI dall'impronta: pos, livello corrente, esiti, scelta, risposta, giudizio, inviati. Casi: PWA senza chiave e con AI finta; errore → rispiega (1 chiamata, conteggio); salvataggio; Stato.unisci con copia remota; riapertura → rispiega sparita; tasto visibile senza chiave; schermata vuota → «Da completare in Claude» senza chiamate AI. In Claude (IN_ARTEFATTO) il comportamento NON cambia: aggiungi un caso che lo prova.
+6. Tetti: lezione.js a 14 KB. ATTENZIONE: il ramo (R) di C (claude/lezione-redesign) l'ha già portato a 14 KB, lezione-voce.js a 5 KB, e tocca 07-lezione.ts. Se (R) entra prima di te, unisci main; il tetto c'è già.
+7. Stima approvata 2,5–3 h. Fine voce come sempre: CI con dispatch, messaggio con hash.
+
+## Stato al 21/12 09:00Z
+- main = 60bead5 (L-A su main). Ultime voci di A su main: V1 (eSpeak via), data d'esame alla creazione, L-A.
+- Piper archiviato; pagina di prova online in /prova-piper/ (commit 8f9dc64a, ripristinata in f91b8c2).
