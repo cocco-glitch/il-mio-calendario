@@ -16,3 +16,5 @@ Regola dell'utente: nella PWA (!IN_ARTEFATTO) una lezione creata in Claude resta
 ## Stato al 21/12 09:00Z
 - main = 60bead5 (L-A su main). Ultime voci di A su main: V1 (eSpeak via), data d'esame alla creazione, L-A.
 - Piper archiviato; pagina di prova online in /prova-piper/ (commit 8f9dc64a, ripristinata in f91b8c2).
+
+- 13:20Z stato L-B su main ba239ab (aafac14 + 674c5c2, con il pre-push di C). lezione_invarianza 20 FAIL → 53/53. Artefatto 1797859209-4792. Prossima voce: Locale.fedele (stima 1 h 10), poi i 4 allineamenti L-B (~1,5 h), poi 2 → 5 → 7 → 8 → piccolo (2 h ±30) → quiz in orizzontale.
