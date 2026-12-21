@@ -8,9 +8,10 @@
 // - record compresi quelli messi da parte (Stato.esportaTutto); le immagini dei fogli restano nel loro archivio, non si copiano.
 // Il ripristino passa da Altro › I miei dati › «Copie automatiche» (chunk backup.js), con la stessa scelta del backup.
 // =====================================================================
-interface CopiaLocale { k: string; quando: number; tipo: 'giorno' | 'unione' | 'cestino'; n: number; gz: boolean; dati?: ArrayBuffer }
+interface CopiaLocale { k: string; quando: number; tipo: 'giorno' | 'unione' | 'cestino'; n: number; gz: boolean; dati?: ArrayBuffer; nota?: string }
 const CopieLocali = (() => {
-  const NOME = 'imc-copie', ST = 'copie', TETTO = { giorno: 7, unione: 3, cestino: 1 }, CESTINO = 4e6;
+  const NOME = 'imc-copie', ST = 'copie', TETTO = { giorno: 7, unione: 3, cestino: 1 }, CESTINO = 4e6,
+    NOTA = { giorno: '', unione: ', prima di un’unione', cestino: ' eliminati da oltre 30 giorni' };   // dopo «N elementi» nell'elenco (backup.js)
   const apri = idbCache<IDBDatabase | null>(() => new Promise<IDBDatabase | null>(ok => {
     try {
       const r = indexedDB.open(NOME, 1);
@@ -64,13 +65,14 @@ const CopieLocali = (() => {
   /** Dalla più recente; senza il contenuto. */
   async function elenco(): Promise<CopiaLocale[]> {
     const l = await richiesta<CopiaLocale[]>('readonly', s => s.getAll(), []);
-    return l.map(({ dati: _, ...c }) => c).sort((a, b) => b.quando - a.quando);
+    return l.map(({ dati: _, ...c }) => ({ ...c, nota: NOTA[c.tipo] || '' })).sort((a, b) => b.quando - a.quando);
   }
-  async function leggi(k: string): Promise<Rec[]> {
+  /** P8: con `ripristino`, dal cestino escono gli elementi (senza lapide): «Solo mancanti» e «Ripristina tutto» li rimettono. */
+  async function leggi(k: string, ripristino = false): Promise<Rec[]> {
     const c = await richiesta<CopiaLocale | undefined>('readonly', s => s.get(k), undefined);
     if (!c || !c.dati) return [];
     const testo = c.gz ? await new Response(new Blob([c.dati]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(c.dati);
-    const l = JSON.parse(testo); return Array.isArray(l) ? l : [];
+    const l = JSON.parse(testo); return !Array.isArray(l) ? [] : ripristino && c.tipo === 'cestino' ? l.map((r: Rec) => ({ ...r, deleted: false })) : l;
   }
   let avviate = false;
   function avvia(): void {
