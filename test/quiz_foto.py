@@ -99,7 +99,7 @@ with sync_playwright() as pw:
         alt = pg.evaluate("() => { const i = document.querySelector('.qz-pag img'); return [i.naturalWidth, i.naturalHeight] }")
         ok(alt[0] > 0 and alt[1] < alt[0] * 0.6, 'IT: è una striscia della pagina, non la pagina intera (%s)' % alt)
         ok(pg.evaluate("() => { const q = document.querySelector('.qz'); return q.scrollWidth <= q.clientWidth + 1 && document.documentElement.scrollWidth <= 361 }"), 'IT: 360 px senza scorrimento orizzontale')
-        ok(pg.evaluate("() => !!document.querySelector('.qz-pag + .qz-nav')"), 'IT: la foto sta sopra i tasti di navigazione')
+        ok(pg.evaluate("() => { const f = document.querySelector('.qz-cor > .qz-pag:last-child'), n = document.querySelector('.qz-cor + .qz-nav'); return !!f && !!n && f.getBoundingClientRect().height > 0 && f.getBoundingClientRect().bottom <= n.getBoundingClientRect().top; }"), 'IT: la foto sta sopra i tasti di navigazione')
         pg.evaluate("() => document.querySelector('.qz-pag').scrollIntoView({ block: 'center' })")
         pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'quiz-foto-360.png'))
         pg.click('.qz-pag-b')

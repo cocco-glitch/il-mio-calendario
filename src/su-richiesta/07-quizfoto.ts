@@ -114,11 +114,11 @@ const QuizFoto = (() => {
   /** Dopo la risposta: la foto sopra i tasti di navigazione, solo se il disegno della domanda è ancora quello (ogni disegno rifà
    *  i nodi: un'altra domanda o un ridisegno la tolgono, e il ridisegno della stessa la rimette). Una ricerca per domanda. */
   function metti(app: HTMLElement, d: DomB): void {
-    const nav = app.querySelector('.qz-nav');
+    const cor = app.querySelector('.qz-cor');
     let p = fatte.get(d.id); if (!p) { fatte.set(d.id, p = foto(d).catch(e => { console.warn('[quiz-foto]', e); return null; })); void p.then(el => { if (el) uso('foto', d.id); }); }
     void p.then(el => {
-      if (!el || !nav || !app.contains(nav) || app.querySelector('.qz-pag')) return;
-      nav.before(el);
+      if (!el || !cor || !app.contains(cor) || app.querySelector('.qz-pag')) return;
+      cor.append(el);
       if (typeof Aiuti !== 'undefined') Aiuti.uno('quizfoto');   // tutorial al primo uso (voce in ELENCO)
     });
   }

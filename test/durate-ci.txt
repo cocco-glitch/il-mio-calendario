@@ -470,6 +470,7 @@ carte_auto 2 c
 rituali 5 c
 fonti_testo_salvato 3 c
 quiz_redesign 3 c
+quiz_orizzontale 12 m
 altro_redesign 1 c
 mascotte_redesign 3 c
 progressi_redesign 2 c

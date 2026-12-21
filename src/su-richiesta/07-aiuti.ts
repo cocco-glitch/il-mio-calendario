@@ -55,7 +55,7 @@ const Aiuti = (() => {
     { id: 'ripianifica', dove: ['studio'], sel: '.ripianifica', testo: 'Ripianifica sposta gli step rimasti indietro nei prossimi giorni liberi del piano.' },
     { id: 'ritorno', dove: ['studio'], sel: '.testata .indietro', testo: 'In alto a sinistra trovi sempre dove sei e la strada per tornare. Funziona anche il tasto Indietro del telefono.' },
     { id: 'step', dove: ['studio'], sel: '.studio-altro', testo: 'In Altro trovi i tuoi quiz, il Centro di creazione e «+ Nuovo corso». Gli argomenti dei corsi e gli esami sono in Progressi, gli errori in Ripassa › Da rifare, il syllabus nella Preparazione del piano.' },
-    { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) apre gli altri comandi in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi, Fonti (libro, pagina) e Vista (schermo pulito, lettura). Resta come lo lasci.' },
+    { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) apre gli altri comandi in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi, Fonti (libro, pagina) e Vista (schermo pulito, lettura). Resta come lo lasci. Col telefono in orizzontale la domanda sta a sinistra e le risposte a destra: ogni colonna scorre da sé.' },
     { id: 'perche', dove: [], sel: '[data-ai="perche"]', scorri: true, testo: 'Perché ho sbagliato: l’errore spiegato dalla frase del libro, anche senza AI.' },
     { id: 'copie', dove: [], sel: '.copie-btn', testo: 'Una copia dei dati al giorno resta su questo dispositivo, anche senza Drive: da qui la rimetti. C’è anche il cestino di ciò che hai eliminato da oltre 30 giorni.' },
     { id: 'quizfoto', dove: [], sel: '.qz-pag-b', scorri: true, testo: 'Dopo la risposta: il pezzo di pagina del libro con la frase citata evidenziata. Toccalo per aprirla nel pannello Libro; una figura si apre grande, con la sua didascalia anche nei libri a due colonne.' },
@@ -164,6 +164,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-21', 'Quiz col telefono o il tablet in orizzontale: domanda a sinistra, risposte a destra, «Indietro» e «Avanti» sempre in vista. In verticale non cambia nulla.', ['quizstrumenti']],
     ['2026-12-21', 'Chiave Claude: il tetto di spesa del giorno riparte a mezzanotte, non più all’una.', ['chiaviai']],
     ['2026-12-21', 'Con la tua chiave Claude l’app usa Opus 5.6 e Sonnet 5.6, allo stesso prezzo; la scelta salvata passa da sola alla versione nuova. In Claude il modello lo aggiorna già il tuo piano.', ['chiaviai', 'motoreclaude']],
     ['2026-12-21', 'Calendario stampato: niente più linea rossa dell’ora corrente. A schermo resta.', ['lungoevento']],
@@ -175,7 +176,6 @@ const Aiuti = (() => {
     ['2026-12-21', 'Piano, «Ordine»: con «Misto» una riga dice quando aiuta (esercizi e casi da distinguere) e quando no (capitoli di sola teoria: meglio «Per argomento»).', ['ricalcola']],
     ['2026-12-21', 'Biblioteca: «Lezioni di questo libro» nella Panoramica apre le sue lezioni; «Cerca…» trova anche le lezioni. Il cestino non è più nel foglio di Crea piano: è nella vista «Nel cestino».', ['biblezioni', 'bibviste']],
     ['2026-12-21', 'Due dispositivi che mandano i dati a Claude insieme non bloccano più il ponte: Claude legge sempre dati interi e, se manca qualcosa, lo dice la riga del ponte in Altro › Dati e backup.', ['ponte']],
-    ['2026-12-21', 'Biblioteca: nel menu «Vista» c’è «Lezioni», le lezioni create in Claude con libro, pagine, schermata e data. Tocca per riprendere; tieni premuto per ricominciare, ascoltare o aprire il libro.', ['biblezioni', 'bibviste']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

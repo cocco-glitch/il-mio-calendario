@@ -401,6 +401,9 @@ const QuizApp = (() => {
       const ok = P.filter(y => y.ok === true).length, ko = P.filter(y => y.ok === false).length;
       return ok + ' corrette, ' + ko + ' sbagliate, ' + (P.length - ok - ko) + ' da fare';
     }
+    let disegnata: Voce | null = null, conRisposta = false, posto: number[] = [], inAttesa = 0;
+    const colonne = () => [...app.querySelectorAll('.qz-due > div')];
+    const rimetti = () => colonne().forEach((e, i) => { if (posto[i]) e.scrollTop = posto[i]; });
     function disegnaQ(): void {
       strumenti?.aggiorna();
       salva();
@@ -413,7 +416,7 @@ const QuizApp = (() => {
         + '<div class="qz-stat"><span>Domanda <b>' + rulloHtml('qz-dom', String(cur + 1)) + '</b> di ' + P.length + (ripasso ? ' · ripasso errori' : '') + (esame ? ' · Correzione alla consegna' : '<span class="qz-punteggio"> · Punteggio <b>' + punti() + '</b></span>') + '</span>'
         + '<span class="qz-stat-az"><button type="button" class="chip piccolo" data-az="modo" title="Cambia modalità">' + (neuroQ ? '🧠 Allenamento' : '📝 Esame') + '</button>'
         + (Ascolta.puo() ? '<button type="button" class="chip piccolo' + (Ascolta.on() ? ' on' : '') + '" data-az="ascolta" aria-pressed="' + Ascolta.on() + '" aria-label="Ascolta" title="Leggi ad alta voce">🔊</button>' : '') + '</span></div>'
-        + '<section class="qz-carta' + (appena === x && a ? ' qz-appena' : '') + '"><div class="qz-qtesta"><span class="qz-liv lv-' + esc(d.lv) + '">' + esc(d.lv) + '</span><span>' + (NOMI_TIPO[d.t] || NOMI_TIPO.fill) + '</span>'
+        + '<section class="qz-carta' + (appena === x && a ? ' qz-appena' : '') + ' qz-due"><div class="qz-sin"><div class="qz-qtesta"><span class="qz-liv lv-' + esc(d.lv) + '">' + esc(d.lv) + '</span><span>' + (NOMI_TIPO[d.t] || NOMI_TIPO.fill) + '</span>'
         // R13 A (13/12): firma «p. 42», la pagina del libro da cui viene la domanda (non in Esame: la prova resta senza rimandi)
         + (!esame && d.sourceRef?.pagina ? '<span class="linguetta" title="Pagina del libro">p. ' + esc(String(d.sourceRef.pagina)) + '</span>' : '') + '</div>';
       for (const g of d.img || []) if (dati.immagini[g.i]) s2 += '<figure class="qz-fig"><button type="button" class="qz-zoom-b" data-zoom="' + esc(g.i) + '" aria-label="Ingrandisci immagine">' + svgSicuro(dati.immagini[g.i]) + '</button><figcaption>' + esc(g.cap) + (g.f ? ' · ' + esc(g.f) : '') + '</figcaption></figure>';
@@ -425,6 +428,7 @@ const QuizApp = (() => {
       if (apertaX && !esame) aiuti += spiegFonti(d);
       if (neuroQ && !a) s2 += '<div class="qz-cert" role="group" aria-label="Quanto sei sicuro?"><span class="tenue piccolo">Quanto sei sicuro?</span><div class="chips">'
         + ([1, 2, 3] as Certezza[]).map(c => '<button type="button" class="chip' + (x.cert === c ? ' on' : '') + '" aria-pressed="' + (x.cert === c) + '" aria-keyshortcuts="' + c + '" aria-label="' + NOMI_CERT[c] + ' (tasto ' + c + ')" data-cert="' + c + '">' + ['', 'Indovino', 'Abbastanza', 'Sicuro'][c] + '</button>').join('') + '</div></div>';
+      s2 += '</div><div class="qz-dx">';
       if (mc) {
         s2 += '<div class="qz-opz">' + x.ord.map((oi, k) => {
           let c = 'qz-opz-b', tag = ''; const off = x.hid.includes(k);
@@ -435,15 +439,19 @@ const QuizApp = (() => {
         }).join('') + '</div>';
       } else if (nuovoTipo(d)) s2 += areaNuoviTipi(x, a);
       else s2 += '<form class="qz-fill" autocomplete="off"><input id="qz-ans" type="text" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="La tua risposta"' + (a ? ' disabled class="' + (x.ok ? 'ok' : 'ko') + '" value="' + esc(x.picked) + '"' : '') + '>' + (a ? (x.ok ? '' : '<p class="qz-esito-no">Sbagliata</p>') : '<button type="submit" class="btn">Verifica</button><p class="tenue piccolo">Maiuscole e accenti non contano.</p>') + '</form>';
-      s2 += aiuti;
+      s2 += aiuti + '</div><div class="qz-cor">';
       if (a) s2 += correzione(x) + (x.ok && !esame && toccaPerche(d) ? boxPerche(d) : '') + riquadroAI(x);
       if (esame) s2 = s2.replace(/>Verifica<\/button>/g, '>Salva risposta</button>');
       const ultima = cur === P.length - 1;
-      s2 += '<div class="qz-nav"><button type="button" class="btn neutro" data-az="prec"' + (cur === 0 ? ' disabled' : '') + '>◀ Indietro</button><button type="button" class="btn' + (a ? '' : ' neutro') + '" data-az="avanti">' + (ultima ? 'Vedi il risultato' : a ? 'Avanti ▶' : 'Salta ▶') + '</button></div></section>';
+      s2 += '</div><div class="qz-nav"><button type="button" class="btn neutro" data-az="prec"' + (cur === 0 ? ' disabled' : '') + '>◀ Indietro</button><button type="button" class="btn' + (a ? '' : ' neutro') + '" data-az="avanti">' + (ultima ? 'Vedi il risultato' : a ? 'Avanti ▶' : 'Salta ▶') + '</button></div></section>';
+      // 21/12 quiz in orizzontale: .qz-sin, .qz-dx e .qz-cor sono colonne con scorrimento proprio (in verticale non hanno riquadro); lo stesso quesito ridisegnato resta dov'era, appena risposto riparte dall'alto
+      if (disegnata !== x || conRisposta !== !!a) posto = []; else if (!inAttesa) posto = colonne().map(e => e.scrollTop);
+      disegnata = x; conRisposta = !!a;
       app.innerHTML = s2;
       const tAsc = app.querySelector<HTMLElement>('[data-az="ascolta"]'); if (tAsc) Ascolta.tasto(tAsc);   // 154: tenuto premuto, la voce
       if (tAsc && Ascolta.on() && claudeRuntime()) { if (!slAsc.isConnected) v.barra.prepend(slAsc); Ascolta.posto(slAsc); } else slAsc.remove();   // L2: nella testata (entro 120 px dall'alto), non sopra i tasti
       strumenti?.disegna();
+      rimetti(); inAttesa = inAttesa || requestAnimationFrame(() => { inAttesa = 0; rimetti(); });   // di nuovo prima della pittura: quiz-pilota.js cambia le altezze un istante dopo
       // R5 (16/12, scelta D4): dopo la risposta, mai in Esame (nemmeno a prova consegnata), la foto della pagina citata (quiz-foto.js)
       if (a && mq !== 'esame' && d.cit) void caricaChunk('quiz-foto.js', () => typeof QuizFoto !== 'undefined').then(() => QuizFoto.metti(app, d), () => 0);
       const bozza = app.querySelector<HTMLInputElement | HTMLTextAreaElement>('#qz-ans');
