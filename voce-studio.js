@@ -65,7 +65,7 @@ const VoceStudio = (() => {
         return new Promise(fine => {
             testi.forEach(({ t, l }, k) => {
                 const v = vl?.sistema(l), u = new SpeechSynthesisUtterance(t);
-                u.lang = l === 'en' ? 'en-US' : 'it-IT';
+                u.lang = v ? v.lang.replace('_', '-') : l === 'en' ? 'en-US' : 'it-IT';
                 if (v)
                     u.voice = v;
                 u.rate = ritmo();
