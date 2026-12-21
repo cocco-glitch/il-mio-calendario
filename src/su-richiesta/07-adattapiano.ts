@@ -192,9 +192,8 @@ const AdattaPiano = (() => {
   /** Avviso di copertura del piano (spostato qui da PianiAI.bottoni); il programma d’esame è in PianiAI.programma (157). */
   const copertura = (p: PkPianoAI) => { void chiedi('Copertura del piano', [{ testo: 'Ho capito', valore: 'ok' }], (p.avvisiCopertura || []).join('\n')); };
 
-  async function elimina(p: PkPianoAI): Promise<void> {
-    if (await chiedi('Eliminare «' + p.titolo + '»?', [{ testo: 'Elimina il piano', valore: 'si', pericolo: true }], 'Le schede fatte e i punteggi restano: sparisce solo questo piano intelligente.') === 'si') { Stato.elimina('pk-' + p.id); disegna(); }
-  }
+  /** 21/12: con i mazzi del piano, se lo si sceglie (MazziPiani in 07-carte.ts: qui il chunk era al tetto). */
+  const elimina = (p: PkPianoAI): Promise<void> => MazziPiani.eliminaPiano(p, disegna);
 
   return { stato, minuti: () => usoPronto().then(minutiPerVoce), ricalcola, modifica, dopoTimer, livelloPerOre, copertura, elimina, configPer, guardia, conAvvisi, PERS_VOCE };
 })();
