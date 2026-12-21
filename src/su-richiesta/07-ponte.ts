@@ -29,6 +29,9 @@ const Ponte = (() => {
 
   // ---------- PWA: scrittura ----------
   let inCorso = false, timer = 0;
+  /** L'indice del ponte (dati.p1.json) nell'elenco `es`, o null se manca o è illeggibile. */
+  const indice = async (es: File[]): Promise<(Parte & { pos?: string }) | null> => { const f = es.find(x => x.name === nome(0));
+    return f ? Drive.scaricaTesto(f.id).then(t => JSON.parse(t) as Parte & { pos?: string }, () => null) : null; };
   /** I2: la riga «Dati per Claude aggiornati alle…» della scheda Google Drive, se è aperta (chunk drive-pwa.js). */
   const riga = (): void => { if (typeof DrivePwa !== 'undefined') DrivePwa.aggiornaRiga(); };
   /** Dopo ogni sync riuscita della PWA collegata (06-drive.ts). Scrive le parti se i record sono cambiati dall'ultima scrittura, al massimo
@@ -48,11 +51,21 @@ const Ponte = (() => {
       // la lista delle serie di Claude unite entra nella firma: unite senza cambi (tutte «già presenti») vanno dette lo stesso all'artefatto
       const records = Stato.esporta(), uniti = (leggi(KC).s || []) as string[], firma = await impronta(JSON.stringify(records) + '|' + uniti.join(','));
       if (firma === s.firma) { ricorda(KS, { ...s, t: ora }); riga(); return 'uguale'; }
-      const cart = await Drive.sottocartella('ponte'), esistenti: File[] = await Drive.elencaTutti(cart), id = (n: string) => esistenti.find(x => x.name === n)?.id;
-      const parti = FontiStudioDrive.dividi(records), serie = firma.slice(0, 12) + '-' + ora.toString(36), quando = new Date(ora).toISOString(), f = id(nome(0));
-      const ora0 = f ? await Drive.scaricaTesto(f).then(t => JSON.parse(t) as Parte & { pos?: string }, () => null) : null, pos = ora0 && ora0.formato === F2 && ora0.pos === 'a' ? 'b' : 'a';
-      for (const i of parti.keys()) await Drive.carica(nomeS(pos, i), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci }), 'application/json', id(nomeS(pos, i)));
-      await Drive.carica(nome(0), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, pos, salvatoIl: quando, parte: -1, parti: parti.length, da: 0, records: [], uniti }), 'application/json', f);   // l'indice per ultimo
+      const cart = await Drive.sottocartella('ponte'), parti = FontiStudioDrive.dividi(records), serie = firma.slice(0, 12) + '-' + ora.toString(36), quando = new Date(ora).toISOString();
+      let es: File[] = await Drive.elencaTutti(cart), prima = await indice(es), pos = 'a';
+      const id = (n: string) => es.find(x => x.name === n)?.id;
+      // 21/12 (proposta 5, due dispositivi): scritte le parti si rilegge l'indice; se un altro dispositivo l'ha scritto nel frattempo, le
+      // nostre parti possono essere state sovrascritte (o aver sovrascritto le sue): si riscrive nella posizione libera, al più 3 giri.
+      for (let giro = 1; ; giro++) {
+        pos = prima && prima.formato === F2 && prima.pos === 'a' ? 'b' : 'a';
+        for (const i of parti.keys()) await Drive.carica(nomeS(pos, i), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci }), 'application/json', id(nomeS(pos, i)));
+        es = await Drive.elencaTutti(cart);
+        const dopo = await indice(es);
+        if ((dopo?.serie || '') === (prima?.serie || '') && dopo?.pos === prima?.pos) break;
+        if (giro >= 3) { ricorda(KS, { t: ora, m: 'Dati per Claude non scritti: un altro dispositivo li sta scrivendo insieme a questo. Riprovo alla prossima sincronizzazione.' }); riga(); return 'errore'; }
+        prima = dopo;
+      }
+      await Drive.carica(nome(0), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, pos, salvatoIl: quando, parte: -1, parti: parti.length, da: 0, records: [], uniti }), 'application/json', id(nome(0)));   // l'indice per ultimo
       ricorda(KS, { t: ora, firma, parti: parti.length }); riga();
       return 'scritto';
     } catch (e) { guasto(false, e); return 'errore'; } finally { inCorso = false; }
@@ -88,9 +101,14 @@ const Ponte = (() => {
       const l = leggi(KL); cartella = p1.parents?.[0] || cartella;
       if (!forza && l.id === p1.id && l.m === p1.modifiedTime && versioni()) return { stato: 'uguale', cambiati: 0, totale: 0, salvatoIl: String(l.quando || '') };
       const i0 = JSON.parse(await Drive.scaricaTesto(p1.id)) as Parte;
-      const pos = (i0 as { pos?: string }).pos || 'a';
-      const x = i0.formato === F2 ? await (async () => { const fs2 = (await Drive.cerca('dati.' + pos + '.p') as File[]), d0 = fs2.find(f => f.name === nomeS(pos, 0));
-        const y = d0 && await parti(fs2, d0, F2, i => nomeS(pos, i)); return y && y.prima.serie === i0.serie && y.prima.parti === i0.parti ? { records: y.records, prima: i0 } : null; })() : await parti(fs, p1, FORMATO, nome, i0);
+      // 21/12 (proposta 5, due PWA): l'indice può essere di un dispositivo e le parti dell'altro (scritte insieme). Parti coerenti fra loro
+      // (stessa serie, numero e ordine) sono comunque dati interi di una PWA: si leggono. Mescolate: si legge l'altra posizione, se è intera.
+      // Gli `uniti` sono sempre quelli dell'indice (serie di Claude già unite dalla PWA che l'ha scritto: spostarle è sicuro).
+      const p0 = (i0 as { pos?: string }).pos === 'b' ? 'b' : 'a';
+      const x = i0.formato === F2 ? await (async () => { for (const pos of [p0, p0 === 'a' ? 'b' : 'a']) {
+        const fs2 = (await Drive.cerca('dati.' + pos + '.p') as File[]), d0 = fs2.find(f => f.name === nomeS(pos, 0));
+        const y = d0 && await parti(fs2, d0, F2, i => nomeS(pos, i)).catch(() => null);
+        if (y) return { records: y.records, prima: { ...y.prima, uniti: i0.uniti } }; } return null; })() : await parti(fs, p1, FORMATO, nome, i0);
       if (!x) { if (giro < 1) continue; throw Error('La PWA sta aggiornando i dati su Drive: riprova tra un minuto.'); }
       const { c: conto, n: cambiati } = await unisci(x.records);
       ricorda(KL, { id: p1.id, m: p1.modifiedTime, quando: x.prima.salvatoIl }); ricorda(KP, { s: x.prima.uniti || [] }); void pulisci().catch(() => 0);
@@ -207,19 +225,20 @@ const Ponte = (() => {
   async function daPwa(tocco: boolean): Promise<void> {
     try {
       const e = await aggiorna(tocco);
+      ricorda(KR, {});
       if (e.stato === 'assente') { if (tocco) avviso(NESSUNO, 8000); return; }
       // 17/12: anche con i dati della PWA già letti (prima l'invio verso la PWA partiva solo se la PWA aveva scritto qualcosa di nuovo)
       if (e.stato === 'uguale') { if (tocco) avviso('Già aggiornato con la PWA' + data(e.salvatoIl) + '.'); }
       else if (tocco || e.cambiati) avviso('Dalla PWA' + data(e.salvatoIl) + ': ' + (e.conto ? Riepilogo.frase(e.conto) : e.cambiati + ' cambiati') + '.', 8000);
       verso(tocco);
-    } catch (err) { guasto(tocco, err); }
+    } catch (err) { ricorda(KR, { m: String((err as Error)?.message || err).slice(0, 160) }); guasto(tocco, err); } finally { mostra(); }   // 21/12 (proposta 5): non solo in console
   }
 
   /** Artefatto: invio alla PWA dopo la lettura, poi ogni 10 minuti e quando la pagina va in secondo piano (solo se c'è qualcosa di nuovo). */
   // 17/12 (allineamento 6): un invio fallito non resta solo nella console. La scheda Google Drive di Claude dice l'ultimo esito
   // (.ponte-esito) e un guasto senza tocco si dice una volta per sessione: prima il permesso mancante è passato inosservato per giorni.
-  const esito = (): string => { const e = leggi(KE), t = Number(leggi(KU).t) || 0;
-    return Number(e.t) > t ? 'Ultimo invio alla PWA non riuscito: ' + e.m : t ? 'Ultimo invio alla PWA: ' + new Date(t).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) + '.' : 'Ancora niente mandato alla PWA.'; };
+  const KR = 'imc-ponte-r', esito = (): string => { const e = leggi(KE), t = Number(leggi(KU).t) || 0, r = String(leggi(KR).m || '');
+    return (r ? 'Dati dalla PWA non letti: ' + r + ' ' : '') + (Number(e.t) > t ? 'Ultimo invio alla PWA non riuscito: ' + e.m : t ? 'Ultimo invio alla PWA: ' + new Date(t).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) + '.' : 'Ancora niente mandato alla PWA.'); };
   const mostra = (): void => document.querySelectorAll('.ponte-esito').forEach(x => { x.textContent = esito(); });
   let ogni = 0, detto = false;
   function verso(tocco: boolean): void {

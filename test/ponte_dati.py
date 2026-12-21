@@ -6,6 +6,9 @@ Prova nelle due build vere in Chromium a 360 px, con lo Stato vero dell'app (Ind
 - C tre giri andata e ritorno (nuovo, modifica, eliminazione nella PWA; «Aggiorna dalla PWA» nell'artefatto): 0 doppioni, stessi id.
 - H (18/12) la PWA unisce i file di Claude e li elenca in `uniti` nella prima parte del ponte; l'artefatto, letta la lista, li sposta in
     «_cestino app» con update_file (la PWA, con drive.file, non può).
+- W (21/12, proposta 5) due PWA scrivono insieme con l'ordine forzato dello scenario di C: indice e parti restano della stessa serie (W1);
+    l'artefatto legge parti coerenti di un'altra serie (W2) o l'altra posizione (W3), e se nessuna è intera lo dice nella riga del ponte (W4);
+    dopo 3 giri con l'indice che cambia la PWA non scrive l'indice, lo dice nella riga e riscrive al giro dopo (W5).
 - D scheda Google Drive dell'artefatto a 360 px: tre pulsanti, nessuno fuori dalla scheda, niente scorrimento orizzontale; foto.
 - nessun errore JS nelle due build.
 Servizi simulati: Drive della PWA (collegato, sottocartella, elencaTutti, carica) sostituito sull'oggetto Drive; nell'artefatto un
@@ -268,6 +271,104 @@ with sync_playwright() as p:
            'C12 %s: nella PWA il ⋯ del piano riprende la lezione fatta in Claude (testo e domanda salvati), senza «PDF non nella Biblioteca», a 360 px (%s)' % (uid, {x: r[x] for x in ('testo', 'dom', 'av', 'largo')}))
     pwa.screenshot(path=os.path.join(QUI, 'artifacts', 'ponte-c12-lezione-360.png'))
     ok(pwa.evaluate("() => Lezione.tutte().filter(l => /^pk-c12:/.test(l.piano || '')).length") == 2, 'C12 nessuna lezione doppia: le due di Claude restano due')
+
+    # ---------- W (21/12, proposta 5): due PWA scrivono il ponte insieme (scenario in docs/architettura/copertura-tre-moduli.md) ----------
+    # Drive condiviso = lista `cond` qui; ogni operazione su Drive delle due PWA (elenca, scarica, carica) aspetta a un cancello che il
+    # test apre una alla volta, con i file condivisi messi nella pagina prima e ripresi dopo: l'ordine di scrittura è quello forzato.
+    CANCELLO = """(tag) => { window.__coda = []; window.__fine = 0; let n = 1;
+      Drive.carica = async (nome, parent, testo, mime, id) => { const t = new Date(Date.now() + n).toISOString(), f = id && __files.find(x => x.id === id);
+        if (f) { f.testo = testo; f.modifiedTime = t; return id; }
+        const g = { id: tag + n++, name: nome, parent, testo, modifiedTime: t }; __files.push(g); return g.id; };
+      for (const k of ['elencaTutti', 'scaricaTesto', 'carica']) { const o = Drive[k];
+        Drive[k] = (...a) => new Promise(r => __coda.push({ op: k + (k === 'carica' ? ' ' + a[0] : ''), r })).then(() => o(...a)); } }"""
+    cond, werr = [], []
+    def gira(pg):
+        pg.wait_for_function("() => __coda.length || __fine", timeout=10000)
+        if not pg.evaluate("() => __coda.length"): return None
+        pg.evaluate("(f) => { window.__files = f; }", cond)
+        op = pg.evaluate("() => { const c = __coda.shift(); c.r(); return c.op; }")
+        pg.wait_for_function("() => __coda.length || __fine", timeout=10000)
+        cond[:] = pg.evaluate("() => __files")
+        return op
+    def fino(pg, pref):
+        while True:
+            pg.wait_for_function("() => __coda.length || __fine", timeout=10000)
+            o = pg.evaluate("() => __coda.length ? __coda[0].op : null")
+            if not o or o.startswith(pref): return o
+            gira(pg)
+    def tutto(pg):
+        while gira(pg): pass
+        return pg.evaluate("() => __fine")
+    def pwa_w(tag):
+        pg, e = pagina(base1); werr.append(e); pg.evaluate(DRIVE_PWA); pg.evaluate("() => caricaFontiDrive()")
+        pg.evaluate("(t) => { Stato.salva({ id: 'pz-w' + t, type: 'appunto', titolo: 'Scritto da ' + t, testo: t }); }", tag)
+        return pg
+    def leggi(fs, nome): return json.loads(next((f['testo'] for f in fs if f['name'] == nome), '{}'))
+    def coerente(fs):
+        i = leggi(fs, 'dati.p1.json'); ps = [leggi(fs, 'dati.%s.p%d.json' % (i.get('pos'), k + 1)) for k in range(i.get('parti') or 0)]
+        return bool(ps) and all(p.get('serie') == i.get('serie') and p.get('parte') == k and p.get('parti') == i.get('parti') for k, p in enumerate(ps)), i, ps
+    pa, pb = pwa_w('ipad'), pwa_w('iphone')
+    # stato di partenza: le due posizioni esistono già (due scritture dell'iPad), l'indice punta su b
+    for g in (1, 2):
+        pa.evaluate("(g) => Stato.salva({ id: 'pz-w0', type: 'appunto', titolo: 'Partenza ' + g, testo: 'g' })", g)
+        pa.evaluate("(f) => { window.__files = f; }", cond); pa.evaluate("() => Ponte.forse(Date.now(), true)"); cond[:] = pa.evaluate("() => __files")
+    ok(leggi(cond, 'dati.p1.json').get('pos') == 'b' and any(f['name'] == 'dati.a.p1.json' for f in cond), 'W partenza: posizioni a e b su Drive, indice su b')
+    for pg, t in ((pa, 'ipad'), (pb, 'iphone')):
+        pg.evaluate("(t) => Stato.salva({ id: 'pz-w' + t, type: 'appunto', titolo: 'Cambiato da ' + t, testo: t })", t)
+        pg.evaluate(CANCELLO, t)
+        pg.evaluate("() => { Ponte.forse(Date.now(), true).then(r => { window.__fine = r; }); }")
+    # iPad e iPhone leggono l'indice (pos b) → iPad scrive le parti in a (S1) → iPhone le sovrascrive (S2) → iPhone scrive l'indice → iPad scrive l'indice per ultimo
+    fino(pa, 'carica dati.a'); fino(pb, 'carica dati.a'); gira(pa); gira(pb)
+    rb = tutto(pb); ra = tutto(pa)
+    va, i, ps = coerente(cond)
+    ok(ra == 'scritto' and rb == 'scritto' and va, 'W1 due scrittori: l\'indice e le parti a cui punta sono della stessa serie (%s/%s, indice %s pos %s, parti %s)'
+       % (ra, rb, i.get('serie'), i.get('pos'), [p.get('serie') for p in ps]))
+    ids = {r['id'] for p in ps for r in p.get('records', [])}
+    ok('pz-wipad' in ids, 'W1 l\'ultimo a scrivere (iPad) è quello che l\'artefatto legge (%s)' % sorted(x for x in ids if x.startswith('pz-w')))
+    # artefatto: indice di una serie, parti coerenti di un'altra (oggi: «La PWA sta aggiornando» finché una PWA non cambia dati)
+    def art_w(fs, attesa_avviso=True):
+        a, e = pagina(base2, VISORE.replace('__FILES__', json.dumps(fs))); werr.append(e)
+        if attesa_avviso: attesa(lambda: a.wait_for_function("() => /Dalla PWA/.test((" + AVVISI + ")())", timeout=15000))
+        return a, a.evaluate(AVVISI), {r['id'] for r in a.evaluate(MIEI)}
+    def cambia(fs, nome, **kw):
+        out = json.loads(json.dumps(fs))
+        for f in out:
+            if f['name'] == nome: f['testo'] = json.dumps({**json.loads(f['testo']), **kw})
+        return out
+    pos = i.get('pos'); altra = 'a' if pos == 'b' else 'b'
+    a2, av, m2 = art_w(cambia(cond, 'dati.p1.json', serie='serie-di-un-altro'))
+    ok('Dalla PWA' in av and 'pz-wipad' in m2 and 'aggiornando' not in av, 'W2 indice e parti di serie diverse ma parti coerenti: l\'artefatto le legge subito (%s)' % av[:90])
+    a2.close()
+    a3, av, m3 = art_w(cambia(cond, 'dati.%s.p1.json' % pos, parti=2))
+    exp = {r['id'] for r in leggi(cond, 'dati.%s.p1.json' % altra).get('records', []) if r['id'].startswith('pz-w')}
+    ok('Dalla PWA' in av and exp and {x for x in m3 if x.startswith('pz-w')} == exp,
+       'W3 parti dell\'indice a metà (manca la 2): l\'artefatto legge l\'altra posizione, coerente (%s, %s)' % (av[:90], sorted(exp)))
+    a3.close()
+    a4, av, _ = art_w(cambia(cambia(cond, 'dati.%s.p1.json' % pos, parti=2), 'dati.%s.p1.json' % altra, parti=2), False)
+    a4.evaluate("UI.altroSez = 'dati'; vai('altro'); 0")
+    riga_ok = attesa(lambda: a4.wait_for_function("() => /La PWA sta aggiornando/.test(document.querySelector('.ponte-esito')?.textContent || '')", timeout=15000))
+    ok(riga_ok, 'W4 nessuna posizione coerente: lo stato si legge nella riga del ponte dell\'artefatto (%s)' % (a4.evaluate("() => document.querySelector('.ponte-esito')?.textContent") or '')[:110])
+    a4.evaluate("document.querySelector('.ponte-esito').scrollIntoView({ block: 'center' }); 0")
+    ok(a4.evaluate("() => document.documentElement.scrollWidth") <= 360, 'W4 a 360 px la riga lunga va a capo, niente scorrimento orizzontale')
+    a4.screenshot(path=os.path.join(QUI, 'artifacts', 'ponte-due-scrittori-artefatto-360.png'))
+    a4.close()
+    # W5: un altro dispositivo riscrive l'indice a ogni giro: dopo 3 giri la PWA si ferma, lo dice nella riga e non salva la firma
+    pc = pwa_w('mac')
+    pc.evaluate("""() => { const o = Drive.scaricaTesto; window.__giri = 0;
+      Drive.scaricaTesto = async id => { const f = __files.find(x => x.id === id); if (window.__altro && f.name === 'dati.p1.json') { __giri++; return JSON.stringify({ formato: 'imc-ponte-2', pos: 'a', serie: 'altro-' + __giri }); } return o(id); }; }""")
+    pc.evaluate("() => Ponte.forse(Date.now(), true)")   # prima scrittura normale: l'indice esiste
+    pc.evaluate("() => Stato.salva({ id: 'pz-wmac', type: 'appunto', titolo: 'Cambiato dal Mac', testo: 'mac' })")
+    pc.evaluate("() => { window.__altro = 1; Drive.stato.email = 'prova@example.com'; UI.altroSez = 'dati'; vai('altro'); }"); pc.wait_for_selector('[data-ponte]', timeout=10000)
+    r5 = pc.evaluate("() => Ponte.forse(Date.now(), true)")
+    s5 = pc.evaluate("() => ({ s: JSON.parse(localStorage.getItem('imc-ponte') || '{}'), riga: document.querySelector('[data-ponte]')?.textContent || '', parti: __files.filter(f => /^dati\\.[ab]\\./.test(f.name)).length })")
+    ok(r5 == 'errore' and not s5['s'].get('firma') and s5['riga'].startswith('Dati per Claude non scritti: un altro dispositivo') and pc.evaluate("() => __giri") == 4,
+       'W5 3 giri senza un indice fermo (4 letture dell\'indice): niente indice nuovo, firma non salvata, la riga della PWA lo dice (%s, %s)' % (r5, s5['riga'][:70]))
+    ok(pc.evaluate("() => document.documentElement.scrollWidth") <= 360, 'W5 a 360 px la riga della PWA va a capo, niente scorrimento orizzontale')
+    pc.evaluate("async () => { document.querySelector('[data-ponte]').scrollIntoView({ block: 'center' }); await Promise.all(document.getAnimations().map(a => a.finished.catch(() => 0))); }")
+    pc.screenshot(path=os.path.join(QUI, 'artifacts', 'ponte-due-scrittori-pwa-360.png'))
+    r6 = pc.evaluate("() => { window.__altro = 0; return Ponte.forse(Date.now() + 7e5); }")
+    ok(r6 == 'scritto' and pc.evaluate("() => !JSON.parse(localStorage.getItem('imc-ponte')).m"), 'W5 al giro dopo, senza cambi nei dati, la PWA riscrive e la riga torna normale (%s)' % r6)
+    ok(not any(werr), 'W nessun errore JS nelle due PWA e negli artefatti: %s' % [x[:2] for x in werr if x])
 
     ok(not errs1, 'A nessun errore JS nella PWA: %s' % errs1[:3])
     ok(not errs2, 'B nessun errore JS nell\'artefatto: %s' % errs2[:3])
