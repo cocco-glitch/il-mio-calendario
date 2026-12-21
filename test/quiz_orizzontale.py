@@ -5,6 +5,7 @@ A 844×390 (telefono) e 1024×768 (tablet), con domanda e risposte lunghe e con 
 - B prima di rispondere «Quanto sei sicuro?» è intero in vista; dopo, il verdetto è in vista;
 - C nessun tasto in vista sta sotto l'avviso o sotto Wind;
 - D ciò che non ci sta si raggiunge scorrendo la sua colonna: ultima risposta, aiuti, motivo dell'errore;
+- L (22/12) prima di rispondere la domanda con figura è intera in vista, di quella lunga si leggono almeno 3 righe;
 - E con risposte brevi le 5 risposte sono intere senza scorrere;
 - F un ridisegno dello stesso quesito non riporta in cima la colonna che si stava leggendo; la risposta sì, per la domanda.
 G «Strumenti» aperto sul telefono: scorre il corpo e Avanti si raggiunge.
@@ -37,9 +38,11 @@ VIS = """const D = document.querySelector('dialog.visore[open]'); const vis = e 
   return q.height ? Math.max(0, z - a) / q.height : 0; }; const $ = s => D.querySelector(s), $$ = s => [...D.querySelectorAll(s)];"""
 MIS = "() => { " + VIS + """
   const w = $('.masc-tasto'), av = [...document.querySelectorAll('#avvisi .avviso')], r = e => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; }, c = $('.visore-corpo');
+  // quota davvero leggibile: la riga fissa «Quanto sei sicuro?» copre ciò che le scorre sotto
+  const libera = e => { if (!e) return -1; const q = e.getBoundingClientRect(), t = $('.qz-cert'), k = t && getComputedStyle(t).position === 'sticky' ? t.getBoundingClientRect() : null; return k && q.bottom > k.top ? Math.min(vis(e), Math.max(0, k.top - q.top) / q.height) : vis(e); };
   const copre = x => x && (w?.contains(x) || av.some(a => a.contains(x)));
   return { dom: r($('.qz-domanda')), opz: r($('.qz-opz')), nav: $$('.qz-nav button').map(vis), cert: $$('.qz-cert [data-cert]').map(vis), verd: vis($('.qz-verdetto')), intere: $$('.qz-opz-b').filter(e => vis(e) > .98).length,
-    sw: Math.max(c.scrollWidth - c.clientWidth, document.documentElement.scrollWidth - innerWidth), avvisi: av.length, domanda: vis($('.qz-domanda')),
+    sw: Math.max(c.scrollWidth - c.clientWidth, document.documentElement.scrollWidth - innerWidth), avvisi: av.length, domanda: libera($('.qz-domanda')), figura: libera($('.qz-zoom-b')), righe: libera($('.qz-domanda')) * $('.qz-domanda').getBoundingClientRect().height / parseFloat(getComputedStyle($('.qz-domanda')).lineHeight),
     coperti: $$('button:not(:disabled), select').filter(e => !w?.contains(e) && vis(e) > .6).filter(e => { const q = e.getBoundingClientRect(); return [.1, .5, .9].some(x => { const s = document.elementFromPoint(q.left + q.width * x, q.top + q.height / 2); return !e.contains(s) && copre(s); }); }).map(e => (e.getAttribute('aria-label') || e.textContent).slice(0, 25)) }; }"""
 # si raggiunge scorrendo: portato in vista è intero e il tocco al centro arriva a lui
 RAGG = "s => { " + VIS + """ return $$(s).map(e => { e.scrollIntoView({ block: 'nearest' }); const q = e.getBoundingClientRect(), p = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return vis(e) > .95 && !!p && (e.contains(p) || p.contains(e)); }); }"""
@@ -72,6 +75,9 @@ with sync_playwright() as p:
             m = misura(pg); foto(pg, f'{w}-{quale}-prima'); comuni(m, n + ' prima')
             ok(min(m['cert']) > .98, f"B {n}: «Quanto sei sicuro?» in vista ({m['cert']})")
             if quale == 'figura': ok(m['intere'] == 5, f"E {n}: risposte intere {m['intere']}/5")
+            # L (22/12): con una figura la domanda si legge prima di rispondere, senza scorrere (era sotto «Quanto sei sicuro?»); della figura si vede almeno metà
+            if quale == 'figura': ok(m['domanda'] > .98 and m['figura'] > .5, f"L {n}: domanda intera in vista ({m['domanda']:.2f}) e figura ({m['figura']:.2f})")
+            else: ok(m['righe'] >= 3, f"L {n}: della domanda lunga si leggono almeno 3 righe ({m['righe']:.1f})")
             ok(all(pg.evaluate(RAGG, '.qz-opz-b, .qz-aiuti button')), f'D {n}: ogni risposta e ogni aiuto si raggiunge')
             # F: la colonna delle risposte resta dov'è quando si dichiara la certezza (ridisegno dello stesso quesito)
             prima = pg.evaluate("() => document.querySelector('.qz-dx')?.scrollTop ?? -1")
