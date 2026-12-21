@@ -302,7 +302,7 @@ const PianoCrea = (() => {
         h('button.btn.neutro', { type: 'button', onclick: () => { viaBozza(); barraBozza!.remove(); } }, 'Ricomincia'))) : null;
     const corpo = h('div.modulo', null, barraBozza,
       h('div.gruppo.pai-base', null, zona, piu,
-        h('label.riga.pai-riga-data', null, h('span.riga-eti', null, 'Data esame'), h('span.riga-campo.pai-data', null, data, traQuanto)),
+        h('label.riga.pai-riga-data', null, h('span.riga-eti', null, 'Data esame'), h('span.riga-campo.pai-data', null, data, traQuanto)), riga('Ordine', logica),
         h('label.riga', null, h('span.riga-eti', null, 'Ore al giorno'), h('span.riga-campo', null, oreMax, notaOre)),
         h('div.pai-giorni-riga', null, h('span.riga-eti', null, 'Giorni'), giorniEl), rigaProfilo, boxAvvisi),
       h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'),
@@ -310,7 +310,7 @@ const PianoCrea = (() => {
         h('div.gruppo', null, riga('Dalle', oraDa), riga('Alle', oraA), sera.el,
           riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))),
         // U-188 (⭐ menu): indice e AI in una riga piegata che dice se l'AI è accesa
-        h('details.pai-indice', null, sommAI, riga('Unità dall’indice', profondita), riga('Ordine', logica), h('label', null, usaAI, ' Mappa gli argomenti con l’AI'), stimaAI)),
+        h('details.pai-indice', null, sommAI, riga('Unità dall’indice', profondita), h('label', null, usaAI, ' Mappa gli argomenti con l’AI'), stimaAI)),
       esito,
       h('p.tenue.piccolo.pai-piede', null, 'Se le ore non bastano ti mostro cosa togliere per farcela, senza spendere token.'));
     // ---------- bozza: salvata a ogni modifica, ripresa dopo che iOS ha ricaricato l'app; via col piano creato o con Annulla ----------

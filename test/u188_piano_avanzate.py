@@ -5,7 +5,7 @@ Ora: «Avanzate» mostra intensità, partenza, obiettivo e orari (6); indice, pr
 L'altra metà della scheda (domande del questionario fuori dal foglio a 360 px) è già risolta dal questionario a schede (D19, 06/12):
 qui si controlla che resti dentro lo schermo.
 """
-import sys
+import os, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url, attesa
 
@@ -42,6 +42,12 @@ with sync_playwright() as p:
     pg.locator('.aiuto[data-aiuto="paiavanzate"] button', has_text='Ho capito').click()
     ok(pg.evaluate("() => (imp().aiutiVisti || []).includes('paiavanzate')"), 'chiuso con «Ho capito», il tutorial risulta visto (non torna alla prossima apertura)')
 
+    # 1b (21/12, SCOUT 15 punto 4): «Ordine» fuori da Avanzate, subito sotto «Data esame», visibile senza aprire nulla, a 360 px
+    o = pg.evaluate("""() => { const d = document.querySelector('.pai-riga-data'), r = d && d.nextElementSibling, s = r && r.querySelector('select');
+      const b = s && s.getBoundingClientRect(); return { eti: r ? r.textContent.slice(0, 6) : '', fuori: !!s && !!s.closest('details'), vis: !!s && s.getClientRects().length > 0,
+        dentro: !!b && b.left >= 0 && b.right <= 360, aperta: !!document.querySelector('details.pai-avanzate[open]') }; }""")
+    ok(o['eti'] == 'Ordine' and not o['fuori'] and o['vis'] and o['dentro'] and not o['aperta'], '«Ordine» sotto «Data esame», visibile con Avanzate chiusa, dentro i 360 px (%s)' % o)
+    if os.environ.get('IMC_FOTO'): pg.locator('.pai-riga-data').scroll_into_view_if_needed(); pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'ordine_fuori_360.png'))
     # 2. «Avanzate» aperta: al massimo 7 impostazioni visibili insieme
     pg.locator('details.pai-avanzate > summary').click()
     vis = pg.evaluate(VISIBILI)

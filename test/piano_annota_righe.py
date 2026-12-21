@@ -8,7 +8,7 @@ il rosso → verde della copertura è nella suite Node («Voce 4a…», AI finta
 - B 300 sezioni di economics (EN): 100% annotate in 3 chiamate.
 - C un modello che risponde ancora in JSON resta valido (ripiego di leggiRighe).
 - D 0 errori di pagina.
-- E (voce 4b) argomento e prerequisiti salvati nelle unità con la logica «Per argomento»; menu «Ordine» nel wizard a 360 px.
+- E (voce 4b) argomento e prerequisiti salvati nelle unità con la logica «Per argomento»; menu «Ordine» nel wizard a 360 px, sotto «Data esame» (dal 21/12).
 Servizi simulati: window.claude.sample (risponde nel formato chiesto dal prompt, a tutte le unità), nessuna rete."""
 import os, sys, subprocess
 RAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); sys.path.insert(0, os.path.join(RAD, 'test'))
@@ -56,14 +56,14 @@ with sync_playwright() as pw:
     pg.evaluate("() => { window.__json = true; }")
     c = pg.evaluate(PIANO, [indice(IT, 40), 40])
     ok(c['fonte'] == 'ai' and c['annotate'] == 40, f"C risposta in JSON ancora letta: {c['annotate']}/40")
-    # E voce 4b: menu «Ordine» nel wizard a 360 px (Avanzate › Indice e AI), 4 voci, predefinita «Per argomento», nessuno scorrimento orizzontale
+    # E voce 4b: menu «Ordine» nel wizard a 360 px, 4 voci, predefinita «Per argomento», nessuno scorrimento orizzontale
+    # 21/12 (SCOUT 15 punto 4): «Ordine» sta sotto «Data esame», fuori da Avanzate: non si apre nulla
     pg.evaluate("() => { document.querySelectorAll('dialog, .visore, .foglio-sfondo').forEach(x => x.remove()); PianiAI.apri(false); }")
-    pg.locator('details.pai-avanzate > summary').click(); pg.locator('details.pai-indice > summary').click()
-    sel = pg.locator('details.pai-indice label.riga:has-text("Ordine") select')
+    sel = pg.locator('.pai-base label.riga:has-text("Ordine") select')
     sel.scroll_into_view_if_needed()
     e = pg.evaluate("s => ({ v: s.value, o: [...s.options].map(x => x.text), w: document.documentElement.scrollWidth, r: s.getBoundingClientRect().right })", sel.element_handle())
     ok(e['v'] == 'argomento' and len(e['o']) == 4 and e['w'] <= 360 and e['r'] <= 360, f"E menu «Ordine»: {e}")
-    if os.environ.get('FOTO'): pg.locator('details.pai-indice').screenshot(path=os.environ['FOTO'])
+    if os.environ.get('FOTO'): pg.locator('.pai-base').screenshot(path=os.environ['FOTO'])
     ok(not perr, f'D 0 errori di pagina {perr[:2]}')
     br.close()
 srv.shutdown()
