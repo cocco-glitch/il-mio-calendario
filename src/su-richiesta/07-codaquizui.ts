@@ -8,6 +8,7 @@ const CodaQuizUI = (() => {
   const diCoda = (l: LavoroQuiz) => l.sorgente.tipo !== 'qcreato' && !l.specifica.studioVerifica;
   /** 21/12 (controllo del blocco): il piano è stato eliminato. I suoi lavori restano fermi in coda, senza spendere AI: con «Annulla» ripartono. */
   const pianoVia = (id: unknown): boolean => !!id && !!Stato.rec.get('pk-' + id)?.deleted;
+  const daFare = (l: LavoroQuiz) => diCoda(l) && !pianoVia(l.specifica.pianoId);
   const dataOra = (n: number | null) => n ? new Date(n).toLocaleString('it-IT', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
   function scarica(l: LavoroQuiz): void {
     // U-075: lo stesso pacchetto dell'innesto ({meta, quiz}), che l'import rilegge; senza step numerico resta il solo elenco di domande
@@ -254,7 +255,7 @@ const CodaQuizUI = (() => {
      *  Si chiama a fine giro e al ritorno nell'app: lavoro scaduto → si riparte subito; altrimenti alla sua ora. Solo dopo il primo avvio. */
     async function pianifica(): Promise<void> {
       if (occupato || !guida || !elenco.isConnected) return;
-      const L = (await CodaQuiz.lista(account)).filter(x => diCoda(x) && x.stato === 'in_coda'); clearTimeout(ripresa);
+      const L = (await CodaQuiz.lista(account)).filter(x => daFare(x) && x.stato === 'in_coda'); clearTimeout(ripresa);
       CodaQuiz.sveglia('foglio', L.length > 0); if (!L.length) return;
       const l = L.reduce((a, b) => (a.prossimoTentativoIl || 0) <= (b.prossimoTentativoIl || 0) ? a : b);
       ripresa = window.setTimeout(() => { void esegui(l); }, Math.max(300, (l.prossimoTentativoIl || 0) - Date.now() + 250));
@@ -266,14 +267,14 @@ const CodaQuizUI = (() => {
       try {
         QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]') as HTMLElement);
         // 05/12: un lavoro già completo non ferma la coda se altre unità aspettano (la ripresa dopo un limite riparte da qui)
-        if (l.stato === 'completato' && !(await CodaQuiz.lista(account)).some(x => diCoda(x) && x.stato === 'in_coda')) { stato.textContent = 'Questo lavoro è già completo: puoi scaricare il JSON dalla coda.'; return; }
+        if (l.stato === 'completato' && !(await CodaQuiz.lista(account)).some(x => daFare(x) && x.stato === 'in_coda')) { stato.textContent = 'Questo lavoro è già completo: puoi scaricare il JSON dalla coda.'; return; }
         if (l.stato === 'annullato') { stato.textContent = 'Questo lavoro è annullato: eliminalo dalla coda prima di ricrearlo con le stesse opzioni.'; return; }
         if (l.stato === 'in_pausa') { l = await CodaQuiz.riprendi(account, l.id); QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]') as HTMLElement); }
         stato.textContent = IA.paralleli > 1 ? 'Generazione in corso con Claude: ' + IA.paralleli + ' lavori insieme al massimo.' : 'Generazione in corso: il router AI gestisce la quota.';
         const finiti = new Set<string>();   // guardia: mai due prosecuzioni dopo lo stesso lavoro completato
         while (elenco.isConnected) {
           fase = 0; faseUnita = ''; attesaFino = 0;
-          const soloLavori = (await CodaQuiz.lista(account)).filter(diCoda).map(x => x.id);   // U-087: la corsa del foglio non prende i lavori di altri fogli
+          const soloLavori = (await CodaQuiz.lista(account)).filter(x => daFare(x) || x.id === l.id).map(x => x.id);   // U-087: la corsa del foglio non prende i lavori di altri fogli
           const r = await CodaQuizRunner.avanzaN(account, undefined, { soloLavori, ...(esame ? { passo: (x: string) => { segnaFase(x); void CodaQuiz.lista(account).then(disegnaHud); } } : {}) });
           await disegna();
           if (r.esito === 'checkpoint') { const q = r.lavoro?.rapportoQualita; stato.textContent = 'Checkpoint salvato: ' + (q ? q.pronte + ' pronte · ' + q.daCorreggere + ' da correggere · ' + q.daRivedere + ' da rivedere' : (r.lavoro?.risultati || []).length + ' domande') + '. Continuo…'; continue; }
@@ -282,12 +283,12 @@ const CodaQuizUI = (() => {
             stato.textContent = n ? 'Completato: ' + n + ' pronte' + (q && q.daRivedere ? ' · ' + q.daRivedere + ' da rivedere' : '') + '. Solo le pronte contano nella copertura.'
               : 'Nessuna domanda pronta da quest’unità' + (q && q.daRivedere ? ': ' + q.daRivedere + ' da rivedere in «Dettagli qualità» qui sotto.' : ': prova con più pagine o un’altra unità.');
             // 05/12 (simulazione): si passa da solo all'unità successiva, se ce n'è una in coda
-            if (r.lavoro?.stato === 'completato' && !finiti.has(r.lavoro.id) && finiti.add(r.lavoro.id) && (await CodaQuiz.lista(account)).some(x => diCoda(x) && x.id !== r.lavoro?.id && x.stato === 'in_coda')) continue; }
+            if (r.lavoro?.stato === 'completato' && !finiti.has(r.lavoro.id) && finiti.add(r.lavoro.id) && (await CodaQuiz.lista(account)).some(x => daFare(x) && x.id !== r.lavoro?.id && x.stato === 'in_coda')) continue; }
           // 05/12 (simulazione studente, intervento 6): un'unità in pausa (3 lotti vuoti, testo troppo lungo, tetto di tentativi) o annullata
           // non ferma le altre. Prima il ciclo usciva qui e le unità «in coda» restavano ferme finché non si toccava «Continua»
           // (la corsa che «non terminava»). Termina: ogni giro così mette fuori coda un lavoro diverso.
           else if (r.esito === 'vuoto' && r.lavoro && (r.lavoro.stato === 'in_pausa' || r.lavoro.stato === 'annullato')) {
-            const resta = (await CodaQuiz.lista(account)).filter(x => diCoda(x) && x.id !== r.lavoro!.id && x.stato === 'in_coda').length;
+            const resta = (await CodaQuiz.lista(account)).filter(x => daFare(x) && x.id !== r.lavoro!.id && x.stato === 'in_coda').length;
             stato.textContent = 'Un’unità è in pausa' + (r.lavoro.ultimoErrore ? ' (' + r.lavoro.ultimoErrore + ')' : '') + (resta ? '. Continuo con le altre ' + resta + '…' : '.');
             if (resta) continue;
           }
@@ -428,16 +429,16 @@ const CodaQuizUI = (() => {
     const acc = CodaQuiz.accountAttuale();
     /** 11/12: in attesa di un limite: pillola, ripresa all'ora del lavoro e schermo acceso (prima, un ritorno nell'app prima della scadenza
      *  cancellava il timer e non lo rimetteva: la coda restava ferma fino al ritorno successivo). */
-    const aspetta = async (q?: number | null) => { const quando = q || Math.min(...(await CodaQuiz.lista(acc)).filter(l => diCoda(l) && !pianoVia(l.specifica.pianoId) && l.stato === 'in_coda').map(l => l.prossimoTentativoIl || 0));
+    const aspetta = async (q?: number | null) => { const quando = q || Math.min(...(await CodaQuiz.lista(acc)).filter(l => daFare(l) && l.stato === 'in_coda').map(l => l.prossimoTentativoIl || 0));
       if (!isFinite(quando)) return; tieni = true; clearTimeout(ripresaPiani);
       pillolaCoda('Coda in attesa del limite AI · riprende alle ' + new Date(Math.max(quando, Date.now())).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), false);
       ripresaPiani = window.setTimeout(() => { void CreaQuiz.proseguiPiani(); }, Math.max(quando > Date.now() ? 1000 : 5000, quando - Date.now())); };   // già scaduto e non preso: niente giro a vuoto ogni secondo
     try {
-      await CodaQuiz.recuperaInterrotti(acc);
+      await CodaQuiz.recuperaInterrotti(acc); CodaQuizQualita.carteMancanti(await CodaQuiz.lista(acc));
       const fatti = new Set<string>();
       for (let giri = 0; giri < 500; giri++) {
         if (document.querySelector('[data-coda-aperta]')) return;
-        const L = (await CodaQuiz.lista(acc)).filter(l => diCoda(l) && !pianoVia(l.specifica.pianoId)), ids = L.filter(l => l.stato === 'in_coda').map(l => l.id);
+        const L = (await CodaQuiz.lista(acc)).filter(daFare), ids = L.filter(l => l.stato === 'in_coda').map(l => l.id);
         if (!ids.length) { if (fatti.size) avviso('Coda dei piani completata: ' + fatti.size + (fatti.size === 1 ? ' unità pronta.' : ' unità pronte.')); return; }
         const tot = L.filter(l => l.stato !== 'annullato').length, pronte = L.filter(l => l.stato === 'completato').length;
         pillolaCoda('Coda in corso · ' + pronte + '/' + tot + ' unità', true);

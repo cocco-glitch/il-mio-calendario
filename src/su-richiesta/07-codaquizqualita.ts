@@ -206,5 +206,15 @@ const CodaQuizQualita = (() => {
     if (!vivo(id)) Carte.nuovoMazzo(titolo, pa, { id });
     Carte.riempi(id, c.map(x => ({ f: x.f, r: x.r, tag: 'quiz' })));
   }
-  return { firma, gemella, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita, mazzoUnita };
+  /** 21/12: le unità finite mentre il piano era eliminato non hanno avuto le carte: rimesso il piano («Annulla»), si creano adesso (0 token).
+   *  Un mazzo eliminato dall'utente ha la sua lapide e non torna. */
+  function carteMancanti(L: LavoroQuiz[]): void {
+    for (const l of L) {
+      const pid = testo(l.specifica.pianoId), uid = testo(l.specifica.microstep), pk = Stato.rec.get('pk-' + pid);
+      if (!l.specifica.carte || !l.innestoId || !uid || !pk || pk.deleted || Stato.rec.get(mazzoUnita(pid, uid)) || typeof FineQuiz === 'undefined') continue;
+      const q = ArchivioQuiz.quiz(l.innestoId);
+      if (q && !q.deleted) carteUnita(pid, uid, testo(l.specifica.argomento).split(' · ')[0] || uid, q.domande);
+    }
+  }
+  return { firma, gemella, pagineCitate, allineaFonteLocale, validaDomande, perStudio, rapporto, promptCorrezione, applicaCorrezioni, pacchetto, domandeProva, innesta, innestaUnita, carteMancanti, mazzoUnita };
 })();
