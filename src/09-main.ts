@@ -196,16 +196,17 @@ function disegna(): void {
   try { traguardoPiani(); } catch (_) { /* dati in caricamento: al prossimo disegno */ }
   const fuoco = ricordaFuoco(app);
   const aperti = new Set(Array.from(app.querySelectorAll<HTMLDetailsElement>('main details[open]')).map(chiaveDettagli).filter(Boolean));
-  document.documentElement.dataset.sfondo = ['oggi', 'cal', 'altro', 'task'].includes(UI.scheda) ? 'vivo' : 'fermo';   // redesign blocco 3
-  // R13 A (13/12, utente): fase dell'esame più vicino per lo sfondo (ultime 2 settimane: tinta; oggi o domani: senza puntini)
-  const ggEsame = esamiNoti().map(e => giorniA(e.data)).filter(n => n >= 0), ggMin = ggEsame.length ? Math.min(...ggEsame) : Infinity;
-  document.documentElement.dataset.fase = ggMin <= 1 ? 'vigilia' : ggMin <= 14 ? 'finale' : '';
   // ricordo lo scorrimento della griglia oraria per non "saltare" a ogni salvataggio
   const vecchiaGriglia = app.querySelector('.gr-scroll');
   const scrollGriglia = vecchiaGriglia ? vecchiaGriglia.scrollTop : -1;
   const vecchioMain = app.querySelector('main');
   const scrollMain = vecchioMain ? vecchioMain.scrollTop : 0;
   const stessaScheda = vecchioMain && vecchioMain.dataset.scheda === UI.scheda + (UI.scheda === 'cal' ? UI.vista : '');
+  // 22/12: le letture dello scorrimento stanno PRIMA dei data-* sulla radice: dopo, scrollTop ricalcolava lo stile di tutta la pagina vecchia, da buttare
+  document.documentElement.dataset.sfondo = ['oggi', 'cal', 'altro', 'task'].includes(UI.scheda) ? 'vivo' : 'fermo';   // redesign blocco 3
+  // R13 A (13/12, utente): fase dell'esame più vicino per lo sfondo (ultime 2 settimane: tinta; oggi o domani: senza puntini)
+  const ggEsame = esamiNoti().map(e => giorniA(e.data)).filter(n => n >= 0), ggMin = ggEsame.length ? Math.min(...ggEsame) : Infinity;
+  document.documentElement.dataset.fase = ggMin <= 1 ? 'vigilia' : ggMin <= 14 ? 'finale' : '';
 
   const titoli: Record<Scheda, string> = { oggi: 'Oggi', cal: 'Calendario', studio: 'Studio', biblioteca: 'Biblioteca', appunti: 'Appunti', task: 'Promemoria', altro: UI.altroSez ? (GRUPPI_ALTRO.find(g => g[0] === UI.altroSez) || ['', 'Altro'])[1] : 'Altro', cerca: 'Cerca' };
   // U-046: confine d'errore per vista: un dato rotto non blocca più tutta l'app (barra e Altro restano raggiungibili)

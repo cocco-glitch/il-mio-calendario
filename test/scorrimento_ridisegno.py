@@ -6,7 +6,7 @@ Controllo: a metà lista, dopo disegna() la voce sotto il dito resta dov'era (±
 Uso: PYTHONPATH=test python3 test/scorrimento_ridisegno.py   (stampa «TUTTO OK» se verde)"""
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, attesa, FERMO
 
 srv, BASE = servi()
 FAIL = []
@@ -48,6 +48,22 @@ with sync_playwright() as p:
         r = pg.evaluate(MISURA)
         ok('salto' in r and abs(r['salto']) <= 2, '%s: dopo un ridisegno a metà lista la voce sotto il dito resta ferma (%s)' % (nome, r))
         ctx.close()
+    # 22/12: «Da rifare» impagina le righe fuori schermo dopo il primo fotogramma (.dr-prima). La stima non deve restare: qui si salta
+    # subito in fondo, senza far passare le righe sullo schermo, e il ridisegno deve trovare le stesse altezze
+    ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, locale='it-IT'); chiudi_rete(ctx)
+    ctx.add_init_script("addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '* { overflow-anchor: none !important }'; document.head.appendChild(s); })")
+    pg = ctx.new_page(); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_function("() => Studio.pkStep().length >= 3")
+    n = pg.evaluate("""() => { const R = tutteLeSchede().map((x, i) => ({ id: 'prog-' + x.s.id, type: 'progresso', updatedAt: 1, fatta: true, data: '2026-11-10', punteggio: 40, nota: i % 3 ? '' : 'Nota di prova abbastanza lunga da andare a capo su due righe' }));
+      Stato.unisci(R); return R.length; }""")
+    prima = pg.evaluate("() => { vai('oggi'); UI.studioVista = 'errori'; vai('studio'); return document.querySelectorAll('.vista-errori .voce-lista').length + '|' + !!document.querySelector('.dr-prima'); }")
+    ok(n > 60 and prima == '%d|true' % n, 'Da rifare: al primo disegno ci sono già tutte le %d righe, le lontane da impaginare dopo (%s)' % (n, prima))
+    ok(attesa(lambda: pg.wait_for_function("() => document.querySelector('.vista-errori') && !document.querySelector('.dr-prima')", timeout=5000)), 'Da rifare: dopo il primo fotogramma nessuna altezza stimata'); pg.wait_for_function(FERMO)   # le schede entrano salendo di pochi px
+    ALTO = "() => { const m = document.querySelector('main'); return [m.scrollHeight, [...document.querySelectorAll('.vista-errori .voce-lista')].filter(e => getComputedStyle(e).contentVisibility !== 'visible').length]; }"
+    h1 = pg.evaluate(ALTO); pg.evaluate("() => { const m = document.querySelector('main'); m.scrollTo(0, m.scrollHeight * .7); }"); r = pg.evaluate(MISURA); h2 = pg.evaluate(ALTO)
+    ok('salto' in r and abs(r['salto']) <= 2, 'Da rifare: saltati in fondo, dopo un ridisegno la voce resta ferma (%s)' % r)
+    ok(h1 == h2 and h1[1] == 0, 'Da rifare: altezze vere, uguali dopo il ridisegno (%s, %s)' % (h1, h2))
+    ok(pg.evaluate("() => { disegna(); return !document.querySelector('.dr-prima'); }"), 'Da rifare: un ridisegno non usa mai le altezze stimate')
+    ctx.close()
     b.close()
 srv.shutdown()
 if FAIL: print('\n%d FALLITI' % len(FAIL)); sys.exit(1)

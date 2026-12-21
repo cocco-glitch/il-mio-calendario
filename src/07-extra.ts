@@ -40,7 +40,9 @@ function vistaErrori(): HTMLElement {
     return d;
   };
   const nA = Domande.aperte().length, nP = AIGen.proposte().length;
-  return h('div.vista-errori', { 'data-sez': 'errori' },   // v0.57 (BP6 · INP): le card fuori schermo non vengono impaginate (content-visibility)
+  // 22/12: entrando in Studio, le righe fuori schermo si impaginano dopo il primo fotogramma (.dr-prima). Solo per quello: con altezze
+  // stimate che restano, ai ridisegni la lista salta (v0.80.2, test/scorrimento_ridisegno.py); i ridisegni non la usano mai
+  const el = h('div.vista-errori' + (document.querySelector('main')?.dataset.scheda === UI.scheda ? '' : '.dr-prima'), { 'data-sez': 'errori' },
     h('section.card', null, h('h2.card-titolo', null, lista.length ? 'Da rifare · ' + lista.length : 'Da rifare'),
       riga('Soglia «da rifare»', soglia),
       lista.length ? null : h('div.tenue.piccolo', null, 'Nessuna scheda da rifare. Qui arrivano le schede sotto la soglia o segnate a mano; escono quando le rifai.')),
@@ -55,6 +57,8 @@ function vistaErrori(): HTMLElement {
       }))),
     piega('domande', nA ? 'Domande sbagliate · ' + nA + ' da rivedere' : 'Domande sbagliate', nA > 0, sezioneDomande()),
     piega('ai', nP ? 'Domande nuove dall\'AI · ' + nP + ' da approvare' : 'Domande nuove dall\'AI', nP > 0, AIGen.sezione()));
+  if (el.matches('.dr-prima')) requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('dr-prima')));
+  return el;
 }
 
 // ---------- Timer di studio (Pomodoro) ----------
