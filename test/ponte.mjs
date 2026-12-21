@@ -16,8 +16,10 @@ let ok = 0, ko = 0;
 async function t(nome, fn) { try { await fn(); ok++; console.log('  ✓ ' + nome); } catch (e) { ko++; console.log('  ✗ ' + nome + ' — ' + (e && e.message)); } }
 function eq(a, b, m) { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error((m || 'atteso') + ': ' + y.slice(0, 200) + ', ottenuto ' + x.slice(0, 200)); }
 function vero(c, m) { if (!c) throw new Error(m || 'condizione falsa'); }
-const codice = ['07-fontistudiodrive.ts', '07-ponte.ts', '07-riepilogo.ts', '07-drivepwa.ts'].map(f => ts.transpileModule(fs.readFileSync(path.join(SRC, f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n')
-  + '\n;this.P = Ponte; this.F = FontiStudioDrive; this.R = Riepilogo; this.D = DrivePwa;';
+// 21/12: Riepilogo.conta ripara come Stato.unisci, con il riparaRec vero (03-modello.ts, da LISTE_IMP a Stato escluso)
+const modello = fs.readFileSync(path.join(SRC, '../03-modello.ts'), 'utf8'), ripara = modello.slice(modello.indexOf('const LISTE_IMP'), modello.indexOf('const Stato = '));
+const codice = [ts.transpileModule(ripara, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText].concat(['../07-scambio.ts', '07-fontistudiodrive.ts', '07-ponte.ts', '07-riepilogo.ts', '07-drivepwa.ts'].map(f => ts.transpileModule(fs.readFileSync(path.join(SRC, f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText)).join('\n')
+  + '\n;this.P = Ponte; this.F = FontiStudioDrive; this.R = Riepilogo; this.D = DrivePwa; this.S = Scambio;';
 
 // ---------- Drive finto, in comune: file con cartella, versione (modifiedTime) e contenuto; la ricerca per prefisso del nome come Drive v3 ----------
 let files = [], prossimo = 1, orologio = Date.parse('2026-12-15T16:00:00Z'), scaricati = 0;
@@ -84,7 +86,7 @@ function app(art, locali = []) {
   vm.createContext(sb); vm.runInContext(codice, sb);
   return { P: sb.P, F: sb.F, R: sb.R, stato, conta, ls, sb, salva(r) { stato.set(r.id, r); } };
 }
-const rec = (id, updatedAt, extra = {}) => ({ id, type: 'evento', updatedAt, titolo: 'Evento ' + id, ...extra });
+const rec = (id, updatedAt, extra = {}) => ({ id, type: 'evento', updatedAt, titolo: 'Evento ' + id, inizio: '2026-12-15T09:00', fine: '2026-12-15T10:00', ...extra });
 const IN = [rec('e1', 1, { titolo: 'Lezione di fisiologia: potenziale d’azione' }), rec('e2', 2, { type: 'task', titolo: 'Ripasso microeconomia — supply and demand' }),
   rec('a1', 3, { type: 'appunto', testo: 'Il cuore ha quattro camere.' }), rec('l1', 4, { type: 'libro', titolo: 'Organic Chemistry', pdf: [] }),
   rec('x1', 5, { deleted: true })];
@@ -183,6 +185,12 @@ await t('R3 la stessa unione contata due volte: alla seconda 0 nuovi e 0 aggiorn
   const a = app(true, [rec('a', 1)]), est = [rec('a', 4, { titolo: 'Spostato' }), rec('b', 2)];
   eq(a.R.conta(est), { nuovi: 1, aggiornati: 1, presenti: 0, saltati: 0 }); a.sb.Stato.unisci(est);
   eq(a.R.conta(est), { nuovi: 0, aggiornati: 0, presenti: 2, saltati: 0 });
+});
+await t('R4 (21/12, trovato da C) ciò che Stato.unisci scarta non si conta: evento esistente con date non valide e evento nuovo senza date → né aggiornati né nuovi', async () => {
+  const a = app(true, [rec('a', 1), rec('b', 1)]);
+  const est = [rec('a', 5, { inizio: 'domani', titolo: 'Data scritta male' }), rec('n', 5, { inizio: undefined, fine: undefined }), rec('b', 5, { titolo: 'Seminar moved' })];
+  eq(a.R.conta(est), { nuovi: 0, aggiornati: 1, presenti: 0, saltati: 0 });
+  eq(est[0].inizio, 'domani', 'conta non modifica i record che riceve');
 });
 
 // ---------- C. tre giri andata e ritorno: 0 doppioni, lapidi rispettate, modifiche dell'artefatto più nuove non perse ----------
@@ -370,9 +378,22 @@ await t('C9 la PWA non può spostare i file di Claude (Drive drive.file): unisce
   } finally { scopeVero = false; }
 });
 
+await t('S1 (21/12, trasferimento sicuro) una riga sola per ponte e file: stesso testo nelle due app, «ricevuti» e «mandati» con quanti e quando; data se non è oggi; i guasti restano prima', async () => {
+  nuovoDrive(); const p = app(false, IN), a = app(true);
+  eq(p.sb.D.rigaPonte(), 'Ancora nessuno scambio con l’artefatto.'); eq(a.P.esito(), 'Ancora nessuno scambio con la PWA.');
+  eq(await p.P.forse(1e12), 'scritto');
+  vero(/^Ultimo scambio con l’artefatto: mandati 5 il \d+\/\d+ alle \d\d:\d\d\.$/.test(p.sb.D.rigaPonte()), 'PWA dopo la scrittura (2001: con la data): ' + p.sb.D.rigaPonte());
+  await a.P.aggiorna(true);
+  vero(/^Ultimo scambio con la PWA: ricevuti 5 alle \d\d:\d\d\.$/.test(a.P.esito()), 'artefatto dopo la lettura (oggi: senza data): ' + a.P.esito());
+  p.sb.S.segna('r', 3); vero(/^Ultimo scambio con l’artefatto: ricevuti 3 alle \d\d:\d\d, mandati 5 il /.test(p.sb.D.rigaPonte()), 'file «Prendi da Claude»: stessa riga ' + p.sb.D.rigaPonte());
+  p.ls['imc-ponte'] = JSON.stringify({ m: 'Dati per Claude non scritti: un altro dispositivo li sta scrivendo insieme a questo.' });
+  vero(/^Dati per Claude non scritti/.test(p.sb.D.rigaPonte()), 'il guasto di A resta prima della riga: ' + p.sb.D.rigaPonte());
+});
+
 await t('C10 invio fallito senza tocco: l\'esito resta scritto («non riuscito») e si dice una volta sola; dopo un invio riuscito l\'esito torna buono', async () => {
   const { a } = await coppia(); const pausa = () => new Promise(r => setTimeout(r, 0));
-  eq(a.P.esito(), 'Ancora niente mandato alla PWA.');
+  // trasferimento sicuro (21/12): la riga unica; dopo la lettura dei dati della PWA «ricevuti», niente ancora «mandati»
+  vero(/^Ultimo scambio con la PWA: ricevuti \d+ alle \d\d:\d\d\.$/.test(a.P.esito()), a.P.esito());
   // 17/12: orari nel passato: versoPwa() prende i record con updatedAt ≤ Date.now(); con «+1» nello stesso millisecondo non partiva niente (CI rossa)
   a.salva(rec('pk-ai-chim', Date.now() - 5, { type: 'pacchetto', titolo: 'Piano di chimica: legami' })); creaRifiuta = true;
   await a.P.daPwa(false); await pausa(); await a.P.daPwa(false); await pausa(); creaRifiuta = false;
@@ -380,7 +401,7 @@ await t('C10 invio fallito senza tocco: l\'esito resta scritto («non riuscito»
   eq(detti.length, 1, 'detto una volta: ' + a.conta.avvisi.join(' | '));
   vero(/^Ultimo invio alla PWA non riuscito: .*non concesso/.test(a.P.esito()), a.P.esito());
   a.salva(rec('dom-chem2', Date.now() - 1, { type: 'domanda', testo: 'Which bond is ionic?' })); await a.P.daPwa(true); await pausa();
-  vero(/^Ultimo invio alla PWA: \d/.test(a.P.esito()), a.P.esito());
+  vero(/^Ultimo scambio con la PWA: ricevuti \d+ alle \d\d:\d\d, mandati [1-9]\d* alle \d\d:\d\d\.$/.test(a.P.esito()), a.P.esito());
   vero(claudeF().some(f => JSON.parse(f.testo).records.some(r => r.id === 'pk-ai-chim')), 'il piano rimasto indietro parte al primo invio riuscito');
 });
 

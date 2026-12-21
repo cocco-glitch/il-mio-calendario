@@ -397,7 +397,7 @@ const Artefatto = (() => {
     box.replaceChildren(
       h('div.tenue.piccolo', null, 'I dati si copiano nella tua area privata di Claude: li vedi solo tu, anche da un altro dispositivo con lo stesso account Claude.'),
       h('div.tenue.piccolo', null, 'Google Drive passa dal connettore di Claude, file fino a 10 MB. I dati della PWA arrivano da lì (la PWA li salva al massimo ogni 10 minuti) e ciò che fai qui torna alla PWA nella stessa cartella. Backup giornaliero, PDF e audio su Drive solo dall\'app installata.'),
-      h('div.tenue.piccolo.ponte-esito', null, typeof Ponte !== 'undefined' ? Ponte.esito() : ''),
+      h('div.tenue.piccolo.ponte-esito', null, typeof Ponte !== 'undefined' ? Ponte.esito() : Scambio.riga()),   // trasferimento sicuro (21/12): la riga anche prima del ponte
       h('div.bottoni', null,
         h('button.btn', { type: 'button', onclick: () => void sincronizza() }, 'Copia ora'),
         h('button.btn.neutro', { type: 'button', onclick: () => void provaDrive() }, 'Prova Drive')),

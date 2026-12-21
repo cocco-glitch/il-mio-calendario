@@ -66,7 +66,7 @@ const Ponte = (() => {
         prima = dopo;
       }
       await Drive.carica(nome(0), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, pos, salvatoIl: quando, parte: -1, parti: parti.length, da: 0, records: [], uniti }), 'application/json', id(nome(0)));   // l'indice per ultimo
-      ricorda(KS, { t: ora, firma, parti: parti.length }); riga();
+      ricorda(KS, { t: ora, firma, parti: parti.length }); Scambio.segna('m', records.length, ora); riga();   // trasferimento sicuro (21/12): la riga unica
       return 'scritto';
     } catch (e) { guasto(false, e); return 'errore'; } finally { inCorso = false; }
   }
@@ -115,6 +115,7 @@ const Ponte = (() => {
       vers = {}; for (const r of x.records) if (r && r.id) vers[r.id] = r.updatedAt || 0;
       ricorda(KV, vers);
       if (cambiati) Drive.programma();   // nell'artefatto: copia nella Nuvola di Claude
+      Scambio.segna('r', x.records.length);   // trasferimento sicuro (21/12): la riga unica
       return { stato: 'letto', cambiati, totale: x.records.length, salvatoIl: x.prima.salvatoIl, conto };
     }
   }
@@ -157,7 +158,7 @@ const Ponte = (() => {
     }
     for (const r of recs) m[r.id] = u(r);
     for (const id in m) if ((v[id] ?? -1) >= m[id]) delete m[id];   // la PWA le ha già: la lista resta corta
-    ricorda(KB, { b: lim }); ricorda(KU, { t: ora }); ricorda(KM, m);
+    ricorda(KB, { b: lim }); ricorda(KU, { t: ora }); ricorda(KM, m); Scambio.segna('m', recs.length, ora);
     return recs.length;
   }
   /** PWA: unisce in una volta le serie complete scritte da Claude e non ancora unite (per id vince l'updatedAt più alto), con un solo avviso.
@@ -184,7 +185,7 @@ const Ponte = (() => {
     }
     let n = 0;
     if (nuove.length) {
-      const { c, n: m } = await unisci([...tutti.values()]); n = m;
+      const { c, n: m } = await unisci([...tutti.values()]); n = m; Scambio.segna('r', tutti.size);
       const quando = nuove.length < 2 ? data(da) : ' (' + nuove.length + ' invii' + (giorno(da) && giorno(a) ? ', dal ' + giorno(da) + ' al ' + giorno(a) : '') + ')';
       if (c.nuovi + c.aggiornati + c.saltati) avviso('Da Claude' + quando + ': ' + Riepilogo.frase(c) + '.', 8000);   // anche i saltati: mai in silenzio
     }
@@ -238,7 +239,7 @@ const Ponte = (() => {
   // 17/12 (allineamento 6): un invio fallito non resta solo nella console. La scheda Google Drive di Claude dice l'ultimo esito
   // (.ponte-esito) e un guasto senza tocco si dice una volta per sessione: prima il permesso mancante è passato inosservato per giorni.
   const KR = 'imc-ponte-r', esito = (): string => { const e = leggi(KE), t = Number(leggi(KU).t) || 0, r = String(leggi(KR).m || '');
-    return (r ? 'Dati dalla PWA non letti: ' + r + ' ' : '') + (Number(e.t) > t ? 'Ultimo invio alla PWA non riuscito: ' + e.m : t ? 'Ultimo invio alla PWA: ' + new Date(t).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) + '.' : 'Ancora niente mandato alla PWA.'); };
+    return (r ? 'Dati dalla PWA non letti: ' + r + ' ' : '') + (Number(e.t) > t ? 'Ultimo invio alla PWA non riuscito: ' + e.m : Scambio.riga()); };   // trasferimento sicuro (21/12): la riga unica
   const mostra = (): void => document.querySelectorAll('.ponte-esito').forEach(x => { x.textContent = esito(); });
   let ogni = 0, detto = false;
   function verso(tocco: boolean): void {
