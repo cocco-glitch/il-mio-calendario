@@ -18,6 +18,7 @@ voci del dispositivo (funzionano senza rete), poi quelle segnate naturali/miglio
   in italiano, quindi con la migliore italiana: sull'iPad dell'utente «tutte uguali ad Alice»).
 - L tutorial voci (21/12): «Come avere una voce migliore» nel foglio apre il fumetto con i passi di iOS («Leggi selezione», voce
   Migliorata) e di Android (dati vocali di Google), dentro 360×780; la riga «Automatica sceglie…» è passata nel tutorial.
+- M (21/12) u.lang segue la lingua della voce usata (Daniel → en-GB, non en-US fisso; it_IT di Android → it-IT).
 - H voci che arrivano dopo (Chrome: getVoices() vuoto fino a voiceschanged): la tendina si riempie.
 - I 360 px senza scorrimento laterale, nessun errore JS.
 Servizi simulati: speechSynthesis (getVoices con voci di iPad o di Edge, speak, voiceschanged)."""
@@ -50,7 +51,7 @@ ROBOT = [v('Eddy (Italiano (Italia))', 'it-IT', 'com.apple.eloquence.it-IT.Eddy'
 FINTO = """voci => { window.__sis = []; window.__voci = voci;
   class U { constructor(t) { this.text = t; this.lang = ''; this.voice = null; } }
   const ss = new EventTarget(); Object.assign(ss, { speaking: false, cancel() {}, getVoices: () => window.__voci,
-    speak(u) { __sis.push({ t: u.text, l: u.lang, v: u.voice && u.voice.name }); setTimeout(() => u.onend && u.onend(), 0); } });
+    speak(u) { __sis.push({ t: u.text, l: u.lang, v: u.voice && u.voice.name, r: u.rate }); setTimeout(() => u.onend && u.onend(), 0); } });
   Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: ss });
   window.SpeechSynthesisUtterance = U; }"""
 VS = "() => caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'))"
@@ -78,6 +79,17 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.setItem('imc-voce-sistema', 'com.apple.voice.compact.it-IT.Luca')")
     it, en = pg.evaluate(LEGGI, IT), pg.evaluate(LEGGI, EN)
     ok(set(it) == {'Luca'} and set(en) == {'Samantha'}, 'D voce scelta (Luca) per l\'italiano, la migliore inglese per l\'inglese (%s / %s)' % (set(it), set(en)))
+    # M (21/12): u.lang segue la lingua della voce usata: Daniel (en-GB) legge in en-GB, non in en-US fisso; Luca resta it-IT
+    pg.evaluate("localStorage.setItem('imc-voce-sistema', 'com.apple.voice.compact.en-GB.Daniel')"); pg.evaluate(LEGGI, EN)
+    lg = pg.evaluate("__sis.map(x => [x.v, x.l])")
+    ok(lg and all(x == ['Daniel', 'en-GB'] for x in lg), 'M voce Daniel scelta: u.lang en-GB, non en-US (%s)' % lg[:2])
+    pg.evaluate("localStorage.setItem('imc-voce-sistema', 'com.apple.voice.compact.it-IT.Luca')"); pg.evaluate(LEGGI, IT)
+    lg = pg.evaluate("__sis.map(x => [x.v, x.l])")
+    ok(lg and all(x == ['Luca', 'it-IT'] for x in lg), 'M voce Luca: u.lang it-IT (%s)' % lg[:2])
+    # M2: la velocità scelta resta applicata con la voce di sistema (il commento del 21/12 l'aveva inghiottita)
+    pg.evaluate("localStorage.setItem('imc-voce-ritmo', '1.3')"); pg.evaluate(LEGGI, IT)
+    rr = pg.evaluate("__sis.map(x => x.r)"); pg.evaluate("localStorage.removeItem('imc-voce-ritmo')")
+    ok(rr and all(x is not None and abs(x - 1.3) < 1e-6 for x in rr), 'M2 velocità 1,3 applicata a ogni frase (%s)' % rr[:3])
     pg.evaluate("localStorage.setItem('imc-voce-sistema', 'voce-sparita')")
     ok(pg.evaluate(SCEGLI, 'it') == 'Federica', 'D voce scelta sparita → Automatica (%s)' % pg.evaluate(SCEGLI, 'it'))
 
