@@ -235,7 +235,7 @@ await t('D2 una scrittura più piccola dopo una grande: 2 parti nella posizione 
   const e = await a.P.aggiorna(); eq(e.totale, 40);
   eq([...a.stato.values()].filter(r => r.deleted).length, 20);
 });
-await t('D3 (20/12, vi, doppio buffer) la PWA si interrompe a metà (una parte dei dati o l\'indice non arriva): l\'indice punta ancora alla posizione intera e l\'artefatto la legge; due dispositivi nella stessa posizione inattiva: parti di serie diverse, «sta aggiornando» detto, poi lettura buona', async () => {
+await t('D3 (20/12, vi, doppio buffer) la PWA si interrompe a metà (una parte dei dati o l\'indice non arriva): l\'indice punta ancora alla posizione intera e l\'artefatto la legge; due dispositivi nella stessa posizione inattiva: parti di serie diverse, letta l\'altra posizione intera (21/12), «sta aggiornando» solo se nessuna è intera, poi lettura buona', async () => {
   nuovoDrive(); const molti = Array.from({ length: 40 }, (_, i) => grande(i, 500)), p = app(false, molti);
   await p.P.forse(1e12); const s1 = parte('dati.p1.json').serie;
   for (const rompi of ['dati.b.p2.json', 'dati.p1.json']) {
@@ -247,9 +247,14 @@ await t('D3 (20/12, vi, doppio buffer) la PWA si interrompe a metà (una parte d
   }
   // due dispositivi: l'altro ha riscritto una parte della posizione in vigore con un'altra serie mentre l'artefatto legge
   const pa = files.find(f => f.name === 'dati.a.p2.json'), buona = pa.testo, x = JSON.parse(buona); x.serie = 'altro-dispositivo'; pa.testo = JSON.stringify(x);
-  const b = app(true); let m = ''; try { await b.P.aggiorna(); } catch (e) { m = e.message; }
-  vero(/sta aggiornando/.test(m) && b.stato.size === 0, 'serie diverse fra le parti: detto, niente unito a metà (' + m + ')');
-  pa.testo = buona; eq((await b.P.aggiorna()).totale, 40, 'alla lettura dopo è a posto');
+  // 21/12 (proposta 5): prima «sta aggiornando» finché una PWA non cambiava dati; ora l'artefatto legge l'altra posizione se è intera
+  // (qui b: la scrittura completa il cui indice non è arrivato, 40 + i 2 nuovi)
+  const b = app(true); const e2 = await b.P.aggiorna();
+  eq([e2.stato, e2.totale], ['letto', 42], 'serie diverse fra le parti in a: niente unito a metà, letta la posizione b intera');
+  const pb = files.find(f => f.name === 'dati.b.p2.json'), buonaB = pb.testo, y = JSON.parse(buonaB); y.serie = 'terzo-dispositivo'; pb.testo = JSON.stringify(y);
+  const b2 = app(true); let m = ''; try { await b2.P.aggiorna(); } catch (e) { m = e.message; }
+  vero(/sta aggiornando/.test(m) && b2.stato.size === 0, 'anche b mescolata: detto, niente unito a metà (' + m + ')');
+  pa.testo = buona; pb.testo = buonaB; eq((await b2.P.aggiorna()).totale, 40, 'alla lettura dopo è a posto');
 });
 await t('V1 (20/12, vi, compatibilità) una PWA non aggiornata scrive ancora il formato 1 (record dentro dati.pN.json): l\'artefatto nuovo lo legge, poi legge anche il formato 2', async () => {
   const T = 1e12;
@@ -405,7 +410,7 @@ await t('C13 più invii di Claude non ancora uniti (24 nella prova dell\'iPad de
   for (const [g, rs] of giri.entries()) { rs.forEach(r => a.salva(r)); await a.P.versoPwa(dopo(2 * g + 3)); }
   eq(new Set(claudeF().map(f => f.name.split('.')[1])).size, 3, 'tre serie');
   const s0 = scaricati; await Promise.all([p.P.forse(dopo(12), true), p.P.forse(dopo(12), true)]);   // due sync vicine: una sola unione
-  eq(scaricati - s0, 4, 'ogni serie scaricata una volta sola (più l\'indice del ponte, letto prima di scrivere: doppio buffer 20/12)');
+  eq(scaricati - s0, 5, 'ogni serie scaricata una volta sola (più l\'indice del ponte, letto prima e dopo le parti: doppio buffer 20/12, due scrittori 21/12)');
   const da = p.conta.avvisi.filter(m => /^Da Claude/.test(m));
   eq(da.length, 1, 'un avviso: ' + da.join(' | '));
   vero(/^Da Claude \(3 invii, dal .+ al .+\): 3 nuovi · 1 aggiornato · 0 già presenti\.$/.test(da[0]), da[0]);
