@@ -11,7 +11,7 @@ import vm from 'node:vm';
 let ok = 0, ko = 0;
 async function t(nome, fn) { try { await fn(); ok++; console.log('  ✓ ' + nome); } catch (e) { ko++; console.log('  ✗ ' + nome + ' — ' + (e && e.message)); } }
 function vero(c, m) { if (!c) throw new Error(m || 'condizione falsa'); }
-const rec = (id, updatedAt, extra = {}) => ({ id, type: 'evento', updatedAt, titolo: 'R ' + id, ...extra });
+const rec = (id, updatedAt, extra = {}) => ({ id, type: 'evento', updatedAt, titolo: 'R ' + id, inizio: '2026-12-15T09:00', fine: '2026-12-15T10:00', ...extra });   // con le date: Riepilogo.conta ripara come Stato.unisci
 
 /** Database finto: documenti per percorso; una raccolta è il genitore diretto. `cache` = la prossima lettura è dalla cache. */
 function dbFinto(iniziali = {}) {
@@ -50,6 +50,8 @@ function sandbox({ db, locali = [], id = 'u1', proprietario = true, mcp = null, 
     caricaChunk: async (file, pronto) => { if (!pronto()) vm.runInContext(readFileSync('dist/' + file, 'utf8'), ctx); },
   };
   vm.createContext(ctx);
+  // 21/12: Riepilogo.conta ripara come Stato.unisci, con il riparaRec vero di app.js (da LISTE_IMP a Stato escluso)
+  const app = readFileSync('dist/app.js', 'utf8'); vm.runInContext(app.slice(app.indexOf('const LISTE_IMP'), app.search(/const Stato\s*=/)), ctx);
   vm.runInContext(readFileSync('dist/artefatto.js', 'utf8') + '\n;globalThis.__A = Artefatto;', ctx);
   ctx.Stato = Stato;   // dopo il caricamento: niente sync automatica all'avvio nella sandbox
   return { A: ctx.__A, stato, unioni, cambi, ls, Drive, avvisi };
