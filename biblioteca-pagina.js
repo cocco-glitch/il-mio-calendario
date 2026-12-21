@@ -23,7 +23,7 @@ const BibliotecaPagina = (() => {
         return [['tutti', 'Tutti i materiali', a.length], ['recenti', 'Recenti', null], ['preferiti', 'Preferiti', a.filter(l => l.preferito).length],
             ['dispositivo', 'Su questo dispositivo', a.filter(l => l.pdf.some(locale)).length], ['drive', 'Su Drive', a.filter(l => l.pdf.some(suDrive)).length],
             ...(cart.length ? ['Cartelle'] : []), ...cart.map(c => ['c:' + c, c, a.filter(l => cartellaDi(l) === c).length]),
-            ['cestino', 'Nel cestino', n]];
+            ['lezioni', 'Lezioni', Stato.tutti('lezione').filter(x => !x.deleted && x.schermate?.length).length], ['cestino', 'Nel cestino', n]];
     }
     const titoloVista = () => { const v = voci().find(x => typeof x !== 'string' && x[0] === S.vista); return v ? v[1] : 'Tutti i materiali'; };
     function filtra() {
@@ -111,6 +111,7 @@ const BibliotecaPagina = (() => {
             { t: 'Nel cestino…', ic: 'cestino', pericolo: true, f: () => void chiedi('Spostare nel cestino?', [{ testo: 'Nel cestino', valore: '1', pericolo: true }], l.nome).then(s => { if (s)
                     void cestinaLibri([l.id]); }) }], l.nome));
     }
+    const C = { btn: (t, f, e) => btn(t, f, e), locale, ridisegna: () => ridisegna(), vecchi, conCestino, msg: t => { S.msg = { t }; }, libro: l => apri(l, 'panoramica'), menu: () => menuViste() };
     const selezione = () => S.seleziona || S.scelti.size > 0, fine = () => { S.scelti.clear(); S.seleziona = false; };
     function apri(l, tab) { S.libro = l.id; S.tab = tab; S.file.clear(); S.msg = null; ridisegna(); }
     const scegli = (k) => { S.vista = k; S.libro = ''; fine(); S.msg = null; ridisegna(); };
@@ -123,20 +124,18 @@ const BibliotecaPagina = (() => {
         return b;
     }
     function centro() {
-        if (S.vista === 'cestino')
-            return cestino();
+        if (S.vista === 'cestino' || S.vista === 'lezioni') {
+            const d = h('section.bib-centro'), k = S.vista;
+            void caricaChunk('biblioteca-viste.js', () => typeof BibliotecaViste !== 'undefined').then(() => { if (d.isConnected)
+                d.replaceWith(k === 'cestino' ? BibliotecaViste.cestino(C) : BibliotecaViste.vistaLezioni(C)); }, (e) => avviso(String(e?.message || e)));
+            return d;
+        }
         const ls = filtra(), n = S.scelti.size;
         const sel = n ? h('div.bib-sel', { role: 'region', 'aria-label': 'Libri selezionati' }, h('b', null, plur(n, 'libro selezionato', 'libri selezionati')), btn('Sposta ' + plur(n, 'libro', 'libri'), spostaLibri), btn('Nel cestino', cestinaLibri, 'Metti nel cestino ' + plur(n, 'libro', 'libri')), btn('Deseleziona', () => { fine(); ridisegna(); })) : null;
         return h('section.bib-centro', { 'aria-label': titoloVista() }, h('div.bib-intesta', null, h('h2', null, menuViste()), h('span.tenue.piccolo', null, plur(ls.length, 'libro', 'libri'), ls.length ? ' · ' : null, ls.length ? h('button.btn-testo', { type: 'button', 'aria-pressed': String(selezione()), onclick: () => { if (selezione())
                 fine();
             else
                 S.seleziona = true; ridisegna(); } }, selezione() ? 'Fine' : 'Seleziona') : null)), ls.length ? h('div.bib-lista', null, ls.map(rigaLibro)) : S.cerca ? vuoto('Nessun materiale trovato per «' + S.cerca + '».') : attivi().length ? vuoto('Nessun libro in questa vista.') : vuoto('Tocca «＋ Aggiungi» per i PDF dal dispositivo o da Drive.', 'Biblioteca vuota'), sel);
-    }
-    function cestino() {
-        const v = vecchi(), cl = conCestino();
-        const elimina = (l, p) => BibliotecaUI.eliminaPerSempre(l, p, t => { S.msg = { t }; }).then(() => ridisegna());
-        return h('section.bib-centro', { 'aria-label': 'Nel cestino' }, h('div.bib-intesta', null, h('h2', null, 'Nel cestino')), h('p.tenue.piccolo', null, 'Ripristina rimette il file nel suo libro; «Elimina per sempre» è bloccato se serve a un passo, un piano o un quiz.'), !v.length && !cl.length ? h('div.vuoto', null, 'Il cestino è vuoto.') : null, v.map(l => h('div.bib-file', null, h('span.bib-testo', null, h('span.bib-tit', null, '📚 ' + l.nome), h('span.bib-sotto', null, 'Libro intero')), btn('Ripristina', async () => { const n = { ...l }; delete n.deleted; await Stato.salva(n); }, 'Ripristina il libro ' + l.nome))), cl.map(l => h('div.bib-gruppo-file', null, h('div.bib-intesta', null, h('b', null, l.nome), l.pdfCestino.length > 1 ? btn('Ripristina tutto', async () => { let x = l; for (const p of l.pdfCestino)
-            x = BibliotecaUI.ripristinaPdf(x, p.id); await Stato.salva(x); }, 'Ripristina tutto ' + l.nome) : null), l.pdfCestino.map(p => h('div.bib-file', null, h('span.bib-testo', null, h('span.bib-tit', null, '📄 ' + p.nome), h('span.bib-sotto', null, 'Nel cestino dal ' + new Date(p.via).toLocaleDateString('it') + ' · ' + (locale(p) ? 'su questo dispositivo' : 'su Drive'))), btn('Ripristina', () => Stato.salva(BibliotecaUI.ripristinaPdf(l, p.id)), 'Ripristina ' + p.nome), btn('Elimina per sempre', () => elimina(l, p), 'Elimina per sempre ' + p.nome))))));
     }
     const scheda = (t, ...c) => h('div.bib-scheda', null, h('b', null, t), ...c);
     function studioDelLibro(l, piani) {
