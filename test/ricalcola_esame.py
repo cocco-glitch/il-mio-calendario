@@ -2,7 +2,11 @@
 Un piano con l'esame entro 14 giorni, creato e subito ricalcolato senza cambiare nulla, deve restare identico: stesso stato
 (ottimale/serrato/critico) e stessi ripassi. Prima la creazione calcolava la ritenzione senza la propria data d'esame (il piano non
 era ancora salvato, quindi non era tra gli esami noti: 0,88), il Ricalcola sì (0,95 nei 14 giorni prima dell'esame): più ripassi
-e lo stato passava da «ottimale» a «serrato» o «critico». Regola generale, nessun libro in particolare: indici di due materie."""
+e lo stato passava da «ottimale» a «serrato» o «critico». Regola generale, nessun libro in particolare: indici di due materie.
+E (21/12, SCOUT 18 n. 12: 07-pianocrea.ts aveva 1 test sull'oggetto) lo stesso dal MODULO vero «Crea piano» (PianiAI.apri), come lo
+studente: materia nuova, indice incollato, data d'esame fra 14 giorni, «Ordine» = «Prima i prerequisiti» (AI finta) → Crea → il piano porta la logica scelta → Ricalcola
+senza cambi = stesso stato, stesse voci, stessa logica. Caso d'errore: il calcolo del piano si rompe a metà → «Piano non creato: …»
+nel modulo, nessun piano salvato, modulo aperto con i campi com'erano (si può riprovare)."""
 import os
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, MASCOTTE_SPENTA
@@ -59,6 +63,50 @@ with sync_playwright() as pw:
         ok(prima['stato'] == dopo['stato'], caso + ': Ricalcola senza cambi, stesso stato (%s → %s)' % (prima['stato'], dopo['stato']))
         ok(prima['ripassi'] == dopo['ripassi'] and prima['voci'] == dopo['voci'],
            caso + ': stessi ripassi e stesse voci (ripassi %d → %d, voci %d → %d)' % (prima['ripassi'], dopo['ripassi'], prima['voci'], dopo['voci']))
+    # E. dal modulo vero «Crea piano» (07-pianocrea.ts), come lo studente
+    def modulo(pg, nome, indice):
+        pg.evaluate("() => { document.querySelectorAll('dialog, .visore, .foglio-sfondo, .aiuto').forEach(x => x.remove()); Studio.pkPiani().forEach(p => Studio.nascondiPiano(p.id, true)); PianiAI.apri(false); }")
+        pg.wait_for_selector('.pai-materia')
+        blk = pg.locator('.pai-materia').first; sel = blk.locator('.campo-materia select')
+        ok(sel.count() == 1, 'E %s: scelta della materia nel modulo' % nome); sel.select_option('__nuova__')
+        blk.locator('input.campo-materia-nuova').fill(nome)
+        pg.locator('details.pai-avanzate > summary').click(); pg.locator('details.pai-indice > summary').click()
+        blk.locator('textarea[aria-label="Indice del libro"]').fill(indice)
+        pg.locator('.pai-riga-data input[type=date]').fill(pg.evaluate("() => ymd(piuGiorni(oggi(), 14))"))
+        pg.locator('.pai-base input[aria-label="Ore al giorno"]').fill('1')
+    piani = lambda pg: pg.evaluate("() => Studio.pkPiani().filter(p => !p.deleted).length")
+    # AI finta (annotazione come test/ricalcola_ordine.py): con l'AI «Ordine» offre anche le logiche che non sono il predefinito
+    pg.evaluate("() => { window.__annota = t => { const r = [...t.matchAll(/^(U\\d+) \\| [^|]* \\| (.+)$/gm)], nomi = [...new Set(r.map(x => x[2].trim()))], ult = {}, out = nomi.map((n, i) => 'A' + (i + 1) + '=' + n);"
+                " for (const x of r) { const a = x[2].trim(); out.push(x[1] + '|3|0|0|A' + (nomi.indexOf(a) + 1) + '|' + (ult[a] || '-') + '|' + a.toLowerCase()); ult[a] = x[1]; } return out.join('\\n') + '\\nFINE'; };"
+                " Dominio.senzaAI = () => false; IA.testo = async m => ({ testo: window.__annota(m.map(x => x.content).join('\\n')) }); }")
+    # una materia già salvata: il modulo mostra sempre la tendina con «＋ Nuova materia…» (senza materie c'è solo il campo di testo)
+    pg.evaluate("() => Stato.salva({ id: 'mat-BIO', type: 'materia', updatedAt: 0, codice: 'BIO', nome: 'Biologia' })")
+    ids0 = pg.evaluate("() => Studio.pkPiani().map(p => p.id)"); n0 = piani(pg)
+    modulo(pg, 'Anatomia', INDICI['BIO'].replace('\\n', '\n'))
+    ordine = pg.locator('.pai-base select[aria-label="Ordine dei materiali"]')
+    ok(ordine.count() == 1, 'E «Ordine» nel modulo, sotto la data d\'esame')
+    ordine.select_option('prereq')
+    pg.locator('.foglio-testa button.forte', has_text='Crea').last.click()
+    pg.wait_for_function("n => Studio.pkPiani().filter(p => !p.deleted).length > n && !document.querySelector('.pai-materia')", arg=n0, timeout=30000)
+    nuovi = pg.evaluate("ids => Studio.pkPiani().map(p => p.id).filter(id => !ids.includes(id))", ids0); pid = nuovi[0]
+    ok(len(nuovi) == 1, 'E un solo piano nuovo dal modulo (%s)' % nuovi)
+    prima = pg.evaluate(FOTO_PIANO, pid); lg = pg.evaluate("id => Studio.pkPiani().find(p => p.id === id).vincoliAI.logica", pid)
+    ok(lg == 'prereq', 'E il piano creato dal modulo porta l\'«Ordine» scelto (logica %s)' % lg)
+    ricalcola(pg, pid); dopo = pg.evaluate(FOTO_PIANO, pid)
+    ok(prima == dopo and pg.evaluate("id => Studio.pkPiani().find(p => p.id === id).vincoliAI.logica", pid) == 'prereq',
+       'E dal modulo: Ricalcola senza cambi = stesso piano (%s → %s)' % (prima, dopo))
+    # E errore: il calcolo si rompe a metà (eccezione dentro creaPiano) → messaggio nel modulo, nessun piano, campi intatti
+    n1 = piani(pg)
+    modulo(pg, 'Istologia', INDICI['STA'].replace('\\n', '\n'))
+    pg.evaluate("() => { window.__crea = Pianificatore.creaPiano; let k = 0; Pianificatore.creaPiano = async (...a) => { if (++k > 1) throw new Error('spazio esaurito sul dispositivo'); return window.__crea(...a); }; }")
+    pg.locator('.foglio-testa button.forte', has_text='Crea').last.click()
+    pg.wait_for_function("() => /Piano non creato/.test(document.querySelector('.foglio')?.innerText || '')", timeout=30000)
+    t = pg.locator('.foglio').last.inner_text()
+    ok('Piano non creato: ' in t and 'spazio esaurito' in t, 'E errore: messaggio chiaro nel modulo («%s»)' % [x for x in t.split('\n') if 'non creato' in x][:1])
+    ok(piani(pg) == n1, 'E errore: nessun piano salvato a metà (%d → %d)' % (n1, piani(pg)))
+    ok(pg.locator('.pai-materia input.campo-materia-nuova').first.input_value() == 'Istologia' and pg.locator('.foglio-testa button.forte', has_text='Crea').last.is_enabled(),
+       'E errore: il modulo resta aperto con i campi com\'erano, «Crea» si può ritoccare')
+    pg.evaluate("() => { Pianificatore.creaPiano = window.__crea; }")
     ok(not perr, 'nessun errore di pagina (%s)' % perr[:2])
     b.close(); srv.shutdown()
 

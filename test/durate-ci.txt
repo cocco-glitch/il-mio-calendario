@@ -483,3 +483,5 @@ r3_indice_segnalibri 15 m
 lezione_invarianza 15 m
 fedele.mjs 1 m
 lezione_allinea 20 m
+lezione_lettore 4 m
+ricalcola_esame 6 m

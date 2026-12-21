@@ -15,6 +15,9 @@ Il tts finto avanza solo quando il test lo dice (__passo: finisce la riga che si
 - I barra «come nei video» (richiesta dell'utente): slider per paragrafo con area di tocco ≥ 44 px; tocco sul 3° tratto → p2;
     freccia ← → paragrafo prima; trascinando il paragrafo scelto segue il dito, al rilascio riparte da lì.
 - H 360 px: barra della voce su una riga, al massimo 5 azioni (⭐ regola dei menu), nessuno scorrimento laterale.
+- J (21/12, SCOUT 18 n. 12: caso d'errore) J1 tts che rifiuta con «not_granted» (permesso negato dall'host): l'ascolto si spegne da sé
+    (🔊 non premuto, barra della voce tolta), nessun nuovo tentativo, nessun errore di pagina, la lezione resta usabile («Avanti»).
+    J2 voce di Claude non disponibile (use('tts') → null): ripiega sulla voce del sistema (speechSynthesis finta), paragrafo per paragrafo.
 Servizi simulati: window.claude (sample della lezione, tts). Chromium 360×780 su dist-artefatto."""
 import json, os, subprocess
 from playwright.sync_api import sync_playwright
@@ -171,6 +174,38 @@ with sync_playwright() as pw:
     ok(pg.evaluate("document.documentElement.scrollWidth <= 360"), 'H 360 px senza scorrimento laterale')
     nome = pg.evaluate("() => { const n = document.querySelector('.lz-voce-nome'); return { t: n.textContent, intera: n.scrollWidth <= n.clientWidth, w: Math.round(n.getBoundingClientRect().width), sw: n.scrollWidth }; }")
     ok(nome['t'] == 'Wind legge ad alta voce' and nome['intera'], 'H scritta «Wind legge ad alta voce» intera, sulla riga sopra i tasti (%s)' % nome)
+    # J. caso d'errore della voce (21/12): permesso negato e voce di Claude assente
+    NEGATO = """window.__tts.speak = (r, o) => { __s.letture.push({ r: r.map(l => ({ ...l })), rate: o && o.rate }); return Promise.reject({ code: 'not_granted' }); };"""
+    SISTEMA = """(() => { window.__tts = null; window.__detto = [];
+      class U { constructor(t) { this.text = t; this.lang = ''; this.rate = 1; } }
+      const s = { speaking: false, speak(u) { __detto.push(u.text); setTimeout(() => u.onend && u.onend(), 5); }, cancel() {}, getVoices: () => [{ lang: 'it-IT', localService: true, name: 'it' }] };
+      Object.defineProperty(window, 'speechSynthesis', { value: s, configurable: true }); window.SpeechSynthesisUtterance = U; })()"""
+    for nome, extra in [('J1', NEGATO), ('J2', SISTEMA)]:
+        c2 = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
+        for x in (SAMPLE, TTS, MASCOTTE_SPENTA, extra): c2.add_init_script(x)
+        p2 = c2.new_page(); e2 = []; p2.on('pageerror', lambda e: e2.append(str(e)))
+        p2.goto(base + 'index.html'); p2.wait_for_selector('.tabbar')
+        p2.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
+        p2.evaluate(LIBRO, ['lz-bio', 'Fisiologia', 'Fisiologia', BIO])
+        p2.evaluate("() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(() => { localStorage.setItem('imc-ascolta', '1'); Lezione.apri('lz-bio', [1, 2, 3], { titolo: 'Membrana', concetti: ['potenziale di membrana', 'pompa sodio potassio'] }); })")
+        p2.wait_for_selector('.lz-dom .lz-q', timeout=15000)
+        if nome == 'J1':
+            aspetta(p2, "() => __s.sb > 0"); p2.evaluate("() => __accendi()")
+            aspetta(p2, "() => document.querySelector('[data-az=ascolta]')?.getAttribute('aria-pressed') === 'false'")
+            st = p2.evaluate("() => ({ n: __s.letture.length, barra: !!document.querySelector('.lz-voce'), on: document.querySelector('[data-az=ascolta]').getAttribute('aria-pressed') })")
+            ok(st['n'] == 1 and not st['barra'] and st['on'] == 'false', 'J1 «not_granted»: l\'ascolto si spegne da sé, barra tolta, un solo tentativo (%s)' % st)
+            p2.locator('.lz-dom .lz-q').nth(0).locator('.qz-opz-b', has_text='Dalla concentrazione').click()
+            p2.locator('.lz-nav .btn', has_text='Avanti').click()
+            aspetta(p2, "() => Lezione.tutte()[0].pos === 1", 15000)
+            ok(p2.evaluate("() => __s.letture.length") == 1, 'J1 la lezione resta usabile: «Avanti» porta al concetto 2, senza nuovi tentativi di voce')
+        else:
+            aspetta(p2, "() => __detto.length >= 3", 15000)
+            d = p2.evaluate("() => __detto.slice()")
+            ok(d[0] == 'Concetto 1 di 2: potenziale di membrana.' and any(x.startswith('Il potenziale a riposo') for x in d), 'J2 voce di Claude assente: legge la voce del sistema, dal titolo ai paragrafi (%s)' % d[:3])
+            ok(bool(p2.locator('.lz-voce').count()), 'J2 la barra della voce c\'è anche con la voce del sistema')
+        ok(not e2, '%s nessun errore di pagina (%s)' % (nome, e2[:2]))
+        c2.close()
+
     os.makedirs(os.path.join(RAD, 'test', 'artifacts'), exist_ok=True)
     pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'lezione_lettore.png'))
     if os.environ.get('IMC_FOTO'): pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'lezione_lettore_360.png'))
