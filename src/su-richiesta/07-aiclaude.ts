@@ -27,7 +27,7 @@ const AiClaude = (() => {
   const chiave = () => ls(KC).trim();
   const modello = () => (della(ls(KM)) || MODELLI[0])[0];
   const tetto = () => { const n = parseFloat(ls(KT)); return isFinite(n) && n >= 0 ? n : 2; };
-  const oggiK = () => new Date().toISOString().slice(0, 10);
+  const oggiK = () => ymd(new Date());
   type Uso = { giorno: string; dollari: number; chiamate: number; tin: number; tout: number };
   function uso(): Uso { try { const u = JSON.parse(ls(KU) || '{}'); if (u.giorno === oggiK()) return u; } catch (_) { /* nuovo giorno */ } return { giorno: oggiK(), dollari: 0, chiamate: 0, tin: 0, tout: 0 }; }
   /** `tin` = token d'ingresso pesati come li fattura Anthropic: letti dalla cache ×0,1, scritti in cache ×1,25. */
