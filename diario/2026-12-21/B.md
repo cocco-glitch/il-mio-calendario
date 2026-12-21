@@ -1,2 +1,5 @@
 - 17:40Z decisione utente: «prima finiamo il cluster dai vari agenti e poi carichiamo tutto». Main fermo a 9fb1b35; ramo di raccolta claude/integrazione-21-12 = 92a7fc1 (allineamenti L-C + P7 + W6, verificati). §2.3 sospesa solo per questo blocco: ogni voce parte dall'integrazione. Alla fine: un merge su main + un aggiornamento dell'artefatto, con l'ok dell'utente.
 - 21:20Z integrazione = 1bae258, main fermo a 9fb1b35. Mancano: `piccolo` e quiz in orizzontale (A), misura a mezzanotte (C), SCOUT 19 regressione (D, prenotato, parte a blocco completo). Poi ok utente → main + artefatto → Drive (handoff, bacheca, R04).
+- 21:49Z decisione · utente: ⭐ regola dei modelli Claude (AGENTS.md): versione nuova → l'app si aggiorna appena possibile. Fatto fuori dal blocco: Opus e Sonnet 5.6.
+- 21:49Z fatto · main f491ee3, CI ramo 50904205705 verde, Pubblica 50906456740 ok, sito = build, 360 px errori 0, artefatto 1797889597-fc97 (base confronto $S/m56main). Raccolta 460601c (contiene main). A e C avvisati.
+- 21:49Z da fare · Drive a fine blocco: copia di AGENTS.md (R00), regola dei modelli in RUOLI (controllo di B a inizio sessione e prima di ogni merge su main).
