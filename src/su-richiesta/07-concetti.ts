@@ -123,7 +123,7 @@ const Concetti = (() => {
     const base = { giorni, ultimaAcc: Math.round(ua * 100) / 100, r: Math.round(r * 100) / 100, s: Math.round(m.s * 10) / 10, ripiego: rip };
     const pct = Math.round(ua * 100) + '%';
     if (ua < 0.5 || lapsiRecenti >= 2) return { ...base, stato: 'da_studiare', motivo: lapsiRecenti >= 2 ? '2 errori nelle ultime 3 verifiche' : 'ultima verifica ' + pct };
-    if (giorni < 2 || r < 0.8 || ua < 0.8) return { ...base, stato: 'da_consolidare', motivo: giorni < 2 ? 'verificato in un solo giorno' : r < 0.8 ? 'ricordo stimato ' + Math.round(r * 100) + '%' : 'ultima verifica ' + pct };
+    if (giorni < 2 || r < 0.8 || ua < 0.8) return { ...base, stato: 'da_consolidare', motivo: giorni < 2 ? 'verificato in un solo giorno' : r < 0.8 ? Fsrs.parola(r) : 'ultima verifica ' + pct };
     const ult2 = v.slice(-2), arco = giorniTra(v[0][0], u[0]);
     const consolidato = giorni >= 3 && arco >= 7 && ult2.every(x => acc(x) >= 0.8) && m.s >= 21 && ult2.every(x => !x[3]) && u[2] >= MIN_AFFIDABILE;
     if (consolidato) return { ...base, stato: 'consolidato', motivo: giorni + ' giorni su ' + arco + ', stabilità ' + Math.round(m.s) + ' g' };

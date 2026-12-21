@@ -48,5 +48,12 @@ const Fsrs = (() => {
     return rs.length ? { r: rs.reduce((a, b) => a + b, 0) / rs.length, n: rs.length, aRischio: rs.filter(r => r < soglia).length } : null;
   }
 
-  return { W, F, recuperabilita, intervallo, passo, daSm2, esposizione, d0, ricordoMedio };
+  /** 21/12 (SCOUT 18 n. 3, ok dell'utente): il ricordo si dice a FASCE, mai in %, finché i pesi sono quelli medi (nessuna taratura
+   *  sull'utente: «73%» prometteva una precisione che non c'è). Soglie dei colori: < RISCHIO basso (a rischio), < 0,85 medio, poi alto. */
+  const RISCHIO = 0.7;
+  const fascia = (r: number): 'basso' | 'medio' | 'alto' => r < RISCHIO ? 'basso' : r < 0.85 ? 'medio' : 'alto';
+  /** «ricordo alto|medio|basso» (+ «, a rischio»): l'unico modo di dire il ricordo nell'app (Progressi, chip, coda, concetti). */
+  const parola = (r: number): string => 'ricordo ' + fascia(r) + (r < RISCHIO ? ', a rischio' : '');
+
+  return { W, F, recuperabilita, intervallo, passo, daSm2, esposizione, d0, ricordoMedio, RISCHIO, fascia, parola };
 })();

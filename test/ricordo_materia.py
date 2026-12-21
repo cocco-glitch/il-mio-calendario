@@ -4,11 +4,14 @@ Decisioni dell'utente: opzione 2 (tutte le fonti FSRS, previsione all'esame, «a
 Dati: un corso con una materia in italiano (Citologia: sotto-step + flashcard, esame il 10/12) e una in inglese (Economics: domanda
 della banca + domanda di un quiz creato «qc-…», come i piani AI; un sotto-step solo «esposto», che non conta). Oggi = 16/11/2026.
 A) 360 px: ogni card materia mostra «ricordi oggi» = media delle R FSRS (calcolata qui a parte con la formula di FSRS-5).
-B) Citologia ha un esame: «All'esame del 10/12, senza ripassi: ~N%»; Economics no. «N a rischio · Ripassa» su una riga.
-C) tolte la card «Sotto-step più deboli» e la riga «media punteggi»; il chip dell'argomento dice «ricordo N%» senza emoji.
+B) Citologia ha un esame: «All'esame del 10/12, senza ripassi: ricordo <fascia>»; Economics no. «N a rischio · Ripassa» su una riga.
+C) tolte la card «Sotto-step più deboli» e la riga «media punteggi»; il chip dell'argomento dice «ricordo <fascia>» senza emoji.
+21/12 (SCOUT 18 n. 3, ok dell'utente): il ricordo si dice a fasce (alto ≥ 85%, medio ≥ 70%, basso = a rischio), mai in %, finché i pesi FSRS
+non sono tarati sull'utente. E) nessun «ricordo N%» visibile né in Progressi né in Ripassa.
 D) il tocco su «a rischio» apre Studio › Ripassa. Nessun errore JavaScript, nessuna card più larga dello schermo.
 Uso: PYTHONPATH=test python3 test/ricordo_materia.py   (stampa «TUTTO OK» se verde)"""
 from datetime import date
+import re
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url, attesa
 
@@ -25,6 +28,9 @@ CIT = [(5, '2026-11-01'), (2, '2026-11-06')]            # sotto-step CIT1, flash
 ECO = [(20, '2026-11-10'), (1, '2026-11-05')]           # domanda della banca ECO1-1-1, domanda di un quiz creato qc-eco
 ESAME = date(2026, 12, 10)
 media = lambda l, g=OGGI: round(100 * sum(r(s, u, g) for s, u in l) / len(l))
+fascia = lambda x: 'basso' if x < 70 else 'medio' if x < 85 else 'alto'   # x in punti percentuali, soglie di coloreRicordo
+parola = lambda x: 'ricordo ' + fascia(x) + (', a rischio' if x < 70 else '')
+PCT = re.compile(r'ricord[^\n]{0,40}?\d+\s?%')   # «ricordo 73%», «ricordi oggi ~73%», «senza ripassi: ~41%»
 rischio = lambda l: sum(1 for s, u in l if r(s, u) < 0.7)
 
 DATI = """() => {
@@ -65,11 +71,11 @@ with sync_playwright() as p:
         num = c.locator('.numero', has_text='ricordi oggi')
         ok(num.count() == 1, 'A: %s: c’è «ricordi oggi»' % nome)
         v = num.locator('strong').inner_text() if num.count() else ''
-        ok(v == '~%d%%' % media(dati), 'A: %s: ricordi oggi %s (atteso ~%d%%, media di %d elementi)' % (nome, v, media(dati), len(dati)))
+        ok(v == fascia(media(dati)), 'A: %s: ricordi oggi «%s» (atteso «%s»: media %d%% di %d elementi)' % (nome, v, fascia(media(dati)), media(dati), len(dati)))
 
     # B) previsione all'esame solo dove c'è un esame; «a rischio › Ripassa» su una riga
     t_cit = card('Citologia').inner_text(); t_eco = card('Economics').inner_text()
-    previsione = "All’esame del %02d/%02d, senza ripassi: ~%d%%" % (ESAME.day, ESAME.month, media(CIT, ESAME))
+    previsione = "All’esame del %02d/%02d, senza ripassi: %s" % (ESAME.day, ESAME.month, parola(media(CIT, ESAME)))
     ok(previsione in t_cit, 'B: Citologia: «%s» (%s)' % (previsione, [x for x in t_cit.split('\n') if 'esame' in x.lower()]))
     ok(media(CIT, ESAME) < media(CIT), 'B: all’esame il ricordo scende (%d%% → %d%%)' % (media(CIT), media(CIT, ESAME)))
     ok('senza ripassi' not in t_eco, 'B: Economics senza esame: nessuna previsione')
@@ -88,7 +94,8 @@ with sync_playwright() as p:
     ok('Sotto-step più deboli' not in testo and 'media punteggi' not in testo, 'C: niente «Sotto-step più deboli» né «media punteggi»')
     c = card('Citologia'); c.locator('details.st-argomenti > summary').click(); c.locator('details.st-argomenti[open] .chip-ricordo').first.wait_for()
     chip = c.locator('.chip-ricordo').first.inner_text()
-    ok(chip == 'ricordo %d%%' % round(100 * r(*CIT[0])), 'C: chip dell’argomento «%s» (atteso ricordo %d%%), senza 🧠' % (chip, round(100 * r(*CIT[0]))))
+    ok(chip == parola(round(100 * r(*CIT[0]))), 'C: chip dell’argomento «%s» (atteso «%s»), senza 🧠' % (chip, parola(round(100 * r(*CIT[0])))))
+    ok(not PCT.search(pg.locator('main').inner_text()), 'E: Progressi senza «ricordo N%%» (%s)' % PCT.findall(pg.locator('main').inner_text())[:3])
     col = c.locator('.chip-ricordo').first.evaluate("e => e.getAttribute('style') || ''")
     ok('var(--sem-' in col and '#' not in col, 'C: colore del chip dai token (%s)' % col)
 
@@ -98,6 +105,10 @@ with sync_playwright() as p:
     attesa(lambda: pg.wait_for_function("t => (document.querySelector('main [role=tab][aria-selected=true]') || {}).textContent === t", arg='Ripassa', timeout=5000))
     vista = pg.evaluate("() => (document.querySelector('main [role=tab][aria-selected=true]') || {}).textContent")
     ok(vista == 'Ripassa', 'D: «a rischio · Ripassa» apre Studio › Ripassa (%s)' % vista)
+    # E) la coda dei ripassi (Oggi › Studia ora): sotto-step e flashcard scaduti dicono il ricordo a parole (prima «ricordo 41%»)
+    righe = pg.evaluate("() => ['step', 'carte'].flatMap(s => CodaRipasso.per(s, '2026-12-01')).map(x => (x.voce && x.voce.sotto) || '')")
+    conr = [x for x in righe if 'ricordo' in x]
+    ok(conr and not any(PCT.search(x) for x in conr) and all(re.search(r'ricordo (alto|medio|basso)', x) for x in conr), 'E: coda dei ripassi a fasce, senza %% (%s)' % conr[:3])
 
     ok(not errori_js, 'nessun errore JavaScript (%s)' % errori_js[:2])
     b.close()

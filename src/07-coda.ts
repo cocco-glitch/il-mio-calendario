@@ -36,7 +36,7 @@ const CodaRipasso = (() => {
     const out: ElemCoda[] = [];
     for (const x of Ripassi.delGiorno(g).oggi) {
       const sc = Ripassi.schedaDaProporre(x.k); if (!sc) continue;
-      const t = trovaScheda(sc.id), sub = Studio.trovaSotto(x.k), pc = x.esposto ? 'primo controllo' : 'ricordo ' + Math.round(x.r * 100) + '%';   // blocco 3: esposto = mai verificato
+      const t = trovaScheda(sc.id), sub = Studio.trovaSotto(x.k), pc = x.esposto ? 'primo controllo' : Fsrs.parola(x.r);   // blocco 3: esposto = mai verificato
       out.push({ sorgente: 'step', id: 'step:' + x.k, k: x.k, materia: materiaDi(x.k), n: 1, min: MIN, rischio: 1 - x.r, priorita: 0,
         titolo: Studio.etichetta(x.k) + (sub ? ' · ' + sub.sub.titolo : ''),
         sotto: 'Rifai: ' + (t ? t.micro + ' ' + t.s.titolo + ' (' + t.s.k + '/' + t.s.n + ')' : sc.titolo) + ' · ' + pc,
@@ -58,7 +58,7 @@ const CodaRipasso = (() => {
     const out: ElemCoda[] = [];
     gruppi.forEach((gr, chiave) => {
       const n = gr.voci.length, nuove = n - gr.scadute, min = Math.min(15, Math.max(2, Math.ceil(n * 0.2))), voci = gr.voci, ids = [...new Set(voci.map(x => x.c.id))];
-      const sotto = (gr.scadute ? gr.scadute + ' da ripassare · ricordo ' + Math.round(gr.rMin * 100) + '%' : '') + (nuove ? (gr.scadute ? ' + ' : '') + nuove + ' nuove' : ''), titolo = '🃏 Flashcard · ' + gr.nome + ' (' + n + ')';
+      const sotto = (gr.scadute ? gr.scadute + ' da ripassare · ' + Fsrs.parola(gr.rMin) : '') + (nuove ? (gr.scadute ? ' + ' : '') + nuove + ' nuove' : ''), titolo = '🃏 Flashcard · ' + gr.nome + ' (' + n + ')';
       out.push({ sorgente: 'carte', id: 'carte:' + chiave, k: gr.k, materia: gr.k ? materiaDi(gr.k) : undefined, ids, n, min, rischio: gr.scadute ? 1 - gr.rMin : 0.05, priorita: 0,
         titolo, sotto, voce: { tipo: 'carte', titolo, sotto, min, ids, k: gr.k }, apri: () => avviaCarte(undefined, titolo.replace(/^🃏 /, ''), { coda: voci.slice() }) });
     });
@@ -104,7 +104,7 @@ const CodaRipasso = (() => {
     const out: ElemCoda[] = [];
     per.forEach((x, sk) => {
       const t = trovaScheda(sk); if (!t) return;
-      const min = 3 * x.et.length, sotto = x.et.join(' · ') + ' · ricordo ' + Math.round(x.r * 100) + '%';
+      const min = 3 * x.et.length, sotto = x.et.join(' · ') + ' · ' + Fsrs.parola(x.r);
       out.push({ sorgente: 'concetti', id: 'conc:' + sk, k: t.k, materia: materiaDi(t.k), n: x.et.length, min, rischio: 1 - x.r, priorita: 0,
         titolo: '🧩 Verifica concetti · ' + Studio.etichetta(t.k), sotto,
         voce: { tipo: 'concetti', titolo: '🧩 Verifica concetti · ' + Studio.etichetta(t.k), sotto, min, k: t.k, id: sk, con: x.et },
@@ -116,7 +116,7 @@ const CodaRipasso = (() => {
   function pagine(g: string): ElemCoda[] {
     return Stato.tutti<Memoria>('memoria').filter(m => !m.deleted && m.er.startsWith('pag:') && m.due <= g && m.ultimo !== g).flatMap(m => {
       const id = m.er.slice(4), t = trovaScheda(id); if (!t) return [];
-      const r = recupera(m, g), titolo = '✍️ A memoria · ' + Studio.etichetta(t.k), sotto = t.s.titolo + ' · ' + pagTesto(Studio.intervalli(Studio.pagineSet(t.s.pagine))) + ' · ricordo ' + Math.round(r * 100) + '%';
+      const r = recupera(m, g), titolo = '✍️ A memoria · ' + Studio.etichetta(t.k), sotto = t.s.titolo + ' · ' + pagTesto(Studio.intervalli(Studio.pagineSet(t.s.pagine))) + ' · ' + Fsrs.parola(r);
       return [{ sorgente: 'pagine' as SorgenteCoda, id: 'pag:' + id, k: t.k, materia: materiaDi(t.k), n: 1, min: 3, rischio: 1 - r, priorita: 0,
         titolo, sotto, voce: { tipo: 'richiamo' as VoceSessione['tipo'], titolo, sotto, min: 3, k: t.k, id }, apri: () => conRituali(R => R.memoria(id)) }];
     });

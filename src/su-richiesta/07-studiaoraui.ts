@@ -96,7 +96,7 @@ const StudiaOra = (() => {
       if (gia) { const con = (gia.voce.con || []).concat(x.etichette.filter(e => !(gia.voce.con || []).includes(e))).slice(0, VerificaConcetti.MAX_CON);
         gia.voce = { ...gia.voce, con, sotto: con.join(' · '), min: VerificaConcetti.PER * con.length }; gia.min = gia.voce.min; return; }
       const min = VerificaConcetti.PER * x.etichette.length, sotto = x.etichette.join(' · ');
-      out.push({ id: 'conc:' + x.sk, livello: 6, ind: 1000 - i, metodo: 'quiz', min, motivo: 'settimana finale · ' + Concetti.NOMI[x.peggiore] + ' · ricordo ' + Math.round(x.r * 100) + '%',
+      out.push({ id: 'conc:' + x.sk, livello: 6, ind: 1000 - i, metodo: 'quiz', min, motivo: 'settimana finale · ' + Concetti.NOMI[x.peggiore] + ' · ' + Fsrs.parola(x.r),
         voce: { tipo: 'concetti', titolo: '🧩 Verifica cumulativa · ' + Studio.etichetta(t.k), sotto, min, k: t.k, id: x.sk, con: x.etichette } });
     });
     // 6 (blocco 6): concetti «in consolidamento» (padronanza 'con:'), una voce per scheda, con i concetti nel motivo
