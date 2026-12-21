@@ -78,8 +78,9 @@ with sync_playwright() as p:
     previsione = "All’esame (%02d/%02d) senza ripassi: %s" % (ESAME.day, ESAME.month, fascia(media(CIT, ESAME)))
     ok(previsione in t_cit, 'B: Citologia: «%s» (%s)' % (previsione, [x for x in t_cit.split('\n') if 'esame' in x.lower()]))
     ok(media(CIT, ESAME) < media(CIT), 'B: all’esame il ricordo scende (%d%% → %d%%)' % (media(CIT), media(CIT, ESAME)))
-    riga = card('Citologia').locator('.ricordo-materia > span', has_text='senza ripassi').first; riga.wait_for()
-    hr = riga.evaluate("e => { const r = e.getBoundingClientRect(), l = parseFloat(getComputedStyle(e).lineHeight) || 18; return [r.height, l, r.right]; }") if riga.count() else [0, 1, 999]
+    # CI 21/12 (run 50839427314): altezza 0 = nodo misurato mentre la card si ridisegnava; si misura il nodo attaccato e disegnato
+    hr = pg.wait_for_function("""() => { const e = [...document.querySelectorAll('.ricordo-materia > span')].find(x => x.isConnected && /senza ripassi/.test(x.textContent) && x.getBoundingClientRect().height > 0);
+      if (!e) return null; const r = e.getBoundingClientRect(), l = parseFloat(getComputedStyle(e).lineHeight) || 18; return [r.height, l, r.right]; }""", timeout=8000).json_value()
     ok(hr[0] and hr[0] < 1.5 * hr[1] and hr[2] <= 360, 'B: la previsione all’esame sta su una riga a 360 px (altezza %s, riga %s, destra %s)' % tuple(hr))
     ok('senza ripassi' not in t_eco, 'B: Economics senza esame: nessuna previsione')
     for nome, dati in [('Citologia', CIT), ('Economics', ECO)]:
