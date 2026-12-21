@@ -368,6 +368,25 @@ with sync_playwright() as p:
     pc.screenshot(path=os.path.join(QUI, 'artifacts', 'ponte-due-scrittori-pwa-360.png'))
     r6 = pc.evaluate("() => { window.__altro = 0; return Ponte.forse(Date.now() + 7e5); }")
     ok(r6 == 'scritto' and pc.evaluate("() => !JSON.parse(localStorage.getItem('imc-ponte')).m"), 'W5 al giro dopo, senza cambi nei dati, la PWA riscrive e la riga torna normale (%s)' % r6)
+    # W6 (21/12, caso ❌ di P5): prima scrittura in assoluto di due dispositivi insieme, ponte vuoto. Tutti e due vedono la cartella vuota e
+    # creano i file: su Drive restano nomi doppi. L'artefatto legge i più recenti e li trova interi; la scrittura dopo non si inceppa.
+    cond[:] = []
+    pd, pe = pwa_w('tab'), pwa_w('fon')
+    for pg, t in ((pd, 'tab'), (pe, 'fon')):
+        pg.evaluate(CANCELLO, t); pg.evaluate("() => { Ponte.forse(Date.now(), true).then(r => { window.__fine = r; }); }")
+    fino(pd, 'carica dati.a'); fino(pe, 'carica dati.a'); gira(pd); gira(pe)
+    re_, rd = tutto(pe), tutto(pd)
+    doppi = sorted({f['name'] for f in cond if sum(g['name'] == f['name'] for g in cond) > 1})
+    a6, av, m6 = art_w(json.loads(json.dumps(cond)))
+    ok(rd == 'scritto' and re_ == 'scritto' and 'Dalla PWA' in av and m6 & {'pz-wtab', 'pz-wfon'},
+       'W6 prima scrittura simultanea (nomi doppi %s): l\'artefatto legge dati interi (%s, %s)' % (doppi, av[:60], sorted(x for x in m6 if x.startswith('pz-w'))))
+    a6.close()
+    pd.evaluate("() => { window.__coda = []; Stato.salva({ id: 'pz-wtab2', type: 'appunto', titolo: 'Dopo', testo: 'dopo' }); }")
+    pd.evaluate("() => { window.__fine = 0; Ponte.forse(Date.now() + 7e5, true).then(r => { window.__fine = r; }); }")
+    r7 = tutto(pd)
+    a7, av, m7 = art_w(json.loads(json.dumps(cond)))
+    ok(r7 == 'scritto' and 'pz-wtab2' in m7, 'W6 la scrittura dopo, con i nomi doppi su Drive, arriva all\'artefatto (%s, %s)' % (r7, av[:60]))
+    a7.close()
     ok(not any(werr), 'W nessun errore JS nelle due PWA e negli artefatti: %s' % [x[:2] for x in werr if x])
 
     ok(not errs1, 'A nessun errore JS nella PWA: %s' % errs1[:3])

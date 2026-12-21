@@ -220,7 +220,12 @@ const PianiAI = (() => {
       for (const o of Array.from(s.options)) if (o.value !== 'corso') { o.disabled = no; o.textContent = o.textContent!.replace(/\(.*\)/, no ? '(serve l’AI)' : '(AI)'); }
       if (no) s.value = 'corso'; else if (era) s.value = val;
     };
-    s.setAttribute('aria-label', 'Ordine dei materiali'); if (ai) ai.addEventListener('change', agg); agg();
+    // 21/12 (proposta 7, Brunmair & Richter 2019 [A]): alternare argomenti aiuta con esercizi e casi da distinguere, ≈ 0 su capitoli di
+    // sola teoria. La riga lo dice quando «Misto» è scelto; nessun riconoscimento della materia (vale per ogni libro).
+    const nm = h('div.tenue.piccolo.nota-misto', null, 'Misto alterna argomenti diversi: aiuta con esercizi e casi da distinguere; sui capitoli di sola teoria va meglio «Per argomento».');
+    const misto = () => { if (s.value !== 'misto') nm.remove(); else if (!nm.isConnected) (s.closest('label.riga') || s).after(nm); };
+    s.setAttribute('aria-label', 'Ordine dei materiali'); if (ai) ai.addEventListener('change', () => { agg(); misto(); }); agg();
+    s.addEventListener('change', misto); setTimeout(misto);
     return s;
   }
 

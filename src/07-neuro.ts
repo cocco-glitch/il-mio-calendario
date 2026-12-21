@@ -9,7 +9,8 @@
 //    certo+giusta → padronanza (voto FSRS «Facile»); incerto+sbagliata → lacuna nota (1 giorno + rimando alla teoria).
 //    Motore unificato, blocco 3: l'intervallo viene da FSRS-5 (07-fsrs.ts), lo stesso dei ripassi; `ease` resta
 //    calcolato come prima solo per i dispositivi con versioni precedenti e per la migrazione (Fsrs.daSm2).
-// 3. Interleaving: mai più di 2 domande di fila dello stesso micro-argomento; alternanza Bloom 1–2 / 3–4.
+// 3. Ordine del quiz: mai più di 2 domande di fila dello stesso micro-argomento; bande di difficoltà 1–2 / 3–4 alternate. Non è l'interleaving
+//    della letteratura (Brunmair & Richter 2019 [A]: utile con esercizi e categorie, ≈ 0 sui testi espositivi): varia il richiamo, nient'altro.
 // 4. Fatica attentiva (zero token): media mobile degli ultimi 5 tempi contro la base della sessione.
 // 5. Imbuto AI a 4 livelli: 0 locale → 1 spiegazioni già pronte/cache → 2 micro-chiamata (≤120 parole,
 //    ≤350 token) → 3 circuit breaker oltre 15 domande (prompt per Gemini web + incolla il JSON).
@@ -113,7 +114,7 @@ const Neuro = (() => {
     return r;
   }
 
-  // ---------- 3. interleaving ----------
+  // ---------- 3. ordine del quiz (nome storico: interleave) ----------
   const banda = (b: number) => b <= 2 ? 'b' : 'a';
   /** Riordina (indici) con al massimo `maxFila` domande di fila dello stesso argomento e, se `alterna`,
    *  preferendo l'alternanza Bloom 1–2 ↔ 3–4. Parte dall'ordine dato e lo cambia il meno possibile. */
