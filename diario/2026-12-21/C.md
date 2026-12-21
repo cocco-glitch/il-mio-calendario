@@ -6,3 +6,5 @@
 - 18:05Z voce TRASFERIMENTO SICURO (stima C 3–3,5 h), ramo claude/trasferimento-sicuro da 80d7924. Percorso «Altro › Dati e backup»; file non valido → detto prima del Riepilogo, niente unione.
 - 18:05Z approvata dall'utente: correzione attese animazioni nei test (FERMO in comune.py, playState; ~1 h, solo test). Dopo il trasferimento, prima della pillola.
 - Coda: trasferimento → attese animazioni → pillola → mazzi.
+- 21:20Z in integrazione, tutte verificate da B (rosso prima, verde dopo): trasferimento sicuro 8e41bae, attese animazioni b30fe9b, pillola 9373e1d, mazzi dei piani 32369c0, k14_stampa 1bae258 (linea «adesso» nascosta in stampa).
+- 21:20Z voce approvata dall'utente: suite alle 23:58 e 00:01 simulate, SOLO misura, da 1bae258. Nessuna correzione senza ok.
