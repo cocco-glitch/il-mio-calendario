@@ -59,7 +59,9 @@ with sync_playwright() as p:
     # 3) Rifaccio il quiz intero → salvato di nuovo; poi "rifai solo gli errori" → solo nota
     fq.locator('#again').click(); pg.wait_for_timeout(400)
     ok(pg.evaluate("Studio.prog('%s').punteggio" % ultima) == 94, 'quiz rifatto: 94%')
+    MEM = "(m => [m.n, m.ultimo, m.log])(Stato.prendi('mem-sub-C2.1'))"; prima = pg.evaluate(MEM)
     fq.locator('#retry').click(); pg.wait_for_timeout(400)
+    ok(pg.evaluate(MEM) == prima, 'la nota «Errori rifatti» non è un ripasso: memoria invariata (22/12: prima ne aggiungeva uno)')
     pr = pg.evaluate("Studio.prog('%s')" % ultima)
     ok(pr['punteggio'] == 94 and 'Errori rifatti 12/11: 3/4' in (pr.get('nota') or ''), 'rifai solo gli errori: punteggio invariato, nota «%s»' % pr.get('nota'))
 
@@ -68,10 +70,11 @@ with sync_playwright() as p:
     ok(pg.evaluate("Studio.prog('%s').punteggio" % ultima) == 94, 'messaggi non dal quiz aperto: ignorati')
 
     # 5) La stessa schermata finale non si salva due volte
-    n = pg.evaluate("Stato.prendi('mem-sub-C2.1').n")
-    fq.locator('#fine').click(); pg.wait_for_timeout(300); fq.locator('#fine').click(); pg.wait_for_timeout(300)
+    fq.locator('#fine').click(); pg.wait_for_timeout(300); uno = pg.evaluate(MEM); fq.locator('#fine').click(); pg.wait_for_timeout(300)
+    # Il piano data l'apprendimento al 02/11: il risultato di oggi è il primo ripasso (regola di f2.py, punto 6)
+    ok(uno[0] == prima[0] + 1 and [x[0] for x in uno[2]] == ['2026-11-02', '2026-11-12'], 'il risultato nuovo conta un ripasso solo: %s' % uno)
     ok(pg.evaluate("Studio.prog('%s').punteggio" % ultima) == 75, 'nuovo risultato aggiornato')
-    ok(pg.evaluate("Stato.prendi('mem-sub-C2.1').n") == n, 'stessa giornata: correzione, non ripasso in più')
+    ok(pg.evaluate(MEM) == uno, 'stessa giornata: correzione, non ripasso in più')
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)
