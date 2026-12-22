@@ -42,3 +42,5 @@
 - 10:3xZ · SCOUT 20 consegnato: diario/progetti/2026-12-22-mappa-studio-scout20.md. Voto d'esame: ramo finale 345cc0d verificato da B, si aspetta la CI 51033480921.
 - 10:34Z · CI 51033480921 verde, voto d'esame (345cc0d) in pubblicazione con ok già dato. C ferma, in attesa del /clear; ripartenza in diario/progetti/2026-12-22-wind-ripartenza.md.
 - 10:37Z · voto d'esame online: main 345cc0d, Pubblica 51035891199 ok, sito = build (89 file), 360 px 0 errori, artefatto aggiornato. Base per il confronto: b48main. /clear di C fatto; Wind al leggio assegnato (ramo claude/wind-leggio).
+- 10:4xZ · «si a tutto»: Wind al leggio (eccezione ai 300 ms, 3 KB) e disposizione della nuova Studio approvati. C al lavoro su claude/wind-leggio.
+- A: ripristino e `libro` in d8cfba2 (sopra 345cc0d). Verifiche di B: tsc, suite 215/215, 7 test Node, libro_unione e backup_mancanti verdi sul ramo e rossi su main; prova casuale indipendente, 250 storie e 1500 ordini: 0 dati persi (su main 151 PDF, 359 pagine lette, 143 conferme). CI 51037039896 in corso. Ok per la messa online: da chiedere.
