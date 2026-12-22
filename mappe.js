@@ -82,10 +82,6 @@ const MappaModello = (() => {
         metti(r, 0);
         return out;
     }
-    function curva(a, b, scarto = 0) {
-        const x1 = a.x + a.w + scarto, y1 = a.y + a.h / 2, x2 = b.x, y2 = b.y + b.h / 2, dx = (x2 - x1) / 2;
-        return 'M' + x1 + ' ' + y1 + 'C' + (x1 + dx) + ' ' + y1 + ' ' + (x2 - dx) + ' ' + y2 + ' ' + x2 + ' ' + y2;
-    }
     const foto = (m) => JSON.stringify({ nodi: m.nodi, legami: m.legami });
     const vuota = (m) => m.nodi.length === 1 && !radice(m).t.trim();
     function testo(m, da = radice(m).id) {
@@ -106,7 +102,7 @@ const MappaModello = (() => {
         return r.join('\n');
     }
     const stima = (n) => { const c = Math.max(1, n.t.length), w = Math.min(200, Math.max(72, c * 7 + 32)); return { w, h: 44 + 20 * (Math.ceil(c * 7 / 168) - 1) }; };
-    return { nuova, radice, nodo, figli, sotto, aggiungi, accanto, elimina, collega, visibili, disponi, curva, foto, vuota, testo, stima };
+    return { nuova, radice, nodo, figli, sotto, aggiungi, accanto, elimina, collega, visibili, disponi, curva: (a, b, scarto) => curvaRamo(a, b, scarto), foto, vuota, testo, stima };
 })();
 const Mappe = (() => {
     const LEGGIBILE = .75;

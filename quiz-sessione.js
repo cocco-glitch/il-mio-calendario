@@ -208,7 +208,7 @@ const SessioneQuiz = (() => {
             d.append(h('p.tenue.piccolo', null, 'Scrivi un’espressione con = e premi Invio. Gradi; unità: «72 km/h in m/s =».'), campo, calcoliInTesto(campo, () => { r.calcolo = campo.value; salva(); }, Unita.suggerisci), esito);
         }));
         const root = ctx.barra.closest('.visore'), corpo = root?.querySelector(':scope > .visore-dentro > .visore-corpo');
-        const risposta = (x) => x.risposta !== undefined || (x.picked !== null && !x.daConf);
+        const risposta = (x) => x.annullata || x.risposta !== undefined || (x.picked !== null && !x.daConf);
         const nomiCause = ['Non conoscevo il concetto', 'Ho confuso due formule', 'Ho letto male', 'Ho indovinato'];
         function causa(x, d) {
             const sel = h('select', { 'aria-label': 'Motivo dell’errore', 'data-libera': '', onchange: () => { x.causa = sel.value; salva(); } }, h('option', { value: '' }, 'Scegli il motivo'), ...nomiCause.map(t => h('option', { value: t }, t)));
@@ -222,11 +222,11 @@ const SessioneQuiz = (() => {
                     const dubbia = x.segnata || x.cert === 1 || x.cert === 2 || !!x.problema;
                     if (soloDubbi && !dubbia)
                         return;
-                    const et = (i + 1) + ' · ' + (risposta(x) ? 'Risposta salvata' : 'Da completare') + (dubbia ? ' · Dubbio' : '');
+                    const et = (i + 1) + ' · ' + (x.annullata ? 'Annullata' : risposta(x) ? 'Risposta salvata' : 'Da completare') + (dubbia ? ' · Dubbio' : '') + ' · ' + testoPiano(x.d.q);
                     if (!s.finito)
-                        d.appendChild(bottone(et + ' · ' + testoPiano(x.d.q), () => { d.close(); ctx.vai(i); }));
+                        d.appendChild(bottone(et, () => { d.close(); ctx.vai(i); }));
                     else {
-                        const det = h('details', null, h('summary', null, et + ' · ' + testoPiano(x.d.q)), h('p', null, x.picked === null ? 'Senza risposta' : x.ok ? 'Risposta corretta' : 'Risposta errata'), h('p', null, 'Corretta: ' + (x.d.t === 'mcq' ? x.d.o[0] : x.d.show || 'Vedi rubrica')), h('p', null, Array.isArray(x.d.e) ? x.d.e.join('\n') : x.d.e));
+                        const det = h('details', null, h('summary', null, et), h('p', null, x.picked === null ? 'Senza risposta' : x.ok ? 'Risposta corretta' : 'Risposta errata'), h('p', null, 'Corretta: ' + (x.d.t === 'mcq' ? x.d.o[0] : x.d.show || 'Vedi rubrica')), h('p', null, [x.d.e].flat().join('\n')));
                         if (x.problema)
                             det.appendChild(h('p', null, 'Segnalazione locale · ' + x.problema.tipo + ': ' + x.problema.testo));
                         if (!x.ok && x.picked !== null)
@@ -567,7 +567,7 @@ function disegnaRisultatoQuiz(app, prove, esame, gen, nuoviNumeri, nascosti, fmt
     if (fort)
         html += '<p class="tenue piccolo">🍀 ' + fort + (fort === 1 ? ' risposta fortunata' : ' risposte fortunate') + ': da consolidare entro domani.</p>';
     if (sb.length)
-        html += '<h3>Da rivedere (' + sb.length + ')</h3>' + sb.map(x => '<details class="qz-altre"><summary>' + fmt(x.d.q) + '</summary>'
+        html += '<h3>Da rivedere (' + sb.length + ')</h3>' + sb.map(x => '<details class="qz-altre"><summary>' + (x.annullata ? 'Annullata · ' : '') + fmt(x.d.q) + '</summary>'
             + '<p><b>Risposta corretta:</b> ' + fmt(x.d.t === 'mcq' ? x.d.o[0] : x.d.show) + '</p>' + passi(x.d.e)
             + (x.d.r ? '<p class="tenue piccolo">Ripassa: ' + esc(x.d.r) + '</p>' : '') + '</details>').join('');
     html += '<div class="chips qz-export"><span class="tenue piccolo">Esporta:</span>'
@@ -590,7 +590,7 @@ function disegnaRisultatoQuiz(app, prove, esame, gen, nuoviNumeri, nascosti, fmt
             argomenti.set(titolo, conta);
         }
         const misto = sessione.info?.misto, penalita = misto?.penalita;
-        const penalitaValida = typeof penalita === 'number' && penalita >= 0 && penalita <= 1 ? penalita : 0;
+        const penalitaValida = penalita > 0 && penalita <= 1 ? penalita : 0;
         const errate = sb.filter(x => x.picked !== null).length;
         const numero = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 });
         const riepilogo = h('section.qz-esito-esame', { 'aria-label': 'Risultato per argomento' }, h('h3', null, 'Risultato per argomento'), h('p', { 'data-qz-punteggio-esame': '' }, 'Punteggio: ' + numero.format(ok - penalitaValida * errate) + ' di ' + tot

@@ -889,7 +889,7 @@ const FineQuizUI = (() => {
         if (det.some(e => e.consultataFonte) && !box.querySelector('.qz-consultazione'))
             inserisci(box, h('p.qz-consultazione', null, 'Con consultazione del libro: ' + det.filter(e => e.consultataFonte).length + ' risposte. Riprovaci senza consultarlo per verificare la padronanza autonoma.'));
         const riga = rigaConcetti(stati, det.filter(e => e.con && e.con.ripiego).length);
-        if (p.solido) {
+        if (p.solido && r.giuste === r.totale) {
             solido(id, box, riga);
             return;
         }
