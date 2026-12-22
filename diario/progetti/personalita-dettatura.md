@@ -80,3 +80,8 @@ Banco: scratchpad lezioni/fuori.py (i prompt di rispiegazione, commento e chat s
 Duro senza Diretto (8): già detto 1,75 → 2,38 → 0,25; superflue 1,88 → 3,25 → 2,25; frasi su ciò che manca 1,0 → 0 → 0.
 Formule perse: buttate 15 → 5 → 9 su 35 (testi diversi a ogni giro); nell'app la riscrittura tiene il carattere.
 Il Diretto è peggiorato per una mia regola (vietati anche i verdetti secchi senza verbo). Ritocchi mandati ad A, poi giro 3.
+
+## Fuori dalla lezione, 100 testi per versione (e6e9bb9): online oggi 55 → 67
+Quiz 12 → 16/30, commento 6 → 14/20, rispiegazione 14 → 15/20, chat 23 → 22/30. Amichevole 15 → 18, Professore 15 → 18, Ironico 7 → 11, Diretto 12 → 12, Coach 6 → 8 (su 20).
+Limiti: 3 domande ripetute, quindi le prove non sono indipendenti; il guadagno sul totale è probabile, non certo; quello sul commento è netto. Gli asterischi nelle spiegazioni del quiz si vedevano a schermo: tolti.
+Ritocco del Coach mandato ad A (l'azione porta il ragionamento, non solo la chiusura).
