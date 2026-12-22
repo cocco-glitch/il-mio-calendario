@@ -133,7 +133,7 @@ with sync_playwright() as pw:
     pg.evaluate("() => Lezione.apri('lz-bio3', [1, 2, 3], { titolo: 'Membrana 3', concetti: ['potenziale di membrana', 'pompa sodio potassio'] })")
     pg.wait_for_selector('.lz-testo em', timeout=15000)
     if os.environ.get('IMC_FOTO'): pg.locator('.lz-testo em').scroll_into_view_if_needed(); pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'paragone_360.png'))
-    l = pg.evaluate("() => ({ em: document.querySelector('.lz-testo em').textContent, fonti: [...document.querySelectorAll('.lz-fonti')].map(x => x.textContent).join(' '), voce: Locale.parlabile('*Paragone: come due stanze.*') })")
+    l = pg.evaluate("async () => (await Ascolta.pronuncia(), { em: document.querySelector('.lz-testo em').textContent, fonti: [...document.querySelectorAll('.lz-fonti')].map(x => x.textContent).join(' '), voce: Ascolta.detto('*Paragone: come due stanze.*', 'it') })")
     ok(l['em'].startswith('Paragone:') and 'senza pagina' not in l['fonti'] and '*' not in l['voce'], f'L Paragone in corsivo, non «senza pagina», letto senza asterischi ({l})')
     ok('Paragoni non dal libro: 1' in l['fonti'].replace('\xa0', ' '), f'L (occhio analitico 2) la riga delle fonti conta i Paragoni: «Paragoni non dal libro: 1» ({l["fonti"]})')
     c = pg.evaluate("() => Lezione.citazioni('Ti serve sapere (non dal libro): un ione è un atomo con carica.\\n\\nIl potenziale nasce dai gradienti [p. 1].\\n\\n*Paragone: due stanze.*\\n\\nQui manca la pagina.', ['1'])")

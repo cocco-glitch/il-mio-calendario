@@ -63,6 +63,9 @@ const Ascolta = {
   },
   tts: () => caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.claude() as Promise<{ soundButton?(e: Element | null): Promise<boolean>; mute?(): Promise<void>; setRate?(r: number): Promise<void>;
     onSound?(f: (e: { drawn: boolean; on: boolean }) => void): () => void } | null>),
+  /** 22/12: come si dice un testo (Pronuncia, chunk studio-verifica.js); se il chunk non arriva si legge com'è scritto. */
+  pronuncia: (): Promise<void> => caricaChunk('studio-verifica.js', () => typeof Pronuncia !== 'undefined').catch(() => undefined),
+  detto: (t: string, l: 'it' | 'en'): string => typeof Pronuncia === 'undefined' ? t : Pronuncia.detto(t, l),
   /** 17/12 (154): la tendina «Voce» con «Prova» (chunk voci-locali.js), da Altro › Aspetto e dal 🔊 tenuto premuto. */
   scegli(): void { caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali.apri(), () => avviso('Serve la rete la prima volta.')); },
   /** 18/12 (allineamento 2 di R3): una sola velocità per quiz, flashcard e lezione (`imc-voce-ritmo`, letta anche da VoceStudio). */

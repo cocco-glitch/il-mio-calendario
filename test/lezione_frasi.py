@@ -45,7 +45,7 @@ def apri(b, larg=1180, alt=820, ipad=True, frasi=None, claude=True):
     pg = ctx.new_page(); perr = []; pg.on('pageerror', lambda e: perr.append(str(e))); pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar')
     pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())"); pg.evaluate(LIBRO, ['lz-bio', 'Fisiologia', 'Fisiologia', BIO])
     if frasi: pg.evaluate("() => localStorage.setItem('imc-voce-frasi', '1')")
-    pg.evaluate("() => Promise.all([caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'), caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined')])")
+    pg.evaluate("() => Promise.all([caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'), caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'), Ascolta.pronuncia()])")
     if not claude: pg.evaluate("() => { window.__dette = []; VoceStudio.dici = t => new Promise(ok => { __dette.push(t[0]); window.__fine = ok; }); }")
     pg.evaluate("() => { localStorage.setItem('imc-ascolta', '1'); Lezione.apri('lz-bio', [1, 2, 3], { titolo: 'Membrana', concetti: ['potenziale di membrana', 'pompa sodio potassio'] }); }")
     pg.wait_for_selector('.lz-dom .lz-q', timeout=15000)
@@ -59,7 +59,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch()
     ctx, pg, perr = apri(b)
     for t, n in CASI:
-        f = pg.evaluate('t => Locale.frasi(t)', t); ok(len(f) == n and ' '.join(f) == t, 'A %d fras%s: %s' % (n, 'e' if n == 1 else 'i', f))
+        f = pg.evaluate('t => Pronuncia.frasi(t)', t); ok(len(f) == n and ' '.join(f) == t, 'A %d fras%s: %s' % (n, 'e' if n == 1 else 'i', f))
 
     r = pg.evaluate('() => __s.letture[0].r')
     ok([(x['id'], x.get('gapBeforeMs'), x['text']) for x in r] == [('t', None, 'Concetto 1 di 2: potenziale di membrana.'),
@@ -110,7 +110,7 @@ with sync_playwright() as pw:
     # E. 360 px, acceso da prima; oltre 90 righe
     ctx, pg, perr = apri(b, 360, 780, frasi=True); pg.evaluate('() => __passo()'); aspetta(pg, ORA('Il potenziale'))
     ok(piatto(pg.evaluate(HL)) == piatto(P1[0]) and pg.evaluate('() => document.documentElement.scrollWidth <= 360'), 'E 360 px: prima frase evidenziata, niente scorrimento laterale')
-    pg.evaluate("() => { Locale.frasi = t => t.split(' ').flatMap(x => [x, x, x, x]); const n = __s.letture.length; Ascolta.mettiFrasi(false); Ascolta.mettiFrasi(true); }")
+    pg.evaluate("() => { Pronuncia.frasi = t => t.split(' ').flatMap(x => [x, x, x, x]); const n = __s.letture.length; Ascolta.mettiFrasi(false); Ascolta.mettiFrasi(true); }")
     aspetta(pg, ORA('Il potenziale')); r = pg.evaluate('() => __s.letture.at(-1).r.map(x => x.id)')
     ok(r == ['p0', 'p1', 'q'] and pg.evaluate(SFONDO), 'E oltre 90 righe: paragrafi interi (%s)' % r[:5]); ok(not perr, 'nessun errore di pagina (%s)' % perr[:2]); ctx.close()
 

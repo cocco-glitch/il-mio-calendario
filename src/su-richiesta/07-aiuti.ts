@@ -169,6 +169,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-22', 'Ascolta legge meglio formule, unità e simboli: ½at², 5 m/s², −70 °C.', ['ascolta']],
     ['2026-12-22', 'Lezione su iPhone e iPad, in prova: l’evidenziatore può andare frase per frase. Tieni premuto 🔊 o vai in Altro › Aspetto.', ['ascolta']],
     ['2026-12-22', 'Se una funzione non si carica, ora l’app te lo dice: tocca di nuovo.', ['adesso']],
     ['2026-12-22', 'Progressi: argomenti e corsi «importati» si eliminano davvero, con «Annulla»: tocca l’argomento, poi Modifica.', ['studiotre']],
@@ -178,7 +179,6 @@ const Aiuti = (() => {
     ['2026-12-22', 'Vecchie schede (Step 1, 2, 3…) e i loro due piani: archiviate, non cancellate. Non compaiono più; tornano da Altro › Studio e AI. In Progressi si vedono tutti i punti deboli.', ['vecchieschede', 'prognuova']],
     ['2026-12-22', 'In Claude l’app è più leggera: copia solo ciò che cambia e, mentre Wind legge, aspetta la pausa.', ['ponte']],
     ['2026-12-22', 'Ripassa: con più voci il pulsante dice «Ripassa la prima», perché apre solo quella.', ['oggipiega']],
-    ['2026-12-22', 'Progressi: piano e corso della stessa materia, anche con sigle diverse, stanno in una scheda sola e i numeri si sommano.', ['progpiega', 'prognuova']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
