@@ -404,7 +404,7 @@ const CodaQuizRunner = (() => {
         const fatto = !Stato.prendi<QCreato>(r.id)?.ripresa, salvato = await CodaQuiz.passoEsterno(account, l.id, fatto, ora());
         return { esito: fatto ? 'completato' : 'checkpoint', lavoro: salvato };
       }
-      let n = grandezzaBatch(l); const totale = intero(l.specifica.quantita, 1, 200, 30), batch = (l.checkpoint || []).length;
+      let n = Math.max(1, grandezzaBatch(l) >> CodaQuiz.guasti(l)); const totale = intero(l.specifica.quantita, 1, 200, 30), batch = (l.checkpoint || []).length;
       const pendenti = (l.revisioni || []).filter(x => x.stato === 'da_correggere').slice(0, 1);
       // I test/iniettori non dichiarano un provider: per loro resta il profilo Groq conservativo; il percorso reale pianifica sul candidato effettivo.
       let maxOut = maxOutPer(pendenti.length || n), piano: { caratteri: number } | null = null;
@@ -483,7 +483,7 @@ const CodaQuizRunner = (() => {
       // 07/12 (D1): idem «Il testo supera il limite per queste fonti» (prima conteneva «limite» → ripresa ogni 65 s per sempre, 0 richieste)
       // U-210 (09/12): neanche il blocco del browser (CORS o chiave rifiutata) passa aspettando
       if (/troppo lungo|supera il limite/i.test(msg) || (e as { bloccoRete?: boolean })?.bloccoRete) { const salvato = await CodaQuiz.fermaIncerto(account, l.id, msg, ora()); return { esito: 'vuoto', lavoro: salvato, errore: msg }; }
-      const salvato = await CodaQuiz.rimanda(account, l.id, msg, quando, ora());
+      const salvato = await CodaQuiz.rimanda(account, l.id, msg, quando, ora(), /illeggibil|troncat|vuota|malformat/i.test(msg));
       return salvato.stato === 'in_coda' ? { esito: 'rimandato', lavoro: salvato, prossimoTentativoIl: quando, errore: msg, transitorio: !!(x && x.transitorio) }
         : { esito: 'vuoto', lavoro: salvato };
     } finally {

@@ -27,7 +27,7 @@ interface LavoroQuiz {
   account: string;
   id: string;
   stato: StatoLavoroQuiz;
-  tentativi: number;
+  tentativi: number; guasti?: [number, number];
   sorgente: SorgenteLavoroQuiz;
   specifica: Record<string, unknown>;
   creatoIl: number;
@@ -223,8 +223,13 @@ const CodaQuiz = (() => {
   const annulla = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => TERMINALI.has(l.stato) ? { ...l } : cambia(l, 'annullato', ora));
   const completa = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'completato', ora));
   const segnaRichiesta = (account: string,id: string) => aggiorna(account,id,l => l.stato==='in_esecuzione' ? { ...l, richiestaInCorso: true } : { ...l });
-  function rimanda(account: string, id: string, errore: string, prossimoTentativoIl: number, ora = Date.now()): Promise<LavoroQuiz> {
-    return aggiorna(account, id, l => l.stato !== 'in_esecuzione' ? { ...l } : ({ ...cambia(l, 'in_coda', ora), tentativi: l.tentativi + 1,
+  /** 23/12 (D-3): risposte pagate ma inutilizzabili (troncate, illeggibili, vuote) di fila, dall'ultimo lotto riuscito. Il lotto si dimezza a ogni
+   *  guasto (la causa di solito è la lunghezza); alla quarta, con una domanda sola, il lavoro va in pausa: prima si ripagava senza fine. */
+  const guasti = (l: LavoroQuiz): number => l.guasti && l.guasti[1] === (l.checkpoint || []).length ? l.guasti[0] : 0;
+  function rimanda(account: string, id: string, errore: string, prossimoTentativoIl: number, ora = Date.now(), guasto = false): Promise<LavoroQuiz> {
+    return aggiorna(account, id, l => l.stato !== 'in_esecuzione' ? { ...l }
+      : guasto && guasti(l) >= 3 ? { ...cambia(l, 'in_pausa', ora), tentativi: l.tentativi + 1, guasti: undefined, prossimoTentativoIl: null, ultimoErrore: 'Quattro risposte di fila inutilizzabili: ' + errore }
+      : ({ ...cambia(l, 'in_coda', ora), tentativi: l.tentativi + 1, ...(guasto ? { guasti: [guasti(l) + 1, (l.checkpoint || []).length] as [number, number] } : {}),
       ultimoErrore: String(errore || 'errore sconosciuto'), prossimoTentativoIl }));
   }
   const fermaIncerto = (account: string, id: string, errore: string, ora = Date.now()) => aggiorna(account, id, l => l.stato !== 'in_esecuzione' ? { ...l }
@@ -458,6 +463,6 @@ const CodaQuiz = (() => {
     riattiva();
   }
 
-  return { bocciata, valideDi, incompleta, NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
+  return { bocciata, valideDi, incompleta, NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, guasti, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
     acquisisciLease, rinnovaLease, rilasciaLease, prossimo, sveglia, segnaRichiesta, recuperaInterrotti, svuotaTutto, proprietarioTab, accountAttuale };
 })();

@@ -33,8 +33,8 @@ const Backup = (() => {
       try {
         const d = JSON.parse(await f.text()), lista = Array.isArray(d) ? d : d && Array.isArray(d.records) ? d.records : null;
         if (!lista) throw new Error('nessun elenco di record');
-        recs.push(...lista);
-        if (d.allegati && typeof d.allegati === 'object') for (const [k, v] of Object.entries(d.allegati)) if (typeof v === 'string') allegati[k] = v;
+        recs.push(...lista.map((r: Rec) => UnioneCampi.notifiche(r, imp())));
+        Object.assign(allegati, d.allegati);
         if (typeof d.esportatoIl === 'string' && d.esportatoIl > data) data = d.esportatoIl;
       } catch (e) { rotti++; Registro.errore('import', e, 'avviso', ['backup non leggibile']); }
     }
@@ -47,7 +47,7 @@ const Backup = (() => {
   /** Immagini dei fogli a mano del file (solo quelle con il riferimento giusto): quante messe. */
   async function metti(allegati: Record<string, string>): Promise<number> {
     let img = 0;
-    for (const [rif, d] of Object.entries(allegati)) if (d.startsWith('data:') && Allegati.rifDi(d) === rif && await Allegati.metti(d)) img++;
+    for (const [rif, d] of Object.entries(allegati)) if (/^data:/.test(d) && Allegati.rifDi(d) === rif && await Allegati.metti(d)) img++;
     return img;
   }
   // Trasferimento sicuro (21/12, progetto approvato dall'utente via B): il percorso che l'utente ha fatto a mano (Esporta backup → file →

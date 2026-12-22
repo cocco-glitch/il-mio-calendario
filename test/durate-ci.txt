@@ -115,6 +115,9 @@ studio_materiali 12 m
 studio_piano 12 m
 studio_oggi 9 m
 ricalcola_minuti 12 m
+riparo_calcoli 8 m
+riparo_robustezza 25 m
+riparo_minori 6 m
 studio_accensione 9 m
 studio_decisioni 10 m
 studio_materie 20 m

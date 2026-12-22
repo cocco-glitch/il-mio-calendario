@@ -595,12 +595,14 @@ const Pianificatore = (() => {
       if (c.parte <= Math.floor(q + 1e-9)) { coda.splice(coda.indexOf(c), 1); chiudi(c, f0.data); }
       else if (c.parte === Math.floor(q) + 1 && q % 1 > 0.05) c.min = Math.max(15, Math.round(c.min * (1 - q % 1) / 5) * 5);
     }
+    /** 23/12 (B-3): il calo di dopo pranzo vale solo se nel giorno resta mezz'ora fuori dal calo; se no si studia lì, meglio che un piano vuoto. */
+    const conCalo = (g: GiornoCapacita, da = 0) => g.finestre.reduce((s, [a, b]) => (b = Math.min(b, lim), s + Math.max(0, Math.min(b, da || DIP[0]) - a) * (da ? 0 : 1) + Math.max(0, b - Math.max(a, DIP[1]))), 0) >= 30;
     /** Trova un orario libero di `min` minuti nelle finestre del giorno (in sequenza). */
     function posto(g: GiornoCapacita, min: number, dip = false): number | null {
       const c = cursore.get(g.data) || 0;
       for (const [a, b] of g.finestre) {
         let ini = Math.max(a, c);
-        if (bio && !dip && ini < DIP[1] && ini + min > DIP[0]) ini = Math.max(ini, DIP[1]);   // BP5: niente studio vero nel dip
+        if (bio && !dip && conCalo(g) && ini < DIP[1] && ini + min > DIP[0]) ini = Math.max(ini, DIP[1]);   // BP5: niente studio vero nel dip
         if (b - ini >= min && ini + min <= lim) return ini;
       }
       return null;
@@ -657,8 +659,9 @@ const Pianificatore = (() => {
         const resto = tetto - (usato.get(g.data) || 0); if (resto < 30) break;
         if (bio) {   // BP5 §1.3: se il cursore cade nel dip post-prandiale, solo flashcard a bassa frizione e cue Cornell
           const ini = posto(g, 15, true);
-          if (ini != null && ini >= DIP[0] && ini < DIP[1]) {
+          if (ini != null && ini >= DIP[0] && ini < DIP[1] && conCalo(g)) {
             const m = Math.min(DIP[1] - ini, resto, bio.bloccoMin);
+            if (coda.length && resto - m < maxB && conCalo(g, 1)) { cursore.set(g.data, DIP[1]); continue; }   // B-3: le flashcard leggere non tolgono il posto allo studio
             if (m >= 15 && metti(g, { k: cod + '~' + pidC + '~DIP~' + g.data.replace(/-/g, '') + (nDip ? '-' + nDip : ''), t: strum ? '❓ Dip post-prandiale: micro-quiz a bassa frizione' : '🃏 Dip post-prandiale: flashcard a bassa frizione + cue Cornell', speciale: true, isOffloading: true }, m, true)) { nDip++; continue; }
           }
         }

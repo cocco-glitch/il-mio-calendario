@@ -197,10 +197,9 @@ const IA = (() => {
     const op: RequestInit = { method: corpo ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + k, ...tipo }, body: corpo ? (form ? corpo : JSON.stringify(corpo)) : undefined };
     let r = await fetchTemporizzato(p, m, base + perc, op, uscita);
     if (gem && (r.status === 401 || r.status === 403)) {
+      // 23/12 (D-9): niente terzo tentativo con la chiave nell'indirizzo, che resta scritta nei registri di chi sta in mezzo
       const r2 = await fetchTemporizzato(p, m, base + perc, { ...op, headers: { 'x-goog-api-key': k, ...tipo } }, uscita);
       if (r2.ok || r2.status === 429) return r2;
-      const r3 = await fetchTemporizzato(p, m, base + perc + (perc.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(k), { ...op, headers: tipo }, uscita);
-      if (r3.ok || r3.status === 429) return r3;
     }
     return r;
   }

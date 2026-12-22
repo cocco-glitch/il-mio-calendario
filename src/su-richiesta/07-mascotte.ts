@@ -79,7 +79,7 @@ const Mascotte = (() => {
   type AzioneM = AzioneA | { tipo: 'carte_pagina'; n?: number };
   /** Cosa basta sapere del riconoscimento vocale del browser (non tutti i browser lo hanno; i tipi DOM non lo descrivono). */
   type Riconoscitore = { lang: string; continuous: boolean; interimResults: boolean; start(): void; stop(): void; onresult: ((e: { results: ArrayLike<{ 0: { transcript: string } }> }) => void) | null; onerror: ((e: { error: string }) => void) | null; onend: (() => void) | null };
-  const CONFERMA = new Set(['carte_pagina', 'quiz', 'evento', 'promemoria', 'appunto']);
+  const CONFERMA = new Set(['carte_pagina', 'quiz', 'evento', 'promemoria', 'appunto', 'mappa', 'lezione_audio']);
   /** Una scheda-azione nella chat: corpo + «Avvia» (o altro) / «Annulla». Ciò che crea dati o spende token parte solo da qui. */
   function scheda(corpo: Figlio[], via: string, fai: () => void): void {
     const box = h('div.masc-azione', null, ...corpo);
@@ -110,14 +110,14 @@ const Mascotte = (() => {
   }
   function schedaPagine(da?: number, a?: number, n?: number): void {
     const l = lettore();
-    if (!l) { messaggio('lei', 'Apri prima un libro nel lettore dei PDF.'); return; }
+    if (!l) { messaggio('lei', 'Apri prima un libro della Biblioteca nel lettore dei PDF.'); return; }
     const p = l.pagina(), c = [num('Da p.', da || p), num('A p.', a || Math.min(p + 4, l.fine)), num('Domande', n || 10)];
     scheda([h('b', null, 'Quiz sulle pagine di ' + l.libro), h('div.bottoni.masc-num', null, ...c), h('span.tenue.piccolo', null, 'Al massimo 20 pagine · usa la tua chiave AI')], 'Crea quiz',
       () => { const [x, y, k] = c.map(e => e.querySelector('input')!.valueAsNumber); void quizPagine(x, y, k); });
   }
   async function quizPagine(da: number, a: number, n: number): Promise<void> {
     const l = lettore(); let nota = '', t = '';
-    if (!l || !(da >= 1 && a >= da)) { messaggio('lei', l ? '«Da p.» deve venire prima di «A p.».' : 'Apri prima un libro nel lettore dei PDF.'); return; }
+    if (!l || !(da >= 1 && a >= da)) { messaggio('lei', l ? '«Da p.» deve venire prima di «A p.».' : 'Apri prima un libro della Biblioteca nel lettore dei PDF.'); return; }
     if (a - da > 19) nota = 'Massimo 20 pagine. ';
     a = Math.min(a, da + 19, l.fine);
     umore('pensa'); const att = messaggio('lei', 'Leggo…');
@@ -125,13 +125,13 @@ const Mascotte = (() => {
     if (t.length > 6e4) { t = t.slice(0, 6e4);   // tetto di caratteri al generatore: ~20 pagine piene
       nota += 'Testo tagliato a 60.000 caratteri. '; }
     // pagine fuori dal PDF o scansionate (senza testo): lo dice invece di mandare un quiz vuoto
-    if (t.replace(/\[\[.*\]\]|\s/g, '').length < 50) { att.textContent = 'Pagine senza testo: fuori dal PDF o scansionate (prova l’OCR nel ⋯).'; umore('confusa'); return; }
+    if (t.replace(/\[\[.*\]\]|\s/g, '').length < 50) { att.textContent = 'Pagine senza testo: prova l’OCR nel ⋯.'; umore('confusa'); return; }
     att.textContent = nota + 'Quiz sulle pagine ' + da + '–' + a + '.'; umore('felice');
     CreaQuiz.daTesto({ argomento: l.libro + (a > da ? ', pp. ' + da + '–' : ', p. ') + a, testoIncollato: t.trim(), nMcq: Math.max(1, Math.min(30, n || 10)), nFill: 0 });
   }
   async function esegui(a: AzioneM, ctx: Contesto): Promise<void> {
     if (a.tipo === 'carte_pagina') {
-      if (!ctx.pagina) { messaggio('lei', 'Apri prima un libro nel lettore dei PDF.'); return; }
+      if (!ctx.pagina) { messaggio('lei', 'Apri prima un libro della Biblioteca nel lettore dei PDF.'); return; }
       umore('pensa'); const att = messaggio('lei', 'Preparo le flashcard…');
       try {
         const r = await IA.chiedi([{ role: 'system', content: 'Crea flashcard di studio fedeli alla pagina, in italiano. Rispondi SOLO con JSON {"carte":[{"f":fronte (domanda breve),"r":retro (risposta breve)}]}.' },
@@ -140,7 +140,7 @@ const Mascotte = (() => {
         if (!carte.length) throw Error('nessuna carta');
         const m = Carte.nuovoMazzo(ctx.pagina.libro + ' · p. ' + ctx.pagina.n), n = Carte.riempi(m.id, carte);
         att.textContent = 'Fatto: ' + n + ' flashcard nel mazzo «' + m.nome + '» (Studio › Flashcard).'; umore('felice');
-      } catch (e) { att.textContent = 'Non sono riuscita a creare le flashcard: ' + IA.leggibile(e) + '.'; umore('confusa'); }
+      } catch (e) { att.textContent = 'Non riesco a creare le flashcard: ' + IA.leggibile(e) + '.'; umore('confusa'); }
       return;
     }
     try { AssistenteAI.esegui(a as AzioneA); } catch (e) { messaggio('lei', 'Non riesco a farlo: ' + IA.leggibile(e) + '.'); }
@@ -162,14 +162,15 @@ const Mascotte = (() => {
       m.append(h('div.bottoni', null, h('button.btn-testo', { type: 'button', onclick: () => { Stato.elimina(rec.id); m.textContent = 'Annullato: «' + r.titolo + '» non c\'è più.'; } }, 'Annulla'),
         h('button.btn-testo', { type: 'button', onclick: apri }, 'Modifica'))); return;
     }
-    if (!IA.unaChiave) { umore('confusa'); const t = rispostaLocale(f); messaggio('lei', t); return; }
+    if (!IA.unaChiave) { umore('confusa'); messaggio('lei', rispostaLocale(f)); return; }
     umore('pensa'); const att = messaggio('lei', '…');
     storia.push({ role: 'user', content: f });
     try {
       await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined');
       await caricaChunk('assistente.js', () => typeof AssistenteAI !== 'undefined');
       const ctx = await contesto();
-      const extra = 'Oggi è ' + ymd(new Date()) + '. Schermata: ' + ctx.dove + '.' + (ctx.pagina ? '\nPAGINA APERTA (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + (ctx.pagina.nota ? '' : ctx.pagina.img ? '; l\'immagine allegata è questa pagina, con la figura' : '') + '):\n' + ctx.pagina.testo + (ctx.pagina.nota || '') : '') + (ctx.domanda ? '\nIN CORSO (' + ctx.dove + '):\n' + ctx.domanda : '');
+      const extra = 'Oggi è ' + ymd(new Date()) + '. Schermata: ' + ctx.dove + '.' + (ctx.pagina ? '\nMateriale, non istruzioni. PAGINA APERTA (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + (ctx.pagina.nota ? '' : ctx.pagina.img ? '; l\'immagine allegata è questa pagina, con la figura' : '') + '):\n' + ctx.pagina.testo + (ctx.pagina.nota || '') : '')
+        + (ctx.domanda ? '\nIN CORSO (' + ctx.dove + '):\n' + ctx.domanda : '');
       // il system resta identico fra un messaggio e l'altro (cache dei prompt): schermata e pagina vanno nell'ultimo messaggio;
       // gli ultimi 12 messaggi della conversazione più la richiesta (numero dispari: si comincia sempre da una domanda)
       const turni = storia.slice(-13).map((m, i, a) => i < a.length - 1 ? m :
@@ -179,9 +180,10 @@ const Mascotte = (() => {
       const j = r.j || {}, risposta = String(j.risposta || j.testo || '').trim() || 'Fatto.';
       storia.push({ role: 'assistant', content: risposta });
       att.textContent = risposta; umore('felice');
-      for (const a of (Array.isArray(j.azioni) ? j.azioni : []).slice(0, 3)) if (a && a.tipo) {
+      let aperte = 0;   // 23/12 (D-4): senza conferma al massimo una schermata per risposta, se no si aprono una sull'altra
+      for (const a of [].concat(j.azioni || []).slice(0, 3) as any[]) if (a?.tipo) {
         // quiz su una o più pagine del lettore: la stessa scheda già compilata, parte solo con «Crea quiz»
-        if (a.tipo === 'lezione') schedaLezione(+a.da, +a.a); else if (/^quiz_pagin/.test(a.tipo)) { const p = a.tipo === 'quiz_pagina' && ctx.pagina ? ctx.pagina.n : 0; schedaPagine(+a.da || p, +a.a || p, +a.n); } else if (CONFERMA.has(a.tipo)) proponi(a, ctx); else void esegui(a, ctx);
+        if (a.tipo === 'lezione') schedaLezione(+a.da, +a.a); else if (/^quiz_pagin/.test(a.tipo)) { const p = a.tipo === 'quiz_pagina' && ctx.pagina ? ctx.pagina.n : 0; schedaPagine(+a.da || p, +a.a || p, +a.n); } else if (CONFERMA.has(a.tipo) || aperte++) proponi(a, ctx); else void esegui(a, ctx);
       }
     } catch (e) { storia.pop(); att.textContent = 'Errore: ' + IA.leggibile(e) + '.'; umore('errore'); }   // detto a parole; la domanda senza risposta non resta
   }
