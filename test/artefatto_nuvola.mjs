@@ -52,6 +52,7 @@ function sandbox({ db, locali = [], id = 'u1', proprietario = true, mcp = null, 
   vm.createContext(ctx);
   // 21/12: Riepilogo.conta ripara come Stato.unisci, con il riparaRec vero di app.js (da LISTE_IMP a Stato escluso)
   const app = readFileSync('dist/app.js', 'utf8'); vm.runInContext(app.slice(app.indexOf('const LISTE_IMP'), app.search(/const Stato\s*=/)), ctx);
+  vm.runInContext(app.slice(app.indexOf('const UnioneLibro'), app.indexOf('const UnioneMem')), ctx);   // unisciRec: usata dal conto dell'import (22/12)
   vm.runInContext(readFileSync('dist/artefatto.js', 'utf8') + '\n;globalThis.__A = Artefatto;', ctx);
   ctx.Stato = Stato;   // dopo il caricamento: niente sync automatica all'avvio nella sandbox
   return { A: ctx.__A, stato, unioni, cambi, ls, Drive, avvisi };

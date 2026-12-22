@@ -17,8 +17,8 @@ const Riepilogo = (() => {
       const m = Stato.rec.get(e.id) as Rec | undefined;
       if (!m) { if (!e.deleted) c.nuovi++; continue; }
       const ue = e.updatedAt || 0, um = m.updatedAt || 0;
-      // 22/12: i ripassi si uniscono (UnioneMem): conta ciò che ne esce, se no un ripasso aggiunto risultava «saltato»
-      const u = modo === 'unisci' && e.type === 'memoria' && m.type === 'memoria' && typeof UnioneMem !== 'undefined' ? UnioneMem.unisci(m as Memoria, e as Memoria) : null;
+      // 22/12: ripassi e libri si uniscono (unisciRec): conta ciò che ne esce, se no un ripasso aggiunto risultava «saltato»
+      const u = modo === 'unisci' ? unisciRec(m, e) : null;
       if (senzaData(e) === senzaData(m)) c.presenti++;
       else if (u && senzaData(u) !== senzaData(m)) c.aggiornati++;
       else if (modo === 'ripristina' || (modo === 'mancanti' ? !!m.deleted && !e.deleted : ue > um)) c.aggiornati++;

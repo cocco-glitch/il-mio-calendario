@@ -1,4 +1,6 @@
 [
+["2026-12-21", "Copie automatiche: su un dispositivo usato da due account si ripristinano solo i tuoi elementi; la scelta dice quanti sono di un altro account.", ["copie"]],
+["2026-12-21", "Chiave Claude: il tetto di spesa del giorno riparte a mezzanotte, non più all’una.", ["chiaviai"]],
 ["2026-12-21", "Con la tua chiave Claude l’app usa Opus 5.6 e Sonnet 5.6, allo stesso prezzo; la scelta salvata passa da sola alla versione nuova. In Claude il modello lo aggiorna già il tuo piano.", ["chiaviai", "motoreclaude"]],
 ["2026-12-21", "Calendario stampato: niente più linea rossa dell’ora corrente. A schermo resta.", ["lungoevento"]],
 ["2026-12-21", "Elimina il piano: puoi eliminare anche i suoi mazzi di flashcard. In Ripassa, i mazzi di piani già eliminati chiedono una volta sola: «Tieni» o «Elimina».", ["mazziorfani"]],

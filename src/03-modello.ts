@@ -401,7 +401,7 @@ const Stato = (() => {
     },
     /** Unisce record esterni (backup/Drive): vince l'updatedAt più recente.
      *  U-007 (D16): `ripristina` riporta il record del backup anche sopra uno più recente; `mancanti` rimette solo ciò che qui
-     *  manca o è eliminato. In entrambi i casi il record prende updatedAt = ora, così vince anche nella sincronizzazione. */
+     *  manca o è eliminato. Il record prende updatedAt = ora, così vince anche nella sincronizzazione; con `mancanti` solo se qui era eliminato. */
     unisci(esterni: Rec[], modo: 'unisci' | 'mancanti' | 'ripristina' = 'unisci'): number {
       const cambiati: Rec[] = [];
       const ora = Date.now(), limite = ora + 86400000;   // U-045: un updatedAt oltre domani non vince per sempre
@@ -415,8 +415,8 @@ const Stato = (() => {
         // v0.48: statistiche per domanda = contatore per dispositivo (si sommano, non vince l'ultimo)
         const m = mio && e.type === 'statq' && mio.type === 'statq' ? StatQC.unisci(mio, e) : null;
         if (m) { if (!StatQC.uguali(m, mio!)) { rec.set(e.id, m); cambiati.push(m); ver++; } continue; }
-        // 22/12: i ripassi fatti su due dispositivi si uniscono (UnioneMem, 07-unionememoria.ts); lapidi e account diversi: «vince l'ultimo»
-        const um = modo === 'unisci' && mio && e.type === 'memoria' && mio.type === 'memoria' ? UnioneMem.unisci(mio as Memoria, e as Memoria) : null;
+        // 22/12: ripassi (UnioneMem) e libri (UnioneLibro) cambiati su due dispositivi si uniscono; lapidi e account diversi: «vince l'ultimo»
+        const um = modo === 'unisci' ? unisciRec(mio, e) : null;
         if (um) { if (!StatQC.uguali(um, mio)) { rec.set(e.id, um); cambiati.push(um); ver++; } continue; }
         // L-A (21/12): la lezione si unisce schermata per schermata (UnioneLz), non «vince l'ultimo» sul record intero: la PWA che
         // salvava solo la posizione cancellava le schermate scritte in Claude. Come per aiutiVisti, +1 ms rispedisce l'unione.
@@ -437,7 +437,9 @@ const Stato = (() => {
           }
         }
         const forza = modo === 'ripristina' ? !mio || senzaData(mio) !== senzaData(e) : modo === 'mancanti' ? (!mio || !!mio.deleted) && !e.deleted : false;
-        if (forza) e.updatedAt = ora;
+        // 22/12: con «mancanti» la data di adesso solo sopra una lapide di qui. Su un dispositivo vuoto, prima della prima sync, un backup vecchio
+        // vinceva sui dati più nuovi di Drive e li sovrascriveva anche lì: ciò che qui non c'è mai stato tiene la sua data
+        if (forza && (mio || modo === 'ripristina')) e.updatedAt = ora;
         if (modo === 'unisci' ? !mio || (e.updatedAt || 0) > (mio.updatedAt || 0) : forza) { rec.set(e.id, e); cambiati.push(e); ver++; }
       }
       if (prima && cambiati.length >= 20) CopieLocali.primaDiUnire(JSON.stringify(prima), prima.filter(r => !r.deleted).length);

@@ -952,8 +952,9 @@ await t('B3 OCR: si leggono solo le pagine utili all\'indice (prime 15, poi le u
 // C1: Biblioteca local-first (chunk biblioteca.js). Funzioni pure compilate dal sorgente; Stato/Drive servono solo alla UI.
 const srcBib = leggi('su-richiesta/07-biblioteca.ts');
 // U-204 resto (11/12): Biblioteca.unisci usa la regola unica delle versioni di 01-util.ts (versioneCambiata, conVersioni)
-const srcVer = (s => s.slice(s.indexOf('const versioneCambiata'), s.indexOf('\n}\n', s.indexOf('function conVersioni')) + 3))(leggi('01-util.ts')) + leggi('su-richiesta/07-mappalibro.ts');
-const BIB = vm.runInContext(crB3(import.meta.url)('typescript').transpileModule(srcVer + srcBib, { compilerOptions: { target: 7 } }).outputText + '\n;Biblioteca', vm.createContext({ Map, Array, String, Set }));
+const srcVer = (s => s.slice(s.indexOf('const versioneCambiata'), s.indexOf('\n}\n', s.indexOf('function conVersioni')) + 3))(leggi('01-util.ts')) + leggi('su-richiesta/07-mappalibro.ts') + leggi('07-unionelibro.ts');
+const ctxBib = vm.createContext({ Map, Array, String, Set, Object, Math, Date });
+const BIB = vm.runInContext(crB3(import.meta.url)('typescript').transpileModule(srcVer + srcBib, { compilerOptions: { target: 7 } }).outputText + '\n;Biblioteca', ctxBib);
 await t('C1 Biblioteca: id come FontiStudio, cartelle, ricerca, cestino, nuova versione, fonti come dato', async () => {
   const srcFS = leggi('su-richiesta/07-fontistudio.ts');
   const idFS = vm.runInContext('(() => {' + srcFS.split('\n').filter(r => /const (slugLibro|idLibro) =/.test(r)).join('\n').replace(/: string/g, '') + '; return idLibro; })()', vm.createContext({}));
@@ -985,7 +986,7 @@ await t('C1 Biblioteca: id come FontiStudio, cartelle, ricerca, cestino, nuova v
   vero(nelChunk('biblioteca.js', '07-biblioteca.js') && nelWorker('biblioteca.js'), 'build + sw');
 });
 const srcBibUI = leggi('su-richiesta/07-bibliotecaui.ts');
-const BUI = vm.runInContext(crB3(import.meta.url)('typescript').transpileModule(srcBibUI, { compilerOptions: { target: 7 } }).outputText + '\n;BibliotecaUI', vm.createContext({ Map, Array, String, Set, Biblioteca: BIB }));
+const BUI = vm.runInContext(crB3(import.meta.url)('typescript').transpileModule(srcBibUI, { compilerOptions: { target: 7 } }).outputText + '\n;BibliotecaUI', vm.createContext({ Map, Array, String, Set, Biblioteca: BIB, UnioneLibro: vm.runInContext('UnioneLibro', ctxBib) }));
 await t('P0 Biblioteca: cestino del singolo PDF, ripristino, eliminazione protetta, doppioni e versioni', async () => {
   const L = (id, nome, pdf, o = {}) => ({ id, type: 'libro', nome, materia: 'BIO', pdf, fonte: 'auto', mappa: null, ...o });
   const lib = L('lib-bio-a', 'Anatomia', [{ nome: 'a 1-300.pdf', id: 'D1', versione: 'v1' }, { nome: 'a 301-600.pdf', id: 'D2', versione: 'v1' }],
@@ -1000,6 +1001,7 @@ await t('P0 Biblioteca: cestino del singolo PDF, ripristino, eliminazione protet
   eq(BUI.usiPdf(c, 'a 1-300.pdf'), [], 'file non usato');
   const e = BUI.eliminaPdf(c, 'D2');
   eq([e.pdf.length, e.pdfCestino.length], [1, 0], 'eliminazione definitiva solo dal cestino');
+  vero(e.pdfVia.D2 > 0 && r.pdfVia.D2 < 0, 'il segno per l’altro dispositivo: eliminato / rimesso (22/12)');
   eq([BUI.citato([e], 'D2'), BUI.citato([c], 'D2'), BUI.citato([e, L('x', 'X', [{ nome: 'y.pdf', id: 'Z', precedenti: [{ id: 'D2', quando: 1 }] }])], 'D2')], [false, true, true], 'byte liberati solo se nessun libro (cestino e versioni precedenti compresi) cita l’id');
   eq([BUI.giaPresente([lib], 'D1')?.cestino, BUI.giaPresente([c], 'D2')?.cestino, BUI.giaPresente([c], 'NO')], [false, true, null], 'doppione attivo / nel cestino / nuovo');
   eq(BUI.spostabili([lib, L('b', 'Botanica', [{ nome: 'b.pdf', id: 'B1' }])], new Set(['D1', 'B1'])), { interi: ['b'], parziali: ['Anatomia'] }, 'cartella solo per libri interi: selezione parziale rifiutata');
