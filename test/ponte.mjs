@@ -538,5 +538,30 @@ await t('C20 (20/12, ponte v-a) una serie di Claude con la prima parte ma una pa
   const r = p.sb.D.rigaPonte();
   vero(/2 invii trovati, 1 uniti, 1 illeggibili \(/.test(r), 'riga: ' + r);
 });
+// ---------- 22/12, caccia ai difetti: ricevuta (C-14) e unione che riparte (C-13) ----------
+const ORA = 36e5;
+async function giro14(guasta) {
+  nuovoDrive(); const p = app(false, IN), a = app(true); await p.P.forse(1e12); await a.P.aggiorna(true); a.salva(rec('c1', 1e12 + 5, { titolo: 'fatto in Claude' })); eq(await a.P.versoPwa(1e12 + 10), 1, 'primo invio');
+  guasta(); await p.P.daClaude().catch(() => 0); p.salva(rec('altro', 1e12 + 20)); return [p, a];
+}
+await t('C-14 file di Claude tolto da Drive prima che la PWA lo legga: il record si rimanda e arriva', async () => {
+  const [p, a] = await giro14(() => { files = files.filter(f => !/^claude\./.test(f.name)); });
+  await p.P.forse(1e12 + ORA, true); await a.P.aggiorna(true); eq(await a.P.versoPwa(1e12 + ORA + 5), 1, 'rimandato'); await p.P.daClaude(); eq(p.stato.get('c1')?.titolo, 'fatto in Claude');
+  await p.P.forse(1e12 + 2 * ORA, true); await a.P.aggiorna(true); eq(await a.P.versoPwa(1e12 + 2 * ORA + 5), 0, 'arrivato: non si rimanda');
+});
+await t('C-14 file di Claude rovinato: si rimanda; un invio appena fatto no (la PWA può non averlo ancora letto)', async () => {
+  const [p, a] = await giro14(() => { const f = files.find(x => /^claude\./.test(x.name)); f.testo = f.testo.slice(0, 40); });
+  await p.P.forse(1e12 + 6e4, true); await a.P.aggiorna(true); eq(await a.P.versoPwa(1e12 + 6e4 + 5), 0, 'dopo 1 minuto si aspetta');
+  p.salva(rec('altro2', 1e12 + ORA - 5));   // la PWA riscrive i suoi dati solo se qualcosa è cambiato
+  await p.P.forse(1e12 + ORA, true); await a.P.aggiorna(true); eq(await a.P.versoPwa(1e12 + ORA + 5), 1, 'dopo un\'ora si rimanda'); await p.P.daClaude().catch(() => 0); vero(p.stato.has('c1'), 'arrivato anche con il file rovinato ancora lì');
+});
+await t('C-14 una PWA che non legge mai i file di Claude: al più 3 rinvii, poi basta', async () => {
+  const [p, a] = await giro14(() => {}); let n = 0; p.stato.delete('c1'); p.sb.Drive.lettura = false;
+  for (let k = 1; k <= 8; k++) { p.salva(rec('m' + k, 1e12 + k * ORA)); p.stato.delete('c1'); await p.P.forse(1e12 + k * ORA + 1, true); await a.P.aggiorna(true); n += await a.P.versoPwa(1e12 + k * ORA + 5); } eq(n, 3, 'rinvii');
+});
+await t('C-13 dati arrivati da Claude: la PWA programma la sync verso Drive; senza novità no', async () => {
+  const [p] = await giro14(() => {}); eq(p.conta.programma, 1, 'dopo l\'unione'); await p.P.daClaude(); eq(p.conta.programma, 1, 'niente di nuovo');
+});
+
 console.log('\nPonte ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

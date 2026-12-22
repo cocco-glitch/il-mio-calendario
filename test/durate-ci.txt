@@ -510,6 +510,7 @@ riparo_account 12 m
 riparo_drive_doppi 20 m
 riparo_appunto_aperto 25 m
 riparo_copie 8 m
+riparo_import 12 m
 lezione_lettore 4 m
 ricalcola_esame 6 m
 wind_quiz 67 m

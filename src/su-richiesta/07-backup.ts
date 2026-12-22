@@ -63,7 +63,7 @@ const Backup = (() => {
     const c = Riepilogo.conta(x.recs, 'unisci');
     if (await chiedi('Prendere i dati da Claude?', [{ testo: 'Unisci', valore: 'unisci' }], 'File ' + quando(x.data) + ': ' + Riepilogo.frase(c) + '.\n\nPer ogni elemento resta la versione più recente: ciò che hai fatto qui dopo non si perde.') !== 'unisci') return;
     const img = await metti(x.allegati);
-    Stato.unisci(x.recs, 'unisci'); applicaTema(); Scambio.segna('r', x.recs.length);
+    Stato.unisci(x.recs, 'unisci'); Drive.programma(); applicaTema(); Scambio.segna('r', x.recs.length);
     avviso('Da Claude: ' + Riepilogo.frase(c) + (img ? ', ' + immagini(img) : '') + '.', 8000);
   }
   /** Scelta e unione, per un file di backup e per le copie automatiche (P0-5). */
@@ -79,7 +79,7 @@ const Backup = (() => {
     if (scelta !== 'unisci' && scelta !== 'mancanti' && scelta !== 'ripristina') return;
     const img = await metti(allegati);
     const c = Riepilogo.conta(recs, scelta);   // I3 del ponte: 4 numeri, contati prima dell'unione (unione.js, caricato da 08-viste.ts con backup.js)
-    Stato.unisci(recs, scelta);
+    Stato.unisci(recs, scelta); Drive.programma();   // C-12 (22/12): l'unione da sola non parte, e il pallino diceva «ok»
     applicaTema();
     avviso((scelta === 'ripristina' ? 'Ripristinato: ' : 'Importato: ') + Riepilogo.frase(c) + (nImg ? ', ' + immagini(img) + ' su ' + nImg : '') + nota + '.', 8000);
   }

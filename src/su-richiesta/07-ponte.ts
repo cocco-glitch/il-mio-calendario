@@ -116,7 +116,7 @@ const Ponte = (() => {
       const { c: conto, n: cambiati } = await unisci(x.records);
       ricorda(KL, { id: p1.id, m: p1.modifiedTime, quando: x.prima.salvatoIl }); ricorda(KP, { s: x.prima.uniti || [] }); void pulisci().catch(() => 0);
       vers = {}; for (const r of x.records) if (r && r.id) vers[r.id] = r.updatedAt || 0;
-      ricorda(KV, vers);
+      ricorda(KV, vers); ricevuta(vers, Date.parse(x.prima.salvatoIl) || 0);
       if (cambiati) Drive.programma();   // nell'artefatto: copia nella Nuvola di Claude
       Scambio.segna('r', x.records.length);   // trasferimento sicuro (21/12): la riga unica
       return { stato: 'letto', cambiati, totale: x.records.length, salvatoIl: x.prima.salvatoIl, conto };
@@ -127,10 +127,22 @@ const Ponte = (() => {
   const nomeC = (serie: string, i: number): string => 'claude.' + serie + '.p' + (i + 1) + '.json';
   // 17/12 (segnalazione dell'utente: piani e quiz fatti in Claude non arrivavano): prima valeva un solo istante, l'ultima scrittura della PWA
   // letta, e ciò che era nato in Claude PRIMA di una scrittura più nuova non partiva più. Ora la versione di ogni record nei dati della PWA.
-  const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l', KP = 'imc-ponte-pulisci', KM = 'imc-ponte-mandati';
+  const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l', KP = 'imc-ponte-pulisci', KM = 'imc-ponte-mandati', KN = 'imc-ponte-rimandati';
   const TRASPORTO = /large|risposto|no reply|request failed|time|network|fetch/i;   // errori del connettore da ritentare più piccoli
   let vers: Record<string, number> | null = null, cartella = '', giaC = -1e9;
   const versioni = (): Record<string, number> | null => { const x = vers || leggi(KV) as Record<string, number>; return Object.keys(x).length ? vers = x : null; };
+  /** C-14 (22/12): la ricevuta. «Mandato» non vuol dire arrivato: un file rovinato, o tolto da Drive prima che la PWA lo leggesse, perdeva i suoi record
+   *  finché qualcuno non li cambiava. Se i dati che la PWA ha salvato dopo l'invio (5 minuti di margine per orologi e letture) non li hanno, si
+   *  rimandano: al più 3 volte per versione (una PWA senza il permesso di leggere i file di Claude non li avrà mai). */
+  function ricevuta(v: Record<string, number>, salvato: number): void {
+    const m = leggi(KM) as Record<string, number>, volte = leggi(KN) as Record<string, [number, number]>; let cambi = false;
+    for (const id in volte) if (!(id in m) || (v[id] ?? -1) >= volte[id][0]) { delete volte[id]; cambi = true; }
+    if (salvato > (Number(leggi(KU).t) || 0) + 3e5) for (const id in m) {
+      const n = volte[id]?.[0] === m[id] ? volte[id][1] : 0;
+      if ((v[id] ?? -1) < m[id] && n < 3) { volte[id] = [m[id], n + 1]; delete m[id]; cambi = true; }
+    }
+    if (cambi) { ricorda(KM, m); ricorda(KN, volte); }
+  }
   /** Artefatto: i record più nuovi della loro versione nei dati della PWA (o che la PWA non ha) e cambiati dopo l'ultimo invio riuscito, in
    *  parti piccole quanto il connettore accetta nella cartella del ponte (la stessa di dati.p1.json). Ritorna quanti record ha scritto; senza dati della PWA: errore detto. */
   async function versoPwa(ora = Date.now()): Promise<number> {
@@ -189,7 +201,8 @@ const Ponte = (() => {
     }
     let n = 0;
     if (nuove.length) {
-      const { c, n: m } = await unisci([...tutti.values()]); n = m; Scambio.segna('r', tutti.size);
+      const { c, n: m } = await unisci([...tutti.values()]); n = m; if (n) Drive.programma();   // C-13 (22/12): se no restavano su questo dispositivo fino alla modifica dopo
+      Scambio.segna('r', tutti.size);
       const quando = nuove.length < 2 ? data(da) : ' (' + nuove.length + ' invii' + (giorno(da) && giorno(a) ? ', dal ' + giorno(da) + ' al ' + giorno(a) : '') + ')';
       if (c.nuovi + c.aggiornati + c.saltati) avviso('Da Claude' + quando + ': ' + Riepilogo.frase(c) + '.', 8000);   // anche i saltati: mai in silenzio
     }

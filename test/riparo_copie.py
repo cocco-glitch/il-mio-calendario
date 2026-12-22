@@ -14,12 +14,13 @@ def ok(c, m):
 avvisi = lambda pg: pg.evaluate("() => [...document.querySelectorAll('.avviso')].map(x => x.textContent).join('|')")
 with sync_playwright() as p:
     b = p.chromium.launch(); d = Drive(); a = dispositivo(b, base, d); a_mano(a); crea(a, 'm', 'uno'); tutto_su(a)
-    pieno = lambda m, u, x: (403, '{"error":{"code":403,"message":"The user\'s Drive storage quota has been exceeded."}}') if u.startswith('/upload/') and '"name":"dati-2' in x.replace(' ', '')[:300] else None
+    prove = []
+    pieno = lambda m, u, x: prove.append(1) or (403, '{"error":{"code":403,"message":"The user\'s Drive storage quota has been exceeded."}}') if u.startswith('/upload/') and '"name":"dati-2' in x.replace(' ', '')[:300] else None
     for k in [k for k, x in d.f.items() if x['name'].startswith('dati-2')]: del d.f[k]   # la copia di oggi è ancora da fare
     d.prima = pieno; a.evaluate("() => localStorage.setItem('imc-ultimoBackup', '\"2026-01-01\"')"); a.reload(); a.wait_for_selector('.tabbar'); a.wait_for_function("() => Drive.stato.sync === 'ok'", timeout=20000); a_mano(a)
     cambia(a, 'm', titolo='due'); s = sync(a); ok(s[0] == 'ok' and d.record()['m']['titolo'] == 'due', 'C-9 copia del giorno rifiutata: la modifica arriva lo stesso su Drive (%s)' % s)
-    ok('spazio di Google Drive è pieno' in avvisi(a) and 'roppe richieste' not in avvisi(a), 'C-9 si dice, con il motivo vero (%s)' % avvisi(a)[:160]); n = len([l for l in d.log if '/upload/' in l]); cambia(a, 'm', titolo='tre'); sync(a)
-    ok(len([l for l in d.log if '/upload/' in l]) == n + 1, 'C-9 non si riprova a ogni sincronizzazione'); d.prima = None; ok(not a.errori, 'nessun errore di pagina %s' % a.errori[:2]); a.context.close()
+    ok('spazio di Google Drive è pieno' in avvisi(a) and 'roppe richieste' not in avvisi(a), 'C-9 si dice, con il motivo vero (%s)' % avvisi(a)[:160]); cambia(a, 'm', titolo='tre'); sync(a)
+    ok(len(prove) == 1 and d.record()['m']['titolo'] == 'tre', 'C-9 non si riprova a ogni sincronizzazione'); d.prima = None; ok(not a.errori, 'nessun errore di pagina %s' % a.errori[:2]); a.context.close()
 
     a = dispositivo(b, base, Drive()); r = a.evaluate("async () => [await CopieLocali.giornaliera(), (await CopieLocali.elenco()).length]"); ok(r == [False, 0], 'C-10 dispositivo vuoto: nessuna copia (%s)' % r)
     r = a.evaluate("""async () => { for (let i = 0; i < 30; i++) await Stato.salva({ id: 'e' + i, type: 'appunto', updatedAt: 0, titolo: 'a', testo: '' }); await CopieLocali.giornaliera(); await Stato.svuotaLocale(); await Stato.salva({ id: 'x', type: 'appunto', updatedAt: 0, titolo: 'nuovo', testo: '' });
