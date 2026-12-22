@@ -132,3 +132,8 @@
 ## 21:58Z — giro 1 delle simulazioni
 - A 0c06cab: carattere 25/30 (dure 8/8), «non ho l'informazione» a 0; ripetizioni e frasi superflue NON migliorate. Mandate 9 correzioni, poi giro 2.
 - C: CI 51174008643 su 85d62af0 VERDE. In corso 51175254028 (pronuncia-chunk 0ad7b536, 6.685 B su tetto 7 KB da chiedere all'utente; b41de616 vale comunque).
+
+## 21:55Z — ok dell'utente a un tetto, giro 2 in corso
+- Utente in chat: «sappi che in caso puoi alzare il tetto» → testo-wind.js 4 → 5 KB, solo se serve. NON vale per gli altri: il tetto 7 KB di pronuncia.js (file nuovo di C) resta da chiedere.
+- C: pronuncia-chunk 0ad7b536 VERDE (CI 51175254028), rivisto da me: 266/266, voce_claude, lezione_ferma, lezione_frasi, prestazioni, suite 215/215.
+- A: 12c35679, nove correzioni; CI 51179350872 in corso. Giro 2 delle simulazioni partito. Punto 10 (quiz) in lavorazione.
