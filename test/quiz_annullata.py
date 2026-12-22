@@ -105,6 +105,7 @@ def regole(b):
     foto(pg, 'risultato-360'); t = pg.inner_text('.qz-carta'); ok(pg.inner_text('.qz-punti').replace(' ', '').replace('\n', '') == '1/2' and '50%' in t and 'Annullata · Quale' in t, 'N4: 1 su 2, 50%%, «Annullata» nel risultato (%s)' % pg.inner_text('.qz-punti'))
     st = pg.evaluate("() => [Stato.prendi('sq-an-figura') || null, Stato.prendi('sq-an-mcq')?.n]"); ok(st == [None, 1], f'N4: nessun voto alla memoria per l’annullata, uno per l’altra ({st})')
     ok(base == [['Quale', 1], ['Seconda', 1]] and attesa(lambda: aperte() == [['Quale', 1]] or 1 / 0), f'N4: «Da rifare»: l’annullata resta com’era, la giusta se ne va ({base} → {aperte()})')
+    ok(pg.locator('.qz-solido').count() == 0, 'N4: con una domanda annullata il risultato non dice «Tutto solido»')
     d = pg.evaluate("() => Stato.tutti('quizesito')[0]?.risultato"); ok(d and d['totale'] == 2 and len(d['dettagli']) == 1 and not d['sbagliate'], 'N4: conta nel totale, non tra le sbagliate né nei concetti')
     ctx.close()
     ctx, pg = apri(b, 360, 780, 'light', ['figura', 'mcq'], 'esame'); ok(pg.locator('[data-az=fonti]').count() == 0, 'N5: in Esame il tasto non c’è'); ctx.close()
