@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wind mentre spiega</title>
+<meta name="claude:search" content="Prova animata di una lezione letta da Wind, una mascotte ad anello con stella e rombi. Si sceglie quanto è vivace, si mette in pausa, si cambia velocità e si provano uno a uno i suoi gesti. Prototipo di interfaccia con testo che si evidenzia parola per parola.">
+<style>
+@font-face{font-family:At;font-weight:400;src:url(atkinson-hyperlegible-next-latin-400-normal.woff2)}
+@font-face{font-family:At;font-weight:600;src:url(atkinson-hyperlegible-next-latin-600-normal.woff2)}
+@font-face{font-family:Ne;font-weight:500;src:url(newsreader-latin-500-normal.woff2)}
+:root{color-scheme:light dark;--bg:light-dark(#f7f4ee,#161513);--sup:light-dark(#fdfbf7,#201e1b);--sup2:light-dark(#efe9df,#292622);--li:light-dark(#dfdcd6,#37332e);--te:light-dark(#1f1b16,#efe9de);--tn:light-dark(#5e554a,#b0a89c);--a:light-dark(#0f6e78,#5cc4cf);--su-a:light-dark(#fff,#10201f);--ev:light-dark(#ffe27a,#6b5518);--anello:light-dark(#0f6e78,#2f9fab);--bordo:light-dark(#1f1b16,#0c0b0a);--no:light-dark(#b3261e,#ff8a80);--pista:light-dark(#cfc8bb,#4a453e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--te);font:17px/1.5 At,system-ui,sans-serif;overflow-x:clip}
+button{font:600 16px At,system-ui,sans-serif;color:inherit;background:none;border:0;min-height:44px;cursor:pointer;border-radius:10px}button:focus-visible,p[tabindex]:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.scelta{background:var(--sup);border-bottom:1px solid var(--li);padding:10px 16px}.scelta>div{max-width:1120px;margin:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
+.scelta b{font-weight:600}.seg{display:flex;flex:1 1 300px;max-width:460px;background:var(--sup2);border-radius:12px;padding:3px}.seg button{flex:1;font-size:15px;min-height:42px;padding:0 4px}.seg [aria-pressed=true]{background:var(--sup);box-shadow:0 0 0 1px var(--li)}#che{flex:1 1 260px;color:var(--tn);font-size:15px;line-height:1.35;min-height:2.7em;display:flex;align-items:center}
+main{max-width:1120px;margin:auto;padding:16px;display:grid;gap:0 32px}
+.leggio{position:sticky;top:8px;z-index:2;display:flex;align-items:center;gap:14px;background:var(--sup2);border-radius:16px;padding:12px 16px 12px 12px;box-shadow:0 0 0 1px var(--li)}
+.wind{flex:none;width:88px;display:block;overflow:visible}.cmd{flex:1}.cmd small{color:var(--tn);font-size:14px}.tasti{display:flex;justify-content:space-between;align-items:center;margin:2px 0 6px}.tasti button{min-width:44px}.tasti #pausa{background:var(--sup);padding:0 18px;min-width:104px}
+.pista{display:flex;gap:4px}.pista i{flex:1;height:5px;border-radius:3px;background:var(--pista);overflow:hidden}.pista i::after{content:"";display:block;height:100%;background:var(--a);width:var(--p,0%)}
+h1{font:500 27px/1.15 Ne,Georgia,serif;margin:20px 0 10px}.testo p{margin:0 0 14px;color:var(--tn);cursor:pointer;border-radius:6px;transition:color .25s}.testo p.ora,.testo p.letto{color:var(--te)}.testo span{border-radius:4px}.testo .k{font-weight:600}.testo span.w{background:var(--ev)}
+figure{margin:0 0 20px;background:var(--sup);border-radius:12px;box-shadow:0 0 0 1px var(--li);padding:14px;transition:box-shadow .3s}figure.qui{box-shadow:0 0 0 3px var(--a)}figure svg{display:block;width:100%}figcaption{font-size:14px;color:var(--tn);margin-top:6px}
+.dom{border-top:1px solid var(--li);padding-top:14px}.dom p{font-weight:600;margin:0 0 6px}.dom button{display:flex;width:100%;align-items:center;gap:12px;font-weight:400;font-size:17px;border-top:1px solid var(--li);border-radius:0;min-height:52px;text-align:left}.dom .si{background:var(--ev)}.dom .nn{color:var(--no)}#esito{min-height:1.5em;font-weight:400;color:var(--tn);margin-top:10px}
+.gesti{background:var(--sup2);margin-top:24px;padding:28px 16px 36px}.gesti>div{max-width:1120px;margin:auto;display:grid;gap:18px;justify-items:center}.gesti h2{font:500 27px/1.15 Ne,Georgia,serif;margin:0;justify-self:start}.gesti .wind{width:210px;margin:14px 0}.lista{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.lista button{background:var(--sup);box-shadow:0 0 0 1px var(--li);padding:10px 12px;text-align:left;line-height:1.25}.lista small{display:block;font-weight:400;font-size:14px;color:var(--tn)}.lista button:active{box-shadow:0 0 0 2px var(--a)}
+@media(max-width:420px){.leggio{gap:8px;padding:10px 10px 10px 6px}.leggio .wind{width:80px}.tasti button{min-width:36px;padding:0 4px}.tasti #pausa{min-width:88px;padding:0 10px}}
+@media(min-width:760px){main{grid-template-columns:1.25fr 1fr}.leggio{grid-column:1}.testo{grid-column:1}.lato{grid-column:2;grid-row:1/3}.leggio{gap:22px;padding:14px 22px 14px 18px}.leggio .wind{width:112px}.gesti>div{grid-template-columns:260px 1fr;align-items:center}.gesti h2{grid-column:1/3}}
+@media(max-height:480px) and (min-width:560px){.scelta{padding:4px 16px}#che{display:none}main{grid-template-columns:150px 1.3fr 1fr;padding-top:10px;gap:0 18px}.leggio{grid-column:1;grid-row:1;flex-direction:column;align-self:start;padding:10px;gap:4px;top:6px}.leggio .wind{width:92px}.cmd{width:100%;text-align:center}.tasti #pausa{min-width:0;padding:0 8px;font-size:15px}.tasti button{min-width:28px}#vel{display:none}.testo{grid-column:2;grid-row:1}.testo h1{margin-top:0}.lato{grid-column:3;grid-row:1}}
+</style></head><body>
+<div class="scelta"><div><b>Quanto è vivace</b><div class="seg" id="liv"></div><span id="che"></span></div></div>
+<main>
+<div class="leggio"><svg class="wind" id="w1" viewBox="-2 -3 104 108" role="img" aria-label="Wind"></svg><div class="cmd"><small id="dove"></small><div class="tasti"><button id="ind" aria-label="Paragrafo prima">‹</button><button id="pausa">Pausa</button><button id="ava" aria-label="Paragrafo dopo">›</button><button id="vel" aria-label="Velocità">1×</button></div><div class="pista" id="pista"></div></div></div>
+<section class="testo"><h1>Il potenziale d’azione</h1><div id="par"></div></section>
+<section class="lato"><figure id="fig"><svg viewBox="0 0 330 150" aria-hidden="true"><path d="M8 92h314" stroke="var(--no)" stroke-dasharray="5 5" fill="none"/><path d="M8 116h74C100 116 104 100 112 66S126 18 134 18s14 50 26 102 24 10 42-4h120" fill="none" stroke="var(--a)" stroke-width="3.5" stroke-linecap="round"/><text x="322" y="86" text-anchor="end" font-size="13" fill="currentColor">soglia</text><text x="146" y="22" font-size="13" fill="currentColor">picco</text><text x="322" y="134" text-anchor="end" font-size="13" fill="currentColor">riposo</text></svg><figcaption>Figura 5.4. Il potenziale della membrana nel tempo.</figcaption></figure>
+<div class="dom"><p>Quali canali si aprono per primi, superata la soglia?</p><div id="ris"></div><p id="esito" aria-live="polite"></p></div></section>
+</main>
+<section class="gesti"><div><h2>Prova i gesti uno a uno</h2><svg class="wind" id="w2" viewBox="-2 -3 104 108" role="img" aria-label="Wind grande"></svg><div class="lista" id="lista"></div></div></section>
+<script>{
+const $=i=>document.getElementById(i), ferma=matchMedia('(prefers-reduced-motion: reduce)');
+const LIV=[['Ferma','Cambia solo faccia. È ciò che si vede con «riduci movimento».'],['Calma','Bocca, sguardo e palpebre. Il corpo sta fermo.'],['Viva','In più respira, annuisce sulle parole chiave e indica la figura.'],['Teatrale','Gesti più ampi, saltello a ogni paragrafo.']];
+const PAR=['A riposo l’interno del neurone è *negativo*: circa −70 millivolt.','Quando uno stimolo supera la soglia, i *canali del sodio* si aprono e il potenziale sale in meno di un millisecondo.','@Guarda la figura: la linea tratteggiata è la soglia, e il *picco* arriva vicino a +30.','Subito dopo si aprono i *canali del potassio*, più lenti: la cellula torna negativa.'];
+// Disegno: stesse misure di Wind, ma stella, rombi e nastro sono pezzi separati e la faccia è vuota.
+const B='stroke="var(--bordo)" stroke-width="1.7" stroke-linejoin="round"', F='stroke="var(--te)" stroke-linecap="round" stroke-linejoin="round"';
+const DIS=`<g data-p=corpo><path data-p=nastro d="M43 84h14v20l-7-5.5-7 5.5Z" fill="#ffd84a" ${B}/><circle cx=50 cy=57 r=29.1 fill=none stroke="var(--bordo)" stroke-width=10.6 /><circle cx=50 cy=57 r=29.1 fill=none stroke="var(--anello)" stroke-width=7.4 />
+<g data-p=giro><path data-p=sx d="M10.8 57 21 50.4 29.2 57 21 63.6Z" fill="var(--anello)" ${B}/><path data-p=dx d="M89.2 57 79 50.4 70.8 57 79 63.6Z" fill="var(--anello)" ${B}/><g data-p=stella><path d="M50 9Q52.4 28 66.4 31 54 32.5 50 38.2 46 32.5 33.6 31 47.6 28 50 9Z" fill="#ffd84a" ${B}/></g></g>
+<g data-p=viso><path data-p=archi fill=none stroke-width=4.2 ${F} d="M33 60Q39.5 50.5 46 60M54 60Q60.5 50.5 67 60"/><g data-p=punti fill="var(--te)"><ellipse data-p=o1 cx=39.5 cy=57.5 rx=4.4 /><ellipse data-p=o2 cx=60.5 cy=57.5 rx=4.4 /></g><path data-p=bocca fill="var(--te)" stroke-width=3 ${F}/></g></g>`;
+const RIP={y:0,rot:0,sc:1,st:1,strot:0,sx:0,sy:0,sr:0,dx:0,dy:0,dr:0,na:0,gx:0,gy:0,ap:0,la:5.5,so:3,pt:1};
+class Wind{
+ constructor(svg){svg.innerHTML=DIS;this.p={};svg.querySelectorAll('[data-p]').forEach(e=>this.p[e.dataset.p]=e);this.c={...RIP};this.v={};for(const k in RIP)this.v[k]=0;this.g=[];this.giro=0;this.pal=2;this.t=0;this.parla=false;this.felice=true;this.sg=[0,0];this.b=[0,5.5]}
+ gesto(n){const d={paragrafo:.55,chiave:.6,figura:1.9,domanda:1.8,fine:1.1,giusta:1,sbagliata:1.2}[n];this.g=this.g.filter(x=>x.n!==n);this.g.push({n,t:0,d})}
+ passo(dt,L){const T={...RIP},t=this.t+=dt,amp=[0,0,1,1.8][L];let fel=this.felice,giro=0;
+  if(L>1){T.y=Math.sin(t*2)*.9*amp;T.na=Math.sin(t*1.7)*3*amp;if(this.parla)T.rot=Math.sin(t*.9)*1.6*amp}
+  T.gx=this.sg[0];T.gy=this.sg[1];T.ap=this.b[0];T.la=this.b[1];
+  for(const g of this.g){g.t+=dt;const q=Math.min(1,g.t/g.d),s=Math.sin(Math.PI*q),A=amp;
+   if(g.n==='paragrafo'){T.y-=(L>2?11:2.2)*(L>1)*s;T.gy=2.4}
+   if(g.n==='chiave'){T.y+=2.3*A*s;T.st=1+.17*A*s;T.strot=7*A*s;fel=true}
+   if(g.n==='figura'){T.gx=3.4;T.gy=this.giu?2.6:.3;if(L>1){const h=Math.min(1,s*1.9);T.dx=(this.giu?5:10)*h*(L>2?1.35:1);T.dy=(this.giu?13:-3)*h;T.dr=(this.giu?42:0)*h;T.rot=(this.giu?3:5)*h*A}}
+   if(g.n==='domanda'){T.rot=9*Math.min(1,s*1.7)*(L>1);T.gy=-1.8;T.gx=1.5;T.ap=.18;T.la=3.2}
+   if(g.n==='fine'||g.n==='giusta'){fel=true;T.so=5;if(L>1){T.y-=(L>2?9:4)*s;T.sy=T.dy=-9*s*(L>2?1.3:1);T.sr=-20*s;T.dr=20*s;T.st=1+.2*s}}
+   if(g.n==='fine'&&L>1)giro=q<.5?2*q*q:1-2*(1-q)**2;
+   if(g.n==='sbagliata'){fel=false;T.so=-.6;T.rot=-7*Math.min(1,s*1.6)*(L>1);T.gx=-1.5;T.gy=1}}
+  this.g=this.g.filter(g=>g.t<g.d);this.giro=giro;
+  const c=this.c,v=this.v,n=Math.max(1,Math.ceil(dt/.012)),e=dt/n;
+  for(const k in T){const [r,z]=k==='ap'||k==='la'?[900,58]:k[0]==='g'?[320,34]:[190,L>2?15:22];if(L===0){c[k]=T[k];v[k]=0;continue}for(let i=0;i<n;i++){v[k]+=((T[k]-c[k])*r-v[k]*z)*e;c[k]+=v[k]*e}}
+  this.pal-=dt;if(this.pal<-.13)this.pal=2.4+Math.random()*3;const ch=L>0&&this.pal<0?Math.abs(this.pal+.065)/.065:1;
+  const P=this.p,f=x=>x.toFixed(2),tr=(o,s)=>o.setAttribute('transform',s);
+  tr(P.corpo,`translate(0 ${f(c.y)}) rotate(${f(c.rot)} 50 86)`);tr(P.nastro,`rotate(${f(c.na-c.rot*.8)} 50 84)`);tr(P.giro,`rotate(${f(giro*360)} 50 57)`);
+  tr(P.stella,`rotate(${f(c.strot)} 50 31) translate(50 31) scale(${f(c.st)}) translate(-50 -31)`);tr(P.sx,`translate(${f(c.sx)} ${f(c.sy)}) rotate(${f(c.sr)} 21 57)`);tr(P.dx,`translate(${f(c.dx)} ${f(c.dy)}) rotate(${f(c.dr)} 79 57)`);
+  tr(P.viso,`translate(${f(c.gx*.55)} ${f(c.gy*.45)})`);P.archi.style.display=fel?'':'none';P.punti.style.display=fel?'none':'';tr(P.punti,`translate(${f(c.gx*.7)} ${f(c.gy*.7)})`);P.o1.setAttribute('ry',f(4.6*ch+.35));P.o2.setAttribute('ry',f(4.6*ch+.35));
+  const a=Math.max(0,c.ap),w=Math.max(2,c.la),y=69-a*1.2,s=c.so*(1-a*.55);P.bocca.setAttribute('d',`M${f(50-w)} ${f(y)}Q50 ${f(y+s-a*2.6)} ${f(50+w)} ${f(y)}Q50 ${f(y+s+a*12)} ${f(50-w)} ${f(y)}Z`)}
+}
+const w1=new Wind($('w1')),w2=new Wind($('w2'));
+// Voce simulata: ogni parola dura quanto le sue sillabe; la bocca prende la forma della vocale.
+const VOC={a:[1,6],e:[.7,6.2],i:[.4,6.4],o:[.85,4],u:[.5,3]};let L=2,ip=0,iw=0,tw=0,su=true,ritmo=1,fine=false,par=[];
+PAR.forEach((r,i)=>{const p=document.createElement('p'),fg=r[0]==='@';p.tabIndex=0;let k=false;const ws=[];r.replace('@','').split(' ').forEach((x,j,l)=>{const prima=x[0]==='*'||(!k&&x.includes('*'));if(prima)k=true;const s=document.createElement('span'),pulita=x.replace(/\*/g,'');s.textContent=pulita;if(k)s.className='k';p.append(s,' ');const n=pulita.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),v=/\d/.test(n)?['e','a','a']:n.match(/[aeiou]+/g)?.map(z=>[...z].sort((a,b)=>VOC[b][0]-VOC[a][0])[0])||['e'];ws.push({s,v,d:.06+.15*v.length,pa:/[.:]$/.test(n)?.42:/,$/.test(n)?.22:.02,chiave:prima});if(x.replace(/^\*/,'').includes('*'))k=false});p.onclick=()=>vai(i);p.onkeydown=e=>{if(e.key==='Enter')vai(i)};$('par').append(p);par.push({p,ws,fg,dur:ws.reduce((a,w)=>a+w.d+w.pa,0)});$('pista').append(document.createElement('i'))});
+const righe=()=>{par.forEach((x,i)=>{x.p.className=i<ip||fine?'letto':i===ip?'ora':'';$('pista').children[i].style.setProperty('--p',(i<ip||fine?100:i>ip?0:100*(x.ws.slice(0,iw).reduce((a,w)=>a+w.d+w.pa,0)+tw)/x.dur)+'%')});$('dove').textContent=fine?'Tocca a te: rispondi':su?`Wind spiega · ${ip+1} di 4`:`In pausa · ${ip+1} di 4`;$('pausa').textContent=fine?'Riascolta':su?'Pausa':'Riprendi'};
+const spegni=()=>document.querySelectorAll('.w').forEach(e=>e.classList.remove('w'));
+const vai=i=>{spegni();ip=Math.max(0,Math.min(3,i));iw=0;tw=0;su=true;fine=false;inizia();righe()};
+const inizia=()=>{w1.gesto(par[ip].fg?'figura':'paragrafo');$('fig').classList.toggle('qui',par[ip].fg);par[ip].ws[0].s.classList.add('w')};
+function voce(dt){w1.parla=su&&!fine;w1.felice=!w1.parla;w1.sg=w1.parla?[1.2,1.8]:[0,0];w1.b=[0,5.5];if(!w1.parla)return;
+ tw+=dt*ritmo;let w=par[ip].ws[iw];while(tw>w.d+w.pa){tw-=w.d+w.pa;w.s.classList.remove('w');iw++;if(iw===par[ip].ws.length){iw=0;ip++;if(ip===4){ip=3;fine=true;$('fig').classList.remove('qui');w1.gesto('fine');setTimeout(()=>fine&&w1.gesto('domanda'),1300);righe();return}inizia()}w=par[ip].ws[iw];w.s.classList.add('w');if(w.chiave)w1.gesto('chiave')}
+ if(tw<w.d){const x=tw/w.d*w.v.length,[a,l]=VOC[w.v[Math.min(w.v.length-1,x|0)]],q=Math.sin(Math.PI*(x%1));w1.b=L?[a*(.12+.88*q),5.5+(l-5.5)*q]:[a*.6,l]}righe()}
+const GES=[['paragrafo','Nuovo paragrafo','guarda giù, verso il testo'],['chiave','Parola chiave','annuisce, la stella si accende'],['figura','Guarda la figura','un rombo indica'],['fine','Fine del concetto','un giro completo'],['domanda','Fa una domanda','inclina la testa e aspetta'],['giusta','Risposta giusta','alza i rombi'],['sbagliata','Risposta sbagliata','si inclina, senza sgridare']];
+GES.forEach(([n,t,d])=>{const b=document.createElement('button');b.innerHTML=`${t}<small>${d}</small>`;b.onclick=()=>w2.gesto(n);$('lista').append(b)});
+LIV.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{L=i;mostra()};$('liv').append(b)});
+const mostra=()=>{[...$('liv').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===L));$('che').textContent=LIV[L][1]};
+[['Quelli del potassio'],['Quelli del sodio',1],['Quelli del cloro']].forEach(([t,ok])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{[...$('ris').children].forEach(x=>x.className='');b.className=ok?'si':'nn';w1.gesto(ok?'giusta':'sbagliata');w2.gesto(ok?'giusta':'sbagliata');$('esito').textContent=ok?'Giusto: il sodio entra e il potenziale sale.':'Non ancora. Rileggi il secondo paragrafo.'};$('ris').append(b)});
+$('pausa').onclick=()=>{if(fine)return vai(0);su=!su;righe()};$('ind').onclick=()=>vai(ip-1);$('ava').onclick=()=>vai(ip+1);$('vel').onclick=()=>{ritmo=ritmo===1?1.25:ritmo===1.25?1.5:1;$('vel').textContent=String(ritmo).replace('.',',')+'×'};
+if(ferma.matches)L=0;mostra();inizia();righe();
+let era=performance.now();const giro=o=>{const dt=Math.min(.05,(o-era)/1000);era=o;const f=$('fig').getBoundingClientRect(),r=$('w1').getBoundingClientRect();w1.giu=f.left<r.right;voce(dt);w1.passo(dt,L);w2.parla=false;w2.passo(dt,L);requestAnimationFrame(giro)};requestAnimationFrame(giro);
+}</script></body></html>

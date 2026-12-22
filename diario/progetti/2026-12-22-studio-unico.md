@@ -20,3 +20,6 @@ Richieste dell'utente: Appunti dentro Studio; Studio a livelli (piano → strume
 - Wind: idea A (al leggio). La faccia NON è bianca: dentro è vuota tranne occhi e bocca, prende il colore di ciò che ha sotto (`.m-a` fill none, style.css:1837). Vale ovunque appaia Wind: controllare la leggibilità quando il tasto sta sopra al testo.
 - Lavorare anche sul layout orizzontale: bozze mandate (lezione iPad, lezione telefono, Studio, Nuova sessione), in attesa del suo parere.
 - Prossimo esame: 11 gennaio 2027. La raccolta di voto e questionario deve essere pronta prima.
+- Ordine approvato («si va bene»): prima dell'11/01 manutenzione, raccolta voto + questionario, Wind al leggio (verticale e orizzontale); dopo l'esame struttura, sessione, richiami, calibrazione.
+- Wind mentre spiega: l'utente vuole «belle animazioni più o meno dinamiche». Prova animata: `diario/progetti/wind-animato.html` (4 livelli: Ferma, Calma, Viva, Teatrale; 7 gesti). Stella, rombi e nastro ridisegnati come pezzi SVG separati (stesse misure di wind-anello.png): i rombi fanno da mani. In attesa della sua scelta.
+- Limite noto: la voce vera non dà la posizione esatta di ogni parola (l'evidenziatore è stato visto 3–5 parole avanti): bocca e inizio paragrafo reggono, il cenno sulla parola chiave può andare fuori tempo → agganciarlo all'evidenziatore, non all'orologio.
