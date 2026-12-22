@@ -65,7 +65,7 @@ const Aiuti = (() => {
     { id: 'giornatascelta', dove: [], sel: '[data-apri]', testo: 'La casella della giornata la sceglie tutta; la freccia apre i suoi argomenti, da scegliere uno per uno. Puoi prendere una giornata e metà di un’altra.' },
     { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: 'Gestisci apre le azioni del piano. Elimina il piano conserva schede e punteggi; l\'eliminazione arriva anche sugli altri dispositivi. Tieni premuto Prepara la giornata per scegliere i giorni.' },
     { id: 'crea', dove: ['studio'], sel: '.crea-btn', testo: 'Con «Crea» fai quiz, flashcard e appunti: scegli cosa e da dove (piano, libro o argomento), al resto penso io.', scorri: true },
-    { id: 'studionuova', dove: ['studio'], sel: '[aria-label="Piano e Materiali"]', testo: 'Tocca una voce del Piano per il prossimo passo e i suoi materiali. Quiz, flashcard, lezioni, appunti e mappe stanno in Materiali, i ripassi in Oggi.' },
+    { id: 'studionuova', dove: ['studio'], sel: '[aria-label="Piano e Materiali"]', testo: 'Tocca una voce del Piano per il prossimo passo e i suoi materiali. In Materiali, col filtro Appunti, tieni premuto + per una mappa.' },
     { id: 'prognuova', dove: ['progressi'], sel: '.sn [role=tablist]', testo: 'Ora: il punto più debole e ogni materia. Memoria: ricordo e tempo di studio. Esami: date e voti.' },
     { id: 'studiotre', dove: ['studio'], sel: '[aria-label="Sezioni di Studio"]', testo: 'Studio ha tre viste: Ripassa (flashcard, poi le schede da rifare e le domande sbagliate), Piano e Progressi (esami, numeri, argomenti di ogni materia). Tieni premuto Studio in basso per andarci dritto.' },
     { id: 'esitoesame', dove: ['studio'], sel: '.esame-voto', testo: 'Dopo un esame l’app chiede in Oggi com’è andato: 5 domande, il voto anche dopo, in trentesimi o decimi. Lo riapri da qui. Il piano non cambia da solo.' },
@@ -168,8 +168,8 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-22', 'Nuova sezione Studio, in prova: la accendi da Altro › Studio e AI (senza giorni di fila né griglia degli appunti). Spenta, non cambia nulla.', ['studionuova', 'prognuova']],
-    ['2026-12-22', 'Piani intelligenti: dopo «Ricalcola» i minuti di una parte iniziata restano contati e la prova a freddo già fatta non torna.', ['pianoazioni']],
+    ['2026-12-22', 'Nuova sezione Studio, in prova: accendila da Altro › Studio e AI (niente giorni di fila e griglia degli appunti). Spenta, non cambia nulla.', ['studionuova', 'prognuova']],
+    ['2026-12-22', 'Piani intelligenti: dopo «Ricalcola» restano i minuti delle parti iniziate e la prova a freddo già fatta.', ['pianoazioni']],
     ['2026-12-22', 'Suggerimenti in Oggi e Studio: se la pagina si aggiorna mentre ne leggi uno, torna finché non lo chiudi tu.', ['adesso']],
     ['2026-12-22', 'Lezione: mentre legge, Wind sta al leggio accanto ai comandi, muove la bocca e indica le figure. In pausa è fermo.', ['ascolta']],
     ['2026-12-22', 'Piani intelligenti: appunti, mappe e lezioni restano legati alla loro unità anche dopo «Ricalcola», e una mappa non compare più in un altro piano.', ['lungoappunto', 'mappelista']],

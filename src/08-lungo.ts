@@ -191,6 +191,8 @@ const MenuLungo = {
   nuovo: (g?: Date): VoceLungo[] => [{ t: 'Evento', ic: 'cal', f: () => apriEvento(undefined, undefined, { inizio: g || oggi() }) },
     { t: 'Promemoria', ic: 'sveglia', f: () => apriTask(undefined, g ? { scadenza: ymd(g) } : undefined) },
     { t: 'Appunto', ic: 'libro', f: () => apriAppunto() }, { t: 'Mappa', sotto: 'Mappa concettuale', ic: 'mappa', f: () => apriMappa() }],
+  /** «+» di Materiali col filtro Appunti (C2, 22/12): appunto e mappa subito, il resto dal foglio Crea. */
+  appunti: (): VoceLungo[] => [...MenuLungo.nuovo().slice(2), { t: 'Altro da creare', sotto: 'Quiz, flashcard, da un libro', ic: 'piu', f: () => apriCrea() }],
   /** U-056 allineamento 2 (08/12): argomento `i` dell'indice del libro `l` (Biblioteca). Apri e Correggi vivono nel chunk e arrivano già pronte. */
   argomento: (l: LibroRec, i: number, apri: () => void, correggi: () => void): VoceLungo[] => [{ t: 'Apri nel lettore', ic: 'documento', f: apri },
     { t: 'Quiz', ic: 'quiz', f: () => void caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined').then(() => QuizPiano.daVoce(l, i)) },

@@ -173,8 +173,8 @@ async function scegliPiano(): Promise<void> {
  *  redesign Piano (14/12): le altre azioni stanno tutte nel menu unico di menuPiano(). */
 function bottoniGeneratore(p?: PkPiano): HTMLElement | null {
   if (!p) return h('div.bottoni', null, h('button.btn', { onclick: () => scegliPiano() }, '＋ Crea piano'));
-  const nas = Studio.nascosto(p.id), ai = PianiAI.eAI(p), riga = PianiAI.bottoni(p);
-  return nas || riga ? h('div', null, nas ? h('div.tenue.piccolo', null, ai ? '⏸ Piano in pausa: non compare in Oggi, nel calendario, nei ritardi e nei ripassi. «▶ Riprendi il piano» è in «Gestisci».' : '🙈 Piano nascosto: non compare in Oggi, nel calendario, nei ritardi e nei ripassi. «Mostra di nuovo» è in «Gestisci».') : null, riga ? h('div.bottoni', null, riga) : null) : null;
+  const dove = studioNuovo() ? 'nel menu che si apre dal nome del piano.' : 'in «Gestisci».', nas = Studio.nascosto(p.id), ai = PianiAI.eAI(p), riga = PianiAI.bottoni(p);
+  return nas || riga ? h('div', null, nas ? h('div.tenue.piccolo', null, ai ? '⏸ Piano in pausa: non compare in Oggi, nel calendario, nei ritardi e nei ripassi. «▶ Riprendi il piano» è ' + dove : '🙈 Piano nascosto: non compare in Oggi, nel calendario, nei ritardi e nei ripassi. «Mostra di nuovo» è ' + dove) : null, riga ? h('div.bottoni', null, riga) : null) : null;
 }
 /** Redesign Piano (14/12, scelta dell'utente «tutte nel ⋯ unico»): un solo menu «Gestisci» per ogni tipo di piano
  *  (prima: 2-5 pulsanti per i piani dalle schede e generati, un menu a parte per i piani AI). Ripianifica sta nel righello. */

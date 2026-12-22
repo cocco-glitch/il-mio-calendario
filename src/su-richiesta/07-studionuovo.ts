@@ -138,7 +138,7 @@ const StudioNuovo = (() => {
     const q = norm(UI.matCerca).trim(), interi = UI.matTipo === 'carte' ? Materiali.tutto().interi.filter(m => norm(m.tit).includes(q)) : [];
     return h('div.sn-elenco', { 'aria-live': 'polite' }, interi.length ? h('section.card', { 'data-mazzi-interi': '' }, h('h2.card-titolo', null, 'Mazzi interi'), interi.map(m => rigaMat(m))) : null, l.length ? aBlocchi('materiali', UI.matTipo + '|' + UI.matCerca, voci.map(([k, x]) => ({ voci: x, sezione: (): [HTMLElement, HTMLElement] => {
       const z = u.get(k), s = h('section.card', null, k === '*' ? null : h('div.card-testa', null, h('h2.card-titolo', null, z ? z.x.titolo : 'Senza argomento'), h('span.tenue.piccolo', null, z && piu ? [h('span', null, z.p.titolo), ' · '] : null, String(x.length)))); return [s, s]; } })), m => rigaMat(m))
-      : h('section.card', null, UI.matCerca ? vuoto('Prova con altre parole.', 'Niente con questo nome', ['Cancella la ricerca', () => { UI.matCerca = ''; disegna(); }])
+      : interi.length ? null : h('section.card', null, UI.matCerca ? vuoto('Prova con altre parole.', 'Niente con questo nome', ['Cancella la ricerca', () => { UI.matCerca = ''; disegna(); }])
         : vuoto('Un quiz, un mazzo, un appunto o una mappa: tutto quello che crei arriva qui.', 'Ancora niente', ['Crea', () => apriCrea(UI.matTipo === 'app' ? 'appunti' : UI.matTipo === 'carte' ? 'carte' : UI.matTipo === 'quiz' ? 'quiz' : undefined)])));
   }
   const altroMat = () => tendina('⋯', () => [
@@ -146,7 +146,7 @@ const StudioNuovo = (() => {
     { testo: 'Ripasso su misura', azione: () => void caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.apri()), gruppo: 'Gestisci' },
     { testo: 'Seleziona appunti', azione: () => void caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.appunti()), gruppo: 'Gestisci' },
     { testo: 'Flashcard', azione: () => void importaCarte(), gruppo: 'Importa' }, { testo: 'Appunti', azione: () => void importaAppunti(), gruppo: 'Importa' }, { testo: 'Sposta quiz importati', azione: () => ImportaDrive.gestisci(), gruppo: 'Importa' },
-    { testo: 'Nuovo mazzo', azione: () => void chiedi('Nome del mazzo', [{ testo: 'Crea', valore: '' }], '', '').then(n => { if (n) editorCarta(Carte.nuovoMazzo(n).id); }), gruppo: 'Crea' },
+    { testo: 'Nuova mappa', azione: () => apriMappa(), gruppo: 'Crea' }, { testo: 'Nuovo mazzo', azione: () => void chiedi('Nome del mazzo', [{ testo: 'Crea', valore: '' }], '', '').then(n => { if (n) editorCarta(Carte.nuovoMazzo(n).id); }), gruppo: 'Crea' },
     { testo: 'Nuovo corso a schede', azione: () => editorCorso(), gruppo: 'Crea' }, { testo: 'Centro di creazione (avanzato)', azione: () => conCrea(() => Crea.avanzati()), gruppo: 'Crea' }], 'Gestisci, importa e crea');
   function materiali(): (HTMLElement | null)[] {
     const mz = UI.mazzoAperto, aperto = mz && Stato.prendi<Mazzo>(mz); if (aperto && !aperto.deleted) return [vistaMazzo(aperto)];

@@ -5,6 +5,8 @@
 - D4 Materiali › Carte: il mazzo intero di ogni materia con le sue azioni, senza contare due volte le carte;
 - D5 un corso a schede senza piano sta nella vista Piano; D6 col filtro Appunti il «+» scrive subito un appunto e lo dice al lettore di schermo;
 - D7 il nome lungo del piano si tronca con «…», il conteggio accanto resta; D8 da spenta Studio e Oggi restano quelli di prima.
+- C1 cercando il nome di una materia il mazzo intero non sta sopra «Niente con questo nome»; C2 dal «+» del filtro Appunti (tieni premuto) e dal ⋯ si crea una mappa;
+- C3 il piano in pausa dice dove sta «Riprendi»; C4 dentro un mazzo aperto il «+» è «Crea»; C5 step di più piani: lo dice; C6 minuti dei 7 giorni per materia.
 Uso: python3 test/studio_decisioni.py (IMC_TEST_DIST = un'altra build)"""
 from playwright.sync_api import sync_playwright
 import os
@@ -38,14 +40,21 @@ with sync_playwright() as p:
     pg.evaluate("() => { UI.progVista = 'memoria'; vai('progressi'); }"); pg.wait_for_function("() => document.querySelector('.sn .debole-riga')")
     t = pg.evaluate("() => { const c = [...document.querySelectorAll('.sn > .card')], i = c.findIndex(x => x.querySelector('.grafico')); return i < 0 ? null : [c[i - 1].querySelector('h2').textContent, c[i].innerText.replace(/\\s+/g, ' '), c[i].querySelectorAll('.colonna').length, c[i].querySelectorAll('.pila > div').length, ['', 6, 29].map(n => durata(minutiStudio(piuGiorni(oggi(), -(n || 0)), oggi()))), [...c[i].querySelectorAll('.colonna > span')].map(x => x.textContent).join() === Array.from({ length: 14 }, (_, n) => piuGiorni(oggi(), n - 13).getDate()).join()]; }")
     ok(t and t[5] and t[0].startswith('Tempo di studio') and all(x in t[1] for x in ('Tempo con il timer', t[4][0] + ' oggi', t[4][1] + ' ultimi 7 giorni', t[4][2] + ' ultimi 30')) and t[2] == 14 and t[3] == 6, 'D2 timer: oggi, 7 e 30 giorni e 14 colonne, dopo il tempo per strumento (%s)' % t)
+    st = pg.evaluate("() => { const s = [{ id: 'sess-e', data: ymd(oggi()), minuti: 20, m: 'ECO' }, { id: 'sess-n', data: ymd(oggi()), minuti: 5 }, { id: 'sess-v', data: ymd(piuGiorni(oggi(), -7)), minuti: 90, m: 'ECO' }]; s.forEach(x => Stato.salva({ type: 'sessione', updatedAt: 0, ...x }, true)); disegna(); const r = [...document.querySelectorAll('.sn-sette')].map(e => [...e.querySelectorAll('span')].map(x => x.textContent)), a = durata(minutiStudio(piuGiorni(oggi(), -6), oggi(), 'ECO')); s.forEach(x => Stato.elimina(x.id)); return [r, a]; }")
+    ok(st == [[['Fisiologia', '3 h 45 min in 7 giorni'], ['Economics', '20 min in 7 giorni'], ['Senza materia', '5 min in 7 giorni']], '20 min'], 'C6 minuti di 7 giorni per materia, dal più studiato (%s)' % st)
     # D3
     RIGA = "() => { vai('oggi'); const e = document.querySelector('.og-stato'); return e && [e.textContent, [...e.children].map(x => x.getClientRects().length)]; }"
-    r = pg.evaluate("() => { const v = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale); return [v.filter(x => Studio.stepFatto(x.v.k, x.p)).length, v.length]; }"); a = pg.evaluate(RIGA)
-    ok(r[1] > 0 and a == ['Fisiologia, esame tra 20 giorni · %d di %d step oggi' % tuple(r), [1, 1]] and not pg.evaluate(FUORI), 'D3 esame e step di oggi, ogni pezzo intero (%s)' % a)
+    r = pg.evaluate("() => { const v = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale); return [v.filter(x => Studio.stepFatto(x.v.k, x.p)).length, v.length, new Set(v.map(x => x.p.id)).size]; }"); a = pg.evaluate(RIGA)
+    ok(r[1] > 0 and r[2] == 2 and a == ['Fisiologia, esame tra 20 giorni · %d di %d step oggi, tutti i piani' % tuple(r[:2]), [1, 1]] and not pg.evaluate(FUORI), 'D3 esame e step di oggi, ogni pezzo intero (%s)' % a)
     pg.evaluate("() => { const x = Studio.vociDelGiorno(oggi()).find(y => !y.v.speciale); Studio.segnaStepAMano(x.v.k, x.p, true); const y = Studio.pkPiani().flatMap(p => p.giorni.filter(g => g.data < ymd(oggi())).flatMap(g => g.voci.map(v => [v, p])))[0]; Studio.segnaStepAMano(y[0].k, y[1], false); }"); c = pg.evaluate(RIGA)
-    ok(c == ['Fisiologia, esame tra 20 giorni · %d di %d step oggi · 1 in ritardo' % (r[0] + 1, r[1]), [1, 1, 1]] and not pg.evaluate(FUORI), 'D3 con un ritardo e uno step fatto (%s)' % c)
+    ok(c == ['Fisiologia, esame tra 20 giorni · %d di %d step oggi, tutti i piani · 1 in ritardo' % (r[0] + 1, r[1]), [1, 1, 1]] and not pg.evaluate(FUORI), 'D3 con un ritardo e uno step fatto (%s)' % c)
     pg.evaluate("() => { window.es0 = Stato.prendi('esame-1'); Stato.elimina('esame-1'); window.pk0 = Stato.tutti('pacchetto').filter(r => r.contenuto.vincoliAI); for (const r of pk0) Stato.salva({ ...r, contenuto: { ...r.contenuto, vincoliAI: { ...r.contenuto.vincoliAI, dataTarget: ymd(piuGiorni(oggi(), -1)) } } }); }"); e = pg.evaluate(RIGA); pg.evaluate("() => { Stato.salva({ ...es0, deleted: false }); pk0.forEach(r => Stato.salva(r)); }")
-    ok(e and e[0] == '%d di %d step oggi · 1 in ritardo' % (r[0] + 1, r[1]), 'D3 senza esame restano gli step (%s)' % e)
+    ok(e and e[0] == '%d di %d step oggi, tutti i piani · 1 in ritardo' % (r[0] + 1, r[1]), 'D3 senza esame restano gli step (%s)' % e)
+    u = pg.evaluate("() => { const r = Stato.prendi('pk-ai-eco'); Stato.elimina(r.id); vai('oggi'); const t = document.querySelector('.og-stato').textContent; Stato.salva({ ...r, deleted: false }); return t; }")
+    ok(' step oggi' in u and 'tutti i piani' not in u, 'C5 con un piano solo non parla di «tutti i piani» (%s)' % u)
+    # C3
+    z = pg.evaluate("() => { const f = () => { const t = document.querySelector('main').innerText; return [/nome del piano/.test(t), /in «Gestisci»/.test(t), /in pausa/.test(t)]; }; Studio.nascondiPiano('ai-fis', true); vaiStudio('piano', { piano: 'ai-fis' }); const a = f(), n = document.querySelector('.piano-nome').getAttribute('aria-label') || document.querySelector('.piano-nome').textContent; const i = imp(); i.strutturaNuova = false; Stato.salva(i); disegna(); const b = f(); i.strutturaNuova = true; Stato.salva(i); Studio.nascondiPiano('ai-fis', false); return [a, b]; }")
+    ok(z == [[True, False, True], [False, True, True]], 'C3 piano in pausa: «Riprendi» è nel menu del nome del piano; da spenta in «Gestisci» (%s)' % z)
     # D4
     pg.evaluate("() => { UI.studioVista = 'materiali'; UI.matTipo = 'carte'; UI.matCerca = ''; vai('studio'); }"); pg.wait_for_selector('.sn-elenco .voce-lista')
     i = pg.evaluate("() => [...document.querySelectorAll('[data-mazzi-interi] .voce-lista')].map(e => [e.querySelector('.voce-titolo').textContent, e.querySelector('.voce-sotto').textContent])")
@@ -57,12 +66,19 @@ with sync_playwright() as p:
         q.click(); pg.wait_for_selector('main button:has-text("‹ Materiali")'); v = testo('main'); pg.evaluate("() => { UI.mazzoAperto = undefined; UI.matCerca = 'econ'; disegna(); }"); f = pg.evaluate("() => [...document.querySelectorAll('[data-mazzi-interi] .voce-titolo')].map(e => e.textContent)"); pg.evaluate("() => { UI.matCerca = ''; }")
         ok('Altre azioni' in mn and 'Ripassa 20 carte' in v and '30 carte' in v and 'Altro' in v and f == ['Economics'], 'D4 si apre, si ripassa tutto, ha le sue opzioni e si trova cercando (%s | %s | %s)' % (mn.replace('\n', ' ')[:70], v[:90], f))
     else: ok(False, 'D4 si apre, si ripassa tutto, ha le sue opzioni')
+    c1 = pg.evaluate("() => { const f = q => { UI.matCerca = q; disegna(); const t = document.querySelector('.sn-elenco').innerText; return [!!document.querySelector('[data-mazzi-interi]'), /Niente con questo nome/.test(t)]; }, r = ['fisiologia', 'zzz'].map(f); UI.matCerca = ''; disegna(); return r; }")
+    ok(c1 == [[True, False], [False, True]], 'C1 trovato il mazzo intero, niente «Niente con questo nome»; se non c’è nulla lo dice (%s)' % c1)
+    c4 = pg.evaluate("() => { UI.matTipo = 'app'; UI.mazzoAperto = mazzoPiano('ai-fis', 'U1'); disegna(); const a = document.querySelector('.piu-testa').getAttribute('aria-label'); UI.mazzoAperto = undefined; UI.matTipo = 'carte'; disegna(); return a; }")
+    ok(c4.startswith('Crea quiz'), 'C4 dentro un mazzo aperto il «+» è «Crea» (%s)' % c4)
     an = pg.evaluate("() => { const s = r => Stato.salva({ updatedAt: 0, ...r }, true); s({ id: 'mz-a', type: 'mazzo', nome: 'Chimica' }); s({ id: 'mz-b', type: 'mazzo', nome: 'Organica', padre: 'mz-a' }); s({ id: 'mz-c', type: 'mazzo', nome: 'Alcani', padre: 'mz-b' }); s({ id: 'cr-c', type: 'carta', mazzo: 'mz-c', f: 'a', r: 'b', tipo: 'base' }); s({ id: 'cr-a', type: 'carta', mazzo: 'mz-a', f: 'a', r: 'b', tipo: 'base' }); const r = Materiali.tutto().interi.map(m => [m.tit, m.n]).filter(x => !/Fisio|Econ/.test(x[0])); for (const k of ['mz-a', 'mz-b', 'mz-c', 'cr-a', 'cr-c']) Stato.elimina(k); return r; }")
     ok(an == [['Chimica', 2]], 'D4 mazzi annidati: un solo mazzo intero, con le carte di tutti i livelli (%s)' % an)
     # D6
     et = {}
     for m in ('', 'quiz', 'carte', 'lez', 'app'): pg.evaluate("m => { UI.matTipo = m; vai('studio'); }", m); et[m] = pg.get_attribute('.piu-testa', 'aria-label')
-    prima = pg.evaluate("() => Stato.tutti('appunto').length"); pg.click('.piu-testa'); pg.wait_for_function("() => document.querySelector('.appunto-modo, .crea') || /Da dove parto|Cosa vuoi creare/.test(document.body.innerText)"); ap = pg.evaluate("() => !!document.querySelector('.appunto-modo')")
+    pg.locator('.piu-testa').dispatch_event('contextmenu'); lu = pg.evaluate("() => [...document.querySelectorAll('.lungo-menu [role=menuitem], .lungo-menu button')].map(e => e.textContent)"); pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('.lungo-menu') && performance.now() - lungoAppena > 650")
+    pg.locator('.sn-cerca .tendina-btn').click(); me = pg.wait_for_function("() => { const t = [...document.querySelectorAll('[role=menu], .tendina-menu')].map(e => e.innerText).join(' '); return /Nuovo mazzo/.test(t) && t; }").json_value(); pg.keyboard.press('Escape')
+    ok(len(lu) == 3 and all(x in ' '.join(lu) for x in ('Appunto', 'Mappa', 'Altro da creare')) and 'Nuova mappa' in me, 'C2 mappa dal «+» tenuto premuto e dal ⋯ (%s)' % lu)
+    pg.click('.piu-testa'); pg.wait_for_function("() => document.querySelector('.appunto-modo, .crea') || /Da dove parto|Cosa vuoi creare/.test(document.body.innerText)"); ap = pg.evaluate("() => !!document.querySelector('.appunto-modo')")
     ok(et.pop('app') == 'Nuovo appunto' and set(et.values()) == {'Crea quiz, flashcard, appunti o mappe'} and ap, 'D6 filtro Appunti: il «+» apre un appunto nuovo e lo dice; con gli altri resta «Crea» (%s, %s)' % (et, ap))
     pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); UI.studioVista = 'piano'; vai('studio'); }"); ok(pg.get_attribute('.piu-testa', 'aria-label').startswith('Crea quiz'), 'D6 nella vista Piano il «+» è sempre «Crea»')
     # D7

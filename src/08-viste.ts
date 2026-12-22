@@ -174,13 +174,13 @@ function vistaOggi(): HTMLElement {
 }
 
 const esameVicino = () => esamiNoti().filter(e => giorniA(e.data) >= 0).sort((a, b) => a.data < b.data ? -1 : 1)[0];
-/** Gli step del piano di oggi: [fatti, tutti]. */
-function stepDiOggi(): [number, number] { const v = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale); return [v.filter(x => Studio.stepFatto(x.v.k, x.p)).length, v.length]; }
+/** Gli step di oggi: [fatti, tutti, da quanti piani]. */
+function stepDiOggi(): [number, number, number] { const v = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale); return [v.filter(x => Studio.stepFatto(x.v.k, x.p)).length, v.length, new Set(v.map(x => x.p.id)).size]; }
 /** «Studio unico»: «Fisiologia, esame tra 20 giorni · 0 di 2 step oggi · 1 in ritardo» (D3), e si va al Piano. Senza niente da dire non c'è.
  *  Ogni pezzo va a capo intero, col suo puntino. */
 function statoStudio(): HTMLElement | null {
-  const es = esameVicino(), n = es ? giorniA(es.data) : 0, r = Studio.pkPiani().length ? Studio.inRitardo().length : 0, [f, tot] = stepDiOggi();
-  const p = [es ? h('span', null, es.nome + ', esame ' + (n ? 'tra ' + plurale(n, 'giorno', 'giorni') : 'oggi')) : null, tot ? h('span', null, f + ' di ' + tot + ' step oggi') : null,
+  const es = esameVicino(), n = es ? giorniA(es.data) : 0, r = Studio.pkPiani().length ? Studio.inRitardo().length : 0, [f, tot, np] = stepDiOggi();
+  const p = [es ? h('span', null, es.nome + ', esame ' + (n ? 'tra ' + plurale(n, 'giorno', 'giorni') : 'oggi')) : null, tot ? h('span', null, f + ' di ' + tot + ' step oggi' + (np > 1 ? ', tutti i piani' : '')) : null,
     r ? h('span.in-ritardo', null, r + (tot ? '' : ' step') + ' in ritardo') : null].filter(Boolean) as HTMLElement[];
   return p.length ? h('button.btn-testo.og-stato', { type: 'button', onclick: () => vaiStudio('piano') }, p.flatMap((x, i) => i ? [' · ', x] : [x])) : null;
 }

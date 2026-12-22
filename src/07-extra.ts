@@ -190,12 +190,15 @@ function sezioneTempo(titolo = 'Tempo di studio'): HTMLElement {
   const giorni = Array.from({ length: 14 }, (_, i) => piuGiorni(g, i - 13));
   const ses = Stato.tutti<Sessione>('sessione');
   const perGiorno = giorni.map(d => { const k = ymd(d), o: Record<string, number> = {}; for (const s of ses) if (s.data === k) o[s.m || '?'] = (o[s.m || '?'] || 0) + s.minuti; return o; });
+  // C6 (22/12): nella nuova sezione i minuti dei 7 giorni di ogni materia stanno qui (da spenta sono scritti in ogni materia); dicono anche di chi è il colore
+  const sette: Record<string, number> = {}; if (studioNuovo()) for (const o of perGiorno.slice(-7)) for (const m in o) sette[m] = (sette[m] || 0) + o[m];
   const max = Math.max(30, ...perGiorno.map(o => Object.values(o).reduce((a, b) => a + b, 0)));
   return h('section.card', null, h('h2.card-titolo', null, titolo),
       h('div.numeri', null, numero(durata(minutiStudio(g, g)), 'oggi'), numero(durata(minutiStudio(piuGiorni(g, -6), g)), 'ultimi 7 giorni'), numero(durata(minutiStudio(piuGiorni(g, -29), g)), 'ultimi 30')),
       h('div.grafico', { role: 'img', 'aria-label': 'Minuti di studio negli ultimi 14 giorni' }, perGiorno.map((o, i) => h('div.colonna', { title: dataBreve(giorni[i]) + ': ' + durata(Object.values(o).reduce((a, b) => a + b, 0)) },
         h('div.pila', null, Object.entries(o).map(([m, v]) => h('div', { style: { height: (v / max) * 100 + '%', background: m === '?' ? 'var(--tenue)' : coloreMateria(m) } }))),
         h('span', null, String(giorni[i].getDate()))))),
+      Object.entries(sette).sort((a, b) => b[1] - a[1]).map(([m, v]) => h('div.sn-sette', null, h('i.sn-punto', { 'aria-hidden': 'true', style: { background: m === '?' ? 'var(--tenue)' : coloreMateria(m) } }), h('span', null, m === '?' ? 'Senza materia' : nomeMateria(m)), h('span.tenue', null, durata(v) + ' in 7 giorni'))),
       ses.length ? null : h('div.tenue.piccolo', null, 'Usa il timer (▶) per registrare il tempo di studio.'));
 }
 function vistaStatistiche(): HTMLElement {
