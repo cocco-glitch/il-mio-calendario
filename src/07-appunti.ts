@@ -315,7 +315,37 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     svuota(stato); stato.append('🃏 ' + n + (n === 1 ? ' carta' : ' carte'), cambiato ? ' · modifiche non salvate' : ' · salvato', (() => { const e = col.sub ? Appunti.errori({ ...ap, sub: col.sub }).length : 0; return e ? ' · ⚠️ ' + e + ' errori quiz' : ''; })());
   };
   let timer = 0;
-  const salvaOra = () => { ap.titolo = titolo.value; ap.testo = testo.value; ap.riassunto = riass.value.trim() || undefined; if (pagina) { const d = pagina.dati(); ap.mano = manoVuota(d) ? undefined : d; } if (!ap.testo.trim() && !ap.titolo.trim() && !ap.mano) return; const r = Appunti.salva(ap); Object.assign(ap, Stato.prendi<Appunto>(ap.id) || {}); cambiato = false; aggiornaStato(); return r; };
+  // C-4 (22/12): l'appunto può cambiare su un altro dispositivo mentre qui è aperto. Prima si riscriveva il testo intero di questa casella, vecchio, e
+  // ciò che era stato scritto altrove spariva ovunque. `base` = i campi com'erano all'ultimo scambio con Stato: ciò che qui non è cambiato si prende
+  // da lì; se lo stesso campo è cambiato di qua e di là resta questo e l'altra versione diventa un appunto a parte (uno al giorno per dispositivo).
+  type Campi = { titolo: string; testo: string; riassunto: string; mano: string };
+  const firmaM = (m?: Mano) => manoVuota(m) ? '' : JSON.stringify(m, (k, v) => k === 's' && typeof v === 'string' && v.startsWith('data:') ? Allegati.rifDi(v) : v);
+  const campi = (x: Appunto): Campi => ({ titolo: x.titolo, testo: x.testo, riassunto: x.riassunto || '', mano: firmaM(x.mano) });
+  let base = campi(ap), maniQui = '', vista = ap.updatedAt;
+  const apriPagina = () => { if (typeof paginaMano === 'undefined') return; svuota(zonaMano); pagina = paginaMano(zonaMano, ap.mano, modifica, sfondoModello, opzMano); maniQui = firmaM(pagina.dati()); };
+  /** Porta in `ap` e nelle caselle ciò che è cambiato altrove. */
+  function riprendi(): void {
+    const x = Stato.prendi<Appunto>(ap.id); if (!x || x.updatedAt === vista) return;
+    const l = campi(x), qui: Campi = { titolo: ap.titolo, testo: ap.testo, riassunto: ap.riassunto || '', mano: firmaM(ap.mano) }, sue = {} as Partial<Appunto>; let due = false;
+    for (const k of ['titolo', 'testo', 'riassunto', 'mano'] as const) {
+      if (qui[k] === base[k] || l[k] === qui[k]) (sue as Rec)[k] = x[k];
+      else { (sue as Rec)[k] = ap[k]; if (l[k] !== base[k]) due = true; }
+    }
+    if (due) {
+      const id = 'ap-alt-' + Carte.hash(ap.id + ymd(new Date()) + Privacy.idDispositivo());
+      void Stato.salva({ ...x, id, titolo: x.titolo + ' (altra versione, ' + dataBreve(new Date()) + ')', drive: undefined, fonte: undefined } as Appunto, true);
+      avviso('Questo appunto è cambiato anche su un altro dispositivo. Qui resta il tuo; l’altra versione è negli Appunti: «' + x.titolo.slice(0, 40) + ' (altra versione…)».', 12000);
+    }
+    const step = ap.sub !== x.sub && cambiato ? { sub: ap.sub, micro: ap.micro, subMano: ap.subMano } : {};
+    const foglio = pagina && sue.mano === x.mano && l.mano !== base.mano;
+    Object.assign(ap, x, sue, step); vista = x.updatedAt; base = l; if (foglio) apriPagina();
+    for (const [c, t] of [[titolo, ap.titolo], [testo, ap.testo], [riass, ap.riassunto || '']] as [HTMLTextAreaElement, string][]) if (c.value.trim() !== t.trim()) { const [i, f] = [c.selectionStart, c.selectionEnd]; c.value = t; if (document.activeElement === c) c.setSelectionRange(i, f); }
+  }
+  v.segnale.addEventListener('abort', Stato.ascolta(() => { if (!cambiato) { riprendi(); aggiornaStato(); } }));   // niente in sospeso qui: si vede subito ciò che arriva
+  const salvaOra = () => {
+    ap.titolo = titolo.value; ap.testo = testo.value; ap.riassunto = riass.value.trim() || undefined; if (pagina) { const d = pagina.dati(); if (firmaM(d) !== maniQui) ap.mano = manoVuota(d) ? undefined : d; }
+    if (!ap.testo.trim() && !ap.titolo.trim() && !ap.mano) return; riprendi(); const r = Appunti.salva(ap); Object.assign(ap, Stato.prendi<Appunto>(ap.id) || {}); base = campi(ap); vista = ap.updatedAt; if (pagina) maniQui = firmaM(pagina.dati()); cambiato = false; aggiornaStato(); return r;
+  };
   const modifica = () => { cambiato = true; aggiornaStato(); clearTimeout(timer); timer = setTimeout(salvaOra, 1500) as any; };
   titolo.addEventListener('input', modifica); testo.addEventListener('input', modifica); riass.addEventListener('input', modifica);
   // U-006: si salva subito se l'app va in background o la pagina si chiude (prima: persa l'ultima frase scritta entro 1,5 s)
@@ -483,7 +513,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     testo.placeholder = modo === 'mano' ? 'Testo dell\'appunto: scrivilo qui, oppure ⋯ › ⌨ «Leggi la mia scrittura» nella barra della penna per trascrivere la pagina.' : testo.placeholder;
     zonaMano.hidden = modo !== 'mano';
     // intervento G (09/12): l'editor a penna arriva al primo uso; chi deve scriverci (📎) aspetta la promessa
-    if (modo === 'mano' && !pagina) return editorMano().then(() => { if (modo === 'mano' && !pagina) pagina = paginaMano(zonaMano, ap.mano, modifica, sfondoModello, opzMano); }, () => avviso('L’editor a penna non si è caricato: riprova con la connessione.'));
+    if (modo === 'mano' && !pagina) return editorMano().then(() => { if (modo === 'mano' && !pagina) apriPagina(); }, () => avviso('L’editor a penna non si è caricato: riprova con la connessione.'));
   }
   mostraModo();
   // v0.33: modelli di pagina (solo per un appunto nuovo e vuoto)
