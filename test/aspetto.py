@@ -106,8 +106,9 @@ with sync_playwright() as p:
     # blocco 4: Oggi con una sola card in risalto, esami in una riga, ritardo compatto, timer senza doppioni, selettore dello step
     pg.emulate_media(reduced_motion='no-preference')
     # 11/12: il piano vero ha il primo appello il 10/12: dal giorno dopo resta un solo esame futuro. Un esame di prova a +20 giorni
-    # rende il controllo indipendente dalla data (la riga mostra comunque i 2 più vicini)
-    pg.evaluate("() => { const d = new Date(); d.setDate(d.getDate() + 20); Stato.salva({ id: 'esame-prova-aspetto', type: 'esame', updatedAt: 1, nome: 'Esame di prova', data: ymd(d) }); }")
+    # rende il controllo indipendente dalla data (la riga mostra comunque i 2 più vicini). 22/12: gli esami di prova sono due (+20 e
+    # +40 giorni), perché dal 12/01/2027 nei dati veri non ne resta nessuno
+    pg.evaluate("() => [20, 40].forEach(n => { const d = new Date(); d.setDate(d.getDate() + n); Stato.salva({ id: 'esame-prova-aspetto-' + n, type: 'esame', updatedAt: 1, nome: 'Esame di prova ' + n, data: ymd(d) }); })")
     pg.wait_for_function("() => (Studio.pkPiani().length > 0 && esamiNoti().filter(e => giorniA(e.data) >= 0).length >= 2)"); pg.evaluate("vai('oggi')"); pg.wait_for_timeout(300)
     # 19/12 Oggi a 3 elementi: l'esame più vicino sta in una tessera del riepilogo (tutti gli esami in Studio › Esami)
     vicino = pg.evaluate("esamiNoti().filter(e => giorniA(e.data) >= 0).sort((a, b) => a.data < b.data ? -1 : 1)[0].nome")
