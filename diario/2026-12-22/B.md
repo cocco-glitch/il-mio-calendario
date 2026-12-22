@@ -119,3 +119,8 @@
 - Tabella in diario/progetti/personalita-dettatura.md. La prova dura riproduce i difetti segnalati dall'utente.
 - C: evidenziatore per frase fce5916 riletto e provato da me (42 controlli, 215/215, tetti e cricchetti ok); manca l'esito della CI 51167534586. Non unito.
 - A lavora su claude/fervent-rubin-eg8l0r, C su claude/pronuncia.
+
+## 21:25Z — C ha consegnato evidenziatore e prima pronuncia
+- Evidenziatore per frase: fce5916, CI 51167534586 verde, riletto e provato da me. Pronto per l'ok del mattino.
+- Pronuncia: 4a12fb6 (claude/pronuncia). Provata da me su 212 frasi che C non aveva visto: circa 190 bene, 15 difetti rimandati a C. Il più grave: un segno meno perso in una formula.
+- Da chiedere al mattino: file nuovo pronuncia.js con limite 6 KB; file nuovo testowind.js con limite 4 KB (di A).
