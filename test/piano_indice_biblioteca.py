@@ -25,7 +25,7 @@ def prova(pg, materia, libro=None):
     pg.wait_for_selector('.pai-base .prof-riga')
     scegli_materia(pg, '.pai-base', materia)
     if libro: pg.locator('.pai-base select[aria-label="Libro della Biblioteca del piano"]').select_option(libro)
-    pg.locator('.pai-base input[type=date]').fill('2027-01-20')
+    pg.locator('.pai-base input[type=date]').fill(pg.evaluate('() => ymd(piuGiorni(new Date(), 29))'))   # esame tra 29 giorni: con la data fissa (20/01/2027) dal 12/01 le ore non bastavano più
     pg.locator('details.pai-avanzate > summary').click(); pg.locator('details.pai-indice > summary').click()
     ai = pg.locator('details.pai-avanzate label:has-text("Mappa gli argomenti") input[type=checkbox]')
     if ai.count() and ai.is_enabled() and ai.is_checked(): ai.uncheck()
