@@ -22,3 +22,5 @@
 - in corso · C: Wind nel quiz, ramo claude/wind-posto-libero da 83e5f43, stima 60–75 min.
 - 08:08Z difetto trovato prima dell'unione · «Collegamento»: il controllo locale non vede come ambigue «ATP» e «l'ATP» / «ATP, energia» / «energia (ATP)» (07-cervellocollega.ts:12). A corregge ora sopra 11e8bb7 (test dell'ambiguità, solo test). NON unire 0023f1e: aspettare il nuovo hash. Manca ancora il sì dell'utente.
 - 08:18Z DECISIONE UTENTE («si procedi») · unire su main «Collegamento» in Crea CON la correzione dell'ambiguità, e aggiornare sito e artefatto. Si aspetta l'hash corretto di A con CI verde.
+- 08:30Z fatto · «Collegamento» in Crea su main = 4d83483 (ok utente «si procedi»), con la correzione dell'ambiguità. Pre-push 64+32, CI 51008409470 10/10, Pubblica 51010773294 ok, sito = build, 360 px 0 errori, artefatto 1797928163-d4d7. A fermo: l'estensione a giornata, mazzi, Wind e testo incollato aspetta la prova dell'utente.
+- 08:35Z stato · C ha consegnato Wind nel quiz (60a7022, CI 51008150785 verde), verificato da B. Unione sopra 4d83483 in claude/integrazione-22-12, CI avviata. NON su main: manca l'ok dell'utente (foto, chunk nuovo posto.js 2 KB).
