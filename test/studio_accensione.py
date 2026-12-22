@@ -41,6 +41,13 @@ with sync_playwright() as p:
     # B3
     pg.evaluate("() => { UI.progVista = 'ora'; vai('progressi'); }"); pg.wait_for_selector('.sn [role=tablist]'); pg.evaluate("() => conAiuti(() => Aiuti.mostra(), true)")
     pg.wait_for_selector('.aiuto, #avvisi .avviso'); t = pg.evaluate("() => document.querySelector('.aiuto')?.textContent || ''"); ok('punto più debole' in t and 'Esami' in t, 'B3 «?» in Progressi spiega Ora, Memoria ed Esami (%s)' % t[:60]); pg.keyboard.press('Escape')
+    # B3b (CI 51079306598): un ridisegno (un chunk arrivato tardi, una sync) toglieva il suggerimento aperto dal «?» e nessuno lo riapriva
+    AI = "() => document.querySelector('.aiuto')?.dataset.aiuto || ''"
+    pg.evaluate("() => { vai('oggi'); Aiuti.mostra(); }"); pg.locator('.aiuto .btn', has_text='Avanti').click(); sec = pg.evaluate(AI); subito = pg.evaluate("() => { disegna(); return document.querySelectorAll('.aiuto').length; }")
+    pg.wait_for_selector('.aiuto'); ok(sec and subito == 0 and pg.evaluate(AI) == sec and pg.locator('.aiuto').count() == 1, 'B3b la pagina si ridisegna: torna lo stesso suggerimento, il secondo (%s)' % pg.evaluate(AI))
+    FERMO = "() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => r(document.querySelectorAll('.aiuto').length), 60))))"
+    pg.evaluate("() => { Aiuti.mostra(); vai('studio'); }"); a = pg.evaluate(FERMO); pg.evaluate("() => { vai('oggi'); Aiuti.mostra(); }"); pg.keyboard.press('Escape'); pg.evaluate("() => disegna()"); z = pg.evaluate(FERMO)
+    ok(a == 0 and z == 0, 'B3b cambiata schermata, o chiuso con Esc: non torna (%s, %s)' % (a, z))
     # B1
     pg = pagina(); ha = "() => [!!Stato.prendi(mazzoPiano('ai-fis', 'U4')), Carte.voci([mazzoPiano('ai-fis', 'U4')]).length]"
     pg.evaluate("() => vaiStudio('piano', { piano: 'ai-fis' })"); pg.wait_for_selector('.sn-pal', state='attached'); prima = pg.evaluate(ha)

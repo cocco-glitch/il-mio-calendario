@@ -134,19 +134,19 @@ const Aiuti = (() => {
   function chiudi(): void { stacca(); document.querySelectorAll('.aiuto').forEach(x => x.remove()); }
 
   /** Apre il fumetto di `lista[k]` vicino alla sua àncora; «Avanti» passa al successivo, l'ultimo dice «Ho capito». */
-  function apri(lista: [Aiuto, HTMLElement][], k: number): void {
+  function apri(lista: [Aiuto, HTMLElement][], k: number, rifai?: (k: number) => void): void {
     chiudi();
     const [a, el] = lista[k], ultimo = k === lista.length - 1;
     // R2 (06/12): l'àncora dentro un visore o un foglio (dialog modale) → il fumetto va lì, fuori sarebbe inerte e sotto
     const app = document.getElementById('app')!, ospite = el.closest('dialog') as HTMLElement | null, cont = ospite || app, z = ospite ? 1 : parseFloat(getComputedStyle(app).zoom) || 1;
     const fine = () => { document.removeEventListener('keydown', esc); el.removeEventListener('pointerdown', fine); segna(a.id); if (a.dove.length) giaMostrato = true; chiudi(); };   // 22/12: «mostrato» = chiuso dall'utente; tolto da un ridisegno, dopo() lo riapre
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') fine(); };
-    const avanti = h('button.btn.piccolo', { type: 'button', onclick: () => { fine(); if (!ultimo) apri(lista, k + 1); } }, ultimo ? 'Ho capito' : 'Avanti');
+    const avanti = h('button.btn.piccolo', { type: 'button', onclick: () => { fine(); if (!ultimo) apri(lista, k + 1, rifai); } }, ultimo ? 'Ho capito' : 'Avanti');
     const b = h('div.aiuto', { role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Suggerimento', 'data-aiuto': a.id },
       h('p', null, a.testo), h('div.aiuto-piede', null, lista.length > 1 ? h('span.tenue.piccolo', null, (k + 1) + ' di ' + lista.length) : null, avanti, a.dove.length && !ospite ? h('button.btn-testo', { onclick: () => { fine(); void tour(); } }, 'Tutorial') : null));
     cont.appendChild(b);   // dentro #app: il prossimo disegna() lo toglie da solo
     const metti = () => {
-      if (!b.isConnected || !el.isConnected) { stacca(); return; }
+      if (!b.isConnected || !el.isConnected) { stacca(); if (a.dove.includes(UI.scheda)) rifai?.(k); return; }   // 22/12: tolto da un ridisegno, non da te (chiudi() stacca prima)
       const r = el.getBoundingClientRect(), w = b.offsetWidth, hh = b.offsetHeight;
       const sotto = r.bottom + 12 + hh < innerHeight - 8, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
       b.classList.toggle('sotto', sotto); b.classList.toggle('sopra', !sotto);
@@ -168,20 +168,19 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-22', 'Piani intelligenti: la prova a freddo non si propone più se hai già studiato l’unità col timer o aperto la sua lezione.', ['pianoazioni']],
-    ['2026-12-22', 'Ripassa: se le voci sono più di una, il pulsante dice «Ripassa la prima», perché apre solo quella.', ['oggipiega']],
+    ['2026-12-22', 'Ripassa: con più voci il pulsante dice «Ripassa la prima», perché apre solo quella.', ['oggipiega']],
     ['2026-12-22', 'Progressi: piano e corso della stessa materia, anche con sigle diverse, stanno in una scheda sola e i numeri si sommano.', ['progpiega', 'prognuova']],
     ['2026-12-22', 'Nuova sezione Studio, in prova: accendila da Altro › Studio e AI (niente giorni di fila e griglia degli appunti). Spenta, non cambia nulla.', ['studionuova', 'prognuova']],
-    ['2026-12-22', 'Piani intelligenti: dopo «Ricalcola» restano i minuti delle parti iniziate e la prova a freddo già fatta.', ['pianoazioni']],
-    ['2026-12-22', 'Suggerimenti in Oggi e Studio: se la pagina si aggiorna mentre ne leggi uno, torna finché non lo chiudi tu.', ['adesso']],
+    ['2026-12-22', 'Piani intelligenti: dopo «Ricalcola» restano i minuti delle parti iniziate e la prova a freddo già fatta, che non si propone più se hai già studiato l’unità col timer o aperto la sua lezione.', ['pianoazioni']],
+    ['2026-12-22', 'Suggerimenti, anche dal «?»: se la pagina si aggiorna mentre ne leggi uno, torna finché non lo chiudi tu.', ['adesso']],
     ['2026-12-22', 'Lezione: mentre legge, Wind sta al leggio accanto ai comandi, muove la bocca e indica le figure. In pausa è fermo.', ['ascolta']],
     ['2026-12-22', 'Piani intelligenti: appunti, mappe e lezioni restano legati alla loro unità anche dopo «Ricalcola», e una mappa non compare più in un altro piano.', ['lungoappunto', 'mappelista']],
     ['2026-12-22', 'Dati e backup: «Prendi da Claude» sta nel menu «Importa backup».', ['ponte']],
-    ['2026-12-22', 'Biblioteca: se cambi lo stesso libro su due dispositivi prima che si sincronizzino, restano PDF, pagine lette e correzioni di entrambi.', ['mappalibro']],
+    ['2026-12-22', 'Biblioteca: se cambi un libro su due dispositivi prima della sincronizzazione, restano PDF, pagine lette e correzioni di entrambi.', ['mappalibro']],
     ['2026-12-22', 'Importa backup, «Solo mancanti o eliminati»: su un dispositivo appena installato un backup vecchio non copre più i dati più nuovi di Drive.', ['copie']],
     ['2026-12-22', 'Voto d’esame: dopo un esame Oggi chiede com’è andato e il voto, quando lo sai. Sta in Progressi › Esami passati.', ['esitoesame']],
   ];
-  const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
+  const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
     ELENCO, NOVITA, novita,
     /** 14/12: la guida dell'app in una riga per voce, il «cervello» della mascotte (system della chat, stabile per la cache dei prompt). */
@@ -214,9 +213,9 @@ const Aiuti = (() => {
       if (el) apri([[a, el]], 0); else if (sempre) avviso(a.testo, 8000);
     },
     /** «?»: tutti gli aiuti della schermata (visti o no), uno dopo l'altro. */
-    mostra(): void {
+    mostra(k = 0): void {
       const lista = ELENCO.filter(a => a.dove.includes(UI.scheda)).map(a => [a, ancora(a)] as [Aiuto, HTMLElement | null]).filter((x): x is [Aiuto, HTMLElement] => !!x[1]);
-      if (lista.length) { giaMostrato = true; apri(lista, 0); } else avviso('Qui non ci sono suggerimenti.', 6000, tour, [{ testo: 'Tutorial', fn: tour }]);
+      if (lista[k]) { giaMostrato = true; apri(lista, k, Aiuti.mostra); } else if (!k) avviso('Qui non ci sono suggerimenti.', 6000, tour, [{ testo: 'Tutorial', fn: tour }]);
     },
   };
 })();
