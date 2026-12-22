@@ -102,7 +102,7 @@ const Aiuti = (() => {
     { id: 'lungodomanda', dove: ['cerca'], sel: '[data-cerca-domande] .voce-lista.ha-lungo', testo: 'Tocca una domanda per risponderle: la risposta resta nascosta finché non scegli. Tieni premuto per vedere subito la risposta o aprire il quiz intero.' },
     { id: 'motoreclaude', dove: ['altro'], sel: '.motore-claude select', testo: 'In Claude il motore AI è il tuo piano. «Automatica» sceglie il livello; con «Manuale» scegli Veloce, Standard o Avanzato e quanti lavori insieme (1–4). Avanzato consuma di più.' },
     { id: 'carattere', dove: ['altro'], sel: '.carattere-wind', testo: 'Carattere di Wind, in Altro › Studio e AI: Amichevole, Diretto, Coach, Professore o Ironico. Cambia come parla Wind in chat, lezione, errori e mappe. Nella lezione niente battute: lessico, ritmo e paragoni che spiegano; paragoni in corsivo («Paragone:») non dal libro, fatti e numeri sì.' },
-    { id: 'ponte', dove: ['altro'], sel: '[data-ponte], .ponte-esito', testo: 'In Altro › Dati e backup, «Ultimo scambio» dice quanti dati sono arrivati e partiti tra l’app installata e Claude, e quando. Per passarli con un file: in Claude «Porta nella PWA», poi nell’app «Prendi da Claude», nella stessa pagina.' },
+    { id: 'ponte', dove: ['altro'], sel: '[data-ponte], .ponte-esito', testo: 'In Altro › Dati e backup, «Ultimo scambio» dice quanti dati sono arrivati e partiti tra l’app installata e Claude, e quando. Per passarli con un file: in Claude «Porta nella PWA», poi nell’app «Importa backup», «Prendi da Claude».' },
     { id: 'profilo', dove: ['altro'], sel: '.prof-modifica', testo: 'Il profilo di studio (7 tocchi) decide orari, blocchi e pause del piano: lo cambi qui o da «Modifica» nel modulo del piano. Un blocco dura quanto il suo contenuto: niente minuti aggiunti per arrivare a 30.' },
     // U-074 (11/12): modulo leggero ridisegnato, fonti nel menu e scorciatoie su «Leggi»
     { id: 'cqlaltre', dove: [], sel: '.cql-altre', testo: 'Le altre fonti delle domande sono in questo menu: file .json, quiz su Drive, un appunto, una domanda scritta a mano o l’AI.' },
@@ -166,6 +166,8 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-22', 'Piani intelligenti: appunti, mappe e lezioni restano legati alla loro unità anche dopo «Ricalcola», e una mappa non compare più in un altro piano.', ['lungoappunto', 'mappelista']],
+    ['2026-12-22', 'Dati e backup: «Prendi da Claude» sta nel menu «Importa backup».', ['ponte']],
     ['2026-12-22', 'Biblioteca: se cambi lo stesso libro su due dispositivi prima che si sincronizzino, restano PDF, pagine lette e correzioni di entrambi.', ['mappalibro']],
     ['2026-12-22', 'Importa backup, «Solo mancanti o eliminati»: su un dispositivo appena installato un backup vecchio non copre più i dati più nuovi di Drive.', ['copie']],
     ['2026-12-22', 'Voto d’esame: dopo un esame Oggi chiede com’è andato e il voto, quando lo sai. Sta in Progressi › Esami passati.', ['esitoesame']],
@@ -176,8 +178,6 @@ const Aiuti = (() => {
     ['2026-12-22', 'Quiz «Collegamento» (era «Abbinamento»): tocca una voce e poi la sua casella, le unisce un ramo. In Crea › Quiz da un libro scegli quanti: «Di cui Collegamento», da 0 a 3, al posto di multiple.', ['quiztipi']],
     ['2026-12-22', 'Quiz «Metti in ordine»: ogni riga ha ✓ o ✗ oltre al colore, e la voce che va in quel posto.', ['quiztipi']],
     ['2026-12-21', 'Quiz col telefono o il tablet in orizzontale: domanda a sinistra, risposte a destra, «Indietro» e «Avanti» sempre in vista. In verticale non cambia nulla.', ['quizstrumenti']],
-    ['2026-12-21', 'Quiz: gli avvisi non coprono più «Avanti» né il menu «Motivo dell’errore»: si spostano sopra.', ['quizstrumenti']],
-    ['2026-12-21', 'Copie automatiche: su un dispositivo usato da due account si ripristinano solo i tuoi elementi; la scelta dice quanti sono di un altro account.', ['copie']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

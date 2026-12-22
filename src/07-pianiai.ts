@@ -255,5 +255,10 @@ const PianiAI = (() => {
       + (!v.length && g.nonTrovati.length ? '\nArgomenti senza voce nell’indice (da studiare a parte): ' + g.nonTrovati.join(' · ') : ''));
   }
 
-  return { apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, sceltaOrdine, ordine, titolo, titoloPerData, migraTitoli };
+  /** 22/12: con questa data non si crea un piano: lo dice e risponde true. Con una data passata rispondeva «Le ore non bastano» e proponeva di togliere unità. */
+  function dataNo(d: string, giorni: number): boolean {
+    const n = d && giorni ? giorniA(d) : NaN, no = isNaN(n) ? 'Scegli la data e almeno un giorno.' : n < 0 ? 'La data dell’esame è già passata (' + dataBreve(daYmd(d)) + '): scegline una da domani in poi.' : n ? '' : 'L’esame è oggi: non restano giorni da pianificare. Scegli una data da domani in poi.';
+    if (no) avviso(no); return !!no;
+  }
+  return { dataNo, apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, sceltaOrdine, ordine, titolo, titoloPerData, migraTitoli };
 })();

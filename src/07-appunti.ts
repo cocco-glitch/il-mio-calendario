@@ -199,6 +199,14 @@ const Appunti = (() => {
     for (const pk of Studio.pkStep()) for (const ma of pk.materie) for (const s of ma.sottostep) metti(s.k, s.titolo);
     return out;
   }
+  /** 22/12: gli appunti dell'unità di una voce di piano intelligente, quelli veri prima dei richiami, i più recenti prima. Un appunto salvato quando il menu
+   *  non lo legava (o di un piano eliminato) si riconosce dal titolo che il menu gli dava, se l'unità è una sola. Solo lettura: non si riscrive niente. */
+  function diVoce(p: PkPiano, v: VocePianoAI): Appunto[] {
+    const u = unitaVoce(v.k), t = u && ((p as PkPianoAI).unita || []).find(x => x.uid === v.uid)?.titolo; if (!u) return [];
+    const dalTitolo = (x: string) => !!t && (x.startsWith(t + ' · L') || x.replace(/^🔁 Ripasso \d+ · /u, '') === t && x !== t || x === 'Richiamo · ' + t) && unitaColTitolo(t) === 1;
+    const ric = (a: Appunto) => +a.id.startsWith('ap-rich-');
+    return tutti().filter(a => { const s = unitaVoce(a.sub); return s && pianoVivo(s) ? s === u : (s || !a.sub && !a.subMano) && dalTitolo(a.titolo); }).sort((a, b) => ric(a) - ric(b) || (b.updatedAt || 0) - (a.updatedAt || 0));
+  }
   /** 19/12 (allineamento 145.4): piano e voce a cui è legato un appunto, per il quiz da Appunti. Prima la chiave uguale, poi lo
    *  stesso uid della stessa materia e piano (la chiave cambia con «Ricalcola», l'uid no: come ArchivioQuiz.uidDi). */
   function vocePiano(sub?: string): { pianoId?: string; voceId?: string } {
@@ -212,7 +220,7 @@ const Appunti = (() => {
     const t = simili.find(([, v]) => v.k.split('~')[3] === l) || simili[0];
     return t ? { pianoId: t[0].id, voceId: t[1].k } : {};
   }
-  return { vocePiano, daRichiamo, passiCollegabili, idGiorno, migraNote, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive, impronta };
+  return { diVoce, vocePiano, daRichiamo, passiCollegabili, idGiorno, migraNote, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive, impronta };
 })();
 
 /** Chiede conferma e salva la copia su Drive (regola: niente su Drive senza conferma). */

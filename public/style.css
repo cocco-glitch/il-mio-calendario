@@ -1097,7 +1097,8 @@ button, a, .chip, [role=tab], .nota-tessera { touch-action: manipulation; }   /*
 .cql-campo { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-m); color: var(--tenue); }
 .cql-campo > .campo { width: 100%; color: var(--testo); }
 .cql-azioni { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-.tendina-btn.cql-altre { height: auto; min-height: 46px; padding: 0 16px; font-size: inherit; font-weight: 600; }
+.tendina-btn:is(.cql-altre, .importa-btn) { height: auto; min-height: 46px; padding: 0 16px; font-size: inherit; font-weight: 600; }
+.importa-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .cql-elenco { padding: 8px 16px; }
 .cql-testa { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--fs-m); color: var(--tenue); }
 .cql-domanda { display: grid; grid-template-columns: 1fr 44px; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--linea); }
