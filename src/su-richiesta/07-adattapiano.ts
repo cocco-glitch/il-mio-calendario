@@ -18,7 +18,7 @@ const AdattaPiano = (() => {
     return m;
   }
   const usoPronto = () => caricaChunk('uso.js', () => typeof Uso !== 'undefined').catch(() => undefined);
-  const dataFatta = (k: string, d: string) => { return Studio.prog('step-' + k)?.data || d; };
+  const dataFatta = (k: string, d: string) => Studio.prog('step-' + k)?.data || d;
 
   /** Ritmo (minuti reali ÷ previsti sulle voci finite col timer, da 60 min misurati) e lavoro fatto per «uid~Ll» / «uid~Rn».
    *  22/12: i minuti segnati prima di un «Ricalcola» stanno su chiavi che non ci sono più; si contano sulla stessa parte (`base`), misurata
@@ -78,15 +78,16 @@ const AdattaPiano = (() => {
     if (n.unitaFuori) n.unitaFuori = tutte.filter(u => !n.unita.includes(u));   // senza il ritmo: non si moltiplica a ogni ricalcolo
     n.vincoliAI = { ...vb, profiloBio: v.profiloBio, quota: v.quota, gruppo: v.gruppo, taglio: n.vincoliAI.taglio }; if (s.ritmo !== 1) n.ritmo = s.ritmo;   // livello scelto, non quello del de-load
     conAvvisi(n);
-    if (p.deload && !v0) n.deload = p.deload;
-    if (p.avvisiCopertura) n.avvisiCopertura = p.avvisiCopertura;
-    if (p.programma) n.programma = p.programma;
-    for (const g of p.giorni) {
+    if (!v0) n.deload = p.deload;
+    n.avvisiCopertura = p.avvisiCopertura; n.programma = p.programma;   // assenti restano assenti: JSON non scrive undefined
+    // a ritroso, ognuna in testa: prima le finite, poi quelle da fare (stato() conta le parti in quest'ordine)
+    for (const g of [...p.giorni].reverse()) {
       if (dlo && g.data >= oggiV && g.data < oggi) { n.giorni.push(g); continue; }   // U-187: i giorni del de-load restano interi
-      if (g.data > oggiV) continue;
-      const fatte = g.voci.filter(x => !x.speciale && Studio.stepFatto(x.k, p)); if (!fatte.length) continue;
-      const d = n.giorni.find(x => x.data === g.data);
-      if (d) d.voci = fatte.concat(d.voci.filter(x => !fatte.some(y => y.k === x.k))); else n.giorni.push({ data: g.data, voci: fatte });
+      // 23/12 (B-1): una voce finita prima del suo giorno passa a quando è stata finita. Prima usciva dal piano e il secondo «Ricalcola» la rimetteva da fare
+      for (const x of [...g.voci].reverse()) if (!x.speciale && Studio.stepFatto(x.k, p)) {
+        const data = g.data > oggiV ? dataFatta(x.k, oggiV) : g.data;
+        (n.giorni.find(y => y.data === data) || n.giorni[n.giorni.push({ data, voci: [] }) - 1]).voci.unshift(x);   // nessun doppione: le voci nuove hanno «.rN» e i ripassi fatti non si rimettono
+      }
     }
     n.giorni.sort((a, b) => a.data < b.data ? -1 : 1);
     n.giorniTeoria = n.giorni.length;

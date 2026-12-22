@@ -94,12 +94,15 @@ document.addEventListener('pointerdown', e => {
   r.classList.remove('tocco'); void r.offsetWidth; r.classList.add('tocco');
 }, { passive: true });
 
+/** 23/12 (D-2): il codice delle notifiche è una password. Nel file non c'è; importando restano quelle di qui (`mie`), se no i promemoria di questo
+ *  dispositivo andrebbero a chi ha esportato il file. */
+const notificheDi = (l: Rec[], { ntfy, ntfyTopic, ntfyServer }: Partial<Impostazioni> = {}): Rec[] => l.map(r => r && r.type === 'impostazioni' ? { ...r, ntfy, ntfyTopic, ntfyServer } as Rec : r);
 /** R1 allineamento (06/12): UNA sola esportazione per il backup (chunk backup.js) e per la copia d'emergenza qui sotto: record e immagini
  *  dei fogli a mano (formato 2, campo «allegati»). Resta nel bundle principale perché l'emergenza deve funzionare anche se i chunk non si caricano.
  *  Con `ms` la raccolta delle immagini ha un tempo massimo complessivo (archivio bloccato): allo scadere escono i record e le immagini già
  *  in memoria, le altre si contano in `mancanti`. Allegati.risolvi non rifiuta mai (ogni errore diventa ''). */
 async function scaricaDati(nome: string, ms?: number) {
-  const recs = typeof Stato !== 'undefined' ? Stato.esportaTutto() : [], allegati: Record<string, string> = {}, tempo = new Promise<string>(ok => ms && setTimeout(ok, ms, ''));
+  const recs = typeof Stato !== 'undefined' ? notificheDi(Stato.esportaTutto()) : [], allegati: Record<string, string> = {}, tempo = new Promise<string>(ok => ms && setTimeout(ok, ms, ''));
   let mancanti = 0, scaduto = false; tempo.then(() => { scaduto = true; });
   for (const r of new Set(JSON.stringify(recs).match(/imc-img:\w+/g))) {
     const d = scaduto ? Allegati.subito(r) : await Promise.race([Allegati.risolvi(r), tempo]);   // scaduto il tempo: solo ciò che è già in memoria, niente nuovi download

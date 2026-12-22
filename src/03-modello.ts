@@ -164,6 +164,8 @@ function riparaRec(x: unknown, limiteFuturo = 0): Rec | null {
   if ((r.type === 'categoria' || r.type === 'mazzo') && typeof r.nome !== 'string') r.nome = '';
   if (r.type === 'carta' && (typeof r.f !== 'string' || typeof r.r !== 'string')) { r.f = typeof r.f === 'string' ? r.f : ''; r.r = typeof r.r === 'string' ? r.r : ''; }
   if (r.type === 'appunto' || r.type === 'nota') { if (typeof r.titolo !== 'string') r.titolo = ''; if (typeof r.testo !== 'string') r.testo = ''; }
+  // 23/12 (D-1): un esame senza data (pacchetto o backup difettoso) fermava l'avvio su tutti i dispositivi. Resta da parte, come l'evento
+  if (r.type === 'esame' && !(typeof r.data === 'string' && DATA.test(r.data)) || r.type === 'memoria' && typeof r.er !== 'string' || r.type === 'mappa' && !Array.isArray(r.nodi)) return null;
   if (r.type === 'impostazioni') for (const k of LISTE_IMP) if (k in r && !Array.isArray(r[k])) delete r[k];
   return r;
 }

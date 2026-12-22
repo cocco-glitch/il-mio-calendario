@@ -84,7 +84,7 @@ const Rituali = (() => {
 
   // ---------- mattino ----------
   function apriMattino(): void {
-    const g = Giornata.rec(), domani = ymd(new Date(Date.now() + 864e5)), prossima = new Date();
+    const g = Giornata.rec(), domani = ymd(piuGiorni(oggi(), 1)), prossima = new Date();
     let sonno = g.sonno || 0, energia = g.energia || 0, dove = g.dove || '', sposta = '';
     prossima.setMinutes(prossima.getMinutes() < 30 ? 30 : 60, 0, 0);
     const ora = h('input.campo', { type: 'time', value: g.ora || String(prossima.getHours()).padStart(2, '0') + ':' + String(prossima.getMinutes()).padStart(2, '0'), 'aria-label': 'Quando inizi a studiare' }) as HTMLInputElement;

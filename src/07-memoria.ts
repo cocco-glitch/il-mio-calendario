@@ -149,7 +149,7 @@ const Ripassi = (() => {
     for (const r of Stato.tutti<MemoriaV & { sk?: string; ripiego?: boolean }>('memoria')) {
       if (r.deleted) continue;
       const er = String(r.er || ''); let mat: string | undefined;
-      if (/^(sub|pag):/.test(er) && ImportaDrive.tolto(er.slice(4)) || er.startsWith('con:') && ImportaDrive.tolto(r.sk || '')) continue;   // 22/12: argomento importato ed eliminato
+      if (/^(sub|pag):/.test(er) && (ImportaDrive.tolto(er.slice(4)) || er[0] === 's' && !Studio.trovaSotto(er.slice(4))) || er.startsWith('con:') && ImportaDrive.tolto(r.sk || '')) continue;   // 22/12: argomento importato ed eliminato
       if (er.startsWith('sub:')) mat = materiaDi(er.slice(4));
       else if (er.startsWith('carta:')) { const c = Stato.prendi<Carta>(er.slice(6).replace(/:r$/, '')), k = c && !c.deleted ? CodaRipasso.subCarta(c).k : undefined; mat = k && materiaDi(k); }
       else if (er.startsWith('con:')) mat = r.ripiego ? undefined : diSk(r.sk);
@@ -180,7 +180,7 @@ const Ripassi = (() => {
 
   /** Ripassi di un giorno: { oggi (entro il tetto), coda, fatti, minuti }. */
   function delGiorno(giorno = ymd(new Date())) {
-    const tutte = Stato.tutti<MemoriaV>('memoria').filter(m => m.er.startsWith('sub:'));
+    const tutte = Stato.tutti<MemoriaV>('memoria').filter(m => m.er.startsWith('sub:') && schedaDaProporre(m.er.slice(4)));   // 23/12 (B-2): di un corso eliminato no, toglieva il posto ai ripassi veri
     const fatti = tutte.filter(m => m.ultimo === giorno && m.n > 1);
     const scadute = tutte.filter(m => m.due <= giorno && m.ultimo !== giorno && m.ultimo)
       .map(m => ({ m, k: m.er.slice(4), r: recuperabilita(Math.max(0, giorni(m.ultimo!, giorno)), m.s), esposto: !!m.esposto }))
