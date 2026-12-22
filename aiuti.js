@@ -160,6 +160,7 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-22', 'Progressi: argomenti e corsi «importati» si eliminano davvero, con «Annulla»: tocca l’argomento, poi Modifica.', ['studiotre']],
         ['2026-12-22', 'Lezione su iPhone e iPad: mentre la voce parla la pagina sta ferma, così non va a scatti. Si evidenzia il paragrafo intero.', ['ascolta']],
         ['2026-12-22', 'Impostazioni, note e voti cambiati su due dispositivi prima della sincronizzazione: ora restano tutti.', ['ponte']],
         ['2026-12-22', 'Un quiz nuovo con il numero di una vecchia scheda, per esempio Biologia 1.1, parte da zero.', ['vecchieschede']],
@@ -168,7 +169,6 @@ const Aiuti = (() => {
         ['2026-12-22', 'Ripassa: con più voci il pulsante dice «Ripassa la prima», perché apre solo quella.', ['oggipiega']],
         ['2026-12-22', 'Progressi: piano e corso della stessa materia, anche con sigle diverse, stanno in una scheda sola e i numeri si sommano.', ['progpiega', 'prognuova']],
         ['2026-12-22', 'Nuova sezione Studio, in prova: accendila da Altro › Studio e AI (niente giorni di fila e griglia degli appunti). Spenta, non cambia nulla.', ['studionuova', 'prognuova']],
-        ['2026-12-22', 'Piani intelligenti: dopo «Ricalcola» restano i minuti delle parti iniziate e la prova a freddo già fatta, che non si propone più se hai già studiato l’unità col timer o aperto la sua lezione.', ['pianoazioni']],
     ];
     const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {

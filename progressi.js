@@ -14,7 +14,7 @@ function puntiDeboli() {
         }
     };
     for (const p of Stato.tutti('progresso'))
-        if (p.deboli && p.deboli.length) {
+        if (p.deboli && p.deboli.length && !ImportaDrive.tolto(p.id.slice(5))) {
             quiz++;
             somma(materiaUnica(materiaQuiz(p.id.slice(5))), p.deboli);
         }
