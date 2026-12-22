@@ -29,6 +29,7 @@ from collections import Counter, defaultdict
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZERI = '0' * 40
 TESTI = os.path.join(RADICE, 'test')   # cartella dei test letti per i punti (la misura retrospettiva la sposta)
+TEMPI = ('prestazioni',)   # misurano millisecondi: girano senza niente accanto
 STATICI = ['metriche_css', 'mascotte_novita', 'cricchetto_attese', 'cricchetto_deboli', 'csp']   # 0–4 s l'uno (cricchetto_deboli ~1 s: 2 rossi in CI nella settimana del 14-21/12, SCOUT 18 n. 1), prendono i rossi «di forma»
 CODICE = re.compile(r'^(src/|public/|test/|scripts/|\.githooks/|build\.mjs$|chunks\.json$|tsconfig\.json$|07-SUITE|package\.json$)')
 STORIA = 1500   # commit guardati per le co-modifiche (~38 giorni di lavoro al ritmo di dicembre)
@@ -196,7 +197,7 @@ def main():
     # una build sola: le due istanze di tutti.sh la saltano (SENZA_BUILD); i test Node non usano il browser, gli E2E restano in serie
     env = dict(os.environ, SENZA_BUILD='1', TEMPO_MAX=os.environ.get('TEMPO_MAX', '120'))
     nodi = subprocess.Popen(['bash', 'test/tutti.sh'], env=dict(env, SOLO=' '.join(nodo)), **sfondo)
-    rc = subprocess.run(['bash', 'test/tutti.sh'], cwd=RADICE, env=dict(env, SOLO=' '.join(STATICI + e2e))).returncode
+    rc = subprocess.run(['bash', 'test/tutti.sh'], cwd=RADICE, env=dict(env, SOLO=' '.join(STATICI + [t for t in e2e if t not in TEMPI]))).returncode
     out_nodi = nodi.communicate()[0]
     print('\n'.join(('test Node: ' + r) if r[:1].isdigit() else r for r in out_nodi.splitlines() if not r.startswith('  ok  ')))   # solo rossi e conto
     out_tsc = tsc.communicate()[0]
@@ -204,6 +205,10 @@ def main():
         print(' FAIL tipi (tsc)'); print('\n'.join('        ' + r for r in out_tsc.splitlines()[:8]))
     else:
         print('  ok  tipi (tsc)')
+    # 22/12: i test di velocità da soli, a test Node finiti: in parallelo misuravano il carico (stesso commit: 164-189 ms da solo, 172-249 in parallelo)
+    tempi = [t for t in e2e if t in TEMPI]
+    if tempi:
+        rc |= subprocess.run(['bash', 'test/tutti.sh'], cwd=RADICE, env=dict(env, SOLO=' '.join(tempi))).returncode
     esito = rc == 0 and nodi.returncode == 0 and tsc.returncode == 0
     print(f'pre-push: {"verde" if esito else "ROSSO"} in {time.time() - t0:.0f} s'
           + ('' if esito else ' — push fermato. Correggi, oppure `git push --no-verify` se il rosso è noto e non tuo.'))
