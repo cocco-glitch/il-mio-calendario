@@ -230,9 +230,10 @@ const Studio = (() => {
     // F5c (intervento 14): l'ultima prioritaria di un sotto-passo è un traguardo vero → coriandoli e il passo dopo detto a parole
     const tS = mod.fatta && !p.fatta && !id.startsWith('step-') ? trovaScheda(id) : null, prima = !tS || stepFatto(tS.k);
     const esito = () => [!!p.fatta, p.data, p.punteggio].join('|'), era = esito();   // 22/12: una nota non è un ripasso (UnioneMem la scambierebbe per un annulla)
+    const com = { ...p };
     Object.assign(p, mod);
     if (p.fatta && !p.data) p.data = ymd(new Date());
-    Stato.salva(p);
+    Stato.salva(p, false, com);   // com'era: ogni campo cambiato prende la sua ora (UnioneCampi)
     if (registraRipasso && esito() !== era && !id.startsWith('step-') && typeof Ripassi !== 'undefined') Ripassi.registra(id, p); // v0.7: ripasso FSRS
     if (tS && !prima && stepFatto(tS.k)) setTimeout(() => { coriandoli(); avviso(etichetta(tS.k) + ' completo: tutte le prioritarie fatte. Da qui ci pensano i ripassi.', 6000); }, 400);
   }

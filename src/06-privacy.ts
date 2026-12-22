@@ -120,7 +120,7 @@ const Privacy = (() => {
     const togli = (r: Rec) => { Stato.elimina(r.id); n++; };
     for (const r0 of Stato.esporta()) {
       const r: any = r0; if (r.deleted) continue;
-      if (r.type === 'impostazioni' || r.type === 'categoria') { if (r.acc && r.acc !== e && r.type === 'impostazioni') { const d0 = predefiniti()[0]; Stato.salva({ ...d0 }); n++; } continue; }   // mai senza impostazioni
+      if (r.type === 'impostazioni' || r.type === 'categoria') { if (r.acc && r.acc !== e && r.type === 'impostazioni') { const d0 = predefiniti()[0]; Stato.salva({ ...d0 }, false, d0); n++; } continue; }   // mai senza impostazioni
       if (r.acc && r.acc !== e) { togli(r); continue; }
       if (r.daSito) { togli(r); continue; }
       if (r.type === 'pacchetto' && r.contenuto && s.pk.has(r.contenuto.id)) { togli(r); continue; }

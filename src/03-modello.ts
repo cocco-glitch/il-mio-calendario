@@ -378,8 +378,11 @@ const Stato = (() => {
       return r && !r.deleted ? (r as T) : undefined;
     },
     /** Salva un record aggiornando updatedAt (serve alla sincronizzazione). */
-    salva(r: Rec, silenzioso = false): Promise<void> {
-      r.updatedAt = Date.now();
+    /** `prima` = il record com'era: serve a dare un'ora ai soli campi cambiati (UnioneCampi). Per le impostazioni la trova da sé. */
+    salva(r: Rec, silenzioso = false, prima?: Rec): Promise<void> {
+      const era = prima || (r.type === 'impostazioni' ? UnioneCampi.prima(r, rec.get(r.id)) : undefined);
+      r.updatedAt = Math.max(Date.now(), era ? (era.updatedAt || 0) + 1 : 0);   // dopo un'unione (+1 ms) o con l'orologio indietro il cambio resta il più recente
+      if (era) UnioneCampi.segna(r, era);
       // v0.44 privacy: ogni dato porta l'account a cui appartiene (serve a non mescolare mai gli account)
       try { const em = JSON.parse(localStorage.getItem('imc-email') || '""'); if (em) (r as any).acc = String(em).toLowerCase(); } catch (_) { /* */ }
       rec.set(r.id, r); ver++;
@@ -418,7 +421,7 @@ const Stato = (() => {
         // v0.48: statistiche per domanda = contatore per dispositivo (si sommano, non vince l'ultimo)
         const m = mio && e.type === 'statq' && mio.type === 'statq' ? StatQC.unisci(mio, e) : null;
         if (m) { if (!StatQC.uguali(m, mio!)) { rec.set(e.id, m); cambiati.push(m); ver++; } continue; }
-        // 22/12: ripassi (UnioneMem) e libri (UnioneLibro) cambiati su due dispositivi si uniscono; lapidi e account diversi: «vince l'ultimo»
+        // 22/12: ripassi (UnioneMem), libri (UnioneLibro), impostazioni e schede fatte (UnioneCampi) cambiati su due dispositivi si uniscono; lapidi e account diversi: «vince l'ultimo»
         const um = modo === 'unisci' ? unisciRec(mio, e) : null;
         if (um) { if (!StatQC.uguali(um, mio)) { rec.set(e.id, um); cambiati.push(um); ver++; } continue; }
         // L-A (21/12): la lezione si unisce schermata per schermata (UnioneLz), non «vince l'ultimo» sul record intero: la PWA che
@@ -426,18 +429,6 @@ const Stato = (() => {
         if (modo === 'unisci' && mio && e.type === 'lezione' && mio.type === 'lezione') {
           const nuovo = (e.updatedAt || 0) > (mio.updatedAt || 0), u = UnioneLz.unisci((nuovo ? e : mio) as LezioneRec, (nuovo ? mio : e) as LezioneRec);
           if (u) { if (nuovo) u.updatedAt = (e.updatedAt || 0) + 1; rec.set(e.id, u); cambiati.push(u); ver++; continue; }
-        }
-        // Voce (1) 20/12: gli aiuti visti crescono soltanto → unione per insieme. Con la memoria vuota il primo fumetto salvava [quello]
-        // con updatedAt = adesso e cancellava la lista della nuvola: ricomparivano tutti. Le altre LISTE_IMP restano «vince l'ultimo»
-        // (vi si tolgono anche voci: un widget rimostrato tornerebbe nascosto). Se l'unione aggiunge voci al vincitore remoto, +1 ms la rispedisce.
-        if (modo === 'unisci' && mio && e.type === 'impostazioni' && mio.type === 'impostazioni' && !e.deleted && !mio.deleted) {
-          const nuovo = (e.updatedAt || 0) > (mio.updatedAt || 0), v = (nuovo ? e : mio) as Impostazioni, a = (nuovo ? mio : e) as Impostazioni;
-          const extra = (a.aiutiVisti || []).filter(x => !(v.aiutiVisti || []).includes(x));
-          if (extra.length) {
-            const u = { ...v, aiutiVisti: [...(v.aiutiVisti || []), ...extra] } as Impostazioni;
-            if (nuovo) u.updatedAt = (e.updatedAt || 0) + 1;
-            rec.set(e.id, u); cambiati.push(u); ver++; continue;
-          }
         }
         const forza = modo === 'ripristina' ? !mio || senzaData(mio) !== senzaData(e) : modo === 'mancanti' ? (!mio || !!mio.deleted) && !e.deleted : false;
         // 22/12: con «mancanti» la data di adesso solo sopra una lapide di qui. Su un dispositivo vuoto, prima della prima sync, un backup vecchio
@@ -547,7 +538,71 @@ const UnioneLz = {
   },
 };
 
-function imp(): Impostazioni { return Stato.rec.get('impostazioni') as Impostazioni; }
+// ---------- 22/12: impostazioni e schede fatte unite campo per campo ----------
+// Le impostazioni sono un record solo: cambiare il tema sull'iPhone annullava i ripassi al giorno appena cambiati sull'iPad, e un tocco su un
+// dispositivo nuovo, prima della prima sync, riportava tutto ai predefiniti anche altrove. Lo stesso per nota e voto della stessa scheda.
+// - `mt` = quando è cambiato ogni campo; '' = l'ora dei campi non elencati; '*' = l'updatedAt a cui `mt` si riferisce. Se non coincide (versione
+//   vecchia dell'app, backup ripristinato, «Annulla») `mt` non vale e tutti i campi hanno l'ora del record: è «vince l'ultimo», come prima.
+// - Per ogni campo vince l'ora più alta (a parità l'ordine canonico): non conta chi unisce né l'ordine. aiutiVisti cresce soltanto: unione per insieme.
+// - Nota di una scheda: `np` = impronte delle versioni di prima. Se una nota viene dall'altra vince lei, righe tolte comprese; se sono nate
+//   separate restano le righe di tutt'e due.
+type ConOre = Rec & { mt?: Record<string, number>; np?: string[]; nota?: string; aiutiVisti?: string[]; acc?: string; [k: string]: unknown };
+const UnioneCampi = {
+  foto: new WeakMap<Rec, string>(),
+  fuori: new Set(['id', 'type', 'updatedAt', 'acc', 'mt', 'np', 'deleted', 'aiutiVisti']),
+  /** I punti deboli vengono dallo stesso quiz del voto: si spostano insieme. */
+  nome: (k: string) => (k === 'deboli' ? 'punteggio' : k),
+  campi: (...l: Rec[]) => Array.from(new Set(l.flatMap(r => Object.keys(r)))).filter(k => !UnioneCampi.fuori.has(k)),
+  testo: (x: unknown) => JSON.stringify(StatQC.canon(x)) || '',
+  scatta(r: Rec): void { UnioneCampi.foto.set(r, JSON.stringify(r)); },
+  /** Le impostazioni si modificano sul posto: com'erano lo dice la foto fatta da imp(). Se intanto una sync le ha sostituite, chi salva ha in mano
+   *  l'oggetto vecchio: si tengono i suoi cambi e il resto si riprende da quelle di adesso. */
+  prima(r: Rec, ora?: Rec): Rec | undefined {
+    if (!ora) return undefined;
+    const f = UnioneCampi.foto.get(r), io = r as ConOre, adesso = ora as ConOre;
+    if (r === ora) return f ? JSON.parse(f) : undefined;
+    if (f) {
+      const v = JSON.parse(f) as ConOre;
+      for (const k of UnioneCampi.campi(r, ora)) if (UnioneCampi.testo(io[k]) === UnioneCampi.testo(v[k])) { if (k in adesso) io[k] = adesso[k]; else delete io[k]; }
+      if (adesso.aiutiVisti) io.aiutiVisti = Array.from(new Set(adesso.aiutiVisti.concat(io.aiutiVisti || [])));
+    }
+    return JSON.parse(UnioneCampi.foto.get(ora) || JSON.stringify(ora));
+  },
+  ore(r: ConOre): Record<string, number> { return r.mt && r.mt['*'] === r.updatedAt ? r.mt : { '': r.updatedAt || 0 }; },
+  segna(r0: Rec, era0: Rec): void {
+    const r = r0 as ConOre, era = era0 as ConOre, mt: Record<string, number> = { ...UnioneCampi.ore(era), '*': r.updatedAt };
+    for (const k of UnioneCampi.campi(r, era)) if (UnioneCampi.testo(r[k]) !== UnioneCampi.testo(era[k])) mt[UnioneCampi.nome(k)] = r.updatedAt;
+    if (r.type === 'progresso' && era.nota && r.nota !== era.nota) r.np = (era.np || []).concat(impronta(era.nota)).slice(-12);
+    r.mt = mt;
+    if (r.type === 'impostazioni') UnioneCampi.scatta(r);
+  },
+  /** null = decide «vince l'ultimo» (una è eliminata, o sono di due account). Se non c'è niente da aggiungere torna il vincitore. */
+  unisci(a0: Rec, b0: Rec): Rec | null {
+    const a = a0 as ConOre, b = b0 as ConOre, U = UnioneCampi, vuoto = (r: ConOre) => ({ ...r, mt: 0, updatedAt: 0 });
+    if (a.deleted || b.deleted || (a.acc && b.acc && a.acc !== b.acc)) return null;
+    const d = (a.updatedAt || 0) - (b.updatedAt || 0) || (U.testo(a) >= U.testo(b) ? 1 : -1), [v, o] = d > 0 ? [a, b] : [b, a], tv = U.ore(v), to = U.ore(o);
+    const r: ConOre = { ...v }, base = Math.max(tv[''], to['']), mt: Record<string, number> = { '': base }, gruppi = new Map<string, string[]>();
+    for (const k of U.campi(v, o)) gruppi.set(U.nome(k), (gruppi.get(U.nome(k)) || []).concat(k));
+    for (const g of Object.keys({ ...tv, ...to })) if (g && g !== '*' && !gruppi.has(g)) gruppi.set(g, []);   // tolto da tutt'e due: l'ora resta, se no una terza copia lo riporta
+    for (const [g, ks] of gruppi) {
+      const x = tv[g] ?? tv[''], y = to[g] ?? to[''], t = Math.max(x, y), val = (z: ConOre) => U.testo(ks.map(k => z[k] ?? null));
+      if (y > x || (y === x && val(o) > val(v))) for (const k of ks) if (k in o) r[k] = o[k]; else delete r[k];
+      if (t > base) mt[g] = t;
+    }
+    if (v.type === 'progresso' && v.nota && o.nota && v.nota !== o.nota && '*' in tv && '*' in to) {
+      const iv = impronta(v.nota), io = impronta(o.nota), pv = v.np || [], po = o.np || [], daV = pv.includes(io), daO = po.includes(iv);
+      if (daV !== daO) r.nota = daV ? v.nota : o.nota;   // tutt'e due = riportata a una versione di prima: decide l'ora, già applicata sopra
+      else if (!daV) { const n = r.nota!, righe = new Set(n.split('\n')), resto = (n === v.nota ? o.nota : v.nota).split('\n').filter(x => !righe.has(x)); if (resto.length) r.nota = n + '\n' + resto.join('\n'); }
+      if (r.nota !== v.nota || !daV) r.np = Array.from(new Set((r.nota === v.nota ? pv : r.nota === o.nota ? po : pv.concat(po)).concat(io, iv))).slice(-12);
+    }
+    const extra = (o.aiutiVisti || []).filter(x => !(v.aiutiVisti || []).includes(x)); if (extra.length) r.aiutiVisti = (v.aiutiVisti || []).concat(extra);
+    if (U.testo(vuoto(r)) === U.testo(vuoto(v)) && Object.keys({ ...mt, ...tv }).every(k => k === '*' || (mt[k] ?? mt['']) === (tv[k] ?? tv['']))) return v;
+    r.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0) + (v === b ? 1 : 0); r.mt = { ...mt, '*': r.updatedAt };   // +1 ms: la copia di Drive (b) era più nuova, l'unione deve ripartire
+    return r;
+  },
+};
+
+function imp(): Impostazioni { const i = Stato.rec.get('impostazioni') as Impostazioni; if (i && !UnioneCampi.foto.has(i)) UnioneCampi.scatta(i); return i; }
 function categorie(): Categoria[] { return Stato.tutti<Categoria>('categoria').sort((a, b) => a.ordine - b.ordine); }
 function coloreEvento(e: { colore?: string; categoriaId?: string }): string {
   if (e.colore) return e.colore;

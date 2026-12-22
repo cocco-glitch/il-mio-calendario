@@ -129,5 +129,6 @@ const UnioneLibro = (() => {
 /** 22/12: i tipi che si uniscono pezzo per pezzo, in un posto solo per Stato.unisci, il conto dell'import e il ponte. null = «vince l'ultimo». */
 function unisciRec(a: Rec | undefined, b: Rec): Rec | null {
   if (!a || a.type !== b.type) return null;
-  return a.type === 'memoria' ? UnioneMem.unisci(a as Memoria, b as Memoria) : a.type === 'libro' ? UnioneLibro.unisci(a as LibroRec, b as LibroRec) : null;
+  return a.type === 'memoria' ? UnioneMem.unisci(a as Memoria, b as Memoria) : a.type === 'libro' ? UnioneLibro.unisci(a as LibroRec, b as LibroRec)
+    : a.type === 'impostazioni' || a.type === 'progresso' ? UnioneCampi.unisci(a, b) : null;
 }
