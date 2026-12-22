@@ -126,9 +126,15 @@ const UnioneLibro = (() => {
   return { unisci, segna, rimesso };
 })();
 
-/** 22/12: i tipi che si uniscono pezzo per pezzo, in un posto solo per Stato.unisci, il conto dell'import e il ponte. null = «vince l'ultimo». */
+/** 22/12: i tipi che si uniscono pezzo per pezzo, in un posto solo per Stato.unisci, il conto dell'import e il ponte. null = «vince l'ultimo».
+ *  b = la copia che arriva. Se ciò che esce è diverso da b ma non più nuovo (due dispositivi sincronizzati nello stesso momento: il secondo ha coperto
+ *  il file del primo), +1 ms: se no la modifica restava solo qui finché non si salvava altro. */
 function unisciRec(a: Rec | undefined, b: Rec): Rec | null {
   if (!a || a.type !== b.type) return null;
-  return a.type === 'memoria' ? UnioneMem.unisci(a as Memoria, b as Memoria) : a.type === 'libro' ? UnioneLibro.unisci(a as LibroRec, b as LibroRec)
+  const u = a.type === 'memoria' ? UnioneMem.unisci(a as Memoria, b as Memoria) : a.type === 'libro' ? UnioneLibro.unisci(a as LibroRec, b as LibroRec)
     : a.type === 'impostazioni' || a.type === 'progresso' ? UnioneCampi.unisci(a, b) : null;
+  if (!u || (u.updatedAt || 0) > (b.updatedAt || 0) || StatQC.uguali(u, b)) return u;
+  const r: ConOre = { ...u, updatedAt: (b.updatedAt || 0) + 1 };
+  if (a.type === 'impostazioni' || a.type === 'progresso') r.mt = { ...UnioneCampi.ore(u as ConOre), '*': r.updatedAt };
+  return r;
 }

@@ -9,6 +9,7 @@ dispositivo nuovo prima della prima sync riportava tutto ai predefiniti, anche s
   (in locale CAMPI_DIST_VECCHIA = una build di prima; senza, si spegne UnioneCampi); C9 «Visibili» scelto su uno e un'altra impostazione sull'altro;
 - C10 ciò che è acceso non si spegne e ciò che è spento non si riaccende; C11 stesso millesimo; C12 «Solo mancanti» e «Ripristina» del backup;
 - C13 le impostazioni rimesse ai predefiniti per un altro account non sono scelte: non battono quelle vere;
+- C14 due dispositivi che si sincronizzano insieme: il secondo copre il file del primo, che a parità di data non rispediva la sua modifica (trovato da B);
 - C3 una sync arrivata mentre si ha in mano l'oggetto vecchio non perde né l'arrivo né il cambio; C4 record scritti da una versione vecchia, lapidi,
   account diversi, «Ripristina»: come prima; C5 aiuti visti: unione per insieme; il voto e i suoi punti deboli vanno insieme.
 Dati sintetici. Simulati: Google Drive e accesso (test/sync.py)."""
@@ -188,13 +189,33 @@ with sync_playwright() as p:
         for (const x of [cambia(c1, { scala: 2 }, 6001), cambia(c2, { scala: 2 }, 6001)]) { const f = v(U(c1, c2)); if (v(U(U(x, c1), c2)) !== f || v(U(U(x, c2), c1)) !== f || v(U(c1, U(c2, x))) !== f) no.tre++; } }
       return no; }""")
     ok(r == {'senza': 0, 'con': 0, 'tre': 0}, 'C11 stesso campo nello stesso millesimo: stesso valore per tutti, in ogni ordine e anche se uno dei due poi salva altro %s' % r)
-    pg.context.close(); pg = pagina('backup'); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar'); pg.evaluate("() => { window.cp = x => JSON.parse(JSON.stringify(x)); }")   # pagina pulita: C4 ha portato avanti l'orologio
     r = pg.evaluate(r"""async () => { const i = imp(); for (const k of ['ntfy', 'gcal']) delete i[k]; i.tema = 'chiaro'; i.scala = 1; await Stato.salva(i); const copia = cp(imp()); const j = imp(); j.tema = 'scuro'; j.ntfy = true; j.gcal = true; await Stato.salva(j); const altra = cp(imp()); await new Promise(r => setTimeout(r, 3)); const L = () => [imp().tema, imp().ntfy ?? null, imp().gcal ?? null];
       const prima = JSON.stringify(imp()); Stato.unisci([cp(copia)], 'mancanti'); const manc = JSON.stringify(imp()) === prima; Stato.unisci([cp(copia)], 'ripristina'); const rip = L(); Stato.unisci([altra]); const dopo = L(), t = imp().updatedAt; const k = imp(); k.scala = 1.1; await Stato.salva(k); Stato.unisci([altra]); return { manc, rip, dopo, poi: L(), scala: imp().scala }; }""")
     ok(r == {'manc': True, 'rip': ['chiaro', None, None], 'dopo': ['chiaro', None, None], 'poi': ['chiaro', None, None], 'scala': 1.1}, 'C12 «Solo mancanti» non tocca le impostazioni che ci sono; «Ripristina» riporta la copia, campi assenti compresi, e l’altro dispositivo non li riaccende %s' % r)
     r = pg.evaluate(r"""async () => { localStorage.setItem('imc-email', '"io@example.com"'); const vere = { ...cp(imp()), acc: 'io@example.com', tema: 'scuro', ritenzione: .95, updatedAt: 9000 }; delete vere.mt; const i = imp(); i.acc = 'altro@example.com'; Stato.rec.set('impostazioni', { ...cp(i), acc: 'altro@example.com', tema: 'chiaro' });
       await Privacy.pulisciAltrui('io@example.com'); const reset = [imp().acc, imp().tema]; Stato.unisci([vere]); localStorage.removeItem('imc-email'); return [reset, imp().tema, imp().ritenzione]; }""")
     ok(r == [['io@example.com', 'auto'], 'scuro', .95], 'C13 impostazioni di un altro account rimesse ai predefiniti: appena arrivano quelle vere tornano loro %s' % r)
+
+    # ---------- C14 ----------
+    r = pg.evaluate(r"""() => { const o = { casi: 0, insieme: 0, persi: 0, diversi: 0, mossi: 0, es: '' }, K = ['tema', 'accento', 'scala', 'gcal', 'ntfy'];
+      for (let s = 1; s <= 4000; s++) { const c = seme(s); let t = 1e6; const base = { id: 'impostazioni', type: 'impostazioni', updatedAt: 1000, tema: 'auto' }, D = [cp(base), cp(base), { ...cp(base), updatedAt: 1 }], ultimo = {}; let N = cp(base);
+        const leggi = (i, n) => { D[i] = cp(unisciRec(D[i], cp(n)) || (n.updatedAt > D[i].updatedAt ? n : D[i])); return D[i].updatedAt > n.updatedAt; }, sinc = i => { const su = leggi(i, N); if (su) N = cp(D[i]); return su; };
+        for (let m = 0; m < 10; m++) { const i = Math.floor(c() * 3), x = c(); t += 1 + Math.floor(c() * 2);
+          if (x < .5) { const k = K[Math.floor(c() * K.length)]; t++; D[i] = cambia(D[i], { [k]: 'v' + m }, Math.max(t, D[i].updatedAt + 1)); t = D[i].updatedAt; ultimo[k] = 'v' + m; }
+          else if (x < .7) sinc(i); else { o.insieme++; const j = (i + 1) % 3, n = cp(N), si = leggi(i, n), sj = leggi(j, n); if (si) N = cp(D[i]); if (sj) N = cp(D[j]); } }
+        for (let g = 0; g < 3; g++) for (const i of [0, 1, 2]) sinc(i);
+        o.casi++; if (D.some(x => !StatQC.uguali(x, N))) { o.diversi++; o.es = o.es || JSON.stringify([s, D, N]); } if (Object.keys(ultimo).some(k => D.some(x => x[k] !== ultimo[k]))) o.persi++; if ([0, 1, 2].some(i => sinc(i))) o.mossi++; }
+      return o; }""")
+    ok(r['casi'] == 4000 and r['insieme'] > 5000 and r['persi'] == r['diversi'] == r['mossi'] == 0, 'C14 4.000 casi con sincronizzazioni nello stesso momento: nessun cambio perso, copie uguali alla nuvola, poi più nessun invio (%s)' % r)
+    r = pg.evaluate(r"""() => { const T = Date.now() - 1e6, h = '01'.repeat(32), o = {}, prova = (n, mio, nuv) => { Stato.rec.set(mio.id, cp(mio)); Stato.unisci([cp(nuv)]); const x = cp(Stato.rec.get(mio.id)), via = StatQC.uguali(x, nuv) || x.updatedAt > nuv.updatedAt; Stato.rec.set(mio.id, cp(nuv)); Stato.unisci([x]); const y = cp(Stato.rec.get(mio.id)); Stato.unisci([cp(x)]); o[n] = [via, StatQC.uguali(x, y) || y.updatedAt > x.updatedAt, StatQC.uguali(cp(Stato.rec.get(mio.id)), y)]; Stato.rec.delete(mio.id); };
+      const m = log => ({ id: 'mem-q', type: 'memoria', updatedAt: T, er: 'q:x', d: 5, s: 3, due: '2026-12-30', ultimo: log[log.length - 1][0], n: log.length, lapsi: 0, log }), l1 = [['2026-12-01', 3], ['2026-12-10', 3]], l2 = [['2026-12-01', 3]];
+      const L = x => ({ id: 'lib-x', type: 'libro', updatedAt: T, titolo: 'Fisica', pdf: [{ nome: 'a.pdf', id: 'locale-' + h, versione: h, pagine: 30 }], ...x }), P = (v, t) => ({ id: 'prog-x', type: 'progresso', updatedAt: T, fatta: true, punteggio: v, mt: { '': 1, punteggio: t, '*': T } }), V = v => ({ id: 'prog-v', type: 'progresso', updatedAt: T, fatta: true, punteggio: v });
+      for (const [n, a, b] of [['ripasso', m(l1), m(l2)], ['libro', L({ preferito: true }), L({})], ['scheda', P(90, 9), P(50, 5)], ['scheda senza ore', V(90), V(50)]]) { prova(n, a, b); prova(n + ' al contrario', b, a); }
+      return o; }""")
+    ok(len(r) == 8 and all(v == [True] * 3 for v in r.values()), 'C14 stessa data, contenuto diverso: ripassi, libri e schede ripartono verso la nuvola e poi si fermano %s' % {k: v for k, v in r.items() if v != [True] * 3})
+    r = pg.evaluate(r"""() => { const base = { id: 'impostazioni', type: 'impostazioni', updatedAt: 1000, tema: 'auto', scala: 1 }, T = 9000, a = { ...cambia(base, { scala: 2 }, 8000), updatedAt: T }, b = { ...cambia(base, { accento: '#1' }, 7000), updatedAt: T }; a.mt['*'] = b.mt['*'] = T;
+      const u = unisciRec(a, b), terzo = cambia(base, { tema: 'scuro' }, 5000), x = unisciRec(terzo, cp(u)), y = unisciRec(cp(u), terzo); return [u.updatedAt, x.tema, x.scala, x.accento, y.tema]; }""")
+    ok(r == [9001, 'scuro', 2, '#1', 'scuro'], 'C14 dopo il +1 le ore dei campi restano quelle vere: un cambio più vecchio di un terzo dispositivo, non ancora sincronizzato, resta (%s)' % r)
     b.close()
 print('\n' + ('TUTTO OK' if not err else '%d FALLITI: %s' % (len(err), err)))
 raise SystemExit(1 if err else 0)
