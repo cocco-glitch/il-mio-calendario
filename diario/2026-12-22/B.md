@@ -55,3 +55,4 @@
 - 13:2xZ · main = 0a52c05 (ok utente «si»): nuova Studio SPENTA, minuti dopo «Ricalcola», primo suggerimento. CI 51064046878 e Pubblica 51066527366 verdi, sito = build (91 file), 360 px 0 errori, artefatto aggiornato.
 - Utente avvisato: NON accendere ancora. Prima C7 (stessa materia con due codici: percentuali, ricordo, punti deboli, argomenti) e C8 (piano rifatto: quiz e mazzi «da creare»), trovati da D; A ci lavora sopra 4e1b1f75 (C1–C6 + prova a freddo). Poi D riprova, poi accensione.
 - In attesa dall'utente: prova di Wind con la voce; testo «Ripassa la prima (4 min)».
+- Utente («si»): «Ripassa ora (N min)» diventa «Ripassa la prima (N min)» quando i gruppi sono più di uno (supera U-098/D4). Passato ad A, stesso ramo di C7–C8. Artefatto attuale 1797945362-014d.
