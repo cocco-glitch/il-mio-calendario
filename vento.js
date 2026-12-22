@@ -31,6 +31,7 @@ const Vento = (() => {
         }
         catch (_) { } }
         void caricaChunk('rimbalzo.js', () => typeof Rimbalzo !== 'undefined').then(() => Rimbalzo.lega(b, piazza, ricorda), () => undefined);
+        void caricaChunk('posto.js', () => typeof PostoWind !== 'undefined').then(() => PostoWind.segui(b), () => undefined);
         let volo, giro, attesa = 0;
         function vola() {
             if (!muovi()) {

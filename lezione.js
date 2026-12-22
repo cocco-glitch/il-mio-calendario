@@ -366,49 +366,6 @@ const Lezione = (() => {
             + (c.senza ? ' · ' + c.senza + (c.senza === 1 ? ' paragrafo senza pagina' : ' paragrafi senza pagina') : '')
             + (c.pa ? ' · Paragoni non dal\u00a0libro:\u00a0' + c.pa : '');
     }
-    function posaWind(v, el) {
-        const L = 52, M = 8;
-        let ult = false, mano = false, t = 0;
-        const posa = () => {
-            const b = el.closest('dialog')?.querySelector('.masc-tasto');
-            if (!b || mano)
-                return;
-            const an = b.getAnimations();
-            if (an.length)
-                return void Promise.all(an.map(x => x.finished)).then(poi, poi);
-            const a = b.getBoundingClientRect(), c = v.corpo.getBoundingClientRect(), te = el.querySelector('.lz-testo').getBoundingClientRect();
-            if (ult && b.style.left.startsWith('calc')) {
-                mano = true;
-                return;
-            }
-            const re = (q) => [...el.querySelectorAll(q)].map(e => e.getBoundingClientRect()).filter(r => r.width);
-            const tasti = re('button,a[href],input,select,summary,[role=button],img,.lz-traccia');
-            const pieni = [...el.querySelectorAll('p,h3,label')].flatMap(e => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]; })
-                .filter(r => r.width).concat(tasti, re('.lz-voce-host,.scheletro'));
-            const libero = (P, x, y) => y >= c.top && !P.some(r => x < r.right + M && x + L > r.left - M && y < r.bottom + M && y + L > r.top - M);
-            const cerca = (P, giu) => { for (const x of [innerWidth - 14 - L, te.right - L, c.left + 14])
-                for (let y = giu; y > c.top; y -= 8)
-                    if (libero(P, x, y))
-                        return [x, y]; };
-            if (libero(pieni, a.left, a.top))
-                return;
-            const p = cerca(pieni, Math.min(innerHeight - 76 - L, c.bottom - L - M)) || (libero(tasti, a.left, a.top) ? null : cerca(tasti, c.bottom - L - M));
-            if (p) {
-                const [x, y] = p;
-                Object.assign(b.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
-                ult = true;
-                const dx = a.left - x, dy = a.top - y;
-                if (muovi())
-                    b.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'translate(' + dx / 2 + 'px,' + (dy / 2 - 24) + 'px)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.7,.3,1)' });
-            }
-        };
-        const poi = () => { clearTimeout(t); t = window.setTimeout(posa, 200); };
-        const mo = new MutationObserver(poi), ro = new ResizeObserver(poi);
-        mo.observe(el.closest('dialog') || el, { childList: true, subtree: true });
-        ro.observe(el);
-        el.addEventListener('scroll', poi, true);
-        v.segnale.addEventListener('abort', () => { mo.disconnect(); ro.disconnect(); clearTimeout(t); });
-    }
     function mostra(v, lz, lib, t) {
         const ok = new Set(t.map(p => p.s.toLowerCase()));
         const pos = h('p.lz-pos'), testo = h('div.lz-testo', { 'aria-live': 'polite' }), fonti = h('p.lz-fonti'), mod = h('p.lz-modello'), figs = h('div.lz-figure');
@@ -417,7 +374,6 @@ const Lezione = (() => {
         const lato = h('div.lz-lato', null, figs, h('div.lz-fonti-riga', null, fonti, mod), sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
         const radice = h('div.lz', null, pos, livelli, testo, lato, h('div.lz-nav', null, indietro, avanti));
         v.corpo.append(radice);
-        posaWind(v, radice);
         v.segnale.addEventListener('abort', libera);
         const figure = (sc) => void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t)), () => undefined);
         const vai = (d) => {
