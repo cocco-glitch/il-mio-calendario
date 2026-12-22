@@ -34,10 +34,10 @@ SAMPLE = """window.__chiamate = []; window.claude = { use: async c => c !== 'sam
   window.__chiamate.push({ p, tier: o.modelTier, stream: typeof o.onText === 'function' });
   let t;
   if (p.includes('Dividi queste pagine')) t = JSON.stringify({ concetti: [{ titolo: 'Sampling distribution', pagine: ['1'] }, { titolo: 'Central limit theorem and standard error', pagine: ['2', '3'] }] });
-  else if (p.includes('«Sampling distribution»')) t = 'Una distribuzione campionaria descrive come varia una statistica tra tutti i campioni possibili [p. 1].\\n\\nSi parla di campioni della stessa dimensione [p. 99].\\n\\nÈ la base per stimare l\\'errore.';
-  else if (p.includes('«Central limit theorem')) t = 'La media dei campioni tende a una normale quando il campione cresce [p. 2].\\n\\nL\\'errore standard cala con la radice di n [p. 3].';
+  else if (p.includes('il concetto «Sampling distribution»')) t = 'Una distribuzione campionaria descrive come varia una statistica tra tutti i campioni possibili [p. 1].\\n\\nSi parla di campioni della stessa dimensione [p. 99].\\n\\nÈ la base per stimare l\\'errore.';
+  else if (p.includes('il concetto «Central limit theorem')) t = 'La media dei campioni tende a una normale quando il campione cresce [p. 2].\\n\\nL\\'errore standard cala con la radice di n [p. 3].';
   else { const liv = p.includes('in modo approfondito') ? 'DETTAGLIATO ' : '';
-    t = p.includes('«nervo mediano»') ? liv + 'Il nervo mediano nasce dai fasci laterale e mediale [p. 43].\\n\\nAl polso la sua lesione dà il tunnel carpale [p. 44].'
+    t = p.includes('il concetto «nervo mediano»') ? liv + 'Il nervo mediano nasce dai fasci laterale e mediale [p. 43].\\n\\nAl polso la sua lesione dà il tunnel carpale [p. 44].'
       : liv + 'Il plesso nasce dalle radici da C5 a T1 [p. 41].\\n\\nLe radici formano tre tronchi, poi divisioni e fasci [pp. 41-42].'; }
   if (o.onText) { o.onText({ text: 'Thinking...', delta: '' }); await new Promise(r => setTimeout(r, 120)); o.onText({ text: t.slice(0, 30), delta: t.slice(0, 30) }); await new Promise(r => setTimeout(r, 400)); }
   return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };"""
@@ -133,6 +133,9 @@ with sync_playwright() as pw:
     ok('Citazioni trovate: 1 su 2' in f and '1 non trovata (p.\u00a099)' in f and '1 paragrafo senza pagina' in f, 'citazione inventata e paragrafo senza pagina detti a parole: %r' % f)
     pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'lezione_l1_dubbia.png'))
     ok(pg.evaluate("document.querySelector('.lz-testo .linguetta.dubbia').textContent") == 'p. 99?', 'la citazione dubbia resta visibile come «p. 99?», non toccabile')
+    # 22/12 notte (giudici: la stessa pagina spiegata due volte): di chi è il resto di una pagina condivisa
+    z = pg.evaluate("() => { const lz = { schermate: [{ concetto: 'Domanda', pagine: [7] }, { concetto: 'Offerta', pagine: [7, 8] }, { concetto: 'Equilibrio', pagine: [8] }, { concetto: 'Monopolio', pagine: [12] }] }, P = n => ({ n, s: String(n), testo: '' }); return [Lezione.condivise(lz, 1, [P(7), P(8)]), Lezione.condivise(lz, 3, [P(12)])]; }")
+    ok(z == [' La p. 7 serve anche a «Domanda» (già spiegato): lascia a loro la loro parte. La p. 8 serve anche a «Equilibrio» (viene dopo): lascia a loro la loro parte.', ''], 'pagine condivise: gli altri concetti, prima e dopo; niente se la pagina è di uno solo (%s)' % z)
     ok(not perr, 'nessun errore di pagina (%s)' % perr[:2])
     b.close()
 

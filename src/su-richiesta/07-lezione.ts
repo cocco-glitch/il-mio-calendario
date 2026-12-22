@@ -84,10 +84,10 @@ const Lezione = (() => {
   /** 153: il corsivo e il grassetto di Claude (*parola*, **parola**) diventano corsivo, mai asterischi a vista. */
   const em = (s: string) => s.split(/\*{1,2}([^*\n]+?)\*{1,2}/).map((x, i) => i % 2 ? h('em', null, x) : x);
   const ISTR: Record<LivelloLezione, string> = {
-    breve: 'in modo semplice: parole di tutti i giorni, un esempio concreto, 3-4 paragrafi brevi; chiudi con un paragrafo «Qui lascio fuori: …» che dice cosa semplifichi',
-    media: 'in 4-6 paragrafi, con il ragionamento passo passo',
+    breve: 'in modo semplice: parole di tutti i giorni, un esempio concreto, 3-4 paragrafi brevi (1.000-1.400 battute); chiudi con un paragrafo «Qui lascio fuori: …» che dice cosa semplifichi',
+    media: 'in 4-6 paragrafi (1.800-2.300 battute), con il ragionamento passo passo',
     // 24 (banco R2: Dettagliato lungo come Medio, «troppo» sul materiale scarno): diverso nel contenuto, non nelle parole
-    dettagliata: 'in modo approfondito, 6-9 paragrafi: per ogni passaggio il perché (il meccanismo), le eccezioni o i casi limite e i collegamenti con gli altri concetti delle pagine, cioè quello che una spiegazione di base salta; se le pagine dicono poco, resta più breve invece di ripetere',
+    dettagliata: 'in modo approfondito, 6-9 paragrafi (al massimo 3.800 battute): per ogni passaggio il perché (il meccanismo), le eccezioni o i casi limite e i collegamenti con gli altri concetti delle pagine, cioè quello che una spiegazione di base salta; se le pagine dicono poco, resta più breve invece di ripetere',
   };
   const pagineTesto = (t: PagLz[], max: number) => t.map(p => '[p. ' + p.s + ']\n' + p.testo.replace(/\s+/g, ' ').trim().slice(0, max)).join('\n\n');
   /** testo-wind.js usa il motore di Studio: arriva sempre dopo. Ogni chiamata di Wind passa di qui (se un file non è arrivato, riprova). */
@@ -234,6 +234,11 @@ const Lezione = (() => {
   /** L-B (21/12, decisione dell'utente): la PWA è la bacheca offline dell'artefatto. Una lezione di Claude vi resta identica, con o
    *  senza chiave: niente spiegazioni, livelli, domande od opzioni scritte qui; quello che manca si completa in Claude. */
   const SENZA = 'Da completare in Claude: questa parte non è ancora scritta';
+  /** Più concetti sulla stessa pagina (giudici: p. 57 spiegata due volte): si dice di chi è il resto, già spiegato o che viene dopo. */
+  const condivise = (lz: LezioneRec, i: number, mie: PagLz[]) => mie.map(p => {
+    const v = lz.schermate.map((a, k) => ({ a, k })).filter(({ a, k }) => k !== i && a.pagine.includes(p.n)).slice(0, 5);
+    return v.length ? ' La p. ' + p.s + ' serve anche a ' + v.map(({ a, k }) => '«' + a.concetto + '» (' + (k < i ? 'già spiegato' : 'viene dopo') + ')').join(', ') + ': lascia a loro la loro parte.' : '';
+  }).join('');
   function genera(lz: LezioneRec, t: PagLz[], i: number): Promise<void> {
     const sc = lz.schermate[i], liv = lz.livello, k = chiave(lz, i);
     if (!sc || (sc.testo && sc.livello === liv)) return Promise.resolve();
@@ -244,11 +249,11 @@ const Lezione = (() => {
     if (!p) {
       p = conTesto().then(() => {
         const mie = pagDi(sc, t), gia = lz.schermate.slice(0, i), ric = TestoWind.richiami(sc.concetto, mie, libroDi.get(lz.id) || t, gia), pag = t.concat(ric.map(x => x.p as PagLz).filter(x => !t.includes(x) && !t.some(y => y.n === x.n)));
-        const ctx = { concetto: sc.concetto, istr: ISTR[liv], pagine: pagineTesto(mie, 6000) + bordi(mie, t), mie, gia, ...conosce(sc), linee: MemoriaIA.linee('spiegazioni', 4), ric };
+        const ctx = { concetto: sc.concetto, istr: ISTR[liv], pagine: pagineTesto(mie, 6000) + bordi(mie, t), mie, gia, altri: condivise(lz, i, mie), ...conosce(sc), linee: MemoriaIA.linee('spiegazioni', 4), ric };
         return TestoWind.conCarattere(pag, car => messaggio(lz, sc, t, f => TestoWind.prompt(ctx, f + car)).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x))))
           .then(r => {
             if (!r.testo) throw Error('risposta vuota');
-            const oltre = ric.map(x => x.p.s), x = TestoWind.ripulisci(r.testo, pag, oltre); metti(sc, liv, x, r.modello);
+            const oltre = ric.map(x => x.p.s), x = TestoWind.ripulisci(r.testo, pag, oltre, gia.map(y => y.testo)); metti(sc, liv, x, r.modello);
             const e = oltre.filter(s => Array.from(x.matchAll(CIT)).some(y => y[2] === s || y[3] === s)); if (e.length) sc.ric = [...new Set([...(sc.ric || []), ...e])];
             void salva(lz);
           });
@@ -612,5 +617,5 @@ const Lezione = (() => {
     return apri(id, n, { titolo: z?.titolo || ((p as PkPianoAI).unita || []).find(u => u.uid === v.uid)?.titolo || v.t, piano: v.k, alChiudi: fine });
   }
 
-  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, dividi, domandeDa, apri, daStudia, perConcetto, dalPiano };
+  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, dividi, domandeDa, condivise, apri, daStudia, perConcetto, dalPiano };
 })();

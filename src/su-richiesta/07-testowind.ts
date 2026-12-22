@@ -33,9 +33,6 @@ const TestoWind = (() => {
   // ---------- prima della chiamata ----------
   type Prima = { concetto: string; pagine: number[]; testo: string };
   const richiami = (c: string, mie: PagTW[], libro: PagTW[], gia: Prima[]) => IndicePagine.richiami(c, mie, libro, gia, Locale);
-  /** Simboli e sigle già nominati nelle schermate prima (una lettera con o senza indice, una lettera greca, una sigla): non si rinominano. Fuori le
-   *  parole di una lettera dell'italiano (a, e, è, i, o): nel dubbio si spiega. */
-  const simboli = (testi: string[]) => [...new Set((testi.join(' ').replace(CIT, ' ').match(/(?<![\p{L}\p{N}])(?:[Α-Ωα-ω][A-Za-z₀-₉]{0,3}|[b-df-hj-np-zB-DF-HJ-NP-Z][0-9₀-₉]{0,2}|[A-Z][a-z]?[A-Z]+[0-9₀-₉]*)(?![\p{L}\p{N}'’])/gu) || []))].slice(0, 20);
   /** Cosa sa lo studente, dai dati dell'app: solo i concetti che c'entrano con queste pagine. */
   function studente(sa: string[], fragili: string[], testo: string): string {
     const R = IndicePagine.radici(Locale, testo), c = (x: string) => IndicePagine.centra(Locale, x, R);
@@ -44,19 +41,22 @@ const TestoWind = (() => {
       + (f.length ? ' Punti ancora fragili: ' + f.join('; ') + '. Spiegali con un passaggio in più, senza dire che li ha sbagliati.' : '');
   }
   const italiano = (t: string) => { const w = t.toLowerCase().match(/\p{L}+/gu) || []; return !w.length || w.filter(x => /^(?:il|lo|la|gli|di|che|è|del|della|per|non|sono|con|una?)$/.test(x)).length > .08 * w.length; };
-  type Ctx = { concetto: string; istr: string; pagine: string; mie: PagTW[]; gia: Prima[]; sa: string[]; fragili: string[]; linee: string; ric: { p: PagTW; t: string }[] };
+  type Ctx = { concetto: string; istr: string; pagine: string; mie: PagTW[]; gia: Prima[]; altri?: string; sa: string[]; fragili: string[]; linee: string; ric: { p: PagTW; t: string }[] };
   /** Il prompt della spiegazione; `istr` = livello, `pagine` = testo con le etichette, `coda` = nota sulle figure e carattere. */
   function prompt(c: Ctx, coda: string): string {
-    const testo = c.mie.map(p => p.testo).join(' '), sim = simboli(c.gia.map(g => g.testo));
+    const testo = c.mie.map(p => p.testo).join(' '), testi = c.gia.map(g => g.testo), sim = Locale.simboli(testi), def = Locale.definiti(testi);
     return 'Sei Wind, il tutor dell\'app. Spiega il concetto «' + c.concetto + '» ' + c.istr + '.\n'
       + 'Usa SOLO le pagine qui sotto: niente che non ci sia scritto. Ogni paragrafo finisce con la pagina da cui viene, nella forma [p. N] (più pagine: [pp. N-M]). '
       + 'Spiega quello che c\'è: mai frasi su ciò che le pagine non dicono, su figure che non hai o su testo interrotto. «Il libro» e «le pagine» solo quando serve distinguere la fonte. '
+      + 'Ogni frase aggiunge un fatto, un passaggio o un esempio: mai frasi che annunciano o ripetono; il ponte tra paragrafi è mezza frase attaccata al contenuto. '
+      + 'Prima l\'idea, poi la formula, al massimo 2 simboli nuovi per frase; l\'esempio con i numeri delle pagine prima del caso generale. Se manca la formula, di\' la relazione a parole come le pagine. '
       + 'Scrivi in italiano' + (italiano(testo) ? ', senza termini in altre lingue tra parentesi. ' : '; dei termini tecnici metti l\'originale tra parentesi la prima volta, se è diverso. ')
       + 'I numeri delle formule («(2.4)») non si scrivono. Paragrafi separati da una riga vuota, senza titoli né elenchi. ' + Locale.PREREQ
-      + studente(c.sa, c.fragili, c.concetto + ' ' + testo) + ' Ogni altro termine tecnico, alla prima comparsa, si spiega in mezza frase; nel dubbio, spiega.'
-      + (c.gia.length ? ' Già spiegati nelle schermate prima: ' + c.gia.map(g => g.concetto).join('; ') + '. Non rispiegarli, nemmeno in riassunto.' : '')
+      + studente(c.sa, c.fragili, c.concetto + ' ' + testo) + (c.altri || '')
+      + (c.gia.length ? ' Già spiegati nelle schermate prima: ' + c.gia.map(g => g.concetto).join('; ') + '. Non rispiegarli.' : '')
       + (sim.length ? ' Simboli e sigle già nominati: ' + sim.join(', ') + '. Usali senza rinominarli.' : '')
-      + (c.ric.length ? ' Quando il ragionamento si appoggia a una cosa già vista, richiamala: al massimo 20 parole tra «…» copiate dai PASSAGGI GIÀ VISTI, con la loro [p. N]. Se il passaggio non c\'è, non richiamarla.' : ' Non rimandare a pagine che non sono qui sotto.')
+      + (def.length ? ' Già definiti: ' + def.slice(-20).join(', ') + '. Non ridefinirli.' : '')
+      + (c.ric.length ? ' Solo se il ragionamento non regge senza, un richiamo a una cosa già vista: al massimo 20 parole tra «…» copiate dai PASSAGGI GIÀ VISTI, con la loro [p. N].' : ' Non rimandare a pagine che non sono qui sotto.')
       + c.linee + coda + '\n\n' + c.pagine
       + (c.ric.length ? '\n\nPASSAGGI GIÀ VISTI (solo per i richiami, non da spiegare)\n' + c.ric.map(x => '[p. ' + x.p.s + '] ' + x.t).join('\n') : '');
   }
@@ -104,9 +104,9 @@ const TestoWind = (() => {
   }
 
   /** Tutto il controllo dopo la risposta, 0 token. `pag` = pagine che Wind ha visto; `oltre` = etichette dei soli richiami. */
-  const ripulisci = (testo: string, pag: PagTW[], oltre: string[] = []): string => {
+  const ripulisci = (testo: string, pag: PagTW[], oltre: string[] = [], prima: string[] = []): string => {
     const o = new Set(oltre.map(x => x.toLowerCase()));
-    return perFrase(Locale.senzaNumFormula(Locale.glosse(Locale.lettere(Locale.nonDalLibro(testo)))), (f, cit) => { const x = piena(f); return x && citata(x, cit, pag, o); });
+    return perFrase(Locale.senzaNumFormula(Locale.glosse(Locale.lettere(Locale.nonDalLibro(testo, Locale.definiti(prima)) || testo))), (f, cit) => { const x = piena(f); return x && citata(x, cit, pag, o); });
   };
   /** Le frasi con i numeri che le pagine non hanno, via (Locale.fedele dice quali). */
   function senzaNumeri(testo: string, fonti: string, pag: PagTW[]): string {
@@ -129,5 +129,5 @@ const TestoWind = (() => {
     const p = [b, a].filter(x => x && x.testo).map(x => { const t = senzaNumeri(x!.testo, fonti, pag); return { ...x!, testo: t, q: t.length / x!.testo.length }; });
     return p.length > 1 && p[1].q > p[0].q + .1 ? p[1] : p[0];
   }
-  return { richiami, simboli, studente, prompt, perFrase, piena, citata, ripulisci, senzaNumeri, conCarattere };
+  return { richiami, studente, prompt, perFrase, piena, citata, ripulisci, senzaNumeri, conCarattere };
 })();

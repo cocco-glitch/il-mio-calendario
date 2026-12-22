@@ -78,7 +78,7 @@ vero(r.length === 1 && r[0].p.n === 1, 'diritto EN: idem', JSON.stringify(r));
 ug(JSON.stringify(T.richiami('lavoro', [FIS[3]], [FIS[3]], [])), '[]', 'senza altre pagine: nessun richiamo');
 r = T.richiami('lavoro di una forza', [FIS[0], FIS[3]], FIS, [{ concetto: 'forza', pagine: [10], testo: '' }]);
 vero(!r.some(y => [10, 13].includes(y.p.n)), 'una pagina già nella schermata non è un richiamo', JSON.stringify(r));
-ug(T.simboli(['La forza F agisce, a è l\'accelerazione, ΔT cresce e il PIL e il DNA contano [p. 3].', 'E lo spostamento s.']).join(' '), 'F ΔT PIL DNA s', 'simboli e sigle, non le parole di una lettera');
+ug(Locale.simboli(['La forza F agisce, a è l\'accelerazione, ΔT cresce e il PIL e il DNA contano [p. 3].', 'E lo spostamento s.']).join(' '), 'F ΔT PIL DNA s', 'simboli e sigle, non le parole di una lettera');
 const R = 'Il lavoro di una forza e lo spostamento';
 let s = T.studente(['Forza', 'Fotosintesi'], ['Spostamento', 'Legge di Hardy'], R);
 vero(/sa già: Forza\./.test(s) && /fragili: Spostamento\./.test(s) && !/Hardy|Fotosintesi/.test(s), 'solo i concetti che c\'entrano con le pagine', s);
@@ -93,6 +93,31 @@ vero(/originale tra parentesi/.test(T.prompt(ctx([LAW[2]]), '')), 'pagine in ing
 vero(p.indexOf('§CODA§') < p.indexOf('[p. 13]') && !/PASSAGGI GIÀ VISTI/.test(p) && /Non rimandare a pagine/.test(p), 'carattere prima delle pagine; senza passaggi niente richiami');
 p = T.prompt(ctx([FIS[3]], { gia: [{ concetto: 'forza', pagine: [10], testo: 'La forza F agisce [p. 10].' }], ric: [{ p: FIS[0], t: FIS[0].testo }] }), '');
 vero(/Già spiegati nelle schermate prima: forza\. Non rispiegarli/.test(p) && /già nominati: F\./.test(p) && /al massimo 20 parole/.test(p) && p.trim().endsWith(FIS[0].testo), 'già spiegati, simboli e passaggi in fondo');
+
+console.log('G. CORREZIONI DAI GIUDICI (22/12 notte, 38 spiegazioni vere)');
+// 1. pagine condivise
+vero(/§ALTRI§/.test(T.prompt(ctx([FIS[3]], { altri: ' §ALTRI§' }), '')), 'pagina condivisa: la riga arriva nel prompt (il testo si prova in lezione_schermate.py)');
+// 2. termini già definiti
+const DEF = ['Ti serve sapere (non dal libro): il coseno di un angolo è un numero tra −1 e 1. La forza risultante è la somma delle forze.\n\nSi guarda la componente, cioè la parte lungo il moto [p. 1].', 'Ti serve sapere (non dal libro): un neurone è una cellula che trasmette segnali.'];
+let d = Array.from(Locale.definiti(DEF));
+ug(d.join('|'), 'coseno|forza risultante|componente|neurone', 'fisica e biologia: termini definiti nei «Ti serve sapere» e negli incisi');
+ug(Locale.nonDalLibro('Ti serve sapere (non dal libro): il coseno è un rapporto tra lati. Il joule è l\'unità del lavoro.\n\nIl lavoro cresce [p. 2].', d), 'Ti serve sapere (non dal libro): Il joule è l\'unità del lavoro.\n\nIl lavoro cresce [p. 2].', 'fisica: via la ridefinizione, resta il termine nuovo');
+ug(Locale.nonDalLibro('Ti serve sapere (non dal libro): i neuroni sono cellule nervose.\n\nIl segnale parte [p. 2].', d), 'Il segnale parte [p. 2].', 'biologia: tutto già definito (anche al plurale), via il paragrafo');
+ug(Locale.nonDalLibro('Ti serve sapere (non dal libro): il contratto è un accordo.\n\nObbliga le parti [p. 2].', d), 'Ti serve sapere (non dal libro): il contratto è un accordo.\n\nObbliga le parti [p. 2].', 'diritto: termine nuovo, resta');
+vero(/Già definiti: [^.]*coseno[^.]*\. Non ridefinirli/.test(T.prompt(ctx([FIS[3]], { gia: [{ concetto: 'forza', pagine: [10], testo: DEF[0] }] }), '')), 'nel prompt: già definiti, non ridefinirli');
+// 5. passaggi citabili: frasi intere, mai obiettivi né elenchi
+const cit = (t, k) => Locale.citabili(t, [k], 450);
+ug(cit('Obiettivi: alla fine saprai\nCalcolare il lavoro totale come il lavoro compiuto dalla forza risultante.\nIl lavoro totale è la somma dei lavori delle singole forze.', 'lavoro'), 'Il lavoro totale è la somma dei lavori delle singole forze.', 'fisica IT: obiettivo con l\'infinito escluso');
+ug(cit('By the end of this section, you will be able to:\nExplain how a contract is formed.\nDescribe what a contract is.\nA contract is an agreement that the law enforces.', 'contract'), 'A contract is an agreement that the law enforces.', 'diritto EN: obiettivi in elenco esclusi');
+ug(cit('contratto, accordo, parti\nTipi di contratto e loro effetti\nIl contratto obbliga le parti che lo hanno firmato.', 'contratto'), 'Il contratto obbliga le parti che lo hanno firmato.', 'diritto IT: titoli e pezzi senza verbo esclusi');
+ug(cit('Calcolare il lavoro che si compie contro la gravità.\nIl lavoro si misura in joule.', 'lavoro'), 'Il lavoro si misura in joule.', 'fisica IT: chi comincia con l\'infinito è un obiettivo, anche con un verbo dentro');
+ug(cit('• Il lavoro è positivo.\n• Il lavoro è nullo.\nIl lavoro è una grandezza scalare.', 'lavoro'), 'Il lavoro è una grandezza scalare.', 'fisica IT: punti di un elenco esclusi');
+ug(cit('Explain how a contract is formed.\nExplain is a verb.', 'contract'), 'Explain how a contract is formed.', 'EN: fuori dagli obiettivi la stessa frase resta');
+ug(cit('Tipi di contratto. Contratto di vendita.', 'contratto'), '', 'niente frasi intere: niente passaggio');
+// 3, 7, 8 nel prompt
+p = T.prompt(ctx([FIS[3]]), '');
+vero(/fatto, un passaggio o un esempio/.test(p) && /annunci/.test(p) && /mezza frase/.test(p), 'niente frasi che annunciano o ripetono');
+vero(/a parole/.test(p) && /2 simboli nuovi/.test(p) && /prima del caso generale/.test(p), 'formula persa a parole, simboli pochi per volta, prima l\'esempio');
 
 console.log('F. CARATTERE: RIFIUTO E SECONDA CHIAMATA');
 const pag = [P(1, 'A riposo il neurone sta a -70 mV e la pompa usa energia.')], buono = 'A riposo il neurone sta a −70 mV [p. 1].', falso = 'A riposo sta a −70 mV, non a −95 mV [p. 1]. La pompa consuma energia per restare in funzione [p. 1].';

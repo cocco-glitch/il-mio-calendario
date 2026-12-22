@@ -80,6 +80,11 @@ with sync_playwright() as pw:
         ok('Niente battute, aneddoti o incoraggiamenti staccati dal contenuto' in lez[k] and 'Se lo studente sbaglia' not in lez[k], f'M {k}: niente battute staccate; la reazione all\'errore resta alle correzioni')
         ok('*Paragone: …*' in lez[k] and 'senza numeri' in lez[k], f'M {k}: la scena che non viene dalle pagine sta in «*Paragone: …*», senza numeri')
     ok(len(set(lez.values())) == 5, 'M cinque profili della lezione diversi')
+    # correzioni dai giudici alla cieca (Diretto 2/6, scambiato per Coach): indicativo, conclusione prima in ogni paragrafo, frasi legate e con il verbo
+    D = lez['diretto']
+    ok('in ogni paragrafo' in D and 'imperativ' in D and '6-14 parole' in D and '4-9' not in D and 'senza ponte' not in D, 'M Diretto: conclusione per prima in ogni paragrafo, niente imperativi, frasi di 6-14 parole legate')
+    ok('due riprese' in lez['ironico'] and 'battuta finale' in lez['ironico'], 'M Ironico: uno spunto, al massimo due riprese, mai la battuta finale di paragrafo')
+    ok(not any('Resta da' in x or 'La condizione è essenziale' in x for x in lez.values()), 'M nessun profilo suggerisce frasi che annunciano')
     ok('sofferenza di persone, niente ironia' in lez['ironico'] and 'sofferenza di persone, niente ironia' in frasi['ironico'], 'M Ironico serio quando si parla di sofferenza')
     lunga = 'parola ' * 200
     for k, _, _ in ATTESE:

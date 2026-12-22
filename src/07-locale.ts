@@ -50,6 +50,20 @@ const Locale = (() => {
     for (const f of frasi.slice().sort((a, b) => b.s - a.s)) { if (!f.s || tot + f.t.length > maxCar) continue; scelte.push(f); tot += f.t.length; }
     return scelte.sort((a, b) => a.i - b.i).map(x => x.t).join(' ');
   }
+  /** Passaggi da citare (22/12 notte): solo frasi intere, cioè maiuscola, punto e un verbo coniugato riconoscibile dalla forma (IT ed EN). Fuori gli
+   *  obiettivi di apprendimento: chi comincia con l'infinito, e l'elenco dopo «alla fine saprai», «in grado di», «be able to». */
+  function citabili(testo: string, chiavi: string[], maxCar: number): string {
+    const VERBO = /(?<!\p{L})(?:è|sono|era|erano|ha|hanno|può|possono|deve|devono|fa|fanno|dà|si \p{L}+[aeo]|non \p{L}+[aeo]|che \p{L}+[ao]|\p{L}{2,}(?:ono|ano|isce|ava|avano)|is|are|was|were|has|have|can|may|must|will|does|do|means|\p{L}{3,}ed)(?!\p{L})/iu;
+    let elenco = false; const out: string[] = [];
+    for (const r of testo.replace(/(\p{Ll})-[ \t]*\n\s*(?=\p{Ll})/gu, '$1').split(/(?<=[.!?])\s+|\n+(?=\s*(?:[•▪*–-]|\p{Lu}))/u)) {
+      const f = r.replace(/\s+/g, ' ').trim();
+      if (/(?:saprai|sarai in grado|in grado di|obiettivi|you will learn|be able to|objectives)[^.]*$/i.test(f)) { elenco = true; continue; }
+      const inf = /^\p{Lu}\p{L}*(?:are|ere|ire|rsi)\s/u.test(f); if (inf) continue;
+      if (elenco && /^(?:\p{L}+) (?:how|why|what|when|the|a|an|between)\s/iu.test(f) && !/^(?:what|when|why|how|if|is|in|as|for|of|and|but|to|on|at|by|with)\s/i.test(f)) continue;
+      elenco = false; if (/^[«"“(]?\p{Lu}/u.test(f) && /[.!?]$/.test(f) && VERBO.test(f)) out.push(f);
+    }
+    return frasiChiave(out.join('\n'), chiavi, maxCar);
+  }
   // ---------- C. quiz ----------
   /** L4-a (20/12): «la giusta è la più lunga», UNA regola per motore, validatore, editor e lezione (prima 4 copie con 3 soglie).
    *  05/12 (simulazione studente, intervento 5): con k opzioni la giusta è la più lunga per caso in 1/k dei casi, quindi da sola non è un
@@ -221,17 +235,33 @@ const Locale = (() => {
   // ---------- E. lezione: prerequisiti «non dal libro» (L3b, 20/12, decisione dell'utente) ----------
   /** Frase del prompt della spiegazione: simboli nominati a parole e prerequisito spiegato in 1-2 frasi con l'etichetta. */
   const PREREQ = 'Ogni simbolo o sigla, alla prima comparsa, nominalo a parole e di\' cosa indica (es. Δ, «delta»: la variazione). '
-    + 'Un termine che le pagine usano senza definirlo: se la definizione è nelle pagine, usa quella con la sua pagina; altrimenti (unica eccezione alla regola delle pagine) '
+    + 'Un termine tecnico si spiega alla prima comparsa: se la definizione è nelle pagine, in mezza frase con la sua pagina; altrimenti (unica eccezione alla regola delle pagine) '
     + 'apri con un solo paragrafo «Ti serve sapere (non dal libro): …» che lo spiega in 1-2 frasi, senza pagina.';
+  /** 22/12 notte (giudici: coseno e forza risultante ridefiniti 2-3 volte per lezione): il termine che una frase definisce («il coseno di un angolo è…» →
+   *  «coseno»), dalla sua forma: articolo, termine fino alla prima preposizione, verbo che definisce. */
+  const definito = (f: string) => (/^\W*(?:(?:il|lo|la|i|gli|le|un|uno|una)\s+|(?:l|un)['’])?((?:\p{L}+\s+){0,2}?\p{L}+)(?:\s+(?:d[eai]\p{L}*|in|a|tra|fra|su|per)(?:\s|['’])[^,.;:]{1,40}?)?,?\s+(?:è|sono|indica|misura|significa|vuol dire|si chiama)(?!\p{L})/iu.exec(f) || [])[1] || '';
+  const radici = (t: string) => t.split(/\s+/).map(radice).join(' ');
+  /** Termini già definiti in altre schermate: le frasi dei «Ti serve sapere» e gli incisi «la componente, cioè…». */
+  function definiti(testi: string[]): string[] {
+    const out = new Map<string, string>(), metti = (x: string) => { if (x && !out.has(radici(x))) out.set(radici(x), x.toLowerCase()); };
+    for (const t of testi) {
+      for (const p of t.split(/\n\s*\n/)) if (/^\W*ti serve sapere/i.test(p)) p.replace(/^[^:]*:\s*/, '').split(/(?<=[.!?])\s+/).forEach(f => metti(definito(f)));
+      for (const m of t.matchAll(/(?:(?:^|\s)(?:il|lo|la|i|gli|le|un|uno|una|d[eai]l\p{L}*)\s+|\p{L}['’])((?:\p{L}+\s+)?\p{L}+)\s*[,(]\s*(?:cioè|ossia)(?!\p{L})/giu)) metti(m[1]);
+    }
+    return [...out.values()];
+  }
+  /** Simboli e sigle già nominati nelle schermate prima (una lettera con o senza indice, una lettera greca, una sigla): non si rinominano. Fuori le
+   *  parole di una lettera dell'italiano (a, e, è, i, o): nel dubbio si spiega. */
+  const simboli = (testi: string[]) => [...new Set((testi.join(' ').replace(/\[pp?\.[^\]]*\]/gi, ' ').match(/(?<![\p{L}\p{N}])(?:[Α-Ωα-ω][A-Za-z₀-₉]{0,3}|[b-df-hj-np-zB-DF-HJ-NP-Z][0-9₀-₉]{0,2}|[A-Z][a-z]?[A-Z]+[0-9₀-₉]*)(?![\p{L}\p{N}'’])/gu) || []))].slice(0, 20);
   /** Prima ripara, poi giudica (0 token): i paragrafi «Ti serve sapere» diventano UNO in apertura, con l'etichetta, al più 2 frasi; uno che cita
    *  le pagine viene dal libro e torna un paragrafo normale. Il giudice di fedeltà conta a parte i paragrafi con l'etichetta. */
-  function nonDalLibro(testo: string): string {
+  function nonDalLibro(testo: string, gia: string[] = []): string {
     const TSS = /^\s*\**\s*ti serve sapere\s*(?:\(non dal libro\))?\s*\**\s*:\s*\**\s*/i, M = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
     const par = String(testo || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), frasi: string[] = [], resto: string[] = [];
     for (const x of par) {
       if (!TSS.test(x)) { resto.push(x); continue; }
       const corpo = x.replace(TSS, '').trim();
-      if (/\[pp?\.\s*[0-9ivxlcdm]/i.test(corpo)) resto.push(M(corpo)); else frasi.push(...corpo.split(/(?<=[.!?])\s+(?=\S)/));
+      if (/\[pp?\.\s*[0-9ivxlcdm]/i.test(corpo)) resto.push(M(corpo)); else frasi.push(...corpo.split(/(?<=[.!?])\s+(?=\S)/).filter(f => { const d = definito(f); return !d || !gia.some(g => radici(g) === radici(d)); }));
     }
     if (!frasi.length) return par.some(x => TSS.test(x)) ? resto.join('\n\n') : String(testo || '');
     return ['Ti serve sapere (non dal libro): ' + frasi.slice(0, 2).map((f, i) => i ? M(f) : f).join(' '), ...resto].join('\n\n');
@@ -515,6 +545,6 @@ const Locale = (() => {
   }
 
   return { fedele, senzaNumFormula, lettere, glosse, trattoFonte,
-    didascalia, radice, espandi, pulisciPagine, frasiChiave, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, parlabile, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
+    didascalia, radice, espandi, pulisciPagine, frasiChiave, citabili, definiti, simboli, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, parlabile, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
     formula, damerau, diagnosticaPerArchetipo, rubrica};
 })();

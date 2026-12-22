@@ -177,16 +177,15 @@ const IndicePagine = (() => {
   const radici = (LING: LinguaIndice, t: string) => new Set(parole(t).map(w => rad(LING, w)));
   /** Un'etichetta c'entra con un testo se almeno 3 radici su 5 ci sono («Legge di Hardy» non c'entra con la «Legge di Newton»). */
   const centra = (LING: LinguaIndice, etichetta: string, R: Set<string>) => { const r = [...radici(LING, etichetta)]; return r.length > 0 && r.filter(x => R.has(x)).length >= .6 * r.length; };
-  const piano = (x: string) => x.replace(/(\p{Ll})-\s*\n\s*(?=\p{Ll})/gu, '$1').replace(/\s+/g, ' ').trim();
   const indici = new WeakMap<PaginaTestoIdx[], IndiceLibro>();
   /** Passaggi veri per i richiami: per i concetti già spiegati che servono qui (al più 2) e per questo concetto nelle pagine prima, la pagina che ne
    *  parla di più e le sue frasi più dense (al più 450 battute l'uno). `libro` = tutte le pagine in memoria, se no quelle della lezione. */
-  function richiami<P extends PaginaTestoIdx>(concetto: string, mie: P[], libro: P[], gia: { concetto: string; pagine: number[] }[], LING: LinguaIndice & { frasiChiave(testo: string, chiavi: string[], max: number): string }): { p: P; t: string }[] {
+  function richiami<P extends PaginaTestoIdx>(concetto: string, mie: P[], libro: P[], gia: { concetto: string; pagine: number[] }[], LING: LinguaIndice & { citabili(testo: string, chiavi: string[], max: number): string }): { p: P; t: string }[] {
     const R = radici(LING, concetto + ' ' + mie.map(p => p.testo).join(' ')), mia = new Set(mie.map(p => p.n)), n0 = mie.length ? mie[0].n : 0, out: { p: P; t: string }[] = [];
     let ind = indici.get(libro); if (!ind) indici.set(libro, ind = costruisci('richiami', libro, LING));
     const cerca = (q: string, va: (n: number) => boolean, forte: boolean) => {
       const x = copertura(ind!, [q]).riscontri.filter(y => y.punteggio > 0 && va(y.n) && !mia.has(y.n) && !out.some(z => z.p.n === y.n) && (!forte || y.classe !== 'richiamo' && y.classe !== 'presenza')).sort((a, b) => b.punteggio - a.punteggio)[0];
-      const p = x && libro.find(y => y.n === x.n), t = p && LING.frasiChiave(piano(p.testo), parole(q), 450); if (p && t) out.push({ p, t });
+      const p = x && libro.find(y => y.n === x.n), t = p && LING.citabili(p.testo, parole(q), 450); if (p && t) out.push({ p, t });
     };
     for (const g of gia.filter(x => centra(LING, x.concetto, R)).slice(-2)) cerca(g.concetto, n => g.pagine.includes(n), false);
     cerca(concetto, n => n < n0, true);
