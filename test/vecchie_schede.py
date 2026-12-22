@@ -8,7 +8,8 @@
 - V10 senza una scelta: archiviate solo sui dati del proprietario (account collegato, o account scritto nei record); mai su chi apre da nuovo né su altri; «Visibili» resta;
 - V11 artefatto aperto da solo, con i dati già nella nuvola, senza ponte né accesso: archiviate, e niente viene scritto;
 - V12 cerca-o-crea: con l'archivio attivo si segna un passo di un piano generato, si riscrive e si elimina un appunto, si guardano i mazzi orfani: nessuna storia persa, nessun doppione;
-- V13 due dispositivi con la scelta diversa: dopo la sync gli stessi record di prima, byte per byte; V14 di che cosa è fatta la coda che resta.
+- V13 due dispositivi con la scelta diversa: dopo la sync gli stessi record di prima, byte per byte; V14 di che cosa è fatta la coda che resta;
+- V15 un quiz fatto con la coda dell'app resta; V16 un corso nuovo in Biologia, creato nell'app, non eredita «fatto» né ricordo della vecchia 1.1.
 Uso: python3 test/vecchie_schede.py (IMC_TEST_DIST = un'altra build)"""
 from playwright.sync_api import sync_playwright
 import json, os, re, subprocess
@@ -25,7 +26,7 @@ FOTO = """tipi => { const o = { ids: Object.fromEntries(tipi.map(t => [t, Stato.
 METTI = "v => { const i = imp(); i.vecchieSchede = v; Stato.salva(i); }"
 GREZZI = "() => JSON.stringify(Stato.esporta().filter(r => r.id !== 'impostazioni'))"
 SCRITTE = r"""() => { const re = /\b(Chi|Bio|Fis) ?\d|\b[CBF]-?\d\.\d|Vecchi|Piano di (studio|raffinamento)/, o = [], w = document.createTreeWalker(document.querySelector('main'), 4);
-  while (w.nextNode()) if (re.test(w.currentNode.textContent) && !w.currentNode.parentElement.closest('.tenue')) o.push(w.currentNode.textContent.trim().slice(0, 60)); return o; }"""
+  while (w.nextNode()) if (re.test(w.currentNode.textContent.replace(/^Fis 8\.3/, '')) && !w.currentNode.parentElement.closest('.tenue')) o.push(w.currentNode.textContent.trim().slice(0, 60)); return o; }"""
 VISTE = {'oggi': "vai('oggi')", 'giorno': "vai('cal', 'giorno')", 'settimana': "vai('cal', 'settimana')", 'mese': "vai('cal', 'mese')", 'agenda': "vai('cal', 'agenda')", 'appunti': "vai('appunti')", 'ripassa': "vaiStudio('carte')",
          'piano': "vaiStudio('piano')", 'piano generato': "vaiStudio('piano', { piano: 'gen-1' })", 'schede': "vaiStudio('schede')", 'progressi': "vaiStudio('statistiche')", 'errori': "vaiStudio('errori')"}
 with sync_playwright() as p:
@@ -43,13 +44,13 @@ with sync_playwright() as p:
     prima, grezzi = pg.evaluate(FOTO, TIPI), pg.evaluate(GREZZI)
     ok(len(prima['schede']) > 450 and prima['errori'] == 8 and 'piano' in prima['piani'], 'semina: %d schede, %d errori, piani %s' % (len(prima['schede']), prima['errori'], prima['piani']))
     pg.evaluate(METTI, 'archiviate'); d = pg.evaluate(FOTO, TIPI); I = d['ids']
-    ok(d['schede'] == ['ANA-1.1.1-1', 'STO-ab12cd34'] or sorted(d['schede']) == ['ANA-1.1.1-1', 'STO-ab12cd34'], 'V1 schede: solo il corso dell’utente e il quiz di un’altra materia %s' % d['schede'][:4])
+    ok(sorted(d['schede']) == ['ANA-1.1.1-1', 'F-8.3.1-1', 'STO-ab12cd34'], 'V1 schede: solo il corso dell’utente, il quiz di un’altra materia e quello fatto con la coda (V15) %s' % d['schede'][:4])
     ok(not [x for x in d['corsi'] if x.startswith('step-')] and not {'piano', 'piano-raffinamento'} & set(d['piani']), 'V1 niente Step né i due piani del sito %s %s' % (d['corsi'], d['piani']))
     ok(d['ritardo'] == 0 and d['errori'] == 0 and d['coda'] < prima['coda'], 'V1 ritardi 0, errori aperti 0, coda %d → %d' % (prima['coda'], d['coda']))
     vecchie = [x for t in ('progresso', 'memoria', 'statq', 'domanda', 'modq', 'bancaimc') for x in I[t] if re.search(r'(-|^)[CBF]-?\d|-v\d', x)]
     ok(not vecchie, 'V1 nessun progresso, memoria, statistica o domanda vecchia %s' % vecchie[:4])
     ok('mz-v' not in I['mazzo'] and 'mz-vf' not in I['mazzo'] and not [c for c in I['carta'] if c.startswith('cr-mz-v')], 'V1 mazzo agganciato, il suo sotto-mazzo e le loro carte sono fuori')
-    ok(not {'C', 'F'} & set(d['ricordo']) and d['ricordo'].get('B') is None and not [x for x in d['deboli'] if x[0] in 'CBF'], 'V1 ricordo e punti deboli senza le materie vecchie %s' % d['deboli'])
+    ok('C' not in d['ricordo'] and d['ricordo'].get('F') is None and d['ricordo'].get('B') is None and not [x for x in d['deboli'] if x[0] in 'CBF'], 'V1 ricordo e punti deboli senza le materie vecchie %s' % d['deboli'])
     ok('ap-v' in I['appunto'] and 'mz-ap-v' not in I['mazzo'] and pg.evaluate("() => Stato.prendi('ap-v').testo.includes('ribosoma') && !Carte.carte().some(c => c.mazzo === 'mz-ap-v') && !Carte.coda(['mz-ap-v'], undefined, true).length"), 'V2 l’appunto resta intero, le sue 2 carte escono dai ripassi')
     ok('mp-v' in I['mappa'] and 'mz-libero' in I['mazzo'] and 'cr-mz-libero0' in I['carta'] and 'cr-err-v' not in I['carta'], 'V2 restano mappa e mazzo libero; la carta nata da un errore di una vecchia scheda no')
     coda = pg.evaluate("() => CodaRipasso.dovuti(undefined, true).map(e => [e.sorgente, e.titolo, e.n, e.k || '', e.materia || ''])")
@@ -109,6 +110,17 @@ with sync_playwright() as p:
       Appunti.elimina(Stato.prendi('ap-v')); return [orf, [...Stato.rec.values()].filter(c => c.type === 'carta' && c.mazzo === 'mz-ap-v' && !c.deleted).length]; }""")
     ok(r == [False, 0], 'V12 il mazzo di un piano archiviato non è «orfano» da eliminare; eliminando l’appunto non restano carte sue %s' % r)
     ctx.close()
+    # V16: un corso nuovo con il nome di una materia vecchia
+    ctx, pg = pagina(); pg.evaluate(METTI, 'archiviate')
+    def corso(nome, *arg):   # dal foglio vero dell'app: è lì che la materia prende il suo codice
+        pg.evaluate('() => editorCorso()'); pg.locator('.foglio input.titolo-grande').fill('Corso ' + nome); c = pg.locator('.foglio input[placeholder^="+ Materia"]'); c.fill(nome); c.press('Enter'); pg.locator('.foglio-testa button.forte').click(); pg.wait_for_selector('.foglio', state='detached')
+        for a in arg:
+            pg.evaluate("t => editorSottostep(Studio.pkStep().find(p => p.titolo === t))", 'Corso ' + nome); pg.locator('.foglio input.titolo-grande').fill(a); pg.locator('.foglio-testa button.forte').click(); pg.wait_for_selector('.foglio', state='detached')
+        return pg.evaluate("t => Studio.pkStep().find(p => p.titolo === t).materie[0].sottostep.map(s => s.k)", 'Corso ' + nome)
+    LEGGE = "k => [Studio.stepFatto(k), Ripassi.ricordo(k), Stato.tutti('memoria').some(m => m.er === 'sub:' + k), VecchieSchede.chiave(k)]"
+    kk = corso('Biologia', 'La cellula', 'Le membrane') + corso('Chimica', 'Atomi') + corso('Fisica', 'Moto'); nuovi = [pg.evaluate(LEGGE, k) for k in kk]
+    ok(len(set(kk)) == 4 and not [k for k in kk if re.match(r'[CBF]\d', k)] and nuovi == [[False, None, False, False]] * 4, 'V16 un corso nuovo in Biologia, Chimica o Fisica ha un codice suo: non eredita «fatto» né ricordo della vecchia 1.1, e si vede (%s)' % kk)
+    pg.evaluate(METTI, 'visibili'); ok(pg.evaluate("() => !!Studio.trovaSotto('B1.1') && Stato.tutti('memoria').some(m => m.er === 'sub:B1.1')") and [pg.evaluate(LEGGE, k) for k in kk] == nuovi, 'V16 con «Visibili» la vecchia 1.1 torna con i suoi dati e i nuovi restano separati'); ctx.close()
     # V13: due dispositivi con la scelta diversa
     c1, a = pagina(); base = a.evaluate(GREZZI); c2, z = pagina('ospite', False)   # senza ruolo: non si carica i pacchetti dal sito con un'altra ora
     z.evaluate("t => { Stato.unisci(JSON.parse(t)); }", base); a.evaluate(METTI, 'archiviate'); z.wait_for_function('t => Date.now() > t', arg=a.evaluate('() => imp().updatedAt')); z.evaluate(METTI, 'visibili')

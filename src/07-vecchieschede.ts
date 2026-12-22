@@ -6,20 +6,21 @@
 // Vecchio = pacchetto a step non creato dall'utente (`proprio`), i due piani del sito, gli innesti che ci si agganciano e i dati di quegli argomenti
 // («B1.1») e di quelle schede («B-1.1.1-1»): quelli scritti nei pacchetti e, per le stesse materie, quelli con la stessa numerazione (Step non caricati).
 // Un argomento che sta anche in un corso dell'utente NON è vecchio; un quiz importato in una materia che i pacchetti a step non hanno, nemmeno.
-// Un quiz importato quando l'archivio è già attivo è nuovo (InnestoRec.nuovo).
+// Un quiz importato quando l'archivio è già attivo (InnestoRec.nuovo) o fatto con la coda dell'app è dell'utente e si vede.
 // Restano: appunti e mappe (le carte di un appunto agganciato no: peserebbero su «ricordo oggi»; nel testo restano), quiz creati, lezioni, piani intelligenti e generati, minuti del timer, voti ed esami.
 const VecchieSchede = (() => {
   const PIANI = new Set(['piano', 'piano-raffinamento']), ARG = /^[A-Z]+\d+(\.\d+)+$/, SCHEDA = /^[A-Z]+-\d+(\.\d+)+-\d+$/;
   type R = Rec & { contenuto?: { tipo: string; id: string; proprio?: boolean; materie?: MateriaS[] }; k?: string; cod?: string; corso?: string; sk?: string; schedaId?: string; er?: string; sub?: string; padre?: string; mazzo?: string; origine?: { scheda?: string };
     chiusa?: number; scheda?: SchedaS; voci?: VoceSessione[] };
   let memo = { ver: -1, acc: '', loro: new Set<string>(), codici: new Set<string>(), mie: new Set<string>(), corsi: new Set<string>(), mazzi: new Map<string, boolean>() };
+  const mio = (x: InnestoRec) => x.nuovo || /^coda:/.test(x.file || '');
   function chiavi(): typeof memo {
     if (memo.ver === Stato.ver) return memo;
     memo = { ver: Stato.ver, acc: '', loro: new Set(), codici: new Set(), mie: new Set(), corsi: new Set(), mazzi: new Map() };
     const argomento = (s: Set<string>, a: SottoS) => { s.add(a.k); for (const mi of a.microstep || []) for (const x of mi.schede || []) s.add(x.id); };
     for (const r of Stato.rec.values()) {
       memo.acc ||= (r as { acc?: string }).acc || '';
-      if (r.type === 'innesto' && (r as InnestoRec).nuovo && !r.deleted) argomento(memo.mie, (r as InnestoRec).sub);
+      if (r.type === 'innesto' && mio(r as InnestoRec) && !r.deleted) argomento(memo.mie, (r as InnestoRec).sub);
       const c = r.type === 'pacchetto' && !r.deleted ? (r as R).contenuto : undefined; if (!c || c.tipo !== 'step') continue;
       const s = c.proprio ? memo.mie : memo.loro; if (c.proprio) memo.corsi.add(c.id);
       for (const m of c.materie || []) { if (!c.proprio) memo.codici.add(m.m); for (const a of m.sottostep || []) argomento(s, a); }
@@ -42,7 +43,7 @@ const VecchieSchede = (() => {
   }
   const TIPI: Record<string, (r: R) => boolean> = {
     pacchetto: r => { const c = r.contenuto; return !!c && (c.tipo === 'step' ? !c.proprio : PIANI.has(c.id)); },
-    innesto: r => !(r as unknown as InnestoRec).nuovo && chiavi().codici.has(r.cod || '') && !chiavi().corsi.has(r.corso || ''),
+    innesto: r => !mio(r as unknown as InnestoRec) && chiavi().codici.has(r.cod || '') && !chiavi().corsi.has(r.corso || ''),
     progresso: r => chiave(r.id.replace(/^prog-(step-(raff-)?)?/, '')),
     memoria, mazzo: r => mazzo(r.id), carta, domanda: r => chiave(r.schedaId),
     statq: r => chiave(r.sk), modq: r => chiave(r.sk), propq: r => chiave(r.sk), bancaimc: r => chiave(r.sk),
