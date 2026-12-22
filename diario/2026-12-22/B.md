@@ -79,3 +79,6 @@
 - 16:46Z · CI 51105358642 su 9c9d9a1c (archivio) verde 10/10. Sopra: voce 5 di A, quiz importati con numero vecchio → codice nuovo (B → BNU), testa 4e566f88: letta e provata da B, test nuovo rosso senza correzione (6 FAIL), verde con; CI 51113144163 in corso. File pronti: $S/art57, $S/dist57, $S/b57main (base artefatto 1797955128-6faa). NESSUN ok dell'utente ancora: chiesto per archivio + voce 5 insieme.
 - 17:19Z · utente: «risolto tutto», in risposta a voci di Claude sul telefono e audio a scatti sull'iPad: chiusi. Causa delle voci mancanti non accertata. Non è un ok esplicito alla pubblicazione: richiesto di nuovo per 4e566f88 (archivio + quiz importati), CI 51113144163 verde 10/10, file in $S/art57.
 - 17:40Z · utente: «si» alla domanda esplicita su archivio delle vecchie schede (compresi i blocchi dei due vecchi piani da Google Calendar) + quiz importati, su sito e artefatto. Push di 4e566f88 su main in corso.
+- 17:44Z · ONLINE main 4e566f88: archivio vecchie schede + quiz importati rinumerati. Artefatto 1797961370-e76f (base per la prossima: $S/b57main). Esito del sito: vedi riga seguente.
+       91 ok {"larg":360,"ver":"0.90.0","libera":true,"gf":"function"} errori: 0   [exited with code 0] 
+- A: assegnata solo analisi per l'unione di progresso e impostazioni fra dispositivi.
