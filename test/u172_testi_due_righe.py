@@ -26,12 +26,14 @@ with sync_playwright() as p:
         pg = ctx.new_page(); pagina_err = []
         pg.on('pageerror', lambda e: pagina_err.append(str(e)))
         pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
+        # 22/12: un impegno di prova con titolo e luogo lunghi; dal 12/01/2027 nei dati veri l'agenda è vuota e non ci sarebbe niente da misurare
+        pg.evaluate("() => { const d = new Date(); d.setDate(d.getDate() + 2); const g = ymd(d); Stato.salva({ id: 'ev-prova-u172', type: 'evento', updatedAt: 1, tuttoIlGiorno: false, inizio: g + 'T10:00', fine: g + 'T11:00', titolo: 'Ricevimento con il docente di anatomia per la revisione della prova scritta e la scelta del tirocinio', luogo: 'Aula magna del dipartimento di scienze biomediche, secondo piano, scala C' }); }")
         pg.evaluate("() => { UI.altroSez = ''; vai('altro'); }"); pg.wait_for_selector('main .riga-gruppo')
         t = pg.evaluate(TAGLIATI)
         ok(not t, '%d · Altro: le descrizioni dei gruppi si leggono intere (%s)' % (larg, [x['t'] for x in t]))
         # Studio (19/12): l'elenco delle schede vive in Progressi › argomenti di ogni materia (aperti tutti per misurarli)
         for n, js in (('Studio', "vaiStudio('schede'); document.querySelectorAll('details.st-argomenti').forEach(d => d.open = true)"), ('Agenda', "vai('cal', 'agenda')")):
-            pg.evaluate("() => { " + js + "; }"); pg.wait_for_selector('main .voce-titolo')
+            pg.evaluate("() => { " + js + "; }"); pg.wait_for_selector('main .voce-titolo:visible')   # visibile: il primo può stare in «Esami passati», chiuso
             t = pg.evaluate(TAGLIATI)
             una = [x['t'] for x in t if x['righe'] < 2]
             ok(not una, '%d · %s: ogni testo che non ci sta mostra 2 righe, nessuno tagliato su una riga (%d lunghi, %s)' % (larg, n, len(t), una[:3]))

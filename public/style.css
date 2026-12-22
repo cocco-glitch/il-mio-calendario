@@ -1977,3 +1977,13 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .esami-passati[open] > summary .ico, .st-argomenti[open] > summary .ico { transform: rotate(180deg); }
 .pr-riepilogo { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
 @media (prefers-reduced-motion: reduce) { .esami-passati > summary .ico, .st-argomenti > summary .ico { transition: none; } }
+
+/* ---------- Com'è andato l'esame (22/12, chunk esito.js) ---------- */
+.esito-g { margin: 0 0 18px; } .esito-g h3 { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
+.esito .chip { min-height: 44px; text-align: left; white-space: normal; }
+.esito-g .chips + .chips { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--linea); } .esito-cap + .chips { margin-top: 10px; }
+.oggi-esito > span { flex: 1 0 100%; color: var(--testo); font-weight: 500; } .oggi-esito .btn-testo:first-of-type { padding-left: 0; }
+.esito-cap { border-bottom: 1px solid var(--linea); } .esito-cap > summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; } .esito-cap > summary::-webkit-details-marker { display: none; } .esito-cap[open] { padding-bottom: 10px; } .esito-cap[open] > summary .ico { transform: rotate(180deg); }
+.esito-arg { padding: 8px 0; border-top: 1px solid var(--linea); } .esito-arg > span { display: block; margin-bottom: 6px; }
+.esito-voto { display: flex; align-items: center; gap: 8px; margin-top: 10px; } .esito-voto input { width: 84px; min-height: 44px; font-size: 20px; text-align: center; }
+.esame-voto { flex: none; min-height: 44px; font-variant-numeric: tabular-nums; }

@@ -174,8 +174,9 @@ function riepilogoOggi(): HTMLElement {
     // 19/12 (tetto per persona, allineamento b): nei giorni oltre soglia una riga sotto le tessere; «Tieni così» nel piano la nasconde
     PianiAI.caricoGiorno(oggiK),
     // la Modalità esame cambia qualcosa solo negli ultimi 3 giorni (niente carte nuove, 07-carte.ts): solo allora si dice
-    modo !== null && modo <= 3 ? h('div.oggi-modo', { role: 'status' }, h('span', null, 'Modalità esame: niente carte nuove, solo ripasso.'),
-      h('button.btn-testo', { onclick: () => { const i = imp(); i.modoEsame = 'no'; Stato.salva(i); avviso('Modalità esame spenta: la riattivi da Altro › Studio e AI.'); } }, 'Spegni')) : null);
+    // 22/12: un esame appena fatto prende il posto di questa riga (com'è andato, poi il voto)
+    rigaEsito() || (modo !== null && modo <= 3 ? h('div.oggi-modo', { role: 'status' }, h('span', null, 'Modalità esame: niente carte nuove, solo ripasso.'),
+      h('button.btn-testo', { onclick: () => { const i = imp(); i.modoEsame = 'no'; Stato.salva(i); avviso('Modalità esame spenta: la riattivi da Altro › Studio e AI.'); } }, 'Spegni')) : null));
 }
 
 /** Elemento 3: impegni e promemoria di oggi in un solo elenco per ora. Prima gli scaduti, poi quelli di tutto il giorno, poi per ora;

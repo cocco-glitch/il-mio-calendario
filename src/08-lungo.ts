@@ -153,13 +153,14 @@ const MenuLungo = {
   },
   /** 06/12 sera: con `e` anche le azioni di quell'esame; `modifica` falso dove il tocco normale apre già l'editor (Studio › Esami). */
   esame(e?: Esame, modifica = true): (VoceLungo | null)[] {
-    const vs = (v: typeof UI.studioVista) => () => vaiStudio(v);
+    const vs = (v: typeof UI.studioVista) => () => vaiStudio(v), passato = !!e && giorniA(e.data) < 0;   // 22/12: a esame fatto niente simulazione né ripianifica, ma com'è andato
     return [
+      passato ? { t: 'Com’è andato', ic: 'spunta', f: () => conEsito(x => { const n = esamiTutti().find(y => y.chiave === e!.id); if (n) x.apri(n); }) } : null,
       e && modifica ? { t: 'Modifica l\'esame', ic: 'matita', f: () => editorEsame(e) } : null,
-      { t: 'Simulazione d\'esame', ic: 'cronometro', f: () => nuovaSimulazione() },
+      passato ? null : { t: 'Simulazione d\'esame', ic: 'cronometro', f: () => nuovaSimulazione() },
       { t: 'Errori da rivedere', ic: 'avvertenza', f: vs('errori') },
       { t: 'Statistiche', ic: 'grafico', f: vs('statistiche') },
-      Ripianifica.fattibile() ? { t: 'Ripianifica i ritardi', ic: 'ripeti', f: () => apriRipianifica() } : null,   // U-153: come il pulsante, solo se qualcosa trova posto
+      !passato && Ripianifica.fattibile() ? { t: 'Ripianifica i ritardi', ic: 'ripeti', f: () => apriRipianifica() } : null,   // U-153: come il pulsante, solo se qualcosa trova posto
       e ? { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => eliminaEsame(e) } : null,
     ];
   },

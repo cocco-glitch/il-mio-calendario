@@ -44,6 +44,7 @@
   "lezione.js": {"moduli": ["07-lezione.js"], "nota": "15/12 «A lezione con Wind» L0: record lezione (una per fonte e pagine), modello per compito (D4), chiamata al gateway; al primo «Lezione con Wind»"},
   "tour.js": {"moduli": ["07-tour.js"], "nota": "Dimostrazione al primo accesso e dai suggerimenti"},
   "voci-locali.js": {"moduli": ["07-vocilocali.js"], "nota": "Scelta, prova e riproduzione delle cinque voci offline di Ascolta"},
+  "esito.js": {"moduli": ["07-esito.js"], "nota": "22/12: com'è andato l'esame (questionario, voto in 30 o 10) e fotografia delle previsioni per argomento prima dell'inizio; da Oggi, Progressi e menu dell'esame passato"},
   "rimbalzo.js": {"moduli": ["07-rimbalzo.js"], "nota": "Lancio di Wind e animazioni di impatto"},
   "posto.js": {"moduli": ["07-posto.js"], "nota": "22/12: il posto di Wind nella lezione e nel quiz, mai sopra un comando (prima in lezione.js, solo per la lezione); caricato da vento.js"},
   "vento.js": {"moduli": ["07-vento.js"], "nota": "Gesti e movimento di Wind, solo con la mascotte attiva"},

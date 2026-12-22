@@ -27,6 +27,8 @@ with sync_playwright() as p:
     ok(len(t) == 2 and not any(x.startswith('—') for x in t), 'senza dati dei 7 giorni prima nessuna tessera col trattino (%r)' % t)
     ok(not any('studia oggi' in x for x in t), 'niente «studia oggi» come etichetta di un numero')
     # 19/12: Esami è la prima card di Progressi (Esami e simulazioni); i controlli si leggono dentro quella card
+    # 22/12: un esame di prova a +20 giorni; dal 12/01/2027 nei dati veri non resta nessun appello futuro e la lista sarebbe vuota
+    pg.evaluate("() => { const d = new Date(); d.setDate(d.getDate() + 20); Stato.salva({ id: 'esame-prova-progressi', type: 'esame', updatedAt: 1, nome: 'Esame di prova', data: ymd(d) }); }")
     pg.evaluate("vaiStudio('esami')"); pg.wait_for_selector('[data-sez=esami] .esame-nuovo')
     prim = pg.evaluate("[...document.querySelectorAll('main [data-sez=esami] .btn')].filter(b => b.checkVisibility() && !b.classList.contains('neutro') && !b.classList.contains('btn-testo')).map(b => b.textContent.trim())")
     ok(len(prim) == 1 and 'simulazione' in prim[0], 'un solo pulsante primario in Esami (%s)' % prim)

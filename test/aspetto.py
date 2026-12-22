@@ -106,15 +106,17 @@ with sync_playwright() as p:
     # blocco 4: Oggi con una sola card in risalto, esami in una riga, ritardo compatto, timer senza doppioni, selettore dello step
     pg.emulate_media(reduced_motion='no-preference')
     # 11/12: il piano vero ha il primo appello il 10/12: dal giorno dopo resta un solo esame futuro. Un esame di prova a +20 giorni
-    # rende il controllo indipendente dalla data (la riga mostra comunque i 2 più vicini)
-    pg.evaluate("() => { const d = new Date(); d.setDate(d.getDate() + 20); Stato.salva({ id: 'esame-prova-aspetto', type: 'esame', updatedAt: 1, nome: 'Esame di prova', data: ymd(d) }); }")
+    # rende il controllo indipendente dalla data (la riga mostra comunque i 2 più vicini). 22/12: gli esami di prova sono due (+20 e
+    # +40 giorni), perché dal 12/01/2027 nei dati veri non ne resta nessuno
+    pg.evaluate("() => [20, 40].forEach(n => { const d = new Date(); d.setDate(d.getDate() + n); Stato.salva({ id: 'esame-prova-aspetto-' + n, type: 'esame', updatedAt: 1, nome: 'Esame di prova ' + n, data: ymd(d) }); })")
     pg.wait_for_function("() => (Studio.pkPiani().length > 0 && esamiNoti().filter(e => giorniA(e.data) >= 0).length >= 2)"); pg.evaluate("vai('oggi')"); pg.wait_for_timeout(300)
     # 19/12 Oggi a 3 elementi: l'esame più vicino sta in una tessera del riepilogo (tutti gli esami in Studio › Esami)
     vicino = pg.evaluate("esamiNoti().filter(e => giorniA(e.data) >= 0).sort((a, b) => a.data < b.data ? -1 : 1)[0].nome")
     tes = pg.locator('.og-riepilogo .og-tessera')
     ok(tes.count() == 3 and vicino in (tes.first.get_attribute('aria-label') or '') and pg.locator('.oggi-esami, .tessere, .modo-esame').count() == 0,
        'Oggi: l\'esame più vicino nella prima tessera (%s), niente banner né riga degli esami' % vicino)
-    ok(pg.locator('.oggi-modo').count() == (1 if pg.evaluate("(() => { const m = modalitaEsame(); return m !== null && m <= 3; })()") else 0), 'Modalità esame: una riga solo negli ultimi 3 giorni, con «Spegni»')
+    # 22/12: dopo un esame la riga «Com'è andato…» prende il posto di questa (test/esito_esame.py); qui la data è quella vera
+    ok(pg.locator('.oggi-modo:not(.oggi-esito)').count() == (1 if pg.evaluate("(() => { const m = modalitaEsame(); return m !== null && m <= 3 && !esameDaChiedere(); })()") else 0) and pg.locator('.oggi-modo').count() <= 1, 'Modalità esame: una riga solo negli ultimi 3 giorni, con «Spegni»')
     ok('giorni' not in pg.locator('.adesso-testa').inner_text(), 'card Adesso senza la riga di stato doppia')
     ok(pg.locator('main .card:has-text("Tempo di studio")').count() == 0, 'Tempo di studio non è più in Oggi')
     rit = pg.evaluate("Studio.pkPiani().length ? Studio.inRitardo().length : 0")

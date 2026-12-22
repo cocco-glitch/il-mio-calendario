@@ -15,7 +15,8 @@ def ok(cond, msg):
     if not cond: FAIL.append(msg)
 
 SEME = """() => { const d = new Date();
-  Stato.salva({ id: 'ev-sr', type: 'evento', updatedAt: 0, titolo: 'Palestra', inizio: ymd(d) + 'T18:00', fine: ymd(d) + 'T19:00', rrule: { freq: 'D', interval: 1 } }); }"""
+  // tre al giorno (22/12): l'Agenda carica 14 giorni alla volta e dal 12/01/2027 i dati veri non hanno più impegni; con uno solo la lista era corta
+  for (const o of ['08', '13', '18']) Stato.salva({ id: 'ev-sr' + o, type: 'evento', updatedAt: 0, titolo: 'Palestra ' + o, inizio: ymd(d) + 'T' + o + ':00', fine: ymd(d) + 'T' + o + ':30', rrule: { freq: 'D', interval: 1 } }); }"""
 VISTE = {
     'piano dello Studio': "() => { UI.studioVista = 'piano'; UI.studioSub = null; vai('studio'); }",
     'agenda': "() => { UI.vista = 'agenda'; vai('cal'); }",

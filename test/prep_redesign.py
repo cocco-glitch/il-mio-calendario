@@ -16,7 +16,9 @@ with sync_playwright() as p:
     chiudi_rete(ctx, forza=True)
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
-    pg.locator('.og-tessera[aria-label$="apri la preparazione"]').click(); pg.locator('.preparazione ol > li').first.wait_for(timeout=20000)   # 19/12: fuori sessione «Preparazione» si apre dalla tessera dell'esame
+    # 22/12: un esame di prova a +20 giorni; dal 12/01/2027 nei dati veri non resta nessun appello futuro e la tessera non c'è
+    pg.evaluate("() => { Stato.salva({ id: 'esame-prova-prep', type: 'esame', updatedAt: 1, nome: 'Esame di prova', data: ymd(piuGiorni(new Date(), 20)) }); disegna(); }")
+    pg.locator('.og-tessera[aria-label$="apri la preparazione"]').first.click(); pg.locator('.preparazione ol > li').first.wait_for(timeout=20000)   # 19/12: fuori sessione «Preparazione» si apre dalla tessera dell'esame
     r = pg.evaluate("""() => { const d = document.querySelector('.preparazione'), voci = [...d.querySelectorAll('ol > li')];
       return { n: voci.length, testo: d.innerText,
         pulsanti: voci.map(li => [...li.querySelectorAll('button')].map(b => [b.textContent.trim(), b.getAttribute('aria-label') || '', Math.round(b.getBoundingClientRect().top)])),
