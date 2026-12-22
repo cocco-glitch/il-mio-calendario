@@ -24,7 +24,7 @@ const Biblioteca = (() => {
         const lista = v.l.pdf.slice();
         if (lista.some(p => p.segmentoDa))
             lista.sort((a, b) => (a.segmentoDa || 1) - (b.segmentoDa || 1));
-        const out = { ...v.l, id, type: 'libro', updatedAt: 0, nome, materia, pdf: lista, fonte: prec ? prec.fonte : 'auto', mappa: prec ? prec.mappa : null, ...(cartella ? { cartella } : {}) };
+        const out = { ...UnioneLibro.rimesso(v.l, pdf.id), id, type: 'libro', updatedAt: 0, nome, materia, pdf: lista, fonte: prec ? prec.fonte : 'auto', mappa: prec ? prec.mappa : null, ...(cartella ? { cartella } : {}) };
         return v.cambia && (out.mappa?.tratti?.length || out.ancore?.length || out.misurata?.tratti?.length) ? MappaLibro.sospendi(out) : out;
     }
     function parteDi(nome, pagine) {

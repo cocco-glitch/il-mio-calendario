@@ -5,20 +5,20 @@ const BibliotecaUI = (() => {
         const via = l.pdf.filter(p => p.id && ids.has(p.id));
         return via.length ? { ...l, pdf: l.pdf.filter(p => !via.includes(p)), pdfCestino: [...(l.pdfCestino || []), ...via.map(p => ({ ...p, via: quando, pos: l.pdf.indexOf(p) }))] } : l;
     }
-    function ripristinaPdf(l, id) {
+    function ripristinaPdf(l, id, quando = Date.now()) {
         const c = (l.pdfCestino || []).find(p => p.id === id);
         if (!c)
             return l;
         const { via: _via, pos, ...p } = c, resto = l.pdf.filter(x => x.nome !== p.nome);
         resto.splice(Math.min(pos ?? resto.length, resto.length), 0, p);
-        return { ...l, pdf: resto, pdfCestino: (l.pdfCestino || []).filter(x => x !== c) };
+        return UnioneLibro.segna({ ...l, pdf: resto, pdfCestino: (l.pdfCestino || []).filter(x => x !== c) }, id, false, quando);
     }
     function usiPdf(l, nome) {
         const r = Object.entries(l.risoluzioniStudio || {}).filter(([, v]) => (v.intervalli || []).some(i => i.file === nome)).map(([k]) => k);
         const le = Object.entries(l.lettureStudio || {}).filter(([, v]) => v && v.ultima && v.ultima.file === nome).map(([k]) => k);
         return Array.from(new Set([...r, ...le]));
     }
-    const eliminaPdf = (l, id) => ({ ...l, pdfCestino: (l.pdfCestino || []).filter(p => p.id !== id) });
+    const eliminaPdf = (l, id, quando = Date.now()) => UnioneLibro.segna({ ...l, pdfCestino: (l.pdfCestino || []).filter(p => p.id !== id) }, id, true, quando);
     const citato = (libri, id) => libri.some(l => [...(l.pdf || []), ...(l.pdfCestino || [])].some(p => p.id === id || (p.precedenti || []).some(v => v.id === id)));
     function giaPresente(libri, id) {
         for (const l of libri)
