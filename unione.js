@@ -15,8 +15,11 @@ const Riepilogo = (() => {
                 continue;
             }
             const ue = e.updatedAt || 0, um = m.updatedAt || 0;
+            const u = modo === 'unisci' && e.type === 'memoria' && m.type === 'memoria' && typeof UnioneMem !== 'undefined' ? UnioneMem.unisci(m, e) : null;
             if (senzaData(e) === senzaData(m))
                 c.presenti++;
+            else if (u && senzaData(u) !== senzaData(m))
+                c.aggiornati++;
             else if (modo === 'ripristina' || (modo === 'mancanti' ? !!m.deleted && !e.deleted : ue > um))
                 c.aggiornati++;
             else if (modo === 'unisci' && um > ue)

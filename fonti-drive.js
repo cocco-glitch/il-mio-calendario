@@ -437,8 +437,10 @@ const Ponte = (() => {
             if (!x.records.length)
                 continue;
             for (const r of x.records) {
-                const m = r && tutti.get(r.id);
-                if (r && (!m || (r.updatedAt || 0) >= (m.updatedAt || 0)))
+                const m = r && tutti.get(r.id), u = m && r.type === 'memoria' && m.type === 'memoria' ? UnioneMem.unisci(m, r) : null;
+                if (u)
+                    tutti.set(r.id, u);
+                else if (r && (!m || (r.updatedAt || 0) >= (m.updatedAt || 0)))
                     tutti.set(r.id, r);
             }
             nuove.push(k);
