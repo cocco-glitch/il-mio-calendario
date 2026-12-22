@@ -488,3 +488,4 @@ fedele.mjs 1 m
 lezione_allinea 20 m
 lezione_lettore 4 m
 ricalcola_esame 6 m
+wind_quiz 150 m
