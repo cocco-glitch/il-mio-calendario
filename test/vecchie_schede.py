@@ -111,7 +111,7 @@ with sync_playwright() as p:
     ctx.close()
     # V13: due dispositivi con la scelta diversa
     c1, a = pagina(); base = a.evaluate(GREZZI); c2, z = pagina('ospite', False)   # senza ruolo: non si carica i pacchetti dal sito con un'altra ora
-    z.evaluate("t => { Stato.unisci(JSON.parse(t)); }", base); a.evaluate(METTI, 'archiviate'); z.wait_for_timeout(5); z.evaluate(METTI, 'visibili')
+    z.evaluate("t => { Stato.unisci(JSON.parse(t)); }", base); a.evaluate(METTI, 'archiviate'); z.wait_for_function('t => Date.now() > t', arg=a.evaluate('() => imp().updatedAt')); z.evaluate(METTI, 'visibili')
     for _ in (1, 2):
         ta, tz = a.evaluate('() => JSON.stringify(Stato.esporta())'), z.evaluate('() => JSON.stringify(Stato.esporta())'); a.evaluate('t => { Stato.unisci(JSON.parse(t)); }', tz); z.evaluate('t => { Stato.unisci(JSON.parse(t)); }', ta)
     ordina = lambda t: sorted(json.dumps(x, sort_keys=True) for x in json.loads(t))
