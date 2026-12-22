@@ -10,6 +10,7 @@ a destra fonti, modello e Verifica con la rispiegazione, ognuna con il suo scorr
 - F 0 errori di pagina.
 - H (21/12) il tocco su una linguetta si vede entro 150 ms (punto 1 di B).
 - G (21/12) Wind si posa nello spazio vuoto: nessun testo, opzione o tasto della lezione sotto di lui.
+  Conta solo ciò che si vede (22/12), con la controprova che il controllo morde ancora.
 - G2 (21/12, SCOUT 17 p. 2) lezione appena aperta con la voce spenta, 360×780 e 390×844: nessun controllo sotto Wind (a 360 non c'è
   posto vuoto: può coprire testo, mai un tasto).
 Servizi simulati: window.claude (sample della lezione e delle rispiegazioni, tts) da test/lezione_rispiega_voce.py.
@@ -37,6 +38,12 @@ COPERTI = """() => { const w = document.querySelector('dialog[open] .masc-tasto'
   return [...dlg.querySelectorAll('button, a[href], input, select, textarea, summary, [role=button]')].filter(e => !w.contains(e) && e.getClientRects().length)
     .filter(e => { const q = e.getBoundingClientRect(), c = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !!c && w.contains(c); })
     .map(e => (e.getAttribute('aria-label') || e.textContent).trim().slice(0, 30)); }"""
+# 22/12: solo la parte che si vede, tagliata dagli antenati che scorrono (come limiti() in 07-posto.ts). Una riga scorsa via da .lz-lato
+# (754–775 con il riquadro fino a 752) risultava «sotto Wind»: test instabile, con Wind al posto giusto
+VISTO = """const visto = (e, r) => { let a = Math.max(0, r.top), z = Math.min(innerHeight, r.bottom);
+    for (let p = e.parentElement; p; p = p.parentElement) if (getComputedStyle(p).overflowY !== 'visible') { const c = p.getBoundingClientRect(); a = Math.max(a, c.top); z = Math.min(z, c.bottom); }
+    return { left: r.left, right: r.right, top: a, bottom: z }; };
+  const sotto = (w, e, r) => { const v = visto(e, r); return v.right > v.left && v.bottom > v.top && w.left < v.right && w.right > v.left && w.top < v.bottom && w.bottom > v.top; };"""
 forme = []
 with sync_playwright() as pw:
     b = pw.chromium.launch()
@@ -56,14 +63,18 @@ with sync_playwright() as pw:
         pg.wait_for_selector('.lz-ripara p', timeout=15000)
         pg.wait_for_function(FERMO, timeout=10000)
         # G (21/12, redesign): Wind si posa nello spazio vuoto, mai sopra testo, opzioni o tasti della lezione (posaWind, 200 ms dopo il cambio)
-        SOTTO = """() => { const w = document.querySelector('dialog[open] .masc-tasto').getBoundingClientRect();
+        SOTTO = """posto => { """ + VISTO + """ const w = posto || document.querySelector('dialog[open] .masc-tasto').getBoundingClientRect();
           const rr = e => { if (!e.matches('p,h3,label')) return [e.getBoundingClientRect()]; const g = document.createRange(); g.selectNodeContents(e); return [...g.getClientRects()]; };
-          return [...document.querySelectorAll('.lz :is(p,h3,button,img,label)')].filter(e => rr(e).some(r =>
-            r.width && w.left < r.right && w.right > r.left && w.top < r.bottom && w.bottom > r.top)).map(e => e.textContent.trim().slice(0, 24)); }"""
+          return [...document.querySelectorAll('.lz :is(p,h3,button,img,label)')].filter(e => rr(e).some(r => sotto(w, e, r))).map(e => e.textContent.trim().slice(0, 24)); }"""
         try: pg.wait_for_function('() => (' + fermo('dialog[open] .masc-tasto') + ')() && !(' + SOTTO + ')().length', timeout=5000); posato = True
         except Exception as e: posato = False; print('      Wind non si è posato in 5 s:', str(e)[:80])
         sotto = pg.evaluate(SOTTO)
         ok(posato and not sotto, f'G {nome}: Wind posato nello spazio vuoto, nulla sotto di lui ({sotto})')
+        # Il controllo morde: con Wind messa a forza su una riga visibile è rosso. Si passa la posizione, non si sposta lei: mentre vola il transform la porta altrove
+        morde = pg.evaluate('() => { ' + VISTO + """
+          const e = [...document.querySelectorAll('.lz :is(p,button,label)')].find(e => { const v = visto(e, e.getBoundingClientRect()); return v.right > v.left && v.bottom - v.top > 8; });
+          const v = visto(e, e.getBoundingClientRect()); return (""" + SOTTO + ')({ left: v.left, top: v.top, right: v.left + 52, bottom: v.top + 52 }); }')
+        ok(len(morde) > 0, f'G {nome}: controprova, con Wind a forza su una riga visibile il controllo è rosso ({morde})')
         m = pg.evaluate(R)
         f = pg.evaluate("""() => { const q = s => document.querySelector('.lz-voce ' + s).getBoundingClientRect();
           const n = q('.lz-voce-n'), p = q('[data-az=pausa]'), t = q('.lz-traccia');
@@ -96,9 +107,9 @@ with sync_playwright() as pw:
         ctx.close()
     # G2 (21/12, SCOUT 17 p. 2): lezione appena aperta, voce spenta. A 360×780 la lezione riempie lo schermo e non c'è un posto vuoto:
     # Wind restava su «Avanti» (tocco a 15 px dal bordo → Wind). Ora può coprire testo, mai un controllo; a 390×844 nulla sotto
-    TOCCA = """() => { const w = document.querySelector('dialog[open] .masc-tasto'); if (!w) return null; const q = w.getBoundingClientRect();
+    TOCCA = """() => { """ + VISTO + """ const w = document.querySelector('dialog[open] .masc-tasto'); if (!w) return null; const q = w.getBoundingClientRect();
       return [...w.closest('dialog').querySelectorAll('button, a[href], input, select, summary, [role=button], img')].filter(e => !w.contains(e) && e.getClientRects().length)
-        .filter(e => { const r = e.getBoundingClientRect(); return q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top; })
+        .filter(e => sotto(q, e, e.getBoundingClientRect()))
         .map(e => (e.getAttribute('aria-label') || e.textContent).trim().slice(0, 24)); }"""
     for (lw, lh) in [(360, 780), (390, 844)]:
         ctx = b.new_context(viewport={'width': lw, 'height': lh}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
