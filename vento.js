@@ -33,7 +33,10 @@ const Vento = (() => {
         void caricaChunk('rimbalzo.js', () => typeof Rimbalzo !== 'undefined').then(() => Rimbalzo.lega(b, piazza, ricorda), () => undefined);
         void caricaChunk('posto.js', () => typeof PostoWind !== 'undefined').then(() => PostoWind.segui(b), () => undefined);
         let volo, giro, attesa = 0;
+        const fisso = () => !!b.closest('.lz-voce');
         function vola() {
+            if (fisso())
+                return;
             if (!muovi()) {
                 avviso('Le animazioni sono disattivate.');
                 return;
@@ -77,6 +80,8 @@ const Vento = (() => {
             clearTimeout(attesa);
             attesa = 0;
             mosso = true;
+            if (fisso())
+                return;
             b.classList.add('in-mano');
             piazza(sx + e.clientX - x, sy + e.clientY - y);
         });
@@ -91,6 +96,8 @@ const Vento = (() => {
                     attesa = 0;
                 return;
             }
+            if (fisso())
+                return;
             ricorda();
             if (muovi())
                 figura.animate([{ transform: 'scale(1.3) rotate(-8deg)' }, { transform: 'scale(1.08) rotate(4deg)' }, { transform: 'scale(1.16)' }], 280);
@@ -120,7 +127,7 @@ const Vento = (() => {
                 vola();
                 return;
             }
-            if (!e.key.startsWith('Arrow'))
+            if (!e.key.startsWith('Arrow') || fisso())
                 return;
             e.preventDefault();
             const r = b.getBoundingClientRect();

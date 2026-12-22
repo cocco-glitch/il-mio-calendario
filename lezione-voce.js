@@ -84,7 +84,7 @@ const LezioneVoce = (() => {
             return; const k = tira; tira = -1; aP(k); });
         traccia.addEventListener('pointercancel', () => { tira = -1; disegna(); });
         const conto = h('span.lz-voce-n', { 'aria-hidden': 'true' });
-        const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, h('span.lz-voce-nome', null, 'Wind legge ad alta voce'), conto, ind, pausa, ava, rit, slot, traccia);
+        const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, conto, ind, pausa, ava, rit, slot, traccia);
         const metti = () => { if (!tasto.isConnected && !v.segnale.aborted)
             v.barra.append(tasto); };
         function disegna(f = 0) {
@@ -108,6 +108,7 @@ const LezioneVoce = (() => {
             }
         }
         const HL = typeof Highlight != 'undefined' ? CSS.highlights : undefined;
+        let lg;
         let pE = null, t0 = 0, ferma = 0, tic = 0, coda = 0;
         const quota = () => Math.min(.97, (performance.now() - t0) * Ascolta.ritmo() / (Math.max(1, righe[cur]?.text.length || 0) * 62));
         function avanza(f, pEl = pE) {
@@ -140,14 +141,15 @@ const LezioneVoce = (() => {
                 if (c !== coda)
                     return;
                 HL?.delete('lz-detto');
-                if (el) {
+                if (el)
                     avanza(0);
-                    tic = window.setInterval(() => { if (parla && !fermo) {
+                if (el || finita && cur >= 0)
+                    tic = window.setInterval(() => { if (parla && !fermo && suono) {
                         const f = quota();
                         avanza(f);
                         disegna(f);
+                        lg?.punto(f);
                     } }, 120);
-                }
             };
             if (el) {
                 el.classList.add('ora');
@@ -168,7 +170,9 @@ const LezioneVoce = (() => {
                 for (let k = cur; k < j; k++)
                     fatto.add(pre + righe[k].id);
             cur = j;
-            evidenzia(id[0] === 'p' ? dove()[+id.slice(1)] : null, true);
+            const el = id[0] === 'p' ? dove()[+id.slice(1)] : null;
+            evidenzia(el, true);
+            lg?.riga(el || null, id === 'q');
             disegna();
         }
         const prendi = () => preso ?? (preso = caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.claude()).then(async (x) => {
@@ -232,6 +236,7 @@ const LezioneVoce = (() => {
             fatto.add(ult);
             cur = -1;
             evidenzia(null, true);
+            lg?.fine();
             disegna();
             return true;
         }
@@ -299,6 +304,8 @@ const LezioneVoce = (() => {
                 lz.schermate.forEach(s => s.domande.forEach(d => d.ripara && lette.add(d)));
                 Schermo.tieni('lezione-voce', true);
                 el?.prepend(barra);
+                void caricaChunk('leggio.js', () => typeof Leggio !== 'undefined').then(() => { if (on && !lg)
+                    lg = Leggio.monta(barra, corpo); }, () => undefined);
                 mo.observe(corpo, { childList: true, subtree: true });
                 for (const t of ['pointerdown', 'keydown'])
                     document.addEventListener(t, segna, true);
@@ -313,6 +320,8 @@ const LezioneVoce = (() => {
             else {
                 spegni();
                 evidenzia();
+                lg?.via();
+                lg = undefined;
                 barra.remove();
                 fermo = false;
                 scrivi();

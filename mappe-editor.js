@@ -8,6 +8,8 @@ const MappeEditor = (() => {
             return;
         }
         const m = salvato ? JSON.parse(JSON.stringify(salvato)) : MappaModello.nuova((opz.titolo || '').trim().slice(0, 200));
+        if (!salvato && opz.unita)
+            m.unita = opz.unita;
         if (!salvato && opz.libro)
             m.fonte = { libro: opz.libro, ...(opz.capitolo ? { capitolo: opz.capitolo } : {}) };
         const libro = () => m.fonte ? Stato.prendi(m.fonte.libro) : undefined;

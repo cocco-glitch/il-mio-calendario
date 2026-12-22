@@ -649,7 +649,7 @@ const Lezione = (() => {
     }
     async function dalPiano(p, v) {
         const x = fonteUnita(p, v.sorgenteRef);
-        const z = tutte().find(q => q.piano === v.k), id = z ? z.fileId : x?.l.id;
+        const tu = tutte(), z = tu.find(q => q.piano === v.k) || (x ? undefined : tu.find(q => !!q.piano && unitaVoce(q.piano) === unitaVoce(v.k))), id = z ? z.fileId : x?.l.id;
         const n = z ? z.pagine : x ? Array.from({ length: x.a - x.da + 1 }, (_, i) => x.base + x.da + i) : [];
         if (!id || !n.length) {
             avviso(IN_ARTEFATTO ? 'Il PDF di questa unità non è nella Biblioteca: aggiungilo lì per fare la lezione.' : LEZIONE_IN_CLAUDE, 6000);

@@ -22,14 +22,14 @@ const PostoWind = (() => {
         };
         const visto = (r, su) => { const [a, z] = limiti(su); return { left: r.left, right: r.right, top: Math.max(a, r.top), bottom: Math.min(z, r.bottom) }; };
         const re = (q) => [...D.querySelectorAll(q)].filter(e => !b.contains(e)).map(e => visto(e.getBoundingClientRect(), e.parentElement));
-        function posa() {
-            if (!D.querySelector('.lz, .qz-domanda') || b.style.left !== mio)
+        function posa(da) {
+            if (!D.querySelector('.lz, .qz-domanda') || b.closest('.lz-voce') || b.style.left !== mio)
                 return;
             const an = b.getAnimations();
             if (an.length)
                 return void Promise.all(an.map(x => x.finished)).then(poi, poi);
             taglio.clear();
-            const pieno = (r) => r.right > r.left && r.bottom > r.top, k = c.getBoundingClientRect(), a = b.getBoundingClientRect();
+            const pieno = (r) => r.right > r.left && r.bottom > r.top, k = c.getBoundingClientRect(), a = da || b.getBoundingClientRect();
             const tasti = re('button:not(:disabled), a[href], input, select, textarea, summary, [role=button], img, .lz-traccia, #avvisi .avviso').filter(pieno);
             const testi = re('.lz-voce-host, .scheletro, .qz-fig'), w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT), g = document.createRange();
             while (w.nextNode())
@@ -44,24 +44,32 @@ const PostoWind = (() => {
                 for (let y = Math.min(innerHeight, k.bottom) - L - 8; y > k.top; y -= 8)
                     if (libero(P, x, y, L))
                         return [x, y, L]; };
-            const intero = b.style.visibility !== 'hidden' && a.width > 50;
-            if (intero && libero(tutti, a.left, a.top, a.width))
+            const intero = !da && b.style.visibility !== 'hidden' && a.width > 50;
+            const sulTesto = (si) => b.classList.toggle('sul-testo', si);
+            if (intero && libero(tutti, a.left, a.top, a.width)) {
+                sulTesto(false);
                 return;
+            }
             let p = cerca(tutti, 52);
+            sulTesto(!p);
             if (!p && intero && libero(tasti, a.left, a.top, a.width))
                 return;
             p || (p = cerca(tasti, 52) || cerca(tasti, 44));
             b.style.visibility = p ? '' : 'hidden';
             if (!p)
                 return;
-            const [x, y, L] = p, dx = a.left - x, dy = a.top - y;
+            const [x, y, L] = p, m = (a.width - L) / 2, dx = a.left - x + m, dy = a.top - y + m;
             b.style.setProperty('--wind-lato', L + 'px');
             Object.assign(b.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
             mio = b.style.left;
             if (muovi())
-                b.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'translate(' + dx / 2 + 'px,' + (dy / 2 - 24) + 'px)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.7,.3,1)' });
+                b.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + a.width / L + ')' }, { transform: 'translate(' + dx / 2 + 'px,' + (dy / 2 - 24) + 'px)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.7,.3,1)' });
         }
-        const poi = () => { clearTimeout(t); t = window.setTimeout(posa, 200); };
+        const poi = () => { clearTimeout(t); t = window.setTimeout(() => posa(), 200); };
+        b.addEventListener('wind-posa', e => { if (b.style.left === mio) {
+            e.preventDefault();
+            posa(e.detail);
+        } });
         const mo = new MutationObserver(poi), ro = new ResizeObserver(poi);
         mo.observe(D, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'open'] });
         ro.observe(c);

@@ -291,10 +291,8 @@ const PianoCrea = (() => {
                     avviso('Ogni materia una volta sola: togli il blocco doppio.');
                     return;
                 }
-                if (!data.value || !v0[0].finestreSettimanali.length) {
-                    avviso('Scegli la data e almeno un giorno.');
+                if (PianiAI.dataNo(data.value, v0[0].finestreSettimanali.length))
                     return;
-                }
                 if (!PianiAI.profiloSalvato() && !(await PianiAI.chiediProfilo(true))) {
                     esito.textContent = 'Piano non creato: compila il profilo o tocca «Salta» nel questionario.';
                     return;
