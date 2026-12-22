@@ -18,7 +18,7 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 
-MATERIE = """() => new Promise(fine => { CreaQuiz.leggero(); requestAnimationFrame(() => setTimeout(() => {
+MATERIE = """() => new Promise(async fine => { await CreaQuiz.leggero(); requestAnimationFrame(() => setTimeout(() => {
   const c = document.querySelector('.campo-materia-nuova');   // il campo «materia» di campoMateria (07-extra.ts): select + testo
   fine(c ? Array.from(c.parentElement.querySelectorAll('select option'), o => o.textContent) : null); }, 0)); })"""
 

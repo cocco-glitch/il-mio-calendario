@@ -9,7 +9,7 @@
 // =====================================================================
 
 const AIGenDomande = (() => {
-  const { proposte } = AIGen;
+  const proposte = (sk?: string) => AIGen.proposte(sk);
   const N = 5;
   const parole = (s: string) => new Set(s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 3));
   function simile(a: string, b: string): number {
@@ -17,7 +17,7 @@ const AIGenDomande = (() => {
     let c = 0; A.forEach(w => { if (B.has(w)) c++; });
     return c / (A.size + B.size - c);
   }
-  const hash = impronta;   // U-134: stessa funzione (djb2 in base 36) di 01-util, id invariati
+  const hash = (x: string) => impronta(x);   // U-134: stessa funzione (djb2 in base 36) di 01-util, id invariati
 
   /** Controlli automatici: null se va bene, altrimenti il motivo dello scarto. */
   function controlla(d: any, esistenti: string[]): string | null {

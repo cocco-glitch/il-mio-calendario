@@ -14,7 +14,7 @@ const ctx = vm.createContext({ console, Date, Map, Set, Promise,
     for (const r of copia) disco.set(r.id, r);
   } }
 });
-const sorgente = fs.readFileSync(new URL('../src/03-modello.ts', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/07-unionelibro.ts', import.meta.url), 'utf8');   // unisciRec: usata da Stato.unisci (22/12)
+const sorgente = fs.readFileSync(new URL('../src/03-modello.ts', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/07-unionelibro.ts', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/07-unioneparti.ts', import.meta.url), 'utf8');   // unisciRec: usata da Stato.unisci (22/12)
 vm.runInContext(ts.transpileModule(sorgente, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText + '\nthis.Stato = Stato;', ctx);
 const S = ctx.Stato;
 await S.atomico(() => {

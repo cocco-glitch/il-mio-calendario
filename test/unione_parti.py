@@ -32,7 +32,7 @@ with sync_playwright() as p:
 
     a, c = coppia(); a.evaluate(MAPPA); sync(a); sync(c); a.evaluate("() => { apriMappa('mp'); }"); a.wait_for_selector('.mp-tela .mp-nodo, .mp-tela .mp-t', timeout=8000)
     c.evaluate("async () => { await caricaChunk('mappe.js', () => typeof MappaModello !== 'undefined'); }"); c.evaluate(RAMO, 'dendriti'); sync(c); sync(a)
-    a.wait_for_function("() => /dendriti/.test(document.querySelector('.mp-tela').textContent)", timeout=5000); ok(True, 'C il ramo arrivato si vede nella mappa aperta')
+    a.wait_for_function("() => /dendriti/.test(document.querySelector('.mp-tela').textContent)", timeout=5000); ok('dendriti' in a.locator('.mp-tela').inner_text(), 'C il ramo arrivato si vede nella mappa aperta')
     a.locator('.mp-tela .mp-t', has_text='assone').first.click(); a.keyboard.press('Tab'); a.wait_for_function("() => document.activeElement && document.activeElement.isContentEditable", timeout=5000)
     a.keyboard.type('mielina'); a.keyboard.press('Escape'); a.wait_for_function("() => Stato.prendi('mp').nodi.some(n => n.t === 'mielina')", timeout=5000); sync(a); sync(c)
     ok(rami(c) == ['Neuroni', 'assone', 'dendriti', 'mielina'] == rami(a), 'C e quello scritto qui si aggiunge (%s)' % rami(c)); fine([a, c], 'C')
