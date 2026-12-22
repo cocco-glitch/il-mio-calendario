@@ -48,6 +48,9 @@ console.log('B. LETTERE, GLOSSE, NUMERI DI FORMULA');
 ug(Locale.lettere('il fag\u043e lisa il batterio'), 'il fago lisa il batterio', 'biologia: «о» cirillica dentro una parola latina');
 ug(Locale.lettere('la parola мир vuol dire pace, λ è la lunghezza d\'onda'), 'la parola мир vuol dire pace, λ è la lunghezza d\'onda', 'parola russa e lettera greca restano');
 ug(Locale.glosse('il motore (motore) gira, il «lavoro» («lavoro») no'), 'il motore gira, il «lavoro» no', 'glossa uguale alla parola via');
+ug(Locale.glosse('un acido grasso (acido grasso, fatty acid) e le tetradi (tetradi)'), 'un acido grasso (fatty acid) e le tetradi', 'biologia: glossa doppia con la virgola, resta solo l\'originale');
+ug(Locale.lettere('v_o, x_0 e t_{0} con v_o² = 2'), 'v₀, x₀ e t₀ con v₀² = 2', 'fisica: pedice «_o» e «_0» dopo una lettera sola');
+ug(Locale.lettere('nome_o, x_01, riga_0 e H_2O'), 'nome_o, x_01, riga_0 e H_2O', 'informatica e chimica: gli altri trattini bassi restano');
 ug(Locale.glosse('la forza (force) è un vettore'), 'la forza (force) è un vettore', 'glossa diversa resta');
 ug(T.ripulisci('La velocità è v = s / t (2.4) nel moto uniforme [p. 4].', [P(4, 'v = s / t (2.4)')]), 'La velocità è v = s / t nel moto uniforme [p. 4].', 'numero di formula tolto');
 

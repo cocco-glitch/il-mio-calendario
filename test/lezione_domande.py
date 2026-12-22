@@ -79,6 +79,8 @@ with sync_playwright() as pw:
     ok(a[0]['opts'] == a2[0]['opts'] and set(a[0]['opts']) == set(D1['domande'][0]['opts']), 'domandeDa: opzioni in ordine stabile, nessuna persa')
     ok(any(x['opts'][0] != x['giusta'] for x in tante), 'domandeDa: la giusta non sta sempre in testa')
     ok(len(tante) == 5 and vuote == [], 'domandeDa: al massimo 5 a scelta; risposta senza JSON → nessuna domanda')
+    v = pg.evaluate("() => Lezione.domandeDa({ domande: [{ q: 'Quanto vale v_o?', opts: ['v_o = 0', 'x_0', 't_{0}'], giusta: 'v_o = 0', spieg: 'v_o è la velocità iniziale' }] })[0]")
+    ok(v['q'] == 'Quanto vale v₀?' and v['giusta'] == 'v₀ = 0' and v['giusta'] in v['opts'] and 't₀' in v['opts'] and v['spieg'].startswith('v₀'), 'domandeDa: «v_o», «x_0», «t_{0}» → «v₀», «x₀», «t₀» in domanda, opzioni, giusta e spiegazione (%s)' % v)
     ok(a[2]['giusta'].startswith('Perché il suo valore cambia'), 'domandeDa: la risposta attesa del «perché» resta per il confronto')
 
     # 2. lezione legata alla scheda: domande sotto la spiegazione, una chiamata `default` con le pagine del concetto
