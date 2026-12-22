@@ -119,9 +119,9 @@ const Uso = (() => {
       if (!k) for (const { v, p } of vs) { const x = fonteUnita(p, v.sorgenteRef), c = x && x.l.id === l.fileId ? Math.min(z, x.base + x.a) - Math.max(a, x.base + x.da) + 1 : 0; if (c > n) { n = c; k = v.k; } }
       if (!l.deleted && a != null && k) lz.set(l.fileId + ':' + a + '-' + z, k); }
     if (!lz.size) return m;
-    // la voce L1 della stessa unità in calendario il giorno della lezione, se no quella da cui è stata aperta
-    const voce = (k0: string, g: string) => { const o = vs.find(x => x.v.k === k0); return o && vs.find(x => x.p === o.p && x.d === g && x.v.uid === o.v.uid)?.v.k || k0; };
-    for (const e of leggi()) { const k0 = e.s === 'lezione' && lz.get(e.k); if (!k0) continue; const k = voce(k0, e.g); if (!timer.has(k + '|' + e.g)) sec.set(k, (sec.get(k) || 0) + e.sec); }
+    // la voce L1 della stessa unità in calendario il giorno della lezione, se no quella da cui è stata aperta (22/12: anche dopo «Ricalcola», che cambia le chiavi)
+    const voce = (k0: string, g: string) => vs.find(x => x.d === g && unitaVoce(x.v.k) === unitaVoce(k0))?.v.k || k0;
+    for (const e of leggi()) { const k0 = e.s === 'lezione' && lz.get(e.k); if (!k0) continue; const k = voce(k0, e.g); if (!timer.has(k.replace(/\.r\d+$/, '') + '|' + e.g)) sec.set(k, (sec.get(k) || 0) + e.sec); }
     sec.forEach((x, k) => m.set(k, Math.round(x / 60)));
     return m;
   }

@@ -5,41 +5,53 @@
 // Tutto a 0 token: nessuna chiamata AI.
 
 const AdattaPiano = (() => {
-  const GIORNI = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
   type Fatti = Record<string, { data: string; quota: number }>;
   const voci = (p: PkPianoAI) => p.giorni.flatMap(g => g.voci.map(v => ({ v, g })));
+  /** La parte senza il numero del ricalcolo («…~L1-2.r3» → «…~L1-2»): è la stessa prima e dopo «Ricalcola». */
+  const base = (k: string) => k.replace(/\.r\d+$/, '');
   /** Minuti per chiave di voce: timer + (R4, 16/12) lezione aperta dalla voce (Uso.perVoce, registro d'uso). Nello stesso giorno vale il
    *  timer se la voce ne ha una sessione (corretta a mano): niente doppio conteggio. */
   function minutiPerVoce(): Map<string, number> {
     const m = new Map<string, number>(), timer = new Set<string>();
-    for (const s of Stato.tutti<Sessione>('sessione')) if (!s.deleted && s.k) { m.set(s.k, (m.get(s.k) || 0) + (+s.minuti || 0)); timer.add(s.k + '|' + s.data); }
+    for (const s of Stato.tutti<Sessione>('sessione')) if (!s.deleted && s.k) { m.set(s.k, (m.get(s.k) || 0) + (+s.minuti || 0)); timer.add(base(s.k) + '|' + s.data); }
     if (typeof Uso !== 'undefined') Uso.perVoce(timer).forEach((x, k) => m.set(k, (m.get(k) || 0) + x));
     return m;
   }
   const usoPronto = () => caricaChunk('uso.js', () => typeof Uso !== 'undefined').catch(() => undefined);
-  const dataFatta = (k: string, d: string) => { const x = Studio.prog('step-' + k); return x && x.data || d; };
+  const dataFatta = (k: string, d: string) => { return Studio.prog('step-' + k)?.data || d; };
 
-  /** Ritmo (minuti reali ÷ previsti sulle voci finite col timer, da 60 min misurati) e lavoro fatto per «uid~Ll» / «uid~Rn». */
+  /** Ritmo (minuti reali ÷ previsti sulle voci finite col timer, da 60 min misurati) e lavoro fatto per «uid~Ll» / «uid~Rn».
+   *  22/12: i minuti segnati prima di un «Ricalcola» stanno su chiavi che non ci sono più; si contano sulla stessa parte (`base`), misurata
+   *  intera (`intero`). Prima il secondo «Ricalcola» rimetteva nel piano il lavoro già fatto a metà. */
   function stato(p: PkPianoAI, reali = minutiPerVoce()): { fatti: Fatti; ritmo: number; misurati: number } {
     let prev = 0, real = 0;
-    const tutte = voci(p).filter(x => !x.v.speciale && x.v.uid && x.v.min);
+    const fatti: Fatti = {}, tutte = voci(p).filter(x => !x.v.speciale && !x.v.isRipassoFSRS && x.v.uid && x.v.min), finita = (v: VocePianoAI) => Studio.stepFatto(v.k, p), intera = (v: VocePianoAI) => (v.intero || [v.min!])[0];
+    const di = new Map<string, VocePianoAI>(), min = new Map<VocePianoAI | string, number>();
+    for (const { v } of tutte) { const b = '=' + base(v.k), o = di.get(b); di.set(v.k, v); if (!o || finita(o)) di.set(b, v); }   // la parte: prima la voce ancora da finire
+    reali.forEach((x, k) => { const v = di.get(k) || di.get('=' + base(k)) || base(k); min.set(v, (min.get(v) || 0) + x); });
     for (const { v } of tutte) {
-      const r = reali.get(v.k) || 0;
-      if (r && !v.isRipassoFSRS && Studio.stepFatto(v.k, p)) { prev += v.min!; real += r; }
+      const r = min.get(v);
+      if (r && finita(v)) { prev += intera(v); real += r; }
     }
     const ritmo = prev >= 60 ? Math.round(Math.min(1.6, Math.max(0.6, real / prev)) * 100) / 100 : 1;
-    const grup = new Map<string, { tot: number; fatto: number; data: string }>(), fatti: Fatti = {};
+    const grup = new Map<string, { tot: number; fatto: number; data: string; m?: number; apre?: boolean }>();
+    for (const { v, g } of voci(p)) if (v.isRipassoFSRS && finita(v)) fatti[v.k.split('~').slice(2).join('~')] = { data: dataFatta(v.k, g.data), quota: 1 };
     for (const { v, g } of tutte) {
-      const fatta = Studio.stepFatto(v.k, p);
-      if (v.isRipassoFSRS) { const n = /~R(\d+)$/.exec(v.k); if (n && fatta) fatti[v.uid + '~R' + n[1]] = { data: dataFatta(v.k, g.data), quota: 1 }; continue; }
-      const c = v.uid + '~L' + (v.livelloCognitivo || 1), x = grup.get(c) || { tot: 0, fatto: 0, data: '' };
-      x.tot += v.min!;
+      const fatta = finita(v);
+      const c = v.uid + '~L' + (v.livelloCognitivo || 1), x = grup.get(c) || { tot: 0, fatto: 0, data: '' }, m = intera(v);
+      if (v.intero) x.tot = (x.m = m) * v.intero[1]; else x.tot += m;   // le voci sono in ordine di data: vale la misura dell'ultimo ricalcolo
+      if (!fatta) x.apre = true;
       // parte finita = tutti i suoi minuti; parte iniziata = minuti reali al tuo ritmo, mai oltre il 90%
-      x.fatto += fatta ? v.min! : Math.min(0.9 * v.min!, (reali.get(v.k) || 0) / ritmo);
+      x.fatto += fatta ? m : Math.min(0.9 * m, (min.get(v) || 0) / ritmo);
       if (fatta) { const d = dataFatta(v.k, g.data); if (d > x.data) x.data = d; }
       grup.set(c, x);
     }
-    grup.forEach((x, c) => { if (x.fatto > 0) fatti[c] = { data: x.data || ymd(new Date()), quota: Math.round(x.fatto / x.tot * 100) / 100 }; });
+    // parti uscite dal piano con un ricalcolo, senza essere segnate finite: i loro minuti valgono finché il livello è aperto
+    min.forEach((r, k) => {
+      const [, pid, u, l] = String(k).split('~'), x = l && 'ai-' + pid === p.id && grup.get(u + '~' + l.replace(/-\d+$/, ''));
+      if (x && x.m) x.fatto += Math.min(0.9 * x.m, r / ritmo);
+    });
+    grup.forEach((x, c) => { if (x.fatto > 0) fatti[c] = { data: x.data || ymd(new Date()), quota: x.apre ? Math.round(x.fatto / x.tot * 100) / 100 : 1 }; });
     return { fatti, ritmo, misurati: prev };
   }
 
@@ -51,7 +63,7 @@ const AdattaPiano = (() => {
   async function ricalcola(p: PkPianoAI, v0?: VincoliPianoAI, dl?: { vivo: () => boolean }): Promise<boolean> {
     await Promise.all([Studio.pronto(), usoPronto()]);   // R4: con i minuti della lezione; 09/12: come la creazione, a pacchetti del sito caricati (contano nei minuti già occupati)
     const oggiV = ymd(new Date()), dlo = dl && p.deload!, oggi = dlo ? dlo.fino : oggiV, s = stato(p), rev = (p.rev || 0) + 1, vb = v0 || p.vincoliAI;
-    if (dlo) for (const { v, g } of voci(p)) if (v.isRipassoFSRS && g.data >= oggiV && g.data < oggi) s.fatti[v.uid + '~' + (/R\d+$/.exec(v.k) || [''])[0]] = { data: g.data, quota: 1 };
+    if (dlo) for (const { v, g } of voci(p)) if (v.isRipassoFSRS && g.data >= oggiV && g.data < oggi) s.fatti[v.k.split('~').slice(2).join('~')] = { data: g.data, quota: 1 };
     // D19 (allineamento A): il ricalcolo usa il profilo di studio attuale, non quello salvato nel piano alla creazione
     // piani-equità: la parte di una materia eliminata del gruppo torna alle altre
     const v = PianiAI.gruppoVivo(vb.livelloIntensita ? { ...vb, profiloBio: PianiAI.profiloSalvato() || vb.profiloBio, livelloIntensita: v0 ? vb.livelloIntensita : Pianificatore.livelloEffettivo(p, oggi) } : vb, p.id);
@@ -79,8 +91,8 @@ const AdattaPiano = (() => {
     n.giorni.sort((a, b) => a.data < b.data ? -1 : 1);
     n.giorniTeoria = n.giorni.length;
     PianiAI.salvaPiano(n, !!dl);   // C2: il de-load è automatico, «Ricalcola» e «Ore e livello» sono dell'utente
-    avviso(dlo ? '🛌 Circuit breaker: ' + dlo.motivo + '. Per 48 h livello ' + dlo.livelloRidotto + ': solo ripasso FSRS leggero + Wakeful Rest; il resto ripianificato dal ' + gm + '.' : '↻ Piano ricalcolato da oggi' + (s.ritmo !== 1 ? ' · ritmo ×' + s.ritmo + ' (' + s.misurati + ' min misurati)' : '') + ' (' + n.statoFattibilita + ', 0 token).', 7000);
-    if (typeof disegna === 'function') disegna();
+    avviso(dlo ? '🛌 ' + dlo.motivo + '. Per 48 h livello ' + dlo.livelloRidotto + ': ripassi leggeri e riposo a occhi chiusi; il resto riparte dal ' + gm + '.' : '↻ Piano ricalcolato da oggi' + (s.ritmo !== 1 ? ' · ritmo ×' + s.ritmo + ' (' + s.misurati + ' min misurati)' : '') + ' (' + n.statoFattibilita + ').', 7000);
+    disegna();
     return true;
   }
 
@@ -140,7 +152,7 @@ const AdattaPiano = (() => {
     const sh = foglio({ titolo: '↻ Ricalcola', etichettaSalva: 'Ricalcola',
       corpo: h('div.modulo', null,
         h('div.gruppo', null, ord.el, riga('Ore max/giorno', ore), nota),
-        h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map(c => h('label', { style: { marginRight: '6px' } }, c, GIORNI[+c.value])))), riga('Dalle', da), riga('Alle', a), sera.el, riga('Data obiettivo', data)),
+        h('div.gruppo', null, riga('Giorni', h('span', null, ...giorni.map((c, i) => h('label', { style: { marginRight: '6px' } }, c, maiuscola(GIORNI_BREVI[i]))))), riga('Dalle', da), riga('Alle', a), sera.el, riga('Data obiettivo', data)),
         h('details.pai-indice', null, h('summary', null, 'Avanzate · intensità e profilo'), riga('Intensità', liv), rigaProf)),
       salva: () => {
         if (inCorso) return false;
@@ -179,21 +191,18 @@ const AdattaPiano = (() => {
       if (!finita || cambia) void chiedi('Ripianificare le prossime sessioni?', [{ testo: '↻ Ricalcola', valore: 'si' }],
         (finita ? '' : 'Il resto di «' + v.t + '» passa alle prossime sessioni. ') + (cambia ? 'Il tuo ritmo è ×' + st.ritmo + ' rispetto alle stime: le prossime durate si adattano.' : ''))
         .then(r => { if (r === 'si') void ricalcola(p); });
-      else if (typeof disegna === 'function') disegna();
+      else disegna();
     };
     const sh = foglio({ titolo: 'Fine sessione', corpo: h('div.modulo', null,
-      h('p', null, v.t), h('div.tenue.piccolo', null, 'Previsti ' + v.min + ' min. ' + (lez ? 'Minuti attivi di oggi nella lezione: correggili se non tornano.' : 'Correggi i minuti se il timer non torna.')),
+      h('p', null, v.t), h('div.tenue.piccolo', null, 'Previsti ' + v.min + ' min. ' + (lez ? 'Sotto, i minuti attivi di oggi nella lezione. ' : '') + 'Correggi i minuti se non tornano.'),
       riga('Minuti studiati', campo),
       h('div.bottoni', null,
         h('button.btn', { onclick: () => chiudiCon(true) }, '✓ Finita'),
         h('button.btn.neutro', { onclick: () => chiudiCon(false) }, 'Non ancora'))) });
   }
 
-  /** Avviso di copertura del piano (spostato qui da PianiAI.bottoni); il programma d’esame è in PianiAI.programma (157). */
-  const copertura = (p: PkPianoAI) => { void chiedi('Copertura del piano', [{ testo: 'Ho capito', valore: 'ok' }], (p.avvisiCopertura || []).join('\n')); };
-
   /** 21/12: con i mazzi del piano, se lo si sceglie (MazziPiani in 07-carte.ts: qui il chunk era al tetto). */
   const elimina = (p: PkPianoAI): Promise<void> => MazziPiani.eliminaPiano(p, disegna);
 
-  return { stato, minuti: () => usoPronto().then(minutiPerVoce), ricalcola, modifica, dopoTimer, livelloPerOre, copertura, elimina, configPer, guardia, conAvvisi, PERS_VOCE };
+  return { stato, minuti: () => usoPronto().then(minutiPerVoce), ricalcola, modifica, dopoTimer, elimina, configPer, guardia, conAvvisi, PERS_VOCE };
 })();

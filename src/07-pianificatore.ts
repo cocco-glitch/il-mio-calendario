@@ -113,6 +113,8 @@ interface VocePianoAI extends VocePiano {
   ora?: string; min?: number; uid?: string; livelloCognitivo?: 1 | 2 | 3 | 4; /** 157 fase 4: ultimo livello della sessione (unità brevi: L1–L4 insieme). */ livelloFino?: number; sorgenteRef?: SorgenteRef; isRipassoFSRS?: boolean; isBuffer?: boolean;
   /** v0.56: attività di offloading multi-modale / segnaposto del de-load. */
   isOffloading?: boolean; isDeload?: boolean;
+  /** 22/12: dopo un «Ricalcola», misura della parte prima di togliere il lavoro già fatto e numero di parti del livello (AdattaPiano.stato). */
+  intero?: [number, number];
 }
 interface GiornoPianoAI extends GiornoPiano { voci: VocePianoAI[]; }
 interface PkPianoAI extends PkPiano {
@@ -529,7 +531,7 @@ const Pianificatore = (() => {
     for (const g of INTERVALLI) out.push(Math.max(out.length ? out[out.length - 1] + 1 : 1, Math.round(g * f)));
     return out;
   }
-  interface Compito { u: UnitaAI; liv: 1 | 2 | 3 | 4; fino: number; parte: number; parti: number; min: number; ordine: number; }
+  interface Compito { u: UnitaAI; liv: 1 | 2 | 3 | 4; fino: number; parte: number; parti: number; min: number; ordine: number; intero?: [number, number]; }
   /** Blocchi fino a max minuti (max 50; meno se i giorni del piano hanno poco tempo utile: un blocco più lungo non entrerebbe mai). */
   /** U-208 (09/12): con n arrotondato per difetto e m tagliato a `max` i minuti si perdevano (L2 da 37,5′ in un blocco da 31′ dopo
    *  il de-load): se n blocchi da `max` non bastano se ne aggiunge uno.
@@ -589,7 +591,7 @@ const Pianificatore = (() => {
     // B (ricalcolo): le parti già studiate escono dalla coda; quella a metà resta con i soli minuti mancanti
     for (const c of coda.slice()) {
       const f0 = fatti[c.u.uid + '~L' + c.liv]; if (!f0) continue;
-      const q = clamp(f0.quota, 0, 1) * c.parti;
+      const q = clamp(f0.quota, 0, 1) * c.parti; c.intero = [c.min, c.parti];
       if (c.parte <= Math.floor(q + 1e-9)) { coda.splice(coda.indexOf(c), 1); chiudi(c, f0.data); }
       else if (c.parte === Math.floor(q) + 1 && q % 1 > 0.05) c.min = Math.max(15, Math.round(c.min * (1 - q % 1) / 5) * 5);
     }
@@ -672,7 +674,7 @@ const Pianificatore = (() => {
         const pref = pool.find(c => (c.liv >= 3) === profondo && adatto(c)) || pool.find(adatto) || pool.find(c => (c.liv >= 3) === profondo) || pool[0];
         const k = cod + '~' + pidC + '~' + pref.u.uid + '~L' + pref.liv + (pref.parti > 1 ? '-' + pref.parte : '') + (o.rev ? '.r' + o.rev : '');
         const multi = pref.fino > pref.liv;   // 157 fase 4: sessione con più livelli (unità brevi)
-        const vo: VocePianoAI = { k, t: pref.u.titolo + ' · L' + pref.liv + (multi ? '–L' + pref.fino : '') + ' ' + NOMI_LIV[pref.liv] + (multi ? ' → ' + NOMI_LIV[pref.fino] : '') + (pref.parti > 1 ? ' (' + pref.parte + '/' + pref.parti + ')' : ''), uid: pref.u.uid, livelloCognitivo: pref.liv, ...(multi ? { livelloFino: pref.fino } : {}), sorgenteRef: ref(pref.u) };
+        const vo: VocePianoAI = { k, t: pref.u.titolo + ' · L' + pref.liv + (multi ? '–L' + pref.fino : '') + ' ' + NOMI_LIV[pref.liv] + (multi ? ' → ' + NOMI_LIV[pref.fino] : '') + (pref.parti > 1 ? ' (' + pref.parte + '/' + pref.parti + ')' : ''), uid: pref.u.uid, livelloCognitivo: pref.liv, ...(multi ? { livelloFino: pref.fino } : {}), ...(pref.intero ? { intero: pref.intero } : {}), sorgenteRef: ref(pref.u) };
         // D19: esempi svolti o problemi secondo quanto sai già (expertise reversal, Kalyuga 2003 [B]), non secondo il carattere
         if (pref.liv === 3) vo.d = v.livelloPartenza === 'da_zero' ? 'Prima 1–2 esempi svolti passo passo, poi esercizi da solo togliendo via via l’aiuto.'
           : v.livelloPartenza === 'raffinamento' ? 'Subito problemi da solo: con buone basi gli esempi svolti rallentano.' : undefined;
