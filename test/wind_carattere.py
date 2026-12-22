@@ -17,6 +17,7 @@ La frase del carattere viene da un posto solo (carattereWind, in app.js) e porta
     chiamata CON lo stesso carattere e con i numeri da togliere (22/12 notte: prima senza carattere); salvato il testo fedele; nel registro il motivo.
 - L (P) «*Paragone: …*» a schermo in corsivo, non contato come «paragrafo senza pagina»; la voce lo legge senza asterischi.
     Occhio analitico (20/12): la riga delle fonti dice «Paragoni non dal libro: N»; «Ti serve sapere» non è un paragrafo senza pagina.
+- N (22/12 notte) spiegazione media o dettagliata del quiz e correzioni degli appunti (riassunto, Feynman): anche lì il carattere scelto.
 - G 0 errori di pagina.
 Servizi simulati: window.claude (sample della lezione e delle rispiegazioni, tts) da test/lezione_rispiega_voce.py. Chromium 360×780, build artefatto."""
 import os, re, sys, json, subprocess
@@ -144,6 +145,15 @@ with sync_playwright() as pw:
       const m = { id: 'mp-h', type: 'mappa', titolo: 'Membrana', legami: [], nodi: [N('n1', 'Potenziale di membrana', null), N('n2', 'Potenziale di riposo', 'n1', 'a riposo vale')] };
       return [MappaRevisione.prompt(m, [{ p: '42', t: 'Il potenziale di riposo vale circa -70 mV.' }])[0].content, carattereWind()]; }""")
     ok(h[0].endswith(h[1]) and 'la prossima azione' in h[1] and 'SOLO i BRANI' in h[0], 'H revisione della mappa: carattere Coach in fondo al sistema, SOLO i brani')
+    # N (22/12 notte, «ogni volta che parla»): spiegazione media/dettagliata del quiz e correzioni degli appunti (riassunto, Feynman)
+    n = pg.evaluate("""async () => { imp().carattereWind = 'diretto'; const o = IA.testo, j = IA.json, v = []; IA.json = async m => { v.push(m[0].content); return { ok: 'va', manca: [], errori: [] }; }; IA.testo = async m => { v.push(m[0].content); return { testo: 'x', modello: 'm' }; };
+      try { await Spiega.genera({ titolo: 'Q', q: 'Perché?', opts: [], corretta: 'A', scelta: 'B' }, 'media');
+        const a = { id: 'ap-n', type: 'appunto', updatedAt: 0, titolo: 'Domanda e offerta', testo: '# Offerta\\nIl prezzo sale quando la quantità richiesta supera quella offerta.', riassunto: 'Il prezzo sale se tutti comprano.' };
+        Stato.salva(a); await aiRiassunto(a); } finally { IA.testo = o; IA.json = j; } return { v, chat: carattereWind(), err: carattereWind('errore') }; }""")
+    ok(len(n['v']) == 2 and n['chat'] in n['v'][0], f'N spiegazione media del quiz: carattere Diretto nel prompt ({len(n["v"])} chiamate)')
+    ok(len(n['v']) == 2 and n['err'] in n['v'][1], 'N riscontro sul riassunto: reazione del carattere nel prompt')
+    ap = open(os.path.join(RAD, 'src', '07-appunti.ts'), encoding='utf-8').read()
+    ok('Sii preciso e incoraggiante' not in ap and ap.count("carattereWind('errore')") == 2, 'N Feynman: la reazione del carattere al posto di «incoraggiante» fisso')
     ok(not perr, f'G 0 errori di pagina {perr[:2]}')
     b.close()
 srv.shutdown()

@@ -67,7 +67,7 @@ const Spiega = (() => {
     // v0.52 (BP2): prompt per profilo/archetipo; per il proprietario (Medicina) il testo resta identico a prima
     const sys = Dominio.promptTutor(d.nomeMateria || materia(d.titolo), d.archetipo)
       + 'Basati sul testo di riferimento del corso e su conoscenze certe; non inventare dati, numeri o citazioni. Se il testo di riferimento non basta, dillo. '
-      + 'Niente markdown: niente asterischi, cancelletti o tabelle. Puoi andare a capo tra un passaggio e l\'altro.' + MemoriaIA.linee('spiegazioni', 4);
+      + 'Niente markdown: niente asterischi, cancelletti o tabelle. Puoi andare a capo tra un passaggio e l\'altro.' + MemoriaIA.linee('spiegazioni', 4) + carattereWind();   // 22/12 notte: anche qui parla Wind
     const u = 'Quiz: ' + d.titolo + '\nDomanda: ' + d.q
       + (d.opts.length ? '\nOpzioni: ' + d.opts.join(' | ') : '')
       + '\nRisposta corretta: ' + d.corretta
