@@ -145,3 +145,5 @@ ORDINE: (1) giro 3 + ritocco Coach → «numeri ok» → A unisce pronuncia-chun
 REGOLE: niente merge su main, niente artefatto, niente Drive, niente domande. Le riparazioni restano su rami in attesa dell'ok.
 ZONE (ognuno controlla codice scritto da altri): C = dati e sincronizzazione (PARTITO); D = sicurezza, AI, offline, velocità (PARTITO, SCOUT 23); A = interfaccia e percorsi (dopo l'unione); B = calcoli: ripassi, piano, date, statistiche, voti. Sigle C-n, D-n, A-n, B-n. Tetto 1 h 30 l'uno.
 Raccolta in diario/progetti/caccia-errori-22-12.md.
+- **22:2xZ · personalità, giro 3 (e64db71)**: fuori dalle lezioni 87/100 (partenza 55); lezioni 24/30, già detto 1,33 → 0,3, fuori pagina 0,27, superflue 1,47, chiarezza 4,0, 1.889 battute. Limite: Diretto nelle lezioni 2/6. Caso difficile: 9/12, già detto 0,17, superflue 1,92, chiarezza 3,67. A unisce la pronuncia e lancia la CI; niente main.
+- **22:2xZ · caccia agli errori**: zona B finita, 4 errori riprodotti (3 alti) + 1 basso in progetti/caccia-errori-22-12.md. A, C, D al lavoro.
