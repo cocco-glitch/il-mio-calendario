@@ -41,7 +41,8 @@ with sync_playwright() as p:
     ok(trova('globale', 'promessa di prova'), 'promessa rifiutata → [globale]')
     c = trova('console', 'console di prova')
     ok(c and 'RangeError: dettaglio' in c[0]['m'] and c[0]['l'] == 'errore', 'console.error → [console], con il dettaglio dell’errore')
-    pila = [v for v in E if v['c'] == 'globale' and 'updatedAt' in v['m']]
+    PROVOCATO = "Cannot read properties of null (reading 'type')"   # Stato.salva(null): la prima proprietà che legge
+    pila = [v for v in E if v['c'] == 'globale' and PROVOCATO in v['m']]
     ok(pila and re.match(r'app\.js:\d+:\d+( ← [\w.-]+\.js:\d+:\d+){0,2}$', pila[0]['s']), 'errore dentro app.js → pila ridotta a file:riga:colonna (%s)' % (pila[0]['s'] if pila else '-'))
     ok(all(v['v'] and re.match(r'\d+\.\d+\.\d+$', v['v']) for v in E), 'ogni voce porta la versione dell’app (%s)' % sorted({v['v'] for v in E}))
 
@@ -114,7 +115,7 @@ with sync_playwright() as p:
     dim = [(round(x.bounding_box()['width']), round(x.bounding_box()['height'])) for x in pg.locator('.foglio .registro-azioni').first.locator('button').all()]   # 16/12 R6a: la seconda fila è del registro d’uso (test/uso_registro.py)
     ok(len(dim) == 4 and all(w >= 120 and 44 <= h_ <= 56 for w, h_ in dim), 'a 360 px le 4 azioni in 2×2, alte ≥ 44 px e su una riga (%s)' % dim)
     pg.locator('.foglio-testa button', has_text='Chiudi').click()   # U-150 (R2): niente da annullare → «Chiudi»
-    inattesi = [e for e in pagina_err if not re.search('globale di prova|promessa di prova|updatedAt', e)]
+    inattesi = [e for e in pagina_err if not re.search('globale di prova|promessa di prova', e)]; inattesi = [e for i, e in enumerate(inattesi) if not (PROVOCATO in e and not any(PROVOCATO in x for x in inattesi[:i]))]   # una volta sola: un altro errore uguale non è quello provocato
     ok(not inattesi, 'nessun errore di pagina inatteso (%s)' % inattesi[:2])
 
     # 8. IndexedDB rotto → [archivio], l'app ripiega e si avvia
