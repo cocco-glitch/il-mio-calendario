@@ -113,6 +113,8 @@ const Banca = (() => {
 const AVV_CERT = 'Prima dimmi quanto sei sicuro (1, 2 o 3).';
 /** 14/12 effetti: spunta della risposta giusta, si disegna quando la risposta è appena data (.qz-appena). */
 const SPUNTA_QZ = '<svg class="qz-spunta" viewBox="0 0 20 20" aria-hidden="true"><path pathLength="1" d="M4 10.5l4 4 8-9"/></svg>';
+/** 22/12: esito di una riga (sequenza, abbinamento) a segno e a parole per i lettori di schermo, mai solo col colore. */
+const segnoQz = (ok: boolean) => (ok ? SPUNTA_QZ : SPUNTA_QZ.replace('M4 10.5l4 4 8-9', 'M5 5l10 10M15 5L5 15')) + '<span class="solo-lettori">' + (ok ? 'Giusto.' : 'Sbagliato.') + '</span>';
 const QuizApp = (() => {
   const L = ['A', 'B', 'C', 'D', 'E'];
   const esc = (s: any) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');   // v0.56.2: anche negli attributi
@@ -271,7 +273,7 @@ const QuizApp = (() => {
       if (d.t === 'sequenza') {
         const seq = d.sequenzaOk || [], sel = x.sel || [];
         if (a) { const sc = leggiLista(x.picked);
-          return '<ol class="qz-seq">' + sc.map((t, k) => '<li class="' + (t === seq[k] ? 'ok' : 'ko') + '">' + fmt(t) + (t === seq[k] ? '' : ' <span class="tenue piccolo">(al posto ' + (k + 1) + ' va «' + fmt(seq[k]) + '»)</span>') + '</li>').join('') + '</ol>'; }
+          return '<ol class="qz-seq">' + sc.map((t, k) => '<li class="' + (t === seq[k] ? 'ok' : 'ko') + '">' + fmt(t) + segnoQz(t === seq[k]) + (t === seq[k] ? '' : ' <span class="tenue piccolo">Al posto ' + (k + 1) + ' va «' + fmt(seq[k]) + '»</span>') + '</li>').join('') + '</ol>'; }
         return '<ol class="qz-seq">' + sel.map(i => '<li>' + fmt(seq[i]) + '</li>').join('') + '</ol>'
           + '<div class="qz-opz">' + x.ord.filter(i => !sel.includes(i)).map(i => '<button type="button" class="qz-opz-b" data-seq="' + i + '"><span>' + fmt(seq[i]) + '</span></button>').join('') + '</div>'
           + (sel.length ? '<div class="chips"><button type="button" class="chip" data-az="seqreset">↺ Ricomincia l\'ordine</button></div>' : '<p class="tenue piccolo">Tocca gli elementi nell\'ordine giusto.</p>');

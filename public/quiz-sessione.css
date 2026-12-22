@@ -163,3 +163,10 @@
   .visore:not(.qz-con-fonti) .qz-due .qz-cert { border-top: 1px solid var(--linea); padding-top: 2px; } .visore:not(.qz-con-fonti) .qz-due .qz-cert .chips { margin-top: 0; } .visore:not(.qz-con-fonti) .qz-due .qz-cert .chip { min-height: 44px; }
   .visore:not(.qz-con-fonti) .qz-due .qz-zoom-b { padding: 4px; } .visore:not(.qz-con-fonti) .qz-due .qz-zoom-b svg { max-height: 92px; }
 }
+/* 22/12 «Metti in ordine» (bozza approvata dall'utente): righe con lo stesso filo delle risposte, numero in colonna, esito a segno oltre che a colore */
+.qz-opz-b[data-seq] { grid-template-columns: minmax(0, 1fr); }
+.qz-seq { margin: 0; padding-left: 28px; font-size: 16px; font-variant-numeric: tabular-nums; } .qz-seq:empty { display: none; }
+.qz-seq li { position: relative; padding: 12px 32px 12px 4px; border-bottom: 1px solid var(--linea); overflow-wrap: anywhere; }
+.qz-seq li .tenue { display: block; margin-top: 4px; } .qz-seq li .qz-spunta { position: absolute; top: 12px; right: 4px; }
+.qz-seq:has(+ .qz-opz) li:last-child { border-bottom: 0; }
+.qz-seq .ok { color: var(--sem-verde); } .qz-seq .ko { color: var(--rosso); }
