@@ -433,7 +433,7 @@ const Stato = (() => {
         const forza = modo === 'ripristina' ? !mio || senzaData(mio) !== senzaData(e) : modo === 'mancanti' ? (!mio || !!mio.deleted) && !e.deleted : false;
         // 22/12: con «mancanti» la data di adesso solo sopra una lapide di qui. Su un dispositivo vuoto, prima della prima sync, un backup vecchio
         // vinceva sui dati più nuovi di Drive e li sovrascriveva anche lì: ciò che qui non c'è mai stato tiene la sua data
-        if (forza && (mio || modo === 'ripristina')) e.updatedAt = ora;
+        if (forza && (mio || modo === 'ripristina')) e.updatedAt = Math.max(ora, (mio?.updatedAt || 0) + 1);   // +1: un dispositivo con l'orologio avanti non annulla il ripristino
         if (modo === 'unisci' ? !mio || (e.updatedAt || 0) > (mio.updatedAt || 0) : forza) { rec.set(e.id, e); cambiati.push(e); ver++; }
       }
       if (prima && cambiati.length >= 20) CopieLocali.primaDiUnire(JSON.stringify(prima), prima.filter(r => !r.deleted).length);

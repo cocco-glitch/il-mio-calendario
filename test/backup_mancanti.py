@@ -2,7 +2,8 @@
 la data di adesso: un backup vecchio vinceva sui dati più nuovi di Drive e li sovrascriveva anche lì, per ogni tipo.
 - M1 foglio vero (Altro › I miei dati › importa) e due dispositivi con un Drive finto: ciò che su Drive è più nuovo resta, qui e su Drive;
 - M2 ciò che è solo nel backup torna e sale su Drive; M3 eliminato su un altro dispositivo dopo il backup: dopo la prima sync resta eliminato, e ripetendo
-  «Solo mancanti» torna e resta, anche sull'altro; M4 eliminato qui (c'è la lapide): torna al primo colpo, come prima; M5 «Ripristina tutto» non cambia.
+  «Solo mancanti» torna e resta, anche sull'altro; M4 eliminato qui (c'è la lapide): torna al primo colpo, come prima; M5 «Ripristina tutto» non cambia;
+- M6 l'altro dispositivo ha l'orologio avanti di un'ora: «Ripristina tutto» e «Solo mancanti» sopra un'eliminazione restano anche dopo la sync.
 Dati sintetici. Simulati: Google Drive e accesso (test/sync.py)."""
 import json, os
 from playwright.sync_api import sync_playwright
@@ -47,6 +48,14 @@ with sync_playwright() as p:
     ok(leggi(B)[3] == leggi(A)[3] == 'solo nel backup', 'M4 eliminato qui: torna al primo colpo')
     importa(B, 'Ripristina tutto'); sync(B); sync(A); b3, a3 = leggi(B), leggi(A)
     ok(b3 == a3 == [2, 'vecchio', False, 'solo nel backup', 'eliminato altrove'], 'M5 «Ripristina tutto» riporta il backup sui due, come prima (B %s, A %s)' % (b3, a3))
+    # M6: A salva ed elimina con l'orologio avanti di un'ora
+    AVANTI = "async () => { const vero = Date.now; Date.now = () => vero() + 36e5; try { const a = Stato.rec.get('ap-nuovo'); a.testo = 'orologio avanti'; await Stato.salva(a); const i = imp(); i.tema = 'scuro'; await Stato.salva(i); Stato.elimina('ap-solo'); } finally { Date.now = vero; } }"
+    tema = lambda x: x.evaluate("() => imp().tema"); copia = B.evaluate("() => JSON.parse(JSON.stringify(imp()))"); BACKUP.append(copia)
+    A.evaluate(AVANTI); sync(A); sync(B); ok(leggi(B)[1] == 'orologio avanti' and leggi(B)[3] == 'eliminato' and tema(B) == 'scuro', 'M6 B riceve ciò che A ha salvato con l’orologio avanti')
+    importa(B, 'Solo mancanti o eliminati'); sync(B); sync(A); sync(B); b4, a4 = leggi(B), leggi(A)
+    ok(b4[3] == a4[3] == 'solo nel backup' and b4[1] == a4[1] == 'orologio avanti', 'M6 «Solo mancanti»: l’eliminato torna e resta, il resto non cambia (B %s, A %s)' % (b4, a4))
+    importa(B, 'Ripristina tutto'); sync(B); sync(A); sync(B); b5, a5 = leggi(B), leggi(A)
+    ok(b5 == a5 == b3 and tema(B) == tema(A) == copia['tema'], 'M6 «Ripristina tutto» resta sui due anche se A aveva l’orologio avanti (B %s %s, A %s %s)' % (b5, tema(B), a5, tema(A)))
     b.close()
 print('\n' + ('TUTTO OK' if not err else '%d FALLITI: %s' % (len(err), err)))
 raise SystemExit(1 if err else 0)
