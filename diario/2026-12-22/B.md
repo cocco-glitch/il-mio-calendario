@@ -83,3 +83,4 @@
        91 ok {"larg":360,"ver":"0.90.0","libera":true,"gf":"function"} errori: 0   [exited with code 0] 
 - A: assegnata solo analisi per l'unione di progresso e impostazioni fra dispositivi.
 - 17:48Z · A, analisi unione impostazioni/progresso: riprodotto che un dispositivo nuovo, toccando una impostazione prima della prima sync, riporta ai predefiniti accento, ritenzione e minuti su TUTTI i dispositivi. Via al codice (unione campo per campo con l'ora, app.js +1.155 B), 7 prove richieste. Merge solo con l'ok dell'utente.
+- 18:12Z · unione impostazioni/progresso fd616966 di A letta e provata: test verdi, simulazione mia 0 persi su 16.000. Trovato un caso raro (due dispositivi che si sincronizzano insieme, pari orario, 6 su 16.000): rimedio di una riga chiesto ad A, più «Ripristina» annullato se l'altro dispositivo ha l'orologio avanti. Prove mie in $S/prove (_miacampi.py, _miacampi2.py: copiarle in test/ per rilanciarle).
