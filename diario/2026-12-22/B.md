@@ -35,3 +35,5 @@
 - Interfaccia del voto d'esame approvata dall'utente. Difetto trovato da B in 9ed7ee7 (esame doppio se il record si aggiunge a un piano): a C.
 - `memoria` 9665b7f: CI verde, in pubblicazione con ok già dato.
 - Idea futura annotata nel progetto: profilo dello studente.
+- 10:16Z · `memoria` online: main 9665b7f, Pubblica 51029765424 ok, sito = build (88 file), 360 px 0 errori, artefatto 1797934605-4365. Base per il prossimo confronto: b47main.
+- Voto d'esame: identità corretta in d5c568c, verificata da B (5 rosse su 9ed7ee7, 55 verdi dopo). Manca: C unisce 9665b7f, fine del giro con date simulate, CI finale. Ok dell'utente per la messa online: da chiedere.
