@@ -6,7 +6,7 @@ Percorso vero: foglio di conferma → CreaQuiz.avvia → coda → cervello → f
 - C2 coppia ambigua o senza frase: si toglie in locale; C3 due coppie scambiate dal cieco: se ne toglie una, la domanda resta; C4 coppie troppo lunghe:
   le accorcia il revisore delle correzioni nella stessa chiamata;
 - C2b l'ambiguità provata da sola, senza i revisori (`CollegaQuiz.prepara`), nei due ordini: destinazioni uguali salvo maiuscole o punto, una dentro l'altra,
-  voce ripetuta nella sua destinazione → via una coppia; destinazioni solo simili («Na⁺» e «Na») → restano tutte;
+  voce ripetuta nella sua destinazione → via una coppia; destinazioni solo simili («Na⁺» e «Na», «f'(x)» e «f(x)») → restano tutte;
 - C5 il cieco collega tutto diversamente, o la fonte non dà coppie: dopo 2 lotti il posto va a multiple, il quiz arriva al numero chiesto e niente resta in coda;
 - C6 un solo collegamento, senza multiple; C7 sospeso: «Rigenera tutte» lo riscrive come collegamento;
 - C8 la domanda pronta si svolge: «Collegamento», caselle, correzione con i perché; niente «Modifica»; C9 esportata e reimportata non si perde;
@@ -96,6 +96,21 @@ with sync_playwright() as p:
         ('(b) una dentro l’altra', STO, ['Machiavelli', 'Il Principe'], ['Commento', 'Note a Il Principe'], 1),
         ('(c) solo simili: ione e atomo', BIOL, ['Ion', 'Na⁺'], ['Atom', 'Na'], 0),
         ('(c) solo simili: pezzo di parola', STO, ['Pianta', 'Rosa'], ['Colore', 'Rosato'], 0),
+        # 22/12: la parola si riconosce anche attaccata all'articolo, alla virgola o fra parentesi…
+        ('(b) articolo con apostrofo dritto', BIOL, ['Fermentation', 'ATP'], ['Mitocondrio', "l'ATP"], 1),
+        ('(b) articolo con apostrofo tipografico', BIOL, ['Fermentation', 'ATP'], ['Mitocondrio', 'l’ATP'], 1),
+        ('(b) seguita da virgola', BIOL, ['Fermentation', 'ATP'], ['Mitocondrio', 'ATP, energia'], 1),
+        ('(b) fra parentesi', BIOL, ['Fermentation', 'ATP'], ['Mitocondrio', 'energia (ATP)'], 1),
+        ('(b) genitivo inglese', STO, ['Physicist', 'Newton'], ['Principle', 'Newton’s law'], 1),
+        # …ma i segni che cambiano il significato restano
+        ('(c) derivata e funzione', STO, ['Derivata', "f'(x)"], ['Funzione', 'f(x)'], 0),
+        ('(c) estremi del DNA', BIOL, ['Start', "5'"], ['End', "3'"], 0),
+        ('(c) decimale e intero', STO, ['Mezzo in più', '1,5'], ['Dieci in più', '15'], 0),
+        ('(c) formula ed elemento', BIOL, ['Base', 'Ca(OH)₂'], ['Metal', 'Ca'], 0),
+        ('(c) simbolo e articolo', STO, ['Simbolo', 'L'], ['Grandezza', 'l’induttanza'], 0),
+        ('(c) la voce «L» non è l’articolo', STO, ['L', 'l’induttanza'], ['C', 'la capacità'], 0),
+        ('(c) la voce «S» non è il genitivo', BIOL, ['S', 'Boltzmann’s entropy'], ['T', "Doesn't depend on mass"], 0),
+        ('(d) voce ripetuta dopo l’articolo', BIOL, ['ATP', 'Sintesi dell’ATP'], ['Golgi', 'Packs proteins'], 'x'),
         ('(d) voce ripetuta nella sua destinazione', STO, ['Decameron', 'Autore del Decameron'], ['Boccaccio', 'Novelliere'], 'x'),
         ('(d) voce ripetuta nella sua destinazione', BIOL, ['Membrane', 'Outer membrane'], ['Golgi', 'Packs proteins'], 'x')):
         for prima, dopo in ((x, y), (y, x)):

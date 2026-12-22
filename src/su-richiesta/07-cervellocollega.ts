@@ -8,8 +8,10 @@ const CollegaQuiz = (() => {
   interface Coppia { a: string; b: string; p: string; c?: { t: string; f?: string } }
   interface Domanda { q: string; t: string; e: string[]; show: string; coppieOk: [string, string][]; cit: { t: string; f?: string }[]; _cp: Coppia[]; [k: string]: unknown }
   const testo = (x: unknown) => typeof x === 'string' || typeof x === 'number' ? String(x).replace(/\s*⟨\d+⟩/g, '').replace(/\s+/g, ' ').trim() : '';
-  // maiuscole, spazi e punto finale esclusi; simboli e alfabeti restano («Na⁺» e «Na», «α» e «β» sono diversi)
-  const k = (s: string) => s.toLowerCase().replace(/[.;,:]+$/, ''), dentro = (x: string, y: string) => (' ' + k(x) + ' ').includes(' ' + k(y) + ' '), parole = (s: string) => s.split(' ').length;
+  // Solo per il confronto: maiuscole, punto finale, virgole e parentesi attorno a una parola non contano; l'apostrofo stacca la parola ma resta all'articolo
+  // o alla «s» inglese («l’ATP» contiene «ATP», «l’induttanza» non contiene «L»). Simboli e alfabeti restano: «Na⁺» e «Na», «f'(x)» e «f(x)», «1,5» e «15» sono diversi.
+  const k = (s: string) => (' ' + s.toLowerCase() + ' ').replace(/[.,;:)]+ $|[,;:)]* \(*/g, ' ').replace(/['’]([st]) /g, " '$1 ").replace(/(\p{L})['’](?=\p{L})/gu, "$1' ");
+  const dentro = (x: string, y: string) => k(x).includes(k(y)), parole = (s: string) => s.split(' ').length;
 
   /** La richiesta aggiunta al prompt delle multiple. */
   const regola = (n: number): string => '\nScrivi anche ' + n + (n === 1 ? ' domanda' : ' domande') + ' di COLLEGAMENTO, in un elenco a parte dello stesso JSON: "collegamenti":[{"applicazione","q","coppie":[{"a","b","p","s"}],"r"}]. '
