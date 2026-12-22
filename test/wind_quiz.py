@@ -4,9 +4,9 @@ poi sopra del testo, poi più piccolo; se non c'è posto si toglie finché non s
 Cinque tipi di domanda × 360×780, 390×844, 844×390, 1024×768 × prima della risposta, dopo, con l'avviso «Annulla» aperto × inizio, metà e
 fondo dello scorrimento. Poi: spostato a mano resta lì; tolto non prende il fuoco; con lo spazio torna; con «riduci movimento» nessun volo.
 Chromium, build PWA, nessun fornitore AI (domande fisse). IMC_FOTO=cartella salva le foto."""
-import os
+import multiprocessing, os
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url, attendi_async, FERMO
+from comune import servi, chiudi_rete, ruolo_url, attendi_async, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, BASE = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST') or os.path.join(QUI, '..', 'dist')))
@@ -32,8 +32,10 @@ SOTTO = """() => { const D = document.querySelector('dialog.visore[open]'), w = 
     for (let p = e.parentElement; p && p !== D; p = p.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowY)) { const c = p.getBoundingClientRect(); a = Math.max(a, c.top); z = Math.min(z, c.bottom); }
     return z - a > 2 && d > r.left + 1 && s < r.right - 1 && z > r.top + 1 && a < r.bottom - 1; }).map(e => (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 24)); }"""
 SCORRI = "f => { document.querySelectorAll('dialog.visore[open] .visore-corpo, dialog.visore[open] .visore-corpo *').forEach(e => { if (e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.tagName !== 'TEXTAREA') e.scrollTop = f * (e.scrollHeight - e.clientHeight); }); }"
-# si misura a cose ferme: libero per 600 ms di fila (Wind si sposta 200 ms dopo l'ultimo cambio e vola 300 ms), al più 4 s; una copertura che dura resta rossa
-CALMO = "async () => { const S = " + SOTTO + "; const t0 = performance.now(); let da = t0; while (performance.now() - t0 < 4000 && performance.now() - da < 600) { await new Promise(r => setTimeout(r, 50)); if ((S() || []).length || document.querySelector('dialog.visore[open] .masc-tasto').getAnimations().length) da = performance.now(); } }"
+# si misura a cose ferme: libero e fermo per 350 ms di fila (Wind si sposta 200 ms dopo l'ultimo cambio; il volo fa ripartire il conto), al più 4 s; una copertura che dura resta rossa
+CALMO = "async () => { const S = " + SOTTO + "; const t0 = performance.now(); let da = t0; while (performance.now() - t0 < 4000 && performance.now() - da < 350) { await new Promise(r => setTimeout(r, 50)); if ((S() || []).length || document.querySelector('dialog.visore[open] .masc-tasto').getAnimations().length) da = performance.now(); } }"
+# posizione immutata per 350 ms: oltre i 200 ms in cui Wind si rimetterebbe a posto da solo
+IMMOBILE = "async () => { const w = document.querySelector('dialog.visore[open] .masc-tasto'), q = () => { const r = w.getBoundingClientRect(); return r.left + ',' + r.top; }; let u = q(), da = performance.now(); while (performance.now() - da < 350) { await new Promise(r => setTimeout(r, 40)); if (q() !== u || w.getAnimations().length) { u = q(); da = performance.now(); } } }"
 WIND = "() => { const w = document.querySelector('dialog.visore[open] .masc-tasto'), r = w.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), getComputedStyle(w).visibility]; }"
 
 def apri(b, w, h, tipo, **k):
@@ -70,29 +72,46 @@ def misura(pg, stato):
         if FOTO: pg.screenshot(path=os.path.join(FOTO, 'wind-%s-%s-%s.png' % (dove, stato, f)))
     ok(not male, '1 %s, %s: nessun comando sotto Wind %s' % (dove, stato, male or ''))
 
-with sync_playwright() as p:
-    b = p.chromium.launch()
-    for w, h in ((360, 780), (390, 844), (844, 390), (1024, 768)):
-        for tipo in ('mcq', 'fill', 'sequenza', 'abbinamento', 'aperta'):
-            ctx, pg = apri(b, w, h, tipo); dove = '%s %dx%d' % (tipo, w, h)
-            misura(pg, 'prima'); rispondi(pg, tipo); misura(pg, 'dopo, avviso aperto')
-            pg.evaluate("() => document.querySelectorAll('#avvisi .avviso').forEach(a => a.click ? a.remove() : 0)"); misura(pg, 'dopo'); ctx.close()
-    # ---- 2. comportamento ----
-    ctx, pg = apri(b, 360, 780, 'mcq'); pg.evaluate(CALMO); w0 = pg.evaluate(WIND)
-    x, y = w0[0] + 26, w0[1] + 26; pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x - 60, y + 40, steps=4); pg.mouse.move(180, 690, steps=6); pg.wait_for_timeout(200); pg.mouse.up(); pg.wait_for_timeout(900)
-    w1 = pg.evaluate(WIND); pg.evaluate(SCORRI, .5); pg.wait_for_timeout(900); w2 = pg.evaluate(WIND)
-    ok(abs(w1[0] - w0[0]) > 40 and w1 == w2, '2 spostato a mano resta dove l\'hai messo, anche scorrendo (%s → %s → %s)' % (w0, w1, w2)); ctx.close()
-    ctx, pg = apri(b, 360, 780, 'mcq'); pg.evaluate(CALMO)
-    pg.evaluate("() => { const c = document.querySelector('.visore-corpo'), d = document.createElement('div'); d.id = 'pieno'; d.style.cssText = 'position:sticky;top:0;height:3000px;z-index:1'; d.innerHTML = '<button style=\"width:100%;height:100%\">Tutto pieno</button>'; c.prepend(d); c.scrollTop = 0; }"); pg.wait_for_timeout(700)
-    ok(pg.evaluate(WIND)[3] == 'hidden' and pg.evaluate("() => { const w = document.querySelector('dialog.visore[open] .masc-tasto'); w.focus(); return document.activeElement !== w; }"), '2 senza posto Wind si toglie e non prende il fuoco')
-    pg.evaluate("() => document.querySelector('#pieno').remove()"); pg.evaluate(CALMO); w = pg.evaluate(WIND); ok(w[3] == 'visible' and w[2] == 52, '2 tornato lo spazio, Wind torna intero (%s)' % w); ctx.close()
-    ctx, pg = apri(b, 360, 780, 'mcq', reduced_motion='reduce')
-    pg.evaluate("() => { window.__v = 0; const a = Element.prototype.animate; Element.prototype.animate = function (...x) { if (this.matches('.masc-tasto')) window.__v++; return a.apply(this, x); }; }"); pg.evaluate(SCORRI, .5); pg.evaluate(CALMO); pg.evaluate(SCORRI, 1); pg.evaluate(CALMO)
-    ok(pg.evaluate("() => window.__v") == 0 and not pg.evaluate(SOTTO), '2 con «riduci movimento» si sposta senza volo'); ctx.close()
+def matrice(misure):
+    """Le misure di schermo in un processo suo: (righe rosse, conti, errori JS)."""
+    global dove
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for w, h in misure:
+            for tipo in ('mcq', 'fill', 'sequenza', 'abbinamento', 'aperta'):
+                ctx, pg = apri(b, w, h, tipo); dove = '%s %dx%d' % (tipo, w, h)
+                misura(pg, 'prima'); rispondi(pg, tipo); misura(pg, 'dopo, avviso aperto')
+                pg.evaluate("() => document.querySelectorAll('#avvisi .avviso').forEach(a => a.remove())"); misura(pg, 'dopo'); ctx.close()
+        b.close()
+    return err, conti, js
+def comportamento():
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        # ---- 2. comportamento ----
+        ctx, pg = apri(b, 360, 780, 'mcq'); pg.evaluate(CALMO); w0 = pg.evaluate(WIND)
+        x, y = w0[0] + 26, w0[1] + 26; pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x - 60, y + 40, steps=4); pg.mouse.move(180, 690, steps=6); pg.evaluate(IMMOBILE); pg.mouse.up(); pg.evaluate(IMMOBILE)
+        w1 = pg.evaluate(WIND); pg.evaluate(SCORRI, .5); pg.evaluate(IMMOBILE); w2 = pg.evaluate(WIND)
+        ok(abs(w1[0] - w0[0]) > 40 and w1 == w2, '2 spostato a mano resta dove l\'hai messo, anche scorrendo (%s → %s → %s)' % (w0, w1, w2)); ctx.close()
+        ctx, pg = apri(b, 360, 780, 'mcq'); pg.evaluate(CALMO)
+        pg.evaluate("() => { const c = document.querySelector('.visore-corpo'), d = document.createElement('div'); d.id = 'pieno'; d.style.cssText = 'position:sticky;top:0;height:3000px;z-index:1'; d.innerHTML = '<button style=\"width:100%;height:100%\">Tutto pieno</button>'; c.prepend(d); c.scrollTop = 0; }"); attesa(pg.wait_for_function, "() => getComputedStyle(document.querySelector('dialog.visore[open] .masc-tasto')).visibility === 'hidden'", timeout=4000)
+        ok(pg.evaluate(WIND)[3] == 'hidden' and pg.evaluate("() => { const w = document.querySelector('dialog.visore[open] .masc-tasto'); w.focus(); return document.activeElement !== w; }"), '2 senza posto Wind si toglie e non prende il fuoco')
+        pg.evaluate("() => document.querySelector('#pieno').remove()"); pg.evaluate(CALMO); w = pg.evaluate(WIND); ok(w[3] == 'visible' and w[2] == 52, '2 tornato lo spazio, Wind torna intero (%s)' % w); ctx.close()
+        ctx, pg = apri(b, 360, 780, 'mcq', reduced_motion='reduce')
+        pg.evaluate("() => { window.__v = 0; const a = Element.prototype.animate; Element.prototype.animate = function (...x) { if (this.matches('.masc-tasto')) window.__v++; return a.apply(this, x); }; }"); pg.evaluate(SCORRI, .5); pg.evaluate(CALMO); pg.evaluate(SCORRI, 1); pg.evaluate(CALMO)
+        ok(pg.evaluate("() => window.__v") == 0 and not pg.evaluate(SOTTO), '2 con «riduci movimento» si sposta senza volo'); ctx.close()
+        b.close()
+
+if __name__ == '__main__':
+    # due processi: il giro intero sta sotto i 120 s del pre-push (il server dei file resta in questo)
+    with multiprocessing.get_context('fork').Pool(2) as pool: parti = pool.map(matrice, [[(360, 780), (844, 390)], [(390, 844), (1024, 768)]], chunksize=1)
+    for e, c, j in parti:
+        err += e; js += j
+        for k in conti: conti[k] += c[k]
+    comportamento()
     print('       misure %(mis)d: Wind piccolo %(piccolo)d, tolto %(tolto)d' % conti)
+    ok(conti['mis'] == 192, '1 tutte le misure fatte (%d)' % conti['mis'])
     ok(conti['tolto'] <= conti['mis'] * .1, '1 Wind si toglie di rado: %d volte su %d' % (conti['tolto'], conti['mis']))
     ok(not js, 'nessun errore JS (%s)' % js[:2])
-    b.close()
-srv.shutdown()
-print('ERRORI: %d' % len(err) if err else 'TUTTO OK')
-raise SystemExit(1 if err else 0)
+    srv.shutdown()
+    print('ERRORI: %d' % len(err) if err else 'TUTTO OK')
+    raise SystemExit(1 if err else 0)
