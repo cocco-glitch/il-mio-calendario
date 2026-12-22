@@ -181,7 +181,6 @@ const QuizApp = (() => {
     }
     return annulla;
   }
-  let toastAnnulla: Element | null = null;
 
   // ---- v0.54 (BP3): modalità Allenamento Neuro / Simulazione Esame ----
   type ModoQ = 'neuro' | 'esame';
@@ -219,7 +218,7 @@ const QuizApp = (() => {
     const daSessione = info?.sessione ? SessioneQuiz.leggi(info.sessione) : undefined;
     let appena: Voce | null = null;   // 14/12 effetti: la risposta appena data (evidenziatore, spunta, scossa una volta sola)
     let detto = '';   // NB-3: ultima lettura ad alta voce (domanda o esito), per non ripeterla a ogni ridisegno
-    const via = (f?: () => void) => () => { Ascolta.ferma(); toastAnnulla?.remove(); toastAnnulla = null; if (f) f(); };   // U-067 (R16): a quiz chiuso il suo «Annulla» sparisce
+    const via = (f?: () => void) => () => { Ascolta.ferma(); if (f) f(); };
     const v = conWind(info ? visore(info.titolo, via(info.chiudi)) : visore(micro + (gen ? ' · esercizi nuovi' : ' · scheda ' + s.k + '/' + s.n), via(() => apriScheda(pk, m, micro, s))));
     const slAsc = h('span.asc-host', { 'aria-hidden': 'true' });   // L2: spazio del tasto audio di Claude, solo con l'ascolto acceso
     v.corpo.classList.add('qz');
@@ -340,22 +339,34 @@ const QuizApp = (() => {
     const nuovo = (idx: number[], rip: boolean) => {
       if (P.length) strumenti?.nuova();
       P = idx.map(i => { const d = dati.domande[i]; return { d, ord: ordineIniziale(d), picked: null, ok: null, hid: [], sel: [], cert: null }; });
-      annulli.clear(); registrato = chiede = false; presa = '';
+      annulli.clear(); registrato = false; chiede = presa = '';
       storia = []; faticaOn = false; faticaZitta = 0;
       cur = 0; ripasso = rip; apertaX = false; finito = false; consegnato = false; disegnaQ(); v.corpo.scrollTop = 0;
     };
     const data = (x: Voce) => x.picked !== null && !x.daConf, fatta = (x: Voce) => !!x.annullata || data(x);
     // 22/12 (utente: chi apre la spiegazione prima di rispondere ha «invalidata la domanda»): prima un avviso, poi la domanda non si risponde più
-    let chiede = false;
+    // 22/12 (B, sì dell'utente): anche «Modifica», che nell'editor mostra la risposta. `chiede` = azione in attesa della conferma
+    let chiede: '' | 'fonti' | 'modifica' = '';
     const libera = (x: Voce) => fatta(x) || !!x.daConf || consegnato;   // la spiegazione non rivela più nulla che serva a rispondere
     function annullaDomanda(): void {
       const x = P[cur]; if (libera(x)) return;
       salva(() => {
         x.annullata = true; x.ms = (x.ms || 0) + (x.t0 ? Date.now() - x.t0 : 0); delete x.t0; x.cert = null; x.sel = []; delete x.legami; delete x.abb; delete x.bozza;
-        chiede = false; presa = ''; apertaX = true;
+        chiede = presa = ''; apertaX = true;
       });
       disegnaQ(); esito.textContent = 'Domanda annullata: 0 punti, resta da ripassare.';
       app.querySelector<HTMLElement>('[data-az=fonti]')?.focus({ preventScroll: true }); app.querySelector('.qz-spiega')?.scrollIntoView({ block: 'nearest' });
+    }
+    function modifica(x: Voce): void {
+      Editor.apri(x.d, x.d.sk || s.id, nd => {
+        const k = dati.domande.indexOf(x.d);
+        if (!nd) { if (k >= 0) dati.domande.splice(k, 1); P.splice(cur, 1); if (!P.length) { finito = true; } else if (cur >= P.length) cur = P.length - 1; disegnaQ(); return; }
+        if (k >= 0) dati.domande[k] = nd;
+        const fattaPrima = fatta(x); x.d = nd;
+        if (nd.t === 'mcq') { if (x.ord.length !== nd.o!.length) x.ord = mescola(nd.o!.map((_, j) => j)); x.hid = []; }
+        if (!fattaPrima) { x.picked = null; x.ok = null; }
+        disegnaQ();
+      }, false, dati.focus || '');
     }
     const differita = () => mq === 'esame' && !consegnato;
     // F4 (fusione, B19): «perché è giusta?» su ~1 giusta su 5 (scelta fissa per domanda); riquadro e tasti nel chunk quiz-perche.js
@@ -364,7 +375,7 @@ const QuizApp = (() => {
     function sposta(n: number): void {
       const x = P[cur];
       if (!fatta(x) && x.t0) { x.ms = (x.ms || 0) + Date.now() - x.t0; delete x.t0; }
-      cur = n; apertaX = chiede = false; presa = ''; disegnaQ(); v.corpo.scrollTop = 0;
+      cur = n; apertaX = false; chiede = presa = ''; disegnaQ(); v.corpo.scrollTop = 0;
     }
     function consegna(): void {
       if (finito) return;
@@ -477,9 +488,9 @@ const QuizApp = (() => {
       const vedi = apertaX && libera(x);
       let aiuti = esame ? '' : '<div class="chips qz-aiuti">';
       if (mc && !esame) { const rest = 2 - x.hid.length; aiuti += '<button type="button" class="chip" data-az="aiuto"' + (a || nulla || rest <= 0 ? ' disabled' : '') + '>💡 Suggerimento (' + rest + ')</button>'; }
-      if (!esame) aiuti += '<button type="button" class="chip' + (vedi ? ' on' : '') + '" data-az="fonti" aria-expanded="' + (vedi || chiede) + '">📖 Spiegazione</button>' + (d.gen || nuovoTipo(d) ? '' : '<button type="button" class="chip" data-az="modifica">✏️ Modifica</button>') + (d.mod ? '<span class="qz-mod">modificata</span>' : '') + '</div>';
+      if (!esame) aiuti += '<button type="button" class="chip' + (vedi ? ' on' : '') + '" data-az="fonti" aria-expanded="' + (vedi || chiede === 'fonti') + '">📖 Spiegazione</button>' + (d.gen || nuovoTipo(d) ? '' : '<button type="button" class="chip" data-az="modifica">✏️ Modifica</button>') + (d.mod ? '<span class="qz-mod">modificata</span>' : '') + '</div>';
       if (vedi && !esame) aiuti += spiegFonti(d, nulla);
-      if (chiede && !esame) aiuti += '<div class="qz-box qz-chiede" role="group" aria-labelledby="qz-chiede"><p id="qz-chiede"><b>Aprirla annulla la domanda:</b> 0 punti e non potrai più rispondere.</p><div class="chips"><button type="button" class="chip" data-az="fonti">Rispondo prima io</button><button type="button" class="chip" data-az="fontisi">Apri lo stesso</button></div></div>';
+      if (chiede && !esame) aiuti += '<div class="qz-box qz-chiede" role="group" aria-labelledby="qz-chiede"><p id="qz-chiede"><b>' + (chiede === 'fonti' ? 'Aprirla' : 'Modificarla ora') + ' annulla la domanda:</b> 0 punti e non potrai più rispondere.</p><div class="chips"><button type="button" class="chip" data-az="' + chiede + '">Rispondo prima io</button><button type="button" class="chip" data-az="fontisi">Apri lo stesso</button></div></div>';
       if (neuroQ && !a && !nulla) s2 += '<div class="qz-cert" role="group" aria-label="Quanto sei sicuro?"><span class="tenue piccolo">Quanto sei sicuro?</span><div class="chips">'
         + ([1, 2, 3] as Certezza[]).map(c => '<button type="button" class="chip' + (x.cert === c ? ' on' : '') + '" aria-pressed="' + (x.cert === c) + '" aria-keyshortcuts="' + c + '" aria-label="' + NOMI_CERT[c] + ' (tasto ' + c + ')" data-cert="' + c + '">' + ['', 'Indovino', 'Abbastanza', 'Sicuro'][c] + '</button>').join('') + '</div></div>';
       s2 += '</div><div class="qz-dx">';
@@ -567,10 +578,8 @@ const QuizApp = (() => {
       if (mostra && x.ok === false && (x.d.cit?.length || x.d.cl)) apertaX = true;   // D3 (K-21): dopo un errore la spiegazione dalle fonti è già aperta (prima il pilota cliccava il pulsante)   // D2: in Esame (risultato a fine prova) nessun suono rivela l'esito
       if (faticaZitta > 0) faticaZitta--;
       else if (Neuro.fatica(storia.map(z => z.ms), storia.map(z => z.ok)).allarme) { faticaOn = true; faticaZitta = 5; }
-      // v0.48: annulla la risposta (tocco sbagliato) per 8 s; un solo avviso alla volta
-      if (toastAnnulla) toastAnnulla.remove();
-      if (annulla && !consegnato) avviso('Risposta registrata · tocca per annullare', 8000, () => { if (finito || !v.corpo.isConnected || !annulli.delete(x)) return; salva(() => { annulla(); x.picked = null; x.ok = null; x.avv = undefined; x.sel = []; x.voto = undefined; x.daConf = false; x.prop = undefined; x.auto = undefined; x.caso = undefined; x.srs = undefined; x.t0 = Date.now(); storia.pop(); disegnaQ(); }); avviso('Risposta annullata: puoi rispondere di nuovo.'); });
-      toastAnnulla = document.querySelector('#avvisi .avviso:last-child');
+      // 22/12 (B, sì dell'utente): tolto l'annullo di 8 s della singola risposta (v0.48): compariva solo con la correzione già a schermo.
+      // In Esame la risposta si cambia fino alla consegna; `annulli` resta per ritirare l'intero risultato
       if (!x.ok) { const dk = x.d.dk && typeof x.picked === 'number' && x.ord[x.picked] > 0 ? x.d.dk[x.ord[x.picked] - 1] : null; x.avv = Regole.avvisoRisposta(x.d, dk);
         // v0.52 (BP2 §3): diagnostica locale secondo l'archetipo della materia (zero token)
         if (x.d.t === 'mcq' || x.d.t === 'fill') {
@@ -628,7 +637,6 @@ const QuizApp = (() => {
     }
     let festeggiato = false;   // D2: il suono di fine quiz una volta sola, anche se il risultato si ridisegna
     function risultato(): void {
-      toastAnnulla?.remove();
       if (!festeggiato) { festeggiato = true; Tocco.suono('traguardo'); }
       const { tot, ok, pct, liv, deb, sb } = disegnaRisultatoQuiz(app, P, mq === 'esame', numeri,
         numeri && !prova && !info?.sessione && !info?.verifica, gen ? 0 : Banca.nascoste(s.id).length, fmt, esc, passi, rec);
@@ -653,7 +661,6 @@ const QuizApp = (() => {
       if (prova && info && info.fine) info.fine(r);   // U-073: la prova a freddo riceve il risultato (non salvato altrove)
       if (gen && !diagnostica && info && info.verifica) { r.verifica = true; if (info.focus) r.focus = info.focus; if (info.fine) info.fine(r); else Cattura.salva(s.id, r); }   // F1/F2 (S9): mini-verifica dei concetti
       if (gen && !diagnostica && Stato.prendi<QCreato>(s.id)?.type === 'qcreato') {
-        toastAnnulla?.remove();
         const ritira = Array.from(annulli.values()).reverse();
         Cattura.salva(s.id, r, () => ritira.forEach(fn => fn()));
       }
@@ -691,11 +698,11 @@ const QuizApp = (() => {
       const az = b.dataset.az, x = P[cur];
       if (az && /^pq/.test(az) && typeof QuizPerche !== 'undefined') { void QuizPerche.azione(az, x.d, perche, app, disegnaQ); return; }
       if (az === 'aiuto') { const lib = x.ord.map((oi, k) => oi !== 0 && !x.hid.includes(k) ? k : -1).filter(k => k >= 0); if (lib.length) x.hid.push(lib[Math.floor(Math.random() * lib.length)]); disegnaQ(); }
-      else if (az === 'fonti') {
-        if (libera(x)) apertaX = !apertaX; else { chiede = !chiede; apertaX = false; }
+      else if (az === 'fonti' || az === 'modifica' && !libera(x)) {
+        if (libera(x)) apertaX = !apertaX; else { chiede = chiede === az ? '' : az; apertaX = false; }
         disegnaQ(); if (chiede) { const c = app.querySelector<HTMLElement>('.qz-chiede'); c?.querySelector('button')?.focus({ preventScroll: true }); c?.scrollIntoView({ block: 'nearest' }); }
       }
-      else if (az === 'fontisi') annullaDomanda();
+      else if (az === 'fontisi') { const poi = chiede; annullaDomanda(); if (poi === 'modifica') modifica(x); }
       else if (az === 'modo') {
         if (consegnato || P.some(y => y.annullata || y.picked !== null || y.risposta !== undefined || y.hid.length) || info?.misto?.esame) { avviso('La modalità della simulazione resta Esame.'); return; }
         mq = mq === 'neuro' ? 'esame' : 'neuro'; rec.strumenti = { note: mq !== 'esame', calcolo: mq !== 'esame' }; impostaModo(mq);
@@ -718,15 +725,7 @@ const QuizApp = (() => {
       }
       else if (az === 'errori') nuovo(P.map((y, k) => y.ok ? -1 : dati.domande.indexOf(y.d)).filter(k => k >= 0), true);
       else if (az === 'tutto') { if (numeri) dati.domande = gen!(); nuovo(dati.domande.map((_, k) => k), false); }
-      else if (az === 'modifica') Editor.apri(x.d, x.d.sk || s.id, nd => {
-        const k = dati.domande.indexOf(x.d);
-        if (!nd) { if (k >= 0) dati.domande.splice(k, 1); P.splice(cur, 1); if (!P.length) { finito = true; } else if (cur >= P.length) cur = P.length - 1; disegnaQ(); return; }
-        if (k >= 0) dati.domande[k] = nd;
-        const fattaPrima = fatta(x); x.d = nd;
-        if (nd.t === 'mcq') { if (x.ord.length !== nd.o!.length) x.ord = mescola(nd.o!.map((_, j) => j)); x.hid = []; }
-        if (!fattaPrima) { x.picked = null; x.ok = null; }
-        disegnaQ();
-      }, false, dati.focus || '');
+      else if (az === 'modifica') modifica(x);
       else if (az === 'nuova') Editor.apri(null, s.id, nd => { if (nd) { dati.domande.push(nd); avviso('Domanda aggiunta: comparirà quando rifai il quiz.'); } });
       else if (az === 'ripristina') Editor.ripristina(s.id, () => avviso('Ripristinate: rifai il quiz per vederle.'));
     });

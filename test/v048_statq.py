@@ -47,7 +47,8 @@ with sync_playwright() as p:
     ok(r['k3'] == 1 and r['nv'] == 9 and r['cv'] is None, 'record 0.44 senza contatori: vince il più recente, come prima')
     ok(r['mig'] == {'legacy': {'n': 9, 'ok': 1, 'xn': 0, 'xok': 0}, 'D': {'n': 1, 'ok': 0, 'xn': 0, 'xok': 0}} and r['nm'] == 10, 'migrazione: c.legacy dai vecchi n/ok, poi si conta per dispositivo')
 
-    # --- quiz reale: risposta → contatore del dispositivo; annulla dal tocco sull'avviso ---
+    # --- quiz reale: risposta → contatore del dispositivo. 22/12: con la correzione a schermo la risposta non si annulla più
+    # (il ritiro dell'intero risultato è in assistente.py e v065_ecosistema.py) ---
     pg.wait_for_function("() => (Studio.pkStep().length >= 3)")   # v0.58: come gli altri test, si aspetta il caricamento degli step
     pg.evaluate("() => { const t = trovaScheda('C-3.1.1-1'); QuizApp.apri(t.pk, t.m, t.micro, t.s); }")
     pg.wait_for_selector('.qz-domanda', timeout=8000)
@@ -55,17 +56,8 @@ with sync_playwright() as p:
     pg.locator('.qz-opz-b').first.click()
     r = pg.evaluate("() => { const s = Stato.tutti('statq').find(x => x.sk === 'C-3.1.1-1'); const d = Privacy.idDispositivo(); return { n: s.n, c: s.c, d, id: s.id }; }")
     ok(r['n'] == 1 and list(r['c'].keys()) == [r['d']] and r['c'][r['d']]['n'] == 1, 'risposta nel contatore di questo dispositivo %s' % r['c'])
-    av = pg.locator('#avvisi .avviso', has=pg.locator('button.avviso-azione', has_text='Annulla'))   # U-067 (R16): «tocca per annullare» è un vero pulsante
-    ok(av.count() == 1, 'avviso con il pulsante «Annulla»')
-    av.first.locator('button.avviso-azione').click(); pg.wait_for_timeout(100)
-    s = pg.evaluate("id => Stato.prendi(id)", r['id'])
-    ok(s['n'] == 0 and s['c'][r['d']]['xn'] == 1 and not s.get('scelte'), 'annullata: n=0, xn=1, scelta tolta (%s)' % s['c'])
-    ok(pg.locator('.qz-opz-b:not([disabled])').count() >= 2, 'la domanda si può rispondere di nuovo')
-    pg.click('[data-cert="2"]')
-    pg.locator('.qz-opz-b').first.click()
-    ok(pg.locator('#avvisi .avviso', has=pg.locator('button.avviso-azione', has_text='Annulla')).count() == 1, 'un solo avviso di annulla alla volta')
-    s = pg.evaluate("id => Stato.prendi(id)", r['id'])
-    ok(s['n'] == 1 and s['c'][r['d']] ['n'] == 2, 'nuova risposta contata (n=%s)' % s['n'])
+    pg.wait_for_selector('.qz-verdetto')
+    ok(pg.locator('#avvisi .avviso-azione').count() == 0 and pg.locator('.qz-opz-b:not([disabled])').count() == 0, 'correzione a schermo: nessun «Annulla», risposte ferme')
 
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

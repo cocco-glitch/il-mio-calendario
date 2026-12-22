@@ -84,6 +84,7 @@ with sync_playwright() as p:
             pg.locator('.qz-cert [data-cert]').nth(1).click(); pg.wait_for_selector('.qz-cert .chip.on')
             dopo = pg.evaluate("() => document.querySelector('.qz-dx')?.scrollTop ?? -2")
             ok(abs(prima - dopo) <= 1, f'F {n}: colonna ferma al ridisegno ({prima} → {dopo})')
+            pg.evaluate("() => avviso('Avviso di prova', 8000, undefined, [{ testo: 'Annulla', fn: () => {} }])")   # 22/12: «Risposta registrata» non c'è più, un avviso qualsiasi sì
             pg.locator('.qz-opz-b').nth(1).click(); pg.wait_for_selector('.qz-verdetto'); pg.wait_for_function(FERMO)
             m = misura(pg); foto(pg, f'{w}-{quale}-dopo'); comuni(m, n + ' dopo')
             ok(m['avvisi'] >= 1, f'C {n}: la misura ha un avviso a schermo ({m["avvisi"]})')
