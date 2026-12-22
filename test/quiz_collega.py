@@ -5,6 +5,8 @@ Percorso vero: foglio di conferma → CreaQuiz.avvia → coda → cervello → f
 - C1 6 multiple + 2 completamenti + 2 collegamenti: tutti pronti, nella stessa chiamata delle multiple; 4 coppie, ognuna con la sua frase della fonte e il suo perché;
 - C2 coppia ambigua o senza frase: si toglie in locale; C3 due coppie scambiate dal cieco: se ne toglie una, la domanda resta; C4 coppie troppo lunghe:
   le accorcia il revisore delle correzioni nella stessa chiamata;
+- C2b l'ambiguità provata da sola, senza i revisori (`CollegaQuiz.prepara`), nei due ordini: destinazioni uguali salvo maiuscole o punto, una dentro l'altra,
+  voce ripetuta nella sua destinazione → via una coppia; destinazioni solo simili («Na⁺» e «Na») → restano tutte;
 - C5 il cieco collega tutto diversamente, o la fonte non dà coppie: dopo 2 lotti il posto va a multiple, il quiz arriva al numero chiesto e niente resta in coda;
 - C6 un solo collegamento, senza multiple; C7 sospeso: «Rigenera tutte» lo riscrive come collegamento;
 - C8 la domanda pronta si svolge: «Collegamento», caselle, correzione con i perché; niente «Modifica»; C9 esportata e reimportata non si perde;
@@ -83,6 +85,23 @@ with sync_playwright() as p:
         ok(r['n'] == [2, 0, 1] and len(cp) == 4 and len(r['scritture']) == 1 and len({y for _, y in cp}) == 4 and all(len(y.split()) <= 5 for _, y in cp), '%s, domanda pronta in una sola scrittura (%s, %s)' % (che, r['n'], cp))
         via = {'senzafrase': 'Ariosto', 'ambigua': 'Boccaccio', 'unalunga': 'Dante'}.get(modo)
         if via: ok(cp and via not in [x for x, _ in cp] and not pg.evaluate("VISTE.some(x => x.sys.includes('correzioni') && x.us.split('\\n')[1].includes('correggi'))"), 'C2–C4 tolta proprio la coppia difettosa (%s), in locale' % via)
+    # ---------- C2b: solo prepara, 5 coppie; x e y sono le due sotto prova, le altre tre fanno da contorno ----------
+    PREPARA = """cp => { const d = { q: 'Collega', t: 'abbinamento', e: [], show: '', coppieOk: [], cit: [], _cp: cp.map(([a, b], i) => ({ a, b, p: 'Perché ' + i, c: { t: 'Frase ' + i } })) };
+      const p = CollegaQuiz.prepara(d); return [p, d.coppieOk.map(x => x[0]), d.e.length, d.cit.length]; }"""
+    STO, BIOL = [['Dante', 'Divina Commedia'], ['Ariosto', 'Orlando furioso'], ['Tasso', 'Gerusalemme liberata']], [['Nucleus', 'Stores DNA'], ['Ribosome', 'Builds proteins'], ['Lysosome', 'Digests waste']]
+    for che, contorno, x, y, via in (
+        ('(a) uguali salvo le maiuscole', STO, ['Boccaccio', 'Il Decameron'], ['Petrarca', 'il decameron'], 1),
+        ('(a) uguali salvo il punto finale', BIOL, ['Chloroplast', 'Makes sugar'], ['Leaf', 'Makes sugar.'], 1),
+        ('(b) una dentro l’altra', BIOL, ['Fermentation', 'ATP'], ['Mitochondrion', 'Produces ATP'], 1),
+        ('(b) una dentro l’altra', STO, ['Machiavelli', 'Il Principe'], ['Commento', 'Note a Il Principe'], 1),
+        ('(c) solo simili: ione e atomo', BIOL, ['Ion', 'Na⁺'], ['Atom', 'Na'], 0),
+        ('(c) solo simili: pezzo di parola', STO, ['Pianta', 'Rosa'], ['Colore', 'Rosato'], 0),
+        ('(d) voce ripetuta nella sua destinazione', STO, ['Decameron', 'Autore del Decameron'], ['Boccaccio', 'Novelliere'], 'x'),
+        ('(d) voce ripetuta nella sua destinazione', BIOL, ['Membrane', 'Outer membrane'], ['Golgi', 'Packs proteins'], 'x')):
+        for prima, dopo in ((x, y), (y, x)):
+            tolta = {0: None, 1: dopo[0], 'x': x[0]}[via]; attese = [a for a, _ in [prima] + contorno + [dopo] if a != tolta]
+            r = pg.evaluate(PREPARA, [prima] + contorno + [dopo])
+            ok(r == [[], attese, len(attese), len(attese)], 'C2b %s, «%s» poi «%s»: %s (%s)' % (che, prima[1], dopo[1], 'via «%s»' % tolta if tolta else 'restano tutte', r))
     # ---------- C5 ----------
     for modo in ('diverso', 'niente'):
         r = genera('Ripiego ' + modo, STORIA, modo, 4, 0, 2)
