@@ -383,7 +383,9 @@ const Stato = (() => {
     /** `prima` = il record com'era: serve a dare un'ora ai soli campi cambiati (UnioneCampi). Per le impostazioni la trova da sé. */
     salva(r: Rec, silenzioso = false, prima?: Rec): Promise<void> {
       const era = prima || (r.type === 'impostazioni' ? UnioneCampi.prima(r, rec.get(r.id)) : undefined);
-      r.updatedAt = Math.max(Date.now(), era ? (era.updatedAt || 0) + 1 : 0);   // dopo un'unione (+1 ms) o con l'orologio indietro il cambio resta il più recente
+      // C-1 (22/12): mai prima della versione che si sta cambiando. Con un dispositivo avanti di 2 minuti (o l'ora rimessa a posto) la correzione
+      // nasceva «più vecchia» del record ricevuto e alla sync tornava il testo di prima, anche dopo un'eliminazione. Test: orologi.mjs
+      r.updatedAt = Math.max(Date.now(), Math.max(r.updatedAt || 0, rec.get(r.id)?.updatedAt || 0, era?.updatedAt || 0) + 1);
       if (era) UnioneCampi.segna(r, era);
       // v0.44 privacy: ogni dato porta l'account a cui appartiene (serve a non mescolare mai gli account)
       try { const em = JSON.parse(localStorage.getItem('imc-email') || '""'); if (em) (r as any).acc = String(em).toLowerCase(); } catch (_) { /* */ }
