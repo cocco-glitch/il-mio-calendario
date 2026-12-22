@@ -226,7 +226,7 @@ const Artefatto = (() => {
   type Pezzo = { id: string; u: number; k: number; n: number; s: string };
   type CorpoPacco = { v?: number; g?: string; r?: Record<string, Rec>; z?: Pezzo; s?: Record<string, string> };
   type Snap = { id: string; data(): CorpoPacco | undefined };
-  type RifDoc = { get(): Promise<{ exists: boolean; data(): CorpoPacco | undefined }>; set(d: object): Promise<void>; update(d: object): Promise<void> };
+  type RifDoc = { get(): Promise<{ exists: boolean; data(): CorpoPacco | undefined; metadata?: { fromCache: boolean } }>; set(d: object): Promise<void>; update(d: object): Promise<void> };
   type Raccolta = { get(): Promise<{ docs: Snap[]; metadata: { fromCache: boolean } }>; doc(id: string): RifDoc };
   type NuvolaDb = { collection(p: string): Raccolta };
   type UtenteClaude = { id(): Promise<string | null>; isOwner(): Promise<boolean> };
@@ -289,14 +289,16 @@ const Artefatto = (() => {
     const agg = new Map<string, [Rec, boolean]>(), pezzi = new Map<string, Pezzo[]>(), nuovi: Rec[] = []; let uguali = 0;
     const prendi = (x: Rec, g = false) => { const y = agg.get(x.id); if (!y || data(x) > data(y[0])) agg.set(x.id, [x, g]); };
     for (const d of docs) {
-      const c = d.data(), z = c?.z; dove.delete(d.id);
+      const c = d.data(), z = c?.z;
+      if (noti.size) for (const [k, n] of noti) if (n.g ? !z && dove.get(d.id) === k : paccoDi(k) === d.id) noti.delete(k);   // vale ciò che c'è ora nella nuvola, anche se un altro l'ha riportato indietro
+      dove.delete(d.id);
       if (z && typeof z.id === 'string') { pezzi.set(z.id, (pezzi.get(z.id) || []).concat(z)); dove.set(d.id, z.id); }
       else if (c?.r && typeof c.r === 'object') for (const k in c.r) if (valido(c.r[k])) prendi(c.r[k]);
       await respira();
     }
     for (const l of pezzi.values()) {   // un record a pezzi vale solo se ci sono tutti i pezzi della stessa versione
       const u = Math.max(...l.map(x => x.u)), v = l.filter(x => x.u === u).sort((a, b) => a.k - b.k);
-      if (v.length === v[0].n && v.every((x, i) => x.k === i)) try { const x = JSON.parse(v.map(y => y.s).join('')); if (valido(x)) prendi(x, true); } catch (_) { /* pezzi rovinati: resta la copia di prima */ }
+      if (v.length === v[0].n && v.every((x, i) => x.k === i)) try { const x = JSON.parse(v.map(y => y.s).join('')); if (valido(x)) { noti.delete(x.id); prendi(x, true); } } catch (_) { /* pezzi rovinati: resta la copia di prima */ }
       await respira();
     }
     for (const [x, g] of agg.values()) {
@@ -310,7 +312,7 @@ const Artefatto = (() => {
   }
   const leggi = async (r: Raccolta, nomi: string[]): Promise<Snap[]> => {
     const out: Snap[] = [];
-    for (let i = 0; i < nomi.length; i += 6) out.push(...await Promise.all(nomi.slice(i, i + 6).map(async id => { const d = await r.doc(id).get(); return { id, data: () => d.data() }; })));
+    for (let i = 0; i < nomi.length; i += 6) out.push(...await Promise.all(nomi.slice(i, i + 6).map(async id => { const d = await r.doc(id).get(); if (d.metadata?.fromCache) throw { code: 'cache' }; return { id, data: () => d.data() }; })));
     return out;
   };
   /** Riscrive un pacco: prima unisce ciò che c'è ora (un altro dispositivo può averlo cambiato), poi mette i record di qui. */
@@ -346,7 +348,7 @@ const Artefatto = (() => {
       segna('incorso');
       const r = sp.db.collection(sp.coll); let daRec = 0;
       try { for (const n of (localStorage.getItem(KS) || '').split(',')) if (n && !daSegnare[n]) daSegnare[n] = caso(); } catch (_) { /* privata */ }
-      const ind = tutto || !intera ? null : await r.doc(INDICE).get(), x = ind?.data();
+      const ind = tutto || !intera ? null : (await leggi(r, [INDICE]))[0], x = ind?.data();
       if (!ind || (x?.g || '') !== gen || gen && typeof x?.s !== 'object') {   // indice nuovo, sparito o rovinato: si rilegge tutto, mai saltare un pacco
         const snap = await r.get(), altri: Rec[] = [];
         const migrata = (() => { try { return !!localStorage.getItem(KR); } catch (_) { return true; } })();
@@ -356,7 +358,7 @@ const Artefatto = (() => {
         }
         noti = new Map(); dove = new Map(); fetta = Date.now();
         await assorbi(snap.docs, !!daRec || !nuvola.ultimo, altri);
-        if (snap.metadata.fromCache) { intera = 0; segna('attesa', 'Copia di Claude non confermata: riprovo alla prossima modifica.'); return; }
+        if (snap.metadata.fromCache) { intera = 0; throw { code: 'cache' }; }
         const y = snap.docs.find(d => d.id === INDICE)?.data(); gen = y?.g && typeof y.s === 'object' ? y.g : ''; timbri = gen ? { ...y!.s } : {}; intera = Date.now();
       } else {
         const s = x?.s || {}, nomi = Object.keys(s).filter(n => s[n] !== timbri[n]);
@@ -372,7 +374,8 @@ const Artefatto = (() => {
       nuvola.ultimo = Date.now(); Drive.stato.ultimoSync = nuvola.ultimo;
       segna('ok');
     } catch (e) {
-      segna('errore', codice(e) === 'quota_exceeded' ? 'Spazio di Claude pieno: i dati restano su questo dispositivo.' : 'Copia di Claude non aggiornata: ' + String((e as Error)?.message || e).slice(0, 120));
+      if (codice(e) === 'cache') segna('attesa', 'Copia di Claude non confermata: riprovo alla prossima modifica.');   // mai scrivere sopra una lettura forse vecchia
+      else segna('errore', codice(e) === 'quota_exceeded' ? 'Spazio di Claude pieno: i dati restano su questo dispositivo.' : 'Copia di Claude non aggiornata: ' + String((e as Error)?.message || e).slice(0, 120));
     } finally { inCorso = false; Drive.finePrima?.(); if (ancora) { ancora = false; programma(); } }   // C2
   }
   /** Dopo una modifica: 3 s per raggruppare, come la sync di Drive. Mentre la voce della lezione parla si aspetta la pausa, al più 5 minuti. */
