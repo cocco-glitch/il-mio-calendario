@@ -185,7 +185,7 @@
 /* 22/12 domanda annullata (utente: spiegazione aperta prima di rispondere). Il colore è quello del testo già passato della lezione (style.css, .lz.ascolto);
    qui solo peso leggero, disegni della figura nello stesso colore, niente fondi: si legge ma non sembra più da toccare */
 .qz-spenta { --ink: var(--tenue); --accent: var(--tenue); --muted: var(--tenue); --ok: var(--tenue); --bad: var(--tenue); --warn: var(--tenue); font-weight: 400; cursor: default; }
-.qz-spenta .qz-lett { border-style: dashed; } .qz-spenta .btn, .qz-spenta .chip { display: none; }
+.qz-spenta .qz-lett { border-style: dashed; } .qz-spenta :is(.btn, .chip), .qz-abb.qz-spenta p, p.qz-spenta.piccolo { display: none; }
 .qz-nulla { margin: 0; color: var(--tenue); font-size: 14px; } .qz-nulla b { display: block; font-size: 16px; font-weight: 600; color: var(--testo); }
 .qz-chiede .chip { background: var(--sup); min-height: 44px; }
 .qz-metro .nulla::before { width: min(6px, 70%); height: 12px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--muto); }

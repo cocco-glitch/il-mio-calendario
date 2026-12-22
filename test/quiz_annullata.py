@@ -75,6 +75,7 @@ def aspetto(b):
             ok('Domanda annullata' in pg.inner_text('.qz-nulla') and m['n'] > 0 and m['spenti'] == 0 and m['linea'] in (None, True), f"N2 {n}: {m['n']} testi spenti nel colore della lezione, figura compresa ({m['spenti']} fuori, {m['linea']})")
             ok(vista(pg, '.qz-spiega .qz-etich')[0][1] and (h > 390 or vista(pg, '.qz-nulla')[0][1]), f'N2 {n}: «Domanda annullata» si legge senza scorrere')
             ok(m['inerti'] and m['libera'] and m['pieni'] and m['segni'] == 0, f"N2 {n}: domanda e risposte inerti, spiegazione piena e libera, nessun segno sulla giusta ({m['inerti']}, {m['libera']}, {m['pieni']}, {m['segni']})")
+            ok('Tocca' not in pg.inner_text('.qz-dx'), f'N2 {n}: nessun invito a toccare le risposte')
             f = pg.evaluate(FUOCHI); ok(set(f) <= {'modo', 'ascolta', 'fonti', 'modifica', 'avanti'} and pg.inner_text('[data-az=avanti]').startswith('Avanti') and 'neutro' not in pg.get_attribute('[data-az=avanti]', 'class'), f'N2 {n}: si raggiungono solo {f}; «Avanti» acceso')
             ok(m['sw'] <= 0 and m['contrasto'] >= 4.5, f"N6 {n}: laterale {m['sw']}, contrasto minimo {m['contrasto']:.2f}")
             ctx.close()
