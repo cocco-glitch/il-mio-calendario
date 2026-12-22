@@ -36,7 +36,7 @@ const Aiuti = (() => {
     { id: 'mappelista', dove: ['appunti'], sel: '.mp-tessera.ha-lungo', testo: 'Le tue mappe concettuali stanno qui, prima degli appunti. Tieni premuta una mappa per riportarla in un appunto o eliminarla.' },
     { id: 'mappasposta', dove: [], sel: '.appunto-anteprima .mp-blocco.ha-lungo', testo: 'Tocca la mappa per aprirla. Tieni premuto e scegli Sposta: si richiude nel primo rettangolo e vibra; trascinala su o giù, il testo le fa posto.' },
     { id: 'mappamano', dove: [], sel: '.mano-mappa.ha-lungo', testo: 'La mappa ha la sua fascia, senza scrittura. Tieni premuto e scegli Sposta: si richiude e vibra; lasciala fra due righe e la scrittura sotto scende o risale intera. Si collega dal ⋯ › Inserisci.' },
-    { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con una voce sola, la migliore del dispositivo. Nella lezione legge titolo, spiegazione e, dopo un errore, la rispiegazione di Wind (non le domande):'
+    { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con una voce sola, la migliore del dispositivo. Nella lezione Wind, al leggio, legge titolo, spiegazione e, dopo un errore, la rispiegazione (non le domande):'
       + ' tocca o trascina la barra (o ‹ ›) per cambiare paragrafo; Pausa riprende dalla stessa frase. In Claude, acceso il suono, rilegge la domanda o la carta. Tieni premuto per voce o velocità.' },
     { id: 'vocemigliore', dove: [], sel: '.voce-migliore', testo: 'Automatica usa la voce migliore che il telefono dà all’app, per ogni lingua. iPhone e iPad non danno alle app web le voci «Migliorate»:'
       + ' in Impostazioni › Accessibilità › Contenuto letto ad alta voce (iOS 26: Lettura e voce) attiva «Leggi selezione», poi Voci › Italiano › una «Migliorata» (oltre 100 MB, Wi-Fi).'
@@ -138,7 +138,7 @@ const Aiuti = (() => {
     const [a, el] = lista[k], ultimo = k === lista.length - 1;
     // R2 (06/12): l'àncora dentro un visore o un foglio (dialog modale) → il fumetto va lì, fuori sarebbe inerte e sotto
     const app = document.getElementById('app')!, ospite = el.closest('dialog') as HTMLElement | null, cont = ospite || app, z = ospite ? 1 : parseFloat(getComputedStyle(app).zoom) || 1;
-    const fine = () => { document.removeEventListener('keydown', esc); el.removeEventListener('pointerdown', fine); segna(a.id); chiudi(); };
+    const fine = () => { document.removeEventListener('keydown', esc); el.removeEventListener('pointerdown', fine); segna(a.id); if (a.dove.length) giaMostrato = true; chiudi(); };   // 22/12: «mostrato» = chiuso dall'utente; tolto da un ridisegno, dopo() lo riapre
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') fine(); };
     const avanti = h('button.btn.piccolo', { type: 'button', onclick: () => { fine(); if (!ultimo) apri(lista, k + 1); } }, ultimo ? 'Ho capito' : 'Avanti');
     const b = h('div.aiuto', { role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Suggerimento', 'data-aiuto': a.id },
@@ -168,6 +168,8 @@ const Aiuti = (() => {
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
     ['2026-12-22', 'Nuova sezione Studio, in prova: la accendi da Altro › Studio e AI. Spenta, non cambia nulla.', ['studionuova']],
+    ['2026-12-22', 'Suggerimenti in Oggi e Studio: se la pagina si aggiorna mentre ne leggi uno, torna finché non lo chiudi tu.', ['adesso']],
+    ['2026-12-22', 'Lezione: mentre legge, Wind sta al leggio accanto ai comandi, muove la bocca e indica le figure. In pausa è fermo.', ['ascolta']],
     ['2026-12-22', 'Piani intelligenti: appunti, mappe e lezioni restano legati alla loro unità anche dopo «Ricalcola», e una mappa non compare più in un altro piano.', ['lungoappunto', 'mappelista']],
     ['2026-12-22', 'Dati e backup: «Prendi da Claude» sta nel menu «Importa backup».', ['ponte']],
     ['2026-12-22', 'Biblioteca: se cambi lo stesso libro su due dispositivi prima che si sincronizzino, restano PDF, pagine lette e correzioni di entrambi.', ['mappalibro']],
@@ -177,8 +179,6 @@ const Aiuti = (() => {
     ['2026-12-22', 'Quiz: Wind si mette da solo dove c’è posto e non copre più risposte, «Sicuro» o «Verifica». Se lo sposti tu, resta lì.', ['mascotte']],
     ['2026-12-22', 'A mezzanotte, con l’app aperta, Oggi e Calendario passano da soli al giorno nuovo. «Chiudi la giornata» fino alle 5 vale per il giorno prima: il titolo dice quale.', ['adesso']],
     ['2026-12-22', 'Quiz: «Spiegazione» o «Modifica» prima di rispondere annullano la domanda, dopo un avviso: 0 punti, nessun effetto sulla memoria, resta da ripassare. Vista la correzione, la risposta resta.', ['quiztipi']],
-    ['2026-12-22', 'Quiz «Collegamento» (era «Abbinamento»): tocca una voce e poi la sua casella, le unisce un ramo. In Crea › Quiz da un libro scegli quanti: «Di cui Collegamento», da 0 a 3, al posto di multiple.', ['quiztipi']],
-    ['2026-12-22', 'Quiz «Metti in ordine»: ogni riga ha ✓ o ✗ oltre al colore, e la voce che va in quel posto.', ['quiztipi']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
@@ -198,7 +198,7 @@ const Aiuti = (() => {
       if (!Drive.primaFatta) { void Drive.primaSync().then(() => { if (UI.scheda === s) Aiuti.dopo(s, false); }); return; }
       if (Dominio.serveBenvenuto() || s !== UI.scheda || giaMostrato || document.querySelector('.aiuto, .foglio, .lungo-sfondo, .tour')) return;
       const v = visti();
-      for (const a of ELENCO) if (a.dove.includes(s) && !v.includes(a.id)) { const el = ancora(a); if (el) { giaMostrato = true; apri([[a, el]], 0); return; } }
+      for (const a of ELENCO) if (a.dove.includes(s) && !v.includes(a.id)) { const el = ancora(a); if (el) { apri([[a, el]], 0); return; } }
     },
     /** Fuori da Oggi e Studio (es. il quiz): l'aiuto `id` al primo uso; `sempre` = rivisto a richiesta («Come si usa»). */
     uno(id: string, sempre = false): void {

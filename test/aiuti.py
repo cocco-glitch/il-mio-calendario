@@ -27,6 +27,19 @@ with sync_playwright() as p:
     ok('const Aiuti' not in app_js and 'const Aiuti' in chunk and 'aiuti.js' in json.loads(re.search(r"const FILE = (\[.*?\]);", open(os.path.join(RADICE, 'sw.js'), encoding='utf-8').read()).group(1)), 'il modulo sta nel chunk aiuti.js (in cache offline), non in app.js')
     pg.close()
 
+    # 1b) 22/12: un ridisegno (secondo disegno dell'avvio, sync) toglie il fumetto ancora aperto: deve tornare, non perdersi. In CI, col secondo
+    # disegno dopo i 400 ms, il primo aiuto spariva e non tornava più («aiuti» rosso a caso). Chiuso dall'utente, invece, non torna
+    ctx = br.new_context(viewport={'width': 375, 'height': 760}, bypass_csp=True); ctx.add_init_script("window.__aiutiAuto = true")
+    pg = ctx.new_page(); pg.clock.install(time='2026-11-14T09:00:00+01:00'); pg.goto(URL); pg.wait_for_function("() => typeof Studio !== 'undefined' && Studio.pkPiani().length > 0")
+    pg.wait_for_selector('.aiuto', timeout=5000); pg.evaluate("() => { document.querySelector('.aiuto').dataset.primo = '1'; disegna(); }")
+    try: pg.wait_for_selector('.aiuto[data-aiuto="adesso"]:not([data-primo])', timeout=3000); torna = True
+    except Exception as e: torna = False; print('      ', str(e)[:80])
+    ok(torna, 'Oggi ridisegnato col fumetto aperto: il fumetto torna')
+    if torna:
+        pg.keyboard.press('Escape'); pg.evaluate("() => { window.__dopo = 0; const d = Aiuti.dopo; Aiuti.dopo = (...x) => { d(...x); window.__dopo++; }; disegna(); }")
+        pg.wait_for_function("() => window.__dopo > 0"); ok(pg.locator('.aiuto').count() == 0, 'chiuso dall’utente: un ridisegno non ne apre un altro nella stessa visita')
+    ctx.close()
+
     ctx = br.new_context(viewport={'width': 375, 'height': 760}, bypass_csp=True); ctx.add_init_script("window.__aiutiAuto = true")
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     # U-153: orologio fisso a piano aperto e con posto per i ritardi (prima girava sulla data reale: dopo la chiusura del piano, 03/12, niente «Ripianifica»)

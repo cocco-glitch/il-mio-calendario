@@ -65,14 +65,16 @@ with sync_playwright() as pw:
         # G (21/12, redesign): Wind si posa nello spazio vuoto, mai sopra testo, opzioni o tasti della lezione (posaWind, 200 ms dopo il cambio)
         SOTTO = """posto => { """ + VISTO + """ const w = posto || document.querySelector('dialog[open] .masc-tasto').getBoundingClientRect();
           const rr = e => { if (!e.matches('p,h3,label')) return [e.getBoundingClientRect()]; const g = document.createRange(); g.selectNodeContents(e); return [...g.getClientRects()]; };
-          return [...document.querySelectorAll('.lz :is(p,h3,button,img,label)')].filter(e => rr(e).some(r => sotto(w, e, r))).map(e => e.textContent.trim().slice(0, 24)); }"""
+          // 22/12 (Wind al leggio): dentro la barra della voce, che è opaca e fissa mentre legge, contano solo i comandi della barra
+          const W = document.querySelector('dialog[open] .masc-tasto'), al = !posto && W.closest('.lz-voce');
+          return [...(al || document).querySelectorAll(al ? 'span,button,.lz-traccia' : '.lz :is(p,h3,button,img,label)')].filter(e => e !== W && !W.contains(e) && rr(e).some(r => sotto(w, e, r))).map(e => e.textContent.trim().slice(0, 24)); }"""
         try: pg.wait_for_function('() => (' + fermo('dialog[open] .masc-tasto') + ')() && !(' + SOTTO + ')().length', timeout=5000); posato = True
         except Exception as e: posato = False; print('      Wind non si è posato in 5 s:', str(e)[:80])
         sotto = pg.evaluate(SOTTO)
         ok(posato and not sotto, f'G {nome}: Wind posato nello spazio vuoto, nulla sotto di lui ({sotto})')
         # Il controllo morde: con Wind messa a forza su una riga visibile è rosso. Si passa la posizione, non si sposta lei: mentre vola il transform la porta altrove
         morde = pg.evaluate('() => { ' + VISTO + """
-          const e = [...document.querySelectorAll('.lz :is(p,button,label)')].find(e => { const v = visto(e, e.getBoundingClientRect()); return v.right > v.left && v.bottom - v.top > 8; });
+          const e = [...document.querySelectorAll('.lz :is(p,button:not(.masc-tasto),label)')].find(e => { const v = visto(e, e.getBoundingClientRect()); return v.right > v.left && v.bottom - v.top > 8; });
           const v = visto(e, e.getBoundingClientRect()); return (""" + SOTTO + ')({ left: v.left, top: v.top, right: v.left + 52, bottom: v.top + 52 }); }')
         ok(len(morde) > 0, f'G {nome}: controprova, con Wind a forza su una riga visibile il controllo è rosso ({morde})')
         m = pg.evaluate(R)
@@ -97,6 +99,7 @@ with sync_playwright() as pw:
             ok(cop == [], f'D {nome}: a fine scorrimento nessun controllo sotto Wind {cop or ""}')
         if lw == 360:
             # H (21/12, R punto 1 di B): il tocco su una linguetta «p. N» si vede entro 150 ms (button:active, solo transform)
+            pg.evaluate("() => { document.querySelector('dialog[open] .visore-corpo').scrollTop = 0; }")   # 22/12: non sotto la barra fissa mentre Wind legge
             pg.locator('.lz-testo .linguetta').first.scroll_into_view_if_needed()
             q = pg.locator('.lz-testo .linguetta').first.bounding_box(); pg.mouse.move(q['x'] + q['width'] / 2, q['y'] + q['height'] / 2); pg.mouse.down()
             try: pg.wait_for_function("() => { const m = getComputedStyle(document.querySelector('.lz-testo .linguetta')).transform; return m !== 'none' && new DOMMatrix(m).a < .995; }", timeout=150); premuto = True

@@ -27,7 +27,9 @@ const Vento = (() => {
     void caricaChunk('rimbalzo.js', () => typeof Rimbalzo !== 'undefined').then(() => Rimbalzo.lega(b, piazza, ricorda), () => undefined);
     void caricaChunk('posto.js', () => typeof PostoWind !== 'undefined').then(() => PostoWind.segui(b), () => undefined);
     let volo: Animation | undefined, giro: Animation | undefined, attesa = 0;
+    const fisso = () => !!b.closest('.lz-voce');   // al leggio (07-leggio.ts) non si trascina e non vola
     function vola(): void {
+      if (fisso()) return;
       if (!muovi()) { avviso('Le animazioni sono disattivate.'); return; }
       const { left, top } = b.getBoundingClientRect();
       // Due archi uniti al centro, sempre dentro la finestra, ritorno al punto di partenza.
@@ -54,7 +56,7 @@ const Vento = (() => {
     });
     b.addEventListener('pointermove', e => {
       if (id !== e.pointerId || (!mosso && Math.hypot(e.clientX - x, e.clientY - y) <= 10)) return;
-      clearTimeout(attesa); attesa = 0; mosso = true; b.classList.add('in-mano');
+      clearTimeout(attesa); attesa = 0; mosso = true; if (fisso()) return; b.classList.add('in-mano');
       piazza(sx + e.clientX - x, sy + e.clientY - y);
     });
     b.addEventListener('pointercancel', () => { attesa = 0; });
@@ -62,6 +64,7 @@ const Vento = (() => {
       if (id !== e.pointerId) return;
       id = -1; b.classList.remove('in-mano');
       if (!mosso) { if (document.querySelector('.lungo-menu')) attesa = 0; return; }
+      if (fisso()) return;
       ricorda();
       if (muovi()) figura.animate([{ transform: 'scale(1.3) rotate(-8deg)' }, { transform: 'scale(1.08) rotate(4deg)' }, { transform: 'scale(1.16)' }], 280);
     });
@@ -78,7 +81,7 @@ const Vento = (() => {
     }, true);
     b.addEventListener('keydown', e => {
       if (e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey && !e.repeat) { vola(); return; }
-      if (!e.key.startsWith('Arrow')) return;
+      if (!e.key.startsWith('Arrow') || fisso()) return;
       e.preventDefault();
       const r = b.getBoundingClientRect();
       piazza(r.left + (e.key === 'ArrowRight' ? 24 : e.key === 'ArrowLeft' ? -24 : 0),
