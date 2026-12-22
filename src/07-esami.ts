@@ -3,28 +3,36 @@
 /** Un argomento nella fotografia: id, titolo, ricordo previsto (0–1, null senza dati), elementi, risposte giuste e totali ai quiz, capitolo. */
 type ArgEsame = [string, string, number | null, number, number, number, string?];
 /** Cosa prevedeva l'app prima dell'esame. Una per dispositivo (l'id lo contiene): nessuna sovrascrive l'altra. Mai aggiornata dopo l'inizio. */
-interface FotoEsame extends Rec { type: 'fotoesame'; chiave: string; data: string; nome: string; materie: string[]; presa: number; tardiva?: true; arg: ArgEsame[]; }
+interface FotoEsame extends Rec { type: 'fotoesame'; chiave: string; chiavi?: string[]; data: string; nome: string; materie: string[]; presa: number; /** inizio dell'esame conosciuto allo scatto */ inizio: number; tardiva?: true; arg: ArgEsame[]; }
 type ComeAndato = 'bene' | 'cosi' | 'male' | '';   // '' = uscito, ma l'utente non ha detto com'è andato
 /** Le risposte: le scrive solo l'utente. Il voto resta nella sua scala, mai convertito; di solito arriva dopo il questionario. */
-interface EsitoEsame extends Rec { type: 'esitoesame'; chiave: string; data: string; nome: string; stato: 'fatto' | 'saltato' | 'rimandato'; finoA?: string;
+interface EsitoEsame extends Rec { type: 'esitoesame'; chiave: string; chiavi?: string[]; data: string; nome: string; materie?: string[]; stato: 'fatto' | 'saltato' | 'rimandato'; finoA?: string;
   pronto?: number; usciti?: [string, string, ComeAndato][]; fuori?: true; nonRicordo?: true; difficolta?: string[]; voto?: { scala: 30 | 10; n: number; lode?: true } | 'no'; }
-interface EsameNoto { chiave: string; data: string; ora?: string; nome: string; materie: string[]; pianoId?: string; rec?: Esame; }
+/** `chiavi`: tutti i nomi con cui lo stesso esame è stato salvato (id del record, «p-<piano>»): può nascere nel piano e diventare un record, o
+ *  il contrario. `chiave` è quella con cui si scrive adesso. */
+interface EsameNoto { chiave: string; chiavi: string[]; data: string; ora?: string; nome: string; materie: string[]; pianoId?: string; rec?: Esame; }
 
+const stessoEsame = (e: EsameNoto, x: { chiave: string; chiavi?: string[] }): boolean => (x.chiavi || [x.chiave]).some(k => e.chiavi.includes(k));
 /** Tutti gli esami, anche passati: record, date dei piani e, se il piano non c'è più, le fotografie. */
 function esamiTutti(): EsameNoto[] {
-  const es: EsameNoto[] = Stato.tutti<Esame>('esame').map(e => ({ chiave: e.id, data: e.data, ora: e.ora, nome: e.nome, materie: e.materie || [], rec: e }));
+  const es: EsameNoto[] = Stato.tutti<Esame>('esame').map(e => ({ chiave: e.id, chiavi: [e.id], data: e.data, ora: e.ora, nome: e.nome, materie: e.materie || [], rec: e }));
   for (const p of Studio.pkPiani() as (PkPiano & { generato?: { esame?: string } })[]) {
     const v = p.origine === 'ai_neuro' ? p.vincoliAI : undefined, data = v?.dataTarget || p.generato?.esame, m = v?.materiaCodice; if (!data) continue;
     const e = es.find(x => x.data === data && (!m || !x.materie.length || x.materie.includes(m)));
-    if (e) { e.pianoId ||= p.id; if (m && !e.materie.length) e.materie = [m]; }
-    else es.push({ chiave: 'p-' + p.id, data, nome: m ? nomeMateria(m) : p.titolo || 'Esame del piano', materie: m ? [m] : [], pianoId: p.id });
+    if (e) { e.pianoId ||= p.id; e.chiavi.push('p-' + p.id); if (m && !e.materie.length) e.materie = [m]; }
+    else es.push({ chiave: 'p-' + p.id, chiavi: ['p-' + p.id], data, nome: m ? nomeMateria(m) : p.titolo || 'Esame del piano', materie: m ? [m] : [], pianoId: p.id });
   }
-  for (const f of Stato.tutti<FotoEsame>('fotoesame')) if (f.chiave.startsWith('p-') && !es.some(e => e.chiave === f.chiave || e.data === f.data && e.nome === f.nome)) es.push({ chiave: f.chiave, data: f.data, nome: f.nome, materie: f.materie || [] });
+  // fotografie ed esiti che nessuna chiave viva riconosce: stesso giorno e una materia in comune = lo stesso esame; se no il piano non c'è più
+  for (const x of [...Stato.tutti<FotoEsame>('fotoesame'), ...Stato.tutti<EsitoEsame>('esitoesame')]) {
+    if (es.some(e => stessoEsame(e, x))) continue;
+    const m = x.materie || [], k = x.chiavi || [x.chiave], e = es.find(y => y.data === x.data && y.materie.some(z => m.includes(z)));
+    if (e) e.chiavi.push(...k); else if (x.chiave.startsWith('p-')) es.push({ chiave: x.chiave, chiavi: [...k], data: x.data, nome: x.nome, materie: m });
+  }
   return es;
 }
 const inizioEsame = (e: { data: string; ora?: string }): number => daDt(e.data + 'T' + (e.ora || '08:00')).getTime();
 /** L'esito vale anche se la data si corregge di pochi giorni; un appello nuovo sullo stesso record (oltre 3 giorni) si chiede da capo. */
-const esitoDi = (e: EsameNoto): EsitoEsame | undefined => Stato.tutti<EsitoEsame>('esitoesame').find(x => x.chiave === e.chiave && Math.abs(giorniA(x.data) - giorniA(e.data)) <= 3);
+const esitoDi = (e: EsameNoto): EsitoEsame | undefined => Stato.tutti<EsitoEsame>('esitoesame').find(x => stessoEsame(e, x) && Math.abs(giorniA(x.data) - giorniA(e.data)) <= 3);
 const nomeEsame = (e: EsameNoto): string => e.materie.length === 1 ? 'l’esame di ' + nomeMateria(e.materie[0]) : '«' + e.nome + '»';
 function testoVoto(x?: EsitoEsame): string {
   const v = x?.voto; return !v ? '' : v === 'no' ? 'Non superato' : v.lode ? '30 e lode' : String(v.n).replace('.', ',') + '/' + v.scala;

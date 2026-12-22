@@ -26,20 +26,20 @@ const Esito = (() => {
   /** La fotografia che vale nel confronto: tra tutti i dispositivi, l'ultima presa prima dell'inizio (ha più ripassi dentro), al più 4 giorni
    *  prima: se l'esame si sposta, quella vecchia non vale per la data nuova. Senza, la tardiva. */
   function fotoDi(e: EsameNoto): FotoEsame | undefined {
-    const t = inizioEsame(e), l = Stato.tutti<FotoEsame>('fotoesame').filter(f => f.chiave === e.chiave), prima = l.filter(f => !f.tardiva && f.presa < t && t - f.presa <= 96 * ORE);
+    const t = inizioEsame(e), l = Stato.tutti<FotoEsame>('fotoesame').filter(f => stessoEsame(e, f)), prima = l.filter(f => !f.tardiva && f.presa < (f.data === e.data ? Math.max(t, f.inizio) : t) && t - f.presa <= 96 * ORE);
     return prima.sort((a, b) => b.presa - a.presa || b.arg.length - a.arg.length)[0] || l.find(f => f.tardiva && f.data === e.data);
   }
   function scatta(): void {
     const ora = Date.now();
     for (const e of esamiTutti()) {
       const g = giorniA(e.data); if (g > 3 || g < -30) continue;
-      const id = 'fe-' + e.chiave + '-' + e.data + '-' + dev(), mia = Stato.prendi<FotoEsame>(id), prima = ora < inizioEsame(e);
+      const coda = '-' + e.data + '-' + dev(), mia = Stato.tutti<FotoEsame>('fotoesame').find(f => f.id.endsWith(coda) && stessoEsame(e, f)), prima = ora < inizioEsame(e);
       if (prima ? mia && ora - mia.presa < 4 * ORE : !!fotoDi(e)) continue;   // a esame iniziato una fotografia non si tocca più
       const arg = argomenti(e); if (!arg.length) continue;
-      void Stato.salva({ id, type: 'fotoesame', updatedAt: 0, chiave: e.chiave, data: e.data, nome: e.nome, materie: e.materie, presa: ora, ...(prima ? {} : { tardiva: true }), arg } as FotoEsame, true);
+      void Stato.salva({ id: mia?.id || 'fe-' + e.chiave + coda, type: 'fotoesame', updatedAt: 0, chiave: e.chiave, chiavi: e.chiavi, data: e.data, nome: e.nome, materie: e.materie, presa: ora, inizio: inizioEsame(e), ...(prima ? {} : { tardiva: true }), arg } as FotoEsame, true);
     }
   }
-  const nuovo = (e: EsameNoto): EsitoEsame => ({ ...(esitoDi(e) || { id: 'ee-' + e.chiave + '-' + e.data, type: 'esitoesame', updatedAt: 0, chiave: e.chiave, data: e.data, nome: e.nome, stato: 'rimandato' }) as EsitoEsame });
+  const nuovo = (e: EsameNoto): EsitoEsame => ({ ...(esitoDi(e) || { id: 'ee-' + e.chiave + '-' + e.data, type: 'esitoesame', updatedAt: 0, chiave: e.chiave, chiavi: e.chiavi, data: e.data, nome: e.nome, materie: e.materie, stato: 'rimandato' }) as EsitoEsame });
   function rimanda(e: EsameNoto, voto = false): void {
     const x = nuovo(e); x.finoA = ymd(piuGiorni(oggi(), voto ? 7 : 1)); void Stato.salva(x);
     avviso(voto ? 'Te lo richiedo fra una settimana. Lo aggiungi quando vuoi da Progressi › Esami passati.' : 'Te lo richiedo domani.');

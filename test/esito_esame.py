@@ -149,6 +149,22 @@ with sync_playwright() as p:
     ok(pg.evaluate(VALE, 'esame-sta') == ['2027-02-15', False] and len([x for x in pg.evaluate(FOTOGRAFIE) if x['chiave'] == 'esame-sta']) == 2, 'A data corretta di un giorno a esame fatto: vale ancora la fotografia presa prima, nessuna nuova'); pg.context.close()
     pg = apri(b, '2027-01-15T09:00:00+01:00'); scatta(pg); ok(pg.evaluate(VALE, 'p-ai-bio') == ['2027-01-11', True], 'A app chiusa nei giorni prima: fotografia tardiva, segnata come tale'); pg.context.close()
 
+    # ---- A ter. lo stesso esame nel piano e come record (revisione di B, 22/12): una voce sola, stessa fotografia, stesse risposte ----
+    MIO = "() => { Stato.salva({ id: 'es-mio', type: 'esame', updatedAt: 0, nome: 'Appello di biologia', data: '2027-01-11', ora: '09:00', materie: ['BIO'] }, true); }"
+    UNDICI = "() => { const l = esamiTutti().filter(e => e.data === '2027-01-11'); return l.map(e => { const f = Esito.fotoDi(e), x = esitoDi(e); return [e.nome, e.ora || '', f ? new Date(f.presa).getDate() : 0, !!f?.tardiva, f ? f.arg.length : 0, testoVoto(x)]; }); }"
+    RISP = "() => Esito.apri(esamiTutti().find(e => e.data === '2027-01-11'))"
+    pg = apri(b, '2027-01-10T09:00:00+01:00'); scatta(pg); pg.evaluate(MIO); vai(pg, '2027-01-11T08:30:00+01:00'); r = pg.evaluate(UNDICI)
+    ok(r == [['Appello di biologia', '09:00', 11, False, 14, '']] and len([x for x in pg.evaluate(FOTOGRAFIE) if x['data'] == '2027-01-11']) == 1, 'A record con l\'ora aggiunto dopo la fotografia: una voce sola, la fotografia è la stessa e si aggiorna fino alle 9 (%s)' % r)
+    vai(pg, '2027-01-11T12:00:00+01:00'); ok(pg.evaluate(UNDICI)[0][2:4] == [11, False], 'A dopo l\'inizio nessuna tardiva')
+    pg.evaluate(RISP); tocca(pg, V, 'In trentesimi'); pg.locator('.esito-voto input').fill('27'); salva(pg)
+    pg.evaluate("() => Stato.elimina('es-mio')"); r = pg.evaluate(UNDICI); ok(r == [['Biologia', '', 11, False, 14, '27/30']], 'A record eliminato, piano rimasto: fotografia e voto passano all\'esame del piano (%s)' % r); pg.context.close()
+    pg = apri(b, '2027-01-10T09:00:00+01:00'); scatta(pg); vai(pg, '2027-01-11T19:00:00+01:00'); pg.evaluate(RISP); tocca(pg, V, 'In decimi'); pg.locator('.esito-voto input').fill('8'); salva(pg); pg.evaluate(MIO); vai(pg, '2027-01-11T20:00:00+01:00'); r = pg.evaluate(UNDICI)
+    ok(r == [['Appello di biologia', '09:00', 10, False, 14, '8/10']] and pg.evaluate(RIGA) == '', 'A record aggiunto dopo le risposte: restano voto e fotografia, e non si richiede (%s)' % r)
+    pg.evaluate("() => Stato.elimina('pk-ai-bio')"); r = pg.evaluate(UNDICI); ok(r == [['Appello di biologia', '09:00', 10, False, 14, '8/10']], 'A piano eliminato, record rimasto: tutto resta sul record (%s)' % r); pg.context.close()
+    pg = apri(b, '2027-01-10T09:00:00+01:00'); scatta(pg); pg.evaluate("() => Stato.elimina('pk-ai-bio')"); pg.evaluate(MIO); r = pg.evaluate(UNDICI); ok(r == [['Appello di biologia', '09:00', 10, False, 14, '']], 'A piano eliminato e poi record aggiunto: la fotografia va al record per data e materia (%s)' % r); pg.context.close()
+    pg = apri(b, '2027-01-10T09:00:00+01:00', dopo="() => Stato.salva({ id: 'es-sta2', type: 'esame', updatedAt: 0, nome: 'Statistics oral', data: '2027-01-11', materie: ['STA'] }, true)"); scatta(pg); r = pg.evaluate(UNDICI)
+    ok(sorted([x[0], x[4]] for x in r) == [['Biologia', 14], ['Statistics oral', 2]], 'A due esami diversi lo stesso giorno restano due, ognuno con i suoi argomenti (%s)' % r); pg.context.close()
+
     # ---- C bis. un esame di prima della funzione ----
     pg = apri(b, '2026-12-23T19:00:00+01:00', dopo="() => { const e = Stato.prendi('esame-sta'); e.data = '2026-12-10'; Stato.salva(e, true); }"); vai(pg, '2026-12-23T19:05:00+01:00'); r = pg.evaluate(RIGA); pg.evaluate("() => { vaiStudio('esami'); document.querySelector('.esami-passati').open = true; }")
     ok(r == '' and pg.locator('.esame-voto').all_inner_texts() == ['Com’è andato?'], 'C un esame del 10/12, prima della funzione: Oggi non lo chiede, da Progressi si può'); pg.context.close()
