@@ -476,7 +476,8 @@ async function avvia(): Promise<void> {
   // U-147 (R22): promemoria e notifiche dopo il primo fotogramma, non nello stesso compito del disegno
   requestAnimationFrame(() => setTimeout(() => {
     controllaAvvisi();
-    setInterval(() => { controllaAvvisi(); if (cambioGiorno()) disegnaDaDati(); }, 30000);
+    setInterval(() => { controllaAvvisi(); if (cambioGiorno()) { fotografaEsami(); disegnaDaDati(); } }, 30000);
+    setTimeout(fotografaEsami, 6000);   // dopo i pacchetti del sito e la prima sync
     Notifiche.programma();
   }, 0));
   // Al ritorno sull'app (es. dalla Home dell'iPhone) aggiorno giorno e avvisi.
@@ -488,7 +489,7 @@ async function avvia(): Promise<void> {
     void CreaQuiz.proseguiPiani();   // U-034
     if (Drive.collegato) Drive.sincronizza(false);
     Notifiche.programma();
-    cambioGiorno();
+    cambioGiorno(); fotografaEsami();
     if (!document.querySelector('.foglio-sfondo')) disegna();
   });
 

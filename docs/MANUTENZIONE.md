@@ -109,6 +109,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `lezione.js` | lezione | 15/12 «A lezione con Wind» L0: record lezione (una per fonte e pagine), modello per compito (D4), chiamata al gateway; al primo «Lezione con Wind» |
 | `tour.js` | tour | Dimostrazione al primo accesso e dai suggerimenti |
 | `voci-locali.js` | vocilocali | Scelta, prova e riproduzione delle cinque voci offline di Ascolta |
+| `esito.js` | esito | 22/12: com'è andato l'esame (questionario, voto in 30 o 10) e fotografia delle previsioni per argomento prima dell'inizio; da Oggi, Progressi e menu dell'esame passato |
 | `rimbalzo.js` | rimbalzo | Lancio di Wind e animazioni di impatto |
 | `posto.js` | posto | 22/12: il posto di Wind nella lezione e nel quiz, mai sopra un comando (prima in lezione.js, solo per la lezione); caricato da vento.js |
 | `vento.js` | vento | Gesti e movimento di Wind, solo con la mascotte attiva |

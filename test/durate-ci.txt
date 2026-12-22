@@ -489,3 +489,4 @@ lezione_allinea 20 m
 lezione_lettore 4 m
 ricalcola_esame 6 m
 wind_quiz 67 m
+esito_esame 25 m
