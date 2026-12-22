@@ -30,3 +30,4 @@
 - 09:15Z decisione · «Studio unico»: struttura ok come base, Wind A con faccia vuota, anche l'orizzontale; esame 11/01 (progetti/2026-12-22-studio-unico.md).
 - 09:22Z decisione · ordine approvato: prima dell'11/01 manutenzione, voto, Wind al leggio; dopo la struttura. Prova animata di Wind mandata all'utente. A corregge il gruppo 4 della CI su `memoria` (f3).
 - 09:26Z decisione · «si a tutto»: C costruisce il voto d'esame (tetto 4 KB); Wind «Viva» dopo. `memoria` di A (6eea8a1) verificata da B: mia prova 89/304 ripassi persi su main, 0 sul ramo; aspetto la CI 51020960390.
+- 09:44Z decisione · «certo va bene»: `memoria` (A) va su main e nell'artefatto appena la CI è verde, senza richiederlo. Condizione: test lezione_orizzontale corretto (SOTTO ignorava il taglio dello scorrimento, falso allarme riprodotto su main 5/9). Voto d'esame (C): ok a parte, dopo la mia revisione.
