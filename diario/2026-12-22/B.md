@@ -41,3 +41,4 @@
 - 10:3xZ · decisione utente: nuova struttura di Studio subito dopo i libri, spenta, prima di giovedì se possibile. SCOUT 20 (mappa) a D.
 - 10:3xZ · SCOUT 20 consegnato: diario/progetti/2026-12-22-mappa-studio-scout20.md. Voto d'esame: ramo finale 345cc0d verificato da B, si aspetta la CI 51033480921.
 - 10:34Z · CI 51033480921 verde, voto d'esame (345cc0d) in pubblicazione con ok già dato. C ferma, in attesa del /clear; ripartenza in diario/progetti/2026-12-22-wind-ripartenza.md.
+- 10:37Z · voto d'esame online: main 345cc0d, Pubblica 51035891199 ok, sito = build (89 file), 360 px 0 errori, artefatto aggiornato. Base per il confronto: b48main. /clear di C fatto; Wind al leggio assegnato (ramo claude/wind-leggio).
