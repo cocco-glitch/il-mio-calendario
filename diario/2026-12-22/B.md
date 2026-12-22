@@ -90,3 +90,4 @@
 - File pronti per tutte e due (impostazioni fra dispositivi + audio): $S/art58, dist58, b58main; base artefatto 1797961370-e76f. Ok dell'utente da chiedere.
 - 18:55Z · utente: «certo» a lettura senza scatti (iPad, iPhone) + impostazioni, note, voti e «Ripristina» fra dispositivi, su sito e artefatto, a CI verde (51141582472, testa 27655729).
 - 19:01Z · utente: «certo» anche a «Elimina» per argomenti e corsi importati (C 69ad385b), unito in 6a797185 (claude/integrazione-importati-22-12), CI 51142586161. Va online DOPO 27655729 (audio + impostazioni). File: $S/art59 (sopra art58), dist59, b59main.
+- 19:08Z · ONLINE 27655729 (audio iPad + impostazioni fra dispositivi): CI 51141582472 verde, Pubblica 51144311111 ok, sito 91/91, 360 px 0 errori, artefatto 1797966354-c0fe. Aspetto l'ascolto dell'utente sull'iPad. Poi 6a797185 («Elimina» importati): CI 51142586161 verde, push in corso.
