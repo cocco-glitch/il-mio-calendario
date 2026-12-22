@@ -73,6 +73,10 @@ const Ascolta = {
     localStorage.setItem('imc-voce-ritmo', String(r)); document.dispatchEvent(new Event('imc:ritmo')); Ascolta.tutti();
     if (typeof VoceStudio !== 'undefined') void Ascolta.tts().then(t => t?.setRate?.(r)).catch(() => undefined);   // L2: la voce di Claude cambia passo mentre legge
   },
+  /** 22/12 (in prova, ok utente): su iPhone e iPad la lezione si evidenzia «Per frase» o «Per paragrafo» (spento all'inizio). */
+  puoFrasi: (): boolean => CSS.supports('-webkit-touch-callout', 'none') && typeof Highlight != 'undefined',
+  frasi: (): boolean => Ascolta.puoFrasi() && localStorage.getItem('imc-voce-frasi') === '1',
+  mettiFrasi(si: boolean): void { localStorage.setItem('imc-voce-frasi', si ? '1' : '0'); document.dispatchEvent(new Event('imc:ritmo')); },
   tutti: (): void => document.querySelectorAll<HTMLElement>('[data-az="ascolta"]').forEach(Ascolta.segna),
   /** Il 🔊 acceso mostra la velocità quando non è 1×: in quiz e flashcard è l'unico posto dove si vede. */
   segna(el: HTMLElement): void {   // l'icona resta (il 🔊 diventa un'icona del set): accanto, la velocità in un suo span
@@ -81,6 +85,7 @@ const Ascolta = {
   },
   /** ⭐ tasti multifunzione: 🔊 accende e spegne; tenuto premuto, voce e velocità (raggiungibili anche da Altro › Aspetto). */
   tasto: <T extends HTMLElement>(el: T): T => (Ascolta.segna(el), lungo(el, () => [{ t: 'Scegli la voce', sotto: 'e provala', ic: 'altoparlante', f: Ascolta.scegli },
+    ...(Ascolta.puoFrasi() ? [{ t: 'Evidenzia per ' + (Ascolta.frasi() ? 'paragrafo' : 'frase'), sotto: 'nella lezione', f: () => Ascolta.mettiFrasi(!Ascolta.frasi()) }] : []),
     ...[...RITMI_VOCE].sort((a, b) => a - b).map((r): VoceLungo => ({ t: 'Velocità ' + Ascolta.nomeRitmo(r), sotto: r === ritmoVoce() ? 'in uso' : undefined, f: () => Ascolta.metti(r) }))], 'Ascolta')),
 };
 /** U-052 I3: con le fonti arriva anche l'unica regola della mappa delle pagine (MappaLibro, chunk mappa-libro.js). */

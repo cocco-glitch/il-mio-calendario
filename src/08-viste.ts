@@ -763,7 +763,8 @@ function sezioneAspetto(salva: SalvaImp): HTMLElement {
   const righeVoce = () => [
     riga('Suoni', selettore([['si', 'Attivi'], ['no', 'Spenti']], Tocco.attivo() ? 'si' : 'no', function (this: HTMLSelectElement) { salva({ suono: this.value } as any); if (this.value === 'si') Tocco.clic(); })),
     riga('Voce di Ascolta', h('button.btn.neutro.piccolo', { type: 'button', onclick: Ascolta.scegli }, 'Scegli e prova')),
-    riga('Velocità della voce', selettore([...Ascolta.RITMI].sort((a, b) => a - b).map(r => [String(r), Ascolta.nomeRitmo(r)] as [string, string]), String(Ascolta.ritmo()), function (this: HTMLSelectElement) { Ascolta.metti(Number(this.value)); }))];
+    riga('Velocità della voce', selettore([...Ascolta.RITMI].sort((a, b) => a - b).map(r => [String(r), Ascolta.nomeRitmo(r)] as [string, string]), String(Ascolta.ritmo()), function (this: HTMLSelectElement) { Ascolta.metti(Number(this.value)); })),
+    ...(Ascolta.puoFrasi() ? [riga('Evidenziatore della lezione', selettore([['', 'Per paragrafo'], ['1', 'Per frase']], Ascolta.frasi() ? '1' : '', function (this: HTMLSelectElement) { Ascolta.mettiFrasi(!!this.value); }))] : [])];
   // senza titolo della scheda: la pagina si chiama già «Aspetto» (unslop: niente doppioni di intestazione)
   return h('section.card', { 'aria-label': 'Aspetto' },
     riga('Tema', sel([['auto', 'Automatico'], ['chiaro', 'Chiaro'], ['scuro', 'Scuro']], i.tema, 'tema')),

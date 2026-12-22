@@ -164,6 +164,13 @@ const Locale = (() => {
     const senza = String(testo || '').split(/\n\s*\n/).map(x => x.trim()).filter(x => x && !/\[pp?\.\s*[0-9ivxlcdm]/i.test(x) && !/^\W*(paragone|ti serve sapere|qui lascio fuori)/i.test(x));
     return senza.length ? senza.length + ' paragrafi senza pagina' : '';
   }
+  // 22/12 (ok utente, in prova): «Per frase» su iPhone e iPad. Dividere troppo si sente (una pausa in mezzo), unire no: nel dubbio si unisce.
+  // Si divide dopo . ! ? … solo davanti a una maiuscola (non un numero romano) e mai dopo una sigla corta («Fig.», «E.», «cfr.», «es.»,
+  // «1.»); i pezzi sotto i 30 caratteri vanno col vicino. Regole di lingua (IT e EN), nessun elenco di parole.
+  const ABBR = /(?:^|[^\p{L}\p{N}])(?:\p{Lu}\p{Ll}{0,3}|\p{Ll}{1,2}|[bcdfghj-np-tv-z]{3})\.$|(^|\s)\d\d?\.$/u;
+  /** Una spiegazione divisa in frasi da leggere una per una (lezione «Per frase», 07-lezionevoce.ts). */
+  const frasi = (t: string) => t.split(/(?<=[.!?…][»”"')*]*)\s+(?=[«“"'(*]*(?![IVXLC]{2,}\b)\p{Lu})/u).reduce<string[]>((a, x) => {
+    const u = a[a.length - 1]; if (u && (u.length < 30 || x.length < 30 || ABBR.test(u))) a[a.length - 1] = u + ' ' + x; else a.push(x); return a; }, []);
   function parlabile(testo: string, l: 'it' | 'en' = 'it'): string {
     const it = l !== 'en';
     const pot = (meno: string, v: string) => !meno && v === '2' ? (it ? 'al quadrato' : 'squared') : !meno && v === '3' ? (it ? 'al cubo' : 'cubed')
@@ -479,6 +486,6 @@ const Locale = (() => {
     return { punteggio: punti.length ? coperti.length / punti.length : 0, coperti, mancanti };
   }
 
-  return { fedele, didascalia, radice, espandi, pulisciPagine, frasiChiave, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, parlabile, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
+  return { fedele, didascalia, radice, espandi, pulisciPagine, frasiChiave, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, parlabile, frasi, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
     formula, damerau, diagnosticaPerArchetipo, rubrica};
 })();
