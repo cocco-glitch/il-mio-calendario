@@ -20,3 +20,16 @@ Campione: 26 lezioni vere, 115 concetti, 752 paragrafi, 371.896 caratteri. Nient
 ## Le due formule
 1. TESTO: contesto prima, richiami dal testo vero, silenzio su quello che manca, controllo a 0 token dopo.
 2. VOCE: ogni simbolo ha una lettura; una glossa uguale alla lettura si toglie; una pausa breve intorno a una formula lunga.
+
+## Base di partenza (prompt di main a531a793, spiegazioni scritte da Claude Sonnet, giudici ciechi Haiku e Sonnet)
+| Misura | Pagine pulite (30) | Prova dura (8): formule perse, pagina troncata, errori vecchi fuori tema |
+|---|---|---|
+| Carattere riconosciuto (caso 1 su 5) | 19/30 | 4/8 |
+| Riscritte senza carattere | 0/35 | 2/8; con le stesse 35 e formule tolte dalle pagine: 15/35 |
+| Frasi su ciò che manca, per concetto | 0 | 1,0 |
+| Termini non spiegati | 1,43 | 1,5 |
+| Paragrafi già detti prima | 1,33 | 1,75 |
+| Frasi superflue | 1,7 | 1,88 |
+| Chiarezza (1-5) | 4,0 | 4,0 |
+
+Limiti: giudici della stessa famiglia del modello che scrive; fonte OpenStax tradotta, non il libro dell'utente; nessun ascolto vero.

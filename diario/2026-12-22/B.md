@@ -114,3 +114,8 @@
 - diario/progetti/caratteri-wind.md: prove, rischi, cinque schede. Base: ogni carattere ha una cosa che nota per prima.
 - Limite: D ha letto abstract ed estratti, non gli articoli interi. Nessuna prova diretta che la personalità faccia imparare di più.
 - Scelte mie per la notte, da confermare con l'utente: base «nota per prima» sì; niente formule fisse; Ironico serio sui temi di sofferenza; in lezione voce in ogni paragrafo, niente battute staccate né rassicurazioni a vuoto.
+
+## 21:30Z — base di partenza misurata
+- Tabella in diario/progetti/personalita-dettatura.md. La prova dura riproduce i difetti segnalati dall'utente.
+- C: evidenziatore per frase fce5916 riletto e provato da me (42 controlli, 215/215, tetti e cricchetti ok); manca l'esito della CI 51167534586. Non unito.
+- A lavora su claude/fervent-rubin-eg8l0r, C su claude/pronuncia.
