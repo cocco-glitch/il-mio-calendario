@@ -5,3 +5,5 @@
   - A: (1) sequenza dalla bozza + ✓/✗; (2) abbinamento con caselle collegate da curve come le mappe concettuali, al posto dei menu; (3) «Spiegazione» aperta prima di rispondere annulla la domanda, testo nello stile del non pronunciato della lezione. Scelte di B da confermare: avviso prima di aprire; 0 punti, conta nel totale, nessun voto alla memoria.
   - C: (a) cambio di giorno ad app aperta; (b) «Chiudi la giornata» 00:00–04:59 vale per il giorno prima.
 - 05:39Z coda · Wind su «Sicuro» e sui menu, dopo A. Punti 7 e 8 del riepilogo e Drive ancora aperti.
+- 06:00Z fatto · C, claude/cambio-giorno = 28b39ba (CI 50984375953 verde 10/10): cambio di giorno ad app aperta e «Chiudi la giornata» 00:00–04:59. Verificato da B: 33 errori su main, verde sul ramo, 215/215, prestazioni ok. NON su main: entra insieme al quiz di A, dopo le foto.
+- 06:00Z assegnato · A, voce 4: «Collegamento» come 6º tipo in Crea quiz. Oggi l'app non genera mai abbinamenti (TipoV4, 07-profiliai.ts:17); l'utente lo vuole come stile di domanda.
