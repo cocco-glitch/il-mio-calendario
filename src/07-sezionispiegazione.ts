@@ -16,14 +16,17 @@ function sezioniSpiegazione(sp: string): Array<{ etichetta: string; testo: strin
 /** v0.59.2: gli strumenti dei quiz si caricano solo al primo uso (budget peso di CONSTRAINTS.md); il service worker li tiene in cache.
  *  Divisione del chunk (motore unificato): motore-studio.js = percorso di studio (Studia ora, fine quiz, concetti, padronanza,
  *  IndicePagine, Copertura), ≈ 20 KB gzip; strumenti-quiz.js = creazione (Centro, coda, prompt, validatore) e richiede il motore. */
+/** 22/12: un tocco che chiede un file dell'app non arrivato lo dice, se chi lo carica non gestisce l'errore (01-registro.ts; prima non faceva niente):
+ *  più file insieme = stesso testo = un avviso. I caricamenti in secondo piano gestiscono l'errore da sé e restano muti. */
+const mancante = (m: string) => Object.assign(new Error(m), { modulo: 1 });
 const chunkInArrivo: { [file: string]: Promise<void> | undefined } = {};
 function caricaChunk(file: string, pronto: () => boolean): Promise<void> {
   if (pronto()) return Promise.resolve();
   return chunkInArrivo[file] || (chunkInArrivo[file] = new Promise<void>((ok, ko) => {
     const s = document.createElement('script'); s.src = file + '?v=' + encodeURIComponent(VERSIONE);
     // R21 K-09 (08/12): un file arrivato ma senza il modulo atteso (es. una pagina HTML al posto del .js) non conta come caricato
-    s.onload = () => { if (pronto()) { ok(); return; } delete chunkInArrivo[file]; s.remove(); Registro.errore('modulo', file + ' arrivato senza il modulo atteso', 'errore'); ko(new Error('modulo non valido: ' + file)); };
-    s.onerror = () => { delete chunkInArrivo[file]; s.remove(); Registro.errore('modulo', file + ' non caricato', navigator.onLine === false ? 'avviso' : 'errore'); ko(new Error('serve la connessione la prima volta')); };
+    s.onload = () => { if (pronto()) { ok(); return; } delete chunkInArrivo[file]; s.remove(); Registro.errore('modulo', file + ' arrivato senza il modulo atteso', 'errore'); ko(mancante('modulo non valido: ' + file)); };
+    s.onerror = () => { delete chunkInArrivo[file]; s.remove(); Registro.errore('modulo', file + ' non caricato', navigator.onLine === false ? 'avviso' : 'errore'); ko(mancante('serve la connessione la prima volta')); };
     document.head.appendChild(s);
   }));
 }

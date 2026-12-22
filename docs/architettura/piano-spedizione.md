@@ -74,6 +74,8 @@ Note sul criterio 8 (aggiunto dall'utente il 12/12):
 
 ## Ondata 4 — interfaccia (circa 195 h + 50 h di singoli)
 - R14 Calendario, R17 un solo campo testo, R12 regola ⭐ di sistema, R13 grafica AA, R18 testi, R20 chunk.
+- **Guardie dei chunk, fase (c): chiusa il 22/12/2026.** Fatta solo la parte utile all'utente: un tocco che chiede un file non arrivato lo dice (`mancante` in `07-sezionispiegazione.ts`, `test/moduli_mancanti.py`).
+  Le 107 guardie rimaste non si scrivono: in 30 lette nessun difetto raggiungibile, e `test/chunk_guardie.mjs` blocca quelle nuove.
 - **Accorgimento 5: rassegna delle funzioni.** Inventario d'uso, poi rimozione del codice morto (26 file mai citati) e delle funzioni che non usi. Si fa dopo le unificazioni dell'Ondata 3.
 
 ## Ondata 5 — dopo le ondate 0–4

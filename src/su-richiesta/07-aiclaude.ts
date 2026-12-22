@@ -122,7 +122,7 @@ const AiClaude = (() => {
   /** Notte 13→14/12: interruttore del prototipo della mascotte (chunk mascotte.js): sostituisce «Chiedi o aggiungi…» di Oggi. */
   function mascotte(): HTMLElement {
     return h('label.interruttore', null, h('input', { type: 'checkbox', checked: mascotteAccesa(), 'aria-label': 'Mascotte assistente',
-      onchange: (e: Event) => { const si = (e.target as HTMLInputElement).checked; void caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined').then(() => Mascotte.imposta(si)); } }), h('span'));
+      onchange: (e: Event) => { const i = e.target as HTMLInputElement, si = i.checked; void caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined').then(() => Mascotte.imposta(si), x => { i.checked = !si; throw x; }); } }), h('span'));
   }
   function campo(url: string): HTMLElement {
     const inp = h('input', { type: 'password', placeholder: 'sk-ant-…', value: chiave(), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: false, 'aria-label': 'Chiave Claude', style: { fontFamily: 'monospace' } }) as HTMLInputElement;

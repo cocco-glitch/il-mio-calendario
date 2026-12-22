@@ -275,7 +275,7 @@ const Mascotte = (() => {
       if (m.removedNodes.length) tasti.forEach(t => { if (!t.isConnected) tasti.delete(t); });
     }));
     osserva.observe(document.body, { childList: true });
-    void caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); prendiClaude();
+    caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined').catch(() => 0); prendiClaude();
   }
   function spegni(): void {
     osserva?.disconnect(); vivo = false;

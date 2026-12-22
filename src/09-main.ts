@@ -428,7 +428,7 @@ function eseguiMigrazioni(): void {
 }
 async function avvia(): Promise<void> {
   zonaAvvisi();   // U-067
-  if (mascotteAccesa()) void caricaChunk('mascotte.js', () => typeof Mascotte < 'u');   // 15/12 (utente): mascotte predefinita
+  if (mascotteAccesa()) caricaChunk('mascotte.js', () => typeof Mascotte < 'u').catch(() => 0);   // 15/12 (utente): mascotte predefinita
   await Stato.carica();
   eseguiMigrazioni();
   // U-005 (R1, 06/12): il ripiego non è più muto

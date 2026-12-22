@@ -211,7 +211,7 @@ const MappaRevisione = (() => {
         h('p', null, x.testo), x.proposta ? h('p.mr-proposta', null, x.tipo === 'manca' ? 'Aggiungi: ' : 'Proposta: ', h('b', null, x.proposta)) : null,
         x.cit ? h('blockquote.mr-cit', null, x.cit) : null,
         x.stato ? h('p.tenue.piccolo', null, x.stato === 'si' ? 'Accettata' : 'Scartata')
-          : h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => { o.cambia(() => applica(m, x)); if (/sbagliato|impreciso|dubbio/.test(x.tipo) && x.proposta) void caricaChunk('mappa-concetti.js', () => typeof MappaConcetti !== 'undefined').then(() => MappaConcetti.ricorda(m, [x.nodo])); disegna(); } }, 'Accetta'),
+          : h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => { o.cambia(() => applica(m, x)); if (/sbagliato|impreciso|dubbio/.test(x.tipo) && x.proposta) void caricaChunk('mappa-concetti.js', () => typeof MappaConcetti !== 'undefined').then(() => MappaConcetti.ricorda(m, [x.nodo]), () => 0); disegna(); } }, 'Accetta'),
             h('button.btn.neutro', { type: 'button', onclick: () => fine('no') }, 'Scarta'))].filter(Boolean) as Node[]));
       disegna(); return li;
     });

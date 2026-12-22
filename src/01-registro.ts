@@ -41,7 +41,8 @@ const Registro = (() => {
   }
   document.addEventListener('click', e => { const b = (e.target as Element).closest && (e.target as Element).closest('button, a, summary, label'); if (b) azione(b); }, true);
   addEventListener('error', e => { if (e.error || e.message) errore('globale', e.error || e.message, 'errore', e.filename ? [String(e.filename).replace(/^.*\//, '').replace(/\?.*$/, '') + ':' + e.lineno] : []); });
-  addEventListener('unhandledrejection', e => errore('globale', e.reason));
+  addEventListener('unhandledrejection', e => { errore('globale', e.reason);
+    if (e.reason?.modulo) avviso('Questa funzione non si è caricata. Controlla la connessione e tocca di nuovo.', 8000); });   // caricaChunk: `mancante`
   // 2a: console.error/warn entrano nel registro (100 punti in 44 file), con le ripetizioni contate
   for (const [k, l] of [['error', 'errore'], ['warn', 'avviso']] as const) {
     const orig = console[k].bind(console);
