@@ -138,3 +138,10 @@
 - C: pronuncia-chunk 0ad7b536 VERDE (CI 51175254028), rivisto da me: 266/266, voce_claude, lezione_ferma, lezione_frasi, prestazioni, suite 215/215.
 - A: 12c35679, nove correzioni; CI 51179350872 in corso. Giro 2 delle simulazioni partito. Punto 10 (quiz) in lavorazione.
 - Utente in chat: «ok anche al tetto di 7 KB per la pronuncia» → pronuncia.js 7 KB APPROVATO: si unisce claude/pronuncia-chunk 0ad7b536. È l'ok al tetto, NON alla messa online.
+
+## 22:25Z — NUOVO INCARICO dell'utente (ultimo messaggio prima di dormire, parola per parola)
+«bene continua così e dopo aver terminato ricerca e test fai un bel bughunting generale per cercare errori nel sistema, consiglierei di usare tutte e 4 le sessioni per diversi ambiti dell'app una volta finite le mandano tutte a. te con i tuoi stessi riusltati salvati, organizzi un bel riparo ed infine vorrei che avanzassi proposte su come potrei migliorare l'app su diversi aspetti e su cosa potrei modificare, (a livello molto generico da animazioni, font, interfaccia a sistemi di architettura del codice, alternative o soluzioni al nostro ponte, insomma su tutti gli aspetti dell'app) adesso vado in overnight mode senza allow quindi usa il diario su github e cerca di portare a termine queste task buona notte»
+ORDINE: (1) giro 3 + ritocco Coach → «numeri ok» → A unisce pronuncia-chunk → CI. (2) caccia agli errori. (3) raccolta, riparazioni su rami, test rosso → verde, CI. (4) proposte. (5) resoconto in chat al mattino.
+REGOLE: niente merge su main, niente artefatto, niente Drive, niente domande. Le riparazioni restano su rami in attesa dell'ok.
+ZONE (ognuno controlla codice scritto da altri): C = dati e sincronizzazione (PARTITO); D = sicurezza, AI, offline, velocità (PARTITO, SCOUT 23); A = interfaccia e percorsi (dopo l'unione); B = calcoli: ripassi, piano, date, statistiche, voti. Sigle C-n, D-n, A-n, B-n. Tetto 1 h 30 l'uno.
+Raccolta in diario/progetti/caccia-errori-22-12.md.
