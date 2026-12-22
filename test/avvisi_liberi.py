@@ -49,20 +49,20 @@ with sync_playwright() as p:
     ok(r['avviso'] and r['pulsante'], '1. «Salva … e apri» riceve il tocco con l\'avviso a schermo %s' % r)
     pg.screenshot(path=os.path.join(os.environ.get('IMC_FOTO', '/tmp'), 'avvisi_liberi_salva.png'))
 
-    # 2. Quiz: «Risposta registrata · Annulla» compare dopo «Verifica»; «Avanti» arriva scorrendo
+    # 2. Quiz: un avviso con «Annulla» dopo «Verifica»; «Avanti» arriva scorrendo (22/12: l'avviso vero, «Risposta registrata», non c'è più)
     pg.evaluate("() => document.querySelectorAll('#avvisi .avviso').forEach(a => a.remove())")
     pg.locator('.cql-salva').click()
     pg.wait_for_selector('dialog.visore #qz-ans', timeout=15000)
     pg.locator('#qz-ans').fill('neurone')
     pg.get_by_role('button', name='Sicuro').click(); pg.get_by_role('button', name='Verifica').click()
-    pg.wait_for_function("() => [...document.querySelectorAll('#avvisi .avviso')].some(a => a.textContent.startsWith('Risposta registrata'))")
+    pg.wait_for_selector('.qz-verdetto'); pg.evaluate("() => avviso('Avviso di prova', 8000, undefined, [{ testo: 'Annulla', fn: () => {} }])")
     AVANTI = 'dialog.visore .qz-nav .btn:not(.neutro)'   # «Avanti» pieno dopo la risposta; il quiz ridisegna la barra, quindi niente segnaposto
     pg.wait_for_function("(s) => (document.querySelector(s) || {}).textContent?.includes('Avanti')", arg=AVANTI)
     # 21/12 (rosso 5 volte su 54 sotto carico): dopo il primo scorrimento arriva la spiegazione e la pagina cresce; si scorre di nuovo e si
     # misura solo a zona ferma, non nei 280 ms in cui l'avviso sta salendo
     for _ in range(3): pg.wait_for_function(IN_FONDO, arg=AVANTI); pg.evaluate(DUE_FOTOGRAMMI); pg.wait_for_function(FERMO)
     r = pg.evaluate(COLPITO, AVANTI)
-    ok(r['avviso'] and r['pulsante'], '2. «Avanti» riceve il tocco con «Risposta registrata · Annulla» a schermo %s' % r)
+    ok(r['avviso'] and r['pulsante'], '2. «Avanti» riceve il tocco con un avviso «Annulla» a schermo %s' % r)
     pg.screenshot(path=os.path.join(os.environ.get('IMC_FOTO', '/tmp'), 'avvisi_liberi_quiz.png'))
     ann = pg.locator('#avvisi .avviso-azione', has_text='Annulla')
     ok(ann.count() == 1 and ann.bounding_box()['y'] >= 0, '2. «Annulla» resta toccabile, sopra il pulsante')
@@ -136,7 +136,8 @@ with sync_playwright() as p:
     # spazio in fondo: lo scorrimento a 90 px è raggiungibile sempre, anche se prima della risposta la pagina è corta
     pg.evaluate("() => { const c = document.querySelector('.visore-corpo.qz'); c.style.paddingBottom = '400px'; c.scrollTop = 90; }"); pg.evaluate(DUE_FOTOGRAMMI); pg.evaluate(DUE_FOTOGRAMMI)
     prima = pg.evaluate("() => document.querySelector('.visore-corpo.qz').scrollTop")
-    pg.evaluate("() => { [...document.querySelectorAll('.qz-opz-b')].find(b => b.textContent.includes('Astrocita')).click(); }")   # click in pagina: nessuno scorrimento
+    # avviso e risposta nello stesso istante, come faceva «Risposta registrata» (tolto il 22/12); click in pagina: nessuno scorrimento
+    pg.evaluate("() => { avviso('Avviso di prova', 8000, undefined, [{ testo: 'Annulla', fn: () => {} }]); [...document.querySelectorAll('.qz-opz-b')].find(b => b.textContent.includes('Astrocita')).click(); }")
     pg.wait_for_function("(s) => (document.querySelector(s) || {}).textContent?.includes('Avanti')", arg=AVANTI)
     pg.evaluate(DUE_FOTOGRAMMI); pg.wait_for_function(FERMO)
     r = pg.evaluate(COLPITO, AVANTI)
@@ -144,11 +145,11 @@ with sync_playwright() as p:
     ok(r['avviso'] and r['pulsante'], '6. «Avanti» disegnato dopo l\'avviso riceve il tocco %s' % r)
     pg.screenshot(path=os.path.join(os.environ.get('IMC_FOTO', '/tmp'), 'avvisi_liberi_dopo.png'))
 
-    # 10. (scout D, 21/12) dopo un errore «Motivo dell'errore» si sceglie subito: «Risposta registrata · Annulla» copriva il menu
+    # 10. (scout D, 21/12) dopo un errore «Motivo dell'errore» si sceglie subito: un avviso con «Annulla» copriva il menu
     MOTIVO = 'select[aria-label="Motivo dell’errore"]'; coperti = []; visti = 0
     pg.wait_for_selector(MOTIVO)
     for st in range(0, 400, 40):
-        pg.evaluate("s => { document.querySelector('.visore-corpo.qz').scrollTop = s; if (!document.querySelector('#avvisi .avviso')) avviso('Risposta registrata', 8000, undefined, [{ testo: 'Annulla', fn: () => {} }]); }", st)
+        pg.evaluate("s => { document.querySelector('.visore-corpo.qz').scrollTop = s; if (!document.querySelector('#avvisi .avviso')) avviso('Avviso di prova', 8000, undefined, [{ testo: 'Annulla', fn: () => {} }]); }", st)
         pg.evaluate(DUE_FOTOGRAMMI); pg.wait_for_function(FERMO); r = pg.evaluate(COLPITO, MOTIVO)
         if 0 < (r['top'] + r['bottom']) / 2 < 780:
             visti += 1

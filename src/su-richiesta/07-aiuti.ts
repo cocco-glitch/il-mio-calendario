@@ -55,7 +55,7 @@ const Aiuti = (() => {
     { id: 'ripianifica', dove: ['studio'], sel: '.ripianifica', testo: 'Ripianifica sposta gli step rimasti indietro nei prossimi giorni liberi del piano.' },
     { id: 'ritorno', dove: ['studio'], sel: '.testata .indietro', testo: 'In alto a sinistra trovi sempre dove sei e la strada per tornare. Funziona anche il tasto Indietro del telefono.' },
     { id: 'step', dove: ['studio'], sel: '.studio-altro', testo: 'In Altro trovi i tuoi quiz, il Centro di creazione e «+ Nuovo corso». Gli argomenti dei corsi e gli esami sono in Progressi, gli errori in Ripassa › Da rifare, il syllabus nella Preparazione del piano.' },
-    { id: 'quiztipi', dove: [], sel: '.qz-abb', testo: 'Quiz, «Abbinamento»: tocca una voce, poi la sua casella: le unisce un ramo; ritoccata, si scioglie. «Metti in ordine»: tocca le voci nell’ordine giusto. «Spiegazione» aperta prima di rispondere annulla la domanda: 0 punti, resta da ripassare.' },
+    { id: 'quiztipi', dove: [], sel: '.qz-abb', testo: 'Quiz, «Abbinamento»: tocca una voce, poi la sua casella: le unisce un ramo; ritoccata, si scioglie. «Metti in ordine»: tocca le voci nell’ordine giusto. «Spiegazione» o «Modifica» prima di rispondere annullano la domanda: 0 punti, resta da ripassare.' },
     { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) apre gli altri comandi in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi, Fonti (libro, pagina) e Vista (schermo pulito, lettura). Resta come lo lasci. Col telefono in orizzontale la domanda sta a sinistra e le risposte a destra: ogni colonna scorre da sé.' },
     { id: 'perche', dove: [], sel: '[data-ai="perche"]', scorri: true, testo: 'Perché ho sbagliato: l’errore spiegato dalla frase del libro, anche senza AI.' },
     { id: 'copie', dove: [], sel: '.copie-btn', testo: 'Una copia dei dati al giorno resta su questo dispositivo, anche senza Drive: da qui la rimetti. C’è anche il cestino di ciò che hai eliminato da oltre 30 giorni.' },
@@ -166,11 +166,11 @@ const Aiuti = (() => {
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
     ['2026-12-22', 'A mezzanotte, con l’app aperta, Oggi e Calendario passano da soli al giorno nuovo. «Chiudi la giornata» fino alle 5 vale per il giorno prima: il titolo dice quale.', ['adesso']],
-    ['2026-12-22', 'Quiz: aprire «Spiegazione» prima di rispondere annulla la domanda. Un avviso te lo chiede; se la apri, 0 punti, nessun effetto sulla memoria e resta da ripassare.', ['quiztipi']],
+    ['2026-12-22', 'Quiz: «Spiegazione» o «Modifica» prima di rispondere annullano la domanda, dopo un avviso: 0 punti, nessun effetto sulla memoria, resta da ripassare. Vista la correzione, la risposta resta.', ['quiztipi']],
     ['2026-12-22', 'Quiz «Abbinamento»: tocca una voce e poi la sua casella, le unisce un ramo come nelle mappe. Toccata di nuovo, si scioglie. «Verifica» si accende con tutte collegate.', ['quiztipi']],
     ['2026-12-22', 'Quiz «Metti in ordine»: ogni riga ha ✓ o ✗ oltre al colore, e la voce che va in quel posto.', ['quiztipi']],
     ['2026-12-21', 'Quiz col telefono o il tablet in orizzontale: domanda a sinistra, risposte a destra, «Indietro» e «Avanti» sempre in vista. In verticale non cambia nulla.', ['quizstrumenti']],
-    ['2026-12-21', 'Quiz: l’avviso «Risposta registrata · Annulla» non copre più «Avanti» né il menu «Motivo dell’errore»: si sposta sopra.', ['quizstrumenti']],
+    ['2026-12-21', 'Quiz: gli avvisi non coprono più «Avanti» né il menu «Motivo dell’errore»: si spostano sopra.', ['quizstrumenti']],
     ['2026-12-21', 'Copie automatiche: su un dispositivo usato da due account si ripristinano solo i tuoi elementi; la scelta dice quanti sono di un altro account.', ['copie']],
     ['2026-12-21', 'Chiave Claude: il tetto di spesa del giorno riparte a mezzanotte, non più all’una.', ['chiaviai']],
     ['2026-12-21', 'Con la tua chiave Claude l’app usa Opus 5.6 e Sonnet 5.6, allo stesso prezzo; la scelta salvata passa da sola alla versione nuova. In Claude il modello lo aggiorna già il tuo piano.', ['chiaviai', 'motoreclaude']],

@@ -1,12 +1,14 @@
 """Spiegazione aperta prima di rispondere (22/12/2026, voce 3 di B; l'utente: «una penalità… come avere invalidata la domanda»).
 A 360×780, 844×390 e 1024×768, in chiaro e in scuro, con risposta multipla e figura, completamento, sequenza, abbinamento e risposta aperta:
 - N1 il primo tocco non apre: avvisa, con «Rispondo prima io» e «Apri lo stesso» (≥ 44 px, in vista); «Rispondo prima io» lascia tutto com'era;
-- N2 confermata: «Domanda annullata», domanda, figura e risposte nel colore del testo già passato della lezione (--tenue) e inerti
+- N2 confermata: «Domanda annullata», domanda, figura e risposte in un solo colore, più chiaro di quello della lezione, e inerti
   (né tocco né Tab né lettori di schermo); la spiegazione resta nel colore pieno e raggiungibile; «Avanti» acceso; nessun segno sulla risposta giusta;
 - N3 niente modo di rispondere dopo: tasti a–e e 1–3, tocchi da codice, «Indietro» e ritorno, uscita e ripresa, cambio di modalità bloccato;
 - N4 conto: 0 punti ma conta nel totale; nessun voto alla memoria; in «Da rifare» né aggiunta né tolta; le altre giuste si tolgono lo stesso; nel risultato «Annullata»;
-- N5 dopo la risposta il tasto apre e chiude come sempre, senza avviso; dopo «annulla la risposta» torna l'avviso; in Esame il tasto non c'è;
-- N6 nessuno scorrimento laterale, contrasto ≥ 4,5:1 anche sul testo spento, 0 errori JS.
+- N5 dopo la risposta il tasto apre e chiude come sempre, senza avviso, e la risposta non si annulla più (la correzione è a schermo); in Esame il tasto non c'è;
+- N6 nessuno scorrimento laterale, 0 errori JS; contrasto ≥ 4,5:1 sul testo attivo e fra 2,4 e 3,2:1 su quello spento: l'utente lo vuole
+  «evidentemente inaccessibile» e una parte disattivata (inert) è esente dal minimo (WCAG 2.2, 1.4.3); sotto 2,4 la domanda non si rileggerebbe;
+- N7 «Modifica» prima di rispondere mostra la risposta nell'editor: stesso avviso e stesso annullamento, poi l'editor si apre; dopo la risposta si apre subito.
 Servizi simulati: nessuno (domande fisse; fornitori AI bloccati)."""
 import os, sys
 from playwright.sync_api import sync_playwright
@@ -35,12 +37,12 @@ MIS = """() => { const cv = document.createElement('canvas').getContext('2d', { 
   const fondo = e => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c[3] > 250) return c; } return [255, 255, 255, 255]; };
   const con = e => { const a = lum(rgb(getComputedStyle(e).color)), b = lum(fondo(e)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
   const tok = n => { const e = document.createElement('i'); e.style.color = 'var(' + n + ')'; document.body.append(e); const c = rgb(getComputedStyle(e).color).join(); e.remove(); return c; };
-  const col = s => $$(s).map(e => rgb(getComputedStyle(e).color).join()), tenue = tok('--tenue'), testo = tok('--testo'), c = $('.visore-corpo');
+  const col = s => $$(s).map(e => rgb(getComputedStyle(e).color).join()), tenue = tok('--tenue'), spento = $('.qz-spenta') && rgb(getComputedStyle($('.qz-domanda')).color).join(), testo = tok('--testo'), c = $('.visore-corpo');
   const sp = '.qz-domanda, .qz-domanda *, .qz-opz-b > span, .qz-nodo > span, .qz-fig figcaption';
-  return { sw: Math.max(c.scrollWidth - c.clientWidth, document.documentElement.scrollWidth - innerWidth), spenti: col(sp).filter(x => x !== tenue).length, n: $$(sp).length,
-    pieni: col('.qz-spiega blockquote').every(x => x === testo) && $$('.qz-spiega blockquote').length > 0, contrasto: Math.min(...$$(sp + ', .qz-spiega blockquote, .qz-nulla, .qz-nulla b').map(con)),
+  return { sw: Math.max(c.scrollWidth - c.clientWidth, document.documentElement.scrollWidth - innerWidth), spenti: col(sp).filter(x => x !== spento || x === tenue).length, chiaro: $$(sp).map(con), n: $$(sp).length,
+    pieni: col('.qz-spiega blockquote').every(x => x === testo) && $$('.qz-spiega blockquote').length > 0, contrasto: Math.min(...$$('.qz-spiega blockquote, .qz-nulla, .qz-nulla b').map(con)),
     inerti: $$('.qz-domanda, .qz-fig, .qz-opz, .qz-abb, .qz-seq, .qz-fill, .qz-app #qz-ans').every(e => e.closest('[inert]')), libera: !$('.qz-spiega')?.closest('[inert]') && !$('.qz-nav').closest('[inert]'),
-    segni: $$('.qz-opz-b.ok, .qz-spunta, .qz-verdetto, .qz-tag').length, linea: $('.qz-fig circle') && rgb(getComputedStyle($('.qz-fig circle')).stroke).join() === tenue }; }"""
+    segni: $$('.qz-opz-b.ok, .qz-spunta, .qz-verdetto, .qz-tag').length, linea: $('.qz-fig circle') && rgb(getComputedStyle($('.qz-fig circle')).stroke).join() === spento }; }"""
 FUOCHI = "() => [...document.querySelectorAll('.qz-app :is(button, input, textarea, select)')].filter(e => !e.disabled && !e.closest('[inert]') && e.offsetParent).map(e => e.dataset.az || e.dataset.cert || e.textContent.trim())"
 def vista(pg, s): return pg.evaluate("s => [...document.querySelectorAll(s)].map(e => { const q = e.getBoundingClientRect(), p = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return [Math.round(q.height), !!p && e.contains(p)]; })", s)
 
@@ -72,12 +74,12 @@ def aspetto(b):
                f'N1 {n}: avviso al posto della spiegazione, 2 tasti in vista {r}, fuoco su «Rispondo prima io»')
             pg.locator('.qz-chiede button').first.click(); ok(pg.locator('.qz-chiede').count() == 0 and pg.evaluate("() => document.querySelector('.qz-carta').innerText") == prima and not pg.evaluate(P0).get('annullata'), f'N1 {n}: «Rispondo prima io» lascia tutto com’era')
             annulla(pg); pg.wait_for_function(FERMO); m = pg.evaluate(MIS); foto(pg, f'{q}-{w}-{tema}-2')
-            ok('Domanda annullata' in pg.inner_text('.qz-nulla') and m['n'] > 0 and m['spenti'] == 0 and m['linea'] in (None, True), f"N2 {n}: {m['n']} testi spenti nel colore della lezione, figura compresa ({m['spenti']} fuori, {m['linea']})")
+            ok('Domanda annullata' in pg.inner_text('.qz-nulla') and m['n'] > 0 and m['spenti'] == 0 and m['linea'] in (None, True), f"N2 {n}: {m['n']} testi spenti in un solo colore, figura compresa ({m['spenti']} fuori, {m['linea']})")
             ok(vista(pg, '.qz-spiega .qz-etich')[0][1] and (h > 390 or vista(pg, '.qz-nulla')[0][1]), f'N2 {n}: «Domanda annullata» si legge senza scorrere')
             ok(m['inerti'] and m['libera'] and m['pieni'] and m['segni'] == 0, f"N2 {n}: domanda e risposte inerti, spiegazione piena e libera, nessun segno sulla giusta ({m['inerti']}, {m['libera']}, {m['pieni']}, {m['segni']})")
             ok('Tocca' not in pg.inner_text('.qz-dx'), f'N2 {n}: nessun invito a toccare le risposte')
             f = pg.evaluate(FUOCHI); ok(set(f) <= {'modo', 'ascolta', 'fonti', 'modifica', 'avanti'} and pg.inner_text('[data-az=avanti]').startswith('Avanti') and 'neutro' not in pg.get_attribute('[data-az=avanti]', 'class'), f'N2 {n}: si raggiungono solo {f}; «Avanti» acceso')
-            ok(m['sw'] <= 0 and m['contrasto'] >= 4.5, f"N6 {n}: laterale {m['sw']}, contrasto minimo {m['contrasto']:.2f}")
+            ok(m['sw'] <= 0 and m['contrasto'] >= 4.5 and min(m['chiaro']) >= 2.4 and max(m['chiaro']) <= 3.2, f"N6 {n}: laterale {m['sw']}, contrasto attivo {m['contrasto']:.2f}, spento {min(m['chiaro']):.2f}–{max(m['chiaro']):.2f}")
             ctx.close()
 
 def regole(b):
@@ -99,15 +101,25 @@ def regole(b):
     pg.click('[data-az=avanti]'); ok(pg.locator('.qz-metro .nulla').count() == 1 and '1 annullata' in pg.get_attribute('.qz-metro', 'aria-label'), 'N3: il righello la segna e la dice')
     pg.click('[data-cert="3"]'); pg.locator('.qz-opz-b', has_text='Prima').click(); pg.wait_for_selector('.qz-verdetto.ok')
     pg.click('[data-az=fonti]'); ok(pg.locator('.qz-spiega').count() == 1 and pg.locator('.qz-chiede').count() == 0, 'N5: dopo la risposta la spiegazione si apre come sempre')
-    pg.locator('#avvisi .avviso', has_text='Risposta registrata').click(); pg.wait_for_selector('.qz-cert'); aperta = pg.locator('.qz-spiega').count(); pg.click('[data-az=fonti]')
-    ok(aperta == 0 and pg.locator('.qz-chiede').count() == 1, 'N5: annullata la risposta la spiegazione si richiude e torna l’avviso'); pg.locator('.qz-chiede button').first.click()
-    pg.click('[data-cert="3"]'); pg.locator('.qz-opz-b', has_text='Prima').click(); pg.wait_for_selector('.qz-verdetto.ok'); pg.click('[data-az=avanti]'); pg.wait_for_selector('.qz-punti')
+    ok(pg.locator('#avvisi .avviso-azione').count() == 0 and pg.locator('.qz-opz-b:not(:disabled)').count() == 0 and pg.evaluate("() => Stato.tutti('quizsessione')[0].stato.P[1].picked") is not None,
+       'N5: con la correzione a schermo nessun avviso offre di annullare la risposta')
+    pg.click('[data-az=avanti]'); pg.wait_for_selector('.qz-punti')
     foto(pg, 'risultato-360'); t = pg.inner_text('.qz-carta'); ok(pg.inner_text('.qz-punti').replace(' ', '').replace('\n', '') == '1/2' and '50%' in t and 'Annullata · Quale' in t, 'N4: 1 su 2, 50%%, «Annullata» nel risultato (%s)' % pg.inner_text('.qz-punti'))
     st = pg.evaluate("() => [Stato.prendi('sq-an-figura') || null, Stato.prendi('sq-an-mcq')?.n]"); ok(st == [None, 1], f'N4: nessun voto alla memoria per l’annullata, uno per l’altra ({st})')
     ok(base == [['Quale', 1], ['Seconda', 1]] and attesa(lambda: aperte() == [['Quale', 1]] or 1 / 0), f'N4: «Da rifare»: l’annullata resta com’era, la giusta se ne va ({base} → {aperte()})')
     ok(pg.locator('.qz-solido').count() == 0, 'N4: con una domanda annullata il risultato non dice «Tutto solido»')
     d = pg.evaluate("() => Stato.tutti('quizesito')[0]?.risultato"); ok(d and d['totale'] == 2 and len(d['dettagli']) == 1 and not d['sbagliate'], 'N4: conta nel totale, non tra le sbagliate né nei concetti')
     ctx.close()
+    # «Modifica»: prima di rispondere l'editor mostrerebbe la risposta corretta
+    ctx, pg = apri(b, 360, 780, 'light', ['figura', 'mcq']); editor = lambda: pg.locator('.ed-giusta').count(); AN = "() => !!Stato.tutti('quizsessione')[0].stato.P[%d].annullata"
+    pg.click('[data-az=modifica]'); pg.wait_for_function(FERMO); foto(pg, 'modifica-360-1')
+    ok(editor() == 0 and 'annulla la domanda' in pg.inner_text('.qz-chiede') and 'Modific' in pg.inner_text('.qz-chiede') and all(x >= 44 and v for x, v in vista(pg, '.qz-chiede button')) and pg.get_attribute('[data-az=fonti]', 'aria-expanded') == 'false', 'N7: «Modifica» prima di rispondere avvisa, l’editor non si apre')
+    pg.locator('.qz-chiede button').first.click(); ok(pg.locator('.qz-chiede').count() == 0 and not pg.evaluate(AN % 0), 'N7: «Rispondo prima io» chiude l’avviso, niente annullato')
+    pg.click('[data-az=modifica]'); pg.click('[data-az=fonti]'); ok('Aprirla' in pg.inner_text('.qz-chiede'), 'N7: da un avviso all’altro cambia il testo, non si chiude'); pg.click('[data-az=modifica]')
+    pg.locator('.qz-chiede button').nth(1).click(); pg.wait_for_selector('.ed-giusta'); ok(pg.evaluate(AN % 0), 'N7: confermata, la domanda è annullata e l’editor si apre')
+    pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('.ed-giusta')"); ok(pg.locator('.qz-nulla').count() == 1, 'N7: chiuso l’editor la domanda resta annullata')
+    pg.click('[data-az=avanti]'); pg.click('[data-cert="3"]'); pg.locator('.qz-opz-b', has_text='Prima').click(); pg.wait_for_selector('.qz-verdetto.ok')
+    pg.click('[data-az=modifica]'); pg.wait_for_selector('.ed-giusta'); ok(pg.locator('.qz-chiede').count() == 0 and not pg.evaluate(AN % 1), 'N7: dopo la risposta l’editor si apre subito, niente annullato'); ctx.close()
     ctx, pg = apri(b, 360, 780, 'light', ['figura', 'mcq'], 'esame'); ok(pg.locator('[data-az=fonti]').count() == 0, 'N5: in Esame il tasto non c’è'); ctx.close()
 
 with sync_playwright() as p:
