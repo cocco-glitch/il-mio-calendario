@@ -36,8 +36,8 @@ const Materiali = (() => {
     const mz = new Map<string, string>(), per = new Map<string, { tot: number; ora: number }>(); U.forEach(z => mz.set(mazzoPiano(z.p.id, z.x.uid), z.u));
     for (const v of Carte.voci()) { const m = Carte.mem(v), c = per.get(v.c.mazzo) || { tot: 0, ora: 0 }; c.tot++; if (!m || m.due <= g && m.ultimo !== g) c.ora++; per.set(v.c.mazzo, c); }
     for (const m of Carte.mazzi()) {
-      const c = per.get(m.id); if (!c) continue;   // un mazzo che contiene solo altri mazzi non è un materiale
-      l.push({ t: 'carte', id: m.id, u: mz.get(m.id) || '', tit: m.nome, quando: m.updatedAt, n: c.ora, st: c.ora ? 1 : 2, sotto: plurale(c.tot, 'carta', 'carte') + ' · ' + (c.ora ? c.ora + ' da ripassare' : 'a posto') });
+      const c = per.get(m.id) || { tot: 0, ora: 0 }; if (!c.tot && (/^mz-pg-/.test(m.id) || Carte.figli(m.id).length)) continue;   // un mazzo che contiene solo altri mazzi (o del piano, ancora vuoto) non è un materiale
+      l.push({ t: 'carte', id: m.id, u: mz.get(m.id) || '', tit: m.nome, quando: m.updatedAt, n: c.ora, st: !c.tot ? 0 : c.ora ? 1 : 2, sotto: !c.tot ? 'ancora vuoto' : plurale(c.tot, 'carta', 'carte') + ' · ' + (c.ora ? c.ora + ' da ripassare' : 'a posto') });
     }
     // Lezioni: la voce del piano da cui è nata; se no le stesse pagine dello stesso libro
     const lez = Stato.tutti<LezioneRec>('lezione').filter(z => !z.deleted && z.schermate?.length), pag = new Map<string, string>();

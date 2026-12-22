@@ -87,7 +87,12 @@ const MenuLungo = {
       ];
       case 'cal': return (['giorno', 'settimana', 'mese', 'agenda'] as VistaCal[]).map(v => ({ t: maiuscola(v), ic: 'cal', f: () => vai('cal', v) }))   // U-141 (R2): resta sul giorno che si stava guardando
         .concat([{ t: 'Nuovo evento', ic: 'piu', f: () => apriNuovo() }]);
-      case 'studio': return [
+      case 'studio': if (studioNuovo()) return [
+        { t: 'Studia ora', ic: 'play', f: () => apriStudiaOra() }, { t: 'Piano', ic: 'cal', f: vs('piano') },
+        { t: 'Flashcard', sotto: 'Materiali', ic: 'carte', f: vs('carte') }, { t: 'Appunti e mappe', sotto: 'Materiali', ic: 'appunti', f: () => vai('appunti') },
+        { t: 'Crea', ic: 'piu', f: () => apriCrea() }, { t: 'Preparazione e syllabus', ic: 'libri', f: () => apriPreparazione() },
+      ];
+      return [
         // 19/12 (Studio a 3 viste): le 3 viste, poi le sezioni più cercate dentro di esse e la Preparazione (ex Syllabus)
         { t: 'Flashcard', sotto: 'Ripassa', ic: 'carte', f: vs('carte') }, { t: 'Da rifare', sotto: 'Ripassa', ic: 'avvertenza', f: vs('errori') },
         { t: 'Piano', ic: 'cal', f: vs('piano') }, { t: 'Preparazione e syllabus', ic: 'libri', f: () => apriPreparazione() },

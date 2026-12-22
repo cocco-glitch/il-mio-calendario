@@ -535,7 +535,7 @@ function vistaMazzo(m: Mazzo): HTMLElement {
   const n = Carte.conta([m.id]), cc = Carte.carteDi(m.id);
   const titolo = () => h('section.card', null, h('h2.card-titolo', null, cc.length + ' carte'));
   return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
-    h('button.btn-testo', { style: { alignSelf: 'flex-start' }, onclick: () => { (UI as any).mazzoAperto = m.padre && Stato.prendi(m.padre) ? m.padre : undefined; disegna(); } }, '‹ Mazzi'),
+    h('button.btn-testo', { style: { alignSelf: 'flex-start' }, onclick: () => { (UI as any).mazzoAperto = !studioNuovo() && m.padre && Stato.prendi(m.padre) ? m.padre : undefined; disegna(); } }, studioNuovo() ? '‹ Materiali' : '‹ Mazzi'),
     h('section.card', null, h('h2.card-titolo', null, m.nome),
       m.sub ? h('div.tenue.piccolo', null, 'Collegato a ' + Studio.etichetta(m.sub) + (m.micro ? ' · microstep ' + m.micro : '') + ': compare nei ripassi e in «Studia ora».') : null,
       h('button.btn.studia-ora', { disabled: !(n.nuove + n.ripasso), onclick: () => avviaCarte([m.id], m.nome) }, n.nuove + n.ripasso ? '▶ Ripassa ' + (n.nuove + n.ripasso) + ' carte' : '✓ Niente per oggi'),

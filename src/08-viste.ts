@@ -18,7 +18,9 @@ const UI = {
   q: '',
   // 19/12 (Fase 1 punto 4, Studio a 3 viste): le viste sono Ripassa ('carte'), Piano, Progressi ('statistiche'). 'errori', 'esami' e 'schede'
   // restano nomi d'arrivo: aprono la loro vista e scorrono alla sezione (vistaStudioBase). 'syllabus' apre il Piano e la Preparazione.
-  studioVista: 'piano' as 'schede' | 'carte' | 'piano' | 'errori' | 'statistiche' | 'esami' | 'syllabus',
+  studioVista: 'piano' as 'schede' | 'carte' | 'piano' | 'errori' | 'statistiche' | 'esami' | 'syllabus' | 'materiali',
+  matTipo: '' as '' | 'quiz' | 'carte' | 'lez' | 'app',   // «Studio unico»: filtro e ricerca di Studio › Materiali
+  matCerca: '',
   progVista: 'ora' as 'ora' | 'memoria' | 'esami',   // «Studio unico» (22/12): le tre pagine di Progressi
   studioScorri: '',   // sezione da portare a schermo dopo il prossimo disegno di Studio (solo dagli ingressi con vaiStudio)
   studioPiano: '',
@@ -35,6 +37,7 @@ const UI = {
 const ORA_PX = 52; // altezza di un'ora nella griglia oraria
 
 function vai(scheda: Scheda, vista?: VistaCal, data?: Date): void {
+  if (/^(note|appunti)$/.test(scheda) && studioNuovo()) { UI.studioVista = 'materiali'; UI.matTipo = 'app'; UI.studioSub = null; delete (UI as any).mazzoAperto; scheda = 'studio'; }   // «Studio unico»: gli appunti stanno in Materiali
   UI.scheda = scheda as string === 'note' ? 'appunti' : scheda;   // D10: le Note sono negli Appunti (comandi, link e stati vecchi)
   if (vista) UI.vista = vista;
   if (data) UI.data = inizioGiorno(data);
@@ -60,13 +63,14 @@ function guardiaIndietro(): void {
  *  Il tasto Studio della barra no: chiude lo step e resta sull'ultima vista (09-main.ts). */
 function vaiStudio(v: typeof UI.studioVista, o: { piano?: string; step?: string; sub?: string } = {}): void {
   const syl = v === 'syllabus';
-  if (studioNuovo() && !syl && !o.sub && vistaStudioBase(v) !== 'piano' && v !== 'carte') {   // «Studio unico»: errori, esami e numeri stanno in Progressi
+  if (v === 'carte' && studioNuovo()) { v = 'materiali'; UI.matTipo = 'carte'; UI.matCerca = ''; delete (UI as any).mazzoAperto; }
+  if (studioNuovo() && !syl && !o.sub && vistaStudioBase(v) !== 'piano') {   // «Studio unico»: errori, esami e numeri stanno in Progressi
     UI.progVista = v === 'esami' ? 'esami' : 'ora'; UI.studioSub = null; UI.studioScorri = v === 'errori' || v === 'schede' ? v : ''; vai('progressi');
     if (!UI.studioScorri) document.querySelector('main')!.scrollTop = 0;
     return;
   }
   UI.studioVista = syl ? 'piano' : v; UI.studioSub = o.sub || null; UI.pianoScorso = false;
-  UI.studioScorri = vistaStudioBase(v) !== v && !syl ? v : '';
+  UI.studioScorri = vistaStudioBase(v) !== v && v !== 'materiali' && !syl ? v : '';
   if (o.piano) UI.studioPiano = o.piano;
   if (o.step) UI.studioStep = o.step;
   vai('studio');

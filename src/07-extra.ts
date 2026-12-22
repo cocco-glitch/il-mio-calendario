@@ -39,11 +39,11 @@ function vistaErrori(): HTMLElement {
       h('summary', null, h('span', null, titolo), icona('dx', 18)), sez) as HTMLDetailsElement;
     return d;
   };
-  const nA = Domande.aperte().length, nP = AIGen.proposte().length;
+  const nA = Domande.aperte().length, nP = AIGen.proposte().length, nuova = studioNuovo();
   // 22/12: entrando in Studio, le righe fuori schermo si impaginano dopo il primo fotogramma (.dr-prima). Solo per quello: con altezze
   // stimate che restano, ai ridisegni la lista salta (v0.80.2, test/scorrimento_ridisegno.py); i ridisegni non la usano mai
   const el = h('div.vista-errori' + (document.querySelector('main')?.dataset.scheda === UI.scheda ? '' : '.dr-prima'), { 'data-sez': 'errori' },
-    h('section.card', null, h('h2.card-titolo', null, lista.length ? 'Da rifare · ' + lista.length : 'Da rifare'),
+    nuova && !lista.length ? null : h('section.card', null, h('h2.card-titolo', null, lista.length ? 'Da rifare · ' + lista.length : 'Da rifare'),
       riga('Soglia «da rifare»', soglia),
       lista.length ? null : h('div.tenue.piccolo', null, 'Nessuna scheda da rifare. Qui arrivano le schede sotto la soglia o segnate a mano; escono quando le rifai.')),
     Array.from(perMat.entries()).map(([m, xs]) => h('section.card', null,
@@ -56,7 +56,7 @@ function vistaErrori(): HTMLElement {
             h('span.voce-sotto', { style: { whiteSpace: 'normal' } }, (p.punteggio != null ? p.punteggio + '%' : 'segnata a mano') + (p.data ? ' · ' + fmt(daYmd(p.data), { day: 'numeric', month: 'short' }) : '') + (p.nota ? ' · ' + p.nota.slice(0, 60) : ''))));
       }))),
     piega('domande', nA ? 'Domande sbagliate · ' + nA + ' da rivedere' : 'Domande sbagliate', nA > 0, sezioneDomande()),
-    piega('ai', nP ? 'Domande nuove dall\'AI · ' + nP + ' da approvare' : 'Domande nuove dall\'AI', nP > 0, AIGen.sezione()));
+    nuova ? null : piega('ai', nP ? 'Domande nuove dall\'AI · ' + nP + ' da approvare' : 'Domande nuove dall\'AI', nP > 0, AIGen.sezione()));
   if (el.matches('.dr-prima')) requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('dr-prima')));
   return el;
 }

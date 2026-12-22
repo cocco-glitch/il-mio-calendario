@@ -112,6 +112,70 @@ const StudioNuovo = (() => {
     return [ricordo(), conConcetti() ? sezionePadronanza() : null, tempo(), sezioneSonno()];
   }
 
+  // ---------- Studio › Materiali ----------
+  const ICONE: Record<TipoMat, string> = { lez: 'libro', quiz: 'quiz', carte: 'carte', app: 'appunti' };
+  const FILTRI: ['' | TipoMat, string][] = [['', 'Tutto'], ['quiz', 'Quiz'], ['carte', 'Carte'], ['lez', 'Lezioni'], ['app', 'Appunti']];
+  const lezione = (id: string, o: { inizio?: boolean; ascolta?: boolean } = {}) => { const z = Stato.prendi<LezioneRec>(id)!; void caricaFontiStudio().then(() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'))
+    .then(() => Lezione.apri(z.fileId, z.pagine, { titolo: z.titolo, voce: z.voce, piano: z.piano, alChiudi: disegna, ...o })).catch((e: Error) => avviso('Non riesco ad aprire la lezione: ' + e.message)); };
+  function apri(m: Materiale): void {
+    if (m.t === 'quiz') CreaQuiz.apri(CreaQuiz.tutti().find(r => r.id === m.id)!, disegna);
+    else if (m.t === 'carte') { UI.studioVista = 'materiali'; (UI as any).mazzoAperto = m.id; vai('studio'); }
+    else if (m.t === 'lez') lezione(m.id);
+    else if (m.mappa) apriMappa(m.id); else apriAppunto(Stato.prendi<Appunto>(m.id));
+  }
+  /** Tocco prolungato: scorciatoie che esistono anche altrove (⋯ del mazzo, «I miei quiz», dentro la lezione e l'appunto). */
+  function menu(m: Materiale): (VoceLungo | null)[] {
+    if (m.t === 'app') return m.mappa ? menuMappa(Stato.prendi<MappaRec>(m.id)!) : menuAppunto(Stato.prendi<Appunto>(m.id)!);
+    if (m.t === 'lez') return [{ t: 'Riprendi', ic: 'play', f: () => lezione(m.id) }, { t: 'Dall’inizio', ic: 'ripeti', f: () => lezione(m.id, { inizio: true }) }, { t: 'Ascolta', ic: 'altoparlante', f: () => lezione(m.id, { ascolta: true }) }];
+    if (m.t === 'carte') return [{ t: 'Ripassa', ic: 'play', f: () => void avviaCarte([m.id], m.tit, { richiesta: true }) }, { t: 'Apri il mazzo', ic: 'carte', f: () => apri(m) }, { t: 'Altre azioni', sotto: 'Rinomina, esporta, elimina', ic: 'ingranaggio', f: () => opzioniMazzo(Stato.prendi<Mazzo>(m.id)!) }];
+    return [{ t: 'Apri', ic: 'quiz', f: () => apri(m) }, ...(typeof Crea === 'undefined' ? [] : Crea.menuQuiz(CreaQuiz.tutti().find(r => r.id === m.id)!, disegna))];
+  }
+  const rigaMat = (m: Materiale) => lungo(riga(m.tit, UI.matTipo && m.u ? m.sotto + ' · ' + dove(m) : m.sotto, () => apri(m), icona(m.mappa ? 'mappa' : ICONE[m.t], 20), dataRelativa(new Date(m.quando)).toLowerCase()), () => menu(m), m.tit);
+  /** Con un filtro l'elenco è unico: l'argomento (o, se il titolo lo dice già, il piano) sta nella riga. */
+  const dove = (m: Materiale) => { const z = Materiali.tutto().u.get(m.u)!; return z.x.titolo === m.tit ? z.p.titolo : z.x.titolo; };
+  /** Si cerca nel titolo, nell'argomento e, per appunti e mappe, anche dentro il testo. */
+  function trovati(): Materiale[] {
+    const { l, u } = Materiali.tutto(), q = norm(UI.matCerca).trim();
+    return l.filter(m => (!UI.matTipo || m.t === UI.matTipo) && (!q || norm(m.tit + ' ' + (u.get(m.u)?.x.titolo || '')).includes(q)
+      || m.t === 'app' && (m.mappa ? norm(Stato.prendi<MappaRec>(m.id)!.nodi.map(n => n.t).join(' ')).includes(q) : normRec('mat:' + m.id, Stato.prendi<Appunto>(m.id)!.testo || '').includes(q))));
+  }
+  function elencoMat(): HTMLElement {
+    const l = trovati(), { u } = Materiali.tutto(), piu = Studio.pkPiani().length > 1, gruppi = new Map<string, Materiale[]>();
+    for (const m of l) { const k = UI.matTipo ? '*' : m.u, g = gruppi.get(k); if (g) g.push(m); else gruppi.set(k, [m]); }
+    const voci = [...gruppi].sort((a, b) => +!a[0] - +!b[0]);   // dal più recente (l è già in ordine); «Senza argomento» in fondo
+    return h('div.sn-elenco', { 'aria-live': 'polite' }, l.length ? aBlocchi('materiali', UI.matTipo + '|' + UI.matCerca, voci.map(([k, x]) => ({ voci: x, sezione: (): [HTMLElement, HTMLElement] => {
+      const z = u.get(k), s = h('section.card', null, k === '*' ? null : h('div.card-testa', null, h('h2.card-titolo', null, z ? z.x.titolo : 'Senza argomento'), h('span.tenue.piccolo', null, (z && piu ? z.p.titolo + ' · ' : '') + x.length))); return [s, s]; } })), rigaMat)
+      : h('section.card', null, UI.matCerca ? vuoto('Prova con altre parole.', 'Niente con questo nome', ['Cancella la ricerca', () => { UI.matCerca = ''; disegna(); }])
+        : vuoto('Un quiz, un mazzo, un appunto o una mappa: tutto quello che crei arriva qui.', 'Ancora niente', ['Crea', () => apriCrea(UI.matTipo === 'app' ? 'appunti' : UI.matTipo === 'carte' ? 'carte' : UI.matTipo === 'quiz' ? 'quiz' : undefined)])));
+  }
+  const altroMat = () => tendina('⋯', () => [
+    { testo: 'I miei quiz', azione: () => CreaQuiz.elenco(), gruppo: 'Gestisci' },
+    { testo: 'Ripasso su misura', azione: () => void caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.apri()), gruppo: 'Gestisci' },
+    { testo: 'Seleziona appunti', azione: () => void caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.appunti()), gruppo: 'Gestisci' },
+    { testo: 'Flashcard', azione: () => void importaCarte(), gruppo: 'Importa' }, { testo: 'Appunti', azione: () => void importaAppunti(), gruppo: 'Importa' }, { testo: 'Sposta quiz importati', azione: () => ImportaDrive.gestisci(), gruppo: 'Importa' },
+    { testo: 'Nuovo mazzo', azione: () => void chiedi('Nome del mazzo', [{ testo: 'Crea', valore: '' }], '', '').then(n => { if (n) editorCarta(Carte.nuovoMazzo(n).id); }), gruppo: 'Crea' },
+    { testo: 'Nuovo corso a schede', azione: () => editorCorso(), gruppo: 'Crea' }, { testo: 'Centro di creazione (avanzato)', azione: () => conCrea(() => Crea.avanzati()), gruppo: 'Crea' }], 'Gestisci, importa e crea');
+  function materiali(): (HTMLElement | null)[] {
+    const mz = (UI as any).mazzoAperto as string | undefined, aperto = mz && Stato.prendi<Mazzo>(mz); if (aperto && !aperto.deleted) return [vistaMazzo(aperto)];
+    if (typeof Crea === 'undefined') void caricaChunk('crea.js', () => typeof Crea !== 'undefined').catch(() => undefined);   // le azioni del tocco prolungato sui quiz
+    let el = elencoMat(), attesa = 0; const t = UI.matTipo, n = AIGen.proposte().length, carte = t === 'carte' ? Carte.conta() : null, ora = carte ? carte.nuove + carte.ripasso : 0;
+    const cerca = h('input.campo', { type: 'search', placeholder: 'Cerca tra i materiali', 'aria-label': 'Cerca tra i materiali', value: UI.matCerca,
+      oninput: () => { UI.matCerca = cerca.value; clearTimeout(attesa); attesa = setTimeout(() => { const x = elencoMat(); el.replaceWith(x); el = x; }, 150) as unknown as number; } }) as HTMLInputElement;
+    return [h('div.sn-cerca', null, cerca, altroMat()),
+      h('div.sn-filtri', { role: 'group', 'aria-label': 'Tipo di materiale' }, FILTRI.map(([v, nome]) => h('button.chip' + (v === t ? '.attivo' : ''), { type: 'button', 'aria-pressed': String(v === t), onclick: () => { UI.matTipo = v; disegna(); } }, nome))),
+      t === 'quiz' && AIGen.piuDebole() ? AIGen.sezione() : n && (!t || t === 'quiz') ? h('section.card', null, riga(n === 1 ? '1 domanda da approvare' : n + ' domande da approvare', 'Scritte dall’AI, non ancora usate', () => AIGen.coda(), icona('ai', 20))) : null,
+      t === 'carte' ? MazziPiani.sezione(disegna) : null,
+      ora ? h('button.btn', { type: 'button', onclick: () => void avviaCarte(undefined, 'Tutti i mazzi') }, icona('play', 18), ' Ripassa ' + plurale(ora, 'carta', 'carte')) : null, el];
+  }
+
+  // ---------- Studio ----------
+  function studio(): HTMLElement {
+    if (UI.studioSub) { const t = Studio.trovaSotto(UI.studioSub); if (t) return vistaSottostep(t.pk, t.mat, t.sub); UI.studioSub = null; }
+    const mat = UI.studioVista === 'materiali' || UI.studioVista === 'carte';
+    return h('div.pagina.sn', null, segmenti('Sezioni di Studio', [['piano', 'Piano'], ['materiali', 'Materiali']], mat ? 'materiali' : 'piano', v => { UI.studioVista = v as 'piano' | 'materiali'; delete (UI as any).mazzoAperto; UI.pianoScorso = false; disegna(); }),
+      ...(mat ? materiali() : corpoPiano()));
+  }
+
   // ---------- Progressi ----------
   function progressi(): HTMLElement {
     if (UI.studioSub) { const t = Studio.trovaSotto(UI.studioSub); if (t) return vistaSottostep(t.pk, t.mat, t.sub); UI.studioSub = null; }
@@ -121,5 +185,5 @@ const StudioNuovo = (() => {
     if (dove) { UI.studioScorri = ''; requestAnimationFrame(() => dove.scrollIntoView({ block: 'start' })); }
     return el;
   }
-  return { progressi, tipiDeboli, allenati };
+  return { progressi, studio, tipiDeboli, allenati };
 })();

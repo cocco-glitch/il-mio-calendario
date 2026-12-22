@@ -110,6 +110,7 @@ legami_voce 14 m
 studio_minuzie 12 m
 materiali_unici 6 m
 studio_nuovo 12 m
+studio_materiali 12 m
 v049_versione 4 c
 v050_aggiorna 8 c
 v051_quote 1 c

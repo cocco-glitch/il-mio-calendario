@@ -634,9 +634,39 @@ function conCrea(f: () => void): void { caricaChunk('crea.js', () => typeof Crea
 function apriCrea(cosa?: CosaCrea): void { conCrea(() => Crea.apri(cosa)); }
 
 // ---------- Vista STUDIO ----------
+/** v0.42: primo avvio di un nuovo account: cerca da solo i pacchetti nel Drive. */
+function cercaPacchetti(): void {
+  if (!Studio.pkStep().length && Drive.collegato && !(window as any)._pkAuto) {
+    (window as any)._pkAuto = true;
+    Studio.caricaDaDrive().then(n => { if (n) { avviso('Trovati nel tuo Drive ' + n + ' pacchetti di studio.'); disegna(); } }).catch(() => { /* senza accesso */ });
+  }
+}
+/** Il piano mostrato in Studio: quello scelto, se no il primo in corso. */
+function pianoScelto(): PkPiano | null {
+  const piano = Studio.pkPiano(); if (!piano) return null;
+  const fineP = (p: PkPiano) => p.giorni.length ? p.giorni[p.giorni.length - 1].data : '';
+  return Studio.pkPiani().find(p => p.id === UI.studioPiano) || Studio.pianiAttivi().find(p => { const g = p.giorni; return g.length && ymd(oggi()) <= g[g.length - 1].data; })
+    || Studio.pianiAttivi().slice().sort((a, b) => fineP(b) < fineP(a) ? -1 : 1)[0] || piano;   // 22/12: finiti tutti, l'ultimo finito (prima il primo)
+}
+/** Studio › Piano sotto la barra delle viste. */
+function corpoPiano(): (HTMLElement | null)[] {
+  const scelto = pianoScelto(), piani = Studio.pkPiani();
+  // v0.56.2 (U8): senza pacchetto-piano la vista Piano resta raggiungibile, con i due pulsanti del generatore
+  if (!scelto) return [vuoto('Nessun piano di studio ancora. Generane uno dalle tue schede o crea un piano intelligente su misura.'), bottoniGeneratore(), avvisoDatiLocali()];
+  // Redesign Piano (14/12, direzione confermata): sopra la lista solo il piano (nome o selettore, ⋯ unico delle azioni) e il righello
+  // 156 (redesign unslop): su una riga, nome in chiaro e «entro …» in secondo piano; l'emoji del titolo salvato non si mostra
+  const tit = scelto.titolo.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''), ie = tit.lastIndexOf(' entro ');
+  const nomeP = [h('span.piano-nome-t', null, ie > 0 ? tit.slice(0, ie) : tit), ie > 0 ? h('span.piano-nome-quando', null, tit.slice(ie + 1)) : null];
+  const titoloP = piani.length > 1 ? tendina('', () => piani.map(p => ({ testo: p.titolo, attiva: p.id === scelto.id, azione: () => { UI.studioPiano = p.id; UI.pianoScorso = false; disegna(); } })), 'Cambia piano, ora ' + scelto.titolo)
+    : h('h2.piano-nome', null, ...nomeP);
+  if (piani.length > 1) { titoloP.classList.add('chip', 'piano-nome'); titoloP.append(...nomeP.filter(Boolean) as HTMLElement[], icona('giu', 16)); }
+  return [h('div.piano-testa', null, titoloP, menuPiano(scelto)), bottoniGeneratore(scelto), righelloPiano(scelto),
+    scelto.nota ? h('div.tenue.piccolo', null, scelto.nota) : null, vistaPiano(scelto)];
+}
 /** 19/12 (Fase 1 punto 4): Studio ha 3 viste e nessuna seconda fila. Ripassa = flashcard + «Da rifare» (ex Errori);
  *  Piano; Progressi = esami e simulazioni + statistiche + argomenti per materia (ex Schede). Il Syllabus è nella Preparazione. */
 function vistaStudio(): HTMLElement {
+  if (studioNuovo()) return vistaNuova(() => StudioNuovo.studio());
   const piano = Studio.pkPiano();
   if (UI.studioSub) { const t = Studio.trovaSotto(UI.studioSub); if (t) return vistaSottostep(t.pk, t.mat, t.sub); UI.studioSub = null; }
   if (UI.studioVista === 'syllabus') UI.studioVista = 'piano';
@@ -653,10 +683,7 @@ function vistaStudio(): HTMLElement {
   const seg = h('div', null, h('div.segmenti.scorre', { role: 'tablist', 'aria-label': 'Sezioni di Studio' }, viste.map(([t, v]) => h('button' + (v === base ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(v === base), onclick: () => vai(v) }, t)),
     h('div.seg-azioni', null, h('button.cq-studio.crea-btn', { onclick: () => apriCrea(), 'aria-label': 'Crea', title: 'Crea quiz, flashcard o appunti da un piano, un libro o un argomento' }, icona('piu', 16), h('span.seg-testo', null, 'Crea')),   // fase C (03/12): un solo percorso
     altro)));
-  if (!Studio.pkStep().length && Drive.collegato && !(window as any)._pkAuto) {   // v0.42: primo avvio di un nuovo account: cerca da solo i pacchetti nel Drive
-    (window as any)._pkAuto = true;
-    Studio.caricaDaDrive().then(n => { if (n) { avviso('Trovati nel tuo Drive ' + n + ' pacchetti di studio.'); disegna(); } }).catch(() => { /* senza accesso */ });
-  }
+  cercaPacchetti();
   const pagina = (...corpo: (HTMLElement | null)[]) => {
     const el = h('div.pagina', null, seg, ...corpo), sez = UI.studioScorri;
     if (sez) { UI.studioScorri = ''; requestAnimationFrame(() => el.querySelector('[data-sez="' + sez + '"]')?.scrollIntoView({ block: 'start' })); }
@@ -664,28 +691,8 @@ function vistaStudio(): HTMLElement {
   };
   if (base === 'carte') return pagina(widgetRipassa(), vistaCarte(), vistaErrori());   // U-055: in cima la stessa coda di «Ripassa (N)»
   if (base === 'statistiche') return pagina(vistaEsami(), vistaStatistiche());
-  if (piano) {
-    const fineP = (p: PkPiano) => p.giorni.length ? p.giorni[p.giorni.length - 1].data : '';
-    const piani = Studio.pkPiani(), scelto = piani.find(p => p.id === UI.studioPiano) || Studio.pianiAttivi().find(p => { const g = p.giorni; return g.length && ymd(oggi()) <= g[g.length - 1].data; })
-      || Studio.pianiAttivi().slice().sort((a, b) => fineP(b) < fineP(a) ? -1 : 1)[0] || piano;   // 22/12: finiti tutti, l'ultimo finito (prima il primo)
-    // Redesign Piano (14/12, direzione confermata): sopra la lista solo il piano (nome o selettore, ⋯ unico delle azioni) e il righello
-    // 156 (redesign unslop): su una riga, nome in chiaro e «entro …» in secondo piano; l'emoji del titolo salvato non si mostra
-    const tit = scelto.titolo.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''), ie = tit.lastIndexOf(' entro ');
-    const nomeP = [h('span.piano-nome-t', null, ie > 0 ? tit.slice(0, ie) : tit), ie > 0 ? h('span.piano-nome-quando', null, tit.slice(ie + 1)) : null];
-    const titoloP = piani.length > 1 ? tendina('', () => piani.map(p => ({ testo: p.titolo, attiva: p.id === scelto.id, azione: () => { UI.studioPiano = p.id; UI.pianoScorso = false; disegna(); } })), 'Cambia piano, ora ' + scelto.titolo)
-      : h('h2.piano-nome', null, ...nomeP);
-    if (piani.length > 1) { titoloP.classList.add('chip', 'piano-nome'); titoloP.append(...nomeP.filter(Boolean) as HTMLElement[], icona('giu', 16)); }
-    return pagina(
-      h('div.piano-testa', null, titoloP, menuPiano(scelto)),
-      bottoniGeneratore(scelto), righelloPiano(scelto),
-      scelto.nota ? h('div.tenue.piccolo', null, scelto.nota) : null,
-      vistaPiano(scelto));
-  }
-  // v0.56.2 (U8): senza pacchetto-piano la vista Piano resta raggiungibile, con i due pulsanti del generatore
-  const vuota = pagina(vuoto('Nessun piano di studio ancora. Generane uno dalle tue schede o crea un piano intelligente su misura.'), bottoniGeneratore(),
-    avvisoDatiLocali());
-  vuota.classList.add('piano-vuoto');
-  return vuota;
+  const el = pagina(...corpoPiano()); if (!piano) el.classList.add('piano-vuoto');
+  return el;
 }
 /** v0.58.6 (U3) → 19/12: l'avviso sui dati locali stava nella vista Schede (primiPassi), ora nello stato vuoto del Piano,
  *  dove arriva chi apre Studio senza dati. Nell'artefatto non c'è: Drive passa dal connettore. */

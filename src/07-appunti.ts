@@ -515,6 +515,16 @@ function miniaturaMano(a: Appunto): string {
     if ((m.im || []).some(x => !imgPronta(x.s))) caricaImmaginiMano(m).then(() => { MINIATURE.delete(k); if (UI.scheda === 'appunti') disegna(); }); }
   return u;
 }
+/** Scorciatoie di una mappa e di un appunto (⭐ tasti multifunzione): le stesse in Appunti e in Materiali. */
+const menuMappa = (m: MappaRec): (VoceLungo | null)[] => [{ t: 'Apri', ic: 'mappa', f: () => apriMappa(m.id) },
+  m.nodi.filter(n => n.padre !== null && n.t.trim()).length > 1 ? { t: 'Ricostruisci a memoria', sotto: 'I sbagliati vanno nel ripasso', ic: 'matita', f: () => apriMappa(m.id, { ricostruisci: true }) } : null,   // blocco 3
+  { t: 'Riporta in un appunto', sotto: 'La mappa come elenco', ic: 'appunti', f: () => void conMappe().then(() => Mappe.riporta(m)) },
+  { t: 'Elimina', ic: 'cestino', pericolo: true, f: async () => {
+    if (await chiedi('Eliminare la mappa «' + m.titolo + '»?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], 'Negli appunti che la mostrano resta il suo titolo.') !== 'si') return;
+    Stato.elimina(m.id); disegna(); avviso('Mappa eliminata.'); } }];
+const menuAppunto = (a: Appunto): (VoceLungo | null)[] => [{ t: 'Apri', ic: 'documento', f: () => apriAppunto(a) }, { t: 'Copri e ricorda', ic: 'cervello', f: () => apriCornell(a, true) },
+    carteDi(a) ? { t: 'Ripassa le sue carte', ic: 'carte', f: () => avviaCarte(['mz-ap-' + a.id.replace(/^ap-/, '')], a.titolo, { richiesta: true }) } : null,
+  { t: 'Vista Cornell', ic: 'modello', f: () => apriCornell(a, false) }];
 function vistaAppunti(): HTMLElement {
   const q = norm((UI as any).apCerca || '');
   const tutti = Appunti.tutti().filter(a => !q || normRec('ap:' + a.id, a.titolo + ' ' + a.testo).includes(q));
@@ -525,12 +535,7 @@ function vistaAppunti(): HTMLElement {
   const mappe = Stato.tutti<MappaRec>('mappa').filter(m => !q || norm(m.titolo + ' ' + m.nodi.map(n => n.t).join(' ')).includes(q)).sort((a, b) => b.updatedAt - a.updatedAt);
   const voceMappa = (m: MappaRec) => {
     const quando = fmt(new Date(m.updatedAt), { day: 'numeric', month: 'short' }), sotto = quando + ' · ' + plurale(m.nodi.length, 'concetto', 'concetti');
-    const menu = () => [{ t: 'Apri', ic: 'mappa', f: () => apriMappa(m.id) },
-      m.nodi.filter(n => n.padre !== null && n.t.trim()).length > 1 ? { t: 'Ricostruisci a memoria', sotto: 'I sbagliati vanno nel ripasso', ic: 'matita', f: () => apriMappa(m.id, { ricostruisci: true }) } : null,   // blocco 3
-      { t: 'Riporta in un appunto', sotto: 'La mappa come elenco', ic: 'appunti', f: () => void conMappe().then(() => Mappe.riporta(m)) },
-      { t: 'Elimina', ic: 'cestino', pericolo: true, f: async () => {
-        if (await chiedi('Eliminare la mappa «' + m.titolo + '»?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], 'Negli appunti che la mostrano resta il suo titolo.') !== 'si') return;
-        Stato.elimina(m.id); disegna(); avviso('Mappa eliminata.'); } }];
+    const menu = () => menuMappa(m);
     return griglia
       ? lungo(h('button.nota-tessera.mp-tessera', { onclick: () => apriMappa(m.id) }, h('span.nota-anteprima.mp-mini', { 'data-mappa': m.id }), h('span.nota-titolo', null, m.titolo), h('span.nota-sotto', null, sotto)), menu, m.titolo)
       : lungo(h('button.voce-lista', { onclick: () => apriMappa(m.id) }, h('span.voce-corpo', null, h('span.voce-titolo', null, icona('mappa', 16), m.titolo), h('span.voce-sotto', null, sotto))), menu, m.titolo);
@@ -541,9 +546,7 @@ function vistaAppunti(): HTMLElement {
     const n = carteDi(a), anteprima = a.testo.replace(/\[\[(?:🗺\s*)?([^\]]+)\]\]/gu, '$1').replace(SEP_CARTA, ' → ').replace(/[#*_{}>`]|^\s*-\s/gm, ' ').replace(/\s*\n\s*/g, ' · ').replace(/\s+/g, ' ').replace(/^[\s·]+/, '').trim().slice(0, griglia ? 160 : 110);
     const quando = fmt(new Date(a.updatedAt), { day: 'numeric', month: 'short' });
     // 06/12 (⭐ tasti multifunzione): stesse scorciatoie in griglia e in elenco
-    const menu = () => [{ t: 'Apri', ic: 'documento', f: () => apriAppunto(a) }, { t: 'Copri e ricorda', ic: 'cervello', f: () => apriCornell(a, true) },
-      n ? { t: 'Ripassa le sue carte', ic: 'carte', f: () => avviaCarte(['mz-ap-' + a.id.replace(/^ap-/, '')], a.titolo, { richiesta: true }) } : null,
-      { t: 'Vista Cornell', ic: 'modello', f: () => apriCornell(a, false) }];
+    const menu = () => menuAppunto(a);
     if (griglia) return lungo(h('button.nota-tessera', { onclick: () => apriAppunto(a) },
       h('span.nota-anteprima' + (manoVuota(a.mano) ? '.testo' : ''), null, !manoVuota(a.mano) ? h('img', { src: miniaturaMano(a), alt: '', loading: 'lazy' }) : (anteprima || 'Appunto vuoto')),
       h('span.nota-titolo', null, a.sub ? segnoMateria(a.sub) : null, a.titolo || 'Appunto'),
