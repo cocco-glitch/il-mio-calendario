@@ -1881,7 +1881,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 /* 21/12 (R, punti 2 e 6 di B): in ascolto restano i paragrafi già letti, attenuati (colore secondario); i prossimi compaiono quando Wind li legge.
    Mentre legge la rispiegazione (nessun p.ora nel testo) la spiegazione resta intera e attenuata: la colonna non resta vuota */
 .lz.ascolto > .lz-testo p.ora ~ p { display: none; }
-.lz.ascolto > .lz-testo p:not(.ora) { color: var(--tenue); }   /* attenuato col colore secondario: contrasto ≥ 4,5:1 (l’opacità scendeva a ~3,3:1) */
+.lz.ascolto > .lz-testo p:not(.ora), .qz-spenta, .qz-spenta * { color: var(--tenue); }   /* attenuato col colore secondario: contrasto ≥ 4,5:1 (l’opacità scendeva a ~3,3:1) */
 .lz-testo p.ora, .lz-ripara p.ora { background: var(--evid); color: var(--su-evid); border-radius: var(--r-xs); box-shadow: 0 0 0 4px var(--evid); }
 /* R (21/12, redesign approvato): l'evidenziatore avanza con la voce, parola per parola (lezione-voce.js, CSS Custom Highlight);
    senza l'API resta il paragrafo intero qui sopra */
