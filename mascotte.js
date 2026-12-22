@@ -393,7 +393,7 @@ const Mascotte = (() => {
                     tasti.delete(t); });
         }));
         osserva.observe(document.body, { childList: true });
-        void caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined');
+        caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined').catch(() => 0);
         prendiClaude();
     }
     function spegni() {

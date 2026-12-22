@@ -150,7 +150,7 @@ const AiClaude = (() => {
     }
     function mascotte() {
         return h('label.interruttore', null, h('input', { type: 'checkbox', checked: mascotteAccesa(), 'aria-label': 'Mascotte assistente',
-            onchange: (e) => { const si = e.target.checked; void caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined').then(() => Mascotte.imposta(si)); } }), h('span'));
+            onchange: (e) => { const i = e.target, si = i.checked; void caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined').then(() => Mascotte.imposta(si), x => { i.checked = !si; throw x; }); } }), h('span'));
     }
     function campo(url) {
         const inp = h('input', { type: 'password', placeholder: 'sk-ant-…', value: chiave(), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: false, 'aria-label': 'Chiave Claude', style: { fontFamily: 'monospace' } });

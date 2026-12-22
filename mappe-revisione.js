@@ -280,7 +280,7 @@ const MappaRevisione = (() => {
                 x.cit ? h('blockquote.mr-cit', null, x.cit) : null,
                 x.stato ? h('p.tenue.piccolo', null, x.stato === 'si' ? 'Accettata' : 'Scartata')
                     : h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => { o.cambia(() => applica(m, x)); if (/sbagliato|impreciso|dubbio/.test(x.tipo) && x.proposta)
-                            void caricaChunk('mappa-concetti.js', () => typeof MappaConcetti !== 'undefined').then(() => MappaConcetti.ricorda(m, [x.nodo])); disegna(); } }, 'Accetta'), h('button.btn.neutro', { type: 'button', onclick: () => fine('no') }, 'Scarta'))
+                            void caricaChunk('mappa-concetti.js', () => typeof MappaConcetti !== 'undefined').then(() => MappaConcetti.ricorda(m, [x.nodo]), () => 0); disegna(); } }, 'Accetta'), h('button.btn.neutro', { type: 'button', onclick: () => fine('no') }, 'Scarta'))
             ].filter(Boolean));
             disegna();
             return li;
