@@ -98,7 +98,7 @@ with sync_playwright() as p:
     ok(not any(x['summary'] == 'Chimica 3.1' for x in pg.evaluate("Object.values(window.__gc.ev)")), 'evento eliminato anche dallo specchio')
     pg.evaluate("(() => { const i = imp(); i.gcalCategorie = ['cat-salute']; Stato.salva(i); })()"); pg.evaluate("GCal.allinea(true)")
     ok(len(pg.evaluate("window.__gc.ev")) == 0, 'filtro categorie: copiati solo quelli scelti')
-    pg.evaluate("(() => { const i = imp(); i.gcalStudio = true; i.gcalStudioOra = '08:30'; i.gcalCategorie = []; Stato.salva(i); })()"); pg.evaluate("GCal.allinea()")
+    pg.evaluate("(() => { const i = imp(); i.vecchieSchede = 'visibili'; i.gcalStudio = true; i.gcalStudioOra = '08:30'; i.gcalCategorie = []; Stato.salva(i); })()"); pg.evaluate("GCal.allinea()")
     st = [x for x in pg.evaluate("Object.values(window.__gc.ev)") if x['summary'].startswith(('📚', 'Raffina'))]
     ok(len(st) >= 50 and any(x['summary'] == '📚 Bio 2.2 · Bioenergetica: glicolisi, Krebs, catena respiratoria' and x['start']['dateTime'] == '2026-11-12T08:30:00' for x in st), 'piano di studio copiato con avviso alle 8:30 (%d blocchi)' % len(st))
     # allineamento 2 (08/12): una sessione del piano AI va su Google al suo orario e con la sua durata, non all'ora fissa dell'avviso
@@ -108,6 +108,14 @@ with sync_playwright() as p:
     ok(len(sp) == 1 and sp[0]['start'].get('dateTime') == '2026-11-13T16:20:00' and sp[0]['end'].get('dateTime') == '2026-11-13T16:55:00', 'sessione AI nello specchio al suo orario e con la sua durata: %s' % [(x['start'], x['end']) for x in sp])
     pg.evaluate("Studio.sposta('B2.2', '2026-12-01')"); pg.evaluate("GCal.allinea()")
     ok(any(x['summary'].startswith('📚 Bio 2.2') and x['start']['dateTime'].startswith('2026-12-01') for x in pg.evaluate("Object.values(window.__gc.ev)")) and len([x for x in pg.evaluate("Object.values(window.__gc.ev)") if x['summary'].startswith('📚 Bio 2.2')]) == 1, 'step spostato: spostato anche su Google Calendar, senza doppioni')
+    # 22/12: vecchie schede archiviate → i blocchi dei due piani del sito si tolgono da Google, il resto non si tocca; «Visibili» li ricopia una volta sola
+    EV = "() => window.__gc.ev"; SCELTA = "async v => { const i = imp(); i.vecchieSchede = v; await Stato.salva(i); window.__gc.log.length = 0; const n = await GCal.allinea(); return [n, window.__gc.log.filter(x => /^DELETE/.test(x)).length, window.__gc.log.filter(x => /^(PUT|POST)/.test(x)).length]; }"
+    prima = pg.evaluate(EV); vecchi = {k for k, x in prima.items() if re.search(r'dal Piano di (studio|raffinamento)', x.get('description', ''))}; resto = {k: x for k, x in prima.items() if k not in vecchi}
+    ok(len(vecchi) >= 50 and any('Sessione specchio' in x['summary'] for x in resto.values()) and any(x['summary'].startswith('Palestra,') for x in resto.values()), 'prima: %d blocchi dei vecchi piani, più %d altri (impegni e piano intelligente)' % (len(vecchi), len(resto)))
+    r = pg.evaluate(SCELTA, 'archiviate')
+    ok(pg.evaluate(EV) == resto and r == [0, len(vecchi), 0], 'archiviate: tolti solo i %d blocchi vecchi, gli altri %d eventi identici e nessuna scrittura %s' % (len(vecchi), len(resto), r))
+    r = pg.evaluate(SCELTA, 'visibili'); r2 = pg.evaluate(SCELTA, 'visibili')
+    ok(pg.evaluate(EV) == prima and r[0] == len(vecchi) and r[1] == 0 and r2 == [0, 0, 0], '«Visibili»: ricopiati uguali a prima, spostamento compreso, una volta sola %s %s' % (r, r2))
     pg.evaluate("(() => { const i = imp(); i.gcalStudio = false; Stato.salva(i); })()"); pg.evaluate("GCal.allinea()")
     ok(not any(x['summary'].startswith('📚') for x in pg.evaluate("Object.values(window.__gc.ev)")), 'piano tolto dallo specchio quando lo disattivi')
     # intervento 2 (06/12): un evento che Google rifiuta (500) va nel registro come avviso; 401/403 no (è autorizzazione, già mostrata)

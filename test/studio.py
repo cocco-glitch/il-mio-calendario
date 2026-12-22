@@ -60,6 +60,8 @@ with sync_playwright() as p:
     # spunto una scheda con un tocco, poi apro il foglio di un'altra e apro il quiz
     pg.locator('.voce-lista.task .spunta').first.click(); pg.wait_for_selector('.voce-lista.task.fatto')
     ok(pg.evaluate("Studio.fatta('C-2.2.1-1')"), 'scheda spuntata')
+    # 22/12: con l'account del proprietario le vecchie schede sono archiviate (test/vecchie_schede.py); qui si provano proprio loro
+    pg.evaluate("(() => { const i = imp(); i.vecchieSchede = 'visibili'; return Stato.salva(i); })()")
     pg.evaluate("Drive.login()"); pg.wait_for_function("() => (Drive.pronto)")
     pg.locator('.voce-corpo', has_text='calcolo del calore').click(); pg.wait_for_selector('.foglio'); pg.screenshot(path='test/24-scheda.png')
     pg.click('.foglio .tendina-btn[aria-label="Altri modi di fare il quiz"]'); pg.click('.tendina-menu >> text=Quiz originale su Drive'); pg.wait_for_selector('.visore-frame')   # U-073 I4: il quiz HTML com'è, dal ⋯
