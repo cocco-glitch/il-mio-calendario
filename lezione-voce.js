@@ -109,7 +109,8 @@ const LezioneVoce = (() => {
                     conto.textContent = e;
             }
         }
-        const HL = typeof Highlight != 'undefined' ? CSS.highlights : undefined;
+        const FERMA = CSS.supports('-webkit-touch-callout', 'none');
+        const HL = !FERMA && typeof Highlight != 'undefined' ? CSS.highlights : undefined;
         let lg;
         let pE = null, t0 = 0, ferma = 0, tic = 0, coda = 0;
         const quota = () => Math.min(.97, (performance.now() - t0) * Ascolta.ritmo() / (Math.max(1, righe[cur]?.text.length || 0) * 62));
@@ -145,7 +146,7 @@ const LezioneVoce = (() => {
                 HL?.delete('lz-detto');
                 if (el)
                     avanza(0);
-                if (el || finita && cur >= 0)
+                if (!FERMA && (el || finita && cur >= 0))
                     tic = window.setInterval(() => { if (parla && !fermo && suono) {
                         const f = quota(), i = traccia.querySelector('.ora i');
                         avanza(f);
@@ -187,7 +188,8 @@ const LezioneVoce = (() => {
             tts = t;
             via0.push(t.onLine?.(e => linea(e.id)) || (() => undefined), t.onPosition?.(e => { if (righe[cur]?.id === e.id) {
                 t0 = performance.now() - e.ms;
-                disegna(quota());
+                if (!FERMA)
+                    disegna(quota());
             } }) || (() => undefined), t.onSound?.(e => { sentito = true; disegnato = e.drawn; const era = suono; suono = !e.drawn || e.on; if (suono && !era && on && !fermo && !vivo)
                 riavvia(); }) || (() => undefined));
             if (on && await t.soundButton?.(slot).catch(() => false) && !sentito) {
@@ -308,7 +310,7 @@ const LezioneVoce = (() => {
                 Schermo.tieni('lezione-voce', true);
                 el?.prepend(barra);
                 void caricaChunk('leggio.js', () => typeof Leggio !== 'undefined').then(() => { if (on && !lg)
-                    lg = Leggio.monta(barra, corpo); }, () => undefined);
+                    lg = Leggio.monta(barra, corpo, FERMA); }, () => undefined);
                 mo.observe(corpo, { childList: true, subtree: true });
                 for (const t of ['pointerdown', 'keydown'])
                     document.addEventListener(t, segna, true);

@@ -10,7 +10,7 @@ const Leggio = (() => {
     const SU = 'felice|corpo:translateY(-4px)|stella:scale(1.2)|sx:translateY(-9px) rotate(-20deg)|dx:translateY(-9px) rotate(20deg)';
     const GESTI = { paragrafo: '550||corpo:translateY(-2.2px)', chiave: '600|felice|corpo:translateY(2.3px)|stella:scale(1.17) rotate(7deg)', figura: '1900||corpo:rotate(4deg)',
         domanda: '1800|chiede|corpo:rotate(9deg)', fine: GIRO + '|' + SU, giusta: '1000|' + SU, sbagliata: '1200|triste|corpo:rotate(-7deg)' };
-    function monta(barra, corpo) {
+    function monta(barra, corpo, ferma = false) {
         const D = corpo.closest('dialog');
         let b = null, s, casa = '', tace = 0, volto = 0, n = 0, vista = true, chiave = 2, lettere = '', vivi = [], espr = [];
         const parte = (x) => s.querySelector('.lg-' + x), base = () => { s.dataset.f = tace ? 'parla' : 'felice'; };
@@ -20,7 +20,7 @@ const Leggio = (() => {
         };
         const respira = (e, a, z) => e.animate({ transform: [a, z] }, { duration: RESPIRO / 2, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
         function gesto(g, giu = false) {
-            if (!b || !muovi())
+            if (!b || ferma || !muovi())
                 return;
             const [ms, f, ...pezzi] = GESTI[g].split('|');
             if (f) {
