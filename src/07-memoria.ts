@@ -140,11 +140,10 @@ const Ripassi = (() => {
    *  PianiAI.materiaDiSk). La materia scritta per nome («Biologia») va sul codice della card («BIO»). Rifatti solo se i dati cambiano. */
   function elementiPerMateria(): Map<string, ElemR[]> {
     if (perMat.v === Stato.ver) return perMat.m;
-    const m = new Map<string, ElemR[]>(), codici = codiciMaterie(), canone = new Map<string, string>();
+    const m = new Map<string, ElemR[]>();
     const metti = (mat: string | undefined, x: ElemR) => {
       if (!mat || !x.ultimo || !(x.s > 0)) return;
-      let c = canone.get(mat); if (c == null) { c = codici.find(k => stessaMateria(k, mat)) || mat; canone.set(mat, c); }
-      const l = m.get(c); if (l) l.push(x); else m.set(c, [x]);
+      const c = materiaUnica(mat), l = m.get(c); if (l) l.push(x); else m.set(c, [x]);
     };
     const diSk = (sk?: string) => { if (!sk) return undefined; const t = trovaScheda(sk); return t ? materiaDi(t.k) : PianiAI.materiaDiSk(sk); };
     for (const r of Stato.tutti<MemoriaV & { sk?: string; ripiego?: boolean }>('memoria')) {
@@ -162,7 +161,7 @@ const Ripassi = (() => {
   }
   /** «Ricordi oggi» di una materia (o, con un giorno futuro, la previsione senza ripassi): media delle R, ogni elemento pesa 1 (decisione 2). */
   function ricordoMateria(mat: string, giorno = ymd(new Date())): { r: number; n: number; aRischio: number } | null {
-    return Fsrs.ricordoMedio(elementiPerMateria().get(mat) || [], giorno, A_RISCHIO);
+    return Fsrs.ricordoMedio(elementiPerMateria().get(materiaUnica(mat)) || [], giorno, A_RISCHIO);
   }
   const materieConRicordo = (): string[] => [...elementiPerMateria().keys()];
   /** Scheda da proporre per il ripasso: una prioritaria non usata negli ultimi ripassi, la più debole (punteggio più basso). */

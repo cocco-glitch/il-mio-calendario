@@ -56,6 +56,21 @@ const unitaVoce = (k?: string): string => { const x = (k || '').split('~'); retu
 const pianoVivo = (u: string): boolean => Studio.pkPiani().some(p => p.id.replace(/^ai-/, '') === u.split('~')[1]);
 /** In quante unità di tutti i piani c'è questo titolo: 1 = il titolo basta a riconoscerla, di più = nel dubbio non si sceglie. */
 const unitaColTitolo = (t: string): number => Studio.pkPiani().reduce((n, p) => n + ((p as PkPianoAI).unita || []).filter(u => u.titolo === t).length, 0);
+/** C8 (22/12): un piano eliminato e rifatto con un altro id. «piano~uid» (come Materiali.di) dell'unità con lo stesso titolo, per un quiz o un mazzo del piano di prima (`radice` = mazzoPiano).
+ *  Solo se quel piano non c'è più, il titolo è di una sola unità in tutti i piani e la materia è la stessa: per i mazzi la dice la lapide del piano o un suo quiz; se non si sa, ''.
+ *  Il titolo di una voce («… · L3 …») vale come quello dell'unità. */
+let pianiPersi = { ver: -1, m: new Map<string, string>() };   // radice → materia; '' = il piano c'è
+function unitaRifatta(radice: string, titolo: string, materia?: string): string {
+  if (!/^mz-pg-/.test(radice)) return '';
+  if (pianiPersi.ver !== Stato.ver) {
+    const m = new Map<string, string>(); for (const q of Stato.tutti<QCreato>('qcreato')) if (!q.deleted && q.pianoId) m.set(mazzoPiano(q.pianoId), materiaDi(q.voceId || '') || q.materia);
+    for (const r of Stato.rec.values()) if (r.type === 'pacchetto' && r.deleted) { const p = (r as Rec & { contenuto?: PkPianoAI }).contenuto, x = p?.vincoliAI?.materiaCodice; if (x) m.set(mazzoPiano(p.id), x); }
+    for (const p of Studio.pkPiani()) m.set(mazzoPiano(p.id), ''); pianiPersi = { ver: Stato.ver, m };
+  }
+  const di = pianiPersi.m.get(radice), mat = materia || di; if (di === '' || !mat) return '';
+  const t = norm(titolo).replace(/ · l\d.*$/, ''), l = (Studio.pkPiani() as PkPianoAI[]).flatMap(p => (p.unita || []).filter(u => norm(u.titolo) === t).map(u => ({ p, u })));
+  return l.length === 1 && stessaMateria(mat, l[0].p.vincoliAI?.materiaCodice || '') ? l[0].p.id.replace(/^ai-/, '') + '~' + l[0].u.uid : '';
+}
 function materiaDi(k: string): string { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; }
 function infoMateria(code: string): { nome: string; breve: string; colore: string } {
   const r = Stato.prendi<MateriaRec>('mat-' + code);

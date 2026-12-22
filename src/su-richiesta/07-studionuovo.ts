@@ -46,10 +46,10 @@ const StudioNuovo = (() => {
       .sort((a, b) => (a.r ?? 1) - (b.r ?? 1));
   }
   function materia(m: string, tipi: Debole[]): HTMLElement {
-    const g = ymd(oggi()), ric = Ripassi.ricordoMateria(m, g), passi = Studio.pianiAttivi().flatMap(p => p.giorni.flatMap(x => x.voci.filter(v => !v.speciale && materiaDi(v.k) === m).map(v => Studio.stepFatto(v.k, p))));
-    const mie = tutteLeSchede().filter(x => x.mat.m === m), fatte = mie.filter(x => Studio.fatta(x.s.id)).length;
+    const g = ymd(oggi()), ric = Ripassi.ricordoMateria(m, g), passi = Studio.pianiAttivi().flatMap(p => p.giorni.flatMap(x => x.voci.filter(v => !v.speciale && materiaUnica(materiaDi(v.k)) === m).map(v => Studio.stepFatto(v.k, p))));
+    const mie = tutteLeSchede().filter(x => materiaUnica(x.mat.m) === m), fatte = mie.filter(x => Studio.fatta(x.s.id)).length;
     const es = esamiNoti().filter(e => e.data >= g && (e.materie || []).some(x => stessaMateria(x, m))).sort((a, b) => a.data < b.data ? -1 : 1)[0], gg = es ? giorniA(es.data) : 0;
-    const con = concettiDeboli(m), miei = tipi.filter(d => stessaMateria(d.m, m)), n = con.length || miei.length;
+    const con = concettiDeboli(m), miei = tipi.filter(d => d.m === m), n = con.length || miei.length;
     return h('section.card', null,
       h('div.card-testa', null, h('h2.card-titolo', { style: { '--c': coloreMateria(m) } }, nomeMateria(m)), es ? h('span.tenue.piccolo', null, gg ? 'esame tra ' + plurale(gg, 'giorno', 'giorni') : 'esame oggi') : null),
       h('div.numeri', null, numeroRicordo(ric),
@@ -63,9 +63,7 @@ const StudioNuovo = (() => {
   function ora(): (HTMLElement | null)[] {
     if (typeof puntiDeboli === 'undefined' || typeof sezionePuntiDeboli === 'undefined') return [h('section.card', null, arriva('progressi.js', () => typeof puntiDeboli !== 'undefined', 'Carico i progressi'))];
     if (typeof Concetti === 'undefined' && conConcetti()) void caricaMotoreStudio().then(disegnaDaDati, () => undefined);
-    const quiz = puntiDeboli().quiz, tipi = tipiDeboli(), codici: string[] = [];
-    for (const m of [...Studio.pianiAttivi().flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => !v.speciale).map(v => materiaDi(v.k)))), ...Studio.pkStep().flatMap(p => p.materie.map(x => x.m)), ...Ripassi.materieConRicordo()])
-      if (m && !codici.some(c => c === m || stessaMateria(c, m))) codici.push(m);
+    const quiz = puntiDeboli().quiz, tipi = tipiDeboli(), codici = materieStudiate();
     const schede = codici.map(m => materia(m, tipi)); schede[0]?.setAttribute('data-sez', 'schede');
     return [puntoDebole(tipi, quiz), ...schede,
       quiz ? h('details.og-piega', { 'data-chiave': 'sn-tipi' }, h('summary', null, h('span', null, 'Tutti i tipi di domanda'), icona('dx', 18)), sezionePuntiDeboli()) : null,

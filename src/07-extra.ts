@@ -30,7 +30,7 @@ const piegheErrori = new Map<string, boolean>();
 function vistaErrori(): HTMLElement {
   const lista = tutteLeSchede().filter(x => daRifare(x.s.id));
   const perMat = new Map<string, typeof lista>();
-  for (const x of lista) { if (!perMat.has(x.mat.m)) perMat.set(x.mat.m, []); perMat.get(x.mat.m)!.push(x); }
+  for (const x of lista) { const m = materiaUnica(x.mat.m); if (!perMat.has(m)) perMat.set(m, []); perMat.get(m)!.push(x); }
   // U-169: la soglia si cambia in un posto solo (Altro › Studio e AI); qui si legge e si raggiunge con un tocco
   const soglia = h('button.btn-testo', { type: 'button', onclick: () => { UI.altroSez = 'studio'; vai('altro'); } }, sogliaErrori() + '% · Cambia');
   const piega = (k: string, titolo: string, apri: boolean, sez: HTMLElement) => {
@@ -158,8 +158,8 @@ const Timer = (() => {
 })();
 
 function minutiStudio(da: Date, a: Date, m?: string): number {
-  const x = ymd(da), y = ymd(a);
-  return Stato.tutti<Sessione>('sessione').filter(s => s.data >= x && s.data <= y && (!m || s.m === m)).reduce((t, s) => t + s.minuti, 0);
+  const x = ymd(da), y = ymd(a), u = m && materiaUnica(m);
+  return Stato.tutti<Sessione>('sessione').filter(s => s.data >= x && s.data <= y && (!u || !!s.m && materiaUnica(s.m) === u)).reduce((t, s) => t + s.minuti, 0);
 }
 function durata(min: number): string { return min >= 60 ? Math.floor(min / 60) + ' h ' + (min % 60 ? pad2(min % 60) + ' min' : '') : min + ' min'; }
 
@@ -189,7 +189,7 @@ function sezioneTempo(titolo = 'Tempo di studio'): HTMLElement {
   // ultimi 14 giorni: minuti per giorno, divisi per materia
   const giorni = Array.from({ length: 14 }, (_, i) => piuGiorni(g, i - 13));
   const ses = Stato.tutti<Sessione>('sessione');
-  const perGiorno = giorni.map(d => { const k = ymd(d), o: Record<string, number> = {}; for (const s of ses) if (s.data === k) o[s.m || '?'] = (o[s.m || '?'] || 0) + s.minuti; return o; });
+  const perGiorno = giorni.map(d => { const k = ymd(d), o: Record<string, number> = {}; for (const s of ses) if (s.data === k) { const m = s.m ? materiaUnica(s.m) : '?'; o[m] = (o[m] || 0) + s.minuti; } return o; });
   // C6 (22/12): nella nuova sezione i minuti dei 7 giorni di ogni materia stanno qui (da spenta sono scritti in ogni materia); dicono anche di chi è il colore
   const sette: Record<string, number> = {}; if (studioNuovo()) for (const o of perGiorno.slice(-7)) for (const m in o) sette[m] = (sette[m] || 0) + o[m];
   const max = Math.max(30, ...perGiorno.map(o => Object.values(o).reduce((a, b) => a + b, 0)));
@@ -204,14 +204,14 @@ function sezioneTempo(titolo = 'Tempo di studio'): HTMLElement {
 function vistaStatistiche(): HTMLElement {
   const g = oggi(), schede = tutteLeSchede();
   // 19/12 (Fase 1 punto 7): anche le materie che hanno solo elementi da ricordare (es. le domande dei piani AI, senza schede)
-  const codici = Array.from(new Set([...schede.map(x => x.mat.m), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m)), ...Stato.tutti<Sessione>('sessione').map(s => s.m || '').filter(Boolean), ...Ripassi.materieConRicordo()]));
+  const codici = Array.from(new Set([...schede.map(x => x.mat.m), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m)), ...Stato.tutti<Sessione>('sessione').map(s => s.m || '').filter(Boolean), ...Ripassi.materieConRicordo()].map(materiaUnica)));
   const ritardo = Studio.inRitardo();
   const righe = codici.map(m => {
-    const mie = schede.filter(x => x.mat.m === m), fatte = mie.filter(x => Studio.fatta(x.s.id));
+    const mie = schede.filter(x => materiaUnica(x.mat.m) === m), fatte = mie.filter(x => Studio.fatta(x.s.id));
     // 19/12 (Fase 1 punto 7, decisione 3): «media punteggi» sostituita da «ricordi oggi» (il punteggio al quiz è un istante, la R la sua evoluzione)
     return { m, tot: mie.length, P: mie.filter(x => x.s.tipo === 'P').length, Pf: fatte.filter(x => x.s.tipo === 'P').length, fatte: fatte.length,
       ric: Ripassi.ricordoMateria(m, ymd(g)), err: mie.filter(x => daRifare(x.s.id)).length,
-      min7: minutiStudio(piuGiorni(g, -6), g, m), rit: ritardo.filter(v => materiaDi(v.k) === m).length };
+      min7: minutiStudio(piuGiorni(g, -6), g, m), rit: ritardo.filter(v => materiaUnica(materiaDi(v.k)) === m).length };
   });
   // 19/12: tolta la riga «Materia più indietro», doppione di «In ritardo di N step» e dei ritardi scritti in ogni materia
   return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
@@ -251,8 +251,8 @@ function rigaRicordo(m: string, ric: { aRischio: number } | null, g: string): HT
  *  Un tocco apre l'argomento come prima; nei corsi tuoi anche «Modifica corso» e «+ Aggiungi argomento». */
 const argomentiAperti = new Set<string>();
 function argomentiMateria(m: string): HTMLElement | null {
-  const pks = Studio.pkStep().filter(pk => pk.materie.some(x => x.m === m));
-  const subs = pks.flatMap(pk => pk.materie.filter(x => x.m === m).flatMap(mat => mat.sottostep));
+  const u = materiaUnica(m), mia = (x: MateriaS) => materiaUnica(x.m) === u, pks = Studio.pkStep().filter(pk => pk.materie.some(mia));
+  const subs = pks.flatMap(pk => pk.materie.filter(mia).flatMap(mat => mat.sottostep));
   const propri = pks.filter(pk => pk.proprio);
   if (!subs.length && !propri.length) return null;
   const N = Studio.numeri(subs.flatMap(Studio.schedeDi));
@@ -274,7 +274,7 @@ function argomentiMateria(m: string): HTMLElement | null {
 let corsiVisti = false;
 /** D5: corsi a schede senza un piano: gli argomenti di ogni materia (gli stessi di Progressi), aperti la prima volta; sotto, i pulsanti per fare un piano. */
 function corsiSenzaPiano(): (HTMLElement | null)[] {
-  const l = [...new Set(Studio.pkStep().flatMap(k => k.materie.map(m => m.m)))]; if (!corsiVisti) l.forEach(m => argomentiAperti.add(m)); corsiVisti = true;
+  const l = [...new Set(Studio.pkStep().flatMap(k => k.materie.map(m => materiaUnica(m.m))))]; if (!corsiVisti) l.forEach(m => argomentiAperti.add(m)); corsiVisti = true;
   return [...l.map(m => h('section.card', null, h('h2.card-titolo', { style: { '--c': coloreMateria(m) } }, nomeMateria(m)), argomentiMateria(m))), bottoniGeneratore()];
 }
 
@@ -388,6 +388,17 @@ function codiceMateria(v: string, perNome: (nome: string) => string = materiaPer
 function codiciMaterie(): string[] { return materieScelta().map(o => o[0]); }
 /** U-052 (R10): stessa materia anche se un lato ha il codice («FIS») e l'altro il nome («Fisica»). */
 function stessaMateria(a: string, b: string): boolean { return !!a && !!b && (norm(a) === norm(b) || norm(nomeMateria(a)) === norm(nomeMateria(b))); }
+/** C7 (22/12): il codice unico di una materia. Piano, corso, timer e quiz possono chiamarla con codici diversi («ECO», «ECN») o per nome: per contare o
+ *  raggruppare si confronta questo, mai il codice grezzo. Ricalcolato solo se i dati cambiano. */
+let materiaUnicaMemo = { ver: -1, m: new Map<string, string>() };
+function materiaUnica(m: string): string {
+  if (materiaUnicaMemo.ver !== Stato.ver) materiaUnicaMemo = { ver: Stato.ver, m: new Map() };
+  let c = materiaUnicaMemo.m.get(m); if (c == null) materiaUnicaMemo.m.set(m, c = codiciMaterie().find(k => stessaMateria(k, m)) || m);
+  return c;
+}
+/** Le materie dei piani attivi, dei corsi e di ciò che si è ripassato, ognuna una volta. */
+const materieStudiate = (): string[] => [...new Set([...Studio.pianiAttivi().flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => !v.speciale).map(v => materiaDi(v.k)))),
+  ...Studio.pkStep().flatMap(p => p.materie.map(x => x.m)), ...Ripassi.materieConRicordo()].filter(Boolean).map(materiaUnica))];
 /** U-052 (R10): l'unica sorgente dei libri per tutti i punti di scelta. `serve`: 'pdf' (almeno un PDF salvato, con id),
  *  'indice' (indice letto), 'uno' (l'uno o l'altro). Ordine: la materia del contesto in testa, poi i più recenti. */
 function libriScelta(opz: { materia?: string; serve?: 'pdf' | 'indice' | 'uno' } = {}): LibroRec[] {

@@ -16,7 +16,7 @@ const PianiAI = (() => {
     if (/^[A-Z]+-\d/.test(sk || '')) return sk.split('-')[0];   // v0.58.3: schede importate da Drive («B-3.3.1-5»)
     if (!/^qc-/.test(sk || '')) return undefined;
     const r = Stato.prendi<QCreato>(sk); if (!r || r.deleted || !r.materia) return undefined;
-    return codiciMaterie().find(c => stessaMateria(c, r.materia)) || r.materia;
+    return materiaUnica(r.materia);
   }
   /** I record statq con la materia dei quiz creati (materiaQ), per segnaliIper/monitoraAffaticamento. */
   const statqConMateria = (): Array<StatQ & { materiaQ?: string }> => Stato.tutti<StatQ>('statq').map(s => { const m = materiaDiSk(s.sk); return m ? { ...s, materiaQ: m } : s; });

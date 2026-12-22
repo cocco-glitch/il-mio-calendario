@@ -168,6 +168,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-22', 'Progressi: piano e corso della stessa materia, anche con sigle diverse, stanno in una scheda sola e i numeri si sommano.', ['progpiega', 'prognuova']],
     ['2026-12-22', 'Nuova sezione Studio, in prova: accendila da Altro › Studio e AI (niente giorni di fila e griglia degli appunti). Spenta, non cambia nulla.', ['studionuova', 'prognuova']],
     ['2026-12-22', 'Piani intelligenti: dopo «Ricalcola» restano i minuti delle parti iniziate e la prova a freddo già fatta.', ['pianoazioni']],
     ['2026-12-22', 'Suggerimenti in Oggi e Studio: se la pagina si aggiorna mentre ne leggi uno, torna finché non lo chiudi tu.', ['adesso']],
@@ -179,7 +180,6 @@ const Aiuti = (() => {
     ['2026-12-22', 'Voto d’esame: dopo un esame Oggi chiede com’è andato e il voto, quando lo sai. Sta in Progressi › Esami passati.', ['esitoesame']],
     ['2026-12-22', 'Ripassi: se studi la stessa cosa su due dispositivi prima che si sincronizzino, valgono tutti e due i voti.', ['oggipiega']],
     ['2026-12-22', 'Quiz: Wind si mette da solo dove c’è posto e non copre più risposte, «Sicuro» o «Verifica». Se lo sposti tu, resta lì.', ['mascotte']],
-    ['2026-12-22', 'A mezzanotte, con l’app aperta, Oggi e Calendario passano da soli al giorno nuovo. «Chiudi la giornata» fino alle 5 vale per il giorno prima: il titolo dice quale.', ['adesso']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

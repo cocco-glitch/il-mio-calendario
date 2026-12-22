@@ -90,7 +90,7 @@ with sync_playwright() as p:
     ok('Sampling distributions' in t and 'Statistics' in t and 'Nessun piano' not in t and not pg.evaluate(FUORI), 'D5 il corso senza piano sta nella vista Piano (%s)' % t[:110])
     s = pg.locator('main .voce-lista', has_text='Sampling distributions')
     ha = s.count()
-    if ha: s.click(); pg.wait_for_function("() => UI.studioSub && /Mean of a sample/.test(document.querySelector('main').innerText)"); pg.evaluate("() => { UI.studioSub = null; disegna(); document.querySelector('.st-argomenti > summary').click(); }"); pg.wait_for_function("() => !document.querySelector('.st-argomenti').open"); pg.evaluate("() => disegna()")
+    if ha: s.click(); pg.wait_for_function("() => UI.studioSub && /Mean of a sample/.test(document.querySelector('main').innerText)"); pg.evaluate("() => { UI.studioSub = null; disegna(); document.querySelector('.st-argomenti > summary').click(); }"); pg.wait_for_function("() => !document.querySelector('.st-argomenti').open && !argomentiAperti.size"); pg.evaluate("() => disegna()")   # l'evento «toggle» arriva dopo il clic: si ridisegna quando l'app ha saputo della chiusura
     ok(ha == 1 and not pg.evaluate("() => document.querySelector('.st-argomenti').open") and pg.locator('main button', has_text='iano').count() > 0, 'D5 l’argomento si apre, se chiudi l’elenco resta chiuso, e il piano si può creare da qui')
     pg.evaluate("() => Stato.elimina('pk-corso-x')"); pg.evaluate("() => disegna()"); ok('Nessun piano' in testo('main'), 'D5 senza corsi né piani resta l’invito a crearne uno')
     b.close()

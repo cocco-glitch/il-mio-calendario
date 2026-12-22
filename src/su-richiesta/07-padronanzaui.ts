@@ -67,7 +67,7 @@ const PadronanzaUI = (() => {
       h('button.btn.neutro', { type: 'button', onclick: () => ComponiQuiz.apri({ tipo: 'cumulativo' }) }, '📚 Quiz cumulativo')));
     if (!righe.length) { el.appendChild(h('p.tenue.piccolo', null, 'Nessun concetto verificato: fai il quiz di una scheda della banca.')); return; }
     const perM = new Map<string, typeof righe>();
-    for (const r of righe) { const t = trovaScheda(r.sk), m = t ? t.m : '?'; const l = perM.get(m) || []; l.push(r); perM.set(m, l); }
+    for (const r of righe) { const t = trovaScheda(r.sk), m = t ? materiaUnica(t.m) : '?'; const l = perM.get(m) || []; l.push(r); perM.set(m, l); }
     for (const [m, l] of perM) {
       const n = Object.fromEntries(VARI.map(s => [s, 0])) as Record<StatoConcetto, number>;
       let tot = 0;

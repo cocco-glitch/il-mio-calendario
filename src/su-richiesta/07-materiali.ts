@@ -31,7 +31,7 @@ const Materiali = (() => {
     for (const r of CreaQuiz.tutti()) {
       const n = r.domande.length, u = r.pianoId ? di(r.pianoId, ArchivioQuiz.uidDi(r)) : '', q = r.domande.map(d => Stato.prendi<StatQ>('sq-' + d.id)).filter(s => s && !s.deleted && s.n) as StatQ[];
       const ok = q.filter(s => s.esito).length, rifare = r.domande.filter(d => daRifare(d.id, g)).length;
-      l.push({ t: 'quiz', id: r.id, u: U.has(u) ? u : '', tit: r.titolo || 'Quiz', quando: Date.parse(r.creato) || r.updatedAt, n: rifare, mai: n - q.length, st: !n ? 0 : ok < n || rifare ? 1 : 2,
+      l.push({ t: 'quiz', id: r.id, u: U.has(u) ? u : r.pianoId ? unitaRifatta(mazzoPiano(r.pianoId), r.titolo, materiaDi(r.voceId || '') || r.materia) : '', tit: r.titolo || 'Quiz', quando: Date.parse(r.creato) || r.updatedAt, n: rifare, mai: n - q.length, st: !n ? 0 : ok < n || rifare ? 1 : 2,
         sotto: !n ? 'in preparazione' : plurale(n, 'domanda', 'domande') + ' · ' + (q.length ? plurale(ok, 'giusta', 'giuste') + (q.length < n ? ' su ' + q.length : '') : 'da fare') });
     }
     // Flashcard: il mazzo dell'unità ha un id fisso; una passata sola su tutte le carte
@@ -39,7 +39,7 @@ const Materiali = (() => {
     for (const v of Carte.voci()) { const m = Carte.mem(v), c = per.get(v.c.mazzo) || { tot: 0, ora: 0, mai: 0 }; c.tot++; if (!m) c.mai++; else if (m.due <= g && m.ultimo !== g) c.ora++; per.set(v.c.mazzo, c); }
     type Conto = { tot: number; ora: number; mai: number };
     const conto = (id: string): Conto => per.get(id) || { tot: 0, ora: 0, mai: 0 }, conFigli = (id: string): Conto => Carte.figli(id).map(f => conFigli(f.id)).reduce((a, b) => ({ tot: a.tot + b.tot, ora: a.ora + b.ora, mai: a.mai + b.mai }), conto(id));
-    const mazzo = (m: Mazzo, c: Conto): Materiale => { const n = c.ora + c.mai; return { t: 'carte', id: m.id, u: mz.get(m.id) || '', tit: m.nome, quando: m.updatedAt, n, st: !c.tot ? 0 : n ? 1 : 2,
+    const mazzo = (m: Mazzo, c: Conto): Materiale => { const n = c.ora + c.mai; return { t: 'carte', id: m.id, u: mz.get(m.id) || unitaRifatta(m.padre || '', m.nome), tit: m.nome, quando: m.updatedAt, n, st: !c.tot ? 0 : n ? 1 : 2,
         sotto: !c.tot ? 'ancora vuoto' : plurale(c.tot, 'carta', 'carte') + (c.ora ? ' · ' + c.ora + ' da ripassare' : '') + (c.mai ? ' · ' + plurale(c.mai, 'nuova', 'nuove') : '') + (n ? '' : ' · a posto') }; };
     for (const m of Carte.mazzi()) {
       const c = conto(m.id), figli = Carte.figli(m.id).length;
