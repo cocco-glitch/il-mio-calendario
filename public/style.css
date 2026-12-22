@@ -64,7 +64,7 @@
   --vetro-ombra: 0 8px 32px rgba(20, 24, 40, .14), inset 0 1px 0 rgba(255, 255, 255, .5);
   --vetro-blur: blur(22px) saturate(1.7);
   --tab-h: 58px;
-  --wind-lato: 52px;   /* tasto di Wind nei visori: lo usano .masc-tasto e lo spazio in fondo di dialog.con-wind */
+  --wind-bordo: #1f1b16; --wind-lato: 52px;   /* tasto di Wind nei visori: lo usano .masc-tasto e lo spazio in fondo di dialog.con-wind */
   --angolo-libero: 64px;   /* L1: angolo in basso a destra dove l'app Claude mette il suo tasto audio se non ha uno spazio (.lz-voce-host) */
   color-scheme: light;
 }
@@ -1834,7 +1834,7 @@ dialog.visore .masc-tasto { bottom: calc(env(safe-area-inset-bottom) + 76px); }
 .masc, .masc svg { display: block; width: 100%; height: 100%; overflow: visible; } .masc * { transform-box: fill-box; transform-origin: center; } .masc [data-v] { display: none; }
 [data-s=neutra] [data-v~=neutra], [data-s=ascolto] [data-v~=ascolto], [data-s=pensa] [data-v~=pensa], [data-s=felice] [data-v~=felice],
 [data-s=confusa] [data-v~=confusa], [data-s=errore] [data-v~=errore], [data-s=legge] [data-v~=legge] { display: inline; }
-.m-b { fill: none; stroke: var(--testo); stroke-width: 10.2; } .m-a { fill: var(--sup); stroke: var(--accento); stroke-width: 7; }
+.m-b { fill: none; stroke: var(--testo); stroke-width: 10.2; } .m-a { fill: none; stroke: var(--accento); stroke-width: 7; }
 .m-g { fill: var(--evid-segno, var(--evid)); stroke: var(--testo); stroke-width: 1.6; stroke-linejoin: round; }
 .m-l { fill: none; stroke: var(--testo); stroke-width: 4.4; stroke-linecap: round; } .masc .m-s { stroke-width: 3; } .m-p { fill: var(--testo); }
 .masc .m-x { stroke: var(--accento); stroke-width: 2.6; } .masc .m-e { stroke: var(--rosso); }
@@ -1874,10 +1874,28 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 /* 21/12 (R, punto 3 di B): una forma sola a 360 e a 1024. Riga 1: nome e «Paragrafo k di n»; riga 2: indietro, pausa, avanti, velocità
    e a destra lo spazio del tasto audio di Claude; riga 3: i tratti dei paragrafi (area di tocco 44 px) */
 .lz-voce { position: relative; display: grid; grid-template-columns: repeat(4, auto) minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; margin: 0 0 12px; padding: 8px 12px; background: var(--sup2); border-radius: var(--r-m); }
-.lz-voce-nome, .lz-voce-n { font-size: var(--t-1); color: var(--tenue); } .lz-voce-nome { grid-column: 1 / 6; } .lz-voce-n { grid-column: 6; justify-self: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lz-voce-n { grid-column: 1 / -1; font-size: var(--t-1); color: var(--tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lz-voce .lz-voce-host { grid-column: 6; justify-self: end; width: 44px; height: 44px; }   /* L1: qui l'app Claude disegna il suo tasto audio (tts.soundButton) */
 .asc-host { flex: none; display: inline-block; width: 40px; height: 40px; vertical-align: middle; }   /* L2: qui l'app Claude disegna il suo tasto audio in quiz e flashcard */
 .asc-ritmo { margin-left: 4px; font-variant-numeric: tabular-nums; }   /* 18/12: velocità della voce accanto al 🔊 acceso (quiz, flashcard) */
+/* 22/12 Wind al leggio (ok utente, prova diario/progetti/wind-animato.html): Wind sta nella barra, a sinistra dei comandi, al posto della scritta
+   «Wind legge ad alta voce». Mentre legge la barra resta fissa in alto (.legge); finita la lettura scorre via e Wind torna a volare. */
+.lz-voce:has(> .masc-tasto) { grid-template-columns: 72px repeat(4, auto) minmax(0, 1fr); gap: 4px; padding-inline: 8px; }
+.lz-voce:has(> .masc-tasto) > .lz-voce-n { grid-column: 2 / -1; } .lz-voce:has(> .masc-tasto) > .lz-traccia { grid-column: 2 / -1; margin-right: 48px; }
+.lz-voce:has(> .masc-tasto) > .lz-voce-host { grid-column: 6; grid-row: 3; }   /* il tasto audio di Claude accanto ai tratti: a 360 px la riga dei comandi è piena */
+.lz-voce:has(> .masc-tasto) > .lz-traccia { grid-row: 3; } .lz-voce .chip { white-space: nowrap; }
+.lz-voce > .masc-tasto { position: static; grid-column: 1; grid-row: 1 / span 3; width: 72px; height: 76px; border-radius: var(--r-m); cursor: pointer; touch-action: manipulation; }
+.lz-voce > .masc-tasto .masc { transform: none; }
+.lz-voce.legge { position: sticky; top: 0; z-index: 2; } dialog.con-wind .visore-corpo:has(.lz-voce.legge) { scroll-padding-top: 132px; }   /* ciò che prende il fuoco o la voce non finisce sotto la barra */
+.masc-tasto.sul-testo:not(.lz-voce > *) .m-a { fill: var(--bg); }
+.masc:has(> .lg) > :not(.lg) { display: none; }
+.lg :is(.m-b, .m-g) { stroke: var(--wind-bordo); } .lg-r { fill: var(--accento); stroke: var(--wind-bordo); stroke-width: 1.6; stroke-linejoin: round; }
+.masc .lg-corpo { transform-origin: 50% 81%; } .masc .lg-nastro { transform-origin: 50% 0; } .masc .lg-giro { transform-origin: 50% 87.9%; } .masc .lg-stella { transform-origin: 50% 75%; }
+.masc .lg-occhi { stroke-width: 9; } .lg-viso { transform: translate(var(--gx, 0), var(--gy, 0)); transition: transform var(--mv-breve) var(--curva); }
+.lg-occhi, .lg [class*=lg-b], .lg[data-f=felice] .lg-occhi, .lg:not([data-f=felice]) .lg-archi { opacity: 0; } .lg:not([data-f=felice]) .lg-occhi { opacity: 1; }
+.lg:not([data-b], [data-f=triste]) .lg-b0, .lg[data-b="0"] .lg-b0, .lg[data-b="1"] .lg-b1, .lg[data-b="2"] .lg-b2, .lg[data-f=triste]:not([data-b]) .lg-b3 { opacity: 1; }
+.lg[data-f=chiede] .lg-viso { transform: translate(1.5px, -2px); }
+@media (prefers-reduced-motion: reduce) { .lg-viso { transition: none; } }
 /* 21/12 (R, punti 2 e 6 di B): in ascolto restano i paragrafi già letti, attenuati (colore secondario); i prossimi compaiono quando Wind li legge.
    Mentre legge la rispiegazione (nessun p.ora nel testo) la spiegazione resta intera e attenuata: la colonna non resta vuota */
 .lz.ascolto > .lz-testo p.ora ~ p { display: none; }
@@ -1914,7 +1932,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
    A destra «faccio»: figura, fonti e Verifica, che scorrono da sole; in fondo lo spazio di Wind, che resta sulla colonna destra.
    In verticale .lz-lato non esiste per l'impaginazione (display: contents): stesso ordine e stesse misure di prima. */
 .lz-lato { display: contents; }
-@media (min-width: 900px) and (orientation: landscape) {
+@media (min-width: 900px) and (min-height: 481px) and (orientation: landscape) {
   dialog.con-wind .visore-corpo:has(> .lz) { padding-bottom: 0; overflow: hidden; }
   .lz { box-sizing: border-box; height: 100%; display: grid; grid-template-columns: minmax(0, 68ch) minmax(360px, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; column-gap: 32px; padding: 16px 24px; }
   .lz > * { grid-column: 1; min-width: 0; }
@@ -1924,6 +1942,17 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
   .lz > .lz-testo { grid-row: 4; }
   .lz > .lz-lato { grid-column: 2; grid-row: 1 / -1; display: block; padding-bottom: calc(env(safe-area-inset-bottom) + 76px + var(--wind-lato) + 8px); }
   .lz-lato > .lz-dom:first-child, .lz-lato > .lz-figure:empty + .lz-fonti-riga:not(:has(:not(:empty))) + .lz-dom { margin-top: 0; border-top: 0; padding-top: 0; }
+}
+/* 22/12 telefono in orizzontale (780×360): il leggio è una colonna fissa a sinistra, il testo parte in alto a destra */
+@media (min-width: 560px) and (max-height: 480px) and (orientation: landscape) {
+  dialog.con-wind .visore-corpo:has(.lz-voce.legge > .masc-tasto) { scroll-padding-top: 8px; }
+  .lz.ascolto:has(> .lz-voce > .masc-tasto) { display: grid; grid-template-columns: 192px minmax(0, 1fr); column-gap: 16px; padding-top: 8px; }
+  .lz.ascolto:has(> .lz-voce > .masc-tasto) > *, .lz.ascolto:has(> .lz-voce > .masc-tasto) > .lz-lato > * { grid-column: 2; min-width: 0; }
+  .lz.ascolto > .lz-voce:has(> .masc-tasto) { grid-column: 1; grid-row: 1 / span 12; align-self: start; position: sticky; top: 8px; grid-template-columns: repeat(3, auto) minmax(0, 1fr); padding: 8px; }
+  .lz.ascolto > .lz-voce > .masc-tasto { grid-row: 1; grid-column: 1 / -1; justify-self: center; width: 88px; height: 92px; }
+  .lz.ascolto > .lz-voce:has(> .masc-tasto) > :is(.lz-voce-n, .lz-traccia) { grid-column: 1 / -1; margin-right: 0; } .lz.ascolto > .lz-voce:has(> .masc-tasto) > .lz-traccia { grid-row: 5; }
+  .lz.ascolto > .lz-voce > [data-az=ritmo] { grid-row: 4; grid-column: 1 / span 2; justify-self: start; }
+  .lz.ascolto > .lz-voce:has(> .masc-tasto) > .lz-voce-host { grid-row: 4; grid-column: 3 / -1; }
 }
 /* 16/12 L5: le pagine con figura vicino alla spiegazione (contiguità): miniatura della pagina, didascalia e linguetta «p. N»; il tocco apre il libro lì */
 .lz-figure { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0 0 12px; } .lz-figure:empty { display: none; }

@@ -19,7 +19,7 @@ Il tts finto avanza solo quando il test lo dice (__passo: finisce la riga che si
     (🔊 non premuto, barra della voce tolta), nessun nuovo tentativo, nessun errore di pagina, la lezione resta usabile («Avanti»).
     J2 voce di Claude non disponibile (use('tts') → null): ripiega sulla voce del sistema (speechSynthesis finta), paragrafo per paragrafo.
 Servizi simulati: window.claude (sample della lezione, tts). Chromium 360×780 su dist-artefatto."""
-import json, os, subprocess
+import json, os, re, subprocess
 from playwright.sync_api import sync_playwright
 from comune import servi, MASCOTTE_SPENTA
 
@@ -172,8 +172,9 @@ with sync_playwright() as pw:
       y = q[0].top + q[0].height / 2; return { una: q.every(r => r.top <= y && r.bottom >= y), fuori: b.scrollWidth > b.clientWidth + 1, tasti: b.querySelectorAll(':scope > button').length, dx: b.getBoundingClientRect().right }; }""")
     ok(riga['una'] and not riga['fuori'] and riga['tasti'] <= 5 and riga['dx'] <= 360, 'H barra della voce su una riga, %d azioni (≤ 5), dentro i 360 px (%s)' % (riga['tasti'], riga))
     ok(pg.evaluate("document.documentElement.scrollWidth <= 360"), 'H 360 px senza scorrimento laterale')
-    nome = pg.evaluate("() => { const n = document.querySelector('.lz-voce-nome'); return { t: n.textContent, intera: n.scrollWidth <= n.clientWidth, w: Math.round(n.getBoundingClientRect().width), sw: n.scrollWidth }; }")
-    ok(nome['t'] == 'Wind legge ad alta voce' and nome['intera'], 'H scritta «Wind legge ad alta voce» intera, sulla riga sopra i tasti (%s)' % nome)
+    nome = pg.evaluate("() => { const n = document.querySelector('.lz-voce-n'); return { t: n.textContent, intera: n.scrollWidth <= n.clientWidth, w: Math.round(n.getBoundingClientRect().width), sw: n.scrollWidth }; }")
+    # 22/12 (Wind al leggio, ok utente): la scritta «Wind legge ad alta voce» lascia il posto a Wind; resta il contatore
+    ok(re.match(r'Paragrafo \d+ di \d+$', nome['t']) and nome['intera'], 'H «Paragrafo k di n» intero, sulla riga sopra i tasti (%s)' % nome)
     # J. caso d'errore della voce (21/12): permesso negato e voce di Claude assente
     NEGATO = """window.__tts.speak = (r, o) => { __s.letture.push({ r: r.map(l => ({ ...l })), rate: o && o.rate }); return Promise.reject({ code: 'not_granted' }); };"""
     SISTEMA = """(() => { window.__tts = null; window.__detto = [];

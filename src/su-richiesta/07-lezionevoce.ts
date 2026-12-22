@@ -78,7 +78,7 @@ const LezioneVoce = (() => {
     traccia.addEventListener('pointercancel', () => { tira = -1; disegna(); });
     // R (21/12, punto 3 di B): la barra ha una forma sola a ogni larghezza; i tratti hanno l'etichetta visibile «Paragrafo k di n»
     const conto = h('span.lz-voce-n', { 'aria-hidden': 'true' });
-    const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, h('span.lz-voce-nome', null, 'Wind legge ad alta voce'), conto, ind, pausa, ava, rit, slot, traccia);
+    const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, conto, ind, pausa, ava, rit, slot, traccia);
     const metti = () => { if (!tasto.isConnected && !v.segnale.aborted) v.barra.append(tasto); };
 
     /** Disegna la barra a paragrafi: pieni i detti, quello che si sente riempito per la parte `f` (0–1). */
@@ -93,6 +93,7 @@ const LezioneVoce = (() => {
     // R (21/12, redesign approvato): l'evidenziatore avanza con la voce, parola per parola (CSS Custom Highlight, niente DOM toccato);
     // il punto si stima dal tempo (62 ms a carattere, come la barra) e si corregge con onPosition. Senza l'API: il paragrafo intero.
     const HL = typeof Highlight != 'undefined' ? CSS.highlights : undefined;
+    let lg: ReturnType<typeof Leggio.monta> | undefined;   // 22/12: Wind al leggio (chunk leggio.js)
     let pE: Element | null = null, t0 = 0, ferma = 0, tic = 0, coda = 0;
     const quota = () => Math.min(.97, (performance.now() - t0) * Ascolta.ritmo() / (Math.max(1, righe[cur]?.text.length || 0) * 62));
     function avanza(f: number, pEl = pE): void {
@@ -109,8 +110,8 @@ const LezioneVoce = (() => {
     function evidenzia(el?: Element | null, finita = false): void {
       corpo.querySelectorAll('.lz p.ora').forEach(p => p.classList.remove('ora'));
       const prima = pE, c = ++coda; pE = el || null; t0 = performance.now(); clearInterval(tic);
-      const parti = () => { if (c !== coda) return; HL?.delete('lz-detto'); if (el) { avanza(0);
-        tic = window.setInterval(() => { if (parla && !fermo) { const f = quota(); avanza(f); disegna(f); } }, 120); } };
+      const parti = () => { if (c !== coda) return; HL?.delete('lz-detto'); if (el) avanza(0);
+        if (el || finita && cur >= 0) tic = window.setInterval(() => { if (parla && !fermo && suono) { const f = quota(); avanza(f); disegna(f); lg?.punto(f); } }, 120); };
       if (el) { el.classList.add('ora'); el.scrollIntoView?.({ block: 'nearest' }); }
       if (finita && HL && prima && prima !== el) { avanza(1, prima); setTimeout(parti, 300); } else parti();
     }
@@ -118,7 +119,7 @@ const LezioneVoce = (() => {
     function linea(id?: string): void {
       const j = righe.findIndex(r => r.id === id); if (j < 0) return;
       if (cur >= 0 && cur < j) for (let k = cur; k < j; k++) fatto.add(pre + righe[k].id);
-      cur = j; evidenzia(id![0] === 'p' ? dove()[+id!.slice(1)] : null, true); disegna();
+      cur = j; const el = id![0] === 'p' ? dove()[+id!.slice(1)] : null; evidenzia(el, true); lg?.riga(el || null, id === 'q'); disegna();
     }
     /** La voce di Claude, presa una volta: righe, posizione e tasto audio dell'host (suono spento all'avvio dove c'è). */
     const prendi = () => preso ??= caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.claude()).then(async x => {
@@ -146,7 +147,7 @@ const LezioneVoce = (() => {
         }
       }
       if (g !== giro) return false;
-      fatto.add(ult); cur = -1; evidenzia(null, true); disegna(); return true;
+      fatto.add(ult); cur = -1; evidenzia(null, true); lg?.fine(); disegna(); return true;
     }
     /** Aspetta che `f` sia vera (a ogni cambio della schermata); `false` se l'ascolto è ripartito. */
     const finche = (f: () => unknown, g: number) => new Promise<boolean>(ok => { const prova = () => g !== giro ? ok(false) : f() ? ok(true) : attese.push(prova); prova(); });
@@ -184,7 +185,8 @@ const LezioneVoce = (() => {
       const el = corpo.querySelector('.lz'); el?.classList.toggle('ascolto', si); el?.classList.toggle('evid-voce', !!HL);
       if (si) {
         lz.schermate.forEach(s => s.domande.forEach(d => d.ripara && lette.add(d))); Schermo.tieni('lezione-voce', true);
-        el?.prepend(barra); mo.observe(corpo, { childList: true, subtree: true });
+        el?.prepend(barra); void caricaChunk('leggio.js', () => typeof Leggio !== 'undefined').then(() => { if (on && !lg) lg = Leggio.monta(barra, corpo); }, () => undefined);
+        mo.observe(corpo, { childList: true, subtree: true });
         for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, segna, true);
         // registro d'uso: la lezione conta mentre la voce parla solo dopo 3 min senza tocchi (prima conta già il tempo a schermo)
         void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => {
@@ -193,7 +195,7 @@ const LezioneVoce = (() => {
         }, () => undefined);
         if (tts) void tts.soundButton?.(slot).catch(() => false);
         riavvia();
-      } else { spegni(); evidenzia(); barra.remove(); fermo = false; scrivi(); }
+      } else { spegni(); evidenzia(); lg?.via(); lg = undefined; barra.remove(); fermo = false; scrivi(); }
     }
     v.segnale.addEventListener('abort', () => { via0.splice(0).forEach(f => f()); clearInterval(tic); HL?.delete('lz-detto'); if (on) { on = false; spegni(); } });
     if (Ascolta.puo()) { metti(); if (Ascolta.on()) accendi(true); }
