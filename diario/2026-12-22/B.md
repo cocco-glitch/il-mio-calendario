@@ -124,3 +124,7 @@
 - Evidenziatore per frase: fce5916, CI 51167534586 verde, riletto e provato da me. Pronto per l'ok del mattino.
 - Pronuncia: 4a12fb6 (claude/pronuncia). Provata da me su 212 frasi che C non aveva visto: circa 190 bene, 15 difetti rimandati a C. Il più grave: un segno meno perso in una formula.
 - Da chiedere al mattino: file nuovo pronuncia.js con limite 6 KB; file nuovo testowind.js con limite 4 KB (di A).
+
+## 21:35Z — pronuncia promossa, refusi cercati
+- C: 85d62af0 promosso, CI 51174008643 in corso. Chiesto a C il chunk pronuncia.js (7 KB) su un ramo a parte.
+- Refusi e 4 errori di contenuto nelle lezioni: elenco in diario/progetti/personalita-dettatura.md. DA DIRE ALL'UTENTE AL MATTINO (esame l'11/01).

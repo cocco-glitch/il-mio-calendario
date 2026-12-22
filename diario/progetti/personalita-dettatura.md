@@ -33,3 +33,16 @@ Campione: 26 lezioni vere, 115 concetti, 752 paragrafi, 371.896 caratteri. Nient
 | Chiarezza (1-5) | 4,0 | 4,0 |
 
 Limiti: giudici della stessa famiglia del modello che scrive; fonte OpenStax tradotta, non il libro dell'utente; nessun ascolto vero.
+
+## Errori di battitura e di contenuto nelle 26 lezioni (Claude Sonnet come correttore, 706.733 caratteri con domande e rispiegazioni; 79 segnalazioni, tutte con frase vera; circa 60 giuste, le altre discutibili)
+Tipi: refusi («ssature» 5 volte, «allelich», «carboossilico», «Methanoarcina», «Creutzfeldt-Jacob» per Jakob), accordi («fibre amielinica»), glossa uguale alla parola, «v_o» al posto di «v₀» (9 volte), una lettera cirillica.
+Errori di CONTENUTO, controllati nel contesto (conoscenza generale, non il libro dell'utente: da confermare lì):
+1. CINEMATICA › Moto parabolico: «retta tangente [alla curva spazio-tempo] la cui inclinazione dà l'accelerazione». Dà la VELOCITÀ; l'accelerazione è la pendenza del grafico velocità-tempo.
+2. Tecniche per l'identificazione › Mutazioni genomiche: «zigote con un corredo cromosomico in più (trisomia)». È UN CROMOSOMA in più; un corredo intero in più è la triploidia.
+3. Membrane biologiche › Raft: chinasi Src «proteina acetilata». È ACILATA (ancorata con un acido grasso). Sta anche nella spiegazione di una domanda.
+4. PRISMA › ECG, EEG, EMG: «elettromielografia». EMG = ELETTROMIOGRAFIA.
+Da controllare sul libro: anticodone della selenocisteina «3'–AGU–5'» (atteso 3'–ACU–5'); «fino a un massimo di 40 kb» (forse minimo).
+Le lezioni salvate NON sono state toccate.
+
+## Pronuncia, giro su tutte le 2.492 frasi (claude/pronuncia 85d62af0)
+829 dette diversamente, 0 segni meno persi, 8 frasi con un simbolo crudo (5 innocue).
