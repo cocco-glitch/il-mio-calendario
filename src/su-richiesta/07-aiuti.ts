@@ -164,6 +164,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-22', 'A mezzanotte, con l’app aperta, Oggi e Calendario passano da soli al giorno nuovo. «Chiudi la giornata» fino alle 5 vale per il giorno prima: il titolo dice quale.', ['adesso']],
     ['2026-12-21', 'Quiz col telefono o il tablet in orizzontale: domanda a sinistra, risposte a destra, «Indietro» e «Avanti» sempre in vista. In verticale non cambia nulla.', ['quizstrumenti']],
     ['2026-12-21', 'Quiz: l’avviso «Risposta registrata · Annulla» non copre più «Avanti» né il menu «Motivo dell’errore»: si sposta sopra.', ['quizstrumenti']],
     ['2026-12-21', 'Copie automatiche: su un dispositivo usato da due account si ripristinano solo i tuoi elementi; la scelta dice quanti sono di un altro account.', ['copie']],
@@ -175,7 +176,6 @@ const Aiuti = (() => {
     ['2026-12-21', 'Prepara la giornata: se chiudi il foglio mentre genera, la pillola «Coda in corso» lo riapre com’era, con l’anello e le fasi, non la schermata della coda.', ['giornata']],
     ['2026-12-21', 'Da Claude all’app con un file: in Claude «Porta nella PWA», nell’app «Prendi da Claude» con i numeri prima di unire. Una riga sola, «Ultimo scambio», dice cosa è arrivato e partito.', ['ponte']],
     ['2026-12-21', 'Accesso a Google scaduto: al primo tocco l’app lo riapre da sola e ora lo dice con «Riapro l’accesso a Google…», così la finestra di Google non arriva senza spiegazione.', ['ponte']],
-    ['2026-12-21', 'Piano, «Ordine»: con «Misto» una riga dice quando aiuta (esercizi e casi da distinguere) e quando no (capitoli di sola teoria: meglio «Per argomento»).', ['ricalcola']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

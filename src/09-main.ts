@@ -230,8 +230,8 @@ function disegna(): void {
   const indietro = inAltro || (UI.scheda === 'altro' && UI.altroSez)
     ? h('button.indietro', { onclick: () => { if (UI.scheda === 'altro') UI.altroSez = null; vai('altro'); } }, icona('sx', 20), 'Altro') : null;
   // U-060: da Oggi il promemoria nuovo scade oggi, se no non comparirebbe in Oggi (la data si toglie nel modulo)
-  const giornoNuovo = UI.scheda === 'cal' ? UI.data : UI.scheda === 'oggi' ? oggi() : undefined;
-  const nuovo = () => UI.scheda === 'task' ? apriTask() : UI.scheda === 'appunti' ? apriAppunto() : apriNuovo(giornoNuovo);
+  const giornoNuovo = () => UI.scheda === 'cal' ? UI.data : UI.scheda === 'oggi' ? oggi() : undefined;   // letto al tocco, non al disegno (22/12: dopo mezzanotte proponeva ieri)
+  const nuovo = () => UI.scheda === 'task' ? apriTask() : UI.scheda === 'appunti' ? apriAppunto() : apriNuovo(giornoNuovo());
 
   const main = h('main' + (stessaScheda ? '' : '.entra'), { 'data-scheda': UI.scheda + (UI.scheda === 'cal' ? UI.vista : '') }, vista);
   svuota(app);
@@ -245,9 +245,9 @@ function disegna(): void {
         h('button.btn-ico', { 'aria-label': 'Cerca', onclick: () => vai('cerca') }, icona('cerca')),
         // U-096: niente «＋» dove creare un evento non c'entra o c'è già il proprio tasto (Altro; Studio ha «Crea»; Biblioteca «＋ Aggiungi»)
         UI.scheda === 'altro' || UI.scheda === 'studio' || UI.scheda === 'biblioteca' ? null
-          : lungo(h('button.btn-ico' + (UI.scheda === 'oggi' ? '.piu-testa' : '.solo-pc'), { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu')), () => MenuLungo.nuovo(giornoNuovo), 'Nuovo'))),
+          : lungo(h('button.btn-ico' + (UI.scheda === 'oggi' ? '.piu-testa' : '.solo-pc'), { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu')), () => MenuLungo.nuovo(giornoNuovo()), 'Nuovo'))),
     main, nav,   // U-174 (R2): nel DOM il contenuto viene prima della barra (la griglia la mette comunque in basso o a sinistra): il Tab entra nella pagina
-    UI.scheda === 'altro' || UI.scheda === 'cerca' || UI.scheda === 'studio' || UI.scheda === 'oggi' || UI.scheda === 'biblioteca' ? null : lungo(h('button.fab', { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu', 26)), () => MenuLungo.nuovo(giornoNuovo), 'Nuovo'),
+    UI.scheda === 'altro' || UI.scheda === 'cerca' || UI.scheda === 'studio' || UI.scheda === 'oggi' || UI.scheda === 'biblioteca' ? null : lungo(h('button.fab', { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu', 26)), () => MenuLungo.nuovo(giornoNuovo()), 'Nuovo'),
   ]);
 
   if (!stessaScheda && fuoco && fuoco.zona === '.tabbar') ripristinaFuoco(app, fuoco);   // 09/12: cambiata sezione dalla barra con la tastiera, il fuoco resta sulla scheda
@@ -334,6 +334,15 @@ function avvisoNovita(): void {
   } catch (_) { return; }
   chiedi('Nuova grafica', [{ testo: 'Ho capito', valore: 'ok' }], '• Scorri a destra o sinistra per cambiare sezione.\n• Tieni premuto un pulsante della barra, un esame o un piano: compaiono le scorciatoie.\n• Promemoria e Note sono in Altro e nei riquadri di Oggi.\n• Pagine a mano: due dita per ingrandire.')
     .then(() => { try { localStorage.setItem('imc-novita-035', '1'); } catch (_) { /* niente */ } });
+}
+
+/** 22/12: il cambio di giorno in un punto solo, per il controllo ogni 30 s (app aperta a mezzanotte) e per il ritorno in app. Vero se il
+ *  giorno è cambiato: chi chiama ridisegna. Il Calendario passa a oggi solo se era sul giorno vecchio, non se ne guardavi un altro apposta. */
+let giornoMostrato = ymd(new Date());
+function cambioGiorno(): boolean {
+  const k = ymd(new Date()); if (k === giornoMostrato) return false;
+  if (ymd(UI.data) === giornoMostrato) UI.data = oggi();
+  giornoMostrato = k; return true;
 }
 
 // ---------- Avvisi in-app (Livello 1 dei promemoria) ----------
@@ -467,11 +476,10 @@ async function avvia(): Promise<void> {
   // U-147 (R22): promemoria e notifiche dopo il primo fotogramma, non nello stesso compito del disegno
   requestAnimationFrame(() => setTimeout(() => {
     controllaAvvisi();
-    setInterval(controllaAvvisi, 30000);
+    setInterval(() => { controllaAvvisi(); if (cambioGiorno()) disegnaDaDati(); }, 30000);
     Notifiche.programma();
   }, 0));
   // Al ritorno sull'app (es. dalla Home dell'iPhone) aggiorno giorno e avvisi.
-  let giornoMostrato = ymd(new Date());
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     controllaAvvisi();
@@ -480,7 +488,7 @@ async function avvia(): Promise<void> {
     void CreaQuiz.proseguiPiani();   // U-034
     if (Drive.collegato) Drive.sincronizza(false);
     Notifiche.programma();
-    if (giornoMostrato !== ymd(new Date())) { giornoMostrato = ymd(new Date()); UI.data = oggi(); }
+    cambioGiorno();
     if (!document.querySelector('.foglio-sfondo')) disegna();
   });
 
