@@ -64,11 +64,11 @@ with sync_playwright() as p:
     def importa(sotto, attesi=None):
         k = 'B' + sotto
         pg.get_by_role('button', name='Importa ' + NOMI[sotto]).click()
-        pg.get_by_label('Corso di destinazione per ' + k).wait_for(timeout=5000)
-        c, pi, g = (pg.get_by_label(x + k).input_value() for x in ('Corso di destinazione per ', 'Piano di destinazione per ', 'Giorno nel piano per '))
+        pg.get_by_label('Corso di destinazione per ' + 'Biologia ' + sotto).wait_for(timeout=5000)
+        c, pi, g = (pg.get_by_label(x + 'Biologia ' + sotto).input_value() for x in ('Corso di destinazione per ', 'Piano di destinazione per ', 'Giorno nel piano per '))
         if attesi: ok((c, pi, g) == attesi, '%s riconosciuto → corso «%s», piano «%s», giorno %s (atteso %s)' % (k, c, pi, g, attesi))
         if sotto == '3.3': pg.wait_for_timeout(300); pg.screenshot(path='test/importadrive.png')
-        pg.get_by_role('button', name='Inserisci ' + k).click()
+        pg.get_by_role('button', name='Inserisci Biologia ' + sotto).click()
         pg.wait_for_function("k => !!Stato.prendi('inn-' + k)", arg=k, timeout=5000)
 
     importa('3.3', ('step-3', 'piano', OGGI))
@@ -93,22 +93,22 @@ with sync_playwright() as p:
     ok(x == [['piano@2026-11-21'], ['piano@2026-11-23'], ['piano@2026-11-24']], 'B4.x nel piano nei giorni 21/23/24, senza duplicati: %s' % x)
     ok(pg.evaluate("Stato.tutti('pacchetto').filter(r => /^pk-drv-/.test(r.id)).length") == 0, 'nessun percorso a parte salvato (solo innesti)')
     # reimportare non duplica
-    pg.get_by_role('button', name='Importa ' + NOMI['3.3']).click(); pg.get_by_label('Corso di destinazione per B3.3').wait_for()
-    pg.get_by_role('button', name='Inserisci B3.3').click(); pg.wait_for_timeout(300)
+    pg.get_by_role('button', name='Importa ' + NOMI['3.3']).click(); pg.get_by_label('Corso di destinazione per Biologia 3.3').wait_for()
+    pg.get_by_role('button', name='Inserisci Biologia 3.3').click(); pg.wait_for_timeout(300)
     ok(pg.evaluate(CONTA, 'B3.3') == {'corsi': ['step-3'], 'voci': ['piano@' + OGGI]} and pg.evaluate("Stato.tutti('innesto').length") == 5, 'reimportare aggiorna senza duplicare')
     # cambia percorso: B3.4 al 25/11 nel piano «Quiz importati»; B4.2 nel corso step-3
-    pg.get_by_role('button', name='Cambia percorso B3.4').click()
-    pg.get_by_label('Piano di destinazione per B3.4').select_option(''); pg.get_by_label('Giorno nel piano per B3.4').fill('2026-11-25')
-    pg.get_by_role('button', name='Sposta qui B3.4').click(); pg.wait_for_timeout(300)
+    pg.get_by_role('button', name='Cambia percorso Bio 3.4').click()
+    pg.get_by_label('Piano di destinazione per Biologia 3.4').select_option(''); pg.get_by_label('Giorno nel piano per Biologia 3.4').fill('2026-11-25')
+    pg.get_by_role('button', name='Sposta qui Biologia 3.4').click(); pg.wait_for_timeout(300)
     x = pg.evaluate(CONTA, 'B3.4')
     ok(x == {'corsi': ['step-3'], 'voci': ['piano@2026-11-18', 'drv-piano@2026-11-25']} or x == {'corsi': ['step-3'], 'voci': ['drv-piano@2026-11-25', 'piano@2026-11-18']}, 'B3.4 nel piano «Importati» il 25/11; il piano originale torna com\'era: %s' % x)
-    pg.get_by_role('button', name='Cambia percorso B3.4').click()
-    pg.get_by_label('Piano di destinazione per B3.4').select_option('piano'); pg.get_by_label('Giorno nel piano per B3.4').fill('2026-11-26')
-    pg.get_by_role('button', name='Sposta qui B3.4').click(); pg.wait_for_timeout(300)
+    pg.get_by_role('button', name='Cambia percorso Bio 3.4').click()
+    pg.get_by_label('Piano di destinazione per Biologia 3.4').select_option('piano'); pg.get_by_label('Giorno nel piano per Biologia 3.4').fill('2026-11-26')
+    pg.get_by_role('button', name='Sposta qui Biologia 3.4').click(); pg.wait_for_timeout(300)
     ok(pg.evaluate(CONTA, 'B3.4') == {'corsi': ['step-3'], 'voci': ['piano@2026-11-26']}, 'B3.4 rimesso nel piano, spostato al 26/11, una volta sola')
-    pg.get_by_role('button', name='Cambia percorso B4.2').click()
-    pg.get_by_label('Corso di destinazione per B4.2').select_option('step-3')
-    pg.get_by_role('button', name='Sposta qui B4.2').click(); pg.wait_for_timeout(300)
+    pg.get_by_role('button', name='Cambia percorso Bio 4.2').click()
+    pg.get_by_label('Corso di destinazione per Biologia 4.2').select_option('step-3')
+    pg.get_by_role('button', name='Sposta qui Biologia 4.2').click(); pg.wait_for_timeout(300)
     ok(pg.evaluate(CONTA, 'B4.2')['corsi'] == ['step-3'] and pg.evaluate("Studio.trovaSotto('B4.2').pk.id") == 'step-3', 'B4.2 spostato nel corso step-3 (sparito dal corso UD4)')
     ok(pg.evaluate("Dominio.haDomande(Studio.schedeDi(Studio.trovaSotto('B4.2').sub)[0].id)"), 'le domande seguono B4.2')
     # l'editor dei corsi non salva gli innesti dentro il corso
@@ -116,7 +116,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("Stato.rec.get('pk-step-3').contenuto.materie.flatMap(m => m.sottostep).every(s => !s.innesto)"), 'salvaPacchetto(step-3) non salva gli innesti')
     ok(pg.evaluate(CONTA, 'B3.3')['corsi'] == ['step-3'], '…ma restano visibili (applicati in lettura)')
     # togli
-    pg.get_by_role('button', name='Togli B4.3').click(); pg.get_by_role('button', name='Togli', exact=True).last.click(); pg.wait_for_timeout(300)
+    pg.get_by_role('button', name='Togli Bio 4.3').click(); pg.get_by_role('button', name='Togli', exact=True).last.click(); pg.wait_for_timeout(300)
     ok(pg.evaluate(CONTA, 'B4.3') == {'corsi': [], 'voci': ['piano@2026-11-24']} and not pg.evaluate("Dominio.haDomande('B-4.3.1-1')"), 'Togli B4.3: sparisce dal corso e dalla Banca; il piano originale resta: %s' % pg.evaluate(CONTA, 'B4.3'))
     # migrazione dei pacchetti v0.58.1 a parte
     pg.evaluate("""() => { Stato.salva({ id: 'pk-drv-b-5.1', type: 'pacchetto', updatedAt: 0, contenuto: { tipo: 'step', id: 'drv-b-5.1', step: 5, titolo: 'B 5.1', aggiornato: '', proprio: true, descrizione: 'Importato da Drive · UD5', risorse: { libri: {}, quiz: {} },
@@ -124,7 +124,7 @@ with sync_playwright() as p:
       Stato.salva({ id: 'bq-B-5.1.1-1', type: 'bancaimc', updatedAt: 0, sk: 'B-5.1.1-1', pk: 'drv-b-5.1', domande: [{ id: 'q-drv-x', sk: 'B-5.1.1-1', t: 'mcq', lv: 'Applicativo', q: 'v?', o: ['a', 'b'], e: '' }] }, true); Stato.notifica(); }""")
     pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(e => e.remove()); ImportaDrive.gestisci()"); pg.wait_for_timeout(300)
     ok(pg.evaluate("!Stato.prendi('pk-drv-b-5.1') && Stato.prendi('inn-B5.1') && Stato.prendi('bq-B-5.1.1-1').pk === 'inn-B5.1' && Studio.trovaSotto('B5.1').pk.id === 'drv-ud-5'"), 'migrazione v0.58.1: corso a parte → innesto, Banca conservata')
-    ok('Cambia percorso' in pg.inner_text('.foglio') and pg.get_by_role('button', name='Cambia percorso B5.1').count() == 1, '«🧭 Sposta quiz importati» elenca gli innesti')
+    ok('Cambia percorso' in pg.inner_text('.foglio') and pg.get_by_role('button', name='Cambia percorso Bio 5.1').count() == 1, '«🧭 Sposta quiz importati» elenca gli innesti')
     pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(e => e.remove()); vai('oggi')"); pg.wait_for_timeout(300)
     oggi = pg.inner_text('body')
     ok('3.3' in oggi, 'Oggi: B3.3 in «Studio di oggi»')

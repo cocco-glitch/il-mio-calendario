@@ -75,9 +75,9 @@ with sync_playwright() as p:
     pg.screenshot(path='test/importaparti.png')
     # 3) importa → Oggi / Studia ora
     pg.get_by_role('button', name='Importa Biologia 3.3').click()
-    pg.get_by_label('Corso di destinazione per B3.3').wait_for(timeout=5000)
-    pg.get_by_label('Giorno nel piano per B3.3').fill(OGGI)
-    pg.get_by_role('button', name='Inserisci B3.3').click()
+    pg.get_by_label('Corso di destinazione per Biologia 3.3').wait_for(timeout=5000)
+    pg.get_by_label('Giorno nel piano per Biologia 3.3').fill(OGGI)
+    pg.get_by_role('button', name='Inserisci Biologia 3.3').click()
     pg.wait_for_function("() => (!!Stato.prendi('inn-B3.3'))", timeout=5000)
     inn = pg.evaluate("(() => { const x = Stato.prendi('inn-B3.3'); return { banche: x.banche.length, rap: !!x.rapporto, rip: x.ripassi.map(r => r.giorni + ':' + (r.target || []).length) }; })()")
     ok(inn == {'banche': 6, 'rap': True, 'rip': ['1:2', '3:1', '7:6']}, '6 schede in Banca, rapporto salvato, ripassi +1/+3/+7 con target: %s' % inn)
@@ -90,8 +90,8 @@ with sync_playwright() as p:
     # 4) reimportare (anche dopo aver tolto una parte da Drive) non perde né duplica
     pg.evaluate("() => { window.__elenco = window.__elenco.filter(f => f.id !== 'p1'); }")
     apri(pg)
-    pg.get_by_role('button', name='Importa Biologia 3.3').click(); pg.get_by_label('Corso di destinazione per B3.3').wait_for()
-    pg.get_by_role('button', name='Inserisci B3.3').click(); pg.wait_for_timeout(400)
+    pg.get_by_role('button', name='Importa Biologia 3.3').click(); pg.get_by_label('Corso di destinazione per Biologia 3.3').wait_for()
+    pg.get_by_role('button', name='Inserisci Biologia 3.3').click(); pg.wait_for_timeout(400)
     n = pg.evaluate("Stato.prendi('inn-B3.3').banche.length + '/' + Stato.tutti('bancaimc').filter(r => /^B-3\\.3/.test(r.sk)).reduce((a, r) => a + r.domande.length, 0) + '/' + Stato.tutti('innesto').length")
     ok(n == '6/108/1', 'reimport con una parte in meno: le schede già importate restano, nessun duplicato: %s' % n)
     # 5) scheda → «🧩 Quiz nell'app» → errore con certezza alta

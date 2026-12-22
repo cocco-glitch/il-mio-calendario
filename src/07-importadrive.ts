@@ -544,6 +544,7 @@ const ImportaDrive = (() => {
   const dove = (x: InnestoRec) => nomeCorso(x) + ' · ' + nomePiano(x) + ', ' + (x.data === ymd(oggi()) ? 'oggi' : breve(x.data));
   /** Il pannello «Dove lo metto?»: corso e piano riconosciuti (cambiabili), giorno, conferma. */
   function pannelloScelta(k: string, titolo: string, d: { corsi: DestinazioneDrive[]; piani: DestinazioneDrive[] }, iniziale: SceltaDrive | null, etichetta: string, ok: (sc: SceltaDrive) => void): HTMLElement {
+    k = titolo.split(' · ')[0];   // le etichette per i lettori di schermo dicono «Biologia 1.1», non il codice (prima dell'import la sigla non c'è ancora)
     const opz = (l: DestinazioneDrive[]) => l.map((x, i) => [x.id, (i === 0 ? '★ ' : '') + x.titolo] as [string, string]);
     const motivoC = h('div.tenue.piccolo'), motivoP = h('div.tenue.piccolo');
     const giorno = h('input', { type: 'date', 'aria-label': 'Giorno nel piano per ' + k, value: (iniziale && iniziale.data) || d.piani[0].data || ymd(oggi()) }) as HTMLInputElement;
@@ -568,7 +569,7 @@ const ImportaDrive = (() => {
     cont.appendChild(h('div.gruppo-titolo', null, 'Già nei tuoi programmi'));
     for (const x of l) {
       const zona = h('div'), info = h('div.tenue.piccolo', null, '→ ' + dove(x));
-      const cambia = h('button.btn.neutro', { 'aria-label': 'Cambia percorso ' + x.k }, 'Cambia percorso') as HTMLButtonElement;
+      const cambia = h('button.btn.neutro', { 'aria-label': 'Cambia percorso ' + Studio.sigla(x.k) }, 'Cambia percorso') as HTMLButtonElement;
       cambia.onclick = () => {
         if (zona.firstChild) { svuota(zona); return; }
         const t = { k: x.k, cod: x.cod, nome: x.nome, sotto: numeroK(x.k), ud: x.ud, dataPacchetto: '' };
@@ -576,7 +577,7 @@ const ImportaDrive = (() => {
           sposta(x.k, scelta); avviso('🧭 ' + Studio.sigla(x.k) + ' → ' + dove(Stato.prendi<InnestoRec>(x.id)!), 5000); listaInnesti(cont);
         }));
       };
-      const togli = h('button.btn-testo', { 'aria-label': 'Togli ' + x.k, onclick: () => { chiedi('Togliere ' + Studio.sigla(x.k) + ' dai programmi?', [{ testo: 'Togli', valore: 'si', pericolo: true }], 'Spariscono le sue domande dalla Banca; i progressi restano salvati.').then(r => { if (r) { rimuovi(x.k); listaInnesti(cont); } }); } }, 'Togli');
+      const togli = h('button.btn-testo', { 'aria-label': 'Togli ' + Studio.sigla(x.k), onclick: () => { chiedi('Togliere ' + Studio.sigla(x.k) + ' dai programmi?', [{ testo: 'Togli', valore: 'si', pericolo: true }], 'Spariscono le sue domande dalla Banca; i progressi restano salvati.').then(r => { if (r) { rimuovi(x.k); listaInnesti(cont); } }); } }, 'Togli');
       cont.appendChild(h('div.cat-riga', null, h('div', { style: { flex: '1', minWidth: '0' } }, h('div.forte', null, Studio.etichetta(x.k) + ' · ' + x.titolo), info, zona), h('div.bottoni', null, cambia, togli)));
     }
   }

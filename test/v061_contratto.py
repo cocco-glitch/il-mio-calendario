@@ -49,9 +49,9 @@ with sync_playwright() as p:
     pg.screenshot(path='test/v061_contratto.png')
     # 3) importa
     pg.get_by_role('button', name='Importa Biologia 3.3').click()
-    pg.get_by_label('Corso di destinazione per B3.3').wait_for(timeout=5000)
-    pg.get_by_label('Giorno nel piano per B3.3').fill(OGGI)
-    pg.get_by_role('button', name='Inserisci B3.3').click()
+    pg.get_by_label('Corso di destinazione per Biologia 3.3').wait_for(timeout=5000)
+    pg.get_by_label('Giorno nel piano per Biologia 3.3').fill(OGGI)
+    pg.get_by_role('button', name='Inserisci Biologia 3.3').click()
     pg.wait_for_function("() => (!!Stato.prendi('inn-B3.3'))", timeout=5000)
     ok('36 domande in Banca' in pg.inner_text('.foglio'), 'esito: 36 domande in Banca')
     banca = pg.evaluate("Stato.tutti('bancaimc').filter(r => /^B-3[.]3/.test(r.sk)).flatMap(r => r.domande.map(d => ({ sk: r.sk, id: d.id, giusta: d.o[0], e: String(d.e) })))")

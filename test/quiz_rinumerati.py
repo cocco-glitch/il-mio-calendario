@@ -30,7 +30,7 @@ STUB = """([files]) => { Object.defineProperty(Drive, 'pronto', { get: () => tru
   Drive.elencaCompleti = async id => (await Drive.elencaTutti(id)).map(f => ({ ...f, mimeType: 'application/json', modifiedTime: '2026-12-20T08:00:00Z' })); Drive.scaricaTesto = async id => JSON.stringify(window.__files[id]); }"""
 CHIUDI = "() => document.querySelectorAll('.aiuto, .foglio-sfondo, .visore').forEach(e => e.remove())"
 with sync_playwright() as p:
-    b = p.chromium.launch(); guasti = []
+    b = p.chromium.launch(); guasti = []; etichette = []
     def pagina(scelta='archiviate', semina=True):
         ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); chiudi_rete(ctx, forza=True)
         pg = ctx.new_page(); pg.on('pageerror', lambda e: guasti.append(str(e)[:200])); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_function('() => Studio.pkStep().length >= 3')
@@ -41,7 +41,7 @@ with sync_playwright() as p:
         ora = pg.evaluate(VISTI); return {t: len(set(ora[t]) - set(prima[t])) for t in ora if set(ora[t]) - set(prima[t])}
     def da_file(pg, nome, k=None):
         pg.evaluate(CHIUDI); pg.evaluate("() => apriCrea('quiz')"); pg.locator('.crea .voce-lista', has_text='Quiz già pronti su Drive').click()
-        r = pg.get_by_role('button', name='Importa ' + nome); r.wait_for(); etichetta = r.inner_text(); r.click(); pg.locator('.innesto-scelta button').click()
+        r = pg.get_by_role('button', name='Importa ' + nome); r.wait_for(); etichetta = r.inner_text(); r.click(); pg.locator('.innesto-scelta button').wait_for(); etichette[:] = pg.evaluate("() => [...document.querySelectorAll('.innesto-scelta [aria-label]')].map(e => e.getAttribute('aria-label'))"); pg.locator('.innesto-scelta button').click()
         pg.locator('.foglio', has_text='domande in Banca').first.wait_for(); return etichetta
     # N1: da file
     ctx, pg = pagina(); prima = pg.evaluate(VISTI); F = 'biologia_1_1_quiz_v058.json'; pg.evaluate(STUB, [{F: pacchetto('1.1')}])
@@ -49,7 +49,7 @@ with sync_playwright() as p:
     ok(t1 == {} and pg.evaluate(VEDO) == ['Biologia 1.1'] and e1 == 'Importa', 'N1 da file: «Biologia 1.1» compare e non torna nessun dato vecchio %s' % t1)
     # N9: come si chiama per l'utente
     k = pg.evaluate("() => Stato.tutti('innesto').find(x => x.nome === 'Biologia').k"); scritto = pg.evaluate("() => [...document.querySelectorAll('.foglio, #avvisi')].map(e => e.innerText).join(' ')")
-    ok(pg.evaluate('k => Studio.sigla(k)', k) == 'Bio 1.1' and k not in scritto and 'Bio 1.1' in scritto, 'N9 si chiama «Bio 1.1»: il codice %s non si legge' % k)
+    ok(pg.evaluate('k => Studio.sigla(k)', k) == 'Bio 1.1' and k not in scritto and 'Bio 1.1' in scritto and len(etichette) == 4 and all(x.endswith('Biologia 1.1') for x in etichette), 'N9 si chiama «Bio 1.1», anche per i lettori di schermo: il codice %s non si legge %s' % (k, etichette))
     # N4: reimportare
     pg.evaluate("j => { window.__files[Object.keys(window.__files)[0]] = j; }", pacchetto('1.1', quanti=3)); e4 = da_file(pg, F); n4 = pg.evaluate(INN)
     pg.evaluate(METTI, 'visibili'); e5 = da_file(pg, F); n5 = pg.evaluate(INN); pg.evaluate(METTI, 'archiviate')
