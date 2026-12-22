@@ -415,6 +415,9 @@ const Stato = (() => {
         // v0.48: statistiche per domanda = contatore per dispositivo (si sommano, non vince l'ultimo)
         const m = mio && e.type === 'statq' && mio.type === 'statq' ? StatQC.unisci(mio, e) : null;
         if (m) { if (!StatQC.uguali(m, mio!)) { rec.set(e.id, m); cambiati.push(m); ver++; } continue; }
+        // 22/12: i ripassi fatti su due dispositivi si uniscono (UnioneMem, 07-unionememoria.ts); lapidi e account diversi: «vince l'ultimo»
+        const um = modo === 'unisci' && mio && e.type === 'memoria' && mio.type === 'memoria' ? UnioneMem.unisci(mio as Memoria, e as Memoria) : null;
+        if (um) { if (!StatQC.uguali(um, mio)) { rec.set(e.id, um); cambiati.push(um); ver++; } continue; }
         // L-A (21/12): la lezione si unisce schermata per schermata (UnioneLz), non «vince l'ultimo» sul record intero: la PWA che
         // salvava solo la posizione cancellava le schermate scritte in Claude. Come per aiutiVisti, +1 ms rispedisce l'unione.
         if (modo === 'unisci' && mio && e.type === 'lezione' && mio.type === 'lezione') {

@@ -16,7 +16,7 @@ const Aiuti = (() => {
       ' Le lezioni si creano in Claude; nell\'app installata si leggono uguali, anche senza chiave, e si riprendono anche dal lettore e da Wind, se coprono la pagina.'
       + ' Senza chiave un «Perché…?» lo confronti tu con la risposta del libro: «Ci sono» o «Mi manca qualcosa». Dopo un errore Wind rispiega (con una chiave) senza salvare.' },
     { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per flashcard, errori o simulazione.' },
-    { id: 'oggipiega', dove: ['oggi'], sel: '.og-riepilogo .og-tessera', testo: 'Le tre tessere: l’esame apre la preparazione, i ripassi la coda in Studio, gli step il Piano di oggi.' },
+    { id: 'oggipiega', dove: ['oggi'], sel: '.og-riepilogo .og-tessera', testo: 'Le tre tessere: l’esame apre la preparazione, i ripassi la coda in Studio (contano quelli fatti su ogni dispositivo), gli step il Piano di oggi.' },
     { id: 'agendaoggi', dove: ['oggi'], sel: '.agenda-oggi .ag-lista', testo: 'Impegni e promemoria di oggi in un solo elenco: a sinistra l’ora, in cima gli scaduti. Da 5 voci in su se ne vedono 3 e «Altri N nel calendario» apre il giorno intero. Tieni premuta una riga per le azioni.' },
     { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz. Se il piano è nato dal gradino 2 in su, solo lezione e quiz.' +
       'Un argomento di poche pagine fa tutti i livelli in una sessione (L1–L4): il suo menu ha la mappa e il quiz di tutti i livelli.' },
@@ -167,6 +167,7 @@ const Aiuti = (() => {
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
     ['2026-12-22', 'Voto d’esame: dopo un esame Oggi chiede com’è andato e il voto, quando lo sai. Sta in Progressi › Esami passati.', ['esitoesame']],
+    ['2026-12-22', 'Ripassi: se studi la stessa cosa su due dispositivi prima che si sincronizzino, valgono tutti e due i voti e la data del prossimo ripasso ne tiene conto. Prima restava solo l’ultimo.', ['oggipiega']],
     ['2026-12-22', 'Quiz: Wind si mette da solo dove c’è posto e non copre più risposte, «Sicuro» o «Verifica». Se lo sposti tu, resta lì.', ['mascotte']],
     ['2026-12-22', 'A mezzanotte, con l’app aperta, Oggi e Calendario passano da soli al giorno nuovo. «Chiudi la giornata» fino alle 5 vale per il giorno prima: il titolo dice quale.', ['adesso']],
     ['2026-12-22', 'Quiz: «Spiegazione» o «Modifica» prima di rispondere annullano la domanda, dopo un avviso: 0 punti, nessun effetto sulla memoria, resta da ripassare. Vista la correzione, la risposta resta.', ['quiztipi']],
@@ -177,7 +178,6 @@ const Aiuti = (() => {
     ['2026-12-21', 'Copie automatiche: su un dispositivo usato da due account si ripristinano solo i tuoi elementi; la scelta dice quanti sono di un altro account.', ['copie']],
     ['2026-12-21', 'Chiave Claude: il tetto di spesa del giorno riparte a mezzanotte, non più all’una.', ['chiaviai']],
     ['2026-12-21', 'Con la tua chiave Claude l’app usa Opus 5.6 e Sonnet 5.6, allo stesso prezzo; la scelta salvata passa da sola alla versione nuova. In Claude il modello lo aggiorna già il tuo piano.', ['chiaviai', 'motoreclaude']],
-    ['2026-12-21', 'Calendario stampato: niente più linea rossa dell’ora corrente. A schermo resta.', ['lungoevento']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

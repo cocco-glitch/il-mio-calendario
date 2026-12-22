@@ -17,8 +17,9 @@ async function t(nome, fn) { try { await fn(); ok++; console.log('  ✓ ' + nome
 function eq(a, b, m) { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error((m || 'atteso') + ': ' + y.slice(0, 200) + ', ottenuto ' + x.slice(0, 200)); }
 function vero(c, m) { if (!c) throw new Error(m || 'condizione falsa'); }
 // 21/12: Riepilogo.conta ripara come Stato.unisci, con il riparaRec vero (03-modello.ts, da LISTE_IMP a Stato escluso)
-const modello = fs.readFileSync(path.join(SRC, '../03-modello.ts'), 'utf8'), ripara = modello.slice(modello.indexOf('const LISTE_IMP'), modello.indexOf('const Stato = '));
-const codice = [ts.transpileModule(ripara, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText].concat(['../07-scambio.ts', '07-fontistudiodrive.ts', '07-ponte.ts', '07-riepilogo.ts', '07-drivepwa.ts'].map(f => ts.transpileModule(fs.readFileSync(path.join(SRC, f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText)).join('\n')
+const modello = fs.readFileSync(path.join(SRC, '../03-modello.ts'), 'utf8'), ripara = modello.slice(modello.indexOf('const LISTE_IMP'), modello.indexOf('const Stato = '))
+  + modello.slice(modello.indexOf('const StatQC = '), modello.indexOf('};', modello.indexOf('const StatQC = ')) + 2) + '\n';   // 22/12: serve a UnioneMem
+const codice = [ts.transpileModule(ripara, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText].concat(['../07-fsrs.ts', '../07-unionememoria.ts', '../07-scambio.ts', '07-fontistudiodrive.ts', '07-ponte.ts', '07-riepilogo.ts', '07-drivepwa.ts'].map(f => ts.transpileModule(fs.readFileSync(path.join(SRC, f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText)).join('\n')
   + '\n;this.P = Ponte; this.F = FontiStudioDrive; this.R = Riepilogo; this.D = DrivePwa; this.S = Scambio;';
 
 // ---------- Drive finto, in comune: file con cartella, versione (modifiedTime) e contenuto; la ricerca per prefisso del nome come Drive v3 ----------
@@ -441,6 +442,14 @@ await t('C13 più invii di Claude non ancora uniti (24 nella prova dell\'iPad de
   eq([p.stato.get('e1').titolo, !!p.stato.get('pk-ai-bio2'), !!p.stato.get('dom-eco2'), p.stato.get('lz-chim').type], ['Fisiologia: versione finale', true, true, 'lezione']);
   eq(parte('dati.p1.json').uniti.length, 3, 'le tre serie nella lista per l\'artefatto');
   await p.P.forse(dopo(30), true); eq(p.conta.avvisi.filter(m => /^Da Claude/.test(m)).length, 1, 'secondo giro muto');
+});
+await t('C13b (22/12) lo stesso ripasso di partenza, due artefatti, due invii: la PWA unisce i ripassi degli invii, non tiene solo il più nuovo', async () => {
+  const { p, a } = await coppia(), base = [['2026-11-01', 3], ['2026-11-04', 3]];
+  const mem = (t, g, v, n) => rec('mem-pag-x', t, { type: 'memoria', er: 'pag:x', titolo: undefined, inizio: undefined, fine: undefined, d: 5, s: 10, due: '2026-12-20', ultimo: g, n, lapsi: 0, log: base.concat([[g, v]]) });
+  a.salva(mem(dopo(2), '2026-11-10', 1, 3)); await a.P.versoPwa(dopo(3));
+  a.salva(mem(dopo(4), '2026-11-12', 3, 3)); await a.P.versoPwa(dopo(5));
+  await p.P.forse(dopo(12), true); const m = p.stato.get('mem-pag-x');
+  eq([m.n, m.lapsi, m.log.map(x => x[0])], [4, 1, ['2026-11-01', '2026-11-04', '2026-11-10', '2026-11-12']]);
 });
 await t('C14 pulizia dall\'artefatto: sposta solo le serie unite (mai una arrivata dopo), senza permesso non sposta nulla e non riprova a vuoto; la PWA dimentica le serie spostate', async () => {
   const { p, a } = await coppia();
