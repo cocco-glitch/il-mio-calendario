@@ -1,0 +1,17 @@
+# Progetto «Studio unico» (blueprint dell'utente, 22/12/2026) — da fare DOPO la manutenzione
+Stato: PROPOSTA di B, niente approvato. Bozze: struttura (6 schermate) e Wind (3 idee) mandate all'utente in chat il 22/12.
+Richieste dell'utente: Appunti dentro Studio; Studio a livelli (piano → strumenti della voce o del giorno); un solo gestore per quiz, carte, lezioni, appunti; ripassi in Oggi; Progressi al posto di Appunti nella barra; sessione scelta dallo studente (tempo, voci del piano singole o a giornata, materiali) con resoconto; revisione dei dati (oblio calibrato, lacune); voti d'esame 10 e 30 con questionario; richiami agli errori collegati nella lezione; Wind visibile che enuncia.
+## Base già presente (verificata su 3a512b8)
+- Studio ha 3 viste (Ripassa, Piano, Progressi): 07-studio.ts:631. Barra a 6 voci: 09-main.ts:220. Ripassa è già la coda unica: 07-coda.ts.
+- Sessione: 07-studiaora.ts, chunk sessionestudio*. Tempo: record `sessione` (07-extra.ts:10) con `sessioneOra`. Voti d'esame: NON esistono.
+- FSRS-5 con pesi medi: 07-fsrs.ts:8. Calibrazione: scouting 2026-12-06-calibrazione-fsrs.md. Lo storico c'è già; i conflitti tra dispositivi lo bucano (voce di A in corso).
+- Lezione: prerequisiti deboli solo DENTRO la stessa lezione (07-lezione.ts:409). Bocca di Wind: lo stato «parla» fu tolto il 15/12.
+## Scelte proposte da B
+1. Barra: Oggi, Calendario, Studio, Biblioteca, Progressi, Altro. Studio = Piano | Materiali.
+2. Sessione già compilata e modificabile, non vuota.
+3. Voto d'esame nella sua scala, mai convertito; non cambia il piano da solo: propone, l'utente conferma.
+4. Richiamo nella lezione = blocco a parte, calcolato al momento da domande già sbagliate: la lezione resta identica (regola lezione_invarianza).
+5. Wind al leggio (A) su telefono e in orizzontale. Bocca guidata dalla posizione della voce, 2 forme + chiusa.
+6. Calibrazione: prima previsto contro osservato, poi un solo fattore, i 19 pesi solo con dati sufficienti (~400 ripassi, SCOUT 18).
+7. Niente «lacune cognitive»: l'app misura lacune di conoscenza.
+## Ordine: 1 raccolta voti, 2 struttura, 3 sessione, 4 lezione (Wind + richiami), 5 dati e calibrazione. Struttura dietro un interruttore finché l'utente non la approva.
