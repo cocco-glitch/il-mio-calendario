@@ -88,13 +88,13 @@ const StrumentiQuiz = (() => {
   }
   /** Legge da Stato solo ciò che serve al dossier di questa materia (niente identificativi: qid e sk sono id didattici). */
   function datiDossier(nome: string, codice: string): DatiDossier {
-    const ms = MasterPrompt.slug(nome), cod = codice.toLowerCase();
+    const ms = MasterPrompt.slug(nome), cod = codice.toLowerCase(), nuovo = VecchieSchede.nuovo(codice).toLowerCase();
     const testi = new Map<string, DomB>();
     for (const v of ArchivioQuiz.locali()) testi.set(v.d.id, v.d);   // U-030 A2: anche le domande aggiunte e le modifiche ai pacchetti
     const stat: StatD[] = [];
     for (const s of Stato.tutti<StatQ>('statq')) {
       const sk = String(s.sk || '').toLowerCase();
-      if (!sk || !(sk.includes(ms) || sk.startsWith(cod + '-'))) continue;
+      if (!sk || !(sk.includes(ms) || sk.startsWith(cod + '-') || sk.startsWith(nuovo + '-'))) continue;
       const qid = s.id.replace(/^sq-/, ''), d = testi.get(qid), nr = s.neuro;
       stat.push({ qid, sk: s.sk, n: s.n || 0, ok: s.ok || 0, scelte: s.scelte, testo: d ? d.q : undefined,
         caso: nr && nr.ultimoCaso, tag: nr && nr.tag, ease: nr && nr.ease, reps: nr && nr.reps,

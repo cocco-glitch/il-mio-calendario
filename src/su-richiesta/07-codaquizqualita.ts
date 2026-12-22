@@ -176,7 +176,7 @@ const CodaQuizQualita = (() => {
     if (l.account !== CodaQuiz.accountAttuale()) throw new Error('il lavoro appartiene a un altro account');
     if (l.stato !== 'completato') throw new Error('completa prima validazione e correzioni');
     if (!(l.risultati || []).length) throw new Error('non ci sono domande pronte da innestare');
-    const p = pacchetto(l), t = ImportaDrive.traduci(p), d = ImportaDrive.proponi(t), sc = { corso: d.corsi[0].id, piano: d.piani[0].id, data: d.piani[0].data || ymd(oggi()) };
+    const p = ImportaDrive.rinumera(pacchetto(l)), t = ImportaDrive.traduci(p), d = ImportaDrive.proponi(t), sc = { corso: d.corsi[0].id, piano: d.piani[0].id, data: d.piani[0].data || ymd(oggi()) };
     return ImportaDrive.salva(t, sc, 'coda:' + l.id, { accumula: true, rapporto: Validatore.rapporto(p, { completo: true }) });
   }
   /** 05/12 (scelta utente): un'unità di un piano AI completata diventa il quiz di quell'unità, nello stesso archivio di Crea quiz

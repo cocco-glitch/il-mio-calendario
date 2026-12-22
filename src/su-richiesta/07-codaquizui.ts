@@ -345,7 +345,7 @@ const CodaQuizUI = (() => {
         if (l.stato === 'completato' && !l.innestoId && n && !l.specifica.pianoId) azioni.push(h('button.chip', { type: 'button', onclick: async () => {
           try {
             const inn = CodaQuizQualita.innesta(l); await CodaQuiz.segnaInnesto(account, l.id, inn.id);
-            stato.textContent = 'Quiz innestato in modo idempotente nel corso e nel piano: ' + inn.k + '.'; await disegna();
+            stato.textContent = 'Quiz innestato in modo idempotente nel corso e nel piano: ' + Studio.sigla(inn.k) + '.'; await disegna();
           } catch (e) { stato.textContent = String(e instanceof Error ? e.message : e); }
         } }, 'Innestalo nel piano'));
         if (l.stato === 'completato' || l.stato === 'annullato') azioni.push(h('button.chip', { type: 'button', onclick: async () => { await CodaQuiz.elimina(account, l.id); await disegna(); } }, 'Elimina'));

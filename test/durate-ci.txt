@@ -505,3 +505,4 @@ ricalcola_esame 6 m
 wind_quiz 67 m
 esito_esame 25 m
 vecchie_schede 15 m
+quiz_rinumerati 15 m

@@ -167,6 +167,12 @@ const ImportaDrive = (() => {
   function falla(msg: string): never { throw new Error(msg); }
 
   /** Traduzione pura (nessun salvataggio, nessuna destinazione): testata nella suite Node. */
+  /** 22/12 (voce 5): un quiz con il numero di una vecchia scheda archiviata prende un codice suo, se no le ridà vita (ricordo, «fatto», flashcard).
+   *  La chiamano gli ingressi che salvano (file, Centro, coda), non traduci(): il Centro la usa anche solo per contare. Test: test/quiz_rinumerati.py. */
+  function rinumera(j: PacchettoDrive): PacchettoDrive {
+    const t = traduci(j), cod = VecchieSchede.nuovo(t.cod);
+    return Stato.prendi('inn-' + cod + t.sotto) || VecchieSchede.attivo() && VecchieSchede.chiave(t.k) ? { ...j, meta: { ...j.meta, materia: t.nome, codiceMateria: cod } } : j;
+  }
   function traduci(j: PacchettoDrive, oggiK = ymd(oggi())): TraduzioneDrive {
     if (!j || typeof j !== 'object') return falla('Il file non è un oggetto JSON.');
     const meta = j.meta || {}, pc = j.programmaCalendario || {}, ps = pc.pianoStrutturato || {};
@@ -520,12 +526,12 @@ const ImportaDrive = (() => {
   }
   async function leggiFile(f: FileDrive): Promise<TraduzioneDrive> { return traduci(JsonAI.leggiFile(await Drive.scaricaTesto(f.id)) as PacchettoDrive); }
   /** Una voce dell'elenco → traduzione + rapporto di qualità (puro, testato in Node). */
-  function preparaGruppo(g: GruppoQuiz, oggiK = ymd(oggi())): { t: TraduzioneDrive; rapporto: RapportoQuiz } {
+  function preparaGruppo(g: GruppoQuiz, oggiK = ymd(oggi()), prima = (j: PacchettoDrive) => j): { t: TraduzioneDrive; rapporto: RapportoQuiz } {
     const u = ImportaParti.unisci(g);
     const rapporto = ImportaParti.valida(u.pacchetto, { bloccanti: u.bloccanti, duplicati: u.duplicati, completo: g.tipo === 'intero' || g.stato === 'completo' });
     if (g.tipo === 'parti' && !g.chiusura) rapporto.avvisi.unshift('Manca il file di chiusura: importo domande e schede, il piano dei ripassi arriverà con la chiusura');
     if (g.tipo === 'parti' && g.mancanti.length) rapporto.avvisi.unshift('Mancano le schede ' + g.mancanti.map(n => 'S' + String(n).padStart(2, '0')).join(', '));
-    const t = traduci(u.pacchetto, oggiK);
+    const t = traduci(prima(u.pacchetto), oggiK);
     if (t.scartate) rapporto.avvisi.push(t.scartate + ' domande scartate (opzioni ≠ 4 o «esatta» fuori 0..3)');
     return { t, rapporto };
   }
@@ -567,10 +573,10 @@ const ImportaDrive = (() => {
         if (zona.firstChild) { svuota(zona); return; }
         const t = { k: x.k, cod: x.cod, nome: x.nome, sotto: numeroK(x.k), ud: x.ud, dataPacchetto: '' };
         zona.appendChild(pannelloScelta(x.k, x.nome + ' ' + numeroK(x.k), proponi(t), { corso: x.corso, piano: x.piano, data: x.data }, 'Sposta qui', scelta => {
-          sposta(x.k, scelta); avviso('🧭 ' + x.k + ' → ' + dove(Stato.prendi<InnestoRec>(x.id)!), 5000); listaInnesti(cont);
+          sposta(x.k, scelta); avviso('🧭 ' + Studio.sigla(x.k) + ' → ' + dove(Stato.prendi<InnestoRec>(x.id)!), 5000); listaInnesti(cont);
         }));
       };
-      const togli = h('button.btn-testo', { 'aria-label': 'Togli ' + x.k, onclick: () => { chiedi('Togliere ' + x.k + ' dai programmi?', [{ testo: 'Togli', valore: 'si', pericolo: true }], 'Spariscono le sue domande dalla Banca; i progressi restano salvati.').then(r => { if (r) { rimuovi(x.k); listaInnesti(cont); } }); } }, 'Togli');
+      const togli = h('button.btn-testo', { 'aria-label': 'Togli ' + x.k, onclick: () => { chiedi('Togliere ' + Studio.sigla(x.k) + ' dai programmi?', [{ testo: 'Togli', valore: 'si', pericolo: true }], 'Spariscono le sue domande dalla Banca; i progressi restano salvati.').then(r => { if (r) { rimuovi(x.k); listaInnesti(cont); } }); } }, 'Togli');
       cont.appendChild(h('div.cat-riga', null, h('div', { style: { flex: '1', minWidth: '0' } }, h('div.forte', null, Studio.etichetta(x.k) + ' · ' + x.titolo), info, zona), h('div.bottoni', null, cambia, togli)));
     }
   }
@@ -604,7 +610,7 @@ const ImportaDrive = (() => {
     for (const g of gruppi) {
       const esito = h('div.tenue.piccolo'), zona = h('div');
       let prep: { t: TraduzioneDrive; rapporto: RapportoQuiz } | null = null, errore = '';
-      try { prep = preparaGruppo(g); } catch (e: unknown) { errore = String(e instanceof Error ? e.message : e); }
+      try { prep = preparaGruppo(g, undefined, rinumera); } catch (e: unknown) { errore = String(e instanceof Error ? e.message : e); }
       const man = g.files[0].id.startsWith('man-'), etichetta = g.tipo === 'intero' && !(man && g.step) ? g.files[0].name : nomeStep(g.step);   // v0.61: import manuale → nome dello step
       const btn = h('button.btn', { 'aria-label': 'Importa ' + etichetta }, Stato.prendi('inn-' + (prep ? prep.t.k : '')) ? 'Reimporta' : 'Importa') as HTMLButtonElement;
       if (!prep) { btn.disabled = true; esito.textContent = '✗ ' + errore; }
@@ -619,7 +625,7 @@ const ImportaDrive = (() => {
           svuota(zona); btn.textContent = 'Reimporta';
           esito.textContent = '✓ ' + t.domande + ' domande in Banca · ' + dove(inn) + (g.tipo === 'parti' && !g.chiusura ? ' · il piano arriverà con il file di chiusura' : '');
           listaInnesti(gia);
-          avviso('📥 ' + t.k + ' → ' + dove(inn), 5000, () => { f.chiudi(); vai('oggi'); });
+          avviso('📥 ' + Studio.sigla(t.k) + ' → ' + dove(inn), 5000, () => { f.chiudi(); vai('oggi'); });
         }));
       };
       let titolo: string, sotto: string;
@@ -689,5 +695,5 @@ const ImportaDrive = (() => {
     });
   }
 
-  return { traduci, domanda, riconosci, applicaCorsi, applicaPiani, salva, sposta, rimuovi, migraVecchi, elenca, daTesto, leggiFile, preparaGruppo, proponi, pannelloScelta, apri, gestisci, eNomeQuiz, cmpNum };
+  return { traduci, rinumera, domanda, riconosci, applicaCorsi, applicaPiani, salva, sposta, rimuovi, migraVecchi, elenca, daTesto, leggiFile, preparaGruppo, proponi, pannelloScelta, apri, gestisci, eNomeQuiz, cmpNum };
 })();

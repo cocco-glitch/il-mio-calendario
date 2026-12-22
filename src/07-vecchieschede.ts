@@ -50,12 +50,15 @@ const VecchieSchede = (() => {
     quizsessione: r => chiave(r.scheda?.id),
     sessioneora: r => !r.chiusa && (r.voci || []).some(v => !v.fatto && (chiave(v.k) || chiave(v.id))),
   };
+  /** Il codice di chi arriva adesso con il numero di una vecchia scheda (B → BNU). Dipende solo dal vecchio: è lo stesso su ogni dispositivo, anche mai sincronizzato.
+   *  Il nome della materia resta lo stesso, quindi nei menu e nei conti le due sono una materia sola (stessaMateria). */
+  const nuovo = (cod: string): string => cod + 'NU';
   /** Senza una scelta: archiviate sui dati del proprietario, che l'ha chiesto; visibili per chiunque altro. Si calcola, non si scrive: vale anche
    *  nell'artefatto senza accesso né ponte, perché ogni record porta l'account che l'ha salvato (`acc`). */
   const attivo = () => { const v = imp()?.vecchieSchede, chi = v ? '' : Drive.stato.email || chiavi().acc; return v ? v === 'archiviate' : !!chi && hashEmail(chi) === HASH_PROPRIETARIO; };
   const vecchio = (r: Rec): boolean => TIPI[r.type]?.(r as R) || false;
   return {
-    chiave, attivo, vecchio,
+    chiave, attivo, vecchio, nuovo,
     /** Il mazzo è archiviato: niente comandi per ripassarlo. */ mazzo: (id: string): boolean => attivo() && mazzo(id),
     /** I corsi a step anche se archiviati: dicono ancora nome e colore di una materia (minuti, esami, appunti). */
     pacchetti: (): PkStep[] => attivo() ? Stato.tutti<Rec>('pacchetto', true).map(r => r.contenuto).filter(x => x?.tipo === 'step') : [],

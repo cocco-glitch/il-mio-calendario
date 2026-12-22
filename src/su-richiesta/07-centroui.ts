@@ -858,7 +858,7 @@ const CentroUI = (() => {
         const u = ImportaParti.unisci(g), pk = Centro.filtra(u.pacchetto, scelti().map(x => x.n));
         const rapporto = ImportaParti.valida(pk, { bloccanti: u.bloccanti, duplicati: u.duplicati, completo: true });
         let t: TraduzioneDrive;
-        try { t = ImportaDrive.traduci(pk); } catch (e) { esito.hidden = false; esito.textContent = '✗ ' + (e as Error).message; return; }
+        try { t = ImportaDrive.traduci(ImportaDrive.rinumera(pk)); } catch (e) { esito.hidden = false; esito.textContent = '✗ ' + (e as Error).message; return; }
         const prima = Stato.prendi<InnestoRec>('inn-' + t.k);
         svuota(zona);
         zona.appendChild(ImportaDrive.pannelloScelta(t.k, t.nome + ' ' + t.sotto + ' · ' + t.titolo, ImportaDrive.proponi(t), prima ? { corso: prima.corso, piano: prima.piano, data: prima.data } : null, prima ? 'Reimporta' : 'Inserisci', sc => {
@@ -866,7 +866,7 @@ const CentroUI = (() => {
           salva({ ...r, esiti: { ...(r.esiti || {}), importato: true } });
           svuota(zona); esito.hidden = false; svuota(esito);
           const ns = t.sub.microstep.reduce((a, m) => a + m.schede.length, 0);
-          esito.append(h('p', null, '✓ ' + t.domande + ' domande · ' + ns + (ns === 1 ? ' scheda' : ' schede') + ' nei tuoi programmi (' + inn.k + ').'),
+          esito.append(h('p', null, '✓ ' + t.domande + ' domande · ' + ns + (ns === 1 ? ' scheda' : ' schede') + ' nei tuoi programmi (' + Studio.sigla(inn.k) + ').'),
             h('p.piccolo.tenue', null, prima ? 'Reimport: aggiornate le schede già presenti, nessun doppione.' : 'Le trovi in Oggi e in «Studia ora» nel giorno scelto.'),
             h('button.chip', { type: 'button', onclick: () => { fg.chiudi(); vaiScheda('oggi'); } }, '📅 Vai a Oggi'));
         }));
