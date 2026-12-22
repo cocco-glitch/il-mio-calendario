@@ -57,7 +57,7 @@ with sync_playwright() as p:
     # 22/12 (pronuncia): dal quiz passano anche pedici e «>», che prima `pulisci` toglieva; se il chunk della pronuncia non arriva si legge com'è scritto
     pg.evaluate("() => VoceStudio.dici(['Se E_K &gt; 0 la velocità è 5 m/s. Il ___ manca.'])"); x = pg.evaluate("() => __tl.filter(x => x.t).slice(-1)[0].t")
     ok(x == 'Se E K maggiore di 0 la velocità è 5 metri al secondo. Il manca.', 'B pedici, «>» e unità dal quiz (%r)' % x)
-    p3, e3 = apri(base2, 0); p3.route('**/studio-verifica.js*', lambda r: r.abort())
+    p3, e3 = apri(base2, 0); p3.route('**/pronuncia.js*', lambda r: r.abort())
     p3.evaluate("() => VoceStudio.dici(['La velocità è 5 m/s.'])"); x = p3.evaluate("() => __tl.concat(__sis.map(t => ({ t }))).filter(x => x.t).slice(-1)[0].t")
     ok(x == 'La velocità è 5 m/s.' and not e3, 'B senza il file della pronuncia si legge com\'è scritto (%r, %s)' % (x, e3[:1])); p3.close()
     pg.evaluate("() => { void VoceStudio.dici(['Una spiegazione lunga da interrompere.']); }")
