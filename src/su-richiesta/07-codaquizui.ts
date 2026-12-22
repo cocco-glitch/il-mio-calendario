@@ -267,7 +267,7 @@ const CodaQuizUI = (() => {
       try {
         QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]') as HTMLElement);
         // 05/12: un lavoro già completo non ferma la coda se altre unità aspettano (la ripresa dopo un limite riparte da qui)
-        if (l.stato === 'completato' && !(await CodaQuiz.lista(account)).some(x => daFare(x) && x.stato === 'in_coda')) { stato.textContent = 'Questo lavoro è già completo: puoi scaricare il JSON dalla coda.'; return; }
+        if (l.stato === 'completato' && !(await CodaQuiz.lista(account)).some(x => daFare(x) && /^in_(coda|esecuzione)$/.test(x.stato))) { stato.textContent = 'Questo lavoro è già completo: puoi scaricare il JSON dalla coda.'; return; }
         if (l.stato === 'annullato') { stato.textContent = 'Questo lavoro è annullato: eliminalo dalla coda prima di ricrearlo con le stesse opzioni.'; return; }
         if (l.stato === 'in_pausa') { l = await CodaQuiz.riprendi(account, l.id); QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]') as HTMLElement); }
         stato.textContent = IA.paralleli > 1 ? 'Generazione in corso con Claude: ' + IA.paralleli + ' lavori insieme al massimo.' : 'Generazione in corso: il router AI gestisce la quota.';
@@ -301,9 +301,11 @@ const CodaQuizUI = (() => {
             const fermo = r.lavoro?.id || l.id;   // 05/12: si riprende il lavoro rimandato, non quello da cui era partita la coda
             ripresa = window.setTimeout(async () => { if (!elenco.isConnected) return; const x = (await CodaQuiz.lista(account)).find(y => y.id === fermo); if (x) void esegui(x); }, attesa);
           }
-          else if (r.esito === 'occupato') {   // 05/12: Crea quiz e coda dei piani si alternano lotto per lotto: si riprova da soli
-            stato.textContent = 'Un’altra generazione sta usando la coda: riprendo tra pochi secondi.'; clearTimeout(ripresa); altrove = true;
-            ripresa = window.setTimeout(async () => { if (!elenco.isConnected) return; const x = (await CodaQuiz.lista(account)).find(y => y.id === l.id); if (x) void esegui(x); }, 5000);
+          // 22/12: foglio riaperto dalla pillola con le ultime unità già in lavorazione in sottofondo: niente da avviare, ma si continua a guardarle
+          // (prima l'anello restava su «Leggo le pagine» a domande pronte, e un'unità tornata in coda restava ferma)
+          else if (r.esito === 'occupato' || !r.lavoro && (await CodaQuiz.lista(account)).some(x => daFare(x) && x.stato === 'in_esecuzione')) {   // 05/12: Crea quiz e coda dei piani si alternano lotto per lotto: si riprova da soli
+            stato.textContent = r.esito === 'occupato' ? 'Un’altra generazione sta usando la coda: riprendo tra pochi secondi.' : 'Finisco le domande già iniziate.'; clearTimeout(ripresa); altrove = true;
+            ripresa = window.setTimeout(async () => { if (!elenco.isConnected) return; const x = (await CodaQuiz.lista(account)).find(y => y.id === l.id); if (x) void esegui(x); }, r.esito === 'occupato' ? 5000 : 1500);
           }
           break;
         }
