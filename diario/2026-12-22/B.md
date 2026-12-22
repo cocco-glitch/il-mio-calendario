@@ -56,3 +56,4 @@
 - Utente avvisato: NON accendere ancora. Prima C7 (stessa materia con due codici: percentuali, ricordo, punti deboli, argomenti) e C8 (piano rifatto: quiz e mazzi «da creare»), trovati da D; A ci lavora sopra 4e1b1f75 (C1–C6 + prova a freddo). Poi D riprova, poi accensione.
 - In attesa dall'utente: prova di Wind con la voce; testo «Ripassa la prima (4 min)».
 - Utente («si»): «Ripassa ora (N min)» diventa «Ripassa la prima (N min)» quando i gruppi sono più di uno (supera U-098/D4). Passato ad A, stesso ramo di C7–C8. Artefatto attuale 1797945362-014d.
+- 13:55Z · Terzo giro della nuova Studio, 676d4080 (C1–C8, prova a freddo, «Ripassa la prima»): rivisto da B, riprovato da D senza blocchi. CI finale 51074943037 in corso; ok utente («certo») alla messa online appena è verde, poi l'utente può accendere. Giro dopo, ad A: R1 Memoria con piano rifatto, R4 codici esatti in Preparazione, R5 prova a freddo con minuti già fatti.
