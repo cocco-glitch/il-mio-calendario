@@ -57,5 +57,19 @@ Totale 20–24 h da sviluppatore. Assegnate a C: ramo claude/riparo-orologi (C-1
 Provati e a posto: 300.000 testi ostili, nessun passaggio; lettore PDF non esposto alla falla nota del 2024.
 D riverifica in modo indipendente ogni ramo di riparo.
 
+## Verifica indipendente di D sui ripari e sulla parte nuova di Wind
+
+| Sigla | Gravità | Che cosa succedeva | Stato |
+|---|---|---|---|
+| R-1 | alta, introdotto da un riparo | importare il proprio backup su un dispositivo nuovo cancellava ovunque il codice delle notifiche | chiuso (e1cccaaa) |
+| P-1 | alta, mai arrivato online | «10 – 20 mg» letto «10 meno 20» | chiuso (30bc6e6a, dbcaa224) |
+| W-1 | alta, mai arrivato online | sparivano frasi vere del libro: «qui l'aspirina non è indicata» | chiuso (30bc6e6a) |
+| W-2, W-3 | media | numeri inventati accettati se il libro aveva perso le formule; carattere che anticipava il giudizio | chiusi (30bc6e6a) |
+| D-12 | alta | «Scollega» perde le foto se il loro caricamento fallisce | a C |
+| D-13 | media | due cartelle dell'app: gli appunti si uniscono, le foto no | a C |
+| D-14 | bassa | subito dopo l'aggiornamento il cambio di account dice «5 modifiche» anche se è tutto su Drive | a C, se costa poco |
+
+C-1, C-2, C-3 e C-6 riprovati da D: 50 storie casuali con 3 dispositivi e Drive che sbaglia, 0 record persi. C-4 in verifica.
+
 ## A · interfaccia e percorsi
-In arrivo: A sta finendo l'unione di personalità e pronuncia.
+In arrivo.
