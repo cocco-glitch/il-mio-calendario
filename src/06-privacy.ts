@@ -145,6 +145,14 @@ const Privacy = (() => {
     const oggi = new Date().toISOString();
     if (!d || !d.ultimo || Date.now() - Date.parse(d.ultimo) > 6 * 36e5) Stato.salva({ id, type: 'dispositivo', updatedAt: 0, nome: (d && d.nome) || nomeDispositivo(), ua: navigator.userAgent.slice(0, 160), primo: (d && d.primo) || oggi, ultimo: oggi } as Dispositivo, true);
   }
+  /** C-8 (22/12): un backup con record di un altro account. Importati così com'erano si vedevano solo qui: la sync li salta su ogni altro
+   *  dispositivo. Si chiede: diventano di questo account, oppure restano fuori. null = annullato. */
+  async function perMe(recs: Rec[]): Promise<Rec[] | null> {
+    const io = accLocale(), altrui = recs.filter((r: RecAcc) => io && r && r.acc && r.acc !== io); if (!altrui.length) return recs;
+    const s = await chiedi('Dati di un altro account', [{ testo: 'Importa come miei', valore: 'miei' }, ...(altrui.length < recs.length ? [{ testo: 'Solo quelli già miei', valore: 'solo' }] : [])],
+      altrui.length + ' elementi su ' + recs.length + ' sono di ' + (altrui[0] as RecAcc).acc + '. «Importa come miei» li copia nell’account ' + io + ', su tutti i suoi dispositivi; nell’altro account restano com’erano.');
+    return s === 'miei' ? recs.filter(r => r?.type !== 'dispositivo' || !altrui.includes(r)).map(r => (r as RecAcc)?.acc ? { ...r, acc: io } : r) : s === 'solo' ? recs.filter(r => !altrui.includes(r)) : null;
+  }
   /** Uscita sicura: scollega l'account e (se scelto) cancella tutto da questo dispositivo. */
   /** Intervento D (15/12): uscita e cambio di account nel chunk proteggi.js (Proteggi.esci, Proteggi.cambio), con il conteggio di ciò che è solo qui. */
   const conProteggi = () => caricaChunk('proteggi.js', () => typeof Proteggi !== 'undefined');
@@ -159,5 +167,5 @@ const Privacy = (() => {
         h('span', null, h('b', null, d.nome + (d.id === mio ? ' (questo)' : '')), h('span.tenue.piccolo', null, ' · ultimo accesso ' + new Date(d.ultimo).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (d.revocato ? ' · scollegato' : '')),
           d.id !== mio && !d.revocato ? h('div', null, h('button.btn-testo', { onclick: async () => { if (await chiedi('Scollegare «' + d.nome + '»?', [{ testo: 'Scollega', valore: 'si', pericolo: true }], 'Alla prossima apertura cancellerà i tuoi dati ed uscirà dall\'account.') === 'si') { d.revocato = true; Stato.salva(d); disegna(); } } }, 'Scollega questo dispositivo')) : null))));
   }
-  return { primaDiUnire, pulisciAltrui, dispositivo, scollegato, scollega, esci, conProteggi, sezione, idDispositivo, accLocale, pulisciLocalStorage, svuotaAccount };
+  return { primaDiUnire, pulisciAltrui, dispositivo, scollegato, scollega, perMe, esci, conProteggi, sezione, idDispositivo, accLocale, pulisciLocalStorage, svuotaAccount };
 })();

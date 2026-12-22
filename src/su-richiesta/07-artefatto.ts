@@ -428,7 +428,7 @@ const Artefatto = (() => {
   }
   /** Sintassi di ricerca di Drive v3 → quella del connettore (vista nel suo schema: title, parentId). */
   const traduci = (q: string): string => q.replace(/\bname\s+contains\b/g, 'title contains').replace(/\bname\s*(!?=)\s*/g, 'title $1 ')
-    .replace(/'([^'\\]*(?:\\.[^'\\]*)*)'\s+in\s+parents/g, "parentId = '$1'");
+    .replace(/'me'\s+in\s+owners/g, "owner = 'me'").replace(/'([^'\\]*(?:\\.[^'\\]*)*)'\s+in\s+parents/g, "parentId = '$1'");
   const daFile = (f: Partial<FileDrive>) => ({ id: f.id, name: f.title ?? f.name ?? '', mimeType: f.mimeType || '', modifiedTime: f.modifiedTime || '', size: f.fileSize ?? f.size,
     webViewLink: f.viewUrl || f.webViewLink || 'https://drive.google.com/file/d/' + f.id + '/view', parents: f.parentId ? [f.parentId] : f.parents });
   const json = (x: unknown): Response => new Response(JSON.stringify(x), { headers: { 'content-type': 'application/json' } });

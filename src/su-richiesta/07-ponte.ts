@@ -99,7 +99,7 @@ const Ponte = (() => {
   /** Legge i dati scritti dalla PWA e li unisce. Senza `forza` non riscarica una prima parte già letta (stesso file, stessa versione). */
   async function aggiorna(forza = false): Promise<Esito> {
     for (let giro = 0; ; giro++) {
-      const fs = (await Drive.cerca('dati.p') as File[]).filter(delPonte), p1 = fs.find(f => f.name === nome(0));   // più recenti prima
+      const fs = (await Drive.cerca('dati.p', '', true) as File[]).filter(delPonte), p1 = fs.find(f => f.name === nome(0));   // più recenti prima
       if (!p1) return { stato: 'assente', cambiati: 0, totale: 0, salvatoIl: '' };
       const l = leggi(KL); cartella = p1.parents?.[0] || cartella;
       if (!forza && l.id === p1.id && l.m === p1.modifiedTime && versioni()) return { stato: 'uguale', cambiati: 0, totale: 0, salvatoIl: String(l.quando || '') };
@@ -109,7 +109,7 @@ const Ponte = (() => {
       // Gli `uniti` sono sempre quelli dell'indice (serie di Claude già unite dalla PWA che l'ha scritto: spostarle è sicuro).
       const p0 = (i0 as { pos?: string }).pos === 'b' ? 'b' : 'a';
       const x = i0.formato === F2 ? await (async () => { for (const pos of [p0, p0 === 'a' ? 'b' : 'a']) {
-        const fs2 = (await Drive.cerca('dati.' + pos + '.p') as File[]), d0 = fs2.find(f => f.name === nomeS(pos, 0));
+        const fs2 = (await Drive.cerca('dati.' + pos + '.p', '', true) as File[]), d0 = fs2.find(f => f.name === nomeS(pos, 0));
         const y = d0 && await parti(fs2, d0, F2, i => nomeS(pos, i)).catch(() => null);
         if (y) return { records: y.records, prima: { ...y.prima, uniti: i0.uniti } }; } return null; })() : await parti(fs, p1, FORMATO, nome, i0);
       if (!x) { if (giro < 1) continue; throw Error('La PWA sta aggiornando i dati su Drive: riprova tra un minuto.'); }
@@ -201,10 +201,12 @@ const Ponte = (() => {
     }
     let n = 0;
     if (nuove.length) {
-      const { c, n: m } = await unisci([...tutti.values()]); n = m; if (n) Drive.programma();   // C-13 (22/12): se no restavano su questo dispositivo fino alla modifica dopo
+      // C-8 (22/12): come la sync di Drive, niente record di un altro account (un backup di un altro importato in Claude)
+      const io = Privacy.accLocale(), presi = [...tutti.values()].filter(r => !io || !(r as RecAcc).acc || (r as RecAcc).acc === io), altrui = tutti.size - presi.length;
+      const { c, n: m } = await unisci(presi); n = m; if (n) Drive.programma();   // C-13 (22/12): se no restavano su questo dispositivo fino alla modifica dopo
       Scambio.segna('r', tutti.size);
       const quando = nuove.length < 2 ? data(da) : ' (' + nuove.length + ' invii' + (giorno(da) && giorno(a) ? ', dal ' + giorno(da) + ' al ' + giorno(a) : '') + ')';
-      if (c.nuovi + c.aggiornati + c.saltati) avviso('Da Claude' + quando + ': ' + Riepilogo.frase(c) + '.', 8000);   // anche i saltati: mai in silenzio
+      if (c.nuovi + c.aggiornati + c.saltati + altrui) avviso('Da Claude' + quando + ': ' + Riepilogo.frase(c) + (altrui ? ' · ' + altrui + ' di un altro account, non presi' : '') + '.', 8000);   // anche i saltati: mai in silenzio
     }
     if (nuove.length || uniti.length !== prima.length) ricorda(KC, { s: uniti.concat(nuove).slice(-500) });
     if (saltate.length) throw Error((nuove.length + saltate.length) + ' invii trovati, ' + nuove.length + ' uniti, ' + saltate.length + ' illeggibili (' + saltate[0] + ').');
@@ -219,7 +221,7 @@ const Ponte = (() => {
       if (!IN_ARTEFATTO || !sposta || !cartella || !s.length) return 0;
       const fs = (await Drive.elencaTutti(cartella)).filter(f => { const m = DI_C.exec(f.name); return !!m && s.includes(m[1]); });
       if (!fs.length) return 0;
-      const cestino = (await Drive.cercaCartelle('_cestino app')).find(c => c.name === '_cestino app');
+      const cestino = (await Drive.cercaCartelle('_cestino app', true)).find(c => c.name === '_cestino app');
       if (!cestino) return 0;
       let n = 0;
       for (const f of fs) {

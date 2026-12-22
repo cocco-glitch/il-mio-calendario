@@ -32,14 +32,14 @@ const Backup = (() => {
     for (const f of files) {
       try {
         const d = JSON.parse(await f.text()), lista = Array.isArray(d) ? d : d && Array.isArray(d.records) ? d.records : null;
-        if (!lista) throw new Error('nessun elenco di record');
+        if (!lista) throw Error('nessun elenco di record');
         recs.push(...notificheDi(lista, imp()));
         Object.assign(allegati, d.allegati);
         if (typeof d.esportatoIl === 'string' && d.esportatoIl > data) data = d.esportatoIl;
       } catch (e) { rotti++; Registro.errore('import', e, 'avviso', ['backup non leggibile']); }
     }
     if (!recs.length) { avviso(rotti ? 'File non valido: non è un backup di Il mio calendario.' : 'Il backup è vuoto.'); return null; }
-    return { recs, allegati, data, rotti };
+    const r = await Privacy.perMe(recs); return r && { recs: r, allegati, data, rotti };
   }
   async function importa(files: File[]): Promise<void> {
     const x = await leggiFile(files); if (x) await scegli(x.recs, x.allegati, x.data, x.rotti ? ' (' + x.rotti + ' file non leggibili)' : '');

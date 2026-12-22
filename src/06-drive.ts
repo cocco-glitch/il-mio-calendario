@@ -278,11 +278,12 @@ const Drive = (() => {
     return out;
   }
   /** Cerca file nel Drive (sola lettura): per nome, opzionalmente per tipo. Più recenti prima. */
-  async function cerca(testo: string, mime?: string): Promise<{ id: string; name: string; mimeType: string; webViewLink: string; modifiedTime: string }[]> {
+  async function cerca(testo: string, mime?: string, miei = false): Promise<{ id: string; name: string; mimeType: string; webViewLink: string; modifiedTime: string }[]> {
     // v0.18: con mime = cartella cerca solo cartelle (import di mazzi), altrimenti solo file
     let q = "trashed = false";
     q += mime ? " and mimeType = '" + mime + "'" : " and mimeType != 'application/vnd.google-apps.folder'";
     if (testo.trim()) q += " and name contains '" + testo.trim().replace(/\\/g, '').replace(/'/g, "\\'") + "'";
+    if (miei) q += " and 'me' in owners";   // C-15 (22/12): i file del ponte condivisi da un altro account non sono i miei
     const r = await api('files', { query: { q, fields: 'files(id,name,mimeType,webViewLink,modifiedTime)', orderBy: 'modifiedTime desc', pageSize: '40' } });
     return r.files || [];
   }
@@ -298,8 +299,8 @@ const Drive = (() => {
     return out;
   }
   /** v0.11: cerca cartelle per nome (sola lettura). */
-  async function cercaCartelle(testo: string): Promise<{ id: string; name: string }[]> {
-    const q = "trashed = false and mimeType = 'application/vnd.google-apps.folder' and name contains '" + testo.replace(/'/g, "\\'") + "'";
+  async function cercaCartelle(testo: string, miei = false): Promise<{ id: string; name: string }[]> {
+    const q = "trashed = false and mimeType = 'application/vnd.google-apps.folder' and name contains '" + testo.replace(/'/g, "\\'") + "'" + (miei ? " and 'me' in owners" : '');
     const r = await api('files', { query: { q, fields: 'files(id,name)', pageSize: '20' } });
     return r.files || [];
   }
@@ -417,6 +418,7 @@ const Drive = (() => {
           const f = await trovaFile('dati.json', idCartella('dati')); idDati = f ? f.id : ''; LS.set('idDati', idDati);
           continue;
         }
+        const suDrive = new Map(remoti.map(r => [r.id, r.updatedAt || 0]));   // C-8: compresi quelli di un altro account, se no il file intero ripartiva a ogni apertura
         remoti = remoti.filter(r => !(r as any).acc || (r as any).acc === stato.email.toLowerCase());
         if (!invariato) Stato.unisci(remoti);
         for (const f of doppi.splice(0)) {   // C-3: anche i record dei doppioni; il file si rinomina solo dopo aver spedito l'unione
@@ -434,7 +436,7 @@ const Drive = (() => {
         if (giro === 0 && !solaLettura) void Privacy.conProteggi().then(() => Proteggi.caricaAudio(), () => 0);   // D: registrazioni audio → «Lezioni audio»
         if (solaLettura) { noto = null; break; }
         // 3. se ho qualcosa di più nuovo del remoto, ricarico
-        const remotiMap = invariato && base ? base.agg : new Map(remoti.map(r => [r.id, r.updatedAt || 0]));
+        const remotiMap = invariato && base ? base.agg : suDrive;
         quando = Date.now(); spedito = improntaDati();
         const miei = Stato.esportaTutto();   // P0-4: anche i record messi da parte, se no dati.json li perde
         const daSpedire = miei.some(r => (r.updatedAt || 0) > (remotiMap.get(r.id) || 0));
