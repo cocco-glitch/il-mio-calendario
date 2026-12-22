@@ -418,9 +418,10 @@ const Stato = (() => {
         if (!e) { opaco(x); continue; }
         if (e.deleted && lapideScaduta(e) && !rec.has(e.id)) continue;   // v0.17: lapidi vecchie già ripulite
         const mio = rec.get(e.id);
+        if (modo === 'unisci' && mio && mio.updatedAt === e.updatedAt && JSON.stringify(mio) === JSON.stringify(e)) continue;   // quasi tutti, a ogni lettura intera
         // v0.48: statistiche per domanda = contatore per dispositivo (si sommano, non vince l'ultimo)
         const m = mio && e.type === 'statq' && mio.type === 'statq' ? StatQC.unisci(mio, e) : null;
-        if (m) { if (!StatQC.uguali(m, mio!)) { rec.set(e.id, m); cambiati.push(m); ver++; } continue; }
+        if (m) { const r = StatQC.riparti(m, e); if (!StatQC.uguali(r, mio!)) { rec.set(e.id, r); cambiati.push(r); ver++; } continue; }
         // 22/12: ripassi (UnioneMem), libri (UnioneLibro), impostazioni e schede fatte (UnioneCampi) cambiati su due dispositivi si uniscono; lapidi e account diversi: «vince l'ultimo»
         const um = modo === 'unisci' ? unisciRec(mio, e) : null;
         if (um) { if (!StatQC.uguali(um, mio)) { rec.set(e.id, um); cambiati.push(um); ver++; } continue; }
@@ -428,7 +429,8 @@ const Stato = (() => {
         // salvava solo la posizione cancellava le schermate scritte in Claude. Come per aiutiVisti, +1 ms rispedisce l'unione.
         if (modo === 'unisci' && mio && e.type === 'lezione' && mio.type === 'lezione') {
           const nuovo = (e.updatedAt || 0) > (mio.updatedAt || 0), u = UnioneLz.unisci((nuovo ? e : mio) as LezioneRec, (nuovo ? mio : e) as LezioneRec);
-          if (u) { if (nuovo) u.updatedAt = (e.updatedAt || 0) + 1; rec.set(e.id, u); cambiati.push(u); ver++; continue; }
+          const pari = e.updatedAt === mio.updatedAt && !e.deleted && !mio.deleted && !(e.acc && mio.acc && e.acc !== mio.acc), r = u || pari ? StatQC.riparti((u || mio) as Rec, e) : mio;
+          if (r !== mio) { rec.set(e.id, r); cambiati.push(r); ver++; continue; }
         }
         const forza = modo === 'ripristina' ? !mio || senzaData(mio) !== senzaData(e) : modo === 'mancanti' ? (!mio || !!mio.deleted) && !e.deleted : false;
         // 22/12: con «mancanti» la data di adesso solo sopra una lapide di qui. Su un dispositivo vuoto, prima della prima sync, un backup vecchio
@@ -471,6 +473,9 @@ const StatQC = {
   },
   canon(x: any): any { return x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o: any, k) => { o[k] = StatQC.canon(x[k]); return o; }, {}) : x; },
   uguali(a: any, b: any): boolean { return a === b || JSON.stringify(StatQC.canon(a)) === JSON.stringify(StatQC.canon(b)); },
+  /** 22/12: r = ciò che esce dall'unione, b = la copia arrivata. Se r è diverso ma non più nuovo di b (due dispositivi sincronizzati nello stesso momento:
+   *  il secondo ha coperto il file del primo), +1 ms: se no la modifica restava solo qui finché non si salvava altro. */
+  riparti<T extends Rec>(r: T, b: Rec): T { return (r.updatedAt || 0) > (b.updatedAt || 0) || StatQC.uguali(r, b) ? r : { ...r, updatedAt: (b.updatedAt || 0) + 1 }; },
   /** null = unione classica (manca `c` da una parte, o lapide). */
   unisci(a: any, b: any): any {
     if (!a.c || !b.c || a.deleted || b.deleted) return null;
