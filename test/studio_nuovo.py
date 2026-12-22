@@ -22,6 +22,7 @@ with sync_playwright() as p:
     ok(pg.evaluate(BARRA) == NUOVA and pg.evaluate("() => imp().strutturaNuova") is True, 'N2 acceso da Altro › Studio e AI: Progressi al posto di Appunti')
     pg.locator('.tabbar button', has_text='Progressi').click(); pg.wait_for_selector('.sn-grande')
     d = testo('.sn-debole'); ok('Domande applicative' in d and 'Fisiologia: ne hai sbagliate 7 su 10, contro 3 su 14 degli altri tipi.' in d, 'N3 il punto più debole con i numeri veri (%s)' % d)
+    ok(pg.evaluate("() => { const c = [.7, .84, .85, .96, 1].map(coloreRicordo); return c[0] === c[1] && c[2] === c[3] && c[3] === c[4] && c[1] !== c[2] && coloreRicordo(.5) !== c[0]; }"), 'N4 il colore del ricordo ha tre fasce, come la parola')
     m = testo('[data-sez=schede]'); ok(all(x in m for x in ('Fisiologia', 'esame tra 20 giorni', 'ricordo oggi', '17% del piano', '2 punti deboli', '3 giuste su 10', '8 giuste su 10')), 'N4 la materia: ricordo, piano, punti deboli (%s)' % m)
     eco = ' '.join(pg.locator('.sn > .card', has_text='Economics').inner_text().split()); ok('0 punti deboli' in eco and 'giuste su' not in eco and 'trabocchetto' not in m, 'N4 con meno di 8 risposte nessun «debole» (%s)' % eco)
     pg.click('.sn-debole .btn'); pg.wait_for_selector('.visore .qz-q, .visore [data-k]')

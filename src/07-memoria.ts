@@ -204,8 +204,9 @@ function trovaScheda(id: string): { pk: PkStep; m: string; micro: string; s: Sch
   return indiceSchede.m.get(id) || null;
 }
 
-/** Colore della probabilità di ricordare, dai token semantici (19/12, unslop): rosso = a rischio (< 70%), arancio, verde, blu. */
-function coloreRicordo(r: number): string { return r < Ripassi.A_RISCHIO ? 'var(--sem-rosso)' : r < 0.85 ? 'var(--sem-arancio)' : r < 0.95 ? 'var(--sem-verde)' : 'var(--sem-blu)'; }
+/** Colore della probabilità di ricordare, dai token semantici (19/12, unslop): rosso = a rischio (< 70%), arancio, verde.
+ *  22/12: tre colori come le tre parole di Fsrs.fascia; prima «ricordo alto» era verde o, dal 95%, blu. */
+function coloreRicordo(r: number): string { return r < Ripassi.A_RISCHIO ? 'var(--sem-rosso)' : r < 0.85 ? 'var(--sem-arancio)' : 'var(--sem-verde)'; }
 /** Chip del ricordo di un argomento: a parole, non con un'emoji; sotto il 70% dice anche «a rischio» (l'urgenza non solo col colore). */
 function chipRicordo(k: string): HTMLElement | null {
   const r = Ripassi.ricordo(k); if (r == null) return null;

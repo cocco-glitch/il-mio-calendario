@@ -35,6 +35,7 @@ with sync_playwright() as p:
     pg.locator('.visore .qz-cert button').first.click(); pg.locator('.visore [data-k]').first.click(); pg.wait_for_function("() => typeof quizDaRiprendere === 'function' && !!quizDaRiprendere()"); pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog[open]')"); pg.evaluate("() => vai('oggi')")
     ok('Riprendi' in testo('.adesso') and pg.locator('.agenda-oggi input').count() == 1, 'O5 quiz da riprendere in «Adesso», campo rapido nell’Agenda (%s)' % testo('.adesso')[:140])
     l = pg.evaluate(FUORI); pg.set_viewport_size({'width': 780, 'height': 360}); l += pg.evaluate(FUORI); pg.set_viewport_size({'width': 1180, 'height': 820}); l += pg.evaluate(FUORI); ok(not l, 'O7 niente fuori schermo o tagliato a 360, 780 e 1180 px (%s)' % l[:4])
+    so = pg.evaluate("() => CodaRipasso.dovuti(undefined, true).find(e => e.sorgente === 'carte').sotto"); ok(so == '14 da ripassare + 6 nuove · ricordo più basso: medio', 'O2 il ricordo delle carte dice che è quello della più debole (%s)' % so)
     pg = pagina(False); pg.evaluate(accendi); pg.wait_for_selector('.primo-passo'); ok(pg.locator('.primo-passo').count() == 3 and pg.locator('.og-stato, .ripassa').count() == 0, 'O6 senza dati: «Inizia in 3 passi», niente stato né ripassi')
     b.close()
 print('\n' + ('TUTTO OK' if not err else '%d FALLITI: %s' % (len(err), err)))

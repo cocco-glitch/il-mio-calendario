@@ -58,7 +58,9 @@ const CodaRipasso = (() => {
     const out: ElemCoda[] = [];
     gruppi.forEach((gr, chiave) => {
       const n = gr.voci.length, nuove = n - gr.scadute, min = Math.min(15, Math.max(2, Math.ceil(n * 0.2))), voci = gr.voci, ids = [...new Set(voci.map(x => x.c.id))];
-      const sotto = (gr.scadute ? gr.scadute + ' da ripassare · ' + Fsrs.parola(gr.rMin) : '') + (nuove ? (gr.scadute ? ' + ' : '') + nuove + ' nuove' : ''), titolo = '🃏 Flashcard · ' + gr.nome + ' (' + n + ')';
+      // 22/12: il ricordo è quello della carta più debole (Progressi mostra la media della materia): con più carte lo dice
+      const sotto = [gr.scadute ? gr.scadute + ' da ripassare' : '', nuove ? nuove + ' nuove' : ''].filter(Boolean).join(' + ')
+        + (gr.scadute ? ' · ' + (gr.scadute > 1 ? 'ricordo più basso: ' + Fsrs.fascia(gr.rMin) + (gr.rMin < Fsrs.RISCHIO ? ', a rischio' : '') : Fsrs.parola(gr.rMin)) : ''), titolo = '🃏 Flashcard · ' + gr.nome + ' (' + n + ')';
       out.push({ sorgente: 'carte', id: 'carte:' + chiave, k: gr.k, materia: gr.k ? materiaDi(gr.k) : undefined, ids, n, min, rischio: gr.scadute ? 1 - gr.rMin : 0.05, priorita: 0,
         titolo, sotto, voce: { tipo: 'carte', titolo, sotto, min, ids, k: gr.k }, apri: () => avviaCarte(undefined, titolo.replace(/^🃏 /, ''), { coda: voci.slice() }) });
     });

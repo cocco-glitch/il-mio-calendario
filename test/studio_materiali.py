@@ -27,6 +27,8 @@ with sync_playwright() as p:
     tutti = pg.evaluate("() => Materiali.tutto().l.length"); gr = pg.evaluate(GRUPPI)
     ok(sum(x[1] for x in gr) == tutti == 13 and gr[-1] == ['Senza argomento', 1] and ['Membrana e trasporto', 4] in gr and len(gr) == 5, 'M2 tutti i 13 materiali, per argomento, «Senza argomento» in fondo (%s)' % gr)
     pg.evaluate("() => { const a = Stato.prendi('ap-2'); Stato.salva({ ...a, testo: 'x aggiornato' }); UI.matTipo = ''; disegna(); }"); g2 = pg.evaluate(GRUPPI); ok(pg.evaluate("() => Materiali.tutto().l[0].id") == 'ap-2' and g2[-1] == ['Senza argomento', 1], 'M2 «Senza argomento» resta in fondo anche se è il più recente (%s)' % g2)
+    sp = pg.evaluate("""() => [...document.querySelectorAll('.sn-elenco > .card')].map(c => { const r = c.getBoundingClientRect(), v = c.querySelectorAll('.voce-lista'); return Math.round(r.bottom - v[v.length - 1].querySelector('.voce-corpo').getBoundingClientRect().bottom); })""")
+    ok(max(sp) <= 20, 'M2 sotto l’ultima riga lo stesso margine degli altri lati della scheda (%s px)' % sp)
     n = {}
     for f, t in (('Quiz', 'quiz'), ('Carte', 'carte'), ('Lezioni', 'lez'), ('Appunti', 'app')):
         pg.locator('.sn-filtri .chip', has_text=f).click(); n[t] = pg.evaluate("t => [document.querySelectorAll('.sn-elenco .voce-lista').length, Materiali.tutto().l.filter(m => m.t === t).length, document.querySelectorAll('.sn-elenco .card').length, document.querySelector('.sn-filtri [aria-pressed=true]').textContent]", t)
