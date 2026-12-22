@@ -543,7 +543,7 @@ function editorCorso(pk0?: PkStep): void {
       pk.titolo = titolo.value.trim(); pk.descrizione = descr.value.trim() || undefined;
       for (const m of pk.materie) { const r = Stato.prendi<MateriaRec>('mat-' + m.m);   // K-08: nuove, rinominate o ricolorate
         if (!r || r.deleted || r.nome !== m.nome || colori.has(m.m)) Stato.salva({ ...r, id: 'mat-' + m.m, type: 'materia', updatedAt: 0, codice: m.m, nome: m.nome, colore: colori.get(m.m) || r && r.colore || coloreMateria(m.m), deleted: undefined } as MateriaRec); }
-      salvaPacchetto(pk); UI.studioStep = pk.id; UI.studioVista = 'schede'; UI.studioScorri = 'schede';
+      salvaPacchetto(pk); UI.studioStep = pk.id; if (studioNuovo()) vaiStudio('schede'); else { UI.studioVista = 'schede'; UI.studioScorri = 'schede'; }
     },
     elimina: pk0 ? () => chiedi('Eliminare il corso?', [{ testo: 'Elimina il corso', valore: 'si', pericolo: true }], pk.titolo + ': i progressi restano salvati ma il corso sparisce.').then(s => { if (s) { Stato.elimina('pk-' + pk.id); UI.studioStep = ''; f.chiudi(); } }) : undefined });
   if (!pk0) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) titolo.focus(); }, 50);

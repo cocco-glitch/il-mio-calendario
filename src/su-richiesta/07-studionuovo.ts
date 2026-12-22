@@ -221,7 +221,7 @@ const StudioNuovo = (() => {
   function studio(): HTMLElement {
     if (UI.studioSub) { const t = Studio.trovaSotto(UI.studioSub); if (t) return vistaSottostep(t.pk, t.mat, t.sub); UI.studioSub = null; }
     const mat = UI.studioVista === 'materiali' || UI.studioVista === 'carte';
-    return h('div.pagina.sn', null, segmenti('Sezioni di Studio', [['piano', 'Piano'], ['materiali', 'Materiali']], mat ? 'materiali' : 'piano', v => { UI.studioVista = v as 'piano' | 'materiali'; delete (UI as any).mazzoAperto; UI.pianoScorso = false; disegna(); }),
+    return h('div.pagina.sn', null, segmenti('Piano e Materiali', [['piano', 'Piano'], ['materiali', 'Materiali']], mat ? 'materiali' : 'piano', v => { UI.studioVista = v as 'piano' | 'materiali'; delete (UI as any).mazzoAperto; UI.pianoScorso = false; disegna(); }),
       ...(mat ? materiali() : piano()));
   }
 

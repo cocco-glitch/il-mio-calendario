@@ -164,18 +164,37 @@ function vistaOggi(): HTMLElement {
   // v0.58.6 (U10) → 19/12: chi non ha ancora nessun dato vede «Inizia in 3 passi» al posto di «Adesso» (l'unico posto della guida)
   const vuotoTotale = !Studio.pkStep().length && !Studio.pkPiani().length && !CodaRipasso.conta()
     && !['evento', 'task', 'nota', 'appunto', 'mazzo', 'mappa'].some(t => Stato.tutti<Rec>(t).some(r => !r.deleted));
+  // «Studio unico» (22/12): via le tre tessere; esame e ritardo in una riga, i ripassi di oggi qui (prima in Studio › Ripassa)
+  if (studioNuovo() && !vuotoTotale) return h('div.pagina.oggi', null, testa, statoStudio(), ...avvisiOggi(), widgetStudiaOra(), widgetRipassa(), agendaOggi(g));
   return h('div.pagina.oggi', null, testa,
     vuotoTotale ? null : riepilogoOggi(),
     vuotoTotale ? iniziaIn3Passi() : widgetStudiaOra(),
     agendaOggi(g));
 }
 
+const esameVicino = () => esamiNoti().filter(e => giorniA(e.data) >= 0).sort((a, b) => a.data < b.data ? -1 : 1)[0];
+/** «Studio unico»: «Fisiologia, esame tra 20 giorni · 2 step in ritardo», e si va al Piano. Senza esame né ritardi non c'è. */
+function statoStudio(): HTMLElement | null {
+  const es = esameVicino(), n = es ? giorniA(es.data) : 0, r = Studio.pkPiani().length ? Studio.inRitardo().length : 0;
+  return es || r ? h('button.btn-testo.og-stato', { type: 'button', onclick: () => vaiStudio('piano') }, es ? es.nome + ', esame ' + (n ? 'tra ' + plurale(n, 'giorno', 'giorni') : 'oggi') : '', r ? h('span.in-ritardo', null, (es ? ' · ' : '') + r + ' step in ritardo') : null) : null;
+}
+/** Righe che compaiono solo quando servono, con e senza tessere. */
+function avvisiOggi(): (HTMLElement | null)[] {
+  const modo = modalitaEsame();
+  // 19/12 (tetto per persona, allineamento b): nei giorni oltre soglia una riga sotto le tessere; «Tieni così» nel piano la nasconde
+  return [PianiAI.caricoGiorno(ymd(oggi())),
+    // la Modalità esame cambia qualcosa solo negli ultimi 3 giorni (niente carte nuove, 07-carte.ts): solo allora si dice
+    // 22/12: un esame appena fatto prende il posto di questa riga (com'è andato, poi il voto)
+    rigaEsito() || (modo !== null && modo <= 3 ? h('div.oggi-modo', { role: 'status' }, h('span', null, 'Modalità esame: niente carte nuove, solo ripasso.'),
+      h('button.btn-testo', { onclick: () => { const i = imp(); i.modoEsame = 'no'; Stato.salva(i); avviso('Modalità esame spenta: la riattivi da Altro › Studio e AI.'); } }, 'Spegni')) : null)];
+}
+
 /** Elemento 1: tre tessere (esame, ripassi, step di oggi) e il righello del piano in corso. Solo lettura. */
 function riepilogoOggi(): HTMLElement {
-  const es = esamiNoti().filter(e => giorniA(e.data) >= 0).sort((a, b) => a.data < b.data ? -1 : 1)[0];
+  const es = esameVicino();
   const rip = CodaRipasso.conta();
   const voci = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale), fatte = voci.filter(x => Studio.stepFatto(x.v.k, x.p)).length;
-  const ritardo = Studio.pkPiani().length ? Studio.inRitardo().length : 0, modo = modalitaEsame();
+  const ritardo = Studio.pkPiani().length ? Studio.inRitardo().length : 0;
   // 14/12 effetti: la cifra cambiata dall'ultimo disegno scorre (rullo); la chiave è la tessera
   const tessera = (k: string, cifra: string, eti: string, f: () => void, pieno = 0, sotto: HTMLElement | null = null, aria = '') => h('button.og-tessera', { type: 'button', onclick: f, ...(aria ? { 'aria-label': aria, title: aria } : {}) },
     h('b', null, rullo('og-' + k, cifra)), h('span', null, eti), sotto, pieno ? h('i.og-barra', { style: { '--og': Math.round(pieno * 100) + '%' } }) : null);
@@ -192,12 +211,7 @@ function riepilogoOggi(): HTMLElement {
     tessera('ripassi', rip ? String(rip) : '✓', rip === 1 ? 'ripasso' : rip ? 'ripassi' : 'ripassi in pari', () => vaiStudio('carte')),
     voci.length ? tessera('step', fatte + '/' + voci.length, 'step di oggi', () => vaiStudio('piano'), fatte / voci.length, ritardo ? h('span.og-ritardo', null, ritardo + ' in ritardo') : null)
       : tessera('step', '—', Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', () => vaiStudio('piano'), 0, ritardo ? h('span.og-ritardo', null, ritardo + ' in ritardo') : null),
-    // 19/12 (tetto per persona, allineamento b): nei giorni oltre soglia una riga sotto le tessere; «Tieni così» nel piano la nasconde
-    PianiAI.caricoGiorno(oggiK),
-    // la Modalità esame cambia qualcosa solo negli ultimi 3 giorni (niente carte nuove, 07-carte.ts): solo allora si dice
-    // 22/12: un esame appena fatto prende il posto di questa riga (com'è andato, poi il voto)
-    rigaEsito() || (modo !== null && modo <= 3 ? h('div.oggi-modo', { role: 'status' }, h('span', null, 'Modalità esame: niente carte nuove, solo ripasso.'),
-      h('button.btn-testo', { onclick: () => { const i = imp(); i.modoEsame = 'no'; Stato.salva(i); avviso('Modalità esame spenta: la riattivi da Altro › Studio e AI.'); } }, 'Spegni')) : null));
+    ...avvisiOggi());
 }
 
 /** Elemento 3: impegni e promemoria di oggi in un solo elenco per ora. Prima gli scaduti, poi quelli di tutto il giorno, poi per ora;

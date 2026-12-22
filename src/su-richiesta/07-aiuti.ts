@@ -65,6 +65,7 @@ const Aiuti = (() => {
     { id: 'giornatascelta', dove: [], sel: '[data-apri]', testo: 'La casella della giornata la sceglie tutta; la freccia apre i suoi argomenti, da scegliere uno per uno. Puoi prendere una giornata e metà di un’altra.' },
     { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: 'Gestisci apre le azioni del piano. Elimina il piano conserva schede e punteggi; l\'eliminazione arriva anche sugli altri dispositivi. Tieni premuto Prepara la giornata per scegliere i giorni.' },
     { id: 'crea', dove: ['studio'], sel: '.crea-btn', testo: 'Con «Crea» fai quiz, flashcard e appunti: scegli cosa e da dove (piano, libro o argomento), al resto penso io.', scorri: true },
+    { id: 'studionuova', dove: ['studio'], sel: '[aria-label="Piano e Materiali"]', testo: 'Nuova sezione Studio (accesa): Piano e Materiali. Tocca una voce del Piano per il prossimo passo e i suoi materiali. Quiz, flashcard, lezioni, appunti e mappe stanno in Materiali, i ripassi in Oggi, esami e numeri in Progressi.' },
     { id: 'studiotre', dove: ['studio'], sel: '[aria-label="Sezioni di Studio"]', testo: 'Studio ha tre viste: Ripassa (flashcard, poi le schede da rifare e le domande sbagliate), Piano e Progressi (esami, numeri, argomenti di ogni materia). Tieni premuto Studio in basso per andarci dritto.' },
     { id: 'esitoesame', dove: ['studio'], sel: '.esame-voto', testo: 'Dopo un esame l’app chiede in Oggi com’è andato: 5 domande, il voto anche dopo, in trentesimi o decimi. Lo riapri da qui. Il piano non cambia da solo.' },
     { id: 'codarivedere', dove: [], sel: '.coda-scritte > summary', testo: 'Dopo 3 giri a vuoto «Elimina tutte» toglie in un tocco le domande rimaste in coda. Per scriverne o eliminarne una sola, apri questa riga.' },
@@ -166,18 +167,18 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-22', 'Nuova sezione Studio, in prova: la accendi da Altro › Studio e AI. Spenta, non cambia nulla.', ['studionuova']],
     ['2026-12-22', 'Piani intelligenti: appunti, mappe e lezioni restano legati alla loro unità anche dopo «Ricalcola», e una mappa non compare più in un altro piano.', ['lungoappunto', 'mappelista']],
     ['2026-12-22', 'Dati e backup: «Prendi da Claude» sta nel menu «Importa backup».', ['ponte']],
     ['2026-12-22', 'Biblioteca: se cambi lo stesso libro su due dispositivi prima che si sincronizzino, restano PDF, pagine lette e correzioni di entrambi.', ['mappalibro']],
     ['2026-12-22', 'Importa backup, «Solo mancanti o eliminati»: su un dispositivo appena installato un backup vecchio non copre più i dati più nuovi di Drive.', ['copie']],
     ['2026-12-22', 'Voto d’esame: dopo un esame Oggi chiede com’è andato e il voto, quando lo sai. Sta in Progressi › Esami passati.', ['esitoesame']],
-    ['2026-12-22', 'Ripassi: se studi la stessa cosa su due dispositivi prima che si sincronizzino, valgono tutti e due i voti e la data del prossimo ripasso ne tiene conto. Prima restava solo l’ultimo.', ['oggipiega']],
+    ['2026-12-22', 'Ripassi: se studi la stessa cosa su due dispositivi prima che si sincronizzino, valgono tutti e due i voti.', ['oggipiega']],
     ['2026-12-22', 'Quiz: Wind si mette da solo dove c’è posto e non copre più risposte, «Sicuro» o «Verifica». Se lo sposti tu, resta lì.', ['mascotte']],
     ['2026-12-22', 'A mezzanotte, con l’app aperta, Oggi e Calendario passano da soli al giorno nuovo. «Chiudi la giornata» fino alle 5 vale per il giorno prima: il titolo dice quale.', ['adesso']],
     ['2026-12-22', 'Quiz: «Spiegazione» o «Modifica» prima di rispondere annullano la domanda, dopo un avviso: 0 punti, nessun effetto sulla memoria, resta da ripassare. Vista la correzione, la risposta resta.', ['quiztipi']],
     ['2026-12-22', 'Quiz «Collegamento» (era «Abbinamento»): tocca una voce e poi la sua casella, le unisce un ramo. In Crea › Quiz da un libro scegli quanti: «Di cui Collegamento», da 0 a 3, al posto di multiple.', ['quiztipi']],
     ['2026-12-22', 'Quiz «Metti in ordine»: ogni riga ha ✓ o ✗ oltre al colore, e la voce che va in quel posto.', ['quiztipi']],
-    ['2026-12-21', 'Quiz col telefono o il tablet in orizzontale: domanda a sinistra, risposte a destra, «Indietro» e «Avanti» sempre in vista. In verticale non cambia nulla.', ['quizstrumenti']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

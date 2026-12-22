@@ -30,7 +30,8 @@ const BibliotecaPagina = (() => {
     return [['tutti', 'Tutti i materiali', a.length], ['recenti', 'Recenti', null], ['preferiti', 'Preferiti', a.filter(l => l.preferito).length],
       ['dispositivo', 'Su questo dispositivo', a.filter(l => l.pdf.some(locale)).length], ['drive', 'Su Drive', a.filter(l => l.pdf.some(suDrive)).length],
       ...(cart.length ? ['Cartelle'] : []), ...cart.map(c => ['c:' + c, c, a.filter(l => cartellaDi(l) === c).length] as [string, string, number]),
-      ['lezioni', 'Lezioni', Stato.tutti<LezioneRec>('lezione').filter(x => !x.deleted && x.schermate?.length).length], ['cestino', 'Nel cestino', n]];
+      // «Studio unico»: le lezioni stanno in Studio › Materiali; qui solo quelle di un libro, dalla sua Panoramica
+      ...(studioNuovo() && S.vista !== 'lezioni' ? [] : [['lezioni', 'Lezioni', Stato.tutti<LezioneRec>('lezione').filter(x => !x.deleted && x.schermate?.length).length] as [string, string, number]]), ['cestino', 'Nel cestino', n]];
   }
   const titoloVista = () => { const v = voci().find(x => typeof x !== 'string' && x[0] === S.vista); return v ? (v as [string, string, number])[1] : 'Tutti i materiali'; };
   function filtra(): LibroRec[] {
