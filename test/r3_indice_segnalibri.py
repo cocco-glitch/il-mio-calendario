@@ -74,7 +74,7 @@ with sync_playwright() as p:
     scegli_materia(pg, '.pai-base', 'Neuroscienze')
     sel = pg.locator('.pai-base select[aria-label="Libro della Biblioteca del piano"]')
     sel.select_option('r3w')
-    pg.locator('.pai-base input[type=date]').fill('2026-12-28')
+    pg.locator('.pai-base input[type=date]').fill(pg.evaluate('() => ymd(piuGiorni(new Date(), 6))'))   # esame tra 6 giorni, non a data fissa: dal 28/12/2026 le ore non bastavano più
     pg.locator('.foglio-testa button.forte', has_text='Crea').last.click()
     pg.wait_for_function("() => document.querySelector('dialog.dialogo-sfondo') || (!document.querySelector('.pai-base') && UI.studioPiano) || /Piano non creato|mi serve/.test(document.body.innerText)", timeout=40000)
     domande = pg.locator('dialog.dialogo-sfondo').count()

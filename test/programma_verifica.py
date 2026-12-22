@@ -47,7 +47,7 @@ def prova(pg, materia, libro, programma, frasi):
     pg.wait_for_selector('.pai-base .prof-riga')
     scegli_materia(pg, '.pai-base', materia)
     pg.locator('.pai-base select[aria-label="Libro della Biblioteca del piano"]').select_option(libro)
-    pg.locator('.pai-base input[type=date]').fill('2027-01-20')
+    pg.locator('.pai-base input[type=date]').fill(pg.evaluate('() => ymd(piuGiorni(new Date(), 29))'))   # esame tra 29 giorni, non a data fissa: dal 20/01/2027 sarebbe passata
     pg.locator('.pai-materia').nth(0).locator('textarea[aria-label="Programma d’esame o syllabus"]').fill(programma)
     pg.locator('details.pai-avanzate > summary').click(); pg.locator('details.pai-indice > summary').click()
     ai = pg.locator('details.pai-avanzate label:has-text("Mappa gli argomenti") input[type=checkbox]')
