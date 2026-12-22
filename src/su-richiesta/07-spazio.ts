@@ -39,7 +39,7 @@ const Spazio = (() => {
       righe.push(h('div.widget-riga', null, h('span.nome', null, 'Audio su Drive («Lezioni audio»)'), h('label.interruttore', null, cb, h('span'))));
     }
     // B2 (15/12): libri leggibili anche in Claude (testo salvato su Drive, anche sopra i 10 MB del connettore); una ricerca, dopo il disegno
-    const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && l.pdf.length), leg = h('div.tenue.piccolo');
+    const libri = Stato.tutti<LibroRec>('libro').filter(l => !l.deleted && (l.pdf || []).length), leg = h('div.tenue.piccolo');
     if (libri.length && (IN_ARTEFATTO || Drive.collegato)) {
       righe.push(leg);
       // 17/12 (allineamento del tasto «Prepara per Claude»): i libri che mancano, ognuno apre la sua pagina con il tasto (più di 5: in una tendina)

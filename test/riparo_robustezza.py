@@ -67,7 +67,15 @@ with sync_playwright() as pw:
     altro = json.loads(f); i = next(r for r in altro['records'] if r['type'] == 'impostazioni'); i.update(ntfy=True, ntfyTopic='codice-di-un-altro', tema='chiaro', updatedAt=i['updatedAt'] + 60000)
     pg.evaluate("async t => { await caricaChunk('backup.js', () => typeof Backup !== 'undefined'); await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined'); void Backup.importa([new File([t], 'x.json')]); }", json.dumps(altro))
     pg.get_by_role('button', name='Ripristina tutto').click(); pg.wait_for_function("() => imp().tema === 'chiaro'")
-    ok(pg.evaluate("() => [imp().ntfy, imp().ntfyTopic]") == [True, 'codice-mio-segreto'], 'D-2 importato il file di un altro: il codice resta il mio (%s)' % pg.evaluate("() => imp().ntfyTopic")); ctx.close()
+    ok(pg.evaluate("() => [imp().ntfy, imp().ntfyTopic]") == [True, 'codice-mio-segreto'], 'D-2 importato il file di un altro: il codice resta il mio (%s)' % pg.evaluate("() => imp().ntfyTopic"))
+    # D-2: un'ora più vecchia della base deve restare tale, se no il risultato dipende da chi unisce per primo (caso trovato da D)
+    r = pg.evaluate("""() => { let s = 7; const c = () => (s = (s * 16807) % 2147483647) / 2147483647, cp = x => JSON.parse(JSON.stringify(x)), U = (a, b) => UnioneCampi.unisci(cp(a), cp(b)), v = z => JSON.stringify([z.ntfyTopic ?? null, z.tema ?? null, z.scala ?? null]); let ordine = 0, persi = 0;
+      for (let i = 0; i < 1500; i++) { const t = () => 1000 + Math.floor(c() * 40), base = { id: 'impostazioni', type: 'impostazioni', updatedAt: t(), tema: 'auto' };
+        const A = { ...base, updatedAt: base.updatedAt + 5, ntfyTopic: 'mio', tema: 'scuro' }; UnioneCampi.segna(A, base);
+        const file = { ...cp(A), ntfyTopic: undefined, updatedAt: c() < .5 ? A.updatedAt : t() + 40 }, N = UnioneCampi.notifiche(file, { ...base, updatedAt: 1 }), X = { ...cp(base), updatedAt: base.updatedAt + 9, scala: 1.1 }; UnioneCampi.segna(X, base);
+        const r = [U(U(A, N), X), U(U(N, X), A), U(U(X, A), N), U(A, U(X, N))].map(v); if (new Set(r).size > 1) ordine++; if (r.some(x => !x.includes('mio'))) persi++; }
+      return { ordine, persi }; }""")
+    ok(r == {'ordine': 0, 'persi': 0}, 'D-2 1500 storie su tre dispositivi: stesso risultato in ogni ordine, nessun codice perso %s' % r); ctx.close()
     # D-2, regressione R-1: A con notifiche e Drive → backup → dispositivo nuovo → Drive → A
     for modo in ('Unisci', 'Ripristina tutto'):
         d = {'files': {}, 'next': 1, 'log': []}
