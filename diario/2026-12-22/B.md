@@ -7,3 +7,6 @@
 - 05:39Z coda · Wind su «Sicuro» e sui menu, dopo A. Punti 7 e 8 del riepilogo e Drive ancora aperti.
 - 06:00Z fatto · C, claude/cambio-giorno = 28b39ba (CI 50984375953 verde 10/10): cambio di giorno ad app aperta e «Chiudi la giornata» 00:00–04:59. Verificato da B: 33 errori su main, verde sul ramo, 215/215, prestazioni ok. NON su main: entra insieme al quiz di A, dopo le foto.
 - 06:00Z assegnato · A, voce 4: «Collegamento» come 6º tipo in Crea quiz. Oggi l'app non genera mai abbinamenti (TipoV4, 07-profiliai.ts:17); l'utente lo vuole come stile di domanda.
+- 06:58Z fatto · A, claude/fervent-rubin-eg8l0r = 39caa5b (CI 50993331104 verde): sequenza ✓/✗, abbinamento con rami, spiegazione prima di rispondere = domanda annullata, «Tutto solido» solo con tutte giuste. Verificato da B: codice, quiz_tipi e quiz_annullata rossi su main e verdi sul ramo, 215/215. NON su main: foto mostrate all'utente.
+- 06:58Z da decidere · (1) unire A 39caa5b + C 28b39ba; (2) testo annullato più chiaro; (3) chiudere i due aggiramenti: «Modifica» mostra la risposta (07-quizapp.ts:480, 721), «tocca per annullare» dopo la correzione (07-quizapp.ts:572). In corso: A voce 4, «Collegamento» in Crea quiz.
+- unione A + C: conflitti in 07-aiuti.ts (NOVITA a 12), novita_archivio.json, tutti.sh.
