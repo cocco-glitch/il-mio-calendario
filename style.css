@@ -1116,6 +1116,7 @@ button, a, .chip, [role=tab], .nota-tessera { touch-action: manipulation; }   /*
 .primi-passi .primo-passo { display: grid; gap: 4px; justify-items: start; }
 /* v0.57 (BP6 · INP): Registro errori (v0.80.2: tolto content-visibility, stesso salto al ridisegno delle liste) */
 .vista-errori { display: flex; flex-direction: column; gap: 10px; }
+.dr-prima .voce-lista { content-visibility: auto; contain-intrinsic-size: auto 72px; }   /* solo per il primo fotogramma: vistaErrori la toglie subito */
 .campo-materia { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 .campo-materia-nuova { width: 100%; }
 

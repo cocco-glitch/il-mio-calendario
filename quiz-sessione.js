@@ -211,7 +211,7 @@ const SessioneQuiz = (() => {
         const risposta = (x) => x.risposta !== undefined || (x.picked !== null && !x.daConf);
         const nomiCause = ['Non conoscevo il concetto', 'Ho confuso due formule', 'Ho letto male', 'Ho indovinato'];
         function causa(x, d) {
-            const sel = h('select', { 'aria-label': 'Motivo dell’errore', onchange: () => { x.causa = sel.value; salva(); } }, h('option', { value: '' }, 'Scegli il motivo'), ...nomiCause.map(t => h('option', { value: t }, t)));
+            const sel = h('select', { 'aria-label': 'Motivo dell’errore', 'data-libera': '', onchange: () => { x.causa = sel.value; salva(); } }, h('option', { value: '' }, 'Scegli il motivo'), ...nomiCause.map(t => h('option', { value: t }, t)));
             sel.value = x.causa || '';
             d.appendChild(sel);
         }

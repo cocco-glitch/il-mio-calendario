@@ -157,7 +157,8 @@
   .visore:not(.qz-con-fonti) .qz-due { padding: 8px 12px; row-gap: 8px; }
   .visore:not(.qz-con-fonti) .qz-due:has(> .qz-cor > *) { grid-template-rows: fit-content(32%) minmax(0, 1fr) auto; }
   .visore:not(.qz-con-fonti) .qz-due > :is(.qz-sin, .qz-dx, .qz-cor) { gap: 8px; }
-  .visore:not(.qz-con-fonti) .qz-due:has(> .qz-cor > *) .qz-domanda { order: -1; }   /* dopo la risposta resta poco posto: prima il testo, poi figura ed etichette */
+  /* poco posto: con una figura, o dopo la risposta, prima il testo, poi la figura, in fondo le etichette */
+  .visore:not(.qz-con-fonti) .qz-due:is(:has(.qz-fig), :has(> .qz-cor > *)) .qz-domanda { order: -2; } .visore:not(.qz-con-fonti) .qz-due .qz-fig { order: -1; }
   .visore:not(.qz-con-fonti) .qz-due .qz-opz-b { min-height: 44px; padding-block: 6px; line-height: 1.3; }
   .visore:not(.qz-con-fonti) .qz-due .qz-cert { border-top: 1px solid var(--linea); padding-top: 2px; } .visore:not(.qz-con-fonti) .qz-due .qz-cert .chips { margin-top: 0; } .visore:not(.qz-con-fonti) .qz-due .qz-cert .chip { min-height: 44px; }
   .visore:not(.qz-con-fonti) .qz-due .qz-zoom-b { padding: 4px; } .visore:not(.qz-con-fonti) .qz-due .qz-zoom-b svg { max-height: 92px; }
