@@ -93,6 +93,8 @@ const MenuLungo = {
         { t: 'Piano', ic: 'cal', f: vs('piano') }, { t: 'Preparazione e syllabus', ic: 'libri', f: () => apriPreparazione() },
         { t: 'Progressi', ic: 'grafico', f: vs('statistiche') }, { t: 'Esami e simulazioni', sotto: 'Progressi', ic: 'bersaglio', f: vs('esami') },
       ];
+      case 'progressi': return ([['ora', 'A che punto sei', 'grafico'], ['memoria', 'Memoria e tempo', 'cervello'], ['esami', 'Esami e simulazioni', 'bersaglio']] as [typeof UI.progVista, string, string][])
+        .map(([v, t, ic]) => ({ t, ic, f: () => { UI.progVista = v; vai('progressi'); } } as VoceLungo)).concat([{ t: 'Da rifare', ic: 'avvertenza', f: vs('errori') }, { t: 'Preparazione e syllabus', ic: 'libri', f: () => apriPreparazione() }]);
       case 'biblioteca': return ([['tutti', 'Tutti i materiali'], ['recenti', 'Recenti'], ['preferiti', 'Preferiti'], ['cestino', 'Cestino']] as [string, string][])
         .map(([v, t]) => ({ t, ic: v === 'cestino' ? 'cestino' : 'libri', f: () => { UI.bibVista = v; vai('biblioteca'); } }));   // U-141 (R2)
       case 'appunti': {

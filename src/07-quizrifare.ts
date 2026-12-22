@@ -53,11 +53,14 @@ const QuizRifare = (() => {
   async function avvia(chiudi?: () => void, ids?: readonly string[]): Promise<void> {
     const r = await domande(MAX, ids && new Set(ids));
     if (!r.domande.length) { avviso('Nessun quiz da rifare oggi. 🎉'); return; }
+    apriLista(r, 'Quiz da rifare', '🎯 Ripasso delle domande scadute · ' + plurale(r.domande.length, 'domanda', 'domande'), chiudi);
+  }
+  /** Un quiz fatto di domande prese da più archivi (anche «Allenati su queste» di Progressi). */
+  function apriLista(r: { domande: DomB[]; immagini: Record<string, string>; materia: string }, titolo: string, occh: string, chiudi?: () => void): void {
     const pk = { tipo: 'step', id: 'qr', step: 0, titolo: '', aggiornato: '', risorse: { libri: {}, quiz: {} }, materie: [] } as unknown as PkStep;
-    const s = { id: 'qr-' + ymd(new Date()), k: 1, n: 1, titolo: 'Quiz da rifare', tipo: 'P', problemi: false, pagine: '', quizFile: '' } as SchedaS;
-    const lista = r.domande;
-    QuizApp.apri(pk, r.materia, 'Quiz da rifare', s, () => lista, { occh: '🎯 Ripasso delle domande scadute · ' + lista.length + (lista.length === 1 ? ' domanda' : ' domande'), titolo: 'Quiz da rifare', chiudi, immagini: r.immagini });
+    const s = { id: 'qr-' + ymd(new Date()) + (chiudi || titolo === 'Quiz da rifare' ? '' : '-' + impronta(titolo + r.materia)), k: 1, n: 1, titolo, tipo: 'P', problemi: false, pagine: '', quizFile: '' } as SchedaS;
+    QuizApp.apri(pk, r.materia, titolo, s, () => r.domande, { occh, titolo, chiudi, immagini: r.immagini });
   }
 
-  return { dovute, conta, minuti, domande, avvia, MAX };
+  return { dovute, conta, minuti, domande, avvia, apriLista, MAX };
 })();

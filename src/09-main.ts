@@ -208,17 +208,20 @@ function disegna(): void {
   const ggEsame = esamiNoti().map(e => giorniA(e.data)).filter(n => n >= 0), ggMin = ggEsame.length ? Math.min(...ggEsame) : Infinity;
   document.documentElement.dataset.fase = ggMin <= 1 ? 'vigilia' : ggMin <= 14 ? 'finale' : '';
 
-  const titoli: Record<Scheda, string> = { oggi: 'Oggi', cal: 'Calendario', studio: 'Studio', biblioteca: 'Biblioteca', appunti: 'Appunti', task: 'Promemoria', altro: UI.altroSez ? (GRUPPI_ALTRO.find(g => g[0] === UI.altroSez) || ['', 'Altro'])[1] : 'Altro', cerca: 'Cerca' };
+  const nuova = studioNuovo();
+  if (UI.scheda === 'progressi' && !nuova) { UI.scheda = 'studio'; UI.studioVista = 'statistiche'; }   // spenta da un altro dispositivo
+  document.documentElement.dataset.studio = nuova ? 'nuovo' : '';
+  const titoli: Record<Scheda, string> = { progressi: 'Progressi', oggi: 'Oggi', cal: 'Calendario', studio: 'Studio', biblioteca: 'Biblioteca', appunti: 'Appunti', task: 'Promemoria', altro: UI.altroSez ? (GRUPPI_ALTRO.find(g => g[0] === UI.altroSez) || ['', 'Altro'])[1] : 'Altro', cerca: 'Cerca' };
   // U-046: confine d'errore per vista: un dato rotto non blocca più tutta l'app (barra e Altro restano raggiungibili)
   let vista: HTMLElement;
   try { vista = UI.scheda === 'oggi' ? vistaOggi() : UI.scheda === 'cal' ? vistaCalendario() : UI.scheda === 'studio' ? vistaStudio() : UI.scheda === 'biblioteca' ? vistaBiblioteca() : UI.scheda === 'task' ? vistaTask()
-    : UI.scheda === 'appunti' ? vistaAppunti() : UI.scheda === 'cerca' ? vistaCerca() : vistaAltro(); }
+    : UI.scheda === 'progressi' ? vistaNuova(() => StudioNuovo.progressi()) : UI.scheda === 'appunti' ? vistaAppunti() : UI.scheda === 'cerca' ? vistaCerca() : vistaAltro(); }
   catch (e) { Registro.errore('vista', e); vista = vistaGuasta(e); }   // una volta sola: console.error passerebbe anche dal registro
 
   const daFare = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length;
   // v0.34: 5 sezioni in barra; Promemoria e Note vivono in Altro (con scorciatoie in Oggi)
-  const schede: [Scheda, string, string][] = [['oggi', 'Oggi', 'oggi'], ['cal', 'Calendario', 'cal'], ['studio', 'Studio', 'studio'], ['biblioteca', 'Biblioteca', 'libri'], ['appunti', 'Appunti', 'appunti'], ['altro', 'Altro', 'altro']];
-  const nascoste = imp().tabNascoste || [];
+  const schede: [Scheda, string, string][] = [['oggi', 'Oggi', 'oggi'], ['cal', 'Calendario', 'cal'], ['studio', 'Studio', 'studio'], ['biblioteca', 'Biblioteca', 'libri'], nuova ? ['progressi', 'Progressi', 'grafico'] : ['appunti', 'Appunti', 'appunti'], ['altro', 'Altro', 'altro']];
+  const nascoste = (imp().tabNascoste || []).filter(s => !nuova || s !== 'studio');   // gli appunti stanno in Studio: non si nasconde
   const inAltro = UI.scheda === 'task';
   const nav = h('nav.tabbar', { 'aria-label': 'Sezioni' }, schede.filter(([s]) => s === 'oggi' || s === 'altro' || !nascoste.includes(s)).map(([s, t, ic]) => {
     const att = UI.scheda === s || (s === 'altro' && inAltro);
@@ -244,10 +247,10 @@ function disegna(): void {
         h('button.btn-ico.aiuti-btn', { 'aria-label': 'Suggerimenti di questa schermata', onclick: () => conAiuti(() => Aiuti.mostra()) }, '?'),
         h('button.btn-ico', { 'aria-label': 'Cerca', onclick: () => vai('cerca') }, icona('cerca')),
         // U-096: niente «＋» dove creare un evento non c'entra o c'è già il proprio tasto (Altro; Studio ha «Crea»; Biblioteca «＋ Aggiungi»)
-        UI.scheda === 'altro' || UI.scheda === 'studio' || UI.scheda === 'biblioteca' ? null
+        UI.scheda === 'progressi' || UI.scheda === 'altro' || UI.scheda === 'studio' || UI.scheda === 'biblioteca' ? null
           : lungo(h('button.btn-ico' + (UI.scheda === 'oggi' ? '.piu-testa' : '.solo-pc'), { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu')), () => MenuLungo.nuovo(giornoNuovo()), 'Nuovo'))),
     main, nav,   // U-174 (R2): nel DOM il contenuto viene prima della barra (la griglia la mette comunque in basso o a sinistra): il Tab entra nella pagina
-    UI.scheda === 'altro' || UI.scheda === 'cerca' || UI.scheda === 'studio' || UI.scheda === 'oggi' || UI.scheda === 'biblioteca' ? null : lungo(h('button.fab', { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu', 26)), () => MenuLungo.nuovo(giornoNuovo()), 'Nuovo'),
+    UI.scheda === 'altro' || UI.scheda === 'cerca' || UI.scheda === 'studio' || UI.scheda === 'oggi' || UI.scheda === 'biblioteca' || UI.scheda === 'progressi' ? null : lungo(h('button.fab', { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu', 26)), () => MenuLungo.nuovo(giornoNuovo()), 'Nuovo'),
   ]);
 
   if (!stessaScheda && fuoco && fuoco.zona === '.tabbar') ripristinaFuoco(app, fuoco);   // 09/12: cambiata sezione dalla barra con la tastiera, il fuoco resta sulla scheda

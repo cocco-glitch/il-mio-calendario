@@ -79,6 +79,7 @@ interface Impostazioni extends Rec {
   tabNascoste?: string[];                // sezioni nascoste dalla barra
   nav?: 'auto' | 'basso';
   preset?: string;                       // nome dell'ultimo preset applicato
+  strutturaNuova?: boolean;              // 22/12 «Studio unico»: la nuova sezione Studio, spenta finché l'utente non la accende
   // Google Calendar (specchio)
   gcal?: boolean;
   gcalId?: string;

@@ -5,7 +5,7 @@
 // (in 07-main.ts) ricostruisce la schermata a ogni cambio di dati.
 // ============================================================
 
-type Scheda = 'oggi' | 'cal' | 'studio' | 'biblioteca' | 'appunti' | 'task' | 'altro' | 'cerca';
+type Scheda = 'oggi' | 'cal' | 'studio' | 'biblioteca' | 'progressi' | 'appunti' | 'task' | 'altro' | 'cerca';
 type VistaCal = 'giorno' | 'settimana' | 'mese' | 'agenda';
 
 const UI = {
@@ -19,6 +19,7 @@ const UI = {
   // 19/12 (Fase 1 punto 4, Studio a 3 viste): le viste sono Ripassa ('carte'), Piano, Progressi ('statistiche'). 'errori', 'esami' e 'schede'
   // restano nomi d'arrivo: aprono la loro vista e scorrono alla sezione (vistaStudioBase). 'syllabus' apre il Piano e la Preparazione.
   studioVista: 'piano' as 'schede' | 'carte' | 'piano' | 'errori' | 'statistiche' | 'esami' | 'syllabus',
+  progVista: 'ora' as 'ora' | 'memoria' | 'esami',   // «Studio unico» (22/12): le tre pagine di Progressi
   studioScorri: '',   // sezione da portare a schermo dopo il prossimo disegno di Studio (solo dagli ingressi con vaiStudio)
   studioPiano: '',
   bibLibro: '',      // U-061: libro da aprire dalla ricerca, letto una volta al montaggio
@@ -59,6 +60,11 @@ function guardiaIndietro(): void {
  *  Il tasto Studio della barra no: chiude lo step e resta sull'ultima vista (09-main.ts). */
 function vaiStudio(v: typeof UI.studioVista, o: { piano?: string; step?: string; sub?: string } = {}): void {
   const syl = v === 'syllabus';
+  if (studioNuovo() && !syl && !o.sub && vistaStudioBase(v) !== 'piano' && v !== 'carte') {   // «Studio unico»: errori, esami e numeri stanno in Progressi
+    UI.progVista = v === 'esami' ? 'esami' : 'ora'; UI.studioSub = null; UI.studioScorri = v === 'errori' || v === 'schede' ? v : ''; vai('progressi');
+    if (!UI.studioScorri) document.querySelector('main')!.scrollTop = 0;
+    return;
+  }
   UI.studioVista = syl ? 'piano' : v; UI.studioSub = o.sub || null; UI.pianoScorso = false;
   UI.studioScorri = vistaStudioBase(v) !== v && !syl ? v : '';
   if (o.piano) UI.studioPiano = o.piano;
@@ -67,6 +73,16 @@ function vaiStudio(v: typeof UI.studioVista, o: { piano?: string; step?: string;
   // 19/12: da dentro Studio (tocco prolungato, link) la vista nuova parte dall'alto, salvo la sezione da raggiungere
   if (!UI.studioScorri) { const m = document.querySelector('main'); if (m) m.scrollTop = 0; }
   if (syl) apriPreparazione();   // 19/12: il Syllabus di Studio era un doppione di Preparazione › «Copertura del syllabus»
+}
+/** «Studio unico» (22/12/2026, progetto diario/progetti/2026-12-22-studio-unico.md): la nuova sezione Studio, dietro l'interruttore di
+ *  Altro › Studio e AI. Spenta: niente cambia. Accesa: Studio = Piano | Materiali, Progressi in barra al posto di Appunti. */
+const studioNuovo = (): boolean => !!imp().strutturaNuova;
+/** Una vista del chunk studio-nuovo.js: la prima volta uno scheletro, poi il disegno normale. */
+function vistaNuova(f: () => HTMLElement): HTMLElement {
+  if (typeof StudioNuovo !== 'undefined') return f();
+  const el = h('div.pagina', null, h('section.card', null, scheletro('Carico')));
+  caricaChunk('studio-nuovo.js', () => typeof StudioNuovo !== 'undefined').then(disegnaDaDati, (e: Error) => { svuota(el); el.append(h('section.card', null, vuoto('Non riesco a caricarla: ' + e.message, 'Sezione non disponibile', ['Riprova', disegna]))); });
+  return el;
 }
 /** 19/12 (Studio a 3 viste): la vista che si disegna per un nome di Studio. Errori sta in Ripassa; Esami e Schede in Progressi. */
 function vistaStudioBase(v: typeof UI.studioVista = UI.studioVista): 'carte' | 'piano' | 'statistiche' {
@@ -687,7 +703,9 @@ type SalvaImp = (mod: Partial<Impostazioni>) => void;
 const ACCENTI = ['#0f6e78', '#2fbf8f', '#e9a23b', '#f0708a', '#a78bfa', '#38bdf8', '#f97316', '#64748b'];
 /** 19/12: il nome di ogni campione, scritto nella riga e letto dai lettori di schermo (prima «Accento #0f6e78»). */
 const NOMI_ACCENTO: Record<string, string> = { '#0f6e78': 'Petrolio', '#2fbf8f': 'Menta', '#e9a23b': 'Ambra', '#f0708a': 'Rosa', '#a78bfa': 'Lavanda', '#38bdf8': 'Cielo', '#f97316': 'Arancio', '#64748b': 'Ardesia' };
-const SEZIONI_BARRA: [string, string][] = [['cal', 'Calendario'], ['studio', 'Studio'], ['biblioteca', 'Biblioteca'], ['appunti', 'Appunti']];
+const SEZIONI_BARRA_BASE: [string, string][] = [['cal', 'Calendario'], ['studio', 'Studio'], ['biblioteca', 'Biblioteca'], ['appunti', 'Appunti']];
+/** Con «Studio unico» gli appunti stanno in Studio, che quindi non si nasconde. */
+const sezioniBarra = (): [string, string][] => studioNuovo() ? [['cal', 'Calendario'], ['biblioteca', 'Biblioteca'], ['progressi', 'Progressi']] : SEZIONI_BARRA_BASE;
 
 /** U-114: l'accento in uso, con la stessa migrazione dell'avvio (`09-main.ts`): i vecchi blu valgono il predefinito. */
 const accentoInUso = (i: Impostazioni) => !i.accento || i.accento === '#6c8cff' || i.accento === '#2f6bea' ? '#0f6e78' : i.accento;
@@ -708,12 +726,13 @@ function sezioneAspetto(salva: SalvaImp): HTMLElement {
       ACCENTI.map(c => h('button.acc-scelta', { type: 'button', role: 'radio', 'aria-checked': String(c === acc), onclick: () => { f.chiudi(); salva({ accento: c }); disegna(); } },
         h('span.campione' + (c === acc ? '.attivo' : ''), { style: { background: c }, 'aria-hidden': 'true' }), h('span', null, NOMI_ACCENTO[c])))) });
   };
+  const SEZIONI_BARRA = sezioniBarra();
   const barra = () => foglio({ titolo: 'Sezioni nella barra', senzaBozza: true, allaChiusura: () => disegna(), corpo: h('div', null,
     // U-115: solo le sezioni che la barra ha davvero (09-main.ts, `schede`); Oggi e Altro restano sempre
     SEZIONI_BARRA.map(([s, t]) => h('div.widget-riga', null, h('span.nome', null, t),
       h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + t + '» nella barra', checked: !tabN.has(s), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? tabN.delete(s) : tabN.add(s); salva({ tabNascoste: Array.from(tabN) }); } }), h('span')))),
     riga('Barra su PC', selettore([['auto', 'Laterale'], ['basso', 'In basso']], i.nav || 'auto', function (this: HTMLSelectElement) { salva({ nav: this.value as Impostazioni['nav'] }); })),
-    h('div.tenue.piccolo', null, 'Oggi e Altro restano sempre nella barra.')) });
+    h('div.tenue.piccolo', null, (studioNuovo() ? 'Oggi, Studio e Altro' : 'Oggi e Altro') + ' restano sempre nella barra.')) });
   const visibili = SEZIONI_BARRA.filter(([s]) => !tabN.has(s)).length;
   // in testa al foglio «Suoni e voce» (07-suoni.ts): interruttore unico dei suoni (D2) e la voce di Ascolta, la stessa del 🔊 tenuto premuto
   const righeVoce = () => [
@@ -835,6 +854,7 @@ function sezioneStudio(salva: SalvaImp): HTMLElement {
     // 20/12 voce 3: come parla Wind nella chat e nelle rispiegazioni (non il livello del linguaggio, che viene dal profilo)
     riga('Carattere di Wind', Object.assign(selettore(Object.entries(CARATTERI_WIND).map(([k, c]) => [k, c[0]]), i.carattereWind || 'amichevole', function (this: HTMLSelectElement) { salva({ carattereWind: this.value as Impostazioni['carattereWind'] }); }), { className: 'carattere-wind' })),
     riga('Profilo di studio', h('button.btn-testo.prof-modifica', { onclick: () => void PianiAI.chiediProfilo().then(() => disegna()) }, PianiAI.profiloSalvato() ? 'Modifica' : 'Compila')),
+    riga('Nuova sezione Studio', selettore([['no', 'Spenta'], ['si', 'In prova']], studioNuovo() ? 'si' : 'no', function (this: HTMLSelectElement) { salva({ strutturaNuova: this.value === 'si' }); })),   // «Studio unico» (22/12)
     h('div.tenue.piccolo', null, 'Le schede fatte tornano nei ripassi (FSRS) quando stai per dimenticarle. Circa ' + Ripassi.MIN_SCHEDA + ' min a scheda.'));
 }
 

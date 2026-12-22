@@ -1988,3 +1988,13 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .esito-arg { padding: 8px 0; border-top: 1px solid var(--linea); } .esito-arg > span { display: block; margin-bottom: 6px; }
 .esito-voto { display: flex; align-items: center; gap: 8px; margin-top: 10px; } .esito-voto input { width: 84px; min-height: 44px; font-size: 20px; text-align: center; }
 .esame-voto { flex: none; min-height: 44px; font-variant-numeric: tabular-nums; }
+
+/* ---------- «Studio unico» (22/12/2026, dietro l'interruttore: :root[data-studio="nuovo"] e .sn) ---------- */
+:root[data-studio="nuovo"] .tabbar button { flex: 1 1 auto; }   /* Biblioteca e Progressi vicine: a 360 px lo spazio va in base alla parola */
+.sn p { margin: 0; } .sn .card > p.piccolo { margin-top: 8px; } .sn .card > .bottoni { margin-top: 12px; } .sn .numeri { margin: 8px 0; }
+.sn-grande { font: 500 var(--t-3)/1.2 var(--font-tit); }
+.sn-punto { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+@media (min-width: 900px) { :root[data-studio="nuovo"]:not([data-nav="basso"]) #app { grid-template-columns: 92px 1fr; }
+  :root[data-studio="nuovo"]:not([data-nav="basso"]) .tabbar { padding: 16px 4px; } :root[data-studio="nuovo"]:not([data-nav="basso"]) .tabbar button { flex: none; flex-direction: column; justify-content: center; gap: 2px; height: 56px; padding: 0; }
+  :root[data-studio="nuovo"]:not([data-nav="basso"]) .tab-eti { font-size: var(--fs-xs); } }
+@media (min-width: 600px) { .sn .card > .bottoni > .btn { flex: none; } }
