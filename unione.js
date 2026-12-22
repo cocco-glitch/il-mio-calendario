@@ -33,8 +33,10 @@ const Riepilogo = (() => {
         return c.nuovi + (c.nuovi === 1 ? ' nuovo' : ' nuovi') + ' · ' + c.aggiornati + (c.aggiornati === 1 ? ' aggiornato' : ' aggiornati') + ' · '
             + c.presenti + ' già presenti' + (c.saltati ? ' · ' + c.saltati + (c.saltati === 1 ? ' saltato perché modificato' : ' saltati perché modificati') + ' qui dopo' : '');
     }
-    function unisci(recs, chi) {
-        const c = conta(recs), n = Stato.unisci(recs);
+    function unisci(recs, chi, uguali = 0) {
+        const c = conta(recs);
+        c.presenti += uguali;
+        const n = Stato.unisci(recs);
         if (c.nuovi + c.aggiornati)
             avviso(chi + ': ' + frase(c) + '.', 8000);
         return n;

@@ -2,12 +2,14 @@
 const LezioneVoce = (() => {
     const via = (s) => s.replace(/\s*\[pp?\.\s*[^\]]*\]/gi, '').trim();
     const paragrafi = (t) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+    let legge = () => false;
     function aggancia(v, lz) {
         const corpo = v.corpo, chiave = lz.fileId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1];
         let on = false, fermo = false, parla = false, vivo = false, giro = 0, pos = -1, liv = '', tocco = Date.now();
         let tts = null, preso = null, disegnato = false, suono = true, sentito = false;
         let righe = [], cur = -1, salto = null, pre = '', lingua = 'it';
         const fatto = new Set(), attese = [], via0 = [];
+        legge = () => on && !fermo && suono && cur >= 0;
         const sveglia = () => attese.splice(0).forEach(f => f());
         const lette = new WeakSet(), nuova = () => lz.schermate[lz.pos]?.domande.find(d => d.ripara && !lette.has(d));
         let dove = () => [], attesa;
@@ -145,9 +147,10 @@ const LezioneVoce = (() => {
                     avanza(0);
                 if (el || finita && cur >= 0)
                     tic = window.setInterval(() => { if (parla && !fermo && suono) {
-                        const f = quota();
+                        const f = quota(), i = traccia.querySelector('.ora i');
                         avanza(f);
-                        disegna(f);
+                        if (i)
+                            i.style.transform = 'scaleX(' + f + ')';
                         lg?.punto(f);
                     } }, 120);
             };
@@ -337,5 +340,5 @@ const LezioneVoce = (() => {
                 accendi(true);
         }
     }
-    return { aggancia };
+    return { aggancia, get parla() { return legge(); } };
 })();

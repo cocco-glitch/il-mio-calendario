@@ -2954,7 +2954,7 @@ const CodaQuizUI = (() => {
             let altrove = false;
             try {
                 QuoteUI.aggiorna(quote.querySelector('[data-quote-ai]'));
-                if (l.stato === 'completato' && !(await CodaQuiz.lista(account)).some(x => daFare(x) && x.stato === 'in_coda')) {
+                if (l.stato === 'completato' && !(await CodaQuiz.lista(account)).some(x => daFare(x) && /^in_(coda|esecuzione)$/.test(x.stato))) {
                     stato.textContent = 'Questo lavoro è già completo: puoi scaricare il JSON dalla coda.';
                     return;
                 }
@@ -3003,13 +3003,13 @@ const CodaQuizUI = (() => {
                             return; const x = (await CodaQuiz.lista(account)).find(y => y.id === fermo); if (x)
                             void esegui(x); }, attesa);
                     }
-                    else if (r.esito === 'occupato') {
-                        stato.textContent = 'Un’altra generazione sta usando la coda: riprendo tra pochi secondi.';
+                    else if (r.esito === 'occupato' || !r.lavoro && (await CodaQuiz.lista(account)).some(x => daFare(x) && x.stato === 'in_esecuzione')) {
+                        stato.textContent = r.esito === 'occupato' ? 'Un’altra generazione sta usando la coda: riprendo tra pochi secondi.' : 'Finisco le domande già iniziate.';
                         clearTimeout(ripresa);
                         altrove = true;
                         ripresa = window.setTimeout(async () => { if (!elenco.isConnected)
                             return; const x = (await CodaQuiz.lista(account)).find(y => y.id === l.id); if (x)
-                            void esegui(x); }, 5000);
+                            void esegui(x); }, r.esito === 'occupato' ? 5000 : 1500);
                     }
                     break;
                 }
