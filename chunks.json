@@ -67,6 +67,7 @@
   "diagnosi-indice.js": {"moduli": ["07-diagnosiindice.js"], "nota": "04/12: «Ripara errori» dell'indice, al primo uso"},
   "biblioteca-ui.js": {"moduli": ["07-bibliotecaui.js"]},
   "biblioteca-pagina.js": {"moduli": ["07-bibliotecapagina.js"]},
+  "studio-nuovo.js": {"moduli": ["07-materiali.js"], "nota": "22/12 «Studio unico» (utente via B, «si a entrambe»): lettura unica dei materiali e viste nuove di Studio, dietro l'interruttore; caricato alla prima apertura; tetto 10 KB"},
   "biblioteca-viste.js": {"moduli": ["07-bibliotecaviste.js"], "nota": "21/12 L-C (utente via B): viste «Lezioni» e «Nel cestino» della Biblioteca, il Cestino uscito da biblioteca-pagina.js; caricato alla scelta della vista"},
   "biblioteca-appunti.js": {"moduli": ["07-bibliotecaappunti.js"], "nota": "U-052 (11/12): il 📎 di Appunti e Crea quiz (pagine di un libro), fuori da biblioteca.js per il suo tetto"},
   "lettore.js": {"moduli": ["07-lettore.js"]},

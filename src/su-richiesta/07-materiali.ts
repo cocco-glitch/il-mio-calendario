@@ -1,0 +1,69 @@
+// 07-materiali.ts — «Studio unico», pezzo 1 (22/12/2026, progetto diario/progetti/2026-12-22-studio-unico.md, via B). Chunk studio-nuovo.js.
+// Una sola lettura di tutti i materiali di studio (quiz, flashcard, lezioni, appunti, mappe) con l'unità del piano a cui appartengono:
+// la usano la vista Materiali, i pallini del Piano e il foglio della voce. SOLO LETTURA: non scrive e non corregge nessun record.
+// L'unità è «piano~uid»: i pezzi della chiave della voce che «Ricalcola» non cambia (unitaVoce, 07-studio.ts). Senza legame certo: ''.
+type TipoMat = 'lez' | 'quiz' | 'carte' | 'app';
+/** Decisione di B (22/12), un significato solo per tutti: 0 = manca, 1 = iniziato o da riprendere, 2 = a posto. */
+type StatoMat = 0 | 1 | 2;
+interface Materiale { t: TipoMat; id: string; u: string; tit: string; sotto: string; quando: number; st: StatoMat; /** da fare adesso: domande sbagliate, carte dovute o mai viste, parti della lezione */ n: number; mappa?: boolean }
+interface UnitaMat { u: string; p: PkPianoAI; x: UnitaAI; v?: VocePianoAI }
+
+const Materiali = (() => {
+  const TIPI: TipoMat[] = ['lez', 'quiz', 'carte', 'app'];
+  const NOMI: Record<TipoMat, [string, string]> = { lez: ['Lezione', 'da creare'], quiz: ['quiz', 'da creare'], carte: ['carte', 'da creare'], app: ['appunti', 'nessuno'] };
+  const di = (pid: string, uid?: string) => pid.replace(/^ai-/, '') + '~' + (uid || '');
+  let memo: { v: number; g: string; l: Materiale[]; u: Map<string, UnitaMat> } | null = null;
+
+  /** Le unità dei piani intelligenti che esistono, con la loro prima voce di studio (serve ai legami che partono dalla voce). */
+  function unita(): Map<string, UnitaMat> {
+    const m = new Map<string, UnitaMat>();
+    for (const p of Studio.pkPiani() as PkPianoAI[]) {
+      for (const x of p.unita || []) m.set(di(p.id, x.uid), { u: di(p.id, x.uid), p, x });
+      for (const g of p.giorni) for (const v of g.voci as VocePianoAI[]) { const z = v.uid && !v.isRipassoFSRS && !v.speciale ? m.get(di(p.id, v.uid)) : undefined; if (z && !z.v) z.v = v; }
+    }
+    return m;
+  }
+  function calcola(g: string): { l: Materiale[]; u: Map<string, UnitaMat> } {
+    const U = unita(), l: Materiale[] = [], viva = (k?: string) => { const u = unitaVoce(k).split('~').slice(1).join('~'); return U.has(u) ? u : ''; };
+    // Quiz: piano e unità stanno nel record; l'esito di ogni domanda nella sua statq
+    for (const r of CreaQuiz.tutti()) {
+      const n = r.domande.length, u = r.pianoId ? di(r.pianoId, ArchivioQuiz.uidDi(r)) : '', q = r.domande.map(d => Stato.prendi<StatQ>('sq-' + d.id)).filter(s => s && !s.deleted && s.n) as StatQ[];
+      const ok = q.filter(s => s.esito).length, rifare = q.filter(s => !s.esito || !!s.neuro?.due && s.neuro.due <= g).length;
+      l.push({ t: 'quiz', id: r.id, u: U.has(u) ? u : '', tit: r.titolo || 'Quiz', quando: Date.parse(r.creato) || r.updatedAt, n: rifare, st: !n ? 0 : q.length < n || rifare ? 1 : 2,
+        sotto: !n ? 'in preparazione' : plurale(n, 'domanda', 'domande') + ' · ' + (q.length ? plurale(ok, 'giusta', 'giuste') + (q.length < n ? ' su ' + q.length : '') : 'da fare') });
+    }
+    // Flashcard: il mazzo dell'unità ha un id fisso; una passata sola su tutte le carte
+    const mz = new Map<string, string>(), per = new Map<string, { tot: number; ora: number }>(); U.forEach(z => mz.set(mazzoPiano(z.p.id, z.x.uid), z.u));
+    for (const v of Carte.voci()) { const m = Carte.mem(v), c = per.get(v.c.mazzo) || { tot: 0, ora: 0 }; c.tot++; if (!m || m.due <= g && m.ultimo !== g) c.ora++; per.set(v.c.mazzo, c); }
+    for (const m of Carte.mazzi()) {
+      const c = per.get(m.id); if (!c) continue;   // un mazzo che contiene solo altri mazzi non è un materiale
+      l.push({ t: 'carte', id: m.id, u: mz.get(m.id) || '', tit: m.nome, quando: m.updatedAt, n: c.ora, st: c.ora ? 1 : 2, sotto: plurale(c.tot, 'carta', 'carte') + ' · ' + (c.ora ? c.ora + ' da ripassare' : 'a posto') });
+    }
+    // Lezioni: la voce del piano da cui è nata; se no le stesse pagine dello stesso libro
+    const lez = Stato.tutti<LezioneRec>('lezione').filter(z => !z.deleted && z.schermate?.length), pag = new Map<string, string>();
+    if (lez.some(z => !viva(z.piano))) U.forEach(z => { const f = fonteUnita(z.p, z.x); if (f) { const k = f.l.id + ':' + (f.base + f.da) + '-' + (f.base + f.a); pag.set(k, pag.has(k) ? '' : z.u); } });
+    for (const z of lez) {
+      const n = z.schermate.length, i = Math.min(Math.max(z.pos || 0, 0), n - 1), manca = z.schermate.some(s => !s.testo), fine = i === n - 1 && !manca;
+      l.push({ t: 'lez', id: z.id, u: viva(z.piano) || pag.get(z.fileId + ':' + z.pagine[0] + '-' + z.pagine[z.pagine.length - 1]) || '', tit: z.titolo || 'Lezione', quando: z.updatedAt, n: n - 1 - i, st: fine ? 2 : 1,
+        sotto: manca ? 'da completare in Claude' : fine ? plurale(n, 'parte vista', 'parti viste') : 'parte ' + (i + 1) + ' di ' + n });
+    }
+    // Appunti e mappe: legame diretto; quelli salvati prima del 22/12 con le stesse regole del menu della voce (mai a caso)
+    const ap = new Map<string, string>(), ma = new Map<string, string>(), app = Appunti.tutti(), mappe = Stato.tutti<MappaRec>('mappa').filter(m => !m.deleted);
+    const vecchi = app.filter(a => !viva(a.sub) && (!a.sub && !a.subMano || !!unitaVoce(a.sub))), vecchie = mappe.some(m => !viva((m.unita || '') + '~'));
+    U.forEach(z => { if (!z.v) return; for (const a of Appunti.diVoce(z.p, z.v, vecchi)) ap.set(a.id, z.u); if (vecchie) { const m = mappaUnita(z.p, z.v).m; if (m) ma.set(m.id, z.u); } });
+    for (const a of app) l.push({ t: 'app', id: a.id, u: viva(a.sub) || ap.get(a.id) || '', tit: a.titolo || '(senza titolo)', quando: a.updatedAt, n: 0, st: 2, sotto: 'appunto' + (a.mano ? ' a mano' : '') + (a.sub && !unitaVoce(a.sub) ? ' · ' + Studio.etichetta(a.sub) : '') });
+    for (const m of mappe) l.push({ t: 'app', id: m.id, u: viva((m.unita || '') + '~') || ma.get(m.id) || '', tit: m.titolo || 'Mappa senza titolo', quando: m.updatedAt, n: 0, st: 2, mappa: true, sotto: 'mappa' });
+    return { l: l.sort((a, b) => b.quando - a.quando), u: U };
+  }
+  /** Tutti i materiali, i più recenti prima; stessa risposta finché non cambiano i dati o il giorno. */
+  function tutto() { const g = ymd(new Date()), v = Stato.ver; if (!memo || memo.v !== v || memo.g !== g) memo = { v, g, ...calcola(g) }; return memo; }
+  const dellUnita = (u: string): Materiale[] => tutto().l.filter(m => m.u === u);
+  /** I quattro pallini. Più materiali dello stesso tipo: a posto solo se lo sono tutti. */
+  function stato(u: string): Record<TipoMat, StatoMat> {
+    const l = dellUnita(u);
+    return Object.fromEntries(TIPI.map(t => { const x = l.filter(m => m.t === t && (t !== 'quiz' || m.st)); return [t, x.length ? Math.min(...x.map(m => m.st)) : 0]; })) as Record<TipoMat, StatoMat>;
+  }
+  /** Lo stato detto a parole, per chi non vede i pallini: «Lezione da riprendere, quiz da creare, carte a posto, appunti nessuno». */
+  const aParole = (s: Record<TipoMat, StatoMat>): string => TIPI.map(t => NOMI[t][0] + ' ' + (s[t] === 2 ? 'a posto' : s[t] ? 'da riprendere' : NOMI[t][1])).join(', ');
+  return { TIPI, di, tutto, dellUnita, stato, aParole };
+})();
