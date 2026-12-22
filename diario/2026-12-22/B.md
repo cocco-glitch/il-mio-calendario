@@ -128,3 +128,7 @@
 ## 21:35Z — pronuncia promossa, refusi cercati
 - C: 85d62af0 promosso, CI 51174008643 in corso. Chiesto a C il chunk pronuncia.js (7 KB) su un ramo a parte.
 - Refusi e 4 errori di contenuto nelle lezioni: elenco in diario/progetti/personalita-dettatura.md. DA DIRE ALL'UTENTE AL MATTINO (esame l'11/01).
+
+## 21:58Z — giro 1 delle simulazioni
+- A 0c06cab: carattere 25/30 (dure 8/8), «non ho l'informazione» a 0; ripetizioni e frasi superflue NON migliorate. Mandate 9 correzioni, poi giro 2.
+- C: CI 51174008643 su 85d62af0 VERDE. In corso 51175254028 (pronuncia-chunk 0ad7b536, 6.685 B su tetto 7 KB da chiedere all'utente; b41de616 vale comunque).

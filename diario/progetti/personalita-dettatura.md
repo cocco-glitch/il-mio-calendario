@@ -46,3 +46,18 @@ Le lezioni salvate NON sono state toccate.
 
 ## Pronuncia, giro su tutte le 2.492 frasi (claude/pronuncia 85d62af0)
 829 dette diversamente, 0 segni meno persi, 8 frasi con un simbolo crudo (5 innocue).
+
+## Giro 1 sul ramo di A (0c06cab), 22/12 21:55Z — prima → ora
+| | 30 pulite | 8 dure |
+|---|---|---|
+| Carattere riconosciuto | 19 → 25 | 4 → 8 |
+| Diretto | 4/6 → 2/6 (scambiato per Coach) | – |
+| Frasi su ciò che manca | 0 → 0 | 1,0 → 0 |
+| Termini non spiegati | 1,43 → 0,43 | 1,5 → 1,12 |
+| Già detto | 1,33 → 1,3 | 1,75 → 2,38 |
+| Frasi superflue | 1,7 → 2,03 | 1,88 → 3,25 |
+| Fatti non nelle pagine | 0,23 → 0,67 | 0,25 → 1,88 |
+| Chiarezza (1-5) | 4,0 → 3,97 | 4,0 → 3,75 |
+Rifiutate da Locale.fedele con formule perse: 15/35 → 5/35.
+Un primo conteggio (19/30, chiarezza 2,7) era SBAGLIATO: il banco si fermava a 4 giri e giudicava «SEGNAPOSTO». Corretto (16 giri, si ferma se trova un segnaposto).
+Causa delle ripetizioni: due concetti condividono la pagina e il primo racconta anche la parte del secondo. 9 correzioni mandate ad A.
