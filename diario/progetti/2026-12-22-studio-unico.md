@@ -41,3 +41,4 @@ Note di B, da discutere prima di progettare:
 - Divisione di A (3 h 20, ±30%): 1 materiali() 15 min · 2 interruttore, barra, Progressi 35 · 3 Materiali 40 · 4 Piano e foglio 45 · 5 Oggi 30 · 6 suite, foto, CI 35. studio-nuovo.js 8–9 KB (tetto 10 KB, da chiedere all'utente).
 - Differenze dalla prova: «Applica» non ha ancora un motore (dopo l'11/01; ora punto debole + domande mirate, da chiedere); punti deboli per concetto solo dove ci sono concetti verificati; «46% del piano» = passi fatti. Pallini: pieno = a posto, metà = iniziato o da riprendere, vuoto = manca.
 - Dopo la struttura: minuti della lezione sulla chiave vecchia dopo «Ricalcola» (07-uso.ts perVoce), prova a freddo riproposta e per ogni parte (07-freddo.ts:12).
+- «si a entrambe» (22/12, 11:1xZ): in Progressi per ora punto debole + domande mirate, «Applica» dopo l'11/01; studio-nuovo.js con tetto 10 KB.

@@ -45,3 +45,4 @@
 - 10:4xZ · «si a tutto»: Wind al leggio (eccezione ai 300 ms, 3 KB) e disposizione della nuova Studio approvati. C al lavoro su claude/wind-leggio.
 - A: ripristino e `libro` in d8cfba2 (sopra 345cc0d). Verifiche di B: tsc, suite 215/215, 7 test Node, libro_unione e backup_mancanti verdi sul ramo e rossi su main; prova casuale indipendente, 250 storie e 1500 ordini: 0 dati persi (su main 151 PDF, 359 pagine lette, 143 conferme). CI 51037039896 in corso. Ok per la messa online: da chiedere.
 - 11:0xZ · CI 51037039896 verde su d8cfba2; ok utente («si aggiorna»); push su main in corso. Aspetto della nuova Studio e dei Progressi approvato; divisione in pezzi di A nel progetto.
+- 11:09Z · main = d8cfba2 (ripristino e libri): Pubblica 51041902013 ok, 360 px 0 errori, artefatto 1797937763-8413. «si a entrambe»: punto debole ora e «Applica» dopo l'11/01; studio-nuovo.js 10 KB. A sui pezzi 0–6, C su Wind.
