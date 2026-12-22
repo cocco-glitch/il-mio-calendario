@@ -76,6 +76,34 @@ const IT = [
   ['t = √(2h/g)', 't uguale a radice di (2h fratto g)'],
   ['sen 90° = 1', 'seno di 90 gradi uguale a 1'],
   ['x = v₀·t', 'x uguale a v 0 per t'],
+  // 22/12, giro di B su frasi mai viste: meno scritto «–», isotopi, ordinali, primi, « · » in una formula, glosse in coda
+  ['E = 0 – mgℓ sen β = –mgh', 'E uguale a 0 meno m g l seno di beta uguale a meno m g h'],
+  ['W = –F·d', 'W uguale a meno F per d'],
+  ['a = b - c + 1', 'a uguale a b meno c più 1'],
+  ['Il risultato, x = 3 – poi si vedrà – è giusto.', 'Il risultato, x uguale a 3, poi si vedrà, è giusto.'],
+  ['Il ¹⁴C data i reperti, il ⁶⁰Co no.', 'Il C 14 data i reperti, il Co 60 no.'],
+  ['La legge (3° principio) vale.', 'La legge (3° principio) vale.'],
+  ['μ\'/σ\' = 2', 'mu primo fratto sigma primo uguale a 2'],
+  ['Il valore μ\' cresce.', 'Il valore mu primo cresce.'],
+  ['Q_m\' cresce', 'Q m primo cresce'],
+  ['k·√300 = 5', 'k per radice di 300 uguale a 5'],
+  ['F = 2 kg · 3 m/s²', 'F uguale a 2 chilogrammi per 3 metri al secondo quadrato'],
+  ['Sono 70 battiti/min o 8 joule/s.', 'Sono 70 battiti al minuto o 8 joule al secondo.'],
+  ['t = d/v = 48/12 = 4 giorni', 't uguale a d fratto v uguale a 48 fratto 12 uguale a 4 giorni'],
+  ['La legge è y = a·x + b + c.', 'La legge è y uguale a a per x più b più c.'],
+  ['f(Bb) = 2k(k + 1)', 'f di Bb uguale a 2k(k più 1)'],
+  ['m(a + b)', 'm per (a più b)'],
+  ['v(t + Δt) e Δ(a + b)', 'v di (t più delta t) e delta di (a più b)'],
+  ['Gira a 3 rad/s.', 'Gira a 3 radianti al secondo.'],
+  ['a = 2 m · b = 3 m · c = 5 m', 'a uguale a 2 metri · b uguale a 3 metri · c uguale a 5 metri'],
+  ['Il rapporto ¹³C/¹²C cala.', 'Il rapporto C 13, C 12 cala.'],
+  ['Un tetto inclinato di 35° regge la neve di 2° grado.', 'Un tetto inclinato di 35 gradi regge la neve di 2° grado.'],
+  ['h_a = 5 → h_a = 3', 'h a uguale a 5 porta a h a uguale a 3'],
+  ['Sono 6,02 · 10²³ particelle.', 'Sono 6,02 per 10 alla 23 particelle.'],
+  ['ℓ1 e ℓ₂', 'l 1 e l 2'],
+  ['W_{A→B}', 'W da A a B'],
+  ['Il simbolo Σ (Σ, «sigma»: la somma)', 'Il simbolo sigma (la somma)'],
+  ['(β, «beta», e θ, «teta», sono angoli)', '(beta e theta sono angoli)'],
   ['mgh = ½mv²', 'm g h uguale a un mezzo m v al quadrato'],
   ['F = mg·sen α', 'F uguale a m g per seno di alfa'],
   ['Il filamento va da 5′ a 3′.', 'Il filamento va da 5 primo a 3 primo.'],
@@ -96,6 +124,7 @@ const EN = [
   ['About 30% of firms, see §2.1.', 'About 30 percent of firms, see section 2.1.'],
   ['between 10–20 years', 'between 10 and 20 years'],
   ['The king – by then old – resigned.', 'The king, by then old, resigned.'],
+  ['The ³²S isotope, W = –mgh', 'The S 32 isotope, W equals minus m g h'],
   ['CO₂ + H₂O ⇌ H₂CO₃', 'CO 2 plus H 2 O in equilibrium with H 2 CO 3'],
   ['Ca²⁺ enters', 'Ca 2 plus enters'],
   ['|a − b| ≥ 0', 'the absolute value of a minus b greater than or equal to 0'],
@@ -111,7 +140,7 @@ let ko = 0, n = 0;
 const vedi = (t, atteso, l) => { n++; const x = sb.P.detto(t, l); if (x !== atteso) { ko++; console.log('✗ [' + l + '] ' + t + '\n    detto:  ' + x + '\n    atteso: ' + atteso); } };
 IT.forEach(([a, b]) => vedi(a, b, 'it')); EN.forEach(([a, b]) => vedi(a, b, 'en')); for (const l of ['it', 'en']) UGUALI[l].forEach(t => vedi(t, t, l));
 // nessun simbolo crudo resta, e dirlo due volte non cambia nulla
-for (const [t, l] of [...IT.map(x => [x[0], 'it']), ...EN.map(x => [x[0], 'en'])]) { n++; const x = sb.P.detto(t, l), c = x.match(/[_=+−×·²³₀-₉⁰-⁹→′§%|\[\]♀♂␟]/u); if (c || sb.P.detto(x, l) !== x) { ko++; console.log('✗ resta «' + (c || 'cambia al secondo giro') + '»: ' + x + ' / ' + sb.P.detto(x, l)); } }
+for (const [t, l] of [...IT.map(x => [x[0], 'it']), ...EN.map(x => [x[0], 'en'])]) { n++; const x = sb.P.detto(t, l), c = x.replace(/ · |\d°/g, '').match(/[_=+−×·²³₀-₉⁰-⁹→′§%|\[\]♀♂␟]/u); if (c || sb.P.detto(x, l) !== x) { ko++; console.log('✗ resta «' + (c || 'cambia al secondo giro') + '»: ' + x + ' / ' + sb.P.detto(x, l)); } }
 // tempi: anche i testi peggiori restano sotto 150 ms (la voce parte da un tocco)
 for (const t of ['La cellula trasporta ioni attraverso la membrana. '.repeat(40), ' '.repeat(2000), '('.repeat(2000), 'a = b + '.repeat(250), 'x = x₀ + v₀t + ½at² (2.8). '.repeat(70), 'a₁'.repeat(1000), 'x y z '.repeat(330)]) {
   n++; const a = performance.now(); sb.P.detto(t); const ms = performance.now() - a; if (ms > 150) { ko++; console.log('✗ lento: ' + ms.toFixed(0) + ' ms su ' + t.slice(0, 20)); } }
