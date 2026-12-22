@@ -24,7 +24,8 @@ const MappaModello = (() => {
   function sotto(m: MappaRec, id: string): Set<string> {
     const s = new Set<string>(), giro = (x: string) => figli(m, x).forEach(f => { s.add(f.id); giro(f.id); }); giro(id); return s;
   }
-  const nuovoId = (m: MappaRec): string => { let k = m.nodi.length + 1; while (nodo(m, 'n' + k)) k++; return 'n' + k; };
+  /** 23/12 (M-1): il numero da solo si ripeteva: due dispositivi davano «n7» a due rami diversi e l'unione ne teneva uno. */
+  const nuovoId = (m: MappaRec): string => 'n' + (m.nodi.length + 1) + '-' + uid().slice(0, 4);
   /** Un ramo nuovo sotto `padre`, dopo il fratello `dopo` (o in fondo). Il padre chiuso si riapre: il ramo nuovo si vede. */
   function aggiungi(m: MappaRec, padre: string, dopo?: string): NodoMappa {
     const n: NodoMappa = { id: nuovoId(m), t: '', padre }, p = nodo(m, padre);

@@ -519,3 +519,4 @@ vecchie_schede 15 m
 quiz_rinumerati 15 m
 campi_unione 25 m
 moduli_mancanti 15 m
+unione_parti 20 m

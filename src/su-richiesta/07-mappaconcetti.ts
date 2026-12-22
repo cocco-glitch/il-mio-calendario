@@ -127,17 +127,17 @@ const MappaConcetti = (() => {
   const stamp = (l: LibroRec, pf: number): number | undefined => l.mappa && typeof MappaPagine !== 'undefined' ? numero(MappaPagine.aStampata(l.mappa, pf) as PaginaStampata) : pf;
   function aggiungiConcetti(m: MappaRec, l: LibroRec): number {
     const c = concetti(l), ci = new Set(m.nodi.map(n => n.con).filter(Boolean)), molti = c.size > 15;
-    let k = m.nodi.reduce((a, n) => Math.max(a, +n.id.slice(1) || 0), 0), nuovi = 0;
+    let nuovi = 0;   // 23/12: id dal concetto, non un numero: lo stesso concetto aggiunto su due dispositivi resta uno
     for (const [key, x] of [...c].sort((a, b) => a[1].k - b[1].k || a[1].pf - b[1].pf)) {
       if (ci.has('c:' + key)) continue;
       let padre = m.nodi[0].id;
       if (x.k >= 0) {
         const v = l.indice![x.k], vk = 'v:' + nrm(v.capitolo + ' '), n = m.nodi.find(y => y.con === vk);
         if (n) padre = n.id;
-        else { const y: NodoMappa = { id: 'n' + (++k), t: String(v.capitolo).replace(/^\s*\d{1,3}(\.\d{1,3})*\.?\s+/, '').trim().slice(0, 200) || String(v.capitolo).trim(), padre, con: vk }, p = numero(v.pagina);
+        else { const y: NodoMappa = { id: 'n' + impronta(vk), t: String(v.capitolo).replace(/^\s*\d{1,3}(\.\d{1,3})*\.?\s+/, '').trim().slice(0, 200) || String(v.capitolo).trim(), padre, con: vk }, p = numero(v.pagina);
           if (p) y.p = p; if (molti) y.chiuso = 1; m.nodi.push(y); padre = y.id; }
       }
-      const z: NodoMappa = { id: 'n' + (++k), t: x.t, padre, con: 'c:' + key }, p = stamp(l, x.pf);
+      const z: NodoMappa = { id: 'n' + impronta('c:' + key), t: x.t, padre, con: 'c:' + key }, p = stamp(l, x.pf);
       if (p) z.p = p;
       m.nodi.push(z); nuovi++;
     }
@@ -202,7 +202,7 @@ const MappaConcetti = (() => {
   async function apriConcetti(id: string): Promise<void> {
     const l = Stato.prendi<LibroRec>(id); if (!l) return;
     let m = delConcetti(id), n = 0;
-    if (m) { n = aggiungiConcetti(m, l); if (n) await Stato.salva(m); }
+    if (m) { const era = JSON.parse(JSON.stringify(m)); n = aggiungiConcetti(m, l); if (n) await Stato.salva(m, false, era); }
     else { const x = daConcetti(l); if (!x) { avviso('Nessun quiz su questo libro porta ancora i concetti: fanne uno, poi riprova.'); return; } m = x; await Stato.salva(m); }
     apriMappa(m.id);
     if (n) avviso(plurale(n, 'concetto nuovo', 'concetti nuovi') + ' dai quiz.');
