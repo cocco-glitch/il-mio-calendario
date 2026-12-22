@@ -137,3 +137,4 @@
 - Utente in chat: «sappi che in caso puoi alzare il tetto» → testo-wind.js 4 → 5 KB, solo se serve. NON vale per gli altri: il tetto 7 KB di pronuncia.js (file nuovo di C) resta da chiedere.
 - C: pronuncia-chunk 0ad7b536 VERDE (CI 51175254028), rivisto da me: 266/266, voce_claude, lezione_ferma, lezione_frasi, prestazioni, suite 215/215.
 - A: 12c35679, nove correzioni; CI 51179350872 in corso. Giro 2 delle simulazioni partito. Punto 10 (quiz) in lavorazione.
+- Utente in chat: «ok anche al tetto di 7 KB per la pronuncia» → pronuncia.js 7 KB APPROVATO: si unisce claude/pronuncia-chunk 0ad7b536. È l'ok al tetto, NON alla messa online.
