@@ -34,10 +34,12 @@ const Proteggi = (() => {
   const elenco = (s: { audio: number; img: number; pdf: number }) => [s.audio ? n(s.audio, 'registrazione audio', 'registrazioni audio') : '',
     s.img ? n(s.img, 'immagine', 'immagini') : '', s.pdf ? n(s.pdf, 'PDF della Biblioteca', 'PDF della Biblioteca') : ''].filter(Boolean).join(', ');
 
+  const modifiche = (e: string) => { const m = Drive.nonSpediti(e); return m ? n(m, 'modifica', 'modifiche') : ''; };
   /** Un account diverso da `prec` sta entrando: se qualcosa del precedente esiste solo qui, si ferma (nessuna cancellazione). */
   async function cambio(prec: string): Promise<void> {
-    const cosa = elenco(await soloQui());
-    if (cosa) throw new Error('Su questo dispositivo ci sono cose di ' + prec + ' non ancora su Drive (' + cosa + '): cambiando account andrebbero perse. '
+    // C-2 (22/12): anche le modifiche mai arrivate su Drive (offline, o fatte dopo «Esci soltanto»): prima si cancellavano senza dirlo
+    const cosa = [modifiche(prec), elenco(await soloQui())].filter(Boolean).join(', ');
+    if (cosa) throw Error('Solo su questo dispositivo ci sono cose di ' + prec + ' (' + cosa + '): cambiando account andrebbero perse. '
       + 'Rientra con ' + prec + ' per salvarle su Drive, poi cambia account; per buttarle, rientra ed esci con «Esci e cancella i dati da qui».');
   }
 
@@ -52,9 +54,9 @@ const Proteggi = (() => {
       if (Drive.collegato) await caricaAudio();
       const q = await soloQui(), cosa = elenco(q);
       if (cosa && await chiedi((q.audio || q.img ? 'Cose' : 'PDF') + ' solo su questo dispositivo', [{ testo: 'Esci e cancellale', valore: 'si', pericolo: true }],
-        'Non ancora su Drive: ' + cosa + '. Uscendo e cancellando i dati da qui si perdono. Riprova con la connessione, oppure scegli di cancellarle.') !== 'si') return;
+        'Non ancora su Drive: ' + cosa + '. Uscendo si perdono. Riprova con la rete, oppure cancellale.') !== 'si') return;
       await Privacy.svuotaAccount();
-    } else Privacy.pulisciLocalStorage(false);   // A6: le chiavi AI non restano a chi usa il dispositivo dopo
+    } else { const e = Privacy.accLocale(), m = e && modifiche(e); if (m) avviso('Solo su questo dispositivo: ' + m + '. Rientra con ' + e + ' per salvarle su Drive.', 9000); Privacy.pulisciLocalStorage(false); }
     Drive.logout();
     if (cancella) location.reload();
   }

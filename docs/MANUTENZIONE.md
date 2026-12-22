@@ -135,6 +135,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `biblioteca-ui.js` | bibliotecaui |  |
 | `biblioteca-pagina.js` | bibliotecapagina |  |
 | `studio-nuovo.js` | materiali, studionuovo | 22/12 «Studio unico» (utente via B, «si a entrambe»): lettura unica dei materiali e viste nuove di Studio, dietro l'interruttore; caricato alla prima apertura; tetto 10 KB |
+| `domande-ai.js` | aigendomande | 23/12: generazione, esame alla cieca e coda delle domande AI, uscite da 07-aigen.ts; al primo uso |
 | `biblioteca-viste.js` | bibliotecaviste | 21/12 L-C (utente via B): viste «Lezioni» e «Nel cestino» della Biblioteca, il Cestino uscito da biblioteca-pagina.js; caricato alla scelta della vista |
 | `biblioteca-appunti.js` | bibliotecaappunti | U-052 (11/12): il 📎 di Appunti e Crea quiz (pagine di un libro), fuori da biblioteca.js per il suo tetto |
 | `lettore.js` | lettore |  |
