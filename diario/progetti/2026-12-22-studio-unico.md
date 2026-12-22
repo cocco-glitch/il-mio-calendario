@@ -24,3 +24,13 @@ Richieste dell'utente: Appunti dentro Studio; Studio a livelli (piano → strume
 - Wind mentre spiega: l'utente vuole «belle animazioni più o meno dinamiche». Prova animata: `diario/progetti/wind-animato.html` (4 livelli: Ferma, Calma, Viva, Teatrale; 7 gesti). Stella, rombi e nastro ridisegnati come pezzi SVG separati (stesse misure di wind-anello.png): i rombi fanno da mani. In attesa della sua scelta.
 - Limite noto: la voce vera non dà la posizione esatta di ogni parola (l'evidenziatore è stato visto 3–5 parole avanti): bocca e inizio paragrafo reggono, il cenno sulla parola chiave può andare fuori tempo → agganciarlo all'evidenziatore, non all'orologio.
 - «si a tutto» (22/12, 09:30Z): voto d'esame approvato come da scheda di C (docs/scouting/2026-12-22-voto-esame.md, ramo claude/voto-esame): domande prima del voto, chunk esito.js tetto 4 KB, per l'11/01 solo «Ripassa adesso». Va a C adesso. Wind: livello «Viva» (mia raccomandazione, nessun gesto tolto), a C dopo il voto.
+
+## Idea per il futuro: profilo dello studente (utente, 22/12)
+Parole dell'utente: «vorrei che l'app si facesse un profilo psicologico anche dello studente così da consigliare tattiche congrue al suo modo di essere per andare meglio oltre che modi di studiare ma questo è per il futuro».
+Stato: solo annotata. Non assegnata, dopo la nuova struttura e la calibrazione.
+Note di B, da discutere prima di progettare:
+- Niente «stili di apprendimento» (visivo, uditivo…): adattare lo studio allo stile dichiarato non ha prove solide di efficacia (Pashler et al., 2008).
+- Partire dai comportamenti che l'app vede già (previsione contro risultato, rimandi, orari, durata, errori per tipo) e dalle risposte dopo gli esami (agitazione, poco tempo, «lo sapevo ma non mi è venuto»).
+- Questionari brevi solo se validati e con licenza d'uso; tratti come dimensioni continue, mai etichette o diagnosi.
+- Ogni consiglio è un'ipotesi da verificare sui dati della persona: si propone, si misura, si tiene o si toglie.
+- Dati sensibili: facoltativo, visibile, correggibile, cancellabile; decidere prima se resta solo sul dispositivo e se può andare all'AI.

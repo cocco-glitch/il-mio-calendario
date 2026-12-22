@@ -31,3 +31,7 @@
 - 09:22Z decisione · ordine approvato: prima dell'11/01 manutenzione, voto, Wind al leggio; dopo la struttura. Prova animata di Wind mandata all'utente. A corregge il gruppo 4 della CI su `memoria` (f3).
 - 09:26Z decisione · «si a tutto»: C costruisce il voto d'esame (tetto 4 KB); Wind «Viva» dopo. `memoria` di A (6eea8a1) verificata da B: mia prova 89/304 ripassi persi su main, 0 sul ramo; aspetto la CI 51020960390.
 - 09:44Z decisione · «certo va bene»: `memoria` (A) va su main e nell'artefatto appena la CI è verde, senza richiederlo. Condizione: test lezione_orizzontale corretto (SOTTO ignorava il taglio dello scorrimento, falso allarme riprodotto su main 5/9). Voto d'esame (C): ok a parte, dopo la mia revisione.
+- 10:0xZ · decisione utente («si a tutto»): A corregge «Solo mancanti o eliminati» (su dispositivo vuoto prima della prima sync i dati vecchi vincono sui nuovi: provato, 5 ripassi → 2), poi `libro` con `pdfVia` (PDF eliminati per sempre restano eliminati). Merge: ok da chiedere.
+- Interfaccia del voto d'esame approvata dall'utente. Difetto trovato da B in 9ed7ee7 (esame doppio se il record si aggiunge a un piano): a C.
+- `memoria` 9665b7f: CI verde, in pubblicazione con ok già dato.
+- Idea futura annotata nel progetto: profilo dello studente.
