@@ -20,8 +20,8 @@ def rispondi(pg):
     if pg.locator('.qz-opz-b:not([data-seq])').count(): pg.locator('.qz-opz-b:not([data-seq])').first.click()
     elif pg.locator('[data-seq]').count():
         while pg.locator('[data-seq]').count(): pg.locator('[data-seq]').first.click()
-    elif pg.locator('select[data-abb]').count():
-        for s in pg.locator('select[data-abb]').all(): s.select_option(index=1)
+    elif pg.locator('[data-abb]').count():
+        for i in range(pg.locator('[data-abb^=s]').count()): pg.locator('[data-abb="s%d"]' % i).click(); pg.locator('[data-abb^=d]:not(.unito)').first.click()
         pg.click('.qz-abb button[type=submit]')
     else:
         pg.fill('#qz-ans', 'risposta di prova'); pg.click('.qz-fill button[type=submit]')

@@ -4,10 +4,19 @@ SEQUENZA
 - S1 prima di rispondere ogni voce usa tutta la larghezza (prima stava nella colonna stretta della lettera);
 - S2 dopo, ogni riga ha il segno ✓ o ✗ oltre al colore, e la parola per i lettori di schermo;
 - S3 nessuno scorrimento laterale; il segno non copre il testo; contrasto dei testi ≥ 4,5:1.
+ABBINAMENTO (l'utente: «una diramazione simile alle nostre mappe concettuali»)
+- A1 due colonne di caselle, pulsanti veri da almeno 44 px, nessun menu a tendina, niente scorrimento laterale;
+- A2 due tocchi fanno un ramo che parte dal bordo della voce e arriva al bordo della casella; il nome dice a chi è collegata;
+- A3 «Verifica» è attivo solo con tutte collegate; ritoccare una casella collegata scioglie il legame;
+- A4 toccare una casella già presa sposta il legame; con testi uguali a destra ogni casella vale per sé e la risposta è giusta;
+- A5 da tastiera (Invio) il fuoco resta sulla casella; A6 uscita a metà: alla ripresa i legami ci sono ancora;
+- A7 dopo la risposta: ramo giusto continuo con ✓, sbagliato tratteggiato con ✗, «Va con «…»» sulla voce sbagliata; segni mai sovrapposti; contrasto;
+- A8 `picked` resta la lista JSON dei testi a destra; una risposta salvata prima del 22/12 (solo `picked`, anche con due voci uguali) si rilegge;
+- A9 ruotando lo schermo i rami seguono le caselle.
 0 errori JS. Servizi simulati: nessuno (domande fisse; fornitori AI bloccati)."""
 import os, sys
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, attendi_async, FERMO
+from comune import servi, ruolo_url, attendi_async, abbina, FERMO
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -74,8 +83,63 @@ def sequenza(b):
             ok(min(m['contrasti']) >= 4.5, f"S3 {n}: contrasto minimo {min(m['contrasti'])}")
             ctx.close()
 
+# capi dei rami a confronto con i bordi delle caselle (scarto massimo in px); segni e loro distanza minima
+RAMI = """() => { const f = document.querySelector('.qz-abb'), o = f.getBoundingClientRect(), r = e => { const q = e.getBoundingClientRect(); return { x: q.left - o.left, y: q.top - o.top, r: q.right - o.left, m: (q.top + q.bottom) / 2 - o.top }; };
+  const S = [...f.querySelectorAll('[data-abb^=s]')], D = [...f.querySelectorAll('[data-abb^=d]')], sg = S.map(e => e.querySelector('svg')).filter(Boolean).map(e => e.getBoundingClientRect());
+  const vic = (l, y, x, k) => Math.min(...l.map(e => { const q = r(e); return Math.abs(q[k] - x) + Math.abs(q.m - y); }));
+  return { scarti: [...f.querySelectorAll('.qz-rami path')].map(p => { const n = p.getAttribute('d').match(/-?[\\d.]+/g).map(Number); return Math.max(vic(S, n[1], n[0], 'r'), vic(D, n[7], n[6], 'x')); }),
+    tratti: [...f.querySelectorAll('.qz-rami path')].map(p => [p.classList.contains('ok') ? 'ok' : p.classList.contains('ko') ? 'ko' : '', getComputedStyle(p).strokeDasharray]),
+    alti: Math.min(...[...S, ...D].map(e => e.offsetHeight)), segni: Math.min(99, ...sg.flatMap((a, i) => sg.slice(i + 1).map(b => Math.abs(a.top - b.top)))), nomi: S.map(e => e.getAttribute('aria-label') || e.textContent) }; }"""
+STATO = "() => Stato.tutti('quizsessione').sort((a, b) => b.updatedAt - a.updatedAt)[0].stato.P[0]"
+def abbinamento(b):
+    for w, h, tema in MISURE:
+        for quale in ('abb', 'abblunga'):
+            n = f'{w}×{h} {tema} {quale}'; ctx, pg = apri(b, w, h, tema, quale); tot = pg.locator('[data-abb^=s]').count()
+            r = pg.evaluate(RAMI); m = pg.evaluate(MIS, '.qz-nodo, .qz-abb .tenue')
+            ok(tot in (4, 6) and pg.locator('.qz-abb select').count() == 0 and r['alti'] >= 44 and m['sw'] <= 0, f"A1 {n}: {tot} voci, casella più bassa {r['alti']} px, laterale {m['sw']}")
+            ok(pg.locator('.qz-abb .btn').is_disabled() and not r['scarti'], f'A3 {n}: Verifica spento, nessun ramo')
+            testi = pg.evaluate("() => [...document.querySelectorAll('[data-abb^=s]')].map((_, k) => document.querySelector(`[data-abb=d${k}]`).textContent)")
+            pg.locator('.qz-cert [data-cert]').nth(1).click()
+            # due scambiate, le altre giuste: metà strada, foto, poi tutte
+            dest = [1, 0] + list(range(2, tot))
+            for k in range(tot - 1): abbina(pg, k, testi[dest[k]])
+            r = pg.evaluate(RAMI); ok(len(r['scarti']) == tot - 1 and max(r['scarti']) <= 1.5 and 'collegato a ' + testi[1] in r['nomi'][0], f"A2 {n}: {len(r['scarti'])} rami, capi a {max(r['scarti'] or [99]):.1f} px dai bordi; «{r['nomi'][0]}»")
+            ok(pg.locator('.qz-abb .btn').is_disabled(), f'A3 {n}: Verifica spento con {tot - 1} su {tot}'); foto(pg, f'{quale}-{w}-{tema}-1')
+            abbina(pg, tot - 1, testi[dest[-1]]); ok(pg.locator('.qz-abb .btn').is_enabled(), f'A3 {n}: Verifica attivo con tutte')
+            pg.locator('.qz-abb .btn').click(); pg.wait_for_selector('.qz-verdetto.ko'); pg.wait_for_function(FERMO)
+            r = pg.evaluate(RAMI); m = pg.evaluate(MIS, '.qz-nodo, .qz-nodo .tenue, .qz-nodo svg'); foto(pg, f'{quale}-{w}-{tema}-2')
+            ok([t[0] for t in r['tratti']] == ['ko', 'ko'] + ['ok'] * (tot - 2) and all((t[1] == 'none') == (t[0] == 'ok') for t in r['tratti']), f"A7 {n}: rami {r['tratti'][1:3]}")
+            ok(max(r['scarti']) <= 13.5 and r['segni'] >= 24 and m['sw'] <= 0 and min(m['contrasti']) >= 4.5, f"A7 {n}: rami dal segno ({max(r['scarti']):.1f} px), segni distanti {r['segni']:.0f} px, contrasto {min(m['contrasti'])}")
+            vc = pg.evaluate("() => [...document.querySelectorAll('[data-abb^=s] .tenue')].map(e => e.textContent)")
+            ok(vc == ['Va con «%s»' % testi[0], 'Va con «%s»' % testi[1]], f'A7 {n}: la destinazione giusta è scritta sulle 2 voci sbagliate')
+            if (w, tema, quale) == (360, 'light', 'abb'):
+                ok(pg.evaluate(STATO)['picked'] == '["Filtra","Pompa","Scambia gas","Metabolizza"]', 'A8: picked nel formato di sempre (%s)' % pg.evaluate(STATO)['picked'])
+            if quale == 'abb' and w == 844:
+                pg.set_viewport_size({'width': 390, 'height': 844}); pg.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))'); pg.wait_for_function(FERMO); r = pg.evaluate(RAMI)   # la carta entra scorrendo dopo la rotazione: si misura da ferma
+                ok(max(r['scarti']) <= 13.5 and len(r['scarti']) == tot, f"A9: ruotato, rami ai bordi ({max(r['scarti']):.1f} px)")
+            ctx.close()
+    # gesti, tastiera, testi uguali, ripresa e risposte di prima
+    ctx, pg = apri(b, 360, 780, 'light', 'abbdoppi'); v = lambda c: pg.locator(f'[data-abb="{c}"]'); rami = lambda: pg.locator('.qz-rami path').count()
+    v('s0').click(); v('d1').click(); y = pg.evaluate("() => +document.querySelector('.qz-rami path').getAttribute('d').match(/[\\d.]+$/)[0]")
+    e = v('d1').evaluate('e => e.offsetTop + e.offsetHeight / 2'); ok(abs(y - e) < 1, f'A4 testi uguali: il ramo va alla casella toccata, non alla gemella ({y} e {e})')
+    v('d1').click(); ok(rami() == 0 and v('s0').get_attribute('aria-label') == 'Commedia, da collegare', 'A3: ritoccare la casella collegata scioglie il legame')
+    v('s0').click(); ok(rami() == 1, 'A3: sciolta, la casella resta scelta e si ricollega con un tocco solo')
+    v('s2').click(); v('d1').click(); ok(rami() == 1 and 'collegato a Trecento' in v('s2').get_attribute('aria-label') and 'da collegare' in v('s0').get_attribute('aria-label'), 'A4: una casella già presa sposta il legame')
+    v('s2').click(); v('d2').click(); v('s0').focus(); pg.keyboard.press('Enter'); a = pg.evaluate("() => document.activeElement.dataset.abb"); v('d1').focus(); pg.keyboard.press('Enter')
+    ok(a == 's0' and pg.evaluate("() => document.activeElement.dataset.abb") == 'd1' and rami() == 2, 'A5: da tastiera si collega e il fuoco resta sulla casella')
+    pg.evaluate('Stato.scritto()'); pg.locator('.visore-testa button', has_text='Chiudi').click(); pg.reload(); pg.wait_for_selector('.tabbar')
+    pg.evaluate("async () => { const r = Stato.tutti('quizsessione')[0]; await caricaChunk('quiz-sessione.js', () => typeof SessioneQuiz !== 'undefined'); await SessioneQuiz.riprendi(r.id); }"); pg.wait_for_selector('.qz-abb')
+    ok(rami() == 2 and v('s0').get_attribute('aria-label') == 'Commedia, collegato a Trecento' and v('s1').get_attribute('aria-label') == 'Decameron, da collegare', 'A6: ripreso a metà, i 2 legami ci sono ancora')
+    v('s1').click(); v('d0').click(); pg.locator('.qz-cert [data-cert]').nth(1).click(); ok(rami() == 3, 'A6: dichiarare la certezza non toglie i legami')
+    pg.locator('.qz-abb .btn').click(); pg.wait_for_selector('.qz-verdetto'); ok(pg.locator('.qz-verdetto.ok').count() == 1 and pg.locator('.qz-rami .ok').count() == 3, 'A4: testi uguali incrociati, risposta giusta')
+    # risposta salvata prima del 22/12: solo `picked`, con la stessa destinazione scelta due volte (il menu a tendina lo permetteva)
+    pg.evaluate('Stato.scritto()'); pg.locator('.visore-testa button', has_text='Chiudi').click()
+    pg.evaluate("""async () => { const r = JSON.parse(JSON.stringify(Stato.tutti('quizsessione')[0])), x = r.stato.P[0]; delete x.legami; x.picked = '["Cinquecento","Trecento","Cinquecento"]'; x.ok = false; r.stato.cur = 0; r.stato.finito = false; Stato.salva(r, true); await SessioneQuiz.riprendi(r.id); }"""); pg.wait_for_selector('.qz-abb')
+    ok(pg.locator('.qz-rami path').count() == 3 and pg.locator('.qz-rami .ko').count() == 1 and 'Va con «Trecento»' in v('s0').inner_text(), 'A8: una risposta di prima si rilegge con i suoi 3 rami, 1 sbagliato')
+    ctx.close()
+
 with sync_playwright() as p:
     b = p.chromium.launch()
-    sequenza(b)
+    sequenza(b); abbinamento(b)
     ok(not js, 'zero errori JS (%s)' % js[:3])
 print('TUTTO OK' if not err else '%d FALLITI: %s' % (len(err), err)); srv.shutdown(); sys.exit(1 if err else 0)

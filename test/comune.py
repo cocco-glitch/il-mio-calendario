@@ -135,6 +135,13 @@ MASCOTTE_SPENTA = "try { if (localStorage.getItem('imc-mascotte') === null) loca
 # come «finished»: contare la lunghezza non bastava. Si aspetta che nessuna animazione FINITA sia ancora in corso.
 FERMA = "(a => a.playState !== 'running' || (a.effect && a.effect.getComputedTiming().iterations === Infinity))"
 FERMO = "() => document.getAnimations().every(" + FERMA + ")"
+def abbina(pg, k, testo):
+    """Quiz «Abbinamento» (22/12): collega la voce `k` a sinistra alla casella di destra con quel testo, con i tocchi di chi usa l'app.
+    Una voce già collegata, toccata, scioglie il suo legame e resta scelta."""
+    s = pg.locator('[data-abb="s%d"]' % k); s.click()
+    if s.get_attribute('aria-pressed') != 'true': raise AssertionError('voce %d non scelta' % k)
+    pg.locator('[data-abb^=d]').filter(has=pg.get_by_text(testo, exact=True)).first.click()
+
 def fermo(sel, sotto=False):
     """Come FERMO, solo per gli elementi `sel` (con `sotto` anche i discendenti); vero anche se non ce n'è nessuno."""
     return "() => [...document.querySelectorAll(%r)].every(e => e.getAnimations(%s).every(%s))" % (sel, '{ subtree: true }' if sotto else '', FERMA)

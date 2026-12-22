@@ -108,6 +108,11 @@ function disegnaMano(g: CanvasRenderingContext2D, m: Mano, scala: number, sfondo
   }
   g.restore();
 }
+/** Curva da destra di `a` a sinistra di `b` (orizzontale ai due capi, come NotebookLM): i rami delle mappe e i legami di «Abbinamento» nel quiz (22/12). */
+function curvaRamo(a: PosMappa, b: PosMappa, scarto = 0): string {
+  const x1 = a.x + a.w + scarto, y1 = a.y + a.h / 2, x2 = b.x, y2 = b.y + b.h / 2, dx = (x2 - x1) / 2;
+  return 'M' + x1 + ' ' + y1 + 'C' + (x1 + dx) + ' ' + y1 + ' ' + (x2 - dx) + ' ' + y2 + ' ' + x2 + ' ' + y2;
+}
 /** Mappa del foglio per miniature ed esportazione: rettangoli col testo e curve (misure stimate); senza il chunk mappe.js, cornice col titolo. */
 function disegnaMappaMano(g: CanvasRenderingContext2D, b: MappaMano, scala: number): void {
   const r = Stato.prendi<MappaRec>(b.id), x0 = 40, w0 = LARG - 80;
@@ -119,7 +124,7 @@ function disegnaMappaMano(g: CanvasRenderingContext2D, b: MappaMano, scala: numb
   const k = Math.min(2.2, (w0 - 32) / Math.max(1, x2 - x1), (b.h - 32) / Math.max(1, y2 - y1));
   g.save(); g.translate((x0 + 16 - x1 * k) * scala, (b.y + 16 - y1 * k) * scala); g.scale(k * scala, k * scala);
   g.lineWidth = 1.5; g.strokeStyle = '#8a8378'; g.font = '13px system-ui, sans-serif'; g.textBaseline = 'middle';
-  for (const n of MappaModello.visibili(r)) { const p = pos.get(n.id)!; if (n.padre !== null && pos.get(n.padre)) g.stroke(new Path2D(MappaModello.curva(pos.get(n.padre)!, p, 0))); }
+  for (const n of MappaModello.visibili(r)) { const p = pos.get(n.id)!; if (n.padre !== null && pos.get(n.padre)) g.stroke(new Path2D(curvaRamo(pos.get(n.padre)!, p, 0))); }
   for (const n of MappaModello.visibili(r)) {
     const p = pos.get(n.id)!, max = Math.max(4, Math.floor((p.w - 24) / 7));
     g.fillStyle = '#fdfbf7'; g.fillRect(p.x, p.y, p.w, p.h); g.strokeStyle = n.padre === null ? '#1d6f78' : '#b9b2a6'; g.strokeRect(p.x, p.y, p.w, p.h);

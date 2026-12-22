@@ -268,6 +268,42 @@ const QuizApp = (() => {
       return o;
     }
     const leggiLista = (v: any): string[] => { try { const j = JSON.parse(String(v)); return Array.isArray(j) ? j : []; } catch (_) { return []; } };
+    /** Legami di «Abbinamento»; da una sessione di prima (testi in `picked` o `abb`) ogni testo prende la prima casella libera uguale. */
+    function legamiDi(x: Voce): number[] {
+      const cp = x.d.coppieOk || []; if (x.legami?.length === cp.length) return x.legami;
+      const t = x.picked !== null ? leggiLista(x.picked) : x.abb || [], usati = new Set<number>(); delete x.abb;
+      return x.legami = cp.map((_, k) => { const u = (j: number) => cp[j][1] === t[k], i = x.ord.find(j => !usati.has(j) && u(j)) ?? (x.picked !== null ? x.ord.find(u) : undefined) ?? -1; usati.add(i); return i; });
+    }
+    let presa = '', vistaRami: ResizeObserver | undefined;   // casella scelta («s0» a sinistra, «d2» a destra), in attesa dell'altra
+    /** Tocco su una casella: due caselle di lati diversi si collegano; una casella già collegata scioglie il suo legame e resta scelta. */
+    function toccaCasella(x: Voce, c: string): void {
+      const lg = legamiDi(x), altra = presa, sin = c[0] === 's', i = +c.slice(1), k = sin ? i : lg.indexOf(i); let nuovo = -1;
+      if (k >= 0 && lg[k] >= 0) lg[k] = -1; else if (altra === c) { presa = ''; rami(x); return; }
+      presa = c;
+      if (altra && altra[0] !== c[0]) {
+        const s = sin ? i : +altra.slice(1), j = sin ? +altra.slice(1) : i, v = lg.indexOf(j); if (v >= 0) lg[v] = -1;
+        lg[s] = j; nuovo = s; presa = '';
+      }
+      if (differita()) { if (lg.includes(-1)) delete x.risposta; else x.risposta = testiAbb(x); }
+      rami(x, nuovo); salva();
+    }
+    const testiAbb = (x: Voce) => JSON.stringify(legamiDi(x).map(i => x.d.coppieOk![i][1]));
+    /** Rami e stato delle caselle, senza ridisegnare la domanda (fuoco e scorrimento restano): a ogni tocco, ridisegno e cambio di misura. */
+    function rami(x: Voce, nuovo = -1): void {
+      const f = app.querySelector<HTMLElement>('.qz-abb'); if (!f) return;
+      const cp = x.d.coppieOk || [], lg = legamiDi(x), a = fatta(x), n = lg.filter(i => i >= 0).length, el = (c: string) => f.querySelector<HTMLElement>('[data-abb="' + c + '"]')!;
+      const pos = (c: string): PosMappa => { const e = el(c); return { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }; };
+      f.querySelector('svg')!.innerHTML = lg.map((i, k) => i < 0 ? '' : '<path class="mp-linea' + (a ? cp[i][1] === cp[k][1] ? ' ok' : ' ko' : k === nuovo ? ' nuovo' : '') + '" d="' + curvaRamo(pos('s' + k), pos('d' + i), a ? 12 : 0) + '"/>').join('');
+      if (a) return;
+      cp.forEach((_, k) => (['s', 'd'] as const).forEach(l => {
+        const e = el(l + k), v = l === 's' ? lg[k] : lg.indexOf(k), t = testoPiano(cp[k][l === 's' ? 0 : 1]);
+        e.classList.toggle('scelto', presa === l + k); e.classList.toggle('unito', v >= 0); e.setAttribute('aria-pressed', String(presa === l + k));
+        e.setAttribute('aria-label', t + (v >= 0 ? ', collegato a ' + testoPiano(cp[v][l === 's' ? 1 : 0]) : presa === l + k ? ', scelto: tocca la casella da collegare' : ', da collegare'));
+      }));
+      const p = f.querySelector('p')!, msg = n === cp.length ? 'Tutte collegate. Tocca una casella per sciogliere il legame.' : n || presa ? 'Collegate ' + n + ' di ' + cp.length : 'Tocca una voce, poi la casella che le corrisponde.';
+      if (p.textContent !== msg) p.textContent = msg;
+      f.querySelector<HTMLButtonElement>('.btn')!.disabled = n < cp.length;
+    }
     function areaNuoviTipi(x: Voce, a: boolean): string {
       const d = x.d;
       if (d.t === 'sequenza') {
@@ -279,11 +315,12 @@ const QuizApp = (() => {
           + (sel.length ? '<div class="chips"><button type="button" class="chip" data-az="seqreset">↺ Ricomincia l\'ordine</button></div>' : '<p class="tenue piccolo">Tocca gli elementi nell\'ordine giusto.</p>');
       }
       if (d.t === 'abbinamento') {
-        const cp = d.coppieOk || [], sc = a ? leggiLista(x.picked) : [];
-        return '<form class="qz-abb" autocomplete="off">' + cp.map((c, k) => '<label class="qz-abb-r"><span>' + fmt(c[0]) + '</span>'
-          + (a ? '<span class="' + (sc[k] === c[1] ? 'ok' : 'ko') + '">' + fmt(sc[k] || '—') + (sc[k] === c[1] ? '' : ' → ' + fmt(c[1])) + '</span>'
-            : '<select data-abb="' + k + '"><option value="">Scegli…</option>' + x.ord.map(i => '<option value="' + esc(cp[i][1]) + '">' + esc(cp[i][1]) + '</option>').join('') + '</select>') + '</label>').join('')
-          + (a ? '' : '<button type="submit" class="btn">Verifica</button>') + '</form>';
+        // 22/12 (utente: «una diramazione simile alle nostre mappe concettuali»): due colonne di caselle, il ramo lo traccia rami()
+        const cp = d.coppieOk || [], lg = legamiDi(x), segni = a ? lg.map((i, k) => i >= 0 && cp[i][1] === cp[k][1]) : [];
+        const casella = (lato: 's' | 'd', i: number, k: number) => '<button type="button" class="qz-nodo' + (a && k >= 0 ? segni[k] ? ' ok' : ' ko' : '') + '" data-abb="' + lato + i + '"' + (a ? ' disabled' : '') + '><span>' + fmt(cp[i][lato === 's' ? 0 : 1]) + '</span>'
+          + (a && lato === 's' ? segnoQz(segni[i]).replace('.</span>', ', collegato a ' + esc(testoPiano(cp[lg[i]]?.[1] || 'nessuna casella')) + '.</span>') + (segni[i] ? '' : '<span class="tenue piccolo">Va con «' + fmt(cp[i][1]) + '»</span>') : '') + '</button>';
+        return '<form class="qz-abb" autocomplete="off"><svg class="qz-rami" aria-hidden="true"></svg><div class="qz-abb-c" role="group" aria-label="Voci">' + cp.map((_, k) => casella('s', k, k)).join('') + '</div><div class="qz-abb-c" role="group" aria-label="Da collegare">'
+          + x.ord.map(i => casella('d', i, lg.indexOf(i))).join('') + '</div>' + (a ? '' : '<p class="tenue piccolo" role="status"></p><button type="submit" class="btn">Verifica</button>') + '</form>';
       }
       // v0.64: codice in monospazio senza correttore; dopo «Verifica» la rubrica propone il voto e decide l'utente
       const cod = codice(d), chiusa = a || !!x.daConf, ta = cod ? ' class="qz-codice' + (a ? ' ' + (x.ok ? 'ok' : 'ko') : '') + '" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Scrivi il codice (' + esc(d.linguaCodice) + ')"'
@@ -303,7 +340,7 @@ const QuizApp = (() => {
     const nuovo = (idx: number[], rip: boolean) => {
       if (P.length) strumenti?.nuova();
       P = idx.map(i => { const d = dati.domande[i]; return { d, ord: ordineIniziale(d), picked: null, ok: null, hid: [], sel: [], cert: null }; });
-      annulli.clear(); registrato = false;
+      annulli.clear(); registrato = false; presa = '';
       storia = []; faticaOn = false; faticaZitta = 0;
       cur = 0; ripasso = rip; apertaX = false; finito = false; consegnato = false; disegnaQ(); v.corpo.scrollTop = 0;
     };
@@ -315,7 +352,7 @@ const QuizApp = (() => {
     function sposta(n: number): void {
       const x = P[cur];
       if (!fatta(x) && x.t0) { x.ms = (x.ms || 0) + Date.now() - x.t0; delete x.t0; }
-      cur = n; apertaX = false; disegnaQ(); v.corpo.scrollTop = 0;
+      cur = n; apertaX = false; presa = ''; disegnaQ(); v.corpo.scrollTop = 0;
     }
     function consegna(): void {
       if (finito) return;
@@ -458,7 +495,8 @@ const QuizApp = (() => {
       if (a && mq !== 'esame' && d.cit) void caricaChunk('quiz-foto.js', () => typeof QuizFoto !== 'undefined').then(() => QuizFoto.metti(app, d), () => 0);
       const bozza = app.querySelector<HTMLInputElement | HTMLTextAreaElement>('#qz-ans');
       if (bozza && !a && !x.daConf) bozza.value = x.bozza || '';
-      app.querySelectorAll<HTMLSelectElement>('select[data-abb]').forEach((el, i) => { el.value = x.abb?.[i] || ''; });
+      vistaRami?.disconnect(); const abb = app.querySelector('.qz-abb');
+      if (abb) { rami(x); (vistaRami = new ResizeObserver(() => rami(x))).observe(abb); }   // rotazione, finestra, testo più grande: i rami seguono le caselle
       // NB-3: con «Ascolta» la voce legge la domanda (opzioni nell'ordine a schermo) e, dopo la risposta, l'esito; in esame solo la domanda
       if (detto !== cur + (a ? '+' : '') && (!a || !esame)) { detto = cur + (a ? '+' : '');
         Ascolta.dici(() => a ? VoceStudio.esito(x.ok, mc ? d.o![0] : String(d.show || ''), Array.isArray(d.e) ? d.e.join(' ') : d.e) : VoceStudio.domanda(d.q, mc ? x.ord.map(oi => d.o![oi]) : [])); }
@@ -607,9 +645,8 @@ const QuizApp = (() => {
       if (finito) return;
       const campo = app.querySelector<HTMLInputElement | HTMLTextAreaElement>('#qz-ans');
       if (campo) P[cur].bozza = campo.value;
-      P[cur].abb = Array.from(app.querySelectorAll<HTMLSelectElement>('select[data-abb]')).map(el => el.value);
       if (differita()) {
-        const x = P[cur], val = campo ? campo.value : x.abb?.length && x.abb.every(Boolean) ? JSON.stringify(x.abb) : '';
+        const x = P[cur], val = campo ? campo.value : '';
         if (val.trim()) x.risposta = val; else delete x.risposta;
       }
       salva();
@@ -628,6 +665,7 @@ const QuizApp = (() => {
         if (x.sel.length >= seq.length) rispondi(JSON.stringify(x.sel.map(i => seq[i]))); else disegnaQ();
         return;
       }
+      if (b.dataset.abb) { toccaCasella(P[cur], b.dataset.abb); return; }
       if (b.dataset.voto) { confermaVoto(P[cur], b.dataset.voto === '1'); return; }
       if (b.dataset.ai) { chiediAI(b.dataset.ai, !!b.dataset.forza); return; }
       if (b.dataset.cert) { const x = P[cur]; if (!fatta(x)) { x.cert = +b.dataset.cert as Certezza; chiudiAvviso(AVV_CERT); disegnaQ(); } return; }
@@ -672,8 +710,7 @@ const QuizApp = (() => {
     });
     app.addEventListener('submit', ev => {
       ev.preventDefault();
-      const sel = Array.from(app.querySelectorAll('select[data-abb]')) as HTMLSelectElement[];
-      if (sel.length) { if (sel.some(x => !x.value)) { avviso('Completa tutti gli abbinamenti.'); return; } rispondi(JSON.stringify(sel.map(x => x.value))); return; }
+      if (P[cur].d.t === 'abbinamento') { if (!legamiDi(P[cur]).includes(-1)) rispondi(testiAbb(P[cur])); return; }
       const i = app.querySelector('#qz-ans') as HTMLInputElement | HTMLTextAreaElement; if (i) rispondi(i.value);
     });
     const tasti = (e: KeyboardEvent) => {

@@ -3,7 +3,7 @@
 # dati personali), quiz dei nuovi tipi, modalità «100% senza AI», compatibilità col proprietario.
 import os, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import abbina, servi, ruolo_url
 RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -129,7 +129,7 @@ with sync_playwright() as p:
             for voce in ['Congresso di Vienna', 'Moti del 1848', 'Unità d\'Italia']: pg.locator('[data-seq]', has_text=voce).click()
             ok(pg.locator('.qz-verdetto.ok').count() == 1, 'quiz: sequenza nell\'ordine giusto → corretta')
         elif 'abbinamento' in t:
-            pg.select_option('select[data-abb="0"]', 'Primo ministro'); pg.select_option('select[data-abb="1"]', 'Primo ministro'); pg.click('.qz-abb button[type=submit]')
+            abbina(pg, 0, 'Spedizione dei Mille'); abbina(pg, 1, 'Primo ministro'); pg.click('.qz-abb button[type=submit]')
             ok(pg.locator('.qz-verdetto.ko').count() == 1 and 'Spedizione dei Mille' in pg.inner_text('.qz-abb'), 'quiz: abbinamento sbagliato → mostra la coppia giusta')
         elif 'risposta aperta' in t:
             pg.fill('textarea#qz-ans', 'Mancò il coordinamento tra i rivoltosi e ci fu l\'intervento militare austriaco.'); pg.click('.qz-rub button[type=submit]')
