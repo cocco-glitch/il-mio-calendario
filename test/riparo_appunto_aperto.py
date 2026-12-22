@@ -2,6 +2,8 @@
 - A aperto e fermo: ciò che arriva si vede subito nella casella, e scrivendo poi resta tutto; niente avvisi;
 - B cambiati campi diversi (di là il testo, qui il riassunto): si tengono tutti e due;
 - C cambiato lo stesso testo di qua e di là: resta quello di qui, l'altra versione è un appunto a parte, si dice; altri salvataggi non ne creano altre;
+- C4-1 la copia non perde niente: note aggiunte alla copia, o un secondo scontro che non la contiene, ne creano un'altra; C4-2 il cursore resta tra le stesse lettere;
+- C4-4 con un tratto in corso il foglio arrivato aspetta che la penna si alzi;
 - D foglio a mano cambiato di là: si ricarica qui e scrivendo a tastiera non torna quello vecchio;
 - E salvataggi normali e «Annulla» del browser come prima; appunto eliminato di là mentre qui si scrive: il testo resta.
 Simulati: Google e Drive (test/drive_finto.py). Dati inventati."""
@@ -36,7 +38,14 @@ with sync_playwright() as p:
     a, c = coppia(); cambia(c, 'ap', testo='riga comune\nda C'); sync(c); a.locator('.appunto-testo').focus(); a.keyboard.press('Control+End'); a.keyboard.type(' mio'); sync(a); a.wait_for_function(SALVATO, timeout=6000)
     ok(vede(a, 'ap', 'testo') == 'riga comune mio' and alt(a) == ['riga comune\nda C'], 'C stesso testo cambiato di qua e di là: tutte e due le versioni (%r, %r)' % (vede(a, 'ap', 'testo'), alt(a)))
     ok('cambiato anche su un altro dispositivo' in avvisi(a), 'C si dice'); cambia(c, 'ap', testo='riga comune\nda C e ancora'); sync(c); a.keyboard.type(' x'); sync(a); a.wait_for_function(SALVATO, timeout=6000); sync(a); sync(c)
-    ok(len(alt(a)) == 1 and len(alt(c)) == 1 and vede(c, 'ap', 'testo') == 'riga comune mio x', 'C un secondo scontro nello stesso giorno aggiorna la stessa copia (%s)' % alt(c)); fine([a, c], 'C')
+    ok(len(alt(a)) == 1 and len(alt(c)) == 1 and vede(c, 'ap', 'testo') == 'riga comune mio x', 'C un secondo scontro nello stesso giorno aggiorna la stessa copia (%s)' % alt(c))
+    a.evaluate("async () => { const r = Stato.tutti('appunto').find(x => /altra versione/.test(x.titolo)); r.testo += '\\nnota mia sulla copia'; await Stato.salva(r); }"); cambia(c, 'ap', testo='riga comune\ntutt\'altro'); sync(c); a.keyboard.type(' y'); sync(a); a.wait_for_function(SALVATO, timeout=6000)
+    l = sorted(alt(a)); ok(len(l) == 2 and any('nota mia sulla copia' in x and 'e ancora' in x for x in l) and "riga comune\ntutt'altro" in l, 'C4-1 note sulla copia e versione nuova: restano tutte (%s)' % l); fine([a, c], 'C')
+
+    a, c = coppia(testo='uno due tre'); t = a.locator('.appunto-testo'); t.focus(); a.evaluate("() => { const t = document.querySelector('.appunto-testo'); t.setSelectionRange(7, 7); }"); cambia(c, 'ap', testo='TITOLO AGGIUNTO\nuno due tre e coda'); sync(c); sync(a)
+    a.wait_for_function("() => /AGGIUNTO/.test(document.querySelector('.appunto-testo').value)", timeout=5000); a.keyboard.type('X'); ok(testo(a) == 'TITOLO AGGIUNTO\nuno dueX tre e coda', 'C4-2 testo aggiunto sopra e sotto: il cursore resta tra le stesse lettere (%r)' % testo(a))
+    a.wait_for_function(SALVATO, timeout=6000); sync(a); sync(c); cambia(c, 'ap', testo='SOPRA\n' + testo(a)); sync(c); sync(a); a.wait_for_function("() => /^SOPRA/.test(document.querySelector('.appunto-testo').value)", timeout=5000); a.keyboard.type('Y'); ok('uno dueXY tre' in testo(a), 'C4-2 testo aggiunto solo sopra (%r)' % testo(a))
+    fine([a, c], 'C4-2')
 
     a, c = coppia(mano=None); a.evaluate("async () => { const r = Stato.prendi('ap'); delete r.mano; await Stato.salva(r); }"); sync(a); sync(c); c.evaluate("async () => { const r = Stato.prendi('ap'); r.mano = (%s)(1); await Stato.salva(r); }" % MANO); sync(c); sync(a)
     scrivi(a, '.appunto-testo', ' tastiera'); sync(a); sync(c); ok(c.evaluate("() => (Stato.prendi('ap').mano || { t: [] }).t.length") == 1 and 'tastiera' in vede(c, 'ap', 'testo') and not alt(a), 'D foglio a mano di C e testo di A insieme'); fine([a, c], 'D')
@@ -48,7 +57,10 @@ with sync_playwright() as p:
     N = "() => ((Stato.prendi('ap').mano || {}).t || []).length"; tratto(80); n0 = a.evaluate(N); sync(a); sync(c)
     c.evaluate("async () => { const r = JSON.parse(JSON.stringify(Stato.prendi('ap'))); r.mano.t.push(r.mano.t[0]); await Stato.salva(r); }"); sync(c); sync(a); scrivi(a, '.appunto-titolo', ' nuova'); sync(a); sync(c)
     ok(n0 == 1 and c.evaluate(N) == 2 and vede(c, 'ap').endswith('nuova') and not alt(a), 'D bis foglio aperto: il tratto di C resta (tratti %s, %s)' % (n0, c.evaluate(N)))
-    tratto(140); sync(a); sync(c); ok(c.evaluate(N) == 3 and not alt(a), 'D bis e un altro tratto qui si aggiunge (%s)' % c.evaluate(N)); fine([a, c], 'D bis')
+    tratto(140); sync(a); sync(c); ok(c.evaluate(N) == 3 and not alt(a), 'D bis e un altro tratto qui si aggiunge (%s)' % c.evaluate(N))
+    c.evaluate("async () => { const r = JSON.parse(JSON.stringify(Stato.prendi('ap'))); r.mano.t.push(r.mano.t[0]); await Stato.salva(r); }"); sync(c)
+    q = a.locator('.mano-zona canvas').last.bounding_box(); a.mouse.move(q['x'] + 60, q['y'] + 200); a.mouse.down(); [a.mouse.move(q['x'] + 60 + 12 * k, q['y'] + 200 + k) for k in range(4)]; sync(a); [a.mouse.move(q['x'] + 110 + 12 * k, q['y'] + 204 + k) for k in range(4)]; a.mouse.up(); a.wait_for_function(SALVATO, timeout=6000)
+    tutti = a.evaluate("() => Stato.tutti('appunto').map(x => ((x.mano || {}).t || []).length).sort()"); ok(a.evaluate(N) == 4 and (tutti == [4, 4]), 'C4-4 tratto in corso mentre arriva il foglio di C: il tratto c\'è e la versione di C è nella copia (%s)' % tutti); fine([a, c], 'D bis')
 
     a, c = coppia(); scrivi(a, '.appunto-testo', ' uno'); scrivi(a, '.appunto-testo', ' due'); a.keyboard.press('Control+z'); a.wait_for_function(SALVATO, timeout=6000); ok(testo(a).startswith('riga comune') and testo(a) == vede(a, 'ap', 'testo') and not alt(a), 'E salvataggi e Annulla come prima (%r)' % testo(a))
     sync(a); sync(c); c.evaluate("() => Stato.elimina('ap')"); sync(c); sync(a); scrivi(a, '.appunto-testo', ' vivo'); ok('vivo' in (vede(a, 'ap', 'testo') or ''), 'E eliminato di là mentre qui si scrive: il testo resta'); fine([a, c], 'E'); b.close()

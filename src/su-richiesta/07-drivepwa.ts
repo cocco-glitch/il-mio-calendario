@@ -11,6 +11,7 @@ const DrivePwa = (() => {
     return Scambio.riga();   // trasferimento sicuro (21/12): la stessa riga dell'artefatto, per ponte e file
   }
   function scheda(box: HTMLElement): void {
+    const disp = h('div');   // «Dispositivi riconosciuti» (Altrui), appena arriva
     box.replaceChildren(
       h('div.tenue.piccolo', null, 'Account: ' + Drive.stato.email + '. Dati in "Calendario personale/dati", backup giornaliero in "backup" (ultimi 30). L\'app non elimina mai file: al massimo li sposta in "_cestino app".'),
       h('div.tenue.piccolo', { 'data-ponte': '' }, rigaPonte()),
@@ -19,7 +20,8 @@ const DrivePwa = (() => {
         h('button.btn', { onclick: () => Drive.syncOra() }, 'Sincronizza ora'),   // U-116: prima con lo stato diverso da «ok» (es. modifiche in attesa) apriva l'accesso a Google
         // U-168: un solo comando d'uscita (prima anche in «Dispositivi riconosciuti»)
         h('button.btn.neutro', { 'aria-label': 'Esci da questo dispositivo', onclick: () => chiedi('Uscire dall\'account su questo dispositivo?', [{ testo: 'Esci e cancella i dati da qui', valore: 'via', pericolo: true }, { testo: 'Esci soltanto', valore: 'esci' }], 'Prima l\'app invia a Drive le ultime modifiche; se non ci riesce, non cancella nulla.').then(s => { if (s) Privacy.esci(s === 'via'); }) }, 'Esci')),   // 🟡 1 del ponte: «Esci» sta sulla riga di «Sincronizza ora» a 360 px; il nome completo resta per i lettori di schermo
-      Privacy.sezione());
+      disp);
+    void Privacy.conAltrui().then(() => disp.replaceWith(Altrui.dispositivi()), () => undefined);
   }
   /** Dopo una scrittura del ponte: la riga si aggiorna anche con la scheda già aperta. */
   function aggiornaRiga(): void { document.querySelectorAll('[data-ponte]').forEach(e => { e.textContent = rigaPonte(); }); }

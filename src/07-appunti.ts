@@ -70,30 +70,8 @@ const Appunti = (() => {
   function errori(a: Appunto): Domanda[] { if (!a.sub) return []; return Domande.aperte().filter(d => { const t = d.schedaId.startsWith('sim:') ? null : trovaScheda(d.schedaId); return !!t && t.k === a.sub; }); }
   /** U-094: impronta del testo importato da Drive; se l'appunto non la ha più, è stato modificato nell'app. */
   const firma = (titolo: string, testo: string) => Carte.hash(titolo + '\n' + testo);
-  /** Importa file .md/.txt da Drive (o una cartella, ricorsiva): un file = un appunto; reimportare aggiorna lo stesso.
-   *  U-094: se l'appunto è stato modificato nell'app dopo l'ultimo import, prima si salva la versione dell'app come appunto a sé
-   *  («… (modifiche nell'app, data)»), poi l'originale prende il testo di Drive. `conflitti[0]` conta queste copie. */
-  async function importaDrive(voci: { id: string; name: string; mimeType?: string }[], percorso = '', conflitti = [0]): Promise<number> {
-    let n = 0;
-    for (const v of voci) {
-      if (v.mimeType === 'application/vnd.google-apps.folder') { n += await importaDrive(await Drive.elencaCompleti(v.id), percorso + ' ' + v.name, conflitti); continue; }
-      if (!/\.(md|markdown|txt)$/i.test(v.name)) continue;
-      let testo = (await Drive.scaricaTesto(v.id)).replace(/^\uFEFF/, '').replace(/\r/g, '');
-      let titolo = v.name.replace(/\.(md|markdown|txt)$/i, '');
-      const t1 = /^#\s+(.+)\n+/.exec(testo); if (t1) { titolo = t1[1].trim(); testo = testo.slice(t1[0].length); }
-      let a = tutti().find(x => x.fonte && x.fonte.id === v.id) || nuovo({ fonte: { id: v.id } });
-      if (a.testo === testo && a.titolo === titolo) continue;
-      const f = a.fonte!, mio = a.testo.trim() !== '' && (f.h ? f.h !== firma(a.titolo, a.testo) : !!f.agg && a.updatedAt > daYmd(f.agg).getTime() + 864e5);
-      if (mio) {
-        const c = nuovo({ titolo: a.titolo + ' (modifiche nell’app, ' + dataBreve(new Date()) + ')', testo: a.testo, riassunto: a.riassunto, sub: a.sub, micro: a.micro, subMano: a.subMano });
-        Stato.salva(c); sincronizzaCarte(c); conflitti[0]++;
-      }
-      a = { ...a, titolo, testo, fonte: { id: v.id, agg: ymd(new Date()), h: firma(titolo, testo) } };
-      const col = Carte.collega(titolo, percorso).sub ? Carte.collega(titolo, percorso) : Carte.collega(v.name.replace(/\.(md|markdown|txt)$/i, ''), percorso); if (col.sub) { a.sub = col.sub; a.micro = col.micro; }
-      Stato.salva(a); sincronizzaCarte(a); n++;
-    }
-    return n;
-  }
+  /** Import da Drive (.md, .txt, cartelle): chunk biblioteca-appunti.js, al primo uso. */
+  const importaDrive = (voci: { id: string; name: string; mimeType?: string }[], percorso = '', conflitti = [0]): Promise<number> => caricaChunk('biblioteca-appunti.js', () => typeof appuntiDaDrive !== 'undefined').then(() => appuntiDaDrive(voci, percorso, conflitti));
   /** U-011: con «Annulla» (appunto, mazzo e carte con le loro memorie tornano com'erano). */
   function elimina(a: Appunto, testo = 'Appunto eliminato (la copia su Drive, se c\'è, resta).'): void {
     const mz = 'mz-ap-' + a.id.replace(/^ap-/, '');
@@ -220,7 +198,7 @@ const Appunti = (() => {
     const t = simili.find(([, v]) => v.k.split('~')[3] === l) || simili[0];
     return t ? { pianoId: t[0].id, voceId: t[1].k } : {};
   }
-  return { diVoce, vocePiano, daRichiamo, passiCollegabili, idGiorno, migraNote, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive, impronta };
+  return { firma, sincronizzaCarte, diVoce, vocePiano, daRichiamo, passiCollegabili, idGiorno, migraNote, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive, impronta };
 })();
 
 /** Chiede conferma e salva la copia su Drive (regola: niente su Drive senza conferma). */
@@ -315,48 +293,30 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     svuota(stato); stato.append('🃏 ' + n + (n === 1 ? ' carta' : ' carte'), cambiato ? ' · modifiche non salvate' : ' · salvato', (() => { const e = col.sub ? Appunti.errori({ ...ap, sub: col.sub }).length : 0; return e ? ' · ⚠️ ' + e + ' errori quiz' : ''; })());
   };
   let timer = 0;
-  // C-4 (22/12): l'appunto può cambiare su un altro dispositivo mentre qui è aperto. Prima si riscriveva il testo intero di questa casella, vecchio, e
-  // ciò che era stato scritto altrove spariva ovunque. `base` = i campi com'erano all'ultimo scambio con Stato: ciò che qui non è cambiato si prende
-  // da lì; se lo stesso campo è cambiato di qua e di là resta questo e l'altra versione diventa un appunto a parte (uno al giorno per dispositivo).
-  type Campi = { titolo: string; testo: string; riassunto: string; mano: string };
-  const firmaM = (m?: Mano) => manoVuota(m) ? '' : JSON.stringify(m, (k, v) => k === 's' && typeof v === 'string' && v.startsWith('data:') ? Allegati.rifDi(v) : v);
-  const campi = (x: Appunto): Campi => ({ titolo: x.titolo, testo: x.testo, riassunto: x.riassunto || '', mano: firmaM(x.mano) });
-  let base = campi(ap), maniQui = '', vista = ap.updatedAt;
-  const apriPagina = () => { if (typeof paginaMano === 'undefined') return; svuota(zonaMano); pagina = paginaMano(zonaMano, ap.mano, modifica, sfondoModello, opzMano); maniQui = firmaM(pagina.dati()); };
-  /** Porta in `ap` e nelle caselle ciò che è cambiato altrove. */
-  function riprendi(): void {
-    const x = Stato.prendi<Appunto>(ap.id); if (!x || x.updatedAt === vista) return;
-    const l = campi(x), qui: Campi = { titolo: ap.titolo, testo: ap.testo, riassunto: ap.riassunto || '', mano: firmaM(ap.mano) }, sue = {} as Partial<Appunto>; let due = false;
-    for (const k of ['titolo', 'testo', 'riassunto', 'mano'] as const) {
-      if (qui[k] === base[k] || l[k] === qui[k]) (sue as Rec)[k] = x[k];
-      else { (sue as Rec)[k] = ap[k]; if (l[k] !== base[k]) due = true; }
-    }
-    if (due) {
-      const id = 'ap-alt-' + Carte.hash(ap.id + ymd(new Date()) + Privacy.idDispositivo());
-      void Stato.salva({ ...x, id, titolo: x.titolo + ' (altra versione, ' + dataBreve(new Date()) + ')', drive: undefined, fonte: undefined } as Appunto, true);
-      avviso('Questo appunto è cambiato anche su un altro dispositivo. Qui resta il tuo; l’altra versione è negli Appunti: «' + x.titolo.slice(0, 40) + ' (altra versione…)».', 12000);
-    }
-    const step = ap.sub !== x.sub && cambiato ? { sub: ap.sub, micro: ap.micro, subMano: ap.subMano } : {};
-    const foglio = pagina && sue.mano === x.mano && l.mano !== base.mano;
-    Object.assign(ap, x, sue, step); vista = x.updatedAt; base = l; if (foglio) apriPagina();
-    for (const [c, t] of [[titolo, ap.titolo], [testo, ap.testo], [riass, ap.riassunto || '']] as [HTMLTextAreaElement, string][]) if (c.value.trim() !== t.trim()) { const [i, f] = [c.selectionStart, c.selectionEnd]; c.value = t; if (document.activeElement === c) c.setSelectionRange(i, f); }
-  }
-  v.segnale.addEventListener('abort', Stato.ascolta(() => { if (!cambiato) { riprendi(); aggiornaStato(); } }));   // niente in sospeso qui: si vede subito ciò che arriva
-  const salvaOra = () => {
-    ap.titolo = titolo.value; ap.testo = testo.value; ap.riassunto = riass.value.trim() || undefined; if (pagina) { const d = pagina.dati(); if (firmaM(d) !== maniQui) ap.mano = manoVuota(d) ? undefined : d; }
-    if (!ap.testo.trim() && !ap.titolo.trim() && !ap.mano) return; riprendi(); const r = Appunti.salva(ap); Object.assign(ap, Stato.prendi<Appunto>(ap.id) || {}); base = campi(ap); vista = ap.updatedAt; if (pagina) maniQui = firmaM(pagina.dati()); cambiato = false; aggiornaStato(); return r;
+  // C-4 (22/12): se l'appunto cambia su un altro dispositivo mentre qui è aperto (07-appuntoaperto.ts). `ultimo` = com'era all'ultimo salvataggio
+  let ultimo: Appunto = { ...ap }, seg: ReturnType<typeof AppuntoAperto.segui> | undefined;
+  const apriPagina = () => { if (typeof paginaMano === 'undefined') return; svuota(zonaMano); pagina = paginaMano(zonaMano, ap.mano, modifica, sfondoModello, opzMano); seg?.foglio(pagina.dati()); };
+  void caricaChunk('appunti-pilota.js', () => typeof AppuntoAperto !== 'undefined').then(() => {
+    if (!v.segnale.aborted) seg = AppuntoAperto.segui({ ap, era: ultimo, caselle: [titolo, testo, riass], pagina: () => pagina, apriPagina, sospeso: () => cambiato, dopo: aggiornaStato, zona: zonaMano, segnale: v.segnale });
+  }, () => undefined);
+  const salvaOra = (esce = false) => {
+    if (!esce && seg?.aspetta()) { clearTimeout(timer); timer = setTimeout(salvaOra, 400) as any; return; }
+    ap.titolo = titolo.value; ap.testo = testo.value; ap.riassunto = riass.value.trim() || undefined; const d = pagina?.dati(); if (d && (!seg || seg.mano(d))) ap.mano = manoVuota(d) ? undefined : d;
+    if (!ap.testo.trim() && !ap.titolo.trim() && !ap.mano) return;
+    const x = Stato.prendi<Appunto>(ap.id); if (seg) seg.riprendi(); else if (x && x.updatedAt !== ultimo.updatedAt) void Stato.salva({ ...x, id: 'ap-alt-' + uid(), titolo: x.titolo + ' (altra versione)' } as Appunto, true);
+    const r = Appunti.salva(ap); Object.assign(ap, Stato.prendi<Appunto>(ap.id) || {}); ultimo = { ...ap }; seg?.salvato(pagina?.dati()); cambiato = false; aggiornaStato(); return r;
   };
   const modifica = () => { cambiato = true; aggiornaStato(); clearTimeout(timer); timer = setTimeout(salvaOra, 1500) as any; };
   titolo.addEventListener('input', modifica); testo.addEventListener('input', modifica); riass.addEventListener('input', modifica);
   // U-006: si salva subito se l'app va in background o la pagina si chiude (prima: persa l'ultima frase scritta entro 1,5 s)
   const salvaUscita = () => {
     if (!titolo.isConnected) { document.removeEventListener('visibilitychange', suVisibilita); removeEventListener('pagehide', salvaUscita); return; }
-    if (cambiato) { clearTimeout(timer); salvaOra(); }
+    if (cambiato) { clearTimeout(timer); salvaOra(true); }
   };
   const suVisibilita = () => { if (document.visibilityState === 'hidden') salvaUscita(); };
   document.addEventListener('visibilitychange', suVisibilita, { signal: v.segnale }); addEventListener('pagehide', salvaUscita, { signal: v.segnale });   // U-157 (R2): via alla chiusura del visore
   function fine(): void {
-    clearTimeout(timer); const r = salvaOra();
+    clearTimeout(timer); const r = salvaOra(true);
     // richiesta gentile, non obbligo: solo per appunti lunghi senza riassunto, una volta per appunto
     const x0 = Stato.prendi<Appunto>(ap.id);
     if (x0 && !x0.riassunto && x0.testo.length > 400 && !(x0 as any).riassChiesto) { (x0 as any).riassChiesto = 1; Stato.salva(x0, true); const scrivi = () => apriAppunto(Stato.prendi<Appunto>(ap.id)!, {}, true); setTimeout(() => avviso('✍️ Ti va di scrivere il riassunto in 2-3 frasi?', 7000, scrivi, [{ testo: 'Scrivi', fn: scrivi }]), 1200); } if (r && (r[0] || r[1])) avviso('🃏 ' + (r[0] ? r[0] + ' carte nuove/aggiornate' : '') + (r[0] && r[1] ? ', ' : '') + (r[1] ? r[1] + ' tolte' : '')); const x = Stato.prendi<Appunto>(ap.id); if (x) setTimeout(() => chiediDrive(x), 300); }

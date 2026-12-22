@@ -39,7 +39,15 @@ const Backup = (() => {
       } catch (e) { rotti++; Registro.errore('import', e, 'avviso', ['backup non leggibile']); }
     }
     if (!recs.length) { avviso(rotti ? 'File non valido: non è un backup di Il mio calendario.' : 'Il backup è vuoto.'); return null; }
-    const r = await Privacy.perMe(recs); return r && { recs: r, allegati, data, rotti };
+    const r = await perMe(recs); return r && { recs: r, allegati, data, rotti };
+  }
+  /** C-8 (22/12): un backup con record di un altro account. Importati così com'erano si vedevano solo qui: la sync li salta su ogni altro
+   *  dispositivo. Si chiede: diventano di questo account, oppure restano fuori. null = annullato. */
+  async function perMe(recs: Rec[]): Promise<Rec[] | null> {
+    const io = Privacy.accLocale(), altrui = recs.filter((r: RecAcc) => io && r && r.acc && r.acc !== io); if (!altrui.length) return recs;
+    const s = await chiedi('Dati di un altro account', [{ testo: 'Importa come miei', valore: 'miei' }, ...(altrui.length < recs.length ? [{ testo: 'Solo quelli già miei', valore: 'solo' }] : [])],
+      altrui.length + ' elementi su ' + recs.length + ' sono di ' + (altrui[0] as RecAcc).acc + '. «Importa come miei» li copia nell’account ' + io + ', su tutti i suoi dispositivi; nell’altro account restano com’erano.');
+    return s === 'miei' ? recs.filter(r => r?.type !== 'dispositivo' || !altrui.includes(r)).map(r => (r as RecAcc)?.acc ? { ...r, acc: io } : r) : s === 'solo' ? recs.filter(r => !altrui.includes(r)) : null;
   }
   async function importa(files: File[]): Promise<void> {
     const x = await leggiFile(files); if (x) await scegli(x.recs, x.allegati, x.data, x.rotti ? ' (' + x.rotti + ' file non leggibili)' : '');
@@ -83,21 +91,6 @@ const Backup = (() => {
     applicaTema();
     avviso((scelta === 'ripristina' ? 'Ripristinato: ' : 'Importato: ') + Riepilogo.frase(c) + (nImg ? ', ' + immagini(img) + ' su ' + nImg : '') + nota + '.', 8000);
   }
-  /** Mazzo di flashcard per Anki/Quizlet (spostato qui dalla Preparazione per il peso dei chunk). K-13: le carte a completamento
-   *  vanno in un secondo file per il tipo «Cloze» di Anki, con {{c1::…}} al posto di {{…}} (tutti i buchi in c1: una sola carta
-   *  che li nasconde insieme, come nell'app). Nome del file senza caratteri vietati. */
-  function esportaMazzo(m: Mazzo): number {
-    const riga = (a: string[]) => a.map(x => (x || '').replace(/[\t\r\n]+/g, ' ')).join('\t'), carte = Carte.carteDi(m.id);
-    const nome = (m.nome || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Mazzo';
-    const salva = (righe: string[], file: string) => (h('a', { download: file + '.txt',
-      href: URL.createObjectURL(new Blob([righe.join('\n')], { type: 'text/plain' })) }) as HTMLAnchorElement).click();
-    const base = carte.filter(c => c.tipo !== 'cloze').map(c => riga([c.f, c.r]));
-    const buchi = carte.filter(c => c.tipo === 'cloze').map(c => riga([c.f.replace(/\{\{((?:[^{}]|\{[^{}]*\})+)\}\}/g, '{{c1::$1}}'), c.r]));
-    if (base.length || !buchi.length) salva(['#separator:tab', '#html:false', '#columns:Fronte\tRetro', ...base], nome);
-    if (buchi.length) salva(['#separator:tab', '#html:false', '#notetype:Cloze', '#columns:Testo\tExtra', ...buchi], nome + ' (completamento)');
-    if (base.length && buchi.length) avviso('Scaricati 2 file: «' + nome + '» (carte base) e «' + nome + ' (completamento)» da importare in Anki con il tipo «Cloze».');
-    return (base.length || !buchi.length ? 1 : 0) + (buchi.length ? 1 : 0);
-  }
   /** P0-5 audit 17/12: le copie automatiche di questo dispositivo (03-copielocali.ts), dalla più recente; «Ripristina…» chiede come per un backup. */
   async function copie(): Promise<void> {
     const l = await CopieLocali.elenco();
@@ -115,5 +108,5 @@ const Backup = (() => {
     if (s === 'bk') await esporta();
     else if (s === 'via') { await Privacy.svuotaAccount(); location.reload(); }
   }
-  return { esporta, importa, porta, prendi, copie, riepilogo, esportaMazzo, cancellaQui };
+  return { esporta, importa, porta, prendi, copie, riepilogo, cancellaQui };
 })();

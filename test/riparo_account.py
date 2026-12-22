@@ -1,7 +1,8 @@
 """22/12/2026, caccia ai difetti, C-2 e C-6: cambiare account o essere scollegati non butta le modifiche che Drive non ha ancora.
 - C-2: con modifiche solo qui (fatte senza rete, dopo «Esci soltanto», o da un backup importato) l'altro account si ferma e lo dice; tutto spedito: entra;
 - C-2: «Esci soltanto» senza rete avvisa che restano qui; rientrando con l'account di prima partono;
-- C-6: un dispositivo scollegato da un altro manda su Drive ciò che è solo qui, poi si svuota; se l'invio fallisce non si svuota.
+- C-6: un dispositivo scollegato da un altro manda su Drive ciò che è solo qui, poi si svuota; se l'invio fallisce non si svuota;
+- D-12: lo stesso per un'immagine che Drive rifiuta; l'audio con il caricamento spento non blocca per sempre: si chiede sul dispositivo.
 Simulati: Google e Drive (test/drive_finto.py). Dati inventati."""
 import sys
 from playwright.sync_api import sync_playwright
@@ -32,5 +33,18 @@ with sync_playwright() as p:
     crea(c, 'solo', 'scritto prima di sapere'); d.prima = lambda m, u, x: (500, 'guasto') if u.startswith('/upload/') else None
     s = sync(c); ok(s[0] == 'errore' and vede(c, 'solo') == 'scritto prima di sapere', 'C-6 invio fallito: non si svuota (%s)' % s); d.prima = None
     sync(c); ok('solo' in d.record() and vede(c, 'solo') is None and c.evaluate('() => !Drive.collegato'), 'C-6 scollegato: la modifica è su Drive, qui è vuoto e si è usciti')
-    sync(a); ok(vede(a, 'solo') == 'scritto prima di sapere', 'C-6 l\'altro dispositivo la riceve'); ok(not (a.errori + c.errori), 'nessun errore di pagina %s' % (a.errori + c.errori)[:2]); b.close()
+    sync(a); ok(vede(a, 'solo') == 'scritto prima di sapere', 'C-6 l\'altro dispositivo la riceve'); ok(not (a.errori + c.errori), 'nessun errore di pagina %s' % (a.errori + c.errori)[:2]); a.context.close(); c.context.close()
+
+    def scollegato():
+        d = Drive(); a = dispositivo(b, base, d); c = dispositivo(b, base, d); a_mano(a); a_mano(c); sync(a); tutto_su(c); sync(a)
+        a.evaluate("async i => { const r = Stato.prendi(i); r.revocato = true; await Stato.salva(r); }", c.evaluate('() => Privacy.idDispositivo()')); sync(a); return d, a, c
+    d, a, c = scollegato(); IMG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+    c.evaluate("async s => { const rif = await Allegati.metti(s); await Stato.salva({ id: 'foto', type: 'appunto', updatedAt: 0, titolo: 'con foto', testo: '', mano: { v: 1, t: ['x'], im: [{ s: rif, x: 0, y: 0, w: 1, h: 1 }] } }); }", IMG)
+    d.prima = lambda m, u, x: (500, 'guasto') if u.startswith('/upload/') and '.img"' in x[:300] else None
+    s = sync(c); ok(s[0] == 'errore' and '1 immagine' in s[1] and vede(c, 'foto') == 'con foto', 'D-12 immagine rifiutata da Drive: non si svuota e si dice (%s)' % s[1][:110]); d.prima = None
+    sync(c); ok(any(x['name'].endswith('.img') for x in d.f.values()) and vede(c, 'foto') is None, 'D-12 alla sync dopo l\'immagine è su Drive, poi si svuota'); ok(not (a.errori + c.errori), 'nessun errore di pagina %s' % (a.errori + c.errori)[:2]); a.context.close(); c.context.close()
+    d, a, c = scollegato(); c.evaluate("async () => { await Stato.salva({ ...imp(), audioSuDrive: false }); await Privacy.conProteggi(); Proteggi.soloQui = async () => ({ audio: 1, img: 0, pdf: 0 }); }")
+    c.evaluate("() => { void Drive.sincronizza(false); }"); c.get_by_role('button', name='Annulla', exact=True).click(); c.wait_for_function("() => Drive.stato.sync === 'errore'", timeout=8000); ok(c.evaluate("() => Drive.collegato"), 'D-12 audio con il caricamento spento: si chiede, Annulla non cancella')
+    c.reload(); c.wait_for_selector('.tabbar'); c.evaluate("async () => { await Privacy.conProteggi(); Proteggi.soloQui = async () => ({ audio: 1, img: 0, pdf: 0 }); void Drive.sincronizza(false); }"); c.get_by_role('button', name='Cancella anche l’audio').click()
+    c.wait_for_function("() => !Drive.collegato", timeout=8000); ok(c.evaluate("() => Privacy.accLocale()") == '', 'D-12 «Cancella anche l’audio»: si svuota e si esce'); b.close()
 print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); sys.exit(1 if err else 0)

@@ -49,6 +49,8 @@ with sync_playwright() as p:
     ok('più file' in a.evaluate("() => [...document.querySelectorAll('.avviso')].map(x => x.textContent).join('|')"), 'D l\'unione si dice')
     riapri(a); ok(d.f['doppio']['name'].startswith('dati-unito-') and 'body' in d.f['doppio'], 'D il file in più è rinominato, non eliminato (%s)' % d.f['doppio']['name'])
     riapri(c); crea(c, 'c3', 'dopo'); giri(l); ok(vede(a, 'c3') == 'dopo' and vede(c, 'a1') == 'di A' and len(d.nomi('dati.json')) == 1, 'D separati da prima: di nuovo insieme')
+    IMG = 'data:image/png;base64,QUJDREVG'; rif = c.evaluate('s => Allegati.rifDi(s)', IMG)   # D-13: un'immagine rimasta nella seconda cartella dell'app
+    d.f['img2'] = d._tocca({'id': 'img2', 'name': rif.split(':')[1] + '.img', 'mimeType': 'text/plain', 'parents': ['app2'], 'body': IMG}); ok(a.evaluate('r => Allegati.risolvi(r)', rif) == IMG, 'D-13 l\'immagine nella seconda cartella si trova')
     a.evaluate("() => Drive.sottocartella('ponte')"); d.f['ponte2'] = d._tocca({'id': 'ponte2', 'name': 'ponte', 'mimeType': 'application/vnd.google-apps.folder', 'parents': [a.evaluate("() => Drive.idCartella('app')")]})
     c.evaluate("() => { const x = JSON.parse(localStorage['imc-cartelle']); x.ponte = 'ponte2'; localStorage['imc-cartelle'] = JSON.stringify(x); }"); riapri(c)
     ok(c.evaluate("() => Drive.sottocartella('ponte')") == a.evaluate("() => Drive.sottocartella('ponte')"), 'F una sola cartella del ponte'); fine(l, 'D'); b.close()
