@@ -472,6 +472,34 @@ const ImportaDrive = (() => {
     for (const sk of x.banche || []) togliBanca(x.id, sk);
     Stato.elimina(x.id); Stato.notifica();
   }
+  /** 22/12 (utente: «provo a levare gli argomenti e non me lo fa fare»): un corso «importati» o un argomento innestato esiste solo in lettura, quindi
+   *  «Elimina» e «Modifica» devono toccare l'innesto, non la copia del corso. */
+  const importati = (pk: { id: string }) => pk.id.startsWith(CORSO_DRV);
+  /** Gli innesti che si vedono in quel corso, o quello dell'argomento `k`. */
+  const nelCorso = (pk: PkStep, k = ''): InnestoRec[] => innesti().filter(x => (!k || x.k === k) && pk.materie.some(m => m.m === x.cod && m.sottostep.some(s => s.k === x.k)));
+  const quante = (l: InnestoRec[]) => { const n = l.reduce((s, x) => s + (x.banche || []).reduce((t, sk) => { const r = Stato.prendi<BancaImcRec>('bq-' + sk); return t + (r?.domande || []).filter(d => r!.pk === x.id || String(d.id).startsWith('q-drv-')).length; }, 0), 0); return n ? plurale(n, 'domanda', 'domande') : ''; };
+  /** Che cosa sparisce, per la conferma. */
+  const perdita = (l: InnestoRec[]): string => { const q = quante(l); return (q ? 'Con ' + (l.length > 1 ? 'loro' : 'lui') + (q[0] === '1' && q[1] === ' ' ? ' sparisce ' : ' spariscono ') + q + '. ' : '') + 'Punteggi e statistiche restano. Puoi annullare subito dopo.'; };
+  /** Toglie gli innesti (e il corso `pid`, se c'è) con «Annulla», che rimette argomenti, domande e giorno com'erano. */
+  function eliminaImportati(l: InnestoRec[], testo: string, pid = '', cambia?: () => void): void {
+    const ids = l.flatMap(x => [x.id, ...(x.banche || []).map(sk => 'bq-' + sk), ...(x.spostato ? [x.spostato === 'piano' ? 'sp-' + x.k : 'sp-' + x.spostato + '-' + x.k] : [])]).concat(pid ? 'pk-' + pid : []);
+    const copie = ids.map(id => Stato.prendi(id)).filter((r): r is Rec => !!r).map(r => JSON.parse(JSON.stringify(r)) as Rec);
+    for (const x of l) rimuovi(x.k);
+    cambia?.(); if (pid && !cambia) Stato.elimina('pk-' + pid);
+    avviso(testo, 10000, undefined, [{ testo: 'Annulla', fn: () => { for (const c of copie) Stato.salva(c, true); Stato.notifica(); avviso('Ripristinato.'); } }]);
+  }
+  /** L'argomento («B3.3») o la scheda («B-3.3.1-2») era in un quiz importato che è stato eliminato e non sta in nessun corso: i suoi punteggi
+   *  restano salvati ma non contano più in ricordo, punti deboli ed errori. Reimportandolo tornano. */
+  function tolto(k: string): boolean {
+    const m = /^([A-Z]+)-?(\d+(?:\.\d+)+)/.exec(k || ''); if (!m) return false;
+    for (let n = m[2]; n.includes('.'); n = n.slice(0, n.lastIndexOf('.'))) { const r = Stato.rec.get('inn-' + m[1] + n); if (r) return !!r.deleted && !Studio.trovaSotto(m[1] + n); }
+    return false;
+  }
+  /** Titolo e giorno di un argomento innestato: stanno nell'innesto. */
+  function ritocca(x: InnestoRec, titolo: string, data: string): void {
+    x.titolo = titolo; x.sub = { ...x.sub, titolo };
+    applicaScelta(x, { corso: x.corso || '', piano: x.piano || '', data });
+  }
   /** I pacchetti a parte della v0.58.1 diventano innesti (corso/piano «da Drive», giorno di prima). */
   /** R1 allineamento (06/12): gira anche all'avvio dal registro MIGRAZIONI (09-main.ts), con la stessa attesa del sync se c'è un account.
    *  Idempotente: salta se l'innesto esiste e mette la lapide al vecchio pacchetto. Le chiamate all'apertura dei fogli restano
@@ -577,7 +605,7 @@ const ImportaDrive = (() => {
           sposta(x.k, scelta); avviso('🧭 ' + Studio.sigla(x.k) + ' → ' + dove(Stato.prendi<InnestoRec>(x.id)!), 5000); listaInnesti(cont);
         }));
       };
-      const togli = h('button.btn-testo', { 'aria-label': 'Togli ' + Studio.sigla(x.k), onclick: () => { chiedi('Togliere ' + Studio.sigla(x.k) + ' dai programmi?', [{ testo: 'Togli', valore: 'si', pericolo: true }], 'Spariscono le sue domande dalla Banca; i progressi restano salvati.').then(r => { if (r) { rimuovi(x.k); listaInnesti(cont); } }); } }, 'Togli');
+      const togli = h('button.btn-testo', { 'aria-label': 'Togli ' + Studio.sigla(x.k), onclick: () => { chiedi('Togliere ' + Studio.sigla(x.k) + ' dai programmi?', [{ testo: 'Togli', valore: 'si', pericolo: true }], perdita([x])).then(r => { if (r) { eliminaImportati([x], Studio.sigla(x.k) + ' tolto dai programmi.'); listaInnesti(cont); } }); } }, 'Togli');
       cont.appendChild(h('div.cat-riga', null, h('div', { style: { flex: '1', minWidth: '0' } }, h('div.forte', null, Studio.etichetta(x.k) + ' · ' + x.titolo), info, zona), h('div.bottoni', null, cambia, togli)));
     }
   }
@@ -696,5 +724,5 @@ const ImportaDrive = (() => {
     });
   }
 
-  return { traduci, rinumera, domanda, riconosci, applicaCorsi, applicaPiani, salva, sposta, rimuovi, migraVecchi, elenca, daTesto, leggiFile, preparaGruppo, proponi, pannelloScelta, apri, gestisci, eNomeQuiz, cmpNum };
+  return { traduci, rinumera, domanda, riconosci, applicaCorsi, applicaPiani, salva, sposta, rimuovi, importati, nelCorso, perdita, eliminaImportati, tolto, ritocca, migraVecchi, elenca, daTesto, leggiFile, preparaGruppo, proponi, pannelloScelta, apri, gestisci, eNomeQuiz, cmpNum };
 })();

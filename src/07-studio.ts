@@ -548,7 +548,7 @@ function apriScheda(pk: PkStep, m: string, micro: string, s: SchedaS, ripasso = 
           pk.proprio && !Dominio.haDomande(s.id) ? (s.file ? 'Apri il file' : 'Nessun file') : 'Inizia il quiz'), () => varianti, 'Quiz della scheda'),
         h('button.btn.neutro', { onclick: () => { salva(); f.chiudi(); Timer.avvia({ m, k: m + micro.split('.').slice(0, 2).join('.'), schedaId: s.id, titolo: s.titolo }); } }, '▶ Timer'),
         varianti.length ? tendina('⋯', () => varianti.map(x => ({ testo: x.t, azione: x.f })), 'Altri modi di fare il quiz') : null),
-      pk.proprio ? h('button.btn-testo', { onclick: () => { f.chiudi(); editorSchedaPropria(pk, mat0(pk, m), mat0(pk, m).sottostep.find(ss => ss.microstep.some(mm => mm.schede.some(x => x.id === s.id)))!, s); } }, 'Modifica scheda') : null,
+      pk.proprio && !mat0(pk, m)?.sottostep.some(ss => ss.microstep.some(mm => (ss.innesto || mm.innesto) && mm.schede.some(x => x.id === s.id))) ? h('button.btn-testo', { onclick: () => { f.chiudi(); editorSchedaPropria(pk, mat0(pk, m), mat0(pk, m).sottostep.find(ss => ss.microstep.some(mm => mm.schede.some(x => x.id === s.id)))!, s); } }, 'Modifica scheda') : null,
       h('div.gruppo', null, riga('Fatta', fatta), riga('Data', data), riga('Punteggio %', punti), riga('Da rifare', rifare)),
       ripasso ? h('div.tenue.piccolo', null, 'Rifai il quiz senza guardare gli appunti, poi scrivi il nuovo punteggio: l\'app calcola il prossimo ripasso.') : h('div.tenue.piccolo', null, 'Con un punteggio sotto il ' + sogliaErrori() + '% la scheda va da sola in Studio → Errori.'),
       h('div.gruppo', null, h('div.gruppo-titolo', null, 'Nota errori'), nota),
@@ -748,7 +748,7 @@ function vistaSottostep(pk: PkStep, mat: MateriaS, sub: SottoS): HTMLElement {
     h('div.bottoni', null,
       h('button.btn', { onclick: () => Timer.avvia({ m: mat.m, k: sub.k, titolo: mat.nome + ' ' + sub.n + ' · ' + sub.titolo }) }, '▶ Avvia timer di studio'),
       pk.proprio ? h('button.btn.neutro', { onclick: () => editorSottostep(pk, mat, sub) }, 'Modifica') : null),
-    pk.proprio ? h('button.btn.neutro', { onclick: () => editorSchedaPropria(pk, mat, sub) }, '+ Aggiungi scheda') : null,
+    pk.proprio && !sub.innesto ? h('button.btn.neutro', { onclick: () => editorSchedaPropria(pk, mat, sub) }, '+ Aggiungi scheda') : null,   // 22/12: in un argomento importato non si salverebbe
     !pk.risorse.libri[mat.m] ? null : (h('button.btn.neutro', { onclick: async (e: Event) => {
       if (serveGoogle()) return;
       const b = e.currentTarget as HTMLButtonElement, ids = new Map<string, string>();
