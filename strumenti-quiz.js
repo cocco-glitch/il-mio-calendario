@@ -2097,13 +2097,10 @@ const CodaQuizQualita = (() => {
     }
     const mazzoUnita = (pianoId, uid) => mazzoPiano(pianoId, uid);
     function carteUnita(pianoId, uid, titolo, domande) {
-        const c = FineQuiz.daPronte(domande), pa = mazzoUnita(pianoId), id = mazzoUnita(pianoId, uid), vivo = (k) => !!Stato.prendi(k) && !Stato.prendi(k).deleted;
+        const c = FineQuiz.daPronte(domande);
         if (!c.length || Stato.rec.get('pk-' + pianoId)?.deleted)
             return;
-        if (!vivo(pa))
-            Carte.nuovoMazzo(Studio.pkPiani().find(x => x.id === pianoId)?.titolo || 'Piano', undefined, { id: pa });
-        if (!vivo(id))
-            Carte.nuovoMazzo(titolo, pa, { id });
+        const id = creaMazzoPiano(pianoId, uid, titolo);
         Carte.riempi(id, c.map(x => ({ f: x.f, r: x.r, tag: 'quiz' })));
     }
     function carteMancanti(L) {

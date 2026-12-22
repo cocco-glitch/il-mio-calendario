@@ -1,4 +1,5 @@
 "use strict";
+const materiaQuiz = (sk) => { const q = Stato.prendi(sk); return materiaDi(sk) || q && (materiaDi(q.voceId || '') || q.materia) || '?'; };
 function puntiDeboli() {
     const acc = {};
     let quiz = 0;
@@ -15,8 +16,7 @@ function puntiDeboli() {
     for (const p of Stato.tutti('progresso'))
         if (p.deboli && p.deboli.length) {
             quiz++;
-            const q = Stato.prendi(p.id.slice(5));
-            somma(materiaDi(p.id.slice(5)) || q && (materiaDi(q.voceId || '') || q.materia) || '?', p.deboli);
+            somma(materiaQuiz(p.id.slice(5)), p.deboli);
         }
     for (const s of Stato.tutti('simulazione'))
         if (s.deboli && s.deboli.length) {
@@ -29,11 +29,21 @@ function puntiDeboli() {
     }));
     return { gruppi, quiz };
 }
+const MIN_RISPOSTE = 8, DEBOLE = .85, Z95 = 1.96;
+const alMassimo = (k, n) => { const p = k / n, z = Z95 * Z95 / n; return (p + z / 2 + Math.sqrt(p * (1 - p) * z + z * z / 4)) / (1 + z); };
+const tipoDebole = (k, n) => n >= MIN_RISPOSTE && alMassimo(k, n) < DEBOLE;
+function tipiDeboli() {
+    return puntiDeboli().gruppi.filter(g => g.chiave !== 'SIM').flatMap(g => g.righe.filter(r => tipoDebole(r.ok, r.tot)).map(r => {
+        const a = g.righe.filter(x => x !== r);
+        return { m: g.chiave, tipo: r.tipo, ok: r.ok, tot: r.tot, altri: [a.reduce((n, x) => n + x.ok, 0), a.reduce((n, x) => n + x.tot, 0)] };
+    }))
+        .sort((a, b) => alMassimo(a.ok, a.tot) - alMassimo(b.ok, b.tot));
+}
 function sezionePuntiDeboli() {
     const { gruppi, quiz } = puntiDeboli();
     const riga = (r, primo, colore) => {
-        const pc = Math.round(r.ok * 100 / r.tot);
-        return h('div.debole-riga', null, h('span.debole-tipo', null, r.tipo, primo && pc < 85 ? h('span.debole-tag', null, 'più debole') : null), h('span.debole-barra', null, h('span', { style: { width: pc + '%', background: pc < 70 ? coloreRicordo(0.6) : pc < 85 ? coloreRicordo(0.8) : colore } })), h('span.debole-n', null, pc + '%', h('small', null, ' ' + r.ok + '/' + r.tot)));
+        const pc = Math.round(r.ok * 100 / r.tot), tag = studioNuovo() ? tipoDebole(r.ok, r.tot) && 'debole' : primo && pc < 85 && 'più debole';
+        return h('div.debole-riga', null, h('span.debole-tipo', null, r.tipo, tag ? h('span.debole-tag', null, tag) : null), h('span.debole-barra', null, h('span', { style: { width: pc + '%', background: pc < 70 ? coloreRicordo(0.6) : pc < 85 ? coloreRicordo(0.8) : colore } })), h('span.debole-n', null, pc + '%', h('small', null, ' ' + r.ok + '/' + r.tot)));
     };
     return h('section.card', null, h('h2.card-titolo', null, 'Punti deboli per tipo di domanda'), quiz ? h('div.tenue.piccolo', null, 'Da ' + quiz + (quiz === 1 ? ' quiz letto' : ' quiz letti') + ' in automatico. Dove la percentuale è bassa, allenati su quel tipo: rileggi la «Correzione» e la «Spiegazione» delle domande sbagliate.')
         : h('div.tenue.piccolo', null, 'Si riempie da sola man mano che finisci i quiz dentro l\'app (i punteggi scritti a mano non contengono i tipi di domanda).'), gruppi.map(g => h('div.debole-gruppo', null, h('div.gruppo-titolo', { style: { color: g.colore } }, g.nome), g.righe.map((r, i) => riga(r, i === 0, g.colore)))));

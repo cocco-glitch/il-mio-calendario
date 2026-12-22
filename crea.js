@@ -115,26 +115,25 @@ const Crea = (() => {
             passo1();
     }
     function avanzati() { conStrumentiQuiz(() => CentroUI.apri()); }
+    const menuQuiz = (r, fatto) => [
+        r.domande.length ? { t: 'Esporta quiz', ic: 'carica', f: () => QuizApp.esporta(r.domande, 'tutti', r.titolo, Dominio.archetipoMateria(r.materia)) } : null,
+        { t: 'Rinomina', ic: 'matita', f: () => r.ripresa ? avviso('Rinominalo quando la generazione è finita.') : void chiedi('Rinomina il quiz', [{ testo: 'Salva', valore: '' }], '', r.titolo).then(t => {
+                const x = Stato.prendi(r.id);
+                if (x && t?.trim()) {
+                    void Stato.salva({ ...x, titolo: t.trim() });
+                    fatto();
+                }
+            }) },
+        { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => void chiedi('Eliminare «' + r.titolo + '»?', [{ testo: 'Elimina', valore: '1', pericolo: true }]).then(s => { if (s) {
+                Stato.elimina(r.id);
+                void ArchivioQuiz.migra();
+                fatto();
+            } }) }
+    ];
     function quizCreati() {
         const v = visore('✨ Quiz creati in app', () => { });
         const lista = CreaQuiz.tutti();
-        const menu = (r) => [
-            r.domande.length ? { t: 'Esporta quiz', ic: 'carica', f: () => QuizApp.esporta(r.domande, 'tutti', r.titolo, Dominio.archetipoMateria(r.materia)) } : null,
-            { t: 'Rinomina', ic: 'matita', f: () => r.ripresa ? avviso('Rinominalo quando la generazione è finita.') : void chiedi('Rinomina il quiz', [{ testo: 'Salva', valore: '' }], '', r.titolo).then(t => {
-                    const x = Stato.prendi(r.id);
-                    if (x && t?.trim()) {
-                        void Stato.salva({ ...x, titolo: t.trim() });
-                        v.chiudi();
-                        quizCreati();
-                    }
-                }) },
-            { t: 'Elimina…', ic: 'cestino', pericolo: true, f: () => void chiedi('Eliminare «' + r.titolo + '»?', [{ testo: 'Elimina', valore: '1', pericolo: true }]).then(s => { if (s) {
-                    Stato.elimina(r.id);
-                    void ArchivioQuiz.migra();
-                    v.chiudi();
-                    quizCreati();
-                } }) }
-        ];
+        const menu = (r) => menuQuiz(r, () => { v.chiudi(); quizCreati(); });
         v.corpo.append(h('div.pagina', null, h('div.bottoni', null, h('button.btn', { onclick: () => { v.chiudi(); apri('quiz'); } }, '＋ Crea un quiz')), lista.length ? h('div.chips', null, h('span.piccolo', null, 'Esporta:'), ...[['errori', 'Errori'], ['illusione', 'Illusioni'], ['bloom3', 'Bloom ≥ 3']].map(([fx, n]) => h('button.chip', { onclick: () => QuizApp.esporta(lista.flatMap(r => r.domande), fx, 'Quiz creati in app', Dominio.archetipoMateria(lista[0] ? lista[0].materia : '')) }, n))) : null, lista.length ? h('div.lista', null, ...lista.map(r => {
             const st = QuizApp.stat(r.id);
             const ultima = st.length ? { ok: st.filter(x => x.esito).length, n: st.length } : null;
@@ -144,5 +143,5 @@ const Crea = (() => {
                 + ((r.fonti || []).length ? ' · fonti: ' + r.fonti.map(f => f.nome + (f.pagine ? ' p. ' + f.pagine.split(',').slice(0, 4).join(',') + (f.pagine.split(',').length > 4 ? '…' : '') : '')).join('; ') : '')))), () => menu(r), r.titolo), tendina('⋯', () => menu(r).map(x => x && { testo: x.t, azione: x.f, pericolo: x.pericolo }), 'Azioni: ' + r.titolo));
         })) : vuoto('Nessun quiz creato in app per ora.')));
     }
-    return { COSE, fonti, apri, avanzati, quizCreati };
+    return { COSE, fonti, apri, avanzati, quizCreati, menuQuiz };
 })();

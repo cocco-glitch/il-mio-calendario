@@ -174,13 +174,13 @@ const Uso = (() => {
         }
         if (!lz.size)
             return m;
-        const voce = (k0, g) => { const o = vs.find(x => x.v.k === k0); return o && vs.find(x => x.p === o.p && x.d === g && x.v.uid === o.v.uid)?.v.k || k0; };
+        const voce = (k0, g) => vs.find(x => x.d === g && unitaVoce(x.v.k) === unitaVoce(k0))?.v.k || k0;
         for (const e of leggi()) {
             const k0 = e.s === 'lezione' && lz.get(e.k);
             if (!k0)
                 continue;
             const k = voce(k0, e.g);
-            if (!timer.has(k + '|' + e.g))
+            if (!timer.has(k.replace(/\.r\d+$/, '') + '|' + e.g))
                 sec.set(k, (sec.get(k) || 0) + e.sec);
         }
         sec.forEach((x, k) => m.set(k, Math.round(x / 60)));
