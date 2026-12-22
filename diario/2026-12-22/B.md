@@ -82,3 +82,4 @@
 - 17:44Z · ONLINE main 4e566f88: archivio vecchie schede + quiz importati rinumerati. Artefatto 1797961370-e76f (base per la prossima: $S/b57main). Esito del sito: vedi riga seguente.
        91 ok {"larg":360,"ver":"0.90.0","libera":true,"gf":"function"} errori: 0   [exited with code 0] 
 - A: assegnata solo analisi per l'unione di progresso e impostazioni fra dispositivi.
+- 17:48Z · A, analisi unione impostazioni/progresso: riprodotto che un dispositivo nuovo, toccando una impostazione prima della prima sync, riporta ai predefiniti accento, ritenzione e minuti su TUTTI i dispositivi. Via al codice (unione campo per campo con l'ora, app.js +1.155 B), 7 prove richieste. Merge solo con l'ok dell'utente.
