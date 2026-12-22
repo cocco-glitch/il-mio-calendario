@@ -133,6 +133,8 @@ with sync_playwright() as p:
     # ---- F. peso, backup, ponte; poi piano eliminato ----
     k = pg.evaluate("() => { const l = Stato.esporta().filter(r => r.type === 'fotoesame' || r.type === 'esitoesame'); return [l.length, l.map(r => [r.type, new Blob([JSON.stringify(r)]).size])]; }")
     ok(k[0] == 4 and sum(x[1] for x in k[1]) < 4096, 'F dopo 2 esami: %d record, %d byte (%s), nella lista che va in backup, Drive e ponte' % (k[0], sum(x[1] for x in k[1]), k[1]))
+    pg.evaluate("() => { const c = JSON.parse(JSON.stringify(Stato.prendi('pk-ai-bio').contenuto)); c.unita = c.unita.slice(2).map((u, i) => ({ ...u, uid: 'n' + i, titolo: u.titolo + ' (nuovo)' })); PianiAI.salvaPiano(c); }"); scatta(pg)
+    ok(pg.evaluate("() => Studio.pkPiani()[0].unita[0].uid") == 'n0' and uguale(), 'A piano ricalcolato con altri argomenti: la fotografia tiene quelli di prima')
     pg.evaluate("() => { Stato.elimina('pk-ai-bio'); vaiStudio('esami'); document.querySelector('.esami-passati').open = true; }")
     ok(pg.locator('.esame-voto').all_inner_texts() == ['24/30', '30 e lode'] and uguale(), 'F piano eliminato: voto e fotografia restano (%s, %s)' % (pg.locator('.esame-voto').all_inner_texts(), uguale()))
     tutto = pg.evaluate("() => Stato.esporta().filter(r => /esame|materia/.test(r.type))"); pg.context.close()
@@ -146,6 +148,10 @@ with sync_playwright() as p:
     vai(pg, '2027-02-15T17:00:00+01:00'); pg.evaluate("() => { const e = Stato.prendi('esame-sta'); e.data = '2027-02-16'; Stato.salva(e); }"); vai(pg, '2027-02-17T09:00:00+01:00')
     ok(pg.evaluate(VALE, 'esame-sta') == ['2027-02-15', False] and len([x for x in pg.evaluate(FOTOGRAFIE) if x['chiave'] == 'esame-sta']) == 2, 'A data corretta di un giorno a esame fatto: vale ancora la fotografia presa prima, nessuna nuova'); pg.context.close()
     pg = apri(b, '2027-01-15T09:00:00+01:00'); scatta(pg); ok(pg.evaluate(VALE, 'p-ai-bio') == ['2027-01-11', True], 'A app chiusa nei giorni prima: fotografia tardiva, segnata come tale'); pg.context.close()
+
+    # ---- C bis. un esame di prima della funzione ----
+    pg = apri(b, '2026-12-23T19:00:00+01:00', dopo="() => { const e = Stato.prendi('esame-sta'); e.data = '2026-12-10'; Stato.salva(e, true); }"); vai(pg, '2026-12-23T19:05:00+01:00'); r = pg.evaluate(RIGA); pg.evaluate("() => { vaiStudio('esami'); document.querySelector('.esami-passati').open = true; }")
+    ok(r == '' and pg.locator('.esame-voto').all_inner_texts() == ['Com’è andato?'], 'C un esame del 10/12, prima della funzione: Oggi non lo chiede, da Progressi si può'); pg.context.close()
 
     # ---- B. due dispositivi ----
     uno = apri(b, '2027-01-10T08:00:00+01:00'); scatta(uno); due = apri(b, '2027-01-11T07:00:00+01:00', dopo="() => { const m = Stato.rec.get('mem-cr-cb-u11'); m.s = 40; m.ultimo = '2027-01-10'; Stato.salva(m, true); }"); scatta(due)

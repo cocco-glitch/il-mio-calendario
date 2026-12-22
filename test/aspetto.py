@@ -114,7 +114,8 @@ with sync_playwright() as p:
     tes = pg.locator('.og-riepilogo .og-tessera')
     ok(tes.count() == 3 and vicino in (tes.first.get_attribute('aria-label') or '') and pg.locator('.oggi-esami, .tessere, .modo-esame').count() == 0,
        'Oggi: l\'esame più vicino nella prima tessera (%s), niente banner né riga degli esami' % vicino)
-    ok(pg.locator('.oggi-modo').count() == (1 if pg.evaluate("(() => { const m = modalitaEsame(); return m !== null && m <= 3; })()") else 0), 'Modalità esame: una riga solo negli ultimi 3 giorni, con «Spegni»')
+    # 22/12: dopo un esame la riga «Com'è andato…» prende il posto di questa (test/esito_esame.py); qui la data è quella vera
+    ok(pg.locator('.oggi-modo:not(.oggi-esito)').count() == (1 if pg.evaluate("(() => { const m = modalitaEsame(); return m !== null && m <= 3 && !esameDaChiedere(); })()") else 0) and pg.locator('.oggi-modo').count() <= 1, 'Modalità esame: una riga solo negli ultimi 3 giorni, con «Spegni»')
     ok('giorni' not in pg.locator('.adesso-testa').inner_text(), 'card Adesso senza la riga di stato doppia')
     ok(pg.locator('main .card:has-text("Tempo di studio")').count() == 0, 'Tempo di studio non è più in Oggi')
     rit = pg.evaluate("Studio.pkPiani().length ? Studio.inRitardo().length : 0")
