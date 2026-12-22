@@ -311,7 +311,18 @@ const Drive = (() => {
   }
 
   // ---------- Backup giornaliero ----------
+  let copiaKo = 0;   // C-9: quando è fallita l'ultima copia del giorno (si riprova dopo un'ora)
+  /** C-9 (22/12): la copia del giorno che non riesce (di solito spazio di Drive pieno) si dice, ma non ferma la sincronizzazione. */
   async function backupSeServe(testoAttuale: string): Promise<void> {
+    if (Date.now() - copiaKo < 36e5) return;
+    try { await backup(testoAttuale); }
+    catch (e) {
+      if (/NOLOGIN|failed to fetch/i.test(String((e as Error)?.message))) throw e;   // senza accesso o rete non passa nemmeno il resto
+      copiaKo = Date.now(); Registro.errore('sync', e, 'avviso', ['copia del giorno su Drive non riuscita']);
+      avviso('Copia di sicurezza di oggi non fatta su Drive: ' + IA.leggibile(e, true) + '. Le modifiche si sincronizzano lo stesso.', 9000);
+    }
+  }
+  async function backup(testoAttuale: string): Promise<void> {
     const oggiK = ymd(new Date());
     if (LS.get('ultimoBackup', '') === oggiK) return;
     const dir = idCartella('backup');
