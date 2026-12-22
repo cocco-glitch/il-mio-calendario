@@ -103,3 +103,9 @@
 - 20:27Z · utente: «si magari» all'evidenziatore frase per frase su iPhone e iPad: SPENTO all'inizio, con interruttore «Per frase / Per paragrafo», tetto lezione-voce.js 5 → 5,5 KB solo se serve. Assegnato a C (ramo da a531a793). Da spento la lettura dev'essere identica a oggi. Dopo il giudizio dell'utente si tolgono interruttore e modalità scartata.
 - 20:49Z · NOTTE (l'utente dorme: niente permessi, niente messaggi, niente merge). Incarico: (1) ricerca sulla psicologia delle 5 personalità di Wind e profili più marcati; (2) personalità ovunque Wind parla: chat, lezione, quiz, correzioni; (3) lezioni simulate, soprattutto fisica, meglio se partendo dalle sue: refusi, pronuncia, ridondanze, tempi per le parti complesse; (4) non dare per scontato ciò che lo studente non sa, usando i dati dell'app; (5) rimando a una pagina precedente → leggerla e citarla, mai «su questo non ho niente». Al mattino risultati in chat; merge e artefatto solo con il suo ok.
 - Lettura delle sue lezioni dal database dell'artefatto: autorizzata da lui, sola lettura, solo record «lezione» (e i libri che servono).
+
+## 21:05Z — personalità e dettatura: analisi fatta, lavori assegnati
+- 26 lezioni vere analizzate (sola lettura). Misure e cause: diario/progetti/personalita-dettatura.md.
+- Causa principale della poca personalità in fisica: Locale.fedele boccia numeri giusti e l'app riscrive senza carattere.
+- A: testo, richiami, personalità ovunque (ramo claude/wind-personalita). C: CI rossa dell'evidenziatore, poi pronuncia (claude/pronuncia). D: ricerca sui caratteri in corso.
+- Testo dei libri dell'utente non leggibile da Drive (risposta vuota, 161 MB): simulazioni su un manuale libero di fisica.
