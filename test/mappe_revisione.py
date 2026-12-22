@@ -93,7 +93,7 @@ with sync_playwright() as p:
     u = ch[0]['u'] if ch else ''
     ok(len(ch) == 1 and ch[0]['ruolo'] == 'revisiona' and '[p. 2] ' in u and '[p. 4] ' in u and '[p. 3]' not in u and 'n4 | Canali del sodio | n2: «Potenziale di riposo dipende da Canali del sodio»' in u and 'n2 -> n5' in u,
        'A: una chiamata «revisiona», brani BM25 [p. 2] e [p. 4] (non la 3, fuori tema), mappa e trasversale nel prompt (%s)' % u[:200].replace('\n', ' / '))
-    ok(bool(ch) and ch[0]['s'].endswith(pg.evaluate("() => carattereWind()")) and 'scherzoso e vicino' in ch[0]['s'], 'A: il sistema inviato chiude con il carattere di Wind (Amichevole, predefinito; voce 3b)')
+    ok(bool(ch) and ch[0]['s'].endswith(pg.evaluate("() => carattereWind()")) and 'punto in cui ci si confonde' in ch[0]['s'], 'A: il sistema inviato chiude con il carattere di Wind (Amichevole, predefinito; voce 3b)')
     voto = pg.inner_text('.mr-voto'); crit = pg.eval_on_selector_all('.mr-crit li', 'l => l.map(x => x.innerText.replace(/\\s+/g, " "))')
     ok(voto.replace('\n', '') == '26/30' and pg.get_attribute('.mr-voto', 'aria-label') == 'Voto 26 su 30, di prova',
        'A: voto 26/30 calcolato in locale (.35×.7 + .30×.9 + .15 + .20), detto «di prova» (%s)' % voto)

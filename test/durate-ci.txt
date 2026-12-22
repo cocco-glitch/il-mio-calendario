@@ -499,6 +499,7 @@ b2_data_esame 2 m
 r3_indice_segnalibri 15 m
 lezione_invarianza 15 m
 fedele.mjs 1 m
+testo_wind.mjs 1 m
 lezione_allinea 20 m
 lezione_ferma 10 m
 lezione_lettore 4 m

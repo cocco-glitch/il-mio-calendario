@@ -107,6 +107,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `generatore-ui.js` | generatoreui |  |
 | `ai-claude.js` | aiclaude | notte 13→14/12: fornitore Claude con la chiave dell'utente (Messages API, spesa, riquadro della chiave), al primo uso |
 | `lezione.js` | lezione | 15/12 «A lezione con Wind» L0: record lezione (una per fonte e pagine), modello per compito (D4), chiamata al gateway; al primo «Lezione con Wind» |
+| `testo-wind.js` | testowind |  |
 | `tour.js` | tour | Dimostrazione al primo accesso e dai suggerimenti |
 | `voci-locali.js` | vocilocali | Scelta, prova e riproduzione delle cinque voci offline di Ascolta |
 | `esito.js` | esito | 22/12: com'è andato l'esame (questionario, voto in 30 o 10) e fotografia delle previsioni per argomento prima dell'inizio; da Oggi, Progressi e menu dell'esame passato |

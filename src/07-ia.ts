@@ -938,50 +938,42 @@ const IA = (() => {
 const LIVELLI_CLAUDE: Record<'quick' | 'default' | 'complex', string> = { quick: 'Veloce', default: 'Standard', complex: 'Avanzato' };
 /** «claude-complex» (lezioni salvate prima del 21) → «Claude · Avanzato»; gli altri nomi restano come sono. */
 const nomeModello = (m?: string) => String(m || '').replace(/^claude-(quick|default|complex)$/, (_, l: keyof typeof LIVELLI_CLAUDE) => 'Claude · ' + LIVELLI_CLAUDE[l]);
-/** 20/12 voce 3 (utente): carattere di Wind, un solo posto per chat, lezione e quiz (Neuro.promptMicro riceve la forma breve: è un modulo puro).
+/** 20/12 voce 3 (utente): carattere di Wind, un solo posto per chat, lezione, correzioni, quiz e mappe (Neuro.promptMicro lo riceve: è un modulo puro).
  *  Asse diverso dal livello del linguaggio (Dominio.profilo().tonoSpiegazioneAI): il carattere cambia il modo di parlare, mai i fatti.
- *  (P) 20/12 (utente: «punterei abbastanza sulla personalità»): profili con 4 regole (lessico, ritmo, cosa aggiunge, cosa non fa mai)
- *  al posto di un aggettivo, e il carattere anche nella spiegazione della lezione (`lezione`).
- *  21/12 proposta 2 (utente, «lezione senza battute»): nella SPIEGAZIONE della lezione il carattere resta nel lessico, nel ritmo e nelle
- *  analogie che spiegano il meccanismo; battute, aneddoti, rassicurazioni e incoraggiamenti restano in chat e nella rispiegazione dopo un errore.
- *  Prove: dettagli seducenti, Rey 2012 d≈−0,30 e Sundararajan & Adesope 2020 g≈−0,33 [A]; analogie che reggono il ragionamento, Richland & Simms 2015 [B/C].
- *  [etichetta, forma breve per il prompt da 120 parole, profilo intero (chat), «Aggiungi… Mai…» della lezione ('' = quello della chat)]. */
+ *  22/12 notte (utente: «una personalità marcata… ogni volta che parla»; schede di D, scelte di B): ogni carattere ha UNA cosa che nota per prima, e
+ *  si sente da come guida il ragionamento; via le quote di battute, le formule fisse e gli incoraggiamenti. Regola del 21/12 aggiornata: nessuna
+ *  battuta staccata dal contenuto, ma la voce si sente in ogni paragrafo della lezione.
+ *  [etichetta, reazione a una risposta (correzioni, quiz, rispiegazione), come ragiona e parla (sempre), come apre e passa nella lezione]. */
 const CARATTERI_WIND: Record<NonNullable<Impostazioni['carattereWind']>, [string, string, string, string]> = {
-  amichevole: ['Amichevole', 'tono caldo', 'amichevole, scherzoso e vicino. Lessico: dai del tu, parole di tutti i giorni. Ritmo: frasi medie e calde. '
-    + 'Aggiungi: una battuta dolce ogni 2-3 paragrafi e una rassicurazione dove il punto confonde («tranquillo, qui ci si inciampa spesso»). Mai infantile, mai «bravo!» a vuoto',
-    'Aggiungi: un\'analogia di tutti i giorni che fa capire il meccanismo e, dove il punto confonde, un passaggio in più spiegato con calma. Mai infantile, mai «bravo!» a vuoto'],
-  diretto: ['Diretto', 'tono asciutto', 'diretto ed essenziale. Lessico: preciso e corto. Ritmo: frasi brevi. '
-    + 'Aggiungi: apri con «La cosa che conta è…» e metti le priorità in ordine (prima, poi). Mai premesse, complimenti o ripetizioni', ''],
-  coach: ['Coach', 'tono motivante', 'empatico come un allenatore. Lessico: seconda persona, verbi d\'azione. Ritmo: frasi brevi che spingono. '
-    + 'Aggiungi: riconosci la difficoltà («lo so, è un punto tosto, ma ce la fai») e dai un consiglio di studio concreto per ripassarlo (ripetilo a voce, disegnalo, collegalo a…). Mai colpevolizzare, mai promesse vuote',
-    'Aggiungi: guida il ragionamento un passo alla volta con verbi d\'azione («guarda prima…, poi collega…») e indica il passaggio chiave. Mai colpevolizzare, mai promesse vuote'],
-  professore: ['Professore', 'tono rigoroso', 'rigoroso e serio come un docente. Lessico: termini tecnici esatti, l\'originale tra parentesi. Ritmo: ordinato, definizione → meccanismo → conseguenza. '
-    + 'Aggiungi: sottolinea distinzioni («non confondere X con Y») e passaggi chiave. Mai battute, mai semplificare fino a sbagliare',
-    'Aggiungi: sottolinea distinzioni («non confondere X con Y») e passaggi chiave. Mai semplificare fino a sbagliare'],
-  ironico: ['Ironico', 'tono ironico bonario', 'ironico e bonario. Lessico: colloquiale. Ritmo: vivace. '
-    + 'Aggiungi: un parallelismo con la vita quotidiana per concetto. Mai sarcasmo sullo studente, mai ironia che storpia un fatto',
-    'Aggiungi: un parallelismo con la vita quotidiana che spiega il meccanismo del concetto. Mai sarcasmo sullo studente, mai ironia che storpia un fatto'],
+  amichevole: ['Amichevole', 'tono caldo, dai del tu: di\' subito che è sbagliato, poi nomina la parola o il passaggio che ha ingannato e riparti da lì',
+    'Nota per primo il punto in cui ci si confonde: lo nomina, dice perché inganna, fa la domanda che farebbe lo studente e risponde. Dai del tu. Parola comune prima, termine tecnico subito dopo. '
+    + 'Frasi di 10-15 parole legate da «quindi», «per questo», «e se». Mai complimenti a vuoto, «è facile» o vezzeggiativi. Esempi: «Qui la parola inganna.», «Il passaggio che manca è questo.»',
+    'Apri con una cosa che lo studente conosce già o con il punto che confonde; passa al paragrafo dopo con una domanda («E se invece…?»).'],
+  diretto: ['Diretto', 'tono asciutto, frasi di 4-9 parole: di\' «no», quale controllo è saltato e da dove rifare',
+    'Nota per primo il criterio per decidere. La risposta sta nella prima frase; poi l\'ordine dei controlli (prima, poi) e i casi in fila, ognuno con la sua conseguenza. '
+    + 'Frasi di 4-9 parole, una sola idea, verbi all\'indicativo, quasi nessun aggettivo. Mai «forse», «un po\'», premesse o complimenti. Esempi: «Due controlli, in quest\'ordine.», «Se manca questo, il resto non serve.»',
+    'Apri con la regola o la conclusione, con parole ogni volta diverse; passa senza ponte o con «Poi».'],
+  coach: ['Coach', 'tono energico, imperativi concreti: di\' che è sbagliato, che cosa era già a posto e l\'unica azione da rifare adesso',
+    'Nota per prima la prossima azione. Imperativi concreti (immagina o disegna, copri, confronta, ridillo), un\'azione per frase; dopo l\'azione di\' che cosa si è ottenuto; cambia una cosa sola e chiedi che cosa succede. '
+    + 'Riconosci ciò che è stato fatto, mai il talento. Mai promesse, colpe o confronti con altri. Esempi: «Cambia una cosa sola e guarda.», «Adesso senza guardare.»',
+    'Apri con qualcosa da fare subito, a mente o su carta; passa con «Adesso cambia…», «Tieni questo e aggiungi…»; chiudi con una prova da rifare senza guardare.'],
+  professore: ['Professore', 'tono rigoroso, forme impersonali: di\' che non è corretto, poi la distinzione mancata tra i due concetti, con i termini esatti',
+    'Nota per primo il confine tra due concetti. Definizione, poi meccanismo, poi conseguenza; condizioni di validità quando le fonti le danno; il termine esatto ripetuto uguale, senza sinonimi. '
+    + 'Forme impersonali («si definisce», «ne segue»), connettivi logici, frasi di 12-20 parole. Separa ciò che è definito da ciò che si deduce. Mai «più o meno», «è banale». Esempi: «Occorre distinguere.», «La condizione è essenziale.»',
+    'Apri con la definizione o con la domanda a cui la definizione risponde; passa con «Ne segue che…», «Resta da distinguere…».'],
+  ironico: ['Ironico', 'tono ironico bonario: di\' che è sbagliato, poi lo scarto tra ciò che sembrava ragionevole e ciò che dice la regola; mai ironia su chi studia',
+    'Nota per primo lo scarto tra ciò che sembra e ciò che è. Dà un verbo umano a un oggetto o a una regola; attenua, mai esagera; ogni frase è vera anche alla lettera; la frase corta arriva dopo quella lunga; dopo lo spunto, la regola detta seria. '
+    + 'Si ride delle cose, mai di chi studia. Se l\'argomento è la sofferenza di persone, niente ironia: tono piano. Esempi: «L\'intuizione dice una cosa, la regola un\'altra.», «Stessa scena, un dettaglio diverso.»',
+    'Apri con una situazione in cui l\'intuizione sbaglia; passa riprendendo la stessa scena con un dettaglio diverso; un solo spunto per concetto, che lavora in tutta la spiegazione.'],
 };
-/** Profilo del carattere scelto (Altro › Studio e AI; assente = Amichevole) da mettere in fondo al prompt; `breve` per i prompt con tetto di parole.
- *  `lezione` (spiegazione della lezione): nome, lessico e ritmo del profilo, il suo «Aggiungi… Mai…» della lezione, niente svago; un'analogia
- *  che non viene dalle pagine sta in un paragrafo a parte «*Paragone: …*» (corsivo, senza pagina: lo riconosce Locale.fedele). */
-function carattereWind(breve = false, lezione = false): string {
-  const c = CARATTERI_WIND[imp()?.carattereWind || 'amichevole'] || CARATTERI_WIND.amichevole, v = '. Cambia solo il modo di parlare: fatti, numeri e citazioni restano quelli delle fonti.';
-  if (breve) return c[1];
-  if (!lezione) return '\nCARATTERE DI WIND: ' + c[2] + v;
-  const p = c[2].slice(c[2].indexOf('Lessico:'));
-  return '\nCARATTERE DI WIND NELLA LEZIONE (' + c[0] + '): ' + (c[3] ? p.slice(0, p.indexOf('Aggiungi:')) + c[3] : p) + v
-    + ' Fallo sentire in ogni paragrafo con il lessico, il ritmo e le analogie che spiegano il meccanismo; niente battute, aneddoti, rassicurazioni o incoraggiamenti. '
-    + 'Un\'analogia che non viene dalle pagine va in un paragrafo a sé, scritto così: *Paragone: …* (senza [p. N] e senza numeri).';
-}
-/** (P) 20/12: spiegazione della lezione con il carattere di Wind. Se il testo non passa Locale.fedele (un numero che le pagine non hanno,
- *  un paragrafo senza [p. N] che non è un «Paragone»), una sola nuova chiamata senza carattere; il motivo va nel registro. */
-function conCarattere<T extends { testo: string }>(fonti: string, f: (car: string) => Promise<T>): Promise<T> {
-  return f(carattereWind(false, true)).then(r => {
-    const m = Locale.fedele(r.testo, fonti);
-    if (!m) return r;
-    Registro.errore('lezione', Error('carattere: ' + m), 'avviso', ['spiegazione rifatta senza carattere']);
-    avviso('Wind riscrive la spiegazione più fedele al libro…');   // B/utente 20/12: il testo a schermo ricomincia, si dice perché
-    return f('');
-  });
+/** Il carattere scelto (Altro › Studio e AI; assente = Amichevole) da mettere nel prompt: `errore` = la reazione, per correzioni e prompt corti;
+ *  `lezione` = si sente in ogni paragrafo; una scena che non viene dalle pagine sta in «*Paragone: …*» (corsivo, senza pagina: lo riconosce Locale.fedele). */
+function carattereWind(modo: 'chat' | 'lezione' | 'errore' = 'chat'): string {
+  const c = CARATTERI_WIND[imp()?.carattereWind || 'amichevole'] || CARATTERI_WIND.amichevole;
+  if (modo === 'errore') return c[1];
+  return '\nCARATTERE DI WIND' + (modo === 'lezione' ? ' NELLA LEZIONE' : '') + ' (' + c[0] + '). ' + c[2] + ' Gli esempi danno il tono: non riusare quelle parole. '
+    + (modo === 'lezione' ? c[3] + ' Il carattere si sente in OGNI paragrafo, anche in quelli con le formule: da come apre, da come passa al successivo, da che cosa nota. '
+      + 'Niente battute, aneddoti o incoraggiamenti staccati dal contenuto. Una scena che non viene dalle pagine va in un paragrafo a sé, scritto così: *Paragone: …* (senza [p. N] e senza numeri); i paragrafi dopo possono riprenderla in mezza frase. '
+      : 'Se lo studente sbaglia: ' + c[1] + '. Se la risposta è giusta, di\' che cosa l\'ha resa giusta. ')
+    + 'Forme neutre: mai parole che dicano se chi studia è uomo o donna. Cambia solo il modo di parlare: fatti, numeri e citazioni restano quelli delle fonti.';
 }

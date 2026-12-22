@@ -722,3 +722,12 @@ Scelta dell'utente: togliere il codice morto per liberare app.js (era a 2 B dal 
 - **Chiuso, parentesi quadre prima del JSON** («Dalle fonti [3]: {…}»): scegliere quale parentesi è quella giusta può rompere risposte che oggi si leggono bene. Si riapre con un caso vero.
 - **Limite:** quanto spesso capiti con le AI vere non è misurato, perché nel repo non ci sono risposte grezze.
 - Toglie: una richiesta AI ripetuta. Nessuna schermata né impostazione nuova: niente riga NOVITA.
+
+## 22/12/2026 notte · Personalità di Wind: il carattere resta e il testo cita davvero
+- **Fatto:** i cinque caratteri hanno ognuno una cosa che notano per prima (schede di D, scelte di B) e si sentono in ogni paragrafo della lezione, nelle correzioni, nel quiz, in chat e nelle mappe. Via quote di battute, formule fisse e incoraggiamenti.
+- **Causa del carattere che spariva:** `Locale.fedele` bocciava numeri giusti (esponenti, numeri di formula, conteggi del discorso, formule perse dal PDF) e la seconda chiamata si faceva senza carattere. Ora le regole sono di forma e la seconda chiamata tiene il carattere e dice quali numeri togliere.
+- **Se fallisce anche la seconda:** nessuna terza chiamata; resta la versione da cui si toglie meno, senza le frasi con numeri che le pagine non hanno. Il ripiego senza carattere non dava garanzie: il suo testo non veniva ricontrollato.
+- **Formule perse:** si riconoscono da un numero di formula a fine riga senza «=», o da almeno due parole-ponte seguite subito da punteggiatura («è  .»). Solo su quelle pagine un numero dentro un calcolo non si boccia, perché non si può giudicare.
+- **Limite:** le pagine con formule perse accettano anche un conto sbagliato; la padronanza e le citazioni non ne dipendono.
+- **Dove stanno:** prompt e controlli in `testo-wind.js` (4.085 B su 4.096); i passaggi per i richiami in `IndicePagine.richiami`; lettere e glosse in `Locale`, accanto a `fedele`. Nessun tetto alzato.
+- Toglie: `conCarattere` da app.js, `prompt` e la `memoria` vecchia da lezione.js, la frase «Se le pagine non bastano, dillo». Aggiunge il chunk `testo-wind.js`.

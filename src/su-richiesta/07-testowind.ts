@@ -1,0 +1,133 @@
+// =====================================================================
+// 07-testowind.ts — il testo della spiegazione di Wind (22/12, notte; scheda di B «personalità e dettatura»). Chunk testo-wind.js, si carica con
+// la lezione. Modulo PURO tranne `conCarattere` (registro e avviso): niente DOM, niente Stato, niente rete.
+// - PRIMA della chiamata: `prompt` (uscito da 07-lezione.ts) con i passaggi veri del libro sui concetti già spiegati, i simboli già nominati,
+//   cosa lo studente sa già e i punti delicati che c'entrano con queste pagine. Scelte tutte a 0 token.
+// - DOPO: `ripulisci`, a 0 token: via le frasi su ciò che le pagine non dicono, numeri di formula, glosse uguali alla parola, lettere di un altro
+//   alfabeto dentro una parola; ogni citazione tra «…» si controlla sulla sua pagina (⭐ prima si ripara, poi si toglie).
+// ⭐ universalità: regole sulla lingua, sulla struttura di un libro e sulla forma della frase, mai parole di una materia.
+// =====================================================================
+type PagTW = { n: number; s: string; testo: string };   // n = pagina PDF assoluta, s = etichetta stampata
+
+const TestoWind = (() => {
+  const CIT = /\[pp?\.\s*[0-9ivxlcdm][^\]]*\]/gi;
+  const paragrafi = (t: string) => String(t || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+  const M = (x: string) => x.replace(/^([«"“*(]*)(\p{Ll})/u, (_, a: string, b: string) => a + b.toUpperCase());
+  /** Frasi di un paragrafo: non si spezza dopo un'abbreviazione né dentro [p. N]; la pagina che segue il punto resta con la sua frase. */
+  const frasi = (p: string) => p.split(/(?<=(?<!(?:^|[^\p{L}])(?:\p{L}{1,2}|[Ff]ig|[Cc]ap|[Pp]rof|[Dd]ott))[.!?…][»"”)*]*|[.!?…]\s*\[[^\]]*\])\s+(?=[\p{Lu}«"“*])/u);
+  const lung = (x: string) => x.replace(CIT, '').split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
+  /** Ogni frase passa da `fa`: '' la toglie, un altro testo la sostituisce. Il paragrafo non resta monco: la pagina [p. N] passa all'ultima frase
+   *  rimasta, chi apriva con «però» senza più il suo contrario perde il «però», meno di 4 parole = via. Mai un testo vuoto. */
+  function perFrase(testo: string, fa: (f: string, cit: string[]) => string): string {
+    const out = paragrafi(testo).map(p => {
+      if (/^\W*paragone/i.test(p)) return p;
+      const cit = p.match(CIT) || [], fs = frasi(p); let tolta = false;
+      const nuove = fs.map(f => { let x = fa(f, f.match(CIT) || cit); if (x && tolta) x = M(x.replace(/^(?:ma|però|tuttavia|comunque|in ogni caso)(?!\p{L}),?\s*/iu, '')); tolta = !x; return x; }).filter(Boolean);
+      const s = nuove.join(' '); if (s === fs.join(' ')) return p;
+      if (nuove.length < fs.length && lung(s) < 4) return '';
+      return cit.length && !s.match(CIT) ? s.replace(/\s*([.!?…]*)$/, ' ' + cit[cit.length - 1] + '$1') : s;
+    }).filter(Boolean).join('\n\n');
+    return out || testo;
+  }
+
+  // ---------- prima della chiamata ----------
+  type Prima = { concetto: string; pagine: number[]; testo: string };
+  const richiami = (c: string, mie: PagTW[], libro: PagTW[], gia: Prima[]) => IndicePagine.richiami(c, mie, libro, gia, Locale);
+  /** Simboli e sigle già nominati nelle schermate prima (una lettera con o senza indice, una lettera greca, una sigla): non si rinominano. Fuori le
+   *  parole di una lettera dell'italiano (a, e, è, i, o): nel dubbio si spiega. */
+  const simboli = (testi: string[]) => [...new Set((testi.join(' ').replace(CIT, ' ').match(/(?<![\p{L}\p{N}])(?:[Α-Ωα-ω][A-Za-z₀-₉]{0,3}|[b-df-hj-np-zB-DF-HJ-NP-Z][0-9₀-₉]{0,2}|[A-Z][a-z]?[A-Z]+[0-9₀-₉]*)(?![\p{L}\p{N}'’])/gu) || []))].slice(0, 20);
+  /** Cosa sa lo studente, dai dati dell'app: solo i concetti che c'entrano con queste pagine. */
+  function studente(sa: string[], fragili: string[], testo: string): string {
+    const R = IndicePagine.radici(Locale, testo), c = (x: string) => IndicePagine.centra(Locale, x, R);
+    const f = fragili.filter(c).slice(0, 4), s = sa.filter(x => !fragili.includes(x) && c(x)).slice(0, 6);
+    return (s.length ? ' Lo studente sa già: ' + s.join('; ') + '. Usali senza spiegarli.' : '')
+      + (f.length ? ' Punti ancora fragili: ' + f.join('; ') + '. Spiegali con un passaggio in più, senza dire che li ha sbagliati.' : '');
+  }
+  const italiano = (t: string) => { const w = t.toLowerCase().match(/\p{L}+/gu) || []; return !w.length || w.filter(x => /^(?:il|lo|la|gli|di|che|è|del|della|per|non|sono|con|una?)$/.test(x)).length > .08 * w.length; };
+  type Ctx = { concetto: string; istr: string; pagine: string; mie: PagTW[]; gia: Prima[]; sa: string[]; fragili: string[]; linee: string; ric: { p: PagTW; t: string }[] };
+  /** Il prompt della spiegazione; `istr` = livello, `pagine` = testo con le etichette, `coda` = nota sulle figure e carattere. */
+  function prompt(c: Ctx, coda: string): string {
+    const testo = c.mie.map(p => p.testo).join(' '), sim = simboli(c.gia.map(g => g.testo));
+    return 'Sei Wind, il tutor dell\'app. Spiega il concetto «' + c.concetto + '» ' + c.istr + '.\n'
+      + 'Usa SOLO le pagine qui sotto: niente che non ci sia scritto. Ogni paragrafo finisce con la pagina da cui viene, nella forma [p. N] (più pagine: [pp. N-M]). '
+      + 'Spiega quello che c\'è: mai frasi su ciò che le pagine non dicono, su figure che non hai o su testo interrotto. «Il libro» e «le pagine» solo quando serve distinguere la fonte. '
+      + 'Scrivi in italiano' + (italiano(testo) ? ', senza termini in altre lingue tra parentesi. ' : '; dei termini tecnici metti l\'originale tra parentesi la prima volta, se è diverso. ')
+      + 'I numeri delle formule («(2.4)») non si scrivono. Paragrafi separati da una riga vuota, senza titoli né elenchi. ' + Locale.PREREQ
+      + studente(c.sa, c.fragili, c.concetto + ' ' + testo) + ' Ogni altro termine tecnico, alla prima comparsa, si spiega in mezza frase; nel dubbio, spiega.'
+      + (c.gia.length ? ' Già spiegati nelle schermate prima: ' + c.gia.map(g => g.concetto).join('; ') + '. Non rispiegarli, nemmeno in riassunto.' : '')
+      + (sim.length ? ' Simboli e sigle già nominati: ' + sim.join(', ') + '. Usali senza rinominarli.' : '')
+      + (c.ric.length ? ' Quando il ragionamento si appoggia a una cosa già vista, richiamala: al massimo 20 parole tra «…» copiate dai PASSAGGI GIÀ VISTI, con la loro [p. N]. Se il passaggio non c\'è, non richiamarla.' : ' Non rimandare a pagine che non sono qui sotto.')
+      + c.linee + coda + '\n\n' + c.pagine
+      + (c.ric.length ? '\n\nPASSAGGI GIÀ VISTI (solo per i richiami, non da spiegare)\n' + c.ric.map(x => '[p. ' + x.p.s + '] ' + x.t).join('\n') : '');
+  }
+
+  // ---------- frasi su ciò che non c'è ----------
+  const FONTE = '(?:(?:le|queste|tue) pagine|(?:il|questo) (?:libro|testo|brano|capitolo|estratto)|l[\'’]estratto|(?:la|questa) pagina)',
+    DOVE = '(?:(?:nel|in quest)[\\p{L}\']* (?:pagin\\p{L}+|libro|testo|brano|estratto)|nell[\'’]estratto|qui)', FIG = '(?:figura|immagine|tabella)',
+    DETTO = '(?:spiegat|riportat|indicat|definit|scritt|trattat|precisat|specificat|fornit|present|descritt)\\p{L}*';
+  /** Regole di forma (IT): la fonte che «non dice/spiega/riporta…», «nelle pagine non c'è…», chi scrive che «non può spiegare» o «non vede la
+   *  figura», il testo che «si interrompe». Le «fonti» storiche e la figura che «non mostra» restano: sono contenuto. */
+  const VUOTO = RegExp([
+    FONTE + '(?:\\s+(?:qui|che ho|a disposizione|di questa lezione|del libro|(?:fornit|allegat|disponibil)\\p{L}+))*\\s+(?:però\\s+)?non\\s+(?:(?:lo|la|li|le|ne|ci|mi|si|è|sono|viene|vengono)\\s+)*(?:dic|spieg|riport|indic|conten|contien|specific|precis|mostr|forni|approfond|tratt|descriv|definisc|chiari|bast|parl|elenc|danno|dà|entra|svilupp|c[\'’]è)',
+    DOVE + '[^,;.]{0,30}\\s+non\\s+(?:c[\'’]è|ci sono|si (?:trov|dic|spieg|parl)|compar|(?:è|sono|viene|vengono)\\s+' + DETTO + ')',
+    'non\\s+(?:è|sono|viene|vengono)\\s+' + DETTO + '\\s+(?:' + DOVE + '|dal libro|dalle pagine)',
+    'non\\s+(?:posso|riesco a|sono in grado di)\\s+(?:\\p{L}+\\s+)?(?:spiegar|veder|descriver|approfondir|mostrar|legger|completar|ricostruir)',
+    'non\\s+(?:ho|vedo|ricevo)\\s+(?:(?:il|la|le|l[\'’]|quest\\p{L}+)\\s*)?(?:' + FIG + '|pagin|testo)', FIG + '[^,;.]{0,25}\\s(?:che\\s+)?non\\s+(?:vedo|mi\\s|è\\s+(?:stata\\s+)?(?:fornit|allegat|disponibil|visibil))',
+    '(?:' + FONTE + '|la frase|il discorso|il paragrafo)\\s+(?:qui\\s+)?(?:si interromp|si ferma|finisc\\p{L}* qui|è\\s+(?:tagliat|interrott|troncat|incomplet))',
+  ].map(x => '(?<!\\p{L})(?:' + x + ')').join('|'), 'iu');
+  /** Una frase vuota si toglie; se il vuoto è solo una parte («…cresce, ma le pagine non dicono di quanto»), resta la parte che spiega. */
+  function piena(f: string): string {
+    const m = VUOTO.exec(f); if (!m) return f;
+    const cit = (f.match(CIT) || []).join(' '), chiudi = (x: string) => lung(x) >= 4 && !VUOTO.test(x) ? M(x.replace(CIT, '').trim().replace(/[\s,;:.]+$/, '')) + (cit ? ' ' + cit : '') + '.' : '';
+    if (/^\W*(?:anche se|benché|sebbene)(?!\p{L})/iu.test(f)) { const k = f.indexOf(',', m.index + m[0].length); return k < 0 ? '' : chiudi(f.slice(k + 1)); }
+    const t = /^(.*?)(?:\s*[;—–(]\s*|,?\s+(?:ma|però|anche se|benché|sebbene)\s+)(?:[^\s,;]+\s+){0,3}$/iu.exec(f.slice(0, m.index));
+    return t ? chiudi(t[1]) : '';
+  }
+
+  // ---------- citazioni «…» ----------
+  const parole = (x: string) => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/-\s*\n\s*/g, '').match(/[\p{L}\p{N}]+/gu) || [];
+  const intere = (cit: string[]) => cit.flatMap(c => c.replace(/^\[pp?\.\s*|\]$/gi, '').split(/\s*[-–,]\s*/)).map(x => x.toLowerCase());
+  const venti = (q: string) => { const w = q.split(/\s+/); return w.length > 20 ? w.slice(0, 20).join(' ') + '…' : q; };
+  /** Una citazione di 5 parole o più vale se è nella pagina citata, parola per parola; altrimenti si mette il tratto vero (Locale.trattoFonte); senza,
+   *  un richiamo (pagina fuori dalla schermata) cade con la sua frase e nelle altre vanno via le virgolette. Al massimo 20 parole. */
+  function citata(f: string, cit: string[], pag: PagTW[], oltre: Set<string>): string {
+    const e = intere(cit), da = pag.findIndex(p => p.s.toLowerCase() === e[0]), a = e[1] ? pag.findIndex(p => p.s.toLowerCase() === e[1]) : da;
+    const testo = da < 0 ? '' : pag.slice(da, Math.max(da, a) + 1).map(p => p.testo).join('\n'), piano = ' ' + parole(testo).join(' ') + ' ';
+    let falsa = false;
+    const x = f.replace(/«([^«»]+)»/g, (tutto, q: string) => {
+      const w = parole(q); if (w.length < 5 || !e.length) return tutto;
+      if (testo && q.split('…').every(z => piano.includes(' ' + parole(z).join(' ') + ' ') || !parole(z).length)) return '«' + venti(q) + '»';
+      const t = testo && Locale.trattoFonte(q, testo); if (t) return '«' + venti(t) + '»';
+      falsa = true; return q;
+    });
+    return falsa && e.some(y => oltre.has(y)) ? '' : x;
+  }
+
+  /** Tutto il controllo dopo la risposta, 0 token. `pag` = pagine che Wind ha visto; `oltre` = etichette dei soli richiami. */
+  const ripulisci = (testo: string, pag: PagTW[], oltre: string[] = []): string => {
+    const o = new Set(oltre.map(x => x.toLowerCase()));
+    return perFrase(Locale.senzaNumFormula(Locale.glosse(Locale.lettere(Locale.nonDalLibro(testo)))), (f, cit) => { const x = piena(f); return x && citata(x, cit, pag, o); });
+  };
+  /** Le frasi con i numeri che le pagine non hanno, via (Locale.fedele dice quali). */
+  function senzaNumeri(testo: string, fonti: string, pag: PagTW[]): string {
+    for (let k = 0; k < 3; k++) {
+      const m = /^numeri non nelle pagine: (.*)$/.exec(Locale.fedele(testo, fonti, pag)); if (!m) break;
+      const re = RegExp('(?<![\\p{L}\\p{N}]|\\d[.,])(?:' + m[1].split(', ').map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{N}]|[.,]\\d)', 'u');
+      testo = perFrase(testo, f => re.test(f.replace(CIT, '')) ? '' : f);
+    }
+    return testo;
+  }
+  /** (P) 20/12, rifatta il 22/12 notte: se il testo non passa Locale.fedele, UNA nuova chiamata CON il carattere che dice cosa correggere (prima senza
+   *  carattere, e la seconda non si ricontrollava). Se neanche la seconda passa resta la migliore delle due, senza le frasi con i numeri inventati. */
+  async function conCarattere<T extends { testo: string }>(pag: PagTW[], f: (car: string) => Promise<T>): Promise<T> {
+    const fonti = pag.map(p => p.testo).join('\n'), car = carattereWind('lezione'), a = await f(car), m = Locale.fedele(a.testo, fonti, pag);
+    if (!m || !a.testo) return a;
+    Registro.errore('lezione', Error('carattere: ' + m), 'avviso', ['spiegazione riscritta']);
+    avviso('Wind riscrive la spiegazione più fedele al libro…');   // il testo a schermo ricomincia: si dice perché
+    const b = await f(car + '\nLa versione di prima aveva ' + m + '. Riscrivila con lo stesso carattere: solo i numeri scritti nelle pagine, ogni paragrafo con la sua [p. N].').catch(() => null);
+    if (b && b.testo && !Locale.fedele(b.testo, fonti, pag)) return b;
+    const p = [b, a].filter(x => x && x.testo).map(x => { const t = senzaNumeri(x!.testo, fonti, pag); return { ...x!, testo: t, q: t.length / x!.testo.length }; });
+    return p.length > 1 && p[1].q > p[0].q + .1 ? p[1] : p[0];
+  }
+  return { richiami, simboli, studente, prompt, perFrase, piena, citata, ripulisci, senzaNumeri, conCarattere };
+})();

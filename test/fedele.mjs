@@ -18,7 +18,7 @@ const fedele = sb.Locale.fedele;
 
 let ok = 0, ko = 0;
 const t = (nome, testo, pagine, atteso) => {
-  const r = fedele(testo, pagine), va = atteso === '' ? r === '' : r.startsWith('numeri non nelle pagine') && (!atteso || r.includes(atteso));
+  const r = Array.isArray(pagine) ? fedele(testo, pagine.map(p => p.testo).join(' '), pagine) : fedele(testo, pagine), va = atteso === '' ? r === '' : r.startsWith('numeri non nelle pagine') && (!atteso || r.includes(atteso));
   if (va) { ok++; console.log('  ✓ ' + nome); } else { ko++; console.log('  ✗ ' + nome + ' — ottenuto «' + r + '», atteso ' + (atteso === '' ? 'accettato' : 'rifiutato (' + atteso + ')')); }
 };
 
@@ -51,6 +51,40 @@ t('EN p < 0.05 = p < .05', 'The result is significant at p < 0.05 [p. 210].', 'S
 t('IT sezione 2.3.1 = 2.3.1', 'Lo dice il paragrafo 2.3.1 [p. 30].', 'Vedi il paragrafo 2.3.1 del capitolo.', '');
 t('EN COVID-19: il trattino dopo una lettera non è un segno', 'During COVID-19 the rate rose [p. 5].', 'COVID-19 changed the rate.', '');
 t('IT ordinali e pagine fuori conto', 'Il 1° passo [p. 99] e il 2° [pp. 100-101].', 'Il primo passo è questo.', '');
+
+// 22/12 notte (B: in fisica il carattere spariva in 12 concetti su 20): testi giusti bocciati, e i loro contrari
+console.log('SCRITTURA: giusti che prima erano bocciati');
+t('IT fisica: 10⁷ con la pagina che ha perso l\'apice (107)', 'La velocità arriva a 10⁷ m/s [p. 12].', 'La velocità arriva a 107 m/s.', '');
+t('EN chemistry: 10^23 contro 10 23', 'One mole holds 6.02 × 10^23 particles [p. 60].', 'One mole holds 6.02 x 10 23 particles.', '');
+t('IT biologia: 10^{-3} contro 10⁻³', 'La cellula misura 10^{-3} cm [p. 4].', 'La cellula misura 10⁻³ cm.', '');
+t('EN chemistry: 10⁻⁷ contro 10-7', 'The concentration is 10⁻⁷ M [p. 9].', 'The concentration is 10-7 M.', '');
+t('IT fisica: v^2 non è un numero delle pagine', 'L\'energia cresce con v^2 [p. 30].', 'L\'energia cresce con il quadrato della velocità.', '');
+t('IT chimica: H2O con H₂O nella pagina', 'Si formano molecole di H2O [p. 8].', 'Si formano molecole di H₂O.', '');
+t('IT fisica: numero di formula (3.21)', 'La velocità è v = v₀ + a·t (3.21) [p. 58].', 'La velocità è v = v0 + a t.', '');
+t('EN statistics: equation (4.7)', 'Use the equation for the mean (4.7) [p. 80].', 'The mean is the sum divided by the count.', '');
+t('IT: numero dentro «Ti serve sapere (non dal libro)»', 'Ti serve sapere (non dal libro): g vale 9,81 m/s².\n\nIl corpo cade [p. 31].', 'Il corpo cade verso il basso.', '');
+t('IT: conteggio del discorso («i passaggi sono 3»)', 'I passaggi sono 3: prima la glicolisi [p. 90].', 'La glicolisi precede il ciclo di Krebs.', '');
+t('EN: conteggio del discorso («2 key reasons»)', 'There are 2 key reasons for the fall in prices [p. 14].', 'Prices fall when supply grows.', '');
+console.log('SCRITTURA: restano rifiutati');
+t('IT fisica: 10⁹ con 10⁷ nella pagina', 'La velocità arriva a 10⁹ m/s [p. 12].', 'La velocità arriva a 10⁷ m/s.', '10⁹');
+t('IT fisica: 10⁹ con 107 nella pagina', 'La velocità arriva a 10⁹ m/s [p. 12].', 'La velocità arriva a 107 m/s.', '10⁹');
+t('EN chemistry: 10^7 contro 10-7 (segno perso)', 'The concentration is 10^7 M [p. 9].', 'The concentration is 10-7 M.', '10^7');
+t('IT biologia: 4 ioni non è un conteggio del discorso', 'La pompa sposta 4 ioni sodio [p. 41].', 'La pompa sposta 3 ioni sodio.', '4');
+t('IT epidemiologia: 5 casi non è un conteggio del discorso', 'Ci sono stati 5 casi [p. 3].', 'Ci sono stati pochi casi.', '5');
+t('EN: 30 steps è troppo grande per un conteggio', 'It takes 30 steps [p. 3].', 'It takes a few steps.', '30');
+t('IT farmacologia: valore tra parentesi senza formula', 'Il rapporto era basso (2.5) nei pazienti [p. 7].', 'Il rapporto era basso nei pazienti.', '2.5');
+t('IT: «Ti serve sapere» che cita la pagina è del libro', 'Ti serve sapere: g vale 9,81 [p. 31].', 'Il corpo cade verso il basso.', '9,81');
+t('IT: tutti i numeri nel motivo, non solo i primi 3', 'Valgono 11, 12, 13 e 14 [p. 3].', 'Nessun valore.', '14');
+
+console.log('FORMULE PERSE nel PDF (prova di B: 15 spiegazioni giuste su 35 buttate)');
+const PERSA = 'La velocità finale è data da\n(3.12)\ndove  è la velocità iniziale. Un treno parte da fermo.', PERSA_EN = 'The mean is  . It is given by  , where the sum of  , runs over all values.';
+t('IT fisica: conto dentro una formula persa', 'Con a = 2,5 m/s² e t = 4 s, v = 10 m/s [p. 5].\n\nQuindi arriva a 10 m/s [p. 5].', PERSA, '');
+t('EN statistics: conto con formula persa', 'The mean is (4 + 6 + 8) / 3 = 6 [p. 9].', PERSA_EN, '');
+t('IT: fuori da un conto il numero inventato resta rifiutato', 'Il treno pesa 900 tonnellate [p. 5].', PERSA, '900');
+t('IT: pagina con le formule intere → il conto inventato è rifiutato', 'Con a = 2,5 m/s², v = 10 m/s [p. 5].', 'La velocità è v = v0 + a t (3.12)\nUn treno parte da fermo.', '2,5');
+t('IT: conta la pagina citata, non un\'altra', 'Con a = 2,5 m/s², v = 10 m/s [p. 6].', [{ s: '5', testo: PERSA }, { s: '6', testo: 'Il moto è uniforme e v = s / t.' }], '2,5');
+t('IT: la pagina citata ha perso le formule', 'Con a = 2,5 m/s², v = 10 m/s [pp. 5-6].', [{ s: '5', testo: PERSA }, { s: '6', testo: 'Il moto è uniforme.' }], '');
+t('IT diritto: prosa normale non è una formula persa', 'La pena è x = 7 anni [p. 5].', 'La legge è chiara, e la pena è prevista dal codice. Chi è? Lo dice il giudice, per ora.', '7');
 
 console.log('Fedele ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

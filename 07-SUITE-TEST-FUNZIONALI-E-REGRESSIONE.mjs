@@ -2442,8 +2442,8 @@ await t('L3b: prerequisito spiegato in 1-2 frasi «Ti serve sapere (non dal libr
   // senza prerequisiti il testo non cambia (anche in inglese tra parentesi)
   const pulito = 'Il pH misura l\'acidità (acidity) [p. 2].\n\nScende quando aumentano gli ioni H+ [p. 2].';
   eq(N(pulito), pulito, 'chimica: nessun prerequisito, testo identico');
-  const lz = fs.readFileSync(path.join(SRC, 'su-richiesta', '07-lezione.ts'), 'utf8');
-  vero(/Locale\.PREREQ/.test(lz) && /Locale\.nonDalLibro\(/.test(lz), 'lezione: frase nel prompt e riparazione prima di salvare la spiegazione');
+  const lz = fs.readFileSync(path.join(SRC, 'su-richiesta', '07-testowind.ts'), 'utf8');   // 22/12 notte: prompt e controlli stanno in testo-wind.js
+  vero(/TestoWind\.prompt\(/.test(fs.readFileSync(path.join(SRC, 'su-richiesta', '07-lezione.ts'), 'utf8')) && /TestoWind\.ripulisci\(/.test(fs.readFileSync(path.join(SRC, 'su-richiesta', '07-lezione.ts'), 'utf8')) && /Locale\.PREREQ/.test(lz) && /Locale\.nonDalLibro\(/.test(lz), 'lezione: frase nel prompt e riparazione prima di salvare la spiegazione');
 });
 await t('U-135/U-137: chunk registrati in chunks.json, un modulo in un posto solo, mappa in docs/MANUTENZIONE.md uguale a quella generata', async () => {
   const { leggi: leggiMappa, INIZIO, FINE } = await import('./scripts/mappa-chunk.mjs');

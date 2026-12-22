@@ -1,0 +1,103 @@
+// test/testo_wind.mjs — TestoWind (07-testowind.ts), 22/12/2026 notte: il testo della spiegazione di Wind, prima e dopo la chiamata, a 0 token.
+// Regole di lingua e di struttura provate su più materie, con fonti in italiano e in inglese (⭐ universalità). Ogni gruppo ha i casi che devono
+// cambiare E i casi che devono restare intatti. Moduli veri transpilati al volo (mai dist/). Uso: node test/testo_wind.mjs (uscita 1 se fallisce).
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const QUI = path.dirname(fileURLToPath(import.meta.url)), SRC = path.join(QUI, '..', 'src');
+const ts = createRequire(import.meta.url)('typescript');
+const reg = [], avv = [];
+const sb = { console, Registro: { errore: (a, e) => reg.push(e.message) }, avviso: x => avv.push(x), carattereWind: m => '\nCARATTERE(' + m + ')' };
+vm.createContext(sb);
+const cod = ['07-locale.ts', 'su-richiesta/07-indicepagine.ts', 'su-richiesta/07-testowind.ts'].map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
+vm.runInContext(ts.transpileModule(cod, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText + '\n;this.Locale = Locale; this.T = TestoWind;', sb);
+const { T, Locale } = sb;
+
+let ok = 0, ko = 0;
+const vero = (c, nome, r = '') => { if (c) { ok++; console.log('  ✓ ' + nome); } else { ko++; console.log('  ✗ ' + nome + (r ? ' — «' + String(r).slice(0, 400) + '»' : '')); } };
+const ug = (r, a, nome) => vero(r === a, nome, r);
+const P = (n, testo) => ({ n, s: String(n), testo });
+
+console.log('A. FRASI SU CIÒ CHE LE PAGINE NON DICONO');
+const via = (t, nome) => ug(T.piena(t), '', 'via: ' + nome), resta = (t, nome) => ug(T.piena(t), t, 'resta: ' + nome);
+via('Le pagine non dicono come si calcola la costante.', 'fisica, le pagine non dicono');
+via('Il libro qui non spiega il perché [p. 4].', 'storia, il libro non spiega');
+via('In queste pagine non c\'è la dimostrazione.', 'matematica, in queste pagine non c\'è');
+via('Il meccanismo non è descritto nelle pagine.', 'biologia, passivo');
+via('Il testo si interrompe qui.', 'testo interrotto');
+via('Non posso descrivere la figura 3.2.', 'figura non vista');
+via('Non vedo la figura, quindi guarda il libro.', 'figura non vista 2');
+ug(T.piena('La domanda cala quando il prezzo sale, ma le pagine non dicono di quanto [p. 7].'), 'La domanda cala quando il prezzo sale [p. 7].', 'economia: resta la parte che spiega');
+ug(T.piena('Anche se il libro non lo dice, la membrana lascia passare gli ioni [p. 3].'), 'La membrana lascia passare gli ioni [p. 3].', 'biologia: «anche se…» in apertura');
+resta('Le fonti del tempo non dicono chi vinse la battaglia [p. 9].', 'storia: le fonti storiche sono contenuto');
+resta('Il testo del contratto non è valido senza la firma [p. 2].', 'diritto: «testo» del contratto');
+resta('La figura del padre non è definita dal ruolo economico [p. 5].', 'psicologia: figura non è un\'immagine');
+resta('La forza non compie lavoro se non c\'è spostamento [p. 12].', 'fisica: «non c\'è» di contenuto');
+resta('Il libro di Keynes non piacque ai contemporanei [p. 1].', 'economia: libro come argomento');
+const par = 'La domanda cala se il prezzo sale. Le pagine non dicono di quanto [p. 7].\n\nIl testo si interrompe qui [p. 8].\n\nPerò il libro non lo spiega. Tuttavia l\'offerta cresce con il prezzo [p. 8].';
+ug(T.perFrase(par, T.piena), 'La domanda cala se il prezzo sale [p. 7].\n\nL\'offerta cresce con il prezzo [p. 8].', 'paragrafi interi: pagina riattaccata, paragrafo vuoto tolto, niente «tuttavia» orfano');
+ug(T.perFrase('Le pagine non dicono altro.', T.piena), 'Le pagine non dicono altro.', 'mai un testo vuoto');
+ug(T.perFrase('Vedi Fig. Rossa. Il sig. Rossi va via [p. 1].', x => x), 'Vedi Fig. Rossa. Il sig. Rossi va via [p. 1].', 'senza cambi il testo resta identico');
+
+ug(T.piena('Anche se il libro non lo dice, le pagine non spiegano il motivo.'), '', 'due vuoti nella stessa frase: niente da salvare');
+
+console.log('B. LETTERE, GLOSSE, NUMERI DI FORMULA');
+ug(Locale.lettere('il fag\u043e lisa il batterio'), 'il fago lisa il batterio', 'biologia: «о» cirillica dentro una parola latina');
+ug(Locale.lettere('la parola мир vuol dire pace, λ è la lunghezza d\'onda'), 'la parola мир vuol dire pace, λ è la lunghezza d\'onda', 'parola russa e lettera greca restano');
+ug(Locale.glosse('il motore (motore) gira, il «lavoro» («lavoro») no'), 'il motore gira, il «lavoro» no', 'glossa uguale alla parola via');
+ug(Locale.glosse('la forza (force) è un vettore'), 'la forza (force) è un vettore', 'glossa diversa resta');
+ug(T.ripulisci('La velocità è v = s / t (2.4) nel moto uniforme [p. 4].', [P(4, 'v = s / t (2.4)')]), 'La velocità è v = s / t nel moto uniforme [p. 4].', 'numero di formula tolto');
+
+console.log('C. CITAZIONI «…»');
+const STORIA = P(3, 'Nel 1348 la peste nera arrivò in Europa dai porti del Mediterraneo e uccise un terzo degli abitanti.'), PSI = P(9, 'Working memory can hold only a limited amount of information for a few seconds.');
+const c = (t, oltre = []) => T.ripulisci(t, [STORIA, PSI], oltre);
+let x = 'Torna qui «la peste nera arrivò in Europa dai porti» [p. 3].';
+ug(c(x, ['3']), x, 'storia IT: citazione vera, resta');
+x = 'Come già visto, «working memory can hold only a limited amount of information» [p. 9].';
+ug(c(x, ['9']), x, 'psicologia EN: citazione vera, resta');
+vero(!c('La società cambia in fretta dopo il contagio [p. 3].\n\nRicorda che «la peste portò subito nuove libertà ai contadini poveri» [p. 9].', ['9']).includes('libertà'), 'richiamo falso: via la frase');
+ug(c('La società cambia: «la peste portò subito nuove libertà ai contadini» [p. 3].'), 'La società cambia: la peste portò subito nuove libertà ai contadini [p. 3].', 'citazione falsa nella pagina della schermata: via solo le virgolette');
+ug(c('Qui la parola «lavoro» inganna chi legge [p. 3].'), 'Qui la parola «lavoro» inganna chi legge [p. 3].', 'virgolette di una parola restano');
+const lunga = 'uno due tre quattro cinque sei sette otto nove dieci undici dodici tredici quattordici quindici sedici diciassette diciotto diciannove venti ventuno ventidue';
+vero(T.ripulisci('Il testo dice «' + lunga + '» [p. 1].', [P(1, lunga)]).includes('venti…»'), 'al massimo 20 parole');
+
+console.log('D. RICHIAMI, SIMBOLI, STUDENTE');
+const FIS = [P(10, 'La forza è una grandezza vettoriale. La forza si misura in newton e ha una direzione. La forza cambia il moto di un corpo.'), P(11, 'Il paesaggio della valle è verde e piovoso in autunno.'),
+  P(12, 'Lo spostamento è la distanza orientata tra due punti.'), P(13, 'Il lavoro di una forza dipende dalla forza e dallo spostamento lungo la direzione del moto.')];
+let r = T.richiami('lavoro di una forza', [FIS[3]], FIS, [{ concetto: 'forza', pagine: [10], testo: '' }]);
+vero(r.length >= 1 && r[0].p.n === 10 && FIS[0].testo.includes(r[0].t.split('. ')[0]) && r.every(y => y.p.n !== 13), 'fisica IT: passaggio vero dalla pagina del concetto già spiegato', JSON.stringify(r));
+const LAW = [P(1, 'A contract is an agreement between two parties. A valid contract needs an offer and an acceptance.'), P(2, 'The weather was mild and the harbour was quiet that year.'), P(3, 'Breach of contract means that one party fails to perform the agreement.')];
+r = T.richiami('breach of contract', [LAW[2]], LAW, [{ concetto: 'contract', pagine: [1], testo: '' }]);
+vero(r.length === 1 && r[0].p.n === 1, 'diritto EN: idem', JSON.stringify(r));
+ug(JSON.stringify(T.richiami('lavoro', [FIS[3]], [FIS[3]], [])), '[]', 'senza altre pagine: nessun richiamo');
+r = T.richiami('lavoro di una forza', [FIS[0], FIS[3]], FIS, [{ concetto: 'forza', pagine: [10], testo: '' }]);
+vero(!r.some(y => [10, 13].includes(y.p.n)), 'una pagina già nella schermata non è un richiamo', JSON.stringify(r));
+ug(T.simboli(['La forza F agisce, a è l\'accelerazione, ΔT cresce e il PIL e il DNA contano [p. 3].', 'E lo spostamento s.']).join(' '), 'F ΔT PIL DNA s', 'simboli e sigle, non le parole di una lettera');
+const R = 'Il lavoro di una forza e lo spostamento';
+let s = T.studente(['Forza', 'Fotosintesi'], ['Spostamento', 'Legge di Hardy'], R);
+vero(/sa già: Forza\./.test(s) && /fragili: Spostamento\./.test(s) && !/Hardy|Fotosintesi/.test(s), 'solo i concetti che c\'entrano con le pagine', s);
+ug(T.studente(['Fotosintesi'], ['Legge di Hardy'], R), '', 'niente che c\'entri: niente nel prompt');
+
+console.log('E. PROMPT');
+const ctx = (mie, o = {}) => ({ concetto: 'lavoro', istr: 'in 4-6 paragrafi', pagine: mie.map(x => '[p. ' + x.s + ']\n' + x.testo).join('\n\n'), mie, gia: [], sa: [], fragili: [], linee: '', ric: [], ...o });
+let p = T.prompt(ctx([FIS[3]]), '§CODA§');
+vero(!/non bastano/.test(p) && /mai frasi su ciò che le pagine non dicono/.test(p), 'via «Se le pagine non bastano, dillo»');
+vero(/senza termini in altre lingue/.test(p) && !/originale tra parentesi/.test(p), 'pagine in italiano: niente originale tra parentesi');
+vero(/originale tra parentesi/.test(T.prompt(ctx([LAW[2]]), '')), 'pagine in inglese: originale la prima volta');
+vero(p.indexOf('§CODA§') < p.indexOf('[p. 13]') && !/PASSAGGI GIÀ VISTI/.test(p) && /Non rimandare a pagine/.test(p), 'carattere prima delle pagine; senza passaggi niente richiami');
+p = T.prompt(ctx([FIS[3]], { gia: [{ concetto: 'forza', pagine: [10], testo: 'La forza F agisce [p. 10].' }], ric: [{ p: FIS[0], t: FIS[0].testo }] }), '');
+vero(/Già spiegati nelle schermate prima: forza\. Non rispiegarli/.test(p) && /già nominati: F\./.test(p) && /al massimo 20 parole/.test(p) && p.trim().endsWith(FIS[0].testo), 'già spiegati, simboli e passaggi in fondo');
+
+console.log('F. CARATTERE: RIFIUTO E SECONDA CHIAMATA');
+const pag = [P(1, 'A riposo il neurone sta a -70 mV e la pompa usa energia.')], buono = 'A riposo il neurone sta a −70 mV [p. 1].', falso = 'A riposo sta a −70 mV, non a −95 mV [p. 1]. La pompa consuma energia per restare in funzione [p. 1].';
+const prova = async (risposte, nome, va) => { const car = []; reg.length = avv.length = 0; const r = await T.conCarattere(pag, async c => { car.push(c); const y = risposte[car.length - 1]; if (y instanceof Error) throw y; return { testo: y, modello: 'm' }; }); vero(va(r, car), nome, JSON.stringify([r, car])); };
+await prova([buono], 'testo fedele: una chiamata', (r, c) => r.testo === buono && c.length === 1 && !reg.length);
+await prova([falso, buono], 'rifiuto: la seconda ha il carattere e i numeri da togliere', (r, c) => r.testo === buono && c.length === 2 && c.every(y => y.includes('CARATTERE(lezione)')) && c[1].includes('95') && reg.length === 1 && avv.length === 1);
+await prova([falso, falso], 'due rifiuti: niente terza chiamata, via la frase con il numero inventato', (r, c) => c.length === 2 && !r.testo.includes('95') && r.testo.includes('La pompa consuma energia') && r.modello === 'm');
+await prova([falso, Error('rete')], 'seconda fallita: resta la prima ripulita', (r, c) => c.length === 2 && !r.testo.includes('95') && r.testo.includes('pompa'));
+
+console.log('\nTestoWind ' + ok + '/' + (ok + ko) + (ko ? '' : ' TUTTO OK'));
+process.exit(ko ? 1 : 0);
