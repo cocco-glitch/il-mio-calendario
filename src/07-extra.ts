@@ -267,7 +267,8 @@ function argomentiMateria(m: string): HTMLElement | null {
         h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, s.n + ' · ' + s.titolo, chipRicordo(s.k)),
         h('span.voce-sotto', null, n.Pf + '/' + n.P + ' prioritarie · ' + n.Rf + '/' + n.R + ' raffinamento · ' + pagine(n)),
         s.posizione ? h('span.voce-sotto', null, s.posizione) : null, barra(n.Pf, n.P, coloreMateria(m))), icona('dx', 18)); }),
-    propri.map(pk => h('div.bottoni', null, h('button.btn.neutro', { onclick: () => editorCorso(pk) }, 'Modifica corso'), h('button.btn.neutro', { onclick: () => editorSottostep(pk) }, '+ Aggiungi argomento')))) as HTMLDetailsElement;
+    propri.map(pk => h('div.bottoni', null, ImportaDrive.importati(pk) ? h('button.btn.neutro', { onclick: () => eliminaCorso(pk) }, 'Elimina «' + pk.titolo + '»')   // 22/12: esiste solo in lettura, nome e materie non si salverebbero
+      : [h('button.btn.neutro', { onclick: () => editorCorso(pk) }, 'Modifica corso'), h('button.btn.neutro', { onclick: () => editorSottostep(pk) }, '+ Aggiungi argomento')]))) as HTMLDetailsElement;
   return d;
 }
 
@@ -541,6 +542,12 @@ async function testoLibro(l: LibroRec, scelto?: (nome: string) => { file: Blob; 
   }
   return out;
 }
+/** 22/12: con il corso vanno via anche i quiz importati che ci stanno dentro: prima ricomparivano da soli in «Step N · importati». */
+function eliminaCorso(pk: PkStep, dopo?: () => void): void {
+  const l = ImportaDrive.nelCorso(pk), n = plurale(l.length, 'argomento importato', 'argomenti importati'), via = ImportaDrive.importati(pk);
+  void chiedi('Eliminare il corso?', [{ testo: 'Elimina il corso', valore: 'si', pericolo: true }], pk.titolo + (l.length ? ': ' + (via ? '' : 'corso e ') + n + ' (' + l.map(x => Studio.sigla(x.k)).join(', ') + '). ' : '. ') + ImportaDrive.perdita(l)).then(s => {
+    if (!s) return; UI.studioStep = ''; UI.studioSub = null; ImportaDrive.eliminaImportati(l, 'Corso eliminato' + (l.length ? ' con ' + n : '') + '.', via ? '' : pk.id); dopo?.(); });
+}
 function editorCorso(pk0?: PkStep): void {
   const pk: PkStep = pk0 ? JSON.parse(JSON.stringify(pk0)) : { tipo: 'step', id: 'corso-' + uid().slice(0, 8), step: 1000 + Studio.pkStep().filter(p => p.proprio).length, titolo: '', aggiornato: ymd(new Date()), proprio: true, risorse: { libri: {}, quiz: {} }, materie: [] };
   const titolo = h('input.titolo-grande', { type: 'text', placeholder: 'Es. Anatomia I, Inglese B2, Patente…', value: pk.titolo }) as HTMLInputElement;
@@ -574,7 +581,7 @@ function editorCorso(pk0?: PkStep): void {
         if (!r || r.deleted || r.nome !== m.nome || colori.has(m.m)) Stato.salva({ ...r, id: 'mat-' + m.m, type: 'materia', updatedAt: 0, codice: m.m, nome: m.nome, colore: colori.get(m.m) || r && r.colore || coloreMateria(m.m), deleted: undefined } as MateriaRec); }
       salvaPacchetto(pk); UI.studioStep = pk.id; if (studioNuovo()) vaiStudio('schede'); else { UI.studioVista = 'schede'; UI.studioScorri = 'schede'; }
     },
-    elimina: pk0 ? () => chiedi('Eliminare il corso?', [{ testo: 'Elimina il corso', valore: 'si', pericolo: true }], pk.titolo + ': i progressi restano salvati ma il corso sparisce.').then(s => { if (s) { Stato.elimina('pk-' + pk.id); UI.studioStep = ''; f.chiudi(); } }) : undefined });
+    elimina: pk0 ? () => eliminaCorso(pk0, () => f.chiudi()) : undefined });
   if (!pk0) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) titolo.focus(); }, 50);
 }
 
@@ -583,11 +590,13 @@ function editorSottostep(pk0: PkStep, mat0?: MateriaS, sub0?: SottoS): void {
   const matSel = selettore(pk.materie.map(m => [m.m, m.nome] as [string, string]), mat0 ? mat0.m : pk.materie[0].m);
   if (sub0) matSel.disabled = true;
   const titolo = h('input.titolo-grande', { type: 'text', placeholder: 'Argomento (es. Apparato cardiovascolare)', value: sub0 ? sub0.titolo : '' }) as HTMLInputElement;
-  const data = h('input', { type: 'date', value: sub0 && sub0.data || '' }) as HTMLInputElement;
+  const inn = sub0 ? ImportaDrive.nelCorso(pk0, sub0.k) : [], suo = sub0?.innesto ? inn[0] : undefined;   // 22/12: `suo` = argomento nato da un import, vive nell'innesto
+  const data = h('input', { type: 'date', value: suo ? suo.data : sub0 && sub0.data || '' }) as HTMLInputElement;
   const f = foglio({ titolo: sub0 ? 'Argomento' : 'Nuovo argomento', corpo: h('div.modulo', null, titolo,
       h('div.gruppo', null, riga('Materia', matSel), riga('Giorno nel piano', data), h('div.tenue.piccolo', { style: { paddingBottom: '10px' } }, 'Con una data, l\'argomento compare nel calendario e conta per "in pari / in ritardo".'))),
     salva: () => {
       if (!titolo.value.trim()) { avviso('Scrivi l\'argomento'); return false; }
+      if (suo) { if (!data.value) { avviso('Scegli il giorno: un argomento importato sta sempre nel piano.'); return false; } ImportaDrive.ritocca(suo, titolo.value.trim(), data.value); return; }
       const mat = pk.materie.find(m => m.m === matSel.value)!;
       if (sub0) { const s = mat.sottostep.find(x => x.k === sub0.k)!; s.titolo = titolo.value.trim(); s.data = data.value || undefined; s.posizione = data.value ? dataLunga(daYmd(data.value)) : ''; }
       else {
@@ -598,9 +607,11 @@ function editorSottostep(pk0: PkStep, mat0?: MateriaS, sub0?: SottoS): void {
       }
       salvaPacchetto(pk);
     },
-    elimina: sub0 ? () => chiedi('Eliminare l\'argomento?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], sub0.titolo).then(s => {
+    elimina: sub0 ? () => chiedi('Eliminare l\'argomento?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], Studio.sigla(sub0.k) + ' · ' + sub0.titolo + '. ' + ImportaDrive.perdita(inn)).then(s => {
       // K-01: si toglie solo l'argomento scelto, anche se la chiave è doppia
-      if (!s) return; const mat = pk.materie.find(m => m.m === mat0!.m)!; const i = mat.sottostep.findIndex(x => x.k === sub0.k && x.titolo === sub0.titolo); mat.sottostep.splice(i >= 0 ? i : mat.sottostep.findIndex(x => x.k === sub0.k), 1); salvaPacchetto(pk); UI.studioSub = null; f.chiudi();
+      if (!s) return; UI.studioSub = null;
+      ImportaDrive.eliminaImportati(inn, 'Argomento eliminato.', suo ? '' : pk.id, suo ? undefined : () => { const mat = pk.materie.find(m => m.m === mat0!.m)!; const i = mat.sottostep.findIndex(x => x.k === sub0.k && x.titolo === sub0.titolo); mat.sottostep.splice(i >= 0 ? i : mat.sottostep.findIndex(x => x.k === sub0.k), 1); salvaPacchetto(pk); });
+      f.chiudi();
     }) : undefined });
   if (!sub0) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) titolo.focus(); }, 50);
 }

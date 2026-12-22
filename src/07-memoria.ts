@@ -149,6 +149,7 @@ const Ripassi = (() => {
     for (const r of Stato.tutti<MemoriaV & { sk?: string; ripiego?: boolean }>('memoria')) {
       if (r.deleted) continue;
       const er = String(r.er || ''); let mat: string | undefined;
+      if (/^(sub|pag):/.test(er) && ImportaDrive.tolto(er.slice(4)) || er.startsWith('con:') && ImportaDrive.tolto(r.sk || '')) continue;   // 22/12: argomento importato ed eliminato
       if (er.startsWith('sub:')) mat = materiaDi(er.slice(4));
       else if (er.startsWith('carta:')) { const c = Stato.prendi<Carta>(er.slice(6).replace(/:r$/, '')), k = c && !c.deleted ? CodaRipasso.subCarta(c).k : undefined; mat = k && materiaDi(k); }
       else if (er.startsWith('con:')) mat = r.ripiego ? undefined : diSk(r.sk);

@@ -50,7 +50,7 @@ const Domande = (() => {
   }
 
   /** Aperte = ultimo esito sbagliato; ricorrenti = sbagliate almeno 2 volte e ancora aperte. */
-  const aperte = () => tutte().filter(x => x.esito === 'sbagliata');
+  const aperte = () => tutte().filter(x => x.esito === 'sbagliata' && !ImportaDrive.tolto(x.schedaId));
   const ricorrenti = () => aperte().filter(x => x.volte >= 2);
   function segna(id: string, sapevo: boolean): void {
     const r = Stato.prendi<Domanda>(id); if (!r) return;
