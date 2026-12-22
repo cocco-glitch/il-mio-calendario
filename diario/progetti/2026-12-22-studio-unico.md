@@ -15,3 +15,8 @@ Richieste dell'utente: Appunti dentro Studio; Studio a livelli (piano → strume
 6. Calibrazione: prima previsto contro osservato, poi un solo fattore, i 19 pesi solo con dati sufficienti (~400 ripassi, SCOUT 18).
 7. Niente «lacune cognitive»: l'app misura lacune di conoscenza.
 ## Ordine: 1 raccolta voti, 2 struttura, 3 sessione, 4 lezione (Wind + richiami), 5 dati e calibrazione. Struttura dietro un interruttore finché l'utente non la approva.
+## Decisioni dell'utente (22/12, mattina)
+- Struttura a 6 schermate: approvata come base.
+- Wind: idea A (al leggio). La faccia NON è bianca: dentro è vuota tranne occhi e bocca, prende il colore di ciò che ha sotto (`.m-a` fill none, style.css:1837). Vale ovunque appaia Wind: controllare la leggibilità quando il tasto sta sopra al testo.
+- Lavorare anche sul layout orizzontale: bozze mandate (lezione iPad, lezione telefono, Studio, Nuova sessione), in attesa del suo parere.
+- Prossimo esame: 11 gennaio 2027. La raccolta di voto e questionario deve essere pronta prima.

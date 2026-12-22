@@ -37,7 +37,7 @@ comp=f'''<div class=testa><span class=link>Annulla</span><b>Nuova sessione</b><s
 g=lambda n,s,cl,r:f'<div class="gio {cl}"><div class=gd><b>{n}</b><small>{s}</small></div><div class=gv>{r}</div></div>'
 v=lambda t,p,seg:f'<div class=voce><div class=c><b>{t}</b><small>{p}</small></div><span class=pal>{"".join(f"<i class={x}></i>" for x in seg)}</span></div>'
 studio=f'''<div class=riga0><h1>Studio</h1><span class=tondo>{ic('piu',20)}</span></div>{seg(['Piano','Materiali'],'Piano')}
-<div class=riga0><b class=pn>Fisiologia</b><span class=ten>esame il 23/01</span></div>
+<div class=riga0><b class=pn>Fisiologia</b><span class=ten>esame l’11/01</span></div>
 <div class=righello><i style="width:46%"></i></div><p class=ten>46% del programma · in pari</p>
 {g('lun 21','fatto','fat',v('Membrana e trasporto','pp. 128–141',['p','p','p','p']))}
 {g('mar 22','oggi','ogg',v('Potenziale d’azione','pp. 142–151',['p','m','v','v'])+v('Conduzione saltatoria','pp. 152–158',['v','v','v','v']))}
@@ -56,7 +56,7 @@ mat=f'''<div class=riga0><h1>Studio</h1><span class=tondo>{ic('piu',20)}</span><
 <div class=riga0><b>Senza argomento</b><span class=ten>3</span></div><div class=lista>{rig('appunti','Domande per il tutor','appunto libero','16/12')}</div>'''
 prog=f'''<h1>Progressi</h1>{seg(['Ora','Memoria','Esami'],'Ora')}
 <section class=forte><b>Che cosa cambia nel tuo piano</b><p class=prop>Più domande applicative in Fisiologia</p><p class=ten>Ne sbagli 6 su 10, contro 2 su 10 di quelle a memoria. Dati: 48 risposte in 14 giorni.</p><div class=bot><span class=btn>Applica</span><span class=link>Perché?</span></div></section>
-<section><div class=riga0><b>Fisiologia</b><span class=ten>esame tra 32 giorni</span></div>
+<section><div class=riga0><b>Fisiologia</b><span class=ten>esame tra 20 giorni</span></div>
 <div class=num><div><strong>medio</strong><small>ricordo oggi</small></div><div><strong>46%</strong><small>programma</small></div><div><strong>3</strong><small>lacune</small></div></div>
 {rig('<i class="pun r"></i>','Conduzione saltatoria','2 giuste su 8',freccia)}{rig('<i class="pun a"></i>','Canali voltaggio-dipendenti','5 giuste su 9',freccia)}</section>
 <section><div class=riga0><b>Com’è andato l’esame?</b><span class=ten>Biochimica, ieri</span></div><p class=ten>Voto e 4 domande, 2 minuti. Serve a capire dove il piano ha funzionato.</p><span class="btn neu">Racconta l’esame</span></section>'''
