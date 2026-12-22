@@ -12,7 +12,7 @@ const Materiali = (() => {
   const TIPI: TipoMat[] = ['lez', 'quiz', 'carte', 'app'];
   const NOMI: Record<TipoMat, [string, string]> = { lez: ['Lezione', 'da creare'], quiz: ['quiz', 'da creare'], carte: ['carte', 'da creare'], app: ['appunti', 'nessuno'] };
   const di = (pid: string, uid?: string) => pid.replace(/^ai-/, '') + '~' + (uid || '');
-  let memo: { v: number; g: string; l: Materiale[]; u: Map<string, UnitaMat> } | null = null;
+  let memo: { v: number; g: string; l: Materiale[]; interi: Materiale[]; u: Map<string, UnitaMat> } | null = null;
 
   /** Stessa regola di Oggi (QuizRifare.dovute): una domanda sbagliata oggi torna alla sua scadenza, non subito. Senza scadenza conta l'ultimo esito. */
   const daRifare = (id: string, g = ymd(new Date())): boolean => { const s = Stato.prendi<StatQ>('sq-' + id); return !!s && !s.deleted && !!s.n && (s.neuro?.due ? s.neuro.due <= g : !s.esito); };
@@ -25,8 +25,8 @@ const Materiali = (() => {
     }
     return m;
   }
-  function calcola(g: string): { l: Materiale[]; u: Map<string, UnitaMat> } {
-    const U = unita(), l: Materiale[] = [], viva = (k?: string) => { const u = unitaVoce(k).split('~').slice(1).join('~'); return U.has(u) ? u : ''; };
+  function calcola(g: string): { l: Materiale[]; interi: Materiale[]; u: Map<string, UnitaMat> } {
+    const U = unita(), l: Materiale[] = [], interi: Materiale[] = [], viva = (k?: string) => { const u = unitaVoce(k).split('~').slice(1).join('~'); return U.has(u) ? u : ''; };
     // Quiz: piano e unità stanno nel record; l'esito di ogni domanda nella sua statq
     for (const r of CreaQuiz.tutti()) {
       const n = r.domande.length, u = r.pianoId ? di(r.pianoId, ArchivioQuiz.uidDi(r)) : '', q = r.domande.map(d => Stato.prendi<StatQ>('sq-' + d.id)).filter(s => s && !s.deleted && s.n) as StatQ[];
@@ -37,10 +37,14 @@ const Materiali = (() => {
     // Flashcard: il mazzo dell'unità ha un id fisso; una passata sola su tutte le carte
     const mz = new Map<string, string>(), per = new Map<string, { tot: number; ora: number; mai: number }>(); U.forEach(z => mz.set(mazzoPiano(z.p.id, z.x.uid), z.u));
     for (const v of Carte.voci()) { const m = Carte.mem(v), c = per.get(v.c.mazzo) || { tot: 0, ora: 0, mai: 0 }; c.tot++; if (!m) c.mai++; else if (m.due <= g && m.ultimo !== g) c.ora++; per.set(v.c.mazzo, c); }
+    type Conto = { tot: number; ora: number; mai: number };
+    const conto = (id: string): Conto => per.get(id) || { tot: 0, ora: 0, mai: 0 }, conFigli = (id: string): Conto => Carte.figli(id).map(f => conFigli(f.id)).reduce((a, b) => ({ tot: a.tot + b.tot, ora: a.ora + b.ora, mai: a.mai + b.mai }), conto(id));
+    const mazzo = (m: Mazzo, c: Conto): Materiale => { const n = c.ora + c.mai; return { t: 'carte', id: m.id, u: mz.get(m.id) || '', tit: m.nome, quando: m.updatedAt, n, st: !c.tot ? 0 : n ? 1 : 2,
+        sotto: !c.tot ? 'ancora vuoto' : plurale(c.tot, 'carta', 'carte') + (c.ora ? ' · ' + c.ora + ' da ripassare' : '') + (c.mai ? ' · ' + plurale(c.mai, 'nuova', 'nuove') : '') + (n ? '' : ' · a posto') }; };
     for (const m of Carte.mazzi()) {
-      const c = per.get(m.id) || { tot: 0, ora: 0, mai: 0 }, n = c.ora + c.mai; if (!c.tot && (/^mz-pg-/.test(m.id) || Carte.figli(m.id).length)) continue;   // un mazzo che contiene solo altri mazzi (o del piano, ancora vuoto) non è un materiale
-      l.push({ t: 'carte', id: m.id, u: mz.get(m.id) || '', tit: m.nome, quando: m.updatedAt, n, st: !c.tot ? 0 : n ? 1 : 2,
-        sotto: !c.tot ? 'ancora vuoto' : plurale(c.tot, 'carta', 'carte') + (c.ora ? ' · ' + c.ora + ' da ripassare' : '') + (c.mai ? ' · ' + plurale(c.mai, 'nuova', 'nuove') : '') + (n ? '' : ' · a posto') });
+      const c = conto(m.id), figli = Carte.figli(m.id).length;
+      if (c.tot || !figli && !/^mz-pg-/.test(m.id)) l.push(mazzo(m, c));   // un mazzo che contiene solo altri mazzi (o del piano, ancora vuoto) non è un materiale
+      if (figli && !m.padre) { const t = conFigli(m.id); if (t.tot) interi.push(mazzo(m, t)); }   // D4: il mazzo intero della materia sta a parte: le sue carte sono già contate nei mazzi degli argomenti
     }
     // Lezioni: la voce del piano da cui è nata; se no le stesse pagine dello stesso libro
     const lez = Stato.tutti<LezioneRec>('lezione').filter(z => !z.deleted && z.schermate?.length), pag = new Map<string, string>();
@@ -56,7 +60,7 @@ const Materiali = (() => {
     U.forEach(z => { if (!z.v) return; for (const a of Appunti.diVoce(z.p, z.v, vecchi)) ap.set(a.id, z.u); if (vecchie) { const m = mappaUnita(z.p, z.v).m; if (m) ma.set(m.id, z.u); } });
     for (const a of app) l.push({ t: 'app', id: a.id, u: viva(a.sub) || ap.get(a.id) || '', tit: a.titolo || '(senza titolo)', quando: a.updatedAt, n: 0, st: 2, sotto: 'appunto' + (a.mano ? ' a mano' : '') + (a.sub && !unitaVoce(a.sub) ? ' · ' + Studio.etichetta(a.sub) : '') });
     for (const m of mappe) l.push({ t: 'app', id: m.id, u: viva((m.unita || '') + '~') || ma.get(m.id) || '', tit: m.titolo || 'Mappa senza titolo', quando: m.updatedAt, n: 0, st: 2, mappa: true, sotto: 'mappa' });
-    return { l: l.sort((a, b) => b.quando - a.quando), u: U };
+    return { l: l.sort((a, b) => b.quando - a.quando), interi, u: U };
   }
   /** Tutti i materiali, i più recenti prima; stessa risposta finché non cambiano i dati o il giorno. */
   function tutto() { const g = ymd(new Date()), v = Stato.ver; if (!memo || memo.v !== v || memo.g !== g) memo = { v, g, ...calcola(g) }; return memo; }

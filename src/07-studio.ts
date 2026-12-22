@@ -668,7 +668,7 @@ function corpoPiano(): (HTMLElement | null)[] {
 /** 19/12 (Fase 1 punto 4): Studio ha 3 viste e nessuna seconda fila. Ripassa = flashcard + «Da rifare» (ex Errori);
  *  Piano; Progressi = esami e simulazioni + statistiche + argomenti per materia (ex Schede). Il Syllabus è nella Preparazione. */
 function vistaStudio(): HTMLElement {
-  if (studioNuovo()) return vistaNuova(() => StudioNuovo.studio());
+  if (studioNuovo()) { cercaPacchetti(); return vistaNuova(() => StudioNuovo.studio()); }
   const piano = Studio.pkPiano();
   if (UI.studioSub) { const t = Studio.trovaSotto(UI.studioSub); if (t) return vistaSottostep(t.pk, t.mat, t.sub); UI.studioSub = null; }
   if (UI.studioVista === 'syllabus') UI.studioVista = 'piano';

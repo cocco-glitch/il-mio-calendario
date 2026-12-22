@@ -115,6 +115,7 @@ studio_piano 12 m
 studio_oggi 9 m
 ricalcola_minuti 12 m
 studio_accensione 9 m
+studio_decisioni 10 m
 v049_versione 4 c
 v050_aggiorna 8 c
 v051_quote 1 c

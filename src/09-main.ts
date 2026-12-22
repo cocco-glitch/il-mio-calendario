@@ -208,7 +208,7 @@ function disegna(): void {
   const ggEsame = esamiNoti().map(e => giorniA(e.data)).filter(n => n >= 0), ggMin = ggEsame.length ? Math.min(...ggEsame) : Infinity;
   document.documentElement.dataset.fase = ggMin <= 1 ? 'vigilia' : ggMin <= 14 ? 'finale' : '';
 
-  const nuova = studioNuovo();
+  const nuova = studioNuovo(), app0 = nuova && UI.studioVista === 'materiali' && UI.matTipo === 'app';   // D6: col filtro Appunti il «+» scrive subito un appunto
   if (UI.scheda === 'progressi' && !nuova) { UI.scheda = 'studio'; UI.studioVista = 'statistiche'; }   // spenta da un altro dispositivo
   if (UI.scheda === 'appunti' && nuova) { UI.scheda = 'studio'; UI.studioVista = 'materiali'; UI.matTipo = 'app'; UI.matCerca = ''; }   // accesa da un altro dispositivo
   document.documentElement.dataset.studio = nuova ? 'nuovo' : '';
@@ -248,7 +248,7 @@ function disegna(): void {
         h('button.btn-ico.aiuti-btn', { 'aria-label': 'Suggerimenti di questa schermata', onclick: () => conAiuti(() => Aiuti.mostra()) }, '?'),
         h('button.btn-ico', { 'aria-label': 'Cerca', onclick: () => vai('cerca') }, icona('cerca')),
         // U-096: niente «＋» dove creare un evento non c'entra o c'è già il proprio tasto (Altro; Studio ha «Crea»; Biblioteca «＋ Aggiungi»)
-        nuova && UI.scheda === 'studio' ? h('button.btn-ico.piu-testa', { 'aria-label': 'Crea quiz, flashcard, appunti o mappe', onclick: () => apriCrea() }, icona('piu')) : null,
+        nuova && UI.scheda === 'studio' ? h('button.btn-ico.piu-testa', app0 ? { 'aria-label': 'Nuovo appunto', onclick: () => apriAppunto() } : { 'aria-label': 'Crea quiz, flashcard, appunti o mappe', onclick: () => apriCrea() }, icona('piu')) : null,
         UI.scheda === 'progressi' || UI.scheda === 'altro' || UI.scheda === 'studio' || UI.scheda === 'biblioteca' ? null
           : lungo(h('button.btn-ico' + (UI.scheda === 'oggi' ? '.piu-testa' : '.solo-pc'), { 'aria-label': 'Nuovo', onclick: nuovo }, icona('piu')), () => MenuLungo.nuovo(giornoNuovo()), 'Nuovo'))),
     main, nav,   // U-174 (R2): nel DOM il contenuto viene prima della barra (la griglia la mette comunque in basso o a sinistra): il Tab entra nella pagina

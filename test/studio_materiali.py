@@ -31,8 +31,8 @@ with sync_playwright() as p:
     ok(max(sp) <= 20, 'M2 sotto l’ultima riga lo stesso margine degli altri lati della scheda (%s px)' % sp)
     n = {}
     for f, t in (('Quiz', 'quiz'), ('Carte', 'carte'), ('Lezioni', 'lez'), ('Appunti', 'app')):
-        pg.locator('.sn-filtri .chip', has_text=f).click(); n[t] = pg.evaluate("t => [document.querySelectorAll('.sn-elenco .voce-lista').length, Materiali.tutto().l.filter(m => m.t === t).length, document.querySelectorAll('.sn-elenco .card').length, document.querySelector('.sn-filtri [aria-pressed=true]').textContent]", t)
-    ok(n == {'quiz': [4, 4, 1, 'Quiz'], 'carte': [4, 4, 1, 'Carte'], 'lez': [2, 2, 1, 'Lezioni'], 'app': [3, 3, 1, 'Appunti']} and 'appunto · Membrana e trasporto' in testo('.sn-elenco'), 'M3 ogni filtro mostra solo il suo tipo, in un elenco unico con l’argomento (%s)' % n)
+        pg.locator('.sn-filtri .chip', has_text=f).click(); n[t] = pg.evaluate("t => [document.querySelectorAll('.sn-elenco > .card:not([data-mazzi-interi]) .voce-lista').length, Materiali.tutto().l.filter(m => m.t === t).length, document.querySelectorAll('.sn-elenco .card').length - document.querySelectorAll('[data-mazzi-interi]').length, document.querySelectorAll('[data-mazzi-interi]').length, document.querySelector('.sn-filtri [aria-pressed=true]').textContent]", t)
+    ok(n == {'quiz': [4, 4, 1, 0, 'Quiz'], 'carte': [4, 4, 1, 1, 'Carte'], 'lez': [2, 2, 1, 0, 'Lezioni'], 'app': [3, 3, 1, 0, 'Appunti']} and 'appunto · Membrana e trasporto' in testo('.sn-elenco'), 'M3 ogni filtro mostra solo il suo tipo, in un elenco unico con l’argomento; i mazzi interi a parte, solo in Carte (%s)' % n)
     pg.locator('.sn-filtri .chip', has_text='Tutto').click(); campo = pg.locator('.sn-cerca input')
     def cerca(q, atteso):
         campo.fill(q); pg.wait_for_function("n => document.querySelectorAll('.sn-elenco .voce-lista').length === n", arg=len(atteso)); return sorted(pg.evaluate(RIGHE)) == sorted(atteso)

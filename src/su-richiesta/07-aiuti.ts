@@ -169,7 +169,7 @@ const Aiuti = (() => {
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
     ['2026-12-22', 'Piani intelligenti: i minuti di una parte iniziata restano contati anche dopo più «Ricalcola».', ['pianoazioni']],
-    ['2026-12-22', 'Nuova sezione Studio, in prova: la accendi da Altro › Studio e AI. Spenta, non cambia nulla.', ['studionuova', 'prognuova']],
+    ['2026-12-22', 'Nuova sezione Studio, in prova: la accendi da Altro › Studio e AI (senza giorni di fila né griglia degli appunti). Spenta, non cambia nulla.', ['studionuova', 'prognuova']],
     ['2026-12-22', 'Suggerimenti in Oggi e Studio: se la pagina si aggiorna mentre ne leggi uno, torna finché non lo chiudi tu.', ['adesso']],
     ['2026-12-22', 'Lezione: mentre legge, Wind sta al leggio accanto ai comandi, muove la bocca e indica le figure. In pausa è fermo.', ['ascolta']],
     ['2026-12-22', 'Piani intelligenti: appunti, mappe e lezioni restano legati alla loro unità anche dopo «Ricalcola», e una mappa non compare più in un altro piano.', ['lungoappunto', 'mappelista']],

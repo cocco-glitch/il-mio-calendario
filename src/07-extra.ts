@@ -183,6 +183,21 @@ function deboli(): (HTMLElement | null)[] {
   caricaChunk('progressi.js', () => typeof puntiDeboli !== 'undefined').then(disegnaDaDati, e => console.warn('progressi.js', e));
   return [scheletro('Carico i punti deboli', 2)];
 }
+/** Il tempo del timer: oggi, 7 e 30 giorni, e il grafico degli ultimi 14 giorni per materia. Anche in Progressi › Memoria (D2, 22/12). */
+function sezioneTempo(titolo = 'Tempo di studio'): HTMLElement {
+  const g = oggi();
+  // ultimi 14 giorni: minuti per giorno, divisi per materia
+  const giorni = Array.from({ length: 14 }, (_, i) => piuGiorni(g, i - 13));
+  const ses = Stato.tutti<Sessione>('sessione');
+  const perGiorno = giorni.map(d => { const k = ymd(d), o: Record<string, number> = {}; for (const s of ses) if (s.data === k) o[s.m || '?'] = (o[s.m || '?'] || 0) + s.minuti; return o; });
+  const max = Math.max(30, ...perGiorno.map(o => Object.values(o).reduce((a, b) => a + b, 0)));
+  return h('section.card', null, h('h2.card-titolo', null, titolo),
+      h('div.numeri', null, numero(durata(minutiStudio(g, g)), 'oggi'), numero(durata(minutiStudio(piuGiorni(g, -6), g)), 'ultimi 7 giorni'), numero(durata(minutiStudio(piuGiorni(g, -29), g)), 'ultimi 30')),
+      h('div.grafico', { role: 'img', 'aria-label': 'Minuti di studio negli ultimi 14 giorni' }, perGiorno.map((o, i) => h('div.colonna', { title: dataBreve(giorni[i]) + ': ' + durata(Object.values(o).reduce((a, b) => a + b, 0)) },
+        h('div.pila', null, Object.entries(o).map(([m, v]) => h('div', { style: { height: (v / max) * 100 + '%', background: m === '?' ? 'var(--tenue)' : coloreMateria(m) } }))),
+        h('span', null, String(giorni[i].getDate()))))),
+      ses.length ? null : h('div.tenue.piccolo', null, 'Usa il timer (▶) per registrare il tempo di studio.'));
+}
 function vistaStatistiche(): HTMLElement {
   const g = oggi(), schede = tutteLeSchede();
   // 19/12 (Fase 1 punto 7): anche le materie che hanno solo elementi da ricordare (es. le domande dei piani AI, senza schede)
@@ -195,19 +210,9 @@ function vistaStatistiche(): HTMLElement {
       ric: Ripassi.ricordoMateria(m, ymd(g)), err: mie.filter(x => daRifare(x.s.id)).length,
       min7: minutiStudio(piuGiorni(g, -6), g, m), rit: ritardo.filter(v => materiaDi(v.k) === m).length };
   });
-  // ultimi 14 giorni: minuti per giorno, divisi per materia
-  const giorni = Array.from({ length: 14 }, (_, i) => piuGiorni(g, i - 13));
-  const ses = Stato.tutti<Sessione>('sessione');
-  const perGiorno = giorni.map(d => { const k = ymd(d), o: Record<string, number> = {}; for (const s of ses) if (s.data === k) o[s.m || '?'] = (o[s.m || '?'] || 0) + s.minuti; return o; });
-  const max = Math.max(30, ...perGiorno.map(o => Object.values(o).reduce((a, b) => a + b, 0)));
   // 19/12: tolta la riga «Materia più indietro», doppione di «In ritardo di N step» e dei ritardi scritti in ogni materia
   return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
-    h('section.card', null, h('h2.card-titolo', null, 'Tempo di studio'),
-      h('div.numeri', null, numero(durata(minutiStudio(g, g)), 'oggi'), numero(durata(minutiStudio(piuGiorni(g, -6), g)), 'ultimi 7 giorni'), numero(durata(minutiStudio(piuGiorni(g, -29), g)), 'ultimi 30')),
-      h('div.grafico', { role: 'img', 'aria-label': 'Minuti di studio negli ultimi 14 giorni' }, perGiorno.map((o, i) => h('div.colonna', { title: dataBreve(giorni[i]) + ': ' + durata(Object.values(o).reduce((a, b) => a + b, 0)) },
-        h('div.pila', null, Object.entries(o).map(([m, v]) => h('div', { style: { height: (v / max) * 100 + '%', background: m === '?' ? 'var(--tenue)' : coloreMateria(m) } }))),
-        h('span', null, String(giorni[i].getDate()))))),
-      ses.length ? null : h('div.tenue.piccolo', null, 'Usa il timer (▶) per registrare il tempo di studio.')),
+    sezioneTempo(),
     sezionePadronanza(),
     ...deboli(),
     sezioneSonno(),
@@ -261,6 +266,13 @@ function argomentiMateria(m: string): HTMLElement | null {
         s.posizione ? h('span.voce-sotto', null, s.posizione) : null, barra(n.Pf, n.P, coloreMateria(m))), icona('dx', 18)); }),
     propri.map(pk => h('div.bottoni', null, h('button.btn.neutro', { onclick: () => editorCorso(pk) }, 'Modifica corso'), h('button.btn.neutro', { onclick: () => editorSottostep(pk) }, '+ Aggiungi argomento')))) as HTMLDetailsElement;
   return d;
+}
+
+let corsiVisti = false;
+/** D5: corsi a schede senza un piano: gli argomenti di ogni materia (gli stessi di Progressi), aperti la prima volta; sotto, i pulsanti per fare un piano. */
+function corsiSenzaPiano(): (HTMLElement | null)[] {
+  const l = [...new Set(Studio.pkStep().flatMap(k => k.materie.map(m => m.m)))]; if (!corsiVisti) l.forEach(m => argomentiAperti.add(m)); corsiVisti = true;
+  return [...l.map(m => h('section.card', null, h('h2.card-titolo', { style: { '--c': coloreMateria(m) } }, nomeMateria(m)), argomentiMateria(m))), bottoniGeneratore()];
 }
 
 // ---------- Esami ----------

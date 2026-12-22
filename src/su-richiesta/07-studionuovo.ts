@@ -14,15 +14,6 @@ const StudioNuovo = (() => {
   // ---------- Progressi › Ora ----------
   const NOMI_TIPO: Record<string, string> = { Sbarramento: 'Domande di sbarramento', Applicativo: 'Domande applicative', Trabocchetto: 'Domande trabocchetto', Problema: 'Problemi', Completamento: 'Completamenti' };
   const nomeTipo = (t: string) => NOMI_TIPO[t] || t;
-  /** Sotto 8 risposte la percentuale balla troppo per dire «debole»; dall'85% in su non lo è (stessa soglia di sezionePuntiDeboli). */
-  const MIN_RISPOSTE = 8, DEBOLE = .85;
-  interface Debole { m: string; tipo: string; ok: number; tot: number; altri: [number, number] }
-  function tipiDeboli(): Debole[] {
-    if (typeof puntiDeboli === 'undefined') return [];
-    return puntiDeboli().gruppi.filter(g => g.chiave !== 'SIM').flatMap(g => g.righe.filter(r => r.tot >= MIN_RISPOSTE && r.ok / r.tot < DEBOLE).map(r => {
-      const a = g.righe.filter(x => x !== r); return { m: g.chiave, tipo: r.tipo, ok: r.ok, tot: r.tot, altri: [a.reduce((n, x) => n + x.ok, 0), a.reduce((n, x) => n + x.tot, 0)] as [number, number] }; }))
-      .sort((a, b) => a.ok / a.tot - b.ok / b.tot || b.tot - a.tot);
-  }
   /** Le domande di un tipo in una materia: quelle sul dispositivo, poi le schede della banca già fatte. Prima le sbagliate, poi le mai viste, poi le più vecchie. */
   async function allenati(m: string, tipo: string): Promise<void> {
     if (typeof materiaQuiz === 'undefined') return;
@@ -39,7 +30,7 @@ const StudioNuovo = (() => {
   function puntoDebole(l: Debole[], quiz: number): HTMLElement {
     const d = l[0];
     if (!d) return h('section.card.sn-debole', null, h('h2.card-titolo', null, 'Il punto più debole'),
-      h('p.tenue', null, quiz ? 'Nessun tipo di domanda sotto l’85%.' : 'Compare quando hai fatto qualche quiz: servono almeno ' + MIN_RISPOSTE + ' risposte dello stesso tipo.'));
+      h('p.tenue', null, quiz ? 'Nessun tipo di domanda è sotto l’85% con certezza.' : 'Compare quando hai fatto qualche quiz: servono almeno ' + MIN_RISPOSTE + ' risposte dello stesso tipo.'));
     const [ao, at] = d.altri;
     return h('section.card.sn-debole', null, h('h2.card-titolo', null, 'Il punto più debole'),
       h('p.sn-grande', null, nomeTipo(d.tipo)),
@@ -103,13 +94,13 @@ const StudioNuovo = (() => {
     const card = (...x: Figlio[]) => h('section.card', null, h('h2.card-titolo', null, 'Tempo di studio, ultimi 7 giorni'), ...x);
     if (typeof Uso === 'undefined') return card(arriva('uso.js', () => typeof Uso !== 'undefined', 'Carico il tempo'));
     const g = oggi(), ev = Uso.leggi(ymd(piuGiorni(g, -6)), ymd(g)), t = STRUMENTI.map(([n, re]) => [n, Math.round(ev.filter(e => re.test(e.s)).reduce((s, e) => s + e.sec, 0) / 60)] as [string, number]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
-    const timer = minutiStudio(piuGiorni(g, -6), g), max = t.length ? t[0][1] : 1;
+    const max = t.length ? t[0][1] : 1;
     return card(t.length ? t.map(([n, m]) => h('div.debole-riga', null, h('span.debole-tipo', null, n), h('span.debole-barra', { 'aria-hidden': 'true' }, h('span', { style: { width: m * 100 / max + '%', background: 'var(--accento)' } })), h('span.debole-n', null, durata(m))))
       : h('p.tenue', null, 'Ancora niente negli ultimi 7 giorni.'),
-      h('p.tenue.piccolo', null, timer ? 'Con il timer: ' + durata(timer) + '. È una misura a parte: può comprendere gli stessi minuti.' : 'Lo misura l’app mentre usi gli strumenti; il timer ▶ serve per lo studio fuori dall’app.'));
+      h('p.tenue.piccolo', null, 'Lo misura l’app mentre usi gli strumenti. Il timer è una misura a parte: può comprendere gli stessi minuti.'));
   }
   function memoria(): (HTMLElement | null)[] {
-    return [ricordo(), conConcetti() ? sezionePadronanza() : null, tempo(), sezioneSonno()];
+    return [ricordo(), conConcetti() ? sezionePadronanza() : null, tempo(), sezioneTempo('Tempo con il timer'), sezioneSonno()];
   }
 
   // ---------- Studio › Materiali ----------
@@ -144,8 +135,9 @@ const StudioNuovo = (() => {
     const l = trovati(), { u } = Materiali.tutto(), piu = Studio.pkPiani().length > 1, gruppi = new Map<string, Materiale[]>();
     for (const m of l) { const k = UI.matTipo ? '*' : m.u, g = gruppi.get(k); if (g) g.push(m); else gruppi.set(k, [m]); }
     const voci = [...gruppi].sort((a, b) => +!a[0] - +!b[0]);   // dal più recente (l è già in ordine); «Senza argomento» in fondo
-    return h('div.sn-elenco', { 'aria-live': 'polite' }, l.length ? aBlocchi('materiali', UI.matTipo + '|' + UI.matCerca, voci.map(([k, x]) => ({ voci: x, sezione: (): [HTMLElement, HTMLElement] => {
-      const z = u.get(k), s = h('section.card', null, k === '*' ? null : h('div.card-testa', null, h('h2.card-titolo', null, z ? z.x.titolo : 'Senza argomento'), h('span.tenue.piccolo', null, (z && piu ? z.p.titolo + ' · ' : '') + x.length))); return [s, s]; } })), m => rigaMat(m))
+    const q = norm(UI.matCerca).trim(), interi = UI.matTipo === 'carte' ? Materiali.tutto().interi.filter(m => norm(m.tit).includes(q)) : [];
+    return h('div.sn-elenco', { 'aria-live': 'polite' }, interi.length ? h('section.card', { 'data-mazzi-interi': '' }, h('h2.card-titolo', null, 'Mazzi interi'), interi.map(m => rigaMat(m))) : null, l.length ? aBlocchi('materiali', UI.matTipo + '|' + UI.matCerca, voci.map(([k, x]) => ({ voci: x, sezione: (): [HTMLElement, HTMLElement] => {
+      const z = u.get(k), s = h('section.card', null, k === '*' ? null : h('div.card-testa', null, h('h2.card-titolo', null, z ? z.x.titolo : 'Senza argomento'), h('span.tenue.piccolo', null, z && piu ? [h('span', null, z.p.titolo), ' · '] : null, String(x.length)))); return [s, s]; } })), m => rigaMat(m))
       : h('section.card', null, UI.matCerca ? vuoto('Prova con altre parole.', 'Niente con questo nome', ['Cancella la ricerca', () => { UI.matCerca = ''; disegna(); }])
         : vuoto('Un quiz, un mazzo, un appunto o una mappa: tutto quello che crei arriva qui.', 'Ancora niente', ['Crea', () => apriCrea(UI.matTipo === 'app' ? 'appunti' : UI.matTipo === 'carte' ? 'carte' : UI.matTipo === 'quiz' ? 'quiz' : undefined)])));
   }
@@ -211,8 +203,9 @@ const StudioNuovo = (() => {
     const l = p.giorni.flatMap(g => (g.voci as VocePianoAI[]).filter(v => v.uid && !v.speciale).map(v => ({ v, g }))), x = l.find(y => y.v.k === UI.pianoVoce) || l.find(y => y.g.data >= ymd(oggi()) && !Studio.stepFatto(y.v.k, p)) || l[l.length - 1]; if (!x) return null;
     UI.pianoVoce = x.v.k; return h('aside.sn-voce', { 'aria-label': 'Voce del piano' }, contenuto(x.v, p, x.g, () => undefined));
   }
-  function piano(): HTMLElement[] {
+  function piano(): (HTMLElement | null)[] {
     if (ascolta) { ascolta = false; matchMedia('(min-width: 900px)').addEventListener('change', () => { if (UI.scheda === 'studio') disegna(); }); }   // tablet girato: la seconda colonna compare o va via da sola
+    if (!pianoScelto() && Studio.pkStep().length) return corsiSenzaPiano();
     const c = largo() ? colonna() : null, corpo = h('div.sn-piano', null, corpoPiano(), PianiAI.eAI(pianoScelto() || undefined) ? h('p.tenue.piccolo.sn-legenda', null, 'I pallini: lezione, quiz, carte, appunti. Pieno a posto, metà da riprendere, vuoto manca.') : null);
     return c ? [h('div.sn-due', null, corpo, c)] : [corpo];
   }
@@ -234,5 +227,5 @@ const StudioNuovo = (() => {
     if (dove) { UI.studioScorri = ''; requestAnimationFrame(() => dove.scrollIntoView({ block: 'start' })); }
     return el;
   }
-  return { progressi, studio, voce, tipiDeboli, allenati };
+  return { progressi, studio, voce, allenati };
 })();

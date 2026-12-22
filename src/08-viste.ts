@@ -174,10 +174,15 @@ function vistaOggi(): HTMLElement {
 }
 
 const esameVicino = () => esamiNoti().filter(e => giorniA(e.data) >= 0).sort((a, b) => a.data < b.data ? -1 : 1)[0];
-/** «Studio unico»: «Fisiologia, esame tra 20 giorni · 2 step in ritardo», e si va al Piano. Senza esame né ritardi non c'è. */
+/** Gli step del piano di oggi: [fatti, tutti]. */
+function stepDiOggi(): [number, number] { const v = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale); return [v.filter(x => Studio.stepFatto(x.v.k, x.p)).length, v.length]; }
+/** «Studio unico»: «Fisiologia, esame tra 20 giorni · 0 di 2 step oggi · 1 in ritardo» (D3), e si va al Piano. Senza niente da dire non c'è.
+ *  Ogni pezzo va a capo intero, col suo puntino. */
 function statoStudio(): HTMLElement | null {
-  const es = esameVicino(), n = es ? giorniA(es.data) : 0, r = Studio.pkPiani().length ? Studio.inRitardo().length : 0;
-  return es || r ? h('button.btn-testo.og-stato', { type: 'button', onclick: () => vaiStudio('piano') }, es ? es.nome + ', esame ' + (n ? 'tra ' + plurale(n, 'giorno', 'giorni') : 'oggi') : '', r ? h('span.in-ritardo', null, (es ? ' · ' : '') + r + ' step in ritardo') : null) : null;
+  const es = esameVicino(), n = es ? giorniA(es.data) : 0, r = Studio.pkPiani().length ? Studio.inRitardo().length : 0, [f, tot] = stepDiOggi();
+  const p = [es ? h('span', null, es.nome + ', esame ' + (n ? 'tra ' + plurale(n, 'giorno', 'giorni') : 'oggi')) : null, tot ? h('span', null, f + ' di ' + tot + ' step oggi') : null,
+    r ? h('span.in-ritardo', null, r + (tot ? '' : ' step') + ' in ritardo') : null].filter(Boolean) as HTMLElement[];
+  return p.length ? h('button.btn-testo.og-stato', { type: 'button', onclick: () => vaiStudio('piano') }, p.flatMap((x, i) => i ? [' · ', x] : [x])) : null;
 }
 /** Righe che compaiono solo quando servono, con e senza tessere. */
 function avvisiOggi(): (HTMLElement | null)[] {
@@ -194,7 +199,7 @@ function avvisiOggi(): (HTMLElement | null)[] {
 function riepilogoOggi(): HTMLElement {
   const es = esameVicino();
   const rip = CodaRipasso.conta();
-  const voci = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale), fatte = voci.filter(x => Studio.stepFatto(x.v.k, x.p)).length;
+  const [fatte, step] = stepDiOggi();
   const ritardo = Studio.pkPiani().length ? Studio.inRitardo().length : 0;
   // 14/12 effetti: la cifra cambiata dall'ultimo disegno scorre (rullo); la chiave è la tessera
   const tessera = (k: string, cifra: string, eti: string, f: () => void, pieno = 0, sotto: HTMLElement | null = null, aria = '') => h('button.og-tessera', { type: 'button', onclick: f, ...(aria ? { 'aria-label': aria, title: aria } : {}) },
@@ -210,7 +215,7 @@ function riepilogoOggi(): HTMLElement {
       es.nome + ', ' + (giorniA(es.data) === 0 ? 'oggi' : 'fra ' + plurale(giorniA(es.data), 'giorno', 'giorni')) + ': apri la preparazione'), () => MenuLungo.esame(Stato.prendi<Esame>(es.id || '')), es.nome)
       : tessera('esame', '—', 'nessun esame', () => vaiStudio('esami')),
     tessera('ripassi', rip ? String(rip) : '✓', rip === 1 ? 'ripasso' : rip ? 'ripassi' : 'ripassi in pari', () => vaiStudio('carte')),
-    voci.length ? tessera('step', fatte + '/' + voci.length, 'step di oggi', () => vaiStudio('piano'), fatte / voci.length, ritardo ? h('span.og-ritardo', null, ritardo + ' in ritardo') : null)
+    step ? tessera('step', fatte + '/' + step, 'step di oggi', () => vaiStudio('piano'), fatte / step, ritardo ? h('span.og-ritardo', null, ritardo + ' in ritardo') : null)
       : tessera('step', '—', Studio.pkPiani().length ? 'niente oggi' : 'nessun piano', () => vaiStudio('piano'), 0, ritardo ? h('span.og-ritardo', null, ritardo + ' in ritardo') : null),
     ...avvisiOggi());
 }

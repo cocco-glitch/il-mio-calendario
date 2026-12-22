@@ -22,13 +22,24 @@ function puntiDeboli(): { gruppi: { chiave: string; nome: string; colore: string
   }));
   return { gruppi, quiz };
 }
+/** D1 (scelta dell'utente, 22/12): debole solo se anche il limite superiore dell'intervallo di Wilson al 95% sta sotto l'85%, con almeno 8 risposte.
+ *  Con pochi dati 8 giuste su 10 possono essere un caso (vero valore fino al 94%); 13 su 20 no (al massimo 82%). */
+const MIN_RISPOSTE = 8, DEBOLE = .85, Z95 = 1.96;
+const alMassimo = (k: number, n: number): number => { const p = k / n, z = Z95 * Z95 / n; return (p + z / 2 + Math.sqrt(p * (1 - p) * z + z * z / 4)) / (1 + z); };
+const tipoDebole = (k: number, n: number): boolean => n >= MIN_RISPOSTE && alMassimo(k, n) < DEBOLE;
+interface Debole { m: string; tipo: string; ok: number; tot: number; altri: [number, number] }
+function tipiDeboli(): Debole[] {
+  return puntiDeboli().gruppi.filter(g => g.chiave !== 'SIM').flatMap(g => g.righe.filter(r => tipoDebole(r.ok, r.tot)).map(r => {
+    const a = g.righe.filter(x => x !== r); return { m: g.chiave, tipo: r.tipo, ok: r.ok, tot: r.tot, altri: [a.reduce((n, x) => n + x.ok, 0), a.reduce((n, x) => n + x.tot, 0)] as [number, number] }; }))
+    .sort((a, b) => alMassimo(a.ok, a.tot) - alMassimo(b.ok, b.tot));
+}
 
 function sezionePuntiDeboli(): HTMLElement {
   const { gruppi, quiz } = puntiDeboli();
   const riga = (r: { tipo: string; ok: number; tot: number }, primo: boolean, colore: string) => {
-    const pc = Math.round(r.ok * 100 / r.tot);
+    const pc = Math.round(r.ok * 100 / r.tot), tag = studioNuovo() ? tipoDebole(r.ok, r.tot) && 'debole' : primo && pc < 85 && 'più debole';   // D1 22/12: nella nuova sezione la stessa regola del «punto più debole»
     return h('div.debole-riga', null,
-      h('span.debole-tipo', null, r.tipo, primo && pc < 85 ? h('span.debole-tag', null, 'più debole') : null),
+      h('span.debole-tipo', null, r.tipo, tag ? h('span.debole-tag', null, tag) : null),
       h('span.debole-barra', null, h('span', { style: { width: pc + '%', background: pc < 70 ? coloreRicordo(0.6) : pc < 85 ? coloreRicordo(0.8) : colore } })),
       h('span.debole-n', null, pc + '%', h('small', null, ' ' + r.ok + '/' + r.tot)));
   };
