@@ -24,7 +24,7 @@ const Materiali = (() => {
         for (const r of CreaQuiz.tutti()) {
             const n = r.domande.length, u = r.pianoId ? di(r.pianoId, ArchivioQuiz.uidDi(r)) : '', q = r.domande.map(d => Stato.prendi('sq-' + d.id)).filter(s => s && !s.deleted && s.n);
             const ok = q.filter(s => s.esito).length, rifare = r.domande.filter(d => daRifare(d.id, g)).length;
-            l.push({ t: 'quiz', id: r.id, u: U.has(u) ? u : r.pianoId ? unitaRifatta(mazzoPiano(r.pianoId), r.titolo, materiaDi(r.voceId || '') || r.materia) : '', tit: r.titolo || 'Quiz', quando: Date.parse(r.creato) || r.updatedAt, n: rifare, mai: n - q.length, st: !n ? 0 : ok < n || rifare ? 1 : 2,
+            l.push({ t: 'quiz', id: r.id, u: U.has(u) ? u : quizRifatto(r), tit: r.titolo || 'Quiz', quando: Date.parse(r.creato) || r.updatedAt, n: rifare, mai: n - q.length, st: !n ? 0 : ok < n || rifare ? 1 : 2,
                 sotto: !n ? 'in preparazione' : plurale(n, 'domanda', 'domande') + ' · ' + (q.length ? plurale(ok, 'giusta', 'giuste') + (q.length < n ? ' su ' + q.length : '') : 'da fare') });
         }
         const mz = new Map(), per = new Map();
@@ -138,13 +138,14 @@ const StudioNuovo = (() => {
             .flatMap(r => r.concetti.filter(c => c.p.stato === 'da_studiare' || c.p.stato === 'da_consolidare').map(c => ({ sk: r.sk, et: c.etichetta, motivo: c.p.motivo, r: c.p.ultimaAcc })))
             .sort((a, b) => (a.r ?? 1) - (b.r ?? 1));
     }
+    const tutti = (m, l, f, n = 3) => l.length < n + 3 ? l.map(f) : [...l.slice(0, n).map(f), h('details.og-piega', { 'data-chiave': 'sn-d' + m }, h('summary', null, h('span', null, 'Mostra tutti · ' + l.length), icona('dx', 18)), l.slice(n).map(f))];
     function materia(m, tipi) {
         const g = ymd(oggi()), ric = Ripassi.ricordoMateria(m, g), passi = Studio.pianiAttivi().flatMap(p => p.giorni.flatMap(x => x.voci.filter(v => !v.speciale && materiaUnica(materiaDi(v.k)) === m).map(v => Studio.stepFatto(v.k, p))));
         const mie = tutteLeSchede().filter(x => materiaUnica(x.mat.m) === m), fatte = mie.filter(x => Studio.fatta(x.s.id)).length;
         const es = esamiNoti().filter(e => e.data >= g && (e.materie || []).some(x => stessaMateria(x, m))).sort((a, b) => a.data < b.data ? -1 : 1)[0], gg = es ? giorniA(es.data) : 0;
         const con = concettiDeboli(m), miei = tipi.filter(d => d.m === m), n = con.length || miei.length;
-        return h('section.card', null, h('div.card-testa', null, h('h2.card-titolo', { style: { '--c': coloreMateria(m) } }, nomeMateria(m)), es ? h('span.tenue.piccolo', null, gg ? 'esame tra ' + plurale(gg, 'giorno', 'giorni') : 'esame oggi') : null), h('div.numeri', null, numeroRicordo(ric), passi.length ? numero(Math.round(passi.filter(Boolean).length * 100 / passi.length) + '%', 'del piano') : null, mie.length ? numero(fatte + '/' + mie.length, 'schede') : null, numero(String(n), n === 1 ? 'punto debole' : 'punti deboli')), con.length ? con.slice(0, 3).map(c => riga(c.et, c.motivo, () => void caricaMotoreStudio().then(() => VerificaConcetti.avvia(c.sk, [c.et])), punto(c.r)))
-            : miei.slice(0, 3).map(d => riga(nomeTipo(d.tipo), d.ok + ' giuste su ' + d.tot, () => void allenati(d.m, d.tipo), punto(d.ok / d.tot))), rigaRicordo(m, ric, g), argomentiMateria(m));
+        return h('section.card', null, h('div.card-testa', null, h('h2.card-titolo', { style: { '--c': coloreMateria(m) } }, nomeMateria(m)), es ? h('span.tenue.piccolo', null, gg ? 'esame tra ' + plurale(gg, 'giorno', 'giorni') : 'esame oggi') : null), h('div.numeri', null, ric && numeroRicordo(ric), passi.length ? numero(Math.round(passi.filter(Boolean).length * 100 / passi.length) + '%', 'del piano') : null, mie.length ? numero(fatte + '/' + mie.length, 'schede') : null, ric || n ? numero(String(n), n === 1 ? 'punto debole' : 'punti deboli') : null), ric || n ? null : senzaDati(), con.length ? tutti(m, con, c => riga(c.et, c.motivo, () => void caricaMotoreStudio().then(() => VerificaConcetti.avvia(c.sk, [c.et])), punto(c.r)))
+            : tutti(m, miei, d => riga(nomeTipo(d.tipo), d.ok + ' giuste su ' + d.tot, () => void allenati(d.m, d.tipo), punto(d.ok / d.tot))), rigaRicordo(m, ric, g), argomentiMateria(m));
     }
     function ora() {
         if (typeof puntiDeboli === 'undefined' || typeof sezionePuntiDeboli === 'undefined')
@@ -158,21 +159,19 @@ const StudioNuovo = (() => {
             quiz ? h('details.og-piega', { 'data-chiave': 'sn-tipi' }, h('summary', null, h('span', null, 'Tutti i tipi di domanda'), icona('dx', 18)), sezionePuntiDeboli()) : null,
             vistaErrori()];
     }
-    let tuttiArg = false;
     function ricordo() {
         const card = (...x) => h('section.card', null, h('h2.card-titolo', null, 'Ricordo per argomento'), ...x);
         if (typeof Esito === 'undefined')
             return card(arriva('esito.js', () => typeof Esito !== 'undefined', 'Carico il ricordo'));
         const g = ymd(oggi()), base = { chiave: '', chiavi: [], data: g, nome: '' }, piani = Studio.pianiAttivi().filter(p => PianiAI.eAI(p));
-        const l = [...piani.flatMap(p => Esito.argomenti({ ...base, materie: [], pianoId: p.id }).map(a => ({ a, u: Materiali.di(p.id, a[0]), pid: p.id }))),
-            ...Esito.argomenti({ ...base, materie: Studio.pkStep().flatMap(k => k.materie.map(m => m.m)) }).map(a => ({ a, u: '', pid: '' }))].filter(x => x.a[2] != null).sort((x, y) => x.a[2] - y.a[2]);
+        const l = [...piani.flatMap(p => { const di = materialiPiano(p); return Esito.argomenti({ ...base, materie: [], pianoId: p.id }).map(a => ({ a, u: Materiali.di(p.id, a[0]), z: di.get(a[0]).mazzi })); }),
+            ...Esito.argomenti({ ...base, materie: Studio.pkStep().flatMap(k => k.materie.map(m => m.m)) }).map(a => ({ a, u: '', z: [] }))].filter(x => x.a[2] != null).sort((x, y) => x.a[2] - y.a[2]);
         if (!l.length)
             return card(h('p.tenue', null, 'Compare dopo il primo ripasso di flashcard o domande di un argomento.'));
-        const MAX = 6, viste = tuttiArg ? l : l.slice(0, MAX);
-        return card(...viste.map(({ a, u, pid }) => {
-            const z = u ? mazzoPiano(pid, a[0]) : '', n = z ? Carte.coda([z], undefined, true).length : 0;
-            return riga(a[1], Fsrs.parola(a[2]) + (n ? ' · ' + plurale(n, 'carta', 'carte') + ' per oggi' : ''), () => n ? void avviaCarte([z], a[1], { richiesta: true }) : u ? apriUnita(u) : vaiStudio('piano', { sub: a[0] }), punto(a[2]));
-        }), l.length > MAX && !tuttiArg ? h('button.btn-testo', { type: 'button', onclick: () => { tuttiArg = true; disegna(); } }, 'Mostra tutti · ' + l.length) : null, h('p.tenue.piccolo', null, 'Stima a fasce con i pesi medi, non ancora tarata su di te.'));
+        return card(...tutti('arg', l, ({ a, u, z }) => {
+            const n = z[0] ? Carte.coda(z, undefined, true).length : 0;
+            return riga(a[1], Fsrs.parola(a[2]) + (n ? ' · ' + plurale(n, 'carta', 'carte') + ' per oggi' : ''), () => n ? void avviaCarte(z, a[1], { richiesta: true }) : u ? apriUnita(u) : vaiStudio('piano', { sub: a[0] }), punto(a[2]));
+        }, 6), h('p.tenue.piccolo', null, 'Stima a fasce con i pesi medi, non ancora tarata su di te.'));
     }
     const STRUMENTI = [['Lezioni', /^(lezione|ascolto|aula|riascolto)$/], ['Quiz', /^(quiz|simulazione|pretest|verifica)$/], ['Flashcard', /^carte$/], ['Libro', /^lettore$/], ['Appunti e mappe', /^(mappe|penna)$/], ['Ripassi', /^ripasso$/]];
     function tempo() {

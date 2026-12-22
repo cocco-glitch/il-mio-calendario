@@ -94,7 +94,7 @@ const QuizPiano = (() => {
             svuota(corpo);
             stato.textContent = '';
             const sessioni = p && v ? CreaQuiz.sessioniDalPiano(p, v).filter(x => x.domande.length) : [];
-            const vu = v && v.uid, fatti = p && v ? CreaQuiz.tutti().filter(r => r.pianoId === p.id && (r.voceId === v.k || !!vu && ArchivioQuiz.uidDi(r) === vu) && r.domande.length) : [], au = c.libro ? null : automatica(p, v, mat, c.t);
+            const fatti = p && v ? quizUnita(p, v) : [], au = c.libro ? null : automatica(p, v, mat, c.t);
             const L = v && !v.isRipassoFSRS && Number(v.livelloCognitivo) || 0, LF = L && Math.max(L, Number(v.livelloFino) || L), LT = 'L' + L + (LF > L ? '–L' + LF : '');
             corpo.append(h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, c.t), ...(sessioni.length || fatti.length ? [h('div.tenue.piccolo', null, 'Pronti'), h('div.gruppo', null, sessioni.map(x => voce('▶ ' + x.microstep, x.domande.length + '/' + x.richieste + ' pronte · banca ' + x.disponibili, vai(() => CreaQuiz.sessione(p, v, x)), 'Avvia sessione ' + x.microstep + ' con ' + x.domande.length + ' di ' + x.richieste + ' domande pronte; banca ' + x.disponibili)), fatti.flatMap(r => {
                     const x = daRifare(r), y = L > 0 && L < 5 ? perLivello(r.domande, L, 20, LF) : null, f = y && y.fascia, n = y && y.domande.length, torna = () => { };

@@ -1321,7 +1321,7 @@ const CentroUI = (() => {
                 const rapporto = ImportaParti.valida(pk, { bloccanti: u.bloccanti, duplicati: u.duplicati, completo: true });
                 let t;
                 try {
-                    t = ImportaDrive.traduci(pk);
+                    t = ImportaDrive.traduci(ImportaDrive.rinumera(pk));
                 }
                 catch (e) {
                     esito.hidden = false;
@@ -1337,7 +1337,7 @@ const CentroUI = (() => {
                     esito.hidden = false;
                     svuota(esito);
                     const ns = t.sub.microstep.reduce((a, m) => a + m.schede.length, 0);
-                    esito.append(h('p', null, '✓ ' + t.domande + ' domande · ' + ns + (ns === 1 ? ' scheda' : ' schede') + ' nei tuoi programmi (' + inn.k + ').'), h('p.piccolo.tenue', null, prima ? 'Reimport: aggiornate le schede già presenti, nessun doppione.' : 'Le trovi in Oggi e in «Studia ora» nel giorno scelto.'), h('button.chip', { type: 'button', onclick: () => { fg.chiudi(); vaiScheda('oggi'); } }, '📅 Vai a Oggi'));
+                    esito.append(h('p', null, '✓ ' + t.domande + ' domande · ' + ns + (ns === 1 ? ' scheda' : ' schede') + ' nei tuoi programmi (' + Studio.sigla(inn.k) + ').'), h('p.piccolo.tenue', null, prima ? 'Reimport: aggiornate le schede già presenti, nessun doppione.' : 'Le trovi in Oggi e in «Studia ora» nel giorno scelto.'), h('button.chip', { type: 'button', onclick: () => { fg.chiudi(); vaiScheda('oggi'); } }, '📅 Vai a Oggi'));
                 }));
                 const b = zona.querySelector('select, button');
                 if (b)
@@ -2076,7 +2076,7 @@ const CodaQuizQualita = (() => {
             throw new Error('completa prima validazione e correzioni');
         if (!(l.risultati || []).length)
             throw new Error('non ci sono domande pronte da innestare');
-        const p = pacchetto(l), t = ImportaDrive.traduci(p), d = ImportaDrive.proponi(t), sc = { corso: d.corsi[0].id, piano: d.piani[0].id, data: d.piani[0].data || ymd(oggi()) };
+        const p = ImportaDrive.rinumera(pacchetto(l)), t = ImportaDrive.traduci(p), d = ImportaDrive.proponi(t), sc = { corso: d.corsi[0].id, piano: d.piani[0].id, data: d.piani[0].data || ymd(oggi()) };
         return ImportaDrive.salva(t, sc, 'coda:' + l.id, { accumula: true, rapporto: Validatore.rapporto(p, { completo: true }) });
     }
     async function innestaUnita(l) {
@@ -3080,7 +3080,7 @@ const CodaQuizUI = (() => {
                             try {
                                 const inn = CodaQuizQualita.innesta(l);
                                 await CodaQuiz.segnaInnesto(account, l.id, inn.id);
-                                stato.textContent = 'Quiz innestato in modo idempotente nel corso e nel piano: ' + inn.k + '.';
+                                stato.textContent = 'Quiz innestato in modo idempotente nel corso e nel piano: ' + Studio.sigla(inn.k) + '.';
                                 await disegna();
                             }
                             catch (e) {
@@ -5006,14 +5006,14 @@ const StrumentiQuiz = (() => {
         }
     }
     function datiDossier(nome, codice) {
-        const ms = MasterPrompt.slug(nome), cod = codice.toLowerCase();
+        const ms = MasterPrompt.slug(nome), cod = codice.toLowerCase(), nuovo = VecchieSchede.nuovo(codice).toLowerCase();
         const testi = new Map();
         for (const v of ArchivioQuiz.locali())
             testi.set(v.d.id, v.d);
         const stat = [];
         for (const s of Stato.tutti('statq')) {
             const sk = String(s.sk || '').toLowerCase();
-            if (!sk || !(sk.includes(ms) || sk.startsWith(cod + '-')))
+            if (!sk || !(sk.includes(ms) || sk.startsWith(cod + '-') || sk.startsWith(nuovo + '-')))
                 continue;
             const qid = s.id.replace(/^sq-/, ''), d = testi.get(qid), nr = s.neuro;
             stat.push({ qid, sk: s.sk, n: s.n || 0, ok: s.ok || 0, scelte: s.scelte, testo: d ? d.q : undefined,
@@ -5023,18 +5023,18 @@ const StrumentiQuiz = (() => {
                 log: (s.confidenceLog || []).map(t => ({ ts: t.ts, corretto: t.corretto, certezza: t.livelloCertezza, ms: t.tempoRispostaMs })) });
         }
         const oggiY = ymd(new Date()), t0 = Date.parse(oggiY + 'T00:00:00');
-        const esami = Stato.tutti('esame').filter(e => e.data >= oggiY && (!e.materie || !e.materie.length || e.materie.includes(codice))).sort((a, b) => a.data < b.data ? -1 : 1);
+        const esami = Stato.tutti('esame').filter(e => e.data >= oggiY && (!e.materie || !e.materie.length || traMaterie(e.materie, codice))).sort((a, b) => a.data < b.data ? -1 : 1);
         const giorniEsame = esami.length ? Math.round((Date.parse(esami[0].data + 'T00:00:00') - t0) / 86400000) : null;
         const da = ymd(new Date(t0 - 14 * 86400000)), perG = new Map();
         for (const s of Stato.tutti('sessione'))
-            if (s.m === codice && s.data >= da && s.data <= oggiY)
+            if (traMaterie([s.m || ''], codice) && s.data >= da && s.data <= oggiY)
                 perG.set(s.data, (perG.get(s.data) || 0) + (s.minuti || 0));
         const minutiGiorno = perG.size ? [...perG.values()].reduce((a, b) => a + b, 0) / perG.size : null;
         return { stat, giorniEsame, minutiGiorno };
     }
     function idGiaUsati() {
         const out = [];
-        for (const b of Stato.tutti('bancaimc'))
+        for (const b of Stato.tutti('bancaimc', true))
             for (const d of b.domande || [])
                 if (d && d.id)
                     out.push(d.id);
@@ -5381,7 +5381,7 @@ const StrumentiQuiz = (() => {
         const regole = Dossier.regole(d, escl);
         return { d, regole, problemi: Dossier.controllaPrivacy(regole.join('\n'), { email: Privacy.accLocale(), dispositivo: Privacy.idDispositivo(), nomiFile }) };
     }
-    return { raccoltaFonti, regoleDossier, idGiaUsati, copia, esclusi, salvaEsclusi, vietato };
+    return { raccoltaFonti, datiDossier, regoleDossier, idGiaUsati, copia, esclusi, salvaEsclusi, vietato };
 })();
 
 const PROFILO_STANDARD = { perScheda: 18, opzioni: 4, quoteLivello: [25, 35, 25, 15], rangeScheda: [[4, 5], [6, 7], [4, 5], [2, 3]], spiegazioneMin: 600, confutazioneMin: 30,

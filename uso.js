@@ -124,13 +124,13 @@ const Uso = (() => {
         for (const r of Stato.tutti('sessione'))
             if (!r.deleted)
                 metti({ g: r.data, s: 'timer', f: 'sessione', k: r.k || '', sec: (r.minuti || 0) * 60, n: 1 });
-        for (const r of Stato.tutti('quizsessione'))
+        for (const r of Stato.tutti('quizsessione', true))
             if (!r.deleted && r.inizio) {
                 const P = (r.stato?.P || []).filter(v => v.ok === true || v.ok === false);
                 if (P.length)
                     metti({ g: ymd(new Date(r.inizio)), s: 'quiz', f: 'quizsessione', k: r.scheda?.id || '', sec: Math.round(P.reduce((t, v) => t + (v.ms || 0), 0) / 1000), n: P.length, esito: su(P.filter(v => v.ok).length / P.length) });
             }
-        for (const r of Stato.tutti('memoria'))
+        for (const r of Stato.tutti('memoria', true))
             if (!r.deleted) {
                 const tipo = r.er.split(':')[0];
                 if (tipo === 'con') {
@@ -148,7 +148,7 @@ const Uso = (() => {
         for (const r of Stato.tutti('pretest'))
             if (!r.deleted)
                 metti({ g: r.data, s: 'pretest', f: 'pretest', k: r.k, sec: 0, n: r.totale || 1, esito: su(r.pct / 100) });
-        for (const r of Stato.tutti('sessioneora'))
+        for (const r of Stato.tutti('sessioneora', true))
             if (!r.deleted && r.inizio)
                 for (const v of r.voci || [])
                     if (v.tipo !== 'pausa')

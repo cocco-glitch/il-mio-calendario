@@ -11,11 +11,11 @@ const Rituali = (() => {
     }
     function serie() {
         const attivi = new Set();
-        for (const m of Stato.tutti('memoria'))
+        for (const m of Stato.tutti('memoria', true))
             for (const l of m.log || [])
                 if (l && l[0])
                     attivi.add(String(l[0]));
-        for (const s of Stato.tutti('sessioneora'))
+        for (const s of Stato.tutti('sessioneora', true))
             if (s.voci.some(v => v.fatto && !v.esclusa && v.tipo !== 'pausa'))
                 attivi.add(ymd(new Date(s.inizio)));
         let d = new Date(), n = 0, attesa = [];

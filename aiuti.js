@@ -92,6 +92,7 @@ const Aiuti = (() => {
         { id: 'lungocerca', dove: ['cerca'], sel: 'button.voce-lista.ha-lungo:not([data-cerca-domande] *)', testo: 'Tieni premuto un risultato per modificarlo, duplicarlo o eliminarlo senza aprirlo.' },
         { id: 'lungodomanda', dove: ['cerca'], sel: '[data-cerca-domande] .voce-lista.ha-lungo', testo: 'Tocca una domanda per risponderle: la risposta resta nascosta finché non scegli. Tieni premuto per vedere subito la risposta o aprire il quiz intero.' },
         { id: 'motoreclaude', dove: ['altro'], sel: '.motore-claude select', testo: 'In Claude il motore AI è il tuo piano. «Automatica» sceglie il livello; con «Manuale» scegli Veloce, Standard o Avanzato e quanti lavori insieme (1–4). Avanzato consuma di più.' },
+        { id: 'vecchieschede', dove: ['altro'], sel: '.vecchie-schede', testo: 'Vecchie schede: archiviate non compaiono, ma restano salvate; «Visibili» le riporta. Appunti, mappe, minuti e voti restano sempre.' },
         { id: 'carattere', dove: ['altro'], sel: '.carattere-wind', testo: 'Carattere di Wind, in Altro › Studio e AI: Amichevole, Diretto, Coach, Professore o Ironico. Cambia come parla Wind in chat, lezione, errori e mappe. Nella lezione niente battute: lessico, ritmo e paragoni che spiegano; paragoni in corsivo («Paragone:») non dal libro, fatti e numeri sì.' },
         { id: 'ponte', dove: ['altro'], sel: '[data-ponte], .ponte-esito', testo: 'In Altro › Dati e backup, «Ultimo scambio» dice quanti dati sono arrivati e partiti tra l’app installata e Claude, e quando. Per passarli con un file: in Claude «Porta nella PWA», poi nell’app «Importa backup», «Prendi da Claude».' },
         { id: 'profilo', dove: ['altro'], sel: '.prof-modifica', testo: 'Il profilo di studio (7 tocchi) decide orari, blocchi e pause del piano: lo cambi qui o da «Modifica» nel modulo del piano. Un blocco dura quanto il suo contenuto: niente minuti aggiunti per arrivare a 30.' },
@@ -120,7 +121,7 @@ const Aiuti = (() => {
     }
     let stacca = () => { };
     function chiudi() { stacca(); document.querySelectorAll('.aiuto').forEach(x => x.remove()); }
-    function apri(lista, k) {
+    function apri(lista, k, rifai) {
         chiudi();
         const [a, el] = lista[k], ultimo = k === lista.length - 1;
         const app = document.getElementById('app'), ospite = el.closest('dialog'), cont = ospite || app, z = ospite ? 1 : parseFloat(getComputedStyle(app).zoom) || 1;
@@ -129,12 +130,14 @@ const Aiuti = (() => {
         const esc = (e) => { if (e.key === 'Escape')
             fine(); };
         const avanti = h('button.btn.piccolo', { type: 'button', onclick: () => { fine(); if (!ultimo)
-                apri(lista, k + 1); } }, ultimo ? 'Ho capito' : 'Avanti');
+                apri(lista, k + 1, rifai); } }, ultimo ? 'Ho capito' : 'Avanti');
         const b = h('div.aiuto', { role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Suggerimento', 'data-aiuto': a.id }, h('p', null, a.testo), h('div.aiuto-piede', null, lista.length > 1 ? h('span.tenue.piccolo', null, (k + 1) + ' di ' + lista.length) : null, avanti, a.dove.length && !ospite ? h('button.btn-testo', { onclick: () => { fine(); void tour(); } }, 'Tutorial') : null));
         cont.appendChild(b);
         const metti = () => {
             if (!b.isConnected || !el.isConnected) {
                 stacca();
+                if (a.dove.includes(UI.scheda))
+                    rifai?.(k);
                 return;
             }
             const r = el.getBoundingClientRect(), w = b.offsetWidth, hh = b.offsetHeight;
@@ -157,20 +160,17 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-22', 'Un quiz nuovo con il numero di una vecchia scheda, per esempio Biologia 1.1, parte da zero.', ['vecchieschede']],
+        ['2026-12-22', 'Vecchie schede (Step 1, 2, 3…) e i loro due piani: archiviate, non cancellate. Non compaiono più; tornano da Altro › Studio e AI. In Progressi si vedono tutti i punti deboli.', ['vecchieschede', 'prognuova']],
         ['2026-12-22', 'In Claude l’app è più leggera: copia solo ciò che cambia e, mentre Wind legge, aspetta la pausa.', ['ponte']],
-        ['2026-12-22', 'Ripassa: se le voci sono più di una, il pulsante dice «Ripassa la prima», perché apre solo quella.', ['oggipiega']],
+        ['2026-12-22', 'Ripassa: con più voci il pulsante dice «Ripassa la prima», perché apre solo quella.', ['oggipiega']],
         ['2026-12-22', 'Progressi: piano e corso della stessa materia, anche con sigle diverse, stanno in una scheda sola e i numeri si sommano.', ['progpiega', 'prognuova']],
         ['2026-12-22', 'Nuova sezione Studio, in prova: accendila da Altro › Studio e AI (niente giorni di fila e griglia degli appunti). Spenta, non cambia nulla.', ['studionuova', 'prognuova']],
-        ['2026-12-22', 'Piani intelligenti: dopo «Ricalcola» restano i minuti delle parti iniziate e la prova a freddo già fatta.', ['pianoazioni']],
-        ['2026-12-22', 'Suggerimenti in Oggi e Studio: se la pagina si aggiorna mentre ne leggi uno, torna finché non lo chiudi tu.', ['adesso']],
+        ['2026-12-22', 'Piani intelligenti: dopo «Ricalcola» restano i minuti delle parti iniziate e la prova a freddo già fatta, che non si propone più se hai già studiato l’unità col timer o aperto la sua lezione.', ['pianoazioni']],
+        ['2026-12-22', 'Suggerimenti, anche dal «?»: se la pagina si aggiorna mentre ne leggi uno, torna finché non lo chiudi tu.', ['adesso']],
         ['2026-12-22', 'Lezione: mentre legge, Wind sta al leggio accanto ai comandi, muove la bocca e indica le figure. In pausa è fermo.', ['ascolta']],
-        ['2026-12-22', 'Piani intelligenti: appunti, mappe e lezioni restano legati alla loro unità anche dopo «Ricalcola», e una mappa non compare più in un altro piano.', ['lungoappunto', 'mappelista']],
-        ['2026-12-22', 'Dati e backup: «Prendi da Claude» sta nel menu «Importa backup».', ['ponte']],
-        ['2026-12-22', 'Biblioteca: se cambi lo stesso libro su due dispositivi prima che si sincronizzino, restano PDF, pagine lette e correzioni di entrambi.', ['mappalibro']],
-        ['2026-12-22', 'Importa backup, «Solo mancanti o eliminati»: su un dispositivo appena installato un backup vecchio non copre più i dati più nuovi di Drive.', ['copie']],
-        ['2026-12-22', 'Voto d’esame: dopo un esame Oggi chiede com’è andato e il voto, quando lo sai. Sta in Progressi › Esami passati.', ['esitoesame']],
     ];
-    const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
+    const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {
         ELENCO, NOVITA, novita,
         guida: () => ELENCO.map(a => '- [' + a.dove.join('/') + '] ' + a.testo).join('\n') + '\n\nNOVITÀ (dalla più nuova; usale se chiede cosa c\'è di nuovo):\n' + novita(),
@@ -218,13 +218,13 @@ const Aiuti = (() => {
             else if (sempre)
                 avviso(a.testo, 8000);
         },
-        mostra() {
+        mostra(k = 0) {
             const lista = ELENCO.filter(a => a.dove.includes(UI.scheda)).map(a => [a, ancora(a)]).filter((x) => !!x[1]);
-            if (lista.length) {
+            if (lista[k]) {
                 giaMostrato = true;
-                apri(lista, 0);
+                apri(lista, k, Aiuti.mostra);
             }
-            else
+            else if (!k)
                 avviso('Qui non ci sono suggerimenti.', 6000, tour, [{ testo: 'Tutorial', fn: tour }]);
         },
     };
