@@ -57,6 +57,12 @@ def dispositivo(b, base, drv, off=0, ctx=None):
 ATTESA = "() => Drive.stato.sync !== 'incorso' && Drive.stato.sync !== 'attesa'"
 def sync(pg):
     pg.evaluate("() => Drive.sincronizza(false)"); pg.wait_for_function("() => Drive.stato.sync !== 'incorso'", timeout=20000); return pg.evaluate('() => [Drive.stato.sync, Drive.stato.messaggio]')
+def tutto_su(pg):
+    """Sync finché qui non resta niente di suo: dopo un accesso l'app crea da sé alcuni record (materie), che partono con la sync dopo."""
+    for _ in range(6):
+        sync(pg)
+        if pg.evaluate("() => Drive.nonSpediti(Drive.stato.email)") == 0: return
+    raise AssertionError('qualcosa non arriva mai su Drive')
 def a_mano(pg): pg.evaluate("() => { Drive.programma = () => {}; }")   # da qui la sync parte solo quando la chiede il test
 def crea(pg, id, titolo, tipo='evento', **x):
     r = {'id': id, 'type': tipo, 'updatedAt': 0, 'titolo': titolo, **({'inizio': '2026-12-23T09:00', 'fine': '2026-12-23T10:00', 'tuttoIlGiorno': False} if tipo == 'evento' else {'testo': ''}), **x}

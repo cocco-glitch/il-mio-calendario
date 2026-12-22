@@ -6,7 +6,7 @@ Simulati: Google e Drive (test/drive_finto.py). Dati inventati."""
 import sys
 from playwright.sync_api import sync_playwright
 from comune import servi
-from drive_finto import Drive, dispositivo, sync, a_mano, crea, vede
+from drive_finto import Drive, dispositivo, sync, tutto_su, a_mano, crea, vede
 srv, base = servi('dist'); err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
@@ -14,17 +14,17 @@ def ok(c, m):
 ALTRO = "() => Privacy.primaDiUnire('seconda@example.com').then(v => 'entra', e => e.message)"
 with sync_playwright() as p:
     b = p.chromium.launch(); d = Drive(); a = dispositivo(b, base, d); a_mano(a)
-    crea(a, 'e0', 'già su Drive'); ok(sync(a)[0] == 'ok' and 'e0' in d.record(), 'prima sync riuscita'); sync(a)   # la seconda porta i record che l'app crea da sé alla prima (materie)
+    crea(a, 'e0', 'già su Drive'); ok(sync(a)[0] == 'ok' and 'e0' in d.record(), 'prima sync riuscita'); tutto_su(a)
     ok(a.evaluate('() => Drive.nonSpediti(Drive.stato.email)') == 0, 'C-2 tutto spedito: niente è solo qui')
     crea(a, 'e1', 'fatto senza rete'); a.evaluate('() => { window.__senzaRete = true; return Privacy.esci(false); }')
     avv = a.evaluate("() => [...document.querySelectorAll('.avviso')].map(x => x.textContent).join(' | ')")
     ok('Solo su questo dispositivo: 1 modifica.' in avv, 'C-2 «Esci soltanto» senza rete lo dice (%s)' % avv[-120:])
     m = a.evaluate(ALTRO); ok('1 modifica' in m and 'Rientra con' in m and vede(a, 'e1') == 'fatto senza rete', 'C-2 un altro account si ferma, niente cancellato (%s)' % m[:120])
     a.evaluate('() => { window.__senzaRete = false; Drive.login(); }'); a.wait_for_function("() => Drive.stato.sync === 'ok'", timeout=15000)
-    sync(a); ok('e1' in d.record(), 'C-2 rientrando con l\'account di prima la modifica parte')
+    tutto_su(a); ok('e1' in d.record(), 'C-2 rientrando con l\'account di prima la modifica parte')
     a.evaluate("() => { Stato.unisci([{ id: 'vecchio', type: 'appunto', updatedAt: 1000, titolo: 'da un backup', testo: '' }]); }")
-    m = a.evaluate(ALTRO); ok('1 modifica' in m, 'C-2 anche un backup importato con date vecchie conta (%s)' % m[:90]); sync(a)
-    crea(a, 'e2', 'poi eliminato'); a.evaluate("() => Stato.elimina('e2')"); m = a.evaluate(ALTRO); ok('modific' in m, 'C-2 anche un\'eliminazione non spedita'); sync(a)
+    m = a.evaluate(ALTRO); ok('modific' in m and 'Rientra con' in m and vede(a, 'vecchio') == 'da un backup', 'C-2 anche un backup importato con date vecchie conta (%s)' % m[:90]); tutto_su(a)
+    crea(a, 'e2', 'poi eliminato'); a.evaluate("() => Stato.elimina('e2')"); m = a.evaluate(ALTRO); ok('modific' in m, 'C-2 anche un\'eliminazione non spedita'); tutto_su(a)
     ok(a.evaluate(ALTRO) == 'entra' and vede(a, 'e0') is None, 'C-2 tutto su Drive: l\'altro account entra e qui si svuota'); ok(not a.errori, 'nessun errore di pagina %s' % a.errori[:2]); a.context.close()
 
     d = Drive(); a = dispositivo(b, base, d); c = dispositivo(b, base, d); a_mano(a); a_mano(c); sync(a); sync(c); sync(a)
