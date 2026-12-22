@@ -35,7 +35,8 @@ interface TraduzioneDrive { k: string; cod: string; nome: string; sotto: string;
   sub: SottoS; banche: { sk: string; domande: DomB[] }[]; ripassi: RipassoDrive[]; domande: number; scartate: number; }
 /** Un innesto: il sotto-step importato e il posto dove sta (corso, piano, giorno). '' = corso/piano «da Drive». */
 interface InnestoRec extends Rec { type: 'innesto'; k: string; cod: string; nome: string; ud: string; titolo: string; min: number; sub: SottoS; corso: string; piano: string; data: string;
-  ripassi: RipassoDrive[]; banche: string[]; file: string; aggiornato: string; spostato?: string; rapporto?: RapportoQuiz; }
+  ripassi: RipassoDrive[]; banche: string[]; file: string; aggiornato: string; spostato?: string; rapporto?: RapportoQuiz;
+  /** 22/12: importato con le vecchie schede archiviate: è una scheda nuova e si vede (VecchieSchede) */ nuovo?: boolean; }
 interface RipassoDrive { giorni: number; etichetta: string; target?: string[]; }
 interface DestinazioneDrive { id: string; titolo: string; punti: number; motivo: string; data?: string; }
 interface SceltaDrive { corso: string; piano: string; data: string; }
@@ -421,7 +422,7 @@ const ImportaDrive = (() => {
   /** v0.58.1 → v0.58.2: il corso 'drv-<m>-<n>' e il piano 'drv-piano-<m>-<n>' a parte spariscono (le banche passano all'innesto). */
   function togliVecchio(cod: string, sotto: string, idInn: string): void {
     const c = 'drv-' + cod.toLowerCase() + '-' + sotto;
-    for (const r of Stato.tutti<BancaImcRec>('bancaimc')) if (r.pk === c) { r.pk = idInn; Stato.salva(r, true); }
+    for (const r of Stato.tutti<BancaImcRec>('bancaimc', true)) if (r.pk === c) { r.pk = idInn; Stato.salva(r, true); }
     if (Stato.prendi('pk-' + c)) Stato.elimina('pk-' + c);
     if (Stato.prendi('pk-drv-piano-' + cod.toLowerCase() + '-' + sotto)) Stato.elimina('pk-drv-piano-' + cod.toLowerCase() + '-' + sotto);
   }
@@ -450,6 +451,7 @@ const ImportaDrive = (() => {
     const x: InnestoRec = { ...(prima || { id, type: 'innesto', updatedAt: 0 } as InnestoRec), k: t.k, cod: t.cod, nome: t.nome, ud: t.ud, titolo: t.titolo, min: t.min, sub: t.sub,
       ripassi: t.ripassi, file: file || (prima && prima.file) || '', banche: [], corso: '', piano: '', data: sc.data, aggiornato: '' };
     if (opz.rapporto) x.rapporto = opz.rapporto; else delete x.rapporto;
+    if (VecchieSchede.attivo()) x.nuovo = true;
     x.banche = salvaBanche(id, t.banche, prima ? prima.banche || [] : []);
     applicaScelta(x, sc);
     Stato.notifica();
@@ -471,12 +473,12 @@ const ImportaDrive = (() => {
   function migraVecchi(): number {
     if (!migrazioniPronte()) return 0;
     let n = 0;
-    for (const r of Stato.tutti<Rec>('pacchetto')) {
+    for (const r of Stato.tutti<Rec>('pacchetto', true)) {
       const c = r.contenuto as PkStep, m = /^pk-drv-([a-z]+)-(\d+(?:\.\d+)*)$/.exec(r.id);
       if (!m || r.deleted || !c || c.tipo !== 'step' || Stato.prendi('inn-' + m[1].toUpperCase() + m[2])) continue;
       const mat = c.materie[0], sub = mat && mat.sottostep[0]; if (!sub) continue;
       const vp = Stato.prendi<Rec>('pk-drv-piano-' + m[1] + '-' + m[2]), data = giaNelPiano(vp ? vp.contenuto as PkPiano : null, sub.k) || ymd(oggi());
-      const banche = Stato.tutti<BancaImcRec>('bancaimc').filter(b => b.pk === c.id).map(b => b.sk);
+      const banche = Stato.tutti<BancaImcRec>('bancaimc', true).filter(b => b.pk === c.id).map(b => b.sk);
       Stato.salva({ id: 'inn-' + sub.k, type: 'innesto', updatedAt: 0, k: sub.k, cod: mat.m, nome: mat.nome, ud: (c.descrizione || '').replace(/^[^·]*·?\s*/, ''), titolo: sub.titolo, min: 0, sub: { ...sub, innesto: true },
         corso: '', piano: '', data, ripassi: [], banche, file: '', aggiornato: ymd(new Date()) } as InnestoRec);
       togliVecchio(mat.m, m[2], 'inn-' + sub.k); n++;

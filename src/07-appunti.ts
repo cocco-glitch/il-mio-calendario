@@ -34,7 +34,7 @@ const Appunti = (() => {
   /** Allinea il mazzo dell'appunto alle righe-carta attuali. Restituisce [nuove, tolte]. */
   function sincronizzaCarte(a: Appunto): [number, number] {
     const lista = estraiCarte(a.testo), idM = 'mz-ap-' + a.id.replace(/^ap-/, '');
-    const esistenti = Carte.carte().filter(c => c.mazzo === idM);
+    const esistenti = Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === idM);
     if (!lista.length && !esistenti.length) return [0, 0];
     if (!Stato.prendi<Mazzo>('mz-appunti')) Stato.salva({ id: 'mz-appunti', type: 'mazzo', updatedAt: 0, nome: '📝 Dagli appunti' } as Mazzo, true);
     const m = Stato.prendi<Mazzo>(idM);
@@ -97,7 +97,7 @@ const Appunti = (() => {
   /** U-011: con «Annulla» (appunto, mazzo e carte con le loro memorie tornano com'erano). */
   function elimina(a: Appunto, testo = 'Appunto eliminato (la copia su Drive, se c\'è, resta).'): void {
     const mz = 'mz-ap-' + a.id.replace(/^ap-/, '');
-    eliminaConAnnulla([...Carte.carte().filter(c => c.mazzo === mz).map(c => c.id), mz, a.id], testo);
+    eliminaConAnnulla([...Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === mz).map(c => c.id), mz, a.id], testo);
   }
   /** Copia Markdown su Drive (crea o aggiorna lo stesso file). */
   async function suDrive(a: Appunto): Promise<void> {
@@ -523,7 +523,7 @@ const menuMappa = (m: MappaRec): (VoceLungo | null)[] => [{ t: 'Apri', ic: 'mapp
     if (await chiedi('Eliminare la mappa «' + m.titolo + '»?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], 'Negli appunti che la mostrano resta il suo titolo.') !== 'si') return;
     Stato.elimina(m.id); disegna(); avviso('Mappa eliminata.'); } }];
 const menuAppunto = (a: Appunto): (VoceLungo | null)[] => [{ t: 'Apri', ic: 'documento', f: () => apriAppunto(a) }, { t: 'Copri e ricorda', ic: 'cervello', f: () => apriCornell(a, true) },
-    carteDi(a) ? { t: 'Ripassa le sue carte', ic: 'carte', f: () => avviaCarte(['mz-ap-' + a.id.replace(/^ap-/, '')], a.titolo, { richiesta: true }) } : null,
+    carteDi(a) && !VecchieSchede.mazzo('mz-ap-' + a.id.replace(/^ap-/, '')) ? { t: 'Ripassa le sue carte', ic: 'carte', f: () => avviaCarte(['mz-ap-' + a.id.replace(/^ap-/, '')], a.titolo, { richiesta: true }) } : null,
   { t: 'Vista Cornell', ic: 'modello', f: () => apriCornell(a, false) }];
 function vistaAppunti(): HTMLElement {
   const q = norm((UI as any).apCerca || '');

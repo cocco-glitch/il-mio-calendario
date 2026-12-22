@@ -84,7 +84,7 @@ function materiaDi(k: string): string { const m = /^([A-Z]+)/.exec(k || ''); ret
 function infoMateria(code: string): { nome: string; breve: string; colore: string } {
   const r = Stato.prendi<MateriaRec>('mat-' + code);
   let nome = r ? r.nome : '', colore = r ? r.colore : '';
-  if (!nome || !colore) for (const pk of Studio.pkStep()) { const m = pk.materie.find(x => x.m === code); if (m) { nome = nome || m.nome; colore = colore || (m as any).colore || ''; break; } }
+  if (!nome || !colore) for (const pk of [...Studio.pkStep(), ...VecchieSchede.pacchetti()]) { const m = pk.materie.find(x => x.m === code); if (m) { nome = nome || m.nome; colore = colore || (m as any).colore || ''; break; } }
   if (!colore) { let hsh = 0; for (const ch of code) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0; colore = PALETTE_MATERIE[hsh % PALETTE_MATERIE.length]; }
   nome = nome || code;
   return { nome, breve: (r && r.breve) || nome.slice(0, 3), colore };
@@ -273,11 +273,13 @@ const Studio = (() => {
   // `sigla` è il prefisso corto (piano classico «Chi 3.2», piano AI «Chi»), `etichetta` il nome da solo, `nomeVoce` il titolo della riga
   const titoliAI = memo(() => { const m = new Map<string, string>(); for (const p of pkPianiM()) if (p.origine === 'ai_neuro') for (const g of p.giorni) for (const v of g.voci) m.set(v.k, v.t); return m; });
   const SPECIALI_AI: Record<string, string> = { BUF: 'buffer', FIN: 'settimana finale', DIP: 'flashcard', OFF: 'offloading', DELOAD: 'de-load', RIPOSO: 'riposo' };
+  /** 22/12: con le vecchie schede archiviate, di un appunto o di un piano generato che le nomina si dice la materia, non il numero. */
+  const archiviata = (k: string) => VecchieSchede.attivo() && VecchieSchede.chiave(k);
   function sigla(k: string): string {
     const a = /^([A-Z]+)~/.exec(k); if (a) return infoMateria(a[1]).breve;
-    const m = /^([A-Z]+)(\d.*)$/.exec(k); return m ? infoMateria(m[1]).breve + ' ' + m[2] : k; }
+    const m = /^([A-Z]+)(\d.*)$/.exec(k); return m ? infoMateria(m[1]).breve + (archiviata(k) ? '' : ' ' + m[2]) : k; }
   function etichetta(k: string): string {
-    const a = /^[A-Z]+~[^~]+~([^~]+)(?:~(\d{4})(\d\d)(\d\d))?/.exec(k); if (!a) return sigla(k);
+    const a = /^[A-Z]+~[^~]+~([^~]+)(?:~(\d{4})(\d\d)(\d\d))?/.exec(k); if (!a) return archiviata(k) ? nomeMateria(materiaDi(k)) : sigla(k);
     const t = titoliAI().get(k), sp = SPECIALI_AI[a[1]];
     return sigla(k) + ' · ' + (t ? livelloAvanti(t) : (sp ? sp + (a[2] ? ' ' + fmt(new Date(+a[2], +a[3] - 1, +a[4]), { day: 'numeric', month: 'short' }) : '') : /~R\d+$/.test(k) ? 'ripasso' : 'sessione')); }
   // U-057 allineamento 1 (08/12): nelle voci AI il livello va davanti («L1 Comprensione · Legami chimici 1 (1/2)»): in Oggi il titolo sta
@@ -660,7 +662,7 @@ function apriCrea(cosa?: CosaCrea): void { conCrea(() => Crea.apri(cosa)); }
 // ---------- Vista STUDIO ----------
 /** v0.42: primo avvio di un nuovo account: cerca da solo i pacchetti nel Drive. */
 function cercaPacchetti(): void {
-  if (!Studio.pkStep().length && Drive.collegato && !(window as any)._pkAuto) {
+  if (!Studio.pkStep().length && !VecchieSchede.ci() && Drive.collegato && !(window as any)._pkAuto) {
     (window as any)._pkAuto = true;
     Studio.caricaDaDrive().then(n => { if (n) { avviso('Trovati nel tuo Drive ' + n + ' pacchetti di studio.'); disegna(); } }).catch(() => { /* senza accesso */ });
   }

@@ -246,7 +246,7 @@ const Dominio = (() => {
       if (dom.length) { Stato.salva({ id: 'bq-' + id, type: 'bancaimc', updatedAt: 0, sk: id, pk: idPk, domande: dom } as BancaImcRec, true); nd += dom.length; nuoveSchede.add(id); }
     }));
     // banche di una versione precedente del pacchetto non più presenti
-    for (const r of Stato.tutti<BancaImcRec>('bancaimc')) if (r.pk === idPk && !nuoveSchede.has(r.sk)) Stato.elimina(r.id);
+    for (const r of Stato.tutti<BancaImcRec>('bancaimc', true)) if (r.pk === idPk && !nuoveSchede.has(r.sk)) Stato.elimina(r.id);
     const pk: PkStep = { tipo: 'step', id: idPk, step: vecchio ? vecchio.step : 1000 + Studio.pkStep().filter(p => p.proprio).length, titolo, aggiornato: ymd(new Date()), proprio: true,
       descrizione: str(j.descrizione) || undefined, risorse: { libri: {}, quiz: {} }, materie: [mat] };
     (pk as any).imc = { archetipo: arch, livello: PRESET_COGNITIVI[j.livelloConsigliato as ModalitaCognitiva] ? j.livelloConsigliato : undefined };
@@ -255,7 +255,7 @@ const Dominio = (() => {
     let nc = 0;
     const fc = (Array.isArray(j.flashcard) ? j.flashcard : []).filter((c: any) => c && str(c.fronte) && str(c.retro));
     if (fc.length) {
-      const mz = Carte.mazzi().find(m => m.nome === titolo && !m.padre) || Carte.nuovoMazzo(titolo);
+      const mz = Stato.tutti<Mazzo>('mazzo', true).find(m => m.nome === titolo && !m.padre) || Carte.nuovoMazzo(titolo);
       nc = Carte.riempi(mz.id, fc.map((c: any) => ({ f: str(c.fronte), r: str(c.retro), tag: Array.isArray(c.tag) ? lista(c.tag).join(' ') : undefined })));
     }
     Stato.notifica();

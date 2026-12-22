@@ -79,6 +79,7 @@ interface Impostazioni extends Rec {
   tabNascoste?: string[];                // sezioni nascoste dalla barra
   nav?: 'auto' | 'basso';
   preset?: string;                       // nome dell'ultimo preset applicato
+  vecchieSchede?: 'archiviate' | 'visibili';   // 22/12: le schede a step (B1.1…) e i due piani del sito; assente = VecchieSchede.attivo
   strutturaNuova?: boolean;              // 22/12 «Studio unico»: la nuova sezione Studio, spenta finché l'utente non la accende
   // Google Calendar (specchio)
   gcal?: boolean;
@@ -320,12 +321,13 @@ const Stato = (() => {
       }
     },
 
-    /** Tutti i record non eliminati di un tipo. */
-    tutti<T extends Rec>(type: string): T[] {
+    /** Tutti i record non eliminati di un tipo, senza le vecchie schede archiviate (VecchieSchede); `interi` = anche quelle, per chi cerca un
+     *  record prima di crearlo o conta i giorni passati. */
+    tutti<T extends Rec>(type: string, interi = false): T[] {
       // v0.17: indice per tipo, ricostruito solo dopo una modifica (ver). Restituisce sempre una copia.
       if (cacheVer !== ver) { perTipo.clear(); cacheVer = ver; }
-      let l = perTipo.get(type);
-      if (!l) { l = []; rec.forEach(r => { if (r.type === type && !r.deleted) l!.push(r); }); perTipo.set(type, l); }
+      const k = interi ? type + '*' : type; let l = perTipo.get(k);
+      if (!l) { const ok = !interi && typeof VecchieSchede !== 'undefined' ? VecchieSchede.filtro(type) : null; l = []; rec.forEach(r => { if (r.type === type && !r.deleted && (!ok || ok(r))) l!.push(r); }); perTipo.set(k, l); }
       return l.slice() as T[];
     },
     /**

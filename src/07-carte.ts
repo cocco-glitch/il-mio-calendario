@@ -122,7 +122,7 @@ const Carte = (() => {
   function riempi(idMazzo: string, lista: { f: string; r: string; tag?: string }[], immagini?: Map<string, string>): number {
     let n = 0;
     const ids = new Set(lista.map(x => 'cr-' + hash(idMazzo + '|' + norm(x.f))));
-    const orfane = carte().filter(c => c.mazzo === idMazzo && !ids.has(c.id));   // carte del mazzo che il testo nuovo non contiene più
+    const orfane = Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === idMazzo && !ids.has(c.id));   // carte del mazzo che il testo nuovo non contiene più
     for (const x of lista) {
       let f = x.f, r = x.r;
       if (immagini) { const sost = (s: string) => s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (tutto, alt, src) => immagini.has(src) ? '![' + alt + '](drive:' + immagini.get(src) + ')' : tutto); f = sost(f); r = sost(r); }
@@ -149,14 +149,14 @@ const Carte = (() => {
   async function importaFileDrive(id: string, nome: string, padre?: string, immagini?: Map<string, string>, percorso = ''): Promise<number> {
     const txt = await Drive.scaricaTesto(id);
     const d = leggi(nome, txt);
-    let m = mazzi().find(x => x.fonte && x.fonte.id === id);
+    let m = Stato.tutti<Mazzo>('mazzo', true).find(x => x.fonte && x.fonte.id === id);
     const nomeM = d.nome || nome.replace(/\.(txt|csv|tsv|md|markdown|json)$/i, '');
     if (!m) m = nuovoMazzo(nomeM, padre, { fonte: { id, tipo: 'file' }, ...(d.micro ? collega(d.micro + ' ' + nomeM, percorso) : collega(nomeM, percorso)) });
     return riempi(m.id, d.carte, immagini);
   }
   /** Importa una cartella Drive: la cartella è un mazzo, le sottocartelle sotto-mazzi, ogni file un mazzo. */
   async function importaCartellaDrive(id: string, nome: string, padre?: string, percorso = ''): Promise<{ mazzi: number; carte: number }> {
-    let m = mazzi().find(x => x.fonte && x.fonte.id === id);
+    let m = Stato.tutti<Mazzo>('mazzo', true).find(x => x.fonte && x.fonte.id === id);
     if (!m) m = nuovoMazzo(nome, padre, { fonte: { id, tipo: 'cartella' }, ...collega(nome, percorso) });
     const voci = await Drive.elencaCompleti(id);
     const immagini = new Map<string, string>();
@@ -322,7 +322,7 @@ const MazziPiani = (() => {
   }
   /** Mazzi radice di piani che non esistono più e che l'utente non ha tenuto. */
   function orfani(): Mazzo[] {
-    const vivi = new Set(Stato.tutti<Rec & { contenuto?: { id?: string } }>('pacchetto').map(r => mazzoPiano(r.contenuto?.id || r.id.replace(/^pk-/, ''))));
+    const vivi = new Set(Stato.tutti<Rec & { contenuto?: { id?: string } }>('pacchetto', true).map(r => mazzoPiano(r.contenuto?.id || r.id.replace(/^pk-/, ''))));
     return Carte.mazzi().filter(m => m.id.startsWith('mz-pg-') && !m.padre && !m.tenuto && !vivi.has(m.id));
   }
   /** In Carte, sopra i mazzi: una riga per ogni mazzo orfano, con «Tieni» ed «Elimina». */

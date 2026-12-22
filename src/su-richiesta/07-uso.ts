@@ -92,18 +92,18 @@ const Uso = (() => {
     const metti = (e: EventoUso) => { if (dentro(e.g)) o.push(e); };
     for (const r of Stato.tutti<UsoRec>('uso')) if (!r.deleted) for (const [s, k, , sec, n] of r.l) metti({ g: r.g, s: NOMI[s] || s, f: 'uso', k, sec, n });
     for (const r of Stato.tutti<Sessione>('sessione')) if (!r.deleted) metti({ g: r.data, s: 'timer', f: 'sessione', k: r.k || '', sec: (r.minuti || 0) * 60, n: 1 });
-    for (const r of Stato.tutti<QuizLog>('quizsessione')) if (!r.deleted && r.inizio) {
+    for (const r of Stato.tutti<QuizLog>('quizsessione', true)) if (!r.deleted && r.inizio) {
       const P = (r.stato?.P || []).filter(v => v.ok === true || v.ok === false);
       if (P.length) metti({ g: ymd(new Date(r.inizio)), s: 'quiz', f: 'quizsessione', k: r.scheda?.id || '', sec: Math.round(P.reduce((t, v) => t + (v.ms || 0), 0) / 1000), n: P.length, esito: su(P.filter(v => v.ok).length / P.length) });
     }
-    for (const r of Stato.tutti<MemoriaLog>('memoria')) if (!r.deleted) {
+    for (const r of Stato.tutti<MemoriaLog>('memoria', true)) if (!r.deleted) {
       const tipo = r.er.split(':')[0];
       if (tipo === 'con') { for (const [g, giuste, tot] of r.ver || []) if (tot) metti({ g, s: 'verifica', f: 'memoria', k: r.er, sec: 0, n: tot, esito: su(giuste / tot) }); continue; }
       for (const [g, voto, , sec] of r.log || []) metti({ g, s: tipo === 'carta' ? 'carte' : 'ripasso', f: 'memoria', k: r.er, sec: sec || 0, n: 1, esito: voto > 1 ? 1 : 0 });
     }
     for (const r of Stato.tutti<Simulazione>('simulazione')) if (!r.deleted) metti({ g: r.data, s: 'simulazione', f: 'simulazione', k: r.fileId || '', sec: (r.minuti || 0) * 60, n: r.totale || 1, esito: su((r.pct || 0) / 100) });
     for (const r of Stato.tutti<Pretest>('pretest')) if (!r.deleted) metti({ g: r.data, s: 'pretest', f: 'pretest', k: r.k, sec: 0, n: r.totale || 1, esito: su(r.pct / 100) });
-    for (const r of Stato.tutti<Rec & { inizio: number; voci?: VoceLog[] }>('sessioneora')) if (!r.deleted && r.inizio) for (const v of r.voci || []) if (v.tipo !== 'pausa')
+    for (const r of Stato.tutti<Rec & { inizio: number; voci?: VoceLog[] }>('sessioneora', true)) if (!r.deleted && r.inizio) for (const v of r.voci || []) if (v.tipo !== 'pausa')
       metti({ g: ymd(new Date(r.inizio)), s: 'studia-' + (v.metodo || v.tipo), f: 'sessioneora', k: v.k || v.id || '', sec: v.sec || 0, n: 1, esito: v.fatto ? 1 : v.esclusa ? 0 : undefined });
     return o.sort((x, y) => x.g < y.g ? -1 : x.g > y.g ? 1 : 0);
   }

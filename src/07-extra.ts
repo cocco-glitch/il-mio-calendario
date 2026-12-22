@@ -221,9 +221,9 @@ function vistaStatistiche(): HTMLElement {
     sezioneSonno(),
     indicatoreStudio(),   // 19/12: dalla vecchia vista Schede (in ritardo / in pari, «Quali», «Ripianifica»)
     righe.map((r, i) => h('section.card', i ? null : { 'data-sez': 'schede' }, h('h2.card-titolo', { style: { '--c': coloreMateria(r.m) } }, formaMateria(r.m) + ' ' + nomeMateria(r.m)),
-      h('div.numeri', null, numero(r.Pf + '/' + r.P, 'prioritarie'), numero(r.fatte + '/' + r.tot, 'schede fatte'), numeroRicordo(r.ric)),
-      barra(r.fatte, r.tot, coloreMateria(r.m)),
-      h('div.tenue.piccolo', null, durata(r.min7) + ' negli ultimi 7 giorni · ' + r.err + ' da rifare' + (r.rit ? ' · ' + r.rit + ' step in ritardo' : '')),
+      ...r.tot || r.ric ? [h('div.numeri', null, numero(r.Pf + '/' + r.P, 'prioritarie'), numero(r.fatte + '/' + r.tot, 'schede fatte'), numeroRicordo(r.ric)),
+        barra(r.fatte, r.tot, coloreMateria(r.m))] : [senzaDati()],
+      h('div.tenue.piccolo', null, durata(r.min7) + ' negli ultimi 7 giorni' + (r.tot || r.ric ? ' · ' + r.err + ' da rifare' : '') + (r.rit ? ' · ' + r.rit + ' step in ritardo' : '')),
       rigaRicordo(r.m, r.ric, ymd(g)),
       argomentiMateria(r.m))));
 }
@@ -373,7 +373,7 @@ function materieScelta(contesto = ''): [string, string][] {
     const out: [string, string][] = [], add = (c: string, n?: string) => { c = String(c || '').trim();
       if (c && !out.some(o => o[0] === c || stessaMateria(o[0], c))) out.push([c, n || nomeMateria(c)]); };
     for (const m of Stato.tutti<MateriaRec>('materia')) add(m.codice, m.nome);
-    for (const p of Studio.pkStep()) for (const m of p.materie) add(m.m);
+    for (const p of [...Studio.pkStep(), ...VecchieSchede.pacchetti()]) for (const m of p.materie) add(m.m);
     for (const l of Stato.tutti<LibroRec>('libro')) add(l.materia);
     materieMemo = { ver: Stato.ver, l: out.sort((a, b) => a[1].localeCompare(b[1], 'it')) };
   }
@@ -399,6 +399,7 @@ function materiaUnica(m: string): string {
 /** La materia `m` è tra quelle dell'esame (codice o nome)? */
 const traMaterie = (l: string[] | undefined, m: string): boolean => (l || []).some(x => materiaUnica(x) === materiaUnica(m));
 /** Le materie dei piani attivi, dei corsi e di ciò che si è ripassato, ognuna una volta. */
+const senzaDati = () => h('p.tenue.piccolo', null, 'Ricordo e punti deboli arrivano dai prossimi quiz.');
 const materieStudiate = (): string[] => [...new Set([...Studio.pianiAttivi().flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => !v.speciale).map(v => materiaDi(v.k)))),
   ...Studio.pkStep().flatMap(p => p.materie.map(x => x.m)), ...Ripassi.materieConRicordo()].filter(Boolean).map(materiaUnica))];
 /** U-052 (R10): l'unica sorgente dei libri per tutti i punti di scelta. `serve`: 'pdf' (almeno un PDF salvato, con id),

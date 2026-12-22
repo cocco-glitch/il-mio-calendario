@@ -880,6 +880,7 @@ function sezioneStudio(salva: SalvaImp): HTMLElement {
     riga('Carattere di Wind', Object.assign(selettore(Object.entries(CARATTERI_WIND).map(([k, c]) => [k, c[0]]), i.carattereWind || 'amichevole', function (this: HTMLSelectElement) { salva({ carattereWind: this.value as Impostazioni['carattereWind'] }); }), { className: 'carattere-wind' })),
     riga('Profilo di studio', h('button.btn-testo.prof-modifica', { onclick: () => void PianiAI.chiediProfilo().then(() => disegna()) }, PianiAI.profiloSalvato() ? 'Modifica' : 'Compila')),
     riga('Nuova sezione Studio', selettore([['no', 'Spenta'], ['si', 'In prova']], studioNuovo() ? 'si' : 'no', function (this: HTMLSelectElement) { salva({ strutturaNuova: this.value === 'si' }); })),   // «Studio unico» (22/12)
+    VecchieSchede.ci() ? riga('Vecchie schede (Step)', Object.assign(selettore([['archiviate', 'Archiviate'], ['visibili', 'Visibili']], VecchieSchede.attivo() ? 'archiviate' : 'visibili', function (this: HTMLSelectElement) { salva({ vecchieSchede: this.value as Impostazioni['vecchieSchede'] }); }), { className: 'vecchie-schede' })) : null,
     h('div.tenue.piccolo', null, 'Le schede fatte tornano nei ripassi (FSRS) quando stai per dimenticarle. Circa ' + Ripassi.MIN_SCHEDA + ' min a scheda.'));
 }
 

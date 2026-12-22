@@ -112,7 +112,7 @@ const StrumentiQuiz = (() => {
   }
   function idGiaUsati(): string[] {
     const out: string[] = [];
-    for (const b of Stato.tutti<BancaImcRec>('bancaimc')) for (const d of b.domande || []) if (d && d.id) out.push(d.id);
+    for (const b of Stato.tutti<BancaImcRec>('bancaimc', true)) for (const d of b.domande || []) if (d && d.id) out.push(d.id);
     return out;
   }
 

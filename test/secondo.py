@@ -9,23 +9,23 @@ try:
         b = p.chromium.launch(); pg = b.new_page(); chiudi_rete(pg.context)
         pg.on('pageerror', lambda e: errori.append(str(e)))
         pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1500)
-        assert pg.evaluate("Stato.tutti('pacchetto').filter(r => !r.deleted).length") == 0, 'senza account l\'app deve essere vuota'
+        assert pg.evaluate("Stato.tutti('pacchetto', true).filter(r => !r.deleted).length") == 0, 'senza account l\'app deve essere vuota'
         assert not pg.evaluate("Drive.eProprietario()")
         pg.evaluate("Drive.stato.email = 'cocco.haloa@gmail.com'")
         assert pg.evaluate("Drive.eProprietario()")
         pg.evaluate("Studio.caricaDalSito()"); pg.wait_for_timeout(800)
-        n = pg.evaluate("Stato.tutti('pacchetto').filter(r => r.daSito).length")
+        n = pg.evaluate("Stato.tutti('pacchetto', true).filter(r => r.daSito).length")
         assert n >= 3, n
         pg.evaluate("Drive.stato.email = 'altra.persona@example.com'")
         assert not pg.evaluate("Drive.eProprietario()")
         tolti = pg.evaluate("Studio.togliSito()")
-        assert tolti >= n and pg.evaluate("Stato.tutti('pacchetto').filter(r => !r.deleted).length") == 0
+        assert tolti >= n and pg.evaluate("Stato.tutti('pacchetto', true).filter(r => !r.deleted).length") == 0
         assert pg.evaluate("Stato.tutti('esame').filter(r => !r.deleted && r.daSito).length") == 0
         pg.evaluate("Studio.caricaDalSito()"); pg.wait_for_timeout(800)
-        assert pg.evaluate("Stato.tutti('pacchetto').filter(r => !r.deleted).length") == 0, 'il secondo account non deve ricevere il programma del sito'
+        assert pg.evaluate("Stato.tutti('pacchetto', true).filter(r => !r.deleted).length") == 0, 'il secondo account non deve ricevere il programma del sito'
         pg.evaluate("Drive.stato.email = 'cocco.haloa@gmail.com'")
         pg.evaluate("Studio.caricaDalSito()"); pg.wait_for_timeout(800)
-        assert pg.evaluate("Stato.tutti('pacchetto').filter(r => !r.deleted).length") >= 3
+        assert pg.evaluate("Stato.tutti('pacchetto', true).filter(r => !r.deleted).length") >= 3
         assert not errori, errori
         print('TUTTO OK seconda persona: programma del sito solo al proprietario')
         b.close()

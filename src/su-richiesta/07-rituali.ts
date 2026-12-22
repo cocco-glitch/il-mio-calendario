@@ -23,8 +23,8 @@ const Rituali = (() => {
   // ---------- serie ----------
   function serie(): { n: number; salvati: number } {
     const attivi = new Set<string>();
-    for (const m of Stato.tutti<Rec & { log?: [string, number][] }>('memoria')) for (const l of m.log || []) if (l && l[0]) attivi.add(String(l[0]));
-    for (const s of Stato.tutti<SessioneRec>('sessioneora')) if (s.voci.some(v => v.fatto && !v.esclusa && v.tipo !== 'pausa')) attivi.add(ymd(new Date(s.inizio)));
+    for (const m of Stato.tutti<Rec & { log?: [string, number][] }>('memoria', true)) for (const l of m.log || []) if (l && l[0]) attivi.add(String(l[0]));
+    for (const s of Stato.tutti<SessioneRec>('sessioneora', true)) if (s.voci.some(v => v.fatto && !v.esclusa && v.tipo !== 'pausa')) attivi.add(ymd(new Date(s.inizio)));
     let d = new Date(), n = 0, attesa: string[] = [];
     if (!attivi.has(ymd(d))) d = piuGiorni(d, -1);   // oggi non ancora: la serie di ieri vale fino a stasera
     const usati = new Map<string, number>();
