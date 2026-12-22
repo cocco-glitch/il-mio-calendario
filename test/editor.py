@@ -13,21 +13,15 @@ try:
         apri = "() => { const t = trovaScheda('C-3.1.1-1'); QuizApp.apri(t.pk, t.m, t.micro, t.s); }"
         pg.evaluate(apri); pg.wait_for_selector('.qz-domanda')
         orig = pg.inner_text('.qz-domanda')
-        # modifica testo e risposta corretta
-        # 22/12 (B, sì dell'utente): prima di rispondere «Modifica» avvisa e annulla la domanda, poi l'editor si apre
-        modifica = lambda: (pg.click('[data-az=modifica]'), pg.click('.qz-chiede [data-az=fontisi]'))
-        modifica(); pg.wait_for_selector('.foglio')
+        # modifica testo e risposta corretta. 22/12 (sì dell'utente): l'editor mostra la risposta, quindi prima di rispondere avvisa e annulla la domanda
+        pg.click('[data-az=modifica]'); pg.wait_for_selector('.qz-chiede'); assert pg.locator('.foglio').count() == 0, 'editor aperto senza avviso'
+        pg.click('.qz-chiede [data-az=fontisi]'); pg.wait_for_selector('.foglio')
         pg.fill('.foglio textarea >> nth=0', 'Domanda modificata da me?')
         pg.fill('.ed-opz input >> nth=0', 'Corretta nuova')
         pg.click('.foglio .btn-testo.forte'); pg.wait_for_timeout(300)
         assert pg.inner_text('.qz-domanda') == 'Domanda modificata da me?'
         assert 'modificata' in pg.inner_text('.qz-carta').lower()
-        # la domanda annullata non si risponde più in questo quiz: la risposta nuova si prova rifacendolo
-        assert pg.locator('.qz-nulla').count() == 1
-        pg.evaluate("document.querySelectorAll('.visore').forEach(x => x.remove()); Stato.tutti('quizsessione').forEach(x => Stato.elimina(x.id))"); pg.evaluate(apri); pg.wait_for_selector('.qz-domanda')
-        pg.click('[data-cert="2"]')
-        pg.evaluate("""() => { const b=[...document.querySelectorAll('.qz-opz-b')].find(x=>x.textContent.includes('Corretta nuova')); b.click(); }""")
-        assert 'Corretto.' in pg.inner_text('#qz-why')
+        assert pg.locator('.qz-nulla').count() == 1, 'modificata prima di rispondere: la domanda è annullata'
         r = pg.evaluate("Stato.tutti('modq')")
         assert len(r) == 1 and r[0]['campi']['q'] == 'Domanda modificata da me?' and r[0]['originale']['q'] == orig, r
         # riapro: la modifica resta
@@ -35,8 +29,16 @@ try:
         pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(x=>x.remove())")
         pg.evaluate(apri); pg.wait_for_selector('.qz-domanda')
         assert pg.inner_text('.qz-domanda') == 'Domanda modificata da me?'
+        assert pg.locator('.qz-nulla').count() == 1, 'ripresa: resta annullata'
+        # in un quiz nuovo la domanda modificata si risponde, e vale la risposta corretta nuova
+        pg.click('.visore-testa button:has-text("Chiudi")'); pg.wait_for_function("() => !document.querySelector('.qz-domanda')")
+        pg.evaluate("() => { document.querySelectorAll('.foglio-sfondo').forEach(x => x.remove()); Stato.tutti('quizsessione').forEach(s => Stato.elimina(s.id)); }")
+        pg.evaluate(apri); pg.wait_for_selector('[data-cert="2"]'); assert pg.inner_text('.qz-domanda') == 'Domanda modificata da me?'
+        pg.click('[data-cert="2"]')
+        pg.evaluate("""() => { const b=[...document.querySelectorAll('.qz-opz-b')].find(x=>x.textContent.includes('Corretta nuova')); b.click(); }""")
+        assert 'Corretto.' in pg.inner_text('#qz-why')
         # validazione: opzioni uguali
-        pg.click('[data-az=modifica]'); pg.wait_for_selector('.foglio')   # già risposta: si apre subito
+        pg.click('[data-az=modifica]'); pg.wait_for_selector('.foglio')
         pg.fill('.ed-opz input >> nth=1', 'Corretta nuova')
         assert 'uguali' in pg.inner_text('.foglio')
         pg.click('.foglio .btn-testo.forte'); pg.wait_for_timeout(200)

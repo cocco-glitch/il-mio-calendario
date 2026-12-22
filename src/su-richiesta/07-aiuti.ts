@@ -165,6 +165,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-22', 'A mezzanotte, con l’app aperta, Oggi e Calendario passano da soli al giorno nuovo. «Chiudi la giornata» fino alle 5 vale per il giorno prima: il titolo dice quale.', ['adesso']],
     ['2026-12-22', 'Quiz: «Spiegazione» o «Modifica» prima di rispondere annullano la domanda, dopo un avviso: 0 punti, nessun effetto sulla memoria, resta da ripassare. Vista la correzione, la risposta resta.', ['quiztipi']],
     ['2026-12-22', 'Quiz «Collegamento» (era «Abbinamento»): tocca una voce e poi la sua casella, le unisce un ramo. In Crea › Quiz da un libro scegli quanti: «Di cui Collegamento», da 0 a 3, al posto di multiple.', ['quiztipi']],
     ['2026-12-22', 'Quiz «Metti in ordine»: ogni riga ha ✓ o ✗ oltre al colore, e la voce che va in quel posto.', ['quiztipi']],
@@ -176,7 +177,6 @@ const Aiuti = (() => {
     ['2026-12-21', 'Calendario stampato: niente più linea rossa dell’ora corrente. A schermo resta.', ['lungoevento']],
     ['2026-12-21', 'Elimina il piano: puoi eliminare anche i suoi mazzi di flashcard. In Ripassa, i mazzi di piani già eliminati chiedono una volta sola: «Tieni» o «Elimina».', ['mazziorfani']],
     ['2026-12-21', 'Altro › Dati e backup › I miei dati › «Copie automatiche»: ciò che hai eliminato da oltre 30 giorni pesa meno nei dati sincronizzati e resta intero nel cestino di questo dispositivo.', ['copie']],
-    ['2026-12-21', 'Prepara la giornata: se chiudi il foglio mentre genera, la pillola «Coda in corso» lo riapre com’era, con l’anello e le fasi, non la schermata della coda.', ['giornata']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
