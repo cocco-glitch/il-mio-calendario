@@ -10,6 +10,7 @@ dispositivo nuovo prima della prima sync riportava tutto ai predefiniti, anche s
 - C10 ciò che è acceso non si spegne e ciò che è spento non si riaccende; C11 stesso millesimo; C12 «Solo mancanti» e «Ripristina» del backup;
 - C13 le impostazioni rimesse ai predefiniti per un altro account non sono scelte: non battono quelle vere;
 - C14 due dispositivi che si sincronizzano insieme: il secondo copre il file del primo, che a parità di data non rispediva la sua modifica (trovato da B);
+- C15 record identici alla nuvola: nessun confronto lento (a ogni lettura intera sono quasi tutti), conti dell'import invariati;
 - C3 una sync arrivata mentre si ha in mano l'oggetto vecchio non perde né l'arrivo né il cambio; C4 record scritti da una versione vecchia, lapidi,
   account diversi, «Ripristina»: come prima; C5 aiuti visti: unione per insieme; il voto e i suoi punti deboli vanno insieme.
 Dati sintetici. Simulati: Google Drive e accesso (test/sync.py)."""
@@ -216,6 +217,11 @@ with sync_playwright() as p:
     r = pg.evaluate(r"""() => { const base = { id: 'impostazioni', type: 'impostazioni', updatedAt: 1000, tema: 'auto', scala: 1 }, T = 9000, a = { ...cambia(base, { scala: 2 }, 8000), updatedAt: T }, b = { ...cambia(base, { accento: '#1' }, 7000), updatedAt: T }; a.mt['*'] = b.mt['*'] = T;
       const u = unisciRec(a, b), terzo = cambia(base, { tema: 'scuro' }, 5000), x = unisciRec(terzo, cp(u)), y = unisciRec(cp(u), terzo); return [u.updatedAt, x.tema, x.scala, x.accento, y.tema]; }""")
     ok(r == [9001, 'scuro', 2, '#1', 'scuro'], 'C14 dopo il +1 le ore dei campi restano quelle vere: un cambio più vecchio di un terzo dispositivo, non ancora sincronizzato, resta (%s)' % r)
+    r = pg.evaluate(r"""async () => { await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined'); const T = Date.now() - 1e6, L = [];
+      for (let i = 0; i < 50; i++) for (const x of [{ id: 'mem-z' + i, type: 'memoria', er: 'q:' + i, d: 5, s: 3, due: '2026-12-30', ultimo: '2026-12-01', n: 1, lapsi: 0, log: [['2026-12-01', 3]] }, { id: 'lib-z' + i, type: 'libro', titolo: 'L', pdf: [] }, { id: 'prog-z' + i, type: 'progresso', fatta: true }, { id: 'prog-l' + i, type: 'progresso', deleted: true }, { id: 'task-z' + i, type: 'task', titolo: 'T', fatto: false, priorita: 0 }]) L.push({ ...x, updatedAt: T });
+      Stato.unisci(cp(L)); const prese = L.map(x => cp(Stato.rec.get(x.id))), vera = StatQC.canon; let volte = 0; StatQC.canon = x => { volte++; return vera(x); };
+      try { const c = Riepilogo.conta(cp(prese), 'unisci'), n = Stato.unisci(cp(prese)); return { volte, n, c, task: unisciRec(prese[4], cp(prese[4])) }; } finally { StatQC.canon = vera; } }""")
+    ok(r == {'volte': 0, 'n': 0, 'c': {'nuovi': 0, 'aggiornati': 0, 'presenti': 250, 'saltati': 0}, 'task': None}, 'C15 250 record identici alla nuvola: 0 cambiati, 250 «già presenti», nessun confronto lento; gli altri tipi restano «vince l’ultimo» (%s)' % r)
     b.close()
 print('\n' + ('TUTTO OK' if not err else '%d FALLITI: %s' % (len(err), err)))
 raise SystemExit(1 if err else 0)

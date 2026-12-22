@@ -470,7 +470,7 @@ const StatQC = {
     r.n = Math.max(0, n); r.ok = Math.max(0, Math.min(ok, r.n));
   },
   canon(x: any): any { return x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o: any, k) => { o[k] = StatQC.canon(x[k]); return o; }, {}) : x; },
-  uguali(a: any, b: any): boolean { return JSON.stringify(StatQC.canon(a)) === JSON.stringify(StatQC.canon(b)); },
+  uguali(a: any, b: any): boolean { return a === b || JSON.stringify(StatQC.canon(a)) === JSON.stringify(StatQC.canon(b)); },
   /** null = unione classica (manca `c` da una parte, o lapide). */
   unisci(a: any, b: any): any {
     if (!a.c || !b.c || a.deleted || b.deleted) return null;
