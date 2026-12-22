@@ -79,6 +79,7 @@ t('IT: tutti i numeri nel motivo, non solo i primi 3', 'Valgono 11, 12, 13 e 14 
 console.log('FORMULE PERSE nel PDF (prova di B: 15 spiegazioni giuste su 35 buttate)');
 const PERSA = 'La velocità finale è data da\n(3.12)\ndove  è la velocità iniziale. Un treno parte da fermo.', PERSA_EN = 'The mean is  . It is given by  , where the sum of  , runs over all values.';
 t('IT fisica: conto dentro una formula persa', 'Con a = 2,5 m/s² e t = 4 s, v = 10 m/s [p. 5].\n\nQuindi arriva a 10 m/s [p. 5].', PERSA, '');
+t('IT medicina: «parola = numero» non è un conto (W-2)', 'La litiemia tossica = 5 mEq/L [p. 5].\n\nOltre 5 mEq/L si interviene [p. 5].', PERSA, '5');
 t('EN statistics: conto con formula persa', 'The mean is (4 + 6 + 8) / 3 = 6 [p. 9].', PERSA_EN, '');
 t('IT: fuori da un conto il numero inventato resta rifiutato', 'Il treno pesa 900 tonnellate [p. 5].', PERSA, '900');
 t('IT: pagina con le formule intere → il conto inventato è rifiutato', 'Con a = 2,5 m/s², v = 10 m/s [p. 5].', 'La velocità è v = v0 + a t (3.12)\nUn treno parte da fermo.', '2,5');

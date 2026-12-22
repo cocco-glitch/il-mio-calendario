@@ -4,6 +4,17 @@ import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'
 const RAD = path.join(path.dirname(new URL(import.meta.url).pathname), '..'), ts = createRequire(import.meta.url)('typescript'), sb = {}; vm.createContext(sb);
 vm.runInContext(ts.transpileModule(fs.readFileSync(path.join(RAD, 'src', 'su-richiesta', '07-pronuncia.ts'), 'utf8'), { compilerOptions: { target: 7 } }).outputText + '\n;this.P = Pronuncia;', sb);
 const IT = [
+  // 23/12, trovati da una verifica indipendente: intervalli con gli spazi, asterisco come «per», pressione
+  ['Dose: 10 – 20 mg al giorno', 'Dose: 10-20 milligrammi al giorno'],
+  ['Litiemia: 0,6 – 0,8 mEq/L', 'Litiemia: 0,6-0,8 mEq/L'],
+  ['QI 70 – 85', 'QI 70-85'],
+  ['Dai 18 – 65 anni', 'Dai 18-65 anni'],
+  ['Circa 36 – 37 °C', 'Circa 36-37 gradi Celsius'],
+  ['Tra il 10% - 20% dei casi', 'Tra il 10-20 per cento dei casi'],
+  ['x = 10 – 30', 'x uguale a 10 meno 30'],
+  ['8 - 3 = 5', '8 meno 3 uguale a 5'],
+  ['2,5*10^-3', '2,5 per 10 alla meno 3'],
+  ['PA 120/80 mmHg', 'PA 120 su 80 mmHg'],
   // potenze e pedici seguiti da una lettera
   ['P = I²R', 'P uguale a I al quadrato R'],
   ['g = d²h/dt²', 'g uguale a d al quadrato h fratto d t al quadrato'],

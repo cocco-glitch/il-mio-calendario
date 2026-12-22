@@ -75,21 +75,24 @@ const TestoWind = (() => {
 
   // ---------- frasi su ciò che non c'è ----------
   const FONTE = '(?:(?:le|queste|tue) pagine|(?:il|questo) (?:libro|testo|brano|capitolo|estratto)|l[\'’]estratto|(?:la|questa) pagina)',
-    DOVE = '(?:(?:nel|in quest)[\\p{L}\']* (?:pagin\\p{L}+|libro|testo|brano|estratto)|nell[\'’]estratto|qui)', FIG = '(?:figura|immagine|tabella)',
+    DOVE = '(?:(?:nel|in quest)[\\p{L}\']* (?:pagin\\p{L}+|libro|testo|brano|estratto)|nell[\'’]estratto)', FIG = '(?:figura|immagine|tabella)',
     DETTO = '(?:spiegat|riportat|indicat|definit|scritt|trattat|precisat|specificat|fornit|present|descritt)\\p{L}*';
   /** Regole di forma (IT): la fonte che «non dice/spiega/riporta…», «nelle pagine non c'è…», chi scrive che «non può spiegare» o «non vede la
    *  figura», il testo che «si interrompe». Le «fonti» storiche e la figura che «non mostra» restano: sono contenuto. */
   const VUOTO = RegExp([
     FONTE + '(?:\\s+(?:qui|che ho|a disposizione|di questa lezione|del libro|(?:fornit|allegat|disponibil)\\p{L}+))*\\s+(?:però\\s+)?non\\s+(?:(?:lo|la|li|le|ne|ci|mi|si|è|sono|viene|vengono)\\s+)*(?:dic|spieg|riport|indic|conten|contien|specific|precis|mostr|forni|approfond|tratt|descriv|definisc|chiari|bast|parl|elenc|danno|dà|entra|svilupp|c[\'’]è)',
     DOVE + '[^,;.]{0,30}\\s+non\\s+(?:c[\'’]è|ci sono|si (?:trov|dic|spieg|parl)|compar|(?:è|sono|viene|vengono)\\s+' + DETTO + ')',
-    'non\\s+(?:è|sono|viene|vengono)\\s+' + DETTO + '\\s+(?:' + DOVE + '|dal libro|dalle pagine)',
+    'qui\\s+non\\s+(?:(?:si|viene|vengono|è)\\s+)?(?:dic|dett|spieg|riport|parl|tratt[aio]|approfond|specific|precis)',   // «qui non c'è attrito», «qui il farmaco non è indicato» sono contenuto
+    'non\\s+(?:è|sono|viene|vengono)\\s+' + DETTO + '\\s+(?:' + DOVE + '|dal libro|dalle pagine)', 'non\\s+(?:è|sono|viene|vengono)\\s+(?:spiegat|riportat|trattat|precisat|specificat)\\p{L}*\\s+qui',
     'non\\s+(?:posso|riesco a|sono in grado di)\\s+(?:\\p{L}+\\s+)?(?:spiegar|veder|descriver|approfondir|mostrar|legger|completar|ricostruir)',
     'non\\s+(?:ho|vedo|ricevo)\\s+(?:(?:il|la|le|l[\'’]|quest\\p{L}+)\\s*)?(?:' + FIG + '|pagin|testo)', FIG + '[^,;.]{0,25}\\s(?:che\\s+)?non\\s+(?:vedo|mi\\s|è\\s+(?:stata\\s+)?(?:fornit|allegat|disponibil|visibil))',
-    '(?:' + FONTE + '|la frase|il discorso|il paragrafo)\\s+(?:qui\\s+)?(?:si interromp|si ferma|finisc\\p{L}* qui|è\\s+(?:tagliat|interrott|troncat|incomplet))',
+    '(?:' + FONTE + '|la frase|il paragrafo)\\s+(?:qui\\s+)?(?:si interromp|si ferma|finisc\\p{L}* qui|è\\s+(?:tagliat|interrott|troncat|incomplet))',
   ].map(x => '(?<!\\p{L})(?:' + x + ')').join('|'), 'iu');
   /** Una frase vuota si toglie; se il vuoto è solo una parte («…cresce, ma le pagine non dicono di quanto»), resta la parte che spiega. */
-  function piena(f: string): string {
-    const m = VUOTO.exec(f); if (!m) return f;
+  function piena(f: string, _cit?: unknown, pagine = ''): string {
+    // 23/12 (W-1): dentro «…» parla qualcun altro («non riesco a leggere» del paziente); e una frase che sta quasi tutta nella pagina è del libro
+    const m = VUOTO.exec(f.replace(/«[^«»]*»/g, x => '«' + '_'.repeat(x.length - 2) + '»')); if (!m) return f;
+    if (pagine) { const p = new Set(parole(pagine)), w = parole(f.replace(CIT, '')).filter(x => x.length > 3); if (w.length > 3 && w.filter(x => p.has(x)).length >= w.length * .7) return f; }
     const cit = (f.match(CIT) || []).join(' '), chiudi = (x: string) => lung(x) >= 4 && !VUOTO.test(x) ? M(x.replace(CIT, '').trim().replace(/[\s,;:.]+$/, '')) + (cit ? ' ' + cit : '') + '.' : '';
     if (/^\W*(?:anche se|benché|sebbene)(?!\p{L})/iu.test(f)) { const k = f.indexOf(',', m.index + m[0].length); return k < 0 ? '' : chiudi(f.slice(k + 1)); }
     const t = /^(.*?)(?:\s*[;—–(]\s*|,?\s+(?:ma|però|anche se|benché|sebbene)\s+)(?:[^\s,;]+\s+){0,3}$/iu.exec(f.slice(0, m.index));
@@ -117,8 +120,8 @@ const TestoWind = (() => {
 
   /** Tutto il controllo dopo la risposta, 0 token. `pag` = pagine che Wind ha visto; `oltre` = etichette dei soli richiami. */
   const ripulisci = (testo: string, pag: PagTW[], oltre: string[] = [], prima: string[] = []): string => {
-    const o = new Set(oltre.map(x => x.toLowerCase()));
-    return perFrase(Locale.senzaNumFormula(Locale.glosse(Locale.lettere(Locale.nonDalLibro(testo, Locale.definiti(prima)) || testo))), (f, cit) => { const x = piena(f); return x && citata(x, cit, pag, o); });
+    const o = new Set(oltre.map(x => x.toLowerCase())), tutte = pag.map(p => p.testo).join('\n');
+    return perFrase(Locale.senzaNumFormula(Locale.glosse(Locale.lettere(Locale.nonDalLibro(testo, Locale.definiti(prima)) || testo))), (f, cit) => { const x = piena(f, cit, tutte); return x && citata(x, cit, pag, o); });
   };
   /** Le frasi con i numeri che le pagine non hanno, via (Locale.fedele dice quali). */
   function senzaNumeri(testo: string, fonti: string, pag: PagTW[]): string {

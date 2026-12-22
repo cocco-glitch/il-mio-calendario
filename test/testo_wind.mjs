@@ -37,6 +37,15 @@ resta('Il testo del contratto non è valido senza la firma [p. 2].', 'diritto: �
 resta('La figura del padre non è definita dal ruolo economico [p. 5].', 'psicologia: figura non è un\'immagine');
 resta('La forza non compie lavoro se non c\'è spostamento [p. 12].', 'fisica: «non c\'è» di contenuto');
 resta('Il libro di Keynes non piacque ai contemporanei [p. 1].', 'economia: libro come argomento');
+// 23/12, verifica indipendente (W-1): frasi vere che la regola toglieva
+resta('Qui l\'aspirina non è indicata, perché aumenta il rischio di emorragia [p. 4].', 'medicina: controindicazione');
+resta('Qui la derivata non è definita, perché i due limiti sono diversi [p. 4].', 'matematica: non definita');
+resta('Qui non c\'è attrito, quindi l\'energia si conserva [p. 4].', 'fisica: «qui non c\'è»');
+resta('Nel blocco del pensiero il discorso si interrompe all\'improvviso [p. 4].', 'psichiatria: il discorso del paziente');
+resta('Nell\'alessia pura il paziente dice «non riesco a leggere», ma scrive bene [p. 4].', 'neurologia: parole del paziente tra virgolette');
+via('Il secondo principio, citato più avanti, non è spiegato qui.', '«non è spiegato qui»');
+via('Qui non si spiega come si ricava la formula.', '«qui non si spiega»');
+ug(T.ripulisci('Se il paragrafo finisce qui, la clausola non si applica [p. 2].', [P(2, 'Se il paragrafo finisce qui, la clausola non si applica al contratto.')]), 'Se il paragrafo finisce qui, la clausola non si applica [p. 2].', 'diritto: la frase sta nella pagina');
 const par = 'La domanda cala se il prezzo sale. Le pagine non dicono di quanto [p. 7].\n\nIl testo si interrompe qui [p. 8].\n\nPerò il libro non lo spiega. Tuttavia l\'offerta cresce con il prezzo [p. 8].';
 ug(T.perFrase(par, T.piena), 'La domanda cala se il prezzo sale [p. 7].\n\nL\'offerta cresce con il prezzo [p. 8].', 'paragrafi interi: pagina riattaccata, paragrafo vuoto tolto, niente «tuttavia» orfano');
 ug(T.perFrase('Le pagine non dicono altro.', T.piena), 'Le pagine non dicono altro.', 'mai un testo vuoto');

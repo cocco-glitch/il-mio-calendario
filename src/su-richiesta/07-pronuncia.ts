@@ -40,13 +40,17 @@ const Pronuncia = (() => {
     const unita = (u: string, uno: boolean, sotto = false): string => { const m = u.match(/^(.*?)(⁻?)([¹²³]?)$/)!, n = nome(m[1], uno || sotto), q = m[3] === '²' ? d(uno || sotto ? 'quadrato' : 'quadrati', 'squared') : m[3] === '³' ? d(uno || sotto ? 'cubo' : 'cubi', 'cubed') : '';
       return (sotto || m[2] ? d(m[1] === 'h' ? 'all\'' : /mol$|cal$/.test(m[1]) ? 'per ' : 'al ', 'per ') : '') + (m[2] && !sotto ? nome(m[1], true) + (q ? ' ' + d(q.replace(/i$/, 'o'), q) : '') : n + (q ? ' ' + q : '')); };
     const misura = (a: string, resto: string, uno: boolean) => unita(a, uno) + [...resto.matchAll(RegExp('([/· ])\\s*(' + UN + ES + ')', 'gu'))].map(x => ' ' + (x[2].includes('⁻') || x[1] === '/' ? '' : d('per ', '')) + unita(x[2], uno && x[1] !== '/', x[1] === '/' && !x[2].includes('⁻'))).join('');
-    let s = String(testo || '').replace(/\*+/g, '').replace(/\u2206/g, 'Δ').replace(/[ \t\u00a0]+/g, ' ').replace(/([a-z]*)ℓ(?=(\d?))/g, (_, a: string, n: string) => [...a, 'l'].join(' ') + (n ? ' ' : '')).replace(/ʹ/g, '′').replace(/⟶/g, '→').replace(/\[([^\[\]]*)\](?=[⁰¹²³⁴-⁹⁻ⁿ])/g, ' $1␟␟').replace(/\[([^\[\]]*)\]/g, ' $1 ')
+    let s = String(testo || '').replace(/(?<=\d) ?\* ?(?=\d)/g, '×').replace(/\*+/g, '').replace(/\u2206/g, 'Δ').replace(/[ \t\u00a0]+/g, ' ').replace(/([a-z]*)ℓ(?=(\d?))/g, (_, a: string, n: string) => [...a, 'l'].join(' ') + (n ? ' ' : '')).replace(/ʹ/g, '′').replace(/⟶/g, '→').replace(/\[([^\[\]]*)\](?=[⁰¹²³⁴-⁹⁻ⁿ])/g, ' $1␟␟').replace(/\[([^\[\]]*)\]/g, ' $1 ')
       .replace(/(?<=(?<!['\d.,])\d)'(?![\p{L}\d])/gu, '′')
       .replace(/(\S+) → (\S+)/g, (x, a: string, b: string) => /\p{Ll}{3}/u.test(a + ' ' + b) ? a + ', ' + b : x).replace(/ ?\([♀♂]\)/g, '').replace(/^\s*[-–•]\s+/gm, '');
     // «–» e «-» in una formula sono un meno, mai un inciso: subito dopo una relazione, o tra due termini con una relazione o un'operazione vicina
     s = s.replace(/(?<=[=<>≤≥≈×·+] ?)[–-] ?(?=[\p{L}\d(√½])/gu, '−').replace(/(\S+) [–-] ?(?=(\S+)( \p{L}{3})?)/gu, (x, a: string, b: string, w: string | undefined, i: number, t: string) => {
       const parola = (y: string) => /^[(«]?\p{L}+[,.;:)»]*$/u.test(y) && (/\p{L}{4}/u.test(y) || /\p{L}{3}/u.test(y) && /[aeiouàèéìòù]/i.test(y)), vicino = (t.slice(0, i + a.length).split(/\p{L}{4,}|[;:!?]|\. /u).pop() || '') + (t.slice(i + x.length).split(/\p{L}{4,}|[;:!?]|\. /u)[0]);
       return /^\d+$/.test(a) && /\p{L}{3} $/u.test(t.slice(0, i)) || parola(a) || parola(b) || /^[a-zèé]{1,2}$/.test(b) && w || !/[=<>≤≥≈∝+×·√²³]/.test(vicino) ? x : a + ' − '; });
+    // 23/12 (P-1): «10 – 20 mg», «70 – 85», «10% - 20%»: due numeri crescenti, senza un'operazione accanto, sono un intervallo e non una sottrazione
+    s = s.replace(/(?<![=+×·*/^<>≤≥≈−–-] ?|[\p{L}\p{N}.,/])(\d+(?:[.,]\d+)?) ?%? [–-] (\d+(?:[.,]\d+)?)(?![\d/^]|[.,]\d| ?[=+×·*<>≤≥≈−–-]|\p{L}(?!\p{L}))/gu,
+      (x, a: string, b: string) => parseFloat(a.replace(',', '.')) < parseFloat(b.replace(',', '.')) ? a + '-' + b : x)
+      .replace(/(?<=\d{2})\/(?=\d{2,3} ?mmHg)/g, d(' su ', ' over '));
     // isotopi: «³²P» → «P 32»; prodotti con « · » dentro una formula
     s = s.replace(/(?<=[⁰¹²³⁴-⁹]\p{Lu}\p{Ll}?)\/(?=[⁰¹²³⁴-⁹])/gu, ', ').replace(/(?<![\p{L}\p{N})\]])([⁰¹²³⁴-⁹]+)(\p{Lu}\p{Ll}?)(?!\p{L})/gu, (_, n: string, e: string) => e + ' ' + nudo(n)).replace(/(?<=\d) · (?=10[⁰¹²³⁴-⁹⁻]|\(\d)|(?<=\d (?:[a-zµ]{1,3}|[a-zµ]{1,3} \p{Ll}+)) · (?=\d+(?:[.,]\d+)? ?\p{L}+\/)/gu, '·')
       .replace(/[^.;!?\n]*=[^.;!?\n]*/g, x => x.replace(/ · (?=([^·]*))/g, (y, z: string) => x.split(' · ').length > 2 && z.includes('=') || /^\p{L}{4}/u.test(z) ? y : '·'))
