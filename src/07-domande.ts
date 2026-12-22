@@ -39,8 +39,8 @@ const Domande = (() => {
       else { nuove.push(id); Stato.salva({ id, type: 'domanda', updatedAt: 0, schedaId, titolo, q, giusta, spieg: spieg || undefined, volte: 1, giuste: 0, ultima: oggiK, esito: 'sbagliata' } as Domanda, true); }
     }
     // Le domande note che stavolta non sono tra le sbagliate: giuste (nel ripasso errori, solo quelle aperte)
-    // (solo se il quiz ha mostrato «Da rivedere» o è tutto giusto: un formato diverso non deve «risolvere» nulla)
-    if (sb.length || d.pct === 100) for (const r of mie) {
+    // (solo se il quiz ha mostrato «Da rivedere», è tutto giusto o dice quali domande ha svolto: un formato diverso non deve «risolvere» nulla)
+    if (sb.length || d.pct === 100 || svolte) for (const r of mie) {
       if (assistite.has(norm(r.q)) || (svolte && !svolte.has(norm(r.q))) || sbagliateId.has(r.id) || (d.errori && r.esito !== 'sbagliata')) continue;
       Stato.salva(Object.assign(r, { giuste: r.giuste + 1, ultima: oggiK, esito: 'giusta' }), true);
     }

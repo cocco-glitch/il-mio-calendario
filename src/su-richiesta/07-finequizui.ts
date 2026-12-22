@@ -148,7 +148,7 @@ const FineQuizUI = (() => {
     if (det.some(e => e.consultataFonte) && !box.querySelector('.qz-consultazione')) inserisci(box, h('p.qz-consultazione', null,
       'Con consultazione del libro: ' + det.filter(e => e.consultataFonte).length + ' risposte. Riprovaci senza consultarlo per verificare la padronanza autonoma.'));
     const riga = rigaConcetti(stati, det.filter(e => e.con && e.con.ripiego).length);
-    if (p.solido) { solido(id, box, riga); return; }
+    if (p.solido && r.giuste === r.totale) { solido(id, box, riga); return; }   // 22/12: non con domande saltate o annullate
     if (!p.mostra) { if (riga) inserisci(box, riga); return; }
     const NOMI: Record<SceltaFine, string> = { carte: '🃏 Flashcard mirate', nota: '📝 Blocco note (Cornell)', entrambi: '🃏 + 📝 Entrambi' };
     const SOTTO: Record<SceltaFine, string> = {

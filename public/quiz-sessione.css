@@ -158,8 +158,34 @@
   .visore:not(.qz-con-fonti) .qz-due:has(> .qz-cor > *) { grid-template-rows: fit-content(32%) minmax(0, 1fr) auto; }
   .visore:not(.qz-con-fonti) .qz-due > :is(.qz-sin, .qz-dx, .qz-cor) { gap: 8px; }
   /* poco posto: con una figura, o dopo la risposta, prima il testo, poi la figura, in fondo le etichette */
-  .visore:not(.qz-con-fonti) .qz-due:is(:has(.qz-fig), :has(> .qz-cor > *)) .qz-domanda { order: -2; } .visore:not(.qz-con-fonti) .qz-due .qz-fig { order: -1; }
+  .visore:not(.qz-con-fonti) .qz-due:is(:has(.qz-fig), :has(> .qz-cor > *)) .qz-domanda { order: -2; } .visore:not(.qz-con-fonti) .qz-due .qz-fig { order: -1; } .visore:not(.qz-con-fonti) .qz-due .qz-nulla { order: -3; }
   .visore:not(.qz-con-fonti) .qz-due .qz-opz-b { min-height: 44px; padding-block: 6px; line-height: 1.3; }
   .visore:not(.qz-con-fonti) .qz-due .qz-cert { border-top: 1px solid var(--linea); padding-top: 2px; } .visore:not(.qz-con-fonti) .qz-due .qz-cert .chips { margin-top: 0; } .visore:not(.qz-con-fonti) .qz-due .qz-cert .chip { min-height: 44px; }
   .visore:not(.qz-con-fonti) .qz-due .qz-zoom-b { padding: 4px; } .visore:not(.qz-con-fonti) .qz-due .qz-zoom-b svg { max-height: 92px; }
 }
+/* 22/12 «Metti in ordine» (bozza approvata dall'utente): righe con lo stesso filo delle risposte, numero in colonna, esito a segno oltre che a colore */
+.qz-opz-b[data-seq] { grid-template-columns: minmax(0, 1fr); }
+.qz-seq { margin: 0; padding-left: 28px; font-size: 16px; font-variant-numeric: tabular-nums; } .qz-seq:empty { display: none; }
+.qz-seq li { position: relative; padding: 12px 32px 12px 4px; border-bottom: 1px solid var(--linea); overflow-wrap: anywhere; }
+.qz-seq li .tenue { display: block; margin-top: 4px; } .qz-seq li .qz-spunta { position: absolute; top: 12px; right: 4px; }
+.qz-seq:has(+ .qz-opz) li:last-child { border-bottom: 0; }
+.qz-seq .ok { color: var(--sem-verde); } .qz-seq .ko { color: var(--rosso); }
+/* 22/12 «Abbinamento» (utente: «una diramazione simile alle nostre mappe concettuali»): caselle e rami delle mappe (.mp-nodo, .mp-linea).
+   Il segno sta sul bordo della voce, dove parte il ramo: due rami incrociati hanno lo stesso punto di mezzo e i segni si coprirebbero */
+.qz-abb { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 48px; }
+.qz-abb-c { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-width: 0; } .qz-abb > :is(p, .btn) { grid-column: 1 / -1; margin: 0; }
+.qz-rami { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.qz-nodo { position: relative; width: 100%; min-height: 48px; padding: 12px; text-align: left; background: var(--sup); border: 1px solid var(--linea); border-radius: var(--r-s); color: var(--testo); font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; hyphens: auto; cursor: pointer; transition: transform var(--mv-istante) var(--curva); }
+.qz-nodo:active:not(:disabled) { transform: scale(.985); } .qz-nodo.unito { border-color: var(--muto); } .qz-nodo.scelto { box-shadow: inset 0 0 0 2px var(--accento); }
+.qz-nodo:disabled { opacity: 1; color: var(--testo); cursor: default; } .qz-nodo.ok { border-color: var(--sem-verde); } .qz-nodo.ko { border-color: var(--rosso); }
+.qz-abb-c:first-of-type .qz-nodo:disabled { padding-right: 20px; } .qz-nodo .tenue { display: block; margin-top: 4px; }
+.qz-nodo .qz-spunta { position: absolute; right: -12px; top: calc(50% - 12px); width: 24px; height: 24px; padding: 3px; box-sizing: border-box; border-radius: 50%; background: var(--sup); border: 1px solid; color: var(--sem-verde); } .qz-nodo.ko .qz-spunta { color: var(--rosso); }
+.qz-rami .ok { stroke: var(--sem-verde); stroke-width: 2; } .qz-rami .ko { stroke: var(--rosso); stroke-width: 2; stroke-dasharray: 5 4; } .qz-rami .nuovo { animation: qz-pag-entra var(--mv-breve) var(--curva); }
+.qz-abb .btn:disabled { opacity: .45; }
+/* 22/12 domanda annullata (utente: spiegazione aperta prima di rispondere). Il colore è quello del testo già passato della lezione (style.css, .lz.ascolto);
+   qui solo peso leggero, disegni della figura nello stesso colore, niente fondi: si legge ma non sembra più da toccare */
+.qz-spenta { --ink: var(--tenue); --accent: var(--tenue); --muted: var(--tenue); --ok: var(--tenue); --bad: var(--tenue); --warn: var(--tenue); font-weight: 400; cursor: default; }
+.qz-spenta .qz-lett { border-style: dashed; } .qz-spenta :is(.btn, .chip), .qz-abb.qz-spenta p, p.qz-spenta.piccolo { display: none; }
+.qz-nulla { margin: 0; color: var(--tenue); font-size: 14px; } .qz-nulla b { display: block; font-size: 16px; font-weight: 600; color: var(--testo); }
+.qz-chiede .chip { background: var(--sup); min-height: 44px; }
+.qz-metro .nulla::before { width: min(6px, 70%); height: 12px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--muto); }

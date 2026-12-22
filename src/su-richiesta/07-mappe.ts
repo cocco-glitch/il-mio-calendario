@@ -76,11 +76,6 @@ const MappaModello = (() => {
     metti(r, 0);
     return out;
   }
-  /** Curva da destra del padre a sinistra del figlio (orizzontale ai due capi, come NotebookLM). */
-  function curva(a: PosMappa, b: PosMappa, scarto = 0): string {
-    const x1 = a.x + a.w + scarto, y1 = a.y + a.h / 2, x2 = b.x, y2 = b.y + b.h / 2, dx = (x2 - x1) / 2;
-    return 'M' + x1 + ' ' + y1 + 'C' + (x1 + dx) + ' ' + y1 + ' ' + (x2 - dx) + ' ' + y2 + ' ' + x2 + ' ' + y2;
-  }
   /** Copia senza i campi di servizio, per l'annulla. */
   const foto = (m: MappaRec): string => JSON.stringify({ nodi: m.nodi, legami: m.legami });
   const vuota = (m: MappaRec): boolean => m.nodi.length === 1 && !radice(m).t.trim();
@@ -100,7 +95,7 @@ const MappaModello = (() => {
   }
   /** Misura stimata di un rettangolo (per la miniatura, senza DOM): una riga ogni ~22 caratteri, come .mp-nodo largo al massimo 200 px. */
   const stima = (n: NodoMappa) => { const c = Math.max(1, n.t.length), w = Math.min(200, Math.max(72, c * 7 + 32)); return { w, h: 44 + 20 * (Math.ceil(c * 7 / 168) - 1) }; };
-  return { nuova, radice, nodo, figli, sotto, aggiungi, accanto, elimina, collega, visibili, disponi, curva, foto, vuota, testo, stima };
+  return { nuova, radice, nodo, figli, sotto, aggiungi, accanto, elimina, collega, visibili, disponi, curva: (a: PosMappa, b: PosMappa, scarto?: number) => curvaRamo(a, b, scarto), foto, vuota, testo, stima };
 })();
 
 /** Da dove si apre una mappa: `da` = appunto di partenza (primo nella scelta di «Riporta»), `inserisci` = l'editor di quell'appunto è aperto

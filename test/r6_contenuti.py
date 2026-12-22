@@ -171,7 +171,7 @@ with sync_playwright() as p:
     pg.evaluate("""async () => { const t = trovaScheda('C-3.1.1-1');
       await QuizApp.apri(t.pk, t.m, t.micro, t.s, () => [{ id: 'r6-q', sk: t.s.id, t: 'mcq', lv: 'Sbarramento', q: 'Domanda R6?', o: ['Uno', 'Due', 'Tre', 'Quattro'], e: 'Spiegazione.',
         cit: [{ t: 'Fonte cattiva', f: 'Libro', l: 'javascript:window.__x=4' }, { t: 'Fonte buona', f: 'Sito', l: 'https://esempio.it/p' }] }], { occh: 'R6', titolo: 'R6', modo: 'neuro' }); }""")
-    pg.locator('[data-az="fonti"]').first.click(); pg.wait_for_selector('.qz-box')
+    pg.locator('[data-az="fonti"]').first.click(); pg.click('[data-az="fontisi"]'); pg.wait_for_selector('.qz-spiega')   # 22/12: prima di rispondere si apre solo dopo l'avviso
     r = pg.evaluate("[...document.querySelectorAll('.qz-box a')].map(a => a.getAttribute('href'))")
     ok(r == ['https://esempio.it/p'], 'U-127: nella spiegazione dalle fonti del quiz solo il link https, niente javascript: (%s)' % r)
     pg.keyboard.press('Escape')

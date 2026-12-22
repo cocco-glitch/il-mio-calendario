@@ -113,6 +113,8 @@ const Banca = (() => {
 const AVV_CERT = 'Prima dimmi quanto sei sicuro (1, 2 o 3).';
 /** 14/12 effetti: spunta della risposta giusta, si disegna quando la risposta è appena data (.qz-appena). */
 const SPUNTA_QZ = '<svg class="qz-spunta" viewBox="0 0 20 20" aria-hidden="true"><path pathLength="1" d="M4 10.5l4 4 8-9"/></svg>';
+/** 22/12: esito di una riga (sequenza, abbinamento) a segno e a parole per i lettori di schermo, mai solo col colore. */
+const segnoQz = (ok: boolean) => (ok ? SPUNTA_QZ : SPUNTA_QZ.replace('M4 10.5l4 4 8-9', 'M5 5l10 10M15 5L5 15')) + '<span class="solo-lettori">' + (ok ? 'Giusto.' : 'Sbagliato.') + '</span>';
 const QuizApp = (() => {
   const L = ['A', 'B', 'C', 'D', 'E'];
   const esc = (s: any) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');   // v0.56.2: anche negli attributi
@@ -266,22 +268,59 @@ const QuizApp = (() => {
       return o;
     }
     const leggiLista = (v: any): string[] => { try { const j = JSON.parse(String(v)); return Array.isArray(j) ? j : []; } catch (_) { return []; } };
+    /** Legami di «Abbinamento»; da una sessione di prima (testi in `picked` o `abb`) ogni testo prende la prima casella libera uguale. */
+    function legamiDi(x: Voce): number[] {
+      const cp = x.d.coppieOk || []; if (x.legami?.length === cp.length) return x.legami;
+      const t = x.picked !== null ? leggiLista(x.picked) : x.abb || [], usati = new Set<number>(); delete x.abb;
+      return x.legami = cp.map((_, k) => { const u = (j: number) => cp[j][1] === t[k], i = x.ord.find(j => !usati.has(j) && u(j)) ?? (x.picked !== null ? x.ord.find(u) : undefined) ?? -1; usati.add(i); return i; });
+    }
+    let presa = '', vistaRami: ResizeObserver | undefined;   // casella scelta («s0» a sinistra, «d2» a destra), in attesa dell'altra
+    /** Tocco su una casella: due caselle di lati diversi si collegano; una casella già collegata scioglie il suo legame e resta scelta. */
+    function toccaCasella(x: Voce, c: string): void {
+      const lg = legamiDi(x), altra = presa, sin = c[0] === 's', i = +c.slice(1), k = sin ? i : lg.indexOf(i); let nuovo = -1;
+      if (k >= 0 && lg[k] >= 0) lg[k] = -1; else if (altra === c) { presa = ''; rami(x); return; }
+      presa = c;
+      if (altra && altra[0] !== c[0]) {
+        const s = sin ? i : +altra.slice(1), j = sin ? +altra.slice(1) : i, v = lg.indexOf(j); if (v >= 0) lg[v] = -1;
+        lg[s] = j; nuovo = s; presa = '';
+      }
+      if (differita()) { if (lg.includes(-1)) delete x.risposta; else x.risposta = testiAbb(x); }
+      rami(x, nuovo); salva();
+    }
+    const testiAbb = (x: Voce) => JSON.stringify(legamiDi(x).map(i => x.d.coppieOk![i][1]));
+    /** Rami e stato delle caselle, senza ridisegnare la domanda (fuoco e scorrimento restano): a ogni tocco, ridisegno e cambio di misura. */
+    function rami(x: Voce, nuovo = -1): void {
+      const f = app.querySelector<HTMLElement>('.qz-abb'); if (!f) return;
+      const cp = x.d.coppieOk || [], lg = legamiDi(x), a = data(x), n = lg.filter(i => i >= 0).length, el = (c: string) => f.querySelector<HTMLElement>('[data-abb="' + c + '"]')!;
+      const pos = (c: string): PosMappa => { const e = el(c); return { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }; };
+      f.querySelector('svg')!.innerHTML = lg.map((i, k) => i < 0 ? '' : '<path class="mp-linea' + (a ? cp[i][1] === cp[k][1] ? ' ok' : ' ko' : k === nuovo ? ' nuovo' : '') + '" d="' + curvaRamo(pos('s' + k), pos('d' + i), a ? 12 : 0) + '"/>').join('');
+      if (a) return;
+      cp.forEach((_, k) => (['s', 'd'] as const).forEach(l => {
+        const e = el(l + k), v = l === 's' ? lg[k] : lg.indexOf(k), t = testoPiano(cp[k][l === 's' ? 0 : 1]);
+        e.classList.toggle('scelto', presa === l + k); e.classList.toggle('unito', v >= 0); e.setAttribute('aria-pressed', String(presa === l + k));
+        e.setAttribute('aria-label', t + (v >= 0 ? ', collegato a ' + testoPiano(cp[v][l === 's' ? 1 : 0]) : presa === l + k ? ', scelto: tocca la casella da collegare' : ', da collegare'));
+      }));
+      const p = f.querySelector('p')!, msg = n === cp.length ? 'Tutte collegate. Tocca una casella per sciogliere il legame.' : n || presa ? 'Collegate ' + n + ' di ' + cp.length : 'Tocca una voce, poi la casella che le corrisponde.';
+      if (p.textContent !== msg) p.textContent = msg;
+      f.querySelector<HTMLButtonElement>('.btn')!.disabled = n < cp.length;
+    }
     function areaNuoviTipi(x: Voce, a: boolean): string {
       const d = x.d;
       if (d.t === 'sequenza') {
         const seq = d.sequenzaOk || [], sel = x.sel || [];
         if (a) { const sc = leggiLista(x.picked);
-          return '<ol class="qz-seq">' + sc.map((t, k) => '<li class="' + (t === seq[k] ? 'ok' : 'ko') + '">' + fmt(t) + (t === seq[k] ? '' : ' <span class="tenue piccolo">(al posto ' + (k + 1) + ' va «' + fmt(seq[k]) + '»)</span>') + '</li>').join('') + '</ol>'; }
+          return '<ol class="qz-seq">' + sc.map((t, k) => '<li class="' + (t === seq[k] ? 'ok' : 'ko') + '">' + fmt(t) + segnoQz(t === seq[k]) + (t === seq[k] ? '' : ' <span class="tenue piccolo">Al posto ' + (k + 1) + ' va «' + fmt(seq[k]) + '»</span>') + '</li>').join('') + '</ol>'; }
         return '<ol class="qz-seq">' + sel.map(i => '<li>' + fmt(seq[i]) + '</li>').join('') + '</ol>'
           + '<div class="qz-opz">' + x.ord.filter(i => !sel.includes(i)).map(i => '<button type="button" class="qz-opz-b" data-seq="' + i + '"><span>' + fmt(seq[i]) + '</span></button>').join('') + '</div>'
           + (sel.length ? '<div class="chips"><button type="button" class="chip" data-az="seqreset">↺ Ricomincia l\'ordine</button></div>' : '<p class="tenue piccolo">Tocca gli elementi nell\'ordine giusto.</p>');
       }
       if (d.t === 'abbinamento') {
-        const cp = d.coppieOk || [], sc = a ? leggiLista(x.picked) : [];
-        return '<form class="qz-abb" autocomplete="off">' + cp.map((c, k) => '<label class="qz-abb-r"><span>' + fmt(c[0]) + '</span>'
-          + (a ? '<span class="' + (sc[k] === c[1] ? 'ok' : 'ko') + '">' + fmt(sc[k] || '—') + (sc[k] === c[1] ? '' : ' → ' + fmt(c[1])) + '</span>'
-            : '<select data-abb="' + k + '"><option value="">Scegli…</option>' + x.ord.map(i => '<option value="' + esc(cp[i][1]) + '">' + esc(cp[i][1]) + '</option>').join('') + '</select>') + '</label>').join('')
-          + (a ? '' : '<button type="submit" class="btn">Verifica</button>') + '</form>';
+        // 22/12 (utente: «una diramazione simile alle nostre mappe concettuali»): due colonne di caselle, il ramo lo traccia rami()
+        const cp = d.coppieOk || [], lg = legamiDi(x), segni = a ? lg.map((i, k) => i >= 0 && cp[i][1] === cp[k][1]) : [];
+        const casella = (lato: 's' | 'd', i: number, k: number) => '<button type="button" class="qz-nodo' + (a && k >= 0 ? segni[k] ? ' ok' : ' ko' : '') + '" data-abb="' + lato + i + '"' + (a ? ' disabled' : '') + '><span>' + fmt(cp[i][lato === 's' ? 0 : 1]) + '</span>'
+          + (a && lato === 's' ? segnoQz(segni[i]).replace('.</span>', ', collegato a ' + esc(testoPiano(cp[lg[i]]?.[1] || 'nessuna casella')) + '.</span>') + (segni[i] ? '' : '<span class="tenue piccolo">Va con «' + fmt(cp[i][1]) + '»</span>') : '') + '</button>';
+        return '<form class="qz-abb" autocomplete="off"><svg class="qz-rami" aria-hidden="true"></svg><div class="qz-abb-c" role="group" aria-label="Voci">' + cp.map((_, k) => casella('s', k, k)).join('') + '</div><div class="qz-abb-c" role="group" aria-label="Da collegare">'
+          + x.ord.map(i => casella('d', i, lg.indexOf(i))).join('') + '</div>' + (a ? '' : '<p class="tenue piccolo" role="status"></p><button type="submit" class="btn">Verifica</button>') + '</form>';
       }
       // v0.64: codice in monospazio senza correttore; dopo «Verifica» la rubrica propone il voto e decide l'utente
       const cod = codice(d), chiusa = a || !!x.daConf, ta = cod ? ' class="qz-codice' + (a ? ' ' + (x.ok ? 'ok' : 'ko') : '') + '" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Scrivi il codice (' + esc(d.linguaCodice) + ')"'
@@ -301,11 +340,23 @@ const QuizApp = (() => {
     const nuovo = (idx: number[], rip: boolean) => {
       if (P.length) strumenti?.nuova();
       P = idx.map(i => { const d = dati.domande[i]; return { d, ord: ordineIniziale(d), picked: null, ok: null, hid: [], sel: [], cert: null }; });
-      annulli.clear(); registrato = false;
+      annulli.clear(); registrato = chiede = false; presa = '';
       storia = []; faticaOn = false; faticaZitta = 0;
       cur = 0; ripasso = rip; apertaX = false; finito = false; consegnato = false; disegnaQ(); v.corpo.scrollTop = 0;
     };
-    const fatta = (x: Voce) => x.picked !== null && !x.daConf;
+    const data = (x: Voce) => x.picked !== null && !x.daConf, fatta = (x: Voce) => !!x.annullata || data(x);
+    // 22/12 (utente: chi apre la spiegazione prima di rispondere ha «invalidata la domanda»): prima un avviso, poi la domanda non si risponde più
+    let chiede = false;
+    const libera = (x: Voce) => fatta(x) || !!x.daConf || consegnato;   // la spiegazione non rivela più nulla che serva a rispondere
+    function annullaDomanda(): void {
+      const x = P[cur]; if (libera(x)) return;
+      salva(() => {
+        x.annullata = true; x.ms = (x.ms || 0) + (x.t0 ? Date.now() - x.t0 : 0); delete x.t0; x.cert = null; x.sel = []; delete x.legami; delete x.abb; delete x.bozza;
+        chiede = false; presa = ''; apertaX = true;
+      });
+      disegnaQ(); esito.textContent = 'Domanda annullata: 0 punti, resta da ripassare.';
+      app.querySelector<HTMLElement>('[data-az=fonti]')?.focus({ preventScroll: true }); app.querySelector('.qz-spiega')?.scrollIntoView({ block: 'nearest' });
+    }
     const differita = () => mq === 'esame' && !consegnato;
     // F4 (fusione, B19): «perché è giusta?» su ~1 giusta su 5 (scelta fissa per domanda); riquadro e tasti nel chunk quiz-perche.js
     const perche = new Map<string, StatoPerche>(), toccaPerche = (d: DomB) => parseInt(Carte.hash(String(d.id || d.q)), 36) % 5 === 0;
@@ -313,7 +364,7 @@ const QuizApp = (() => {
     function sposta(n: number): void {
       const x = P[cur];
       if (!fatta(x) && x.t0) { x.ms = (x.ms || 0) + Date.now() - x.t0; delete x.t0; }
-      cur = n; apertaX = false; disegnaQ(); v.corpo.scrollTop = 0;
+      cur = n; apertaX = chiede = false; presa = ''; disegnaQ(); v.corpo.scrollTop = 0;
     }
     function consegna(): void {
       if (finito) return;
@@ -351,7 +402,7 @@ const QuizApp = (() => {
       const tieni = sez.filter(x => !(conConfutazioni && /^(RISPOSTA ESATTA|PERCH)/.test(x.etichetta)));
       return passi(tieni.map(x => x.etichetta ? x.etichetta.charAt(0) + x.etichetta.slice(1).toLowerCase() + ': ' + x.testo : x.testo));
     };
-    const spiegFonti = (d: DomB) => '<div class="qz-box"><span class="qz-etich">Spiegazione dalle fonti</span>'
+    const spiegFonti = (d: DomB, nulla: boolean) => '<div class="qz-box qz-spiega"><span class="qz-etich">' + (nulla ? 'Domanda annullata · spiegazione' : 'Spiegazione') + ' dalle fonti</span>'
       + (d.cit || []).map(c => '<blockquote>«' + esc(c.t) + '»<span class="qz-chi">' + esc(c.f) + (urlSicuro(c.l) ? ' · <a href="' + esc(urlSicuro(c.l)) + '" target="_blank" rel="noopener noreferrer">apri la pagina</a>' : '') + '</span></blockquote>').join('')
       + (d.cl ? '<div class="qz-mia"><b>Spiegazione di Claude</b> ' + esc(d.cl) + '</div>' : '') + (!d.cit && !d.cl ? '<p>' + fmt(Array.isArray(d.e) ? d.e.join(' ') : d.e) + '</p>' : '') + '</div>';
     function correzione(x: Voce): string {
@@ -399,7 +450,8 @@ const QuizApp = (() => {
     function metroTesto(esame: boolean): string {
       if (esame) return 'Domanda ' + (cur + 1) + ' di ' + P.length;
       const ok = P.filter(y => y.ok === true).length, ko = P.filter(y => y.ok === false).length;
-      return ok + ' corrette, ' + ko + ' sbagliate, ' + (P.length - ok - ko) + ' da fare';
+      const nu = P.filter(y => y.annullata).length;
+      return ok + ' corrette, ' + ko + ' sbagliate, ' + (nu ? nu + (nu > 1 ? ' annullate, ' : ' annullata, ') : '') + (P.length - ok - ko - nu) + ' da fare';
     }
     let disegnata: Voce | null = null, conRisposta = false, posto: number[] = [], inAttesa = 0;
     const colonne = () => [...app.querySelectorAll('.qz-due > div')];
@@ -408,25 +460,27 @@ const QuizApp = (() => {
       strumenti?.aggiorna();
       salva();
       if (finito) { risultato(); return; }
-      const x = P[cur], d = x.d, a = fatta(x), mc = d.t === 'mcq';
-      if (!a && !x.t0) x.t0 = Date.now();
+      const x = P[cur], d = x.d, a = data(x), nulla = !!x.annullata, mc = d.t === 'mcq';
+      if (!a && !nulla && !x.t0) x.t0 = Date.now();
       const neuroQ = mq === 'neuro', esame = differita();
       let s2 = (faticaOn ? '<div class="qz-neuro qz-fatica" role="status">😮‍💨 ' + esc(Neuro.TESTO_FATICA) + '<div class="chips"><button type="button" class="chip" data-az="pausa">⏸ Pausa 3 minuti</button><button type="button" class="chip" data-az="continua">Continua</button><button type="button" class="chip" data-az="chiudisess">Chiudi la sessione</button></div></div>' : '')
-        + '<div class="qz-metro" role="img" aria-label="' + esc(metroTesto(esame)) + '" style="--n:' + P.length + '">' + P.map((y, k) => '<span class="' + (esame ? (k === cur ? 'ora' : '') : y.ok === null ? (k === cur ? 'ora' : '') : y.ok ? 'ok' : 'ko') + '"></span>').join('') + '</div>'
+        + '<div class="qz-metro" role="img" aria-label="' + esc(metroTesto(esame)) + '" style="--n:' + P.length + '">' + P.map((y, k) => '<span class="' + (esame ? (k === cur ? 'ora' : '') : y.ok === null ? (k === cur ? 'ora' : y.annullata ? 'nulla' : '') : y.ok ? 'ok' : 'ko') + '"></span>').join('') + '</div>'
         + '<div class="qz-stat"><span>Domanda <b>' + rulloHtml('qz-dom', String(cur + 1)) + '</b> di ' + P.length + (ripasso ? ' · ripasso errori' : '') + (esame ? ' · Correzione alla consegna' : '<span class="qz-punteggio"> · Punteggio <b>' + punti() + '</b></span>') + '</span>'
         + '<span class="qz-stat-az"><button type="button" class="chip piccolo" data-az="modo" title="Cambia modalità">' + (neuroQ ? '🧠 Allenamento' : '📝 Esame') + '</button>'
         + (Ascolta.puo() ? '<button type="button" class="chip piccolo' + (Ascolta.on() ? ' on' : '') + '" data-az="ascolta" aria-pressed="' + Ascolta.on() + '" aria-label="Ascolta" title="Leggi ad alta voce">🔊</button>' : '') + '</span></div>'
-        + '<section class="qz-carta' + (appena === x && a ? ' qz-appena' : '') + ' qz-due"><div class="qz-sin"><div class="qz-qtesta"><span class="qz-liv lv-' + esc(d.lv) + '">' + esc(d.lv) + '</span><span>' + (NOMI_TIPO[d.t] || NOMI_TIPO.fill) + '</span>'
+        + '<section class="qz-carta' + (appena === x && a ? ' qz-appena' : '') + ' qz-due"><div class="qz-sin">' + (nulla ? '<p class="qz-nulla"><b>Domanda annullata</b> 0 punti, resta da ripassare</p>' : '') + '<div class="qz-qtesta"><span class="qz-liv lv-' + esc(d.lv) + '">' + esc(d.lv) + '</span><span>' + (NOMI_TIPO[d.t] || NOMI_TIPO.fill) + '</span>'
         // R13 A (13/12): firma «p. 42», la pagina del libro da cui viene la domanda (non in Esame: la prova resta senza rimandi)
         + (!esame && d.sourceRef?.pagina ? '<span class="linguetta" title="Pagina del libro">p. ' + esc(String(d.sourceRef.pagina)) + '</span>' : '') + '</div>';
       for (const g of d.img || []) if (dati.immagini[g.i]) s2 += '<figure class="qz-fig"><button type="button" class="qz-zoom-b" data-zoom="' + esc(g.i) + '" aria-label="Ingrandisci immagine">' + svgSicuro(dati.immagini[g.i]) + '</button><figcaption>' + esc(g.cap) + (g.f ? ' · ' + esc(g.f) : '') + '</figcaption></figure>';
       s2 += '<p class="qz-domanda">' + (d.t === 'fill' ? fmtQ(d.q) : fmt(d.q)) + '</p>';
       // redesign 15/12 (unslop, U-104): gli aiuti vanno sotto le risposte, così a 360 × 780 le risposte si vedono senza scorrere
+      const vedi = apertaX && libera(x);
       let aiuti = esame ? '' : '<div class="chips qz-aiuti">';
-      if (mc && !esame) { const rest = 2 - x.hid.length; aiuti += '<button type="button" class="chip" data-az="aiuto"' + (a || rest <= 0 ? ' disabled' : '') + '>💡 Suggerimento (' + rest + ')</button>'; }
-      if (!esame) aiuti += '<button type="button" class="chip' + (apertaX ? ' on' : '') + '" data-az="fonti">📖 Spiegazione</button>' + (d.gen || nuovoTipo(d) ? '' : '<button type="button" class="chip" data-az="modifica">✏️ Modifica</button>') + (d.mod ? '<span class="qz-mod">modificata</span>' : '') + '</div>';
-      if (apertaX && !esame) aiuti += spiegFonti(d);
-      if (neuroQ && !a) s2 += '<div class="qz-cert" role="group" aria-label="Quanto sei sicuro?"><span class="tenue piccolo">Quanto sei sicuro?</span><div class="chips">'
+      if (mc && !esame) { const rest = 2 - x.hid.length; aiuti += '<button type="button" class="chip" data-az="aiuto"' + (a || nulla || rest <= 0 ? ' disabled' : '') + '>💡 Suggerimento (' + rest + ')</button>'; }
+      if (!esame) aiuti += '<button type="button" class="chip' + (vedi ? ' on' : '') + '" data-az="fonti" aria-expanded="' + (vedi || chiede) + '">📖 Spiegazione</button>' + (d.gen || nuovoTipo(d) ? '' : '<button type="button" class="chip" data-az="modifica">✏️ Modifica</button>') + (d.mod ? '<span class="qz-mod">modificata</span>' : '') + '</div>';
+      if (vedi && !esame) aiuti += spiegFonti(d, nulla);
+      if (chiede && !esame) aiuti += '<div class="qz-box qz-chiede" role="group" aria-labelledby="qz-chiede"><p id="qz-chiede"><b>Aprirla annulla la domanda:</b> 0 punti e non potrai più rispondere.</p><div class="chips"><button type="button" class="chip" data-az="fonti">Rispondo prima io</button><button type="button" class="chip" data-az="fontisi">Apri lo stesso</button></div></div>';
+      if (neuroQ && !a && !nulla) s2 += '<div class="qz-cert" role="group" aria-label="Quanto sei sicuro?"><span class="tenue piccolo">Quanto sei sicuro?</span><div class="chips">'
         + ([1, 2, 3] as Certezza[]).map(c => '<button type="button" class="chip' + (x.cert === c ? ' on' : '') + '" aria-pressed="' + (x.cert === c) + '" aria-keyshortcuts="' + c + '" aria-label="' + NOMI_CERT[c] + ' (tasto ' + c + ')" data-cert="' + c + '">' + ['', 'Indovino', 'Abbastanza', 'Sicuro'][c] + '</button>').join('') + '</div></div>';
       s2 += '</div><div class="qz-dx">';
       if (mc) {
@@ -443,11 +497,13 @@ const QuizApp = (() => {
       if (a) s2 += correzione(x) + (x.ok && !esame && toccaPerche(d) ? boxPerche(d) : '') + riquadroAI(x);
       if (esame) s2 = s2.replace(/>Verifica<\/button>/g, '>Salva risposta</button>');
       const ultima = cur === P.length - 1;
-      s2 += '</div><div class="qz-nav"><button type="button" class="btn neutro" data-az="prec"' + (cur === 0 ? ' disabled' : '') + '>◀ Indietro</button><button type="button" class="btn' + (a ? '' : ' neutro') + '" data-az="avanti">' + (ultima ? 'Vedi il risultato' : a ? 'Avanti ▶' : 'Salta ▶') + '</button></div></section>';
+      s2 += '</div><div class="qz-nav"><button type="button" class="btn neutro" data-az="prec"' + (cur === 0 ? ' disabled' : '') + '>◀ Indietro</button><button type="button" class="btn' + (a || nulla ? '' : ' neutro') + '" data-az="avanti">' + (ultima ? 'Vedi il risultato' : a || nulla ? 'Avanti ▶' : 'Salta ▶') + '</button></div></section>';
       // 21/12 quiz in orizzontale: .qz-sin, .qz-dx e .qz-cor sono colonne con scorrimento proprio (in verticale non hanno riquadro); lo stesso quesito ridisegnato resta dov'era, appena risposto riparte dall'alto
       if (disegnata !== x || conRisposta !== !!a) posto = []; else if (!inAttesa) posto = colonne().map(e => e.scrollTop);
       disegnata = x; conRisposta = !!a;
       app.innerHTML = s2;
+      // annullata: domanda, figura e risposte come il testo già passato della lezione, fuori portata anche per tastiera e lettore di schermo
+      if (nulla) app.querySelectorAll<HTMLElement>('.qz-fig, .qz-domanda, .qz-dx > :not(.qz-aiuti, .qz-box)').forEach(e => { e.inert = true; e.classList.add('qz-spenta'); });
       const tAsc = app.querySelector<HTMLElement>('[data-az="ascolta"]'); if (tAsc) Ascolta.tasto(tAsc);   // 154: tenuto premuto, la voce
       if (tAsc && Ascolta.on() && claudeRuntime()) { if (!slAsc.isConnected) v.barra.prepend(slAsc); Ascolta.posto(slAsc); } else slAsc.remove();   // L2: nella testata (entro 120 px dall'alto), non sopra i tasti
       strumenti?.disegna();
@@ -455,12 +511,13 @@ const QuizApp = (() => {
       // R5 (16/12, scelta D4): dopo la risposta, mai in Esame (nemmeno a prova consegnata), la foto della pagina citata (quiz-foto.js)
       if (a && mq !== 'esame' && d.cit) void caricaChunk('quiz-foto.js', () => typeof QuizFoto !== 'undefined').then(() => QuizFoto.metti(app, d), () => 0);
       const bozza = app.querySelector<HTMLInputElement | HTMLTextAreaElement>('#qz-ans');
-      if (bozza && !a && !x.daConf) bozza.value = x.bozza || '';
-      app.querySelectorAll<HTMLSelectElement>('select[data-abb]').forEach((el, i) => { el.value = x.abb?.[i] || ''; });
+      if (bozza && !a && !nulla && !x.daConf) bozza.value = x.bozza || '';
+      vistaRami?.disconnect(); const abb = app.querySelector('.qz-abb');
+      if (abb) { rami(x); (vistaRami = new ResizeObserver(() => rami(x))).observe(abb); }   // rotazione, finestra, testo più grande: i rami seguono le caselle
       // NB-3: con «Ascolta» la voce legge la domanda (opzioni nell'ordine a schermo) e, dopo la risposta, l'esito; in esame solo la domanda
-      if (detto !== cur + (a ? '+' : '') && (!a || !esame)) { detto = cur + (a ? '+' : '');
+      if (!nulla && detto !== cur + (a ? '+' : '') && (!a || !esame)) { detto = cur + (a ? '+' : '');
         Ascolta.dici(() => a ? VoceStudio.esito(x.ok, mc ? d.o![0] : String(d.show || ''), Array.isArray(d.e) ? d.e.join(' ') : d.e) : VoceStudio.domanda(d.q, mc ? x.ord.map(oi => d.o![oi]) : [])); }
-      if (!a && d.t === 'fill') { const i = app.querySelector('#qz-ans') as HTMLInputElement; if (i && matchMedia('(hover:hover)').matches) i.focus({ preventScroll: true }); }
+      if (!a && !nulla && d.t === 'fill') { const i = app.querySelector('#qz-ans') as HTMLInputElement; if (i && matchMedia('(hover:hover)').matches) i.focus({ preventScroll: true }); }
     }
     function rispondi(val: number | string): void {
       const x = P[cur]; if (finito || consegnato || fatta(x) || x.daConf) return;
@@ -576,8 +633,8 @@ const QuizApp = (() => {
       const { tot, ok, pct, liv, deb, sb } = disegnaRisultatoQuiz(app, P, mq === 'esame', numeri,
         numeri && !prova && !info?.sessione && !info?.verifica, gen ? 0 : Banca.nascoste(s.id).length, fmt, esc, passi, rec);
       v.corpo.scrollTop = 0;
-      const r: RisultatoQuiz = { domandeSvolte: P.map(x => x.d.q), imc: 'quiz-risultato', pct, giuste: ok, totale: tot, livelli: liv, debole: deb ? deb[0] : null, errori: ripasso,
-        sbagliate: sb.map(x => [x.d.q, x.d.t === 'mcq' ? x.d.o![0] : String(x.d.show || ''), (Array.isArray(x.d.e) ? x.d.e.join(' ') : x.d.e)] as [string, string, string]) };
+      const r: RisultatoQuiz = { domandeSvolte: P.filter(x => !x.annullata).map(x => x.d.q), imc: 'quiz-risultato', pct, giuste: ok, totale: tot, livelli: liv, debole: deb ? deb[0] : null, errori: ripasso,
+        sbagliate: sb.filter(x => !x.annullata).map(x => [x.d.q, x.d.t === 'mcq' ? x.d.o![0] : String(x.d.show || ''), (Array.isArray(x.d.e) ? x.d.e.join(' ') : x.d.e)] as [string, string, string]) };
       // blocco 5: dettagli per il riquadro «Consolida»; blocco 6: tutte le risposte, per la padronanza per concetto (esercizi a numeri esclusi)
       r.titoloScheda = s.titolo; if (dati.focus) r.focus = dati.focus;
       r.dettagli = P.filter(x => !x.d.gen && x.ok != null).map(x => {
@@ -605,9 +662,8 @@ const QuizApp = (() => {
       if (finito) return;
       const campo = app.querySelector<HTMLInputElement | HTMLTextAreaElement>('#qz-ans');
       if (campo) P[cur].bozza = campo.value;
-      P[cur].abb = Array.from(app.querySelectorAll<HTMLSelectElement>('select[data-abb]')).map(el => el.value);
       if (differita()) {
-        const x = P[cur], val = campo ? campo.value : x.abb?.length && x.abb.every(Boolean) ? JSON.stringify(x.abb) : '';
+        const x = P[cur], val = campo ? campo.value : '';
         if (val.trim()) x.risposta = val; else delete x.risposta;
       }
       salva();
@@ -620,12 +676,14 @@ const QuizApp = (() => {
         void caricaFigure().then(() => FigureLibro.zoom(b, k.firstElementChild || k, { dida: b.closest('figure')?.querySelector('figcaption')?.textContent || 'Immagine' }), () => avviso('Visore non disponibile: riprova con la rete.'));
         return;
       }
+      if (b.closest('.qz-spenta')) return;
       if (b.dataset.k != null) { rispondi(parseInt(b.dataset.k, 10)); return; }
       if (b.dataset.seq != null) {   // v0.52: sequenza, un tocco per elemento; completata → si verifica
         const x = P[cur], seq = x.d.sequenzaOk || []; x.sel = (x.sel || []).concat(parseInt(b.dataset.seq, 10));
         if (x.sel.length >= seq.length) rispondi(JSON.stringify(x.sel.map(i => seq[i]))); else disegnaQ();
         return;
       }
+      if (b.dataset.abb) { toccaCasella(P[cur], b.dataset.abb); return; }
       if (b.dataset.voto) { confermaVoto(P[cur], b.dataset.voto === '1'); return; }
       if (b.dataset.ai) { chiediAI(b.dataset.ai, !!b.dataset.forza); return; }
       if (b.dataset.cert) { const x = P[cur]; if (!fatta(x)) { x.cert = +b.dataset.cert as Certezza; chiudiAvviso(AVV_CERT); disegnaQ(); } return; }
@@ -633,9 +691,13 @@ const QuizApp = (() => {
       const az = b.dataset.az, x = P[cur];
       if (az && /^pq/.test(az) && typeof QuizPerche !== 'undefined') { void QuizPerche.azione(az, x.d, perche, app, disegnaQ); return; }
       if (az === 'aiuto') { const lib = x.ord.map((oi, k) => oi !== 0 && !x.hid.includes(k) ? k : -1).filter(k => k >= 0); if (lib.length) x.hid.push(lib[Math.floor(Math.random() * lib.length)]); disegnaQ(); }
-      else if (az === 'fonti') { apertaX = !apertaX; disegnaQ(); }
+      else if (az === 'fonti') {
+        if (libera(x)) apertaX = !apertaX; else { chiede = !chiede; apertaX = false; }
+        disegnaQ(); if (chiede) { const c = app.querySelector<HTMLElement>('.qz-chiede'); c?.querySelector('button')?.focus({ preventScroll: true }); c?.scrollIntoView({ block: 'nearest' }); }
+      }
+      else if (az === 'fontisi') annullaDomanda();
       else if (az === 'modo') {
-        if (consegnato || P.some(y => y.picked !== null || y.risposta !== undefined || y.hid.length) || info?.misto?.esame) { avviso('La modalità della simulazione resta Esame.'); return; }
+        if (consegnato || P.some(y => y.annullata || y.picked !== null || y.risposta !== undefined || y.hid.length) || info?.misto?.esame) { avviso('La modalità della simulazione resta Esame.'); return; }
         mq = mq === 'neuro' ? 'esame' : 'neuro'; rec.strumenti = { note: mq !== 'esame', calcolo: mq !== 'esame' }; impostaModo(mq);
         avviso(mq === 'neuro' ? '🧠 Allenamento neuro: prima di rispondere dici quanto sei sicuro.' : '📝 Simulazione esame: niente certezza, come all\'esame.'); disegnaQ();
       }
@@ -670,8 +732,7 @@ const QuizApp = (() => {
     });
     app.addEventListener('submit', ev => {
       ev.preventDefault();
-      const sel = Array.from(app.querySelectorAll('select[data-abb]')) as HTMLSelectElement[];
-      if (sel.length) { if (sel.some(x => !x.value)) { avviso('Completa tutti gli abbinamenti.'); return; } rispondi(JSON.stringify(sel.map(x => x.value))); return; }
+      if (P[cur].d.t === 'abbinamento') { if (!legamiDi(P[cur]).includes(-1)) rispondi(testiAbb(P[cur])); return; }
       const i = app.querySelector('#qz-ans') as HTMLInputElement | HTMLTextAreaElement; if (i) rispondi(i.value);
     });
     const tasti = (e: KeyboardEvent) => {

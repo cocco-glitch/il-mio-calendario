@@ -1,7 +1,7 @@
 """Ambiente quiz: consegna differita, annotazioni e ripresa senza effetti anticipati."""
 import functools, http.server, os, re, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import abbina, servi, ruolo_url
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -175,10 +175,10 @@ with sync_playwright() as p:
     pg.locator('[data-seq]', has_text='Prima').click()
     pg.locator('[data-seq]', has_text='Dopo').click()
     pg.click('[data-az="avanti"]')
-    pg.select_option('select[data-abb="0"]', '2')
-    pg.select_option('select[data-abb="1"]', '1')
-    pg.select_option('select[data-abb="0"]', '1')
-    pg.select_option('select[data-abb="1"]', '2')
+    abbina(pg, 0, '2')
+    abbina(pg, 1, '1')
+    abbina(pg, 0, '1')
+    abbina(pg, 1, '2')
     assert pg.locator('#qz-why').count() == 0
     pg.click('[data-az="avanti"]')
     pg.wait_for_selector('.qz-punti')

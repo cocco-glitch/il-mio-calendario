@@ -1,7 +1,7 @@
 """Quiz riprendibile e strumenti locali: reload, bozze, note, contrassegni, isolamento, guasti."""
 import functools, http.server, os, re, threading, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import abbina, servi, ruolo_url
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 subprocess.run(['node', 'test/quizsessione.mjs'], check=True)
@@ -119,13 +119,13 @@ with sync_playwright() as p:
     assert page.input_value('#qz-ans') == '42', 'il cambio di certezza conserva la bozza'
     page.locator('.qz-fill button[type=submit]').click()
     page.click('[data-az="avanti"]')
-    page.locator('select[data-abb="0"]').select_option('1')
+    abbina(page, 0, '1')
     page.evaluate('Stato.scritto()')
     page.reload()
     page.get_by_role('button', name='Riprendi quiz · Quiz riprendibile', exact=True).click()
-    page.wait_for_selector('select[data-abb="0"]')
-    assert page.locator('select[data-abb="0"]').input_value() == '1'
-    page.locator('select[data-abb="1"]').select_option('2')
+    page.wait_for_selector('[data-abb="s0"]')
+    assert page.locator('[data-abb="s0"]').get_attribute('aria-label') == 'uno, collegato a 1' and page.locator('.qz-rami path').count() == 1
+    abbina(page, 1, '2')
     page.click('[data-cert="3"]')
     page.locator('.qz-abb button[type=submit]').click()
     page.click('[data-az="avanti"]')

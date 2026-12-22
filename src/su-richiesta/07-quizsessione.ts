@@ -152,7 +152,7 @@ const SessioneQuiz = (() => {
         campo, calcoliInTesto(campo, () => { r.calcolo = campo.value; salva(); }, Unita.suggerisci), esito);
     }));
     const root=ctx.barra.closest<HTMLElement>('.visore'),corpo=root?.querySelector<HTMLElement>(':scope > .visore-dentro > .visore-corpo');
-    const risposta = (x: VoceQuiz) => x.risposta !== undefined || (x.picked !== null && !x.daConf);
+    const risposta = (x: VoceQuiz) => x.annullata || x.risposta !== undefined || (x.picked !== null && !x.daConf);
     const nomiCause = ['Non conoscevo il concetto', 'Ho confuso due formule', 'Ho letto male', 'Ho indovinato'];
     function causa(x: VoceQuiz, d: HTMLElement): void {
       const sel = h('select', { 'aria-label': 'Motivo dell’errore', 'data-libera': '', onchange: () => { x.causa = sel.value; salva(); } },
@@ -165,13 +165,13 @@ const SessioneQuiz = (() => {
         s.P.forEach((x, i) => {
           const dubbia = x.segnata || x.cert === 1 || x.cert === 2 || !!x.problema;
           if (soloDubbi && !dubbia) return;
-          const et = (i + 1) + ' · ' + (risposta(x) ? 'Risposta salvata' : 'Da completare') + (dubbia ? ' · Dubbio' : '');
-          if (!s.finito) d.appendChild(bottone(et + ' · ' + testoPiano(x.d.q), () => { d.close(); ctx.vai(i); }));
+          const et = (i + 1) + ' · ' + (x.annullata ? 'Annullata' : risposta(x) ? 'Risposta salvata' : 'Da completare') + (dubbia ? ' · Dubbio' : '') + ' · ' + testoPiano(x.d.q);
+          if (!s.finito) d.appendChild(bottone(et, () => { d.close(); ctx.vai(i); }));
           else {
-            const det = h('details', null, h('summary', null, et + ' · ' + testoPiano(x.d.q)),
+            const det = h('details', null, h('summary', null, et),
               h('p', null, x.picked === null ? 'Senza risposta' : x.ok ? 'Risposta corretta' : 'Risposta errata'),
               h('p', null, 'Corretta: ' + (x.d.t === 'mcq' ? x.d.o![0] : x.d.show || 'Vedi rubrica')),
-              h('p', null, Array.isArray(x.d.e) ? x.d.e.join('\n') : x.d.e));
+              h('p', null, [x.d.e].flat().join('\n')));
             if (x.problema) det.appendChild(h('p', null, 'Segnalazione locale · ' + x.problema.tipo + ': ' + x.problema.testo));
             if (!x.ok && x.picked !== null) causa(x, det);
             d.appendChild(det);

@@ -16,7 +16,7 @@ function disegnaRisultatoQuiz(app: HTMLElement, prove: VoceQuiz[], esame: boolea
   const ill = prove.filter(x => x.caso === 'illusione_competenza'), fort = prove.filter(x => x.caso === 'lucky_guess').length;
   if (ill.length) html += '<div class="qz-neuro ko"><b>⚠️ Illusioni di competenza: ' + ill.length + '</b> — eri certo ma era sbagliato. Tornano già oggi in cima al ripasso.<ul>' + ill.map(x => '<li>' + fmt(testoPiano(x.d.q).slice(0, 140)) + '</li>').join('') + '</ul></div>';
   if (fort) html += '<p class="tenue piccolo">🍀 ' + fort + (fort === 1 ? ' risposta fortunata' : ' risposte fortunate') + ': da consolidare entro domani.</p>';
-  if (sb.length) html += '<h3>Da rivedere (' + sb.length + ')</h3>' + sb.map(x => '<details class="qz-altre"><summary>' + fmt(x.d.q) + '</summary>'
+  if (sb.length) html += '<h3>Da rivedere (' + sb.length + ')</h3>' + sb.map(x => '<details class="qz-altre"><summary>' + (x.annullata ? 'Annullata · ' : '') + fmt(x.d.q) + '</summary>'
     + '<p><b>Risposta corretta:</b> ' + fmt(x.d.t === 'mcq' ? x.d.o![0] : x.d.show) + '</p>' + passi(x.d.e)
     + (x.d.r ? '<p class="tenue piccolo">Ripassa: ' + esc(x.d.r) + '</p>' : '') + '</details>').join('');
   html += '<div class="chips qz-export"><span class="tenue piccolo">Esporta:</span>'
@@ -36,7 +36,7 @@ function disegnaRisultatoQuiz(app: HTMLElement, prove: VoceQuiz[], esame: boolea
       argomenti.set(titolo, conta);
     }
     const misto = sessione.info?.misto, penalita = misto?.penalita;
-    const penalitaValida = typeof penalita === 'number' && penalita >= 0 && penalita <= 1 ? penalita : 0;
+    const penalitaValida = penalita! > 0 && penalita! <= 1 ? penalita! : 0;
     const errate = sb.filter(x => x.picked !== null).length;
     const numero = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 });
     const riepilogo = h('section.qz-esito-esame', { 'aria-label': 'Risultato per argomento' }, h('h3', null, 'Risultato per argomento'),
