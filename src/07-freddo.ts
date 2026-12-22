@@ -9,7 +9,17 @@
 interface Pretest extends Rec { type: 'pretest'; k: string; schedaId: string; data: string; pct: number; giuste?: number | null; totale?: number | null; }
 
 const Freddo = {
-  rec(k: string): Pretest | undefined { const r = Stato.prendi<Pretest>('pre-' + k); return r && !r.deleted ? r : undefined; },
+  /** 22/12: nel piano intelligente la prova è dell'unità, non della singola voce: vale per tutte le parti di L1 e dopo «Ricalcola», che cambia le chiavi. */
+  rec(k: string): Pretest | undefined {
+    const r = Stato.prendi<Pretest>('pre-' + k), u = unitaVoce(k); if (r && !r.deleted) return r;
+    return u ? Stato.tutti<Pretest>('pretest').find(x => !x.deleted && unitaVoce(x.k) === u) : undefined;
+  },
+  /** Piano intelligente: si propone una volta per unità, sulla prima voce di L1 e finché nessuna parte è stata studiata (dopo non è più «a freddo»). */
+  daFare(p: PkPiano, v: VocePianoAI): boolean {
+    if (v.livelloCognitivo !== 1 || v.isRipassoFSRS || Freddo.rec(v.k)) return false;
+    const l = (p as PkPianoAI).giorni.flatMap(g => g.voci).filter(x => x.uid === v.uid && x.livelloCognitivo === 1 && !x.isRipassoFSRS);
+    return l[0]?.k === v.k && !l.some(x => Studio.stepFatto(x.k, p));
+  },
   /** Lo step si presta alla prova a freddo: ha prioritarie e nessuna è ancora fatta. */
   possibile(k: string): boolean {
     const t = Studio.trovaSotto(k); if (!t) return false;
@@ -21,7 +31,7 @@ const Freddo = {
   confronto(schedaId: string, pct: number): string {
     // allineamento 2 (17/12): un quiz creato dal piano AI si confronta con la prova a freddo della sua unità (chiave «…~uid~L1»)
     const t = trovaScheda(schedaId), q = t ? undefined : Stato.prendi<QCreato>(schedaId), u = q && ArchivioQuiz.uidDi(q),
-      r = t ? Freddo.rec(t.k) : u ? Stato.tutti<Pretest>('pretest').find(x => !x.deleted && x.k.includes('~' + u + '~L1')) : undefined;
+      r = t ? Freddo.rec(t.k) : u ? Stato.tutti<Pretest>('pretest').find(x => !x.deleted && unitaVoce(x.k).endsWith('~' + (q!.pianoId || '').replace(/^ai-/, '') + '~' + u)) : undefined;   // 22/12: anche il piano, «U1» c'è in tutti
     if (!r || t && r.schedaId !== schedaId) return '';
     const d = pct - r.pct;
     return ' · a freddo era ' + r.pct + '% (' + (d >= 0 ? '+' : '') + d + ')';

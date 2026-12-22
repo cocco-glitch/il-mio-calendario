@@ -132,7 +132,7 @@ const MenuLungo = {
     // 156: piano nato da G2 in su = solo lezione e quiz; mappe, flashcard e appunti restano nei loro posti (Studio, Appunti), non qui
     const solo = !!p.vincoliAI?.taglio?.strumenti, tieni = (x: VoceLungo | null) => !!x && !(solo && /^(Mappa|Costruisci|Ricostruisci|Flashcard|Appunto|Nuovo appunto)/.test(x.t));
     const vl = [
-      L === 1 && !Freddo.rec(v.k) ? { t: 'Prova a freddo', sotto: 'prima di leggere: 5 domande, non conta', ic: 'bersaglio', f: () => void freddoPiano(p, v) } : null,
+      Freddo.daFare(p, v) ? { t: 'Prova a freddo', sotto: 'prima di leggere: 5 domande, non conta', ic: 'bersaglio', f: () => void freddoPiano(p, v) } : null,
       t ? { t: 'Studia', sotto: 'le pagine di ' + et, ic: 'libri', f: () => conFontiStudio(() => FontiStudioUI.daVoce(v)) } : null,
       r && r.pagine.length && v.livelloCognitivo === 1 && !v.isRipassoFSRS && (IA.unaChiave || !IN_ARTEFATTO) ? { t: 'Lezione con Wind', sotto: 'dopo aver letto ' + pagTesto(r.pagine[0], r.pagine[r.pagine.length - 1]), ic: 'ai', f: () => conLezione('dalPiano', p, v) } : null,
       F === 1 && richiamoLezione(v as VocePianoAI) ? { t: 'Richiamo · ' + RICHIAMO_LEZIONE.min + ' min', sotto: 'a fine lezione, senza guardare il libro', ic: 'matita', f: () => conRichiamo(p as PkPianoAI, v as VocePianoAI) } : null,

@@ -7,6 +7,8 @@ su 80, da fare 55, poi di nuovo 80. Ora si contano per parte, senza il numero de
 - C5 due parti a metà: una esce dal piano, le quote non cambiano; finita l'altra, il livello è finito e non torna.
 - C6 niente doppio conteggio: dopo il ricalcolo, timer sulla voce nuova e lezione nello stesso giorno → vale il timer.
 - C7 il ritmo di una parte divisa da un ricalcolo si misura sulla parte intera, non sui soli minuti rimasti.
+- F1 prova a freddo: una volta per unità, solo sulla prima parte di L1; F2 fatta, non torna né sulle altre parti né dopo «Ricalcola»;
+  F3 studiata la prima parte senza farla, non si propone più (non sarebbe «a freddo»); F4 il confronto col quiz guarda il piano giusto.
 Fisiologia in italiano ed economia in inglese. Dati sintetici, nessuna AI, nessuna rete. Uso: python3 test/ricalcola_minuti.py"""
 import os
 from playwright.sync_api import sync_playwright
@@ -65,6 +67,20 @@ with sync_playwright() as pw:
     ctx, pg = caso('FIS', 'Potenziale di membrana')
     pg.evaluate("() => lezione(20)"); pg.evaluate("ric"); q = pg.evaluate("() => { timer(aperte()[0].k, 10); return stato().quota; }")
     ok(q == .13, 'C6 stesso giorno, lezione 20 min e timer 10 sulla voce nuova: vale il timer (quota %s, attesa 0,13)' % q); ctx.close()
+    # Prova a freddo
+    FREDDO = "() => L1().filter(v => !Studio.stepFatto(v.k, P())).map(v => MenuLungo.voce(v, P(), P().giorni.find(g => g.voci.includes(v))).some(x => x.t === 'Prova a freddo'))"
+    PRE = "([k, pct]) => Stato.salva({ id: 'pre-' + k, type: 'pretest', updatedAt: 0, k, schedaId: 'qc-rm', data: ymd(new Date()), pct, giuste: 2, totale: 5 })"
+    for cod, titolo in (('FIS', 'Potenziale di membrana'), ('ECO', 'Market equilibrium')):
+        ctx, pg = caso(cod, titolo); a = pg.evaluate(FREDDO); k = pg.evaluate("() => aperte()[0].k")
+        ok(a == [True, False], 'F1 %s: la prova a freddo è proposta una volta, sulla prima parte (%s)' % (cod, a))
+        pg.evaluate(PRE, [k, 40]); b = pg.evaluate(FREDDO); pg.evaluate("() => timer(aperte()[0].k, 30)"); r = pg.evaluate("ric"); c = pg.evaluate(FREDDO); k2 = pg.evaluate("() => aperte()[0].k")
+        ok(b == [False, False] and r['rev'] == 1 and k2 != k and c and not any(c), 'F2 %s: fatta, non torna sulle altre parti né dopo «Ricalcola» (%s, %s, chiave nuova %s)' % (cod, b, c, k2 != k)); ctx.close()
+    ctx, pg = caso('FIS', 'Potenziale di membrana'); pg.evaluate("() => Studio.segnaStepAMano(aperte()[0].k, P(), true)"); a = pg.evaluate(FREDDO); pg.evaluate("ric"); b = pg.evaluate(FREDDO)
+    ok(a and b and not any(a + b), 'F3 prima parte studiata senza la prova: non si propone più, nemmeno dopo «Ricalcola» (%s, %s)' % (a, b))
+    c = pg.evaluate("""async pre => { const k = L1()[0].k, altra = k.replace('~rm~', '~zz~'); const s = eval(pre); s([altra, 10]);
+      Stato.salva({ id: 'qc-rm', type: 'qcreato', updatedAt: 0, titolo: 'x', materia: 'Fisiologia', creato: Date.now(), pianoId: 'ai-rm', voceId: k.replace(/~L1.*$/, '~L3'), domande: [{ id: 'rm-0', sk: 'qc-rm', t: 'fill', lv: 'Completamento', q: 'a', a: ['1'], show: '1', e: 'b' }] }, true);
+      const solo = Freddo.confronto('qc-rm', 85); s([k, 40]); return [altra !== k, solo, Freddo.confronto('qc-rm', 85)]; }""", PRE)
+    ok(c == [True, '', ' · a freddo era 40% (+45)'], 'F4 il confronto non prende la prova «U1» di un altro piano (%s)' % c); ctx.close()
     br.close()
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)
