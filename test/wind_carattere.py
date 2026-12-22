@@ -98,7 +98,7 @@ with sync_playwright() as pw:
     ok(all('Niente fatti oltre la fonte' in v['c'] and 'oltre la fonte' not in v['d'] and 'asterischi' in v['d'] for v in q.values()), 'D2 con la fonte: niente fatti in più; testo semplice')
     ok('tono didattico chiaro' in pg.evaluate("() => Neuro.promptMicro({ q: 'Q', corretta: 'A', scelta: 'B' })"), 'D2 senza carattere il prompt resta quello di prima')
     ok(all(('esclamativi' in v['e']) == (k != 'coach') and ('esclamativi' in v['chat']) == (k != 'coach') and 'non nominarti' in v['e'] and 'non nominarti' in v['chat'] for k, v in q.items()), 'D2 niente punti esclamativi (tranne il Coach) e mai «Wind dice»')
-    ok('verbo umano' in q['ironico']['e'] and 'soffre' in q['ironico']['e'] and '«No.»' in q['diretto']['e'] and 'nessuna domanda' in q['diretto']['e'] and 'all\'imperativo' in q['coach']['e'] and 'impersonale' in q['professore']['e'], 'D2 ogni reazione dice anche come suona')
+    ok('verbo umano' in q['ironico']['e'] and 'soffre' in q['ironico']['e'] and '«No.»' in q['diretto']['e'] and 'nessuna domanda' in q['diretto']['e'] and 'subito un imperativo' in q['coach']['e'] and 'se ne ricava' in q['coach']['e'] and 'mai «si»' in q['diretto']['e'] and 'verdetto secco' in q['diretto']['chat'] and 'impersonale' in q['professore']['e'], 'D2 ogni reazione dice anche come suona')
     # E lezione con Professore: errore → prompt della rispiegazione
     pg.evaluate("() => { const i = imp(); i.carattereWind = 'professore'; Stato.salva(i); }")
     pg.evaluate(ns['LIBRO'], ['lz-bio', 'Fisiologia', 'Fisiologia', ns['BIO']])
