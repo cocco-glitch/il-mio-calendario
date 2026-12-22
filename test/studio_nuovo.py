@@ -29,6 +29,10 @@ with sync_playwright() as p:
     prima = pg.evaluate("() => Stato.tutti('statq').filter(s => s.n > 1).length"); testoQ = v
     ordine = pg.evaluate("""() => new Promise(r => { const f = QuizRifare.apriLista; QuizRifare.apriLista = x => { QuizRifare.apriLista = f; r(x.domande.map(d => [d.lv, (Stato.prendi('sq-' + d.id) || {}).esito])); }; StudioNuovo.allenati('FIS', 'Applicativo'); })""")
     ok(len(ordine) == 10 and all(x[0] == 'Applicativo' for x in ordine) and [x[1] for x in ordine] == [False] * 7 + [None] + [True] * 2, 'N3 solo quel tipo, prima le sbagliate, poi la mai vista, poi le giuste (%s)' % ordine)
+    eco = pg.evaluate("""() => new Promise(r => { const f = QuizRifare.apriLista; QuizRifare.apriLista = x => { QuizRifare.apriLista = f; r(x.domande.map(d => d.id).sort()); }; StudioNuovo.allenati('ECO', 'Applicativo'); })""")
+    ok(eco == ['qc-e1-2', 'qc-e1-3'], 'N3 solo le domande di quella materia (%s)' % eco)
+    sog = pg.evaluate("""() => { const t = () => StudioNuovo.tipiDeboli().map(x => x.tipo), a = t(), q = Stato.prendi('sq-qc-f1-3'), g = Stato.prendi('prog-qc-f1'); Stato.salva({ ...g, deboli: g.deboli.map(x => x[0] === 'Sbarramento' ? [x[0], 5, 5] : x) }, true); const b = t(); Stato.salva(g, true); return [a, b, t()]; }""")
+    ok(sog == [['Applicativo', 'Sbarramento'], ['Applicativo'], ['Applicativo', 'Sbarramento']], 'N3 dall’85%% in su un tipo non è più debole (%s)' % sog)
     pg.locator('.visore .qz-cert button').first.click(); pg.locator('.visore [data-k]').first.click(); dopo = pg.wait_for_function("n => { const x = Stato.tutti('statq').filter(s => s.n > 1).length; return x > n && x; }", arg=prima).json_value(); ok(dopo == prima + 1, 'N3 la risposta aggiorna la domanda, e solo quella (%s)' % [prima, dopo])
     pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.querySelectorAll('.visore').forEach(v => v.remove()); UI.progVista = 'memoria'; vai('progressi'); }")
     pg.wait_for_function("() => document.querySelectorAll('.sn .sn-punto').length > 2 && document.querySelector('.sn .debole-riga')")
