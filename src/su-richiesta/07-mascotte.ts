@@ -16,10 +16,11 @@ const Mascotte = (() => {
   type Faccia = 'neutra' | 'ascolto' | 'pensa' | 'felice' | 'confusa' | 'errore' | 'legge';
   /**
    * «Segnalibro» del catalogo mascotte-2 (m2.js svg()): anello con stella a 4 punte, rombi ai lati e nastro da libro sotto.
+   * 22/12: l'anello lo disegna solo wind-anello.png (la copia qui sotto spuntava dentro la faccia vuota) e il nastro parte da sotto l'anello, non
+   * dalla faccia. .m-a = il fondo della faccia, si colora solo sopra il testo.
    * Ogni parte con data-v si vede solo negli stati elencati; i segni attorno dicono lo stato anche in piccolo. SVG fisso.
    */
-  const SVG = '<svg viewBox="-2 -3 104 108" aria-hidden="true"><g class="m-t"><path class="m-g" d="M43 76h14v28l-7-5.5-7 5.5Z"/>'
-    + '<circle class="m-b" cx="50" cy="57" r="29"/><circle class="m-a" cx="50" cy="57" r="29"/>'
+  const SVG = '<svg viewBox="-2 -3 104 108" aria-hidden="true"><g class="m-t"><path class="m-g" d="M43 84h14v20l-7-5.5-7 5.5Z"/><circle class="m-a" cx="50" cy="57" r="29"/>'
     + '<g class="m-o"><path class="m-l" data-v="neutra felice confusa" d="M32 61Q39 50.5 46 61"/><path class="m-l" data-v="neutra felice" d="M54 61Q61 50.5 68 61"/>'
     + '<path class="m-p" data-v="ascolto pensa errore legge" d="M34.5 58a4.5 4.5 0 0 0 9 0a4.5 4.5 0 0 0-9 0m22 0a4.5 4.5 0 0 0 9 0a4.5 4.5 0 0 0-9 0"/><path class="m-l" data-v="confusa" d="M54 59q3.5-5 7 0t7 0"/></g>'
     + '<path class="m-l" data-v="felice" d="M44.5 68.5Q50 73.5 55.5 68.5"/>'

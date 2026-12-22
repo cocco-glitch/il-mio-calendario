@@ -216,29 +216,32 @@ const Artefatto = (() => {
 
   // ---------------- F3 (A3, D2 = a): Nuvola privata ----------------
   // I record dell'app in `data/users/<id>/p0…p63`: lo spazio di chi guarda, privato anche per il proprietario. Un documento per pacco
-  // (hash dell'id), non per record: la sync legge 1 pagina (≤ 64 documenti) e riscrive solo i pacchi cambiati; 64 × 250 KB bastano per
-  // il dati.json vero (7,7 MB al 14/12). Unione = Stato.unisci (vince l'updatedAt più alto, come la sync di Drive). Si migra una volta
+  // (hash dell'id), non per record. Unione = Stato.unisci (vince l'updatedAt più alto, come la sync di Drive). Si migra una volta
   // `rec/` dell'artefatto di prima (collezione condivisa, un documento per record): si copia, non si cancella.
-  type CorpoPacco = { v?: number; r?: Record<string, Rec> };
+  // 22/12 (utente: «lagga tanto, audio a scatti»): prima ogni salvataggio rileggeva e univa tutta la nuvola (12 MB, ~1 s di blocchi a CPU 4×).
+  // Ora «indice» tiene un timbro per documento, casuale, scritto DOPO i pacchi (update: unisce campo per campo, due dispositivi non si cancellano i
+  // timbri): dopo un salvataggio si leggono l'indice, i documenti col timbro cambiato e i pacchi da riscrivere. Tutta la nuvola solo
+  // all'apertura, con «Copia ora» e tornando in primo piano dopo 30 minuti: così arriva anche ciò che scrive una scheda rimasta aperta con
+  // la versione vecchia, che i timbri non li mette. Test: artefatto_nuvola.mjs, nuvola_leggera.py.
+  type Pezzo = { id: string; u: number; k: number; n: number; s: string };
+  type CorpoPacco = { v?: number; g?: string; r?: Record<string, Rec>; z?: Pezzo; s?: Record<string, string> };
   type Snap = { id: string; data(): CorpoPacco | undefined };
-  type RifDoc = { get(): Promise<{ exists: boolean; data(): CorpoPacco | undefined }>; set(d: object): Promise<void> };
+  type RifDoc = { get(): Promise<{ exists: boolean; data(): CorpoPacco | undefined }>; set(d: object): Promise<void>; update(d: object): Promise<void> };
   type Raccolta = { get(): Promise<{ docs: Snap[]; metadata: { fromCache: boolean } }>; doc(id: string): RifDoc };
   type NuvolaDb = { collection(p: string): Raccolta };
   type UtenteClaude = { id(): Promise<string | null>; isOwner(): Promise<boolean> };
   // S1 (20/12, sync dei piani): un record che non entra nel suo pacco va nei documenti «g<hash>-k» (1 o più pezzi ≤ 250 KB).
   // Prima si scartava il più grande: piani e loro lapidi (~50 KB) sparivano dalla nuvola o tornavano dopo l'eliminazione.
-  const PACCHI = 64, TETTO = 250000, KR = 'imc-nuvola-rec', CAPIENZA = 100e6;   // CAPIENZA: spazio del db di un artefatto (db_usage, 20/12: «su 100 MB»)
+  const PACCHI = 64, TETTO = 250000, KR = 'imc-nuvola-rec', CAPIENZA = 100e6, INDICE = 'indice', KS = 'imc-nuvola-segna', VECCHIA = 1800e3, ATTESA_VOCE = 300e3;   // CAPIENZA: spazio del db di un artefatto (db_usage, 20/12: «su 100 MB»)
   const nuvola = { stato: 'spenta', ultimo: 0, migrati: 0, messaggio: '' };
   const hash = (id: string, m: number): number => { let x = 0; for (let i = 0; i < id.length; i++) x = (Math.imul(x, m) + id.charCodeAt(i)) >>> 0; return x; };
   const paccoDi = (id: string): string => 'p' + (hash(id, 31) % PACCHI);
   const grandeDi = (id: string): string => 'g' + hash(id, 31).toString(36) + hash(id, 131).toString(36);
-  type Pezzo = { id: string; u: number; k: number; n: number; s: string };
-  /** Documenti di un record grande: pezzi da ≤ TETTO caratteri. */
-  function documentiGrandi(x: Rec): [string, object][] {
-    const g = grandeDi(x.id), testo = JSON.stringify(x);
+  /** Documenti di un record grande (`testo` = il suo JSON): pezzi da ≤ TETTO caratteri. */
+  function documentiGrandi(id: string, u: number, testo: string): [string, object][] {
     const pezzi: string[] = []; let i = 0; const passo = TETTO - 1000;
     while (i < testo.length) { let t = testo.slice(i, i + passo); while (JSON.stringify(t).length > TETTO - 400) t = t.slice(0, Math.floor(t.length * 0.8)); pezzi.push(t); i += t.length; }
-    return pezzi.map((t, k) => [g + '-' + k, { v: 1, z: { id: x.id, u: x.updatedAt || 0, k, n: pezzi.length, s: t } }]);
+    return pezzi.map((t, k) => [grandeDi(id) + '-' + k, { v: 1, z: { id, u, k, n: pezzi.length, s: t } }]);
   }
   const valido = (r: unknown): r is Rec => !!r && typeof (r as Rec).id === 'string' && typeof (r as Rec).type === 'string';
   const conTempo = <T>(p: Promise<T>, ms: number): Promise<T | null> => Promise.race([p, new Promise<null>(ok => setTimeout(() => ok(null), ms))]).catch(() => null);
@@ -252,75 +255,134 @@ const Artefatto = (() => {
       return db && utente && id ? { db, coll: 'data/users/' + id, utente } : null;
     })());
   }
+  const codice = (e: unknown) => String((e as { code?: string })?.code || '');
   /** Una scrittura con al più un nuovo tentativo: budget di chiamate (4 s) o guasto passeggero (1–2 s). */
-  async function scrivi(ref: RifDoc, corpo: object): Promise<void> {
-    try { await ref.set(corpo); }
-    catch (e) { const c = String((e as { code?: string })?.code || ''); if (c !== 'resource_exhausted' && c !== 'unavailable') throw e;
-      await new Promise(ok => setTimeout(ok, c === 'unavailable' ? 1000 + Math.random() * 1000 : 4000)); await ref.set(corpo); }
+  async function scrivi(f: () => Promise<void>): Promise<void> {
+    try { await f(); }
+    catch (e) { const c = codice(e); if (c !== 'resource_exhausted' && c !== 'unavailable') throw e;
+      await new Promise(ok => setTimeout(ok, c === 'unavailable' ? 1000 + Math.random() * 1000 : 4000)); await f(); }
   }
-  let inCorso = false, ancora = false, timer = 0;
+  let inCorso = false, ancora = false, timer = 0, dal = 0, fetta = 0;
+  /** Lascia respirare la pagina: al più ~12 ms di lavoro di fila. */
+  const respira = async (): Promise<void> => { if (Date.now() - fetta > 12) { await new Promise(ok => setTimeout(ok)); fetta = Date.now(); } };
   const segna = (s: string, m = ''): void => { nuvola.stato = s; nuvola.messaggio = m; if (typeof Drive !== 'undefined') Drive.cambia(s === 'ok' ? 'ok' : s === 'incorso' ? 'incorso' : s === 'errore' ? 'errore' : 'attesa', m); };
-  async function sincronizza(): Promise<void> {
+
+  /** Cosa c'è nella nuvola, per quanto ne sappiamo: versione di ogni record (`g`: sta nei documenti grandi; `y`: copia, solo per statq, che si
+   *  sommano senza cambiare data; `r`: record locale già trovato uguale), timbri letti, record di ogni documento grande, ultima lettura intera. */
+  type Noto = { u: number; g?: boolean; y?: Rec; r?: Rec };
+  let noti = new Map<string, Noto>(), timbri: Record<string, string> = {}, dove = new Map<string, string>(), intera = 0, gen = '', daSegnare: Record<string, string> = {};
+  const caso = () => Math.random().toString(36).slice(2);   // timbro: solo «diverso da prima», nessun orologio
+  /** Prima di scrivere un documento il suo nome resta segnato qui: se l'app si chiude prima dell'indice, il timbro si mette alla sync dopo. */
+  function timbra(n: string): void { daSegnare[n] = timbri[n] = caso(); try { localStorage.setItem(KS, Object.keys(daSegnare).join()); } catch (_) { /* privata */ } }
+  const data = (x: Rec) => x.updatedAt || 0;
+  const pezziDi = (id: string) => [...dove].filter(x => x[1] === id).map(x => x[0]);
+  const nota = (x: Rec, g: boolean, r?: Rec) => { noti.set(x.id, { u: data(x), g, y: x.type === 'statq' ? x : undefined, r }); };
+  /** Qui c'è qualcosa che la nuvola non ha. */
+  function sporco(x: Rec): boolean {
+    const n = noti.get(x.id); if (!n || data(x) > n.u) return true;
+    if (!n.y || n.r === x) return false;
+    if (JSON.stringify(x) !== JSON.stringify(n.y)) return true;
+    n.r = x; return false;
+  }
+  /** Unisce ai dati di qui i record di alcuni documenti; in silenzio, tranne la prima volta (`dillo`: i 4 numeri, 🟡 2 del ponte). */
+  async function assorbi(docs: Snap[], dillo = false, altri: Rec[] = []): Promise<void> {
+    const agg = new Map<string, [Rec, boolean]>(), pezzi = new Map<string, Pezzo[]>(), nuovi: Rec[] = []; let uguali = 0;
+    const prendi = (x: Rec, g = false) => { const y = agg.get(x.id); if (!y || data(x) > data(y[0])) agg.set(x.id, [x, g]); };
+    for (const d of docs) {
+      const c = d.data(), z = c?.z; dove.delete(d.id);
+      if (z && typeof z.id === 'string') { pezzi.set(z.id, (pezzi.get(z.id) || []).concat(z)); dove.set(d.id, z.id); }
+      else if (c?.r && typeof c.r === 'object') for (const k in c.r) if (valido(c.r[k])) prendi(c.r[k]);
+      await respira();
+    }
+    for (const l of pezzi.values()) {   // un record a pezzi vale solo se ci sono tutti i pezzi della stessa versione
+      const u = Math.max(...l.map(x => x.u)), v = l.filter(x => x.u === u).sort((a, b) => a.k - b.k);
+      if (v.length === v[0].n && v.every((x, i) => x.k === i)) try { const x = JSON.parse(v.map(y => y.s).join('')); if (valido(x)) prendi(x, true); } catch (_) { /* pezzi rovinati: resta la copia di prima */ }
+      await respira();
+    }
+    for (const [x, g] of agg.values()) {
+      const n = noti.get(x.id); if (!n || data(x) >= n.u) nota(x, g, n?.r);
+      const m = Stato.rec.get(x.id) as Rec | undefined;
+      if (m && data(m) === data(x) && (x.type !== 'statq' || JSON.stringify(m) === JSON.stringify(x))) uguali++; else nuovi.push(JSON.parse(JSON.stringify(x)));
+      await respira();
+    }
+    nuovi.push(...altri); if (!nuovi.length) return;
+    if (dillo) await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => Riepilogo.unisci(nuovi, 'Dalla copia di Claude', uguali), () => Stato.unisci(nuovi)); else Stato.unisci(nuovi);
+  }
+  const leggi = async (r: Raccolta, nomi: string[]): Promise<Snap[]> => {
+    const out: Snap[] = [];
+    for (let i = 0; i < nomi.length; i += 6) out.push(...await Promise.all(nomi.slice(i, i + 6).map(async id => { const d = await r.doc(id).get(); return { id, data: () => d.data() }; })));
+    return out;
+  };
+  /** Riscrive un pacco: prima unisce ciò che c'è ora (un altro dispositivo può averlo cambiato), poi mette i record di qui. */
+  async function riscrivi(r: Raccolta, p: string, ids: string[]): Promise<void> {
+    const metti = async (n: string, c: object) => { timbra(n); await scrivi(() => r.doc(n).set(c)); };
+    const svuota = async (n: string) => { await metti(n, { v: 1 }); dove.delete(n); };
+    const grandi = ids.filter(id => noti.get(id)?.g && sporco(Stato.rec.get(id) as Rec)).flatMap(pezziDi);
+    const docs = await leggi(r, [p, ...grandi]); await assorbi(docs);
+    const base = new Map<string, [string, number, Rec?]>(), c = docs[0].data()?.r || {}; let peso = 14;
+    const via = (k: string) => { const x = base.get(k); if (x) { peso -= x[0].length + JSON.stringify(k).length + 2; base.delete(k); } };
+    for (const k of new Set(Object.keys(c).concat(ids))) {
+      const x = (Stato.rec.get(k) || (c[k]?.deleted ? null : c[k])) as Rec | null;   // null: lapide già ripulita qui
+      if (!x || noti.get(k)?.g && !sporco(x)) continue;   // sta già, uguale, nei suoi documenti grandi
+      const t = JSON.stringify(x); base.set(k, [t, data(x), x]); peso += t.length + JSON.stringify(k).length + 2; await respira();
+    }
+    while (peso > TETTO) {   // S1: pacco pieno → il record più grande nel suo documento (mai scartato)
+      const k = [...base.keys()].reduce((a, b) => base.get(b)![0].length > base.get(a)![0].length ? b : a), [t, u, x] = base.get(k)!, nuovi = documentiGrandi(k, u, t);
+      for (const [n, d] of nuovi) { await metti(n, d); dove.set(n, k); }
+      for (const n of pezziDi(k)) if (!nuovi.some(d => d[0] === n)) await svuota(n);   // pezzi in più della versione di prima
+      nota(JSON.parse(t), true, x); via(k);
+    }
+    const testo = '{"v":1,"r":{' + [...base].map(([k, x]) => JSON.stringify(k) + ':' + x[0]).join() + '}}', corpo = JSON.parse(testo) as CorpoPacco; await respira();
+    await metti(p, corpo);
+    for (const [k, [, , x]] of base) { nota(corpo.r![k], false, x); for (const n of pezziDi(k)) await svuota(n); }   // ora sta nel pacco (es. lapide più piccola): il documento grande si svuota
+  }
+  /** `tutto`: rilegge l'intera nuvola; se no solo ciò che l'indice dice cambiato. */
+  async function sincronizza(tutto = false): Promise<void> {
     if (inCorso) { ancora = true; return; }
-    inCorso = true;
+    inCorso = true; clearTimeout(timer); timer = dal = 0; fetta = Date.now();
     try {
       const sp = await prendiSpazio();
       if (!sp) { segna('assente', 'Copia nella tua area di Claude non disponibile qui: i dati restano su questo dispositivo.'); return; }
       segna('incorso');
-      const r = sp.db.collection(sp.coll), snap = await r.get(), remoti = new Map<string, Record<string, Rec>>(), agg = new Map<string, Rec>();
-      const grandi = new Map<string, string[]>(), pezzi = new Map<string, Pezzo[]>();   // S1: id → documenti g che lo contengono
-      const prendi = (x: Rec) => { const y = agg.get(x.id); if (!y || (x.updatedAt || 0) > (y.updatedAt || 0)) agg.set(x.id, x); };
-      for (const d of snap.docs) {
-        const c = d.data(), o = c?.r, z = (c as { z?: Pezzo } | undefined)?.z;
-        if (z && typeof z.id === 'string') { pezzi.set(z.id, (pezzi.get(z.id) || []).concat(z)); grandi.set(z.id, (grandi.get(z.id) || []).concat(d.id)); }
-        else if (o && typeof o === 'object') { remoti.set(d.id, o); for (const k in o) if (valido(o[k])) prendi(o[k]); }
-      }
-      for (const l of pezzi.values()) {   // un record a pezzi vale solo se ci sono tutti i pezzi della stessa versione
-        const u = Math.max(...l.map(x => x.u)), v = l.filter(x => x.u === u).sort((a, b) => a.k - b.k);
-        if (v.length && v.length === v[0].n && v.every((x, i) => x.k === i)) try { const x = JSON.parse(v.map(y => y.s).join('')); if (valido(x)) prendi(x); } catch (_) { /* pezzi rovinati: resta la copia di prima */ }
-      }
-      const esterni = Array.from(agg.values());
-      let daRec = 0;
-      const migrata = (() => { try { return !!localStorage.getItem(KR); } catch (_) { return true; } })();
-      if (!migrata && await sp.utente.isOwner()) {   // migrazione da `rec/` (una volta per dispositivo; solo il proprietario l'aveva scritta)
-        const q = await sp.db.collection('rec').get().catch(() => null);
-        if (q && !q.metadata.fromCache) { const v = q.docs.map(d => d.data() as unknown).filter(valido); esterni.push(...v); daRec = v.length + 1; }   // +1: letta anche se vuota
-      }
-      const v = esterni.map(x => JSON.parse(JSON.stringify(x)) as Rec);   // 🟡 2 del ponte: alla prima lettura e alla migrazione i 4 numeri, se cambia qualcosa
-      if (v.length) if (daRec || !nuvola.ultimo) await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => Riepilogo.unisci(v, 'Dalla copia di Claude'), () => Stato.unisci(v)); else Stato.unisci(v);
-      if (snap.metadata.fromCache) { segna('attesa', 'Copia di Claude non confermata: riprovo alla prossima modifica.'); return; }
-      const miei = Stato.esporta(), locali = new Map(miei.map(x => [x.id, x])), sporchi = new Set<string>();
-      for (const x of miei) { const y = agg.get(x.id); if (!y || (x.updatedAt || 0) > (y.updatedAt || 0) || (x.type === 'statq' && JSON.stringify(x) !== JSON.stringify(y))) sporchi.add(paccoDi(x.id)); }
-      const vuoto = { v: 1 };
-      for (const p of sporchi) {
-        const ref = r.doc(p), fresco = await ref.get().catch(() => null), base: Record<string, Rec> = { ...((fresco && fresco.exists && fresco.data()?.r) || remoti.get(p) || {}) };
-        for (const k in base) if (!locali.has(k) && base[k].deleted) delete base[k];   // lapide già ripulita qui
-        for (const x of miei) if (paccoDi(x.id) === p) base[x.id] = x;
-        const fuori: Rec[] = [];
-        let testo = JSON.stringify({ v: 1, r: base });
-        while (testo.length > TETTO) {   // S1: pacco pieno → il record più grande nel suo documento (mai scartato)
-          const k = Object.keys(base).reduce((a, b) => JSON.stringify(base[b]).length > JSON.stringify(base[a]).length ? b : a);
-          fuori.push(base[k]); delete base[k]; testo = JSON.stringify({ v: 1, r: base });
+      const r = sp.db.collection(sp.coll); let daRec = 0;
+      try { for (const n of (localStorage.getItem(KS) || '').split(',')) if (n && !daSegnare[n]) daSegnare[n] = caso(); } catch (_) { /* privata */ }
+      const ind = tutto || !intera ? null : await r.doc(INDICE).get(), x = ind?.data();
+      if (!ind || (x?.g || '') !== gen || gen && typeof x?.s !== 'object') {   // indice nuovo, sparito o rovinato: si rilegge tutto, mai saltare un pacco
+        const snap = await r.get(), altri: Rec[] = [];
+        const migrata = (() => { try { return !!localStorage.getItem(KR); } catch (_) { return true; } })();
+        if (!migrata && await sp.utente.isOwner()) {   // migrazione da `rec/` (una volta per dispositivo; solo il proprietario l'aveva scritta)
+          const q = await sp.db.collection('rec').get().catch(() => null);
+          if (q && !q.metadata.fromCache) { altri.push(...q.docs.map(d => JSON.parse(JSON.stringify(d.data() ?? null)) as unknown).filter(valido)); daRec = altri.length + 1; }   // +1: letta anche se vuota
         }
-        for (const x of fuori) {
-          const y = agg.get(x.id), docs = documentiGrandi(x), nomi = new Set(docs.map(d => d[0]));
-          if (y && (y.updatedAt || 0) === (x.updatedAt || 0) && JSON.stringify(y) === JSON.stringify(x) && (grandi.get(x.id) || []).every(n => nomi.has(n))) continue;   // già lì, uguale
-          for (const [n, c] of docs) await scrivi(r.doc(n), c);
-          for (const n of grandi.get(x.id) || []) if (!nomi.has(n)) await scrivi(r.doc(n), vuoto);   // pezzi in più della versione di prima
-        }
-        await scrivi(ref, JSON.parse(testo));
-        for (const k in base) for (const n of grandi.get(k) || []) await scrivi(r.doc(n), vuoto);   // ora sta nel pacco (es. lapide più piccola): il documento grande si svuota
+        noti = new Map(); dove = new Map(); fetta = Date.now();
+        await assorbi(snap.docs, !!daRec || !nuvola.ultimo, altri);
+        if (snap.metadata.fromCache) { intera = 0; segna('attesa', 'Copia di Claude non confermata: riprovo alla prossima modifica.'); return; }
+        const y = snap.docs.find(d => d.id === INDICE)?.data(); gen = y?.g && typeof y.s === 'object' ? y.g : ''; timbri = gen ? { ...y!.s } : {}; intera = Date.now();
+      } else {
+        const s = x?.s || {}, nomi = Object.keys(s).filter(n => s[n] !== timbri[n]);
+        await assorbi(await leggi(r, nomi)); for (const n of nomi) timbri[n] = s[n];
+      }
+      const per = new Map<string, string[]>(), sporchi = new Set<string>();
+      for (const x of Stato.esporta()) { const p = paccoDi(x.id), l = per.get(p); if (l) l.push(x.id); else per.set(p, [x.id]); if (sporco(x)) sporchi.add(p); await respira(); }
+      try { for (const p of sporchi) await riscrivi(r, p, per.get(p)!); }
+      finally {   // i pacchi scritti si dicono agli altri dispositivi anche se uno dopo non è passato
+        if (Object.keys(daSegnare).length) { const s = daSegnare, g = gen || caso(); await scrivi(() => gen ? r.doc(INDICE).update({ s }) : r.doc(INDICE).set({ v: 1, g, s: { ...timbri, ...s } })); gen = g; daSegnare = {}; try { localStorage.removeItem(KS); } catch (_) { /* privata */ } }
       }
       if (daRec) { nuvola.migrati = daRec - 1; try { localStorage.setItem(KR, '1'); } catch (_) { /* si ricopierà: Stato.unisci non duplica */ } }
       nuvola.ultimo = Date.now(); Drive.stato.ultimoSync = nuvola.ultimo;
       segna('ok');
     } catch (e) {
-      const c = String((e as { code?: string })?.code || '');
-      segna('errore', c === 'quota_exceeded' ? 'Spazio di Claude pieno: i dati restano su questo dispositivo.' : 'Copia di Claude non aggiornata: ' + String((e as Error)?.message || e).slice(0, 120));
+      segna('errore', codice(e) === 'quota_exceeded' ? 'Spazio di Claude pieno: i dati restano su questo dispositivo.' : 'Copia di Claude non aggiornata: ' + String((e as Error)?.message || e).slice(0, 120));
     } finally { inCorso = false; Drive.finePrima?.(); if (ancora) { ancora = false; programma(); } }   // C2
   }
-  /** Dopo una modifica: 3 s per raggruppare, come la sync di Drive. */
-  function programma(): void { clearTimeout(timer); timer = setTimeout(() => { void sincronizza(); }, 3000) as unknown as number; }
+  /** Dopo una modifica: 3 s per raggruppare, come la sync di Drive. Mentre la voce della lezione parla si aspetta la pausa, al più 5 minuti. */
+  function programma(): void {
+    clearTimeout(timer); dal ||= Date.now();
+    timer = setTimeout(() => { if (typeof LezioneVoce !== 'undefined' && LezioneVoce.parla && Date.now() - dal < ATTESA_VOCE) programma(); else void sincronizza(); }, 3000) as unknown as number;
+  }
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {   // in secondo piano parte subito ciò che aspettava; al ritorno si guarda se è cambiato qualcosa
+    if (document.hidden ? timer : intera) void sincronizza(!document.hidden && Date.now() - intera > VECCHIA);
+  });
 
   // ---------------- F3 (A4): Drive in sola lettura dal connettore di Claude ----------------
   // Nell'iframe di claude.ai Google Identity è bloccato: le letture di Drive (elenchi, metadati, contenuto, export) passano dal connettore
@@ -399,7 +461,7 @@ const Artefatto = (() => {
       h('div.tenue.piccolo', null, 'Google Drive passa dal connettore di Claude, file fino a 10 MB. I dati della PWA arrivano da lì (la PWA li salva al massimo ogni 10 minuti) e ciò che fai qui torna alla PWA nella stessa cartella. Backup giornaliero, PDF e audio su Drive solo dall\'app installata.'),
       h('div.tenue.piccolo.ponte-esito', null, typeof Ponte !== 'undefined' ? Ponte.esito() : Scambio.riga()),   // trasferimento sicuro (21/12): la riga anche prima del ponte
       h('div.bottoni', null,
-        h('button.btn', { type: 'button', onclick: () => void sincronizza() }, 'Copia ora'),
+        h('button.btn', { type: 'button', onclick: () => void sincronizza(true) }, 'Copia ora'),
         h('button.btn.neutro', { type: 'button', onclick: () => void provaDrive() }, 'Prova Drive')),
       h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: () => void caricaFontiDrive().then(() => Ponte.daPwa(true)) }, 'Sincronizza con la PWA')));
   }
