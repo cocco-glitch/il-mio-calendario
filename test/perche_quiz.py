@@ -32,7 +32,7 @@ DOMANDE = {
 }
 APRI = """([d0, ew, chiave, rete, cit, pag]) => { localStorage.removeItem('imc-groq-chiave'); if (chiave) localStorage.setItem('imc-groq-chiave', 'gsk_x');
   window._chiesto = []; IA.testo = async (m) => { _chiesto.push(m.map(x => x.content).join('\\n')); if (!rete) throw new Error('Failed to fetch');
-    return { testo: 'Hai scelto un meccanismo passivo: la fonte dice che serve ATP.', modello: 'finto' }; };
+    return { testo: 'Hai scelto un **meccanismo passivo**: la fonte dice che serve ATP.', modello: 'finto' }; };
   Stato.tutti('spiegazione').forEach(s => Stato.elimina ? Stato.elimina(s.id) : 0);
   const t = trovaScheda('C-3.1.1-1'), d = { id: 'q-f-' + Math.random().toString(36).slice(2, 7), sk: t.s.id, t: 'mcq', lv: 'Sbarramento', q: d0.q, o: d0.o, ew,
     e: ['Cosa chiede: il punto', 'Il concetto: la frase citata (p. 11)', 'Passaggio 1: escludi le altre', 'In sintesi: la corretta'], ...(cit ? { cit: [{ t: d0.cit, f: 'Libro, p. 11' }] } : {}), ...(pag ? { sourceRef: { pagina: pag } } : {}) };
@@ -48,6 +48,7 @@ def perche(pg):
     pg.wait_for_selector('[data-ai=perche]', timeout=5000)
     pg.evaluate("document.querySelectorAll('.aiuto').forEach(x => x.remove())")
     pg.click('[data-ai=perche]'); pg.wait_for_function("() => { const b = document.querySelector('.qz-ai'); return b && !/Genero la spiegazione/.test(b.textContent) && !!b.querySelector('.qz-ai-testo, p.tenue'); }", timeout=8000)
+    if '*' in pg.inner_text('.qz-ai'): ok(False, 'asterischi a schermo: ' + pg.inner_text('.qz-ai')[:80])   # 22/12 notte: «**così**» si vedeva
     return pg.inner_text('.qz-ai'), pg.evaluate('_chiesto.slice()')
 def chiudi(pg):
     pg.evaluate("document.querySelectorAll('.aiuto').forEach(x => x.remove())")

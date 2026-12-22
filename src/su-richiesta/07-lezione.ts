@@ -282,7 +282,7 @@ const Lezione = (() => {
   const pagDi = (sc: SchermataLezione, t: PagLz[]) => { const x = t.filter(p => sc.pagine.includes(p.n)); return x.length ? x : t; };
   const promptDom = (sc: SchermataLezione, t: PagLz[], fig = '') => 'Sei Wind, il tutor dell\'app. Scrivi le domande di verifica sul concetto «' + sc.concetto + '», in italiano, dalle pagine qui sotto.\n'
     + 'Da 2 a 5 domande a scelta multipla, una per ogni punto chiave del concetto, con 4 opzioni plausibili e una sola giusta; poi una domanda «Perché…?» '
-    + 'a risposta libera su una causa o un meccanismo. ' + Locale.REGOLA_LUNGA + ' Usa SOLO le pagine: ogni spiegazione e la risposta attesa finiscono con [p. N]. «spieg» la legge chi sbaglia: ' + carattereWind('errore') + '. Domande, opzioni e «attesa» restano in tono neutro.\n'
+    + 'a risposta libera su una causa o un meccanismo. ' + Locale.REGOLA_LUNGA + ' Usa SOLO le pagine: ogni spiegazione e la risposta attesa finiscono con [p. N]. «spieg» si legge dopo il verdetto: non dire se è giusto o sbagliato. ' + carattereWind('nota') + '. Domande, opzioni e «attesa» neutre.\n'
     + 'Solo JSON: {"domande":[{"q":"…","opts":["…","…","…","…"],"giusta":"testo identico dell\'opzione giusta","spieg":"perché è giusta [p. N]"}],'
     + '"perche":{"q":"Perché …?","attesa":"risposta attesa in 1-2 frasi [p. N]"}}' + fig + '\n\n' + pagineTesto(pagDi(sc, t), 6000);
   /** Domande della schermata i: già scritte o una chiamata JSON (una sola alla volta); non dipendono dal livello della spiegazione. */
@@ -313,7 +313,7 @@ const Lezione = (() => {
   async function giudica(d: DomandaLezione, risposta: string): Promise<{ ok: boolean; commento: string }> {
     const r = await IA.chiedi([{ role: 'user', content: 'Valuta la risposta di uno studente alla domanda «' + d.q + '».\nRisposta attesa (dal libro): «' + d.giusta
       + '»\nRisposta dello studente: «' + risposta + '»\nÈ giusta se contiene l\'idea centrale, anche con parole diverse; le piccole imprecisioni non contano. '
-      + 'Nel «commento» parla Wind, ' + carattereWind('errore') + '. Se è giusta, di\' che cosa l\'ha resa giusta. Forme neutre rispetto al genere. Solo JSON: {"ok":true|false,"commento":"2-3 frasi in italiano: cosa va e cosa manca"}' }], 'genera', { livello: livelloAI('domande'), tronca: false });
+      + '«commento», solo con la risposta attesa. Se è sbagliata: ' + carattereWind('errore') + '. Se è giusta, stesso tono: che cosa l\'ha resa giusta. Forme neutre. Solo JSON: {"ok":true|false,"commento":"2-3 frasi in italiano: cosa va e cosa manca"}' }], 'genera', { livello: livelloAI('domande'), tronca: false });
     const o = ogg(r.j); if (!o || typeof o.ok !== 'boolean') throw Error('giudizio illeggibile');
     return { ok: o.ok, commento: str(o.commento).trim() };
   }

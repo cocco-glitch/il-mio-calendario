@@ -4,7 +4,7 @@ La frase del carattere viene da un posto solo (carattereWind, in app.js) e porta
 - A Altro › Studio e AI a 360 px: «Carattere di Wind» con 5 voci in ordine, Amichevole se non scelto; la riga sta nello schermo.
 - B scelta salvata nel record «impostazioni» (quello sincronizzato), anche dopo il ricaricamento.
 - C carattereWind(): frase diversa per ognuno dei 5, vincolo identico in tutti; predefinito = Amichevole.
-- D quiz (promptMicro): la reazione all'errore del carattere, intera (≤ 30 parole), davanti al prompt di sempre (≤ 120 parole).
+- D quiz (promptMicro): la reazione all'errore del carattere, intera (≤ 30 parole), in fondo al prompt di sempre (≤ 120 parole).
 - E lezione: il prompt della rispiegazione dopo un errore finisce con il carattere scelto e mantiene «Usa SOLO le pagine».
 - F nomeModello (ora in app.js, un solo elenco dei livelli di Claude): «claude-complex» → «Claude · Avanzato».
 - H revisione della mappa (chunk mappe-revisione.js, voce 3b): il sistema chiude con il carattere scelto e chiede ancora SOLO i brani.
@@ -89,7 +89,15 @@ with sync_playwright() as pw:
     lunga = 'parola ' * 200
     for k, _, _ in ATTESE:
         p = pg.evaluate("k => { imp().carattereWind = k; return Neuro.promptMicro({ q: '" + lunga + "', corretta: 'A', scelta: 'B', tono: 'didattico_chiaro', car: carattereWind('errore') }); }", k)
-        ok(re.search('sbagliato|corretto|«no»', p.split('Studente ha')[0]) and pg.evaluate("k => carattereWind('errore')", k) in p and len(pg.evaluate("k => carattereWind('errore')", k).split()) <= 30 and len(p.split()) <= 150, f'D quiz {k}: reazione all\'errore nel prompt, {len(p.split())} parole ≤ 150')
+        ok(re.search('sbagliato|corretto|«No\\.»', p.split('Come parli: ')[1]) and pg.evaluate("k => carattereWind('errore')", k) in p and len(pg.evaluate("k => carattereWind('errore')", k).split()) <= 30 and len(p.split()) <= 150, f'D quiz {k}: reazione all\'errore nel prompt, {len(p.split())} parole ≤ 150')
+    # D2 (22/12 notte, giudice alla cieca su 50 testi: Ironico 3/10, quiz 6/15): il carattere chiude il prompt e nessun altro tono lo annulla
+    q = {k: pg.evaluate("k => { imp().carattereWind = k; const f = (tono, cit) => Neuro.promptMicro({ q: 'Q', corretta: 'A', scelta: 'B', tono, cit, car: carattereWind('errore') }); return { d: f('didattico_chiaro'), s: f('semplice_esempi'), t: f('tecnico_accademico'), c: f('didattico_chiaro', 'Il lavoro è nullo.'), e: carattereWind('errore'), chat: carattereWind() }; }", k) for k, _, _ in ATTESE}
+    ok(all(v['d'].rstrip('.').endswith(v['e']) and 'tono didattico chiaro' not in v['d'] for v in q.values()), 'D2 quiz: la reazione chiude il prompt, «tono didattico chiaro» non la annulla')
+    ok(all('parole semplici' in v['s'] and 'lessico tecnico' in v['t'] for v in q.values()), 'D2 il livello di linguaggio scelto resta')
+    ok(all('Niente fatti oltre la fonte' in v['c'] and 'oltre la fonte' not in v['d'] and 'asterischi' in v['d'] for v in q.values()), 'D2 con la fonte: niente fatti in più; testo semplice')
+    ok('tono didattico chiaro' in pg.evaluate("() => Neuro.promptMicro({ q: 'Q', corretta: 'A', scelta: 'B' })"), 'D2 senza carattere il prompt resta quello di prima')
+    ok(all(('esclamativi' in v['e']) == (k != 'coach') and ('esclamativi' in v['chat']) == (k != 'coach') and 'non nominarti' in v['e'] and 'non nominarti' in v['chat'] for k, v in q.items()), 'D2 niente punti esclamativi (tranne il Coach) e mai «Wind dice»')
+    ok('verbo umano' in q['ironico']['e'] and 'soffre' in q['ironico']['e'] and '«No.»' in q['diretto']['e'] and 'nessuna domanda' in q['diretto']['e'] and 'all\'imperativo' in q['coach']['e'] and 'impersonale' in q['professore']['e'], 'D2 ogni reazione dice anche come suona')
     # E lezione con Professore: errore → prompt della rispiegazione
     pg.evaluate("() => { const i = imp(); i.carattereWind = 'professore'; Stato.salva(i); }")
     pg.evaluate(ns['LIBRO'], ['lz-bio', 'Fisiologia', 'Fisiologia', ns['BIO']])
@@ -158,7 +166,7 @@ with sync_playwright() as pw:
     ok(len(n['v']) == 2 and n['chat'] in n['v'][0], f'N spiegazione media del quiz: carattere Diretto nel prompt ({len(n["v"])} chiamate)')
     ok(len(n['v']) == 2 and n['err'] in n['v'][1], 'N riscontro sul riassunto: reazione del carattere nel prompt')
     ap = open(os.path.join(RAD, 'src', '07-appunti.ts'), encoding='utf-8').read()
-    ok('Sii preciso e incoraggiante' not in ap and ap.count("carattereWind('errore')") == 2, 'N Feynman: la reazione del carattere al posto di «incoraggiante» fisso')
+    ok('Sii preciso e incoraggiante' not in ap and ap.count("carattereWind('errore')") == 2 and 'Parli come Wind' not in ap, 'N Feynman: la reazione del carattere al posto di «incoraggiante» fisso')
     ok(not perr, f'G 0 errori di pagina {perr[:2]}')
     b.close()
 srv.shutdown()

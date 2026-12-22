@@ -89,6 +89,7 @@ with sync_playwright() as pw:
     ok(pg.evaluate(DOM) == 1, 'domande: una chiamata per la schermata')
     c = pg.evaluate(ULT)
     ok(c['tier'] == 'default' and 'Solo JSON' in c['p'] and STAT[0][:40] in c['p'] and STAT[2][:40] not in c['p'], 'domande: livello default, JSON, solo le pagine del concetto')
+    ok('dopo il verdetto: non dire se è giusto o sbagliato' in c['p'] and pg.evaluate("carattereWind('nota')") in c['p'] and pg.evaluate("carattereWind('errore')") not in c['p'], '«spieg» con il carattere ma senza verdetto: la legge anche chi ha risposto giusto')
     ok(pg.locator('.lz-dom h3').inner_text().strip() == 'Verifica', 'sezione «Verifica» sotto la spiegazione')
     q = pg.locator('.lz-dom .lz-q')
     ok(q.count() == 3 and q.nth(0).locator('.qz-opz-b').count() == 4 and q.nth(2).locator('textarea').count() == 1, 'domande: 2 a scelta (4 e 3 opzioni) + «perché» con campo libero')
