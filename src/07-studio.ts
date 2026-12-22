@@ -162,7 +162,7 @@ const Studio = (() => {
     Stato.salva({ id, type: 'pacchetto', updatedAt: 0, contenuto: c, daSito: daSito || undefined } as any);
     // esami indicati dal pacchetto: creati una volta sola (poi li gestisce l'utente)
     // R1 (06/12): anche un esame tolto al cambio di account (lapide tolto = 'account') torna al proprietario; uno eliminato dall'utente no
-    for (const e of c.esami || []) if (e && e.id && (!Stato.rec.has(e.id) || (daSito && (Stato.rec.get(e.id) as any).deleted && (Stato.rec.get(e.id) as any).tolto === 'account'))) Stato.salva({ id: e.id, type: 'esame', updatedAt: 0, nome: e.nome, data: e.data, ora: e.ora, daSito: daSito || undefined } as any);
+    for (const e of c.esami || []) if (e && e.id && /^\d{4}-\d\d-\d\d/.test(e.data) && (!Stato.rec.has(e.id) || (daSito && (Stato.rec.get(e.id) as any).deleted && (Stato.rec.get(e.id) as any).tolto === 'account'))) Stato.salva({ id: e.id, type: 'esame', updatedAt: 0, nome: e.nome, data: e.data, ora: e.ora, daSito: daSito || undefined } as any);
     return true;
   }
   /** 09/12: «Studia ora» e «Preparazione» aperti appena avviata l'app leggevano le materie prima dei pacchetti del sito e restavano
