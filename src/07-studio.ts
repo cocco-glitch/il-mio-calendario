@@ -49,6 +49,13 @@ interface Progresso extends Rec { type: 'progresso'; fatta: boolean; data?: stri
 // (modificabile dall'utente) e dal pacchetto che la contiene.
 const PALETTE_MATERIE = ['#e9a23b', '#2fbf8f', '#6c8cff', '#f0708a', '#a78bfa', '#38bdf8', '#f97316', '#14b8a6', '#eab308', '#ec4899'];
 interface MateriaRec extends Rec { type: 'materia'; codice: string; nome: string; breve?: string; colore: string; archetipo?: string; }   // v0.52: archetipo disciplinare (facoltativo)
+/** 22/12 (SCOUT 20, pezzo 0): il legame che resta di una voce di piano intelligente. La chiave è «materia~piano~unità~livello» e «Ricalcola» ne cambia
+ *  solo l'ultimo pezzo: qui i primi tre. '' per i corsi a schede. */
+const unitaVoce = (k?: string): string => { const x = (k || '').split('~'); return x.length > 3 ? x.slice(0, 3).join('~') : ''; };
+/** Il piano di quel legame c'è ancora? Se è stato eliminato (e magari rifatto con un altro id) il materiale si cerca come quello salvato senza legame. */
+const pianoVivo = (u: string): boolean => Studio.pkPiani().some(p => p.id.replace(/^ai-/, '') === u.split('~')[1]);
+/** In quante unità di tutti i piani c'è questo titolo: 1 = il titolo basta a riconoscerla, di più = nel dubbio non si sceglie. */
+const unitaColTitolo = (t: string): number => Studio.pkPiani().reduce((n, p) => n + ((p as PkPianoAI).unita || []).filter(u => u.titolo === t).length, 0);
 function materiaDi(k: string): string { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; }
 function infoMateria(code: string): { nome: string; breve: string; colore: string } {
   const r = Stato.prendi<MateriaRec>('mat-' + code);
@@ -658,7 +665,9 @@ function vistaStudio(): HTMLElement {
   if (base === 'carte') return pagina(widgetRipassa(), vistaCarte(), vistaErrori());   // U-055: in cima la stessa coda di «Ripassa (N)»
   if (base === 'statistiche') return pagina(vistaEsami(), vistaStatistiche());
   if (piano) {
-    const piani = Studio.pkPiani(), scelto = piani.find(p => p.id === UI.studioPiano) || Studio.pianiAttivi().find(p => { const g = p.giorni; return g.length && ymd(oggi()) <= g[g.length - 1].data; }) || Studio.pianiAttivi()[0] || piano;
+    const fineP = (p: PkPiano) => p.giorni.length ? p.giorni[p.giorni.length - 1].data : '';
+    const piani = Studio.pkPiani(), scelto = piani.find(p => p.id === UI.studioPiano) || Studio.pianiAttivi().find(p => { const g = p.giorni; return g.length && ymd(oggi()) <= g[g.length - 1].data; })
+      || Studio.pianiAttivi().slice().sort((a, b) => fineP(b) < fineP(a) ? -1 : 1)[0] || piano;   // 22/12: finiti tutti, l'ultimo finito (prima il primo)
     // Redesign Piano (14/12, direzione confermata): sopra la lista solo il piano (nome o selettore, ⋯ unico delle azioni) e il righello
     // 156 (redesign unslop): su una riga, nome in chiaro e «entro …» in secondo piano; l'emoji del titolo salvato non si mostra
     const tit = scelto.titolo.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''), ie = tit.lastIndexOf(' entro ');

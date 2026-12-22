@@ -58,13 +58,21 @@ function apriMenuLungo(da: HTMLElement, voci: VoceLungo[], titolo?: string): voi
   tastiMenu(menu, chiudi);   // U-023/U-141 (R2): fuoco sulla prima voce, frecce, Home/End; Esc dentro un foglio chiude solo il menu
 }
 
-/** 17/12 (blocco A): la mappa che lo studente costruisce per un'unità del piano AI, legata con `fonte.capitolo = 'u:' + uid`
- *  (senza libro nella Biblioteca: per titolo). `o` = le opzioni per crearla, se non c'è ancora. */
+/** 17/12 (blocco A): la mappa che lo studente costruisce per un'unità del piano AI. 22/12: legata con `unita` (piano compreso: U1, U2… ci sono in ogni
+ *  piano). Quelle salvate prima hanno solo `fonte.capitolo = 'u:' + uid`, o il titolo se il libro non era in Biblioteca: si ritrovano se l'unità possibile
+ *  è una sola, se no nessuna; non si riscrivono. `o` = le opzioni per crearla, se non c'è ancora. */
 function mappaUnita(p: PkPiano, v: VocePianoAI): { m?: MappaRec; o: OpzMappa } {
   const tit = ((p as PkPianoAI).unita || []).find(u => u.uid === v.uid)?.titolo || v.t, f = v.sorgenteRef, cap = 'u:' + v.uid,
-    l = fonteUnita(p, f)?.l;   // 17/12: stesso PDF anche con un altro id, o dal libro del piano se è nato dall'indice
-  const m = Stato.tutti<MappaRec>('mappa').filter(x => !x.deleted && (x.fonte ? x.fonte.capitolo === cap : x.titolo === tit)).sort((a, b) => b.updatedAt - a.updatedAt)[0];
-  return { m, o: { titolo: tit, ...(l ? { libro: l.id, capitolo: cap } : {}) } };
+    k = unitaVoce(v.k), l = fonteUnita(p, f)?.l;   // 17/12: stesso PDF anche con un altro id, o dal libro del piano se è nato dall'indice
+  const prima = (x: MappaRec): boolean => {   // senza legame, o di un piano eliminato
+    if (!x.fonte) return x.titolo === tit && unitaColTitolo(tit) <= 1;
+    if (x.fonte.capitolo !== cap) return false;
+    const un = (q: PkPiano) => ((q as PkPianoAI).unita || []).find(u => u.uid === v.uid), c = Studio.pkPiani().filter(q => { const u = un(q), y = u && fonteUnita(q, u)?.l; return !!u && (!y || y.id === x.fonte!.libro); });
+    const n = c.filter(q => un(q)!.titolo === x.titolo), s = n.length ? n : c;
+    return s.length === 1 && s[0].id === p.id;
+  };
+  const m = Stato.tutti<MappaRec>('mappa').filter(x => !x.deleted && (x.unita && pianoVivo(x.unita) ? x.unita === k : prima(x))).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  return { m, o: { titolo: tit, ...(k ? { unita: k } : {}), ...(l ? { libro: l.id, capitolo: cap } : {}) } };
 }
 
 // ---------- I menu collegati ----------
@@ -107,7 +115,7 @@ const MenuLungo = {
   voce(v: VocePiano, p: PkPiano, g?: GiornoPiano): VoceLungo[] {
     if (v.speciale) return [];
     const t = Studio.trovaSotto(v.k.replace(/^G2-/, '')), k = t ? t.sub.k : '', et = t ? Studio.etichetta(k) : v.t;
-    const mz = t ? Carte.mazzi().filter(m => m.sub === k) : [], ap = t ? Appunti.tutti().filter(a => a.sub === k) : [];
+    const mz = t ? Carte.mazzi().filter(m => m.sub === k) : [], ap = t ? Appunti.tutti().filter(a => a.sub === k) : Appunti.diVoce(p, v as VocePianoAI);
     const r = v.sorgenteRef;   // R4 (16/12): la lezione nella voce L1 Comprensione, dopo la lettura (scheda 2026-12-16-lezione-nel-piano.md)
     // 17/12 (scheda 2026-12-17-ordine-strumenti-nel-piano.md, blocco A): ogni livello del piano AI apre per primo il suo strumento.
     // L1 prova a freddo → lezione; L2 mappa da costruire → carte; L3/L4 quiz del livello → mappa a memoria; ripasso carte → quiz → mappa.
@@ -129,11 +137,12 @@ const MenuLungo = {
       { t: 'Avvia timer', sotto: (v.min || Timer.durate().studio) + ' min su ' + et, ic: 'cronometro',
         f: () => Timer.avvia({ m: p.vincoliAI ? p.vincoliAI.materiaCodice : materiaDi(k || v.k), k: k || v.k, titolo: et, durata: v.min || undefined, richiamo: F === 1 && richiamoLezione(v as VocePianoAI) ? RICHIAMO_LEZIONE.min : undefined }) },
       mz.length ? { t: 'Flashcard dello step', sotto: plurale(Carte.conta(mz.map(m => m.id)).totale, 'carta', 'carte'), ic: 'carte', f: () => vaiStudio('carte') } : null,
-      ap.length ? { t: 'Appunto: ' + (ap[0].titolo || et), ic: 'documento', f: () => apriAppunto(ap[0]) }
-        : { t: 'Nuovo appunto su ' + et, ic: 'piu', f: () => apriAppunto(undefined, t ? { sub: k } : { titolo: v.t }) },
+      ap.length ? { t: 'Appunto: ' + (ap[0].titolo || et), ic: 'documento', f: () => apriAppunto(ap[0]) } : null,
+      // 22/12: legato alla voce anche nei piani intelligenti (prima finiva in «Senza step»); un richiamo non toglie «Nuovo appunto»
+      !ap.length || ap[0].id.startsWith('ap-rich-') ? { t: 'Nuovo appunto su ' + et, ic: 'piu', f: () => apriAppunto(undefined, t ? { sub: k } : { titolo: v.t, ...(unitaVoce(v.k) ? { sub: v.k, subMano: 1 } : {}) }) } : null,
     ].filter(tieni) as VoceLungo[];
     // al massimo 6 voci (regola ⭐): nella sessione a più livelli escono prima l'appunto, poi le flashcard (restano in Appunti e Studio)
-    for (const re of [/^(Nuovo appunto|Appunto)/, /^Flashcard$/]) if (vl.length > 6) { const i = vl.findIndex(x => re.test(x.t)); if (i >= 0) vl.splice(i, 1); }
+    for (const re of [/^Nuovo appunto/, /^Appunto/, /^Flashcard$/]) if (vl.length > 6) { const i = vl.findIndex(x => re.test(x.t)); if (i >= 0) vl.splice(i, 1); }
     return vl;
   },
   /** U-073 I4: varianti del quiz di una scheda (tocco prolungato su «Inizia il quiz» e ⋯ accanto); `prima` salva e chiude il foglio. */

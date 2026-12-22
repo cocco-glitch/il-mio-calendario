@@ -583,7 +583,8 @@ const Lezione = (() => {
   async function dalPiano(p: PkPiano, v: VocePiano): Promise<void> {
     const x = fonteUnita(p, v.sorgenteRef);   // 17/12: anche un piano nato dall'indice (pagine stampate → PDF)
     // 154 (17/12): la lezione già fatta per questa voce del piano (anche in Claude, arrivata col ponte) si riprende, con o senza PDF qui
-    const z = tutte().find(q => q.piano === v.k), id = z ? z.fileId : x?.l.id;
+    // 22/12: dopo «Ricalcola» la chiave cambia; senza il libro qui la si ritrova dalla stessa unità dello stesso piano (col libro bastano le pagine)
+    const tu = tutte(), z = tu.find(q => q.piano === v.k) || (x ? undefined : tu.find(q => !!q.piano && unitaVoce(q.piano) === unitaVoce(v.k))), id = z ? z.fileId : x?.l.id;
     const n = z ? z.pagine : x ? Array.from({ length: x.a - x.da + 1 }, (_, i) => x.base + x.da + i) : [];
     if (!id || !n.length) { avviso(IN_ARTEFATTO ? 'Il PDF di questa unità non è nella Biblioteca: aggiungilo lì per fare la lezione.' : LEZIONE_IN_CLAUDE, 6000); return; }
     const c = id + ':' + n[0] + '-' + n[n.length - 1];

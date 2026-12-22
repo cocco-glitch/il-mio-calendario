@@ -236,7 +236,7 @@ const PianoCrea = (() => {
         const v0 = blocchi.map(vincoli), cod = v0.map(v => v.materiaCodice);
         if (cod.some(c => !c)) { avviso('Scegli la materia ' + (blocchi.length > 1 ? 'di ogni blocco' : 'del piano') + ' (o scrivine una nuova).'); return; }
         if (new Set(cod).size < cod.length) { avviso('Ogni materia una volta sola: togli il blocco doppio.'); return; }
-        if (!data.value || !v0[0].finestreSettimanali.length) { avviso('Scegli la data e almeno un giorno.'); return; }
+        if (PianiAI.dataNo(data.value, v0[0].finestreSettimanali.length)) return;
         // D19: la prima volta il questionario a schede si apre prima del piano (chiuso senza salvare → niente piano)
         if (!PianiAI.profiloSalvato() && !(await PianiAI.chiediProfilo(true))) { esito.textContent = 'Piano non creato: compila il profilo o tocca «Salta» nel questionario.'; return; }
         avvisiBio();

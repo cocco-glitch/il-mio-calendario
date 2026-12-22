@@ -8,7 +8,7 @@
 // Test: test/mappe_editor.py (modello con mutazioni, editor a 360 px), test/mappe_appunti.py (lista, Lettura, Sposta, Riporta).
 interface NodoMappa { id: string; t: string; padre: string | null; /** frase di collegamento col padre (Novak) */ rel?: string; p?: number; chiuso?: 1; /** intervento 7: «c:concetto» o «v:voce dell'indice», per i colori e per aggiungere i concetti nuovi */ con?: string }
 interface LegameMappa { da: string; a: string; t?: string }
-interface MappaRec extends Rec { type: 'mappa'; titolo: string; nodi: NodoMappa[]; legami: LegameMappa[]; fonte?: { libro: string; capitolo?: string; /** intervento 7: nata dai concetti dei quiz */ concetti?: 1; /** nata dai titoli dell'indice (blocco 3): «Mappa del libro» riapre questa */ indice?: 1 }; creato?: string; /** blocco 4: l'ultima revisione della mascotte (voto, note da accettare o scartare) */ revisione?: RevisioneMappa }
+interface MappaRec extends Rec { type: 'mappa'; titolo: string; /** 22/12: unità del piano intelligente (unitaVoce: materia~piano~unità) */ unita?: string; nodi: NodoMappa[]; legami: LegameMappa[]; fonte?: { libro: string; capitolo?: string; /** intervento 7: nata dai concetti dei quiz */ concetti?: 1; /** nata dai titoli dell'indice (blocco 3): «Mappa del libro» riapre questa */ indice?: 1 }; creato?: string; /** blocco 4: l'ultima revisione della mascotte (voto, note da accettare o scartare) */ revisione?: RevisioneMappa }
 interface PosMappa { x: number; y: number; w: number; h: number }
 
 /** Il modello, puro: nessun DOM, provato in test/mappe_editor.py. */
@@ -100,7 +100,7 @@ const MappaModello = (() => {
 
 /** Da dove si apre una mappa: `da` = appunto di partenza (primo nella scelta di «Riporta»), `inserisci` = l'editor di quell'appunto è aperto
  *  e il testo va nel suo campo (salvarlo a parte lo farebbe sovrascrivere), `fine` = alla chiusura, con la mappa salvata o null. */
-interface OpzMappa { titolo?: string; da?: string; inserisci?: (t: string) => void; fine?: (m: MappaRec | null) => void; /** blocco 3: mappa nuova legata a un libro; apri in «Ricostruisci» */ libro?: string; ricostruisci?: boolean; /** 17/12: l'unità del piano AI ('u:' + uid), in fonte.capitolo */ capitolo?: string }
+interface OpzMappa { titolo?: string; da?: string; inserisci?: (t: string) => void; fine?: (m: MappaRec | null) => void; /** blocco 3: mappa nuova legata a un libro; apri in «Ricostruisci» */ libro?: string; ricostruisci?: boolean; /** 17/12: l'unità del piano AI ('u:' + uid), in fonte.capitolo */ capitolo?: string; /** 22/12: MappaRec.unita */ unita?: string }
 
 /** Disegno condiviso (editor, miniatura, mappa dentro un appunto), «Riporta», «Sposta». L'editor è nel chunk mappe-editor.js (MappeEditor). */
 const Mappe = (() => {

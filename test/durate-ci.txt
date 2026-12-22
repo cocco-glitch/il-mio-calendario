@@ -106,6 +106,8 @@ v048_statq 1 c
 memoria_unione 12 m
 backup_mancanti 6 m
 libro_unione 14 m
+legami_voce 14 m
+studio_minuzie 12 m
 v049_versione 4 c
 v050_aggiorna 8 c
 v051_quote 1 c

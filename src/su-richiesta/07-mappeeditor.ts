@@ -9,6 +9,7 @@ const MappeEditor = (() => {
     const salvato = id ? Stato.prendi<MappaRec>(id) : undefined;
     if (id && !salvato) { avviso('Questa mappa non c’è più.'); return; }
     const m: MappaRec = salvato ? JSON.parse(JSON.stringify(salvato)) : MappaModello.nuova((opz.titolo || '').trim().slice(0, 200));
+    if (!salvato && opz.unita) m.unita = opz.unita;
     if (!salvato && opz.libro) m.fonte = { libro: opz.libro, ...(opz.capitolo ? { capitolo: opz.capitolo } : {}) };
     /** Blocco 3: il libro della mappa (linguetta «p. N» che apre il lettore) e la padronanza dei rettangoli con una pagina. */
     const libro = () => m.fonte ? Stato.prendi<LibroRec>(m.fonte.libro) : undefined;

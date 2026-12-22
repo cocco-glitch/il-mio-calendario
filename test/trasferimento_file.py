@@ -48,7 +48,7 @@ with sync_playwright() as p:
     d = dl.value
     ok(re.match(r'calendario-per-la-PWA-\d{4}-\d\d-\d\d\.json$', d.suggested_filename), '1 il file ha un nome riconoscibile (%s)' % d.suggested_filename)
     FILE = os.path.join(tempfile.mkdtemp(), d.suggested_filename); d.save_as(FILE)   # il download sparisce alla chiusura del contesto
-    ok(attesa(lambda: a.wait_for_function("() => /Altro › Dati e backup › I miei dati, «Prendi da Claude»/.test((" + AVVISI + ")())", timeout=5000)), '1 l\'avviso dice dove aprirlo nella PWA, con il nome esatto della pagina (%s)' % a.evaluate(AVVISI)[:120])
+    ok(attesa(lambda: a.wait_for_function("() => /Altro › Dati e backup › Importa backup, «Prendi da Claude»/.test((" + AVVISI + ")())", timeout=5000)), '1 l\'avviso dice dove aprirlo nella PWA, con il nome esatto della pagina (%s)' % a.evaluate(AVVISI)[:120])
     ok(re.match(r'Ultimo scambio con la PWA: mandati \d+ alle \d\d:\d\d\.$', a.evaluate("() => Scambio.riga()")), '1 riga dello scambio nell\'artefatto: «mandati N» (%s)' % a.evaluate("() => Scambio.riga()"))
     a.evaluate("() => document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove())")
     a.locator('.ponte-esito').scroll_into_view_if_needed()
@@ -65,7 +65,10 @@ with sync_playwright() as p:
     # da ospite: nessun dato precaricato del proprietario che arrivi a metà prova (lo Stato cambia solo per ciò che fa il test)
     q.goto(ruolo_url(BASE + 'index.html', 'ospite')); q.wait_for_selector('.tabbar')
     q.evaluate(PWA, T); q.evaluate(DATI)
-    prendi = q.get_by_role('button', name='Prendi da Claude'); prendi.wait_for()
+    menu = q.get_by_role('button', name='Importa backup'); menu.wait_for()
+    class Prendi:   # 22/12: «Prendi da Claude» sta nel menu «Importa backup ▾»
+        def click(self): menu.click(); q.get_by_role('menuitem', name='Prendi da Claude', exact=True).click()
+    prendi = Prendi()
     ok(q.get_by_role('button', name='Porta nella PWA').count() == 0, '2 nella PWA c\'è «Prendi da Claude», non «Porta nella PWA»')
     n_az = q.evaluate("() => [...document.querySelectorAll('section.card')].find(s => /Esporta backup/.test(s.textContent)).querySelectorAll('.bottoni button').length")
     ok(n_az <= 5, '2 regola dei menu: al massimo 5 azioni nella scheda dei backup (%d)' % n_az)
@@ -102,7 +105,7 @@ with sync_playwright() as p:
     ok(attesa(lambda: q.wait_for_function("() => /^Da Claude: \\d+ nuov[oi] · 1 aggiornato/.test((" + AVVISI + ")())", timeout=5000)), '2 l\'esito con gli stessi numeri (%s)' % q.evaluate(AVVISI)[:120])
     ok(re.match(r'Ultimo scambio con l’artefatto: ricevuti \d+ alle \d\d:\d\d\.$', q.evaluate("() => Scambio.riga()")), '3 riga dello scambio nella PWA: «ricevuti N», stessa forma dell\'artefatto (%s)' % q.evaluate("() => Scambio.riga()"))
     ok(q.evaluate("() => document.documentElement.scrollWidth") <= 360, '2 a 360 px niente scorrimento orizzontale')
-    prendi.scroll_into_view_if_needed(); q.screenshot(path=os.path.join(RAD, 'test', 'trasferimento-pwa-360.png'))
+    menu.scroll_into_view_if_needed(); q.screenshot(path=os.path.join(RAD, 'test', 'trasferimento-pwa-360.png'))
     ok(not perr, 'PWA: nessun errore JS (%s)' % perr[:2])
     br.close()
 
