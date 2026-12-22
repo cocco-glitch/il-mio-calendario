@@ -61,7 +61,7 @@ D riverifica in modo indipendente ogni ramo di riparo.
 
 | Sigla | Gravità | Che cosa succedeva | Stato |
 |---|---|---|---|
-| R-1 | alta, introdotto da un riparo | importare il proprio backup su un dispositivo nuovo cancellava ovunque il codice delle notifiche | chiuso (e1cccaaa) |
+| R-1 | alta, introdotto da un riparo | importare il proprio backup su un dispositivo nuovo cancellava ovunque il codice delle notifiche | chiuso (e1cccaa8) |
 | P-1 | alta, mai arrivato online | «10 – 20 mg» letto «10 meno 20» | chiuso (30bc6e6a, dbcaa224) |
 | W-1 | alta, mai arrivato online | sparivano frasi vere del libro: «qui l'aspirina non è indicata» | chiuso (30bc6e6a) |
 | W-2, W-3 | media | numeri inventati accettati se il libro aveva perso le formule; carattere che anticipava il giudizio | chiusi (30bc6e6a) |

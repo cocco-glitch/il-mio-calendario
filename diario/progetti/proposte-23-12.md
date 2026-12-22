@@ -58,7 +58,7 @@ Consiglio: P1 adesso, poi la misura (1 ora con l'utente presente), poi P2 se il 
 
 ## Interfaccia, animazioni, caratteri (misure di B; proposte di A in arrivo)
 
-- Animazioni: già ordinate. 126 usi dei tempi comuni contro una quindicina di tempi scritti a mano, quasi tutti nel disegno di Wind; il movimento ridotto è rispettato in 27 punti.
+- Animazioni: già ordinate. 127 usi dei tempi comuni contro una quindicina di tempi scritti a mano, quasi tutti nel disegno di Wind; il movimento ridotto è rispettato in 27 punti.
 - Angoli: ordinati, 14 forme in tutto e quasi sempre da gettoni.
 - **Il punto debole sono le misure del testo**: circa 150 scritte a mano, e i gettoni appartengono a due scale diverse; 12 e 13 px compaiono 66 volte, piccoli per studiare a lungo.
 - Colori scritti a mano: 121.
