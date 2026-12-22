@@ -582,6 +582,7 @@ const UnioneCampi = {
    *  né i promemoria di questo dispositivo vanno a chi ha esportato il file, né il vuoto del file cancella il codice che arriva da Drive. */
   notifiche<T extends Rec>(r0: T, mio0?: Rec): T {
     if (r0?.type !== 'impostazioni') return r0;
+    if (mio0 && mio0.updatedAt === r0.updatedAt) return { ...mio0 } as T;   // la stessa versione: già presente, non «aggiornata»
     const r = { ...r0 } as ConOre, mio = (mio0 || {}) as ConOre, qui = UnioneCampi.ore(mio), mt: Record<string, number> = { ...UnioneCampi.ore(r), '*': r.updatedAt };
     for (const k of ['ntfyTopic', 'ntfyServer', 'ntfyTitoli', 'ntfyPrivate']) { r[k] = mio[k]; mt[k] = mio[k] === undefined ? 0 : qui[k] ?? qui['']; }
     r.mt = mt; return r as unknown as T;
