@@ -92,6 +92,7 @@ with sync_playwright() as p:
     # ---------- F ----------
     pg.evaluate("Stato.salva({ ...imp(), audioSuDrive: true }); 0")
     ok(pg.evaluate("Proteggi.caricaAudio()") == 1, 'F riacceso: la registrazione va su Drive')
+    pg.evaluate("Drive.nonSpediti = () => 0")   # C-2 (22/12): anche le modifiche sono tutte su Drive; il caso contrario è in riparo_account.py
     m = pg.evaluate("Privacy.primaDiUnire('b@y.it').then(v => 'svuotato:' + v, e => e.message)")
     ok(m == 'svuotato:true' and not pg.evaluate("!!Stato.prendi('task-d')") and pg.evaluate("Privacy.accLocale()") == 'b@y.it', 'F niente solo qui: il cambio procede e svuota il dispositivo (%s)' % m)
     # ---------- H ----------

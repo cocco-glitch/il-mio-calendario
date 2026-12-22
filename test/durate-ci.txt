@@ -504,6 +504,7 @@ fedele.mjs 1 m
 lezione_allinea 20 m
 lezione_ferma 10 m
 lezione_frasi 25 m
+riparo_account 12 m
 lezione_lettore 4 m
 ricalcola_esame 6 m
 wind_quiz 67 m

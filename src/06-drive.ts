@@ -322,6 +322,18 @@ const Drive = (() => {
   /** U-182 (R22): dati.json com'era all'ultimo sync riuscito (firma e updatedAt di ogni record). Se la firma su Drive
    *  è ancora quella, nessuno l'ha cambiato: non si riscarica né si riunisce, si carica solo se qui c'è di più nuovo.
    *  Solo in memoria: a ogni apertura il primo sync è completo. */
+  /** C-2 (22/12): com'erano i record all'ultima sync riuscita (impronta di id e date, `t` = quando), in «imc-spedito»: resta dopo «Esci soltanto».
+   *  Dice se qui c'è qualcosa che Drive non ha, anche con un backup importato (date vecchie) o un orologio sfasato. */
+  function improntaDati(): string {
+    let a = 0, b = 0; for (const r of Stato.esportaTutto()) if (r.type !== 'dispositivo' && r.type !== 'notifica') { const s = r.id + '|' + r.updatedAt; let x = 7; for (let i = 0; i < s.length; i++) x = Math.imul(x, 31) + s.charCodeAt(i) | 0; a = a + x | 0; b = b + Math.imul(x ^ x >>> 15, 0x5bd1e995) | 0; }
+    return a.toString(36) + '.' + b.toString(36);
+  }
+  /** Quante modifiche di `prec` sono solo su questo dispositivo (almeno 1 se c'è una differenza). */
+  function nonSpediti(prec: string): number {
+    const s = LS.get<{ e?: string; f?: string; t?: number }>('spedito', {}), mia = s.e === prec.toLowerCase(), t = mia ? s.t || 0 : 1;   // 1 = i predefiniti di un dispositivo nuovo
+    const n = Stato.esporta().filter(r => r.type !== 'dispositivo' && r.type !== 'notifica' && (r.updatedAt || 0) > t && [undefined, '', prec.toLowerCase()].includes(r.acc)).length;
+    return s.f === improntaDati() ? 0 : mia ? Math.max(1, n) : n;   // uguale = tutto su Drive, anche se un'altra scheda ha cambiato account
+  }
   let noto: { firma: string; agg: Map<string, number>; gen: number; email: string } | null = null;
   async function sincronizza(forzaLogin = false): Promise<void> {
     if (IN_ARTEFATTO) { await caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined'); return Artefatto.sincronizza(); }   // F3 (la Nuvola chiama finePrima)
@@ -348,7 +360,7 @@ const Drive = (() => {
       await preparaCartelle();
 
       if (!idDati) { const f = await trovaFile('dati.json', idCartella('dati')); if (f) { idDati = f.id; LS.set('idDati', idDati); } }
-      let solaLettura = false;
+      let solaLettura = false, spedito = '', quando = 0;
       // v0.49: scarica → unisci → (prima di caricare) ricontrollo che il file non sia cambiato nel frattempo, max 3 giri
       for (let giro = 0; ; giro++) {
         // 1. scarico il file remoto, con la sua «firma» (version + modifiedTime di Drive)
@@ -379,15 +391,18 @@ const Drive = (() => {
         }
         remoti = remoti.filter(r => !(r as any).acc || (r as any).acc === stato.email.toLowerCase());
         if (!invariato) Stato.unisci(remoti);
-        if (!(await Privacy.dispositivo(stato.email))) return;
+        const scollegato = Privacy.scollegato();   // C-6 (22/12): prima si spedisce ciò che è solo qui, poi si svuota (sotto)
+        if (!scollegato) Privacy.dispositivo();
         await Privacy.pulisciAltrui(stato.email);
         // v0.57 (A14): immagini incorporate → archivio allegati (prima di ricaricare dati.json, così il file resta leggero)
         if (giro === 0 && typeof Allegati !== 'undefined') { try { await Allegati.migra(); if (!solaLettura) await Allegati.caricaInAttesa(); } catch (e) { console.warn('Allegati: sync rimandata', e); } }
-        if (giro === 0 && !solaLettura && pdfDaCopiare()) void conCopiaPdf();   // intervento A: PDF del dispositivo → «Biblioteca app» (in parallelo: un libro grande non ferma la sync)
+        if (scollegato && !solaLettura) { if (pdfDaCopiare()) await conCopiaPdf(); await Privacy.conProteggi().then(() => Proteggi.caricaAudio(), () => 0); }
+        else if (giro === 0 && !solaLettura && pdfDaCopiare()) void conCopiaPdf();   // intervento A: PDF del dispositivo → «Biblioteca app» (in parallelo: un libro grande non ferma la sync)
         if (giro === 0 && !solaLettura) void Privacy.conProteggi().then(() => Proteggi.caricaAudio(), () => 0);   // D: registrazioni audio → «Lezioni audio»
         if (solaLettura) { noto = null; break; }
         // 3. se ho qualcosa di più nuovo del remoto, ricarico
         const remotiMap = invariato && base ? base.agg : new Map(remoti.map(r => [r.id, r.updatedAt || 0]));
+        quando = Date.now(); spedito = improntaDati();
         const miei = Stato.esportaTutto();   // P0-4: anche i record messi da parte, se no dati.json li perde
         const daSpedire = miei.some(r => (r.updatedAt || 0) > (remotiMap.get(r.id) || 0));
         if (!daSpedire && idDati) { noto = firma ? { firma, agg: remotiMap, gen: Stato.generazione, email: stato.email } : null; break; }
@@ -402,6 +417,8 @@ const Drive = (() => {
         noto = scritto.version && scritto.modifiedTime ? { firma: firmaDi(scritto), agg: new Map(miei.map(r => [r.id, r.updatedAt || 0])), gen: Stato.generazione, email: stato.email } : null;
         break;
       }
+      if (Privacy.scollegato() && !(solaLettura && nonSpediti(stato.email))) { await Privacy.scollega(); return; }
+      LS.set('spedito', { e: stato.email.toLowerCase(), f: solaLettura ? '' : spedito, t: quando });
       applicaTema();
       if (solaLettura) {
         cambia('errore', "Aggiorna l'app: i dati su Drive sono di una versione più nuova. Le modifiche di qui restano su questo dispositivo finché non aggiorni.");
@@ -503,7 +520,7 @@ const Drive = (() => {
     sincronizza, programma, login, logout, precarica, ampliaPermessi, cambia,
     /** U-116: «Sincronizza ora» (Altro e menu del tasto Altro): sincronizza; apre l'accesso a Google solo se serve davvero. */
     syncOra(): void { ponteSubito = true; if (serveAccesso) login(); else void sincronizza(false); },
-    caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
+    nonSpediti, caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
     elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
     get collegato() { return !!stato.email; },
     get lettura() { return lettura; },

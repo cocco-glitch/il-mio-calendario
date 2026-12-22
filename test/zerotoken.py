@@ -85,8 +85,9 @@ with sync_playwright() as p:
       localStorage.setItem('imc-email', JSON.stringify('proprietario@example.com'));
       Stato.salva({ id: 'ev-mio', type: 'evento', updatedAt: 0, titolo: 'Mio evento', inizio: '2030-01-01T10:00', fine: '2030-01-01T11:00', tuttoIlGiorno: false, categoriaId: 'cat-studio', promemoria: [], checklist: [] });
       localStorage.setItem('imc-accLocale', JSON.stringify('proprietario@example.com'));
-      const prima = !!Stato.prendi('ev-mio');
+      const prima = !!Stato.prendi('ev-mio'); const ns = Drive.nonSpediti; Drive.nonSpediti = () => 0;   // C-2: già tutto su Drive (se no l'altro account si ferma: riparo_account.py)
       await Privacy.primaDiUnire('seconda.persona@example.com');   // un altro account accede su questo dispositivo
+      Drive.nonSpediti = ns;
       return [prima, !!Stato.prendi('ev-mio'), Stato.esporta().length, JSON.parse(localStorage.getItem('imc-accLocale'))]; }''')
     ok(pr[0] and not pr[1] and pr[3] == 'seconda.persona@example.com', 'altro account sullo stesso dispositivo: i dati del precedente spariscono prima di unire (%s)' % pr)
     pu = pg.evaluate('''async () => { window.fetch = window._f0;
@@ -98,8 +99,8 @@ with sync_playwright() as p:
     st = pg.evaluate("(() => { Stato.salva({ id: 'n-x', type: 'nota', updatedAt: 0, titolo: 't', testo: '', tag: [] }); return Stato.prendi('n-x').acc; })()")
     ok(st == 'seconda.persona@example.com', 'ogni salvataggio porta l\'account: %s' % st)
     dv = pg.evaluate('''async () => { const id = Privacy.idDispositivo(); await Privacy.dispositivo('seconda.persona@example.com'); const d = Stato.prendi(id);
-      let uscito = false; const lo = Drive.logout; Drive.logout = () => { uscito = true; }; d.revocato = true; Stato.salva(d); const r = await Privacy.dispositivo('seconda.persona@example.com'); Drive.logout = lo;
+      let uscito = false; const lo = Drive.logout; Drive.logout = () => { uscito = true; }; d.revocato = true; Stato.salva(d); const r = Privacy.scollegato(); if (r) await Privacy.scollega(); Drive.logout = lo;
       return [!!d, r, uscito, Stato.esporta().length]; }''')
-    ok(dv[0] and dv[1] is False and dv[2] and dv[3] == 5, 'dispositivo scollegato: alla riapertura cancella tutto ed esce (%s)' % dv)
+    ok(dv[0] and dv[1] is True and dv[2] and dv[3] == 5, 'dispositivo scollegato: alla riapertura cancella tutto ed esce (%s)' % dv)
 print('\n'.join(e for e in err if e.startswith('pageerror'))[:1500]); print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)
