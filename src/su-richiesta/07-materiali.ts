@@ -31,7 +31,7 @@ const Materiali = (() => {
     for (const r of CreaQuiz.tutti()) {
       const n = r.domande.length, u = r.pianoId ? di(r.pianoId, ArchivioQuiz.uidDi(r)) : '', q = r.domande.map(d => Stato.prendi<StatQ>('sq-' + d.id)).filter(s => s && !s.deleted && s.n) as StatQ[];
       const ok = q.filter(s => s.esito).length, rifare = r.domande.filter(d => daRifare(d.id, g)).length;
-      l.push({ t: 'quiz', id: r.id, u: U.has(u) ? u : r.pianoId ? unitaRifatta(mazzoPiano(r.pianoId), r.titolo, materiaDi(r.voceId || '') || r.materia) : '', tit: r.titolo || 'Quiz', quando: Date.parse(r.creato) || r.updatedAt, n: rifare, mai: n - q.length, st: !n ? 0 : ok < n || rifare ? 1 : 2,
+      l.push({ t: 'quiz', id: r.id, u: U.has(u) ? u : quizRifatto(r), tit: r.titolo || 'Quiz', quando: Date.parse(r.creato) || r.updatedAt, n: rifare, mai: n - q.length, st: !n ? 0 : ok < n || rifare ? 1 : 2,
         sotto: !n ? 'in preparazione' : plurale(n, 'domanda', 'domande') + ' · ' + (q.length ? plurale(ok, 'giusta', 'giuste') + (q.length < n ? ' su ' + q.length : '') : 'da fare') });
     }
     // Flashcard: il mazzo dell'unità ha un id fisso; una passata sola su tutte le carte

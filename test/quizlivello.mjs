@@ -108,7 +108,8 @@ const tutti = [];
 t('uid dell\'unità letto in un modo solo: split(\'~\')[2] solo in ArchivioQuiz.uidDi', () => {
   const dove = tutti.filter(p => /voceId[^;\n]{0,20}\.split\('~'\)\[2\]/.test(fs.readFileSync(p, 'utf8'))).map(p => path.relative(SRC, p));
   eq(dove, ['07-archivioquiz.ts']);
-  vero(/uidDi/.test(leggi('su-richiesta/07-quizpiano.ts')) && /uidDi/.test(leggi('su-richiesta/07-archivioquizscrivi.ts')), 'quizpiano e archivioquizscrivi usano uidDi');
+  // 22/12 (R1): quizpiano prende i quiz dell'unità da quizUnita (07-freddo.ts), che legge l'uid con uidDi: niente seconda copia del filtro
+  vero(/fatti = [^\n]*quizUnita\(/.test(leggi('su-richiesta/07-quizpiano.ts')) && /const quizUnita = [^\n]*ArchivioQuiz\.uidDi\(/.test(leggi('07-freddo.ts')) && /uidDi/.test(leggi('su-richiesta/07-archivioquizscrivi.ts')), 'quizpiano (con quizUnita) e archivioquizscrivi usano uidDi');
 });
 t('niente secondo selettore delle statistiche: CreaQuiz non esporta più daRifare', () => {
   vero(!/\bdaRifare\b/.test(leggi('07-creaquiz.ts')), '07-creaquiz.ts nomina ancora daRifare');

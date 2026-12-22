@@ -396,6 +396,8 @@ function materiaUnica(m: string): string {
   let c = materiaUnicaMemo.m.get(m); if (c == null) materiaUnicaMemo.m.set(m, c = codiciMaterie().find(k => stessaMateria(k, m)) || m);
   return c;
 }
+/** La materia `m` è tra quelle dell'esame (codice o nome)? */
+const traMaterie = (l: string[] | undefined, m: string): boolean => (l || []).some(x => materiaUnica(x) === materiaUnica(m));
 /** Le materie dei piani attivi, dei corsi e di ciò che si è ripassato, ognuna una volta. */
 const materieStudiate = (): string[] => [...new Set([...Studio.pianiAttivi().flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => !v.speciale).map(v => materiaDi(v.k)))),
   ...Studio.pkStep().flatMap(p => p.materie.map(x => x.m)), ...Ripassi.materieConRicordo()].filter(Boolean).map(materiaUnica))];

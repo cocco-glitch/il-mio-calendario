@@ -127,7 +127,7 @@ const CodaRipasso = (() => {
 
   /** 0..1: quanto è vicino l'esame (della materia, se c'è; un esame senza materie vale per tutte). */
   function vicinanza(materia: string | undefined, g: string): number {
-    const es = esamiNoti().filter(e => !materia || !e.materie || !e.materie.length || e.materie.includes(materia));   // F4: anche l'esame dei piani generati
+    const es = esamiNoti().filter(e => !materia || !e.materie || !e.materie.length || traMaterie(e.materie, materia));   // F4: anche l'esame dei piani generati
     let d = Infinity; for (const e of es) { const x = Math.round((daDt(e.data).getTime() - daDt(g).getTime()) / 864e5); if (x >= 0 && x < d) d = x; }
     return d === Infinity ? 0 : Math.max(0, 1 - d / 60);
   }

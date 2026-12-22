@@ -16,11 +16,11 @@ const Esito = (() => {
     const carte = (l: Carta[]) => l.flatMap(c => ['carta:' + c.id, 'carta:' + c.id + ':r'].flatMap(k => mem.get(k) || []));
     const p = e.pianoId ? Studio.pkPiani().find(x => x.id === e.pianoId) : undefined;
     if (p && PianiAI.eAI(p)) {
-      const q = Stato.tutti<QCreato>('qcreato').filter(r => r.pianoId === p.id);
-      return p.unita.map(u => riga(u.uid, u.titolo, carte(Carte.carteDi(mazzoPiano(p.id, u.uid))), q.filter(r => ArchivioQuiz.uidDi(r) === u.uid).map(r => r.id), u.sezione || (u.num?.includes('.') ? 'Capitolo ' + u.num.split('.')[0] : undefined)));
+      const di = materialiPiano(p);
+      return p.unita.map(u => riga(u.uid, u.titolo, carte(di.get(u.uid)!.mazzi.flatMap(Carte.carteDi)), di.get(u.uid)!.quiz.map(r => r.id), u.sezione || (u.num?.includes('.') ? 'Capitolo ' + u.num.split('.')[0] : undefined)));
     }
     const tutte = Carte.carte();
-    return Studio.pkStep().flatMap(k => k.materie).filter(m => e.materie.includes(m.m)).flatMap(m => m.sottostep.map(s => {
+    return Studio.pkStep().flatMap(k => k.materie).filter(m => traMaterie(e.materie, m.m)).flatMap(m => m.sottostep.map(s => {
       const f = mem.get('sub:' + s.k); return riga(s.k, s.titolo, [...(f ? [f] : []), ...carte(tutte.filter(c => CodaRipasso.subCarta(c).k === s.k))], Studio.schedeDi(s).map(x => x.id), e.materie.length > 1 ? nomeMateria(m.m) : undefined); }));
   }
   /** La fotografia che vale nel confronto: tra tutti i dispositivi, l'ultima presa prima dell'inizio (ha più ripassi dentro), al più 4 giorni

@@ -43,12 +43,13 @@ const Preparazione = (() => {
     const vociPiano = (piani: PkPiano[]) => piani.flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => !v.speciale).map(v => ({ v, data: Studio.dataVoce(v, g, p.id) }))));
     const pianiIniziali = pianiAttuali();
     const materie = [...new Set([...tutteLeSchede().map(x => x.mat.m), ...vociPiano(pianiIniziali).map(x => materiaDi(x.v.k)),
-      ...pianiIniziali.flatMap(p => (p.copertura || []).map(r => r.m))])].filter(Boolean);
+      ...pianiIniziali.flatMap(p => (p.copertura || []).map(r => r.m))].filter(Boolean).map(materiaUnica))];
     const esami = esamiNoti().filter(e => giorniA(e.data) >= 0).sort((a, b) => a.data.localeCompare(b.data));
     const esame = esami[0];
     const sel = h('select', { 'aria-label': 'Materia della preparazione' }, h('option', { value: '' }, 'Tutte le materie'),
       materie.map(m => h('option', { value: m }, nomeMateria(m)))) as HTMLSelectElement;
-    if (esame?.materie?.length === 1 && materie.includes(esame.materie[0])) sel.value = esame.materie[0];
+    const mia = (m: string) => !sel.value || materiaUnica(m) === sel.value, m0 = esame?.materie?.length === 1 ? materiaUnica(esame.materie[0]) : '';
+    if (materie.includes(m0)) sel.value = m0;
     const dati = h('div.preparazione-dati'); let giro = 0, ver = Stato.ver;
     let smetti = () => {};
     const fs = foglio({ titolo: 'Preparazione e programma', etichettaSalva: 'Chiudi', senzaBozza: true, salva: () => {}, corpo, allaChiusura: () => { giro++; smetti(); } });
@@ -68,8 +69,8 @@ const Preparazione = (() => {
       dati.replaceChildren(); stato.textContent = 'Leggo le domande disponibili…'; leggo = true;
       const piani = pianiAttuali(), voci = vociPiano(piani);
       const chiavi = new Set(voci.map(x => x.v.k));
-      const schede = tutteLeSchede().filter(x => (!sel.value || x.mat.m === sel.value) && (!piano || chiavi.has(x.sub.k)));
-      const senzaSchede = [...chiavi].filter(k => (!sel.value || materiaDi(k) === sel.value) && !schede.some(x => x.sub.k === k)).length;
+      const schede = tutteLeSchede().filter(x => mia(x.mat.m) && (!piano || chiavi.has(x.sub.k)));
+      const senzaSchede = [...chiavi].filter(k => mia(materiaDi(k)) && !schede.some(x => x.sub.k === k)).length;
       const mem = Stato.tutti<MemoriaCon>('memoria').filter(m => m.er?.startsWith('con:'));
       const g = ymd(oggi()), righe: Riga[] = [], domande = new Map<string, DomB[]>(); let ignote = 0, senzaConcetti = 0, primaIgnota: [string, unknown] | undefined;
       for (const x of schede) {
@@ -97,7 +98,7 @@ const Preparazione = (() => {
       const deboli = righe.filter(r => ['da_studiare', 'da_consolidare'].includes(r.concetto.p.stato)).length;
       const coperti = righe.filter(r => r.concetto.domande >= Concetti.MIN_AFFIDABILE).length;
       const incomplete = ignote + senzaConcetti + senzaSchede;
-      const programma = new Set([...chiavi].filter(k => !sel.value || materiaDi(k) === sel.value));
+      const programma = new Set([...chiavi].filter(k => mia(materiaDi(k))));
       const materiali = new Set<string>();
       for (const x of schede) {
         programma.add(x.sub.k);
@@ -119,7 +120,7 @@ const Preparazione = (() => {
         h('p', null, 'Materiali dichiarati per ' + materiali.size + ' di ' + programma.size + ' argomenti del programma caricato.'),
         barra('Argomenti con pagine, slide o allegati dichiarati', materiali.size, programma.size)));
       for (const p of piani) {
-        const sillabo = (p.copertura || []).filter(c => !sel.value || c.m === sel.value);
+        const sillabo = (p.copertura || []).filter(c => mia(c.m));
         if (!sillabo.length) continue;
         const quanti = (stato: Copertura['stato']) => sillabo.filter(c => c.stato === stato).length;
         const collegati = sillabo.filter(c => materiali.has(c.k)).length;
@@ -201,7 +202,7 @@ const Preparazione = (() => {
         dati.append(h('div', { 'data-prep': 'attestate' }, conta, esito));
       }
 
-      const scadenza = esami.find(e => !sel.value || !e.materie?.length || e.materie.includes(sel.value));
+      const scadenza = esami.find(e => !sel.value || !e.materie?.length || e.materie.some(mia));
       const vociResidue = new Set([...programma].filter(k => {
         const perVoce = schede.filter(x => x.sub.k === k);
         return !perVoce.length || perVoce.some(x => !Studio.fatta(x.s.id));

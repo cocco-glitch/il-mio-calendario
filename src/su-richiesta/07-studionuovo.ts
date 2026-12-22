@@ -77,12 +77,12 @@ const StudioNuovo = (() => {
     const card = (...x: Figlio[]) => h('section.card', null, h('h2.card-titolo', null, 'Ricordo per argomento'), ...x);
     if (typeof Esito === 'undefined') return card(arriva('esito.js', () => typeof Esito !== 'undefined', 'Carico il ricordo'));
     const g = ymd(oggi()), base = { chiave: '', chiavi: [], data: g, nome: '' }, piani = Studio.pianiAttivi().filter(p => PianiAI.eAI(p)) as PkPianoAI[];
-    const l = [...piani.flatMap(p => Esito.argomenti({ ...base, materie: [], pianoId: p.id }).map(a => ({ a, u: Materiali.di(p.id, a[0]), pid: p.id }))),
-      ...Esito.argomenti({ ...base, materie: Studio.pkStep().flatMap(k => k.materie.map(m => m.m)) }).map(a => ({ a, u: '', pid: '' }))].filter(x => x.a[2] != null).sort((x, y) => x.a[2]! - y.a[2]!);
+    const l = [...piani.flatMap(p => { const di = materialiPiano(p); return Esito.argomenti({ ...base, materie: [], pianoId: p.id }).map(a => ({ a, u: Materiali.di(p.id, a[0]), z: di.get(a[0])!.mazzi })); }),
+      ...Esito.argomenti({ ...base, materie: Studio.pkStep().flatMap(k => k.materie.map(m => m.m)) }).map(a => ({ a, u: '', z: [] as string[] }))].filter(x => x.a[2] != null).sort((x, y) => x.a[2]! - y.a[2]!);
     if (!l.length) return card(h('p.tenue', null, 'Compare dopo il primo ripasso di flashcard o domande di un argomento.'));
     const MAX = 6, viste = tuttiArg ? l : l.slice(0, MAX);
-    return card(...viste.map(({ a, u, pid }) => { const z = u ? mazzoPiano(pid, a[0]) : '', n = z ? Carte.coda([z], undefined, true).length : 0;
-      return riga(a[1], Fsrs.parola(a[2]!) + (n ? ' · ' + plurale(n, 'carta', 'carte') + ' per oggi' : ''), () => n ? void avviaCarte([z], a[1], { richiesta: true }) : u ? apriUnita(u) : vaiStudio('piano', { sub: a[0] }), punto(a[2])); }),
+    return card(...viste.map(({ a, u, z }) => { const n = z[0] ? Carte.coda(z, undefined, true).length : 0;
+      return riga(a[1], Fsrs.parola(a[2]!) + (n ? ' · ' + plurale(n, 'carta', 'carte') + ' per oggi' : ''), () => n ? void avviaCarte(z, a[1], { richiesta: true }) : u ? apriUnita(u) : vaiStudio('piano', { sub: a[0] }), punto(a[2])); }),
       l.length > MAX && !tuttiArg ? h('button.btn-testo', { type: 'button', onclick: () => { tuttiArg = true; disegna(); } }, 'Mostra tutti · ' + l.length) : null,
       h('p.tenue.piccolo', null, 'Stima a fasce con i pesi medi, non ancora tarata su di te.'));
   }

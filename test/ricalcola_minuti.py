@@ -8,6 +8,7 @@ su 80, da fare 55, poi di nuovo 80. Ora si contano per parte, senza il numero de
 - C6 niente doppio conteggio: dopo il ricalcolo, timer sulla voce nuova e lezione nello stesso giorno → vale il timer.
 - C7 il ritmo di una parte divisa da un ricalcolo si misura sulla parte intera, non sui soli minuti rimasti.
 - F1 prova a freddo: una volta per unità, solo sulla prima parte di L1; F2 fatta, non torna né sulle altre parti né dopo «Ricalcola»;
+  F5 (R5) mai se l'unità ha già minuti di timer o una lezione aperta, anche dopo «Ricalcola»; le altre unità restano;
   F3 studiata la prima parte senza farla, non si propone più (non sarebbe «a freddo»); F4 il confronto col quiz guarda il piano giusto.
 Fisiologia in italiano ed economia in inglese. Dati sintetici, nessuna AI, nessuna rete. Uso: python3 test/ricalcola_minuti.py"""
 import os
@@ -75,6 +76,10 @@ with sync_playwright() as pw:
         ok(a == [True, False], 'F1 %s: la prova a freddo è proposta una volta, sulla prima parte (%s)' % (cod, a))
         pg.evaluate(PRE, [k, 40]); b = pg.evaluate(FREDDO); pg.evaluate("() => timer(aperte()[0].k, 30)"); r = pg.evaluate("ric"); c = pg.evaluate(FREDDO); k2 = pg.evaluate("() => aperte()[0].k")
         ok(b == [False, False] and r['rev'] == 1 and k2 != k and c and not any(c), 'F2 %s: fatta, non torna sulle altre parti né dopo «Ricalcola» (%s, %s, chiave nuova %s)' % (cod, b, c, k2 != k)); ctx.close()
+    for che, js in (('20 min di timer', "() => timer(aperte()[0].k, 20)"), ('una lezione aperta', "async () => { await lezione(5); const z = Lezione.tutte()[0]; z.schermate = [{ concetto: 'c', pagine: [1], testo: 't', livello: 'media', domande: [] }]; await Lezione.salva(z); }"), ('timer su un altro livello', "() => timer(P().giorni.flatMap(g => g.voci).find(v => v.livelloCognitivo === 2).k, 15)")):
+        ctx, pg = caso('ECO', 'Market equilibrium'); a = pg.evaluate(FREDDO); pg.evaluate(js); b = pg.evaluate(FREDDO); pg.evaluate("ric"); c = pg.evaluate(FREDDO)
+        ok(a == [True, False] and b and c and not any(b + c), 'F5 %s: l’unità non è più «a freddo», nemmeno dopo «Ricalcola» (%s, %s, %s)' % (che, a, b, c)); ctx.close()
+    ctx, pg = caso('FIS', 'Potenziale di membrana'); b = pg.evaluate("""() => { timer(aperte()[0].k.replace('~U1~', '~U9~'), 20); timer(aperte()[0].k.replace('~rm~', '~zz~'), 20); timer(aperte()[0].k, 0); }"""); pg.evaluate("() => lezione(0)"); b = pg.evaluate(FREDDO); ok(b == [True, False], 'F5 minuti di un’altra unità o di un altro piano, e una lezione mai preparata, non contano (%s)' % b); ctx.close()
     ctx, pg = caso('FIS', 'Potenziale di membrana'); pg.evaluate("() => Studio.segnaStepAMano(aperte()[0].k, P(), true)"); a = pg.evaluate(FREDDO); pg.evaluate("ric"); b = pg.evaluate(FREDDO)
     ok(a and b and not any(a + b), 'F3 prima parte studiata senza la prova: non si propone più, nemmeno dopo «Ricalcola» (%s, %s)' % (a, b))
     c = pg.evaluate("""async pre => { const k = L1()[0].k, altra = k.replace('~rm~', '~zz~'); const s = eval(pre); s([altra, 10]);

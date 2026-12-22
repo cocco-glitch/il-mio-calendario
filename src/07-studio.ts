@@ -71,6 +71,15 @@ function unitaRifatta(radice: string, titolo: string, materia?: string): string 
   const t = norm(titolo).replace(/ · l\d.*$/, ''), l = (Studio.pkPiani() as PkPianoAI[]).flatMap(p => (p.unita || []).filter(u => norm(u.titolo) === t).map(u => ({ p, u })));
   return l.length === 1 && stessaMateria(mat, l[0].p.vincoliAI?.materiaCodice || '') ? l[0].p.id.replace(/^ai-/, '') + '~' + l[0].u.uid : '';
 }
+/** «piano~uid» dell'unità rifatta a cui va un quiz del piano di prima; '' se il suo piano c'è o non si sa. */
+const quizRifatto = (r: QCreato): string => r.pianoId ? unitaRifatta(mazzoPiano(r.pianoId), r.titolo, materiaDi(r.voceId || '') || r.materia) : '';
+/** R1 (22/12): per ogni unità di un piano intelligente, i suoi quiz e i suoi mazzi, compresi quelli del piano di prima (come in Materiali). */
+function materialiPiano(p: PkPianoAI): Map<string, { quiz: QCreato[]; mazzi: string[] }> {
+  const pid = p.id.replace(/^ai-/, '') + '~', m = new Map(p.unita.map(u => [u.uid, { quiz: [] as QCreato[], mazzi: [mazzoPiano(p.id, u.uid)] }])), di = (u: string) => u.startsWith(pid) ? m.get(u.slice(pid.length)) : undefined;
+  for (const r of CreaQuiz.tutti()) (r.pianoId === p.id ? m.get(ArchivioQuiz.uidDi(r) || '') : di(quizRifatto(r)))?.quiz.push(r);
+  for (const z of Carte.mazzi()) if (z.padre) di(unitaRifatta(z.padre, z.nome))?.mazzi.push(z.id);
+  return m;
+}
 function materiaDi(k: string): string { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; }
 function infoMateria(code: string): { nome: string; breve: string; colore: string } {
   const r = Stato.prendi<MateriaRec>('mat-' + code);

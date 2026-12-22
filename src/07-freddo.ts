@@ -14,9 +14,12 @@ const Freddo = {
     const r = Stato.prendi<Pretest>('pre-' + k), u = unitaVoce(k); if (r && !r.deleted) return r;
     return u ? Stato.tutti<Pretest>('pretest').find(x => !x.deleted && unitaVoce(x.k) === u) : undefined;
   },
-  /** Piano intelligente: si propone una volta per unità, sulla prima voce di L1 e finché nessuna parte è stata studiata (dopo non è più «a freddo»). */
+  /** Piano intelligente: si propone una volta per unità, sulla prima voce di L1 e finché nessuna parte è stata studiata (dopo non è più «a freddo»):
+   *  né voci fatte, né minuti di timer sull'unità, né la sua lezione aperta (R5, 22/12). */
   daFare(p: PkPiano, v: VocePianoAI): boolean {
     if (v.livelloCognitivo !== 1 || v.isRipassoFSRS || Freddo.rec(v.k)) return false;
+    const u = unitaVoce(v.k), sua = (k?: string) => !!u && unitaVoce(k) === u;
+    if (Stato.tutti<Sessione>('sessione').some(s => s.minuti > 0 && sua(s.k)) || Stato.tutti<LezioneRec>('lezione').some(z => !!z.schermate?.length && sua(z.piano))) return false;
     const l = (p as PkPianoAI).giorni.flatMap(g => g.voci).filter(x => x.uid === v.uid && x.livelloCognitivo === 1 && !x.isRipassoFSRS);
     return l[0]?.k === v.k && !l.some(x => Studio.stepFatto(x.k, p));
   },
@@ -81,8 +84,8 @@ function rigaFreddo(k: string): HTMLElement | null {
 /** 17/12 (scheda 2026-12-17-ordine-strumenti-nel-piano.md, blocco B): prova a freddo dell'unità di un piano AI, dalla voce L1 prima di
  *  leggere. 5 domande sparse fra quelle già pronte dell'unità (nessuna chiamata AI), in modo prova: niente punteggi, tentativi né carte.
  *  Il record 'pretest' ha la chiave della voce; senza domande pronte si propone «Prepara la giornata», che le crea. */
-/** Le domande già pronte dell'unità (quiz creati dal piano per la stessa voce o la stessa unità); anche per «Adesso» (allineamento 1, 17/12). */
-const quizUnita = (p: PkPiano, v: VocePianoAI) => CreaQuiz.tutti().filter(r => r.pianoId === p.id && (r.voceId === v.k || !!v.uid && ArchivioQuiz.uidDi(r) === v.uid) && r.domande.length);
+/** Le domande già pronte dell'unità (quiz creati dal piano per la stessa voce o la stessa unità, o dal piano di prima se è stato rifatto); anche per «Adesso» (allineamento 1, 17/12). */
+const quizUnita = (p: PkPiano, v: VocePianoAI) => CreaQuiz.tutti().filter(r => (r.pianoId === p.id ? r.voceId === v.k || !!v.uid && ArchivioQuiz.uidDi(r) === v.uid : !!v.uid && quizRifatto(r) === p.id.replace(/^ai-/, '') + '~' + v.uid) && r.domande.length);
 async function freddoPiano(p: PkPiano, v: VocePianoAI): Promise<void> {
   const qs = quizUnita(p, v),
     tutte = qs.flatMap(r => r.domande), n = Math.min(5, tutte.length), d = Array.from({ length: n }, (_, i) => tutte[Math.floor(i * tutte.length / n)]);

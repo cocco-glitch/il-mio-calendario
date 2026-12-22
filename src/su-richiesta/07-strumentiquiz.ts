@@ -103,10 +103,10 @@ const StrumentiQuiz = (() => {
         log: (s.confidenceLog || []).map(t => ({ ts: t.ts, corretto: t.corretto, certezza: t.livelloCertezza, ms: t.tempoRispostaMs })) });
     }
     const oggiY = ymd(new Date()), t0 = Date.parse(oggiY + 'T00:00:00');
-    const esami = Stato.tutti<Esame>('esame').filter(e => e.data >= oggiY && (!e.materie || !e.materie.length || e.materie.includes(codice))).sort((a, b) => a.data < b.data ? -1 : 1);
+    const esami = Stato.tutti<Esame>('esame').filter(e => e.data >= oggiY && (!e.materie || !e.materie.length || traMaterie(e.materie, codice))).sort((a, b) => a.data < b.data ? -1 : 1);
     const giorniEsame = esami.length ? Math.round((Date.parse(esami[0].data + 'T00:00:00') - t0) / 86400000) : null;
     const da = ymd(new Date(t0 - 14 * 86400000)), perG = new Map<string, number>();
-    for (const s of Stato.tutti<Sessione>('sessione')) if (s.m === codice && s.data >= da && s.data <= oggiY) perG.set(s.data, (perG.get(s.data) || 0) + (s.minuti || 0));
+    for (const s of Stato.tutti<Sessione>('sessione')) if (traMaterie([s.m || ''], codice) && s.data >= da && s.data <= oggiY) perG.set(s.data, (perG.get(s.data) || 0) + (s.minuti || 0));
     const minutiGiorno = perG.size ? [...perG.values()].reduce((a, b) => a + b, 0) / perG.size : null;
     return { stat, giorniEsame, minutiGiorno };
   }
@@ -386,5 +386,5 @@ const StrumentiQuiz = (() => {
     return { d, regole, problemi: Dossier.controllaPrivacy(regole.join('\n'), { email: Privacy.accLocale(), dispositivo: Privacy.idDispositivo(), nomiFile }) };
   }
 
-  return { raccoltaFonti, regoleDossier, idGiaUsati, copia, esclusi, salvaEsclusi, vietato };
+  return { raccoltaFonti, datiDossier, regoleDossier, idGiaUsati, copia, esclusi, salvaEsclusi, vietato };
 })();

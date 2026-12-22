@@ -112,7 +112,7 @@ const QuizPiano = (() => {
       svuota(corpo); stato.textContent = '';
       // U-031: i quiz restano legati all'unità del piano AI (uid, o terzo pezzo di «COD~pid~uid~L…»): «Ricalcola» rinumera le voci
       const sessioni = p && v ? CreaQuiz.sessioniDalPiano(p, v).filter(x => x.domande.length) : [];
-      const vu = v && (v as VocePianoAI).uid, fatti = p && v ? CreaQuiz.tutti().filter(r => r.pianoId === p.id && (r.voceId === v.k || !!vu && ArchivioQuiz.uidDi(r) === vu) && r.domande.length) : [], au = c.libro ? null : automatica(p, v, mat, c.t);
+      const fatti = p && v ? quizUnita(p, v as VocePianoAI) : [], au = c.libro ? null : automatica(p, v, mat, c.t);
       // U-082 resto: livello della voce (L1–L4); i ripassi (livello 1 per costruzione) restano «nuove o sbagliate»
       const L = v && !(v as VocePianoAI).isRipassoFSRS && Number((v as VocePianoAI).livelloCognitivo) || 0, LF = L && Math.max(L, Number((v as VocePianoAI).livelloFino) || L), LT = 'L' + L + (LF > L ? '–L' + LF : '');
       corpo.append(h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, c.t),

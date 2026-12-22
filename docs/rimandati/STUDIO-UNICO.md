@@ -6,4 +6,7 @@
 - **Piano in pausa**: in Progressi › Memoria non compare, in Ora sì (trovato da D, 22/12).
 - **Stessa materia con due nomi** («Economia» ed «Economics»; un quiz che porta il nome di prima dopo una rinomina): restano due materie. Il confronto è
   su codice e nome (`materiaUnica`), senza elenchi di traduzioni (regola dell'universalità). Servirebbe un «Unisci materie» scelto dall'utente.
-- **Filtro per materia in Preparazione** (`07-preparazione.ts:71,72,100`): confronta ancora il codice grezzo.
+- **Quiz «su misura» filtrato per materia** (`07-componiquiz.ts:42`): confronta ancora il codice grezzo.
+- **«Su misura» in Ripassa** sporge di circa 2 px dalla scheda a 360 px con «Dimensione testo» 1,25.
+- **Prova a freddo dopo un piano rifatto**: minuti e prova del piano di prima non passano al piano nuovo. Nei corsi a schede la prova guarda solo le
+  schede fatte, non i minuti di timer.

@@ -18,14 +18,14 @@ function esamiTutti(): EsameNoto[] {
   const es: EsameNoto[] = Stato.tutti<Esame>('esame').map(e => ({ chiave: e.id, chiavi: [e.id], data: e.data, ora: e.ora, nome: e.nome, materie: e.materie || [], rec: e }));
   for (const p of Studio.pkPiani() as (PkPiano & { generato?: { esame?: string } })[]) {
     const v = p.origine === 'ai_neuro' ? p.vincoliAI : undefined, data = v?.dataTarget || p.generato?.esame, m = v?.materiaCodice; if (!data) continue;
-    const e = es.find(x => x.data === data && (!m || !x.materie.length || x.materie.includes(m)));
+    const e = es.find(x => x.data === data && (!m || !x.materie.length || traMaterie(x.materie, m)));
     if (e) { e.pianoId ||= p.id; e.chiavi.push('p-' + p.id); if (m && !e.materie.length) e.materie = [m]; }
     else es.push({ chiave: 'p-' + p.id, chiavi: ['p-' + p.id], data, nome: m ? nomeMateria(m) : p.titolo || 'Esame del piano', materie: m ? [m] : [], pianoId: p.id });
   }
   // fotografie ed esiti che nessuna chiave viva riconosce: stesso giorno e una materia in comune = lo stesso esame; se no il piano non c'è più
   for (const x of [...Stato.tutti<FotoEsame>('fotoesame'), ...Stato.tutti<EsitoEsame>('esitoesame')]) {
     if (es.some(e => stessoEsame(e, x))) continue;
-    const m = x.materie || [], k = x.chiavi || [x.chiave], e = es.find(y => y.data === x.data && y.materie.some(z => m.includes(z)));
+    const m = x.materie || [], k = x.chiavi || [x.chiave], e = es.find(y => y.data === x.data && y.materie.some(z => traMaterie(m, z)));
     if (e) e.chiavi.push(...k); else if (x.chiave.startsWith('p-')) es.push({ chiave: x.chiave, chiavi: [...k], data: x.data, nome: x.nome, materie: m });
   }
   return es;
