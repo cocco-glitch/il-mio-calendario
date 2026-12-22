@@ -89,6 +89,7 @@
   "quiz-collega.js": {"moduli": ["07-cervellocollega.js"], "nota": "22/12: domande di «Collegamento» scritte dall'AI in Crea › Quiz, caricato solo se il quiz ne chiede"},
   "quiz-fatti.js": {"moduli": ["07-cervellofatti.js"], "nota": "10/12: variante B «fatti ancorati» del motore quiz (A/B), caricata solo se accesa"},
   "studio-verifica.js": {"moduli": ["07-qualitafontestudio.js", "07-studioverificaui.js"]},
+  "pronuncia.js": {"moduli": ["07-pronuncia.js"], "nota": "22/12: come si dicono formule, unità e simboli (Pronuncia); caricato solo a voce accesa"},
   "sessione-studio.js": {"moduli": ["07-sessionestudioui.js"]},
   "quiz-perche.js": {"moduli": ["07-quizperche.js"], "nota": "14/12 fusione F4: «In una frase: perché è giusta?» dopo ~1 risposta giusta su 5 (auto-spiegazione)"},
   "rituali.js": {"moduli": ["07-rituali.js"], "nota": "15/12 fusione F5a: rituali della giornata (mattino, chiusura serale spostata da app.js, richiamo serale, serie, concentrazione)"},

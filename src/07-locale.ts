@@ -132,21 +132,6 @@ const Locale = (() => {
       return buona;
     });
   }
-  // ---------- D. voce: simboli a parole (L3a, 20/12) ----------
-  /** Testo da dire → simboli e notazione a parole nella lingua della lettura (VoceStudio, per lezione, quiz, flashcard e sezioni).
-   *  ⭐ universalità: solo regole di notazione (lettere greche, frazioni tra operandi brevi, potenze, radice, relazioni), nessun lessico di
-   *  materia. Cariche degli ioni a parole («Ca²⁺» → «Ca 2 più»). Si lasciano come sono: prosa, «e/o», date (12/03/2026), parole con la barra (input/output), separatori « · » tra parole. */
-  const GRECHE = 'αβγδεζηθικλμνξοπρστυφχψω';
-  const NOMI_GR = { it: 'alfa beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi_greco rho sigma tau ipsilon fi chi psi omega', en: 'alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega' };
-  const VOCE_SIMB: Record<'it' | 'en', [RegExp, string][]> = (() => {
-    const r = (it: string[], en: string[]) => ({ it, en }), t = [
-      ['≤', r(['minore o uguale a'], ['less than or equal to'])], ['≥', r(['maggiore o uguale a'], ['greater than or equal to'])], ['≠', r(['diverso da'], ['not equal to'])],
-      ['≈', r(['circa uguale a'], ['approximately equal to'])], ['±', r(['più o meno'], ['plus or minus'])], ['×', r(['per'], ['times'])], ['<', r(['minore di'], ['less than'])], ['>', r(['maggiore di'], ['greater than'])], ['=+', r(['uguale a'], ['equals'])]] as [string, { it: string[]; en: string[] }][];
-    const f = (l: 'it' | 'en'): [RegExp, string][] => t.map(([k, v]) => [RegExp('\\s*' + k + '\\s*', 'g'), ' ' + v[l][0] + ' ']);
-    return { it: f('it'), en: f('en') };
-  })();
-  const APICI = '⁰¹²³⁴⁵⁶⁷⁸⁹', OP = '(√?[\\p{L}\\p{N}]{1,2}|\\d+(?:[.,]\\d+)?)';
-  const FRAZ = RegExp('(?<![\\p{L}\\p{N}/])' + OP + '\\s*\\/\\s*' + OP + '(?![\\p{L}\\p{N}/])', 'gu');
   /** Numeri in lettere (italiano e inglese) → valore, per Locale.fedele: 0–20, decine, cento, mille. Regola sulla lingua, non su una fonte. */
   const NUMERI_PAROLA = (() => {
     const o = new Map<string, number>([['una', 1]]), d = [30, 40, 50, 60, 70, 80, 90, 100, 1000];
@@ -212,25 +197,6 @@ const Locale = (() => {
     if (via.length) return 'numeri non nelle pagine: ' + via.slice(0, 8).join(', ');
     const senza = String(testo || '').split(/\n\s*\n/).map(x => x.trim()).filter(x => x && !CITA.test(x) && !/^\W*(paragone|ti serve sapere|qui lascio fuori)/i.test(x));
     return senza.length ? senza.length + ' paragrafi senza pagina' : '';
-  }
-  function parlabile(testo: string, l: 'it' | 'en' = 'it'): string {
-    const it = l !== 'en';
-    const pot = (meno: string, v: string) => !meno && v === '2' ? (it ? 'al quadrato' : 'squared') : !meno && v === '3' ? (it ? 'al cubo' : 'cubed')
-      : (it ? 'alla ' : 'to the ') + (meno ? (it ? 'meno ' : 'minus ') : '') + v;
-    let s = String(testo || '').replace(/\*+/g, '')   // (P) «*Paragone: …*» senza asterischi; carica di uno ione (Ca²⁺, [H⁺], SO₄²⁻): il segno dopo l'apice non è una potenza
-      .replace(/([\p{L}\p{N})\]])([⁰¹²³⁴⁵⁶⁷⁸⁹]*)([⁺⁻])(?![⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ])/gu, (_, a: string, n: string, m: string) => a + ' ' + (n ? [...n].map(c => APICI.indexOf(c)).join('') + ' ' : '') + (m === '⁺' ? (it ? 'più' : 'plus') : (it ? 'meno' : 'minus')))
-      .replace(/([\p{L}\p{N})\]])([⁻⁺]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]+|ⁿ)/gu, (_, a: string, m: string, e: string) => a + ' ' + pot(m === '⁻' ? '-' : '', e === 'ⁿ' ? 'n' : [...e].map(c => APICI.indexOf(c)).join('')))
-      .replace(/([\p{L}\p{N})\]])\^\(?(-?)(\d+|[a-zA-Z])\)?/gu, (_, a: string, m: string, e: string) => a + ' ' + pot(m, e))
-      .replace(FRAZ, (x, a: string, b: string) => /^(?:e\/o|w\/o|n\/a|c\/o)$/i.test(x.replace(/\s/g, '')) ? x : a + (it ? ' fratto ' : ' over ') + b)
-      .replace(/√\s*/g, it ? 'radice di ' : 'the square root of ')
-      .replace(/(?<=[\p{L}\p{N})])·(?=[\p{L}\p{N}(])|(?<=(?:^|[^\p{L}\p{N}])[\p{L}\p{N}]{1,2}) · (?=[\p{L}\p{N}]{1,2}(?:[^\p{L}\p{N}]|$))/gu, it ? ' per ' : ' times ');
-    for (const [re, w] of VOCE_SIMB[it ? 'it' : 'en']) s = s.replace(re, w);
-    const nomi = NOMI_GR[it ? 'it' : 'en'].split(' ');
-    s = s.replace(/[\u0391-\u03A9\u03B1-\u03C9ϕϵϑς]/g, (c, i: number, t: string) => {
-      const k = GRECHE.indexOf(({ ϕ: 'φ', ϵ: 'ε', ϑ: 'θ', ς: 'σ' } as Record<string, string>)[c] || c.toLowerCase()); if (k < 0) return c;
-      return (/[\p{L}\p{N}]/u.test(t[i - 1] || '') ? ' ' : '') + nomi[k].replace('_', ' ') + (/[\p{L}\p{N}]/u.test(t[i + 1] || '') ? ' ' : '');
-    });
-    return s.replace(/[ \t]{2,}/g, ' ').trim();
   }
   // ---------- E. lezione: prerequisiti «non dal libro» (L3b, 20/12, decisione dell'utente) ----------
   /** Frase del prompt della spiegazione: simboli nominati a parole e prerequisito spiegato in 1-2 frasi con l'etichetta. */
@@ -542,6 +508,6 @@ const Locale = (() => {
   }
 
   return { fedele, senzaNumFormula, lettere, glosse, trattoFonte,
-    didascalia, radice, espandi, pulisciPagine, frasiChiave, citabili, definiti, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, parlabile, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
+    didascalia, radice, espandi, pulisciPagine, frasiChiave, citabili, definiti, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
     formula, damerau, diagnosticaPerArchetipo, rubrica};
 })();

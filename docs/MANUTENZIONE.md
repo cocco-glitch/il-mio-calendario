@@ -154,6 +154,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `quiz-collega.js` | cervellocollega | 22/12: domande di «Collegamento» scritte dall'AI in Crea › Quiz, caricato solo se il quiz ne chiede |
 | `quiz-fatti.js` | cervellofatti | 10/12: variante B «fatti ancorati» del motore quiz (A/B), caricata solo se accesa |
 | `studio-verifica.js` | qualitafontestudio, studioverificaui |  |
+| `pronuncia.js` | pronuncia | 22/12: come si dicono formule, unità e simboli (Pronuncia); caricato solo a voce accesa |
 | `sessione-studio.js` | sessionestudioui |  |
 | `quiz-perche.js` | quizperche | 14/12 fusione F4: «In una frase: perché è giusta?» dopo ~1 risposta giusta su 5 (auto-spiegazione) |
 | `rituali.js` | rituali | 15/12 fusione F5a: rituali della giornata (mattino, chiusura serale spostata da app.js, richiamo serale, serie, concentrazione) |

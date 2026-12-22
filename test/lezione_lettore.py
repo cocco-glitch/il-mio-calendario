@@ -11,7 +11,7 @@ Il tts finto avanza solo quando il test lo dice (__passo: finisce la riga che si
 - E velocità dal vivo: tts.setRate(1.25), nessuna lettura nuova.
 - F salto: «Paragrafo prima» rilegge da p0, «Paragrafo dopo» da p1 (letture nuove con le righe da lì).
 - G a fine lettura nessuna voce sulle domande; «Avanti» porta al concetto 2, letto in una lettura nuova.
-- G bis: Δ e x² arrivano a speak() già in parole («delta», «x al quadrato», Locale.parlabile).
+- G bis: Δ e x² arrivano a speak() già in parole («delta», «x al quadrato», Pronuncia.detto).
 - I barra «come nei video» (richiesta dell'utente): slider per paragrafo con area di tocco ≥ 44 px; tocco sul 3° tratto → p2;
     freccia ← → paragrafo prima; trascinando il paragrafo scelto segue il dito, al rilascio riparte da lì.
 - H 360 px: barra della voce su una riga, al massimo 5 azioni (⭐ regola dei menu), nessuno scorrimento laterale.
@@ -145,7 +145,7 @@ with sync_playwright() as pw:
     aspetta(pg, "() => __s.letture.length === 4", 15000)
     r = pg.evaluate("() => __s.letture[3].r")
     ok(r[0]['text'] == 'Concetto 2 di 2: pompa sodio potassio.' and [x.get('id') for x in r] == ['t', 'p0', 'p1', 'p2', 'q'], 'G «Avanti»: concetto 2 in una lettura nuova (%s)' % [x.get('id') for x in r])
-    ok('delta' in r[1]['text'] and 'x al quadrato' in r[1]['text'] and 'Δ' not in r[1]['text'] and '²' not in r[1]['text'], 'G simboli a parole prima di speak() (Locale.parlabile): %s' % r[1]['text'])
+    ok('delta' in r[1]['text'] and 'x al quadrato' in r[1]['text'] and 'Δ' not in r[1]['text'] and '²' not in r[1]['text'], 'G simboli a parole prima di speak() (Pronuncia.detto): %s' % r[1]['text'])
 
     # I. barra «come nei video»: tocco sul 3° tratto → riparte da p2; frecce; slider accessibile, area di tocco ≥ 44 px
     aspetta(pg, "() => document.querySelectorAll('.lz-traccia span').length === 3")

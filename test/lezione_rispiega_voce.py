@@ -2,7 +2,7 @@
 errore (o su richiesta, «Prova di nuovo») si legge ad alta voce; la domanda e la variante no. Il tts finto avanza solo quando il test
 lo dice (__passo), quindi nessuna attesa fissa.
 - A lettura del concetto 1 in corso (p0) quando lo studente sbaglia: la rispiegazione la interrompe, in una lettura nuova.
-- B righe della rispiegazione: solo i suoi paragrafi (p0, p1), senza «[p. N]», simboli a parole (Locale.parlabile, «delta»),
+- B righe della rispiegazione: solo i suoi paragrafi (p0, p1), senza «[p. N]», simboli a parole (Pronuncia.detto, «delta»),
     niente domanda, opzioni, «Wind lo rispiega…», variante; lingua «it».
 - C a schermo il paragrafo della rispiegazione che si sente è evidenziato (.lz-ripara p.ora); dal 21/12 l'evidenziatore avanza con la voce;
     con la voce accesa la spiegazione della risposta (.qz-box .lz-testo) resta visibile (prima era nascosta come il testo del concetto).

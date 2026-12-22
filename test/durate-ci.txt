@@ -19,6 +19,7 @@ qualitafontestudio.mjs 1 c
 quizsessione.mjs 1 c
 sessionestudio.mjs 1 c
 unita.mjs 1 c
+pronuncia.mjs 1 m
 cricchetti.mjs 1 c
 cantiere.mjs 2 c
 e2e 10 c
@@ -502,6 +503,7 @@ fedele.mjs 1 m
 testo_wind.mjs 1 m
 lezione_allinea 20 m
 lezione_ferma 10 m
+lezione_frasi 25 m
 lezione_lettore 4 m
 ricalcola_esame 6 m
 wind_quiz 67 m
