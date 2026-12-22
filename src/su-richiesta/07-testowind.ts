@@ -33,6 +33,9 @@ const TestoWind = (() => {
   // ---------- prima della chiamata ----------
   type Prima = { concetto: string; pagine: number[]; testo: string };
   const richiami = (c: string, mie: PagTW[], libro: PagTW[], gia: Prima[]) => IndicePagine.richiami(c, mie, libro, gia, Locale);
+  /** Simboli e sigle già nominati nelle schermate prima (una lettera con o senza indice, una lettera greca, una sigla): non si rinominano. Fuori le
+   *  parole di una lettera dell'italiano (a, e, è, i, o): nel dubbio si spiega. */
+  const simboli = (testi: string[]) => [...new Set((testi.join(' ').replace(CIT, ' ').match(/(?<![\p{L}\p{N}])(?:[Α-Ωα-ω][A-Za-z₀-₉]{0,3}|[b-df-hj-np-zB-DF-HJ-NP-Z][0-9₀-₉]{0,2}|[A-Z][a-z]?[A-Z]+[0-9₀-₉]*)(?![\p{L}\p{N}'’])/gu) || []))].slice(0, 20);
   /** Cosa sa lo studente, dai dati dell'app: solo i concetti che c'entrano con queste pagine. */
   function studente(sa: string[], fragili: string[], testo: string): string {
     const R = IndicePagine.radici(Locale, testo), c = (x: string) => IndicePagine.centra(Locale, x, R);
@@ -43,12 +46,20 @@ const TestoWind = (() => {
   const italiano = (t: string) => { const w = t.toLowerCase().match(/\p{L}+/gu) || []; return !w.length || w.filter(x => /^(?:il|lo|la|gli|di|che|è|del|della|per|non|sono|con|una?)$/.test(x)).length > .08 * w.length; };
   type Ctx = { concetto: string; istr: string; pagine: string; mie: PagTW[]; gia: Prima[]; altri?: string; sa: string[]; fragili: string[]; linee: string; ric: { p: PagTW; t: string }[] };
   /** Il prompt della spiegazione; `istr` = livello, `pagine` = testo con le etichette, `coda` = nota sulle figure e carattere. */
+  /** L'esempio raccontato da capo in ogni schermata (giudici, 22/12 notte): le frasi già scritte che hanno almeno 3 parole piene in comune con le
+   *  pagine di adesso, titoli dei concetti esclusi. Le più vicine, in ordine, al massimo 900 battute. */
+  function raccontato(gia: Prima[], mie: PagTW[], concetto: string): string {
+    const R = IndicePagine.radici(Locale, mie.map(p => p.testo).join(' ')), T = IndicePagine.radici(Locale, [concetto, ...gia.map(g => g.concetto)].join(' '));
+    const v = gia.flatMap(g => g.testo.replace(CIT, '').split(/(?<=[.!?])\s+|\n+/)).map((t, i) => ({ t: t.replace(/\s+([.,;:!?])/g, '$1').trim(), i, n: [...IndicePagine.radici(Locale, t)].filter(x => R.has(x) && !T.has(x)).length }));
+    let tot = 0;
+    return v.filter(x => x.n > 2).sort((a, b) => b.n - a.n).filter(x => (tot += x.t.length + 1) <= 900).sort((a, b) => a.i - b.i).map(x => x.t).join(' ');
+  }
   function prompt(c: Ctx, coda: string): string {
-    const testo = c.mie.map(p => p.testo).join(' '), testi = c.gia.map(g => g.testo), sim = Locale.simboli(testi), def = Locale.definiti(testi);
+    const testo = c.mie.map(p => p.testo).join(' '), testi = c.gia.map(g => g.testo), sim = simboli(testi), def = Locale.definiti(testi), det = raccontato(c.gia, c.mie, c.concetto);
     return 'Sei Wind, il tutor dell\'app. Spiega il concetto «' + c.concetto + '» ' + c.istr + '.\n'
       + 'Usa SOLO le pagine qui sotto: niente che non ci sia scritto. Ogni paragrafo finisce con la pagina da cui viene, nella forma [p. N] (più pagine: [pp. N-M]). '
       + 'Spiega quello che c\'è: mai frasi su ciò che le pagine non dicono, su figure che non hai o su testo interrotto. «Il libro» e «le pagine» solo quando serve distinguere la fonte. '
-      + 'Ogni frase aggiunge un fatto, un passaggio o un esempio: mai frasi che annunciano o ripetono; il ponte tra paragrafi è mezza frase attaccata al contenuto. '
+      + 'Ogni frase aggiunge un fatto, un passaggio o un esempio: mai frasi che annunciano o ripetono, nemmeno l\'ultima frase di un paragrafo; una domanda viene prima della sua risposta; il ponte tra paragrafi è mezza frase attaccata al contenuto. '
       + 'Prima l\'idea, poi la formula, al massimo 2 simboli nuovi per frase; l\'esempio con i numeri delle pagine prima del caso generale. Se manca la formula, di\' la relazione a parole come le pagine. '
       + 'Scrivi in italiano' + (italiano(testo) ? ', senza termini in altre lingue tra parentesi. ' : '; dei termini tecnici metti l\'originale tra parentesi la prima volta, se è diverso. ')
       + 'I numeri delle formule («(2.4)») non si scrivono. Paragrafi separati da una riga vuota, senza titoli né elenchi. ' + Locale.PREREQ
@@ -58,6 +69,7 @@ const TestoWind = (() => {
       + (def.length ? ' Già definiti: ' + def.slice(-20).join(', ') + '. Non ridefinirli.' : '')
       + (c.ric.length ? ' Solo se il ragionamento non regge senza, un richiamo a una cosa già vista: al massimo 20 parole tra «…» copiate dai PASSAGGI GIÀ VISTI, con la loro [p. N].' : ' Non rimandare a pagine che non sono qui sotto.')
       + c.linee + coda + '\n\n' + c.pagine
+      + (det ? '\n\nGIÀ RACCONTATO allo studente (non ridirlo: se la scena o l\'esempio torna, solo la novità, in mezza frase)\n' + det : '')
       + (c.ric.length ? '\n\nPASSAGGI GIÀ VISTI (solo per i richiami, non da spiegare)\n' + c.ric.map(x => '[p. ' + x.p.s + '] ' + x.t).join('\n') : '');
   }
 
@@ -129,5 +141,5 @@ const TestoWind = (() => {
     const p = [b, a].filter(x => x && x.testo).map(x => { const t = senzaNumeri(x!.testo, fonti, pag); return { ...x!, testo: t, q: t.length / x!.testo.length }; });
     return p.length > 1 && p[1].q > p[0].q + .1 ? p[1] : p[0];
   }
-  return { richiami, studente, prompt, perFrase, piena, citata, ripulisci, senzaNumeri, conCarattere };
+  return { richiami, raccontato, simboli, studente, prompt, perFrase, piena, citata, ripulisci, senzaNumeri, conCarattere };
 })();

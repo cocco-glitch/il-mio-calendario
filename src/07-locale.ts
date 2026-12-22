@@ -236,10 +236,10 @@ const Locale = (() => {
   /** Frase del prompt della spiegazione: simboli nominati a parole e prerequisito spiegato in 1-2 frasi con l'etichetta. */
   const PREREQ = 'Ogni simbolo o sigla, alla prima comparsa, nominalo a parole e di\' cosa indica (es. Δ, «delta»: la variazione). '
     + 'Un termine tecnico si spiega alla prima comparsa: se la definizione è nelle pagine, in mezza frase con la sua pagina; altrimenti (unica eccezione alla regola delle pagine) '
-    + 'apri con un solo paragrafo «Ti serve sapere (non dal libro): …» che lo spiega in 1-2 frasi, senza pagina.';
+    + 'apri con un solo paragrafo «Ti serve sapere (non dal libro): …» senza pagina: una frase per termine, al massimo 3 termini, quelli senza cui il ragionamento non regge.';
   /** 22/12 notte (giudici: coseno e forza risultante ridefiniti 2-3 volte per lezione): il termine che una frase definisce («il coseno di un angolo è…» →
    *  «coseno»), dalla sua forma: articolo, termine fino alla prima preposizione, verbo che definisce. */
-  const definito = (f: string) => (/^\W*(?:(?:il|lo|la|i|gli|le|un|uno|una)\s+|(?:l|un)['’])?((?:\p{L}+\s+){0,2}?\p{L}+)(?:\s+(?:d[eai]\p{L}*|in|a|tra|fra|su|per)(?:\s|['’])[^,.;:]{1,40}?)?,?\s+(?:è|sono|indica|misura|significa|vuol dire|si chiama)(?!\p{L})/iu.exec(f) || [])[1] || '';
+  const definito = (f: string) => (/^\W*(?:(?:il|lo|la|i|gli|le|un|uno|una)\s+|(?:l|un)['’])?((?!(?:si|non|ne|ci|che|ciò|chi|esso|essa|essi|esse|quest[oaie]|quell[oaie]|qui)\s)(?:\p{L}+\s+){0,2}?\p{L}+)(?:\s+(?:d[eai]\p{L}*|in|a|tra|fra|su|per)(?:\s|['’])[^,.;:]{1,40}?)?,?\s+(?:è|sono|indica|misura|significa|vuol dire|si chiama)(?!\p{L})/iu.exec(f) || [])[1] || '';
   const radici = (t: string) => t.split(/\s+/).map(radice).join(' ');
   /** Termini già definiti in altre schermate: le frasi dei «Ti serve sapere» e gli incisi «la componente, cioè…». */
   function definiti(testi: string[]): string[] {
@@ -250,9 +250,6 @@ const Locale = (() => {
     }
     return [...out.values()];
   }
-  /** Simboli e sigle già nominati nelle schermate prima (una lettera con o senza indice, una lettera greca, una sigla): non si rinominano. Fuori le
-   *  parole di una lettera dell'italiano (a, e, è, i, o): nel dubbio si spiega. */
-  const simboli = (testi: string[]) => [...new Set((testi.join(' ').replace(/\[pp?\.[^\]]*\]/gi, ' ').match(/(?<![\p{L}\p{N}])(?:[Α-Ωα-ω][A-Za-z₀-₉]{0,3}|[b-df-hj-np-zB-DF-HJ-NP-Z][0-9₀-₉]{0,2}|[A-Z][a-z]?[A-Z]+[0-9₀-₉]*)(?![\p{L}\p{N}'’])/gu) || []))].slice(0, 20);
   /** Prima ripara, poi giudica (0 token): i paragrafi «Ti serve sapere» diventano UNO in apertura, con l'etichetta, al più 2 frasi; uno che cita
    *  le pagine viene dal libro e torna un paragrafo normale. Il giudice di fedeltà conta a parte i paragrafi con l'etichetta. */
   function nonDalLibro(testo: string, gia: string[] = []): string {
@@ -264,7 +261,7 @@ const Locale = (() => {
       if (/\[pp?\.\s*[0-9ivxlcdm]/i.test(corpo)) resto.push(M(corpo)); else frasi.push(...corpo.split(/(?<=[.!?])\s+(?=\S)/).filter(f => { const d = definito(f); return !d || !gia.some(g => radici(g) === radici(d)); }));
     }
     if (!frasi.length) return par.some(x => TSS.test(x)) ? resto.join('\n\n') : String(testo || '');
-    return ['Ti serve sapere (non dal libro): ' + frasi.slice(0, 2).map((f, i) => i ? M(f) : f).join(' '), ...resto].join('\n\n');
+    return ['Ti serve sapere (non dal libro): ' + frasi.reduce((a: string[], f) => a.length < 2 || a.length < 3 && definito(f) ? [...a, f] : a, []).map((f, i) => i ? M(f) : f).join(' '), ...resto].join('\n\n');
   }
   /** U-212 (08/12): tratto della fonte che la citazione copia, letto parola per parola. Tollera solo i simboli che il PDF ha perso
    *  (formule, pedici: «is f = 1/T or» contro «is  or») e la punteggiatura; restituisce il testo vero della fonte, senza le aggiunte. */
@@ -545,6 +542,6 @@ const Locale = (() => {
   }
 
   return { fedele, senzaNumFormula, lettere, glosse, trattoFonte,
-    didascalia, radice, espandi, pulisciPagine, frasiChiave, citabili, definiti, simboli, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, parlabile, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
+    didascalia, radice, espandi, pulisciPagine, frasiChiave, citabili, definiti, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, parlabile, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
     formula, damerau, diagnosticaPerArchetipo, rubrica};
 })();

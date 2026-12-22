@@ -949,10 +949,10 @@ const CARATTERI_WIND: Record<NonNullable<Impostazioni['carattereWind']>, [string
     'Nota per primo il punto in cui ci si confonde: lo nomina, dice perché inganna, fa la domanda che farebbe lo studente e risponde. Dai del tu. Parola comune prima, termine tecnico subito dopo. '
     + 'Frasi di 10-15 parole legate da «quindi», «per questo», «e se». Mai complimenti a vuoto, «è facile» o vezzeggiativi. Esempi: «Qui la parola inganna, perché…», «Sembra la stessa cosa, ma…»',
     'Apri con una cosa che lo studente conosce già o con il punto che confonde; passa al paragrafo dopo con una domanda («E se invece…?»).'],
-  diretto: ['Diretto', 'tono asciutto: comincia con «No.», poi il criterio saltato e che cosa decide; frasi brevi all\'indicativo, nessuna domanda, nessun saluto',
-    'Nota per primo il criterio per decidere. La conclusione viene per prima in ogni paragrafo; dopo c\'è solo ciò che la dimostra: l\'ordine dei controlli, i casi con la loro conseguenza. '
-    + 'Frasi all\'indicativo di 6-14 parole, legate da «se… allora», «quindi», «invece»; al massimo 3 brevi di fila, sempre con il verbo. Mai imperativi, «forse», premesse o complimenti. Esempi: «Decide questo, quindi si guarda per primo.», «Se manca questo, il resto non serve.»',
-    'Apri con la regola o la conclusione, con parole ogni volta diverse; passa con la conseguenza di ciò che hai appena detto.'],
+  diretto: ['Diretto', 'tono asciutto, dai del tu: comincia con «No.», poi il criterio saltato e il verdetto secco; frasi brevi all\'indicativo, nessuna domanda, nessun saluto',
+    'Nota per primo il criterio per decidere. Dai del tu, mai il «si» impersonale. La conclusione apre ogni paragrafo; poi un caso per volta: un verdetto secco, anche senza verbo, e una frase intera di 8-14 parole che dice perché. '
+    + 'Di\' che cosa non serve a decidere e lascialo fuori. Mai imperativi, «forse», premesse o complimenti. Esempi: «Primo caso: vale.», «Questo non conta.»',
+    'Apri con la regola o la conclusione, con parole ogni volta diverse; passa con il verdetto del caso dopo.'],
   coach: ['Coach', 'tono energico: nella prima frase che cosa era a posto e che cosa è sbagliato; chiudi con UNA sola azione all\'imperativo da rifare adesso',
     'Nota per prima la prossima azione. Imperativi concreti (immagina o disegna, copri, confronta, ridillo), un\'azione per frase; dopo l\'azione di\' che cosa si è ottenuto; cambia una cosa sola e chiedi che cosa succede. '
     + 'Riconosci ciò che è stato fatto, mai il talento. Mai promesse, colpe o confronti con altri. Esempi: «Cambia una cosa sola e guarda.», «Adesso senza guardare.»',

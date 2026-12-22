@@ -78,7 +78,7 @@ vero(r.length === 1 && r[0].p.n === 1, 'diritto EN: idem', JSON.stringify(r));
 ug(JSON.stringify(T.richiami('lavoro', [FIS[3]], [FIS[3]], [])), '[]', 'senza altre pagine: nessun richiamo');
 r = T.richiami('lavoro di una forza', [FIS[0], FIS[3]], FIS, [{ concetto: 'forza', pagine: [10], testo: '' }]);
 vero(!r.some(y => [10, 13].includes(y.p.n)), 'una pagina già nella schermata non è un richiamo', JSON.stringify(r));
-ug(Locale.simboli(['La forza F agisce, a è l\'accelerazione, ΔT cresce e il PIL e il DNA contano [p. 3].', 'E lo spostamento s.']).join(' '), 'F ΔT PIL DNA s', 'simboli e sigle, non le parole di una lettera');
+ug(T.simboli(['La forza F agisce, a è l\'accelerazione, ΔT cresce e il PIL e il DNA contano [p. 3].', 'E lo spostamento s.']).join(' '), 'F ΔT PIL DNA s', 'simboli e sigle, non le parole di una lettera');
 const R = 'Il lavoro di una forza e lo spostamento';
 let s = T.studente(['Forza', 'Fotosintesi'], ['Spostamento', 'Legge di Hardy'], R);
 vero(/sa già: Forza\./.test(s) && /fragili: Spostamento\./.test(s) && !/Hardy|Fotosintesi/.test(s), 'solo i concetti che c\'entrano con le pagine', s);
@@ -105,6 +105,7 @@ ug(Locale.nonDalLibro('Ti serve sapere (non dal libro): il coseno è un rapporto
 ug(Locale.nonDalLibro('Ti serve sapere (non dal libro): i neuroni sono cellule nervose.\n\nIl segnale parte [p. 2].', d), 'Il segnale parte [p. 2].', 'biologia: tutto già definito (anche al plurale), via il paragrafo');
 ug(Locale.nonDalLibro('Ti serve sapere (non dal libro): il contratto è un accordo.\n\nObbliga le parti [p. 2].', d), 'Ti serve sapere (non dal libro): il contratto è un accordo.\n\nObbliga le parti [p. 2].', 'diritto: termine nuovo, resta');
 vero(/Già definiti: [^.]*coseno[^.]*\. Non ridefinirli/.test(T.prompt(ctx([FIS[3]], { gia: [{ concetto: 'forza', pagine: [10], testo: DEF[0] }] }), '')), 'nel prompt: già definiti, non ridefinirli');
+ug(Array.from(Locale.definiti(['Ti serve sapere (non dal libro): il quoziente è un rapporto. Si misura in punti. Questo è utile. Non è una percentuale. Ciò significa che varia.'])).join('|'), 'quoziente', 'psicologia: «si misura», «questo è», «non è» non sono termini');
 // 5. passaggi citabili: frasi intere, mai obiettivi né elenchi
 const cit = (t, k) => Locale.citabili(t, [k], 450);
 ug(cit('Obiettivi: alla fine saprai\nCalcolare il lavoro totale come il lavoro compiuto dalla forza risultante.\nIl lavoro totale è la somma dei lavori delle singole forze.', 'lavoro'), 'Il lavoro totale è la somma dei lavori delle singole forze.', 'fisica IT: obiettivo con l\'infinito escluso');
@@ -118,6 +119,28 @@ ug(cit('Tipi di contratto. Contratto di vendita.', 'contratto'), '', 'niente fra
 p = T.prompt(ctx([FIS[3]]), '');
 vero(/fatto, un passaggio o un esempio/.test(p) && /annunci/.test(p) && /mezza frase/.test(p), 'niente frasi che annunciano o ripetono');
 vero(/a parole/.test(p) && /2 simboli nuovi/.test(p) && /prima del caso generale/.test(p), 'formula persa a parole, simboli pochi per volta, prima l\'esempio');
+
+console.log('H. SECONDO GIRO DEI GIUDICI (22/12 notte)');
+// l'esempio già raccontato: si passano le frasi già scritte che parlano delle stesse cose delle pagine di adesso
+const GF = [{ concetto: 'forza', pagine: [10], testo: 'La forza ha una direzione [p. 10].\n\nUna valigetta portata lungo il corridoio resta alla stessa altezza [p. 10]. Un treno frena in stazione [p. 10].' }];
+const PF = [{ n: 13, s: '13', testo: 'Chi porta la valigetta nel corridoio e poi per le scale cambia la sua altezza. Il lavoro dipende dallo spostamento.' }];
+let e = T.raccontato(GF, PF, 'lavoro');
+vero(/valigetta portata lungo il corridoio/.test(e) && !/treno/.test(e) && !/\[p\./.test(e), 'fisica: la scena già usata che torna nelle pagine, senza la sua pagina', e);
+const GD = [{ concetto: 'proposta', pagine: [3], testo: 'A seller mails a signed letter to the buyer [p. 3]. Courts read every term together [p. 3].' }];
+e = T.raccontato(GD, [{ n: 4, s: '4', testo: 'When the buyer receives the signed letter from the seller, acceptance takes effect.' }], 'accettazione');
+vero(/signed letter/.test(e) && !/Courts/.test(e), 'diritto EN: idem', e);
+ug(T.raccontato([], PF, 'lavoro'), '', 'prima schermata: niente');
+ug(T.raccontato([{ concetto: 'neurone', pagine: [1], testo: 'Il neurone trasmette segnali elettrici [p. 1].' }], PF, 'lavoro'), '', 'biologia: niente in comune, niente riga');
+ug(T.raccontato([{ concetto: 'forza', pagine: [10], testo: 'Una valigetta di cuoio attraversa il corridoio [p. 10].' }], PF, 'lavoro'), '', 'due parole in comune non bastano');
+ug(T.raccontato([{ concetto: 'Lavoro e spostamento', pagine: [10], testo: 'Il lavoro dipende dallo spostamento [p. 10].' }], PF, 'lavoro'), '', 'i titoli dei concetti non contano come scena in comune');
+vero(T.raccontato([{ concetto: 'forza', pagine: [10], testo: Array(40).fill(GF[0].testo.split('\n\n')[1]).join(' ') }], PF, 'lavoro').length <= 900, 'mai più di 900 battute');
+p = T.prompt(ctx(PF, { gia: GF }), '');
+vero(/GIÀ RACCONTATO[^\n]*\n[^\n]*valigetta/.test(p) && /solo la novità/.test(p), 'nel prompt: scena già raccontata, solo la novità');
+vero(!/GIÀ RACCONTATO/.test(T.prompt(ctx(PF), '')), 'niente titolo vuoto');
+vero(/ultima frase di un paragrafo/.test(p) && /domanda viene prima della sua risposta/.test(p), 'niente frase finale che ridice, domanda prima della risposta');
+vero(/al massimo 3/.test(p) && /ragionamento non regge/.test(p), '«Ti serve sapere»: fino a 3 termini, quelli indispensabili');
+ug(Locale.nonDalLibro('Ti serve sapere (non dal libro): il calore è energia che passa. Il sistema è la parte studiata. La traslazione è un moto. Il gas è uno stato.\n\nCresce [p. 2].'), 'Ti serve sapere (non dal libro): il calore è energia che passa. Il sistema è la parte studiata. La traslazione è un moto.\n\nCresce [p. 2].', 'tre termini restano, il quarto no');
+ug(Locale.nonDalLibro('Ti serve sapere (non dal libro): la norma è una regola scritta. Vale per tutti. Entra in vigore dopo la pubblicazione.\n\nObbliga [p. 2].'), 'Ti serve sapere (non dal libro): la norma è una regola scritta. Vale per tutti.\n\nObbliga [p. 2].', 'diritto: la terza frase resta solo se definisce un termine');
 
 console.log('F. CARATTERE: RIFIUTO E SECONDA CHIAMATA');
 const pag = [P(1, 'A riposo il neurone sta a -70 mV e la pompa usa energia.')], buono = 'A riposo il neurone sta a −70 mV [p. 1].', falso = 'A riposo sta a −70 mV, non a −95 mV [p. 1]. La pompa consuma energia per restare in funzione [p. 1].';
