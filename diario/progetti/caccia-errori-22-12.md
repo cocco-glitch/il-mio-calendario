@@ -18,5 +18,44 @@ Come sono stati provati: B-1, B-2, B-3 e B-4 nell'app vera in Chromium, orologio
 Controllati e **a posto**: formule e pesi FSRS-5; 48.000 passi di ripasso casuali senza violazioni (difficoltà 1–10, stabilità positiva, un errore non la alza, una risposta giusta non la abbassa); 300 piani casuali: nessuna voce il giorno dell'esame o dopo, nessuna sovrapposizione, mai oltre le ore scelte, mai un ripasso prima dello studio; soglie dei voti; giorni all'esame; ritenzione 0,95 negli ultimi 14 giorni.
 Limite: 144 combinazioni casuali su 300 non danno un piano (tempo insufficiente): non ho ricontrollato una per una che il motivo sia sempre giusto.
 
-## A, C, D
-In arrivo.
+Riparati nel ramo claude/riparo-calcoli (00d65c01): B-1, B-2, B-3, B-5. B-4 aspetta la scelta dell'utente.
+
+## C · dati e sincronizzazione (18 difetti riprodotti; Chromium o banco Node con dati finti)
+
+| Sigla | Gravità | Che cosa succede | Ore |
+|---|---|---|---|
+| C-1 | alta | Con orologi diversi una modifica si annulla da sola: persa 0,2% a ±30 s, 3,2% a ±2 min, 17,4% a ±10 min. Anche con un dispositivo solo, se l'ora era avanti ed è stata rimessa a posto | 1 |
+| C-2 | alta | Entra un altro account: ciò che il primo non aveva ancora spedito si cancella senza avviso | 1,5 |
+| C-3 | alta | Due file di dati su Drive (primo accesso contemporaneo, file nel cestino): i dispositivi restano divisi per sempre e tutti dicono «Sincronizzato» | 3 |
+| C-4 | alta | Appunto lasciato aperto su un dispositivo: continuando a scrivere copre per intero ciò che è arrivato dall'altro | 3–4 |
+| C-5 | alta, raro | Due schede dell'app aperte si sovrascrivono | 2 |
+| C-6 | alta, raro | «Scollega dispositivo» cancella prima di spedire | 1 |
+| C-7 | media | Un dispositivo scollegato non rientra più, nemmeno volendo | 0,5 |
+| C-8 | media | Dati di un altro account importati: visibili solo lì, e ogni apertura ricarica tutto | 1,5 |
+| C-9 | media | Copia del giorno su Drive fallita (spazio pieno): si ferma tutta la sincronizzazione, con un messaggio sbagliato | 0,5 |
+| C-10 | media | Archivio svuotato: in 7 giorni le copie vuote sostituiscono quelle piene | 0,5 |
+| C-11 | alta, raro | Cestino: copia data per scritta prima della fine della scrittura | 0,5 |
+| C-12, C-13 | media | Dopo un backup importato o dati arrivati da Claude la sincronizzazione non parte | 0,5 |
+| C-14 | alta, raro | Ponte senza ricevuta: un file rovinato si considera consegnato | 2 |
+| C-15 | alta per la riservatezza, raro | L'artefatto cerca i file del ponte in tutto il Drive, senza controllare il proprietario | 1 |
+| C-16 | media | Nuvola: due dispositivi insieme → una versione arriva in ritardo (19–20 storie su 150), nessuna perdita | 1,5 |
+| C-17 | media | «Cancella i dati» con un'altra scheda aperta: li riscrive | con C-5 |
+| C-18 | bassa oggi | Un dato più nuovo che l'app non sa leggere viene coperto | 1 |
+
+Totale 20–24 h da sviluppatore. Assegnate a C: ramo claude/riparo-orologi (C-1, 1febe572), poi claude/riparo-dati. Non provati: Safari vero, limiti veri del connettore, spazio davvero pieno.
+
+## D · sicurezza, AI, offline, velocità (SCOUT 23)
+
+| Sigla | Gravità | Che cosa succede | Stato |
+|---|---|---|---|
+| D-1 | alta | Un esame senza data blocca l'app e, tramite Drive, tutti i dispositivi collegati | riparato |
+| D-2 | media | Il file di backup contiene il codice delle notifiche; importando quello di un altro i promemoria vanno a lui | riparato |
+| D-3 | media | Un lotto di quiz con risposta sempre troncata si ripaga senza limite | riparato |
+| D-4 | media | Wind esegue azioni senza conferma; il testo della pagina non era distinto dalle istruzioni | riparato |
+| D-5…D-11 | bassa | immagini esterne, limite di spiegazioni, tetto non prenotato, file che non arriva, tentativi inutili, ridisegno (121–163 ms), ricarica con due schede | da decidere |
+
+Provati e a posto: 300.000 testi ostili, nessun passaggio; lettore PDF non esposto alla falla nota del 2024.
+D riverifica in modo indipendente ogni ramo di riparo.
+
+## A · interfaccia e percorsi
+In arrivo: A sta finendo l'unione di personalità e pronuncia.
