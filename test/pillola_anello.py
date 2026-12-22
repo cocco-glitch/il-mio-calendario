@@ -5,7 +5,7 @@ pillolaCoda chiamava apri() senza le opzioni dell'apertura (07-codaquizui.ts). S
 come prima (allineamento_0751).
 Servizi simulati: gli stessi di genera_giornata.py (IA.chiedi → mockCervello, Drive.scaricaBlob, creaPianoDaFileConId), con 700 ms
 di latenza per chiamata: la generazione è ancora in corso quando si chiude il foglio. Rete esterna bloccata. Chromium 360 px."""
-import os
+import os, subprocess, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, attesa, attendi_async, FERMO
 from mock_cervello import MOCK_CERVELLO
@@ -19,16 +19,21 @@ root = os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))
 srv, _ = servi(root)
 err = []
 def ok(c, m):
-    print(('  ok  ' if c else ' FAIL ') + m)
+    print(('  ok  ' if c else ' FAIL ') + (os.environ.get('PILLOLA_ORA') or '') + ' ' + m)
     if not c: err.append(m)
 LENTO = "() => { const c = IA.chiedi; IA.chiedi = async (...a) => { await new Promise(z => setTimeout(z, 700)); return c(...a); }; }"
 
+# 22/12: orologio fisso, due orari. Le finestre di studio sono 15-19: alle 14:30 «oggi» tiene 3 argomenti, alle 16:50 solo 2, che la coda lavora
+# insieme in sottofondo. Con 2 il foglio riaperto non trovava nulla da avviare e l'anello restava fermo (con l'ora reale: rosso solo dalle 16:30 circa)
+ORA = os.environ.get('PILLOLA_ORA')
+if not ORA: sys.exit(max(p.wait() for p in [subprocess.Popen([sys.executable, '-u', os.path.abspath(__file__)], env={**os.environ, 'PILLOLA_ORA': o}) for o in ('14:30', '16:50')]))
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome')
     ctx.add_init_script(MOCK_CERVELLO)
     ctx.route('https://**/*', lambda r: r.abort())
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
+    pg.clock.install(time='2026-12-22T%s:00+01:00' % ORA)
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_function("() => (typeof Stato !== 'undefined' && !!document.querySelector('.tabbar'))")
     r = pg.evaluate(CREA)
     ok('id' in r, 'piano AI di prova (%s)' % r)
@@ -58,7 +63,7 @@ with sync_playwright() as p:
     ok(pg.locator('[data-coda-sottofondo]').count() == 0, 'la pillola sparisce mentre il foglio è aperto')
     ok(not pg.evaluate("() => document.documentElement.scrollWidth > innerWidth + 1"), 'a 360 px niente scorrimento laterale')
     pg.wait_for_function(FERMO); pg.screenshot(path=os.path.join(QUI, 'pillola-anello-360.png'))
-    fine = attesa(lambda: pg.wait_for_function("() => document.querySelector('[data-avanzamento]')?.classList.contains('fatto')", timeout=180000))
+    fine = attesa(lambda: pg.wait_for_function("() => document.querySelector('[data-avanzamento]')?.classList.contains('fatto')", timeout=45000))
     ok(fine, 'la corsa arriva in fondo nel foglio riaperto (%s)' % ((pg.evaluate(HUD) or {}).get('msg')))
     # B (21/12): a generazione finita il tocco sulla pillola apre il risultato, non l'anello in corsa. A coda finita la pillola sparisce
     # (allineamento_0751): qui un tocco arrivato proprio alla fine, sulla stessa pillola, con il foglio chiuso
