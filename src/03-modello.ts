@@ -416,7 +416,7 @@ const Stato = (() => {
       const senzaData = (r: Rec) => JSON.stringify({ ...r, updatedAt: 0, acc: 0 });
       const prima = esterni.length >= 20 && typeof CopieLocali !== 'undefined' ? tutto() : null;   // P0-5: fotografia per la copia «prima dell'unione»
       for (const x of esterni) {
-        const e = riparaRec(x, limite);
+        let e = riparaRec(x, limite);
         if (!e) { opaco(x); continue; }
         if (e.deleted && lapideScaduta(e) && !rec.has(e.id)) continue;   // v0.17: lapidi vecchie già ripulite
         const mio = rec.get(e.id);
@@ -438,6 +438,7 @@ const Stato = (() => {
         // 22/12: con «mancanti» la data di adesso solo sopra una lapide di qui. Su un dispositivo vuoto, prima della prima sync, un backup vecchio
         // vinceva sui dati più nuovi di Drive e li sovrascriveva anche lì: ciò che qui non c'è mai stato tiene la sua data
         if (forza && (mio || modo === 'ripristina')) e.updatedAt = Math.max(ora, (mio?.updatedAt || 0) + 1);   // +1: un dispositivo con l'orologio avanti non annulla il ripristino
+        if (modo === 'ripristina') e = UnioneCampi.notifiche(e, mio);
         if (modo === 'unisci' ? !mio || (e.updatedAt || 0) > (mio.updatedAt || 0) : forza) { rec.set(e.id, e); cambiati.push(e); ver++; }
       }
       if (prima && cambiati.length >= 20) CopieLocali.primaDiUnire(JSON.stringify(prima), prima.filter(r => !r.deleted).length);
@@ -576,6 +577,15 @@ const UnioneCampi = {
     return JSON.parse(UnioneCampi.foto.get(ora) || JSON.stringify(ora));
   },
   ore(r: ConOre): Record<string, number> { return r.mt && r.mt['*'] === r.updatedAt ? r.mt : { '': r.updatedAt || 0 }; },
+  /** 23/12 (D-2): il codice delle notifiche è una password. In un backup importato codice, server e riservatezza restano quelli di qui, con la loro ora (0 se mancano);
+   *  l'interruttore `ntfy` segue il file, come ogni scelta. Così
+   *  né i promemoria di questo dispositivo vanno a chi ha esportato il file, né il vuoto del file cancella il codice che arriva da Drive. */
+  notifiche<T extends Rec>(r0: T, mio0?: Rec): T {
+    if (r0?.type !== 'impostazioni') return r0;
+    const r = { ...r0 } as ConOre, mio = (mio0 || {}) as ConOre, qui = UnioneCampi.ore(mio), mt: Record<string, number> = { ...UnioneCampi.ore(r), '*': r.updatedAt };
+    for (const k of ['ntfyTopic', 'ntfyServer', 'ntfyTitoli', 'ntfyPrivate']) { r[k] = mio[k]; mt[k] = mio[k] === undefined ? 0 : qui[k] ?? qui['']; }
+    r.mt = mt; return r as unknown as T;
+  },
   segna(r0: Rec, era0: Rec): void {
     const r = r0 as ConOre, era = era0 as ConOre, mt: Record<string, number> = { ...UnioneCampi.ore(era), '*': r.updatedAt };
     for (const k of UnioneCampi.campi(r, era)) if (UnioneCampi.testo(r[k]) !== UnioneCampi.testo(era[k])) mt[UnioneCampi.nome(k)] = r.updatedAt;
@@ -594,7 +604,7 @@ const UnioneCampi = {
     for (const [g, ks] of gruppi) {
       const x = tv[g] ?? tv[''], y = to[g] ?? to[''], t = Math.max(x, y), val = (z: ConOre) => U.testo(ks.map(k => z[k] ?? null));
       if (y > x || (y === x && val(o) > val(v))) for (const k of ks) if (k in o) r[k] = o[k]; else delete r[k];
-      if (t > base) mt[g] = t;
+      if (t !== base) mt[g] = t;   // più vecchio della base solo per `notifiche`: deve restare superabile
     }
     if (v.type === 'progresso' && v.nota && o.nota && v.nota !== o.nota && '*' in tv && '*' in to) {
       const iv = impronta(v.nota), io = impronta(o.nota), pv = v.np || [], po = o.np || [], daV = pv.includes(io), daO = po.includes(iv);

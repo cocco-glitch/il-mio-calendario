@@ -1,7 +1,8 @@
 """23/12/2026, caccia agli errori, zona sicurezza e robustezza (diario/progetti/caccia-errori-22-12.md). Dati inventati, AI e rete simulate.
 - D-1 un esame senza data, una mappa senza nodi o un ripasso senza riferimento non fermano l'app, nemmeno se sono già salvati; restano da parte.
 - D-2 il file di backup non contiene il codice delle notifiche e, importandone uno di un altro, restano le notifiche di qui.
-- D-3 risposte dell'AI troncate: il lotto si dimezza e alla quinta di fila il lavoro va in pausa; una risposta buona azzera il conto.
+  Il proprio backup su un dispositivo nuovo, poi collegato a Drive, non cancella il codice sugli altri (regressione trovata da D).
+- D-3 risposte dell'AI troncate: il lotto si dimezza e alla quarta di fila il lavoro va in pausa (Claude e gratuiti); una risposta buona azzera il conto.
 - D-4 Wind: ciò che crea chiede un tocco, senza conferma si apre al massimo una schermata, la pagina è segnata come materiale.
 Uso: python3 test/riparo_robustezza.py"""
 import json, os
@@ -22,9 +23,16 @@ CODA = """async tipo => { await caricaStrumentiQuiz(); await CodaQuiz.svuotaTutt
   const buona = mockCervello({ prov: 'mock' }), stato = async () => (await CodaQuiz.lista(acc))[0];
   for (let i = 0; i < 9 && !/pausa|completato/.test((await stato()).stato); i++) { ora += 36e5;
     await CodaQuizRunner.avanza(acc, 'prova', { ora: () => ora, chiama: async (m, o) => { n++; chieste.push(CodaQuiz.guasti ? CodaQuiz.guasti(await stato()) : -1);
-      if (tipo === 'misto' && n >= 4 && !((await stato()).checkpoint || []).length) return buona(m, o); throw Object.assign(new Error('Claude ha risposto con un JSON illeggibile (risposta troncata).'), { transitorio: true }); } }); }
+      if (tipo === 'misto' && n >= 3 && !((await stato()).checkpoint || []).length) return buona(m, o); throw Object.assign(new Error('Claude ha risposto con un JSON illeggibile (risposta troncata).'), { transitorio: true }); } }); }
   const l = await stato(); return { stato: l.stato, n, chieste, motivo: l.ultimoErrore || '' }; }"""
 TESTO = 'Il test del chi quadrato confronta frequenze osservate e attese in ogni cella della tabella. Con 2 gradi di libertà e alfa 0,05 il valore critico è 5,99. '
+
+GRATIS = """async () => { await caricaStrumentiQuiz(); await CodaQuiz.svuotaTutto(); const acc = CodaQuiz.accountAttuale(); let ora = Date.now(), passi = 0; localStorage.setItem('imc-groq-chiave', 'gsk_' + 'x'.repeat(48));
+  await CodaQuiz.aggiungi(acc, { tipo: 'testo', id: 'testo-g', versione: 'sha256:' + 'b'.repeat(64) }, { quantita: 8, materia: 'Statistica', argomento: 'Chi quadrato', step: '1', microstep: '1.1', maxPerBatch: 8 }, ora, { pagine: [{ n: 1, testo: TESTO.repeat(4) }], pagineVuote: 0 });
+  const vero = window.fetch, t = Date.now; Date.now = () => ora; window.fetch = async u => new Response(JSON.stringify(/models$/.test(String(u)) ? { data: [{ id: 'openai/gpt-oss-120b' }, { id: 'openai/gpt-oss-20b' }] } : { choices: [{ message: { content: 'Ecco le domande: uno, due' }, finish_reason: 'stop' }] }));
+  const stato = async () => (await CodaQuiz.lista(acc))[0]; for (let i = 0; i < 9 && (await stato()).stato !== 'in_pausa'; i++) { ora += 864e5; passi++; await CodaQuizRunner.avanza(acc, 'prova', { ora: () => ora }); }
+  Date.now = t; window.fetch = vero; localStorage.removeItem('imc-groq-chiave'); const l = await stato(); return { stato: l.stato, passi, motivo: l.ultimoErrore || '' }; }"""
+QUI = os.path.dirname(os.path.abspath(__file__)); FINTO = open(os.path.join(QUI, 'sync.py'), encoding='utf8').read(); FINTO = FINTO[FINTO.index('FINTO = r"""') + 12:]; FINTO = FINTO[:FINTO.index('"""')]
 
 risposta, viste = {'j': {}}, []
 def anthropic(route):
@@ -60,11 +68,26 @@ with sync_playwright() as pw:
     pg.evaluate("async t => { await caricaChunk('backup.js', () => typeof Backup !== 'undefined'); await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined'); void Backup.importa([new File([t], 'x.json')]); }", json.dumps(altro))
     pg.get_by_role('button', name='Ripristina tutto').click(); pg.wait_for_function("() => imp().tema === 'chiaro'")
     ok(pg.evaluate("() => [imp().ntfy, imp().ntfyTopic]") == [True, 'codice-mio-segreto'], 'D-2 importato il file di un altro: il codice resta il mio (%s)' % pg.evaluate("() => imp().ntfyTopic")); ctx.close()
+    # D-2, regressione R-1: A con notifiche e Drive → backup → dispositivo nuovo → Drive → A
+    for modo in ('Unisci', 'Ripristina tutto'):
+        d = {'files': {}, 'next': 1, 'log': []}
+        def disp():
+            c = br.new_context(bypass_csp=True, service_workers='block', viewport={'width': 390, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', accept_downloads=True); x = c.new_page()
+            for u in ('**/accounts.google.com/**', '**/apis.google.com/**'): c.route(u, lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto'))
+            x.add_init_script('window.__drive = ' + json.dumps(d) + ';' + FINTO); x.goto(base + 'index.html'); x.wait_for_selector('.tabbar'); return x
+        def sinc(x):
+            x.evaluate("d => { Object.assign(window.__drive, d); window.__drive.log = []; }", d); x.evaluate("() => Drive.sincronizza(true)"); x.wait_for_function("() => Drive.stato.sync === 'ok'"); z = x.evaluate("() => window.__drive"); d.update(files=z['files'], next=z['next'])
+        A = disp(); A.evaluate("() => { const i = imp(); i.ntfy = true; i.ntfyTopic = 'codice-di-A'; i.accento = '#2fbf8f'; return Stato.salva(i); }"); sinc(A)
+        with A.expect_download() as f: A.evaluate("() => { void scaricaDati('prova'); }")
+        N = disp(); N.evaluate("async t => { await caricaChunk('backup.js', () => typeof Backup !== 'undefined'); await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined'); void Backup.importa([new File([t], 'x.json')]); }", open(f.value.path(), encoding='utf-8').read())
+        N.get_by_role('button', name=modo, exact=True).click(); N.wait_for_function("() => imp().accento === '#2fbf8f'"); sinc(N); sinc(A); sinc(N); r = [x.evaluate("() => [imp().ntfy, imp().ntfyTopic]") for x in (A, N)]
+        ok(r == [[True, 'codice-di-A']] * 2, 'D-2 il proprio backup su un dispositivo nuovo («%s»), poi Drive: il codice resta su tutti e due %s' % (modo, r)); A.context.close(); N.context.close()
     # D-3
     ctx, pg, e = pagina(); r = pg.evaluate(CODA, 'sempre')
-    ok(r['stato'] == 'in_pausa' and r['n'] == 5 and 'Cinque risposte' in r['motivo'], 'D-3 sempre troncata: 5 chiamate, poi in pausa col motivo (%s)' % r)
-    ok(r['chieste'] == [0, 1, 2, 3, 4], 'D-3 a ogni guasto il lotto si dimezza (guasti %s)' % r['chieste'])
-    r = pg.evaluate(CODA, 'misto'); ok(r['chieste'][:4] == [0, 1, 2, 3] and 0 in r['chieste'][4:], 'D-3 una risposta buona azzera il conto (%s)' % r); ctx.close()
+    ok(r['stato'] == 'in_pausa' and r['n'] == 4 and 'Quattro risposte' in r['motivo'], 'D-3 sempre troncata: 4 chiamate, poi in pausa col motivo (%s)' % r)
+    ok(r['chieste'] == [0, 1, 2, 3], 'D-3 a ogni guasto il lotto si dimezza (guasti %s)' % r['chieste'])
+    r = pg.evaluate(CODA, 'misto'); ok(r['chieste'][:3] == [0, 1, 2] and 0 in r['chieste'][3:], 'D-3 una risposta buona azzera il conto (%s)' % r)
+    r = pg.evaluate(GRATIS); ok(r['stato'] == 'in_pausa' and r['passi'] == 4, 'D-3 con i gratuiti, risposta che non è JSON: pausa dopo 4 passi (%s)' % r); ctx.close()
     # D-4
     ctx, pg, e = pagina(); pg.evaluate("() => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); localStorage.setItem('imc-claude-chiave', 'sk-ant-prova'); }"); pg.wait_for_function("() => typeof Mascotte !== 'undefined'")
     risposta['j'] = {'risposta': 'Ecco.', 'azioni': [{'tipo': 'mappa', 'titolo': 'X'}, {'tipo': 'lezione_audio'}, {'tipo': 'pacchetti'}]}

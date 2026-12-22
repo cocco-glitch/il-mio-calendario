@@ -33,7 +33,7 @@ const Backup = (() => {
       try {
         const d = JSON.parse(await f.text()), lista = Array.isArray(d) ? d : d && Array.isArray(d.records) ? d.records : null;
         if (!lista) throw new Error('nessun elenco di record');
-        recs.push(...notificheDi(lista, imp()));
+        recs.push(...lista.map((r: Rec) => UnioneCampi.notifiche(r, imp())));
         Object.assign(allegati, d.allegati);
         if (typeof d.esportatoIl === 'string' && d.esportatoIl > data) data = d.esportatoIl;
       } catch (e) { rotti++; Registro.errore('import', e, 'avviso', ['backup non leggibile']); }
