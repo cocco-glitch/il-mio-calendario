@@ -693,8 +693,9 @@ function vistaStudio(): HTMLElement {
   };
   if (base === 'carte') return pagina(widgetRipassa(), vistaCarte(), vistaErrori());   // U-055: in cima la stessa coda di «Ripassa (N)»
   if (base === 'statistiche') return pagina(vistaEsami(), vistaStatistiche());
-  const el = pagina(...corpoPiano()); if (!piano) el.classList.add('piano-vuoto');
-  return el;
+  if (piano) return pagina(...corpoPiano());
+  const vuota = pagina(...corpoPiano()); vuota.classList.add('piano-vuoto');
+  return vuota;
 }
 /** v0.58.6 (U3) → 19/12: l'avviso sui dati locali stava nella vista Schede (primiPassi), ora nello stato vuoto del Piano,
  *  dove arriva chi apre Studio senza dati. Nell'artefatto non c'è: Drive passa dal connettore. */

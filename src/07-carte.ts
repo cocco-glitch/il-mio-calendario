@@ -504,13 +504,13 @@ function opzioniMazzo(m: Mazzo): void {
 }
 
 function vistaCarte(): HTMLElement {
-  const aperto = (UI as any).mazzoAperto as string | undefined;
+  const aperto = UI.mazzoAperto;
   if (aperto && Stato.prendi<Mazzo>(aperto)) return vistaMazzo(Stato.prendi<Mazzo>(aperto)!);
   const tot = Carte.conta(), radici = Carte.mazzi().filter(m => !m.padre || !Stato.prendi(m.padre));
   const riga = (m: Mazzo, liv: number): HTMLElement[] => {
     const n = Carte.conta([m.id]);
     return [h('div.voce-lista.mazzo-riga', { style: { paddingLeft: (8 + liv * 16) + 'px' } },
-      h('button.voce-corpo', { onclick: () => { (UI as any).mazzoAperto = m.id; disegna(); } },
+      h('button.voce-corpo', { onclick: () => { UI.mazzoAperto = m.id; disegna(); } },
         h('span.voce-titolo', null, (liv ? '└ ' : '') + m.nome, m.sub ? h('span.chip-mini', null, Studio.etichetta(m.sub) + (m.micro ? ' ' + m.micro : '')) : null),
         h('span.voce-sotto', null, h('b.c-nuove', null, n.nuove + ' nuove'), ' · ', h('b.c-rip', null, n.ripasso + ' da ripassare'), ' · ' + n.totale + ' carte', m.fonte ? ' · ☁︎ Drive' : '')),
       h('button.icona-btn', { 'aria-label': 'Opzioni', onclick: () => opzioniMazzo(m) }, '⋯'))].concat(...Carte.figli(m.id).map(f => riga(f, liv + 1)));
@@ -535,7 +535,7 @@ function vistaMazzo(m: Mazzo): HTMLElement {
   const n = Carte.conta([m.id]), cc = Carte.carteDi(m.id);
   const titolo = () => h('section.card', null, h('h2.card-titolo', null, cc.length + ' carte'));
   return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
-    h('button.btn-testo', { style: { alignSelf: 'flex-start' }, onclick: () => { (UI as any).mazzoAperto = !studioNuovo() && m.padre && Stato.prendi(m.padre) ? m.padre : undefined; disegna(); } }, studioNuovo() ? '‹ Materiali' : '‹ Mazzi'),
+    h('button.btn-testo', { style: { alignSelf: 'flex-start' }, onclick: () => { UI.mazzoAperto = !studioNuovo() && m.padre && Stato.prendi(m.padre) ? m.padre : undefined; disegna(); } }, studioNuovo() ? '‹ Materiali' : '‹ Mazzi'),
     h('section.card', null, h('h2.card-titolo', null, m.nome),
       m.sub ? h('div.tenue.piccolo', null, 'Collegato a ' + Studio.etichetta(m.sub) + (m.micro ? ' · microstep ' + m.micro : '') + ': compare nei ripassi e in «Studia ora».') : null,
       h('button.btn.studia-ora', { disabled: !(n.nuove + n.ripasso), onclick: () => avviaCarte([m.id], m.nome) }, n.nuove + n.ripasso ? '▶ Ripassa ' + (n.nuove + n.ripasso) + ' carte' : '✓ Niente per oggi'),

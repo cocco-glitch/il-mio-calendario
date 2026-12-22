@@ -21,6 +21,7 @@ const UI = {
   studioVista: 'piano' as 'schede' | 'carte' | 'piano' | 'errori' | 'statistiche' | 'esami' | 'syllabus' | 'materiali',
   matTipo: '' as '' | 'quiz' | 'carte' | 'lez' | 'app',   // «Studio unico»: filtro e ricerca di Studio › Materiali
   matCerca: '',
+  mazzoAperto: undefined as string | undefined,
   pianoVoce: '',   // la voce aperta nella colonna di destra (schermo largo)
   progVista: 'ora' as 'ora' | 'memoria' | 'esami',   // «Studio unico» (22/12): le tre pagine di Progressi
   studioScorri: '',   // sezione da portare a schermo dopo il prossimo disegno di Studio (solo dagli ingressi con vaiStudio)
@@ -38,7 +39,7 @@ const UI = {
 const ORA_PX = 52; // altezza di un'ora nella griglia oraria
 
 function vai(scheda: Scheda, vista?: VistaCal, data?: Date): void {
-  if (/^(note|appunti)$/.test(scheda) && studioNuovo()) { UI.studioVista = 'materiali'; UI.matTipo = 'app'; UI.studioSub = null; delete (UI as any).mazzoAperto; scheda = 'studio'; }   // «Studio unico»: gli appunti stanno in Materiali
+  if (/^(note|appunti)$/.test(scheda) && studioNuovo()) { UI.studioVista = 'materiali'; UI.matTipo = 'app'; UI.studioSub = null; UI.mazzoAperto = undefined; scheda = 'studio'; }   // «Studio unico»: gli appunti stanno in Materiali
   UI.scheda = scheda as string === 'note' ? 'appunti' : scheda;   // D10: le Note sono negli Appunti (comandi, link e stati vecchi)
   if (vista) UI.vista = vista;
   if (data) UI.data = inizioGiorno(data);
@@ -64,7 +65,7 @@ function guardiaIndietro(): void {
  *  Il tasto Studio della barra no: chiude lo step e resta sull'ultima vista (09-main.ts). */
 function vaiStudio(v: typeof UI.studioVista, o: { piano?: string; step?: string; sub?: string } = {}): void {
   const syl = v === 'syllabus';
-  if (v === 'carte' && studioNuovo()) { v = 'materiali'; UI.matTipo = 'carte'; UI.matCerca = ''; delete (UI as any).mazzoAperto; }
+  if (v === 'carte' && studioNuovo()) { v = 'materiali'; UI.matTipo = 'carte'; UI.matCerca = ''; UI.mazzoAperto = undefined; }
   if (studioNuovo() && !syl && !o.sub && vistaStudioBase(v) !== 'piano') {   // «Studio unico»: errori, esami e numeri stanno in Progressi
     UI.progVista = v === 'esami' ? 'esami' : 'ora'; UI.studioSub = null; UI.studioScorri = v === 'errori' || v === 'schede' ? v : ''; vai('progressi');
     if (!UI.studioScorri) document.querySelector('main')!.scrollTop = 0;

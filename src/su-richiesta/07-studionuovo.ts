@@ -119,7 +119,7 @@ const StudioNuovo = (() => {
     .then(() => Lezione.apri(z.fileId, z.pagine, { titolo: z.titolo, voce: z.voce, piano: z.piano, alChiudi: disegna, ...o })).catch((e: Error) => avviso('Non riesco ad aprire la lezione: ' + e.message)); };
   function apri(m: Materiale): void {
     if (m.t === 'quiz') CreaQuiz.apri(CreaQuiz.tutti().find(r => r.id === m.id)!, disegna);
-    else if (m.t === 'carte') { UI.studioVista = 'materiali'; (UI as any).mazzoAperto = m.id; vai('studio'); }
+    else if (m.t === 'carte') { UI.mazzoAperto = m.id; vaiStudio('materiali'); }
     else if (m.t === 'lez') lezione(m.id);
     else if (m.mappa) apriMappa(m.id); else apriAppunto(Stato.prendi<Appunto>(m.id));
   }
@@ -157,7 +157,7 @@ const StudioNuovo = (() => {
     { testo: 'Nuovo mazzo', azione: () => void chiedi('Nome del mazzo', [{ testo: 'Crea', valore: '' }], '', '').then(n => { if (n) editorCarta(Carte.nuovoMazzo(n).id); }), gruppo: 'Crea' },
     { testo: 'Nuovo corso a schede', azione: () => editorCorso(), gruppo: 'Crea' }, { testo: 'Centro di creazione (avanzato)', azione: () => conCrea(() => Crea.avanzati()), gruppo: 'Crea' }], 'Gestisci, importa e crea');
   function materiali(): (HTMLElement | null)[] {
-    const mz = (UI as any).mazzoAperto as string | undefined, aperto = mz && Stato.prendi<Mazzo>(mz); if (aperto && !aperto.deleted) return [vistaMazzo(aperto)];
+    const mz = UI.mazzoAperto, aperto = mz && Stato.prendi<Mazzo>(mz); if (aperto && !aperto.deleted) return [vistaMazzo(aperto)];
     if (typeof Crea === 'undefined') void caricaChunk('crea.js', () => typeof Crea !== 'undefined').catch(() => undefined);   // le azioni del tocco prolungato sui quiz
     let el = elencoMat(), attesa = 0; const t = UI.matTipo, n = AIGen.proposte().length, carte = t === 'carte' ? Carte.conta() : null, ora = carte ? carte.nuove + carte.ripasso : 0;
     const cerca = h('input.campo', { type: 'search', placeholder: 'Cerca tra i materiali', 'aria-label': 'Cerca tra i materiali', value: UI.matCerca,
@@ -170,8 +170,7 @@ const StudioNuovo = (() => {
   }
 
   // ---------- Studio › Piano: pallini e foglio della voce ----------
-  const FORMA = ['', '.meta', '.piena'], MQ = matchMedia('(min-width: 900px)'), largo = () => MQ.matches;
-  MQ.addEventListener('change', () => { if (UI.scheda === 'studio') disegna(); });   // tablet girato: la seconda colonna compare o va via da sola
+  const FORMA = ['', '.meta', '.piena'], largo = () => matchMedia('(min-width: 900px)').matches; let ascolta = true;
   const segno = (u: string) => { const s = Materiali.stato(u); return h('span.sn-pal', { role: 'img', 'aria-label': Materiali.aParole(s) }, Materiali.TIPI.map(t => h('i' + FORMA[s[t]]))); };
   /** La riga di una voce del piano intelligente: titolo dell'unità, livello sotto, quattro pallini al posto del ⋯ (le azioni stanno nel foglio). */
   function voce(v: VocePianoAI, p: PkPianoAI, g: GiornoPiano) {
@@ -213,6 +212,7 @@ const StudioNuovo = (() => {
     UI.pianoVoce = x.v.k; return h('aside.sn-voce', { 'aria-label': 'Voce del piano' }, contenuto(x.v, p, x.g, () => undefined));
   }
   function piano(): HTMLElement[] {
+    if (ascolta) { ascolta = false; matchMedia('(min-width: 900px)').addEventListener('change', () => { if (UI.scheda === 'studio') disegna(); }); }   // tablet girato: la seconda colonna compare o va via da sola
     const c = largo() ? colonna() : null, corpo = h('div.sn-piano', null, corpoPiano(), PianiAI.eAI(pianoScelto() || undefined) ? h('p.tenue.piccolo.sn-legenda', null, 'I pallini: lezione, quiz, carte, appunti. Pieno a posto, metà da riprendere, vuoto manca.') : null);
     return c ? [h('div.sn-due', null, corpo, c)] : [corpo];
   }
@@ -221,7 +221,7 @@ const StudioNuovo = (() => {
   function studio(): HTMLElement {
     if (UI.studioSub) { const t = Studio.trovaSotto(UI.studioSub); if (t) return vistaSottostep(t.pk, t.mat, t.sub); UI.studioSub = null; }
     const mat = UI.studioVista === 'materiali' || UI.studioVista === 'carte';
-    return h('div.pagina.sn', null, segmenti('Piano e Materiali', [['piano', 'Piano'], ['materiali', 'Materiali']], mat ? 'materiali' : 'piano', v => { UI.studioVista = v as 'piano' | 'materiali'; delete (UI as any).mazzoAperto; UI.pianoScorso = false; disegna(); }),
+    return h('div.pagina.sn', null, segmenti('Piano e Materiali', [['piano', 'Piano'], ['materiali', 'Materiali']], mat ? 'materiali' : 'piano', v => { UI.studioVista = v as 'piano' | 'materiali'; UI.mazzoAperto = undefined; UI.pianoScorso = false; disegna(); }),
       ...(mat ? materiali() : piano()));
   }
 
