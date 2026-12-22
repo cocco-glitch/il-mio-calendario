@@ -20,7 +20,9 @@ interface Giorno extends Rec {
 
 const Giornata = {
   rec(k = ymd(new Date())): Giorno { return Stato.prendi<Giorno>('g-' + k) || { id: 'g-' + k, type: 'giorno', updatedAt: 0, data: k }; },
-  oraDiChiudere(): boolean { const d = new Date(); return d.getHours() >= 19 && !Giornata.rec().chiuso; },
+  /** Il giorno che si chiude adesso: tra le 00:00 e le 04:59 quello prima, se non è già chiuso (22/12: chiudeva quello appena iniziato). */
+  daChiudere(): Date { const ieri = piuGiorni(oggi(), -1); return new Date().getHours() < 5 && !Giornata.rec(ymd(ieri)).chiuso ? ieri : oggi(); },
+  oraDiChiudere(): boolean { const d = Giornata.daChiudere(); return (new Date().getHours() >= 19 || !stessoGiorno(d, oggi())) && !Giornata.rec(ymd(d)).chiuso; },
 };
 
 
