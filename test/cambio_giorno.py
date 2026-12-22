@@ -75,7 +75,7 @@ with sync_playwright() as p:
     pg = apri(b, '2026-12-21T23:59:35+01:00')
     pg.evaluate("""() => { Stato.salva({ id: 'cg-m', type: 'mazzo', updatedAt: 0, nome: 'Mazzo CG' }, true); Stato.salva({ id: 'cg-c', type: 'carta', updatedAt: 0, mazzo: 'cg-m', f: 'F', r: 'R', tipo: 'base' }, true);
       const v = Carte.coda()[0]; Carte.valuta(v, 2); UI.studioVista = 'carte'; vai('studio'); }""")
-    prima = pg.evaluate("() => [Carte.coda().length, document.querySelector('main').innerText.includes('Ripassa ora')]")
+    prima = pg.evaluate("() => [Carte.coda().length, !!document.querySelector('.ripassa-ora')]")
     pg.clock.run_for(50000); dopo = pg.evaluate("() => [Carte.coda().length, document.querySelector('main').innerText.includes('Mazzo CG (1)')]")
     ok(prima[0] == 0 and dopo == [1, True], 'a5 carta votata «Difficile» il 21 (1 giorno): il 22 è in coda e a schermo (%s → %s)' % (prima, dopo)); pg.context.close()
 

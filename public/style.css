@@ -1989,6 +1989,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 /* 19/12 Studio a 3 viste (Fase 1 punto 4, unslop): icone dei pulsanti al posto degli emoji, «Nuovo mazzo» accanto ai mazzi,
    «Da rifare» in fondo a Ripassa, argomenti dentro la materia e una sola card «Esami e simulazioni» in Progressi. */
 .studia-ora > .ico, .carte-azioni .ico, .card-testa .btn-testo > .ico, .sim-nuova > .ico, .esame-nuovo > .ico, .ripassa-ora > .ico, .carte-niente > .ico { vertical-align: -3px; margin-right: 6px; }
+@media (max-width: 420px) { .bottoni .ripassa-ora { padding-inline: 4px; } }   /* 22/12: «Ripassa la prima (N min)» su una riga a 360 px anche con testo 1,25 */
 .carte-azioni { flex-wrap: nowrap; }
 .carte-niente { display: flex; align-items: center; }
 .card-testa { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

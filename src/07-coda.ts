@@ -177,7 +177,7 @@ function widgetRipassa(): HTMLElement | null {
   const somma = (s: SorgenteCoda) => el.filter(e => e.sorgente === s).reduce((t, e) => t + e.n, 0);
   const nomi: [SorgenteCoda, string, string][] = [['step', 'ripasso', 'ripassi'], ['carte', 'carta', 'carte'], ['quiz', 'quiz', 'quiz'], ['appunti', 'appunto', 'appunti'], ['piano', 'dal piano', 'dal piano'], ['concetti', 'concetto', 'concetti'], ['pagine', 'pagina a memoria', 'pagine a memoria']];
   const pezzi = nomi.map(([s, uno, piu]) => { const n = somma(s); return n ? n + ' ' + (n === 1 ? uno : piu) : ''; }).filter(Boolean);
-  const min = el.reduce((t, e) => t + e.min, 0), N = el.reduce((t, e) => t + e.n, 0), MAX = 5, m0 = Math.max(1, Math.round(el[0].min));
+  const min = el.reduce((t, e) => t + e.min, 0), N = el.reduce((t, e) => t + e.n, 0), MAX = 5, m0 = Math.max(1, Math.round(el[0].min)), fai = el.length > 1 ? 'Ripassa la prima' : 'Ripassa ora';
   return h('section.card.ripassa', null,
     h('h2.card-titolo', null, 'Ripassa (' + N + ')'),
     h('div.tenue.piccolo', null, pezzi.join(' · ') + ' · circa ' + min + ' min, prima il più a rischio'),
@@ -187,6 +187,7 @@ function widgetRipassa(): HTMLElement | null {
     oltre.length ? h('div.tenue.piccolo', null, '+' + oltre.length + ' oltre il tetto di ' + CodaRipasso.tetto() + ' min: tornano nei prossimi giorni.') : null,
     CodaRipasso.appuntiInAttesa() ? h('div.tenue.piccolo', null, '+' + plurale(CodaRipasso.appuntiInAttesa(), 'appunto', 'appunti') + ' nei prossimi giorni (tetto: ' + (imp().ripassoMinuti || 30) + ' min al giorno).') : null,
     r.coda.length ? h('div.tenue.piccolo', null, '+' + r.coda.length + (r.coda.length === 1 ? ' ripasso' : ' ripassi') + ' in coda per i prossimi giorni (tetto: ' + (imp().ripassoMinuti || 30) + ' min al giorno).') : null,
-    // U-098 (D4, scelta a): un solo pulsante pieno in Oggi («Inizia» di «Adesso»); questo dice cosa apre, il ripasso più a rischio
-    h('div.bottoni', null, h('button.btn.neutro.ripassa-ora', { 'aria-label': 'Ripassa ora: ' + el[0].titolo.replace(/^[^\p{L}\p{N}]+/u, '') + ', ' + m0 + ' min', onclick: () => el[0].apri() }, icona('play', 16), 'Ripassa ora (' + m0 + ' min)')));
+    // U-098 (D4, scelta a): un solo pulsante pieno in Oggi («Inizia» di «Adesso»); questo dice cosa apre, il ripasso più a rischio.
+    // 22/12 (decisione dell'utente, supera D4): con più voci apre solo la prima della lista e lo dice; con una sola apre tutto e resta «Ripassa ora»
+    h('div.bottoni', null, h('button.btn.neutro.ripassa-ora', { 'aria-label': fai + ': ' + el[0].titolo.replace(/^[^\p{L}\p{N}]+/u, '') + ', ' + m0 + ' min', onclick: () => el[0].apri() }, icona('play', 16), fai + ' (' + m0 + ' min)')));
 }
