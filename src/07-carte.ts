@@ -448,7 +448,8 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
 }
 
 // ---------- Viste ----------
-function editorCarta(idMazzo: string, c?: Carta): void {
+/** `prima` = da fare al primo salvataggio (il mazzo che nasce con la carta). */
+function editorCarta(idMazzo: string, c?: Carta, prima?: () => void): void {
   const f = h('textarea.campo', { rows: 3, placeholder: 'Fronte (domanda). Completamento: scrivi {{parola}} per nasconderla.' }, c ? c.f : '') as HTMLTextAreaElement;
   const r = h('textarea.campo', { rows: 3, placeholder: 'Retro (risposta). Immagini: ![](https://…)' }, c ? c.r : '') as HTMLTextAreaElement;
   const inv = h('input', { type: 'checkbox', checked: !!(c && c.inversa) }) as HTMLInputElement;
@@ -458,12 +459,22 @@ function editorCarta(idMazzo: string, c?: Carta): void {
     salva: () => {
       if (!f.value.trim()) return;
       if (c && Carte.hash(idMazzo + '|' + norm(c.f)) !== Carte.hash(idMazzo + '|' + norm(f.value))) { Object.assign(c, { f: f.value.trim(), r: r.value.trim(), tipo: Carte.isCloze(f.value) ? 'cloze' : 'base', inversa: inv.checked || undefined }); Stato.salva(c); return; }
-      Carte.riempi(idMazzo, [{ f: f.value.trim(), r: r.value.trim() }]);
+      prima?.(); Carte.riempi(idMazzo, [{ f: f.value.trim(), r: r.value.trim() }]);
       const id = 'cr-' + Carte.hash(idMazzo + '|' + norm(f.value.trim())), nc = Stato.prendi<Carta>(id);
       if (nc) { nc.inversa = inv.checked || undefined; Stato.salva(nc); }
       if (!c) setTimeout(() => editorCarta(idMazzo), 50);   // pronta la prossima (creare deve essere veloce)
     } });
 }
+
+/** Il mazzo di un'unità sotto quello del suo piano: id fissi, creati solo se mancano (coda dei quiz, «Flashcard» della voce in Studio). */
+function creaMazzoPiano(pid: string, uid: string, titolo: string): string {
+  const pa = mazzoPiano(pid), id = mazzoPiano(pid, uid), vivo = (k: string) => { const m = Stato.prendi<Mazzo>(k); return !!m && !m.deleted; };
+  if (!vivo(pa)) Carte.nuovoMazzo(Studio.pkPiani().find(x => x.id === pid)?.titolo || 'Piano', undefined, { id: pa });
+  if (!vivo(id)) Carte.nuovoMazzo(titolo, pa, { id });
+  return id;
+}
+/** Flashcard scritte a mano per un'unità del piano: il mazzo nasce con la prima carta salvata, non se si annulla. */
+const scriviCarte = (pid: string, uid: string, titolo: string): void => editorCarta(mazzoPiano(pid, uid), undefined, () => { creaMazzoPiano(pid, uid, titolo); });
 
 async function importaCarte(padre?: string): Promise<void> {
   const fileLocale = h('input', { type: 'file', multiple: true, accept: '.txt,.csv,.tsv,.md,.markdown,.json,text/*,application/json', style: { display: 'none' }, onchange: async () => {

@@ -200,10 +200,9 @@ const CodaQuizQualita = (() => {
    *  → un mazzo per argomento sotto il mazzo del piano. Id fissi e Carte.riempi: rigenerare non duplica, i ripassi restano. */
   const mazzoUnita = (pianoId: string, uid?: string) => mazzoPiano(pianoId, uid);   // G-4: il calcolo sta in 07-carte (app.js)
   function carteUnita(pianoId: string, uid: string, titolo: string, domande: DomB[]): void {
-    const c = FineQuiz.daPronte(domande), pa = mazzoUnita(pianoId), id = mazzoUnita(pianoId, uid), vivo = (k: string) => !!Stato.prendi<Mazzo>(k) && !Stato.prendi<Mazzo>(k)!.deleted;
+    const c = FineQuiz.daPronte(domande);
     if (!c.length || Stato.rec.get('pk-' + pianoId)?.deleted) return;   // 21/12: un piano eliminato non si ricrea i mazzi dal lotto in volo
-    if (!vivo(pa)) Carte.nuovoMazzo(Studio.pkPiani().find(x => x.id === pianoId)?.titolo || 'Piano', undefined, { id: pa });
-    if (!vivo(id)) Carte.nuovoMazzo(titolo, pa, { id });
+    const id = creaMazzoPiano(pianoId, uid, titolo);
     Carte.riempi(id, c.map(x => ({ f: x.f, r: x.r, tag: 'quiz' })));
   }
   /** 21/12: le unità finite mentre il piano era eliminato non hanno avuto le carte: rimesso il piano («Annulla»), si creano adesso (0 token).

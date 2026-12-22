@@ -39,7 +39,7 @@ const UI = {
 const ORA_PX = 52; // altezza di un'ora nella griglia oraria
 
 function vai(scheda: Scheda, vista?: VistaCal, data?: Date): void {
-  if (/^(note|appunti)$/.test(scheda) && studioNuovo()) { UI.studioVista = 'materiali'; UI.matTipo = 'app'; UI.studioSub = null; UI.mazzoAperto = undefined; scheda = 'studio'; }   // «Studio unico»: gli appunti stanno in Materiali
+  if (/^(note|appunti)$/.test(scheda) && studioNuovo()) { UI.studioVista = 'materiali'; UI.matTipo = 'app'; UI.matCerca = ''; UI.studioSub = null; UI.mazzoAperto = undefined; scheda = 'studio'; }   // «Studio unico»: gli appunti stanno in Materiali
   UI.scheda = scheda as string === 'note' ? 'appunti' : scheda;   // D10: le Note sono negli Appunti (comandi, link e stati vecchi)
   if (vista) UI.vista = vista;
   if (data) UI.data = inizioGiorno(data);

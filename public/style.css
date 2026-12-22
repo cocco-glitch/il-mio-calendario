@@ -2022,7 +2022,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 :root[data-studio="nuovo"] .tabbar button { flex: 1 1 auto; }   /* Biblioteca e Progressi vicine: a 360 px lo spazio va in base alla parola */
 .sn p { margin: 0; } .sn .card > p.piccolo { margin-top: 8px; } .sn .card > .bottoni { margin-top: 12px; } .sn .numeri { margin: 8px 0; }
 .sn .card > .voce-lista:first-child { margin-top: -8px; } .sn .card > .voce-lista:last-child { margin-bottom: -8px; }   /* la riga ha già 8 px suoi: sopra la prima e sotto l’ultima resta lo stesso spazio */
-.sn-grande { margin: 0; font: 500 var(--t-3)/1.2 var(--font-tit); }
+.sn-grande { margin: 0; font: 500 var(--t-3)/1.2 var(--font-tit); overflow-wrap: anywhere; }
 .sn-punto { flex: none; width: 10px; height: 10px; border-radius: 50%; }
 @media (min-width: 900px) { :root[data-studio="nuovo"]:not([data-nav="basso"]) #app { grid-template-columns: 92px 1fr; }
   :root[data-studio="nuovo"]:not([data-nav="basso"]) .tabbar { padding: 16px 4px; } :root[data-studio="nuovo"]:not([data-nav="basso"]) .tabbar button { flex: none; flex-direction: column; justify-content: center; gap: 2px; height: 56px; padding: 0; }
@@ -2030,9 +2030,9 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 @media (min-width: 600px) { .sn .card > .bottoni > .btn { flex: none; } }
 .sn-cerca { display: flex; align-items: center; gap: 8px; } .sn-cerca > .campo { flex: 1; min-width: 0; } .sn-cerca > .tendina-btn { flex: none; width: 44px; height: 44px; }
 .sn-filtri { display: flex; gap: 6px; } .sn-filtri > .chip { flex: 1 1 auto; justify-content: center; text-align: center; padding: 0 4px; min-height: 44px; }
-.sn-elenco .card-testa > .tenue { flex: none; } .sn > .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.sn .card-titolo { overflow-wrap: anywhere; } .sn-elenco .card-testa > .tenue { flex: 0 1 auto; max-width: 50%; text-align: right; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .sn > .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .sn-elenco { display: flex; flex-direction: column; gap: 12px; } .sn .voce-lista > .ico:first-child { flex: none; color: var(--tenue); } .sn .voce-lista > .tenue { flex: none; }
 .sn-pal { display: inline-flex; gap: 4px; flex: none; align-items: center; } .sn-pal > i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--accento-testo); } .sn-pal > .piena { background: var(--accento-testo); } .sn-pal > .meta { background: linear-gradient(90deg, var(--accento-testo) 50%, transparent 50%); }
 .sn-piano, .sn-foglio { display: flex; flex-direction: column; gap: 12px; } .sn-foglio .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; } .sn-foglio > .bottoni > * { flex: 1; height: 48px; font-size: var(--t-2); font-weight: 600; } .sn-foglio > .bottoni { align-items: stretch; }
 .sn-due { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; } .sn-voce { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow-y: auto; padding: 0 2px 12px; } .sn-due .voce-lista.scelta { background: var(--sup2); border-radius: var(--r-m); margin-inline: -8px; padding-inline: 8px; width: calc(100% + 16px); } .sn-piano > .piano-lista { padding-bottom: 0; }
-.og-stato { align-self: flex-start; min-height: 44px; margin: -12px 2px -4px; padding: 0; text-align: left; font-weight: 500; }
+.og-stato { align-self: flex-start; min-height: 44px; margin: -12px 2px -4px; padding: 0; text-align: left; font-weight: 500; overflow-wrap: anywhere; max-width: 100%; white-space: normal; }

@@ -5,7 +5,7 @@
 type TipoMat = 'lez' | 'quiz' | 'carte' | 'app';
 /** Decisione di B (22/12), un significato solo per tutti: 0 = manca, 1 = iniziato o da riprendere, 2 = a posto. */
 type StatoMat = 0 | 1 | 2;
-interface Materiale { t: TipoMat; id: string; u: string; tit: string; sotto: string; quando: number; st: StatoMat; /** da fare adesso: domande sbagliate, carte dovute o mai viste, parti della lezione */ n: number; mappa?: boolean }
+interface Materiale { t: TipoMat; id: string; u: string; tit: string; sotto: string; quando: number; st: StatoMat; /** da fare adesso: domande in scadenza, carte dovute o mai viste, parti della lezione */ n: number; /** quiz: domande senza risposta */ mai?: number; mappa?: boolean }
 interface UnitaMat { u: string; p: PkPianoAI; x: UnitaAI; v?: VocePianoAI }
 
 const Materiali = (() => {
@@ -14,6 +14,8 @@ const Materiali = (() => {
   const di = (pid: string, uid?: string) => pid.replace(/^ai-/, '') + '~' + (uid || '');
   let memo: { v: number; g: string; l: Materiale[]; u: Map<string, UnitaMat> } | null = null;
 
+  /** Stessa regola di Oggi (QuizRifare.dovute): una domanda sbagliata oggi torna alla sua scadenza, non subito. Senza scadenza conta l'ultimo esito. */
+  const daRifare = (id: string, g = ymd(new Date())): boolean => { const s = Stato.prendi<StatQ>('sq-' + id); return !!s && !s.deleted && !!s.n && (s.neuro?.due ? s.neuro.due <= g : !s.esito); };
   /** Le unità dei piani intelligenti che esistono, con la loro prima voce di studio (serve ai legami che partono dalla voce). */
   function unita(): Map<string, UnitaMat> {
     const m = new Map<string, UnitaMat>();
@@ -28,16 +30,17 @@ const Materiali = (() => {
     // Quiz: piano e unità stanno nel record; l'esito di ogni domanda nella sua statq
     for (const r of CreaQuiz.tutti()) {
       const n = r.domande.length, u = r.pianoId ? di(r.pianoId, ArchivioQuiz.uidDi(r)) : '', q = r.domande.map(d => Stato.prendi<StatQ>('sq-' + d.id)).filter(s => s && !s.deleted && s.n) as StatQ[];
-      const ok = q.filter(s => s.esito).length, rifare = q.filter(s => !s.esito || !!s.neuro?.due && s.neuro.due <= g).length;
-      l.push({ t: 'quiz', id: r.id, u: U.has(u) ? u : '', tit: r.titolo || 'Quiz', quando: Date.parse(r.creato) || r.updatedAt, n: rifare, st: !n ? 0 : q.length < n || rifare ? 1 : 2,
+      const ok = q.filter(s => s.esito).length, rifare = r.domande.filter(d => daRifare(d.id, g)).length;
+      l.push({ t: 'quiz', id: r.id, u: U.has(u) ? u : '', tit: r.titolo || 'Quiz', quando: Date.parse(r.creato) || r.updatedAt, n: rifare, mai: n - q.length, st: !n ? 0 : ok < n || rifare ? 1 : 2,
         sotto: !n ? 'in preparazione' : plurale(n, 'domanda', 'domande') + ' · ' + (q.length ? plurale(ok, 'giusta', 'giuste') + (q.length < n ? ' su ' + q.length : '') : 'da fare') });
     }
     // Flashcard: il mazzo dell'unità ha un id fisso; una passata sola su tutte le carte
-    const mz = new Map<string, string>(), per = new Map<string, { tot: number; ora: number }>(); U.forEach(z => mz.set(mazzoPiano(z.p.id, z.x.uid), z.u));
-    for (const v of Carte.voci()) { const m = Carte.mem(v), c = per.get(v.c.mazzo) || { tot: 0, ora: 0 }; c.tot++; if (!m || m.due <= g && m.ultimo !== g) c.ora++; per.set(v.c.mazzo, c); }
+    const mz = new Map<string, string>(), per = new Map<string, { tot: number; ora: number; mai: number }>(); U.forEach(z => mz.set(mazzoPiano(z.p.id, z.x.uid), z.u));
+    for (const v of Carte.voci()) { const m = Carte.mem(v), c = per.get(v.c.mazzo) || { tot: 0, ora: 0, mai: 0 }; c.tot++; if (!m) c.mai++; else if (m.due <= g && m.ultimo !== g) c.ora++; per.set(v.c.mazzo, c); }
     for (const m of Carte.mazzi()) {
-      const c = per.get(m.id) || { tot: 0, ora: 0 }; if (!c.tot && (/^mz-pg-/.test(m.id) || Carte.figli(m.id).length)) continue;   // un mazzo che contiene solo altri mazzi (o del piano, ancora vuoto) non è un materiale
-      l.push({ t: 'carte', id: m.id, u: mz.get(m.id) || '', tit: m.nome, quando: m.updatedAt, n: c.ora, st: !c.tot ? 0 : c.ora ? 1 : 2, sotto: !c.tot ? 'ancora vuoto' : plurale(c.tot, 'carta', 'carte') + ' · ' + (c.ora ? c.ora + ' da ripassare' : 'a posto') });
+      const c = per.get(m.id) || { tot: 0, ora: 0, mai: 0 }, n = c.ora + c.mai; if (!c.tot && (/^mz-pg-/.test(m.id) || Carte.figli(m.id).length)) continue;   // un mazzo che contiene solo altri mazzi (o del piano, ancora vuoto) non è un materiale
+      l.push({ t: 'carte', id: m.id, u: mz.get(m.id) || '', tit: m.nome, quando: m.updatedAt, n, st: !c.tot ? 0 : n ? 1 : 2,
+        sotto: !c.tot ? 'ancora vuoto' : plurale(c.tot, 'carta', 'carte') + (c.ora ? ' · ' + c.ora + ' da ripassare' : '') + (c.mai ? ' · ' + plurale(c.mai, 'nuova', 'nuove') : '') + (n ? '' : ' · a posto') });
     }
     // Lezioni: la voce del piano da cui è nata; se no le stesse pagine dello stesso libro
     const lez = Stato.tutti<LezioneRec>('lezione').filter(z => !z.deleted && z.schermate?.length), pag = new Map<string, string>();
@@ -65,5 +68,5 @@ const Materiali = (() => {
   }
   /** Lo stato detto a parole, per chi non vede i pallini: «Lezione da riprendere, quiz da creare, carte a posto, appunti nessuno». */
   const aParole = (s: Record<TipoMat, StatoMat>): string => TIPI.map(t => NOMI[t][0] + ' ' + (s[t] === 2 ? 'a posto' : s[t] ? 'da riprendere' : NOMI[t][1])).join(', ');
-  return { TIPI, di, tutto, dellUnita, stato, aParole };
+  return { TIPI, di, tutto, dellUnita, stato, aParole, daRifare };
 })();

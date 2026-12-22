@@ -210,6 +210,7 @@ function disegna(): void {
 
   const nuova = studioNuovo();
   if (UI.scheda === 'progressi' && !nuova) { UI.scheda = 'studio'; UI.studioVista = 'statistiche'; }   // spenta da un altro dispositivo
+  if (UI.scheda === 'appunti' && nuova) { UI.scheda = 'studio'; UI.studioVista = 'materiali'; UI.matTipo = 'app'; UI.matCerca = ''; }   // accesa da un altro dispositivo
   document.documentElement.dataset.studio = nuova ? 'nuovo' : '';
   const titoli: Record<Scheda, string> = { progressi: 'Progressi', oggi: 'Oggi', cal: 'Calendario', studio: 'Studio', biblioteca: 'Biblioteca', appunti: 'Appunti', task: 'Promemoria', altro: UI.altroSez ? (GRUPPI_ALTRO.find(g => g[0] === UI.altroSez) || ['', 'Altro'])[1] : 'Altro', cerca: 'Cerca' };
   // U-046: confine d'errore per vista: un dato rotto non blocca più tutta l'app (barra e Altro restano raggiungibili)

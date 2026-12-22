@@ -92,8 +92,8 @@ const StudioNuovo = (() => {
       ...Esito.argomenti({ ...base, materie: Studio.pkStep().flatMap(k => k.materie.map(m => m.m)) }).map(a => ({ a, u: '', pid: '' }))].filter(x => x.a[2] != null).sort((x, y) => x.a[2]! - y.a[2]!);
     if (!l.length) return card(h('p.tenue', null, 'Compare dopo il primo ripasso di flashcard o domande di un argomento.'));
     const MAX = 6, viste = tuttiArg ? l : l.slice(0, MAX);
-    return card(...viste.map(({ a, u, pid }) => { const n = u ? Materiali.dellUnita(u).filter(m => m.t === 'carte').reduce((t, m) => t + m.n, 0) : 0;
-      return riga(a[1], Fsrs.parola(a[2]!) + (n ? ' · ' + plurale(n, 'carta', 'carte') + ' da ripassare' : ''), () => n ? void avviaCarte([mazzoPiano(pid, a[0])], a[1], { richiesta: true }) : u ? apriUnita(u) : vaiStudio('piano', { sub: a[0] }), punto(a[2])); }),
+    return card(...viste.map(({ a, u, pid }) => { const z = u ? mazzoPiano(pid, a[0]) : '', n = z ? Carte.coda([z], undefined, true).length : 0;
+      return riga(a[1], Fsrs.parola(a[2]!) + (n ? ' · ' + plurale(n, 'carta', 'carte') + ' per oggi' : ''), () => n ? void avviaCarte([z], a[1], { richiesta: true }) : u ? apriUnita(u) : vaiStudio('piano', { sub: a[0] }), punto(a[2])); }),
       l.length > MAX && !tuttiArg ? h('button.btn-testo', { type: 'button', onclick: () => { tuttiArg = true; disegna(); } }, 'Mostra tutti · ' + l.length) : null,
       h('p.tenue.piccolo', null, 'Stima a fasce con i pesi medi, non ancora tarata su di te.'));
   }
@@ -183,10 +183,10 @@ const StudioNuovo = (() => {
   type Passo = [titolo: string, perche: string, eti: string, f: () => void];
   /** Prima quello che si sta dimenticando, poi quello lasciato a metà, poi il primo strumento che il piano dà a quel livello (MenuLungo.voce). */
   function prossimo(v: VocePianoAI, p: PkPianoAI, g: GiornoPiano, l: Materiale[]): Passo | null {
-    const oggiK = ymd(oggi()), qz = l.filter(m => m.t === 'quiz'), ds = qz.filter(m => m.n).flatMap(m => ArchivioQuiz.quiz(m.id)?.domande || []).filter(d => { const s = Stato.prendi<StatQ>('sq-' + d.id); return s && !s.deleted && s.n && (!s.esito || s.neuro?.due && s.neuro.due <= oggiK); });
-    const carte = l.filter(m => m.t === 'carte' && m.n), n = carte.reduce((t, m) => t + m.n, 0), lz = l.find(m => m.t === 'lez' && m.st === 1), nuovo = qz.find(m => m.st === 1 && !m.n), tit = Materiali.tutto().u.get(Materiali.di(p.id, v.uid))?.x.titolo || v.t;
+    const qz = l.filter(m => m.t === 'quiz'), ds = qz.filter(m => m.n).flatMap(m => ArchivioQuiz.quiz(m.id)?.domande || []).filter(d => Materiali.daRifare(d.id));
+    const carte = l.filter(m => m.t === 'carte' && m.n).map(m => m.id), n = carte.length && Carte.coda(carte, undefined, true).length, lz = l.find(m => m.t === 'lez' && m.st === 1), nuovo = qz.find(m => m.st && m.mai), tit = Materiali.tutto().u.get(Materiali.di(p.id, v.uid))?.x.titolo || v.t;
     if (ds.length) return [ds.length === 1 ? 'Rifai 1 domanda' : 'Rifai ' + ds.length + ' domande', 'Sbagliate o in scadenza: rispondere di nuovo rende più che rileggere.', 'Inizia', () => QuizRifare.apriLista({ domande: ds.slice(0, QuizRifare.MAX), immagini: {}, materia: p.vincoliAI!.materiaCodice }, 'Da rifare', tit)];
-    if (n) return ['Ripassa ' + plurale(n, 'carta', 'carte'), 'Nuove o in scadenza oggi.', 'Inizia', () => void avviaCarte(carte.map(m => m.id), tit, { richiesta: true })];
+    if (n) return ['Ripassa ' + plurale(n, 'carta', 'carte'), 'Nuove o in scadenza oggi.', 'Inizia', () => void avviaCarte(carte, tit, { richiesta: true })];
     if (lz) return ['Riprendi la lezione', maiuscola(lz.sotto), 'Riprendi', () => apri(lz)];
     if (nuovo) return ['Fai il quiz', nuovo.sotto, 'Inizia', () => apri(nuovo)];
     if (Studio.stepFatto(v.k, p)) return null;
@@ -197,7 +197,7 @@ const StudioNuovo = (() => {
     const u = Materiali.di(p.id, v.uid), l = Materiali.dellUnita(u), z = Materiali.tutto().u.get(u), v1 = z?.v || v, fatto = Studio.stepFatto(v.k, p), f = fonteUnita(p, v1.sorgenteRef), pag = v1.sorgenteRef?.pagine, via = (fn: () => void) => () => { chiudi(); fn(); };
     const n = prossimo(v, p, g, l), manca: Record<TipoMat, [string, string, (() => void) | null]> = {
       lez: ['Lezione', 'da creare dalle pagine del libro', v1.sorgenteRef && (IA.unaChiave || !IN_ARTEFATTO) ? () => conLezione('dalPiano', p, v1) : null], quiz: ['Quiz', 'da creare', () => CreaQuiz.dalPiano(p, v)],
-      carte: ['Flashcard', 'da creare', () => apriCrea('carte')], app: ['Appunti', 'nessuno', () => apriAppunto(undefined, { titolo: z?.x.titolo || v.t, sub: v.k, subMano: 1 })] };
+      carte: ['Flashcard', 'da creare', () => scriviCarte(p.id, v.uid!, z?.x.titolo || v.t)], app: ['Appunti', 'nessuno', () => apriAppunto(undefined, { titolo: z?.x.titolo || v.t, sub: v.k, subMano: 1 })] };
     return h('div.sn.sn-foglio', null, h('h2.sn-grande', null, z?.x.titolo || v.t), h('p.tenue', null, [pag?.length ? pagTesto(pag[0], pag[pag.length - 1]) : '', dataRelativa(daYmd(Studio.dataVoce(v, g, p.id))).toLowerCase(), fatto ? 'fatto' : 'da fare'].filter(Boolean).join(' · ')),
       h('section.card', null, h('h3.card-titolo', null, 'Prossimo passo'), h('p.sn-grande', null, n ? n[0] : 'Tutto a posto'), h('p.tenue', null, n ? n[1] : 'I ripassi arrivano da soli in Oggi.'), n ? h('div.bottoni', null, h('button.btn', { type: 'button', onclick: via(n[3]) }, icona('play', 18), n[2])) : null),
       h('section.card', null, Materiali.TIPI.map(t => { const x = l.filter(m => m.t === t), [nome, sotto, fn] = manca[t]; return x.length ? x.map(m => rigaMat(m, chiudi, x.length > 1 || t === 'app' ? m.tit : nome)) : fn ? riga(nome, sotto, via(fn), icona(ICONE[t], 20)) : null; }),
