@@ -1,0 +1,93 @@
+// 07-unionememoria.ts — 22/12: i ripassi fatti su due dispositivi si uniscono, non «vince l'ultimo» (SCOUT 18, proposta 15).
+// Prima: dimenticata sull'iPad e fatta bene sull'iPhone prima della sync → il voto dell'iPad spariva e il ripasso andava a 262 giorni
+// invece di 15. Lo usa Stato.unisci (03-modello.ts) per il tipo 'memoria'. Puro: niente DOM, Stato o rete. Test: test/memoria_unione.py.
+//
+// - Vince updatedAt (a parità: più ripassi, poi ordine canonico); al suo log si aggiungono i ripassi che non ha. Se cambia qualcosa la data è
+//   la più alta + 1 ms, così l'unione riparte; se non cambia niente il record resta com'è (nessun rimbalzo fra dispositivi).
+// - Sotto-step e concetti hanno UN voto al giorno (rifare lo stesso giorno lo sostituisce): si aggiungono solo i giorni mancanti. Carte, appunti
+//   e pagine ne hanno quanti ne fai: per voci identiche si tiene il numero più alto dei due, mai la somma (i conteggi non si gonfiano).
+// - Annulla e backup ripristinato: il record più recente è l'altro senza gli ultimi ripassi → tolti apposta, non tornano. Quindi nessuno deve riscrivere
+//   una memoria senza un voto nuovo: sembrerebbe un annulla e cancellerebbe il ripasso dell'altro dispositivo (Studio.segna, Ripassi, Cattura).
+// - Stato FSRS: si rigioca il log unito. S = S salvata × (S rigiocata del log unito / S rigiocata del log salvato): con il log intero è il valore
+//   esatto, con un log tagliato a 50 voci l'errore del taglio sta in entrambe e in gran parte si elide. La data del
+//   prossimo ripasso non dipende dalle impostazioni del dispositivo che unisce, quindi è la stessa ovunque.
+const UnioneMem = (() => {
+  type Voce = [string, number, ...unknown[]];
+  type M = Memoria & { prima?: MemoriaPrima | null; esposto?: boolean; schede?: string[]; ver?: [string, number, number, number][]; fortOggi?: number; acc?: string };
+  type Gioco = { d: number; s: number; lapsi: number };
+  const DATA = /^\d{4}-\d{2}-\d{2}$/;
+  const log = (m: M): Voce[] => (Array.isArray(m.log) ? m.log as unknown[] : []).filter(x => Array.isArray(x) && DATA.test(x[0])) as Voce[];
+  const chiave = (x: unknown) => JSON.stringify(x), lim = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
+  const giorni = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5) || 0;
+
+  /** Stato FSRS dopo un log (voto 0 = solo esposto, non è un ripasso); null se non c'è nessun voto. */
+  function rigioca(l: Voce[]): Gioco | null {
+    let st: { d: number; s: number } | null = null, u = '', lapsi = 0;
+    for (const [g, v] of l) if (v > 0) { if (st && v === 1) lapsi++; st = Fsrs.passo(st, v, u ? Math.max(0, giorni(u, g)) : 0); u = g; }
+    return st && { ...st, lapsi };
+  }
+  /** Stato salvato + ciò che cambia tra il log salvato (q) e quello unito (u). */
+  const corretto = (x: { d: number; s: number } | null | undefined, q: Gioco | null, u: Gioco): { d: number; s: number } =>
+    x && q && x.s > 0 ? { d: lim(x.d + u.d - q.d, 1, 10), s: lim(x.s * u.s / q.s, 0.1, 36500) } : { d: u.d, s: u.s };
+
+  /** Giorni al prossimo ripasso dalla stabilità s, con la ritenzione che spiega gli intervalli salvati nelle due copie (0,90 se li spiega; se
+   *  no quella a metà fra le possibili); se nessuna li spiega, in proporzione. Non si legge la ritenzione di questo dispositivo: un altro, con
+   *  un esame o una scelta diversa, darebbe un'altra data e le copie non convergerebbero. */
+  function intervallo(r: M, x: M, s: number): number {
+    const iv = (m: M) => giorni(m.ultimo || '', m.due), spiega = (m: M) => (q: number) => Fsrs.intervallo(m.s, q / 100) === iv(m);
+    const q = Array.from({ length: 50 }, (_, i) => i + 50).filter(spiega(r)), due = q.filter(spiega(x)), l = due.length ? due : q;
+    return l.length ? Fsrs.intervallo(s, (l.includes(90) ? 90 : l[l.length >> 1]) / 100) : lim(Math.round(iv(r) * s / r.s), 1, 365);
+  }
+
+  /** I ripassi dell'altra copia (o) che il vincitore (v) non ha. */
+  function mancanti(v: M, o: M, lv: Voce[], lo: Voce[]): Voce[] {
+    const via = o.n - v.n, resto = lo.length - via;
+    if (via > 0 && resto > 0 && resto <= lv.length && lo.slice(0, resto).every((x, i) => chiave(x) === chiave(lv[lv.length - resto + i]))) return [];   // annullati
+    let l: Voce[];
+    if (/^(sub|con):/.test(v.er)) {
+      const g = new Set(lv.map(x => x[0]));
+      l = lo.filter((x, i) => !g.has(x[0]) && !(!i && v.er[0] === 's' && lo.length === o.n));   // il primo voto di un sotto-step è l'apprendimento: ce n'è uno solo
+    } else {
+      const c = new Map<string, number>(); for (const x of lv) c.set(chiave(x), (c.get(chiave(x)) || 0) + 1);
+      l = lo.filter(x => { const k = chiave(x), n = c.get(k) || 0; c.set(k, n - 1); return n <= 0; });
+    }
+    return v.n > lv.length ? l.filter(x => x[0] > lv[0][0]) : l;   // log tagliato: ciò che è più vecchio della sua prima voce era già contato
+  }
+
+  /** Un record malformato (backup modificato a mano) non deve fermare la sincronizzazione: decide «vince l'ultimo». */
+  function unisci(a: Memoria, b: Memoria): Memoria | null {
+    try { return unione(a, b); } catch (e) { console.warn('[UnioneMem]', e); return null; }
+  }
+  /** Le due copie unite; null = decide «vince l'ultimo» (una è eliminata, o sono di due account). Se non c'è niente da aggiungere torna il vincitore. */
+  function unione(a: Memoria, b: Memoria): Memoria | null {
+    const A = a as M, B = b as M;
+    if (A.deleted || B.deleted || (A.acc && B.acc && A.acc !== B.acc)) return null;
+    const diff = (A.updatedAt || 0) - (B.updatedAt || 0) || (A.n || 0) - (B.n || 0) || (chiave(StatQC.canon(A)) >= chiave(StatQC.canon(B)) ? 1 : -1);
+    const [v, o] = diff > 0 ? [A, B] : [B, A], lv = log(v), lo = log(o);
+    const nuovi = lv.length && lo.length ? mancanti(v, o, lv, lo) : [];
+    if (!nuovi.length) return v;
+    // nello stesso giorno: prima i ripassi in comune, poi quelli dell'altra copia, poi i suoi
+    const comuni = new Set(lo.map(chiave)), posto = (x: Voce) => nuovi.includes(x) ? 1 : comuni.has(chiave(x)) ? 0 : 2;
+    const l = lv.concat(nuovi).sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : posto(x) - posto(y));
+    const r = (o.ultimo || '') > (v.ultimo || '') ? o : v, lr = log(r), u = rigioca(l), fin = l[l.length - 1];
+    const n = Math.max(v.n + nuovi.length, o.n > lo.length ? o.n : 0), lapsi = (v.lapsi || 0) + (u ? u.lapsi : 0) - (rigioca(lv)?.lapsi || 0);
+    const m: M = { ...v, d: r.d, s: r.s, due: r.due, ultimo: r.ultimo, n, lapsi, log: l.slice(v.er.startsWith('appunto:') ? -30 : -50) as Memoria['log'], updatedAt: Math.max(A.updatedAt || 0, B.updatedAt || 0) + 1 };
+    if (u) {
+      Object.assign(m, corretto(r, rigioca(lr), u)); delete m.esposto;
+      const iv = giorni(r.ultimo || '', r.due), dopo = fin[1] === 1 && iv <= 1 ? iv : intervallo(r, r === v ? o : v, m.s);
+      m.due = new Date(Date.parse(r.ultimo || '') + dopo * 864e5).toISOString().slice(0, 10);
+    }
+    if (/^(sub|con):/.test(v.er)) {   // `prima` = lo stato da cui si riparte se il voto di quel giorno si corregge
+      const p = l.slice(0, -1), up = rigioca(p);
+      m.prima = { ...(r.prima || { due: o.due }), ...(up ? corretto(r.prima, rigioca(lr.slice(0, -1)), up) : { ...Fsrs.esposizione(), esposto: true }), ultimo: p[p.length - 1][0], n: n - 1, lapsi: lapsi - (up && fin[1] === 1 ? 1 : 0) };
+      if (up) delete m.prima.esposto;
+      if (o.schede) m.schede = o.schede.filter(x => !(v.schede || []).includes(x)).concat(v.schede || []).slice(-30);
+      if (o.ver) {
+        const g = new Set((v.ver || []).map(x => x[0]));
+        m.ver = (v.ver || []).concat(o.ver.filter(x => !g.has(x[0]))).sort((x, y) => x[0] < y[0] ? -1 : 1).slice(-20); m.fortOggi = r.fortOggi;
+      }
+    }
+    return m;
+  }
+  return { unisci, rigioca };
+})();

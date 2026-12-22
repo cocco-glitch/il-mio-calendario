@@ -87,7 +87,8 @@ const Ripassi = (() => {
    *  Senza alcun punteggio: «esposto», log con voto 0 (= nessun voto), primo controllo il giorno dopo. */
   function apprendi(k: string): void {
     const giorno = dataApprendimento(k); if (!giorno) return;
-    const g = votoMedio(k);
+    const g = votoMedio(k), gia = mem(k);
+    if (gia && gia.n === 1 && String(gia.log?.[0]) === String([giorno, g || 0])) return;   // 22/12: stesso voto, stesso giorno → niente da riscrivere (UnioneMem)
     if (g != null) { salvaStato(k, null, g, giorno, [[giorno, g]]); return; }
     const st = Fsrs.esposizione(), mm = mem(k) as (MemoriaV & { schede?: string[] }) | undefined, prec = mm ? mm.schede : undefined;
     const m: MemoriaV & { schede?: string[] } = {
@@ -108,7 +109,9 @@ const Ripassi = (() => {
     if (giorno < (m.ultimo || '')) return;                                     // data passata: ignoro
     if (giorno === m.ultimo) {                                                 // correzione del ripasso di oggi
       const log = (m.log || []).slice(0, -1) as [string, number][];
-      const sc = ((m as any).schede || []) as string[]; (m as any).schede = sc.slice(0, -1);
+      const sc = ((m as any).schede || []) as string[], ul = (m.log || []).slice(-1)[0];
+      if (ul && ul[1] === g && (sc[sc.length - 1] === id || giorno !== ymd(new Date()))) return;   // 22/12: punteggio ritoccato, stesso voto
+      (m as any).schede = sc.slice(0, -1);
       Stato.salva(m, true);
       salvaStato(k, m.prima || null, g, giorno, log.concat([[giorno, g]]), id); return;
     }

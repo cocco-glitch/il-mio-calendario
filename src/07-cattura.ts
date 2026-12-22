@@ -123,7 +123,7 @@ const Cattura = (() => {
       annullaDom();
       for (const f of dopo) f();
       if (primaProg) Stato.salva(primaProg); else Stato.elimina('prog-' + id);
-      if (idMem) { if (primaMem) Stato.salva(primaMem); else if (Stato.prendi<Rec>(idMem)) Stato.elimina(idMem); }
+      if (idMem && JSON.stringify(Stato.prendi(idMem) || null) !== JSON.stringify(primaMem)) { if (primaMem) Stato.salva(primaMem); else if (Stato.prendi<Rec>(idMem)) Stato.elimina(idMem); }
       if (!muto) avviso('Annullato: risultato non salvato.');
     };
     if (!muto) avviso(testo + ' · tocca per annullare', 8000, annulla);
