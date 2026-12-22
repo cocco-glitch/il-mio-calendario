@@ -61,3 +61,8 @@ Le lezioni salvate NON sono state toccate.
 Rifiutate da Locale.fedele con formule perse: 15/35 → 5/35.
 Un primo conteggio (19/30, chiarezza 2,7) era SBAGLIATO: il banco si fermava a 4 giri e giudicava «SEGNAPOSTO». Corretto (16 giri, si ferma se trova un segnaposto).
 Causa delle ripetizioni: due concetti condividono la pagina e il primo racconta anche la parte del secondo. 9 correzioni mandate ad A.
+
+## Carattere FUORI dalla lezione (50 testi: 15 quiz, 10 rispiegazioni, 10 commenti, 15 chat; a caso = 10)
+Online oggi → ramo e719bea: 28 → 33 (differenza NON certa con 50 prove). Quiz 5 → 6/15, rispiegazione 8 → 7/10, commento 3 → 7/10, chat 12 → 13/15. Ironico 3/10 in entrambi.
+Causa nel quiz: «tono didattico chiaro» fisso accanto al carattere. Punto 10 mandato ad A; bersaglio ≥ 38/50, Ironico ≥ 6/10.
+Banco: scratchpad lezioni/fuori.py (i prompt di rispiegazione, commento e chat sono ricopiati dal codice, il carattere e il prompt del quiz escono dall'app vera).
