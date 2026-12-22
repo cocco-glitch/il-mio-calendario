@@ -38,3 +38,4 @@
 - 10:16Z · `memoria` online: main 9665b7f, Pubblica 51029765424 ok, sito = build (88 file), 360 px 0 errori, artefatto 1797934605-4365. Base per il prossimo confronto: b47main.
 - Voto d'esame: identità corretta in d5c568c, verificata da B (5 rosse su 9ed7ee7, 55 verdi dopo). Manca: C unisce 9665b7f, fine del giro con date simulate, CI finale. Ok dell'utente per la messa online: da chiedere.
 - 10:2xZ · ok dell'utente: voto d'esame online appena la CI finale è verde, sito e artefatto, senza richiedere. Wind al leggio subito dopo il voto (C, dopo /clear). L'utente chiede perché il riordino di Studio non è in elenco: era previsto dopo l'11/01; B propone di costruirlo prima, spento.
+- 10:3xZ · decisione utente: nuova struttura di Studio subito dopo i libri, spenta, prima di giovedì se possibile. SCOUT 20 (mappa) a D.

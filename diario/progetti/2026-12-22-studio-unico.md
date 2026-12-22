@@ -34,3 +34,4 @@ Note di B, da discutere prima di progettare:
 - Questionari brevi solo se validati e con licenza d'uso; tratti come dimensioni continue, mai etichette o diagnosi.
 - Ogni consiglio è un'ipotesi da verificare sui dati della persona: si propone, si misura, si tiene o si toglie.
 - Dati sensibili: facoltativo, visibile, correggibile, cancellabile; decidere prima se resta solo sul dispositivo e se può andare all'AI.
+- 22/12, 10:3xZ: l'utente vuole la nuova struttura costruita PRIMA di giovedì 24 («se riusciamo facciamola prima di giovedì, ho un ripristino limiti disponibile»), spenta dietro l'interruttore finché non la accende. A dopo `libro`; mappa preparatoria a D (SCOUT 20). Sessione, richiami e calibrazione restano dopo l'11/01. Wind al leggio: C subito dopo il voto.
