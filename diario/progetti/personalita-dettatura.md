@@ -66,3 +66,17 @@ Causa delle ripetizioni: due concetti condividono la pagina e il primo racconta 
 Online oggi → ramo e719bea: 28 → 33 (differenza NON certa con 50 prove). Quiz 5 → 6/15, rispiegazione 8 → 7/10, commento 3 → 7/10, chat 12 → 13/15. Ironico 3/10 in entrambi.
 Causa nel quiz: «tono didattico chiaro» fisso accanto al carattere. Punto 10 mandato ad A; bersaglio ≥ 38/50, Ironico ≥ 6/10.
 Banco: scratchpad lezioni/fuori.py (i prompt di rispiegazione, commento e chat sono ricopiati dal codice, il carattere e il prompt del quiz escono dall'app vera).
+
+## Giro 2 sul ramo di A (12c3567), stessi concetti e giudici
+| 30 pulite | Oggi online | Giro 1 | Giro 2 | Bersaglio |
+|---|---|---|---|---|
+| Carattere riconosciuto | 19 | 25 | 21 (Diretto 0/6, gli altri 21/24) | 26 |
+| Già detto | 1,33 | 1,3 | 0,57 | 0,7 |
+| Frasi superflue | 1,7 | 2,03 | 1,5 | 1,2 |
+| Fatti non nelle pagine | 0,23 | 0,67 | 0,0 | 0,3 |
+| Termini non spiegati | 1,43 | 0,43 | 0,83 | – |
+| Chiarezza | 4,0 | 3,97 | 4,0 | – |
+| Battute | 2.248 | 2.267 | 1.928 | – |
+Duro senza Diretto (8): già detto 1,75 → 2,38 → 0,25; superflue 1,88 → 3,25 → 2,25; frasi su ciò che manca 1,0 → 0 → 0.
+Formule perse: buttate 15 → 5 → 9 su 35 (testi diversi a ogni giro); nell'app la riscrittura tiene il carattere.
+Il Diretto è peggiorato per una mia regola (vietati anche i verdetti secchi senza verbo). Ritocchi mandati ad A, poi giro 3.
