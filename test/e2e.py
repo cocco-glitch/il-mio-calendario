@@ -130,7 +130,10 @@ with sync_playwright() as p:
     pc = b.new_context(bypass_csp=True, viewport={'width': 1280, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome').new_page()
     pc.goto(URL.replace('index.html', 'anteprima.html')); pc.wait_for_selector('.tabbar')
     pc.click('.tabbar >> text=Calendario'); pc.screenshot(path='test/10-pc-mese.png')
-    ok(pc.locator('.mese-cella').count() >= 35, 'anteprima a file unico funziona su PC')
+    # settimane intere del mese in corso: 28, 35 o 42 celle (febbraio 2027 inizia di lunedì e ne ha 28, non «almeno 35»)
+    attese = pc.evaluate("() => { const o = new Date(), a = o.getFullYear(), m = o.getMonth(); return Math.ceil(((new Date(a, m, 1).getDay() + 6) % 7 + new Date(a, m + 1, 0).getDate()) / 7) * 7; }")
+    celle = pc.locator('.mese-cella').count()
+    ok(celle == attese, 'anteprima a file unico funziona su PC (%d celle su %d)' % (celle, attese))
     # offline: service worker registrato solo su https; verifico che i file siano tutti in elenco
     b.close()
 print('ERRORI:' if err else 'TUTTO OK', *err, sep='\n')

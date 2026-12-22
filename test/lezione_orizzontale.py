@@ -58,8 +58,11 @@ with sync_playwright() as pw:
         # G (21/12, redesign): Wind si posa nello spazio vuoto, mai sopra testo, opzioni o tasti della lezione (posaWind, 200 ms dopo il cambio)
         SOTTO = """() => { const w = document.querySelector('dialog[open] .masc-tasto').getBoundingClientRect();
           const rr = e => { if (!e.matches('p,h3,label')) return [e.getBoundingClientRect()]; const g = document.createRange(); g.selectNodeContents(e); return [...g.getClientRects()]; };
-          return [...document.querySelectorAll('.lz :is(p,h3,button,img,label)')].filter(e => rr(e).some(r =>
-            r.width && w.left < r.right && w.right > r.left && w.top < r.bottom && w.bottom > r.top)).map(e => e.textContent.trim().slice(0, 24)); }"""
+          // solo ciò che si vede: una riga oltre il bordo della colonna che scorre non può stare sotto Wind (rosso intermittente in CI, 22/12)
+          const vede = e => { let a = 0, z = innerHeight; for (let p = e.parentElement; p; p = p.parentElement) if (getComputedStyle(p).overflowY !== 'visible') {
+            const q = p.getBoundingClientRect(); a = Math.max(a, q.top); z = Math.min(z, q.bottom); } return [a, z]; };
+          return [...document.querySelectorAll('.lz :is(p,h3,button,img,label)')].filter(e => { const [a, z] = vede(e); return rr(e).some(r =>
+            r.width && Math.max(a, r.top) < Math.min(z, r.bottom) && w.left < r.right && w.right > r.left && w.top < Math.min(z, r.bottom) && w.bottom > Math.max(a, r.top)); }).map(e => e.textContent.trim().slice(0, 24)); }"""
         try: pg.wait_for_function('() => (' + fermo('dialog[open] .masc-tasto') + ')() && !(' + SOTTO + ')().length', timeout=5000); posato = True
         except Exception as e: posato = False; print('      Wind non si è posato in 5 s:', str(e)[:80])
         sotto = pg.evaluate(SOTTO)
