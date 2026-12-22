@@ -93,7 +93,7 @@ const StudioNuovo = (() => {
     if (!l.length) return card(h('p.tenue', null, 'Compare dopo il primo ripasso di flashcard o domande di un argomento.'));
     const MAX = 6, viste = tuttiArg ? l : l.slice(0, MAX);
     return card(...viste.map(({ a, u, pid }) => { const n = u ? Materiali.dellUnita(u).filter(m => m.t === 'carte').reduce((t, m) => t + m.n, 0) : 0;
-      return riga(a[1], Fsrs.parola(a[2]!) + (n ? ' · ' + plurale(n, 'carta', 'carte') + ' da ripassare' : ''), () => n ? void avviaCarte([mazzoPiano(pid, a[0])], a[1], { richiesta: true }) : u ? vaiStudio('piano', { piano: pid }) : vaiStudio('piano', { sub: a[0] }), punto(a[2])); }),
+      return riga(a[1], Fsrs.parola(a[2]!) + (n ? ' · ' + plurale(n, 'carta', 'carte') + ' da ripassare' : ''), () => n ? void avviaCarte([mazzoPiano(pid, a[0])], a[1], { richiesta: true }) : u ? apriUnita(u) : vaiStudio('piano', { sub: a[0] }), punto(a[2])); }),
       l.length > MAX && !tuttiArg ? h('button.btn-testo', { type: 'button', onclick: () => { tuttiArg = true; disegna(); } }, 'Mostra tutti · ' + l.length) : null,
       h('p.tenue.piccolo', null, 'Stima a fasce con i pesi medi, non ancora tarata su di te.'));
   }
@@ -130,7 +130,8 @@ const StudioNuovo = (() => {
     if (m.t === 'carte') return [{ t: 'Ripassa', ic: 'play', f: () => void avviaCarte([m.id], m.tit, { richiesta: true }) }, { t: 'Apri il mazzo', ic: 'carte', f: () => apri(m) }, { t: 'Altre azioni', sotto: 'Rinomina, esporta, elimina', ic: 'ingranaggio', f: () => opzioniMazzo(Stato.prendi<Mazzo>(m.id)!) }];
     return [{ t: 'Apri', ic: 'quiz', f: () => apri(m) }, ...(typeof Crea === 'undefined' ? [] : Crea.menuQuiz(CreaQuiz.tutti().find(r => r.id === m.id)!, disegna))];
   }
-  const rigaMat = (m: Materiale) => lungo(riga(m.tit, UI.matTipo && m.u ? m.sotto + ' · ' + dove(m) : m.sotto, () => apri(m), icona(m.mappa ? 'mappa' : ICONE[m.t], 20), dataRelativa(new Date(m.quando)).toLowerCase()), () => menu(m), m.tit);
+  /** `chiudi` = nel foglio della voce: argomento e data ci sono già. */
+  const rigaMat = (m: Materiale, chiudi?: () => void, tit = m.tit) => lungo(riga(tit, UI.matTipo && m.u && !chiudi ? m.sotto + ' · ' + dove(m) : m.sotto, () => { chiudi?.(); apri(m); }, icona(m.mappa ? 'mappa' : ICONE[m.t], 20), chiudi ? '' : dataRelativa(new Date(m.quando)).toLowerCase()), () => menu(m), m.tit);
   /** Con un filtro l'elenco è unico: l'argomento (o, se il titolo lo dice già, il piano) sta nella riga. */
   const dove = (m: Materiale) => { const z = Materiali.tutto().u.get(m.u)!; return z.x.titolo === m.tit ? z.p.titolo : z.x.titolo; };
   /** Si cerca nel titolo, nell'argomento e, per appunti e mappe, anche dentro il testo. */
@@ -144,7 +145,7 @@ const StudioNuovo = (() => {
     for (const m of l) { const k = UI.matTipo ? '*' : m.u, g = gruppi.get(k); if (g) g.push(m); else gruppi.set(k, [m]); }
     const voci = [...gruppi].sort((a, b) => +!a[0] - +!b[0]);   // dal più recente (l è già in ordine); «Senza argomento» in fondo
     return h('div.sn-elenco', { 'aria-live': 'polite' }, l.length ? aBlocchi('materiali', UI.matTipo + '|' + UI.matCerca, voci.map(([k, x]) => ({ voci: x, sezione: (): [HTMLElement, HTMLElement] => {
-      const z = u.get(k), s = h('section.card', null, k === '*' ? null : h('div.card-testa', null, h('h2.card-titolo', null, z ? z.x.titolo : 'Senza argomento'), h('span.tenue.piccolo', null, (z && piu ? z.p.titolo + ' · ' : '') + x.length))); return [s, s]; } })), rigaMat)
+      const z = u.get(k), s = h('section.card', null, k === '*' ? null : h('div.card-testa', null, h('h2.card-titolo', null, z ? z.x.titolo : 'Senza argomento'), h('span.tenue.piccolo', null, (z && piu ? z.p.titolo + ' · ' : '') + x.length))); return [s, s]; } })), m => rigaMat(m))
       : h('section.card', null, UI.matCerca ? vuoto('Prova con altre parole.', 'Niente con questo nome', ['Cancella la ricerca', () => { UI.matCerca = ''; disegna(); }])
         : vuoto('Un quiz, un mazzo, un appunto o una mappa: tutto quello che crei arriva qui.', 'Ancora niente', ['Crea', () => apriCrea(UI.matTipo === 'app' ? 'appunti' : UI.matTipo === 'carte' ? 'carte' : UI.matTipo === 'quiz' ? 'quiz' : undefined)])));
   }
@@ -168,12 +169,60 @@ const StudioNuovo = (() => {
       ora ? h('button.btn', { type: 'button', onclick: () => void avviaCarte(undefined, 'Tutti i mazzi') }, icona('play', 18), ' Ripassa ' + plurale(ora, 'carta', 'carte')) : null, el];
   }
 
+  // ---------- Studio › Piano: pallini e foglio della voce ----------
+  const FORMA = ['', '.meta', '.piena'], MQ = matchMedia('(min-width: 900px)'), largo = () => MQ.matches;
+  MQ.addEventListener('change', () => { if (UI.scheda === 'studio') disegna(); });   // tablet girato: la seconda colonna compare o va via da sola
+  const segno = (u: string) => { const s = Materiali.stato(u); return h('span.sn-pal', { role: 'img', 'aria-label': Materiali.aParole(s) }, Materiali.TIPI.map(t => h('i' + FORMA[s[t]]))); };
+  /** La riga di una voce del piano intelligente: titolo dell'unità, livello sotto, quattro pallini al posto del ⋯ (le azioni stanno nel foglio). */
+  function voce(v: VocePianoAI, p: PkPianoAI, g: GiornoPiano) {
+    const m = /^[^·]+· (L\d[^·]*) · (.+)$/.exec(Studio.nomeVoce(v)), u = Materiali.di(p.id, v.uid);
+    return { tit: m ? m[2] : Studio.nomeVoce(v), liv: m ? m[1] : '', segno: segno(u), scelta: largo() && v.k === UI.pianoVoce,
+      apri: () => { UI.pianoVoce = v.k; if (largo()) return disegna(); const f = foglio({ titolo: m ? m[1] : 'Voce del piano', corpo: contenuto(v, p, g, () => f.chiudi()) }); } };
+  }
+  /** Da Progressi › Memoria: l'argomento nel Piano, con il suo foglio. */
+  function apriUnita(u: string): void { const z = Materiali.tutto().u.get(u); if (!z) return; vaiStudio('piano', { piano: z.p.id }); const g = z.p.giorni.find(x => x.voci.includes(z.v!)); if (g) voce(z.v!, z.p, g).apri(); }
+  type Passo = [titolo: string, perche: string, eti: string, f: () => void];
+  /** Prima quello che si sta dimenticando, poi quello lasciato a metà, poi il primo strumento che il piano dà a quel livello (MenuLungo.voce). */
+  function prossimo(v: VocePianoAI, p: PkPianoAI, g: GiornoPiano, l: Materiale[]): Passo | null {
+    const oggiK = ymd(oggi()), qz = l.filter(m => m.t === 'quiz'), ds = qz.filter(m => m.n).flatMap(m => ArchivioQuiz.quiz(m.id)?.domande || []).filter(d => { const s = Stato.prendi<StatQ>('sq-' + d.id); return s && !s.deleted && s.n && (!s.esito || s.neuro?.due && s.neuro.due <= oggiK); });
+    const carte = l.filter(m => m.t === 'carte' && m.n), n = carte.reduce((t, m) => t + m.n, 0), lz = l.find(m => m.t === 'lez' && m.st === 1), nuovo = qz.find(m => m.st === 1 && !m.n), tit = Materiali.tutto().u.get(Materiali.di(p.id, v.uid))?.x.titolo || v.t;
+    if (ds.length) return [ds.length === 1 ? 'Rifai 1 domanda' : 'Rifai ' + ds.length + ' domande', 'Sbagliate o in scadenza: rispondere di nuovo rende più che rileggere.', 'Inizia', () => QuizRifare.apriLista({ domande: ds.slice(0, QuizRifare.MAX), immagini: {}, materia: p.vincoliAI!.materiaCodice }, 'Da rifare', tit)];
+    if (n) return ['Ripassa ' + plurale(n, 'carta', 'carte'), 'Nuove o in scadenza oggi.', 'Inizia', () => void avviaCarte(carte.map(m => m.id), tit, { richiesta: true })];
+    if (lz) return ['Riprendi la lezione', maiuscola(lz.sotto), 'Riprendi', () => apri(lz)];
+    if (nuovo) return ['Fai il quiz', nuovo.sotto, 'Inizia', () => apri(nuovo)];
+    if (Studio.stepFatto(v.k, p)) return null;
+    const x = MenuLungo.voce(v, p, g).find(y => !(/^Lezione/.test(y.t) && l.some(m => m.t === 'lez')) && !/^(Flashcard|Sposta|Avvia timer|Appunto|Nuovo appunto)/.test(y.t) && !(y.t === 'Quiz' && qz.length && (v.livelloCognitivo || 0) < 3));
+    return x ? [x.t, maiuscola(x.sotto || ''), 'Inizia', x.f] : ['Segna il passo come fatto', 'I materiali di questo argomento sono a posto.', 'Segna fatto', () => void Studio.segnaStepAMano(v.k, p, true)];
+  }
+  function contenuto(v: VocePianoAI, p: PkPianoAI, g: GiornoPiano, chiudi: () => void): HTMLElement {
+    const u = Materiali.di(p.id, v.uid), l = Materiali.dellUnita(u), z = Materiali.tutto().u.get(u), v1 = z?.v || v, fatto = Studio.stepFatto(v.k, p), f = fonteUnita(p, v1.sorgenteRef), pag = v1.sorgenteRef?.pagine, via = (fn: () => void) => () => { chiudi(); fn(); };
+    const n = prossimo(v, p, g, l), manca: Record<TipoMat, [string, string, (() => void) | null]> = {
+      lez: ['Lezione', 'da creare dalle pagine del libro', v1.sorgenteRef && (IA.unaChiave || !IN_ARTEFATTO) ? () => conLezione('dalPiano', p, v1) : null], quiz: ['Quiz', 'da creare', () => CreaQuiz.dalPiano(p, v)],
+      carte: ['Flashcard', 'da creare', () => apriCrea('carte')], app: ['Appunti', 'nessuno', () => apriAppunto(undefined, { titolo: z?.x.titolo || v.t, sub: v.k, subMano: 1 })] };
+    return h('div.sn.sn-foglio', null, h('h2.sn-grande', null, z?.x.titolo || v.t), h('p.tenue', null, [pag?.length ? pagTesto(pag[0], pag[pag.length - 1]) : '', dataRelativa(daYmd(Studio.dataVoce(v, g, p.id))).toLowerCase(), fatto ? 'fatto' : 'da fare'].filter(Boolean).join(' · ')),
+      h('section.card', null, h('h3.card-titolo', null, 'Prossimo passo'), h('p.sn-grande', null, n ? n[0] : 'Tutto a posto'), h('p.tenue', null, n ? n[1] : 'I ripassi arrivano da soli in Oggi.'), n ? h('div.bottoni', null, h('button.btn', { type: 'button', onclick: via(n[3]) }, icona('play', 18), n[2])) : null),
+      h('section.card', null, Materiali.TIPI.map(t => { const x = l.filter(m => m.t === t), [nome, sotto, fn] = manca[t]; return x.length ? x.map(m => rigaMat(m, chiudi, x.length > 1 || t === 'app' ? m.tit : nome)) : fn ? riga(nome, sotto, via(fn), icona(ICONE[t], 20)) : null; }),
+        f ? riga('Libro', f.l.nome, via(() => void caricaChunk('lettore.js', () => typeof Lettore !== 'undefined').then(() => Lettore.apri(f.l, f.f, f.da)).catch(() => avviso('Lettore non disponibile: controlla la connessione.'))), icona('libri', 20)) : null),
+      h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: via(() => void Studio.segnaStepAMano(v.k, p, !fatto)) }, fatto ? 'Segna da fare' : 'Segna fatto'),
+        tendina('Altre azioni', () => MenuLungo.voce(v, p, g).map(x => ({ testo: x.t, azione: via(x.f) })), 'Altre azioni: ' + v.t)));
+  }
+  /** Schermo largo: a destra la voce scelta, se no la prima ancora da fare da oggi in poi. */
+  function colonna(): HTMLElement | null {
+    const p = pianoScelto() as PkPianoAI | null; if (!p || !PianiAI.eAI(p)) return null;
+    const l = p.giorni.flatMap(g => (g.voci as VocePianoAI[]).filter(v => v.uid && !v.speciale).map(v => ({ v, g }))), x = l.find(y => y.v.k === UI.pianoVoce) || l.find(y => y.g.data >= ymd(oggi()) && !Studio.stepFatto(y.v.k, p)) || l[l.length - 1]; if (!x) return null;
+    UI.pianoVoce = x.v.k; return h('aside.sn-voce', { 'aria-label': 'Voce del piano' }, contenuto(x.v, p, x.g, () => undefined));
+  }
+  function piano(): HTMLElement[] {
+    const c = largo() ? colonna() : null, corpo = h('div.sn-piano', null, corpoPiano(), PianiAI.eAI(pianoScelto() || undefined) ? h('p.tenue.piccolo.sn-legenda', null, 'I pallini: lezione, quiz, carte, appunti. Pieno a posto, metà da riprendere, vuoto manca.') : null);
+    return c ? [h('div.sn-due', null, corpo, c)] : [corpo];
+  }
+
   // ---------- Studio ----------
   function studio(): HTMLElement {
     if (UI.studioSub) { const t = Studio.trovaSotto(UI.studioSub); if (t) return vistaSottostep(t.pk, t.mat, t.sub); UI.studioSub = null; }
     const mat = UI.studioVista === 'materiali' || UI.studioVista === 'carte';
     return h('div.pagina.sn', null, segmenti('Sezioni di Studio', [['piano', 'Piano'], ['materiali', 'Materiali']], mat ? 'materiali' : 'piano', v => { UI.studioVista = v as 'piano' | 'materiali'; delete (UI as any).mazzoAperto; UI.pianoScorso = false; disegna(); }),
-      ...(mat ? materiali() : corpoPiano()));
+      ...(mat ? materiali() : piano()));
   }
 
   // ---------- Progressi ----------
@@ -185,5 +234,5 @@ const StudioNuovo = (() => {
     if (dove) { UI.studioScorri = ''; requestAnimationFrame(() => dove.scrollIntoView({ block: 'start' })); }
     return el;
   }
-  return { progressi, studio, tipiDeboli, allenati };
+  return { progressi, studio, voce, tipiDeboli, allenati };
 })();

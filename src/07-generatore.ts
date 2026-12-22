@@ -178,10 +178,10 @@ function bottoniGeneratore(p?: PkPiano): HTMLElement | null {
 }
 /** Redesign Piano (14/12, scelta dell'utente «tutte nel ⋯ unico»): un solo menu «Gestisci» per ogni tipo di piano
  *  (prima: 2-5 pulsanti per i piani dalle schede e generati, un menu a parte per i piani AI). Ripianifica sta nel righello. */
-function menuPiano(p: PkPiano): HTMLElement {
-  const gen = /^gen-/.test(p.id) ? p as PianoGen : null;
-  return tendina('Gestisci ▾', () => {
-    const nas = Studio.nascosto(p.id), ai = PianiAI.eAI(p);
+const menuPiano = (p: PkPiano): HTMLElement => tendina('Gestisci ▾', () => vociPiano(p), 'Altre azioni del piano');
+/** Le stesse voci, in «Studio unico», stanno nel menu sul nome del piano (22/12). */
+function vociPiano(p: PkPiano): VoceTendina[] {
+    const gen = /^gen-/.test(p.id) ? p as PianoGen : null, nas = Studio.nascosto(p.id), ai = PianiAI.eAI(p);
     return [{ testo: '＋ Crea piano', azione: () => scegliPiano() }, { testo: 'Preparazione del piano', azione: () => apriPreparazione(p) },
       ...(ai ? PianiAI.voci(p) : [
         nas || Studio.pkPiani().length > 1 ? { testo: nas ? '👁 Mostra di nuovo' : '🙈 Nascondi', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } } : null,
@@ -192,5 +192,4 @@ function menuPiano(p: PkPiano): HTMLElement {
           if (Studio.nascosto(p.id)) Studio.nascondiPiano(p.id, false);
           Generatore.elimina(p.id); UI.studioPiano = ''; UI.pianoScorso = false; disegna();
         } } : null])];
-  }, 'Altre azioni del piano');
 }

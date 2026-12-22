@@ -21,6 +21,7 @@ const UI = {
   studioVista: 'piano' as 'schede' | 'carte' | 'piano' | 'errori' | 'statistiche' | 'esami' | 'syllabus' | 'materiali',
   matTipo: '' as '' | 'quiz' | 'carte' | 'lez' | 'app',   // «Studio unico»: filtro e ricerca di Studio › Materiali
   matCerca: '',
+  pianoVoce: '',   // la voce aperta nella colonna di destra (schermo largo)
   progVista: 'ora' as 'ora' | 'memoria' | 'esami',   // «Studio unico» (22/12): le tre pagine di Progressi
   studioScorri: '',   // sezione da portare a schermo dopo il prossimo disegno di Studio (solo dagli ingressi con vaiStudio)
   studioPiano: '',

@@ -657,10 +657,12 @@ function corpoPiano(): (HTMLElement | null)[] {
   // 156 (redesign unslop): su una riga, nome in chiaro e «entro …» in secondo piano; l'emoji del titolo salvato non si mostra
   const tit = scelto.titolo.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''), ie = tit.lastIndexOf(' entro ');
   const nomeP = [h('span.piano-nome-t', null, ie > 0 ? tit.slice(0, ie) : tit), ie > 0 ? h('span.piano-nome-quando', null, tit.slice(ie + 1)) : null];
-  const titoloP = piani.length > 1 ? tendina('', () => piani.map(p => ({ testo: p.titolo, attiva: p.id === scelto.id, azione: () => { UI.studioPiano = p.id; UI.pianoScorso = false; disegna(); } })), 'Cambia piano, ora ' + scelto.titolo)
+  const nuova = studioNuovo(), titoloP = nuova ? tendina('', () => [...piani.map(p => ({ testo: p.titolo, gruppo: 'I tuoi piani', attiva: p.id === scelto.id, azione: () => { UI.studioPiano = p.id; UI.pianoScorso = false; disegna(); } })),
+    Studio.pkStep().length ? { testo: 'Corsi a schede', gruppo: 'I tuoi piani', azione: () => vaiStudio('schede') } : null, ...vociPiano(scelto).map(v => v && { ...v, gruppo: /Crea piano/.test(v.testo) ? 'I tuoi piani' : tit })], 'Piano: ' + scelto.titolo + '. Cambia o gestisci')
+    : piani.length > 1 ? tendina('', () => piani.map(p => ({ testo: p.titolo, attiva: p.id === scelto.id, azione: () => { UI.studioPiano = p.id; UI.pianoScorso = false; disegna(); } })), 'Cambia piano, ora ' + scelto.titolo)
     : h('h2.piano-nome', null, ...nomeP);
-  if (piani.length > 1) { titoloP.classList.add('chip', 'piano-nome'); titoloP.append(...nomeP.filter(Boolean) as HTMLElement[], icona('giu', 16)); }
-  return [h('div.piano-testa', null, titoloP, menuPiano(scelto)), bottoniGeneratore(scelto), righelloPiano(scelto),
+  if (nuova || piani.length > 1) { titoloP.classList.add('chip', 'piano-nome'); titoloP.append(...nomeP.filter(Boolean) as HTMLElement[], icona('giu', 16)); }
+  return [h('div.piano-testa', null, titoloP, nuova ? null : menuPiano(scelto)), bottoniGeneratore(scelto), righelloPiano(scelto),
     scelto.nota ? h('div.tenue.piccolo', null, scelto.nota) : null, vistaPiano(scelto)];
 }
 /** 19/12 (Fase 1 punto 4): Studio ha 3 viste e nessuna seconda fila. Ripassa = flashcard + «Da rifare» (ex Errori);
@@ -822,19 +824,18 @@ function vistaPiano(piano: PkPiano): HTMLElement {
           if (tardi) nonFatti++;
           const menu = v.speciale ? null : MenuLungo.tendinaVoce(v, piano, go);   // U-056: le azioni nel ⋯, come il tocco prolungato
           const sim = voceAvviabile(v);   // U-056 allineamento: simulazioni, verifiche e revisioni si avviano al tocco, come in Oggi
-          const pag = v.speciale ? '' : pagineStep(v.k);
-          return h('div.voce-lista.task' + (fatto ? '.fatto' : ''), null,
+          const pag = v.speciale ? '' : pagineStep(v.k), nu = !v.speciale && v.uid && studioNuovo() && typeof StudioNuovo !== 'undefined' ? StudioNuovo.voce(v as VocePianoAI, piano as PkPianoAI, go) : null;   // «Studio unico»: pallini e foglio della voce
+          return h('div.voce-lista.task' + (fatto ? '.fatto' : '') + (nu?.scelta ? '.scelta' : ''), null,
             v.speciale ? h('span.barra', { style: { background: 'var(--tenue)' } })
               : h('button.spunta' + (fatto ? '.on' : ''), { style: { '--c': coloreChiave(v.k) }, 'aria-label': t ? 'Apri lo step' : fatto ? 'Segna da fare' : 'Segna fatto', onclick: () => { if (t) { UI.studioSub = v.k; disegna(); } else Studio.segnaStepAMano(v.k, piano, !fatto); } }, fatto ? segnoSpunta() : ''),
-            lungo(h('button.voce-corpo', { onclick: () => { if (sim) conMotoreStudio(() => ComponiQuiz.daVoce(piano, v)); else if (DIP.test(v.k)) carteDelGiorno(piano.id, go); else if (t) { UI.studioSub = v.k; disegna(); } else menu?.click(); } },
-              h('span.voce-titolo', null, Studio.nomeVoce(v)),
+            lungo(h('button.voce-corpo', { onclick: () => { if (sim) conMotoreStudio(() => ComponiQuiz.daVoce(piano, v)); else if (DIP.test(v.k)) carteDelGiorno(piano.id, go); else if (t) { UI.studioSub = v.k; disegna(); } else if (nu) nu.apri(); else menu?.click(); } },
+              h('span.voce-titolo', null, nu ? nu.tit : Studio.nomeVoce(v)),
               // redesign: l'urgenza in testa, a parole (prima «in ritardo» stava in fondo e la riga lo tagliava); le pagine in linguetta
-              h('span.voce-sotto', null, tardi ? h('span.in-ritardo', null, 'In ritardo') : null, tardi ? ' · ' : '',
-                sottoVoce(v, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano)),
+              h('span.voce-sotto', null, tardi ? h('span.in-ritardo', null, 'In ritardo') : null, tardi ? ' · ' : '', [nu?.liv, sottoVoce(v, v.speciale ? (v.d || '') + (/^G2-/.test(v.k) ? testoCarte(v.k.slice(3)) : '') : testoAvanzamento(v.k, piano))].filter(Boolean).join(' · '),
                 !v.speciale && v.metodi?.length ? ' · ' + v.d : '', go.data !== d ? ' · spostato dal ' + fmt(daYmd(go.data), { day: 'numeric', month: 'short' }) : '', sim ? ' · ▶ tocca per iniziare' : ''),
               pag ? h('span.voce-pagine', null, h('span.linguetta', { title: 'Pagine del libro' }, pag)) : null),
               () => sim ? MenuLungo.esame() : MenuLungo.voce(v, piano, go), v.t),
-            menu);
+            nu ? nu.segno : menu);
         }),
         !voci.length ? h('div.tenue.piccolo', { style: { padding: '8px 0' } }, 'Step spostati altrove.') : null,
         (() => { const gp = piano.giorni.find(x => x.data === d); return gp && gp.nota ? h('div.tenue.piccolo', { style: { padding: '4px 0' } }, gp.nota) : null; })()));
