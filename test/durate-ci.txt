@@ -20,6 +20,7 @@ quizsessione.mjs 1 c
 sessionestudio.mjs 1 c
 unita.mjs 1 c
 pronuncia.mjs 1 m
+orologi.mjs 6 m
 cricchetti.mjs 1 c
 cantiere.mjs 2 c
 e2e 10 c
