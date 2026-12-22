@@ -24,7 +24,7 @@ const Materiali = (() => {
         for (const r of CreaQuiz.tutti()) {
             const n = r.domande.length, u = r.pianoId ? di(r.pianoId, ArchivioQuiz.uidDi(r)) : '', q = r.domande.map(d => Stato.prendi('sq-' + d.id)).filter(s => s && !s.deleted && s.n);
             const ok = q.filter(s => s.esito).length, rifare = r.domande.filter(d => daRifare(d.id, g)).length;
-            l.push({ t: 'quiz', id: r.id, u: U.has(u) ? u : '', tit: r.titolo || 'Quiz', quando: Date.parse(r.creato) || r.updatedAt, n: rifare, mai: n - q.length, st: !n ? 0 : ok < n || rifare ? 1 : 2,
+            l.push({ t: 'quiz', id: r.id, u: U.has(u) ? u : r.pianoId ? unitaRifatta(mazzoPiano(r.pianoId), r.titolo, materiaDi(r.voceId || '') || r.materia) : '', tit: r.titolo || 'Quiz', quando: Date.parse(r.creato) || r.updatedAt, n: rifare, mai: n - q.length, st: !n ? 0 : ok < n || rifare ? 1 : 2,
                 sotto: !n ? 'in preparazione' : plurale(n, 'domanda', 'domande') + ' · ' + (q.length ? plurale(ok, 'giusta', 'giuste') + (q.length < n ? ' su ' + q.length : '') : 'da fare') });
         }
         const mz = new Map(), per = new Map();
@@ -41,7 +41,7 @@ const Materiali = (() => {
         const conto = (id) => per.get(id) || { tot: 0, ora: 0, mai: 0 }, conFigli = (id) => Carte.figli(id).map(f => conFigli(f.id)).reduce((a, b) => ({ tot: a.tot + b.tot, ora: a.ora + b.ora, mai: a.mai + b.mai }), conto(id));
         const mazzo = (m, c) => {
             const n = c.ora + c.mai;
-            return { t: 'carte', id: m.id, u: mz.get(m.id) || '', tit: m.nome, quando: m.updatedAt, n, st: !c.tot ? 0 : n ? 1 : 2,
+            return { t: 'carte', id: m.id, u: mz.get(m.id) || unitaRifatta(m.padre || '', m.nome), tit: m.nome, quando: m.updatedAt, n, st: !c.tot ? 0 : n ? 1 : 2,
                 sotto: !c.tot ? 'ancora vuoto' : plurale(c.tot, 'carta', 'carte') + (c.ora ? ' · ' + c.ora + ' da ripassare' : '') + (c.mai ? ' · ' + plurale(c.mai, 'nuova', 'nuove') : '') + (n ? '' : ' · a posto') };
         };
         for (const m of Carte.mazzi()) {
@@ -139,10 +139,10 @@ const StudioNuovo = (() => {
             .sort((a, b) => (a.r ?? 1) - (b.r ?? 1));
     }
     function materia(m, tipi) {
-        const g = ymd(oggi()), ric = Ripassi.ricordoMateria(m, g), passi = Studio.pianiAttivi().flatMap(p => p.giorni.flatMap(x => x.voci.filter(v => !v.speciale && materiaDi(v.k) === m).map(v => Studio.stepFatto(v.k, p))));
-        const mie = tutteLeSchede().filter(x => x.mat.m === m), fatte = mie.filter(x => Studio.fatta(x.s.id)).length;
+        const g = ymd(oggi()), ric = Ripassi.ricordoMateria(m, g), passi = Studio.pianiAttivi().flatMap(p => p.giorni.flatMap(x => x.voci.filter(v => !v.speciale && materiaUnica(materiaDi(v.k)) === m).map(v => Studio.stepFatto(v.k, p))));
+        const mie = tutteLeSchede().filter(x => materiaUnica(x.mat.m) === m), fatte = mie.filter(x => Studio.fatta(x.s.id)).length;
         const es = esamiNoti().filter(e => e.data >= g && (e.materie || []).some(x => stessaMateria(x, m))).sort((a, b) => a.data < b.data ? -1 : 1)[0], gg = es ? giorniA(es.data) : 0;
-        const con = concettiDeboli(m), miei = tipi.filter(d => stessaMateria(d.m, m)), n = con.length || miei.length;
+        const con = concettiDeboli(m), miei = tipi.filter(d => d.m === m), n = con.length || miei.length;
         return h('section.card', null, h('div.card-testa', null, h('h2.card-titolo', { style: { '--c': coloreMateria(m) } }, nomeMateria(m)), es ? h('span.tenue.piccolo', null, gg ? 'esame tra ' + plurale(gg, 'giorno', 'giorni') : 'esame oggi') : null), h('div.numeri', null, numeroRicordo(ric), passi.length ? numero(Math.round(passi.filter(Boolean).length * 100 / passi.length) + '%', 'del piano') : null, mie.length ? numero(fatte + '/' + mie.length, 'schede') : null, numero(String(n), n === 1 ? 'punto debole' : 'punti deboli')), con.length ? con.slice(0, 3).map(c => riga(c.et, c.motivo, () => void caricaMotoreStudio().then(() => VerificaConcetti.avvia(c.sk, [c.et])), punto(c.r)))
             : miei.slice(0, 3).map(d => riga(nomeTipo(d.tipo), d.ok + ' giuste su ' + d.tot, () => void allenati(d.m, d.tipo), punto(d.ok / d.tot))), rigaRicordo(m, ric, g), argomentiMateria(m));
     }
@@ -151,10 +151,7 @@ const StudioNuovo = (() => {
             return [h('section.card', null, arriva('progressi.js', () => typeof puntiDeboli !== 'undefined', 'Carico i progressi'))];
         if (typeof Concetti === 'undefined' && conConcetti())
             void caricaMotoreStudio().then(disegnaDaDati, () => undefined);
-        const quiz = puntiDeboli().quiz, tipi = tipiDeboli(), codici = [];
-        for (const m of [...Studio.pianiAttivi().flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => !v.speciale).map(v => materiaDi(v.k)))), ...Studio.pkStep().flatMap(p => p.materie.map(x => x.m)), ...Ripassi.materieConRicordo()])
-            if (m && !codici.some(c => c === m || stessaMateria(c, m)))
-                codici.push(m);
+        const quiz = puntiDeboli().quiz, tipi = tipiDeboli(), codici = materieStudiate();
         const schede = codici.map(m => materia(m, tipi));
         schede[0]?.setAttribute('data-sez', 'schede');
         return [puntoDebole(tipi, quiz), ...schede,
@@ -242,7 +239,7 @@ const StudioNuovo = (() => {
                 const z = u.get(k), s = h('section.card', null, k === '*' ? null : h('div.card-testa', null, h('h2.card-titolo', null, z ? z.x.titolo : 'Senza argomento'), h('span.tenue.piccolo', null, z && piu ? [h('span', null, z.p.titolo), ' · '] : null, String(x.length))));
                 return [s, s];
             } })), m => rigaMat(m))
-            : h('section.card', null, UI.matCerca ? vuoto('Prova con altre parole.', 'Niente con questo nome', ['Cancella la ricerca', () => { UI.matCerca = ''; disegna(); }])
+            : interi.length ? null : h('section.card', null, UI.matCerca ? vuoto('Prova con altre parole.', 'Niente con questo nome', ['Cancella la ricerca', () => { UI.matCerca = ''; disegna(); }])
                 : vuoto('Un quiz, un mazzo, un appunto o una mappa: tutto quello che crei arriva qui.', 'Ancora niente', ['Crea', () => apriCrea(UI.matTipo === 'app' ? 'appunti' : UI.matTipo === 'carte' ? 'carte' : UI.matTipo === 'quiz' ? 'quiz' : undefined)])));
     }
     const altroMat = () => tendina('⋯', () => [
@@ -250,7 +247,7 @@ const StudioNuovo = (() => {
         { testo: 'Ripasso su misura', azione: () => void caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.apri()), gruppo: 'Gestisci' },
         { testo: 'Seleziona appunti', azione: () => void caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.appunti()), gruppo: 'Gestisci' },
         { testo: 'Flashcard', azione: () => void importaCarte(), gruppo: 'Importa' }, { testo: 'Appunti', azione: () => void importaAppunti(), gruppo: 'Importa' }, { testo: 'Sposta quiz importati', azione: () => ImportaDrive.gestisci(), gruppo: 'Importa' },
-        { testo: 'Nuovo mazzo', azione: () => void chiedi('Nome del mazzo', [{ testo: 'Crea', valore: '' }], '', '').then(n => { if (n)
+        { testo: 'Nuova mappa', azione: () => apriMappa(), gruppo: 'Crea' }, { testo: 'Nuovo mazzo', azione: () => void chiedi('Nome del mazzo', [{ testo: 'Crea', valore: '' }], '', '').then(n => { if (n)
                 editorCarta(Carte.nuovoMazzo(n).id); }), gruppo: 'Crea' },
         { testo: 'Nuovo corso a schede', azione: () => editorCorso(), gruppo: 'Crea' }, { testo: 'Centro di creazione (avanzato)', azione: () => conCrea(() => Crea.avanzati()), gruppo: 'Crea' }
     ], 'Gestisci, importa e crea');

@@ -16,7 +16,7 @@ function puntiDeboli() {
     for (const p of Stato.tutti('progresso'))
         if (p.deboli && p.deboli.length) {
             quiz++;
-            somma(materiaQuiz(p.id.slice(5)), p.deboli);
+            somma(materiaUnica(materiaQuiz(p.id.slice(5))), p.deboli);
         }
     for (const s of Stato.tutti('simulazione'))
         if (s.deboli && s.deboli.length) {

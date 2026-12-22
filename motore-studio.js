@@ -1257,7 +1257,7 @@ const PadronanzaUI = (() => {
         }
         const perM = new Map();
         for (const r of righe) {
-            const t = trovaScheda(r.sk), m = t ? t.m : '?';
+            const t = trovaScheda(r.sk), m = t ? materiaUnica(t.m) : '?';
             const l = perM.get(m) || [];
             l.push(r);
             perM.set(m, l);
@@ -1536,7 +1536,7 @@ const StudiaOra = (() => {
             const t = Studio.trovaSotto(x.v.k), data = Studio.dataVoce(x.v, x.g, x.p.id), motivo = data < g ? 'arretrato dal ' + dataBreve(daYmd(data)) : 'previsto oggi dal piano';
             if (!t) {
                 const v = x.v;
-                if (v.livelloCognitivo === 1 && !Freddo.rec(v.k) && quizUnita(x.p, v).length)
+                if (Freddo.daFare(x.p, v) && quizUnita(x.p, v).length)
                     out.push({ id: 'freddo:' + v.k, livello: 5, ind: ord--, metodo: 'diagnostico', min: MIN, motivo: motivo + ' · prima di leggere',
                         voce: { tipo: 'freddo', titolo: '🧊 Prova a freddo · ' + v.t.replace(/ · L1 .*$/, ''), sotto: 'Prima di leggere: d\'istinto, non conta', min: MIN, k: v.k } });
                 continue;
