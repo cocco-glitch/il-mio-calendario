@@ -17,7 +17,8 @@ const Leggio = (() => {
   const GESTI = { paragrafo: '550||corpo:translateY(-2.2px)', chiave: '600|felice|corpo:translateY(2.3px)|stella:scale(1.17) rotate(7deg)', figura: '1900||corpo:rotate(4deg)',
     domanda: '1800|chiede|corpo:rotate(9deg)', fine: GIRO + '|' + SU, giusta: '1000|' + SU, sbagliata: '1200|triste|corpo:rotate(-7deg)' };
 
-  function monta(barra: HTMLElement, corpo: HTMLElement) {
+  /** `ferma` (iPhone e iPad): mentre la voce parla nessun gesto e nessuna bocca, ogni ridisegno interrompe il suono (07-lezionevoce.ts). */
+  function monta(barra: HTMLElement, corpo: HTMLElement, ferma = false) {
     const D = corpo.closest('dialog')!;
     let b: HTMLElement | null = null, s: SVGSVGElement, casa = '', tace = 0, volto = 0, n = 0, vista = true, chiave = 2, lettere = '', vivi: Animation[] = [], espr: Animation[] = [];
     const parte = (x: string) => s.querySelector('.lg-' + x)!, base = () => { s.dataset.f = tace ? 'parla' : 'felice'; };
@@ -28,7 +29,7 @@ const Leggio = (() => {
     };
     const respira = (e: Element, a: string, z: string) => e.animate({ transform: [a, z] }, { duration: RESPIRO / 2, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
     function gesto(g: keyof typeof GESTI, giu = false): void {
-      if (!b || !muovi()) return;
+      if (!b || ferma || !muovi()) return;
       const [ms, f, ...pezzi] = GESTI[g].split('|');
       if (f) { s.dataset.f = f; clearTimeout(volto); volto = window.setTimeout(base, +ms); }
       if (g === 'figura') pezzi.push(giu ? 'dx:translate(5px,13px) rotate(42deg)' : 'dx:translate(10px,-3px)');

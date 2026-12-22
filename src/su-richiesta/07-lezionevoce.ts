@@ -94,7 +94,11 @@ const LezioneVoce = (() => {
     }
     // R (21/12, redesign approvato): l'evidenziatore avanza con la voce, parola per parola (CSS Custom Highlight, niente DOM toccato);
     // il punto si stima dal tempo (62 ms a carattere, come la barra) e si corregge con onPosition. Senza l'API: il paragrafo intero.
-    const HL = typeof Highlight != 'undefined' ? CSS.highlights : undefined;
+    // 22/12 (video dell'utente, iPad, app Claude): la voce taceva ~80 ms ogni 120,8 ms, il passo di `tic`: lì il suono lo suona la pagina che ci
+    // ospita e ogni ridisegno lo interrompe. Su iPhone e iPad, mentre la voce parla, la pagina sta FERMA: paragrafo intero evidenziato, barra e
+    // Wind cambiano solo da un paragrafo all'altro. Test: test/lezione_ferma.py.
+    const FERMA = CSS.supports('-webkit-touch-callout', 'none');
+    const HL = !FERMA && typeof Highlight != 'undefined' ? CSS.highlights : undefined;
     let lg: ReturnType<typeof Leggio.monta> | undefined;   // 22/12: Wind al leggio (chunk leggio.js)
     let pE: Element | null = null, t0 = 0, ferma = 0, tic = 0, coda = 0;
     const quota = () => Math.min(.97, (performance.now() - t0) * Ascolta.ritmo() / (Math.max(1, righe[cur]?.text.length || 0) * 62));
@@ -113,7 +117,7 @@ const LezioneVoce = (() => {
       corpo.querySelectorAll('.lz p.ora').forEach(p => p.classList.remove('ora'));
       const prima = pE, c = ++coda; pE = el || null; t0 = performance.now(); clearInterval(tic);
       const parti = () => { if (c !== coda) return; HL?.delete('lz-detto'); if (el) avanza(0);
-        if (el || finita && cur >= 0) tic = window.setInterval(() => { if (parla && !fermo && suono) { const f = quota(), i = traccia.querySelector<HTMLElement>('.ora i'); avanza(f); if (i) i.style.transform = 'scaleX(' + f + ')'; lg?.punto(f); } }, 120); };
+        if (!FERMA && (el || finita && cur >= 0)) tic = window.setInterval(() => { if (parla && !fermo && suono) { const f = quota(), i = traccia.querySelector<HTMLElement>('.ora i'); avanza(f); if (i) i.style.transform = 'scaleX(' + f + ')'; lg?.punto(f); } }, 120); };
       if (el) { el.classList.add('ora'); el.scrollIntoView?.({ block: 'nearest' }); }
       if (finita && HL && prima && prima !== el) { avanza(1, prima); setTimeout(parti, 300); } else parti();
     }
@@ -128,7 +132,7 @@ const LezioneVoce = (() => {
       const t = x as Tts | null; if (!t || v.segnale.aborted) { preso = null; return; }
       tts = t;
       via0.push(t.onLine?.(e => linea(e.id)) || (() => undefined),
-        t.onPosition?.(e => { if (righe[cur]?.id === e.id) { t0 = performance.now() - e.ms; disegna(quota()); } }) || (() => undefined),
+        t.onPosition?.(e => { if (righe[cur]?.id === e.id) { t0 = performance.now() - e.ms; if (!FERMA) disegna(quota()); } }) || (() => undefined),
         t.onSound?.(e => { sentito = true; disegnato = e.drawn; const era = suono; suono = !e.drawn || e.on; if (suono && !era && on && !fermo && !vivo) riavvia(); }) || (() => undefined));
       if (on && await t.soundButton?.(slot).catch(() => false) && !sentito) { disegnato = true; suono = false; }
     }, () => { preso = null; });
@@ -187,7 +191,7 @@ const LezioneVoce = (() => {
       const el = corpo.querySelector('.lz'); el?.classList.toggle('ascolto', si); el?.classList.toggle('evid-voce', !!HL);
       if (si) {
         lz.schermate.forEach(s => s.domande.forEach(d => d.ripara && lette.add(d))); Schermo.tieni('lezione-voce', true);
-        el?.prepend(barra); void caricaChunk('leggio.js', () => typeof Leggio !== 'undefined').then(() => { if (on && !lg) lg = Leggio.monta(barra, corpo); }, () => undefined);
+        el?.prepend(barra); void caricaChunk('leggio.js', () => typeof Leggio !== 'undefined').then(() => { if (on && !lg) lg = Leggio.monta(barra, corpo, FERMA); }, () => undefined);
         mo.observe(corpo, { childList: true, subtree: true });
         for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, segna, true);
         // registro d'uso: la lezione conta mentre la voce parla solo dopo 3 min senza tocchi (prima conta già il tempo a schermo)
