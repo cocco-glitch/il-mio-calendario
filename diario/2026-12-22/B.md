@@ -29,3 +29,4 @@
 - 09:00Z progetto · l'utente ha dato la blueprint «Studio unico» per dopo la manutenzione: `diario/progetti/2026-12-22-studio-unico.md` (proposta di B, niente approvato).
 - 09:15Z decisione · «Studio unico»: struttura ok come base, Wind A con faccia vuota, anche l'orizzontale; esame 11/01 (progetti/2026-12-22-studio-unico.md).
 - 09:22Z decisione · ordine approvato: prima dell'11/01 manutenzione, voto, Wind al leggio; dopo la struttura. Prova animata di Wind mandata all'utente. A corregge il gruppo 4 della CI su `memoria` (f3).
+- 09:26Z decisione · «si a tutto»: C costruisce il voto d'esame (tetto 4 KB); Wind «Viva» dopo. `memoria` di A (6eea8a1) verificata da B: mia prova 89/304 ripassi persi su main, 0 sul ramo; aspetto la CI 51020960390.
