@@ -39,3 +39,4 @@
 - Voto d'esame: identità corretta in d5c568c, verificata da B (5 rosse su 9ed7ee7, 55 verdi dopo). Manca: C unisce 9665b7f, fine del giro con date simulate, CI finale. Ok dell'utente per la messa online: da chiedere.
 - 10:2xZ · ok dell'utente: voto d'esame online appena la CI finale è verde, sito e artefatto, senza richiedere. Wind al leggio subito dopo il voto (C, dopo /clear). L'utente chiede perché il riordino di Studio non è in elenco: era previsto dopo l'11/01; B propone di costruirlo prima, spento.
 - 10:3xZ · decisione utente: nuova struttura di Studio subito dopo i libri, spenta, prima di giovedì se possibile. SCOUT 20 (mappa) a D.
+- 10:3xZ · SCOUT 20 consegnato: diario/progetti/2026-12-22-mappa-studio-scout20.md. Voto d'esame: ramo finale 345cc0d verificato da B, si aspetta la CI 51033480921.
