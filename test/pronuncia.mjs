@@ -100,6 +100,8 @@ const IT = [
   ['Un tetto inclinato di 35° regge la neve di 2° grado.', 'Un tetto inclinato di 35 gradi regge la neve di 2° grado.'],
   ['h_a = 5 → h_a = 3', 'h a uguale a 5 porta a h a uguale a 3'],
   ['Sono 6,02 · 10²³ particelle.', 'Sono 6,02 per 10 alla 23 particelle.'],
+  ['Vale 3,5 · (2,1)²', 'Vale 3,5 per (2,1) al quadrato'],
+  ['Serve 2 kg massa · 3 m/s²', 'Serve 2 chilogrammi massa per 3 metri al secondo quadrato'],
   ['ℓ1 e ℓ₂', 'l 1 e l 2'],
   ['W_{A→B}', 'W da A a B'],
   ['Il simbolo Σ (Σ, «sigma»: la somma)', 'Il simbolo sigma (la somma)'],
