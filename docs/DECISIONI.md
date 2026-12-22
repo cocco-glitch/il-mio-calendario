@@ -714,3 +714,11 @@ Scelta dell'utente: togliere il codice morto per liberare app.js (era a 2 B dal 
 - **Effetto:** da una versione alla successiva si scaricano 91 file, 2,64 MiB, più gli statici cambiati (di solito nessuno). Il primo aggiornamento dopo questa versione li scarica ancora una volta, per riempire la cache nuova.
 - **Test:** `test/sw_statici.py` (un font tolto dal server non blocca l'aggiornamento; un'icona cambiata arriva nuova e la sua impronta vecchia sparisce; la banca quiz resta offline dopo «Aggiorna»); `sw_versione` e `v050_aggiorna` cercano la cache di versione per nome e non più come «la prima `imc-` qualsiasi».
 - Toglie: 2,95 MiB riscaricati a ogni versione. Non aggiunge schermate né impostazioni: niente riga NOVITA (Wind non ha nulla di nuovo da spiegare).
+
+## 2026-12-22 · Risposte AI scritte in una forma un po' sbagliata (`src/01-json.ts`)
+
+- **Fatto:** a capo e tab veri dentro una stringa e virgole finali si riparano nell'app, solo dopo che la lettura normale non riesce: niente seconda richiesta all'AI. Una risposta troncata non si ripara: si chiede di nuovo. «…cresce\ne poi…» è un a capo + «e», non `\ne`, solo fra parole e in una stringa senza segni di formula; `\nu`, `\to` e `\neq` restano LaTeX.
+- **Chiuso, elenco completo dei comandi LaTeX** (`\binom`, `\textbf`… perdono la prima lettera): l'app non disegna formule e i prompt dei contenuti non chiedono LaTeX, quindi anche riparato si leggerebbe «\binom» per esteso.
+- **Chiuso, parentesi quadre prima del JSON** («Dalle fonti [3]: {…}»): scegliere quale parentesi è quella giusta può rompere risposte che oggi si leggono bene. Si riapre con un caso vero.
+- **Limite:** quanto spesso capiti con le AI vere non è misurato, perché nel repo non ci sono risposte grezze.
+- Toglie: una richiesta AI ripetuta. Nessuna schermata né impostazione nuova: niente riga NOVITA.

@@ -17,9 +17,11 @@ const JsonAI = (() => {
     'alpha beta gamma Gamma delta Delta epsilon varepsilon zeta eta theta Theta iota kappa lambda Lambda mu nu xi Xi pi Pi rho sigma Sigma tau upsilon phi Phi varphi chi psi Psi omega Omega degree circ ce pu quad qquad newline not in notin cup cap subset forall exists rm bf it').split(' '));
   /** Raddoppia i backslash del LaTeX SOLO dentro le stringhe JSON: `\\` già doppi, `\uXXXX` e i veri escape (\n, \t, \" …) restano. */
   function riparaLatex(t: string): string {
-    return t.replace(/"(?:[^"\\]|\\.)*"/gs, s => s.replace(/\\(\\|u[0-9a-fA-F]{4}|[a-zA-Z]+|[\s\S])/g, (m, x: string) => {
+    return t.replace(/"(?:[^"\\]|\\.)*"/gs, s => s.replace(/\\(\\|u[0-9a-fA-F]{4}|[a-zA-Z]+|[\s\S])/g, (m, x: string, i: number) => {
       if (x === '\\' || /^u[0-9a-fA-F]{4}$/.test(x)) return m;      // già escapato · unicode valido
       if (!/^[a-zA-Z]/.test(x)) return '"/'.includes(x) ? m : '\\\\' + x;   // \" \/ validi; \( \, \[ … sono LaTeX
+      // 22/12: «…cresce\ne poi…» = a capo + «e» (o «e.g.»), non \ne: solo fra parole e in una stringa senza segni di formula; nel dubbio resta LaTeX
+      if (x === 'ne' && !/[$=^_]|\\[([]/.test(s) && /(?:[.,;:!?»]|\p{L}{4})(?:\\n)*$/u.test(s.slice(0, i)) && /^(?: \p{L}[\p{L}'’ ]|\.g\.)/u.test(s.slice(i + 3))) return m;
       if (LATEX.has(x)) return '\\\\' + x;                           // comando LaTeX intero (limite noto: \nu \tau \theta …)
       if (/^[bfnrt]/.test(x)) return m;                              // vero escape JSON seguito da testo (es. \nnuovo)
       return '\\\\' + x;                                             // \l \s \c… invalidi in JSON → LaTeX
@@ -35,9 +37,12 @@ const JsonAI = (() => {
       if (s) { if (e) e = false; else if (c === '\\') e = true; else if (c === '"') s = false; continue; }
       if (c === '"') s = true; else if (c === '{' || c === '[') d++; else if (c === '}' || c === ']') { d--; if (!d) break; }
     }
-    t = t.slice(i, j + 1);
+    t = riparaLatex(t.slice(i, j + 1));
     // sempre riparare prima: «\frac» è JSON valido (\f = form feed) ma va letto come LaTeX
-    try { return JSON.parse(riparaLatex(t)); } catch (_) { throw new Error('risposta non in JSON valido'); }
+    try { return JSON.parse(t); } catch (_) { /* si ripara */ }
+    // 22/12: a capo e tab veri nelle stringhe e virgole finali si sistemano qui, senza una seconda richiesta all'AI; troncato (d > 0) = si chiede di nuovo
+    if (!d) try { return JSON.parse(t.replace(/"(?:[^"\\]|\\.)*"|,(?=\s*[}\]])/gs, x => x === ',' ? '' : x.replace(/\r\n?|\n/g, '\\n').replace(/\t/g, '\\t'))); } catch (_) { /* resta illeggibile */ }
+    throw new Error('risposta non in JSON valido');
   }
 
   function riparaJson(t: string): string {
