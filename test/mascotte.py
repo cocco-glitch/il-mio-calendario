@@ -85,7 +85,7 @@ with sync_playwright() as p:
     ok(bb and bb['width'] >= 44 and bb['height'] >= 44 and bb['x'] + bb['width'] <= 360, 'tasto della mascotte ≥ 44 px, dentro i 360 px (%s)' % bb)
     ok(pg.evaluate("innerWidth >= document.documentElement.scrollWidth"), 'Oggi a 360 px: nessuno scorrimento laterale')
     try: pg.wait_for_function("() => document.querySelector('dialog.con-wind .masc-tasto img.m-anello')?.naturalWidth > 0", timeout=10000)   # il PNG arriva dopo il disegno: se manca davvero, il controllo dei colori qui sotto resta rosso
-    except Exception: pass
+    except Exception as e: print('      immagine di Wind non arrivata in 10 s:', str(e)[:80])
     forma = pg.evaluate("""() => { const s = document.querySelector('dialog.con-wind .masc-tasto .masc'), n = s && s.querySelector('path[d^="M43 84"]');
       return { stato: s && s.dataset.s, nastro: !!n, giallo: n && getComputedStyle(n).fill, segno: getComputedStyle(document.documentElement).getPropertyValue('--evid-segno').trim(),
         anello: s.querySelector('img.m-anello').naturalWidth,
