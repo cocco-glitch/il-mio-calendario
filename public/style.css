@@ -1912,8 +1912,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .lz-traccia:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
 .lz-traccia span { flex: 1; height: 4px; overflow: hidden; border-radius: var(--r-xs); background: var(--linea); }
 .lz-traccia span.scelto { background: var(--accento-testo); }
-.lz-traccia i { display: block; height: 100%; background: var(--accento); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-2) linear; }
-@media (prefers-reduced-motion: reduce) { .lz-traccia i { transition: none; } }
+.lz-traccia i { display: block; height: 100%; background: var(--accento); transform: scaleX(0); transform-origin: left; }   /* 22/12: senza transizione. A 120 ms per passo il tratto avanza di 1-2 px; animarlo teneva la pagina al lavoro per tutta la lettura */
 /* 21/12 (R, punto 1 di B, utente: «quando si va a cliccare qualcosa non abbia neanche un minimo di animazione non mi piace»):
    ogni tasto della lezione risponde al tocco entro 100 ms (la pressione di button:active, più breve); figure e opzioni si premono appena;
    con riduci movimento niente scala, solo l'opacità. Su iPhone e iPad :active vale grazie al touchstart del visore (visore()) */

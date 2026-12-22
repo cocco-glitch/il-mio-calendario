@@ -113,7 +113,7 @@ const LezioneVoce = (() => {
       corpo.querySelectorAll('.lz p.ora').forEach(p => p.classList.remove('ora'));
       const prima = pE, c = ++coda; pE = el || null; t0 = performance.now(); clearInterval(tic);
       const parti = () => { if (c !== coda) return; HL?.delete('lz-detto'); if (el) avanza(0);
-        if (el || finita && cur >= 0) tic = window.setInterval(() => { if (parla && !fermo && suono) { const f = quota(); avanza(f); disegna(f); lg?.punto(f); } }, 120); };
+        if (el || finita && cur >= 0) tic = window.setInterval(() => { if (parla && !fermo && suono) { const f = quota(), i = traccia.querySelector<HTMLElement>('.ora i'); avanza(f); if (i) i.style.transform = 'scaleX(' + f + ')'; lg?.punto(f); } }, 120); };
       if (el) { el.classList.add('ora'); el.scrollIntoView?.({ block: 'nearest' }); }
       if (finita && HL && prima && prima !== el) { avanza(1, prima); setTimeout(parti, 300); } else parti();
     }
