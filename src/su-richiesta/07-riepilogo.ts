@@ -33,8 +33,8 @@ const Riepilogo = (() => {
       + c.presenti + ' già presenti' + (c.saltati ? ' · ' + c.saltati + (c.saltati === 1 ? ' saltato perché modificato' : ' saltati perché modificati') + ' qui dopo' : '');
   }
   /** Unione che si dice solo se cambia qualcosa (allineamento del ponte, 🟡 2: la copia di Claude nell'artefatto). */
-  function unisci(recs: Rec[], chi: string): number {
-    const c = conta(recs), n = Stato.unisci(recs);
+  function unisci(recs: Rec[], chi: string, uguali = 0): number {   // `uguali`: già presenti, non passati (22/12, 07-artefatto.ts)
+    const c = conta(recs); c.presenti += uguali; const n = Stato.unisci(recs);
     if (c.nuovi + c.aggiornati) avviso(chi + ': ' + frase(c) + '.', 8000);
     return n;
   }

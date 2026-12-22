@@ -1,4 +1,8 @@
 [
+["2026-12-22", "Dati e backup: «Prendi da Claude» sta nel menu «Importa backup».", ["ponte"]],
+["2026-12-22", "Biblioteca: se cambi un libro su due dispositivi prima della sincronizzazione, restano PDF, pagine lette e correzioni di entrambi.", ["mappalibro"]],
+["2026-12-22", "Importa backup, «Solo mancanti o eliminati»: su un dispositivo appena installato un backup vecchio non copre più i dati più nuovi di Drive.", ["copie"]],
+["2026-12-22", "Voto d’esame: dopo un esame Oggi chiede com’è andato e il voto, quando lo sai. Sta in Progressi › Esami passati.", ["esitoesame"]],
 ["2026-12-22", "Ripassi: se studi la stessa cosa su due dispositivi prima che si sincronizzino, valgono tutti e due i voti.", ["oggipiega"]],
 ["2026-12-22", "Quiz: Wind si mette da solo dove c’è posto e non copre più risposte, «Sicuro» o «Verifica». Se lo sposti tu, resta lì.", ["mascotte"]],
 ["2026-12-22", "A mezzanotte, con l’app aperta, Oggi e Calendario passano da soli al giorno nuovo. «Chiudi la giornata» fino alle 5 vale per il giorno prima: il titolo dice quale.", ["adesso"]],

@@ -84,13 +84,17 @@ with sync_playwright() as p:
     bb = t.bounding_box()
     ok(bb and bb['width'] >= 44 and bb['height'] >= 44 and bb['x'] + bb['width'] <= 360, 'tasto della mascotte ≥ 44 px, dentro i 360 px (%s)' % bb)
     ok(pg.evaluate("innerWidth >= document.documentElement.scrollWidth"), 'Oggi a 360 px: nessuno scorrimento laterale')
-    forma = pg.evaluate("""() => { const s = document.querySelector('dialog.con-wind .masc-tasto .masc'), n = s && s.querySelector('path[d^="M43 76"]');
+    try: pg.wait_for_function("() => document.querySelector('dialog.con-wind .masc-tasto img.m-anello')?.naturalWidth > 0", timeout=10000)   # il PNG arriva dopo il disegno: se manca davvero, il controllo dei colori qui sotto resta rosso
+    except Exception: pass
+    forma = pg.evaluate("""() => { const s = document.querySelector('dialog.con-wind .masc-tasto .masc'), n = s && s.querySelector('path[d^="M43 84"]');
       return { stato: s && s.dataset.s, nastro: !!n, giallo: n && getComputedStyle(n).fill, segno: getComputedStyle(document.documentElement).getPropertyValue('--evid-segno').trim(),
-        anello: getComputedStyle(s.querySelector('.m-a')).stroke, accento: getComputedStyle(document.documentElement).getPropertyValue('--accento').trim(),
+        anello: s.querySelector('img.m-anello').naturalWidth,
+        dentro: (() => { const f = s.querySelector('.m-a').getBoundingClientRect(), r = n.getBoundingClientRect(); return f.top + f.height / 2 + f.height * 24 / 58 - r.top; })(), accento: getComputedStyle(document.documentElement).getPropertyValue('--accento').trim(),
         visibili: [...s.querySelectorAll('[data-v]')].filter(x => getComputedStyle(x).display !== 'none').length }; }""")
     ok(forma['nastro'] and forma['stato'] == 'neutra', 'forma «Segnalibro»: nastro da libro sotto l\'anello, stato neutra (%s)' % forma)
+    ok(forma['dentro'] < 0, 'faccia vuota (22/12): il nastro comincia sotto il bordo interno dell’anello, non dentro la faccia (%.1f px)' % forma['dentro'])
     ok(forma['visibili'] == 2, 'stato neutra: solo i due occhi a mezzaluna, le altre parti nascoste (%d)' % forma['visibili'])
-    ok(forma['giallo'] and forma['giallo'] != 'none' and forma['anello'] not in ('none', ''), 'colori dai token: nastro %s (--evid-segno %s), anello %s (--accento %s)' % (forma['giallo'], forma['segno'], forma['anello'], forma['accento']))
+    ok(forma['giallo'] and forma['giallo'] != 'none' and forma['anello'] > 0, 'colori dai token: nastro %s (--evid-segno %s), anello dal PNG %s (--accento %s)' % (forma['giallo'], forma['segno'], forma['anello'], forma['accento']))
 
     # --- tenuto premuto: scorciatoie ---
     t.dispatch_event('contextmenu'); pg.wait_for_selector('.lungo-menu button')

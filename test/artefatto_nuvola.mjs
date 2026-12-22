@@ -15,7 +15,7 @@ const rec = (id, updatedAt, extra = {}) => ({ id, type: 'evento', updatedAt, tit
 
 /** Database finto: documenti per percorso; una raccolta è il genitore diretto. `cache` = la prossima lettura è dalla cache. */
 function dbFinto(iniziali = {}) {
-  const docs = new Map(Object.entries(iniziali)), scritture = [], letture = [];
+  const docs = new Map(Object.entries(iniziali)), scritture = [], letture = [], indici = [], singoli = [];
   const st = { cache: false, guasti: [], frescoExtra: null };
   const snap = (p) => ({ id: p.split('/').pop(), exists: docs.has(p), data: () => (docs.has(p) ? JSON.parse(JSON.stringify(docs.get(p))) : undefined) });
   const db = {
@@ -23,13 +23,16 @@ function dbFinto(iniziali = {}) {
       async get() { letture.push(coll); const n = coll.split('/').length, d = [...docs.keys()].filter(p => p.startsWith(coll + '/') && p.split('/').length === n + 1).sort();
         const fromCache = st.cache; st.cache = false; return { docs: d.map(snap), metadata: { fromCache } }; },
       doc: (id) => ({
-        async get() { const p = coll + '/' + id; if (st.frescoExtra && st.frescoExtra[p]) { const x = docs.get(p) || { r: {} }; docs.set(p, { ...x, r: { ...x.r, ...st.frescoExtra[p] } }); delete st.frescoExtra[p]; } return snap(p); },
+        async get() { const p = coll + '/' + id; singoli.push(id); if (st.frescoExtra && st.frescoExtra[p]) { const x = docs.get(p) || { r: {} }; docs.set(p, { ...x, r: { ...x.r, ...st.frescoExtra[p] } }); delete st.frescoExtra[p]; } return snap(p); },
         async set(corpo) { const g = st.guasti.shift(); if (g) throw Object.assign(new Error(g), { code: g });
-          const p = coll + '/' + id; vero(JSON.stringify(corpo).length <= 262144, 'documento oltre 256 KiB'); scritture.push(p); docs.set(p, JSON.parse(JSON.stringify(corpo))); },
+          const p = coll + '/' + id; vero(JSON.stringify(corpo).length <= 262144, 'documento oltre 256 KiB'); if (id === 'indice') indici.push(p); else scritture.push(p); docs.set(p, JSON.parse(JSON.stringify(corpo))); },
+        // contratto 0.2.111: update unisce gli oggetti campo per campo e vuole il documento
+        async update(corpo) { const p = coll + '/' + id; if (!docs.has(p)) throw Object.assign(new Error('manca'), { code: 'invalid_argument' }); indici.push(p);
+          const u = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && a[k] && typeof a[k] === 'object') u(a[k], b[k]); else a[k] = b[k]; }; u(docs.get(p), JSON.parse(JSON.stringify(corpo))); },
       }),
     }),
   };
-  return { db, docs, scritture, letture, st };
+  return { db, docs, scritture, letture, indici, singoli, st };
 }
 
 function sandbox({ db, locali = [], id = 'u1', proprietario = true, mcp = null, memoria = {} } = {}) {
@@ -64,7 +67,7 @@ await t('prima sync: rec/ migrato (copiato, non cancellato), locali e migrati ne
   const s = sandbox({ db: f.db, locali: [rec('c', 1), rec('d', 2), rec('e', 3)] });
   await s.A.sincronizza();
   vero(s.stato.size === 5, 'record locali ' + s.stato.size);
-  const privati = [...f.docs.keys()].filter(p => p.startsWith(C + '/')), dentro = privati.flatMap(p => Object.keys(f.docs.get(p).r)).sort();
+  const privati = [...f.docs.keys()].filter(p => p.startsWith(C + '/') && !p.endsWith('/indice')), dentro = privati.flatMap(p => Object.keys(f.docs.get(p).r)).sort();
   vero(dentro.join() === 'a,b,c,d,e', dentro.join());
   vero(privati.every(p => /^data\/users\/u1\/p\d+$/.test(p)) && f.docs.has('rec/a') && f.docs.has('rec/b'), privati.join());
   vero(s.A.nuvola.migrati === 2 && s.ls['imc-nuvola-rec'] === '1' && s.cambi.at(-1)[0] === 'ok', JSON.stringify([s.A.nuvola, s.cambi.at(-1)]));
@@ -234,8 +237,8 @@ await t('🟡 2 del ponte: la prima lettura della copia di Claude dice i 4 numer
   await s.A.sincronizza();
   vero(s.avvisi.length === 1 && s.avvisi[0] === 'Dalla copia di Claude: 1 nuovo · 0 aggiornati · 1 già presenti.', 'avvisi ' + JSON.stringify(s.avvisi));
   vero(s.stato.has('x'), 'il record della copia di Claude non è arrivato');
-  f.docs.set(C + '/p2', { v: 1, r: { y: rec('y', 10) } });
-  await s.A.sincronizza();
+  f.docs.set(C + '/p2', { v: 1, r: { y: rec('y', 10) } });   // scritto da una versione vecchia, senza timbro: arriva con la lettura intera
+  await s.A.sincronizza(true);
   vero(s.stato.has('y') && s.avvisi.length === 1, 'seconda sync: unione muta attesa, avvisi ' + JSON.stringify(s.avvisi));
 });
 
@@ -281,6 +284,87 @@ await t('due dispositivi, aggiornamento: dopo una versione nuova con la memoria 
   const X = sandbox({ db: f.db, locali: riemp.map(r => ({ ...r })).concat([piano(100)]), memoria: { ...m } }); await X.A.sincronizza();
   const X2 = sandbox({ db: f.db, memoria: { ...m } }); await X2.A.sincronizza();   // stesso dispositivo dopo l'aggiornamento, IndexedDB vuoto
   vero(X2.stato.has('pk-ai-prova'), 'il piano era «solo su questo dispositivo» (scartati ' + X.A.nuvola.scartati + '): con la memoria vuota è perso');
+});
+// ---- 22/12: sync a indice («lagga tanto, audio a scatti»): dopo un salvataggio niente più rilettura di tutta la nuvola ----
+const M = () => ({ 'imc-nuvola-rec': '1' });
+const coppia = async (comuni) => { const f = dbFinto(), X = sandbox({ db: f.db, locali: comuni(), memoria: M() }), Y = sandbox({ db: f.db, locali: comuni(), memoria: M() }); await X.A.sincronizza(); await Y.A.sincronizza(); f.letture.length = f.singoli.length = f.scritture.length = 0; return { f, X, Y }; };
+await t('indice: dopo un salvataggio si leggono solo l’indice e il pacco toccato, la raccolta intera mai', async () => {
+  const { f, X } = await coppia(() => [rec('a', 1), rec('b', 1), rec('c', 1)]);
+  X.stato.set('a', rec('a', 9)); await X.A.sincronizza();
+  vero(!f.letture.length && f.singoli.join() === 'indice,' + X.A.paccoDi('a'), JSON.stringify([f.letture, f.singoli]));
+});
+await t('indice: X scrive, Y riceve leggendo solo il pacco cambiato; senza novità Y legge solo l’indice', async () => {
+  const { f, X, Y } = await coppia(() => [rec('a', 1), rec('b', 1)]);
+  X.stato.set('a', rec('a', 9, { titolo: 'da X' })); await X.A.sincronizza(); f.singoli.length = 0;
+  await Y.A.sincronizza();
+  vero(Y.stato.get('a').titolo === 'da X' && f.singoli.join() === 'indice,' + X.A.paccoDi('a') && !f.letture.length, JSON.stringify(f.singoli));
+  f.singoli.length = f.scritture.length = 0; await Y.A.sincronizza(); vero(f.singoli.join() === 'indice' && !f.scritture.length, JSON.stringify([f.singoli, f.scritture]));
+});
+await t('indice: X e Y insieme, pacchi diversi e stesso pacco: nessun timbro e nessun record perso', async () => {
+  const s0 = sandbox({ db: dbFinto().db }), [a2] = stessoPacco(s0.A, 'a', 1);
+  const { X, Y } = await coppia(() => [rec('a', 1), rec(a2, 1), rec('b', 1)]);
+  X.stato.set('a', rec('a', 9, { titolo: 'X' })); Y.stato.set(a2, rec(a2, 9, { titolo: 'Y' })); Y.stato.set('b', rec('b', 9, { titolo: 'Y' }));
+  await Promise.all([X.A.sincronizza(), Y.A.sincronizza()]);
+  for (let i = 0; i < 2; i++) { await X.A.sincronizza(true); await Y.A.sincronizza(true); }
+  for (const s of [X, Y]) vero(s.stato.get('a').titolo === 'X' && s.stato.get(a2).titolo === 'Y' && s.stato.get('b').titolo === 'Y', [...s.stato.values()].map(x => x.id + ':' + x.titolo).join());
+});
+await t('versione vecchia aperta altrove (pacco senza timbro): riscrivendo quel pacco la sua modifica resta e arriva, anche una lapide', async () => {
+  const s0 = sandbox({ db: dbFinto().db }), [a2, a3] = stessoPacco(s0.A, 'a', 2);
+  const { f, X } = await coppia(() => [rec('a', 1), rec(a2, 1), rec(a3, 1)]), p = C + '/' + s0.A.paccoDi('a');
+  f.docs.get(p).r[a2] = rec(a2, 50, { titolo: 'vecchia versione' }); f.docs.get(p).r[a3] = rec(a3, 50, { deleted: true });
+  X.stato.set('a', rec('a', 60)); await X.A.sincronizza();
+  vero(f.docs.get(p).r[a2].updatedAt === 50 && f.docs.get(p).r[a3].deleted && X.stato.get(a2).updatedAt === 50 && X.stato.get(a3).deleted, JSON.stringify(f.docs.get(p).r));
+});
+await t('record grande cambiato altrove senza timbro: riscrivere il suo pacco non lo riporta indietro; modificato qui dopo, vince l’ultimo', async () => {
+  const s0 = sandbox({ db: dbFinto().db }), [v] = stessoPacco(s0.A, 'g', 1), testo = c => c.repeat(300000);
+  const { f, X, Y } = await coppia(() => [rec('g', 1, { testo: testo('a') }), rec(v, 1)]);
+  Y.stato.set('g', rec('g', 50, { testo: testo('b') })); await Y.A.sincronizza(); delete f.docs.get(C + '/indice').s[Object.keys(f.docs.get(C + '/indice').s).find(k => /^g/.test(k))];
+  const X2 = sandbox({ db: f.db, memoria: M() });
+  X.stato.set(v, rec(v, 60)); await X.A.sincronizza(); await X2.A.sincronizza();
+  vero(X2.stato.get('g').testo[0] === 'b' && X2.stato.get(v).updatedAt === 60, X2.stato.get('g').testo[0]);
+  X.stato.set('g', rec('g', 70, { testo: testo('c') })); await X.A.sincronizza(); await Y.A.sincronizza();
+  vero(Y.stato.get('g').testo[0] === 'c', 'Y ' + Y.stato.get('g').testo[0]);
+});
+await t('indice non scritto (guasto): i timbri si rimandano alla sync dopo e l’altro dispositivo riceve', async () => {
+  const { f, X, Y } = await coppia(() => [rec('a', 1)]);
+  const col = f.db.collection; let rotto = true;
+  f.db.collection = c => { const o = col(c); return { ...o, doc: id => { const d = o.doc(id); return id === 'indice' && rotto ? { ...d, update: async () => { throw Object.assign(new Error('x'), { code: 'revoked' }); } } : d; } }; };
+  X.stato.set('a', rec('a', 9)); await X.A.sincronizza(); vero(X.cambi.at(-1)[0] === 'errore', 'errore taciuto');
+  rotto = false; await X.A.sincronizza(); await Y.A.sincronizza();
+  vero(Y.stato.get('a').updatedAt === 9 && X.cambi.at(-1)[0] === 'ok', 'Y ' + Y.stato.get('a').updatedAt);
+});
+await t('caso 1 di B: app chiusa fra il pacco e l’indice; riaperta, il timbro si ripara e l’altro dispositivo, rimasto aperto, riceve', async () => {
+  const { f, X, Y } = await coppia(() => [rec('a', 1)]);
+  const col = f.db.collection; f.db.collection = c => { const o = col(c); return { ...o, doc: id => id === 'indice' ? { ...o.doc(id), update: () => new Promise(() => 0) } : o.doc(id) }; };
+  X.stato.set('a', rec('a', 9)); void X.A.sincronizza(); await new Promise(ok => setTimeout(ok, 60));   // muore aspettando l’indice
+  f.db.collection = col; vero(f.docs.get(C + '/' + X.A.paccoDi('a')).r.a.updatedAt === 9, 'il pacco era scritto');
+  await Y.A.sincronizza(); vero(Y.stato.get('a').updatedAt === 1, 'Y non può saperlo ancora');
+  const X2 = sandbox({ db: f.db, locali: [rec('a', 9)], memoria: { ...X.ls } }); await X2.A.sincronizza(); f.letture.length = 0;
+  await Y.A.sincronizza(); vero(Y.stato.get('a').updatedAt === 9 && !f.letture.length, 'Y ' + Y.stato.get('a').updatedAt);
+});
+for (const [nome, guasta] of [['sparito', d => d.delete(C + '/indice')], ['senza timbri', d => d.set(C + '/indice', { v: 1, s: 'x' })], ['rifatto da un altro', d => d.set(C + '/indice', { v: 1, g: 'altro', s: {} })]])
+  await t('caso 3 di B: indice ' + nome + ' → si rilegge tutto, la modifica senza timbro arriva e l’indice si rifà alla prima scrittura', async () => {
+    const { f, X, Y } = await coppia(() => [rec('a', 1), rec('b', 1)]), p = C + '/' + Y.A.paccoDi('b');
+    f.docs.get(p).r.b = rec('b', 50); guasta(f.docs);
+    await Y.A.sincronizza(); vero(Y.stato.get('b').updatedAt === 50, 'pacco saltato');
+    X.stato.set('a', rec('a', 60)); await X.A.sincronizza(); await Y.A.sincronizza();
+    vero(Y.stato.get('a').updatedAt === 60 && X.stato.get('b').updatedAt === 50, JSON.stringify([Y.stato.get('a').updatedAt, X.stato.get('b').updatedAt]));
+    f.letture.length = 0; X.stato.set('b', rec('b', 70)); await X.A.sincronizza(); await X.A.sincronizza(); await Y.A.sincronizza(); vero(Y.stato.get('b').updatedAt === 70, 'dopo'); f.letture.length = 0; await Y.A.sincronizza(); await X.A.sincronizza(); vero(!f.letture.length, 'riletture intere senza motivo');
+  });
+await t('lettura dalla cache (vecchia): non si scrive sopra i dati più nuovi di un altro dispositivo; confermata, si copia', async () => {
+  const s0 = sandbox({ db: dbFinto().db }), [a2] = stessoPacco(s0.A, 'a', 1);
+  const { f, X, Y } = await coppia(() => [rec('a', 1), rec(a2, 1)]), p = C + '/' + s0.A.paccoDi('a'), vecchio = JSON.stringify(f.docs.get(p));
+  Y.stato.set(a2, rec(a2, 50)); await Y.A.sincronizza();
+  const col = f.db.collection; f.db.collection = c => { const o = col(c); return { ...o, doc: id => ({ ...o.doc(id), get: async () => c + '/' + id === p ? { id, exists: true, data: () => JSON.parse(vecchio), metadata: { fromCache: true } } : o.doc(id).get() }) }; };
+  X.stato.set('a', rec('a', 60)); await X.A.sincronizza();
+  vero(f.docs.get(p).r[a2].updatedAt === 50 && X.cambi.at(-1)[0] === 'attesa', JSON.stringify([f.docs.get(p).r[a2].updatedAt, X.cambi.at(-1)]));
+  f.db.collection = col; await X.A.sincronizza(); await Y.A.sincronizza(); vero(X.stato.get(a2).updatedAt === 50 && Y.stato.get('a').updatedAt === 60, 'dopo');
+});
+await t('un altro dispositivo riporta indietro un pacco: chi ha la versione nuova la riscrive senza aspettare la lettura completa', async () => {
+  const { f, X, Y } = await coppia(() => [rec('a', 1)]), p = Y.A.paccoDi('a'), vecchio = JSON.stringify(f.docs.get(C + '/' + p));
+  Y.stato.set('a', rec('a', 50)); await Y.A.sincronizza();
+  f.docs.set(C + '/' + p, JSON.parse(vecchio)); f.docs.get(C + '/indice').s[p] = 'altro'; f.letture.length = 0;
+  await Y.A.sincronizza(); await X.A.sincronizza(); vero(f.docs.get(C + '/' + p).r.a.updatedAt === 50 && X.stato.get('a').updatedAt === 50 && !f.letture.length, 'nuvola ' + f.docs.get(C + '/' + p).r.a.updatedAt);
 });
 console.log((ko ? '✗ ' : '') + 'Nuvola ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

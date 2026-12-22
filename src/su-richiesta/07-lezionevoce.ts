@@ -23,6 +23,7 @@ const LezioneVoce = (() => {
   const via = (s: string) => s.replace(/\s*\[pp?\.\s*[^\]]*\]/gi, '').trim();
   const paragrafi = (t: string) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
 
+  let legge = () => false;
   /** Aggancia l'ascolto alla schermata della lezione: 🔊 nella barra; acceso, la barra con indietro, pausa, avanti e velocità. */
   function aggancia(v: Visore, lz: LezioneRec): void {
     const corpo = v.corpo, chiave = lz.fileId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1];
@@ -30,6 +31,7 @@ const LezioneVoce = (() => {
     let tts: Tts | null = null, preso: Promise<void> | null = null, disegnato = false, suono = true, sentito = false;
     let righe: Riga[] = [], cur = -1, salto: number | null = null, pre = '', lingua: 'it' | 'en' = 'it';
     const fatto = new Set<string>(), attese: (() => void)[] = [], via0: (() => void)[] = [];
+    legge = () => on && !fermo && suono && cur >= 0;
     const sveglia = () => attese.splice(0).forEach(f => f());
     // rispiegazioni: `lette` anche quelle già scritte quando la voce si accende (restano solo a schermo); `dove` = paragrafi letti
     const lette = new WeakSet<DomandaLezione>(), nuova = () => lz.schermate[lz.pos]?.domande.find(d => d.ripara && !lette.has(d));
@@ -200,5 +202,5 @@ const LezioneVoce = (() => {
     v.segnale.addEventListener('abort', () => { via0.splice(0).forEach(f => f()); clearInterval(tic); HL?.delete('lz-detto'); if (on) { on = false; spegni(); } });
     if (Ascolta.puo()) { metti(); if (Ascolta.on()) accendi(true); }
   }
-  return { aggancia };
+  return { aggancia, /** Sta leggendo: la sync di Claude aspetta (07-artefatto.ts). */ get parla(): boolean { return legge(); } };
 })();
