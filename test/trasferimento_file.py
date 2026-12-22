@@ -48,7 +48,7 @@ with sync_playwright() as p:
     d = dl.value
     ok(re.match(r'calendario-per-la-PWA-\d{4}-\d\d-\d\d\.json$', d.suggested_filename), '1 il file ha un nome riconoscibile (%s)' % d.suggested_filename)
     FILE = os.path.join(tempfile.mkdtemp(), d.suggested_filename); d.save_as(FILE)   # il download sparisce alla chiusura del contesto
-    ok(attesa(lambda: a.wait_for_function("() => /Altro › Dati e backup › Importa backup, «Prendi da Claude»/.test((" + AVVISI + ")())", timeout=5000)), '1 l\'avviso dice dove aprirlo nella PWA, con il nome esatto della pagina (%s)' % a.evaluate(AVVISI)[:120])
+    ok(attesa(lambda: a.wait_for_function("() => /Altro › Dati e backup › I miei dati, «Importa backup», «Prendi da Claude»/.test((" + AVVISI + ")())", timeout=5000)), '1 l\'avviso dice dove aprirlo nella PWA, con il nome esatto della pagina (%s)' % a.evaluate(AVVISI)[:120])
     ok(re.match(r'Ultimo scambio con la PWA: mandati \d+ alle \d\d:\d\d\.$', a.evaluate("() => Scambio.riga()")), '1 riga dello scambio nell\'artefatto: «mandati N» (%s)' % a.evaluate("() => Scambio.riga()"))
     a.evaluate("() => document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove())")
     a.locator('.ponte-esito').scroll_into_view_if_needed()
