@@ -401,7 +401,7 @@ const Stato = (() => {
     },
     /** Unisce record esterni (backup/Drive): vince l'updatedAt più recente.
      *  U-007 (D16): `ripristina` riporta il record del backup anche sopra uno più recente; `mancanti` rimette solo ciò che qui
-     *  manca o è eliminato. In entrambi i casi il record prende updatedAt = ora, così vince anche nella sincronizzazione. */
+     *  manca o è eliminato. Il record prende updatedAt = ora, così vince anche nella sincronizzazione; con `mancanti` solo se qui era eliminato. */
     unisci(esterni: Rec[], modo: 'unisci' | 'mancanti' | 'ripristina' = 'unisci'): number {
       const cambiati: Rec[] = [];
       const ora = Date.now(), limite = ora + 86400000;   // U-045: un updatedAt oltre domani non vince per sempre
@@ -437,7 +437,9 @@ const Stato = (() => {
           }
         }
         const forza = modo === 'ripristina' ? !mio || senzaData(mio) !== senzaData(e) : modo === 'mancanti' ? (!mio || !!mio.deleted) && !e.deleted : false;
-        if (forza) e.updatedAt = ora;
+        // 22/12: con «mancanti» la data di adesso solo sopra una lapide di qui. Su un dispositivo vuoto, prima della prima sync, un backup vecchio
+        // vinceva sui dati più nuovi di Drive e li sovrascriveva anche lì: ciò che qui non c'è mai stato tiene la sua data
+        if (forza && (mio || modo === 'ripristina')) e.updatedAt = ora;
         if (modo === 'unisci' ? !mio || (e.updatedAt || 0) > (mio.updatedAt || 0) : forza) { rec.set(e.id, e); cambiati.push(e); ver++; }
       }
       if (prima && cambiati.length >= 20) CopieLocali.primaDiUnire(JSON.stringify(prima), prima.filter(r => !r.deleted).length);
