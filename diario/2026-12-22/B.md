@@ -109,3 +109,8 @@
 - Causa principale della poca personalità in fisica: Locale.fedele boccia numeri giusti e l'app riscrive senza carattere.
 - A: testo, richiami, personalità ovunque (ramo claude/wind-personalita). C: CI rossa dell'evidenziatore, poi pronuncia (claude/pronuncia). D: ricerca sui caratteri in corso.
 - Testo dei libri dell'utente non leggibile da Drive (risposta vuota, 161 MB): simulazioni su un manuale libero di fisica.
+
+## 21:15Z — SCOUT 22 di D ricevuto
+- diario/progetti/caratteri-wind.md: prove, rischi, cinque schede. Base: ogni carattere ha una cosa che nota per prima.
+- Limite: D ha letto abstract ed estratti, non gli articoli interi. Nessuna prova diretta che la personalità faccia imparare di più.
+- Scelte mie per la notte, da confermare con l'utente: base «nota per prima» sì; niente formule fisse; Ironico serio sui temi di sofferenza; in lezione voce in ogni paragrafo, niente battute staccate né rassicurazioni a vuoto.
