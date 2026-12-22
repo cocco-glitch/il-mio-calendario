@@ -100,6 +100,7 @@ const Spiega = (() => {
 
   // ---- Lato genitore: risponde alle richieste dei quiz aperti nell'app ----
   let ultimaAI = 0;
+  const chieste = new WeakMap<object, number>();
   async function ricevi(e: MessageEvent): Promise<void> {
     const m = e.data;
     if (!m || m.imc !== 'spiega-chiedi' || !e.source) return;
@@ -113,6 +114,9 @@ const Spiega = (() => {
     if (c && !c.deleted && !m.forza) { rispondi({ testo: c.testo, modello: c.modello, salvata: true }); return; }
     // U-002: al massimo una chiamata AI ogni 2 s dai quiz (100 richieste di fila non consumano la quota)
     if (Date.now() - ultimaAI < 2000) { rispondi({ errore: 'Un attimo: ho appena chiesto un\'altra spiegazione. Riprova tra qualche secondo.' }); return; }
+    // 23/12 (D-6): il freno di 2 s non ha un totale: un quiz che chiede da solo consumava la quota. 40 per apertura bastano a chi legge
+    const n = (chieste.get(e.source) || 0) + 1; chieste.set(e.source, n);
+    if (n > 40) { rispondi({ errore: 'Troppe spiegazioni da questa apertura: chiudi e riapri il quiz per chiederne altre.' }); return; }
     ultimaAI = Date.now();
     if (!await pronta() && !Object.keys(IA.tutteChiavi()).length) { rispondi({ errore: 'Manca la chiave AI: incollala in Altro › Studio e AI › Spiegazioni AI.' }); return; }
     try {
