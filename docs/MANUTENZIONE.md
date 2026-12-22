@@ -110,6 +110,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `tour.js` | tour | Dimostrazione al primo accesso e dai suggerimenti |
 | `voci-locali.js` | vocilocali | Scelta, prova e riproduzione delle cinque voci offline di Ascolta |
 | `rimbalzo.js` | rimbalzo | Lancio di Wind e animazioni di impatto |
+| `posto.js` | posto | 22/12: il posto di Wind nella lezione e nel quiz, mai sopra un comando (prima in lezione.js, solo per la lezione); caricato da vento.js |
 | `vento.js` | vento | Gesti e movimento di Wind, solo con la mascotte attiva |
 | `mascotte.js` | mascotte | 14/12 notte: prototipo della mascotte assistente, dietro interruttore (Altro › Studio e AI › Claude) |
 | `assistente.js` | assistenteai | 06/12 (peso di app.js): assistente AI della home, al primo invio dal campo di Oggi |

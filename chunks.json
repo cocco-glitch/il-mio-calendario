@@ -45,6 +45,7 @@
   "tour.js": {"moduli": ["07-tour.js"], "nota": "Dimostrazione al primo accesso e dai suggerimenti"},
   "voci-locali.js": {"moduli": ["07-vocilocali.js"], "nota": "Scelta, prova e riproduzione delle cinque voci offline di Ascolta"},
   "rimbalzo.js": {"moduli": ["07-rimbalzo.js"], "nota": "Lancio di Wind e animazioni di impatto"},
+  "posto.js": {"moduli": ["07-posto.js"], "nota": "22/12: il posto di Wind nella lezione e nel quiz, mai sopra un comando (prima in lezione.js, solo per la lezione); caricato da vento.js"},
   "vento.js": {"moduli": ["07-vento.js"], "nota": "Gesti e movimento di Wind, solo con la mascotte attiva"},
   "mascotte.js": {"moduli": ["07-mascotte.js"], "nota": "14/12 notte: prototipo della mascotte assistente, dietro interruttore (Altro › Studio e AI › Claude)"},
   "assistente.js": {"moduli": ["07-assistenteai.js"], "nota": "06/12 (peso di app.js): assistente AI della home, al primo invio dal campo di Oggi"},

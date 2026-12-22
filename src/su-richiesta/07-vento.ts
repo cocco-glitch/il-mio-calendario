@@ -25,6 +25,7 @@ const Vento = (() => {
     }
     function ricorda(): void { try { localStorage.setItem(chiave, JSON.stringify(pos)); } catch (_) { /* Solo qui. */ } }
     void caricaChunk('rimbalzo.js', () => typeof Rimbalzo !== 'undefined').then(() => Rimbalzo.lega(b, piazza, ricorda), () => undefined);
+    void caricaChunk('posto.js', () => typeof PostoWind !== 'undefined').then(() => PostoWind.segui(b), () => undefined);
     let volo: Animation | undefined, giro: Animation | undefined, attesa = 0;
     function vola(): void {
       if (!muovi()) { avviso('Le animazioni sono disattivate.'); return; }
