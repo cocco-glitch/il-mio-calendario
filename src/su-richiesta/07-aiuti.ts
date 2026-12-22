@@ -165,6 +165,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-22', 'Biblioteca: se cambi lo stesso libro su due dispositivi prima che si sincronizzino, restano PDF, pagine lette e correzioni di entrambi.', ['mappalibro']],
     ['2026-12-22', 'Importa backup, «Solo mancanti o eliminati»: su un dispositivo appena installato un backup vecchio non copre più i dati più nuovi di Drive.', ['copie']],
     ['2026-12-22', 'Ripassi: se studi la stessa cosa su due dispositivi prima che si sincronizzino, valgono tutti e due i voti e la data del prossimo ripasso ne tiene conto. Prima restava solo l’ultimo.', ['oggipiega']],
     ['2026-12-22', 'Quiz: Wind si mette da solo dove c’è posto e non copre più risposte, «Sicuro» o «Verifica». Se lo sposti tu, resta lì.', ['mascotte']],
@@ -176,7 +177,6 @@ const Aiuti = (() => {
     ['2026-12-21', 'Quiz: gli avvisi non coprono più «Avanti» né il menu «Motivo dell’errore»: si spostano sopra.', ['quizstrumenti']],
     ['2026-12-21', 'Copie automatiche: su un dispositivo usato da due account si ripristinano solo i tuoi elementi; la scelta dice quanti sono di un altro account.', ['copie']],
     ['2026-12-21', 'Chiave Claude: il tetto di spesa del giorno riparte a mezzanotte, non più all’una.', ['chiaviai']],
-    ['2026-12-21', 'Con la tua chiave Claude l’app usa Opus 5.6 e Sonnet 5.6, allo stesso prezzo; la scelta salvata passa da sola alla versione nuova. In Claude il modello lo aggiorna già il tuo piano.', ['chiaviai', 'motoreclaude']],
   ];
   const novita = () => NOVITA.slice(0, 12).map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

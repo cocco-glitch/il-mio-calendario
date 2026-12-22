@@ -38,7 +38,7 @@ const Biblioteca = (() => {
     const lista = v.l.pdf.slice();
     // U-036: un libro a parti tiene le parti in ordine di pagina (chi apre «pagina n» prende l'ultima parte che parte prima di n)
     if (lista.some(p => p.segmentoDa)) lista.sort((a, b) => (a.segmentoDa || 1) - (b.segmentoDa || 1));
-    const out = { ...v.l, id, type: 'libro', updatedAt: 0, nome, materia, pdf: lista, fonte: prec ? prec.fonte : 'auto', mappa: prec ? prec.mappa : null, ...(cartella ? { cartella } : {}) } as LibroRec;
+    const out = { ...UnioneLibro.rimesso(v.l, pdf.id), id, type: 'libro', updatedAt: 0, nome, materia, pdf: lista, fonte: prec ? prec.fonte : 'auto', mappa: prec ? prec.mappa : null, ...(cartella ? { cartella } : {}) } as LibroRec;
     // U-204 resto: la mappa della versione sostituita non vale per la nuova (MappaLibro è già caricato da chi aggiunge un PDF)
     return v.cambia && (out.mappa?.tratti?.length || out.ancore?.length || out.misurata?.tratti?.length) ? MappaLibro.sospendi(out) : out;
   }

@@ -183,7 +183,7 @@ const Ponte = (() => {
       const x = await parti(gruppo, p1, FC, i => nomeC(k, i)).catch(e => { motivo = String((e as Error)?.message || e).slice(0, 80); return null; });
       if (!x || x.prima.serie !== k) { saltate.push(k + ': ' + motivo); continue; }
       if (!x.records.length) continue;
-      for (const r of x.records) { const m = r && tutti.get(r.id), u = m && r.type === 'memoria' && m.type === 'memoria' ? UnioneMem.unisci(m as Memoria, r as Memoria) : null;   // 22/12: due invii con ripassi diversi
+      for (const r of x.records) { const m = r && tutti.get(r.id), u = r && unisciRec(m, r);   // 22/12: due invii con ripassi o modifiche a un libro diversi
         if (u) tutti.set(r.id, u); else if (r && (!m || (r.updatedAt || 0) >= (m.updatedAt || 0))) tutti.set(r.id, r); }
       nuove.push(k); da = da || x.prima.salvatoIl; a = x.prima.salvatoIl;
     }

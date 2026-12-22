@@ -11,11 +11,11 @@ const BibliotecaUI = (() => {
     const via = l.pdf.filter(p => p.id && ids.has(p.id));
     return via.length ? { ...l, pdf: l.pdf.filter(p => !via.includes(p)), pdfCestino: [...(l.pdfCestino || []), ...via.map(p => ({ ...p, via: quando, pos: l.pdf.indexOf(p) }))] } : l;
   }
-  function ripristinaPdf(l: LibroRec, id: string): LibroRec {
+  function ripristinaPdf(l: LibroRec, id: string, quando = Date.now()): LibroRec {
     const c = (l.pdfCestino || []).find(p => p.id === id); if (!c) return l;
     const { via: _via, pos, ...p } = c, resto = l.pdf.filter(x => x.nome !== p.nome);   // torna al suo posto: l'ordine delle parti conta
     resto.splice(Math.min(pos ?? resto.length, resto.length), 0, p);
-    return { ...l, pdf: resto, pdfCestino: (l.pdfCestino || []).filter(x => x !== c) };
+    return UnioneLibro.segna({ ...l, pdf: resto, pdfCestino: (l.pdfCestino || []).filter(x => x !== c) }, id, false, quando);
   }
   /** Dove il libro usa ancora il file `nome` (pagine confermate, letture del percorso): chiavi degli step. */
   function usiPdf(l: LibroRec, nome: string): string[] {
@@ -24,7 +24,7 @@ const BibliotecaUI = (() => {
     return Array.from(new Set([...r, ...le]));
   }
   /** Eliminazione definitiva di un PDF dal cestino del libro (mai dai PDF attivi). */
-  const eliminaPdf = (l: LibroRec, id: string): LibroRec => ({ ...l, pdfCestino: (l.pdfCestino || []).filter(p => p.id !== id) });
+  const eliminaPdf = (l: LibroRec, id: string, quando = Date.now()): LibroRec => UnioneLibro.segna({ ...l, pdfCestino: (l.pdfCestino || []).filter(p => p.id !== id) }, id, true, quando);
   /** Un id di file è ancora citato da un libro (attivo, nel cestino o tra le versioni precedenti)? Allora i byte restano. */
   const citato = (libri: LibroRec[], id: string) => libri.some(l => [...(l.pdf || []), ...(l.pdfCestino || [])].some(p => p.id === id || (p.precedenti || []).some(v => v.id === id)));
   /** Stesso file già nella Biblioteca (id uguale), attivo o nel cestino. */

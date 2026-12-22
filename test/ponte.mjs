@@ -19,7 +19,7 @@ function vero(c, m) { if (!c) throw new Error(m || 'condizione falsa'); }
 // 21/12: Riepilogo.conta ripara come Stato.unisci, con il riparaRec vero (03-modello.ts, da LISTE_IMP a Stato escluso)
 const modello = fs.readFileSync(path.join(SRC, '../03-modello.ts'), 'utf8'), ripara = modello.slice(modello.indexOf('const LISTE_IMP'), modello.indexOf('const Stato = '))
   + modello.slice(modello.indexOf('const StatQC = '), modello.indexOf('};', modello.indexOf('const StatQC = ')) + 2) + '\n';   // 22/12: serve a UnioneMem
-const codice = [ts.transpileModule(ripara, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText].concat(['../07-fsrs.ts', '../07-unionememoria.ts', '../07-scambio.ts', '07-fontistudiodrive.ts', '07-ponte.ts', '07-riepilogo.ts', '07-drivepwa.ts'].map(f => ts.transpileModule(fs.readFileSync(path.join(SRC, f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText)).join('\n')
+const codice = [ts.transpileModule(ripara, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText].concat(['../07-fsrs.ts', '../07-unionememoria.ts', '../07-unionelibro.ts', '../07-scambio.ts', '07-fontistudiodrive.ts', '07-ponte.ts', '07-riepilogo.ts', '07-drivepwa.ts'].map(f => ts.transpileModule(fs.readFileSync(path.join(SRC, f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText)).join('\n')
   + '\n;this.P = Ponte; this.F = FontiStudioDrive; this.R = Riepilogo; this.D = DrivePwa; this.S = Scambio;';
 
 // ---------- Drive finto, in comune: file con cartella, versione (modifiedTime) e contenuto; la ricerca per prefisso del nome come Drive v3 ----------
