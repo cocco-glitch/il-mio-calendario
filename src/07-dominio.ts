@@ -196,7 +196,7 @@ const Dominio = (() => {
       const s = lista(x.sequenzaOk).length ? lista(x.sequenzaOk) : o; if (s.length < 2) return null;
       d.sequenzaOk = s; d.show = s.join(' → ');
     } else if (tipo === 'abbinamento') {
-      const cp = (Array.isArray(x.coppieOk) ? x.coppieOk : []).filter((p: any) => Array.isArray(p) && str(p[0]) && str(p[1])).map((p: any) => [str(p[0]), str(p[1])] as [string, string]);
+      const cp = Neuro.formaCoppie(x.coppieOk);
       if (cp.length < 2) return null;
       d.coppieOk = cp; d.show = cp.map((p: [string, string]) => p[0] + ' → ' + p[1]).join('; ');
     } else {

@@ -185,7 +185,7 @@ with sync_playwright() as pw:
       const f = QuizPiano.automatica(p, v, 'C'); return f && f.tratti.map(x => [x.id, x.da, x.a]); }""", v1['k'])
     ok(tr == [['pdfG', 1, 3]], 'B4 il quiz della voce prende le pagine 1–3 del PDF dell\'unità (%s)' % tr)
     LETTURE = re.compile(r"tutti(?:<[^>]*>)?\(\s*'lezione'\s*\)|\bLezione\.|'lz-")
-    quiz = ['quiz-piano.js', 'quiz-cervello.js', 'quiz-cantiere.js', 'quiz-fatti.js', 'quiz-configura.js', 'quiz-perche.js', 'crea.js']
+    quiz = ['quiz-piano.js', 'quiz-cervello.js', 'quiz-cantiere.js', 'quiz-fatti.js', 'quiz-collega.js', 'quiz-configura.js', 'quiz-perche.js', 'crea.js']
     trov = [f for f in quiz if os.path.exists(os.path.join(RAD, 'dist-artefatto', f)) and LETTURE.search(open(os.path.join(RAD, 'dist-artefatto', f), encoding='utf-8').read())]
     ok(len([f for f in quiz if os.path.exists(os.path.join(RAD, 'dist-artefatto', f))]) >= 6 and not trov,
        'B4 i moduli che scrivono e scelgono le domande non leggono le lezioni salvate (%s)' % (trov or 'nessuno'))

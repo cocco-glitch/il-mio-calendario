@@ -181,7 +181,7 @@ const CervelloQuiz = (() => {
     [/tipo sconosciuto/, 'tipo'], [/risposte accettate|non digitabile|manca lo spazio/, 'fill'], [/altra opzione|ha completato con/, 'rev-altra'],
     [/più risposte difendibili/, 'rev-ambigua'], [/^contenuto:/, 'rev-contenuto'], [/^italiano:/, 'rev-italiano'], [/^Correzione:/, 'rev-correzione'],
     [/Applicazione didattica/, 'rev-applicazione'], [/Copertura/, 'copertura'], [/Esito|incompleto/, 'rev-incompleto'], [/Revisione/, 'rev-pausa'], [/^parole inglesi/, 'inglese'], [/non corrisponde alla sua opzione/, 'ew-altra'],
-    [/opzioni equivalenti/, 'equivalenti'], [/^riferimento al testo/, 'riferimento'], [/distrattori estremi/, 'estremi'], [/formato diverso/, 'formato'], [/spazi da compilare/, 'esercizio']];
+    [/opzioni equivalenti/, 'equivalenti'], [/^riferimento al testo/, 'riferimento'], [/distrattori estremi/, 'estremi'], [/formato diverso/, 'formato'], [/spazi da compilare/, 'esercizio'], [/coppie/, 'coppie'], [/ha collegato/, 'rev-altra']];
   /** 10/12: rilievo breve che chiede solo di togliere un rimando alla pagina (it/en), senza parole di errore di sostanza. */
   const SOLO_PAGINA = /^(?=[^;]{0,100}$)(?=.*\b(pagin\w*|pages?|p\.\s?\d+))(?=.*\b(riferiment\w*|rimand\w*|referenc\w*|rimuov\w*|togli\w*|remov\w*|elimin\w*|delet\w*))(?!.*\b(errat\w*|sbagliat\w*|scorrett\w*|wrong|incorrect|calcol\w*|formul\w*|unit[àa]|units?\b|segn[oi]\b|valor\w*|value))/i;
   const classe = (m: string) => (CLASSI.find(([re]) => re.test(m)) || [0, 'altro'])[1];
@@ -222,7 +222,7 @@ const CervelloQuiz = (() => {
     return out;
   }
   async function revisiona(ds: any[], fonti: Fonte[], evita: string, specifica = '', misure: MisuraQuiz[] = [], extra: { rifatta?: boolean; livello?: 'complex' } = {}): Promise<{ esiti: Map<number, string[]>; modello: string; prov?: string }> {
-    const L = 'ABCDE', ordini = ds.map(d => d.t === 'mcq' ? mescolaU([0, 1, 2, 3, 4]) : []), tutte = fonti.map(f => f.testo).join('\n\n');
+    const L = 'ABCDE', ordini = ds.map(d => d.t === 'mcq' ? mescolaU([0, 1, 2, 3, 4]) : d._cp ? mescolaU<number>(d._cp.map((_: unknown, k: number) => k)) : []), abb = ds.some(d => d._cp), tutte = fonti.map(f => f.testo).join('\n\n');
     // 09/12 (giudici: «la citazione indica p. 607 mentre la fonte è p. 619»): al secondo revisore va solo il testo citato, la pagina no
     const cit = (d: { cit?: unknown }) => Array.isArray(d.cit) ? d.cit.map((c: { t?: string } | string) => typeof c === 'object' && c && c.t || c) : d.cit;
     // 09/12 (giudici v4: «quale affermazione è falsa…» sospesa perché i distrattori sono veri, com'è giusto): domanda in forma negativa, solo dalla forma
@@ -235,9 +235,9 @@ const CervelloQuiz = (() => {
     const SBAGLIATA = /(?:corrett[ao]|risposta|answer|key)\s+(?:\S+\s+)?(?:è|e'|risulta|is)\s+(?:\S+\s+)?(?:errat|sbagliat|fals|incorre[ct]t|wrong)/i;
     const LIEVE = /\b(?:nessun\w*|senza|no[nt]?|without)\s+(?:[^\s,.;]+\s+){0,2}?(?:error|ambigu)\w*/gi;
     const nn = (x: string) => x.toLowerCase().replace(/[^a-z0-9à-ù]+/g, ' ').trim(), NEGA = /(?:^|[^a-zà-ù])(?:non|né|ma|invece|tuttavia|not|no|but|however|instead)(?![a-zà-ù])|errat|sbagliat|fals[aoei]|incorrett|wrong|incorrect/i;
-    const elenco = ds.map((d, i) => (d.t === 'mcq' ? i + ') ' + d.q + '\n' + ordini[i].map((k: number, j: number) => '   ' + L[j] + ') ' + d.o[k]).join('\n') : i + ') [completamento] ' + d.q) + (d.applicazione ? '\nApplicazione da verificare: ' + d.applicazione : ''));
+    const elenco = ds.map((d, i) => (d.t === 'mcq' ? i + ') ' + d.q + '\n' + ordini[i].map((k: number, j: number) => '   ' + L[j] + ') ' + d.o[k]).join('\n') : i + ') ' + (d._cp ? CO.elenco(d, ordini[i]) : '[completamento] ' + d.q)) + (d.applicazione ? '\nApplicazione da verificare: ' + d.applicazione : ''));
     const r = await chiediMisurato(misure, [{ role: 'system', content: 'Sei un revisore severo di quiz universitari italiani. Hai SOLO le fonti. Rispondi in JSON.' },
-      { role: 'user', content: 'Risolvi ogni domanda basandoti SOLO sulle fonti, poi controllala. JSON: {"esiti":[{"i":numero,"risposta":"lettera A-E oppure testo del completamento","ambigua":bool,"errori_contenuto":"…o vuoto","errori_italiano":"…o vuoto","applicazione_verificata":bool}]}, un esito per OGNI domanda. applicazione_verificata (se è indicata una applicazione): vera solo se la fonte sostiene questa applicazione e rispondere richiede davvero quella capacità. Segnala in errori_contenuto gli indizi da dettaglio, concordanza grammaticale o ripetizione della consegna, i distrattori implausibili e gli scostamenti dalla specifica confermata; non segnalare che i distrattori sono sbagliati (è il loro scopo). ' + specifica + ' Segnala come ambigua una multipla con più opzioni difendibili, anche quando le fonti descrivono un\'altra opzione con le stesse proprietà che la domanda chiede. Segnala errori di italiano (ortografia, grammatica, concordanze, punteggiatura) anche piccoli.\n\nDOMANDE:\n' + elenco.join('\n\n') + '\n\nFONTI:\n' + perRevisori(fonti, ds.flatMap(d => cit(d) || []), tutte, ds.flatMap(d => d._riv || [])) }], 'revisiona', { evita, temp: 0, ...extra });
+      { role: 'user', content: 'Risolvi ogni domanda basandoti SOLO sulle fonti, poi controllala. JSON: {"esiti":[{"i":numero,"risposta":"lettera A-E oppure testo del completamento","ambigua":bool,"errori_contenuto":"…o vuoto","errori_italiano":"…o vuoto","applicazione_verificata":bool}]}, un esito per OGNI domanda. applicazione_verificata (se è indicata una applicazione): vera solo se la fonte sostiene questa applicazione e rispondere richiede davvero quella capacità. Segnala in errori_contenuto gli indizi da dettaglio, concordanza grammaticale o ripetizione della consegna, i distrattori implausibili e gli scostamenti dalla specifica confermata; non segnalare che i distrattori sono sbagliati (è il loro scopo). ' + specifica + (abb ? CO.CIECO : '') + ' Segnala come ambigua una multipla con più opzioni difendibili, anche quando le fonti descrivono un\'altra opzione con le stesse proprietà che la domanda chiede. Segnala errori di italiano (ortografia, grammatica, concordanze, punteggiatura) anche piccoli.\n\nDOMANDE:\n' + elenco.join('\n\n') + '\n\nFONTI:\n' + perRevisori(fonti, ds.flatMap(d => cit(d) || []), tutte, ds.flatMap(d => d._riv || [])) }], 'revisiona', { evita, temp: 0, ...extra });
     const esiti = new Map<number, string[]>(), cieca = new Map<number, number>(), verifica = new Set<number>(), lievi = new Set<number>();
     for (const x of (r.j && r.j.esiti) || []) {
       if (!x || !Number.isInteger(x.i) || !ds[x.i]) continue;
@@ -246,12 +246,14 @@ const CervelloQuiz = (() => {
       if (typeof x.ambigua === 'string' && /^(?:true|false|s[iì]|no)$/i.test(x.ambigua.trim())) x.ambigua = /^(?:true|s)/i.test(x.ambigua.trim());
       for (const k of ['errori_contenuto', 'errori_italiano']) if (x[k] == null || x[k] === false) x[k] = '';
       if (typeof x.risposta === 'string' && d.t === 'mcq') x.risposta = x.risposta.replace(/^\W*(?:[Oo]pzione|[Rr]isposta|[Oo]ption|[Aa]nswer)?\W*([A-E])\b.*$/s, '$1');
+      if (d._cp && x.risposta && typeof x.risposta === 'object') x.risposta = JSON.stringify(x.risposta);
       if (esiti.has(i) || typeof x.risposta !== 'string' || !x.risposta.trim() ||
           typeof x.ambigua !== 'boolean' || typeof x.errori_contenuto !== 'string' || typeof x.errori_italiano !== 'string') {
         esiti.set(i, ['Esito incompleto o duplicato.']);
         continue;
       }
       if (d.t === 'mcq') { const lettera = x.risposta.trim().toUpperCase(); const k = /^[A-E]$/.test(lettera) ? L.indexOf(lettera) : -1; if (k >= 0 && ordini[i][k] !== 0) cieca.set(i, ordini[i][k]); if (k < 0 || ordini[i][k] !== 0) p.push('il revisore, risolvendola alla cieca, ha scelto un\'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata'); }
+      else if (d._cp) p.push(...CO.verdetto(d, x.risposta, ordini[i]));
       else if (!giustaR(String(x.risposta || ''), d.a || [])) p.push('il revisore ha completato con «' + String(x.risposta || '').slice(0, 40) + '»: rendi la frase univoca o aggiungi la variante se corretta');
       // 09/12 (giudici sul collaudo v2: 2 buone su 4 sospese così): un'applicazione non confermata non è un difetto della domanda; fuori dai lotti per applicazione
       // la domanda resta e perde solo l'etichetta (non conta come coperta)
@@ -277,7 +279,7 @@ const CervelloQuiz = (() => {
       // 09/12 notte (⭐ scarto minimo; giudici v5: «manca l'apostrofo in 'del professionista'» su domande buone): un rilievo SOLO d'italiano su una
       // multipla non sospende: va al secondo revisore come «correggi» nella stessa chiamata, che lo corregge o lo scioglie se l'errore non c'è
       if (x.errori_italiano && String(x.errori_italiano).trim().length > 0) {
-        if (!p.length && d.t === 'mcq') { d._correggi = (d._correggi || []).concat('italiano: ' + String(x.errori_italiano).trim() + ' (correggi solo se l\'errore c\'è davvero, cambiando solo quelle parole)'); lievi.add(i); }
+        if (!p.length && d.t !== 'fill') { d._correggi = (d._correggi || []).concat('italiano: ' + String(x.errori_italiano).trim() + ' (correggi solo se l\'errore c\'è davvero, cambiando solo quelle parole)'); lievi.add(i); }
         else p.push('italiano: ' + x.errori_italiano);
       }
       esiti.set(i, p);
@@ -295,13 +297,14 @@ const CervelloQuiz = (() => {
       ? { i, ...(d._correggi ? { correggi: d._correggi } : {}), domanda: d.q, ...(NEGATIVA.test(d.q) ? { forma: 'negativa' } : {}), corretta: d.o[0],
         distrattori: d.o.slice(1).map((o: string, k: number) => sp ? { n: k + 1, opzione: o } : { n: k + 1, opzione: o, perche: Array.isArray(d.ew) ? d.ew[k] : '' }), passaggi: d.e, citazioni: cit(d),
         ...(arbitra(i) ? { scelto_alla_cieca: cieca.get(i), ...(rilievo(i) ? { rilievo_cieco: rilievo(i) } : {}) } : {}) }
+      : d._cp ? { i, ...(d._correggi ? { correggi: d._correggi } : {}), domanda: d.q, coppie: d.coppieOk, passaggi: d.e, citazioni: cit(d) }
       : { i, ...(d._correggi ? { correggi: d._correggi } : {}), domanda: d.q, risposte: d.a, mostrata: d.show, passaggi: d.e, errori_tipici: d.ew, citazioni: cit(d) }] : []);
     let riparate = 0, giudizi: any[] = [];
     if (correzioni.length) {   // 07/12 (fase C): solo le pagine citate, se ci sono; 11/12 (B): le frasi citate ± k, se più corte
       const cc = correzioni.flatMap(x => x.citazioni || []);
       const controllo = await chiediMisurato(misure, [
         { role: 'system', content: 'Sei un revisore delle correzioni didattiche. Le FONTI sono l\'unica verità. Rispondi in JSON.' },
-        { role: 'user', content: 'Per ogni domanda controlla sulle FONTI: (1) la corretta (o le risposte accettate) è sostenuta e completa; (2) ognuno dei 4 distrattori è davvero sbagliato; (3) il «perche» di ogni distrattore è vero e spiega PROPRIO quell\'opzione; (4) passaggi, formule e unità sono corretti e le citazioni sostengono la risposta (il rimando alla pagina «(p. 12)» nei passaggi e nei «perche» è voluto, non è un errore); (5) ogni distrattore è plausibile per chi ha studiato poco: stesso argomento e stessa forma della corretta, non assurdo, non casuale, non palesemente fuori tema. Restituisci {"correzioni":[{"i":numero,"corretta_ok":bool,"distrattori_errati":[4 bool: true se il distrattore n.1..4 è davvero sbagliato],"distrattori_deboli":[4 bool: true se il distrattore n.1..4 è assurdo o non plausibile],"perche_ok":[4 bool: true se il «perche» del distrattore n.1..4 è vero e riguarda proprio lui],"passaggi_ok":bool,"problema":"breve, vuoto se tutto va","perche_nuovi":{"n":"solo per un «perche» falso: il perché vero di quel distrattore, dalle fonti"},"distrattori_nuovi":{"n":{"opzione":"solo per un distrattore anch\'esso corretto o debole: un errore plausibile dello stesso argomento, sbagliato secondo le FONTI, lungo come gli altri","perche":"…"}},"passaggi_nuovi":["solo se passaggi_ok è false: i passaggi corretti"],"campi_nuovi":{"domanda":"…","opzioni":["la corretta per prima","…5"],"perche":["…4"],"passaggi":["…"]}}]}, uno per OGNI domanda (completamenti: elenchi vuoti). «scelto_alla_cieca» = distrattore scelto da chi non aveva la soluzione: controlla bene se è davvero sbagliato; «rilievo_cieco» = la sua obiezione: se è fondata scrivila in «problema». «correggi»: difetti di forma da togliere: rispondi anche con «campi_nuovi» (completamenti: «domanda» con «……» al posto della risposta e sempre «risposte», tradotte), solo i campi che cambi, cambiando il meno possibile e fedele alle FONTI. «forma»: «negativa» (quale è falsa, NON, tranne): la corretta è l\'affermazione falsa o esclusa e i distrattori sono affermazioni VERE; «davvero sbagliato» vuol dire che non risponde alla domanda e il «perche» spiega perché è vera.\n'.replace(sp ? /\(3\)[^;]*; | e nei «perche»|"perche_ok":[^\]]*\],|"perche_nuovi":\{[^}]*\},|,"perche":"…"|"perche":\["…4"\],| e il «perche»[^.]*/g : /^$/, '') + JSON.stringify(correzioni) + '\nFONTI:\n' + perRevisori(fonti, cc, citate(cc, tutte) || tutte, correzioni.flatMap(x => ds[x.i]._riv || [])) },
+        { role: 'user', content: (abb ? CO.CORREZIONI : '') + 'Per ogni domanda controlla sulle FONTI: (1) la corretta (o le risposte accettate) è sostenuta e completa; (2) ognuno dei 4 distrattori è davvero sbagliato; (3) il «perche» di ogni distrattore è vero e spiega PROPRIO quell\'opzione; (4) passaggi, formule e unità sono corretti e le citazioni sostengono la risposta (il rimando alla pagina «(p. 12)» nei passaggi e nei «perche» è voluto, non è un errore); (5) ogni distrattore è plausibile per chi ha studiato poco: stesso argomento e stessa forma della corretta, non assurdo, non casuale, non palesemente fuori tema. Restituisci {"correzioni":[{"i":numero,"corretta_ok":bool,"distrattori_errati":[4 bool: true se il distrattore n.1..4 è davvero sbagliato],"distrattori_deboli":[4 bool: true se il distrattore n.1..4 è assurdo o non plausibile],"perche_ok":[4 bool: true se il «perche» del distrattore n.1..4 è vero e riguarda proprio lui],"passaggi_ok":bool,"problema":"breve, vuoto se tutto va","perche_nuovi":{"n":"solo per un «perche» falso: il perché vero di quel distrattore, dalle fonti"},"distrattori_nuovi":{"n":{"opzione":"solo per un distrattore anch\'esso corretto o debole: un errore plausibile dello stesso argomento, sbagliato secondo le FONTI, lungo come gli altri","perche":"…"}},"passaggi_nuovi":["solo se passaggi_ok è false: i passaggi corretti"],"campi_nuovi":{"domanda":"…","opzioni":["la corretta per prima","…5"],"perche":["…4"],"passaggi":["…"]}}]}, uno per OGNI domanda (completamenti: elenchi vuoti). «scelto_alla_cieca» = distrattore scelto da chi non aveva la soluzione: controlla bene se è davvero sbagliato; «rilievo_cieco» = la sua obiezione: se è fondata scrivila in «problema». «correggi»: difetti di forma da togliere: rispondi anche con «campi_nuovi» (completamenti: «domanda» con «……» al posto della risposta e sempre «risposte», tradotte), solo i campi che cambi, cambiando il meno possibile e fedele alle FONTI. «forma»: «negativa» (quale è falsa, NON, tranne): la corretta è l\'affermazione falsa o esclusa e i distrattori sono affermazioni VERE; «davvero sbagliato» vuol dire che non risponde alla domanda e il «perche» spiega perché è vera.\n'.replace(sp ? /\(3\)[^;]*; | e nei «perche»|"perche_ok":[^\]]*\],|"perche_nuovi":\{[^}]*\},|,"perche":"…"|"perche":\["…4"\],| e il «perche»[^.]*/g : /^$/, '') + JSON.stringify(correzioni) + '\nFONTI:\n' + perRevisori(fonti, cc, citate(cc, tutte) || tutte, correzioni.flatMap(x => ds[x.i]._riv || [])) },
       ], 'revisiona', { evita, temp: 0, ...extra });
       // 07/12: Cohere traduce le chiavi («corrections», «issue»); 09/12: «i» come testo, «problema» nullo o in array (prima «Esito incompleto», 21 sospese su 92)
       const cj = controllo.j || {}; giudizi = Array.isArray(cj.correzioni) ? cj.correzioni : Array.isArray(cj.corrections) ? cj.corrections : Array.isArray(cj) ? cj : [];
@@ -356,10 +359,10 @@ const CervelloQuiz = (() => {
     for (const [i, d] of ds.entries()) { if (!d._correggi) continue;
       const gz = giudizi.find(x => x && typeof x === 'object' && Number(x.i) === i) || {}, v = campiNuovi(gz.campi_nuovi, d), tx = (x: unknown, n?: number): x is string[] => Array.isArray(x) && x.every(y => typeof y === 'string' && y.trim()) && (!n || x.length === n);
       const n = { ...d, q: typeof v.domanda === 'string' && v.domanda.trim().length >= 15 ? v.domanda : d.q, o: tx(v.opzioni, 5) ? v.opzioni : d.o, ew: tx(v.perche, 4) ? v.perche : d.ew, e: tx(v.passaggi) && v.passaggi.length >= 3 ? v.passaggi : d.e,
-        ...(d.t === 'fill' && tx(v.risposte) ? { a: v.risposte, show: v.risposte[0] } : {}) };
+        ...(d.t === 'fill' && tx(v.risposte) ? { a: v.risposte, show: v.risposte[0] } : {}), ...(d._cp ? CO.correggi({ ...d, q: v.domanda || d.q }, v) : {}) };
       delete n._correggi;
       // riparata = un campo cambiato, il filtro non trova più difetti e, se era la quota delle corrette più lunghe, ora la corretta non lo è
-      const cambiato = JSON.stringify([n.q, n.o, n.ew, n.e, n.a]) !== JSON.stringify([d.q, d.o, d.ew, d.e, d.a]), quota = d._correggi.some((m: string) => /in troppe domande/.test(m));
+      const cambiato = JSON.stringify([n.q, n.o, n.ew, n.e, n.a, n.show]) !== JSON.stringify([d.q, d.o, d.ew, d.e, d.a, d.show]), quota = d._correggi.some((m: string) => /in troppe domande/.test(m));
       // 09/12 notte: un rilievo solo d'italiano del cieco che il secondo revisore non corregge né conferma (nessun problema) era infondato: la domanda resta com'è
       const pr = [gz.problema, gz.issue, gz.problem].find(x => x !== undefined);
       const sciolto = !cambiato && lievi.has(i) && d._correggi.every((m: string) => /^(?:italiano|indizi):/.test(m)) && !(Array.isArray(pr) ? pr.filter(Boolean).join('') : typeof pr === 'string' ? pr.trim() : '');
@@ -371,31 +374,36 @@ const CervelloQuiz = (() => {
   }
 
   // ---------- il «cervello» (04/12, motore unico B1): un gruppo = scrittura + controlli locali + revisore cieco ----------
-  interface Cervello { cantiere?: Set<string>; provate?: string[]; quotaT3?: number; unita?: Fonte[]; rilanciaRevisione?: boolean; riprendi?: { candidate: any[]; modelli: string[] }; budgetPrompt?: number; o: RichiestaQuiz; fonti: Fonte[]; testoFonti: string; banca: string[]; gia: string[]; buone: any[]; modelli: Set<string>; misure: MisuraQuiz[];
+  /** 22/12: le domande di collegamento (chunk quiz-collega.js). Lo riempie crea() prima di scriverle; una domanda con `_cp` la fa solo lui, quindi dov'è `_cp` c'è. */
+  let CO: typeof CollegaQuiz;
+  interface Cervello { nAbb?: number;
+    cantiere?: Set<string>; provate?: string[]; quotaT3?: number; unita?: Fonte[]; rilanciaRevisione?: boolean; riprendi?: { candidate: any[]; modelli: string[] }; budgetPrompt?: number; o: RichiestaQuiz; fonti: Fonte[]; testoFonti: string; banca: string[]; gia: string[]; buone: any[]; modelli: Set<string>; misure: MisuraQuiz[];
     specifica: string; scheda?: SchedaQuiz; applicazioni: string[]; soloApplicazione?: string; imparaApplicazioni: boolean; revisoreInPausa?: boolean; }
   interface EsitoGruppo { pronte: any[]; sospese: [any, string][]; difetti: [any, string][]; scartate: number; }
   async function scrivi(c: Cervello, nM: number, nF: number, feedback: string, passo: (t: string) => void): Promise<any[]> {
     const out: any[] = [], { o, applicazioni } = c;
-    const blocco = async (multiple: number, completamenti: number) => {
+    let nA = c.nAbb || 0;
+    const blocco = async (multiple: number, completamenti: number, abb = 0) => {
+      const col = (m: { role: string; content: string }[]) => abb ? CO.messaggi(m, abb) : m;
       const tutte = c.gia.concat(c.buone.concat(out).map(d => d.q)), oo = { ...o, extra: [o.extra, c.specifica].filter(Boolean).join('\n') };
       // 05/12: l'elenco «già presenti» usa solo lo spazio che resta nel budget del prompt (coda), al massimo GIA_MAX caratteri
-      const senza = c.budgetPrompt ? msgGenera(oo, c.fonti, multiple, completamenti, [], applicazioni, feedback).reduce((t, m) => t + m.content.length, 0) : 0;
+      const senza = c.budgetPrompt ? col(msgGenera(oo, c.fonti, multiple, completamenti, [], applicazioni, feedback)).reduce((t, m) => t + m.content.length, 0) : 0;
       const gia = ultimeGia(tutte, c.budgetPrompt ? Math.min(GIA_MAX, c.budgetPrompt - senza) : GIA_MAX);
       // 10/12 variante B: prima i fatti (frasi vere, sparsi), poi una multipla per fatto; senza fatti validi il lotto segue il percorso di sempre
       let fq: { fatti: { s: number }[]; testo: string } | null = null;
-      if (multiple && !completamenti && variante() === 'fatti') {
+      if (multiple && !completamenti && !abb && variante() === 'fatti') {
         await caricaChunk('quiz-fatti.js', () => typeof FattiQuiz !== 'undefined');
         fq = await FattiQuiz.prepara((m, op) => chiediMisurato(c.misure, m, 'genera', op), oo, numera(c.fonti), multiple, gia, x => c.modelli.add(x));
       }
-      const r = await chiediMisurato(c.misure, msgGenera(oo, c.fonti, fq ? fq.fatti.length : multiple, fq ? 0 : completamenti, gia, applicazioni, feedback, fq?.testo), 'genera',
-        { temp: .5, attese: (multiple + completamenti) * IA.TOK_DOMANDA, schema: fq ? FattiQuiz.schema(schema(true)) : schema(!!multiple) });
+      const r = await chiediMisurato(c.misure, col(msgGenera(oo, c.fonti, fq ? fq.fatti.length : multiple, fq ? 0 : completamenti, gia, applicazioni, feedback, fq?.testo)), 'genera',
+        { temp: .5, attese: (multiple + completamenti + abb) * IA.TOK_DOMANDA, schema: fq ? FattiQuiz.schema(schema(true)) : abb ? CO.schema(schema(true), !multiple) : schema(!!multiple) });
       c.modelli.add(r.modello);
       if (c.imparaApplicazioni && !applicazioni.length && Array.isArray(r.j?.applicazioni)) {
         for (const nome of r.j.applicazioni) {
           if (typeof nome === 'string' && nome.trim() && !applicazioni.includes(nome.trim())) applicazioni.push(nome.trim());
         }
       }
-      for (const [i, d] of (r.j?.domande || []).slice(0, multiple + completamenti).entries()) {
+      for (const [i, d] of (r.j?.domande || []).slice(0, multiple + completamenti).concat(abb ? CO.leggi(r.j, abb, s => (citDaNumeri([{ s }], c.fonti) as { t?: unknown }[])[0]) : []).entries()) {
         const applicazione = typeof d.applicazione === 'string' ? d.applicazione.trim() : '';
         if (c.soloApplicazione && applicazione !== c.soloApplicazione) continue;
         // 06/12 (quiz da 14 fermo a 8): i modelli scrivono lo spazio come «…», «[...]» o «____» e «a» come testo singolo;
@@ -403,8 +411,8 @@ const CervelloQuiz = (() => {
         const fill = !multiple && d && typeof d.q === 'string' ? { a: typeof d.a === 'string' ? [d.a] : d.a,
           q: /……|\.\.\.|___/.test(d.q) ? d.q : d.q.replace(/\[\s*…+\s*\]|\(\s*…+\s*\)|_{2,}|…+/, '……') } : {};
         // variante B: la citazione è la frase del fatto (numero «fi», altrimenti lo stesso posto), mai il testo scritto dal modello
-        out.push({ ...d, ...fill, cit: citDaNumeri(fq ? [{ s: FattiQuiz.s(fq.fatti, d, i) }] : d.cit, c.fonti), _prov: r.prov, _da: r.prov + (r.modello ? ':' + r.modello : ''), applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
-          t: multiple ? 'mcq' : 'fill', lv: multiple ? d.lv : 'Completamento', ...CategoriaQuiz.decidi(d, o.categoria) });
+        out.push({ ...d, ...fill, cit: d._cp ? d.cit : citDaNumeri(fq ? [{ s: FattiQuiz.s(fq.fatti, d, i) }] : d.cit, c.fonti), _prov: r.prov, _da: r.prov + (r.modello ? ':' + r.modello : ''), applicazione: applicazioni.includes(applicazione) ? applicazione : undefined,
+          t: d._cp ? d.t : multiple ? 'mcq' : 'fill', lv: multiple || d._cp ? d.lv : 'Completamento', ...CategoriaQuiz.decidi(d, o.categoria) });
       }
     };
     // variante L (blocco 5, docs/architettura/quiz-variante-L.md): prima le domande del cantiere (L1–L5, 0 token), poi filtro, cieco (L6) e correzioni
@@ -420,8 +428,9 @@ const CervelloQuiz = (() => {
     }
     for (let k = 0; k < nM; k += LOTTO_DOMANDE) {   // E (06/12): stessa grandezza della coda (prima 6)
       passo('Scrivo le multiple ' + (k + 1) + '–' + Math.min(nM, k + LOTTO_DOMANDE) + '…');
-      await blocco(Math.min(LOTTO_DOMANDE, nM - k), 0);
+      await blocco(Math.min(LOTTO_DOMANDE, nM - k), 0, nA); nA = 0;
     }
+    if (nA) { passo('Scrivo i collegamenti…'); await blocco(0, 0, nA); }
     if (nF) { passo('Scrivo i completamenti…'); await blocco(0, nF); }
     if (extra.length) { c.fonti = c.fonti.concat(extra); c.testoFonti += '\n\n' + extra.map(f => f.testo).join('\n\n'); }
     return out;
@@ -457,7 +466,7 @@ const CervelloQuiz = (() => {
       // 12/12 (passo 2 del collaudo, fisica EN: 22 completamenti del cantiere su 26 scartati per «inglese»): un completamento con sole parole inglesi
       // si traduce nella stessa chiamata del revisore delle correzioni («domanda» e «risposte»), come le multiple
       if (p && (d.t === 'mcq' && Array.isArray(d.o) && (d.o.length === 5 || quattro) && p.every(m => RIPARABILE.test(m) || (quattro && /^servono 5 opzioni/.test(m)))
-        || d.t === 'fill' && p.every(m => /^parole inglesi/.test(m)))) {
+        || (d.t === 'fill' || d._cp) && p.every(m => /^parole inglesi/.test(m) || d._cp && /^(?:coppie troppo|riferimento al)/.test(m)))) {
         d._correggi = p.map(m => quattro && /^servono 5 opzioni/.test(m) ? 'servono 5 opzioni: manca un distrattore, aggiungilo come n 4 (sbagliato secondo le FONTI, plausibile, della stessa forma degli altri) con il suo «perché»' : m); problemi.delete(d); } }
 
     const sane = candidate.filter(d => !problemi.has(d));
@@ -533,7 +542,7 @@ const CervelloQuiz = (() => {
    *  07/12 (allineamento 4): vale anche per «Rigenera tutte», «Rigenera domanda pronta» e «Aggiungi una domanda»; con `vicino` (la citazione
    *  della domanda da rigenerare) parte dal blocco che la contiene, così la variante legge lo stesso brano e non la testa della fonte. */
   async function finestraLotto(o: RichiestaQuiz, fonti: Fonte[], da: number, vicino?: string): Promise<{ fonti: Fonte[]; cursore: number; budget: number } | null> {
-    const base = msgGenera(o, [], o.nMcq, o.nFill, [], [], '').reduce((t, m) => t + m.content.length, 0) + RISERVA_LOTTO;
+    const base = msgGenera(o, [], o.nMcq, o.nFill, [], [], '').reduce((t, m) => t + m.content.length, 0) + RISERVA_LOTTO + (o.nAbb ? CO.regola(o.nAbb).length : 0);
     const budget = await IA.budgetComune('genera', IA.USCITA.genera, base + 2000); if (budget === null) return null;   // nessun modello regge un lotto: decide il router
     // 09/12: le FONTI arrivano numerate («⟨123⟩ » davanti a ogni frase, ~6-8% in più): il budget del modello lo deve reggere
     const max = Math.min(FONTE_LOTTO, Math.floor((budget - base) / 1.08));
@@ -551,7 +560,10 @@ const CervelloQuiz = (() => {
   const RISERVA_LOTTO = 800;
 
   // ---------- l'intero processo ----------
+  const TIPI = ['mcq', 'fill', 'abbinamento'] as const, quanti = (l: { t: string }[], t: string) => l.filter(d => d.t === t).length;
   async function crea(o: RichiestaQuiz, passo: (t: string) => void, destinazione?: DestinazioneQuiz): Promise<QCreato> {
+    const nAbb = o.nAbb || 0, chieste = { mcq: o.nMcq, fill: o.nFill, abbinamento: nAbb };
+    if (nAbb) await caricaChunk('quiz-collega.js', () => typeof CollegaQuiz !== 'undefined').then(() => { CO = CollegaQuiz; });
     const chiavi = Array.from(new Set((o.argomento + ' ' + o.extra).split(/[\s,;:/()«»"]+/).map(n2).filter(w => w.length > 3))).slice(0, 12);
     const fonti: Fonte[] = [];
     const testoIncollato = o.testoIncollato?.trim();
@@ -592,29 +604,30 @@ const CervelloQuiz = (() => {
     const giri = destinazione?.lotto ? 1 : 3;
     for (let giro = 1; giro <= giri; giro++) {
       // 04/12: le domande sospese non occupano posti; si rigenera finché le pronte arrivano al numero richiesto (max 3 giri)
-      const mancaM = o.nMcq - c.buone.filter(d => d.t === 'mcq').length, mancaF = o.nFill - c.buone.filter(d => d.t === 'fill').length;
-      if (mancaM <= 0 && mancaF <= 0 || c.revisoreInPausa) break;
-      if (giro > 1) passo('Rigenero ' + (Math.max(0, mancaM) + Math.max(0, mancaF)) + ' domande con i problemi trovati…');
+      const [mancaM, mancaF, mancaA] = TIPI.map(t => Math.max(0, chieste[t] - quanti(c.buone, t)));
+      if (!(mancaM + mancaF + mancaA) || c.revisoreInPausa) break;
+      c.nAbb = mancaA;
+      if (giro > 1) passo('Rigenero ' + (mancaM + mancaF + mancaA) + ' domande con i problemi trovati…');
       // allineamento 4 (solo fuori dai lotti, che fanno un giro): dal giro 2 il router può aver imparato un tetto più basso (es. i token al
       // minuto di Groq dalla prima risposta). La finestra si ricalcola dallo stesso blocco: resta dentro quella del giro 1 (le citazioni si
       // ritrovano) invece di farla accorciare alla cieca. Il feedback dei giri 2–3 sta in RISERVA_LOTTO (l'elenco «già presenti» si adatta):
       // un posto in più per il feedback non ha cambiato nulla nemmeno con la finestra piena (test/rigenera_finestra.py, mutazione verde)
       const f2 = giro > 1 && finestra && await finestraLotto(o, tutteFonti, q!.cursoreFonte || 0, d0?.cit?.[0]?.t);
       if (f2) Object.assign(c, { fonti: f2.fonti, testoFonti: f2.fonti.map(f => f.testo).join('\n'), budgetPrompt: f2.budget });
-      const g = await gruppo(c, Math.max(0, mancaM), Math.max(0, mancaF), fb, passo, giro);
+      const g = await gruppo(c, mancaM, mancaF, fb, passo, giro);
       c.buone.push(...g.pronte);
       g.sospese.forEach(([d, m]) => sospese.set(d, m));
       scartate += g.scartate;
       fb = g.difetti.slice(0, 8).map(([d, m]) => '- «' + String(d.q).slice(0, 90) + '»: ' + m).join('\n');
     }
     let buone = c.buone;
-    buone = buone.filter(d => d.t === 'mcq').slice(0, o.nMcq).concat(buone.filter(d => d.t === 'fill').slice(0, o.nFill));
+    buone = TIPI.flatMap(t => buone.filter(d => d.t === t).slice(0, chieste[t]));
     // 06/12: in un lotto della coda, domande scritte ma tutte scartate dai controlli non fermano tutto (prima: pausa a 8/14): il lotto conta
     // e la coda prosegue fino a maxLotti. Se il modello non ne scrive nessuna resta la pausa con «Riprendi generazione» (test/assistente.py).
-    if (!buone.length && !sospese.size && (!destinazione?.lotto || !scartate)) throw new Error('Nessuna domanda ha superato i controlli. Prova con fonti più pertinenti o un argomento più preciso.');
+    if (!buone.length && !sospese.size && (!destinazione?.lotto || !scartate && !nAbb)) throw new Error('Nessuna domanda ha superato i controlli. Prova con fonti più pertinenti o un argomento più preciso.');
     const id = destinazione?.quiz.id || 'qc-' + uid();
     const converti = (d: typeof buone[number], i: number): DomB => ({ ...(d.cat ? { cat: d.cat, catStimata: d.catStimata } : CategoriaQuiz.decidi(d, o.categoria)), schedaQuiz: o.scheda, id: id + '-' + (destinazione ? uid() : i + 1), sk: id, applicazione: d.applicazione, t: d.t, lv: d.lv, q: String(d.q).trim(), o: d.t === 'mcq' ? d.o.map((x: string) => String(x).trim()) : undefined,
-      a: d.t === 'fill' ? d.a.map(String) : undefined, show: d.t === 'fill' ? String(d.show || d.a[0]) : undefined, e: d.e.map(String), ew: (d.ew || []).map(String), r: String(d.r || fonti[0].nome),
+      a: d.t === 'fill' ? d.a.map(String) : undefined, show: d.t === 'fill' ? String(d.show || d.a[0]) : d._cp ? d.show : undefined, ...(d._cp ? { coppieOk: d.coppieOk } : {}), e: d.e.map(String), ew: (d.ew || []).map(String), r: String(d.r || fonti[0].nome),
       cit: d.cit.map((c: {t: string}) => {
         const fonte = fonti.find(f => n2(f.testo).includes(n2(c.t)));
         const porzione = fonte?.testo.split(/(?=\[\[)/).find(t => n2(t).includes(n2(c.t)));
@@ -622,9 +635,9 @@ const CervelloQuiz = (() => {
         return { t:c.t.trim(), f:nome, l:linkFonte(fonti, nome) };
       }), gen: true });
     const domande = buone.map(converti);
-    const daRivedere = (['mcq', 'fill'] as const).flatMap(tipo => Array.from(sospese).filter(([d]) => d.t === tipo)
-      .slice(0, (tipo === 'mcq' ? o.nMcq : o.nFill) - domande.filter(d => d.t === tipo).length)
-      .map(([d, motivo], i) => ({ domanda: converti(d, domande.length + (tipo === 'fill' ? o.nMcq : 0) + i), motivo })));
+    const daRivedere = TIPI.flatMap(tipo => Array.from(sospese).filter(([d]) => d.t === tipo)
+      .slice(0, chieste[tipo] - quanti(domande, tipo))
+      .map(([d, motivo], i) => ({ domanda: converti(d, domande.length + (tipo === 'mcq' ? 0 : o.nMcq + (tipo === 'fill' ? 0 : o.nFill)) + i), motivo })));
     if (destinazione) {
       const precedente = destinazione.quiz;
       const attuale = ArchivioQuiz.quiz(id);
@@ -638,8 +651,8 @@ const CervelloQuiz = (() => {
       } else if (destinazione.rigenera) {
         // 04/12: ogni pronta nuova prende il posto di una domanda in coda dello stesso tipo; le altre contano un tentativo
         const via = new Set<string>();
-        for (const tipo of ['mcq', 'fill'] as const) {
-          const n = domande.filter(d => d.t === tipo).length;
+        for (const tipo of TIPI) {
+          const n = quanti(domande, tipo);
           pendenti.filter(x => x.domanda.t === tipo && destinazione.rigenera!.includes(x.domanda.id)).slice(0, n).forEach(x => via.add(x.domanda.id));
         }
         pendenti = pendenti.filter(x => !via.has(x.domanda.id)).map(x => destinazione.rigenera!.includes(x.domanda.id) ? { ...x, tentativi: (x.tentativi || 0) + 1 } : x);
@@ -655,7 +668,7 @@ const CervelloQuiz = (() => {
         aggiornato.fonti = tutteFonti.map(f => ({ nome:f.nome, id:f.id, pagine:f.pagine, mimeType:o.fonti.find(x => x.id === f.id)?.mimeType }));
         if (finestra) aggiornato.cursoreFonte = finestra.cursore;
         aggiornato.applicazioni = Array.from(new Set([...(attuale.applicazioni || []), ...applicazioni]));
-        const tutte = aggiornato.domande, presF = tutte.filter(d => d.t === 'fill').length;
+        const tutte = aggiornato.domande, presF = quanti(tutte, 'fill'), presA = quanti(tutte, 'abbinamento');
         let rip = attuale.ripresa;
         // 06/12: due lotti di completamenti senza nessuna pronta → i completamenti mancanti diventano multiple (si arriva al numero chiesto)
         if (o.nFill && !domande.some(d => d.t === 'fill') && !rip.pianoSchede) {
@@ -663,9 +676,13 @@ const CervelloQuiz = (() => {
           if (rip.vuotiF! >= 2 && rip.nFill > presF) { passo('I completamenti non superano i controlli: li sostituisco con ' + (rip.nFill - presF) + ' multiple…'); rip = { ...rip, nMcq: rip.nMcq + rip.nFill - presF, nFill: presF }; }
           aggiornato.ripresa = rip;
         }
-        const mancanoM = tutte.filter(d => d.t === 'mcq').length < rip.nMcq;
-        const mancanoF = presF < rip.nFill;
-        if (!mancanoM && !mancanoF) delete aggiornato.ripresa;
+        // 22/12: lo stesso per i collegamenti (non ogni testo ha 4 coppie chiare); quelli in coda escono, il loro posto è preso
+        if (nAbb && !quanti(domande, 'abbinamento')) {
+          rip = { ...rip, vuotiA: (rip.vuotiA || 0) + 1 };
+          if (rip.vuotiA! >= 2) { passo('Da queste pagine non escono collegamenti: scrivo multiple al loro posto…'); rip = { ...rip, nMcq: rip.nMcq + (rip.nAbb || 0) - presA, nAbb: presA }; aggiornato.daRivedere = pendenti.filter(x => x.domanda.t !== 'abbinamento'); }
+          aggiornato.ripresa = rip;
+        }
+        if (quanti(tutte, 'mcq') >= rip.nMcq && presF >= rip.nFill && presA >= (rip.nAbb || 0)) delete aggiornato.ripresa;
       }
       await ArchivioQuiz.salvaQuiz(aggiornato);
       return aggiornato;
@@ -685,9 +702,9 @@ const CervelloQuiz = (() => {
     // 06/12 (scelta dell'utente): si rigenerano tutte, anche dopo 3 tentativi (prima sparivano dal «Rigenera» e il quiz restava 0/N)
     for (const x of r.daRivedere || []) gruppi.set(x.domanda.schedaQuiz, [...(gruppi.get(x.domanda.schedaQuiz) || []), x]);
     for (const [scheda, coda] of gruppi) {
-      const nMcq = coda.filter(x => x.domanda.t === 'mcq').length;
+      const [nMcq, nFill, nAbb] = TIPI.map(t => quanti(coda.map(x => x.domanda), t));
       const extra = 'Riscrivi queste domande correggendo il problema indicato:\n' + coda.slice(0, 12).map(x => '- «' + x.domanda.q.slice(0, 120) + '»' + (x.domanda.applicazione ? ' (applicazione: ' + x.domanda.applicazione + ')' : '') + ': ' + x.motivo).join('\n');
-      r = await crea({ ...r, scheda, fonti, extra, nMcq, nFill: coda.length - nMcq }, passo, { quiz: ArchivioQuiz.quiz(r.id) || r, rigenera: coda.map(x => x.domanda.id) });
+      r = await crea({ ...r, scheda, fonti, extra, nMcq, nFill, nAbb }, passo, { quiz: ArchivioQuiz.quiz(r.id) || r, rigenera: coda.map(x => x.domanda.id) });
     }
     return r;
   }
@@ -700,16 +717,17 @@ const CervelloQuiz = (() => {
     const scheda = o.pianoSchede?.findIndex((s, i) => tutte.filter(d => d.schedaQuiz === i).length < s.multiple + s.completamenti);
     const target = scheda === undefined ? undefined : o.pianoSchede?.[scheda];
     const presenti = target ? tutte.filter(d => d.schedaQuiz === scheda) : tutte;
-    const nMcq = Math.min(LOTTO_DOMANDE, Math.max(0, (target?.multiple ?? o.nMcq) - presenti.filter(d => d.t === 'mcq').length));
-    const nFill = Math.min(LOTTO_DOMANDE - nMcq, Math.max(0, (target?.completamenti ?? o.nFill) - presenti.filter(d => d.t === 'fill').length));
-    return crea({ ...o, scheda, nMcq, nFill }, passo, { quiz: r, lotto: true });
+    const [mM, mF, mA] = TIPI.map(t => Math.max(0, (t === 'mcq' ? target?.multiple ?? o.nMcq : t === 'fill' ? target?.completamenti ?? o.nFill : target ? 0 : o.nAbb || 0) - quanti(presenti, t)));
+    // 22/12: i collegamenti si dividono fra i lotti che restano (ognuno legge un tratto diverso della fonte) e stanno nella stessa chiamata delle multiple
+    const nAbb = mA && Math.ceil(mA / Math.ceil((mM + mF + mA) / LOTTO_DOMANDE)), nMcq = Math.min(LOTTO_DOMANDE - nAbb, mM), nFill = Math.min(LOTTO_DOMANDE - nAbb - nMcq, mF);
+    return crea({ ...o, scheda, nMcq, nFill, nAbb }, passo, { quiz: r, lotto: true });
   }
 
   const TRANSITORIO = /429|limite|quota|pausa|rete|network|fetch|timeout|tempo|5\d\d/i;
   /** 04/12 motore unico B2: la generazione passa dalla coda persistente: lease tra schede, ripresa dopo un limite e alla riapertura. */
   async function generaInCoda(o: RichiestaQuiz, r: QCreato, stato: HTMLElement): Promise<QCreato> {
     await caricaStrumentiQuiz();
-    const acc = CodaQuiz.accountAttuale(), src = { tipo: 'qcreato' as const, id: r.id, versione: 'v1' }, spec = { quantita: o.nMcq + o.nFill }, tot = o.nMcq + o.nFill;
+    const acc = CodaQuiz.accountAttuale(), src = { tipo: 'qcreato' as const, id: r.id, versione: 'v1' }, tot = o.nMcq + o.nFill + (o.nAbb || 0), spec = { quantita: tot };
     let l = await CodaQuiz.aggiungi(acc, src, spec);
     if (l.stato === 'completato' || l.stato === 'annullato') { await CodaQuiz.elimina(acc, l.id); l = await CodaQuiz.aggiungi(acc, src, spec); }
     if (l.stato === 'in_pausa') l = await CodaQuiz.riprendi(acc, l.id, Date.now(), true);

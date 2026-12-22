@@ -108,7 +108,7 @@ function disegnaMano(g: CanvasRenderingContext2D, m: Mano, scala: number, sfondo
   }
   g.restore();
 }
-/** Curva da destra di `a` a sinistra di `b` (orizzontale ai due capi, come NotebookLM): i rami delle mappe e i legami di «Abbinamento» nel quiz (22/12). */
+/** Curva da destra di `a` a sinistra di `b` (orizzontale ai due capi, come NotebookLM): i rami delle mappe e i legami di «Collegamento» nel quiz (22/12). */
 function curvaRamo(a: PosMappa, b: PosMappa, scarto = 0): string {
   const x1 = a.x + a.w + scarto, y1 = a.y + a.h / 2, x2 = b.x, y2 = b.y + b.h / 2, dx = (x2 - x1) / 2;
   return 'M' + x1 + ' ' + y1 + 'C' + (x1 + dx) + ' ' + y1 + ' ' + (x2 - dx) + ' ' + y2 + ' ' + x2 + ' ' + y2;

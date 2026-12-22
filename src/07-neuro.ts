@@ -319,6 +319,8 @@ const Neuro = (() => {
   }
   /** ew per distrattore (ew[k − 1] spiega o[k]) senza i «perché» delle opzioni tolte da formaMultipla. */
   const senzaTolti = (ew: string[], tolti: number[]): string[] => ew.filter((_, i) => !tolti.includes(i + 1));
+  /** Le coppie di un collegamento, un solo controllo per Crea quiz e .imcpack: due testi non vuoti ciascuna. */
+  const formaCoppie = (x: unknown): [string, string][] => (Array.isArray(x) ? x : []).filter(p => Array.isArray(p) && str(p[0]).trim() && str(p[1]).trim()).map(p => [str(p[0]).trim(), str(p[1]).trim()]);
   /** Una domanda in formato qualsiasi (alias it/en) → DomB; null se inutilizzabile. */
   function daAlias(x: any, sk: string): any | null {
     if (!x || typeof x !== 'object') return null;
@@ -328,7 +330,10 @@ const Neuro = (() => {
     const ans = prendi(x, 'corretta', 'answer', 'correct', 'risposta', 'risposta_corretta', 'c', 'correctIndex', 'esatta');   // U-075: «esatta» = indice del formato Centro/Drive (prima la corretta diventava la prima opzione)
     const e = prendi(x, 'e', 'spiegazione_passi', 'explanation', 'spiegazione', 'solution') || '';
     const d: any = { id: '', sk, t: 'mcq', lv: str(prendi(x, 'lv', 'livello', 'level')) || 'Applicativo', q, e: Array.isArray(e) ? e.map(str) : str(e) };
-    if (Array.isArray(o) && o.length >= 2) {
+    if (x.t === 'abbinamento') {   // 22/12: un «Collegamento» esportato e reimportato si perdeva
+      const cp = formaCoppie(x.coppieOk); if (cp.length < 2) return null;
+      Object.assign(d, { t: 'abbinamento', coppieOk: cp, show: cp.map(p => p.join(' → ')).join('; ') });
+    } else if (Array.isArray(o) && o.length >= 2) {
       const ops = o.map((v: any) => str(typeof v === 'object' && v ? prendi(v, 'text', 'testo', 't') : v).trim());
       let c = 0;
       if (typeof ans === 'number' && ans >= 0 && ans < ops.length) c = ans;
@@ -362,12 +367,12 @@ const Neuro = (() => {
   }
   const TIPI_U = ['mcq', 'fill', 'sequenza', 'abbinamento', 'risposta_aperta_rubrica'];
   /** U-075: domanda nella forma universale di Dominio.esporta (testo in `t`, tipo in `tipoDomanda`, per il completamento le risposte in `o`)
-   *  → forma che daAlias legge. Le altre forme passano com'erano. false: un tipo che Crea quiz non gestisce (sequenza, abbinamento, aperta). */
+   *  → forma che daAlias legge. Le altre forme passano com'erano. false: un tipo che Crea quiz non gestisce (sequenza, aperta). */
   function daUniversale(x: unknown): unknown {
     if (!x || typeof x !== 'object') return x;
     const g = x as Record<string, unknown>, eTipo = (v: unknown): v is string => typeof v === 'string' && TIPI_U.includes(v);
     const tipo = eTipo(g.tipoDomanda) ? g.tipoDomanda : eTipo(g.t) ? g.t : 'mcq';
-    if (tipo !== 'mcq' && tipo !== 'fill') return false;
+    if (tipo !== 'mcq' && tipo !== 'fill' && tipo !== 'abbinamento') return false;
     if (g.q != null || typeof g.t !== 'string' || eTipo(g.t)) return x;
     const y: Record<string, unknown> = { ...g, q: g.t, t: tipo };
     if (typeof g.cit === 'string' && !g.r) y.r = g.cit;
@@ -439,5 +444,5 @@ const Neuro = (() => {
   return { MAX_LOG, MAX_TOKEN_MICRO, TESTO_FATICA, NOMI_DISTR,
     bloom, normalizza, aggiungiTentativo, stepDi, tipoDistrattore, caso, votoCaso, pianifica, piuGiorni,
     interleave, filaMax, fatica, prontaL1, imbuto, promptMicro, parole, serveBreaker, promptGemini,
-    calcola, varianti, cloze, parseTollerante, sembraJson, importa, formaMultipla, deduplica, daEsportare, compatto, pacchetto, copertura, prossimoStato };
+    calcola, varianti, cloze, parseTollerante, sembraJson, importa, formaMultipla, formaCoppie, deduplica, daEsportare, compatto, pacchetto, copertura, prossimoStato };
 })();

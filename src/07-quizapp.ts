@@ -256,7 +256,7 @@ const QuizApp = (() => {
     const salva = (fai?: () => void) => { if (!prova && strumenti) strumenti.salva(fai); else if (fai) fai(); };
     const archM = Dominio.archetipoMateria(m);
     // v0.52 (BP2): sequenza (ordine da ricostruire), abbinamento (coppie) e risposta aperta valutata con una rubrica locale
-    const NOMI_TIPO: Record<string, string> = { mcq: 'Risposta multipla', fill: 'A completamento', sequenza: 'Metti in ordine', abbinamento: 'Abbinamento', risposta_aperta_rubrica: 'Risposta aperta' };
+    const NOMI_TIPO: Record<string, string> = { mcq: 'Risposta multipla', fill: 'A completamento', sequenza: 'Metti in ordine', abbinamento: 'Collegamento', risposta_aperta_rubrica: 'Risposta aperta' };
     const codice = (d: DomB) => d.t === 'risposta_aperta_rubrica' && !!d.linguaCodice;
     const nuovoTipo = (d: DomB) => d.t === 'sequenza' || d.t === 'abbinamento' || d.t === 'risposta_aperta_rubrica';
     function ordineIniziale(d: DomB): number[] {
@@ -267,7 +267,7 @@ const QuizApp = (() => {
       return o;
     }
     const leggiLista = (v: any): string[] => { try { const j = JSON.parse(String(v)); return Array.isArray(j) ? j : []; } catch (_) { return []; } };
-    /** Legami di «Abbinamento»; da una sessione di prima (testi in `picked` o `abb`) ogni testo prende la prima casella libera uguale. */
+    /** Legami di «Collegamento»; da una sessione di prima (testi in `picked` o `abb`) ogni testo prende la prima casella libera uguale. */
     function legamiDi(x: Voce): number[] {
       const cp = x.d.coppieOk || []; if (x.legami?.length === cp.length) return x.legami;
       const t = x.picked !== null ? leggiLista(x.picked) : x.abb || [], usati = new Set<number>(); delete x.abb;

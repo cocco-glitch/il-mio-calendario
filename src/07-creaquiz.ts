@@ -24,7 +24,8 @@
 interface MisuraQuiz { fase: string; caratteri: number; uscita?: number; tokIn?: number; tokOut?: number; ms?: number; candidate?: number; revisionate?: number; pronte?: number; riparate?: number; motivi?: Record<string, number>; altri?: string[]; }
 interface DestinazioneQuiz { quiz: QCreato; applicazione?: string; sostituisci?: string; lotto?: boolean; rigenera?: string[] }
 interface SchedaQuiz { micro: string; priorita: string; copertura: string; multiple: number; completamenti: number; }
-interface RichiestaQuiz { pianoSchede?: SchedaQuiz[]; scheda?: number; argomento: string; materia: string; cosa: string; extra: string; testoIncollato?: string; fonti: Trovato[]; nMcq: number; nFill: number; vuotiF?: number; categoria?: CategoriaQ; pianoId?: string; voceId?: string; minuti?: number; }
+interface RichiestaQuiz { pianoSchede?: SchedaQuiz[]; scheda?: number; argomento: string; materia: string; cosa: string; extra: string; testoIncollato?: string; fonti: Trovato[]; nMcq: number; nFill: number; vuotiF?: number;
+  /** 22/12: domande di collegamento (07-cervellocollega.ts), al posto di altrettante multiple */ nAbb?: number; vuotiA?: number; categoria?: CategoriaQ; pianoId?: string; voceId?: string; minuti?: number; }
 interface QCreato extends Rec { firmaQD?: string; cursoreFonte?: number; uid?: string; codaId?: string; misure?: MisuraQuiz[]; pianoSchede?: SchedaQuiz[]; type: 'qcreato'; ripresa?: RichiestaQuiz; pianoId?: string; voceId?: string; minuti?: number; titolo: string; materia: string; argomento: string; cosa: string; fonti: { nome: string; id: string; pagine: string; mimeType?: string }[]; testoIncollato?: string; applicazioni?: string[]; domande: DomB[]; daRivedere?: { domanda: DomB; motivo: string; tentativi?: number }[]; creato: string; modelli: string[]; scartate: number; }
 
 /** E (allineamento 06/12): domande per richiesta all'AI, una sola costante per Crea quiz (cervello) e coda dei piani.
@@ -125,9 +126,9 @@ const CreaQuiz = (() => {
         stato.textContent = 'Leggo le fonti…';
         try {
           const fonti = await fontiDi(r);
-          const completamento = originale?.domanda.t === 'fill';
+          const tipo = originale?.domanda.t, altro = tipo === 'fill' || tipo === 'abbinamento';
           const extra = originale ? [nome, 'Riscrivi questa domanda: ' + originale.domanda.q, 'Problema da correggere: ' + originale.motivo].filter(Boolean).join('\n') : nome || '';
-          const aggiornato = await crea({ ...r, scheda: originale?.domanda.schedaQuiz ?? (nome && r.pianoSchede ? r.pianoSchede.findIndex(s => s.copertura === nome) : undefined), fonti, extra, nMcq: completamento ? 0 : 1, nFill: completamento ? 1 : 0 },
+          const aggiornato = await crea({ ...r, scheda: originale?.domanda.schedaQuiz ?? (nome && r.pianoSchede ? r.pianoSchede.findIndex(s => s.copertura === nome) : undefined), fonti, extra, nMcq: altro ? 0 : 1, nFill: tipo === 'fill' ? 1 : 0, nAbb: tipo === 'abbinamento' ? 1 : 0 },
             t => { stato.textContent = t; }, { quiz: r, applicazione: nome, sostituisci: originale?.domanda.id });
           if (v.corpo.isConnected) { v.chiudi(); apri(aggiornato); }
         } catch (errore) {
@@ -159,7 +160,7 @@ const CreaQuiz = (() => {
           coda.length ? h('details', null, h('summary.piccolo', null, 'Perché sono in coda'), ...coda.map(x => h('p.piccolo', null, x.domanda.q + ' — ' + x.motivo + (x.tentativi ? ' · tentativo ' + x.tentativi + '/' + MAX_TENTATIVI : '')))) : null,
           ...mano.map(x => h('div.gruppo', null, h('p', null, x.domanda.q), h('p.piccolo.tenue', null, 'Dopo ' + MAX_TENTATIVI + ' tentativi: ' + x.motivo),
             h('div.bottoni', null,
-              h('button.chip', { onclick: () => Editor.apri(x.domanda, r.id, nuova => { if (nuova) salva(x.domanda.id, nuova); }, true) }, 'Scrivila tu'),
+              x.domanda.coppieOk ? null : h('button.chip', { onclick: () => Editor.apri(x.domanda, r.id, nuova => { if (nuova) salva(x.domanda.id, nuova); }, true) }, 'Scrivila tu'),   // 22/12: l'editor non ha le coppie
               h('button.chip', { onclick: () => salva(x.domanda.id) }, 'Elimina')))),
         ];
       };
@@ -192,9 +193,9 @@ const CreaQuiz = (() => {
           })) : null,
         ...codaRivedere(),
         r.domande.length ? h('details', null, h('summary', null, 'Anteprima e banca delle domande'),
-          ...r.domande.map(d => h('details', null, h('summary', null, CategoriaQuiz.chip(d, true), ' ', d.q), h('p', null, (d.o || d.a || []).join(' · ')),
+          ...r.domande.map(d => h('details', null, h('summary', null, CategoriaQuiz.chip(d, true), ' ', d.q), h('p', null, d.coppieOk ? d.show : (d.o || d.a || []).join(' · ')),
             h('p', null, Array.isArray(d.e) ? d.e.join(' ') : d.e), h('p', null, d.r),
-            h('button.chip', { onclick: () => modifica(d) }, 'Modifica domanda'),
+            d.coppieOk ? null : h('button.chip', { onclick: () => modifica(d) }, 'Modifica domanda'),
             h('button.chip', { onclick: () => generaDomanda(d.applicazione, { domanda: d, motivo: 'Genera una variante dello stesso livello.' }) }, 'Rigenera domanda pronta'))),
           h('button.chip', { onclick: () => QuizApp.esporta(r.domande, 'tutti', r.titolo, Dominio.archetipoMateria(r.materia)) }, 'Esporta quiz')) : null,
         r.domande.length ? h('label', null, 'Modalità', modalita) : null,
@@ -322,13 +323,13 @@ const CreaQuiz = (() => {
     lavori.add(r.id);
     await ArchivioQuiz.pronto();
     if (!bozza) await ArchivioQuiz.salvaQuiz(r);
-    const stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), stato);
+    const chieste = o.nMcq + o.nFill + (o.nAbb || 0), stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), stato);
     radice().appendChild(pill);
     try {
       r = await generaInCoda(o, r, stato);
       // in coda restano solo le sospese che mancano al numero richiesto (per scheda e tipo)
       const quante = new Map<string, number>(), serve = (x: DomB) => { const s = x.schedaQuiz === undefined ? undefined : o.pianoSchede?.[x.schedaQuiz];
-        return x.t === 'mcq' ? s?.multiple ?? o.nMcq : s?.completamenti ?? o.nFill; };
+        return x.t === 'mcq' ? s?.multiple ?? o.nMcq : x.t === 'abbinamento' ? o.nAbb || 0 : s?.completamenti ?? o.nFill; };
       r.domande.forEach(d => { const c = d.schedaQuiz + d.t; quante.set(c, (quante.get(c) || 0) + 1); });
       const coda = (r.daRivedere || []).filter(x => { const c = x.domanda.schedaQuiz + x.domanda.t, n = quante.get(c) || 0; if (n >= serve(x.domanda)) return false; quante.set(c, n + 1); return true; });
       if (coda.length !== (r.daRivedere || []).length) { r = { ...r, daRivedere: coda }; await ArchivioQuiz.salvaQuiz(r); r = ArchivioQuiz.quiz(r.id) || r; }
@@ -339,11 +340,11 @@ const CreaQuiz = (() => {
       // 12/12 (FINALE.md, seme 332): tutte scartate e nessuna in coda → «0/N pronte — Apri» apriva un quiz vuoto; ora il motivo, Riprova e Chiudi
       if (!r.domande.length && !(r.daRivedere || []).length) throw new Error('Nessuna domanda valida da questo testo: prova con più pagine o un altro paragrafo');
       svuota(pill); pill.classList.remove('lavora'); pill.classList.add('pronta');
-      pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); apri(r); } }, r.domande.length + '/' + Math.max(o.nMcq + o.nFill, r.domande.length) + ' pronte' + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' + motivo : '') + ' — Apri'));
+      pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); apri(r); } }, r.domande.length + '/' + Math.max(chieste, r.domande.length) + ' pronte' + (r.daRivedere?.length ? ' · ' + r.daRivedere.length + ' in coda' + motivo : '') + ' — Apri'));
       try { Tocco.clic(1); } catch (_) { /* */ }
     } catch (e) {
       // U-084 (08/12): i lotti riusciti sono già nel record: la pillola li dice e li apre; «Riprova» riprende la stessa bozza
-      const x = ArchivioQuiz.quiz(r.id) || r, n = x.domande.length, tot = Math.max(o.nMcq + o.nFill, n);
+      const x = ArchivioQuiz.quiz(r.id) || r, n = x.domande.length, tot = Math.max(chieste, n);
       pill.querySelector('.audio-giro')?.remove();
       stato.textContent = '⚠️ ' + (n ? n + '/' + tot + ' pronte · ' + (tot - n) + ' non riuscite. ' : '') + maiuscola(IA.leggibile(e));
       pill.append(...[n ? h('button', { type: 'button', onclick: () => { pill.remove(); apri(x); } }, 'Apri') : null,

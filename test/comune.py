@@ -136,7 +136,7 @@ MASCOTTE_SPENTA = "try { if (localStorage.getItem('imc-mascotte') === null) loca
 FERMA = "(a => a.playState !== 'running' || (a.effect && a.effect.getComputedTiming().iterations === Infinity))"
 FERMO = "() => document.getAnimations().every(" + FERMA + ")"
 def abbina(pg, k, testo):
-    """Quiz «Abbinamento» (22/12): collega la voce `k` a sinistra alla casella di destra con quel testo, con i tocchi di chi usa l'app.
+    """Quiz «Collegamento» (22/12): collega la voce `k` a sinistra alla casella di destra con quel testo, con i tocchi di chi usa l'app.
     Una voce già collegata, toccata, scioglie il suo legame e resta scelta."""
     s = pg.locator('[data-abb="s%d"]' % k); s.click()
     if s.get_attribute('aria-pressed') != 'true': raise AssertionError('voce %d non scelta' % k)

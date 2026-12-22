@@ -242,7 +242,7 @@ const FiltroQuiz = (() => {
     if (best && !d.cit.some(c => n2(c.t) === n2(best!.t))) d.cit.push(best.f ? { t: best.t, f: best.f } : { t: best.t });
   }
   function controlla(d: any, fontiTesto: string, altre: string[]): string[] {
-    const p: string[] = [];
+    const p: string[] = d?.t !== 'abbinamento' ? [] : typeof CollegaQuiz !== 'undefined' ? CollegaQuiz.prepara(d) : ['tipo sconosciuto'];
     // 09/12 (collaudo della coda con AI vera): i modelli scrivono numeri come numeri (opzioni «3.84», passi, risposte): diventano testo.
     // Prima un'opzione numerica faceva crollare il lotto (x.replace in accorciaCorretta) o finiva in «servono 5 opzioni»
     // Stesso collaudo (seme 2, 54% scartate per «passi»): Gemini scrive passaggi e «perché» in UNA stringa con gli a capo, gpt-oss come
@@ -288,7 +288,8 @@ const FiltroQuiz = (() => {
     // 09/12 (giudici sul collaudo v2; ⭐ universalità): rimandi alla struttura di un libro qualsiasi (sezione, tabella, figura, esercizio, appendice,
     // pagina, laboratorio, «capitolo 3», «esempio 2»…); «esame di laboratorio», «cella della tabella» sono contenuto e restano
     if (RIMANDO.test(d.q)) p.push('riferimento al testo: scrivi i fatti, senza citare testo, fonte, capitolo, sezione, tabella o laboratorio');
-    { const en = inglesi([d.q].concat(Array.isArray(d.o) ? d.o : [], d.t === 'fill' && Array.isArray(d.a) ? d.a : []).join('\n'), fontiTesto).concat(nonTradotte(Array.isArray(d.o) ? d.o : [], fontiTesto)); if (en.length) p.push('parole inglesi («' + en.slice(0, 3).join('», «') + '»): traduci i termini in italiano, solo la citazione resta in lingua originale'); }
+    const coppie = d.coppieOk ? d.coppieOk.flat() : [];
+    { const en = inglesi([d.q].concat(Array.isArray(d.o) ? d.o : coppie, d.t === 'fill' && Array.isArray(d.a) ? d.a : []).join('\n'), fontiTesto).concat(nonTradotte(Array.isArray(d.o) ? d.o : [], fontiTesto)); if (en.length) p.push('parole inglesi («' + en.slice(0, 3).join('», «') + '»): traduci i termini in italiano, solo la citazione resta in lingua originale'); }
     // v0.44 correzioni locali (zero token) prima di giudicare: corretta accorciata, risposte rese digitabili,
     // citazioni sostituite con la frase vera della fonte più simile
     Locale.accorciaCorretta(d);
@@ -328,7 +329,7 @@ const FiltroQuiz = (() => {
       if (!/……|\.\.\.|___/.test(d.q)) p.push('manca lo spazio «……» da completare');
       if (!d.show) d.show = d.a && d.a[0];
       if (!Array.isArray(d.ew) || !d.ew.length) d.ew = ['Controlla unità, segno e ortografia della risposta.'];
-    } else p.push('tipo sconosciuto');
+    } else if (d.t !== 'abbinamento') p.push('tipo sconosciuto');
     // citazioni: devono esserci davvero nella fonte (confronto senza spazi/maiuscole/virgolette)
     const ft = n2(fontiTesto);
     d.cit = (Array.isArray(d.cit) ? d.cit : []).filter((c: any) => c && typeof c.t === 'string' && c.t.length > 20 && ft.includes(n2(c.t)));
