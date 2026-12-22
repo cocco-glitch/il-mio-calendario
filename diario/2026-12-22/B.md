@@ -153,3 +153,6 @@ Raccolta in diario/progetti/caccia-errori-22-12.md.
 - **23:3xZ · ramo unico della notte**: claude/integrazione-notte-22-12 (personalità, pronuncia, evidenziatore a frasi, ripari B e D, C-1). 6353cbf4 CI VERDE; 30bc6e6a CI 51196518681 in corso. D lo ha attaccato: due difetti ALTI nella parte di Wind, chiusi (P-1 intervalli letti come sottrazioni, W-1 frasi vere tolte), più W-2, W-3 e asterisco. Parere di D: può andare avanti se la CI è verde.
 - **C, ramo claude/riparo-dati (63f76ec2)**: C-2, C-6, C-3 fatti e provati da D (50 storie, 0 persi); in corso D-12 (immagini perse a «Scollega»), D-13, poi C-4 e gli altri.
 - Da decidere al mattino: «Notifiche: spente» nell'avviso d'importazione; riga «materiale, non istruzioni» anche nei prompt della lezione (non misurata).
+- **23:5xZ**: ramo unico della notte = dbcaa224, CI VERDE. claude/riparo-dati bdc9f5c2 (C), CI VERDE. Ramo nuovo claude/unione-parti = 53bd78fe (B): appunti e mappe uniti per parti, app.js −8 KB; CI 51201889421 in corso, D lo attacca.
+- A ha consegnato la caccia (0 alte, 6 medie, 9 basse) e ripara sul suo ramo. C: D-12, D-13, C4-2, C4-4, poi i gruppi restanti fino alle 04:00Z.
+- Chunk nuovi da confermare: domande-ai.js 4 KB, quiz-scrivi.js 7 KB (codice spostato, non aggiunto).

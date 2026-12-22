@@ -31,7 +31,7 @@ Misure (CPU rallentata 4 volte, archivio vuoto): barra visibile in 0,42 s, conte
 
 - **R1 · Una sola porta per i dati.** Ogni scrittura, importazione e unione passa da un unico controllo di forma per tipo di record. Radice comune di D-1, C-8 e C-18. 3–4 h.
 - **R2 · Avvio sicuro.** Se la prima schermata fallisce, l'app riparte senza il record colpevole e lo dice. 2–3 h.
-- **R3 · app.js più leggero.** È a 299,6 KB su 307,2 di limite, e all'avvio se ne esegue l'11%. Portare fuori lettura della calligrafia, importazione da Drive e pianificatore. Guadagno vero: spazio per le funzioni nuove. 6–10 h, a pezzi da 2.
+- **R3 · app.js più leggero.** Cominciato stanotte per necessità: fuori «Domande AI» e «Scrivi o importa domande», −8 KB (ora 302,2 su 307,2). Restano candidati importazione da Drive e pianificatore. Guadagno vero: spazio per le funzioni nuove. 4–8 h, a pezzi da 2.
 - **R4 · Stili divisi per zona.** 212 KB in un foglio solo, 10% usato dopo aver visitato tutte le schede. Guadagno: ordine, meno collisioni; NON velocità percepita. 4–6 h.
 - **R5 · Un solo contatore delle chiamate AI per lavoro**, con il tetto prenotato prima di partire (D-7). 3–4 h.
 - **R6 · Azioni di Wind a livelli**: libere, con conferma, mai. Una tabella sola al posto di regole sparse. 2 h.
@@ -56,9 +56,13 @@ Consiglio: P1 adesso, poi la misura (1 ora con l'utente presente), poi P2 se il 
 - **S1 · Due tasti per scollegare un dispositivo**: «Salva e scollega» (è mio, lo sto cambiando) e «Scollega subito» (è perso o rubato: cancella senza spedire). Dopo il riparo di stanotte c'è solo il primo comportamento. 1 h.
 - **S2 · Condividi un mazzo** con un compagno, senza dati personali dentro. 3–4 h.
 
-## Interfaccia, animazioni, caratteri (misure di B; proposte di A in arrivo)
+## Interfaccia, animazioni, caratteri (A, con misure di B)
 
-- Animazioni: già ordinate. 127 usi dei tempi comuni contro una quindicina di tempi scritti a mano, quasi tutti nel disegno di Wind; il movimento ridotto è rispettato in 27 punti.
-- Angoli: ordinati, 14 forme in tutto e quasi sempre da gettoni.
-- **Il punto debole sono le misure del testo**: circa 150 scritte a mano, e i gettoni appartengono a due scale diverse; 12 e 13 px compaiono 66 volte, piccoli per studiare a lungo.
-- Colori scritti a mano: 121.
+- **I1 · Una scala sola per il testo, minimo 13 px** ed etichette in due pesi. Oggi circa 150 misure sono scritte a mano, i gettoni appartengono a due scale diverse e 12–13 px compaiono 66 volte. 2 h per il minimo, 4–6 h per la scala unica.
+- **I2 · Colore della materia leggibile**: il testo usa una versione calcolata del colore scelto, giusta in chiaro e in scuro. 1,5 h.
+- **I3 · Cambio di domanda in quiz e lezione**: il contenuto nuovo entra in 150 ms e i pulsanti restano fermi. Si capisce che è cambiata e finiscono i doppi tocchi. 1 h.
+- **I4 · Una sola creazione guidata del piano**: «Genera un piano» entra in «Crea piano». Un percorso in meno da imparare. 5–6 h.
+- **I5 · Un solo modo di chiudere** menu, fogli e visori (Indietro, Esc, tocco fuori). 2 h.
+- **I6 · Calendario col telefono girato**: comandi su una riga e «+» nella testata; da 90 a circa 170 px utili (stima, da misurare). 2 h.
+- **I7 · «Andamento» come grafico a linea** con date in italiano, al posto dell'elenco di barre. 1,5 h.
+- Già a posto: animazioni (127 usi dei tempi comuni contro una quindicina scritti a mano, movimento ridotto rispettato in 27 punti) e angoli (14 forme in tutto).

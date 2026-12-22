@@ -69,7 +69,32 @@ D riverifica in modo indipendente ogni ramo di riparo.
 | D-13 | media | due cartelle dell'app: gli appunti si uniscono, le foto no | a C |
 | D-14 | bassa | subito dopo l'aggiornamento il cambio di account dice «5 modifiche» anche se è tutto su Drive | a C, se costa poco |
 
-C-1, C-2, C-3 e C-6 riprovati da D: 50 storie casuali con 3 dispositivi e Drive che sbaglia, 0 record persi. C-4 in verifica.
+C-1, C-2, C-3 e C-6 riprovati da D: 50 storie casuali con 3 dispositivi e Drive che sbaglia, 0 record persi. C-4: il caso per cui è nato regge, ma D ha trovato altro:
 
-## A · interfaccia e percorsi
-In arrivo.
+| Sigla | Gravità | Che cosa succede | Stato |
+|---|---|---|---|
+| C4-1 | alta | la copia «altra versione» viene riscritta e il testo di prima si perde | meccanismo unico in claude/unione-parti |
+| C4-2 | media, nuovo | il cursore salta in mezzo a una parola quando arriva testo sopra | a C |
+| C4-3 | alta, **già online** | stesso appunto salvato su due dispositivi: vince l'ultimo, l'altro testo sparisce senza dirlo | riparato, claude/unione-parti (B), in verifica |
+| C4-4 | media | penna: un tratto in corso si perde se arriva un foglio cambiato | a C |
+| M-1 | alta, **già online** | mappe: un ramo aggiunto di qua e uno di là, ne resta uno | riparato, claude/unione-parti (B), in verifica |
+| M-2 | media, già online | piano: due durate cambiate a mano su due dispositivi, ne resta una. I passi finiti si sommano bene | da decidere |
+
+
+## A · interfaccia e percorsi (0 alte, 6 medie, 9 basse; tutte riprodotte)
+
+| Sigla | Gravità | Che cosa succede | Ore |
+|---|---|---|---|
+| A-1 | media | «Indietro» ignora un menu aperto: cambia pagina e il menu resta sopra | 0,5 |
+| A-2 | media | «Dimensione testo» non arriva a fogli, quiz, lezione, conferme e avvisi | 2–3 |
+| A-3 | media | Lezione: doppio tocco su «Avanti» la chiude saltando l'ultimo concetto (9 prove su 9) | 0,4 |
+| A-4 | media | Testo molto grande: 8 px della barra del timer finiscono sotto le schede | 0,2 |
+| A-5 | media | «Genera un piano» esce dallo schermo di 14 px a 360 px | 0,4 |
+| A-6 | media | Titoli delle materie poco leggibili in Progressi (contrasto 2,1–2,7 contro 4,5 richiesto) | 0,5 |
+| A-7 | bassa | «Eliminare?» parte col fuoco sul tasto rosso: Invio elimina | 0,5 |
+| A-8 | bassa | Doppio tocco su «Salva»: il secondo apre «Nuovo» | 0,4 |
+| A-9…A-13 | bassa | etichette sfasate, icone tagliate, pulsante fuori scheda, campo file non tradotto, opzioni sbiadite | 1,2 |
+| A-14, A-15 | bassa | telefono girato nel Calendario; dettagli | 1,5, dopo |
+
+In riparazione da A sul ramo claude/fervent-rubin-eg8l0r: prima A-1, A-3, A-5…A-13; poi A-2 e A-4 a parte, perché toccano ogni finestra.
+Controllato e a posto: 14 misure di schermo × 21 viste, 1.691 tocchi automatici, 0 errori. Non coperto: lettore di schermo vero, iPad a mano.
