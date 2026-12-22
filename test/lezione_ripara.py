@@ -149,7 +149,7 @@ with sync_playwright() as pw:
     ok(pg.locator('.lz-livelli button[aria-pressed="true"]').inner_text().strip() == 'Semplice', 'lezione nuova della stessa materia: parte dal livello scelto l\'ultima volta')
     sp = pg.evaluate(SPIEGA)[-1]['p']
     ok('in modo semplice' in sp, 'spiegazione al livello ricordato')
-    ok('Central limit theorem' in sp and 'sbagliato' in sp, 'concetto sbagliato di recente nel prompt del concetto simile')
+    ok('Punti ancora fragili: Central limit theorem' in sp and 'sbagliato' not in sp, 'concetto sbagliato di recente tra i punti fragili del concetto simile, senza dirlo (22/12 notte)')
     ok('Usa esempi numerici' in sp, 'linee guida di MemoriaIA anche nella spiegazione')
     ok(not perr, 'nessun errore di pagina (%s)' % perr[:2])
     b.close()

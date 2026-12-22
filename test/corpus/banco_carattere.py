@@ -37,12 +37,13 @@ FONTI = [  # id, lingua, materia, nome, pagina stampata della prima, come prende
      'concetti': [('Resting potential', [0]), ('Action potential', [1])]},
 ]
 DESCR = {  # profili senza nome per i giudici: lettere A-E in ordine mescolato per spiegazione. 21/12 proposta 2: i profili della LEZIONE
-    # (lessico, ritmo, analogie che spiegano il meccanismo; battute e rassicurazioni restano in chat), come carattereWind(false, true)
-    'amichevole': 'caldo e vicino: tu, parole quotidiane, analogie di tutti i giorni, un passaggio in più spiegato con calma dove il punto confonde',
-    'diretto': 'asciutto ed essenziale: frasi brevi, apre con la cosa che conta, priorità in ordine, niente premesse né complimenti',
-    'coach': 'guida all\'azione: seconda persona, verbi d\'azione, frasi brevi, ragionamento un passo alla volta, indica il passaggio chiave',
-    'professore': 'rigoroso e serio: termini tecnici esatti, ordine definizione-meccanismo-conseguenza, sottolinea distinzioni',
-    'ironico': 'bonario e vivace: colloquiale, parallelismi con la vita quotidiana che spiegano il meccanismo',
+    # (lessico, ritmo, analogie che spiegano il meccanismo; battute e rassicurazioni restano in chat), come carattereWind('lezione')
+    # 22/12 notte: la cosa che ognuno nota per prima (schede di D)
+    'amichevole': 'nota il punto in cui ci si confonde: lo nomina, dice perché inganna, fa la domanda dello studente e risponde; dà del tu, frasi medie legate',
+    'diretto': 'nota il criterio per decidere: risposta nella prima frase, ordine dei controlli, casi in fila; frasi di 4-9 parole, quasi nessun aggettivo',
+    'coach': 'nota la prossima azione: imperativi concreti, un\'azione per frase, dice che cosa si è ottenuto, cambia una cosa sola, chiude con una prova da rifare',
+    'professore': 'nota il confine tra due concetti: definizione, meccanismo, conseguenza; forme impersonali, connettivi logici, termini esatti ripetuti uguali',
+    'ironico': 'nota lo scarto tra ciò che sembra e ciò che è: verbo umano a oggetti e regole, attenua, frase corta dopo la lunga, poi la regola detta seria',
 }
 GIUDICI = (('groq-gpt-oss-120b', 'openai/gpt-oss-120b'), ('groq-qwen3.8-27b', 'qwen/qwen3.8-27b'))
 

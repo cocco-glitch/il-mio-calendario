@@ -224,11 +224,11 @@ const CodaQuiz = (() => {
   const completa = (account: string, id: string, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'completato', ora));
   const segnaRichiesta = (account: string,id: string) => aggiorna(account,id,l => l.stato==='in_esecuzione' ? { ...l, richiestaInCorso: true } : { ...l });
   /** 23/12 (D-3): risposte pagate ma inutilizzabili (troncate, illeggibili, vuote) di fila, dall'ultimo lotto riuscito. Il lotto si dimezza a ogni
-   *  guasto (la causa di solito è la lunghezza); alla quinta, con una domanda sola, il lavoro va in pausa: prima si ripagava senza fine. */
+   *  guasto (la causa di solito è la lunghezza); alla quarta, con una domanda sola, il lavoro va in pausa: prima si ripagava senza fine. */
   const guasti = (l: LavoroQuiz): number => l.guasti && l.guasti[1] === (l.checkpoint || []).length ? l.guasti[0] : 0;
   function rimanda(account: string, id: string, errore: string, prossimoTentativoIl: number, ora = Date.now(), guasto = false): Promise<LavoroQuiz> {
     return aggiorna(account, id, l => l.stato !== 'in_esecuzione' ? { ...l }
-      : guasto && guasti(l) >= 4 ? { ...cambia(l, 'in_pausa', ora), tentativi: l.tentativi + 1, guasti: undefined, prossimoTentativoIl: null, ultimoErrore: 'Cinque risposte di fila inutilizzabili: ' + errore }
+      : guasto && guasti(l) >= 3 ? { ...cambia(l, 'in_pausa', ora), tentativi: l.tentativi + 1, guasti: undefined, prossimoTentativoIl: null, ultimoErrore: 'Quattro risposte di fila inutilizzabili: ' + errore }
       : ({ ...cambia(l, 'in_coda', ora), tentativi: l.tentativi + 1, ...(guasto ? { guasti: [guasti(l) + 1, (l.checkpoint || []).length] as [number, number] } : {}),
       ultimoErrore: String(errore || 'errore sconosciuto'), prossimoTentativoIl }));
   }

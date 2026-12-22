@@ -50,6 +50,20 @@ const Locale = (() => {
     for (const f of frasi.slice().sort((a, b) => b.s - a.s)) { if (!f.s || tot + f.t.length > maxCar) continue; scelte.push(f); tot += f.t.length; }
     return scelte.sort((a, b) => a.i - b.i).map(x => x.t).join(' ');
   }
+  /** Passaggi da citare (22/12 notte): solo frasi intere, cioè maiuscola, punto e un verbo coniugato riconoscibile dalla forma (IT ed EN). Fuori gli
+   *  obiettivi di apprendimento: chi comincia con l'infinito, e l'elenco dopo «alla fine saprai», «in grado di», «be able to». */
+  function citabili(testo: string, chiavi: string[], maxCar: number): string {
+    const VERBO = /(?<!\p{L})(?:è|sono|era|erano|ha|hanno|può|possono|deve|devono|fa|fanno|dà|si \p{L}+[aeo]|non \p{L}+[aeo]|che \p{L}+[ao]|\p{L}{2,}(?:ono|ano|isce|ava|avano)|is|are|was|were|has|have|can|may|must|will|does|do|means|\p{L}{3,}ed)(?!\p{L})/iu;
+    let elenco = false; const out: string[] = [];
+    for (const r of testo.replace(/(\p{Ll})-[ \t]*\n\s*(?=\p{Ll})/gu, '$1').split(/(?<=[.!?])\s+|\n+(?=\s*(?:[•▪*–-]|\p{Lu}))/u)) {
+      const f = r.replace(/\s+/g, ' ').trim();
+      if (/(?:saprai|sarai in grado|in grado di|obiettivi|you will learn|be able to|objectives)[^.]*$/i.test(f)) { elenco = true; continue; }
+      const inf = /^\p{Lu}\p{L}*(?:are|ere|ire|rsi)\s/u.test(f); if (inf) continue;
+      if (elenco && /^(?:\p{L}+) (?:how|why|what|when|the|a|an|between)\s/iu.test(f) && !/^(?:what|when|why|how|if|is|in|as|for|of|and|but|to|on|at|by|with)\s/i.test(f)) continue;
+      elenco = false; if (/^[«"“(]?\p{Lu}/u.test(f) && /[.!?]$/.test(f) && VERBO.test(f)) out.push(f);
+    }
+    return frasiChiave(out.join('\n'), chiavi, maxCar);
+  }
   // ---------- C. quiz ----------
   /** L4-a (20/12): «la giusta è la più lunga», UNA regola per motore, validatore, editor e lezione (prima 4 copie con 3 soglie).
    *  05/12 (simulazione studente, intervento 5): con k opzioni la giusta è la più lunga per caso in 1/k dei casi, quindi da sola non è un
@@ -130,7 +144,33 @@ const Locale = (() => {
   /** (P) 20/12: il testo «con carattere» resta fedele alle pagine, a 0 token; '' = sì, altrimenti il motivo. Regole sulla struttura, per ogni
    *  libro e lingua: ogni numero (per valore, segno compreso; non gli ordinali «1°») sta nelle pagine; ogni paragrafo ha la sua [p. N],
    *  tranne «Paragone», «Ti serve sapere» e «Qui lascio fuori», che per natura non citano. */
-  function fedele(testo: string, fonti: string): string {
+  // 22/12 notte (B: in fisica il carattere spariva in 12 concetti su 20, per numeri giusti scritti in un altro modo). Regole sulla scrittura, IT ed EN:
+  const CIR = 'асеорхукіАВЕКМНОРСТХІο', LAT = 'aceopxykiABEKMHOPCTXIo';
+  /** «fagо» con la «о» cirillica → «fago»: solo dentro una parola che ha anche lettere latine; una parola tutta cirillica o greca resta.
+   *  «v_o», «x_{0}» → «v₀», «x₀»: solo dopo una lettera sola («nome_o», «x_01» restano). */
+  const lettere = (t: string) => t.replace(/[\p{L}]+/gu, w => /[a-zà-ù]/i.test(w) && /[\u0400-\u04FFο]/.test(w) ? [...w].map(c => { const k = CIR.indexOf(c); return k < 0 ? c : LAT[k]; }).join('') : w)
+    .replace(/(?<![\p{L}\p{N}_])(\p{L})_(?:[o0]|\{[o0]\})(?![\p{L}\p{Nd}_])/gu, '$1₀');
+  /** «motore (motore)», «il lavoro («lavoro»)»: la glossa uguale alla parola si toglie. */
+  const glosse = (t: string) => t.replace(/(?<!\p{L})(\p{L}[\p{L}\p{N}'’ -]{1,40}?)([»”"*]*)\s*\(\s*[«“"*]*\1[»”"*]*\s*(?:\)|[,:;]\s*(?=[^)]))/giu, (x, a: string, b: string) => a + b + (x.endsWith(')') ? '' : ' ('));
+
+  const CIFRE_AP = '⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉', cifreAp = (x: string) => x.replace(/⁻/g, '-').replace(/[⁰¹²³⁴-⁹₀-₉]/g, c => String(CIFRE_AP.indexOf(c) % 10));
+  /** «(3.21)» in una frase con una formula o che la nomina = numero di formula, non un valore. */
+  const NUM_FORMULA = /\s*\((?:eq\.\s*)?\d{1,2}\.\d{1,3}[a-z]?\)/g;
+  const senzaNumFormula = (x: string) => x.split(/((?<=[.!?\]])\s+(?=\p{Lu}))/u).map(f => /=|\b(?:equazion|formul|relazion|espression|equation|expression|relation)/i.test(f) ? f.replace(NUM_FORMULA, '') : f).join('');
+  /** «i passaggi sono 3», «2 motivi principali»: si contano le parti del discorso (parole di qualsiasi materia), mai le cose di cui parla il libro. */
+  const CONTI = '(?:passaggi|motivi|ragioni|idee|cose|punti chiave|steps|reasons|ideas|things|key points)', CONTA = RegExp('(?<![\\p{N}.,])[2-9](?=\\s+(?:\\p{L}+\\s+)?' + CONTI + '(?!\\p{L}))|(?<=(?<!\\p{L})' + CONTI + '\\s+(?:sono|are)\\s+)[2-9](?![\\p{N}.,])', 'giu');
+  /** La pagina ha perso le formule (nel PDF sono immagini): un numero di formula a fine riga senza «=» sulla riga, oppure almeno 2 articoli, preposizioni
+   *  o verbi «essere» seguiti subito da un segno di punteggiatura («è  .», «where  is the», «data da ,»): in una frase intera non succede (IT ed EN). */
+  const formulePerse = (p: string) => p.split('\n').some(r => /\(\d{1,2}\.\d{1,3}[a-z]?\)\s*$/.test(r) && !/=/.test(r) && !/\b(?:equazion|formul|equation|eq\.)[^.]*$/i.test(r))
+    || (p.match(/(?<![\p{L}'’])(?:il|lo|la|di|del|della|da|dal|dalla|con|per|è|al|alla|the|of|by|with|is|are|from|an)\s+[.,;:](?=\s|$)/giu) || []).length >= 2;
+  /** `pagine` (la lezione): quelle citate dal paragrafo decidono se le formule sono perse; senza, si guarda tutto il testo. */
+  function fedele(testo: string, fonti: string, pagine?: { s: string; testo: string }[]): string {
+    // 22/12 notte: se la pagina citata ha perso le formule, un numero dentro una formula o un calcolo non si può giudicare: resta (e vale nelle frasi dopo)
+    const calcoli: string[] = [], persa = pagine ? null : formulePerse(String(fonti || ''));
+    for (const x of String(testo || '').split(/\n\s*\n/)) {
+      const e = Array.from(x.matchAll(/\[pp?\.\s*([^\]]+)\]/gi)).flatMap(m => m[1].split(/\s*[-–,]\s*/));
+      if (persa ?? (pagine || []).some(p => e.includes(p.s) && formulePerse(p.testo))) for (const f of x.split(/(?<=[.!?])\s+(?=\p{Lu})/u)) if (/(?<!\p{L})\p{L}[₀-₉ₐ-ₜ⁰-⁹²³]*\s*[=≈∝]|√|\d[^=.,;:]{0,8}\s*[·×*\/+−]\s*\(?\d/u.test(f)) calcoli.push(f.replace(/\[pp?\.[^\]]*\]/gi, ''));
+    }
     // 21/12 (SCOUT 17): per VALORE, non per cifre (prima 1,5 = 15, 2,5% = 25, 0.5 = 05, −70 = 70). Regole sulla scrittura dei numeri, IT ed EN:
     // segno (−, -, –) se non segue lettera o numero («10-20», «COVID-19» no); «.05» = 0,05; 3 cifre dopo un solo separatore = migliaia o decimale.
     const num = (x: string) => (x.match(/(?:(?<![\p{L}\p{N}])(?<!\p{N}\s*)[−–-])?(?:\d+(?:[.,]\d+)*|(?<![\p{L}\p{N}])[.,]\d+)/gu) || []).map(n => {
@@ -140,32 +180,54 @@ const Locale = (() => {
         : new Set(s).size === 1 ? (tre(g) ? [v(g.join(''))] : null) : !s.slice(0, -1).includes(s.slice(-1)) && tre(g.slice(0, -1)) ? [v(g.slice(0, -1).join('') + '.' + g[g.length - 1])] : null;
       return { n, l: l || g.filter(Boolean).map(y => String(+y)), parti: !l };   // «2.3.1», «1,2,3»: ogni parte deve stare nelle pagine
     });
-    const pulito = (x: string) => x.replace(/\[pp?\.[^\]]*\]/gi, '').replace(/\d+°/g, '');
+    const pulito = (x: string) => x.replace(/\[pp?\.[^\]]*\]/gi, '').replace(/\d+°/g, ''), CITA = /\[pp?\.\s*[0-9ivxlcdm]/i;
+    // gli apici del libro diventano cifre staccate («10⁷» → «10 7»), i pedici attaccate («H₂O» → «H2O»): il testo di un PDF li perde in tutti e due i modi
+    const pag = cifreAp(String(fonti || '').replace(/[⁻⁰¹²³⁴-⁹]+/g, ' $&')).replace(/\^[{(]?/g, ' '), fuori: string[] = [];
+    // potenze di 10: vale l'esponente, anche se la pagina ha perso l'apice («107», «10 7», «10-3»); le altre potenze e «v^2» sono formule, conta la base
+    const mio = senzaNumFormula(String(testo || '').split(/\n\s*\n/).filter(x => CITA.test(x) || !/^\W*ti serve sapere/i.test(x)).join('\n\n')).replace(CONTA, '')
+      .replace(/(?<![\p{N}.,])10\s*(?:\^[{(]?\s*([−–-]?\d+)[)}]?|([⁻]?[⁰¹²³⁴-⁹]+))/gu, (x, a?: string, b?: string) => {
+        const e = cifreAp(a || b!).replace(/[−–]/, '-');
+        if (!RegExp('(?<![\\d.,])10\\s?' + (e[0] === '-' ? '[−–-]\\s?' : '') + e.replace('-', '') + '(?!\\d)').test(pag) && !calcoli.some(f => f.includes(x.trim()))) fuori.push(x.trim());
+        return ' ';
+      }).replace(/\^[{(]?\s*[−–-]?\d+[)}]?/g, '');
     // banco (P): le pagine scrivono spesso i numeri in lettere («three sodium ions», «tre ioni»): valgono come cifre (regola sulla lingua, IT ed EN)
-    const qui = new Set(num(pulito(String(fonti || '').toLowerCase().replace(/\p{L}+/gu, w => NUMERI_PAROLA.has(w) ? String(NUMERI_PAROLA.get(w)) : w)))
+    const qui = new Set(num(pulito((pag + '\n' + calcoli.join('\n')).toLowerCase().replace(/\p{L}+/gu, w => NUMERI_PAROLA.has(w) ? String(NUMERI_PAROLA.get(w)) : w)))
       .flatMap(x => x.parti ? [...x.l, x.n] : x.l.flatMap(y => [y, y.replace(/^-/, '')])));   // il −70 del libro vale anche «70» (segno detto a parole)
-    const via = [...new Set(num(pulito(String(testo || ''))).filter(x => x.parti ? !qui.has(x.n) && !x.l.every(y => qui.has(y)) : !x.l.some(y => qui.has(y))).map(x => x.n))];
-    if (via.length) return 'numeri non nelle pagine: ' + via.slice(0, 3).join(', ');
-    const senza = String(testo || '').split(/\n\s*\n/).map(x => x.trim()).filter(x => x && !/\[pp?\.\s*[0-9ivxlcdm]/i.test(x) && !/^\W*(paragone|ti serve sapere|qui lascio fuori)/i.test(x));
+    const via = [...new Set(fuori), ...new Set(num(pulito(mio)).filter(x => x.parti ? !qui.has(x.n) && !x.l.every(y => qui.has(y)) : !x.l.some(y => qui.has(y))).map(x => x.n))];
+    if (via.length) return 'numeri non nelle pagine: ' + via.slice(0, 8).join(', ');
+    const senza = String(testo || '').split(/\n\s*\n/).map(x => x.trim()).filter(x => x && !CITA.test(x) && !/^\W*(paragone|ti serve sapere|qui lascio fuori)/i.test(x));
     return senza.length ? senza.length + ' paragrafi senza pagina' : '';
   }
   // ---------- E. lezione: prerequisiti «non dal libro» (L3b, 20/12, decisione dell'utente) ----------
   /** Frase del prompt della spiegazione: simboli nominati a parole e prerequisito spiegato in 1-2 frasi con l'etichetta. */
   const PREREQ = 'Ogni simbolo o sigla, alla prima comparsa, nominalo a parole e di\' cosa indica (es. Δ, «delta»: la variazione). '
-    + 'Un termine che le pagine usano senza definirlo: se la definizione è nelle pagine, usa quella con la sua pagina; altrimenti (unica eccezione alla regola delle pagine) '
-    + 'apri con un solo paragrafo «Ti serve sapere (non dal libro): …» che lo spiega in 1-2 frasi, senza pagina.';
+    + 'Un termine tecnico si spiega alla prima comparsa: se la definizione è nelle pagine, in mezza frase con la sua pagina; altrimenti (unica eccezione alla regola delle pagine) '
+    + 'apri con un solo paragrafo «Ti serve sapere (non dal libro): …» senza pagina: una frase per termine, al massimo 3 termini, quelli senza cui il ragionamento non regge.';
+  /** 22/12 notte (giudici: coseno e forza risultante ridefiniti 2-3 volte per lezione): il termine che una frase definisce («il coseno di un angolo è…» →
+   *  «coseno»), dalla sua forma: articolo, termine fino alla prima preposizione, verbo che definisce. */
+  const definito = (f: string) => (/^\W*(?:(?:il|lo|la|i|gli|le|un|uno|una)\s+|(?:l|un)['’])?((?!(?:si|non|ne|ci|che|ciò|chi|esso|essa|essi|esse|quest[oaie]|quell[oaie]|qui)\s)(?:\p{L}+\s+){0,2}?\p{L}+)(?:\s+(?:d[eai]\p{L}*|in|a|tra|fra|su|per)(?:\s|['’])[^,.;:]{1,40}?)?,?\s+(?:è|sono|indica|misura|significa|vuol dire|si chiama)(?!\p{L})/iu.exec(f) || [])[1] || '';
+  const radici = (t: string) => t.split(/\s+/).map(radice).join(' ');
+  /** Termini già definiti in altre schermate: le frasi dei «Ti serve sapere» e gli incisi «la componente, cioè…». */
+  function definiti(testi: string[]): string[] {
+    const out = new Map<string, string>(), metti = (x: string) => { if (x && !out.has(radici(x))) out.set(radici(x), x.toLowerCase()); };
+    for (const t of testi) {
+      for (const p of t.split(/\n\s*\n/)) if (/^\W*ti serve sapere/i.test(p)) p.replace(/^[^:]*:\s*/, '').split(/(?<=[.!?])\s+/).forEach(f => metti(definito(f)));
+      for (const m of t.matchAll(/(?:(?:^|\s)(?:il|lo|la|i|gli|le|un|uno|una|d[eai]l\p{L}*)\s+|\p{L}['’])((?:\p{L}+\s+)?\p{L}+)\s*[,(]\s*(?:cioè|ossia)(?!\p{L})/giu)) metti(m[1]);
+    }
+    return [...out.values()];
+  }
   /** Prima ripara, poi giudica (0 token): i paragrafi «Ti serve sapere» diventano UNO in apertura, con l'etichetta, al più 2 frasi; uno che cita
    *  le pagine viene dal libro e torna un paragrafo normale. Il giudice di fedeltà conta a parte i paragrafi con l'etichetta. */
-  function nonDalLibro(testo: string): string {
+  function nonDalLibro(testo: string, gia: string[] = []): string {
     const TSS = /^\s*\**\s*ti serve sapere\s*(?:\(non dal libro\))?\s*\**\s*:\s*\**\s*/i, M = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
     const par = String(testo || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), frasi: string[] = [], resto: string[] = [];
     for (const x of par) {
       if (!TSS.test(x)) { resto.push(x); continue; }
       const corpo = x.replace(TSS, '').trim();
-      if (/\[pp?\.\s*[0-9ivxlcdm]/i.test(corpo)) resto.push(M(corpo)); else frasi.push(...corpo.split(/(?<=[.!?])\s+(?=\S)/));
+      if (/\[pp?\.\s*[0-9ivxlcdm]/i.test(corpo)) resto.push(M(corpo)); else frasi.push(...corpo.split(/(?<=[.!?])\s+(?=\S)/).filter(f => { const d = definito(f); return !d || !gia.some(g => radici(g) === radici(d)); }));
     }
     if (!frasi.length) return par.some(x => TSS.test(x)) ? resto.join('\n\n') : String(testo || '');
-    return ['Ti serve sapere (non dal libro): ' + frasi.slice(0, 2).map((f, i) => i ? M(f) : f).join(' '), ...resto].join('\n\n');
+    return ['Ti serve sapere (non dal libro): ' + frasi.reduce((a: string[], f) => a.length < 2 || a.length < 3 && definito(f) ? [...a, f] : a, []).map((f, i) => i ? M(f) : f).join(' '), ...resto].join('\n\n');
   }
   /** U-212 (08/12): tratto della fonte che la citazione copia, letto parola per parola. Tollera solo i simboli che il PDF ha perso
    *  (formule, pedici: «is f = 1/T or» contro «is  or») e la punteggiatura; restituisce il testo vero della fonte, senza le aggiunte. */
@@ -445,6 +507,7 @@ const Locale = (() => {
     return { punteggio: punti.length ? coperti.length / punti.length : 0, coperti, mancanti };
   }
 
-  return { fedele, didascalia, radice, espandi, pulisciPagine, frasiChiave, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
+  return { fedele, senzaNumFormula, lettere, glosse, trattoFonte,
+    didascalia, radice, espandi, pulisciPagine, frasiChiave, citabili, definiti, LUNGA, quotaLunga, correttaLunga, REGOLA_LUNGA, accorciaCorretta, lungheDaRiparare, contaLunghe, promptOpzioni, opzioniNuove, PREREQ, nonDalLibro, citazioneVera, digitabili, pulisciParlato, quasiTermini, segmentoDubbio, spiegazioneBreve, concettiMancanti, capisci, distanza,
     formula, damerau, diagnosticaPerArchetipo, rubrica};
 })();

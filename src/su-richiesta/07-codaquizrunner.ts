@@ -483,7 +483,7 @@ const CodaQuizRunner = (() => {
       // 07/12 (D1): idem «Il testo supera il limite per queste fonti» (prima conteneva «limite» → ripresa ogni 65 s per sempre, 0 richieste)
       // U-210 (09/12): neanche il blocco del browser (CORS o chiave rifiutata) passa aspettando
       if (/troppo lungo|supera il limite/i.test(msg) || (e as { bloccoRete?: boolean })?.bloccoRete) { const salvato = await CodaQuiz.fermaIncerto(account, l.id, msg, ora()); return { esito: 'vuoto', lavoro: salvato, errore: msg }; }
-      const salvato = await CodaQuiz.rimanda(account, l.id, msg, quando, ora(), /illeggibil|troncat|vuota/i.test(msg));
+      const salvato = await CodaQuiz.rimanda(account, l.id, msg, quando, ora(), /illeggibil|troncat|vuota|malformat/i.test(msg));
       return salvato.stato === 'in_coda' ? { esito: 'rimandato', lavoro: salvato, prossimoTentativoIl: quando, errore: msg, transitorio: !!(x && x.transitorio) }
         : { esito: 'vuoto', lavoro: salvato };
     } finally {

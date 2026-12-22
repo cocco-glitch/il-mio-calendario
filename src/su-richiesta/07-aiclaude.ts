@@ -95,7 +95,7 @@ const AiClaude = (() => {
     const aParole = () => { delete corpo.output_config.format; corpo.system = (system ? system + '\n\n' : '') + 'Rispondi solo con un oggetto JSON valido, senza testo prima o dopo.'; };
     const segnaUso = () => { const us = j.usage || {}; conta(String(j.model || mod), (us.input_tokens || 0) + 0.1 * (us.cache_read_input_tokens || 0) + 1.25 * (us.cache_creation_input_tokens || 0), us.output_tokens || 0); };
     // 400: schema non accettato o ripiego non disponibile → stessa richiesta senza (JSON chiesto a parole)
-    if (res.status === 400 && (corpo.output_config.format || corpo.fallbacks)) {
+    if (res.status === 400 && !/too long|credit|billing/i.test(j?.error?.message || '') && (corpo.output_config.format || corpo.fallbacks)) {   // 23/12 (D-9): lì ripetere non serve
       if (corpo.output_config.format) aParole();
       delete corpo.fallbacks; delete corpo.cache_control; ({ res, j } = await manda(url, corpo, k));
     }

@@ -79,6 +79,8 @@ with sync_playwright() as pw:
     ok(a[0]['opts'] == a2[0]['opts'] and set(a[0]['opts']) == set(D1['domande'][0]['opts']), 'domandeDa: opzioni in ordine stabile, nessuna persa')
     ok(any(x['opts'][0] != x['giusta'] for x in tante), 'domandeDa: la giusta non sta sempre in testa')
     ok(len(tante) == 5 and vuote == [], 'domandeDa: al massimo 5 a scelta; risposta senza JSON → nessuna domanda')
+    v = pg.evaluate("() => Lezione.domandeDa({ domande: [{ q: 'Quanto vale v_o?', opts: ['v_o = 0', 'x_0', 't_{0}'], giusta: 'v_o = 0', spieg: 'v_o è la velocità iniziale' }] })[0]")
+    ok(v['q'] == 'Quanto vale v₀?' and v['giusta'] == 'v₀ = 0' and v['giusta'] in v['opts'] and 't₀' in v['opts'] and v['spieg'].startswith('v₀'), 'domandeDa: «v_o», «x_0», «t_{0}» → «v₀», «x₀», «t₀» in domanda, opzioni, giusta e spiegazione (%s)' % v)
     ok(a[2]['giusta'].startswith('Perché il suo valore cambia'), 'domandeDa: la risposta attesa del «perché» resta per il confronto')
 
     # 2. lezione legata alla scheda: domande sotto la spiegazione, una chiamata `default` con le pagine del concetto
@@ -87,6 +89,7 @@ with sync_playwright() as pw:
     ok(pg.evaluate(DOM) == 1, 'domande: una chiamata per la schermata')
     c = pg.evaluate(ULT)
     ok(c['tier'] == 'default' and 'Solo JSON' in c['p'] and STAT[0][:40] in c['p'] and STAT[2][:40] not in c['p'], 'domande: livello default, JSON, solo le pagine del concetto')
+    ok('dopo il verdetto: non dire se è giusto o sbagliato' in c['p'] and pg.evaluate("carattereWind('nota')") in c['p'] and pg.evaluate("carattereWind('errore')") not in c['p'], '«spieg» con il carattere ma senza verdetto: la legge anche chi ha risposto giusto')
     ok(pg.locator('.lz-dom h3').inner_text().strip() == 'Verifica', 'sezione «Verifica» sotto la spiegazione')
     q = pg.locator('.lz-dom .lz-q')
     ok(q.count() == 3 and q.nth(0).locator('.qz-opz-b').count() == 4 and q.nth(2).locator('textarea').count() == 1, 'domande: 2 a scelta (4 e 3 opzioni) + «perché» con campo libero')

@@ -20,10 +20,13 @@ function sezioniSpiegazione(sp: string): Array<{ etichetta: string; testo: strin
  *  più file insieme = stesso testo = un avviso. I caricamenti in secondo piano gestiscono l'errore da sé e restano muti. */
 const mancante = (m: string) => Object.assign(new Error(m), { modulo: 1 });
 const chunkInArrivo: { [file: string]: Promise<void> | undefined } = {};
+let reteLenta = false;
 function caricaChunk(file: string, pronto: () => boolean): Promise<void> {
   if (pronto()) return Promise.resolve();
   return chunkInArrivo[file] || (chunkInArrivo[file] = new Promise<void>((ok, ko) => {
     const s = document.createElement('script'); s.src = file + '?v=' + encodeURIComponent(VERSIONE);
+    // 23/12 (D-8): con la rete lenta il tocco sembrava caduto nel vuoto. Una volta sola, e solo dopo un tocco recente (non per i precaricamenti)
+    const tocco = navigator.userActivation?.isActive; setTimeout(() => { if (tocco && !reteLenta && !pronto() && s.isConnected) { reteLenta = true; avviso('Rete lenta: sto ancora caricando questa parte dell’app.', 6000); } }, 4000);
     // R21 K-09 (08/12): un file arrivato ma senza il modulo atteso (es. una pagina HTML al posto del .js) non conta come caricato
     s.onload = () => { if (pronto()) { ok(); return; } delete chunkInArrivo[file]; s.remove(); Registro.errore('modulo', file + ' arrivato senza il modulo atteso', 'errore'); ko(mancante('modulo non valido: ' + file)); };
     s.onerror = () => { delete chunkInArrivo[file]; s.remove(); Registro.errore('modulo', file + ' non caricato', navigator.onLine === false ? 'avviso' : 'errore'); ko(mancante('serve la connessione la prima volta')); };

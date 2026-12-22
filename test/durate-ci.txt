@@ -118,6 +118,7 @@ studio_oggi 9 m
 ricalcola_minuti 12 m
 riparo_calcoli 8 m
 riparo_robustezza 25 m
+riparo_minori 6 m
 studio_accensione 9 m
 studio_decisioni 10 m
 studio_materie 20 m
@@ -503,6 +504,7 @@ b2_data_esame 2 m
 r3_indice_segnalibri 15 m
 lezione_invarianza 15 m
 fedele.mjs 1 m
+testo_wind.mjs 1 m
 lezione_allinea 20 m
 lezione_ferma 10 m
 lezione_frasi 25 m
