@@ -351,5 +351,20 @@ for (const [nome, guasta] of [['sparito', d => d.delete(C + '/indice')], ['senza
     vero(Y.stato.get('a').updatedAt === 60 && X.stato.get('b').updatedAt === 50, JSON.stringify([Y.stato.get('a').updatedAt, X.stato.get('b').updatedAt]));
     f.letture.length = 0; X.stato.set('b', rec('b', 70)); await X.A.sincronizza(); await X.A.sincronizza(); await Y.A.sincronizza(); vero(Y.stato.get('b').updatedAt === 70, 'dopo'); f.letture.length = 0; await Y.A.sincronizza(); await X.A.sincronizza(); vero(!f.letture.length, 'riletture intere senza motivo');
   });
+await t('lettura dalla cache (vecchia): non si scrive sopra i dati più nuovi di un altro dispositivo; confermata, si copia', async () => {
+  const s0 = sandbox({ db: dbFinto().db }), [a2] = stessoPacco(s0.A, 'a', 1);
+  const { f, X, Y } = await coppia(() => [rec('a', 1), rec(a2, 1)]), p = C + '/' + s0.A.paccoDi('a'), vecchio = JSON.stringify(f.docs.get(p));
+  Y.stato.set(a2, rec(a2, 50)); await Y.A.sincronizza();
+  const col = f.db.collection; f.db.collection = c => { const o = col(c); return { ...o, doc: id => ({ ...o.doc(id), get: async () => c + '/' + id === p ? { id, exists: true, data: () => JSON.parse(vecchio), metadata: { fromCache: true } } : o.doc(id).get() }) }; };
+  X.stato.set('a', rec('a', 60)); await X.A.sincronizza();
+  vero(f.docs.get(p).r[a2].updatedAt === 50 && X.cambi.at(-1)[0] === 'attesa', JSON.stringify([f.docs.get(p).r[a2].updatedAt, X.cambi.at(-1)]));
+  f.db.collection = col; await X.A.sincronizza(); await Y.A.sincronizza(); vero(X.stato.get(a2).updatedAt === 50 && Y.stato.get('a').updatedAt === 60, 'dopo');
+});
+await t('un altro dispositivo riporta indietro un pacco: chi ha la versione nuova la riscrive senza aspettare la lettura completa', async () => {
+  const { f, X, Y } = await coppia(() => [rec('a', 1)]), p = Y.A.paccoDi('a'), vecchio = JSON.stringify(f.docs.get(C + '/' + p));
+  Y.stato.set('a', rec('a', 50)); await Y.A.sincronizza();
+  f.docs.set(C + '/' + p, JSON.parse(vecchio)); f.docs.get(C + '/indice').s[p] = 'altro'; f.letture.length = 0;
+  await Y.A.sincronizza(); await X.A.sincronizza(); vero(f.docs.get(C + '/' + p).r.a.updatedAt === 50 && X.stato.get('a').updatedAt === 50 && !f.letture.length, 'nuvola ' + f.docs.get(C + '/' + p).r.a.updatedAt);
+});
 console.log((ko ? '✗ ' : '') + 'Nuvola ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);
