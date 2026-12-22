@@ -20,3 +20,4 @@
 - in corso · A: «Collegamento» in Crea, sul suo ramo; prima di unire, foto all'utente. A deve unire 83e5f43. Poi: C, Wind che copre «Sicuro» (45–60 min).
 - 08:03Z pronto, NON su main · «Collegamento» in Crea, A 0023f1e (contiene main 83e5f43), CI 51004649561 10/10. Verificato da B: codice, quiz_collega verde, a quota 0 richieste all'AI identiche byte per byte a main (4 quiz, 21 chiamate, caso bloccato). Tetti: quiz-collega.js 2.500/2.560 B, quiz-cervello.js 30.400/30.720 B. Aspetta l'ok dell'utente; poi la sua prova con l'AI vera.
 - in corso · C: Wind nel quiz, ramo claude/wind-posto-libero da 83e5f43, stima 60–75 min.
+- 08:08Z difetto trovato prima dell'unione · «Collegamento»: il controllo locale non vede come ambigue «ATP» e «l'ATP» / «ATP, energia» / «energia (ATP)» (07-cervellocollega.ts:12). A corregge ora sopra 11e8bb7 (test dell'ambiguità, solo test). NON unire 0023f1e: aspettare il nuovo hash. Manca ancora il sì dell'utente.
