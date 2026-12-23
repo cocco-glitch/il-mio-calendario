@@ -37,6 +37,9 @@ ok(pochi.esito === 'pochi' && pochi.n === 399 && pochi.k === 1, 'sotto 400 ripas
 ok(JSON.stringify([...Array(3)].map((_, i) => { const e = Taratura.valuta(oss.slice(0, 600 + i * 20)); return [e.su, e.esito, e.k]; }).filter((x, i, a) => i && JSON.stringify(x) !== JSON.stringify(a[0]))) === '[]', 'si decide ogni 100: fra 600 e 640 la risposta non cambia');
 ok(Taratura.osservazioni(base.map(m => ({ ...m, log: m.log.map(x => [x[0], x[1], undefined, 5, 'scelta']) }))).length === 0, '«Scelta» non conta: si riconosce, non si ricorda');
 ok(Taratura.osservazioni(base.map(m => ({ ...m, log: m.log.slice(1) }))).length < oss.length / 4, 'registro tagliato: la carta resta fuori');
+const rotti = [null, 7, 'x', {}, [], ['ieri', 3], ['2026-01-05', '3'], [null, 3]].map(v => { try { return Taratura.osservazioni(base.map(m => ({ ...m, log: [...m.log, v] }))).length; } catch (e) { return e.message; } });
+ok(rotti.every(x => x === 0), 'una voce rovinata nel registro: la carta resta fuori, niente errori ' + JSON.stringify(rotti));
+ok(Taratura.osservazioni(base.concat({ ...base[0], id: 'rotta', log: [null] })).length === oss.length, 'una carta rovinata non toglie le altre');
 ok(Taratura.osservazioni(base.map(m => ({ ...m, er: 'con:x' }))).length === 0, 'concetti, quiz e appunti restano fuori');
 { const l = studente(3000, 1, 9), o = Taratura.osservazioni(l), t = performance.now(); Taratura.valuta(o); const ms = performance.now() - t; ok(ms < 1500, '3000 ripassi giudicati in ' + Math.round(ms) + ' ms'); }
 console.log('\nTaratura ' + (tot - ko) + '/' + tot); process.exit(ko ? 1 : 0);

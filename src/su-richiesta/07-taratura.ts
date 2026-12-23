@@ -24,6 +24,7 @@ const Taratura = (() => {
     const out: OssT[] = [];
     for (const m of recs) {
       if (m.deleted || !String(m.er).startsWith('carta:') || !Array.isArray(m.log)) continue;
+      if ((m.log as unknown[]).some(x => !Array.isArray(x) || !/^\d{4}-\d\d-\d\d$/.test(x[0]) || typeof x[1] !== 'number')) continue;   // una voce rovinata: la storia della carta non è affidabile
       let st: { d: number; s: number } | null = null, u = ''; const oss: OssT[] = [];
       for (const x of m.log as unknown as [string, number, unknown?, unknown?, string?][]) {
         const [g, v] = x; if (!(v > 0)) continue;
