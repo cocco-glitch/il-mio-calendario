@@ -20,6 +20,8 @@ const Assistente = (() => {
     if (!r) return false;
     // 15/12 (voce 116, utente): i verbi di comando contano ovunque; nomi e domande solo in testa («domani alle 9 lezione di anatomia» è un evento)
     if (/\b(crea|creami|fammi|apri|cerca|trova)\b|^\s*(quiz|flashcard|carte|appunt|lezione|studia|pacchett|come si|come faccio|dove|cos[ae])\b/.test(n)) return false;
+    // 23/12 (R6): «cancella l'evento di domani» creava un evento con quel titolo. Togliere una cosa dell'app non è un promemoria
+    if (/^\s*(elimina|cancella|togli|rimuovi|annulla|svuota)\b.*\b(event[oi]|appuntament[oi]|promemoria|lezion[ei]|esam[ei]|appunt[oi]|mapp[ae]|quiz|flashcard|carte|mazz[oi])\b/.test(n)) return false;
     // U-063: due richieste nella stessa frase vanno all'assistente, che le mostra separate (prima diventavano un solo promemoria)
     if ((Locale.capisci(f) || []).length > 1) return false;
     return !!(r.ora || r.dataEsplicita || r.rrule || r.tipo === 'task');

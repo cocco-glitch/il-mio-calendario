@@ -79,7 +79,6 @@ const Mascotte = (() => {
   type AzioneM = AzioneA | { tipo: 'carte_pagina'; n?: number };
   /** Cosa basta sapere del riconoscimento vocale del browser (non tutti i browser lo hanno; i tipi DOM non lo descrivono). */
   type Riconoscitore = { lang: string; continuous: boolean; interimResults: boolean; start(): void; stop(): void; onresult: ((e: { results: ArrayLike<{ 0: { transcript: string } }> }) => void) | null; onerror: ((e: { error: string }) => void) | null; onend: (() => void) | null };
-  const CONFERMA = new Set(['carte_pagina', 'quiz', 'evento', 'promemoria', 'appunto', 'mappa', 'lezione_audio']);
   /** Una scheda-azione nella chat: corpo + «Avvia» (o altro) / «Annulla». Ciò che crea dati o spende token parte solo da qui. */
   function scheda(corpo: Figlio[], via: string, fai: () => void): void {
     const box = h('div.masc-azione', null, ...corpo);
@@ -182,8 +181,10 @@ const Mascotte = (() => {
       att.textContent = risposta; umore('felice');
       let aperte = 0;   // 23/12 (D-4): senza conferma al massimo una schermata per risposta, se no si aprono una sull'altra
       for (const a of [].concat(j.azioni || []).slice(0, 3) as any[]) if (a?.tipo) {
+        const v = AssistenteAI.livello(a.tipo);   // 23/12 (R6): una tabella sola, in 07-assistenteai.ts
+        if (v === 'mai') { messaggio('lei', 'Questo non posso farlo io: fallo tu dall\'app.'); continue; }
         // quiz su una o più pagine del lettore: la stessa scheda già compilata, parte solo con «Crea quiz»
-        if (a.tipo === 'lezione') schedaLezione(+a.da, +a.a); else if (/^quiz_pagin/.test(a.tipo)) { const p = a.tipo === 'quiz_pagina' && ctx.pagina ? ctx.pagina.n : 0; schedaPagine(+a.da || p, +a.a || p, +a.n); } else if (CONFERMA.has(a.tipo) || aperte++) proponi(a, ctx); else void esegui(a, ctx);
+        if (a.tipo === 'lezione') schedaLezione(+a.da, +a.a); else if (/^quiz_pagin/.test(a.tipo)) { const p = a.tipo === 'quiz_pagina' && ctx.pagina ? ctx.pagina.n : 0; schedaPagine(+a.da || p, +a.a || p, +a.n); } else if (v === 'conferma' || aperte++) proponi(a, ctx); else void esegui(a, ctx);
       }
     } catch (e) { storia.pop(); att.textContent = 'Errore: ' + IA.leggibile(e) + '.'; umore('errore'); }   // detto a parole; la domanda senza risposta non resta
   }

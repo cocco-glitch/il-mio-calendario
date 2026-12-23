@@ -32,6 +32,14 @@ const AssistenteAI = (() => {
     appunti: () => vai('appunti'), promemoria: () => vai('task'), note: () => vai('appunti'), impostazioni: () => vai('altro'), altro: () => vai('altro'),
     biblioteca: () => vai('biblioteca'),   // U-062
   };
+  /** 23/12 (R6): l'unica tabella di ciò che l'AI può fare, per questa chat e per Wind. Libera = apre o mostra; conferma = crea, spende
+   *  o accende il microfono, parte da un tocco. Chi non è in elenco vale «mai»: eliminare, svuotare e gli account non ci sono apposta. */
+  const LIVELLI: Record<string, 'libera' | 'conferma'> = {
+    risposta: 'libera', apri: 'libera', cerca: 'libera', carte: 'libera', studia_ora: 'libera', quiz_creati: 'libera', pacchetti: 'libera',
+    evento: 'conferma', promemoria: 'conferma', appunto: 'conferma', mappa: 'conferma', quiz: 'conferma', lezione_audio: 'conferma',
+    carte_pagina: 'conferma', quiz_pagina: 'conferma', quiz_pagine: 'conferma', lezione: 'conferma',
+  };
+  const livello = (t: unknown) => Object.keys(LIVELLI).includes(t as string) ? LIVELLI[t as string] : 'mai';
   const GG = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
   function ricorrenza(s?: string): Ricorrenza | undefined {
     if (!s) return undefined; const n = norm(s);
@@ -99,6 +107,7 @@ const AssistenteAI = (() => {
     + '- cerca {testo} = cercare tra eventi, promemoria, appunti, note\n'
     + '- apri {vista: ' + Object.keys(VISTE).filter(k => k !== 'altro').join('|') + '}\n'   // U-062: l'elenco segue le viste vere (prima mancava la Biblioteca)
     + '- studia_ora {} | lezione_audio {titolo?} | pacchetti {} (aggiorna piani/quiz dal Drive) | quiz_creati {} (elenco dei quiz creati in app)\n'
+    + 'Nient\'altro: per eliminare, svuotare o gli account spiega dove si fa.\n';
   const SISTEMA = 'Sei l\'assistente dell\'app «Il mio calendario» (calendario, promemoria, studio con quiz e flashcard, appunti a mano e a testo). Trasforma la richiesta in AZIONI JSON: {"azioni":[…]}. Tipi ammessi e campi:\n'
     + AZIONI
     + '- risposta {testo} = solo per domande su come si usa l\'app o se la richiesta non è un\'azione (rispondi in italiano, breve).\n'
@@ -106,7 +115,7 @@ const AssistenteAI = (() => {
   async function capisci(frase: string): Promise<AzioneA[]> {
     // v0.43 memoria: frase già vista con azioni senza date → la rifaccio senza chiamare l'AI
     const uguale = MemoriaIA.migliori('assistente', 'esempio', 1, frase).find(x => norm(x.k) === norm(frase) && x.n >= 2 && (x.v.azioni || []).every((a: any) => !['evento', 'promemoria'].includes(a.tipo)));
-    if (uguale) return uguale.v.azioni;
+    if (uguale) return normalizza(uguale.v);
     const es = MemoriaIA.migliori('assistente', 'esempio', 4, frase);
     const esempi = es.length ? '\nESEMPI DI QUESTO UTENTE (richiesta → azioni che ha confermato; le date erano relative al giorno indicato):\n' + es.map(x => '[' + x.v.data + '] «' + x.k + '» → ' + JSON.stringify({ azioni: x.v.azioni })).join('\n') : '';
     const r = await IA.chiedi([{ role: 'system', content: SISTEMA + MemoriaIA.linee('assistente', 5) + esempi + '\n\n' + contesto() }, { role: 'user', content: frase }], 'veloce', { temp: 0, economico: true });
@@ -164,7 +173,7 @@ const AssistenteAI = (() => {
     if (s === 'loc') MemoriaIA.nota('assistente', 'lezione', 'data-' + norm(frase).slice(0, 40), 'Per «' + frase.slice(0, 80) + '» l\'utente voleva: ' + descriviRapido(loc) + ', non ' + descriviRapido(ai));
     return s === 'ai' ? ai : s === 'loc' ? { ...loc, ai: false } : null;
   }
-  /** Mostra le azioni capite e le esegue: subito quelle innocue, con un tocco quelle che creano qualcosa. */
+  /** Mostra le azioni capite e le esegue: subito quelle libere, con un tocco le altre (LIVELLI). */
   async function chiedi(frase: string): Promise<void> {
     const pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), h('span.audio-stato', null, 'Capisco «' + frase.slice(0, 40) + '»…'));
     radice().appendChild(pill);
@@ -186,8 +195,9 @@ const AssistenteAI = (() => {
       if (scelta) { const r = esegui(scelta); MemoriaIA.nota('assistente', 'esempio', frase, { data: ymd(new Date()), azioni: [scelta] }); if (r) avviso('✓ Creato: ' + descrivi(scelta)); }
       return;
     }
-    const innocue = az.every(a => ['apri', 'cerca', 'quiz', 'carte', 'studia_ora', 'quiz_creati', 'pacchetti', 'lezione_audio'].includes(a.tipo)) && az.length === 1;
-    if (innocue) { esegui(az[0]); MemoriaIA.nota('assistente', 'esempio', frase, { data: ymd(new Date()), azioni: az }); return; }
+    // una frase riconosciuta qui, senza AI, è un comando dell'utente: quiz e registrazione partono come prima; se l'ha letta l'AI decide la tabella
+    const t = az[0].tipo;
+    if (az.length === 1 && (livello(t) === 'libera' && t !== 'risposta' || az === loc && (t === 'quiz' || t === 'lezione_audio'))) { esegui(az[0]); MemoriaIA.nota('assistente', 'esempio', frase, { data: ymd(new Date()), azioni: az }); return; }
     proponi(frase, az);
   }
   /** Le azioni capite in un foglio a caselle: ciascuna si toglie con un tocco, «Fai» crea quelle spuntate. */
@@ -207,5 +217,5 @@ const AssistenteAI = (() => {
         disegna();
       } });
   }
-  return { chiedi, capisci, esegui, descrivi, leggi, AZIONI };
+  return { chiedi, capisci, esegui, descrivi, leggi, livello, AZIONI };
 })();

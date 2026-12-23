@@ -10,7 +10,7 @@ interface Aiuto { id: string; dove: Scheda[]; sel: string; testo: string; scorri
 const Aiuti = (() => {
   const tour = () => Dominio.tutorial();
   const ELENCO: Aiuto[] = [
-    { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat, col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard. In fondo alla pagina c\'è posto per lui: non copre «Avanti».' },
+    { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat, col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard. Apre e cerca da sé; per creare chiede un tocco; non elimina mai. In fondo alla pagina c\'è posto per lui: non copre «Avanti».' },
     { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere la lezione. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande: «Chiudi» è in alto a sinistra. Una domanda che si indovinerebbe dalla lunghezza della risposta non conta per la padronanza.' +
       ' Su tablet o computer in orizzontale la spiegazione sta a sinistra e le domande a destra. Ad alta voce il giallo segue la parola che senti.' +
       ' Le lezioni si creano in Claude; nell\'app installata si leggono uguali, anche senza chiave, e si riprendono anche dal lettore e da Wind, se coprono la pagina.'
@@ -172,13 +172,12 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-23', 'Wind e il campo di Oggi seguono le stesse regole: aprire e cercare subito, creare solo con un tuo tocco, eliminare mai.', ['mascotte']],
     ['2026-12-23', 'Con la chiave Claude, il tetto di spesa vale anche con più richieste insieme. Altro › Studio e AI dice per che cosa le hai usate.', ['adesso']],
     ['2026-12-23', 'Se un dato fa cadere la prima schermata, l’app riparte senza e ti dice quale. Lo rimetti da Altro › Dati e backup.', ['daparte']],
     ['2026-12-23', 'Blocco facoltativo: dopo 14 giorni senza un accesso a Google l’app nasconde i dati. In Altro › Dati e backup, spento all’inizio.', ['blocco14']],
     ['2026-12-23', 'Scollegare un dispositivo: «Salva e scollega» oppure «Scollega subito», se è perso o rubato. In Altro › Dati e backup.', ['scollega']],
     ['2026-12-23', 'Un dato rovinato non blocca più nessuna schermata: va da parte, resta nel backup e l’app lo dice.', ['ponte']],
-    ['2026-12-23', 'Calcoli corretti: sin(45)^2 e log(1000)^2 davano un numero sbagliato. Ci sono anche exp e log2.', ['adesso']],
-    ['2026-12-23', 'Telefono girato: il Calendario ha più del doppio dello spazio. Andamento delle simulazioni: ora è un grafico, tocca un punto.', ['adesso']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
