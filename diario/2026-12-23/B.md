@@ -523,3 +523,8 @@
 - Artefatto controllato: 364 file su 364 uguali alla build (sha256).
 - UTENTE: «mostrami le foto di Ricalcola appena sono pronte». Mandata quella delle ore nette (b2ebf883), provvisoria.
 - RILIEVO di B sulla foto: «ne hai 133 h» con 12 ore e 19 giorni = 13 giorni × 12 × 0,85. Il margine del 15% non è usato quando il piano è pieno (bufferPct 0): le ore vere sono 156. A C: mostrare quelle vere e dire «prima dei ripassi finali»; soglie invariate.
+
+## 21:14Z
+- UTENTE: «avvisami quando Ricalcola è pronto da mettere online» e «avvisami quando «Wind che legge» è pronto da mettere online». Pronto = correzioni, CI verde, SÌ di D, foto mostrate; poi si chiede il sì.
+- F: 8b27c604 (main dentro), CI 51439072539. E: 6bff4dc5 (main dentro), CI 51439540914; i due sospetti sui PDF erano veri, corretti in 0e2e5154. Ordine: C, poi il primo pronto fra F ed E.
+- Da assegnare: in Statistiche il «?» non spiega ciò che sta sotto il bordo dello schermo (prog_pilota, 1,9 px).
