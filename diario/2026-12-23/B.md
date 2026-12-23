@@ -577,3 +577,6 @@
 
 ## 21:37Z
 - E: 20519dab (figura doppia e numeri simili corretti), CI 51443916113. Sospetto nuovo 4.1.d: lezione ferma se Drive non manda un blocco del PDF; assegnato a E, prima conferma su main. D controlla 20519dab finché C non arriva. C: CI di 1493da13 tutta verde.
+
+## 21:38Z
+- A: 02286e7d, scorrimento rifatto (errori sia nel test sia nel codice) e voci 25 e 48 corrette; pre-push verde, CI 51443997839. A prosegue con 2.1.b e 2.3.

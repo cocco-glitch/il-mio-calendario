@@ -30,9 +30,9 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - due durate cambiate a mano su due dispositivi: ne resta una (M-2).
 
 ## 2. «Chiedi a Wind» · A · online dal 23/12
-- 2.1 `in corso` Errore: dopo aver toccato la barra e scorso il testo si torna al punto vecchio. Correzione `d35410aa` NON sufficiente: CI 51438264579 rossa con Pag giù (Chromium) e con rotella e Pag giù (WebKit). Capire se sbaglia il codice o il test.
-  - 2.1.b `da fare` Gravità bassa, trovata da F: a 360 px con testo grande e voce spenta il suggerimento «Chiedi a Wind…» è tagliato sotto la freccia.
-- 2.2 `da fare` Sospetti: seconda domanda che scarta la prima senza avviso sulla quota (25); app senza rete e senza testo che dice «pagine immagini» (48).
+- 2.1 `da verificare` Scorrimento: dopo aver toccato la barra e scorso il testo si tornava al punto vecchio. Rifatto in `02286e7d` (sbagliavano sia il codice sia il test): vale il punto che si ha davanti alla prima lettera. CI 51443997839 in corso, poi D.
+  - 2.1.b `in corso` Gravità bassa, trovata da F: a 360 px con testo grande e voce spenta il suggerimento «Chiedi a Wind…» è tagliato sotto la freccia.
+- 2.2 `da verificare` Voci 25 e 48: erano errori veri, corretti in `02286e7d`. La seconda domanda ora avvisa che la prima può aver usato la quota; senza il testo del libro lo dice chiaramente.
 - 2.3 `da fare` **Blindare**: 26 voci mai provate e 9 in parte, in quest'ordine: 43, 47, 51 → 27–32 → il resto. Elenco: `progetti/2026-12-23-revisioni/chiedi-a-wind-elenco-A.md`. I 309 casi sui numeri restano; non se ne cercano altri rari (utente, 23/12).
 - 2.4 `da verificare` (utente, iPad): domanda vera, domanda con un numero sbagliato, dettatura e tastiera (10, 58, 59).
 - 2.5 `da fare` MANUTENZIONE: limite «stesso valore, significato diverso» (correlazione 0,4 / guarisce il 40%). Domande miste con stanchezza: la parte sulla stanchezza è ignorata.
