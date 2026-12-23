@@ -626,3 +626,7 @@
 ## 22:03Z
 - ONLINE Ricalcola: main 91bee8f2 (CI del ramo verde, D sì, pre-push verde 293 s, ok condizionato dell’utente). Artefatto 1798063395-0ea7: 8 file, 365 su 365 uguali alla build. Sito in pubblicazione (run 51448632580).
 - Dopo il push C ha chiarito 1.4.c: è un errore di 91bee8f2 con esame fra 3–5 giorni e taglio 7; correzione pronta in locale, da pubblicare presto. D: sì a F b42e6393 con due rilievi (3.1.c, 3.1.d). Elenco 3.3 di D salvato.
+
+## 22:04Z
+- Sito verificato: deployment 8804803911, 107 file su 107 uguali alla build, 360 px, 0 errori. Utente avvisato (testo e push). Prossima base per il confronto: pubC, V=8804803911.
+- UTENTE: «a che punto stanno le immagini a schermo?» (figure automatiche): risposto; E deve dire come uscire da una lezione ferma, ora della testa e proposta per l’iPad.
