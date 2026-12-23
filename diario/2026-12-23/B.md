@@ -173,3 +173,10 @@
 - Biblioteca: 4d7eef75, C ha finito, D verifica. Tetto di chiedi-lezione.js 6 KB: chiesto all'utente, ancora senza risposta.
 - Utente: «sì, 6 KB per «Chiedi a Wind» va bene» → tetto di chiedi-lezione.js 6 KB APPROVATO (non la messa online).
 - A e4930172: D SÌ (CI 51390270396 da finire); una bassa sui PDF omonimi, ad A nel commit della barra.
+
+## 17:20Z (B ripartita dopo /clear)
+- Biblioteca: D NO su 3283cb76 per UN difetto alto: in Recenti, ricerca e filtri, tenendo premuto con 12 px di tremolio il libro finisce al primo livello (07-trascina.ts, `su`: `?? c.qui`). Rimedio provato da D, passato a C alle 17:17Z con fuoco perso (medio) e rilascio sulla barra (basso). 33.000 passi casuali: 0 libri o cartelle irraggiungibili. CI 51389711707 di 3283cb76 rossa: E2E 1/6 e Fumo WebKit, cause da leggere.
+- 4d7eef75 non è mai arrivato su GitHub: D aspetta l'hash con le correzioni.
+- A: barra «Chiedi a Wind» finita in locale (0986d3f1, d0b1110f, 5e74c2d5), chiedi-lezione.js 5.737 B su 6.144. Utente ha approvato i tre dettagli diversi dalla bozza («vanno bene tutti e tre i dettagli, procedi»). Non è l'ok alla messa online.
+- Attese automatiche: attesaA.sh (prova cieca, banco 2) e pronto85.sh (controlli sul commit nuovo di C).
+- DOMANDA APERTA per l'utente: rimettere «Tutti i libri» nel menu della Biblioteca, subito dopo la messa online.
