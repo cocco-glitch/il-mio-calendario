@@ -137,3 +137,9 @@
 - A 0859a400 pagine in fila: CI 51371060006, D verifica.
 - P1 cartelle (C, f47cda2c): D NO: rinomina/eliminazione persa (fissa() con la data di adesso) e «Ripristina tutto» che non rimette le cartelle. C corregge. Poi parità esatta di data in unisciRec, commit a sé.
 - Da chiedere: tetto cartelle.js 2,5 KB (oggi 2.001 B). app.js 459 B liberi in tutto.
+
+## 16:12Z
+- Pagine in fila 0859a400: D NO (quiz con l'indice non nel primo PDF: pagine perse; si apre la lezione sbagliata perché l'id è libro + numeri). A corregge prima della barra. fase4 rosso = solo base vecchia.
+- claude/integrazione-23c (locale, $S/rosso, a5bcb753) contiene anche quel commit: NON usarla, va rifatta. Uniti insieme: app.js 307.471 / 307.200, aiuti.js 11.267 / 11.264.
+- Spazio in app.js: CreaQuiz.apri (07-creaquiz.ts:130-231, la scheda del quiz creato) + CategoriaQuiz (1,4 KB) possono uscire in un chunk nuovo quiz-creato.js (tetto 4 KB, da chiedere): stima 3–4 KB in meno all'avvio. Lo fa B.
+- Tetti da chiedere: cartelle.js 3 KB, quiz-creato.js 4 KB.
