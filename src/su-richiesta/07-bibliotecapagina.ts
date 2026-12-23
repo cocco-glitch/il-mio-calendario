@@ -13,7 +13,7 @@ const BibliotecaPagina = (() => {
   const assenti = new Set<string>(), altrove = (p: PdfLibro) => !!p.id && assenti.has(p.id);
   const locale = (p: PdfLibro) => !!p.id && p.id.startsWith('locale-') && !assenti.has(p.id), suDrive = (p: PdfLibro) => !!p.id && !p.id.startsWith('locale-');
   const attivi = () => Biblioteca.libri().filter(l => !l.deleted && (l.pdf || []).length > 0);
-  const cartellaDi = (l: LibroRec) => String(l.cartella || '').trim() || nomeMateria(l.materia);
+  const cartellaDi = (l: LibroRec) => Cartelle.nome(Cartelle.di(l.id));
   const pagine = (l: LibroRec) => l.pdf.reduce((s, p) => s + (p.pagine || 0), 0);
   const plur = (n: number, uno: string, piu: string) => n + ' ' + (n === 1 ? uno : piu);
   function dove(l: LibroRec): string {
@@ -25,11 +25,11 @@ const BibliotecaPagina = (() => {
   const vecchi = () => Array.from(Stato.rec.values()).filter(r => r.type === 'libro' && r.deleted) as LibroRec[];
 
   function voci(): Array<[string, string, number | null] | string> {
-    const a = attivi(), cart = Array.from(new Set(a.map(cartellaDi))).sort((x, y) => x.localeCompare(y, 'it'));
+    const a = attivi(), cart = Array.from(new Set(a.map(l => Cartelle.di(l.id)))).sort((x, y) => Cartelle.nome(x).localeCompare(Cartelle.nome(y), 'it'));
     const n = conCestino().reduce((s, l) => s + l.pdfCestino!.length, 0) + vecchi().length;
     return [['tutti', 'Tutti i materiali', a.length], ['recenti', 'Recenti', null], ['preferiti', 'Preferiti', a.filter(l => l.preferito).length],
       ['dispositivo', 'Su questo dispositivo', a.filter(l => l.pdf.some(locale)).length], ['drive', 'Su Drive', a.filter(l => l.pdf.some(suDrive)).length],
-      ...(cart.length ? ['Cartelle'] : []), ...cart.map(c => ['c:' + c, c, a.filter(l => cartellaDi(l) === c).length] as [string, string, number]),
+      ...(cart.length ? ['Cartelle'] : []), ...cart.map(c => ['c:' + c, Cartelle.nome(c), a.filter(l => Cartelle.di(l.id) === c).length] as [string, string, number]),
       // «Studio unico»: le lezioni stanno in Studio › Materiali; qui solo quelle di un libro, dalla sua Panoramica
       ...(studioNuovo() && S.vista !== 'lezioni' ? [] : [['lezioni', 'Lezioni', Stato.tutti<LezioneRec>('lezione').filter(x => !x.deleted && x.schermate?.length).length] as [string, string, number]]), ['cestino', 'Nel cestino', n]];
   }
@@ -40,7 +40,7 @@ const BibliotecaPagina = (() => {
     if (v === 'preferiti') ls = ls.filter(l => l.preferito);
     else if (v === 'dispositivo') ls = ls.filter(l => l.pdf.some(locale));
     else if (v === 'drive') ls = ls.filter(l => l.pdf.some(suDrive));
-    else if (v.startsWith('c:')) ls = ls.filter(l => cartellaDi(l) === v.slice(2));
+    else if (v.startsWith('c:')) ls = ls.filter(l => Cartelle.di(l.id) === v.slice(2));
     if (v === 'recenti') return ls.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 12);
     return ls.sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
   }
@@ -61,16 +61,16 @@ const BibliotecaPagina = (() => {
     fine(); await cestina(m, plur(m.size, 'libro', 'libri') + ' (' + plur(n, 'PDF', 'PDF') + ')');
   }
   async function spostaLibri(): Promise<void> {
-    const ids = Array.from(S.scelti), dove = await chiedi('Cartella per ' + plur(ids.length, 'libro', 'libri'), [{ testo: 'Sposta', valore: '' }], 'Vuoto = cartella della materia.', S.vista.startsWith('c:') ? S.vista.slice(2) : '');
+    const ids = Array.from(S.scelti), dove = await chiedi('Cartella per ' + plur(ids.length, 'libro', 'libri'), [{ testo: 'Sposta', valore: '' }], 'Vuoto = cartella della materia.', S.vista.startsWith('c:') ? Cartelle.nome(S.vista.slice(2)) : '');
     if (dove === null) return;
-    for (const id of ids) { const l = Stato.prendi<LibroRec>(id); if (!l) continue; const n = { ...l }; if (dove.trim()) n.cartella = dove.trim(); else delete n.cartella; await Stato.salva(n); }
-    fine(); avvisa(plur(ids.length, 'libro spostato', 'libri spostati') + (dove.trim() ? ' in «' + dove.trim() + '»' : ' nella cartella della materia') + '.');
+    const indietro = await BibliotecaUI.inCartella(ids, dove);
+    fine(); avvisa(plur(ids.length, 'libro spostato', 'libri spostati') + (dove.trim() ? ' in «' + dove.trim() + '»' : ' nella cartella della materia') + '.', async () => { await indietro(); avvisa('Rimessi dov’erano.'); });
   }
   const btn = (t: string, fn: () => unknown, eti?: string) => h('button.btn.neutro', { type: 'button', 'aria-label': eti || null, onclick: () => { Promise.resolve(fn()).catch((e: any) => avvisa('Errore: ' + (e && e.message || e))); } }, t);
 
   /** 04/12 (A5): il modulo sta in BibliotecaUI, unico per pagina e foglio «📚 Biblioteca». */
   function aggiungi(): void {
-    const m = BibliotecaUI.moduloAggiungi('', S.vista.startsWith('c:') ? S.vista.slice(2) : '', (_, t) => { m.stato.textContent = t; });
+    const m = BibliotecaUI.moduloAggiungi('', S.vista.startsWith('c:') ? Cartelle.nome(S.vista.slice(2)) : '', (_, t) => { m.stato.textContent = t; });
     foglio({ titolo: 'Aggiungi materiali', etichettaSalva: 'Fatto', senzaBozza: true, salva: () => undefined, corpo: h('div.modulo', null, m.el) });
   }
 

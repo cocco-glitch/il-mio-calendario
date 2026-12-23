@@ -79,7 +79,8 @@ const BibliotecaUI = (() => {
     const nv = prec && prec.pdf.some(p => p.nome === pdf.nome && p.id) ? await nuovaVersione(nome) : true;
     if (nv === null) { await liberaCache(pdf.id!); out.note.push(pdf.nome + ': annullato, non aggiunto'); return; }
     if (!nv) { nome = nomeLibero(id => !!Stato.prendi(id), materia, nome); lid = idLibro(materia, nome); }
-    await Stato.salva(unisci(Stato.prendi<LibroRec>(lid), lid, materia, nome, cartella, pdf, Date.now()));
+    await Stato.salva(unisci(Stato.prendi<LibroRec>(lid), lid, materia, nome, '', pdf, Date.now()));
+    if (cartella) await inCartella([lid], cartella);
     out.ids.push(pdf.id!);
   }
   // D5.8: dialogo dell'app al posto di confirm; U-202: Annulla/Esc = null, il file non entra
@@ -98,6 +99,12 @@ const BibliotecaUI = (() => {
       await aggiungi(out, materia, cartella, { nome: f.name, id, versione: hash, pagine }, nuovaVersione, dentro);
     }
     return out;
+  }
+  /** Libri nella cartella `nome` (vuoto = quella della loro materia); torna come annullare. */
+  async function inCartella(ids: string[], nome: string): Promise<() => Promise<void>> {
+    const via: (() => Promise<void>)[] = [];
+    for (const id of ids) { const l = Stato.prendi<LibroRec>(id), f = l && await Cartelle.sposta([id], await Cartelle.perNome(l, nome)); if (f) via.unshift(f); }
+    return async () => { for (const f of via) await f(); };
   }
   async function daDrive(materia: string, cartella: string): Promise<Aggiunta> {
     const out: Aggiunta = { ids: [], note: [] };
@@ -160,7 +167,7 @@ const BibliotecaUI = (() => {
     const mod = moduloAggiungi(materia, '', (a, t) => { a.ids.forEach(id => scelti.add(id)); stato.textContent = t; disegna(); }), stato = mod.stato;
     function disegna(): void {
       svuota(lista);
-      const gruppi = elenco(libri(), cerca.value, nomeMateria);
+      const gruppi = elenco(libri().map(l => ({ ...l, cartella: Cartelle.nome(Cartelle.di(l.id)) })), cerca.value, nomeMateria);
       if (!gruppi.length) lista.append(h('div.tenue.piccolo', null, cerca.value ? 'Nessun materiale trovato.' : 'Biblioteca vuota: aggiungi PDF dal dispositivo o da Drive.'));
       for (const g of gruppi) {
         lista.append(h('div.piccolo', null, h('b', null, '📁 ' + g.cartella)));
@@ -187,8 +194,7 @@ const BibliotecaUI = (() => {
       if (parziali.length) { stato.textContent = 'La cartella vale per il libro intero: seleziona tutti i PDF di ' + parziali.map(n => '«' + n + '»').join(', ') + ' (casella «tutto il libro»).'; return; }
       if (!interi.length) { stato.textContent = 'Seleziona almeno un PDF.'; return; }
       const dove = await chiedi('Cartella per ' + interi.length + ' materiali', [{ testo: 'Sposta', valore: '' }], 'Vuoto = cartella della materia.', ''); if (dove === null) return;
-      for (const id of interi) { const l = Stato.prendi<LibroRec>(id); if (l) { const n = { ...l, cartella: dove.trim() || undefined }; if (!dove.trim()) delete n.cartella; void Stato.salva(n); } }
-      disegna(); };
+      await inCartella(interi, dove); disegna(); };
     const butta = () => { const ids = new Set(Array.from(scelti).filter(id => pdfDi(id))); if (!ids.size) { stato.textContent = 'Seleziona almeno un PDF.'; return; }
       const toccati = libri().filter(l => !l.deleted && l.pdf.some(p => p.id && ids.has(p.id)));
       for (const l of toccati) void Stato.salva(cestinaPdf(l, ids, Date.now()));
@@ -240,5 +246,5 @@ const BibliotecaUI = (() => {
   const lezioniDi = (l: LibroRec, f: () => void) => { const n = Stato.tutti<LezioneRec>('lezione').filter(z => z.fileId === l.id && z.schermate?.length).length;
     return n ? h('div.bib-scheda', null, h('b', null, 'Lezioni'), h('span', null, n === 1 ? '1 lezione creata in Claude' : n + ' lezioni create in Claude'),
       h('button.btn-testo', { type: 'button', onclick: f }, 'Lezioni di questo libro (' + n + ')')) : null; };
-  return { lezioniDi, collegamenti, cestinaPdf, capitolo, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, spostabili, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
+  return { inCartella, lezioniDi, collegamenti, cestinaPdf, capitolo, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, spostabili, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
 })();
