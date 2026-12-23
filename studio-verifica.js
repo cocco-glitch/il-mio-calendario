@@ -42,7 +42,7 @@ const QualitaFonteStudio = (() => {
         if (!c.unitaConfermate || !Number.isFinite(c.atteso) || !c.espressione.trim())
             return false;
         try {
-            const risultato = Calcolo.valuta(c.espressione), uguale = (n) => Number.isFinite(n) && Math.abs(n - c.atteso) <= Math.max(1, Math.abs(c.atteso)) * 1e-9;
+            const risultato = Calcolo.valuta(c.espressione, {}, Calcolo.FUN, false), uguale = (n) => Number.isFinite(n) && Math.abs(n - c.atteso) <= Math.max(1, Math.abs(c.atteso)) * 1e-9;
             const m = /^\s*([-+]?\d+(?:[.,]\d+)?(?:e[-+]?\d+)?)\s*(.*)$/i.exec(risposta(q));
             return !!m && uguale(risultato) && uguale(Number(m[1].replace(',', '.'))) && testo(m[2]) === testo(c.unita);
         }

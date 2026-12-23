@@ -234,7 +234,7 @@ const Lezione = (() => {
         if (!p) {
             p = conTesto().then(() => {
                 const mie = pagDi(sc, t), gia = lz.schermate.slice(0, i), ric = TestoWind.richiami(sc.concetto, mie, libroDi.get(lz.id) || t, gia), pag = t.concat(ric.map(x => x.p).filter(x => !t.includes(x) && !t.some(y => y.n === x.n)));
-                const ctx = { concetto: sc.concetto, istr: ISTR[liv], pagine: pagineTesto(mie, 6000) + bordi(mie, t), mie, gia, altri: condivise(lz, i, mie), ...conosce(sc), linee: MemoriaIA.linee('spiegazioni', 4), ric };
+                const ctx = { concetto: sc.concetto, istr: ISTR[liv], pagine: pagineTesto(mie, 6000) + bordi(mie, t), mie, gia, altri: condivise(lz, i, mie), ...conosce(sc), linee: MemoriaIA.linee('spiegazioni', 4), ric, corr: UnioneLz.attive(sc.corr).filter(x => x.a && sc.testo.includes(x.a)) };
                 return TestoWind.conCarattere(pag, car => messaggio(lz, sc, t, f => TestoWind.prompt(ctx, f + car)).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x))))
                     .then(r => {
                     if (!r.testo)
@@ -314,19 +314,14 @@ const Lezione = (() => {
         return { ok: o.ok, commento: str(o.commento).trim() };
     }
     const nome = (c) => c.replace(/\s*[,;\n]+\s*/g, ' ').trim();
-    const promptRip = (sc, d, t) => 'Sei Wind, il tutor dell\'app. Lo studente ha sbagliato questa domanda sul concetto «' + sc.concetto
-        + '»: «' + d.q + '». Ha risposto «' + (d.perche ? d.risposta : d.scelta) + '»; la risposta giusta è «' + d.giusta + '».\n'
-        + 'Rispiega SOLO il punto sbagliato in un altro modo rispetto alla spiegazione già data (un esempio concreto diverso o parole più semplici), in italiano, '
-        + 'in 1-2 paragrafi brevi che finiscono con [p. N]. Usa SOLO le pagine qui sotto.' + (IN_ARTEFATTO ? '\nPoi una riga con solo === e sotto una variante della domanda sullo stesso punto, '
-        + 'con parole e opzioni diverse, in JSON: {"q":"…","opts":["…","…","…","…"],"giusta":"testo identico dell\'opzione giusta","spieg":"perché è giusta [p. N]"}' : '')
-        + memoria(sc, t) + carattereWind() + '\n\n' + (t.length ? pagineTesto(pagDi(sc, t), 6000) : '[spiegazione già data, dalle pagine]\n' + sc.testo);
+    const conCor = () => caricaChunk('correggi.js', () => typeof Correggi !== 'undefined');
     const riparando = new Map(), ascoltaR = new Map();
     const effimere = new WeakMap();
     function ripara(lz, t, sc, d) {
         let p = riparando.get(d);
         if (!p) {
             MemoriaIA.nota('spiegazioni', 'termine', sc.concetto, lz.materia || null);
-            p = conTesto().then(() => chiedi('ripara', [{ role: 'user', content: promptRip(sc, d, t) }], x => ascoltaR.get(d)?.(x.split(/\n\s*===/)[0]))).then(r => {
+            p = conTesto().then(conCor).then(() => chiedi('ripara', [{ role: 'user', content: Correggi.rispiega(sc, d, memoria(sc, t), t.length ? pagineTesto(pagDi(sc, t), 6000) : '') }], x => ascoltaR.get(d)?.(x.split(/\n\s*===/)[0]))).then(r => {
                 const [testo, js] = r.testo.split(/\n\s*===+\s*\n?/);
                 if (!testo.trim())
                     throw Error('risposta vuota');
@@ -401,7 +396,7 @@ const Lezione = (() => {
         const pos = h('p.lz-pos'), testo = h('div.lz-testo', { 'aria-live': 'polite' }), fonti = h('p.lz-fonti'), mod = h('p.lz-modello'), figs = h('div.lz-figure');
         const livelli = h('div.segmenti.lz-livelli', { role: 'group', 'aria-label': 'Livello della spiegazione' }), indietro = h('button.btn.neutro', { type: 'button', onclick: () => vai(-1) }, 'Indietro'), avanti = h('button.btn', { type: 'button', onclick: () => vai(1) }, 'Avanti');
         const sez = h('section.lz-dom', { 'aria-label': 'Verifica' }), consiglio = h('p.lz-consiglio', { role: 'status' });
-        const lato = h('div.lz-lato', null, figs, h('div.lz-fonti-riga', null, fonti, mod), sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
+        const lato = h('div.lz-lato', null, figs, h('div.lz-fonti-riga', null, fonti, mod, IN_ARTEFATTO ? h('button.btn-testo.lz-err', { type: 'button', onclick: () => void conCor().then(() => Correggi.apri(lz, lib, t, disegna)) }, 'C’è un errore?') : h('p.lz-nota', null, 'C’è un errore? Si corregge in Claude.')), sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
         const radice = h('div.lz', null, pos, livelli, testo, lato, h('div.lz-nav', null, indietro, avanti));
         v.corpo.append(radice);
         v.segnale.addEventListener('abort', libera);
@@ -418,8 +413,7 @@ const Lezione = (() => {
             void salva(lz);
             disegna();
             su();
-            if (d > 0)
-                riposa(avanti);
+            entra(radice, [pos, testo, lato]);
         };
         const ultimo = (d) => (d.esiti || []).slice(-1)[0];
         const consiglia = (sc) => {
@@ -597,6 +591,7 @@ const Lezione = (() => {
             });
         };
         disegna();
+        Carte.corrette([lz]);
         LezioneVoce.aggancia(v, lz);
     }
     async function apri(libroId, pag, o = {}) {
@@ -702,5 +697,5 @@ const Lezione = (() => {
         }, () => undefined);
         return apri(id, n, { titolo: z?.titolo || (p.unita || []).find(u => u.uid === v.uid)?.titolo || v.t, piano: v.k, alChiudi: fine });
     }
-    return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, dividi, domandeDa, condivise, apri, daStudia, perConcetto, dalPiano };
+    return { messaggio, idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, dividi, domandeDa, condivise, apri, daStudia, perConcetto, dalPiano };
 })();

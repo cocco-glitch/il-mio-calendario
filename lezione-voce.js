@@ -6,7 +6,7 @@ const LezioneVoce = (() => {
     let legge = () => false;
     function aggancia(v, lz) {
         const corpo = v.corpo, chiave = lz.fileId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1];
-        let on = false, fermo = false, parla = false, vivo = false, giro = 0, pos = -1, liv = '', tocco = Date.now();
+        let on = false, fermo = false, parla = false, vivo = false, giro = 0, pos = -1, liv = '', tocco = Date.now(), detto = '';
         let tts = null, preso = null, disegnato = false, suono = true, acceso = false;
         let righe = [], cur = -1, salto = null, pre = '', lingua = 'it';
         const fatto = new Set(), attese = [], via0 = [];
@@ -15,7 +15,7 @@ const LezioneVoce = (() => {
         const lette = new WeakSet(), nuova = () => lz.schermate[lz.pos]?.domande.find(d => d.ripara && !lette.has(d));
         let dove = () => [], attesa;
         const mo = new MutationObserver(() => {
-            const d = lz.pos !== pos || lz.livello !== liv || on && !fermo && nuova();
+            const d = lz.pos !== pos || lz.livello !== liv || !!detto && lz.schermate[pos]?.testo !== detto || on && !fermo && nuova();
             if (d && d !== attesa) {
                 if (d !== true)
                     attesa = d;
@@ -356,6 +356,7 @@ const LezioneVoce = (() => {
             evidenzia();
             pos = lz.pos;
             liv = lz.livello;
+            detto = lz.schermate[pos]?.testo;
             if (on && !fermo)
                 void ciclo(giro);
             else

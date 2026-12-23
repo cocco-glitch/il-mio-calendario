@@ -3,18 +3,18 @@ const Aiuti = (() => {
     const tour = () => Dominio.tutorial();
     const ELENCO = [
         { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat, col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard. Apre e cerca da sé; per creare chiede un tocco; non elimina mai. In fondo alla pagina c\'è posto per lui: non copre «Avanti».' },
-        { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere la lezione. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande: «Chiudi» è in alto a sinistra. Una domanda che si indovinerebbe dalla lunghezza della risposta non conta per la padronanza.' +
-                ' Su tablet o computer in orizzontale la spiegazione sta a sinistra e le domande a destra. Ad alta voce il giallo segue la parola che senti.' +
-                ' Le lezioni si creano in Claude; nell\'app installata si leggono uguali, anche senza chiave, e si riprendono anche dal lettore e da Wind, se coprono la pagina.'
-                + ' Senza chiave un «Perché…?» lo confronti tu con la risposta del libro: «Ci sono» o «Mi manca qualcosa». Dopo un errore Wind rispiega (con una chiave) senza salvare.' },
+        { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande. Una domanda che si indovinerebbe dalla lunghezza della risposta non conta per la padronanza.' +
+                ' In Claude «C’è un errore?» ricontrolla sul libro; lezione e flashcard cambiano solo col tuo ok. Ad alta voce il giallo segue la parola.' +
+                ' Le lezioni si creano in Claude; nell\'app installata si leggono uguali, anche senza chiave, e si riprendono anche dal lettore e da Wind.'
+                + ' Senza chiave un «Perché…?» lo confronti tu con la risposta del libro: «Ci sono» o «Mi manca qualcosa». Dopo un errore Wind rispiega (con una chiave).' },
         { id: 'adesso', dove: ['oggi'], sel: '.adesso .btn.studia-ora', testo: 'Tocca per iniziare. Tieni premuto per flashcard, errori o simulazione.' },
         { id: 'oggipiega', dove: ['oggi'], sel: '.og-riepilogo .og-tessera', testo: 'Le tre tessere: l’esame apre la preparazione, i ripassi la coda in Studio (contano quelli fatti su ogni dispositivo), gli step il Piano di oggi.' },
         { id: 'agendaoggi', dove: ['oggi'], sel: '.agenda-oggi .ag-lista', testo: 'Impegni e promemoria di oggi in un solo elenco: a sinistra l’ora, in cima gli scaduti. Da 5 voci in su se ne vedono 3 e «Altri N nel calendario» apre il giorno intero. Tieni premuta una riga per le azioni.' },
         { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz. Se il piano è nato dal gradino 2 in su, solo lezione e quiz.' +
                 'Un argomento di poche pagine fa tutti i livelli in una sessione (L1–L4): il suo menu ha la mappa e il quiz di tutti i livelli.' },
-        { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'Progressi: in cima esami e simulazioni, poi giorni di fila, schede fatte e tempo di studio; in fondo ogni materia con «ricordo oggi» (alto, medio o basso: stima a fasce, non tarata su di te), quanto ricorderai all’esame senza ripassi e «a rischio · Ripassa». Sotto, gli argomenti: toccali per aprirli.' },
+        { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'Progressi: in cima esami e simulazioni, poi giorni di fila, schede fatte e tempo di studio; in fondo ogni materia con «ricordo oggi» (alto, medio o basso: stima a fasce, non tarata su di te), quanto ricorderai all’esame senza ripassi e «a rischio · Ripassa». Sotto, gli argomenti da aprire.' },
         { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» riprende il PDF. Nel ⋯ trovi indice, ricerca e OCR. Per le figure in Claude apri il PDF nella PWA con Drive collegato.' },
-        { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: quiz e piani lo trovano pronto. Se l’indice del PDF non si legge, uso i segnalibri. «Capitolo 3» o «Chapter IV» valgono «3». Con i segnalibri le pagine sono quelle del PDF; se l’indice è stampato e il PDF non ha numeri di pagina chiedo una pagina sola per libro, e se lascia fuori dal PDF i capitoli prima ti chiedo conferma. Crea › Quiz «Dall’indice del libro» estrae da solo l’indice di un libro appena aggiunto.' },
+        { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: quiz e piani lo trovano pronto. Se l’indice del PDF non si legge, uso i segnalibri, con le pagine del PDF. Se è stampato e il PDF non ha numeri di pagina, chiedo una pagina sola per libro. Crea › Quiz «Dall’indice del libro» estrae da solo l’indice di un libro appena aggiunto.' },
         { id: 'bibargomenti', dove: ['biblioteca'], sel: '.bib-indice-menu', testo: 'Tocca un argomento per aprirlo nel lettore; le voci ⚠ si toccano per correggere la pagina. L’ultimo argomento va fino a fine libro: «da p. 7» finché manca la corrispondenza delle pagine.'
                 + ' Nel lettore, senza corrispondenza le voci sono grigie: si calcola da sola dal PDF, se ha i numeri di pagina, se no in Obiettivo → Fonti → ⚙️ Pagine. Nel ⋯: solo da controllare, correggi una pagina, estrai di nuovo.' },
         { id: 'bibripara', dove: ['biblioteca'], sel: '.bib-ripara', testo: 'Ripara errori controlla solo le voci ⚠: cerca ogni argomento nelle pagine del libro e propone la pagina giusta. Spunta e tocca «Applica»; «Annulla» rimette com’era.' },
@@ -47,7 +47,8 @@ const Aiuti = (() => {
         { id: 'ripianifica', dove: ['studio'], sel: '.ripianifica', testo: 'Ripianifica sposta gli step rimasti indietro nei prossimi giorni liberi del piano.' },
         { id: 'ritorno', dove: ['studio'], sel: '.testata .indietro', testo: 'In alto a sinistra trovi sempre dove sei e la strada per tornare. Funziona anche il tasto Indietro del telefono.' },
         { id: 'step', dove: ['studio'], sel: '.studio-altro', testo: 'In Altro trovi i tuoi quiz, il Centro di creazione e «+ Nuovo corso». Gli argomenti dei corsi e gli esami sono in Progressi, gli errori in Ripassa › Da rifare, il syllabus nella Preparazione del piano.' },
-        { id: 'quiztipi', dove: [], sel: '.qz-abb', testo: 'Quiz, «Collegamento» (fino a 3 in Crea › Quiz da un libro): tocca una voce, poi la sua casella: le unisce un ramo; ritoccata, si scioglie. «Metti in ordine»: tocca le voci nell’ordine giusto. «Spiegazione» o «Modifica» prima di rispondere annullano la domanda: 0 punti, resta da ripassare.' },
+        { id: 'quiztipi', dove: [], sel: '.qz-abb', testo: 'Quiz da un libro, fino a 3 per tipo. «Collegamento»: tocca una voce, poi la sua casella; ritoccata, si scioglie. «Con calcolo»: numero e unità; se sbagli, un passaggio alla volta. '
+                + '«Metti in ordine»: tocca le voci nell’ordine giusto. «Spiegazione» o «Modifica» prima di rispondere annullano la domanda: 0 punti, resta da ripassare.' },
         { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) apre gli altri comandi in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi, Fonti (libro, pagina) e Vista (schermo pulito, lettura). Resta come lo lasci. Col telefono in orizzontale la domanda sta a sinistra e le risposte a destra: ogni colonna scorre da sé.' },
         { id: 'perche', dove: [], sel: '[data-ai="perche"]', scorri: true, testo: 'Perché ho sbagliato: l’errore spiegato dalla frase del libro, anche senza AI.' },
         { id: 'copie', dove: [], sel: '.copie-btn', testo: 'Una copia dei dati al giorno resta su questo dispositivo, anche senza Drive: da qui la rimetti. C’è anche il cestino di ciò che hai eliminato da oltre 30 giorni.' },
@@ -67,8 +68,8 @@ const Aiuti = (() => {
         { id: 'codarivedere', dove: [], sel: '.coda-scritte > summary', testo: 'Dopo 3 giri a vuoto «Elimina tutte» toglie in un tocco le domande rimaste in coda. Per scriverne o eliminarne una sola, apri questa riga.' },
         { id: 'chiaviai', dove: [], sel: '[data-guida-chiavi] > summary', scorri: true, testo: 'Qui sotto c\'è la riga della chiave Claude: «Incolla chiave», «Salva» e «Prova», come in Altro › Studio e AI. Le chiavi gratuite sono nella riga «Chiavi gratuite», chiusa.' },
         { id: 'evaltri', dove: [], sel: '.ev-altri > summary', testo: 'Ripetizione, luogo, avvisi, checklist, note e allegati sono in questa riga: toccala per aprirli.' },
-        { id: 'avvisi', dove: [], sel: '#avvisi .avviso', testo: 'Gli avvisi in basso si chiudono da soli in 3–6 secondi (8 con un pulsante come «Annulla») o toccandoli. Non coprono mai il pulsante principale: se servirebbe, salgono sopra. Ne vedi uno alla volta: il nuovo chiude il precedente, ma un avviso con «Annulla» lo chiude solo un altro con un pulsante. I promemoria 🔔 e le scadenze restano finché non li tocchi.' },
-        { id: 'restringi', dove: [], sel: '.studia-restringi > summary', testo: 'Materia, step, concetto e metodi sono piegati in «Restringi»: aprilo per studiare solo una parte. Senza scelte, tutto il piano. Se non c\'è niente da studiare, dice perché (piano che inizia più avanti, filtro troppo stretto, tutto fatto, attività fuori calendario) e propone: «Togli il filtro», «Anticipa» la prossima voce o un quiz sul libro.' },
+        { id: 'avvisi', dove: [], sel: '#avvisi .avviso', testo: 'Gli avvisi in basso si chiudono da soli in 3–6 secondi (8 con un pulsante come «Annulla») o toccandoli. Non coprono mai il pulsante principale. Ne vedi uno alla volta; quello con «Annulla» lo chiude solo un altro con un pulsante. I promemoria 🔔 e le scadenze restano finché non li tocchi.' },
+        { id: 'restringi', dove: [], sel: '.studia-restringi > summary', testo: 'Materia, step, concetto e metodi sono piegati in «Restringi»: aprilo per studiare solo una parte. Senza scelte, tutto il piano. Se non c\'è niente da studiare, dice perché e propone: «Togli il filtro», «Anticipa» la prossima voce o un quiz sul libro.' },
         { id: 'paigradini', dove: [], sel: '.pai-gradino.consigliato', testo: 'Le ore non bastano: scegli un gradino. Ognuno toglie qualcosa in più (mappe e carte, ripassi, unità meno importanti) e dice le ore che servono e che hai; il consigliato è il primo che ci sta. Anche in «↻ Ricalcola»; dal ⋯ «Gradino N» lo cambia. Con l’esame vicino la settimana finale si accorcia: il 30 % dei giorni rimasti, da 2 a 7, dalla data dell’esame.' },
         { id: 'paimaterie', dove: [], sel: '.pai-piu', testo: 'Più materie con lo stesso esame: «Aggiungi un’altra materia». Ognuna ha libro e programma suoi; ore e giornata si dividono secondo quanto serve a ciascuna, a ogni gradino. Nasce un piano per materia.' },
         { id: 'richiamo-lezione', dove: [], sel: '[aria-label^="Azioni: "]', testo: 'Lezioni del piano da 20 minuti in su: gli ultimi 4 minuti sono per il richiamo. Dal ⋯ della lezione (o tenendola premuta), «Richiamo»: libro chiuso, scrivi 3–5 concetti e una domanda d’esame, poi «Confronta» con i concetti chiave. Va negli Appunti; la domanda diventa una flashcard.'
@@ -79,7 +80,7 @@ const Aiuti = (() => {
                 ' «Rapporto» (o 📋 Programma d’esame nel piano) dice voce per voce: verificata con pagina e frase, da controllare, non trovata. Lezione e quiz partono da quelle pagine. Il 📎 degli Appunti legge anche Word e il testo delle foto.' },
         { id: 'ricalcola', dove: [], sel: '.pai-ordine select', testo: 'Ricalcola da oggi ciò che manca; le voci fatte restano. «Ordine»: per argomento, del corso, prerequisiti prima o misto (utile con esercizi e casi da distinguere). Senza argomenti nel piano l’AI li etichetta una volta (token qui sotto), poi 0 token. Intensità e profilo: Avanzate.' },
         { id: 'paibozza', dove: [], sel: '.pai-bozza', testo: 'Crea piano si salva da solo mentre scrivi: se l’app si chiude, riaprilo e tocca «Riprendi». «Ricomincia» butta la bozza.' },
-        { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI, piegati con i valori di sempre: tocca la riga per aprirli. «4 · Personalizzata»: ore a tua scelta, anche oltre 7. «Ordine» degli argomenti ora sta sotto la data d’esame.' },
+        { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI, piegati con i valori di sempre. «4 · Personalizzata»: ore a tua scelta, anche oltre 7.' },
         { id: 'apmodello', dove: [], sel: '.appunto-modelli > summary', testo: 'Il modello della pagina si sceglie in questa riga: Lezione, Cornell, Esercizio, Formula, Definizione e altri. Toccala per aprirla.' },
         { id: 'altreopzioni', dove: [], sel: '.centro-altre > summary, .cq-quantita > summary', testo: 'Le opzioni usate meno spesso sono piegate qui, con i valori di sempre. Tocca la riga per aprirle.' },
         { id: 'lungoevento', dove: ['cal'], sel: 'button.voce-lista.ha-lungo', testo: 'Tieni premuto un impegno per modificarlo, duplicarlo o eliminarlo.' },
@@ -128,10 +129,13 @@ const Aiuti = (() => {
         chiudi();
         const [a, el] = lista[k], ultimo = k === lista.length - 1;
         const app = document.getElementById('app'), ospite = el.closest('dialog'), cont = ospite || app, z = ospite ? 1 : parseFloat(getComputedStyle(app).zoom) || 1;
-        const fine = () => { document.removeEventListener('keydown', esc); el.removeEventListener('pointerdown', fine); segna(a.id); if (a.dove.length)
+        const fine = () => { segna(a.id); if (a.dove.length)
             giaMostrato = true; chiudi(); };
-        const esc = (e) => { if (e.key === 'Escape')
-            fine(); };
+        const fuori = (e) => { if (radice().contains(b) && !b.contains(e.target))
+            fine(); }, esc = (e) => { if (e.key === 'Escape' && radice().contains(b)) {
+            e.preventDefault();
+            fine();
+        } };
         const avanti = h('button.btn.piccolo', { type: 'button', onclick: () => { fine(); if (!ultimo)
                 apri(lista, k + 1, rifai); } }, ultimo ? 'Ho capito' : 'Avanti');
         const b = h('div.aiuto', { role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Suggerimento', 'data-aiuto': a.id }, h('p', null, a.testo), h('div.aiuto-piede', null, lista.length > 1 ? h('span.tenue.piccolo', null, (k + 1) + ' di ' + lista.length) : null, avanti, a.dove.length && !ospite ? h('button.btn-testo', { onclick: () => { fine(); void tour(); } }, 'Tutorial') : null));
@@ -157,18 +161,23 @@ const Aiuti = (() => {
             ro.observe(x);
         addEventListener('resize', metti);
         addEventListener('scroll', metti, true);
-        stacca = () => { if (ro)
+        stacca = () => { document.removeEventListener('keydown', esc, true); document.removeEventListener('click', fuori, true); el.removeEventListener('pointerdown', fine); if (ro)
             ro.disconnect(); removeEventListener('resize', metti); removeEventListener('scroll', metti, true); stacca = () => { }; };
-        document.addEventListener('keydown', esc);
+        document.addEventListener('keydown', esc, true);
+        document.addEventListener('click', fuori, true);
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
-        ['2026-12-23', 'Wind e il campo di Oggi seguono le stesse regole: aprire e cercare subito, creare solo con un tuo tocco, eliminare mai.', ['mascotte']],
-        ['2026-12-23', 'Con la chiave Claude, il tetto di spesa vale anche con più richieste insieme. Altro › Studio e AI dice per che cosa le hai usate.', ['adesso']],
+        ['2026-12-23', 'Testo minimo più grande. Nel Mese più lettere, senza «…».', ['aspetto']],
+        ['2026-12-23', 'Indietro, Esc e un tocco fuori chiudono solo ciò che sta sopra, anche una figura.', ['lezione']],
+        ['2026-12-23', 'Quiz da un libro: fino a 3 problemi con calcolo; se sbagli l’app dice perché.', ['quiztipi']],
+        ['2026-12-23', 'Lezione: se qualcosa non torna, tocca «C’è un errore?»: Wind ricontrolla sul libro.', ['lezione']],
+        ['2026-12-23', 'Negli appunti 200+10%= fa 220. Corretti sin(45)^2 e log(1000)^2.', ['adesso']],
+        ['2026-12-23', 'Wind e il campo di Oggi: aprono e cercano subito, creano solo con un tuo tocco, non eliminano mai.', ['mascotte']],
+        ['2026-12-23', 'Chiave Claude: il tetto di spesa vale anche con più richieste insieme. In Altro › Studio e AI vedi per che cosa.', ['adesso']],
         ['2026-12-23', 'Se un dato fa cadere la prima schermata, l’app riparte senza, o ti chiede. Lo rimetti da Altro › Dati e backup.', ['daparte']],
-        ['2026-12-23', 'Blocco facoltativo: dopo 14 giorni senza un accesso a Google l’app nasconde i dati. In Altro › Dati e backup, spento all’inizio.', ['blocco14']],
-        ['2026-12-23', 'Scollegare un dispositivo: «Salva e scollega» oppure «Scollega subito», se è perso o rubato. In Altro › Dati e backup.', ['scollega']],
-        ['2026-12-23', 'Un dato rovinato non blocca più nessuna schermata: va da parte, resta nel backup e l’app lo dice.', ['ponte']],
+        ['2026-12-23', 'Blocco facoltativo dopo 14 giorni senza un accesso a Google. In Altro › Dati e backup, spento all’inizio.', ['blocco14']],
+        ['2026-12-23', 'Scollega un dispositivo, anche perso o rubato, da Altro › Dati e backup.', ['scollega']],
     ];
     const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {

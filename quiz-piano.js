@@ -260,7 +260,7 @@ const QuizPiano = (() => {
             svuota(corpo);
             const pag = f.tratti.reduce((s, x) => s + x.a - x.da + 1, 0);
             const n = h('input', { type: 'number', min: '1', max: '60', inputmode: 'numeric', value: String(Math.min(30, Math.max(6, pag * 2))), 'aria-label': 'Quante domande' });
-            const ai = IA.unaChiave && !Dominio.senzaAI(), col = selettore([['0', 'Nessuno'], ['1', '1'], ['2', '2'], ['3', '3']], '0');
+            const ai = IA.unaChiave && !Dominio.senzaAI(), col = selettore([['0', 'Nessuno'], ['1', '1'], ['2', '2'], ['3', '3']], '0'), prob = selettore([['0', 'Nessuno'], ['1', '1'], ['2', '2'], ['3', '3']], '0');
             const tit = c.generico ? f.titolo : c.t;
             const via = (scrivo) => () => prova(async () => {
                 const q = Math.min(60, Math.max(1, Math.round(n.valueAsNumber) || 12)), t = (await testo(f.tratti, s => { stato.textContent = s; })).slice(0, IA.gemini || IA.claude ? 120000 : 22000);
@@ -271,10 +271,10 @@ const QuizPiano = (() => {
                     CreaQuiz.leggero({ titolo: tit, testo: t, ...base(f) });
                     return;
                 }
-                const mcq = Math.round(q * 2 / 3), nAbb = Math.min(mcq, +col.value), b = base(f);
-                void CreaQuiz.avvia({ ...b, materia: b.materia || 'Generale', argomento: tit, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: f.titolo, fonti: [], testoIncollato: t, nMcq: mcq - nAbb, nFill: q - mcq, nAbb, minuti: v && v.min });
+                const mcq = Math.round(q * 2 / 3), nAbb = Math.min(mcq, +col.value), nNum = Math.min(mcq - nAbb, +prob.value), b = base(f);
+                void CreaQuiz.avvia({ ...b, materia: b.materia || 'Generale', argomento: tit, cosa: 'mix di teoria, applicazioni, trabocchetti e problemi come nelle schede', extra: f.titolo, fonti: [], testoIncollato: t, nMcq: mcq - nAbb - nNum, nFill: q - mcq, nAbb, nNum, minuti: v && v.min });
             });
-            corpo.append(indietro(), h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, f.titolo), h('div.tenue.piccolo', null, pagine(f) + (pag > MAX_PAGINE ? ' · leggo le prime ' + MAX_PAGINE : ''))), h('div.gruppo', null, riga('Domande', n), ai ? riga('Di cui Collegamento', col) : null), h('div.bottoni', null, h('button.btn', { type: 'button', onclick: via(false) }, 'Genera il quiz'), h('button.btn.neutro', { type: 'button', onclick: via(true) }, 'Le scrivo io')), stato);
+            corpo.append(indietro(), h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, f.titolo), h('div.tenue.piccolo', null, pagine(f) + (pag > MAX_PAGINE ? ' · leggo le prime ' + MAX_PAGINE : ''))), h('div.gruppo', null, riga('Domande', n), ai ? riga('Di cui Collegamento', col) : null, ai ? riga('Di cui con calcolo', prob) : null), h('div.bottoni', null, h('button.btn', { type: 'button', onclick: via(false) }, 'Genera il quiz'), h('button.btn.neutro', { type: 'button', onclick: via(true) }, 'Le scrivo io')), stato);
         }
         const fg = foglio({ titolo: 'Quiz · ' + (v ? Studio.etichetta(v.k) : c.t), corpo });
         const lv = c.voce != null ? Stato.prendi(c.libro || '') : undefined;

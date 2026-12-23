@@ -51,7 +51,7 @@ const TestoWind = (() => {
             + (sim.length ? ' Simboli e sigle già nominati: ' + sim.join(', ') + '. Usali senza rinominarli.' : '')
             + (def.length ? ' Già definiti: ' + def.slice(-20).join(', ') + '. Non ridefinirli.' : '')
             + (c.ric.length ? ' Solo se il ragionamento non regge senza, un richiamo a una cosa già vista: al massimo 20 parole tra «…» copiate dai PASSAGGI GIÀ VISTI, con la loro [p. N].' : ' Non rimandare a pagine che non sono qui sotto.')
-            + c.linee + coda + '\n\n' + c.pagine
+            + (c.corr || []).slice(-3).map(x => ' Errore già corretto sul libro: non «' + x.da + '», ma «' + x.a + '».').join('') + c.linee + coda + '\n\n' + c.pagine
             + (det ? '\n\nGIÀ RACCONTATO allo studente (non ridirlo: se la scena o l\'esempio torna, solo la novità, in mezza frase)\n' + det : '')
             + (c.ric.length ? '\n\nPASSAGGI GIÀ VISTI (solo per i richiami, non da spiegare)\n' + c.ric.map(x => '[p. ' + x.p.s + '] ' + x.t).join('\n') : '');
     }
@@ -129,5 +129,5 @@ const TestoWind = (() => {
         const p = [b, a].filter(x => x && x.testo).map(x => { const t = senzaNumeri(x.testo, fonti, pag); return { ...x, testo: t, q: t.length / x.testo.length }; });
         return p.length > 1 && p[1].q > p[0].q + .1 ? p[1] : p[0];
     }
-    return { richiami, raccontato, simboli, studente, prompt, perFrase, piena, citata, ripulisci, senzaNumeri, conCarattere };
+    return { parole, frasi, richiami, raccontato, simboli, studente, prompt, perFrase, piena, citata, ripulisci, senzaNumeri, conCarattere };
 })();

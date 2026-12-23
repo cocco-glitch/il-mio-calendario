@@ -202,6 +202,8 @@ const FigureLibro = (() => {
         const chiudiB = btn('Chiudi', 'Chiudi la figura', () => chiudi(), '.largo.fig-zoom-chiudi');
         const el = h('div.fig-zoom', { role: 'dialog', 'aria-modal': 'true', 'aria-label': o.dida }, area, chiudiB, h('div.fig-zoom-piu', null, btn('−', 'Rimpicciolisci', () => scala(s / 1.6)), btn('+', 'Ingrandisci', () => scala(s * 1.6))), h('p.fig-zoom-dida', null, o.dida), h('div.fig-zoom-barra', null, o.s ? h('span.linguetta', null, 'p. ' + o.s) : null, o.apri ? btn('Apri nel libro', 'Apri nel libro', () => { chiudi(true); o.apri(); }, '.largo') : null));
         function tasto(e) {
+            if (!radice().contains(el))
+                return;
             if (e.key === 'Escape') {
                 e.preventDefault();
                 e.stopImmediatePropagation();
@@ -216,7 +218,7 @@ const FigureLibro = (() => {
         }
         window.addEventListener('keydown', tasto, true);
         const dita = new Map();
-        let d0 = 0, s0 = 1, ultimo = 0;
+        let d0 = 0, s0 = 1, ultimo = 0, giu = null;
         const lontano = () => { const [a, b] = [...dita.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
         area.addEventListener('pointerdown', e => {
             dita.set(e.pointerId, [e.clientX, e.clientY]);
@@ -224,6 +226,7 @@ const FigureLibro = (() => {
                 area.setPointerCapture(e.pointerId);
             }
             catch (_) { }
+            giu = dita.size === 1 ? [e.clientX, e.clientY] : null;
             if (dita.size === 2) {
                 d0 = lontano();
                 s0 = s;
@@ -254,6 +257,8 @@ const FigureLibro = (() => {
         });
         const su = (e) => { dita.delete(e.pointerId); if (dita.size < 2)
             d0 = 0; };
+        area.addEventListener('click', e => { const r = img.getBoundingClientRect(); if (giu && Math.hypot(e.clientX - giu[0], e.clientY - giu[1]) < 10 && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom))
+            chiudi(); });
         area.addEventListener('pointerup', su);
         area.addEventListener('pointercancel', su);
         area.addEventListener('wheel', e => { if (!e.ctrlKey)
