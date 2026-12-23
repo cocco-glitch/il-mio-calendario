@@ -453,13 +453,16 @@ const Stato = (() => {
         if (guasti.get(x?.id) === x?.updatedAt) continue;
         const r = riparaRec(x); if (!r) opaco(x); else { ignorato(r); if (!(rec.get(r.id)?.updatedAt! > r.updatedAt)) rec.set(r.id, r); }
       }
+      const scadute: Rec[] = [];
       for (const x of parti) {
         const o = x.da as Rec; if (guasti.has(o.id)) { opachi.set(o.id, o); continue; }
         const r = riparaRec(o), via = () => DB.rimuovi(['parte:' + o.id]);
         const superato = rec.get(o.id)?.updatedAt! >= (o.updatedAt || 0);
-        if (superato && (r || Date.now() - (x.dal || 0) > 30 * 86400000)) void CopieLocali.cestino([o], true).then(ok => ok ? via() : undefined).catch(() => 0);
+        if (superato && (r || Date.now() - (x.dal || 0) > 30 * 86400000)) scadute.push(o);
         else if (!r) opaco(o, true); else { rec.set(r.id, r); void DB.salva([r]).then(via).catch(() => 0); }
       }   // una versione nuova dell'app ha imparato a leggerlo
+      // in un gruppo solo: una alla volta, oltre i 4 MB le ultime facevano uscire le prime, già tolte da parte
+      if (scadute.length) void CopieLocali.cestino(scadute, true).then(ok => ok ? DB.rimuovi(scadute.map(o => 'parte:' + o.id)) : undefined).catch(() => 0);
       ver++;
       // U-004: modifiche rimaste senza conferma all'ultima chiusura → riassorbite (vince la più recente) e riscritte
       try {
