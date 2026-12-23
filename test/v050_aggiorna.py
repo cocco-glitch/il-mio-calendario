@@ -76,7 +76,8 @@ with sync_playwright() as p:
     pg.evaluate(TORNA, 10); ok(pg.evaluate("__f.posta") == ['versione?'], 'al ritorno con il timer attivo: non si interrompe lo studio')
     pg.evaluate("() => localStorage.removeItem('imc-timer')"); pg.evaluate(TORNA, 1); ok(pg.evaluate("__f.posta") == ['versione?'], 'via solo 1 minuto: non si ricarica sotto le mani')
     pg.evaluate(TORNA, 10); ok(pg.evaluate("__f.posta")[-1] == 'salta-se-solo' and pg.evaluate("document.body.inert"), 'via 10 minuti, app libera: entra da sola, e fino alla ricarica i tocchi sono fermi (%s)' % pg.evaluate("__f.posta"))
-    pg.wait_for_function("() => !document.body.inert", timeout=9000); ok(True, 'se la ricarica non parte, dopo 5 s i tocchi tornano')
+    dopo = pg.evaluate("() => new Promise(si => { const i = performance.now(), g = () => !document.body.inert ? si(performance.now() - i) : performance.now() - i > 9000 ? si(-1) : setTimeout(g, 50); g(); })")
+    ok(0 < dopo < 6500, 'se la ricarica non parte, dopo 5 s i tocchi tornano (%d ms)' % dopo)
     # una registrazione, una trascrizione o un quiz in corso (la pillola) non si interrompono mai
     nuova(pg); pg.evaluate(TIMER); pg.evaluate(FINTI, {'controller': True, 'waiting': True, 'ver': '9.9.9+zzzzzzzz'}); pg.wait_for_selector('.tabbar .punto-agg')
     pg.evaluate("() => { localStorage.removeItem('imc-timer'); const p = document.createElement('div'); p.className = 'audio-pillola'; document.body.append(p); }")
