@@ -140,13 +140,12 @@ function apriRichiamo(k?:string):void{for(const p of Studio.pianiAttivi())for(co
 /** L-B (21/12): nella PWA la lezione si crea solo in Claude; gli ingressi fuori da «Studia» (lettore, Wind) ci sono se una lezione di Claude
  *  copre le pagine da-a del libro: la più recente. Il motivo, detto uguale ovunque, è LEZIONE_IN_CLAUDE. */
 const LEZIONE_IN_CLAUDE='Da completare in Claude: crea lì la lezione su queste pagine, qui arriva da sola.';
-/** «Lezione con Wind · pp. A–B» e l'apertura per pagine del libro: una sola scrittura per lettore e Wind (L-B). */
-function etichettaLezione(pp:number[]):string{const x=pp[0],y=pp[pp.length-1];return 'Lezione con Wind · '+(y>x?'pp. '+x+'–'+y:'p. '+x);}
-function apriLezione(id:string,pp:number[]):void{caricaChunk('lezione.js',()=>typeof Lezione!=='undefined').then(()=>Lezione.apri(id,pp)).catch((e:Error)=>avviso('Non riesco ad aprire la lezione: '+IA.leggibile(e)+'.'));}
+/** Apre la lezione sulle pagine del libro: una sola scrittura per lettore e Wind (L-B). */
+function apriLezione(id:string,pp:number[],lz?:string):void{caricaChunk('lezione.js',()=>typeof Lezione!=='undefined').then(()=>Lezione.apri(id,pp,{id:lz})).catch((e:Error)=>avviso('Non riesco ad aprire la lezione: '+IA.leggibile(e)+'.'));}
 /** Azione «lezione» nel prompt di Wind (chunk mascotte.js): in Claude crea, nella PWA riprende. */
 const AZIONE_LEZIONE=():string=>'- lezione {da,a} = '+(IN_ARTEFATTO?'lezione con Wind (spiegazione passo passo e domande) sulle pagine da-a del libro aperto; proponila se chiede di spiegargli quelle pagine\n'
   :'riprende la lezione già creata in Claude sulle pagine da-a del libro aperto\n');
-function lezioneDi(libroId:string,da:number,a=da):LezioneRec|undefined{return Stato.tutti<LezioneRec>('lezione').filter(x=>!x.deleted&&x.fileId===libroId&&x.schermate?.length&&(x.pagine||[]).some(n=>n>=da&&n<=a)).sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0))[0];}
+function lezioneDi(libroId:string,da:number,a=da):LezioneRec|undefined{const l=Stato.prendi<LibroRec>(libroId);return l&& Stato.tutti<LezioneRec>('lezione').filter(x=>!x.deleted&&x.fileId===libroId&&x.schermate?.length&&numeriOra(l,x).some(n=>n>=da&&n<=a)).sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0))[0];}
 function conLezione<K extends 'perConcetto'|'dalPiano'>(k:K,...a:Parameters<(typeof Lezione)[K]>):void{caricaChunk('lezione.js',()=>typeof Lezione!=='undefined').then(()=>(Lezione[k] as (...x:unknown[])=>unknown)(...a)).catch((e:Error)=>avviso(e.message));}
 function caricaStudioVerifica():Promise<void>{return caricaImportaQuiz().then(()=>caricaChunk('studio-verifica.js',()=>typeof StudioVerificaUI!=='undefined'));}
 function caricaControlliSessione(): Promise<void> { return caricaChunk('sessione-studio.js', () => typeof SessioneStudioUI !== 'undefined'); }

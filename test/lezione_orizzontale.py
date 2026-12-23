@@ -138,7 +138,8 @@ with sync_playwright() as pw:
         ok(not perr, f'F G2 {lw}x{lh}: 0 errori di pagina {perr[:2]}')
         ctx.close()
     b.close()
-ok(len({a for _, a in forme}) == 1, f'B la barra della voce è alta uguale a 1024, 1366 e 360 px ({forme})')
+# 23/12 (disegno confermato dall'utente): da 1000 px in orizzontale la barra è una colonna, uguale a 1024 e 1366; a 360 px è in cima, col campo «Chiedi a Wind» sotto i tratti
+ok(forme[0][1] == forme[1][1] and forme[-1][1] <= 180, f'B la barra è alta uguale a 1024 e 1366 px, e a 360 px resta entro 180 px ({forme})')
 srv.shutdown()
 print('TUTTO OK' if not err else f'{len(err)} FALLITI')
 sys.exit(1 if err else 0)

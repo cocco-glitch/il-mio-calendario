@@ -104,7 +104,8 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `fonti-indice.js` | fontiindiceui, altrui | 23/12 (S1): ospita Altrui (la parte rara di Privacy: scollegare un dispositivo, dati di altri account), prima in lettore-file.js |
 | `mappa-libro.js` | mappalibro | U-052 I3 (11/12): l'unica regola della mappa delle pagine, caricata con fonti-studio.js (caricaFontiStudio): fuori da lì per il suo tetto |
 | `piano-mappa.js` | mappapiano |  |
-| `mano-editor.js` | manoeditor | 09/12 intervento G: editor a penna fuori da app.js (disegno e dati restano in app.js) |
+| `mano-disegno.js` | manopf, manodisegno | 23/12: disegno della scrittura a mano (tratti, foglio, immagine della pagina) e penna perfect-freehand fuori da app.js; al primo uso di una pagina a mano (miniature degli Appunti, Cornell, copia su Drive) e insieme a mano-editor.js |
+| `mano-editor.js` | manoeditor | 09/12 intervento G: editor a penna fuori da app.js (il disegno è in mano-disegno.js, i dati in app.js) |
 | `piano-programma.js` | programmapiano | M3/157: programma d'esame e pagina dove finisce la sezione, caricato da Crea piano |
 | `giornata.js` | giornata | 16/12 notte («Prepara la giornata», docs/scouting/2026-12-16-genera-giornata.md): scelta di giornate e argomenti del piano AI; apre il caricatore della coda (strumenti-quiz.js, caricato prima) |
 | `editor-scheda.js` | editorscheda | 16/12 (R4, peso di app.js): editor della scheda di un corso proprio, al primo tocco |
@@ -115,6 +116,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `lezione.js` | lezione | 15/12 «A lezione con Wind» L0: record lezione (una per fonte e pagine), modello per compito (D4), chiamata al gateway; al primo «Lezione con Wind» |
 | `testo-wind.js` | domandelezione, testowind | prompt e controlli della spiegazione di Wind; 23/12: anche le domande della lezione (uscite da lezione.js) |
 | `correggi.js` | correggi | 23/12 (M1): «C'è un errore?» nella lezione, controllo sul libro e correzione di flashcard; anche il prompt della rispiegazione (uscito da lezione.js) |
+| `chiedi-lezione.js` | chiedilezione | 23/12 (utente): «Chiedi a Wind» durante la lezione; controlli della risposta e barra in cima alla lezione (campo, riquadro); caricato con lezione.js |
 | `ripresi.js` | ripresi | 23/12 (utente): «Ripresi dai tuoi errori» a fine lezione; caricato da lezione.js all'ultima schermata |
 | `tour.js` | tour | Dimostrazione al primo accesso e dai suggerimenti |
 | `voci-locali.js` | vocilocali | Scelta, prova e riproduzione delle cinque voci offline di Ascolta |

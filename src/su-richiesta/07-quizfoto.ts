@@ -68,7 +68,7 @@ const QuizFoto = (() => {
     for (const e of [...(d.cit || []).map(c => c.f), d.sourceRef && d.sourceRef.pagina]) {
       const n = numero(String(e || '')); if (!(n > 0)) continue;
       const et = String(n);
-      if (f) su((f.segmentoDa ? f.segmentoDa - 1 : 0) + n, et);
+      if (f) su(((inFila(lib).pdf.find(x => x.id === f.id) || f).segmentoDa || 1) - 1 + n, et);
       su(n, et);
       if (lib.mappa && lib.mappa.tratti && lib.mappa.tratti.length && typeof MappaPagine !== 'undefined') su(MappaPagine.aPdf(lib.mappa, et), et);
     }

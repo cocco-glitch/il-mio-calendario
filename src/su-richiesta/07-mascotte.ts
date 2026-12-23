@@ -30,7 +30,14 @@ const Mascotte = (() => {
   let vivo = false, faccia: Faccia = 'neutra', tLegge = 0;
   const tasti = new Set<HTMLElement>();
   function figura(): HTMLElement { const d = h('span.masc', { 'data-s': faccia }); d.innerHTML = SVG;
-    d.append(h('img.m-anello', { src: 'wind-anello.png', alt: '', draggable: 'false' })); return d; }   // SVG fisso, nessun dato dell'utente
+    d.append(h('img.m-anello', { src: 'wind-anello.png', alt: '', draggable: 'false' })); vesti(d); return d; }   // SVG fisso, nessun dato dell'utente
+  /** 23/12: Wind come lo ha voluto lo studente (wind-aspetto.js); chi tiene lo standard non scarica né aspetta. Finché il file non c'è il posto resta
+   *  vuoto, senza il lampo dello standard; se manca o tarda oltre 4 s si vede lo standard. */
+  function vesti(m: HTMLElement): void {
+    if (!imp().aspettoWind) return;
+    const mostra = () => { m.style.opacity = ''; }; m.style.opacity = '0'; setTimeout(mostra, 4000);
+    void caricaChunk('wind-aspetto.js', () => typeof WindAspetto !== 'undefined').then(() => WindAspetto.vesti(m), () => undefined).then(mostra);
+  }
   function umore(f: Faccia): void { faccia = f; document.querySelectorAll('.masc').forEach(m => m.setAttribute('data-s', f)); }
   /** Il lettore dei PDF aperto, se c'è: la mascotte «vede» la sua pagina. */
   const lettore = () => typeof Lettore !== 'undefined' && document.querySelector('dialog.visore[open]') ? Lettore.ora() : null;
@@ -99,7 +106,7 @@ const Mascotte = (() => {
     if (!l || !l.id) { messaggio('lei', 'Apri prima un libro della Biblioteca nel lettore dei PDF.'); return; }
     const id = l.id, p = l.pagina();
     // L-B (21/12): nell'app installata si riprende subito la lezione creata in Claude (0 token, niente scheda); qui non se ne crea una
-    if (!IN_ARTEFATTO) { const z = lezioneDi(id, da || p, a || da || p); if (z) apriLezione(id, z.pagine); else messaggio('lei', LEZIONE_IN_CLAUDE); return; }
+    if (!IN_ARTEFATTO) { const z = lezioneDi(id, da || p, a || da || p); if (z) apriLezione(id, z.pagine, z.id); else messaggio('lei', LEZIONE_IN_CLAUDE); return; }
     const c = [num('Da p.', da || p), num('A p.', a || Math.min(p + 4, l.fine))];
     scheda([h('b', null, 'Lezione con Wind sulle pagine di ' + (Stato.prendi<LibroRec>(id)?.nome || l.libro)), h('div.bottoni.masc-num', null, ...c), h('span.tenue.piccolo', null, 'Spiegazione passo passo e domande · usa la tua chiave AI')], 'Inizia', () => {
       const [x, y] = c.map(e => e.querySelector('input')!.valueAsNumber), b = Math.min(y, x + 19, l.fine);
@@ -287,5 +294,5 @@ const Mascotte = (() => {
   /** Interruttore (Altro › Studio e AI › Claude). */
   function imposta(si: boolean): void { scrivi(K, si ? '1' : '0'); if (si) accendi(); else spegni(); }
   if (typeof document !== 'undefined' && mascotteAccesa()) accendi();   // fuori dal browser (test in Node) niente tasto
-  return { imposta, apri, invia, get accesa() { return vivo; } };
+  return { imposta, apri, invia, vesti, get accesa() { return vivo; } };
 })();

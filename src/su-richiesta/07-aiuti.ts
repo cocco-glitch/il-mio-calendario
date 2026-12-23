@@ -10,8 +10,8 @@ interface Aiuto { id: string; dove: Scheda[]; sel: string; testo: string; scorri
 const Aiuti = (() => {
   const tour = () => Dominio.tutorial();
   const ELENCO: Aiuto[] = [
-    { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat, col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard. Apre e cerca da sé; per creare chiede un tocco; non elimina mai. In fondo alla pagina c\'è posto per lui: non copre «Avanti».' },
-    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande. Una domanda che si indovina dalla lunghezza della risposta non conta.' +
+    { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat (in lezione, il campo), col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard. Apre e cerca da sé; per creare chiede un tocco; non elimina mai. Non copre «Avanti».' },
+    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. «Chiedi a Wind» risponde dalle pagine del libro e lo salvi in appunti o flashcard. Tocca per iniziare o riprendere. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande. Una domanda che si indovina dalla lunghezza della risposta non conta.' +
       ' In Claude «C’è un errore?» ricontrolla sul libro; lezione e flashcard cambiano solo col tuo ok. Ad alta voce il giallo segue la parola.' +
       ' Le lezioni si creano in Claude; nell\'app installata si leggono uguali, anche senza chiave.'
       + ' Senza chiave un «Perché…?» lo confronti tu con la risposta del libro: «Ci sono» o «Mi manca qualcosa». Dopo un errore Wind rispiega (con una chiave).' },
@@ -180,10 +180,11 @@ const Aiuti = (() => {
   const NOVITA: [string, string, string[]][] = [
     ['2026-12-23', 'Il tuo Wind: scegli com’è, in Altro › Aspetto. La vista iniziale è con la barra.', ['tuowind']],
     ['2026-12-23', 'Biblioteca a cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…». Il posto resta su tutti i dispositivi.', ['bibcartelle']],
+    ['2026-12-23', 'Nella lezione c’è «Chiedi a Wind»: risponde dalle pagine del libro, anche con un conto, e dice quale.', ['lezione', 'mascotte']],
+    ['2026-12-23', 'Libro con più PDF: la lezione usa solo le pagine scelte e avvisa se il PDF è incerto.', ['lezione']],
     ['2026-12-23', 'Finita la lezione, Wind riprende i tuoi errori che c’entrano, anche di altre materie.', ['ripresi']],
     ['2026-12-23', '«Crea piano» è un modulo solo: libro, indice o schede dei corsi, in «Parti da».', ['paischede']],
     ['2026-12-23', 'Wind e il campo di Oggi: aprono e cercano subito, creano solo col tuo tocco, non eliminano mai.', ['mascotte']],
-    ['2026-12-23', 'Chiave Claude: il tetto di spesa vale anche con più richieste insieme. Vedi per che cosa in Altro › Studio e AI.', ['adesso']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

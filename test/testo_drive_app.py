@@ -42,7 +42,7 @@ with sync_playwright() as p:
     def apri(base):
         pg = br.new_context(viewport={'width': 360, 'height': 780}).new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.goto(base + 'index.html'); pg.wait_for_function("() => typeof testoLibro === 'function' && typeof Drive !== 'undefined'")
+        pg.goto(base + 'index.html'); pg.wait_for_function("() => typeof caricaFontiDrive === 'function' && typeof Drive !== 'undefined'"); pg.evaluate('() => caricaFontiDrive()')   # 23/12: testoLibro sta in fonti-drive.js
         return pg, errs
 
     # ---------- A. PWA ----------

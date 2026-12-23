@@ -739,7 +739,8 @@ const UnioneLz = {
   risposte: (l: DomandaLezione[]) => l.reduce((n, d) => n + UnioneLz.arr(d.esiti).length, 0),
   tm: (s: SchermataLezione) => (s.modello ? { testo: s.testo, modello: s.modello } : { testo: s.testo }),
   domanda(v: DomandaLezione, a: DomandaLezione): DomandaLezione {
-    const n = (d: DomandaLezione) => UnioneLz.arr(d.esiti).length, b = n(a) > n(v) ? a : v, o = b === v ? a : v, r = { ...o, ...b };
+    // 23/12: una risposta annullata conta come data, se no la copia che l'ha ancora la riporterebbe; a parità vale chi ha annullato
+    const g = (d: DomandaLezione) => d.annulli || 0, n = (d: DomandaLezione) => UnioneLz.arr(d.esiti).length + g(d), b = n(a) > n(v) || n(a) === n(v) && g(a) > g(v) ? a : v, o = b === v ? a : v, r = { ...o, ...b };
     if (o.ripara && !b.ripara) { r.ripara = o.ripara; if (o.rmod) r.rmod = o.rmod; }
     if ((o.inviati || 0) > (b.inviati || 0)) r.inviati = o.inviati;
     return r;

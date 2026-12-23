@@ -121,7 +121,7 @@ const CentroUI = (() => {
   /** Testo delle pagine PDF assolute richieste, aprendo ogni segmento del libro una volta sola (pdf.js senza eval). */
   async function testiPagine(l: LibroRec, pagine: number[], avanza: (m: string) => void, versioni?: Map<string, VersionePdfDrive>): Promise<Map<number, string>> {
     const testi = new Map<number, string>();
-    const seg = l.pdf.map(f => ({ nome: f.nome, base: f.segmentoDa ? f.segmentoDa - 1 : 0 })).sort((a, b) => a.base - b.base);
+    const seg = inFila(l).pdf.map(f => ({ nome: f.nome, base: f.segmentoDa ? f.segmentoDa - 1 : 0 })).sort((a, b) => a.base - b.base);
     for (const [k, sg] of seg.entries()) {
       const fine = k + 1 < seg.length ? seg[k + 1].base : Infinity, mie = pagine.filter(p => p > sg.base && p <= fine);
       if (!mie.length) continue;
@@ -188,8 +188,8 @@ const CentroUI = (() => {
     }
     return null;
   }
-  /** Blocco 2: testo di TUTTE le pagine del libro (intervento 9 delle mappe: la funzione condivisa `testoLibro` di app.js, col PDF scelto qui). */
-  const testoLibroCentro = (l: LibroRec) => testoLibro(l, nome => pdfScelti.get(chiavePdf(l, nome)));
+  /** Blocco 2: testo di TUTTE le pagine del libro (intervento 9 delle mappe: la funzione condivisa `testoLibro` di fonti-drive.js, col PDF scelto qui). */
+  const testoLibroCentro = (l: LibroRec) => caricaFontiDrive().then(() => testoLibro(l, nome => pdfScelti.get(chiavePdf(l, nome))));
   const trovatePer = new Map<string, PagineTrovate>();   // r.id|microstep → pagine trovate da IndicePagine (per il prompt e la riga di stato)
   /** Senza indice del libro: IndicePagine cerca il microstep in tutto il testo (primo libro della materia con PDF). */
   async function trovaPagine(r: CreazioneRec, ms: string): Promise<{ trovate: PagineTrovate; testi: PaginaTestoIdx[] } | null> {

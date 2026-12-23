@@ -85,10 +85,11 @@ const Ripresi = (() => {
     const m = /\[(pp?\.\s*[\divxlc]+(?:\s*[-–]\s*[\divxlc]+)?)\]/i.exec(x.spieg || ''), s = trovaScheda(x.schedaId)?.s.pagine;
     return m ? m[1] : s ? 'scheda a pp. ' + s : '';
   }
-  function segna(x: Domanda, si: boolean): () => void {
+  function segna(x: Domanda, si: boolean): () => boolean {
     if (!lezioneDi(x)) return Domande.segna(x.id, si);
-    const cambia = (f: (e: number[]) => number[]) => { const z = lezioneDi(x), [i, j] = x.id.slice(x.schedaId.length + 1).split('-').map(Number), d = z?.schermate[i]?.domande[j]; if (z && d && d.q === x.q) { d.esiti = f(d.esiti || []); void Stato.salva(z); } };
-    cambia(e => [...e, si ? 1 : 0]); return () => cambia(e => e.slice(0, -1));
+    let dopo = ''; const cambia = (f: (e: number[]) => number[] | null) => { const z = lezioneDi(x), [i, j] = x.id.slice(x.schedaId.length + 1).split('-').map(Number), d = z?.schermate[i]?.domande[j], e = d?.q === x.q && f(d.esiti || []);
+      if (!e) return false; d!.esiti = e; if (dopo) d!.annulli = (d!.annulli || 0) + 1; dopo = e.join(); void Stato.salva(z!); return true; };
+    cambia(e => [...e, si ? 1 : 0]); return () => cambia(e => e.join() === dopo ? e.slice(0, -1) : null);
   }
   /** Finché il foglio è aperto: chi ha un altro foglio da mostrare a fine lezione («Fine sessione» del piano) aspetta il suo turno. */
   let aperto: Promise<void> = Promise.resolve();

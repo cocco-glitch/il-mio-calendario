@@ -232,8 +232,8 @@ const FontiStudioUI = (() => {
       }
       // L4 (16/12, D5): lezione con Wind sulle stesse pagine; tieni premuto = livello, ricomincia o ascolta (R3) (lungo(), tutorial «lezione»)
       // 12 (16/12): con una lezione su queste pagine il tasto dice dove riprende; si riscrive alla chiusura della lezione
-      const ns=FontiStudio.numeri(l,r.intervalli),entra=h('button.btn.neutro.lz-entra',{onclick:()=>lz()}),scrivi=()=>{
-        const x=Stato.tutti<LezioneRec>('lezione').find(y=>!y.deleted && y.fileId===l.id && y.schermate?.length && y.pagine.join()===ns.join());
+      const ns=numeriLibro(l,r.intervalli),entra=h('button.btn.neutro.lz-entra',{onclick:()=>lz()}),scrivi=()=>{
+        const y=lezioneSu(l,ns,scheda.id),x=y?.schermate?.length?y:undefined;
         // L-B (21/12): nella PWA il tasto c'è se c'è una lezione di Claude da leggere, con o senza chiave; la PWA non ne crea
         entra.hidden=!!opz.soloFonte || (IN_ARTEFATTO?!IA.unaChiave:!x);entra.textContent=x?'Riprendi la lezione · '+(x.pos+1)+' di '+x.schermate.length:'Lezione con Wind';};
       scrivi();

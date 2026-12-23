@@ -16,7 +16,7 @@ const BibliotecaViste = (() => {
   const et = (l: LibroRec | undefined, n: number) => String((l?.mappa?.tratti.length && typeof MappaPagine !== 'undefined' ? MappaPagine.aStampata(l.mappa, n) : null) ?? n);
   const apri = (z: LezioneRec, o: { inizio?: boolean; ascolta?: boolean } = {}, rid: () => void) => void caricaFontiStudio()
     .then(() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'))
-    .then(() => Lezione.apri(z.fileId, z.pagine, { titolo: z.titolo, voce: z.voce, piano: z.piano, alChiudi: rid, ...o }), (e: unknown) => avviso(String((e as Error)?.message || e)));
+    .then(() => Lezione.apri(z.fileId, z.pagine, { id: z.id, alChiudi: rid, ...o }), (e: unknown) => avviso(String((e as Error)?.message || e)));
 
   const norm = (s: string) => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function vistaLezioni(c: CtxViste): HTMLElement {

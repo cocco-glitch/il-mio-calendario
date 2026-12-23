@@ -5,8 +5,10 @@
 - D ogni stile con ogni voce si disegna, e nessun disegno sborda dall'immagine di Wind (testa e lati);
 - E valori sconosciuti o rovinati = standard, senza errori; un colore libero troppo scuro si schiarisce;
 - F «Torna allo standard» toglie il campo e rimette il disegno di prima;
-- H da quando vento.js aggancia il tasto, nessun fotogramma con lo standard; se il file non arriva Wind torna quello di sempre;
+- H dal primo fotogramma del tasto mai lo standard al posto del tuo, anche a rete lenta o senza vento.js; file mancante o fermo: torna lo standard; con lo standard nessuna attesa;
+- I il saluto della chat ha lo stesso aspetto;
 - G percorso vero: «wind» e «vista iniziale» in Cerca portano ad Aspetto; la riga «Il tuo Wind» apre il foglio e poi dice «Personale»; la vista iniziale si cambia da «Barra e vista iniziale»."""
+import time
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete
 srv, base = servi()
@@ -36,7 +38,7 @@ def scegli(pg, riga, voce):
 with sync_playwright() as pw:
     b = pw.chromium.launch(); chiesti = []
     ctx, pg = apri(b, chiesti=chiesti); pg.evaluate(VISORE); pg.wait_for_selector('.masc-tasto .masc'); prima = pg.evaluate(WIND)
-    ok(any(x.startswith('vento') for x in chiesti) and not any(x.startswith('wind-aspetto') for x in chiesti), 'A standard: il file dell’aspetto non si scarica')
+    ok(any(x.startswith('mascotte') for x in chiesti) and not any(x.startswith('wind-aspetto') for x in chiesti), 'A standard: il file dell’aspetto non si scarica')
     ok('wind-anello.png' in prima and 'class="wa"' not in prima, 'A standard: disegno di sempre')
 
     # C, sullo stesso Wind già in pagina
@@ -73,13 +75,30 @@ with sync_playwright() as pw:
         ok(pg.evaluate("() => { const p = document.querySelector('.wind-palco').getBoundingClientRect(), f = document.querySelector('.foglio').getBoundingClientRect(); return p.top >= f.top && p.bottom <= f.bottom; }"), 'B %s: in fondo l’anteprima è ancora in vista' % n)
         ok(not pg.errori, 'B %s: 0 errori %s' % (n, pg.errori[:2])); ctx.close()
 
-    # H: nessun lampo dello standard, e senza il file Wind torna quello di sempre
-    ctx, pg = apri(b); pg.evaluate("() => { imp().aspettoWind = { collo: 'Sciarpa' }; return Stato.salva(imp()); }"); pronta(pg)
-    # si conta da quando vento.js aggancia il tasto: il fotogramma prima dipende da 07-mascotte.ts (tasto in pagina prima di vento.js), da chiudere lì
-    lampi = pg.evaluate("(v) => { eval('(' + v + ')()'); return new Promise(si => { let n = 0; const t = performance.now(), f = () => { const i = document.querySelector('.masc-tasto .m-anello'); if (i && i.closest('button').hasAttribute('aria-description')) { if (i.src.startsWith('data:') && getComputedStyle(i.closest('.masc')).opacity === '1') return si(n); if (getComputedStyle(i.closest('.masc')).opacity !== '0') n++; } performance.now() - t > 8000 ? si(-1) : requestAnimationFrame(f); }; f(); }); }", VISORE)
-    ok(lampi == 0, 'H dall’aggancio in poi: fotogrammi con lo standard al posto del tuo Wind: %s' % lampi)
-    pg.route('**/wind-aspetto.js*', lambda r: r.abort()); pronta(pg); pg.evaluate(VISORE); pg.wait_for_selector('.masc-tasto .masc')
-    pg.wait_for_function("() => getComputedStyle(document.querySelector('.masc-tasto .masc')).opacity === '1'"); ok('wind-anello.png' in pg.evaluate(WIND), 'H file non scaricato: Wind è quello di sempre, non sparisce'); ctx.close()
+    # H: nessun fotogramma con lo standard, dal primo in cui il tasto esiste; rete lenta, file mancante, file che non arriva mai
+    SCIARPA = "() => { imp().aspettoWind = { collo: 'Sciarpa' }; return Stato.salva(imp()); }"
+    CONTA = """(v) => { eval('(' + v + ')()'); return new Promise(si => { let std = 0, vuoti = 0; const t = performance.now(), f = () => { const i = document.querySelector('.masc-tasto .m-anello');
+      if (i) { const si_vede = getComputedStyle(i.closest('.masc')).opacity !== '0', mio = i.src.startsWith('data:'), r = i.closest('button').getBoundingClientRect(); if (r.width < 44 || r.height < 44) return si(['tasto stretto', r.width]);
+        if (si_vede && mio) return si([std, Math.round(performance.now() - t)]); if (si_vede) std++; } performance.now() - t > 9000 ? si([std, 'mai']) : requestAnimationFrame(f); }; f(); }); }"""
+    def lento(r): time.sleep(1.5); r.continue_()
+    ctx, pg = apri(b); pg.evaluate(SCIARPA); F = '**/wind-aspetto.js*'
+    for nome, file, come in (('rete normale', None, None), ('vento.js mancante', '**/vento.js*', lambda r: r.abort()), ('rete lenta, 1,5 s', F, lento)):
+        if file: pg.route(file, come)
+        pronta(pg); n = pg.evaluate(CONTA, VISORE); ok(n[0] == 0 and n[1] != 'mai' and (file != F or n[1] >= 1400), 'H %s: 0 fotogrammi con lo standard, poi il tuo Wind [standard, ms]: %s' % (nome, n))
+        pg.unroute_all()
+    appese = []; SI_VEDE = "() => { const m = document.querySelector('.masc-tasto .masc'); return m && getComputedStyle(m).opacity === '1'; }"
+    for nome, come, limite in (('file mancante', lambda r: r.abort(), 1500), ('file che non arriva mai', lambda r: appese.append(r), 5000)):
+        pg.route(F, come); pronta(pg); pg.evaluate(VISORE); pg.wait_for_selector('.masc-tasto .masc', state='attached')
+        try: pg.wait_for_function(SI_VEDE, timeout=limite); visto = True
+        except Exception: visto = False
+        ok(visto and 'wind-anello.png' in pg.evaluate(WIND), 'H %s: entro %d ms torna il Wind di sempre' % (nome, limite))
+        for r in appese: r.abort()
+        pg.unroute_all()
+    ctx.close(); ctx, pg = apri(b)
+    pg.evaluate(VISORE); ok(pg.evaluate("() => new Promise(si => { const f = () => { const m = document.querySelector('.masc-tasto .masc'); m ? si(m.style.opacity) : requestAnimationFrame(f); }; f(); })") == '', 'H standard: nessuna attesa')
+    # I: anche il saluto della chat è il tuo Wind
+    pg.evaluate(SCIARPA); pg.evaluate("() => { document.querySelector('dialog.visore').remove(); Mascotte.apri(); }"); pg.wait_for_function("() => document.querySelector('.masc-saluto .m-anello')?.src.startsWith('data:')")
+    pg.wait_for_function("() => getComputedStyle(document.querySelector('.masc-saluto .masc')).opacity === '1'"); ok(True, 'I il saluto nella chat ha la sciarpa'); ok(not pg.errori, 'I 0 errori %s' % pg.errori[:2]); ctx.close()
 
     # G
     ctx, pg = apri(b)

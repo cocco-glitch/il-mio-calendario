@@ -24,11 +24,10 @@ const LezioneVoce = (() => {
   const via = (s: string) => s.replace(/\s*\[pp?\.\s*[^\]]*\]/gi, '').trim();
   const paragrafi = (t: string) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
 
-  const LETT = /[\p{L}\p{N}]/gu;
-
   let legge = () => false;
   /** Aggancia l'ascolto alla schermata della lezione: 🔊 nella barra; acceso, la barra con indietro, pausa, avanti e velocità. */
-  function aggancia(v: Visore, lz: LezioneRec): void {
+  /** `bar` = la barra di Wind (07-lezione.ts). Torna la pausa per «Chiedi a Wind»: il paragrafo (da 1), negativo se la voce era già così, 0 se è spenta; `perche` lo dice la barra; `mia`: riparte solo se l'aveva fermata lei. */
+  function aggancia(v: Visore, lz: LezioneRec, bar: HTMLElement): (perche: string, mia?: boolean) => number {
     const corpo = v.corpo, chiave = lz.fileId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1];
     let on = false, fermo = false, parla = false, vivo = false, giro = 0, pos = -1, liv = '', tocco = Date.now(), detto = '';   // detto: il testo che si legge; corretto (M1), si riparte da quello nuovo
     let tts: Tts | null = null, preso: Promise<void> | null = null, disegnato = false, suono = true, acceso = false, manca = '', sola = false, ritento = 0, riacceso = false, zitto = false, locale = false;
@@ -48,10 +47,11 @@ const LezioneVoce = (() => {
 
     const tasto = Ascolta.tasto(h('button.chip.piccolo', { type: 'button', 'data-az': 'ascolta', 'aria-pressed': 'false', 'aria-label': 'Ascolta la lezione', title: 'Leggi ad alta voce', 'data-ritmo-altrove': '1',
       onclick: () => accendi(Ascolta.cambia()) }, '🔊'));
-    const pausa = h('button.chip.piccolo', { type: 'button', 'data-az': 'pausa', 'aria-pressed': 'false', onclick: () => {
-      sola = zitto = false; ritento = 0; fermo = !fermo; scrivi(); if (!fermo) suono = true; if (fermo) ferma = performance.now(); else t0 += performance.now() - ferma;
+    const chip = (az: string, f: () => void, dentro: Node | string, detto?: string) => h('button.chip.piccolo', { type: 'button', 'data-az': az, 'aria-label': detto, onclick: f }, dentro);
+    const pausa = chip('pausa', () => {
+      sola = zitto = false; manca = ''; ritento = 0; fermo = !fermo; scrivi(); if (!fermo) suono = true; if (fermo) ferma = performance.now(); else t0 += performance.now() - ferma;
       const f = tts && vivo ? (fermo ? tts.pause : tts.resume) : undefined;   // L2: la voce di Claude si ferma e riprende nella stessa frase
-      if (f) void f.call(tts).catch(riavvia); else riavvia(); } }, 'Pausa');
+      if (f) { void f.call(tts).catch(riavvia); nota(); } else riavvia(); }, 'Pausa'); pausa.setAttribute('aria-pressed', 'false');
     const scrivi = () => { pausa.setAttribute('aria-pressed', String(fermo)); pausa.textContent = fermo ? 'Riprendi' : 'Pausa'; };
     /** Riparte dalla riga `j` (da lì si rilegge: torna «da leggere»). */
     const vaiA = (j: number) => { if (!righe.length || j < 0) return; salto = Math.max(0, Math.min(righe.length - 1, j));
@@ -61,10 +61,10 @@ const LezioneVoce = (() => {
     /** Paragrafo che si sente (0…n−1): il titolo conta come il primo, «Ora le domande» come l'ultimo. */
     const ilP = () => { const id = righe[cur]?.id || ''; return id[0] === 'p' ? +id.slice(1) : id === 'q' ? nP() - 1 : 0; };
     const aP = (k: number) => vaiA(righe.findIndex(r => r.id === 'p' + Math.max(0, Math.min(nP() - 1, k))));
-    const ind = h('button.chip.piccolo', { type: 'button', 'data-az': 'indietro', 'aria-label': 'Paragrafo prima', onclick: () => salta(-1) }, icona('sx', 18));
-    const ava = h('button.chip.piccolo', { type: 'button', 'data-az': 'avanti', 'aria-label': 'Paragrafo dopo', onclick: () => salta(1) }, icona('dx', 18));
+    const ind = chip('indietro', () => salta(-1), icona('sx', 18), 'Paragrafo prima');
+    const ava = chip('avanti', () => salta(1), icona('dx', 18), 'Paragrafo dopo');
     // 18/12: la velocità è una sola (Ascolta.metti), anche dal 🔊 tenuto premuto e da Altro › Aspetto; L2: dal vivo con setRate
-    const rit = h('button.chip.piccolo', { type: 'button', 'data-az': 'ritmo', 'aria-label': 'Velocità della voce', onclick: () => Ascolta.metti() }, Ascolta.nomeRitmo());
+    const rit = chip('ritmo', () => Ascolta.metti(), Ascolta.nomeRitmo(), 'Velocità della voce');
     let perFrase = Ascolta.frasi();
     const suRitmo = () => { rit.textContent = Ascolta.nomeRitmo(); if (perFrase !== Ascolta.frasi()) { perFrase = !perFrase; if (on) riavvia(); } else if (tts?.setRate && vivo) void tts.setRate(Ascolta.ritmo()).catch(() => undefined); else if (parla) riavvia(); };
     document.addEventListener('imc:ritmo', suRitmo); v.segnale.addEventListener('abort', () => document.removeEventListener('imc:ritmo', suRitmo));
@@ -84,8 +84,7 @@ const LezioneVoce = (() => {
     traccia.addEventListener('pointercancel', () => { tira = -1; disegna(); });
     // R (21/12, punto 3 di B): la barra ha una forma sola a ogni larghezza; i tratti hanno l'etichetta visibile «Paragrafo k di n»
     const conto = h('span.lz-voce-n', { 'aria-hidden': 'true' });
-    const barra = h('div.lz-voce', { role: 'group', 'aria-label': 'Ascolto della lezione' }, conto, ind, pausa, ava, rit, slot, traccia);
-    const metti = () => { if (!tasto.isConnected && !v.segnale.aborted) v.barra.append(tasto); };
+    const pezzi = [conto, ind, pausa, ava, rit, slot, traccia];   // a voce accesa entrano nella barra di Wind, sopra il campo
 
     /** Disegna la barra a paragrafi: pieni i detti, quello che si sente riempito per la parte `f` (0–1). */
     function disegna(f = 0): void {
@@ -93,8 +92,13 @@ const LezioneVoce = (() => {
       if (traccia.childElementCount !== ps.length) traccia.replaceChildren(...ps.map(() => h('span', null, h('i'))));
       ps.forEach((r, k) => { const s = traccia.children[k] as HTMLElement, ora = righe[cur]?.id === r.id;
         s.classList.toggle('ora', ora); (s.firstChild as HTMLElement).style.transform = 'scaleX(' + (fatto.has(pre + r.id) ? 1 : ora ? f : 0) + ')'; });
-      if (tira < 0) { traccia.querySelectorAll('.scelto').forEach(x => x.classList.remove('scelto')); const k = ilP() + 1;
-        traccia.setAttribute('aria-valuemax', String(ps.length)); traccia.setAttribute('aria-valuenow', String(k)); const e = !suono ? 'Accendi l’audio' : manca || 'Paragrafo ' + k + ' di ' + ps.length; traccia.setAttribute('aria-valuetext', e); if (conto.textContent !== e) conto.textContent = e; }
+      if (tira < 0) { traccia.querySelectorAll('.scelto').forEach(x => x.classList.remove('scelto')); nota(); }
+    }
+    /** Che cosa dice la barra sopra i tasti. */
+    function nota(): void {
+      const k = ilP() + 1, n = nP(), e = !suono ? 'Accendi l’audio' : manca || 'Paragrafo ' + k + ' di ' + n;
+      for (const [x, y] of [['max', n], ['now', k], ['text', e]]) traccia.setAttribute('aria-value' + x, String(y));
+      if (conto.textContent !== e) conto.textContent = e;
     }
     // R (21/12, redesign approvato): l'evidenziatore avanza con la voce, parola per parola (CSS Custom Highlight, niente DOM toccato);
     // il punto si stima dal tempo (62 ms a carattere, come la barra) e si corregge con onPosition. Senza l'API: il paragrafo intero.
@@ -142,12 +146,8 @@ const LezioneVoce = (() => {
       di = j; const [p, x] = id.split('.'), k = +(x || 0); if (!k || righe[cur]?.id !== p) linea(p);
       dura(dette[j]);
       if (!pE) return;
-      const conta = (d: Riga[]) => d.map(r => r.text).join().match(LETT)?.length || 0, a = conta(dette.slice(j - k, j)), b = a + conta([dette[j]]), r = document.createRange();
-      let n = 0; r.selectNodeContents(pE);
-      for (const t of testi(pE)) for (const m of t.data.matchAll(LETT)) {   // si contano lettere e cifre: spazi, asterischi e linguette non spostano il punto
-        if (n === a) r.setStart(t, t.data.lastIndexOf(' ', m.index) + 1);
-        if (++n === b) { const f = t.data.indexOf(' ', m.index); r.setEnd(t, f < 0 ? t.length : f); }
-      }
+      const r = document.createRange(), dice = (d: Riga[]) => d.map(x => x.text).join(); r.selectNodeContents(pE);
+      if (typeof Pronuncia != 'undefined') Pronuncia.tratto(r, testi(pE), dice(dette.slice(j - k, j)), dette[j].text);
       H!.set('lz-detto', new Highlight(r));
     }
     function silenzio(e: { ms: number; id?: string }): void {
@@ -239,11 +239,11 @@ const LezioneVoce = (() => {
       for (const t of ['pointerdown', 'keydown']) document.removeEventListener(t, segna, true);
     }
     function accendi(si: boolean): void {
-      on = si; tasto.setAttribute('aria-pressed', String(si)); tasto.classList.toggle('on', si);
+      on = si; bar.classList.toggle('lz-voce', si); tasto.setAttribute('aria-pressed', String(si)); tasto.classList.toggle('on', si);
       const el = corpo.querySelector('.lz'); el?.classList.toggle('ascolto', si);
       if (si) {
         lz.schermate.forEach(s => s.domande.forEach(d => d.ripara && lette.add(d))); Schermo.tieni('lezione-voce', true);
-        el?.prepend(barra); void caricaChunk('leggio.js', () => typeof Leggio !== 'undefined').then(() => { if (on && !lg) lg = Leggio.monta(barra, corpo, FERMA); }, () => undefined);
+        bar.lastElementChild!.before(...pezzi); void caricaChunk('leggio.js', () => typeof Leggio !== 'undefined').then(() => { if (on && !lg) lg = Leggio.monta(bar, corpo, FERMA); }, () => undefined);
         mo.observe(corpo, { childList: true, subtree: true });
         for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, segna, true);
         // registro d'uso: la lezione conta mentre la voce parla solo dopo 3 min senza tocchi (prima conta già il tempo a schermo)
@@ -253,10 +253,11 @@ const LezioneVoce = (() => {
         }, () => undefined);
         if (tts) void chiediPosto(tts, slot)?.catch(() => false);
         riavvia();
-      } else { spegni(); evidenzia(); lg?.via(); lg = undefined; barra.remove(); fermo = false; scrivi(); }
+      } else { spegni(); evidenzia(); lg?.via(); lg = undefined; pezzi.forEach(x => x.remove()); fermo = false; scrivi(); }
     }
     v.segnale.addEventListener('abort', () => { via0.splice(0).forEach(f => f()); clearInterval(tic); clearTimeout(zitta); H?.delete('lz-detto'); if (on) { on = false; spegni(); } });
-    if (Ascolta.puo()) { metti(); if (Ascolta.on()) accendi(true); }
+    if (Ascolta.puo()) { bar.lastElementChild!.append(tasto); if (Ascolta.on()) accendi(true); }
+    return (x, si) => { const k = on ? ilP() + 1 : 0; if (!k || !!x === fermo || si && !manca) return -k; pausa.click(); manca = x; nota(); return k; };
   }
   return { aggancia, /** Sta leggendo: la sync di Claude aspetta (07-artefatto.ts). */ get parla(): boolean { return legge(); } };
 })();

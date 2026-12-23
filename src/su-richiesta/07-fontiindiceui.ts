@@ -42,7 +42,7 @@ const FontiIndiceUI = (() => {
   // K2: ogni pagina dichiara indice, documento e versione; senza mappa esatta lo dice e permette di fissarla da qui.
   // U-052 I3: «Conferma» dà un'ancora; la mappa la ricalcola chi salva con MappaLibro.conAncore (la misura resta).
   function mostraRiferimento(box:HTMLElement,l:LibroRec,p:{file:string;pagina:number},fissa?:(a:{stampata:string;pdf:number})=>Promise<void>):void {
-    const f=l.pdf.find(f=>f.nome===p.file),aff=l.mappa?.affidabilita || 'nessuna';
+    const f=inFila(l).pdf.find(f=>f.nome===p.file),aff=l.mappa?.affidabilita || 'nessuna';
     const voci=aff!=='nessuna' ? (l.indice || []).filter((_,i)=>FontiStudio.daIndice(l,i).intervalli
       .some(x=>x.file===p.file && p.pagina>=x.da && p.pagina<=x.a)) : [];
     const stampata=aff!=='nessuna' && f ? MappaPagine.aStampata(l.mappa,(f.segmentoDa || 1)-1+p.pagina) : null;
@@ -99,7 +99,7 @@ const FontiIndiceUI = (() => {
       const mio=++giro;svuota(risultati);let pagine=0,trovati=0,vuote=0;const mancanti:string[]=[];
       const frase=affini.checked || parole(query).length<2 ? '' : parole(query).join(' ');
       const normalizza=(t:string)=>parole(t).join(' ');
-      const segmenti=l.pdf.slice().sort((a,b)=>(a.segmentoDa || 1)-(b.segmentoDa || 1));
+      const segmenti=inFila(l).pdf.slice().sort((a,b)=>(a.segmentoDa || 1)-(b.segmentoDa || 1));
       const sovrapposti=new Map<number,Map<string,string>>();
       const giaLetto=(f:LibroRec['pdf'][number],assoluta:number,brano:string)=>{
         if(!f.segmentoDa || !segmenti.some(s=>s!==f && s.segmentoDa && s.pagine && assoluta>=s.segmentoDa && assoluta<s.segmentoDa+s.pagine))return false;

@@ -32,7 +32,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 400, 'height': 860}, has_touch=True, service_workers='block')
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append(str(e)))
-    pg.goto(base + 'index.html'); pg.wait_for_function("() => typeof Appunti !== 'undefined' && !!document.querySelector('main')")
+    pg.goto(base + 'index.html'); pg.wait_for_function("() => typeof Appunti !== 'undefined' && !!document.querySelector('main')"); pg.evaluate('() => disegnoMano()')
     pg.evaluate("() => Stato.salva({ id: 'ap-dito', type: 'appunto', updatedAt: 0, titolo: 'Dito', testo: '', creato: '2026-12-09', mano: { t: [codTratto('#1f2a44', 3, 'p', [[100, 100, .5], [300, 120, .5]])], h: 1414 * 3, sf: 'righe' } })")
     pg.evaluate("() => apriAppunto(Stato.prendi('ap-dito'))"); pg.wait_for_selector('.mano-vivo'); pg.evaluate(FRAME)
     # un tocco di penna: da qui in poi il dito non scrive più, scorre (come su un tablet con la penna)

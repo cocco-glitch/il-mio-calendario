@@ -106,7 +106,7 @@ with sync_playwright() as pw:
     ok(attesa(lambda: pg.wait_for_function("() => Uso.attivi().some(x => x.startsWith('map:'))", timeout=8000)), 'mappa aperta → registrata con l\'id della mappa')
     pg.evaluate("() => document.querySelectorAll('dialog').forEach(d => d.remove())"); pg.clock.run_for(6000)
     ok(not any(x.startswith('map:') for x in pg.evaluate('Uso.attivi()')), 'mappa chiusa → esce dal cronometro')
-    pg.evaluate("""async () => { await caricaChunk('mano-editor.js', () => typeof paginaMano !== 'undefined'); const c = document.createElement('div'); c.id = 'mano'; document.body.append(c); paginaMano(c, undefined, () => {}, undefined, { mappe: { da: 'ap-anat1' } }); }""")
+    pg.evaluate("""async () => { await editorMano(); const c = document.createElement('div'); c.id = 'mano'; document.body.append(c); paginaMano(c, undefined, () => {}, undefined, { mappe: { da: 'ap-anat1' } }); }""")
     ok(attesa(lambda: pg.wait_for_function("() => Uso.attivi().includes('pen:ap-anat1')", timeout=8000)), 'foglio a penna di un appunto → registrato con l\'id dell\'appunto (intervento D)')
     pg.evaluate("() => document.getElementById('mano').remove()")
     pg.evaluate("""async (t) => { await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); const q = document.createElement('div'); q.className = 'qz-app'; q.id = 'qzfinto'; document.body.append(q); void VoceStudio.dici([t]); }""", TESTO_UTENTE)

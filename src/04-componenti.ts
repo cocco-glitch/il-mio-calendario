@@ -53,9 +53,17 @@ function gemello(el: HTMLElement | null): HTMLElement | null {
   const k = (x: Element) => x.tagName + (x.getAttribute('aria-label') || x.getAttribute('title') || x.textContent || '').trim();
   return Array.from(document.querySelectorAll<HTMLElement>(el.tagName)).find(x => k(x) === k(el)) || null;
 }
-function modale(d: HTMLDialogElement, esc: (e?: KeyboardEvent) => void): { chiudi: () => void; segnale: AbortSignal } {
+/** Un tocco sullo sfondo del dialogo chiama `via` solo se comincia e finisce lì. Se comincia o finisce su altro (testo selezionato e rilasciato fuori,
+ *  un avviso che compare a metà), il browser dà il clic all'antenato comune, cioè al dialogo: si chiudeva da solo (CI 51375532622, 23/12). */
+function toccoFuori(d: HTMLDialogElement, via: () => void, fuori = (e: MouseEvent) => e.target === d && document.elementFromPoint(e.clientX, e.clientY) === d): void {
+  let giu = true;
+  d.onpointerdown = e => { giu = fuori(e); };
+  d.onclick = e => { if (giu && fuori(e)) via(); giu = true; };
+}
+function modale(d: HTMLDialogElement, esc: (e?: KeyboardEvent) => void, fuori?: boolean): { chiudi: () => void; segnale: AbortSignal } {
   const prima = document.activeElement as HTMLElement | null, ac = new AbortController();
   let fatto = false;
+  if (fuori) toccoFuori(d, esc);
   d.tabIndex = -1;   // un tocco su una parte non attivabile tiene il fuoco nel modale (Esc arriva qui)
   d.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); esc(e); } });
   d.addEventListener('cancel', e => { e.preventDefault(); esc(); });
@@ -116,7 +124,7 @@ function foglio(opz: {
   };
   // U-150: «Annulla» solo se c'è qualcosa da annullare; altrimenti «Chiudi», e mai due «Chiudi» nella stessa testata
   const tit = titoloModale(opz.titolo);
-  const sfondo = h('dialog.foglio-sfondo', { 'aria-labelledby': tit.id, onclick: (e: Event) => { if (e.target === sfondo) void prova(); }, oninput: segna, onchange: segna },
+  const sfondo = h('dialog.foglio-sfondo', { 'aria-labelledby': tit.id, oninput: segna, onchange: segna },
     h('div.foglio', null,
       h('div.foglio-testa', null,
         opz.etichettaSalva === 'Chiudi' && opz.salva ? h('span', { style: { width: '56px' } }) : h('button.btn-testo', { type: 'button', onclick: () => void prova() }, puoBozza ? 'Annulla' : 'Chiudi'),
@@ -131,7 +139,7 @@ function foglio(opz: {
     ),
   ) as HTMLDialogElement;
   // Esc: senza modifiche chiude subito; con modifiche chiede, un attimo dopo (lo stesso Esc non deve chiudere anche «Salvare?»)
-  const m = modale(sfondo, () => { if (!chiedeBozza()) chiudi(); else setTimeout(() => void prova(), 0); });
+  const m = modale(sfondo, () => { if (!chiedeBozza()) chiudi(); else setTimeout(() => void prova(), 0); }, true);
   primoFuoco(sfondo, tit);
   return { chiudi, segnale: m.segnale };
 }
@@ -146,7 +154,7 @@ function chiedi(titolo: string, scelte: { testo: string; valore: string; pericol
     const idT = 'dlg-' + Math.random().toString(36).slice(2, 8);
     // D5.8: con `campo` il dialogo chiede un testo (al posto di prompt); ogni scelta restituisce il testo scritto
     const inp = campo == null ? null : h('input', { type: 'text', value: campo, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') fine(inp!.value); } }) as HTMLInputElement;
-    const d = h('dialog.dialogo-sfondo', { 'aria-labelledby': idT, onclick: (e: Event) => { if (e.target === d) fine(null); } },
+    const d = h('dialog.dialogo-sfondo', { 'aria-labelledby': idT },
       h('div.dialogo', { role: 'document' },
         h('div.dialogo-titolo', { id: idT }, titolo),
         testo ? h('div.dialogo-testo', null, testo) : null, inp,
@@ -156,7 +164,7 @@ function chiedi(titolo: string, scelte: { testo: string; valore: string; pericol
         h('button.btn.neutro', { type: 'button', onclick: () => fine(null) }, 'Annulla'),
       ),
     ) as HTMLDialogElement;
-    const m = modale(d, () => fine(null));   // Esc = Annulla
+    const m = modale(d, () => fine(null), true);   // Esc = Annulla
     d.querySelectorAll<HTMLElement>('.btn.pericolo').forEach(riposa);   // Z-1 (23/12): un doppio tocco sulla domanda di prima non conferma anche questa
     const tasti = d.querySelectorAll<HTMLButtonElement>('.dialogo button');
     (inp || tasti[scelte[0]?.pericolo ? tasti.length - 1 : 0]).focus();   // [A-7] se la prima scelta elimina, Invio parte da «Annulla»

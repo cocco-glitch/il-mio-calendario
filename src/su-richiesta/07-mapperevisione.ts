@@ -152,7 +152,7 @@ const MappaRevisione = (() => {
   async function chiedi(m: MappaRec, l: LibroRec, passo: (t: string) => void, ramo?: string): Promise<RevisioneMappa> {
     passo('Leggo il libro…');
     await Promise.all([caricaMotoreStudio(), caricaFontiStudio()]);
-    const testi = await testoLibro(l);
+    await caricaFontiDrive(); const testi = await testoLibro(l);
     if (testi.every(p => p.testo.trim().length < 50)) throw Error('il libro non ha testo da leggere (scansione senza OCR?)');
     const ind = IndicePagine.costruisci(l.nome, testi, { radice: Locale.radice, espandi: Locale.espandi }), br = brani(ind, m, l, ramo);
     if (!br.length) throw Error('nel libro non trovo pagine su questi concetti');

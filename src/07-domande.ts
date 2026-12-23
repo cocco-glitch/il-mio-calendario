@@ -53,14 +53,16 @@ const Domande = (() => {
   const aperte = () => tutte().filter(x => x.esito === 'sbagliata' && !ImportaDrive.tolto(x.schedaId));
   const ricorrenti = () => aperte().filter(x => x.volte >= 2);
   /** Torna l'annullo: rimette com'erano l'errore e la sua flashcard. */
-  function segna(id: string, sapevo: boolean): () => void {
-    const r = Stato.prendi<Domanda>(id); if (!r) return () => undefined;
+  /** Torna l'annullo: rimette errore e flashcard com'erano, ma solo se sono ancora come li ha lasciati questa risposta (se no false: un altro dispositivo li ha cambiati). */
+  function segna(id: string, sapevo: boolean): () => boolean {
+    const r = Stato.prendi<Domanda>(id); if (!r) return () => false;
     // 23/12: la flashcard nata da questo errore è lo stesso ricordo: un ripasso anche per lei, uno solo se oggi l'ha già avuto
     const oggi = ymd(new Date()), idM = Carte.mazzoErrori(r.schedaId), c = Carte.carte().find(x => x.mazzo === idM && (x.f.trim() + '\n').startsWith(r.q.trim() + '\n'));   // il fronte è la domanda, da sola o con le opzioni a capo
     const v = c && { c, rev: false }, m = v && Carte.mem(v), vota = v && m?.ultimo !== oggi, prima = JSON.stringify([r, m]);
     if (vota) Carte.valuta(v, sapevo ? 3 : 1);
     Stato.salva(Object.assign(r, sapevo ? { giuste: r.giuste + 1, esito: 'giusta' } : { volte: r.volte + 1, esito: 'sbagliata' }, { ultima: oggi }));
-    return () => { const [r0, m0] = JSON.parse(prima); if (vota) { if (m0) Stato.salva(m0, true); else Stato.elimina(Carte.mem(v)!.id); } Stato.salva(r0); };
+    const ora = () => JSON.stringify([Stato.prendi(id), vota && Carte.mem(v)], (k, x) => k === 'updatedAt' ? undefined : x), dopo = ora();
+    return () => { if (ora() !== dopo) return false; const [r0, m0] = JSON.parse(prima); if (vota) { if (m0) Stato.salva(m0, true); else Stato.elimina(Carte.mem(v)!.id); } Stato.salva(r0); return true; };
   }
   return { registra, aperte, ricorrenti, tutte, segna };
 })();
@@ -68,10 +70,13 @@ const Domande = (() => {
 function gruppoDomanda(x: Domanda): string { return x.schedaId.startsWith('sim:') ? 'Simulazioni' : nomeMateria(trovaScheda(x.schedaId)?.m || Stato.prendi<QCreato>(x.schedaId)?.materia || materiaDi(x.schedaId)); }
 
 /** Una domanda sbagliata: prima prova a ricordare, poi la risposta e «la sapevo / non la sapevo». Unica scheda, anche per Cerca (U-030 I2). */
-function vocErrore(x: Domanda, o?: { materia: string; pagina: string; per: string; segna: (sapevo: boolean) => () => void }): HTMLElement {
-  // una risposta sola (23/12): due tocchi diversi lasciavano l'errore riaperto e la flashcard promossa. Per sbaglio: «Annulla» nell'avviso
-  const segna = (si: boolean) => { const via = o ? o.segna(si) : Domande.segna(x.id, si), tasti = risp.lastElementChild!, detto = h('p.tenue.piccolo', { role: 'status' }, si ? 'Segnata: la sapevi.' : 'Segnata: la rivedrai.'); tasti.replaceWith(detto);
-    avviso(si ? '✓ Bene: esce dagli errori aperti.' : 'Resta tra gli errori: la rivedrai.', 6000, undefined, [{ testo: 'Annulla', fn: () => { via(); detto.replaceWith(tasti); } }]); };
+function vocErrore(x: Domanda, o?: { materia: string; pagina: string; per: string; segna: (sapevo: boolean) => () => boolean }): HTMLElement {
+  // una risposta sola (23/12): due tocchi diversi lasciavano l'errore riaperto e la flashcard promossa. Per sbaglio: «Annulla» accanto alla risposta;
+  // in Studio › Errori la voce esce subito dall'elenco, quindi lì sta nell'avviso
+  const segna = (si: boolean) => { const via = o ? o.segna(si) : Domande.segna(x.id, si), tasti = risp.lastElementChild!, t = si ? 'Segnata: la sapevi, esce dagli errori aperti.' : 'Segnata: la rivedrai.';
+    const annulla = () => { if (via()) detto.replaceWith(tasti); else { detto.lastElementChild!.remove(); avviso('Cambiata su un altro dispositivo: non annullo.'); } };
+    const detto = h('p.tenue.piccolo', { role: 'status' }, t + ' ', h('button.btn-testo', { onclick: annulla }, 'Annulla')), foglio = risp.closest('dialog'); tasti.replaceWith(detto);
+    if (!foglio) avviso(t, 6000, undefined, [{ testo: 'Annulla', fn: annulla }]); };
   const risp = h('div.dom-risposta', { hidden: true },
     h('div', null, h('b', null, 'Risposta: '), x.giusta || '—'),
     x.spieg ? h('div.tenue.piccolo', null, x.spieg) : null,

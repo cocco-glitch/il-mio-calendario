@@ -59,7 +59,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block', has_touch=True)
     pg = ctx.new_page(); perr = []
     pg.on('pageerror', lambda e: perr.append(str(e)))
-    pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
+    pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar'); pg.evaluate('() => disegnoMano()')
     pg.evaluate(SEME); pg.wait_for_selector('.mano-vivo')
     pg.evaluate("() => { const f = document.querySelector('.mano-foglio'); f.scrollTop = 0; }")
 
@@ -159,7 +159,7 @@ with sync_playwright() as p:
     rie = pg.evaluate("() => caricaChunk('backup.js', () => typeof Backup !== 'undefined').then(() => Backup.riepilogo([Stato.prendi('mp-1')]))")
     ok('1 mappa' in rie and 'altri' not in rie, 'F il riepilogo del backup nomina la mappa (%r)' % rie)
     c2 = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block'); p2 = c2.new_page()
-    p2.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); p2.wait_for_selector('.tabbar')
+    p2.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); p2.wait_for_selector('.tabbar'); p2.evaluate('() => disegnoMano()')
     ok(p2.locator('.inizia-3').count() == 1 and p2.locator('.og-riepilogo').count() == 0, 'F senza dati Oggi mostra la guida di benvenuto al posto delle tessere (controllo di partenza)')
     p2.evaluate("() => { Stato.salva({ id: 'mp-9', type: 'mappa', updatedAt: Date.now(), titolo: 'Sola', creato: '2026-12-14', legami: [], nodi: [{ id: 'n1', t: 'Sola', padre: null }] }); vai('oggi'); }")
     p2.wait_for_selector('.oggi-testa')
