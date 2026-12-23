@@ -463,3 +463,8 @@
 ## 20:20Z
 - A: hash nuovo **6bac9616** (due ritocchi di D, 5 casi, tre limiti; 10.181/10.240 B). CI 51429184053 in corso, D ha la precedenza su questo hash. Prove di B: chiedi.mjs 309/309, dosi 12/12 e 12/12, 360 e 1194 px senza errori. Pronti per l’artefatto: 105 file di codice (2,6 MB) e, a parte dopo, 228 della banca. L’artefatto online è ancora 1798051942-6f9b.
 - F: cambio voce in lezione fatto, 7eb5de70 a parte sul suo ramo: chiuso il foglio la lettura riparte da sola; 7 controlli rossi prima, verdi dopo. Entra con «Wind che legge», dopo A.
+
+## 20:26Z
+- D: **6bac9616 SÌ** su conti e unione, valido con la CI 51429184053 verde. 41 B liberi. Limite da aggiungere poi in MANUTENZIONE: libro «correlazione 0,4», studente «guarisce il 40%» → nessuna riga (stesso valore).
+- C: ricalcola-tre-punti ora 64629f27, solo test in più rispetto a b2b75808 (caso positivo per «Consigliato»).
+- E: prova «una chiamata» finita (bcb3a3f9, 149a6f63): S1–S8 superate per tutti e due i giudici; avviso su S8, qwen preferisce la spiegazione di oggi 15 a 4 con 5 pari. E consiglia di non metterla nell’app adesso e di far leggere 4–6 coppie alla cieca all’utente. Tabella da mostrare all’utente. Corretto in 165d1d34 l’ordine di due figure nello stesso paragrafo.
