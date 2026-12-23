@@ -784,3 +784,8 @@
 ## 23:45Z
 - verifica · F avvisa: la CI 51465595473 su aaa95dbb cadrà anche in prestazioni (aiuti.js 11.290 su 11.264, somma delle righe NOVITA di F e C). F accorcia le sue; tetto fermo. Locale: b2bf280b, aspetto di Wind da un altro dispositivo.
 - decisione · B: le righe di NOVITA le chiude A in fondo al treno, una sola riga per «Wind che legge».
+
+## 23:47Z
+- commit · C fbedf98a (piano-numeri, una riga di inventario), CI 51466522696; C f07b2702 (piano-dopo: N16, N17, piano vuoto, tre punti di D).
+- decisione · B, ordine del treno: 84a4273f → 2408bef6 → fbedf98a → F → A → C piano-dopo + patch 4.1.d di E → E figure. Una CI per testa.
+- domanda (mattino) · testi: «Con 0,5 ore al giorno e 120 minuti per argomento non entra nessun argomento: alza le ore, o abbassa i minuti per argomento in Avanzate.» · «Per Biologia non entra nessuna lezione: alza le ore, allarga gli orari o sposta la data.» · «La data dell’esame deve essere da domani in poi: resta lun 11 gen.»
