@@ -101,14 +101,12 @@
   "input:search | Cerca nella Biblioteca: titolo, cartella, argomento o file"
  ],
  "360 · biblioteca › ⋯ Vista: Biblioteca. Cambia vista": [
-  "menuitem | Biblioteca · #",
+  "menuitem | Biblioteca",
   "menuitem | Lezioni · #",
   "menuitem | Nel cestino · #",
-  "menuitem | Ovunque",
   "menuitem | Preferiti · #",
   "menuitem | Recenti",
-  "menuitem | Su Drive",
-  "menuitem | Su questo dispositivo"
+  "menuitem | Tutti i libri · #"
  ],
  "360 · appunti": [
   "button | Altro degli appunti",
