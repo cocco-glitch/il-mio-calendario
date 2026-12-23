@@ -41,6 +41,9 @@ with sync_playwright() as p:
     f = t.evaluate("() => { BibliotecaUI.apri(); return [...document.querySelectorAll('.lista-file b')].map(x => x.textContent); }"); ok(any('Esami' in x for x in f) and any('Nuova' in x for x in f), 'F il foglio della Biblioteca in «Crea piano» ha le stesse cartelle (%s)' % f)
     tutto = t.evaluate("() => JSON.stringify(Stato.esportaTutto())"); w = dispositivo(b, BASE, Drive()); a_mano(w); w.evaluate("s => { Stato.unisci(JSON.parse(s)); }", tutto)
     ok(bib(w) == {**bib(i), 'Storia romana': 'Nuova'}, 'E da un backup su un dispositivo vuoto: le stesse cartelle (%s)' % w.evaluate(RIGHE))
+    # «Annulla» quando un altro dispositivo l'ha già spostato: non si tocca, e si dice
+    t.evaluate("() => { BibliotecaPagina.stato.vista = 'tutti'; }"); bib(t); sposta(t, 'Storia romana', 'Mia'); sync(t); sync(i); i.evaluate("async () => { await BibliotecaUI.inCartella(['lib-3'], 'Sua'); }"); sync(i); sync(t); t.get_by_role('button', name='Annulla').first.click()
+    t.get_by_text('Non annullato: spostato intanto su un altro dispositivo.').wait_for(); ok(t.evaluate("() => Cartelle.nome(Cartelle.di('lib-3'))") == 'Sua', 'B «Annulla» rifiutato: resta dove l\'ha messo l\'altro, e lo dice')
     # G «Ripristina tutto» da un file fatto prima delle cartelle: i libri tornano dov'erano, anche sull'altro dispositivo
     vecchio = json.dumps({'records': [r for r in json.loads(tutto) if r['type'] not in ('cartella', 'posto')], 'esportatoIl': '2026-12-20T10:00:00Z'})
     def rimetti(q, come):

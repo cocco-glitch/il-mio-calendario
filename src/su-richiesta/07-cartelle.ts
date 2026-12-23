@@ -61,11 +61,12 @@ const Cartelle = (() => {
   function percorso(id: string): Cartella[] { const r: Cartella[] = []; for (let c = cartella(id); c; c = cartella(c.padre)) r.unshift(c); return r; }
   const dentro = (id: string): Cartella[] => Array.from(vista().nodi.values()).filter(c => !c.via && c.padre === id).sort(ord);
   const puo = (id: string, dove: string): boolean => (!dove || !!cartella(dove)) && !percorso(dove).some(c => c.id === id);
-  /** Una cartella ricavata diventa un record: da qui esiste anche vuota. */
-  async function fissa(id: string): Promise<void> {
-    const c = cartella(id); if (!c || Stato.prendi(id)) return;
-    const acc = Privacy.accLocale(); Stato.unisci([{ id, type: 'cartella', updatedAt: (Stato.rec.get(id)?.updatedAt || 0) + 1, nome: c.mat ? '' : c.nome, ...(c.mat ? { mat: c.mat } : {}), ...(acc ? { acc } : {}) }]);
+  /** L'unica scrittura per una cartella che nasce senza che nessuno l'abbia scelta: con la data più vecchia che c'è (vedi in testa). */
+  function nasce(id: string, nome: string, mat?: string): void {
+    const acc = Privacy.accLocale(); Stato.unisci([{ id, type: 'cartella', updatedAt: (Stato.rec.get(id)?.updatedAt || 0) + 1, nome: mat ? '' : nome, ...(mat ? { mat } : {}), ...(acc ? { acc } : {}) }]);
   }
+  /** Una cartella ricavata diventa un record: da qui esiste anche vuota. */
+  function fissa(id: string): void { const c = cartella(id); if (c && !Stato.prendi(id)) nasce(id, c.nome, c.mat); }
   const metti = (id: string, dove: string) => Stato.salva({ id: 'posto-' + id, type: 'posto', updatedAt: 0, dove } as PostoRec, true);
   /** Falso se intanto è cambiato di nuovo (qui o su un altro dispositivo): allora non si tocca. */
   type Annulla = () => Promise<boolean>;
@@ -74,7 +75,7 @@ const Cartelle = (() => {
   async function sposta(ids: string[], dove: string): Promise<Annulla | null> {
     const l = ids.filter(id => puo(id, dove) && di(id) !== dove); if (!l.length) return null;
     const prima = l.map(id => [id, posto(id)?.dove] as const), usate = new Set([dove, ...l, ...l.map(di)]);
-    for (const c of usate) await fissa(c);
+    usate.forEach(fissa);
     for (const id of l) await metti(id, dove);
     Stato.notifica(); const scritti = new Map(l.map(id => [id, data('posto-' + id)]));
     return async () => { const miei = prima.filter(([id]) => data('posto-' + id) === scritti.get(id)); for (const [id, d] of miei) if (d == null) Stato.elimina('posto-' + id); else await metti(id, d); Stato.notifica(); return miei.length > 0; };
@@ -83,11 +84,11 @@ const Cartelle = (() => {
   async function crea(n: string, dove = ''): Promise<string> {
     const k = norm(n); if (!k) return ''; const gia = dentro(dove).find(c => norm(c.nome) === k); if (gia) return gia.id;
     const base = 'cart-' + k.slice(0, 200) + (dove ? '@' + impronta(dove) : ''); let id = base; for (let i = 2; vista().nodi.has(id) || Stato.esiste(id); i++) id = base + '~' + i;
-    await fissa(dove); await Stato.salva({ id, type: 'cartella', updatedAt: 0, nome: n.trim() } as CartellaRec, true); if (dove) await metti(id, dove);
+    fissa(dove); await Stato.salva({ id, type: 'cartella', updatedAt: 0, nome: n.trim() } as CartellaRec, true); if (dove) await metti(id, dove);
     Stato.notifica(); return id;
   }
   async function cambia(id: string, x: Partial<CartellaRec>): Promise<Annulla> {
-    await fissa(id); const era = { ...Stato.prendi<CartellaRec>(id)! }, scrivi = (y: CartellaRec) => Stato.salva({ ...y, updatedAt: 0 });
+    fissa(id); const era = { ...Stato.prendi<CartellaRec>(id)! }, scrivi = (y: CartellaRec) => Stato.salva({ ...y, updatedAt: 0 });
     await scrivi({ ...era, ...x }); const d = data(id); return async () => { if (data(id) !== d) return false; await scrivi(era); return true; };
   }
   const rinomina = (id: string, n: string): Promise<Annulla> => cambia(id, { nome: n.trim() });
@@ -103,7 +104,7 @@ const Cartelle = (() => {
   async function perNome(l: LibroRec, n: string): Promise<string> {
     const v = vista(), k = norm(nomeMateria(l.materia)), m = v.mat.get(k); if (norm(n) && norm(n) !== k) return Array.from(v.nodi.values()).filter(c => !c.via && norm(c.nome) === norm(n)).sort(ord)[0]?.id ?? crea(n);
     if (!m) return ''; if (v.nodi.has(m)) return v.nodi.get(m)!.via ? di(m) : m;
-    await Stato.salva({ id: m, type: 'cartella', updatedAt: 0, nome: '', mat: l.materia } as CartellaRec, true); return m;
+    nasce(m, '', l.materia); return m;
   }
   return { cartella, di, nome, percorso, dentro, puo, sposta, crea, rinomina, elimina, perNome, comEra };
 })();

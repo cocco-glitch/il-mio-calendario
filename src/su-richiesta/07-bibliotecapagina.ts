@@ -64,7 +64,7 @@ const BibliotecaPagina = (() => {
     const ids = Array.from(S.scelti), dove = await chiedi('Cartella per ' + plur(ids.length, 'libro', 'libri'), [{ testo: 'Sposta', valore: '' }], 'Vuoto = cartella della materia.', S.vista.startsWith('c:') ? Cartelle.nome(S.vista.slice(2)) : '');
     if (dove === null) return;
     const indietro = await BibliotecaUI.inCartella(ids, dove);
-    fine(); avvisa(plur(ids.length, 'libro spostato', 'libri spostati') + (dove.trim() ? ' in «' + dove.trim() + '»' : ' nella cartella della materia') + '.', async () => { await indietro(); avvisa('Rimessi dov’erano.'); });
+    fine(); avvisa(plur(ids.length, 'libro spostato', 'libri spostati') + (dove.trim() ? ' in «' + dove.trim() + '»' : ' nella cartella della materia') + '.', async () => avvisa(await indietro() ? 'Rimessi dov’erano.' : 'Non annullato: spostato intanto su un altro dispositivo.'));
   }
   const btn = (t: string, fn: () => unknown, eti?: string) => h('button.btn.neutro', { type: 'button', 'aria-label': eti || null, onclick: () => { Promise.resolve(fn()).catch((e: any) => avvisa('Errore: ' + (e && e.message || e))); } }, t);
 
