@@ -38,12 +38,16 @@ try:
         assert len(st) == 1 and st[0]['n'] == 1 and st[0]['ok'] == 0 and st[0]['scelte'], st
         # AI
         # v0.54 imbuto AI: senza spiegazione pronta «Breve» arriva al livello 2 (micro-chiamata ≤350 token), poi resta salvata
-        pg.click('[data-ai=breve]'); pg.wait_for_timeout(500)
+        def risposta(n, parola):   # 23/12: si aspetta la risposta, non 300 ms (rosso in CI sotto carico)
+            for _ in range(100):
+                if len(chiamate) >= n and parola in pg.inner_text('.qz-ai'): return
+                pg.wait_for_timeout(50)
+        pg.click('[data-ai=breve]'); risposta(1, 'Spiegazione AI di prova')
         assert len(chiamate) == 1 and 'Spiegazione AI di prova' in pg.inner_text('.qz-ai') and 'micro' in pg.inner_text('.qz-ai')
         assert 'Studente ha sbagliato' in chiamate[0]['messages'][0]['content'] and chiamate[0]['max_completion_tokens'] == 350, chiamate[0]
-        pg.click('[data-ai=media]'); pg.wait_for_timeout(300)
+        pg.click('[data-ai=media]'); risposta(2, 'Spiegazione AI di prova')
         assert len(chiamate) == 2 and 'Spiegazione AI di prova' in pg.inner_text('.qz-ai')
-        pg.click('[data-ai=breve]'); pg.wait_for_timeout(300)
+        pg.click('[data-ai=breve]'); risposta(2, 'salvata')
         assert len(chiamate) == 2 and 'salvata' in pg.inner_text('.qz-ai'), (len(chiamate), pg.inner_text('.qz-ai'))
         # spiegazione dalle fonti con citazione
         # 19/12 (K-21, unica forma): dopo un errore la spiegazione dalle fonti è già aperta; il tocco servirebbe solo a chiuderla
