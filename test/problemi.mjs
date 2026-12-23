@@ -174,13 +174,19 @@ for (const [nm, q, dati, passi, r] of [
     ['C*(100+i)/100', [C, I], '1050 €'], ['C*(100-j)/100', [C, J], '800 €'], ['C*(100+i*t)/100', [C, I, N], '1150 €'], ['C*100/(100+j)', [C, J], '833,3 €'], ['100/(100+i*t)*C', [C, I, N], '869,6 €']]) {
     const x = PI(r && f.includes('j') ? 'With 1000 €, 5% and 20%, how much is it, in €?' : 'Con 1000 €, il 5%, il 20% e 3 anni, quanto viene, in €?', D(...dati), S(['x', f, '€'])); t(r ? !x.no && x.r === r : !!x.no, 'percentuali, «' + f + '»: ' + (x.no || x.r)); } }
 // (D, 23/12) 100, 10000, 0,01 scritti nel testo sono dati: mai tolti in silenzio. r = '' → scartato; [r] = giusto o scartato, mai altro
-{ const F = ['F', 2000, 'N'], R = ['r', 30, '%'], N = ['N', 30000, 'cellule'], G = ['N', 3, ''], J = ['j', 20, '%'], C = ['C', 100, '€'], I = ['i', 5, '%'], K = ['C', 1000, '€'], T = ['t', 2, ''], A = ['a', 30, 'pazienti'], B = ['b', 100, 'pazienti'];
+{ const F = ['F', 2000, 'N'], R = ['r', 30, '%'], N = ['N', 30000, 'cellule'], G = ['N', 3, ''], J = ['j', 20, '%'], C = ['C', 100, '€'], I = ['i', 5, '%'], K = ['C', 1000, '€'], T = ['t', 2, ''], A = ['a', 30, 'pazienti'], P2 = ['N', 200, 'pazienti'], B = ['b', 100, 'pazienti'];
   for (const [q, dati, f, u, r] of [
-    ['Con coefficiente di 0,01, forza di 2000 N e 30 %, quanto vale, in N?', [F, R], '0.01*F*r', 'N', ['6 N']],
-    ['With a coefficient of 0.01, a force of 2000 N and 30 %, how much is it, in N?', [F, R], 'F*r*0.01', 'N', ['6 N']],
-    ['Con un coefficiente dell’1%, forza di 2000 N e il 30 %, quanto vale, in N?', [F, R], '0.01*F*r', 'N', ['6 N']],
-    ...['10000', '10.000', '10 000', '10^4', '10⁴', 'diecimila'].map(z => ['Si contano 30000 cellule in gruppi da ' + z + ': il 30 % è vivo e di queste il 20 % si divide. Quanti gruppi?', [N, R, J], 'N/10000*r*j', '', ['0,18']]),
-    ['30000 cells in groups of 10,000: 30 % are alive and 20 % of them divide. How many groups?', [N, R, J], 'N/10000*r*j', '', ['0,18']],
+    ['Con coefficiente di 0,01, forza di 2000 N e 30 %, quanto vale, in N?', [F, R], '0.01*F*r', 'N', ''],
+    ['With a coefficient of 0.01, a force of 2000 N and 30 %, how much is it, in N?', [F, R], 'F*r*0.01', 'N', ''],
+    ['Con un coefficiente dell’1%, forza di 2000 N e il 30 %, quanto vale, in N?', [F, R], '0.01*F*r', 'N', ''],
+    ...['10000', '10.000', '10 000', '10^4', '10⁴', 'diecimila'].map(z => ['Si contano 30000 cellule in gruppi da ' + z + ': il 30 % è vivo e di queste il 20 % si divide. Quanti gruppi?', [N, R, J], 'N/10000*r*j', '', '']),
+    ['30000 cells in groups of 10,000: 30 % are alive and 20 % of them divide. How many groups?', [N, R, J], 'N/10000*r*j', '', ''],
+    // il numero sta nel testo per un altro motivo: non si indovina, si scarta (decisione del 23/12: 5 sbagliate in meno per 3 buone)
+    ['Si interrogano 200 pazienti e risponde il 30 % (p < 0,01). Quanti rispondono?', [P2, R], 'N*0.01*r', 'pazienti', ''], ['Si interrogano 200 pazienti, livello di significatività 1 %; risponde il 30 %. Quanti rispondono?', [P2, R], 'N*0.01*r', 'pazienti', ''],
+    ['Of 200 patients 30 % respond (p = 0.01). How many respond?', [P2, R], '0.01*N*r', 'pazienti', ''], ['In una città di 10000 abitanti si studiano 200 persone: il 30 % fuma, di queste il 20 % ha la tosse. Quante?', [P2, R, J], 'N*r*j/10000', 'pazienti', ''],
+    ['In a town of 10,000 people, 200 are studied: 30 % smoke, and 20 % of these cough. How many?', [P2, R, J], 'N*r*j*0.0001', 'pazienti', ''],
+    // lo stesso numero messo fra i dati, come chiede la regola: si tiene
+    ['Con coefficiente di 0,01, forza di 2000 N e 30 %, quanto vale, in N?', [F, R, ['k', .01, '']], 'k*F*r', 'N', '6 N'], ['Si contano 30000 cellule in gruppi da 10000: il 30 % è vivo e di queste il 20 % si divide. Quanti gruppi?', [N, R, J, ['g', 10000, 'cellule']], 'N/g*r*j', '', '0,18'],
     ['Ci sono 3 gruppi da 10000 cellule, il 30 % è vivo. Quante cellule vive?', [G, R], 'N*10000*r', 'cellule', '9000 cellule'],
     ['There are 3 groups of 10,000 cells, 30 % are alive. How many live cells?', [G, R], 'N*10^4*r', 'cells', '9000 cells'],
     ['Ci sono 3 gruppi da 10.000 cellule, il 30 % è vivo e di queste il 20 % si divide. Quante?', [G, R, J], 'N*10000*r*j', 'cellule', '1800 cellule'],
@@ -198,9 +204,9 @@ for (const [nm, q, dati, passi, r] of [
 { const C = ['C', 1000, '€'], I = ['i', 5, '%'], J = ['j', 20, '%'], R = ['r', 30, '%'], T = ['T', 3, ''], c = ['c', 5, ''], N = ['N', 30000, 'cellule'], G = ['N', 3, ''], solo = l => 'Dati ' + l.map(([n, v, u]) => n + ' = ' + v + ' ' + u).join(', ') + ', quanto viene?';
   for (const [q, dati, f, u, r, deve] of [
     ['Un campo di 50000 m^2 rende 4 t/ha e si perde: resta il 30 %. Quante t restano?', [['A', 50000, 'm^2'], ['q', 4, 't/ha'], R], 'A/10000*q*r', 't', 6], ['Un campo misura 50000 m^2. Quanti ettari sono?', [['A', 50000, 'm^2']], 'A/10000', '', NaN],
-    ['Si applica un coefficiente di 0,01 a una forza di 2000 N, ridotta al 30 %. Quanti N?', [['F', 2000, 'N'], R], '0.01*F*r', 'N', 6, 1],
+    ['Si applica un coefficiente di 0,01 a una forza di 2000 N, ridotta al 30 %. Quanti N?', [['F', 2000, 'N'], R], '0.01*F*r', 'N', 6],
     ['Ci sono 3 gruppi da 10000 cellule; il 30 % è vivo. Quante cellule vive?', [G, R], 'N*10000*r', '', 9000, 1], ['Ci sono 3 gruppi da 10000 cellule; il 30 % è vivo e di queste il 20 % si divide. Quante?', [G, R, J], 'N*10000*r*j', '', 1800, 1],
-    ['30000 cellule: 30 % vive, di queste 20 % si divide. Quante?', [N, R, J], 'N*r*j/10000', 'cellule', 1800, 1], ['30000 cellule in gruppi da 10000: 30 % dei gruppi vivi, di cui il 20 % si divide. Quanti gruppi?', [N, R, J], 'N/10000*r*j', '', .18, 1],
+    ['30000 cellule: 30 % vive, di queste 20 % si divide. Quante?', [N, R, J], 'N*r*j/10000', 'cellule', 1800, 1], ['30000 cellule in gruppi da 10000: 30 % dei gruppi vivi, di cui il 20 % si divide. Quanti gruppi?', [N, R, J], 'N/10000*r*j', '', .18],
     ['', [N, R, J], 'N*0.01*r*0.01*j', 'cellule', 1800, 1], ['', [['N', 100, ''], R], 'N*0,01*r', '', 30, 1], ['', [N, R, J], 'N*0.0001*r*j', 'cellule', 1800, 1],
     ...[['C*100/(100+i+j)', [C, I, J], 800], ['C*(100+i)/100*(100-j)/100', [C, I, J], 840, 1], ['C*(100-i)*(100-j)/10000', [C, I, J], 760], ['C*i/(100+i)', [C, I], 47.62], ['C-C*100/(100+i)', [C, I], 47.62, 1], ['C/((100+i)/100)', [C, I], 952.38, 1], ['C/(100+i)*100', [C, I], 952.38],
       ['C*(100+T*i)/100', [C, T, I], 1150, 1], ['C*(100+2i)/100', [C, I], 1100, 1], ['C*(1.00+0.01*i)', [C, I], 1050, 1], ['C*(100+c)/100', [C, c], 1050, 1], ['C*(100+c*i)/100', [C, c, I], 1250, 1]].map(([f, d, r, k]) => ['', d, f, '€', r, k]),
@@ -210,10 +216,24 @@ for (const [nm, q, dati, passi, r] of [
 { let s = 20261223, fatte = 0, male = []; const caso = n => (s = (s * 48271) % 2147483647) % n, uno = l => l[caso(l.length)], val = { C: 1000, k: 3, i: 5, j: 20 };
   const fatt = () => uno(['C', 'k', 'i', 'j', 'i', 'j', '100', '100', '10000', '0.01', '0.0001', '(100+i)', '(100-j)', '(100+k*i)', '(100+i*j)', '(100+k)', '(1+i/100)', '(i+j)', '(i*j)', '(C*i)', '(100*k)', '(100+i)^2', 'i^2', 'sqrt(i)', '100^2']), prod = () => { let f = fatt(); for (let n = 1 + caso(5); n--;) f += uno(['*', '*', '/']) + fatt(); return f; };
   for (let n = 0; n < 9000; n++) { const f = prod() + (caso(5) ? '' : uno(['+', '-']) + prod()), u = caso(4) ? '' : '%', d = dom('Dati C = 1000, k = 3, i = 5 %, j = 20 %, quanto viene?', pr(D(['C', 1000, ''], ['k', 3, ''], ['i', 5, '%'], ['j', 20, '%']), S(['x', f, u])));
-    if (P.prepara(d).length || d.num.passi[0].f === f) continue; fatte++;
+    if (P.prepara(d).length) continue; if (!P.valuta(d.show, d.num).ok) male.push('non si rilegge ' + d.show); if (d.num.passi[0].f === f) continue; fatte++;
     const giusto = Function('C,k,i,j,sqrt', 'return ' + f.replace(/\^/g, '**'))(val.C, val.k, val.i, val.j, Math.sqrt), y = P.conto(d.num)[0]; if (Math.abs(y - giusto) > 1e-6 * Math.abs(giusto)) male.push(f + ' [' + u + '] → ' + d.num.passi[0].f + ' = ' + y + ', giusto ' + giusto); }
   t(fatte > 60 && !male.length, 'formule a caso riparate: ' + fatte + ', sbagliate ' + male.length + ' ' + male.slice(0, 12).join(' | ')); }
 { const q = 'Ci sono 3 gruppi da 10000 cellule, il 30 % è vivo. Quante cellule vive?', d = dom(q, pr(D(['N', 3, ''], ['r', 30, '%']), S(['x', 'N*10000*r', 'cellule']))); P.prepara(d); t(!P.esamina(d.num, d.q).length, 'il problema salvato con 10000 nel testo si riapre'); }
+// invariante (B, 23/12): la soluzione che l'app mostra, riscritta tale e quale dallo studente, è giusta; per ogni unità e ogni numero
+{ const male = [], U = ['1/s', '1/mL', '1/(mol*s)', '1/m^2', '1/m/s', 's^-1', '1/anni', '1/(kg/m)', '/s', 'per mL', 'm/s', 'm/s^2', 'kg*m/s^2', 'J/(mol*K)', 'J/kg/K', 'W/(m^2*K)', 'mol/L', 'mol/L/s', 'L/(mol*s)', 'g/dL', 'mg/kg', 'mmHg', 'kPa', 'N*m', 'kWh', '°C', 'K', '%', '°', 'rad', 'rad/s', 'Hz', 'Bq', 'µg', 'mL/min', '€', '€/kg', 'pazienti', 'casi/anno', 'cells/mL', 'g', 'h', 'km/h', 'cm^3', 'm^3', 'V/m', 'C', 'F', 'Ω', 'T', 'min', 'd', ''];
+  for (const u of U) for (const v of [25, 1, .5, 7.25, 100, 123.4, 1200, 1234.5, 25100, 17200000, 1.72e9, .00012, 6.02e23, -3.5]) { const p = pr(D(['a', v, u]), S(['x', 'a', u])); let r; try { if (P.esamina(p).length) continue; r = P.risposta(p); if (P.manca(r, p) || !P.valuta(r, p).ok) male.push(r + ' [' + u + ']'); } catch (e) { male.push(u + ' ' + e.message); } }
+  t(!male.length, 'la soluzione mostrata si rilegge giusta: ' + male.length + ' no: ' + male.slice(0, 14).join(' | ')); }
+{ const f = pr(D(['n', 100, ''], ['t', 4, 's']), S(['f', 'n/t', '1/s'])), k = pr(D(['n', 17200000, '1/mL']), S(['c', 'n', '1/mL']));
+  for (const x of ['25 1/s', '25,0 1/s', '25 1 / s', '25/s', '25 /s', '25 per s', '25 al secondo', '25 per second', '25 s⁻¹', '25 s^-1', '25 Hz']) t(!P.manca(x, f) && P.valuta(x, f).ok, 'unità che comincia con 1/: «' + x + '»');
+  for (const x of ['17200000 1/mL', '17.200.000 1/mL', '17 200 000 1/mL', '17200000 /mL', '17200000 per mL', '1,72·10⁷ 1/mL', '17200000 mL^-1', '17 200 /µL']) t(!P.manca(x, k) && P.valuta(x, k).ok, 'conta: «' + x + '»');
+  { const m = pr(D(['n', 25100, '1/s']), S(['c', 'n', '1/s'])); t(P.valuta('25 100/s', m).ok && P.valuta('25 100 1/s', m).ok, 'tre cifre dopo lo spazio sono migliaia: 25 100/s = 25100 al secondo'); }
+  for (const x of ['251 1/s', '25 s', '25 100/s', '2 5 1/s']) t(!P.valuta(x, f).ok, 'resta sbagliata: «' + x + '»');
+  t(P.leggi('25 100 g')?.v[0] === 25100 && P.leggi('1 102,5 €')?.v[0] === 1102.5 && P.leggi('3 100')?.v[0] === 3100, 'lo spazio delle migliaia si legge ancora');
+  t(P.risposta(f) === '25 s⁻¹', 'la soluzione si scrive con l’esponente: ' + P.risposta(f)); }
+// «ogni 10000 persone-anno»: il risultato è già riferito a quel numero, «1/anni» sarebbe un'unità falsa
+for (const [q, u, r] of [['In 5000 persone-anno ci sono 12 casi. Qual è l’incidenza ogni 10000 persone-anno?', '1/anni', '24'], ['There are 12 cases over 5000 person-years. What is the incidence per 10,000 person-years?', '1/years', '24'], ['In 5000 persone-anno ci sono 12 casi. Qual è l’incidenza ogni 10.000 persone-anno?', '1/d', '']]) {
+  const x = PI(q, D(['C', 12, ''], ['T', 5000, r ? '' : 'd'], ['K', 10000, '']), S(['I', 'C*K/T', u])); t(r ? x.r === r : !!x.no, 'incidenza, «' + u + '»: ' + (x.no || x.r)); }
 // 11. moltiplicazione sottintesa dopo «/»: decide l'unità; se vanno bene tutt'e due le letture si scarta
 for (const [nm, q, dati, passi, r] of [
   ['a/2b senza unità', 'Con a = 8 e b = 2 quanto vale x?', D(['a', 8, ''], ['b', 2, '']), S(['x', 'a/2b', '']), ''],
