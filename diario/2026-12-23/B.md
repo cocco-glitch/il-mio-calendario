@@ -18,3 +18,12 @@
 - Flashcard: ramo claude/carte-risposta a804fa08, CI 51297246461, verifica chiesta a D. NON su main: serve l'ok dell'utente.
 - A C: blocco 14 giorni dopo R1 e S1.
 - Prossimo mio: M4, taratura del ricordo.
+
+## 09:50Z
+- Utente: «si puoi» = ok a mettere online la correzione delle flashcard, su app e artefatto, appena test e verifica di D sono a posto.
+- claude/carte-risposta: b462acfe CI 51299825826 verde, D dice sì. Poi f03589d5 (ultimi casi dei calcoli), CI 51302071969 in corso. File per l'artefatto in art66, base 1798018066-3309.
+- La messa online su main è stata FERMATA dal controllo automatico dei permessi: non aggirata, chiesta all'utente.
+- claude/taratura-ricordo 551267f0 (contiene carte-risposta), CI 51302095714: serve l'ok dell'utente. Limite nuovo taratura.js 4 KB.
+- R1 54be184b e S1 f223a8c5 di C: NON unire (perdite di dati trovate da D: A, B, C, G). C corregge; il blocco 14 giorni dopo.
+- M1 27fc9aeb di A: 6 punti da chiudere, da riportare su main senza R1. Giudice con Claude vero: 0 su 28 casi sbagliati passati, 22 su 22 giusti accettati. Limite correggi.js 8,5 KB da chiedere.
+- Domanda aperta all'utente: 200+10% = 220 o 200,1.
