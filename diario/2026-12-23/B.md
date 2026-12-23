@@ -304,3 +304,9 @@
 
 ## 18:45Z
 - CONTI ced59cee: D ritira il SÌ, è NO. I varchi sono chiusi (segno, percentuale, 1-2-100, numero dello studente: 0-1 su 80), ma respinge i dati di un caso: passano 2 risposte giuste su 24 (661d1b9e: 24). Scelta: respingi solo la richiesta di conferma e i confronti falsi; il resto passa con la riga del codice «Dal tuo messaggio, non dal libro: 180.» (testo da far approvare all’utente); catene spezzate sugli «=». I 24 casi diventano un gruppo fisso.
+
+## 18:56Z
+- ONLINE (in corso sul sito): main = e7735b2d dalle 18:52Z, CI 51408043582 verde 10/10, pre-push verde in 172 s; run su main 51411724894. Artefatto aggiornato: 1798051942-6f9b, 12 file. Prima di `git push origin <hash>:main` portare la copia locale su quell'hash: il pre-push prova la cartella, non il commit spinto.
+- C: Ricalcola 92808d1a (CI 51412495867), valanga 600′ → 130′, lezioni 90/90. Schizzi del passo 2 in design/ricalcola/, mostrati all'utente alle 18:56Z: aspetta l'ok su schermata e chunk ricalcola.js da 8 KB.
+- D: 16 casi ciechi per i conti congelati (sha256 fd17f362…), soglia fissata prima: 9/10 giusti, 6/6 falsi, 23/24 noti.
+- In attesa dell'utente anche il testo «Dal tuo messaggio, non dal libro: 39,2.»
