@@ -78,8 +78,8 @@ const ChiediLezione = (() => {
   const torna = (v: number, n: string, circa = false) => Locale.numeri(n).some(x => x.l.some(y => { const d = Math.abs(Math.abs(+y) - Math.abs(v)), m = Math.abs(v); return d <= .15 * m && d <= .5001 / 10 ** (y.split('.')[1] || '').length || circa && d <= .05 * m; }));
   /** 23/12 (attacco di D): ciò che una frase nega non è detto. Via dal «non» alla fine dell'inciso («non meno di 30» resta detto) e «30 è sbagliato». */
   const detto = (x: string) => x.replace(/(?<!\p{L})(?:non|né|anziché|invece di)(?!\p{L})(?:(?![.!?;:,(]\s|\s(?:ma|e|però|quindi|solo|meno|più|oltre)\s).)*|\d[\d.,]*(?=\s+(?:\p{L}+\s+)?(?:(?:è|sono)\s+)?(?:non|sbagliat|errat|fals))|(?<!\p{L})(?:dici|scrivi|detto|scritto|tu[oae]i?)\s(?:che\s\p{L}+\s)?-?\d[\d.,]*/giu, '');
-  /** «-0,4 sta fra 0 e -1», «620 operai sono più di 500», «620 > 500», «900 mg è meno di 2 g». */
-  const CONFRONTO = /(-?\d+(?:[.,]\d+)*)([^.!?;:\d]{0,60}?)(?:(?:fra|tra|between)\s+(-?\d+(?:[.,]\d+)*)([^.!?;:,\d]{0,15}?)\s+(?:e|and)|(più\s(?:\p{L}+\s)?d|maggior|super|sopra|above|more|greater|>)|meno\s(?:\p{L}+\s)?d|minor|inferior|sotto|below|less|<)[^.!?;:\d]{0,20}?(-?\d+(?:[.,]\d+)*)/giu;
+  /** «-0,4 sta fra 0 e -1», «620 operai sono più di 500», «620 > 500», «900 mg è meno di 2 g», «superano la dose massima di 2 g»; il secondo numero sta nello stesso inciso. */
+  const CONFRONTO = /(-?\d+(?:[.,]\d+)*)([^.!?;:\d]{0,60}?)(?:(?:fra|tra|between)\s+(-?\d+(?:[.,]\d+)*)([^.!?;:,\d]{0,15}?)\s+(?:e|and)|(più\s(?:\p{L}+\s)?d|maggior|super|sopra|above|more|greater|>)|meno\s(?:\p{L}+\s)?d|minor|inferior|sotto|below|less|<)(?:(?!\s(?:e|ed|ma|però|mentre|and|but)\s)[^.!?;:,\d]){0,45}?(-?\d+(?:[.,]\d+)*)/giu;
   /** L'unità subito dopo un numero: parola e coda. Con una coda («mg/kg», «mg al giorno», «m²», «metri quadri») è un'altra unità. */
   const UNITA = /^\s*(?!(?:è|e|ed|sono|er[ao]n?o?|st?a(?:nno)?|rest\p{L}*|non|o|ma|quindi|perciò|perché|che|cioè|in|di|da|a|per|con|se|circa|is|are|was|and|or|so|but)(?!\p{L}))([%°\p{L}µ]+)((?:\^-?\d|\s*\/\s*\p{L}+|\s(?:per|al|alla|ogni|an?)\s\p{L}+|\sall['’]\p{L}+|\sl['’](?:ora|una)|\s(?:quadr|cub|orar|giornalier)\p{L}+)*)(?:\s(?:di|of)\s\p{L}+)?/iu;
   /** Massa, volume, lunghezza e tempo, IT ed EN: grandezza e valore di un'unità. Mesi, anni e temperature restano parole qualsiasi. */
@@ -144,7 +144,7 @@ const ChiediLezione = (() => {
       if (!noti && (U[0] && U[1] && nome(U[0]) !== nome(U[1]) || fra.includes(','))) return x;
       const uB = UNITA.exec(trab || ''), mB = uB && misura(uB[1]), v = (y: string, m?: [string, number] | null) => +(num(y) * (noti ? m![1] : 1)).toPrecision(9), A = v(a, M[0]), C = v(c, M[1]), non = /(?<!\p{L})non(?!\p{L})/iu;
       if ((b ? (A - v(b, mB || M[1])) * (A - C) < 0 : piu ? A > C : A < C) !== non.test(fra)) return ha(a, male) && /giust|corrett|esatt/i.test(t) ? x : ' ';   // «8890 è più di 500, quindi è giusto» non conferma 8890
-      if (fra.replace(U[0]?.[0] || '', '').replace(non, '').trim().split(/[\s'’]+/).length < 3) falso = x; return x;   // «82 anni la dose è meno di 50» non confronta 82
+      if (fra.replace(U[0]?.[0] || '', '').replace(/\sal di\s*$/i, '').replace(non, '').trim().split(/[\s'’]+/).length < 3) falso = x; return x;   // «82 anni la dose è meno di 50» non confronta 82
     })); if (falso) return { si: '', no: 'il confronto «' + falso + '» non è vero' };
     const d = valori(resta), sono = (n: typeof miei[0]) => pct(n) ? [centesimo(n.n), ...forme(n).filter(y => !perc.some(v => centesimo(String(v)) === y))] : forme(n);
     // «i tuoi 5 tempi», se nella domanda ne ha scritti cinque

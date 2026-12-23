@@ -207,6 +207,7 @@ Il controllo sta in `conti()` di `src/su-richiesta/07-chiedilezione.ts`; i casi 
 - una conclusione falsa accanto a un confronto vero («Sì, va bene: 40 sono più di 30») passa con la riga «Dal tuo messaggio, non dal libro»: il codice vede i numeri, non il senso;
 - un numero dello studente usato in un conto accettato non porta la riga;
 - un numero sbagliato scritto senza conto, ma che per caso sta nelle pagine, passa; così «100*2*2» se 100 sta nelle pagine;
+- un confronto falso con più di due parole fra il numero e il segno («900 mg è una quantità superiore al massimo di 2 g») passa con la riga: allargare la regola respingerebbe «a 82 anni la dose è meno di 50 mg»;
 - «900 mg equivalgono a 9 g» è un'uguaglianza, non un confronto: passa con la riga;
 - unità: si convertono massa, volume, lunghezza e tempo fino ai giorni. Mesi, anni, temperature, unità composte (mg/kg, al giorno, m²) e sconosciute: nessun giudizio, solo la riga, se non sono scritte uguali dalle due parti;
 - numeri in lettere nella risposta: non controllati (nelle pagine sì, anche composti);
