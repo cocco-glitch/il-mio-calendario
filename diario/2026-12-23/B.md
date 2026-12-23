@@ -586,3 +586,6 @@
 
 ## 21:41Z
 - E: 4.1.c corretta in locale; la figura dell’ultimo paragrafo si chiude anche senza la frase sulle domande. Testa con 4.1.c e 4.1.d stimata 22:15Z, CI 22:30Z.
+
+## 21:42Z
+- C: versione finale di Ricalcola 91bee8f2 spinta, CI 51444730353; D la controlla; foto finali mandate all’utente (12 ore: «ne hai 156 h prima dei ripassi finali»). Manca: D, CI, sì dell’utente.

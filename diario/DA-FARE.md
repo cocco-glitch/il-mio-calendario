@@ -21,7 +21,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - «ne hai 156 h prima dei ripassi finali» al posto di 133 (B);
   - almeno 5 minuti fra un piano e l'altro, se costa meno di 20 minuti di lavoro; altrimenti va in 1.4 per primo;
   - pausa preferita di 30 minuti: 42 piani su 483 cambiano, capire perché.
-- 1.2 `aspetta` 1.1: CI verde, sì di D, foto definitive all'utente → `ok`.
+- 1.2 `aspetta` 1.1: CI verde, sì di D, foto definitive all'utente → `ok`. **Versione finale `91bee8f2`** (21:41Z): CI 51444730353, D in corso, foto finali mandate all'utente.
 - 1.3 `da verificare` (utente, dopo la messa online): ricalcolare Biologia, controllare che i 45 argomenti restino, aggiornare tutti i dispositivi.
 - 1.4 `da fare` **Blindare il sistema «piano»**, subito dopo 1.2. Elenchi separati di C e di D (`progetti/2026-12-23-revisioni/piano-elenco-D.md`, 34 voci: C non lo legge prima di consegnare il suo), da confrontare. Punti già noti: **Elenchi consegnati e confrontati:** `progetti/2026-12-23-revisioni/piano-elenco-C.md` (52 voci e confronto in fondo). C li può leggere tutti e due.
   - piano tolto dalla pausa che si sovrappone; due dispositivi senza rete che ricalcolano insiemi diversi; «Annulla» che dura solo 10 secondi;
