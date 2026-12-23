@@ -6,7 +6,7 @@ import json, sys
 from playwright.sync_api import sync_playwright
 from comune import servi
 from drive_finto import Drive, dispositivo, tutto_su, sync, a_mano, vede
-srv, base = servi('dist'); err = []
+srv, base = servi(); err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
