@@ -684,7 +684,7 @@ function vistaAltro(): HTMLElement {
         h('button.btn.neutro.copie-btn', { onclick: () => conBackup(() => caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => Backup.copie())) }, 'Copie automatiche'),
         // U-009: senza Drive non c'era modo di cancellare i dati da qui (con Drive è in «Esci da questo dispositivo»)
         Drive.collegato || IN_ARTEFATTO ? null : h('button.btn.neutro', { onclick: () => conBackup(() => Backup.cancellaQui()) }, 'Cancella i dati da qui')));
-  const versione = h('div.tenue.piccolo.centro', null, 'Il mio calendario · v' + VERSIONE, ' · ', h('button.btn-testo', { type: 'button', onclick: apriProblemi }, 'Problemi tecnici (' + Registro.errori().length + ')'));   // accorgimento 6
+  const versione = h('div.tenue.piccolo.centro', null, 'Il mio calendario · v' + VERSIONE, ' · ', h('button.btn-testo', { type: 'button', onclick: apriProblemi }, 'Problemi tecnici (' + Registro.errori().length + ')'), Aggiornamento.cerca());   // accorgimento 6
 
   // v0.34: Altro = scorciatoie in vista + 4 gruppi di impostazioni (sotto-pagine)
   switch (UI.altroSez) {

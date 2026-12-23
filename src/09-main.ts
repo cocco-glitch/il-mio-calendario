@@ -532,9 +532,11 @@ async function avvia(): Promise<void> {
  * - Se il worker in attesa ha la stessa VERSIONE già in esecuzione non si propone nulla (B1).
  * Il tocco manda 'salta' al worker in attesa; al cambio di controller si ricarica (una volta sola).
  * Prima installazione (nessun controller): niente.
+ * 23/12 (foto dell'utente: iPad fermo a una versione di due giorni prima): iPadOS tiene l'app in memoria e la riapre senza ricaricarla, quindi il
+ * browser non cercava mai la versione nuova. Ora si cerca al ritorno sull'app (al massimo ogni 30 min) e a mano da Altro; dopo 5 min via, se l'app è libera, entra da sola.
  */
 const Aggiornamento = (() => {
-  let inAttesa: ServiceWorker | null = null, chiesto: ServiceWorker | null = null, nuova = '', ricaricato = false, controllo = 0;
+  let inAttesa: ServiceWorker | null = null, chiesto: ServiceWorker | null = null, nuova = '', ricaricato = false, controllo = 0, registro: ServiceWorkerRegistration | null = null;
   /** Versione del worker in attesa ('' se non risponde: worker vecchio → si tratta come diversa). */
   function versioneDi(w: ServiceWorker): Promise<string> {
     return new Promise(ok => {
@@ -546,7 +548,18 @@ const Aggiornamento = (() => {
       } catch (e) { console.warn('Aggiornamento: versione non leggibile', e); clearTimeout(t); ok(''); }
     });
   }
-  function libero(): boolean { return !Timer.attivo() && !document.querySelector('.foglio-sfondo, .visore, dialog[open]') && !document.activeElement?.matches('input, textarea, [contenteditable]'); }
+  function libero(): boolean { return !Timer.attivo() && !document.querySelector('.foglio-sfondo, .visore, dialog[open], .audio-pillola') && !document.activeElement?.matches('input, textarea, [contenteditable]'); }
+  /** Il passaggio che parte da solo. Fino alla ricarica (circa 1 s) i tocchi sono fermi: quello che si scrivesse andrebbe perso.
+   *  Con un'altra finestra dell'app aperta il worker risponde «no» (la ricarica toccherebbe anche quella): resta «Aggiorna» in Altro. */
+  function daSola(w: ServiceWorker, v: string): void {
+    const ferma = (si: boolean) => { document.body.inert = si; }, t = setTimeout(() => ferma(false), 5000), c = new MessageChannel();
+    c.port1.onmessage = () => { clearTimeout(t); ferma(false); mostra(w, v); };
+    ferma(true); w.postMessage('salta-se-solo', [c.port2]);
+  }
+  function mostra(w: ServiceWorker, v: string): void {
+    inAttesa = w; nuova = v; puntino();
+    if (UI.scheda === 'altro' && !UI.altroSez && !document.querySelector('.agg-pronto') && !document.querySelector('.foglio-sfondo, .visore')) disegna();
+  }
   function puntino(): void {
     const tab = Array.from(document.querySelectorAll<HTMLElement>('.tabbar button')).find(b => b.querySelector('.tab-eti')?.textContent === 'Altro');
     const ico = tab && tab.querySelector('.tab-ico');
@@ -559,12 +572,19 @@ const Aggiornamento = (() => {
     const v = await versioneDi(w);
     if (n !== controllo || reg.waiting !== w) return;
     if (v && v.split('+')[1] === BUILD) return;   // R21 U-170: stessa build = nulla da proporre (prima confrontava due cose diverse, mai uguali)
-    if (freddo && libero()) { w.postMessage('salta'); return; }
-    inAttesa = w; nuova = v; puntino();
-    if (UI.scheda === 'altro' && !UI.altroSez && !document.querySelector('.agg-pronto') && !document.querySelector('.foglio-sfondo, .visore')) disegna();
+    if (freddo && libero()) daSola(w, v); else mostra(w, v);
   }
   function collega(reg: ServiceWorkerRegistration, sw: { controller: ServiceWorker | null; addEventListener(t: string, f: () => void): void }, ricarica: () => void = () => location.reload()): void {
-    if (!sw.controller) return;
+    if (!sw.controller) {   // prima installazione: il controllo arriva dopo; da lì in poi gli aggiornamenti si cercano come sempre
+      let fatto = false; sw.addEventListener('controllerchange', () => { if (!fatto && sw.controller) { fatto = true; collega(reg, sw, ricarica); } });
+      return;
+    }
+    registro = reg; let vista = Date.now(), via = 0;
+    document.addEventListener('visibilitychange', () => {
+      const ora = Date.now(); if (document.hidden) { via = ora; return; }
+      if (inAttesa && inAttesa === reg.waiting && ora - via > 3e5 && libero()) { daSola(inAttesa, nuova); return; }
+      if (ora - vista > 18e5) { vista = ora; void reg.update().catch(() => { vista = 0; }); }   // senza rete: si riprova al ritorno dopo
+    });
     sw.addEventListener('controllerchange', () => { if (ricaricato) return; ricaricato = true; ricarica(); });
     if (reg.waiting) segnala(reg, true);
     reg.addEventListener('updatefound', () => {
@@ -586,7 +606,21 @@ const Aggiornamento = (() => {
       h('div.tenue.piccolo', null, "L'app si riapre in un attimo; i dati restano dove sono."),
       h('div.bottoni', null, h('button.btn', { onclick: () => w.postMessage('salta') }, 'Aggiorna')));
   }
-  return { collega, riga, etichetta, pronto: () => !!inAttesa };
+  /** «Cerca aggiornamenti» in Altro (null senza app installata): dice sempre com'è andata. */
+  function cerca(): HTMLElement | null {
+    const reg = registro; if (!reg) return null;
+    return h('button.btn-testo.agg-cerca', { type: 'button', onclick: async function (this: HTMLButtonElement) {
+      const di = (t: string) => { this.textContent = t; }; this.disabled = true; di('Cerco…');
+      try {
+        await reg.update(); const w = reg.installing;
+        if (w) { di('Scarico…'); await new Promise<void>((si, no) => w.addEventListener('statechange', () => w.state === 'installed' || w.state === 'activated' ? si() : w.state === 'redundant' ? no() : undefined)); }
+        if (reg.waiting) { chiesto = null; await segnala(reg, false); }
+        di(inAttesa ? 'Pronto: tocca «Aggiorna»' : 'Hai già l’ultima versione');
+      } catch (_) { di('Non riuscito: riprova con internet'); }
+      this.disabled = false;
+    } }, 'Cerca aggiornamenti');
+  }
+  return { collega, riga, cerca, etichetta, pronto: () => !!inAttesa };
 })();
 
 avvia().catch(async err => {
