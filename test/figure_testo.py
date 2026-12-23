@@ -6,6 +6,8 @@
 - E senza PDF sul dispositivo il nome resta testo.
 - F la voce: il testo del tasto conta nell'evidenziatore (non è una linguetta) e una seconda passata non crea tasti dentro i tasti.
 - G 360 px senza scorrimento orizzontale, area di tocco alta almeno 24 px, contrasto almeno 4,5:1 nei due temi, 0 errori di pagina.
+- I (rilievo di D, 23/12) lettere e riquadri: 3a e 3b aprono ognuna la sua e la lettera sta nel nome toccabile; con la sola Figura 3, «3b» apre quella; con le sole 3a e 3b,
+  «Figura 3» resta testo; «3 a pagina 12», «3 e 4», «3 a cell» non sono lettere; «A.4» non è la 4; la didascalia resta «Figura 3b». IT ed EN, più materie.
 - H (scelta B dell'utente, 23/12) niente fondo giallo: sottolineato e del colore di «Chiudi»; con la voce sopra (evidenziatore a parole o paragrafo giallo) resta a 4,5:1 e sottolineato.
 Servizi simulati: window.claude (sample) e PDF di prova da test/lezione_figure.py. Chromium 360×780, build artefatto."""
 import os, re, subprocess, sys
@@ -80,6 +82,31 @@ with sync_playwright() as pw:
     if os.environ.get('IMC_FOTO'): pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'figura_scuro.png'))
     H = pg.evaluate("() => window.__H"); ok(len(H) == 2 and all(x['chiudi'] and x['fondo'] == 'rgba(0, 0, 0, 0)' and x['linea'] == x['lineaOra'] == 'underline' and x['parole'] >= 4.5 and x['paragrafo'] >= 4.5 for x in H), f'H colore di «Chiudi», senza fondo, sottolineato anche sotto il giallo della voce ({H})')
     ok(all(c[0] >= 4.5 for c in cr), f'G contrasto nei due temi {cr}'); perr = pg.perr[:]
+    # I: nodi staccati e ritaglio finto (PaginaLibro.immagine): si prova la regola che lega nome e figura, didascalia per didascalia
+    LETTERE = """async casi => { const vI = PaginaLibro.immagine, vP = PaginaLibro.pagina, vZ = document.body.append; const out = [];
+      const px = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+      PaginaLibro.immagine = async () => px; PaginaLibro.pagina = async () => ({ n: 1, doc: { getPage: async () => ({ getViewport: () => ({ width: 100, height: 100, convertToViewportPoint: (x, y) => [x, y] }), getOperatorList: async () => ({ fnArray: [], argsArray: [] }), getTextContent: async () => ({ items: [] }) }) } });
+      try { for (const [k, [dd, ps]] of casi.entries()) {
+        const testo = document.createElement('div'), fondo = document.createElement('div'), dentro = document.createElement('div'); dentro.append(testo, fondo); document.querySelector('.lz').append(dentro);
+        ps.forEach(x => { const p = document.createElement('p'); p.textContent = x; testo.append(p); });
+        await FigureLibro.metti(fondo, testo, { id: 'lett' + k, pdf: [] }, dd.map((d, j) => ({ n: j + 1, s: String(j + 1), testo: d }))); await new Promise(r => setTimeout(r));
+        const apre = [];
+        for (const b of testo.querySelectorAll('.lz-rim')) { b.click(); await new Promise(r => setTimeout(r)); const z = document.querySelector('.fig-zoom'); apre.push([b.textContent, z.getAttribute('aria-label')]); z.remove(); }
+        out.push({ apre, num: [...dentro.querySelectorAll('.lz-fig')].map(x => x.dataset.num), dide: [...dentro.querySelectorAll('.lz-dida')].map(x => x.textContent.replace(/ p\\. \\d+$/, '')), parole: [...testo.querySelectorAll(':scope > p')].map(p => p.textContent).join('|') === ps.join('|') }); dentro.remove(); }
+      } finally { PaginaLibro.immagine = vI; PaginaLibro.pagina = vP; } return out; }"""
+    A, B, TRE = 'Figura 3a Cellula animale', 'Figura 3b Cellula vegetale', 'Figura 3 Il miocardio'
+    LET = [('3a e 3b: ognuna la sua', [A, B], ['La Figura 3b e la Figura 3a a confronto.', 'Nella fig. 3B e nella Figura 3(a).'], [['Figura 3b', B], ['Figura 3a', A], ['fig. 3B', B], ['Figura 3(a)', A]]),
+           ('EN 2.1a e 2.1b', ['Figure 2.1a Supply curve', 'Figure 2.1b Demand curve'], ['Figure 2.1b shows demand (Fig. 2.1a, supply).'], [['Figure 2.1b', 'Figure 2.1b Demand curve'], ['Fig. 2.1a', 'Figure 2.1a Supply curve']]),
+           ('solo la 3: «3b» è un suo riquadro', [TRE], ['La Figura 3b mostra gli atri.', 'Vedi Figura 3(c).'], [['Figura 3b', TRE], ['Figura 3(c)', TRE]]),
+           ('solo 3a e 3b: «Figura 3» e «3c» restano testo', [A, B], ['La Figura 3 ha due parti, la Figura 3c non c è.'], []),
+           ('una parola non è una lettera', [TRE], ['La Figura 3 a pagina 12.', 'Le Figura 3 e 4.', 'In Figure 3 a cell divides.'], [['Figura 3', TRE], ['Figura 3', TRE], ['Figure 3', TRE]]),
+           ('«3bis», «3ab» e «31» non sono la 3', [TRE, A], ['Figura 3bis, Figura 3ab e Figura 31.'], []),
+           ('lettera davanti: A.4 non è la 4', ['Figure A.4 Titration curve'], ['Figura 4 no, Figure A.4 yes.'], [['Figure A.4', 'Figure A.4 Titration curve']]),
+           ('tabelle: 3b non è la Figura 3b', ['Tabella 3b Dinastie', B], ['La Tabella 3b e la Figura 3b.'], [['Tabella 3b', 'Tabella 3b Dinastie'], ['Figura 3b', B]]),
+           ('il trattino del libro resta', ['FIGURE 1-2 The normal curve'], ['Figure 1.2 and Fig. 1-2.'], [['Figure 1.2', 'FIGURE 1-2 The normal curve'], ['Fig. 1-2', 'FIGURE 1-2 The normal curve']]),
+           ('plurali e abbreviazioni', ['Figure 4.2 The heart', 'Table 5 Prices'], ['Figures 4.2, Figs. 4.2 and Tables 5; un figlio 5 no.'], [['Figures 4.2', 'Figure 4.2 The heart'], ['Figs. 4.2', 'Figure 4.2 The heart'], ['Tables 5', 'Table 5 Prices']])]
+    for (nome, dd, ps, att), x in zip(LET, pg.evaluate(LETTERE, [[c[1], c[2]] for c in LET])):
+        ok(x['apre'] == att and x['parole'] and sorted(x['dide']) == sorted(dd) and all(any(n in d for d in dd) for n in x['num']), f'I {nome} ({x})')
     pg = nuova(reduced_motion='reduce'); lezione(pg); pg.locator('.lz-rim').first.click(); pg.wait_for_selector('.fig-zoom img'); pg.keyboard.press('Escape'); pg.wait_for_selector('.fig-zoom', state='detached', timeout=2000)
     ok(pg.evaluate("() => window.__voli.length") == 0, 'C con «riduci movimento» nessuna animazione, si apre e si chiude'); perr += pg.perr
     pg = nuova(); lezione(pg, False); pg.wait_for_load_state('networkidle')
