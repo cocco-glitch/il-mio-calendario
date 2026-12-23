@@ -247,7 +247,7 @@ const Correggi = (() => {
   function apri(lz: LezioneRec, lib: LibroRec, tutte: PagCor[], ridisegna: () => void): void {
     const sc = lz.schermate[lz.pos], mie = tutte.filter(p => sc.pagine.includes(p.n)), t = mie.length ? mie : tutte;   // le vicine servono solo a leggere intera la frase di prova
     if (!t.length) { avviso('Il libro non è disponibile qui: senza le sue pagine Wind non può controllare, e non tira a indovinare.', 6000); return; }
-    document.querySelector<HTMLElement>('.lz-voce [data-az="pausa"][aria-pressed="false"]')?.click();   // la voce aspetta mentre si scrive
+    const torna = typeof LezioneVoce !== 'undefined' ? LezioneVoce.sospendi() : undefined;   // la voce aspetta mentre si scrive; chiuso il foglio rilegge il paragrafo, corretto. Se taceva, tace
     const campo = h('textarea', { rows: 3, 'aria-label': 'Che cosa non torna?', oninput: () => bozze.set(sc, campo.value) }, bozze.get(sc) || '') as HTMLTextAreaElement, out = h('div.cor-esito', { 'aria-live': 'polite' });
     const btn = h('button.btn', { type: 'button', onclick: async () => {
       const x = campo.value.trim(); if (!x) { campo.focus(); return; }
@@ -277,7 +277,7 @@ const Correggi = (() => {
             [{ testo: 'Annulla', fn: () => { applica(lz, sc, [u]); const n = disfa(lz, r.corr, k); ridisegna(); if (n) avviso((n === 1 ? 'Una flashcard che hai cambiato dopo resta corretta: controllala.' : n + ' flashcard che hai cambiato dopo restano corrette.'), 8000); } }]);
         } }, 'Salva la correzione'), h('button.btn.neutro', { type: 'button', onclick: () => f.chiudi() }, 'Lascia com’è'))];
     }
-    const f = foglio({ titolo: 'C’è un errore?', corpo: h('div.cor', null, h('p.tenue', null, 'Scrivi che cosa non torna: Wind lo ricontrolla sulle pagine del libro. Si cambia solo se lo salvi tu.'), campo, btn, out) });
+    const f = foglio({ titolo: 'C’è un errore?', allaChiusura: () => torna?.(), corpo: h('div.cor', null, h('p.tenue', null, 'Scrivi che cosa non torna: Wind lo ricontrolla sulle pagine del libro. Si cambia solo se lo salvi tu.'), campo, btn, out) });
   }
   return { rispiega, leggi, trova, frase, fuori, giudice, verdetti, carte, tardi, applica, annullo, apri };
 })();

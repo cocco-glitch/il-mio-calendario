@@ -10,9 +10,11 @@ le pagine del libro; si cambia solo col suo ok. Due materie e due lingue (anatom
 - K un livello scritto dopo sa della correzione. - M giudice cieco che non conferma: niente, senza riprovare; conferma in parte: solo quella.
 - N «Annulla» dopo una sincronizzazione tiene la risposta data altrove. - O flashcard ed errore arrivati dopo la correzione si correggono da soli.
 - P «Annulla» disfa anche ciò che è arrivato dopo il Salva. - Q flashcard sbagliata già sul disco: corretta aprendo la lezione.
+- R con la voce accesa (3.3): aperto «C'è un errore?» la voce tace, poi rilegge il paragrafo dall'inizio, corretto se si è salvato; in pausa e a lettura
+     finita non riparte da sola, e «Riprendi» e «Riascolta» dicono il testo corretto.
 I controlli del codice e l'annullo, caso per caso: test/correggi.mjs.
 Servizi simulati: window.claude (sample). Chromium su dist-artefatto (G su dist), rete chiusa."""
-import json, os, subprocess
+import json, os, re, subprocess
 from playwright.sync_api import sync_playwright
 from comune import servi, MASCOTTE_SPENTA, chiudi_rete, FERMO
 
@@ -56,12 +58,16 @@ METTI = """([a, s, q, sb]) => { const giorno = ymd(new Date()); return Promise.a
     Stato.salva({ id: 'cr-1', type: 'carta', updatedAt: 0, mazzo: 'mz-err-A98.1', f: q.q, r, tipo: 'base', tag: 'errore', gen: Carte.hash(q.q + '\\n' + r), concetto: 'tronchi del plesso', origine: { domande: [A + '-0-0-0'], scheda: 'cor-sk' } }, true);
     Stato.salva({ id: 'mem-cr-1', type: 'memoria', updatedAt: 0, er: 'carta:cr-1', d: 5, s: 9, due: '2027-01-09', ultimo: giorno, n: 3, lapsi: 0, log: [] }, true);
     Stato.salva({ id: 'dom-1', type: 'domanda', updatedAt: 0, schedaId: 'cor-sk', titolo: 'Plesso', q: q.q, giusta: 'Quattro', spieg: q.spieg, volte: 1, giuste: 0, ultima: giorno, esito: 'sbagliata' }, true); return [A, T]; }); }"""
+# la voce di Claude simulata è quella di lezione_lettore.py: una sola copia
+VOCE = re.search(r'^TTS = """(.*?)"""', open(os.path.join(RAD, 'test', 'lezione_lettore.py'), encoding='utf-8').read(), re.S | re.M).group(1) + """
+;(() => { const u = window.claude.use; window.claude.use = c => c === 'tts' ? Promise.resolve(window.__tts) : u(c); localStorage.setItem('imc-ascolta', '1'); })()"""
 PRENDI = "id => JSON.parse(JSON.stringify(Stato.rec.get(id) || null))"
 
-def pagina(b, url, tema='light', scala=1, sample=True):
+def pagina(b, url, tema='light', scala=1, sample=True, voce=False):
     ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', color_scheme=tema)
     chiudi_rete(ctx, forza=True)
     if sample: ctx.add_init_script(SAMPLE)
+    if voce: ctx.add_init_script(VOCE)
     ctx.add_init_script(MASCOTTE_SPENTA); pg = ctx.new_page(); pg.perr = []; pg.on('pageerror', lambda e: pg.perr.append(str(e)))
     pg.goto(url + 'index.html'); pg.wait_for_selector('.tabbar')
     if scala != 1: pg.evaluate("s => document.documentElement.style.setProperty('--scala', s)", str(scala))
@@ -172,6 +178,27 @@ with sync_playwright() as pw:
         segnala(pg, 'Il libro dice tre tronchi, non quattro', [R_ERR]); foto(pg, 'cor-%s-%s' % (tema, sc)); a += pg.evaluate(FUORI)
         pg.locator('.cor .btn', has_text='Lascia').scroll_into_view_if_needed(); foto(pg, 'cor-fondo-%s-%s' % (tema, sc)); a += pg.evaluate(FUORI)
         ok(not a and h0 >= 44, 'I 360 px, %s, testo %s: niente esce né si taglia, tasto alto %d px %s' % (tema, sc, h0, a[:3])); pg.context.close()
+
+    # R: la voce e la correzione
+    ULT = "() => { const l = __s.letture.at(-1); return [__s.letture.length, l.r[0].id, l.r[0].text, __tts.active()]; }"
+    def dopo(pg, js, m):
+        try: pg.wait_for_function(js, timeout=5000); si = True
+        except Exception as e: si = False; print('      ', str(e)[:60], pg.evaluate(ULT))
+        ok(si, m)
+    def salva_cor(pg): pg.locator('.cor .btn', has_text='Salva la correzione').click(); pg.locator('.cor').wait_for(state='detached')
+    for caso in ('legge', 'pausa', 'finita'):
+        pg = pagina(b, base, voce=True); apri(pg, 'l-anat'); pg.wait_for_function("() => __s.sb > 0 && document.querySelector('.lz-voce')"); pg.evaluate("() => __accendi()"); pg.wait_for_function("() => __tts.active()")
+        pg.evaluate("() => { __passo(); __passo(); }"); pg.wait_for_function("() => document.querySelector('.lz p.ora')?.textContent.includes('quattro tronchi')")
+        if caso == 'legge':
+            pg.locator('.lz-err').click(); dopo(pg, "() => !LezioneVoce.parla && (!__tts.active() || __s.ev.at(-1) === 'pause')", 'R foglio aperto: la voce tace')
+            pg.keyboard.press('Escape'); pg.locator('.cor').wait_for(state='detached'); dopo(pg, "() => __tts.active() && __s.letture.at(-1).r[0].id === 'p1'", 'R chiuso senza cambiare niente: rilegge il paragrafo dall’inizio')
+        if caso == 'pausa': pg.locator('.lz-voce [data-az=pausa]').click()
+        if caso == 'finita': pg.evaluate("() => __passo()"); pg.wait_for_function("() => document.querySelector('.lz-voce [data-az=pausa]').textContent === 'Riascolta'")
+        n = pg.evaluate(ULT)[0]; segnala(pg, 'tre, non quattro', [R_ERR]); salva_cor(pg); pg.wait_for_function("() => document.querySelector('.lz-testo').textContent.includes('tre tronchi')")
+        if caso != 'legge':
+            pg.wait_for_function(FERMO); ok(pg.evaluate(ULT)[0] == n and not pg.evaluate("() => LezioneVoce.parla"), 'R %s: corretta la lezione, la voce non riparte da sola' % caso); pg.locator('.lz-voce [data-az=pausa]').click()
+        dopo(pg, "() => { const l = __s.letture.at(-1); return __tts.active() && l.r.some(x => x.id === 'p1' && x.text.includes('tre tronchi')) && !l.r.some(x => x.text.includes('quattro')) && l.r[0].id === '%s'; }" % ('t' if caso == 'finita' else 'p1'), 'R %s: poi dice il testo corretto' % caso)
+        ok(not pg.perr, 'R %s: nessun errore %s' % (caso, pg.perr[:2])); pg.context.close()
 
     # G: PWA: nessun tasto, una riga che dice dove si corregge
     pg = pagina(b, base2, sample=False); pg.evaluate("l => { void Lezione.apri(l, [1, 2]); }", 'l-anat'); pg.locator('.lz-fonti-riga').wait_for()
