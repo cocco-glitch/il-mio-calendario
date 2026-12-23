@@ -30,8 +30,8 @@ def riapri(x):
 with sync_playwright() as p:
     b = p.chromium.launch()
     d = Drive(); x = dispositivo(b, base, d); a_mano(x); sync(x); x.evaluate(METTI, [AP('buono', 'Lezione'), AP('b1', 'BOMBA uno'), AP('b2', 'BOMBA due')]); tutto_su(x)
-    guasto(x.context, vistaOggi="/BOMBA/.test(r.titolo)"); riapri(x)
-    ok(x.locator('.tabbar').count() == 1 and not x.locator('.vista-guasta').count() and [x.evaluate(QUI, i) for i in ('buono', 'b1', 'b2')] == [True, False, False], 'A la prima schermata si apre senza i due record colpevoli, gli altri ci sono')
+    guasto(x.context, vistaOggi="/BOMBA/.test(r.titolo)"); riapri(x); x.get_by_role('button', name='Mettili da parte').click(); x.wait_for_selector('.vista-guasta', state='detached')
+    ok(x.locator('.tabbar').count() == 1 and [x.evaluate(QUI, i) for i in ('buono', 'b1', 'b2')] == [True, False, False], 'A due colpevoli: li scelgo io, la prima schermata si apre senza di loro e gli altri ci sono')
     x.get_by_text('Messo da parte: appunto «BOMBA').first.wait_for(timeout=6000); t = x.inner_text('body'); ok('BOMBA uno' in t and 'BOMBA due' in t and 'resta su Drive e nel backup' in t, 'A e dice quali'); ok(x.evaluate(SU, 'b1') == 'testo di b1', 'A nel backup ci sono, com\'erano')
     if FOTO: x.set_viewport_size({'width': 360, 'height': 780}); x.screenshot(path=FOTO + '/r2-avviso.png')
     for _ in range(2): sync(x)
@@ -59,7 +59,7 @@ with sync_playwright() as p:
     EV = lambda i, t, tipo='evento': {'id': i, 'type': tipo, 'updatedAt': 0, **({'nome': t, 'data': '2030-01-11'} if tipo == 'esame' else {'titolo': t, 'inizio': '2030-01-02T09:00', 'fine': '2030-01-02T10:00'})}
     def chiede(x, ids, m):
         x.wait_for_selector('.tabbar'); ok(x.locator('.vista-guasta').count() == 1 and all(x.evaluate(QUI, i) for i in ids) and not x.evaluate("() => Stato.daParte().length"), 'G ' + m)
-    x = solo([EV('sano', 'Sano'), EV('altro', 'Altro'), EV('rotto', 'Rotto')], vistaOggi="r.titolo === 'Rotto' && Stato.rec.has('sano')"); chiede(x, ['sano', 'rotto'], 'cade solo con due record insieme: non accusa quello sano'); x.context.close()
+    x = solo([EV('sano', 'Sano'), EV('altro', 'Altro'), EV('rotto', 'Rotto')], vistaOggi="r.titolo === 'Rotto' && Stato.rec.has('sano')"); chiede(x, ['sano', 'rotto'], 'cade solo con due record insieme: non accusa quello sano'); ok('insieme a un altro dato' in x.inner_text('.vista-guasta'), 'G e lo dice'); x.context.close()
     for n in (1, 2, 3):
         x = solo([AP('buono', 'Lezione')] + [EV('e%d' % i, 'Esame %d' % i, 'esame') for i in range(n)], vistaOggi="r.type === 'esame'"); chiede(x, ['e%d' % i for i in range(n)], '%d esami su %d fanno cadere la schermata: può essere l\'app, non li nasconde' % (n, n))
         if n == 3:
@@ -68,7 +68,10 @@ with sync_playwright() as p:
             x.get_by_role('button', name='Mettili da parte').click(); x.wait_for_selector('.vista-guasta', state='detached'); ok('non ti avvisa' in x.inner_text('body') and x.evaluate("() => Stato.daParte().length") == 3, 'G se lo scegli tu, vanno da parte e l\'avviso lo ripete')
         x.context.close()
     x = dispositivo(b, base, Drive()); x.evaluate(METTI, [AP('buono', 'Lezione'), AP('b9', 'BOMBA')]); guasto(x.context, vistaOggi="r.titolo === 'BOMBA'"); x.evaluate("() => localStorage.setItem('imc-build-ok', 'vecchia')"); x.reload(); chiede(x, ['b9'], 'prima apertura dopo un aggiornamento: il primo sospetto è l\'app, chiede')
-    x.get_by_role('button', name='Mettilo da parte').click(); x.wait_for_selector('.vista-guasta', state='detached'); x.wait_for_function("() => localStorage.getItem('imc-build-ok') === BUILD"); ok(x.evaluate(QUI, 'buono') and not x.evaluate(QUI, 'b9'), 'G poi si apre, e la versione nuova è provata'); x.context.close()
+    x.get_by_role('button', name='Mettilo da parte').click(); x.wait_for_selector('.vista-guasta', state='detached'); x.wait_for_function("() => localStorage.getItem('imc-build-ok') ?.split(' ').slice(0, 2).join() === BUILD + ',oggi'"); ok(x.evaluate(QUI, 'buono') and not x.evaluate(QUI, 'b9'), 'G poi si apre, e la versione nuova è provata'); x.context.close()
+    x = solo([EV('v%d' % i, 'Oggi %d' % i) for i in range(2)] + [EV('w', 'Altro')], vistaOggi="/^Oggi/.test(r.titolo)"); chiede(x, ['v0', 'v1'], 'due eventi su tre: da solo ne mette da parte al più uno, quindi chiede'); x.context.close()
+    x = dispositivo(b, base, Drive()); x.evaluate(METTI, [AP('buono', 'Lezione'), AP('b9', 'BOMBA')]); x.evaluate("() => localStorage.setItem('imc-build-ok', 'vecchia oggi')"); guasto(x.context, vistaOggi="r.titolo === 'BOMBA'"); x.reload(); x.wait_for_selector('.vista-guasta')
+    x.evaluate("() => vai('cal')"); x.wait_for_function("() => UI.scheda === 'cal' && !document.querySelector('.vista-guasta')"); x.reload(); chiede(x, ['b9'], 'Oggi cade, il Calendario si apre: alla riapertura Oggi non è scagionata, chiede ancora'); x.context.close()
     x = solo([EV('c1', 'Corsa'), EV('c2', 'BOMBA')], vistaOggi="r.titolo === 'BOMBA'"); x.get_by_text('Messo da parte: evento «BOMBA»').first.wait_for(timeout=6000); ok('non ti avvisa' in x.inner_text('body') and x.evaluate(QUI, 'c1'), 'G un evento certo va da parte da solo, e l\'avviso dice che non avvisa'); x.context.close()
     g = dispositivo(b, base, Drive()); g.evaluate(METTI, [AP('b3', 'BOMBA')]); g.context.route('**/app.js*', lambda r: r.fulfill(status=200, content_type='application/javascript', body=t0)); g.reload(); g.get_by_role('button', name='Metti da parte e riapri').wait_for(timeout=10000)
     ok('appunto «BOMBA»' in g.inner_text('body') and g.evaluate("() => localStorage.getItem('imc-ripartito') === null"), 'G l\'avvio cade ma la colpa non è certa: lo propone e non riparte da solo')
