@@ -1,0 +1,62 @@
+# Prova alla cieca: spiegazione e domande in una chiamata
+
+Scritto il 23/12/2026, **prima** di qualunque risposta di un modello. Le soglie non si cambiano dopo aver visto i risultati. Nessuna chiamata è stata fatta.
+
+## Domanda
+Se la lezione chiede spiegazione e domande insieme (testo, poi `===`, poi JSON, come già fa la rispiegazione), costa meno senza perdere fedeltà, chiarezza o domande?
+
+## Materiale
+24 schermate in coppia: 4 testi aperti × 6 concetti. I testi non entrano mai nel repo.
+
+| Testo | Lingua | Materia |
+|---|---|---|
+| Manuale di batteriologia clinica (archive.org) | IT | Microbiologia |
+| Spesa pubblica (archive.org) | IT | Economia pubblica |
+| OpenStax Psychology 2e, 3.2 | EN | Psicologia |
+| OpenStax Physics, 4.3 | EN | Fisica |
+
+I prompt vengono dal percorso vero dell'app. Le due versioni di una schermata hanno le stesse pagine e la stessa storia: quella delle spiegazioni scritte con il metodo di oggi.
+
+## Volumi (lunghezze d'uscita ipotizzate da banchi precedenti: 2.230 e 1.572 caratteri)
+
+| Passo | Risposte | Entrata, caratteri | Uscita, caratteri |
+|---|---|---|---|
+| Oggi: spiegazioni | 24 | 292.745 | 53.520 |
+| Oggi: domande | 24 | 205.809 | 37.728 |
+| Una chiamata | 24 | 319.865 | 91.248 |
+| Giudici, 2 × 24 | 48 | 738.452 | 28.800 |
+| **Totale** | **120** | **1.556.871 (389–519 mila token)** | **211.296 (53–70 mila token)** |
+
+Token stimati a 3–4 caratteri l'uno, non contati. Il ragionamento dei giudici è in più.
+
+## Soglie: passa solo se valgono tutte
+
+| | Misura | Soglia |
+|---|---|---|
+| S1 | Domande illeggibili, assenti o meno di 2 a scelta più il «perché»: serve una seconda richiesta | al massimo 2 su 24 |
+| S2 | Risparmio al netto delle seconde richieste | almeno 10% |
+| S3 | La risposta comincia dalla spiegazione; il separatore c'è | 24 su 24; almeno 22 su 24 |
+| S4 | Lunghezza della spiegazione rispetto a oggi, mediana | 0,85–1,15 |
+| S5 | Spiegazioni che `Locale.fedele` farebbe riscrivere | al massimo 2 in più |
+| S6 | Paragrafi non sostenuti dalle pagine, per ciascun giudice | al massimo 3 punti in più, e 1 contraddizione in più |
+| S7 | Domande valide, per ciascun giudice | al massimo 5 punti in meno |
+| S8 | Coppie in cui è preferita la versione di oggi, per ciascun giudice | meno di 17 su 24 |
+
+## I due rischi che mancavano nella scheda
+- **Domande perse dopo `===`.** Il risparmio atteso è 19%. Ogni schermata su 24 che richiede di nuovo le domande ne mangia 1,7 punti: con 2 resta 15%, con 5 resta 10%, con 11 è finito. S1 è più severa di S2 perché una richiesta in più si vede: le domande arrivano tardi.
+- **Attesa del testo.** L'entrata è più lunga del 9% rispetto alla sola spiegazione, e il testo arriva per primo. Il rischio è alla fine: se l'app aspetta la risposta intera, attende circa il 70% di caratteri in più. Deve chiudere il testo appena arriva `===`. Qui si misurano i caratteri, **non i secondi**: quelli si misurano solo nell'app, con il modello vero.
+
+## Che cosa 24 coppie possono dire
+- S1 passa nell'88% dei casi se il guasto vero è 5%, nel 56% se è 10%, nell'11% se è 20%.
+- S6, con circa 96 paragrafi per versione: se le due versioni sono uguali (5% non sostenuti) passa nell'81% dei casi; se quella nuova è al 10% passa ancora nel 27%. Vede un peggioramento grande, non uno piccolo. I calcoli trattano i paragrafi come indipendenti.
+- S8: 17 o più su 24 capita per caso nel 3,2% dei casi, se non ci sono pareggi.
+- «Passa» vuol dire quindi «nessun danno grande visto», non «le due versioni sono uguali».
+
+## Esecuzione, dopo l'ok
+1. `prova_unica.py fonti <dir>`, poi `giro <dir>`: le spiegazioni di oggi si scrivono in 6 giri, perché ognuna entra nel prompt della successiva. Le altre 48 risposte si scrivono alla fine, insieme.
+2. Chi scrive riceve solo il prompt, e mai le due versioni della stessa schermata.
+3. `coppie <dir>` mescola i lati. Ai giudici va una coppia di `coppie.json` alla volta, mai `segreta.json`.
+4. `misura <dir>` applica le soglie. Una risposta non si rifà perché è venuta male; si rifà solo se la chiamata è caduta.
+
+## Prompt del giudice
+> Ricevi le PAGINE di un libro e due versioni, A e B, di spiegazione e domande sullo stesso concetto. Non sai come sono state prodotte. Usa solo le PAGINE, non quello che sai. Per ciascuna versione conta: `par` = paragrafi della spiegazione; `no` = paragrafi con almeno un'affermazione che le PAGINE non sostengono (i paragoni dichiarati come tali non contano); `contro` = affermazioni contraddette dalle PAGINE; `dom` = domande, compreso il «perché»; `ok` = domande con risposta corretta secondo le PAGINE, una sola opzione difendibile e testo comprensibile; `eco` = domande la cui risposta ripete quasi alla lettera una frase della spiegazione. Poi `meglio`: "A", "B" o "pari", per chi deve capire il concetto la prima volta; la lunghezza da sola non è un merito. Solo JSON: {"coppia":"…","A":{"par":0,"no":0,"contro":0,"dom":0,"ok":0,"eco":0},"B":{…},"meglio":"A|B|pari"}
