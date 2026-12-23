@@ -20,9 +20,9 @@ const PianoSchede = (() => {
     // ---------- i campi comuni (data, ore, giorni): ogni modo ha i suoi valori di partenza; quelli che hai cambiato tu restano ----------
     const leggi = () => [c.data.value, c.ore.value, c.giorni.map(g => g.checked)] as [string, string, boolean[]], uguali = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
     const metti = ([d, n, g]: ReturnType<typeof leggi>) => { c.data.value = d; c.ore.value = n; c.giorni.forEach((x, i) => { x.checked = g[i]; }); c.data.dispatchEvent(new Event('input')); };   // senza bubbles: non è una modifica dell'utente
-    let miei: ReturnType<typeof leggi> = [o.esame, c.conti.scritto(o.ore), c.giorni.map(x => o.giorniSett.includes(+x.dataset.g!))], altri = leggi();
+    let miei: ReturnType<typeof leggi> = [o.esame, scriviNumero(o.ore), c.giorni.map(x => o.giorniSett.includes(+x.dataset.g!))], altri = leggi();
     const raccogli = () => { const g = c.giorni.filter(x => x.checked).map(x => +x.dataset.g!);
-      o.esame = c.data.value; o.ore = c.conti.numero(c.ore.value) || o.ore; if (!uguali([...g].sort(), [...o.giorniSett].sort())) o.giorniSett = g.sort(); if (!nomeMio) nome.value = o.titolo = nomeAuto(); };
+      o.esame = c.data.value; o.ore = leggiNumero(c.ore.value) || o.ore; if (!uguali([...g].sort(), [...o.giorniSett].sort())) o.giorniSett = g.sort(); if (!nomeMio) nome.value = o.titolo = nomeAuto(); };
 
     // ---------- ciò che serve solo alle schede ----------
     const nome = h('input', { type: 'text', value: o.titolo, oninput: () => { nomeMio = !!nome.value.trim(); o.titolo = nome.value; } }) as HTMLInputElement;

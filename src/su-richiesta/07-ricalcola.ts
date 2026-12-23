@@ -53,7 +53,7 @@ const Ricalcola = (() => {
     const oggi = ymd(new Date()), domani = ymd(piuGiorni(new Date(), 1)), v0 = p0.vincoliAI, f0 = v0.finestreSettimanali[0] || { oraInizio: '15:00', oraFine: '19:00' };
     const tutti: RigaR[] = [p0, ...(Studio.pianiAttivi() as PkPianoAI[]).filter(p => PianiAI.eAI(p) && p.id !== p0.id && p.vincoliAI.dataTarget > oggi)].map(p => ({ p, data: p.vincoliAI.dataTarget, rim: new Set<string>() }));
     const ore0 = v0.giornata ? v0.maxOreGiorno : Math.max(...tutti.map(r => +r.p.vincoliAI.maxOreGiorno || 0));
-    const { numero, scritto } = ContiRicalcolo, ore = h('input.ore', { type: 'text', value: scritto(ore0), inputMode: 'decimal', 'aria-label': 'Ore al giorno' }) as HTMLInputElement;
+    const ore = h('input.campo-num', { type: 'text', value: scriviNumero(ore0), inputMode: 'decimal', 'aria-label': 'Ore al giorno' }) as HTMLInputElement;
     const insieme = h('input', { type: 'checkbox', checked: tutti.length > 1 }) as HTMLInputElement, righe = () => insieme.checked ? tutti : tutti.slice(0, 1);
     // Avanzate: valgono per tutti i piani scelti solo se toccate; se no ognuno tiene le sue
     const giorni = [1, 2, 3, 4, 5, 6, 0].map(g => h('input', { type: 'checkbox', value: g, checked: v0.finestreSettimanali.some(f => f.giornoSettimana === g) }) as HTMLInputElement);
@@ -65,7 +65,7 @@ const Ricalcola = (() => {
       h('button.btn-testo', { type: 'button', onclick: () => void PianiAI.chiediProfilo().then(() => { disegnaProf(); rifai(); }) }, 'Modifica')); };
     disegnaProf();
     let serve: { o: number; larga: boolean; quiz: number } | null = null, fasce = false, livello = false, taglio = 0, ultimo: EsitoR[] = [], base: EsitoR[] = [], scala: { g: number; e: EsitoR[] }[] = [], giri = 0, attesa = 0, visto = false, chiesto = false, aperti = new Set<string>(), occ: Promise<IntervalloOcc[]> | undefined, pronto = Promise.resolve();
-    const T = () => Math.min(14, Math.max(.5, Math.round((numero(ore.value) || ore0) * 2) / 2)), fuori = (e: EsitoR[]) => e.reduce((t, x) => t + x.fuori.length, 0);
+    const T = () => Math.min(14, Math.max(.5, Math.round((leggiNumero(ore.value) || ore0) * 2) / 2)), fuori = (e: EsitoR[]) => e.reduce((t, x) => t + x.fuori.length, 0);
 
     /** L'esame è così vicino che non entrano più argomenti nuovi: né i tagli né le ore cambiano qualcosa. */
     const passato = (x: EsitoR) => x.r.data <= oggi, dettoPassato = (x: EsitoR) => 'L’esame di ' + nomeMateria(x.n.vincoliAI.materiaCodice) + (x.r.data === oggi ? ' è oggi: non c’è più niente da ricalcolare. Se è spostato metti la data nuova.' : ' è passato: per ricalcolare metti la data nuova.');
@@ -150,7 +150,7 @@ const Ricalcola = (() => {
         nf && !andato ? piega('fuori', 'Fuori', nf, elenco(e.flatMap(x => x.fuori.map(u => arg(u.titolo, (piu ? nomeMateria(x.n.vincoliAI.materiaCodice) + ', ' : '') + 'circa ' + oreIt(u.minutiBase * x.r.s!.ritmo)))))) : null,
         nf && serve && !taglio ? h('section.card.ric-serve', null, h('p.ric-frase', null, !serve.o ? 'Nemmeno 14 ore al giorno bastano: sposta la data dell’esame o togli qualcosa.'
           : 'Con ' + oreP(serve.o) + ' al giorno' + (serve.larga ? ', studiando fra le 8 e le 23,' : '') + ' entrano tutte le lezioni' + (serve.quiz === serve.o ? ' e i quiz.' : serve.quiz ? ', con ' + oreP(serve.quiz) + ' anche tutti i quiz.' : '.')),
-          serve.o ? h('button.btn', { type: 'button', onclick: () => { const { o, larga } = serve!; if (larga) { fasce = true; da.value = '08:00'; a.value = '23:00'; sera.accendi(); } ore.value = scritto(o); ore.oninput!(new Event('input')); } }, 'Passa a ' + oreP(serve.o)) : null) : null,
+          serve.o ? h('button.btn', { type: 'button', onclick: () => { const { o, larga } = serve!; if (larga) { fasce = true; da.value = '08:00'; a.value = '23:00'; sera.accendi(); } ore.value = scriviNumero(o); ore.oninput!(new Event('input')); } }, 'Passa a ' + oreP(serve.o)) : null) : null,
         scala.length ? h('div.pai-scala', null, h('h3', null, 'Oppure togli qualcosa'), h('p.tenue', null, 'Restando nelle ' + String(T()).replace('.', ',') + ' ore al giorno che hai scritto.'), h('ol.pai-gradini', null, [...scala].sort((x, y) => +(y === migliore) - +(x === migliore) || x.g - y.g).map(passo))) : null,
         fatti.length ? piega('fatti', 'Già fatti', nFatti, elenco(fatti.sort((x, y) => x[0] - y[0]).map(x => x[1]))) : null,
         iniziati.length ? piega('iniziati', 'Iniziati, contano per la parte fatta', iniziati.length, elenco(iniziati)) : null].filter(Boolean) as HTMLElement[]);
@@ -176,7 +176,7 @@ const Ricalcola = (() => {
         ids.forEach((id, i) => { const r = JSON.parse(segni[i]) as Rec | null; if (r) void Stato.salva(r); else Stato.elimina('prog-' + id); }); for (const c of copie) PianiAI.salvaPiano(JSON.parse(c)); }).then(si => { window.disegna(); avviso(si ? 'Piani rimessi com’erano.' : 'Rimesso com’era' + NON); }) }]);
     }
     ore.oninput = () => { if (campi()) { nota.textContent = ''; rifai(); return; } const l = livPer(+liv.value, T()); if (l !== +liv.value) { liv.value = String(l); nota.textContent = 'Per ' + oreP(T()) + ' al giorno l’intensità passa a «' + AdattaPiano.configPer(l, T()).nome + '».'; } rifai(); };
-    liv.onchange = () => { livello = true; const c = AdattaPiano.configPer(+liv.value, T()).oreRealiMax; if (T() > c) ore.value = scritto(c); nota.textContent = ''; rifai(); };
+    liv.onchange = () => { livello = true; const c = AdattaPiano.configPer(+liv.value, T()).oreRealiMax; if (T() > c) ore.value = scriviNumero(c); nota.textContent = ''; rifai(); };
     insieme.onchange = rifai; ord.s.addEventListener('change', rifai); for (const x of [...giorni, da, a]) x.addEventListener('change', () => { fasce = true; rifai(); }); sera.el.addEventListener('change', () => { fasce = true; rifai(); });
     const corpo = h('div.ric', { 'data-non-bozza': '' }, h('div.ric-campi', null, h('div.gruppo', null, riga('Ore al giorno', ore), tutti.length > 1 ? riga('Tutti i piani attivi', insieme) : null), nota,
       h('details.pai-indice', null, h('summary', null, 'Avanzate: ordine, giorni, orari, intensità'), h('div.gruppo', null, ord.el, riga('Giorni', h('span', null, giorni.map((c, i) => h('label', { style: { marginRight: '8px' } }, c, maiuscola(GIORNI_BREVI[i]))))), riga('Dalle', da), riga('Alle', a), sera.el, riga('Intensità', liv)), rigaProf)), esito);
