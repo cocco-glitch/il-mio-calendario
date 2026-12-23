@@ -180,3 +180,9 @@
 - A: barra «Chiedi a Wind» finita in locale (0986d3f1, d0b1110f, 5e74c2d5), chiedi-lezione.js 5.737 B su 6.144. Utente ha approvato i tre dettagli diversi dalla bozza («vanno bene tutti e tre i dettagli, procedi»). Non è l'ok alla messa online.
 - Attese automatiche: attesaA.sh (prova cieca, banco 2) e pronto85.sh (controlli sul commit nuovo di C).
 - DOMANDA APERTA per l'utente: rimettere «Tutti i libri» nel menu della Biblioteca, subito dopo la messa online.
+
+## 17:25Z
+- CI 51389711707 (C, 3283cb76), cause: blocco_app su WebKit = FALSO ALLARME, riprodotto (test/scimmia.py:18 prende il primo `nav`, cioè nav.bc-perc nascosto, non la barra; la barra vera è toccabile). inventario = 8 controlli del vecchio menu «Vista», da rivedere uno a uno prima di --aggiorna. Tutto a C.
+- A e4930172: CI 51390270396 VERDE, D sì. Va online con la barra.
+- PESO, blocca A: unione vera A+C = app.js 307.364/307.200 (+164 B), biblioteca.js 4.103/4.096. Mancano barra e R1 (+532 B). Ordine: Biblioteca online (da sola 306.815, entra) → A alleggerisce app.js di almeno 2,5 KB → barra e R1. Voce assegnata ad A; tetto del file nuovo da chiedere all'utente.
+- E: R1 tempo 1 finito in locale (c4b20558, cace58dc), 62/62, 0 differenze su 100.000 confronti; non ancora su GitHub. Ok di B a preparare le figure toccabili. Tempo 2 ~0,5 h dopo A e C; figure a mano ~1 h. D verifica, dopo la Biblioteca.
