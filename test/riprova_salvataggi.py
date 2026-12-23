@@ -4,6 +4,8 @@ Build vera in Chromium, orologio finto; simulato solo il disco che rifiuta (DB.s
 - A quante ne falliscono insieme non conta. B l'attesa cresce 2, 10, 20, 40, 60 s e si ferma lì; altre scritture fallite non la spostano.
 - C mai due tentativi insieme. D «Riprova» subito, e un successo riporta l'attesa a 2 s. E la stessa voce salvata di nuovo: l'avviso sparisce subito.
 - F due schede: la copia vecchia non passa sopra quella nuova, e ciò che resta in sospeso in tutte e due si ritrova alla riapertura. G app in secondo piano.
+- I chiusa durante un tentativo, e copia d'emergenza rifiutata (localStorage pieno).
+- L due schede che non si parlano: vince sempre la versione più recente, sul disco e nella copia.
 - H ciò che si cancella (account, tutti i dati) esce anche dalla copia lasciata da un'altra scheda: se no tornerebbe alla riapertura.
 Uso: python3 test/riprova_salvataggi.py"""
 from playwright.sync_api import sync_playwright
@@ -62,12 +64,47 @@ with sync_playwright() as p:
     d.evaluate(MODIFICA, [['z2'], 'altro']); d.close(); r = apri(c); avanti(r, 3); v = [r.evaluate(DISCO, x) for x in ('z1', 'z2')]
     ok(v == ['ultima versione', 'altro'], 'F la stessa voce cambiata in tutte e due: chiusa quella più nuova, l\'altra non rimette la sua nella copia (%s)' % v); c.close()
 
+    u = apri(); c = u.context; d = apri(c); e = apri(c); [x.evaluate(SPIA) for x in (u, d, e)]; [x.evaluate(MODIFICA, [['z-' + n], n]) for x, n in ((u, 'uno'), (d, 'due'), (e, 'tre'))]
+    d.close(); u.evaluate('() => { __pieno = false; }'); avanti(u, 3); u.evaluate(MODIFICA, [['z-q'], 'quattro']); e.close(); u.close(); r = apri(c); avanti(r, 3); v = [r.evaluate(DISCO, x) for x in ('z-uno', 'z-due', 'z-tre', 'z-q')]
+    ok(v == ['uno', 'due', 'tre', 'quattro'], 'F tre schede, una chiusa e una che riesce a salvare: alla riapertura c\'è tutto (%s)' % v); c.close()
+
+    # ---------- I: chiusa durante un tentativo; copia d'emergenza rifiutata ----------
+    pg = apri(); pg.evaluate(SPIA); pg.evaluate(MODIFICA, [['z1'], 'uno']); pg.evaluate('() => { __lento = 60000; __pieno = false; }'); avanti(pg, 3); vivi = pg.evaluate('__vivi'); c = pg.context; pg.close(run_before_unload=False); r = apri(c); avanti(r, 3)
+    ok(vivi == 1 and r.evaluate(DISCO, 'z1') == 'uno', 'I chiusa mentre un tentativo è in corso: alla riapertura la modifica c\'è'); c.close()
+    pg = apri(); pg.evaluate(SPIA); pg.evaluate(MODIFICA, [['z1'], 'uno'])
+    pg.evaluate("() => { const v = Storage.prototype.setItem; Storage.prototype.setItem = function (k, x) { if (k === 'imc-non-salvati' && !window.__posto) throw new DOMException('piena', 'QuotaExceededError'); return v.call(this, k, x); }; }")
+    pg.evaluate(MODIFICA, [['z2'], 'due']); prima = pg.evaluate("localStorage.getItem('imc-non-salvati') || ''"); a = pg.evaluate(AVVISO); pg.evaluate("() => { const e = document.createElement('p'); e.id = 'esito'; document.body.append(e); seSalvato(e, 'Salvato'); }"); pg.clock.run_for(500); pg.evaluate(FERMO); detto = pg.inner_text('#esito'); pg.evaluate('() => { __posto = true; }'); pg.evaluate(MODIFICA, [['z3'], 'tre']); c = pg.context; pg.close(); r = apri(c); avanti(r, 3); v = [r.evaluate(DISCO, x) for x in ('z1', 'z2', 'z3')]
+    ok('"z1"' in prima and a == 1 and detto.startswith('Non ancora salvato') and v == ['uno', 'due', 'tre'], 'I copia rifiutata: quella di prima resta, l\'avviso c\'è, nessun «Salvato» («%s»), e appena c\'è posto entra tutto (%s)' % (detto, v)); c.close()
+
+    # ---------- L: due schede che non si parlano (senza BroadcastChannel, o ferma in secondo piano): vince sempre la versione più recente ----------
+    MUTE = """delete window.BroadcastChannel; window.__pieno = true; { const v = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (r, ...x) { if (window.__pieno && /^z/.test(String(r && r.id))) throw new DOMException('piena', 'QuotaExceededError'); return v.call(this, r, ...x); }; }"""
+    for caso in ('la seconda riesce a salvare', 'la seconda salva un\'altra voce', 'la seconda non fa niente'):
+        c = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, locale='it-IT', service_workers='block'); c.add_init_script(MUTE)
+        u = apri(c); u.evaluate(MODIFICA, [['z1'], 'v1']); d = apri(c); presa = resto(d); u.clock.run_for(9000); u.evaluate(MODIFICA, [['z1'], 'v2']); u.close()
+        if 'riesce' in caso: d.evaluate('() => { __pieno = false; void Stato.ritenta(); }'); avanti(d, 2)
+        elif 'altra' in caso: d.evaluate(MODIFICA, [['z9'], 'altro'])
+        d.close(); c.add_init_script('window.__pieno = false;'); r = apri(c); avanti(r, 3); v = r.evaluate(DISCO, 'z1')
+        ok(presa == 1 and v == 'v2', 'L %s: alla riapertura c\'è la versione più recente (%s)' % (caso, v)); c.close()
+    c = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, locale='it-IT', service_workers='block'); c.add_init_script(MUTE); VIS = "s => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => s }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => s === 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); }"
+    u = apri(c); u.evaluate(MODIFICA, [['z1'], 'v1']); u.evaluate(VIS, 'hidden'); d = apri(c); d.clock.run_for(9000); d.evaluate('() => { __pieno = false; }'); d.evaluate(MODIFICA, [['z1'], 'v2']); d.evaluate(FERMO); m = d.evaluate(DISCO, 'z1')
+    u.evaluate('() => { __pieno = false; }'); u.evaluate(VIS, 'visible'); avanti(u, 2); v = [u.evaluate(DISCO, 'z1'), u.evaluate("Stato.prendi('z1').titolo"), resto(u)]
+    ok(m == 'v2' and v == ['v2', 'v2', 0], 'L al ritorno dal secondo piano non riscrive la sua versione vecchia sopra quella più recente (disco, schermo, in attesa: %s)' % v); c.close()
+
+    c = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, locale='it-IT', service_workers='block'); c.add_init_script(MUTE); u = apri(c); u.evaluate('() => { __pieno = false; }'); u.evaluate(MODIFICA, [['z1'], 'v0']); d = apri(c); u.clock.run_for(2000); u.evaluate('() => { __pieno = true; }'); u.evaluate(MODIFICA, [['z1'], 'v1'])
+    d.clock.run_for(9000); d.evaluate("() => { __pieno = false; Stato.elimina('z1'); return Stato.scritto(); }"); d.evaluate(FERMO); u.evaluate('() => { __pieno = false; void Stato.ritenta(); }'); avanti(u, 2)
+    v = u.evaluate("async () => { const r = await DB.uno('z1'), m = Stato.rec.get('z1'); return [!!(r && r.deleted), !!(m && m.deleted), Stato.nonSalvati]; }")
+    ok(v == [True, True, 0], 'L cancellata in un\'altra scheda dopo la mia modifica: resta cancellata, sul disco e qui (%s)' % v); c.close()
+
     # ---------- H: ciò che si cancella non torna dalla copia d'emergenza di un'altra scheda ----------
     COPIA = "() => JSON.parse(localStorage.getItem('imc-non-salvati') || '[]').map(r => r.id)"
     for come, fai in (('i dati di un altro account tolti da qui', "() => Stato.togliLocale(['z-a'])"), ('tutti i dati cancellati', '() => Stato.svuotaLocale()')):
         u = apri(); u.evaluate(SPIA); u.evaluate(MODIFICA, [['z-a'], 'da cancellare']); c = u.context; testo = u.evaluate("() => { const t = localStorage.getItem('imc-non-salvati'); localStorage.removeItem('imc-non-salvati'); return t; }"); u.close()
         d = apri(c); d.evaluate("t => localStorage.setItem('imc-non-salvati', t)", testo); prima = d.evaluate(COPIA); d.evaluate(fai); resta = d.evaluate(COPIA); d.close(); r = apri(c); avanti(r, 3)   # la copia dell'altra scheda arriva mentre questa è già aperta
         ok(prima == ['z-a'] and resta == [] and r.evaluate(DISCO, 'z-a') is None, 'H %s: non tornano alla riapertura (copia prima %s, dopo %s)' % (come, prima, resta)); c.close()
+
+    u = apri(); c = u.context; d = apri(c); u.evaluate(SPIA); u.evaluate(MODIFICA, [['z-a'], 'da cancellare']); d.evaluate('() => { window.__v = DB.svuota; DB.svuota = async p => { await __v(p); await new Promise(r => { window.__via = r; }); }; void Stato.svuotaLocale(); }')
+    d.wait_for_function('!!window.__via'); u.evaluate('() => { __pieno = false; void Stato.ritenta(); }'); u.evaluate(FERMO); v = u.evaluate(DISCO, 'z-a'); d.evaluate('() => __via()'); ok(v is None, 'H dati cancellati da un\'altra scheda: questa non li riscrive con un nuovo tentativo (%s)' % v); c.close()
 
     # ---------- G: secondo piano ----------
     NASCOSTA = "s => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => s }); document.dispatchEvent(new Event('visibilitychange')); }"

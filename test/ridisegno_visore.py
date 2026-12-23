@@ -45,6 +45,14 @@ with sync_playwright() as p:
     ok(pg.evaluate(CONTA) == 1, 'A: alla chiusura 1 ridisegno: %d' % pg.evaluate(CONTA))
     ok(pg.locator('main').get_by_text('Compito sotto il visore 4').count() >= 1, 'A: dopo la chiusura il dato nuovo è sulla schermata')
 
+    # --- A2 (23/12): memoria piena, il nuovo tentativo trova sul disco la versione più nuova di un'altra scheda e la unisce: neanche questo ridisegna ---
+    pg.evaluate("() => { window.__v = visore('Prova A2'); }"); pg.evaluate(ZERO)
+    v = pg.evaluate("""async () => { const vera = DB.salva, ora = Date.now(); let pieno = true; DB.salva = l => pieno && l.some(r => r.id === 'z1') ? Promise.reject(new DOMException('piena', 'QuotaExceededError')) : vera(l);
+      const a = { id: 'z1', type: 'appunto', updatedAt: 0, titolo: 'mia', testo: 'mia' }; void Stato.salva(a); await Stato.scritto(); await vera([{ ...Stato.rec.get('z1'), titolo: 'più nuova', testo: 'più nuova', updatedAt: ora + 5000 }]);
+      pieno = false; const n = Stato.nonSalvati; await Stato.ritenta(); await Stato.scritto(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 50))); return [n, Stato.prendi('z1').titolo]; }""")
+    ok(v == [1, 'più nuova'] and pg.evaluate(CONTA) == 0, 'A2: nuovo tentativo con unione a visore aperto = 0 ridisegni (%s, %s)' % (v, pg.evaluate(CONTA)))
+    pg.evaluate("() => window.__v.chiudi()"); pg.evaluate(ATTESA); ok(pg.evaluate(CONTA) == 1, 'A2: alla chiusura 1 ridisegno: %d' % pg.evaluate(CONTA))
+
     # --- B ---
     pg.evaluate(ZERO); pg.evaluate("() => { visore('Prova B').chiudi(); }"); pg.evaluate(ATTESA)
     ok(pg.evaluate(CONTA) == 0, 'B: visore aperto e chiuso senza salvataggi = 0 ridisegni: %d' % pg.evaluate(CONTA))

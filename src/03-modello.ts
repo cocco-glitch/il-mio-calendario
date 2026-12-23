@@ -366,8 +366,18 @@ const Stato = (() => {
   function ritenta(): Promise<boolean> {
     return tentativo ||= riprova().finally(() => { tentativo = null; if (daRitentare.size) programmaRitenta(); });
   }
+  /** 23/12: prima di riscrivere una voce rimasta in attesa si guarda se un'altra scheda ne ha messa una più recente sul disco o nella copia
+   *  (il suo messaggio può mancare, o non essere ancora arrivato se questa era ferma in secondo piano): si uniscono come sempre. */
+  async function rileggi(): Promise<void> {
+    try {
+      const em = JSON.parse(localStorage.getItem(K_EMERG) || '[]'), l: Rec[] = (Array.isArray(em) ? em : []).concat(await Promise.all(Array.from(daRitentare.keys(), id => DB.uno(id))));
+      const piu = l.map(x => riparaRec(x)).filter((r): r is Rec => !!r && (daRitentare.get(r.id)?.updatedAt ?? Infinity) < (r.updatedAt || 0));
+      if (piu.length && !spenta) Stato.unisci(piu);
+    } catch (_) { /* non si legge: si riprova con quello che c'è */ }
+  }
   async function riprova(): Promise<boolean> {
-    ferma();
+    ferma(); if (daRitentare.size) await rileggi();
+    if (spenta) return false;   // dati cancellati da un'altra scheda: non si riscrivono
     const lista = Array.from(daRitentare.values()); if (!lista.length) { aPosto(); return true; }
     try { await DB.salva(lista); } catch (_) { ritardo = Math.min(60000, ritardo * (ritardo < 10000 ? 5 : 2)); segnalaNonSalvati(); return false; }   // 2 s, 10 s, 20 s… fino a 60 s. DB.salva ha già scritto nel registro
     for (const r of lista) if (daRitentare.get(r.id) === r) daRitentare.delete(r.id);

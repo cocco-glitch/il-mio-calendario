@@ -235,7 +235,7 @@ Si torna dov'eri con dito, rotella, frecce e Pag giù, anche col campo attivo (`
 - Un messaggio che resta scritto dopo un salvataggio passa da `seSalvato(dove, testo)` (`src/04-componenti.ts`): `Stato.salva` a memoria piena non rifiuta, quindi aspettarlo non dice com'è andata. Chi parla subito dopo `Stato.salva` non lo aspetta: con un disco muto resterebbe zitto.
 - Prove a disco pieno: `salvato_vero`, `riprova_salvataggi`, e dentro `quizsessione`, `componiquiz`, `finequiz`, `importaparti`, `v063_centro`, `pdf_wind`, `u075_formati`, `bib_indice`.
 - Senza prova propria (usano la stessa funzione): le due «Aggiungi all'appunto come flashcard», «Leggi indice» negli strumenti quiz; in Biblioteca «correggi pagina», «Estrai indice» e i messaggi delle cartelle.
-- Due schede aperte tengono nella copia d'emergenza (`imc-non-salvati`) ognuna le proprie voci. Se la memoria piena rifiuta anche quella copia, resta solo l'avviso: chiudendo l'app la modifica si perde.
+- Due schede aperte tengono nella copia d'emergenza (`imc-non-salvati`) ognuna le proprie voci (id e data). Prima di riprovare si rilegge il disco: se un'altra ha scritto una versione più recente si uniscono, non la si copre. Se la memoria piena rifiuta anche quella copia, resta solo l'avviso: chiudendo l'app la modifica si perde.
 
 ### «Chiedi a Wind»: altri limiti, dalla revisione completa (23/12)
 - Domanda mista («sono stanco, e quante gemme restano?»): Wind risponde sul libro, della stanchezza non dice nulla.
