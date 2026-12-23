@@ -775,3 +775,8 @@
 - commit · F aaa95dbb = 0b440d38 + minuti + C 2b370282, pre-push verde, CI 51465595473. calendario_orizzontale verde alle 00:36 di Roma.
 - verifica · F, minuti: ascolto 20 min senza tocchi 1.200 s; pausa 0; schermo bloccato con voce 360 s su 6 min (prima 40 e 60); addormentato al più 70 s; lettura senza voce fino a 3 min dall’ultimo tocco. Tutto simulato: iPad vero da provare (utente).
 - decisione · F: niente correzione dei minuti vecchi; il registro ha una riga al giorno e un confronto con la durata dei testi darebbe falsi allarmi.
+
+## 23:43Z
+- commit · A a7e96e58 (sopra 3752d482, già spinto) e testa 759cf800 con C 2b370282, pre-push in corso, CI dopo la testa finale di F.
+- verifica · A: formato della copia d’emergenza invariato, letto nei due versi fra codice vecchio e nuovo (non ripetuto con a7e96e58). Revert dei due commit provato: conflitto solo in test/tutti.sh.
+- limite · stessa voce cambiata in due schede e tutte e due chiuse a memoria piena: resta la più recente. Copia d’emergenza rifiutata: senza prova, chiesta.
