@@ -399,3 +399,6 @@
 
 ## 19:51Z
 - UTENTE: il rettangolo verde è anche nel libro (ritaglio giusto). Chiede di tener conto di punteggiatura, parentesi e unità nel tempo di pronuncia; a volte la voce dice «aperta parentesi». Verificato da B: unità già dette e contate; le parentesi di prosa arrivano invece alla voce così come sono. A E: parentesi → pausa in Pronuncia.detto, figure sul segnale della voce e non su una stima, stima con le pause solo dove il segnale manca.
+
+## 19:52Z
+- A: a1b0448e contiene i punti chiesti (settimane, riga per i numeri dello studente usati in un conto, limiti in MANUTENZIONE, tetto 10 KB). Controllo di B: chiedi.mjs 273/273; dosi 12 vere su 12 passate, 12 false su 12 respinte; banchi 2 e 3 invariati, tranne una riga in più dove attesa. CI 51423638655 in corso. Manca il verdetto di D su questo hash.
