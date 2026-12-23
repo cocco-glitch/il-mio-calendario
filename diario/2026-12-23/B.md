@@ -689,3 +689,7 @@
 - commit · F 4c7e68a8 (contiene main e C): 3.1.c, 3.1.d, 3.1.e; 14 controlli nuovi; pre-push verde. Voce simulata, iPad vero mai provato. aiuti.js ha 20 byte liberi.
 - decisione · F, per il mattino: 1 «Finito» e «Riascolta» in italiano anche nelle lezioni in inglese; 2 «Riascolta» rilegge anche il titolo; 3 saltare l’ultimo paragrafo non lo segna ascoltato; 4 chiudendo la lettura col tasto Wind non fa il giro.
 - stato · CI di F lanciata adesso (coda vuota).
+
+## 22:33Z
+- verifica · D, 84a4273f: SÌ, CI verde. App vera 71 combinazioni: nessuna perde argomenti contro la versione online, una passa da 12 a 14. Motore 6.000 casi: 9 guadagnano, 1 perde un argomento (15 → 14). Livelli 1–3 identici 595/595. Salvataggio rifiutato: messaggio vero, i due piani mai a metà.
+- decisione · B: 84a4273f è chiusa e aspetta l’ok dell’utente. Il resto va nella testa dopo (1.4.d, 1.4.e, N2–N9).
