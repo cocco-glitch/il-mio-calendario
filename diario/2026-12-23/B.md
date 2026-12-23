@@ -562,3 +562,6 @@
 
 ## 21:29Z
 - D su «Il tuo Wind» (8b27c604): un difetto da correggere prima di uscire (pulsante tagliato a testo grande, 3.1.a), tre limiti in 3.3; sicurezza dei valori sincronizzati a posto. Passato a F.
+
+## 21:31Z
+- D su 6bff4dc5: figura sbagliata con numeri simili (12.1 → 2.1), già trovata anche da E; tre minori in 4.1.c. Elenco cieco delle figure salvato e passato a E. D ora: elenco cieco 3.3, poi C.
