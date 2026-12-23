@@ -76,6 +76,8 @@ interface Impostazioni extends Rec {
   modoEsame?: 'auto' | 'no';
   /** 20/12 voce 3: carattere di Wind nella chat e nelle rispiegazioni (assente = amichevole). Sincronizzato con il record. */
   carattereWind?: 'amichevole' | 'diretto' | 'coach' | 'professore' | 'ironico';
+  /** 23/12: l'aspetto di Wind (07-windaspetto.ts); solo le differenze dallo standard, assente = standard. */
+  aspettoWind?: AspettoWind;
   tabNascoste?: string[];                // sezioni nascoste dalla barra
   nav?: 'auto' | 'basso';
   preset?: string;                       // nome dell'ultimo preset applicato

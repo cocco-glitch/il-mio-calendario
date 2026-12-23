@@ -1,4 +1,4 @@
-"""U-115: in Altro › Aspetto › «Sezioni nella barra» (dal 19/12 un foglio) aveva sei interruttori, ma la barra ha solo quattro sezioni
+"""U-115: in Altro › Aspetto › «Barra e vista iniziale» (dal 19/12 un foglio) aveva sei interruttori, ma la barra ha solo quattro sezioni
 che si possono nascondere (Calendario, Studio, Biblioteca, Appunti; Oggi e Altro restano sempre). «Promemoria» e «Note»
 non sono nella barra: spegnerli non cambiava nulla. Ora gli interruttori sono esattamente le sezioni della barra, e ognuno funziona.
 Controlli (360 px, owner, nessuna rete): stessi nomi tra interruttori e barra; spento un interruttore la sua sezione sparisce
@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     barra = pg.evaluate(BARRA)
     pg.click('.tabbar >> text=Altro'); pg.click('.riga-gruppo >> text=Aspetto')
-    pg.get_by_role('button', name=re.compile('^Sezioni nella barra: ')).click()   # 19/12 (Fase 1 punto 6): interruttori nel foglio
+    pg.get_by_role('button', name=re.compile('^Barra e vista iniziale: ')).click()   # 19/12 (Fase 1 punto 6): interruttori nel foglio
     pg.wait_for_selector('input[aria-label$="» nella barra"]', state='attached')
     nomi = pg.evaluate(INTERR)
     ok(sorted(nomi) == sorted(barra), 'interruttori = sezioni della barra: %s / %s' % (nomi, barra))

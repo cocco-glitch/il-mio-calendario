@@ -78,6 +78,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `domande-ai.js` | aigendomande | 23/12 (spazio in app.js): domande nuove dall'AI, esame alla cieca e coda da approvare, al primo uso |
 | `quiz-creato.js` | quizcreato | 23/12 (spazio in app.js): la scheda di un quiz creato in app, al primo uso |
 | `quiz-scrivi.js` | quizscrivi | 23/12 (spazio in app.js): «Scrivi o importa domande», senza AI, al primo uso |
+| `wind-aspetto.js` | windaspetto | 23/12: aspetto di Wind scelto dallo studente (stile, colori, accessori); solo se ne ha scelto uno o apre «Il tuo Wind» |
 | `suoni.js` | suoni | D2 (03/12): suoni di pannelli, quiz e traguardi, al primo suono |
 | `lezioni-audio.js` | audio | 27/11: lezione audio, caricata al primo uso (lezioneAudio) |
 | `quiz-sessione.js` | quizsessione, risultatoquiz, unita |  |

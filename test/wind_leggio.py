@@ -8,6 +8,7 @@ solo mentre la voce parla). Chromium su dist-artefatto/; Claude (sample, tts) e 
 - D: bocca e respiro solo mentre la voce parla: in pausa e a voce spenta nessuna animazione in corso; ogni gesto entra in ≤ 300 ms.
 - E: «riduci movimento»: Wind è al leggio, nessuna animazione, la lezione si legge lo stesso.
 - F: la faccia è vuota (fill none) in chiaro e in scuro, al leggio e in volo.
+- H (23/12): leggio e libro sono fermi davanti a Wind; gli occhi scorrono le righe solo mentre la voce legge, in pausa e con l'interruttore spento no; il viso guarda il libro.
 - G: il fuoco resta su Wind quando si sposta; nella barra non si trascina; un tocco porta al campo «Chiedi a Wind», la chat resta tenendo premuto.
 """
 import json, os, re, subprocess, sys
@@ -103,6 +104,14 @@ with sync_playwright() as pw:
         # 22/12 («l'artefatto lagga»): la barra dei paragrafi aveva una transizione di 180 ms riavviata ogni 120 ms, cioè un'animazione senza fine (21% → 15% di processore a 4×)
         aspetta(pg, "() => { const e = document.querySelector('.lz-traccia .ora i'), x = new DOMMatrix(getComputedStyle(e).transform).a; return x > .05 && x < 1; }", 'D il tratto del paragrafo avanza con la voce')
         ok(pg.evaluate("() => document.querySelector('.lz-traccia .ora i').getAnimations().length === 0 && getComputedStyle(document.querySelector('.lz-traccia .ora i')).transitionDuration === '0s'"), 'D e senza animazioni continue sulla barra')
+        OCCHI = "() => document.querySelector('.lgo').getAnimations().filter(a => a.playState === 'running' && a.effect.getTiming().iterations === Infinity).length"
+        ok(pg.evaluate(OCCHI) == 1 and pg.evaluate("() => { const l = document.querySelector('.lg > .lg-libro'); return !!l && !l.getAnimations({ subtree: true }).length; }"), 'H mentre legge: gli occhi scorrono, leggio e libro fermi')
+        aspetta(pg, "() => document.querySelector('.lg').dataset.f === 'parla' && getComputedStyle(document.querySelector('.lg-occhi')).opacity === '1'", 'H occhi aperti (finito il cenno alla parola chiave, che sorride)')
+        # CI 51439072539: a fine riga e nei gesti il livello degli occhi allargava il tasto di 2 px. Fermati i movimenti in ogni punto, così non dipende dall'attimo
+        largo = pg.evaluate("""() => { const t = document.querySelector('.masc-tasto'), o = document.querySelector('.lgo'), g = new Animation(new KeyframeEffect(o, { transform: ['none', 'rotate(9deg)'] }, { duration: 1500, composite: 'add' })); g.play();   // non o.animate(): lo conta la spia dei gesti
+          const a = o.getAnimations(), prima = a.map(x => x.currentTime); let m = 0; a.forEach(x => x.pause()); for (let ms = 0; ms < 1500; ms += 50) { a.forEach(x => { x.currentTime = ms; }); m = Math.max(m, t.scrollWidth - t.clientWidth, t.scrollHeight - t.clientHeight); }
+          g.cancel(); a.forEach((x, k) => { if (x !== g) { x.currentTime = prima[k]; x.play(); } }); return m; }""")
+        ok(largo == 0, 'H gli occhi in movimento non allargano il tasto di Wind (%s px)' % largo)
         pg.locator('.lz-voce [data-az=pausa]').click(); k = quanti(pg)
         aspetta(pg, '() => (' + CORRE + ')() === 0 && document.querySelector(".lg").dataset.b === undefined', 'D in pausa Wind è fermo, bocca chiusa', ms=900)
         ok(quanti(pg) == k, 'D in pausa nessun movimento nuovo')
@@ -113,7 +122,7 @@ with sync_playwright() as pw:
         pg.evaluate("() => { document.querySelector('dialog[open] .visore-corpo').scrollTop = 260; document.querySelector('.lz-testo .linguetta').focus(); }")
         aspetta(pg, "() => document.activeElement.getBoundingClientRect().top >= document.querySelector('.lz-voce').getBoundingClientRect().bottom", 'G il fuoco non finisce sotto la barra fissa', ms=2000)
         k = quanti(pg); passo(pg); gesto(pg, 'fine', k, ('lg-giro', '1turn')); gesto(pg, 'domanda', k, ('lg-corpo', 'rotate(9deg)'))
-        passo(pg); aspetta(pg, '() => (' + CORRE + ')() === 0', 'D a voce finita Wind è fermo', ms=2500)
+        aspetta(pg, '() => (' + CORRE + ')() === 0', 'D a voce finita Wind è fermo', ms=2500)
         pg.locator('.masc-tasto').focus()
         pg.locator('.lz-dom .qz-opz').first.scroll_into_view_if_needed(); pg.evaluate("() => { const c = document.querySelector('dialog[open] .visore-corpo'); c.scrollTop = c.scrollHeight; }")
         aspetta(pg, "() => { const r = __w.getBoundingClientRect(), c = document.querySelector('dialog[open] .visore-corpo').getBoundingClientRect(); return __w.closest('.lz-bar') && r.top >= c.top && r.bottom <= c.top + 200; }", 'B alle domande Wind resta nella barra, in cima e in vista')
@@ -138,6 +147,9 @@ with sync_playwright() as pw:
         pg.locator('.masc-tasto').dispatch_event('contextmenu'); pg.wait_for_function("() => performance.now() - lungoAppena >= 500"); pg.locator('.lungo-menu .lungo-voce', has_text='Scrivi').click(); aspetta(pg, "() => !!document.querySelector('.masc-chat')", 'G tenuto premuto, «Scrivi» apre la chat')
         ok(not pg.errori, 'C 0 errori di pagina %s' % pg.errori[:2])
     ctx.close()
+    ctx, pg = apri(b, 360, 780); aspetta(pg, AL, 'H occhi spenti: Wind al leggio')
+    pg.evaluate("() => { localStorage.setItem('imc-wind-occhi', '0'); document.querySelector('.lz-voce [data-az=pausa]').click(); document.querySelector('.lz-voce [data-az=pausa]').click(); }"); passo(pg)
+    aspetta(pg, "() => document.querySelector('.lg').dataset.f === 'parla'", 'H occhi spenti: legge lo stesso, a occhi aperti'); ok(pg.evaluate(OCCHI) == 0, 'H occhi spenti: gli occhi non scorrono'); ctx.close()
     # risposta sbagliata, e movimento ridotto
     ctx, pg = apri(b, 1024, 768); aspetta(pg, AL, 'C 1024: Wind al leggio')
     if pg.evaluate(AL):
