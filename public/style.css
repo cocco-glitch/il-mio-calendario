@@ -1938,6 +1938,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .lz-voce > .masc-tasto .masc { transform: none; }
 .masc-tasto.sul-testo:not(.lz-bar > *) .m-a { fill: var(--bg); }
 .m-t > .m-a { stroke: none; }   /* l'anello è nel PNG: qui sotto spuntava un filo */
+.masc:has(> .lg) { contain: layout; }   /* il movimento degli occhi non conta come ingombro del tasto */
 .masc:has(> .lg) > :not(.lg, .lgo) { display: none; }
 .masc > .lg { position: relative; } .masc > .lgo { position: absolute; inset: 0; transform-origin: 50% 82.4%; }   /* gli occhi: un livello loro, sotto gli accessori */
 .lg-legno { fill: #8a5a35; stroke: var(--wind-bordo); stroke-width: 1.6; stroke-linejoin: round; } .lg-carta { fill: #fffaf0; stroke: var(--wind-bordo); stroke-width: 1.6; stroke-linejoin: round; } .lg-righe { fill: none; stroke: #a89f91; stroke-width: 1.5; }

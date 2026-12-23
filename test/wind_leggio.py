@@ -107,6 +107,11 @@ with sync_playwright() as pw:
         OCCHI = "() => document.querySelector('.lgo').getAnimations().filter(a => a.playState === 'running' && a.effect.getTiming().iterations === Infinity).length"
         ok(pg.evaluate(OCCHI) == 1 and pg.evaluate("() => { const l = document.querySelector('.lg > .lg-libro'); return !!l && !l.getAnimations({ subtree: true }).length; }"), 'H mentre legge: gli occhi scorrono, leggio e libro fermi')
         aspetta(pg, "() => document.querySelector('.lg').dataset.f === 'parla' && getComputedStyle(document.querySelector('.lg-occhi')).opacity === '1'", 'H occhi aperti (finito il cenno alla parola chiave, che sorride)')
+        # CI 51439072539: a fine riga e nei gesti il livello degli occhi allargava il tasto di 2 px. Fermati i movimenti in ogni punto, così non dipende dall'attimo
+        largo = pg.evaluate("""() => { const t = document.querySelector('.masc-tasto'), o = document.querySelector('.lgo'), g = new Animation(new KeyframeEffect(o, { transform: ['none', 'rotate(9deg)'] }, { duration: 1500, composite: 'add' })); g.play();   // non o.animate(): lo conta la spia dei gesti
+          const a = o.getAnimations(), prima = a.map(x => x.currentTime); let m = 0; a.forEach(x => x.pause()); for (let ms = 0; ms < 1500; ms += 50) { a.forEach(x => { x.currentTime = ms; }); m = Math.max(m, t.scrollWidth - t.clientWidth, t.scrollHeight - t.clientHeight); }
+          g.cancel(); a.forEach((x, k) => { if (x !== g) { x.currentTime = prima[k]; x.play(); } }); return m; }""")
+        ok(largo == 0, 'H gli occhi in movimento non allargano il tasto di Wind (%s px)' % largo)
         pg.locator('.lz-voce [data-az=pausa]').click(); k = quanti(pg)
         aspetta(pg, '() => (' + CORRE + ')() === 0 && document.querySelector(".lg").dataset.b === undefined', 'D in pausa Wind è fermo, bocca chiusa', ms=900)
         ok(quanti(pg) == k, 'D in pausa nessun movimento nuovo')
