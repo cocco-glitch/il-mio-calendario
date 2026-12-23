@@ -53,13 +53,15 @@ const AiClaude = (() => {
   // R5 (23/12, D-7): il tetto si prenota prima di partire, per il caso peggiore (tutta la risposta permessa). Prima si guardava solo la spesa già fatta: dieci
   // richieste insieme con 0,70 $ ne spendevano 3,20. Vicino al tetto la risposta si accorcia, sotto MINIMO non si parte. Test: spesa_ai.py
   const USCITA = 16000, MINIMO = 4000, SCADE = 3e5;   // SCADE: oltre l'attesa massima di una risposta (4 minuti)
-  function prenota(corpo: CorpoC): [string, number] {
+  function prenota(corpo: CorpoC, attese = 0): [string, number] {   // `attese` = token previsti dal chiamante: sotto quelli la risposta uscirebbe tagliata, e si pagherebbe lo stesso
+    if (!tetto()) throw errore('Tetto di spesa a 0: Claude è spento. Lo alzi in Altro › Studio e AI.');
+    const minimo = Math.min(USCITA, Math.max(MINIMO, attese));
     const u = uso(), p = corpo.fallbacks ? MODELLI[0] : della(corpo.model)!; let foto = 0;
     const testo = JSON.stringify([corpo.system, corpo.messages, corpo.output_config], (k, v) => k === 'data' ? (foto++, '') : v), dentro = (testo.length / 3 + 500 + foto * 2500) * 1.25 * p[2] / 1e6;
     const impegnati = Object.values(u.pren).reduce((n, x) => n + x[0], 0);
     const parole = (d: number) => Math.min(USCITA, Math.floor((tetto() - d - dentro) * 1e6 / p[3]));
-    if (parole(u.dollari) < MINIMO) throw errore('Tetto di spesa di oggi raggiunto (' + dollari(u.dollari) + ' su ' + dollari(tetto()) + '): riprova domani, o alzalo in Altro › Studio e AI.', { riprovaIl: new Date(new Date().setHours(24, 0, 5, 0)).getTime() });
-    const n = parole(u.dollari + impegnati); if (n < MINIMO) throw errore('Tetto di spesa impegnato da altre richieste: riprovo.', { transitorio: true, riprovaIl: Date.now() + 30e3 });
+    if (parole(u.dollari) < minimo) throw errore('Tetto di spesa di oggi raggiunto (' + dollari(u.dollari) + ' su ' + dollari(tetto()) + '): riprova domani, o alzalo in Altro › Studio e AI.', { riprovaIl: new Date(new Date().setHours(24, 0, 5, 0)).getTime() });
+    const n = parole(u.dollari + impegnati); if (n < minimo) throw errore('Tetto di spesa impegnato da altre richieste: riprovo.', { transitorio: true, riprovaIl: Date.now() + 30e3 });
     const id = uid(), d = dentro + n * p[3] / 1e6; corpo.max_tokens = n; u.pren[id] = [d, Date.now()]; scrivi(u); return [id, d];
   }
   const LAVORI: Record<string, string> = { revisiona: 'per rivedere', veloce: 'risposte brevi', micro: 'risposte brevi', visione: 'su immagini' };
@@ -104,7 +106,7 @@ const AiClaude = (() => {
   }
 
   /** Una chiamata per l'app: stessa forma di risposta del router (testo, j, prov, modello, uso). */
-  async function invia(url: string, msgs: MsgC[], ruolo: string, o: { evita?: string; schema?: object; economico?: boolean } | undefined, comeJson: boolean, json: (t: string) => unknown): Promise<{ testo: string; prov: 'claude'; modello: string; uso: { in: number; out: number }; j?: unknown }> {
+  async function invia(url: string, msgs: MsgC[], ruolo: string, o: { evita?: string; schema?: object; economico?: boolean; attese?: number } | undefined, comeJson: boolean, json: (t: string) => unknown): Promise<{ testo: string; prov: 'claude'; modello: string; uso: { in: number; out: number }; j?: unknown }> {
     const k = chiave(); if (!k) throw errore('Manca la chiave Claude: inseriscila in Altro › Studio e AI.');
     // 15/12 (voce 116, utente): l'interprete di promemoria ed eventi chiede `economico`: Haiku (≈ 0,00009 $ a frase invece di ≈ 0,0034 $ con Opus)
     let f = o && o.economico ? HAIKU : fam(modello()); if (o && o.evita && fam(o.evita) === f) f = f === SONNET ? OPUS : SONNET;   // revisore cieco: una famiglia diversa dallo scrittore
@@ -119,7 +121,7 @@ const AiClaude = (() => {
     /** Una richiesta: prenota, manda, poi conta i token veri e libera il posto nello stesso istante. */
     const paga = async () => {
       if (navigator.onLine === false) throw errore('Sei offline.', { transitorio: true, riprovaIl: Date.now() + 30e3, fase: 'errore_rete' });
-      const [id, d] = await insieme(() => prenota(corpo)), via = Date.now(), chiudi = (f: (u: Uso) => void) => insieme(() => { const u = uso(); delete u.pren[id]; f(u); scrivi(u); });
+      const [id, d] = await insieme(() => prenota(corpo, o?.attese)), via = Date.now(), chiudi = (f: (u: Uso) => void) => insieme(() => { const u = uso(); delete u.pren[id]; f(u); scrivi(u); });
       try {
         const x = await manda(url, corpo, k), us = x.j.usage || {};
         await chiudi(u => { if (x.res.ok) conta(u, String(x.j.model || mod), ruolo, (us.input_tokens || 0) + 0.1 * (us.cache_read_input_tokens || 0) + 1.25 * (us.cache_creation_input_tokens || 0), us.output_tokens || 0); });
