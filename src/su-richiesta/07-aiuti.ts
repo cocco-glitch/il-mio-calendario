@@ -169,6 +169,8 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-23', 'Appunti e mappe cambiati su due dispositivi: resta tutto, se serve in un appunto «altra versione». Aggiorna l’app ovunque.', ['ponte']],
+    ['2026-12-23', 'Eventi, esami e promemoria: dopo «Elimina» c’è «Annulla». Un doppio tocco non salta più passi.', ['adesso']],
     ['2026-12-22', 'Wind ha più carattere in lezione, quiz, correzioni e chat, e nella lezione cita le pagine già viste.', ['carattere']],
     ['2026-12-22', 'Ascolta legge meglio formule, unità e simboli: ½at², 5 m/s², −70 °C.', ['ascolta']],
     ['2026-12-22', 'Lezione su iPhone e iPad, in prova: l’evidenziatore può andare frase per frase. Tieni premuto 🔊 o vai in Altro › Aspetto.', ['ascolta']],
@@ -177,9 +179,6 @@ const Aiuti = (() => {
     ['2026-12-22', 'Lezione su iPhone e iPad: mentre la voce parla la pagina sta ferma, così non va a scatti. Si evidenzia il paragrafo intero.', ['ascolta']],
     ['2026-12-22', 'Impostazioni, note e voti cambiati su due dispositivi prima della sincronizzazione: ora restano tutti.', ['ponte']],
     ['2026-12-22', 'Un quiz nuovo con il numero di una vecchia scheda, per esempio Biologia 1.1, parte da zero.', ['vecchieschede']],
-    ['2026-12-22', 'Vecchie schede (Step 1, 2, 3…) e i loro due piani: archiviate, non cancellate. Non compaiono più; tornano da Altro › Studio e AI. In Progressi si vedono tutti i punti deboli.', ['vecchieschede', 'prognuova']],
-    ['2026-12-22', 'In Claude l’app è più leggera: copia solo ciò che cambia e, mentre Wind legge, aspetta la pausa.', ['ponte']],
-    ['2026-12-22', 'Ripassa: con più voci il pulsante dice «Ripassa la prima», perché apre solo quella.', ['oggipiega']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

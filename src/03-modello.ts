@@ -752,12 +752,6 @@ const Serie = {
     }
     Stato.salva(ev);
   },
-  /** Elimina la serie e gli eventi staccati da lei (prima restavano orfani). Restituisce gli id eliminati. */
-  elimina(ev: Evento): string[] {
-    const ids = [ev.id, ...Stato.tutti<Evento>('evento').filter(e => e.serieId === ev.id).map(e => e.id)];
-    for (const id of ids) Stato.elimina(id);
-    return ids;
-  },
 };
 
 /** Tutte le occorrenze visibili in [da, a), ordinate. */
