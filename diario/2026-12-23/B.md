@@ -675,3 +675,7 @@
 - commit · A 9ab516f9 (locale): 2.3 chiusa, tutte le voci con esito, test chiedi_voci.py; 2.5 in MANUTENZIONE.
 - verifica · A, 2.3.b: 6 casi veri in Chromium con scrittura che fallisce. In 3 punti il falso «salvato» non ha nessun avviso (profilo del piano, profilo di studio, lista di quiz); negli altri i dati restano in memoria, l’app ritenta e avvisa.
 - decisione · B: via al rimedio unico seSalvato, in due commit; non deve restare muta né ritardare il messaggio. Voce 52 passa da limite a difetto.
+
+## 22:23Z
+- verifica · E: CI 51449785575 su 8b66101e tutta verde. Patch 4.1.d spinta (04e3b41b).
+- fatto · E: confronto con l’elenco cieco di D, 13 voci mancanti aggiunte a SISTEMA-FIGURE. Ora pacchetto iPad, poi 4.3 e 5.3.
