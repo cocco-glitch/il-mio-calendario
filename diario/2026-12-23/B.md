@@ -352,3 +352,6 @@
 
 ## 19:18Z
 - E: protocollo «una chiamata» con 4 subagenti, 24de9b31: 614–722 mila token, pareggio 35–43 lezioni (39–47 con 2 schermate rifatte). Prima del lancio va scritto il comando che dà un prompt alla volta. Fermo: rinvio a dopo l’11/01 proposto all’utente. E aspetta «A è su main».
+
+## 19:19Z
+- D: prova delle unità congelata prima della correzione di A (sha256 c403c997…, 1.550 confronti). Su 4033056b: veri fra unità note 384/680, falsi accettati 301/690; con la stessa unità 0 errori su 768. Unità composte (mg/kg) da trattare come ignote. Limiti scritti: temperature, mesi e anni, numeri in lettere con l’unità.
