@@ -730,3 +730,6 @@
 - commit · C 2408bef6 (testa chiusa di claude/piano-campi), pre-push verde, CI 51460673672 in corso.
 - verifica · C: i due conti sui ripassi erano giusti tutt’e due, su piani diversi (30 argomenti contro piani pieni). Frase per l’utente: «con pochi argomenti e l’esame a 4 mesi, oggi un argomento può restare 3 mesi senza ripasso».
 - stato · prossima testa di C: virgola nel tetto di spesa e nel voto, voci rimaste, tabella finale.
+
+## 23:11Z
+- verifica · C si corregge: la prova del backup delle 23:11 non valeva (mancava un modulo); rifatta con «Unisci»: resta il piano nuovo, 0 sovrapposizioni. «Solo mancanti» e «Ripristina tutto» non provati.
