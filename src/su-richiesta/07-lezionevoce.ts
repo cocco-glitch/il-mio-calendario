@@ -31,7 +31,7 @@ const LezioneVoce = (() => {
   function aggancia(v: Visore, lz: LezioneRec): void {
     const corpo = v.corpo, chiave = lz.fileId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1];
     let on = false, fermo = false, parla = false, vivo = false, giro = 0, pos = -1, liv = '', tocco = Date.now();
-    let tts: Tts | null = null, preso: Promise<void> | null = null, disegnato = false, suono = true, acceso = false, manca = '', sola = false, ritento = 0;
+    let tts: Tts | null = null, preso: Promise<void> | null = null, disegnato = false, suono = true, acceso = false, manca = '', sola = false, ritento = 0, riacceso = false, zitto = false, locale = false;
     let righe: Riga[] = [], cur = -1, salto: number | null = null, pre = '', lingua: 'it' | 'en' = 'it';
     const fatto = new Set<string>(), attese: (() => void)[] = [], via0: (() => void)[] = [];
     legge = () => on && !fermo && suono && cur >= 0;
@@ -49,13 +49,13 @@ const LezioneVoce = (() => {
     const tasto = Ascolta.tasto(h('button.chip.piccolo', { type: 'button', 'data-az': 'ascolta', 'aria-pressed': 'false', 'aria-label': 'Ascolta la lezione', title: 'Leggi ad alta voce', 'data-ritmo-altrove': '1',
       onclick: () => accendi(Ascolta.cambia()) }, '🔊'));
     const pausa = h('button.chip.piccolo', { type: 'button', 'data-az': 'pausa', 'aria-pressed': 'false', onclick: () => {
-      sola = false; fermo = !fermo; scrivi(); if (!fermo) suono = true; if (fermo) ferma = performance.now(); else t0 += performance.now() - ferma;
+      sola = zitto = false; ritento = 0; fermo = !fermo; scrivi(); if (!fermo) suono = true; if (fermo) ferma = performance.now(); else t0 += performance.now() - ferma;
       const f = tts && vivo ? (fermo ? tts.pause : tts.resume) : undefined;   // L2: la voce di Claude si ferma e riprende nella stessa frase
       if (f) void f.call(tts).catch(riavvia); else riavvia(); } }, 'Pausa');
     const scrivi = () => { pausa.setAttribute('aria-pressed', String(fermo)); pausa.textContent = fermo ? 'Riprendi' : 'Pausa'; };
     /** Riparte dalla riga `j` (da lì si rilegge: torna «da leggere»). */
     const vaiA = (j: number) => { if (!righe.length || j < 0) return; salto = Math.max(0, Math.min(righe.length - 1, j));
-      righe.slice(salto).forEach(r => fatto.delete(pre + r.id)); fermo = false; scrivi(); riavvia(); };
+      righe.slice(salto).forEach(r => fatto.delete(pre + r.id)); fermo = zitto = false; ritento = 0; scrivi(); riavvia(); };
     const salta = (d: number) => vaiA(Math.max(0, Math.max(cur, 0) + d));
     const nP = () => righe.filter(r => r.id[0] === 'p').length;
     /** Paragrafo che si sente (0…n−1): il titolo conta come il primo, «Ora le domande» come l'ultimo. */
@@ -129,8 +129,8 @@ const LezioneVoce = (() => {
     const dura = (r: Riga) => { durata = Ascolta.detto(r.text, lingua).length || 1; };
     /** Inizia la riga `id`: la riga di prima è finita davvero (letta), si evidenzia il paragrafo che si sente. */
     function linea(id?: string): void {
-      const j = righe.findIndex(r => r.id === id); if (j < 0) return; ritento = 0;
-      if (cur >= 0 && cur < j) for (let k = cur; k < j; k++) fatto.add(pre + righe[k].id);
+      const j = righe.findIndex(r => r.id === id); if (j < 0) return;
+      if (cur >= 0 && cur < j) { ritento = 0; for (let k = cur; k < j; k++) fatto.add(pre + righe[k].id); }
       cur = j; dura(righe[j]); const el = id![0] === 'p' ? dove()[+id!.slice(1)] : null; evidenzia(el, true); lg?.riga(el || null, id === 'q'); disegna();
     }
     // «Per frase»: `dette` = le righe mandate alla voce, una per frase («p2», «p2.1»…); per barra, salto e «letto» restano i paragrafi (`righe`).
@@ -158,28 +158,27 @@ const LezioneVoce = (() => {
     const prendi = () => preso ??= caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.claude()).then(async x => {
       const t = x as Tts | null; if (!t || v.segnale.aborted) { preso = null;
         // 23/12: la voce di Claude arriva dopo i 15 s: l'ascolto acceso la prende da sé, dal paragrafo a cui si è rimasti
-        if (!aspetta && claudeRuntime()) { aspetta = true; void VoceStudio.pronta?.then(() => VoceStudio.claude()).then(y => { aspetta = false; if (y && on && !tts && (!fermo || sola)) riprendi(); else if (manca) disegna(); }); }
+        if (!aspetta && claudeRuntime()) { aspetta = true; void VoceStudio.pronta?.then(() => VoceStudio.claude()).then(y => { aspetta = false; if (y && locale) void prendi(); else if (y && on && !tts && (!fermo || sola)) riprendi(); else if (manca) disegna(); }); }
         return; }
       tts = t;
       via0.push(t.onLine?.(e => suona(e.id)) || (() => undefined),
         t.onPosition?.(e => { silenzio(e); if (righe[cur]?.id === e.id) t0 = performance.now() - e.ms; }) || (() => undefined),
-        t.onSound?.(e => { acceso = e.on; disegnato ||= e.drawn; const era = suono; suono = !disegnato || acceso; if (suono && !era && on && !vivo && (!fermo || sola)) riprendi(); else disegna(); }) || (() => undefined));
+        t.onSound?.(e => { acceso = e.on; if (acceso && vivo) riacceso = true; disegnato ||= e.drawn; if (locale) { if (acceso) riprendi(); return; } const era = suono; suono = !disegnato || acceso; if (suono && !era && on && !vivo && (!fermo || sola)) riprendi(); else disegna(); }) || (() => undefined));
       // 23/12 (utente, iPad: lezione muta): lo stato iniziale può arrivare PRIMA del tasto (drawn: false). Conta la risposta di soundButton, poi l'ultimo `on`
-      if (on && await chiediPosto(t, slot)?.catch(() => false)) { disegnato = true; suono = acceso; }
+      if (on && await chiediPosto(t, slot)?.catch(() => false)) { disegnato = true; suono = locale || acceso; }
     }, () => { preso = null; });
     /** 23/12: la voce si è fermata da sola. Prima l'app taceva senza dirlo: ora «Riprendi» è pronto e, se serve, c'è il motivo. */
     function muta(e: Guasto): void {
       if (e.code === 'not_granted') { tts = null; accendi(false); return; }
-      // audio dell'host spento: riparte da onSound. Se l'audio è acceso l'ha fermata altro (quiz, pagina): «Accendi l'audio» sarebbe falso
-      const spento = /viewer/.test(e.reason || '');
-      if (e.code === 'stopped' && (spento || disegnato && !acceso && !/hid|int|tim|rep/.test(e.reason || ''))) { suono = false; if (!disegnato) { fermo = sola = true; scrivi(); }
-        // riacceso prima che arrivasse il rifiuto: onSound è già passato e non torna. Si riprova una volta, poi «Riprendi»
-        if (acceso) setTimeout(() => { if (!on || vivo || suono || !acceso) return; if (!ritento++) { suono = true; riprendi(); } else { suono = fermo = sola = true; scrivi(); disegna(); } }, 500); }
-      else { fermo = sola = true; scrivi(); VoceStudio.guasto(e); }
+      const spento = /viewer/.test(e.reason || ''), solo = () => { if (!fermo) { fermo = sola = true; scrivi(); } };   // una pausa dello studente resta sua: `sola` no
+      if (e.code === 'stopped' && (spento ? !acceso : disegnato && !acceso && !/hid|int|tim|rep/.test(e.reason || ''))) { suono = false; if (!disegnato) solo(); }   // audio dell'host spento: riparte da onSound
+      // spento e riacceso prima che arrivasse il rifiuto (onSound è già passato): si riprova una volta. Fermata ad audio acceso (Esc, Stop, un quiz): «Riprendi», senza avviso
+      else if (spento && riacceso && !fermo && !ritento) { ritento = 1; zitto = true; riprendi(); return; }
+      else { if (spento) zitto = true; solo(); if (!zitto || e.code !== 'no_gesture') VoceStudio.guasto(e); }
       disegna();
     }
     /** Riparte da sé dopo un guasto, non dopo una pausa dello studente. */
-    const riprendi = () => { fermo = sola = false; scrivi(); riavvia(); };
+    const riprendi = () => { fermo = sola = locale = false; suono = true; scrivi(); riavvia(); };
     let aspetta = false;
     /** Legge le righe dalla `da`; `true` se sono state dette tutte (nessun cambio, pausa, salto o spegnimento nel frattempo). */
     async function leggi(da: number, g: number): Promise<boolean> {
@@ -188,19 +187,21 @@ const LezioneVoce = (() => {
       if (dette.length > 90) dette = [];   // il tts prende al massimo 100 righe: oltre, si torna ai paragrafi
       corpo.querySelector('.lz')?.classList.toggle('evid-voce', !!HL || !!dette[0]);
       const dd = dette[0] ? dette : rr;
-      if (tts) {
+      // 23/12: la voce di Claude è arrivata mentre leggeva quella del sistema: si continua con questa finché lo studente non accende l'audio
+      if (tts && !locale) {
         if (!suono) return false;   // L2: aspetta che lo studente accenda il suono dal tasto dell'host (onSound)
-        vivo = parla = true;
+        vivo = parla = true; riacceso = false;
         const voice = localStorage.getItem('imc-voce-claude') || undefined;
         try { await tts.speak(dd.map((r, j) => ({ ...r, text: Ascolta.detto(r.text, lingua), language: lingua, voice, gapBeforeMs: r.gapBeforeMs || (j ? 600 : undefined) })), { rate: Ascolta.ritmo() }); }
         catch (e) { if (g === giro) muta((e || {}) as Guasto); return false; }
         finally { if (g === giro) vivo = parla = false; }
       } else {
+        locale = VoceStudio.disponibile();
         for (const r of dd) {
-          if (g !== giro) return false; suona(r.id); parla = true; let detta: unknown;
-          try { detta = await VoceStudio.dici([r.text], lingua); } catch (_) { /* fermata: decide `giro` */ } finally { parla = false; }
+          if (g !== giro) return false; suona(r.id); parla = true; let detta: unknown = false;
+          try { detta = await VoceStudio.dici([r.text], lingua, true); } catch (_) { /* fermata: decide `giro` */ } finally { parla = false; }
           // nessuno l'ha detta: resta da leggere. Prima la lezione risultava ascoltata senza un suono
-          if (g === giro && detta === false) { manca = aspetta ? 'Preparo la voce…' : 'La voce non parte'; fermo = sola = true; scrivi(); evidenzia(); disegna(); return false; }
+          if (g === giro && detta === false) { locale = false; manca = aspetta ? 'Preparo la voce…' : 'La voce non parte'; fermo = sola = true; scrivi(); evidenzia(); disegna(); return false; }
         }
       }
       if (g !== giro) return false;
