@@ -589,3 +589,6 @@
 
 ## 21:42Z
 - C: versione finale di Ricalcola 91bee8f2 spinta, CI 51444730353; D la controlla; foto finali mandate all’utente (12 ore: «ne hai 156 h prima dei ripassi finali»). Manca: D, CI, sì dell’utente.
+
+## 21:43Z
+- C su 91bee8f2: la conferma di Ricalcola è una transazione sola, provata 14 volte chiudendo la pagina (Chromium, non processo ucciso); test da aggiungere in 1.4. Con 14 ore «ne hai 176 h» è circa 3 h sopra il riempibile: a D il giudizio. Build pronta in $N/pubC (365 file, 8 diversi da online: ricalcola.js nuovo più 7).
