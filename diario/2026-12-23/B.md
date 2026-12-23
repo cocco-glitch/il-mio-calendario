@@ -364,3 +364,6 @@
 
 ## 19:27Z
 - UTENTE «facciamo adesso che ci sta l’utilizzo 2x»: via alla prova alla cieca «spiegazione e domande in una chiamata», 4 subagenti, 614–722 mila token, una volta sola. Girato a E con le condizioni: soglie congelate prima, un subagente di assaggio, stop oltre 750 mila. NON copre il codice nell’app né la messa online: si chiede dopo il risultato. Il livello per argomento resta a dopo l’11/01.
+
+## 19:28Z
+- D su Ricalcola passo 1 (8a5e6bcf): SÌ a tutto tranne una riga: `mat` è l’ora del riconoscimento e non dell’ultimo lavoro, quindi «Segna da fare» si perde fra due dispositivi. A C con rimedio già provato da D e test da aggiungere. Voce a 10 s: 0 cambi alla pagina. DA PROVARE dall’utente su iPad vero: voce a schermo bloccato.
