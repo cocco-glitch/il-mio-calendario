@@ -286,3 +286,6 @@
 
 ## 18:23Z
 - CI di F 51402785291 rossa SOLO su blocco_accesso: il test (righe 34-35) scavalca la mezzanotte di Roma se gira fra le 18:12 e le 20:36 UTC. Vale per tutti i rami, l’app è giusta. Lo corregge E nel prossimo push, senza allentare la prova. F tiene a03dc872 in locale e spinge dopo l’unione di A.
+
+## 18:28Z
+- E: 3a/3b chiuso in 22aaf1f9 (rimandi + figure + Tutti i libri), codice riletto da B; D verifica. Manca la correzione di blocco_accesso, chiesta di nuovo: la CI che conta sarà quella del push seguente. CI di A 51403980816 rossa SOLO su blocco_accesso (orario). Minore: «Figura 2.1Titolo» con maiuscola attaccata perde il tasto nel testo.
