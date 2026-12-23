@@ -1,6 +1,6 @@
 // Service worker: tiene in cache i file dell'app per aprirla offline.
-// my06krdy viene sostituita da build.mjs: a ogni build la cache si rinnova.
-const CACHE = 'imc-my06krdy';
+// my07z8cm viene sostituita da build.mjs: a ogni build la cache si rinnova.
+const CACHE = 'imc-my07z8cm';
 // R21 U-170 (08/12): 0.90.0 = versione dell'app (VERSIONE in src/09-main.ts), per l'etichetta «v0.83.0 → v0.84.0».
 const APP = '0.90.0';
 // R21 U-049 (08/12): l'elenco è generato da build.mjs (tutti i file di dist/ meno le esclusioni dichiarate lì), non più a mano.
@@ -27,6 +27,8 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('message', e => {
   if (e.data === 'salta') self.skipWaiting();
+  // 23/12: aggiornamento automatico solo se questa è l'unica finestra dell'app; altrimenti si ricaricherebbe anche l'altra, magari a metà di un testo
+  if (e.data === 'salta-se-solo') e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => l.length < 2 ? self.skipWaiting() : e.ports[0] && e.ports[0].postMessage('no')));
   // v0.58.5 (B1): l'app chiede la versione del worker in attesa per non proporre un aggiornamento identico
   // R21 U-170: «app+build» (es. 0.84.0+mxdzg00m): l'app mostra la prima parte e confronta la seconda con la sua build
   if (e.data === 'versione?' && e.ports && e.ports[0]) e.ports[0].postMessage(APP + '+' + CACHE.slice(4));
