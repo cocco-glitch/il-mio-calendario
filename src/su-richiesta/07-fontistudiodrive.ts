@@ -3,7 +3,7 @@ const FontiStudioDrive=(()=>{
   async function trova(nome:string):Promise<{nome:string;id:string;modificato:string}>{
     const fs=(await Drive.cerca(nome.replace(/\.pdf$/i,''),'application/pdf')).filter(f=>f.name===nome);
     if(!fs.length)throw Error('«'+nome+'» non trovato su Drive. Puoi scegliere il PDF dal dispositivo.');
-    if(fs.length!==1)throw Error('Più PDF su Drive si chiamano «'+nome+'»: rinomina quello da usare o selezionalo dal dispositivo.');
+    if(fs.length!==1)throw Error('Più PDF su Drive si chiamano «'+nome+'»: rinominane uno o scegli il PDF dal dispositivo.');
     if(!fs[0].modifiedTime)throw Error('Versione Drive non disponibile per «'+nome+'».');
     return {nome,id:fs[0].id,modificato:fs[0].modifiedTime};
   }
@@ -187,6 +187,13 @@ const FontiStudioDrive=(()=>{
   }
   return {trova,identifica,testo,dividi,leggiTesto,salvaTesto,salvato,alPosto,vista,leggibili,dalLettore,scaricaLibro,perLettore,pagineLezione};
 })();
+/** 23/12 (D: 40% giuste): una lezione di prima in un libro con più PDF non dice il suo file (LezioneRec.fila). Senza scheda né voce del piano, e con più di un
+ *  PDF che ha quelle pagine, non si indovina in silenzio: la riga sotto il titolo del concetto (data-nota); false = nessun dubbio. */
+function dubbioPdf(z: LezioneRec): string | false | undefined {
+  const l = Stato.prendi<LibroRec>(z.fileId), P = z.pagine;
+  return l && !(z.fila || z.voce || z.piano) && inFila(l) !== l && l.pdf.filter(f => { const p = f.segmentoDa || 1; return p <= P[0] && p + (f.pagine || 1e4) > P[P.length - 1]; }).length > 1
+    && 'Più PDF hanno queste pagine: controlla che sia quello giusto.';
+}
 /**
  * Mappe blocco 4, intervento 9 (14/12): testo di TUTTE le pagine di un libro, in pagine PDF assolute (segmenti uniti), con la cache
  * locale «imc-testo-pdf». Un solo lettore per Centro (spostato da CentroUI) e revisione delle mappe. Ordine: PDF scelto sul dispositivo

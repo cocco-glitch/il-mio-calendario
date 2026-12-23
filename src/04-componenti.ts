@@ -53,12 +53,17 @@ function gemello(el: HTMLElement | null): HTMLElement | null {
   const k = (x: Element) => x.tagName + (x.getAttribute('aria-label') || x.getAttribute('title') || x.textContent || '').trim();
   return Array.from(document.querySelectorAll<HTMLElement>(el.tagName)).find(x => k(x) === k(el)) || null;
 }
-/** `fuori`: un tocco sullo sfondo vale Esc, ma solo se è anche cominciato lì. Se fra dito giù e dito su compare un avviso sopra il pulsante,
- *  il browser dà il clic all'antenato comune, cioè allo sfondo: il foglio si chiudeva da solo (CI 51375532622, 23/12). */
+/** Un tocco sullo sfondo del dialogo chiama `via` solo se comincia e finisce lì. Se comincia o finisce su altro (testo selezionato e rilasciato fuori,
+ *  un avviso che compare a metà), il browser dà il clic all'antenato comune, cioè al dialogo: si chiudeva da solo (CI 51375532622, 23/12). */
+function toccoFuori(d: HTMLDialogElement, via: () => void, fuori = (e: MouseEvent) => e.target === d && document.elementFromPoint(e.clientX, e.clientY) === d): void {
+  let giu = true;
+  d.onpointerdown = e => { giu = fuori(e); };
+  d.onclick = e => { if (giu && fuori(e)) via(); giu = true; };
+}
 function modale(d: HTMLDialogElement, esc: (e?: KeyboardEvent) => void, fuori?: boolean): { chiudi: () => void; segnale: AbortSignal } {
   const prima = document.activeElement as HTMLElement | null, ac = new AbortController();
-  let fatto = false, giu: EventTarget | null = d;
-  if (fuori) { d.onpointerdown = e => { giu = e.target; }; d.onclick = e => { if (e.target === d && giu === d) esc(); giu = d; }; }
+  let fatto = false;
+  if (fuori) toccoFuori(d, esc);
   d.tabIndex = -1;   // un tocco su una parte non attivabile tiene il fuoco nel modale (Esc arriva qui)
   d.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); esc(e); } });
   d.addEventListener('cancel', e => { e.preventDefault(); esc(); });

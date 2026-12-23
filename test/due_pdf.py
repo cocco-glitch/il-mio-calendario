@@ -70,6 +70,11 @@ with sync_playwright() as p:
     ok(tasto.inner_text().startswith('Riprendi la lezione'), 'B la lezione di prima si ritrova: «%s»' % tasto.inner_text())
     tasto.click(); pg.locator('dialog[open] .lz-testo').last.wait_for(); ok('VECCHIA' in pg.locator('dialog[open] .lz-testo').last.inner_text(), 'B si riapre la stessa')
     ok(pg.evaluate("() => Lezione.tutte().length") == 1 and pg.evaluate(foto) == prima and not pg.evaluate('window.__ch.length'), 'B nessuna lezione doppia, record identico, nessuna chiamata')
+    # senza scheda né piano il file non si sa (D: indovinato 4 volte su 10): la lezione lo dice in una riga, con la scheda no
+    con = pg.locator('dialog[open] .lz-pos[data-nota]').count(); pg.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+    pg.evaluate("async () => { const { voce, ...z } = JSON.parse(JSON.stringify(Lezione.tutte().find(x => x.voce === 'C-3.1.1-1'))); await Stato.salva({ ...z, id: 'lz-dubbio' }, true); void Lezione.apri(z.fileId, z.pagine, { id: 'lz-dubbio' }); }"); pg.locator('dialog[open] .lz-testo', has_text='VECCHIA').last.wait_for()
+    x = pg.evaluate("() => { const e = [...document.querySelectorAll('dialog[open] .lz-pos[data-nota]')]; return [e.length, e[0] && getComputedStyle(e[0], '::after').content, e[0]?.textContent]; }")
+    ok(con == 0 and x == [1, '"Più PDF hanno queste pagine: controlla che sia quello giusto."', 'Concetto 1 di 1 · curva di domanda'], 'B senza scheda la lezione dice che il PDF è da controllare, sotto il titolo del concetto; con la scheda no (%s, %s)' % (con, x)); pg.evaluate("() => Stato.elimina('lz-dubbio')")
     pg.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
     # ---------- C ----------
     ok(pg.evaluate("() => FontiStudio.daIndice(Stato.prendi(" + LID + "), 0).intervalli") == [{'file': 'Primo.pdf', 'da': 1, 'a': 2}], 'C la voce dell\'indice sta nel PDF dell\'indice: %s' % pg.evaluate("() => FontiStudio.daIndice(Stato.prendi(" + LID + "), 0).intervalli"))
@@ -107,6 +112,10 @@ with sync_playwright() as p:
       const L = async (o, f) => { const l = lib('libro-f6', due, o); await Stato.salva(l, true); const z = Lezione.nuova({ fileId: l.id, pagine: numeriLibro(l, [{ file: f, da: 2, a: 4 }]), titolo: f }); await Stato.elimina(z.id); return z.id; };
       out.id = [await L({ indicePdf: 'gA' }, 'A.pdf'), await L({ indicePdf: 'gB' }, 'B.pdf'), await L({ indicePdf: 'gB' }, 'A.pdf'), await L({ indicePdf: 'gA' }, 'B.pdf')];
       const z2 = Stato.tutti('lezione').find(x => x.fileId === 'libro-f2' && x.titolo.startsWith('B')), l2 = Stato.prendi('libro-f2'); out.lettore = [lezioneDi('libro-f2', 17)?.id === z2.id, lezioneDi('libro-f2', 13)?.id === z2.id, numeriOra(l2, z2)];
+      // un record vecchio o importato con due PDF dello stesso nome: la ricerca delle lezioni non cade
+      const om = lib('libro-f8', [u('X.pdf', 'x1', 10), u('X.pdf', 'x2', 20)]); await Stato.salva(om, true); try { await Stato.salva({ id: 'lz-om', type: 'lezione', v: 1, updatedAt: 1, fileId: om.id, pagine: [2, 3], fila: { 'X.pdf': 10 }, titolo: 'om', livello: 'media', pos: 0, schermate: [] }, true); out.omonimi = [numeriOra(om, Stato.prendi('lz-om')), lezioneSu(om, [12, 13]) === undefined]; } catch (e) { out.omonimi = String(e); } await Stato.elimina('lz-om');
+      const du = (o, pdf = due) => { const l = lib('libro-f9', pdf); Stato.salva(l, true); return !!dubbioPdf({ fileId: l.id, pagine: [2, 4], ...o }); };
+      out.dubbio = [du({}), du({ pagine: [12, 14] }), du({ fila: { 'A.pdf': 0 } }), du({ voce: 's' }), du({ piano: 'p' }), du({}, [due[0]]), du({}, [{ ...due[0], segmentoDa: 1 }, { ...due[1], segmentoDa: 11 }])];
       const ignoto = lib('libro-f7', [{ ...due[0], pagine: undefined }, due[1]]); out.ignoto = numeriLibro(ignoto, [{ file: 'B.pdf', da: 2, a: 2 }]);
       return out; }""")
     ok(f['tratti'] == {'A.pdf': [[['A.pdf', 1, 10], ['B.pdf', 1, 20], ['C.pdf', 1, 5]], [['B.pdf', 11, 20]]], 'B.pdf': [[['B.pdf', 1, 20], ['A.pdf', 1, 10], ['C.pdf', 1, 5]], [['A.pdf', 1, 10]]], 'C.pdf': [[['C.pdf', 1, 5], ['A.pdf', 1, 10], ['B.pdf', 1, 20]], [['B.pdf', 6, 15]]]}, 'F quiz: pagine giuste con l\'indice in ciascuno dei tre file (%s)' % f['tratti'])
@@ -116,6 +125,8 @@ with sync_playwright() as p:
     ok(f['id'][0] == f['id'][2] and f['id'][1] == f['id'][3] and f['id'][0] != f['id'][1], 'F due dispositivi: lezioni diverse hanno id diversi, la stessa lezione lo stesso id (%s)' % f['id'])
     ok(f['lettore'] == [True, False, [17, 18, 19]], 'F dal lettore la lezione si trova sulle pagine di adesso (%s)' % f['lettore'])
     ok(f['ignoto'] == [2], 'F un PDF che non dice quante pagine ha non sposta i numeri degli altri (%s)' % f['ignoto'])
+    ok(f['omonimi'] == [[0, 0], True], 'F due PDF con lo stesso nome nel record: nessun errore (%s)' % f['omonimi'])
+    ok(f['dubbio'] == [True, False, False, False, False, False, False], 'F il dubbio sul PDF solo se più di uno ha quelle pagine e niente dice quale (%s)' % f['dubbio'])
     # G: A è cresciuto. La lezione di prima su B si riapre dal suo id, con le pagine di B
     pg.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
     g = pg.evaluate("""async () => { window.__ch = []; const z = Stato.tutti('lezione').find(x => x.fileId === 'libro-f2' && x.titolo.startsWith('B')), testi = { 'A.pdf': 15, 'B.pdf': 20 }; FontiStudioDrive.testo = async n => Array.from({ length: testi[n] }, (_, i) => n[0] + '-PAGINA-' + (i + 1) + ' con un testo abbastanza lungo da non sembrare una scansione.');
