@@ -44,7 +44,7 @@ with sync_playwright() as p:
         if u.startswith('https://ntfy.sh/'):
             rete['ntfy'].append({'url': u, 'auth': r.request.headers.get('authorization', ''), 'body': r.request.post_data or ''}); return r.fulfill(status=200, body='{}')
         if u.startswith('https://www.googleapis.com/'):
-            rete['google'].append({'url': u, 'auth': r.request.headers.get('authorization', '')}); return r.fulfill(status=200, content_type='application/json', body='{"ok":true}')
+            rete['google'].append({'url': u, 'auth': r.request.headers.get('authorization', '')}); return r.fulfill(status=200, content_type='application/json', body='{"email":"prova@example.com"}' if '/userinfo' in u else '{"ok":true}')   # 23/12: ogni token dice prima di chi è
         if u.startswith('https://cdn.jsdelivr.net/'): rete['cdn'].append(u); return r.abort()
         rete['altre'].append(u); return r.abort()
     ctx.route('https://**/*', instrada)

@@ -185,6 +185,8 @@ const Carte = (() => {
     for (const c of carte()) if (!set || set.has(c.mazzo)) { out.push({ c, rev: false }); if (c.inversa && c.tipo === 'base') out.push({ c, rev: true }); }
     return out;
   }
+  /** 23/12 (M4): la stabilità di una carta come la usa l'app: per k se lo studente ha accettato la taratura (07-taratura.ts), se no com'è. Mai da salvare. */
+  function forza(s: number): number { const k = imp().taratura?.k; return typeof k === 'number' && k >= .5 && k <= 2 ? s * k : s; }
   function mem(v: Voce): Memoria | undefined { return Stato.prendi<Memoria>(idMem(v)); }
   // v0.60: Modalità esame — negli ultimi 3 giorni niente carte nuove, solo ripasso
   /** Negli ultimi 3 giorni prima di un esame niente carte nuove nella coda automatica; `richiesta` (v0.82.1, decisione utente
@@ -195,7 +197,7 @@ const Carte = (() => {
   function coda(ids?: string[], oggiK = ymd(new Date()), richiesta = false): Voce[] {
     const tutte = voci(ids);
     const scad = tutte.map(v => ({ v, m: mem(v) })).filter(x => x.m && x.m.due <= oggiK && x.m.ultimo !== oggiK)
-      .map(x => ({ v: x.v, r: Ripassi.recuperabilita(Math.max(0, giorni(x.m!.ultimo!, oggiK)), x.m!.s) })).sort((a, b) => a.r - b.r).slice(0, ripassiPerGiorno()).map(x => x.v);
+      .map(x => ({ v: x.v, r: Ripassi.recuperabilita(Math.max(0, giorni(x.m!.ultimo!, oggiK)), forza(x.m!.s)) })).sort((a, b) => a.r - b.r).slice(0, ripassiPerGiorno()).map(x => x.v);
     const giaNuove = Stato.tutti<Memoria>('memoria').filter(m => m.er.startsWith('carta:') && m.log && m.log[0] && m.log[0][0] === oggiK).length;
     const nuove = tutte.filter(v => !mem(v)).slice(0, Math.max(0, nuovePerGiorno(richiesta) - giaNuove));
     // alternanza: una nuova ogni 3 ripassi; mai due carte di fila dello stesso mazzo se evitabile
@@ -217,13 +219,13 @@ const Carte = (() => {
   /** Prossimo intervallo (giorni) per ogni voto, da scrivere sui tasti. */
   function anteprima(v: Voce): number[] {
     const m = mem(v), oggiK = ymd(new Date()), t = m && m.ultimo ? giorni(m.ultimo, oggiK) : 0;
-    return [1, 2, 3, 4].map(g => g === 1 ? 0 : Ripassi.intervallo(Ripassi.passo(m && m.ultimo ? { d: m.d, s: m.s } : null, g, t).s, Ripassi.ritenzione(oggiK)));
+    return [1, 2, 3, 4].map(g => g === 1 ? 0 : Ripassi.intervallo(forza(Ripassi.passo(m && m.ultimo ? { d: m.d, s: m.s } : null, g, t).s), Ripassi.ritenzione(oggiK)));
   }
   /** 4a (06/12): il modo (gira/scelta/scrivi) è il 5° elemento del log: «Scelta» è riconoscimento, la calibrazione di 4b lo separa dal richiamo. */
   function valuta(v: Voce, g: number, sec?: number, mo?: ModoCarte): void {
     const oggiK = ymd(new Date()), m = mem(v), t = m && m.ultimo ? giorni(m.ultimo, oggiK) : 0;
     const st = Ripassi.passo(m && m.ultimo ? { d: m.d, s: m.s } : null, g, t);
-    const iv = g === 1 ? 0 : Ripassi.intervallo(st.s, Ripassi.ritenzione(oggiK));
+    const iv = g === 1 ? 0 : Ripassi.intervallo(forza(st.s), Ripassi.ritenzione(oggiK));
     const d = daDt(oggiK); d.setDate(d.getDate() + iv);
     Stato.salva({ id: idMem(v), type: 'memoria', updatedAt: 0, er: 'carta:' + v.c.id + (v.rev ? ':r' : ''), d: st.d, s: st.s, due: ymd(d), ultimo: oggiK,
       n: (m ? m.n : 0) + 1, lapsi: (m ? m.lapsi : 0) + (m && g === 1 ? 1 : 0), log: ((m && m.log) || []).concat([mo ? [oggiK, g, undefined, sec, mo] : [oggiK, g, undefined, sec]] as any).slice(-50) } as Memoria, true);
@@ -261,7 +263,7 @@ const Carte = (() => {
     if (nuove.length) Stato.notifica();
     return nuove;
   }
-  return { daErrori, idErrore, mazzoErrori, mazzi, carte, figli, albero, carteDi, leggi, daTesto, daMarkdown, collega, riempi, nuovoMazzo, importaFileDrive, importaCartellaDrive, aggiornaDaDrive, coda, conta, anteprima, valuta, mem, voci, isCloze, hash };
+  return { daErrori, idErrore, mazzoErrori, mazzi, carte, figli, albero, carteDi, leggi, daTesto, daMarkdown, collega, riempi, nuovoMazzo, importaFileDrive, importaCartellaDrive, aggiornaDaDrive, coda, conta, anteprima, valuta, mem, forza, voci, isCloze, hash };
 })();
 
 // ---------- Rendering di una faccia (Markdown minimale, completamenti, immagini da Drive) ----------
@@ -287,8 +289,16 @@ function caricaImmagini(el: HTMLElement): void {
     try { if (!immaginiDrive.has(id)) immaginiDrive.set(id, URL.createObjectURL(await Drive.scaricaBlob(id))); img.src = immaginiDrive.get(id)!; } catch (_) { img.alt = '🖼 immagine non disponibile offline'; }
   });
 }
-const rispostaDi = (c: Carta, rev: boolean) => c.tipo === 'cloze' ? (c.f.match(/\{\{((?:[^{}]|\{[^{}]*\})+)\}\}/g) || []).map(x => x.slice(2, -2)).join(' · ') : rev ? c.f : c.r;
-const domandaDi = (c: Carta, rev: boolean) => c.tipo === 'cloze' ? htmlCarta(c.f, 'nascondi') : htmlCarta(rev ? c.r : c.f);
+/** 23/12: le carte nate dagli errori dei quiz hanno «risposta, riga vuota, spiegazione» in un testo solo. Qui si separano: conta la risposta, la spiegazione si apre a richiesta.
+ *  Prima la risposta finiva fuori dalla carta, in «Scelta» le opzioni erano spiegazioni intere e in «Scrivi» la risposta giusta sembrava incompleta. */
+function partiCarta(c: Carta): [string, string] {
+  // solo testo scritto dall'app: carta intatta (impronta uguale) o, nelle carte vecchie, una spiegazione riconoscibile. Una risposta a paragrafi dello studente resta intera
+  const x = c.tipo !== 'cloze' && c.mazzo.startsWith('mz-err') ? /\n\s*\n\s*/.exec(c.r) : null, prima = x ? c.r.slice(0, x.index) : '', poi = x ? c.r.slice(x.index).trim() : '';
+  if (!testoPiano(prima) || !(c.gen === Carte.hash(c.f + '\n' + c.r) || /^(?:Cosa chiede|Il concetto|Passaggio \d+|In sintesi):|^Perché «/.test(poi))) return [c.r, ''];
+  return [prima, poi.replace(/^Cosa chiede: .*?(?=Il concetto: )/s, '').replace(/\s+(?=(?:Il concetto|Passaggio \d+|In sintesi): )/g, '\n\n')];
+}
+const rispostaDi = (c: Carta, rev: boolean) => c.tipo === 'cloze' ? (c.f.match(/\{\{((?:[^{}]|\{[^{}]*\})+)\}\}/g) || []).map(x => x.slice(2, -2)).join(' · ') : rev ? c.f : partiCarta(c)[0];
+const domandaDi = (c: Carta, rev: boolean) => c.tipo === 'cloze' ? htmlCarta(c.f, 'nascondi') : htmlCarta(rev ? partiCarta(c)[0] : c.f);
 const testoPiano = (s: string) => s.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
 const normRisp = (s: string) => norm(testoPiano(s)).replace(/[.;:!?]+$/, '').replace(/,/g, '.').replace(/\s+/g, ' ').trim();
 
@@ -345,7 +355,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
   // F4 (fusione, intervento 11): «Auto» = il modo segue la memoria della carta: riconoscere (scelta) finché la stabilità FSRS è < 3 giorni,
   // girare fino a 10, scrivere oltre (dal riconoscimento alla produzione, più difficile e più utile quando la traccia c'è già). Predefinito: Gira.
   let modo = ((imp() as any).modoCarte as ModoCarte | 'auto') || 'gira', modoOra: ModoCarte = modo === 'auto' ? 'gira' : modo;
-  const modoAuto = (x: VoceCarta): ModoCarte => { const m = Carte.mem(x), s = m && m.ultimo ? m.s : 0; return s < 3 ? 'scelta' : s < 10 ? 'gira' : 'scrivi'; };
+  const modoAuto = (x: VoceCarta): ModoCarte => { const m = Carte.mem(x), s = m && m.ultimo ? Carte.forza(m.s) : 0; return s < 3 ? 'scelta' : s < 10 ? 'gira' : 'scrivi'; };
   let i = 0, giuste = 0, fatte = 0, girata = false, t0 = Date.now(), ripetute = new Map<string, number>();
   rulli.delete('carte');   // un ripasso nuovo parte da 1 senza scorrere
   const v = visore('🃏 ' + titolo, () => { Ascolta.ferma(); disegna(); });
@@ -384,9 +394,11 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
       return;
     }
     const x = coda[i], c = x.c, mz = Stato.prendi<Mazzo>(c.mazzo);
-    const fronte = h('div.carta-faccia.fronte'), retro = h('div.carta-faccia.retro');
+    const fronte = h('div.carta-faccia.fronte'), retro = h('div.carta-faccia.retro', { 'aria-hidden': 'true' });
     fronte.innerHTML = domandaDi(c, x.rev);
-    retro.innerHTML = c.tipo === 'cloze' ? htmlCarta(c.f, 'mostra') + (c.r ? '<hr>' + htmlCarta(c.r) : '') : htmlCarta(x.rev ? c.f : c.r);
+    const [secca, perche] = partiCarta(c), risp = h('div.carta-risposta', { innerHTML: c.tipo === 'cloze' ? htmlCarta(c.f, 'mostra') + (c.r ? '<hr>' + htmlCarta(c.r) : '') : htmlCarta(x.rev ? c.f : secca) });
+    retro.append(risp); for (const f of [fronte, risp]) if ((f.textContent || '').length > 160) f.classList.add('lunga');
+    if (perche) retro.append(h('details.carta-perche', { ontoggle: (e: Event) => { if ((e.target as HTMLDetailsElement).open) Ascolta.dici(() => [testoPiano(perche)]); } }, h('summary', null, 'Spiegazione'), h('div', { innerHTML: htmlCarta(perche) })));
     const carta = h('div.carta', { role: 'button', tabindex: '0', 'aria-label': 'Gira la carta' }, h('div.carta-interno', null, fronte, retro));
     const etich = h('div.tenue.piccolo.carta-mazzo', null, (mz ? mz.nome : '') + (c.ctx ? ' › ' + c.ctx : '') + (x.rev ? ' · inversa' : '') + (Carte.mem(x) ? '' : ' · nuova'));
     // U-163: carte nate da un appunto (mazzo mz-ap-<id>): un tocco riapre l'appunto d'origine, la sessione resta sotto
@@ -394,7 +406,10 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
     if (ap && !ap.deleted) etich.append(' · ', h('button.btn-testo.carta-appunto', { type: 'button', onclick: () => apriAppunto(ap) }, 'Apri l’appunto'));
     area.append(etich, carta);
     caricaImmagini(carta);
-    const gira = () => { if (girata) return; girata = true; carta.classList.add('girata'); leggi = () => [retro.textContent || '']; Ascolta.dici(leggi); };
+    const gira = () => {
+      if (girata) return; girata = true; carta.classList.add('girata');
+      carta.removeAttribute('role'); carta.removeAttribute('aria-label'); carta.tabIndex = -1; retro.removeAttribute('aria-hidden'); fronte.setAttribute('aria-hidden', 'true'); if (document.activeElement === document.body || area.contains(document.activeElement)) carta.focus({ preventScroll: true });
+      leggi = () => [risp.textContent || '']; Ascolta.dici(leggi); };
     leggi = () => [fronte.textContent || '']; Ascolta.dici(leggi);
     const voti = () => {
       const iv = Carte.anteprima(x), nomi = ['Di nuovo', 'Difficile', 'Bene', 'Facile'];
@@ -409,11 +424,12 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
     if (modoQui === 'gira') {
       const sotto = h('div.carte-sotto', null, h('button.btn.carte-mostra', { onclick: () => { gira(); svuota(sotto); sotto.appendChild(voti()); } }, 'Mostra risposta'));
       carta.addEventListener('click', () => { if (!girata) { gira(); svuota(sotto); sotto.appendChild(voti()); } });
-      // scorri: destra = Bene, sinistra = Di nuovo (dopo aver girato)
-      let x0 = 0, dx = 0, z = 1;
-      carta.addEventListener('pointerdown', e => { x0 = e.clientX; dx = 0; z = zoomDi(carta); });
-      carta.addEventListener('pointermove', e => { if (!girata || !x0) return; dx = e.clientX - x0; carta.style.transform = 'translateX(' + dx / z + 'px) rotate(' + dx / 25 + 'deg)'; carta.classList.toggle('verso-ok', dx > 60); carta.classList.toggle('verso-ko', dx < -60); });
-      const rilascia = () => { if (!x0) return; x0 = 0; carta.style.transform = ''; carta.classList.remove('verso-ok', 'verso-ko'); if (girata && Math.abs(dx) > 90) avanti(dx > 0 ? 3 : 1); };
+      carta.addEventListener('keydown', e => { if (e.target === carta && !girata && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); carta.click(); } });
+      // scorri: destra = Bene, sinistra = Di nuovo (dopo aver girato); in diagonale si sta leggendo, non votando
+      let x0 = 0, y0 = 0, dx = 0, dy = 0, z = 1;
+      carta.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; dx = dy = 0; z = zoomDi(carta); });
+      carta.addEventListener('pointermove', e => { if (!girata || !x0) return; dx = e.clientX - x0; dy = e.clientY - y0; carta.style.transform = 'translateX(' + dx / z + 'px) rotate(' + dx / 25 + 'deg)'; carta.classList.toggle('verso-ok', dx > 60); carta.classList.toggle('verso-ko', dx < -60); });
+      const rilascia = () => { if (!x0) return; x0 = 0; carta.style.transform = ''; carta.classList.remove('verso-ok', 'verso-ko'); if (girata && Math.abs(dx) > 90 && Math.abs(dx) > 2 * Math.abs(dy)) avanti(dx > 0 ? 3 : 1); };
       carta.addEventListener('pointerup', rilascia); carta.addEventListener('pointercancel', rilascia);
       area.appendChild(sotto);
     } else if (modoQui === 'scelta') {
@@ -539,7 +555,13 @@ function vistaCarte(): HTMLElement {
         h('button.btn.neutro', { 'aria-label': 'Ripasso su misura', onclick: () => caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.apri(), (e: Error) => avviso('Ripasso su misura non disponibile: ' + e.message)) }, icona('bersaglio', 16), 'Su misura'))),
     h('section.card', null, h('div.card-testa', null, h('h2.card-titolo', null, 'Mazzi'),
         radici.length ? h('button.btn-testo', { onclick: nuovoMazzo }, icona('piu', 16), 'Nuovo mazzo') : null),
-      radici.length ? radici.flatMap(m => riga(m, 0)) : vuoto('Creane uno con «＋ Nuovo mazzo» o importa da Drive (file o cartelle), da Anki o da Quizlet.', 'Nessun mazzo')));
+      radici.length ? radici.flatMap(m => riga(m, 0)) : vuoto('Creane uno con «＋ Nuovo mazzo» o importa da Drive (file o cartelle), da Anki o da Quizlet.', 'Nessun mazzo')),
+    Carte.carte().length ? rigaTaratura() : null);
+}
+/** M4: il posto della taratura si riempie da solo quando arriva il file; senza rete non c'è niente da dire. */
+function rigaTaratura(): HTMLElement {
+  const p = h('div'), metti = () => { const r = typeof Taratura !== 'undefined' ? Taratura.riga() : null; if (r && p.isConnected) p.replaceWith(r); };
+  void caricaChunk('taratura.js', () => typeof Taratura !== 'undefined').then(metti, () => undefined); return p;
 }
 
 function vistaMazzo(m: Mazzo): HTMLElement {
@@ -554,7 +576,7 @@ function vistaMazzo(m: Mazzo): HTMLElement {
     // K-10 (09/12): prima «… e altre N» senza modo di vederle. Allineamento P1-9 (19/12): aBlocchi da 200, sul posto senza ridisegno
     cc.length ? aBlocchi('mazzo', m.id, [{ voci: cc, sezione: () => { const s = titolo(); return [s, s]; } }], c => { const me = Carte.mem({ c, rev: false }); return h('button.voce-lista', { onclick: () => editorCarta(c.mazzo, c) },
         h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, testoPiano(c.f.replace(/\{\{([^}]+)\}\}/g, '[$1]')).slice(0, 120)),
-          h('span.voce-sotto', null, testoPiano(c.r).slice(0, 90) || (c.tipo === 'cloze' ? 'completamento' : ''), me ? ' · 🧠 ' + Math.round(Ripassi.recuperabilita(Math.max(0, Math.round((inizioGiorno(new Date()).getTime() - inizioGiorno(daDt(me.ultimo!)).getTime()) / 86400000)), me.s) * 100) + '%' : ' · nuova'))); }, { passo: 200, femm: true })
+          h('span.voce-sotto', null, testoPiano(c.r).slice(0, 90) || (c.tipo === 'cloze' ? 'completamento' : ''), me ? ' · 🧠 ' + Fsrs.parola(Ripassi.recuperabilita(Math.max(0, Math.round((inizioGiorno(new Date()).getTime() - inizioGiorno(daDt(me.ultimo!)).getTime()) / 86400000)), Carte.forza(me.s))) : ' · nuova'))); }, { passo: 200, femm: true })
       : titolo());
 }
 

@@ -7,7 +7,7 @@ const Esito = (() => {
   /** Argomenti dell'esame con ciò che l'app prevede per il giorno dell'esame: unità del piano AI, se no gli argomenti delle materie. */
   function argomenti(e: EsameNoto): ArgEsame[] {
     const mem = new Map<string, El>(), quiz = new Map<string, StatQ[]>();
-    for (const m of Stato.tutti<Memoria>('memoria')) mem.set(String(m.er || ''), m as unknown as El);
+    for (const m of Stato.tutti<Memoria>('memoria')) mem.set(String(m.er || ''), String(m.er).startsWith('carta:') ? { s: Carte.forza(m.s), ultimo: m.ultimo } : m as unknown as El);
     for (const q of Stato.tutti<StatQ>('statq')) { const l = quiz.get(q.sk); if (l) l.push(q); else quiz.set(q.sk, [q]); }
     const riga = (id: string, titolo: string, el: El[], sks: string[], cap?: string): ArgEsame => {
       let ok = 0, n = 0; for (const k of sks) for (const q of quiz.get(k) || []) { ok += q.ok; n += q.n; if (q.neuro?.s) el.push({ s: q.neuro.s, ultimo: q.neuro.ultimo }); }

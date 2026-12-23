@@ -103,6 +103,8 @@ interface Impostazioni extends Rec {
   ripassoMinuti?: number;                // tetto giornaliero dei ripassi (predef. 30)
   audioSuDrive?: boolean;                // intervento D: registrazioni audio caricate su Drive a ogni sincronizzazione (predef. sì)
   ritenzione?: number;                   // ritenzione desiderata FSRS (predef. 0.90)
+  /** 23/12 (M4): taratura delle flashcard accettata dallo studente. k = moltiplica la stabilità in lettura (Carte.forza); no = proposta rifiutata a quel numero di ripassi. */
+  taratura?: { k?: number; n?: number; dal?: string; no?: number };
   // blocco 4 (N5): metodi che Studia ora può proporre; carte dagli errori dei quiz; appunti suggeriti dopo il quiz
   metodi?: PrefMetodi; carteAuto?: 'mai' | 'proponi' | 'auto'; suggerisciAppunti?: boolean;
 }

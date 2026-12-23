@@ -491,6 +491,8 @@ u142_adesso 2 c
 u073_scheda_quiz 3 c
 u074_ingressi 9 c
 carte_auto 2 c
+carte_risposta 25 c
+taratura_ricordo 8 c
 rituali 5 c
 fonti_testo_salvato 3 c
 quiz_redesign 3 c
@@ -536,3 +538,4 @@ quiz_rinumerati 15 m
 campi_unione 25 m
 moduli_mancanti 15 m
 unione_parti 20 m
+altro_account 20 m

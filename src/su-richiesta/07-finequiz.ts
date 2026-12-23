@@ -41,7 +41,7 @@ const FineQuiz = (() => {
   }
   /** Testo della carta dal tipo di errore (0 token). */
   function carta(e: EsitoQ, t: TipoCartaQ): CandCartaQ {
-    const giusta = una(e.giusta), spieg = e.spieg ? taglia(e.spieg, MAX_R) : '';
+    const giusta = una(e.giusta), s0 = una(e.spieg || ''), breve = /\bIn sintesi: (.{15,})$/.exec(s0), spieg = s0 ? taglia(breve ? breve[1] : s0, MAX_R) : '';   // 23/12: basta la regola finale, non i primi 300 caratteri dei passaggi
     if (t === 'illusione' && e.scelta) {
       // D12 (09/12, scelta dell'utente): il fronte non dice qual è la giusta (richiamo attivo); l'ordine cambia con la domanda
       const sc = una(e.scelta), ab = ['«' + taglia(giusta, 120) + '»', '«' + taglia(sc, 120) + '»'];

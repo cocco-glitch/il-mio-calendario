@@ -92,6 +92,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `carte-pilota.js` | cartepilota, esportamazzo | 22/12: anche l'esportazione di un mazzo (da backup.js, pieno). D5.1 (03/12): pilota delle Flashcard, caricato da oggi-pilota al primo ripasso |
 | `cal-pilota.js` | calpilota | D5.2 (03/12): pilota di Piani e Calendario, caricato da oggi-pilota |
 | `appunti-pilota.js` | appuntipilota, appuntoaperto | 22/12: ospita AppuntoAperto (l'appunto aperto che cambia altrove), caricato da apriAppunto. D5.4 (03/12): pilota degli Appunti, caricato da oggi-pilota all'apertura di un appunto |
+| `taratura.js` | taratura | M4 (23/12): taratura del ricordo sulle flashcard, caricata da Studio › Flashcard |
 | `prog-pilota.js` | progpilota | D5.6 (03/12): pilota di Statistiche, caricato da oggi-pilota |
 | `set-pilota.js` | setpilota | D5.7 (03/12): pilota delle Impostazioni, caricato da oggi-pilota |
 | `carte-ripasso.js` | ripassocarte | 28/11: ripasso su misura delle flashcard (A129–A133, A140), al primo uso |
