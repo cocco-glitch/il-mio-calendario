@@ -33,6 +33,8 @@ interface VincoliPianoAI {
   personalizzata?: boolean;
   /** 156: gradino della scala scelto dall'utente (1 = tutto, 7 = compressione) e tagli che ne derivano (`scala`); assente = 1. */
   gradino?: number; taglio?: TaglioPiano;
+  /** 23/12 («Ricalcola»): i gradini tagliano dentro le ore scritte, senza allargare la giornata; `giornata` = le ore sono di tutti i piani attivi insieme. */
+  oreFisse?: boolean; giornata?: boolean;
   /** Piani-equità (18/12): wizard a più materie, parte (0–1) dei minuti liberi del giorno che spetta a questa materia, in proporzione alle
    *  ore che le servono, e i pid dei piani creati insieme (lei compresa). I minuti liberi si contano senza le sessioni del gruppo, così
    *  l'ordine di creazione non conta. Prima, dal gradino 3, ogni materia aveva tutta la giornata e la prima prendeva quasi tutto. */
@@ -122,7 +124,7 @@ interface VocePianoAI extends VocePiano {
 /** 23/12: un livello di un'unità nel piano com'è (AdattaPiano.stato): minuti totali e delle parti iniziate (fatto), ultimo livello della sessione (f), minuti
  *  delle parti finite (fin) e parti ancora da fare (v). */
 /** Lavoro svolto in un materiale dell'unità `u` («piano~uid»): quando (ms) ogni parte vista, risposta o carta vista, su `tot`; prima scadenza FSRS. */
-interface Svolto { t: string; u: string; tt: number[]; tot: number; due?: string }
+interface Svolto { t: string; u: string; tt: number[]; tot: number; due?: string; ok?: number }
 interface LivelloSvolto { tot: number; fatto: number; data: string; m?: number; f?: number; fin: number; v: VocePianoAI[] }
 interface GiornoPianoAI extends GiornoPiano { voci: VocePianoAI[]; }
 interface PkPianoAI extends PkPiano {
@@ -138,6 +140,8 @@ interface PkPianoAI extends PkPiano {
   programma?: EsitoProgramma;
   /** 156: gradino della scala con cui è nato il piano (cosa toglie, unità fuori in G6, compresse in G7) e le unità rimaste fuori. */
   gradino?: { g: number; tolto: string; fuori?: string[]; compresse?: string[] }; unitaFuori?: UnitaAI[];
+  /** 23/12: uid con la lezione (o una sua parte) che non entra in calendario. */
+  lezioniFuori?: string[];
 }
 interface DipPianificatore {
   oggi: string;
@@ -559,35 +563,12 @@ const Pianificatore = (() => {
   function quotaFatta(fatti: NonNullable<DipPianificatore['fatti']>, uid: string, lv: number[]): number {
     let t = 0, n = 0; for (const l of lv) { const x = fatti[uid + '~L' + l]; n += QUOTE[l - 1]; if (x) t += QUOTE[l - 1] * clamp(x.quota, 0, 1); } return n ? t / n : 0;
   }
-  /** 23/12: scrive in `fatti` il lavoro svolto per livello. Fra spunte e timer (`grup`) e materiali di studio (`mat`: lezione → L1, carte → L2,
-   *  quiz → L3) vale il massimo, mai la somma; fra più materiali dello stesso tipo il più avanti. Un quiz sotto le 5 domande non chiude il
-   *  livello. L4 (transfer) solo se le risposte sono in due giorni diversi o almeno 4 giorni dopo la lezione. `prog` = i progressi: un livello
-   *  che l'utente ha rimesso «da fare» conta solo il lavoro svolto dopo. Rende le voci riconosciute con la data: niente spunte scritte. */
-  function conSvolto(p: PkPianoAI, fatti: NonNullable<DipPianificatore['fatti']>, grup: Map<string, LivelloSvolto>, mat: Svolto[], prog: { id: string; fatta?: boolean; updatedAt: number }[], oggi: string): Map<VocePianoAI, string> {
-    const pid = p.id.replace(/^ai-/, '') + '~', sv: typeof fatti = {}, viste = new Map<VocePianoAI, string>(), segni = new Map<string, number>(), giorno = (t: number) => ymdU(new Date(t - new Date(t).getTimezoneOffset() * 6e4));
-    const dopo = (k: string) => segni.get(k) || 0, segna = (k: string, t: number) => segni.set(k, Math.max(t, dopo(k))), livelli = (x: LivelloSvolto, l: number) => livelliDi(p.vincoliAI, 4).filter(i => i >= l && i <= (x.f || l));
-    for (const r of prog) if (!r.fatta) { const [, i, u, l] = r.id.split('~'); if (l && i + '~' === pid) segna(u + '~' + l.slice(0, 2), r.updatedAt); }
-    grup.forEach((x, c) => { const [u, l] = c.split('~L'), t = dopo(c); for (const i of livelli(x, +l)) segna(u + '~L' + i, t); });
-    const l1 = new Map<string, number>(), gg = new Map<string, number[]>();
-    for (const m of mat) if (m.u.startsWith(pid)) for (const l of m.t === 'lez' ? [1] : m.t === 'carte' ? [2] : [3, 4]) {
-      const u = m.u.slice(pid.length), k = u + '~L' + l, tt = m.tt.filter(t => t > dopo(k)); if (!tt.length) continue;
-      const q = Math.min(1, tt.length / (l > 2 ? Math.max(5, m.tot) : m.tot));
-      if (!sv[k] || sv[k].quota < q) sv[k] = { data: giorno(Math.max(...tt)), quota: q };
-      if (l === 1) l1.set(u, Math.min(l1.get(u) || Infinity, ...tt)); if (l === 4) gg.set(k, tt.concat(gg.get(k) || []));
-      if (m.due) fatti[u + '~C'] = { data: m.due, quota: 0 };
-    }
-    gg.forEach((tt, k) => { const u = k.split('~')[0], t = l1.get(u), d = t ? giorno(t) : (grup.get(u + '~L1') || { data: '' }).data, z = giorno(Math.max(...tt)); if (giorno(Math.min(...tt)) === z && !(d && z >= piu(d, 4))) delete sv[k]; });
-    grup.forEach((x, c) => {
-      const [u, l] = c.split('~L'), lv = livelli(x, +l), fatto = x.fatto + x.fin, q = fatto > 0 ? x.v.length ? Math.round(fatto / x.tot * 100) / 100 : 1 : 0, qm = quotaFatta(sv, u, lv);
-      if (qm > q) for (const v of x.v) { x.fin += (v.intero || [v.min!])[0]; if (x.fin <= qm * x.tot + 1) viste.set(v, (sv[c] || { data: oggi }).data); }
-      else for (const i of lv) { const k = u + '~L' + i; delete sv[k]; if (q) fatti[k] = { data: x.data || oggi, quota: q }; }
-    });
-    Object.assign(fatti, sv);
-    return viste;
-  }
   /** B: si misura solo il lavoro che manca, sui livelli che il piano ha davvero (23/12: senza il livello 2 un'unità finita contava ancora il 25%). */
   const resta = (u: UnitaAI[], v: VincoliPianoAI, fatti?: DipPianificatore['fatti']): UnitaAI[] =>
     fatti ? u.map(x => ({ ...x, minutiBase: x.minutiBase * (1 - quotaFatta(fatti, x.uid, livelliDi(v, clamp(v.livelloObiettivo || 4, 1, 4)))) })) : u;
+
+  /** 23/12: minuti di studio che mancano (per dividere la giornata fra più piani). */
+  const daFare = (v: VincoliPianoAI, u: UnitaAI[], fatti?: DipPianificatore['fatti']): number => oreNecessarie(resta(u, v, fatti), v, null) * 60;
 
   /** 23/12: `davanti` = secondo giro, se nel primo restano fuori delle lezioni: le lezioni prima dei quiz e anche nei ritagli sotto i 30′. */
   function compilaTimelineNeuro(unita0: UnitaAI[], v: VincoliPianoAI, f: FattibilitaAI, seg: SegnaliIper | null, o: { oggi: string; pid: string; titolo?: string; ritenzione?: number; intervallo?: (s: number, r: number) => number; fatti?: DipPianificatore['fatti']; rev?: number }, davanti = false): PkPianoAI {
@@ -782,6 +763,7 @@ const Pianificatore = (() => {
       formato: 'pacchetto-studio', tipo: 'piano', id: o.pid, titolo: o.titolo || '✨ Piano intelligente ' + v.materiaCodice, aggiornato: new Date().toISOString(),
       giorniTeoria: gg.length, giorni: gg, origine: 'ai_neuro', proprio: true, vincoliAI: v,
       statoFattibilita: coda.some(c => c.liv === 1) ? 'critico' : avanzi && f.stato === 'ottimale' ? 'serrato' : f.stato,   // B1: unità mai iniziate = critico
+      ...(coda.some(c => c.liv === 1) ? { lezioniFuori: [...new Set(coda.filter(c => c.liv === 1).map(c => c.u.uid))] } : {}),
       capienza: Math.max(3, ...gg.map(x => x.voci.length)) + 1, unita, fonteMappa: 'toc', iper: errori || undefined,
       livelloIntensita: bio ? bio.livello : undefined, avvisiBio: bio && bio.avvisi.length ? bio.avvisi : undefined,
       nota: avanzi ? 'Piano parziale. Attività fuori calendario (' + avanzi + '): ' + [...new Set(esclusi)].join(', ') + '.' : undefined,
@@ -811,11 +793,6 @@ const Pianificatore = (() => {
   /** v0.60 «Taglio»: 3 livelli invece di 5. I piani salvati con 4 o 5 vengono portati a 3 (il più vicino) alla lettura. */
   const livelloValido = (x: any): IntensitaPiano => clamp(Math.round(+x) || 2, 1, 3) as IntensitaPiano;
   const configLivello = (l: number) => MATRICE_LIVELLI[livelloValido(l) - 1];
-  /** Livello minimo che regge le ore chieste (mai sotto quello scelto). */
-  function livelloPerOre(liv: number, ore: number): number {
-    while (liv < 3 && ore > configLivello(liv).oreRealiMax) liv++;
-    return liv;
-  }
   /** Seleziona una sessione breve dalla banca pronta. Non cambia la copertura totale e conserva il microstep. */
   function sessioniQuiz<T extends { id: string }>(banche: BancaMicroQuiz<T>[], livello: number): SessioneMicroQuiz<T>[] {
     const richieste = configLivello(livello).itemPerMicroQuiz;
@@ -1019,7 +996,7 @@ const Pianificatore = (() => {
   /** Vincoli del gradino g: tagli e, da G3, finestre allargate alla giornata del profilo (unione con quelle scelte) e ore = la giornata. */
   function vincoliDi(v: VincoliPianoAI, g: number): VincoliPianoAI {
     const t = taglioDi(g), x: VincoliPianoAI = { ...v, gradino: g, taglio: t };
-    if (!t.finestraIntera) return x;
+    if (!t.finestraIntera || v.oreFisse) return x;
     const [a, b] = giornataProfilo(v), gs = [...new Set((v.finestreSettimanali || []).map(f => +f.giornoSettimana))];
     x.finestreSettimanali = gs.map(d => { const f = v.finestreSettimanali.filter(y => +y.giornoSettimana === d);
       return { giornoSettimana: d, oraInizio: hhmm(Math.min(a, ...f.map(y => minDi(y.oraInizio)))), oraFine: hhmm(Math.max(b, ...f.map(y => minDi(y.oraFine)))) }; });
@@ -1132,7 +1109,7 @@ const Pianificatore = (() => {
     return { piano, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, errore: (m as any).errore };
   }
 
-  return { conSvolto, livelloPerOre, NOMI_G, finestraFinale, giorniFinaleDi, segnaliIper, materiaSk, occupatoDaEventi, occupatoDaApp, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
+  return { quotaFatta, livelliDi, daFare, NOMI_G, finestraFinale, giorniFinaleDi, segnaliIper, materiaSk, occupatoDaEventi, occupatoDaApp, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
     unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, fuoco, pagineStudio, ordineTopologico, ordineLogica, sanitizzaPrereq, intervalliFsrs, s0,
     compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, scala, LIMITE_SERA, MAX_TOKEN_MAPPA, pulisci, clamp, scartoPagine, LOGICHE,
     // v0.56 (BP5)

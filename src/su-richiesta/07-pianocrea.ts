@@ -37,42 +37,6 @@ const PianoCrea = (() => {
         + ' Ogni gradino toglie qualcosa in più: il consigliato è il primo che ci sta. Nessuna chiamata AI.'),
       h('ol.pai-gradini', null, ...sc.gradini.map(riga)), coda);
   }
-  /** 156: Ricalcola che non ci sta più (AdattaPiano.ricalcola) → la stessa scala in un foglio; il gradino scelto si riapplica al piano.
-   *  `deload`: giorno di ripresa se era un de-load (niente scala: il de-load non si applica). `altro` assente: si viene da «Ore e livello»,
-   *  il cui foglio resta sotto (A, 17/12). Si risolve con l'esito del ricalcolo scelto, false se si chiude senza scegliere. */
-  function critico(r: { fatt: FattibilitaAI; scala?: ScalaPiano }, deload: string, scegli: (g: number) => Promise<boolean>, altro?: () => void): Promise<boolean> {
-    if (deload || !r.scala) { avviso((deload ? 'Servirebbe un de-load di 48 h, ma dal ' + deload + ' il piano non regge: niente de-load. ' : 'Il piano non ci sta: ') + r.fatt.rimedi.map(x => x.testo).join(' · '), 12000); return Promise.resolve(false); }
-    const sc = r.scala;
-    return new Promise(fine => {
-      let scelto = false;
-      const sh = foglio({ titolo: 'Ricalcola il piano', allaChiusura: () => { if (!scelto) fine(false); },
-        corpo: listaScala(sc, r.fatt, 1, g => { scelto = true; sh.chiudi(); void scegli(g).then(fine); },
-          altro ? h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: () => { sh.chiudi(); altro(); } }, 'Cambia ore e livello')) : null,
-          altro ? 'Da oggi le ore non bastano: scegli cosa togliere' : 'Con queste ore non ci sta: scegli cosa togliere') });
-    });
-  }
-
-  /** B (17/12): Gestisci › «Gradino N: cosa è tolto»: cosa toglie, unità fuori (G6) o compresse (G7), e «Cambia gradino» con la stessa scala
-   *  ricalcolata da oggi senza gradino; il gradino 1 che ci sta riporta al piano intero (gradino tolto). */
-  function gradino(p: PkPianoAI, A: typeof AdattaPiano): void {
-    const gr = p.gradino; if (!gr) return;
-    const elenco = (t: string, x?: string[]) => x && x.length ? h('p', null, h('b', null, t + ' (' + x.length + '): '), x.join(', ') + '.') : null;
-    const cambia = async () => {
-      sh.chiudi();
-      const s = await A.svolto(p), tutte = (p.unita || []).concat(p.unitaFuori || []), v = PianiAI.gruppoVivo({ ...p.vincoliAI, profiloBio: PianiAI.profiloSalvato() || p.vincoliAI.profiloBio, gradino: undefined, taglio: undefined }, p.id);
-      const r = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita: tutte.map(u => ({ ...u, minutiBase: Math.round(u.minutiBase * s.ritmo) })), pid: p.id, titolo: p.titolo }), fatti: s.fatti, soloStima: true });
-      const sc = r.scala; if (!sc) { avviso('Nessuna unità da pianificare da oggi.'); return; }
-      const f2 = foglio({ titolo: 'Cambia gradino', corpo: listaScala(sc, r.fatt, 1, g => {
-        f2.chiudi(); p.vincoliAI.gradino = g > 1 || sc.gradini[0].stato === 'critico' ? g : undefined; void A.ricalcola(p);
-      }, null, 'Ora il piano è al gradino ' + gr.g + ': scegli quanto togliere') });
-    };
-    // «Come sopra» della scala qui non ha un sopra: si dicono i gradini precedenti per nome (tagli cumulativi)
-    const N = Pianificatore.NOMI_G, tolto = gr.tolto.replace(/^Come sopra,\s*(e\s+)?/, () => 'Con i tagli ' + (gr.g > 3 ? 'dei gradini 2–' + (gr.g - 1) : 'del gradino 2') + ' (' + N.slice(2, gr.g).join(', ').toLowerCase() + '), ');
-    const sh = foglio({ titolo: 'Gradino ' + gr.g, corpo: h('div.pai-gr-tolto', null, h('h3', null, N[gr.g]), h('p', null, tolto), elenco('Fuori dal piano', gr.fuori), elenco('Compresse', gr.compresse),
-      h('p.tenue.piccolo', null, 'Se le ore o la data cambiano, puoi scegliere un altro gradino: il piano si ricalcola da oggi.'),
-      h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => void cambia() }, 'Cambia gradino'))) });
-  }
-
   /** `dalLibro`: true = il libro più adatto della Biblioteca; un id = proprio quel libro (dalla scheda del libro). */
   function apri(dalLibro: boolean | string = false, gen?: AvvioSchede): Promise<void> { return PianiAI.adatta(A => apri0(A, dalLibro, gen)); }
   function apri0(A: typeof AdattaPiano, dalLibro: boolean | string, gen?: AvvioSchede): void {
@@ -358,5 +322,5 @@ const PianoCrea = (() => {
       az.length ? az : undefined);
   }
 
-  return { apri, critico, gradino };
+  return { apri };
 })();

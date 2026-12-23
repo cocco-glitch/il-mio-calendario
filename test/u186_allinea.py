@@ -8,11 +8,10 @@ Controlli (360 px, owner, 0 token, rete chiusa):
 A) piano 19:00–23:30 con limite 23:30: nei giorni con studio oltre le 23:00 il ripasso serale è alle 22:59;
 B) piano 19:00–22:30 con limite 22:30: il ripasso serale è alla fine dell'ultima sessione (tra 21:30 e 22:30);
 C) piano 15:00–19:00: il ripasso serale resta alle 21:30 (controllo: niente cambia per chi studia di giorno);
-D) «Ricalcola da oggi» critico → scala dei gradini con «Cambia ore e livello» → apre il foglio; dal foglio stesso, critico → la scala
-   sopra il foglio (156 A, 17/12: prima solo l'avviso con i rimedi), senza «Cambia ore e livello»; scelto il gradino si chiudono entrambi."""
+D) un ricalcolo che non ci sta → l'anteprima (23/12) con ore e tagli nello stesso foglio: cambiate le ore i tagli spariscono, scelto un taglio si salva."""
 import os, sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url, attesa
+from comune import conferma_ricalcolo, ricalcolo_pronto, servi, chiudi_rete, ruolo_url, attesa
 
 srv, BASE = servi()
 err = []
@@ -79,31 +78,16 @@ with sync_playwright() as p:
         # da oggi regge solo con 4 h: con 0,5 h al giorno il ricalcolo è critico
         pg.evaluate("""async () => { await caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined');
           const p = Studio.pkPiani().find(x => x.id === 'ai-crit'); p.vincoliAI = { ...p.vincoliAI, maxOreGiorno: 0.5 }; void AdattaPiano.ricalcola(p); }""")
-        pg.wait_for_selector('.foglio .pai-scala', timeout=10000)
-        ok(pg.locator('.foglio .pai-gradino').count() == 7, 'D: «Ricalcola da oggi» critico mostra la scala dei gradini (%d)' % pg.locator('.foglio .pai-gradino').count())
-        bt = pg.locator('.foglio button', has_text='Cambia ore e livello')
-        ok(bt.count() == 1, 'D: il foglio della scala ha «Cambia ore e livello»')
-        if bt.count():
-            if '--foto' in sys.argv:
-                pg.wait_for_function("() => [...document.querySelectorAll('.avviso')].every(x => getComputedStyle(x).opacity === '1')")
-                pg.screenshot(path=os.environ.get('FOTO', 'u186-allinea.png'))
-            bt.click()
-            pg.wait_for_selector('.foglio:has-text("Ore max/giorno")', timeout=5000)
-            ok(pg.locator('.foglio').count() == 1, 'D: il pulsante apre «⚙ Ore e livello» del piano')
-            # 156 A: dal foglio stesso, ore a 0,5 e «Ricalcola» → la scala sopra il foglio (prima: solo l'avviso con i rimedi)
-            pg.locator('.foglio input[aria-label="Ore massime al giorno"]').fill('0.5')
-            pg.locator('.foglio-testa button.forte', has_text='Ricalcola').click()
-            pg.wait_for_selector('.foglio .pai-scala', timeout=10000)
-            ok(pg.locator('.foglio').count() == 2 and pg.locator('.foglio .pai-gradino').count() == 7,
-               'D: da «⚙ Ore e livello» il piano che non ci sta mostra la scala sopra il foglio (%d fogli)' % pg.locator('.foglio').count())
-            ok(pg.locator('.foglio button', has_text='Cambia ore e livello').count() == 0, 'D: lì niente «Cambia ore e livello» (il foglio è sotto)')
-            cons = pg.locator('.foglio .pai-gradino.consigliato'); g = int(cons.locator('.pai-g-num').inner_text()) if cons.count() else 0
-            if cons.count(): cons.click()
-            pg.wait_for_function("() => !document.querySelector('.foglio')", timeout=20000)
-            pv = pg.evaluate("() => { const p = Studio.pkPiani().find(x => x.id === 'ai-crit'); return { ore: p.vincoliAI.maxOreGiorno, g: p.vincoliAI.gradino, pg: p.gradino && p.gradino.g }; }")
-            ok(pv['ore'] == 0.5 and pv['g'] == g and pv['pg'] == g, 'D: scelto G%s il piano tiene 0,5 h e il gradino, e i due fogli si chiudono (%s)' % (g, pv))
-            largo = pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth")
-            ok(largo, 'D: niente scorrimento orizzontale a 360 px')
+        ricalcolo_pronto(pg)
+        ok(pg.locator('.foglio').count() == 1 and pg.locator('.pai-gradini').count() == 1, 'D: il ricalcolo che non ci sta apre l’anteprima con i tagli, un foglio solo')
+        ore = pg.locator('.ric input[aria-label="Ore al giorno"]'); ok(ore.input_value() == '0.5', 'D: con le 0,5 h del piano (%s)' % ore.input_value())
+        ore.fill('4'); pg.wait_for_selector('.ric-attesa'); ricalcolo_pronto(pg)
+        ok(pg.locator('.pai-gradini').count() == 0, 'D: le ore si cambiano lì: con 4 h i tagli spariscono')
+        ore.fill('0.5'); pg.wait_for_selector('.ric-attesa'); ricalcolo_pronto(pg)
+        cons = pg.locator('.pai-gradino.consigliato'); g = int(cons.get_attribute('data-g')); cons.click(); conferma_ricalcolo(pg)
+        pv = pg.evaluate("() => { const p = Studio.pkPiani().find(x => x.id === 'ai-crit'); return { ore: p.vincoliAI.maxOreGiorno, g: p.vincoliAI.gradino, pg: p.gradino && p.gradino.g }; }")
+        ok(pv['ore'] == 0.5 and pv['g'] == g and pv['pg'] == g, 'D: scelto G%s il piano tiene 0,5 h e il taglio (%s)' % (g, pv))
+        ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'D: niente scorrimento orizzontale a 360 px')
     ok(not pagina_err, 'nessun errore in pagina (%s)' % pagina_err[:2])
     b.close()
 

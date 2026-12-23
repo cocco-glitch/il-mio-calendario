@@ -11,7 +11,8 @@
 Biologia in italiano ed economia in inglese, dati inventati. Uso: python3 test/ricalcola_fatto.py"""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, chiudi_rete
+from comune_ricalcola import CREA
+from comune import conferma_ricalcolo, ricalcolo_pronto, servi, ruolo_url, chiudi_rete
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, BASE = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(QUI, '..', 'dist'))
@@ -21,25 +22,6 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 
-CREA = """async ([cod, nome, n, giorni, opz]) => { await Studio.pronto(); await caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined'); await caricaChunk('uso.js', () => typeof Uso !== 'undefined');
-  const U = Array.from({ length: n }, (_, i) => ({ uid: 'U' + (i + 1), titolo: nome + ' ' + (i + 1), prereq: [], densita: 3, minutiBase: 160, concettiChiave: [] })), data = ymd(piuGiorni(oggi(), giorni));
-  const v = { materiaCodice: cod, archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: data, livelloPartenza: 'intermedio', livelloObiettivo: 4, giorniFinale: Pianificatore.giorniFinaleDi(ymd(oggi()), data),
-    finestreSettimanali: [1, 2, 3, 4, 5, 6, 0].map(g => ({ giornoSettimana: g, oraInizio: '08:00', oraFine: '21:00' })), maxOreGiorno: 6, livelloIntensita: 3, profiloBio: { cronotipo: 'intermedio', oreSonnoMedie: '7-9', bloccoMin: 50 }, ...opz };
-  const x = await Pianificatore.creaPiano(v, PianiAI.dipendenze({ usaAI: false, unita: U, pid: 'ai-rf', titolo: 'Piano ' + nome }));
-  if (!x.piano.gradino) x.piano.unita = U; PianiAI.salvaPiano(x.piano);
-  window.P = () => Studio.pkPiani().find(p => p.id === 'ai-rf');
-  window.V = (u, l) => P().giorni.flatMap(g => g.voci).filter(v => v.uid === u && (!l || v.livelloCognitivo === l) && !v.isRipassoFSRS);
-  window.daFare = (u, l) => V(u, l).filter(v => !Studio.stepFatto(v.k, P())).reduce((a, v) => a + v.min, 0);
-  window.fatte = (u, l) => V(u, l).filter(v => Studio.stepFatto(v.k, P())).length;
-  const s = r => Stato.salva({ updatedAt: 0, ...r }, true);
-  window.lez = (u, n, pos, id = 'lz-' + u, piano) => s({ id, type: 'lezione', v: 1, fileId: 'lib-x', pagine: [1, 2], titolo: 'x', livello: 'media', pos, piano: piano === undefined ? V(u, 1)[0].k : piano, schermate: Array.from({ length: n }, (_, i) => ({ concetto: 'c' + i, pagine: [1], testo: 't', livello: 'media', domande: [] })) });
-  window.quiz = (u, n, risposte, id = 'qc-' + u) => { s({ id, type: 'qcreato', titolo: 'q', materia: 'x', creato: new Date().toISOString(), ...(u ? { pianoId: 'ai-rf', uid: u } : {}), domande: Array.from({ length: n }, (_, i) => ({ id: id + '-' + i, sk: id, t: 'fill', lv: 'Completamento', q: 'a' + i, a: ['1'], show: '1', e: 'b' })) });
-    for (let i = 0; i < risposte; i++) s({ id: 'sq-' + id + '-' + i, type: 'statq', sk: id, n: 1, ok: i % 2, esito: !!(i % 2), ultima: ymd(piuGiorni(oggi(), i % 2 ? 0 : -1)) }); };
-  window.carte = (u, n, viste) => { const mz = creaMazzoPiano('ai-rf', u, 'm'); for (let i = 0; i < n; i++) { s({ id: 'ca-' + u + i, type: 'carta', mazzo: mz, f: 'f' + i, r: 'r', tipo: 'base' });
-    if (i < viste) s({ id: 'mem-cr-ca-' + u + i, type: 'memoria', er: 'carta:ca-' + u + i, d: 5, s: 3, due: ymd(piuGiorni(oggi(), 3)), ultimo: ymd(oggi()), log: [] }); } return Carte.voci().filter(v => v.c.mazzo === mz && Carte.mem(v)).length; };
-  window.timer = (k, m) => { const d = new Date(); s({ id: 'ses-' + uid(), type: 'sessione', data: ymd(d), inizio: dtStr(d), dev: Privacy.idDispositivo(), minuti: m, m: materiaDi(k), k, titolo: 'x' }); };
-  window.ric = async () => { await AdattaPiano.ricalcola(P()); document.querySelectorAll('dialog[open]').forEach(d => d.close()); return P().rev || 0; };
-  return { n: P().giorni.length, l1: V('U1', 1).map(v => v.min), g: P().gradino ? P().gradino.g : 0, fuori: (P().unitaFuori || []).length, chunk: typeof Materiali !== 'undefined' }; }"""
 
 with sync_playwright() as pw:
     br = pw.chromium.launch()
@@ -96,22 +78,19 @@ with sync_playwright() as pw:
     ctx, pg, s = caso(n=90, giorni=20, opz={'gradino': 6, 'quota': .3, 'gruppo': ['ai-rf', 'ai-altro']})
     ok(s['g'] == 6 and s['fuori'] > 0, 'F5 si parte dal gradino 6 con %s argomenti fuori' % s['fuori'])
     pg.evaluate("ric"); g = pg.evaluate("() => [P().gradino && P().gradino.g, P().vincoliAI.gradino]"); ok(g == [6, 6], 'F5 niente di cambiato: il gradino resta (%s)' % g)
-    def foglio(campo, valore):
-        pg.evaluate("() => AdattaPiano.modifica(P())"); d = pg.locator('dialog[open]').last; d.locator('input[aria-label="%s"]' % campo).fill(valore)
-        if FOTO: pg.screenshot(path=os.path.join(FOTO, 'ricalcola-%s.png' % campo.split()[0].lower()))
-        rev = pg.evaluate("() => P().rev || 0"); d.locator('.foglio-testa button.forte').click(); return rev
+    def foglio(css, valore):
+        pg.evaluate("() => AdattaPiano.modifica(P())"); ricalcolo_pronto(pg); pg.locator('.ric ' + css).first.fill(valore); pg.locator('.ric ' + css).first.dispatch_event('change'); pg.wait_for_selector('.ric-attesa'); ricalcolo_pronto(pg)
     pg.evaluate("() => { const p = P(); p.vincoliAI.quota = undefined; p.vincoliAI.gruppo = undefined; PianiAI.salvaPiano(p); }")
-    rev = foglio('Data obiettivo', pg.evaluate("() => ymd(piuGiorni(oggi(), 120))")); pg.wait_for_function("r => (P().rev || 0) > r", arg=rev)
+    foglio('input[type=date]', pg.evaluate("() => ymd(piuGiorni(oggi(), 120))")); conferma_ricalcolo(pg)
     x = pg.evaluate("() => ({ g: P().vincoliAI.gradino || 0, pg: P().gradino ? 1 : 0, u: P().unita.length, fuori: (P().unitaFuori || []).length, l1: new Set(P().giorni.flatMap(g => g.voci).filter(v => v.livelloCognitivo === 1 && !v.isRipassoFSRS).map(v => v.uid)).size, s: document.documentElement.scrollWidth })")
     ok(x == {'g': 0, 'pg': 0, 'u': 90, 'fuori': 0, 'l1': 90, 's': 360}, 'F5 data spostata: gradino tolto, i 90 argomenti tornano tutti, ognuno con la lezione (%s)' % x); ctx.close()
     ctx, pg, s = caso(n=90, giorni=20, opz={'gradino': 6, 'quota': .3, 'gruppo': ['ai-rf', 'ai-altro']})
-    foglio('Ore massime al giorno', '1'); pg.wait_for_selector('.pai-gradini'); ok(pg.evaluate("() => (P().rev || 0) === 0 && document.querySelectorAll('.pai-gradino').length === 7 && document.documentElement.scrollWidth <= 360"), 'F5 ore cambiate e non bastano: si apre la scala, il gradino 6 non si riapplica in silenzio')
-    if FOTO: pg.screenshot(path=os.path.join(FOTO, 'ricalcola-scala.png'))
-    ctx.close()
+    foglio('input[aria-label="Ore al giorno"]', '1'); x = pg.evaluate("() => [P().rev || 0, document.querySelector('.pai-gradino[data-g=\"6\"] .pai-g-stato').textContent, document.querySelectorAll('.pai-gradino[aria-pressed=true]').length, document.documentElement.scrollWidth]")
+    ok(x[0] == 0 and 'scelto l’altra volta' in x[1] and x[2:] == [0, 360], 'F5 ore cambiate e non bastano: la scala si apre, il gradino 6 di prima è segnato ma non scelto da solo (%s)' % x); ctx.close()
 
     # F6 fine del timer → «Ripianificare?»; de-load
     ctx, pg, s = caso(); pg.evaluate("() => { lez('U1', 4, 3); quiz('U1', 10, 10); carte('U1', 4, 4); void AdattaPiano.dopoTimer(V('U2', 1)[0].k, 10); }")
-    pg.get_by_role('button', name='Non ancora').click(); pg.locator('dialog[open] button', has_text='↻ Ricalcola').click(); pg.wait_for_function("() => (P().rev || 0) === 1")
+    pg.get_by_role('button', name='Non ancora').click(); pg.locator('dialog[open] button', has_text='↻ Ricalcola').click(); conferma_ricalcolo(pg); pg.wait_for_function("() => (P().rev || 0) === 1")
     ok(pg.evaluate("() => daFare('U1') === 0 && fatte('U1') > 0"), 'F6 dal timer: il lavoro svolto è riconosciuto'); ctx.close()
     ctx, pg, s = caso(); pg.evaluate("() => { lez('U1', 4, 3); quiz('U1', 10, 10); carte('U1', 4, 4); }")
     r = pg.evaluate("async () => { const d = Pianificatore.attivaDeload(P(), { oggi: ymd(oggi()), motivo: 'prova' }); const x = await AdattaPiano.ricalcola(d, undefined, { vivo: () => true }); const gg = P().giorni.map(g => g.data); return [x, P().rev, daFare('U1'), gg.length - new Set(gg).size]; }"); ok(r == [True, 1, 0, 0], 'F6 de-load: il lavoro svolto è riconosciuto e nessun giorno compare due volte (%s)' % r); ctx.close()

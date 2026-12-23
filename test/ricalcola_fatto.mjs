@@ -22,8 +22,9 @@ function vero(c, m) { if (!c) throw new Error(m || 'condizione falsa'); }
 const sb = { console, Math, Date, JSON, Promise, Set, Map, fetch: async () => { throw new Error('rete vietata nei test'); } };
 vm.createContext(sb);
 const carica = (f, nome) => vm.runInContext(ts.transpileModule(fs.readFileSync(path.join(RAD, 'src', f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText + (nome ? '\n;this.' + nome + ' = ' + nome + ';' : ''), sb);
-carica('01-json.ts', 'JsonAI'); carica('01-righecarta.ts'); carica('07-fsrs.ts', 'Fsrs'); carica('07-testopdf.ts', 'TestoPdf'); carica('su-richiesta/07-indicepagine.ts', 'IndicePagine'); carica('07-neuro.ts', 'Neuro');
+carica('01-util.ts', 'ymd'); vm.runInContext('this.piuGiorni = piuGiorni; this.daYmd = daYmd;', sb); carica('01-json.ts', 'JsonAI'); carica('01-righecarta.ts'); carica('07-fsrs.ts', 'Fsrs'); carica('07-testopdf.ts', 'TestoPdf'); carica('su-richiesta/07-indicepagine.ts', 'IndicePagine'); carica('07-neuro.ts', 'Neuro');
 carica('07-pianificatore.ts', 'Pianificatore'); carica('su-richiesta/07-mappapiano.ts', 'MappaPiano');
+carica('su-richiesta/07-adattapiano.ts', 'AdattaPiano');
 const P = sb.Pianificatore, OGGI = '2026-12-23', ESAME = '2027-01-11';
 
 const LIBRI = {
@@ -74,7 +75,7 @@ const PIANO = (pid = 'ai-x', taglio) => ({ id: pid, vincoliAI: { livelloObiettiv
 // lavoro svolto come lo rende svolti() (07-extra.ts): quando è stata vista ogni parte (tt), su tot
 const lz = (u, n, tot = 4, g) => ({ t: 'lez', u: 'x~' + u, tt: Array(n).fill(ms(g)), tot }), cr = (u, n, tot = 4, due) => ({ t: 'carte', u: 'x~' + u, tt: Array(n).fill(ms()), tot, due });
 const qz = (u, n, tot = 10, gg = ['2026-12-21']) => ({ t: 'quiz', u: 'x~' + u, tt: Array.from({ length: n }, (_, i) => ms(gg[i % gg.length])), tot });
-const svolto = (mat, { grup = [], prog = [], piano = PIANO() } = {}) => { const f = {}, v = P.conSvolto(piano, f, new Map(grup), mat, prog, OGGI); return [Object.fromEntries(Object.entries(f).filter(([k]) => !/~C$/.test(k)).map(([k, x]) => [k, x.quota])), [...v]]; };
+const svolto = (mat, { grup = [], prog = [], piano = PIANO() } = {}) => { const f = {}, v = sb.AdattaPiano.conSvolto(piano, f, new Map(grup), mat, prog, OGGI); return [Object.fromEntries(Object.entries(f).filter(([k]) => !/~C$/.test(k)).map(([k, x]) => [k, x.quota])), [...v]]; };
 const gr = (tot, fatto, parti, o = {}) => ({ tot, fatto, data: '', fin: 0, v: parti.map((min, i) => ({ k: 'p' + i, min })), ...o });
 await t('R4 ogni materiale al suo livello; mai svolto, mazzo vuoto e altro piano non contano', () => {
   eq(svolto([lz('U1', 4), cr('U1', 2), qz('U2', 10)])[0], { 'U1~L1': 1, 'U1~L2': 0.5, 'U2~L3': 1 });

@@ -9,7 +9,7 @@ senza cambi = stesso stato, stesse voci, stessa logica. Caso d'errore: il calcol
 nel modulo, nessun piano salvato, modulo aperto con i campi com'erano (si può riprovare)."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, MASCOTTE_SPENTA
+from comune import conferma_ricalcolo, ricalcolo_pronto, servi, chiudi_rete, MASCOTTE_SPENTA
 
 RAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 err = []
@@ -40,10 +40,10 @@ def ricalcola(pg, pid):
     pg.evaluate(APRI, pid); pg.wait_for_selector('[aria-label="Altre azioni del piano"]')
     pg.get_by_role('button', name='Altre azioni del piano').first.click(); pg.wait_for_selector('.tendina-menu')
     pg.locator('.tendina-menu button', has_text='Ricalcola').first.click()
-    pg.wait_for_selector('.foglio select[aria-label="Ordine dei materiali"]')
+    ricalcolo_pronto(pg)
     rev = pg.evaluate("id => Studio.pkPiani().find(p => p.id === id).rev || 0", pid)
-    pg.locator('.foglio-testa button.forte', has_text='Ricalcola').click()
-    pg.wait_for_function("([id, r]) => (Studio.pkPiani().find(p => p.id === id).rev || 0) > r && !document.querySelector('.foglio select[aria-label=\"Ordine dei materiali\"]')", arg=[pid, rev], timeout=30000)
+    conferma_ricalcolo(pg)
+    pg.wait_for_function("([id, r]) => (Studio.pkPiani().find(p => p.id === id).rev || 0) > r", arg=[pid, rev], timeout=30000)
 
 with sync_playwright() as pw:
     srv, base = servi(os.path.join(RAD, 'dist'))
