@@ -301,3 +301,6 @@
 - UTENTE: «sì, se i test sono verdi metti online e aggiorna l'artefatto». Vale per e7735b2d (rimandi, figure, «Tutti i libri»), CI 51408043582 in corso. Limite detto all'utente: «Figura 6a» può aprire la 6 se la 6a ha una didascalia sua fuori dalla lezione; lo chiude E in un ramo nuovo dopo A.
 - L'utente vuole vedere lo schizzo dell'anteprima di Ricalcola appena pronto (C, design/ricalcola/).
 - A: ced59cee, m01 chiusa, 12 risposte grezze del banco 3 identiche. Sul banco 2 due giuste respinte: n01 (dati di un caso scritti dallo studente) e n04 (catena «12 / √36 = 12 / 6 = 2»). Ad A e D. chiedi-lezione.js 8.163/8.192: forse servirà chiedere il tetto.
+
+## 18:45Z
+- CONTI ced59cee: D ritira il SÌ, è NO. I varchi sono chiusi (segno, percentuale, 1-2-100, numero dello studente: 0-1 su 80), ma respinge i dati di un caso: passano 2 risposte giuste su 24 (661d1b9e: 24). Scelta: respingi solo la richiesta di conferma e i confronti falsi; il resto passa con la riga del codice «Dal tuo messaggio, non dal libro: 180.» (testo da far approvare all’utente); catene spezzate sugli «=». I 24 casi diventano un gruppo fisso.
