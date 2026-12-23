@@ -77,7 +77,7 @@ const Calcolo = (() => {
   function formatta(x: number): string {
     if (x === 0) return '0';
     const a = Math.abs(x);
-    if (a >= 1e5 && a < 1e12 && (Number.isInteger(x) || a < 1e7)) return String(+x.toFixed(2)).replace('.', ',');   // 123456789 + 1 non perde cifre
+    if (a >= 1e6 && (a < 1e7 || a < 1e12 && Number.isInteger(x))) return String(Math.round(x));   // 123456789 + 1 non perde cifre
     if (a >= 1e7 || a < 1e-4) { const [m, e] = x.toExponential(3).split('e'); return m.replace(/\.?0+$/, '').replace('.', ',') + '·10^' + (+e); }
     return String(+x.toPrecision(6)).replace('.', ',');
   }
