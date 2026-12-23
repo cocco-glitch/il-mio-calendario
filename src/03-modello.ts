@@ -148,18 +148,18 @@ const LISTE_IMP = ['aiutiVisti', 'widget', 'widgetNascosti', 'tabNascoste', 'gca
 /**
  * R1 (23/12): la forma di ogni tipo di record in un posto solo. La controllano l'apertura, ogni unione (backup, Drive, ponte, nuvola) e ogni salvataggio.
  * Ci sono solo i campi che, rovinati, facevano cadere una schermata: misurati uno per uno (test/forma_dati.py), non immaginati.
- * Valore: espressione = testo che la rispetta (un numero, o una lista di numeri, diventa testo); '' = testo qualunque; [x] = lista di x; [] = lista di liste; {…} = oggetto.
+ * Valore: espressione = testo che la rispetta (un numero, o una lista di numeri, diventa testo); '' = testo qualunque; 0 = numero; { '0!': … } = lista a posti fissi; [x] = lista di x; [] = lista di liste; {…} = oggetto.
  * Nome: «campo!» = senza, l'elemento non si può usare; «campo+» = se manca o è sbagliato riparte vuoto; «campo» = se è sbagliato si ignora;
  * «lista?» = la sostanza del record: se manca è vuota, se nessun elemento si salva il record va da parte.
  * Un elemento inservibile (una voce senza chiave) si toglie dalla lista e il resto si vede. La pulizia vale per la VISTA: vedi ORIGINE.
  */
-type Forma = RegExp | '' | Forma[] | { [campo: string]: Forma };
+type Forma = RegExp | '' | 0 | Forma[] | { [campo: string]: Forma };
 const T_ = /^/, GG_ = /^\d{4}-\d{2}-\d{2}/, SUB_: Forma = { 'n+': '', 'microstep+': [{ 'schede+': [{ pagine: T_ }] }] };
 const ESITO_: Forma = { 'chiave!': T_, chiavi: [T_] }, NOTA_: Forma = { 'titolo+': '', 'testo+': '', mano: { 't+': [T_] } };
 const FORMA_REC: Record<string, Forma> = {
   evento: { 'inizio!': GG_, 'fine!': GG_, 'titolo+': '', checklist: [{}], exdate: [T_], rrule: { 'freq!': /^[DWMY]$/, byday: [] } }, task: { 'titolo+': '', scadenza: GG_ },
   appunto: NOTA_, nota: NOTA_, categoria: { 'nome+': '' }, mazzo: { 'nome+': '' }, materia: { 'nome+': '' }, carta: { 'f+': '', 'r+': '', origine: { scheda: T_ } },
-  esame: { 'data!': GG_, materie: [T_] }, memoria: { 'er!': T_, ultimo: T_ }, mappa: { 'nodi?': [{ 'id!': T_, padre: T_, 't+': '' }], legami: [{ 'da!': T_, 'a!': T_ }] }, sessione: { m: T_ }, progresso: { deboli: [[]] },
+  esame: { 'data!': GG_, materie: [T_] }, memoria: { 'er!': T_, ultimo: T_ }, mappa: { 'nodi?': [{ 'id!': T_, padre: T_, 't+': '' }], legami: [{ 'da!': T_, 'a!': T_ }] }, sessione: { m: T_, 'data!': GG_, inizio: '', k: T_, dev: T_, lz: { '0!': T_, '1!': 0, '2!': 0 } }, uso: { 'g!': GG_, 'l+': [[]] }, progresso: { deboli: [[]] },
   statq: { 'sk+': '' }, domanda: { 'schedaId+': '' }, simulazione: { 'data!': T_, deboli: [[]] }, esitoesame: ESITO_, fotoesame: ESITO_,
   sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
   innesto: { 'k!': T_, 'cod!': T_, 'data!': GG_, 'sub!': SUB_, ripassi: [{}] },
@@ -184,6 +184,7 @@ function riporta(o: unknown, prima: unknown, ora: unknown): unknown {
 function inForma(v: unknown, f: Forma, scrivi: boolean, sostanza = false): unknown {
   if (f instanceof RegExp) { const n = (x: unknown) => typeof x === 'number' && isFinite(x), t = n(v) || Array.isArray(v) && v.length && v.every(n) ? String(v) : v; return typeof t === 'string' && f.test(t) ? t : NO_; }
   if (f === '') return typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : '';
+  if (f === 0) return typeof v === 'number' && isFinite(v) ? v : NO_;
   if (Array.isArray(f)) {
     if (!Array.isArray(v)) return NO_;
     if (!f.length) return v;
@@ -191,13 +192,14 @@ function inForma(v: unknown, f: Forma, scrivi: boolean, sostanza = false): unkno
     if (b.length < l.length) perso ||= 'un elemento della lista';
     return b.length < l.length ? sostanza && !b.length ? NO_ : b : l.every((x, i) => x === v[i]) ? v : l;
   }
-  if (!eOggetto(v)) return NO_;
+  if (!eOggetto(v) && !(Array.isArray(v) && '0!' in f)) return NO_;
+  const o = v as Record<string, unknown>;
   for (const k in f) {
-    const s = k.slice(-1), c = /[!+?]/.test(s) ? k.slice(0, -1) : k, y = v[c] ?? (s === '?' ? [] : undefined), serve = s === '!' || s === '?', x = y === undefined ? serve || s === '+' ? NO_ : v[c] : inForma(y, f[k], scrivi, s === '?');
-    if (x === v[c]) continue;
+    const s = k.slice(-1), c = /[!+?]/.test(s) ? k.slice(0, -1) : k, y = o[c] ?? (s === '?' ? [] : undefined), serve = s === '!' || s === '?', x = y === undefined ? serve || s === '+' ? NO_ : o[c] : inForma(y, f[k], scrivi, s === '?');
+    if (x === o[c]) continue;
     if (x === NO_ && serve) { colpa = c; return NO_; }
     tocca = true; if (x === NO_ && y !== undefined) perso = c;
-    if (scrivi) if (x !== NO_) v[c] = x; else if (s === '+') v[c] = f[k] === '' ? '' : []; else delete v[c];
+    if (scrivi) if (x !== NO_) o[c] = x; else if (s === '+') o[c] = f[k] === '' ? '' : []; else delete o[c];
   }
   return v;
 }
@@ -205,6 +207,7 @@ const TIPI_TESTO = new Set(['evento', 'task', 'nota', 'appunto', 'categoria', 'm
 const TESTI = ['titolo', 'testo', 'nome', 'f', 'r', 'q', 'note', 'colore'];
 /** Mappa: un solo centro, e nessun ramo o legame appeso a un nodo che non c'è. Vero se c'è da riattaccare qualcosa. */
 function staccata(r: Record<string, unknown>, scrivi = false): boolean {
+  if (!(r.nodi as unknown[] | undefined)?.length) { if (scrivi) { r.nodi = [{ id: 'n1', t: r.titolo, padre: null }]; r.legami = []; } return true; }   // mappa vuota: si vede il centro col suo titolo
   const g = r.legami, l = (Array.isArray(r.nodi) ? r.nodi : []).filter(eOggetto) as { id: unknown; padre?: unknown }[], c = l.find(n => n.padre === null) || l[0], ids = new Set(l.map(n => String(n.id))); let da = false;
   for (const n of l) { const giusto = n === c ? null : n.padre === null || ids.has(String(n.padre)) ? n.padre : c.id; if (n.padre !== giusto) { da = true; if (scrivi) n.padre = giusto; } }
   const b = Array.isArray(g) ? g.filter(y => eOggetto(y) && ids.has(String(y.da)) && ids.has(String(y.a))) : []; if (Array.isArray(g) && b.length < g.length) { da = true; if (scrivi) r.legami = b; }
@@ -220,7 +223,6 @@ function riparaRec(x: unknown, limiteFuturo = 0, qui = false): Rec | null {
   if (!r.deleted) {   // prima si guarda soltanto: ciò che va da parte resta com'era arrivato
     if (r.type === 'evento' && eOggetto(q) && /^(DAILY|WEEKLY|MONTHLY|YEARLY)$/i.test(String(q.freq))) tocca = true;   // come le scrive un .ics
     if (f && inForma(r, f, false) === NO_) return null;
-    if (r.type === 'mappa' && !(r.nodi as unknown[] | undefined)?.length) { colpa = 'nodi'; return null; }   // senza nemmeno un nodo non c'è niente da disegnare
     if (TIPI_TESTO.has(r.type) && TESTI.some(k => r[k] !== undefined && r[k] !== null && typeof r[k] !== 'string')) tocca = true;
     if (r.type === 'mappa' && staccata(r)) tocca = true;
     if (tocca && qui) ORIGINE.set(r, copiaRec(r));

@@ -49,7 +49,7 @@ STUB = """([files, elenco]) => {
 OGGI = '2026-11-19'
 
 def apri(pg):
-    pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(e => e.remove()); ImportaDrive.apri()")
+    pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(e => e.remove()); conImportaQuiz(() => ImportaQuiz.apri())")
     pg.wait_for_selector('.foglio >> text=/pacchett[oi] trovat/', timeout=8000)
     return pg.inner_text('.foglio')
 
@@ -59,7 +59,7 @@ with sync_playwright() as p:
     pg.add_init_script("try { localStorage.setItem('imc-quiz-modo','neuro') } catch (e) {}")
     pg.clock.install(time=OGGI + 'T09:00:00+01:00')
     pg.goto(URL); pg.wait_for_selector('.tabbar')
-    pg.wait_for_function("() => (typeof ImportaDrive === 'object' && typeof ImportaParti === 'object')", timeout=10000)
+    pg.wait_for_function("() => typeof ImportaDrive === 'object'", timeout=10000); ok(pg.evaluate("() => typeof ImportaParti") == 'undefined', 'R3: la lettura dei pacchetti non sta in app.js: arriva quando serve')
     pg.evaluate(STUB, [FILES, ELENCO])
     # 1) 2 parti su 3 + chiusura → una voce, mancano S05/S06
     t = apri(pg)
@@ -118,7 +118,7 @@ with sync_playwright() as p:
     ms = pg.evaluate("""async (files) => {
       const letti = Object.entries(files).map(([id, j]) => ({ id, name: id, cartella: 'biologia quiz', modificato: '2026-11-19T00:00:00Z', tipo: ImportaParti.classifica(j), step: ImportaParti.stepDi(j), json: j }));
       const t0 = performance.now(); const gruppi = ImportaParti.raggruppa(letti); let dom = 0;
-      for (const g of gruppi) { const { t, rapporto } = ImportaDrive.preparaGruppo(g); ImportaDrive.salva(t, { corso: '', piano: '', data: ymd(oggi()) }, g.step, { accumula: true, rapporto }); dom += t.domande; }
+      for (const g of gruppi) { const { t, rapporto } = ImportaQuiz.preparaGruppo(g); ImportaDrive.salva(t, { corso: '', piano: '', data: ymd(oggi()) }, g.step, { accumula: true, rapporto }); dom += t.domande; }
       const t1 = performance.now(); await Stato.flush?.(); const t2 = performance.now();
       const b = Stato.tutti('bancaimc').reduce((a, r) => a + r.domande.length, 0);
       return { dom, banca: b, ms: Math.round(t1 - t0), flush: Math.round(t2 - t1), gruppi: gruppi.length };

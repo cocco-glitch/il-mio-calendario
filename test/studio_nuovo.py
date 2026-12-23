@@ -1,7 +1,7 @@
 """«Studio unico», pezzo 2 (22/12/2026, progetto in diario/progetti, via B): interruttore, barra e pagina Progressi.
 - N1 spento: barra, Studio e Appunti di sempre; N2 l'interruttore sta in Altro › Studio e AI, la barra cambia e torna com'era;
 - N3 Ora: il punto più debole con i numeri veri, «Allenati su queste» apre un quiz di sole domande di quel tipo, prima le sbagliate, e la risposta conta;
-- N4 materia: ricordo, % del piano, punti deboli; sotto 8 risposte niente «debole»; N5 Memoria: argomenti dal più debole, tempo per strumento, timer a parte;
+- N4 materia: ricordo, % del piano, punti deboli; sotto 8 risposte niente «debole»; N5 Memoria: argomenti dal più debole, tempo per strumento e totale (timer e lezioni);
 - N6 ogni ingresso vecchio (esami, errori, statistiche, schede) arriva nella pagina giusta; N7 niente fuori schermo a 360 px, barra stretta in orizzontale."""
 from playwright.sync_api import sync_playwright
 import os
@@ -39,7 +39,7 @@ with sync_playwright() as p:
     pg.wait_for_function("() => document.querySelectorAll('.sn .sn-punto').length > 2 && document.querySelector('.sn .debole-riga')")
     r = pg.evaluate("() => [[...document.querySelectorAll('.sn .voce-titolo')].map(e => e.textContent), Esito.argomenti({ chiave: '', chiavi: [], nome: '', data: ymd(oggi()), materie: [], pianoId: 'ai-fis' }).filter(a => a[2] != null).sort((a, b) => a[2] - b[2]).map(a => a[1])]")
     ok(r[1] and [x for x in r[0] if x in r[1]] == r[1] and 'Market equilibrium' in r[0], 'N5 argomenti dei due piani, dal più debole (%s)' % r)
-    t = testo('.sn'); ok('Lezioni 1 h 30 min' in t and 'Libro 45 min' in t and '3 h 45 min ultimi 7 giorni' in t and 'Il timer è una misura a parte' in t, 'N5 tempo per strumento, il timer a parte e mai sommato')
+    t = testo('.sn'); ok('Lezioni 1 h 30 min' in t and 'Libro 45 min' in t and '5 h 15 min ultimi 7 giorni' in t and 'contati una volta' in t, 'N5 tempo per strumento e totale: timer 3 h 45 + lezioni 1 h 30')
     dove = {}
     for v in ('esami', 'errori', 'statistiche', 'schede', 'piano'):
         pg.evaluate("v => vaiStudio(v)", v); dove[v] = pg.evaluate("() => [UI.scheda, UI.scheda === 'progressi' ? UI.progVista : '', document.querySelector('.tabbar .attivo .tab-eti').textContent]")

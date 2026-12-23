@@ -49,7 +49,7 @@ const Crea = (() => {
     if (cosa === 'quiz') {
       if (f.k === 'piano') conGiornata(f.id!);   // G-3 (16/12, scelta dell'utente): dal piano si passa per «Prepara la giornata»
       else if (f.k === 'libro' && libro) CreaQuiz.perLibro(libro);
-      else if (f.k === 'importa') ImportaDrive.apri();
+      else if (f.k === 'importa') conImportaQuiz(() => ImportaQuiz.apri());
       else CreaQuiz.perArgomento('');
     } else if (cosa === 'carte') {
       if (f.k === 'appunto' && ap) void aiDomande(ap, righe => { const a = Stato.prendi<Appunto>(ap.id) || ap; a.testo = a.testo.replace(/\s*$/, '') + '\n\n## Domande\n' + righe.join('\n') + '\n'; const r = Appunti.salva(a); avviso('🃏 ' + (r[0] || righe.length) + ' flashcard create da «' + (a.titolo || 'appunto') + '».'); disegna(); });

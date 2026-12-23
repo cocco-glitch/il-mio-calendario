@@ -267,7 +267,7 @@ t('QuizApp passa tutte le risposte e il focus della banca; DomB.concetto facolta
   vero(/r\.dettagli = P\.filter\(x => !x\.d\.gen && x\.ok != null\)/.test(q) && /focus: B\.schede\[s\.id\]\.focus/.test(q) && /concetto\?: string; \}/.test(q));
   vero(!/'concetto'/.test(leggi('su-richiesta/07-contratto.ts').split('const Contratto')[0]), 'non in CHIAVI_QUIZ (obbligatorie)');
   vero(/FACOLTATIVE: ReadonlyArray<string> = \['concetto'\]/.test(leggi('su-richiesta/07-validatore.ts')));
-  vero(/if \(s\(x\.concetto\)\) d\.concetto = s\(x\.concetto\)\.slice\(0, 60\)/.test(leggi('07-importadrive.ts')));
+  vero(/if \(s\(x\.concetto\)\) d\.concetto = s\(x\.concetto\)\.slice\(0, 60\)/.test(leggi('su-richiesta/07-importaquiz.ts')));
 });
 
 // ---------- S9 (F1/F2): mini-verifica dei concetti ----------

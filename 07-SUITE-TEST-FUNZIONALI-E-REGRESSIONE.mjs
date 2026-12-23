@@ -1572,11 +1572,11 @@ t('v0.58: guardie statiche (Adesso, scorciatoie PWA, quiz da appunto, pulsante S
 await t('v0.58.2: ImportaDrive — traduci (schema 2 e 0.58) + riconosci (dove va) + innesti', async () => {
   const { createRequire } = await import('node:module');
   const ts = createRequire(import.meta.url)('typescript');
-  const js = ['01-json.ts', '07-locale.ts', '07-sezionispiegazione.ts', '07-importadrive-parti.ts', '07-importadrive.ts', 'su-richiesta/07-contratto.ts', 'su-richiesta/07-diagnosiquiz.ts', 'su-richiesta/07-validatore.ts'].map(f => ts.transpileModule(leggi(f), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
+  const js = ['01-json.ts', '07-locale.ts', '07-sezionispiegazione.ts', '07-importadrive.ts', 'su-richiesta/07-importadrive-parti.ts', 'su-richiesta/07-importaquiz.ts', 'su-richiesta/07-contratto.ts', 'su-richiesta/07-diagnosiquiz.ts', 'su-richiesta/07-validatore.ts'].map(f => ts.transpileModule(leggi(f), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
   const ymdF = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const materiaDi = k => { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; };
   const sb = { console, ymd: ymdF, oggi: () => new Date(), materiaDi };
-  vm.createContext(sb); vm.runInContext(js + '\n;this.ImportaDrive = ImportaDrive;', sb);
+  vm.createContext(sb); vm.runInContext(js + '\n;this.ImportaDrive = { ...ImportaDrive, ...ImportaQuiz };', sb);
   const ID = sb.ImportaDrive;
   globalThis.__ID_SANDBOX = sb;   // riusato dal test v0.58.3
   // --- schema 2 ---
@@ -1642,7 +1642,7 @@ await t('v0.58.2: ImportaDrive — traduci (schema 2 e 0.58) + riconosci (dove v
   eq(ID.cmpNum('3.10', '3.9') > 0 && ID.cmpNum('4.1', '3.10') > 0, true, 'ordine numerico dei sotto-step');
   vero(/ImportaDrive\.applicaCorsi\(/.test(leggi('07-studio.ts')) && /ImportaDrive\.applicaPiani\(/.test(leggi('07-studio.ts')), 'Studio applica gli innesti in lettura');
   vero(/!x\.innesto/.test(leggi('07-extra.ts')), 'salvaPacchetto non salva gli innesti nel corso');
-  vero(!/'📥 Importa quiz da Drive'/.test(leggi('07-studio.ts')) && /ImportaDrive\.gestisci\(\)/.test(leggi('07-studio.ts')), 'import solo in «Crea» (03/12) + «Sposta quiz importati» in Studio');
+  vero(!/'📥 Importa quiz da Drive'/.test(leggi('07-studio.ts')) && /conImportaQuiz\(\(\) => ImportaQuiz\.gestisci\(\)\)/.test(leggi('07-studio.ts')), 'import solo in «Crea» (03/12) + «Sposta quiz importati» in Studio');
 });
 
 await t('v0.58.3: quiz a PARTI — classifica, raggruppa, unisci (ordine qualsiasi), formato ampliato, validatore', async () => {
@@ -1720,7 +1720,7 @@ await t('v0.58.3: quiz a PARTI — classifica, raggruppa, unisci (ordine qualsia
 await t('v0.59.2: DiagnosiQuiz — lettura chat, controlli, auto-fix, patch, prompt di correzione, piano', async () => {
   const { createRequire } = await import('node:module');
   const ts = createRequire(import.meta.url)('typescript');
-  const js = ['01-json.ts', '07-locale.ts', '07-sezionispiegazione.ts', '07-importadrive-parti.ts', 'su-richiesta/07-contratto.ts', 'su-richiesta/07-diagnosiquiz.ts', 'su-richiesta/07-mappapagine.ts', 'su-richiesta/07-masterprompt.ts', 'su-richiesta/07-validatore.ts'].map(f => ts.transpileModule(leggi(f), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
+  const js = ['01-json.ts', '07-locale.ts', '07-sezionispiegazione.ts', 'su-richiesta/07-importadrive-parti.ts', 'su-richiesta/07-contratto.ts', 'su-richiesta/07-diagnosiquiz.ts', 'su-richiesta/07-mappapagine.ts', 'su-richiesta/07-masterprompt.ts', 'su-richiesta/07-validatore.ts'].map(f => ts.transpileModule(leggi(f), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
   const sb = { console }; vm.createContext(sb);
   vm.runInContext(js + '\n;this.DiagnosiQuiz = DiagnosiQuiz; this.MasterPrompt = MasterPrompt;', sb);
   const DQ = sb.DiagnosiQuiz; globalThis.__DQ_SANDBOX = sb;
@@ -1848,12 +1848,12 @@ await t('v0.62: Dossier studente — modulo puro su richiesta, privacy prima di 
 });
 
 await t('v0.59.2: quiz in app — confutazioni da spiegazioneDistrattori, sezioni, errore tipico, strumenti in Studio', () => {
-  const qa = leggi('07-quizapp.ts'), id = leggi('07-importadrive.ts'), st = leggi('07-studio.ts'), sq = leggi('su-richiesta/07-strumentiquiz.ts'), sp = leggi('07-sezionispiegazione.ts'), bm = fs.readFileSync(path.join(SRC, '..', 'build.mjs'), 'utf8'), sw = fs.readFileSync(path.join(SRC, '..', 'public', 'sw.js'), 'utf8');
+  const qa = leggi('07-quizapp.ts'), id = leggi('su-richiesta/07-importaquiz.ts'), st = leggi('07-studio.ts'), sq = leggi('su-richiesta/07-strumentiquiz.ts'), sp = leggi('07-sezionispiegazione.ts'), bm = fs.readFileSync(path.join(SRC, '..', 'build.mjs'), 'utf8'), sw = fs.readFileSync(path.join(SRC, '..', 'public', 'sw.js'), 'utf8');
   vero(/ew = ewDi\(d\)/.test(qa) && /spiegazioneDistrattori/.test(qa), 'correzione usa le confutazioni dei quiz da Drive');
   vero(/sezioniSpiegazione\(d\.e\)/.test(qa) && /function sezioniSpiegazione/.test(sp) && /RISPOSTA ESATTA\|PERCH/.test(qa), 'spiegazione a sezioni, lettere originali omesse');
   vero(/d\.erroreTipico/.test(qa) && /d\.erroreTipico = s\(x\.erroreTipico\)/.test(id), 'erroreTipico importato e mostrato');
   const cr = leggi('su-richiesta/07-crea.ts'); vero(/conCrea\(\(\) => Crea\.avanzati\(\)\)/.test(st) && /conStrumentiQuiz\(\(\) => CentroUI\.apri\(\)\)/.test(cr) && !/StrumentiQuiz\.(prompt|diagnostica)\(\)/.test(cr), 'Centro in Studio › Altro (chunk crea.js), caricate su richiesta; prompt esterno e diagnostica scartati il 03/12');
-  vero(/codice\['strumenti-quiz\.js'\] = unisci\(suRichiesta\.filter\(f => !posto\.has\(f\)\)\)/.test(bm) && nelChunk('motore-studio.js') && CHUNKS.anteprima.slice(0, 2).join() === 'motore-studio.js,strumenti-quiz.js' && /\[app, \.\.\.CH\.anteprima\.map/.test(bm) && nelWorker('motore-studio.js') && nelWorker('strumenti-quiz.js'), 'strumenti-quiz.js e motore-studio.js costruiti, nell\'anteprima e in cache offline');
+  vero(/codice\['strumenti-quiz\.js'\] = unisci\(suRichiesta\.filter\(f => !posto\.has\(f\)\)\)/.test(bm) && nelChunk('motore-studio.js') && CHUNKS.anteprima.slice(0, 3).join() === 'motore-studio.js,importa-quiz.js,strumenti-quiz.js' && /\[app, \.\.\.CH\.anteprima\.map/.test(bm) && nelWorker('motore-studio.js') && nelWorker('strumenti-quiz.js'), 'strumenti-quiz.js e motore-studio.js costruiti, nell\'anteprima e in cache offline');
   vero(!fs.readdirSync(SRC).some(f => /diagnosiquiz|masterprompt|strumentiquiz/.test(f)), 'strumenti quiz fuori dal pacchetto principale');
   vero(/TestoPdf\.(con|apri)\(/.test(sq) && !/getDocument\(/.test(sq) && !/innerHTML/.test(sq), 'pdf.js solo via TestoPdf (senza eval, U5), niente innerHTML');
 });
@@ -1870,7 +1870,7 @@ t('v0.63: modalità prova del quiz in app senza statq né sessione (senza flag c
 });
 
 t('v0.63: Importa del Centro sulla pipeline unica, lista esclusi precompilata, titolo senza «da Drive»', () => {
-  const c = leggi('su-richiesta/07-centroui.ts'), sq = leggi('su-richiesta/07-strumentiquiz.ts'), d = leggi('07-importadrive.ts');
+  const c = leggi('su-richiesta/07-centroui.ts'), sq = leggi('su-richiesta/07-strumentiquiz.ts'), d = leggi('su-richiesta/07-importaquiz.ts');
   vero(/Centro\.chiusura\(/.test(c) && /Centro\.filtra\(/.test(c) && /ImportaParti\.raggruppa\(/.test(c), 'chiusura dall\'app, filtro per microstep, stessi gruppi dell\'import');
   vero(/ImportaDrive\.salva\(t, sc, CARTELLA, \{ accumula: true/.test(c), 'reimport = stesso innesto (inn-<k>), niente doppioni');
   vero(/'imc-centro-esclusi'/.test(sq) && /\['Testbusters', 'Alpha Test', 'Editest'\]/.test(sq), 'lista esclusi con prefisso imc- e precompilata');
@@ -1973,7 +1973,7 @@ await t('Divisione del chunk: motore-studio.js non usa la creazione, strumenti-q
   const configurazione = moduliTs('quiz-configura.js');
   const creazione = tutti.filter(f => !MOT.includes(f) && !sessioneUI.includes(f) && !checkpoint.includes(f) && !configurazione.includes(f)).flatMap(nomi);
   for (const f of MOT) { const s = leggi('su-richiesta/' + f).replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, ''); const usati = creazione.filter(n => new RegExp('\\b' + n + '\\b').test(s)); vero(!usati.length, f + ' usa la creazione: ' + usati.join(', ')); }
-  vero(/Promise\.all\(\[caricaMotoreStudio\(\), caricaFontiStudio\(\)\]\)\.then\(\(\) => caricaChunk\('strumenti-quiz\.js'/.test(sp), 'strumenti-quiz.js dopo motore (IndicePagine) e fonti (MappaPagine)');
+  vero(/Promise\.all\(\[caricaMotoreStudio\(\), caricaFontiStudio\(\), caricaImportaQuiz\(\)\]\)\.then\(\(\) => caricaChunk\('strumenti-quiz\.js'/.test(sp), 'strumenti-quiz.js dopo motore (IndicePagine), fonti (MappaPagine) e lettura dei pacchetti (ImportaQuiz)');
   vero(CHUNKS.chunk['fonti-studio.js'].moduli.join() === '07-mappapagine.js,07-fontistudio.js,07-fontistudioui.js' && /posto\.has\(f\)/.test(bm), 'fonti in un solo chunk su richiesta, senza duplicare MappaPagine');
   vero(/caricaControlliSessione\(\)\.then\(\(\)=>SessioneStudioUI\.apri\(\)/.test(leggi('su-richiesta/07-studiaoraui.ts')), 'controlli della sessione caricati soltanto all’apertura, senza creazione');
   vero(/caricaChunk\('quiz-sessione\.js',\(\)=>typeof SessioneQuiz/.test(leggi('su-richiesta/07-studiaoraui.ts')), 'ripresa del quiz su richiesta tramite il checkpoint esistente');

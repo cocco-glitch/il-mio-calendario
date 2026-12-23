@@ -4,7 +4,7 @@
 //     parte    { "parte": "<materia>-<step>-s<n>-<m>", "quiz": [...] }          (2 schede = 36 domande)
 //     chiusura { meta, programmaCalendario, conteggi }  (meta.stepId + pianoStrutturato, senza «quiz»; nome libero)
 //   Il tipo si riconosce dal CONTENUTO, non dal nome. Le parti dello stesso stepId diventano UNA voce;
-//   unisci() le fonde in un pacchetto unico che ImportaDrive.traduci() legge come un file intero.
+//   unisci() le fonde in un pacchetto unico che ImportaQuiz.traduci() legge come un file intero.
 //   Duplicati tra parti: vince il file più recente (segnalato). Duplicati nella stessa parte, opzioni ≠ 4,
 //   esatta fuori 0..3: BLOCCANTI, saltano solo quella domanda. JSON illeggibile: salta solo quella parte.
 //   valida(): avvisi su distribuzioni (livelli, posizione dell'esatta, corretta più lunga, gemelle, fonti).
@@ -78,7 +78,7 @@ const ImportaParti = (() => {
     return out;
   }
 
-  /** Blocchi per una singola domanda (vuoto = valida): regola del Validatore unico (strumenti-quiz.js, caricato da ImportaDrive.apri). */
+  /** Blocchi per una singola domanda (vuoto = valida): regola del Validatore unico (strumenti-quiz.js, caricato da ImportaQuiz.apri). */
   const bloccantiDomanda = (q: QuizDrive): string[] => Validatore.bloccanti(q);
 
   /**

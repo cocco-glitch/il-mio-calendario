@@ -69,7 +69,7 @@ with sync_playwright() as p:
     d = pg.evaluate("""async () => { await caricaStrumentiQuiz();
       const q = c => ({ id: 'x' + c, domanda: 'Quale processo sposta ioni contro gradiente?', opzioni: ['A', 'B', 'C', 'D'], esatta: 0, spiegazione: 's', categoria: c });
       const cerv = { motore: 'cervello', id: 'c1', tipo: 'mcq', domanda: 'Which goods have more elastic demand?', opzioni: ['A', 'B', 'C', 'D', 'E'], passi: ['p'], categoria: 'raffinamento' };
-      const a = ImportaDrive.domanda(q('raffinamento'), 'sk', 'k'), b = ImportaDrive.domanda(q('prioritaria'), 'sk', 'k'), c = ImportaDrive.domanda(q(''), 'sk', 'k'), e = ImportaDrive.domanda(cerv, 'sk', 'k');
+      const a = ImportaQuiz.domanda(q('raffinamento'), 'sk', 'k'), b = ImportaQuiz.domanda(q('prioritaria'), 'sk', 'k'), c = ImportaQuiz.domanda(q(''), 'sk', 'k'), e = ImportaQuiz.domanda(cerv, 'sk', 'k');
       const i = imp(); i.quizCategoria = 'raffinamento'; Stato.salva(i);
       await caricaChunk('strumenti-quiz.js', () => typeof CodaQuizRunner !== 'undefined');
       return { a: a.cat, b: b.cat, c: c.cat || null, e: e && e.cat, sp: CodaQuizRunner.specifica ? CodaQuizRunner.specifica({ quantita: 5 }).categoria : 'n/d' }; }""")

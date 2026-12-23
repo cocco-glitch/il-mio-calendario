@@ -231,7 +231,7 @@ with sync_playwright() as p:
     pulisci()
 
     # 07-importadrive: «Quiz già pronti su Drive» con Drive guasto
-    pg.evaluate("() => { __finto(Drive, 'pronto', true); __finto(Drive, 'cercaCartelle', () => Promise.reject(new Error('Drive 502: Bad Gateway'))); ImportaDrive.apri(); }")
+    pg.evaluate("() => { __finto(Drive, 'pronto', true); __finto(Drive, 'cercaCartelle', () => Promise.reject(new Error('Drive 502: Bad Gateway'))); conImportaQuiz(() => ImportaQuiz.apri()); }")
     STATO = "() => (Array.from(document.querySelectorAll('.foglio [role=status]')).find(x => /guasto|Drive/.test(x.textContent)) || {}).textContent || ''"
     attendi(STATO, None, 10000); t = pg.evaluate(STATO)
     ok(italiano(t, 'guasto momentaneo'), 'quiz pronti su Drive: elenco con Drive 502 → «guasto momentaneo» (%s)' % t)

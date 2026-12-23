@@ -790,7 +790,7 @@ const CentroUI = (() => {
     /** Una scheda → domande del quiz in app (le bloccate restano fuori, come all'import). */
     function domandeProva(r: CreazioneRec, n: number): { lista: DomB[]; escluse: number } {
       const p = parteDi(r, n), qs = p ? p.quiz : [], sk = 'prova-' + pref(r) + '-s' + n;
-      const lista = qs.map(q => ImportaDrive.domanda(q as QuizDrive, sk, pref(r))).filter((d): d is DomB => !!d);
+      const lista = qs.map(q => ImportaQuiz.domanda(q as QuizDrive, sk, pref(r))).filter((d): d is DomB => !!d);
       return { lista, escluse: qs.length - lista.length };
     }
     function prova(r: CreazioneRec, n: number): void {
@@ -858,10 +858,10 @@ const CentroUI = (() => {
         const u = ImportaParti.unisci(g), pk = Centro.filtra(u.pacchetto, scelti().map(x => x.n));
         const rapporto = ImportaParti.valida(pk, { bloccanti: u.bloccanti, duplicati: u.duplicati, completo: true });
         let t: TraduzioneDrive;
-        try { t = ImportaDrive.traduci(ImportaDrive.rinumera(pk)); } catch (e) { esito.hidden = false; esito.textContent = '✗ ' + (e as Error).message; return; }
+        try { t = ImportaQuiz.traduci(ImportaQuiz.rinumera(pk)); } catch (e) { esito.hidden = false; esito.textContent = '✗ ' + (e as Error).message; return; }
         const prima = Stato.prendi<InnestoRec>('inn-' + t.k);
         svuota(zona);
-        zona.appendChild(ImportaDrive.pannelloScelta(t.k, t.nome + ' ' + t.sotto + ' · ' + t.titolo, ImportaDrive.proponi(t), prima ? { corso: prima.corso, piano: prima.piano, data: prima.data } : null, prima ? 'Reimporta' : 'Inserisci', sc => {
+        zona.appendChild(ImportaQuiz.pannelloScelta(t.k, t.nome + ' ' + t.sotto + ' · ' + t.titolo, ImportaQuiz.proponi(t), prima ? { corso: prima.corso, piano: prima.piano, data: prima.data } : null, prima ? 'Reimporta' : 'Inserisci', sc => {
           const inn = ImportaDrive.salva(t, sc, CARTELLA, { accumula: true, rapporto });
           salva({ ...r, esiti: { ...(r.esiti || {}), importato: true } });
           svuota(zona); esito.hidden = false; svuota(esito);
