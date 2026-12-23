@@ -181,6 +181,7 @@ const FigureLibro = (() => {
       h('div.fig-zoom-barra', null, o.s ? h('span.linguetta', null, 'p. ' + o.s) : null, o.apri ? btn('Apri nel libro', 'Apri nel libro', () => { chiudi(true); o.apri!(); }, '.largo') : null));
     // Esc e Tab restano nella figura: Esc non chiude la lezione sotto, Tab gira fra i suoi pulsanti
     function tasto(e: KeyboardEvent): void {
+      if (!radice().contains(el)) return;   // sopra c'è un foglio: i tasti sono suoi
       if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); chiudi(); return; }
       if (e.key !== 'Tab') return;
       const bb = [...el.querySelectorAll<HTMLElement>('button')], i = bb.indexOf(document.activeElement as HTMLElement);

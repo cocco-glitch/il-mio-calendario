@@ -234,7 +234,7 @@ const QuizApp = (() => {
     if (dati.domande.some(d => d.num)) {   // M3: il conto lo fa quiz-problemi.js; se non arriva o i dati non tornano, resta una risposta scritta
       const M = await caricaProblemi().catch(() => null);   // senza rete la prima volta
       if (M) PR = M;
-      dati = { ...dati, domande: dati.domande.map(d => d.num && (!M || M.esamina(d.num).length) ? { ...d, num: undefined } : d) };
+      dati = { ...dati, domande: dati.domande.map(d => d.num && (!M || M.esamina(d.num, d.q).length) ? { ...d, num: undefined } : d) };
     }
     if (!dati.domande.length) { svuota(v.corpo); v.corpo.appendChild(h('div.vuoto.centro', null, 'Nessuna domanda trovata.')); return; }
     // U-029: riaprire lo stesso quiz (dal piano, da «I miei quiz», dalla scheda) riprende la sessione non finita, se ha le stesse

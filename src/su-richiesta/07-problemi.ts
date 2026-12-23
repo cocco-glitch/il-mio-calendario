@@ -114,13 +114,12 @@ const Problemi = (() => {
     }
     return null;
   }
-  const CENTI = /(?<![\w.,])(?:100|10000|0[.,]01|0[.,]0001)(?![\w.,])/, ESP: Record<string, number> = { 100: 1, 10000: 2, '0.01': -1, '0.0001': -2 };
   const DUE = (f: string) => '«' + f + '» si legge in due modi: metti le parentesi';
   const SCALE = [1.7, 2.3, 1.3, 1.9, 2.9, 3.1], vicino = (a: number, b: number) => Math.abs(a - b) <= 1e-6 * Math.max(Math.abs(a), Math.abs(b), 1e-300);
   /** Difetti del problema, a 0 token; [] = dati, formule e unità stanno insieme. */
-  function esamina(p: ProblemaN): string[] {
-    if (!p || !Array.isArray(p.dati) || !Array.isArray(p.passi) || !p.dati.length || p.dati.length > 10 || !p.passi.length || p.passi.length > 6) return ['servono i dati e da 1 a 6 passaggi'];
-    if (p.dati.some(x => !x || typeof x.v !== 'number' || !isFinite(x.v) || typeof x.n !== 'string' || typeof x.u !== 'string') || p.passi.some(x => !x || [x.n, x.f, x.u, x.t].some(y => typeof y !== 'string') || x.f.length > 120)) return ['dati o passaggi scritti male'];
+  function esamina(p: ProblemaN, q = ''): string[] {   // `q`: il testo, che può contenere un 100 vero
+    if (!p || !Array.isArray(p.dati) || !Array.isArray(p.passi) || !p.dati.length || p.dati.length > 10 || !p.passi.length || p.passi.length > 6) return ['servono dati e 1-6 passaggi'];
+    if (p.dati.some(x => !x || typeof x.v !== 'number' || !isFinite(x.v) || typeof x.n !== 'string' || typeof x.u !== 'string') || p.passi.some(x => !x || [x.n, x.f, x.u, x.t].some(y => typeof y !== 'string') || x.f.length > 120)) return ['dati scritti male'];
     const noti = new Set<string>();
     for (const x of [...p.dati, ...p.passi] as (DatoN & PassoN)[]) {
       const n = nome(x.n); if (!SIMB.test(n) || n === 'pi' || funz(n) || noti.has(n)) return ['il simbolo «' + x.n + '» non va bene o è ripetuto'];
@@ -128,8 +127,7 @@ const Problemi = (() => {
       noti.add(n);
     }
     try {
-      for (const x of p.passi) { if (doppia(x.f)) return [DUE(x.f)]; const f = nome(x.f), pc = (u?: string) => u !== undefined && unita(u).f === .01;
-        if (CENTI.test(f) && (pc(x.u) || usa(p, f, pc))) return ['nella formula «' + x.f + '» togli il 100: la percentuale la converte l’app'];
+      for (const x of p.passi) { if (doppia(x.f)) return [DUE(x.f)]; const f = nome(x.f); if (cento(p, x, q) !== x.f) return [CONV];
         const m = RegExp(TRIG + ' *([\\w.,]+) *\\)').exec(f); if (m && !inGradi(x.u) && !usa(p, f, inGradi) && (+m[1] || p.dati.some(d => nome(d.n) === m[1] && !d.u.trim()))) return ['l’angolo «' + m[1] + '» è senza unità: ° o rad?'];
       }
       const y = conto(p), pari = (z: number[]) => z.every((a, i) => vicino(a, y[i]));
@@ -172,7 +170,7 @@ const Problemi = (() => {
     if (vic(nudo)) return { ok: false, motivo: 'Il conto è fatto senza convertire le unità: prima porta i dati in unità coerenti.' };
     const l = sue.map(v => Math.log10(v / fine)).find(x => isFinite(x) && Math.abs(x - Math.round(x)) < .009);
     if (l !== undefined) return { ok: false, motivo: 'Le cifre sono giuste, la potenza di dieci no: controlla la virgola e i prefissi delle unità.' };
-    if (!conta(p, fine) && come(fine, 4)) return { ok: false, motivo: 'Ci sei quasi: arrotonda solo alla fine, non nei passaggi.' };
+    if (!conta(p, fine) && come(fine, 4)) return { ok: false, motivo: 'Ci sei quasi: arrotonda solo alla fine.' };
     return { ok: false, motivo: '' };
   }
 
@@ -250,31 +248,40 @@ const Problemi = (() => {
     }
     return null;
   }
-  /** Il 100 lontano dalla sua percentuale («C*i*t/100»): in ogni prodotto si toglie se i 100 sono tanti quante le percentuali. `esce` = anche il risultato è in %. */
-  function cento(f: string, pct: (n: string) => boolean, esce: boolean): string {
-    if (!CENTI.test(f) || !(nome(f).match(ID) || []).some(pct)) return f;
+  const CENTI = /(?<![\w.,])(?:100|10000|0[.,]01|0[.,]0001|10 ?\^ ?\(?-?[24]\)?)(?![\w.,])/g, CONV = 'togli il 100 o mettilo fra i dati';
+  /** Quante volte 100: 100 → 1, 10000 e 10^4 → 2, 0,01 → −1; se no 0. */
+  const volte = (z: string): number => (({ 100: 1, 10000: 2, '0.01': -1, '0.0001': -2, '10^4': 2 }) as Record<string, number>)[z.replace(/\s/g, '').replace(',', '.')] || 0;
+  /** I 100 (e 10000, 0,01…) di una formula con percentuali: le converte già l'app. Si tolgono solo se il conto a mano, con le percentuali scritte come numeri (5, non 0,05), dà lo stesso risultato
+   *  e se il testo non ha quel numero: lì è un dato («gruppi da 10000», «100 €»). Restano se sono un dato e non possono essere una conversione (N·10000·r). Negli altri casi null: non si sceglie in silenzio. */
+  function cento(p: ProblemaN, x: PassoN, q: string): string | null {
+    const cs = (nome(x.f).match(CENTI) || []).map(z => 100 ** volte(z)), pc = (u?: string) => u !== undefined && unita(u).f === .01, pct = (z: string) => (nome(z).match(ID) || []).filter(n => pc(unitaDi(p, n))).length, esce = pc(x.u);
+    if (!cs.length || !esce && !pct(x.f)) return x.f; if (doppia(x.f)) return null;
+    const ha = (l: number[], v: number) => l.some(y => vicino(y, v)), dati = p.dati.map(d => pc(d.u) ? d.v / 100 : d.v);
+    const nel = numeriDi(q.replace(/(\d)\s(?=\d{3}(?!\d))/g, '$1').replace(/per ?cento?\w*/gi, '%').replace(/(?<![\d.,])1 ?%/g, ha(dati, .01) ? '' : ' 0.01 ').replace(/\b(?:cento|hundred)\b/gi, ' 100 ').replace(/\b(?:diecimila|ten thousand)\b|10 ?(?:\^ ?4|⁴)(?!\d)/gi, ' 10000 '));
     // «(100+i)/100» → «(1+i)», «100/(100+i)» → «1/(1+i)»
-    const uno = (t: string, s: string, x: string, inv: string) => (nome(x).match(ID) || []).filter(pct).length === 1 ? inv + '(1' + s + x + ')' : t, X = '\\(\\s*100\\s*([+-])\\s*([\\p{L}\\w*\\s]+)\\)';
-    f = f.replace(RegExp(X + '\\s*/\\s*100(?![\\w.,^])', 'gu'), (t, s, x) => uno(t, s, x, '')).replace(RegExp('(?<![\\w.,])100\\s*/\\s*' + X, 'gu'), (t, s, x) => uno(t, s, x, '1/'));
-    f = f.replace(/(?<![\p{L}\p{N}_)^/]\s*)\(([^()+-]*)\)(?!\s*\^)/gu, '$1');
-    return f.replace(/[^()+-]+/g, (x, da: number) => {
-      const w = x.split(/([*/])/), su = f.slice(0, da).replace(/[^()]/g, ''); let s = esce && su.split('(').length === su.split(')').length ? -1 : 0, c = 0;
-      w.forEach((z, i) => { if (i % 2) return; const v = w[i - 1] === '/' ? -1 : 1, n = (nome(z).match(ID) || []).filter(pct).length; const k = ESP[z.trim().replace(',', '.')]; if (k) c += v * k; else s += n && z.includes('^') ? NaN : n * v; });
-      return !c || c !== -s ? x : w.map((z, i) => { const y = ESP[w[i + i % 2].trim().replace(',', '.')]; return !y ? z : i ? '' : '1'; }).join('').replace(/^\s*1\s*\*\s*/, '');
+    const f = x.f.replace(/(?<![\p{L}\p{N}_)^/]\s*)\(([^()+-]*)\)(?!\s*\^)/gu, '$1'); let fissi = 0;
+    const g = f.replace(/\(\s*100\s*([+-][^()+-]+)\)\s*\/\s*100\b/g, '(1$1)').replace(/\b100\s*\/\s*\(\s*100\s*([+-][^()+-]+)\)/g, '1/(1$1)').replace(/[^()+-]+/g, (y, da: number, tutto: string) => {
+      const w = y.split(/([*/])/), su = tutto.slice(0, da), l: number[] = []; let s = esce && su.split('(').length === su.split(')').length ? -1 : 0, c = 0;
+      w.forEach((z, i) => { if (i % 2) return; const v = w[i - 1] === '/' ? -1 : 1, k = volte(z) * v; if (k) { c += k; l.push(k); } else s += pct(z) * v; });
+      if (c && c === -s) return w.map((z, i) => !volte(w[i + i % 2]) ? z : i ? '' : '1').join('').replace(/^\s*1\s*\*\s*/, '');
+      fissi += l.filter(k => k * s > 0).length; return y;
     });
+    if (g === f) return fissi === cs.length && cs.every(k => ha(nel, k)) ? x.f : null;
+    if (cs.some(k => ha(nel, k) || ha(nel, 1 / k) && !ha(dati, 1 / k))) return !cs[1] && cs[0] !== 100 && ha(nel, cs[0]) && !ha(dati, cs[0]) ? x.f : null;
+    const i = p.passi.indexOf(x), y = conto({ ...p, passi: p.passi.slice(0, i) }), prova = (f: string, u: (u: string) => string) => conto({ dati: [...p.dati, ...p.passi.slice(0, i).map((z, k) => ({ n: z.n, v: y[k], u: z.u }))].map((d, k) => ({ ...d, v: d.v * (1.03 + k / 50), u: u(d.u) })), passi: [{ ...x, f, u: u(x.u) }] })[0];
+    return vicino(prova(g, u => u), prova(x.f, u => pc(u) ? '' : u)) ? g : null;
   }
   const DIFF = /di quant[oi]|differenza|variazione|salto termico|by how (?:much|many)|difference|(?:temperature|thermal) (?:rise|increase|drop|change)|(?:change|rise|increase|drop) in temperature/i;
   /** Prima di scartare si aggiusta (0 token): «·100» nelle percentuali, unità dell'angolo scritta nel testo, unità chiesta diversa ma equivalente. Torna il difetto che non si aggiusta. */
   function ripara(d: { q: string; num: ProblemaN }): string {
-    const p = d.num, pc = (u?: string) => /^(?:%|per ?cento|percent)$/i.test((u || '').trim()), pi = (x: string) => x.replace(/(?<![\wÀ-ÿ])pi ?greco(?![\wÀ-ÿ])/gi, 'pi');
+    const p = d.num, pi = (x: string) => x.replace(/(?<![\wÀ-ÿ])pi ?greco(?![\wÀ-ÿ])/gi, 'pi');
     // π (3,14…) ed e (2,718…) fra i dati: li conosce già l'app, non vanno nel testo come dati
     p.dati = p.dati.filter(x => { const n = nome(pi(x.n)).trim(), k = /^(?:pi|π)$/i.test(n) ? Math.PI : n === 'e' ? Math.E : 0; if (!k || Math.abs(x.v - k) > .002 || !/^(?:rad)?$/.test(x.u.trim())) return true; if (n !== 'e') for (const y of p.passi) y.f = pi(y.f).replace(/(?<![\wÀ-ÿ])PI(?![\wÀ-ÿ])/gi, 'pi'); return false; });
-    for (const x of p.passi) { let f = x.f; if (pc(x.u)) f = f.replace(/\s*[*·×]\s*100(?![\w.,^])|(?<![\w.,])100\s*[*·×]\s*/, '');
-      x.f = cento(f, n => pc(unitaDi(p, n)), pc(x.u)); }
+    for (const x of p.passi) { const f = cento(p, x, d.q); if (f === null) return CONV; x.f = f; }
     for (const x of p.dati) if (!x.u.trim() && p.passi.some(y => RegExp(TRIG + ' *' + nome(x.n) + ' *\\)').test(nome(y.f))) && nelTesto(d.q, { ...x, u: '°' }) > 0 && dopoDi(d.q, x.v)) x.u = '°';
     for (const [i, x] of p.passi.entries()) for (let n = 0; n < 4; n++) {   // «s/2t»: decide l'unità; se vanno bene tutt'e due le letture, non si indovina
       const f = x.f, z = doppia(f); if (!z) break;
-      const [a, b] = z.map(y => { x.f = y; return !esamina({ ...p, passi: p.passi.slice(0, i + 1) }).length; }); x.f = a === b ? f : a ? z[0] : z[1]; if (a === b) return DUE(f);
+      const [a, b] = z.map(y => { x.f = y; return !esamina({ ...p, passi: p.passi.slice(0, i + 1) }, d.q).length; }); x.f = a === b ? f : a ? z[0] : z[1]; if (a === b) return DUE(f);
     }
     const c = chiesta(d.q), u = ultimo(p), a = unita(u.u), k = (q: Q) => q.d.every((e, i) => e === (i === 4 ? 1 : 0));
     p.diff = k(a) && !a.o && (/^(?:Delta|d(?=T))/.test(nome(u.n)) || DIFF.test(d.q)); if (!p.diff) delete p.diff;
@@ -285,7 +292,7 @@ const Problemi = (() => {
   /** Locale, 0 token: controlla il problema, ripara ciò che si può (dato non scritto nel testo, numeri di troppo nei passaggi) e ricava risposta e correzione. */
   function prepara(d: { q: string; num: ProblemaN; [k: string]: unknown }): string[] {
     const p = d.num; let no = p && Array.isArray(p.passi) && p.passi.length && Array.isArray(p.dati) ? '' : ' '; try { no = no || ripara(d); } catch (_) { /* lo dice esamina */ }
-    no = esamina(p)[0] || no; if (no) return ['problema con calcolo: ' + no];
+    no = esamina(p, d.q)[0] || no; if (no) return ['problema con calcolo: ' + no];
     const y = conto(p), c = (a: number[], v: number) => a.some(x => vicino(x, v) || Math.abs(x - v) <= .006 * Math.abs(v)), q = numeriDi(d.q), dati = p.dati.map(x => x.v), dove = p.dati.map(x => nelTesto(d.q, x)), manca = p.dati.filter((_, i) => !dove[i]), falso = p.dati[dove.indexOf(-1)];
     if (falso) return ['problema con calcolo: il dato è «' + misura(falso.v, falso.u) + '», il testo lo dà in un’altra unità'];
     if (c(q, Math.abs(y[y.length - 1])) && !c(dati.map(Math.abs), Math.abs(y[y.length - 1]))) return ['problema con calcolo: il testo contiene già il risultato'];

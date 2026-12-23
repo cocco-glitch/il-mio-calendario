@@ -30,6 +30,9 @@ SUP = [
   ('pannello delle note del quiz', QUIZ + "document.querySelector('.visore [title=\"Note rapide\"]').click();", 'dialog.qz-pannello', '.visore', (180, 12)),
   ('tutorial', "void Dominio.tutorial();", 'dialog.tour', '', None),
   ('mappa', "apriMappa(); await new Promise(r => { const f = () => document.querySelector('.mp-sfondo') ? setTimeout(r, 300) : setTimeout(f, 50); f(); }); document.activeElement.blur();", 'dialog.mp-sfondo', '', None),
+  ('foglio sopra una figura', V + FIG + "foglio({ titolo: 'Prova', corpo: h('p', null, 'Testo') });", 'dialog.foglio-sfondo', '.fig-zoom', (180, 12)),
+  ('foglio sopra un fumetto', AIU + "Aiuti.mostra(); foglio({ titolo: 'Prova', corpo: h('p', null, 'Testo') });", 'dialog.foglio-sfondo', '', (180, 12)),
+  ('foglio sopra il fumetto del quiz', QUIZ + AIU + "Aiuti.uno('quizstrumenti', true); foglio({ titolo: 'Prova', corpo: h('p', null, 'Testo') });", 'dialog.foglio-sfondo', '.visore .aiuto', (180, 12)),
   ('fumetto', AIU + "Aiuti.mostra ? Aiuti.mostra() : Aiuti.dopo('oggi', true);", '.aiuto', '', (180, 30)),
 ]
 PRONTO = "() => document.querySelector('.tabbar') && UI.scheda"

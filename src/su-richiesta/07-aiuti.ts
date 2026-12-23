@@ -142,7 +142,7 @@ const Aiuti = (() => {
     // R2 (06/12): l'àncora dentro un visore o un foglio (dialog modale) → il fumetto va lì, fuori sarebbe inerte e sotto
     const app = document.getElementById('app')!, ospite = el.closest('dialog') as HTMLElement | null, cont = ospite || app, z = ospite ? 1 : parseFloat(getComputedStyle(app).zoom) || 1;
     const fine = () => { segna(a.id); if (a.dove.length) giaMostrato = true; chiudi(); };   // 22/12: «mostrato» = chiuso dall'utente; tolto da un ridisegno, dopo() lo riapre
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') fine(); }, fuori = (e: Event) => { if (!b.contains(e.target as Node)) fine(); };   // I5: il tocco fuori chiude; lo scorrimento no
+    const fuori = (e: Event) => { if (radice().contains(b) && !b.contains(e.target as Node)) fine(); }, esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && radice().contains(b)) { e.preventDefault(); fine(); } };   // I5: solo se è in cima; il tocco fuori chiude, lo scorrimento no
     const avanti = h('button.btn.piccolo', { type: 'button', onclick: () => { fine(); if (!ultimo) apri(lista, k + 1, rifai); } }, ultimo ? 'Ho capito' : 'Avanti');
     const b = h('div.aiuto', { role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Suggerimento', 'data-aiuto': a.id },
       h('p', null, a.testo), h('div.aiuto-piede', null, lista.length > 1 ? h('span.tenue.piccolo', null, (k + 1) + ' di ' + lista.length) : null, avanti, a.dove.length && !ospite ? h('button.btn-testo', { onclick: () => { fine(); void tour(); } }, 'Tutorial') : null));
@@ -160,8 +160,8 @@ const Aiuti = (() => {
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(metti) : null;
     for (let x: HTMLElement | null = el.parentElement; ro && x && x !== cont.parentElement; x = x.parentElement) ro.observe(x);   // main ha altezza fissa e scorre: cresce la .pagina dentro
     addEventListener('resize', metti); addEventListener('scroll', metti, true);
-    stacca = () => { document.removeEventListener('keydown', esc); document.removeEventListener('click', fuori, true); el.removeEventListener('pointerdown', fine); if (ro) ro.disconnect(); removeEventListener('resize', metti); removeEventListener('scroll', metti, true); stacca = () => { /* già staccato */ }; };
-    document.addEventListener('keydown', esc); document.addEventListener('click', fuori, true); el.addEventListener('pointerdown', fine, { passive: true });   // usare il pulsante vale come «ho capito»
+    stacca = () => { document.removeEventListener('keydown', esc, true); document.removeEventListener('click', fuori, true); el.removeEventListener('pointerdown', fine); if (ro) ro.disconnect(); removeEventListener('resize', metti); removeEventListener('scroll', metti, true); stacca = () => { /* già staccato */ }; };
+    document.addEventListener('keydown', esc, true); document.addEventListener('click', fuori, true); el.addEventListener('pointerdown', fine, { passive: true });   // usare il pulsante vale come «ho capito»
   }
 
   /** 16/12 notte (richiesta dell'utente, regola «mascotte aggiornata» in AGENTS.md): le novità dell'app, dalla più nuova, con le voci di ELENCO
@@ -174,14 +174,14 @@ const Aiuti = (() => {
     ['2026-12-23', 'Indietro, Esc e un tocco fuori chiudono solo ciò che sta sopra, anche una figura.', ['lezione']],
     ['2026-12-23', 'Flashcard: da 400 ripassi l’app controlla se dimentichi più in fretta o più piano e ti propone i tuoi tempi.', ['adesso']],
     ['2026-12-23', 'Quiz da un libro: fino a 3 problemi con calcolo; se sbagli l’app dice perché.', ['quiztipi']],
-    ['2026-12-23', 'Lezione: se qualcosa non torna, tocca «C’è un errore?». Wind ricontrolla sul libro (in Claude).', ['lezione']],
+    ['2026-12-23', 'Lezione: se qualcosa non torna, tocca «C’è un errore?»: Wind ricontrolla sul libro.', ['lezione']],
     ['2026-12-23', 'Flashcard dagli errori: la risposta si legge tutta, la spiegazione si apre con un tocco.', ['adesso']],
     ['2026-12-23', 'Calcoli corretti: sin(45)^2 e log(1000)^2 erano sbagliati. Nuovi exp e log2.', ['adesso']],
     ['2026-12-23', 'Un dato rovinato non blocca più nessuna schermata: resta nel backup e l’app lo dice.', ['ponte']],
     ['2026-12-23', 'Telefono girato: più Calendario a schermo. L’andamento delle simulazioni è un grafico.', ['adesso']],
-    ['2026-12-23', 'Le lezioni con Wind contano nel tempo di studio: i numeri salgono, anche nel passato.', ['prognuova']],
-    ['2026-12-23', 'Appunti e mappe cambiati su due dispositivi: resta tutto, se serve in un appunto «altra versione».', ['ponte']],
-    ['2026-12-23', 'Eventi, esami e promemoria: dopo «Elimina» c’è «Annulla». Un doppio tocco non salta più passi né risponde per sbaglio.', ['adesso']],
+    ['2026-12-23', 'Le lezioni con Wind contano nel tempo di studio, anche quelle passate.', ['prognuova']],
+    ['2026-12-23', 'Appunti e mappe cambiati su due dispositivi: resta tutto, anche in un appunto «altra versione».', ['ponte']],
+    ['2026-12-23', 'Eventi, esami e promemoria: dopo «Elimina» c’è «Annulla». Un doppio tocco non salta più passi.', ['adesso']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
