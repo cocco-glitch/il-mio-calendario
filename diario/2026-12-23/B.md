@@ -113,3 +113,10 @@
 - Pezzi: F0 basi pagine (A) → F1 record fonte e collegamento a mano → F2 lezione → F3 piano senza doppioni → F4 abbinamento proposto → F5 quiz → F6 selettore unico → F7 ordine del docente → F8 foto a mano.
 - Utente: pagine toccabili diverse per fonte e figure con apertura dal testo, tutto mappato → SCOUT 26 a D (mappa dei rimandi).
 - Biblioteca a cartelle: C, stima 2 h 45 + 3 CI; approvato: niente riscritture dei vecchi l.cartella, `posto` solo quando si sposta.
+
+## 15:30Z, decisioni dell'utente («sì a tutte e quattro, metti online a test verdi»)
+1. Le diapositive collegate a un capitolo non aggiungono ore al piano, tranne gli argomenti che esistono solo lì.
+2. L'app propone i collegamenti materiali-capitoli, lo studente li conferma.
+3. Appunti fotografati non confermati: solo esempi, mai fatti o quiz.
+4. 8394401e (Condividi un mazzo + varco account) su main, PWA e artefatto a CI 51368138311 verde.
+- A: f34d36f1 (alleggerimento + 3 basse), CI 51366571432: da chiedere. Pagine sovrapposte riprodotte a schermo, rimedio inFila(l) in corso. «Chiedi a Wind» punto 1 scritto, in attesa dell'hash per la prova cieca ($S/chiedi/banco.json).
