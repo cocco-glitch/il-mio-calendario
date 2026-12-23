@@ -665,3 +665,8 @@
 ## 22:18Z
 - commit · A 1429fc28: b42e6393 di F + voce 43, 26–32, tre frasi, misura WebKit. Pre-push verde, CI 51451428254 in corso.
 - verifica · A: 14 voci a posto (Chromium, AI finta, test ancora da scrivere); errori bassi 7 e 22 in correzione. 5.3 per «Chiedi a Wind» lo fa A, il resto E.
+
+## 22:19Z
+- commit · C 84a4273f su claude/piano-blindato (1.4.a, 1.4.c, N1, N10), pre-push verde, CI 51451684961 in corso. Test nuovo piano_blindato, rosso su 91bee8f2; ricalcola_anteprima diviso in due, stessi controlli.
+- verifica · C, 700 piani a caso, esame fra 3–5 giorni: contro 91bee8f2 0 perdono, 3 meglio; contro 40753cfb senza tagli 1 perde un argomento (7 → 6), 428 ne hanno di più. Il «31 su 360» dato prima era di una griglia scelta apposta, non la frequenza normale.
+- stato · D controlla 84a4273f. C: N2–N9 su un ramo a parte; testa con la patch di E verso le 23:20Z.
