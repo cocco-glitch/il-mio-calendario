@@ -196,7 +196,8 @@ const FigureLibro = (() => {
       b.onclick = e => { const da = e.currentTarget as HTMLElement; void f.img.then(u => u ? zoom(da, u, { dida: f.dida, s: f.s, apri: () => apriLibroA(lib, f.s) }) : apriLibroA(lib, f.s)); };
       // insieme alla miniatura, in un solo ridisegno (iPad: la voce); senza immagine il nome resta testo
       void f.img.then(u => { if (u) { b.prepend(h('img', { src: u, alt: '' })); ps.forEach(x => rimando(x, sua, b.onclick)); } });
-      if (p) p.after(b); else fondi.push(b);
+      let q: Element | undefined = p; while (q?.nextElementSibling?.matches('.lz-fig')) q = q.nextElementSibling;   // più figure sotto lo stesso paragrafo: nell'ordine del libro
+      if (q) q.after(b); else fondi.push(b);
     }
     fondo.replaceChildren(...fondi);
   }

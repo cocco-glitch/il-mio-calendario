@@ -10,6 +10,7 @@
 - I (rilievo di D, 23/12) lettere e riquadri: 3a e 3b aprono ognuna la sua e la lettera sta nel nome toccabile; con la sola Figura 3, «3b» apre quella; con le sole 3a e 3b,
   «Figura 3» resta testo; «3 a pagina 12», «3 e 4», «3 a cell» non sono lettere; «A.4» non è la 4; la didascalia resta «Figura 3b».
   «6a» con la sua didascalia altrove nel libro resta testo; «Figura 2.1Titolo» è la 2.1; in «Figure 2.1 e 2.11» si tocca anche la seconda, ma non «4 patients», «4,5 mg», «4%». IT ed EN, più materie.
+- J (23/12) due figure nominate nello stesso paragrafo stanno sotto nell'ordine del libro (prima erano invertite).
 - H (scelta B dell'utente, 23/12) niente fondo giallo: sottolineato e del colore di «Chiudi»; con la voce sopra (evidenziatore a parole o paragrafo giallo) resta a 4,5:1 e sottolineato.
 Servizi simulati: window.claude (sample) e PDF di prova da test/lezione_figure.py. Chromium 360×780, build artefatto."""
 import os, re, subprocess, sys
@@ -94,7 +95,7 @@ with sync_playwright() as pw:
         const pag = l => l.map((d, j) => ({ n: j + 1, s: String(j + 1), testo: d })); await FigureLibro.metti(fondo, testo, { id: 'lett' + k, pdf: [] }, pag(dd), pag(dd.concat(altre))); await new Promise(r => setTimeout(r));
         const apre = [];
         for (const b of testo.querySelectorAll('.lz-rim')) { b.click(); await new Promise(r => setTimeout(r)); const z = document.querySelector('.fig-zoom'); apre.push([b.textContent, z.getAttribute('aria-label')]); z.remove(); }
-        out.push({ apre, num: [...dentro.querySelectorAll('.lz-fig')].map(x => x.dataset.num), dide: [...dentro.querySelectorAll('.lz-dida')].map(x => x.textContent.replace(/ p\\. \\d+$/, '')), parole: [...testo.querySelectorAll(':scope > p')].map(p => p.textContent).join('|') === ps.join('|') }); dentro.remove(); }
+        out.push({ apre, gruppi: [...testo.querySelectorAll(':scope > p')].map(p => { const g = []; for (let q = p.nextElementSibling; q?.matches('.lz-fig'); q = q.nextElementSibling) g.push(q.querySelector('.lz-dida').textContent.replace(/ p\\. \\d+$/, '')); return g; }), num: [...dentro.querySelectorAll('.lz-fig')].map(x => x.dataset.num), dide: [...dentro.querySelectorAll('.lz-dida')].map(x => x.textContent.replace(/ p\\. \\d+$/, '')), parole: [...testo.querySelectorAll(':scope > p')].map(p => p.textContent).join('|') === ps.join('|') }); dentro.remove(); }
       } finally { PaginaLibro.immagine = vI; PaginaLibro.pagina = vP; } return out; }"""
     A, B, TRE = 'Figura 3a Cellula animale', 'Figura 3b Cellula vegetale', 'Figura 3 Il miocardio'
     LET = [('3a e 3b: ognuna la sua', [A, B], ['La Figura 3b e la Figura 3a a confronto.', 'Nella fig. 3B e nella Figura 3(a).'], [['Figura 3b', B], ['Figura 3a', A], ['fig. 3B', B], ['Figura 3(a)', A]]),
@@ -116,8 +117,11 @@ with sync_playwright() as pw:
            ('EN «FigureS1» senza spazio è la S1', ['FigureS1. Extra data', 'Figure 2 Main data'], ['Figure 1 no, Figure S1 yes, Figures 2.'], [['Figure S1', 'FigureS1. Extra data'], ['Figures 2', 'Figure 2 Main data']]),
            ('un numero dopo la figura non è una figura', [TRE, 'Figura 4 Le valvole', 'Table 5 Prices', 'Table 6 Wages'], ['Figure 3 and 4 patients, Figura 3 e 4 casi.', 'Le Figure 3 e 4,5 mg; Table 5 and 6 rows; Figure 3, 4 casi; Figure 3 e 4%.'], [['Figure 3', TRE], ['Figura 3', TRE], ['Figure 3', TRE], ['Table 5', 'Table 5 Prices'], ['Figure 3', TRE], ['Figure 3', TRE]]),
            ('plurali e abbreviazioni', ['Figure 4.2 The heart', 'Table 5 Prices'], ['Figures 4.2, Figs. 4.2 and Tables 5; un figlio 5 no.'], [['Figures 4.2', 'Figure 4.2 The heart'], ['Figs. 4.2', 'Figure 4.2 The heart'], ['Tables 5', 'Table 5 Prices']])]
-    for (nome, dd, ps, att, *_), x in zip(LET, pg.evaluate(LETTERE, [[c[1], c[2], c[4] if len(c) > 4 else []] for c in LET])):
+    xs = pg.evaluate(LETTERE, [[c[1], c[2], c[4] if len(c) > 4 else []] for c in LET])
+    for (nome, dd, ps, att, *_), x in zip(LET, xs):
         ok(x['apre'] == att and x['parole'] and sorted(x['dide']) == sorted(dd) and all(any(n in d for d in dd) for n in x['num']), f'I {nome} ({x})')
+    gg = [(c[0], g, [d for d in c[1] if d in g]) for c, x in zip(LET, xs) for g in x['gruppi'] if len(g) > 1]
+    ok(len(gg) >= 3 and all(g == att for _, g, att in gg), f'J due figure sotto lo stesso paragrafo stanno nell\'ordine del libro ({[(n, g) for n, g, a in gg if g != a] or len(gg)})')
     pg = nuova(reduced_motion='reduce'); lezione(pg); pg.locator('.lz-rim').first.click(); pg.wait_for_selector('.fig-zoom img'); pg.keyboard.press('Escape'); pg.wait_for_selector('.fig-zoom', state='detached', timeout=2000)
     ok(pg.evaluate("() => window.__voli.length") == 0, 'C con «riduci movimento» nessuna animazione, si apre e si chiude'); perr += pg.perr
     pg = nuova(); lezione(pg, False); pg.wait_for_load_state('networkidle')
