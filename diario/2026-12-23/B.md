@@ -481,3 +481,6 @@
 - D su Ricalcola b2b75808: NO per una frase falsa («Nemmeno 14 ore bastano» quando ne bastano 3 e mezza, con fascia corta). Rimedio provato, 3 byte. Un test più permissivo (Consigliato), già coperto da A6 in 64629f27. Il resto passa: ore dichiarate 13/13, sotto il 60%, 45 fatti → 0 fuori, 3.000 casi. Passato a C in un commit solo.
 - DA CHIEDERE ALL’UTENTE: con 12–14 ore scritte e fascia 8–23 il piano arriva a 10,9 ore nette, perché ogni 32 minuti ce ne sono 10 di pausa. Ore comprese le pause o nette?
 - Il SÌ di D all’unione di 6bac9616 decade con la CI rossa; quello ai conti resta se il codice dei conti non cambia.
+
+## 20:38Z
+- UTENTE: «scelgo la B». In Personalizzata le ore scritte sono di STUDIO NETTE; pause fino a 5 minuti solo se serve per farle entrare nella fascia, e l’app lo dice. A C in un commit separato, dopo i rilievi di D. Conto: fra le 8 e le 23 entrano circa 12,9 ore al massimo, quindi 12 sì e 14 no.
