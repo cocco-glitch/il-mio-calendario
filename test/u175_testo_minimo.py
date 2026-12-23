@@ -60,11 +60,11 @@ with sync_playwright() as p:
         n, media, punti = pg.evaluate(LETTERE); ok(n >= 10 and media >= 5.5 and not punti, 'Mese: %s lettere leggibili in media su %d titoli lunghi, senza «…»' % (media, n))
         pg.evaluate(open(os.path.join(QUI, 'semina_studio.js'), encoding='utf8').read()); pg.evaluate("vai('cal', 'mese')"); pg.wait_for_selector('.mese-chip.studio'); pg.wait_for_function(FERMO)
         n, tagliati = pg.evaluate(CODICI); ok(n >= 10 and not tagliati, 'Mese: %d codici degli argomenti, nessuno tagliato (%s)' % (n, tagliati[:6]))
-        for scala in ('1', '1.1', '1.25'):
-            pg.evaluate("s => document.documentElement.style.setProperty('--scala', s)", scala); pg.wait_for_function(FERMO); n, gap = pg.evaluate(ETICHETTE)
-            n2, tagliati = pg.evaluate(CODICI); ok(n2 >= 10 and not tagliati and pg.evaluate(MARGINE) >= .5, '%s, Mese con testo ×%s: %d codici, tutti interi, %s px di margine (%s)' % (nome, scala, n2, pg.evaluate(MARGINE), tagliati[:6]))
-            ok(n >= 4 and gap >= 2, '%s, etichette in basso con testo ×%s: %s px fra una e l’altra' % (nome, scala, gap)); ok(not pg.evaluate(MINIMI), 'testo ×%s: nessuno sotto il minimo (%s)' % (scala, pg.evaluate(MINIMI)))
-        pg.evaluate("document.documentElement.style.setProperty('--scala', '1')")
+        for largo, scala in [(l, s) for l in (360, 390, 402, 412, 430) for s in ('1', '1.1', '1.25')]:   # 23/12 (D): gli spazi stretti finivano a 400 px e sui telefoni da 402 a 414 i codici si tagliavano
+            pg.set_viewport_size({'width': largo, 'height': 800}); pg.evaluate("s => document.documentElement.style.setProperty('--scala', s)", scala); pg.wait_for_function(FERMO); n, gap = pg.evaluate(ETICHETTE)
+            n2, tagliati = pg.evaluate(CODICI); ok(n2 >= 10 and not tagliati and pg.evaluate(MARGINE) >= .5, '%s, %d px, Mese con testo ×%s: %d codici, tutti interi, %s px di margine (%s)' % (nome, largo, scala, n2, pg.evaluate(MARGINE), tagliati[:6]))
+            ok(n >= 4 and gap >= 2, '%s, %d px, etichette in basso con testo ×%s: %s px fra una e l’altra' % (nome, largo, scala, gap)); ok(not pg.evaluate(MINIMI), 'testo ×%s: nessuno sotto il minimo (%s)' % (scala, pg.evaluate(MINIMI)))
+        pg.set_viewport_size({'width': 360, 'height': 800}); pg.evaluate("document.documentElement.style.setProperty('--scala', '1')")
         # un codice più lungo della cella («Genet 12.14») non si taglia mai a metà senza dirlo: «Genet 12.1» sarebbe un altro argomento
         pg.evaluate("() => { Stato.salva({ id: 'ev-lungo', type: 'evento', updatedAt: Date.now(), titolo: 'Genet 12.14', inizio: ymd(oggi()) + 'T06:00:00', fine: ymd(oggi()) + 'T07:00:00' }, true); vai('cal', 'mese'); }")
         pg.wait_for_function("() => [...document.querySelectorAll('.mese-cella .mese-chip')].some(e => e.textContent === 'Genet 12.14')")
