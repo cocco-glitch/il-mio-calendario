@@ -805,3 +805,8 @@
 - commit · F 8e9849b9 (contiene C fbedf98a): aspetto da un altro dispositivo, frecce (11 controlli rossi prima), NOVITA a una riga, aiuti.js 11.255. CI 51467971313.
 - verifica · CI 51465595473 su aaa95dbb: rossi solo inventario e prestazioni, i due previsti; WebKit verde.
 - decisione · F, per il mattino: nelle scelte uniche le frecce spostano il fuoco, Spazio o Invio sceglie (con «Colore accento» la scelta chiude il foglio).
+
+## 23:59Z
+- verifica · F: in 8e9849b9 (mai online) a lettura finita «C’è un errore?» faceva ripartire la voce dal titolo; corretto in locale, 3 controlli rossi prima.
+- decisione · F, per il mattino: chiuso «C’è un errore?» la voce riparte da sé (prima bisognava toccare «Riprendi»).
+- decisione · B: la testa finale di F è 8e9849b9 + questa correzione; «Accendi l’audio» va dopo, per non spostare il traguardo.
