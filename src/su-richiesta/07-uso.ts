@@ -51,15 +51,15 @@ const Uso = (() => {
   }
   /** Un passo del cronometro: lo strumento aperto più in alto conta se la pagina è visibile e c'è stato un tocco negli ultimi 3 min. */
   function passo(): void {
-    const ora = Date.now(), dt = Math.min(ora - prima, 2 * PASSO) / 1000; prima = ora;
+    const ora = Date.now(), dal = (ora - prima) / 1000, dt = Math.min(dal, 2 * PASSO / 1000); prima = ora;
     for (let i = segs.length - 1; i >= 0; i--) {
       const x = segs[i], v = x.vivo ? x.vivo() : undefined;
       if (v === 'pausa') x.ult = ora;
-      if (x.el ? !x.el.isConnected : v === null || ora - x.ult > SOGLIA * 1000) segs.splice(i, 1);
+      if (x.el ? !x.el.isConnected : v === null || v === false && ora - x.ult > SOGLIA * 1000) segs.splice(i, 1);
     }
     const su = [...segs].reverse().find(x => x.el);
     if (su && document.visibilityState === 'visible' && ora - tocco < SOGLIA * 1000) somma(su, dt, 0);
-    for (const x of segs) if (x.vivo && x.vivo() === true) { x.ult = ora; somma(x, dt, 0); }
+    for (const x of segs) if (x.vivo && x.vivo() === true) { x.ult = ora; somma(x, document.visibilityState === 'visible' ? dt : Math.min(dal, 70), 0); }   // a schermo bloccato la voce continua ma il browser sveglia la pagina una volta al minuto
     if (!segs.length) { clearInterval(timer); timer = 0; void salva(); }
     else if (acc.size && ora - salvato > 60000) void salva();
   }
