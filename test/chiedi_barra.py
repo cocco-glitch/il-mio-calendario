@@ -57,7 +57,8 @@ with sync_playwright() as p:
     # ---------- A, C, D, E, F, G: telefono, voce spenta ----------
     pg = pagina(b, 360, 560); prima = pg.evaluate(FOTO); ok(pg.evaluate(DUE) == [1, True, True], 'A un solo Wind, nella barra e mai sopra il testo (%s)' % pg.evaluate(DUE))
     alta = pg.locator('.lz-bar').bounding_box()['height']; ok(alta <= 72 and pg.locator('.lz-bar [data-az=ascolta]').is_visible() and not pg.locator('.lz-voce').count(), 'A a voce spenta una riga: Wind, campo e tasto audio (%d px)' % alta)
-    pg.evaluate('() => { ' + CORPO + '.scrollTop = 90; }'); y = pg.evaluate(CORPO + '.scrollTop'); top = pg.locator('.lz-bar').bounding_box()['y']; c = pg.locator('dialog[open] .visore-corpo').bounding_box()['y']
+    # due fotogrammi: l'evento «scroll» arriva col disegno; col campo toccato prima (solo un test ci riesce) la posizione non era ancora segnata: rosso sulla CI il 23/12
+    pg.evaluate('() => { ' + CORPO + '.scrollTop = 90; return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }'); y = pg.evaluate(CORPO + '.scrollTop'); top = pg.locator('.lz-bar').bounding_box()['y']; c = pg.locator('dialog[open] .visore-corpo').bounding_box()['y']
     ok(y > 40 and 0 <= top - c <= 16, 'A scorrendo la barra resta in cima (scorso di %d px)' % y)
     chiedi(pg, 'Quante gemme si lasciano in inverno?', 'attendi'); pg.wait_for_function('() => window.__libera'); t = pg.locator(RISP).inner_text(); ok('Quante gemme si lasciano' in t and 'Cerco nelle pagine' in t, 'C mentre cerca si vedono la domanda e che cosa sta facendo')
     pg.evaluate('r => window.__libera(r)', BENE); pg.locator('.lz-rt .linguetta').wait_for(); t = pg.locator(RISP).inner_text(); ok('due o tre gemme per ramo' in t and 'p. 2' in t and 'La lezione non cambia' in t, 'C la risposta con la sua pagina: «%s»' % t.replace('\n', ' ')[:120])
