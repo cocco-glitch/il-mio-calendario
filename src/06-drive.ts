@@ -204,6 +204,15 @@ const Drive = (() => {
     return r;
   }
 
+  /** 23/12 (varco trovato da D): firma() protegge una richiesta, non un'operazione in più passaggi: chi raccoglie i dati di UNO, aspetta e poi scrive li mandava
+   *  con il token di DUE entrato nel frattempo. `Drive.per()`, presa quando si raccolgono i dati, è lo stesso Drive legato all'account di quel momento: se cambia,
+   *  ogni chiamata si ferma, prima di partire e quando torna. */
+  function per(): typeof Drive {
+    const io = stato.email, stesso = <T>(x: T): T => { if (stato.email !== io) throw new Error('NOLOGIN'); return x; };
+    return new Proxy(Drive, { get: (d, k) => { const v = d[k as keyof typeof Drive] as unknown; if (typeof v !== 'function') return v;
+      return (...a: unknown[]) => { stesso(0); const r = v.apply(d, a); return r instanceof Promise ? r.then(stesso) : r; }; } });
+  }
+
   /** Chiamata REST a Drive. Rilancia l'errore con testo leggibile. `base` resta su www.googleapis.com (lo controlla firma). */
   async function api(percorso: string, opz: RequestInit & { query?: Record<string, string> } = {}, base = 'https://www.googleapis.com/drive/v3/'): Promise<any> {
     const { query, ...init } = opz;
@@ -240,23 +249,23 @@ const Drive = (() => {
     return dati.slice(1).map(id => ({ id, mio: true })).concat(prima && !dati.includes(prima) ? [{ id: prima, mio: false }] : []);
   }
   /** Trova (o crea) una cartella per nome dentro `parent`. */
-  async function cartella(nome: string, parent: string): Promise<string> {
-    const l = await omonimi(nome, parent, true); if (l.length) return l[0];
-    const c = await api('files', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nome, mimeType: 'application/vnd.google-apps.folder', parents: [parent] }), query: { fields: 'id' } });
-    return (await omonimi(nome, parent, true))[0] || c.id;   // un altro dispositivo può averla creata nello stesso momento: vale la più vecchia per tutti
+  async function cartella(nome: string, parent: string, D: typeof Drive): Promise<string> {
+    const l = await D.omonimi(nome, parent, true); if (l.length) return l[0];
+    const c = await D.api('files', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nome, mimeType: 'application/vnd.google-apps.folder', parents: [parent] }), query: { fields: 'id' } });
+    return (await D.omonimi(nome, parent, true))[0] || c.id;   // un altro dispositivo può averla creata nello stesso momento: vale la più vecchia per tutti
   }
   async function preparaCartelle(): Promise<void> {
     if (cartelle.app && cartelle['_cestino app']) return;
-    const app = await cartella(CARTELLA_APP, 'root');
+    const D = per(), app = await cartella(CARTELLA_APP, 'root', D);
     const nuove: Record<string, string> = { app };
-    for (const n of SOTTOCARTELLE) nuove[n] = await cartella(n, app);
+    for (const n of SOTTOCARTELLE) nuove[n] = await cartella(n, app, D);
     cartelle = nuove; LS.set('cartelle', cartelle);
   }
   function idCartella(n: NomeSotto | 'app'): string { return cartelle[n]; }
   /** v0.21: sottocartella dell'app creata al bisogno (es. «Appunti»), ricordata in locale. */
   async function sottocartella(nome: string): Promise<string> {
-    await preparaCartelle();
-    if (!cartelle[nome]) { cartelle[nome] = await cartella(nome, cartelle.app); LS.set('cartelle', cartelle); }
+    const D = per(); await D.preparaCartelle();
+    if (!cartelle[nome]) { const id = await cartella(nome, cartelle.app, D); cartelle[nome] = id; LS.set('cartelle', cartelle); }
     return cartelle[nome];
   }
 
@@ -551,9 +560,9 @@ const Drive = (() => {
 
   // ---------- Allegati ----------
   async function caricaAllegato(file: File, parent?: string): Promise<Allegato> {
-    if (!await tokenValido(true)) throw new Error('Accedi a Google per caricare allegati.');
-    await preparaCartelle();
-    const id = await carica(file.name, parent || idCartella('allegati'), file, file.type || 'application/octet-stream');
+    const D = per(); if (!await tokenValido(true)) throw new Error('Accedi a Google per caricare allegati.');
+    await D.preparaCartelle();
+    const id = await D.carica(file.name, parent || idCartella('allegati'), file, file.type || 'application/octet-stream');
     return { id: uid(), nome: file.name, driveId: id, mime: file.type, url: 'https://drive.google.com/file/d/' + id + '/view' };
   }
 
@@ -564,7 +573,7 @@ const Drive = (() => {
     sincronizza, programma, login, logout, precarica, ampliaPermessi, cambia,
     /** U-116: «Sincronizza ora» (Altro e menu del tasto Altro): sincronizza; apre l'accesso a Google solo se serve davvero. */
     syncOra(): void { ponteSubito = true; if (serveAccesso) login(); else void sincronizza(false); },
-    nonSpediti, caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
+    per, nonSpediti, caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
     omonimi, firmaDati, elencaTutti: elencaCompleti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
     get collegato() { return !!stato.email; },
     get lettura() { return lettura; },

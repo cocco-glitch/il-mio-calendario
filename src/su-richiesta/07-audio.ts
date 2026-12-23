@@ -205,7 +205,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
       player, lista,
       h('button.btn.neutro', { type: 'button', onclick: async function su(): Promise<void> { try {   // intervento D: la registrazione salvata va sullo stesso file del caricamento automatico (niente doppione)
         if (id && imp().audioSuDrive !== false) { await Privacy.conProteggi(); await Proteggi.caricaAudio(); if ((await Proteggi.soloQui()).audio) throw new Error('caricamento non riuscito'); }
-        else { const c = await Drive.sottocartella('Lezioni audio'); await Drive.carica(nome.replace(/[\\/:*?"<>|]/g, '-') + '.' + ((b.type.split('/')[1] || 'm4a').split(';')[0]), c, b, b.type || 'audio/mp4'); }
+        else { const D = Drive.per(), c = await D.sottocartella('Lezioni audio'); await D.carica(nome.replace(/[\\/:*?"<>|]/g, '-') + '.' + ((b.type.split('/')[1] || 'm4a').split(';')[0]), c, b, b.type || 'audio/mp4'); }
         avviso('☁︎ Audio salvato in «Calendario personale/Lezioni audio».'); } catch (e) { Drive.avvisa(e, su, 'Audio non salvato su Drive. '); } } }, '☁︎ Salva anche l\'audio su Drive')),
       salva: () => {
         // v0.43 memoria: ogni correzione accettata insegna «come suona → come si scrive»; quelle rifiutate la indeboliscono
