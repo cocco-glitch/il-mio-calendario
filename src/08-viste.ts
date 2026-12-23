@@ -299,8 +299,9 @@ function vistaCalendario(): HTMLElement {
       h('button.btn-ico', { 'aria-label': 'Precedente', onclick: () => spostaCal(-1) }, icona('sx')),
       // U-145: il titolo apre il calendario per andare a una data (prima tornava a oggi, doppione di «Oggi»)
       h('button.cal-titolo', { title: 'Vai a una data', 'aria-label': titoloCal() + ': vai a una data', onclick: salta }, titoloCal()),
-      h('button.btn-ico', { 'aria-label': 'Successivo', onclick: () => spostaCal(1) }, icona('dx')),
+      // [A-16] prima della freccia: comparendo dopo, la spostava e il secondo di due tocchi rapidi cadeva su «Oggi»
       stessoGiorno(UI.data, oggi()) ? null : h('button.btn-testo', { onclick: () => { UI.data = oggi(); disegna(); } }, 'Oggi'),
+      h('button.btn-ico', { 'aria-label': 'Successivo', onclick: () => spostaCal(1) }, icona('dx')),
     ),
     h('div.segmenti', { role: 'tablist' }, viste.map(([v, t]) =>
       h('button' + (UI.vista === v ? '.attivo' : ''), { role: 'tab', 'aria-selected': String(UI.vista === v), onclick: () => { UI.vista = v; disegna(); } }, t))),

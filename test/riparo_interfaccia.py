@@ -110,6 +110,9 @@ with sync_playwright() as pw:
         resta = pg.evaluate("window.__v") == '' and pg.locator('.dialogo button', has_text='Elimina tutto').count() == 1; pg.locator('.dialogo button', has_text='Elimina tutto').click()
         ok(resta and attesa(pg.wait_for_function, "() => window.__v === 'x'", timeout=1500), 'Z-1 doppio tocco a %d ms: «Elimina tutto» resta da confermare, poi si preme' % ms)
     apri(pg, "chiedi('Tenere?', [{ testo: 'Tieni', valore: 'a' }, { testo: 'Butta', valore: 'b', pericolo: true }])", '.dialogo'); ok(pg.evaluate("document.activeElement.innerText") == 'Tieni', 'A-7 prima scelta innocua: il fuoco resta lì')
+    # [A-16] calendario: partendo da oggi, due tocchi rapidi nello stesso punto su «Successivo» vanno avanti di due mesi
+    apri(pg, "UI.data = oggi(); vai('cal', 'mese')", '.cal-nav'); att = pg.evaluate("() => { const d = oggi(); return new Date(d.getFullYear(), d.getMonth() + 2, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' }); }")
+    doppio(pg, pg.locator('.cal-nav button[aria-label=Successivo]'), 120); foto(pg, 'A16'); r = pg.locator('.cal-titolo').inner_text().lower(); ok(r == att, 'A-16 due tocchi su «Successivo» da oggi: %s (atteso %s)' % (r, att))
     # [A-9] «Ripasso su misura»: etichetta e menu di ogni filtro sulla stessa riga, menu incolonnati
     apri(pg, "caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.apri())", '.ripasso-filtro'); foto(pg, 'misura')
     r = pg.evaluate("() => [...document.querySelectorAll('.ripasso-filtro')].map(l => { const a = l.querySelector('span').getBoundingClientRect(), b = l.querySelector('select').getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right), Math.abs((a.top + a.bottom - b.top - b.bottom) / 2) < 3, Math.round(l.getBoundingClientRect().top)]; })")
