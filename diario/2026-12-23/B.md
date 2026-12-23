@@ -468,3 +468,7 @@
 - D: **6bac9616 SÌ** su conti e unione, valido con la CI 51429184053 verde. 41 B liberi. Limite da aggiungere poi in MANUTENZIONE: libro «correlazione 0,4», studente «guarisce il 40%» → nessuna riga (stesso valore).
 - C: ricalcola-tre-punti ora 64629f27, solo test in più rispetto a b2b75808 (caso positivo per «Consigliato»).
 - E: prova «una chiamata» finita (bcb3a3f9, 149a6f63): S1–S8 superate per tutti e due i giudici; avviso su S8, qwen preferisce la spiegazione di oggi 15 a 4 con 5 pari. E consiglia di non metterla nell’app adesso e di far leggere 4–6 coppie alla cieca all’utente. Tabella da mostrare all’utente. Corretto in 165d1d34 l’ordine di due figure nello stesso paragrafo.
+
+## 20:30Z
+- UTENTE: foto della prova su iPhone. Voce di Claude NEGATA in 86 ms (null, non lenta); con la voce del dispositivo silenzi 910–915 ms e figura partita circa 730 ms prima della voce. Stima di B: 60 ms a carattere, 250–275 ms a virgola (quasi tutto da una frase sola). E: la strada con la voce del sistema è necessaria. Da sapere ancora: parole tagliate, e la stessa prova sull’iPad.
+- Tabella S1–S8 mostrata all’utente con il bias di posizione di gpt-oss (7 scelte su 7 a destra). Chiesto: 6 coppie alla cieca adesso o dopo l’esame; senza risposta, dopo.
