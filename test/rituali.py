@@ -63,7 +63,7 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_selector('.lungo-voce', state='detached')
     # ---------- serie, concentrazione, durata consigliata (puri) ----------
     r = pg.evaluate("""async () => { await caricaChunk('rituali.js', () => typeof Rituali !== 'undefined');
-      const mem = (id, giorni) => Stato.salva({ id, type: 'memoria', updatedAt: 0, log: giorni.map(g => ['2026-11-' + g, 3]) });
+      const mem = (id, giorni) => Stato.salva({ id, type: 'memoria', er: 'scheda:' + id, updatedAt: 0, log: giorni.map(g => ['2026-11-' + g, 3]) });
       mem('mem-a', ['12', '11']); mem('mem-b', ['09', '08']);   // il 10 manca: un giorno salvato
       const s1 = Rituali.serie();
       mem('mem-c', ['05']);   // 7 e 6 mancano: sarebbero il 2° e il 3° giorno salvato del mese, il 5 non conta più

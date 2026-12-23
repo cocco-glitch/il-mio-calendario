@@ -2,6 +2,7 @@
 - A: un record valido per ognuno dei tipi (forma_base.js, dati inventati); ogni campo, anche annidato, rovinato in 6 modi: nessuna schermata cade.
 - B: un salvataggio con dati rotti non entra: resta la versione di prima, qui e sul disco, e lo si dice.
 - C: ciò che va da parte non si perde (identico nel backup, anche dopo la riapertura senza Drive) e si dice una volta sola.
+- E: ciò che la versione di prima leggeva si legge ancora (numeri al posto del testo, una voce rotta in un piano), e su disco, Drive e backup resta l'originale.
 - D: i dati sani non cambiano di una virgola.
 Uso: python3 test/forma_dati.py"""
 import json, os
@@ -34,9 +35,33 @@ with sync_playwright() as p:
         n, e = g.evaluate(GIRO, [recs, modo]); tot += n; ok(not e, '%s: %d copie, nessuna schermata cade %s' % (modo or 'dati sani', n, e[:4])); g.context.close()
     print('     ', tot, 'record rovinati')
     print('B · salvataggi rotti'); g = apri(); g.evaluate("async () => { await Stato.salva({ id: 'e', type: 'esame', updatedAt: 0, nome: 'Fisica', data: '2027-01-11' }); }")
-    g.evaluate("async () => { const r = Stato.prendi('e'); r.data = undefined; await Stato.salva(r); }")   # lo stesso oggetto della memoria, come fa l'app
+    g.evaluate("async () => { const r = Stato.prendi('e'); r.data = undefined; window.__esito = await Stato.salva(r).then(() => 'salvato', e => e.message); }")   # lo stesso oggetto della memoria, come fa l'app
     ok(g.evaluate("() => Stato.prendi('e')?.data") == '2027-01-11' and g.evaluate("async () => (await DB.apri()).find(r => r.id === 'e').data") == '2027-01-11', 'esame salvato senza data: resta la versione di prima, qui e sul disco')
-    ok('Modifica non salvata' in g.inner_text('body'), 'e si dice'); g.context.close()
+    ok('Modifica non salvata' in g.inner_text('body') and 'manca «data»' in g.evaluate('() => window.__esito'), 'e si dice; chi aspettava il salvataggio sa che non è riuscito')
+    d = g.evaluate("async () => { const r = Stato.prendi('e'); r.data = '2027-02-02'; void Stato.salva(r); await null; await null; await null; const x = Stato.prendi('e'); x.data = undefined; await Stato.salva(x).catch(() => 0); return [Stato.prendi('e')?.data, (await DB.apri()).find(r => r.id === 'e').data]; }")
+    ok(d == ['2027-02-02'] * 2, 'con la modifica buona ancora in scrittura, resta quella e non una più vecchia: %s' % d); g.context.close()
+    print('E · leggibile prima = leggibile adesso, e l\'originale non si perde'); g = apri(); oggi = g.evaluate('() => ymd(new Date())')
+    schede = lambda: [{'id': 's%d' % i, 'k': i, 'n': 5, 'titolo': 'T', 'tipo': 'P', 'problemi': False, 'pagine': p, 'quizFile': ''} for i, p in ((1, 45), (2, [3, 5]))]
+    SUBN = {'k': 'Z1.1', 'n': '1.1', 'titolo': 'S', 'posizione': '1', 'microstep': [{'n': 'M', 'schede': schede()}]}
+    corso = lambda i, m='Z', **x: {'id': 'pk-' + i, 'type': 'pacchetto', 'updatedAt': 9, 'contenuto': {'formato': 'pacchetto-studio', 'tipo': 'step', 'id': i, 'step': 9, 'titolo': i, 'aggiornato': oggi, 'proprio': True, 'risorse': {'libri': {}, 'quiz': {}}, 'materie': [{'m': m, 'nome': 'N', 'libro': '', 'sottostep': [{**SUBN, **x}]}]}}
+    piano = lambda i, gg: {'id': 'pk-' + i, 'type': 'pacchetto', 'updatedAt': 9, 'contenuto': {'formato': 'pacchetto-studio', 'tipo': 'piano', 'id': i, 'titolo': i, 'aggiornato': oggi, 'proprio': True, 'giorniTeoria': 1, 'giorni': gg}}
+    ev = lambda i, f: {'id': i, 'type': 'evento', 'updatedAt': 9, 'titolo': i, 'inizio': oggi + 'T09:00', 'fine': oggi + 'T10:00', 'rrule': {'freq': f, 'interval': 1}}
+    senza_n = corso('c-senza'); del senza_n['contenuto']['materie'][0]['sottostep'][0]['n']; buona = {'k': 'Z1.1', 't': 'Buona', 'min': 30}
+    CASI = [corso('c-n', n=3), corso('c-m', m=1), senza_n, piano('p-voce', [{'data': oggi, 'voci': [buona, {'t': 'senza chiave'}]}]), piano('p-num', [{'data': oggi, 'voci': [{'k': 12, 't': 'Dodici'}]}]), piano('p-giorno', [{'data': oggi, 'voci': [buona]}, {'voci': [buona]}]),
+        {'id': 'inn-n', 'type': 'innesto', 'updatedAt': 9, 'k': 'Z1.2', 'cod': 'Z', 'nome': 'Z', 'ud': '1', 'titolo': 'I', 'min': 30, 'sub': {**SUBN, 'k': 'Z1.2', 'n': 2}, 'corso': 'c-n', 'piano': 'p-voce', 'data': oggi, 'ripassi': [], 'banche': [], 'file': 'f', 'aggiornato': oggi},
+        {'id': 'mp-n', 'type': 'mappa', 'updatedAt': 9, 'titolo': 'M', 'nodi': [{'id': 1, 't': 'c', 'padre': None}, {'id': 2, 't': 'f', 'padre': 1}, {'id': 3, 't': 'g', 'padre': 2}], 'legami': [{'da': 1, 'a': 3}]},
+        {'id': 'ca-n', 'type': 'carta', 'updatedAt': 9, 'mazzo': 'z', 'f': 'f', 'r': 'r', 'tipo': 'base', 'origine': {'domande': ['q'], 'scheda': 7}}, ev('ev-W', 'WEEKLY'), ev('ev-w', 'weekly')]
+    ID = [r['id'] for r in CASI]; g.evaluate('l => { Stato.unisci(l); }', CASI)
+    v = g.evaluate("""ids => { const p = i => Stato.prendi(i), c = i => p('pk-' + i)?.contenuto, s = c('c-n')?.materie[0].sottostep[0], mp = p('mp-n'); return { mancano: ids.filter(i => !p(i)), n: s?.n, pag: s?.microstep[0].schede.map(x => [...Studio.pagineSet(x.pagine)].join()), m: c('c-m')?.materie[0].m, voci: c('p-voce')?.giorni[0].voci.length, k: c('p-num')?.giorni[0].voci[0].k,
+      giorni: c('p-giorno')?.giorni.length, mappa: mp && [mp.nodi.map(n => [n.id, n.padre]), mp.legami], carta: p('ca-n')?.origine.scheda, freq: ['ev-W', 'ev-w'].map(i => p(i)?.rrule?.freq) }; }""", ID)
+    ok(v == {'mancano': [], 'n': '3', 'pag': ['45', '3,5'], 'm': '1', 'voci': 1, 'k': '12', 'giorni': 1, 'mappa': [[['1', None], ['2', '1'], ['3', '2']], [{'da': '1', 'a': '3'}]], 'carta': '7', 'freq': ['W', 'W']}, 'tutti visibili, numeri letti come testo, via solo la voce o il giorno rotti: %s' % v)
+    PRENDI = "l => { const m = new Map(Stato.esportaTutto().map(r => [r.id, r])); return l.map(i => m.get(i)); }"; DISCO = "async l => { await Stato.scritto(); const m = new Map((await DB.apri()).map(r => [r.id, r])); return l.map(i => m.get(i)); }"
+    ok(g.evaluate(PRENDI, ID) == CASI and g.evaluate(DISCO, ID) == CASI, 'verso Drive, backup e disco vanno gli originali, identici')
+    h = apri(g.context); ok(h.evaluate(PRENDI, ID) == CASI and h.evaluate("() => Stato.prendi('pk-p-voce').contenuto.giorni[0].voci.length") == 1, 'anche dopo la riapertura')
+    h.evaluate("async () => { const r = Stato.prendi('pk-p-voce'); r.contenuto.titolo = 'Cambiato'; await Stato.salva(r); }"); x = h.evaluate(PRENDI, ['pk-p-voce'])[0]; ok(x['contenuto']['titolo'] == 'Cambiato' and len(x['contenuto']['giorni'][0]['voci']) == 1, 'se lo modifichi, da lì vale la tua versione')
+    try: h.wait_for_function("() => (async () => { const c = (await CopieLocali.elenco()).find(c => c.tipo === 'cestino'); return !!c && JSON.stringify(await CopieLocali.leggi(c.k)).includes('senza chiave'); })()", timeout=5000); r = True
+    except Exception: r = False
+    ok(r, 'e l\'originale resta nel cestino locale'); g.context.close()
     print('C · da parte, non persi'); g = apri(); ROTTI = [{'id': 'm-r', 'type': 'mappa', 'updatedAt': 5, 'titolo': 7, 'nodi': 'zz', 'extra': [1, None]}, {'id': 'e-r', 'type': 'evento', 'updatedAt': 5, 'titolo': 'Visita', 'inizio': 3}]
     g.evaluate('l => { Stato.unisci(l); }', ROTTI); g.get_by_text('Ho messo da parte 2 dati illeggibili').first.wait_for(); g.evaluate('() => Stato.scritto()'); UGUALI = "() => Stato.esportaTutto().filter(r => /-r$/.test(r.id)).sort((a, b) => a.id < b.id ? 1 : -1)"
     ok(g.evaluate(UGUALI) == ROTTI, 'nel backup sono identici a come erano arrivati'); ok(g.evaluate("() => Registro.errori().filter(x => /messo da parte/.test(JSON.stringify(x))).length") == 2, 'in Problemi tecnici c\'è quale campo non va')

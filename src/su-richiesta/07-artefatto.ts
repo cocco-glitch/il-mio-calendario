@@ -330,7 +330,7 @@ const Artefatto = (() => {
     const base = new Map<string, [string, number, Rec?]>(), c = docs[0].data()?.r || {}; let peso = 14;
     const via = (k: string) => { const x = base.get(k); if (x) { peso -= x[0].length + JSON.stringify(k).length + 2; base.delete(k); } };
     for (const k of new Set(Object.keys(c).concat(ids))) {
-      const m = Stato.rec.get(k) as Rec | undefined, x = m && !(data(m) < data(c[k] || m)) ? m : c[k]?.deleted && !m ? null : c[k];   // C-18: più nuovo e non leggibile da questa versione dell'app, resta com'è
+      const m = Stato.rec.get(k) as Rec | undefined, x = m && !(data(m) < data(c[k] || m)) ? intero(m) : c[k]?.deleted && !m ? null : c[k];   // C-18: più nuovo e non leggibile da questa versione dell'app, resta com'è
         // null: lapide già ripulita qui
       if (!x || noti.get(k)?.g && !sporco(x)) continue;   // sta già, uguale, nei suoi documenti grandi
       const t = JSON.stringify(x); base.set(k, [t, data(x), x]); peso += t.length + JSON.stringify(k).length + 2; await respira();
@@ -351,7 +351,7 @@ const Artefatto = (() => {
     inCorso = true; clearTimeout(timer); timer = dal = 0; fetta = Date.now();
     try {
       const sp = await prendiSpazio();
-      if (!sp) { segna('assente', 'Copia nella tua area di Claude non disponibile: i dati restano su questo dispositivo.'); return; }
+      if (!sp) { segna('assente', 'Copia di Claude non disponibile: i dati restano su questo dispositivo.'); return; }
       segna('incorso');
       const r = sp.db.collection(sp.coll); let daRec = 0;
       try { for (const n of (localStorage.getItem(KS) || '').split(',')) if (n && !daSegnare[n]) daSegnare[n] = mio(); } catch (_) { /* privata */ }
