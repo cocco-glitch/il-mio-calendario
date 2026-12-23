@@ -1295,7 +1295,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .pagina.bib .bc-sopra { outline: 3px solid var(--accento); outline-offset: 0; position: relative; overflow: hidden; } .bc-sopra::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--accento); transform-origin: 0 50%; } .pagina.bib .bc-no { outline: 3px solid var(--rosso); outline-offset: 0; }
 .bc-fant { position: fixed; left: 0; top: 0; z-index: var(--z-menu); pointer-events: none; will-change: transform; } .bc-fant > div { zoom: var(--scala, 1); display: flex; align-items: center; gap: 10px; max-width: 250px; padding: 8px 14px 8px 8px; background: var(--sup); border: 1px solid var(--accento); border-radius: var(--r-m); box-shadow: var(--elev-3); font-weight: 600; }
 .bc-fant .bc-fig { width: 44px; height: 35px; margin: 0; flex: none; } .bc-angolo { position: fixed; left: -9999px; top: 0; width: 200px; }
-.bc-riga { padding-left: calc(12px + var(--liv) * 18px); } .bc-riga:disabled { opacity: .55; } .bc-altra { margin-top: 12px; }
+.bc-riga { padding-left: calc(12px + var(--liv) * 18px); } .bc-riga:disabled { opacity: .55; } .bc-altra { margin-top: 12px; } .bib-intesta .bc-filtro { display: inline-flex; align-items: center; gap: 4px; width: auto; height: auto; min-height: 44px; padding: 0; background: none; color: var(--accento-testo); font-size: inherit; font-weight: 600; white-space: nowrap; }
 .bib-lista { display: flex; flex-direction: column; gap: 6px; }
 .bib-riga, .bib-file { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--sup); border: 1px solid var(--linea); border-radius: var(--r-m); }
 .bib-riga.attivo { border-color: var(--accento); box-shadow: inset 3px 0 0 var(--accento); }
@@ -1420,7 +1420,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 /* D5.3 (03/12) pilota di Biblioteca: niente barra laterale delle viste (scorreva a 360 px, 6-9 voci a 1280); le viste stanno
    nel menu sul titolo (.bv-viste). Le sezioni del libro non scorrono più. */
 .pagina.bib.bv { grid-template-columns: minmax(0, 1fr); }
-.bib-intesta .bv-viste { display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; min-height: 40px; padding: 0 12px; font: inherit; font-size: 18px; font-weight: 600; color: var(--testo); background: var(--sup2); border-radius: var(--r-m); }
+.bib-intesta .bv-viste { display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; min-height: 44px; padding: 0 12px; font: inherit; font-size: 18px; font-weight: 600; color: var(--testo); background: var(--sup2); border-radius: var(--r-m); }
 .bib-intesta .bv-viste:active { transform: scale(.97); }
 @media (min-width: 1250px) { .pagina.bib.bv.con-dettaglio { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
 /* D5.4 (03/12) pilota degli Appunti: barra del testo a 5 pulsanti (✨ e 🎙 nel menu ▾); barra della penna a gruppi,

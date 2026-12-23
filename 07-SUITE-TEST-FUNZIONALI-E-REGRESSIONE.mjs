@@ -1026,9 +1026,9 @@ await t('Biblioteca come scheda: viste, cartelle, ricerca per libro, ambito libr
     vm.createContext({ Map, Array, String, Set, nomeMateria: m => 'Biologia ' + m, Stato: { ver: 1, tutti: t => t === 'libro' ? libs : [], prendi: () => undefined } }));
   const BP = vm.runInContext(crB3(import.meta.url)('typescript').transpileModule(srcBibPag, { compilerOptions: { target: 7 } }).outputText + '\n;BibliotecaPagina',
     vm.createContext({ Map, Array, String, Set, Biblioteca: { libri: () => libs }, nomeMateria: m => 'Biologia ' + m, Cartelle: CART, Stato: { rec: new Map() } }));
-  // 23/12 (cartelle): «tutti» = la cartella aperta; dove sta il file è un filtro, che vale su ogni vista e, come la ricerca, guarda in tutte le cartelle
+  // 23/12 (cartelle): «tutti» = la cartella aperta; «libri» è l'elenco di tutte, l'unico col filtro su dove sta il file; anche la ricerca guarda ovunque
   const vista = (v, c = '', qui = '', filtro = '') => { Object.assign(BP.stato, { vista: v, cerca: c, qui, filtro }); return BP.filtra().map(l => l.id); };
-  eq([vista('preferiti'), vista('tutti', '', '', 'dispositivo'), vista('tutti', '', '', 'drive'), vista('preferiti', '', '', 'drive'), vista('recenti')], [['a'], ['a'], ['a', 'b'], ['a'], ['b', 'a']], 'viste e filtro: libri senza PDF attivi nascosti, recenti per data');
+  eq([vista('preferiti'), vista('libri'), vista('libri', '', '', 'dispositivo'), vista('libri', '', '', 'drive'), vista('recenti')], [['a'], ['a', 'b'], ['a'], ['a', 'b'], ['b', 'a']], 'viste e filtro: libri senza PDF attivi nascosti, recenti per data');
   eq([vista('tutti'), vista('tutti', '', CART.di('b')), vista('tutti', '', CART.di('a')), vista('tutti', 'biolog an2'), vista('tutti', 'BOT', CART.di('a')), vista('tutti', 'esame')], [[], ['b'], ['a'], ['a'], ['b'], ['b']], 'cartella aperta (o materia); ricerca ovunque su titolo, materia, cartella e file');
   vero(/'Seleziona il libro '/.test(srcBibPag) && /'PDF ' \+ p\.nome/.test(srcBibPag) && /libri selezionati/.test(srcBibPag) && /file selezionati/.test(srcBibPag), 'ambito dichiarato: libri interi nella lista, file nel dettaglio');
   vero(/'↶ Annulla'/.test(srcBibPag) && /BibliotecaUI\.eliminaPerSempre/.test(leggi('su-richiesta/07-bibliotecaviste.ts')), 'cestino reversibile ed eliminazione protetta condivisa con il foglio');

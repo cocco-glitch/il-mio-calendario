@@ -18,6 +18,7 @@ const Trascina = (() => {
   }
   /** Ciò che scorre è un contenitore dell'app, non la finestra; si cerca ogni volta, un ridisegno può averlo cambiato. */
   function scorre(): Element | null { let e: Element | null = document.querySelector('.pagina.bib'); while (e && !(e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement; return e; }
+  const quiVista = () => document.querySelector<HTMLElement>('.bib-centro')?.dataset.qui;
   /** Il dito è sulla pagina, non sulla barra in basso, sulla testata o sulla ricerca: lasciare lì è una rinuncia. */
   const nellaPagina = (): boolean => { const e = document.elementFromPoint(X, Y); return !!e && !e.closest('.bib-barra') && !!document.querySelector('.pagina.bib')?.parentElement?.contains(e); };
   const pulisci = () => document.querySelectorAll('.bc-sopra, .bc-no').forEach(x => { x.classList.remove('bc-sopra', 'bc-no'); x.getAnimations?.({ subtree: true }).forEach(a => a.cancel()); });
@@ -35,8 +36,8 @@ const Trascina = (() => {
   }
   function segui(): void {
     const f = g!.fant!; f.style.transform = 'translate(' + Math.max(6, Math.min(X - 30, innerWidth - f.offsetWidth - 6)) + 'px,' + (Y - f.offsetHeight - 14) + 'px)';
-    const b = sotto(), d = b?.dataset.dest, c = ctx!(); if (b === g!.su) return;
-    pulisci(); clearTimeout(g!.apre); g!.su = b; if (!b || d === c.qui) return;
+    const b = sotto(), d = b?.dataset.dest; if (b === g!.su) return;
+    pulisci(); clearTimeout(g!.apre); g!.su = b; if (!b || d === quiVista()) return;
     if (!Cartelle.puo(g!.id, d!)) { b.classList.add('bc-no'); return; }
     b.classList.add('bc-sopra'); if (muovi()) b.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 750, pseudoElement: '::after' });
     g!.apre = window.setTimeout(() => { if (g?.su !== b) return; g.su = undefined; g.appena = { x: X, y: Y }; ctx!().vai(d!); document.querySelector('.pagina.bib [data-ogg="' + CSS.escape(g.id) + '"]')?.classList.add('bc-via'); }, 750);
@@ -51,7 +52,7 @@ const Trascina = (() => {
   function su(e: PointerEvent): void {
     if (!g || e.pointerId !== g.p) return; const { stato, id, el, fant } = g; if (stato === 'giu') { lascia(); return; }
     if (stato === 'pronto') { lascia(); (el.matches('.ha-lungo') ? el : el.querySelector('.ha-lungo') || el).dispatchEvent(new MouseEvent('contextmenu', { cancelable: true })); return; }
-    X = e.clientX; Y = e.clientY; const c = ctx!(), b = sotto(), d = b ? b.dataset.dest! : nellaPagina() ? document.querySelector<HTMLElement>('.bib-centro')?.dataset.qui : undefined, r = b?.getBoundingClientRect(), ok = d != null && Cartelle.puo(id, d) && Cartelle.di(id) !== d;
+    X = e.clientX; Y = e.clientY; const c = ctx!(), b = sotto(), d = b ? b.dataset.dest! : nellaPagina() ? quiVista() : undefined, r = b?.getBoundingClientRect(), ok = d != null && Cartelle.puo(id, d) && Cartelle.di(id) !== d;
     lungoAppena = performance.now(); lascia(); if (!ok || d == null) return;
     if (r && fant && muovi()) { document.body.append(fant); fant.animate([{ opacity: 1 }, { transform: 'translate(' + r.left + 'px,' + r.top + 'px) scale(.35)', opacity: .2 }], { duration: 200, easing: 'ease-in' }).onfinish = () => fant.remove(); }
     void CartelleViste.fai([id], d, c);
