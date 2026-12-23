@@ -328,3 +328,6 @@
 
 ## 19:08Z
 - UTENTE «si a tutto»: 1) chiedi-lezione.js tetto 9 KB; 2) riga «Dal tuo messaggio, non dal libro: …»; 3) schermata di Ricalcola dello schizzo con le correzioni di B, chunk ricalcola.js tetto 8 KB. NON è l’ok alla messa online di nessuna delle due: va chiesto a parte. Girato ad A, C, D. A: solo CONSTRAINTS.md, da spingere dopo CI 51414025591 e D su 4033056b. C: chiude il passo 1, poi scrive il passo 2; in main insieme, dopo A.
+
+## 19:10Z
+- E, studio livello per argomento: 314f9246, docs/scouting/2026-12-23-livello-per-argomento.md sul suo ramo. Il «60% in meno» di B era solo aritmetica: stima −44% per una lezione su argomento già studiato, −11% sul piano intero (quote ipotizzate). Meglio: spiegazione e domande in UNA chiamata, −18% per tutti (stima). Ritirati i 4 stati nuovi e «Da rinforzare»: esiste già Concetti.stato. Proposta all’utente: chiamata unica dopo A e dopo una prova alla cieca; resto dopo l’11/01, solo se le soglie reggono sui suoi dati (serve il suo ok). E prepara banco e script su dati finti, nessuna chiamata.

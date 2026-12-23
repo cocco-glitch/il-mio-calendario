@@ -22,3 +22,5 @@ IN CODA: parte dopo Ricalcola (via B) o quando si libera un posto. Nessun codice
 - Token veri di una lezione piena e di una breve sullo stesso argomento (schermate, chiamate, ingresso e uscita).
 - Quanto spesso lo stato sbaglia: «lo sa» su cose che poi si sbagliano è l'errore grave.
 - Giudizio alla cieca fra lezione piena e breve, almeno 3 materie, italiano e inglese.
+
+> **23/12, 19:10Z: superato in parte dallo studio di E** (`docs/scouting/2026-12-23-livello-per-argomento.md`, 314f9246): niente 4 stati nuovi, si decide per concetto; il 60% non regge come stima.
