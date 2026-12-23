@@ -186,7 +186,7 @@ function riportaLista(o: unknown[], prima: unknown[], ora: unknown[]): unknown[]
   return r.map(x => x.v);
 }
 /** Com'è `o` ripulito per la vista, anche se è una lapide (che riparaRec non guarda). */
-function vista(o: Rec): Rec {
+function perLaVista(o: Rec): Rec {
   const x = copiaRec(o), d = x.deleted; delete x.deleted; const y = riparaRec(x) || x; if (d) y.deleted = d; return y;
 }
 /** Le modifiche dell'utente (da `prima`, ripulito, ad `ora`) sull'originale `o`: ciò che non ha toccato resta com'era arrivato, anche se qui non si legge. */
@@ -549,7 +549,7 @@ const Stato = (() => {
       // v0.44 privacy: ogni dato porta l'account a cui appartiene (serve a non mescolare mai gli account)
       try { const em = JSON.parse(localStorage.getItem('imc-email') || '""'); if (em) (r as any).acc = String(em).toLowerCase(); } catch (_) { /* */ }
       if (intatto || grezzo) {   // il campo che qui non si legge viaggia intatto, anche in una lapide (Elimina, poi Annulla)
-        let m: unknown = r; perso = ''; for (const o of [grezzo, intatto]) if (o) m = riporta(o, vista(o), m);
+        let m: unknown = r; perso = ''; for (const o of [grezzo, intatto]) if (o) m = riporta(o, perLaVista(o), m);
         ORIGINE.set(r, m as Rec); const c = perso; if (c && !r.deleted) riparaRec(copiaRec(m as Rec));
         if (c && !perso && intatto) void CopieLocali.cestino([copiaRec(intatto)]);   // la modifica ha coperto proprio ciò che non si leggeva: l'originale resta nel cestino locale
       }
