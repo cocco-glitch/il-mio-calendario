@@ -89,6 +89,8 @@ with sync_playwright() as pw:
     pg.get_by_role('button', name='Avanti', exact=True).click()
     pg.get_by_role('button', name='Le scrivo io', exact=True).click()
     pg.wait_for_function("() => !document.querySelector('.qp')", timeout=20000)
+    # 23/12: il foglio si chiude prima che arrivi il chunk del quiz: si aspetta il testo nella casella (rosso in CI, 51351217232)
+    pg.wait_for_function("() => [...document.querySelectorAll('textarea')].some(t => t.value.trim())", timeout=15000)
     t = pg.evaluate("() => [...document.querySelectorAll('textarea')].map(t => t.value).join(' ')")
     ok('[p. 3] Market equilibrium' in t and 'price ceiling' in t, 'B: «Le scrivo io» apre il quiz leggero col testo delle pagine 3-4: %r' % t[:70])
     ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'B: niente scorrimento orizzontale a 360 px')
