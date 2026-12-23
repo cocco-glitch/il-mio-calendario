@@ -20,11 +20,10 @@ def bib(q):
     q.evaluate("() => { if (typeof BibliotecaPagina !== 'undefined') Object.assign(BibliotecaPagina.stato, { qui: '', vista: 'tutti', cerca: '', libro: '', msg: null }); }"); q.evaluate(APRI); q.locator('.bc-cart').first.wait_for(timeout=15000)
     if q.evaluate(SCHERMO) != q.evaluate("() => Cartelle.dentro('').map(c => c.nome).sort()"): err.append('schermo'); print(' FAIL a schermo cartelle diverse dai dati', q.evaluate(SCHERMO))
     return q.evaluate(RIGHE)
-def sposta(q, nome, dove):
+def sposta(q, nome, dove, nuova=False):
     """Dalla selezione, «Sposta in…»: una cartella dell'albero, o una nuova."""
     bib(q); ai_libri(q, nome); q.get_by_role('button', name='Seleziona', exact=True).click(); q.get_by_label('Seleziona il libro ' + nome).check(); q.get_by_role('button', name='Sposta 1 libro in…').click(); q.locator('.foglio .bc-riga').first.wait_for()
-    c = q.locator('.foglio .bc-riga', has=q.locator('.voce-titolo', has_text=dove))
-    if c.count(): c.first.click()
+    if not nuova: q.locator('.foglio .bc-riga', has=q.locator('.voce-titolo', has_text=dove)).first.click()
     else: q.get_by_role('button', name='Nuova cartella…').click(); q.locator('.dialogo input').fill(dove); q.get_by_role('button', name='Crea', exact=True).click()
     q.locator('.bib-msg', has_text='«%s» è in «%s»' % (nome, dove)).wait_for(timeout=8000)
 with sync_playwright() as p:
@@ -34,7 +33,7 @@ with sync_playwright() as p:
     r = bib(t); ok(r == {'Cell biology': 'Biologia', 'Fisica generale': 'Primo anno', 'Storia romana': 'Storia'}, 'D senza toccare niente: ogni libro nella cartella di prima (%s)' % r)
     ok(not t.evaluate("() => Stato.esporta().some(r => /^(cartella|posto)$/.test(r.type))"), 'D e aprire la Biblioteca non scrive niente')
     ok(t.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'a 360 px niente scorre di lato')
-    u = t.evaluate("() => Stato.prendi('lib-1').updatedAt"); sposta(t, 'Cell biology', 'Esami')
+    u = t.evaluate("() => Stato.prendi('lib-1').updatedAt"); sposta(t, 'Cell biology', 'Esami', True)
     ok(t.evaluate(RIGHE)['Cell biology'] == 'Esami' and t.evaluate("() => Stato.prendi('lib-1').updatedAt") == u, 'B spostato dalla Biblioteca: il libro non viene riscritto')
     i.evaluate("async () => { await Stato.salva({ ...Stato.prendi('lib-1'), pagineRecenti: [{ file: 'Cell biology.pdf', pagina: 12, quando: Date.now() }] }); }")
     sync(t); sync(i); sync(t); a, z = bib(t), bib(i)

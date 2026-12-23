@@ -220,9 +220,9 @@ def ai_libri(pg, nome=None, timeout=30000):
     """Biblioteca a cartelle (23/12/2026): dalla pagina aperta alla riga del libro `nome` (senza nome: il primo), toccando i riquadri come lo studente.
     Il percorso sta solo qui. Se la riga c'è già non fa niente; se il libro non c'è, fallisce per tempo scaduto."""
     pg.wait_for_function("n => { return typeof BibliotecaPagina !== 'undefined' && document.querySelector('.bib-centro') && Stato.tutti('libro').some(x => (x.pdf || []).length && x.nome.includes(n)); }", arg=nome or '', timeout=timeout)
-    if not pg.locator('.bib-riga', has_text=nome or '').count():
-        dove = pg.evaluate("n => { const l = Stato.tutti('libro').find(x => (x.pdf || []).length && x.nome.includes(n)); return Cartelle.percorso(Cartelle.di(l.id)).map(c => c.id); }", nome or '')
-        su = pg.locator('.bc-perc [data-dest=""]')
-        if su.count(): su.click(); pg.wait_for_function("() => !document.querySelector('.bc-perc')")
-        for c in dove: pg.locator('.bc-cart[data-dest="%s"]' % c.replace('"', '\\"')).click(); pg.wait_for_function("c => document.querySelector('.bib-centro')?.dataset.qui === c", arg=c)
+    # i riquadri da toccare, in ordine: nessuno se la riga è già a schermo, prima «Biblioteca» se è aperta un'altra cartella
+    passi = pg.evaluate("""n => { if ([...document.querySelectorAll('.bib-riga')].some(r => r.textContent.includes(n))) return [];
+      const l = Stato.tutti('libro').find(x => (x.pdf || []).length && x.nome.includes(n)), giu = Cartelle.percorso(Cartelle.di(l.id)).map(c => c.id); return document.querySelector('.bc-perc') ? ['', ...giu] : giu; }""", nome or '')
+    for c in passi:
+        pg.locator('%s[data-dest="%s"]' % ('.bc-cart' if c else '.bc-perc ', c.replace('"', '\\"'))).click(); pg.wait_for_function("c => document.querySelector('.bib-centro')?.dataset.qui === c", arg=c)
     pg.locator('.bib-riga', has_text=nome or '').first.wait_for(timeout=timeout)

@@ -9,7 +9,7 @@
 const Trascina = (() => {
   type Presa = { id: string; el: HTMLElement; p: number; x: number; y: number; stato: 'giu' | 'pronto' | 'mosso'; t: number; copia?: HTMLElement; fant?: HTMLElement; su?: HTMLElement | null; apre: number; appena?: { x: number; y: number }; raf: number };
   let g: Presa | null = null, radice: HTMLElement | null = null, ctx: (() => CtxCartelle) | null = null, X = 0, Y = 0;
-  const angolo = h('div.bc-angolo', { 'aria-hidden': 'true' });
+  let angolo: HTMLElement;
   /** Dove si lascerebbe adesso; null = qui, nella cartella aperta. */
   function sotto(): HTMLElement | null {
     if (g!.appena && Math.hypot(X - g!.appena.x, Y - g!.appena.y) < 14) return null; g!.appena = undefined;
@@ -21,12 +21,12 @@ const Trascina = (() => {
   /** Via tutto; l'elemento torna al suo posto se la pagina non è cambiata. */
   function lascia(): void {
     if (!g) return; const { el, copia, fant, t, apre, raf } = g; g = null; clearTimeout(t); clearTimeout(apre); cancelAnimationFrame(raf); pulisci();
-    el.classList.remove('premendo', 'bc-su'); fant?.remove(); if (copia?.isConnected) copia.replaceWith(el); else if (copia) el.remove(); angolo.remove();
+    el.classList.remove('premendo', 'bc-su'); fant?.remove(); if (copia?.isConnected) copia.replaceWith(el); else if (copia) el.remove(); if (copia) angolo.remove();
     document.querySelectorAll('.bc-via').forEach(x => x.classList.remove('bc-via'));
   }
   function solleva(): void {
     const e = g!.el, f = g!.fant = h('div.bc-fant', { 'aria-hidden': 'true' }, h('div', null, e.querySelector('.bib-icona, .bc-fig')?.cloneNode(true) as HTMLElement, h('span', null, e.querySelector('.bib-tit')?.textContent || '')));
-    g!.stato = 'mosso'; e.classList.remove('premendo', 'bc-su'); const c = g!.copia = e.cloneNode(true) as HTMLElement; c.classList.add('bc-via'); e.replaceWith(c); angolo.replaceChildren(e); document.body.append(angolo, f); segui();
+    g!.stato = 'mosso'; e.classList.remove('premendo', 'bc-su'); const c = g!.copia = e.cloneNode(true) as HTMLElement; c.classList.add('bc-via'); e.replaceWith(c); (angolo ||= h('div.bc-angolo', { 'aria-hidden': 'true' })).replaceChildren(e); document.body.append(angolo, f); segui();
     const basso = document.querySelector('.tabbar')?.getBoundingClientRect(), fondo = basso && basso.top > innerHeight / 2 ? basso.top : innerHeight;
     const giro = () => { const v = Y < 80 ? -9 : Y > fondo - 60 ? 9 : 0; if (!g) return; if (v) { scorre()?.scrollBy(0, v); segui(); } g.raf = requestAnimationFrame(giro); }; giro();
   }
