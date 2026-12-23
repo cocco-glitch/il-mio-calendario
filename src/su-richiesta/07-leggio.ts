@@ -26,7 +26,7 @@ const Leggio = (() => {
   /** `ferma` (iPhone e iPad): mentre la voce parla nessun gesto e nessuna bocca, ogni ridisegno interrompe il suono (07-lezionevoce.ts). */
   function monta(barra: HTMLElement, corpo: HTMLElement, ferma = false) {
     const D = corpo.closest('dialog')!;
-    let b: HTMLElement | null = null, s: SVGSVGElement, o: SVGSVGElement, m: HTMLElement, occhi: Animation | undefined, legg = false, tace = 0, volto = 0, n = 0, chiave = 2, lettere = '', vivi: Animation[] = [], espr: Animation[] = [];
+    let b: HTMLElement | null = null, s: SVGSVGElement, o: SVGSVGElement, m: HTMLElement, occhi: Animation | undefined, legg = false, pausa = false, poi = 0, tace = 0, volto = 0, n = 0, chiave = 2, lettere = '', vivi: Animation[] = [], espr: Animation[] = [];
     const parte = (x: string) => m.querySelector('.lg-' + x)!, base = () => { s.dataset.f = tace || legg ? 'parla' : 'felice'; };
     /** Va al picco in al più PASSO, ci resta fermo e torna; senza picco: un giro intero. */
     const anima = (x: string, picco: string, ms: number) => {
@@ -38,6 +38,7 @@ const Leggio = (() => {
       if (!b || ferma || !muovi()) return;
       const [ms, f, ...pezzi] = GESTI[g].split('|');
       if (f) { s.dataset.f = f; clearTimeout(volto); volto = window.setTimeout(base, +ms); }
+      if (pausa) return;   // in pausa cambia solo il viso: Wind resta fermo
       if (g === 'figura') pezzi.push(giu ? 'dx:translate(5px,13px) rotate(42deg)' : 'dx:translate(10px,-3px)');
       pezzi.forEach(x => { const [k, picco] = x.split(':'); anima(k, picco, +ms); });
       if (g === 'fine') anima('giro', '', tace ? GIRO : PASSO);
@@ -82,17 +83,18 @@ const Leggio = (() => {
         if (f >= chiave) { chiave = 2; gesto('chiave'); }
       },
       /** La voce legge (o no): occhi sul libro, e scorrono le righe se l'interruttore è acceso. Chiamata a ogni cambio di stato: agisce solo se cambia. */
-      legge(si: boolean): void {
-        if (!b || si === legg) return; legg = si; base();
+      legge(si: boolean, inPausa = false): void {
+        if (si || inPausa) clearTimeout(poi);
+        if (inPausa && !pausa) zitto(); pausa = inPausa; if (!b || si === legg) return; legg = si; base();
         if (!si) occhi?.cancel(); else if (muovi() && muoveOcchi()) occhi = o.animate(RIGO, { duration: 1500, iterations: Infinity });   // senza `composite: 'add'`: con quello il browser la calcola sul thread principale, 60 volte al secondo
       },
-      /** Lettura finita. Con `q` (finito il concetto) Wind fa il giro e si volge alle domande, in silenzio, se intanto la voce non riparte. */
+      /** Lettura finita. Con `q` (finito il concetto) Wind fa il giro e si volge alle domande, in silenzio; se intanto si torna a leggere, no. */
       fine(q: boolean): void {
         this.legge(false); zitto(); if (!b) return; guarda();
-        if (q) { gesto('fine'); setTimeout(() => { if (!legg && !tace) gesto('domanda'); }, GIRO); }
+        if (q) { gesto('fine'); poi = window.setTimeout(() => gesto('domanda'), GIRO); }
       },
       via(): void {
-        zitto(); mo.disconnect(); if (!b) return;
+        zitto(); clearTimeout(poi); mo.disconnect(); if (!b) return;
         occhi?.cancel(); o.remove(); s.remove(); b = null;
       },
     };

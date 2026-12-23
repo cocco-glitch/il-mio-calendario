@@ -183,7 +183,7 @@ with sync_playwright() as pw:
     pg.evaluate(LIBRO, ['lz-bio', 'Fisiologia', 'Fisiologia', BIO]); pg.evaluate("() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')")
     pg.evaluate("() => { localStorage.setItem('imc-ascolta', '1'); Lezione.apri('lz-bio', [1, 2, 3], { titolo: 'Membrana', concetti: ['potenziale di membrana', 'pompa sodio potassio'] }); }"); pg.wait_for_selector('.lz-dom .lz-q', timeout=15000)
     aspetta(pg, "() => !!document.querySelector('.lz-voce')"); pg.evaluate("() => __accendi()"); aspetta(pg, "() => __s.letture.length === 1 && __tts.active()")
-    BARRA = "() => { const t = document.querySelector('.lz-traccia'); return [document.querySelector('.lz-voce-n').textContent, document.querySelector('.lz-voce [data-az=pausa]').textContent, t.getAttribute('aria-valuetext'), t.getAttribute('aria-valuenow'), __tts.active()]; }"
+    BARRA = "() => { const t = document.querySelector('.lz-traccia'); return [document.querySelector('.lz-voce-n').textContent, document.querySelector('.lz-voce [data-az=pausa]').textContent, t.getAttribute('aria-valuetext'), t.getAttribute('aria-valuenow'), __tts.active() || LezioneVoce.parla || !!t.querySelector('.ora')]; }"   # l'ultimo: voce, stato detto agli altri (sync, ripresa errori) e barra, tutti fermi
     FINE = ['Finito', 'Riascolta', 'Finito', '2', False]; tasto = lambda az: pg.locator('.lz-voce [data-az="%s"]' % az)
     def arriva(js, n):
         try: pg.wait_for_function(js, arg=n, timeout=6000); return True
@@ -204,9 +204,10 @@ with sync_playwright() as pw:
     pg.keyboard.press('ArrowLeft'); parte('L freccia ← da «Finito»: l\'ultimo paragrafo', ['p1'], 5)
     pg.evaluate("() => { while (__passo()); }"); finito('L finita da sé', 5)
     tasto('pausa').click(); parte('L «Riascolta» rilegge dall\'inizio', ['t', 'p0', 'p1'], 6)
-    pg.evaluate("() => { while (__passo()); }"); finito('L finita di nuovo', 6)
-    pg.locator('.lz-nav .btn', has_text='Avanti').click(); parte('L «Avanti»: il concetto dopo si legge', ['t', 'p0', 'p1'], 7)
-    pg.locator('.lz-nav .btn', has_text='Indietro').click(); finito('L tornando a un concetto già ascoltato dice «Finito»', 7)
+    pg.locator('.lz-traccia').focus(); pg.keyboard.press('End'); parte('L tasto Fine: salta all\'ultimo paragrafo', ['p1'], 7); pg.evaluate("() => LezioneVoce.sospendi()()"); parte('L interrotta dopo un salto, riparte da dove si era e non dal paragrafo saltato', ['p1'], 8)
+    pg.evaluate("() => { while (__passo()); }"); finito('L finita di nuovo', 8)
+    pg.locator('.lz-nav .btn', has_text='Avanti').click(); parte('L «Avanti»: il concetto dopo si legge', ['t', 'p0', 'p1'], 9)
+    pg.locator('.lz-nav .btn', has_text='Indietro').click(); finito('L tornando a un concetto già ascoltato dice «Finito»', 9)
     ok(not e2, 'L nessun errore di pagina (%s)' % e2[:2]); c2.close()
     b.close()
 srv.shutdown()
