@@ -179,9 +179,6 @@ const Aiuti = (() => {
     ['2026-12-23', 'Eventi, esami e promemoria: dopo «Elimina» c’è «Annulla». Un doppio tocco non salta più passi.', ['adesso']],
     ['2026-12-22', 'Wind ha più carattere in lezione, quiz, correzioni e chat, e nella lezione cita le pagine già viste.', ['carattere']],
     ['2026-12-22', 'Ascolta legge meglio formule, unità e simboli: ½at², 5 m/s², −70 °C.', ['ascolta']],
-    ['2026-12-22', 'Lezione su iPhone e iPad, in prova: l’evidenziatore può andare frase per frase. Tieni premuto 🔊 o vai in Altro › Aspetto.', ['ascolta']],
-    ['2026-12-22', 'Se una funzione non si carica, ora l’app te lo dice: tocca di nuovo.', ['adesso']],
-    ['2026-12-22', 'Progressi: argomenti e corsi «importati» si eliminano davvero, con «Annulla»: tocca l’argomento, poi Modifica.', ['studiotre']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
