@@ -52,7 +52,7 @@ const CodaRipasso = (() => {
     for (const x of Carte.coda(undefined, g)) {
       const sc = subCarta(x.c), chiave = sc.k ? 'k:' + sc.k : 'm:' + sc.radice;
       const gr = gruppi.get(chiave) || { k: sc.k, nome: sc.k ? Studio.etichetta(sc.k) : (Stato.prendi<Mazzo>(sc.radice)?.nome || 'Flashcard'), voci: [], rMin: 1, scadute: 0 };
-      const m = Carte.mem(x); gr.voci.push(x); if (m) { gr.scadute++; gr.rMin = Math.min(gr.rMin, recupera(m, g)); }
+      const m = Carte.mem(x); gr.voci.push(x); if (m) { gr.scadute++; gr.rMin = Math.min(gr.rMin, recupera({ s: Carte.forza(m.s), ultimo: m.ultimo }, g)); }
       gruppi.set(chiave, gr);
     }
     const out: ElemCoda[] = [];

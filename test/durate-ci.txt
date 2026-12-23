@@ -492,6 +492,7 @@ u073_scheda_quiz 3 c
 u074_ingressi 9 c
 carte_auto 2 c
 carte_risposta 25 c
+taratura_ricordo 8 c
 rituali 5 c
 fonti_testo_salvato 3 c
 quiz_redesign 3 c

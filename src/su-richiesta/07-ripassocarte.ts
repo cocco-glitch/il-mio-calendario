@@ -18,7 +18,7 @@ const RipassoCarte = (() => {
     return '';
   }
   function ricordo(v: V, k: string): number | null {
-    const m = Carte.mem(v); return m && m.ultimo ? Ripassi.recuperabilita(Math.max(0, gg(m.ultimo, k)), m.s) : null;
+    const m = Carte.mem(v); return m && m.ultimo ? Ripassi.recuperabilita(Math.max(0, gg(m.ultimo, k)), Carte.forza(m.s)) : null;
   }
   /** A131: difficile = ricordo atteso < 80%, difficoltà FSRS alta o un «Di nuovo/Difficile» negli ultimi 3 voti. */
   function difficile(v: V, k = oggi()): boolean {
@@ -30,7 +30,7 @@ const RipassoCarte = (() => {
     const m = Carte.mem(v), r = ricordo(v, k);
     if (!m || r === null) return 'nuova';
     if (difficile(v, k)) return 'fragile';
-    return m.s >= 21 && r >= 0.9 ? 'consolidata' : 'recente';
+    return Carte.forza(m.s) >= 21 && r >= 0.9 ? 'consolidata' : 'recente';
   }
   /** A133: alterna le materie a giro (una carta per materia), conservando l'ordine interno di ciascuna. */
   function misto(vs: V[]): V[] {

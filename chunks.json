@@ -27,6 +27,7 @@
   "carte-pilota.js": {"moduli": ["07-cartepilota.js", "07-esportamazzo.js"], "nota": "22/12: anche l'esportazione di un mazzo (da backup.js, pieno). D5.1 (03/12): pilota delle Flashcard, caricato da oggi-pilota al primo ripasso"},
   "cal-pilota.js": {"moduli": ["07-calpilota.js"], "nota": "D5.2 (03/12): pilota di Piani e Calendario, caricato da oggi-pilota"},
   "appunti-pilota.js": {"moduli": ["07-appuntipilota.js", "07-appuntoaperto.js"], "nota": "22/12: ospita AppuntoAperto (l'appunto aperto che cambia altrove), caricato da apriAppunto. D5.4 (03/12): pilota degli Appunti, caricato da oggi-pilota all'apertura di un appunto"},
+  "taratura.js": {"moduli": ["07-taratura.js"], "nota": "M4 (23/12): taratura del ricordo sulle flashcard, caricata da Studio › Flashcard"},
   "prog-pilota.js": {"moduli": ["07-progpilota.js"], "nota": "D5.6 (03/12): pilota di Statistiche, caricato da oggi-pilota"},
   "set-pilota.js": {"moduli": ["07-setpilota.js"], "nota": "D5.7 (03/12): pilota delle Impostazioni, caricato da oggi-pilota"},
   "carte-ripasso.js": {"moduli": ["07-ripassocarte.js"], "nota": "28/11: ripasso su misura delle flashcard (A129–A133, A140), al primo uso"},
