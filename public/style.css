@@ -747,6 +747,8 @@ main.entra .card:nth-child(2) { animation-delay: .03s; } main.entra .card:nth-ch
 @keyframes traccia { from { stroke-dashoffset: 1; } }   /* tratti con pathLength=1: quiz e spunte */
 @keyframes scossa { 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
 .qz-fill { display: grid; gap: 8px; } .qz-fill input { font-size: 17px; padding: 12px; }
+.qz-tappe { display: grid; gap: 12px; margin-top: 12px; } .qz-tappe ol { display: grid; gap: 12px; margin: 0; padding-left: 24px; } .qz-tappe ol:empty { display: none; } /* M3 (23/12): passaggi del problema */
+.qz-tappe li p { margin: 0; } .qz-tappe li p + p { margin-top: 4px; } .qz-conto { font-variant-numeric: tabular-nums; font-weight: 500; overflow-wrap: anywhere; } .qz-tappe .btn { justify-self: start; }
 .qz-fill input.ok { border-color: #2fa866; } .qz-fill input.ko { border-color: var(--rosso); }
 .qz-box { background: var(--sup2); border-radius: var(--r-m); padding: 12px 14px; display: grid; gap: 8px; }
 .qz-box p, .qz-box blockquote { margin: 0; overflow-wrap: anywhere; } .qz-box blockquote { border-left: 3px solid var(--accento); padding-left: 10px; font-style: italic; }

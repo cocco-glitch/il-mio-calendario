@@ -154,6 +154,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `mappa-concetti.js` | mappaconcetti | 10/12 NB-2: mappa del libro da completare (0 token), dalla Panoramica del libro |
 | `voce-studio.js` | voce | 10/12 NB-3: «🔊 Ascolta», voce del sistema per quiz e flashcard (0 token), caricata solo se accesa |
 | `lezione-voce.js` | lezionevoce | 16/12 R3: «Ascolta la lezione» (voce di Claude nell'artefatto o del sistema, Sentila, pausa e velocità) + ritaglio delle figure uscito da lezione.js; caricato con la lezione |
+| `quiz-problemi.js` | problemi | 23/12 (M3): problemi con calcolo, scritti in Crea › Quiz e corretti nel quiz; caricato solo se il quiz ne ha o ne chiede |
 | `quiz-collega.js` | cervellocollega | 22/12: domande di «Collegamento» scritte dall'AI in Crea › Quiz, caricato solo se il quiz ne chiede |
 | `quiz-fatti.js` | cervellofatti | 10/12: variante B «fatti ancorati» del motore quiz (A/B), caricata solo se accesa |
 | `studio-verifica.js` | qualitafontestudio, studioverificaui |  |
