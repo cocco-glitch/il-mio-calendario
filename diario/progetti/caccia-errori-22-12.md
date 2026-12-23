@@ -153,12 +153,14 @@ Reggono C-5/C-17 (12 storie con 3 schede), C-16/C-18 (80 storie, 180 guasti, 350
 
 | Sigla | Gravità | Che cosa | Stato |
 |---|---|---|---|
-| S-1 | media, privacy | dopo «Cancella i dati» o un cambio di account restano record sul disco, se un'altra scheda ne stava creando di nuovi | assegnato a C |
+| S-1 | media, privacy | dopo «Cancella i dati» o un cambio di account restano record sul disco, se un'altra scheda ne stava creando di nuovi | chiuso da C (fa2e470): tutto l'archivio in una transazione sola. Prova in più di B: disco pieno durante il cambio di account → si ferma, dati intatti |
 | Z-1 | media-bassa | due domande di fila: un doppio tocco confermava anche la seconda, pericolosa | chiuso da B (697cfed), 3 casi rossi prima |
-| Z-2 | bassa | se il browser rifiuta i lucchetti lanciando un errore, l'app non parte | assegnato a C |
-| Z-3 | bassa | scheda chiusa subito dopo un salvataggio: l'altra può non saperlo (1 su 12) | assegnato a C, se costa poco |
+| Z-2 | bassa | se il browser rifiuta i lucchetti lanciando un errore, l'app non parte | chiuso da C (febfc89) |
+| Z-3 | bassa | scheda chiusa subito dopo un salvataggio: l'altra può non saperlo (1 su 12) | chiuso da C (febfc89): 3 perse su 3 prima, 0 dopo |
 | Z-4 | limite | stesso evento cambiato in due schede quasi insieme: resta l'ultimo | regola degli eventi, da dire all'utente |
 | Z-5 | scelta | un tocco voluto nello stesso punto entro mezzo secondo da una conferma viene ignorato | da dire all'utente |
 | — | bassa | al primo avvio su un dispositivo nuovo l'avviso può dire «8 modifiche» invece di 1: conta anche i pacchetti del sito | noto, nessun dato in gioco |
 
 Velocità, online contro ramo, 3 coppie alternate: Oggi 57/67/51 contro 66/53/55 ms (limite 130). Nessun rallentamento.
+
+Limite dichiarato: una scheda congelata dal sistema che si sveglia e scrive più di 3 secondi dopo «Cancella i dati» può ancora lasciare un record.
