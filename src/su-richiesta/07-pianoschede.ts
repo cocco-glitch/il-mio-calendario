@@ -3,7 +3,7 @@
 // data, ore e giorni sono i campi di «Crea piano»; qui ci sono «Parti da» e ciò che serve solo alle schede, piegato con i valori di sempre.
 // Il piano lo costruisce Generatore.genera, invariato: i piani gen-… già creati si rigenerano uguali (test/piano_unico.py).
 const PianoSchede = (() => {
-  type Campi = { corpo: HTMLElement; data: HTMLInputElement; ore: HTMLInputElement; giorni: HTMLInputElement[] };
+  type Campi = { corpo: HTMLElement; data: HTMLInputElement; ore: HTMLInputElement; giorni: HTMLInputElement[]; conti: typeof ContiRicalcolo };
   type Parte = { attiva: () => boolean; crea: (sh: { chiudi: () => void }) => void };
   const dopo = (k: string, n = 1) => ymd(piuGiorni(daDt(k), n));
 
@@ -20,9 +20,9 @@ const PianoSchede = (() => {
     // ---------- i campi comuni (data, ore, giorni): ogni modo ha i suoi valori di partenza; quelli che hai cambiato tu restano ----------
     const leggi = () => [c.data.value, c.ore.value, c.giorni.map(g => g.checked)] as [string, string, boolean[]], uguali = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
     const metti = ([d, n, g]: ReturnType<typeof leggi>) => { c.data.value = d; c.ore.value = n; c.giorni.forEach((x, i) => { x.checked = g[i]; }); c.data.dispatchEvent(new Event('input')); };   // senza bubbles: non è una modifica dell'utente
-    let miei: ReturnType<typeof leggi> = [o.esame, String(o.ore), c.giorni.map(x => o.giorniSett.includes(+x.dataset.g!))], altri = leggi();
+    let miei: ReturnType<typeof leggi> = [o.esame, scriviNumero(o.ore), c.giorni.map(x => o.giorniSett.includes(+x.dataset.g!))], altri = leggi();
     const raccogli = () => { const g = c.giorni.filter(x => x.checked).map(x => +x.dataset.g!);
-      o.esame = c.data.value; o.ore = parseFloat(c.ore.value) || o.ore; if (!uguali([...g].sort(), [...o.giorniSett].sort())) o.giorniSett = g.sort(); if (!nomeMio) nome.value = o.titolo = nomeAuto(); };
+      o.esame = c.data.value; o.ore = leggiNumero(c.ore.value) || o.ore; if (!uguali([...g].sort(), [...o.giorniSett].sort())) o.giorniSett = g.sort(); if (!nomeMio) nome.value = o.titolo = nomeAuto(); };
 
     // ---------- ciò che serve solo alle schede ----------
     const nome = h('input', { type: 'text', value: o.titolo, oninput: () => { nomeMio = !!nome.value.trim(); o.titolo = nome.value; } }) as HTMLInputElement;
@@ -73,14 +73,14 @@ const PianoSchede = (() => {
     c.corpo.addEventListener('input', presto); c.corpo.addEventListener('change', presto);
 
     // ---------- «Parti da»: le righe del libro si nascondono, non si perdono ----------
-    const base = c.corpo.querySelector('.pai-base')!, tieni = [c.data, c.ore, c.giorni[0]], maxOre = c.ore.max;
+    const base = c.corpo.querySelector('.pai-base')!, tieni = [c.data, c.ore, c.giorni[0]];
     const delLibro = ([...base.children, ...c.corpo.children].filter(x => !tieni.some(y => x.contains(y))) as HTMLElement[]).concat(c.corpo.querySelector<HTMLElement>('.pai-nota-ore')!);
     const bottoni = ([['Libro o indice', false], ['Schede dei corsi', true]] as const).map(([t, s]) => h('button', { type: 'button', onclick: () => passa(s) }, t));
     const parti = h('div.segmenti.pai-parti', { role: 'group', 'aria-label': 'Parti da', hidden: !!gen }, bottoni);
     function passa(s: boolean): void {
       if (s !== attiva) {   // campo per campo: quello che hai cambiato tu passa all'altro modo, il resto torna al suo valore di partenza
         const ora = leggi(), [da, a] = attiva ? [miei, altri] : [altri, miei], n = a.map((v, i) => uguali(ora[i], da[i]) ? v : ora[i]) as typeof ora; attiva = s;
-        [miei, altri] = s ? [n, ora] : [ora, n]; c.ore.max = s ? '12' : maxOre; metti(n); }
+        [miei, altri] = s ? [n, ora] : [ora, n]; metti(n); }
       delLibro.forEach(x => { x.hidden = s; }); if (sopra) sopra.hidden = !s; sotto.hidden = !s;
       bottoni.forEach((b, i) => { const q = !!i === s; b.classList.toggle('attivo', q); b.setAttribute('aria-pressed', String(q)); }); aggiorna();
     }
@@ -90,7 +90,7 @@ const PianoSchede = (() => {
     function crea(sh: { chiudi: () => void }): void {
       if (!c.data.value || !o.inizio) { avviso('Scegli la data dell’esame e l’inizio del piano.'); return; }
       const r = genera(), p = r.piano, vecchioId = gen?.sostituisci;
-      if (!o.argomenti.length) { avviso('Scegli almeno un argomento.'); return; } if (!(o.inizio < o.esame)) { avviso('L’inizio deve essere prima dell’esame.'); return; } if (!o.giorniSett.length) { avviso('Scegli almeno un giorno di studio.'); return; }
+      if (!o.argomenti.length) { avviso('Scegli almeno un argomento.'); return; } if (!(o.inizio < o.esame)) { avviso('L’inizio deve essere prima dell’esame.'); return; } const no = c.conti.campi({ ore: c.ore.value, giorni: o.giorniSett.length }); if (no) { avviso(no); return; }
       if (vecchioId) {   // i giorni già passati del vecchio piano restano (storico e ritardi)
         const vecchio = Studio.pkPiani().find(x => x.id === vecchioId); p.id = vecchioId;
         if (vecchio) { p.giorni = vecchio.giorni.filter(g => g.data < oggiK).concat(p.giorni.filter(g => g.data >= oggiK)); p.giorni.forEach((g, i) => g.n = i + 1); }

@@ -236,7 +236,7 @@ def disco(pg, come='libero'):
 
 def ricalcolo_pronto(pg, timeout=60000):
     """L'anteprima di «Ricalcola» (07-ricalcola.ts) ha finito il conto, scala dei tagli compresa."""
-    pg.wait_for_function("() => document.querySelector('.ric-num') && !document.querySelector('.ric-attesa')", timeout=timeout)
+    pg.wait_for_function("() => document.querySelector('.ric-esito > section') && !document.querySelector('.ric-attesa')", timeout=timeout)
 
 
 def conferma_ricalcolo(pg):

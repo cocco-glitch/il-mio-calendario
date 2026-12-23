@@ -201,7 +201,14 @@ const AdattaPiano = (() => {
   }
 
   /** 21/12: con i mazzi del piano, se lo si sceglie (MazziPiani in 07-carte.ts: qui il chunk era al tetto). */
+  /** 24/12 (N9): un piano ripreso torna con gli orari di prima della pausa. Se con gli altri si sovrappone o passa le ore scritte lo si dice, con il Ricalcola a un tocco: non parte da solo. */
+  function ripreso(p: PkPianoAI): void {
+    const l = (Studio.pianiAttivi() as PkPianoAI[]).filter(x => PianiAI.eAI(x)), cap = Math.max(...l.map(x => x.vincoliAI.maxOreGiorno)) * 60, oggi = ymd(new Date()), m: Record<string, number> = {}, o: [string, number, number][] = [];
+    for (const x of l) for (const g of x.giorni) if (g.data >= oggi) for (const v of g.voci) if (v.ora && v.min && !Studio.stepFatto(v.k, x)) { const a = +v.ora.slice(0, 2) * 60 + +v.ora.slice(3); m[g.data] = (m[g.data] || 0) + v.min; o.push([g.data, a, a + v.min]); }
+    o.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]);
+    if (l.length > 1 && (Object.values(m).some(x => x > cap) || o.some((x, i) => i && x[0] === o[i - 1][0] && x[1] < o[i - 1][2]))) avviso('Piano ripreso, ma in qualche giorno si accavalla con gli altri o supera le ore che hai scritto.', 12000, undefined, [{ testo: 'Ricalcola…', fn: () => modifica(p) }]);
+  }
   const elimina = (p: PkPianoAI): Promise<void> => MazziPiani.eliminaPiano(p, disegna);
 
-  return { stato, svolto, conSvolto, prepara, pronto, minuti: () => usoPronto().then(() => minutiPerVoce()), ricalcola, modifica, dopoTimer, elimina, configPer, guardia, conAvvisi, PERS_VOCE };
+  return { ripreso, stato, svolto, conSvolto, prepara, pronto, minuti: () => usoPronto().then(() => minutiPerVoce()), ricalcola, modifica, dopoTimer, elimina, configPer, guardia, conAvvisi, PERS_VOCE };
 })();
