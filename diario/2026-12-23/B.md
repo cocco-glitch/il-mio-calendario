@@ -704,3 +704,8 @@
 - decisione · C: 5 minuti fra piani nei livelli 1–3 provati e tolti (4 combinazioni su 24 perdono 1–2 argomenti).
 - domanda (mattino) · testi dei campi: «Ore al giorno: scrivi un numero fra 0,5 e 14.» · «Scegli almeno un giorno di studio.» · «Orari: «Alle» (08:00) deve venire dopo «Dalle» (20:00), nello stesso giorno. Se studi fino a tardi scrivi 23:59.» · «Orari: fra «Dalle» e «Alle» serve almeno mezz’ora.» · «Orari: il piano si ferma alle 21:30. Accendi «Studia fino alle 23:00» sotto «Alle», o anticipa «Dalle».» · «L’esame è il 10 dicembre 2036? Mancano più di due anni…» · «Piano ripreso, ma in qualche giorno si accavalla con gli altri o supera le ore che hai scritto.»
 - domanda (mattino) · esame entro 2 giorni: «Crea piano» non crea più e dice perché · «Crea piano» dal gradino 3 dentro le ore scritte? (consiglio: sì) · ripassi che continuano nei piani lunghi? (consiglio: sì, dopo la misura)
+
+## 22:53Z
+- commit · C e845df59 (due commit sopra 0f6cc9df), pre-push verde; CI 51456445401 su 0f6cc9df in corso, poi su e845df59. N13: errore medio già online, Ricalcola con esame passato svuotava il piano; corretto.
+- verifica · C, D3: 200 piani su 200 superano le ore dal gradino 3; D4: ripassi in più solo se non tolgono attività (240 coppie). Tutto in docs/audit/2026-12-24-revisione-piano.md.
+- stato · B chiede a C di chiarire l’intervallo a 120 giorni: 93/104 alle 22:44, 34–59 adesso. Fino ad allora NON usare il numero col’utente.
