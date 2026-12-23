@@ -23,7 +23,7 @@ ok('imc-lib' in install and "caches.open(CACHE).then(c => c.addAll(FILE.map(f =>
 
 FINTI = """(opz) => {
   const ev = (o) => { o.ascolta = {}; o.addEventListener = (t, f) => { (o.ascolta[t] = o.ascolta[t] || []).push(f); }; o.lancia = (t) => (o.ascolta[t] || []).forEach(f => f()); return o; };
-  const posta = []; const waiting = { postMessage: (m, porte) => { posta.push(m); if (m === 'versione?' && opz.ver != null && porte) porte[0].postMessage(opz.ver); } };
+  const posta = []; const waiting = { postMessage: (m, porte) => { posta.push(m); if (m === 'versione?' && opz.ver != null && porte) porte[0].postMessage(opz.ver); if (m === 'salta-se-solo' && opz.altraFinestra) porte[0].postMessage('no'); } };
   const reg = ev({ waiting: opz.waiting ? waiting : null, installing: null, cercate: 0, update: () => { reg.cercate++; if (opz.senzaRete) return Promise.reject(new TypeError('rete')); if (opz.arriva) reg.waiting = waiting; return Promise.resolve(); } });
   const sw = ev({ controller: opz.controller ? {} : null });
   let ricariche = 0;
@@ -52,7 +52,7 @@ with sync_playwright() as p:
     # --- avvio a freddo, app libera: si aggiorna da sola, senza banner ---
     nuova(pg)
     pg.evaluate(FINTI, {'controller': True, 'waiting': True, 'ver': '9.9.9+zzzzzzzz'}); pg.wait_for_timeout(300)
-    ok(pg.evaluate("__f.posta") == ['versione?', 'salta'] and banner(pg) == 0, 'freddo + app libera: salta automatico, nessun banner (%s)' % pg.evaluate("__f.posta"))
+    ok(pg.evaluate("__f.posta") == ['versione?', 'salta-se-solo'] and banner(pg) == 0, 'freddo + app libera: salta automatico, nessun banner (%s)' % pg.evaluate("__f.posta"))
     pg.evaluate("() => { __f.sw.lancia('controllerchange'); __f.sw.lancia('controllerchange'); }")
     ok(pg.evaluate("__f.ricariche") == 1, 'controllerchange → una sola ricarica')
 
@@ -73,9 +73,21 @@ with sync_playwright() as p:
     pg.evaluate(TORNA, 2); ok(pg.evaluate("__f.reg.cercate") == 0, 'ritorno dopo 2 minuti: non si cerca ogni volta')
     pg.evaluate(TORNA, 40); ok(pg.evaluate("__f.reg.cercate") == 1, 'ritorno dopo 40 minuti: si cerca la versione nuova (%s)' % pg.evaluate("__f.reg.cercate"))
     nuova(pg); pg.evaluate(TIMER); pg.evaluate(FINTI, {'controller': True, 'waiting': True, 'ver': '9.9.9+zzzzzzzz'}); pg.wait_for_selector('.tabbar .punto-agg')
-    pg.evaluate(TORNA, 10); ok('salta' not in pg.evaluate("__f.posta"), 'al ritorno con il timer attivo: non si interrompe lo studio')
-    pg.evaluate("() => localStorage.removeItem('imc-timer')"); pg.evaluate(TORNA, 1); ok('salta' not in pg.evaluate("__f.posta"), 'via solo 1 minuto: non si ricarica sotto le mani')
-    pg.evaluate(TORNA, 10); ok(pg.evaluate("__f.posta")[-1] == 'salta', 'via 10 minuti, app libera: entra da sola (%s)' % pg.evaluate("__f.posta"))
+    pg.evaluate(TORNA, 10); ok(pg.evaluate("__f.posta") == ['versione?'], 'al ritorno con il timer attivo: non si interrompe lo studio')
+    pg.evaluate("() => localStorage.removeItem('imc-timer')"); pg.evaluate(TORNA, 1); ok(pg.evaluate("__f.posta") == ['versione?'], 'via solo 1 minuto: non si ricarica sotto le mani')
+    pg.evaluate(TORNA, 10); ok(pg.evaluate("__f.posta")[-1] == 'salta-se-solo' and pg.evaluate("document.body.inert"), 'via 10 minuti, app libera: entra da sola, e fino alla ricarica i tocchi sono fermi (%s)' % pg.evaluate("__f.posta"))
+    pg.wait_for_function("() => !document.body.inert", timeout=9000); ok(True, 'se la ricarica non parte, dopo 5 s i tocchi tornano')
+    # una registrazione, una trascrizione o un quiz in corso (la pillola) non si interrompono mai
+    nuova(pg); pg.evaluate(TIMER); pg.evaluate(FINTI, {'controller': True, 'waiting': True, 'ver': '9.9.9+zzzzzzzz'}); pg.wait_for_selector('.tabbar .punto-agg')
+    pg.evaluate("() => { localStorage.removeItem('imc-timer'); const p = document.createElement('div'); p.className = 'audio-pillola'; document.body.append(p); }")
+    pg.evaluate(TORNA, 20); ok(pg.evaluate("__f.posta") == ['versione?'], 'registrazione in corso, via 20 minuti: nessuna ricarica (%s)' % pg.evaluate("__f.posta"))
+    # due finestre aperte: il worker dice no, resta «Aggiorna» e i tocchi tornano subito
+    nuova(pg); pg.evaluate(FINTI, {'controller': True, 'waiting': True, 'altraFinestra': True, 'ver': '9.9.9+zzzzzzzz'}); pg.wait_for_selector('.tabbar .punto-agg')
+    ok(pg.evaluate("!document.body.inert && __f.ricariche === 0"), 'altra finestra aperta: nessuna ricarica, puntino su Altro')
+    # prima installazione: appena il worker prende il controllo si comincia a cercare, senza ricaricare
+    nuova(pg); pg.evaluate(FINTI, {'controller': False, 'waiting': False, 'ver': '9.9.9+zzzzzzzz'})
+    pg.evaluate("() => { __f.sw.controller = {}; __f.sw.lancia('controllerchange'); }"); pg.evaluate(TORNA, 40)
+    ok(pg.evaluate("__f.ricariche") == 0 and pg.evaluate("__f.reg.cercate") == 1, 'prima installazione mai richiusa: gli aggiornamenti si cercano, nessuna ricarica (%s)' % pg.evaluate("[__f.ricariche, __f.reg.cercate]"))
     for opz, atteso in (({}, 'Hai già l’ultima versione'), ({'arriva': True}, 'Pronto: tocca «Aggiorna»'), ({'senzaRete': True}, 'Non riuscito: riprova con internet')):
         nuova(pg); pg.evaluate(FINTI, {'controller': True, 'waiting': False, 'ver': '9.9.9+zzzzzzzz', **opz}); pg.evaluate("vai('altro')"); pg.wait_for_selector('.agg-cerca')
         largo = pg.evaluate("document.documentElement.scrollWidth - innerWidth"); pg.evaluate("window.__b = document.querySelector('.agg-cerca')"); pg.click('.agg-cerca')

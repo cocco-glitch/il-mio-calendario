@@ -548,7 +548,18 @@ const Aggiornamento = (() => {
       } catch (e) { console.warn('Aggiornamento: versione non leggibile', e); clearTimeout(t); ok(''); }
     });
   }
-  function libero(): boolean { return !Timer.attivo() && !document.querySelector('.foglio-sfondo, .visore, dialog[open]') && !document.activeElement?.matches('input, textarea, [contenteditable]'); }
+  function libero(): boolean { return !Timer.attivo() && !document.querySelector('.foglio-sfondo, .visore, dialog[open], .audio-pillola') && !document.activeElement?.matches('input, textarea, [contenteditable]'); }
+  /** Il passaggio che parte da solo. Fino alla ricarica (circa 1 s) i tocchi sono fermi: quello che si scrivesse andrebbe perso.
+   *  Con un'altra finestra dell'app aperta il worker risponde «no» (la ricarica toccherebbe anche quella): resta «Aggiorna» in Altro. */
+  function daSola(w: ServiceWorker, v: string): void {
+    const ferma = (si: boolean) => { document.body.inert = si; }, t = setTimeout(() => ferma(false), 5000), c = new MessageChannel();
+    c.port1.onmessage = () => { clearTimeout(t); ferma(false); mostra(w, v); };
+    ferma(true); w.postMessage('salta-se-solo', [c.port2]);
+  }
+  function mostra(w: ServiceWorker, v: string): void {
+    inAttesa = w; nuova = v; puntino();
+    if (UI.scheda === 'altro' && !UI.altroSez && !document.querySelector('.agg-pronto') && !document.querySelector('.foglio-sfondo, .visore')) disegna();
+  }
   function puntino(): void {
     const tab = Array.from(document.querySelectorAll<HTMLElement>('.tabbar button')).find(b => b.querySelector('.tab-eti')?.textContent === 'Altro');
     const ico = tab && tab.querySelector('.tab-ico');
@@ -561,16 +572,17 @@ const Aggiornamento = (() => {
     const v = await versioneDi(w);
     if (n !== controllo || reg.waiting !== w) return;
     if (v && v.split('+')[1] === BUILD) return;   // R21 U-170: stessa build = nulla da proporre (prima confrontava due cose diverse, mai uguali)
-    if (freddo && libero()) { w.postMessage('salta'); return; }
-    inAttesa = w; nuova = v; puntino();
-    if (UI.scheda === 'altro' && !UI.altroSez && !document.querySelector('.agg-pronto') && !document.querySelector('.foglio-sfondo, .visore')) disegna();
+    if (freddo && libero()) daSola(w, v); else mostra(w, v);
   }
   function collega(reg: ServiceWorkerRegistration, sw: { controller: ServiceWorker | null; addEventListener(t: string, f: () => void): void }, ricarica: () => void = () => location.reload()): void {
-    if (!sw.controller) return;
+    if (!sw.controller) {   // prima installazione: il controllo arriva dopo; da lì in poi gli aggiornamenti si cercano come sempre
+      let fatto = false; sw.addEventListener('controllerchange', () => { if (!fatto && sw.controller) { fatto = true; collega(reg, sw, ricarica); } });
+      return;
+    }
     registro = reg; let vista = Date.now(), via = 0;
     document.addEventListener('visibilitychange', () => {
       const ora = Date.now(); if (document.hidden) { via = ora; return; }
-      if (inAttesa && inAttesa === reg.waiting && ora - via > 3e5 && libero()) { inAttesa.postMessage('salta'); return; }
+      if (inAttesa && inAttesa === reg.waiting && ora - via > 3e5 && libero()) { daSola(inAttesa, nuova); return; }
       if (ora - vista > 18e5) { vista = ora; void reg.update().catch(() => { vista = 0; }); }   // senza rete: si riprova al ritorno dopo
     });
     sw.addEventListener('controllerchange', () => { if (ricaricato) return; ricaricato = true; ricarica(); });
