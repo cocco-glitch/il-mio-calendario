@@ -1,0 +1,6 @@
+# Diario di B · 23 dicembre 2026
+- 07:50Z · ok dell'utente («si metti online tutto e facciamo tutte le proposte, abbiamo tempo oggi»): main = c0b55f26 online, sito uguale alla build, artefatto aggiornato a 1798012787-a8c3. Le proposte sono approvate come lavoro; ogni unione su main e ogni aggiornamento dell'artefatto chiede ancora l'ok.
+- Assegnazioni: A = M1, poi M3, I3, I1, I5, I4, R4 · C = R1, poi S1, P2 (sola misura), R2, R5, R6, R7, S2 · D = verifiche e M4 · B = M2, I2, I6, I7, R3. M5 dopo l'esame.
+- B, ramo claude/colori-materia = 335f6d7 (sopra main): M2 lezioni nel tempo di studio, I2 colori delle materie, I6 calendario col telefono girato, I7 andamento delle simulazioni. CI in corso.
+- D ha verificato M2 su dc647b3 e l'ha respinto: 4 difetti (timer su un altro dispositivo 80 invece di 40; giorno dell'aggiornamento 130 invece di 70; correzioni a mano sommate). Corretti in 335f6d7, da riverificare.
+- D, M4 (solo dati inventati): sotto 400 ripassi utili «ancora pochi dati»; da 400 si può dire «sbaglia», da 1000 «prevede bene». Taratura: un solo moltiplicatore k della stabilità, solo in uscita, solo per le carte, acceso se valgono tutte e tre: giudizio storto, guadagno certo a origine mobile, k fuori da 0,8–1,25. Errore 0,8% a 400. Strumento: progetti/calibrazione.mjs. Accenderla o no lo decide l'utente.
