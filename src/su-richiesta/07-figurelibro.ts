@@ -144,12 +144,12 @@ const FigureLibro = (() => {
   const nominate = (t: string) => Array.from(t.matchAll(/\b(fig|tab)(?:ura|ure|ella|le)?\.?\s*(\d+(?:[.\-–]\d+)*)/gi), m => ({ tipo: m[1].toLowerCase(), num: m[2].replace(/[-–]/g, '.'), testo: m[0], i: m.index! }));
   /** Voce 2 (23/12): «Figura 2.1» nel testo diventa un tasto. Le parole restano quelle: la voce e l'evidenziatore le leggono come prima
    *  (non è una linguetta, che la voce salta). */
-  function rimando(p: Element, sua: (r: ReturnType<typeof nominate>[0]) => boolean, apri: (da: HTMLElement) => void): void {
+  function rimando(p: Element, sua: (r: ReturnType<typeof nominate>[0]) => boolean, onclick: HTMLElement['onclick']): void {
     const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), nn: Text[] = [];
     for (let n: Node | null; (n = w.nextNode());) if (!n.parentElement!.closest('button')) nn.push(n as Text);
     for (const n of nn) for (const r of nominate(n.data).filter(sua).reverse()) {
-      const c = n.splitText(r.i), b = h('button.lz-rim', { type: 'button', 'aria-label': r.testo + ', mostra grande', onclick: () => apri(b) }, r.testo);
-      c.splitText(r.testo.length); c.replaceWith(b);
+      const c = n.splitText(r.i), b = h('button.lz-rim', { type: 'button', 'aria-label': r.testo + ', mostra grande' }, r.testo);
+      b.onclick = onclick; c.splitText(r.testo.length); c.replaceWith(b);
     }
   }
   /** Mette le figure del concetto nella lezione: ognuna subito dopo il primo paragrafo di `testo` che la nomina («Figura 7.34»,
@@ -164,10 +164,10 @@ const FigureLibro = (() => {
         h('span.lz-dida', null, ...dida(f.dida), ' ', h('span.linguetta', null, 'p. ' + f.s)));
       const tipo = /^tab/i.test(f.dida) ? 'tab' : 'fig', num = f.num.replace(/[-–]/g, '.');
       const sua = (r: { tipo: string; num: string }) => r.tipo === tipo && r.num === num, p = num && ps.find(x => nominate(x.textContent || '').some(sua));
-      const libro = () => apriLibroA(lib, f.s), apri = (da: HTMLElement) => void f.img.then(u => u ? zoom(da, u, { dida: f.dida, s: f.s, apri: libro }) : libro());
-      b.onclick = () => apri(b);
+      // lo stesso tocco per la miniatura e per il nome nel testo: la figura nasce da chi è stato toccato
+      b.onclick = e => { const da = e.currentTarget as HTMLElement; void f.img.then(u => u ? zoom(da, u, { dida: f.dida, s: f.s, apri: () => apriLibroA(lib, f.s) }) : apriLibroA(lib, f.s)); };
       // insieme alla miniatura, in un solo ridisegno (iPad: la voce); senza immagine il nome resta testo
-      void f.img.then(u => { if (u) { b.prepend(h('img', { src: u, alt: '' })); if (num) ps.forEach(x => rimando(x, sua, apri)); } });
+      void f.img.then(u => { if (u) { b.prepend(h('img', { src: u, alt: '' })); if (num) ps.forEach(x => rimando(x, sua, b.onclick)); } });
       if (p) p.after(b); else fondi.push(b);
     }
     fondo.replaceChildren(...fondi);

@@ -81,7 +81,7 @@ with sync_playwright() as pw:
         pg.keyboard.press('Escape'); pg.wait_for_selector('.fig-zoom', state='detached', timeout=3000); v = pg.evaluate("() => __voli")
         ok(arriva(v[0], 0, r0) and (len(v) == 2 and arriva(v[1], 1, r1) if visibile else len(v) == 1), 'A bis parte dall\'immagine e, ruotato, rientra dove l\'immagine è adesso (%s, visibile %s)' % (v, visibile))
         pg.set_viewport_size({'width': 360, 'height': 780}); pg.emulate_media(reduced_motion='reduce'); pg.evaluate("() => { __voli.length = 0; }")
-        pg.click('[data-zoom]'); pg.wait_for_selector('.fig-zoom svg'); pg.wait_for_timeout(100); pg.keyboard.press('Escape'); pg.wait_for_selector('.fig-zoom', state='detached', timeout=3000)
+        pg.click('[data-zoom]'); pg.wait_for_selector('.fig-zoom svg'); pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"); pg.keyboard.press('Escape'); pg.wait_for_selector('.fig-zoom', state='detached', timeout=3000)
         ok(pg.evaluate("() => __voli.length") == 0 and pg.locator('.qz-opz-b').count() > 0, 'A bis «riduci movimento»: si apre e si chiude senza volo'); pg.emulate_media(reduced_motion='no-preference')
 
     # B. foto nei quiz: la citazione è la didascalia → la figura trovata

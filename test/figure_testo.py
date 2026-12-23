@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     if os.environ.get('IMC_FOTO'): pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'figura_testo.png'))
     R = "() => { const r = document.querySelector('.lz-rim').getBoundingClientRect(); return [r.left, r.top, r.width]; }"
     pg.wait_for_function(FERMO)   # a entrata finita: misurate prima, le parole si spostavano di 97 px fra la misura e il tocco
-    r = pg.evaluate(R); pg.locator('.lz-rim').first.click(); pg.wait_for_function("() => window.__voli.some(v => v.c === 'fig-zoom-tela')"); pg.wait_for_timeout(300)
+    r = pg.evaluate(R); pg.locator('.lz-rim').first.click(); pg.wait_for_function("() => window.__voli.some(v => v.c === 'fig-zoom-tela')"); pg.wait_for_function(FERMO)
     if os.environ.get('IMC_FOTO'): pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'figura_aperta.png'))
     tela = pg.evaluate("() => { const r = document.querySelector('.fig-zoom-tela').getBoundingClientRect(); return [r.left, r.top, r.width]; }")
     su = pg.evaluate("() => window.__voli.splice(0)"); volo = [v for v in su if v['c'] == 'fig-zoom-tela'][0]
@@ -56,7 +56,7 @@ with sync_playwright() as pw:
     ok(len(rit) == 1 and rit[0]['k'][0]['transform'] == 'none' and arriva(rit[0]['k'][1]['transform']), f'B «Chiudi» la fa rientrare nello stesso rettangolo ({rit})')
     ok(pg.evaluate("() => document.activeElement.className") == 'lz-rim', 'B il fuoco torna sul tasto nel testo')
     ok(all(v['ms'] <= 300 and all(set(k) <= {'transform', 'opacity'} for k in v['k']) for v in su + giu), f'C al massimo 300 ms, solo transform e opacity ({[v["ms"] for v in su + giu]})')
-    pg.locator('.lz-rim').first.click(); pg.wait_for_selector('.fig-zoom img'); pg.wait_for_timeout(300)
+    pg.evaluate("() => { window.__voli.length = 0; }"); pg.locator('.lz-rim').first.click(); pg.wait_for_function("() => window.__voli.some(v => v.c === 'fig-zoom-tela')"); pg.wait_for_function(FERMO)
     pg.evaluate("() => { window.__voli.length = 0; document.querySelector('.lz-rim').getBoundingClientRect = () => new DOMRect(16, -400, 70, 20); }"); pg.keyboard.press('Escape'); pg.wait_for_selector('.fig-zoom', state='detached', timeout=2000)
     ok(not pg.evaluate("() => window.__voli.some(v => v.c === 'fig-zoom-tela')") and pg.locator('.lz').count() == 1, 'D parole fuori dallo schermo: dissolvenza, e la lezione resta aperta')
     f = pg.evaluate("""async () => { const p = document.querySelector('.lz-testo > p'), n = document.querySelectorAll('.lz-rim').length; await FigureLibro.metti(document.querySelector('.lz-figure'), document.querySelector('.lz-testo'), Stato.prendi('ft'), [{ n: 2, s: '42', testo: 'Figura 2.1 Il plesso brachiale e i suoi fasci' }]);
@@ -73,7 +73,7 @@ with sync_playwright() as pw:
     ok(all(c[0] >= 4.5 for c in g['cr']), f'G contrasto nei due temi {g["cr"]}'); perr = pg.perr[:]
     pg = nuova(reduced_motion='reduce'); lezione(pg); pg.locator('.lz-rim').first.click(); pg.wait_for_selector('.fig-zoom img'); pg.keyboard.press('Escape'); pg.wait_for_selector('.fig-zoom', state='detached', timeout=2000)
     ok(pg.evaluate("() => window.__voli.length") == 0, 'C con «riduci movimento» nessuna animazione, si apre e si chiude'); perr += pg.perr
-    pg = nuova(); lezione(pg, False); pg.wait_for_timeout(300)
+    pg = nuova(); lezione(pg, False); pg.wait_for_load_state('networkidle')
     ok(pg.locator('.lz-rim').count() == 0 and 'Figura 2.1' in pg.locator('.lz-testo > p').first.inner_text(), 'E senza PDF il nome della figura resta testo'); perr += pg.perr
     ok(not perr, f'G 0 errori di pagina {perr[:2]}')
     b.close()
