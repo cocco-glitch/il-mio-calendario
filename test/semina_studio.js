@@ -28,6 +28,6 @@ async () => { await Studio.pronto(); const o = oggi();
   s({ id: 'mp-1', type: 'mappa', titolo: 'Canali ionici', unita: 'FIS~fis~U2', nodi: [{ id: 'n0', t: 'Canali', padre: null, x: 0, y: 0 }, { id: 'n1', t: 'Na', padre: 'n0', x: 0, y: 0 }], legami: [] });
   s({ id: 'esame-1', type: 'esame', nome: 'Fisiologia', data: g(20), materie: ['FIS'] }); s({ id: 'esame-0', type: 'esame', nome: 'Biochimica', data: g(-21), materie: [] });
   for (let i = 0; i < 6; i++) s({ id: 'sess-' + i, type: 'sessione', data: g(-i), minuti: 25 + i * 5, m: 'FIS' });
-  s({ id: 'uso-' + g(-1) + '-x', type: 'uso', g: g(-1), dev: 'x', soglia: 180, l: [['lz', 'lz-1', 600, 5400, 2], ['let', 'lib-f', 700, 2700, 1]] });
+  s({ id: 'uso-' + g(-1) + '-x', type: 'uso', g: g(-1), dev: 'x', soglia: 180, l: [['lz', 'lib-f:11-12', 600, 5400, 2], ['let', 'lib-f', 700, 2700, 1]] });
   s({ id: 'ev-1', type: 'evento', titolo: 'Lezione in aula', inizio: g(0) + 'T15:00', fine: g(0) + 'T17:00' }); s({ id: 'tk-1', type: 'task', titolo: 'Restituire il libro', scadenza: g(0), creato: 0 });
 }

@@ -167,7 +167,7 @@ with sync_playwright() as p:
     tx = pg.evaluate("[...document.querySelectorAll('textarea')].map(t => t.value).join(' ')")
     ok('### Pagina 6' in tx and '### Pagina 5' not in tx and 'glicolisi' in tx, 'Appunti → libro della Biblioteca: solo le pagine 6–7 del PDF')
     # T9: il foglio d'importazione ha lo stesso nome della voce in «Crea»
-    pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(x => x.remove()); ImportaDrive.apri(); }")
+    pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(x => x.remove()); conImportaQuiz(() => ImportaQuiz.apri()); }")
     ok(pg.locator('.foglio', has_text='Quiz già pronti su Drive').count() == 1, 'Importa: titolo «Quiz già pronti su Drive», senza emoji')
     b.close()
 srv.shutdown()

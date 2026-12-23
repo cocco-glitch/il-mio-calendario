@@ -33,7 +33,7 @@ const ProgPilota = (() => {
       const gr = tempo?.querySelector<HTMLElement>('.grafico');
       if (gr) {
         gr.lastElementChild?.classList.add('pr-oggi');
-        if (!Stato.tutti<Sessione>('sessione').length) gr.style.display = 'none';   // vuoto: 14 colonne grigie non dicono nulla, resta l'invito al timer
+        if (!tempoStudiato().length) gr.style.display = 'none';   // vuoto: 14 colonne grigie non dicono nulla, resta l'invito al timer
       }
       box.before(riepilogo(pag));
       let n = 0;

@@ -144,13 +144,16 @@ const AZIONE_LEZIONE=():string=>'- lezione {da,a} = '+(IN_ARTEFATTO?'lezione con
   :'riprende la lezione già creata in Claude sulle pagine da-a del libro aperto\n');
 function lezioneDi(libroId:string,da:number,a=da):LezioneRec|undefined{return Stato.tutti<LezioneRec>('lezione').filter(x=>!x.deleted&&x.fileId===libroId&&x.schermate?.length&&(x.pagine||[]).some(n=>n>=da&&n<=a)).sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0))[0];}
 function conLezione<K extends 'perConcetto'|'dalPiano'>(k:K,...a:Parameters<(typeof Lezione)[K]>):void{caricaChunk('lezione.js',()=>typeof Lezione!=='undefined').then(()=>(Lezione[k] as (...x:unknown[])=>unknown)(...a)).catch((e:Error)=>avviso(e.message));}
-function caricaStudioVerifica():Promise<void>{return caricaChunk('studio-verifica.js',()=>typeof StudioVerificaUI!=='undefined');}
+function caricaStudioVerifica():Promise<void>{return caricaImportaQuiz().then(()=>caricaChunk('studio-verifica.js',()=>typeof StudioVerificaUI!=='undefined'));}
 function caricaControlliSessione(): Promise<void> { return caricaChunk('sessione-studio.js', () => typeof SessioneStudioUI !== 'undefined'); }
 function conFontiStudio(fn: () => void): void { caricaFontiStudio().then(fn, (e: Error) => avviso('Fonti non disponibili: ' + e.message, 6000)); }
-/** v0.61: attendibile (ImportaDrive.apri usa il Validatore unico che sta lì). Carica prima il motore (IndicePagine). */
+/** v0.61: attendibile (ImportaQuiz.apri usa il Validatore unico che sta lì). Carica prima il motore (IndicePagine). */
 function caricaStrumentiQuiz(): Promise<void> {
-  return Promise.all([caricaMotoreStudio(), caricaFontiStudio()]).then(() => caricaChunk('strumenti-quiz.js', () => typeof StrumentiQuiz !== 'undefined'));
+  return Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaImportaQuiz()]).then(() => caricaChunk('strumenti-quiz.js', () => typeof StrumentiQuiz !== 'undefined'));
 }
+/** R3 (23/12): lettura dei pacchetti quiz e «Quiz già pronti» fuori da app.js; il cuore (innesti nei corsi e nei piani) resta in ImportaDrive. */
+function caricaImportaQuiz(): Promise<void> { return caricaChunk('importa-quiz.js', () => typeof ImportaQuiz !== 'undefined'); }
+function conImportaQuiz(fn: () => void): void { caricaImportaQuiz().then(fn, (e: Error) => avviso('⚠️ Quiz già pronti non disponibili: ' + e.message, 6000)); }
 function conStrumentiQuiz(fn: () => void): void {
   caricaStrumentiQuiz().then(fn, (e: Error) => avviso('⚠️ Strumenti quiz non disponibili: ' + e.message, 6000));
 }

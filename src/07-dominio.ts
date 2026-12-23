@@ -310,7 +310,7 @@ const Dominio = (() => {
       const j = JsonAI.leggiFile(await f.text()), q = j && typeof j === 'object' ? j as { quiz?: unknown; formato?: unknown } : null;
       // U-075: un pacchetto di quiz per uno step ({meta, quiz}: Centro, coda, Drive) si importa da «Quiz già pronti», che lo inserisce nello step
       if (q && Array.isArray(q.quiz) && q.formato !== 'imcpack-v1') {
-        avviso('«' + f.name + '» è un quiz per uno step, non un corso: si importa da «Quiz già pronti».', 8000, undefined, [{ testo: 'Apri Quiz già pronti', fn: () => ImportaDrive.apri() }]);
+        avviso('«' + f.name + '» è un quiz per uno step, non un corso: si importa da «Quiz già pronti».', 8000, undefined, [{ testo: 'Apri Quiz già pronti', fn: () => conImportaQuiz(() => ImportaQuiz.apri()) }]);
         continue;
       }
       const r = importa(j);

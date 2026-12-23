@@ -122,7 +122,7 @@ with sync_playwright() as p:
     pg.evaluate("""() => { Stato.salva({ id: 'pk-drv-b-5.1', type: 'pacchetto', updatedAt: 0, contenuto: { tipo: 'step', id: 'drv-b-5.1', step: 5, titolo: 'B 5.1', aggiornato: '', proprio: true, descrizione: 'Importato da Drive · UD5', risorse: { libri: {}, quiz: {} },
       materie: [{ m: 'B', nome: 'Biologia', libro: '', sottostep: [{ k: 'B5.1', n: '5.1', titolo: 'Vecchio', posizione: '', microstep: [{ n: '5.1.1', schede: [{ id: 'B-5.1.1-1', k: 1, n: 1, titolo: 'V', tipo: 'P', problemi: false, pagine: '', quizFile: '' }] }] }] }] } });
       Stato.salva({ id: 'bq-B-5.1.1-1', type: 'bancaimc', updatedAt: 0, sk: 'B-5.1.1-1', pk: 'drv-b-5.1', domande: [{ id: 'q-drv-x', sk: 'B-5.1.1-1', t: 'mcq', lv: 'Applicativo', q: 'v?', o: ['a', 'b'], e: '' }] }, true); Stato.notifica(); }""")
-    pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(e => e.remove()); ImportaDrive.gestisci()"); pg.wait_for_timeout(300)
+    pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(e => e.remove()); conImportaQuiz(() => ImportaQuiz.gestisci())"); pg.wait_for_timeout(300)
     ok(pg.evaluate("!Stato.prendi('pk-drv-b-5.1') && Stato.prendi('inn-B5.1') && Stato.prendi('bq-B-5.1.1-1').pk === 'inn-B5.1' && Studio.trovaSotto('B5.1').pk.id === 'drv-ud-5'"), 'migrazione v0.58.1: corso a parte → innesto, Banca conservata')
     ok('Cambia percorso' in pg.inner_text('.foglio') and pg.get_by_role('button', name='Cambia percorso Bio 5.1').count() == 1, '«🧭 Sposta quiz importati» elenca gli innesti')
     pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(e => e.remove()); vai('oggi')"); pg.wait_for_timeout(300)
