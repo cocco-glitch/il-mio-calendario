@@ -58,7 +58,7 @@ const Aiuti = (() => {
     { id: 'step', dove: ['studio'], sel: '.studio-altro', testo: 'In Altro trovi i tuoi quiz, il Centro di creazione e «+ Nuovo corso». Gli argomenti dei corsi e gli esami sono in Progressi, gli errori in Ripassa › Da rifare, il syllabus nella Preparazione del piano.' },
     { id: 'quiztipi', dove: [], sel: '.qz-abb', testo: 'Quiz da un libro, fino a 3 per tipo. «Collegamento»: tocca una voce, poi la sua casella; ritoccata, si scioglie. «Con calcolo»: numero e unità; se sbagli, un passaggio alla volta. '
       + '«Metti in ordine»: tocca le voci nell’ordine giusto. «Spiegazione» o «Modifica» prima di rispondere annullano la domanda: 0 punti, resta da ripassare.' },
-    { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) apre gli altri comandi in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi, Fonti (libro, pagina) e Vista (schermo pulito, lettura). Resta come lo lasci. Col telefono in orizzontale la domanda sta a sinistra e le risposte a destra: ogni colonna scorre da sé.' },
+    { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) apre gli altri comandi in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi, Fonti (libro, pagina) e Vista (schermo pulito, lettura). Col telefono in orizzontale la domanda sta a sinistra e le risposte a destra: ogni colonna scorre da sé.' },
     { id: 'perche', dove: [], sel: '[data-ai="perche"]', scorri: true, testo: 'Perché ho sbagliato: l’errore spiegato dalla frase del libro, anche senza AI.' },
     { id: 'copie', dove: [], sel: '.copie-btn', testo: 'Una copia dei dati al giorno resta su questo dispositivo, anche senza Drive: da qui la rimetti. C’è anche il cestino di ciò che hai eliminato da oltre 30 giorni.' },
     { id: 'daparte', dove: [], sel: '[data-da-parte]', testo: 'Dati che facevano cadere una schermata: l’app li tiene da parte, non li cancella. «Rimetti» li riporta.' },
@@ -66,7 +66,7 @@ const Aiuti = (() => {
     { id: 'blocco14', dove: [], sel: '[data-blocco]', testo: 'Per un telefono perso: dopo 14 giorni senza un accesso a Google l’app nasconde i dati finché non entri. Avvisa 3 giorni prima.' },
     { id: 'quizfoto', dove: [], sel: '.qz-pag-b', scorri: true, testo: 'Dopo la risposta: il pezzo di pagina del libro con la frase citata evidenziata. Toccalo per aprirla nel pannello Libro; una figura si apre grande, con la sua didascalia anche nei libri a due colonne.' },
     { id: 'mazziorfani', dove: ['studio'], sel: '[data-mazzi-orfani]', testo: 'Mazzi di un piano che hai eliminato. «Tieni» li lascia e non te lo chiedo più; «Elimina» li toglie con le carte.' },
-    { id: 'giornata', dove: ['studio', 'biblioteca'], sel: '[aria-label="Prepara la giornata"]', testo: '«Prepara la giornata» genera insieme i quiz e le flashcard delle giornate o degli argomenti che scegli. Tieni premuto per oggi, domani o tutto il piano. Se chiudi mentre genera, la pillola «Coda in corso» lo riapre.' },
+    { id: 'giornata', dove: ['studio', 'biblioteca'], sel: '[aria-label="Prepara la giornata"]', testo: '«Prepara la giornata» genera quiz e flashcard delle giornate o degli argomenti che scegli. Tieni premuto per oggi, domani o tutto il piano. Se chiudi mentre genera, la pillola «Coda in corso» lo riapre.' },
     { id: 'giornatascelta', dove: [], sel: '[data-apri]', testo: 'La casella sceglie tutta la giornata; la freccia apre i suoi argomenti, da scegliere uno per uno.' },
     { id: 'pianoaltro', dove: ['studio'], sel: '[aria-label="Altre azioni del piano"]', testo: 'Gestisci apre le azioni del piano. Elimina il piano conserva schede e punteggi; l\'eliminazione arriva anche sugli altri dispositivi. Tieni premuto Prepara la giornata per scegliere i giorni.' },
     { id: 'crea', dove: ['studio'], sel: '.crea-btn', testo: 'Con «Crea» fai quiz, flashcard e appunti: scegli cosa e da dove (piano, libro o argomento), al resto penso io.', scorri: true },
@@ -177,6 +177,7 @@ const Aiuti = (() => {
   const NOVITA: [string, string, string[]][] = [
     ['2026-12-23', 'Finita la lezione, Wind riprende i tuoi errori che c’entrano, anche di altre materie.', ['ripresi']],
     ['2026-12-23', '«Crea piano» è un modulo solo: libro, indice o schede dei corsi, in «Parti da».', ['paischede']],
+    ['2026-12-23', 'App installata: si aggiorna da sola; in Altro, «Cerca aggiornamenti».', ['adesso']],
     ['2026-12-23', 'Testo minimo più grande. Nel Mese più lettere, senza «…».', ['aspetto']],
     ['2026-12-23', 'Indietro, Esc e un tocco fuori chiudono solo ciò che sta sopra, anche una figura.', ['lezione']],
     ['2026-12-23', 'Quiz da un libro: fino a 3 problemi con calcolo; se sbagli l’app dice perché.', ['quiztipi']],
@@ -186,7 +187,6 @@ const Aiuti = (() => {
     ['2026-12-23', 'Chiave Claude: il tetto di spesa vale anche con più richieste insieme. Vedi per che cosa in Altro › Studio e AI.', ['adesso']],
     ['2026-12-23', 'Se un dato fa cadere la prima schermata, l’app riparte senza. È in Altro › Dati e backup.', ['daparte']],
     ['2026-12-23', 'Blocco facoltativo dopo 14 giorni senza un accesso a Google. In Altro › Dati e backup, spento all’inizio.', ['blocco14']],
-    ['2026-12-23', 'Scollega un dispositivo, anche perso o rubato, da Altro › Dati e backup.', ['scollega']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
