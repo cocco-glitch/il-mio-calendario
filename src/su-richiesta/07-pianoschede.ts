@@ -90,7 +90,7 @@ const PianoSchede = (() => {
     function crea(sh: { chiudi: () => void }): void {
       if (!c.data.value || !o.inizio) { avviso('Scegli la data dell’esame e l’inizio del piano.'); return; }
       const r = genera(), p = r.piano, vecchioId = gen?.sostituisci;
-      if (!o.argomenti.length) { avviso('Scegli almeno un argomento.'); return; } if (!(o.inizio < o.esame)) { avviso('L’inizio deve essere prima dell’esame.'); return; } if (!o.giorniSett.length) { avviso('Scegli almeno un giorno di studio.'); return; }
+      if (!o.argomenti.length) { avviso('Scegli almeno un argomento.'); return; } if (!(o.inizio < o.esame)) { avviso('L’inizio deve essere prima dell’esame.'); return; } const no = ContiRicalcolo.campi({ ore: c.ore.value, giorni: o.giorniSett.length }); if (no) { avviso(no); return; }
       if (vecchioId) {   // i giorni già passati del vecchio piano restano (storico e ritardi)
         const vecchio = Studio.pkPiani().find(x => x.id === vecchioId); p.id = vecchioId;
         if (vecchio) { p.giorni = vecchio.giorni.filter(g => g.data < oggiK).concat(p.giorni.filter(g => g.data >= oggiK)); p.giorni.forEach((g, i) => g.n = i + 1); }

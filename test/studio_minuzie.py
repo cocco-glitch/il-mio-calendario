@@ -30,8 +30,8 @@ with sync_playwright() as p:
         pg.evaluate("() => document.querySelectorAll('dialog[open] details').forEach(d => { d.open = true; })"); blk.locator('textarea[aria-label="Indice del libro"]').fill('Capitolo 1. Farmacocinetica 1\nCapitolo 2. Farmacodinamica 20\nCapitolo 3. Antibiotici 40')
         pg.locator('.foglio-testa button.forte', has_text='Crea').last.click(); pg.wait_for_selector('#avvisi .avviso, dialog[open] .pai-scala, dialog[open] .prof-passo')
         return pg.evaluate("() => [[...document.querySelectorAll('#avvisi .avviso')].map(x => x.textContent).join(' '), document.querySelectorAll('.pai-scala').length]")
-    for g, parola in ((-3, 'già passata'), (0, 'è oggi')):
-        r = crea(g); ok(parola in r[0] and 'da domani in poi' in r[0] and not r[1], 'M2 data a %d giorni: lo dice, senza la scala delle ore (%s)' % (g, r))
+    for g, parola in ((-3, 'già passata'), (0, 'è oggi'), (1, 'è domani'), (2, 'è fra 2 giorni')):
+        r = crea(g); ok(parola in r[0] and 'fra almeno 3 giorni' in r[0] and not r[1], 'M2 data a %d giorni: lo dice, senza la scala delle ore (%s)' % (g, r))
     pg.evaluate("() => document.querySelectorAll('dialog, .visore, .foglio-sfondo').forEach(x => x.remove())")
 
     pg.evaluate("UI.altroSez = 'dati'; vai('altro'); 0"); pg.wait_for_selector('.spazio button:has-text("Chiedi protezione")')

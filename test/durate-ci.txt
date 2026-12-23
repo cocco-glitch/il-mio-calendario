@@ -565,3 +565,4 @@ ricalcola_fatto.mjs 13 m
 ricalcola_anteprima 80 m
 piano_blindato 25 m
 ricalcola_ore 75 m
+piano_campi 20 m

@@ -200,6 +200,10 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
   Misure di D su 91bee8f2: i 5′ fra piani diversi tolgono 1–2 argomenti in 5 combinazioni su 18 con 2–3 piani (quattro con fascia 17–21, una con
   14 ore fra le 8 e le 21); «ne hai N h» sta poco sopra ciò che si riempie (104/102, 158/153) e si allontana con la fascia corta (21/17) e con due
   piani (86/76), al massimo 10 h.
+- **Campi del piano (24/12, `ContiRicalcolo.campi`).** Un controllo solo per «Crea piano», schede e «Ricalcola»: ci si ferma prima del conto, si dice
+  campo e rimedio, nessun valore cambia da solo. Esame entro 2 giorni: «Crea piano» non crea (`PianiAI.dataNo`), perché non entrerebbe nessuna
+  lezione; oltre 2 anni si chiede conferma (`lontana`; un piano di 10 anni pesa 630 KB). Dal gradino 3 «Crea piano» usa la giornata intera del
+  profilo, oltre le ore e gli orari scritti: lo dice il testo del gradino.
 - **Alleggerimento per affaticamento (24/12).** Con più piani si ricalcola uno alla volta (`controllaFatica`): insieme ognuno vedeva gli orari vecchi
   dell'altro e le voci si sovrapponevano.
 - **Ponte PWA → artefatto (15/12, `src/su-richiesta/07-ponte.ts`, chunk `fonti-drive.js`).** Dopo ogni sync riuscita la PWA scrive `Calendario personale/ponte/dati.p1.json … dati.pN.json` (parti ≤ 9 MB col divisore `FontiStudioDrive.dividi`, la p1 per ultima, `formato: 'imc-ponte-1'`, `serie` uguale in tutte le parti), solo se l'impronta SHA-256 dei record è cambiata e al massimo ogni 10 minuti; «Sincronizza ora» salta l'attesa. L'artefatto la legge col connettore all'apertura e con «Aggiorna dalla PWA» → `Stato.unisci`: gli id sono gli stessi, quindi niente doppioni; serie spaiate = si riprova una volta, poi «riprova tra un minuto». Stato in `localStorage`: `imc-ponte` (PWA) e `imc-ponte-letto` (artefatto). Test: `node test/ponte.mjs`, `test/ponte_dati.py`.
