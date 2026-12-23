@@ -10,3 +10,11 @@
 - Trovato unendo: un record d'uso rovinato faceva cadere Progressi per colpa del calcolo nuovo di B. Corretto e coperto da forma_dati.
 - M1 «C'è un errore?» (05dc3b82): D ha bocciato il controllo delle correzioni sbagliate; tornata ad A con 14 punti e un giudice cieco, che B misura con Claude vero prima di pubblicare.
 - M3 problemi con calcolo: disegno approvato da B, dopo M1. S1: C, 45 min. M4: numeri pronti, manca la scelta dell'utente.
+
+## 09:28Z
+- Utente: «si a tutto» (messa online delle cinque voci + calcoli; taratura del ricordo con conferma prima di attivarla; blocco PWA dopo 14 giorni, facoltativo e spento; pagina di prova Drive). In più, con foto: nelle flashcard si legge solo la fine della risposta.
+- main = 86bca0fd, CI 51295140013 verde. Artefatto aggiornato: 1798018066-3309.
+- Pagina di prova Drive creata (artefatto privato 6c6a9386-22e0-464b-b2bc-f06dc840cd29): aspetta l'utente dall'iPad.
+- Flashcard: ramo claude/carte-risposta a804fa08, CI 51297246461, verifica chiesta a D. NON su main: serve l'ok dell'utente.
+- A C: blocco 14 giorni dopo R1 e S1.
+- Prossimo mio: M4, taratura del ricordo.
