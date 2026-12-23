@@ -170,7 +170,7 @@ const ChiediLezione = (() => {
     if (!sue.length && e !== 'indizio') return manca ? solo : { no: 'nessuna «frase» di «prove» è nelle pagine: copiale identiche, o l\'esito è "manca"' };
     // la pagina la decide la prova: una citazione su un'altra pagina passa a quella provata, o va via se le prove stanno su più pagine
     const cita = (s: string) => ' [p. ' + s + ']';
-    t = Locale.senzaNumFormula(Locale.glosse(Locale.lettere(t))).replace(CIT, (x, d: string) => { const v = d.split(/\s*[-–,]\s*/).filter(y => (sue.length ? sue : pag.map(p => p.s)).includes(y)); return v.length ? v.map(cita).join('') : sue.length === 1 ? cita(sue[0]) : ''; });
+    t = Locale.senzaNumFormula(Locale.glosse(Locale.lettere(Rimandi.unifica(t)))).replace(CIT, (x, d: string) => { const v = d.split(/\s*[-–,]\s*/).filter(y => (sue.length ? sue : pag.map(p => p.s)).includes(y)); return v.length ? v.map(cita).join('') : sue.length === 1 ? cita(sue[0]) : ''; });
     t = TestoWind.perFrase(t, (f, cit) => TestoWind.citata(f, cit, pag, new Set()));
     t = raccolte(t);
     if (e === 'indizio') {   // la soluzione scritta per intero non passa, qualunque cosa dica l'esito
@@ -231,9 +231,9 @@ const ChiediLezione = (() => {
     ['wheel', 'touchmove', 'keydown', 'beforeinput'].forEach((k, i) => o.v.corpo.addEventListener(k, e => { mio = i < 2 || /^(Page|Arrow[UD])/.test((e as KeyboardEvent).key); }, { passive: true }));
     o.v.corpo.addEventListener('scroll', () => { if (box.hidden && (mio || !o.bar.contains(document.activeElement))) su = o.v.corpo.scrollTop; });
     const ferma = () => { par = Math.abs(o.pausa('In pausa per la tua domanda')); };
-    const campo = h('input', { type: 'text', maxlength: 600, autocomplete: 'off', enterkeyhint: 'send', placeholder: 'Chiedi a Wind…', 'aria-label': 'Chiedi a Wind', onclick: ferma, oninput: ferma }) as HTMLInputElement;
+    const campo = h('input', { type: 'text', autocomplete: 'off', enterkeyhint: 'send', placeholder: 'Chiedi a Wind…', 'aria-label': 'Chiedi a Wind', onclick: ferma, oninput: ferma }) as HTMLInputElement;
     const alCampo = () => campo.focus({ preventScroll: true });   // se no il browser porta la lezione in cima
-    o.bar.lastElementChild!.prepend(h('form.lz-chiedi', { onsubmit: (e: Event) => { e.preventDefault(); const q = campo.value.trim(); if (!q) { alCampo(); return; } campo.value = ''; campo.blur(); void vai(q); } },
+    o.bar.lastElementChild!.prepend(h('form.lz-chiedi', { onsubmit: (e: Event) => { e.preventDefault(); const q = campo.value.trim(); if (!q || q.length > 600) { if (q) avviso('La domanda ha ' + q.length + ' caratteri: Wind ne legge 600. Accorciala.', 6000); alCampo(); return; } campo.value = ''; campo.blur(); void vai(q); } },
       campo, h('button', { 'aria-label': 'Chiedi' }, icona('freccia', 22))));
     o.bar.addEventListener('click', e => { if ((e.target as Element).closest('.masc-tasto')) { e.stopPropagation(); if (!document.querySelector('.lungo-menu')) { ferma(); alCampo(); } } }, true);
     const btn = (t: string, f: () => void, c = '') => h('button.btn' + c, { type: 'button', onclick: f }, t);

@@ -206,11 +206,20 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 ### «Chiedi a Wind»: «Torna alla lezione» (23/12)
 Si torna dov'eri con dito, rotella, frecce e Pag giù, anche col campo attivo (`test/chiedi_barra.py`, gruppo N). Limite: col fuoco nella barra, trascinare la barra di scorrimento laterale non conta (solo computer).
 
+### «Chiedi a Wind»: altri limiti, dalla revisione completa (23/12)
+- Domanda mista («sono stanco, e quante gemme restano?»): Wind risponde sul libro, della stanchezza non dice nulla.
+- Il file `chiedi-lezione.js` che non arriva: la lezione funziona, il campo non c'è e nessuno lo dice. Riaprendo la lezione si riprova.
+- Pagina ricaricata a metà risposta: la domanda non riparte da sola (costerebbe una seconda chiamata).
+- Istruzioni nascoste nel libro o nella domanda: non chiudono il blocco dei dati e il codice resta testo; che il modello le ignori si vede solo con risposte vere.
+- Mai provati qui: tastiera a schermo e dettatura dell'iPad; app installata con fornitori diversi da Gemini.
+Prove: `test/chiedi_voci.py` (una per voce), `test/chiedi_barra.py`, `test/chiedi_lezione.py`, `test/chiedi.mjs`.
+
 ### «Chiedi a Wind»: limiti accettati del controllo dei numeri (23/12)
 Il controllo sta in `conti()` di `src/su-richiesta/07-chiedilezione.ts`; i casi in `test/chiedi.mjs`. Non sono difetti da rincorrere uno per uno:
 - una conclusione falsa accanto a un confronto vero («Sì, va bene: 40 sono più di 30») passa con la riga «Dal tuo messaggio, non dal libro»: il codice vede i numeri, non il senso;
 - una conversione sbagliata con un conto coerente («900 mg sono 9 g», conto 900/100) passa, con la riga su 900: l'app rifà il conto, non sa che andava diviso per 1000;
 - «non è vero che 900 mg superano 2 g», giusta, è respinta: la negazione conta solo fra il numero e il segno;
+- stesso valore, significato diverso: il libro dice «correlazione 0,4», Wind scrive «guarisce il 40%». Il numero c'è, il controllo non sa che cosa misura;
 - «3 mila» è letto 3;
 - «…, 50 resta il massimo», giusta, è respinta: dopo la virgola solo «è/sono» dicono che comincia un'altra frase;
 - percentuali: se il «%» sta solo nel titolo di una tabella la riga esce lo stesso; il libro dice 25% e lo studente «25 scuole»: nessuna riga;
