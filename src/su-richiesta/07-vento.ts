@@ -1,9 +1,16 @@
 // Gesti di Wind. Memorizza due frazioni dello spazio libero, mai coordinate assolute.
 const Vento = (() => {
+  /** 23/12: Wind come lo ha voluto lo studente (wind-aspetto.js); chi tiene lo standard non lo scarica. */
+  function vesti(m: HTMLElement): void {
+    if (!(imp() as { aspettoWind?: unknown }).aspettoWind) return;
+    m.style.opacity = '0';   // niente lampo dello standard; senza il file (offline) torna quello
+    void caricaChunk('wind-aspetto.js', () => typeof WindAspetto !== 'undefined').then(() => WindAspetto.vesti(m), () => undefined).then(() => { m.style.opacity = ''; });
+  }
   function lega(b: HTMLElement): void {
     b.setAttribute('aria-description', 'Doppio tocco o V per il volo. Trascina, lancia o usa le frecce.');
     const chiave = b.closest('.visore') ? 'imc-wind-lettore' : 'imc-wind';
     const figura = b.querySelector<HTMLElement>('.masc')!, anello = b.querySelector<HTMLElement>('.m-anello')!;
+    vesti(figura);
     const limita = (n: number) => Math.max(0, Math.min(1, n));
     const sposta = (x: number, y: number) => {
       b.style.left = 'calc(8px + ' + x + ' * (100% - 68px))';
@@ -88,5 +95,5 @@ const Vento = (() => {
         r.top + (e.key === 'ArrowDown' ? 24 : e.key === 'ArrowUp' ? -24 : 0), true);
     });
   }
-  return { lega };
+  return { lega, vesti };
 })();

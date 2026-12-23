@@ -127,7 +127,7 @@ with sync_playwright() as p:
     pg.evaluate('''async () => { const f = window.fetch; window.fetch = async (u, o = {}) => /calendar/.test(String(u)) ? new Response('{}', { status: 401 }) : f(u, o);
       try { await GCal.allinea(true); } catch (_) { /* atteso */ } finally { window.fetch = f; } }''')
     ok(len(pg.evaluate(REG)) == 1, '401 (autorizzazione) non aggiunge voci al registro')
-    # 19/12 (Fase 1 punto 6): niente preset; tema e accento da Aspetto, sezione nascosta dal foglio «Sezioni nella barra»
+    # 19/12 (Fase 1 punto 6): niente preset; tema e accento da Aspetto, sezione nascosta dal foglio «Barra e vista iniziale»
     pg.click('.tabbar >> text=Altro'); pg.click('.riga-gruppo >> text=Aspetto')
     pg.locator('.riga', has_text='Tema').locator('select').select_option('scuro')
     pg.get_by_role('button', name=re.compile('^Colore accento: ')).click(); pg.get_by_role('radio', name='Ambra').click(); pg.wait_for_selector('.foglio-sfondo', state='detached')
@@ -137,7 +137,7 @@ with sync_playwright() as p:
     # 19/12 (Oggi a 3 elementi): Oggi è sempre riepilogo, «Adesso», Agenda
     ok(t == ['Agenda di oggi'] and pg.locator('main .og-riepilogo').count() == 1 and pg.locator('main .card.adesso').count() == 1, 'Oggi: 3 elementi fissi (%s)' % t[:3])
     pg.click('.tabbar >> text=Altro'); pg.click('.riga-gruppo >> text=Aspetto')
-    pg.get_by_role('button', name=re.compile('^Sezioni nella barra: ')).click(); pg.get_by_label('Mostra «Appunti» nella barra').uncheck(force=True); pg.keyboard.press('Escape'); pg.wait_for_selector('.foglio-sfondo', state='detached')
+    pg.get_by_role('button', name=re.compile('^Barra e vista iniziale: ')).click(); pg.get_by_label('Mostra «Appunti» nella barra').uncheck(force=True); pg.keyboard.press('Escape'); pg.wait_for_selector('.foglio-sfondo', state='detached')
     ok(pg.locator('.tabbar button', has_text='Appunti').count() == 0, 'sezione Appunti nascosta dalla barra')
     pg.click('.tabbar >> text=Oggi'); pg.screenshot(path='test/32-minimal.png')
     pg.evaluate("(async () => { const i = imp(); i.scala = 1.25; i.font = 'serif'; await Stato.salva(i); applicaTema(); await Stato.scritto(); })()")

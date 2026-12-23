@@ -60,7 +60,7 @@ const Leggio = (() => {
     }
     function prendi(): void {
       if (b || !(b = D.querySelector<HTMLElement>('.masc-tasto'))) return;
-      b.querySelector('.masc')!.insertAdjacentHTML('beforeend', SVG); s = b.querySelector<SVGSVGElement>('.lg')!; base();
+      b.querySelector('.masc')!.insertAdjacentHTML('beforeend', SVG); s = b.querySelector<SVGSVGElement>('.lg')!; base(); Vento.vesti(b.firstElementChild as HTMLElement);
       sposta(vista);
     }
     const io = new IntersectionObserver(r => { const k = r[r.length - 1].intersectionRatio; vista = k > .9 || k > .5 && vista; sposta(vista); }, { root: D, threshold: [.5, .92] });

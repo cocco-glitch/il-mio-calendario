@@ -720,7 +720,7 @@ const GRUPPI_ALTRO: [string, string, string, string, string][] = [
 ];
 /** Parole che portano a ciascun gruppo dalla ricerca. */
 const PAROLE_ALTRO: Record<string, string> = {
-  aspetto: 'tema scuro chiaro colore accento testo dimensione grande barra sezioni vista iniziale voce voci velocità volume offline ascolta suono suoni tap clic animazioni movimento',
+  aspetto: 'tema scuro chiaro colore accento testo dimensione grande barra sezioni vista iniziale voce voci velocità volume offline ascolta suono suoni tap clic animazioni movimento wind',
   studio: 'studio modalità esame piano ripassi ripasso fsrs ai intelligenza artificiale groq chiave regole quiz profilo cronotipo sonno pausa serale sera silenzio soglia rifare metodi spiegazioni',
   calendario: 'categorie categoria notifiche notifica avvisi promemoria google calendar ics calendari esterni',
   dati: 'drive google sincronizza sincronizzazione backup esporta importa dati account scollega problemi tecnici registro versione salvataggio memoria',
@@ -729,6 +729,10 @@ const PAROLE_ALTRO: Record<string, string> = {
 
 // ---------- Impostazioni: aspetto ----------
 type SalvaImp = (mod: Partial<Impostazioni>) => void;
+const nomeCat = (c: Categoria) => [h('span.campione', { style: { background: c.colore, display: 'inline-block', width: '12px', height: '12px', marginRight: '8px', verticalAlign: 'middle' } }), c.nome];
+/** Riga con interruttore, la stessa in Aspetto, Google Calendar e Notifiche. `eti` è il nome detto a voce, se diverso dal testo. */
+const rigaSi = (nome: Figlio, on: boolean, cambia: (v: boolean) => void, eti = nome as string, nota?: string) => h('div.widget-riga', null, h('span.nome', null, nome, nota ? h('div.tenue.piccolo', null, nota) : null),
+  h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': eti, checked: on, onchange: (e: Event) => cambia((e.target as HTMLInputElement).checked) }), h('span')));
 const ACCENTI = ['#0f6e78', '#2fbf8f', '#e9a23b', '#f0708a', '#a78bfa', '#38bdf8', '#f97316', '#64748b'];
 /** 19/12: il nome di ogni campione, scritto nella riga e letto dai lettori di schermo (prima «Accento #0f6e78»). */
 const NOMI_ACCENTO: Record<string, string> = { '#0f6e78': 'Petrolio', '#2fbf8f': 'Menta', '#e9a23b': 'Ambra', '#f0708a': 'Rosa', '#a78bfa': 'Lavanda', '#38bdf8': 'Cielo', '#f97316': 'Arancio', '#64748b': 'Ardesia' };
@@ -743,25 +747,26 @@ const accentoInUso = (i: Impostazioni) => !i.accento || i.accento === '#6c8cff' 
  *  Tolti: i 3 preset e «I miei preset», carattere, densità, angoli, effetto vetro, sfondo, colore libero, «Nuovo aspetto».
  *  I loro valori salvati restano nei dati e sono ignorati (`applicaTema`, 09-main.ts). Modalità esame è in Studio e AI.
  *  Tre righe aprono un foglio: colore (8 campioni), suoni e voce (Suoni.foglioVoce), sezioni nella barra.
- *  Erano 8 righe nella proposta; «Suoni» è entrato nel foglio per la ⭐ regola dei menu (più di 7 impostazioni → menu). */
+ *  Erano 8 righe nella proposta; «Suoni» è entrato nel foglio per la ⭐ regola dei menu (più di 7 impostazioni → menu).
+ *  23/12 (ok dell'utente): «Vista iniziale» è nel foglio della barra; al suo posto «Il tuo Wind» (07-windaspetto.ts, a richiesta). */
 function sezioneAspetto(salva: SalvaImp): HTMLElement {
   const i = imp() as any, acc = accentoInUso(i), nomeAcc = NOMI_ACCENTO[acc] || 'Personale', tabN = new Set<string>(i.tabNascoste || []);
   const sel = (o: [string, string][], v: string, k: string, num = false) => selettore(o, v, function (this: HTMLSelectElement) { salva({ [k]: num ? +this.value : this.value } as any); });
   // una riga che apre un foglio: mostra il valore in uso e la freccia (direzione unslop confermata il 19/12)
-  const apre = (nome: string, valore: string, f: () => void, prima?: HTMLElement) =>
-    h('button.btn.neutro.piccolo.apre', { type: 'button', 'aria-label': nome + ': ' + valore, onclick: f }, prima || null, h('span', null, valore), icona('dx', 16));
+  const apre = (nome: string, valore: string, f: () => void, prima?: HTMLElement) => riga(nome,
+    h('button.btn.neutro.piccolo.apre', { type: 'button', 'aria-label': nome + ': ' + valore, onclick: f }, prima || null, h('span', null, valore), icona('dx', 16)));
   const colore = () => {
     const f = foglio({ titolo: 'Colore accento', senzaBozza: true, corpo: h('div.acc-scelte', { role: 'radiogroup', 'aria-label': 'Colore accento' },
       ACCENTI.map(c => h('button.acc-scelta', { type: 'button', role: 'radio', 'aria-checked': String(c === acc), onclick: () => { f.chiudi(); salva({ accento: c }); disegna(); } },
         h('span.campione' + (c === acc ? '.attivo' : ''), { style: { background: c }, 'aria-hidden': 'true' }), h('span', null, NOMI_ACCENTO[c])))) });
   };
   const SEZIONI_BARRA = sezioniBarra();
-  const barra = () => foglio({ titolo: 'Sezioni nella barra', senzaBozza: true, allaChiusura: () => disegna(), corpo: h('div', null,
+  const barra = () => foglio({ titolo: 'Barra e vista iniziale', senzaBozza: true, allaChiusura: () => disegna(), corpo: h('div', null,
     // U-115: solo le sezioni che la barra ha davvero (09-main.ts, `schede`); Oggi e Altro restano sempre
-    SEZIONI_BARRA.map(([s, t]) => h('div.widget-riga', null, h('span.nome', null, t),
-      h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': 'Mostra «' + t + '» nella barra', checked: !tabN.has(s), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? tabN.delete(s) : tabN.add(s); salva({ tabNascoste: Array.from(tabN) }); } }), h('span')))),
-    riga('Barra su PC', selettore([['auto', 'Laterale'], ['basso', 'In basso']], i.nav || 'auto', function (this: HTMLSelectElement) { salva({ nav: this.value as Impostazioni['nav'] }); })),
-    h('div.tenue.piccolo', null, (studioNuovo() ? 'Oggi, Studio e Altro' : 'Oggi e Altro') + ' restano sempre nella barra.')) });
+    SEZIONI_BARRA.map(([s, t]) => rigaSi(t, !tabN.has(s), v => { v ? tabN.delete(s) : tabN.add(s); salva({ tabNascoste: [...tabN] }); }, 'Mostra «' + t + '» nella barra')),
+    riga('Barra su PC', sel([['auto', 'Laterale'], ['basso', 'In basso']], i.nav || 'auto', 'nav')),
+    h('div.tenue.piccolo', null, (studioNuovo() ? 'Oggi, Studio e Altro' : 'Oggi e Altro') + ' restano sempre nella barra.'),
+    riga('Vista iniziale', sel([['oggi', 'Oggi'], ['giorno', 'Giorno'], ['settimana', 'Settimana'], ['mese', 'Mese'], ['agenda', 'Agenda']], i.vistaIniziale, 'vistaIniziale'))) });
   const visibili = SEZIONI_BARRA.filter(([s]) => !tabN.has(s)).length;
   // in testa al foglio «Suoni e voce» (07-suoni.ts): interruttore unico dei suoni (D2) e la voce di Ascolta, la stessa del 🔊 tenuto premuto
   const righeVoce = () => [
@@ -772,13 +777,13 @@ function sezioneAspetto(salva: SalvaImp): HTMLElement {
   // senza titolo della scheda: la pagina si chiama già «Aspetto» (unslop: niente doppioni di intestazione)
   return h('section.card', { 'aria-label': 'Aspetto' },
     riga('Tema', sel([['auto', 'Automatico'], ['chiaro', 'Chiaro'], ['scuro', 'Scuro']], i.tema, 'tema')),
-    riga('Colore accento', apre('Colore accento', nomeAcc, colore, h('span.pallino-acc', { style: { background: acc }, 'aria-hidden': 'true' }))),
+    apre('Colore accento', nomeAcc, colore, h('span.pallino-acc', { style: { background: acc }, 'aria-hidden': 'true' })),
     riga('Dimensione testo', sel([['0.9', 'Piccolo'], ['1', 'Normale'], ['1.1', 'Grande'], ['1.25', 'Molto grande']], String(i.scala || 1), 'scala', true)),
     // ⭐ regola dei menu (al più 7 impostazioni in vista): l'interruttore dei suoni sta in testa al foglio «Suoni e voce»
-    riga('Suoni e voce', apre('Suoni e voce', Tocco.attivo() ? 'Attivi' : 'Spenti', () => Tocco.conSuoni(() => Suoni.foglioVoce(salva, ...righeVoce())))),
+    apre('Suoni e voce', Tocco.attivo() ? 'Attivi' : 'Spenti', () => Tocco.conSuoni(() => Suoni.foglioVoce(salva, ...righeVoce()))),
     riga('Animazioni', sel([['si', 'Attive'], ['no', 'Ridotte']], i.animazioni === 'no' ? 'no' : 'si', 'animazioni')),
-    riga('Vista iniziale', sel([['oggi', 'Oggi'], ['giorno', 'Giorno'], ['settimana', 'Settimana'], ['mese', 'Mese'], ['agenda', 'Agenda']], i.vistaIniziale, 'vistaIniziale')),
-    riga('Sezioni nella barra', apre('Sezioni nella barra', visibili + ' su ' + SEZIONI_BARRA.length, barra)),
+    apre('Il tuo Wind', i.aspettoWind ? 'Personale' : 'Standard', () => caricaChunk('wind-aspetto.js', () => typeof WindAspetto !== 'undefined').then(() => WindAspetto.apri())),
+    apre('Barra e vista iniziale', visibili + ' su ' + SEZIONI_BARRA.length, barra),
     h('div.tenue.piccolo', null, '«Riduci movimento» del dispositivo spegne le animazioni anche qui.'));
 }
 
@@ -806,17 +811,13 @@ function sezioneCalendari(salva: SalvaImp): HTMLElement {
   const esporta = () => conIcs().then(() => caricaChunk('ics-piano.js', () => typeof IcsPiano !== 'undefined')).then(() => IcsPiano.scegli(), () => undefined);   // F5c: calendario intero o blocchi del piano
   return scheda('Google Calendar e file .ics', IN_ARTEFATTO ? h('div.tenue.piccolo', null, 'Specchio su Google Calendar. ' + SOLO_APP) : [
     h('div.tenue.piccolo', null, 'Gli avvisi dentro l\'app arrivano solo ad app aperta. Per le notifiche vere sull\'iPhone attiva lo specchio: gli eventi vengono copiati in un calendario Google dedicato («' + GCal.GCAL_NOME + '») e le notifiche arrivano dall\'app Google Calendar o da Calendario di iOS (aggiungendo il tuo account Google). L\'app può toccare solo quel calendario, non gli altri tuoi.'),
-    h('div.widget-riga', null, h('span.nome', null, 'Specchio su Google Calendar'),
-      h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': 'Specchio su Google Calendar', checked: !!i.gcal, onchange: (e: Event) => {
-        const on = (e.target as HTMLInputElement).checked;
+    rigaSi('Specchio su Google Calendar', !!i.gcal, on => {
         salva({ gcal: on });
         if (on) { Drive.login(); setTimeout(() => GCal.allinea(true).then(n => avviso('Specchio attivo: ' + n + ' elementi copiati su Google Calendar.')).catch(erroreGC), 2500); }
-      } }), h('span'))),
+      }),
     i.gcal ? [h('div.gruppo-titolo', null, 'Categorie da copiare (nessuna scelta = tutte)'),
-      categorie().map(c => h('div.widget-riga', null, h('span.nome', null, h('span.campione', { style: { background: c.colore, display: 'inline-block', width: '12px', height: '12px', marginRight: '8px', verticalAlign: 'middle' } }), c.nome),
-        h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': 'Copia «' + c.nome + '» su Google Calendar', checked: cats.has(c.id), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? cats.add(c.id) : cats.delete(c.id); salva({ gcalCategorie: Array.from(cats) }); GCal.allinea().catch(erroreGC); } }), h('span')))),
-      h('div.widget-riga', null, h('span.nome', null, 'Copia anche il piano di studio'),
-        h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': 'Copia anche il piano di studio', checked: !!i.gcalStudio, onchange: (e: Event) => { salva({ gcalStudio: (e.target as HTMLInputElement).checked }); GCal.allinea().then(n => avviso('Specchio aggiornato (' + n + ').')).catch(erroreGC); } }), h('span'))),
+      categorie().map(c => rigaSi(nomeCat(c), cats.has(c.id), v => { v ? cats.add(c.id) : cats.delete(c.id); salva({ gcalCategorie: Array.from(cats) }); GCal.allinea().catch(erroreGC); }, 'Copia «' + c.nome + '» su Google Calendar')),
+      rigaSi('Copia anche il piano di studio', !!i.gcalStudio, v => { salva({ gcalStudio: v }); GCal.allinea().then(n => avviso('Specchio aggiornato (' + n + ').')).catch(erroreGC); }),
       i.gcalStudio ? riga('Avviso dello studio', h('input', { type: 'time', value: i.gcalStudioOra || '', onchange: (e: Event) => { salva({ gcalStudioOra: (e.target as HTMLInputElement).value }); GCal.allinea().catch(erroreGC); } }), h('span.tenue.piccolo', null, 'vuoto = tutto il giorno')) : null,
       h('div.tenue.piccolo', null, 'Si copiano: eventi delle categorie scelte, promemoria con un orario' + (i.gcalStudio ? ' e blocchi del piano di studio.' : '. Se non vedi nulla su Google Calendar, è probabile che non ci siano ancora eventi da copiare.')),
       h('button.btn.neutro', { onclick: () => GCal.allinea(true).then(n => avviso('Ricopiati ' + n + ' elementi.')).catch(erroreGC) }, 'Ricopia tutto ora')] : null],
@@ -828,16 +829,15 @@ function sezioneCalendari(salva: SalvaImp): HTMLElement {
 function sezioneNotifiche(salva: SalvaImp): HTMLElement {
   const i = imp(), T = Object.assign({ promemoria: true, studio: true, sera: true, esami: true }, i.ntfyTipi || {});
   const priv = new Set(i.ntfyPrivate || []);
-  const interr = (on: boolean, cambia: (v: boolean) => void, nome: string) => h('label.interruttore', null, h('input', { type: 'checkbox', 'aria-label': nome, checked: on, onchange: (e: Event) => cambia((e.target as HTMLInputElement).checked) }), h('span'));
   const ora = (k: 'ntfyMattino' | 'ntfySera' | 'ntfySilenzioDa' | 'ntfySilenzioA', def: string) => h('input', { type: 'time', value: (i as any)[k] || def, onchange: (e: Event) => salva({ [k]: (e.target as HTMLInputElement).value || def } as any) });
-  const tipo = (k: keyof typeof T, nome: string, nota: string) => h('div.widget-riga', null, h('span.nome', null, nome, h('div.tenue.piccolo', null, nota)), interr(!!T[k], v => salva({ ntfyTipi: Object.assign({}, T, { [k]: v }) }), nome));
+  const tipo = (k: keyof typeof T, nome: string, nota: string) => rigaSi(nome, !!T[k], v => salva({ ntfyTipi: Object.assign({}, T, { [k]: v }) }), nome, nota);
   const copia = (t: string) => { try { navigator.clipboard.writeText(t).then(() => avviso('Codice copiato: incollalo nell\'app ntfy.'), () => avviso(t, 15000)); } catch (_) { avviso(t, 15000); } };   // U-047: copia negata → il codice si mostra
   const futuri = Stato.tutti<NotificaReg>('notifica').filter(r => r.at > Date.now()).length;
   return scheda('Notifiche sul telefono',
     h('div.tenue.piccolo', null, 'Avvisi anche ad app chiusa, tramite l\'app gratuita ntfy. L\'app programma le notifiche dei prossimi 3 giorni ogni volta che la apri o modifichi qualcosa.'),
-    h('div.widget-riga', null, h('span.nome', null, 'Notifiche sul telefono'), interr(!!i.ntfy, v => {
+    rigaSi('Notifiche sul telefono', !!i.ntfy, v => {
       if (v) { Notifiche.attiva(); avviso('Attivate: segui i 3 passi qui sotto.', 6000); }
-      else void Notifiche.spegni().then(f => avviso(f ? 'Notifiche spente. ' + f + ' già programmate non si sono potute annullare (rete): potrebbero arrivare.' : 'Notifiche spente.', f ? 8000 : 3000)); }, 'Notifiche sul telefono')),
+      else void Notifiche.spegni().then(f => avviso(f ? 'Notifiche spente. ' + f + ' già programmate non si sono potute annullare (rete): potrebbero arrivare.' : 'Notifiche spente.', f ? 8000 : 3000)); }),
     i.ntfy && i.ntfyTopic ? [
       h('div.gruppo-titolo', null, 'Collega l\'iPhone (una volta sola)'),
       h('ol.tenue.piccolo', { style: { paddingLeft: '18px', margin: '4px 0 8px' } },
@@ -864,10 +864,9 @@ function sezioneNotifiche(salva: SalvaImp): HTMLElement {
       // R6 (U-128): di base niente titoli né luoghi su ntfy.sh; le categorie private compaiono solo se i titoli sono accesi
       h('div.gruppo-titolo', null, 'Testo delle notifiche'),
       h('div.tenue.piccolo', null, 'I testi passano dal server pubblico ntfy.sh senza cifratura: di base per eventi e task arriva solo «Promemoria», senza titolo né luogo.'),
-      h('div.widget-riga', null, h('span.nome', null, 'Mostra titoli e luoghi', h('div.tenue.piccolo', null, 'visibili a chi gestisce il server ntfy')), interr(!!i.ntfyTitoli, v => salva({ ntfyTitoli: v }), 'Mostra titoli e luoghi')),
+      rigaSi('Mostra titoli e luoghi', !!i.ntfyTitoli, v => salva({ ntfyTitoli: v }), undefined, 'visibili a chi gestisce il server ntfy'),
       i.ntfyTitoli ? [h('div.tenue.piccolo', null, 'Categorie private: per queste arriva comunque solo «Promemoria».'),
-        categorie().map(c => h('div.widget-riga', null, h('span.nome', null, h('span.campione', { style: { background: c.colore, display: 'inline-block', width: '12px', height: '12px', marginRight: '8px', verticalAlign: 'middle' } }), c.nome),
-          interr(priv.has(c.id), v => { v ? priv.add(c.id) : priv.delete(c.id); salva({ ntfyPrivate: Array.from(priv) }); }, '«' + c.nome + '» privata')))] : null,
+        categorie().map(c => rigaSi(nomeCat(c), priv.has(c.id), v => { v ? priv.add(c.id) : priv.delete(c.id); salva({ ntfyPrivate: [...priv] }); }, '«' + c.nome + '» privata'))] : null,
     ] : null);
 }
 

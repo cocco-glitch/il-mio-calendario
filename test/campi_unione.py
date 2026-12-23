@@ -147,7 +147,7 @@ with sync_playwright() as p:
         x.evaluate("d => { Object.assign(window.__drive, d); window.__drive.log = []; }", d); x.evaluate("() => Drive.sincronizza(true)"); x.wait_for_function("() => Drive.stato.sync === 'ok'"); z = x.evaluate("() => window.__drive"); d.update(files=z['files'], next=z['next'])
     METTI = "m => { const t = Date.now(); while (Date.now() < t + 3); const i = imp(); Object.assign(i, m); return Stato.salva(i); }"; TUTTE = "() => { const i = JSON.parse(JSON.stringify(imp())); for (const k of ['updatedAt', 'mt', 'acc']) delete i[k]; return i; }"
     vuoto = lambda: {'files': {}, 'next': 1, 'log': []}
-    MIE = {'tema': 'scuro', 'accento': '#2fbf8f', 'ritenzione': .95, 'ripassoMinuti': 45, 'scala': 1.1, 'ntfy': True, 'ntfyTopic': 'codice-finto', 'ntfyTitoli': False, 'gcal': False, 'gcalStudio': False, 'gcalLeggiPrimary': False, 'strutturaNuova': True, 'tabNascoste': ['appunti'], 'vecchieSchede': 'visibili', 'widgetNascosti': [], 'metodi': {'freddo': False}}
+    MIE = {'tema': 'scuro', 'accento': '#2fbf8f', 'ritenzione': .95, 'ripassoMinuti': 45, 'scala': 1.1, 'ntfy': True, 'ntfyTopic': 'codice-finto', 'ntfyTitoli': False, 'gcal': False, 'gcalStudio': False, 'gcalLeggiPrimary': False, 'strutturaNuova': True, 'tabNascoste': ['appunti'], 'vecchieSchede': 'visibili', 'widgetNascosti': [], 'metodi': {'freddo': False}, 'aspettoWind': {'stile': 'Pixel', 'viso': ['Baffi']}}
     for ordine in ('vecchio prima', 'nuovo prima'):
         d = vuoto(); V = disp('vecchio', d, True); V.evaluate(METTI, MIE)
         if ordine == 'vecchio prima': sinc(V, d)

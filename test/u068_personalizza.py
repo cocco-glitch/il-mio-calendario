@@ -4,7 +4,7 @@ Prima: «Personalizza» con 5 gruppi apribili, 3 preset, carattere, densità, an
 - B: la scheda sta in uno schermo da 360×780 sopra la barra e la pagina non scorre in orizzontale.
 - C: «Colore accento» apre un foglio con 8 campioni con il nome; «Ambra» cambia l'accento e la riga lo dice.
 - D: «Suoni e voce» apre un foglio con Suoni, Voce di Ascolta, Velocità e 4 volumi; «Spenti» si legge poi nella riga.
-- E: «Sezioni nella barra» apre un foglio con 4 interruttori e «Barra su PC»; tolta Biblioteca, la barra la perde e la riga dice 3 su 4.
+- E: «Barra e vista iniziale» apre un foglio con 4 interruttori e «Barra su PC»; tolta Biblioteca, la barra la perde e la riga dice 3 su 4.
 - F: i valori salvati delle impostazioni tolte (sfondo, carattere, angoli, densità, vetro) sono ignorati.
 - G: Modalità esame è in Altro › Studio e AI, non più in Aspetto.
 - H: nessun errore JS. Servizi simulati: nessuno (solo dati locali)."""
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelectorAll('.aiuto').forEach(x => x.remove()); UI.altroSez = 'aspetto'; vai('altro')"); pg.wait_for_selector('main .apre')
     righe = pg.evaluate("[...document.querySelectorAll('main .riga .riga-eti')].map(e => e.textContent)")
     ctr = pg.evaluate(CONTROLLI)
-    ok(righe == ['Tema', 'Colore accento', 'Dimensione testo', 'Suoni e voce', 'Animazioni', 'Vista iniziale', 'Sezioni nella barra'] and len(ctr) == 7,
+    ok(righe == ['Tema', 'Colore accento', 'Dimensione testo', 'Suoni e voce', 'Animazioni', 'Il tuo Wind', 'Barra e vista iniziale'] and len(ctr) == 7,
        'A: 7 righe e 7 controlli (%s | %d: %s)' % (righe, len(ctr), ctr))
     ok(pg.locator('main details').count() == 0 and pg.locator('main .preset-scheda, main .chip').count() == 0, 'A: nessun gruppo da aprire e nessun preset')
     card = pg.evaluate("(() => { const c = document.querySelector('main .card').getBoundingClientRect(), t = document.querySelector('.tabbar').getBoundingClientRect(); return [Math.round(c.bottom), Math.round(t.top), document.documentElement.scrollWidth]; })()")
@@ -48,10 +48,10 @@ with sync_playwright() as p:
     pg.locator('.foglio .riga', has_text='Suoni').first.locator('select').select_option('no'); pg.keyboard.press('Escape'); pg.wait_for_selector('.foglio-sfondo', state='detached')
     ok(pg.get_by_role('button', name='Suoni e voce: Spenti').count() == 1 and pg.evaluate("imp().suono") == 'no', 'D: «Spenti» salvato e letto nella riga')
 
-    pg.get_by_role('button', name='Sezioni nella barra: 4 su 4').click()
+    pg.get_by_role('button', name='Barra e vista iniziale: 4 su 4').click()
     ok(pg.locator('.foglio .widget-riga').count() == 4 and pg.locator('.foglio .riga', has_text='Barra su PC').count() == 1, 'E: 4 interruttori e «Barra su PC» nel foglio')
     pg.get_by_label('Mostra «Biblioteca» nella barra').uncheck(force=True); pg.keyboard.press('Escape'); pg.wait_for_selector('.foglio-sfondo', state='detached')
-    ok(pg.locator('.tabbar button', has_text='Biblioteca').count() == 0 and pg.get_by_role('button', name='Sezioni nella barra: 3 su 4').count() == 1, 'E: Biblioteca tolta dalla barra, riga «3 su 4»')
+    ok(pg.locator('.tabbar button', has_text='Biblioteca').count() == 0 and pg.get_by_role('button', name='Barra e vista iniziale: 3 su 4').count() == 1, 'E: Biblioteca tolta dalla barra, riga «3 su 4»')
 
     ign = pg.evaluate("""() => { const i = imp(); Object.assign(i, { sfondo: '#ffffff', font: 'serif', raggio: 4, densita: 'compatta', vetro: 'no' }); applicaTema();
       const r = document.documentElement, st = getComputedStyle(r); return [r.style.getPropertyValue('--bg'), r.style.getPropertyValue('--font'), st.getPropertyValue('--raggio').trim(), r.dataset.densita || '', r.dataset.vetro]; }""")
