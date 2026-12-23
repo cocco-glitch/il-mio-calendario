@@ -35,10 +35,9 @@ with sync_playwright() as pw:
     def apri(id):
         pg.evaluate(APRI, id); pg.wait_for_selector('.lz-fig', timeout=15000)
     def chiudi(): pg.evaluate("() => document.querySelector('.lz').closest('dialog').querySelector('[aria-label^=Chiudi], .visore-chiudi, .visore-testa button').click()"); pg.wait_for_selector('.lz', state='detached', timeout=5000)
-    def foto(ms=5000):
-        try: pg.wait_for_selector('.lz-fig img', timeout=ms)
-        except Exception: pass
-        return pg.evaluate(DIDA)
+    def foto():
+        """Le figure a schermo appena c'è un'immagine; dopo 5 s, com'è la schermata: lo giudica il controllo."""
+        return pg.evaluate("async () => { for (let t = performance.now(); performance.now() - t < 5000 && !document.querySelector('.lz-fig img');) await new Promise(requestAnimationFrame); return (%s)(); }" % DIDA)
     # A
     TROVA = "async id => { const q = await PaginaLibro.pagina(Stato.prendi(id), 2); return (await FigureLibro.trova(await q.doc.getPage(q.n), Locale.didascalia)).length; }"
     pg.evaluate(PREPARA, ['fm-it', 'Anatomia', IT, ns['pdf'](IT)]); apri('fm-it'); x = foto(); n = pg.evaluate(TROVA, 'fm-it'); ok(x == [['Figura 2.1 I tronchi e i fasci p. 2', True]] and n == 1, 'A prima: la figura del PDF di partenza, trovata sulla pagina (%s, %s)' % (x, n)); chiudi()
