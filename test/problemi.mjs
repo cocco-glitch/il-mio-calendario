@@ -168,6 +168,11 @@ for (const [nm, q, dati, passi, r] of [
   ['percentuale di una percentuale', 'Il 40% è femmina e di queste il 30% fuma. Che percentuale sono le fumatrici?', D(['a', 40, '%'], ['b', 30, '%'], ['k', 1, '']), S(['p', 'a*b*k/100', '%']), '12%'],
   ['due percentuali, un solo 100', 'Di 1000 persone il 40% è femmina e il 30% di queste fuma. Quante fumatrici?', D(['n', 1000, 'persone'], ['a', 40, '%'], ['b', 30, '%']), S(['x', 'n*a*b*1/100', 'persone']), '']]) {
   const x = PI(q, dati, passi); t(r ? !x.no && x.r === r : !!x.no, 'percentuali, ' + nm + ': ' + (x.no || x.r)); }
+// il 5% del 20%: 10000 = 100·100, 0,01 = 1/100; (100±x)/100 e 100/(100±x)
+{ const C = ['C', 1000, '€'], I = ['i', 5, '%'], J = ['j', 20, '%'], N = ['t', 3, ''];
+  for (const [f, dati, r] of [['C*i*j/10000', [C, I, J], '10 €'], ['i*j*C*0.0001', [C, I, J], '10 €'], ['C*i*0.01', [C, I], '50 €'], ['0,01*C*i*t', [C, I, N], '150 €'], ['C*i*j/100', [C, I, J], ''], ['C*i/10000', [C, I], ''],
+    ['C*(100+i)/100', [C, I], '1050 €'], ['C*(100-j)/100', [C, J], '800 €'], ['C*(100+i*t)/100', [C, I, N], '1150 €'], ['C*100/(100+j)', [C, J], '833,3 €'], ['100/(100+i*t)*C', [C, I, N], '869,6 €']]) {
+    const x = PI(r && f.includes('j') ? 'With 1000 €, 5% and 20%, how much is it, in €?' : 'Con 1000 €, il 5%, il 20% e 3 anni, quanto viene, in €?', D(...dati), S(['x', f, '€'])); t(r ? !x.no && x.r === r : !!x.no, 'percentuali, «' + f + '»: ' + (x.no || x.r)); } }
 // 11. moltiplicazione sottintesa dopo «/»: decide l'unità; se vanno bene tutt'e due le letture si scarta
 for (const [nm, q, dati, passi, r] of [
   ['a/2b senza unità', 'Con a = 8 e b = 2 quanto vale x?', D(['a', 8, ''], ['b', 2, '']), S(['x', 'a/2b', '']), ''],

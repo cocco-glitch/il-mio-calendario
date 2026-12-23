@@ -114,6 +114,7 @@ const Problemi = (() => {
     }
     return null;
   }
+  const CENTI = /(?<![\w.,])(?:100|10000|0[.,]01|0[.,]0001)(?![\w.,])/, ESP: Record<string, number> = { 100: 1, 10000: 2, '0.01': -1, '0.0001': -2 };
   const DUE = (f: string) => '«' + f + '» si legge in due modi: metti le parentesi';
   const SCALE = [1.7, 2.3, 1.3, 1.9, 2.9, 3.1], vicino = (a: number, b: number) => Math.abs(a - b) <= 1e-6 * Math.max(Math.abs(a), Math.abs(b), 1e-300);
   /** Difetti del problema, a 0 token; [] = dati, formule e unità stanno insieme. */
@@ -128,7 +129,7 @@ const Problemi = (() => {
     }
     try {
       for (const x of p.passi) { if (doppia(x.f)) return [DUE(x.f)]; const f = nome(x.f), pc = (u?: string) => u !== undefined && unita(u).f === .01;
-        if (/(?<![\w.,])100(?![\w.,])/.test(f) && (pc(x.u) || usa(p, f, pc))) return ['nella formula «' + x.f + '» togli il 100: la percentuale la converte l’app'];
+        if (CENTI.test(f) && (pc(x.u) || usa(p, f, pc))) return ['nella formula «' + x.f + '» togli il 100: la percentuale la converte l’app'];
         const m = RegExp(TRIG + ' *([\\w.,]+) *\\)').exec(f); if (m && !inGradi(x.u) && !usa(p, f, inGradi) && (+m[1] || p.dati.some(d => nome(d.n) === m[1] && !d.u.trim()))) return ['l’angolo «' + m[1] + '» è senza unità: ° o rad?'];
       }
       const y = conto(p), pari = (z: number[]) => z.every((a, i) => vicino(a, y[i]));
@@ -251,12 +252,15 @@ const Problemi = (() => {
   }
   /** Il 100 lontano dalla sua percentuale («C*i*t/100»): in ogni prodotto si toglie se i 100 sono tanti quante le percentuali. `esce` = anche il risultato è in %. */
   function cento(f: string, pct: (n: string) => boolean, esce: boolean): string {
-    if (!/(?<![\w.,])100(?![\w.,^])/.test(f) || !(nome(f).match(ID) || []).some(pct)) return f;
+    if (!CENTI.test(f) || !(nome(f).match(ID) || []).some(pct)) return f;
+    // «(100+i)/100» → «(1+i)», «100/(100+i)» → «1/(1+i)»
+    const uno = (t: string, s: string, x: string, inv: string) => (nome(x).match(ID) || []).filter(pct).length === 1 ? inv + '(1' + s + x + ')' : t, X = '\\(\\s*100\\s*([+-])\\s*([\\p{L}\\w*\\s]+)\\)';
+    f = f.replace(RegExp(X + '\\s*/\\s*100(?![\\w.,^])', 'gu'), (t, s, x) => uno(t, s, x, '')).replace(RegExp('(?<![\\w.,])100\\s*/\\s*' + X, 'gu'), (t, s, x) => uno(t, s, x, '1/'));
     f = f.replace(/(?<![\p{L}\p{N}_)^/]\s*)\(([^()+-]*)\)(?!\s*\^)/gu, '$1');
     return f.replace(/[^()+-]+/g, (x, da: number) => {
       const w = x.split(/([*/])/), su = f.slice(0, da).replace(/[^()]/g, ''); let s = esce && su.split('(').length === su.split(')').length ? -1 : 0, c = 0;
-      w.forEach((z, i) => { if (i % 2) return; const v = w[i - 1] === '/' ? -1 : 1, n = (nome(z).match(ID) || []).filter(pct).length; if (z.trim() === '100') c += v; else s += n && z.includes('^') ? NaN : n * v; });
-      return !c || c !== -s ? x : w.map((z, i) => i % 2 ? w[i + 1].trim() === '100' ? '' : z : z.trim() !== '100' ? z : i ? '' : '1').join('').replace(/^\s*1\s*\*\s*/, '');
+      w.forEach((z, i) => { if (i % 2) return; const v = w[i - 1] === '/' ? -1 : 1, n = (nome(z).match(ID) || []).filter(pct).length; const k = ESP[z.trim().replace(',', '.')]; if (k) c += v * k; else s += n && z.includes('^') ? NaN : n * v; });
+      return !c || c !== -s ? x : w.map((z, i) => { const y = ESP[w[i + i % 2].trim().replace(',', '.')]; return !y ? z : i ? '' : '1'; }).join('').replace(/^\s*1\s*\*\s*/, '');
     });
   }
   const DIFF = /di quant[oi]|differenza|variazione|salto termico|by how (?:much|many)|difference|(?:temperature|thermal) (?:rise|increase|drop|change)|(?:change|rise|increase|drop) in temperature/i;
@@ -266,8 +270,7 @@ const Problemi = (() => {
     // π (3,14…) ed e (2,718…) fra i dati: li conosce già l'app, non vanno nel testo come dati
     p.dati = p.dati.filter(x => { const n = nome(pi(x.n)).trim(), k = /^(?:pi|π)$/i.test(n) ? Math.PI : n === 'e' ? Math.E : 0; if (!k || Math.abs(x.v - k) > .002 || !/^(?:rad)?$/.test(x.u.trim())) return true; if (n !== 'e') for (const y of p.passi) y.f = pi(y.f).replace(/(?<![\wÀ-ÿ])PI(?![\wÀ-ÿ])/gi, 'pi'); return false; });
     for (const x of p.passi) { let f = x.f; if (pc(x.u)) f = f.replace(/\s*[*·×]\s*100(?![\w.,^])|(?<![\w.,])100\s*[*·×]\s*/, '');
-      x.f = f.replace(/(?<![\w.,])100(?=\s*[+-]\s*([\wÀ-ÿ]+)\s*\)\s*\/\s*100(?![\w.,^]))/g, (t, n) => pc(unitaDi(p, nome(n))) ? '1' : t).replace(/(\(1\s*[+-]\s*[\wÀ-ÿ]+\s*\))\s*\/\s*100(?![\w.,^])/g, '$1');
-      x.f = cento(x.f, n => pc(unitaDi(p, n)), pc(x.u)); }
+      x.f = cento(f, n => pc(unitaDi(p, n)), pc(x.u)); }
     for (const x of p.dati) if (!x.u.trim() && p.passi.some(y => RegExp(TRIG + ' *' + nome(x.n) + ' *\\)').test(nome(y.f))) && nelTesto(d.q, { ...x, u: '°' }) > 0 && dopoDi(d.q, x.v)) x.u = '°';
     for (const [i, x] of p.passi.entries()) for (let n = 0; n < 4; n++) {   // «s/2t»: decide l'unità; se vanno bene tutt'e due le letture, non si indovina
       const f = x.f, z = doppia(f); if (!z) break;
