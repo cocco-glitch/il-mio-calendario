@@ -190,3 +190,9 @@
 ## 17:23Z
 - Utente: «sì, rimetti «Tutti i libri» nel menu della Biblioteca» → voce a C, DOPO la messa online della Biblioteca (domanda aperta chiusa). Messa online della voce: da chiedere a parte.
 - E: cace58dc su GitHub, pre-push verde (72 browser, 40 Node), CI 51393200442 in corso; D verifica, precedenza alla Biblioteca.
+
+## 17:24Z
+- D su cace58dc (R1 di E): NO per due regressioni (07-correggi.ts:139 «pp. 42 e 43» → «p. 7»; «(p. 9871)» diventa linguetta). A E da correggere; forme con più fonti nel tempo 2. Buco vecchio: «[p. 42, circa 9871 casi]» non viene controllato, chiesto a E se è piccolo.
+- A: «Chiedi a Wind» su GitHub, 5bfcfe6d, CI 51393657027; prova cieca col banco 2 in corso; D la verifica in attesa della Biblioteca.
+- F: scheda dell'aspetto. wind-aspetto.js 4.963 B oggi, previsto 6,5-7 KB; ~2 h + 2 CI. Commit 593b0d08 solo locale: pre-push rosso su prestazioni (mese 218 ms, errori 239, tetto 200), F misura se è rumore. Campo Impostazioni.aspettoWind, da aggiungere quando A e C sono su main.
+- DOMANDE all'utente: tetto 7 KB di wind-aspetto.js; «Vista iniziale» dentro «Sezioni nella barra» per far posto a «Il tuo Wind» in Aspetto.
