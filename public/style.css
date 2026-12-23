@@ -1950,6 +1950,9 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .wind-vista { flex: none; width: 52px; height: 54px; } .wind-vista svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .wind-palco { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: var(--sup2); border-radius: var(--r-m); }
 .wind-palco > .wind-vista:first-child { width: 112px; height: 116px; }
+/* testo al massimo su un telefono: se non c'è posto per tutti e tre sparisce il Wind piccolo, «Torna allo standard» resta intero; gli accessori vanno su 3 colonne */
+.wind-palco > .wind-vista:nth-child(2) { width: clamp(0px, (100% - 272px) * 99, 52px); } .wind-palco > .btn { min-width: min-content; }
+.wind-palco ~ .personalizza .acc-scelte { grid-template-columns: repeat(auto-fill, minmax(max(64px, (100% - 24px) / 4), 1fr)); }
 .wind-palco ~ .personalizza > summary > :nth-child(2) { flex: 1; min-width: 0; text-align: end; font-weight: 400; }
 .wind-palco ~ .personalizza .acc-scelta { justify-content: flex-start; padding-inline: 2px; font-size: var(--t-1); text-align: center; line-height: 1.2; } .wind-palco ~ .personalizza .acc-scelta[aria-checked="true"] { background: var(--sup2); outline: 2px solid var(--accento); outline-offset: -2px; }
 .wind-palco ~ .personalizza .acc-scelta:focus-visible { outline: 3px solid var(--accento-testo); outline-offset: 1px; }

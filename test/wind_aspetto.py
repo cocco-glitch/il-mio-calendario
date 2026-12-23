@@ -62,9 +62,10 @@ with sync_playwright() as pw:
     ok(not pg.errori, 'C 0 errori di pagina %s' % pg.errori[:2]); ctx.close()
 
     # B
-    for w, h in ((360, 780), (390, 844), (1180, 820)):
-        ctx, pg = apri(b, w, h, color_scheme='dark' if w == 390 else 'light'); pg.evaluate(CARICA); pg.evaluate("() => WindAspetto.apri()"); n = '%dx%d' % (w, h)
-        righe = pg.locator('.foglio details.personalizza'); ok(righe.count() == 7, 'B %s: sette righe (%d)' % (n, righe.count())); male = []
+    for w, h, scala in ((360, 780, 1), (360, 780, 1.25), (390, 844, 1), (1180, 820, 1)):   # 1,25: il testo più grande dell'app (D, 23/12: «Torna allo standard» era tagliato)
+        ctx, pg = apri(b, w, h, color_scheme='dark' if w == 390 else 'light'); pg.evaluate("x => { const i = imp(); i.scala = x; Stato.salva(i, true); document.documentElement.style.setProperty('--scala', x); }", scala)
+        pg.evaluate(CARICA); pg.evaluate("() => WindAspetto.apri()"); n = '%dx%d testo %s' % (w, h, scala)
+        righe = pg.locator('.foglio details.personalizza'); ok(righe.count() == 7, 'B %s: sette righe (%d)' % (n, righe.count())); male = pg.evaluate("() => [...document.querySelectorAll('.wind-palco button')].filter(e => e.scrollWidth > e.clientWidth || e.getBoundingClientRect().height < 43.5).map(e => 'taglia ' + e.textContent + ' ' + e.clientWidth + '/' + e.scrollWidth)")
         for i in range(7):
             righe.nth(i).locator('summary').click(); pg.wait_for_function("i => document.querySelectorAll('.foglio details.personalizza')[i].open", arg=i)
             male += pg.evaluate("""i => { const d = document.querySelectorAll('.foglio details.personalizza')[i], c = d.closest('.foglio'), x = [];
