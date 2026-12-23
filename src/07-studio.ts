@@ -297,13 +297,13 @@ const Studio = (() => {
    * Uno step è completato quando tutte le sue prioritarie sono fatte; nel piano di raffinamento
    * quando sono fatte anche tutte le schede di raffinamento. Senza pacchetto si spunta a mano.
    */
-  const svolte = new WeakMap<PkPiano, Set<string>>();
+  const svolte = new WeakMap<PkPiano, Map<string, number>>();
   function stepFatto(k: string, p?: PkPiano): boolean {
     const t = trovaSotto(k), raff = !!(p && p.modo === 'raffinamento');
     if (t) { const n = numeri(schedeDi(t.sub)); return raff ? n.R + n.P > 0 && n.Rf === n.R && n.Pf === n.P : n.P > 0 && n.Pf === n.P; }
-    const r = prog(raff ? 'step-raff-' + k : 'step-' + k); if (r || !p) return !!r?.fatta;
-    // 23/12: riconosciuta da «Ricalcola» (VocePianoAI.mat): vale finché l'utente non dice altro
-    let s = svolte.get(p); if (!s) svolte.set(p, s = new Set(p.giorni.flatMap(g => g.voci.filter(v => (v as VocePianoAI).mat).map(v => v.k)))); return s.has(k);
+    const r = prog(raff ? 'step-raff-' + k : 'step-' + k); if (r?.fatta || !p) return !!r;
+    // 23/12: riconosciuta da «Ricalcola» (VocePianoAI.mat = quando): vale finché l'utente, dopo, non la rimette da fare
+    let s = svolte.get(p); if (!s) svolte.set(p, s = new Map(p.giorni.flatMap(g => g.voci.map(v => [v.k, (v as VocePianoAI).mat || 0] as [string, number])))); return (s.get(k) || 0) > (r?.updatedAt || 0);
   }
   function segnaStepAMano(k: string, p: PkPiano, si: boolean): void { segna(p.modo === 'raffinamento' ? 'step-raff-' + k : 'step-' + k, { fatta: si }); }
   function vociDelGiorno(g: Date): VoceGiorno[] {

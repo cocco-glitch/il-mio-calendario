@@ -115,13 +115,14 @@ interface VocePianoAI extends VocePiano {
   isOffloading?: boolean; isDeload?: boolean;
   /** 22/12: dopo un «Ricalcola», misura della parte prima di togliere il lavoro già fatto e numero di parti del livello (AdattaPiano.stato). */
   intero?: [number, number];
-  /** 23/12: riconosciuta da «Ricalcola» (data) perché lezione, quiz o carte erano già svolti. Non è una spunta: si ricalcola ogni volta. */
-  mat?: string;
+  /** 23/12: riconosciuta da «Ricalcola» (quando, in ms) perché lezione, quiz o carte erano già svolti. Non è una spunta; vale finché non la si
+   *  segna «da fare» dopo, anche se il quiz viene eliminato: lo studio c'è stato. */
+  mat?: number;
 }
 /** 23/12: un livello di un'unità nel piano com'è (AdattaPiano.stato): minuti totali e delle parti iniziate (fatto), ultimo livello della sessione (f), minuti
  *  delle parti finite (fin) e parti ancora da fare (v). */
-/** Dati grezzi di un materiale: parti viste, risposte o carte viste (n) su `tot`, giorni delle risposte, prima scadenza FSRS. */
-interface Svolto { n: number; tot: number; gg?: string[]; due?: string }
+/** Lavoro svolto in un materiale dell'unità `u` («piano~uid»): quando (ms) ogni parte vista, risposta o carta vista, su `tot`; prima scadenza FSRS. */
+interface Svolto { t: string; u: string; tt: number[]; tot: number; due?: string }
 interface LivelloSvolto { tot: number; fatto: number; data: string; m?: number; f?: number; fin: number; v: VocePianoAI[] }
 interface GiornoPianoAI extends GiornoPiano { voci: VocePianoAI[]; }
 interface PkPianoAI extends PkPiano {
@@ -558,26 +559,30 @@ const Pianificatore = (() => {
   function quotaFatta(fatti: NonNullable<DipPianificatore['fatti']>, uid: string, lv: number[]): number {
     let t = 0, n = 0; for (const l of lv) { const x = fatti[uid + '~L' + l]; n += QUOTE[l - 1]; if (x) t += QUOTE[l - 1] * clamp(x.quota, 0, 1); } return n ? t / n : 0;
   }
-  /** 23/12: scrive in `fatti` il lavoro svolto per livello. Fra spunte e timer (`grup`) e materiali di studio (`mat`, dati grezzi `f`: lezione → L1,
-   *  carte → L2, quiz → L3) vale il massimo, mai la somma; fra più materiali dello stesso tipo il più avanti. Un quiz sotto le 5 domande non
-   *  chiude il livello. L4 (transfer) solo se le risposte sono in due giorni diversi o almeno 4 giorni dopo la lezione. `prog` = i progressi:
-   *  quelli che l'utente ha rimesso «da fare» fermano i materiali. Rende le voci riconosciute con la data: niente spunte scritte. */
-  function conSvolto(p: PkPianoAI, fatti: NonNullable<DipPianificatore['fatti']>, grup: Map<string, LivelloSvolto>, mat: { t: string; u: string; quando: number; f?: Svolto }[], prog: { id: string; fatta?: boolean }[], oggi: string): Map<VocePianoAI, string> {
-    const pid = p.id.replace(/^ai-/, '') + '~', sv: typeof fatti = {}, viste = new Map<VocePianoAI, string>(), gg = new Map<string, string[]>(), rimessi = prog.filter(r => !r.fatta).map(r => r.id.split('~')).filter(x => x[3] && x[1] + '~' === pid).map(x => x[2] + '~' + x[3].slice(0, 2));
-    for (const m of mat) if (m.f && m.f.n && m.u.startsWith(pid)) {
-      const u = m.u.slice(pid.length), k = u + '~L' + (m.t === 'lez' ? 1 : m.t === 'carte' ? 2 : 3), q = Math.min(1, m.f.n / (m.t === 'quiz' ? Math.max(5, m.f.tot) : m.f.tot));
-      if (!sv[k] || sv[k].quota < q) sv[k] = { data: ymdU(new Date(m.quando - new Date(m.quando).getTimezoneOffset() * 6e4)), quota: q };
-      if (m.f.gg) gg.set(u, m.f.gg.concat(gg.get(u) || []).sort());
-      if (m.f.due) fatti[u + '~C'] = { data: m.f.due, quota: 0 };
+  /** 23/12: scrive in `fatti` il lavoro svolto per livello. Fra spunte e timer (`grup`) e materiali di studio (`mat`: lezione → L1, carte → L2,
+   *  quiz → L3) vale il massimo, mai la somma; fra più materiali dello stesso tipo il più avanti. Un quiz sotto le 5 domande non chiude il
+   *  livello. L4 (transfer) solo se le risposte sono in due giorni diversi o almeno 4 giorni dopo la lezione. `prog` = i progressi: un livello
+   *  che l'utente ha rimesso «da fare» conta solo il lavoro svolto dopo. Rende le voci riconosciute con la data: niente spunte scritte. */
+  function conSvolto(p: PkPianoAI, fatti: NonNullable<DipPianificatore['fatti']>, grup: Map<string, LivelloSvolto>, mat: Svolto[], prog: { id: string; fatta?: boolean; updatedAt: number }[], oggi: string): Map<VocePianoAI, string> {
+    const pid = p.id.replace(/^ai-/, '') + '~', sv: typeof fatti = {}, viste = new Map<VocePianoAI, string>(), segni = new Map<string, number>(), giorno = (t: number) => ymdU(new Date(t - new Date(t).getTimezoneOffset() * 6e4));
+    const dopo = (k: string) => segni.get(k) || 0, segna = (k: string, t: number) => segni.set(k, Math.max(t, dopo(k))), livelli = (x: LivelloSvolto, l: number) => livelliDi(p.vincoliAI, 4).filter(i => i >= l && i <= (x.f || l));
+    for (const r of prog) if (!r.fatta) { const [, i, u, l] = r.id.split('~'); if (l && i + '~' === pid) segna(u + '~' + l.slice(0, 2), r.updatedAt); }
+    grup.forEach((x, c) => { const [u, l] = c.split('~L'), t = dopo(c); for (const i of livelli(x, +l)) segna(u + '~L' + i, t); });
+    const l1 = new Map<string, number>(), gg = new Map<string, number[]>();
+    for (const m of mat) if (m.u.startsWith(pid)) for (const l of m.t === 'lez' ? [1] : m.t === 'carte' ? [2] : [3, 4]) {
+      const u = m.u.slice(pid.length), k = u + '~L' + l, tt = m.tt.filter(t => t > dopo(k)); if (!tt.length) continue;
+      const q = Math.min(1, tt.length / (l > 2 ? Math.max(5, m.tot) : m.tot));
+      if (!sv[k] || sv[k].quota < q) sv[k] = { data: giorno(Math.max(...tt)), quota: q };
+      if (l === 1) l1.set(u, Math.min(l1.get(u) || Infinity, ...tt)); if (l === 4) gg.set(k, tt.concat(gg.get(k) || []));
+      if (m.due) fatti[u + '~C'] = { data: m.due, quota: 0 };
     }
-    gg.forEach((g, u) => { const l1 = (sv[u + '~L1'] || grup.get(u + '~L1') || { data: '' }).data, z = g[g.length - 1]; if (g[0] < z || l1 && z >= piu(l1, 4)) sv[u + '~L4'] = sv[u + '~L3']; });
+    gg.forEach((tt, k) => { const u = k.split('~')[0], t = l1.get(u), d = t ? giorno(t) : (grup.get(u + '~L1') || { data: '' }).data, z = giorno(Math.max(...tt)); if (giorno(Math.min(...tt)) === z && !(d && z >= piu(d, 4))) delete sv[k]; });
     grup.forEach((x, c) => {
-      const [u, l] = c.split('~L'), lv = livelliDi(p.vincoliAI, 4).filter(i => i >= +l && i <= (x.f || +l)), fatto = x.fatto + x.fin, q = fatto > 0 ? x.v.length ? Math.round(fatto / x.tot * 100) / 100 : 1 : 0;
-      const qm = rimessi.includes(c) ? 0 : quotaFatta(sv, u, lv);
+      const [u, l] = c.split('~L'), lv = livelli(x, +l), fatto = x.fatto + x.fin, q = fatto > 0 ? x.v.length ? Math.round(fatto / x.tot * 100) / 100 : 1 : 0, qm = quotaFatta(sv, u, lv);
       if (qm > q) for (const v of x.v) { x.fin += (v.intero || [v.min!])[0]; if (x.fin <= qm * x.tot + 1) viste.set(v, (sv[c] || { data: oggi }).data); }
       else for (const i of lv) { const k = u + '~L' + i; delete sv[k]; if (q) fatti[k] = { data: x.data || oggi, quota: q }; }
     });
-    for (const k in sv) if (!rimessi.includes(k)) fatti[k] = sv[k];
+    Object.assign(fatti, sv);
     return viste;
   }
   /** B: si misura solo il lavoro che manca, sui livelli che il piano ha davvero (23/12: senza il livello 2 un'unità finita contava ancora il 25%). */
@@ -765,7 +770,8 @@ const Pianificatore = (() => {
     // giorno leggero (target−1): solo ripassi e riposo attivo, massimo 60 minuti
     const leg = giorni.find(g => g.leggero);
     if (leg) {
-      for (const r of ripassi.filter(x => x.data && x.data <= leg.data)) if (r.voce.min! <= 60 - (usato.get(leg.data) || 0) && metti(leg, r.voce, r.voce.min!)) r.data = '';
+      const visti = new Set<string>();
+      for (const r of ripassi.filter(x => x.data && x.data <= leg.data)) if (!visti.has(r.voce.uid!) && r.voce.min! <= 60 - (usato.get(leg.data) || 0) && metti(leg, r.voce, r.voce.min!)) { r.data = ''; visti.add(r.voce.uid!); }
       voci.get(leg.data)!.push({ k: cod + '~' + pidC + '~RIPOSO', t: '🌿 Riposo attivo (Wakeful Rest): niente studio nuovo', speciale: true, d: 'Giorno prima dell\'obiettivo: al massimo 60 minuti di ripasso leggero.' });
     }
     const esclusi = coda.map(c => c.u.titolo + ' · ' + NOMI_LIV[c.liv])

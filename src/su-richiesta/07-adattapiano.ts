@@ -15,9 +15,9 @@ const AdattaPiano = (() => {
   /** Ritmo (minuti reali ÷ previsti sulle voci finite col timer, da 60 min misurati) e lavoro fatto per «uid~Ll» / «uid~Rn».
    *  22/12: i minuti segnati prima di un «Ricalcola» stanno su chiavi che non ci sono più; si contano sulla stessa parte (`base`), misurata
    *  intera (`intero`). Prima il secondo «Ricalcola» rimetteva nel piano il lavoro già fatto a metà.
-   *  23/12: con `mat` (materiali di studio) conta anche il lavoro svolto lì: lezione → L1, carte → L2, quiz → L3 e L4. Fra spunte, timer e
-   *  materiali vale il massimo, mai la somma; un livello che l'utente ha rimesso «da fare» resta da fare. `viste` = voci da spuntare. */
-  function stato(p: PkPianoAI, mat: Materiale[] = []): { fatti: Fatti; ritmo: number; misurati: number; viste: Map<VocePianoAI, string> } {
+   *  23/12: con `mat` (materiali di studio) conta anche il lavoro svolto lì: Pianificatore.conSvolto). `viste` = voci riconosciute adesso;
+   *  quelle riconosciute prima (`v.mat`) contano come fatte, ma non nel ritmo. */
+  function stato(p: PkPianoAI, mat: Svolto[] = []): { fatti: Fatti; ritmo: number; misurati: number; viste: Map<VocePianoAI, string> } {
     const reali = minutiPerVoce();
     let prev = 0, real = 0;
     const fatti: Fatti = {}, tutte = voci(p).filter(x => !x.v.speciale && !x.v.isRipassoFSRS && x.v.uid && x.v.min), finita = (v: VocePianoAI) => Studio.stepFatto(v.k), intera = (v: VocePianoAI) => (v.intero || [v.min!])[0];
@@ -32,10 +32,10 @@ const AdattaPiano = (() => {
     const grup = new Map<string, LivelloSvolto>();
     for (const { v, g } of voci(p)) if (v.isRipassoFSRS && finita(v)) fatti[v.k.split('~').slice(2).join('~')] = { data: dataFatta(v.k, g.data), quota: 1 };
     for (const { v, g } of tutte) {
-      const c = v.uid + '~L' + (v.livelloCognitivo || 1), x = grup.get(c) || { tot: 0, fatto: 0, data: '', fin: 0, v: [] }, m = intera(v); x.f = v.livelloFino || x.f;
+      const c = v.uid + '~L' + v.livelloCognitivo, x = grup.get(c) || { tot: 0, fatto: 0, data: '', fin: 0, v: [] }, m = intera(v); x.f = v.livelloFino || x.f;
       if (v.intero) x.tot = (x.m = m) * v.intero[1]; else x.tot += m;   // le voci sono in ordine di data: vale la misura dell'ultimo ricalcolo
       // parte finita = tutti i suoi minuti; parte iniziata = minuti reali al tuo ritmo, mai oltre il 90%
-      if (finita(v)) { const d = dataFatta(v.k, g.data); if (d > x.data) x.data = d; x.fin += m; }
+      if (Studio.stepFatto(v.k, p)) { const d = dataFatta(v.k, g.data); if (d > x.data) x.data = d; x.fin += m; }
       else { x.v.push(v); x.fatto += Math.min(0.9 * m, (min.get(v) || 0) / ritmo); }
       grup.set(c, x);
     }
@@ -47,8 +47,8 @@ const AdattaPiano = (() => {
     return { fatti, ritmo, misurati: prev, viste: Pianificatore.conSvolto(p, fatti, grup, mat, Stato.tutti<Progresso>('progresso'), ymd(new Date())) };
   }
 
-  /** Lo stato con i materiali già svolti (il loro chunk si carica solo qui, al ricalcolo). */
-  const svolto = (p: PkPianoAI) => caricaChunk('studio-nuovo.js', () => typeof Materiali !== 'undefined').then(() => stato(p, Materiali.tutto().l), e => (avviso(String(e)), stato(p)));
+  /** Lo stato con i materiali già svolti (i loro chunk si caricano solo qui, al ricalcolo). */
+  const svolto = (p: PkPianoAI) => caricaChunk('studio-nuovo.js', () => typeof Materiali !== 'undefined').then(() => caricaChunk('piano-schede.js', () => typeof svolti !== 'undefined')).then(() => stato(p, svolti(Materiali.tutto().l)), e => (avviso(String(e)), stato(p)));
 
   /** Ricalcola da oggi: solo il lavoro che manca, durate al ritmo misurato; le voci fatte (fino a oggi) restano dove sono.
    *  U-187 (08/12): `dl` = de-load appena attivato su `p` (attivaDeload). Si ripianifica dalla fine del de-load: i giorni del
@@ -77,12 +77,13 @@ const AdattaPiano = (() => {
     if (!v0) n.deload = p.deload;
     n.avvisiCopertura = p.avvisiCopertura; n.programma = p.programma;   // assenti restano assenti: JSON non scrive undefined
     // a ritroso, ognuna in testa: prima le finite, poi quelle da fare (stato() conta le parti in quest'ordine)
+    const giorno = (data: string) => n.giorni.find(y => y.data === data) || n.giorni[n.giorni.push({ data, voci: [] }) - 1];   // 23/12: mai due volte lo stesso giorno, nemmeno col de-load
     for (const g of [...p.giorni].reverse()) {
-      if (dlo && g.data >= oggiV && g.data < oggi) { n.giorni.push(g); continue; }   // U-187: i giorni del de-load restano interi
+      if (dlo && g.data >= oggiV && g.data < oggi) { giorno(g.data).voci.unshift(...g.voci); continue; }   // U-187: i giorni del de-load restano interi
       // 23/12 (B-1): una voce finita prima del suo giorno passa a quando è stata finita. Prima usciva dal piano e il secondo «Ricalcola» la rimetteva da fare
-      for (const x of [...g.voci].reverse()) if (!x.speciale && (s.viste.has(x) || Studio.stepFatto(x.k))) {   // 23/12: anche le riconosciute, senza spunta
-        const mat = s.viste.get(x), data = g.data > oggiV ? mat || dataFatta(x.k, oggiV) : g.data;
-        (n.giorni.find(y => y.data === data) || n.giorni[n.giorni.push({ data, voci: [] }) - 1]).voci.unshift({ ...x, mat });   // nessun doppione: le voci nuove hanno «.rN» e i ripassi fatti non si rimettono
+      for (const x of [...g.voci].reverse()) if (s.viste.has(x) || !x.speciale && Studio.stepFatto(x.k, p)) {   // 23/12: anche le riconosciute, senza spunta
+        const d = s.viste.get(x), data = g.data > oggiV ? d || dataFatta(x.k, oggiV) : g.data;
+        giorno(data).voci.unshift({ ...x, mat: d ? Date.now() : x.mat });   // nessun doppione: le voci nuove hanno «.rN» e i ripassi fatti non si rimettono
       }
     }
     n.giorni.sort((a, b) => a.data < b.data ? -1 : 1);
@@ -147,7 +148,7 @@ const AdattaPiano = (() => {
         h('details.pai-indice', null, h('summary', null, 'Avanzate · intensità e profilo'), riga('Intensità', liv), rigaProf)),
       salva: () => {
         if (inCorso) return false;
-        const g = giorni.filter(c => c.checked); if (!g.length || !data.value) { avviso('Scegli almeno un giorno e la data.'); return false; }
+        const g = giorni.filter(c => c.checked); if (!g.length || !data.value) { avviso('Scegli un giorno e la data.'); return false; }
         const ps = pers(), o = parseFloat(ore.value) || v0.maxOreGiorno, oreN = ps ? configPer(PERS, o).oreRealiMax : Math.min(10, Math.max(0.5, o));
         const gr = guardia(ps ? PERS : Pianificatore.livelloPerOre(+liv.value, oreN), oreN, prof()), cap = configPer(ps ? PERS : gr.livello, oreN).oreRealiMax;
         if (oreN > cap) avviso('🛡 Ore ridotte a ' + cap + ' h: tetto del livello ' + gr.livello + '. Per tenerle scegli «4 · Personalizzata». ' + gr.avvisi.join(' '), 8000);
@@ -185,12 +186,12 @@ const AdattaPiano = (() => {
       sh.chiudi();
       const prima = p.ritmo || 1, st = stato(p), cambia = Math.abs(st.ritmo - prima) >= 0.1;
       if (!finita || cambia) void chiedi('Ripianificare le prossime sessioni?', [{ testo: '↻ Ricalcola', valore: 'si' }],
-        (finita ? '' : 'Il resto di «' + v.t + '» passa alle prossime sessioni. ') + (cambia ? 'Il tuo ritmo è ×' + st.ritmo + ' rispetto alle stime: le prossime durate si adattano.' : ''))
+        (finita ? '' : 'Il resto di «' + v.t + '» passa alle prossime. ') + (cambia ? 'Il tuo ritmo è ×' + st.ritmo + ' rispetto alle stime: le durate si adattano.' : ''))
         .then(r => { if (r === 'si') void ricalcola(p); });
       else disegna();
     };
     const sh = foglio({ titolo: 'Fine sessione', corpo: h('div.modulo', null,
-      h('p', null, v.t), h('div.tenue.piccolo', null, 'Previsti ' + v.min + ' min. ' + (lez ? 'Sotto, i minuti attivi di oggi nella lezione. ' : '') + 'Correggi i minuti se non tornano.'),
+      h('p', null, v.t), h('div.tenue.piccolo', null, 'Previsti ' + v.min + ' min. ' + (lez ? 'Sotto, i minuti attivi di oggi nella lezione. ' : '') + 'Correggili se non tornano.'),
       riga('Minuti studiati', campo),
       h('div.bottoni', null,
         h('button.btn', { onclick: () => chiudiCon(true) }, '✓ Finita'),

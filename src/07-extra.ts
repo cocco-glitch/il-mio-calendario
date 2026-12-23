@@ -200,6 +200,12 @@ function minutiPerVoce(): Map<string, number> {
   for (const s of cor.resto()) piu(m, s.k!, s.minuti);
   return m;
 }
+/** 23/12: quando è stata vista ogni parte di una lezione (ms, 0 = mai). Il dato è `vista`, che cresce soltanto; una parte con una risposta è vista.
+ *  Lezioni di prima, senza il campo: le parti scritte prima di quella in corso, tutte se è arrivata in fondo e nessuna manca. */
+function partiViste(z: LezioneRec): number[] {
+  const l = z.schermate, i = z.pos || 0, fine = i && i === l.length - 1 && l.every(s => s.testo);
+  return l.map((s, j) => s.vista || (s.domande?.some(d => d.esiti?.length) || s.vista == null && s.testo && (j < i || fine) ? z.updatedAt : 0));
+}
 /** Il tempo di studio, unica fonte (B-4, 23/12): sessioni del timer + lezioni con Wind. Gli stessi minuti valgono una volta: dalla lezione si toglie
  *  il tempo in cui andava il timer. Lezione corretta a mano (AdattaPiano.dopoTimer): vale il numero scritto, più quello che si fa dopo. */
 interface TempoG { data: string; m?: string; minuti: number; }

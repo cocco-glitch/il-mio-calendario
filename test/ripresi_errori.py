@@ -69,7 +69,8 @@ def ultima(pg, verdetto=True):
 def fine(pg):
     pg.locator('.lz-nav .btn', has_text='Fine').click(); pg.locator('.lz').wait_for(state='detached')
 CH = "() => window.__ch.map(c => [c.tier, c.d.map(x => x.domanda)])"
-SCH = "id => JSON.stringify(Stato.rec.get(id).schermate)"
+# 23/12: tolto solo `vista` (quando una parte è stata letta): aprire la lezione lo segna, per «Ricalcola»; tutto il resto deve restare identico
+SCH = "id => JSON.stringify(Stato.rec.get(id).schermate, (k, v) => k === 'vista' ? undefined : v)"
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(); pg = pagina(b, base); A, T = pg.ids; prima = pg.evaluate(SCH, A)

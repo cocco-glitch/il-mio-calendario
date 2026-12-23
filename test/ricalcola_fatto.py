@@ -1,11 +1,11 @@
 """23/12/2026, «Ricalcola» passo 1 nell'app (segnalazione dell'utente: 45 argomenti tolti dal piano). 360 px, servizi AI e Drive spenti.
 - F1 lezione finita, quiz risposto e carte viste contano senza spunta né timer: restano nel piano come fatti e non tornano da fare; creati ma mai
   aperti valgono 0; un materiale senza argomento certo non conta; lezione a metà = metà dei minuti, anche al secondo «Ricalcola».
-- F2 «Segna da fare» dell'utente vince, anche al ricalcolo dopo.
+- F2 «Segna da fare» dell'utente vince sul lavoro di prima, anche al ricalcolo dopo; il lavoro svolto dopo il segno conta.
 - F3 le voci riconosciute non entrano nel ritmo; F4 timer e lezione sulla stessa voce: il massimo, non la somma.
 - F5 gradino salvato: resta se non cambia niente, si rifà la stima se cambiano ore o data, e gli argomenti fuori tornano nel piano.
 - F6 «Ripianificare?» a fine timer e il de-load passano dalla stessa funzione; F7 un piano senza materiali si ricalcola come prima.
-- F9 il riconoscimento non è una spunta: se il quiz viene eliminato, il ricalcolo dopo se ne accorge.
+- F9 quiz eliminato dopo: l'argomento resta riconosciuto; F11 le parti viste si salvano (10 s o una risposta), la lezione vera.
 - F10 una lezione saltata all'ultima parte non risulta finita.
 - F8 studio-nuovo.js si carica solo al ricalcolo.
 Biologia in italiano ed economia in inglese, dati inventati. Uso: python3 test/ricalcola_fatto.py"""
@@ -65,13 +65,27 @@ with sync_playwright() as pw:
     pg.evaluate("() => V('U1', 1).forEach(v => Studio.segnaStepAMano(v.k, P(), false))"); pg.evaluate("ric"); b = pg.evaluate("() => daFare('U1', 1)"); pg.evaluate("ric"); c = pg.evaluate("() => daFare('U1', 1)")
     ok(f == 0 and a == b == c > 0, 'F2 «Segna da fare» vince sulla lezione finita, per due ricalcoli (%s → %s → %s, %s)' % (a, f, b, c)); ctx.close()
 
-    ctx, pg, s = caso(); a = pg.evaluate("() => daFare('U1', 3)"); pg.evaluate("() => quiz('U1', 10, 10)"); pg.evaluate("ric"); f = pg.evaluate("() => daFare('U1', 3)"); pg.evaluate("() => Stato.elimina('qc-U1')"); pg.evaluate("ric"); b = pg.evaluate("() => [daFare('U1', 3), V('U1', 3).some(v => v.mat)]")
-    ok(f == 0 and b == [a, False], 'F9 quiz eliminato dopo: al ricalcolo l’argomento torna da fare (%s → %s → %s)' % (a, f, b)); ctx.close()
+    ctx, pg, s = caso(); pg.evaluate("() => quiz('U1', 10, 10)"); pg.evaluate("ric"); pg.evaluate("() => Stato.elimina('qc-U1')"); pg.evaluate("ric"); b = pg.evaluate("() => [daFare('U1', 3), V('U1', 3).some(v => v.mat)]")
+    ok(b == [0, True], 'F9 quiz eliminato dopo: lo studio c’è stato, l’argomento resta riconosciuto (%s)' % b)
+    pg.clock.fast_forward(60000); pg.evaluate("() => V('U1', 3).forEach(v => Studio.segnaStepAMano(v.k, P(), false))"); pg.evaluate("ric"); c = pg.evaluate("() => daFare('U1', 3)"); pg.clock.fast_forward(60000); pg.evaluate("() => { quiz('U1', 10, 10, 'qc-nuovo'); for (let i = 0; i < 10; i++) { const q = Stato.prendi('sq-qc-nuovo-' + i); Stato.salva({ ...q, ultima: ymd(oggi()) }, true); } }"); pg.evaluate("ric"); d = pg.evaluate("() => daFare('U1', 3)")
+    ok(c == 32 and d == 0, 'F2 rimesso da fare resta da fare; un quiz nuovo fatto dopo torna a contare (%s → %s)' % (c, d)); ctx.close()
 
-    # F10 lezione saltata all'ultima parte: contano solo le parti aperte (hanno il testo) o con una risposta
-    ctx, pg, s = caso(); r = pg.evaluate("""async () => { await caricaChunk('studio-nuovo.js', () => typeof Materiali !== 'undefined'); const f = (testi, pos, risposte = []) => { lez('U1', 5, pos); const z = structuredClone(Stato.prendi('lz-U1')); z.schermate.forEach((x, i) => { x.testo = testi.includes(i) ? 't' : ''; if (risposte.includes(i)) x.domande = [{ q: 'q', giusta: 'g', esiti: [0] }]; }); Stato.salva(z, true); const m = Materiali.tutto().l.find(x => x.id === 'lz-U1'); return m.f.n; };
-      return [f([0, 4], 4), f([0, 1, 2, 3, 4], 4), f([0], 0), f([0, 1, 2], 2), f([0, 1, 2, 3, 4], 0, [0, 1, 2])]; }""")
-    ok(r == [1, 5, 0, 2, 3], 'F10 parti viste su 5: saltata alla fine 1, letta tutta 5, appena creata 0, alla terza 2, riportata all’inizio con 3 risposte 3 (%s)' % r); ctx.close()
+    # F10 parti viste: un insieme salvato che cresce soltanto; lezioni di prima senza il campo
+    ctx, pg, s = caso(); r = pg.evaluate("""() => { const f = (testi, pos, risposte = [], vista = []) => { lez('U1', 5, pos); const z = structuredClone(Stato.prendi('lz-U1')); z.schermate.forEach((x, i) => { x.testo = testi.includes(i) ? 't' : ''; if (risposte.includes(i)) x.domande = [{ q: 'q', giusta: 'g', esiti: [0] }]; if (vista.length) x.vista = vista[i]; }); return partiViste(z).filter(Boolean).length; };
+      const T = [0, 1, 2, 3, 4]; return [f([0, 4], 4), f(T, 4), f([0], 0), f([0, 1, 2], 2), f(T, 0, [0, 1, 2]), f(T, 4, [], [0, 0, 0, 0, 0]), f(T, 0, [], [9, 9, 9, 9, 9]), f(T, 0, [2], [9, 0, 0, 0, 0])]; }""")
+    ok(r == [1, 5, 0, 2, 3, 0, 5, 2], 'F10 su 5 parti: di prima saltata 1, letta tutta 5, appena creata 0, alla terza 2, con 3 risposte 3; nuova saltata alla fine 0, letta e riportata all’inizio 5, una vista e una risposta 2 (%s)' % r)
+    r = pg.evaluate("""() => { const z = v => ({ id: 'lz-a', type: 'lezione', v: 1, updatedAt: 10, fileId: 'l', pagine: [1], titolo: 't', livello: 'media', pos: 0, schermate: v.map((x, i) => ({ concetto: 'c' + i, pagine: [1], testo: 't', livello: 'media', domande: [], ...(x == null ? {} : { vista: x }) })) }), u = (a, b) => (UnioneLz.unisci(z(a), z(b)) || z(a)).schermate.map(s => s.vista);
+      return [u([5, 0, 0], [0, 7, 0]), u([0, 7, 0], [5, 0, 0]), u([null, 3], [4, null]), u([9, 9], [2, 2])]; }""")
+    ok(r == [[5, 7, 0], [5, 7, 0], [4, 3], [9, 9]], 'F10 due dispositivi: si tengono le parti viste di tutti e due, in qualunque ordine (%s)' % r); ctx.close()
+
+    # F11 dal foglio della lezione vero: 10 s = vista, saltata no; riaperta «Dall'inizio» resta finita
+    ctx, pg, s = caso(); pg.evaluate("() => { lez('U1', 3, 0, 'lz-' + impronta('lib-x|1,2')); const z = structuredClone(Stato.prendi('lz-' + impronta('lib-x|1,2'))); z.schermate.forEach(x => { x.vista = 0; }); Stato.salva(z, true); Stato.salva({ id: 'lib-x', type: 'libro', updatedAt: 0, nome: 'Libro', materia: 'BIO', file: [] }, true); }")
+    APRI = "o => caricaFontiStudio().then(() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')).then(() => { const z = Stato.prendi('lz-' + impronta('lib-x|1,2')); return Lezione.apri(z.fileId, z.pagine, { titolo: 'x', piano: z.piano, ...o }); })"
+    viste = "() => partiViste(Stato.prendi('lz-' + impronta('lib-x|1,2'))).map(x => x ? 1 : 0)"
+    pg.evaluate(APRI, {}); pg.wait_for_selector('.lz-nav'); av = pg.locator('.lz-nav .btn', has_text='Avanti'); pg.clock.run_for(11000); av.click(); pg.clock.run_for(2000); av.click(); pg.clock.run_for(11000); a = pg.evaluate(viste)
+    pg.locator('.lz-nav .btn', has_text='Indietro').click(); pg.clock.run_for(11000); b = pg.evaluate(viste); pg.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+    pg.evaluate("ric"); f = pg.evaluate("() => daFare('U1', 1)"); pg.evaluate(APRI, {'inizio': True}); pg.wait_for_selector('.lz-nav'); pg.clock.run_for(1000); pg.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())"); c = pg.evaluate(viste); pg.evaluate("ric"); g = pg.evaluate("() => daFare('U1', 1)")
+    ok(a == [1, 0, 1] and b == [1, 1, 1] and c == [1, 1, 1] and f == g == 0, 'F11 la parte saltata in 2 s non conta (%s), riletta sì (%s); «Dall’inizio» non toglie niente (%s, da fare %s → %s)' % (a, b, c, f, g)); ctx.close()
 
     ctx, pg, s = caso(); pg.evaluate("() => { ['U1', 'U2', 'U3'].forEach(u => { timer(V(u, 1)[0].k, 10); lez(u, 4, 3); }); }"); pg.evaluate("ric")
     r = pg.evaluate("() => { const x = AdattaPiano.stato(P()); return [x.ritmo, x.misurati, P().ritmo || 1, daFare('U1', 1)]; }"); ok(r == [1, 0, 1, 0] and pg.evaluate("() => Stato.tutti('progresso').length") == 0, 'F3 3 lezioni riconosciute con 10 min di timer: il ritmo resta ×1 e nessuna spunta scritta nei dati (%s)' % r); ctx.close()
@@ -100,7 +114,7 @@ with sync_playwright() as pw:
     pg.get_by_role('button', name='Non ancora').click(); pg.locator('dialog[open] button', has_text='↻ Ricalcola').click(); pg.wait_for_function("() => (P().rev || 0) === 1")
     ok(pg.evaluate("() => daFare('U1') === 0 && fatte('U1') > 0"), 'F6 dal timer: il lavoro svolto è riconosciuto'); ctx.close()
     ctx, pg, s = caso(); pg.evaluate("() => { lez('U1', 4, 3); quiz('U1', 10, 10); carte('U1', 4, 4); }")
-    r = pg.evaluate("async () => { const d = Pianificatore.attivaDeload(P(), { oggi: ymd(oggi()), motivo: 'prova' }); const x = await AdattaPiano.ricalcola(d, undefined, { vivo: () => true }); return [x, P().rev, daFare('U1')]; }"); ok(r == [True, 1, 0], 'F6 de-load: il lavoro svolto è riconosciuto (%s)' % r); ctx.close()
+    r = pg.evaluate("async () => { const d = Pianificatore.attivaDeload(P(), { oggi: ymd(oggi()), motivo: 'prova' }); const x = await AdattaPiano.ricalcola(d, undefined, { vivo: () => true }); const gg = P().giorni.map(g => g.data); return [x, P().rev, daFare('U1'), gg.length - new Set(gg).size]; }"); ok(r == [True, 1, 0, 0], 'F6 de-load: il lavoro svolto è riconosciuto e nessun giorno compare due volte (%s)' % r); ctx.close()
 
     ctx, pg, s = caso('ECO', 'Economics'); a = pg.evaluate(MIN); pg.evaluate("ric"); b = pg.evaluate(MIN); n = pg.evaluate("() => Stato.tutti('progresso').length"); ok(a == b and n == 0, 'F7 senza materiali: stessi minuti da fare e nessuna spunta scritta (%s)' % n); ctx.close()
     br.close()
