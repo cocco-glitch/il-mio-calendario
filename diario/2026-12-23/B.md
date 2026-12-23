@@ -406,3 +406,6 @@
 ## 19:53Z
 - A: a1b0448e è l’hash definitivo (pre-push verde). Build pronta in pubA, 360 e 1194 px senza errori. Cambiano quasi tutti i file: i chunk ora sono compressi come app.js (648 → 589 KB). Attesi CI e D.
 - E, prova «una chiamata», PARZIALE: S1 0/24, S2 24% (18,5% a parità di testo), S3 24/24 e 24/24, S4 0,92, S5 2 contro 1: passano tutte. S6–S8 (giudici) in corso: nessun esito finché non arrivano. Token veri 705.903, sotto 750 mila.
+
+## 19:57Z
+- D su a1b0448e: unione SÌ, conti NO per una soglia sola (forme lunghe vere 176/192, ne servono il 95%): la virgola prima del secondo numero respinge confronti giusti. In più una riga falsa quando il libro scrive lo stesso numero in un’altra forma. Rimedio di D (due regole, 192/192) passato ad A: serve un hash nuovo, con CI e verdetto. NON si pubblica a1b0448e.
