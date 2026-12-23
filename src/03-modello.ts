@@ -612,9 +612,19 @@ const Stato = (() => {
         // L-A (21/12): la lezione si unisce schermata per schermata (UnioneLz), non «vince l'ultimo» sul record intero: la PWA che
         // salvava solo la posizione cancellava le schermate scritte in Claude. Come per aiutiVisti, +1 ms rispedisce l'unione.
         if (modo === 'unisci' && mio && e.type === 'lezione' && mio.type === 'lezione') {
-          const nuovo = (e.updatedAt || 0) > (mio.updatedAt || 0), u = UnioneLz.unisci((nuovo ? e : mio) as LezioneRec, (nuovo ? mio : e) as LezioneRec);
-          const pari = e.updatedAt === mio.updatedAt && !e.deleted && !mio.deleted && !(e.acc && mio.acc && e.acc !== mio.acc), r = u || pari ? StatQC.riparti((u || mio) as Rec, e) : mio;
+          const nuovo = (e.updatedAt === mio.updatedAt ? StatQC.scelta(mio, e) : (e.updatedAt || 0) > (mio.updatedAt || 0) && e) === e, u = UnioneLz.unisci((nuovo ? e : mio) as LezioneRec, (nuovo ? mio : e) as LezioneRec);
+          const pari = e.updatedAt === mio.updatedAt && !e.deleted && !mio.deleted && !(e.acc && mio.acc && e.acc !== mio.acc), r = u || pari ? StatQC.riparti((u || (nuovo ? e : mio)) as Rec, e) : mio;
           if (r !== mio) { rec.set(e.id, r); cambiati.push(r); ver++; continue; }
+        }
+        // 23/12: stessa data, contenuto diverso. Capita a due dispositivi indietro con l'orologio (tutti e due scrivono «ricevuta + 1»): ognuno teneva il suo per sempre.
+        // Vince la stessa copia ovunque: quella non eliminata, poi un ordine fisso. Se è quella di qui prende +1 (riparti), se no non ripartirebbe
+        if (modo === 'unisci' && mio && mio.updatedAt === e.updatedAt && !(e.acc && mio.acc && e.acc !== mio.acc)) {
+          const w = StatQC.scelta(mio, e), via = w === mio ? e : mio;
+          if (w) {
+            const r = StatQC.riparti(w, e), o = ORIGINE.get(w); if (o) ORIGINE.set(r, o); rec.set(e.id, r); cambiati.push(r); ver++;
+            if (!via.deleted && typeof CopieLocali !== 'undefined') void CopieLocali.cestino([copiaRec(intero(via))], true);   // qui resta una copia intera: la correzione dell'altra si ritrova nel cestino
+          }
+          continue;
         }
         const forza = modo === 'ripristina' ? !mio || senzaData(mio) !== senzaData(e) : modo === 'mancanti' ? (!mio || !!mio.deleted) && !e.deleted : false;
         // 22/12: con «mancanti» la data di adesso solo sopra una lapide di qui. Su un dispositivo vuoto, prima della prima sync, un backup vecchio
@@ -693,6 +703,8 @@ const StatQC = {
   },
   canon(x: any): any { return x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o: any, k) => { o[k] = StatQC.canon(x[k]); return o; }, {}) : x; },
   uguali(a: any, b: any): boolean { return a === b || JSON.stringify(StatQC.canon(a)) === JSON.stringify(StatQC.canon(b)); },
+  /** Fra due copie con la stessa data, la stessa ovunque: quella non eliminata, poi un ordine fisso che non dipende dall'ordine dei campi né dall'account. null = stesso contenuto. */
+  scelta<T extends Rec>(a: T, b: T): T | null { const v = (r: Rec) => (r.deleted ? '0' : '1') + JSON.stringify(StatQC.canon({ ...r, acc: 0 })), x = v(a), y = v(b); return x === y ? null : x > y ? a : b; },
   /** 22/12: r = ciò che esce dall'unione, b = la copia arrivata. Se r è diverso ma non più nuovo di b (due dispositivi sincronizzati nello stesso momento:
    *  il secondo ha coperto il file del primo), +1 ms: se no la modifica restava solo qui finché non si salvava altro. */
   riparti<T extends Rec>(r: T, b: Rec): T { return (r.updatedAt || 0) > (b.updatedAt || 0) || StatQC.uguali(r, b) ? r : { ...r, updatedAt: (b.updatedAt || 0) + 1 }; },

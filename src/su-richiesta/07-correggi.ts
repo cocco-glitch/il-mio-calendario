@@ -146,7 +146,7 @@ const Correggi = (() => {
     }
     for (const x of (Array.isArray(o.domande) ? o.domande : []) as Record<string, unknown>[]) {
       const d = sc.domande[Number(x?.n) - 1]; if (!d) continue;
-      const n = Lezione.domandeDa(d.perche ? { perche: { q: x.q, attesa: x.giusta } } : { domande: [x] })[0];
+      const n = DomandeLezione.da(d.perche ? { perche: { q: x.q, attesa: x.giusta } } : { domande: [x] })[0];
       if (!n) { via.push('domanda ' + x.n + ' senza opzioni valide'); continue; }
       const da = solo(d), a = solo({ ...n, spieg: d.spieg ? pag(n.spieg || d.spieg) : '' }), m = fuori(a.giusta, a.giusta === da.giusta ? da.giusta : '', v.q) || fuori(a.q, da.q, v.q) || fuori(a.spieg || '', da.spieg || '', v.q) || (lungo(testoD(a), testoD(da)) ? 'domanda ' + x.n + ' troppo lunga' : '');
       if (m) { via.push(m); continue; }

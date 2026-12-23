@@ -552,3 +552,4 @@ ripresi.mjs 1 m
 ripresi_errori 40 m
 cartelle.mjs 5 m
 cartelle_dati 25 m
+pari_data.mjs 5 m

@@ -2390,7 +2390,7 @@ await t('L4-a: una sola regola «la giusta è la più lunga» in Locale (4 copie
   const tutti = fs.readdirSync(SRC).filter(f => f.endsWith('.ts')).map(f => [f, leggiS(f)]).concat(fs.readdirSync(path.join(SRC, 'su-richiesta')).filter(f => f.endsWith('.ts')).map(f => ['su-richiesta/' + f, leggiS('su-richiesta/' + f)]));
   eq(tutti.filter(([, x]) => /rapporto:\s*1\.65|biasRapporto|function correttaLunga/.test(x)).map(([f]) => f), ['07-locale.ts'], 'soglie e regola solo in Locale');
   vero(/Locale\.correttaLunga\(/.test(leggiS('su-richiesta/07-validatore.ts')) && /Locale\.correttaLunga\(/.test(leggiS('07-quizapp.ts')), 'Validatore ed editor delle domande usano Locale.correttaLunga');
-  vero(/Locale\.REGOLA_LUNGA/.test(leggiS('su-richiesta/07-cervelloquiz.ts')) && /Locale\.REGOLA_LUNGA/.test(leggiS('su-richiesta/07-lezione.ts')), 'stessa frase nel prompt del motore e della lezione');
+  vero(/Locale\.REGOLA_LUNGA/.test(leggiS('su-richiesta/07-cervelloquiz.ts')) && /Locale\.REGOLA_LUNGA/.test(leggiS('su-richiesta/07-domandelezione.ts')), 'stessa frase nel prompt del motore e della lezione');
   const lz = leggiS('su-richiesta/07-lezione.ts');
   vero(/Locale\.lungheDaRiparare\(/.test(lz) && /\(d\.nonConta \? \[\] : d\.esiti/.test(lz), 'lezione: ripara, poi la domanda non riparata non va in Cattura.salva');
 });

@@ -92,7 +92,17 @@ with sync_playwright() as pw:
     ok(len(pg.evaluate(PRENDI, 'mem-cr-cr-rib')['log']) == 2, 'C una domanda più corta che comincia uguale non vota la flashcard di un\'altra')
     rispondi('energia cinetica', '✗ Non la sapevo'); d = pg.evaluate(PRENDI, 'd-cin'); ok(d['esito'] == 'sbagliata' and d['volte'] == 2, 'C «Non la sapevo»: resta tra gli errori')
     ok(pg.evaluate("() => Stato.tutti('carta').length") == 1, 'C nessuna flashcard nuova')
-    rispondi('division of labour', '✓ La sapevo'); ok(pg.evaluate(PRENDI, T)['schermate'][0]['domande'][0]['esiti'] == [0, 1] and pg.evaluate("() => Stato.tutti('domanda').length") == 4, 'D l\'errore della lezione senza scheda si aggiorna lì, senza un doppione')
+    # J (D): sbagliato tasto. «Annulla» rimette errore e flashcard; anche in Cerca una risposta sola
+    ANN = "() => [...document.querySelectorAll('#avvisi .avviso')].pop().querySelector('button').click()"
+    pg.evaluate("""() => { Stato.salva({ ...Stato.prendi('d-rib'), esito: 'sbagliata' }, true); const m = Stato.prendi('mem-cr-cr-rib'); Stato.salva({ ...m, ultimo: m.log[0][0] }, true);
+      window.__f = foglio({ titolo: 'Domanda sbagliata', corpo: vocErrore(Stato.prendi('d-rib')) }); }""")
+    J = "() => ['d-rib', 'mem-cr-cr-rib'].map(k => { const { updatedAt, ...r } = Stato.prendi(k); return r; })"; p0 = pg.evaluate(J); fo = pg.locator('dialog[open]', has_text='Domanda sbagliata'); fo.locator('.btn-testo', has_text='mostra la risposta').click()
+    fo.locator('.btn', has_text='✓ La sapevo').click(); p1 = pg.evaluate(J); ok(fo.locator('.dom-risposta .btn').count() == 0 and p1[0]['esito'] == 'giusta' and p1[1]['log'][-1][1] == 3 and len(p1[1]['log']) == len(p0[1]['log']) + 1, 'J in Cerca: dopo la risposta i tasti spariscono')
+    pg.evaluate(ANN); ok(pg.evaluate(J) == p0 and fo.locator('.dom-risposta .btn', has_text='Non la sapevo').is_visible(), 'J «Annulla»: errore e flashcard come prima, i tasti tornano')
+    fo.locator('.btn', has_text='✗ Non la sapevo').click(); p2 = pg.evaluate(J); ok(p2[0]['esito'] == 'sbagliata' and p2[1]['log'][-1][1] == 1 and p2[1]['due'] == p2[1]['ultimo'], 'J poi «Non la sapevo»: la flashcard torna oggi, non fra giorni')
+    pg.evaluate("() => window.__f.chiudi()")
+    rispondi('division of labour', '✓ La sapevo'); pg.evaluate(ANN); ok(pg.evaluate(PRENDI, T)['schermate'][0]['domande'][0]['esiti'] == [0], 'J «Annulla» anche per la domanda che sta in una lezione')
+    pg.locator('.ripresi .dom-voce', has_text='division of labour').locator('.btn', has_text='✓ La sapevo').click(); ok(pg.evaluate(PRENDI, T)['schermate'][0]['domande'][0]['esiti'] == [0, 1] and pg.evaluate("() => Stato.tutti('domanda').length") == 4, 'D l\'errore della lezione senza scheda si aggiorna lì, senza un doppione')
     pg.locator(FOGLIO + ' .foglio-testa .btn-testo', has_text='Chiudi').click(); pg.locator(FOGLIO).wait_for(state='detached')
     # E
     apri(pg); ultima(pg); pg.evaluate("() => { const r = Stato.prendi('d-att'); Stato.salva({ ...r, id: 'd-nuo', q: 'Quale proteina muove le vescicole sulla membrana?' }, true); }"); fine(pg)

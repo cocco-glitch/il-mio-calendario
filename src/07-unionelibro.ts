@@ -129,11 +129,9 @@ const UnioneLibro = (() => {
 /** 22/12: i tipi che si uniscono pezzo per pezzo, in un posto solo per Stato.unisci, il conto dell'import e il ponte. null = «vince l'ultimo». b = la copia che arriva (StatQC.riparti). */
 function unisciRec(a: Rec | undefined, b: Rec): Rec | null {
   if (a && a.type === 'dispositivo' && b.type === 'dispositivo' && !a.deleted && !b.deleted) {   // S1 (23/12): scollegare non si perde mai, nemmeno se quel dispositivo ha una scheda più nuova
-    const v = ((b.updatedAt || 0) > (a.updatedAt || 0) ? b : a) as Dispositivo, l = [a, b] as Dispositivo[], revocato = l.find(x => x.revocato === 'subito')?.revocato || l.find(x => x.revocato)?.revocato, vuoto = a.vuoto || b.vuoto, chiesto = l.map(x => x.chiesto || '').sort()[1] || undefined;
-    return v.revocato === revocato && v.vuoto === vuoto && v.chiesto === chiesto ? v : { ...v, revocato, ...(vuoto ? { vuoto } : {}), ...(chiesto ? { chiesto } : {}), updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0) + 1 };
+    const v = (a.updatedAt === b.updatedAt ? StatQC.scelta(a, b) || a : (b.updatedAt || 0) > (a.updatedAt || 0) ? b : a) as Dispositivo, l = [a, b] as Dispositivo[], revocato = l.find(x => x.revocato === 'subito')?.revocato || l.find(x => x.revocato)?.revocato, vuoto = a.vuoto || b.vuoto, chiesto = l.map(x => x.chiesto || '').sort()[1] || undefined;
+    return v.revocato === revocato && v.vuoto === vuoto && v.chiesto === chiesto ? StatQC.riparti(v, b) : { ...v, revocato, ...(vuoto ? { vuoto } : {}), ...(chiesto ? { chiesto } : {}), updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0) + 1 };
   }
-  // 23/12: cartelle e posti a pari data (due dispositivi indietro con l'orologio scrivono tutti e due «ricevuta + 1»): la stessa versione ovunque; +1 se vince quella di qui, se no non ripartirebbe
-  if (a && a.type === b.type && /^(cartella|posto)$/.test(b.type) && a.updatedAt === b.updatedAt) { const v = (r: Rec) => JSON.stringify(StatQC.canon({ ...r, acc: 0 })); return v(a) === v(b) ? a : StatQC.riparti(v(a) > v(b) ? a : b, b); }
   const parti = b.type === 'appunto' || b.type === 'mappa', campi = b.type === 'impostazioni' || b.type === 'progresso' || b.type === 'mappa';
   if (!a || a.type !== b.type || !(campi || parti || b.type === 'memoria' || b.type === 'libro')) return null;
   if (a.updatedAt === b.updatedAt && JSON.stringify(a) === JSON.stringify(b)) return a;   // quasi tutti, a ogni lettura intera: niente confronto ordinato
