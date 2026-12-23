@@ -109,7 +109,22 @@ const ChiediLezione = (() => {
     }
     return su;
   }
-  type Barra = { v: Visore; bar: HTMLElement; testo: HTMLElement; lato: HTMLElement; /** 07-lezionevoce.ts: paragrafo, < 0 se era già così, 0 spenta */ pausa: (perche: string) => number;
+  /** «Negli appunti»: un appunto solo per lezione, le risposte una sotto l'altra. «Flashcard»: nel mazzo dell'unità del piano (lo stesso di «Flashcard» in
+   *  Studio) o in quello della lezione. Id fissi: niente doppioni, e un'altra copia dell'app scrive sugli stessi. */
+  const libroDi = (lz: LezioneRec) => Stato.prendi<LibroRec>(lz.fileId)?.nome || lz.titolo, stepDi = (lz: LezioneRec) => lz.piano || (lz.voce ? trovaScheda(lz.voce)?.k : undefined);
+  function inAppunti(lz: LezioneRec, q: string, r: string): void {
+    const id = 'ap-lz-' + Carte.hash(lz.id), p = Stato.prendi<Appunto>(id), sub = stepDi(lz), t = '## ' + q + '\n\n' + r + '\n';
+    Appunti.salva(p && !p.deleted ? { ...p, testo: p.testo.trimEnd() + '\n\n' + t } : Appunti.nuovo({ id, titolo: 'Domande a Wind · ' + lz.titolo, testo: 'Risposte di Wind dalle pagine di «' + libroDi(lz) + '».\n\n' + t, ...(sub ? { sub, subMano: 1 } : {}) }));
+  }
+  function inCarte(lz: LezioneRec, q: string, r: string): void {
+    const [, p, u] = (lz.piano || '').split('~'), vivo = (k: string) => { const m = Stato.prendi<Mazzo>(k); return !!m && !m.deleted; };
+    let id = 'mz-lz-' + Carte.hash(lz.id);
+    if (u) id = creaMazzoPiano('ai-' + p, u, lz.titolo);
+    else if (!vivo(id)) { if (!vivo('mz-lezioni')) Carte.nuovoMazzo('Dalle lezioni', undefined, { id: 'mz-lezioni' }); const sub = stepDi(lz); Carte.nuovoMazzo(lz.titolo, 'mz-lezioni', { id, ...(sub ? { sub } : {}) }); }
+    const v = [{ f: q, r: r + '\n\nDal libro «' + libroDi(lz) + '».' }]; Carte.riempi(id, v);
+    const c = Stato.prendi<Carta>(Carte.idDi(id, v)[0]); if (c) { c.ctx = lz.schermate[lz.pos]?.concetto; void Stato.salva(c); }
+  }
+  type Barra = { v: Visore; lz: LezioneRec; bar: HTMLElement; testo: HTMLElement; lato: HTMLElement; /** 07-lezionevoce.ts: paragrafo, < 0 se era già così, 0 spenta */ pausa: (perche: string) => number;
     chiedi: (q: string, scambi: { q: string; r: string }[]) => Promise<RispostaChiedi>; /** le linguette della lezione, sul suo libro */ righe: (t: string, pagine: Set<string>) => HTMLElement[] };
   /** Il campo e la risposta. Torna la chiusura, per quando si cambia concetto. */
   function barra(o: Barra): () => void {
@@ -137,6 +152,7 @@ const ChiediLezione = (() => {
     function chiudi(): void { giro++; if (!box.hidden) { box.hidden = true; box.replaceChildren(); o.v.corpo.scrollTop = su; } }
     const torna = () => { chiudi(); mia = false; if (par) o.pausa(''); o.testo.tabIndex = -1; o.testo.focus({ preventScroll: true }); };
     const tasti = (...x: Node[]) => h('div.lz-azioni', null, btn(par ? 'Riprendi dal paragrafo ' + par : 'Torna alla lezione', torna), ...x);
+    const salva = (testo: string, fatto: string, f: () => void) => { const b = btn(testo, () => { f(); b.textContent = fatto; (b as HTMLButtonElement).disabled = true; }, '.neutro'); return b; };
     /** Una richiesta alla volta: annullata, quella già partita finisce da sola (IA.chiedi non si ferma) e la domanda dopo aspetta. */
     async function vai(q: string): Promise<void> {
       ferma(); const g = ++giro, prima = ultima;
@@ -147,7 +163,8 @@ const ChiediLezione = (() => {
         const x = await io; if (g !== giro || !x) return;
         const pp = new Set([...x.testo.matchAll(CIT)].map(m => m[1].trim().toLowerCase()));
         if (x.esito !== 'passaggio') scambi.push({ q, r: x.testo });
-        mostra(q, h('div.lz-rt', null, ...o.righe(x.testo, pp)), pp.size ? h('p.lz-nota', null, x.esito === 'passaggio' ? 'Un passaggio del libro, non una risposta di Wind.' : 'Dalle pagine del libro. La lezione non cambia.') : null, tasti());
+        mostra(q, h('div.lz-rt', null, ...o.righe(x.testo, pp)), pp.size ? h('p.lz-nota', null, x.esito === 'passaggio' ? 'Un passaggio del libro, non una risposta di Wind.' : 'Dalle pagine del libro. La lezione non cambia.') : null,
+          tasti(...x.esito === 'libro' || x.esito === 'parte' ? [salva('Negli appunti', 'Salvato negli appunti', () => inAppunti(o.lz, q, x.testo))] : [], ...x.esito === 'libro' ? [salva('Flashcard', 'Flashcard creata', () => inCarte(o.lz, q, x.testo))] : []));
       } catch (e) { if (g === giro) mostra(q, h('p', null, 'Wind non è riuscito a rispondere: ' + IA.leggibile(e as Error) + '.'), tasti(btn('Prova di nuovo', () => void vai(q), '.neutro'))); }
     }
     return () => { chiudi(); scambi.length = 0; if (mia) { mia = false; o.pausa(''); } };

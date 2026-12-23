@@ -511,7 +511,7 @@ const Lezione = (() => {
       });
     };
     disegna(); Carte.corrette([lz]); const pausa = LezioneVoce.aggancia(v, lz, bar);   // R3: «Ascolta la lezione»
-    if (typeof ChiediLezione !== 'undefined') viaRisposta = ChiediLezione.barra({ v, bar, testo, lato, pausa, chiedi: (q, s) => chiediWind(lz, t, lz.pos, q, s), righe: (x, pp) => righe(x, lib, pp, true) });
+    if (typeof ChiediLezione !== 'undefined') viaRisposta = ChiediLezione.barra({ v, lz, bar, testo, lato, pausa, chiedi: (q, s) => chiediWind(lz, t, lz.pos, q, s), righe: (x, pp) => righe(x, lib, pp, true) });
   }
 
   /** Apre la lezione su pagine PDF assolute di un libro (riprende quella esistente). `concetti` = quelli dell'unità del piano (0 token). */

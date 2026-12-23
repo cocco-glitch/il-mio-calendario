@@ -4,7 +4,7 @@ Build vera dell'artefatto in Chromium. Simulati al confine: `sample` (nessuna AI
   riprende dallo stesso paragrafo; C la risposta: domanda, testo, linguetta che apre il libro, la lezione non cambia, si torna dov'eri;
 - D Annulla: niente risposta in ritardo, lo dice, e la domanda dopo parte solo quando la prima è finita (mai due insieme); E errore: «Prova di nuovo» rifà la stessa domanda;
 - F cambiando concetto la risposta va via; G Wind: un tocco porta al campo, tenendo premuto restano le scorciatoie; H iPad in orizzontale: barra, testo e risposta in tre colonne;
-- I nessun controllo tagliato né scorrimento laterale a 360, 390, 402, 412, 430 px, anche con testo 1,25; L senza chiave il campo c'è e dà un passaggio del libro, zero chiamate.
+- I nessun controllo tagliato né scorrimento laterale a 360, 390, 402, 412, 430 px, anche con testo 1,25; M «Negli appunti» e «Flashcard»: un appunto solo per lezione, un mazzo solo (quello dell'unità se la lezione è del piano), mai da un indizio o da un «manca»; L senza chiave il campo c'è e dà un passaggio del libro, zero chiamate.
 Uso: python3 test/chiedi_barra.py"""
 import os, json, re, subprocess
 from playwright.sync_api import sync_playwright
@@ -86,6 +86,18 @@ with sync_playwright() as p:
     ok(attesa(pg.wait_for_function, "() => document.querySelector('.lz-voce-n').textContent.startsWith('Paragrafo 2')", timeout=3000) and pg.locator('.lz-voce [data-az=pausa]').inner_text() == 'Pausa', 'B la barra torna a dire il paragrafo')
     pg.locator('.lz-voce [data-az=pausa]').click(); n = pg.evaluate("() => __s.ev.filter(x => x === 'resume').length"); chiedi(pg, 'E in estate?', BENE); pg.locator('.lz-rt .linguetta').wait_for(); pg.locator('.lz-nav .btn', has_text='Avanti').click(); pg.locator('.lz-testo', has_text='due volte').wait_for()
     ok(pg.evaluate("() => __s.ev.filter(x => x === 'resume').length") == n and pg.locator('.lz-voce [data-az=pausa]').inner_text() == 'Riprendi', 'B se la pausa l\'avevi messa tu, cambiare concetto non fa ripartire la voce'); ok(not pg.errs, 'B nessun errore di pagina %s' % pg.errs[:2]); pg.context.close()
+    # ---------- M: appunti e flashcard ----------
+    pg = pagina(b); T = lambda t: pg.locator('.lz-azioni .btn', has_text=t); chiedi(pg, 'Quante gemme si lasciano?', BENE); T('Negli appunti').click(); T('Flashcard').click()
+    ok(T('Salvato negli appunti').is_disabled() and T('Flashcard creata').is_disabled(), 'M i due pulsanti dicono che è fatto e non si ripetono')
+    chiedi(pg, 'E in estate che cosa si accorcia?', {'esito': 'libro', 'prove': [{'p': '2', 'frase': 'in estate si accorciano i getti nuovi'}], 'risposta': 'In estate si accorciano i getti nuovi [p. 2].'}); pg.locator('.lz-rt', has_text='getti nuovi').wait_for(); T('Negli appunti').click(); T('Flashcard').click()
+    VEDI = "() => ({ ap: Appunti.tutti().filter(a => !a.deleted).map(a => [a.titolo, a.testo]), carte: Carte.carte().filter(c => !c.deleted).map(c => [c.f, c.r, c.ctx, Stato.prendi(c.mazzo).nome, Stato.prendi(Stato.prendi(c.mazzo).padre)?.nome]) })"; x = pg.evaluate(VEDI)
+    ok(len(x['ap']) == 1 and x['ap'][0][0] == 'Domande a Wind · Il glicine' and x['ap'][0][1] == 'Risposte di Wind dalle pagine di «Il glicine».\n\n## Quante gemme si lasciano?\n\nIn inverno restano due o tre gemme per ramo [p. 2].\n\n## E in estate che cosa si accorcia?\n\nIn estate si accorciano i getti nuovi [p. 2].\n', 'M un appunto solo, le due risposte in ordine con la pagina e il libro (%s)' % x['ap'])
+    ok(sorted(c[0] for c in x['carte']) == ['E in estate che cosa si accorcia?', 'Quante gemme si lasciano?'] and all(c[2:] == ['La pianta', 'Il glicine', 'Dalle lezioni'] and '[p. 2]' in c[1] and 'Dal libro «Il glicine»' in c[1] for c in x['carte']), 'M due flashcard con pagina, libro e concetto, nel mazzo della lezione (%s)' % x['carte'][:1])
+    chiedi(pg, 'Quanto costa il glicine?', {'esito': 'manca', 'prove': [], 'risposta': ''}); pg.locator('.lz-rt', has_text='non c’è').wait_for(); ok(T('Negli appunti').count() == 0 and T('Flashcard').count() == 0, 'M se il libro non risponde non c\'è niente da salvare')
+    # eliminato l'appunto si riparte da capo; lezione del piano: il mazzo dell'unità, lo stesso di «Flashcard» in Studio
+    pg.evaluate("async () => { await Stato.elimina(Appunti.tutti()[0].id); }"); pg.keyboard.press('Escape'); pg.locator('dialog[open]').wait_for(state='detached'); pg.evaluate("async () => { const z = Lezione.prendi(window.__id); z.piano = 'GIA~p1~U2~L1'; await Stato.salva(z, true); void Lezione.apri('l-gli', [1, 2, 3]); }"); pg.locator('.lz-bar .masc-tasto').wait_for()
+    chiedi(pg, 'Quante gemme si lasciano?', BENE); T('Negli appunti').click(); T('Flashcard').click(); y = pg.evaluate("() => ({ ap: Appunti.tutti().filter(a => !a.deleted).map(a => [a.testo.split('## ').length, a.sub]), carte: Carte.carteDi(mazzoPiano('ai-p1', 'U2')).map(c => c.f) })")
+    ok(y == {'ap': [[2, 'GIA~p1~U2~L1']], 'carte': ['Quante gemme si lasciano?']}, 'M appunto eliminato: si riparte da capo; lezione del piano: mazzo e appunto della sua unità (%s)' % y); ok(not pg.errs, 'M nessun errore di pagina %s' % pg.errs[:2]); pg.context.close()
     # ---------- H: iPad in orizzontale ----------
     for w, h in ((1024, 768), (1180, 820)):
         pg = pagina(b, w, h, tema='dark'); chiedi(pg, 'Quante gemme si lasciano?', BENE); pg.locator('.lz-rt .linguetta').wait_for(); x = [pg.locator(s).first.bounding_box() for s in ('.lz-bar', '.lz-testo', RISP)]
