@@ -156,7 +156,7 @@ const AdattaPiano = (() => {
     const c = configPer(PERS, ore), g = Pianificatore.applicaGuardRailBiologici(c.livello, profilo, true);
     if (Pianificatore.normalizzaProfilo(profilo).oreSonnoMedie === '<6') g.avvisi.push('Sotto le 6 ore di sonno la memoria per le cose nuove peggiora: il consiglio è dormirne almeno 7.');
     if (c.oreRealiMax > 7) g.avvisi.push('Con tante ore la resa per ora cala.');
-    if (g.avvisi.length) g.avvisi[g.avvisi.length - 1] += ' ' + coda;
+    if (g.avvisi.length) g.avvisi[g.avvisi.length - 1] += ' ' + coda; else if (/pause/.test(coda)) g.avvisi.push(coda);
     return g;
   }
   /** Avvisi della Personalizzata salvati nel piano (il Pianificatore non li scrive: nessun livello abbassato). */
