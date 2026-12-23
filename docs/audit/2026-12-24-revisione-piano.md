@@ -20,6 +20,7 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 | N10 | media | due alleggerimenti insieme: 24 sovrapposizioni, 696′ con 9 ore | corretto, `piano_blindato` |
 | N11 | media | 200 argomenti, processore rallentato 4 volte: anteprima finita in 41 s | 12,5 s, primo numero a 2,3 s; nessun test sui tempi |
 | N12 | media | ripassi radi: vedi sotto | solo misurato, serve una scelta |
+| N13 | media | «Ricalcola» con l'esame passato: «in questi ultimi giorni», e confermando il piano si svuotava | corretto, `piano_campi` |
 
 ## Voci dell'elenco di C
 
@@ -27,12 +28,12 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 |---|---|
 | 5 «Togli materia»; 7 «Ricomincia» | verificate, a mano |
 | 8, 9, 10, 11 date, ore, giorni e orari al limite | errori corretti, test |
-| 13 obiettivo 1–4 | verificata a mano: ogni livello aggiunge ore e tipo di lavoro. Partenza «Ripasso»: non provata |
+| 13 obiettivo 1–4 | verificata a mano: ogni livello aggiunge ore e tipo di lavoro. Partenza verificata a mano: 43 h da zero, 23 ripasso, 15 raffinamento |
 | 17 impegno aggiunto dopo | verificata a mano: Ricalcola lo evita |
 | 21 esame lontano | errore N12 |
 | 22 Ricalcola alle 20:40; 23 cambio dell'ora | verificate, a mano |
 | 25 «Annulla» di «Da fare»; 26 «Mostra gli altri» | verificate, a mano |
-| 27 taglio 5, poi 4, poi più ore | verificata a mano. Taglio 6 salvato: non provato (compare solo se gli altri non bastano) |
+| 27 taglio 5, poi 4, poi più ore | verificata a mano. Taglio 6 salvato, poi più ore: verificato a mano |
 | 29 data cambiata nel foglio | verificata, a mano |
 | 30 giorni, orari, sera, intensità | verificate una per una, a mano |
 | 31 ordine con più piani | a mano, solo «corso»: cambia il piano aperto, non l'altro. Con l'AI: non provata |
@@ -41,10 +42,11 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 | 37 ripresa dalla pausa | N9 |
 | 39 Ripianifica con due piani AI | verificata a mano: 581′, 0 sovrapposizioni |
 | 40 alleggerimento con ore condivise | N10 |
+| 43 esame passato | errore N13 in «Ricalcola»; le altre schermate non provate |
 | 48 anteprima nell'artefatto | verificata: `ricalcola_anteprima` verde anche sulla build dell'artefatto (non dentro claude.ai) |
 | 50 due finestre; versione vecchia dell'app | verificate a mano: stessi piani nelle due finestre; la versione prima di «Ricalcola» apre e ricalcola senza errori |
 | 52 tastiera | a mano: tutti i comandi si raggiungono e hanno un nome. Lettore di schermo vero: non provato |
-| 12 Calendar vero, 42 ore che tornano al gruppo, 43 esame passato, 44 avvisi di copertura, 47 service worker, 49 insiemi diversi di piani, 51 Safari vero | non provate stanotte |
+| 12 Calendar vero, 42 ore che tornano al gruppo, 44 avvisi di copertura, 47 service worker, 49 insiemi diversi di piani, 51 Safari vero | non provate stanotte |
 
 ## Voci solo di D
 
@@ -55,7 +57,8 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 | ricalcolare due volte non cambia niente | verificata, a mano |
 | proprietà su 260 piani a caso (62 con argomenti fuori) | 0 oltre le ore, 0 sovrapposizioni, 0 dopo l'esame o prima di oggi, 0 argomenti spariti, 0 casi con più ore e più argomenti fuori |
 | memoria piena | 1.4.a |
-| scansione, programma che taglia tutto, prerequisiti in cerchio, AI che fallisce, stessa voce da quattro punti, app aperta a mezzanotte, libro aggiunto dopo, backup a metà piano, stessi numeri in tutte le schermate | non provate stanotte |
+| prerequisiti in cerchio; foglio aperto a mezzanotte; dati vecchi riuniti dopo il ricalcolo | verificate, a mano |
+| scansione, programma che taglia tutto, AI che fallisce, stessa voce da quattro punti, libro aggiunto dopo, importazione di un file di backup, stessi numeri in tutte le schermate | non provate stanotte |
 
 ## Domande di D su 84a4273f
 
@@ -82,7 +85,28 @@ Ogni argomento ha 4 ripassi, a distanze fisse dalla lezione (circa 1, 3, 8 e 17 
 Il problema comincia già a 60 giorni, non a 80, ed è peggiore con l'intensità più alta. Nel conto non ci sono i 6 giorni finali di quiz cumulativi e
 simulazioni, né le carte, che hanno la loro scadenza vera nei Ripassi.
 
-**Proposta (non applicata):** dopo il quarto ripasso la serie continua raddoppiando la distanza (circa 36, 75, 155 giorni) fino alla settimana finale. Costo:
-5 minuti per ripasso e argomento. Con 30 argomenti e lo Standard: +2,5 h con l'esame a 60 giorni, +5 h a 120, +7,5 h a 180, contro 10 h di ripassi di oggi.
-Da misurare prima di applicarla: argomenti fuori con le ore strette. Nei piani pieni i ripassi in più cedono il posto alle lezioni.
-**Alternativa:** distanza fissa di 21 giorni dopo il quarto. Più semplice, ma a 180 giorni costa circa 7 ripassi per argomento invece di 3.
+**Proposta (non applicata):** dopo il quarto ripasso la serie continua raddoppiando la distanza fino alla settimana finale. Misurata con un prototipo, 120 coppie
+di piani per tabella, esami a 60, 90 e 120 giorni, da 1 a 9 ore al giorno:
+
+| | Argomenti fuori | Intervallo mediano senza rivedere | Quiz in calendario |
+|---|---|---|---|
+| ore che bastano per le lezioni | 0 in più, sempre | a 120 giorni da 34–59 a 26–32 giorni | fino al 14 % in meno |
+| ore insufficienti | quasi sempre di più: in media da 0 a 7,6 a 60 giorni, da 2 a 53 a 120; il peggiore +63 su circa 660 | a 120 giorni da 36–55 a 23–32 | da pochi in meno a nessuno |
+
+**Consiglio:** sì, ma solo nello spazio che avanza. Si calcola il piano con i ripassi in più e senza: se quelli in più lasciano fuori anche una sola attività, si tiene il
+piano di oggi. Così nessun argomento e nessun quiz si perde. Da misurare dopo averlo scritto.
+
+## D3: i gradini 3–7 di «Crea piano» e le ore scritte
+
+Oggi dal gradino 3 il piano usa la giornata intera del profilo. 200 piani a caso che senza tagli lasciano fuori argomenti (2, 3, 4 o 6 ore scritte, una materia):
+
+| Gradino | Oggi: argomenti fuori in media, giorno più pieno (mediana; ore scritte 3) | Restando nelle ore scritte |
+|---|---|---|
+| 3 Giornata intera | 17,8 fuori, 8,9 h | 20,0 fuori |
+| 4 Un ripasso | 17,8, 8,5 h | 19,2 |
+| 5 Senza ripassi | 17,8, 8,5 h | 18,9 |
+| 6 Più importanti | 18,1, 8,8 h | 22,8 |
+| 7 Tutto, compresso | 0, 8,7 h | 1,1 (tutti gli argomenti in 192 piani su 200) |
+
+Tutti i 200 piani di oggi superano le ore scritte, fino a 8,5 ore in più, e in cambio salvano da 1 a 5 argomenti in media. **Consiglio:** i gradini 4–7 restano nelle ore
+scritte, come in «Ricalcola»; «Giornata intera» resta una scelta a parte, che dice quante ore al giorno diventano.
