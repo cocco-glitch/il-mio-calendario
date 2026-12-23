@@ -169,6 +169,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-23', 'Calcoli corretti: sin(45)^2 e log(1000)^2 davano un numero sbagliato. Ci sono anche exp e log2.', ['adesso']],
     ['2026-12-23', 'Telefono girato: il Calendario ha più del doppio dello spazio. Andamento delle simulazioni: ora è un grafico, tocca un punto.', ['adesso']],
     ['2026-12-23', 'Le lezioni con Wind contano nel tempo di studio e nei giorni di fila: i numeri salgono, anche per i giorni passati.', ['prognuova']],
     ['2026-12-23', 'Appunti e mappe cambiati su due dispositivi: resta tutto, se serve in un appunto «altra versione». Aggiorna l’app ovunque.', ['ponte']],
@@ -178,7 +179,6 @@ const Aiuti = (() => {
     ['2026-12-22', 'Lezione su iPhone e iPad, in prova: l’evidenziatore può andare frase per frase. Tieni premuto 🔊 o vai in Altro › Aspetto.', ['ascolta']],
     ['2026-12-22', 'Se una funzione non si carica, ora l’app te lo dice: tocca di nuovo.', ['adesso']],
     ['2026-12-22', 'Progressi: argomenti e corsi «importati» si eliminano davvero, con «Annulla»: tocca l’argomento, poi Modifica.', ['studiotre']],
-    ['2026-12-22', 'Lezione su iPhone e iPad: mentre la voce parla la pagina sta ferma, così non va a scatti. Si evidenzia il paragrafo intero.', ['ascolta']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

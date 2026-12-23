@@ -6,7 +6,7 @@
 const Calcolo = (() => {
   type Tok = { t: 'n' | 'o' | 'p' | 'id'; v: string };
   const FUN: Record<string, (x: number) => number> = {
-    sqrt: Math.sqrt, rad: x => x, abs: Math.abs, ln: Math.log, log: Math.log10,
+    sqrt: Math.sqrt, rad: x => x * 180 / Math.PI, abs: Math.abs, ln: Math.log, log: Math.log10, log2: Math.log2, exp: Math.exp,   // rad(x): x radianti, da mettere dentro sin, cos, tan
     sin: x => Math.sin(x * Math.PI / 180), cos: x => Math.cos(x * Math.PI / 180), tan: x => Math.tan(x * Math.PI / 180),
     asin: x => Math.asin(x) * 180 / Math.PI, acos: x => Math.acos(x) * 180 / Math.PI, atan: x => Math.atan(x) * 180 / Math.PI,
     sen: x => Math.sin(x * Math.PI / 180), tg: x => Math.tan(x * Math.PI / 180),
@@ -45,9 +45,14 @@ const Calcolo = (() => {
       if (vede('p', '(')) { p++; const x = somma(); if (!vede('p', ')')) throw new Error('manca una parentesi'); p++; return x; }
       if (vede('id')) {
         const nome = tk[p++].v, k = nome.toLowerCase();
-        if (FUN[k] && (vede('p', '(') || vede('n') || vede('id'))) return FUN[k](potenza());
+        // 23/12: con la parentesi la funzione prende solo quella, la potenza viene dopo: sin(45)^2 = 0,5 (prima leggeva sin(45²)). Vale anche sin^2(45)
+        if (FUN[k] && !(nome in vars)) {
+          let n = 1; if (vede('o', '^') && tk[p + 1]?.t === 'n' && tk[p + 2]?.t === 'p' && tk[p + 2].v === '(') { n = parseFloat(tk[p + 1].v); p += 2; }
+          if (vede('p', '(')) return Math.pow(FUN[k](primario()), n);
+          if (vede('n') || vede('id')) return FUN[k](potenza());
+        }
         if (nome in vars) return vars[nome];
-        if (k in COST) return COST[k];
+        if (nome in COST || k === 'pi') return COST[k];   // 23/12: G ed E maiuscole non sono g ed e
         throw new Error('«' + nome + '» non è definito');
       }
       throw new Error('espressione incompleta');
