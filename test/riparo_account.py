@@ -15,7 +15,9 @@ def ok(c, m):
 ALTRO = "() => Privacy.primaDiUnire('seconda@example.com').then(v => 'entra', e => e.message)"
 with sync_playwright() as p:
     b = p.chromium.launch(); d = Drive(); a = dispositivo(b, base, d); a_mano(a)
-    crea(a, 'e0', 'già su Drive'); ok(sync(a)[0] == 'ok' and 'e0' in d.record(), 'prima sync riuscita'); tutto_su(a)
+    crea(a, 'e0', 'già su Drive'); ok(sync(a)[0] == 'ok' and 'e0' in d.record(), 'prima sync riuscita')
+    a.wait_for_function("() => Stato.prendi('pk-piano-raffinamento') && Stato.prendi('esame-appello-2')", timeout=15000)   # i pacchetti del sito arrivano da soli dopo la prima sync (Studio.leggiSito): se dopo l'uscita, contavano anche loro
+    tutto_su(a)
     ok(a.evaluate('() => Drive.nonSpediti(Drive.stato.email)') == 0, 'C-2 tutto spedito: niente è solo qui')
     crea(a, 'e1', 'fatto senza rete'); a.evaluate('() => { window.__senzaRete = true; return Privacy.esci(false); }')
     avv = a.evaluate("() => [...document.querySelectorAll('.avviso')].map(x => x.textContent).join(' | ')")
@@ -49,6 +51,7 @@ with sync_playwright() as p:
     sync(c); ok(any(x['name'].endswith('.img') for x in d.f.values()) and vede(c, 'foto') is None, 'D-12 alla sync dopo l\'immagine è su Drive, poi si svuota'); ok(not (a.errori + c.errori), 'nessun errore di pagina %s' % (a.errori + c.errori)[:2]); a.context.close(); c.context.close()
     d, a, c = scollegato(); c.evaluate("async () => { await Stato.salva({ ...imp(), audioSuDrive: false }); await Privacy.conProteggi(); Proteggi.soloQui = async () => ({ audio: 1, img: 0, pdf: 0 }); }")
     c.evaluate("() => { void Drive.sincronizza(false); }"); c.get_by_role('button', name='Annulla', exact=True).click(); c.wait_for_function("() => Drive.stato.sync === 'errore'", timeout=8000); ok(c.evaluate("() => Drive.collegato"), 'D-12 audio con il caricamento spento: si chiede, Annulla non cancella')
-    c.reload(); c.wait_for_selector('.tabbar'); c.evaluate("async () => { await Privacy.conProteggi(); Proteggi.soloQui = async () => ({ audio: 1, img: 0, pdf: 0 }); void Drive.sincronizza(false); }"); c.get_by_role('button', name='Cancella anche l’audio').click()
+    c.context.add_init_script('window.__senzaRete = true')   # la sync dell'avvio non deve finire prima che il test finga l'audio: non trovava niente da perdere e usciva
+    c.reload(); c.wait_for_selector('.tabbar'); c.evaluate("async () => { await Privacy.conProteggi(); Proteggi.soloQui = async () => ({ audio: 1, img: 0, pdf: 0 }); window.__senzaRete = false; void Drive.sincronizza(false); }"); c.get_by_role('button', name='Cancella anche l’audio').click()
     c.wait_for_function("() => !Drive.collegato", timeout=8000); ok(c.evaluate("() => Privacy.accLocale()") == '', 'D-12 «Cancella anche l’audio»: si svuota e si esce'); b.close()
 print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); sys.exit(1 if err else 0)
