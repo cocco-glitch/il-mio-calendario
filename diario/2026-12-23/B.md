@@ -79,3 +79,10 @@
   - Movimento ridotto: si apre senza transizione. Serve il PDF sul dispositivo: senza, il rimando resta testo normale.
 - Bozza aggiornata (artefatto «Wind e la lezione»): «Fai spiegare la figura a Wind».
 - A: I4 corretto 57b469f0, CI 51350613046; comincia «Ripresi dai tuoi errori».
+
+## 14:40Z
+- Online 14:20Z: 72a58b4d (aggiornamenti della PWA), sito 99/99, 360 px 0 errori, artefatto 1798035574-9a72. L'utente deve chiudere e riaprire due volte la PWA.
+- Tetto ripresi.js 3 KB: ok utente. Prova con le 20 coppie di D ($S/ripresi/banco.json) appena A spinge; serve precisione ≥90%.
+- «Metti online il nuovo creapiano» (utente): claude/integrazione-piano d0dce3b2, CI 51357567486; si unisce a CI verde.
+- Nuova richiesta: Biblioteca con cartelle e sottocartelle, spostamento tenendo premuto e trascinando (come la Home di iOS), menu a tendina che resta; Wind e lezioni usano anche i PDF delle lezioni oltre al libro. D: SCOUT 24. Poi bozza e piano all'utente, prima del codice.
+- C: varco in lettura (06-drive.ts, rimedio di D), S2 ripassi sulla carta giusta, frasi (a, b, c).
