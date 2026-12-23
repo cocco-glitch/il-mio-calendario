@@ -68,18 +68,18 @@ with sync_playwright() as pw:
     pg.wait_for_function("() => !!trovaScheda('lz-sk-1')", timeout=10000)
     pg.evaluate("""(s) => Promise.all([Stato.salva({ id: 'lz-stat', type: 'libro', updatedAt: 0, nome: 'Statistics sample', materia: 'Statistics', fonte: 'auto', mappa: null,
         pdf: [{ nome: 'stat.pdf', id: 'locale-lzstat', versione: 'v1', pagine: 3 }] }), TestoPdf.inCache('bib:locale-lzstat', 'eol', s)])""", STAT)
-    pg.evaluate("() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')")
+    pg.evaluate("() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(caricaMotoreStudio).then(() => caricaChunk('testo-wind.js', () => typeof TestoWind !== 'undefined'))")
     pg.evaluate("() => { window.__cat = []; const o = Cattura.salva; Cattura.salva = (...a) => { window.__cat.push(JSON.parse(JSON.stringify(a.slice(0, 2)))); return o(...a); }; }")
 
     # 1. domande dalla risposta di Claude, a 0 token
-    d = pg.evaluate("(j) => [Lezione.domandeDa(j), Lezione.domandeDa(j), Lezione.domandeDa({ domande: Array.from({ length: 8 }, (_, i) => ({ q: 'D' + i, opts: ['x', 'y', 'z'], giusta: 'y' })) }), Lezione.domandeDa('niente')]", D1)
+    d = pg.evaluate("(j) => [DomandeLezione.da(j), DomandeLezione.da(j), DomandeLezione.da({ domande: Array.from({ length: 8 }, (_, i) => ({ q: 'D' + i, opts: ['x', 'y', 'z'], giusta: 'y' })) }), DomandeLezione.da('niente')]", D1)
     a, a2, tante, vuote = d
     ok(len(a) == 3 and [x.get('perche') is True for x in a] == [False, False, True], 'domandeDa: 2 a scelta valide + «perché» in fondo, la non valida scartata (%s)' % [x['q'][:20] for x in a])
     ok(a[1]['giusta'] == 'la stessa dimensione' and len(a[1]['opts']) == 3, 'domandeDa: giusta data come lettera riparata, opzione doppia tolta (%s)' % a[1])
     ok(a[0]['opts'] == a2[0]['opts'] and set(a[0]['opts']) == set(D1['domande'][0]['opts']), 'domandeDa: opzioni in ordine stabile, nessuna persa')
     ok(any(x['opts'][0] != x['giusta'] for x in tante), 'domandeDa: la giusta non sta sempre in testa')
     ok(len(tante) == 5 and vuote == [], 'domandeDa: al massimo 5 a scelta; risposta senza JSON → nessuna domanda')
-    v = pg.evaluate("() => Lezione.domandeDa({ domande: [{ q: 'Quanto vale v_o?', opts: ['v_o = 0', 'x_0', 't_{0}'], giusta: 'v_o = 0', spieg: 'v_o è la velocità iniziale' }] })[0]")
+    v = pg.evaluate("() => DomandeLezione.da({ domande: [{ q: 'Quanto vale v_o?', opts: ['v_o = 0', 'x_0', 't_{0}'], giusta: 'v_o = 0', spieg: 'v_o è la velocità iniziale' }] })[0]")
     ok(v['q'] == 'Quanto vale v₀?' and v['giusta'] == 'v₀ = 0' and v['giusta'] in v['opts'] and 't₀' in v['opts'] and v['spieg'].startswith('v₀'), 'domandeDa: «v_o», «x_0», «t_{0}» → «v₀», «x₀», «t₀» in domanda, opzioni, giusta e spiegazione (%s)' % v)
     ok(a[2]['giusta'].startswith('Perché il suo valore cambia'), 'domandeDa: la risposta attesa del «perché» resta per il confronto')
 
@@ -170,6 +170,15 @@ with sync_playwright() as pw:
     pg.locator('.lz-nav .btn', has_text='Fine').click()
     pg.wait_for_function("() => /scheda di Studio/.test(document.getElementById('avvisi').textContent)", timeout=5000)
     ok(pg.evaluate("window.__cat.length") == 1, 'senza scheda: nessun Cattura.salva, avviso che la padronanza non cambia')
+    # 10. (23/12: le domande stanno in testo-wind.js) il file non arriva: la lezione non si apre a metà, lo dice e si riprova; poi domande e «Perché…?» funzionano
+    c2 = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); c2.add_init_script(SAMPLE); c2.add_init_script(MASCOTTE_SPENTA)
+    c2.route('**/testo-wind.js*', lambda r: r.abort()); p2 = c2.new_page(); p2.on('pageerror', lambda e: perr.append(str(e))); p2.goto(base + 'index.html'); p2.wait_for_selector('.tabbar')
+    p2.evaluate("""(s) => Promise.all([Stato.salva({ id: 'l2', type: 'libro', updatedAt: 0, nome: 'Statistics sample', materia: 'Statistics', fonte: 'auto', mappa: null, pdf: [{ nome: 's.pdf', id: 'locale-l2', versione: 'v1', pagine: 1 }] }),
+      TestoPdf.inCache('bib:locale-l2', 'eol', s), caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')]).then(() => { Stato.salva({ id: Lezione.idDi('l2', [1]), type: 'lezione', v: 1, updatedAt: 0, fileId: 'l2', pagine: [1], titolo: 'T', materia: 'Statistics', livello: 'media', pos: 0,
+      schermate: [{ concetto: 'Sampling', pagine: [1], livello: 'media', testo: 'Una statistica varia [p. 1].', domande: [{ q: 'Quale?', opts: ['a', 'b', 'c'], giusta: 'a', spieg: 'x [p. 1].', esiti: [] }, { q: 'Perché?', giusta: 'Cambia [p. 1].', perche: true, esiti: [] }] }] }); void Lezione.apri('l2', [1]); })""", STAT[:1])
+    p2.wait_for_function("() => /Non riesco a preparare la lezione/.test(document.querySelector('.visore')?.textContent || '')"); ok(p2.locator('.lz').count() == 0, 'file mancante: lo dice, niente lezione a metà')
+    c2.unroute('**/testo-wind.js*'); p2.locator('.visore .btn', has_text='Prova di nuovo').click(); q = p2.locator('.lz-dom .lz-q'); q.nth(1).wait_for()
+    q.nth(1).locator('textarea').fill('La statistica varia'); q.nth(1).locator('.btn', has_text='Controlla').click(); ok(attesa(lambda: q.nth(1).locator('.qz-verdetto.ok').wait_for(timeout=8000)) and p2.evaluate('window.__chiamate.length') == 1, 'tornata la rete: la lezione si apre e Wind giudica il «Perché…?», una chiamata'); c2.close()
     ok(not perr, 'nessun errore di pagina (%s)' % perr[:2])
     b.close()
 srv.shutdown()

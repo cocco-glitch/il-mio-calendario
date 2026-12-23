@@ -8,7 +8,7 @@ const QUI = dirname(fileURLToPath(import.meta.url)), SRC = join(QUI, '..', 'src'
 const js = ['07-locale.ts', 'su-richiesta/07-testowind.ts', 'su-richiesta/07-correggi.ts'].map(f => ts.transpile(readFileSync(join(SRC, f), 'utf8'), { target: ts.ScriptTarget.ES2022 })).join('\n');
 const m3 = readFileSync(join(SRC, '03-modello.ts'), 'utf8'), i = m3.indexOf('const UnioneLz = {'), U = ts.transpile(m3.slice(i, m3.indexOf('\n};', i) + 3), { target: ts.ScriptTarget.ES2022 });
 const domandeDa = j => (j.perche ? [{ q: j.perche.q, giusta: j.perche.attesa, perche: true }] : (j.domande || []).filter(x => x.q && x.opts?.includes(x.giusta) && x.opts.length > 2).map(x => ({ q: x.q, opts: x.opts, giusta: x.giusta, spieg: x.spieg || '' })));
-const { C, UnioneLz } = new Function('Lezione', 'IN_ARTEFATTO', js + '\n' + U + '\nreturn { C: Correggi, UnioneLz };')({ domandeDa }, true);
+const { C, UnioneLz } = new Function('DomandeLezione', 'IN_ARTEFATTO', js + '\n' + U + '\nreturn { C: Correggi, UnioneLz };')({ da: domandeDa }, true);
 let ok = 0, ko = 0;
 const t = (c, m) => { c ? ok++ : ko++; if (!c) console.log('  ✗ ' + m); };
 const pag = (...l) => l.map(([s, testo], k) => ({ n: k + 1, s: String(s), testo }));
