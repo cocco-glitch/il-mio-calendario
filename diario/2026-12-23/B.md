@@ -296,3 +296,8 @@
 ## 18:35Z
 - E: e7735b2d è l'hash per la prossima messa online (rimandi, figure, «Tutti i libri»); da 22aaf1f9 cambia solo il test di blocco_accesso, riletto da B. CI 51408043582 in corso; manca il sì di D.
 - C: Ricalcola passo 1, fc0c0921 (CI 51408159079). B l'ha provato: 58 → 90 lezioni su 90, riempitivo 125′ → 0. NON pronto: la valanga di ripassi è ancora lì (600′ il primo giorno), la lezione saltata all'ultima parte conta quasi finita, il quiz chiude subito anche il transfer. Rimandato a C. Entra in main dopo A, per il peso di app.js.
+
+## 18:41Z
+- UTENTE: «sì, se i test sono verdi metti online e aggiorna l'artefatto». Vale per e7735b2d (rimandi, figure, «Tutti i libri»), CI 51408043582 in corso. Limite detto all'utente: «Figura 6a» può aprire la 6 se la 6a ha una didascalia sua fuori dalla lezione; lo chiude E in un ramo nuovo dopo A.
+- L'utente vuole vedere lo schizzo dell'anteprima di Ricalcola appena pronto (C, design/ricalcola/).
+- A: ced59cee, m01 chiusa, 12 risposte grezze del banco 3 identiche. Sul banco 2 due giuste respinte: n01 (dati di un caso scritti dallo studente) e n04 (catena «12 / √36 = 12 / 6 = 2»). Ad A e D. chiedi-lezione.js 8.163/8.192: forse servirà chiedere il tetto.
