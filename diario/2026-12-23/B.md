@@ -789,3 +789,7 @@
 - commit · C fbedf98a (piano-numeri, una riga di inventario), CI 51466522696; C f07b2702 (piano-dopo: N16, N17, piano vuoto, tre punti di D).
 - decisione · B, ordine del treno: 84a4273f → 2408bef6 → fbedf98a → F → A → C piano-dopo + patch 4.1.d di E → E figure. Una CI per testa.
 - domanda (mattino) · testi: «Con 0,5 ore al giorno e 120 minuti per argomento non entra nessun argomento: alza le ore, o abbassa i minuti per argomento in Avanzate.» · «Per Biologia non entra nessuna lezione: alza le ore, allarga gli orari o sposta la data.» · «La data dell’esame deve essere da domani in poi: resta lun 11 gen.»
+
+## 23:49Z
+- verifica · A: dei due punti chiesti da B uno era giusto (v2 nella copia vince), l’altro era una PERDITA VERA (ritorno dal secondo piano: v1 sopra la v2 salvata da un’altra scheda). Corretta rileggendo disco e copia prima di ogni tentativo. riprova_salvataggi 27 controlli, più tre schede, chiusura a metà, copia rifiutata.
+- stato · i commit sul salvataggio sono tre, ancora separabili. D guarda la testa finale di A.
