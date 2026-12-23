@@ -61,3 +61,11 @@
 ## 13:07Z
 - Voce della lezione su iPad: CONFERMATA dall'utente («ora la voce funziona su iPad») con main 82200434, artefatto 1798031121-c7d2, PWA 97/97 file uguali alla build, 360 px 0 errori. Quale delle due cause fosse (stato prima del tasto o attesa di 2 s) non è dimostrato: sono state corrette insieme.
 - In coda: claude/voce-ipad-3 = d77fce6b (casi rari, CI 51339169885, D da sentire); A unisce main in a51e21a7; C varco account (claude/varco-account), poi S2.
+
+## 13:55Z
+- 13:41Z online 0efe3357 (PWA verificata, artefatto 1798033218-3dad).
+- Idee dell'utente, ordine confermato: (1) errori ripresi a fine lezione, (2) «Chiedi a Wind» in alto, (3) indice delle figure del libro, (4) Wind personalizzabile. Bozza: artefatto «Wind e la lezione» 1798033968-ca05.
+- Scelte sulla bozza: via lo stile Linea; Pixel tenuto e rifatto; molti accessori combinabili (testa, viso, lati, collo); in lezione leggio e occhi che leggono. Gli occhi in moto vanno provati sull'iPad con la voce vera (regola: niente ridisegni mentre parla).
+- Foto dell'utente: PWA iPad ferma a una versione fra il 20 e il 22/12. Causa: reg.update() mai chiamato, iPadOS riapre l'app dalla memoria. Correzione claude/pwa-aggiorna 0c083a0e, CI 51348269647, D verifica.
+- A: I4 fermo per 3 rossi (1 difetto vero, avviso sotto il modulo). Errori ripresi: banco cieco, parole 82% e 9/30 legami, Claude veloce 100% (22/22) e 22/30. Ok di B a una chiamata veloce per lezione; il tetto del chunk si chiede all'utente.
+- C: varco-account 0005f436 e voce-ipad-4 b2799cd5 pronti, li unisce a main; S2 corretto in locale.
