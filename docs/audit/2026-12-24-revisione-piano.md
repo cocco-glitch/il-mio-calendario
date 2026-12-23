@@ -79,7 +79,9 @@ comprese. Un tetto illeggibile non cambia quello scritto, e lo si dice; uno rovi
 | libro aggiunto alla Biblioteca dopo | verificata a mano: il piano non cambia |
 | argomento aggiunto a un piano iniziato | verificata a mano solo sui dati: Ricalcola lo mette in calendario. Nell'app non ho trovato un comando per aggiungerlo |
 | stessi numeri in tutte le schermate | «Ricalcola», Oggi, Piano e ora «Preparazione» concordano. «Rapporto» conta le unità del programma (`programma_verifica`). Wind: letto il codice, non riceve i numeri del piano, quindi non può dirli |
-| scansione, stessa voce aperta da quattro punti | non provate |
+| stessa voce da più punti | a mano: dal calendario (giorno e settimana) e dalla tessera «step di oggi» il tocco porta al piano giusto; da «Piano» si apre il menu della voce. Dopo la spunta Oggi e Piano danno 1/7 tutti e due. «Studia ora» non provato |
+| lettore di schermo | a mano, albero di accessibilità di Chromium sul foglio «Ricalcola»: tutti i comandi hanno nome e l'ordine è quello che si vede. Un lettore vero (VoiceOver) non provato |
+| scansione | non provata |
 
 ## Domande di D su 84a4273f
 
