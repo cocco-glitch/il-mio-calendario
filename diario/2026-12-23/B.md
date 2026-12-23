@@ -430,3 +430,8 @@
 ## 20:05Z
 - A: CI 51423638655 su a1b0448e VERDE su tutti i gruppi. Si aspetta quella di d37be0a5 e il verdetto di D sullo stesso hash; controlli di B a posto (304/304, dosi 12/12 e 12/12, banchi invariati, 360 e 1194 px senza errori).
 - C: Ricalcola = e7e7c760 (passo 1 + 2 + riga di D su `mat`), pre-push verde, a D dopo A. Dopo l’ingresso di A: unione con main (circa 30 minuti) e CI piena (25). Aspettano risposta i tre rilievi di B dalle foto.
+
+## 20:06Z
+- UTENTE: prova voce/figura aperta su uno schermo da telefono (foto 21:05), senza voce: use(tts) dà null lì, come già visto il 23/12 sul telefono. La prova vale solo sull’iPad. Pagina corretta (versione 1798056385-aa75): lo dice chiaramente e mostra «Aspetto la voce…».
+- C, misure su Biologia finta (40 argomenti, 19 giorni, 2 h): «Tutto, compresso» NON è preselezionato (B aveva letto male la foto), ma porta la lezione media da 64 a 23 minuti. B: sì a consigliare solo tagli sopra il 50% del tempo e a dire le ore che servono davvero (4,5 h per tutte le lezioni, 8,5 h anche per i quiz). DA CHIEDERE all’utente: 2 ripassi garantiti sotto il 60% di risposte giuste, anche con «Senza ripassi».
+- E: giudice gpt-oss ripartito con le condizioni scritte prima (ae05cf31); la quota giornaliera di Groq può finire prima. Parentesi a voce pronte nella sua copia: da 163 a 4 su 48 spiegazioni vere; commit dopo A. La figura si apre nel silenzio (posizione ferma da 180 ms), non a inizio riga.
