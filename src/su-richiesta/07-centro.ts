@@ -262,14 +262,14 @@ const Centro = (() => {
   const cmpNum = (a: string, b: string) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
   const DATA_FISSA = '2000-01-01';   // traduci vuole un «oggi» solo per la data del pacchetto, che qui non serve
 
-  /** Voci dell'import (ImportaParti.raggruppa) → albero. I microstep vengono da ImportaDrive.traduci: gli stessi dell'import. */
+  /** Voci dell'import (ImportaParti.raggruppa) → albero. I microstep vengono da ImportaQuiz.traduci: gli stessi dell'import. */
   function albero(gruppi: GruppoQuiz[]): AlberoCartella[] {
     const perCartella = new Map<string, AlberoStep[]>();
     for (const g of gruppi) {
       const cartella = (g.files[0] && g.files[0].cartella) || '';
       const st: AlberoStep = { chiave: g.chiave, step: g.step, sotto: '', stato: g.stato, schede: 0, domande: 0, microstep: [] };
       try {
-        const tr = ImportaDrive.traduci(ImportaParti.unisci(g).pacchetto, DATA_FISSA), dom = new Map(tr.banche.map(b => [b.sk, b.domande.length] as [string, number]));
+        const tr = ImportaQuiz.traduci(ImportaParti.unisci(g).pacchetto, DATA_FISSA), dom = new Map(tr.banche.map(b => [b.sk, b.domande.length] as [string, number]));
         st.sotto = tr.sotto; st.domande = tr.domande;
         st.microstep = tr.sub.microstep.map(m => ({ n: m.n, schede: m.schede.map(x => x.k), domande: m.schede.reduce((a, x) => a + (dom.get(x.id) || 0), 0) }));
         st.schede = st.microstep.reduce((a, m) => a + m.schede.length, 0);
@@ -293,7 +293,7 @@ const Centro = (() => {
     let resta: (q: QuizDrive) => boolean, bersaglio: ((t: string) => boolean) | null = null;
     if (ampliato) {
       const numeri = new Set<number>();
-      for (const m of ImportaDrive.traduci(j, DATA_FISSA).sub.microstep) if (ok.has(m.n)) for (const x of m.schede) numeri.add(x.k);
+      for (const m of ImportaQuiz.traduci(j, DATA_FISSA).sub.microstep) if (ok.has(m.n)) for (const x of m.schede) numeri.add(x.k);
       const primo = ImportaParti.numScheda((quiz.find(q => q && ImportaParti.numScheda(q.scheda)) || {}).scheda);
       resta = q => numeri.has(ImportaParti.numScheda(q.scheda) || primo);
       bersaglio = t => numeri.has(ImportaParti.numScheda(t));

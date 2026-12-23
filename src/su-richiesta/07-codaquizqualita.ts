@@ -170,13 +170,13 @@ const CodaQuizQualita = (() => {
   /** Le sole domande gia' pronte, tradotte per una prova locale senza statistiche e senza innesto. */
   function domandeProva(l: LavoroQuiz): DomB[] {
     const sk = 'prova-coda-' + l.id, step = testo(l.specifica.step) || 'coda-' + l.id;
-    return (l.risultati || []).map(q => ImportaDrive.domanda(q as QuizDrive, sk, step)).filter((q): q is DomB => !!q);
+    return (l.risultati || []).map(q => ImportaQuiz.domanda(q as QuizDrive, sk, step)).filter((q): q is DomB => !!q);
   }
   function innesta(l: LavoroQuiz): InnestoRec {
     if (l.account !== CodaQuiz.accountAttuale()) throw new Error('il lavoro appartiene a un altro account');
     if (l.stato !== 'completato') throw new Error('completa prima validazione e correzioni');
     if (!(l.risultati || []).length) throw new Error('non ci sono domande pronte da innestare');
-    const p = ImportaDrive.rinumera(pacchetto(l)), t = ImportaDrive.traduci(p), d = ImportaDrive.proponi(t), sc = { corso: d.corsi[0].id, piano: d.piani[0].id, data: d.piani[0].data || ymd(oggi()) };
+    const p = ImportaQuiz.rinumera(pacchetto(l)), t = ImportaQuiz.traduci(p), d = ImportaQuiz.proponi(t), sc = { corso: d.corsi[0].id, piano: d.piani[0].id, data: d.piani[0].data || ymd(oggi()) };
     return ImportaDrive.salva(t, sc, 'coda:' + l.id, { accumula: true, rapporto: Validatore.rapporto(p, { completo: true }) });
   }
   /** 05/12 (scelta utente): un'unità di un piano AI completata diventa il quiz di quell'unità, nello stesso archivio di Crea quiz
@@ -186,7 +186,7 @@ const CodaQuizQualita = (() => {
     // 06/12 (scelta dell'utente): anche un'unità parziale (8/11) mette nel quiz le domande buone; resta segnata «da completare»
     if (!pianoId || !uid || !['completato', 'in_pausa'].includes(l.stato) || !(l.risultati || []).length) return l;
     const id = 'qc-coda-' + l.id.replace(/[^a-z0-9-]/gi, '').slice(-24), step = testo(l.specifica.step) || uid;
-    const domande = (l.risultati || []).map(q => ImportaDrive.domanda(q as QuizDrive, id, step)).filter((q): q is DomB => !!q).map(q => ({ ...q, sk: id }));
+    const domande = (l.risultati || []).map(q => ImportaQuiz.domanda(q as QuizDrive, id, step)).filter((q): q is DomB => !!q).map(q => ({ ...q, sk: id }));
     await ArchivioQuiz.pronto();
     const prima = ArchivioQuiz.quiz(id), fonte = testo(l.specifica.fileNome);
     await ArchivioQuiz.salvaQuiz({ ...(prima || {}), id, type: 'qcreato', updatedAt: prima?.updatedAt || 0, titolo: testo(l.specifica.argomento) || uid, argomento: testo(l.specifica.argomento) || uid,

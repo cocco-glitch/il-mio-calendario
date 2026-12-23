@@ -142,7 +142,7 @@ const StudioNuovo = (() => {
     { testo: 'I miei quiz', azione: () => CreaQuiz.elenco(), gruppo: 'Gestisci' },
     { testo: 'Ripasso su misura', azione: () => void caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.apri()), gruppo: 'Gestisci' },
     { testo: 'Seleziona appunti', azione: () => void caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.appunti()), gruppo: 'Gestisci' },
-    { testo: 'Flashcard', azione: () => void importaCarte(), gruppo: 'Importa' }, { testo: 'Appunti', azione: () => void importaAppunti(), gruppo: 'Importa' }, { testo: 'Sposta quiz importati', azione: () => ImportaDrive.gestisci(), gruppo: 'Importa' },
+    { testo: 'Flashcard', azione: () => void importaCarte(), gruppo: 'Importa' }, { testo: 'Appunti', azione: () => void importaAppunti(), gruppo: 'Importa' }, { testo: 'Sposta quiz importati', azione: () => conImportaQuiz(() => ImportaQuiz.gestisci()), gruppo: 'Importa' },
     { testo: 'Nuova mappa', azione: () => apriMappa(), gruppo: 'Crea' }, { testo: 'Nuovo mazzo', azione: () => void chiedi('Nome del mazzo', [{ testo: 'Crea', valore: '' }], '', '').then(n => { if (n) editorCarta(Carte.nuovoMazzo(n).id); }), gruppo: 'Crea' },
     { testo: 'Nuovo corso a schede', azione: () => editorCorso(), gruppo: 'Crea' }, { testo: 'Centro di creazione (avanzato)', azione: () => conCrea(() => Crea.avanzati()), gruppo: 'Crea' }], 'Gestisci, importa e crea');
   function materiali(): (HTMLElement | null)[] {

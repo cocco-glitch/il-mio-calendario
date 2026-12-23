@@ -65,7 +65,7 @@ const StudioVerificaUI=(()=>{
         domande=domande.filter(q=>!q.id.startsWith('sgr-') || !!q.verificaStudio);
         for(const lavoro of tutti)for(const raw of [...lavoro.risultati || [],...(lavoro.revisioni || []).map(x=>x.domanda)]){
           const id=idGenerata(lavoro,String(raw.id));if(domande.some(q=>q.id===id))continue;
-          const q=ImportaDrive.domanda(raw as QuizDrive,s.id,String(lavoro.specifica.step));if(!q)continue;
+          const q=ImportaQuiz.domanda(raw as QuizDrive,s.id,String(lavoro.specifica.step));if(!q)continue;
           const n=CodaQuizQualita.pagineCitate(raw)[0],p=lavoro.input?.pagine.find(p=>p.n===n),f=l.pdf.find(f=>f.nome===p?.fileNome);
           domande.push({...q,id,sk:s.id,concetto:String(lavoro.specifica.concettoStudio),
             ...(p && f?{sourceRef:{libro:l.nome,file:f.nome,versione:f.versione,pagina:String(p.paginaFile),numerazione:'pdf' as const}}:{})});

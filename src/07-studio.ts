@@ -704,7 +704,7 @@ function vistaStudio(): HTMLElement {
   const vai = (v: typeof UI.studioVista) => { UI.studioVista = v; UI.studioScorri = ''; UI.pianoScorso = false; disegna(); };
   const altro = tendina('Altro ▾', () => [
     { testo: 'I miei quiz', azione: () => CreaQuiz.elenco() },
-    { testo: 'Sposta quiz importati', azione: () => ImportaDrive.gestisci() },
+    { testo: 'Sposta quiz importati', azione: () => conImportaQuiz(() => ImportaQuiz.gestisci()) },
     { testo: 'Centro di creazione (avanzato)', azione: () => conCrea(() => Crea.avanzati()) },
     { testo: '+ Nuovo corso', azione: () => editorCorso() }
   ], 'Altro in Studio');
