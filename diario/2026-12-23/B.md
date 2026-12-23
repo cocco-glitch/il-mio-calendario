@@ -528,3 +528,6 @@
 - UTENTE: «avvisami quando Ricalcola è pronto da mettere online» e «avvisami quando «Wind che legge» è pronto da mettere online». Pronto = correzioni, CI verde, SÌ di D, foto mostrate; poi si chiede il sì.
 - F: 8b27c604 (main dentro), CI 51439072539. E: 6bff4dc5 (main dentro), CI 51439540914; i due sospetti sui PDF erano veri, corretti in 0e2e5154. Ordine: C, poi il primo pronto fra F ed E.
 - Da assegnare: in Statistiche il «?» non spiega ciò che sta sotto il bordo dello schermo (prog_pilota, 1,9 px).
+
+## 21:16Z
+- D su b2ebf883 (ore nette): **NO per due punti**, rimedio provato, passati a C: pause corte anche col posto libero (13% dei giorni con pause corte); frase con una pausa che non c’è (2,8% dei piani). 0 violazioni su 2.600 piani; 282 piani su 1.475 mettono più lezioni, 10 meno. Pausa 0 fra piani diversi in 18 casi su 18: C ci prova entro 20 minuti, se no prima voce della revisione «piano».
