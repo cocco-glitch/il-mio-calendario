@@ -379,3 +379,7 @@
 
 ## 19:36Z
 - B, rilettura di 15c0cc49 (A): unità corrette, chiedi.mjs 220/220, banchi 2 e 3 senza peggioramenti, ma BLOCCO: il confronto falso passa con la riga se fra il segno e il numero ci sono più di 20 caratteri («superano la dose massima di 2 grammi»). Rimedio provato: {0,45} in CONFRONTO, 10 false su 12 respinte e 12 vere su 12. Ad A con CONSTRAINTS.md a 10 KB; hash e CI nuovi. L’ok condizionato dell’utente resta valido per l’hash corretto. Regressione 78 file da rileggere prima di main.
+
+## 19:39Z
+- D su 15c0cc49: unione SÌ, conti NO per due motivi: mancano le settimane nelle unità, e le forme lunghe già segnalate da B. Banco cieco 10/10 e 0 in silenzio, composte 16/16. Ad A: settimane, {0,45}, riga anche per i numeri dello studente usati in un conto accettato. DOPO, in cima: conversione sbagliata con conto coerente («900/100»).
+- E: banco «una chiamata» congelato 59cc8129, prova FERMA a 0 token: Groq non raggiungibile da questo ambiente; modulo della chiave rifiutato dall’utente (non richiederlo). La chiave c’è nell’ambiente «il-mio-calendario»: proposta all’utente una sessione nuova lì solo per i giudizi, in attesa di risposta.
