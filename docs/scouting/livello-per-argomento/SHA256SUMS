@@ -1,4 +1,6 @@
 b2722d0e8a16570d7eedb8a04fb40bb9b5cecfb8dc3793b27317f79f7b28a669  PROTOCOLLO.md
-2eca48d21fd16e793b4d698a9c11ea4047fce4d40c5338718a692b0d3cff840c  prova_unica.py
-326da1ee70129acec300f23a2ec62b0c87c5beae8c97c99d33b184106c852d2d  EMENDAMENTI.md
+aea09a338648789d4d31cc7811d8805a93054fddb53f8a43c6619b88ece41f38  prova_unica.py
+d257a7616bad350538abd1ff653883f5b3be3725c46883f8057aab7a71b6dda3  EMENDAMENTI.md
 # f5f42daaf233ce6d5ca6a606cad90313836cfc97b04d458441bf4758d0dec159  dati.json (i quattro testi, fuori dal repo)
+# 7bdb28141cda25b9ff026c58ba7951f06e7e4ebd7c6c696f496917fcf9f03b7f  coppie.json (controllo, fuori dal repo)
+# 626124860bf080114cc5f7c204800948ece4c257cda8c128e552a412759e1a3b  segreta.json (controllo, fuori dal repo)

@@ -88,9 +88,9 @@ def prossimo(d, n):
     if chi != 'due-spiegazione' and not (len(x) == 6 and all(z['spiega']['vera'] for z in x)): print('PAUSA: %d risposte su 18 salvate. Fermati qui, verrai ripreso.' % st0['fatte']); return
     a, b, c, u = chiavi(x[j]); k, m = {'due-spiegazione': (a, x[j]['spiega']['m']), 'due-domande': (b, x[j]['domande']['m']), 'una': (c, u)}[chi]
     st0['attesa'] = dict(k=k, chi=chi, schermata=x[j]['id'] + '-' + str(j), m=m); scrivi(d, 'agente-%d.json' % n, st0); print('PROMPT %d di 18. Scrivi la risposta in %s\n<<<\n%s\n>>>' % (st0['fatte'] + 1, boz, m))
-def groq(modello, p, n=8):
+def groq(modello, p, n=8, **extra):
     q = urllib.request.Request('https://api.groq.com/openai/v1/chat/completions', headers={'Content-Type': 'application/json', 'Authorization': 'Bearer x', 'User-Agent': 'Mozilla/5.0 (imc-banco)'},   # la chiave la mette il proxy
-        data=json.dumps({'model': modello, 'messages': [{'role': 'user', 'content': p}], 'temperature': 0}).encode())   # senza response_format: EMENDAMENTI.md
+        data=json.dumps({'model': modello, 'messages': [{'role': 'user', 'content': p}], 'temperature': 0, **extra}).encode())   # senza response_format: EMENDAMENTI.md
     for t in range(n):
         try:
             with urllib.request.urlopen(q, timeout=180) as r: j = json.load(r); return j['choices'][0]['message']['content'], j.get('usage') or {}
@@ -99,22 +99,24 @@ def groq(modello, p, n=8):
             if 'tokens per day' in c or e.code not in (429, 500, 502, 503): sys.exit('%s: %s %s' % (modello, e.code, c[:300]))
             time.sleep(15 * (t + 1))
     sys.exit(modello + ': troppi tentativi, ultimo ' + c[:300])
-GIUDICI = (('gpt-oss-120b', 'openai/gpt-oss-120b'), ('qwen3.8-27b', 'qwen/qwen3.8-27b')); CAMPI = ('par', 'no', 'contro', 'dom', 'ok', 'eco')
+GIUDICI = (('gpt-oss-120b-low', 'openai/gpt-oss-120b', {'reasoning_effort': 'low'}), ('qwen3.8-27b', 'qwen/qwen3.8-27b', {}))   # EMENDAMENTI.md, 2; CAMPI = ('par', 'no', 'contro', 'dom', 'ok', 'eco')
 def valido(j): return isinstance(j, dict) and j.get('meglio') in ('A', 'B', 'pari') and all(isinstance(j.get(s), dict) and all(type(j[s].get(k)) is int and j[s][k] >= 0 for k in CAMPI) and j[s]['no'] <= j[s]['par'] and j[s]['ok'] <= j[s]['dom'] for s in 'AB')
-def giudica(d):
+def giudica(d, solo=None):
     ist = open(os.path.join(QUI, 'PROTOCOLLO.md'), encoding='utf8').read().split('## Prompt del giudice\n')[1].strip().lstrip('> '); f = os.path.join(d, 'giudizi.jsonl'); cp = carica(d, 'coppie.json', [])
     fatti = [json.loads(x) for x in open(f, encoding='utf8')] if os.path.exists(f) else []
-    for nome, mod in GIUDICI:
+    for nome, mod, extra in GIUDICI:
+        if solo and nome != solo: continue
         for c in cp:
             if any(x['giudice'] == nome and x['coppia'] == c['coppia'] for x in fatti): continue
             p = ist + '\n\nCONCETTO: ' + c['concetto'] + '\n\nPAGINE\n' + c['pagine'] + ''.join('\n\nVERSIONE %s\n%s\n\nDOMANDE DI %s\n%s' % (s, c[s]['spiegazione'], s, json.dumps(c[s]['domande'], ensure_ascii=False)) for s in 'AB')
             for giro_ in range(3):   # un giudizio illeggibile o impossibile si richiede, al massimo 3 volte; tutti restano nel file
-                t, u = groq(mod, p); m = re.search(r'\{.*\}', t or '', re.S)
+                t, u = groq(mod, p, **extra); m = re.search(r'\{.*\}', t or '', re.S)
                 try: j = json.loads(m.group(0))
                 except Exception: j = None
                 if valido(j): break
                 open(os.path.join(d, 'scartati.jsonl'), 'a', encoding='utf8').write(json.dumps(dict(giudice=nome, coppia=c['coppia'], testo=t, uso=u), ensure_ascii=False) + '\n')
-            else: sys.exit('%s %s: giudizio illeggibile 3 volte' % (nome, c['coppia']))
+            else:   # EMENDAMENTI.md, 2: la coppia è «mancante» e si va avanti
+                x = dict(giudice=nome, coppia=c['coppia'], mancante=True, uso=[0, 0]); fatti.append(x); open(f, 'a', encoding='utf8').write(json.dumps(x) + '\n'); print(nome, c['coppia'], 'MANCANTE'); continue
             x = {**{k: j[k] for k in ('A', 'B', 'meglio')}, 'giudice': nome, 'coppia': c['coppia'], 'uso': [u.get('prompt_tokens'), u.get('completion_tokens')]}; fatti.append(x); open(f, 'a', encoding='utf8').write(json.dumps(x, ensure_ascii=False) + '\n')
         g = [x for x in fatti if x['giudice'] == nome]; scrivi(d, 'giudizi-%s.json' % nome, g); print(nome, len(g), 'giudizi, token', sum(x['uso'][0] or 0 for x in g), sum(x['uso'][1] or 0 for x in g))
 def dividi(t): m = re.split(r'\n\s*===+\s*\n?', t, maxsplit=1); return m[0].strip(), m[1] if len(m) > 1 else ''
@@ -153,6 +155,10 @@ def coppie(d):
 def wilson(k, n, w=1.96):
     if not n: return 0, 1
     p = k / n; c = 1 + w * w / n; m = (p + w * w / (2 * n)) / c; h = w * math.sqrt(p * (1 - p) / n + w * w / (4 * n * n)) / c; return max(0, m - h), min(1, m + h)
+def sensibile(d, n):
+    """Quante delle 4 coppie di controllo il giudice ha riconosciuto: il contatore dell'errore messo è più alto sul lato con l'errore."""
+    k = os.path.join(d, 'controllo'); seg = carica(k, 'segreta.json', {}); conta = lambda x, s, c: x[s]['dom'] - x[s]['ok'] if c == 'ok' else x[s][c]
+    return sum(not x.get('mancante') and conta(x, seg[x['coppia']][0], seg[x['coppia']][1]) > conta(x, 'B' if seg[x['coppia']][0] == 'A' else 'A', seg[x['coppia']][1]) for x in carica(k, n, []))
 def misura(d):
     tt = tutte(d); D = {L['id']: L for L in carica(d, 'dati.json', [])}; pg = lambda z: [dict(n=k + 1, s=str(D[z['x']['id']]['stampDa'] + k), testo=t) for k, t in enumerate(D[z['x']['id']]['pagine'])]
     app = leggi_app([[*z[b], pg(z)] for z in tt for b in ('due', 'una')]); esiti = []
@@ -166,9 +172,10 @@ def misura(d):
     print('attesa: fino a === %.0f caratteri, oggi %.0f; tutta la risposta %.0f (+%.0f%%): il testo va chiuso a ===, non alla fine' % (st.mean(len(z['una'][0]) for z in tt), us, uu, 100 * (uu / us - 1)))
     m = st.median(len(z['una'][0]) / max(1, len(z['due'][0])) for z in tt); riga(.85 <= m <= 1.15, 'S4 lunghezza della spiegazione: mediana %.2f di quella di oggi (0,85–1,15)' % m)
     f = [sum(bool(x['fedele']) for x in a) for a in (due, una)]; riga(f[1] <= f[0] + 2, 'S5 spiegazioni che l’app farebbe riscrivere: %d contro %d (al massimo 2 in più)' % (f[1], f[0])); print('giuste riconoscibili dalla lunghezza: %d contro %d' % tuple(sum(x['lunghe'] for x in a) for a in (una, due)))
-    seg = carica(d, 'segreta.json', {}); gg = [(n, carica(d, n, [])) for n in sorted(os.listdir(d)) if n.startswith('giudizi-')]
+    nm = []; seg = carica(d, 'segreta.json', {}); gg = [(n, carica(d, n, [])) for n in sorted(os.listdir(d)) if n.startswith('giudizi-')]
     for n, l in gg:
         if sorted(x['coppia'] for x in l) != sorted(seg): sys.exit(n + ': coppie mancanti o doppie')
+        via = [x['coppia'] for x in l if x.get('mancante')]; l = [x for x in l if not x.get('mancante')]; vede = sensibile(d, n); print(n, 'coppie mancanti:', via or 'nessuna', '- errori di controllo trovati: %d su 4' % vede); prima = len(esiti)
         T = {b: dict(par=0, no=0, contro=0, dom=0, ok=0, eco=0) for b in ('due', 'una')}; pref = dict(due=0, una=0, pari=0)
         for x in l:
             for s in 'AB':
@@ -176,9 +183,10 @@ def misura(d):
                 for k in T[b]: T[b][k] += int(x[s][k])
             pref['pari' if x['meglio'] == 'pari' else seg[x['coppia']][x['meglio']]] += 1
         q = {b: (100 * v['no'] / max(1, v['par']), 100 * v['ok'] / max(1, v['dom'])) for b, v in T.items()}; print(n, 'paragrafi non sostenuti: una %.1f%%, due %.1f%%; domande valide: una %.0f%%, due %.0f%%; preferenze %s; domande che ripetono una frase: una %d, due %d' % (q['una'][0], q['due'][0], q['una'][1], q['due'][1], pref, T['una']['eco'], T['due']['eco']))
-        riga(q['una'][0] <= q['due'][0] + 3 and T['una']['contro'] <= T['due']['contro'] + 1, 'S6 fedeltà: al massimo 3 punti in più di paragrafi non sostenuti e 1 contraddizione in più'); riga(q['una'][1] >= q['due'][1] - 5, 'S7 domande valide: al massimo 5 punti in meno'); riga(pref['due'] < 17, 'S8 «due» preferita in meno di 17 coppie su 24')
+        riga(q['una'][0] <= q['due'][0] + 3 and T['una']['contro'] <= T['due']['contro'] + 1, 'S6 fedeltà: al massimo 3 punti in più di paragrafi non sostenuti e 1 contraddizione in più'); riga(q['una'][1] >= q['due'][1] - 5, 'S7 domande valide: al massimo 5 punti in meno'); riga(pref['due'] + len(via) < 17, 'S8 «due» preferita in meno di 17 coppie su 24 (una coppia mancante conta contro)')
+        if vede < 3 or len(via) > 2: nm.append(n); print('  NON MISURATE per questo giudice: ' + ('S6 e S7' if len(via) <= 2 else 'S6, S7 e S8')); esiti[prima:] = esiti[prima + 2:] if len(via) <= 2 else []
     if len(gg) < 2: print('  MANCANO I GIUDICI: %d su 2' % len(gg)); return False
-    print('ESITO:', 'PASSA' if all(esiti) else 'NON PASSA'); return all(esiti)
+    r = 'NON SUPERATA' if not all(esiti) else 'NON CONCLUSA' if nm else 'SUPERATA'; print('ESITO:', r); return r == 'SUPERATA'
 def stima(d):
     x = percorri(d, True); assert len(x) == 24, len(x); sp = sum(len(z['spiega']['m']) for z in x); do = sum(len(z['domande']['m']) for z in x); un = sum(len(chiavi(z)[3]) for z in x); pag = sum(len(z['domande']['m']) - z['domande']['m'].index('\n\n[p. ') for z in x)
     us, ud = 24 * 2230, 24 * 1572; gi, go = 2 * (pag + 2 * (us + ud) + 24 * 200), 2 * 24 * 600
