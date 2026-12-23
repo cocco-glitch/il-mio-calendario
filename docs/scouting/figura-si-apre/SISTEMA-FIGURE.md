@@ -1,0 +1,66 @@
+# Sistema figure: elenco per la revisione completa
+
+Regola «dall'errore al sistema» (23/12/2026). Solo l'inventario: la revisione parte dopo la messa online delle figure automatiche.
+«Test di oggi» è il controllo che la prova adesso, non un esito: gli esiti li dà la revisione. Le voci simulate non provano la voce vera.
+Le righe con `figura_voce` e il controllo J di `figure_testo` valgono per codice non ancora online.
+
+| # | Voce | Test di oggi |
+|---|---|---|
+| | **1. Trovare la figura sulla pagina** | |
+| 1.1 | Didascalia sotto o a lato, due colonne, più figure per pagina, IT e EN | `figure_ritagliate` A |
+| 1.2 | Didascalia con la colonna accanto attaccata | `didascalie_colonne` |
+| 1.3 | Rimandi e titoli non presi per didascalie, crediti tolti | `lezione_figure` |
+| 1.4 | Didascalia sopra la figura (tipica delle tabelle) | mai provata |
+| 1.5 | Pagina scansionata (una sola immagine, senza testo) | mai provata |
+| 1.6 | Pagina ruotata nel PDF; figura su due pagine | mai provata |
+| | **2. Miniatura nella lezione** | |
+| 2.1 | Citata: dopo il suo paragrafo; non citata: in fondo | `figure_ritagliate` B, E |
+| 2.2 | Due figure nello stesso paragrafo, in ordine | `figure_testo` J |
+| 2.3 | Figura e tabella con lo stesso numero | `lezione_figure`, `figure_testo` I |
+| 2.4 | Ritaglio nitido, 360 px, nome per lo screen reader | `lezione_figure`, `figure_ritagliate` B |
+| 2.5 | Avanti o Indietro mentre le miniature stanno arrivando | mai provata |
+| 2.6 | Cambio di livello o rispiegazione con figure a schermo | mai provata |
+| 2.7 | Figura nominata solo nella rispiegazione | mai provata |
+| 2.8 | Lezione chiusa e riaperta | mai provata |
+| | **3. Nome toccabile nel testo** | |
+| 3.1 | Forme: 2.1, 3a, 3(b), A.4, elenchi, plurali, IT e EN | `figure_testo` I |
+| 3.2 | Figura che non c'è, o con la didascalia altrove nel libro: resta testo | `figure_testo` A, I |
+| 3.3 | Area di tocco, contrasto nei due temi, sotto il giallo della voce | `figure_testo` G, H |
+| 3.4 | Seconda passata, parole del paragrafo intatte | `figure_testo` A, F |
+| 3.5 | Libro con due capitoli che ripetono «Figura 1» | mai provata |
+| | **4. Ingrandimento** | |
+| 4.1 | +/−, due dita, stessa posizione alla chiusura | `figure_ritagliate` C |
+| 4.2 | Esc, Indietro, tocco fuori; trascinare non chiude | `chiudi_uguale`, `figure_ritagliate` C |
+| 4.3 | Volo dalle parole e ritorno, «riduci movimento» | `figure_testo` B, C, D |
+| 4.4 | Schermo ruotato | `figure_allineate` A bis, solo dal quiz |
+| 4.5 | «Apri nel libro» | `figure_ritagliate` C, `figure_allineate` B |
+| 4.6 | Tasto audio di Claude non coperto | `tasto_audio_host` |
+| 4.7 | Doppio tocco; rotella con Ctrl; Tab fra i pulsanti | mai provata |
+| 4.8 | Limiti dello zoom (1 e 6) e spostamento fino al bordo | mai provata |
+| 4.9 | Immagine che non si carica | mai provata |
+| | **5. Apertura con la voce** | |
+| 5.1 | Si muove solo nel silenzio, voce di Claude e del sistema | `figura_voce` G1–G4, G10 |
+| 5.2 | Pausa, paragrafo dopo, tocco, scorrimento, tastiera | `figura_voce` G5, G7 |
+| 5.3 | Già visibile: solo il bordo; «riduci movimento» | `figura_voce` G6, G8 |
+| 5.4 | Computer; browser senza evidenziatore; voce spenta | `figura_voce` G9, G11, G12 |
+| 5.5 | Miniature in ritardo | `figura_voce` G13 |
+| 5.6 | iPad: aprirla a mano non interrompe la voce | `lezione_ferma` F5 |
+| 5.7 | Voce vera sul dispositivo: parole tagliate | mai provata |
+| 5.8 | Velocità cambiata, o schermo ruotato, con la figura aperta | mai provata |
+| 5.9 | Avanti o lezione chiusa con la figura aperta | mai provata |
+| 5.10 | Voce di Claude che arriva mentre legge quella del sistema | mai provata con le figure |
+| 5.11 | Pausa premuta nei 900 ms di silenzio | mai provata |
+| | **6. Senza PDF, più fonti, altri dispositivi** | |
+| 6.1 | Senza PDF: solo didascalia, nessuna richiesta a Drive | `lezione_figure`, `figure_testo` E |
+| 6.2 | Libro con più PDF: pagina giusta | `quiz_foto`, solo per la foto del quiz |
+| 6.3 | Lezione su due fonti con la stessa «Figura 2.1» | mai provata |
+| 6.4 | PDF sostituito ad app aperta. Sospetto dal codice: la memoria dei ritagli usa l'id del libro, non la versione (`07-figurelibro.ts:109`, `:119`) | mai provata |
+| 6.5 | Senza rete; PDF arrivato dopo l'apertura della lezione. Sospetto dal codice: anche la risposta «PDF assente» resta in memoria, quindi la figura potrebbe non comparire fino al riavvio (`:26`, `:119`) | mai provata |
+| 6.6 | Più di 24 ritagli in memoria | mai provata |
+| 6.7 | Lezione nell'app installata (PWA): i test delle figure nella lezione girano sull'artefatto | mai provata; `didascalie_colonne` vi prova solo una miniatura isolata |
+| | **7. Chi altro usa le figure** | |
+| 7.1 | Immagini mandate a Claude: ritagli, non pagine | `figure_ritagliate` D |
+| 7.2 | Più di 4 figure in un concetto: dalla quinta solo la didascalia | mai provata |
+| 7.3 | Foto nel quiz: figura, striscia, nessuna foto, Esame | `quiz_foto`, `figure_allineate` B |
+| 7.4 | Immagini del quiz nel visore unico | `figure_allineate` A |
+| 7.5 | Wind nel lettore | `figure_allineate` C, `lezione_figure` |

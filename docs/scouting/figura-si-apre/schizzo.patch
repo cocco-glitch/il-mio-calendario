@@ -1,4 +1,4 @@
-From 0d8224289b24ed867865f52e4d2173f9c0555ad5 Mon Sep 17 00:00:00 2001
+From 61b6444cdf3d6c07c9397c38b7205966f21ae7be Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 20:41:01 +0000
 Subject: [PATCH] =?UTF-8?q?Lezione=20ad=20alta=20voce:=20la=20figura=20di?=
@@ -13,6 +13,7 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01BbhZrk2sLtkbSHvGQhBPrq
 ---
  chunks.json                        |   1 +
+ docs/MANUTENZIONE.md               |   1 +
  public/style.css                   |   3 +
  src/su-richiesta/07-aiuti.ts       |   3 +-
  src/su-richiesta/07-figuravoce.ts  |  54 +++++++++++++++
@@ -21,7 +22,7 @@ Claude-Session: https://claude.ai/code/session_01BbhZrk2sLtkbSHvGQhBPrq
  test/figura_voce.py                | 105 +++++++++++++++++++++++++++++
  test/prestazioni.py                |   3 +-
  test/tutti.sh                      |   2 +-
- 9 files changed, 198 insertions(+), 19 deletions(-)
+ 10 files changed, 199 insertions(+), 19 deletions(-)
  create mode 100644 src/su-richiesta/07-figuravoce.ts
  create mode 100644 test/figura_voce.py
 
@@ -37,6 +38,18 @@ index c14575aa..55092e07 100644
    "leggio.js": {"moduli": ["07-leggio.js"], "nota": "22/12: Wind al leggio mentre legge la lezione (disegno a pezzi, 7 gesti, bocca, passaggio da e verso il volo); caricato da lezione-voce.js solo con la voce accesa"},
    "vento.js": {"moduli": ["07-vento.js"], "nota": "Gesti e movimento di Wind, solo con la mascotte attiva"},
    "mascotte.js": {"moduli": ["07-mascotte.js"], "nota": "14/12 notte: prototipo della mascotte assistente, dietro interruttore (Altro › Studio e AI › Claude)"},
+diff --git a/docs/MANUTENZIONE.md b/docs/MANUTENZIONE.md
+index 75c7c139..97ec3432 100644
+--- a/docs/MANUTENZIONE.md
++++ b/docs/MANUTENZIONE.md
+@@ -122,6 +122,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
+ | `esito.js` | esito | 22/12: com'è andato l'esame (questionario, voto in 30 o 10) e fotografia delle previsioni per argomento prima dell'inizio; da Oggi, Progressi e menu dell'esame passato |
+ | `rimbalzo.js` | rimbalzo | Lancio di Wind e animazioni di impatto |
+ | `posto.js` | posto | 22/12: il posto di Wind nella lezione e nel quiz, mai sopra un comando (prima in lezione.js, solo per la lezione); caricato da vento.js |
++| `figura-voce.js` | figuravoce | 23/12: la figura nominata si apre da sé mentre Wind ne parla; caricato da lezione-voce.js solo con la voce accesa |
+ | `leggio.js` | leggio | 22/12: Wind al leggio mentre legge la lezione (disegno a pezzi, 7 gesti, bocca, passaggio da e verso il volo); caricato da lezione-voce.js solo con la voce accesa |
+ | `vento.js` | vento | Gesti e movimento di Wind, solo con la mascotte attiva |
+ | `mascotte.js` | mascotte | 14/12 notte: prototipo della mascotte assistente, dietro interruttore (Altro › Studio e AI › Claude) |
 diff --git a/public/style.css b/public/style.css
 index b7f664d1..83a3a894 100644
 --- a/public/style.css
