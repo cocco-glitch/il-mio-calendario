@@ -1,7 +1,7 @@
 # DA FARE · lista unica dei lavori (la aggiorna solo B)
 
 Chiesta dall'utente il 23/12/2026. Copia breve nell'handoff su Drive, §2, con gli stessi numeri. **Se non coincidono vale questa.**
-Aggiornata: 23/12/2026, 21:20Z · online: main `40753cfb`, artefatto `1798059997-6a12`.
+Aggiornata: 23/12/2026, 22:04Z · online: main `91bee8f2`, artefatto `1798063395-0ea7`.
 
 ## Come si ordina (regola dell'utente)
 1. **Ogni cosa messa online si porta dietro i suoi figli** (1.1, 1.2…): problemi nati da lì, verifiche, revisione completa («blindare», vedi LEGGIMI). I figli vengono **subito dopo**, prima del numero seguente, anche se il numero seguente sembrava il prossimo.
@@ -21,12 +21,12 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - «ne hai 156 h prima dei ripassi finali» al posto di 133 (B);
   - almeno 5 minuti fra un piano e l'altro, se costa meno di 20 minuti di lavoro; altrimenti va in 1.4 per primo;
   - pausa preferita di 30 minuti: 42 piani su 483 cambiano, capire perché.
-- 1.2 `aspetta` 1.1: CI verde, sì di D, foto definitive all'utente → `ok`. **Versione finale `91bee8f2`** (21:41Z): CI 51444730353, D in corso, foto finali mandate all'utente. **OK condizionato dell'utente (23/12): «se D e i test dicono sì, metti online Ricalcola»**: vale per `91bee8f2`, sito E artefatto («sì, aggiorna anche l’app dentro Claude»).
+- 1.2 `da verificare` **Ricalcola è su main (`91bee8f2`, 22:02Z) e nell'artefatto (`1798063395-0ea7`, 365 file uguali).** Manca il confronto del sito dopo la pubblicazione automatica.
 - 1.3 `da verificare` (utente, dopo la messa online): ricalcolare Biologia, controllare che i 45 argomenti restino, aggiornare tutti i dispositivi.
 - 1.4 `da fare` **Blindare il sistema «piano»**, subito dopo 1.2. Elenchi separati di C e di D (`progetti/2026-12-23-revisioni/piano-elenco-D.md`, 34 voci: C non lo legge prima di consegnare il suo), da confrontare. Punti già noti: **Elenchi consegnati e confrontati:** `progetti/2026-12-23-revisioni/piano-elenco-C.md` (52 voci e confronto in fondo). C li può leggere tutti e due.
   - 1.4.a `da verificare` Messaggio di successo a salvataggio rifiutato: corretto in locale con test (memoria piena, app chiusa durante la conferma). Ramo `claude/piano-blindato`, da spingere dopo 1.2.
   - 1.4.b `in corso` **Primo giro di C, difetti trovati.** MEDI: N1 due piani, uno con l'esame domani: la frase dà il motivo sbagliato (è in `91bee8f2`, non blocca) · N2 «Crea piano» accetta ore -2, 0, vuote o 25 e le cambia in silenzio · N3 fascia al contrario o oltre mezzanotte: «0 h» senza dire perché, e l'ultimo gradino crea comunque un piano · N4 Ricalcola senza nessun giorno scelto usa quelli di prima · N9 alla ripresa dalla pausa 622 minuti in un giorno con 6 ore scritte. BASSI: N5 ore vuote in Ricalcola · N6 fascia al contrario in Ricalcola · N7 esame domani, piano con una voce sola · N8 esame nel 2036, 3.653 giorni senza chiedere. Rimedio: un controllo unico dei campi per Crea e Ricalcola; **testi da mostrare all'utente**.
-  - 1.4.c `da fare` Misure di D su `91bee8f2`, da scrivere come limiti: i 5 minuti fra piani diversi tolgono 1–2 argomenti in 5 combinazioni su 18; «ne hai N h» al massimo 10 h sopra il vero; con esame fra 3 giorni, 2 ore e taglio 7 un piano scende da 10 argomenti a 6 (capire se è voluto).
+  - 1.4.c `in corso` **Errore già online, da correggere ENTRO il 6/01** (l'esame è l'11): con esame fra 3–5 giorni, fascia stretta e «Tutto, compresso» possono uscire argomenti che ci stavano (caso peggiore 19 → 14). Corretto da C in locale. Insieme: 1.4.a, N1 e N10 (due piani alleggeriti insieme, 696 minuti con 9 ore scritte). Limiti da scrivere: 5 minuti fra piani tolgono 1–2 argomenti in 5 combinazioni su 18; «ne hai N h» al massimo 10 h sopra il vero.
   - Provati e a posto: data avanti, indietro e passata nel foglio; impegno aggiunto dopo; cambio dell'ora; Ricalcola di sera. Da rifare: alleggerimento con ore condivise. Mancano: due finestre, versione vecchia, service worker.
   - piano tolto dalla pausa che si sovrappone; due dispositivi senza rete che ricalcolano insiemi diversi; «Annulla» che dura solo 10 secondi;
   - due piani, uno alle porte e l'altro che non ci sta: nessuna indicazione di quante ore servono;
@@ -46,9 +46,11 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
 - 2.6 `da verificare` (utente, iPad) Banca nell'artefatto: aprire un quiz delle 217 schede.
 
 ## 3. Wind che legge e «Il tuo Wind» · F
-- 3.1 `da verificare` Testa `b42e6393`: leggio, libro, occhi, «Il tuo Wind», cambio voce che riprende. CI 51447469222 in corso, D in corso.
+- 3.1 `da verificare` Testa `b42e6393`: leggio, libro, occhi, «Il tuo Wind», cambio voce che riprende. CI 51447469222 in corso, **D ha detto sì a `b42e6393`**; ora F unisce main e corregge 3.1.c e 3.1.d.
   - 3.1.a `da verificare` «Torna allo standard» intero a 360 px con testo grande: corretto in `2c332f66`.
   - 3.1.b `da verificare` **Utente, 23/12:** via la frase a voce «Ora le domande sullo schermo» a fine concetto (it e en): suona come se continuasse, è rumore. Resta solo lo sguardo di Wind, in silenzio. Torna variabile col gruppo 8. Fatto in `b42e6393`.
+  - 3.1.c `in corso` Sull'ultimo paragrafo «paragrafo dopo» lo rilegge da capo: deve finire la lettura.
+  - 3.1.d `in corso` A lettura finita la barra dice «Paragrafo 1 di 2» e «Pausa» ma non legge nessuno. Proposta: «Finito» e «Riascolta».
 - 3.2 `aspetta` Ricalcola online → unione, CI, sì di D, foto dell'app vera all'utente → `ok`. **Aspetto approvato dall'utente il 23/12 sulle foto di `6531ad49`** (non è l'ok alla messa online).
 - 3.3 `da fare` **Blindare voce e mascotte in lezione**: elenco in preparazione da F. Punti noti: voce con lo schermo bloccato (utente, iPad); «Accendi l'audio» anche in quiz e flashcard; voce che rilegge il paragrafo dopo «C'è un errore?». F ha già il suo elenco (47 voci, 16 mai provate); D scrive il proprio alla cieca. Elenco di F: `progetti/2026-12-23-revisioni/voce-elenco-F.md` (D non lo apre prima del suo).
   - Già trovati da D: un Wind aperto non cambia aspetto quando arriva da un altro dispositivo; stile e colore cambiati su due dispositivi senza rete, resta solo l'ultimo; frecce della tastiera nelle scelte uniche.

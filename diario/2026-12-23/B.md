@@ -622,3 +622,7 @@
 
 ## 21:57Z
 - F: testa unica b42e6393 (3.1.a, 3.1.b, occhi), pre-push verde, CI 51447469222; a D prima di E. aiuti.js a 75 byte dal tetto. Elenco 3.3 di F salvato.
+
+## 22:03Z
+- ONLINE Ricalcola: main 91bee8f2 (CI del ramo verde, D sì, pre-push verde 293 s, ok condizionato dell’utente). Artefatto 1798063395-0ea7: 8 file, 365 su 365 uguali alla build. Sito in pubblicazione (run 51448632580).
+- Dopo il push C ha chiarito 1.4.c: è un errore di 91bee8f2 con esame fra 3–5 giorni e taglio 7; correzione pronta in locale, da pubblicare presto. D: sì a F b42e6393 con due rilievi (3.1.c, 3.1.d). Elenco 3.3 di D salvato.
