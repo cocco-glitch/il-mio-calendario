@@ -12,11 +12,13 @@ const PaginaLibro = (() => {
   const aperti = new Map<string, Promise<DocPdf | null>>(), immagini = new Map<string, Promise<string | null>>();
   /** Il PDF che contiene la pagina n del libro (con i segmenti, il primo che parte prima di n) e la sua prima pagina meno uno. */
   const segmento = (lib: LibroRec, n: number) => pdfDiPagina(lib, n);   // allineamento R5 2: la conversione unica di app.js
+  /** Nome in memoria di una pagina: il PDF con la sua versione, così un PDF sostituito non mostra le figure di prima. L'assenza non si ricorda: può arrivare dopo. */
+  const chiave = (lib: LibroRec, n: number) => { const s = segmento(lib, n); return s ? (s.f.id || s.f.nome) + '@' + s.f.versione + '|' + (n - s.base) : ''; };
   /** Pagina n del libro → documento aperto e pagina dentro il suo PDF. Prima la copia locale, in Claude anche il pezzo su Drive. */
   async function pagina(lib: LibroRec, n: number): Promise<{ doc: DocPdf; n: number } | null> {
     const sg = segmento(lib, n); if (!sg) return null;
-    const id = sg.f.id || sg.f.nome; let d = aperti.get(id);
-    if (!d) aperti.set(id, d = PdfCache.prendi(id, undefined, id.startsWith('locale-') ? sg.f.versione || id.slice(7) : undefined, true).then(x => TestoPdf.apri(x), () => null));
+    const id = sg.f.id || sg.f.nome, k = id + '@' + sg.f.versione; let d = aperti.get(k);
+    if (!d) aperti.set(k, d = PdfCache.prendi(id, undefined, id.startsWith('locale-') ? sg.f.versione || id.slice(7) : undefined, true).then(x => TestoPdf.apri(x)).catch(() => { aperti.delete(k); return null; }));
     const x = await d;
     if (x && n - sg.base <= x.numPages) return { doc: x, n: n - sg.base };
     // allineamento 1 del PDF in pezzi (16/12): nell'artefatto, senza il PDF intero, la pagina dal suo pezzo su Drive
@@ -25,9 +27,9 @@ const PaginaLibro = (() => {
   /** JPEG della pagina (una volta per pagina); `soloFigure`: null se la pagina non ha una figura vera. `aperta`: il documento che il
    *  chiamante ha già aperto (il lettore, allineamento R5 4): stessa memoria, nessuna seconda copia del PDF. */
   function immagine(lib: LibroRec, n: number, soloFigure = false, aperta?: { doc: DocPdf; n: number }): Promise<string | null> {
-    const k = lib.id + '|' + n + '|' + soloFigure; let p = immagini.get(k);
+    const k = chiave(lib, n) + '|' + soloFigure; let p = immagini.get(k);
     if (!p) immagini.set(k, p = (aperta ? Promise.resolve(aperta) : pagina(lib, n)).then(async q => {
-      if (!q) return null;
+      if (!q) { immagini.delete(k); return null; }
       await caricaChunk('mano-editor.js', () => typeof immagineLettore !== 'undefined');
       return immagineLettore(q.doc, q.n, soloFigure);
     }).catch(() => null));
@@ -88,5 +90,5 @@ const PaginaLibro = (() => {
     for (const d of aperti.values()) void d.then(x => TestoPdf.chiudi(x));
     aperti.clear(); immagini.clear();
   }
-  return { segmento, pagina, immagine, righe, fascia, ritaglia, libera };
+  return { segmento, chiave, pagina, immagine, righe, fascia, ritaglia, libera };
 })();

@@ -22,10 +22,11 @@ const FigureLibro = (() => {
   const unisci = (a: Box, b: Box): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
   const mul = (m: number[], n: number[]) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
   const memo = new Map<string, Promise<unknown>>();
-  /** Cache piccola: al più 24 voci (ritagli in JPEG), la più vecchia esce. */
-  function una<T>(k: string, f: () => Promise<T>): Promise<T> {
+  /** Cache piccola: al più 24 voci (ritagli in JPEG), la più vecchia esce; «PDF assente» non si ricorda. */
+  function una<T>(k: string, lib: LibroRec, n: number, f: () => Promise<T>): Promise<T> {
+    if (typeof PaginaLibro != 'undefined') k += PaginaLibro.chiave(lib, n);
     let p = memo.get(k) as Promise<T> | undefined;
-    if (!p) { memo.set(k, p = f()); p.catch(() => memo.delete(k)); if (memo.size > 24) memo.delete(memo.keys().next().value!); }
+    if (!p) { memo.set(k, p = f()); const via = () => memo.delete(k); p.then(x => x ?? via(), via); if (memo.size > 24) memo.delete(memo.keys().next().value!); }
     return p;
   }
 
@@ -106,7 +107,7 @@ const FigureLibro = (() => {
   }
 
   /** Il ritaglio della figura in JPEG, largo `px` (la scala non passa 12 e il disegno 4 milioni di pixel). */
-  const ritaglio = (lib: LibroRec, n: number, f: Fig, px = 1400) => una('r|' + lib.id + '|' + n + '|' + f.box.join() + '|' + px, async () => {
+  const ritaglio = (lib: LibroRec, n: number, f: Fig, px = 1400) => una(f.box.join() + '|' + px + '|', lib, n, async () => {
     const q = await PaginaLibro.pagina(lib, n); if (!q) return null;
     const pg = await q.doc.getPage(q.n) as Pg, v1 = pg.getViewport({ scale: 1 }), [l, t, r, b] = f.box, w = (r - l) * v1.width, hh = (b - t) * v1.height;
     const s = Math.min(px / w, 12, Math.sqrt(4e6 / (w * hh))), c = document.createElement('canvas');
@@ -116,7 +117,7 @@ const FigureLibro = (() => {
     return c.toDataURL('image/jpeg', .85);
   });
   /** Figure trovate nella pagina n del libro (null: PDF assente). */
-  const diPagina = (lib: LibroRec, n: number) => una('f|' + lib.id + '|' + n, async () => {
+  const diPagina = (lib: LibroRec, n: number) => una('f|', lib, n, async () => {
     const q = await PaginaLibro.pagina(lib, n); return q ? trova(await q.doc.getPage(q.n), Locale.didascalia) : null;
   }).catch(() => null);
 
