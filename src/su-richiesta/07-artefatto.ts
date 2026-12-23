@@ -409,18 +409,18 @@ const Artefatto = (() => {
     needs_reauth: 'Ricollega Google Drive dai connettori di Claude e riprova', not_granted: 'Accesso a Google Drive non concesso a questa pagina', rate_limited: 'Troppe richieste a Drive: riprova tra un minuto', muto: 'Drive non ha risposto in tempo: riprova' };
   /** 23/12 (D): una lettura senza risposta non lascia più ferma la schermata che la aspetta (lezione, lettore, quiz, chat): 60 s per un contenuto (al più 10 MB),
    *  20 s per elenchi e metadati. Le scritture no: scadute qui, su Drive potrebbero essere riuscite. `scadute`: chi richiede subito la stessa cosa (un secondo
-   *  tentativo interno) non aspetta un altro minuto; più tardi («Prova di nuovo») si chiede davvero, e se intanto arriva la risposta vecchia (rete lenta)
-   *  vale quella: solo per un contenuto e per 5 minuti, un elenco o una data vecchi sarebbero sbagliati. */
+   *  tentativo interno) non aspetta un altro minuto; più tardi («Prova di nuovo») si chiede davvero. Per un contenuto, entro 5 minuti,
+   *  la risposta vecchia può essere solo lenta: le si danno altri 15 s da sola (due scarichi insieme andrebbero a metà velocità), poi si richiede e vale la prima. */
   const scadute = new Map<string, { t: number; r: Promise<RispMcp> }>(); let muto = 0;
   async function strumento(nome: string, input: object): Promise<RispMcp> {
     const m = await prendiMcp();
     if (!m) throw errore('Il connettore Google Drive non è disponibile in questa pagina', { codice: 'assente' });
-    let t = 0; const k = nome + JSON.stringify(input), v = scadute.get(k), fa = v ? performance.now() - v.t : 1e9, subito = fa < 1e3, file = /^download/.test(nome), s = subito ? 1 : file ? 60e3 : /^(search|get)/.test(nome) ? 20e3 : 0;
-    const nuova = subito ? v!.r : m.callTool('Google Drive', nome, input), r = !subito && file && fa < 3e5 ? Promise.race([nuova, v!.r.catch(() => nuova)]) : nuova;
+    let t = 0, poi = 0; const k = nome + JSON.stringify(input), v = scadute.get(k), fa = v ? performance.now() - v.t : 1e9, subito = fa < 1e3, file = /^download/.test(nome), lenta = file && !subito && fa < 3e5, s = subito ? 1 : lenta ? 100e3 : file ? 60e3 : /^(search|get)/.test(nome) ? 20e3 : 0;
+    const chiedi = () => m.callTool('Google Drive', nome, input), nuova = subito ? v!.r : lenta ? new Promise<void>(ok => { poi = window.setTimeout(ok, 15e3); }).then(chiedi) : chiedi(), r = lenta ? Promise.race([nuova, v!.r.catch(() => nuova)]) : nuova;
     try { const x = await (s ? Promise.race([r, new Promise<never>((_, no) => { t = window.setTimeout(() => { r.catch(() => 0); scadute.set(k, { t: muto = performance.now(), r }); no({ code: 'muto' }); }, s); })]) : r); scadute.delete(k); return x; }
     catch (e) { const c = String((e as { code?: string })?.code || ''), t = String((e as Error)?.message || c || e);   // P-13.1 (SCOUT 13): niente errore tecnico in inglese
       throw errore(SPIEGA[c] || (/no reply|request failed/i.test(t) ? 'Claude non ha risposto: riprovo tra 10 minuti' : 'Drive ha rifiutato la richiesta: ' + t.slice(0, 160)), { codice: c }); }
-    finally { clearTimeout(t); }
+    finally { clearTimeout(t); clearTimeout(poi); }
   }
   /** Risposta del connettore → oggetto: `payload` se c'è, altrimenti il primo testo JSON. */
   function oggetto<T>(r: RispMcp): Partial<T> {
