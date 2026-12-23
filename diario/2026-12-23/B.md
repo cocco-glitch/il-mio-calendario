@@ -493,3 +493,7 @@
 - Handoff su Drive riscritto con la regola «dall’errore al sistema» e lo stato di stasera (id 1hxIXClUI3m1-OyMEWCOte8ASr5w6otRi, 16.972 byte); il vecchio è «(vecchio 23-12 b)». C e D scrivono ciascuno il proprio elenco del sistema «piano» senza vedersi.
 - A: 40753cfb cambiava solo il test (attesa di due fotogrammi), CI annullata; si aspetta la correzione vera nell’app.
 - E: figure automatiche in patch (2c316c4e), voce di Claude e del dispositivo alla pari, 1,6 KB su 2; corretti 4 difetti mai andati online. Elenco del sistema figure in 731e5372: 51 voci, 22 mai provate; due sospetti sul codice online da riprodurre (PDF sostituito, PDF arrivato tardi).
+
+## 20:46Z
+- A: **40753cfb**, app identica a 6bac9616, cambia solo il test (due fotogrammi dopo lo scorrimento). CI 51433869575 in corso, D sta ricontrollando l’unione. A non ha seguito la richiesta di B (salvare al focusin) perché misurata inefficace: il browser scorre prima degli eventi. B ha verificato con gesti veri: 24/24 con rotella e clic da 60 ms in su, 32/32 col dito. Accettato.
+- Difetto dichiarato che va online: se si scorre col campo già attivo e poi si chiede, si torna al punto di prima. Nessun dato perso. Prima voce di A dopo la messa online, poi revisione completa di «Chiedi a Wind».
