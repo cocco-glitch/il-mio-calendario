@@ -1004,14 +1004,13 @@ await t('P0 Biblioteca: cestino del singolo PDF, ripristino, eliminazione protet
   vero(e.pdfVia.D2 > 0 && r.pdfVia.D2 < 0, 'il segno per l’altro dispositivo: eliminato / rimesso (22/12)');
   eq([BUI.citato([e], 'D2'), BUI.citato([c], 'D2'), BUI.citato([e, L('x', 'X', [{ nome: 'y.pdf', id: 'Z', precedenti: [{ id: 'D2', quando: 1 }] }])], 'D2')], [false, true, true], 'byte liberati solo se nessun libro (cestino e versioni precedenti compresi) cita l’id');
   eq([BUI.giaPresente([lib], 'D1')?.cestino, BUI.giaPresente([c], 'D2')?.cestino, BUI.giaPresente([c], 'NO')], [false, true, null], 'doppione attivo / nel cestino / nuovo');
-  eq(BUI.spostabili([lib, L('b', 'Botanica', [{ nome: 'b.pdf', id: 'B1' }])], new Set(['D1', 'B1'])), { interi: ['b'], parziali: ['Anatomia'] }, 'cartella solo per libri interi: selezione parziale rifiutata');
   eq(BUI.nomeLibero(id => id === 'lib-bio-anatomia-2', 'BIO', 'Anatomia'), 'Anatomia (3)', 'libro separato con lo stesso titolo: id libero, nessuna sovrascrittura');
   const v2 = BIB.unisci(lib, lib.id, 'BIO', 'Anatomia', '', { nome: 'a 301-600.pdf', id: 'D9', versione: 'v2' }, 77);
   eq([v2.pdf[1].id, v2.pdf[1].precedenti, v2.pdf[0].precedenti, v2.risoluzioniStudio === lib.risoluzioniStudio], [['D9'][0], [{ id: 'D2', versione: 'v1', pagine: undefined, quando: 77 }], undefined, true], 'nuova versione: storico della sola versione sostituita, percorso conservato');
   eq(BIB.unisci(lib, lib.id, 'BIO', 'Anatomia', '', { nome: 'a 1-300.pdf', id: 'D1', versione: 'v1', pagine: 300 }).pdf[0].precedenti, undefined, 'stesso file: nessuna versione nuova');
   vero(/!citato\(resto, id\)\) await liberaCache\(id\)/.test(srcBibUI) && /if \(!id\.startsWith\('locale-'\)\) return;/.test(srcBibUI), 'cache liberata solo per file locali non più citati; Drive mai toccato');
   vero(/if \(usi\.length \|\| piani\)/.test(srcBibUI) && /'↶ Annulla'/.test(srcBibUI) && /spazio del dispositivo esaurito/.test(srcBibUI), 'blocco se in uso, Annulla, quota');
-  vero(nelChunk('biblioteca-ui.js', '07-bibliotecaui.js') && nelWorker('biblioteca-ui.js') && /caricaChunk\('biblioteca-ui\.js'/.test(srcBib), 'chunk biblioteca-ui.js: build, sw, caricato da Biblioteca.apri');
+  vero(nelChunk('biblioteca-ui.js', '07-bibliotecaui.js') && nelWorker('biblioteca-ui.js') && /await caricaBibliotecaUI\(\)/.test(srcBib), 'chunk biblioteca-ui.js: build, sw, caricato da Biblioteca.apri');
   const lib3 = L('lib-bio-p', 'Parti', [{ nome: 'p1.pdf', id: 'P1' }, { nome: 'p2.pdf', id: 'P2' }, { nome: 'p3.pdf', id: 'P3' }]);
   let x = BUI.cestinaPdf(lib3, new Set(['P1', 'P2']), 9); x = BUI.ripristinaPdf(BUI.ripristinaPdf(x, 'P1'), 'P2');
   eq(x.pdf.map(p => p.id), ['P1', 'P2', 'P3'], 'Annulla rimette le parti nel loro ordine');
@@ -1022,11 +1021,15 @@ await t('Biblioteca come scheda: viste, cartelle, ricerca per libro, ambito libr
   const L = (id, nome, pdf, o = {}) => ({ id, type: 'libro', nome, materia: 'BIO', pdf, fonte: 'auto', mappa: null, ...o });
   const libs = [L('a', 'Anatomia', [{ nome: 'an.pdf', id: 'locale-abc', versione: 'abc' }, { nome: 'an2.pdf', id: 'D2' }], { preferito: true, updatedAt: 5 }),
     L('b', 'Botanica', [{ nome: 'bot.pdf', id: 'D3' }], { cartella: 'Esame 1', updatedAt: 9 }), L('c', 'Vuoto', [], { pdfCestino: [{ nome: 'v.pdf', id: 'D4', via: 1 }] })];
+  // 23/12: la cartella di un libro la dice Cartelle (test/cartelle.mjs), non più il campo del libro
+  const CART = vm.runInContext(crB3(import.meta.url)('typescript').transpileModule(leggi('su-richiesta/07-cartelle.ts'), { compilerOptions: { target: 7 } }).outputText + '\n;Cartelle',
+    vm.createContext({ Map, Array, String, Set, nomeMateria: m => 'Biologia ' + m, Stato: { ver: 1, tutti: t => t === 'libro' ? libs : [], prendi: () => undefined } }));
   const BP = vm.runInContext(crB3(import.meta.url)('typescript').transpileModule(srcBibPag, { compilerOptions: { target: 7 } }).outputText + '\n;BibliotecaPagina',
-    vm.createContext({ Map, Array, String, Set, Biblioteca: { libri: () => libs }, nomeMateria: m => 'Biologia ' + m, Stato: { rec: new Map() } }));
-  const vista = (v, c = '') => { BP.stato.vista = v; BP.stato.cerca = c; return BP.filtra().map(l => l.id); };
-  eq([vista('tutti'), vista('preferiti'), vista('dispositivo'), vista('drive'), vista('recenti')], [['a', 'b'], ['a'], ['a'], ['a', 'b'], ['b', 'a']], 'viste: libri senza PDF attivi nascosti, recenti per data');
-  eq([vista('c:Esame 1'), vista('c:Biologia BIO'), vista('tutti', 'biolog an2'), vista('tutti', 'BOT')], [['b'], ['a'], ['a'], ['b']], 'cartella (o materia) e ricerca su titolo, materia, cartella e file');
+    vm.createContext({ Map, Array, String, Set, Biblioteca: { libri: () => libs }, nomeMateria: m => 'Biologia ' + m, Cartelle: CART, Stato: { rec: new Map() } }));
+  // 23/12 (cartelle): «tutti» = la cartella aperta; dove sta il file è un filtro, che vale su ogni vista e, come la ricerca, guarda in tutte le cartelle
+  const vista = (v, c = '', qui = '', filtro = '') => { Object.assign(BP.stato, { vista: v, cerca: c, qui, filtro }); return BP.filtra().map(l => l.id); };
+  eq([vista('preferiti'), vista('tutti', '', '', 'dispositivo'), vista('tutti', '', '', 'drive'), vista('preferiti', '', '', 'drive'), vista('recenti')], [['a'], ['a'], ['a', 'b'], ['a'], ['b', 'a']], 'viste e filtro: libri senza PDF attivi nascosti, recenti per data');
+  eq([vista('tutti'), vista('tutti', '', CART.di('b')), vista('tutti', '', CART.di('a')), vista('tutti', 'biolog an2'), vista('tutti', 'BOT', CART.di('a')), vista('tutti', 'esame')], [[], ['b'], ['a'], ['a'], ['b'], ['b']], 'cartella aperta (o materia); ricerca ovunque su titolo, materia, cartella e file');
   vero(/'Seleziona il libro '/.test(srcBibPag) && /'PDF ' \+ p\.nome/.test(srcBibPag) && /libri selezionati/.test(srcBibPag) && /file selezionati/.test(srcBibPag), 'ambito dichiarato: libri interi nella lista, file nel dettaglio');
   vero(/'↶ Annulla'/.test(srcBibPag) && /BibliotecaUI\.eliminaPerSempre/.test(leggi('su-richiesta/07-bibliotecaviste.ts')), 'cestino reversibile ed eliminazione protetta condivisa con il foglio');
   const main = leggi('09-main.ts'), viste = leggi('08-viste.ts');

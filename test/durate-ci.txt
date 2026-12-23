@@ -550,3 +550,8 @@ chiudi_uguale 75 m
 piano_unico 40 m
 ripresi.mjs 1 m
 ripresi_errori 40 m
+cartelle.mjs 5 m
+cartelle_dati 25 m
+pari_data.mjs 5 m
+cartelle_trascina 60 m
+cartelle_vista 25 m

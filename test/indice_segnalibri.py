@@ -6,7 +6,7 @@ IT: PDF con etichette di pagina (pagine stampate). EN: PDF senza numeri (pagine 
 Un libro con l'indice stampato leggibile non carica il chunk. A 360 px la scheda Indice non scorre di lato."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, pdf_testo as pdf
+from comune import servi, pdf_testo as pdf, ai_libri
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -56,8 +56,8 @@ with sync_playwright() as p:
       const f = await Biblioteca.leggiFonte('locale-sg1'); return Pianificatore.unitaDaStruttura(MappaPiano.strutturaDaFonti([f])).map(x => x.titolo + ' ' + x.pagine.join('-')); }""")
     ok(u == ['Fagocitosi 3-4', 'Istamina 5-7', 'Anticorpi 8-8'], 'IT: il piano usa le pagine del PDF ricavate dalla mappa (%s)' % u)
     # interfaccia a 360 px: scheda Indice del libro EN
-    pg.evaluate("() => vai('biblioteca')"); pg.wait_for_selector('.bib-riga')
-    pg.locator('.bib-apri', has_text='Psychology test').first.click(); pg.wait_for_selector('.bib-dettaglio')
+    pg.evaluate("() => vai('biblioteca')"); pg.wait_for_selector('.bib-centro')
+    ai_libri(pg, 'Psychology test'); pg.locator('.bib-apri', has_text='Psychology test').first.click(); pg.wait_for_selector('.bib-dettaglio')
     pg.locator('.bib-dettaglio .segmenti button', has_text='Indice').click(); pg.wait_for_selector('.bib-indice li')
     ok(pg.locator('.bib-indice li').count() == 4, 'la scheda Indice mostra i 4 argomenti')
     ok(not pg.evaluate("(() => { const e = document.querySelector('.pagina.bib'); return e.scrollWidth > e.clientWidth + 1; })()"), 'a 360 px la scheda non scorre di lato')

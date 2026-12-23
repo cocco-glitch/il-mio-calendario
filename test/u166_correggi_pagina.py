@@ -4,7 +4,7 @@ il tipo opposto è rifiutato con un avviso e l'indice non cambia; ai bordi di un
 si accetta tutto; una pagina non valida dice come scriverla. Una correzione normale si salva (invariato)."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ai_libri
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -32,7 +32,7 @@ with sync_playwright() as p:
     pg.evaluate("() => { const a = window.avviso; window.avviso = (t, ...r) => { (window.__avvisi = window.__avvisi || []).push(String(t)); return a(t, ...r); }; }")
     pg.evaluate("""(ind) => Stato.salva({ id: 'lb-u166', type: 'libro', updatedAt: 0, nome: 'Biologia U166', materia: 'Biologia', fonte: 'auto', mappa: null,
       indice: ind, pdf: [{ nome: 'bio.pdf', id: 'locale-u166', versione: 'v1', pagine: 40 }] }, true)""", IND)
-    pg.evaluate("() => vai('biblioteca')"); pg.locator('.bib-apri', has_text='Biologia U166').click(); pg.wait_for_selector('.bib-dettaglio')
+    pg.evaluate("() => vai('biblioteca')"); ai_libri(pg, 'Biologia U166'); pg.locator('.bib-apri', has_text='Biologia U166').click(); pg.wait_for_selector('.bib-dettaglio')
     pg.locator('.bib-dettaglio .segmenti button', has_text='Indice').click(); pg.wait_for_selector('.bib-indice-menu')
     prima = pg.evaluate(VOCI)
     a = correggi(pg, '2 Il DNA', 'xii')

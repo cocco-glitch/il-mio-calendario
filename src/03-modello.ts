@@ -163,7 +163,7 @@ const FORMA_REC: Record<string, Forma> = {
   appunto: NOTA_, nota: NOTA_, categoria: { 'nome+': '' }, mazzo: { 'nome+': '' }, materia: { 'nome+': '' }, carta: { 'f+': '', 'r+': '', origine: { scheda: T_ } },
   esame: { 'data!': GG_, materie: [T_] }, memoria: { 'er!': T_, ultimo: T_ }, mappa: { 'nodi?': [{ 'id!': T_, padre: T_, 't+': '' }], legami: [{ 'da!': T_, 'a!': T_ }] }, sessione: { m: T_, 'data!': GG_, inizio: '', k: T_, dev: T_, lz: { '0!': T_, '1!': 0, '2!': 0 } }, uso: { 'g!': GG_, 'l+': [[]] }, progresso: { deboli: [[]] },
   statq: { 'sk+': '' }, domanda: { 'schedaId+': '' }, simulazione: { 'data!': T_, deboli: [[]] }, esitoesame: ESITO_, fotoesame: ESITO_,
-  sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
+  cartella: { 'nome+': '' }, posto: { 'dove+': '' }, sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
   innesto: { 'k!': T_, 'cod!': T_, 'data!': GG_, 'sub!': SUB_, ripassi: [{}] },
   impostazioni: Object.fromEntries(LISTE_IMP.map(k => [k, []])),
   'pacchetto step': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'materie?': [{ 'm!': T_, 'sottostep+': [SUB_] }] } },
@@ -584,7 +584,7 @@ const Stato = (() => {
      *  U-007 (D16): `ripristina` riporta il record del backup anche sopra uno più recente; `mancanti` rimette solo ciò che qui
      *  manca o è eliminato. Il record prende updatedAt = ora, così vince anche nella sincronizzazione; con `mancanti` solo se qui era eliminato. */
     unisci(esterni: Rec[], modo: 'unisci' | 'mancanti' | 'ripristina' = 'unisci'): number {
-      const cambiati: Rec[] = [];
+      const cambiati: Rec[] = [], coperte: Rec[] = [];
       const ora = Date.now(), limite = ora + 86400000;   // U-045: un updatedAt oltre domani non vince per sempre
       const senzaData = (r: Rec) => JSON.stringify({ ...r, updatedAt: 0, acc: 0 });
       const prima = esterni.length >= 20 && typeof CopieLocali !== 'undefined' ? tutto() : null;   // P0-5: fotografia per la copia «prima dell'unione»
@@ -612,9 +612,19 @@ const Stato = (() => {
         // L-A (21/12): la lezione si unisce schermata per schermata (UnioneLz), non «vince l'ultimo» sul record intero: la PWA che
         // salvava solo la posizione cancellava le schermate scritte in Claude. Come per aiutiVisti, +1 ms rispedisce l'unione.
         if (modo === 'unisci' && mio && e.type === 'lezione' && mio.type === 'lezione') {
-          const nuovo = (e.updatedAt || 0) > (mio.updatedAt || 0), u = UnioneLz.unisci((nuovo ? e : mio) as LezioneRec, (nuovo ? mio : e) as LezioneRec);
-          const pari = e.updatedAt === mio.updatedAt && !e.deleted && !mio.deleted && !(e.acc && mio.acc && e.acc !== mio.acc), r = u || pari ? StatQC.riparti((u || mio) as Rec, e) : mio;
+          const nuovo = (e.updatedAt === mio.updatedAt ? StatQC.scelta(mio, e) : (e.updatedAt || 0) > (mio.updatedAt || 0) && e) === e, u = UnioneLz.unisci((nuovo ? e : mio) as LezioneRec, (nuovo ? mio : e) as LezioneRec);
+          const pari = e.updatedAt === mio.updatedAt && !e.deleted && !mio.deleted && !(e.acc && mio.acc && e.acc !== mio.acc), r = u || pari ? StatQC.riparti((u || (nuovo ? e : mio)) as Rec, e) : mio;
           if (r !== mio) { rec.set(e.id, r); cambiati.push(r); ver++; continue; }
+        }
+        // 23/12: stessa data, contenuto diverso. Capita a due dispositivi indietro con l'orologio (tutti e due scrivono «ricevuta + 1»): ognuno teneva il suo per sempre.
+        // Vince la stessa copia ovunque: quella non eliminata, poi un ordine fisso. Se è quella di qui prende +1 (riparti), se no non ripartirebbe
+        if (modo === 'unisci' && mio && mio.updatedAt === e.updatedAt && !(e.acc && mio.acc && e.acc !== mio.acc)) {
+          const w = StatQC.scelta(mio, e), via = w === mio ? e : mio;
+          if (w) {
+            const r = StatQC.riparti(w, e), o = ORIGINE.get(w); if (o) ORIGINE.set(r, o); rec.set(e.id, r); cambiati.push(r); ver++;
+            if (!via.deleted) coperte.push(copiaRec(intero(via)));   // qui resta una copia intera: la correzione dell'altra si ritrova nel cestino
+          }
+          continue;
         }
         const forza = modo === 'ripristina' ? !mio || senzaData(mio) !== senzaData(e) : modo === 'mancanti' ? (!mio || !!mio.deleted) && !e.deleted : false;
         // 22/12: con «mancanti» la data di adesso solo sopra una lapide di qui. Su un dispositivo vuoto, prima della prima sync, un backup vecchio
@@ -624,6 +634,7 @@ const Stato = (() => {
         if (modo === 'ripristina') e = UnioneCampi.notifiche(e, mio);
         if (modo === 'unisci' ? !mio || (e.updatedAt || 0) > (mio.updatedAt || 0) : forza) { rec.set(e.id, e); cambiati.push(e); ver++; }
       }
+      if (coperte.length && typeof CopieLocali !== 'undefined') void CopieLocali.cestino(coperte, true);   // tutte insieme: ogni scrittura rilegge e ricomprime l'intero cestino
       if (prima && cambiati.length >= 20) CopieLocali.primaDiUnire(JSON.stringify(prima), prima.filter(r => !r.deleted).length);
       if (cambiati.length) { traccia(scrivi(cambiati), cambiati); notifica(); if (typeof Carte !== 'undefined') Carte.corrette(cambiati); }
       return cambiati.length;
@@ -693,6 +704,8 @@ const StatQC = {
   },
   canon(x: any): any { return x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o: any, k) => { o[k] = StatQC.canon(x[k]); return o; }, {}) : x; },
   uguali(a: any, b: any): boolean { return a === b || JSON.stringify(StatQC.canon(a)) === JSON.stringify(StatQC.canon(b)); },
+  /** Fra due copie con la stessa data, la stessa ovunque: quella non eliminata, poi un ordine fisso che non dipende dall'ordine dei campi né dall'account. null = stesso contenuto. */
+  scelta<T extends Rec>(a: T, b: T): T | null { const v = (r: Rec) => (r.deleted ? '0' : '1') + JSON.stringify(StatQC.canon({ ...r, acc: 0 })), x = v(a), y = v(b); return x === y ? null : x > y ? a : b; },
   /** 22/12: r = ciò che esce dall'unione, b = la copia arrivata. Se r è diverso ma non più nuovo di b (due dispositivi sincronizzati nello stesso momento:
    *  il secondo ha coperto il file del primo), +1 ms: se no la modifica restava solo qui finché non si salvava altro. */
   riparti<T extends Rec>(r: T, b: Rec): T { return (r.updatedAt || 0) > (b.updatedAt || 0) || StatQC.uguali(r, b) ? r : { ...r, updatedAt: (b.updatedAt || 0) + 1 }; },

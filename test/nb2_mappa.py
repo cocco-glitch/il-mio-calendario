@@ -14,7 +14,7 @@ B, C e D provano le stesse cose sulla mappa nuova (rettangoli con data-stato, .m
 Servizi simulati: nessuno (tutto locale)."""
 import os, re
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ai_libri
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -57,7 +57,7 @@ with sync_playwright() as p:
        'A (EN): la voce «1 …» è il padre di 1.1 e 1.2, «Index» resta in cima (%s)' % [(n['num'], n['t'], len(n['f'])) for n in en])
     # C: dalla pagina del libro: la mappa nasce nell'editor
     pg.evaluate("() => vai('biblioteca')"); pg.wait_for_selector('.bib-cerca')
-    pg.get_by_text('Fisiologia NB2').first.click()
+    ai_libri(pg, 'Fisiologia NB2'); pg.get_by_text('Fisiologia NB2').first.click()
     pg.wait_for_selector('[data-bib="mappa"]', timeout=8000)
     pg.click('[data-bib="mappa"]'); pg.wait_for_selector('.mp-tela .mp-nodo', timeout=8000)
     pg.wait_for_function("() => document.querySelector('.mp-nodo[data-stato]')", timeout=8000)

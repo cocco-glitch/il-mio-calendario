@@ -4,7 +4,7 @@ con «Seleziona» in testata o con «Seleziona» tenendo premuto un libro; «Des
 Percorso in Chromium a 360 px: Studio › Biblioteca con due libri (uno preferito), dettaglio del preferito. Servizi simulati: nessuno (dati locali)."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ai_libri
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -25,7 +25,7 @@ with sync_playwright() as p:
       for (const [id, nome, pref] of [['L1', 'Biochimica', true], ['L2', 'Fisiologia', false]])
         Stato.salva({ id, type: 'libro', updatedAt: 0, nome, materia: 'Biologia', cartella: 'Biologia', preferito: pref, pdf: [{ id: 'drv-' + id, nome: nome + '.pdf', pagine: 10 }], fonte: 'auto', mappa: null }, true);
       vai('biblioteca'); }""")
-    pg.wait_for_selector('.bib-riga', timeout=8000)
+    ai_libri(pg)
     ok(pg.locator('.bib-riga input[type=checkbox]').count() == 0, 'A: nessuna casella sulle righe finché non si seleziona (%d)' % pg.locator('.bib-riga input[type=checkbox]').count())
     piena = pg.evaluate("() => { const r = [...document.querySelectorAll('.bib-riga')].find(x => x.textContent.includes('Biochimica')); const p = r && r.querySelector('.bib-tit svg path'); return p ? p.getAttribute('fill') : null; }")
     ok(piena == 'currentColor', 'B: il preferito ha la stella piena (fill=%s)' % piena)
@@ -42,7 +42,7 @@ with sync_playwright() as p:
     pg.locator('.lungo-voce', has_text='Seleziona').click(); pg.wait_for_selector('.bib-sel')
     ok(pg.locator('.bib-riga input:checked').count() == 1 and pg.locator('.bib-sel').count() == 1, 'F: «Seleziona» dal tocco prolungato sceglie quel libro (%s, %d caselle, %d scelte, dettaglio %d)' % (voci, pg.locator('.bib-riga input').count(), pg.locator('.bib-riga input:checked').count(), pg.locator('.bib-dettaglio').count()))
     pg.locator('.bib-sel').get_by_role('button', name='Deseleziona').click(); pg.wait_for_selector('.bib-sel', state='detached')
-    pg.locator('.bib-apri', has_text='Biochimica').click(); pg.wait_for_selector('.bib-testa button[aria-pressed]')
+    ai_libri(pg, 'Biochimica'); pg.locator('.bib-apri', has_text='Biochimica').click(); pg.wait_for_selector('.bib-testa button[aria-pressed]')
     st = pg.evaluate("() => { const b = document.querySelector('.bib-testa button[aria-pressed]'); const p = b && b.querySelector('svg path'); return b ? [b.getAttribute('aria-pressed'), p ? p.getAttribute('fill') : b.textContent] : null; }")
     ok(st == ['true', 'currentColor'], 'G: nel dettaglio il preferito ha la stella piena (%s)' % st)
     ok(not pe, 'H: nessun errore JS (%s)' % pe[:2])

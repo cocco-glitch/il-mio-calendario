@@ -8,7 +8,7 @@ B) tocco prolungato sull'argomento: le 3 voci; «Correggi la pagina» apre la do
    (riga ⚠ fuori ordine → domanda della pagina). C) voce tutorial «lungoindice» in ELENCO, ancorata a un argomento."""
 import os, sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, ai_libri
 
 srv, BASE = servi()
 err = []
@@ -43,7 +43,7 @@ with sync_playwright() as p:
       await Stato.salva({ id: 'bu1', type: 'libro', updatedAt: 0, nome: 'Biologia di prova', materia: 'Biologia', fonte: 'auto', mappa: null,
         pdf: [{ nome: 'Biologia.pdf', id: 'locale-bu1', versione: 'v1', pagine: 1200 }], indice: ind.map(([c, p]) => ({ capitolo: c, pagina: p })) }, true);
       vai('biblioteca'); }""", IND)
-    pg.locator('.bib-apri', has_text='Biologia di prova').first.click(); pg.wait_for_selector('.bib-dettaglio')
+    ai_libri(pg, 'Biologia di prova'); pg.locator('.bib-apri', has_text='Biologia di prova').first.click(); pg.wait_for_selector('.bib-dettaglio')
     pg.locator('.bib-dettaglio .segmenti button', has_text='Indice').click(); pg.wait_for_selector('ol.bib-indice')
 
     # A) misure

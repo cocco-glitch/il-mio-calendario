@@ -6,7 +6,7 @@ G      l'ultimo lotto chiede almeno 3 domande (entro il lotto adattivo) quando n
 D      scheda del libro in Biblioteca: «Prepara i quiz dell'esame» (se un piano usa il libro) e «Crea piano» su quel libro."""
 import functools, http.server, os, threading, time
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ai_libri
 from mock_cervello import MOCK_CERVELLO
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
@@ -100,7 +100,7 @@ with sync_playwright() as p:
       PianiAI.salvaPiano(r.piano); return r.piano.id; }""")
     ok(bool(piano), 'D: piano di prova sul libro (%s)' % piano)
     def apri_libro(id_):
-        pg.evaluate(PULISCI); pg.evaluate("(id) => { if (typeof BibliotecaPagina !== 'undefined') BibliotecaPagina.stato.libro = ''; vai('biblioteca'); }", id_); pg.wait_for_selector('.bib-riga')
+        pg.evaluate(PULISCI); pg.evaluate("(id) => { if (typeof BibliotecaPagina !== 'undefined') BibliotecaPagina.stato.libro = ''; vai('biblioteca'); }", id_); ai_libri(pg, pg.evaluate("(id) => Stato.prendi(id).nome", id_))
         pg.locator('.bib-riga', has_text=pg.evaluate("(id) => Stato.prendi(id).nome", id_)).locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
     apri_libro('lib-d')
     prep = pg.locator('[data-bib=prepara]'); crea = pg.locator('[data-bib=piano]')

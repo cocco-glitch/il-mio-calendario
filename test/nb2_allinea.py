@@ -11,7 +11,7 @@
 Due materie e due lingue come in nb2_mappa (fisiologia IT, economia EN). Servizi simulati: nessuno (tutto locale)."""
 import os, re, glob
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ai_libri
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -50,7 +50,7 @@ with sync_playwright() as p:
     # app ricaricata: i chunk si caricano dal percorso vero, non dal test
     pg.reload(); pg.wait_for_selector('.tabbar')
     pg.evaluate("() => vai('biblioteca')"); pg.wait_for_selector('.bib-cerca')
-    pg.get_by_text('Fisiologia NB2').first.click(); pg.wait_for_selector('[data-bib="mappa"]', timeout=8000)
+    ai_libri(pg, 'Fisiologia NB2'); pg.get_by_text('Fisiologia NB2').first.click(); pg.wait_for_selector('[data-bib="mappa"]', timeout=8000)
     pg.click('[data-bib="mappa"]'); pg.wait_for_selector('.mp-tela .mp-nodo', timeout=8000)
     pg.wait_for_function("() => document.querySelector('.mp-nodo[data-stato]')", timeout=8000)
     st = pg.evaluate("() => Object.fromEntries([...document.querySelectorAll('.mp-tela .mp-nodo')].map(e => [e.querySelector('.mp-t').textContent, e.dataset.stato || null]))")

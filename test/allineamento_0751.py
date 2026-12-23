@@ -7,7 +7,7 @@
    il generatore «van 't Hoff» non restituisce più null con glucosio e NaCl."""
 import functools, http.server, os, threading, time
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, apri_pieghe
+from comune import servi, ruolo_url, apri_pieghe, ai_libri
 from mock_cervello import MOCK_CERVELLO
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
@@ -71,7 +71,7 @@ with sync_playwright() as p:
       r.piano.vincoliAI = { ...(r.piano.vincoliAI || {}), sorgentiDriveIds: ['drv-lib-u'] }; r.piano.unita.forEach(u => { delete u.fileId; });   // legato al libro solo dalle sorgenti
       PianiAI.salvaPiano(r.piano);
       if (typeof BibliotecaPagina !== 'undefined') BibliotecaPagina.stato.libro = ''; vai('biblioteca'); }""")
-    pg.wait_for_selector('.bib-riga'); pg.locator('.bib-riga', has_text='Fisiologia di prova').locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
+    ai_libri(pg, 'Fisiologia di prova'); pg.locator('.bib-riga', has_text='Fisiologia di prova').locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
     studio = pg.locator('.bib-scheda', has_text='Studio').first.inner_text()
     usato = pg.locator('.bib-scheda', has_text='Usato da').first.inner_text()
     ok('Piano Fisiologia' in studio and pg.locator('[data-bib=prepara]').count() == 1, '3: il riquadro «Studio» trova il piano anche se le unità non hanno fileId (%s)' % studio.replace('\n', ' | '))

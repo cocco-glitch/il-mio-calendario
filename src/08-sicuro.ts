@@ -25,7 +25,7 @@ const Sicuro = (() => {
     }
     return out;
   }
-  const TIPI: Record<string, string> = { evento: 'evento', task: 'promemoria', appunto: 'appunto', nota: 'appunto', esame: 'esame', pacchetto: 'corso o piano', innesto: 'argomento', mappa: 'mappa', libro: 'libro', lezione: 'lezione', carta: 'flashcard', mazzo: 'mazzo', qcreato: 'quiz', memoria: 'ripasso', simulazione: 'simulazione' };
+  const TIPI: Record<string, string> = { evento: 'evento', task: 'promemoria', appunto: 'appunto', nota: 'appunto', esame: 'esame', pacchetto: 'corso o piano', innesto: 'argomento', mappa: 'mappa', libro: 'libro', cartella: 'cartella', lezione: 'lezione', carta: 'flashcard', mazzo: 'mazzo', qcreato: 'quiz', memoria: 'ripasso', simulazione: 'simulazione' };
   function nome(r: Rec): string { const t = String(r.titolo || r.nome || r.contenuto?.titolo || r.f || '').slice(0, 50); return (TIPI[r.type] || 'dato «' + r.type + '»') + (t ? ' «' + t + '»' : ''); }
   /** Le schermate che questa build ha già aperto qui: aprirne un'altra non scagiona quella che cade. */
   const dove = () => UI.scheda + (UI.scheda === 'studio' ? '/' + UI.studioVista : '');

@@ -95,17 +95,20 @@
  "360 · biblioteca": [
   "button | Cerca",
   "button | Suggerimenti di questa schermata",
-  "button | Vista: Tutti i materiali. Cambia vista",
+  "button | Vista: Biblioteca. Cambia vista",
   "button | ＋ Aggiungi",
+  "button | ＋ Cartella",
   "input:search | Cerca nella Biblioteca: titolo, cartella, argomento o file"
  ],
- "360 · biblioteca › ⋯ Vista: Tutti i materiali. Cambia vista": [
+ "360 · biblioteca › ⋯ Vista: Biblioteca. Cambia vista": [
+  "menuitem | Biblioteca · #",
+  "menuitem | Lezioni · #",
   "menuitem | Nel cestino · #",
+  "menuitem | Ovunque",
   "menuitem | Preferiti · #",
   "menuitem | Recenti",
-  "menuitem | Su Drive · #",
-  "menuitem | Su questo dispositivo · #",
-  "menuitem | Tutti i materiali · #"
+  "menuitem | Su Drive",
+  "menuitem | Su questo dispositivo"
  ],
  "360 · appunti": [
   "button | Altro degli appunti",
@@ -700,10 +703,13 @@
   "input:password | Chiave Gemini",
   "input:password | Chiave Groq",
   "select | Avviso dalla #ª volta #ª volta #ª volta #ª volta",
+  "select | Carattere di Wind Amichevole Diretto Coach Professore Ironico",
   "select | Livello Medie e biennio Superiori e maturità Università e concorsi Adulti e lavo",
   "select | Modalità esame Ultimi # giorni Spenta",
   "select | Modello Claude",
+  "select | Nuova sezione Studio Spenta In prova",
   "select | Ordine nel quiz della scheda sbagliate prima",
+  "select | Vecchie schede (Step) Archiviate Visibili",
   "select | scienze_sperimentali",
   "select | stem_calcolo",
   "summary | Avanzate",
@@ -736,6 +742,10 @@
   "button | Problemi tecnici (#)",
   "button | Suggerimenti di questa schermata",
   "input:checkbox | Carica le registrazioni audio su Drive"
+ ],
+ "360 · altro › dati › ⋯ Importa backup": [
+  "menuitem | Da un backup",
+  "menuitem | Prendi da Claude"
  ],
  "360 · quiz domanda": [
   "button | A #",
@@ -855,8 +865,9 @@
  "1280 · biblioteca": [
   "button | Cerca",
   "button | Suggerimenti di questa schermata",
-  "button | Vista: Tutti i materiali. Cambia vista",
+  "button | Vista: Biblioteca. Cambia vista",
   "button | ＋ Aggiungi",
+  "button | ＋ Cartella",
   "input:search | Cerca nella Biblioteca: titolo, cartella, argomento o file"
  ],
  "1280 · appunti": [

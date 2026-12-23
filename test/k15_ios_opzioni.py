@@ -6,7 +6,7 @@ Controllo: in Chromium (dove funzionano) le due opzioni restano.
 """
 import sys
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import servi, chiudi_rete, ruolo_url, ai_libri
 
 srv, BASE = servi()
 err = []
@@ -67,7 +67,7 @@ with sync_playwright() as p:
         pg.get_by_role('button', name='Chiudi pannello').click()
         pg.evaluate("() => document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(x => x.remove())")
         # lettore → ⋯
-        pg.evaluate(LIBRO, pdf(['Uno', 'Due'])); pg.wait_for_selector('.bib-apri'); pg.locator('.bib-apri').first.click(); pg.wait_for_selector('.bib-dettaglio')
+        pg.evaluate(LIBRO, pdf(['Uno', 'Due'])); ai_libri(pg); pg.locator('.bib-apri').first.click(); pg.wait_for_selector('.bib-dettaglio')
         pg.locator('.bib-dettaglio .segmenti button', has_text='File').click()
         pg.locator('button[aria-label="Leggi K15.pdf"]').click()
         pg.wait_for_selector('.visore .pdf-tela', timeout=30000)
