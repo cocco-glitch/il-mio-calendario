@@ -67,34 +67,36 @@ const Calcolo = (() => {
     if (!isFinite(x)) throw new Error('risultato non finito');
     return x;
   }
+  /** Segni d'elenco a inizio riga, sempre con lo spazio dopo: «- », «• », «1) », «1. », «a) ». Senza spazio «-5» è un meno. */
+  const ELENCO = /^\s*(?:(?:[-*•>→]|\d{1,2}[.)]|[a-z]\))\s+)*/;
   /** Variabili definite nelle righe precedenti: «nome = valore» (come Math Notes: valgono sotto la riga). */
   function variabili(righe: string[]): Record<string, number> {
     const v: Record<string, number> = {};
-    for (const r of righe) { const m = /^\s*(?:[-*]\s+)?([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*)\s*=\s*([^=]+?)\s*$/.exec(r); if (!m) continue; try { v[m[1]] = valuta(m[2], v); } catch (_) { /* non è una definizione */ } }
+    for (const r of righe) { const m = /^([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*)\s*=\s*([^=]+?)\s*$/.exec(r.replace(ELENCO, '')); if (!m) continue; try { v[m[1]] = valuta(m[2], v); } catch (_) { /* non è una definizione */ } }
     return v;
   }
   /** Numero all'italiana: virgola decimale, al massimo 6 cifre significative, notazione ·10^n se serve. */
   function formatta(x: number): string {
     if (x === 0) return '0';
     const a = Math.abs(x);
-    if (a >= 1e6 && (a < 1e7 || a < 1e12 && Number.isInteger(x))) return String(Math.round(x));   // 123456789 + 1 non perde cifre
+    if (a >= 1e6 && (a < 1e7 || a < 1e12 && Number.isInteger(x))) return String(+x.toFixed(2)).replace('.', ',');   // 123456789 + 1 non perde cifre
     if (a >= 1e7 || a < 1e-4) { const [m, e] = x.toExponential(3).split('e'); return m.replace(/\.?0+$/, '').replace('.', ',') + '·10^' + (+e); }
     return String(+x.toPrecision(6)).replace('.', ',');
   }
   const NOMI = '(?:a|arc)?(?:sin|cos|tan|sen|tg|cot|ctg|sec|csc)h?|log\\d*|ln|exp|sqrt|abs|rad|lim|max|min|mod|det';
   /** Il testo prima del calcolo è una frase? Se finisce con un numero, un segno, una funzione, un nome di una lettera o «per», il calcolo comincia prima e non è stato capito. */
   function frase(prima: string): boolean {
-    const x = prima.replace(/[\s:]+$/, '').split(/[.;:,](?=\s)/).pop()!.trim(), u = /(?:^|[\s'’«(])([A-Za-zÀ-ÿ]+)$/.exec(x)?.[1] || '';
+    const x = prima.replace(/\([A-Za-zÀ-ÿ\s'’]*\)/g, ' ').replace(/[\s:]+$/, '').split(/[.;:,](?=\s)/).pop()!.trim(), u = /(?:^|[\s'’«(])([A-Za-zÀ-ÿ]+)$/.exec(x)?.[1] || '';
     if (/\d|[+*/^=√×·÷%²³°(\[]|(?:^|\s)[-−–]/.test(x) || RegExp('^(?:' + NOMI + '|per|pi[uù]|meno|diviso|fratto|volte|times|plus|minus|over|by)$', 'i').test(u)) return false;
     return u.length > 1 || /^[èeao]$/i.test(u) && /[A-Za-zÀ-ÿ]{2,}\s+\S$/.test(x);
   }
   /** Se la riga finisce con «=», restituisce il risultato (con le variabili delle righe sopra). Nel dubbio niente: un risultato sbagliato finisce negli appunti. */
   function suggerisci(testo: string, cursore: number): string | null {
     const ini = testo.lastIndexOf('\n', cursore - 1) + 1, riga = testo.slice(ini, cursore);
-    const m = /^\s*(?:[-*]\s+)?(.*?)=\s*$/.exec(riga); if (!m) return null;   // 23/12: trattino d'elenco solo con lo spazio, «-5+3» comincia con un meno
-    let espr = m[1]; const def = /^\s*[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*\s*=(.*)$/.exec(espr); if (def) espr = def[1];   // «F = m*a =»
+    const m = /^(.*)=\s*$/.exec(riga.replace(ELENCO, '')); if (!m) return null;
+    const espr = m[1].slice(m[1].lastIndexOf('=') + 1).replace(/^.*\S:\s+/, '');   // «F = m*a = 12*3,5 =»: l'ultimo pezzo. «Nel 2024: 3*4»: i due punti attaccati alla parola sono punteggiatura, non una divisione
     const v = variabili(testo.slice(0, ini).split('\n'));
-    if (RegExp('(?:^|[^A-Za-zÀ-ÿ])(?:' + NOMI + ')\\s+[^\\s(+-]+\\s*(?:[*/×·÷:]|[A-Za-z(])', 'i').test(espr) && !/\b(?:sin|cos|tan|sen|tg|ln|log)\s+[\d.,]+\s+(?:sin|cos|tan|sen|tg|ln|log)\b/i.test(espr)) return null;   // «sin 2*30»: di 2 o di 60?
+    if (RegExp('(?:^|[^A-Za-zÀ-ÿ])(?:' + NOMI + ')\\s+[^\\s(+-]+\\s*(?:[*/×·÷:^²³]|[A-Za-z(])', 'i').test(espr) && !/\b(?:sin|cos|tan|sen|tg|ln|log)\s+[\d.,]+\s+(?:sin|cos|tan|sen|tg|ln|log)\b/i.test(espr)) return null;   // «sin 2*30»: di 2 o di 60?
     const prova = (e: string): string | null => {
       if (!/\d|[A-Za-z]/.test(e) || /^\s*[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*\s*$/.test(e) && !/^\s*(pi|π)\s*$/i.test(e)) return null;   // solo un nome: è una definizione
       if (!/[-+*/^×·÷%()√²³]|\b(sqrt|sin|cos|tan|log|ln)\b/.test(e) && !/[A-Za-z]/.test(e)) return null;   // un numero solo
@@ -106,7 +108,9 @@ const Calcolo = (() => {
     return null;
   }
   /** Come è stata letta la riga, quando si poteva leggere in due modi. */
-  function nota(riga: string): string {
+  function nota(testo: string): string {
+    const righe = testo.split('\n'), riga = righe.pop()!, nomi: string[] = riga.match(/[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*/g) || [];
+    for (const r of righe) { const d = /^([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*)\s*=/.exec(r.replace(ELENCO, '')); if (d && nomi.includes(d[1])) { const x = nota(r); if (x) return x; } }   // «a = 1.000» sopra, «a*2» qui
     const n = /(?:^|[^\d.,])([1-9]\d{0,2}\.\d{3})(?![\d.,]*\d)/.exec(riga); if (n) return n[1] + ' letto ' + String(parseFloat(n[1])).replace('.', ',');
     return /\b(?:sin|cos|tan|sen|tg)\s*\(?(?:(?!rad)[^)])*(?:\bpi\b|π)/i.test(riga) ? 'angolo in gradi; in radianti: rad(…)' : '';
   }
@@ -120,7 +124,7 @@ function calcoliInTesto(campo: HTMLTextAreaElement, dopo: () => void, sugg = Cal
   const metti = () => { if (!ris) return; const c = campo.selectionStart; campo.setRangeText(' ' + ris, c, c, 'end'); ris = null; bolla.hidden = true; try { Tocco.clic(.6); } catch (_) { /* */ } dopo(); };
   const aggiorna = () => {
     ris = campo.selectionStart === campo.selectionEnd ? sugg(campo.value, campo.selectionStart) : null;
-    bolla.hidden = !ris; if (ris) { const c = campo.selectionStart, n = Calcolo.nota(campo.value.slice(campo.value.lastIndexOf('\n', c - 1) + 1, c)); bolla.textContent = '= ' + ris + '   ↵' + (n ? '   ' + n : ''); }
+    bolla.hidden = !ris; if (ris) { const c = campo.selectionStart, n = Calcolo.nota(campo.value.slice(0, c)); bolla.textContent = '= ' + ris + '   ↵' + (n ? '   ' + n : ''); }
   };
   campo.addEventListener('input', aggiorna);
   campo.addEventListener('click', aggiorna);
