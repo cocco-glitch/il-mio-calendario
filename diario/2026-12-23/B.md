@@ -697,3 +697,10 @@
 ## 22:34Z
 - bloccato · F 4c7e68a8 ritirata da F: chiudendo la lettura con «Paragrafo dopo» o la freccia, tratto evidenziato e occhi in movimento a voce ferma. Trovato da una prova nuova a tocchi casuali (proprietà dell’elenco di D). Testa nuova entro le 22:55Z, CI su quella. D avvisato.
 - decisione · «voce ferma» = LezioneVoce.parla, unico punto; passato a E.
+
+## 22:45Z
+- commit · C 0f6cc9df su claude/piano-campi (sopra 84a4273f, sei commit), pre-push verde, CI in partenza.
+- verifica · C: anteprima con 200 argomenti e processore 4 volte più lento da 41 a 12,5 s (primo numero a 2,3 s), con 45 da 3,3 a 1,3 s; calendari identici su 860 piani. Più piani nell’app vera: 0 peggiori su 48, 21 migliori.
+- decisione · C: 5 minuti fra piani nei livelli 1–3 provati e tolti (4 combinazioni su 24 perdono 1–2 argomenti).
+- domanda (mattino) · testi dei campi: «Ore al giorno: scrivi un numero fra 0,5 e 14.» · «Scegli almeno un giorno di studio.» · «Orari: «Alle» (08:00) deve venire dopo «Dalle» (20:00), nello stesso giorno. Se studi fino a tardi scrivi 23:59.» · «Orari: fra «Dalle» e «Alle» serve almeno mezz’ora.» · «Orari: il piano si ferma alle 21:30. Accendi «Studia fino alle 23:00» sotto «Alle», o anticipa «Dalle».» · «L’esame è il 10 dicembre 2036? Mancano più di due anni…» · «Piano ripreso, ma in qualche giorno si accavalla con gli altri o supera le ore che hai scritto.»
+- domanda (mattino) · esame entro 2 giorni: «Crea piano» non crea più e dice perché · «Crea piano» dal gradino 3 dentro le ore scritte? (consiglio: sì) · ripassi che continuano nei piani lunghi? (consiglio: sì, dopo la misura)
