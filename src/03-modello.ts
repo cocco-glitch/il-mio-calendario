@@ -317,7 +317,7 @@ const Stato = (() => {
     async carica(): Promise<void> {
       DB.ascoltaAltre?.(v => {   // ciò che scrive un'altra scheda di quest'app
         if (v.svuota) { spenta = true; void this.scritto().finally(DB.lascia); setTimeout(() => location.reload(), v.svuota); }   // subito a svuotamento finito; se quella scheda muore a metà, dopo 5 s
-        else if (svuoto) { /* sono i dati che sto cancellando */ } else if (v.r) this.unisci(v.r);
+        else if (svuoto || spenta) { /* sono i dati che si stanno cancellando: niente ridisegni a metà */ } else if (v.r) this.unisci(v.r);
         else if (v.via) { for (const id of v.via) rec.delete(id); ver++; gen++; notifica(); }
       });
       for (const x of await DB.apri()) { const r = riparaRec(x); if (r) { if (!(rec.get(r.id)?.updatedAt! > r.updatedAt)) rec.set(r.id, r); } else { riparati++; opaco(x); } }
