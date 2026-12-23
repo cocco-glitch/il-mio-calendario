@@ -416,6 +416,7 @@ const Lezione = (() => {
         return;
       }
       lz.pos = Math.max(0, lz.pos + d); void salva(lz); disegna(); su();
+      riposa(avanti);   // [A-3] doppio tocco: il secondo cadeva su «Fine»
     };
     // D3: Wind consiglia di proseguire quando il concetto ha 1 giusta; «Avanti» resta sempre attivo
     const ultimo = (d: DomandaLezione) => (d.esiti || []).slice(-1)[0];

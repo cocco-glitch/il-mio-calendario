@@ -1,0 +1,113 @@
+"""23/12/2026, caccia agli errori, zona interfaccia (A). Dati inventati, rete chiusa, AI simulata. Un caso per difetto: [A-n]."""
+import os, re, subprocess
+from playwright.sync_api import sync_playwright
+from comune import servi, ruolo_url, attesa, FERMO
+RAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+srv, base = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(RAD, 'dist'))
+FOTO, err = os.environ.get('IMC_FOTO'), []
+PUL = "() => { document.querySelectorAll('dialog[open], .aiuto, .tendina-menu, .lungo-sfondo').forEach(x => x.remove()); document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove()); }"
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+def pagina(br, w=360, h=780, tema='chiaro', scala=1):
+    ctx = br.new_context(viewport={'width': w, 'height': h}, has_touch=True, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); ctx.route('https://**/*', lambda r: r.abort())
+    pg = ctx.new_page(); pg.set_default_timeout(8000); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); pg.goto(ruolo_url(base + 'index.html', 'owner'))
+    pg.wait_for_function("() => Studio.pkStep().length >= 3", timeout=20000)
+    pg.evaluate("([t, s]) => { const i = imp(); i.tema = t; i.scala = s; Stato.salva(i); applicaTema(); disegna(); }", [tema, scala]); return pg
+def apri(pg, js, sel=None):
+    pg.evaluate(PUL); pg.evaluate('() => { ' + js + ' }')
+    if sel: pg.locator(sel).first.wait_for()
+    pg.wait_for_function(FERMO)   # fine dell'entrata: qui si misurano posizioni
+def foto(pg, n):
+    if FOTO: pg.screenshot(path=os.path.join(FOTO, n + '.png'))
+def doppio(pg, loc, ms):
+    """Due tocchi nello stesso punto a distanza di `ms`, come un dito: il secondo cade su ciò che c'è lì in quel momento."""
+    r = loc.bounding_box(); pg.mouse.click(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2, click_count=2, delay=ms / 2); pg.wait_for_function(FERMO)
+def indietro(pg, cond): pg.evaluate("history.back()"); return attesa(pg.wait_for_function, cond, timeout=2000)
+FUORI = "s => { const c = document.querySelector(s), r = c.getBoundingClientRect(); return [c.scrollWidth - c.clientWidth, ...[...c.querySelectorAll('*')].map(e => Math.round(e.getBoundingClientRect().right - r.right))].reduce((a, b) => Math.max(a, b), 0); }"
+
+with sync_playwright() as pw:
+    br = pw.chromium.launch(); pg = pagina(br)
+    # [A-1] Indietro chiude prima il menu aperto, e solo quello
+    apri(pg, "UI.studioSub = null; vaiStudio('piano')", 'main .tendina-btn'); pg.locator('main .tendina-btn').first.click(); pg.locator('.tendina-menu').wait_for()
+    ok(indietro(pg, "() => !document.querySelector('.tendina-menu')") and pg.evaluate("UI.scheda") == 'studio', 'A-1 tendina aperta: Indietro la chiude e resta in Studio')
+    ok(indietro(pg, "() => UI.scheda === 'oggi'"), 'A-1 il secondo Indietro torna a Oggi, come prima')
+    apri(pg, "vai('biblioteca')"); pg.locator('.tabbar button').nth(2).dispatch_event('contextmenu'); pg.locator('.lungo-menu').wait_for()
+    ok(indietro(pg, "() => !document.querySelector('.lungo-sfondo')") and pg.evaluate("UI.scheda") == 'biblioteca', 'A-1 menu del tocco prolungato: Indietro lo chiude e resta nella pagina')
+    pg.wait_for_function("() => performance.now() - lungoAppena > 500")   # dopo un tocco prolungato l'app ignora i clic per mezzo secondo
+    apri(pg, "apriAppunto()", 'dialog[open] .tendina-btn'); pg.locator('dialog[open] .tendina-btn').first.click(); pg.locator('.tendina-menu').wait_for()
+    ok(indietro(pg, "() => !document.querySelector('.tendina-menu')") and pg.locator('dialog[open]').count() == 1, 'A-1 menu dentro un visore: si chiude il menu, il visore resta')
+    # [A-8] doppio tocco su «Salva»: un evento solo e niente finestra «Nuovo» aperta dal + che sta sotto
+    for ms in (80, 200, 350):
+        apri(pg, "vai('oggi'); apriEvento(undefined, undefined, { inizio: oggi() })", 'dialog[open] input'); n = pg.evaluate("Stato.tutti('evento').length"); pg.locator('dialog[open] input').first.fill('Doppio %d' % ms)
+        doppio(pg, pg.locator('dialog[open] button', has_text='Salva').first, ms); r = pg.evaluate("[Stato.tutti('evento').length, document.querySelectorAll('dialog[open]').length]")
+        ok(r == [n + 1, 0], 'A-8 doppio tocco su Salva a %d ms: un evento, nessuna finestra (%s)' % (ms, r))
+    apri(pg, "vai('cal', 'mese')", '.cal-nav'); att = pg.evaluate("() => { const d = new Date(UI.giorno || oggi()); return [0, -2].map(k => new Date(d.getFullYear(), d.getMonth() + k, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })); }"); doppio(pg, pg.get_by_label('Precedente'), 120)
+    r = pg.locator('.cal-titolo').inner_text().lower(); ok(r == att[1], 'A-8 due tocchi veri sullo stesso pulsante contano due volte (%s → %s)' % (att[0], r))
+    apri(pg, "foglio({ titolo: 'Sotto', corpo: h('p', null, 'uno') }); foglio({ titolo: 'Sopra', corpo: h('p', null, 'due') })", 'dialog[open] .btn-testo'); doppio(pg, pg.locator('dialog[open] .btn-testo', has_text='Chiudi').last, 120)
+    ok(pg.locator('dialog[open]').count() == 0, 'A-8 due «Chiudi» di fila chiudono due fogli sovrapposti')
+    # [A-3] lezione di 2 concetti: un doppio tocco su «Avanti» va al secondo, non la chiude (build per Claude, risposte simulate)
+    subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True); srv2, base2 = servi(os.path.join(RAD, 'dist-artefatto'))
+    ns = {}; exec(re.search(r"^ANAT = .*?(?=^with sync_playwright)", open(os.path.join(RAD, 'test', 'lezione_schermate.py'), encoding='utf8').read(), re.S | re.M).group(0), ns)
+    for w, h in ((390, 844), (820, 1180)):
+        ctx = br.new_context(viewport={'width': w, 'height': h}, has_touch=True, locale='it-IT', service_workers='block'); ctx.add_init_script(ns['SAMPLE']); pz = ctx.new_page(); pz.goto(base2 + 'index.html'); pz.wait_for_selector('.tabbar')
+        pz.evaluate("""a => Promise.all([Stato.salva({ id: 'lz-anat', type: 'libro', updatedAt: 0, nome: 'Anatomia di prova', materia: 'Anatomia', fonte: 'auto', mappa: { fonte: 'mano', affidabilita: 'esatta', tratti: [{ pdfDa: 1, pdfA: 4, stampDa: 41 }] },
+          pdf: [{ nome: 'anat.pdf', id: 'locale-lzanat', versione: 'v1', pagine: 4 }] }), TestoPdf.inCache('bib:locale-lzanat', 'eol', a)])""", ns['ANAT'])
+        for ms in (80, 350):
+            pz.evaluate(PUL); pz.evaluate("() => { Stato.tutti('lezione').forEach(x => Stato.elimina(x.id)); void caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(() => Lezione.apri('lz-anat', [1, 2, 3, 4], { titolo: 'Plesso brachiale', concetti: ['radici del plesso brachiale', 'nervo mediano'] })); }")
+            pz.wait_for_function("() => /p\\. 41/.test(document.querySelector('.lz-testo')?.textContent || '')", timeout=15000); pz.locator('.lz-nav .btn', has_text='Avanti').wait_for(); pz.wait_for_function(FERMO); a = pz.locator('.lz-nav .btn', has_text='Avanti'); a.scroll_into_view_if_needed(); doppio(pz, a, ms)
+            r = pz.evaluate("(document.querySelector('dialog[open] .lz-pos') || {}).textContent || 'chiusa'"); ok('2 di 2' in r, 'A-3 %d px, doppio tocco a %d ms: %s' % (w, ms, r))
+        pz.locator('.lz-nav .btn', has_text='Fine').click(); ok(attesa(pz.locator('dialog[open] .lz').wait_for, state='detached', timeout=2000), 'A-3 un tocco vero su «Fine» chiude la lezione'); ctx.close()
+    srv2.shutdown()
+    # [A-5] «Genera un piano» sta nello schermo a 360 in tutti i passi, con i margini e le lettere al centro
+    apri(pg, "UI.altroSez = 'studio'; vai('altro')", 'button:has-text("Crea piano")'); pg.locator('button:has-text("Crea piano")').first.click(); pg.locator('button:has-text("Uso le schede")').click(); pg.locator('.gen-corpo').wait_for(); pg.wait_for_function(FERMO)
+    for k in range(1, 6):
+        r = pg.evaluate(FUORI, 'dialog[open] .visore-corpo'); m = pg.evaluate("() => Math.min(...[...document.querySelectorAll('.gen-corpo > *')].map(e => e.getBoundingClientRect().left))"); foto(pg, 'piano-%d' % k)
+        ok(r == 0 and m >= 12, 'A-5 passo %d: niente fuori a destra (%s px), margine sinistro %s px' % (k, r, m))
+        if k == 1: s = pg.evaluate("() => Math.round(document.querySelector('.gen-piede .btn').getBoundingClientRect().left)"); ok(s == m, 'A-5 «Avanti» parte dallo stesso bordo dei campi (%s px)' % s)
+        if k == 3:
+            s = pg.evaluate("() => { const g = document.querySelector('.gen-giorno'), a = g.getBoundingClientRect(), q = document.createRange(); q.selectNodeContents(g); const b = q.getBoundingClientRect(); return Math.abs(a.left + a.width / 2 - b.left - b.width / 2); }")
+            ok(s < 1.5, 'A-5 lettera del giorno al centro del cerchio (scarto %.1f px)' % s)
+        if k < 5: pg.locator('.gen-piede .btn').last.click(); pg.wait_for_function("k => document.querySelector('.gen-passo.attivo b').textContent === String(k)", arg=k + 1); pg.wait_for_function(FERMO)
+    # [A-6] titoli delle materie ed etichetta «debole» ≥ 4,5:1 con ogni colore della tavolozza; [A-13] opzioni non scelte ≥ 4,5:1
+    AUD = open(os.path.join(RAD, 'test', 'a11y_audit.js'), encoding='utf8').read()
+    for tema in ('chiaro', 'scuro'):
+        pg.context.close(); pg = pagina(br, tema=tema); apri(pg, "vai('oggi')")
+        pg.evaluate("""async () => { await caricaChunk('progressi.js', () => typeof sezionePuntiDeboli !== 'undefined');
+          window.puntiDeboli = () => ({ quiz: 3, gruppi: PALETTE_MATERIE.map((c, i) => ({ nome: 'Materia ' + i, colore: c, righe: [{ tipo: 'Calcolo', ok: 3, tot: 10 }] })) });
+          foglio({ titolo: 'Colori', corpo: h('div', null, sezionePuntiDeboli(), PALETTE_MATERIE.map((c, i) => h('div.card', null, h('h2.card-titolo', { style: { '--c': c } }, 'Card ' + i), h('h2.sub-titolo', { style: { '--c': c } }, 'Step ' + i), h('h3.pad-nome', { style: { '--c': c } }, 'Concetti ' + i))),
+            h('div.qz', null, h('button.qz-opz-b.spento', { disabled: true }, h('span.qz-lett', null, 'A'), h('span', null, 'Un’opzione non scelta')))) }); }""")
+        pg.wait_for_function(FERMO); foto(pg, 'colori-' + tema); r = [(x['testo'][:22], x['r']) for x in pg.evaluate('(' + AUD + ')(null)')['contrasto']]
+        k = [x for x in r if x[0] != 'A' and 'opzione' not in x[0]]; ok(not k, 'A-6 %s: titoli ed etichette ≥ 4,5:1 (%s)' % (tema, k[:4]))
+        k = [x for x in r if x[0] == 'A' or 'opzione' in x[0]]; ok(not k, 'A-13 %s: opzione non scelta ≥ 4,5:1 (%s)' % (tema, k))
+    src = {f: open(os.path.join(RAD, 'src', f), encoding='utf8').read() for f in ('su-richiesta/07-progressi.ts', 'su-richiesta/07-generatoreui.ts', 'su-richiesta/07-padronanzaui.ts', '07-studio.ts')}
+    r = [f for f, t in src.items() if re.search(r"titolo'|pad-nome'", t) and re.search(r"(?:titolo|pad-nome)', \{ style: \{ color: (?:g\.colore|col\b|coloreMateria|m ===)", t)]; ok(not r, 'A-6 nessun titolo scritto col colore puro della materia (%s)' % r)
+    # [A-7] conferma di eliminazione: il fuoco parte da «Annulla»; dopo l'eliminazione c'è «Annulla» e rimette tutto
+    for tipo, crea, f in (('evento', "{ id: 'rip-e', type: 'evento', updatedAt: 0, titolo: 'Da togliere', inizio: ymd(oggi()) + 'T10:00', fine: ymd(oggi()) + 'T11:00' }", 'eliminaEvento'),
+                          ('task', "{ id: 'rip-t', type: 'task', updatedAt: 0, titolo: 'Da togliere', priorita: 0, fatto: false }", 'eliminaTask'), ('esame', "{ id: 'rip-x', type: 'esame', updatedAt: 0, nome: 'Da togliere', data: '2027-02-10' }", 'eliminaEsame')):
+        vivo = "() => Stato.tutti('%s').filter(x => x.id.startsWith('rip-')).length" % tipo
+        apri(pg, "Stato.salva(%s); const r = Stato.tutti('%s').find(x => x.id.startsWith('rip-')); %s(r)" % (crea, tipo, f), '.dialogo'); a = pg.evaluate("document.activeElement.innerText"); pg.keyboard.press('Enter'); pg.locator('.dialogo').wait_for(state='detached')
+        ok(a == 'Annulla' and pg.evaluate(vivo) == 1, 'A-7 %s: Invio su «Eliminare?» non elimina (fuoco su «%s»)' % (tipo, a))
+        apri(pg, "Stato.salva(%s); %s(Stato.tutti('%s').find(x => x.id.startsWith('rip-')))" % (crea, f, tipo), '.dialogo'); pg.locator('.dialogo .pericolo').click(); pg.locator('.dialogo').wait_for(state='detached'); d = pg.evaluate(vivo)
+        b = pg.locator('#avvisi .avviso button', has_text='Annulla'); c = attesa(b.first.wait_for, timeout=2000)
+        if c: b.first.click()
+        ok(d == 0 and c and attesa(pg.wait_for_function, '() => (' + vivo + ')() === 1', timeout=2000), 'A-7 %s: eliminato, «Annulla» lo rimette (%s, %s)' % (tipo, d, c))
+    apri(pg, "chiedi('Tenere?', [{ testo: 'Tieni', valore: 'a' }, { testo: 'Butta', valore: 'b', pericolo: true }])", '.dialogo'); ok(pg.evaluate("document.activeElement.innerText") == 'Tieni', 'A-7 prima scelta innocua: il fuoco resta lì')
+    # [A-9] «Ripasso su misura»: etichetta e menu di ogni filtro sulla stessa riga, menu incolonnati
+    apri(pg, "caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.apri())", '.ripasso-filtro'); foto(pg, 'misura')
+    r = pg.evaluate("() => [...document.querySelectorAll('.ripasso-filtro')].map(l => { const a = l.querySelector('span').getBoundingClientRect(), b = l.querySelector('select').getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right), Math.abs((a.top + a.bottom - b.top - b.bottom) / 2) < 3, Math.round(l.getBoundingClientRect().top)]; })")
+    ok(len(r) == 5 and len({x[0] for x in r}) == 1 and len({x[1] for x in r}) == 1 and all(x[2] for x in r) and len({x[3] for x in r}) == 5, 'A-9 cinque filtri in colonna (%s)' % r)
+    # [A-10] fila delle attività della sessione: 3, 10 o 16, tutte dentro lo schermo
+    for n in (3, 10, 16):
+        apri(pg, "foglio({ titolo: 'Sessione', corpo: h('div.modulo', null, h('div.sessione-segmenti', null, Array.from({ length: %d }, () => h('span.segmento-studio', null, icona('libri', 16))))) })" % n, '.sessione-segmenti'); foto(pg, 'segmenti-%d' % n)
+        r = pg.evaluate(FUORI, '.sessione-segmenti'), pg.evaluate(FUORI, 'dialog[open] .foglio-corpo'); ok(r == (0, 0), 'A-10 %d attività: niente tagliato a destra (%s)' % (n, r))
+    # [A-11] Oggi a 360 px con testo «Molto grande»: il rito della giornata resta dentro la scheda «Adesso»
+    pg.context.close(); pg = pagina(br, scala=1.25); apri(pg, "vai('oggi')", '.card.adesso')
+    pg.evaluate("() => { document.querySelectorAll('.adesso-testa > .rituale').forEach(x => x.remove()); document.querySelector('.adesso-testa').append(h('div.rituale', null, h('button.btn-testo', { type: 'button' }, icona('luna', 18), ' Chiudi la giornata'))); }"); foto(pg, 'oggi-125')
+    r = pg.evaluate(FUORI, '.card.adesso'); ok(r <= 0, 'A-11 niente esce dalla scheda (%s px)' % r)
+    # [A-12] «Studia ·»: campi in colonna, larghi uguali, il campo del PDF compreso
+    apri(pg, "const s = Studio.pkStep()[0]; caricaFontiStudio().then(() => { const d = foglio({ titolo: 'x', corpo: h('div.modulo.fonti-prepara', null, h('label', null, 'Libro', h('select', null, h('option', null, 'Uno'))), h('label', null, 'PDF dal dispositivo', h('input', { type: 'file' })), h('label', null, 'Pagine', h('input', { type: 'text' }))) }); })", '.fonti-prepara'); foto(pg, 'fonti')
+    r = pg.evaluate("() => [...document.querySelectorAll('.fonti-prepara > label > *')].map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right), b.height >= 44]; })"); ok(len(r) == 3 and len({(x[0], x[1]) for x in r}) == 1 and all(x[2] for x in r), 'A-12 tre campi con gli stessi bordi, alti almeno 44 px (%s)' % r)
+    br.close()
+srv.shutdown()
+print('TUTTO OK riparo_interfaccia' if not err else 'FALLITI: ' + ' | '.join(err)); raise SystemExit(1 if err else 0)

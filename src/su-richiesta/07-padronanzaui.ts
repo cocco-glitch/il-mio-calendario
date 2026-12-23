@@ -74,7 +74,7 @@ const PadronanzaUI = (() => {
       for (const r of l) { for (const c of r.concetti) n[c.p.stato]++; n.non_verificato += r.totale - r.concetti.length; tot += r.totale; }
       const nome = m === '?' ? 'Altro' : nomeMateria(m), debole = l.find(r => r.insieme !== 'consolidato');
       el.appendChild(h('div.pad-materia', null,
-        h('h3.pad-nome', { style: { color: m === '?' ? 'var(--tenue)' : coloreMateria(m) } }, nome),
+        h('h3.pad-nome', { style: { '--c': m === '?' ? 'var(--tenue)' : coloreMateria(m) } }, nome),
         h('div.tenue.piccolo', null, n.consolidato + ' di ' + tot + ' concetti consolidati · ' + l.length + (l.length === 1 ? ' scheda verificata' : ' schede verificate')),
         barra5(n, tot, nome),
         h('div.pad-legenda.tenue.piccolo', null, VARI.filter(s => n[s]).map(s => h('span', null, h('i', { style: { background: COL[s] }, 'aria-hidden': 'true' }), n[s] + ' ' + plur(s, n[s])))),

@@ -46,5 +46,5 @@ function sezionePuntiDeboli(): HTMLElement {
   return h('section.card', null, h('h2.card-titolo', null, 'Punti deboli per tipo di domanda'),
     quiz ? h('div.tenue.piccolo', null, 'Da ' + quiz + (quiz === 1 ? ' quiz letto' : ' quiz letti') + ' in automatico. Dove la percentuale è bassa, allenati su quel tipo: rileggi la «Correzione» e la «Spiegazione» delle domande sbagliate.')
       : h('div.tenue.piccolo', null, 'Si riempie da sola man mano che finisci i quiz dentro l\'app (i punteggi scritti a mano non contengono i tipi di domanda).'),
-    gruppi.map(g => h('div.debole-gruppo', null, h('div.gruppo-titolo', { style: { color: g.colore } }, g.nome), g.righe.map((r, i) => riga(r, i === 0, g.colore)))));
+    gruppi.map(g => h('div.debole-gruppo', null, h('div.gruppo-titolo', { style: { '--c': g.colore } }, g.nome), g.righe.map((r, i) => riga(r, i === 0, g.colore)))));
 }

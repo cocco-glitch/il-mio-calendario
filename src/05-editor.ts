@@ -188,7 +188,8 @@ function eliminaEvento(ev: Evento, occ?: Occ, poi?: () => void): void {
     : [{ testo: 'Elimina evento', valore: 'tutti', pericolo: true }], ev.titolo).then(s => {
     if (!s) return;
     const orig = Stato.prendi<Evento>(ev.id);
-    if (s === 'uno' && orig) Serie.escludi(orig, occ!.chiave); else if (orig) Serie.elimina(orig); else Stato.elimina(ev.id);
+    if (s === 'uno' && orig) Serie.escludi(orig, occ!.chiave);
+    else eliminaConAnnulla([ev.id, ...Stato.tutti<Evento>('evento').filter(e => e.serieId === ev.id).map(e => e.id)], ev.rrule ? 'Serie eliminata.' : 'Evento eliminato.');   // [A-7] con gli eventi staccati dalla serie
     if (poi) poi();
   });
 }
@@ -198,10 +199,10 @@ function duplicaEvento(o: Occ): void {
   c.inizio = dtStr(o.inizio); c.fine = dtStr(o.fine); Stato.salva(c); apriEvento(c);
 }
 function eliminaEsame(e: Esame, poi?: () => void): void {
-  chiedi('Eliminare l\'esame?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], e.nome).then(s => { if (s) { Stato.elimina(e.id); if (poi) poi(); } });
+  chiedi('Eliminare l\'esame?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], e.nome).then(s => { if (s) { eliminaConAnnulla([e.id], 'Esame eliminato.'); if (poi) poi(); } });
 }
 function eliminaTask(t: Task, poi?: () => void): void {
-  chiedi('Eliminare il promemoria?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], t.titolo).then(s => { if (s) { Stato.elimina(t.id); if (poi) poi(); } });
+  chiedi('Eliminare il promemoria?', [{ testo: 'Elimina', valore: 'si', pericolo: true }], t.titolo).then(s => { if (s) { eliminaConAnnulla([t.id], 'Promemoria eliminato.'); if (poi) poi(); } });
 }
 
 /** Editor promemoria/task. */
