@@ -501,3 +501,6 @@
 ## 20:47Z
 - A: elenco di «Chiedi a Wind» in progetti/2026-12-23-revisioni (59 voci, 26 mai provate). Ordine approvato; parte dalla voce 9 in locale, push solo dopo la messa online.
 - C: Ricalcola **4cd52926**, rilievi di D fatti, pre-push verde; a D per la differenza. Ore nette in un commit a parte, stima 30–40 minuti. Testi nuovi da mostrare all’utente («Il giorno più pieno arriva a …»).
+
+## 20:50Z
+- UTENTE: perché tanti test in «Chiedi a Wind» se risponde l’AI? Risposta di B: circa 45 voci su 59 provano l’app, circa 15 la verità della risposta. Poi: «se mi confermi che questi test sui numeri servano, allora procedi finché non è tutto verde». I casi sui numeri restano, non se ne cercano altri rari; la revisione va sull’app. Ogni messa online chiede ancora il suo sì, tranne 40753cfb (ok già dato se D e CI dicono sì).
