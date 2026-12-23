@@ -11,7 +11,7 @@ const Aiuti = (() => {
   const tour = () => Dominio.tutorial();
   const ELENCO: Aiuto[] = [
     { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat (in lezione, il campo), col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard. Apre e cerca da sé; per creare chiede un tocco; non elimina mai. Non copre «Avanti».' },
-    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. «Chiedi a Wind» risponde dalle pagine del libro e lo salvi in appunti o flashcard. Tocca per iniziare o riprendere. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande. Una domanda che si indovina dalla lunghezza della risposta non conta.' +
+    { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. «Chiedi a Wind» risponde dalle pagine del libro e lo salvi in appunti o flashcard. Tocca per iniziare o riprendere. Tieni premuto per livello, ascolto e riavvio. Tocca una figura, o il suo nome, per vederla grande. Una domanda che si indovina dalla lunghezza della risposta non conta.' +
       ' In Claude «C’è un errore?» ricontrolla sul libro; lezione e flashcard cambiano solo col tuo ok. Ad alta voce il giallo segue la parola.' +
       ' Le lezioni si creano in Claude; nell\'app installata si leggono uguali, anche senza chiave.'
       + ' Senza chiave un «Perché…?» lo confronti tu con la risposta del libro: «Ci sono» o «Mi manca qualcosa». Dopo un errore Wind rispiega (con una chiave).' },
@@ -42,7 +42,7 @@ const Aiuti = (() => {
     { id: 'vocemigliore', dove: [], sel: '.voce-migliore', testo: 'Automatica usa la voce migliore che il telefono dà all’app, per ogni lingua. iPhone e iPad non danno alle app web le voci «Migliorate»:'
       + ' in Impostazioni › Accessibilità › Contenuto letto ad alta voce (iOS 26: Lettura e voce) attiva «Leggi selezione», poi Voci › Italiano › una «Migliorata» (oltre 100 MB, Wi-Fi).'
       + ' Nella lezione seleziona il testo › «Pronuncia», o due dita giù dall’alto. Android: Accessibilità › Output sintesi vocale › Google › Installa dati vocali › Italiano.' },
-    { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per recenti, preferiti, lezioni e cestino, o per vedere solo i libri su Drive o su questo dispositivo.' },
+    { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo: «Tutti i libri» li elenca con la loro cartella, anche solo quelli su Drive o su questo dispositivo.' },
     { id: 'bibcartelle', dove: ['biblioteca'], sel: '.bc-cart', testo: 'Tieni premuto un libro o una cartella e trascinalo su un’altra: se resti fermo si apre, e puoi scendere o risalire dal percorso. Se lasci senza muoverti c’è il menu, con «Sposta in…». Eliminare una cartella tiene i libri.' },
     { id: 'biblezioni', dove: ['biblioteca'], sel: '[aria-label="Lezioni"] .bib-apri', testo: 'Le lezioni create in Claude: tocca per riprendere. Tieni premuto per ricominciare, ascoltarla o aprire il libro. Le parti vuote si completano in Claude. «Cerca…» filtra anche le lezioni; nella Panoramica di un libro ci sono solo le sue.' },
     { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
@@ -177,6 +177,8 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-23', 'Biblioteca, «Tutti i libri»: un elenco solo, con la cartella di ognuno. Lì si filtra per Drive o dispositivo.', ['bibviste']],
+    ['2026-12-23', 'Lezione: tocca «Figura 2.1» nel testo per vederla grande.', ['lezione']],
     ['2026-12-23', 'Biblioteca a cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…». Il posto resta su tutti i dispositivi.', ['bibcartelle']],
     ['2026-12-23', 'Nella lezione c’è «Chiedi a Wind»: risponde dalle pagine del libro, anche con un conto, e dice quale.', ['lezione', 'mascotte']],
     ['2026-12-23', 'Libro con più PDF: la lezione usa solo le pagine scelte e avvisa se il PDF è incerto.', ['lezione']],

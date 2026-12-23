@@ -178,14 +178,14 @@ const Locale = (() => {
     // 22/12 notte: se la pagina citata ha perso le formule, un numero dentro una formula o un calcolo non si può giudicare: resta (e vale nelle frasi dopo)
     const calcoli: string[] = [], persa = pagine ? null : formulePerse(String(fonti || ''));
     for (const x of String(testo || '').split(/\n\s*\n/)) {
-      const e = Array.from(x.matchAll(/\[pp?\.\s*([^\]]+)\]/gi)).flatMap(m => m[1].split(/\s*[-–,]\s*/));
-      if (persa ?? (pagine || []).some(p => e.includes(p.s) && formulePerse(p.testo))) for (const f of x.split(/(?<=[.!?])\s+(?=\p{Lu})/u)) if (/(?<!\p{L})\p{L}[₀-₉ₐ-ₜ⁰-⁹²³]*\s*[=≈∝]|√|\d[^=.,;:]{0,8}\s*[·×*\/+−]\s*\(?\d/u.test(f)) calcoli.push(f.replace(/\[pp?\.[^\]]*\]/gi, ''));
+      const e = Rimandi.etichette(x);
+      if (persa ?? (pagine || []).some(p => e.includes(p.s) && formulePerse(p.testo))) for (const f of x.split(/(?<=[.!?])\s+(?=\p{Lu})/u)) if (/(?<!\p{L})\p{L}[₀-₉ₐ-ₜ⁰-⁹²³]*\s*[=≈∝]|√|\d[^=.,;:]{0,8}\s*[·×*\/+−]\s*\(?\d/u.test(f)) calcoli.push(Rimandi.togli(f));
     }
-    const pulito = (x: string) => x.replace(/\[pp?\.[^\]]*\]/gi, '').replace(/\d+°/g, ''), CITA = /\[pp?\.\s*[0-9ivxlcdm]/i;
+    const pulito = (x: string) => Rimandi.togli(x).replace(/\d+°/g, '');
     // gli apici del libro diventano cifre staccate («10⁷» → «10 7»), i pedici attaccate («H₂O» → «H2O»): il testo di un PDF li perde in tutti e due i modi
     const pag = cifreAp(String(fonti || '').replace(/[⁻⁰¹²³⁴-⁹]+/g, ' $&')).replace(/\^[{(]?/g, ' '), fuori: string[] = [];
     // potenze di 10: vale l'esponente, anche se la pagina ha perso l'apice («107», «10 7», «10-3»); le altre potenze e «v^2» sono formule, conta la base
-    const mio = senzaNumFormula(String(testo || '').split(/\n\s*\n/).filter(x => CITA.test(x) || !/^\W*ti serve sapere/i.test(x)).join('\n\n')).replace(CONTA, '')
+    const mio = senzaNumFormula(String(testo || '').split(/\n\s*\n/).filter(x => Rimandi.cita(x) || !/^\W*ti serve sapere/i.test(x)).join('\n\n')).replace(CONTA, '')
       .replace(/(?<![\p{N}.,])10\s*(?:\^[{(]?\s*([−–-]?\d+)[)}]?|([⁻]?[⁰¹²³⁴-⁹]+))/gu, (x, a?: string, b?: string) => {
         const e = cifreAp(a || b!).replace(/[−–]/, '-');
         if (!RegExp('(?<![\\d.,])10\\s?' + (e[0] === '-' ? '[−–-]\\s?' : '') + e.replace('-', '') + '(?!\\d)').test(pag) && !calcoli.some(f => f.includes(x.trim()))) fuori.push(x.trim());
@@ -196,7 +196,7 @@ const Locale = (() => {
       .flatMap(x => x.parti ? [...x.l, x.n] : x.l.flatMap(y => [y, y.replace(/^-/, '')])));   // il −70 del libro vale anche «70» (segno detto a parole)
     const via = [...new Set(fuori), ...new Set(numeri(pulito(mio)).filter(x => x.parti ? !qui.has(x.n) && !x.l.every(y => qui.has(y)) : !x.l.some(y => qui.has(y))).map(x => x.n))];
     if (via.length) return 'numeri non nelle pagine: ' + via.slice(0, 8).join(', ');
-    const senza = String(testo || '').split(/\n\s*\n/).map(x => x.trim()).filter(x => x && !CITA.test(x) && !/^\W*(paragone|ti serve sapere|qui lascio fuori)/i.test(x));
+    const senza = String(testo || '').split(/\n\s*\n/).map(x => x.trim()).filter(x => x && !Rimandi.cita(x) && !/^\W*(paragone|ti serve sapere|qui lascio fuori)/i.test(x));
     return senza.length ? senza.length + ' paragrafi senza pagina' : '';
   }
   // ---------- E. lezione: prerequisiti «non dal libro» (L3b, 20/12, decisione dell'utente) ----------
@@ -220,14 +220,15 @@ const Locale = (() => {
   /** Prima ripara, poi giudica (0 token): i paragrafi «Ti serve sapere» diventano UNO in apertura, con l'etichetta, al più 2 frasi; uno che cita
    *  le pagine viene dal libro e torna un paragrafo normale. Il giudice di fedeltà conta a parte i paragrafi con l'etichetta. */
   function nonDalLibro(testo: string, gia: string[] = []): string {
+    testo = Rimandi.unifica(String(testo || ''));   // R1: «[pag. 42]» e «(p. 42)» diventano la linguetta di sempre
     const TSS = /^\s*\**\s*ti serve sapere\s*(?:\(non dal libro\))?\s*\**\s*:\s*\**\s*/i, M = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
-    const par = String(testo || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), frasi: string[] = [], resto: string[] = [];
+    const par = testo.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), frasi: string[] = [], resto: string[] = [];
     for (const x of par) {
       if (!TSS.test(x)) { resto.push(x); continue; }
       const corpo = x.replace(TSS, '').trim();
-      if (/\[pp?\.\s*[0-9ivxlcdm]/i.test(corpo)) resto.push(M(corpo)); else frasi.push(...corpo.split(/(?<=[.!?])\s+(?=\S)/).filter(f => { const d = definito(f); return !d || !gia.some(g => radici(g) === radici(d)); }));
+      if (Rimandi.cita(corpo)) resto.push(M(corpo)); else frasi.push(...corpo.split(/(?<=[.!?])\s+(?=\S)/).filter(f => { const d = definito(f); return !d || !gia.some(g => radici(g) === radici(d)); }));
     }
-    if (!frasi.length) return par.some(x => TSS.test(x)) ? resto.join('\n\n') : String(testo || '');
+    if (!frasi.length) return par.some(x => TSS.test(x)) ? resto.join('\n\n') : testo;
     return ['Ti serve sapere (non dal libro): ' + frasi.reduce((a: string[], f) => a.length < 2 || a.length < 3 && definito(f) ? [...a, f] : a, []).map((f, i) => i ? M(f) : f).join(' '), ...resto].join('\n\n');
   }
   /** U-212 (08/12): tratto della fonte che la citazione copia, letto parola per parola. Tollera solo i simboli che il PDF ha perso

@@ -20,7 +20,7 @@ interface EsitoCor { esito: 'errore' | 'giusto' | 'manca' | 'foto' | 'dubbio'; p
 
 const Correggi = (() => {
   const str = (x: unknown) => (typeof x === 'string' ? x.trim() : '');
-  const CIT = /\s*\[pp?\.\s*[^\]]*\]/gi;
+  const CIT = Rimandi.CIT;
   const piane = (x: string) => ' ' + TestoWind.parole(x.replace(CIT, '')).join(' ') + ' ';
   const pagine = (t: PagCor[]) => t.map(p => '[p. ' + p.s + ']\n' + p.testo.replace(/\s+/g, ' ').trim().slice(0, 6000)).join('\n\n');
   const NOMI: Record<string, string> = { breve: 'Semplice', media: 'Medio', dettagliata: 'Dettagliato' };
@@ -136,7 +136,7 @@ const Correggi = (() => {
     if (e === 'giusto') return { ...r, esito: 'giusto' };
     const et = new Set(t.map(p => p.s.toLowerCase())), tt = testi(sc), ora = Date.now(), via: string[] = [];
     // solo pagine date a Wind: ogni altra diventa quella della prova
-    const pag = (x: string) => x.replace(/\[pp?\.\s*([0-9ivxlcdm]+)[^\]]*\]/gi, (c, n: string) => et.has(n.toLowerCase()) ? c : '[p. ' + v.p + ']');
+    const pag = (x: string) => Rimandi.unifica(x).replace(CIT, c => et.has(Rimandi.num(c, true).toLowerCase()) ? c : ' [p. ' + v.p + ']');
     for (const x of (Array.isArray(o.frasi) ? o.frasi : []) as Record<string, unknown>[]) {
       const da = frase(str(x?.prima), tt); let a = pag(Locale.glosse(Locale.lettere(str(x?.dopo))));
       if (!da || !a) { via.push('«prima» non è una frase della lezione'); continue; }

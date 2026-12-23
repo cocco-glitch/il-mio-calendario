@@ -27,7 +27,7 @@ function cervello(sorgente) {
   const cq = leggi('07-creaquiz.ts'), riga = re => (cq.match(re) || [''])[0];
   const interni = 'const CreaQuiz = { interni: (() => { ' + riga(/const n2 = .*;/) + ' ' + riga(/const parole = .*;/) + ' const LV = []; return { n2, parole, LV, limiteTesto: 1e5, leggi: () => \'\', fontiDi: () => [] }; })() };';
   const cv = sorgente.replace('  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine', '  globalThis.__cq = { perRevisori: typeof perRevisori !== "undefined" ? perRevisori : (f, c, p) => p, msgGenera, numera, revisiona, chiama: f => { chiamata = f; } };\n  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine');
-  const js = [leggi('01-json.ts'), interni, leggi('07-locale.ts'), leggi('07-categoriaquiz.ts'), leggi('su-richiesta/07-filtroquiz.ts'), cv].map(s => ts.transpileModule(s, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
+  const js = [leggi('01-json.ts'), interni, leggi('07-rimandi.ts'), leggi('07-locale.ts'), leggi('07-categoriaquiz.ts'), leggi('su-richiesta/07-filtroquiz.ts'), cv].map(s => ts.transpileModule(s, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
   const sb = { console, Math, JSON, LOTTO_DOMANDE: 6, localStorage: { getItem: k => k === 'imc-quiz-finestra' ? K.k : k === 'imc-quiz-perche' ? K.p : null }, MemoriaIA: { linee: () => '', nota: () => undefined }, IA: {}, mescolaU: a => a.slice(), Date, setTimeout };
   vm.createContext(sb); vm.runInContext(js, sb); return sb.__cq;
 }

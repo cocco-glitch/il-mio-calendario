@@ -26,7 +26,7 @@ function vero(c, m) { if (!c) throw new Error(m || 'condizione falsa'); }
 
 // ---------- sandbox ----------
 const SU = fs.readdirSync(path.join(SRC, 'su-richiesta')).filter(f => f.endsWith('.ts') && f !== '07-strumentiquiz.ts' && f !== '07-centroui.ts').sort().map(f => 'su-richiesta/' + f);
-const FILE = ['01-json.ts', '07-locale.ts', '07-sezionispiegazione.ts', '07-importadrive.ts', '07-categoriaquiz.ts', ...SU];
+const FILE = ['01-json.ts', '07-rimandi.ts', '07-locale.ts', '07-sezionispiegazione.ts', '07-importadrive.ts', '07-categoriaquiz.ts', ...SU];
 const js = FILE.map(f => ts.transpileModule(leggi(f), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 // globale di app.js usata dai chunk (07-creaquiz.ts): letta dal sorgente, non copiata

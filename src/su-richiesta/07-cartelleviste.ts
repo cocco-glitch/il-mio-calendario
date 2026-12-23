@@ -15,13 +15,23 @@ const CartelleViste = (() => {
 
   /** Apre una cartella; il fuoco va sul titolo, se no da tastiera si ripartiva dall'inizio della pagina. */
   const entra = (c: CtxCartelle, id: string) => { c.vai(id); document.querySelector<HTMLElement>('.bib-centro .bv-viste')?.focus({ preventScroll: true }); };
-  /** Percorso in alto, fino alla cartella che contiene quella aperta: ogni passo porta lì, e ci si può lasciare un materiale. */
-  function percorso(c: CtxCartelle): HTMLElement | null {
+  /** Percorso in alto, fino alla cartella che contiene quella aperta (`dentro` falso, da un'altra vista: fino alla cartella da cui si è partiti): ogni passo porta lì, e ci si può lasciare un materiale. */
+  function percorso(c: CtxCartelle, dentro = true): HTMLElement | null {
     if (!c.qui) return null;
-    const p = [{ id: '', nome: 'Biblioteca' }, ...Cartelle.percorso(c.qui).slice(0, -1)];
+    const p = [{ id: '', nome: 'Biblioteca' }, ...Cartelle.percorso(c.qui).slice(0, dentro ? -1 : undefined)];
     const passo = (x: { id: string; nome: string }) => [h('button.btn-testo', { type: 'button', 'data-dest': x.id, onclick: () => entra(c, x.id) }, x.nome), icona('dx', 14)];
     // oltre tre livelli: il primo, «…» con quelli in mezzo, l'ultimo
     return h('nav.bc-perc', { 'aria-label': 'Percorso' }, p.length < 4 ? p.flatMap(passo) : [...passo(p[0]), tendina('…', () => p.slice(1, -1).map(x => ({ testo: x.nome, azione: () => entra(c, x.id) })), 'Livelli in mezzo'), icona('dx', 14), ...passo(p[p.length - 1])]);
+  }
+  /** Il titolo della pagina è il menu delle viste (07-bibliotecapagina.ts, pieno). */
+  function titolo(t: string, l: [string, string, number | null][], ora: string, scegli: (k: string) => void): HTMLElement {
+    const b = tendina(t + ' ▾', () => l.map(([k, x, n]) => ({ testo: x + (n != null ? ' · ' + n : ''), attiva: ora === k, azione: () => scegli(k) })), 'Vista: ' + t + '. Cambia vista'); b.classList.add('bv-viste'); return b;
+  }
+  const POSTI: [string, string][] = [['drive', 'Su Drive'], ['dispositivo', 'Su questo dispositivo']];
+  /** Solo in «Tutti i libri»: dove sono i file. Acceso si legge e si toglie con la ✕; ogni altra vista lo spegne (D: nel menu del titolo sembrava che le cartelle fossero sparite). */
+  function filtro(st: { filtro: string }, rid: () => void): (HTMLElement | string)[] {
+    const metti = (k: string) => { st.filtro = k; rid(); }, x = POSTI.find(p => p[0] === st.filtro); if (x) return [h('button.btn-testo.bc-filtro', { type: 'button', 'aria-label': 'Togli il filtro ' + x[1], onclick: () => metti('') }, x[1] + ' ✕'), ' · '];
+    const b = tendina('Dove sono i file ▾', () => POSTI.map(([k, t]) => ({ testo: t, azione: () => metti(k) })), 'Dove sono i file'); b.classList.add('btn-testo', 'bc-filtro'); return [b, ' · '];
   }
   const voci = (id: string, c: CtxCartelle): VoceLungo[] => [{ t: 'Rinomina', ic: 'matita', f: () => void rinomina(id, c) }, { t: 'Sposta in…', ic: 'cartella', f: () => sposta([id], c) },
     { t: 'Elimina la cartella…', ic: 'cestino', pericolo: true, f: () => void elimina(id, c) }];
@@ -69,5 +79,5 @@ const CartelleViste = (() => {
   }
   /** Il trascinamento arriva appena la pagina c'è; se non arriva resta «Sposta in…». */
   const gesto = (el: HTMLElement, c: () => CtxCartelle) => void caricaChunk('trascina.js', () => typeof Trascina !== 'undefined').then(() => { if (el.isConnected) Trascina.monta(el, c); }, () => undefined);
-  return { gesto, percorso, riquadri, testa, sposta, fai, nuova };
+  return { gesto, titolo, filtro, percorso, riquadri, testa, sposta, fai, nuova };
 })();
