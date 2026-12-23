@@ -741,3 +741,9 @@
 ## 23:15Z
 - verifica · D, 0b440d38: SÌ a CI verde. 100 giri a caso, 3.000 gesti, 0 difetti; 12 test su 12. Segnalibro giusto in 18 casi su 18; su main il difetto c’è in 8 casi su 8 dopo un salto (audio, rispiegazione, concetto, livello).
 - limite · minuti di studio solo letti nel codice; «per frase», voci vere, iPhone e iPad non provati; figura legata al paragrafo: sulla testa unita con E.
+
+## 23:20Z
+- bloccato · CI rossa per tutti fra le 23:00Z e l’01:00Z: calendario_orizzontale a 844×390, testo 1,25 (F, con orologio fissato). 51459582104 su 0b440d38 rossa SOLO lì. Corregge C nell’app e aggiunge i casi al test; nessuna CI rilanciata a codice uguale.
+- commit · C 7ea6c9de su claude/piano-numeri (lettore unico dei numeri); tabella finale in docs/audit/2026-12-24-revisione-piano.md. N16 e N17 assegnati a C.
+- commit · F c42a41c9 (locale): minuti di studio in pausa, test lezione_minuti rosso → verde.
+- domanda (mattino) · dire all’utente che i minuti con lezioni lasciate in pausa sono sovrastimati; non si correggono da soli.
