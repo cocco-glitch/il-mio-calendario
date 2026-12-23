@@ -94,3 +94,9 @@
 - Dati trovati da D: bug di oggi, un libro spostato di cartella può tornare indietro fra due dispositivi (07-unionelibro.ts). Proposta: record `cartella` {id, nome, padre} + `posto` {id: 'posto-'+oggetto, dove}; materia mai toccata; eliminare una cartella tiene il contenuto; chunk nuovo cartelle.js 3-4 KB (tetto da chiedere).
 - Abbinamento slide-concetto a 0 token: 93% (38/41) con filtro «70% delle radici nelle pagine del libro», 68% trovati, su slide finte in inglese: da rifare su slide vere e in italiano.
 - «Ripresi» eea1ca36: prova cieca 5 giri, 17/17 giusti, 0 falsi su 80 giudizi delle 16 scollegate, 1 falso fuori banco in 1 giro su 5. CI 51359095617. Da chiedere: ok a metterla online; testo-wind.js 5 → 6,5 KB con lezione.js 13 → 12,5.
+
+## 15:10Z
+- «si a tutte» (utente): «Ripresi» su main a test verdi; testo-wind.js 6,5 KB e lezione.js 12,5 KB. 934f978a: D SÌ, CI 51363040036 in corso. Tre basse ad A nel commit dopo.
+- «il gesto funziona, procedi con la biblioteca a cartelle» (utente, provato sull'iPad): a C, pezzi P1 dati, P2 vista, P3 gesto, dopo varco in lettura e S2; le frasi slittano. Tetto di cartelle.js da chiedere col peso vero.
+- Dopo le cartelle: mappa delle fonti (libro alla base, diapositive, appunti e foto agganciati ai capitoli) insieme all'indice delle figure.
+- A: poi alleggerimento di lezione.js, poi «Chiedi a Wind» (prima dati e token).
