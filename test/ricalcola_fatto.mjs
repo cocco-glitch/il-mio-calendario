@@ -89,7 +89,7 @@ await t('R4 un quiz chiude L3; L4 solo con risposte in due giorni diversi o 4 gi
 });
 await t('R4 il massimo, mai la somma: timer 60% e lezione 50% → 60%; timer 30% e lezione 50% → 50% e la prima parte su due è riconosciuta', () => {
   eq(svolto([lz('U1', 2)], { grup: [['U1~L1', gr(100, 60, [50, 50])]] })[0], { 'U1~L1': 0.6 });
-  const [f, v] = svolto([lz('U1', 2), lz('U1', 1)], { grup: [['U1~L1', gr(100, 30, [50, 50])]] }); eq(f, { 'U1~L1': 0.5 }); eq(v, [[{ k: 'p0', min: 50 }, '2026-12-21']]);
+  const [f, v] = svolto([lz('U1', 2), lz('U1', 1)], { grup: [['U1~L1', gr(100, 30, [50, 50])]] }); eq(f, { 'U1~L1': 0.5 }); eq(v, [[{ k: 'p0', min: 50 }, ms()]]);
 });
 await t('R4 «Segna da fare» vince sul lavoro di prima, non su quello dopo; vale anche con la chiave di un ricalcolo vecchio e per tutta una sessione unita', () => {
   const m = [lz('U1', 4)], g = () => ({ grup: [['U1~L1', gr(50, 0, [50])]] }), segno = (id, h) => [{ id, fatta: false, updatedAt: ms('2026-12-21', h) }];

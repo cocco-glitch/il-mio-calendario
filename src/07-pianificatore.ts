@@ -117,7 +117,7 @@ interface VocePianoAI extends VocePiano {
   isOffloading?: boolean; isDeload?: boolean;
   /** 22/12: dopo un «Ricalcola», misura della parte prima di togliere il lavoro già fatto e numero di parti del livello (AdattaPiano.stato). */
   intero?: [number, number];
-  /** 23/12: riconosciuta da «Ricalcola» (quando, in ms) perché lezione, quiz o carte erano già svolti. Non è una spunta; vale finché non la si
+  /** 23/12: riconosciuta da «Ricalcola» (ora dell'ultimo lavoro svolto, in ms) perché lezione, quiz o carte erano già svolti. Non è una spunta; vale finché non la si
    *  segna «da fare» dopo, anche se il quiz viene eliminato: lo studio c'è stato. */
   mat?: number;
 }

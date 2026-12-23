@@ -100,6 +100,17 @@ with sync_playwright() as pw:
     apri(p1); p1.evaluate("() => { const p = Studio.pkPiani().find(p => p.id === 'ai-r1'); PianiAI.salvaPiano({ ...JSON.parse(JSON.stringify(p)), titolo: 'Da un altro dispositivo' }); }"); p1.locator('.foglio-testa button.forte').click(); p1.locator('.avviso', has_text='Un piano è cambiato intanto').wait_for(); ricalcolo_pronto(p1)
     conferma_ricalcolo(p1); ok(p1.evaluate("() => Studio.pkPiani().find(p => p.id === 'ai-r1').titolo") == 'Da un altro dispositivo', 'C2 un piano cambiato intanto: il conto si rifà, la modifica resta (e il salvataggio riesce anche se l’altro dispositivo ha l’ora avanti)'); c1.close()
 
+    # C3 (rilievo di D): il segno «da fare» messo su un dispositivo non si perde se l'altro, che non lo sa, ricalcola dopo; nei due versi
+    TUTTI = "() => JSON.stringify([...Stato.rec.values()].filter(r => /^(pk-ai-r1|lz-U1|prog-step|mat-)/.test(r.id)))"
+    for verso in (0, 1):
+        ca, pa = pagina(); piani(pa, TRE[:1]); pa.evaluate("() => lez('U1', 4, 3)"); cb, pb = pagina(); piani(pb, []); pb.evaluate(CREA, ['X', 'X', 1, 20, {}, 'ai-r1']); pb.evaluate("() => { delete Stato.rec.get('pk-ai-r1').contenuto; Stato.rec.delete('pk-ai-r1'); }"); pb.evaluate("r => Stato.unisci(JSON.parse(r))", pa.evaluate(TUTTI))
+        pa.clock.fast_forward(60000); pa.evaluate("ric"); f0 = pa.evaluate("() => daFare('U1', 1)"); pa.clock.fast_forward(60000); pa.evaluate("() => V('U1', 1).forEach(v => Studio.segnaStepAMano(v.k, P(), false))"); pb.clock.fast_forward(300000); pb.evaluate("ric")
+        ra, rb = pa.evaluate(TUTTI), pb.evaluate(TUTTI)
+        for p, r in ((pa, rb), (pb, ra)) if verso else ((pb, ra), (pa, rb)): p.evaluate("r => Stato.unisci(JSON.parse(r))", r)
+        x = [p.evaluate("() => daFare('U1', 1)") for p in (pa, pb)]
+        for p in (pa, pb): p.evaluate("ric")
+        y = [p.evaluate("() => daFare('U1', 1)") for p in (pa, pb)]; ok(f0 == 0 and x == y == [64, 64], 'C3 verso %d: «da fare» resta su tutti e due i dispositivi, anche dopo un altro ricalcolo (%s, %s)' % (verso + 1, x, y)); ca.close(); cb.close()
+
     # D — testo grande e iPad
     TAGLI = "() => { const f = document.querySelector('.foglio'), r = f.getBoundingClientRect(); return [document.documentElement.scrollWidth - innerWidth, f.scrollWidth - f.clientWidth, [...f.querySelectorAll('.ric *')].filter(x => x.getClientRects().length && x.getBoundingClientRect().right > r.right + 1).length]; }"
     for w, h, s in ((360, 780, 1.25), (320, 640, 1), (820, 1180, 1)):

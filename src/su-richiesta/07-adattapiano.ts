@@ -6,7 +6,7 @@
 
 const AdattaPiano = (() => {
   type Fatti = Record<string, { data: string; quota: number }>;
-  type StatoSvolto = { fatti: Fatti; ritmo: number; misurati: number; viste: Map<VocePianoAI, string>; mat: Svolto[]; rim?: Set<string> };
+  type StatoSvolto = { fatti: Fatti; ritmo: number; misurati: number; viste: Map<VocePianoAI, number>; mat: Svolto[]; /** la voce è spuntata, o riconosciuta da un lavoro più recente di ogni «da fare» del suo livello */ fatta: (v: VocePianoAI) => boolean };
   const voci = (p: PkPianoAI) => p.giorni.flatMap(g => g.voci.map(v => ({ v, g })));
   /** La parte senza il numero del ricalcolo («…~L1-2.r3» → «…~L1-2»): è la stessa prima e dopo «Ricalcola». */
   const base = (k: string) => k.replace(/\.r\d+$/, '');
@@ -24,14 +24,15 @@ const AdattaPiano = (() => {
   /** 23/12: scrive in `fatti` il lavoro svolto per livello. Fra spunte e timer (`grup`) e materiali di studio (`mat`: lezione → L1, carte → L2,
    *  quiz → L3) vale il massimo, mai la somma; fra più materiali dello stesso tipo il più avanti. Un quiz sotto le 5 domande non chiude il
    *  livello. L4 (transfer) solo se le risposte sono in due giorni diversi o almeno 4 giorni dopo la lezione. `prog` = i progressi: un livello
-   *  che l'utente ha rimesso «da fare» conta solo il lavoro svolto dopo. Rende le voci riconosciute con la data: niente spunte scritte. */
-  function conSvolto(p: PkPianoAI, fatti: NonNullable<DipPianificatore['fatti']>, grup: Map<string, LivelloSvolto>, mat: Svolto[], prog: Prog[], oggi: string): Map<VocePianoAI, string> {
-    const pid = p.id.replace(/^ai-/, '') + '~', sv: typeof fatti = {}, viste = new Map<VocePianoAI, string>(), segni = segniDi(p, prog), giorno = (t: number) => ymd(new Date(t));
+   *  che l'utente ha rimesso «da fare» conta solo il lavoro svolto dopo. Rende le voci riconosciute con l'ora dell'ultimo
+   *  lavoro svolto (non quella del ricalcolo: un altro dispositivo che ricalcola dopo vincerebbe sul segno «da fare»). Niente spunte scritte. */
+  function conSvolto(p: PkPianoAI, fatti: NonNullable<DipPianificatore['fatti']>, grup: Map<string, LivelloSvolto>, mat: Svolto[], prog: Prog[], oggi: string): Map<VocePianoAI, number> {
+    const pid = p.id.replace(/^ai-/, '') + '~', sv: typeof fatti = {}, viste = new Map<VocePianoAI, number>(), segni = segniDi(p, prog), giorno = (t: number) => ymd(new Date(t));
     const dopo = (k: string) => segni.get(k) || 0, segna = (k: string, t: number) => segni.set(k, Math.max(t, dopo(k))), livelli = (x: LivelloSvolto, l: number) => Pianificatore.livelliDi(p.vincoliAI, 4).filter(i => i >= l && i <= (x.f || l));
     grup.forEach((x, c) => { const [u, l] = c.split('~L'), t = dopo(c); for (const i of livelli(x, +l)) segna(u + '~L' + i, t); });
-    const l1 = new Map<string, number>(), gg = new Map<string, number[]>();
+    const ultimo = new Map<string, number>(), l1 = new Map<string, number>(), gg = new Map<string, number[]>();
     for (const m of mat) if (m.u.startsWith(pid)) for (const l of m.t === 'lez' ? [1] : m.t === 'carte' ? [2] : [3, 4]) {
-      const u = m.u.slice(pid.length), k = u + '~L' + l, tt = m.tt.filter(t => t > dopo(k)); if (!tt.length) continue;
+      const u = m.u.slice(pid.length), k = u + '~L' + l, tt = m.tt.filter(t => t > dopo(k)); if (!tt.length) continue; ultimo.set(k, Math.max(ultimo.get(k) || 0, ...tt));
       const q = Math.min(1, tt.length / (l > 2 ? Math.max(5, m.tot) : m.tot));
       if (!sv[k] || sv[k].quota < q) sv[k] = { data: giorno(Math.max(...tt)), quota: q };
       if (l === 1) l1.set(u, Math.min(l1.get(u) || Infinity, ...tt)); if (l === 4) gg.set(k, tt.concat(gg.get(k) || []));
@@ -40,7 +41,7 @@ const AdattaPiano = (() => {
     gg.forEach((tt, k) => { const u = k.split('~')[0], t = l1.get(u), d = t ? giorno(t) : (grup.get(u + '~L1') || { data: '' }).data, z = giorno(Math.max(...tt)); if (giorno(Math.min(...tt)) === z && !(d && z >= ymd(piuGiorni(daYmd(d), 4)))) delete sv[k]; });
     grup.forEach((x, c) => {
       const [u, l] = c.split('~L'), lv = livelli(x, +l), fatto = x.fatto + x.fin, q = fatto > 0 ? x.v.length ? Math.round(fatto / x.tot * 100) / 100 : 1 : 0, qm = Pianificatore.quotaFatta(sv, u, lv);
-      if (qm > q) for (const v of x.v) { x.fin += (v.intero || [v.min!])[0]; if (x.fin <= qm * x.tot + 1) viste.set(v, (sv[c] || { data: oggi }).data); }
+      if (qm > q) for (const v of x.v) { x.fin += (v.intero || [v.min!])[0]; if (x.fin <= qm * x.tot + 1) viste.set(v, Math.max(...lv.map(i => sv[u + '~L' + i] && ultimo.get(u + '~L' + i) || 0))); }
       else for (const i of lv) { const k = u + '~L' + i; delete sv[k]; if (q) fatti[k] = { data: x.data || oggi, quota: q }; }
     });
     Object.assign(fatti, sv);
@@ -55,6 +56,7 @@ const AdattaPiano = (() => {
     // `rim` = argomenti che l'anteprima rimette da fare adesso: come se il segno fosse già scritto. I minuti fino al giorno del segno non contano più
     const ora = Date.now(), prog = Stato.tutti<Progresso>('progresso').concat([...rim || []].flatMap(u => [1, 2, 3, 4].map(l => ({ id: '~' + p.id.replace(/^ai-/, '') + '~' + u + '~L' + l, fatta: false, updatedAt: ora } as Progresso))));
     const segni = segniDi(p, prog), reali = minutiPerVoce((k, g) => { const [, i, u, l] = k.split('~'), t = l && 'ai-' + i === p.id && segni.get(u + '~' + l.slice(0, 2)); return !!t && g <= ymd(new Date(t)); });
+    const fatta = (v: VocePianoAI) => Studio.stepFatto(v.k, p) && (v.isRipassoFSRS || !rim?.has(v.uid!) && (Studio.stepFatto(v.k) || (v.mat || 0) > (segni.get(v.uid + '~L' + v.livelloCognitivo) || 0)));
     let prev = 0, real = 0;
     const fatti: Fatti = {}, tutte = voci(p).filter(x => !x.v.speciale && !x.v.isRipassoFSRS && x.v.uid && x.v.min), finita = (v: VocePianoAI) => Studio.stepFatto(v.k), intera = (v: VocePianoAI) => (v.intero || [v.min!])[0];
     const di = new Map<string, VocePianoAI>(), min = new Map<VocePianoAI | string, number>();
@@ -71,7 +73,7 @@ const AdattaPiano = (() => {
       const c = v.uid + '~L' + v.livelloCognitivo, x = grup.get(c) || { tot: 0, fatto: 0, data: '', fin: 0, v: [] }, m = intera(v); x.f = v.livelloFino || x.f;
       if (v.intero) x.tot = (x.m = m) * v.intero[1]; else x.tot += m;   // le voci sono in ordine di data: vale la misura dell'ultimo ricalcolo
       // parte finita = tutti i suoi minuti; parte iniziata = minuti reali al tuo ritmo, mai oltre il 90%
-      if (!rim?.has(v.uid!) && Studio.stepFatto(v.k, p)) { const d = dataFatta(v.k, g.data); if (d > x.data) x.data = d; x.fin += m; }
+      if (fatta(v)) { const d = dataFatta(v.k, g.data); if (d > x.data) x.data = d; x.fin += m; }
       else { x.v.push(v); x.fatto += Math.min(0.9 * m, (min.get(v) || 0) / ritmo); }
       grup.set(c, x);
     }
@@ -80,7 +82,7 @@ const AdattaPiano = (() => {
       const [, pid, u, l] = String(k).split('~'), x = l && 'ai-' + pid === p.id && grup.get(u + '~' + l.replace(/-\d+$/, ''));
       if (x && x.m) x.fatto += Math.min(0.9 * x.m, r / ritmo);
     });
-    return { fatti, ritmo, misurati: prev, viste: conSvolto(p, fatti, grup, mat, prog, ymd(new Date())), mat, rim };
+    return { fatti, ritmo, misurati: prev, viste: conSvolto(p, fatti, grup, mat, prog, ymd(new Date())), mat, fatta };
   }
 
   /** Lo stato con i materiali già svolti (i loro chunk si caricano solo qui, al ricalcolo). */
@@ -113,9 +115,9 @@ const AdattaPiano = (() => {
     for (const g of [...p.giorni].reverse()) {
       if (dlo && g.data >= oggiV && g.data < oggi) { giorno(g.data).voci.unshift(...g.voci); continue; }   // U-187: i giorni del de-load restano interi
       // 23/12 (B-1): una voce finita prima del suo giorno passa a quando è stata finita. Prima usciva dal piano e il secondo «Ricalcola» la rimetteva da fare
-      for (const x of [...g.voci].reverse()) if (s.viste.has(x) || !x.speciale && (x.isRipassoFSRS || !s.rim?.has(x.uid!)) && Studio.stepFatto(x.k, p)) {   // 23/12: anche le riconosciute, senza spunta
-        const d = s.viste.get(x), data = g.data > oggiV ? d || dataFatta(x.k, oggiV) : g.data;
-        giorno(data).voci.unshift({ ...x, mat: d ? Date.now() : x.mat });   // nessun doppione: le voci nuove hanno «.rN» e i ripassi fatti non si rimettono
+      for (const x of [...g.voci].reverse()) if (s.viste.has(x) || !x.speciale && s.fatta(x)) {   // 23/12: anche le riconosciute, senza spunta
+        const t = s.viste.get(x), data = g.data > oggiV ? t ? ymd(new Date(t)) : dataFatta(x.k, oggiV) : g.data;
+        giorno(data).voci.unshift({ ...x, mat: t || x.mat });   // nessun doppione: le voci nuove hanno «.rN» e i ripassi fatti non si rimettono
       }
     }
     n.giorni.sort((a, b) => a.data < b.data ? -1 : 1);
