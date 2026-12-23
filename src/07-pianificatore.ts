@@ -194,8 +194,10 @@ const Pianificatore = (() => {
   // ---------- date e ore (UTC: niente sorprese con l'ora legale) ----------
   const d0 = (s: string) => { const [a, m, g] = s.slice(0, 10).split('-').map(Number); return new Date(Date.UTC(a, m - 1, g)); };
   const ymdU = (d: Date) => d.toISOString().slice(0, 10);
-  const piu = (s: string, n: number) => { const d = d0(s); d.setUTCDate(d.getUTCDate() + n); return ymdU(d); };
-  const diff = (a: string, b: string) => Math.round((d0(b).getTime() - d0(a).getTime()) / 864e5);
+  // 24/12: il calendario rifà gli stessi conti di date migliaia di volte (200 argomenti: metà del tempo del ricalcolo). Risultato tenuto in memoria
+  const memo = <B extends string | number, T>(f: (a: string, b: B) => T) => { const m = new Map<string, T>(); return (a: string, b: B): T => { const k = a + b; let x = m.get(k); if (x === undefined) { if (m.size > 2e4) m.clear(); m.set(k, x = f(a, b)); } return x; }; };
+  const piu = memo((s: string, n: number) => { const d = d0(s); d.setUTCDate(d.getUTCDate() + n); return ymdU(d); });
+  const diff = memo((a: string, b: string) => Math.round((d0(b).getTime() - d0(a).getTime()) / 864e5));
   const minDi = (hhmm: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm || '')); return m ? Math.min(24 * 60, +m[1] * 60 + +m[2]) : 0; };
   const hhmm = (m: number) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
@@ -608,7 +610,7 @@ const Pianificatore = (() => {
     const crono = normalizzaProfilo(v.profiloBio).cronotipo, picchi = bio ? picchiCircadiani(crono) : [];
     const DIP = bio ? dipCronotipo(crono) : DIP_BASE;   // D19 (D): il calo di dopo pranzo segue il cronotipo (±30′)
     const lim = limite(v);   // U-186
-    const LV = livelliDi(v, ob), prec = (l: number) => LV[LV.indexOf(l) - 1] || 0, strum = !!(v.taglio && v.taglio.strumenti);   // 156
+    const LV = livelliDi(v, ob), livPrima = [0, 1, 2, 3, 4].map(l => LV[LV.indexOf(l) - 1] || 0), prec = (l: number) => livPrima[l], strum = !!(v.taglio && v.taglio.strumenti);   // 156
     const giorni = f.giorni.filter(g => g.minuti > 0 || g.leggero), lavoro = giorni.filter(g => !g.leggero);
     const voci = new Map<string, VocePianoAI[]>(giorni.map(g => [g.data, []]));
     const usato = new Map<string, number>(), cursore = new Map<string, number>();
@@ -697,7 +699,7 @@ const Pianificatore = (() => {
       return d >= piu(l1, Math.min(attesa, Math.max(0, diff(l1, lavoro.length ? lavoro[lavoro.length - 1].data : l1))));
     };
     const pronto = (c: Compito, d: string) => {
-      if (!nelGiorno(c, d)) return false;
+      if (c.liv > 1 && !dataL1.has(c.u.uid) || !nelGiorno(c, d)) return false;   // prima il controllo che costa meno: quasi tutta la coda aspetta la sua lezione
       if ((fattiLiv.get(c.u.uid) || 0) < prec(c.liv)) return false;   // 156: senza L2 (G2+) L3 segue L1
       if (c.parte > 1 && (fattiLiv.get(c.u.uid + '#' + c.liv) || 0) < c.parte - 1) return false;
       return c.liv === 1 ? c.u.prereq.every(p => (fattiLiv.get(p) || 0) >= 1 || !argDi.has(p)) : dataL1.has(c.u.uid);
