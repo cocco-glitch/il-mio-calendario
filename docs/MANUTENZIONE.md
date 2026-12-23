@@ -208,7 +208,6 @@ Si torna dov'eri con dito, rotella, frecce e Pag giù, anche col campo attivo (`
 
 ### «Chiedi a Wind»: altri limiti, dalla revisione completa (23/12)
 - Domanda mista («sono stanco, e quante gemme restano?»): Wind risponde sul libro, della stanchezza non dice nulla.
-- Il file `chiedi-lezione.js` che non arriva: la lezione funziona, il campo non c'è e nessuno lo dice. Riaprendo la lezione si riprova.
 - Pagina ricaricata a metà risposta: la domanda non riparte da sola (costerebbe una seconda chiamata).
 - Istruzioni nascoste nel libro o nella domanda: non chiudono il blocco dei dati e il codice resta testo; che il modello le ignori si vede solo con risposte vere.
 - Mai provati qui: tastiera a schermo e dettatura dell'iPad; app installata con fornitori diversi da Gemini.

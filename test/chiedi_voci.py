@@ -61,7 +61,7 @@ with sync_playwright() as p:
     pg = pagina(b, voce=True); pg.evaluate("() => { window.__tts.speak = window.__tts.add = () => Promise.reject({ code: 'upstream_error' }); __accendi(); }"); t = risposta(pg, 'Quante gemme?', BENE); ok('due o tre gemme' in t and not pg.errs, '37 voce guasta: si chiede lo stesso %s' % pg.errs[:1]); pg.context.close()
     # 52
     for u in (base, base2):
-        ctx = nuovo(*([SAMPLE] if u == base else [])); ctx.route('**/chiedi-lezione*', lambda r: r.abort()); pg = apri(ctx, u); pg.locator('.lz-nav .btn', has_text='Avanti').click(); pg.locator('.lz-testo', has_text='due volte').wait_for(); ok(not pg.locator(CAMPO).count() and not pg.errs, '52 %s: il file della domanda non arriva, la lezione funziona lo stesso' % ('artefatto' if u == base else 'app')); ctx.close()
+        ctx = nuovo(*([SAMPLE] if u == base else [])); ctx.route('**/chiedi-lezione*', lambda r: r.abort()); pg = apri(ctx, u); pg.locator('.lz-nav .btn', has_text='Avanti').click(); pg.locator('.lz-testo', has_text='due volte').wait_for(); ok(not pg.locator(CAMPO).count() and pg.locator('.avviso', has_text='non si è caricato').count() == 1 and not pg.errs, '52 %s: il file della domanda non arriva: lo dice, e la lezione funziona lo stesso' % ('artefatto' if u == base else 'app')); ctx.close()
     # 53, 42
     pg = pagina(b); alt = apri(pg.context, base, "P => TestoPdf.inCache('bib:locale-l-gli', 'eol', P).then(() => caricaMotoreStudio()).then(() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')).then(() => { void Lezione.apri('l-gli', [1, 2, 3]); })"); D = ['E in estate, quante gemme?', 'Quante gemme si lasciano?']
     for g, q in ((pg, D[1]), (alt, D[0])):

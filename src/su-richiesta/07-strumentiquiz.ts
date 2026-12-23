@@ -17,10 +17,10 @@ const StrumentiQuiz = (() => {
     try { const x = JSON.parse(localStorage.getItem(K_CENTRO_ESCLUSI) || 'null'); return Array.isArray(x) ? x.filter(v => typeof v === 'string' && v.trim()).map(v => v.trim()) : ESCLUSI_BASE.slice(); }
     catch (e) { console.warn('[centro] lista esclusi illeggibile', e); return ESCLUSI_BASE.slice(); }
   }
-  /** Salva la lista (null = torna ai predefiniti). */
-  function salvaEsclusi(xs: string[] | null): void {
-    try { if (xs) localStorage.setItem(K_CENTRO_ESCLUSI, JSON.stringify([...new Set(xs.map(v => v.trim()).filter(Boolean))].slice(0, 50))); else localStorage.removeItem(K_CENTRO_ESCLUSI); }
-    catch (e) { console.warn('[centro] lista esclusi non salvata', e); }
+  /** Salva la lista (null = torna ai predefiniti). false = la memoria del dispositivo l'ha rifiutata. */
+  function salvaEsclusi(xs: string[] | null): boolean {
+    try { if (xs) localStorage.setItem(K_CENTRO_ESCLUSI, JSON.stringify([...new Set(xs.map(v => v.trim()).filter(Boolean))].slice(0, 50))); else localStorage.removeItem(K_CENTRO_ESCLUSI); return true; }
+    catch (e) { console.warn('[centro] lista esclusi non salvata', e); return false; }
   }
   const reNome = (v: string) => new RegExp(v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, ' ?'), 'i');
   /** Un file è vietato come fonte: sigla TB o un nome della lista esclusi («Alpha Test» trova anche «alphatest»). */
