@@ -185,14 +185,15 @@ with sync_playwright() as pw:
     aspetta(pg, "() => !!document.querySelector('.lz-voce')"); pg.evaluate("() => __accendi()"); aspetta(pg, "() => __s.letture.length === 1 && __tts.active()")
     BARRA = "() => { const t = document.querySelector('.lz-traccia'); return [document.querySelector('.lz-voce-n').textContent, document.querySelector('.lz-voce [data-az=pausa]').textContent, t.getAttribute('aria-valuetext'), t.getAttribute('aria-valuenow'), __tts.active()]; }"
     FINE = ['Finito', 'Riascolta', 'Finito', '2', False]; tasto = lambda az: pg.locator('.lz-voce [data-az="%s"]' % az)
+    def arriva(js, n):
+        try: pg.wait_for_function(js, arg=n, timeout=6000); return True
+        except Exception as e: print('      ', str(e)[:80]); return False
     def finito(m, n):
-        try: aspetta(pg, "() => document.querySelector('.lz-voce-n').textContent === 'Finito' && !__tts.active()", 4000)
-        except Exception: pass
-        x = pg.evaluate(BARRA); ok(x == FINE and nlet(pg) == n, m + ' (%s, letture %d di %d)' % (x, nlet(pg), n))
+        si = arriva("n => document.querySelector('.lz-voce-n').textContent === 'Finito' && !__tts.active()", n)
+        x = pg.evaluate(BARRA); ok(si and x == FINE and nlet(pg) == n, m + ' (%s, letture %d di %d)' % (x, nlet(pg), n))
     def parte(m, attesi, n):
-        try: pg.wait_for_function("n => __s.letture.length === n && __tts.active()", arg=n, timeout=6000)
-        except Exception: pass
-        x = [r.get('id') for r in ult(pg)]; ok(x == attesi and nlet(pg) == n and pg.evaluate(BARRA)[1] == 'Pausa', m + ' (%s, letture %d di %d, %s)' % (x, nlet(pg), n, pg.evaluate(BARRA)[:2]))
+        si = arriva("n => __s.letture.length === n && __tts.active()", n)
+        x = [r.get('id') for r in ult(pg)]; ok(si and x == attesi and nlet(pg) == n and pg.evaluate(BARRA)[1] == 'Pausa', m + ' (%s, letture %d di %d, %s)' % (x, nlet(pg), n, pg.evaluate(BARRA)[:2]))
     pg.evaluate("() => __passo()"); aspetta(pg, "() => !!document.querySelector('.lz-testo p.ora')"); tasto('avanti').click(); parte('L «Paragrafo dopo» salta all\'ultimo', ['p1'], 2)
     tasto('avanti').click(); finito('L sull\'ultimo «Paragrafo dopo» finisce la lettura, in silenzio', 2)
     tasto('avanti').click(force=True); finito('L a lettura finita «Paragrafo dopo» non fa ripartire niente', 2)
