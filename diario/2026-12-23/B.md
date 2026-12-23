@@ -319,3 +319,6 @@
 
 ## 19:01Z
 - C: 66a5bf86, 4 ripassi per unità qualunque sia la data dello studio (rifatto da B); mancano parti viste salvate, «Segna da fare», oggi doppio. E: giro figure pronto in locale (6a fuori lezione, maiuscola attaccata, due figure insieme, FigureS1), entra dopo A perché da solo sfora figure-libro.js. Intanto E studia il livello per argomento: solo scheda, nessun codice.
+
+## 19:04Z
+- A: 4033056b sul suo ramo (main e7735b2d dentro), CI 51414025591 in corso, D lo sta attaccando. Rifatto da B senza AI: chiedi.mjs 156/156; banco 3 uguale 12/12; banco 2 uguale 18/20, le due diverse sono i miglioramenti attesi (n01 non più tagliata e con la riga «Dal tuo messaggio…», n04 col conto completo). chiedi-lezione.js 8.970 B: tetto 9 KB e testo della riga CHIESTI all’utente, senza risposta. In main niente finché non arriva il sì. In elenco: [pag. N] con Rimandi.unifica.
