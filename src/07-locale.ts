@@ -322,7 +322,6 @@ const Locale = (() => {
     [/appunt/, 'appunti'], [/calendari|settimana|mese/, 'calendario'], [/\boggi\b|home/, 'oggi'], [/promemoria|cose da fare|to ?do/, 'promemoria'], [/\bnote\b/, 'appunti'], [/impostazion|preferenz/, 'impostazioni'], [/bibliotec|\blibr[io]\b|manual[ei]|\bpdf\b/, 'biblioteca'], [/studio|schede/, 'studio']];
   const MAT: [RegExp, string][] = [[/chimic|mol[ae]|acid|ph\b|redox|entalp|entrop|reazion|legam|atom|orbital|soluzion|gas\b/, 'Chimica'], [/biolog|cellul|dna|rna|protein|mitosi|meiosi|gene|enzim|membran|organell/, 'Biologia'], [/fisic|forz|lev[ae]\b|momento|cinemat|dinamic|energi|onda|fluid|pression|elettr|ottic|termodin/, 'Fisica']];
   const AIUTO: [RegExp, string][] = [
-    [/^(elimina|cancella|togli|rimuovi|annulla|svuota)\b.*\b(event|appuntament|promemoria|lezion|esam|appunt|mapp|quiz|flashcard|carte|mazz)/, 'Eliminare tocca a te: apri la cosa da togliere e scegli «Elimina». Io non cancello nulla.'],
     [/^(come|dove)\b(?=.*\b(quiz|domande))(?=.*\b(cre|fa|genera))/, 'Studio → Crea → Quiz: scegli il libro e le pagine, oppure scrivi o importa le domande. Oppure scrivi qui «crea un quiz su …».'],
     [/^(come|dove)\b(?=.*\b(pacchett|piano))(?=.*\b(caric|aggiorn|import))/, 'Studio → «Aggiorna pacchetti da Drive»: l\'app cerca i pacchetti in tutto il tuo Drive, anche con nomi qualunque.'],
     [/^(come|dove)\b(?=.*\b(flashcard|carte|card))(?=.*\b(cre|fa))/, 'In un appunto scrivi «domanda :: risposta» oppure {{parola}}: diventa una flashcard. Con ✨ l\'app ne propone altre dal testo.'],
