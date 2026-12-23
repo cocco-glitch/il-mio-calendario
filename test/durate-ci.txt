@@ -261,6 +261,10 @@ centro_appunti_pdf_grande 25 m
 idb_riapre 10 m
 lezione_dividi 5 m
 uso_registro 12 m
+tempo_lezioni 8 m
+colori_materia 4 m
+calendario_orizzontale 14 m
+andamento 6 m
 artefatto_nuvola.mjs 2 c
 riparazione_quiz 1 c
 mascotte 6 c
@@ -515,6 +519,7 @@ riparo_appunto_aperto 25 m
 riparo_copie 8 m
 riparo_import 12 m
 riparo_schede 12 m
+forma_dati 21 m
 lezione_lettore 4 m
 ricalcola_esame 6 m
 wind_quiz 67 m

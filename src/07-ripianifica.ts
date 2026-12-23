@@ -40,7 +40,7 @@ const Ripianifica = (() => {
 
   /** Giorni utili con il loro carico attuale (step non speciali che cadono quel giorno; nei piani AI anche i minuti e il tetto). */
   function giorniUtili(oggiK: string, p: PkPiano | null = Studio.pkPiano()): { data: string; carico: number; max: number; min: number; maxMin: number }[] {
-    if (!p) return [];
+    if (!p?.giorni.length) return [];   // 23/12 (R1): un piano ancora senza giorni faceva cadere Progressi
     const cap = vincoli(p) ? Infinity : (p as unknown as ConAI).capienza || 3, mpg = minutiPerGiorno(p);
     const fine = (p.giorni.find(g => g.voci.some(v => /^CHIUSURA/.test(v.k))) || p.giorni[p.giorni.length - 1]).data;
     const carico: Record<string, number> = {}, tipo: Record<string, string> = {};

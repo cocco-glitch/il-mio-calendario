@@ -5,7 +5,8 @@ su 80, da fare 55, poi di nuovo 80. Ora si contano per parte, senza il numero de
 - C1 timer: due ricalcoli di fila danno gli stessi minuti da fare; C2 lo stesso con la lezione.
 - C3 dopo un ricalcolo i minuti nuovi della stessa lezione contano; C4 parte finita + parte a metà.
 - C5 due parti a metà: una esce dal piano, le quote non cambiano; finita l'altra, il livello è finito e non torna.
-- C6 niente doppio conteggio: dopo il ricalcolo, timer sulla voce nuova e lezione nello stesso giorno → vale il timer.
+- C6 niente doppio conteggio: dopo il ricalcolo, timer sulla voce nuova e lezione nello stesso giorno: gli stessi minuti una volta, quelli diversi si sommano
+  (fino al 22/12 valeva solo il timer, e la lezione spariva).
 - C7 il ritmo di una parte divisa da un ricalcolo si misura sulla parte intera, non sui soli minuti rimasti.
 - F1 prova a freddo: una volta per unità, solo sulla prima parte di L1; F2 fatta, non torna né sulle altre parti né dopo «Ricalcola»;
   F5 (R5) mai se l'unità ha già minuti di timer o una lezione aperta, anche dopo «Ricalcola»; le altre unità restano;
@@ -33,7 +34,7 @@ CREA = """async ([cod, titolo]) => { await Studio.pronto(); await PianiAI.adatta
   window.P = () => Studio.pkPiani().find(p => p.id === 'ai-rm');
   window.L1 = () => P().giorni.flatMap(g => g.voci).filter(v => v.livelloCognitivo === 1 && !v.isRipassoFSRS);
   window.aperte = () => L1().filter(v => !Studio.stepFatto(v.k, P()));
-  window.timer = (k, m) => { const d = new Date(); Stato.salva({ id: 'ses-' + uid(), type: 'sessione', updatedAt: 0, data: ymd(d), inizio: dtStr(d), minuti: m, k, titolo: 'x' }); };
+  window.timer = (k, m) => { const d = new Date(); Stato.salva({ id: 'ses-' + uid(), type: 'sessione', updatedAt: 0, data: ymd(d), inizio: dtStr(d), dev: Privacy.idDispositivo(), minuti: m, m: materiaDi(k), k, titolo: 'x' }); };
   window.lezione = async m => { if (!Lezione.tutte().length) { const n = Lezione.nuova({ fileId: 'lib-x', pagine: [1, 2, 3], titolo, materia: cod }); n.piano = aperte()[0].k; await Lezione.salva(n); }
     const g = ymd(new Date()), id = 'uso-' + g + '-x', o = Stato.prendi(id), s = (o ? o.l[0][2] : 0) + m * 60; await Stato.salva({ id, type: 'uso', updatedAt: 0, g, dev: 'x', soglia: 180, l: [['lz', 'lib-x:1-3', s, s, 1]] }, true); };
   window.ric = async () => { await AdattaPiano.ricalcola(P()); document.querySelectorAll('dialog[open]').forEach(d => d.close()); return stato(); };
@@ -67,7 +68,9 @@ with sync_playwright() as pw:
     ok(d['daFare'] == 0 and d['quota'] == 1, 'C5 finita quella, il livello è finito e non torna nel piano (%s)' % d); ctx.close()
     ctx, pg = caso('FIS', 'Potenziale di membrana')
     pg.evaluate("() => lezione(20)"); pg.evaluate("ric"); q = pg.evaluate("() => { timer(aperte()[0].k, 10); return stato().quota; }")
-    ok(q == .13, 'C6 stesso giorno, lezione 20 min e timer 10 sulla voce nuova: vale il timer (quota %s, attesa 0,13)' % q); ctx.close()
+    ok(q == .38, 'C6 stesso giorno, lezione 20 min e poi timer 10 sulla voce nuova: 30 min (quota %s, attesa 0,38)' % q)
+    q = pg.evaluate("async () => { const o = structuredClone(Stato.tutti('uso')[0]); o.l[0][5] = 600; o.dev = Privacy.idDispositivo(); await Stato.salva(o, true); return stato().quota; }")
+    ok(q == .25, 'C6 dei 20 min di lezione 10 erano già nel timer: 20 min in tutto (quota %s, attesa 0,25)' % q); ctx.close()
     # Prova a freddo
     FREDDO = "() => L1().filter(v => !Studio.stepFatto(v.k, P())).map(v => MenuLungo.voce(v, P(), P().giorni.find(g => g.voci.includes(v))).some(x => x.t === 'Prova a freddo'))"
     PRE = "([k, pct]) => Stato.salva({ id: 'pre-' + k, type: 'pretest', updatedAt: 0, k, schedaId: 'qc-rm', data: ymd(new Date()), pct, giuste: 2, totale: 5 })"

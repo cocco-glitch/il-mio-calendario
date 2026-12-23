@@ -9,14 +9,6 @@ const AdattaPiano = (() => {
   const voci = (p: PkPianoAI) => p.giorni.flatMap(g => g.voci.map(v => ({ v, g })));
   /** La parte senza il numero del ricalcolo («…~L1-2.r3» → «…~L1-2»): è la stessa prima e dopo «Ricalcola». */
   const base = (k: string) => k.replace(/\.r\d+$/, '');
-  /** Minuti per chiave di voce: timer + (R4, 16/12) lezione aperta dalla voce (Uso.perVoce, registro d'uso). Nello stesso giorno vale il
-   *  timer se la voce ne ha una sessione (corretta a mano): niente doppio conteggio. */
-  function minutiPerVoce(): Map<string, number> {
-    const m = new Map<string, number>(), timer = new Set<string>();
-    for (const s of Stato.tutti<Sessione>('sessione')) if (!s.deleted && s.k) { m.set(s.k, (m.get(s.k) || 0) + (+s.minuti || 0)); timer.add(base(s.k) + '|' + s.data); }
-    if (typeof Uso !== 'undefined') Uso.perVoce(timer).forEach((x, k) => m.set(k, (m.get(k) || 0) + x));
-    return m;
-  }
   const usoPronto = () => caricaChunk('uso.js', () => typeof Uso !== 'undefined').catch(() => undefined);
   const dataFatta = (k: string, d: string) => Studio.prog('step-' + k)?.data || d;
 
@@ -173,18 +165,20 @@ const AdattaPiano = (() => {
   }
 
   /** Fine del timer su una voce di un piano intelligente: minuti correggibili, finita o no, poi proposta di ricalcolo.
-   *  R4 (16/12): lo stesso foglio alla chiusura della lezione aperta dalla voce (`lez`: minuti attivi di oggi dal registro d'uso);
-   *  corretti a mano diventano una sessione, che nel giorno vale come il timer. */
-  async function dopoTimer(k: string, minuti: number, lez?: boolean): Promise<void> {
+   *  R4 (16/12): lo stesso foglio alla chiusura della lezione aperta dalla voce (`lez` = la chiave della lezione: minuti attivi di oggi dal registro d'uso);
+   *  corretti a mano diventano una sessione, che nel giorno vale come il timer. 23/12: vedi correzioneLezione. */
+  async function dopoTimer(k: string, minuti: number, lez?: string): Promise<void> {
     await usoPronto();
     const p = Studio.pkPiani().find(x => PianiAI.eAI(x) && x.giorni.some(g => g.voci.some(v => v.k === k))) as PkPianoAI | undefined;
     const v = p && voci(p).map(x => x.v).find(x => x.k === k);
     if (!p || !v || v.speciale) return;
+    const cor = lez ? correzioneLezione(lez, minuti) : undefined;
+    if (cor) minuti = cor.minuti;
     const campo = h('input', { type: 'number', min: '1', max: '600', value: String(minuti), inputMode: 'numeric', 'aria-label': 'Minuti studiati' }) as HTMLInputElement;
     const chiudiCon = (finita: boolean) => {
       const m = Math.round(parseFloat(campo.value) || 0);
       const s = Stato.tutti<Sessione>('sessione').filter(x => !x.deleted && x.k === k).sort((x, y) => x.inizio < y.inizio ? 1 : -1)[0];
-      if (lez) { if (m > 0 && m !== minuti) { const d = new Date(); Stato.salva({ id: 'ses-' + uid(), type: 'sessione', updatedAt: 0, data: ymd(d), inizio: dtStr(d), minuti: m, k, titolo: v.t } as Sessione); } }
+      if (cor) cor.salva(m, k, v.t);
       else if (s && m > 0 && m !== s.minuti) { s.minuti = m; Stato.salva(s); }
       if (finita) Studio.segnaStepAMano(k, p, true);
       sh.chiudi();

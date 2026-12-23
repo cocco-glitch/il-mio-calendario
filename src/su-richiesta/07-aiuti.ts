@@ -20,7 +20,7 @@ const Aiuti = (() => {
     { id: 'agendaoggi', dove: ['oggi'], sel: '.agenda-oggi .ag-lista', testo: 'Impegni e promemoria di oggi in un solo elenco: a sinistra l’ora, in cima gli scaduti. Da 5 voci in su se ne vedono 3 e «Altri N nel calendario» apre il giorno intero. Tieni premuta una riga per le azioni.' },
     { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz. Se il piano è nato dal gradino 2 in su, solo lezione e quiz.' +
       'Un argomento di poche pagine fa tutti i livelli in una sessione (L1–L4): il suo menu ha la mappa e il quiz di tutti i livelli.' },
-    { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'Progressi: in cima esami e simulazioni, poi giorni di fila, schede fatte e tempo di studio; in fondo ogni materia con «ricordo oggi» (alto, medio o basso: stima a fasce, non tarata su di te), quanto ricorderai all’esame senza ripassi e «a rischio · Ripassa». Sotto, gli argomenti: toccali per aprirli.' },
+    { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'Progressi: in cima esami e simulazioni, poi giorni di fila, schede fatte e tempo di studio; in fondo ogni materia con «ricordo oggi» (alto, medio o basso: stima a fasce, non tarata su di te), quanto ricorderai all’esame senza ripassi e «a rischio · Ripassa». Sotto, gli argomenti da aprire.' },
     { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» riprende il PDF. Nel ⋯ trovi indice, ricerca e OCR. Per le figure in Claude apri il PDF nella PWA con Drive collegato.' },
     { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: quiz e piani lo trovano pronto. Se l’indice del PDF non si legge, uso i segnalibri. «Capitolo 3» o «Chapter IV» valgono «3». Con i segnalibri le pagine sono quelle del PDF; se l’indice è stampato e il PDF non ha numeri di pagina chiedo una pagina sola per libro, e se lascia fuori dal PDF i capitoli prima ti chiedo conferma. Crea › Quiz «Dall’indice del libro» estrae da solo l’indice di un libro appena aggiunto.' },
     { id: 'bibargomenti', dove: ['biblioteca'], sel: '.bib-indice-menu', testo: 'Tocca un argomento per aprirlo nel lettore; le voci ⚠ si toccano per correggere la pagina. L’ultimo argomento va fino a fine libro: «da p. 7» finché manca la corrispondenza delle pagine.'
@@ -170,8 +170,11 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-23', 'Crea › Quiz da un libro: fino a 3 problemi con calcolo. Il risultato lo calcola l’app; se sbagli dice perché.', ['quiztipi']],
-    ['2026-12-23', 'Lezione: se qualcosa non torna, tocca «C’è un errore?». Wind ricontrolla sul libro e corregge anche le flashcard.', ['lezione']],
+    ['2026-12-23', 'Quiz da un libro: fino a 3 problemi con calcolo; se sbagli l’app dice perché.', ['quiztipi']],
+    ['2026-12-23', 'Lezione: se qualcosa non torna, tocca «C’è un errore?». Wind ricontrolla sul libro.', ['lezione']],
+    ['2026-12-23', 'Telefono girato: più Calendario a schermo. L’andamento delle simulazioni è un grafico.', ['adesso']],
+    ['2026-12-23', 'Le lezioni con Wind contano nel tempo di studio: i numeri salgono, anche nel passato.', ['prognuova']],
+    ['2026-12-23', 'Un dato rovinato non blocca più nessuna schermata: va da parte, resta nel backup e l’app lo dice.', ['ponte']],
     ['2026-12-23', 'Appunti e mappe cambiati su due dispositivi: resta tutto, se serve in un appunto «altra versione». Aggiorna l’app ovunque.', ['ponte']],
     ['2026-12-23', 'Eventi, esami e promemoria: dopo «Elimina» c’è «Annulla». Un doppio tocco non salta più passi.', ['adesso']],
     ['2026-12-22', 'Wind ha più carattere in lezione, quiz, correzioni e chat, e nella lezione cita le pagine già viste.', ['carattere']],
@@ -179,7 +182,6 @@ const Aiuti = (() => {
     ['2026-12-22', 'Lezione su iPhone e iPad, in prova: l’evidenziatore può andare frase per frase. Tieni premuto 🔊 o vai in Altro › Aspetto.', ['ascolta']],
     ['2026-12-22', 'Se una funzione non si carica, ora l’app te lo dice: tocca di nuovo.', ['adesso']],
     ['2026-12-22', 'Progressi: argomenti e corsi «importati» si eliminano davvero, con «Annulla»: tocca l’argomento, poi Modifica.', ['studiotre']],
-    ['2026-12-22', 'Lezione su iPhone e iPad: mentre la voce parla la pagina sta ferma, così non va a scatti. Si evidenzia il paragrafo intero.', ['ascolta']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

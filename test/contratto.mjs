@@ -1,5 +1,5 @@
 // test/contratto.mjs — v0.61 «Contratto AI»: test del lettore, degli adapter, del validatore e della mappa pagine.
-// Carica 01-json.ts, 07-sezionispiegazione.ts, 07-importadrive-parti.ts e src/su-richiesta/*.ts (tranne la UI) in una sandbox vm,
+// Carica 01-json.ts, 07-sezionispiegazione.ts, 07-importadrive.ts e src/su-richiesta/*.ts (tranne la UI) in una sandbox vm,
 // transpilati al volo con typescript (mai dist/). Fixture piccole in test/fixture-ai/.
 // REALI=<cartella> con i JSON interi di Gemini (fuori dal repo) attiva il confronto con v0.60.
 // Uso: node test/contratto.mjs   (codice di uscita 1 se qualcosa fallisce; ultima riga «Contratto N/N»)
@@ -26,7 +26,7 @@ function vero(c, m) { if (!c) throw new Error(m || 'condizione falsa'); }
 
 // ---------- sandbox ----------
 const SU = fs.readdirSync(path.join(SRC, 'su-richiesta')).filter(f => f.endsWith('.ts') && f !== '07-strumentiquiz.ts' && f !== '07-centroui.ts').sort().map(f => 'su-richiesta/' + f);
-const FILE = ['01-json.ts', '07-locale.ts', '07-sezionispiegazione.ts', '07-importadrive-parti.ts', '07-importadrive.ts', '07-categoriaquiz.ts', ...SU];
+const FILE = ['01-json.ts', '07-locale.ts', '07-sezionispiegazione.ts', '07-importadrive.ts', '07-categoriaquiz.ts', ...SU];
 const js = FILE.map(f => ts.transpileModule(leggi(f), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 // globale di app.js usata dai chunk (07-creaquiz.ts): letta dal sorgente, non copiata
@@ -34,9 +34,9 @@ const LOTTO_DOMANDE = Number(/const LOTTO_DOMANDE = (\d+)/.exec(leggi('07-creaqu
 const FONTE_LOTTO = Number(/const FONTE_LOTTO = (\d+)/.exec(leggi('07-creaquiz.ts'))[1]);   // 07/12: tetto unico di fonte per lotto
 const sb = { console, ymd, imp: () => ({}), LOTTO_DOMANDE, FONTE_LOTTO, oggi: () => new Date(), materiaDi: k => { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; } };
 vm.createContext(sb);
-const ESPORTA = ['JsonAI', 'ImportaParti', 'ImportaDrive', 'DiagnosiQuiz', 'MasterPrompt', 'Contratto', 'Validatore', 'MappaPagine', 'CodaQuiz', 'CodaQuizQualita', 'CodaQuizRunner'];
+const ESPORTA = ['JsonAI', 'ImportaParti', 'ImportaDrive', 'ImportaQuiz', 'DiagnosiQuiz', 'MasterPrompt', 'Contratto', 'Validatore', 'MappaPagine', 'CodaQuiz', 'CodaQuizQualita', 'CodaQuizRunner'];
 vm.runInContext(js + '\n;' + ESPORTA.map(n => 'this.' + n + ' = typeof ' + n + " !== 'undefined' ? " + n + ' : undefined;').join(' '), sb);
-const { Contratto: C, Validatore: V, MappaPagine: M, DiagnosiQuiz: DQ, ImportaParti: IP, ImportaDrive: ID } = sb;
+const { Contratto: C, Validatore: V, MappaPagine: M, DiagnosiQuiz: DQ, ImportaParti: IP, ImportaQuiz: ID } = sb;
 const serve = (o, n) => { if (!o) throw new Error(n + ' non esiste ancora'); return o; };
 const copia = x => JSON.parse(JSON.stringify(x));
 
@@ -400,7 +400,7 @@ t('aQuiz v3: ID, posizioni dalla tabella, livello «L3» → 3; v2/parte intatti
   eq(a.map(q => [q.id, q.esatta, q.opzioni]), v2.quiz.map(q => [q.id, q.esatta, q.opzioni]), 'v2: niente rimescolato');
   const mista = copia(S01); mista.quiz[0].esatta = 0; eq(c.aQuiz(c.leggi(JSON.stringify(mista)), ctx3)[0].opzioni, S01.quiz[0].opzioni, 'domanda v3 con esatta: tenuta');
 });
-t('equivalenza: quiz-v3 → aQuiz → ImportaDrive.traduci = stesso risultato del v2 equivalente', () => {
+t('equivalenza: quiz-v3 → aQuiz → ImportaQuiz.traduci = stesso risultato del v2 equivalente', () => {
   const c = serve(C, 'Contratto'), v3 = c.aQuiz(c.leggi(fix('s01-v3.json')), ctx3).slice(0, 3), v2 = JSON.parse(fix('v2-parte.json')).quiz;
   const pac = quiz => ({ meta: { stepId: 'biologia-3.3', materia: 'biologia' }, quiz });
   const a = ID.traduci(pac(v3), '2026-11-20'), b = ID.traduci(pac(v2), '2026-11-20');

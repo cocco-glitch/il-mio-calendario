@@ -1,5 +1,5 @@
 """U-075 (passo S): «Scarica JSON» della coda quiz scrive lo stesso pacchetto dell'innesto ({meta, quiz}), che l'import rilegge.
-Prima scriveva {formato: 'quiz-v2', quiz} senza materia né step: ImportaDrive.traduci lo rifiutava («Manca il sotto-step»),
+Prima scriveva {formato: 'quiz-v2', quiz} senza materia né step: ImportaQuiz.traduci lo rifiutava («Manca il sotto-step»),
 quindi il file scaricato non si poteva reimportare. Senza step numerico resta il vecchio formato, con un avviso che lo dice."""
 import json, sys
 from playwright.sync_api import sync_playwright
@@ -40,8 +40,8 @@ with sync_playwright() as p:
     j = scarica(con[0])
     ok(j.get('meta', {}).get('sottoStep') == '3.3' and j['meta'].get('materia') == 'Biologia' and len(j.get('quiz', [])) == 3,
        'con step: il file ha meta (materia, sotto-step 3.3) e 3 domande (%s)' % json.dumps(j.get('meta'), ensure_ascii=False))
-    r = pg.evaluate("j => { try { const t = ImportaDrive.traduci(j); return ['ok', t.domande, t.scartate, t.sotto]; } catch (e) { return ['errore', String(e.message || e)]; } }", j)
-    ok(r == ['ok', 3, 0, '3.3'], 'il file scaricato si reimporta: ImportaDrive.traduci lo accetta con 3 domande e 0 scartate nel 3.3 (%s)' % r)
+    r = pg.evaluate("async j => { try { await caricaImportaQuiz(); const t = ImportaQuiz.traduci(j); return ['ok', t.domande, t.scartate, t.sotto]; } catch (e) { return ['errore', String(e.message || e)]; } }", j)
+    ok(r == ['ok', 3, 0, '3.3'], 'il file scaricato si reimporta: ImportaQuiz.traduci lo accetta con 3 domande e 0 scartate nel 3.3 (%s)' % r)
     j2 = scarica(senza[0])
     ok(len(j2.get('quiz', [])) == 3, 'senza step: il file ha comunque le 3 domande')
     ok(attesa(lambda: pg.wait_for_function("() => [...document.querySelectorAll('.avviso, [role=status], [role=alert]')].some(a => /step/i.test(a.textContent) && /reimport/i.test(a.textContent))", timeout=5000)), 'senza step: un avviso dice che per reimportarlo serve lo step')

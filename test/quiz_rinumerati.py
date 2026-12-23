@@ -24,7 +24,7 @@ METTI = "v => { const i = imp(); i.vecchieSchede = v; return Stato.salva(i); }"
 VISTI = "() => Object.fromEntries(['progresso', 'memoria', 'carta', 'mazzo', 'statq'].map(t => [t, Stato.tutti(t).map(r => r.id).sort()]))"
 INN = "() => Stato.tutti('innesto').filter(x => x.nome === 'Biologia' && x.k !== 'B9.1').map(x => [x.k, x.banche.reduce((a, s) => a + (Stato.prendi('bq-' + s)?.domande || []).length, 0)]).sort()"
 VEDO = "() => Studio.pkStep().flatMap(p => p.materie.filter(m => m.nome === 'Biologia').flatMap(m => m.sottostep.map(s => m.nome + ' ' + s.n)))"
-IMPORTA = """([j, file]) => { return ImportaDrive.salva(ImportaDrive.traduci(ImportaDrive.rinumera ? ImportaDrive.rinumera(j) : j), { corso: '', piano: '', data: ymd(oggi()) }, file).k; }"""
+IMPORTA = """async ([j, file]) => { await caricaImportaQuiz(); return ImportaDrive.salva(ImportaQuiz.traduci(ImportaQuiz.rinumera(j)), { corso: '', piano: '', data: ymd(oggi()) }, file).k; }"""
 STUB = """([files]) => { Object.defineProperty(Drive, 'pronto', { get: () => true, configurable: true }); window.__files = files;
   Drive.cercaCartelle = async () => [{ id: 'cb', name: 'biologia quiz' }]; Drive.elencaTutti = async id => id === 'cb' ? Object.keys(files).map(n => ({ id: n, name: n })) : [];
   Drive.elencaCompleti = async id => (await Drive.elencaTutti(id)).map(f => ({ ...f, mimeType: 'application/json', modifiedTime: '2026-12-20T08:00:00Z' })); Drive.scaricaTesto = async id => JSON.stringify(window.__files[id]); }"""

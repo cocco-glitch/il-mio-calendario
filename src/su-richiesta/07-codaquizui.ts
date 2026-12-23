@@ -218,7 +218,7 @@ const CodaQuizUI = (() => {
               let x = l; for (const r of coda) x = await CodaQuiz.chiudiSospesa(account, l.id, r.id); void fatto(Promise.resolve(x), 'Domande in coda eliminate (restano in archivio).'); } }, 'Elimina tutte (' + coda.length + ')'),
             h('details.coda-scritte', null, h('summary.piccolo', null, 'Una per una: scrivila tu o eliminala'), ...coda.map(r => h('div.gruppo', null, h('p.piccolo', null, String(r.domanda.domanda || r.id)), h('p.piccolo.tenue', null, 'Dopo ' + GIRI + ' giri: ' + r.motivi.join(' · ')),
             h('div.chips', null,
-              h('button.chip', { type: 'button', onclick: () => { const d = ImportaDrive.domanda(r.domanda as QuizDrive, sk, step); if (!d) { stato.textContent = 'Domanda non leggibile: eliminala.'; return; }
+              h('button.chip', { type: 'button', onclick: () => { const d = ImportaQuiz.domanda(r.domanda as QuizDrive, sk, step); if (!d) { stato.textContent = 'Domanda non leggibile: eliminala.'; return; }
                 Editor.apri(d, sk, nuova => { if (nuova) void fatto(CodaQuiz.chiudiSospesa(account, l.id, r.id, aMano(nuova)), 'Domanda scritta a mano: ora è tra le pronte.'); }, true); } }, 'Scrivila tu'),
               h('button.chip', { type: 'button', onclick: () => fatto(CodaQuiz.chiudiSospesa(account, l.id, r.id), 'Domanda eliminata dalla coda (resta in archivio).') }, 'Elimina')))))));
     }

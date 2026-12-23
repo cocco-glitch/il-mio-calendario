@@ -19,7 +19,7 @@ def ok(c,m):
 with sync_playwright() as p:
     b=p.chromium.launch();ctx=b.new_context(bypass_csp=True,viewport={'width':1280,'height':900});ctx.add_init_script("localStorage.setItem('imc-quiz-strumenti','1')");pg=ctx.new_page()  # menu «Strumenti» aperto
     pg.on('pageerror',lambda e:err.append(str(e)));pg.goto(URL);pg.wait_for_selector('.tabbar');pg.wait_for_function("() => (!!trovaScheda('C-3.1.1-1'))")
-    pg.evaluate("""()=>{localStorage.setItem('imc-quiz-modo','neuro');Banca.scheda=async()=>({domande:[Neuro.normalizza({...ImportaDrive.domanda(
+    pg.evaluate("""()=>{localStorage.setItem('imc-quiz-modo','neuro');Banca.scheda=async()=>({domande:[Neuro.normalizza({...ImportaQuiz.domanda(
       {id:'lib-q',tipo:'completamento',livello:2,domanda:'Quanto vale 40 + 2? ___',risposte:['42'],spiegazione:'42.',
        sourceRef:{libro:Stato.tutti('libro')[0].nome,pagina:'2',file:'Manuale.pdf',versione:Stato.tutti('libro')[0].pdf[0].versione,numerazione:'stampata'}},
       'C-3.1.1-1','3.1.1'),id:'lib-q',concetto:'Somma'})],immagini:{},fonte:'banca',focus:'Somma'});

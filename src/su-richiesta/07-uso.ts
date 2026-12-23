@@ -10,8 +10,9 @@
 // Qui sta anche il foglio «Problemi tecnici» (uscito da backup.js, che era al suo tetto): una sola scheda per i registri locali.
 // Test: test/uso_registro.py
 // =====================================================================
-/** Riga del registro: [strumento, chiave (id del materiale), primo minuto del giorno, secondi attivi, aperture]. */
-type RigaUso = [string, string, number, number, number];
+/** Riga del registro: [strumento, chiave (id del materiale), primo minuto del giorno, secondi attivi, aperture, secondi in cui contava già
+ *  il timer (23/12: nel «Tempo di studio» gli stessi minuti valgono una volta; manca nelle righe di prima)]. */
+type RigaUso = [string, string, number, number, number, number?];
 interface UsoRec extends Rec { type: 'uso'; g: string; dev: string; soglia: number; l: RigaUso[]; /** riassunto di una settimana (g = lunedì) */ sett?: 1; }
 /** Un evento del lettore unico: giorno, strumento, record d'origine, chiave del materiale, secondi, quante volte, esito 0–1. */
 interface EventoUso { g: string; s: string; f: string; k: string; sec: number; n: number; esito?: number; }
@@ -34,16 +35,16 @@ const Uso = (() => {
   const idRec = (g: string) => 'uso-' + g + '-' + Privacy.idDispositivo();
   const pulita = (k: string) => String(k || '').replace(/\s+/g, ' ').slice(0, 80);
   function somma(x: Seg, sec: number, n: number): void {
-    const c = x.s + '\u0000' + x.k, d = new Date(), r = acc.get(c) || [x.s, x.k, d.getHours() * 60 + d.getMinutes(), 0, 0] as RigaUso;
-    r[3] += sec; r[4] += n; acc.set(c, r);
+    const c = x.s + '\u0000' + x.k, d = new Date(), r = acc.get(c) || [x.s, x.k, d.getHours() * 60 + d.getMinutes(), 0, 0, 0] as RigaUso;
+    r[3] += sec; r[4] += n; if (Timer.attivo() && !Timer.inPausa()) r[5]! += sec; acc.set(c, r);
   }
   /** Scrive le righe in sospeso nel record di oggi di questo dispositivo (silenzioso: non ridisegna). */
   function salva(): Promise<void> {
     if (!acc.size) return Promise.resolve();
     const g = ymd(new Date()), id = idRec(g), r: UsoRec = Stato.prendi<UsoRec>(id) || { id, type: 'uso', updatedAt: 0, g, dev: Privacy.idDispositivo(), soglia: SOGLIA, l: [] };
-    for (const [s, k, m0, sec, n] of acc.values()) {
-      const y = r.l.find(z => z[0] === s && z[1] === k);
-      if (y) { y[3] = Math.round(y[3] + sec); y[4] += n; } else r.l.push([s, k, m0, Math.round(sec), n]);
+    for (const [s, k, m0, sec, n, t] of acc.values()) {
+      let y = r.l.find(z => z[0] === s && z[1] === k); if (!y) r.l.push(y = [s, k, m0, 0, 0, 0]);
+      y[3] = Math.round(y[3] + sec); y[4] += n; if (y[5] != null) y[5] = Math.round(y[5] + t!);
     }
     acc.clear(); salvato = Date.now();
     return Stato.salva(r, true);
@@ -75,7 +76,7 @@ const Uso = (() => {
   /** Dopo 12 mesi i giorni di questo dispositivo diventano un riassunto per settimana (stesso tipo, sett: 1). Idempotente. */
   function riassumi(oggiG = ymd(new Date())): number {
     const d = new Date(oggiG + 'T12:00:00'); d.setFullYear(d.getFullYear() - 1); const lim = ymd(d), dev = Privacy.idDispositivo();
-    const vecchi = Stato.tutti<UsoRec>('uso').filter(r => !r.deleted && !r.sett && r.dev === dev && r.g < lim);
+    const vecchi = Stato.tutti<UsoRec>('uso').filter(r => !r.sett && r.dev === dev && r.g < lim);
     for (const r of vecchi) {
       const g = lunedi(r.g), id = 'uso-s' + g + '-' + dev, w: UsoRec = Stato.prendi<UsoRec>(id) || { id, type: 'uso', updatedAt: 0, g, dev, soglia: r.soglia, l: [], sett: 1 };
       for (const [s, k, , sec, n] of r.l) { const y = w.l.find(z => z[0] === s && z[1] === k); if (y) { y[3] += sec; y[4] += n; } else w.l.push([s, k, -1, sec, n]); }
@@ -90,8 +91,8 @@ const Uso = (() => {
   function leggi(da = '0000', a = '9999'): EventoUso[] {
     const o: EventoUso[] = [], dentro = (g: string) => g >= da && g <= a.slice(0, 10), su = (n: number) => Math.round(n * 100) / 100;
     const metti = (e: EventoUso) => { if (dentro(e.g)) o.push(e); };
-    for (const r of Stato.tutti<UsoRec>('uso')) if (!r.deleted) for (const [s, k, , sec, n] of r.l) metti({ g: r.g, s: NOMI[s] || s, f: 'uso', k, sec, n });
-    for (const r of Stato.tutti<Sessione>('sessione')) if (!r.deleted) metti({ g: r.data, s: 'timer', f: 'sessione', k: r.k || '', sec: (r.minuti || 0) * 60, n: 1 });
+    for (const r of Stato.tutti<UsoRec>('uso')) for (const [s, k, , sec, n] of r.l) metti({ g: r.g, s: NOMI[s] || s, f: 'uso', k, sec, n });
+    for (const r of Stato.tutti<Sessione>('sessione')) if (!r.lz) metti({ g: r.data, s: 'timer', f: 'sessione', k: r.k || '', sec: (r.minuti || 0) * 60, n: 1 });
     for (const r of Stato.tutti<QuizLog>('quizsessione', true)) if (!r.deleted && r.inizio) {
       const P = (r.stato?.P || []).filter(v => v.ok === true || v.ok === false);
       if (P.length) metti({ g: ymd(new Date(r.inizio)), s: 'quiz', f: 'quizsessione', k: r.scheda?.id || '', sec: Math.round(P.reduce((t, v) => t + (v.ms || 0), 0) / 1000), n: P.length, esito: su(P.filter(v => v.ok).length / P.length) });
@@ -108,10 +109,10 @@ const Uso = (() => {
     return o.sort((x, y) => x.g < y.g ? -1 : x.g > y.g ? 1 : 0);
   }
   /** R4 (16/12): minuti della lezione aperta da una voce del piano intelligente, per chiave di voce. La lezione va alla parte di L1 della
-   *  stessa unità in calendario quel giorno, se no alla voce da cui è stata aperta; saltati i giorni in `timer` («voce|giorno»: vale il
-   *  timer). Lettore e penna no: non sanno la voce. Letto da AdattaPiano (ritmo e lavoro fatto). */
-  function perVoce(timer: Set<string>): Map<string, number> {
-    const lz = new Map<string, string>(), sec = new Map<string, number>(), m = new Map<string, number>();
+   *  stessa unità in calendario quel giorno, se no alla voce da cui è stata aperta; quanti ne valgono lo dice `minuti`.
+   *  Lettore e penna no: non sanno la voce. Letto da AdattaPiano (ritmo e lavoro fatto). */
+  function perVoce(minuti: (voce: string, g: string, lez: string, sec: number, tim: number) => number): Map<string, number> {
+    const lz = new Map<string, string>(), m = new Map<string, number>();
     // R4-1 (16/12, scelta dell'utente): la lezione aperta dal lettore o da Wind, senza voce, conta per la voce L1 dello stesso libro
     // con più pagine in comune (pagine del PDF → numeri del libro come in Lezione.dalPiano); il giorno lo decide `voce`, come sotto.
     const vs = Studio.pkPiani().flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => v.livelloCognitivo === 1 && !v.isRipassoFSRS).map(v => ({ v, d: g.data, p }))));
@@ -121,19 +122,19 @@ const Uso = (() => {
     if (!lz.size) return m;
     // la voce L1 della stessa unità in calendario il giorno della lezione, se no quella da cui è stata aperta (22/12: anche dopo «Ricalcola», che cambia le chiavi)
     const voce = (k0: string, g: string) => vs.find(x => x.d === g && unitaVoce(x.v.k) === unitaVoce(k0))?.v.k || k0;
-    for (const e of leggi()) { const k0 = e.s === 'lezione' && lz.get(e.k); if (!k0) continue; const k = voce(k0, e.g); if (!timer.has(k.replace(/\.r\d+$/, '') + '|' + e.g)) sec.set(k, (sec.get(k) || 0) + e.sec); }
-    sec.forEach((x, k) => m.set(k, Math.round(x / 60)));
+    lezioniStudiate().forEach((x, g) => x.forEach(([sec, tim], lez) => { const k0 = lz.get(lez), k = k0 && voce(k0, g); if (k) m.set(k, (m.get(k) || 0) + minuti(k, g, lez, sec, tim)); }));
+    m.forEach((x, k) => m.set(k, Math.round(x)));
     return m;
   }
-  const giorni = () => new Set(Stato.tutti<UsoRec>('uso').filter(r => !r.deleted && !r.sett).map(r => r.g)).size;
+  const giorni = () => new Set(Stato.tutti<UsoRec>('uso').filter(r => !r.sett).map(r => r.g)).size;
   function esporta(): void {
-    const t = JSON.stringify(Stato.tutti<UsoRec>('uso').filter(r => !r.deleted).map(({ g, dev, soglia, l, sett }) => ({ g, dev, soglia, l, sett })));
+    const t = JSON.stringify(Stato.tutti<UsoRec>('uso').map(({ g, dev, soglia, l, sett }) => ({ g, dev, soglia, l, sett })));
     const x = h('a', { href: URL.createObjectURL(new Blob([t], { type: 'application/json' })), download: 'registro-uso-' + ymd(oggi()) + '.json' }) as HTMLAnchorElement;
     document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(x.href), 1000);
   }
   async function svuota(): Promise<boolean> {
-    if (await chiedi('Svuotare il registro d’uso?', [{ testo: 'Svuota', valore: 'si', pericolo: true }], 'Tempi e strumenti usati verranno cancellati da tutti i dispositivi. Quiz, flashcard e risultati restano.') !== 'si') return false;
-    acc.clear(); for (const r of Stato.tutti<UsoRec>('uso')) if (!r.deleted) Stato.elimina(r.id);
+    if (await chiedi('Svuotare il registro d’uso?', [{ testo: 'Svuota', valore: 'si', pericolo: true }], 'Tempi e strumenti, anche i minuti di lezione, verranno cancellati da tutti i dispositivi. Quiz, flashcard e risultati restano.') !== 'si') return false;
+    acc.clear(); for (const r of Stato.tutti<UsoRec>('uso')) Stato.elimina(r.id);
     return true;
   }
   /** Accorgimento 6 (06/12, decisione 3a): «Problemi tecnici» (Altro › I miei dati). Anteprima del registro locale, poi
