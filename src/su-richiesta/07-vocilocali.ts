@@ -75,5 +75,10 @@ const VociLocali = (() => {
         IN_ARTEFATTO ? null : h('button.btn-testo.voce-migliore', { type: 'button', onclick: () => conAiuti(() => Aiuti.uno('vocemigliore', true)) }, 'Come avere una voce migliore')) });
     if (!IN_ARTEFATTO && (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto)) setTimeout(() => conAiuti(() => Aiuti.uno('vocemigliore'), true), 700);
   }
-  return { apri, sistema };
+  /** 23/12: la voce di Claude si è fermata per un guasto. «stopped» = fermata da chi ascolta, dalla pagina o con l'audio dell'app Claude spento: niente avviso. */
+  function guasto(e: { code?: string }): void {
+    const c = e?.code || 'sconosciuto';
+    if (c !== 'stopped' && c !== 'not_granted') avviso('La voce di Claude ' + (c === 'rate_limited' ? 'è al limite: riprova più tardi.' : 'non risponde (' + c + '): riprova con un tocco.'), 8000);
+  }
+  return { guasto, apri, sistema };
 })();

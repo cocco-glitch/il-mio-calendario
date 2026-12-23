@@ -355,6 +355,7 @@ const Neuro = (() => {
       if (!d.a.length) return null;
       if (!/…|\.\.\.\./.test(d.q)) d.q = d.q.replace(/_{3,}/, '……');
       if (Array.isArray(x.ew)) d.ew = x.ew.map(str);
+      if (x.num && typeof x.num === 'object') d.num = x.num;   // M3: il quiz lo ricontrolla all'apertura
     }
     for (const k of ['bloomLevel', 'confidenceLog', 'sourceRef', 'subtopic', 'stepId', 'archetipo', 'r']) if (x[k] !== undefined) d[k] = x[k];
     if (x.bloom !== undefined && d.bloomLevel === undefined) d.bloomLevel = x.bloom;

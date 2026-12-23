@@ -28,7 +28,8 @@ const VoceStudio = (() => {
   const disponibile = (): boolean => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
   let turno = 0;
   // 16/12: nell'artefatto la voce di Claude (capacità tts) per quiz, flashcard e lezione: un solo motore. claude.use() può metterci
-  // decine di secondi la prima volta: ogni lettura la aspetta al massimo 2 s, poi usa la voce del sistema, ma non rinuncia per sempre.
+  // decine di secondi la prima volta: ogni lettura la aspetta, poi usa la voce del sistema, ma non rinuncia per sempre. 23/12 (utente, iPad: icona
+  // audio presente e lezione muta): 2 s erano pochi; scaduti, le righe passavano senza suono e accendere l'audio non le faceva ripartire. Ora 15 s.
   type Tts = { speak(r: { text: string; language?: string; rate?: number; voice?: string }[]): Promise<unknown>; stop(): void};
   let tts: Tts | null = null, no = false, parla = false;
   let ult: 'it' | 'en' = 'it';   // lingua dell'ultima lettura: una lettura di sole frasi dell'app resta nella stessa
@@ -37,12 +38,15 @@ const VoceStudio = (() => {
   function avvia() { if (c) pronta ??= c.use('tts').then(x => { if (x && typeof (x as Tts).speak === 'function') tts = x as Tts; }, () => undefined); }
   if (c) avvia();
   const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
+  const locali = () => caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali, () => null);   // 155: la voce del sistema si sceglie lì
+  /** 23/12 (utente, iPad: voce muta): il motivo si dice (VociLocali.guasto), prima l'app taceva. */
+  const guasto = (e: { code?: string }) => void locali().then(v => v?.guasto(e));
   /** Dice le frasi in fila; la promessa si chiude a fine lettura (o subito se interrotta da una lettura nuova o da ferma()). */
   async function dici(frasi: Frase[], suggerita?: 'it' | 'en'): Promise<void> {
     const mio = ++turno;
-    const vl = await caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali, () => null);   // 155: la voce del sistema si sceglie lì
+    const vl = await locali();
     avvia(); await Ascolta.pronuncia();
-    if (pronta && !tts && !no) await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]);
+    if (pronta && !tts && !no) await Promise.race([pronta, new Promise(r => setTimeout(r, 15e3))]);
     const claude = tts && !no ? tts : null;
     if (mio !== turno || !claude && !disponibile()) return;
     if (!claude) speechSynthesis.cancel();
@@ -53,7 +57,7 @@ const VoceStudio = (() => {
       parla = true;
       const voice = localStorage.getItem('imc-voce-claude') || undefined;   // undefined: la voce scelta nelle impostazioni di Claude, per tutta la lettura
       try { await claude.speak(testi.map(({ t, l }) => ({ text: t, language: l, rate: ritmo(), voice }))); }
-      catch (e) { if ((e as { code?: string })?.code === 'not_granted') no = true; }   // fermata: finisce qui; spenta dallo studente: d'ora in poi la voce del sistema
+      catch (e) { if ((e as { code?: string })?.code === 'not_granted') no = true; else if (mio === turno) guasto(e as object); }   // fermata: finisce qui; spenta dallo studente: d'ora in poi la voce del sistema
       finally { if (mio === turno) parla = false; }
       return;
     }
@@ -66,8 +70,8 @@ const VoceStudio = (() => {
     });
   }
   /** L2 (20/12): la voce di Claude per il lettore della lezione (righe con id, pausa, velocità dal vivo, tasto audio dell'host);
-   *  null nella PWA o se tarda più di 2 s (si riprova alla lettura dopo). */
-  async function claude(): Promise<Tts | null> { avvia(); await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]); return no ? null : tts; }
+   *  null nella PWA o se tarda più di 15 s (si riprova alla lettura dopo). */
+  async function claude(): Promise<Tts | null> { avvia(); await Promise.race([pronta, new Promise(r => setTimeout(r, 15e3))]); return no ? null : tts; }
   function ferma(): void { turno++; parla = false; if (tts) tts.stop(); if (disponibile()) speechSynthesis.cancel(); }
   const LETTERE = 'ABCDEFGH';
   /** Domanda con le opzioni nell'ordine mostrato («A: …»), così si risponde toccando la lettera sentita. */
@@ -77,5 +81,5 @@ const VoceStudio = (() => {
     const s = pulisci(spieg), prima = (s.match(/^.{20,}?[.!?](\s|$)/) || [s])[0].trim();
     return [{ app: ok == null ? '' : ok ? 'Giusto.' : 'Sbagliato.', en: ok ? 'Correct.' : ok === false ? 'Wrong.' : '' }, { app: 'La risposta è:', en: 'The answer is:' }, pulisci(giusta) + '.', prima];
   }
-  return { disponibile, lingua, pulisci, dici, ferma, domanda, esito, claude };
+  return { disponibile, lingua, pulisci, dici, ferma, domanda, esito, claude, guasto };
 })();
