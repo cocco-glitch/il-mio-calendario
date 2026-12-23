@@ -607,3 +607,6 @@
 
 ## 21:48Z
 - A: testa per D 137c5130 (2.1, 2.1.b, 2.2 e cricchetto sulle promesse, che ha trovato una trappola vera in idb_riapre). WebKit verde su 02286e7d. D dopo C, F, E.
+
+## 21:52Z
+- C, primo giro di 1.4: 9 difetti (5 medi, 4 bassi) nei casi senza test. B: N1 non blocca 91bee8f2 (conti giusti, solo il motivo scritto è sbagliato, serve un secondo piano con esame domani). Via al controllo unico dei campi sul ramo claude/piano-blindato.
