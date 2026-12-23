@@ -287,8 +287,14 @@ function caricaImmagini(el: HTMLElement): void {
     try { if (!immaginiDrive.has(id)) immaginiDrive.set(id, URL.createObjectURL(await Drive.scaricaBlob(id))); img.src = immaginiDrive.get(id)!; } catch (_) { img.alt = '🖼 immagine non disponibile offline'; }
   });
 }
-const rispostaDi = (c: Carta, rev: boolean) => c.tipo === 'cloze' ? (c.f.match(/\{\{((?:[^{}]|\{[^{}]*\})+)\}\}/g) || []).map(x => x.slice(2, -2)).join(' · ') : rev ? c.f : c.r;
-const domandaDi = (c: Carta, rev: boolean) => c.tipo === 'cloze' ? htmlCarta(c.f, 'nascondi') : htmlCarta(rev ? c.r : c.f);
+/** 23/12: le carte nate dagli errori dei quiz hanno «risposta, riga vuota, spiegazione» in un testo solo. Qui si separano: conta la risposta, la spiegazione si apre a richiesta.
+ *  Prima la risposta finiva fuori dalla carta, in «Scelta» le opzioni erano spiegazioni intere e in «Scrivi» la risposta giusta sembrava incompleta. */
+function partiCarta(c: Carta): [string, string] {
+  const k = c.tipo !== 'cloze' && (c.gen || c.mazzo.startsWith('mz-err')) ? c.r.indexOf('\n\n') : -1;
+  return k > 0 ? [c.r.slice(0, k), c.r.slice(k).trim().replace(/^Cosa chiede: .*?(?=Il concetto: )/s, '').replace(/\s+(?=(?:Il concetto|Passaggio \d+|In sintesi): )/g, '\n\n')] : [c.r, ''];
+}
+const rispostaDi = (c: Carta, rev: boolean) => c.tipo === 'cloze' ? (c.f.match(/\{\{((?:[^{}]|\{[^{}]*\})+)\}\}/g) || []).map(x => x.slice(2, -2)).join(' · ') : rev ? c.f : partiCarta(c)[0];
+const domandaDi = (c: Carta, rev: boolean) => c.tipo === 'cloze' ? htmlCarta(c.f, 'nascondi') : htmlCarta(rev ? partiCarta(c)[0] : c.f);
 const testoPiano = (s: string) => s.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
 const normRisp = (s: string) => norm(testoPiano(s)).replace(/[.;:!?]+$/, '').replace(/,/g, '.').replace(/\s+/g, ' ').trim();
 
@@ -386,7 +392,9 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
     const x = coda[i], c = x.c, mz = Stato.prendi<Mazzo>(c.mazzo);
     const fronte = h('div.carta-faccia.fronte'), retro = h('div.carta-faccia.retro');
     fronte.innerHTML = domandaDi(c, x.rev);
-    retro.innerHTML = c.tipo === 'cloze' ? htmlCarta(c.f, 'mostra') + (c.r ? '<hr>' + htmlCarta(c.r) : '') : htmlCarta(x.rev ? c.f : c.r);
+    const [secca, perche] = partiCarta(c), risp = h('div.carta-risposta', { innerHTML: c.tipo === 'cloze' ? htmlCarta(c.f, 'mostra') + (c.r ? '<hr>' + htmlCarta(c.r) : '') : htmlCarta(x.rev ? c.f : secca) });
+    retro.append(risp); for (const f of [fronte, risp]) if ((f.textContent || '').length > 160) f.classList.add('lunga');
+    if (perche) retro.append(h('details.carta-perche', { ontoggle: (e: Event) => { if ((e.target as HTMLDetailsElement).open) Ascolta.dici(() => [testoPiano(perche)]); } }, h('summary', null, 'Spiegazione'), h('div', { innerHTML: htmlCarta(perche) })));
     const carta = h('div.carta', { role: 'button', tabindex: '0', 'aria-label': 'Gira la carta' }, h('div.carta-interno', null, fronte, retro));
     const etich = h('div.tenue.piccolo.carta-mazzo', null, (mz ? mz.nome : '') + (c.ctx ? ' › ' + c.ctx : '') + (x.rev ? ' · inversa' : '') + (Carte.mem(x) ? '' : ' · nuova'));
     // U-163: carte nate da un appunto (mazzo mz-ap-<id>): un tocco riapre l'appunto d'origine, la sessione resta sotto
@@ -394,7 +402,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
     if (ap && !ap.deleted) etich.append(' · ', h('button.btn-testo.carta-appunto', { type: 'button', onclick: () => apriAppunto(ap) }, 'Apri l’appunto'));
     area.append(etich, carta);
     caricaImmagini(carta);
-    const gira = () => { if (girata) return; girata = true; carta.classList.add('girata'); leggi = () => [retro.textContent || '']; Ascolta.dici(leggi); };
+    const gira = () => { if (girata) return; girata = true; carta.classList.add('girata'); carta.removeAttribute('role'); carta.removeAttribute('tabindex'); carta.removeAttribute('aria-label'); leggi = () => [risp.textContent || '']; Ascolta.dici(leggi); };
     leggi = () => [fronte.textContent || '']; Ascolta.dici(leggi);
     const voti = () => {
       const iv = Carte.anteprima(x), nomi = ['Di nuovo', 'Difficile', 'Bene', 'Facile'];

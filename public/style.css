@@ -577,13 +577,18 @@ body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 .carte-area { display: flex; flex-direction: column; gap: 12px; align-items: stretch; max-width: 560px; margin: 0 auto; width: 100%; }
 .carta-mazzo { text-align: center; }
 .carta { min-height: 230px; cursor: pointer; touch-action: pan-y; transition: transform var(--mv-breve); user-select: none; }
-.carta-interno { position: relative; min-height: 230px; }
+.carta-interno { display: grid; min-height: 230px; }
 /* 14/12 effetti: girata piatta, il fronte si stringe e il retro si apre (2 × 130 ms); niente 3D che stanca sui telefoni lenti */
 .carta-faccia.fronte { transition: transform var(--mv-giro) var(--curva) var(--mv-giro); }
 .carta-faccia.retro { transform: scaleX(0); transition: transform var(--mv-giro) var(--curva-esce); }
 .carta.girata .carta-faccia.fronte { transform: scaleX(0); transition: transform var(--mv-giro) var(--curva-esce); }
 .carta.girata .carta-faccia.retro { transform: none; transition: transform var(--mv-giro) var(--curva) var(--mv-giro); }
-.carta-faccia { position: absolute; inset: 0; background: var(--sup); border-radius: var(--r-l); padding: 22px 18px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; font-size: var(--t-3); line-height: 1.45; overflow: auto; border: 1px solid var(--linea); }
+/* 23/12: le due facce stanno nella stessa cella e la carta cresce col testo. Prima era alta 230 px fissi col testo centrato: l'inizio di una risposta lunga usciva in alto, dove non si arriva nemmeno scorrendo */
+.carta-faccia > *, .carta-risposta { max-width: 100%; overflow-wrap: anywhere; } .carta-faccia.lunga, .carta-risposta.lunga { font-size: var(--t-2); text-align: start; } .carta:not(.girata) .carta-perche { visibility: hidden; }
+.carta-perche { width: 100%; margin-top: 14px; border-top: 1px solid var(--linea); font-size: var(--t-2); text-align: start; } .carta-perche summary { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--accento-testo); cursor: pointer; list-style: none; }
+.carta-perche summary::-webkit-details-marker { display: none; } .carta-perche summary::after { content: "▾"; } .carta-perche[open] summary::after { content: "▴"; }
+.carta-faccia { grid-area: 1 / 1; min-width: 0; background: var(--sup); border-radius: var(--r-l); padding: 22px 18px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; font-size: var(--t-3); line-height: 1.45; border: 1px solid var(--linea); }
+@media (max-height: 480px) { .carta, .carta-interno { min-height: 140px; } .carta-faccia { padding-block: 8px; } .carta-perche { margin-top: 6px; } .carte-area { gap: 6px; } .visore-corpo.carte-corpo { padding-top: 6px; } }
 .carta.verso-ok .carta-faccia { border-color: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 35%, transparent); }
 .carta.verso-ko .carta-faccia { border-color: var(--rosso); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rosso) 35%, transparent); }
 /* I7 (23/12): Andamento delle simulazioni, linea nel colore d'accento, griglia che non si nota, punti da toccare larghi più del segno */
