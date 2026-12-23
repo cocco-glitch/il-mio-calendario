@@ -25,7 +25,7 @@ interface MisuraQuiz { fase: string; caratteri: number; uscita?: number; tokIn?:
 interface DestinazioneQuiz { quiz: QCreato; applicazione?: string; sostituisci?: string; lotto?: boolean; rigenera?: string[] }
 interface SchedaQuiz { micro: string; priorita: string; copertura: string; multiple: number; completamenti: number; }
 interface RichiestaQuiz { pianoSchede?: SchedaQuiz[]; scheda?: number; argomento: string; materia: string; cosa: string; extra: string; testoIncollato?: string; fonti: Trovato[]; nMcq: number; nFill: number; vuotiF?: number;
-  /** 22/12: domande di collegamento (07-cervellocollega.ts), al posto di altrettante multiple */ nAbb?: number; vuotiA?: number; categoria?: CategoriaQ; pianoId?: string; voceId?: string; minuti?: number; }
+  /** 22/12: domande di collegamento (07-cervellocollega.ts), al posto di altrettante multiple */ nAbb?: number; vuotiA?: number; /** M3 23/12: problemi con calcolo (07-problemi.ts), idem */ nNum?: number; vuotiP?: number; categoria?: CategoriaQ; pianoId?: string; voceId?: string; minuti?: number; }
 interface QCreato extends Rec { firmaQD?: string; cursoreFonte?: number; uid?: string; codaId?: string; misure?: MisuraQuiz[]; pianoSchede?: SchedaQuiz[]; type: 'qcreato'; ripresa?: RichiestaQuiz; pianoId?: string; voceId?: string; minuti?: number; titolo: string; materia: string; argomento: string; cosa: string; fonti: { nome: string; id: string; pagine: string; mimeType?: string }[]; testoIncollato?: string; applicazioni?: string[]; domande: DomB[]; daRivedere?: { domanda: DomB; motivo: string; tentativi?: number }[]; creato: string; modelli: string[]; scartate: number; }
 
 /** E (allineamento 06/12): domande per richiesta all'AI, una sola costante per Crea quiz (cervello) e coda dei piani.
@@ -33,6 +33,26 @@ interface QCreato extends Rec { firmaQD?: string; cursoreFonte?: number; uid?: s
  *  La taratura [I] del 05/12 (0,47 con 5, 0,39 con 6) non è monotona mentre il suo modello di difetto (0,08 + 0,03·(n−1)) lo è: rumore
  *  di 14 semi. 8 costerebbe ancora meno ma risposte più lunghe rischiano il troncamento: da provare con una chiave vera (registro per lotto). */
 const LOTTO_DOMANDE = 6;
+/** Tipo contato nelle quote: un problema con calcolo (M3) è una risposta scritta con in più `num`. */
+const tipoQuiz = (d: { t: string; num?: unknown }): string => d.num ? 'num' : d.t;
+const CAMPO_TIPO = { mcq: 'nMcq', fill: 'nFill', abbinamento: 'nAbb', num: 'nNum' } as const, TIPI_QUIZ = Object.keys(CAMPO_TIPO) as (keyof typeof CAMPO_TIPO)[];
+const contaTipo = (l: { t: string; num?: unknown }[], t: string): number => l.filter(d => tipoQuiz(d) === t).length;
+const chiesteTipo = (o: RichiestaQuiz, t: string): number => o[CAMPO_TIPO[t as keyof typeof CAMPO_TIPO]] || 0;
+/** Collegamenti e problemi non escono da ogni testo (4 coppie chiare, qualcosa da calcolare): dopo 2 lotti senza, il loro posto va a multiple e quelli in coda escono. */
+function ripiegoTipi(rip: RichiestaQuiz, domande: DomB[], q: QCreato, o: RichiestaQuiz, passo: (t: string) => void): RichiestaQuiz {
+  for (const [t, v, nome] of [['abbinamento', 'vuotiA', 'collegamenti'], ['num', 'vuotiP', 'problemi con calcolo']] as const) {
+    if (!chiesteTipo(o, t) || contaTipo(domande, t)) continue;
+    const k = contaTipo(q.domande, t); rip = { ...rip, [v]: (rip[v] || 0) + 1 };
+    if (rip[v]! >= 2) {
+      passo('Da queste pagine non escono ' + nome + ': scrivo multiple al loro posto…');
+      rip = { ...rip, nMcq: rip.nMcq + chiesteTipo(rip, t) - k, [CAMPO_TIPO[t]]: k }; q.daRivedere = (q.daRivedere || []).filter(x => tipoQuiz(x.domanda) !== t);
+    }
+    q.ripresa = rip;
+  }
+  return rip;
+}
+/** Unita sta in quiz-sessione.js, con la calcolatrice del quiz. */
+const caricaProblemi = () => caricaChunk('quiz-sessione.js', () => typeof Unita !== 'undefined').then(() => caricaChunk('quiz-problemi.js', () => typeof Problemi !== 'undefined')).then(() => Problemi);
 /** Caratteri di fonte per lotto (tetto). Coda dei piani (`maxCaratteriFonte` 2.000–24.000, predefinito questo) e, dal 07/12, Crea quiz (finestra per lotto). */
 const FONTE_LOTTO = 12000;
 /** 07/12: testo incollato massimo in Crea quiz, con qualsiasi chiave: i lotti lo leggono a finestre (prima 120.000 solo con Gemini, 22.000 senza). */
@@ -126,9 +146,9 @@ const CreaQuiz = (() => {
         stato.textContent = 'Leggo le fonti…';
         try {
           const fonti = await fontiDi(r);
-          const tipo = originale?.domanda.t, altro = tipo === 'fill' || tipo === 'abbinamento';
+          const tipo = originale && tipoQuiz(originale.domanda), altro = !!tipo && tipo !== 'mcq';
           const extra = originale ? [nome, 'Riscrivi questa domanda: ' + originale.domanda.q, 'Problema da correggere: ' + originale.motivo].filter(Boolean).join('\n') : nome || '';
-          const aggiornato = await crea({ ...r, scheda: originale?.domanda.schedaQuiz ?? (nome && r.pianoSchede ? r.pianoSchede.findIndex(s => s.copertura === nome) : undefined), fonti, extra, nMcq: altro ? 0 : 1, nFill: tipo === 'fill' ? 1 : 0, nAbb: tipo === 'abbinamento' ? 1 : 0 },
+          const aggiornato = await crea({ ...r, scheda: originale?.domanda.schedaQuiz ?? (nome && r.pianoSchede ? r.pianoSchede.findIndex(s => s.copertura === nome) : undefined), fonti, extra, nMcq: altro ? 0 : 1, nFill: tipo === 'fill' ? 1 : 0, nAbb: tipo === 'abbinamento' ? 1 : 0, nNum: tipo === 'num' ? 1 : 0 },
             t => { stato.textContent = t; }, { quiz: r, applicazione: nome, sostituisci: originale?.domanda.id });
           if (v.corpo.isConnected) { v.chiudi(); apri(aggiornato); }
         } catch (errore) {
@@ -256,15 +276,15 @@ const CreaQuiz = (() => {
     lavori.add(r.id);
     await ArchivioQuiz.pronto();
     if (!bozza) await ArchivioQuiz.salvaQuiz(r);
-    const chieste = o.nMcq + o.nFill + (o.nAbb || 0), stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), stato);
+    const chieste = o.nMcq + o.nFill + (o.nAbb || 0) + (o.nNum || 0), stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), stato);
     radice().appendChild(pill);
     try {
       r = await generaInCoda(o, r, stato);
       // in coda restano solo le sospese che mancano al numero richiesto (per scheda e tipo)
       const quante = new Map<string, number>(), serve = (x: DomB) => { const s = x.schedaQuiz === undefined ? undefined : o.pianoSchede?.[x.schedaQuiz];
-        return x.t === 'mcq' ? s?.multiple ?? o.nMcq : x.t === 'abbinamento' ? o.nAbb || 0 : s?.completamenti ?? o.nFill; };
-      r.domande.forEach(d => { const c = d.schedaQuiz + d.t; quante.set(c, (quante.get(c) || 0) + 1); });
-      const coda = (r.daRivedere || []).filter(x => { const c = x.domanda.schedaQuiz + x.domanda.t, n = quante.get(c) || 0; if (n >= serve(x.domanda)) return false; quante.set(c, n + 1); return true; });
+        return x.t === 'mcq' ? s?.multiple ?? o.nMcq : x.num || x.t === 'abbinamento' ? chiesteTipo(o, tipoQuiz(x)) : s?.completamenti ?? o.nFill; };
+      r.domande.forEach(d => { const c = d.schedaQuiz + tipoQuiz(d); quante.set(c, (quante.get(c) || 0) + 1); });
+      const coda = (r.daRivedere || []).filter(x => { const c = x.domanda.schedaQuiz + tipoQuiz(x.domanda), n = quante.get(c) || 0; if (n >= serve(x.domanda)) return false; quante.set(c, n + 1); return true; });
       if (coda.length !== (r.daRivedere || []).length) { r = { ...r, daRivedere: coda }; await ArchivioQuiz.salvaQuiz(r); r = ArchivioQuiz.quiz(r.id) || r; }
       // 04/12: un giro automatico di «Rigenera tutte» prima di avvisare; se fallisce restano in coda col pulsante.
       // 07/12 (allineamento 4): il motivo del fallimento va nella pillola (prima l'errore era inghiottito e la coda restava senza spiegazione)

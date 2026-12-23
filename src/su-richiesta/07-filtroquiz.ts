@@ -242,7 +242,7 @@ const FiltroQuiz = (() => {
     if (best && !d.cit.some(c => n2(c.t) === n2(best!.t))) d.cit.push(best.f ? { t: best.t, f: best.f } : { t: best.t });
   }
   function controlla(d: any, fontiTesto: string, altre: string[]): string[] {
-    const p: string[] = d?.t !== 'abbinamento' ? [] : typeof CollegaQuiz !== 'undefined' ? CollegaQuiz.prepara(d) : ['tipo sconosciuto'];
+    const p: string[] = d?.num ? typeof Problemi !== 'undefined' ? Problemi.prepara(d) : ['tipo sconosciuto'] : d?.t !== 'abbinamento' ? [] : typeof CollegaQuiz !== 'undefined' ? CollegaQuiz.prepara(d) : ['tipo sconosciuto'];
     // 09/12 (collaudo della coda con AI vera): i modelli scrivono numeri come numeri (opzioni «3.84», passi, risposte): diventano testo.
     // Prima un'opzione numerica faceva crollare il lotto (x.replace in accorciaCorretta) o finiva in «servono 5 opzioni»
     // Stesso collaudo (seme 2, 54% scartate per «passi»): Gemini scrive passaggi e «perché» in UNA stringa con gli a capo, gpt-oss come
@@ -293,7 +293,7 @@ const FiltroQuiz = (() => {
     // v0.44 correzioni locali (zero token) prima di giudicare: corretta accorciata, risposte rese digitabili,
     // citazioni sostituite con la frase vera della fonte più simile
     Locale.accorciaCorretta(d);
-    if (d.t === 'fill' && Array.isArray(d.a)) d.a = Locale.digitabili(d.a.map(String));
+    if (d.t === 'fill' && !d.num && Array.isArray(d.a)) d.a = Locale.digitabili(d.a.map(String));
     if (Array.isArray(d.cit)) d.cit = d.cit.map((c: any) => { if (!c || typeof c.t !== 'string') return c; if (n2(fontiTesto).includes(n2(c.t))) return c; const v = Locale.citazioneVera(c.t, fontiTesto); return v ? { ...c, t: v } : c; });
     // 09/12 (giudici sul collaudo v2, «Lab 1»): una riga d'esercizio da compilare («X ~ Exp(_____)», «3rd quartile = ____») non sostiene nessuna risposta
     // una citazione che non afferma un fatto accanto a una che lo afferma si toglie; se restano solo quelle, la domanda torna indietro
@@ -323,6 +323,7 @@ const FiltroQuiz = (() => {
       if (senzaPerche()) d.ew = [];
       else if (!Array.isArray(d.ew) || d.ew.length !== 4 || d.ew.some((x: any) => typeof x !== 'string' || !x.trim())) p.push('servono 4 «perché è sbagliata»');
       else if (!p.length) { const a = allinea(d.o, d.ew); if (a === null) p.push('«perché è sbagliata» non corrisponde alla sua opzione: ogni spiegazione va accanto al suo distrattore'); else d.ew = a; }
+    } else if (d.num) { /* M3: risposta e correzione le ha scritte Problemi.prepara */
     } else if (d.t === 'fill') {
       if (!Array.isArray(d.a) || !d.a.length) p.push('mancano le risposte accettate');
       else if (d.a.some((x: any) => typeof x !== 'string' || NON_DIGITABILE.test(x))) p.push('risposta non digitabile da tastiera');

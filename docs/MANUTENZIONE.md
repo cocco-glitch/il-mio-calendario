@@ -112,6 +112,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `ai-claude.js` | aiclaude | notte 13→14/12: fornitore Claude con la chiave dell'utente (Messages API, spesa, riquadro della chiave), al primo uso |
 | `lezione.js` | lezione | 15/12 «A lezione con Wind» L0: record lezione (una per fonte e pagine), modello per compito (D4), chiamata al gateway; al primo «Lezione con Wind» |
 | `testo-wind.js` | testowind |  |
+| `correggi.js` | correggi | 23/12 (M1): «C'è un errore?» nella lezione, controllo sul libro e correzione di flashcard; anche il prompt della rispiegazione (uscito da lezione.js) |
 | `tour.js` | tour | Dimostrazione al primo accesso e dai suggerimenti |
 | `voci-locali.js` | vocilocali | Scelta, prova e riproduzione delle cinque voci offline di Ascolta |
 | `esito.js` | esito | 22/12: com'è andato l'esame (questionario, voto in 30 o 10) e fotografia delle previsioni per argomento prima dell'inizio; da Oggi, Progressi e menu dell'esame passato |
@@ -155,6 +156,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `mappa-concetti.js` | mappaconcetti | 10/12 NB-2: mappa del libro da completare (0 token), dalla Panoramica del libro |
 | `voce-studio.js` | voce | 10/12 NB-3: «🔊 Ascolta», voce del sistema per quiz e flashcard (0 token), caricata solo se accesa |
 | `lezione-voce.js` | lezionevoce | 16/12 R3: «Ascolta la lezione» (voce di Claude nell'artefatto o del sistema, Sentila, pausa e velocità) + ritaglio delle figure uscito da lezione.js; caricato con la lezione |
+| `quiz-problemi.js` | problemi | 23/12 (M3): problemi con calcolo, scritti in Crea › Quiz e corretti nel quiz; caricato solo se il quiz ne ha o ne chiede |
 | `quiz-collega.js` | cervellocollega | 22/12: domande di «Collegamento» scritte dall'AI in Crea › Quiz, caricato solo se il quiz ne chiede |
 | `quiz-fatti.js` | cervellofatti | 10/12: variante B «fatti ancorati» del motore quiz (A/B), caricata solo se accesa |
 | `studio-verifica.js` | qualitafontestudio, studioverificaui |  |

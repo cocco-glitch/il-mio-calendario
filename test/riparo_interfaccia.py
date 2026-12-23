@@ -93,7 +93,7 @@ with sync_playwright() as pw:
         if c: b.first.click()
         ok(d == 0 and c and attesa(pg.wait_for_function, '() => (' + vivo + ')() === 1', timeout=2000), 'A-7 %s: eliminato, «Annulla» lo rimette (%s, %s)' % (tipo, d, c))
     # verifica di D (23/12): I-1 «Solo questo evento», I-3 pulsanti a sola icona, I-4 «Annulla» non copre una modifica arrivata dopo
-    pg.evaluate("() => { document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove()); Stato.salva({ id: 'se1', type: 'evento', updatedAt: 0, titolo: 'Lab', inizio: '2026-12-21T10:00', fine: '2026-12-21T11:00', rrule: { freq: 'WEEKLY', interval: 1 } }); const e = Stato.prendi('se1'), o = occorrenzeTra(new Date(2026, 11, 21), new Date(2026, 11, 22)).find(x => x.ev.id === 'se1'); eliminaEvento(e, o); }")
+    pg.evaluate("() => { document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove()); Stato.salva({ id: 'se1', type: 'evento', updatedAt: 0, titolo: 'Lab', inizio: '2026-12-21T10:00', fine: '2026-12-21T11:00', rrule: { freq: 'W', interval: 1 } }); const e = Stato.prendi('se1'), o = occorrenzeTra(new Date(2026, 11, 21), new Date(2026, 11, 22)).find(x => x.ev.id === 'se1'); eliminaEvento(e, o); }")
     pg.locator('.dialogo button', has_text='Solo questo evento').click(); b = pg.locator('#avvisi .avviso button', has_text='Annulla'); c = attesa(b.first.wait_for, timeout=2000); d = pg.evaluate("(Stato.prendi('se1').exdate || []).length")
     if c: b.first.click()
     ok(c and d == 1 and pg.evaluate("(Stato.prendi('se1').exdate || []).length") == 0, 'I-1 «Solo questo evento»: tolto, e «Annulla» lo rimette (%s)' % d)

@@ -43,10 +43,10 @@ const VoceStudio = (() => {
   /** 23/12 (utente, iPad: voce muta): il motivo si dice (VociLocali.guasto), prima l'app taceva. */
   const guasto = (e: { code?: string }) => void locali().then(v => v?.guasto(e));
   /** Dice le frasi in fila; la promessa si chiude a fine lettura (o subito se interrotta da una lettura nuova o da ferma()). `false` = non le ha dette nessuno. */
-  async function dici(frasi: Frase[], suggerita?: 'it' | 'en'): Promise<unknown> {
+  async function dici(frasi: Frase[], suggerita?: 'it' | 'en', sistema?: boolean): Promise<unknown> {   // `sistema`: senza la voce di Claude
     const mio = ++turno;
     const vl = await locali();
-    await Ascolta.pronuncia(); const vc = await claude();
+    await Ascolta.pronuncia(); const vc = sistema ? null : await claude();
     if (mio !== turno || !vc && !disponibile()) return false;
     if (!vc) speechSynthesis.cancel();
     void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('voc', document.querySelector('.qz-app') ? 'quiz' : document.querySelector('.carta') ? 'carte' : document.querySelector('.lz') ? 'lezione' : '', undefined, () => parla || disponibile() && speechSynthesis.speaking), () => undefined);   // R6a

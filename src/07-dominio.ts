@@ -74,7 +74,7 @@ interface DomBUniversale {
   id: string; t: string; o: string[]; ew?: string[]; cl?: string; e?: string[]; cit?: string;
   diff?: 'Base' | 'Trabocchetto' | 'Problema';
   archetipo?: ArchetipoDisciplinare; tipoDomanda?: TipoDomandaUniversale;
-  sequenzaOk?: string[]; coppieOk?: Array<[string, string]>; rubricaPunti?: string[]; linguaCodice?: string;
+  sequenzaOk?: string[]; coppieOk?: Array<[string, string]>; rubricaPunti?: string[]; linguaCodice?: string; num?: ProblemaN;
 }
 interface ImcPackExport {
   formato: 'imcpack-v1'; titolo: string; descrizione: string; archetipo: ArchetipoDisciplinare; livelloConsigliato: ModalitaCognitiva;
@@ -191,7 +191,7 @@ const Dominio = (() => {
       if (ew.some(Boolean)) d.ew = ew;
     } else if (tipo === 'fill') {
       const a = lista(x.a).length ? lista(x.a) : o.slice(0, 1); if (!a.length) return null;
-      d.a = a; d.show = str(x.show) || a[0]; const ew = lista(x.ew); if (ew.length) d.ew = ew;
+      d.a = a; d.show = str(x.show) || a[0]; const ew = lista(x.ew); if (ew.length) d.ew = ew; if (x.num && typeof x.num === 'object') d.num = x.num;
     } else if (tipo === 'sequenza') {
       const s = lista(x.sequenzaOk).length ? lista(x.sequenzaOk) : o; if (s.length < 2) return null;
       d.sequenzaOk = s; d.show = s.join(' → ');
@@ -287,7 +287,7 @@ const Dominio = (() => {
     if (d.ew) u.ew = d.ew.slice(); if (d.cl) u.cl = d.cl;
     const e = Array.isArray(d.e) ? d.e : d.e ? [d.e] : []; if (e.length) u.e = e;
     if (d.r) u.cit = d.r; if (DIFF_LV[d.lv]) u.diff = DIFF_LV[d.lv];
-    if (d.archetipo && eArchetipo(d.archetipo)) u.archetipo = d.archetipo;
+    if (d.archetipo && eArchetipo(d.archetipo)) u.archetipo = d.archetipo; if (d.num) u.num = d.num;
     if (d.sequenzaOk) u.sequenzaOk = d.sequenzaOk.slice(); if (d.coppieOk) u.coppieOk = d.coppieOk.map(p => [p[0], p[1]] as [string, string]);
     if (d.rubricaPunti) u.rubricaPunti = d.rubricaPunti.slice(); if (d.linguaCodice) u.linguaCodice = d.linguaCodice;
     return u;

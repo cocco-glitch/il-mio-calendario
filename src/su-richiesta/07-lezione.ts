@@ -15,7 +15,11 @@ type LivelloAI = 'quick' | 'default' | 'complex';
 interface DomandaLezione { q: string; opts?: string[]; giusta: string; perche?: boolean; spieg?: string; esiti?: number[]; inviati?: number; scelta?: string; risposta?: string; giudizio?: string;
   /** L3: variante nata da una riparazione (non ne apre un'altra); ripara/rmod = rispiegazione di Wind dopo l'errore e modello. */ variante?: boolean; ripara?: string; rmod?: string;
   /** L4-a: la giusta si riconosce dalla lunghezza anche dopo le riparazioni → si risponde, ma non va in Cattura.salva. */ nonConta?: boolean }
-interface SchermataLezione { concetto: string; pagine: number[]; testo: string; livello: LivelloLezione; domande: DomandaLezione[]; modello?: string;
+/** M1 (23/12): una correzione accettata dallo studente: frase `da` → `a` nei testi, oppure domanda `d` → `n`. `t` = quando, `p` = pagina che la prova. */
+type DomCor = { q: string; giusta: string; opts?: string[]; spieg?: string };
+interface CorrLezione { t: number; p?: string; da?: string; a?: string; d?: DomCor; n?: DomCor;
+  /** Annullo: `via` = `t` delle correzioni annullate, coi testi e le domande com'erano prima. */ via?: number; testi?: string[]; dom?: DomandaLezione[] }
+interface SchermataLezione { corr?: CorrLezione[]; concetto: string; pagine: number[]; testo: string; livello: LivelloLezione; domande: DomandaLezione[]; modello?: string;
   /** 22/12 notte: pagine citate nei richiami, fuori dalla lezione ma controllate sul libro (linguetta normale, non «?»). */ ric?: string[];
   /** L1: le spiegazioni già scritte negli altri livelli (si torna a un livello senza nuova chiamata). */
   altri?: Partial<Record<LivelloLezione, { testo: string; modello?: string }>> }
@@ -249,7 +253,7 @@ const Lezione = (() => {
     if (!p) {
       p = conTesto().then(() => {
         const mie = pagDi(sc, t), gia = lz.schermate.slice(0, i), ric = TestoWind.richiami(sc.concetto, mie, libroDi.get(lz.id) || t, gia), pag = t.concat(ric.map(x => x.p as PagLz).filter(x => !t.includes(x) && !t.some(y => y.n === x.n)));
-        const ctx = { concetto: sc.concetto, istr: ISTR[liv], pagine: pagineTesto(mie, 6000) + bordi(mie, t), mie, gia, altri: condivise(lz, i, mie), ...conosce(sc), linee: MemoriaIA.linee('spiegazioni', 4), ric };
+        const ctx = { concetto: sc.concetto, istr: ISTR[liv], pagine: pagineTesto(mie, 6000) + bordi(mie, t), mie, gia, altri: condivise(lz, i, mie), ...conosce(sc), linee: MemoriaIA.linee('spiegazioni', 4), ric, corr: UnioneLz.attive(sc.corr).filter(x => x.a && sc.testo.includes(x.a)) };
         return TestoWind.conCarattere(pag, car => messaggio(lz, sc, t, f => TestoWind.prompt(ctx, f + car)).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x))))
           .then(r => {
             if (!r.testo) throw Error('risposta vuota');
@@ -319,13 +323,8 @@ const Lezione = (() => {
   }
   const nome = (c: string) => c.replace(/\s*[,;\n]+\s*/g, ' ').trim();   // etichetta di concetto: la virgola dividerebbe il focus
   // ---------- L3: riparazione degli errori ----------
-  /** Una chiamata `complex` (l'unica della lezione): rispiegazione del solo punto sbagliato con un'altra via, poi === e la variante in JSON. */
-  const promptRip = (sc: SchermataLezione, d: DomandaLezione, t: PagLz[]) => 'Sei Wind, il tutor dell\'app. Lo studente ha sbagliato questa domanda sul concetto «' + sc.concetto
-    + '»: «' + d.q + '». Ha risposto «' + (d.perche ? d.risposta : d.scelta) + '»; la risposta giusta è «' + d.giusta + '».\n'
-    + 'Rispiega SOLO il punto sbagliato in un altro modo rispetto alla spiegazione già data (un esempio concreto diverso o parole più semplici), in italiano, '
-    + 'in 1-2 paragrafi brevi che finiscono con [p. N]. Usa SOLO le pagine qui sotto.' + (IN_ARTEFATTO ? '\nPoi una riga con solo === e sotto una variante della domanda sullo stesso punto, '
-    + 'con parole e opzioni diverse, in JSON: {"q":"…","opts":["…","…","…","…"],"giusta":"testo identico dell\'opzione giusta","spieg":"perché è giusta [p. N]"}' : '')
-    + memoria(sc, t) + carattereWind() + '\n\n' + (t.length ? pagineTesto(pagDi(sc, t), 6000) : '[spiegazione già data, dalle pagine]\n' + sc.testo);
+  /** Una chiamata `complex` per errore: il prompt sta in correggi.js con «C'è un errore?» (M1, 23/12). */
+  const conCor = () => caricaChunk('correggi.js', () => typeof Correggi !== 'undefined');
   const riparando = new Map<DomandaLezione, Promise<void>>(), ascoltaR = new Map<DomandaLezione, (t: string) => void>();
   /** L-B: nella PWA la rispiegazione è effimera: vive qui finché la lezione è aperta, mai nel record (né variante né sync). */
   const effimere = new WeakMap<DomandaLezione, { t: string; m: string }>();
@@ -333,7 +332,7 @@ const Lezione = (() => {
     let p = riparando.get(d);
     if (!p) {
       MemoriaIA.nota('spiegazioni', 'termine', sc.concetto, lz.materia || null);   // concetto difficile: le spiegazioni dei simili ne tengono conto
-      p = conTesto().then(() => chiedi('ripara', [{ role: 'user', content: promptRip(sc, d, t) }], x => ascoltaR.get(d)?.(x.split(/\n\s*===/)[0]))).then(r => {
+      p = conTesto().then(conCor).then(() => chiedi('ripara', [{ role: 'user', content: Correggi.rispiega(sc, d, memoria(sc, t), t.length ? pagineTesto(pagDi(sc, t), 6000) : '') }], x => ascoltaR.get(d)?.(x.split(/\n\s*===/)[0]))).then(r => {
         const [testo, js] = r.testo.split(/\n\s*===+\s*\n?/);
         if (!testo.trim()) throw Error('risposta vuota');
         if (!IN_ARTEFATTO) return void effimere.set(d, { t: testo.trim(), m: r.modello });
@@ -402,7 +401,7 @@ const Lezione = (() => {
       indietro = h('button.btn.neutro', { type: 'button', onclick: () => vai(-1) }, 'Indietro'), avanti = h('button.btn', { type: 'button', onclick: () => vai(1) }, 'Avanti');
     const sez = h('section.lz-dom', { 'aria-label': 'Verifica' }), consiglio = h('p.lz-consiglio', { role: 'status' });
     // voce 2 (20/12): .lz-lato = colonna destra in orizzontale (style.css); in verticale `display: contents`, ordine di sempre
-    const lato = h('div.lz-lato', null, figs, h('div.lz-fonti-riga', null, fonti, mod), sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
+    const lato = h('div.lz-lato', null, figs, h('div.lz-fonti-riga', null, fonti, mod, IN_ARTEFATTO ? h('button.btn-testo.lz-err', { type: 'button', onclick: () => void conCor().then(() => Correggi.apri(lz, lib, t, disegna)) }, 'C’è un errore?') : h('p.lz-nota', null, 'C’è un errore? Si corregge in Claude.')), sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
     const radice = h('div.lz', null, pos, livelli, testo, lato, h('div.lz-nav', null, indietro, avanti));
     v.corpo.append(radice);   // Wind trova da sé il suo posto (07-posto.ts)
     v.segnale.addEventListener('abort', libera);
@@ -415,8 +414,7 @@ const Lezione = (() => {
         if (c !== 'inviati' && !lz.piano) avviso(c === 'senza' ? 'Lezione salvata con le tue risposte. La padronanza si aggiorna solo dalle lezioni aperte da una scheda di Studio.' : 'Lezione salvata: la riprendi da qui quando vuoi.', 6000);
         return;
       }
-      lz.pos = Math.max(0, lz.pos + d); void salva(lz); disegna(); su();
-      if (d > 0) riposa(avanti);   // [A-3] doppio tocco: il secondo cadeva su «Fine»
+      lz.pos = Math.max(0, lz.pos + d); void salva(lz); disegna(); su(); entra(radice, [pos, testo, lato]);   // [A-3] anche il doppio tocco: il secondo cadeva su «Fine»
     };
     // D3: Wind consiglia di proseguire quando il concetto ha 1 giusta; «Avanti» resta sempre attivo
     const ultimo = (d: DomandaLezione) => (d.esiti || []).slice(-1)[0];
@@ -533,7 +531,7 @@ const Lezione = (() => {
           h('button.btn.neutro', { type: 'button', onclick: () => disegna() }, 'Prova di nuovo')] : [h('p', null, SENZA + '.')]);
       });
     };
-    disegna(); LezioneVoce.aggancia(v, lz);   // R3: «Ascolta la lezione»
+    disegna(); Carte.corrette([lz]); LezioneVoce.aggancia(v, lz);   // R3: «Ascolta la lezione»
   }
 
   /** Apre la lezione su pagine PDF assolute di un libro (riprende quella esistente). `concetti` = quelli dell'unità del piano (0 token). */
@@ -618,5 +616,5 @@ const Lezione = (() => {
     return apri(id, n, { titolo: z?.titolo || ((p as PkPianoAI).unita || []).find(u => u.uid === v.uid)?.titolo || v.t, piano: v.k, alChiudi: fine });
   }
 
-  return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, dividi, domandeDa, condivise, apri, daStudia, perConcetto, dalPiano };
+  return { messaggio, idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, dividi, domandeDa, condivise, apri, daStudia, perConcetto, dalPiano };
 })();
