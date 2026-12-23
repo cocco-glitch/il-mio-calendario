@@ -93,6 +93,10 @@ with sync_playwright() as pw:
         if c: b.first.click()
         ok(d == 0 and c and attesa(pg.wait_for_function, '() => (' + vivo + ')() === 1', timeout=2000), 'A-7 %s: eliminato, «Annulla» lo rimette (%s, %s)' % (tipo, d, c))
     apri(pg, "chiedi('Tenere?', [{ testo: 'Tieni', valore: 'a' }, { testo: 'Butta', valore: 'b', pericolo: true }])", '.dialogo'); ok(pg.evaluate("document.activeElement.innerText") == 'Tieni', 'A-7 prima scelta innocua: il fuoco resta lì')
+    # [A-9] «Ripasso su misura»: etichetta e menu di ogni filtro sulla stessa riga, menu incolonnati
+    apri(pg, "caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.apri())", '.ripasso-filtro'); foto(pg, 'misura')
+    r = pg.evaluate("() => [...document.querySelectorAll('.ripasso-filtro')].map(l => { const a = l.querySelector('span').getBoundingClientRect(), b = l.querySelector('select').getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right), Math.abs((a.top + a.bottom - b.top - b.bottom) / 2) < 3, Math.round(l.getBoundingClientRect().top)]; })")
+    ok(len(r) == 5 and len({x[0] for x in r}) == 1 and len({x[1] for x in r}) == 1 and all(x[2] for x in r) and len({x[3] for x in r}) == 5, 'A-9 cinque filtri in colonna (%s)' % r)
     br.close()
 srv.shutdown()
 print('TUTTO OK riparo_interfaccia' if not err else 'FALLITI: ' + ' | '.join(err)); raise SystemExit(1 if err else 0)

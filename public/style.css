@@ -1239,6 +1239,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .fonti-documento { overflow: auto; }
 .fonti-documento canvas { display: block; max-width: 100%; height: auto; }
 .fonti-estratto { white-space: pre-wrap; }
+.ripasso-misura { display: grid; gap: 12px; } .ripasso-filtro { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 12px; }   /* [A-9] */
 .sessione-segmenti { display: flex; gap: 4px; }
 .sessione-segmenti > span { flex: 1; min-width: 2em; overflow: hidden;   /* U-152: il chip più corto (pausa di 5 min) tiene il simbolo */ text-align: center; border: 1px solid var(--linea); border-radius: var(--r-s); }
 .sessione-segmenti > .segmento-pausa { border-style: dashed; }
