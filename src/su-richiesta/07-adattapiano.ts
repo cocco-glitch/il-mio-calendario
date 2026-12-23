@@ -107,7 +107,7 @@ const AdattaPiano = (() => {
   function guardia(livello: number, ore: number, profilo?: Partial<ProfiloBiopsicologico> | null): GuardRailBio {
     if (+livello !== PERS) return Pianificatore.applicaGuardRailBiologici(livello, profilo);
     const c = configPer(PERS, ore), g = Pianificatore.applicaGuardRailBiologici(c.livello, profilo, true);
-    if (Pianificatore.normalizzaProfilo(profilo).oreSonnoMedie === '<6') g.avvisi.push('Sotto le 6 ore di sonno la memoria per le cose nuove peggiora: il consiglio è dormirne almeno 7. Hai scelto tu: il piano usa le tue ore.');
+    if (Pianificatore.normalizzaProfilo(profilo).oreSonnoMedie === '<6') g.avvisi.push('Sotto le 6 ore di sonno la memoria per le cose nuove peggiora: il consiglio è dormirne almeno 7. Il piano usa comunque le tue ore.');
     if (c.oreRealiMax > 7) g.avvisi.push('Oltre 7 ore al giorno le prove dicono che la resa per ora cala: il piano usa comunque le tue ore.');
     return g;
   }
@@ -186,7 +186,7 @@ const AdattaPiano = (() => {
       sh.chiudi();
       const prima = p.ritmo || 1, st = stato(p), cambia = Math.abs(st.ritmo - prima) >= 0.1;
       if (!finita || cambia) void chiedi('Ripianificare le prossime sessioni?', [{ testo: '↻ Ricalcola', valore: 'si' }],
-        (finita ? '' : 'Il resto di «' + v.t + '» passa alle prossime. ') + (cambia ? 'Il tuo ritmo è ×' + st.ritmo + ' rispetto alle stime: le durate si adattano.' : ''))
+        (finita ? '' : 'Il resto di «' + v.t + '» passa alle prossime sessioni. ') + (cambia ? 'Il tuo ritmo è ×' + st.ritmo + ' rispetto alle stime: le durate si adattano.' : ''))
         .then(r => { if (r === 'si') void ricalcola(p); });
       else disegna();
     };
