@@ -8,14 +8,15 @@
 type VoceLungo = { t: string; ic?: string; f: () => void; sotto?: string; pericolo?: boolean };
 
 let lungoAppena = -1e9;   // per ignorare il "click" che segue un tocco prolungato
-// [A-8] doppio tocco: il secondo, nello stesso punto entro 500 ms (ora del tocco, non del codice: vale anche se il telefono è lento), non vale se la finestra del primo si è chiusa e sotto c'è un altro pulsante
+// [A-8] doppio tocco: il secondo, nello stesso punto entro 500 ms (ora del tocco, non del codice: vale anche se il telefono è lento), non vale se la finestra del primo si è chiusa e sotto c'era già un altro pulsante (non se il primo ne ha aperta una nuova)
 // («Salva» → «+»). Due «Chiudi» di fila su due finestre valgono. Tastiera e clic da programma (detail 0) passano.
-let toccato: { t: number; x: number; y: number; n?: string | null; d?: Element | null } = { t: -1e9, x: 0, y: 0 };
+let toccato: { t: number; x: number; y: number; n?: string | null; d?: Element | null; c?: Element[] } = { t: -1e9, x: 0, y: 0 };
 document.addEventListener('click', e => {
-  const t = e.timeStamp, p = toccato, el = e.target as Element, q = el.closest?.('button'), n = q && q.textContent + '|' + q.getAttribute('aria-label');
-  if (performance.now() - lungoAppena < 500 || e.detail && p.d?.isConnected === false && n !== p.n && t - p.t < 500 && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 24) { e.preventDefault(); e.stopPropagation(); }
-  else toccato = { t, x: e.clientX, y: e.clientY, n, d: el.closest?.('dialog') };
+  const t = e.timeStamp, p = toccato, el = e.target as Element, q = el.closest?.('button'), n = q && q.textContent + '|' + q.getAttribute('aria-label'), d = el.closest?.('dialog');
+  if (performance.now() - lungoAppena < 500 || e.detail && p.d?.isConnected === false && n !== p.n && (!d || p.c!.includes(d)) && t - p.t < 500 && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 24) { e.preventDefault(); e.stopPropagation(); }
+  else toccato = { t, x: e.clientX, y: e.clientY, n, d, c: d ? [...document.querySelectorAll('dialog')] : [] };
 }, true);
+for (const x of ['input', 'keydown']) document.addEventListener(x, () => { toccato.t = -1e9; }, true);   // chi scrive fra i due tocchi non sta toccando due volte
 
 /** [A-3] Il pulsante che resta lì ma cambia significato non si tocca per 400 ms (un doppio tocco sta sotto i 350; chi va avanti in fretta non perde passi). Il fuoco e la tastiera restano. */
 function riposa(b: HTMLElement): void { b.style.pointerEvents = 'none'; setTimeout(() => b.style.pointerEvents = '', 400); }
