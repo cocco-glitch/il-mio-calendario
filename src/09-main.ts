@@ -117,7 +117,7 @@ function scaricaDatiEmergenza(): void {
 function vistaGuasta(e: unknown, l: Rec[] = []): HTMLElement {
   return h('div.pagina', null, h('div.card.vista-guasta', { role: 'alert' },
     h('h2', null, 'Questa schermata non si apre'),
-    h('p', null, l.length ? 'Il problema è in: ' + l.map(Sicuro.nome).join(', ') + '. Se lo metti da parte non lo vedi in nessuna sezione, finché non lo rimetti da Altro › Dati e backup. Resta su Drive e nel backup.'
+    h('p', null, l.length ? 'Il problema sembra in: ' + l.map(Sicuro.nome).join(', ') + '. Se lo metti da parte non lo vedi in nessuna sezione, finché non lo rimetti da Altro › Dati e backup. Resta su Drive e nel backup.' + Sicuro.zitti(l)
       : 'Un dato salvato sembra danneggiato. Gli altri dati sono al sicuro e le altre sezioni funzionano.'),
     h('p.tenue.piccolo', null, 'Dettaglio: ' + String((e as Error) && (e as Error).message || e).slice(0, 160)),
     h('div.bottoni', null,
@@ -224,10 +224,11 @@ function disegna(): void {
   let vista: HTMLElement;
   try { vista = vistaDi(); }
   catch (e) {   // una volta sola: console.error passerebbe anche dal registro
-    Registro.errore('vista', e); const l = Sicuro.colpevoli(vistaDi);
-    if (l.length && !disegnata) { void Sicuro.togli(l); try { vista = vistaDi(); } catch (e2) { vista = vistaGuasta(e2); } }   // R2: la prima schermata riparte da sola
+    Registro.errore('vista', e); const { l, certi } = Sicuro.colpevoli(vistaDi);
+    if (certi && !disegnata) { void Sicuro.togli(l); try { vista = vistaDi(); } catch (e2) { vista = vistaGuasta(e2); } }   // R2: la prima schermata riparte da sola
     else vista = vistaGuasta(e, l);
   }
+  if (!vista.querySelector('.vista-guasta')) Sicuro.provata();
   disegnata = true;
 
   const daFare = Stato.tutti<Task>('task').filter(t => !t.fatto && t.scadenza && (taskScaduto(t) || t.scadenza.slice(0, 10) === ymd(oggi()))).length;
@@ -592,14 +593,16 @@ avvia().catch(async err => {
   // U-045/U-046: niente più schermata morta: si può riprovare, salvare una copia dei dati e segnalare
   const app = document.getElementById('app')!, msg = String(err && err.message || err);
   Registro.errore('avvio', err);
-  if (await Sicuro.riparti().catch(() => false)) return;   // R2: riparte senza il record colpevole
+  const l = await Sicuro.riparti().catch(() => [] as Rec[]); if (!l) return;   // R2: riparte senza il record colpevole
   app.textContent = '';
   app.appendChild(h('div.pagina', null, h('div.card.vista-guasta', { role: 'alert' },
     h('h2', null, 'L’app non è riuscita ad avviarsi'),
+    l.length ? h('p', null, 'Il problema sembra in: ' + l.map(Sicuro.nome).join(', ') + '. Se lo metti da parte resta su Drive e nel backup.' + Sicuro.zitti(l)) : null,
     h('p', null, 'Di solito è un dato danneggiato. Prima di tutto salva una copia dei tuoi dati, poi riprova.'),
     h('p.tenue.piccolo', null, 'Errore di avvio: ' + msg.slice(0, 200)),
     h('div.bottoni', null,
-      h('button.btn', { onclick: () => location.reload() }, 'Riprova'),
+      l.length ? h('button.btn', { onclick: () => void Sicuro.senzaDi(l) }, 'Metti da parte e riapri') : null,
+      h('button.btn' + (l.length ? '.neutro' : ''), { onclick: () => location.reload() }, 'Riprova'),
       h('button.btn.neutro', { onclick: scaricaDatiEmergenza }, 'Scarica una copia dei dati'),
       h('button.btn.neutro', { onclick: () => navigator.clipboard.writeText(Registro.testo()).then(() => avviso('Registro copiato: incollalo nel messaggio.'), () => avviso('Non riesco a copiarlo.')) }, 'Copia il registro')))));   // accorgimento 6
 });
