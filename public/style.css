@@ -46,7 +46,7 @@
   /* R13 (13/12, utente): combinazione A «Carta ed evidenziatore» (design/r13, [data-combo="a"]). Neutri caldi di carta,
      un solo accento petrolio, giallo evidenziatore solo sul fatto chiave e sul premio. Le carte sono fogli con un filo, non ombre. */
   --bg: #f7f4ee; --sup: #fdfbf7; --sup2: #efe9df; --linea: #dfdcd6;
-  --testo: #1f1b16; --tenue: #5e554a; --muto: #6c6357; --rosso: #b3261e;
+  --testo: #1f1b16; --tenue: #5e554a; --muto: #6c6357; --rosso: #b3261e; --l-da: 0; --l-a: .46;   /* I2: chiarezza ammessa per un testo nel colore della materia */
   --ombra: 0 0 0 1px var(--linea);
   --ombra-forte: 0 0 0 1px var(--linea), 0 14px 34px -12px rgba(60, 45, 20, .18);
   --bio: #0e9f6e; --chi: #d97706; --fis: #6d5bd0;
@@ -70,7 +70,7 @@
 }
 :root[data-tema="scuro"] {
   --bg: #161513; --sup: #1c1a18; --sup2: #262421; --linea: #2c2a27;
-  --testo: #efe9de; --tenue: #aaa398; --muto: #958e83; --rosso: #ff8f84;
+  --testo: #efe9de; --tenue: #aaa398; --muto: #958e83; --rosso: #ff8f84; --l-da: .76; --l-a: 1;
   --ombra: 0 0 0 1px var(--linea);
   --ombra-forte: 0 0 0 1px var(--linea), 0 10px 30px rgba(0, 0, 0, .45);
   --elev-3: 0 12px 32px rgba(0, 0, 0, .5);
@@ -649,6 +649,12 @@ canvas.festa { position: fixed; inset: 0; pointer-events: none; z-index: var(--z
    ============================================================ */
 :is(.card-titolo, .gruppo-titolo, .sub-titolo, .pad-nome)[style*="--c"] { color: color-mix(in srgb, var(--c) 55%, var(--testo)); }   /* D1: prima il colore puro della materia, 2,17–2,80:1 */
 .forma-mat { color: color-mix(in srgb, var(--c, var(--testo)) 55%, var(--testo)); font-size: .8em; margin-right: 5px; display: inline-block; transform: translateY(-1px); }
+/* I2 (23/12): qualunque colore scelga lo studente, il testo tiene la tinta e cambia solo la chiarezza: ≥ 4,5:1 in chiaro e in scuro. Il segno di spunta
+   è bianco o nero secondo il cerchio. Senza `oklch(from …)` (Safari prima di 16.4) restano le regole qui sopra. */
+@supports (color: oklch(from red clamp(0, l, 1) c h)) {
+  .gen-voce, :is(.card-titolo, .gruppo-titolo, .sub-titolo, .pad-nome)[style*="--c"], .forma-mat { color: oklch(from var(--c, var(--accento)) clamp(var(--l-da), l, var(--l-a)) c h); }
+  .spunta.on { color: oklch(from var(--c, var(--accento)) clamp(0, (.68 - l) * 1000, 1) 0 0); }
+}
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   /* barra delle sezioni che galleggia (telefono) */

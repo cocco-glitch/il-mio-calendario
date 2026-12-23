@@ -262,6 +262,7 @@ idb_riapre 10 m
 lezione_dividi 5 m
 uso_registro 12 m
 tempo_lezioni 8 m
+colori_materia 4 m
 artefatto_nuvola.mjs 2 c
 riparazione_quiz 1 c
 mascotte 6 c
