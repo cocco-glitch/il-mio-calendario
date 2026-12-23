@@ -3,7 +3,7 @@ ripete nome e materia già scritti in testata; la versione si legge «file · su
 «Dettagli tecnici» con la freccia dell'app. Libri di tre materie, nessuna AI."""
 import os, re
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ai_libri
 
 root = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 LIBRI = re.search(r'LIBRI = """(.*?)"""', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bib_pilota.py')).read(), re.S).group(1)
@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e)))
     pg.on('request', lambda r: ai.append(r.url) if any(h in r.url for h in ('groq.com', 'generativelanguage', 'requesty', 'cohere', 'anthropic')) else None)
     pg.goto(BASE + 'index.html?ruolo=owner'); pg.wait_for_selector('.tabbar')
-    pg.evaluate(LIBRI); pg.wait_for_selector('.bib-riga')
+    pg.evaluate(LIBRI); ai_libri(pg)
     t = pg.locator('.bib-intesta .tenue').inner_text()
     ok(t == '4 libri · Seleziona', 'conteggio e «Seleziona» separati da « · » (%r)' % t)
     ok(pg.get_by_role('button', name='Seleziona', exact=True).count() == 1, '«Seleziona» ha il nome senza il punto')
@@ -26,7 +26,7 @@ with sync_playwright() as p:
     sel = pg.locator('.bib-sel').inner_text()
     ok(not any(c in sel for c in '📁🗑') and 'Sposta 1 libro' in sel, 'barra di selezione senza emoji (%r)' % sel.replace('\n', ' | '))
     pg.get_by_role('button', name='Deseleziona').click()
-    pg.locator('.bib-riga', has_text='Campbell').click(); pg.wait_for_selector('.bib-schede')
+    ai_libri(pg, 'Campbell'); pg.locator('.bib-riga', has_text='Campbell').click(); pg.wait_for_selector('.bib-schede')
     sch = pg.locator('.bib-schede').inner_text()
     ok(sch.count('Campbell Biologia') <= 1 + sch.count('Campbell Biologia.pdf'), 'la panoramica non ripete il nome del libro (%d volte)' % sch.count('Campbell Biologia'))
     ok('.pdf:' not in sch and 'Campbell Biologia.pdf · su Drive' in sch, 'versione «file · su Drive»')

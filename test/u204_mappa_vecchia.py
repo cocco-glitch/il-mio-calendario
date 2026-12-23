@@ -14,7 +14,7 @@ memoria per versione del PDF (2, Economia); Centro › ⚙️ Pagine dice delle 
 360 px; servizi simulati: solo il download da Drive (route di Playwright); nessuna AI."""
 import os, tempfile
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, ai_libri
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -51,7 +51,7 @@ scarto = lambda l: l and l.get('mappa') and l['mappa']['tratti'] and l['mappa'][
 
 def panoramica(pg, nome):
     pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(x => x.remove()); if (typeof BibliotecaPagina !== 'undefined') BibliotecaPagina.stato.libro = ''; vai('biblioteca'); }")
-    pg.wait_for_selector('.bib-riga'); pg.locator('.bib-riga', has_text=nome).locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
+    ai_libri(pg, nome); pg.locator('.bib-riga', has_text=nome).locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
     return pg.locator('.bib-dettaglio')
 
 with sync_playwright() as p:

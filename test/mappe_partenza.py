@@ -20,7 +20,7 @@ direzione unslop di «Ricostruisci» confermata. Esempi da due materie e due lin
 Servizi simulati: nessuno (il lettore è sostituito da una spia per non aprire un PDF)."""
 import os, re
 from playwright.sync_api import sync_playwright
-from comune import servi, attesa
+from comune import servi, attesa, ai_libri
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -74,7 +74,7 @@ with sync_playwright() as p:
 
     # A: dalla pagina del libro
     pg.evaluate("() => vai('biblioteca')"); pg.wait_for_selector('.bib-cerca')
-    pg.get_by_text('Fisiologia MP3').first.click(); pg.wait_for_selector('[data-bib="mappa"]', timeout=8000)
+    ai_libri(pg, 'Fisiologia MP3'); pg.get_by_text('Fisiologia MP3').first.click(); pg.wait_for_selector('[data-bib="mappa"]', timeout=8000)
     pg.click('[data-bib="mappa"]'); pg.wait_for_selector('.mp-tela .mp-nodo', timeout=8000)
     rec = pg.evaluate(MAPPE_LIBRO)
     m = rec[0] if rec else {'nodi': [], 'fonte': {}}
@@ -221,7 +221,7 @@ with sync_playwright() as p:
       const ch = Concetti.chiave('qc-mp3c', 'Periodo refrattario'), id = 'mem-con-' + Carte.hash(ch);   // la memoria dice «da studiare», le risposte 5/5
       await Stato.salva(Concetti.aggiorna(undefined, { id, chiave: ch, sk: 'qc-mp3c', etichetta: 'Periodo refrattario', ripiego: false }, [{ ok: false }, { ok: false }, { ok: true }, { ok: false }], g), true); }""")
     pg.evaluate("() => vai('biblioteca')"); pg.wait_for_selector('.bib-cerca:visible, [data-bib="mappa"]:visible')
-    if not pg.is_visible('[data-bib="mappa"]'): pg.get_by_text('Fisiologia MP3').first.click()
+    if not pg.is_visible('[data-bib="mappa"]'): ai_libri(pg, 'Fisiologia MP3'); pg.get_by_text('Fisiologia MP3').first.click()
     pg.wait_for_selector('[data-bib="mappa"]', timeout=8000)
     premi(pg, '[data-bib="mappa"]'); vv = voci(pg)
     ok('Mappa dai concetti dei quiz' in vv and len(vv) <= 6 and vv[-1] == 'Nuova mappa vuota sul libro', 'H: «Mappa dai concetti dei quiz» nel tenuto premuto di «Mappa del libro» (%s)' % vv)

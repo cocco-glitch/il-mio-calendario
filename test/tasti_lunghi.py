@@ -5,7 +5,7 @@ Allineamento 06/12 sera: 7 quiz creato (I miei quiz), anche dal ⋯ visibile del
 Per ogni menu: voci attese, al massimo 6, quelle pericolose in fondo e in rosso, il tocco normale invariato, l'effetto delle scorciatoie.
 Uso: PYTHONPATH=test python3 test/tasti_lunghi.py   (stampa «TUTTO OK» se verde)"""
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, attesa
+from comune import servi, chiudi_rete, attesa, ai_libri
 
 srv, BASE = servi()
 FAIL = []
@@ -107,14 +107,15 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog[open]')")
 
     # 3. libro in Biblioteca
-    pg.evaluate("() => vai('biblioteca')"); pg.wait_for_selector('.bib-apri')
+    pg.evaluate("() => vai('biblioteca')"); ai_libri(pg)
     v = menu(pg, pg.locator('.bib-apri', has_text='Campbell').first)
     # «Apri» non c'è: è il tocco normale (06/12, tolto per stare nel tetto di biblioteca-pagina.js)
     # 17/12: «Prepara per Claude» (PWA, libro con PDF di Drive), sopra «Nel cestino…»: 6 voci, il massimo della regola
-    ok([x[0] for x in v] == ['Leggi', 'Indice', 'Seleziona', 'Aggiungi ai preferiti', 'Prepara per Claude', 'Nel cestino…'], '3 libro: Leggi · Indice · Seleziona (09/12, U-178) · Preferiti · Prepara per Claude (17/12) · Nel cestino… (%s)' % v); regole(v, '3 libro')
+    ok([x[0] for x in v] == ['Leggi', 'Sposta in…', 'Seleziona', 'Aggiungi ai preferiti', 'Prepara per Claude', 'Nel cestino…'], '3 libro: Leggi · Sposta in… (23/12, cartelle: al posto di Indice, che è una linguetta del libro) · Seleziona (09/12, U-178) · Preferiti · Prepara per Claude (17/12) · Nel cestino… (%s)' % v); regole(v, '3 libro')
     scegli(pg, 'Aggiungi ai preferiti')
     ok(attesa(lambda: pg.wait_for_function("() => Stato.prendi('bk-1').preferito === true")), '3 libro: «Aggiungi ai preferiti» lo segna')
-    menu(pg, pg.locator('.bib-apri', has_text='Campbell').first); scegli(pg, 'Indice')
+    menu(pg, pg.locator('.bib-apri', has_text='Campbell').first); scegli(pg, 'Sposta in…'); pg.locator('.foglio .bc-riga').first.wait_for(); chiudi_tutto(pg)
+    pg.locator('.bib-apri', has_text='Campbell').first.click(); pg.get_by_role('tab', name='Indice').click()
     pg.wait_for_selector('.bib-dettaglio [role=tab][aria-selected=true]')
     ok(pg.locator('.bib-dettaglio [role=tab][aria-selected=true]').inner_text().strip() == 'Indice', '3 libro: «Indice» apre il libro sulla sezione Indice')
     pg.evaluate("() => vai('biblioteca')")
