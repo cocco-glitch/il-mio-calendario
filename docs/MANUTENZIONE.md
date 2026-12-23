@@ -208,6 +208,8 @@ Il controllo sta in `conti()` di `src/su-richiesta/07-chiedilezione.ts`; i casi 
 - una conversione sbagliata con un conto coerente («900 mg sono 9 g», conto 900/100) passa, con la riga su 900: l'app rifà il conto, non sa che andava diviso per 1000;
 - «non è vero che 900 mg superano 2 g», giusta, è respinta: la negazione conta solo fra il numero e il segno;
 - «3 mila» è letto 3;
+- «…, 50 resta il massimo», giusta, è respinta: dopo la virgola solo «è/sono» dicono che comincia un'altra frase;
+- percentuali: se il «%» sta solo nel titolo di una tabella la riga esce lo stesso; il libro dice 25% e lo studente «25 scuole»: nessuna riga;
 - un numero sbagliato scritto senza conto, ma che per caso sta nelle pagine, passa; così «100*2*2» se 100 sta nelle pagine;
 - un confronto falso con più di due parole fra il numero e il segno («900 mg è una quantità superiore al massimo di 2 g») passa con la riga: allargare la regola respingerebbe «a 82 anni la dose è meno di 50 mg»;
 - «900 mg equivalgono a 9 g» è un'uguaglianza, non un confronto: passa con la riga;

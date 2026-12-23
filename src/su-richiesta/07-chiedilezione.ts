@@ -101,10 +101,10 @@ const ChiediLezione = (() => {
   function conti(j: any, testo: string, libro: string, scambi: { q: string; r: string }[] = [], domanda = ''): { si: string; no?: string; tuoi?: string[] } {
     const t = piatto(testo), miei = Locale.numeri(t), si: string[] = [], scritti: string[][] = [], K: { e: string; v: number }[] = [];
     const centesimo = (x: string) => String(+(+x.replace(',', '.') / 100).toFixed(9));   // «40%» e «0,4» sono lo stesso numero, «0,4%» no
-    const cifre = (x: string) => piatto(x.toLowerCase().replace(/é/g, 'e').replace(LETTERE, inCifre).replace(/\p{L}+/gu, w => /^(?:tripl|terz|third)/.test(w) ? '3' : /^qua(?:drupl|rt)/.test(w) ? '4' : w).replace(/(\d+) (?:decim|tenth)\p{L}+/gu, '$& 0.$1').replace(/(\d+(?:[.,]\d+)?)\s*(?:%|per ?cent)/g, (x, a: string) => x + ' ' + centesimo(a)));
+    const cifre = (x: string) => piatto(x.toLowerCase().replace(/é/g, 'e').replace(LETTERE, inCifre).replace(/\p{L}+/gu, w => /^(?:tripl|terz|third)/.test(w) ? '3' : /^qua(?:drupl|rt)/.test(w) ? '4' : w).replace(/(\d+) (?:decim|tenth)\p{L}+/gu, '$& 0.$1').replace(/(\d+(?:[.,]\d+)?)\s*(?:%|per ?(?:cent|100))/g, (x, a: string) => x + ' ' + centesimo(a)));
     const pct = (n: { n: string; i: number }) => /^\s*(?:%|per ?cent)/.test(t.slice(n.i + n.n.length));
     const forme = (n: { l: string[] }) => n.l.map(y => y.replace('-', '')), valori = (x: string) => new Set(Locale.numeri(x).flatMap(forme)), tutte = cifre([libro, domanda, ...scambi.map(x => x.q + '\n' + x.r)].join('\n')), noti = valori(tutte);
-    const perc = Array.from(tutte.matchAll(/([\d.,]*\d)\s*(?:%|per ?cent)/g), m => +m[1].replace(',', '.')), diP = (x = '') => Locale.numeri(x).some(n => perc.some(v => torna(v, n.n)));
+    const perc = Array.from(tutte.matchAll(/([\d.,]*\d)\s*(?:%|per ?(?:cent|100))/g), m => +m[1].replace(',', '.')), diP = (x = '') => Locale.numeri(x).some(n => perc.some(v => torna(v, n.n)));
     /** Il conto scritto con «%»: 56/94 è 59,6%, non 0,6%. Resta com'è se ha già il per 100, se parte da percentuali o se è una somma. */
     const cento = (e: string, v: number) => { const [a, b] = e.split('/'); return PER100.test(e) || !e.includes('%') && (diP(a) && !diP(b) || !b && Math.abs(v) >= 1) ? v : v * 100; };
     const pulito = (x: string) => { const k = x.split(/[.,]\s/).pop()!.trim(); return k.includes(')') ? k : k.replace(/^\(/, ''); };
@@ -151,7 +151,7 @@ const ChiediLezione = (() => {
     // «i tuoi 5 tempi», se nella domanda ne ha scritti cinque
     const retti = miei.filter(n => sono(n).some(y => regge.has(y)) || /(?<!\p{L})(?:tuoi|tue|quest[ei]|your|these)\s$/iu.test(t.slice(0, n.i)) && [domanda, ...scambi.map(x => x.q)].some(q => Locale.numeri(q).length === +n.n));
     const suoi = miei.filter(n => !retti.includes(n) && sono(n).some(y => lui.has(y)) && !forme(n).some(y => d.has(y) && male.has(y))); si.push(...[...retti, ...suoi].map(n => n.n));
-    return { tuoi: [...new Set(miei.filter(n => (retti.includes(n) || suoi.includes(n)) && sono(n).some(y => lui.has(y)) && !sono(n).some(y => dal.has(y)) && (!esiti.has(n.n) || forme(n).some(y => usati.has(y)))).map(n => n.n + (pct(n) ? '%' : '')))], si: si.join(' ; ').replace(/(?<![\d.,])\d{4,}(?![.,]?\d)/g, n => n + ' ; ' + n.replace(/\B(?=(\d{3})+$)/g, ' ')) };
+    return { tuoi: [...new Set(miei.filter(n => (retti.includes(n) || suoi.includes(n)) && sono(n).some(y => lui.has(y)) && !(pct(n) ? [centesimo(n.n)] : forme(n)).some(y => dal.has(y)) && (!esiti.has(n.n) || forme(n).some(y => usati.has(y)))).map(n => n.n + (pct(n) ? '%' : '')))], si: si.join(' ; ').replace(/(?<![\d.,])\d{4,}(?![.,]?\d)/g, n => n + ' ; ' + n.replace(/\B(?=(\d{3})+$)/g, ' ')) };
   }
   /** La risposta controllata, o `no` = che cosa non va (per l'unica seconda richiesta) e `resto` = ciò che si può mostrare lo stesso. */
   function leggi(j: any, c: CtxChiedi, oltre: PagChiedi[]): RispostaChiedi | { no: string; resto?: RispostaChiedi } {
