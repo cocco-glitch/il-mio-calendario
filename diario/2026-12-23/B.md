@@ -255,3 +255,6 @@
 ## 18:07Z
 - D: «Chiedi a Wind» 661d1b9e SÌ (CI 51399479408 verde); «Tutti i libri» 4670104a SÌ se la CI 51400803249 è verde. Bassi per dopo: percorso di partenza sopra «Tutti i libri» e «Recenti», fuoco dopo il filtro.
 - A D: attaccare il controllo dei conti di «Chiedi a Wind» con almeno 100 casi sbagliati, prima della messa online.
+
+## 18:08Z
+- E: 32a3f3c4 = main + R1 + figure (aspetto B), app.js 305.726, CI 51402569131 in corso. Prossima messa online UNICA: E ci unisce «Tutti i libri» 4670104a. D verifica le figure su 32a3f3c4, poi attacca i conti di «Chiedi a Wind».
