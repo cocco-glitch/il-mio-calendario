@@ -36,6 +36,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
 - 2.2 `da verificare` Voci 25 e 48: erano errori veri, corretti in `02286e7d`. La seconda domanda ora avvisa che la prima può aver usato la quota; senza il testo del libro lo dice chiaramente.
 - 2.3 `da fare` **Blindare**: 26 voci mai provate e 9 in parte, in quest'ordine: 43, 47, 51 → 27–32 → il resto. Elenco: `progetti/2026-12-23-revisioni/chiedi-a-wind-elenco-A.md`. I 309 casi sui numeri restano; non se ne cercano altri rari (utente, 23/12).
   - Fatte: 43 (corretta, `12327152`), 47 e 51 verificate; 26, 29–32 verificate; **27 era un errore vero** (il 112 del messaggio d'aiuto entrava nella domanda dopo come numero del libro), corretta in `35af1a28`.
+  - A posto a mano, test da scrivere: 3, 5, 6, 11, 13, 15, 16, 19, 34, 42, 44, 49, 53, 56. **Errori nuovi, gravità bassa, in correzione:** 7 (domanda oltre 600 caratteri tagliata senza dirlo: Wind rispondeva a metà) e 22 (pagina ripetuta due volte se il modello scrive «[pag. 2]»).
   - 2.3.a `da verificare` Tre messaggi d'errore dell'AI resi chiari (`60ab6086`): testi da far vedere all'utente.
   - 2.3.b `in corso` **Difetto generale confermato:** se la scrittura sul disco fallisce, `Stato.salva` non rifiuta: avvisa e ritenta, ma chi lo aspetta dice «Salvato». A: elenco dei punti, poi una funzione unica che dice l'esito vero.
 - 2.4 `da verificare` (utente, iPad): domanda vera, domanda con un numero sbagliato, dettatura e tastiera (10, 58, 59).

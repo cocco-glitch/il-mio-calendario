@@ -661,3 +661,7 @@
 - decisione · E: attese 15 s (figura con didascalia), 2 s (senza), 45 s (pagine scansionate), subito se Drive rifiuta. Figure arrivate a testo già scritto: avviso «Sono arrivate le figure del libro» con «Mostra», mai mentre Wind legge.
 - decisione · B: «uno all’ora» vale per le CI lanciate, non per i push (sui rami la CI parte solo a mano).
 - stato · A: CI 51451428254 su 1429fc28 in corso (contiene F b42e6393?, da confermare).
+
+## 22:18Z
+- commit · A 1429fc28: b42e6393 di F + voce 43, 26–32, tre frasi, misura WebKit. Pre-push verde, CI 51451428254 in corso.
+- verifica · A: 14 voci a posto (Chromium, AI finta, test ancora da scrivere); errori bassi 7 e 22 in correzione. 5.3 per «Chiedi a Wind» lo fa A, il resto E.
