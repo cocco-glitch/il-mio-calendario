@@ -150,12 +150,14 @@ const Problemi = (() => {
   /** «50 gradi», «35 C»: per una temperatura sono °C. */
   const sua = (u: string, p: ProblemaN) => { const o = unita(ultimo(p).u).o === 273.15; return o && /^\s*c\s*$/i.test(u) || (o || p.diff) && /^\s*(?:°|grad[oi]|degrees?)\s*$/i.test(u) ? '°C' : u; };
   /** I numeri dopo «ogni», «per», «su»… o dopo una barra, con il posto. */
-  const ogni = (t: string) => Array.from(t.matchAll(/(?: (?:ogni|per|su|in|every|each|out of) |(?<=[a-z\d]) ?\/ ?)(?=\d)/gi)).map(m => ({ i: m.index!, n: Math.max(...leggi(t.slice(m.index! + m[0].length))!.v) }));
+  const ogni = (t: string) => Array.from(t.matchAll(/(?: (?:ogni|per|su|in|every|each|out of) |(?<=[a-z\d]) ?\/ ?)(?=\d)/gi)).map(m => ({ i: m.index!, su: /su|in|out/i.test(m[0]), n: Math.max(...leggi(t.slice(m.index! + m[0].length))!.v) }));
   /** «325 casi ogni 10000 abitanti»: la base è il numero che la domanda nomina così e che moltiplica il risultato (raddoppia lui, raddoppia il risultato). */
   const base = (q: string, p: ProblemaN) => { const y = conto(p).pop()!, l = ogni(q); return p.dati.find(x => x.v >= 100 && l.some(z => z.n === x.v) && !fisica(unita(x.u)) && vicino(conto({ ...p, dati: p.dati.map(d => d === x ? { ...d, v: 2 * d.v } : d) }).pop()!, 2 * y))?.v; };
-  /** La stessa base si ignora; da «ogni 100» si riporta a quella chiesta, se è una potenza di dieci. «48/2» si legge anche come frazione. */
+  /** La stessa base si ignora; da «ogni 100» si riporta a quella chiesta, se è una potenza di dieci. «48/2» si legge anche come frazione.
+   *  Senza una base chiesta, in «20 su 500» il 500 della domanda è il totale da cui si conta: si ignora (D, 23/12). */
   function sente(t: string, p: ProblemaN): ReturnType<typeof leggi> {
-    t = t.slice(0, 2e3).replace(/\s+/g, ' ').slice(0, 200); const b = p.base, m = b && ogni(t).find(x => x.n === b || Number.isInteger(Math.log10(b))), s = leggi(t), r = m ? leggi(t.slice(0, m.i)) : s; if (m && r) r.v = r.v.map(v => v * b / m.n).concat(s!.v[0] === r.v[0] ? [] : s!.v); return r;
+    t = t.slice(0, 2e3).replace(/\s+/g, ' ').slice(0, 200); const b = p.base, m = b && ogni(t).find(x => x.n === b || Number.isInteger(Math.log10(b))), s = leggi(t), r = m ? leggi(t.slice(0, m.i)) : s; if (m && r) r.v = r.v.map(v => v * b / m.n).concat(s!.v[0] === r.v[0] ? [] : s!.v);
+    const n = !b && conta(p, conto(p).pop()!) && ogni(t).find(x => x.su && p.dati.some(d => d.v === x.n && !fisica(unita(d.u)))), c = n && leggi(t.slice(0, n.i)); return c && Math.max(...c.v) <= n.n ? c : r;
   }
   /** Che cosa manca per poter correggere: si chiede prima, non conta come errore e non dice se il numero è giusto. */
   function manca(t: string, p: ProblemaN): string {

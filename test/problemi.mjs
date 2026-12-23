@@ -276,6 +276,11 @@ for (const [nm, q, dati, passi, r] of [
   const B = pq('Una coltura parte da 1000 batteri e raddoppia 3 volte. Quanti batteri ci sono alla fine?', D(['N', 1000, 'batteri'], ['n', 3, '']), S(['y', 'N*2^n', 'batteri'])), C = pq('Versi 1000 € al 5% annuo. Quanto hai dopo 1 anno, in €?', D(['C', 1000, '€'], ['i', 5, '%'], ['t', 1, '']), S(['y', 'C*(1+i*t)', '€']));
   for (const [p, si, no] of [[B, ['8000', '8000 batteri'], ['800 per 100', '8000 batteri per 1000', '80 ogni 10']], [C, ['1050', '1050 €'], ['1050 € su 1000', '105 € ogni 100']]]) {
     for (const x of si) t(val(p, x), '«' + x + '» vale'); for (const x of no) { const r = P.valuta(x, p); t(!r.ok && r.motivo, '«' + x + '» non vale, con il perché: ' + r.motivo); } }
+  // D (23/12): la domanda non nomina una base e «su 500» è il totale dei dati: si conta la parte, non è un'unità sconosciuta
+  for (const [p, si, no] of [
+    [pq('In un paese vivono 500 persone e il 4 % è malato. Quanti sono i malati?', D(['N', 500, 'persone'], ['q', 4, '%']), S(['y', 'N*q', 'persone'])), ['20', '20 su 500', '20 malati su 500 persone'], ['4 su 500', '20 su 100', '500 su 20', '20 ogni 500']],
+    [pq('A court reviews 250 contracts and 12 % are void. How many contracts are void?', D(['N', 250, 'contracts'], ['q', 12, '%']), S(['y', 'N*q', 'contracts'])), ['30', '30 out of 250', '30 in 250'], ['12 out of 250', '30 out of 300']]]) {
+    for (const x of si) t(val(p, x), '«' + x + '» vale: è la parte sul totale'); for (const x of no) t(!val(p, x), '«' + x + '» non vale'); }
   const R = pq('Su 1000 pezzi 3 sono difettosi. Quanti difettosi ci sono in 5000 pezzi?', D(['e', 3, ''], ['b', 1000, ''], ['r', 5000, '']), S(['y', 'e/b*r', ''])); t(val(R, '15') && val(R, '15 in 5000') && !val(R, '15 ogni 1000'), 'la base al denominatore non conta: 15 in 5000 non è 15 ogni 1000');
   const z = pr(D(['a', 650, ''], ['b', 200, '']), S(['y', 'a/b', ''])); t(val(z, '650/200') && val(z, '3,25'), 'una frazione resta una frazione'); const w = P.valuta('3,25 ogni 100 casi', z); t(!w.ok && w.motivo, 'senza una base, «ogni 100» non è mai uno sbagliato muto (' + w.motivo + ')'); }
 console.log('Problemi ' + ok + '/' + (ok + ko) + (ko ? '' : ' TUTTO OK')); process.exit(ko ? 1 : 0);

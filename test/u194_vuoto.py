@@ -64,8 +64,8 @@ with sync_playwright() as p:
     ok(pg.locator(FOGLIO).count() == 0, 'B: «📚 Apri la Biblioteca» chiude il foglio e apre la Biblioteca')
     f = apri_foglio(pg)
     f.get_by_role('button', name='Crea piano').click()
-    pg.wait_for_selector('dialog:has-text("Ho una data d’esame")', timeout=5000)
-    ok(pg.locator(FOGLIO).count() == 0, 'B: «＋ Crea piano» chiude il foglio e apre la scelta del piano (ingresso unico)')
+    pg.wait_for_selector('dialog[open] .campo-materia-nuova', state='attached', timeout=5000)   # I4 (23/12): un modulo solo, senza la scelta «Ho una data d’esame»
+    ok(pg.locator(FOGLIO).count() == 0, 'B: «＋ Crea piano» chiude il foglio e apre il modulo del piano (ingresso unico)')
     ok(not pg.errori, 'A-B: nessun errore di pagina (%s)' % pg.errori[:2])
     pg.context.close()
 
