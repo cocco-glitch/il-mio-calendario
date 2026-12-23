@@ -394,6 +394,7 @@ const Drive = (() => {
         const suDrive = new Map(remoti.map(r => [r.id, r.updatedAt || 0]));   // C-8: compresi quelli di un altro account, se no il file intero ripartiva a ogni apertura
         remoti = remoti.filter(r => !(r as any).acc || (r as any).acc === stato.email.toLowerCase());
         if (!invariato) Stato.unisci(remoti);
+        if (Privacy.scollegato() === 'subito') { await Privacy.conAltrui().then(() => Altrui.scollega(true), () => Privacy.svuotaAccount().then(logout)); return; }   // S1 (23/12): perso o rubato, da qui non parte più niente
         if (doppi.length) { const u = await Doppioni.unisci(doppi.splice(0), stato.email); uniti += u.n; daRinominare.push(...u.dopo); }   // il file in più si rinomina solo dopo aver spedito l'unione
         const scollegato = Privacy.scollegato();   // C-6 (22/12): prima si spedisce ciò che è solo qui, poi si svuota (sotto)
         if (!scollegato) Privacy.dispositivo();

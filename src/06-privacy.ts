@@ -16,7 +16,7 @@
 //     Uscendo dall'account si può anche cancellare subito tutto da questo dispositivo.
 // =====================================================================
 
-interface Dispositivo extends Rec { type: 'dispositivo'; nome: string; ua: string; primo: string; ultimo: string; revocato?: boolean; }
+interface Dispositivo extends Rec { type: 'dispositivo'; nome: string; ua: string; primo: string; ultimo: string; /** true = salva su Drive e scollega; 'subito' = cancella senza spedire (S1) */ revocato?: boolean | 'subito'; }
 
 const Privacy = (() => {
   const KLOC = 'imc-accLocale', KDEV = 'imc-dispositivo';
@@ -98,7 +98,7 @@ const Privacy = (() => {
   /** Registra o aggiorna questo dispositivo. */
   const scheda0 = (): Dispositivo | undefined => { const d = Stato.rec.get(idDispositivo()) as Dispositivo | undefined; return d && !d.deleted ? d : undefined; };
   /** «Scollega questo dispositivo», scelto da un altro: la sync prima manda su Drive ciò che è solo qui (C-6), poi chiama scollega(). */
-  const scollegato = (): boolean => !!scheda0()?.revocato;
+  const scollegato = (): boolean | 'subito' => scheda0()?.revocato || false;
   function dispositivo(): void {
     const id = idDispositivo(), d = scheda0();
     const oggi = new Date().toISOString();
@@ -109,7 +109,7 @@ const Privacy = (() => {
   const conProteggi = () => caricaChunk('proteggi.js', () => typeof Proteggi !== 'undefined');
   const esci = (cancella: boolean) => conProteggi().then(() => Proteggi.esci(cancella));
   /** Ciò che serve di rado (app.js è pieno): dati di altri account, uscita forzata, elenco dei dispositivi (07-altrui.ts). */
-  const conAltrui = () => caricaChunk('lettore-file.js', () => typeof Altrui !== 'undefined');
+  const conAltrui = () => caricaChunk('fonti-indice.js', () => typeof Altrui !== 'undefined');
   /** Per un account NON proprietario: elimina ciò che è del proprietario (Altrui.pulisci). */
   const pulisciAltrui = async (email: string): Promise<number> => { const e = email.toLowerCase(); if (!e || hashEmail(e) === HASH_PROPRIETARIO) return 0; await conAltrui(); return Altrui.pulisci(e); };
   return { primaDiUnire, dispositivo, scollegato, esci, conProteggi, conAltrui, pulisciAltrui, idDispositivo, accLocale, pulisciLocalStorage, svuotaAccount };

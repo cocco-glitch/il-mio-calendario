@@ -86,7 +86,7 @@ const FontiIndiceUI = (() => {
       for(const {v,i} of voci) {
         const livello=MappaPagine.codiceVoce(v.capitolo).split('.').length;
         const b=h('button.btn-testo',{type:'button',onclick:()=>{
-          const l=corrente();if(!l){stato.textContent='Fonte cambiata: riapri l’indice.';return;}
+          const l=corrente();if(!l||typeof FontiStudio==='undefined'){stato.textContent='Fonte cambiata: riapri l’indice.';return;}   // 23/12: il chunk ora si carica anche per Altrui, senza fonti-studio.js
           const r=FontiStudio.daIndice(l,i);
           if(!r.intervalli.length){stato.textContent=r.motivi.join(' · ');return;}
           proponi(r.intervalli);
