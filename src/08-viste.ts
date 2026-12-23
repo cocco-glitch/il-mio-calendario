@@ -53,8 +53,10 @@ function guardiaIndietro(): void {
   guardia();
   addEventListener('popstate', e => {
     if (e.state) return;   // voci di altri (tutto schermo degli appunti); vale per i due aspetti (D3 parte 2)
-    const d = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].pop(), su = document.querySelector<HTMLElement>('.indietro');
-    if (d) { if (d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close(); }
+    const d = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].pop(), su = document.querySelector<HTMLElement>('.indietro'),
+      menu = document.querySelector('.tendina-menu, .lungo-sfondo:not(.esce) > .lungo-menu');   // [A-1] un menu aperto si chiude per primo, con il suo Esc
+    if (menu) menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    else if (d) { if (d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close(); }
     else if (su) su.click();
     else if (UI.scheda !== 'oggi') vai('oggi');
     else return avviso('Ancora Indietro per uscire.');
