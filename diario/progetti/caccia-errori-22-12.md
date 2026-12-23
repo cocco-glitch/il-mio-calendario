@@ -120,5 +120,5 @@ Trovato strada facendo e chiuso: un invio dell'artefatto rifiutato a metà lasci
 | A-9…A-13 | bassa | etichette sfasate, icone tagliate, pulsante fuori scheda, campo file non tradotto, opzioni sbiadite | 1,2 |
 | A-14, A-15 | bassa | telefono girato nel Calendario; dettagli | 1,5, dopo |
 
-In riparazione da A sul ramo claude/fervent-rubin-eg8l0r: prima A-1, A-3, A-5…A-13; poi A-2 e A-4 a parte, perché toccano ogni finestra.
+**Riparati** (A, 53c80aea, provati da B: 28 controlli rossi oggi, 40/40 ora): A-1, A-3, A-5…A-13. In più «Annulla» dopo aver eliminato eventi, esami e promemoria. In corso: A-2 con A-4, e A-16 (bassa: due tocchi su «Successivo» nel Calendario, il secondo cade su «Oggi»).
 Controllato e a posto: 14 misure di schermo × 21 viste, 1.691 tocchi automatici, 0 errori. Non coperto: lettore di schermo vero, iPad a mano.

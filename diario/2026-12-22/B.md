@@ -160,3 +160,5 @@ Raccolta in diario/progetti/caccia-errori-22-12.md.
 - La prima versione dell'unione (53bd78fe) era rossa in CI e D ci ha trovato 6 difetti: tutti chiusi, con un test ciascuno. 12.000 storie casuali, 0 testi persi.
 - app.js 301,1 KB su 307,2. Restano: C-5+C-17, C-16, C-7, C-18 (C); lotto 1 e A-2+A-4 (A).
 - **00:2xZ**: D dà parere favorevole a claude/unione-parti (5857317e): U-1…U-6, C4-1…C4-4, D-12, D-13 chiusi, 0 bloccanti. Chiuso anche V-1. Aperti e lievi: V-2, V-3, V-4. All'utente: V-5, M-2, U-7.
+- **00:4xZ**: claude/unione-parti b1c533df (dati: C + unione per parti), CI 51208087085 VERDE, parere favorevole di D. Unito sopra il lotto 1 di A (interfaccia): testa 6323640, CI nuova in corso.
+- Correzione di metodo: 6 test ignoravano la build indicata (servi('dist')); prove «rosso prima» rifatte sulla build online giusta (dist62).
