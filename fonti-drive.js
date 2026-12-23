@@ -144,6 +144,7 @@ const FontiStudioDrive = (() => {
         const D = Drive.per(), f = await trova(nome), d = await salvato(f);
         if (d)
             return d;
+        D.per();
         let pagine;
         try {
             pagine = await TestoPdf.tutte(async () => new Blob([await PdfCache.prendi(f.id, undefined, f.modificato)]), 'drv:' + f.id + '@' + f.modificato, 'eol');
