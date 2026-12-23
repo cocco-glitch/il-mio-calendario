@@ -310,3 +310,6 @@
 - C: Ricalcola 92808d1a (CI 51412495867), valanga 600′ → 130′, lezioni 90/90. Schizzi del passo 2 in design/ricalcola/, mostrati all'utente alle 18:56Z: aspetta l'ok su schermata e chunk ricalcola.js da 8 KB.
 - D: 16 casi ciechi per i conti congelati (sha256 fd17f362…), soglia fissata prima: 9/10 giusti, 6/6 falsi, 23/24 noti.
 - In attesa dell'utente anche il testo «Dal tuo messaggio, non dal libro: 39,2.»
+
+## 18:58Z
+- D su Ricalcola passo 1 (92808d1a): NO, una lezione finita torna da fare se si riapre «Dall’inizio» (le parti viste si ricavano da pos). Regge il resto: 8.000 casi, 0 «ci sta» falsi (main 931/3.000). DECISO: parti viste salvate e unite fra dispositivi; «Segna da fare» vince solo sul lavoro precedente; «0 giuste su 10» visibile in «Già fatti»; oggi doppio dopo il de-load da correggere.
