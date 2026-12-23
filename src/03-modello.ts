@@ -316,7 +316,7 @@ const Stato = (() => {
 
     async carica(): Promise<void> {
       DB.ascoltaAltre?.(v => {   // ciò che scrive un'altra scheda di quest'app
-        if (v.svuota) { spenta = true; setTimeout(() => location.reload(), v.svuota); }   // subito a svuotamento finito; se quella scheda muore a metà, dopo 5 s
+        if (v.svuota) { spenta = true; void this.scritto().finally(DB.lascia); setTimeout(() => location.reload(), v.svuota); }   // subito a svuotamento finito; se quella scheda muore a metà, dopo 5 s
         else if (svuoto) { /* sono i dati che sto cancellando */ } else if (v.r) this.unisci(v.r);
         else if (v.via) { for (const id of v.via) rec.delete(id); ver++; gen++; notifica(); }
       });
@@ -477,11 +477,11 @@ const Stato = (() => {
     get opachi(): number { let n = 0; for (const id of opachi.keys()) if (!rec.has(id)) n++; return n; },
     /** v0.44: cancella TUTTI i dati locali di questo dispositivo (quelli su Drive restano dove sono). */
     async svuotaLocale(): Promise<void> {
-      svuoto = true; if (DB.annuncia({ svuota: 5000 })) await new Promise(r => setTimeout(r, 300));   // il tempo che le altre schede smettano di scrivere
+      svuoto = true; DB.annuncia?.({ svuota: 5000 }); await DB.soli?.();   // prima le altre schede smettono di scrivere
       daRitentare.clear(); opachi.clear(); copiaEmergenza(); segnalaNonSalvati();
       const ids = Array.from(rec.keys()); rec.clear(); const p = predefiniti();
       for (const r of p) rec.set(r.id, r);
-      ver++; gen++; await DB.rimuovi(ids); await DB.salva(p); DB.annuncia({ svuota: 1 }); svuoto = false; notifica();
+      ver++; gen++; await DB.rimuovi(ids); await DB.salva(p); DB.annuncia?.({ svuota: 1 }); svuoto = false; notifica();
     },
     /** v0.44: rimuove davvero dal dispositivo (senza lapide) i record indicati. */
     async togliLocale(ids: string[]): Promise<void> { for (const id of ids) { rec.delete(id); daRitentare.delete(id); opachi.delete(id); } copiaEmergenza(); ver++; gen++; await DB.rimuovi(ids); notifica(); },

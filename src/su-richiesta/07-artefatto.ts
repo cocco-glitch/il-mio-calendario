@@ -273,10 +273,10 @@ const Artefatto = (() => {
   /** Cosa c'è nella nuvola, per quanto ne sappiamo: versione di ogni record (`g`: sta nei documenti grandi; `y`: copia, solo per statq, che si
    *  sommano senza cambiare data; `r`: record locale già trovato uguale), timbri letti, record di ogni documento grande, ultima lettura intera. */
   type Noto = { u: number; g?: boolean; y?: Rec; r?: Rec };
-  let noti = new Map<string, Noto>(), timbri: Timbri = {}, dove = new Map<string, string>(), intera = 0, gen = '', daSegnare: Record<string, Timbro> = {};
+  let noti = new Map<string, Noto>(), timbri: Timbri = {}, dove = new Map<string, string>(), intera = 0, gen = '', daSegnare: Record<string, Timbro> = {}, io = 0;
   /** Il documento è stato scritto da qualcuno dopo l'ultima lettura di qui (vale anche per i timbri-stringa di prima: lettera per lettera). */
   const cambiato = (a: Timbro | string, b?: Timbro | string) => Object.keys(a).some(k => (a as Timbro)[k] !== (b as Timbro)?.[k]);
-  const caso = () => Math.random().toString(36).slice(2), io = hash(Privacy.idDispositivo(), 31).toString(36), mio = (): Timbro => ({ [io]: caso() });   // timbro: solo «diverso da prima», nessun orologio
+  const caso = () => Math.random().toString(36).slice(2), mio = (): Timbro => ({ [io ||= hash(Privacy.idDispositivo(), 31)]: caso() });   // timbro: solo «diverso da prima», nessun orologio
   /** Prima di scrivere un documento il suo nome resta segnato qui: se l'app si chiude prima dell'indice, il timbro si mette alla sync dopo. */
   function timbra(n: string): void { timbri[n] = { ...timbri[n] as Timbro, ...daSegnare[n] = mio() }; try { localStorage.setItem(KS, Object.keys(daSegnare).join()); } catch (_) { /* privata */ } }
   const data = (x: Rec) => x.updatedAt || 0;

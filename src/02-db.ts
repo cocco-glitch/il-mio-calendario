@@ -63,9 +63,21 @@ const DB = (() => {
   type Voce = { r?: Rec[]; via?: string[]; svuota?: number; ciao?: number };
   /** Sigla di questa scheda se all'apertura ce n'era già un'altra: nei conteggi di UnioneParti due schede sono due mani, non lo stesso dispositivo. */
   let sigla = '', altre = false, sente: (v: Voce) => void = () => undefined;
-  /** Vero se c'è un'altra scheda ad ascoltare. */
-  const annuncia = (v: Voce): boolean => { if (altre || v.ciao) try { canale?.postMessage(v); } catch (_) { /* non clonabile: l'ha già detto il salvataggio */ } return altre; };
+  const annuncia = (v: Voce): void => { if (altre || v.ciao) try { canale?.postMessage(v); } catch (_) { /* non clonabile: l'ha già detto il salvataggio */ } };
   if (canale) { canale.onmessage = e => { const v = e.data as Voce; altre = true; if (v.ciao === 1) annuncia({ ciao: 2 }); else if (v.ciao) sigla ||= '~' + Math.random().toString(36).slice(2, 6); else sente(v); }; annuncia({ ciao: 1 }); }
+
+  // C-17: ogni scheda tiene un lucchetto condiviso finché può scrivere. Chi svuota i dati chiede quello esclusivo, che arriva solo quando le altre
+  // hanno finito e l'hanno lasciato: un'attesa a tempo (300 ms) sotto carico non bastava e un record cancellato tornava (provato: 1 volta su 8).
+  const LK = NOME + '-scheda'; let lascia: () => void = () => undefined;
+  const tieni = () => { void navigator.locks?.request(LK, { mode: 'shared' }, () => new Promise<void>(ok => { lascia = ok; })).catch(() => 0); };
+  tieni();
+  /** Aspetta che le altre schede abbiano smesso di scrivere; una congelata dal sistema non risponde: dopo 3 s si va avanti. */
+  async function soli(): Promise<void> {
+    if (!altre) return;
+    if (!navigator.locks) { await new Promise(ok => setTimeout(ok, 1000)); return; }
+    lascia(); const c = new AbortController(), t = setTimeout(() => c.abort(), 3000);
+    await navigator.locks.request(LK, { signal: c.signal }, () => undefined).catch(() => 0); clearTimeout(t); tieni();
+  }
 
   function scriviLs(): void {
     localStorage.setItem(CHIAVE_LS, JSON.stringify(Object.values(mem)));
@@ -73,7 +85,7 @@ const DB = (() => {
 
   return {
     get modo() { return modo; },
-    get sigla() { return sigla; }, annuncia, ascoltaAltre(f: (v: Voce) => void) { sente = f; },
+    get sigla() { return sigla; }, annuncia, soli, lascia: () => lascia(), ascoltaAltre(f: (v: Voce) => void) { sente = f; },
     /** U-005: record tornati da localStorage a IndexedDB in questo avvio. */
     get riassorbiti() { return riassorbiti; },
 
