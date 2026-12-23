@@ -346,3 +346,6 @@
 
 ## 19:17Z
 - E: banco cieco «una chiamata» pronto, 6e3d8d2a, protocollo in docs/scouting/livello-per-argomento/. Costo 1,1–1,2 M token di quota (12 subagenti); pareggio calcolato da B: 60–85 lezioni nuove da 8 schermate. B consiglia all’utente di rinviare a dopo l’11/01; in attesa della risposta. Nessuna chiamata lanciata. Script delle soglie pronto e fermo.
+
+## 19:18Z
+- BLOCCO su «Chiedi a Wind», trovato da D e riprodotto da B su 4033056b: nei confronti l’unità è ignorata (900 mg contro 2 g: il vero respinto, il falso passa senza riga). Ad A: conversione delle unità note nei confronti, obbligatoria con la riga per ogni numero dello studente. Poi i conti si chiudono. Area di tocco di «p. N» misurata da D: 44×46 px, sì.
