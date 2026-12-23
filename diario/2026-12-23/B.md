@@ -164,3 +164,10 @@
 - Online 17:04Z: ee3a9fdc (scheda del quiz creato a parte, tre basse di C), ok utente «si». PWA 101/101, 360 px 0 errori, artefatto 1798045490-69f2.
 - pari-data c69337b0: D sì a revoca e scambio simultaneo; cestino troppo lento con molti conflitti (20 = 3,9 s con CPU 4×), a C con rimedio, dentro cartelle-vista.
 - Utente chiede: stato delle figure dal testo; se aprire due sessioni di aiuto fino al 25; handoff e /clear. Handoff, ruoli, R02 e R04 riscritti su Drive; mini-prompt E e F in ruoli §7; appunti di ripartenza in ripartenza.md.
+
+## 17:15Z
+- L'utente ha aperto E (session_01BbhZrk2sLtkbSHvGQhBPrq, high, ramo claude/focused-dirac-bozn5q) e F (session_01BbhZrj4WmqWRU99JyMt2RY, medium, ramo claude/epic-mayer-d64pzp). Usano il ramo della loro sessione, non quelli scritti nei ruoli.
+- E: R1 in due tempi (prima modulo, 07-locale.ts e file liberi; poi 07-testowind.ts, 07-lezione.ts, 07-lezionevoce.ts dopo la barra di A). Ha riprodotto il difetto di Locale.fedele, anche con [pag. 42].
+- F: aspetto di Wind. mascotte.js e vento.js quasi pieni: file nuovo a richiesta, tetto da chiedere col peso vero.
+- Mappa dei rimandi e delle fonti (SCOUT 26 e 25) e bozza di Wind in diario/progetti.
+- Biblioteca: 4d7eef75, C ha finito, D verifica. Tetto di chiedi-lezione.js 6 KB: chiesto all'utente, ancora senza risposta.
