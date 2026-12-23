@@ -75,6 +75,8 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `motore-studio.js` | componiquiz, concetti, copertura, finequiz, finequizui, indicepagine, motorestudio, padronanzaui, sessionestudio, studiaoraui, verificaconcetti | percorso di studio (Studia ora, fine quiz, concetti, padronanza, IndicePagine, Copertura); strumenti-quiz.js lo richiede caricato prima |
 | `artefatto.js` | artefatto | 14/12 fusione F1: solo nella build per claude.ai (build-artefatto.mjs), caricato da 09-main se IN_ARTEFATTO: download dal visore; poi Claude e db (F2–F3) |
 | `aiuti.js` | aiuti | redesign blocco 5: aiuti contestuali, caricati dopo il disegno di Oggi e Studio |
+| `domande-ai.js` | aigendomande | 23/12 (spazio in app.js): domande nuove dall'AI, esame alla cieca e coda da approvare, al primo uso |
+| `quiz-scrivi.js` | quizscrivi | 23/12 (spazio in app.js): «Scrivi o importa domande», senza AI, al primo uso |
 | `suoni.js` | suoni | D2 (03/12): suoni di pannelli, quiz e traguardi, al primo suono |
 | `lezioni-audio.js` | audio | 27/11: lezione audio, caricata al primo uso (lezioneAudio) |
 | `quiz-sessione.js` | quizsessione, risultatoquiz, unita |  |
@@ -86,14 +88,14 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `quiz-calcolatrice.js` | calcolatrice | v0.72: calcolatrice a tasti del quiz, al primo «Calcolo» |
 | `quiz-pilota.js` | quizpilota | D3 (03/12): pilota del quiz; sempre attivo dal 19/12 |
 | `oggi-pilota.js` | oggipilota | D4 (03/12): pilota di Oggi; sempre attivo dal 19/12 |
-| `carte-pilota.js` | cartepilota | D5.1 (03/12): pilota delle Flashcard, caricato da oggi-pilota al primo ripasso |
+| `carte-pilota.js` | cartepilota, esportamazzo | 22/12: anche l'esportazione di un mazzo (da backup.js, pieno). D5.1 (03/12): pilota delle Flashcard, caricato da oggi-pilota al primo ripasso |
 | `cal-pilota.js` | calpilota | D5.2 (03/12): pilota di Piani e Calendario, caricato da oggi-pilota |
-| `appunti-pilota.js` | appuntipilota | D5.4 (03/12): pilota degli Appunti, caricato da oggi-pilota all'apertura di un appunto |
+| `appunti-pilota.js` | appuntipilota, appuntoaperto | 22/12: ospita AppuntoAperto (l'appunto aperto che cambia altrove), caricato da apriAppunto. D5.4 (03/12): pilota degli Appunti, caricato da oggi-pilota all'apertura di un appunto |
 | `prog-pilota.js` | progpilota | D5.6 (03/12): pilota di Statistiche, caricato da oggi-pilota |
 | `set-pilota.js` | setpilota | D5.7 (03/12): pilota delle Impostazioni, caricato da oggi-pilota |
 | `carte-ripasso.js` | ripassocarte | 28/11: ripasso su misura delle flashcard (A129–A133, A140), al primo uso |
 | `fonti-studio.js` | mappapagine, fontistudio, fontistudioui |  |
-| `fonti-drive.js` | fontistudiodrive, ponte | 15/12 ponte parte 1: anche Ponte (dati della PWA in ponte/dati.pN.json, letti dall'artefatto), dopo FontiStudioDrive di cui usa il divisore |
+| `fonti-drive.js` | fontistudiodrive, ponte, doppioni | 22/12: anche Doppioni (un solo dati.json, C-3), alla prima sync di ogni apertura. 15/12 ponte parte 1: anche Ponte (dati della PWA in ponte/dati.pN.json, letti dall'artefatto), dopo FontiStudioDrive di cui usa il divisore |
 | `drive-pwa.js` | drivepwa | 15/12 allineamento del ponte (I1–I2): scheda Google Drive della PWA collegata (account, riga «Dati per Claude», Sincronizza ora, Esci), uscita da app.js; all'apertura di Altro › I miei dati |
 | `fonti-indice.js` | fontiindiceui |  |
 | `mappa-libro.js` | mappalibro | U-052 I3 (11/12): l'unica regola della mappa delle pagine, caricata con fonti-studio.js (caricaFontiStudio): fuori da lì per il suo tetto |
@@ -126,7 +128,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `ics.js` | ics | 08/12 (U-013, peso di app.js): import ed export .ics, al primo uso |
 | `ics-piano.js` | icspiano | 15/12 fusione F5c: blocchi del piano in .ics, pausa dai social e guida a Comandi, dal tasto «Esporta .ics» dopo ics.js |
 | `progressi.js` | progressi | 09/12 (peso di app.js): «Punti deboli» di Statistiche, all'apertura della vista |
-| `lettore-file.js` | lettorefile | 156 (17/12): lettore unico del testo dei file (PDF, foto con OCR, testo, Word .docx) per il programma del wizard e gli allegati degli Appunti |
+| `lettore-file.js` | lettorefile, altrui | 22/12: ospita Altrui (la parte rara di Privacy, uscita da app.js). 156 (17/12): lettore unico del testo dei file (PDF, foto con OCR, testo, Word .docx) per il programma del wizard e gli allegati degli Appunti |
 | `ocr-pdf.js` | ocrpdf | 03/12 tappa 2: lettore dei PDF della Biblioteca |
 | `biblioteca.js` | biblioteca |  |
 | `indice-libro.js` | indicelibro | 04/12: indice ad argomenti (Biblioteca, Strumenti quiz) |
@@ -136,7 +138,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `biblioteca-pagina.js` | bibliotecapagina |  |
 | `studio-nuovo.js` | materiali, studionuovo | 22/12 «Studio unico» (utente via B, «si a entrambe»): lettura unica dei materiali e viste nuove di Studio, dietro l'interruttore; caricato alla prima apertura; tetto 10 KB |
 | `biblioteca-viste.js` | bibliotecaviste | 21/12 L-C (utente via B): viste «Lezioni» e «Nel cestino» della Biblioteca, il Cestino uscito da biblioteca-pagina.js; caricato alla scelta della vista |
-| `biblioteca-appunti.js` | bibliotecaappunti | U-052 (11/12): il 📎 di Appunti e Crea quiz (pagine di un libro), fuori da biblioteca.js per il suo tetto |
+| `biblioteca-appunti.js` | bibliotecaappunti, importaappunti | 22/12: anche l'import degli appunti da Drive (da app.js, pieno). U-052 (11/12): il 📎 di Appunti e Crea quiz (pagine di un libro), fuori da biblioteca.js per il suo tetto |
 | `lettore.js` | lettore |  |
 | `pdf-pezzi.js` | pdfpezzi | 16/12 PDF installabile in Claude: la PWA divide il file in blocchi di byte ≤ 9 MB su Drive più uno scheletro dell'apertura (niente pdf-lib); l'artefatto lo apre a intervalli con pdf.js, 0 click |
 | `crea.js` | crea | 04/12 motore unico: scrittura e revisione dei quiz, al primo «Genera» |

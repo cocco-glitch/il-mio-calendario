@@ -182,7 +182,8 @@ const Stato = (() => {
     if (!o || typeof o !== 'object' || Array.isArray(o) || typeof o.id !== 'string' || !o.id || o.id.length > 300 || typeof o.type !== 'string' || !o.type || o.type.length > 60) return;
     const v = opachi.get(o.id); if (!v || (o.updatedAt || 0) > (v.updatedAt || 0)) opachi.set(o.id, o);
   };
-  const tutto = () => { const l = Array.from(rec.values()); for (const [id, o] of opachi) if (!rec.has(id)) l.push(o); return l; };
+  // C-18 (22/12): vince la versione più nuova anche se questa app non la sa leggere: prima su Drive tornava quella vecchia
+  const tutto = () => { const l = new Map(rec); for (const [id, o] of opachi) if (!(l.get(id)?.updatedAt! >= (o.updatedAt || 0))) l.set(id, o); return [...l.values()]; };
   const TIPI_SERVIZIO = new Set(['notifica']);       // v0.17: lapidi ripulibili dopo 7 giorni
   const TIPI_INTERI = new Set(['libro']), CAMPI_MAGRA = new Set(['id', 'type', 'updatedAt', 'deleted', 'acc', 'tolto']);   // P8: vedi snellisci
   const lapideScaduta = (r: Rec) => TIPI_SERVIZIO.has(r.type) && (r.updatedAt || 0) < Date.now() - 7 * 86400000;
@@ -197,8 +198,9 @@ const Stato = (() => {
   // si scarica non arriva a oncomplete. Mentre si esce (pagehide o app in background) anche le scritture non ancora confermate
   // vanno nella copia d'emergenza, che è sincrona; carica() la riassorbe solo se più recente di IndexedDB.
   const sospesi = new Map<string, number>();   // id → scritture IndexedDB avviate e non ancora confermate
-  let uscendo = false;
+  let uscendo = false, svuoto = false, spenta = false;   // spenta (C-17): un'altra scheda ha svuotato i dati, qui non si scrive più niente e si ricarica
   const copiaEmergenza = () => {
+    if (spenta) return;
     try {
       const l = new Map(daRitentare);
       if (uscendo) for (const id of sospesi.keys()) { const r = rec.get(id); if (r && !l.has(id)) l.set(id, r); }
@@ -270,8 +272,17 @@ const Stato = (() => {
     return esitoLotto.then(f => { if (f.has(id)) throw f.get(id); });
   }
 
+  /** 23/12: mette in memoria la copia `nuova` di un appunto diviso e toglie quelle che non servono più (UnioneParti). Restituisce i record cambiati. */
+  function altre(resta: Appunto, nuova: Appunto | null): Rec[] {
+    const l: Rec[] = [];
+    for (const y of Array.from(rec.values())) if (y.type === 'appunto' && UnioneParti.superata(y as Appunto, resta, nuova)) l.push({ ...y, deleted: true, superata: 1, updatedAt: Math.max(Date.now(), y.updatedAt + 1) } as Rec);
+    if (nuova && !rec.has(nuova.id)) l.push(nuova);
+    for (const r of l) { rec.set(r.id, r); ver++; }
+    return l;
+  }
   /** Anche una scrittura ordinaria può sostituire una copia in attesa di riprova. */
   function scrivi(lista: Rec[]): Promise<void> {
+    if (spenta) return Promise.resolve();
     const sostituiti = lista.filter(r => daRitentare.has(r.id)).map(r => JSON.parse(JSON.stringify(r)) as Rec);
     for (const r of sostituiti) daRitentare.set(r.id, r);
     return DB.salva(lista).then(() => {
@@ -304,7 +315,12 @@ const Stato = (() => {
     },
 
     async carica(): Promise<void> {
-      for (const x of await DB.apri()) { const r = riparaRec(x); if (r) rec.set(r.id, r); else { riparati++; opaco(x); } }
+      DB.ascoltaAltre?.(v => {   // ciò che scrive un'altra scheda di quest'app
+        if (v.svuota) { spenta = true; void this.scritto().finally(DB.lascia); setTimeout(() => location.reload(), v.svuota); }   // subito a svuotamento finito; se quella scheda muore a metà, dopo 5 s
+        else if (svuoto || spenta) { /* sono i dati che si stanno cancellando: niente ridisegni a metà */ } else if (v.r) this.unisci(v.r);
+        else if (v.via) { for (const id of v.via) rec.delete(id); ver++; gen++; notifica(); }
+      });
+      for (const x of await DB.apri()) { const r = riparaRec(x); if (r) { if (!(rec.get(r.id)?.updatedAt! > r.updatedAt)) rec.set(r.id, r); } else { riparati++; opaco(x); } }
       ver++;
       // U-004: modifiche rimaste senza conferma all'ultima chiusura → riassorbite (vince la più recente) e riscritte
       try {
@@ -382,11 +398,12 @@ const Stato = (() => {
     /** Salva un record aggiornando updatedAt (serve alla sincronizzazione). */
     /** `prima` = il record com'era: serve a dare un'ora ai soli campi cambiati (UnioneCampi). Per le impostazioni la trova da sé. */
     salva(r: Rec, silenzioso = false, prima?: Rec): Promise<void> {
-      const era = prima || (r.type === 'impostazioni' ? UnioneCampi.prima(r, rec.get(r.id)) : undefined);
+      const ora = rec.get(r.id), quando = r.updatedAt || 0, era = prima || (r.type === 'impostazioni' ? UnioneCampi.prima(r, ora) : r.type === 'mappa' && ora !== r ? ora : undefined);
       // C-1 (22/12): mai prima della versione che si sta cambiando. Con un dispositivo avanti di 2 minuti (o l'ora rimessa a posto) la correzione
       // nasceva «più vecchia» del record ricevuto e alla sync tornava il testo di prima, anche dopo un'eliminazione. Test: orologi.mjs
       r.updatedAt = Math.max(Date.now(), Math.max(r.updatedAt || 0, rec.get(r.id)?.updatedAt || 0, era?.updatedAt || 0) + 1);
-      if (era) UnioneCampi.segna(r, era);
+      if (r.type === 'appunto') UnioneParti.segna(r as Appunto, ora as Appunto, quando, Privacy.idDispositivo() + (DB.sigla || ''));   // 23/12 (C4-3)
+      else if (era) r.type === 'mappa' ? UnioneParti.segnaMappa(r as MappaRec, era as MappaRec) : UnioneCampi.segna(r, era);
       // v0.44 privacy: ogni dato porta l'account a cui appartiene (serve a non mescolare mai gli account)
       try { const em = JSON.parse(localStorage.getItem('imc-email') || '""'); if (em) (r as any).acc = String(em).toLowerCase(); } catch (_) { /* */ }
       rec.set(r.id, r); ver++;
@@ -409,6 +426,8 @@ const Stato = (() => {
       r.deleted = true;
       this.salva(r);
     },
+    /** Il testo di un altro dispositivo che `resta` non contiene: un appunto a parte (C4-1, C4-3). true = creato. */
+    altraVersione(resta: Appunto, sua: Appunto): boolean { const l = altre(resta, UnioneParti.tutta(sua, resta) ? null : UnioneParti.copiaDa(sua)); if (l.length) { traccia(scrivi(l), l); notifica(); } return l.some(x => !x.deleted); },
     /** Unisce record esterni (backup/Drive): vince l'updatedAt più recente.
      *  U-007 (D16): `ripristina` riporta il record del backup anche sopra uno più recente; `mancanti` rimette solo ciò che qui
      *  manca o è eliminato. Il record prende updatedAt = ora, così vince anche nella sincronizzazione; con `mancanti` solo se qui era eliminato. */
@@ -428,6 +447,10 @@ const Stato = (() => {
         if (m) { const r = StatQC.riparti(m, e); if (!StatQC.uguali(r, mio!)) { rec.set(e.id, r); cambiati.push(r); ver++; } continue; }
         // 22/12: ripassi (UnioneMem), libri (UnioneLibro), impostazioni e schede fatte (UnioneCampi) cambiati su due dispositivi si uniscono; lapidi e account diversi: «vince l'ultimo»
         const um = modo === 'unisci' ? unisciRec(mio, e) : null;
+        if (um && e.type === 'appunto' && !um.deleted) {   // 23/12 (C4-3): lo stesso testo scritto su due dispositivi: quello che non resta diventa un appunto a parte
+          const l = altre(um as Appunto, UnioneParti.copia(mio as Appunto, e as Appunto)); cambiati.push(...l);
+          if (l.some(x => !x.deleted) && typeof avviso === 'function') avviso('«' + (mio as Appunto).titolo.slice(0, 40) + '» era cambiato su due dispositivi. Ho tenuto tutto: l’altra versione è negli Appunti.', 10000);
+        }
         if (um) { if (!StatQC.uguali(um, mio)) { rec.set(e.id, um); cambiati.push(um); ver++; } continue; }
         // L-A (21/12): la lezione si unisce schermata per schermata (UnioneLz), non «vince l'ultimo» sul record intero: la PWA che
         // salvava solo la posizione cancellava le schermate scritte in Claude. Come per aiutiVisti, +1 ms rispedisce l'unione.
@@ -440,6 +463,7 @@ const Stato = (() => {
         // 22/12: con «mancanti» la data di adesso solo sopra una lapide di qui. Su un dispositivo vuoto, prima della prima sync, un backup vecchio
         // vinceva sui dati più nuovi di Drive e li sovrascriveva anche lì: ciò che qui non c'è mai stato tiene la sua data
         if (forza && (mio || modo === 'ripristina')) e.updatedAt = Math.max(ora, (mio?.updatedAt || 0) + 1);   // +1: un dispositivo con l'orologio avanti non annulla il ripristino
+        if (forza && mio && e.type === 'appunto' && mio.type === 'appunto') UnioneParti.segna(e as Appunto, mio as Appunto, 0, Privacy.idDispositivo() + (DB.sigla || ''));   // la versione rimessa vince anche altrove
         if (modo === 'ripristina') e = UnioneCampi.notifiche(e, mio);
         if (modo === 'unisci' ? !mio || (e.updatedAt || 0) > (mio.updatedAt || 0) : forza) { rec.set(e.id, e); cambiati.push(e); ver++; }
       }
@@ -453,10 +477,15 @@ const Stato = (() => {
     get opachi(): number { let n = 0; for (const id of opachi.keys()) if (!rec.has(id)) n++; return n; },
     /** v0.44: cancella TUTTI i dati locali di questo dispositivo (quelli su Drive restano dove sono). */
     async svuotaLocale(): Promise<void> {
-      daRitentare.clear(); opachi.clear(); copiaEmergenza(); segnalaNonSalvati();
-      const ids = Array.from(rec.keys()); rec.clear(); const p = predefiniti();
-      for (const r of p) rec.set(r.id, r);
-      ver++; gen++; await DB.rimuovi(ids); await DB.salva(p); notifica();
+      svuoto = true; DB.annuncia?.({ svuota: 5000 }); await DB.soli?.();   // prima le altre schede smettono di scrivere
+      const era = Array.from(rec), p = predefiniti(); rec.clear(); for (const r of p) rec.set(r.id, r);
+      ver++; gen++;
+      try { await DB.svuota(p); daRitentare.clear(); opachi.clear(); copiaEmergenza(); segnalaNonSalvati(); }
+      catch (_) {   // sul disco non è cambiato niente: nemmeno qui, e si dice (prima «Cancella i dati» falliva in silenzio); il motivo tecnico è nel Registro
+        for (const [id, r] of era) rec.set(id, r); ver++; gen++;
+        const m = 'I dati su questo dispositivo NON sono stati cancellati. Riprova.'; avviso('⚠️ ' + m, 10000); throw new Error(m);
+      }
+      finally { DB.annuncia?.({ svuota: 1 }); svuoto = false; notifica(); }
     },
     /** v0.44: rimuove davvero dal dispositivo (senza lapide) i record indicati. */
     async togliLocale(ids: string[]): Promise<void> { for (const id of ids) { rec.delete(id); daRitentare.delete(id); opachi.delete(id); } copiaEmergenza(); ver++; gen++; await DB.rimuovi(ids); notifica(); },
@@ -735,12 +764,6 @@ const Serie = {
       if (ev.exdate) ev.exdate = ev.exdate.map(x => ymd(piuGiorni(daYmd(x), g)));
     }
     Stato.salva(ev);
-  },
-  /** Elimina la serie e gli eventi staccati da lei (prima restavano orfani). Restituisce gli id eliminati. */
-  elimina(ev: Evento): string[] {
-    const ids = [ev.id, ...Stato.tutti<Evento>('evento').filter(e => e.serieId === ev.id).map(e => e.id)];
-    for (const id of ids) Stato.elimina(id);
-    return ids;
   },
 };
 

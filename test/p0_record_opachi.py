@@ -92,6 +92,14 @@ with sync_playwright() as p:
     ok(pg.evaluate(SU_DRIVE, 'ev-buono'), 'il record buono è ancora su Drive')
     # anche il backup lo contiene (scaricaDati usa esportaTutto); le viste e Google Calendar no (esporta)
     ok(pg.evaluate("Stato.esportaTutto().some(r => r.id === 'ev-senza-date') && !Stato.esporta().some(r => r.id === 'ev-senza-date')"), 'esportaTutto lo include, esporta (viste, Google Calendar) no')
+    # C-18 (22/12, caccia ai difetti): un evento che qui c'è, riscritto altrove in una versione più nuova che questa app non sa leggere
+    pg.evaluate(r'''() => { const S = window.__drive, f = Object.values(S.files).find(f => f.name === 'dati.json'), j = JSON.parse(f.body), r = j.records.find(r => r.id === 'ev-buono');
+      r.titolo = 'Buono, versione nuova'; r.updatedAt += 5000; delete r.inizio; delete r.fine; f.body = JSON.stringify(j); f.version = String(++S.next); f.modifiedTime = new Date(Date.now() + 1000).toISOString(); }''')
+    pg.evaluate("void Drive.syncOra()"); pg.clock.run_for(500); aspetta(pg, "Drive.stato.sync === 'ok' && Stato.esportaTutto().some(r => r.titolo === 'Buono, versione nuova')")
+    pg.evaluate("Stato.salva({ id: 'ev-c18', type: 'evento', updatedAt: Date.now(), titolo: 'Altro', inizio: '2026-12-20T09:00', fine: '2026-12-20T10:00' })"); pg.clock.run_for(3500); aspetta(pg, "(" + SU_DRIVE + ")('ev-c18')")
+    t = pg.evaluate("() => JSON.parse(Object.values(window.__drive.files).find(f => f.name === 'dati.json').body).records.filter(r => r.id === 'ev-buono').map(r => r.titolo)")
+    ok(t == ['Buono, versione nuova'], 'su Drive resta la versione più nuova, una sola volta: %r' % t)
+    ok(pg.evaluate("Stato.rec.get('ev-buono').titolo") == 'Buono', 'qui si continua a vedere quella leggibile')
     pg.evaluate("() => vai('cal', 'agenda')"); pg.clock.run_for(500)
     ok(not pg.evaluate("document.body.innerText.includes('Scritto da un')"), 'il record senza date non compare in Agenda')
     b.close()

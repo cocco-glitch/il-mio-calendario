@@ -13,6 +13,7 @@
 
 interface Appunto extends Rec { type: 'appunto'; titolo: string; testo: string; riassunto?: string; mano?: Mano; manoPng?: string; fonte?: { id: string; agg?: string; h?: string }; creato?: string; giorno?: string; sub?: string; micro?: string; /** v0.60 (N2): step scelto dall'elenco: il titolo non lo cambia più. */ subMano?: 1; drive?: { id: string; agg: number; h?: string }; driveChiesto?: number;
   /** U-091 (R2): impronta del testo quando si è risposto no a «Salvare su Drive?». */ driveNo?: string;
+  /** 23/12: altra versione di un appunto cambiato su due dispositivi (UnioneParti). */ alt?: string;
   /** blocco 5: appunto nato dal foglio «Fine quiz» (concetti: li assegna il blocco 6). */ origine?: { tipo: 'quiz'; scheda: string; concetti: string[]; modello?: string }; }
 
 const Appunti = (() => {
@@ -33,7 +34,8 @@ const Appunti = (() => {
   }
   /** Allinea il mazzo dell'appunto alle righe-carta attuali. Restituisce [nuove, tolte]. */
   function sincronizzaCarte(a: Appunto): [number, number] {
-    const lista = estraiCarte(a.testo), idM = 'mz-ap-' + a.id.replace(/^ap-/, '');
+    // le carte rimaste anche nell'appunto da cui nasce questa copia sono già in quel mazzo: qui sarebbero doppie
+    const o = a.alt ? Stato.prendi<Appunto>(a.alt) : undefined, gia = new Set(o ? estraiCarte(o.testo).map(x => norm(x.f)) : []), lista = estraiCarte(a.testo).filter(x => !gia.has(norm(x.f))), idM = 'mz-ap-' + a.id.replace(/^ap-/, '');
     const esistenti = Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === idM);
     if (!lista.length && !esistenti.length) return [0, 0];
     if (!Stato.prendi<Mazzo>('mz-appunti')) Stato.salva({ id: 'mz-appunti', type: 'mazzo', updatedAt: 0, nome: '📝 Dagli appunti' } as Mazzo, true);
@@ -70,30 +72,8 @@ const Appunti = (() => {
   function errori(a: Appunto): Domanda[] { if (!a.sub) return []; return Domande.aperte().filter(d => { const t = d.schedaId.startsWith('sim:') ? null : trovaScheda(d.schedaId); return !!t && t.k === a.sub; }); }
   /** U-094: impronta del testo importato da Drive; se l'appunto non la ha più, è stato modificato nell'app. */
   const firma = (titolo: string, testo: string) => Carte.hash(titolo + '\n' + testo);
-  /** Importa file .md/.txt da Drive (o una cartella, ricorsiva): un file = un appunto; reimportare aggiorna lo stesso.
-   *  U-094: se l'appunto è stato modificato nell'app dopo l'ultimo import, prima si salva la versione dell'app come appunto a sé
-   *  («… (modifiche nell'app, data)»), poi l'originale prende il testo di Drive. `conflitti[0]` conta queste copie. */
-  async function importaDrive(voci: { id: string; name: string; mimeType?: string }[], percorso = '', conflitti = [0]): Promise<number> {
-    let n = 0;
-    for (const v of voci) {
-      if (v.mimeType === 'application/vnd.google-apps.folder') { n += await importaDrive(await Drive.elencaCompleti(v.id), percorso + ' ' + v.name, conflitti); continue; }
-      if (!/\.(md|markdown|txt)$/i.test(v.name)) continue;
-      let testo = (await Drive.scaricaTesto(v.id)).replace(/^\uFEFF/, '').replace(/\r/g, '');
-      let titolo = v.name.replace(/\.(md|markdown|txt)$/i, '');
-      const t1 = /^#\s+(.+)\n+/.exec(testo); if (t1) { titolo = t1[1].trim(); testo = testo.slice(t1[0].length); }
-      let a = tutti().find(x => x.fonte && x.fonte.id === v.id) || nuovo({ fonte: { id: v.id } });
-      if (a.testo === testo && a.titolo === titolo) continue;
-      const f = a.fonte!, mio = a.testo.trim() !== '' && (f.h ? f.h !== firma(a.titolo, a.testo) : !!f.agg && a.updatedAt > daYmd(f.agg).getTime() + 864e5);
-      if (mio) {
-        const c = nuovo({ titolo: a.titolo + ' (modifiche nell’app, ' + dataBreve(new Date()) + ')', testo: a.testo, riassunto: a.riassunto, sub: a.sub, micro: a.micro, subMano: a.subMano });
-        Stato.salva(c); sincronizzaCarte(c); conflitti[0]++;
-      }
-      a = { ...a, titolo, testo, fonte: { id: v.id, agg: ymd(new Date()), h: firma(titolo, testo) } };
-      const col = Carte.collega(titolo, percorso).sub ? Carte.collega(titolo, percorso) : Carte.collega(v.name.replace(/\.(md|markdown|txt)$/i, ''), percorso); if (col.sub) { a.sub = col.sub; a.micro = col.micro; }
-      Stato.salva(a); sincronizzaCarte(a); n++;
-    }
-    return n;
-  }
+  /** Import da Drive (.md, .txt, cartelle): chunk biblioteca-appunti.js, al primo uso. */
+  const importaDrive = (voci: { id: string; name: string; mimeType?: string }[], percorso = '', conflitti = [0]): Promise<number> => caricaChunk('biblioteca-appunti.js', () => typeof appuntiDaDrive !== 'undefined').then(() => appuntiDaDrive(voci, percorso, conflitti));
   /** U-011: con «Annulla» (appunto, mazzo e carte con le loro memorie tornano com'erano). */
   function elimina(a: Appunto, testo = 'Appunto eliminato (la copia su Drive, se c\'è, resta).'): void {
     const mz = 'mz-ap-' + a.id.replace(/^ap-/, '');
@@ -220,7 +200,7 @@ const Appunti = (() => {
     const t = simili.find(([, v]) => v.k.split('~')[3] === l) || simili[0];
     return t ? { pianoId: t[0].id, voceId: t[1].k } : {};
   }
-  return { diVoce, vocePiano, daRichiamo, passiCollegabili, idGiorno, migraNote, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive, impronta };
+  return { firma, sincronizzaCarte, diVoce, vocePiano, daRichiamo, passiCollegabili, idGiorno, migraNote, sezionePer, aggiungiRiga, citatoDa, trova, errori, importaDrive, sezioni, valutaSezione, daRipassare, appuntiDaRipassare, idMemS, tutti, estraiCarte, salva, nuovo, elimina, suDrive, daSalvareSuDrive, impronta };
 })();
 
 /** Chiede conferma e salva la copia su Drive (regola: niente su Drive senza conferma). */
@@ -315,18 +295,30 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     svuota(stato); stato.append('🃏 ' + n + (n === 1 ? ' carta' : ' carte'), cambiato ? ' · modifiche non salvate' : ' · salvato', (() => { const e = col.sub ? Appunti.errori({ ...ap, sub: col.sub }).length : 0; return e ? ' · ⚠️ ' + e + ' errori quiz' : ''; })());
   };
   let timer = 0;
-  const salvaOra = () => { ap.titolo = titolo.value; ap.testo = testo.value; ap.riassunto = riass.value.trim() || undefined; if (pagina) { const d = pagina.dati(); ap.mano = manoVuota(d) ? undefined : d; } if (!ap.testo.trim() && !ap.titolo.trim() && !ap.mano) return; const r = Appunti.salva(ap); Object.assign(ap, Stato.prendi<Appunto>(ap.id) || {}); cambiato = false; aggiornaStato(); return r; };
+  // C-4 (22/12): se l'appunto cambia su un altro dispositivo mentre qui è aperto (07-appuntoaperto.ts). `ultimo` = com'era all'ultimo salvataggio
+  let ultimo: Appunto = { ...ap }, seg: ReturnType<typeof AppuntoAperto.segui> | undefined;
+  const apriPagina = () => { if (typeof paginaMano === 'undefined') return; svuota(zonaMano); pagina = paginaMano(zonaMano, ap.mano, modifica, sfondoModello, opzMano); seg?.foglio(pagina.dati()); };
+  void caricaChunk('appunti-pilota.js', () => typeof AppuntoAperto !== 'undefined').then(() => {
+    if (!v.segnale.aborted) seg = AppuntoAperto.segui({ ap, era: ultimo, caselle: [titolo, testo, riass], pagina: () => pagina, apriPagina, sospeso: () => cambiato, dopo: aggiornaStato, zona: zonaMano, segnale: v.segnale });
+  }, () => undefined);
+  const salvaOra = (esce = false) => {
+    if (!esce && seg?.aspetta()) { clearTimeout(timer); timer = setTimeout(salvaOra, 400) as any; return; }
+    ap.titolo = titolo.value; ap.testo = testo.value; ap.riassunto = riass.value.trim() || undefined; const d = pagina?.dati(); if (d && (!seg || seg.mano(d))) ap.mano = manoVuota(d) ? undefined : d;
+    if (!ap.testo.trim() && !ap.titolo.trim() && !ap.mano) return;
+    const x = Stato.prendi<Appunto>(ap.id); if (seg) seg.riprendi(); else if (x && x.updatedAt !== ultimo.updatedAt) Stato.altraVersione(ap, x);
+    const r = Appunti.salva(ap); Object.assign(ap, Stato.prendi<Appunto>(ap.id) || {}); ultimo = { ...ap }; seg?.salvato(pagina?.dati()); cambiato = false; aggiornaStato(); return r;
+  };
   const modifica = () => { cambiato = true; aggiornaStato(); clearTimeout(timer); timer = setTimeout(salvaOra, 1500) as any; };
   titolo.addEventListener('input', modifica); testo.addEventListener('input', modifica); riass.addEventListener('input', modifica);
   // U-006: si salva subito se l'app va in background o la pagina si chiude (prima: persa l'ultima frase scritta entro 1,5 s)
   const salvaUscita = () => {
     if (!titolo.isConnected) { document.removeEventListener('visibilitychange', suVisibilita); removeEventListener('pagehide', salvaUscita); return; }
-    if (cambiato) { clearTimeout(timer); salvaOra(); }
+    if (cambiato) { clearTimeout(timer); salvaOra(true); }
   };
   const suVisibilita = () => { if (document.visibilityState === 'hidden') salvaUscita(); };
   document.addEventListener('visibilitychange', suVisibilita, { signal: v.segnale }); addEventListener('pagehide', salvaUscita, { signal: v.segnale });   // U-157 (R2): via alla chiusura del visore
   function fine(): void {
-    clearTimeout(timer); const r = salvaOra();
+    clearTimeout(timer); const r = salvaOra(true);
     // richiesta gentile, non obbligo: solo per appunti lunghi senza riassunto, una volta per appunto
     const x0 = Stato.prendi<Appunto>(ap.id);
     if (x0 && !x0.riassunto && x0.testo.length > 400 && !(x0 as any).riassChiesto) { (x0 as any).riassChiesto = 1; Stato.salva(x0, true); const scrivi = () => apriAppunto(Stato.prendi<Appunto>(ap.id)!, {}, true); setTimeout(() => avviso('✍️ Ti va di scrivere il riassunto in 2-3 frasi?', 7000, scrivi, [{ testo: 'Scrivi', fn: scrivi }]), 1200); } if (r && (r[0] || r[1])) avviso('🃏 ' + (r[0] ? r[0] + ' carte nuove/aggiornate' : '') + (r[0] && r[1] ? ', ' : '') + (r[1] ? r[1] + ' tolte' : '')); const x = Stato.prendi<Appunto>(ap.id); if (x) setTimeout(() => chiediDrive(x), 300); }
@@ -483,7 +475,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     testo.placeholder = modo === 'mano' ? 'Testo dell\'appunto: scrivilo qui, oppure ⋯ › ⌨ «Leggi la mia scrittura» nella barra della penna per trascrivere la pagina.' : testo.placeholder;
     zonaMano.hidden = modo !== 'mano';
     // intervento G (09/12): l'editor a penna arriva al primo uso; chi deve scriverci (📎) aspetta la promessa
-    if (modo === 'mano' && !pagina) return editorMano().then(() => { if (modo === 'mano' && !pagina) pagina = paginaMano(zonaMano, ap.mano, modifica, sfondoModello, opzMano); }, () => avviso('L’editor a penna non si è caricato: riprova con la connessione.'));
+    if (modo === 'mano' && !pagina) return editorMano().then(() => { if (modo === 'mano' && !pagina) apriPagina(); }, () => avviso('L’editor a penna non si è caricato: riprova con la connessione.'));
   }
   mostraModo();
   // v0.33: modelli di pagina (solo per un appunto nuovo e vuoto)

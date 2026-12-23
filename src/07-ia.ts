@@ -849,6 +849,7 @@ const IA = (() => {
     if (typeof navigator !== 'undefined' && navigator.onLine === false || /failed to fetch|networkerror|load failed|network request/i.test(m)) return 'connessione assente o instabile: riprova quando sei online';
     if (/abort|timeout|timed out/i.test(m)) return (g ? 'Google' : 'l\'AI') + ' non ha risposto in tempo: riprova';
     if (!g && /json|unexpected token|syntaxerror/i.test(m)) return 'la risposta dell\'AI non era leggibile: riprova';
+    if (g && /storage ?quota/i.test(m)) return 'lo spazio di Google Drive è pieno: libera spazio e riprova';
     if (s == 429 || g && /rate ?limit|quota/i.test(m)) return (g ? 'troppe richieste a Google' : 'limite gratuito raggiunto') + ': riprova tra qualche minuto';
     if (s == 401 || s == 403 || g && /^NOLOGIN$|^Accedi a Google/.test(m)) return g ? 'accedi a Google (Altro › Dati e backup › Google Drive) e riprova' : 'chiave AI rifiutata: controllala in Altro › Studio e AI › Spiegazioni AI';
     if (g && s == 404) return 'file non trovato su Drive: forse è stato spostato o eliminato';

@@ -92,6 +92,23 @@ with sync_playwright() as pw:
         b = pg.locator('#avvisi .avviso button', has_text='Annulla'); c = attesa(b.first.wait_for, timeout=2000)
         if c: b.first.click()
         ok(d == 0 and c and attesa(pg.wait_for_function, '() => (' + vivo + ')() === 1', timeout=2000), 'A-7 %s: eliminato, «Annulla» lo rimette (%s, %s)' % (tipo, d, c))
+    # verifica di D (23/12): I-1 «Solo questo evento», I-3 pulsanti a sola icona, I-4 «Annulla» non copre una modifica arrivata dopo
+    pg.evaluate("() => { document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove()); Stato.salva({ id: 'se1', type: 'evento', updatedAt: 0, titolo: 'Lab', inizio: '2026-12-21T10:00', fine: '2026-12-21T11:00', rrule: { freq: 'WEEKLY', interval: 1 } }); const e = Stato.prendi('se1'), o = occorrenzeTra(new Date(2026, 11, 21), new Date(2026, 11, 22)).find(x => x.ev.id === 'se1'); eliminaEvento(e, o); }")
+    pg.locator('.dialogo button', has_text='Solo questo evento').click(); b = pg.locator('#avvisi .avviso button', has_text='Annulla'); c = attesa(b.first.wait_for, timeout=2000); d = pg.evaluate("(Stato.prendi('se1').exdate || []).length")
+    if c: b.first.click()
+    ok(c and d == 1 and pg.evaluate("(Stato.prendi('se1').exdate || []).length") == 0, 'I-1 «Solo questo evento»: tolto, e «Annulla» lo rimette (%s)' % d)
+    pg.evaluate("() => { document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove()); Stato.salva({ id: 'tk9', type: 'task', updatedAt: 0, titolo: 'prima', priorita: 0, fatto: false }); eliminaConAnnulla(['tk9'], 'Via.'); const r = { ...Stato.rec.get('tk9'), titolo: 'cambiato altrove', updatedAt: Date.now() + 5000 }; delete r.deleted; Stato.unisci([r]); }")
+    pg.locator('#avvisi .avviso button', has_text='Annulla').first.click(); ok(pg.evaluate("Stato.prendi('tk9').titolo") == 'cambiato altrove', 'I-4 «Annulla» non copre ciò che un altro dispositivo ha cambiato dopo')
+    pg.evaluate("() => { window.__ic = 0; const f = (id, et, fn) => { const b = document.createElement('button'); b.id = id; b.setAttribute('aria-label', et); b.style.cssText = 'position:fixed;left:100px;top:300px;width:60px;height:60px;z-index:99999'; b.onclick = fn; return b; }; document.body.append(f('ic2', 'Elimina', () => { window.__ic++; })); const d = document.createElement('dialog'); d.append(f('ic1', 'Chiudi', () => d.remove())); document.body.append(d); d.showModal(); }")
+    pg.mouse.click(130, 330); pg.mouse.click(130, 330); ok(pg.evaluate("window.__ic") == 0 and pg.locator('#ic1').count() == 0, 'I-3 doppio tocco su un\'icona: il secondo non preme l\'icona sotto'); pg.evaluate("document.getElementById('ic2').remove()")
+    pg.evaluate("() => { window.__v = ''; chiedi('Prima', [{ testo: 'Uno', valore: 'u' }]).then(() => chiedi('Quali pagine?', [{ testo: 'Inserisci', valore: 'i' }], '', '')).then(v => { window.__v = v; }); }")
+    q = pg.locator('.dialogo button', has_text='Uno').bounding_box(); pg.mouse.click(q['x'] + 20, q['y'] + 20); i = pg.locator('.dialogo input'); i.wait_for(timeout=2000); i.fill('6-7')
+    pg.locator('.dialogo button', has_text='Inserisci').click(); ok(attesa(pg.wait_for_function, "() => window.__v === '6-7'", timeout=1500), 'A-8 chi scrive fra due tocchi non viene bloccato')
+    for ms in (40, 120, 300):   # Z-1: due domande di fila nello stesso punto, la seconda elimina
+        pg.evaluate("() => { window.__v = ''; chiedi('Prima', [{ testo: 'Avanti', valore: 'a' }]).then(() => chiedi('Seconda', [{ testo: 'Elimina tutto', valore: 'x', pericolo: true }])).then(v => { window.__v = v; }); }")
+        q = pg.locator('.dialogo button', has_text='Avanti').bounding_box(); x, y = q['x'] + 20, q['y'] + 20; pg.mouse.click(x, y); pg.wait_for_timeout(ms); pg.mouse.click(x, y)
+        resta = pg.evaluate("window.__v") == '' and pg.locator('.dialogo button', has_text='Elimina tutto').count() == 1; pg.locator('.dialogo button', has_text='Elimina tutto').click()
+        ok(resta and attesa(pg.wait_for_function, "() => window.__v === 'x'", timeout=1500), 'Z-1 doppio tocco a %d ms: «Elimina tutto» resta da confermare, poi si preme' % ms)
     apri(pg, "chiedi('Tenere?', [{ testo: 'Tieni', valore: 'a' }, { testo: 'Butta', valore: 'b', pericolo: true }])", '.dialogo'); ok(pg.evaluate("document.activeElement.innerText") == 'Tieni', 'A-7 prima scelta innocua: il fuoco resta lì')
     # [A-9] «Ripasso su misura»: etichetta e menu di ogni filtro sulla stessa riga, menu incolonnati
     apri(pg, "caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.apri())", '.ripasso-filtro'); foto(pg, 'misura')

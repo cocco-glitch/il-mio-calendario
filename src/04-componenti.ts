@@ -66,7 +66,6 @@ function modale(d: HTMLDialogElement, esc: (e?: KeyboardEvent) => void): { chiud
   d.append(...Array.from(document.querySelectorAll('.audio-pillola')));   // pillole (registrazione, lavoro in sottofondo): restano sopra e toccabili
   const chiudi = () => {
     if (fatto) return; fatto = true; ac.abort();
-    if (Date.now() - ultimoTocco.t < 1000 && !/key|pop/.test(window.event?.type || '')) riposa(document.getElementById('app')!, 400);   // chiusa da un dito, non da Esc o Indietro
     // avvisi nati nel modale (es. «Eliminato · Annulla») e pillole sopravvivono alla chiusura
     const z = Array.from(d.querySelectorAll<HTMLElement>('#avvisi, .audio-pillola')).filter(x => x.id !== 'avvisi' || x.children.length);
     try { if (d.open) d.close(); } catch (e) { console.warn('modale: chiusura', e); }
@@ -156,6 +155,7 @@ function chiedi(titolo: string, scelte: { testo: string; valore: string; pericol
       ),
     ) as HTMLDialogElement;
     const m = modale(d, () => fine(null));   // Esc = Annulla
+    d.querySelectorAll<HTMLElement>('.btn.pericolo').forEach(riposa);   // Z-1 (23/12): un doppio tocco sulla domanda di prima non conferma anche questa
     const tasti = d.querySelectorAll<HTMLButtonElement>('.dialogo button');
     (inp || tasti[scelte[0]?.pericolo ? tasti.length - 1 : 0]).focus();   // [A-7] se la prima scelta elimina, Invio parte da «Annulla»
   });
@@ -350,7 +350,7 @@ function eliminaConAnnulla(ids: string[], testo: string, dopoRipristino?: () => 
   if (!copie.length) return;
   Stato.atomico(() => { for (const c of copie) Stato.elimina(c.id); }).catch(e => console.warn('elimina', e));
   avviso(testo, 10000, undefined, [{ testo: 'Annulla', fn: () => {
-    void Stato.atomico(() => { for (const c of copie) { delete c.deleted; Stato.salva(c, true); } }).then(() => { if (dopoRipristino) dopoRipristino(); avviso('Ripristinato.'); });
+    void Stato.atomico(() => { for (const c of copie) if (!Stato.prendi(c.id)) { delete c.deleted; Stato.salva(c, true); } }).then(() => { if (dopoRipristino) dopoRipristino(); avviso('Ripristinato.'); });
   } }]);
 }
 

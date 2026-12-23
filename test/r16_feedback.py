@@ -319,7 +319,7 @@ with sync_playwright() as p:
     t = pg.evaluate(STQ)
     ok(italiano(t, 'Limite gratuito raggiunto'), 'crea quiz: «Rigenera tutte» con 429 → «Limite gratuito raggiunto» (%s)' % t)
     pulisci()
-    pg.evaluate("() => { __finto(IA, 'testo', () => Promise.reject(new TypeError('Failed to fetch'))); CreaQuiz.leggero({ titolo: 'Leve r16', testo: 'Le leve di primo genere hanno il fulcro tra forza e resistenza.' }); }")
+    pg.evaluate("async () => { __finto(IA, 'testo', () => Promise.reject(new TypeError('Failed to fetch'))); await CreaQuiz.leggero({ titolo: 'Leve r16', testo: 'Le leve di primo genere hanno il fulcro tra forza e resistenza.' }); }")
     clic(pg.locator('.visore .cql-altre')); clic(pg.locator('.tendina-menu [role=menuitem]', has_text='AI'))   # 11/12: l'AI sta in «Altre fonti»
     clic(pg.locator('.foglio button', has_text='Genera domande'))
     LEG = "() => (Array.from(document.querySelectorAll('.visore .tenue.piccolo')).find(x => /Connessione|Failed/.test(x.textContent)) || {}).textContent || ''"   # ⚠️ diventa un'icona

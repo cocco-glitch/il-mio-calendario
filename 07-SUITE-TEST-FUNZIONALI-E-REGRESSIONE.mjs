@@ -246,7 +246,7 @@ t('i chiamanti passano da TestoPdf (Centro, coda quiz, master prompt, piani AI, 
   const usi = { 'su-richiesta/07-centroui.ts': /TestoPdf\.con\(/, 'su-richiesta/07-codaquizrunner.ts': /TestoPdf\.con\(/, 'su-richiesta/07-strumentiquiz.ts': /TestoPdf\.con\(dati/,
     'su-richiesta/07-biblioteca.ts': /TestoPdf\.con\(blob/, 'su-richiesta/07-manoeditor.ts': /TestoPdf\.con\(f,/, '07-creaquiz.ts': /TestoPdf\.con\(await Drive\.scaricaBlob/, 'su-richiesta/07-lettore.ts': /TestoPdf\.apri\(dati\)/ };   // 03/12 T7: il visore è il lettore (chunk lettore.js)
   for (const [f, re] of Object.entries(usi)) vero(re.test(leggi(f)), f);
-  vero(/TestoPdf\.chiudi\(doc\)/.test(leggi('07-creaquiz.ts')) && /TestoPdf\.chiudi\(doc\)/.test(leggi('su-richiesta/07-strumentiquiz.ts')), 'chiusura uniforme');
+  vero(/TestoPdf\.chiudi\(doc\)/.test(leggi('su-richiesta/07-quizscrivi.ts')) && /TestoPdf\.chiudi\(doc\)/.test(leggi('su-richiesta/07-strumentiquiz.ts')), 'chiusura uniforme');
   vero(!/declare const pdfjsLib/.test(leggi('07-studio.ts')), 'visore senza seconda copia del caricatore');
 });
 
@@ -424,7 +424,7 @@ t('v0.57.1 Q1: cloze da appunto — {{x}} = risposta x, «q :: r» = domanda/ris
 t('v0.57.1 D1/D2/D3/D5/Q3/Q6: guardie statiche', () => {
   vero(!/MATERIE_BASE/.test(leggi('07-studio.ts') + leggi('07-dominio.ts') + leggi('07-extra.ts') + leggi('07-pianiai.ts') + leggi('07-quizapp.ts'))
     && /function materieScelta[\s\S]*Stato\.tutti<MateriaRec>\('materia'\)/.test(leggi('07-extra.ts')), 'D1/T11 materie solo dai dati (U-035 M: sorgente unica materieScelta)');
-  vero(!/\['Chimica', 'Biologia', 'Fisica'\]/.test(leggi('07-creaquiz.ts')) && /materieScelta\(pre\.materia\)/.test(leggi('07-creaquiz.ts')), 'D2 → U-035 M: Crea quiz senza materie fisse, dalla sorgente unica');
+  vero(!/\['Chimica', 'Biologia', 'Fisica'\]/.test(leggi('07-creaquiz.ts')) && /materieScelta\(pre\.materia\)/.test(leggi('su-richiesta/07-quizscrivi.ts')), 'D2 → U-035 M: Crea quiz senza materie fisse, dalla sorgente unica');
   vero(/vuotoTotale \? iniziaIn3Passi\(\) : widgetStudiaOra\(\)/.test(leggi('08-viste.ts')), 'D3 Studia ora (v0.58: sempre; 19/12: uno dei 3 elementi fissi di Oggi)');
   vero(/MATRICE_LIVELLI\.map\(/.test(leggi('07-pianiai.ts')) && !/MATRICE_5_LIVELLI/.test(leggi('07-pianiai.ts')), 'D5 → v0.60: wizard 1–3');
   vero(/for \(const c of carteNuove\) Stato\.elimina\(c\)/.test(leggi('07-quizapp.ts')) && /annullaPiani\(\)/.test(leggi('07-quizapp.ts')), 'Q3 annulla completo');
@@ -499,7 +499,7 @@ t('U-075: Neuro.importa rilegge il .imcpack (per scheda e forma universale), «e
   eq(c.domande[0].o[0], 'Dante', 'la corretta del formato Centro è quella di «esatta»');
   eq(N.formaMultipla(['A', 'B', 'C', 'D']).errore, '', '4 opzioni sono una forma valida'); vero(!!N.formaMultipla(['A', 'a']).errore, 'due opzioni uguali senza riparazione: errore');
 });
-t('Creaquiz Leggero esposto e collegato a deduplica/importa/breaker', () => { const c = leggi('07-creaquiz.ts'); for (const k of ['function leggero', 'leggero }', 'Neuro.deduplica', 'Neuro.importa', 'Neuro.serveBreaker', 'Copia il prompt', 'Neuro.copertura']) vero(c.includes(k), 'manca ' + k); });
+t('Creaquiz Leggero esposto e collegato a deduplica/importa/breaker', () => { const c = leggi('07-creaquiz.ts') + leggi('su-richiesta/07-quizscrivi.ts'); for (const k of ['function leggero', 'leggero }', 'Neuro.deduplica', 'Neuro.importa', 'Neuro.serveBreaker', 'Copia il prompt', 'Neuro.copertura']) vero(c.includes(k), 'manca ' + k); });
 t('Neuro concatenato prima dei moduli che lo usano', () => { const f = fs.readdirSync(SRC).filter(x => x.endsWith('.ts')).sort(); vero(f.indexOf('07-neuro.ts') >= 0 && f.indexOf('07-neuro.ts') < f.indexOf('07-quizapp.ts')); });
 t('versione app 0.90.0 (R10 U-052 I3 e U-204, coda quiz che non si ferma, schermo acceso unico)', () => vero(/const VERSIONE = '0.90.0'/.test(leggi('09-main.ts'))));
 t('regola utente 27/11: ogni selettore di file è multiplo (eccezioni elencate col motivo)', () => {
@@ -1471,8 +1471,8 @@ t('U6 esc del quiz: niente uscita dagli attributi (abuse case XSS)', () => {
 t('IndexedDB: ogni transazione readwrite gestisce onabort (Stato.scritto() mai appeso)', () => {
   const db = leggi('02-db.ts'), tx = (db.match(/transaction\('records', 'readwrite'\)/g) || []).length, ab = (db.match(/tx\.onabort = \(\) => male\(/g) || []).length;
   // 17/12: scrittura e rimozione passano da una sola scrivi() (riapre la connessione chiusa da iPadOS e rifà una volta); una nuova va aggiunta qui
-  eq(tx, 1, 'transazioni readwrite (scrivi(), usata da salva e rimuovi)'); eq(ab, tx, 'onabort per transazione');   // R15 U-122: prima «tx >= 2»
-  vero((db.match(/return scrivi\(/g) || []).length === 2, 'salva e rimuovi passano da scrivi()');
+  eq(tx, 1, 'transazioni readwrite (scrivi(), usata da salva, svuota e rimuovi)'); eq(ab, tx, 'onabort per transazione');   // R15 U-122: prima «tx >= 2»
+  vero((db.match(/return scrivi\(/g) || []).length === 3, 'salva, svuota (23/12, S-1) e rimuovi passano da scrivi()');
 });
 await t('Contrasto: --accento-testo ≥ 4,5:1 nei due temi, CSS usa il token per il testo', async () => {
   const { createRequire } = await import('node:module');
@@ -1563,7 +1563,7 @@ t('v0.58: guardie statiche (Adesso, scorciatoie PWA, quiz da appunto, pulsante S
   const man = JSON.parse(fs.readFileSync(path.join(RADICE, 'public', 'manifest.webmanifest'), 'utf8'));
   eq((man.shortcuts || []).map(s => s.url), ['./?az=studia', './?az=aggiungi', './?az=ripassa'], 'shortcuts');
   vero(/function scorciatoiaAvvio/.test(leggi('09-main.ts')), 'gestione ?az=');
-  vero(/'🎯 Quiz da questo appunto'/.test(leggi('07-appunti.ts')) && /appunto\?: string/.test(leggi('07-creaquiz.ts')), 'quiz da appunto');
+  vero(/'🎯 Quiz da questo appunto'/.test(leggi('07-appunti.ts')) && /appunto\?: string/.test(leggi('su-richiesta/07-quizscrivi.ts')), 'quiz da appunto');
   vero(/button\.cq-studio/.test(leggi('07-studio.ts')), 'pulsante Quiz in Studio');
   vero(/details\.pai-avanzate/.test(leggi('07-pianiai.ts')), 'wizard: Avanzate chiuso');
   vero(/hookIpercorrezione\(p, \{ oggi, sk, caso, materia: materiaDiSk\(sk\) \}, occApp\(/.test(leggi('07-pianiai.ts')), 'Q4 hook con materia');
@@ -1826,7 +1826,7 @@ await t('v0.61: strumenti-quiz.js espone Contratto, Validatore e MappaPagine; l\
 
 await t('v0.72: domande sull\'argomento — regola in tutti i prompt, «secondo il testo» tolto o segnalato a 0 token', () => {
   const sb = globalThis.__DQ_SANDBOX, V = vm.runInContext('Validatore', sb), rif = vm.runInContext('RIF_TESTO', sb);
-  for (const f of ['07-aigen.ts', 'su-richiesta/07-cervelloquiz.ts', 'su-richiesta/07-codaquizrunner.ts']) vero(/REGOLA_ARGOMENTO/.test(leggi(f)), 'regola nel prompt: ' + f);
+  for (const f of ['su-richiesta/07-aigendomande.ts', 'su-richiesta/07-cervelloquiz.ts', 'su-richiesta/07-codaquizrunner.ts']) vero(/REGOLA_ARGOMENTO/.test(leggi(f)), 'regola nel prompt: ' + f);
   vero(!/REGOLA_ARGOMENTO/.test(leggi('su-richiesta/07-masterprompt.ts')), 'master prompt Medicina identico al byte: lì vale il Validatore');
   const casi = [['Secondo il testo, quale ione entra nella cellula?', 'Quale ione entra nella cellula?'], ['In base al brano citato: che cosa fa la pompa Na/K?', 'Che cosa fa la pompa Na/K?'], ["Secondo l'autore, perché l'ATP serve?", "Perché l'ATP serve?"], ['Come descritto nel testo, cosa trasporta l\'emoglobina?', "Cosa trasporta l'emoglobina?"]];
   for (const [a, b] of casi) { const r = V.ripara([{ id: 'x', domanda: a }]); eq(r.qs[0].domanda, b, 'ripara: ' + a); vero(r.log.some(l => /secondo il testo/.test(l)), 'log'); }

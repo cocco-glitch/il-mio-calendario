@@ -44,7 +44,7 @@ with sync_playwright() as p:
         pg.evaluate("() => { UI.studioSub = null; vaiStudio('statistiche'); }"); pg.wait_for_selector('.st-argomenti'); pg.evaluate("() => document.querySelectorAll('.st-argomenti').forEach(d => d.open = true)")
         pg.locator('.st-argomenti .voce-lista', has_text=titolo).first.click(); pg.wait_for_selector('.sub-titolo')
     def conferma(pg, eti):
-        t = pg.locator('dialog[open], .foglio-sfondo').last.inner_text(); pg.get_by_role('button', name=eti, exact=True).last.click(); return ' '.join(t.split())
+        t = pg.locator('dialog[open], .foglio-sfondo').last.inner_text(); pg.get_by_role('button', name=eti, exact=True).last.click(); pg.wait_for_timeout(550); return ' '.join(t.split())   # il ritmo di una persona: un secondo tocco nello stesso punto entro 500 ms è un doppio tocco (A-8)
     def elimina(pg, titolo):
         apri(pg, titolo); pg.get_by_role('button', name='Modifica', exact=True).click(); pg.get_by_role('button', name='Elimina', exact=True).first.click(); pg.wait_for_function("() => /Eliminare/.test(document.body.innerText)"); return conferma(pg, 'Elimina')
     prova = lambda pg, js, arg=None: pg.evaluate(js, arg)

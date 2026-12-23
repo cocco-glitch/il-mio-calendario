@@ -95,68 +95,22 @@ const Privacy = (() => {
     if (!prec) await CopieLocali.adotta();
     return svuotato;
   }
-  /** Id delle schede, dei sotto-step e dei pacchetti del programma del proprietario (dal sito). */
-  let idSito: Promise<{ pk: Set<string>; voci: Set<string>; titoli: Set<string> }> | null = null;
-  function caricaIdSito() {
-    if (!idSito) idSito = (async () => {
-      const pk = new Set<string>(), voci = new Set<string>(), titoli = new Set<string>();
-      try {
-        const r = await fetch('studio/indice.json', { cache: 'no-cache' }); if (!r.ok) return { pk, voci, titoli };
-        for (const f of await r.json() as string[]) {
-          const p = await fetch('studio/' + f, { cache: 'no-cache' }); if (!p.ok) continue; const c = await p.json(); pk.add(c.id);
-          for (const m of c.materie || []) for (const ss of m.sottostep || []) { voci.add(ss.k); for (const mi of ss.microstep || []) for (const s of mi.schede || []) { voci.add(s.id); titoli.add(norm(s.titolo)); } }
-        }
-      } catch (_) { /* offline */ }
-      if (!pk.size) idSito = null;   // offline: riprovo la prossima volta
-      return { pk, voci, titoli };
-    })();
-    return idSito;
-  }
-  /** Per un account NON proprietario: elimina (con lapide → anche dal suo Drive) ciò che è del proprietario. */
-  async function pulisciAltrui(email: string): Promise<number> {
-    const e = email.toLowerCase();
-    if (!e || hashEmail(e) === HASH_PROPRIETARIO) return 0;   // v0.57: confronto su hash dell'email ricevuta (non dell'account in sessione)
-    const s = await caricaIdSito(); let n = 0;
-    const togli = (r: Rec) => { Stato.elimina(r.id); n++; };
-    for (const r0 of Stato.esporta()) {
-      const r: any = r0; if (r.deleted) continue;
-      if (r.type === 'impostazioni' || r.type === 'categoria') { if (r.acc && r.acc !== e && r.type === 'impostazioni') { const d0 = predefiniti()[0]; Stato.salva({ ...d0 }, false, d0); n++; } continue; }   // mai senza impostazioni
-      if (r.acc && r.acc !== e) { togli(r); continue; }
-      if (r.daSito) { togli(r); continue; }
-      if (r.type === 'pacchetto' && r.contenuto && s.pk.has(r.contenuto.id)) { togli(r); continue; }
-      if (['progresso', 'statq', 'modq', 'propq', 'ripasso', 'spostamento', 'notascheda'].includes(r.type)) {
-        const chiave = String(r.sk || r.id || '').replace(/^(prog|rip|sp|nota|mq|pq|sq)-/, '');
-        if (s.voci.has(chiave) || Array.from(s.voci).some(v => v.length > 4 && chiave.startsWith(v + '-') && /^[CBF]-/.test(v))) { togli(r); continue; }
-      }
-      if (r.type === 'spiegazione' && r.quiz && s.titoli.has(norm(String(r.quiz).split(' — ').pop() || ''))) { togli(r); continue; }
-    }
-    return n;
-  }
-  /** Registra/aggiorna questo dispositivo; se è stato scollegato, cancella tutto ed esce. */
-  async function dispositivo(email: string): Promise<boolean> {
-    const id = idDispositivo(), d = Stato.rec.get(id) as Dispositivo | undefined;
-    if (d && !d.deleted && d.revocato) {
-      await svuotaAccount();
-      Drive.logout(); avviso('Questo dispositivo è stato scollegato dal tuo account: dati locali cancellati.', 10000);
-      return false;
-    }
+  /** Registra o aggiorna questo dispositivo. */
+  const scheda0 = (): Dispositivo | undefined => { const d = Stato.rec.get(idDispositivo()) as Dispositivo | undefined; return d && !d.deleted ? d : undefined; };
+  /** «Scollega questo dispositivo», scelto da un altro: la sync prima manda su Drive ciò che è solo qui (C-6), poi chiama scollega(). */
+  const scollegato = (): boolean => !!scheda0()?.revocato;
+  function dispositivo(): void {
+    const id = idDispositivo(), d = scheda0();
     const oggi = new Date().toISOString();
-    if (!d || d.deleted || !d.ultimo || Date.now() - Date.parse(d.ultimo) > 6 * 36e5) Stato.salva({ id, type: 'dispositivo', updatedAt: 0, nome: (d && d.nome) || nomeDispositivo(), ua: navigator.userAgent.slice(0, 160), primo: (d && d.primo) || oggi, ultimo: oggi } as Dispositivo, true);
-    void email; return true;
+    if (!d || !d.ultimo || Date.now() - Date.parse(d.ultimo) > 6 * 36e5) Stato.salva({ id, type: 'dispositivo', updatedAt: 0, nome: (d && d.nome) || nomeDispositivo(), ua: navigator.userAgent.slice(0, 160), primo: (d && d.primo) || oggi, ultimo: oggi } as Dispositivo, true);
   }
   /** Uscita sicura: scollega l'account e (se scelto) cancella tutto da questo dispositivo. */
   /** Intervento D (15/12): uscita e cambio di account nel chunk proteggi.js (Proteggi.esci, Proteggi.cambio), con il conteggio di ciò che è solo qui. */
   const conProteggi = () => caricaChunk('proteggi.js', () => typeof Proteggi !== 'undefined');
   const esci = (cancella: boolean) => conProteggi().then(() => Proteggi.esci(cancella));
-  /** Altro → I miei dati: dispositivi riconosciuti. */
-  function sezione(): HTMLElement {
-    const mio = idDispositivo();
-    const lista = Stato.tutti<Dispositivo>('dispositivo').sort((a, b) => b.ultimo < a.ultimo ? -1 : 1);
-    return scheda('Dispositivi riconosciuti',
-      h('div.tenue.piccolo', null, 'Vedono i tuoi dati solo i dispositivi con il tuo account Google. Uno scollegato, alla prossima apertura, cancella i dati ed esce.'),
-      ...lista.map(d => h('div.cq-fonte', null, h('span', null, d.id === mio ? '📍' : d.revocato ? '⛔' : '📱'),
-        h('span', null, h('b', null, d.nome + (d.id === mio ? ' (questo)' : '')), h('span.tenue.piccolo', null, ' · ultimo accesso ' + new Date(d.ultimo).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (d.revocato ? ' · scollegato' : '')),
-          d.id !== mio && !d.revocato ? h('div', null, h('button.btn-testo', { onclick: async () => { if (await chiedi('Scollegare «' + d.nome + '»?', [{ testo: 'Scollega', valore: 'si', pericolo: true }], 'Alla prossima apertura cancellerà i tuoi dati ed uscirà dall\'account.') === 'si') { d.revocato = true; Stato.salva(d); disegna(); } } }, 'Scollega questo dispositivo')) : null))));
-  }
-  return { primaDiUnire, pulisciAltrui, dispositivo, esci, conProteggi, sezione, idDispositivo, accLocale, pulisciLocalStorage, svuotaAccount };
+  /** Ciò che serve di rado (app.js è pieno): dati di altri account, uscita forzata, elenco dei dispositivi (07-altrui.ts). */
+  const conAltrui = () => caricaChunk('lettore-file.js', () => typeof Altrui !== 'undefined');
+  /** Per un account NON proprietario: elimina ciò che è del proprietario (Altrui.pulisci). */
+  const pulisciAltrui = async (email: string): Promise<number> => { const e = email.toLowerCase(); if (!e || hashEmail(e) === HASH_PROPRIETARIO) return 0; await conAltrui(); return Altrui.pulisci(e); };
+  return { primaDiUnire, dispositivo, scollegato, esci, conProteggi, conAltrui, pulisciAltrui, idDispositivo, accLocale, pulisciLocalStorage, svuotaAccount };
 })();

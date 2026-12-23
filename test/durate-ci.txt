@@ -509,6 +509,12 @@ testo_wind.mjs 1 m
 lezione_allinea 20 m
 lezione_ferma 10 m
 lezione_frasi 25 m
+riparo_account 12 m
+riparo_drive_doppi 20 m
+riparo_appunto_aperto 25 m
+riparo_copie 8 m
+riparo_import 12 m
+riparo_schede 12 m
 lezione_lettore 4 m
 ricalcola_esame 6 m
 wind_quiz 67 m
@@ -517,3 +523,4 @@ vecchie_schede 15 m
 quiz_rinumerati 15 m
 campi_unione 25 m
 moduli_mancanti 15 m
+unione_parti 20 m
