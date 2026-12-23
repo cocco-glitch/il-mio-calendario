@@ -37,10 +37,13 @@ const VoceStudio = (() => {
   function avvia() { if (c) pronta ??= c.use('tts').then(x => { if (x && typeof (x as Tts).speak === 'function') tts = x as Tts; }, () => undefined); }
   if (c) avvia();
   const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
+  const locali = () => caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali, () => null);   // 155: la voce del sistema si sceglie lì
+  /** 23/12 (utente, iPad: voce muta): il motivo si dice (VociLocali.guasto), prima l'app taceva. */
+  const guasto = (e: { code?: string }) => void locali().then(v => v?.guasto(e));
   /** Dice le frasi in fila; la promessa si chiude a fine lettura (o subito se interrotta da una lettura nuova o da ferma()). */
   async function dici(frasi: Frase[], suggerita?: 'it' | 'en'): Promise<void> {
     const mio = ++turno;
-    const vl = await caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali, () => null);   // 155: la voce del sistema si sceglie lì
+    const vl = await locali();
     avvia(); await Ascolta.pronuncia();
     if (pronta && !tts && !no) await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]);
     const claude = tts && !no ? tts : null;
@@ -53,7 +56,7 @@ const VoceStudio = (() => {
       parla = true;
       const voice = localStorage.getItem('imc-voce-claude') || undefined;   // undefined: la voce scelta nelle impostazioni di Claude, per tutta la lettura
       try { await claude.speak(testi.map(({ t, l }) => ({ text: t, language: l, rate: ritmo(), voice }))); }
-      catch (e) { if ((e as { code?: string })?.code === 'not_granted') no = true; }   // fermata: finisce qui; spenta dallo studente: d'ora in poi la voce del sistema
+      catch (e) { if ((e as { code?: string })?.code === 'not_granted') no = true; else if (mio === turno) guasto(e as object); }   // fermata: finisce qui; spenta dallo studente: d'ora in poi la voce del sistema
       finally { if (mio === turno) parla = false; }
       return;
     }
@@ -77,5 +80,5 @@ const VoceStudio = (() => {
     const s = pulisci(spieg), prima = (s.match(/^.{20,}?[.!?](\s|$)/) || [s])[0].trim();
     return [{ app: ok == null ? '' : ok ? 'Giusto.' : 'Sbagliato.', en: ok ? 'Correct.' : ok === false ? 'Wrong.' : '' }, { app: 'La risposta è:', en: 'The answer is:' }, pulisci(giusta) + '.', prima];
   }
-  return { disponibile, lingua, pulisci, dici, ferma, domanda, esito, claude };
+  return { disponibile, lingua, pulisci, dici, ferma, domanda, esito, claude, guasto };
 })();
