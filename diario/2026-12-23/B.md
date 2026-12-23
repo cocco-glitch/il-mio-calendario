@@ -472,3 +472,7 @@
 ## 20:30Z
 - UTENTE: foto della prova su iPhone. Voce di Claude NEGATA in 86 ms (null, non lenta); con la voce del dispositivo silenzi 910–915 ms e figura partita circa 730 ms prima della voce. Stima di B: 60 ms a carattere, 250–275 ms a virgola (quasi tutto da una frase sola). E: la strada con la voce del sistema è necessaria. Da sapere ancora: parole tagliate, e la stessa prova sull’iPad.
 - Tabella S1–S8 mostrata all’utente con il bias di posizione di gpt-oss (7 scelte su 7 a destra). Chiesto: 6 coppie alla cieca adesso o dopo l’esame; senza risposta, dopo.
+
+## 20:33Z
+- CI 51429184053 su 6bac9616: 9 gruppi verdi, gruppo 6 ROSSO (chiedi_barra: «Torna alla lezione» riporta in cima, 90 → 0). NON pubblicato, NON rilanciato: B ha trovato e riprodotto la causa (posizione salvata solo all’evento «scroll»; il fuoco nel campo può arrivare prima). Difetto presente dal punto 2, non dal commit del 25%. A corregge, poi CI nuova e D sulla differenza.
+- Secondo caso della stessa radice: scorrendo col campo già attivo si torna alla posizione di prima. Da correggere se ci sta, se no limite scritto.
