@@ -715,3 +715,8 @@
 - verifica · CI 51451428254 su 1429fc28 verde, WebKit compreso.
 - decisione · B: 03-modello.ts:353 (attesa dei nuovi tentativi) lo corregge A, commit a parte.
 - domanda (mattino) · testi: «Non ancora salvato» · «Profilo non salvato: la memoria di questo dispositivo è piena o bloccata.» · «Lista non salvata: …» · ««Chiedi a Wind» non si è caricato: con la rete, chiudi e riapri la lezione.» · «La domanda ha N caratteri: Wind ne legge 600. Accorciala.»
+
+## 22:59Z
+- verifica · D, e845df59: SÌ a CI verde. Motore identico 3.200/3.200 contro 84a4273f, un terzo più veloce; 17 prove sui campi; N13 a posto e non blocca gli altri piani. Tre rilievi non bloccanti → 1.4.h.
+- verifica · D su F 4c7e68a8 (poi ritirata): 100 giri a caso, 3.000 gesti, un solo difetto, quello già trovato da F. Rilancia gli stessi semi sulla testa nuova.
+- stato · C è a ed46da28, D non l’ha guardato.
