@@ -422,3 +422,7 @@
 - E: schizzo delle figure automatiche in 19e00c8a (docs/scouting/figura-si-apre), mandato all’utente. Da avere da lui: aspetto, tetto 2 KB per figura-voce.js, ok a pubblicare la prova privata per l’iPad, e che cosa fare se la figura è già tutta visibile. Rilievi di B: il posto della figura non deve restare vuoto; niente crescita se è già visibile.
 - E, giudici: gpt-oss-120b consegna testo vuoto (tutto speso nel ragionamento). B ha detto sì a reasoning_effort low su tutte le 24 coppie, con 4 coppie di controllo con errori noti; meno di 3 trovate su 4, o più di 2 coppie mancanti = «non misurato», mai «superato».
 - C: Ricalcola passo 1 = 8a5e6bcf CI verde; passo 1+2 = d9cdc89c (claude/ricalcola-anteprima), CI 51425421144 in corso, a D dopo A. Rilievi di B dalle foto: 0 su 10 fra i «già fatti», compressione a un quinto preselezionata, tasto «Alza le ore» poco chiaro.
+
+## 20:05Z
+- UTENTE sulle figure automatiche: «sì, va bene tutto, pubblica la prova per l’iPad». SÌ ad aspetto, solo bordo se la figura è già tutta visibile, tetto 2 KB per figura-voce.js. Prova privata creata: artefatto de4716ac-9c5a-47da-a234-1f7030f0ccc5, versione 1798056291-4e29, con tts (rispetto a 19e00c8a: tasto audio in cima, tasto «Ferma»). Si aspetta l’esito dall’iPad prima del codice della voce. La messa online vuole un altro ok.
+- A: hash nuovo d37be0a5 al posto di a1b0448e, a D; build in pubA.
