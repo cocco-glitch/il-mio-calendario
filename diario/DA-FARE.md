@@ -15,11 +15,6 @@ Aggiornata: 23/12/2026, 22:04Z · online: main `91bee8f2`, artefatto `1798063395
 Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) · `ok` = serve il sì dell'utente per la messa online.
 
 ## 1. Ricalcola e piano · C · URGENTE
-  - pause corte solo se servono davvero (D); la frase non cita una pausa che non c'è (D);
-  - «Il giorno più pieno» senza contare i giorni passati (D);
-  - «ne hai 156 h prima dei ripassi finali» al posto di 133 (B);
-  - almeno 5 minuti fra un piano e l'altro, se costa meno di 20 minuti di lavoro; altrimenti va in 1.4 per primo;
-  - pausa preferita di 30 minuti: 42 piani su 483 cambiano, capire perché.
 - 1.2 `ok` Ricalcola ONLINE dal 23/12, 22:04Z: sito `91bee8f2` (deployment 8804803911, 107 file su 107 uguali, 360 px senza errori) e artefatto `1798063395-0ea7`. Si toglie quando 1.3 è fatta.
 - 1.3 `da verificare` (utente, dopo la messa online): ricalcolare Biologia, controllare che i 45 argomenti restino, aggiornare tutti i dispositivi.
 - 1.4 `da fare` **Blindare il sistema «piano»**, subito dopo 1.2. Elenchi separati di C e di D (`progetti/2026-12-23-revisioni/piano-elenco-D.md`, 34 voci: C non lo legge prima di consegnare il suo), da confrontare. Punti già noti: **Elenchi consegnati e confrontati:** `progetti/2026-12-23-revisioni/piano-elenco-C.md` (52 voci e confronto in fondo). C li può leggere tutti e due.
