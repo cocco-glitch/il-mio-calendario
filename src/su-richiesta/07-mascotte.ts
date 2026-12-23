@@ -99,7 +99,7 @@ const Mascotte = (() => {
     if (!l || !l.id) { messaggio('lei', 'Apri prima un libro della Biblioteca nel lettore dei PDF.'); return; }
     const id = l.id, p = l.pagina();
     // L-B (21/12): nell'app installata si riprende subito la lezione creata in Claude (0 token, niente scheda); qui non se ne crea una
-    if (!IN_ARTEFATTO) { const z = lezioneDi(id, da || p, a || da || p); if (z) apriLezione(id, z.pagine); else messaggio('lei', LEZIONE_IN_CLAUDE); return; }
+    if (!IN_ARTEFATTO) { const z = lezioneDi(id, da || p, a || da || p); if (z) apriLezione(id, z.pagine, z.id); else messaggio('lei', LEZIONE_IN_CLAUDE); return; }
     const c = [num('Da p.', da || p), num('A p.', a || Math.min(p + 4, l.fine))];
     scheda([h('b', null, 'Lezione con Wind sulle pagine di ' + (Stato.prendi<LibroRec>(id)?.nome || l.libro)), h('div.bottoni.masc-num', null, ...c), h('span.tenue.piccolo', null, 'Spiegazione passo passo e domande · usa la tua chiave AI')], 'Inizia', () => {
       const [x, y] = c.map(e => e.querySelector('input')!.valueAsNumber), b = Math.min(y, x + 19, l.fine);

@@ -16,7 +16,7 @@ const QuizPiano = (() => {
   /** Pagine PDF del libro intero (più file in fila) → pagine di ciascun file. Puro: testato nella suite. */
   function tratti(l: LibroRec, da: number, a: number): TrattoQuiz[] {
     let fine = 0;
-    const seg = inFila(l).pdf.filter(f => f.id).map(f => { const base = f.segmentoDa ? f.segmentoDa - 1 : fine; fine = base + (f.pagine || 1e4); return { f, base, fine }; });
+    const seg = inFila(l).pdf.filter(f => f.id).map(f => { const base = f.segmentoDa ? f.segmentoDa - 1 : fine; fine = base + (f.pagine || 1e4); return { f, base, fine }; }).sort((x, y) => x.base - y.base);   // 23/12: inFila può mettere per primo il PDF dell'indice
     return seg.flatMap(({ f, base, fine: ultima }, i) => {
       const d = Math.max(da, base + 1), b = Math.min(a, seg[i + 1] ? seg[i + 1].base : ultima);
       return d <= b ? [{ id: f.id!, nome: f.nome, da: d - base, a: b - base }] : [];

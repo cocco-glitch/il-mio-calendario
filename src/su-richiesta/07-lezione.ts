@@ -61,12 +61,16 @@ const Lezione = (() => {
     .sort((a, b) => b!.updatedAt - a!.updatedAt) as LezioneRec[];
   const salva = (l: LezioneRec) => Stato.salva(l);
   const libro = (lz: LezioneRec) => { const l = Stato.prendi<LibroRec>(lz.fileId); return l && inFila(l, lz.fila || {}); };
-  /** Lezione per fonte e pagine: quella esistente se c'è, altrimenti nuova e salvata. */
-  function nuova(f: { fileId: string; pagine: number[]; titolo?: string; materia?: string; voce?: string; piano?: string; livello?: LivelloLezione }): LezioneRec {
-    const id = idDi(f.fileId, f.pagine), c = prendi(id);
+  /** Lezione per fonte e pagine: quella esistente se c'è (`id` = quella, qualunque numero abbiano oggi le sue pagine), altrimenti nuova e salvata.
+   *  Con più PDF, o se l'id dei numeri è già di un'altra, l'id viene da file e pagina nel file: uguale su ogni dispositivo, diverso per lezioni diverse. */
+  function nuova(f: { id?: string; fileId: string; pagine: number[]; titolo?: string; materia?: string; voce?: string; piano?: string; livello?: LivelloLezione }): LezioneRec {
+    const lib = Stato.prendi<LibroRec>(f.fileId), x = lib && inFila(lib), z = f.id || (lib ? lezioneSu(lib, pagine(f.pagine), f.voce)?.id : idDi(f.fileId, f.pagine)), c = z ? prendi(z) : null;
     if (c) { if (f.piano && c.piano !== f.piano) { c.piano = f.piano; void salva(c); } return c; }
+    let id = idDi(f.fileId, f.pagine);
+    if (x && (x !== lib || prendi(id))) id = 'lz-' + impronta(f.fileId + '|' + pagine(f.pagine).map(n => { const y = pdfDiPagina(x, n); return (y ? y.f.nome : '') + '|' + (n - (y ? y.base : 0)); }).join());
+    while (prendi(id)) id += 'b';   // mai sopra un'altra lezione
     const l = pulisci({ id, type: 'lezione', updatedAt: 0, fileId: f.fileId, pagine: f.pagine, titolo: f.titolo, livello: f.livello, schermate: [], pos: 0 })!;
-    const lib = Stato.prendi<LibroRec>(f.fileId), x = lib && inFila(lib); if (x) l.fila = Object.fromEntries(x.pdf.map(p => [p.nome, (p.segmentoDa || 1) - 1]));
+    if (x) l.fila = Object.fromEntries(x.pdf.map(p => [p.nome, (p.segmentoDa || 1) - 1]));
     if (f.materia) l.materia = f.materia;
     if (f.voce) l.voce = f.voce;
     if (f.piano) l.piano = f.piano;
@@ -507,27 +511,28 @@ const Lezione = (() => {
 
   /** Apre la lezione su pagine PDF assolute di un libro (riprende quella esistente). `concetti` = quelli dell'unità del piano (0 token). */
   /** L4: `livello` (tieni premuto sul tasto) vale per la lezione e diventa il preferito della materia, come il selettore; `inizio` torna al primo concetto. */
-  type OpzApri = { titolo?: string; concetti?: string[]; voce?: string; piano?: string; livello?: LivelloLezione; inizio?: boolean; /** 13: parte da questo concetto */ concetto?: string; /** 12: Studia aggiorna il tasto */ alChiudi?: () => void; /** R3 */ ascolta?: boolean };
+  type OpzApri = { /** la lezione da riaprire, se è già nota */ id?: string; titolo?: string; concetti?: string[]; voce?: string; piano?: string; livello?: LivelloLezione; inizio?: boolean; /** 13: parte da questo concetto */ concetto?: string; /** 12: Studia aggiorna il tasto */ alChiudi?: () => void; /** R3 */ ascolta?: boolean };
   async function apri(libroId: string, pag: number[], o: OpzApri = {}): Promise<void> {
     let lib = Stato.prendi<LibroRec>(libroId);
     if (!lib) { avviso('Libro non trovato nella Biblioteca.'); return; }
     // L-B: la PWA non crea lezioni dal libro: si creano in Claude e qui arrivano con la sync
-    if (!IN_ARTEFATTO && !prendi(idDi(libroId, pag))?.schermate.length) { avviso(LEZIONE_IN_CLAUDE, 6000); return; }
-    const lz = nuova({ fileId: libroId, pagine: pag, titolo: o.titolo || lib.nome, materia: lib.materia, voce: o.voce, piano: o.piano, livello: o.livello || preferito(lib.materia) });
+    if (!IN_ARTEFATTO && !(o.id ? prendi(o.id) : lezioneSu(lib, pagine(pag), o.voce))?.schermate?.length) { avviso(LEZIONE_IN_CLAUDE, 6000); return; }
+    const lz = nuova({ id: o.id, fileId: libroId, pagine: pag, titolo: o.titolo || lib.nome, materia: lib.materia, voce: o.voce, piano: o.piano, livello: o.livello || preferito(lib.materia) });
     lib = libro(lz)!;
     if (o.livello) { lz.livello = o.livello; MemoriaIA.nota('spiegazioni', 'livello', chiaveMat(lib.materia), o.livello); }
     if (o.inizio) lz.pos = 0;
     if (o.ascolta) localStorage.setItem('imc-ascolta', '1');
     if (o.livello || o.inizio) void salva(lz);
     const v = conWind(visore('Lezione · ' + lz.titolo, o.alChiudi)), st = h('p', { role: 'status' }, 'Leggo le pagine…');
-    v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', libroId + ':' + pag[0] + '-' + pag[pag.length - 1], v.corpo), () => undefined);   // R6a
+    v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', libroId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1], v.corpo), () => undefined);   // R6a
     try {
       await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTesto()]);
-      const pagine = await testoLibro(lib).catch(async e => {
+      const lette = await caricaFontiDrive().then(() => testoLibro(lib!)).catch(async e => {
         if (!IN_ARTEFATTO) return [];   // L7, L-B: la lezione di Claude si legge anche senza il libro
         await caricaFontiDrive();
         return FontiStudioDrive.pagineLezione(lib, lz.pagine, e);
       });
+      const pagine = lz.fila ? [...new Map(lette.map(p => [p.n, p])).values()] : lette;   // un file cresciuto dopo la lezione arriva sui numeri del successivo: vale il successivo (come pdfDiPagina)
       const dentro = new Set(lz.pagine), t = pagine.filter(p => dentro.has(p.n)).map(p => ({ ...p, s: etichetta(lib, p.n) }));
       libroDi.clear(); if (pagine.length > t.length) libroDi.set(lz.id, pagine.map(p => ({ ...p, s: etichetta(lib, p.n) })));
       const scansione = t.every(p => p.testo.trim().length < 50);
@@ -559,14 +564,14 @@ const Lezione = (() => {
     if (!IN_ARTEFATTO) {   // L-B: nella PWA la lezione della scheda arriva da Claude; senza, lo si dice (non «scegli le pagine»)
       const z = tutte().find(q => q.voce === s.id && q.schermate.length);
       if (!z) { avviso(LEZIONE_IN_CLAUDE, 6000); return; }
-      return apri(z.fileId, z.pagine, { titolo: s.titolo, voce: s.id, concetto });
+      return apri(z.fileId, z.pagine, { id: z.id, concetto });
     }
     await caricaFontiStudio();
     const q = { chiave: s.id, titolo: s.titolo }, quando = (l: LibroRec) => l.lettureStudio?.[s.id]?.quando || 0;
     const l = Stato.tutti<LibroRec>('libro').filter(x => !x.deleted && FontiStudio.risolvi(x, q).stato === 'confermato').sort((a, b) => quando(b) - quando(a))[0];
     if (!l) { avviso('Scegli prima le pagine di questa scheda in «Studia»: la lezione usa quelle.', 6000); return; }
     const r = FontiStudio.risolvi(l, q);
-    return daStudia(l, pagineLezioneDi(l, r.intervalli, s.id), s, focus, { concetto });
+    return daStudia(l, numeriLibro(l, r.intervalli), s, focus, { concetto });
   }
 
   /** R4 (16/12; scheda 2026-12-16-lezione-nel-piano.md, D1–D4 = a): dalla voce L1 di un piano intelligente, la lezione sulle pagine
@@ -576,9 +581,9 @@ const Lezione = (() => {
   async function dalPiano(p: PkPiano, v: VocePiano): Promise<void> {
     const x = fonteUnita(p, v.sorgenteRef);   // 17/12: anche un piano nato dall'indice (pagine stampate → PDF)
     // 154 (17/12): la lezione già fatta per questa voce del piano (anche in Claude, arrivata col ponte) si riprende, con o senza PDF qui
-    // 22/12: dopo «Ricalcola» la chiave cambia; senza il libro qui la si ritrova dalla stessa unità dello stesso piano (col libro bastano le pagine, o quelle di prima del 23/12)
-    const tu = tutte(), z = tu.find(q => q.piano === v.k) || tu.find(q => !!q.piano && unitaVoce(q.piano) === unitaVoce(v.k) && (!x || !q.fila && x.base !== (x.f.segmentoDa || 1) - 1 && q.fileId === x.l.id && q.pagine[0] === x.da && q.pagine.length === x.a - x.da + 1)), id = z ? z.fileId : x?.l.id;
-    const n = z ? z.pagine : x ? Array.from({ length: x.a - x.da + 1 }, (_, i) => x.base + x.da + i) : [];
+    // 22/12: dopo «Ricalcola» la chiave cambia; senza il libro qui la si ritrova dalla stessa unità dello stesso piano (col libro bastano le pagine)
+    const ns = x ? Array.from({ length: x.a - x.da + 1 }, (_, i) => x.base + x.da + i) : [], tu = tutte(), z = tu.find(q => q.piano === v.k)
+      || tu.find(q => !!q.piano && unitaVoce(q.piano) === unitaVoce(v.k) && (!x || q.fileId === x.l.id && numeriOra(x.l, q, x.f.nome).join() === ns.join())) || (x && lezioneSu(x.l, ns)), id = z ? z.fileId : x?.l.id, n = z ? z.pagine : ns;
     if (!id || !n.length) { avviso(IN_ARTEFATTO ? 'Il PDF di questa unità non è nella Biblioteca: aggiungilo lì per fare la lezione.' : LEZIONE_IN_CLAUDE, 6000); return; }
     const c = id + ':' + n[0] + '-' + n[n.length - 1];
     const fine = () => void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(async () => { await Uso.salva(); const g = ymd(new Date());
@@ -586,7 +591,7 @@ const Lezione = (() => {
       if (typeof Ripresi !== 'undefined') await Ripresi.aperto;   // un foglio alla volta
       if (sec >= 60) await PianiAI.adatta(A => void A.dopoTimer(v.k, sec / 60, c));
       if (sec >= 60 && richiamoLezione(v as VocePianoAI)) avviso('🧠 Lezione chiusa: ' + RICHIAMO_LEZIONE.min + ' minuti di richiamo a libro chiuso?', 10000, undefined, [{ testo: 'Richiamo', fn: () => conRichiamo(p as PkPianoAI, v as VocePianoAI) }]); }, () => undefined);
-    return apri(id, n, { titolo: z?.titolo || ((p as PkPianoAI).unita || []).find(u => u.uid === v.uid)?.titolo || v.t, piano: v.k, alChiudi: fine });
+    return apri(id, n, { id: z?.id, titolo: z?.titolo || ((p as PkPianoAI).unita || []).find(u => u.uid === v.uid)?.titolo || v.t, piano: v.k, alChiudi: fine });
   }
 
   return { messaggio, idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, dividi, condivise, chiediWind, apri, daStudia, perConcetto, dalPiano };

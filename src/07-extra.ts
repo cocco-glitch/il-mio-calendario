@@ -580,24 +580,6 @@ function scegliLibro(titolo: string, opz: { materia?: string; serve?: 'pdf' | 'i
   });
 }
 
-/**
- * Mappe blocco 4, intervento 9 (14/12): testo di TUTTE le pagine di un libro, in pagine PDF assolute (segmenti uniti), con la cache
- * locale «imc-testo-pdf». Un solo lettore per Centro (spostato da CentroUI) e revisione delle mappe. Ordine: PDF scelto sul dispositivo
- * (`scelto`, solo Centro), Biblioteca sul dispositivo, Drive per nome (FontiStudioDrive.testo: cache, testo già su Drive, PDF).
- */
-async function testoLibro(l: LibroRec, scelto?: (nome: string) => { file: Blob; versione: string } | undefined): Promise<PaginaTestoIdx[]> {
-  const out: PaginaTestoIdx[] = [];
-  const seg = inFila(l).pdf.map(f => ({ nome: f.nome, base: f.segmentoDa ? f.segmentoDa - 1 : 0 })).sort((a, b) => a.base - b.base);
-  for (const sg of seg) {
-    const loc = scelto && scelto(sg.nome), p = l.pdf.find(f => f.nome === sg.nome), bib = p && p.id && p.id.startsWith('locale-') ? p.id : '';
-    let pag: string[];
-    if (loc) pag = await TestoPdf.tutte(async () => loc.file, 'loc:' + l.id + ':' + sg.nome + ':' + loc.versione, 'eol');
-    else if (bib) pag = await TestoPdf.tutte(async () => { await caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined'); return (await Biblioteca.file(bib)).blob; }, 'bib:' + bib, 'eol');
-    else { await caricaFontiDrive(); pag = await FontiStudioDrive.testo(sg.nome); }   // intervento B (15/12): cache, poi testo salvato su Drive, poi PDF
-    pag.forEach((testo, i) => out.push({ n: sg.base + i + 1, testo }));
-  }
-  return out;
-}
 /** 22/12: con il corso vanno via anche i quiz importati che ci stanno dentro: prima ricomparivano da soli in «Step N · importati». */
 function eliminaCorso(pk: PkStep, dopo?: () => void): void {
   const l = ImportaDrive.nelCorso(pk), n = plurale(l.length, 'argomento importato', 'argomenti importati'), via = ImportaDrive.importati(pk);

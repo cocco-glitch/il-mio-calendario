@@ -47,7 +47,7 @@ with sync_playwright() as p:
     apre = pg.evaluate("""async () => { const out = []; for (const f of ['apriMappa', 'apriAppunto']) { const v = window[f]; window[f] = x => out.push([f, x.id || x]); }
         for (const id of ['mp-1', 'ap-1']) { UI.matTipo = 'app'; disegna(); const i = Materiali.tutto().l.filter(m => m.t === 'app').findIndex(m => m.id === id); document.querySelectorAll('.sn-elenco .voce-lista')[i].click(); } return out; }""")
     ok(apre == [['apriMappa', 'mp-1'], ['apriAppunto', 'ap-1']], 'M5 mappa e appunto si aprono con il loro editor (%s)' % apre)
-    pg.evaluate("() => { window.__lz = []; const f = caricaChunk; caricaChunk = (n, c) => n === 'lezione.js' ? (window.Lezione = { apri: (...a) => { window.__lz = a.slice(0, 2).concat([a[2].voce ?? null, a[2].piano ?? null]); } }, Promise.resolve()) : f(n, c); }")
+    pg.evaluate("() => { window.__lz = []; const f = caricaChunk; caricaChunk = (n, c) => n === 'lezione.js' ? (window.Lezione = { apri: (...a) => { window.__lz = a.slice(0, 2).concat((z => [z?.voce ?? null, z?.piano ?? null])(Stato.prendi(a[2].id)));   /* 23/12: si passa l'id, voce e passo sono della lezione */ } }, Promise.resolve()) : f(n, c); }")
     riga('Lezioni', 'Potenziale').click(); lz = pg.wait_for_function("() => window.__lz.length && window.__lz").json_value(); ok(lz == ['lib-f', [21, 22], None, 'FIS~fis~U2~L1-1'], 'M5 la lezione si apre sulle sue pagine e sul suo passo (%s)' % lz)
     # M6: tocco prolungato (contextmenu, come tasto destro)
     voci = {}

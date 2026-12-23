@@ -188,8 +188,8 @@ const CentroUI = (() => {
     }
     return null;
   }
-  /** Blocco 2: testo di TUTTE le pagine del libro (intervento 9 delle mappe: la funzione condivisa `testoLibro` di app.js, col PDF scelto qui). */
-  const testoLibroCentro = (l: LibroRec) => testoLibro(l, nome => pdfScelti.get(chiavePdf(l, nome)));
+  /** Blocco 2: testo di TUTTE le pagine del libro (intervento 9 delle mappe: la funzione condivisa `testoLibro` di fonti-drive.js, col PDF scelto qui). */
+  const testoLibroCentro = (l: LibroRec) => caricaFontiDrive().then(() => testoLibro(l, nome => pdfScelti.get(chiavePdf(l, nome))));
   const trovatePer = new Map<string, PagineTrovate>();   // r.id|microstep → pagine trovate da IndicePagine (per il prompt e la riga di stato)
   /** Senza indice del libro: IndicePagine cerca il microstep in tutto il testo (primo libro della materia con PDF). */
   async function trovaPagine(r: CreazioneRec, ms: string): Promise<{ trovate: PagineTrovate; testi: PaginaTestoIdx[] } | null> {

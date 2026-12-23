@@ -82,7 +82,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: perr.append(str(e)))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
     pg.evaluate(PREPARA, [PAGINE_IT, PAGINE_EN]); pg.reload(); pg.wait_for_selector('.tabbar')
-    pg.evaluate(SIMULA, [PAGINE_IT, PAGINE_EN, RISP_IT, RISP_EN])
+    pg.evaluate('() => caricaFontiDrive()'); pg.evaluate(SIMULA, [PAGINE_IT, PAGINE_EN, RISP_IT, RISP_EN])
     pg.evaluate("""async () => { await caricaFontiStudio(); await caricaChunk('lettore.js', () => typeof Lettore !== 'undefined');
       Lettore.apri = (l, f, n) => { window.__letto = [l.id, n]; }; }""")
 

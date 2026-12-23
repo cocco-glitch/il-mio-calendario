@@ -244,20 +244,30 @@ function apriMappaConcetti(id: string): void { conMappa(() => void MappaConcetti
  *  di prima ({}) resta coi numeri di prima. */
 function inFila(l: LibroRec, basi?: Record<string, number>): LibroRec {
   const ps = l.pdf || [], soli = ps.filter(f => !f.segmentoDa), note = !!basi && Object.keys(basi).length > 0; if (!soli.length || ps.length < 2 && !(note && basi![ps[0].nome])) return l;
-  const primo = !ps.some(f => f.segmentoDa === 1) && (soli.find(f => f.id && f.id === l.indicePdf) || soli.find(f => f.id) || soli[0]), base = new Map<PdfLibro, number>();
+  soli.sort((a, b) => +!a.id - +!b.id || +!a.pagine - +!b.pagine);   // in coda chi non ha il file, poi chi non dice quante pagine ha (10.000 di riserva: numeri strani per chi segue)
+  const primo = !ps.some(f => f.segmentoDa === 1) && (soli.find(f => f.id && f.id === l.indicePdf) || soli[0]), base = new Map<PdfLibro, number>();
   let fine = ps.reduce((m, f) => f === primo || f.segmentoDa ? Math.max(m, (f.segmentoDa || 1) - 1 + (f.pagine || 1e4)) : m, 0);
-  for (const f of [...soli.filter(f => f.id), ...soli.filter(f => !f.id)]) if (f !== primo) { base.set(f, fine); fine += f.pagine || 1e4; }
+  for (const f of soli) if (f !== primo) { base.set(f, fine); fine += f.pagine || 1e4; }
   if (!base.size && !note) return l;
   return { ...l, pdf: ps.map(f => f.segmentoDa ? f : { ...f, segmentoDa: (basi ? basi[f.nome] ?? (note ? base.get(f) ?? fine : 0) : base.get(f) || 0) + 1 }) };
 }
 /** Intervalli dei file del libro → numeri di pagina del libro intero, senza doppioni. */
 const numeriLibro = (l: LibroRec, iv: { file: string; da: number; a: number }[], di = inFila(l)): number[] => [...new Set(iv.flatMap(x => Array.from({ length: x.a - x.da + 1 },
   (_, i) => (di.pdf.find(f => f.nome === x.file)?.segmentoDa || 1) - 1 + x.da + i)))].sort((a, b) => a - b);
-/** Le pagine con cui aprire la lezione di una scheda: quelle di adesso; se la lezione c'è già coi numeri di prima del 23/12 (più PDF nel libro), quelli. */
-function pagineLezioneDi(l: LibroRec, iv: { file: string; da: number; a: number }[], voce: string): number[] {
-  const ns = numeriLibro(l, iv), v = numeriLibro(l, iv, inFila(l, {})), ha = (p: number[]) => Stato.tutti<LezioneRec>('lezione').filter(z => !z.deleted && z.fileId === l.id && z.pagine.join() === p.join());
-  return !ha(ns).length && ha(v).some(z => !z.fila && z.voce === voce) ? v : ns;
+/** 23/12 (due difetti alti trovati da D): il numero di pagina di un libro con più PDF cambia quando un file cresce, arriva o prende l'indice. Una lezione è il
+ *  suo FILE (per nome: `Biblioteca` sostituisce così) e la pagina NEL file. Qui i suoi numeri diventano quelli di adesso; 0 = pagina che non c'è più.
+ *  Una lezione di prima non dice il file: `nome` se chi chiede lo sa, se no il primo che ha quelle pagine. */
+function numeriOra(l: LibroRec, z: LezioneRec, nome?: string): number[] {
+  const o = inFila(l), P = z.pagine, di = (f: PdfLibro) => (f.segmentoDa || 1) - 1,
+    p = l.pdf.find(f => nome ? f.nome === nome : di(f) + (f.pagine || 1e4) >= P[P.length - 1]) || l.pdf[0], fila = z.fila || (o !== l && { [p.nome]: di(p) });
+  return !fila ? P : P.map(n => {
+    const [k, b] = Object.entries(fila).filter(x => x[1] < n).sort((a, b) => b[1] - a[1])[0], f = o.pdf.find(x => x.nome === k);
+    return f && (o === l || n - b <= (f.pagine || 1e4)) ? di(f) + n - b : 0;
+  });
 }
+/** La lezione che c'è già su queste pagine (numeri di adesso), prima quella con le schermate. */
+const lezioneSu = (l: LibroRec, ns: number[], voce?: string): LezioneRec | undefined => Stato.tutti<LezioneRec>('lezione').filter(z => !z.deleted && z.fileId === l.id
+  && numeriOra(l, z, voce && z.voce === voce ? pdfDiPagina(l, ns[0])?.f.nome : '').join() === ns.join()).sort((a, b) => +!!b.schermate?.length - +!!a.schermate?.length)[0];
 /** Allineamento R5 2 (16/12): l'unica conversione «pagina n del libro → PDF che la contiene e pagina nel file = n − base». Prima i PDF
  *  con il file; libro a parti: l'ultima parte che comincia entro n (anche se l'elenco non è in ordine); libro intero: il PDF dell'indice.
  *  La usano apriLibroA, PaginaLibro (foto del quiz, figure della lezione), FontiStudioDrive (lezione da Drive) e DiagnosiIndice. */

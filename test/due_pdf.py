@@ -87,5 +87,41 @@ with sync_playwright() as p:
       return { ...r, stesse: Lezione.tutte().length === n, id: Lezione.prendi(old.id).piano === vk }; }""")
     ok(e['f'] == {'A.pdf': 0, 'B.pdf': 9} and e['cambia'] == [1, 10] and e['arriva'] == [1, 10, 22] and e['tolto'] == [10] and e['stesso'], 'E la lezione nuova tiene le sue basi se un file cambia, arriva o va via: %s' % e)
     ok(e['stesse'] and e['id'], 'E dal piano ricalcolato si riprende la lezione di prima, senza farne un\'altra')
+    # ---------- F ---------- (D, 23/12: due difetti alti su 0859a400). Materie e lingue diverse: qui contano solo file e pagine
+    f = pg.evaluate("""async () => { const u = (nome, id, pagine) => ({ nome, id, pagine, versione: 'd'.repeat(64) }), T = [u('A.pdf', 'fA', 10), u('B.pdf', 'fB', 20), u('C.pdf', 'fC', 5)], out = { tratti: {} };
+      const lib = (id, pdf, o = {}) => ({ id, type: 'libro', updatedAt: Date.now(), nome: id, materia: 'Prova', fonte: 'mano', pdf, ...o }), conta = l => l.map(x => [x.nome, x.da, x.a]);
+      for (const x of T) { const l = lib('libro-f0', T, { indicePdf: x.id }); out.tratti[x.nome] = [[1, 35], [21, 30]].map(([a, b]) => conta(QuizPiano.tratti(l, a, b))); }
+      // una lezione su (file, pagine) quando il libro è `prima`; poi il libro diventa `dopo` e si chiede (file, pagine)
+      const chiedi = async (id, prima, f1, p1, dopo, f2, p2, vecchia) => { let l = lib(id, prima.pdf, prima.o); await Stato.salva(l, true); const n = (l, f, p) => numeriLibro(l, [{ file: f, da: p[0], a: p[1] }]);
+        let z; const ns = vecchia ? n({ ...l, pdf: l.pdf.filter(x => x.nome === f1) }, f1, p1) : n(l, f1, p1); z = Lezione.nuova({ fileId: id, pagine: ns, titolo: f1 + ' ' + p1 }); if (vecchia) { z = JSON.parse(JSON.stringify(z)); await Stato.elimina(z.id); delete z.fila; z.id = Lezione.idDi(id, ns); }
+        z.schermate = [{ concetto: 'x', pagine: [ns[0]], livello: 'media', testo: f1 + ' ' + p1, domande: [] }]; await Stato.salva(z, true);
+        l = lib(id, dopo.pdf, dopo.o); await Stato.salva(l, true); const altra = Lezione.nuova({ fileId: id, pagine: n(l, f2, p2), titolo: f2 + ' ' + p2 }), stessa = Lezione.nuova({ fileId: id, pagine: n(l, f1, p1), titolo: 'di nuovo' });
+        return { altra: altra.titolo, stessa: stessa.id === z.id, vive: Lezione.tutte().filter(x => x.fileId === id).map(x => x.titolo).sort(), su: lezioneSu(l, n(l, f1, p1))?.id === z.id }; };
+      const due = [u('A.pdf', 'gA', 10), u('B.pdf', 'gB', 20)], P = { pdf: due };
+      out.vecchia = await chiedi('libro-f1', P, 'B.pdf', [12, 14], P, 'B.pdf', [2, 4], true);
+      out.cresce = await chiedi('libro-f2', P, 'B.pdf', [2, 4], { pdf: [u('A.pdf', 'gA2', 15), due[1]] }, 'A.pdf', [12, 14]);
+      out.indice = await chiedi('libro-f3', { pdf: due, o: { indicePdf: 'gA' } }, 'A.pdf', [2, 4], { pdf: due, o: { indicePdf: 'gB' } }, 'B.pdf', [2, 4]);
+      out.arriva = await chiedi('libro-f4', { pdf: [u('B.pdf', '', 20), due[0]] }, 'A.pdf', [2, 4], { pdf: [u('B.pdf', 'gB', 20), due[0]] }, 'B.pdf', [2, 4]);
+      out.cala = await chiedi('libro-f5', { pdf: [u('A.pdf', 'gA', 15), due[1]] }, 'A.pdf', [12, 14], P, 'B.pdf', [2, 4]);
+      // due dispositivi, ognuno col suo libro: lezioni diverse, id diversi; la stessa lezione, lo stesso id
+      const L = async (o, f) => { const l = lib('libro-f6', due, o); await Stato.salva(l, true); const z = Lezione.nuova({ fileId: l.id, pagine: numeriLibro(l, [{ file: f, da: 2, a: 4 }]), titolo: f }); await Stato.elimina(z.id); return z.id; };
+      out.id = [await L({ indicePdf: 'gA' }, 'A.pdf'), await L({ indicePdf: 'gB' }, 'B.pdf'), await L({ indicePdf: 'gB' }, 'A.pdf'), await L({ indicePdf: 'gA' }, 'B.pdf')];
+      const z2 = Stato.tutti('lezione').find(x => x.fileId === 'libro-f2' && x.titolo.startsWith('B')), l2 = Stato.prendi('libro-f2'); out.lettore = [lezioneDi('libro-f2', 17)?.id === z2.id, lezioneDi('libro-f2', 13)?.id === z2.id, numeriOra(l2, z2)];
+      const ignoto = lib('libro-f7', [{ ...due[0], pagine: undefined }, due[1]]); out.ignoto = numeriLibro(ignoto, [{ file: 'B.pdf', da: 2, a: 2 }]);
+      return out; }""")
+    ok(f['tratti'] == {'A.pdf': [[['A.pdf', 1, 10], ['B.pdf', 1, 20], ['C.pdf', 1, 5]], [['B.pdf', 11, 20]]], 'B.pdf': [[['B.pdf', 1, 20], ['A.pdf', 1, 10], ['C.pdf', 1, 5]], [['A.pdf', 1, 10]]], 'C.pdf': [[['C.pdf', 1, 5], ['A.pdf', 1, 10], ['B.pdf', 1, 20]], [['B.pdf', 6, 15]]]}, 'F quiz: pagine giuste con l\'indice in ciascuno dei tre file (%s)' % f['tratti'])
+    for k, d, tit in (('vecchia', 'lezione di prima su B 12-14, chiedo B 2-4', 'B.pdf 2,4'), ('cresce', 'A passa da 10 a 15 pagine, chiedo A 12-14', 'A.pdf 12,14'), ('indice', 'l\'indice passa a B, chiedo B 2-4', 'B.pdf 2,4'), ('arriva', 'arriva il file di B, chiedo B 2-4', 'B.pdf 2,4'), ('cala', 'A scende da 15 a 10 pagine, chiedo B 2-4', 'B.pdf 2,4')):
+        ok(f[k]['altra'] == tit and len(f[k]['vive']) == 2, 'F %s: una lezione sua, non quella di altre pagine (%s)' % (d, f[k]))
+    ok(all(f[k]['stessa'] and f[k]['su'] for k in ('vecchia', 'cresce', 'indice', 'arriva')), 'F e la lezione di prima si riprende ancora (%s)' % [(k, f[k]['stessa'], f[k]['su']) for k in ('vecchia', 'cresce', 'indice', 'arriva')])
+    ok(f['id'][0] == f['id'][2] and f['id'][1] == f['id'][3] and f['id'][0] != f['id'][1], 'F due dispositivi: lezioni diverse hanno id diversi, la stessa lezione lo stesso id (%s)' % f['id'])
+    ok(f['lettore'] == [True, False, [17, 18, 19]], 'F dal lettore la lezione si trova sulle pagine di adesso (%s)' % f['lettore'])
+    ok(f['ignoto'] == [2], 'F un PDF che non dice quante pagine ha non sposta i numeri degli altri (%s)' % f['ignoto'])
+    # G: A è cresciuto. La lezione di prima su B si riapre dal suo id, con le pagine di B
+    pg.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+    g = pg.evaluate("""async () => { window.__ch = []; const z = Stato.tutti('lezione').find(x => x.fileId === 'libro-f2' && x.titolo.startsWith('B')), testi = { 'A.pdf': 15, 'B.pdf': 20 }; FontiStudioDrive.testo = async n => Array.from({ length: testi[n] }, (_, i) => n[0] + '-PAGINA-' + (i + 1) + ' con un testo abbastanza lungo da non sembrare una scansione.');
+      z.schermate[0].testo = ''; z.schermate[0].pagine = z.pagine; await Stato.salva(z, true); void Lezione.apri(z.fileId, z.pagine, { id: z.id }); return z.id; }""")
+    attesa(lambda: pg.wait_for_function("() => window.__ch.some(c => c.includes('PAGINA-'))", timeout=6000)); ch = ' '.join(pg.evaluate('window.__ch'))
+    ok('B-PAGINA-2 ' in ch and 'B-PAGINA-4 ' in ch and 'A-PAGINA-12' not in ch, 'G riaperta dopo che A è cresciuto, Wind riceve le pagine di B')
+    ok(pg.evaluate("() => Lezione.tutte().filter(x => x.fileId === 'libro-f2').length") == 2, 'G riaprirla non ne crea un\'altra')
     ok(not errs, 'nessun errore JS: %s' % errs[:3]); br.close()
 srv.shutdown(); print('TUTTO OK' if not err else '%d ERRORI' % len(err)); raise SystemExit(bool(err))
