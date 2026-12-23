@@ -28,6 +28,9 @@ with sync_playwright() as p:
     a.evaluate("() => { Stato.unisci([{ id: 'vecchio', type: 'appunto', updatedAt: 1000, titolo: 'da un backup', testo: '' }]); }")
     m = a.evaluate(ALTRO); ok('modific' in m and 'Rientra con' in m and vede(a, 'vecchio') == 'da un backup', 'C-2 anche un backup importato con date vecchie conta (%s)' % m[:90]); tutto_su(a)
     crea(a, 'e2', 'poi eliminato'); a.evaluate("() => Stato.elimina('e2')"); m = a.evaluate(ALTRO); ok('modific' in m, 'C-2 anche un\'eliminazione non spedita'); tutto_su(a)
+    m = a.evaluate("""async () => { const P = IDBObjectStore.prototype, vera = P.clear; P.clear = () => { throw new DOMException('Failed to execute', 'QuotaExceededError'); };
+      const e = await Privacy.primaDiUnire('seconda@example.com').then(() => 'entra', x => x.message); P.clear = vera; return [e, Privacy.accLocale(), [...document.querySelectorAll('.avviso')].some(x => /NON sono stati cancellati/.test(x.textContent))]; }""")
+    ok('NON sono stati cancellati' in m[0] and m[1].startswith('cocco') and m[2] and vede(a, 'e0') == 'già su Drive', 'S-1 svuotamento non riuscito: l\'altro account non entra, i dati restano e lo si dice (%s)' % m)
     ok(a.evaluate(ALTRO) == 'entra' and vede(a, 'e0') is None, 'C-2 tutto su Drive: l\'altro account entra e qui si svuota'); ok(not a.errori, 'nessun errore di pagina %s' % a.errori[:2]); a.context.close()
 
     d = Drive(); a = dispositivo(b, base, d); c = dispositivo(b, base, d); a_mano(a); a_mano(c); sync(a); sync(c); sync(a)

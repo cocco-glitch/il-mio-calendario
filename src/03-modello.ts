@@ -481,7 +481,10 @@ const Stato = (() => {
       const era = Array.from(rec), p = predefiniti(); rec.clear(); for (const r of p) rec.set(r.id, r);
       ver++; gen++;
       try { await DB.svuota(p); daRitentare.clear(); opachi.clear(); copiaEmergenza(); segnalaNonSalvati(); }
-      catch (e) { for (const [id, r] of era) rec.set(id, r); ver++; gen++; throw e; }   // sul disco non è cambiato niente: nemmeno qui
+      catch (_) {   // sul disco non è cambiato niente: nemmeno qui, e si dice (prima «Cancella i dati» falliva in silenzio); il motivo tecnico è nel Registro
+        for (const [id, r] of era) rec.set(id, r); ver++; gen++;
+        const m = 'I dati su questo dispositivo NON sono stati cancellati. Riprova.'; avviso('⚠️ ' + m, 10000); throw new Error(m);
+      }
       finally { DB.annuncia?.({ svuota: 1 }); svuoto = false; notifica(); }
     },
     /** v0.44: rimuove davvero dal dispositivo (senza lapide) i record indicati. */
