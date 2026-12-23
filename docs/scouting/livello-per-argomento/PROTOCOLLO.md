@@ -55,11 +55,11 @@ Token stimati a 3–4 caratteri l'uno, non contati. Il ragionamento dei giudici 
 ## Esecuzione, dopo l'ok
 1. `prova_unica.py fonti <dir>`, poi `giro <dir>`: le spiegazioni di oggi si scrivono in 6 giri, perché ognuna entra nel prompt della successiva. Le altre 48 risposte si scrivono alla fine, insieme.
 2. Chi scrive riceve solo il prompt, e mai le due versioni della stessa schermata.
-3. `coppie <dir>` mescola i lati. Ai giudici va una coppia di `coppie.json` alla volta, mai `segreta.json`.
+3. `coppie <dir>` mescola i lati, 3 e 3 per libro: un giudice che preferisce sempre un lato non sposta il conto. `giudica <dir>` interroga i due giudici (Groq: gpt-oss-120b e qwen3.8-27b, temperatura 0); un giudizio illeggibile o impossibile si richiede al massimo 3 volte e resta nel file degli scartati. Ai giudici va una coppia di `coppie.json` alla volta, mai `segreta.json`.
 4. `misura <dir>` applica le soglie. Una risposta non si rifà perché è venuta male; si rifà solo se la chiamata è caduta.
 
 ## Versione con meno contesto fisso: 4 subagenti
-Aggiunta il 23/12/2026, sempre prima di qualunque risposta. Le soglie non cambiano. Ogni agente scrive 18 risposte, 6 per tipo, da tre libri diversi: nessuno tocca due volte la stessa schermata e ogni agente pesa uguale sulle due versioni.
+Aggiunta il 23/12/2026, sempre prima di qualunque risposta. È la versione approvata: una volta sola. Prima parte un solo agente; se il suo consumo proietta il totale oltre 750 mila token, ci si ferma. Le soglie non cambiano. Ogni agente scrive 18 risposte, 6 per tipo, da tre libri diversi: nessuno tocca due volte la stessa schermata e ogni agente pesa uguale sulle due versioni.
 
 | Agente | Spiegazione di oggi | Una chiamata | Domande di oggi |
 |---|---|---|---|
@@ -70,7 +70,7 @@ Aggiunta il 23/12/2026, sempre prima di qualunque risposta. Le soglie non cambia
 
 1. Prima le spiegazioni di oggi (6 giri), poi lo stesso agente, ripreso e non ricreato, scrive il resto.
 2. **Un prompt alla volta, in ordine, e la risposta salvata prima di aprire il successivo.** Il prompt di una schermata contiene un riassunto di com'è stata raccontata quella prima («GIÀ RACCONTATO»): chi li legge tutti insieme vede in anticipo pezzi della versione rivale. Vale anche per la versione a 12.
-3. Ogni agente scrive in un file suo; i file si uniscono dopo. Quattro scritture insieme su `risposte.json` ne perderebbero. Il banco oggi dà tutti i prompt insieme: il comando che ne dà uno alla volta è da scrivere prima del lancio.
+3. Ogni agente scrive in un file suo; i file si uniscono dopo. Quattro scritture insieme su `risposte.json` ne perderebbero. Lo fa `prova_unica.py prossimo <dir> <agente>`: salva la risposta, poi mostra un solo prompt.
 
 | | 12 subagenti | 4 subagenti |
 |---|---|---|

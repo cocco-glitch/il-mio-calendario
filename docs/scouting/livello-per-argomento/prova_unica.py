@@ -3,10 +3,12 @@ Non chiama nessun modello: scrive i prompt, legge le risposte. Build prima: node
   python3 prova_unica.py fonti <dir>    scarica i 4 testi aperti (archive.org, openstax.org) e li divide in pagine
   python3 prova_unica.py giro <dir>     percorre le lezioni dal percorso vero dell'app; scrive in da-fare.json i prompt senza risposta. Si ripete (6 giri: ogni
                                         spiegazione entra nel prompt della successiva) finché dice «0 da fare». Risposte: risposte.json = {chiave: testo}
+  python3 prova_unica.py prossimo <dir> <1-4>   per un agente: salva la risposta scritta in bozza-N.txt, poi stampa UN prompt (turni: PROTOCOLLO.md)
+  python3 prova_unica.py giudica <dir>  i due giudici ciechi su Groq, una coppia alla volta; riprende da dove si era fermato
   python3 prova_unica.py coppie <dir>   coppie.json per i giudici, lati A e B a caso; la chiave sta a parte (segreta.json)
   python3 prova_unica.py misura <dir>   misure a 0 token, poi i giudizi (giudizi-*.json) contro le soglie
   python3 prova_unica.py stima <dir>    quante risposte e quanti caratteri, con risposte finte lunghe come quelle vere"""
-import hashlib, html, json, math, os, random, re, statistics as st, sys, urllib.request
+import hashlib, html, json, math, os, random, re, statistics as st, sys, time, urllib.error, urllib.request
 QUI = os.path.dirname(os.path.abspath(__file__)); RAD = os.path.join(QUI, '..', '..', '..'); sys.path.insert(0, os.path.join(RAD, 'test'))
 FONTI = [('batt', 'it', 'Microbiologia', 15, 'https://archive.org/stream/oapen-20.500.12657-54760/8884533082_djvu.txt', 'La colorazione di Gram Come già accennato',
           ['La colorazione di Gram', 'I metodi colturali', 'La semina e l’isolamento', 'Il prelievo dei campioni', 'L’emocoltura', 'I terreni di coltura']),
@@ -17,7 +19,10 @@ FONTI = [('batt', 'it', 'Microbiologia', 15, 'https://archive.org/stream/oapen-2
          ('fisica', 'en', 'Physics', 130, 'https://openstax.org/books/physics/pages/4-3-newtons-second-law-of-motion', 'Newton’s second law',
           ['Newton’s second law', 'Weight and mass', 'Free fall', 'Net external force', 'Free-body diagrams', 'Rocket sled example'])]
 CH = lambda x: hashlib.sha256(x.encode()).hexdigest()[:16]
-def carica(d, f, z): p = os.path.join(d, f); return json.load(open(p, encoding='utf8')) if os.path.exists(p) else z
+def carica(d, f, z):
+    p = os.path.join(d, f); x = json.load(open(p, encoding='utf8')) if os.path.exists(p) else z
+    if f == 'risposte.json': x = {**x, **{k: v for n in '1234' for k, v in carica(d, 'risposte-%s.json' % n, {}).items()}}   # un file per agente: niente scritture insieme
+    return x
 def scrivi(d, f, x): json.dump(x, open(os.path.join(d, f), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
 def fonti(d):
     out = []
@@ -35,16 +40,16 @@ def fonti(d):
     scrivi(d, 'dati.json', out)
 SAMPLE = """window.__c=[]; window.__r=%s; window.__h=%s; window.claude={use:async c=>c!=='sample'?null:async(turni,o)=>{ const m=turni.map(t=>typeof t.content==='string'?t.content:(t.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('\\n')).join('\\n');
  const tipo=/domande di verifica/.test(m)?'domande':/Spiega il concetto/.test(m)?'spiega':'altro', b=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m))), k=[...b].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16);
- let t=window.__r[k], vera=t!==undefined; if(!vera) t=tipo==='domande'?JSON.stringify({domande:[1,2].map(i=>({q:'Q'+i+'?',opts:['uno','due','tre','sei'],giusta:'due',spieg:'x'})),perche:{q:'Perché?',attesa:'x'}}):window.__h?[...m.split('\\n\\n').join('\\n').matchAll(/^\\[p\\. (\\d+)\\]\\n(.+)$/gm)].slice(0,3).map(([,n,x])=>x.slice(0,740).replace(/\\.$/,'')+' [p. '+n+'].').join('\\n\\n'):'SEGNAPOSTO [p. 0].';
+ let t=window.__r[k], vera=t!==undefined; if(!vera&&/La versione di prima aveva/.test(m)&&window.__u) t=window.__u; else if(vera&&tipo==='spiega') window.__u=t; if(t===undefined) t=tipo==='domande'?JSON.stringify({domande:[1,2].map(i=>({q:'Q'+i+'?',opts:['uno','due','tre','sei'],giusta:'due',spieg:'x'})),perche:{q:'Perché?',attesa:'x'}}):window.__h?[...m.split('\\n\\n').join('\\n').matchAll(/^\\[p\\. (\\d+)\\]\\n(.+)$/gm)].slice(0,3).map(([,n,x])=>x.slice(0,740).replace(/\\.$/,'')+' [p. '+n+'].').join('\\n\\n'):'SEGNAPOSTO [p. 0].';
  window.__c.push({tipo,k,m,vera}); if(o.onText) o.onText({text:t,delta:t}); return {text:t,modelTierApplied:o.modelTier,modelApplied:'registrato'}; }};"""
-def percorri(d, finte=False):
+def percorri(d, finte=False, solo=None):
     """Le chiamate di ogni schermata, nell'ordine: [{id, i, concetto, spiega, domande}]. Si ferma alla prima spiegazione senza risposta."""
     from playwright.sync_api import sync_playwright
     from comune import servi, MASCOTTE_SPENTA
     srv, base = servi(os.path.join(RAD, 'dist-artefatto')); out = []; R = carica(d, 'risposte.json', {})
     with sync_playwright() as p:
         b = p.chromium.launch()
-        for L in carica(d, 'dati.json', []):
+        for L in [x for x in carica(d, 'dati.json', []) if solo in (None, x['id'])]:
             c = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); c.add_init_script(SAMPLE % (json.dumps(R), json.dumps(finte))); c.add_init_script(MASCOTTE_SPENTA); g = c.new_page(); g.goto(base + 'index.html'); g.wait_for_selector('.tabbar')
             g.evaluate("""async L => { document.querySelectorAll('.aiuto,.foglio-sfondo').forEach(x => x.remove()); await caricaFontiStudio(); const n = L.pagine.length;
               await Promise.all([Stato.salva({ id: 'pu', type: 'libro', updatedAt: 0, nome: L.materia, materia: L.materia, fonte: 'auto', mappa: { fonte: 'mano', affidabilita: 'esatta', tratti: [{ pdfDa: 1, pdfA: n, stampDa: L.stampDa }] }, pdf: [{ nome: 'a.pdf', id: 'locale-pu', versione: 'v1', pagine: n }] }), TestoPdf.inCache('bib:locale-pu', 'eol', L.pagine)]);
@@ -71,6 +76,47 @@ def giro(d):
         for chi, k, m in (('due-spiegazione', a, x['spiega']['m']), ('due-domande', b, x['domande']['m']), ('una', c, u)):
             if k not in R: da.append(dict(chi=chi, k=k, schermata=x['id'] + '-' + str(x['i']), prompt=m))
     scrivi(d, 'da-fare.json', da); print(len(da), 'da fare', {c: sum(x['chi'] == c for x in da) for c in ('due-spiegazione', 'due-domande', 'una')}); return da
+def prossimo(d, n):
+    n = int(n); st0 = carica(d, 'agente-%d.json' % n, dict(fatte=0, attesa=None)); boz = os.path.join(d, 'bozza-%d.txt' % n); L = [f[0] for f in FONTI]
+    if st0['attesa']:
+        t = open(boz, encoding='utf8').read().strip() if os.path.exists(boz) else ''
+        if not t: print('MANCA LA RISPOSTA al prompt %d di 18. Scrivila in %s\n<<<\n%s\n>>>' % (st0['fatte'] + 1, boz, st0['attesa']['m'])); return False   # il prompt si ridà: un agente ripreso può averlo perso
+        R = carica(d, 'risposte-%d.json' % n, {}); R[st0['attesa']['k']] = t; scrivi(d, 'risposte-%d.json' % n, R); os.makedirs(os.path.join(d, 'grezze'), exist_ok=True)
+        os.replace(boz, os.path.join(d, 'grezze', '%d-%02d-%s-%s.txt' % (n, st0['fatte'] + 1, st0['attesa']['chi'], st0['attesa']['schermata']))); st0 = dict(fatte=st0['fatte'] + 1, attesa=None); scrivi(d, 'agente-%d.json' % n, st0)
+    if st0['fatte'] == 18: print('FINITO: 18 risposte su 18.'); return
+    chi, j = ('due-spiegazione', 'una', 'due-domande')[st0['fatte'] // 6], st0['fatte'] % 6; x = percorri(d, solo=L[(n - 1 + st0['fatte'] // 6) % 4])
+    if chi != 'due-spiegazione' and not (len(x) == 6 and all(z['spiega']['vera'] for z in x)): print('PAUSA: %d risposte su 18 salvate. Fermati qui, verrai ripreso.' % st0['fatte']); return
+    a, b, c, u = chiavi(x[j]); k, m = {'due-spiegazione': (a, x[j]['spiega']['m']), 'due-domande': (b, x[j]['domande']['m']), 'una': (c, u)}[chi]
+    st0['attesa'] = dict(k=k, chi=chi, schermata=x[j]['id'] + '-' + str(j), m=m); scrivi(d, 'agente-%d.json' % n, st0); print('PROMPT %d di 18. Scrivi la risposta in %s\n<<<\n%s\n>>>' % (st0['fatte'] + 1, boz, m))
+def groq(modello, p, n=8):
+    q = urllib.request.Request('https://api.groq.com/openai/v1/chat/completions', headers={'Content-Type': 'application/json', 'Authorization': 'Bearer x', 'User-Agent': 'Mozilla/5.0 (imc-banco)'},   # la chiave la mette il proxy
+        data=json.dumps({'model': modello, 'messages': [{'role': 'user', 'content': p}], 'temperature': 0, 'response_format': {'type': 'json_object'}}).encode())
+    for t in range(n):
+        try:
+            with urllib.request.urlopen(q, timeout=180) as r: j = json.load(r); return j['choices'][0]['message']['content'], j.get('usage') or {}
+        except urllib.error.HTTPError as e:
+            c = e.read().decode('utf8', 'replace')
+            if 'tokens per day' in c or e.code not in (400, 429, 500, 502, 503): sys.exit('%s: %s %s' % (modello, e.code, c[:300]))
+            time.sleep(15 * (t + 1))
+    sys.exit(modello + ': troppi tentativi, ultimo ' + c[:300])
+GIUDICI = (('gpt-oss-120b', 'openai/gpt-oss-120b'), ('qwen3.8-27b', 'qwen/qwen3.8-27b')); CAMPI = ('par', 'no', 'contro', 'dom', 'ok', 'eco')
+def valido(j): return isinstance(j, dict) and j.get('meglio') in ('A', 'B', 'pari') and all(isinstance(j.get(s), dict) and all(type(j[s].get(k)) is int and j[s][k] >= 0 for k in CAMPI) and j[s]['no'] <= j[s]['par'] and j[s]['ok'] <= j[s]['dom'] for s in 'AB')
+def giudica(d):
+    ist = open(os.path.join(QUI, 'PROTOCOLLO.md'), encoding='utf8').read().split('## Prompt del giudice\n')[1].strip().lstrip('> '); f = os.path.join(d, 'giudizi.jsonl'); cp = carica(d, 'coppie.json', [])
+    fatti = [json.loads(x) for x in open(f, encoding='utf8')] if os.path.exists(f) else []
+    for nome, mod in GIUDICI:
+        for c in cp:
+            if any(x['giudice'] == nome and x['coppia'] == c['coppia'] for x in fatti): continue
+            p = ist + '\n\nCONCETTO: ' + c['concetto'] + '\n\nPAGINE\n' + c['pagine'] + ''.join('\n\nVERSIONE %s\n%s\n\nDOMANDE DI %s\n%s' % (s, c[s]['spiegazione'], s, json.dumps(c[s]['domande'], ensure_ascii=False)) for s in 'AB')
+            for giro_ in range(3):   # un giudizio illeggibile o impossibile si richiede, al massimo 3 volte; tutti restano nel file
+                t, u = groq(mod, p); m = re.search(r'\{.*\}', t or '', re.S)
+                try: j = json.loads(m.group(0))
+                except Exception: j = None
+                if valido(j): break
+                open(os.path.join(d, 'scartati.jsonl'), 'a', encoding='utf8').write(json.dumps(dict(giudice=nome, coppia=c['coppia'], testo=t, uso=u), ensure_ascii=False) + '\n')
+            else: sys.exit('%s %s: giudizio illeggibile 3 volte' % (nome, c['coppia']))
+            x = {**{k: j[k] for k in ('A', 'B', 'meglio')}, 'giudice': nome, 'coppia': c['coppia'], 'uso': [u.get('prompt_tokens'), u.get('completion_tokens')]}; fatti.append(x); open(f, 'a', encoding='utf8').write(json.dumps(x, ensure_ascii=False) + '\n')
+        g = [x for x in fatti if x['giudice'] == nome]; scrivi(d, 'giudizi-%s.json' % nome, g); print(nome, len(g), 'giudizi, token', sum(x['uso'][0] or 0 for x in g), sum(x['uso'][1] or 0 for x in g))
 def dividi(t): m = re.split(r'\n\s*===+\s*\n?', t, maxsplit=1); return m[0].strip(), m[1] if len(m) > 1 else ''
 def tutte(d):
     R = carica(d, 'risposte.json', {}); out = []
@@ -97,8 +143,10 @@ def coppie(d):
     pag = lambda x: re.split(r'\n\n(?:GIÀ RACCONTATO|PASSAGGI GIÀ)', x['spiega']['m'][x['spiega']['m'].index('\n\n[p. '):])[0].strip()
     app = leggi_app([[*z[b], []] for z in tt for b in ('due', 'una')])
     def lato(z, b, a): return dict(spiegazione=z[b][0], domande=[{k: q[k] for k in ('q', 'opts', 'giusta', 'spieg', 'perche') if q.get(k)} for q in a['ds']])
+    # lati bilanciati: 3 e 3 per libro, a caso (un giudice che preferisce sempre un lato non sposta il conto)
+    lati = [x for _ in range(4) for x in r.sample([True] * 3 + [False] * 3, 6)]
     for n, z in enumerate(tt):
-        due, una = lato(z, 'due', app[2 * n]), lato(z, 'una', app[2 * n + 1]); s = r.random() < .5; i = 'c%02d' % r.randrange(100)
+        due, una = lato(z, 'due', app[2 * n]), lato(z, 'una', app[2 * n + 1]); s = lati[n]; i = 'c%02d' % r.randrange(100)
         while i in seg: i = 'c%02d' % r.randrange(100)
         seg[i] = dict(A='una' if s else 'due', B='due' if s else 'una', schermata=z['x']['id'] + '-' + str(z['x']['i']), lingua=z['x']['lingua']); cp.append(dict(coppia=i, concetto=z['x']['concetto'], pagine=pag(z['x']), A=una if s else due, B=due if s else una))
     r.shuffle(cp); scrivi(d, 'coppie.json', cp); scrivi(d, 'segreta.json', seg); print(len(cp), 'coppie,', sum(v['A'] == 'una' for v in seg.values()), 'con «una» a sinistra'); return cp
@@ -137,4 +185,4 @@ def stima(d):
     for n, e, u, k in (('due: spiegazioni', sp, us, 24), ('due: domande', do, ud, 24), ('una', un, us + ud, 24), ('giudici (2 × 24)', gi, go, 48)): print('%-20s %3d risposte, entrata %7d caratteri, uscita %6d' % (n, k, e, u))
     E, U = sp + do + un + gi, us + ud + us + ud + go; print('totale 120 risposte: entrata %d caratteri = %d–%d mila token; uscita %d = %d–%d mila token' % (E, E / 4000, E / 3000, U, U / 4000, U / 3000))
     print('una contro due, solo entrata: %d contro %d caratteri (%.0f%%); costo con uscita × 5: %.0f%%' % (un, sp + do, 100 * (un / (sp + do) - 1), 100 * ((un + 5 * (us + ud)) / (sp + do + 5 * (us + ud)) - 1)))
-if __name__ == '__main__': r = {'fonti': fonti, 'giro': giro, 'coppie': coppie, 'misura': misura, 'stima': stima}[sys.argv[1]](sys.argv[2]); sys.exit(1 if r is False else 0)
+if __name__ == '__main__': r = {'fonti': fonti, 'giro': giro, 'coppie': coppie, 'misura': misura, 'stima': stima, 'prossimo': prossimo, 'giudica': giudica}[sys.argv[1]](*sys.argv[2:4]); sys.exit(1 if r is False else 0)
