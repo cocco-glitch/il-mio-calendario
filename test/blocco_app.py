@@ -54,12 +54,12 @@ with sync_playwright() as p:
     pg.evaluate("() => { const l = Stato.prendi('bi1'); return Lettore.apri(l, l.pdf[0], 3); }"); pg.wait_for_selector('.visore canvas.pdf-tela')
     # R2: a schermo intero va .visore-dentro (un <dialog> non può); il foglio è un modale nel top layer, sopra lo schermo intero
     fs = pg.evaluate("""async () => { const v = document.querySelector('.visore-dentro'); try { await v.requestFullscreen(); } catch (e) { return 'no fs: ' + e.message; }
-      avviso('prova'); const f = foglio({ titolo: 'Dentro', corpo: h('p', null, 'x') });
+      avviso('prova'); const dentro = !!v.querySelector('#avvisi .avviso'), f = foglio({ titolo: 'Dentro', corpo: h('p', null, 'x') });
       const attesa = () => new Promise(r => setTimeout(r, 700));   // le entrate animate (su, appare) finiscono prima di guardare
       await attesa();
       const sopra = s => { const e = document.querySelector(s); if (!e) return false; const b = e.getBoundingClientRect(); const x = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!x && e.contains(x); };
-      const r = [!!v.querySelector('#avvisi'), sopra('.foglio-sfondo .foglio-titolo')]; f.chiudi(); await attesa(); const r2 = sopra('.avviso'); await document.exitFullscreen(); return r.concat(r2).join(','); }""")
-    ok(fs == 'true,true,true', 'in schermo intero avvisi e fogli sono visibili e in cima (%s)' % fs)
+      const r = [dentro, sopra('.foglio-sfondo .foglio-titolo'), sopra('.avviso')]; f.chiudi(); await attesa(); const r2 = sopra('.avviso'); await document.exitFullscreen(); return r.concat(r2).join(','); }""")
+    ok(fs == 'true,true,true,true', 'in schermo intero avvisi e fogli sono visibili e in cima, l’avviso anche sopra il foglio aperto dopo (23/12) (%s)' % fs)
     # perdite: PDF mai chiusi e lavoro dopo «Annulla»
     pg.evaluate(PREPARA, [GRANDE, SENZA]); pg.wait_for_timeout(300)
     pg.evaluate("() => { const l = Stato.prendi('bi1'); return Stato.salva({ ...l, pdf: [{ ...l.pdf[0], pagine: 201 }], indice: [{capitolo:'1.1 Alfa',pagina:1},{capitolo:'1.2 Beta',pagina:40},{capitolo:'1.3 Gamma',pagina:20},{capitolo:'2.1 Delta',pagina:90},{capitolo:'2.1 Delta',pagina:90},{capitolo:'3.1 Eps',pagina:900}] }); }")
