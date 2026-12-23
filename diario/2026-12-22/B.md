@@ -168,3 +168,4 @@ Raccolta in diario/progetti/caccia-errori-22-12.md.
 - **01:41Z**: claude/unione-parti = e00505fb (S-1, Z-1, Z-2, Z-3 dentro), CI 51220568552 in corso. D rifà il copione di S-1. Manca solo A (A-2, A-4, A-16).
 - **01:55Z**: claude/unione-parti = 74b0513 (avviso se lo svuotamento non riesce), CI da lanciare con A dentro; CI 51220568552 su e00505fb in corso. D favorevole. Bozza del rapporto in progetti/rapporto-mattino-23-12.md. Aspetto A.
 - **01:51Z**: CI 51220568552 VERDE su e00505fb. Lanciata quella su 74b0513. A sbloccato (aspettava una CI non più necessaria): consegna solo A-2, A-4, A-16. Da sistemare: i limiti di prestazioni.py (130 e 200 ms) sono troppo vicini al valore vero, rossi casuali nel pre-push (misure di A e B: nessun rallentamento).
+- **02:02Z**: CI 51222288262 VERDE su 74b0513: ramo completo da proporre al mattino. Aspetto A-2, A-4, A-16 da A (stop 04:00Z); se arrivano, verifica di D e CI a parte.
