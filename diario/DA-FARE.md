@@ -1,7 +1,7 @@
 # DA FARE · lista unica dei lavori (la aggiorna solo B)
 
 Chiesta dall'utente il 23/12/2026. Copia breve nell'handoff su Drive, §2, con gli stessi numeri. **Se non coincidono vale questa.**
-Aggiornata: 23/12/2026, 21:25Z · online: main `40753cfb`, artefatto `1798059997-6a12`.
+Aggiornata: 23/12/2026, 21:20Z · online: main `40753cfb`, artefatto `1798059997-6a12`.
 
 ## Come si ordina (regola dell'utente)
 1. **Ogni cosa messa online si porta dietro i suoi figli** (1.1, 1.2…): problemi nati da lì, verifiche, revisione completa («blindare», vedi LEGGIMI). I figli vengono **subito dopo**, prima del numero seguente, anche se il numero seguente sembrava il prossimo.
@@ -23,7 +23,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - pausa preferita di 30 minuti: 42 piani su 483 cambiano, capire perché.
 - 1.2 `aspetta` 1.1: CI verde, sì di D, foto definitive all'utente → `ok`.
 - 1.3 `da verificare` (utente, dopo la messa online): ricalcolare Biologia, controllare che i 45 argomenti restino, aggiornare tutti i dispositivi.
-- 1.4 `da fare` **Blindare il sistema «piano»**, subito dopo 1.2. Elenchi separati di C e di D (34 voci, combinazioni e proprietà: messaggio di D a B, 23/12 21:05Z), da confrontare. Punti già noti:
+- 1.4 `da fare` **Blindare il sistema «piano»**, subito dopo 1.2. Elenchi separati di C e di D (`progetti/2026-12-23-revisioni/piano-elenco-D.md`, 34 voci: C non lo legge prima di consegnare il suo), da confrontare. Punti già noti:
   - piano tolto dalla pausa che si sovrappone; due dispositivi senza rete che ricalcolano insiemi diversi; «Annulla» che dura solo 10 secondi;
   - due piani, uno alle porte e l'altro che non ci sta: nessuna indicazione di quante ore servono;
   - «Tutti i piani attivi» spento: la frase conta solo il piano aperto; con 14 ore non propone di allargare la fascia;
