@@ -405,6 +405,8 @@ const Lezione = (() => {
             if (lz.pos + d >= lz.schermate.length) {
                 const c = consegna(lz);
                 v.chiudi();
+                if (typeof Ripresi !== 'undefined')
+                    Ripresi.fine(lz);
                 if (c !== 'inviati' && !lz.piano)
                     avviso(c === 'senza' ? 'Lezione salvata con le tue risposte. La padronanza si aggiorna solo dalle lezioni aperte da una scheda di Studio.' : 'Lezione salvata: la riprendi da qui quando vuoi.', 6000);
                 return;
@@ -570,8 +572,7 @@ const Lezione = (() => {
                 fonti.textContent = frase(citazioni(sc.testo, Array.from(okS)), cv);
                 mod.textContent = nomeModello(sc.modello);
                 verifica(i);
-                if (!ultima)
-                    void genera(lz, t, i + 1).catch(() => { });
+                void (ultima ? caricaFontiStudio().then(() => caricaChunk('ripresi.js', () => typeof Ripresi !== 'undefined')).then(() => Ripresi.prepara(lz, v.segnale)) : genera(lz, t, i + 1)).catch(() => { });
                 return;
             }
             testo.replaceChildren(h('span.scheletro'), h('span.scheletro'), h('span.scheletro.corto'));
