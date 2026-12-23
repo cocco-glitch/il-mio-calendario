@@ -89,7 +89,6 @@ const Mascotte = (() => {
         lista?.scrollTo({ top: lista.scrollHeight });
         return m;
     }
-    const CONFERMA = new Set(['carte_pagina', 'quiz', 'evento', 'promemoria', 'appunto', 'mappa', 'lezione_audio']);
     function scheda(corpo, via, fai) {
         const box = h('div.masc-azione', null, ...corpo);
         const fine = (t) => { box.querySelector('.bottoni')?.remove(); box.append(h('span.tenue.piccolo', null, t)); };
@@ -252,13 +251,18 @@ const Mascotte = (() => {
             let aperte = 0;
             for (const a of [].concat(j.azioni || []).slice(0, 3))
                 if (a?.tipo) {
+                    const v = AssistenteAI.livello(a.tipo);
+                    if (v === 'mai') {
+                        messaggio('lei', 'Questo non posso farlo io: fallo tu dall\'app.');
+                        continue;
+                    }
                     if (a.tipo === 'lezione')
                         schedaLezione(+a.da, +a.a);
                     else if (/^quiz_pagin/.test(a.tipo)) {
                         const p = a.tipo === 'quiz_pagina' && ctx.pagina ? ctx.pagina.n : 0;
                         schedaPagine(+a.da || p, +a.a || p, +a.n);
                     }
-                    else if (CONFERMA.has(a.tipo) || aperte++)
+                    else if (v === 'conferma' || aperte++)
                         proponi(a, ctx);
                     else
                         void esegui(a, ctx);

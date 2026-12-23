@@ -2,7 +2,7 @@
 const Aiuti = (() => {
     const tour = () => Dominio.tutorial();
     const ELENCO = [
-        { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat, col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard. In fondo alla pagina c\'è posto per lui: non copre «Avanti».' },
+        { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat, col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard. Apre e cerca da sé; per creare chiede un tocco; non elimina mai. In fondo alla pagina c\'è posto per lui: non copre «Avanti».' },
         { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. Tocca per iniziare o riprendere la lezione. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande: «Chiudi» è in alto a sinistra. Una domanda che si indovinerebbe dalla lunghezza della risposta non conta per la padronanza.' +
                 ' Su tablet o computer in orizzontale la spiegazione sta a sinistra e le domande a destra. Ad alta voce il giallo segue la parola che senti.' +
                 ' Le lezioni si creano in Claude; nell\'app installata si leggono uguali, anche senza chiave, e si riprendono anche dal lettore e da Wind, se coprono la pagina.'
@@ -51,6 +51,9 @@ const Aiuti = (() => {
         { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) apre gli altri comandi in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi, Fonti (libro, pagina) e Vista (schermo pulito, lettura). Resta come lo lasci. Col telefono in orizzontale la domanda sta a sinistra e le risposte a destra: ogni colonna scorre da sé.' },
         { id: 'perche', dove: [], sel: '[data-ai="perche"]', scorri: true, testo: 'Perché ho sbagliato: l’errore spiegato dalla frase del libro, anche senza AI.' },
         { id: 'copie', dove: [], sel: '.copie-btn', testo: 'Una copia dei dati al giorno resta su questo dispositivo, anche senza Drive: da qui la rimetti. C’è anche il cestino di ciò che hai eliminato da oltre 30 giorni.' },
+        { id: 'daparte', dove: [], sel: '[data-da-parte]', testo: 'Dati che facevano cadere una schermata: l’app li tiene da parte, non li cancella. «Rimetti» li riporta.' },
+        { id: 'scollega', dove: [], sel: '[data-scollega]', testo: 'Togli un dispositivo dal tuo account. «Salva e scollega» se è tuo; «Scollega subito» se è perso o rubato: cancella senza mandare niente.' },
+        { id: 'blocco14', dove: [], sel: '[data-blocco]', testo: 'Per un telefono perso: dopo 14 giorni senza un accesso a Google l’app nasconde i dati finché non entri. Avvisa 3 giorni prima.' },
         { id: 'quizfoto', dove: [], sel: '.qz-pag-b', scorri: true, testo: 'Dopo la risposta: il pezzo di pagina del libro con la frase citata evidenziata. Toccalo per aprirla nel pannello Libro; una figura si apre grande, con la sua didascalia anche nei libri a due colonne.' },
         { id: 'mazziorfani', dove: ['studio'], sel: '[data-mazzi-orfani]', testo: 'Questi mazzi erano di un piano che hai eliminato. «Tieni» li lascia dove sono e non te lo chiedo più, anche sugli altri dispositivi; «Elimina» li toglie con le carte.' },
         { id: 'giornata', dove: ['studio', 'biblioteca'], sel: '[aria-label="Prepara la giornata"]', testo: '«Prepara la giornata» genera insieme i quiz e le flashcard delle giornate o degli argomenti che scegli. Tieni premuto per oggi, domani o tutto il piano. Se chiudi mentre genera, la pillola «Coda in corso» lo riapre.' },
@@ -160,16 +163,12 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
-        ['2026-12-23', 'Google Drive: con un altro account l’app si ferma, i dati non vanno più nel Drive sbagliato.', ['ponte']],
-        ['2026-12-23', 'Flashcard: da 400 ripassi l’app controlla se dimentichi più in fretta o più piano e ti propone i tuoi tempi.', ['adesso']],
-        ['2026-12-23', 'Flashcard dagli errori: si legge tutta la risposta, la spiegazione è sotto e si apre con un tocco.', ['adesso']],
+        ['2026-12-23', 'Wind e il campo di Oggi seguono le stesse regole: aprire e cercare subito, creare solo con un tuo tocco, eliminare mai.', ['mascotte']],
+        ['2026-12-23', 'Con la chiave Claude, il tetto di spesa vale anche con più richieste insieme. Altro › Studio e AI dice per che cosa le hai usate.', ['adesso']],
+        ['2026-12-23', 'Se un dato fa cadere la prima schermata, l’app riparte senza, o ti chiede. Lo rimetti da Altro › Dati e backup.', ['daparte']],
+        ['2026-12-23', 'Blocco facoltativo: dopo 14 giorni senza un accesso a Google l’app nasconde i dati. In Altro › Dati e backup, spento all’inizio.', ['blocco14']],
+        ['2026-12-23', 'Scollegare un dispositivo: «Salva e scollega» oppure «Scollega subito», se è perso o rubato. In Altro › Dati e backup.', ['scollega']],
         ['2026-12-23', 'Un dato rovinato non blocca più nessuna schermata: va da parte, resta nel backup e l’app lo dice.', ['ponte']],
-        ['2026-12-23', 'Calcoli corretti: sin(45)^2 e log(1000)^2 davano un numero sbagliato. Ci sono anche exp e log2.', ['adesso']],
-        ['2026-12-23', 'Telefono girato: il Calendario ha più del doppio dello spazio. Andamento delle simulazioni: ora è un grafico, tocca un punto.', ['adesso']],
-        ['2026-12-23', 'Le lezioni con Wind contano nel tempo di studio e nei giorni di fila: i numeri salgono, anche per i giorni passati.', ['prognuova']],
-        ['2026-12-23', 'Appunti e mappe cambiati su due dispositivi: resta tutto, se serve in un appunto «altra versione». Aggiorna l’app ovunque.', ['ponte']],
-        ['2026-12-23', 'Eventi, esami e promemoria: dopo «Elimina» c’è «Annulla». Un doppio tocco non salta più passi.', ['adesso']],
-        ['2026-12-22', 'Wind ha più carattere in lezione, quiz, correzioni e chat, e nella lezione cita le pagine già viste.', ['carattere']],
     ];
     const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {

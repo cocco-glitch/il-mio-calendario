@@ -117,7 +117,7 @@ const FontiIndiceUI = (() => {
                 const livello = MappaPagine.codiceVoce(v.capitolo).split('.').length;
                 const b = h('button.btn-testo', { type: 'button', onclick: () => {
                         const l = corrente();
-                        if (!l) {
+                        if (!l || typeof FontiStudio === 'undefined') {
                             stato.textContent = 'Fonte cambiata: riapri l’indice.';
                             return;
                         }
@@ -249,4 +249,161 @@ const FontiIndiceUI = (() => {
         elenco();
     }
     return { monta, mostraRiferimento };
+})();
+
+const Altrui = (() => {
+    let idSito = null;
+    function caricaIdSito() {
+        if (!idSito)
+            idSito = (async () => {
+                const pk = new Set(), voci = new Set(), titoli = new Set();
+                try {
+                    const r = await fetch('studio/indice.json', { cache: 'no-cache' });
+                    if (!r.ok)
+                        return { pk, voci, titoli };
+                    for (const f of await r.json()) {
+                        const p = await fetch('studio/' + f, { cache: 'no-cache' });
+                        if (!p.ok)
+                            continue;
+                        const c = await p.json();
+                        pk.add(c.id);
+                        for (const m of c.materie || [])
+                            for (const ss of m.sottostep || []) {
+                                voci.add(ss.k);
+                                for (const mi of ss.microstep || [])
+                                    for (const s of mi.schede || []) {
+                                        voci.add(s.id);
+                                        titoli.add(norm(s.titolo));
+                                    }
+                            }
+                    }
+                }
+                catch (_) { }
+                if (!pk.size)
+                    idSito = null;
+                return { pk, voci, titoli };
+            })();
+        return idSito;
+    }
+    async function pulisci(e) {
+        const s = await caricaIdSito();
+        let n = 0;
+        const togli = (r) => { Stato.elimina(r.id); n++; };
+        for (const r0 of Stato.esporta()) {
+            const r = r0;
+            if (r.deleted)
+                continue;
+            if (r.type === 'impostazioni' || r.type === 'categoria') {
+                if (r.acc && r.acc !== e && r.type === 'impostazioni') {
+                    const d0 = predefiniti()[0];
+                    Stato.salva({ ...d0 }, false, d0);
+                    n++;
+                }
+                continue;
+            }
+            if (r.acc && r.acc !== e) {
+                togli(r);
+                continue;
+            }
+            if (r.daSito) {
+                togli(r);
+                continue;
+            }
+            if (r.type === 'pacchetto' && r.contenuto && s.pk.has(r.contenuto.id)) {
+                togli(r);
+                continue;
+            }
+            if (['progresso', 'statq', 'modq', 'propq', 'ripasso', 'spostamento', 'notascheda'].includes(r.type)) {
+                const chiave = String(r.sk || r.id || '').replace(/^(prog|rip|sp|nota|mq|pq|sq)-/, '');
+                if (s.voci.has(chiave) || Array.from(s.voci).some(v => v.length > 4 && chiave.startsWith(v + '-') && /^[CBF]-/.test(v))) {
+                    togli(r);
+                    continue;
+                }
+            }
+            if (r.type === 'spiegazione' && r.quiz && s.titoli.has(norm(String(r.quiz).split(' — ').pop() || ''))) {
+                togli(r);
+                continue;
+            }
+        }
+        return n;
+    }
+    let chiesto = false;
+    async function scollega(file, dir, subito = false) {
+        const io = Privacy.idDispositivo();
+        if (!subito) {
+            const manca = await daSalvare();
+            if (manca)
+                return manca;
+        }
+        await Privacy.svuotaAccount();
+        localStorage.removeItem('imc-dispositivo');
+        Blocco.svuotato();
+        await conferma(io, file, dir);
+        Drive.logout();
+        avviso('Questo dispositivo è stato scollegato dal tuo account: dati locali cancellati. Se vedi ancora un programma di studio, è quello pubblicato nel sito.', 12000);
+        return '';
+    }
+    async function conferma(io, file, dir) {
+        if (file)
+            for (let n = 0; n < 3; n++) {
+                if (n)
+                    await new Promise(r => setTimeout(r, n * 2500));
+                try {
+                    const firma = await Drive.firmaDati(file), j = JSON.parse(await Drive.scaricaTesto(file)), d = (Array.isArray(j) ? j : j.records).find((r) => r.id === io);
+                    if (!d)
+                        return;
+                    d.vuoto = new Date().toISOString();
+                    d.updatedAt = Math.max(Date.now(), (d.updatedAt || 0) + 1);
+                    if (await Drive.firmaDati(file) !== firma)
+                        continue;
+                    await Drive.carica('dati.json', dir, JSON.stringify(j), 'application/json', file);
+                    return;
+                }
+                catch (e) {
+                    console.warn('Scollegato, conferma non scritta', e);
+                }
+            }
+    }
+    async function daSalvare() {
+        await Privacy.conProteggi();
+        const q = await Proteggi.soloQui(), spento = imp().audioSuDrive === false;
+        q.pdf = pdfDaCopiare() ? q.pdf : 0;
+        const cosa = Proteggi.elenco(spento ? { ...q, audio: 0 } : q);
+        if (cosa)
+            return cosa;
+        if (q.audio) {
+            const audio = Proteggi.elenco(q);
+            if (chiesto)
+                return audio;
+            chiesto = true;
+            if (await chiedi('Dispositivo scollegato', [{ testo: 'Cancella anche l’audio', valore: 'si', pericolo: true }], 'Il tuo account è stato scollegato da qui e i dati vanno cancellati. Solo su questo dispositivo c’è: ' + audio + ', perché il caricamento su Drive è spento. Per tenerlo, annulla e riaccendilo in Altro › Dati e backup.') !== 'si')
+                return audio;
+        }
+        return '';
+    }
+    async function chiediScollega(d) {
+        let s = d.revocato ? 'subito' : await chiedi('Scollegare «' + d.nome + '»?', [
+            { testo: 'Salva e scollega', valore: 'salva', consigliata: true, sotto: 'È tuo: manda tutto su Drive, poi cancella ed esce.' },
+            { testo: 'Scollega subito', valore: 'subito', pericolo: true, sotto: 'È perso o rubato: cancella senza mandare niente.' }
+        ], 'Succede alla prossima apertura dell’app su quel dispositivo, con internet.');
+        if (s === 'subito' && await chiedi('Scollegare subito «' + d.nome + '»?', [{ testo: 'Scollega subito', valore: 'si', pericolo: true }], 'Si perde ciò che è stato fatto lì e non è su Drive (ultimo accesso: ' + quando(d.ultimo) + '). '
+            + 'Succede solo se l’app si apre lì con internet e l’accesso Google valido: aspetta di leggere qui «cancellato», poi chiudi la sua sessione Google. Fino ad allora bloccalo con Dov’è o Trova il mio dispositivo. Se lì l’app non è aggiornata, prima manda tutto su Drive.') !== 'si')
+            s = null;
+        if (!s)
+            return;
+        d.revocato = s === 'subito' ? 'subito' : true;
+        d.chiesto = new Date().toISOString();
+        await Stato.salva(d);
+        disegna();
+    }
+    const attesa = (d) => Date.now() - (Date.parse(d.chiesto || '') || d.updatedAt) > 3 * 864e5 ? ' · conferma non arrivata: puoi chiudere la sua sessione Google. I dati già lì possono esserci ancora' : ' · da scollegare: aspetto che apra l’app';
+    const quando = (g) => new Date(g).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    function dispositivi() {
+        const mio = Privacy.idDispositivo();
+        const lista = Stato.tutti('dispositivo').sort((a, b) => b.ultimo < a.ultimo ? -1 : 1);
+        const cb = h('input', { type: 'checkbox', 'aria-label': 'Chiedi di entrare dopo 14 giorni', checked: Blocco.acceso(), onchange: () => void Blocco.accendi(cb.checked) });
+        const blocco = h('div', { 'data-blocco': '' }, h('div.widget-riga', null, h('span.nome', null, 'Chiedi di entrare dopo 14 giorni'), h('label.interruttore', null, cb, h('span'))), h('div.tenue.piccolo', null, 'Se per 14 giorni non riesce un accesso a Google, l’app nasconde i dati finché non entri. Non cancella niente. Vale per tutti i tuoi dispositivi. Senza internet resti fuori anche tu. È una barriera, non una cifratura: chi è esperto può aggirarla, e se la sessione Google è aperta si entra.'));
+        return scheda('Dispositivi riconosciuti', h('div.tenue.piccolo', null, 'Vedono i tuoi dati solo i dispositivi con il tuo account Google. Uno scollegato, alla prossima apertura, cancella i dati ed esce.'), ...lista.map(d => h('div.cq-fonte', null, h('span', null, d.id === mio ? '📍' : d.revocato ? '⛔' : '📱'), h('span', null, h('b', null, d.nome + (d.id === mio ? ' (questo)' : '')), h('span.tenue.piccolo', null, ' · ultimo accesso ' + quando(d.ultimo) + (d.vuoto ? ' · cancellato il ' + quando(d.vuoto) : d.revocato ? attesa(d) : '')), d.id !== mio && d.revocato !== 'subito' && !d.vuoto ? h('div', null, h('button.btn-testo', { 'data-scollega': '', onclick: () => void chiediScollega(d) }, d.revocato ? 'Scollega subito' : 'Scollega questo dispositivo')) : null))), blocco);
+    }
+    return { pulisci, scollega, dispositivi };
 })();
