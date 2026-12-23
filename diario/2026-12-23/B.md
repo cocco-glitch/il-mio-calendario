@@ -41,3 +41,11 @@
 - Approvati anche: correggi.js 9 KB, quiz-problemi.js 11,5 KB; `200+10%` = 220 (A, 07-calcolo.ts); I1 = 13 px ovunque tranne le etichette in basso, Mese senza «…».
 - Aperto: tetto ai-claude.js 5 → 5,5 KB (chiesto). altro_account.py passo 2 instabile sotto carico (client.callback unico, i dati arrivano): lo chiude C.
 - In arrivo: A unisce main in fervent-rubin (M1, I3, M3, I5) → online; poi 200+10% → I1 → I4. C: cima r6-azioni-wind 0741bc7f; R2, R5 e frasi in correzione.
+
+## 12:24Z · stato
+- Ok utente: tetti ai-claude.js 5,5 KB e quiz-problemi.js 12 KB.
+- C: candidato r6-azioni-wind 6d84e531 (S1, blocco 14 giorni, R2, R5, R6, frasi). Il precedente 6b7aaae9 è stato fermato da D: con `silenziosi` un caricamento di un account finiva nel Drive dell'altro (main non toccato). Ora firma() ricorda l'account di quando la richiesta nasce. CI 51330739177, D verifica.
+- A: 4f9016d7 CI verde; sopra arrivano unità «1/s», numeri ambigui scartati, 200+10%. Misura con Claude vero su 4f9016d7: 72/72 accettati, 70 confermati, 2 dovuti alla lettura di «1/…» e all'unità «ogni 10.000». Poi I1 (13 px) su un ramo a parte, poi I4.
+- C sta scrivendo S2 (condividi un mazzo): immagini fuori, avviso «solo fra compagni»: scelte di B, dette all'utente.
+- D-10 chiuso: nei ripassi il rallentamento non c'era (52-77 ms fra una carta e l'altra, CPU 4×, 2.000 carte).
+- P2: nell'app Claude per iPad fileArgs è assente, quindi ogni invio a Drive sta sotto 1 MB. Pagina di misura corretta (1798026971-ccca), l'utente deve rifare la prova.
