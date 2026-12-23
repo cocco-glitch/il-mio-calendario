@@ -325,3 +325,6 @@
 
 ## 19:06Z
 - ONLINE: sito = e7735b2d (rimandi, figure toccabili, «Tutti i libri»). Run su main 51411724894 verde, deployment 8800831380; 104 file .js/.css uguali alla build (tolta la data BUILD; sw.js e index.html non confrontati); 360 px senza errori, 0.90.0. Artefatto 1798051942-6f9b. iPad vero: figure non ancora provate. E: 842111ec spinto sul suo ramo, NON unire prima di A.
+
+## 19:08Z
+- UTENTE «si a tutto»: 1) chiedi-lezione.js tetto 9 KB; 2) riga «Dal tuo messaggio, non dal libro: …»; 3) schermata di Ricalcola dello schizzo con le correzioni di B, chunk ricalcola.js tetto 8 KB. NON è l’ok alla messa online di nessuna delle due: va chiesto a parte. Girato ad A, C, D. A: solo CONSTRAINTS.md, da spingere dopo CI 51414025591 e D su 4033056b. C: chiude il passo 1, poi scrive il passo 2; in main insieme, dopo A.
