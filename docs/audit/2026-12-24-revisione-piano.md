@@ -23,9 +23,11 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 | N13 | media | «Ricalcola» con l'esame passato: «in questi ultimi giorni», e confermando il piano si svuotava | corretto, `piano_campi` |
 | N14 | alta | con il browser in inglese il campo ore buttava la virgola: «0,5» diventava 5 ore, «3,5» diventava 35 | corretto, `piano_campi` in italiano e in inglese (trovato da D) |
 | N15 | bassa | il giorno dell'esame «Ricalcola» diceva «è passato» | corretto, `piano_campi` (trovato da D) |
+| N16 | media | «Preparazione» conta le voci del calendario come argomenti: con 16 argomenti dice «0 di 144 argomenti del programma» e stima su 144 (`07-preparazione.ts:101`, `:225`) | da correggere, non toccato |
+| N17 | media | due dispositivi senza rete ricalcolano insiemi diversi di piani (3 e 1): dopo l'unione 42 voci sovrapposte, giorno da 401′ con 6 ore, nessun avviso. Un «Ricalcola» le toglie tutte | limite già scritto, ora misurato. Rimedio proposto: dopo una sincronizzazione lo stesso avviso di N9 |
 
-**Altri campi numerici che accettano decimali, non toccati:** tetto di spesa giornaliero di Claude (`07-aiclaude.ts:178`, dollari: «0,5» in inglese diventa 5, da correggere
-per primo) e voto dell'esame (`07-esito.ts:59`, solo su scala 10). Tutti gli altri campi numerici chiedono numeri interi.
+**Altri campi con decimali:** tetto di spesa giornaliero di Claude e voto d'esame, corretti con lo stesso lettore (`leggiNumero`), test `numeri_lingua` in italiano e in inglese, schede
+comprese. Un tetto illeggibile non cambia quello scritto, e lo si dice; uno rovinato in memoria vale 2 $. Mai «nessun limite». Gli altri campi numerici chiedono numeri interi.
 
 ## Voci dell'elenco di C
 
@@ -53,7 +55,9 @@ per primo) e voto dell'esame (`07-esito.ts:59`, solo su scala 10). Tutti gli alt
 | 48 anteprima nell'artefatto | verificata: `ricalcola_anteprima` verde anche sulla build dell'artefatto (non dentro claude.ai) |
 | 50 due finestre; versione vecchia dell'app | verificate a mano: stessi piani nelle due finestre; la versione prima di «Ricalcola» apre e ricalcola senza errori |
 | 52 tastiera | a mano: tutti i comandi si raggiungono e hanno un nome. Lettore di schermo vero: non provato |
-| 12 Calendar vero, 42 ore che tornano al gruppo, 49 insiemi diversi di piani, 51 Safari vero | non provate stanotte |
+| 42 gruppo con un piano eliminato | verificata a mano: al Ricalcola dopo, quota e gruppo spariscono e il piano rimasto usa le sue ore |
+| 49 insiemi diversi di piani | errore N17 |
+| 12 Google Calendar vero, 51 Safari vero | non provate: servono un account e un dispositivo veri |
 
 ## Voci solo di D
 
@@ -68,7 +72,10 @@ per primo) e voto dell'esame (`07-esito.ts:59`, solo su scala 10). Tutti gli alt
 | AI che fallisce o risponde male; doppio tocco su «Crea» | verificate a mano: piano dall'indice, col motivo; un piano solo |
 | backup esportato, poi Ricalcola, poi «Unisci» | verificata a mano: resta il piano nuovo, 0 sovrapposizioni |
 | prerequisiti in cerchio; foglio aperto a mezzanotte; dati vecchi riuniti dopo il ricalcolo | verificate, a mano |
-| scansione, stessa voce da quattro punti, libro aggiunto dopo, stessi numeri in tutte le schermate | non provate stanotte |
+| libro aggiunto alla Biblioteca dopo | verificata a mano: il piano non cambia |
+| argomento aggiunto a un piano iniziato | verificata a mano solo sui dati: Ricalcola lo mette in calendario. Nell'app non ho trovato un comando per aggiungerlo |
+| stessi numeri in tutte le schermate | «Ricalcola», Oggi e Piano concordano; «Preparazione» no: errore N16. Rapporto e Wind non provati |
+| scansione, stessa voce aperta da quattro punti | non provate |
 
 ## Domande di D su 84a4273f
 
