@@ -173,6 +173,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-23', 'App installata: le versioni nuove entrano da sole; in Altro c’è «Cerca aggiornamenti».', ['adesso']],
     ['2026-12-23', 'Testo minimo più grande. Nel Mese più lettere, senza «…».', ['aspetto']],
     ['2026-12-23', 'Indietro, Esc e un tocco fuori chiudono solo ciò che sta sopra, anche una figura.', ['lezione']],
     ['2026-12-23', 'Quiz da un libro: fino a 3 problemi con calcolo; se sbagli l’app dice perché.', ['quiztipi']],
@@ -182,7 +183,6 @@ const Aiuti = (() => {
     ['2026-12-23', 'Chiave Claude: il tetto di spesa vale anche con più richieste insieme. In Altro › Studio e AI vedi per che cosa.', ['adesso']],
     ['2026-12-23', 'Se un dato fa cadere la prima schermata, l’app riparte senza, o ti chiede. Lo rimetti da Altro › Dati e backup.', ['daparte']],
     ['2026-12-23', 'Blocco facoltativo dopo 14 giorni senza un accesso a Google. In Altro › Dati e backup, spento all’inizio.', ['blocco14']],
-    ['2026-12-23', 'Scollega un dispositivo, anche perso o rubato, da Altro › Dati e backup.', ['scollega']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

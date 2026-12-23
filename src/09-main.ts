@@ -532,9 +532,11 @@ async function avvia(): Promise<void> {
  * - Se il worker in attesa ha la stessa VERSIONE già in esecuzione non si propone nulla (B1).
  * Il tocco manda 'salta' al worker in attesa; al cambio di controller si ricarica (una volta sola).
  * Prima installazione (nessun controller): niente.
+ * 23/12 (foto dell'utente: iPad fermo a una versione di due giorni prima): iPadOS tiene l'app in memoria e la riapre senza ricaricarla, quindi il
+ * browser non cercava mai la versione nuova. Ora si cerca al ritorno sull'app (al massimo ogni 30 min) e a mano da Altro; dopo 5 min via, se l'app è libera, entra da sola.
  */
 const Aggiornamento = (() => {
-  let inAttesa: ServiceWorker | null = null, chiesto: ServiceWorker | null = null, nuova = '', ricaricato = false, controllo = 0;
+  let inAttesa: ServiceWorker | null = null, chiesto: ServiceWorker | null = null, nuova = '', ricaricato = false, controllo = 0, registro: ServiceWorkerRegistration | null = null;
   /** Versione del worker in attesa ('' se non risponde: worker vecchio → si tratta come diversa). */
   function versioneDi(w: ServiceWorker): Promise<string> {
     return new Promise(ok => {
@@ -565,6 +567,12 @@ const Aggiornamento = (() => {
   }
   function collega(reg: ServiceWorkerRegistration, sw: { controller: ServiceWorker | null; addEventListener(t: string, f: () => void): void }, ricarica: () => void = () => location.reload()): void {
     if (!sw.controller) return;
+    registro = reg; let vista = Date.now(), via = 0;
+    document.addEventListener('visibilitychange', () => {
+      const ora = Date.now(); if (document.hidden) { via = ora; return; }
+      if (inAttesa && inAttesa === reg.waiting && ora - via > 3e5 && libero()) { inAttesa.postMessage('salta'); return; }
+      if (ora - vista > 18e5) { vista = ora; void reg.update().catch(() => { vista = 0; }); }   // senza rete: si riprova al ritorno dopo
+    });
     sw.addEventListener('controllerchange', () => { if (ricaricato) return; ricaricato = true; ricarica(); });
     if (reg.waiting) segnala(reg, true);
     reg.addEventListener('updatefound', () => {
@@ -586,7 +594,21 @@ const Aggiornamento = (() => {
       h('div.tenue.piccolo', null, "L'app si riapre in un attimo; i dati restano dove sono."),
       h('div.bottoni', null, h('button.btn', { onclick: () => w.postMessage('salta') }, 'Aggiorna')));
   }
-  return { collega, riga, etichetta, pronto: () => !!inAttesa };
+  /** «Cerca aggiornamenti» in Altro (null senza app installata): dice sempre com'è andata. */
+  function cerca(): HTMLElement | null {
+    const reg = registro; if (!reg) return null;
+    return h('button.btn-testo.agg-cerca', { type: 'button', onclick: async function (this: HTMLButtonElement) {
+      const di = (t: string) => { this.textContent = t; }; this.disabled = true; di('Cerco…');
+      try {
+        await reg.update(); const w = reg.installing;
+        if (w) { di('Scarico…'); await new Promise<void>((si, no) => w.addEventListener('statechange', () => w.state === 'installed' || w.state === 'activated' ? si() : w.state === 'redundant' ? no() : undefined)); }
+        if (reg.waiting) { chiesto = null; await segnala(reg, false); }
+        di(inAttesa ? 'Pronto: tocca «Aggiorna»' : 'Hai già l’ultima versione');
+      } catch (_) { di('Non riuscito: riprova con internet'); }
+      this.disabled = false;
+    } }, 'Cerca aggiornamenti');
+  }
+  return { collega, riga, cerca, etichetta, pronto: () => !!inAttesa };
 })();
 
 avvia().catch(async err => {

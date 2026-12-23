@@ -24,7 +24,7 @@ ok('imc-lib' in install and "caches.open(CACHE).then(c => c.addAll(FILE.map(f =>
 FINTI = """(opz) => {
   const ev = (o) => { o.ascolta = {}; o.addEventListener = (t, f) => { (o.ascolta[t] = o.ascolta[t] || []).push(f); }; o.lancia = (t) => (o.ascolta[t] || []).forEach(f => f()); return o; };
   const posta = []; const waiting = { postMessage: (m, porte) => { posta.push(m); if (m === 'versione?' && opz.ver != null && porte) porte[0].postMessage(opz.ver); } };
-  const reg = ev({ waiting: opz.waiting ? waiting : null, installing: null });
+  const reg = ev({ waiting: opz.waiting ? waiting : null, installing: null, cercate: 0, update: () => { reg.cercate++; if (opz.senzaRete) return Promise.reject(new TypeError('rete')); if (opz.arriva) reg.waiting = waiting; return Promise.resolve(); } });
   const sw = ev({ controller: opz.controller ? {} : null });
   let ricariche = 0;
   window.__f = { reg, sw, posta, waiting, get ricariche() { return ricariche; } };
@@ -65,6 +65,22 @@ with sync_playwright() as p:
     ok(('v%s → v9.9.9' % VER) in pg.inner_text('.agg-pronto'), 'riga in Altro con le due versioni: ' + pg.inner_text('.agg-pronto')[:60])
     pg.locator('.agg-pronto button', has_text='Aggiorna').click()
     ok(pg.evaluate("__f.posta") == ['versione?', 'salta'], "Aggiorna → postMessage('salta')")
+
+    # --- 23/12: iPadOS riapre l'app dalla memoria: la versione nuova si cerca al ritorno, e dopo 5 minuti via entra da sola ---
+    TORNA = """(min) => { const t0 = Date.now, metti = (h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); };
+      metti(true); window.__piu = (window.__piu || 0) + min * 6e4; const base = window.__t0 = window.__t0 || t0.bind(Date); Date.now = () => base() + window.__piu; metti(false); }"""
+    nuova(pg); pg.evaluate(FINTI, {'controller': True, 'waiting': False, 'ver': '9.9.9+zzzzzzzz'})
+    pg.evaluate(TORNA, 2); ok(pg.evaluate("__f.reg.cercate") == 0, 'ritorno dopo 2 minuti: non si cerca ogni volta')
+    pg.evaluate(TORNA, 40); ok(pg.evaluate("__f.reg.cercate") == 1, 'ritorno dopo 40 minuti: si cerca la versione nuova (%s)' % pg.evaluate("__f.reg.cercate"))
+    nuova(pg); pg.evaluate(TIMER); pg.evaluate(FINTI, {'controller': True, 'waiting': True, 'ver': '9.9.9+zzzzzzzz'}); pg.wait_for_selector('.tabbar .punto-agg')
+    pg.evaluate(TORNA, 10); ok('salta' not in pg.evaluate("__f.posta"), 'al ritorno con il timer attivo: non si interrompe lo studio')
+    pg.evaluate("() => localStorage.removeItem('imc-timer')"); pg.evaluate(TORNA, 1); ok('salta' not in pg.evaluate("__f.posta"), 'via solo 1 minuto: non si ricarica sotto le mani')
+    pg.evaluate(TORNA, 10); ok(pg.evaluate("__f.posta")[-1] == 'salta', 'via 10 minuti, app libera: entra da sola (%s)' % pg.evaluate("__f.posta"))
+    for opz, atteso in (({}, 'Hai già l’ultima versione'), ({'arriva': True}, 'Pronto: tocca «Aggiorna»'), ({'senzaRete': True}, 'Non riuscito: riprova con internet')):
+        nuova(pg); pg.evaluate(FINTI, {'controller': True, 'waiting': False, 'ver': '9.9.9+zzzzzzzz', **opz}); pg.evaluate("vai('altro')"); pg.wait_for_selector('.agg-cerca')
+        largo = pg.evaluate("document.documentElement.scrollWidth - innerWidth"); pg.evaluate("window.__b = document.querySelector('.agg-cerca')"); pg.click('.agg-cerca')
+        pg.wait_for_function("() => !/^(Cerca|Cerco|Scarico)/.test(__b.textContent)"); ok(pg.evaluate("__b.textContent") == atteso and largo <= 0, 'Altro, «Cerca aggiornamenti» → «%s» (%s)' % (atteso, pg.evaluate("__b.textContent")))
+        if opz.get('arriva'): ok(pg.locator('.agg-pronto').count() == 1, 'e compare «Aggiornamento pronto · Aggiorna»')
 
     # --- stessa versione già in esecuzione: nulla da proporre (B1) ---
     nuova(pg); pg.evaluate(TIMER)
