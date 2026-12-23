@@ -514,3 +514,7 @@
 - Fila: C (Ricalcola) → E (figure) → F (Wind che legge) → A (voce 9 e revisione).
 - C: ore nette pronte, b2ebf883: 8 ore → pause 10’; 12 → 716’ di studio, pause da 8’; 14 → 13 h 20 con pause 5’. D su 4cd52926: NO per una frase (`coda` conta anche i giorni passati), rimedio provato, a C con unione di main.
 - A: voce 9 corretta in locale (0 casi sbagliati su 6), chiedi-lezione.js a 9.795 B spostando i salvataggi in lezione.js.
+
+## 21:06Z
+- **Banca aggiunta all’artefatto**: 1798059997-6a12, 364 file in tutto (228 della banca: 217 schede, 3.906 domande). Da provare sull’iPad: aprire un quiz della banca.
+- D: elenco del sistema «piano» scritto (34 voci, combinazioni e proprietà), nel messaggio delle 21:05Z a B. C non l’ha visto: si confronta con il suo dopo l’uscita di Ricalcola.
