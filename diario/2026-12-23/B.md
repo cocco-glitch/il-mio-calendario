@@ -580,3 +580,6 @@
 
 ## 21:38Z
 - A: 02286e7d, scorrimento rifatto (errori sia nel test sia nel codice) e voci 25 e 48 corrette; pre-push verde, CI 51443997839. A prosegue con 2.1.b e 2.3.
+
+## 21:38Z
+- C: elenco del sistema «piano» consegnato (52 voci) senza vedere quello di D; confronto fatto da B in fondo a piano-elenco-C.md. Primi: i casi in tutti e due gli elenchi e senza test.
