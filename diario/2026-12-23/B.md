@@ -571,3 +571,6 @@
 
 ## 21:33Z
 - F: 6531ad49, occhi corretti senza toccare il test (contain: layout), pre-push verde, CI 51442993908. Mancano «Torna allo standard» e la frase sulle domande. Trovato un difetto di A già online (2.1.b).
+
+## 21:35Z
+- UTENTE: «l’aspetto va bene» su Wind che legge (foto di 6531ad49): vale per l’aspetto, non per la messa online. Vuole l’avviso quando Ricalcola è pronto (anche push).

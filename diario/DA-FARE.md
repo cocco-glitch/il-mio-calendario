@@ -42,7 +42,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
 - 3.1 `in corso` `8b27c604`: leggio, libro, occhi; stile, colori e accessori; cambio voce che riprende da solo. CI 51439072539 ROSSA per un controllo: a 360 px con testo grande gli occhi che scorrono allargano il pulsante di Wind di 2 px (`lezione_orizzontale` I, misurato da D; niente di tagliato per chi studia). A F, senza allentare il test. Cambio voce provato da D: 10 casi su 10. Occhi corretti in `6531ad49`; mancano 3.1.a e 3.1.b.
   - 3.1.a `da fare` In «Il tuo Wind», a 360 px con testo grande, «Torna allo standard» è tagliato (D). Prima di uscire.
   - 3.1.b `in corso` **Utente, 23/12:** via la frase a voce «Ora le domande sullo schermo» a fine concetto (it e en): suona come se continuasse, è rumore. Resta solo lo sguardo di Wind, in silenzio. Torna variabile col gruppo 8.
-- 3.2 `aspetta` Ricalcola online → unione, CI, sì di D, foto dell'app vera all'utente → `ok`.
+- 3.2 `aspetta` Ricalcola online → unione, CI, sì di D, foto dell'app vera all'utente → `ok`. **Aspetto approvato dall'utente il 23/12 sulle foto di `6531ad49`** (non è l'ok alla messa online).
 - 3.3 `da fare` **Blindare voce e mascotte in lezione**: elenco in preparazione da F. Punti noti: voce con lo schermo bloccato (utente, iPad); «Accendi l'audio» anche in quiz e flashcard; voce che rilegge il paragrafo dopo «C'è un errore?». F ha già il suo elenco (47 voci, 16 mai provate); D scrive il proprio alla cieca.
   - Già trovati da D: un Wind aperto non cambia aspetto quando arriva da un altro dispositivo; stile e colore cambiati su due dispositivi senza rete, resta solo l'ultimo; frecce della tastiera nelle scelte uniche.
 
