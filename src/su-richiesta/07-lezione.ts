@@ -14,6 +14,7 @@ type LivelloAI = 'quick' | 'default' | 'complex';
  *  inviati = esiti già passati a Cattura.salva; scelta/risposta/giudizio = l'ultima risposta, per ridisegnarla. */
 interface DomandaLezione { q: string; opts?: string[]; giusta: string; perche?: boolean; spieg?: string; esiti?: number[]; inviati?: number; scelta?: string; risposta?: string; giudizio?: string;
   /** L3: variante nata da una riparazione (non ne apre un'altra); ripara/rmod = rispiegazione di Wind dopo l'errore e modello. */ variante?: boolean; ripara?: string; rmod?: string;
+  /** Risposte tolte con «Annulla» in «Ripresi dai tuoi errori» (UnioneLz.domanda). */ annulli?: number;
   /** L4-a: la giusta si riconosce dalla lunghezza anche dopo le riparazioni → si risponde, ma non va in Cattura.salva. */ nonConta?: boolean }
 /** M1 (23/12): una correzione accettata dallo studente: frase `da` → `a` nei testi, oppure domanda `d` → `n`. `t` = quando, `p` = pagina che la prova. */
 type DomCor = { q: string; giusta: string; opts?: string[]; spieg?: string };
