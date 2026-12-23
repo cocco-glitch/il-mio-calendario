@@ -770,3 +770,8 @@
 
 ## 23:40Z
 - verifica · CI 51463384905 su C 2b370282: verde anche fra mezzanotte e le 2, rossa solo in inventario (tetto di spesa: input:number → testo, riferimento non aggiornato). C aggiorna solo quella riga. F aaa95dbb la contiene, CI 51465595473 in corso.
+
+## 23:40Z
+- commit · F aaa95dbb = 0b440d38 + minuti + C 2b370282, pre-push verde, CI 51465595473. calendario_orizzontale verde alle 00:36 di Roma.
+- verifica · F, minuti: ascolto 20 min senza tocchi 1.200 s; pausa 0; schermo bloccato con voce 360 s su 6 min (prima 40 e 60); addormentato al più 70 s; lettura senza voce fino a 3 min dall’ultimo tocco. Tutto simulato: iPad vero da provare (utente).
+- decisione · F: niente correzione dei minuti vecchi; il registro ha una riga al giorno e un confronto con la durata dei testi darebbe falsi allarmi.
