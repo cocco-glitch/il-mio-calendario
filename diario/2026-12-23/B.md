@@ -540,3 +540,6 @@
 
 ## 21:20Z
 - A: CI di d35410aa rossa sui casi nuovi dello scorrimento (Pag giù, WebKit): torna ad A, voce 2.1. C: 1493da13 = main + ore nette, CI in corso, ma senza gli ultimi rilievi: non è la versione da mettere online.
+
+## 21:23Z
+- Foto di Ricalcola (1493da13, ramo claude/ricalcola-foto) mandate all’utente: 6 schermate. Cambieranno ancora «ne hai … h» e le frasi sulle pause; C rifà 12 ore, 14 ore e già fatti con data italiana. Per 14 ore il numero va contato sui minuti che il calendario può riempire.
