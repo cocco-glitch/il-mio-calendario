@@ -129,7 +129,7 @@ with sync_playwright() as p:
     apri(pg, 34, '2026-12-28')
     pg.locator(INTENSITA).select_option('4'); pg.locator(ORE).fill('9')
     box = pg.evaluate("() => document.querySelector('.pai-base > .tenue.piccolo:last-child').textContent")
-    ok('Sotto le 6 ore di sonno' in box and 'Il piano usa comunque le tue ore' in box and '→' not in box, '4: avviso sul sonno a parole, nessun livello abbassato', box)
+    ok('Sotto le 6 ore di sonno' in box and 'Il piano non abbassa le tue ore' in box and '→' not in box, '4: avviso sul sonno a parole, nessun livello abbassato', box)
     pid4 = crea_e_attendi(pg)
     v = pg.evaluate("() => window.__v")
     ok(v and v['maxOreGiorno'] == 9 and v['livelloIntensita'] == 3, '4: con poco sonno vincoli ancora 9 h e livello 3', v and (v['maxOreGiorno'], v['livelloIntensita']))

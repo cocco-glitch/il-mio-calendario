@@ -47,13 +47,13 @@ with sync_playwright() as pw:
 
     # A — un piano
     ctx, pg = pagina(); piani(pg, TRE[:1])
-    pg.evaluate("""() => { lez('U1', 4, 3); quiz('U1', 10, 10); lez('U2', 4, 3); quiz('U2', 10, 10); for (let i = 0; i < 10; i++) { const s = Stato.prendi('sq-qc-U2-' + i); Stato.salva({ ...s, ok: 0, esito: false }, true); }
+    pg.evaluate("""() => { lez('U1', 4, 3); quiz('U1', 10, 10); lez('U2', 4, 3); quiz('U2', 10, 10); quiz('U6', 10, 10); for (let i = 0; i < 10; i++) for (const [u, bene] of [['U1', true], ['U2', false]]) { const s = Stato.prendi('sq-qc-' + u + '-' + i); Stato.salva({ ...s, ok: bene ? 1 : 0, esito: bene }, true); }
       lez('U3', 4, 2); V('U4', 1).forEach(v => Studio.segnaStepAMano(v.k, P(), true)); timer(V('U5', 1)[0].k, 40); }""")
     prima = pg.evaluate(PIANI); apri(pg); n = num(pg)
     ok(n == [3, 13, 0], 'A1 già fatti 3, restano 13, fuori 0 (%s)' % n); ok(pg.locator('.riga', has_text='Tutti i piani attivi').count() == 0, 'A1 con un piano solo niente interruttore')
     pg.locator('[data-ric=fatti] summary').click(); t = pg.locator('[data-ric=fatti] .ric-arg').all_inner_texts()
-    ok('Biologia 2\nDa ripassare: 0 giuste su 10. Lezione finita' in t[0] and any('Biologia 1' in x and '5 giuste su 10' in x for x in t) and any('Biologia 4' in x and 'Spuntato da te' in x for x in t), 'A1 il perché di ognuno, il quiz andato peggio in alto (%s)' % t)
-    pg.locator('[data-ric=iniziati] summary').click(); t = pg.locator('[data-ric=iniziati]').inner_text(); ok('lezione, 2 parti su 4' in t.lower() and 'Biologia 5' in t, 'A1 gli iniziati contano per la parte fatta')
+    ok('Biologia 2\nDa ripassare: 0 giuste su 10. Lezione finita' in t[0] and any('Biologia 1\nLezione finita, quiz finito, 10 giuste su 10' in x for x in t) and any('Biologia 4' in x and 'Spuntato da te' in x for x in t), 'A1 il perché di ognuno, il quiz andato peggio in alto (%s)' % t)
+    pg.locator('[data-ric=iniziati] summary').click(); t = pg.locator('[data-ric=iniziati]').inner_text(); ok('lezione, 2 parti su 4' in t.lower() and 'Biologia 5' in t and 'Biologia 6\nDa ripassare: 5 giuste su 10' in t, 'A1 gli iniziati contano per la parte fatta')
     foto(pg, 'a1'); pg.locator('.foglio-testa button', has_text='Annulla').click(); pg.wait_for_function("() => !document.querySelector('.ric')")
     ok(pg.evaluate(PIANI) == prima, 'A2 «Annulla»: il piano è identico')
     apri(pg); pg.locator('[data-ric=fatti] summary').click()
@@ -88,6 +88,20 @@ with sync_playwright() as pw:
     ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', 90, 6, 'ai-r1')]); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill('3')); t = pg.locator('.ric-serve').inner_text(); ok('Nemmeno 14 ore al giorno bastano' in t and pg.locator('.ric-serve button').count() == 0, 'A5 90 argomenti in 6 giorni: lo dice, senza pulsante'); ctx.close()
     ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', 30, 19, 'ai-r1')]); pg.evaluate("() => { const p = JSON.parse(JSON.stringify(P())); p.vincoliAI.finestreSettimanali.forEach(f => { f.oraInizio = '18:00'; f.oraFine = '20:00'; }); PianiAI.salvaPiano(p); }"); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill('2')); t = pg.locator('.ric-serve').inner_text()
     cambia(pg, lambda: pg.locator('.ric-serve button').click()); ok('studiando fra le 8 e le 23' in t and num(pg)[2] == 0 and pg.get_by_label('Dalle').input_value() == '08:00', 'A5 fascia troppo corta: dice prima che la allarga (%s)' % t.replace('\n', ' ')); ctx.close()
+
+    for scritte in ('14', '12', '8'):   # rilievo di D: con tante ore scritte e la fascia corta diceva «nemmeno 14 ore bastano», ma ne bastano 3 e mezza fra le 8 e le 23
+        ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', 30, 19, 'ai-r1')]); pg.evaluate("() => { const p = JSON.parse(JSON.stringify(P())); p.vincoliAI.finestreSettimanali.forEach(f => { f.oraInizio = '18:00'; f.oraFine = '20:00'; }); PianiAI.salvaPiano(p); }"); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill(scritte)); t = pg.locator('.ric-serve').inner_text().replace('\n', ' ')
+        ok('Con 3 ore e mezza al giorno, studiando fra le 8 e le 23' in t and pg.locator('.ric-serve button').count() == 1, 'A5 fascia 18–20 e %s ore scritte: dice quante ore servono con la fascia larga (%s)' % (scritte, t))
+        if pg.locator('.ric-serve button').count(): cambia(pg, lambda: pg.locator('.ric-serve button').click()); ok(num(pg)[2] == 0, 'A5 e con quelle entra tutto (%s)' % num(pg))
+        ctx.close()
+    # A7 (rilievo di D) le frasi sulle ore dicono quello che c'è nel calendario
+    for n, scritte, pieno in ((60, '14', False), (60, '12', False), (60, '8', True)):
+        ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', n, 19, 'ai-r1')]); pg.evaluate("() => { const p = JSON.parse(JSON.stringify(P())); p.vincoliAI.finestreSettimanali.forEach(f => { f.oraInizio = '08:00'; f.oraFine = '23:00'; }); PianiAI.salvaPiano(p); }"); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill(scritte)); t = pg.locator('.ric-esito > section').first.inner_text()
+        conferma_ricalcolo(pg); m = pg.evaluate(GIORNI)['max']; dice = 'arriva a %d h %s' % (m // 60, '%02d min' % (m % 60) if m % 60 else 'di studio')
+        ok(('usa comunque le tue ore' in t) == pieno and (m >= int(scritte) * 57) == pieno and (pieno or dice in t), 'A7 %s ore scritte, giorno più pieno %d′: la frase dice il vero (%s)' % (scritte, m, t.replace('\n', ' '))); ctx.close()
+    for g in (1, 2):
+        ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', 10, g, 'ai-r1')]); apri(pg); t = pg.locator('.ric-esito').inner_text(); print('     ', g, t[:300].replace('\n', ' '))
+        ok('in questi ultimi giorni il piano non mette argomenti nuovi' in t and pg.locator('.pai-gradino').count() == 0 and pg.locator('.ric-serve').count() == 0, 'A7 esame fra %d giorni: dice il motivo, niente tagli né ore inutili' % g); ctx.close()
 
     # A6 il caso positivo (B): se un taglio tiene tutti gli argomenti con almeno metà del tempo, è l'unico consigliato, il più leggero che ci riesce e in cima
     for n, giorni, ore, atteso, prima in ((40, 19, '4', '4', {'gradino': 7}), (30, 12, '4.5', '5', {'gradino': 7, 'personalizzata': True})):

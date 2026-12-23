@@ -10,6 +10,7 @@ const Ricalcola = (() => {
     6: 'I più importanti, senza ripassi' + DEBOLI, 7: 'Lezioni e quiz più corti, senza ripassi' + DEBOLI };
   /** Le lezioni entrano, qualche quiz o mappa no. */
   const monco = (x: EsitoR) => / · (Elaborazione|Applicazione|Transfer)/.test(x.n.nota || '');
+  const vicino = (x: EsitoR) => ContiRicalcolo.chiuso(x);
   const oreP = (o: number) => o < 1 ? 'mezz’ora' : (o < 2 ? '1 ora' : Math.floor(o) + ' ore') + (o % 1 ? ' e mezza' : '');
   const BLOCCO = 45, oreIt = (m: number) => { const x = Math.round(m / 5) * 5; return x < 60 ? x + ' min' : Math.floor(x / 60) + ' h' + (x % 60 ? ' ' + pad2(x % 60) : ''); };
   const unita = (p: PkPianoAI) => (p.unita || []).concat(p.unitaFuori || []);
@@ -85,7 +86,7 @@ const Ricalcola = (() => {
       const liberi = (await occ).filter(o => !o.pid || !miei.has(o.pid)), prova = (g: number, o = T(), larga = false) => giro(rr, o * 60, r => vincoli(r, g, o, larga), liberi);
       const e = await prova(0); if (!vivo()) return;
       const voluto = taglio, prima0 = fuori(ultimo); base = ultimo = e; scala = []; taglio = 0; serve = null; disegna();
-      if (!fuori(e)) return;
+      if (!fuori(e.filter(x => !vicino(x)))) return;   // esame alle porte: niente da togliere né ore che bastino
       const prima = p0.gradino?.g || 0;
       for (const g of [2, 4, 5, 7, 6]) { if (g !== prima && scala.some(x => !fuori(x.e))) continue; await new Promise(ok => setTimeout(ok)); const x = await prova(g); if (!vivo()) return; scala.push({ g, e: x }); }
       const v = scala.find(x => x.g === voluto); if (v) { taglio = voluto; ultimo = v.e; }   // il taglio scelto resta scelto
@@ -94,7 +95,7 @@ const Ricalcola = (() => {
       // quante ore servono davvero: si provano sul calendario, a metà a metà; prima con gli orari scritti, poi con la fascia larga
       const cerca = async (ok: (e: EsitoR[]) => boolean, da: number, larga: boolean): Promise<number> => { let a = da * 2, b = 28; if (a >= b) return 0; const va = async (x: number) => { await new Promise(f => setTimeout(f)); return vivo() && ok(await prova(0, x / 2, larga)); };
         if (!await va(b)) return 0; while (b - a > 1) { const m = (a + b) >> 1; if (await va(m)) b = m; else a = m; } return b / 2; };
-      for (const larga of [false, true]) { const o = await cerca(x => !fuori(x), T(), larga); if (!vivo()) return; if (!o && !larga) continue; serve = { o, larga, quiz: o && await cerca(x => !fuori(x) && !x.some(monco), o - .5, larga) }; break; }
+      for (const larga of e.some(vicino) ? [] : [false, true]) { const o = await cerca(x => !fuori(x), larga ? 0 : T(), larga); if (!vivo()) return; if (!o && !larga) continue; serve = { o, larga, quiz: o && await cerca(x => !fuori(x) && !x.some(monco), o - .5, larga) }; break; }
       if (vivo()) disegna();
     }
     function rifai(): void { const io = ++giri; esito.classList.add('ric-attesa'); clearTimeout(attesa); pronto = new Promise(ok => { attesa = setTimeout(() => void calcola(io).catch(e => { if (io === giri) { svuota(esito); esito.append(vuoto('Non riesco a calcolare: ' + (e as Error).message)); } }).finally(() => { if (io === giri) esito.classList.remove('ric-attesa'); ok(); }), 350) as unknown as number; }); }
@@ -115,7 +116,7 @@ const Ricalcola = (() => {
         if (rim) fatti.push([-1, el]); else if (fatto) fatti.push([w.peggio, el]); else iniziati.push(el);
       }
       const nf = fuori(e), num = (n: number, t: string) => h('div', null, h('strong', null, String(n)), h('span', null, t)), servono = e.reduce((t, x) => t + x.ore, 0), hai = e.reduce((t, x) => t + x.disp, 0), h1 = (x: number) => String(Math.round(x)) + '\u00a0h', parziale = !nf && e.some(monco);
-      const avvisi = +liv.value === 4 || T() > 7 ? AdattaPiano.guardia(4, T(), prof()).avvisi : [];
+      const avvisi = +liv.value === 4 || T() > 7 ? AdattaPiano.guardia(4, T(), prof(), ContiRicalcolo.coda(e.map(x => x.n), T())).avvisi : [];
       const di = (x: EsitoR) => (x.n.giorni.find(g => g.data === domani)?.voci || []).reduce((t, v) => t + (v.min || 0), 0), tot = e.reduce((t, x) => t + di(x), 0), altri = Math.min(T() * 60, PianiAI.minutiAltriPiani(domani));
       const somma = (l: EsitoR[]) => l.reduce((t, y) => t + y.ore, 0), tempo = (x: { e: EsitoR[] }) => somma(x.e) / Math.max(1, somma(base));
       /** Minuti di lezione per argomento, dei soli argomenti in calendario. */
@@ -130,7 +131,7 @@ const Ricalcola = (() => {
             h('span.pai-g-ore', null, k ? plurale(k, 'argomento fuori', 'argomenti fuori') + ' · servono ' + h1(s) + ', ne hai ' + h1(d) : 'Tutti gli argomenti' + (tempo(x) < .5 ? ', ma col ' + Math.round(tempo(x) * 100) + '% del tempo: ' + corte(x.e) : ' · ' + h1(s) + ' di studio invece di ' + h1(somma(base)))), h('span.pai-g-tolto', null, TAGLI[x.g])))); };
       svuota(esito); esito.append(...[
         h('section.card', null, h('div.ric-num', null, num(nFatti, 'già fatti'), num(resta, 'restano'), num(nf, 'fuori')),
-          h('p.ric-frase', null, h('b', null, nf ? 'Non ci sta tutto. ' : parziale ? 'Le lezioni ci stanno tutte, qualche quiz no. ' : 'Ci sta tutto. '), 'Servono ' + h1(servono) + ', ne hai ' + h1(hai) + ((nf || parziale) && servono <= hai ? ', ma ' + (+liv.value < 4 ? 'l’intensità scelta limita lezioni e quiz di ogni giorno' : 'non entrano tutte prima dell’esame') : '') + '.'), avvisi.map(t => h('p.tenue.piccolo', null, t))),
+          h('p.ric-frase', null, h('b', null, nf ? 'Non ci sta tutto. ' : parziale ? 'Le lezioni ci stanno tutte, qualche quiz no. ' : 'Ci sta tutto. '), 'Servono ' + h1(servono) + ', ne hai ' + h1(hai) + ((nf || parziale) && servono <= hai ? ', ma ' + (+liv.value < 4 ? 'l’intensità scelta limita lezioni e quiz di ogni giorno' : 'non entrano tutte prima dell’esame') : '') + '.'), e.filter(vicino).map(x => h('p.tenue', null, nomeMateria(x.n.vincoliAI.materiaCodice) + ': in questi ultimi giorni il piano non mette argomenti nuovi.')), avvisi.map(t => h('p.tenue.piccolo', null, t))),
         h('section.card', null, h('h3.card-titolo', null, piu ? 'La giornata di domani' : 'Il piano'),
           piu && tot ? h('div.ric-quote', { role: 'img', 'aria-label': e.map(x => nomeMateria(x.n.vincoliAI.materiaCodice) + ' ' + oreIt(di(x))).join(', ') }, e.map(x => di(x) ? h('i', { style: { '--c': coloreMateria(x.n.vincoliAI.materiaCodice), flex: String(di(x)) } }) : null)) : null,
           e.map(x => { const cod = x.n.vincoliAI.materiaCodice, d = h('input', { type: 'date', value: x.r.data, min: domani, 'aria-label': 'Data dell’esame, ' + nomeMateria(cod), onchange: () => { if (d.value > oggi) { x.r.data = d.value; occ = undefined; rifai(); } else d.value = x.r.data; } }) as HTMLInputElement;
