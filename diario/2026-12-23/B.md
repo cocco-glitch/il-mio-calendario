@@ -443,3 +443,6 @@
 - UTENTE: la voce manca nella pagina di prova; in più, dalla lezione, 🔊 tenuto premuto e cambio voce «non lo fa». Riprodotto da B (e7735b2d e d37be0a5, voce finta): la scelta si salva, ma la lezione resta in pausa finché non si tocca «Riprendi». Il contratto tts dice che nelle lingue diverse dall’inglese le voci possono suonare uguali: limite di Claude. A F: ripresa da sola, due righe di spiegazione, test.
 - Pagina di prova aggiornata alla versione di E a 7 frasi (eaf21b9b), con tasto audio in alto e «Ferma»: misura anche le durate per la stima delle pause.
 - E: variante «solo bordo» pronta (eaf21b9b), il posto della figura resta. Giudici: gpt-oss 2/24 con controllo 3 su 4, qwen 16/24.
+
+## 20:13Z
+- D su d37be0a5: soglie congelate tutte passate, unione SÌ, conti NO per un falso in silenzio aperto dal rimedio precedente (il libro ha il numero nudo, lo studente lo scrive come percentuale). B non lo declassa a limite: due ritocchi di D ad A, hash nuovo, CI nuova, D rifà tutto (circa 5 minuti). Quella su d37be0a5 si può annullare. NON si pubblica d37be0a5.
