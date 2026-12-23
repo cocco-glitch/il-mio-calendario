@@ -517,7 +517,7 @@ t('regola utente 27/11: ogni selettore di file è multiplo (eccezioni elencate c
 });
 t('v0.58.4: build senza commenti (peso app.js)', () => vero(/"removeComments": *true/.test(fs.readFileSync(new URL('tsconfig.json', import.meta.url), 'utf8'))));
 t('v0.58.5: niente banner fisso di aggiornamento, avvisi al massimo 2', () => vero(!/avviso\('Nuova versione/.test(leggi('09-main.ts')) && /zona\.children\.length >= 2/.test(leggi('04-componenti.ts'))));
-t('v0.58.6: nessun vicolo cieco (materia al volo, Annulla nel toast, guida su Oggi)', () => vero(/function campoMateria/.test(leggi('07-extra.ts')) && /testo: 'Annulla'/.test(leggi('07-rapido.ts')) && /function iniziaIn3Passi/.test(leggi('08-viste.ts')) && /Ho una data d’esame/.test(leggi('07-generatore.ts'))));
+t('v0.58.6: nessun vicolo cieco (materia al volo, Annulla nel toast, guida su Oggi)', () => vero(/function campoMateria/.test(leggi('07-extra.ts')) && /testo: 'Annulla'/.test(leggi('07-rapido.ts')) && /function iniziaIn3Passi/.test(leggi('08-viste.ts')) && /'Libro o indice'[\s\S]{0,40}'Schede dei corsi'/.test(leggi('su-richiesta/07-pianoschede.ts'))));
 t('v0.59: coda unica di ripasso (CodaRipasso, un solo riquadro Ripassa, Studia ora dalla coda)', () => vero(/const CodaRipasso/.test(leggi('07-coda.ts')) && /function widgetRipassa/.test(leggi('07-coda.ts')) && !/function widgetCarte|function widgetAppunti|function widgetRipassi/.test(leggi('07-carte.ts') + leggi('07-appunti.ts') + leggi('07-memoria.ts')) && /CodaRipasso\.dovuti/.test(leggi('su-richiesta/07-studiaoraui.ts')) && /widgetRipassa\(\), vistaCarte\(\)/.test(leggi('07-studio.ts')) && /tessera\('ripassi'[^\n]*vaiStudio\('carte'\)/.test(leggi('08-viste.ts'))));   // 19/12: in Oggi la tessera dei ripassi apre la coda in Studio › Ripassa
 t('v0.59.1: Oggi «vuoto» solo senza studio (piani, coda, appunti, mazzi)', () => vero(/vuotoTotale = !Studio\.pkStep\(\)\.length && !Studio\.pkPiani\(\)\.length && !CodaRipasso\.conta\(\)/.test(leggi('08-viste.ts'))));
 t('v0.60 N2: appunto collegato a uno step scelto da un elenco (piani attivi + corsi), il titolo non lo sovrascrive', () => { const a = leggi('07-appunti.ts'); vero(/function passiCollegabili/.test(a) && /Studio\.pianiAttivi\(\)/.test(a) && /'aria-label': 'Collega a uno step'/.test(a) && /if \(!a\.subMano\) \{ const col = Carte\.collega/.test(a)); });
@@ -897,7 +897,7 @@ t('Indice in fondo al PDF e scarto pagina stampata → pagina del PDF', () => {
 });
 // B3: il testo dell'avviso sta nel chunk piano-adatta.js (UI): la funzione pura si estrae dal sorgente e si compila qui
 const { createRequire: crB3 } = await import('node:module');
-const srcB3 = leggi('su-richiesta/07-pianocrea.ts'), iB3 = srcB3.indexOf('  function descriviLetture(');
+const srcB3 = leggi('su-richiesta/07-programmapiano.ts'), iB3 = srcB3.indexOf('  function descriviLetture(');
 const descriviLetture = vm.runInContext('(' + crB3(import.meta.url)('typescript').transpileModule(srcB3.slice(iB3, srcB3.indexOf('\n  }\n', iB3) + 4), { compilerOptions: { target: 7 } }).outputText + ')', vm.createContext({}));
 // 156 (17/12, redesign unslop): niente emoji nell'avviso delle letture; l'indice si incolla nel blocco della materia
 t('B3: «indice a pag. X, scarto +N»; l\'ultima voce finisce alla Bibliografia o prima dell\'indice in fondo; scansione e indice assente detti', () => {
@@ -1502,7 +1502,7 @@ t('U8 vista Piano raggiungibile senza PkPiano, con i due pulsanti del generatore
   vero(/vuoto\('Nessun piano di studio ancora[^)]*\), bottoniGeneratore\(\),/.test(s), 'bottoniGeneratore() nello stato vuoto');
   vero(g.includes("'＋ Crea piano'") && g.includes('PianiAI.bottoni(p)'), 'Crea piano + PianiAI.bottoni');
   // v0.57 (BP6 · T7-3): un solo ingresso con le tre modalità, niente pulsanti di creazione duplicati
-  vero(/function scegliPiano[\s\S]{0,900}apriGeneratore\(\)[\s\S]{0,80}PianiAI\.apri\(\)[\s\S]{0,80}PianiAI\.apri\(true\)/.test(g) && !/wizardPiano/.test(leggi('07-dominio.ts')), 'scegliPiano offre generatore, intelligente e libro; il libro crea un piano, non un corso');
+  vero(/function scegliPiano\(\): void \{ PianiAI\.apri\(\); \}/.test(g) && !/apriGeneratore/.test(g) && /piano-schede\.js/.test(pa) && !/wizardPiano/.test(leggi('07-dominio.ts')), 'I4: scegliPiano apre l’unico modulo, che comprende le schede dei corsi; il libro crea un piano, non un corso');
   vero(!pa.includes("onclick: () => apri() }, '✨ Crea Piano Intelligente'") && !leggi('07-dominio.ts').includes("'🗓 Crea piano dal libro'),"), 'nessun ingresso duplicato');
   vero(pa.includes('Crea Piano Intelligente'), '«✨ Crea Piano Intelligente»');
 });

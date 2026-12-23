@@ -218,5 +218,14 @@ const ProgrammaPiano = (() => {
   function cercaVoci(testo: string, unita: UnitaAI[], pagine: Record<string, string[]>) {
     const s: number[] = [], r = cercaPagine(vociFoglio(testo, s), unita, pagine); r.voci.forEach((v, i) => v.sezione = s[i]); return r;
   }
-  return { argomentiProgramma, abbinaProgramma, vociFoglio, cercaVoci, daVoci, ck, allunga };
+  /** B3 (dati da MappaPiano.letture): «Libro.pdf: indice a pag. 5–7 del PDF, scarto +12, 24 voci; il contenuto finisce a pag. 301 (Bibliografia)». */
+  function descriviLetture(letture: ReturnType<typeof MappaPiano.letture>): string {
+    const rng = (p: number[]) => p.length > 1 ? p[0] + '–' + p[p.length - 1] : String(p[0]);
+    return letture.map(l => l.nome + ': ' + (l.ocr ? '[OCR ita+eng] ' : '') + (l.esito === 'scansione' ? 'PDF senza testo (scansione' + (l.ocr ? ', nulla di leggibile con l’OCR' : ', OCR non riuscito: serve la connessione la prima volta') + '): incolla l’indice nel blocco della materia'
+      : l.esito === 'bib' ? 'indice della Biblioteca, ' + l.voci + ' argomenti' + (l.scarto != null ? ', pagine del PDF = pagine del libro ' + (l.scarto >= 0 ? '+' : '') + l.scarto : '')
+      : l.esito === 'assente' ? 'indice non trovato, piano sull’intero file: incolla l’indice nel blocco della materia'
+      : 'indice ' + (l.esito === 'fine' ? 'in fondo, ' : '') + 'a pag. ' + rng(l.pagine!) + ' del PDF, ' + (l.scarto == null ? 'scarto non stimabile (pagine stampate)' : 'scarto ' + (l.scarto >= 0 ? '+' : '') + l.scarto)
+        + ', ' + l.voci + ' voci' + (l.fine ? '; il contenuto finisce a pag. ' + l.fine + ' (' + (l.apparato === 'indice' ? 'poi l’indice' : l.apparato) + ')' : ''))).join(' · ');
+  }
+  return { descriviLetture, argomentiProgramma, abbinaProgramma, vociFoglio, cercaVoci, daVoci, ck, allunga };
 })();

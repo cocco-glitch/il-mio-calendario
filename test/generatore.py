@@ -30,17 +30,17 @@ with sync_playwright() as p:
 
     # --- procedura guidata con la proposta iniziale (raffinamento tra i due appelli) ---
     pg.evaluate("UI.studioVista = 'piano'; vai('studio')"); pg.wait_for_timeout(200)
-    azione_piano(pg, 'Crea piano'); pg.click('.dialogo button:has-text("Uso le schede")'); pg.wait_for_selector('.gen-passi')
+    azione_piano(pg, 'Crea piano'); pg.click('.pai-parti button:has-text("Schede dei corsi")'); pg.wait_for_selector('.pai-schede:visible')   # I4: un solo modulo
     pg.screenshot(path='test/gen-esame.png')
-    ok(pg.input_value('.visore input[type=date] >> nth=0') == '2027-01-10' and pg.input_value('.visore input[type=date] >> nth=1') == '2026-12-11', 'proposta: dal 11/12 al secondo appello 10/01')
-    ok(pg.locator('.segmenti button.attivo', has_text='Raffinamento').count() == 1, 'proposta: modo raffinamento')
-    pg.click('.gen-piede button:has-text("Avanti")'); pg.wait_for_selector('.gen-arg')
+    ok(pg.input_value('.pai-riga-data input') == '2027-01-10' and pg.input_value('.pai-schede input[type=date]') == '2026-12-11', 'proposta: dal 11/12 al secondo appello 10/01')
+    ok(pg.input_value('.pai-schede label:has-text("Tipo") select') == 'raffinamento', 'proposta: modo raffinamento')
+    pg.click('.pai-schede summary:has-text("Argomenti")'); pg.wait_for_selector('.gen-arg:visible')
     n_arg = pg.locator('.gen-arg input:checked').count()
     ok(n_arg == pg.evaluate("Generatore.catalogo().length") and n_arg >= 20, 'argomenti: tutti selezionati (%d)' % n_arg)
     pg.screenshot(path='test/gen-argomenti.png', full_page=True)
-    pg.click('.gen-piede button:has-text("Avanti")'); pg.wait_for_selector('.gen-resa')
-    ok('= 3 argomenti al giorno' in pg.inner_text('.gen-resa'), 'tempo: 6 h / 100 min = 3 al giorno')
-    pg.click('.gen-piede button:has-text("Avanti")'); pg.click('.gen-piede button:has-text("Avanti")'); pg.wait_for_selector('.gen-anteprima')
+    pg.wait_for_selector('.gen-resa:visible')
+    ok('3 argomenti al giorno (6 h ÷ 100 min)' in pg.inner_text('.gen-resa'), 'tempo: 6 h / 100 min = 3 al giorno')
+    pg.click('.pai-schede summary:has-text("Anteprima")'); pg.wait_for_selector('.gen-anteprima .gen-giorno-riga')
     pg.screenshot(path='test/gen-anteprima.png', full_page=True)
     ok('Flashcard' in pg.locator('.gen-anteprima').inner_text() and 'Richiamo attivo' in pg.locator('.gen-anteprima').inner_text(),
        'fase 10: i metodi con durata sono visibili nei giorni dell’anteprima')
@@ -56,7 +56,7 @@ with sync_playwright() as p:
     ok(sr.get('SIM-3') == '2027-01-07' and sr.get('REV-3') == '2027-01-08' and sr.get('SIM-2', '9') < '2027-01-07', 'finale 3 (emergenza): solo D−3 nella finestra %s' % sr)
     sr = sim_rev(0)
     ok(len([k for k in sr if k.startswith('SIM-')]) == 3 and all(v < '2027-01-09' for v in sr.values()), 'senza settimana finale: tutte nella fase prestazione %s' % sr)
-    pg.click('text=✓ Crea il piano'); pg.wait_for_timeout(300)
+    pg.click('.foglio-testa .forte'); pg.wait_for_timeout(300)
     pg.wait_for_selector('.dialogo'); ok('Piano di raffinamento' in pg.inner_text('.dialogo'), 'propone di nascondere il raffinamento che si sovrappone')
     pg.click('.dialogo button:has-text("Sì, nascondi")'); pg.wait_for_timeout(200)
     ok(pg.evaluate("Studio.pianiAttivi().map(p => p.id).includes('piano-raffinamento')") is False and pg.evaluate("Studio.pkPiani().some(p => p.id === 'piano-raffinamento')"), 'nascosto, non cancellato')
@@ -123,10 +123,9 @@ with sync_playwright() as p:
     ok(pg.locator('.piano-righello button', has_text='Ripianifica').count() == 1, 'pulsante ripianifica per il piano generato (nel righello, redesign 14/12)')
 
     # --- rigenera: i giorni passati restano, gli step già fatti escono ---
-    azione_piano(pg, 'Rigenera con i dati di oggi'); pg.wait_for_selector('.gen-passi')
-    ok(pg.input_value('.visore input[type=date] >> nth=1') == '2026-12-14', 'rigenera: riparte da oggi')
-    for _ in range(4): pg.click('.gen-piede button:has-text("Avanti")')
-    pg.click('text=✓ Sostituisci il piano'); pg.wait_for_timeout(300)
+    azione_piano(pg, 'Rigenera con i dati di oggi'); pg.wait_for_selector('.pai-schede:visible')
+    ok(pg.input_value('.pai-schede input[type=date]') == '2026-12-14', 'rigenera: riparte da oggi')
+    pg.click('.foglio-testa .forte:has-text("Sostituisci")'); pg.wait_for_timeout(300)
     p2 = pg.evaluate("Studio.pkPiani().filter(p => /^gen-/.test(p.id))")
     ok(len(p2) == 1 and p2[0]['id'] == pid, 'rigenera: stesso piano, nessun doppione')
     ok(p2[0]['giorni'][0]['data'] == '2026-12-11', 'rigenera: i giorni passati restano')

@@ -74,8 +74,8 @@ const PianoCrea = (() => {
   }
 
   /** `dalLibro`: true = il libro più adatto della Biblioteca; un id = proprio quel libro (dalla scheda del libro). */
-  function apri(dalLibro: boolean | string = false): void { void PianiAI.adatta(A => apri0(A, dalLibro)); }
-  function apri0(A: typeof AdattaPiano, dalLibro: boolean | string): void {
+  function apri(dalLibro: boolean | string = false, gen?: AvvioSchede): Promise<void> { return PianiAI.adatta(A => apri0(A, dalLibro, gen)); }
+  function apri0(A: typeof AdattaPiano, dalLibro: boolean | string, gen?: AvvioSchede): void {
     const tutti = () => libriScelta({ serve: 'uno' }), libri = tutti();   // U-052 (R10): l'unica sorgente dei libri
     const l0 = typeof dalLibro === 'string' ? libri.find(l => l.id === dalLibro) : dalLibro ? libri.find(l => (l.indice || []).length) || libri[0] : undefined;
     // K-08: una materia nuova ha il suo codice subito, ma il record nasce solo col piano salvato
@@ -314,10 +314,10 @@ const PianoCrea = (() => {
       esito,
       h('p.tenue.piccolo.pai-piede', null, 'Se le ore non bastano ti mostro cosa togliere per farcela, senza spendere token.'));
     // ---------- bozza: salvata a ogni modifica, ripresa dopo che iOS ha ricaricato l'app; via col piano creato o con Annulla ----------
-    let toccato = false, salvaT = 0;
+    let toccato = false, salvaT = 0, sch: ReturnType<typeof PianoSchede.monta> | undefined;
     const statoBozza = (): Bozza => ({ quando: Date.now(), blocchi: blocchi.map(b => b.stato()), data: data.value, ore: oreMax.value, giorni: giorni.map(c => c.checked),
       av: { int: intensita.value, par: partenza.value, ob: obiettivo.value, da: oraDa.value, a: oraA.value, sera: sera.limite() || '', prof: profondita.value, lg: logica.value, ai: usaAI.checked, gf: giorniFinale } });
-    const segna = () => { toccato = true; clearTimeout(salvaT); salvaT = window.setTimeout(() => { if (!creato) try { localStorage.setItem(BOZZA, JSON.stringify(statoBozza())); } catch (_) { /* memoria piena o privata */ } }, 250); };
+    const segna = () => { if (sch?.attiva()) return; toccato = true; clearTimeout(salvaT); salvaT = window.setTimeout(() => { if (!creato) try { localStorage.setItem(BOZZA, JSON.stringify(statoBozza())); } catch (_) { /* memoria piena o privata */ } }, 250); };
     corpo.addEventListener('input', segna); corpo.addEventListener('change', segna);
     function riprendi(x: Bozza): void {
       blocchi.splice(0).forEach(b => b.el.remove());
@@ -329,12 +329,13 @@ const PianoCrea = (() => {
       corpo.dispatchEvent(new Event('input', { bubbles: true }));   // ripresa = modifica: Annulla chiede prima di buttarla
       avviso('Bozza ripresa.');
     }
-    const sh = foglio({ titolo: 'Crea piano', etichettaSalva: 'Crea', corpo, salva: () => { void crea(sh); return false; },
+    const sh = foglio({ titolo: gen ? 'Rigenera il piano' : 'Crea piano', etichettaSalva: gen ? 'Sostituisci' : 'Crea', corpo, salva: () => { if (sch?.attiva()) sch.crea(sh); else void crea(sh); return false; },
       allaChiusura: () => { clearTimeout(salvaT); if (toccato && !creato) viaBozza(); } });
     aggiungi(l0); quando();
     // 04/12: «dall'indice del libro» senza libri nella Biblioteca → campo indice in vista, niente vicolo cieco
     if (dalLibro && !l0) esito.textContent = 'Nessun libro nella Biblioteca: incolla l’indice nel blocco della materia o aggiungi il libro dalla Biblioteca.';
     avvisiBio();
+    if (typeof PianoSchede !== 'undefined' && (gen || tutteLeSchede().length)) sch = PianoSchede.monta({ corpo, data, ore: oreMax, giorni }, gen);   // I4: «Parti da»
     // 156: il tutorial di «Avanzate» quando la riga entra in vista (col blocco materia più alto sta sotto la piega a 360 px)
     if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) {
       const s = corpo.querySelector('.pai-avanzate > summary')!, io = new IntersectionObserver(e => { if (e[0].intersectionRatio >= 1) { io.disconnect(); setTimeout(() => conAiuti(() => Aiuti.uno('paiavanzate'), true), 400); } }, { threshold: 1 });
@@ -342,15 +343,6 @@ const PianoCrea = (() => {
     }
   }
 
-  /** B3 (dati da MappaPiano.letture): «Libro.pdf: indice a pag. 5–7 del PDF, scarto +12, 24 voci; il contenuto finisce a pag. 301 (Bibliografia)». */
-  function descriviLetture(letture: ReturnType<typeof MappaPiano.letture>): string {
-    const rng = (p: number[]) => p.length > 1 ? p[0] + '–' + p[p.length - 1] : String(p[0]);
-    return letture.map(l => l.nome + ': ' + (l.ocr ? '[OCR ita+eng] ' : '') + (l.esito === 'scansione' ? 'PDF senza testo (scansione' + (l.ocr ? ', nulla di leggibile con l’OCR' : ', OCR non riuscito: serve la connessione la prima volta') + '): incolla l’indice nel blocco della materia'
-      : l.esito === 'bib' ? 'indice della Biblioteca, ' + l.voci + ' argomenti' + (l.scarto != null ? ', pagine del PDF = pagine del libro ' + (l.scarto >= 0 ? '+' : '') + l.scarto : '')
-      : l.esito === 'assente' ? 'indice non trovato, piano sull’intero file: incolla l’indice nel blocco della materia'
-      : 'indice ' + (l.esito === 'fine' ? 'in fondo, ' : '') + 'a pag. ' + rng(l.pagine!) + ' del PDF, ' + (l.scarto == null ? 'scarto non stimabile (pagine stampate)' : 'scarto ' + (l.scarto >= 0 ? '+' : '') + l.scarto)
-        + ', ' + l.voci + ' voci' + (l.fine ? '; il contenuto finisce a pag. ' + l.fine + ' (' + (l.apparato === 'indice' ? 'poi l’indice' : l.apparato) + ')' : ''))).join(' · ');
-  }
   /** Esito della creazione: un piano con i dettagli di sempre, più piani in una riga per materia. Il gradino scelto si dice. */
   function annuncia(rr: Awaited<ReturnType<typeof Pianificatore.creaPiano>>[]): void {
     const gr = (p: PkPianoAI) => p.gradino ? ' · gradino ' + p.gradino.g + (p.gradino.compresse ? ', ' + p.gradino.compresse.length + ' unità compresse' : '') + (p.gradino.fuori ? ', ' + p.gradino.fuori.length + ' fuori' : '') : '';
@@ -358,7 +350,7 @@ const PianoCrea = (() => {
     const fc = PianiAI.fraseCarico(), vedi = fc ? [{ testo: 'Vedi l’avviso', fn: () => document.querySelector('.pai-carico:not(.pai-carico-oggi)')?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }] : [];
     if (rr.length > 1) { avviso(rr.length + ' piani creati: ' + rr.map(r => nomeMateria(r.piano!.vincoliAI.materiaCodice) + ' (' + r.piano!.statoFattibilita + gr(r.piano!) + ')').join(', ') + (fc ? '. ' + fc : '') + '.', fc ? 14000 : 9000, undefined, vedi.length ? vedi : undefined); return; }
     const r = rr[0], p = r.piano!, pg = p.programma;
-    const lett = typeof MappaPiano !== 'undefined' ? descriviLetture(MappaPiano.letture()) : '';
+    const lett = typeof MappaPiano !== 'undefined' ? ProgrammaPiano.descriviLetture(MappaPiano.letture()) : '';
     const az = [...(pg?.voci?.length ? [{ testo: 'Rapporto', fn: () => PianiAI.programma(p) }] : []), ...vedi];   // 157 allineamento 3
     const testoProg = (pg ? ' · programma: ' + (pg.applicato ? pg.escluse.length + ' unità fuori programma' : pg.motivo) : '') + (lett ? ' · ' + lett : '');
     avviso('Piano creato (' + p.statoFattibilita + gr(p) + (p.nota ? ' · ' + p.nota.slice(0, 200) : '') + ', fonte ' + (r.fonte === 'ai' ? 'AI · ' + r.chiamate + (r.chiamate > 1 ? ' chiamate' : ' chiamata') : 'indice locale · 0 token') + ')' + (r.segnali.attiva ? ' · +20% per le ipercorrezioni' : '') + (r.errore ? ' · AI non usata (' + IA.leggibile(r.errore) + '): piano dall’indice locale' : '')

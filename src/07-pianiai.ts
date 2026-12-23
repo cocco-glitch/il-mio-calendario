@@ -90,8 +90,12 @@ const PianiAI = (() => {
     caricaChunk('profilo-studio.js', () => typeof ProfiloStudio !== 'undefined').then(() => ProfiloStudio.apri(crea), () => { avviso('Profilo non disponibile: controlla la connessione.'); return null; });
 
   /** 08/12: il wizard sta nel chunk piano-crea.js (07-pianocrea.ts). `dalLibro`: true = il libro più adatto della Biblioteca; un id = quel libro. */
-  function apri(dalLibro: boolean | string = false): void {
-    caricaChunk('piano-crea.js', () => typeof PianoCrea !== 'undefined').then(() => PianoCrea.apri(dalLibro), () => avviso('Creazione del piano non disponibile: controlla la connessione.'));
+  let aprendo = false;   // un doppio tocco mentre i pezzi si caricano apriva due moduli
+  function apri(dalLibro: boolean | string = false, gen?: AvvioSchede): void {
+    if (aprendo) return; aprendo = true;
+    // I4: con schede nei corsi (o per rigenerare un piano gen-…) serve anche la parte delle schede; se non si carica, resta il resto del modulo
+    const schede = gen || tutteLeSchede().length ? caricaMotoreStudio().then(caricaControlliSessione).catch(e => console.warn('Metodi del piano', e)).then(() => caricaChunk('piano-schede.js', () => typeof PianoSchede !== 'undefined')).catch(e => { if (gen) throw e; }) : Promise.resolve();
+    schede.then(() => caricaChunk('piano-crea.js', () => typeof PianoCrea !== 'undefined')).then(() => PianoCrea.apri(dalLibro, gen), () => avviso('Creazione del piano non disponibile: controlla la connessione.')).finally(() => { aprendo = false; });
   }
 
   // ---------- hook post-quiz (Stadio 5, 0 token) ----------

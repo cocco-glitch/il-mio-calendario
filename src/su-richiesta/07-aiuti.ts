@@ -20,9 +20,9 @@ const Aiuti = (() => {
     { id: 'agendaoggi', dove: ['oggi'], sel: '.agenda-oggi .ag-lista', testo: 'Impegni e promemoria di oggi in un solo elenco: a sinistra l’ora, in cima gli scaduti. Da 5 voci in su se ne vedono 3 e «Altri N nel calendario» apre il giorno intero. Tieni premuta una riga per le azioni.' },
     { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz. Se il piano è nato dal gradino 2 in su, solo lezione e quiz.' +
       'Un argomento di poche pagine fa tutti i livelli in una sessione (L1–L4): il suo menu ha la mappa e il quiz di tutti i livelli.' },
-    { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'Progressi: in cima esami e simulazioni, poi giorni di fila, schede fatte e tempo di studio; in fondo ogni materia con «ricordo oggi» (alto, medio o basso: stima a fasce, non tarata su di te), quanto ricorderai all’esame senza ripassi e «a rischio · Ripassa». Sotto, gli argomenti da aprire.' },
+    { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'Progressi: in cima esami e simulazioni, poi giorni di fila, schede fatte e tempo di studio; in fondo ogni materia con «ricordo oggi» (alto, medio o basso: stima a fasce, non tarata su di te), quanto ricorderai all’esame senza ripassi e «a rischio · Ripassa». ' },
     { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» riprende il PDF. Nel ⋯ trovi indice, ricerca e OCR. Per le figure in Claude apri il PDF nella PWA con Drive collegato.' },
-    { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: quiz e piani lo trovano pronto. Se l’indice del PDF non si legge, uso i segnalibri, con le pagine del PDF. Se è stampato e il PDF non ha numeri di pagina, chiedo una pagina sola per libro. Crea › Quiz «Dall’indice del libro» estrae da solo l’indice di un libro appena aggiunto.' },
+    { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: quiz e piani lo trovano pronto. Se l’indice del PDF non si legge, uso i segnalibri, con le pagine del PDF. Se è stampato e il PDF non ha numeri di pagina, chiedo una pagina sola per libro.' },
     { id: 'bibargomenti', dove: ['biblioteca'], sel: '.bib-indice-menu', testo: 'Tocca un argomento per aprirlo nel lettore; le voci ⚠ si toccano per correggere la pagina. L’ultimo argomento va fino a fine libro: «da p. 7» finché manca la corrispondenza delle pagine.'
       + ' Nel lettore, senza corrispondenza le voci sono grigie: si calcola da sola dal PDF, se ha i numeri di pagina, se no in Obiettivo → Fonti → ⚙️ Pagine. Nel ⋯: solo da controllare, correggi una pagina, estrai di nuovo.' },
     { id: 'bibripara', dove: ['biblioteca'], sel: '.bib-ripara', testo: 'Ripara errori controlla solo le voci ⚠: cerca ogni argomento nelle pagine del libro e propone la pagina giusta. Spunta e tocca «Applica»; «Annulla» rimette com’era.' },
@@ -42,7 +42,7 @@ const Aiuti = (() => {
       + ' in Impostazioni › Accessibilità › Contenuto letto ad alta voce (iOS 26: Lettura e voce) attiva «Leggi selezione», poi Voci › Italiano › una «Migliorata» (oltre 100 MB, Wi-Fi).'
       + ' Nella lezione seleziona il testo › «Pronuncia», o due dita giù dall’alto. Android: Accessibilità › Output sintesi vocale › Google › Installa dati vocali › Italiano.' },
     { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo per cambiare vista: recenti, preferiti, Drive, cartelle, lezioni e cestino sono qui.' },
-    { id: 'biblezioni', dove: ['biblioteca'], sel: '[aria-label="Lezioni"] .bib-apri', testo: 'Qui ci sono le lezioni create in Claude, con il punto in cui sei. Tocca per riprendere. Tieni premuto per ricominciare, ascoltarla o aprire il libro. Le parti vuote si completano in Claude. «Cerca…» filtra anche le lezioni; dalla Panoramica di un libro, «Lezioni di questo libro» mostra solo le sue.' },
+    { id: 'biblezioni', dove: ['biblioteca'], sel: '[aria-label="Lezioni"] .bib-apri', testo: 'Le lezioni create in Claude: tocca per riprendere. Tieni premuto per ricominciare, ascoltarla o aprire il libro. Le parti vuote si completano in Claude. «Cerca…» filtra anche le lezioni; nella Panoramica di un libro ci sono solo le sue.' },
     { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
     { id: 'manobarra', dove: [], sel: '.mano-barra > .tendina-btn', testo: 'Barra su una riga: ritocca penna, evidenziatore o gomma per tipo e spessore, il cerchio per i colori. ⋯: Foglio, Inserisci e Dito. ▴ lascia solo lo strumento attivo con annulla e ripeti.' },
     { id: 'manopenna', dove: [], sel: '.mano-attrezzi [aria-label^="Penna"]', testo: 'Tieni premuto la penna: il dito scrive o scorre, tipo e spessore. Anche in fondo al ⋯.' },
@@ -89,10 +89,11 @@ const Aiuti = (() => {
       ' «Rapporto» (o 📋 Programma d’esame nel piano) dice voce per voce: verificata con pagina e frase, da controllare, non trovata. Lezione e quiz partono da quelle pagine. Il 📎 degli Appunti legge anche Word e il testo delle foto.' },
     // voce 4c (20/12): «↻ Ricalcola…» del ⋯ del piano (era «Ore e livello» + «Ricalcola da oggi») con l'«Ordine» dei materiali
     { id: 'ricalcola', dove: [], sel: '.pai-ordine select', testo: 'Ricalcola da oggi ciò che manca; le voci fatte restano. «Ordine»: per argomento, del corso, prerequisiti prima o misto (utile con esercizi e casi da distinguere). Senza argomenti nel piano l’AI li etichetta una volta (token qui sotto), poi 0 token. Intensità e profilo: Avanzate.' },
+    { id: 'paischede', dove: [], sel: '.pai-parti', testo: '«Parti da»: un libro o il suo indice, oppure le schede dei corsi. Data, ore e giorni restano. Argomenti e anteprima sono piegati.' },
     { id: 'paibozza', dove: [], sel: '.pai-bozza', testo: 'Crea piano si salva da solo mentre scrivi: se l’app si chiude, riaprilo e tocca «Riprendi». «Ricomincia» butta la bozza.' },
-    { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI, piegati con i valori di sempre. «4 · Personalizzata»: ore a tua scelta, anche oltre 7.' },
+    { id: 'paiavanzate', dove: [], sel: '.pai-avanzate > summary', testo: 'Intensità, orari, indice e AI, piegati con i valori di sempre. «4 · Personalizzata»: ore a scelta, anche oltre 7.' },
     { id: 'apmodello', dove: [], sel: '.appunto-modelli > summary', testo: 'Il modello della pagina si sceglie in questa riga: Lezione, Cornell, Esercizio, Formula, Definizione e altri. Toccala per aprirla.' },
-    { id: 'altreopzioni', dove: [], sel: '.centro-altre > summary, .cq-quantita > summary', testo: 'Le opzioni usate meno spesso sono piegate qui, con i valori di sempre. Tocca la riga per aprirle.' },
+    { id: 'altreopzioni', dove: [], sel: '.centro-altre > summary, .cq-quantita > summary', testo: 'Qui stanno le opzioni usate meno spesso, con i valori di sempre.' },
     // 06/12 (⭐ tasti multifunzione): un «Tieni premuto per…» per ogni tasto nuovo con il tocco prolungato
     { id: 'lungoevento', dove: ['cal'], sel: 'button.voce-lista.ha-lungo', testo: 'Tieni premuto un impegno per modificarlo, duplicarlo o eliminarlo.' },
     { id: 'lungotask', dove: ['task', 'cal'], sel: '.voce-lista.task .voce-corpo.ha-lungo', testo: 'Tieni premuto per completare, rimandare a domani, modificare o eliminare.' },
@@ -174,15 +175,15 @@ const Aiuti = (() => {
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
     ['2026-12-23', 'App installata: si aggiorna da sola; in Altro, «Cerca aggiornamenti».', ['adesso']],
+    ['2026-12-23', '«Crea piano» è un modulo solo: libro, indice o schede dei corsi, in «Parti da».', ['paischede']],
+    ['2026-12-23', 'Wind e il campo di Oggi: aprono e cercano subito, creano solo col tuo tocco, non eliminano mai.', ['mascotte']],
+    ['2026-12-23', 'Chiave Claude: il tetto di spesa vale anche con più richieste insieme. Vedi per che cosa in Altro › Studio e AI.', ['adesso']],
+    ['2026-12-23', 'Se un dato fa cadere la prima schermata, l’app riparte senza. È in Altro › Dati e backup.', ['daparte']],
     ['2026-12-23', 'Testo minimo più grande. Nel Mese più lettere, senza «…».', ['aspetto']],
     ['2026-12-23', 'Indietro, Esc e un tocco fuori chiudono solo ciò che sta sopra, anche una figura.', ['lezione']],
     ['2026-12-23', 'Quiz da un libro: fino a 3 problemi con calcolo; se sbagli l’app dice perché.', ['quiztipi']],
     ['2026-12-23', 'Lezione: se qualcosa non torna, tocca «C’è un errore?»: Wind ricontrolla sul libro.', ['lezione']],
     ['2026-12-23', 'Negli appunti 200+10%= fa 220. Corretti sin(45)^2 e log(1000)^2.', ['adesso']],
-    ['2026-12-23', 'Wind e il campo di Oggi: aprono e cercano subito, creano solo con un tuo tocco, non eliminano mai.', ['mascotte']],
-    ['2026-12-23', 'Chiave Claude: il tetto di spesa vale anche con più richieste insieme. In Altro › Studio e AI vedi per che cosa.', ['adesso']],
-    ['2026-12-23', 'Se un dato fa cadere la prima schermata, l’app riparte senza, o ti chiede. Lo rimetti da Altro › Dati e backup.', ['daparte']],
-    ['2026-12-23', 'Blocco facoltativo dopo 14 giorni senza un accesso a Google. In Altro › Dati e backup, spento all’inizio.', ['blocco14']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

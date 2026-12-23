@@ -257,14 +257,30 @@ for (const [nm, q, dati, passi, r] of [
 { const T = { ...pr(D(['T_1', 20, '°C'], ['T_2', 70, '°C']), S(['ΔT', 'T_2-T_1', 'K'])), diff: true }, C = pr(D(['T_1', 20, '°C'], ['ΔT', 15, 'K']), S(['T_2', 'T_1+ΔT', '°C'])), K = pr(D(['T', 300, 'K'], ['k', 2, '']), S(['T_2', 'T*k', 'K']));
   for (const x of ['50 gradi', '50 degrees', '50 gradi centigradi', '50 gradi Celsius', '50 °C', '50 K']) t(val(T, x) && !P.manca(x, T), 'differenza di temperatura: «' + x + '» vale');
   t(val(C, '35 gradi') && val(C, '35 degrees Celsius') && !val(C, '40 gradi'), 'temperatura in °C: «35 gradi» vale'); t(!val(K, '600 gradi'), 'temperatura assoluta in K: «gradi» non basta'); }
-// 14. «ogni N» nella risposta: la stessa base si ignora, un'altra si converte, mai «sbagliato» muto; vale solo per il dato che moltiplica il risultato
-for (const [dati, f, u, y, si, no] of [
-  [D(['n', 12, ''], ['T', 5000, ''], ['k', 10000, '']), 'n/T*k', '', 24, ['24 ogni 10000', '24 casi ogni 10.000 persone-anno', '24 cases per 10,000 person-years', '24 casi/10000 abitanti', '24 casi su 10 000', '2,4 ogni 1000', '0,24 ogni 100 persone', '12 ogni 5000', '240 per 100,000 people'], ['24 ogni 5000', '24 ogni 1000', '25 ogni 10000', '2,4 ogni 10000']],
-  [D(['g', 3, 'pezzi'], ['L', 800, 'pezzi'], ['k', 1000, 'pezzi']), 'g/L*k', 'pezzi', 3.75, ['3,75 pezzi ogni 1000', '3.75 faulty items in 1000', '0,375 ogni 100'], ['3,75 ogni 800', '3,75 ogni 100']],
-  [D(['m', 6, 'g'], ['n', 400, ''], ['k', 1000, '']), 'm/n*k', 'g', 15, ['15 g ogni 1000 semi', '15000 mg per 1000 seeds', '1,5 g ogni 100 semi'], ['15 g ogni 400 semi', '15 mg ogni 1000 semi']]]) {
-  const p = pr(dati, S(['y', f, u])); for (const x of si) t(val(p, x) && !P.manca(x, p), '«' + x + '» vale ' + y);
-  for (const x of no) t(!val(p, x), '«' + x + '» non vale ' + y); }
-{ const p = pr(D(['n', 12, ''], ['T', 5000, ''], ['k', 10000, '']), S(['y', 'n/T*k', ''])), m = x => P.valuta(x, p).motivo; t(/potenza di dieci/.test(m('24 ogni 1000')), '«ogni N» sbagliato: si dice perché (' + m('24 ogni 1000') + ')');
-  const q = pr(D(['e', 3, ''], ['b', 1000, ''], ['r', 5000, '']), S(['y', 'e/b*r', ''])); t(val(q, '15') && !val(q, '15 ogni 1000'), 'la base al denominatore non conta: 15 in tutto non è 15 ogni 1000');
-  const z = pr(D(['a', 650, ''], ['b', 200, '']), S(['y', 'a/b', ''])); t(val(z, '650/200') && val(z, '3,25'), 'una frazione resta una frazione'); const w = P.valuta('3,25 ogni 100 casi', z); t(!w.ok && w.motivo, 'senza una base nel conto, «ogni 100» non è mai uno sbagliato muto (' + w.motivo + ')'); }
+// 14. «ogni N» nella risposta: la stessa base si ignora, un'altra si converte, mai «sbagliato» muto. La base è il numero che la domanda nomina dopo «ogni/per/su…» e che moltiplica il risultato
+{ const pq = (q, dati, passi) => { const d = { q, num: pr(dati, passi) }, no = P.prepara(d)[0]; t(!no, 'si prepara: ' + q.slice(0, 60) + (no ? ' → ' + no : '')); return d.num; };
+  const M = pq('In 5000 persone-anno ci sono 12 casi. Qual è l’incidenza ogni 10000 persone-anno?', D(['n', 12, ''], ['T', 5000, ''], ['k', 10000, '']), S(['y', 'n/T*k', '']));
+  const E = pq('There are 12 cases over 5000 person-years. What is the incidence per 10,000 person-years?', D(['n', 12, ''], ['T', 5000, ''], ['k', 10000, '']), S(['y', 'n/T*k', '']));
+  const Q = pq('Su 800 pezzi controllati 3 sono difettosi. Quanti pezzi difettosi ci si aspetta ogni 1000 pezzi?', D(['g', 3, 'pezzi'], ['L', 800, 'pezzi'], ['k', 1000, 'pezzi']), S(['y', 'g/L*k', 'pezzi']));
+  const G = pq('Un campione di 400 semi pesa 6 g. Quanto pesano, in g, i semi per 1000 unità?', D(['m', 6, 'g'], ['n', 400, ''], ['k', 1000, '']), S(['y', 'm/n*k', 'g']));
+  for (const [p, si, no] of [
+    [M, ['24 ogni 10000', '24 casi ogni 10.000 persone-anno', '24 casi/10000 abitanti', '24 casi su 10 000', '2,4 ogni 1000', '0,24 ogni 100 persone', '12 ogni 5000', '24/10000', '24 / 10.000', '24 per 10^4', '24 ogni 10⁴ persone', '48/2', '2400/100'], ['24 ogni 5000', '24 ogni 1000', '25 ogni 10000', '2,4 ogni 10000', '25/10000', '24/5000', '24 per 10^3']],
+    [E, ['24 cases per 10,000 person-years', '240 per 100,000 people', '24 out of 10,000', '24 per 10^4 person-years'], ['24 per 1,000']],
+    [Q, ['3,75 pezzi ogni 1000', '3.75 faulty items in 1000', '0,375 ogni 100', '3,75/1000'], ['3,75 ogni 800', '3,75 ogni 100']],
+    [G, ['15 g ogni 1000 semi', '15000 mg per 1000 seeds', '1,5 g ogni 100 semi'], ['15 g ogni 400 semi', '15 mg ogni 1000 semi']]]) {
+    for (const x of si) t(val(p, x) && !P.manca(x, p), '«' + x + '» vale'); for (const x of no) t(!val(p, x), '«' + x + '» non vale'); }
+  const m = P.valuta('24 ogni 1000', M).motivo; t(/potenza di dieci/.test(m), '«ogni N» sbagliato: si dice perché (' + m + ')');
+  for (const [n, x] of [['barre', '1' + '/1'.repeat(2e5)], ['ogni', '1' + ' ogni 1'.repeat(1e5)], ['spazi', '24 ogni' + ' '.repeat(3e5) + '10000']]) { const t0 = performance.now(); P.valuta(x, M); P.manca(x, M); P.cieco(x, M); const ms = performance.now() - t0; t(ms < 200, 'tempo con una base, ' + n + ': ' + ms.toFixed(0) + ' ms'); }
+  t(val(M, '24  ogni \n 10000'), 'spazi e a capo in più non contano');
+  // un numero tondo che moltiplica il risultato non è una base se la domanda non lo nomina così
+  const B = pq('Una coltura parte da 1000 batteri e raddoppia 3 volte. Quanti batteri ci sono alla fine?', D(['N', 1000, 'batteri'], ['n', 3, '']), S(['y', 'N*2^n', 'batteri'])), C = pq('Versi 1000 € al 5% annuo. Quanto hai dopo 1 anno, in €?', D(['C', 1000, '€'], ['i', 5, '%'], ['t', 1, '']), S(['y', 'C*(1+i*t)', '€']));
+  for (const [p, si, no] of [[B, ['8000', '8000 batteri'], ['800 per 100', '8000 batteri per 1000', '80 ogni 10']], [C, ['1050', '1050 €'], ['1050 € su 1000', '105 € ogni 100']]]) {
+    for (const x of si) t(val(p, x), '«' + x + '» vale'); for (const x of no) { const r = P.valuta(x, p); t(!r.ok && r.motivo, '«' + x + '» non vale, con il perché: ' + r.motivo); } }
+  // D (23/12): la domanda non nomina una base e «su 500» è il totale dei dati: si conta la parte, non è un'unità sconosciuta
+  for (const [p, si, no] of [
+    [pq('In un paese vivono 500 persone e il 4 % è malato. Quanti sono i malati?', D(['N', 500, 'persone'], ['q', 4, '%']), S(['y', 'N*q', 'persone'])), ['20', '20 su 500', '20 malati su 500 persone'], ['4 su 500', '20 su 100', '500 su 20', '20 ogni 500']],
+    [pq('A court reviews 250 contracts and 12 % are void. How many contracts are void?', D(['N', 250, 'contracts'], ['q', 12, '%']), S(['y', 'N*q', 'contracts'])), ['30', '30 out of 250', '30 in 250'], ['12 out of 250', '30 out of 300']]]) {
+    for (const x of si) t(val(p, x), '«' + x + '» vale: è la parte sul totale'); for (const x of no) t(!val(p, x), '«' + x + '» non vale'); }
+  const R = pq('Su 1000 pezzi 3 sono difettosi. Quanti difettosi ci sono in 5000 pezzi?', D(['e', 3, ''], ['b', 1000, ''], ['r', 5000, '']), S(['y', 'e/b*r', ''])); t(val(R, '15') && val(R, '15 in 5000') && !val(R, '15 ogni 1000'), 'la base al denominatore non conta: 15 in 5000 non è 15 ogni 1000');
+  const z = pr(D(['a', 650, ''], ['b', 200, '']), S(['y', 'a/b', ''])); t(val(z, '650/200') && val(z, '3,25'), 'una frazione resta una frazione'); const w = P.valuta('3,25 ogni 100 casi', z); t(!w.ok && w.motivo, 'senza una base, «ogni 100» non è mai uno sbagliato muto (' + w.motivo + ')'); }
 console.log('Problemi ' + ok + '/' + (ok + ko) + (ko ? '' : ' TUTTO OK')); process.exit(ko ? 1 : 0);

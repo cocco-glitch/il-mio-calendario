@@ -33,12 +33,10 @@ with sync_playwright() as p:
         # --- U5 + U4: dal riquadro, piano con materia scritta nel wizard; tocchi contati ---
         tocchi = 0
         pg.click('.inizia-3 button:has-text("Crea piano")'); tocchi += 1
-        pg.wait_for_selector('dialog.dialogo-sfondo[open]')
-        t = pg.inner_text('dialog.dialogo-sfondo')
-        ok('Ho una data d’esame' in t and 'Parto dall’indice del libro' in t, '%s: voci in lingua comune' % nome)
-        ok('Uso le schede' not in t and 'Intelligente' not in t, '%s: niente «dalle schede» senza schede, niente sigle' % nome)
-        pg.click('dialog.dialogo-sfondo button:has-text("Ho una data d’esame")'); tocchi += 1
-        pg.wait_for_selector('.campo-materia-nuova', state='attached')
+        pg.wait_for_selector('dialog[open] .campo-materia-nuova', state='attached')   # I4 (23/12): si apre subito il modulo, un tocco in meno
+        t = pg.inner_text('dialog[open]')
+        ok('esame' in t.lower() and pg.locator('dialog.dialogo-sfondo[open]').count() == 0, '%s: il modulo si apre senza passare da una scelta' % nome)
+        ok('Parti da' not in t and 'schede dei tuoi corsi' not in t.lower() and 'Intelligente' not in t, '%s: niente «dalle schede» senza schede, niente sigle' % nome)
         if pg.locator('.campo-materia select').count():   # in locale senza accesso il ruolo è «proprietario»: ci sono le materie base
             pg.select_option('.campo-materia select', '__nuova__'); tocchi += 1
             ok(pg.locator('.campo-materia-nuova').is_visible(), '%s: «＋ Nuova materia…» apre il campo di testo' % nome)
@@ -57,7 +55,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(600)
         r = pg.evaluate("({ piani: Studio.pkPiani().length, mat: Stato.tutti('materia').filter(m => !m.deleted && m.nome === 'Anatomia').length })")
         ok(r['piani'] >= 1 and r['mat'] == 1, '%s: piano e materia creati senza uscire dal wizard (%s)' % (nome, r))
-        ok(tocchi <= 6, '%s: %d tocchi (≤ 6)' % (nome, tocchi))
+        ok(tocchi <= 5, '%s: %d tocchi (≤ 5)' % (nome, tocchi))
         pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(e => e.remove())")
         d = pg.evaluate("[materiaPerNome('anatomia '), materiaPerNome('Anatomia'), Stato.tutti('materia').filter(m => !m.deleted && /anatomia/i.test(m.nome)).length]")
         ok(d[0] == d[1] and d[2] == 1, '%s: materia deduplicata per nome (%s)' % (nome, d))
