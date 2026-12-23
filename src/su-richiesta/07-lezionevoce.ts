@@ -163,7 +163,7 @@ const LezioneVoce = (() => {
       tts = t;
       via0.push(t.onLine?.(e => suona(e.id)) || (() => undefined),
         t.onPosition?.(e => { silenzio(e); if (righe[cur]?.id === e.id) t0 = performance.now() - e.ms; }) || (() => undefined),
-        t.onSound?.(e => { acceso = e.on; if (acceso && vivo) riacceso = true; disegnato ||= e.drawn; if (locale) { if (acceso) riprendi(); return; } const era = suono; suono = !disegnato || acceso; if (suono && !era && on && !vivo && (!fermo || sola)) riprendi(); else disegna(); }) || (() => undefined));
+        t.onSound?.(e => { acceso = e.on; if (acceso && vivo) riacceso = true; disegnato ||= e.drawn; if (locale) { if (!acceso) return; locale = suono = false; } const era = suono; suono = !disegnato || acceso; if (suono && !era && on && !vivo && (!fermo || sola)) riprendi(); else disegna(); }) || (() => undefined));
       // 23/12 (utente, iPad: lezione muta): lo stato iniziale può arrivare PRIMA del tasto (drawn: false). Conta la risposta di soundButton, poi l'ultimo `on`
       if (on && await chiediPosto(t, slot)?.catch(() => false)) { disegnato = true; suono = locale || acceso; }
     }, () => { preso = null; });
