@@ -476,3 +476,8 @@
 ## 20:33Z
 - CI 51429184053 su 6bac9616: 9 gruppi verdi, gruppo 6 ROSSO (chiedi_barra: «Torna alla lezione» riporta in cima, 90 → 0). NON pubblicato, NON rilanciato: B ha trovato e riprodotto la causa (posizione salvata solo all’evento «scroll»; il fuoco nel campo può arrivare prima). Difetto presente dal punto 2, non dal commit del 25%. A corregge, poi CI nuova e D sulla differenza.
 - Secondo caso della stessa radice: scorrendo col campo già attivo si torna alla posizione di prima. Da correggere se ci sta, se no limite scritto.
+
+## 20:34Z
+- D su Ricalcola b2b75808: NO per una frase falsa («Nemmeno 14 ore bastano» quando ne bastano 3 e mezza, con fascia corta). Rimedio provato, 3 byte. Un test più permissivo (Consigliato), già coperto da A6 in 64629f27. Il resto passa: ore dichiarate 13/13, sotto il 60%, 45 fatti → 0 fuori, 3.000 casi. Passato a C in un commit solo.
+- DA CHIEDERE ALL’UTENTE: con 12–14 ore scritte e fascia 8–23 il piano arriva a 10,9 ore nette, perché ogni 32 minuti ce ne sono 10 di pausa. Ore comprese le pause o nette?
+- Il SÌ di D all’unione di 6bac9616 decade con la CI rossa; quello ai conti resta se il codice dei conti non cambia.
