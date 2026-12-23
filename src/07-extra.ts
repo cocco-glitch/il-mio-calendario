@@ -161,6 +161,15 @@ const Timer = (() => {
 
 /** Minuti di una lezione corretti a mano; prima del 23/12 si riconoscono così: la voce, ma né materia né dispositivo. */
 const eCorrezione = (s: Sessione) => !!s.lz || !!s.k && !s.m && !s.sessioneOra && !s.dev;
+/** La voce senza il numero del ricalcolo («…~L1.r3» → «…~L1»). */
+const voceBase = (k: string) => k.replace(/\.r\d+$/, '');
+/** Le correzioni a mano: `prendi` dà quella della lezione in quel giorno (l'ultima; quelle di prima del 23/12 si trovano dalla voce) e la toglie da `resto`. */
+function correzioni(): { prendi(g: string, lez: string, voce?: string): Sessione | undefined; resto(): Sessione[] } {
+  const m = new Map<string, Sessione>();
+  for (const s of Stato.tutti<Sessione>('sessione')) if (eCorrezione(s)) { const c = s.data + '|' + (s.lz ? s.lz[0] : voceBase(s.k!)), p = m.get(c); if (!p || p.inizio < s.inizio) m.set(c, s); }
+  return { resto: () => [...m.values()], prendi: (g, lez, voce) => {
+    const x = g + '|' + lez, y = g + '|' + voceBase(voce || ''), a = m.get(x), b = m.get(y); m.delete(x); m.delete(y); return a && b ? a.inizio < b.inizio ? b : a : a || b; } };
+}
 /** Le lezioni con Wind nel registro d'uso: giorno → chiave della lezione → [secondi, di cui mentre andava il timer], tutti i dispositivi insieme.
  *  Il registro conta da sé il timer del suo dispositivo; quello di un altro (o delle righe e sessioni di prima) si stima dagli orari. */
 function lezioniStudiate(soloG?: string): Map<string, Map<string, [number, number]>> {
@@ -181,29 +190,34 @@ function correzioneLezione(lez: string, minuti: number): { minuti: number; salva
   const proposti = Math.round(gia ? gia.minuti + Math.max(0, sec - gia.lz![1]) / 60 : minuti);
   return { minuti: proposti, salva: (m, k, titolo) => { if (m > 0 && (gia || m !== proposti)) Stato.salva({ id, type: 'sessione', updatedAt: 0, data: g, inizio: dtStr(new Date()), minuti: m, k, titolo, lz: [lez, Math.round(sec), Math.round(tim)] } as Sessione); } };
 }
+/** Per il ritmo del piano (AdattaPiano): minuti per chiave di voce, timer + (R4, 16/12) lezione aperta dalla voce (Uso.perVoce, registro d'uso), o il numero corretto a mano più quello che si
+ *  fa dopo. 23/12: dalla lezione si toglie solo il tempo che il timer ha già dato a QUESTA voce; prima un timer nello stesso giorno la faceva saltare tutta. */
+function minutiPerVoce(): Map<string, number> {
+  const m = new Map<string, number>(), timer = new Map<string, number>(), cor = correzioni(), piu = (x: Map<string, number>, k: string, n: number) => x.set(k, (x.get(k) || 0) + n);
+  for (const s of Stato.tutti<Sessione>('sessione')) if (s.k && !eCorrezione(s)) { piu(m, s.k, +s.minuti || 0); piu(timer, voceBase(s.k) + '|' + s.data, +s.minuti || 0); }
+  if (typeof Uso !== 'undefined') Uso.perVoce((k, g, lez, sec, tim) => { const c = cor.prendi(g, lez, k);
+    return Math.max(0, (c ? c.minuti + Math.max(0, sec - (c.lz ? c.lz[1] : sec)) / 60 : sec / 60) - Math.min(tim / 60, timer.get(voceBase(k) + '|' + g) || 0)); }).forEach((x, k) => piu(m, k, x));
+  for (const s of cor.resto()) piu(m, s.k!, s.minuti);
+  return m;
+}
 /** Il tempo di studio, unica fonte (B-4, 23/12): sessioni del timer + lezioni con Wind. Gli stessi minuti valgono una volta: dalla lezione si toglie
  *  il tempo in cui andava il timer. Lezione corretta a mano (AdattaPiano.dopoTimer): vale il numero scritto, più quello che si fa dopo. */
 interface TempoG { data: string; m?: string; minuti: number; }
-/** Minuti di una sessione da sommare al timer: di una correzione, solo quelli che il timer non aveva già contato. */
-const minutiSessione = (s: Sessione) => Math.max(0, (+s.minuti || 0) - (s.lz ? s.lz[2] / 60 : 0));
 let tempoVer = -1, tempoFatto: TempoG[] = [];
 function tempoStudiato(): TempoG[] {
   if (tempoVer === Stato.ver) return tempoFatto;
-  const base = (k: string) => k.replace(/\.r\d+$/, ''), lz = new Map<string, { m?: string; piano?: string }>(), diVoce = new Map<string, string | undefined>(), corretta = new Map<string, Sessione>();
+  const lz = new Map<string, { m?: string; piano?: string }>(), diVoce = new Map<string, string | undefined>(), corrette = correzioni(), out: TempoG[] = [];
   for (const l of Stato.tutti<Rec & { fileId: string; pagine?: number[]; materia?: string; piano?: string }>('lezione')) if (l.pagine?.length) {
-    lz.set(l.fileId + ':' + l.pagine[0] + '-' + l.pagine[l.pagine.length - 1], { m: l.materia, piano: l.piano }); if (l.piano) diVoce.set(base(l.piano), l.materia); }
-  const materia = (k: string) => lz.get(k)?.m || Stato.prendi<Rec & { materia?: string }>(k.slice(0, k.lastIndexOf(':')))?.materia, out: TempoG[] = [];
-  for (const s of Stato.tutti<Sessione>('sessione')) {
-    const c = eCorrezione(s) ? s.data + '|' + (s.lz ? s.lz[0] : base(s.k!)) : '', p = c && corretta.get(c);   // più d'una nello stesso giorno: vale l'ultima
-    if (c) { if (!p || p.inizio < s.inizio) corretta.set(c, s); } else out.push({ data: s.data, m: s.m || (s.k ? diVoce.get(base(s.k)) : undefined), minuti: +s.minuti || 0 });
-  }
+    lz.set(l.fileId + ':' + l.pagine[0] + '-' + l.pagine[l.pagine.length - 1], { m: l.materia, piano: l.piano }); if (l.piano) diVoce.set(voceBase(l.piano), l.materia); }
+  const materia = (k: string) => lz.get(k)?.m || Stato.prendi<Rec & { materia?: string }>(k.slice(0, k.lastIndexOf(':')))?.materia;
+  for (const s of Stato.tutti<Sessione>('sessione')) if (!eCorrezione(s)) out.push({ data: s.data, m: s.m || (s.k ? diVoce.get(voceBase(s.k)) : undefined), minuti: +s.minuti || 0 });
   lezioniStudiate().forEach((x, g) => x.forEach(([sec, tim], k) => {
-    const c1 = g + '|' + k, piano = lz.get(k)?.piano, c2 = g + '|' + (piano ? base(piano) : ''), c = corretta.get(c1) || corretta.get(c2), [, s0, t0] = c ? c.lz || ['', sec, tim] : ['', 0, 0];
+    const c = corrette.prendi(g, k, lz.get(k)?.piano), [, s0, t0] = c ? c.lz || ['', sec, tim] : ['', 0, 0];
     const minuti = Math.round((c ? Math.max(0, c.minuti - t0 / 60) : 0) + Math.max(0, sec - s0) / 60 - Math.max(0, tim - t0) / 60);
-    corretta.delete(c1); corretta.delete(c2);
     if (minuti > 0) out.push({ data: g, m: materia(k), minuti });
   }));
-  corretta.forEach(s => { const minuti = Math.round(minutiSessione(s)); if (minuti > 0) out.push({ data: s.data, m: s.lz ? materia(s.lz[0]) : diVoce.get(base(s.k!)), minuti }); });   // registro svuotato o riassunto: resta il numero scritto
+  // registro svuotato o riassunto: resta il numero scritto, meno il tempo che era già nel timer
+  corrette.resto().forEach(s => { const minuti = Math.round(s.minuti - (s.lz ? s.lz[2] / 60 : 0)); if (minuti > 0) out.push({ data: s.data, m: s.lz ? materia(s.lz[0]) : diVoce.get(voceBase(s.k!)), minuti }); });
   tempoVer = Stato.ver; return tempoFatto = out;
 }
 function minutiStudio(da: Date, a: Date, m?: string): number {

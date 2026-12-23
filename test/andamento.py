@@ -35,6 +35,15 @@ with sync_playwright() as p:
               return [[...D.querySelectorAll('*')].filter(e => e.getClientRects().length && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1)).map(e => e.className + ''), Math.min(...r.map(x => x.width)), Math.min(...r.slice(1).map((x, i) => x.left + x.width / 2 - r[i].left - r[i].width / 2))]; }""")
             ok(not f[0] and f[1] >= 24 and f[2] >= 13, 'F testo %s: niente fuori, punti larghi %d px, a %d px l’uno dall’altro (%s)' % (s, f[1], f[2], f[0][:3]))
             if os.environ.get('FOTO'): pg.screenshot(path='%s/andamento_%s.png' % (os.environ['FOTO'], s))
+    # G (23/12, verifica di D): esami diversi non si uniscono: due piani con lo stesso titolo, due eliminati, «Quiz 2026» e «Quiz 2027»; nome lungo
+    pg.evaluate("l => { document.querySelectorAll('.foglio-sfondo').forEach(x => x.remove()); for (const r of [...Stato.tutti('simulazione'), ...Stato.tutti('pacchetto')]) Stato.elimina(r.id); return Stato.unisci(l.map(r => ({ ...r, updatedAt: Date.now() + 1000 }))); }",
+        [{**PIANO, 'id': 'pk-e%d' % n, 'contenuto': {**PIANO['contenuto'], 'id': 'e%d' % n, 'titolo': 'Economia'}} for n in (1, 2)]
+        + [sim('g%d' % n, '2026-12-%02d' % (n + 1), nome, pct, **k) for n, (nome, pct, k) in enumerate([('Simulazione 1', 40, {'piano': 'e1'}), ('Simulazione 1', 90, {'piano': 'e2'}), ('Simulazione 2', 60, {'piano': 'e1'}), ('Simulazione 2', 95, {'piano': 'e2'}),
+            ('Economia', 10, {}), ('Simulazione 1', 30, {'piano': 'x1'}), ('Simulazione 1', 80, {'piano': 'x2'}), ('Simulazione 2', 35, {'piano': 'x1'}), ('Quiz 2026', 50, {}), ('Quiz 2027', 70, {}), ('Q' * 70, 55, {})])])
+    pg.evaluate(APRI); pg.wait_for_selector('dialog[open] h3'); pg.wait_for_function(FERMO)
+    g = pg.evaluate("() => [...document.querySelectorAll('.an-prova')].map(e => [e.querySelector('b').textContent, [...e.querySelectorAll('li')].map(x => +/(\\d+)%/.exec(x.textContent)[1]).reverse()])"); d = dict((k, v) for k, v in g)
+    ok(len(d) == len(g) == 8 and sorted(v for v in d.values() if v) == [[30, 35], [40, 60], [90, 95]] and sum('Piano eliminato · ' in k for k in d) == 2 and sum(k.startswith('Economia · ') for k in d) == 3 and 'Quiz 2026' in d and 'Quiz 2027' in d, 'G otto serie separate, le uguali si distinguono dalle date (%s)' % g)
+    ok(pg.evaluate("() => Math.max(...[...document.querySelectorAll('.an-prova b')].map(e => e.getBoundingClientRect().right)) <= innerWidth"), 'G un nome lungo senza spazi va a capo')
     ok(not re.search(r'\d{4}-\d\d-\d\d', pg.inner_text('dialog[open]')), 'F nessuna data scritta al contrario')
     b.close()
 print('TUTTO OK andamento delle simulazioni' if not err else 'ERRORI: %d' % len(err)); raise SystemExit(1 if err else 0)

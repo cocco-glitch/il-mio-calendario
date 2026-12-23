@@ -62,6 +62,20 @@ with sync_playwright() as p:
         ('timer su un dispositivo non aggiornato', [uso(G, [['lz', 'f1:1-5', 540, 2400, 1, 0]]), ses('a', G, '09:00', 40, m='Fisiologia')], 40),
     ]:
         pg.evaluate(PONI, [LEZ] + righe); v = [m(G, G), m(G, G, 'Fisiologia')]; ok(v == [attesi, attesi], 'D bis %s: %d (%s)' % (nome, attesi, v))
+    # I (23/12, verifica di D): i minuti che la voce porta nel ritmo del piano
+    L40, tv, tl = uso(G, [['lz', 'f1:1-5', 540, 2400, 1, 2400]]), ses('a', G, '09:00', 40, m='Fisiologia', k='Fis-1~L1', dev='x'), ses('a', G, '09:00', 40, dev='x')
+    for nome, righe, attesi in [
+        ('lezione tutta col timer della voce', [L40, tv], 40), ('…corretta a 30', [L40, tv, corr(30, 2400, 2400)], 40),
+        ('col timer libero, corretta a 30', [L40, tl, corr(30, 2400, 2400)], 30), ('col timer libero, non corretta', [L40, tl], 40),
+        ('col timer di un’altra voce, corretta a 30', [L40, {**tv, 'k': 'Fis-2~L1'}, corr(30, 2400, 2400)], 30),
+        ('corretta a 30, poi altri 20', [uso(G, [['lz', 'f1:1-5', 540, 3600, 2, 0]]), corr(30, 2400, 0)], 50),
+        ('timer della voce 10 min la mattina, lezione 40 senza timer', [uso(G, [['lz', 'f1:1-5', 900, 2400, 1, 0]]), ses('a', G, '09:00', 10, m='Fisiologia', k='Fis-1~L1', dev='x')], 50),
+        ('corretta a 30, registro svuotato', [corr(30, 2400, 0)], 30),
+    ]:
+        pg.evaluate(PONI, [LEZ] + righe); v = pg.evaluate("async () => { await caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined'); return (await AdattaPiano.minuti()).get('Fis-1~L1') || 0; }")
+        ok(v == attesi, 'I ritmo, %s: %d (%s)' % (nome, attesi, v))
+    pg.evaluate(PONI, [LEZ, uso(G, [['lz', 'f1:1-5', 540, 2700, 1, 0]]), corr(30, 2400, 0, '09:41'), ses('v', G, '10:30', 45, k='Fis-1~L1')])
+    ok(m(G, G) == 45, 'D bis correzione più recente da un dispositivo non aggiornato: vale quella (%s)' % m(G, G))
     # E
     pg.evaluate(PONI, [LEZ, uso(G, [['lz', 'f1:1-5', 540, 600, 1, 0], ['let', 'f1', 600, 3000, 1, 0]]), uso(G, [['lz', 'f1:1-5', 700, 900, 1, 0]], 'y'), uso('2026-12-14', [['lz', 'f1:1-5', -1, 9000, 4]], 's', sett=1)])
     ok(m('2026-12-10', G) == 25, 'E due dispositivi 10 + 15; lettore e riassunti di settimana no (%s)' % m('2026-12-10', G))

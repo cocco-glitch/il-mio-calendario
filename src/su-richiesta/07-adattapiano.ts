@@ -9,14 +9,6 @@ const AdattaPiano = (() => {
   const voci = (p: PkPianoAI) => p.giorni.flatMap(g => g.voci.map(v => ({ v, g })));
   /** La parte senza il numero del ricalcolo («…~L1-2.r3» → «…~L1-2»): è la stessa prima e dopo «Ricalcola». */
   const base = (k: string) => k.replace(/\.r\d+$/, '');
-  /** Minuti per chiave di voce: timer + (R4, 16/12) lezione aperta dalla voce (Uso.perVoce, registro d'uso). Nello stesso giorno vale il
-   *  timer se la voce ne ha una sessione (corretta a mano): niente doppio conteggio. */
-  function minutiPerVoce(): Map<string, number> {
-    const m = new Map<string, number>(), timer = new Set<string>();
-    for (const s of Stato.tutti<Sessione>('sessione')) if (!s.deleted && s.k) { m.set(s.k, (m.get(s.k) || 0) + minutiSessione(s)); timer.add(base(s.k) + '|' + s.data); }
-    if (typeof Uso !== 'undefined') Uso.perVoce(timer).forEach((x, k) => m.set(k, (m.get(k) || 0) + x));
-    return m;
-  }
   const usoPronto = () => caricaChunk('uso.js', () => typeof Uso !== 'undefined').catch(() => undefined);
   const dataFatta = (k: string, d: string) => Studio.prog('step-' + k)?.data || d;
 

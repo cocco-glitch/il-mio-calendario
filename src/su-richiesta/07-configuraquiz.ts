@@ -71,10 +71,13 @@ const testoProva = (s: Simulazione) => fmt(daYmd(s.data), { day: 'numeric', mont
 function apriStoricoSimulazioni():void {
   const prove=Simulazioni.tutte() as SimulazioneApp[];
   const t=(s:Simulazione)=>dataBreve(daYmd(s.data))+' · '+s.nome;
-  // una linea per piano («Simulazione 1», «2»… sono la stessa serie), le altre per nome; esami diversi non si uniscono mai
-  const gruppi=new Map<string,Simulazione[]>();
-  for(const s of prove)if(typeof s.pct==='number'){const nome=s.piano && Studio.pkPiani().find(p=>p.id===s.piano)?.titolo || s.nome.replace(/ \d+$/,'');gruppi.set(nome,[s,...gruppi.get(nome)||[]]);}
-  const corpo=h('div.modulo',null,h('h3',null,'Punteggi'),gruppi.size?[...gruppi].map(([nome,l])=>h('section.an-prova',null,h('b',null,nome),
+  // una linea per piano («Simulazione 1», «2»… sono la stessa serie), le altre per nome; esami diversi non si uniscono mai, neanche con lo stesso titolo
+  const gruppi=new Map<string,{nome:string;l:Simulazione[]}>(), piani=Studio.pkPiani();
+  for(const s of prove)if(typeof s.pct==='number'){const nome=s.nome.replace(/^(Simulazione) \d+$/,'$1'),k=s.piano?'p:'+s.piano:'n:'+nome;
+    const g=gruppi.get(k) || {nome:s.piano?piani.find(p=>p.id===s.piano)?.titolo || 'Piano eliminato':nome,l:[]};g.l.unshift(s);gruppi.set(k,g);}
+  const breve=(s:Simulazione)=>fmt(daYmd(s.data),{day:'numeric',month:'short',year:'numeric'}), serie=[...gruppi.values()];
+  const etichetta=(g:{nome:string;l:Simulazione[]})=>g.nome+(g.nome==='Piano eliminato' || serie.filter(x=>x.nome===g.nome).length>1?' · '+[...new Set([breve(g.l[0]),breve(g.l[g.l.length-1])])].join(' – '):'');
+  const corpo=h('div.modulo',null,h('h3',null,'Punteggi'),gruppi.size?serie.map(({l},i)=>h('section.an-prova',null,h('b',null,etichetta(serie[i])),
     l.length>1?graficoPunteggi(l.slice(-12)):h('p.piccolo',null,testoProva(l[0])),
     l.length>1?h('details',null,h('summary',null,'Tutti i '+l.length+' punteggi'),h('ul',null,[...l].reverse().map(s=>h('li',null,testoProva(s))))):null))
     :h('p.tenue',null,'Nessun punteggio registrato.'));

@@ -27,6 +27,13 @@ with sync_playwright() as p:
             if minimo is None: ok(r['alto'] == 229 and len(r['piu']) == 1, '%d×%d %s: come prima (inizia a %s px)' % (w, h, v, r['alto'])); continue
             ok(r['utili'] >= minimo and not r['coperti'] and not r['fuori'] and r['lato'] <= 0, '%d×%d testo %s %s: %d px di calendario, tutto toccabile (%s)' % (w, h, s, v, r['utili'], [r['coperti'], r['fuori'], r['lato']]))
             if v == 'settimana': ok(r['ore'] >= 1, '%d×%d testo %s: si vedono %d ore' % (w, h, s, r['ore'])); ok(len(r['piu']) == 1 and 'fab' not in r['piu'][0], '%d×%d un solo «+», nella testata (%s)' % (w, h, r['piu']))
+        if (w, s) == (667, 1):
+            pg.evaluate("() => { for (let i = 0; i < 5; i++) Stato.salva({ id: 'ev-t' + i, type: 'evento', updatedAt: 0, titolo: 'Convegno ' + i, tuttoIlGiorno: true, inizio: ymd(oggi()), fine: ymd(oggi()) }, true); UI.vista = 'giorno'; UI.data = oggi(); vai('cal'); }"); pg.wait_for_selector('.gr-fascia .mese-chip >> nth=4'); pg.wait_for_function(FERMO)
+            r = pg.evaluate(MIS); x = pg.locator('.gr-fascia .mese-chip').nth(4); x.scroll_into_view_if_needed(); f, z = pg.locator('.gr-fascia').bounding_box(), x.bounding_box()
+            ok(r['ore'] >= 1 and z['y'] + z['height'] <= f['y'] + f['height'] + 1, 'Giorno con 5 voci «tutto il giorno»: %d ore visibili e la quinta voce si raggiunge scorrendo' % r['ore'])
+            pg.locator('.rapido-box input').click(); pg.wait_for_function(FERMO); c = pg.locator('.rapido-box input').bounding_box()
+            ok(c['width'] >= 400 and not pg.locator('.tabbar').is_visible(), 'mentre si scrive il campo rapido è largo %d px e la barra in basso si toglie' % c['width'])
+            pg.locator('.rapido-box input').blur(); ok(pg.locator('.tabbar').is_visible(), 'finito di scrivere la barra torna')
         if minimo == 200 and w == 844:
             pg.locator('.testata-azioni [aria-label=Nuovo]').click(); pg.wait_for_selector('dialog[open]'); t = pg.inner_text('dialog[open]'); ok('Evento' in t and 'Promemoria' in t, 'il «+» della testata apre «Nuovo» (%s)' % ' '.join(t.split())[:60])
         ctx.close()

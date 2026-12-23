@@ -8,7 +8,7 @@ srv, BASE = servi(); err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
-COLORI = ['hsl(%d 100%% %d%%)' % (h, l) for h in range(0, 360, 30) for l in (50, 85)] + ['#ffffff', '#000000', '#808080', '#ffff00', '#00ff00', '#000080', '#fefae0', '#101010'] + ['hsl(%d 40%% 35%%)' % h for h in range(0, 360, 45)]
+COLORI = ['hsl(160 100% 35%)', 'hsl(90 60% 50%)', '#ff5500'] + ['hsl(%d 100%% %d%%)' % (h, l) for h in range(0, 360, 30) for l in (50, 85)] + ['#ffffff', '#000000', '#808080', '#ffff00', '#00ff00', '#000080', '#fefae0', '#101010'] + ['hsl(%d 40%% 35%%)' % h for h in range(0, 360, 45)]
 MISURA = """(colori) => { const cv = document.createElement('canvas'); cv.width = cv.height = 1; const x = cv.getContext('2d', { willReadFrequently: true });
   const px = (...cc) => { x.clearRect(0, 0, 1, 1); for (const c of cc) { x.fillStyle = c; x.fillRect(0, 0, 1, 1); } return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); };
   const lum = c => { const f = c.map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };

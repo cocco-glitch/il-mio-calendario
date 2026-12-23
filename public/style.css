@@ -432,6 +432,8 @@ body:has(.visore) #avvisi, body:has(.foglio-sfondo) #avvisi { bottom: calc(env(s
   .pagina.cal > :last-child { grid-column: 1 / -1; }
   .cal-barra { flex-flow: row wrap; gap: 6px 8px; } .cal-nav { flex: 1 1 230px; } .cal-titolo { font-size: 16px; white-space: nowrap; } .cal-barra .segmenti { flex: 1 1 236px; }
   .gr-giorno { flex-direction: row; justify-content: center; gap: 6px; padding: 4px 0; min-height: 36px; } .gr-scroll { padding-bottom: 12px; }
+  .gr-fascia:not(:has(.gr-fascia-col ~ .gr-fascia-col)) { max-height: 62px; overflow-y: auto; }   /* Giorno: tante voci «tutto il giorno» scorrono, le ore restano */
+  .pagina.cal > .rapido-box:focus-within { grid-column: 1 / -1; } #app:has(.pagina.cal .rapido-box input:focus) .tabbar { display: none; }   /* si scrive: campo largo, tastiera e barra non si contendono lo spazio */
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
@@ -585,7 +587,7 @@ body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 .carta.verso-ok .carta-faccia { border-color: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 35%, transparent); }
 .carta.verso-ko .carta-faccia { border-color: var(--rosso); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rosso) 35%, transparent); }
 /* I7 (23/12): Andamento delle simulazioni, linea nel colore d'accento, griglia che non si nota, punti da toccare larghi più del segno */
-.an-prova { margin: 6px 0 16px; } .an-campo { display: grid; grid-template-columns: auto 1fr; grid-template-rows: repeat(3, auto); align-content: space-between; column-gap: 18px; height: 150px; margin: 14px 14px 10px 0; }
+.an-prova { margin: 6px 0 16px; overflow-wrap: anywhere; } .an-campo { display: grid; grid-template-columns: auto 1fr; grid-template-rows: repeat(3, auto); align-content: space-between; column-gap: 18px; height: 150px; margin: 14px 14px 10px 0; }
 .an-asse { grid-column: 1; font-size: 12px; line-height: 0; color: var(--tenue); text-align: right; font-variant-numeric: tabular-nums; } .an-area { grid-area: 1 / 2 / 4 / 3; position: relative; }
 .an-linea, .an-linea svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .an-linea path, .an-linea polyline { fill: none; vector-effect: non-scaling-stroke; }
 .an-linea path { stroke: var(--linea); stroke-width: 1px; } .an-linea polyline { stroke: var(--accento); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
@@ -669,7 +671,7 @@ canvas.festa { position: fixed; inset: 0; pointer-events: none; z-index: var(--z
    è bianco o nero secondo il cerchio. Senza `oklch(from …)` (Safari prima di 16.4) restano le regole qui sopra. */
 @supports (color: oklch(from red clamp(0, l, 1) c h)) {
   .gen-voce, :is(.card-titolo, .gruppo-titolo, .sub-titolo, .pad-nome)[style*="--c"], .forma-mat { color: oklch(from var(--c, var(--accento)) clamp(var(--l-da), l, var(--l-a)) c h); }
-  .spunta.on { color: oklch(from var(--c, var(--accento)) clamp(0, (.68 - l) * 1000, 1) 0 0); }
+  .spunta.on { color: oklch(from var(--c, var(--accento)) clamp(0, (.58 - l) * 1000, 1) 0 0); }
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

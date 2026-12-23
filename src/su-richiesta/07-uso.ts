@@ -109,10 +109,10 @@ const Uso = (() => {
     return o.sort((x, y) => x.g < y.g ? -1 : x.g > y.g ? 1 : 0);
   }
   /** R4 (16/12): minuti della lezione aperta da una voce del piano intelligente, per chiave di voce. La lezione va alla parte di L1 della
-   *  stessa unità in calendario quel giorno, se no alla voce da cui è stata aperta; saltati i giorni in `timer` («voce|giorno»: vale il
-   *  timer). Lettore e penna no: non sanno la voce. Letto da AdattaPiano (ritmo e lavoro fatto). */
-  function perVoce(timer: Set<string>): Map<string, number> {
-    const lz = new Map<string, string>(), sec = new Map<string, number>(), m = new Map<string, number>();
+   *  stessa unità in calendario quel giorno, se no alla voce da cui è stata aperta; quanti ne valgono lo dice `minuti`.
+   *  Lettore e penna no: non sanno la voce. Letto da AdattaPiano (ritmo e lavoro fatto). */
+  function perVoce(minuti: (voce: string, g: string, lez: string, sec: number, tim: number) => number): Map<string, number> {
+    const lz = new Map<string, string>(), m = new Map<string, number>();
     // R4-1 (16/12, scelta dell'utente): la lezione aperta dal lettore o da Wind, senza voce, conta per la voce L1 dello stesso libro
     // con più pagine in comune (pagine del PDF → numeri del libro come in Lezione.dalPiano); il giorno lo decide `voce`, come sotto.
     const vs = Studio.pkPiani().flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => v.livelloCognitivo === 1 && !v.isRipassoFSRS).map(v => ({ v, d: g.data, p }))));
@@ -122,8 +122,8 @@ const Uso = (() => {
     if (!lz.size) return m;
     // la voce L1 della stessa unità in calendario il giorno della lezione, se no quella da cui è stata aperta (22/12: anche dopo «Ricalcola», che cambia le chiavi)
     const voce = (k0: string, g: string) => vs.find(x => x.d === g && unitaVoce(x.v.k) === unitaVoce(k0))?.v.k || k0;
-    for (const e of leggi()) { const k0 = e.s === 'lezione' && lz.get(e.k); if (!k0) continue; const k = voce(k0, e.g); if (!timer.has(k.replace(/\.r\d+$/, '') + '|' + e.g)) sec.set(k, (sec.get(k) || 0) + e.sec); }
-    sec.forEach((x, k) => m.set(k, Math.round(x / 60)));
+    lezioniStudiate().forEach((x, g) => x.forEach(([sec, tim], lez) => { const k0 = lz.get(lez), k = k0 && voce(k0, g); if (k) m.set(k, (m.get(k) || 0) + minuti(k, g, lez, sec, tim)); }));
+    m.forEach((x, k) => m.set(k, Math.round(x)));
     return m;
   }
   const giorni = () => new Set(Stato.tutti<UsoRec>('uso').filter(r => !r.sett).map(r => r.g)).size;
