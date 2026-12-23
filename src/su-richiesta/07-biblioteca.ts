@@ -204,6 +204,7 @@ const Biblioteca = (() => {
   /** Scheda «Biblioteca» della barra: la pagina intera (chunk biblioteca-pagina.js) si monta in `el`. */
   async function pagina(el: HTMLElement): Promise<void> {
     await caricaBibliotecaUI();
+    await caricaChunk('cartelle-viste.js', () => typeof CartelleViste !== 'undefined');
     await caricaChunk('biblioteca-pagina.js', () => typeof BibliotecaPagina !== 'undefined');
     await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');   // scheda Indice: intervalli e controlli
     BibliotecaPagina.monta(el);

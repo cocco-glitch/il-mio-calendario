@@ -55,6 +55,7 @@ const Cartelle = (() => {
   /** Dal primo livello fino a `id` compresa. */
   function percorso(id: string): Cartella[] { const r: Cartella[] = []; for (let c = cartella(id); c; c = cartella(c.padre)) r.unshift(c); return r; }
   const dentro = (id: string): Cartella[] => Array.from(vista().nodi.values()).filter(c => !c.via && c.padre === id).sort(ord);
+  const tutte = (): Cartella[] => Array.from(vista().nodi.values()).filter(c => !c.via).sort(ord);
   const puo = (id: string, dove: string): boolean => (!dove || !!cartella(dove)) && !percorso(dove).some(c => c.id === id);
   /** Una cartella ricavata diventa un record: da qui esiste anche vuota. */
   async function fissa(id: string): Promise<void> {
@@ -86,11 +87,5 @@ const Cartelle = (() => {
   const rinomina = (id: string, n: string): Promise<Annulla> => cambia(id, { nome: n.trim() });
   /** Elimina la cartella e tiene tutto il contenuto, che sale dove stava lei. */
   const elimina = (id: string): Promise<Annulla> => cambia(id, { via: true });
-  /** Per nome, a mano (fino alla vista a cartelle): vuoto = la materia del libro. */
-  async function perNome(l: LibroRec, n: string): Promise<string> {
-    const v = vista(), k = norm(nomeMateria(l.materia)), m = v.mat.get(k); if (norm(n) && norm(n) !== k) return Array.from(v.nodi.values()).filter(c => !c.via && norm(c.nome) === norm(n)).sort(ord)[0]?.id ?? crea(n);
-    if (!m) return ''; if (v.nodi.has(m)) return v.nodi.get(m)!.via ? di(m) : m;
-    await Stato.salva({ id: m, type: 'cartella', updatedAt: 0, nome: '', mat: l.materia } as CartellaRec, true); return m;
-  }
-  return { cartella, di, nome, percorso, dentro, puo, sposta, crea, rinomina, elimina, perNome };
+  return { cartella, di, nome, percorso, dentro, puo, sposta, crea, rinomina, elimina, tutte };
 })();

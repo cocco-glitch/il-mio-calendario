@@ -1282,6 +1282,15 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .bib-centro, .bib-dettaglio { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .bib-intesta { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .bib-intesta h2, .bib-testa h2 { margin: 0; font-size: 18px; }
+/* 23/12: Biblioteca a cartelle (bozza provata dall'utente). Blocco unico: riquadri, percorso, albero di «Sposta in…» */
+.bc-griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 50% - 5px), 1fr)); gap: 10px; }
+.bc-cart { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px 12px; background: var(--sup); border: 1px solid var(--linea); border-radius: var(--r-l); color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.bc-fig { width: 72px; height: 57px; margin: 0 0 4px -4px; }
+.bc-dietro { fill: color-mix(in srgb, var(--evid-segno) 68%, var(--testo)); } .bc-davanti, .bc-sotto { fill: var(--evid-segno); }
+.bc-sotto { stroke: color-mix(in srgb, var(--evid-segno) 68%, var(--testo)); } .bc-foglio { fill: var(--sup); stroke: var(--accento); stroke-width: 1.5; }
+.bc-perc { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-left: -8px; color: var(--tenue); } .bc-perc button { min-height: 44px; padding: 0 8px; overflow-wrap: anywhere; } 
+.bc-nuova { flex: none; margin-left: auto; }
+.bc-riga { padding-left: calc(12px + var(--liv) * 18px); } .bc-riga:disabled { opacity: .55; } .bc-altra { margin-top: 12px; }
 .bib-lista { display: flex; flex-direction: column; gap: 6px; }
 .bib-riga, .bib-file { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--sup); border: 1px solid var(--linea); border-radius: var(--r-m); }
 .bib-riga.attivo { border-color: var(--accento); box-shadow: inset 3px 0 0 var(--accento); }
