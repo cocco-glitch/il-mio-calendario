@@ -1,0 +1,82 @@
+"""Voce 2 dei rimandi (23/12/2026, sessione E): «Figura 2.1» nel testo della lezione è un tasto.
+- A ogni nome della figura del libro è un tasto; la Tabella 2.1 e la Figura 9.9 (che non ci sono) restano testo; le parole del paragrafo non cambiano.
+- B il tocco apre la figura e il volo parte dal rettangolo delle parole; «Chiudi» la fa rientrare lì, poi il fuoco torna al tasto.
+- C il volo dura al massimo 300 ms e usa solo transform e opacity; con «riduci movimento» nessuna animazione.
+- D se le parole non si vedono più, si chiude in dissolvenza, senza volare fuori dallo schermo.
+- E senza PDF sul dispositivo il nome resta testo.
+- F la voce: il testo del tasto conta nell'evidenziatore (non è una linguetta) e una seconda passata non crea tasti dentro i tasti.
+- G 360 px senza scorrimento orizzontale, area di tocco alta almeno 24 px, contrasto almeno 4,5:1 nei due temi, 0 errori di pagina.
+Servizi simulati: window.claude (sample) e PDF di prova da test/lezione_figure.py. Chromium 360×780, build artefatto."""
+import os, re, subprocess, sys
+RAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); sys.path.insert(0, os.path.join(RAD, 'test'))
+from playwright.sync_api import sync_playwright
+from comune import servi, MASCOTTE_SPENTA
+subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
+srv, base = servi(os.path.join(RAD, 'dist-artefatto'))
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+ns = {}; exec(re.search(r"^def pdf\(.*?(?=^SAMPLE = )", open(os.path.join(RAD, 'test', 'lezione_figure.py'), encoding='utf-8').read(), re.S | re.M).group(0), ns)
+ns['ANAT'][1].append('Si veda anche la Figura 9.9 del capitolo dopo.')   # se no Locale.fedele toglie la frase: numero non nelle pagine
+TESTO = "Come mostra la Figura 2.1, i tronchi diventano fasci; la Tabella 2.1 non c'è [p. 42].\n\nNella *Fig. 2.1* i fasci stanno attorno all'arteria, la Figura 9.9 no [p. 42]."
+SAMPLE = """window.claude = { use: async c => c !== 'sample' ? null : async (t, o) => ({ text: t.map(x => x.content).join('').includes('domande di verifica')
+  ? JSON.stringify({ domande: [], perche: { q: 'Perché?', attesa: 'Perché sì [p. 42].' } }) : """ + repr(TESTO) + """, modelTierApplied: o.modelTier, modelApplied: null }) };
+  window.__voli = []; const an = Element.prototype.animate; Element.prototype.animate = function (k, o) { if (this.closest('.fig-zoom')) window.__voli.push({ c: this.className, k: JSON.parse(JSON.stringify(k)), ms: o.duration || o }); return an.call(this, k, o); };"""
+FERMO = "() => !document.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)"
+with sync_playwright() as pw:
+    b = pw.chromium.launch()
+    def nuova(**k):
+        ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', **k)
+        ctx.add_init_script(SAMPLE); ctx.add_init_script(MASCOTTE_SPENTA); pg = ctx.new_page(); pg.perr = []; pg.on('pageerror', lambda e: pg.perr.append(str(e)))
+        pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar'); pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
+        return pg
+    def lezione(pg, con_pdf=True):
+        pg.evaluate("""async ([a, pa, si]) => { await caricaFontiStudio(); if (si) await PdfCache.conserva('locale-ft', new Uint8Array(pa), 'v1');
+          await Promise.all([Stato.salva({ id: 'ft', type: 'libro', updatedAt: 0, nome: 'Anatomia', materia: 'Anatomia', fonte: 'auto',
+            mappa: { fonte: 'mano', affidabilita: 'esatta', tratti: [{ pdfDa: 1, pdfA: 3, stampDa: 41 }] }, pdf: [{ nome: 'a.pdf', id: 'locale-ft', versione: 'v1', pagine: 3 }] }), TestoPdf.inCache('bib:locale-ft', 'eol', a)]);
+          await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'); Lezione.apri('ft', [2], { titolo: 'Plesso', concetti: ['fasci e figura'] }); }""", [['\n'.join(r) for r in ns['ANAT']], ns['pdf'](ns['ANAT']), con_pdf])
+        pg.wait_for_selector('.lz-testo .linguetta', timeout=10000); pg.wait_for_selector('.lz-fig img' if con_pdf else '.lz-fig', timeout=10000)
+    pg = nuova(); lezione(pg)
+    t = pg.evaluate("() => ({ b: [...document.querySelectorAll('.lz-rim')].map(x => x.textContent), p: [...document.querySelectorAll('.lz-testo > p')].map(p => p.textContent.replace(/\\s+/g, ' ')), a: document.querySelector('.lz-rim').getAttribute('aria-label') })")
+    ok(t['b'] == ['Figura 2.1', 'Fig. 2.1'], f'A i nomi della figura del libro sono tasti, gli altri no {t["b"]}')
+    ok('Come mostra la Figura 2.1, i tronchi' in t['p'][0] and 'Nella Fig. 2.1 i fasci' in t['p'][1], f'A le parole del paragrafo non cambiano {t["p"]}')
+    ok(t['a'].startswith('Figura 2.1'), f'A il nome per lo screen reader comincia con le parole scritte («{t["a"]}»)')
+    if os.environ.get('IMC_FOTO'): pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'figura_testo.png'))
+    R = "() => { const r = document.querySelector('.lz-rim').getBoundingClientRect(); return [r.left, r.top, r.width]; }"
+    pg.wait_for_function(FERMO)   # a entrata finita: misurate prima, le parole si spostavano di 97 px fra la misura e il tocco
+    r = pg.evaluate(R); pg.locator('.lz-rim').first.click(); pg.wait_for_function("() => window.__voli.some(v => v.c === 'fig-zoom-tela')"); pg.wait_for_timeout(300)
+    if os.environ.get('IMC_FOTO'): pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'figura_aperta.png'))
+    tela = pg.evaluate("() => { const r = document.querySelector('.fig-zoom-tela').getBoundingClientRect(); return [r.left, r.top, r.width]; }")
+    su = pg.evaluate("() => window.__voli.splice(0)"); volo = [v for v in su if v['c'] == 'fig-zoom-tela'][0]
+    def arriva(tr): dx, dy, s = map(float, re.match(r'translate\((.*?)px, ?(.*?)px\) scale\((.*?)\)', tr).groups()); return abs(tela[0] + dx - r[0]) < 1 and abs(tela[1] + dy - r[1]) < 1 and abs(tela[2] * s - r[2]) < 1
+    ok(arriva(volo['k'][0]['transform']) and volo['k'][1]['transform'] == 'none', f'B il volo parte dal rettangolo delle parole ({volo["k"][0]})')
+    pg.get_by_role('button', name='Chiudi la figura').click(); pg.wait_for_selector('.fig-zoom', state='detached', timeout=2000)
+    giu = pg.evaluate("() => window.__voli.splice(0)"); rit = [v for v in giu if v['c'] == 'fig-zoom-tela']
+    ok(len(rit) == 1 and rit[0]['k'][0]['transform'] == 'none' and arriva(rit[0]['k'][1]['transform']), f'B «Chiudi» la fa rientrare nello stesso rettangolo ({rit})')
+    ok(pg.evaluate("() => document.activeElement.className") == 'lz-rim', 'B il fuoco torna sul tasto nel testo')
+    ok(all(v['ms'] <= 300 and all(set(k) <= {'transform', 'opacity'} for k in v['k']) for v in su + giu), f'C al massimo 300 ms, solo transform e opacity ({[v["ms"] for v in su + giu]})')
+    pg.locator('.lz-rim').first.click(); pg.wait_for_selector('.fig-zoom img'); pg.wait_for_timeout(300)
+    pg.evaluate("() => { window.__voli.length = 0; document.querySelector('.lz-rim').getBoundingClientRect = () => new DOMRect(16, -400, 70, 20); }"); pg.keyboard.press('Escape'); pg.wait_for_selector('.fig-zoom', state='detached', timeout=2000)
+    ok(not pg.evaluate("() => window.__voli.some(v => v.c === 'fig-zoom-tela')") and pg.locator('.lz').count() == 1, 'D parole fuori dallo schermo: dissolvenza, e la lezione resta aperta')
+    f = pg.evaluate("""async () => { const p = document.querySelector('.lz-testo > p'), n = document.querySelectorAll('.lz-rim').length; await FigureLibro.metti(document.querySelector('.lz-figure'), document.querySelector('.lz-testo'), Stato.prendi('ft'), [{ n: 2, s: '42', testo: 'Figura 2.1 Il plesso brachiale e i suoi fasci' }]);
+      await new Promise(r => setTimeout(r, 300)); return [n, document.querySelectorAll('.lz-rim').length, document.querySelectorAll('.lz-rim .lz-rim').length, !!p.querySelector('.lz-rim').closest('.linguetta')]; }""")
+    ok(f == [2, 2, 0, False], f'F seconda passata: nessun tasto in più, e non è una linguetta ({f})')
+    g = pg.evaluate("""async () => { const x = document.querySelector('.lz-rim'), r = x.getBoundingClientRect(), a = getComputedStyle(x, '::after'), c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const px = l => { c.clearRect(0, 0, 1, 1); l.forEach(k => { c.fillStyle = k; c.fillRect(0, 0, 1, 1); }); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+      const lum = v => { const [r, g, b] = v.map(k => (k /= 255) <= .04045 ? k / 12.92 : ((k + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+      const cr = []; for (const t of ['light', 'dark']) { document.documentElement.dataset.tema = t === 'dark' ? 'scuro' : 'chiaro'; document.documentElement.dataset.theme = t; await new Promise(r => setTimeout(r, 500));   // i colori dei tasti cambiano in transizione
+        const s = getComputedStyle(x), f = getComputedStyle(document.querySelector('.visore-dentro')).backgroundColor, p = lum(px([f, s.backgroundColor])), q = lum(px([f, s.backgroundColor, s.color])); cr.push([(Math.max(p, q) + .05) / (Math.min(p, q) + .05), f]); if (t === 'dark') window.__scuro = [s.color, s.backgroundColor]; }
+      return { h: r.height - parseFloat(a.top) - parseFloat(a.bottom), w: document.documentElement.scrollWidth, v: [...document.querySelectorAll('.visore-corpo')].every(x => x.scrollWidth <= x.clientWidth + 1), cr }; }""")
+    ok(g['w'] <= 360 and g['v'] and g['h'] >= 24, f'G 360 px, area di tocco alta {g["h"]:.0f} px')
+    if os.environ.get('IMC_FOTO'): pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'figura_scuro.png'))
+    ok(all(c[0] >= 4.5 for c in g['cr']), f'G contrasto nei due temi {g["cr"]}'); perr = pg.perr[:]
+    pg = nuova(reduced_motion='reduce'); lezione(pg); pg.locator('.lz-rim').first.click(); pg.wait_for_selector('.fig-zoom img'); pg.keyboard.press('Escape'); pg.wait_for_selector('.fig-zoom', state='detached', timeout=2000)
+    ok(pg.evaluate("() => window.__voli.length") == 0, 'C con «riduci movimento» nessuna animazione, si apre e si chiude'); perr += pg.perr
+    pg = nuova(); lezione(pg, False); pg.wait_for_timeout(300)
+    ok(pg.locator('.lz-rim').count() == 0 and 'Figura 2.1' in pg.locator('.lz-testo > p').first.inner_text(), 'E senza PDF il nome della figura resta testo'); perr += pg.perr
+    ok(not perr, f'G 0 errori di pagina {perr[:2]}')
+    b.close()
+srv.shutdown()
+print('TUTTO OK' if not err else f'{len(err)} FALLITI')
+sys.exit(1 if err else 0)

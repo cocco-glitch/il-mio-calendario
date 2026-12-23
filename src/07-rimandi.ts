@@ -1,5 +1,5 @@
 // =====================================================================
-// 07-rimandi.ts — Rimandi (R1, 23/12/2026): un solo lettore dei rimandi a pagine e figure nel testo.
+// 07-rimandi.ts — Rimandi (R1, 23/12/2026): un solo lettore dei rimandi alle pagine nel testo (le figure: FigureLibro.nominate).
 // Forma dell'app: [p. N] e [pp. N-M] = il libro della lezione; [S1 p. N] = un'altra fonte, chiave davanti. Mai [[…]] nelle lezioni
 // (negli appunti è il collegamento a un appunto). Una fonte che non si conosce non è mai una pagina del libro, né un motivo per
 // togliere la frase. ⭐ universalità: regole sulla forma del rimando, IT ed EN, mai su una fonte o una materia.
@@ -22,7 +22,5 @@ const Rimandi = (() => {
   const etichette = (t: string) => Array.from(unifica(t).matchAll(/\[pp?\.\s*([^\]]+)\]/gi)).flatMap(m => m[1].split(/\s*[-–,]\s*/));
   /** La prima pagina di una fonte scritta a parole («Libro, cap. 3, p. 133» → «133»; «cap. 3» non è una pagina); '' se manca. */
   const num = (f: unknown, romani = false) => (romani ? /\bpp?\.\s*(\d{1,5}|[ivxlcdm]+)\b/i : /\bpp?\.\s*(\d+)/i).exec(String(f || ''))?.[1] || '';
-  /** Figure e tabelle nominate, tipo e numero insieme (la Tabella 2.1 non è la Figura 2.1); `i` = dove comincia nel testo. */
-  const figure = (t: string) => Array.from(t.matchAll(/\b(fig|tab)(?:ura|ure|ella|le)?\.?\s*(\d+(?:[.\-–]\d+)*)/gi), m => ({ tipo: m[1].toLowerCase(), num: m[2].replace(/[-–]/g, '.'), testo: m[0], i: m.index! }));
-  return { CIT, unifica, togli, cita, etichette, num, figure };
+  return { CIT, unifica, togli, cita, etichette, num };
 })();

@@ -140,6 +140,18 @@ const FigureLibro = (() => {
   /** R (21/12): didascalia come nel libro, «Figura 2.1» in neretto e il resto di seguito. */
   const dida = (d: string): (string | HTMLElement)[] => { const m = d.match(/^((?:fig|tab)[a-z]*\.?\s*[\dIVX]+(?:[.\-–]\d+)*\.?)\s*/i);
     return m ? [h('b', null, m[1]), ' ' + d.slice(m[0].length)] : [d]; };
+  /** Figure e tabelle nominate in un testo, tipo e numero insieme (la Tabella 2.1 non è la Figura 2.1); `i` = dove comincia. */
+  const nominate = (t: string) => Array.from(t.matchAll(/\b(fig|tab)(?:ura|ure|ella|le)?\.?\s*(\d+(?:[.\-–]\d+)*)/gi), m => ({ tipo: m[1].toLowerCase(), num: m[2].replace(/[-–]/g, '.'), testo: m[0], i: m.index! }));
+  /** Voce 2 (23/12): «Figura 2.1» nel testo diventa un tasto. Le parole restano quelle: la voce e l'evidenziatore le leggono come prima
+   *  (non è una linguetta, che la voce salta). */
+  function rimando(p: Element, sua: (r: ReturnType<typeof nominate>[0]) => boolean, apri: (da: HTMLElement) => void): void {
+    const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), nn: Text[] = [];
+    for (let n: Node | null; (n = w.nextNode());) if (!n.parentElement!.closest('button')) nn.push(n as Text);
+    for (const n of nn) for (const r of nominate(n.data).filter(sua).reverse()) {
+      const c = n.splitText(r.i), b = h('button.lz-rim', { type: 'button', 'aria-label': r.testo + ', mostra grande', onclick: () => apri(b) }, r.testo);
+      c.splitText(r.testo.length); c.replaceWith(b);
+    }
+  }
   /** Mette le figure del concetto nella lezione: ognuna subito dopo il primo paragrafo di `testo` che la nomina («Figura 7.34»,
    *  «Fig. 3.2», «Table 1»: tipo e numero, la Tabella 2.1 non è la Figura 2.1), le altre in `fondo`. Una nuova chiamata annulla quella prima (cambio di concetto o di livello). */
   async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[]): Promise<void> {
@@ -150,10 +162,12 @@ const FigureLibro = (() => {
     for (const f of fs) {
       const b = h('button.lz-fig', { type: 'button', 'data-num': f.num, 'aria-label': 'Mostra grande: ' + f.dida + ', pagina ' + f.s },
         h('span.lz-dida', null, ...dida(f.dida), ' ', h('span.linguetta', null, 'p. ' + f.s)));
-      b.onclick = () => void f.img.then(u => u ? zoom(b, u, { dida: f.dida, s: f.s, apri: () => apriLibroA(lib, f.s) }) : apriLibroA(lib, f.s));
-      void f.img.then(u => { if (u) b.prepend(h('img', { src: u, alt: '' })); });
       const tipo = /^tab/i.test(f.dida) ? 'tab' : 'fig', num = f.num.replace(/[-–]/g, '.');
-      const p = num && ps.find(x => Rimandi.figure(x.textContent || '').some(r => r.tipo === tipo && r.num === num));
+      const sua = (r: { tipo: string; num: string }) => r.tipo === tipo && r.num === num, p = num && ps.find(x => nominate(x.textContent || '').some(sua));
+      const libro = () => apriLibroA(lib, f.s), apri = (da: HTMLElement) => void f.img.then(u => u ? zoom(da, u, { dida: f.dida, s: f.s, apri: libro }) : libro());
+      b.onclick = () => apri(b);
+      // insieme alla miniatura, in un solo ridisegno (iPad: la voce); senza immagine il nome resta testo
+      void f.img.then(u => { if (u) { b.prepend(h('img', { src: u, alt: '' })); if (num) ps.forEach(x => rimando(x, sua, apri)); } });
       if (p) p.after(b); else fondi.push(b);
     }
     fondo.replaceChildren(...fondi);
@@ -163,15 +177,22 @@ const FigureLibro = (() => {
    *  Ctrl; «Apri nel libro» (se c'è `apri`) e «Chiudi»; Esc chiude solo la figura; il fuoco torna a `da` senza muovere ciò che sta sotto.
    *  Allineamento 1 (17/12): l'unico visore di figure dell'app, anche per le immagini del quiz (`cont` = SVG) e la foto nei quiz. */
   function zoom(da: HTMLElement, cont: string | Element, o: { dida: string; s?: string; apri?: () => void }): void {
+    // iPad: con l'ascolto acceso ogni ridisegno interrompe la voce (07-lezionevoce.ts, FERMA): si apre e si chiude in un colpo solo
+    const vola = () => muovi() && !(CSS.supports('-webkit-touch-callout', 'none') && sopra.querySelector('.ascolto'));
     const sopra = da.closest('dialog') || document.body, img = (typeof cont == 'string' ? h('img', { src: cont, alt: o.dida, draggable: 'false' }) : cont) as HTMLElement;
     let s = 1, x = 0, y = 0;
-    const pon = () => { const lim = (k: number) => (s - 1) * k / 2; x = Math.max(-lim(tela.offsetWidth), Math.min(lim(tela.offsetWidth), x)); y = Math.max(-lim(tela.offsetHeight), Math.min(lim(tela.offsetHeight), y));
+    const pon = () => { const lim = (v: number, k: number) => Math.max(k *= (1 - s) / 2, Math.min(-k, v)); x = lim(x, tela.offsetWidth); y = lim(y, tela.offsetHeight);
       img.style.transform = s === 1 ? '' : 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')'; };
     const scala = (k: number) => { s = Math.max(1, Math.min(6, k)); pon(); };
     const tela = h('div.fig-zoom-tela', null, img), area = h('div.fig-zoom-area', null, tela);
+    const su = { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' }, giu = { duration: 160, easing: 'ease-in', fill: 'forwards' } as const;
     const chiudi = (subito = false) => { window.removeEventListener('keydown', tasto, true);
       const via = () => { el.remove(); da.focus({ preventScroll: true }); };
-      if (muovi() && !subito) el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in' }).onfinish = via; else via(); };
+      if (!vola() || subito) { via(); return; }
+      const k = volo(); if (k) tela.animate(k.reverse(), giu);   // rientra da dove è nata, se si vede ancora
+      el.animate([{ opacity: 1 }, { opacity: 0 }], giu).onfinish = via; };
+    const volo = () => { const a = (da.querySelector('img, svg') || da).getBoundingClientRect(), b = tela.getBoundingClientRect();
+      return b.width && a.bottom > 0 && a.top < innerHeight ? [{ transform: 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px) scale(' + a.width / b.width + ')' }, { transform: 'none' }] : null; };
     const btn = (t: string, et: string, fz: () => void, c = '') => h('button.fig-zoom-b' + c, { type: 'button', 'aria-label': et, onclick: fz }, t);
     // L1 (20/12): «Chiudi» in alto a sinistra, come nei visori di foto: in basso a destra l'app Claude mette il suo tasto audio
     const chiudiB = btn('Chiudi', 'Chiudi la figura', () => chiudi(), '.largo.fig-zoom-chiudi');
@@ -189,34 +210,33 @@ const FigureLibro = (() => {
     }
     window.addEventListener('keydown', tasto, true);
     // due dita: la scala segue la distanza; un dito con lo zoom: sposta; doppio tocco: 1 ↔ 2,5
-    const dita = new Map<number, [number, number]>(); let d0 = 0, s0 = 1, ultimo = 0, giu: [number, number] | null = null;
+    const dita = new Map<number, [number, number]>(); let d0 = 0, s0 = 1, ultimo = 0, tocco: [number, number] | null = null;
     const lontano = () => { const [a, b] = [...dita.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
     area.addEventListener('pointerdown', e => {
       dita.set(e.pointerId, [e.clientX, e.clientY]); try { area.setPointerCapture(e.pointerId); } catch (_) { /* puntatore sintetico */ }
-      giu = dita.size === 1 ? [e.clientX, e.clientY] : null;
+      tocco = dita.size === 1 ? [e.clientX, e.clientY] : null;
       if (dita.size === 2) { d0 = lontano(); s0 = s; }
-      else if (e.timeStamp - ultimo < 300) { scala(s > 1 ? 1 : 2.5); if (s === 1) x = y = 0, pon(); }
+      else if (e.timeStamp - ultimo < 300) scala(s > 1 ? 1 : 2.5);   // a 1 `pon` riporta x e y a 0
       ultimo = e.timeStamp;
     });
     area.addEventListener('pointermove', e => {
       const p = dita.get(e.pointerId); if (!p) return;
-      if (dita.size === 2) { dita.set(e.pointerId, [e.clientX, e.clientY]); if (d0) scala(s0 * lontano() / d0); return; }
-      if (s > 1) { x += e.clientX - p[0]; y += e.clientY - p[1]; pon(); }
       dita.set(e.pointerId, [e.clientX, e.clientY]);
+      if (dita.size === 2) { if (d0) scala(s0 * lontano() / d0); }
+      else if (s > 1) { x += e.clientX - p[0]; y += e.clientY - p[1]; pon(); }
     });
-    const su = (e: PointerEvent) => { dita.delete(e.pointerId); if (dita.size < 2) d0 = 0; };
+    const alza = (e: PointerEvent) => { dita.delete(e.pointerId); if (dita.size < 2) d0 = 0; };
     // I5 (23/12): un tocco sullo sfondo scuro, fuori dalla figura, chiude come nei fogli; trascinare o usare due dita no
-    area.addEventListener('click', e => { const r = img.getBoundingClientRect(); if (giu && Math.hypot(e.clientX - giu[0], e.clientY - giu[1]) < 10 && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) chiudi(); });
-    area.addEventListener('pointerup', su); area.addEventListener('pointercancel', su);
+    area.addEventListener('click', e => { if (tocco && Math.hypot(e.clientX - tocco[0], e.clientY - tocco[1]) < 10 && !img.contains(document.elementFromPoint(e.clientX, e.clientY))) chiudi(); });
+    area.addEventListener('pointerup', alza); area.addEventListener('pointercancel', alza);
     area.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); scala(s * Math.exp(-e.deltaY / 200)); }, { passive: false });
     sopra.append(el);
     chiudiB.focus({ preventScroll: true });
     // nasce dalla miniatura: 220 ms di transform e opacità, niente con il movimento ridotto
-    if (!muovi()) return;
-    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
-    void (img instanceof HTMLImageElement ? img.decode() : Promise.resolve()).catch(() => undefined).then(() => {
-      const a = (da.querySelector('img, svg') || da).getBoundingClientRect(), b = tela.getBoundingClientRect(); if (!b.width) return;
-      tela.animate([{ transform: 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px) scale(' + a.width / b.width + ')' }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    if (!vola()) return;
+    el.animate([{ opacity: 0 }, { opacity: 1 }], su);
+    void Promise.resolve((img as HTMLImageElement).decode?.()).catch(() => 0).then(() => {
+      const k = volo(); if (k) tela.animate(k, su);
     });
   }
 

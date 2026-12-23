@@ -1,4 +1,4 @@
-// test/rimandi.mjs — Rimandi (07-rimandi.ts), 23/12/2026 (R1, sessione E): un solo lettore dei rimandi a pagine e figure.
+// test/rimandi.mjs — Rimandi (07-rimandi.ts), 23/12/2026 (R1, sessione E): un solo lettore dei rimandi alle pagine (le figure: test/figure_testo.py).
 // Difetto: «[pag. 42]», «(p. 42)» e «[S1 p. 42]» passavano per numeri inventati: seconda chiamata a Claude e frase tolta.
 // Regole sulla forma del rimando (IT ed EN, qualsiasi materia). I numeri inventati devono restare bocciati.
 // Transpila al volo (mai dist/). Uso: node test/rimandi.mjs (uscita 1 se qualcosa fallisce; ultima riga «Rimandi N/N»).
@@ -58,11 +58,6 @@ for (const c of ['[pag. 42]', '(p. 42)', '[S1 p. 42]']) { const x = 'Il cuore ba
 console.log('NUM: la pagina in una fonte scritta a parole');
 for (const [f, rom, a] of [['Fasano, cap. 3, Glicolisi, p. 133', 0, '133'], ['Mankiw, ch. 5, pp. 42-43', 0, '42'], ['Dispensa, cap. 3', 0, ''], ['step. 4', 0, ''], ['Libro, p. xii', 0, ''], ['Libro, p. xii', 1, 'xii'], ['Libro, p. 12', 1, '12'], ['', 0, '']])
   t('«' + f + '»' + (rom ? ' (anche romani)' : ''), () => R.num(f, !!rom), a);
-
-console.log('FIGURE: tipo e numero insieme');
-t('Figura 2.1 e Tabella 2.1', () => R.figure('La Figura 2.1 e la Tabella 2.1; see Fig. 3–2, table 4.').map(x => x.tipo + ' ' + x.num), ['fig 2.1', 'tab 2.1', 'fig 3.2', 'tab 4']);
-t('dove stanno nel testo', () => { const x = 'Come mostra la Figura 7.34, il flusso cala.'; return R.figure(x).map(y => x.slice(y.i, y.i + y.testo.length)); }, ['Figura 7.34']);
-t('non sono figure', () => R.figure('Una configurazione 3, un tabù 4 e la figura storica.'), []);
 
 console.log('\nRimandi ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);

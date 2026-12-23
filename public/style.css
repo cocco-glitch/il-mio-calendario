@@ -1999,6 +1999,10 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .lz-fig b { font-weight: 600; color: var(--testo); } .lz-fig .linguetta { vertical-align: 1px; }
 .lz-fig:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 4px; }
 .lz-testo > .lz-fig { width: 100%; margin: 8px 0 16px; }
+/* 23/12: «Figura 2.1» nel testo è un tasto: giallo delle linguette e corpo del testo, perché è una parola della frase; il filo sotto resta anche
+   quando passa l'evidenziatore della voce, che ha lo stesso giallo */
+.lz-rim { position: relative; padding: 0 3px; border: 0; border-radius: var(--r-xs); background: var(--evid); color: var(--su-evid); font: inherit; white-space: nowrap; text-decoration: underline 1px; text-underline-offset: 3px; cursor: pointer; }
+.lz-rim::after { content: ""; position: absolute; inset: -8px -2px; } .lz-rim:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
 /* 153 (17/12, direzione unslop confermata): la figura del libro grande sopra la lezione. Fondo scuro neutro in ogni tema: l'unica cosa
    a colori è la figura; la didascalia sotto in testo normale; pulsanti a contorno su una riga a 360 px. */
 .fig-zoom { position: fixed; inset: 0; z-index: var(--z-zoom); display: grid; grid-template-rows: minmax(0, 1fr) auto auto; height: 100dvh;
