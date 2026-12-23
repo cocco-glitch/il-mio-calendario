@@ -426,3 +426,7 @@
 ## 20:05Z
 - UTENTE sulle figure automatiche: «sì, va bene tutto, pubblica la prova per l’iPad». SÌ ad aspetto, solo bordo se la figura è già tutta visibile, tetto 2 KB per figura-voce.js. Prova privata creata: artefatto de4716ac-9c5a-47da-a234-1f7030f0ccc5, versione 1798056291-4e29, con tts (rispetto a 19e00c8a: tasto audio in cima, tasto «Ferma»). Si aspetta l’esito dall’iPad prima del codice della voce. La messa online vuole un altro ok.
 - A: hash nuovo d37be0a5 al posto di a1b0448e, a D; build in pubA.
+
+## 20:05Z
+- A: CI 51423638655 su a1b0448e VERDE su tutti i gruppi. Si aspetta quella di d37be0a5 e il verdetto di D sullo stesso hash; controlli di B a posto (304/304, dosi 12/12 e 12/12, banchi invariati, 360 e 1194 px senza errori).
+- C: Ricalcola = e7e7c760 (passo 1 + 2 + riga di D su `mat`), pre-push verde, a D dopo A. Dopo l’ingresso di A: unione con main (circa 30 minuti) e CI piena (25). Aspettano risposta i tre rilievi di B dalle foto.
