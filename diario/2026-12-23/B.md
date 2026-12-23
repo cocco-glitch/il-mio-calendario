@@ -376,3 +376,6 @@
 
 ## 19:34Z
 - UTENTE «se D e i test dicono sì, metti online e aggiorna l’artefatto»: ok alla messa online di «Chiedi a Wind» (ramo di A, con unità corrette e tetto 10 KB), valido SOLO se D dà il sì e la CI è verde su quell’hash. Non copre Ricalcola, figure secondo giro, Wind che legge.
+
+## 19:36Z
+- B, rilettura di 15c0cc49 (A): unità corrette, chiedi.mjs 220/220, banchi 2 e 3 senza peggioramenti, ma BLOCCO: il confronto falso passa con la riga se fra il segno e il numero ci sono più di 20 caratteri («superano la dose massima di 2 grammi»). Rimedio provato: {0,45} in CONFRONTO, 10 false su 12 respinte e 12 vere su 12. Ad A con CONSTRAINTS.md a 10 KB; hash e CI nuovi. L’ok condizionato dell’utente resta valido per l’hash corretto. Regressione 78 file da rileggere prima di main.
