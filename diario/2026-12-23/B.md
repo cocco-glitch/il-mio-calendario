@@ -504,3 +504,7 @@
 
 ## 20:50Z
 - UTENTE: perché tanti test in «Chiedi a Wind» se risponde l’AI? Risposta di B: circa 45 voci su 59 provano l’app, circa 15 la verità della risposta. Poi: «se mi confermi che questi test sui numeri servano, allora procedi finché non è tutto verde». I casi sui numeri restano, non se ne cercano altri rari; la revisione va sull’app. Ogni messa online chiede ancora il suo sì, tranne 40753cfb (ok già dato se D e CI dicono sì).
+
+## 20:52Z
+- D: **40753cfb SÌ** su unione e conti, se la CI 51433869575 è verde. 72 gesti veri su 72 tornano al punto giusto. Il difetto dello scorrimento vale col fuoco in qualunque punto della barra (12/12), rimedio provato (10.234 B): ad A come voce 9. D passa a 4cd52926 di C.
+- UTENTE: «avvisami appena «Chiedi a Wind» è online» (ripetuto).
