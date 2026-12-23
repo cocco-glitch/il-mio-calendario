@@ -613,3 +613,6 @@
 
 ## 21:53Z
 - A: CI 51443997839 su 02286e7d tutta verde; CI 51446591171 su 137c5130 in corso. Voce 43 = stesso errore di Ricalcola (successo detto a salvataggio rifiutato): chiesto l’elenco di tutti i punti, 2.3.b.
+
+## 21:56Z
+- E: CI di 20519dab verde. 4.1.d CONFERMATO su main: lezione ferma se Drive rifiuta o non manda un blocco (PDF > 9 MB, app in Claude). Chiesto un ramo a parte per farlo uscire prima, e come uscirne oggi.
