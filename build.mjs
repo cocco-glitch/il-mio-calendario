@@ -55,7 +55,8 @@ cpSync('public', 'dist', { recursive: true });
 const versione = Date.now().toString(36);
 if (app.split('__BUILD__').length !== 2) throw new Error('app.js: segnaposto __BUILD__ assente o ripetuto');
 writeFileSync('dist/app.js', app.replace('__BUILD__', versione));
-for (const [nome, c] of Object.entries(codice)) writeFileSync('dist/' + nome, c);
+// 23/12: anche i file su richiesta, come app.js (solo spazi): 103 file da 648 a 589 KB gzip in tutto
+for (const [nome, c] of Object.entries(codice)) writeFileSync('dist/' + nome, minifica(c));
 // R21 U-049 (08/12): l'elenco dei file del worker si genera da dist/ (prima era scritto a mano in public/sw.js).
 // Fuori, dichiarati: il worker stesso, .nojekyll, l'anteprima in un file, la licenza dei font.
 const FUORI_DAL_WORKER = new Set(['sw.js', '.nojekyll', 'anteprima.html', 'font/OFL.txt']);

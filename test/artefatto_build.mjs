@@ -44,7 +44,7 @@ t('la PWA resta com\'era: guardia accesa, manifest e worker in dist/', () => {
 });
 t('il download passa dal visore solo per <a download> con blob:/data: (gli altri link restano del browser)', () => {
   const ch = readFileSync('dist/artefatto.js', 'utf8');
-  vero(/nome === null \|\| !\/\^\(blob\|data\):\/\.test\(href\)/.test(ch)); vero(ch.includes("use('downloads')"));
+  vero(/nome\s*===\s*null\s*\|\|\s*!\/\^\(blob\|data\):\/\.test\(href\)/.test(ch)); vero(/use\((['"])downloads\1\)/.test(ch));   // 23/12: il file non ha più gli spazi, come app.js
 });
 console.log((ko ? 'FALLITO ' : '') + 'Artefatto ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);
