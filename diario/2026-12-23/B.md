@@ -292,3 +292,7 @@
 
 ## 18:33Z
 - A: 76daeea7 chiude i 5 varchi dei conti (chiedi.mjs 96/96, rifatto da B); eb7bcb7a toglie gli spazi dai 103 file a richiesta (648 → 589 KB gzip). B ha ripassato le 12 risposte grezze della prova cieca: 11 uguali, una regressione (un numero dato dallo studente e confrontato bene con la pagina viene respinto). Ad A. F: parte da 76daeea7 per i limiti 1 e 2 e poi la voce 2; leggio.js lì ha 831 B liberi.
+
+## 18:35Z
+- E: e7735b2d è l'hash per la prossima messa online (rimandi, figure, «Tutti i libri»); da 22aaf1f9 cambia solo il test di blocco_accesso, riletto da B. CI 51408043582 in corso; manca il sì di D.
+- C: Ricalcola passo 1, fc0c0921 (CI 51408159079). B l'ha provato: 58 → 90 lezioni su 90, riempitivo 125′ → 0. NON pronto: la valanga di ripassi è ancora lì (600′ il primo giorno), la lezione saltata all'ultima parte conta quasi finita, il quiz chiude subito anche il transfer. Rimandato a C. Entra in main dopo A, per il peso di app.js.
