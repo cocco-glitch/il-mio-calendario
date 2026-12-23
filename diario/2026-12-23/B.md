@@ -280,3 +280,6 @@
 
 ## 18:15Z
 - D sulle figure 32a3f3c4: NO per un difetto solo, «Figura 3b» apre la 3a (nominate legge solo le cifre). Il resto regge. A E la correzione, nello stesso giro con «Tutti i libri»; figure-libro.js ha 12 B liberi. Non provati: più libri nella stessa lezione, voce su iPad vero.
+
+## 18:23Z
+- IDEA DELL’UTENTE, in coda dopo Ricalcola: livello di partenza per argomento invece che per piano, e lezione adattata a ciò che lo studente sa già. Valutazione e progetto: diario/progetti/2026-12-23-livello-per-argomento/progetto.md. Nessun codice adesso.
