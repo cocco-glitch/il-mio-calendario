@@ -1,4 +1,4 @@
-# Rapporto del mattino, 23/12/2026 (bozza di B, 01:55Z; da completare con A-2 e l'ultima CI)
+# Rapporto del mattino, 23/12/2026 (B, chiuso alle 02:42Z)
 
 Online non è cambiato niente: sito e artefatto sono fermi a main a531a793 (artefatto 1797969816-66c2). Tutto sta nel ramo claude/unione-parti.
 
@@ -18,7 +18,7 @@ Errori di contenuto nelle lezioni salvate, NON toccati: Moto parabolico (la pend
 ## 2. Caccia agli errori
 53 difetti numerati (B 5, C 18, D 14, A 16). 45 riparati; 8 aperti: B-4, D-5, D-7, D-10, D-11, D-14, A-14, A-15. Quelli trovati dopo, verificando i ripari, sono chiusi o dichiarati nel registro.
 Già online e gravi, ora riparati: appunti e mappe cambiati su due dispositivi (l'altro testo spariva); modifiche che si annullano con orologi diversi; cambio di account che cancella ciò che non è spedito; un esame senza data che blocca l'app; attività finite in anticipo che sparivano dal piano; piano vuoto nel primo pomeriggio.
-Ramo completo: c0b55f26 (CI 51228728383 in corso); D favorevole su tutto. Riserve già verdi: d439e94c (CI 51225967975) e 74b0513 (CI 51222288262).
+Ramo completo: c0b55f26, CI 51228728383 VERDE; D favorevole su tutto. Riserve già verdi: d439e94c (CI 51225967975) e 74b0513 (CI 51222288262).
 
 ## 3. Decisioni per l'utente
 1. Mettere online il ramo intero e aggiornare l'artefatto.
