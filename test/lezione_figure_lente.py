@@ -2,6 +2,7 @@
 risponde mai, o viene rifiutato, la lezione restava su «Wind scrive…».
 Build vera dell'artefatto a 360 px, pdf.js vero. Simulati: `sample` (nessuna AI vera) e il connettore Drive (indice e blocchi del PDF).
 - A blocco che non risponde mai, blocco rifiutato, indice che non risponde: la spiegazione arriva;
+- F pagine senza didascalie: 2 secondi, non 15;
 - E senza il testo salvato (lo dà solo il PDF): blocco rifiutato → l'errore con «Prova di nuovo», non un'attesa senza fine;
 - B blocco pronto: a Claude arriva la figura, come prima;
 - C file in blocchi piccoli, ognuno rifiutato a turno: la spiegazione arriva subito, senza aspettare i 15 secondi, e dopo un rifiuto la figura si può riavere;
@@ -42,6 +43,7 @@ with sync_playwright() as pw:
         for modo in ('mai', 'rifiuta', 'indice') if L is IT else ('rifiuta',):
             ctx, pg, x = prova(L, modo); ok(x[0] is not None and not pg.perr, 'A %s, %s: la spiegazione arriva (ms, figure mandate, letture: %s) %s' % (nome, modo, x, pg.perr[:1])); ctx.close()
         ctx, pg, x = prova(L, 'ok'); ok(x[0] is not None and x[1] == 1, 'B %s, blocco pronto: a Claude arriva la figura (%s)' % (nome, x)); ctx.close()
+    ctx, pg, x = prova((IT[0], IT[1], [IT[2][0], ['I tronchi si dividono e formano i fasci del plesso brachiale nel cavo ascellare.'], IT[2][2]], 'I fasci nascono dai tronchi [p. 2].'), 'mai'); ok(x[0] is not None and x[0] < 4000, 'F nessuna didascalia: testo dopo %s ms' % x[0]); ctx.close()
     ctx, pg, x = prova(IT, 'rifiuta', entro=1, salvato=False); pg.wait_for_function("() => [...document.querySelectorAll('.visore button')].some(b => b.textContent === 'Prova di nuovo')", timeout=8000); ok(not pg.perr, 'E senza testo salvato, blocco rifiutato: errore con «Prova di nuovo»'); ctx.close()
     k, visti = 1, []
     while k < 12:
