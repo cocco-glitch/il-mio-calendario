@@ -1,0 +1,3 @@
+# Emendamenti al banco congelato (59cc8129)
+
+1. **23/12/2026, dopo le 72 risposte e prima di qualunque giudizio vero.** `prova_unica.py`: tolto `response_format: json_object` dalla richiesta ai due giudici. Sulla prima coppia vera Groq rispondeva 400 `json_validate_failed` con testo vuoto; su una coppia finta lunga, senza l'opzione, il giudizio arriva valido. Il banco controllava già da sé il JSON. Un errore 400 ora ferma il giro invece di ripeterlo e consumare quota. Prompt, temperatura, modelli, soglie e `PROTOCOLLO.md` non cambiano. S1–S5 erano già state misurate e non dipendono da questa parte.

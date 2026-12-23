@@ -90,13 +90,13 @@ def prossimo(d, n):
     st0['attesa'] = dict(k=k, chi=chi, schermata=x[j]['id'] + '-' + str(j), m=m); scrivi(d, 'agente-%d.json' % n, st0); print('PROMPT %d di 18. Scrivi la risposta in %s\n<<<\n%s\n>>>' % (st0['fatte'] + 1, boz, m))
 def groq(modello, p, n=8):
     q = urllib.request.Request('https://api.groq.com/openai/v1/chat/completions', headers={'Content-Type': 'application/json', 'Authorization': 'Bearer x', 'User-Agent': 'Mozilla/5.0 (imc-banco)'},   # la chiave la mette il proxy
-        data=json.dumps({'model': modello, 'messages': [{'role': 'user', 'content': p}], 'temperature': 0, 'response_format': {'type': 'json_object'}}).encode())
+        data=json.dumps({'model': modello, 'messages': [{'role': 'user', 'content': p}], 'temperature': 0}).encode())   # senza response_format: EMENDAMENTI.md
     for t in range(n):
         try:
             with urllib.request.urlopen(q, timeout=180) as r: j = json.load(r); return j['choices'][0]['message']['content'], j.get('usage') or {}
         except urllib.error.HTTPError as e:
             c = e.read().decode('utf8', 'replace')
-            if 'tokens per day' in c or e.code not in (400, 429, 500, 502, 503): sys.exit('%s: %s %s' % (modello, e.code, c[:300]))
+            if 'tokens per day' in c or e.code not in (429, 500, 502, 503): sys.exit('%s: %s %s' % (modello, e.code, c[:300]))
             time.sleep(15 * (t + 1))
     sys.exit(modello + ': troppi tentativi, ultimo ' + c[:300])
 GIUDICI = (('gpt-oss-120b', 'openai/gpt-oss-120b'), ('qwen3.8-27b', 'qwen/qwen3.8-27b')); CAMPI = ('par', 'no', 'contro', 'dom', 'ok', 'eco')
