@@ -22,8 +22,8 @@ const StudioNuovo = (() => {
       const sk = p.id.slice(5), t = l.length < 40 && (p.deboli || []).some(x => x[0] === tipo && x[2]) && stessaMateria(materiaQuiz(sk), m) && !ArchivioQuiz.scheda(sk) ? trovaScheda(sk) : null; if (!t) continue;
       try { const b = await Banca.scheda(t.pk, t.m, t.micro, t.s); l.push(...b.domande.filter(d => d.lv === tipo)); Object.assign(immagini, b.immagini); } catch (e) { console.warn('Allenati: scheda', sk, e); }
     }
-    const peso = (d: DomB) => { const s = Stato.prendi<StatQ>('sq-' + d.id); return !s || s.deleted || !s.n ? '1' : s.esito ? '2' + s.ultima : '0' + s.ultima; };
-    const lista = [...new Map(l.map(d => [d.id, d])).values()].map(d => [peso(d), d] as [string, DomB]).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0).slice(0, QuizRifare.MAX).map(x => x[1]);
+    const peso = (d: DomB) => { const s = Stato.prendi<StatQ>('sq-' + d.id); return !s?.n ? '1' : s.esito ? '2' + s.ultima : '0' + s.ultima; };
+    const lista = [...new Map(l.map(d => [d.id, d])).values()].map(d => [peso(d), d] as [string, DomB]).sort((a, b) => a[0].localeCompare(b[0])).slice(0, QuizRifare.MAX).map(x => x[1]);
     if (!lista.length) { avviso('Queste domande non sono su questo dispositivo: crea un quiz nuovo da Studio.', 6000); return; }
     QuizRifare.apriLista({ domande: lista, immagini, materia: m }, nomeTipo(tipo), nomeMateria(m) + ' · ' + plurale(lista.length, 'domanda', 'domande') + ', prima quelle sbagliate');
   }
@@ -129,14 +129,14 @@ const StudioNuovo = (() => {
       || m.t === 'app' && (m.mappa ? norm(Stato.prendi<MappaRec>(m.id)!.nodi.map(n => n.t).join(' ')).includes(q) : normRec('mat:' + m.id, Stato.prendi<Appunto>(m.id)!.testo || '').includes(q))));
   }
   function elencoMat(): HTMLElement {
-    const l = trovati(), { u } = Materiali.tutto(), piu = Studio.pkPiani().length > 1, gruppi = new Map<string, Materiale[]>();
+    const l = trovati(), { u, interi: mz } = Materiali.tutto(), piu = Studio.pkPiani().length > 1, gruppi = new Map<string, Materiale[]>();
     for (const m of l) { const k = UI.matTipo ? '*' : m.u, g = gruppi.get(k); if (g) g.push(m); else gruppi.set(k, [m]); }
     const voci = [...gruppi].sort((a, b) => +!a[0] - +!b[0]);   // dal più recente (l è già in ordine); «Senza argomento» in fondo
-    const q = norm(UI.matCerca).trim(), interi = UI.matTipo === 'carte' ? Materiali.tutto().interi.filter(m => norm(m.tit).includes(q)) : [];
+    const q = norm(UI.matCerca).trim(), interi = UI.matTipo === 'carte' ? mz.filter(m => norm(m.tit).includes(q)) : [];
     return h('div.sn-elenco', { 'aria-live': 'polite' }, interi.length ? h('section.card', { 'data-mazzi-interi': '' }, h('h2.card-titolo', null, 'Mazzi interi'), interi.map(m => rigaMat(m))) : null, l.length ? aBlocchi('materiali', UI.matTipo + '|' + UI.matCerca, voci.map(([k, x]) => ({ voci: x, sezione: (): [HTMLElement, HTMLElement] => {
       const z = u.get(k), s = h('section.card', null, k === '*' ? null : h('div.card-testa', null, h('h2.card-titolo', null, z ? z.x.titolo : 'Senza argomento'), h('span.tenue.piccolo', null, z && piu ? [h('span', null, z.p.titolo), ' · '] : null, String(x.length)))); return [s, s]; } })), m => rigaMat(m))
       : interi.length ? null : h('section.card', null, UI.matCerca ? vuoto('Prova con altre parole.', 'Niente con questo nome', ['Cancella la ricerca', () => { UI.matCerca = ''; disegna(); }])
-        : vuoto('Un quiz, un mazzo, un appunto o una mappa: tutto quello che crei arriva qui.', 'Ancora niente', ['Crea', () => apriCrea(UI.matTipo === 'app' ? 'appunti' : UI.matTipo === 'carte' ? 'carte' : UI.matTipo === 'quiz' ? 'quiz' : undefined)])));
+        : vuoto('Un quiz, un mazzo, un appunto o una mappa: tutto quello che crei arriva qui.', 'Ancora niente', ['Crea', () => apriCrea(UI.matTipo === 'app' ? 'appunti' : UI.matTipo === 'lez' ? undefined : UI.matTipo || undefined)])));
   }
   const altroMat = () => tendina('⋯', () => [
     { testo: 'I miei quiz', azione: () => CreaQuiz.elenco(), gruppo: 'Gestisci' },
@@ -146,7 +146,7 @@ const StudioNuovo = (() => {
     { testo: 'Nuova mappa', azione: () => apriMappa(), gruppo: 'Crea' }, { testo: 'Nuovo mazzo', azione: () => void chiedi('Nome del mazzo', [{ testo: 'Crea', valore: '' }], '', '').then(n => { if (n) editorCarta(Carte.nuovoMazzo(n).id); }), gruppo: 'Crea' },
     { testo: 'Nuovo corso a schede', azione: () => editorCorso(), gruppo: 'Crea' }, { testo: 'Centro di creazione (avanzato)', azione: () => conCrea(() => Crea.avanzati()), gruppo: 'Crea' }], 'Gestisci, importa e crea');
   function materiali(): (HTMLElement | null)[] {
-    const mz = UI.mazzoAperto, aperto = mz && Stato.prendi<Mazzo>(mz); if (aperto && !aperto.deleted) return [vistaMazzo(aperto)];
+    const mz = UI.mazzoAperto, aperto = mz && Stato.prendi<Mazzo>(mz); if (aperto) return [vistaMazzo(aperto)];
     if (typeof Crea === 'undefined') void caricaChunk('crea.js', () => typeof Crea !== 'undefined').catch(() => undefined);   // le azioni del tocco prolungato sui quiz
     let el = elencoMat(), attesa = 0; const t = UI.matTipo, n = AIGen.proposte().length, carte = t === 'carte' ? Carte.conta() : null, ora = carte ? carte.nuove + carte.ripasso : 0;
     const cerca = h('input.campo', { type: 'search', placeholder: 'Cerca tra i materiali', 'aria-label': 'Cerca tra i materiali', value: UI.matCerca,

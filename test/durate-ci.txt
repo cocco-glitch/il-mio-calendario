@@ -555,3 +555,5 @@ cartelle_dati 25 m
 pari_data.mjs 5 m
 cartelle_trascina 60 m
 cartelle_vista 25 m
+ricalcola_fatto 18 m
+ricalcola_fatto.mjs 13 m

@@ -1354,7 +1354,7 @@ await t('Intensità 4 «Personalizzata» (14/12): con `personalizzata` il guard-
   vero(r.piano && r.piano.livelloIntensita === 3 && !r.piano.avvisiBio, 'piano a parametri L3 anche con poco sonno');
   const tot = r.piano.giorni.map(x => studioDi(x).reduce((a, v) => a + v.min, 0)), max = Math.max(...tot);
   vero(max > P.configLivello(3).oreRealiMax * 60 && max <= 9 * 60, 'giorni oltre il tetto di 7 h, entro le 9 scelte (massimo ' + max + ' min)');
-  const b = await P.creaPiano(V({ livelloIntensita: 3, maxOreGiorno: 9, finestreSettimanali: finestre('07:00', '21:30'), profiloBio: { oreSonnoMedie: '<6' } }), { oggi: OGGI, unita: UNITA_GRANDI, pid: 'ai-nopers' });
+  const b = await P.creaPiano(V({ livelloIntensita: 3, maxOreGiorno: 9, finestreSettimanali: finestre('07:00', '21:30'), gradino: 1, profiloBio: { oreSonnoMedie: '<6' } }), { oggi: OGGI, unita: UNITA_GRANDI, pid: 'ai-nopers' });   // 23/12: al livello 2 non tutte le lezioni entrano (tetto 150′): senza gradino ora si apre la scala
   vero(b.piano && b.piano.livelloIntensita === 2, 'stessi vincoli senza Personalizzata: livello 2 come prima');
 });
 t('D19 rMEQ: punteggio 4–25 → serotino ≤ 11, intermedio 12–17, mattutino ≥ 18; incompleto → intermedio; profili vecchi migrati', () => {
@@ -2289,7 +2289,7 @@ t('Ore e livello: il wizard alza il livello per le ore chieste e avvisa se le ta
   vero(/while \(l < 3 && v\.maxOreGiorno > Pianificatore\.configLivello\(l\)\.oreRealiMax\) l\+\+/.test(ui), 'livello alzato dalle ore');
   vero(/Ore( al giorno|\/giorno) ridotte a/.test(ui) && /A\.modifica\(p\)/.test(ui) && /A\.ricalcola\(p\)/.test(ui), 'avviso + bottoni nel chunk');
   const ad = leggi('su-richiesta/07-adattapiano.ts');
-  vero(/function livelloPerOre/.test(ad) && /function modifica/.test(ad) && /function dopoTimer/.test(ad), 'AdattaPiano completo');
+  vero(/Pianificatore\.livelloPerOre\(/.test(ad) && P.livelloPerOre(1, 4) === 2 && P.livelloPerOre(2, 6) === 3 && P.livelloPerOre(2, 4) === 2 && /function modifica/.test(ad) && /function dopoTimer/.test(ad), 'AdattaPiano completo');
 });
 t('Timer → piano: minuti reali al foglio «Fine sessione»; «Avvia timer» sulle voci del piano; chunk in build e sw', () => {
   vero(/PianiAI\.adatta\(A => A\.dopoTimer\(t\.k!, Math\.round\(minuti\)\)\)/.test(leggi('07-extra.ts')), 'hook in Timer.registra');
