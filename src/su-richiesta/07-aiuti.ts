@@ -176,7 +176,7 @@ const Aiuti = (() => {
     ['2026-12-23', 'Quiz da un libro: fino a 3 problemi con calcolo; se sbagli l’app dice perché.', ['quiztipi']],
     ['2026-12-23', 'Lezione: se qualcosa non torna, tocca «C’è un errore?»: Wind ricontrolla sul libro.', ['lezione']],
     ['2026-12-23', 'Flashcard dagli errori: la risposta si legge tutta, la spiegazione si apre con un tocco.', ['adesso']],
-    ['2026-12-23', 'Calcoli corretti: sin(45)^2 e log(1000)^2 erano sbagliati. Nuovi exp e log2.', ['adesso']],
+    ['2026-12-23', 'Negli appunti 200+10%= fa 220. Corretti sin(45)^2 e log(1000)^2.', ['adesso']],
     ['2026-12-23', 'Un dato rovinato non blocca più nessuna schermata: resta nel backup e l’app lo dice.', ['ponte']],
     ['2026-12-23', 'Telefono girato: più Calendario a schermo. L’andamento delle simulazioni è un grafico.', ['adesso']],
     ['2026-12-23', 'Le lezioni con Wind contano nel tempo di studio, anche quelle passate.', ['prognuova']],
