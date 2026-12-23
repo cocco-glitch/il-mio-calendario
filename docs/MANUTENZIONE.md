@@ -76,6 +76,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `artefatto.js` | artefatto | 14/12 fusione F1: solo nella build per claude.ai (build-artefatto.mjs), caricato da 09-main se IN_ARTEFATTO: download dal visore; poi Claude e db (F2–F3) |
 | `aiuti.js` | aiuti | redesign blocco 5: aiuti contestuali, caricati dopo il disegno di Oggi e Studio |
 | `domande-ai.js` | aigendomande | 23/12 (spazio in app.js): domande nuove dall'AI, esame alla cieca e coda da approvare, al primo uso |
+| `quiz-creato.js` | quizcreato | 23/12 (spazio in app.js): la scheda di un quiz creato in app, al primo uso |
 | `quiz-scrivi.js` | quizscrivi | 23/12 (spazio in app.js): «Scrivi o importa domande», senza AI, al primo uso |
 | `suoni.js` | suoni | D2 (03/12): suoni di pannelli, quiz e traguardi, al primo suono |
 | `lezioni-audio.js` | audio | 27/11: lezione audio, caricata al primo uso (lezioneAudio) |
