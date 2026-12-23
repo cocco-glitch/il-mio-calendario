@@ -636,3 +636,6 @@
 - decisione · NON è un ok alla messa online: di notte si lavora e si prova sui rami, al mattino RIEPILOGO.md con le cose da approvare (LEGGIMI, «Dall’errore al sistema», punto 6).
 - decisione · treno delle versioni E(PDF) → C → F → A → E(figure), assegnato a tutte le sessioni con l’ordine di blindatura.
 - verifica · CI 51446591171 su 137c5130 (A) rossa solo in WebKit, chiedi_barra I a testo 1,1: rimandata ad A. E ha spinto 8b66101e (4.1.c, 4.1.d).
+
+## 22:10Z
+- verifica · F: CI 51447469222 su b42e6393 tutta verde (D aveva detto sì). stato · unisce main, 3.1.c e 3.1.d; push verso le 22:58Z.
