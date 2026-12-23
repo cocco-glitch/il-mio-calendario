@@ -10,7 +10,6 @@ const Ricalcola = (() => {
     6: 'I più importanti, senza ripassi' + DEBOLI, 7: 'Lezioni e quiz più corti, senza ripassi' + DEBOLI };
   /** Le lezioni entrano, qualche quiz o mappa no. */
   const monco = (x: EsitoR) => / · (Elaborazione|Applicazione|Transfer)/.test(x.n.nota || '');
-  const vicino = (x: EsitoR) => ContiRicalcolo.chiuso(x);
   const oreP = (o: number) => o < 1 ? 'mezz’ora' : (o < 2 ? '1 ora' : Math.floor(o) + ' ore') + (o % 1 ? ' e mezza' : '');
   const BLOCCO = 45, oreIt = (m: number) => { const x = Math.round(m / 5) * 5; return x < 60 ? x + ' min' : Math.floor(x / 60) + ' h' + (x % 60 ? ' ' + pad2(x % 60) : ''); };
   const unita = (p: PkPianoAI) => (p.unita || []).concat(p.unitaFuori || []);
@@ -66,8 +65,10 @@ const Ricalcola = (() => {
       h('button.btn-testo', { type: 'button', onclick: () => void PianiAI.chiediProfilo().then(() => { disegnaProf(); rifai(); }) }, 'Modifica')); };
     disegnaProf();
     let serve: { o: number; larga: boolean; quiz: number } | null = null, fasce = false, livello = false, taglio = 0, ultimo: EsitoR[] = [], base: EsitoR[] = [], scala: { g: number; e: EsitoR[] }[] = [], giri = 0, attesa = 0, visto = false, chiesto = false, aperti = new Set<string>(), occ: Promise<IntervalloOcc[]> | undefined, pronto = Promise.resolve();
-    const T = () => Math.min(14, Math.max(.5, Math.round((parseFloat(ore.value) || ore0) * 2) / 2)), fuori = (e: EsitoR[]) => e.reduce((t, x) => t + x.fuori.length, 0);
+    const T = () => Math.min(14, Math.max(.5, Math.round((+ore.value || ore0) * 2) / 2)), fuori = (e: EsitoR[]) => e.reduce((t, x) => t + x.fuori.length, 0);
 
+    /** L'esame è così vicino che non entrano più argomenti nuovi: né i tagli né le ore cambiano qualcosa. */
+    const vicino = (x: EsitoR) => x.fuori[0] && Pianificatore.chiuso(x.n, oggi);
     /** L'intensità che regge le ore: sale da sola, oltre le 7 ore è «Personalizzata». */
     const livPer = (l: number, o: number) => { while (l < 4 && o > Pianificatore.configLivello(l).oreRealiMax) l++; return l; };
     /** `o` = ore da provare, `larga` = fascia dalle 8 alle 23 (per dire quante ore servirebbero). */
@@ -116,17 +117,17 @@ const Ricalcola = (() => {
           h('button.btn-testo', { type: 'button', 'aria-label': (rim ? 'Lascia come fatto: ' : 'Rimetti da fare: ') + u.titolo, onclick: () => { rim ? x.r.rim.delete(u.uid) : x.r.rim.add(u.uid); rifai(); } }, rim ? 'Annulla' : 'Da fare'));
         if (rim) fatti.push([-1, el]); else if (fatto) fatti.push([w.peggio, el]); else iniziati.push(el);
       }
-      const nf = fuori(e), num = (n: number, t: string) => h('div', null, h('strong', null, String(n)), h('span', null, t)), servono = e.reduce((t, x) => t + x.ore, 0), hai = e.reduce((t, x) => t + x.disp, 0), h1 = (x: number) => String(Math.round(x)) + '\u00a0h', parziale = !nf && e.some(monco);
+      const somma = (l: EsitoR[]) => l.reduce((t, y) => t + y.ore, 0), nf = fuori(e), num = (n: number, t: string) => h('div', null, h('strong', null, n), h('span', null, t)), servono = somma(e), hai = e.reduce((t, x) => t + x.disp, 0), h1 = (x: number) => Math.round(x) + '\u00a0h', parziale = !nf && e.some(monco);
       const avvisi = +liv.value === 4 || T() > 7 ? AdattaPiano.guardia(4, T(), prof(), ContiRicalcolo.coda(e.map(x => x.n), T())).avvisi : [];
       const di = (x: EsitoR) => (x.n.giorni.find(g => g.data === domani)?.voci || []).reduce((t, v) => t + (v.min || 0), 0), tot = e.reduce((t, x) => t + di(x), 0), altri = Math.min(T() * 60, PianiAI.minutiAltriPiani(domani));
-      const somma = (l: EsitoR[]) => l.reduce((t, y) => t + y.ore, 0), tempo = (x: { e: EsitoR[] }) => somma(x.e) / Math.max(1, somma(base));
+      const tempo = (x: { e: EsitoR[] }) => somma(x.e) / Math.max(1, somma(base));
       /** Minuti di lezione per argomento, dei soli argomenti in calendario. */
       const lezioni = (l: EsitoR[]) => l.flatMap(y => { const m = new Map<string, number>(), via = new Set(y.fuori.map(u => u.uid)); for (const g of y.n.giorni) for (const v of g.voci) if (v.livelloCognitivo === 1 && !v.isRipassoFSRS && !via.has(v.uid!) && !Studio.stepFatto(v.k, y.n)) m.set(v.uid!, (m.get(v.uid!) || 0) + v.min!); return [...m.values()]; });
       const media = (l: number[]) => Math.round(l.reduce((t, x) => t + x, 0) / l.length);
       // consigliato: il più leggero che tiene tutti gli argomenti, mai sotto la metà del tempo di studio. Se non c'è, si dice quante ore servono
       const migliore = scala.find(x => !fuori(x.e) && tempo(x) >= .5), N = Pianificatore.NOMI_G, primaG = p0.gradino?.g;
-      const corte = (l: EsitoR[]) => { const a = lezioni(l), b = lezioni(base); return a.length && b.length ? 'in media ' + media(a) + ' minuti a lezione invece di ' + media(b) + ', la più corta ' + Math.min(...a) : h1(somma(l)) + ' invece di ' + h1(somma(base)); };
-      const passo = (x: { g: number; e: EsitoR[] }) => { const k = fuori(x.e), s = x.e.reduce((t, y) => t + y.ore, 0), d = x.e.reduce((t, y) => t + y.disp, 0), cons = x === migliore;
+      const corte = (l: EsitoR[]) => { const a = lezioni(l), b = lezioni(base); return a[0] && b[0] ? 'in media ' + media(a) + ' minuti a lezione invece di ' + media(b) + ', la più corta ' + Math.min(...a) : h1(somma(l)) + ' invece di ' + h1(somma(base)); };
+      const passo = (x: { g: number; e: EsitoR[] }) => { const k = fuori(x.e), s = somma(x.e), d = x.e.reduce((t, y) => t + y.disp, 0), cons = x === migliore;
         return h('li', null, h('button.pai-gradino' + (cons ? '.consigliato' : ''), { type: 'button', 'data-stato': k ? 'critico' : 'ottimale', 'data-g': x.g, 'aria-pressed': String(taglio === x.g), onclick: () => { taglio = taglio === x.g ? 0 : x.g; ultimo = taglio ? x.e : base; visto = false; disegna(); } },
           h('span.pai-g-corpo', null, h('span.pai-g-testa', null, h('b', null, N[x.g]), h('span.pai-g-stato', null, [taglio === x.g ? 'Scelto' : cons ? 'Consigliato' : '', primaG === x.g ? 'scelto l’altra volta' : ''].filter(Boolean).join(' · '))),
             h('span.pai-g-ore', null, k ? plurale(k, 'argomento fuori', 'argomenti fuori') + ' · servono ' + h1(s) + ', ne hai ' + h1(d) : 'Tutti gli argomenti' + (tempo(x) < .5 ? ', ma col ' + Math.round(tempo(x) * 100) + '% del tempo: ' + corte(x.e) : ' · ' + h1(s) + ' di studio invece di ' + h1(somma(base)))), h('span.pai-g-tolto', null, TAGLI[x.g])))); };

@@ -102,7 +102,7 @@ interface SegnaliIper { illusioni: number; lucky: number; tassoErrore: number; r
 /** U-186: `piu_minuti` porta i valori nuovi già calcolati sulla capacità vera (ore al giorno e/o finestre); `sera` il limite serale. */
 interface RimedioAI { tipo: 'sopravvivenza' | 'piu_minuti' | 'sposta_data' | 'finale_breve' | 'sera'; testo: string; livelloObiettivo?: 1 | 2 | 3 | 4; minutiExtra?: number; nuovaData?: string; giorniFinale?: number;
   maxOreGiorno?: number; finestre?: FinestraSettimanale[]; limiteSera?: string; }
-interface GiornoCapacita { data: string; finestre: [number, number][]; minuti: number; leggero: boolean; }
+interface GiornoCapacita { data: string; finestre: [number, number][]; minuti: number; leggero: boolean; /** 23/12: minuti degli altri piani della giornata non ancora in calendario: serve posto anche a loro (pause della «Personalizzata»). */ poi?: number; }
 interface FattibilitaAI {
   stato: StatoFattibilita; rapporto: number; oreNecessarie: number; oreDisponibili: number; bufferPct: number;
   extraIper: boolean; giorni: GiornoCapacita[]; rimedi: RimedioAI[];
@@ -142,6 +142,8 @@ interface PkPianoAI extends PkPiano {
   gradino?: { g: number; tolto: string; fuori?: string[]; compresse?: string[] }; unitaFuori?: UnitaAI[];
   /** 23/12: uid con la lezione (o una sua parte) che non entra in calendario. */
   lezioniFuori?: string[];
+  /** 23/12: pausa più corta usata nei giorni pieni della «Personalizzata» (minuti), se sotto quella normale. */
+  pausa?: number;
 }
 interface DipPianificatore {
   oggi: string;
@@ -282,6 +284,8 @@ const Pianificatore = (() => {
     return { inizio, fineNuovi: piu(inizio, -1) };
   }
   const giorniFin = (v: VincoliPianoAI) => v.giorniFinale == null ? 7 : v.giorniFinale;
+  /** 23/12: siamo già nella settimana finale, niente argomenti nuovi. */
+  const chiuso = ({ vincoliAI: v }: PkPianoAI, oggi: string) => finestraFinale(v.dataTarget, giorniFin(v)).fineNuovi < oggi;
   /** Scout B2 19/12: settimana finale proporzionale ai giorni rimasti, decisa alla creazione del piano e salvata nei vincoli; si ricalcola solo se «Ore e livello» sposta la data (B2, 20/12).
    *  30 % dei giorni da oggi all'esame, tra 2 e 7: 9 giorni → 3, 15 → 5, da 23 in su → 7. Con 7 fissi un esame a 9 giorni lasciava 0 h agli argomenti nuovi. */
   const giorniFinaleDi = (oggi: string, esame: string): number => {
@@ -295,13 +299,14 @@ const Pianificatore = (() => {
     const q0 = +v.quota! > 0 && +v.quota! < 1 ? +v.quota! : 0, gr = new Set(v.gruppo || []), occG = q0 && gr.size ? occ.filter(o => !o.pid || !gr.has(o.pid)) : occ;
     // la quota è di studio: ogni blocco porta la sua pausa (BRAC), che occupa la giornata come lo studio (blocco 45′ + 10′ → × 45/55)
     const bio = q0 && v.livelloIntensita ? applicaGuardRailBiologici(v.livelloIntensita, v.profiloBio, v.personalizzata) : null, q = bio ? q0 * bio.bloccoMin / (bio.bloccoMin + bio.pausaMin) : q0;
+    const messi: Record<string, number> = {}; if (v.giornata) for (const o of occ) if (o.pid) { const d = o.inizio.slice(0, 10); messi[d] = (messi[d] || 0) + minDi(o.fine.slice(11)) - minDi(o.inizio.slice(11)); }
     const somma = (f: [number, number][]) => f.reduce((s, x) => s + x[1] - x[0], 0);
     for (let d = oggi; d <= fine; d = piu(d, 1)) {
       const fin = finestreLibere(v, d, occ), lib = somma(fin), al = Math.max(0, altri ? altri(d) || 0 : 0);
       const leggero = d === fine, max = leggero ? 60 : tetto;
       // piani-equità: con la quota, la sua parte dei minuti liberi del giorno senza i piani del gruppo (e senza gli altri piani)
       const parte = q ? Math.round(q * Math.max(0, (occG === occ ? lib : somma(finestreLibere(v, d, occG))) - al)) : Infinity;
-      out.push({ data: d, finestre: fin, minuti: Math.max(0, Math.min(lib, max - al, parte)), leggero });
+      out.push({ data: d, finestre: fin, minuti: Math.max(0, Math.min(lib, max - al, parte)), leggero, ...(v.giornata && al > (messi[d] || 0) ? { poi: al - (messi[d] || 0) } : {}) });
     }
     return out;
   }
@@ -644,10 +649,18 @@ const Pianificatore = (() => {
       }
       return null;
     }
+    /** 23/12 (utente, «scelgo la B»): nella Personalizzata le ore scritte sono di studio, le pause si aggiungono. Se nella fascia non ci stanno,
+     *  la pausa scende fino a 5′, solo quanto serve: si rifà il conto dopo ogni blocco sul posto e sullo studio che restano. */
+    let tettoG = 0, pausaMin = pausaBio; const medio = () => coda.reduce((t, c) => t + c.min, 0) / coda.length || maxB;
+    function pausaDopo(g: GiornoCapacita, da: number): number {
+      const resto = tettoG - (usato.get(g.data) || 0) + (g.poi || 0); if (!pers || pausaBio <= 5 || resto < 10) return pausaBio;
+      const libero = g.finestre.reduce((t, [a, b]) => t + Math.max(0, Math.min(b, lim) - Math.max(a, da)), 0), p = clamp(Math.floor((libero - resto) / Math.ceil(resto / medio())), 5, pausaBio);
+      pausaMin = Math.min(pausaMin, p); return p;
+    }
     function metti(g: GiornoCapacita, vo: VocePianoAI, min: number, dip = false): boolean {
       const ini = posto(g, min, dip); if (ini == null) return false;
       // B2: i ripassi FSRS brevi si fanno di seguito, senza pausa BRAC dopo ciascuno (la pausa resta dopo i blocchi di studio)
-      vo.ora = hhmm(ini); vo.min = min; cursore.set(g.data, ini + min + (vo.isRipassoFSRS ? 0 : pausaBio)); usato.set(g.data, (usato.get(g.data) || 0) + min); voci.get(g.data)!.push(vo);
+      vo.ora = hhmm(ini); vo.min = min; usato.set(g.data, (usato.get(g.data) || 0) + min); cursore.set(g.data, ini + min + (vo.isRipassoFSRS ? 0 : pausaDopo(g, ini + min))); voci.get(g.data)!.push(vo);
       if (vo.livelloCognitivo && !vo.isRipassoFSRS && eAnal(vo.livelloCognitivo)) anal.set(g.data, (anal.get(g.data) || 0) + min);
       return true;
     }
@@ -673,7 +686,7 @@ const Pianificatore = (() => {
     /** D19: inizio del giorno che sovrappone di più lo studio alle fasce del cronotipo, dentro una finestra che lo contiene tutto
      *  (sposta, non toglie: altrimenti si parte dall'inizio come prima). A parità, il più presto. */
     function inizioNelPicco(g: GiornoCapacita, tetto: number): number | null {
-      const serve = Math.round(tetto * (1 + bio!.pausaMin / bio!.bloccoMin));
+      const serve = Math.round((tetto + (pers && g.poi || 0)) * (1 + bio!.pausaMin / (pers ? medio() : bio!.bloccoMin)));
       const w = g.finestre.map(([a, b]) => [a, Math.min(b, lim)]).find(([a, b]) => b - a >= serve); if (!w) return null;
       let meglio = w[0], top = -1;
       for (let s = w[0]; s < w[1]; s += 15) {
@@ -685,7 +698,7 @@ const Pianificatore = (() => {
       return meglio > g.finestre[0][0] ? meglio : null;
     }
     for (const g of lavoro) {
-      const tetto = Math.floor(g.minuti * (1 - f.bufferPct));
+      const tetto = tettoG = Math.floor(g.minuti * (1 - f.bufferPct));
       if (bio && v.profiloBio && !cursore.has(g.data)) { const s = inizioNelPicco(g, tetto); if (s != null) cursore.set(g.data, s); }
       // 1) ancoraggi FSRS del giorno (brevi, prima di tutto)
       // B2: finché c'è studio in coda i ripassi lasciano posto a un blocco intero; quelli in più (o in un giorno senza studio) slittano al giorno dopo
@@ -751,7 +764,7 @@ const Pianificatore = (() => {
     }
     if (!davanti && coda.some(c => c.liv === 1)) return compilaTimelineNeuro(unita0, v, f, seg, o, true);
     // giorno leggero (target−1): solo ripassi e riposo attivo, massimo 60 minuti
-    const leg = giorni.find(g => g.leggero);
+    const leg = giorni.find(g => g.leggero); tettoG = 0;
     if (leg) {
       const visti = new Set<string>();
       for (const r of ripassi.filter(x => x.data && x.data <= leg.data)) if (!visti.has(r.voce.uid!) && r.voce.min! <= 60 - (usato.get(leg.data) || 0) && metti(leg, r.voce, r.voce.min!)) { r.data = ''; visti.add(r.voce.uid!); }
@@ -768,6 +781,7 @@ const Pianificatore = (() => {
       ...(coda.some(c => c.liv === 1) ? { lezioniFuori: [...new Set(coda.filter(c => c.liv === 1).map(c => c.u.uid))] } : {}),
       capienza: Math.max(3, ...gg.map(x => x.voci.length)) + 1, unita, fonteMappa: 'toc', iper: errori || undefined,
       livelloIntensita: bio ? bio.livello : undefined, avvisiBio: bio && bio.avvisi.length ? bio.avvisi : undefined,
+      ...(pausaMin < pausaBio ? { pausa: pausaMin } : {}),
       nota: avanzi ? 'Piano parziale. Attività fuori calendario (' + avanzi + '): ' + [...new Set(esclusi)].join(', ') + '.' : undefined,
     };
   }
@@ -1111,7 +1125,7 @@ const Pianificatore = (() => {
     return { piano, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, errore: (m as any).errore };
   }
 
-  return { quotaFatta, livelliDi, daFare, NOMI_G, finestraFinale, giorniFinaleDi, segnaliIper, materiaSk, occupatoDaEventi, occupatoDaApp, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
+  return { quotaFatta, livelliDi, daFare, NOMI_G, finestraFinale, chiuso, giorniFinaleDi, segnaliIper, materiaSk, occupatoDaEventi, occupatoDaApp, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
     unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, fuoco, pagineStudio, ordineTopologico, ordineLogica, sanitizzaPrereq, intervalliFsrs, s0,
     compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, scala, LIMITE_SERA, MAX_TOKEN_MAPPA, pulisci, clamp, scartoPagine, LOGICHE,
     // v0.56 (BP5)
