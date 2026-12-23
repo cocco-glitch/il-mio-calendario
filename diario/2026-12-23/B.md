@@ -655,3 +655,9 @@
 - decisione · E: attesa delle figure 2 s se il concetto non ne ha con didascalia, 15 s se ne ha e Drive tace, subito se Drive rifiuta. Motivo: Claude guarda le figure mentre scrive.
 - domanda (mattino) · ok a creare l’artefatto privato «Prova figure» per l’iPad?
 - cinque cose da guardare · 1 la voce perde la prima parola quando la figura si apre o si chiude? 2 si apre quella giusta e rientra prima del paragrafo dopo? 3 la frase letta resta visibile? 4 toccandola resta aperta, scorrendo si toglie, «Pausa» riprende bene? 5 girando l’iPad resta qualcosa fuori posto?
+
+## 22:18Z
+- commit · E 04e3b41b: patch 4.1.d, base 91bee8f2; lezione_figure_lente 13, funzionale 215/215, artefatto_build 10/10, nessun tetto alzato. CI: girerà sulla testa di C.
+- decisione · E: attese 15 s (figura con didascalia), 2 s (senza), 45 s (pagine scansionate), subito se Drive rifiuta. Figure arrivate a testo già scritto: avviso «Sono arrivate le figure del libro» con «Mostra», mai mentre Wind legge.
+- decisione · B: «uno all’ora» vale per le CI lanciate, non per i push (sui rami la CI parte solo a mano).
+- stato · A: CI 51451428254 su 1429fc28 in corso (contiene F b42e6393?, da confermare).
