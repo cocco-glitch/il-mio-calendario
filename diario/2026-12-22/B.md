@@ -162,3 +162,4 @@ Raccolta in diario/progetti/caccia-errori-22-12.md.
 - **00:2xZ**: D dà parere favorevole a claude/unione-parti (5857317e): U-1…U-6, C4-1…C4-4, D-12, D-13 chiusi, 0 bloccanti. Chiuso anche V-1. Aperti e lievi: V-2, V-3, V-4. All'utente: V-5, M-2, U-7.
 - **00:4xZ**: claude/unione-parti b1c533df (dati: C + unione per parti), CI 51208087085 VERDE, parere favorevole di D. Unito sopra il lotto 1 di A (interfaccia): testa 6323640, CI nuova in corso.
 - Correzione di metodo: 6 test ignoravano la build indicata (servi('dist')); prove «rosso prima» rifatte sulla build online giusta (dist62).
+- **01:0xZ**: claude/unione-parti = 23fcc3de = TUTTI i ripari (C completo, unione per parti, lotto 1 di A, osservazioni di D). CI 51212746626 in corso. La CI del lotto 1 da solo era rossa in 6 test: filtro del doppio tocco troppo largo, corretto da B. Mancano A-2, A-4, A-16 (A) e l'ultima verifica di D.

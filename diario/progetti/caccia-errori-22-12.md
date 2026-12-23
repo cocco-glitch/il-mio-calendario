@@ -122,3 +122,19 @@ Trovato strada facendo e chiuso: un invio dell'artefatto rifiutato a metà lasci
 
 **Riparati** (A, 53c80aea, provati da B: 28 controlli rossi oggi, 40/40 ora): A-1, A-3, A-5…A-13. In più «Annulla» dopo aver eliminato eventi, esami e promemoria. In corso: A-2 con A-4, e A-16 (bassa: due tocchi su «Successivo» nel Calendario, il secondo cade su «Oggi»).
 Controllato e a posto: 14 misure di schermo × 21 viste, 1.691 tocchi automatici, 0 errori. Non coperto: lettore di schermo vero, iPad a mano.
+
+### Verifica di D sul lotto 1 di A: favorevole, nessun bloccante
+
+| Sigla | Gravità | Che cosa | Stato |
+|---|---|---|---|
+| I-1 | media-bassa | «Solo questo evento» senza «Annulla» | chiuso |
+| I-2 | bassa | «Avanti» fermo troppo a lungo per chi va veloce | chiuso (400 ms, solo andando avanti) |
+| I-3 | bassa | due pulsanti a sola icona trattati come lo stesso | chiuso |
+| I-4 | bassa | «Annulla» copriva una modifica arrivata dopo | chiuso |
+| I-5 | bassa | contrasto con colori estremi scelti a mano | nella proposta I2 |
+| CI | — | il filtro anti doppio tocco scartava anche tocchi su finestre nuove (6 test rossi) | chiuso, regola più stretta |
+
+## C · tutti i 18 punti
+
+Riparati e uniti: C-1…C-18 (C-5 e C-17 due schede aperte, C-16 Nuvola: da 20 storie guaste su 150 a 0 su 1.000, C-7 rientro dopo «Scollega», C-18 versioni che l'app non sa leggere). D-14 non riparabile: la versione vecchia non lascia tracce; è un avviso prudente, una volta sola.
+Non provato dal vero: più schede su un iPad, la Nuvola vera, il filtro «solo i miei file» del connettore. Chi ha in mano un telefono scollegato con la sessione Google aperta può rientrare: la protezione vera è chiudere la sessione Google.
