@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Prova voce e figura</title>
+<meta name="claude:search" content="Prova di un minuto: una voce legge cinque frasi numerate mentre un riquadro cresce e rientra nei silenzi. Alla fine la pagina mostra i tempi misurati e chiede quali parole sono state tagliate.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ec,#15201f);--ink:light-dark(#1b2322,#eef2f0);--teal:light-dark(#106e76,#6cc7cd);--su:light-dark(#fff,#10201f);--box:light-dark(#fffdf9,#1d2c2b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:20px 16px 40px}h1{font-size:32px;line-height:1.1;margin:0 0 8px}
+.riga{display:flex;gap:12px;align-items:center;min-height:48px;margin:16px 0}button{font:inherit;min-height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--teal);color:var(--su)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}#posto{width:48px;height:48px;flex:none}
+#campo{position:relative;height:210px}#nome{color:var(--teal);text-decoration:underline}
+#fig{position:absolute;inset:34px 0 0;border:2px solid var(--teal);border-radius:12px;background:var(--box);transform-origin:0 0;visibility:hidden;display:grid;place-items:center}
+ol{padding-left:22px}pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,monospace;background:var(--box);padding:12px;border-radius:12px}
+</style></head><body><main>
+<h1>La voce si taglia quando la figura si apre?</h1>
+<p>Alza il volume e tocca «Comincia». Se in alto compare il tasto audio di Claude, toccalo prima. Dura meno di un minuto: ascolta e non toccare lo schermo.</p>
+<div class="riga"><span id="posto"></span><button id="via" type="button">Comincia</button></div>
+<div id="campo">Guarda la <span id="nome">Figura 1</span>, che si apre e si chiude.<div id="fig"><svg viewBox="0 0 200 130" width="200" height="130" role="img" aria-label="Barra appesa al soffitto"><path d="M40 10H160M100 10V95M100 95l-6-10M100 95l6-10" fill="none" stroke="currentColor" stroke-width="3"/><rect x="88" y="10" width="24" height="60" fill="#8aa0b8"/></svg></div></div>
+<div id="esito" hidden><h2>Ora dimmi tre cose</h2><ol><li>Le parole Uno, Due, Tre, Quattro, Cinque: quali erano mozze o mancavano?</li><li>La figura si è aperta nel silenzio prima di «Tre» e chiusa nel silenzio prima di «Quattro»?</li><li>Manda una foto dello schermo con questi numeri.</li></ol><pre id="dati"></pre></div>
+</main><script>{
+const $=i=>document.getElementById(i),R=[
+ 'Uno. Questa frase serve solo a scaldare la voce, non succede niente sullo schermo.',
+ 'Due. Anche prima di questa frase lo schermo è rimasto fermo, è il nostro confronto.',
+ 'Tre. Prima di questa frase la figura si è aperta, mentre io stavo in silenzio.',
+ 'Quattro. Prima di questa frase la figura si è chiusa, sempre mentre stavo in silenzio.',
+ 'Cinque. Adesso la figura si apre mentre parlo, e qui un piccolo taglio è previsto. Abbiamo finito.'];
+const muovi=!matchMedia('(prefers-reduced-motion: reduce)').matches,F=$('fig');let t,k=-1,ult=0,ms=0,attesa=0,log=[],buchi=[];
+const salto=()=>{const a=$('nome').getBoundingClientRect(),b=F.getBoundingClientRect();return`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`};
+const apri=()=>{F.style.visibility='visible';muovi&&F.animate([{transform:salto()},{transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'})};
+const chiudi=()=>{const via=()=>F.style.visibility='hidden';if(!muovi)return via();F.animate([{transform:'none'},{transform:salto()}],{duration:240,easing:'ease-in'}).onfinish=via};
+// come nell'app: la riga è finita quando la posizione tace da 180 ms oltre il 60% della durata stimata
+const fine=()=>{if(k===1){log[2]={apre:performance.now()};apri()}if(k===2){log[3]={apre:performance.now()};chiudi()}};
+const riga=e=>{const o=performance.now();clearTimeout(attesa);if(e.line===k)return;if(k>=0)log[e.line]={...log[e.line],silenzio:Math.round(o-ult),anticipo:log[e.line]?.apre?Math.round(o-log[e.line].apre):undefined};k=e.line;ult=o;ms=0;if(k===4)setTimeout(apri,1500)};
+const posto=e=>{const o=performance.now();if(e.line!==k)riga(e);const b=(o-ult)-(e.ms-ms);if(b>150)buchi.push(`riga ${k+1} a ${Math.round(e.ms)} ms: fermo ${Math.round(b)} ms`);ult=o;ms=e.ms;clearTimeout(attesa);if(e.ms>R[k].length*37)attesa=setTimeout(fine,180)};
+const mostra=x=>{$('esito').hidden=false;$('dati').textContent=x};
+const pronta=self.claude?.use?claude.use('tts').then(async x=>{t=x;if(!t)return;t.onLine(riga);t.onPosition(posto);await t.soundButton?.($('posto'))}).catch(()=>{}):Promise.resolve();
+$('via').onclick=async()=>{await pronta;if(!t)return mostra('In questa vista la voce di Claude non c’è: apri la pagina dall’app Claude o da claude.ai.');
+ k=-1;log=[];buchi=[];F.style.visibility='hidden';$('esito').hidden=true;$('via').disabled=true;let f='finita';
+ try{await t.speak(R.map((text,i)=>({text,id:'r'+i,language:'it',gapBeforeMs:i?900:undefined})),{rate:1})}catch(e){f='fermata: '+(e.code||e)+' '+(e.reason||'')}
+ $('via').disabled=false;mostra(['Lettura '+f,...[1,2,3,4].map(i=>`silenzio prima di ${i+1}: ${log[i]?.silenzio??'?'} ms`+(i===2||i===3?` · figura partita ${log[i]?.anticipo??'mai,'} ms prima della voce`:'')),'Soste della voce: '+(buchi.join('; ')||'nessuna'),'Movimento: '+(muovi?'sì':'ridotto'),navigator.userAgent.replace(/^.*?\(/,'(').slice(0,90)].join('\n'))};
+}</script></body></html>
