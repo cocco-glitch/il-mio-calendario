@@ -97,8 +97,10 @@ with sync_playwright() as pw:
     ctx.close(); ctx, pg = apri(b)
     pg.evaluate(VISORE); ok(pg.evaluate("() => new Promise(si => { const f = () => { const m = document.querySelector('.masc-tasto .masc'); m ? si(m.style.opacity) : requestAnimationFrame(f); }; f(); })") == '', 'H standard: nessuna attesa')
     # I: anche il saluto della chat è il tuo Wind
-    pg.evaluate(SCIARPA); pg.evaluate("() => { document.querySelector('dialog.visore').remove(); Mascotte.apri(); }"); pg.wait_for_function("() => document.querySelector('.masc-saluto .m-anello')?.src.startsWith('data:')")
-    pg.wait_for_function("() => getComputedStyle(document.querySelector('.masc-saluto .masc')).opacity === '1'"); ok(True, 'I il saluto nella chat ha la sciarpa'); ok(not pg.errori, 'I 0 errori %s' % pg.errori[:2]); ctx.close()
+    pg.evaluate(SCIARPA); pg.evaluate("() => { document.querySelector('dialog.visore').remove(); Mascotte.apri(); }")
+    try: pg.wait_for_function("() => document.querySelector('.masc-saluto .m-anello')?.src.startsWith('data:') && getComputedStyle(document.querySelector('.masc-saluto .masc')).opacity === '1'"); vestito = True
+    except Exception: vestito = False
+    ok(vestito, 'I il saluto nella chat ha la sciarpa'); ok(not pg.errori, 'I 0 errori %s' % pg.errori[:2]); ctx.close()
 
     # G
     ctx, pg = apri(b)

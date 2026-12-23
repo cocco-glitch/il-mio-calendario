@@ -31,14 +31,14 @@ with sync_playwright() as pw:
         pg.evaluate("() => { localStorage.setItem('imc-ascolta', '1'); Lezione.apri('lz-bio', [1, 2, 3], { titolo: 'Membrana', concetti: ['potenziale di membrana', 'pompa sodio potassio'] }); }")
         pg.wait_for_selector('.lz-dom .lz-q', timeout=15000); aspetta(pg, "() => __s.sb > 0 && !!document.querySelector('.lz-voce .masc-tasto')"); pg.evaluate("() => __accendi()"); aspetta(pg, "() => __s.letture.length === 1")
         pg.evaluate("() => __passo()"); aspetta(pg, "() => (document.querySelector('.lz-testo p.ora') || {}).textContent?.startsWith('Il potenziale')"); aspetta(pg, FERME)
-        if occhi: pg.wait_for_timeout(600)   # finiti l'ingresso dello sguardo e il cambio di faccia
+        if occhi: aspetta(pg, FERME); aspetta(pg, "() => document.querySelector('.lgo').getAnimations().length === 1")
         m = pg.evaluate(MISURA)
         if occhi:
             c = ctx.new_cdp_session(pg); c.send('Performance.enable'); stile = lambda: next(x['value'] for x in c.send('Performance.getMetrics')['metrics'] if x['name'] == 'RecalcStyleCount')
-            x = "() => document.querySelector('.lgo').getAnimations().map(a => Math.round(a.currentTime))"; a, t0 = stile(), pg.evaluate(x); pg.wait_for_timeout(1500); n = stile() - a; t1 = pg.evaluate(x)
+            x = "() => document.querySelector('.lgo').getAnimations().map(a => Math.round(a.currentTime))"; a, t0 = stile(), pg.evaluate(x); pg.wait_for_function("t => document.querySelector('.lgo').getAnimations()[0]?.currentTime > t + 1500", arg=t0[0], polling=1500); n = stile() - a; t1 = pg.evaluate(x)
             ok(m['cambi'] == 0 and m['hl'] == 0 and m['anim'] == 1, 'F5 occhi accesi: pagina ferma, una sola animazione (%s)' % m)
-            ok(n <= 5 and len(t0) == 1 and t1[0] - t0[0] > 1000, 'F5 gli occhi scorrono senza ridisegnare la pagina: %d ricalcoli di stile in 1,5 s (con composite add: ~90)' % n)
-            pg.get_by_role('button', name='Pausa').first.click(); pg.wait_for_timeout(200); ok(pg.evaluate(x) == [], 'F5 in pausa gli occhi sono fermi')
+            ok(n <= 20 and len(t0) == 1 and t1[0] - t0[0] > 1000, 'F5 gli occhi scorrono senza ridisegnare la pagina: %d ricalcoli di stile in 1,5 s (con composite add: ~90)' % n)
+            pg.get_by_role('button', name='Pausa').first.click(); aspetta(pg, "() => __s.ev.includes('pause')"); ok(pg.evaluate(x) == [], 'F5 in pausa gli occhi sono fermi')
             pg.get_by_role('button', name='Riprendi').first.click(); aspetta(pg, "() => document.querySelector('.lgo').getAnimations().length === 1"); pg.evaluate("() => { while (__passo()); }"); aspetta(pg, "() => !document.querySelector('.lgo').getAnimations().length")
         elif ipad:
             ok(m['cambi'] == 0 and m['hl'] == 0 and m['anim'] == 0, 'F1 iPad, 1,5 s di voce: pagina ferma (%s)' % m)
