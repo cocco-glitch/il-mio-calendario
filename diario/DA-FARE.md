@@ -14,7 +14,7 @@ Aggiornata: 23/12/2026, 22:10Z · online: main `91bee8f2`, artefatto `1798063395
 
 ## Notte 23→24/12 (overnight: l'utente dorme, nessuna domanda, niente messa online, niente Drive)
 **Treno delle versioni**, ognuna contiene la precedente, così al mattino si pubblicano in ordine, una o tutte:
-1. E `claude/pdf-non-blocca-lezione` (4.1.d) → 2. C `claude/piano-blindato` (1.4.a, 1.4.c, N1, N10) → 3. F `claude/epic-mayer-d64pzp` (3.1) → 4. A `claude/fervent-rubin-eg8l0r` (2.1, 2.2, 2.3) → 5. E `claude/focused-dirac-bozn5q` (4.1, che aspetta la prova dell'utente sull'iPad).
+1. + 2. testa di C: primo commit la patch di E (4.1.d), poi 1.4.a, 1.4.c, N1, N10 → 3. F `claude/epic-mayer-d64pzp` (3.1) → 4. A `claude/fervent-rubin-eg8l0r` (2.1, 2.2, 2.3) → 5. E `claude/focused-dirac-bozn5q` (4.1, che aspetta la prova dell'utente sull'iPad).
 D controlla nello stesso ordine. Dopo la propria testa ogni sessione blinda il suo sistema (1.4, 2.3, 3.3, 4.3), poi 5.1 (A) e 5.3 (E). Il gruppo 8 resta ultimo: niente codice.
 
 Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) · `ok` = serve il sì dell'utente per la messa online.
@@ -57,9 +57,10 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - 4.1.a `da verificare` (D) **Errore già online, gravità media:** con due PDF che hanno la stessa «Figura 2.1» si apre sempre la prima. Corretto in `6a415592`: vale la pagina citata; se non basta a distinguere, l'app non sceglie e le due figure restano in fondo con la loro pagina. Esce con 4.1.
   - 4.1.b `da verificare` Solo nel codice nuovo: «Tabella 2.1» apriva la Figura 2.1 e «Figure 12.1» la 2.1. Corretto in `20519dab`. Confermato da D per conto suo.
   - 4.1.c `da verificare` Minori, trovati da D: «Figura 3b» si apre col tocco e non con la voce; con la mascotte spenta, riquadro vuoto in orizzontale basso e fuori schermo dopo la rotazione. Corretti da E in locale (sotto 100 px di immagine il riquadro non si apre; alla rotazione si toglie). Testa con 4.1.c e 4.1.d attesa verso le 22:15Z.
-  - 4.1.d `in corso` **ERRORE GIÀ ONLINE, confermato su main, gravità media-alta:** nell'app in Claude, con PDF sopra 9 MB, la lezione resta ferma su «Wind scrive…» se Drive rifiuta o non manda un blocco, anche col testo del libro già salvato. E lo corregge in un commit indipendente, ramo `claude/pdf-non-blocca-lezione`: **può uscire prima delle figure**, col sì dell'utente.
+  - 4.1.d `in corso` **ERRORE GIÀ ONLINE, confermato su main, gravità media-alta:** nell'app in Claude, con PDF sopra 9 MB, la lezione resta ferma su «Wind scrive…» se Drive rifiuta o non manda un blocco, anche col testo del libro già salvato. E lo corregge in un commit indipendente, applicato da C come primo commit della sua testa: **può uscire prima delle figure**, col sì dell'utente.
   - `20519dab`: CI 51443916113 verde. Prossima testa (4.1.c + 4.1.d) verso le 22:20Z.
 - 4.2 `aspetta` unione dopo chi esce prima, sì di D, **prova dell'utente su iPhone e iPad**: parole tagliate, figura aperta e chiusa al momento giusto → `ok`. **L'utente vuole un avviso quando sono pronte da provare sull'iPad** (E propone dove e come).
+  - Proposta di E: secondo artefatto privato «Prova figure», app vera, vuoto e separato dai suoi dati, voce di Claude dichiarata, lezione sulla sinapsi con 4 figure disegnate da noi; 5 cose da guardare in 5 minuti. In preparazione; **crearlo chiede l'ok dell'utente**. Sull'iPhone la voce di Claude risulta negata: lì si prova quella del dispositivo.
 - 4.3 `da fare` **Blindare le figure**: `docs/scouting/figura-si-apre/SISTEMA-FIGURE.md` sul ramo di E (53 voci, circa 22 mai provate). Prima: pausa nei 900 ms, Avanti con le miniature in arrivo, due fonti con la stessa figura, lezione nell'app installata, foto del quiz vecchia fino al riavvio (6.9). Elenco cieco di D: `progetti/2026-12-23-revisioni/figure-elenco-D.md` (27 voci), da confrontare.
 
 ## 5. Resti di cose già online, senza sessione

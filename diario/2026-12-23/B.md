@@ -649,3 +649,9 @@
 - commit · A in locale: 12327152 (43), 35af1a28 (26–32, errore vero alla 27), 60ab6086 (tre frasi).
 - decisione · A, frasi per il mattino: «hai raggiunto il limite di utilizzo del tuo piano di Claude. Riprova più tardi» · «troppe richieste ravvicinate a Claude: riprova tra un minuto» · «non riesco a collegarmi: controlla la rete e riprova».
 - decisione · B: Stato.salva non cambia; una funzione nuova dirà l’esito vero.
+
+## 22:11Z
+- bloccato · E ha il permesso di spingere solo sul suo ramo (giusto: un messaggio di B non lo allarga). decisione · niente rami nuovi: 4.1.d diventa una patch, primo commit separato della testa di C.
+- decisione · E: attesa delle figure 2 s se il concetto non ne ha con didascalia, 15 s se ne ha e Drive tace, subito se Drive rifiuta. Motivo: Claude guarda le figure mentre scrive.
+- domanda (mattino) · ok a creare l’artefatto privato «Prova figure» per l’iPad?
+- cinque cose da guardare · 1 la voce perde la prima parola quando la figura si apre o si chiude? 2 si apre quella giusta e rientra prima del paragrafo dopo? 3 la frase letta resta visibile? 4 toccandola resta aperta, scorrendo si toglie, «Pausa» riprende bene? 5 girando l’iPad resta qualcosa fuori posto?
