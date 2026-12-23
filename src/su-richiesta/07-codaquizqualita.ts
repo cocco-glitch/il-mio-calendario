@@ -61,7 +61,7 @@ const CodaQuizQualita = (() => {
     return stessa || (min >= 2 && n === min) || jac(radiciDi(testo(a.domanda)), radiciDi(testo(b.domanda))) >= .55;
   }
   function pagineCitate(q: DomAI): number[] {
-    const out = new Set<number>(), s = [q.fonte, q.sourceRef, q.spiegazione].map(testo).join(' '), re = /(?:pagina|p\.?)[\s:]*(\d+)/gi;
+    const out = new Set<number>(), s = [q.fonte, q.sourceRef, q.spiegazione].map(testo).join(' '), re = /(?:^|[^\p{L}])(?:pagin[ae]|page|pag\.?|pp?\.?)[\s:]*(\d+)/giu;   // «cap. 3» e «step 4» non sono pagine
     let m: RegExpExecArray | null; while ((m = re.exec(s))) out.add(Number(m[1]));
     return [...out].filter(n => n > 0).sort((a, b) => a - b);
   }

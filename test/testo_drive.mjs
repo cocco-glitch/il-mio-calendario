@@ -31,6 +31,7 @@ const sb = {
   h: (tag, attr, ...figli) => ({ tag, attr, figli, get testo() { return figli.map(f => typeof f === 'string' ? f : f.testo).join(' '); } }),
   sha256Hex: s => crypto.createHash('sha256').update(s).digest('hex'),
   Drive: {
+    per() { return this; }, idCartella: () => 'app',   // 23/12: un account solo; il cambio a metà lo prova varco_account.py
     collegato: true,
     async cerca(testo, mime) { return files.filter(f => f.name.startsWith(testo) && (!mime || f.mimeType === mime)).map(f => ({ id: f.id, name: f.name, mimeType: f.mimeType, modifiedTime: f.modifiedTime })); },
     async scaricaTesto(id) { const f = files.find(x => x.id === id); if (!f) throw new Error('assente'); return f.testo; },

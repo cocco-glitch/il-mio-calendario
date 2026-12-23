@@ -66,19 +66,19 @@ const Proteggi = (() => {
   function caricaAudio(): Promise<number> {
     if (IN_ARTEFATTO || !Drive.collegato || (imp() && imp().audioSuDrive === false)) return Promise.resolve(0);
     return inCorso || (inCorso = (async () => {
-      let fatte = 0;
+      let fatte = 0, D = Drive.per();
       try {
         const reg = (await registrazioni()).filter(daCaricare); if (!reg.length) return 0;
-        const cart = await Drive.sottocartella('Lezioni audio');
+        const cart = await D.sottocartella('Lezioni audio');
         for (const m of reg) {
           const b = new Blob((await negozio<Blob[]>('readonly', (_, p) => p.getAll(IDBKeyRange.bound(m.id + '|', m.id + '|~')))) || [], { type: m.tipo });
           const est = (m.tipo.split('/')[1] || 'm4a').split(';')[0], nome = (m.nome + ' ' + m.quando.slice(0, 16).replace('T', ' ')).replace(/[\\/:*?"<>|]/g, '-') + '.' + est;
-          const id = await Drive.carica(nome, cart, b, m.tipo || 'audio/mp4', m.drive);
+          const id = await D.carica(nome, cart, b, m.tipo || 'audio/mp4', m.drive);
           // rilegge la scheda: la registrazione può essere cresciuta mentre caricavo (driveN = blocchi effettivamente caricati)
           const n0 = m.n; await negozio('readwrite', r => { const q = r.get(m.id); q.onsuccess = () => { const x = q.result as RegAudio | undefined; if (x) r.put({ ...x, drive: id, driveN: Math.max(x.driveN || 0, n0) }, m.id); }; });
           fatte++;
         }
-      } catch (e) { console.warn('[Proteggi] audio non caricato su Drive', e); }
+      } catch (e) { console.warn('[Proteggi] audio', e); }
       return fatte;
     })().finally(() => { inCorso = null; }));
   }

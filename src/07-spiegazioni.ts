@@ -31,8 +31,8 @@ const Spiega = (() => {
   async function recuperaDaDrive(): Promise<boolean> {
     if (chiave() || !Drive.pronto) return false;
     try {
-      await Drive.preparaCartelle(); const f = await Drive.trovaFile(FILE_K, Drive.idCartella('dati')); if (!f) return false;
-      const d = JSON.parse(await Drive.scaricaTesto(f.id)); if (!d) return false;
+      const D = Drive.per(); await D.preparaCartelle(); const f = await D.trovaFile(FILE_K, D.idCartella('dati')); if (!f) return false;
+      const d = JSON.parse(await D.scaricaTesto(f.id)); if (!d) return false;
       // v0.46: { groq, modello, v:2, chiavi:{groq, gemini} } — se c'è `chiavi` vale quello, altrimenti il vecchio { groq }
       const ch: Record<string, string> = d.v === 2 && d.chiavi ? d.chiavi : { groq: d.groq };
       if (!/^gsk_/.test(ch.groq || '')) return false;
@@ -43,11 +43,11 @@ const Spiega = (() => {
   }
   async function salvaSuDrive(): Promise<void> {
     if (!Drive.collegato || !chiave()) return;
-    const s = await chiedi('Salvare le chiavi AI anche sul tuo Drive?', [{ testo: '☁︎ Sì, per gli altri miei dispositivi', valore: 'si' }],
+    const D = Drive.per(), s = await chiedi('Salvare le chiavi AI anche sul tuo Drive?', [{ testo: '☁︎ Sì, per gli altri miei dispositivi', valore: 'si' }],
       'File privato «Calendario personale/dati/chiave-ai.json»: l\'app sull\'icona Home, su iPad e PC la recupera da sola. Puoi cancellare il file quando vuoi.');
     if (s !== 'si' || serveGoogle()) return;
-    const su = async (): Promise<void> => { try { await Drive.preparaCartelle(); const dir = Drive.idCartella('dati'), f = await Drive.trovaFile(FILE_K, dir);
-      await Drive.carica(FILE_K, dir, JSON.stringify({ groq: chiave(), modello: leggi(KM), v: 2, chiavi: IA.tutteChiavi() }), 'application/json', f ? f.id : undefined); avviso('☁︎ Chiave salvata sul Drive.'); }
+    const su = async (): Promise<void> => { try { await D.preparaCartelle(); const dir = D.idCartella('dati'), f = await D.trovaFile(FILE_K, dir);
+      await D.carica(FILE_K, dir, JSON.stringify({ groq: chiave(), modello: leggi(KM), v: 2, chiavi: IA.tutteChiavi() }), 'application/json', f ? f.id : undefined); avviso('☁︎ Chiave salvata sul Drive.'); }
     catch (e) { Drive.avvisa(e, su, 'Chiavi non salvate su Drive. '); } };
     await su();
   }

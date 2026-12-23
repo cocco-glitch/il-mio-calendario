@@ -127,6 +127,20 @@ with sync_playwright() as pw:
     pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'lezione_l5.png'))
     # nessuna figura salvata nel record (si sincronizza su Drive: niente immagini pesanti)
     ok('data:image' not in pg.evaluate("JSON.stringify(Lezione.prendi(Lezione.idDi('lzf-anat', [1,2,3])))"), 'record della lezione senza immagini dentro')
+    # R0 (23/12, SCOUT 26): tipo e numero insieme. «La Tabella 2.1 riassume» faceva comparire lì sotto la FIGURA 2.1; vale anche al contrario e in inglese.
+    # Nodi staccati e un libro senza PDF: si prova solo la regola, la lezione aperta non cambia (il giro dopo la rimette).
+    dove = pg.evaluate("""async () => { const lib = { ...Stato.prendi('lzf-anat'), pdf: [] }, dopo = async (dida, ps) => {
+        const testo = document.createElement('div'), fondo = document.createElement('div');
+        ps.forEach(x => { const p = document.createElement('p'); p.textContent = x; testo.append(p); });
+        await FigureLibro.metti(fondo, testo, lib, [{ n: 2, s: '42', testo: dida + '\\nAltro testo della pagina.' }]);
+        const f = testo.querySelector('.lz-fig'); return f ? f.previousElementSibling.textContent : fondo.querySelector('.lz-fig') ? 'fondo' : 'nessuna'; };
+      return [await dopo('Figura 2.1 Il plesso', ['La Tabella 2.1 riassume i nervi.', 'La Figura 2.1 mostra i fasci.']),
+        await dopo('Table 3.1. Standard errors', ['See Figure 3.1 for the curve.', 'Table 3.1 lists the errors.']),
+        await dopo('Figura 2.1 Il plesso', ['La Tabella 2.1 riassume i nervi.']), await dopo('Tabella 4 Popolazione', ['Lo dice la tab. 4 del capitolo.'])]; }""")
+    ok(dove == ['La Figura 2.1 mostra i fasci.', 'Table 3.1 lists the errors.', 'fondo', 'Lo dice la tab. 4 del capitolo.'], 'figura e tabella con lo stesso numero non si scambiano (%s)' % dove)
+    pag = pg.evaluate("""async () => { await caricaChunk('strumenti-quiz.js', () => typeof CodaQuizQualita !== 'undefined');
+      return ['Manuale, cap. 3, step 4, p. 133', 'Pagina 42', '[[Fonte, p. 45]]', 'pp. 42-43', 'pag. 7', 'page 12', 'P.9', 'Concept 5'].map(fonte => CodaQuizQualita.pagineCitate({ fonte })); }""")
+    ok(pag == [[133], [42], [45], [42], [7], [12], [9], []], 'pagine citate da un quiz: «cap. 3», «step 4» e «Concept 5» non sono pagine (%s)' % pag)
     # 153 (D2, 17/12): il tocco apre la figura grande sopra la lezione; «Apri nel libro» porta alla pagina
     pg.locator('.lz-fig').click(); pg.wait_for_selector('.fig-zoom img', timeout=8000)
     ok(not pg.locator('.pdf-num').count() and pg.locator('.lz').count() == 1, 'tocco sulla miniatura: la figura grande sopra la lezione, nessun lettore')

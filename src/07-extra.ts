@@ -510,13 +510,6 @@ async function aggiungiLibro(materia: string): Promise<LibroRec | null> {
   });
 }
 /** U-052 (R10): un libro da tutta la Biblioteca in un foglio (per chi offre solo i più recenti); null se si chiude. */
-/** 17/12: l'indice già mappato in Biblioteca vale come indice incollato (Crea piano non lo richiede più).
- *  Con un libro scelto vale solo il suo; senza, l'UNICO libro mappato della materia (con due non si sceglie a caso). */
-function libroMappato(id: string, materia: string): LibroRec | undefined {
-  const ha = (l: LibroRec) => !!(l.indice || []).length, ls = libriScelta({ serve: 'uno' });
-  const c = (id ? ls.filter(l => l.id === id) : materia ? ls.filter(l => l.materia && stessaMateria(l.materia, materia)) : []).filter(ha);
-  return c.length === 1 ? c[0] : undefined;
-}
 /** 17/12 (segnalazione dell'utente: «Lezione con Wind» dal piano diceva che il PDF non era in Biblioteca): il PDF di un piano o di una sua
  *  unità nel libro della Biblioteca. Stesso id; poi copia su Drive di un PDF del dispositivo, versione precedente o cestino; poi stesso nome
  *  di file (il piano fatto in Claude o da Drive conosce un altro id). Un solo punto per quiz, lezione e mappe. */

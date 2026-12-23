@@ -43,6 +43,8 @@ const artefattoFinto = conta => ({ async strumento(nome, x) {
 } });
 function driveFinto(art, conta) {
   return {
+    per() { return this; }, idCartella: () => 'app',   // 23/12: un account solo; il cambio a metà lo prova varco_account.py
+
     collegato: true, lettura: true,
     async cerca(testo, mime, miei) { return files.filter(f => f.name.startsWith(testo) && !(miei && f.diAltri)).sort((a, b) => (a.modifiedTime < b.modifiedTime ? 1 : -1)).map(f => ({ id: f.id, name: f.name, mimeType: f.mimeType, modifiedTime: f.modifiedTime, parents: [f.parent] })); },
     idCartella: n => 'cart-' + n,

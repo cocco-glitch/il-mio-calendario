@@ -74,7 +74,7 @@ function vocErrore(x: Domanda, o?: { materia: string; pagina: string; per: strin
   // una risposta sola (23/12): due tocchi diversi lasciavano l'errore riaperto e la flashcard promossa. Per sbaglio: «Annulla» accanto alla risposta;
   // in Studio › Errori la voce esce subito dall'elenco, quindi lì sta nell'avviso
   const segna = (si: boolean) => { const via = o ? o.segna(si) : Domande.segna(x.id, si), tasti = risp.lastElementChild!, t = si ? 'Segnata: la sapevi, esce dagli errori aperti.' : 'Segnata: la rivedrai.';
-    const annulla = () => { if (via()) detto.replaceWith(tasti); else { detto.lastElementChild!.remove(); avviso('Nel frattempo è cambiata su un altro dispositivo: non annullo.'); } };
+    const annulla = () => { if (via()) detto.replaceWith(tasti); else { detto.lastElementChild!.remove(); avviso('Cambiata su un altro dispositivo: non annullo.'); } };
     const detto = h('p.tenue.piccolo', { role: 'status' }, t + ' ', h('button.btn-testo', { onclick: annulla }, 'Annulla')), foglio = risp.closest('dialog'); tasti.replaceWith(detto);
     if (!foglio) avviso(t, 6000, undefined, [{ testo: 'Annulla', fn: annulla }]); };
   const risp = h('div.dom-risposta', { hidden: true },

@@ -172,7 +172,7 @@ const Lettore = (() => {
             const z = l && l.id && !IN_ARTEFATTO ? lezioneDi(l.id, p + offset) : undefined, id = l ? l.id : '';
             if (!id || !(IN_ARTEFATTO || z)) return [];
             const pp = z ? z.pagine : Array.from({ length: Math.min(p + 4, N) - p + 1 }, (_, i) => p + offset + i);
-            return [{ testo: etichettaLezione(pp), azione: () => apriLezione(id, pp) }];
+            return [{ testo: 'Lezione con Wind · ' + (pp[1] ? 'pp. ' + pp[0] + '–' + pp[pp.length - 1] : 'p. ' + pp[0]), azione: () => apriLezione(id, pp) }];
           })(),
         ], 'Azioni del lettore'),
       ]);
