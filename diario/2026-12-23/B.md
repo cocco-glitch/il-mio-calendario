@@ -343,3 +343,6 @@
 
 ## 19:17Z
 - D su 4033056b: unione con main SÌ, conti NO (banco cieco 8/10, soglia 9/10 fissata prima; casi noti 23/24; catene 7/7 e 0/7). DECISO: riga «Dal tuo messaggio…» per OGNI numero che viene solo dallo studente. Ad A tre punti per categoria, nessun caso; poi una CI sola con CONSTRAINTS.md e i due test. D scrive un banco cieco nuovo prima dell’hash.
+
+## 19:17Z
+- E: banco cieco «una chiamata» pronto, 6e3d8d2a, protocollo in docs/scouting/livello-per-argomento/. Costo 1,1–1,2 M token di quota (12 subagenti); pareggio calcolato da B: 60–85 lezioni nuove da 8 schermate. B consiglia all’utente di rinviare a dopo l’11/01; in attesa della risposta. Nessuna chiamata lanciata. Script delle soglie pronto e fermo.
