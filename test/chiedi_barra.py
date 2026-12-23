@@ -25,7 +25,7 @@ SAMPLE = """window.__ch = []; window.__fuori = 0; window.__insieme = 0; window._
   const p = turni.map(t => typeof t.content === 'string' ? t.content : JSON.stringify(t.content)).join('\\n'), r = t => ({ text: t, modelTierApplied: o.modelTier, modelApplied: null });
   if (!p.includes('ti fa una domanda')) return r('{}');
   window.__ch.push(JSON.parse(p.split('\\n=== DATI')[1]).domanda); window.__insieme = Math.max(window.__insieme, ++window.__fuori);
-  try { const x = window.__ris.shift(); if (x === 'attendi') return r(JSON.stringify(await new Promise(ok => { window.__libera = ok; }))); if (window.__guasto) throw Object.assign(new Error('rete assente'), { code: 'network' }); return r(JSON.stringify(x)); }
+  try { const x = window.__ris.shift(); if (x === 'attendi') return r(JSON.stringify(await new Promise(ok => { window.__libera = ok; }))); if (window.__guasto) throw Object.assign(new Error('rete assente'), window.__guasto === true ? { code: 'network' } : window.__guasto); return r(JSON.stringify(x)); }
   finally { window.__fuori--; } } };"""
 METTI = """async P => { const mk = (n, c, t) => ({ concetto: c, pagine: [n], livello: 'media', testo: t, domande: [{ q: 'Quando si pota?', opts: ['Due volte', 'Mai'], giusta: 'Due volte', spieg: 'x [p. 2].', esiti: [1] }] });
   await Stato.salva({ id: 'l-gli', type: 'libro', updatedAt: 0, nome: 'Il glicine', materia: 'Giardinaggio', fonte: 'auto', mappa: null, pdf: [{ nome: 'g.pdf', id: 'locale-l-gli', versione: 'v1', pagine: 3 }] }, true); await TestoPdf.inCache('bib:locale-l-gli', 'eol', P);
@@ -83,6 +83,9 @@ with sync_playwright() as p:
     # E
     pg.evaluate('() => { window.__ch = []; }'); pg.evaluate('() => { window.__guasto = true; }'); chiedi(pg, 'Quante gemme tengo in inverno?', BENE); pg.locator('.lz-azioni .btn', has_text='Prova di nuovo').wait_for(timeout=60000); t = pg.locator(RISP).inner_text(); n = len(ch(pg))
     pg.evaluate('r => { window.__guasto = false; window.__ris = [r]; }', BENE); pg.locator('.lz-azioni .btn', has_text='Prova di nuovo').click(); ok(attesa(pg.locator('.lz-rt .linguetta').wait_for, timeout=5000) and 'non è riuscito a rispondere' in t and ch(pg) == ['Quante gemme tengo in inverno?'] * (n + 1), 'E errore detto a parole, «Prova di nuovo» rifà la stessa domanda (%s, %d → %s)' % (t.replace('\n', ' '), n, ch(pg)))
+    # voce 51: limite del piano di Claude, detto a parole e senza altre chiamate
+    pg.evaluate("() => { window.__ch = []; window.__guasto = { code: 'rate_limited', reason: 'usage_limit' }; }"); chiedi(pg, 'Quante gemme tengo?', BENE); pg.locator('.lz-rt').wait_for(state='detached'); pg.locator('.lz-azioni .btn', has_text='Prova di nuovo').wait_for(); t = pg.locator(RISP).inner_text(); pg.evaluate('() => { window.__guasto = false; }')
+    ok('limite di utilizzo del tuo piano' in t and len(ch(pg)) == 1, 'E limite del piano: lo dice, una chiamata sola (%s)' % t.replace('\n', ' ')[:150])
     # F
     pg.locator('.lz-nav .btn', has_text='Avanti').click(); pg.locator('.lz-testo', has_text='due volte').wait_for(); ok(not pg.locator(RISP).is_visible() and pg.evaluate(DUE)[:2] == [1, True], 'F al concetto dopo la risposta va via, Wind resta nella barra')
     # G
@@ -161,6 +164,11 @@ with sync_playwright() as p:
     pg.evaluate("async () => { await Stato.elimina(Appunti.tutti()[0].id); }"); pg.keyboard.press('Escape'); pg.locator('dialog[open]').wait_for(state='detached'); ok(attesa(pg.locator('.avviso', has_text='può aver usato la tua quota').wait_for, timeout=3000), 'M lezione chiusa a metà risposta: lo dice'); pg.evaluate('r => window.__libera && window.__libera(r)', BENE); pg.evaluate("async () => { const z = Lezione.prendi(window.__id); z.piano = 'GIA~p1~U2~L1'; await Stato.salva(z, true); void Lezione.apri('l-gli', [1, 2, 3]); }"); pg.locator('.lz-bar .masc-tasto').wait_for()
     chiedi(pg, 'Quante gemme si lasciano?', BENE); T('Negli appunti').click(); T('Flashcard').click(); y = pg.evaluate("() => ({ ap: Appunti.tutti().filter(a => !a.deleted).map(a => [a.testo.split('## ').length, a.sub]), carte: Carte.carteDi(mazzoPiano('ai-p1', 'U2')).map(c => c.f) })")
     ok(y == {'ap': [[2, 'GIA~p1~U2~L1']], 'carte': ['Quante gemme si lasciano?']}, 'M appunto eliminato: si riparte da capo; lezione del piano: mazzo e appunto della sua unità (%s)' % y); ok(not pg.errs, 'M nessun errore di pagina %s' % pg.errs[:2]); pg.context.close()
+    # voce 43: memoria del dispositivo piena, il pulsante non dice «Salvato»; tornato lo spazio, si salva
+    pg = pagina(b); chiedi(pg, 'Quante gemme si lasciano?', BENE); pg.locator('.lz-rt .linguetta').wait_for()
+    pg.evaluate("() => { const p = IDBObjectStore.prototype.put; window.__pieno = true; IDBObjectStore.prototype.put = function () { if (window.__pieno) throw new DOMException('piena', 'QuotaExceededError'); return p.apply(this, arguments); }; }"); T('Negli appunti').click()
+    a = attesa(T('Non ancora salvato').wait_for, timeout=5000); t = pg.locator('.lz-azioni').inner_text(); ok(a and 'Salvato negli appunti' not in t and pg.locator('.avviso', has_text='non salvat').count() == 1, 'M memoria piena: «Non ancora salvato» e l\'avviso con «Riprova» (%s)' % t.replace('\n', ' '))
+    pg.evaluate('() => { window.__pieno = false; }'); pg.locator('.avviso button', has_text='Riprova').click(); ok(attesa(pg.wait_for_function, '() => Stato.nonSalvati === 0', timeout=5000) and pg.evaluate("async () => (await DB.uno('ap-lz-' + Carte.hash(window.__id)))?.testo.includes('due o tre gemme')"), 'M tornato lo spazio, «Riprova» salva l\'appunto'); ok(not pg.errs, 'M nessun errore a memoria piena %s' % pg.errs[:2]); pg.context.close()
     # ---------- H: iPad in orizzontale ----------
     for w, h in ((1024, 768), (1180, 820)):
         pg = pagina(b, w, h, tema='dark'); chiedi(pg, 'Quante gemme si lasciano?', BENE); pg.locator('.lz-rt .linguetta').wait_for(); x = [pg.locator(s).first.bounding_box() for s in ('.lz-bar', '.lz-testo', RISP)]
@@ -179,6 +187,16 @@ with sync_playwright() as p:
     # ---------- L: app installata, senza chiave ----------
     pg = pagina(b, url=base2); pg.evaluate("() => { window.__ai = 0; for (const k of ['chiedi', 'testo']) { const f = IA[k]; IA[k] = (...a) => { window.__ai++; return f(...a); }; } }"); pg.locator(CAMPO).fill('Quante gemme si lasciano per ramo in inverno?'); pg.keyboard.press('Enter'); pg.locator('.lz-rt .linguetta').wait_for(); t = pg.locator(RISP).inner_text()
     ok('Ne parla' in t and 'due o tre gemme per ramo' in t and 'non una risposta di Wind' in t and pg.evaluate('window.__ai') == 0 and not pg.errs, 'L senza chiave: un passaggio del libro, detto come tale, zero chiamate (%s)' % t.replace('\n', ' ')[:140]); pg.context.close()
+    # voce 47: app installata con una chiave (Gemini finto): risponde Wind dalle pagine; quota finita e chiave sbagliata dette a parole
+    for stato, che in ((200, 'due o tre gemme per ramo'), (429, 'limite gratuito raggiunto'), (401, 'controllala in Altro')):
+        pg = pagina(b, url=base2); R = []
+        def finto(route):
+            u = route.request.url; R.append(u); m = u.endswith('/models')
+            corpo = {'data': [{'id': 'gemini-3.1-flash-lite'}]} if m else {'choices': [{'message': {'content': json.dumps(BENE)}}]} if stato == 200 else {'error': {'message': 'no'}}
+            route.fulfill(status=200 if m else stato, content_type='application/json', headers={'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*'}, body=json.dumps(corpo))
+        pg.route('https://generativelanguage.googleapis.com/**', finto); pg.evaluate("() => { const k = 'AIza' + 'x'.repeat(35); localStorage.setItem('imc-ai-keys', JSON.stringify({ v: 2, chiavi: { gemini: k } })); localStorage.setItem('imc-gemini-chiave', k); }")
+        pg.locator(CAMPO).fill('Quante gemme si lasciano per ramo?'); pg.keyboard.press('Enter'); a = attesa(pg.locator(RISP, has_text=che).wait_for, timeout=20000); t = pg.locator(RISP).inner_text(); n = pg.locator('.lz-azioni .btn', has_text='Flashcard' if stato == 200 else 'Prova di nuovo').count()
+        ok(a and n == 1 and 'non una risposta di Wind' not in t and any('completions' in u for u in R) and not pg.errs, 'L con la chiave, risposta %d: %s' % (stato, t.replace('\n', ' ')[:170])); pg.context.close()
     # voce 48 (23/12): la lezione arriva con la sync, il testo del libro no: non è una scansione
     pg = pagina(b, url=base2, metti=METTI.replace("await TestoPdf.inCache('bib:locale-l-gli', 'eol', P);", '')); pg.locator(CAMPO).fill('Quante gemme si lasciano per ramo?'); pg.keyboard.press('Enter'); pg.locator('.lz-rt p').first.wait_for(); t = pg.locator('.lz-rt').inner_text()
     ok('non ho il testo del libro' in t and 'immagini' not in t and not pg.errs, 'L senza il testo del libro lo dice, e non lo chiama scansione (%s)' % t); b.close()

@@ -247,7 +247,7 @@ const ChiediLezione = (() => {
     function chiudi(): void { scarta(); if (!box.hidden) { box.hidden = true; box.replaceChildren(); o.v.corpo.scrollTop = su; } }
     const torna = (mia = false) => { chiudi(); if (par) o.pausa('', mia); o.testo.tabIndex = -1; o.testo.focus({ preventScroll: true }); };
     const tasti = (...x: Node[]) => h('div.lz-azioni', null, btn(par ? 'Riprendi dal paragrafo ' + par : 'Torna alla lezione', () => torna()), ...x);
-    const salva = (testo: string, fatto: string, f: () => void) => { const b = btn(testo, () => { f(); b.textContent = fatto; (b as HTMLButtonElement).disabled = true; }, '.neutro'); return b; };
+    const salva = (testo: string, fatto: string, f: () => void) => { const b = btn(testo, () => { (b as HTMLButtonElement).disabled = true; f(); void Stato.scritto().then(() => { b.textContent = Stato.nonSalvati ? 'Non ancora salvato' : fatto; }); }, '.neutro'); return b; };
     /** Una richiesta alla volta: annullata, quella già partita finisce da sola (IA.chiedi non si ferma) e la domanda dopo aspetta. */
     async function vai(q: string): Promise<void> {
       ferma(); scarta(); const g = giro, prima = ultima;
