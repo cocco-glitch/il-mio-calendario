@@ -7,7 +7,7 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 
 | N. | Gravità | Difetto | Stato |
 |---|---|---|---|
-| 1.4.a | media | salvataggio rifiutato: diceva «Piano ricalcolato» | corretto, test `ricalcola_ore` A10 («Annulla» senza test) |
+| 1.4.a | media | salvataggio rifiutato: diceva «Piano ricalcolato» | corretto, test `ricalcola_ore` A10, anche per «Annulla» |
 | 1.4.c | media | taglio 7, esame fra 3–5 giorni, fascia stretta: argomenti fuori senza motivo (19 → 14) | corretto, `piano_blindato` N11 |
 | N1 | media | due piani, uno con l'esame domani: dava la colpa all'intensità | corretto, `piano_blindato` |
 | N2 | media | «Crea piano»: −2 ore salvate, 0 e vuoto diventavano 3, 25 diventava 14 | corretto, `piano_campi` |
@@ -56,6 +56,16 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 | proprietà su 260 piani a caso (62 con argomenti fuori) | 0 oltre le ore, 0 sovrapposizioni, 0 dopo l'esame o prima di oggi, 0 argomenti spariti, 0 casi con più ore e più argomenti fuori |
 | memoria piena | 1.4.a |
 | scansione, programma che taglia tutto, prerequisiti in cerchio, AI che fallisce, stessa voce da quattro punti, app aperta a mezzanotte, libro aggiunto dopo, backup a metà piano, stessi numeri in tutte le schermate | non provate stanotte |
+
+## Domande di D su 84a4273f
+
+- **Più piani, argomenti persi:** nell'app vera nessuna perdita. 48 combinazioni (2 e 3 piani, 4 fasce, 6 orari, Personalizzata) contro il pianificatore di
+  4cd52926, prima delle ore nette: 0 peggiori, 21 migliori, argomenti fuori in tutto da 922 a 856. Le 59 perdite vengono dal banco, che divide le ore in quote fisse.
+- **5 minuti fra piani diversi anche nei livelli 1–3:** provato e tolto. In 24 combinazioni non restano più blocchi attaccati, ma 4 combinazioni con fascia
+  stretta perdono 1–2 argomenti (689 → 694 fuori in tutto). Resta un limite scritto; se la pausa conta più di quegli argomenti, è una riga.
+- **Tre piani alleggeriti insieme:** 6, 9 e 12 ore, 0 sovrapposizioni, mai oltre le ore, «Annulla» rimette tutto. Test in `piano_blindato`.
+- **Taglio 2, esame a 3 giorni, 9 ore, 60 argomenti (15 → 14):** non riprodotto. 60 piani a caso con quei valori: contro 4cd52926 mai meno, contro 1493da13 e 91bee8f2 uguali.
+- **Memoria piena, app chiusa e riaperta:** il ricalcolo torna dalla copia d'emergenza, anche se la memoria è ancora piena; l'avviso con «Riprova» resta.
 
 ## N12: i ripassi si fermano troppo presto
 
