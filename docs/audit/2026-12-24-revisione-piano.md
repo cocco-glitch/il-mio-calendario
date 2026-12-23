@@ -43,10 +43,11 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 | 39 Ripianifica con due piani AI | verificata a mano: 581′, 0 sovrapposizioni |
 | 40 alleggerimento con ore condivise | N10 |
 | 43 esame passato | errore N13 in «Ricalcola»; le altre schermate non provate |
+| 47 rete spenta | verificata a mano con il service worker attivo: l'app si riapre, Ricalcola salva, «Crea piano» si apre |
 | 48 anteprima nell'artefatto | verificata: `ricalcola_anteprima` verde anche sulla build dell'artefatto (non dentro claude.ai) |
 | 50 due finestre; versione vecchia dell'app | verificate a mano: stessi piani nelle due finestre; la versione prima di «Ricalcola» apre e ricalcola senza errori |
 | 52 tastiera | a mano: tutti i comandi si raggiungono e hanno un nome. Lettore di schermo vero: non provato |
-| 12 Calendar vero, 42 ore che tornano al gruppo, 44 avvisi di copertura, 47 service worker, 49 insiemi diversi di piani, 51 Safari vero | non provate stanotte |
+| 12 Calendar vero, 42 ore che tornano al gruppo, 44 avvisi di copertura, 49 insiemi diversi di piani, 51 Safari vero | non provate stanotte |
 
 ## Voci solo di D
 
@@ -57,8 +58,10 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 | ricalcolare due volte non cambia niente | verificata, a mano |
 | proprietà su 260 piani a caso (62 con argomenti fuori) | 0 oltre le ore, 0 sovrapposizioni, 0 dopo l'esame o prima di oggi, 0 argomenti spariti, 0 casi con più ore e più argomenti fuori |
 | memoria piena | 1.4.a |
+| programma che non corrisponde o con una voce sola | verificate a mano: piano completo, e lo dice; 1 unità su 6, e lo dice |
+| AI che fallisce o risponde male; doppio tocco su «Crea» | verificate a mano: piano dall'indice, col motivo; un piano solo |
 | prerequisiti in cerchio; foglio aperto a mezzanotte; dati vecchi riuniti dopo il ricalcolo | verificate, a mano |
-| scansione, programma che taglia tutto, AI che fallisce, stessa voce da quattro punti, libro aggiunto dopo, importazione di un file di backup, stessi numeri in tutte le schermate | non provate stanotte |
+| scansione, stessa voce da quattro punti, libro aggiunto dopo, importazione di un file di backup, stessi numeri in tutte le schermate | non provate stanotte |
 
 ## Domande di D su 84a4273f
 
