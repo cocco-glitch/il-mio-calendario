@@ -3,7 +3,6 @@
   la conferma rimette piani e segni com'erano; A3 «Da fare» resta anche ai ricalcoli dopo, anche con spunta e timer.
 - A4 fuori > 0: il primo «Conferma» apre l'elenco; il taglio scelto resta scelto anche se poi si rimette un argomento da fare.
 - A5 dice quante ore servono davvero (o che nemmeno 14 bastano), quanto accorcia il taglio più forte, e allarga la fascia solo dicendolo.
-- A7–A9 le frasi su ore e pause dicono quello che c'è nel calendario.
 - A6 «Consigliato» c'è quando deve: il taglio più leggero che tiene tutto con almeno metà del tempo.
 - B1 con 1, 2 e 3 piani (IT e EN, esami diversi): mai oltre le ore scritte in un giorno, nessuna sovrapposizione, chi ha l'esame prima riceve di
   più, finito un esame le ore passano agli altri; B2 un piano in pausa non si tocca; B3 «Tutti i piani attivi» spento: cambia solo quello aperto.
@@ -12,40 +11,16 @@
 Uso: python3 test/ricalcola_anteprima.py   (RIC_FOTO=<cartella> per le foto)"""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, chiudi_rete, conferma_ricalcolo, ricalcolo_pronto
-from comune_ricalcola import CREA
+from comune import servi, conferma_ricalcolo, ricalcolo_pronto
+from comune_ricalcola import CREA, PIANI, GIORNI, APRI, TRE, strumenti
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, BASE = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(QUI, '..', 'dist'))
-FOTO = os.environ.get('RIC_FOTO')
 err = []
-def ok(c, m):
-    print(('  ok  ' if c else ' FAIL ') + m)
-    if not c: err.append(m)
-
-PIANI = "() => Studio.pkPiani().filter(p => PianiAI.eAI(p)).map(p => JSON.stringify({ ...p, aggiornato: 0 })).sort()"
-# per giorno: minuti di studio da fare di tutti i piani AI, sovrapposizioni; per piano i minuti dei primi 10 giorni
-GIORNI = """() => { const m = {}, o = [], per = {}; for (const p of Studio.pkPiani().filter(p => PianiAI.eAI(p) && !Studio.nascosto(p.id))) for (const g of p.giorni) if (g.data >= ymd(oggi())) for (const v of g.voci) { if (!v.ora || !v.min || Studio.stepFatto(v.k, p)) continue;
-    m[g.data] = (m[g.data] || 0) + v.min; if (g.data <= ymd(piuGiorni(oggi(), 10))) per[p.id] = (per[p.id] || 0) + v.min; const a = daDt(g.data + 'T' + v.ora).getTime(); o.push([a, a + v.min * 6e4]); }
-  o.sort((a, b) => a[0] - b[0]); return { max: Math.max(...Object.values(m)), sopra: o.filter((x, i) => i && x[0] < o[i - 1][1]).length, per, m }; }"""
-APRI = "id => AdattaPiano.modifica(Studio.pkPiani().find(p => p.id === id))"
-TRE = [('BIO', 'Biologia', 16, 19, 'ai-r1'), ('CHI', 'Chimica', 12, 33, 'ai-r2'), ('ECO', 'Economics', 10, 48, 'ai-r3')]
 
 with sync_playwright() as pw:
     br = pw.chromium.launch()
-    def pagina(w=360, h=780, scala=1):
-        ctx = br.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); chiudi_rete(ctx, forza=True); pg = ctx.new_page()
-        pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); pg.clock.install(time='2026-12-23T07:00:00+01:00'); pg.goto(ruolo_url(BASE + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar')
-        if scala != 1: pg.evaluate("s => { Stato.salva({ ...imp(), scala: s }); applicaTema(); }", scala)
-        return ctx, pg
-    def piani(pg, l, opz=None):
-        for cod, nome, n, g, pid in l: pg.evaluate("c => Stato.salva({ id: 'mat-' + c[0], type: 'materia', updatedAt: 0, codice: c[0], nome: c[1] }, true)", [cod, nome]); pg.evaluate(CREA, [cod, nome, n, g, {'gradino': 1, **(opz or {})}, pid])
-    def apri(pg, pid='ai-r1'): pg.evaluate("() => document.querySelectorAll('.aiuto').forEach(x => x.remove())"); pg.evaluate(APRI, pid); ricalcolo_pronto(pg)
-    num = lambda pg: [int(x) for x in pg.locator('.ric-num strong').all_inner_texts()]
-    def cambia(pg, fai): fai(); pg.wait_for_selector('.ric-attesa'); ricalcolo_pronto(pg)
-    def fascia(pg, da, a, sera=None): pg.evaluate("([da, a, s]) => { for (const x of Studio.pkPiani().filter(p => PianiAI.eAI(p))) { const p = JSON.parse(JSON.stringify(x)); p.vincoliAI.finestreSettimanali.forEach(f => { f.oraInizio = da; f.oraFine = a; }); if (s) p.vincoliAI.limiteSera = s; PianiAI.salvaPiano(p); } }", [da, a, sera])
-    def foto(pg, nome):
-        if FOTO: pg.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')"); pg.screenshot(path=os.path.join(FOTO, nome + '.png'))
+    ok, pagina, piani, apri, num, cambia, fascia, foto = strumenti(br, BASE, err)
 
     # A — un piano
     ctx, pg = pagina(); piani(pg, TRE[:1])
@@ -96,47 +71,6 @@ with sync_playwright() as pw:
         ok('Con 3 ore e mezza al giorno, studiando fra le 8 e le 23' in t and pg.locator('.ric-serve button').count() == 1, 'A5 fascia 18–20 e %s ore scritte: dice quante ore servono con la fascia larga (%s)' % (scritte, t))
         if pg.locator('.ric-serve button').count(): cambia(pg, lambda: pg.locator('.ric-serve button').click()); ok(num(pg)[2] == 0, 'A5 e con quelle entra tutto (%s)' % num(pg))
         ctx.close()
-    # A7 (rilievo di D) le frasi sulle ore dicono quello che c'è nel calendario
-    for n, scritte, pieno in ((60, '14', False), (60, '12', True), (60, '8', True)):
-        ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', n, 19, 'ai-r1')]); pg.evaluate("() => { const p = JSON.parse(JSON.stringify(P())); p.vincoliAI.finestreSettimanali.forEach(f => { f.oraInizio = '08:00'; f.oraFine = '23:00'; }); PianiAI.salvaPiano(p); }"); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill(scritte)); t = pg.locator('.ric-esito > section').first.inner_text()
-        conferma_ricalcolo(pg); m = pg.evaluate(GIORNI)['max']; dice = 'arriva a %d h %s' % (m // 60, '%02d min' % (m % 60) if m % 60 else 'di studio')
-        ok(('usa comunque le tue ore' in t) == pieno and (m > int(scritte) * 60 - 30) == pieno and (pieno or dice in t), 'A7 %s ore scritte, giorno più pieno %d′: la frase dice il vero (%s)' % (scritte, m, t.replace('\n', ' '))); ctx.close()
-    for g in (1, 2):
-        ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', 10, g, 'ai-r1')]); apri(pg); t = pg.locator('.ric-esito').inner_text(); print('     ', g, t[:300].replace('\n', ' '))
-        ok('in questi ultimi giorni il piano non mette argomenti nuovi' in t and pg.locator('.pai-gradino').count() == 0 and pg.locator('.ric-serve').count() == 0, 'A7 esame fra %d giorni: dice il motivo, niente tagli né ore inutili' % g); ctx.close()
-
-    # A8 (utente, «scelgo la B»): nella Personalizzata le ore scritte sono di studio, le pause si aggiungono. Se con 10′ non ci stanno scendono fino a 5′, solo nei giorni che servono; la frase lo dice
-    PAUSE = """() => { const m = {}; for (const p of Studio.pkPiani().filter(p => PianiAI.eAI(p))) for (const g of p.giorni) for (const v of g.voci) if (v.ora && v.min) (m[g.data] = m[g.data] || []).push([daDt(g.data + 'T' + v.ora).getTime() / 6e4, v.min, v.isRipassoFSRS, p.id]);
-      return Object.values(m).flatMap(l => l.sort((a, b) => a[0] - b[0]).slice(1).map((x, i) => l[i][2] || l[i][3] !== x[3] ? null : x[0] - l[i][0] - l[i][1])).filter(x => x != null); }"""
-    for k, scritte, pieno, corte in ((1, 8, True, False), (1, 12, True, True), (1, 14, False, True), (2, 8, True, False), (2, 12, True, True)):
-        ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', 90, 19, 'ai-r1'), ('ECO', 'Economics', 60, 33, 'ai-r2')][:k]); fascia(pg, '08:00', '23:00', '23:00'); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill(str(scritte))); t = pg.locator('.ric-esito > section').first.inner_text()
-        if (k, scritte) == (1, 12): foto(pg, 'a8')
-        conferma_ricalcolo(pg); g = pg.evaluate(GIORNI); pz = pg.evaluate(PAUSE); m = g['max']; dice = 'arriva a %d h %s' % (m // 60, '%02d min' % (m % 60) if m % 60 else 'di studio')
-        ok((m > scritte * 60 - 30) == pieno and m <= scritte * 60 and g['sopra'] == 0, 'A8 %d piani, %d ore scritte: giorno più pieno %d′, mai oltre, nessuna sovrapposizione' % (k, scritte, m))
-        ok((5 <= min(pz) < 10 if corte else min(pz) == 10) and ('pause più corte, anche di %d minuti' % min(pz) in t) == corte and ('pause' in t) == corte and ('usa comunque le tue ore' in t) == pieno and (pieno or dice in t), 'A8 pausa più corta %d′, e la frase lo dice (%s)' % (min(pz), t.replace('\n', ' '))); ctx.close()
-    ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', 90, 19, 'ai-r1')], {'maxOreGiorno': 7}); fascia(pg, '08:00', '23:00'); pg.evaluate("ric"); ok(min(pg.evaluate(PAUSE)) == 10, 'A8 con l’Intensivo le pause restano da 10′'); ctx.close()
-
-    # A9 (rilievi di D e B): pause corte solo se manca il posto, la frase nomina una pausa che c'è, 5′ almeno fra piani diversi, ore usabili fino ai ripassi finali
-    CASI = """async () => { await caricaChunk('ricalcola.js', () => typeof Ricalcola !== 'undefined'); let seme = 11; const r = n => (seme = (seme * 48271) % 2147483647) % n, out = [];
-      for (let i = 0; i < 60; i++) { const n = 5 + r(60), ore = 6 + r(9), g = 6 + r(25), da = 8 + r(5), a = Math.min(23, da + 6 + r(10)), U = Array.from({ length: n }, (_, k) => ({ uid: 'U' + k, titolo: 'T' + k, prereq: [], densita: 3, minutiBase: 60 + r(150), concettiChiave: [] })), data = ymd(piuGiorni(oggi(), g));
-        const v = { ...P().vincoliAI, dataTarget: data, giorniFinale: Pianificatore.giorniFinaleDi(ymd(oggi()), data), gradino: 1, finestreSettimanali: [1, 2, 3, 4, 5, 6, 0].map(q => ({ giornoSettimana: q, oraInizio: pad2(da) + ':00', oraFine: a + ':00' })), limiteSera: '23:00', maxOreGiorno: ore, livelloIntensita: 3, personalizzata: true, profiloBio: { cronotipo: 'intermedio', oreSonnoMedie: '7-9', bloccoMin: 45 } };
-        const p = (await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita: U, pid: 'ai-z', titolo: 'z' }), occupato: async () => [] })).piano, gap = []; let inutili = 0;
-        for (const x of p.giorni) { const l = x.voci.filter(q => q.ora).map(q => [daDt(x.data + 'T' + q.ora).getTime() / 6e4, q.min, q.isRipassoFSRS]).sort((b, c) => b[0] - c[0]); const q = l.slice(1).map((y, k) => l[k][2] ? 99 : y[0] - l[k][0] - l[k][1]); gap.push(...q);
-          const u = l[l.length - 1], fine = daDt(x.data + 'T' + a + ':00').getTime() / 6e4; if (u && q.some(z => z < 10) && fine - u[0] - u[1] > 90) inutili++; }
-        const m = Math.min(99, ...gap); out.push([p.pausa || 10, m, inutili]); } return out; }"""
-    ctx, pg = pagina(); piani(pg, TRE[:1]); c = pg.evaluate(CASI); ok(all(d == min(10, m) for d, m, _ in c) and any(d < 10 for d, _, _ in c), 'A9 60 piani a caso: la pausa detta è la più corta che c’è (%s)' % [x for x in c if x[0] != min(10, x[1])][:4])
-    ok(sum(x[2] for x in c) == 0, 'A9 nessun giorno con pause corte e più di 90′ liberi (%d)' % sum(x[2] for x in c)); ctx.close()
-    ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', 5, 19, 'ai-r1')]); fascia(pg, '08:00', '23:00', '23:00'); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill('14')); t = pg.locator('.ric-esito > section').first.inner_text(); conferma_ricalcolo(pg); ok(min(pg.evaluate(PAUSE)) == 10 and 'pause' not in t, 'A9 5 argomenti e 14 ore: pause da 10′, nessuna frase sulle pause'); ctx.close()
-    ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', 40, 19, 'ai-r1')]); fascia(pg, '17:00', '20:00'); pg.evaluate("() => { const p = JSON.parse(JSON.stringify(P())); p.giorni.unshift({ data: ymd(piuGiorni(oggi(), -1)), n: 0, voci: [0, 1, 2, 3].map(i => ({ k: 'BIO~r1~U1~L1-9' + i, t: 'ieri', uid: 'U1', livelloCognitivo: 1, ora: pad2(8 + 3 * i) + ':00', min: 144 })) }); PianiAI.salvaPiano(p); p.giorni[0].voci.forEach(v => Studio.segnaStepAMano(v.k, P(), true)); }")
-    apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill('9')); t = pg.locator('.ric-esito > section').first.inner_text(); ok('usa comunque' not in t and 'Il giorno più pieno arriva a 2 h' in t, 'A9 ieri 9 h 36, oggi fascia 17–20: conta solo da oggi (%s)' % t.replace('\n', ' ')); ctx.close()
-    import re
-    ORE = "([f, ore]) => { const s = {}; let usate = 0; for (const p of Studio.pkPiani().filter(p => PianiAI.eAI(p))) { const fine = Pianificatore.finestraFinale(p.vincoliAI.dataTarget, p.vincoliAI.giorniFinale).fineNuovi; for (const g of p.giorni) if (g.data >= ymd(oggi()) && g.data <= fine) usate += g.voci.reduce((t, v) => t + (v.min || 0), 0) / 60; } return usate; }"
-    for k, scritte in ((1, 12), (1, 8), (2, 12), (2, 8)):
-        ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', 90, 19, 'ai-r1'), ('ECO', 'Economics', 90, 33, 'ai-r2')][:k]); fascia(pg, '08:00', '23:00', '23:00'); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill(str(scritte))); t = pg.locator('.ric-frase').first.inner_text(); hai = int((re.search(r'ne hai (\d+)\sh prima dei ripassi finali', t) or [0, 0])[1]); conferma_ricalcolo(pg); u = pg.evaluate(ORE, [0, 0]); g = pg.evaluate(GIORNI)
-        ok((k > 1 or abs(hai - 13 * scritte) <= 1) and hai * .93 <= u <= hai + 1, 'A9 %d piani, %d ore: «ne hai %d h», il calendario ne riempie %.0f fino all’ultimo giorno di argomenti nuovi' % (k, scritte, hai, u))
-        pz = pg.evaluate(PAUSE.replace(' || l[i][3] !== x[3]', '')); ok(min(pz) >= 5 and g['sopra'] == 0, 'A9 mai meno di 5′ dopo un blocco, anche fra piani diversi (%d′)' % min(pz)); ctx.close()
-    ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', 10, 2, 'ai-r1'), ('ECO', 'Economics', 90, 19, 'ai-r2')]); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill('4')); t = pg.locator('.ric-esito').inner_text(); ok('Biologia: in questi ultimi giorni' in t and 'Economics: in questi' not in t and pg.locator('.pai-gradino').count() > 0 and pg.locator('.ric-serve').count() == 0, 'A9 due piani, uno alle porte: il motivo per quello, i tagli per l’altro'); ctx.close()
-
     # A6 il caso positivo (B): se un taglio tiene tutti gli argomenti con almeno metà del tempo, è l'unico consigliato, il più leggero che ci riesce e in cima
     for n, giorni, ore, atteso, prima in ((40, 19, '4', '4', {'gradino': 7}), (30, 12, '4.5', '5', {'gradino': 7, 'personalizzata': True})):
         ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', n, giorni, 'ai-r1')], prima); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill(ore))
