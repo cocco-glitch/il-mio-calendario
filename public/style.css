@@ -424,6 +424,15 @@ body:has(.visore) #avvisi, body:has(.foglio-sfondo) #avvisi { bottom: calc(env(s
   .mese-cella { min-height: 104px; } .mese-chip { font-size: 12px; }
   .pagina { padding-bottom: 24px; } .gr-scroll { padding-bottom: 0; } .giorno-sel, .agenda { margin-bottom: 24px; padding-bottom: 0; }
 }
+/* I6 (23/12): telefono girato. Comandi del calendario, viste e campo rapido su una riga, «+» nella testata: prima restavano 95 px di calendario (22 col testo al massimo). */
+@media (max-height: 480px) and (orientation: landscape) {
+  .testata { padding-block: calc(env(safe-area-inset-top) + 2px) 0; }
+  .testata-azioni:has(.solo-pc) .solo-pc { display: grid; } #app:has(.solo-pc) .fab { display: none; }
+  .pagina.cal { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(150px, 24%); gap: 6px 8px; padding-top: 2px; }
+  .pagina.cal > :last-child { grid-column: 1 / -1; }
+  .cal-barra { flex-flow: row wrap; gap: 6px 8px; } .cal-nav { flex: 1 1 230px; } .cal-titolo { font-size: 16px; white-space: nowrap; } .cal-barra .segmenti { flex: 1 1 236px; }
+  .gr-giorno { flex-direction: row; justify-content: center; gap: 6px; padding: 4px 0; min-height: 36px; } .gr-scroll { padding-bottom: 12px; }
+}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* ---------- Drive / sync ---------- */
