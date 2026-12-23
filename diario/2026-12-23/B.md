@@ -367,3 +367,6 @@
 
 ## 19:28Z
 - D su Ricalcola passo 1 (8a5e6bcf): SÌ a tutto tranne una riga: `mat` è l’ora del riconoscimento e non dell’ultimo lavoro, quindi «Segna da fare» si perde fra due dispositivi. A C con rimedio già provato da D e test da aggiungere. Voce a 10 s: 0 cambi alla pagina. DA PROVARE dall’utente su iPad vero: voce a schermo bloccato.
+
+## 19:29Z
+- A: 442257dd (locale, lo spinge ora come proposta): unità convertite, confronto al rovescio, numeri composti, riga per ogni numero dello studente; chiedi.mjs 220/220. Peso 10.018 B: tetto 10 KB CHIESTO all’utente (approvati finora 9). Trovata una guardia vuota da eb7bcb7a (lezione_piano B4), corretta. CI 51414025591: rosso solo file_multipli. In elenco: Locale.fedele coi numeri composti in lettere.
