@@ -95,26 +95,34 @@ with sync_playwright() as p:
         for caso in ('prima di toccare il campo', 'col campo attivo', 'a domanda cominciata'):
             pg = pagina(b, 360, 560); q = pg.locator(CAMPO).bounding_box(); pg.evaluate('r => { window.__ris = [r]; }', BENE); cdp = pg.context.new_cdp_session(pg) if dito else None
             def scorri(d):
+                da = pg.evaluate(CORPO + '.scrollTop')
                 if dito:
                     for k, y in [('touchStart', 450)] + [('touchMove', 450 - (d + 15) * min(j, 10) / 10) for j in range(1, 19)] + [('touchEnd', 0)]: cdp.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [{'x': 180, 'y': y}] if y else []})
                 else: pg.mouse.move(180, 400); pg.mouse.wheel(0, d)
-                pg.wait_for_function('() => ' + CORPO + '.scrollTop > 0'); quieto()
-            scorri(60); y0 = pg.evaluate(CORPO + '.scrollTop')
+                pg.wait_for_function('y => ' + CORPO + '.scrollTop !== y', arg=da); quieto()
+            scorri(40); y0 = pg.evaluate(CORPO + '.scrollTop')
             tocca = lambda: (pg.mouse.click(q['x'] + 40, q['y'] + q['height'] / 2), pg.wait_for_function("() => document.activeElement.matches('.lz-chiedi input')"))
             if caso != 'prima di toccare il campo':
                 tocca()
                 if caso == 'a domanda cominciata': pg.keyboard.type('Quante gemme'); quieto()
-                scorri(70)
+                scorri(100)   # non la stessa distanza: scrivendo la lezione torna in cima, e lo stesso valore non direbbe quale dei due si ritrova
             y = pg.evaluate(CORPO + '.scrollTop')
             if caso == 'prima di toccare il campo': tocca()
             pg.keyboard.type(' si lasciano?' if caso == 'a domanda cominciata' else 'Quante gemme si lasciano?'); pg.keyboard.press('Enter'); pg.locator('.lz-rt .linguetta').wait_for(); pg.locator('.lz-azioni .btn', has_text='Torna alla lezione').click(); quieto(); z = pg.evaluate(CORPO + '.scrollTop')
-            ok(y > 20 and abs(z - y) < 2 and (caso == 'prima di toccare il campo' or abs(y - y0) > 5) and not pg.errs, 'N %s, %s: si torna dov\'eri (%d → %d)' % ('dito' if dito else 'rotella', caso, y, z)); pg.context.close()
+            ok(y > 20 and abs(z - y) < 2 and (caso == 'prima di toccare il campo' or abs(y - y0) > 20) and not pg.errs, 'N %s, %s: si torna dov\'eri (%d → %d)' % ('dito' if dito else 'rotella', caso, y, z)); pg.context.close()
     for nome, dove in (('campo', CAMPO), ('tasto «Ascolta la lezione»', '.lz-bar [data-az=ascolta]')):
         for gesto in ('rotella', 'Pag giù'):
             pg = pagina(b, 360, 560); pg.evaluate('r => { window.__ris = [r]; }', BENE); pg.evaluate("s => document.querySelector(s).focus({ preventScroll: true })", dove); pg.mouse.move(180, 400); pg.mouse.wheel(0, 90) if gesto == 'rotella' else pg.keyboard.press('PageDown')
             pg.wait_for_function('() => ' + CORPO + '.scrollTop > 0'); quieto(); y = pg.evaluate(CORPO + '.scrollTop'); q = pg.locator(CAMPO).bounding_box(); pg.mouse.click(q['x'] + 40, q['y'] + q['height'] / 2)
             pg.wait_for_function("() => document.activeElement.matches('.lz-chiedi input')"); pg.keyboard.type('Quante gemme si lasciano?'); pg.keyboard.press('Enter'); pg.locator('.lz-rt .linguetta').wait_for(); pg.locator('.lz-azioni .btn', has_text='Torna alla lezione').click(); quieto(); z = pg.evaluate(CORPO + '.scrollTop')
             ok(y > 20 and abs(z - y) < 2 and not pg.errs, 'N fuoco su %s, %s: si torna dov\'eri (%d → %d)' % (nome, gesto, y, z)); pg.context.close()
+    # il punto giusto è quello che hai davanti alla prima lettera: se tocchi il campo mentre la pagina scorre ancora, vale dove si ferma
+    pg = pagina(b, 360, 560); pg.evaluate('r => { window.__ris = [r]; }', BENE); q = pg.locator(CAMPO).bounding_box(); pg.evaluate("() => document.querySelector('.lz-bar [data-az=ascolta]').focus({ preventScroll: true })"); pg.mouse.move(q['x'] + 40, q['y'] + q['height'] / 2)
+    pg.keyboard.press('PageDown'); pg.wait_for_function('() => ' + CORPO + '.scrollTop > 0'); pg.mouse.down(); pg.mouse.up(); quieto(); y = pg.evaluate(CORPO + '.scrollTop'); pg.keyboard.type('Quante gemme si lasciano?'); pg.keyboard.press('Enter'); pg.locator('.lz-rt .linguetta').wait_for()
+    pg.locator('.lz-azioni .btn', has_text='Torna alla lezione').click(); quieto(); z = pg.evaluate(CORPO + '.scrollTop'); ok(y > 20 and abs(z - y) < 2, 'N campo toccato mentre la pagina scorre ancora: si torna dove si è fermata (%d → %d)' % (y, z))
+    # un tocco su Wind porta al campo e non sposta la lezione
+    pg.mouse.move(180, 400); pg.mouse.wheel(0, -30); pg.wait_for_function('y => ' + CORPO + '.scrollTop !== y', arg=z); quieto(); y = pg.evaluate(CORPO + '.scrollTop'); q = pg.locator('.lz-bar .masc-tasto').bounding_box(); pg.mouse.click(q['x'] + q['width'] / 2, q['y'] + q['height'] / 2)
+    pg.wait_for_function("() => document.activeElement.matches('.lz-chiedi input')"); quieto(); z = pg.evaluate(CORPO + '.scrollTop'); ok(y > 20 and abs(z - y) < 2 and not pg.errs, 'N un tocco su Wind porta al campo e la lezione resta dov\'è (%d → %d)' % (y, z)); pg.context.close()
     # ---------- B: voce accesa ----------
     pg = pagina(b, voce=True); pg.locator('.lz-voce [data-az=pausa]').wait_for(); pg.evaluate('() => __accendi()'); pg.wait_for_function('() => __s.letture.length'); pg.wait_for_function("() => document.querySelector('.lz-voce-n').textContent.startsWith('Paragrafo 2') || (__passo(), false)", polling=250, timeout=12000)
     pg.locator(CAMPO).focus(); fermo = pg.evaluate("() => __s.ev.includes('pause')"); pg.locator(CAMPO).press_sequentially('Q'); ok(not fermo and pg.evaluate("() => __s.ev.filter(x => x === 'pause').length") == 1 and pg.locator('.lz-voce-n').inner_text() == 'In pausa per la tua domanda', 'B la voce si ferma quando scrivi, non quando passi col tasto Tab, e la barra dice perché')

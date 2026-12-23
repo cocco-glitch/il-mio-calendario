@@ -225,16 +225,17 @@ const ChiediLezione = (() => {
     const mo = new MutationObserver(wind); mo.observe(D, { childList: true }); wind();
     const metti = () => { if (largo.matches) o.lato.prepend(box); else o.bar.after(box); };
     metti(); largo.addEventListener('change', metti); o.v.segnale.addEventListener('abort', () => { chiudi(); mo.disconnect(); largo.removeEventListener('change', metti); });
-    // dov'eri: fuori dalla barra ogni scorrimento è tuo; dentro, solo quelli di dito, rotella, frecce su/giù e Pag, fino al tasto dopo (scrivendo, il browser
+    // dov'eri: fuori dalla barra ogni scorrimento è tuo; dentro, solo quelli di dito, rotella, frecce su/giù e Pag, fino alla prima lettera (scrivendo, il browser
     // porta il campo fisso alla sua posizione nel flusso, cioè in cima)
     let mio = false;
-    ['wheel', 'touchmove', 'focusin', 'keydown', 'beforeinput'].forEach((k, i) => o.v.corpo.addEventListener(k, e => { mio = i < 2 || /^(Page|Arrow[UD])/.test((e as KeyboardEvent).key); }, { passive: true }));
+    ['wheel', 'touchmove', 'keydown', 'beforeinput'].forEach((k, i) => o.v.corpo.addEventListener(k, e => { mio = i < 2 || /^(Page|Arrow[UD])/.test((e as KeyboardEvent).key); }, { passive: true }));
     o.v.corpo.addEventListener('scroll', () => { if (box.hidden && (mio || !o.bar.contains(document.activeElement))) su = o.v.corpo.scrollTop; });
     const ferma = () => { par = Math.abs(o.pausa('In pausa per la tua domanda')); };
     const campo = h('input', { type: 'text', maxlength: 600, autocomplete: 'off', enterkeyhint: 'send', placeholder: 'Chiedi a Wind…', 'aria-label': 'Chiedi a Wind', onclick: ferma, oninput: ferma }) as HTMLInputElement;
-    o.bar.lastElementChild!.prepend(h('form.lz-chiedi', { onsubmit: (e: Event) => { e.preventDefault(); const q = campo.value.trim(); if (!q) { campo.focus(); return; } campo.value = ''; campo.blur(); void vai(q); } },
+    const alCampo = () => campo.focus({ preventScroll: true });   // se no il browser porta la lezione in cima
+    o.bar.lastElementChild!.prepend(h('form.lz-chiedi', { onsubmit: (e: Event) => { e.preventDefault(); const q = campo.value.trim(); if (!q) { alCampo(); return; } campo.value = ''; campo.blur(); void vai(q); } },
       campo, h('button', { 'aria-label': 'Chiedi' }, icona('freccia', 22))));
-    o.bar.addEventListener('click', e => { if ((e.target as Element).closest('.masc-tasto')) { e.stopPropagation(); if (!document.querySelector('.lungo-menu')) { ferma(); campo.focus(); } } }, true);
+    o.bar.addEventListener('click', e => { if ((e.target as Element).closest('.masc-tasto')) { e.stopPropagation(); if (!document.querySelector('.lungo-menu')) { ferma(); alCampo(); } } }, true);
     const btn = (t: string, f: () => void, c = '') => h('button.btn' + c, { type: 'button', onclick: f }, t);
     /** Il riquadro si apre in cima; alla chiusura si torna dov'eri. */
     function mostra(q: string, ...x: (Node | null)[]): void {
