@@ -1,0 +1,234 @@
+From cbd3071e8c0ba78c369db952c6ded7193551cdce Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 22:16:04 +0000
+Subject: [PATCH] La lezione non dipende dalle figure: se Drive rifiuta o non
+ manda un blocco del PDF, si scrive lo stesso
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+In Claude un PDF oltre i 9 MB arriva a blocchi. Un blocco rifiutato o senza risposta lasciava la lezione su «Wind scrive…»,
+e se ne usciva solo riavviando l'app (già online).
+- il rifiuto arriva a chi aspetta il documento, e l'immagine mancata non resta in memoria come assente;
+- senza risposta si scrive senza figure: 15 s dove c'è una didascalia, 2 s dove non c'è, 45 s nelle pagine scansionate;
+- figure arrivate tardi: un avviso con «Mostra», il testo che si legge non si sposta.
+Prova: test/lezione_figure_lente.py, rosso su 40753cfb. Connettore Drive simulato, pdf.js vero.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01BbhZrk2sLtkbSHvGQhBPrq
+---
+ docs/MANUTENZIONE.md               |  1 +
+ src/su-richiesta/07-aiuti.ts       |  1 +
+ src/su-richiesta/07-figurelibro.ts |  4 +-
+ src/su-richiesta/07-lezione.ts     | 18 +++++++--
+ src/su-richiesta/07-paginalibro.ts |  2 +-
+ src/su-richiesta/07-pdfpezzi.ts    |  6 ++-
+ test/lezione_figure_lente.py       | 59 ++++++++++++++++++++++++++++++
+ test/tutti.sh                      |  2 +-
+ 8 files changed, 83 insertions(+), 10 deletions(-)
+ create mode 100644 test/lezione_figure_lente.py
+
+diff --git a/docs/MANUTENZIONE.md b/docs/MANUTENZIONE.md
+index ef7d6236..cb8c64c4 100644
+--- a/docs/MANUTENZIONE.md
++++ b/docs/MANUTENZIONE.md
+@@ -200,6 +200,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
+ - **Ponte PWA → artefatto (15/12, `src/su-richiesta/07-ponte.ts`, chunk `fonti-drive.js`).** Dopo ogni sync riuscita la PWA scrive `Calendario personale/ponte/dati.p1.json … dati.pN.json` (parti ≤ 9 MB col divisore `FontiStudioDrive.dividi`, la p1 per ultima, `formato: 'imc-ponte-1'`, `serie` uguale in tutte le parti), solo se l'impronta SHA-256 dei record è cambiata e al massimo ogni 10 minuti; «Sincronizza ora» salta l'attesa. L'artefatto la legge col connettore all'apertura e con «Aggiorna dalla PWA» → `Stato.unisci`: gli id sono gli stessi, quindi niente doppioni; serie spaiate = si riprova una volta, poi «riprova tra un minuto». Stato in `localStorage`: `imc-ponte` (PWA) e `imc-ponte-letto` (artefatto). Test: `node test/ponte.mjs`, `test/ponte_dati.py`.
+ - **Ponte artefatto → PWA (parte 3, 16/12, stesso file).** In Claude, dopo «Aggiorna dalla PWA», ogni 10 min e quando la scheda va in secondo piano, `Ponte.versoPwa` scrive con `create_file` del connettore i record cambiati dopo l'ultima lettura (`updatedAt` > base) in `ponte/claude.<serie>.pN.json` (`formato: 'imc-ponte-claude-1'`, parti ≤ 9 MB, la p1 per ultima). La PWA, a ogni sync (al massimo ogni 2 min), con `Ponte.daClaude` unisce in una volta le serie complete non ancora unite (per id vince l'`updatedAt` più alto), con **un solo avviso** coi 4 numeri del riepilogo, e scrive nella prima parte del ponte la lista `uniti` (18/12). La PWA (scope `drive.file`) non può spostare i file del connettore: li sposta in `_cestino app` l'artefatto con `update_file` (`parentId`), quando legge `uniti` (`Ponte.pulisci`; mai cancellati; senza permesso smette fino alla riapertura). Una serie senza p1 o con parti sbagliate resta dov'è. Servono le capacità `create_file` e `update_file` di Google Drive dichiarate nell'artefatto. Test: `node test/ponte.mjs` C1–C14, `ponte_dati` H.
+ - **L7, lezioni senza il libro (16/12, `src/su-richiesta/07-lezione.ts`).** Una lezione salvata (anche fatta in Claude e arrivata col ponte) si apre nella PWA anche senza il PDF sul dispositivo; le parti non ancora scritte dicono «questa parte non è ancora scritta: aprila con il libro sul dispositivo o in Claude» invece di chiamare l'AI su un testo vuoto.
++- **La lezione non dipende dalle figure (23/12, `messaggio` in `src/su-richiesta/07-lezione.ts`).** In Claude un PDF oltre i 9 MB arriva a blocchi da Drive. Claude guarda le figure mentre scrive: partendo subito, la spiegazione salvata resterebbe per sempre senza la loro descrizione. Perciò si aspettano 15 s dove c'è una didascalia, 2 s dove non c'è, 45 s nelle pagine scansionate (lì l'immagine è il testo); se Drive rifiuta il blocco si parte subito. I 15 s vengono dal criterio per la prima pagina di un PDF a blocchi, non da una misura del connettore vero, che manca. Figure arrivate a testo già scritto: avviso con «Mostra», niente spostamenti da soli. Test: `test/lezione_figure_lente.py`.
+ - **Ricetta per livello nel piano AI (17/12, `src/08-lungo.ts` `MenuLungo.voce` + `mappaUnita`, `src/07-freddo.ts` `freddoPiano`; scheda `docs/scouting/2026-12-17-ordine-strumenti-nel-piano.md`).** Per le voci del piano intelligente il menu mette in testa lo strumento del livello: L1 «Prova a freddo» (finché non c'è il record `pretest` `pre-<k>`) e la lezione; L2 «Costruisci la mappa» / «Mappa dell'unità» e «Flashcard»; L3–L4 «Quiz» con «applicazione»/«transfer»; ripasso «Flashcard». Con la mappa dell'unità (più di 2 rettangoli) L3, L4 e ripassi offrono «Ricostruisci la mappa». La mappa è legata all'unità con `fonte.capitolo = 'u:' + uid` (opzione `capitolo` di `OpzMappa`, scritta dall'editor alla creazione); senza libro nella Biblioteca si ritrova per titolo. La prova a freddo usa 5 domande sparse fra quelle già pronte dell'unità (0 token), in modo prova (niente statq, tentativi, carte); senza domande propone «Prepara la giornata». Le voci delle schede classiche non cambiano. Test: `piano_ricetta` (IT fisiologia + EN economia, 360 px; mutazioni: senza capitolo 5 rossi, senza prova a freddo 3, domande non sparse 1).
+ - **Riepilogo di un'unione** (`src/su-richiesta/07-riepilogo.ts`, chunk `unione.js`): `Riepilogo.conta(recs, modo)` prima di `Stato.unisci`, `Riepilogo.frase()` → «N nuovi · N aggiornati · N già presenti · N saltati perché modificati qui dopo». Lo usano «Importa backup», il ponte e, nell'artefatto, la prima lettura della copia di Claude (`Riepilogo.unisci`, che parla solo se cambia qualcosa); il chunk va caricato da chi chiama (un chunk non può caricare sé stesso).
+ - **Immagini dei record nell'artefatto** (`src/07-allegati.ts`): senza accesso Google, `Allegati.risolvi` cerca `<hash>.img` col connettore per nome esatto (niente cartelle: il connettore non le crea) e accetta il file solo se il contenuto corrisponde al riferimento.
+diff --git a/src/su-richiesta/07-aiuti.ts b/src/su-richiesta/07-aiuti.ts
+index f3f875f2..769ff406 100644
+--- a/src/su-richiesta/07-aiuti.ts
++++ b/src/su-richiesta/07-aiuti.ts
+@@ -177,6 +177,7 @@ const Aiuti = (() => {
+    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
+    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
+   const NOVITA: [string, string, string[]][] = [
++    ['2026-12-23', 'Lezione in Claude con un PDF grande: se le figure tardano o non arrivano, la spiegazione parte lo stesso. «Mostra» le fa entrare.', ['lezione']],
+     ['2026-12-23', '«Ricalcola» mostra prima di salvare che cosa è già fatto, che cosa resta e che cosa no, anche per più piani insieme. E si annulla.', ['ricalcola']],
+     ['2026-12-23', 'Biblioteca, «Tutti i libri»: un elenco solo, con la cartella di ognuno. Lì si filtra per Drive o dispositivo.', ['bibviste']],
+     ['2026-12-23', 'Lezione: tocca «Figura 2.1» nel testo per vederla grande.', ['lezione']],
+diff --git a/src/su-richiesta/07-figurelibro.ts b/src/su-richiesta/07-figurelibro.ts
+index bd02adcc..b43c177b 100644
+--- a/src/su-richiesta/07-figurelibro.ts
++++ b/src/su-richiesta/07-figurelibro.ts
+@@ -155,9 +155,9 @@ const FigureLibro = (() => {
+   }
+   /** Mette le figure del concetto nella lezione: ognuna subito dopo il primo paragrafo di `testo` che la nomina («Figura 7.34»,
+    *  «Fig. 3.2», «Table 1»: tipo e numero, la Tabella 2.1 non è la Figura 2.1), le altre in `fondo`. Una nuova chiamata annulla quella prima (cambio di concetto o di livello). */
+-  async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[]): Promise<void> {
++  async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[], tardi?: () => unknown): Promise<void> {
+     const g = ++giro, fs = await delConcetto(lib, pagine);
+-    if (g !== giro) return;
++    if (g !== giro || fs[0] && tardi?.()) return;
+     testo.querySelectorAll(':scope > .lz-fig').forEach(x => x.remove());
+     const kk = fs.map(f => nominate(f.dida)[0].k), fondi: HTMLElement[] = [], ps = [...testo.querySelectorAll<HTMLElement>(':scope > p')];
+     for (const f of fs) {
+diff --git a/src/su-richiesta/07-lezione.ts b/src/su-richiesta/07-lezione.ts
+index ce9da6aa..a36a306b 100644
+--- a/src/su-richiesta/07-lezione.ts
++++ b/src/su-richiesta/07-lezione.ts
+@@ -188,19 +188,25 @@ const Lezione = (() => {
+   }
+   /** Messaggio di spiegazione e domande (14): nell'artefatto le pagine con figura vanno a Claude come immagini (`images`); senza PDF, o
+    *  con un fornitore che non vede le immagini, il prompt dice dove sono le figure che Claude non vede. `fa` scrive il prompt con la nota. */
++  /** 23/12: la spiegazione non dipende dalle figure. In Claude un PDF grande arriva a blocchi da Drive, che può non rispondere: 15 s (il criterio per la prima
++   *  pagina di un PDF a blocchi, docs/scouting/2026-12-15-ponte-pwa-artefatto.md), poi si scrive senza. Scaduti una volta, le richieste dopo aspettano 2 s finché una
++   *  figura non torna ad arrivare. Pagine scansionate: l'immagine è il testo, 45 s come le richieste a Drive (06-drive.ts), poi l'errore con «Prova di nuovo». */
++  let pazienza = 15e3;
+   async function messaggio(lz: LezioneRec, sc: SchermataLezione, t: PagLz[], fa: (fig: string) => string): Promise<unknown> {
+     const fig = figureDi(sc, t), lib = libro(lz);
+     if (!lib) return fa('');
++    const scansione = t.every(p => p.testo.trim().length < 50), fine = new Promise<null>(ok => setTimeout(ok, scansione ? 45e3 : pazienza, null));
++    const entro = <T>(p: Promise<T>): Promise<T | null> => Promise.race([p.then(x => [x]), fine]).then(r => { pazienza = r ? 15e3 : 2e3; return r && r[0]; });
+     if (IN_ARTEFATTO) {
+       // D3 (153): le figure ritagliate e nominate; senza ritagli, le pagine intere come prima
+-      const pc = await fl().then(() => FigureLibro.perClaude(lib, pagDi(sc, t)), () => null);
++      const pc = await entro(fl().then(() => FigureLibro.perClaude(lib, pagDi(sc, t))).catch(() => null));
+       if (pc) return [{ type: 'text', text: fa(pc.nota) }, ...pc.img.map(u => ({ type: 'image_url', image_url: { url: u } }))];
+       const altre = pagDi(sc, t).filter(p => !fig.includes(p));
+       fig.push(...altre.slice(0, 2 - fig.length));
+     }
+-    const img = await Promise.all(fig.map(p => IN_ARTEFATTO ? figura(lib, p.n, !didascalia(p.testo)) : null));
++    const img = await Promise.all(fig.map(p => IN_ARTEFATTO ? entro(figura(lib, p.n, !didascalia(p.testo))) : null));
+     const si = fig.filter((_, k) => img[k]), no = fig.filter((p, k) => !img[k] && didascalia(p.testo));
+-    if (!si.length && fig.length && t.every(p => p.testo.trim().length < 50)) throw Error('Immagine della pagina non disponibile');
++    if (!si.length && fig.length && scansione) throw Error('Immagine della pagina non disponibile');
+     const pp = (x: PagLz[]) => x.map(p => '[p. ' + p.s + ']').join(', ');
+     const testo = fa((si.length ? '\nLe immagini allegate sono le pagine ' + pp(si) + ', con figure o tabelle: se servono al concetto, '
+       + 'usale (cosa mostrano, come leggerle) citando la pagina; se non servono, ignorale.' : '')
+@@ -386,7 +392,11 @@ const Lezione = (() => {
+     v.segnale.addEventListener('abort', libera);
+     /** 153: le figure della schermata ritagliate una per una: la citata dopo il suo paragrafo, le altre in fondo; il tocco la apre
+      *  grande sopra la lezione. Senza PDF: didascalia e pagina, il tocco apre il libro. */
+-    const figure = (sc: SchermataLezione) => void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t)), () => undefined);
++    const figure = (sc: SchermataLezione) => {
++      // figure in ritardo (oltre i 2 s che le aspetta la voce) con il testo già a schermo: entrando sposterebbero ciò che si legge. Le fa entrare lo studente; mentre Wind legge si tace
++      const da = performance.now(), i = lz.pos, tardi = () => { if (!sc.testo || performance.now() - da < 2e3) return false;
++        if (lz.pos === i && !v.segnale.aborted && !v.corpo.querySelector('.ascolto')) avviso('Sono arrivate le figure del libro', 12e3, undefined, [{ testo: 'Mostra', fn: () => { if (lz.pos === i) figure(sc); } }]); return true; };
++      void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t), tardi), () => undefined); };
+     const vai = (d: number) => {
+       viaRisposta();
+       if (lz.pos + d >= lz.schermate.length) {
+diff --git a/src/su-richiesta/07-paginalibro.ts b/src/su-richiesta/07-paginalibro.ts
+index 283c7ad4..787b09ce 100644
+--- a/src/su-richiesta/07-paginalibro.ts
++++ b/src/su-richiesta/07-paginalibro.ts
+@@ -30,7 +30,7 @@ const PaginaLibro = (() => {
+       if (!q) return null;
+       await caricaChunk('mano-editor.js', () => typeof immagineLettore !== 'undefined');
+       return immagineLettore(q.doc, q.n, soloFigure);
+-    }).catch(() => null));
++    }).catch(() => { immagini.delete(k); return null; }));
+     return p;
+   }
+   type ElPdf = { str?: string; transform?: number[]; width?: number; height?: number };
+diff --git a/src/su-richiesta/07-pdfpezzi.ts b/src/su-richiesta/07-pdfpezzi.ts
+index 09a868c6..ed769985 100644
+--- a/src/su-richiesta/07-pdfpezzi.ts
++++ b/src/su-richiesta/07-pdfpezzi.ts
+@@ -128,6 +128,8 @@ const PdfPezzi = (() => {
+     let pos = 0;
+     for (const [c, n] of i.scheletro?.tratti || []) for (let x = 0; x < n; x++, pos += K) dove.set(c + x, pos);
+     const sch = i.scheletro ? await PdfCache.prendi(i.scheletro.id, undefined, f.modificato).catch(() => null) : null;
++    // un blocco rifiutato da Drive: pdf.js aspetterebbe quei byte per sempre, quindi chi ha chiesto il documento deve saperlo
++    let rotto = (_: unknown): void => undefined; const guasto = new Promise<never>((_, no) => { rotto = no; }); guasto.catch(() => undefined);
+     const d = intervalli(i.byte, async (da, a) => {
+       const out = new Uint8Array(a - da), c0 = Math.floor(da / K), c1 = Math.floor((a - 1) / K);
+       if (sch && Array.from({ length: c1 - c0 + 1 }, (_, x) => dove.get(c0 + x)).every(v => v !== undefined && v < sch.length)) {
+@@ -138,8 +140,8 @@ const PdfPezzi = (() => {
+       const bs = await Promise.all(Array.from({ length: j1 - j0 + 1 }, (_, k) => blocco(j0 + k)));
+       bs.forEach((by, k) => { const base = (j0 + k) * i.blocco, s0 = Math.max(da, base), e0 = Math.min(a, base + by.length); out.set(by.subarray(s0 - base, e0 - base), s0 - da); });
+       return out;
+-    }, e => { console.warn('[PdfPezzi] blocco non arrivato', e); docs.delete(f.id + '@' + f.modificato); void d.then(x => TestoPdf.chiudi(x), () => undefined); });
+-    return d;
++    }, e => { console.warn('[PdfPezzi] blocco non arrivato', e); docs.delete(f.id + '@' + f.modificato); rotto(e); void d.then(x => TestoPdf.chiudi(x), () => undefined); });
++    return Promise.race([d, guasto]);
+   }
+   async function pagina(p: PdfLibro, n: number): Promise<{ doc: any; n: number } | null> {
+     const x = await indice(p); if (!x) return null;
+diff --git a/test/lezione_figure_lente.py b/test/lezione_figure_lente.py
+new file mode 100644
+index 00000000..d03e195a
+--- /dev/null
++++ b/test/lezione_figure_lente.py
+@@ -0,0 +1,59 @@
++"""23/12/2026: la spiegazione non dipende dalle figure. In Claude un PDF oltre i 10 MB arriva a blocchi da Drive, senza tempo massimo: se un blocco non
++risponde mai, o viene rifiutato, la lezione restava su «Wind scrive…».
++Build vera dell'artefatto a 360 px, pdf.js vero. Simulati: `sample` (nessuna AI vera) e il connettore Drive (indice e blocchi del PDF).
++- A blocco che non risponde mai, blocco rifiutato, indice che non risponde: la spiegazione arriva;
++- E senza il testo salvato (lo dà solo il PDF): blocco rifiutato → l'errore con «Prova di nuovo», non un'attesa senza fine;
++- B blocco pronto: a Claude arriva la figura, come prima;
++- C file in blocchi piccoli, ognuno rifiutato a turno: la spiegazione arriva subito, senza aspettare i 15 secondi, e dopo un rifiuto la figura si può riavere;
++- D figura arrivata tardi: il testo che si legge non si sposta; un avviso con «Mostra» la fa entrare quando lo decide lo studente.
++Uso: python3 test/lezione_figure_lente.py"""
++import os, re
++QUI = os.path.dirname(os.path.abspath(__file__)); leggi = lambda n: open(os.path.join(QUI, n), encoding='utf8').read(); src = leggi('lezione_lettore.py')
++exec(compile(src[src.index('import json'):src.index('with sync_playwright()')], 'lezione_lettore.py', 'exec'))
++ns = {}; exec(re.search(r"^def pdf\(.*?(?=^SAMPLE = )", leggi('lezione_figure.py'), re.S | re.M).group(0).replace("('Figura', 'Table')", "('Figur', 'Tab')"), ns)
++import base64, time
++IT = ('Anatomia', 'fasci e figura', [['Il plesso brachiale'], ['I tronchi si dividono e formano i fasci.', 'Figura 2.1 I tronchi diventano fasci'], ['Il braccio']], 'La Figura 2.1 mostra i fasci [p. 2].\\n\\nIl nervo mediano nasce da due fasci [p. 2].')
++EN = ('Economia', 'demand and price', [['Demand'], ['When price rises buyers purchase less.', 'Figure 2.1 The demand curve slopes down'], ['Supply']], 'La Figure 2.1 scende: a prezzi alti si compra meno [p. 2].\\n\\nIl prezzo guida la scelta [p. 2].')
++CLAUDE = """([modo, ms, pdf, tx]) => { window.__chieste = []; window.__img = null; window.__rif = modo === 'turno' ? ms : 0; let nB = 0; const BL = modo === 'turno' ? 1024 : 9e6, via = new Promise(ok => { window.__via = ok; }), mai = new Promise(() => {}), pausa = t => new Promise(r => setTimeout(r, t));
++  window.claude = { use: async c => c === 'sample' ? async (t, o) => { const p = t.map(x => typeof x.content === 'string' ? x.content : JSON.stringify(x.content)).join('\\n'); if (!p.includes('domande di verifica')) __img ??= (o.images || []).length;
++      return { text: p.includes('domande di verifica') ? JSON.stringify({ domande: [], perche: { q: 'Perché?', attesa: 'Perché sì [p. 2].' } }) : tx, modelTierApplied: o.modelTier, modelApplied: null }; }
++    : c === 'mcp' ? { callTool: async (s, tool, a) => { __chieste.push(tool + ' ' + (a.fileId || a.query || '')); const b64 = x => btoa(x);
++      if (tool === 'get_file_metadata') return { payload: { id: a.fileId, modifiedTime: 'v1' } };
++      if (tool === 'search_files') { const q = /title contains '([^']+)'/.exec(a.query); return { payload: { files: q && q[1].startsWith('pezzi-') ? [{ id: 'indice', title: q[1] }] : a.query.includes('dispensa') ? [{ id: 'drv1', title: 'dispensa.pdf', mimeType: 'application/pdf', modifiedTime: 'v1' }] : [] } }; }
++      if (a.fileId === 'indice') { if (modo === 'indice') await mai; return { payload: { content: b64(JSON.stringify({ formato: 'imc-blocchi-1', id: 'drv1', modificato: 'v1', byte: atob(pdf).length, blocco: BL, blocchi: Array.from({ length: Math.ceil(atob(pdf).length / BL) }, (_, j) => 'b' + (j + 1)), completo: true, pagine: 3 })), mimeType: 'application/json' } }; }
++      if (modo === 'turno') { if (++nB === __rif) throw Object.assign(Error('request failed'), { code: 'x' }); const j = (+a.fileId.slice(1) - 1) * BL; return { payload: { content: btoa(atob(pdf).slice(j, j + BL)), mimeType: 'application/octet-stream' } }; }
++      if (a.fileId === 'b1') { if (modo === 'tardi') await via; if (modo === 'mai') await mai; await pausa(ms); if (modo === 'rifiuta') throw Object.assign(Error('request failed'), { code: 'x' }); return { payload: { content: pdf, mimeType: 'application/octet-stream' } }; }
++      throw Error('non previsto ' + tool); } } : null }; }"""
++APRI = """async ([nome, conc, pag, salvato]) => { await caricaFontiStudio(); await Promise.all([Stato.salva({ id: 'ft', type: 'libro', updatedAt: 0, nome, materia: nome, fonte: 'auto', pdf: [{ nome: 'dispensa.pdf', id: 'drv1', versione: 'v1', pagine: 3 }] }), salvato && TestoPdf.inCache('drv:drv1@v1', 'eol', pag)]);
++  await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'); window.__t0 = performance.now(); Lezione.apri('ft', [2], { titolo: 'Prova', concetti: [conc] });
++  new MutationObserver(() => { if (!window.__t1 && document.querySelector('.lz-testo p')) window.__t1 = performance.now(); }).observe(document.body, { subtree: true, childList: true }); }"""
++with sync_playwright() as pw:
++    b = pw.chromium.launch()
++    def prova(L, modo, ms=0, entro=20, salvato=True):
++        ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); ctx.add_init_script(MASCOTTE_SPENTA)
++        ctx.add_init_script('(%s)(%s)' % (CLAUDE, json.dumps([modo, ms, base64.b64encode(bytes(ns['pdf'](L[2]))).decode(), L[3].replace('\\n', '\n')])))
++        pg = ctx.new_page(); pg.perr = []; pg.on('pageerror', lambda e: pg.perr.append(str(e))); pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar'); pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
++        pg.evaluate(APRI, [L[0], L[1], ['\n'.join(r) for r in L[2]], salvato])
++        try: pg.wait_for_function("() => window.__t1", timeout=entro * 1000)
++        except Exception as e:
++            if 'Timeout' not in str(e): raise
++        return ctx, pg, pg.evaluate("() => [window.__t1 ? Math.round(__t1 - __t0) : null, __img, __chieste.filter(x => x.startsWith('download'))]")
++    for nome, L in (('IT, anatomia', IT), ('EN, economia', EN)):
++        for modo in ('mai', 'rifiuta', 'indice') if L is IT else ('rifiuta',):
++            ctx, pg, x = prova(L, modo); ok(x[0] is not None and not pg.perr, 'A %s, %s: la spiegazione arriva (ms, figure mandate, letture: %s) %s' % (nome, modo, x, pg.perr[:1])); ctx.close()
++        ctx, pg, x = prova(L, 'ok'); ok(x[0] is not None and x[1] == 1, 'B %s, blocco pronto: a Claude arriva la figura (%s)' % (nome, x)); ctx.close()
++    ctx, pg, x = prova(IT, 'rifiuta', entro=1, salvato=False); pg.wait_for_function("() => [...document.querySelectorAll('.visore button')].some(b => b.textContent === 'Prova di nuovo')", timeout=8000); ok(not pg.perr, 'E senza testo salvato, blocco rifiutato: errore con «Prova di nuovo»'); ctx.close()
++    k, visti = 1, []
++    while k < 12:
++        ctx, pg, x = prova(EN, 'turno', k); n = sum(' b' in r for r in x[2])
++        if n < k: ctx.close(); break
++        visti.append(x[0]); pg.evaluate("() => { __rif = 0; }"); u = pg.evaluate("async () => { const l = Stato.prendi('ft'); return !!await PaginaLibro.immagine(l, 2); }")
++        ok(x[0] is not None and x[0] < 8000 and u and not pg.perr, 'C blocco %d rifiutato: testo dopo %s ms, poi la pagina si riapre (%s) %s' % (k, x[0], u, pg.perr[:1])); ctx.close(); k += 1
++    ok(len(visti) >= 2, 'C blocchi provati: %d' % len(visti))
++    P = "() => [...document.querySelectorAll('.lz-testo > p')].map(p => Math.round(p.getBoundingClientRect().top))"
++    ctx, pg, x = prova(IT, 'tardi'); ok(x[0] is not None and 14000 < x[0] < 18000 and x[1] == 0, 'D figura lenta: la spiegazione parte da sola dopo %s ms' % x[0])
++    pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 2200")); p0 = pg.evaluate(P); pg.evaluate("() => __via()"); m = pg.get_by_role('button', name='Mostra', exact=True); m.wait_for(timeout=15000)
++    p1 = pg.evaluate(P); ok(len(p0) == 2 and p0 == p1 and pg.locator('.lz-fig').count() == 0, 'D arrivata tardi: il testo resta dov è e compare «Mostra» (%s, %s)' % (p0, p1))
++    m.click(); pg.wait_for_selector('.lz-testo .lz-fig img', timeout=15000); ok(pg.locator('.lz-rim').count() == 1 and not pg.perr, 'D «Mostra»: figura sotto il suo paragrafo e nome toccabile %s' % pg.perr[:1]); ctx.close()
++    b.close()
++print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(bool(err))
+diff --git a/test/tutti.sh b/test/tutti.sh
+index a8c5bd23..f1b595c2 100644
+--- a/test/tutti.sh
++++ b/test/tutti.sh
+@@ -12,7 +12,7 @@ export PYTHONUTF8=1   # Windows: accenti nei print dei test
+ cd "$(dirname "$0")/.." || exit 1
+ # 06/12: i test Node di test/ (contratto.mjs falliva da v0.75.1 senza che la suite lo vedesse); analizza_indice e pilota-pagine sono strumenti, non test
+ MJS="chiedi rimandi pari_data ripresi correggi problemi centro testo_drive concetti contratto mappe_revisione archiviounico quizlivello copertura dossier finequiz fontidrive fontistudio motore profiliai qualitafontestudio quizsessione sessionestudio unita finestra cricchetti cantiere distrattori artefatto_build artefatto_motore artefatto_nuvola pacchetti_data ponte chunk_guardie chunk_guardie_casi piano_logiche fedele testo_wind pronuncia orologi unione_parti taratura cartelle ricalcola_fatto"
+-PY="mano_disegno chiedi_barra chiedi_lezione due_pdf rimandi_lezione figure_testo ripresi_errori piano_unico chiudi_uguale cambio_domanda quiz_problemi lezione_correggi e2e rifinitura sync studio fase4 versatile f1 f2 f3 ripianifica simulazioni deboli chiusura freddo studiaora sessione_operazioni sessione_metodi sessione_ripresa_quiz finequiz carte_richiesta quizsessione quiz_ambiente quiz_pilota oggi_pilota carte_pilota cal_pilota bib_pilota bib_indice mappa_pagine lettore blocco_app appunti_pilota crea_pilota quiz_piano prog_pilota set_pilota dialoghi_testo quiz_usabilita esame_strumenti formati_esame quiz_libro studio_verifica coda_studio componiquiz microstep_centro fonti_intervalli fonti_percorso fonti_multifile fonti_drive fonti_indice matrice preparazione statistiche_quiz cerca_studio archivio_unico aspetto aiuti file_multipli domande carte carte_ripasso appunti_selezione generatore vetro spiegazioni quizapp editor regole secondo aigen appunti penne calcoli gesti assistente memoria zerotoken chiavi v045_json v046_gateway v047_router v048_statq v049_versione v050_aggiorna v051_quote v052_multidominio neuro_certezza csp v057_bp6 importadrive importaparti v061_contratto v062_dossier v063_centro v064_ai v0642_codaquiz v065_router v065_qualita v065_ecosistema v065_collaudo v066_generatore v067_pianificazionequiz v0645_onboarding v0585_hud v0586_vicoli v059_coda collaudo_filiera inventario inventario_casi metriche_css mascotte_novita quiz_venti e1_rotazione prova_chiave prepara_esame lotto_adattivo distrattori_quota misura_quiz router_sovraccarico riparazione_quiz fonte_per_lotto rigenera_finestra router_limiti tetto_lotti revisore_pavimento guida_chiavi claude_chiave mascotte chiavi_uniche pdfjs_locale coda_prosegue avanzamento_esame rapido_bozza sicurezza_contenuti dati_danneggiati ondata0_dati ondata0_quiz allineamento_0751 registro_errori strato_dati r1_archivio r16_feedback pronta calibrazione r16_azioni r6_contenuti r15_buchi r15_ospite cricchetto_attese cricchetto_deboli r2_modali r14_serie_ics k02_audio u210_cors u209_ripianifica_ore u036_libro_diviso u027_minuti_voci u027_deboli_qc u202_versione_annulla u031_quiz_ricalcola u032_chiave_altra k08_editor_corso k08_wizard_materia u193_seconda_pausa u079_riduci_annulla u196_calcolatrice k10_liste_lunghe u066_mezzanotte u017_trascina_settimana k03_promemoria_silenzio k04_notifiche_spente u078_chiudi_quiz u151_elenco_quiz u139_timer_avviso u177_plurali u203_quiz_senza_locks u086_quiz_capitolo u060_promemoria_oggi u063_due_richieste u094_appunti_conflitto u062_assistente_biblioteca u156_indice_argomento qp_argomento_biblioteca u165_biblioteca_cerca u166_correggi_pagina u164_lettore_vai u145_agenda_data u143_campo_rapido u161_avvisi_evento u163_carta_appunto u199_richiamo_appunto u107_stato_esposto u169_soglia u071_aiuti_ovunque u096_piu_testata u064_sera_chiusura u072_percorsi_altro u109_contrasto_campi u106_nomi_accessibili u102_fascia_toccabile u148_lungo_orari k14_stampa u195_calcolatrice_telefono u025_bottoni_stretti u172_testi_due_righe u152_sessione_striscia u140_preparazione_quieta k13_anki_cloze k15_ios_opzioni u200_studia_restringi u055_ripassi_conta u082_nuove_sbagliate u082_livello u092_appunti_tetto u131_accesso_privato u035_materia_scelta u095_libro_panoramica u204_versione_indice u189_libro_senza_file u026_prompt_neutri u104_avviso_certezza u114_campione_accento u009_cancella_qui u134_hash_unico u050_pdf_altrove u144_indietro u146_ics_fuso u018_specchio k19_pacchetti_drive u149_editor_evento u090_appunti_simboli u159_calcolo_in_riga u176_testata_colonna u188_piano_avanzate u115_barra_interruttori u197_mano_riempimento u198_mano_elimina_pagina u173_nomi_doppi u158_modelli_unici u098_ripassa_ora preparazione_avvio u077_rifare_modifica u029_riprendi_quiz u061_cerca k18_dati_account u053_annulla_file u015_cambio_ora studiaora_avvio u088_annulla_barra u089_righe_carta u054_esame_piano_ai u124_drive_ridisegni u075_scarica_reimporta u075_formati u052_selettore_libri u052_fonti_biblioteca u052_mappa_unica u204_mappa_vecchia u204_lettore_misura appunti_asse appunti_riordino piano_ricalcola_avvio u070_settimana_sovrapposti coda_priorita coda_parallela voto_giudici quiz_numeri quiz_forme quiz_gemelle coda_riprova quiz_autonome quiz_precisione revisore_coppie ripara_quiz u178_bib_stella_selezione u101_stato_vuoto u080_quiz_strumenti u051_pdf_drive u024_contrasto u175_testo_minimo d10_note_appunti penna_mattonelle penna_tratto penna_dito penna_barra penna_pf u068_personalizza quiz_citnum quiz_schema revisione_ripresa router_attesa_tpm router_pausa_giorno router_gemini_pensiero router_blocco_e_quota revisione_mancante router_attesa_sovraccarico router_coda_continua coda_non_si_ferma schermo_acceso quiz_fatti nb2_mappa nb2_allinea mappe_editor mappe_appunti mappe_mano mappe_partenza mappe_revisione nb3_ascolta ascolta_velocita revisore_rilassato revisore_indizi finestra_revisori perche_quiz variante_l appunto_ricarica agenda_elimina scorrimento_ridisegno r3_ridisegno r3_accessibilita ocr_locale tasti_lunghi profilo_studio quiz_completamenti pillola_parziale zero_pronte distrattori_pronte coda_verifica hud_mancanti sw_versione sw_statici salvataggi_lotto ridisegno_visore serie_veloci avvio_avvisi sync_firma sync_bloccata memo_derivati agenda_corta agenda_voci u019_piano_impegni u187_deload intensita_personalizzata allinea_piani_ai u186_sera u186_allinea u194_vuoto u058_studio u056_riga piano_redesign u056_sim_piano u056_bib_indice u057_etichette u083_pagine u142_adesso u153_ripianifica u073_freddo_locale u073_simulazione_locale u073_scheda_quiz u073_padronanza u030_cerca_domande u030_allinea u074_ingressi u074_leggero avvio_leggero banca_scheda spazio_dispositivo copia_pdf_drive carte_auto carte_risposta taratura_ricordo richiamo_carta quiz_perche quiz_categoria rituali ripassi_memoria fine_passo_ics testo_drive_app lettore_testo_drive pdf_pezzi sync_tocco pdf_wind figura_vera tutorial_wind voci_volo fonti_testo_salvato artefatto_scheda_drive ponte_dati proteggi_dati quiz_redesign quiz_orizzontale centro_redesign studio_redesign segnaposto_360 altro_redesign prep_redesign finequiz_redesign mascotte_dettatura rapido_comandi promemoria_ai lezione lezione_schermate lezione_domande lezione_ripara lezione_ingressi lezione_figure figure_ritagliate figure_allineate quiz_foto didascalie_colonne lezione_parole lezione_contorno lezione_piano piano_ricetta p0_wind_fab p0_agenda_memoria p0_sync_ancora p0_record_opachi p0_copie_locali p0_chip_mese p144_movimento piano_indice_biblioteca indice_segnalibri programma_verifica p156_wizard p156_appunti_docx p156_ricalcola piani_equita tetto_persona lezione_ascolta voce_claude voce_unica voce_sistema genera_giornata coda_piano_indice giornata_pdf_grande prepara_claude stima_coda coda_piano_claude creaquiz_pdf_grande strumentiquiz_pdf_grande quizpiano_pdf_grande centro_appunti_pdf_grande idb_riapre lezione_dividi uso_registro tempo_lezioni colori_materia calendario_orizzontale andamento mascotte_arrivo mascotte_redesign carte_redesign studiaora_redesign bib_redesign progressi_redesign appunti_redesign suoni_matita a11y prestazioni richiamo_lezione u035_materie_sorgente qp_appunto studio_tre_viste ricordo_materia settimana_tutto_il_giorno liste_blocchi scout_b1_quiz_senza_chiave studia_ora_vuoto scout_b2_settimana_finale avvisi_liberi cursori_accento b4_capitolo_indice wind_spazio wind_schede sync_prima_sync sync_lezione aiuti_dopo_sync lezione_orizzontale artefatto_anteprima ponte_prima_sync b2_data_esame indice_ultimo r3_indice_segnalibri tasto_audio_host lezione_lunga lezione_lettore lezione_ferma lezione_rispiega_voce tasto_audio_quiz voce_host rilettura_suono r8_lettore_senza_mappa r8_quiz_indice wind_carattere piano_annota_righe cricchetto_popup ricalcola_ordine ricalcola_esame lezione_invarianza lezione_allinea lezioni_biblioteca trasferimento_file pillola_anello p8_lapidi_magre mazzi_piani cambio_giorno quiz_tipi quiz_annullata wind_quiz quiz_collega esito_esame memoria_unione backup_mancanti libro_unione legami_voce studio_minuzie materiali_unici wind_leggio studio_nuovo studio_materiali studio_piano studio_oggi ricalcola_minuti riparo_calcoli riparo_robustezza riparo_minori studio_accensione studio_decisioni studio_materie nuvola_leggera vecchie_schede quiz_rinumerati togli_importati campi_unione moduli_mancanti lezione_frasi riparo_account scollega_dispositivo blocco_accesso riparo_drive_doppi riparo_appunto_aperto unione_parti riparo_copie riparo_import riparo_interfaccia riparo_schede forma_dati forma_sync avvio_sicuro spesa_ai azioni_livelli cestino_schede altro_account varco_account condividi_mazzo cartelle_dati cartelle_trascina cartelle_vista ricalcola_anteprima ricalcola_fatto"
++PY="mano_disegno chiedi_barra chiedi_lezione due_pdf rimandi_lezione figure_testo lezione_figure_lente ripresi_errori piano_unico chiudi_uguale cambio_domanda quiz_problemi lezione_correggi e2e rifinitura sync studio fase4 versatile f1 f2 f3 ripianifica simulazioni deboli chiusura freddo studiaora sessione_operazioni sessione_metodi sessione_ripresa_quiz finequiz carte_richiesta quizsessione quiz_ambiente quiz_pilota oggi_pilota carte_pilota cal_pilota bib_pilota bib_indice mappa_pagine lettore blocco_app appunti_pilota crea_pilota quiz_piano prog_pilota set_pilota dialoghi_testo quiz_usabilita esame_strumenti formati_esame quiz_libro studio_verifica coda_studio componiquiz microstep_centro fonti_intervalli fonti_percorso fonti_multifile fonti_drive fonti_indice matrice preparazione statistiche_quiz cerca_studio archivio_unico aspetto aiuti file_multipli domande carte carte_ripasso appunti_selezione generatore vetro spiegazioni quizapp editor regole secondo aigen appunti penne calcoli gesti assistente memoria zerotoken chiavi v045_json v046_gateway v047_router v048_statq v049_versione v050_aggiorna v051_quote v052_multidominio neuro_certezza csp v057_bp6 importadrive importaparti v061_contratto v062_dossier v063_centro v064_ai v0642_codaquiz v065_router v065_qualita v065_ecosistema v065_collaudo v066_generatore v067_pianificazionequiz v0645_onboarding v0585_hud v0586_vicoli v059_coda collaudo_filiera inventario inventario_casi metriche_css mascotte_novita quiz_venti e1_rotazione prova_chiave prepara_esame lotto_adattivo distrattori_quota misura_quiz router_sovraccarico riparazione_quiz fonte_per_lotto rigenera_finestra router_limiti tetto_lotti revisore_pavimento guida_chiavi claude_chiave mascotte chiavi_uniche pdfjs_locale coda_prosegue avanzamento_esame rapido_bozza sicurezza_contenuti dati_danneggiati ondata0_dati ondata0_quiz allineamento_0751 registro_errori strato_dati r1_archivio r16_feedback pronta calibrazione r16_azioni r6_contenuti r15_buchi r15_ospite cricchetto_attese cricchetto_deboli r2_modali r14_serie_ics k02_audio u210_cors u209_ripianifica_ore u036_libro_diviso u027_minuti_voci u027_deboli_qc u202_versione_annulla u031_quiz_ricalcola u032_chiave_altra k08_editor_corso k08_wizard_materia u193_seconda_pausa u079_riduci_annulla u196_calcolatrice k10_liste_lunghe u066_mezzanotte u017_trascina_settimana k03_promemoria_silenzio k04_notifiche_spente u078_chiudi_quiz u151_elenco_quiz u139_timer_avviso u177_plurali u203_quiz_senza_locks u086_quiz_capitolo u060_promemoria_oggi u063_due_richieste u094_appunti_conflitto u062_assistente_biblioteca u156_indice_argomento qp_argomento_biblioteca u165_biblioteca_cerca u166_correggi_pagina u164_lettore_vai u145_agenda_data u143_campo_rapido u161_avvisi_evento u163_carta_appunto u199_richiamo_appunto u107_stato_esposto u169_soglia u071_aiuti_ovunque u096_piu_testata u064_sera_chiusura u072_percorsi_altro u109_contrasto_campi u106_nomi_accessibili u102_fascia_toccabile u148_lungo_orari k14_stampa u195_calcolatrice_telefono u025_bottoni_stretti u172_testi_due_righe u152_sessione_striscia u140_preparazione_quieta k13_anki_cloze k15_ios_opzioni u200_studia_restringi u055_ripassi_conta u082_nuove_sbagliate u082_livello u092_appunti_tetto u131_accesso_privato u035_materia_scelta u095_libro_panoramica u204_versione_indice u189_libro_senza_file u026_prompt_neutri u104_avviso_certezza u114_campione_accento u009_cancella_qui u134_hash_unico u050_pdf_altrove u144_indietro u146_ics_fuso u018_specchio k19_pacchetti_drive u149_editor_evento u090_appunti_simboli u159_calcolo_in_riga u176_testata_colonna u188_piano_avanzate u115_barra_interruttori u197_mano_riempimento u198_mano_elimina_pagina u173_nomi_doppi u158_modelli_unici u098_ripassa_ora preparazione_avvio u077_rifare_modifica u029_riprendi_quiz u061_cerca k18_dati_account u053_annulla_file u015_cambio_ora studiaora_avvio u088_annulla_barra u089_righe_carta u054_esame_piano_ai u124_drive_ridisegni u075_scarica_reimporta u075_formati u052_selettore_libri u052_fonti_biblioteca u052_mappa_unica u204_mappa_vecchia u204_lettore_misura appunti_asse appunti_riordino piano_ricalcola_avvio u070_settimana_sovrapposti coda_priorita coda_parallela voto_giudici quiz_numeri quiz_forme quiz_gemelle coda_riprova quiz_autonome quiz_precisione revisore_coppie ripara_quiz u178_bib_stella_selezione u101_stato_vuoto u080_quiz_strumenti u051_pdf_drive u024_contrasto u175_testo_minimo d10_note_appunti penna_mattonelle penna_tratto penna_dito penna_barra penna_pf u068_personalizza quiz_citnum quiz_schema revisione_ripresa router_attesa_tpm router_pausa_giorno router_gemini_pensiero router_blocco_e_quota revisione_mancante router_attesa_sovraccarico router_coda_continua coda_non_si_ferma schermo_acceso quiz_fatti nb2_mappa nb2_allinea mappe_editor mappe_appunti mappe_mano mappe_partenza mappe_revisione nb3_ascolta ascolta_velocita revisore_rilassato revisore_indizi finestra_revisori perche_quiz variante_l appunto_ricarica agenda_elimina scorrimento_ridisegno r3_ridisegno r3_accessibilita ocr_locale tasti_lunghi profilo_studio quiz_completamenti pillola_parziale zero_pronte distrattori_pronte coda_verifica hud_mancanti sw_versione sw_statici salvataggi_lotto ridisegno_visore serie_veloci avvio_avvisi sync_firma sync_bloccata memo_derivati agenda_corta agenda_voci u019_piano_impegni u187_deload intensita_personalizzata allinea_piani_ai u186_sera u186_allinea u194_vuoto u058_studio u056_riga piano_redesign u056_sim_piano u056_bib_indice u057_etichette u083_pagine u142_adesso u153_ripianifica u073_freddo_locale u073_simulazione_locale u073_scheda_quiz u073_padronanza u030_cerca_domande u030_allinea u074_ingressi u074_leggero avvio_leggero banca_scheda spazio_dispositivo copia_pdf_drive carte_auto carte_risposta taratura_ricordo richiamo_carta quiz_perche quiz_categoria rituali ripassi_memoria fine_passo_ics testo_drive_app lettore_testo_drive pdf_pezzi sync_tocco pdf_wind figura_vera tutorial_wind voci_volo fonti_testo_salvato artefatto_scheda_drive ponte_dati proteggi_dati quiz_redesign quiz_orizzontale centro_redesign studio_redesign segnaposto_360 altro_redesign prep_redesign finequiz_redesign mascotte_dettatura rapido_comandi promemoria_ai lezione lezione_schermate lezione_domande lezione_ripara lezione_ingressi lezione_figure figure_ritagliate figure_allineate quiz_foto didascalie_colonne lezione_parole lezione_contorno lezione_piano piano_ricetta p0_wind_fab p0_agenda_memoria p0_sync_ancora p0_record_opachi p0_copie_locali p0_chip_mese p144_movimento piano_indice_biblioteca indice_segnalibri programma_verifica p156_wizard p156_appunti_docx p156_ricalcola piani_equita tetto_persona lezione_ascolta voce_claude voce_unica voce_sistema genera_giornata coda_piano_indice giornata_pdf_grande prepara_claude stima_coda coda_piano_claude creaquiz_pdf_grande strumentiquiz_pdf_grande quizpiano_pdf_grande centro_appunti_pdf_grande idb_riapre lezione_dividi uso_registro tempo_lezioni colori_materia calendario_orizzontale andamento mascotte_arrivo mascotte_redesign carte_redesign studiaora_redesign bib_redesign progressi_redesign appunti_redesign suoni_matita a11y prestazioni richiamo_lezione u035_materie_sorgente qp_appunto studio_tre_viste ricordo_materia settimana_tutto_il_giorno liste_blocchi scout_b1_quiz_senza_chiave studia_ora_vuoto scout_b2_settimana_finale avvisi_liberi cursori_accento b4_capitolo_indice wind_spazio wind_schede sync_prima_sync sync_lezione aiuti_dopo_sync lezione_orizzontale artefatto_anteprima ponte_prima_sync b2_data_esame indice_ultimo r3_indice_segnalibri tasto_audio_host lezione_lunga lezione_lettore lezione_ferma lezione_rispiega_voce tasto_audio_quiz voce_host rilettura_suono r8_lettore_senza_mappa r8_quiz_indice wind_carattere piano_annota_righe cricchetto_popup ricalcola_ordine ricalcola_esame lezione_invarianza lezione_allinea lezioni_biblioteca trasferimento_file pillola_anello p8_lapidi_magre mazzi_piani cambio_giorno quiz_tipi quiz_annullata wind_quiz quiz_collega esito_esame memoria_unione backup_mancanti libro_unione legami_voce studio_minuzie materiali_unici wind_leggio studio_nuovo studio_materiali studio_piano studio_oggi ricalcola_minuti riparo_calcoli riparo_robustezza riparo_minori studio_accensione studio_decisioni studio_materie nuvola_leggera vecchie_schede quiz_rinumerati togli_importati campi_unione moduli_mancanti lezione_frasi riparo_account scollega_dispositivo blocco_accesso riparo_drive_doppi riparo_appunto_aperto unione_parti riparo_copie riparo_import riparo_interfaccia riparo_schede forma_dati forma_sync avvio_sicuro spesa_ai azioni_livelli cestino_schede altro_account varco_account condividi_mazzo cartelle_dati cartelle_trascina cartelle_vista ricalcola_anteprima ricalcola_fatto"
+ VOCI="suite-node"; for t in $MJS; do VOCI="$VOCI $t.mjs"; done; VOCI="$VOCI $PY"
+ scelte=" $VOCI "
+ if [ -n "$GRUPPO" ]; then
+-- 
+2.43.0
+
