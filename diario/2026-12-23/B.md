@@ -438,3 +438,8 @@
 
 ## 20:07Z
 - UTENTE: SÌ ai 2 ripassi garantiti sotto il 60% con qualunque taglio (a C). Segnala «ancora problemi con la voce sull’artefatto»: manca dispositivo, pagina (app o prova) e sintomo, chiesti. Online c’è e7735b2d; il codice della voce era stato confermato da lui sull’iPad con 82200434.
+
+## 20:11Z
+- UTENTE: la voce manca nella pagina di prova; in più, dalla lezione, 🔊 tenuto premuto e cambio voce «non lo fa». Riprodotto da B (e7735b2d e d37be0a5, voce finta): la scelta si salva, ma la lezione resta in pausa finché non si tocca «Riprendi». Il contratto tts dice che nelle lingue diverse dall’inglese le voci possono suonare uguali: limite di Claude. A F: ripresa da sola, due righe di spiegazione, test.
+- Pagina di prova aggiornata alla versione di E a 7 frasi (eaf21b9b), con tasto audio in alto e «Ferma»: misura anche le durate per la stima delle pause.
+- E: variante «solo bordo» pronta (eaf21b9b), il posto della figura resta. Giudici: gpt-oss 2/24 con controllo 3 su 4, qwen 16/24.
