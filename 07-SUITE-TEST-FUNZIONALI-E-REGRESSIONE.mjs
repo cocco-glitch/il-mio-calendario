@@ -1572,7 +1572,7 @@ t('v0.58: guardie statiche (Adesso, scorciatoie PWA, quiz da appunto, pulsante S
 await t('v0.58.2: ImportaDrive — traduci (schema 2 e 0.58) + riconosci (dove va) + innesti', async () => {
   const { createRequire } = await import('node:module');
   const ts = createRequire(import.meta.url)('typescript');
-  const js = ['01-json.ts', '07-locale.ts', '07-sezionispiegazione.ts', '07-importadrive.ts', 'su-richiesta/07-importadrive-parti.ts', 'su-richiesta/07-importaquiz.ts', 'su-richiesta/07-contratto.ts', 'su-richiesta/07-diagnosiquiz.ts', 'su-richiesta/07-validatore.ts'].map(f => ts.transpileModule(leggi(f), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
+  const js = ['01-json.ts', '07-rimandi.ts', '07-locale.ts', '07-sezionispiegazione.ts', '07-importadrive.ts', 'su-richiesta/07-importadrive-parti.ts', 'su-richiesta/07-importaquiz.ts', 'su-richiesta/07-contratto.ts', 'su-richiesta/07-diagnosiquiz.ts', 'su-richiesta/07-validatore.ts'].map(f => ts.transpileModule(leggi(f), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
   const ymdF = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const materiaDi = k => { const m = /^([A-Z]+)/.exec(k || ''); return m ? m[1] : ''; };
   const sb = { console, ymd: ymdF, oggi: () => new Date(), materiaDi };
@@ -1720,7 +1720,7 @@ await t('v0.58.3: quiz a PARTI — classifica, raggruppa, unisci (ordine qualsia
 await t('v0.59.2: DiagnosiQuiz — lettura chat, controlli, auto-fix, patch, prompt di correzione, piano', async () => {
   const { createRequire } = await import('node:module');
   const ts = createRequire(import.meta.url)('typescript');
-  const js = ['01-json.ts', '07-locale.ts', '07-sezionispiegazione.ts', 'su-richiesta/07-importadrive-parti.ts', 'su-richiesta/07-contratto.ts', 'su-richiesta/07-diagnosiquiz.ts', 'su-richiesta/07-mappapagine.ts', 'su-richiesta/07-masterprompt.ts', 'su-richiesta/07-validatore.ts'].map(f => ts.transpileModule(leggi(f), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
+  const js = ['01-json.ts', '07-rimandi.ts', '07-locale.ts', '07-sezionispiegazione.ts', 'su-richiesta/07-importadrive-parti.ts', 'su-richiesta/07-contratto.ts', 'su-richiesta/07-diagnosiquiz.ts', 'su-richiesta/07-mappapagine.ts', 'su-richiesta/07-masterprompt.ts', 'su-richiesta/07-validatore.ts'].map(f => ts.transpileModule(leggi(f), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
   const sb = { console }; vm.createContext(sb);
   vm.runInContext(js + '\n;this.DiagnosiQuiz = DiagnosiQuiz; this.MasterPrompt = MasterPrompt;', sb);
   const DQ = sb.DiagnosiQuiz; globalThis.__DQ_SANDBOX = sb;
@@ -2338,7 +2338,7 @@ await t('B2: in un giorno corto i ripassi lasciano posto a un blocco di studio; 
 await t('L4-a: una sola regola «la giusta è la più lunga» in Locale (4 copie → 1); prima ripara a 0 token, poi segnala solo ciò che resta (2 materie, IT/EN)', async () => {
   const ts = crB3(import.meta.url)('typescript'), leggiS = f => fs.readFileSync(path.join(SRC, f), 'utf8');
   const sb = { console }; vm.createContext(sb);
-  vm.runInContext(ts.transpileModule(leggiS('07-locale.ts'), { compilerOptions: { target: 7 } }).outputText + '\n;this.Locale = Locale;', sb);
+  vm.runInContext(ts.transpileModule(leggiS('07-rimandi.ts') + '\n' + leggiS('07-locale.ts'), { compilerOptions: { target: 7 } }).outputText + '\n;this.Locale = Locale;', sb);
   const L = sb.Locale;
   vero(typeof L.correttaLunga === 'function' && L.LUNGA && typeof L.lungheDaRiparare === 'function' && typeof L.REGOLA_LUNGA === 'string', 'Locale espone correttaLunga, LUNGA, quotaLunga, lungheDaRiparare, REGOLA_LUNGA');
   eq(JSON.parse(JSON.stringify(L.LUNGA)), { rapporto: 1.65, differenza: 22, quota: 0.25 }, 'soglie invariate per il motore');
@@ -2394,7 +2394,7 @@ await t('L4-a: una sola regola «la giusta è la più lunga» in Locale (4 copie
 await t('Didascalie a due colonne (R2): un\'etichetta attaccata a una parola minuscola è la colonna accanto, si tiene solo l\'etichetta (IT/EN)', async () => {
   const ts = crB3(import.meta.url)('typescript'), leggiS = f => fs.readFileSync(path.join(SRC, f), 'utf8');
   const sb = { console }; vm.createContext(sb);
-  vm.runInContext(ts.transpileModule(leggiS('07-locale.ts'), { compilerOptions: { target: 7 } }).outputText + '\n;this.Locale = Locale;', sb);
+  vm.runInContext(ts.transpileModule(leggiS('07-rimandi.ts') + '\n' + leggiS('07-locale.ts'), { compilerOptions: { target: 7 } }).outputText + '\n;this.Locale = Locale;', sb);
   const L = sb.Locale;
   // etichetta attaccata a una minuscola = colonna accanto → solo l'etichetta (IT, EN); il resto intatto
   for (const [t, a] of [['Figura 19.18cioè circa 15 volte maggiore', 'Figura 19.18'], ['Figure 7.3whereas the market price', 'Figure 7.3'],
@@ -2428,7 +2428,7 @@ await t('L3a: simboli a parole per la voce (Pronuncia.detto; 22/12: tabella inte
 });
 await t('L3b: prerequisito spiegato in 1-2 frasi «Ti serve sapere (non dal libro):», riparato a 0 token; frase nel prompt della lezione', async () => {
   const ts = crB3(import.meta.url)('typescript'), sb = { console }; vm.createContext(sb);
-  vm.runInContext(ts.transpileModule(fs.readFileSync(path.join(SRC, '07-locale.ts'), 'utf8'), { compilerOptions: { target: 7 } }).outputText + '\n;this.Locale = Locale;', sb);
+  vm.runInContext(ts.transpileModule(fs.readFileSync(path.join(SRC, '07-rimandi.ts'), 'utf8') + '\n' + fs.readFileSync(path.join(SRC, '07-locale.ts'), 'utf8'), { compilerOptions: { target: 7 } }).outputText + '\n;this.Locale = Locale;', sb);
   const N = sb.Locale.nonDalLibro, E = 'Ti serve sapere (non dal libro): ';
   vero(typeof N === 'function' && /Ti serve sapere \(non dal libro\)/.test(sb.Locale.PREREQ || ''), 'Locale.nonDalLibro e la frase del prompt (Locale.PREREQ)');
   // biologia: etichetta mancante aggiunta, 3 frasi → 2, spostato in apertura

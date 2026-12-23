@@ -152,8 +152,8 @@ const FigureLibro = (() => {
         h('span.lz-dida', null, ...dida(f.dida), ' ', h('span.linguetta', null, 'p. ' + f.s)));
       b.onclick = () => void f.img.then(u => u ? zoom(b, u, { dida: f.dida, s: f.s, apri: () => apriLibroA(lib, f.s) }) : apriLibroA(lib, f.s));
       void f.img.then(u => { if (u) b.prepend(h('img', { src: u, alt: '' })); });
-      const re = f.num && new RegExp('\\b' + (/^tab/i.test(f.dida) ? 'tab(ella|le)?' : 'fig(ura|ure)?') + '\\.?\\s*' + f.num.replace(/[.\-–]/g, '[.\\-–]') + '(?!\\d|[.\\-–]\\d)', 'i');
-      const p = re && ps.find(x => re.test(x.textContent || ''));
+      const tipo = /^tab/i.test(f.dida) ? 'tab' : 'fig', num = f.num.replace(/[-–]/g, '.');
+      const p = num && ps.find(x => Rimandi.figure(x.textContent || '').some(r => r.tipo === tipo && r.num === num));
       if (p) p.after(b); else fondi.push(b);
     }
     fondo.replaceChildren(...fondi);

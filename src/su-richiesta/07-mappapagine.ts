@@ -146,7 +146,7 @@ const MappaPagine = (() => {
   const norm = (t: string) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   /** La citazione cade sulla pagina giusta? Cerca le parole chiave sulla pagina citata e, se serve, su quelle accanto (±1). */
   function verifica(m: MappaPag | null, citazione: string, testoPagina: (pdf: number) => string, parole: string[]): VerificaPagina {
-    const c = /\bpp?\.\s*(\d{1,5}|[ivxlcdm]+)\b/i.exec(String(citazione || '')), x = c ? leggiNumero(c[1]) : null;
+    const c = Rimandi.num(citazione, true), x = c ? leggiNumero(c) : null;
     const pagina = x ? scrivi(x.romano, x.n, x.maiuscolo) : null, pdf = x ? aPdf(m, pagina!) : null, pv = parole.map(norm).filter(Boolean);
     if (pdf === null || !pv.length) return { esito: '❓', pagina };
     const quota = (p: number) => { const t = norm(testoPagina(p) || ''); return t ? pv.filter(w => t.includes(w)).length / pv.length : -1; };
