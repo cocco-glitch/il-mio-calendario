@@ -32,7 +32,7 @@ const editorMano = (): Promise<unknown> => Promise.all([disegnoMano(), caricaChu
 /** 23/12: tratti, foglio e immagine della pagina (07-manodisegno.ts) arrivano con la prima pagina a mano da mostrare. */
 const disegnoMano = (): Promise<void> => caricaChunk('mano-disegno.js', () => typeof disegnaMano < 'u');
 function caricaPdfJs(): Promise<any> {
-  if ((window as any).pdfjsLib) return Promise.resolve((window as any).pdfjsLib);
+  const gia = (window as any).pdfjsLib; if (gia) return Promise.resolve(gia);
   if (!pdfjsPronto) pdfjsPronto = new Promise((ok, ko) => {
     const s = document.createElement('script'); s.src = PDFJS + 'pdf.min.js';
     s.onload = () => { const L = (window as any).pdfjsLib; if (!L) return ko(new Error('PDF.js non disponibile')); L.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; ok(L); };

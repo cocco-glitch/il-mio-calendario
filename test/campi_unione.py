@@ -233,7 +233,7 @@ with sync_playwright() as p:
       const via = L([sc('cellula', 'A')], 0, { deleted: true }), altro = L([sc('cellula', 'A')], 0, { acc: 'b@example.com' }); metti(L([sc('cellula', 'A')], 0, { acc: 'a@example.com' })); const fermi = [Stato.unisci([cp(via)]), Stato.unisci([cp(altro)]), leggi('lez-z').updatedAt === T]; Stato.rec.delete('lez-z');
       return { tutti: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.slice(0, 3)])), n: [o['statistiche, stessa data'][3].n, o['statistiche, nuvola più nuova'][3].n], testi: o['lezione, testi diversi'][3].schermate.map(x => x.testo), fermi }; }""")
     ok(len(r['tutti']) == 6 and all(v == [True, True, 0] for v in r['tutti'].values()), 'C16 statistiche e lezioni con la stessa data: l’unione riparte verso la nuvola, i due finiscono uguali e poi si fermano %s' % {k: v for k, v in r['tutti'].items() if v != [True, True, 0]})
-    ok(r['n'] == [4, 4] and r['testi'] == ['A', 'B'] and r['fermi'] == [0, 0, True], 'C16 niente perso; lapidi e account diversi come prima (%s)' % [r['n'], r['testi'], r['fermi']])
+    ok(r['n'] == [4, 4] and r['testi'] == ['A', 'B'] and r['fermi'] == [1, 0, False], 'C16 niente perso; a pari data con una lapide resta la lezione e riparte (23/12, pari_data.mjs: prima ognuno teneva la sua per sempre); account diversi: non si tocca (%s)' % [r['n'], r['testi'], r['fermi']])
     b.close()
 print('\n' + ('TUTTO OK' if not err else '%d FALLITI: %s' % (len(err), err)))
 raise SystemExit(1 if err else 0)

@@ -3,7 +3,7 @@ gli argomenti sul libro (pronti per quiz, piani e lettore); «Estrai di nuovo» 
 A 360 la scheda non scorre di lato. Screenshot in test/artifacts/bib-indice-360.png."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ai_libri
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -43,7 +43,7 @@ MENU = '.bib-indice-menu'
 
 def apri_indice(pg, nome, estrai=True):
     if pg.locator('.bib-indietro').count(): pg.locator('.bib-indietro').first.click(); pg.wait_for_timeout(200)
-    pg.locator('.bib-apri', has_text=nome).first.click(); pg.wait_for_selector('.bib-dettaglio')
+    ai_libri(pg, nome); pg.locator('.bib-apri', has_text=nome).first.click(); pg.wait_for_selector('.bib-dettaglio')
     pg.locator('.bib-dettaglio .segmenti button', has_text='Indice').click(); pg.wait_for_selector('.bib-estrai, .bib-indice-menu')
 
 def menu(pg, voce):
@@ -59,7 +59,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1])
     pg.wait_for_function("() => typeof Stato !== 'undefined' && !!document.querySelector('main')")
-    pg.evaluate(PREPARA, [CON, SENZA]); pg.wait_for_selector('.bib-riga'); pg.wait_for_timeout(200)
+    pg.evaluate(PREPARA, [CON, SENZA]); ai_libri(pg); pg.wait_for_timeout(200)
     apri_indice(pg, 'Biologia di prova')
     ok(pg.locator('.bib-estrai').inner_text().strip() == 'Estrai indice' and pg.locator('.bib-indice li').count() == 0, 'senza indice: pulsante «Estrai indice» e lista vuota')
     estrai(pg)

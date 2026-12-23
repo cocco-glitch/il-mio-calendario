@@ -222,7 +222,7 @@ const QuizPiano = (() => {
     }
     function aggiungi(): void {
       svuota(corpo);
-      const ui = () => caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined'));
+      const ui = caricaBibliotecaUI;
       const fatto = (r: { ids: string[]; note: string[] }) => {
         if (r.note.length) avviso(r.note.join('. ') + '.');
         const ls = libriDi(mat), l = r.ids.map(id => ls.find(x => x.pdf.some(f => f.id === id))).find(Boolean);   // U-052: il primo file aggiunto, non il libro più recente

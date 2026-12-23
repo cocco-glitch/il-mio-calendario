@@ -11,7 +11,7 @@ Misura a 360×780 sulla build artefatto (primo accesso dello studente), con un P
 - il lettore usa lo stesso testo."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, pdf_testo
+from comune import servi, pdf_testo, ai_libri
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RAD = os.path.abspath(os.path.join(QUI, '..'))
@@ -48,7 +48,7 @@ def ok(c, m):
 
 def apri_indice(pg, titolo):
     pg.evaluate("() => { if (typeof BibliotecaPagina !== 'undefined') BibliotecaPagina.stato.libro = ''; vai('biblioteca'); }")
-    pg.locator('.bib-apri', has_text=titolo).first.click(); pg.wait_for_selector('.bib-dettaglio')
+    ai_libri(pg, titolo); pg.locator('.bib-apri', has_text=titolo).first.click(); pg.wait_for_selector('.bib-dettaglio')
     pg.locator('.bib-dettaglio .segmenti button', has_text='Indice').click(); pg.wait_for_selector('.bib-indice li')
     return pg.evaluate("() => [...document.querySelectorAll('.bib-indice li .bib-arg .tenue')].map(e => e.textContent.trim())")
 

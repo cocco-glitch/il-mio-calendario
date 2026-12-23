@@ -555,3 +555,8 @@ chiedi.mjs 1 m
 chiedi_lezione 8 m
 chiedi_barra 62 m
 mano_disegno 15 m
+cartelle.mjs 5 m
+cartelle_dati 25 m
+pari_data.mjs 5 m
+cartelle_trascina 60 m
+cartelle_vista 25 m

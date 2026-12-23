@@ -6,7 +6,7 @@ R-11.1 (SCOUT 11, 20/12): le voci hanno già il loro numero («1 Il neurone»), 
 Regola sulla struttura del libro, uguale per ogni lingua e materia: un caso IT (storia) e uno EN (law). 360×780, build artefatto, 0 token."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, pdf_testo
+from comune import servi, pdf_testo, ai_libri
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RAD = os.path.abspath(os.path.join(QUI, '..'))
@@ -38,7 +38,7 @@ def ok(c, m):
 
 def apri_lettore(pg, id, tit, pdf, indice):
     pg.evaluate(LIBRO, [id, tit, list(pdf), indice])
-    pg.locator('.bib-apri', has_text=tit).first.click(); pg.wait_for_selector('.bib-dettaglio')
+    ai_libri(pg, tit); pg.locator('.bib-apri', has_text=tit).first.click(); pg.wait_for_selector('.bib-dettaglio')
     pg.locator('.bib-dettaglio .segmenti button', has_text='Indice').click(); pg.wait_for_selector('.bib-indice li')
     pg.locator('.bib-arg').first.click()
     pg.wait_for_selector(".pdf-num", timeout=30000); pg.wait_for_function("() => / \\/ 8/.test(document.querySelector('.pdf-num').textContent)", timeout=30000)

@@ -15,7 +15,7 @@ CANDIDATI = """(vietati) => { const re = new RegExp(vietati.slice(1, vietati.las
   return Array.from(document.querySelectorAll('button, [role=button], .chip, summary, a[href^="#"], .bib-apri, label.interruttore'))
     .filter(e => !e.disabled && vis(e) && !re.test((e.getAttribute('aria-label') || '') + ' ' + (e.textContent || '')))
     .map(e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, t: ((e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 40)), c: e.className.toString().slice(0, 40) }; }); }"""
-STATO = """() => { const tb = document.querySelector('.tabbar button, nav button'); let sopra = null, tab = null;
+STATO = """() => { const tb = document.querySelector('nav.tabbar button'); let sopra = null, tab = null;
   if (tb) { const r = tb.getBoundingClientRect(); tab = r.width > 0; const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     sopra = t && !(tb === t || tb.contains(t)) ? (t.tagName + '.' + t.className.toString().slice(0, 60) + ' < ' + (t.parentElement ? t.parentElement.tagName + '.' + t.parentElement.className.toString().slice(0, 40) : '')) : null; }
   return { scheda: UI.scheda, sopra, tab,

@@ -6,7 +6,7 @@ sys.path.insert(0, os.getcwd())
 src = open('test/bib_indice.py', encoding='utf-8').read()
 exec(src.split('def apri_indice')[0])
 from playwright.sync_api import sync_playwright
-from comune import attesa
+from comune import attesa, ai_libri
 
 W = int(sys.argv[1]) if len(sys.argv) > 1 else 360
 LUNGO = pdf([['Libro lungo']] + [['Pagina %d' % i, 'Testo della pagina %d senza indice' % i] for i in range(1, 160)])
@@ -25,7 +25,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: err.append(str(e)[:200]))
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1])
     pg.wait_for_function("() => typeof Stato !== 'undefined' && !!document.querySelector('main')")
-    pg.evaluate(PREPARA, [LUNGO, SENZA]); pg.wait_for_selector('.bib-riga'); pg.evaluate("new Promise(r => requestAnimationFrame(() => setTimeout(r)))")
+    pg.evaluate(PREPARA, [LUNGO, SENZA]); ai_libri(pg); pg.evaluate("new Promise(r => requestAnimationFrame(() => setTimeout(r)))")
     pg.evaluate("() => { const l = Stato.prendi('bi1'); return Stato.salva({ ...l, indice: undefined }); }")
     pg.locator('.bib-apri').first.click(); pg.wait_for_selector('.bib-dettaglio')
     pg.locator('.bib-dettaglio .segmenti button', has_text='Indice').click(); pg.wait_for_selector('.bib-estrai')

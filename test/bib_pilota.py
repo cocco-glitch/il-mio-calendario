@@ -2,7 +2,7 @@
 nel menu sul titolo, stessi conteggi e stesso filtro; le 4 sezioni del libro non scorrono più a 360 px."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ai_libri
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -22,29 +22,31 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errors.append(str(e)))
     url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
     pg.goto(url); pg.wait_for_function("() => typeof Stato !== 'undefined' && !!document.querySelector('main')")
-    pg.evaluate(LIBRI); pg.wait_for_selector('.bib-riga'); pg.wait_for_timeout(200)
+    pg.evaluate(LIBRI); pg.wait_for_selector('.bc-cart'); pg.wait_for_timeout(200)
     ok(pg.locator('.bib-lati, .bib-voce').count() == 0 and pg.locator('.bv-viste').count() == 1, 'le viste stanno nel menu sul titolo')
     pg.goto(url); pg.wait_for_function("() => typeof Stato !== 'undefined' && !!document.querySelector('main')")
     pg.evaluate(LIBRI); pg.wait_for_selector('.bv-viste'); pg.wait_for_timeout(200)
     ok(pg.locator('.bib-lati, .bib-voce').count() == 0, 'acceso: nessuna barra laterale')
-    ok('Tutti i materiali' in pg.locator('.bv-viste').inner_text() and pg.locator('.bib-riga').count() == 4, 'il titolo dice la vista e la lista ha i 4 libri')
+    ok('Biblioteca' in pg.locator('.bv-viste').inner_text() and pg.locator('.bc-cart .bib-tit').all_inner_texts() == ['Biologia', 'Chimica', 'Fisica'] and [x.strip() for x in pg.locator('.bc-cart .bib-sotto').all_inner_texts()] == ['1 libro', '2 libri', '1 libro'], 'il titolo dice la vista; i 4 libri stanno nelle loro 3 cartelle (23/12)')
     sw = "(() => { const e = document.querySelector('.pagina.bib'); return e.scrollWidth > e.clientWidth + 1; })()"
     ok(not pg.evaluate(sw), 'a 360 px la pagina non scorre di lato')
     pg.locator('.bv-viste').click(); pg.wait_for_timeout(150)
     voci = [v.strip() for v in pg.locator('.tendina-menu button').all_inner_texts()]
-    ok(len(voci) == 10 and voci[0] == 'Tutti i materiali · 4' and 'Preferiti · 2' in voci and any(v.endswith('Chimica · 2') for v in voci) and voci[-2:] == ['Lezioni · 0', 'Nel cestino · 0'], 'il menu ha le 10 viste (L-C 21/12: + «Lezioni») con gli stessi conteggi (%s)' % voci)
-    ok(pg.locator('.tendina-menu button.attiva').count() == 1, 'la vista corrente è segnata')
+    ok(voci == ['Biblioteca · 4', 'Recenti', 'Preferiti · 2', 'Lezioni · 0', 'Nel cestino · 0', 'Ovunque', 'Su questo dispositivo', 'Su Drive'], 'il menu ha 5 viste con i conti e il filtro sul posto dei file; le cartelle ora sono nella pagina (%s)' % voci)
+    ok([x.strip() for x in pg.locator('.tendina-menu button.attiva').all_inner_texts()] == ['Biblioteca · 4', 'Ovunque'], 'la vista e il filtro correnti sono segnati')
     pg.locator('.tendina-menu button', has_text='Preferiti').click(); pg.wait_for_timeout(200)
     ok('Preferiti' in pg.locator('.bv-viste').inner_text() and pg.locator('.bib-riga').count() == 2, 'scegliere «Preferiti» filtra come la barra di prima')
-    pg.locator('.bv-viste').click(); pg.locator('.tendina-menu button', has_text='Chimica').click(); pg.wait_for_timeout(200)
-    ok(pg.locator('.bib-riga').count() == 2, 'una cartella dal menu mostra i suoi libri')
+    pg.locator('.bv-viste').click(); pg.locator('.tendina-menu button', has_text='Su Drive').click(); pg.wait_for_function("() => document.querySelector('.bib-centro').innerText.includes('Su Drive ·')"); ok(pg.locator('.bib-riga').count() == 2 and 'Su Drive' in pg.locator('.bib-centro').inner_text(), 'il filtro vale dentro la vista scelta, e si vede')
+    pg.locator('.bv-viste').click(); pg.locator('.tendina-menu button', has_text='Ovunque').click(); pg.locator('.bv-viste').click(); pg.locator('.tendina-menu button', has_text='Biblioteca').click(); ai_libri(pg, 'Eserciziario')
+    ok(pg.locator('.bib-riga').count() == 2, 'una cartella mostra i suoi libri')
     pg.locator('.bv-viste').click(); pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
     ok(pg.locator('.tendina-menu').count() == 0, 'Esc chiude il menu')
     pg.get_by_role('button', name='Seleziona').first.click()   # 09/12 (U-178): le caselle compaiono solo selezionando
     pg.locator('.bib-riga input').first.check(); pg.wait_for_timeout(150)
     ok(pg.locator('.bib-sel button').count() == 3, 'la selezione dei libri resta (Sposta, Cestino, Deseleziona)')
-    pg.locator('.bv-viste').click(); pg.locator('.tendina-menu button', has_text='Tutti').click(); pg.wait_for_timeout(200)
+    pg.locator('.bv-viste').click(); pg.locator('.tendina-menu button', has_text='Biblioteca').click(); pg.wait_for_timeout(200)
     ok(pg.locator('.bib-sel').count() == 0, 'cambiare vista toglie la selezione, come prima')
+    ai_libri(pg)
     pg.locator('.bib-apri').first.click(); pg.wait_for_selector('.bib-dettaglio')
     tab = pg.locator('.bib-dettaglio .segmenti button').all_inner_texts()
     seg = "(() => { const s = document.querySelector('.bib-dettaglio .segmenti'); return s.scrollWidth > s.clientWidth + 1; })()"

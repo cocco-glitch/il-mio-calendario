@@ -67,7 +67,7 @@ with sync_playwright() as p:
 
     # ---- 1. vuoto: la vista c'è con 0 e dice dove si creano ----
     voci = vista(pg, 'Lezioni')
-    ok('Lezioni · 0' in voci and voci[-1].startswith('Nel cestino') and voci.index('Lezioni · 0') == len(voci) - 2, '1 menu Vista: «Lezioni · 0» subito prima di «Nel cestino» (%s)' % voci)
+    i = voci.index('Lezioni · 0') if 'Lezioni · 0' in voci else -9; ok(i > 0 and voci[i + 1].startswith('Nel cestino') and voci[i + 2:] == ['Ovunque', 'Su questo dispositivo', 'Su Drive'], '1 menu Vista: «Lezioni · 0» subito prima di «Nel cestino»; poi solo il filtro (%s)' % voci)
     ok('Le lezioni si creano in Claude, dal libro' in pg.locator('section[aria-label="Lezioni"]').inner_text(), '1 vuoto: una riga dice dove si creano')
 
     # ---- 2. due lezioni arrivate con la sync: righe, ordine, avanzamento, «Da completare in Claude» ----

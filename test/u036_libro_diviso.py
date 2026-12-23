@@ -5,7 +5,7 @@ un libro intero già presente con lo stesso nome base. Modulo unico: MasterPromp
 Rosso sulla base 7c90854: i due file diventano due libri senza segmentoDa."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ai_libri
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -85,7 +85,7 @@ with sync_playwright() as p:
 
     # 6) la pagina del libro mostra le parti
     pg.evaluate("vai('biblioteca'); 0")
-    pg.locator('.bib-apri', has_text='Anatomia').first.click(); pg.wait_for_selector('.bib-dettaglio')
+    ai_libri(pg, 'Anatomia'); pg.locator('.bib-apri', has_text='Anatomia').first.click(); pg.wait_for_selector('.bib-dettaglio')
     pg.locator('.bib-dettaglio .segmenti button', has_text='File').click(); pg.wait_for_selector('.bib-file')
     testo = pg.inner_text('.bib-dettaglio')
     ok('parte 2 dal p. 15' in testo and testo.index('Anatomia 1-14') < testo.index('Anatomia 15-28'), 'la scheda File mostra le parti in ordine e «parte 2 dal p. 15»')

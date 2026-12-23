@@ -3,7 +3,7 @@ panoramica della Biblioteca. Ora un PDF senza id conta come «non salvato»; la 
 il libro prima di «Avanti» (controllo statico qui sotto, la misura vera richiede Drive)."""
 import os, re
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, ai_libri
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -27,11 +27,11 @@ with sync_playwright() as p:
       await Stato.salva({ id: 'lib-u189', type: 'libro', updatedAt: 0, nome: 'Macroeconomia', materia: 'ECO', pdf: [{ nome: 'macro.pdf' }], fonte: 'auto', mappa: null });
       await Stato.salva({ id: 'lib-u189b', type: 'libro', updatedAt: 0, nome: 'Chimica organica', materia: 'ECO', pdf: [{ nome: 'org.pdf', id: 'drv-org' }, { nome: 'org2.pdf' }], fonte: 'auto', mappa: null });
       if (typeof BibliotecaPagina !== 'undefined') BibliotecaPagina.stato.libro = ''; vai('biblioteca'); }""")
-    pg.wait_for_selector('.bib-riga'); pg.locator('.bib-riga', has_text='Macroeconomia').locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
+    ai_libri(pg, 'Macroeconomia'); pg.locator('.bib-riga', has_text='Macroeconomia').locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
     d = pg.locator('.bib-scheda', has_text='Disponibilità').inner_text()
     ok('Solo metadati' in d and '0 file su Drive' in d and '1 file non salvato' in d, 'PDF senza id: «0 file su Drive · 1 file non salvato» (%s)' % d.replace('\n', ' | '))
-    pg.locator('.bib-indietro').first.click(); pg.wait_for_selector('.bib-riga')
-    pg.locator('.bib-riga', has_text='Chimica organica').locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
+    pg.locator('.bib-indietro').first.click(); pg.wait_for_selector('.bib-centro')
+    ai_libri(pg, 'Chimica organica'); pg.locator('.bib-riga', has_text='Chimica organica').locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
     d = pg.locator('.bib-scheda', has_text='Disponibilità').inner_text()
     ok('1 file su Drive' in d and '1 file non salvato' in d, 'misto: 1 su Drive e 1 non salvato (%s)' % d.replace('\n', ' | '))
     ok(not errors, 'nessun errore di pagina (%s)' % errors[:2])
