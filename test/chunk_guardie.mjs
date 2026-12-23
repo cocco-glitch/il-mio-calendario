@@ -34,6 +34,9 @@ const DIPENDENZE = {
   'ripresi.js': ['fonti-studio.js'],   // ultima schermata della lezione (07-lezione.ts): caricaFontiStudio().then(ripresi)
   'quiz-problemi.js': ['quiz-sessione.js'],   // caricaProblemi (07-creaquiz.ts) carica prima Unita
   'correggi.js': ['testo-wind.js', 'motore-studio.js'],   // conCor (07-lezione.ts) parte solo dalla lezione aperta, che prima aspetta conTesto (motore, poi testo-wind)
+  // editorMano (07-mano.ts) apre l'editor solo quando sono arrivati tutti e due; lettore e pagina-libro caricano l'editor da solo, ma per le sole
+  // funzioni PDF → immagine (paginaInImmagine, immagineLettore), che non disegnano a mano. Le mappe sul foglio nascono dall'editor aperto
+  'mano-editor.js': ['mano-disegno.js'], 'mappe-mano.js': ['mano-disegno.js'],
   'strumenti-quiz.js': ['motore-studio.js', 'fonti-studio.js'],   // caricaStrumentiQuiz (src/07-sezionispiegazione.ts): Promise.all([motore, fonti]).then(strumenti)
 };
 

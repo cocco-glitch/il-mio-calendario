@@ -20,7 +20,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 360, 'height': 780}, has_touch=True, is_mobile=True, service_workers='block')
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append(str(e)))
-    pg.goto(base + 'index.html'); pg.wait_for_function("() => typeof Appunti !== 'undefined' && !!document.querySelector('main')")
+    pg.goto(base + 'index.html'); pg.wait_for_function("() => typeof Appunti !== 'undefined' && !!document.querySelector('main')"); pg.evaluate('() => disegnoMano()')
     pg.evaluate("() => Stato.salva({ id: 'ap-f', type: 'appunto', updatedAt: 0, titolo: 'Lezione di fisiologia', testo: '', creato: '2026-12-09', mano: { t: [codTratto('#1f2a44', 3, 'p', [[100, 100, .5], [300, 120, .5]])], h: 1414, sf: 'righe' } })")
     pg.evaluate("() => apriAppunto(Stato.prendi('ap-f'))"); pg.wait_for_selector('.mano-vivo'); pg.evaluate(FRAME)
 

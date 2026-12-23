@@ -85,7 +85,7 @@ const Appunti = (() => {
     const nome = (a.titolo || 'Appunto').replace(/[\\/:*?"<>|]/g, '-') + '.md';
     const corpo = '# ' + a.titolo + '\n\n' + (a.sub ? '_Step: ' + Studio.etichetta(a.sub) + (a.micro ? ' · ' + a.micro : '') + '_\n\n' : '') + a.testo + '\n' + (a.riassunto ? '\n---\n**Riassunto:** ' + a.riassunto + '\n' : '');
     if (!manoVuota(a.mano)) {   // v0.31: anche la pagina a mano, come PNG
-      await caricaImmaginiMano(a.mano!); const png = await (await fetch(immagineMano(a.mano!, 1400))).blob();
+      await disegnoMano(); await caricaImmaginiMano(a.mano!); const png = await (await fetch(immagineMano(a.mano!, 1400))).blob();
       a.manoPng = await D.carica(nome.replace(/\.md$/, '.png'), cart, png, 'image/png', a.manoPng);
     }
     const id = await D.carica(nome, cart, corpo + (a.manoPng ? '\n![Pagina a mano](' + nome.replace(/\.md$/, '.png') + ')\n' : ''), 'text/markdown', a.drive && a.drive.id);
@@ -532,11 +532,19 @@ const MINIATURE = new Map<string, string>();
 const N_CARTE = new Map<string, [number, number]>();
 function carteDi(a: Appunto): number { const c = N_CARTE.get(a.id); if (c && c[0] === a.updatedAt) return c[1]; const n = Appunti.estraiCarte(a.testo).length; N_CARTE.set(a.id, [a.updatedAt, n]); return n; }
 /** v0.36: miniatura della pagina a mano (cache per versione dell'appunto). */
-function miniaturaMano(a: Appunto): string {
-  const k = a.id + ':' + a.updatedAt; let u = MINIATURE.get(k);
-  if (!u) { const m = { ...a.mano!, h: Math.min(a.mano!.h, 1300) }; u = immagineMano(m, 360); MINIATURE.set(k, u);
-    if ((m.im || []).some(x => !imgPronta(x.s))) caricaImmaginiMano(m).then(() => { MINIATURE.delete(k); if (UI.scheda === 'appunti') disegna(); }); }
-  return u;
+function miniaturaMano(a: Appunto): HTMLElement {
+  const k = a.id + ':' + a.updatedAt, u = MINIATURE.get(k), i = h('img', { src: u, alt: '', loading: 'lazy' }) as HTMLImageElement;
+  if (!u) void disegnoMano().then(async () => {
+    const m = { ...a.mano!, h: Math.min(a.mano!.h, 1300) };
+    if ((m.im || []).some(x => !imgPronta(x.s))) { i.src = immagineMano(m, 360); await caricaImmaginiMano(m); }   // subito i tratti, poi foto e pagine PDF
+    i.src = immagineMano(m, 360); if ((m.im || []).every(x => imgPronta(x.s))) MINIATURE.set(k, i.src);
+  }).catch(e => console.warn('miniatura a mano', e));
+  return i;
+}
+/** La pagina a mano intera nella vista Cornell: lo spazio è già quello giusto mentre arriva il disegno. */
+function fotoMano(m: Mano): HTMLElement {
+  const i = h('img.cornell-mano', { alt: 'Pagina a mano', style: { aspectRatio: '1000 / ' + m.h } }) as HTMLImageElement;
+  disegnoMano().then(() => { i.src = immagineMano(m, 1200); }).catch(e => console.warn('pagina a mano', e)); return i;
 }
 /** Scorciatoie di una mappa e di un appunto (⭐ tasti multifunzione): le stesse in Appunti e in Materiali. */
 const menuMappa = (m: MappaRec): (VoceLungo | null)[] => [{ t: 'Apri', ic: 'mappa', f: () => apriMappa(m.id) },
@@ -571,7 +579,7 @@ function vistaAppunti(): HTMLElement {
     // 06/12 (⭐ tasti multifunzione): stesse scorciatoie in griglia e in elenco
     const menu = () => menuAppunto(a);
     if (griglia) return lungo(h('button.nota-tessera', { onclick: () => apriAppunto(a) },
-      h('span.nota-anteprima' + (manoVuota(a.mano) ? '.testo' : ''), null, !manoVuota(a.mano) ? h('img', { src: miniaturaMano(a), alt: '', loading: 'lazy' }) : (anteprima || 'Appunto vuoto')),
+      h('span.nota-anteprima' + (manoVuota(a.mano) ? '.testo' : ''), null, !manoVuota(a.mano) ? miniaturaMano(a) : (anteprima || 'Appunto vuoto')),
       h('span.nota-titolo', null, a.sub ? segnoMateria(a.sub) : null, a.titolo || 'Appunto'),
       h('span.nota-sotto', null, quando + (a.sub ? ' · ' + Studio.etichetta(a.sub) : '') + (n ? ' · ' + plurale(n, 'carta', 'carte') : ''))), menu, a.titolo || 'Appunto');
     return lungo(h('button.voce-lista', { onclick: () => apriAppunto(a) }, h('span.voce-corpo', null,
@@ -618,7 +626,7 @@ function rigaAppunti(k: string): HTMLElement {
 function apriCornell(a: Appunto, copri = false): void {
   const v = visore((copri ? '🧠 Copri e ricorda · ' : '📑 ') + (a.titolo || 'Appunto'), () => disegna());
   const sez = copri ? Appunti.daRipassare(a) : Appunti.sezioni(a);
-  if (!sez.length) { if (!manoVuota(a.mano)) v.corpo.append(h('img.cornell-mano', { src: immagineMano(a.mano!, 1200), alt: 'Pagina a mano' }), h('div.tenue.piccolo', null, 'Trascrivi la pagina con «⌨ Leggi la mia scrittura» per avere spunti, carte e ripasso.')); v.corpo.append(h('div.vuoto', null, copri ? 'Niente da ripassare oggi in questo appunto. 👍' : 'Appunto vuoto.')); return; }
+  if (!sez.length) { if (!manoVuota(a.mano)) v.corpo.append(fotoMano(a.mano!), h('div.tenue.piccolo', null, 'Trascrivi la pagina con «⌨ Leggi la mia scrittura» per avere spunti, carte e ripasso.')); v.corpo.append(h('div.vuoto', null, copri ? 'Niente da ripassare oggi in questo appunto. 👍' : 'Appunto vuoto.')); return; }
   let fatte = 0;
   const righe = sez.map(s => {
     const testo = h('div.cornell-testo' + (copri ? '.coperto' : ''));
@@ -637,7 +645,7 @@ function apriCornell(a: Appunto, copri = false): void {
     return h('section.cornell-riga', null, spunti, h('div', null, testo, azioni));
   });
   const err = Appunti.errori(a);
-  v.corpo.append(h('div.cornell', null, !manoVuota(a.mano) ? h('img.cornell-mano', { src: immagineMano(a.mano!, 1200), alt: 'Pagina a mano' }) : null, righe,
+  v.corpo.append(h('div.cornell', null, !manoVuota(a.mano) ? fotoMano(a.mano!) : null, righe,
     err.length ? h('div.cornell-riassunto', null, h('b', null, '⚠️ Sbagliate nei quiz di ' + Studio.etichetta(a.sub!) + ' (' + err.length + ')'),
       err.slice(0, 8).map(d => h('details.dom-voce', null, h('summary', null, d.q), h('div', null, h('b', null, 'Risposta: '), d.giusta), d.spieg ? h('div.tenue.piccolo', null, d.spieg) : null,
         h('button.btn-testo', { onclick: (e: Event) => { Appunti.aggiungiRiga(a, '- ' + d.q.replace(SEP_CARTA, ' ') + ' :: ' + d.giusta); (e.target as HTMLElement).textContent = '✓ aggiunta come flashcard'; } }, '➕ Aggiungi all\'appunto come flashcard'))),
