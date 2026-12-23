@@ -559,3 +559,6 @@
 
 ## 21:28Z
 - E: CI di 6bff4dc5 tutta verde. Trovato un errore già online (due PDF con la stessa «Figura 2.1»), corretto in locale, voce 4.1.a. D aspetta la testa nuova. figure-libro.js: 19 byte liberi.
+
+## 21:29Z
+- D su «Il tuo Wind» (8b27c604): un difetto da correggere prima di uscire (pulsante tagliato a testo grande, 3.1.a), tre limiti in 3.3; sicurezza dei valori sincronizzati a posto. Passato a F.

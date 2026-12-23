@@ -39,8 +39,10 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
 
 ## 3. Wind che legge e «Il tuo Wind» · F
 - 3.1 `in corso` `8b27c604`: leggio, libro, occhi; stile, colori e accessori; cambio voce che riprende da solo. CI 51439072539 ROSSA per un controllo: a 360 px con testo grande gli occhi che scorrono allargano il pulsante di Wind di 2 px (`lezione_orizzontale` I, misurato da D; niente di tagliato per chi studia). A F, senza allentare il test. Cambio voce provato da D: 10 casi su 10.
+  - 3.1.a `da fare` In «Il tuo Wind», a 360 px con testo grande, «Torna allo standard» è tagliato (D). Prima di uscire.
 - 3.2 `aspetta` Ricalcola online → unione, CI, sì di D, foto dell'app vera all'utente → `ok`.
 - 3.3 `da fare` **Blindare voce e mascotte in lezione**: elenco in preparazione da F. Punti noti: voce con lo schermo bloccato (utente, iPad); «Accendi l'audio» anche in quiz e flashcard; voce che rilegge il paragrafo dopo «C'è un errore?».
+  - Già trovati da D: un Wind aperto non cambia aspetto quando arriva da un altro dispositivo; stile e colore cambiati su due dispositivi senza rete, resta solo l'ultimo; frecce della tastiera nelle scelte uniche.
 
 ## 4. Figure che si aprono con la voce · E
 - 4.1 `in corso` `6bff4dc5`: apertura guidata, ordine di due figure, parentesi a voce, PDF sostituito o arrivato dopo (errori veri, corretti). CI 51439540914.
