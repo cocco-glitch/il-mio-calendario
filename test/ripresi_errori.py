@@ -48,6 +48,10 @@ PRENDI = "id => JSON.parse(JSON.stringify(Stato.rec.get(id) || null))"
 FOGLIO = 'dialog[open]:has(.ripresi)'
 FUORI = """() => [...document.querySelectorAll('.ripresi *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + .5 || r.left < -.5 || e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline'); }).map(e => e.tagName + '.' + e.className + ' ' + e.textContent.slice(0, 30))"""
 
+# 23/12 (B): questo passo è caduto due volte senza dire perché (testo 1,25, 360 px). Se ricade, il messaggio dice quante schede c'erano, chi ha chiamato l'AI e che finestre erano aperte
+SPIA = r"""() => { window.__ai = []; for (const k of ['chiedi', 'testo']) { const f = IA[k]; IA[k] = (...a) => { window.__ai.push(k + ' ' + JSON.stringify(a).slice(0, 160) + ' @ ' + Error().stack.split('\n').slice(2, 7).join(' < ')); return f(...a); }; } }"""
+STATO = "() => ({ voci: document.querySelectorAll('.ripresi .dom-voce').length, ai: window.__ai, finestre: [...document.querySelectorAll('dialog')].map(d => [d.className, d.open, d.textContent.slice(0, 60)]) })"
+
 def pagina(b, url, sample=True, largo=360, scala=1, tema='light'):
     ctx = b.new_context(viewport={'width': largo, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', color_scheme=tema)
     chiudi_rete(ctx, forza=True)
@@ -130,13 +134,13 @@ with sync_playwright() as pw:
     # G + H: app installata
     for largo in (360, 390, 402, 412, 430):
         for scala in (1, 1.25):
-            pg = pagina(b, base2, False, largo, scala, 'dark' if scala > 1 else 'light'); A = pg.ids[0]; pg.evaluate("() => { window.__ai = 0; for (const k of ['chiedi', 'testo']) { const f = IA[k]; IA[k] = (...a) => { window.__ai++; return f(...a); }; } }")
+            pg = pagina(b, base2, False, largo, scala, 'dark' if scala > 1 else 'light'); A = pg.ids[0]; pg.evaluate(SPIA)
             if largo == 360 and scala == 1:
-                apri(pg); ultima(pg, False); fine(pg); ok(pg.locator(FOGLIO).count() == 0 and pg.evaluate('window.__ai') == 0, 'G senza verdetto: niente riquadro, nessuna chiamata')
+                apri(pg); ultima(pg, False); fine(pg); ok(pg.locator(FOGLIO).count() == 0 and pg.evaluate('window.__ai') == [], 'G senza verdetto: niente riquadro, nessuna chiamata')
             pg.evaluate("id => { const z = Stato.prendi(id); Stato.unisci([{ id: 'rip-' + id, type: 'ripresi', updatedAt: Date.now(), imp: impronta(z.titolo + '|' + z.schermate.map(s => s.concetto).join('|')), v: { 'd-rib': 'ribosomi e sintesi proteica', 'd-cin': 'energia cinetica', 'd-att': '' } }]); }", A)
             apri(pg); ultima(pg, False); fine(pg); pg.locator(FOGLIO).wait_for()
             for k in range(2): pg.locator('.ripresi .dom-voce').nth(k).locator('.btn-testo', has_text='mostra la risposta').click()
-            pg.wait_for_function(FERMO); f = pg.evaluate(FUORI); ok(not f and pg.locator('.ripresi .dom-voce').count() == 2 and pg.evaluate('window.__ai') == 0, 'G–H %d px, testo %s: due domande dal verdetto della sync, niente esce, nessuna chiamata %s' % (largo, scala, f[:3]))
+            pg.wait_for_function(FERMO); f = pg.evaluate(FUORI); s = pg.evaluate(STATO); ok(not f and s['voci'] == 2 and s['ai'] == [], 'G–H %d px, testo %s: due domande dal verdetto della sync, niente esce, nessuna chiamata %s' % (largo, scala, '' if not f and s['voci'] == 2 and s['ai'] == [] else (f[:3], s, pg.perr)))
             if FOTO and scala > 1 and largo == 360: pg.screenshot(path=os.path.join(FOTO, 'ripresi-grande.png'))
             pg.context.close()
     b.close()
