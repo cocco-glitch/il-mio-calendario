@@ -262,7 +262,7 @@ function sezioneTempo(titolo = 'Tempo di studio'): HTMLElement {
         h('div.pila', null, Object.entries(o).map(([m, v]) => h('div', { style: { height: (v / max) * 100 + '%', background: m === '?' ? 'var(--tenue)' : coloreMateria(m) } }))),
         h('span', null, String(giorni[i].getDate()))))),
       Object.entries(sette).sort((a, b) => b[1] - a[1]).map(([m, v]) => h('div.sn-sette', null, h('i.sn-punto', { 'aria-hidden': 'true', style: { background: m === '?' ? 'var(--tenue)' : coloreMateria(m) } }), h('span', null, m === '?' ? 'Senza materia' : nomeMateria(m)), h('span.tenue', null, durata(v) + ' in 7 giorni'))),
-      h('div.tenue.piccolo', null, ses.length ? 'Timer e lezioni con Wind; gli stessi minuti contano una volta.' : 'Usa il timer (▶) o fai una lezione con Wind: il tempo si registra qui.'));
+      h('div.tenue.piccolo', null, ses.length ? 'Timer e lezioni con Wind, contati una volta.' : 'Usa il timer (▶) o fai una lezione con Wind: il tempo si registra qui.'));
 }
 function vistaStatistiche(): HTMLElement {
   const g = oggi(), schede = tutteLeSchede();

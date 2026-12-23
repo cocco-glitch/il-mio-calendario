@@ -39,7 +39,7 @@ with sync_playwright() as p:
     pg.wait_for_function("() => document.querySelectorAll('.sn .sn-punto').length > 2 && document.querySelector('.sn .debole-riga')")
     r = pg.evaluate("() => [[...document.querySelectorAll('.sn .voce-titolo')].map(e => e.textContent), Esito.argomenti({ chiave: '', chiavi: [], nome: '', data: ymd(oggi()), materie: [], pianoId: 'ai-fis' }).filter(a => a[2] != null).sort((a, b) => a[2] - b[2]).map(a => a[1])]")
     ok(r[1] and [x for x in r[0] if x in r[1]] == r[1] and 'Market equilibrium' in r[0], 'N5 argomenti dei due piani, dal più debole (%s)' % r)
-    t = testo('.sn'); ok('Lezioni 1 h 30 min' in t and 'Libro 45 min' in t and '5 h 15 min ultimi 7 giorni' in t and 'gli stessi minuti contano una volta' in t, 'N5 tempo per strumento e totale: timer 3 h 45 + lezioni 1 h 30')
+    t = testo('.sn'); ok('Lezioni 1 h 30 min' in t and 'Libro 45 min' in t and '5 h 15 min ultimi 7 giorni' in t and 'contati una volta' in t, 'N5 tempo per strumento e totale: timer 3 h 45 + lezioni 1 h 30')
     dove = {}
     for v in ('esami', 'errori', 'statistiche', 'schede', 'piano'):
         pg.evaluate("v => vaiStudio(v)", v); dove[v] = pg.evaluate("() => [UI.scheda, UI.scheda === 'progressi' ? UI.progVista : '', document.querySelector('.tabbar .attivo .tab-eti').textContent]")

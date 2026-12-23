@@ -32,7 +32,7 @@ with sync_playwright() as p:
     ok([m('2026-12-10', G, x) for x in ('Fisiologia', 'Economics')] == [95, 40], 'A materia dalla lezione, o dal libro (%s)' % [m('2026-12-10', G, x) for x in ('Fisiologia', 'Economics')])
     pg.evaluate("() => vaiStudio('statistiche')"); pg.wait_for_selector('.pr-riepilogo'); t = ' '.join(pg.inner_text('main').split())
     ok(t.find('3 giorni di fila') >= 0 and '2 h 15 min ultimi 7 giorni' in t, 'A tre giorni di fila e 2 h 15 min in Progressi')
-    ok('gli stessi minuti contano una volta' in t and pg.evaluate("document.documentElement.scrollWidth") <= 360 and pg.locator('main .grafico .pila > div').count() == 3, 'G la scheda lo dice, 3 colonne piene, niente fuori a 360 px')
+    ok('contati una volta' in t and pg.evaluate("document.documentElement.scrollWidth") <= 360 and pg.locator('main .grafico .pila > div').count() == 3, 'G la scheda lo dice, 3 colonne piene, niente fuori a 360 px')
     # B
     pg.evaluate(PONI, [LEZ, uso(G, [['lz', 'f1:1-5', 540, 2400, 1]]), ses('a', G, '09:10', 50, m='Fisiologia')])
     ok(m(G, G) == 60, 'B lezione 9:00–9:40 e timer 9:10–10:00: 60 minuti, non 90 (%s)' % m(G, G))
