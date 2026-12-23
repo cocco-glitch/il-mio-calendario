@@ -290,8 +290,10 @@ function caricaImmagini(el: HTMLElement): void {
 /** 23/12: le carte nate dagli errori dei quiz hanno «risposta, riga vuota, spiegazione» in un testo solo. Qui si separano: conta la risposta, la spiegazione si apre a richiesta.
  *  Prima la risposta finiva fuori dalla carta, in «Scelta» le opzioni erano spiegazioni intere e in «Scrivi» la risposta giusta sembrava incompleta. */
 function partiCarta(c: Carta): [string, string] {
-  const k = c.tipo !== 'cloze' && (c.gen || c.mazzo.startsWith('mz-err')) ? c.r.indexOf('\n\n') : -1;
-  return k > 0 ? [c.r.slice(0, k), c.r.slice(k).trim().replace(/^Cosa chiede: .*?(?=Il concetto: )/s, '').replace(/\s+(?=(?:Il concetto|Passaggio \d+|In sintesi): )/g, '\n\n')] : [c.r, ''];
+  // solo testo scritto dall'app: carta intatta (impronta uguale) o, nelle carte vecchie, una spiegazione riconoscibile. Una risposta a paragrafi dello studente resta intera
+  const x = c.tipo !== 'cloze' && c.mazzo.startsWith('mz-err') ? /\n\s*\n\s*/.exec(c.r) : null, prima = x ? c.r.slice(0, x.index) : '', poi = x ? c.r.slice(x.index).trim() : '';
+  if (!testoPiano(prima) || !(c.gen === Carte.hash(c.f + '\n' + c.r) || /^(?:Cosa chiede|Il concetto|Passaggio \d+|In sintesi):|^Perché «/.test(poi))) return [c.r, ''];
+  return [prima, poi.replace(/^Cosa chiede: .*?(?=Il concetto: )/s, '').replace(/\s+(?=(?:Il concetto|Passaggio \d+|In sintesi): )/g, '\n\n')];
 }
 const rispostaDi = (c: Carta, rev: boolean) => c.tipo === 'cloze' ? (c.f.match(/\{\{((?:[^{}]|\{[^{}]*\})+)\}\}/g) || []).map(x => x.slice(2, -2)).join(' · ') : rev ? c.f : partiCarta(c)[0];
 const domandaDi = (c: Carta, rev: boolean) => c.tipo === 'cloze' ? htmlCarta(c.f, 'nascondi') : htmlCarta(rev ? partiCarta(c)[0] : c.f);
@@ -390,7 +392,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
       return;
     }
     const x = coda[i], c = x.c, mz = Stato.prendi<Mazzo>(c.mazzo);
-    const fronte = h('div.carta-faccia.fronte'), retro = h('div.carta-faccia.retro');
+    const fronte = h('div.carta-faccia.fronte'), retro = h('div.carta-faccia.retro', { 'aria-hidden': 'true' });
     fronte.innerHTML = domandaDi(c, x.rev);
     const [secca, perche] = partiCarta(c), risp = h('div.carta-risposta', { innerHTML: c.tipo === 'cloze' ? htmlCarta(c.f, 'mostra') + (c.r ? '<hr>' + htmlCarta(c.r) : '') : htmlCarta(x.rev ? c.f : secca) });
     retro.append(risp); for (const f of [fronte, risp]) if ((f.textContent || '').length > 160) f.classList.add('lunga');
@@ -402,7 +404,10 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
     if (ap && !ap.deleted) etich.append(' · ', h('button.btn-testo.carta-appunto', { type: 'button', onclick: () => apriAppunto(ap) }, 'Apri l’appunto'));
     area.append(etich, carta);
     caricaImmagini(carta);
-    const gira = () => { if (girata) return; girata = true; carta.classList.add('girata'); carta.removeAttribute('role'); carta.removeAttribute('tabindex'); carta.removeAttribute('aria-label'); leggi = () => [risp.textContent || '']; Ascolta.dici(leggi); };
+    const gira = () => {
+      if (girata) return; girata = true; carta.classList.add('girata');
+      carta.removeAttribute('role'); carta.removeAttribute('aria-label'); carta.tabIndex = -1; retro.removeAttribute('aria-hidden'); fronte.setAttribute('aria-hidden', 'true'); if (document.activeElement === document.body || area.contains(document.activeElement)) carta.focus({ preventScroll: true });
+      leggi = () => [risp.textContent || '']; Ascolta.dici(leggi); };
     leggi = () => [fronte.textContent || '']; Ascolta.dici(leggi);
     const voti = () => {
       const iv = Carte.anteprima(x), nomi = ['Di nuovo', 'Difficile', 'Bene', 'Facile'];
@@ -417,11 +422,12 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
     if (modoQui === 'gira') {
       const sotto = h('div.carte-sotto', null, h('button.btn.carte-mostra', { onclick: () => { gira(); svuota(sotto); sotto.appendChild(voti()); } }, 'Mostra risposta'));
       carta.addEventListener('click', () => { if (!girata) { gira(); svuota(sotto); sotto.appendChild(voti()); } });
-      // scorri: destra = Bene, sinistra = Di nuovo (dopo aver girato)
-      let x0 = 0, dx = 0, z = 1;
-      carta.addEventListener('pointerdown', e => { x0 = e.clientX; dx = 0; z = zoomDi(carta); });
-      carta.addEventListener('pointermove', e => { if (!girata || !x0) return; dx = e.clientX - x0; carta.style.transform = 'translateX(' + dx / z + 'px) rotate(' + dx / 25 + 'deg)'; carta.classList.toggle('verso-ok', dx > 60); carta.classList.toggle('verso-ko', dx < -60); });
-      const rilascia = () => { if (!x0) return; x0 = 0; carta.style.transform = ''; carta.classList.remove('verso-ok', 'verso-ko'); if (girata && Math.abs(dx) > 90) avanti(dx > 0 ? 3 : 1); };
+      carta.addEventListener('keydown', e => { if (e.target === carta && !girata && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); carta.click(); } });
+      // scorri: destra = Bene, sinistra = Di nuovo (dopo aver girato); in diagonale si sta leggendo, non votando
+      let x0 = 0, y0 = 0, dx = 0, dy = 0, z = 1;
+      carta.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; dx = dy = 0; z = zoomDi(carta); });
+      carta.addEventListener('pointermove', e => { if (!girata || !x0) return; dx = e.clientX - x0; dy = e.clientY - y0; carta.style.transform = 'translateX(' + dx / z + 'px) rotate(' + dx / 25 + 'deg)'; carta.classList.toggle('verso-ok', dx > 60); carta.classList.toggle('verso-ko', dx < -60); });
+      const rilascia = () => { if (!x0) return; x0 = 0; carta.style.transform = ''; carta.classList.remove('verso-ok', 'verso-ko'); if (girata && Math.abs(dx) > 90 && Math.abs(dx) > 2 * Math.abs(dy)) avanti(dx > 0 ? 3 : 1); };
       carta.addEventListener('pointerup', rilascia); carta.addEventListener('pointercancel', rilascia);
       area.appendChild(sotto);
     } else if (modoQui === 'scelta') {
