@@ -38,17 +38,18 @@ LETTERE = """() => { const l = [...document.querySelectorAll('.mese-chip')].filt
   return [l.length, l.length ? Math.round(100 * n / l.length) / 100 : 0, l.some(e => getComputedStyle(e).textOverflow === 'ellipsis' && !/^\\S{1,5} \\d/.test(e.textContent))]; }"""
 CODICI = """() => { const l = [...document.querySelectorAll('.mese-chip')].filter(x => x.offsetWidth && /^\\S+ \\d+\\.\\d+$/.test(x.textContent.trim()));
   return [l.length, l.filter(e => getComputedStyle(e).textOverflow !== 'ellipsis' && e.scrollWidth > e.clientWidth).concat(l.filter(e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right > e.getBoundingClientRect().right + .3; })).map(e => e.textContent.trim())]; }"""
+MARGINE = r"""() => Math.round(100 * Math.min(...[...document.querySelectorAll('.mese-chip')].filter(x => x.offsetWidth && /^\S+ \d+\.\d+$/.test(x.textContent.trim())).map(e => { const g = document.createRange(); g.selectNodeContents(e); return e.getBoundingClientRect().right - g.getBoundingClientRect().right; }))) / 100"""
 ETICHETTE = """() => { const l = [...document.querySelectorAll('.tabbar .tab-eti')].filter(x => x.offsetWidth).map(x => { const g = document.createRange(); g.selectNodeContents(x); return g.getBoundingClientRect(); }).sort((a, b) => a.left - b.left);
   return [l.length, Math.round(10 * Math.min(...l.slice(1).map((r, i) => r.left - l[i].right))) / 10]; }"""
 QUIZ = "async () => { void QuizApp.apri({ id: 'x' }, 'Prova', 'x', { id: 'ch', titolo: 'P', k: 1, n: 2 }, () => [{ id: 'd1', t: 'mcq', lv: 'Base', q: 'Quale nervo innerva il deltoide?', o: ['Ascellare', 'Radiale', 'Ulnare', 'Mediano'], e: ['Perché sì.'], ew: ['', '', ''], r: 'Libro' }], { occh: 'P', titolo: 'P', modo: 'studio', statiche: true }); }"
 LARGO = "() => document.documentElement.scrollWidth - innerWidth"
 
 with sync_playwright() as p:
-    b = p.chromium.launch()
-    for pilota in (False,):   # 19/12: una sola forma (il pilota è sempre attivo), basta un giro
+    for resa in ('', '--font-render-hinting=full'):   # 23/12: la CI (e qualche telefono) disegna i caratteri qualche decimo di pixel più larghi: le misure devono reggere in tutt'e due i modi
+        b = p.chromium.launch(args=[resa] if resa else [])
         pg = b.new_page(viewport={'width': 360, 'height': 800}); pg.on('pageerror', lambda e: js.append(str(e)))
         chiudi_rete(pg.context, forza=True); pg.add_init_script(MASCOTTE_SPENTA); pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.evaluate(EVENTI)
-        nome = 'pilota' if pilota else 'normale'
+        nome = 'caratteri larghi' if resa else 'normale'
         for scheda, vista in [('oggi', None), ('cal', 'mese'), ('cal', 'settimana'), ('cal', 'giorno'), ('cal', 'agenda'), ('studio', None), ('biblioteca', None), ('appunti', None), ('altro', None)]:
             pg.evaluate("([s, v]) => vai(s, v || undefined)", [scheda, vista])
             pg.wait_for_function("([s, v]) => UI.scheda === s && (!v || UI.vista === v) && document.querySelector('main > *')", arg=[scheda, vista])
@@ -61,8 +62,8 @@ with sync_playwright() as p:
         n, tagliati = pg.evaluate(CODICI); ok(n >= 10 and not tagliati, 'Mese: %d codici degli argomenti, nessuno tagliato (%s)' % (n, tagliati[:6]))
         for scala in ('1', '1.1', '1.25'):
             pg.evaluate("s => document.documentElement.style.setProperty('--scala', s)", scala); pg.wait_for_function(FERMO); n, gap = pg.evaluate(ETICHETTE)
-            n2, tagliati = pg.evaluate(CODICI); ok(n2 >= 10 and not tagliati, 'Mese con testo ×%s: %d codici, tutti interi (%s)' % (scala, n2, tagliati[:6]))
-            ok(n >= 4 and gap >= 2, 'etichette in basso con testo ×%s: %s px fra una e l’altra' % (scala, gap)); ok(not pg.evaluate(MINIMI), 'testo ×%s: nessuno sotto il minimo (%s)' % (scala, pg.evaluate(MINIMI)))
+            n2, tagliati = pg.evaluate(CODICI); ok(n2 >= 10 and not tagliati and pg.evaluate(MARGINE) >= .5, '%s, Mese con testo ×%s: %d codici, tutti interi, %s px di margine (%s)' % (nome, scala, n2, pg.evaluate(MARGINE), tagliati[:6]))
+            ok(n >= 4 and gap >= 2, '%s, etichette in basso con testo ×%s: %s px fra una e l’altra' % (nome, scala, gap)); ok(not pg.evaluate(MINIMI), 'testo ×%s: nessuno sotto il minimo (%s)' % (scala, pg.evaluate(MINIMI)))
         pg.evaluate("document.documentElement.style.setProperty('--scala', '1')")
         # un codice più lungo della cella («Genet 12.14») non si taglia mai a metà senza dirlo: «Genet 12.1» sarebbe un altro argomento
         pg.evaluate("() => { Stato.salva({ id: 'ev-lungo', type: 'evento', updatedAt: Date.now(), titolo: 'Genet 12.14', inizio: ymd(oggi()) + 'T06:00:00', fine: ymd(oggi()) + 'T07:00:00' }, true); vai('cal', 'mese'); }")
