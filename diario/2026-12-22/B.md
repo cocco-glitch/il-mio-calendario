@@ -166,3 +166,4 @@ Raccolta in diario/progetti/caccia-errori-22-12.md.
 - **01:05Z**: claude/unione-parti = ca1877f4, CI 51214687895 in corso. La precedente (23fcc3de) aveva 2 test rossi, entrambi corretti; gli altri 5 gruppi verdi. D verifica i gruppi di C su ca1877f4; A lavora ad A-2, A-4, A-16.
 - **01:20Z circa**: CI 51214687895 VERDE su ca1877f4 = ramo con TUTTI i ripari tranne A-2/A-4/A-16, S-1, Z-1…Z-3. È il punto fermo da proporre al mattino se il resto non arriva. Testa nuova baf936f2 (Z-1 e due gare di riparo_account chiuse), CI da lanciare quando entrano A e C.
 - **01:41Z**: claude/unione-parti = e00505fb (S-1, Z-1, Z-2, Z-3 dentro), CI 51220568552 in corso. D rifà il copione di S-1. Manca solo A (A-2, A-4, A-16).
+- **01:55Z**: claude/unione-parti = 74b0513 (avviso se lo svuotamento non riesce), CI da lanciare con A dentro; CI 51220568552 su e00505fb in corso. D favorevole. Bozza del rapporto in progetti/rapporto-mattino-23-12.md. Aspetto A.

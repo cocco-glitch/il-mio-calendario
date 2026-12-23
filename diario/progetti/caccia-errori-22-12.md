@@ -164,3 +164,5 @@ Reggono C-5/C-17 (12 storie con 3 schede), C-16/C-18 (80 storie, 180 guasti, 350
 Velocità, online contro ramo, 3 coppie alternate: Oggi 57/67/51 contro 66/53/55 ms (limite 130). Nessun rallentamento.
 
 Limite dichiarato: una scheda congelata dal sistema che si sveglia e scrive più di 3 secondi dopo «Cancella i dati» può ancora lasciare un record.
+
+Seconda verifica di D (e00505fb): S-1, Z-1, Z-3 chiusi, parere favorevole. Trovato da B leggendo: «Cancella i dati» ed «Esci e cancella» che falliscono non dicevano niente (l'utente credeva di aver cancellato). Chiuso in 74b0513, rosso prima e verde dopo.
