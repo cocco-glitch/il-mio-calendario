@@ -76,7 +76,8 @@ const ChiediLezione = (() => {
   const fa = (z: string) => [z.replace(/(?<![\d.,^]|\^-)(\d+(?:[.,]\d+)*)\s*[·×*]\s*(10\^-?\d+)/g, '($1*$2)')].flatMap(x => [x, x.replace(/(?<![\d.,])([1-9]\d{0,2})[.,](?=\d{3}(?!\d))/g, '$1')]).flatMap(y => { try { return [Calcolo.valuta(y)]; } catch { return []; } });
   /** `n` arrotonda `v`: mezza unità dell'ultima cifra e mai più del 15% («1» non è 1,41); con «circa» basta il 5%. */
   const torna = (v: number, n: string, circa = false) => Locale.numeri(n).some(x => x.l.some(y => { const d = Math.abs(Math.abs(+y) - Math.abs(v)), m = Math.abs(v); return d <= .15 * m && d <= .5001 / 10 ** (y.split('.')[1] || '').length || circa && d <= .05 * m; }));
-  /** `si` = i numeri della risposta che un conto dà davvero; `no` = un conto scritto nella risposta che non torna. */
+  /** Limite accettato (B, 23/12): un numero sbagliato scritto senza conto, ma che per caso sta nelle pagine, passa come prima.
+   *  `si` = i numeri della risposta che un conto dà davvero; `no` = un conto scritto nella risposta che non torna. */
   function conti(j: any, testo: string, fonti: string): { si: string; no?: string } {
     const t = piatto(testo), miei = Locale.numeri(t), si: string[] = [], valori: number[] = [], scritti: string[] = [];
     for (const m of t.matchAll(CONTO)) {
