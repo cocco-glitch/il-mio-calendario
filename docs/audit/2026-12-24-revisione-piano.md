@@ -67,7 +67,7 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 - **5 minuti fra piani diversi anche nei livelli 1–3:** provato e tolto. In 24 combinazioni non restano più blocchi attaccati, ma 4 combinazioni con fascia
   stretta perdono 1–2 argomenti (689 → 694 fuori in tutto). Resta un limite scritto; se la pausa conta più di quegli argomenti, è una riga.
 - **Tre piani alleggeriti insieme:** 6, 9 e 12 ore, 0 sovrapposizioni, mai oltre le ore, «Annulla» rimette tutto. Test in `piano_blindato`.
-- **Taglio 2, esame a 3 giorni, 9 ore, 60 argomenti (15 → 14):** non riprodotto. 60 piani a caso con quei valori: contro 4cd52926 mai meno, contro 1493da13 e 91bee8f2 uguali.
+- **Taglio 2, esame a 3 giorni, 9 ore, 60 argomenti (15 → 14 contro 91bee8f2):** misura di D, 1 caso su 6.000, con durate miste e prerequisiti: le pause si contano sulla durata media dei blocchi. Contro 40753cfb resta un guadagno (8 → 14). Non corretto, d'accordo con D.
 - **Memoria piena, app chiusa e riaperta:** il ricalcolo torna dalla copia d'emergenza, anche se la memoria è ancora piena; l'avviso con «Riprova» resta.
 
 ## N12: i ripassi si fermano troppo presto
