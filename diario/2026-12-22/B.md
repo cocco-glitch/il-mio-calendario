@@ -171,3 +171,4 @@ Raccolta in diario/progetti/caccia-errori-22-12.md.
 - **02:02Z**: CI 51222288262 VERDE su 74b0513: ramo completo da proporre al mattino. Aspetto A-2, A-4, A-16 da A (stop 04:00Z); se arrivano, verifica di D e CI a parte.
 - **02:14Z**: A-2, A-4, A-16 arrivati e uniti con due ritocchi: claude/unione-parti = d439e94c, CI 51225967975. D verifica. Riserva verde: 74b0513. A e C fermi.
 - **02:25Z**: CI 51225967975 VERDE su d439e94c (ramo completo). File dell'artefatto pronti in scratchpad/art63 (base b62main), non caricati. Aspetto il parere di D su A-2.
+- **02:32Z**: D favorevole su A-2/A-4/A-16; T-1, T-2, T-3 chiusi. claude/unione-parti = c0b55f26, CI 51228728383. A, C e D fermi: lavoro della notte finito, resta la CI. 33 file dell'artefatto pronti (scratchpad/art63), non caricati.

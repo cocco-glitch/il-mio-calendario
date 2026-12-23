@@ -174,3 +174,15 @@ Seconda verifica di D (e00505fb): S-1, Z-1, Z-3 chiusi, parere favorevole. Trova
 - A-16: due tocchi rapidi su «Successivo» andavano su «Oggi». «Oggi» passa a sinistra della freccia (piccolo cambio d'aspetto, da dire).
 - Trovati da B nelle foto: «Pausa» e «Riprendi» tagliati a 360 px; domanda nascosta sotto la figura su iPad orizzontale dopo la risposta. Chiusi, rosso prima e verde dopo.
 - Non provato: Safari vero.
+
+Verifica di D su A-2, A-4 e A-16 (d439e94c): parere favorevole. 95 schermate a testo normale confrontate con prima: nessuna differenza non voluta.
+
+| Sigla | Gravità | Che cosa | Stato |
+|---|---|---|---|
+| T-1 | media-bassa | quiz, testo ingrandito, telefono: «Abbastanza» tagliato | chiuso da A (60dd492) |
+| T-2 | bassa | mappa spostata col dito dentro un appunto: +75 px per 60 di dito | chiuso da B (c0b55f26) |
+| T-3 | bassa | stessa cosa per la flashcard trascinata (+62 per 50) e per l'entrata di Wind | chiuso da B |
+
+Vecchio, non di stanotte: a 360 px e testo al massimo «＋ Appunto», «＋ Mappa» e ⋯ non stanno su una riga (mappe_appunti).
+Rischio che resta: Safari su iPad vero, dove l'ingrandimento può comportarsi in modo diverso.
+Manutenzione: 113 test su 545 hanno la cartella dist fissa e ignorano IMC_TEST_DIST (un «rosso prima» fatto con quelli non vale); limiti di prestazioni.py troppo vicini al valore vero.

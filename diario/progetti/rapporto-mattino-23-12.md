@@ -18,7 +18,7 @@ Errori di contenuto nelle lezioni salvate, NON toccati: Moto parabolico (la pend
 ## 2. Caccia agli errori
 53 difetti numerati (B 5, C 18, D 14, A 16). 45 riparati; 8 aperti: B-4, D-5, D-7, D-10, D-11, D-14, A-14, A-15. Quelli trovati dopo, verificando i ripari, sono chiusi o dichiarati nel registro.
 Già online e gravi, ora riparati: appunti e mappe cambiati su due dispositivi (l'altro testo spariva); modifiche che si annullano con orologi diversi; cambio di account che cancella ciò che non è spedito; un esame senza data che blocca l'app; attività finite in anticipo che sparivano dal piano; piano vuoto nel primo pomeriggio.
-Ramo completo: d439e94c, CI 51225967975 VERDE; verifica di D su A-2 in corso. Punto di riserva già verde: 74b0513 (CI 51222288262), senza A-2/A-4/A-16.
+Ramo completo: c0b55f26 (CI 51228728383 in corso); D favorevole su tutto. Riserve già verdi: d439e94c (CI 51225967975) e 74b0513 (CI 51222288262).
 
 ## 3. Decisioni per l'utente
 1. Mettere online il ramo intero e aggiornare l'artefatto.
@@ -27,7 +27,7 @@ Ramo completo: d439e94c, CI 51225967975 VERDE; verifica di D su A-2 in corso. Pu
 4. V-5: appunto eliminato qui e modificato là, vince l'ultimo gesto. M-2: due durate cambiate a mano, ne resta una.
 5. S1: due pulsanti per scollegare un dispositivo, «Salva e scollega» e «Scollega subito» (1 h).
 6. Scelte di carattere fatte da B: base «una cosa che nota per prima»; Ironico serio sulla sofferenza; voce in ogni paragrafo ma niente battute staccate (cambia la regola del 21/12).
-Da dire: «Oggi» nel Calendario passa a sinistra della freccia; aggiornare TUTTI i dispositivi; per un telefono perso la protezione vera è chiudere la sessione Google; limite della scheda congelata oltre i 3 s; un tocco voluto nello stesso punto entro mezzo secondo da una conferma è ignorato.
+Da dire: provare «Dimensione testo» al massimo sull'iPad (Safari vero non provato); «Oggi» nel Calendario passa a sinistra della freccia; aggiornare TUTTI i dispositivi; per un telefono perso la protezione vera è chiudere la sessione Google; limite della scheda congelata oltre i 3 s; un tocco voluto nello stesso punto entro mezzo secondo da una conferma è ignorato.
 
 ## 4. Proposte
 In proposte-23-12.md. Le prime cinque: correggi questa spiegazione (3–4 h); lezioni nel tempo di studio (2 h); problemi con i numeri (5–7 h); cancello unico dei dati (3–4 h); ponte, misura 1 h e lettura diretta 6–8 h. Prima dell'esame solo le prime due.
