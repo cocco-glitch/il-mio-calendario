@@ -386,3 +386,6 @@
 
 ## 19:41Z
 - UTENTE «ok apri segreto di groq»: chiave Groq salvata nell’ambiente «Calendario: ricerca e verifica» (la mette il proxy, nessuno la vede). api.groq.com risponde 200 e i due giudici sono disponibili. E riparte con la prova «una chiamata», banco 59cc8129, tetto 750 mila token.
+
+## 19:46Z
+- F: 37582501 su GitHub (leggio, libro, occhi). Prestazioni alternate, 10 giri a testa, base 76daeea7 contro ramo: mese +2,1%, errori +3,6% (IC95% −20/+38 ms), oggi −14%, agenda −16%. Nessun rallentamento dimostrato; sulla macchina di F anche la base sfora i tetti, quindi decide la CI. Aspetta A su main.
