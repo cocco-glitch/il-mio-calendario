@@ -277,3 +277,6 @@
 
 ## 18:14Z
 - CI di «Tutti i libri» 4670104a VERDE (51400803249): pronta, entra nell’unione di E. A: 1e51c6c1 con main unito, app.js 299.356 B, mano-disegno.js 7.332, q-bii4zi corretta (400/13,6); CI 51403980816 in coda. A lavora ai 5 varchi dei conti: 25 casi nuovi, 12 rossi sul codice di adesso.
+
+## 18:15Z
+- D sulle figure 32a3f3c4: NO per un difetto solo, «Figura 3b» apre la 3a (nominate legge solo le cifre). Il resto regge. A E la correzione, nello stesso giro con «Tutti i libri»; figure-libro.js ha 12 B liberi. Non provati: più libri nella stessa lezione, voce su iPad vero.
