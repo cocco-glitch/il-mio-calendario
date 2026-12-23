@@ -619,3 +619,6 @@
 
 ## 21:57Z
 - D: SÌ a 91bee8f2, a patto della CI verde. Tre difetti a 0; livelli 1–3 identici 1.520 su 1.520; 0 oltre le ore, 0 sovrapposizioni. Limiti in 1.4.c. Non provati: transazione unica, telefoni veri, dati veri.
+
+## 21:57Z
+- F: testa unica b42e6393 (3.1.a, 3.1.b, occhi), pre-push verde, CI 51447469222; a D prima di E. aiuti.js a 75 byte dal tetto. Elenco 3.3 di F salvato.
