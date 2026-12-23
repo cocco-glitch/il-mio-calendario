@@ -24,6 +24,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
 - 1.2 `aspetta` 1.1: CI verde, sì di D, foto definitive all'utente → `ok`. **Versione finale `91bee8f2`** (21:41Z): CI 51444730353, D in corso, foto finali mandate all'utente.
 - 1.3 `da verificare` (utente, dopo la messa online): ricalcolare Biologia, controllare che i 45 argomenti restino, aggiornare tutti i dispositivi.
 - 1.4 `da fare` **Blindare il sistema «piano»**, subito dopo 1.2. Elenchi separati di C e di D (`progetti/2026-12-23-revisioni/piano-elenco-D.md`, 34 voci: C non lo legge prima di consegnare il suo), da confrontare. Punti già noti: **Elenchi consegnati e confrontati:** `progetti/2026-12-23-revisioni/piano-elenco-C.md` (52 voci e confronto in fondo). C li può leggere tutti e due.
+  - 1.4.a `da fare` Prima voce, trovata da B leggendo il codice: se il salvataggio viene rifiutato (memoria piena), Ricalcola dice comunque «Piano ricalcolato». I dati non si perdono (l'app avvisa e ritenta), ma il messaggio è falso. Insieme, il test dell'app chiusa durante la conferma: C l'ha provata 14 volte a mano, sempre intera.
   - piano tolto dalla pausa che si sovrappone; due dispositivi senza rete che ricalcolano insiemi diversi; «Annulla» che dura solo 10 secondi;
   - due piani, uno alle porte e l'altro che non ci sta: nessuna indicazione di quante ore servono;
   - «Tutti i piani attivi» spento: la frase conta solo il piano aperto; con 14 ore non propone di allargare la fascia;

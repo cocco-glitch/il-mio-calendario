@@ -592,3 +592,6 @@
 
 ## 21:43Z
 - C su 91bee8f2: la conferma di Ricalcola è una transazione sola, provata 14 volte chiudendo la pagina (Chromium, non processo ucciso); test da aggiungere in 1.4. Con 14 ore «ne hai 176 h» è circa 3 h sopra il riempibile: a D il giudizio. Build pronta in $N/pubC (365 file, 8 diversi da online: ricalcola.js nuovo più 7).
+
+## 21:43Z
+- B, leggendo conferma() di Ricalcola: messaggio di successo anche a salvataggio rifiutato; non blocca, voce 1.4.a.
