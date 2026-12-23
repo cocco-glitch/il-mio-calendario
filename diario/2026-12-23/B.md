@@ -225,3 +225,8 @@
 - Banco 3 ricevuto, impronta verificata; sta solo da B, fuori dal repository. A non deve vederlo.
 - Pronti per la messa online: art85 (11 file), $S/pub86.sh <commit>. Artefatto online: 1798045490-69f2.
 - CI 51395806445: completed success
+
+## 17:47Z
+- OK DELL'UTENTE («sì, confermo gli 8 KB, i testi e la scrittura a mano»): chiedi-lezione.js 8 KB; testi 2a e 2b per lo studente in ansia; mano-disegno.js 8 KB. Non è un ok a pubblicare. Testo 2c («Ho tolto una frase con un numero…») non era nella domanda: da mostrare all'utente.
+- A può spingere; alla consegna dell'hash parte la prova cieca col banco 3.
+- R1 di E: CI verde e SÌ di D. Con la Biblioteca un solo conflitto (test/tutti.sh). E misura il peso dopo l'unione, poi si chiede l'ok all'utente.
