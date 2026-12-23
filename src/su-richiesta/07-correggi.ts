@@ -53,17 +53,27 @@ const Correggi = (() => {
   const VUOTE = new Set('di e ed o a in su da per con è sono che del dei al alla nel tra fra non ma se si of to and or is are the at by from with as but not on for'.split(' '));
   const TEMPI: Record<string, string> = { second: 's', sec: 's', minut: 'min', hour: 'h', or: 'h', giorn: 'd', day: 'd', di: 'd', week: 'w', settiman: 'w', month: 'm', mes: 'm', year: 'a', ann: 'a' };
   const inCifre = (x: string) => x.replace(/\p{L}+/gu, w => { const n = /^un[oa]?$/i.test(w) ? undefined : Locale.NUMERI_PAROLA.get(w.toLowerCase()); return n === undefined ? w : String(n); });
+  // nomi delle unità, IT ed EN, e il loro simbolo: è lingua, non materia. «volte» non è «volt»
+  const PREF: Record<string, string> = { chilo: 'k', kilo: 'k', etto: 'h', hecto: 'h', deci: 'd', centi: 'c', milli: 'm', micro: 'µ', nano: 'n', pico: 'p', mega: 'M', giga: 'G' };
+  const UNITA: [string, string][] = [['g', 'gramm[oi]|grams?'], ['m', 'metr[oi]|met(?:er|re)s?'], ['L', 'litr[oi]|lit(?:er|re)s?'], ['mol', 'mol[ei]|moles?'], ['s', 'second[oi]|seconds?'], ['J', 'joules?'], ['W', 'watts?'], ['V', 'volts?'], ['A', 'amp[eè]res?'],
+    ['N', 'newtons?'], ['Pa', 'pascals?'], ['Hz', 'hertz'], ['K', 'kelvin'], ['cal', 'calori[ae]s?|calorie'], ['Eq', 'equivalent[ei]?s?'], ['B', 'bytes?']];
+  const NOMEU = RegExp('^(' + Object.keys(PREF).join('|') + ')?(?:' + UNITA.map(u => '(' + u[1] + ')').join('|') + ')$', 'i');
+  /** «milligrammi», «milligrams» → mg; «mcg», «ug» → µg; «ml» → mL. '' = non è un'unità. */
+  function simbolo(w: string): string {
+    const m = NOMEU.exec(w); if (m) return (PREF[(m[1] || '').toLowerCase()] || '') + UNITA[m.slice(2).findIndex(Boolean)][0];
+    return /^[dcmµμun]?l$/i.test(w) ? w.slice(0, -1).replace(/[uμ]/, 'µ') + 'L' : /^(?:mc|[uµμ])(?:g|mol|m)$/.test(w) ? w.replace(/^(?:mc|[uμ])/, 'µ') : '';
+  }
   /** «giorni», «giorno», «days» → la stessa radice; i simboli (mg, mM, L) restano come sono, maiuscole comprese. */
-  const radice = (w = ''): string => { const x = w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); if (w.length < 3) return w; const y = x.replace(/(?:[aeiou]+|e?s)$/, ''); return TEMPI[y] || (w.length < 4 && y === x ? w : y); };
+  const radice = (w = ''): string => { const k = simbolo(w); if (k) return k; const x = w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); if (w.length < 3) return w; const y = x.replace(/(?:[aeiou]+|e?s)$/, ''); return TEMPI[y] || (w.length < 4 && y === x ? w : y); };
   const SIGLE = /(?<![\p{L}\p{N}])\p{L}+\d[\p{L}\d]*/gu;   // C5, T1, H2O: nomi, non misure
   type Misura = { n: string; l: string[]; u: string; r: string; parola: boolean };
   /** Ogni numero con la parola che lo segue («5 litri al minuto» → 5, litr, min); anche i numeri in lettere. */
   function misure(x: string): Misura[] {
-    const t = inCifre(x.replace(CIT, '').replace(SIGLE, ' · '));
+    const t = inCifre(x.replace(CIT, '').replace(SIGLE, ' · ').replace(/\s*(?:per ?cento|percent)(?!\p{L})/giu, '%').replace(/(?:gradi|degrees?) (?=celsius|centigrad)/gi, '°').replace(/°(?:celsius|centigrad[oi]?)/gi, '°C'));
     return Locale.numeri(t).map(({ n, i, l }) => {
       const m = t.slice(i + n.length).match(/^[\s\u00a0]*(?:([%‰]|°\p{L}?|[\p{L}Ω€$]+[²³]?)(?!\p{L}))?(?:\s*\/\s*|\s+(?:al|allo|alla|ogni|per|a|an|each|every)\s+|\s+all['’])?(\p{L}+)?/u)!;
       const u = m[1] && !VUOTE.has(m[1].toLowerCase()) ? m[1] : '', r = /\/|\s(?:al|allo|alla|ogni|per|an?|each|every)\s|all['’]/.test(m[0].slice(m[1] ? m[0].indexOf(m[1]) + m[1].length : 0)) ? m[2] : '';
-      return { n, l, u: radice(u), r: radice(r), parola: u.length > 3 };
+      return { n, l, u: radice(u), r: radice(r), parola: u.length > 3 && !simbolo(u) };
     });
   }
   const inglese = (x: string) => (x.match(/(?<!\p{L})(?:the|of|and|is|are|to|with|for|by)(?!\p{L})/giu) || []).length > (x.match(/(?<!\p{L})(?:il|lo|la|i|gli|le|di|del|della|dei|e|è|un|una|che|per|con)(?!\p{L})/giu) || []).length;
@@ -80,8 +90,8 @@ const Correggi = (() => {
     }
     return '';
   }
-  /** Una correzione cambia il minimo: oltre una volta e mezza la frase di prima è un'aggiunta. */
-  const lungo = (nuovo: string, vecchio: string) => { const n = (x: string) => TestoWind.parole(x.replace(CIT, '')).length; return n(nuovo) > Math.ceil(n(vecchio) * 1.5) + 2; };
+  /** Una correzione cambia il minimo: oltre una volta e mezza la frase di prima è un'aggiunta (una frase corta ha più margine: «tutto» → che cosa sì e che cosa no). */
+  const lungo = (nuovo: string, vecchio: string) => { const n = (x: string) => TestoWind.parole(x.replace(CIT, '')).length; const v = n(vecchio); return n(nuovo) > Math.ceil(v * 1.5) + (v < 10 ? 6 : 2); };
   const firma = (x: string) => inCifre(x).match(RegExp('\\d+|' + NEG.source, 'giu'))?.join(' ').toLowerCase() || '';
 
   /** La prova sta davvero su una pagina? Prima quella detta, poi le altre. Restituisce la frase INTERA del libro, anche a cavallo di due pagine. */
@@ -174,12 +184,13 @@ const Correggi = (() => {
   }
 
   /** Flashcard e «Domande sbagliate» nate dalle domande corrette: cambia il testo, non la memoria. `mano` = carte riscritte dallo studente. */
-  function carte(lz: LezioneRec, corr: CorrLezione[]): { n: number; mano: number; annulla: () => void } {
+  function carte(lz: LezioneRec, corr: CorrLezione[], intatte = false): { n: number; mano: number; annulla: () => number } {
     const fatti: { id: string; prima: Rec; dopo: Rec }[] = [], una = (x: string) => String(x || '').replace(/\s+/g, ' ').trim(); let n = 0, mano = 0;
     const metti = (r: Rec, x: object) => { fatti.push({ id: r.id, prima: JSON.parse(JSON.stringify(r)), dopo: x as Rec }); Stato.salva({ ...r, ...x } as Rec, true); };
     for (const c of Stato.tutti<Carta>('carta')) {
       if (c.deleted) continue;
-      const intatta = c.gen === Carte.hash(c.f + '\n' + c.r), mia = UnioneLz.arr(c.origine?.domande).some(q => String(q).startsWith(lz.id + '-')); let { f, r } = c, tocca = false;
+      const intatta = c.gen === Carte.hash(c.f + '\n' + c.r); if (intatte && !intatta) continue;
+      const mia = UnioneLz.arr(c.origine?.domande).some(q => String(q).startsWith(lz.id + '-')); let { f, r } = c, tocca = false;
       for (const k of corr) {
         if (k.da) { f = UnioneLz.frasi(f, [k]); r = UnioneLz.frasi(r, [k]); }
         else if (mia && k.d && una(f).startsWith(una(k.d.q))) {
@@ -196,22 +207,35 @@ const Correggi = (() => {
       const bene = x.giusta !== k.n!.giusta && x.esito === 'sbagliata' && UnioneLz.lista<SchermataLezione>(lz.schermate).some(s => UnioneLz.lista<DomandaLezione>(s.domande).some(d => una(d.q) === una(k.n!.q) && d.scelta === k.n!.giusta));
       metti(x, { giusta: k.n!.giusta, spieg: k.n!.spieg || x.spieg, ...(bene ? { esito: 'giusta', giuste: x.giuste + 1, volte: Math.max(0, x.volte - 1) } : {}) });
     }
-    return { n, mano, annulla: () => {   // solo ciò che è ancora come l'ha lasciato la correzione
+    return { n, mano, annulla: () => {   // solo ciò che è ancora come l'ha lasciato la correzione; torna quante carte cambiate dopo restano corrette
+      let restano = 0;
       for (const { id, prima, dopo } of fatti) {
         const r = Stato.prendi<Rec>(id) as unknown as Record<string, unknown> | undefined, d = dopo as unknown as Record<string, unknown>, p = prima as unknown as Record<string, unknown>;
         if (r && !r.deleted && Object.keys(d).every(k => r[k] === d[k])) Stato.salva({ ...r, ...Object.fromEntries(Object.keys(d).map(k => [k, p[k]])) } as unknown as Rec, true);
+        else if (r && !r.deleted && r.type === 'carta' && (r.f !== p.f || r.r !== p.r)) restano++;
       }
+      return restano;
     } };
   }
   /** Una flashcard può arrivare da un altro dispositivo dopo la correzione della sua lezione: si corregge appena arriva (07-carte.ts la passa qui). */
-  const tardi = (l: LezioneRec[]) => { for (const lz of l) for (const s of UnioneLz.lista<SchermataLezione>(lz.schermate)) { const cc = UnioneLz.attive(s.corr); if (cc.length) carte(lz, cc); } };
-  /** Aggiunge correzioni (o un annullo) alla schermata aperta, dopo averci unito ciò che nel frattempo è arrivato da un altro dispositivo.
-   *  Gli oggetti delle domande restano gli stessi: una rispiegazione in corso scrive lì. */
+  const tardi = (l: LezioneRec[]) => { for (const lz of l) for (const s of UnioneLz.lista<SchermataLezione>(lz.schermate)) { const cc = UnioneLz.attive(s.corr); if (cc.length) arrivate.push({ id: lz.id, annulla: carte(lz, cc).annulla }); } };
+  const arrivate: { id: string; annulla: () => number }[] = [];
+  /** «Annulla»: tornano com'erano le carte cambiate al Salva, quelle arrivate dopo e, dalle domande, quelle corrette su un altro dispositivo. Torna quante restano corrette perché le ha cambiate lo studente. */
+  function disfa(lz: LezioneRec, corr: CorrLezione[], k: { annulla: () => number }): number {
+    const n = arrivate.splice(0).reverse().reduce((t, x) => (x.id === lz.id ? t + x.annulla() : t), 0) + k.annulla();
+    carte(lz, corr.filter(c => c.d && c.n).map(c => ({ t: c.t, p: c.p, d: c.n, n: c.d })), true); return n;
+  }
+  /** Aggiunge correzioni (o un annullo) alla schermata aperta, dopo aver unito a TUTTA la lezione ciò che nel frattempo è arrivato da un altro
+   *  dispositivo (si salva la copia aperta: le risposte date altrove andrebbero perse). Gli oggetti delle domande restano gli stessi: una rispiegazione in corso scrive lì. */
   function applica(lz: LezioneRec, sc: SchermataLezione, corr: CorrLezione[]): void {
-    const altra = Lezione.prendi(lz.id)?.schermate.find(s => UnioneLz.chiave(s) === UnioneLz.chiave(sc)), m = altra ? UnioneLz.schermata(sc, altra) : sc;
-    const cc = UnioneLz.correzioni(m.corr, corr), x = UnioneLz.correggi(m, cc);
-    const dom = x.domande.map((d, k) => { const o = sc.domande.find(y => y.q === m.domande[k].q); return o ? Object.assign(o, d) : d; });
-    Object.assign(sc, x, { domande: dom, corr: cc }); void Lezione.salva(lz);
+    const arr = UnioneLz.lista<SchermataLezione>(Lezione.prendi(lz.id)?.schermate);
+    for (const s of lz.schermate) {
+      const altra = arr.find(y => y !== s && UnioneLz.chiave(y) === UnioneLz.chiave(s)), m = altra ? UnioneLz.schermata(s, altra) : s; if (s !== sc && m === s) continue;
+      const cc = UnioneLz.correzioni(m.corr, s === sc ? corr : []), x = UnioneLz.correggi(m, cc);
+      const dom = x.domande.map((d, k) => { const o = s.domande.find(y => y.q === m.domande[k].q); return o ? Object.assign(o, d) : d; });
+      Object.assign(s, x, { domande: dom }, cc.length ? { corr: cc } : {});
+    }
+    void Lezione.salva(lz);
   }
   /** L'annullo: conserva i testi e le domande che la correzione sta per cambiare. Si prepara prima di applicarla. */
   function annullo(sc: SchermataLezione, corr: CorrLezione[]): CorrLezione {
@@ -250,7 +274,7 @@ const Correggi = (() => {
         h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => {
           const u = annullo(sc, r.corr); applica(lz, sc, r.corr); const k = carte(lz, r.corr); bozze.delete(sc); f.chiudi(); ridisegna();
           avviso('Lezione corretta' + (k.n ? ', anche in ' + k.n + ' flashcard' : '') + '.' + (k.mano ? ' ' + k.mano + ' flashcard modificate da te restano come sono: controllale.' : ''), 10000, undefined,
-            [{ testo: 'Annulla', fn: () => { applica(lz, sc, [u]); k.annulla(); ridisegna(); } }]);
+            [{ testo: 'Annulla', fn: () => { applica(lz, sc, [u]); const n = disfa(lz, r.corr, k); ridisegna(); if (n) avviso((n === 1 ? 'Una flashcard che hai cambiato dopo resta corretta: controllala.' : n + ' flashcard che hai cambiato dopo restano corrette: controllale.'), 8000); } }]);
         } }, 'Salva la correzione'), h('button.btn.neutro', { type: 'button', onclick: () => f.chiudi() }, 'Lascia com’è'))];
     }
     const f = foglio({ titolo: 'C’è un errore?', corpo: h('div.cor', null, h('p.tenue', null, 'Scrivi che cosa non torna: Wind lo ricontrolla sulle pagine del libro. Si cambia solo se lo salvi tu.'), campo, btn, out) });

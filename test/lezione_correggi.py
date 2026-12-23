@@ -9,6 +9,7 @@ le pagine del libro; si cambia solo col suo ok. Due materie e due lingue (anatom
      salvata più tardi altrove l'errore non torna. - L il tasto non toglie il posto a Wind (largo quanto il testo).
 - K un livello scritto dopo sa della correzione. - M giudice cieco che non conferma: niente, senza riprovare; conferma in parte: solo quella.
 - N «Annulla» dopo una sincronizzazione tiene la risposta data altrove. - O flashcard ed errore arrivati dopo la correzione si correggono da soli.
+- P «Annulla» disfa anche ciò che è arrivato dopo il Salva. - Q flashcard sbagliata già sul disco: corretta aprendo la lezione.
 I controlli del codice e l'annullo, caso per caso: test/correggi.mjs.
 Servizi simulati: window.claude (sample). Chromium su dist-artefatto (G su dist), rete chiusa."""
 import json, os, subprocess
@@ -148,6 +149,18 @@ with sync_playwright() as pw:
       { id: 'dom-2', type: 'domanda', updatedAt: Date.now(), schedaId: 'cor-sk', titolo: 'Plesso', q: q.q, giusta: 'Quattro', spieg: q.spieg, volte: 1, giuste: 0, ultima: '2026-12-23', esito: 'sbagliata' }]); }'''.replace('\\\\', '\\'), [A, Q])
     pg.wait_for_function("() => Stato.prendi('cr-2').r.startsWith('Tre')", timeout=8000); k = pg.evaluate(PRENDI, 'cr-2')
     ok('quattro' not in k['r'].lower() and pg.evaluate(PRENDI, 'dom-2')['giusta'] == 'Tre', 'O flashcard ed errore arrivati dopo la correzione: corretti da soli (%r)' % k['r'])
+    # P (verifica di D): «Annulla» disfa anche ciò che è arrivato dopo il Salva; le risposte date altrove nelle ALTRE schermate restano
+    pg.evaluate("id => { const r = JSON.parse(JSON.stringify(Stato.rec.get(id))); r.updatedAt = Date.now() + 9000; r.schermate[1].domande[0].esiti = [1, 1, 1]; Stato.unisci([r]); }", A)
+    pg.evaluate("() => { const c = Stato.prendi('cr-1'); Stato.salva({ ...c, f: c.f + ' (nota mia)' }); }")
+    pg.locator('#avvisi button', has_text='Annulla').click(); pg.locator('#avvisi', has_text='hai cambiato dopo').wait_for(timeout=4000)
+    ok(pg.evaluate(PRENDI, 'cr-2')['r'].startswith('Quattro') and pg.evaluate(PRENDI, 'dom-2')['giusta'] == 'Quattro' and pg.evaluate(PRENDI, 'dom-2')['esito'] == 'sbagliata', 'P «Annulla» rimette anche flashcard ed errore corretti all’arrivo (%r)' % pg.evaluate(PRENDI, 'cr-2')['r'][:20])
+    ok(pg.evaluate(PRENDI, 'cr-1')['f'].endswith('(nota mia)') and 'Una flashcard che hai cambiato dopo resta corretta' in pg.locator('#avvisi').inner_text(), 'P la flashcard annotata dallo studente resta, e lo dice')
+    ok(len(pg.evaluate(PRENDI, A)['schermate'][1]['domande'][0]['esiti']) == 3, 'P le risposte date su un altro dispositivo in un’altra schermata non si perdono')
+    # Q: flashcard ancora sbagliata già sul disco (arrivata con l’app chiusa): si corregge quando si apre la lezione
+    segnala(pg, 'tre, non quattro', [R_ERR]); pg.locator('.cor .btn', has_text='Salva la correzione').click(); pg.locator('.cor').wait_for(state='detached')
+    pg.evaluate("() => { const c = Stato.prendi('cr-2'), r = 'Quattro\\n\\nLe radici formano quattro tronchi [p. 41].'; Stato.salva({ ...c, r, gen: Carte.hash(c.f + '\\n' + r) }); }".replace('\\\\', '\\')); prima_q = pg.evaluate(PRENDI, 'cr-2')['r']
+    pg.evaluate("() => { document.querySelectorAll('.visore').forEach(x => x.remove()); void Lezione.apri('l-anat', [1, 2]); }"); pg.wait_for_function("() => Stato.prendi('cr-2').r.startsWith('Tre')", timeout=8000)
+    ok(prima_q.startswith('Quattro'), 'Q flashcard sbagliata già sul disco: corretta aprendo la lezione')
     # F: senza le pagine del libro
     n = pg.evaluate("() => { window.__ch = []; Correggi.apri(Lezione.prendi(%s), {}, [], () => {}); return [window.__ch.length, document.querySelector('#avvisi').textContent, !!document.querySelector('.cor')]; }" % json.dumps(T))
     ok(n[0] == 0 and 'non è disponibile' in n[1] and not n[2], 'F libro non disponibile: lo dice, nessuna chiamata')

@@ -531,7 +531,7 @@ const Lezione = (() => {
           h('button.btn.neutro', { type: 'button', onclick: () => disegna() }, 'Prova di nuovo')] : [h('p', null, SENZA + '.')]);
       });
     };
-    disegna(); LezioneVoce.aggancia(v, lz);   // R3: «Ascolta la lezione»
+    disegna(); Carte.corrette([lz]); LezioneVoce.aggancia(v, lz);   // R3: «Ascolta la lezione»
   }
 
   /** Apre la lezione su pagine PDF assolute di un libro (riprende quella esistente). `concetti` = quelli dell'unità del piano (0 token). */
