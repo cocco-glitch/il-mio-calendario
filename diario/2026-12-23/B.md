@@ -417,3 +417,8 @@
 
 ## 20:00Z
 - UTENTE: «sì, aggiungi la banca dopo «Chiedi a Wind»». OK a caricare nell’artefatto i 228 file di studio/banca (3.906 domande, 14,7 MB), in un aggiornamento separato e DOPO quello di «Chiedi a Wind». Vale solo per l’artefatto.
+
+## 20:01Z
+- E: schizzo delle figure automatiche in 19e00c8a (docs/scouting/figura-si-apre), mandato all’utente. Da avere da lui: aspetto, tetto 2 KB per figura-voce.js, ok a pubblicare la prova privata per l’iPad, e che cosa fare se la figura è già tutta visibile. Rilievi di B: il posto della figura non deve restare vuoto; niente crescita se è già visibile.
+- E, giudici: gpt-oss-120b consegna testo vuoto (tutto speso nel ragionamento). B ha detto sì a reasoning_effort low su tutte le 24 coppie, con 4 coppie di controllo con errori noti; meno di 3 trovate su 4, o più di 2 coppie mancanti = «non misurato», mai «superato».
+- C: Ricalcola passo 1 = 8a5e6bcf CI verde; passo 1+2 = d9cdc89c (claude/ricalcola-anteprima), CI 51425421144 in corso, a D dopo A. Rilievi di B dalle foto: 0 su 10 fra i «già fatti», compressione a un quinto preselezionata, tasto «Alza le ore» poco chiaro.
