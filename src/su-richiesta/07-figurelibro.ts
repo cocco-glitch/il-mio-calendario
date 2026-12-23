@@ -185,9 +185,9 @@ const FigureLibro = (() => {
    *  `libro` = tutte le pagine che si hanno, per sapere quali riquadri hanno una figura loro. */
   const cita = (p: Element, s: string) => [...p.querySelectorAll('.linguetta')].some(l => l.textContent!.match(/\w+/g)?.includes(s));
   let pronte: Promise<unknown> | undefined;   // le miniature del concetto a schermo: la voce le aspetta (07-lezionevoce.ts)
-  async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[], libro = pagine): Promise<void> {
+  async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[], libro = pagine, tardi?: () => unknown): Promise<void> {
     const g = ++giro, tutte = delConcetto(lib, pagine); pronte = tutte.then(x => Promise.all(x.map(f => f.img))); const fs = await tutte;
-    if (g !== giro) return;
+    if (g !== giro || fs[0] && tardi?.()) return;
     testo.querySelectorAll(':scope > .lz-fig').forEach(x => x.remove());
     const nomi = fs.map(f => nominate(f.dida)[0].k), kk = new Set([...didascalie(libro), ...nomi]), fondi: HTMLElement[] = [], ps = [...testo.querySelectorAll<HTMLElement>(':scope > p')];
     for (const f of fs) {

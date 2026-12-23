@@ -128,6 +128,8 @@ const PdfPezzi = (() => {
     let pos = 0;
     for (const [c, n] of i.scheletro?.tratti || []) for (let x = 0; x < n; x++, pos += K) dove.set(c + x, pos);
     const sch = i.scheletro ? await PdfCache.prendi(i.scheletro.id, undefined, f.modificato).catch(() => null) : null;
+    // un blocco rifiutato da Drive: pdf.js aspetterebbe quei byte per sempre, quindi chi ha chiesto il documento deve saperlo
+    let rotto = (_: unknown): void => undefined; const guasto = new Promise<never>((_, no) => { rotto = no; }); guasto.catch(() => undefined);
     const d = intervalli(i.byte, async (da, a) => {
       const out = new Uint8Array(a - da), c0 = Math.floor(da / K), c1 = Math.floor((a - 1) / K);
       if (sch && Array.from({ length: c1 - c0 + 1 }, (_, x) => dove.get(c0 + x)).every(v => v !== undefined && v < sch.length)) {
@@ -138,8 +140,8 @@ const PdfPezzi = (() => {
       const bs = await Promise.all(Array.from({ length: j1 - j0 + 1 }, (_, k) => blocco(j0 + k)));
       bs.forEach((by, k) => { const base = (j0 + k) * i.blocco, s0 = Math.max(da, base), e0 = Math.min(a, base + by.length); out.set(by.subarray(s0 - base, e0 - base), s0 - da); });
       return out;
-    }, e => { console.warn('[PdfPezzi] blocco non arrivato', e); docs.delete(f.id + '@' + f.modificato); void d.then(x => TestoPdf.chiudi(x), () => undefined); });
-    return d;
+    }, e => { console.warn('[PdfPezzi] blocco non arrivato', e); docs.delete(f.id + '@' + f.modificato); rotto(e); void d.then(x => TestoPdf.chiudi(x), () => undefined); });
+    return Promise.race([d, guasto]);
   }
   async function pagina(p: PdfLibro, n: number): Promise<{ doc: any; n: number } | null> {
     const x = await indice(p); if (!x) return null;

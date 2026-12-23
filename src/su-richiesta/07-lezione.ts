@@ -187,19 +187,25 @@ const Lezione = (() => {
   }
   /** Messaggio di spiegazione e domande (14): nell'artefatto le pagine con figura vanno a Claude come immagini (`images`); senza PDF, o
    *  con un fornitore che non vede le immagini, il prompt dice dove sono le figure che Claude non vede. `fa` scrive il prompt con la nota. */
+  /** 23/12: la spiegazione non dipende dalle figure. In Claude un PDF grande arriva a blocchi da Drive, che può non rispondere: 15 s (il criterio per la prima
+   *  pagina di un PDF a blocchi, docs/scouting/2026-12-15-ponte-pwa-artefatto.md), poi si scrive senza. Scaduti una volta, le richieste dopo aspettano 2 s finché una
+   *  figura non torna ad arrivare. Pagine scansionate: l'immagine è il testo, 45 s come le richieste a Drive (06-drive.ts), poi l'errore con «Prova di nuovo». */
+  let pazienza = 15e3;
   async function messaggio(lz: LezioneRec, sc: SchermataLezione, t: PagLz[], fa: (fig: string) => string): Promise<unknown> {
     const fig = figureDi(sc, t), lib = libro(lz);
     if (!lib) return fa('');
+    const scansione = t.every(p => p.testo.trim().length < 50), fine = new Promise<null>(ok => setTimeout(ok, scansione ? 45e3 : pazienza, null));
+    const entro = <T>(p: Promise<T>): Promise<T | null> => Promise.race([p.then(x => [x]), fine]).then(r => { pazienza = r ? 15e3 : 2e3; return r && r[0]; });
     if (IN_ARTEFATTO) {
       // D3 (153): le figure ritagliate e nominate; senza ritagli, le pagine intere come prima
-      const pc = await fl().then(() => FigureLibro.perClaude(lib, pagDi(sc, t)), () => null);
+      const pc = await entro(fl().then(() => FigureLibro.perClaude(lib, pagDi(sc, t))).catch(() => null));
       if (pc) return [{ type: 'text', text: fa(pc.nota) }, ...pc.img.map(u => ({ type: 'image_url', image_url: { url: u } }))];
       const altre = pagDi(sc, t).filter(p => !fig.includes(p));
       fig.push(...altre.slice(0, 2 - fig.length));
     }
-    const img = await Promise.all(fig.map(p => IN_ARTEFATTO ? figura(lib, p.n, !didascalia(p.testo)) : null));
+    const img = await Promise.all(fig.map(p => IN_ARTEFATTO ? entro(figura(lib, p.n, !didascalia(p.testo))) : null));
     const si = fig.filter((_, k) => img[k]), no = fig.filter((p, k) => !img[k] && didascalia(p.testo));
-    if (!si.length && fig.length && t.every(p => p.testo.trim().length < 50)) throw Error('Immagine della pagina non disponibile');
+    if (!si.length && fig.length && scansione) throw Error('Immagine della pagina non disponibile');
     const pp = (x: PagLz[]) => x.map(p => '[p. ' + p.s + ']').join(', ');
     const testo = fa((si.length ? '\nLe immagini allegate sono le pagine ' + pp(si) + ', con figure o tabelle: se servono al concetto, '
       + 'usale (cosa mostrano, come leggerle) citando la pagina; se non servono, ignorale.' : '')
@@ -385,7 +391,11 @@ const Lezione = (() => {
     v.segnale.addEventListener('abort', libera);
     /** 153: le figure della schermata ritagliate una per una: la citata dopo il suo paragrafo, le altre in fondo; il tocco la apre
      *  grande sopra la lezione. Senza PDF: didascalia e pagina, il tocco apre il libro. */
-    const figure = (sc: SchermataLezione) => void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t), libroDi.get(lz.id) || t), () => undefined);
+    const figure = (sc: SchermataLezione) => {
+      // figure in ritardo (oltre i 2 s che le aspetta la voce) con il testo già a schermo: entrando sposterebbero ciò che si legge. Le fa entrare lo studente; mentre Wind legge si tace
+      const da = performance.now(), i = lz.pos, tardi = () => { if (!sc.testo || performance.now() - da < 2e3) return false;
+        if (lz.pos === i && !v.segnale.aborted && !v.corpo.querySelector('.ascolto')) avviso('Sono arrivate le figure del libro', 12e3, undefined, [{ testo: 'Mostra', fn: () => { if (lz.pos === i) figure(sc); } }]); return true; };
+      void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t), libroDi.get(lz.id) || t, tardi), () => undefined); };
     const vai = (d: number) => {
       viaRisposta();
       if (lz.pos + d >= lz.schermate.length) {
