@@ -1471,8 +1471,8 @@ t('U6 esc del quiz: niente uscita dagli attributi (abuse case XSS)', () => {
 t('IndexedDB: ogni transazione readwrite gestisce onabort (Stato.scritto() mai appeso)', () => {
   const db = leggi('02-db.ts'), tx = (db.match(/transaction\('records', 'readwrite'\)/g) || []).length, ab = (db.match(/tx\.onabort = \(\) => male\(/g) || []).length;
   // 17/12: scrittura e rimozione passano da una sola scrivi() (riapre la connessione chiusa da iPadOS e rifà una volta); una nuova va aggiunta qui
-  eq(tx, 1, 'transazioni readwrite (scrivi(), usata da salva e rimuovi)'); eq(ab, tx, 'onabort per transazione');   // R15 U-122: prima «tx >= 2»
-  vero((db.match(/return scrivi\(/g) || []).length === 2, 'salva e rimuovi passano da scrivi()');
+  eq(tx, 1, 'transazioni readwrite (scrivi(), usata da salva, svuota e rimuovi)'); eq(ab, tx, 'onabort per transazione');   // R15 U-122: prima «tx >= 2»
+  vero((db.match(/return scrivi\(/g) || []).length === 3, 'salva, svuota (23/12, S-1) e rimuovi passano da scrivi()');
 });
 await t('Contrasto: --accento-testo ≥ 4,5:1 nei due temi, CSS usa il token per il testo', async () => {
   const { createRequire } = await import('node:module');
