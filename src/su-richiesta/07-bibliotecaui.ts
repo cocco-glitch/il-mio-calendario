@@ -102,7 +102,7 @@ const BibliotecaUI = (() => {
   }
   /** Libri nella cartella `nome` (vuoto = quella della loro materia); torna come annullare. */
   async function inCartella(ids: string[], nome: string): Promise<() => Promise<void>> {
-    const via: (() => Promise<void>)[] = [];
+    const via: (() => Promise<boolean>)[] = [];
     for (const id of ids) { const l = Stato.prendi<LibroRec>(id), f = l && await Cartelle.sposta([id], await Cartelle.perNome(l, nome)); if (f) via.unshift(f); }
     return async () => { for (const f of via) await f(); };
   }
