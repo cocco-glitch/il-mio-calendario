@@ -69,3 +69,13 @@
 - Foto dell'utente: PWA iPad ferma a una versione fra il 20 e il 22/12. Causa: reg.update() mai chiamato, iPadOS riapre l'app dalla memoria. Correzione claude/pwa-aggiorna 0c083a0e, CI 51348269647, D verifica.
 - A: I4 fermo per 3 rossi (1 difetto vero, avviso sotto il modulo). Errori ripresi: banco cieco, parole 82% e 9/30 legami, Claude veloce 100% (22/22) e 22/30. Ok di B a una chiamata veloce per lezione; il tetto del chunk si chiede all'utente.
 - C: varco-account 0005f436 e voce-ipad-4 b2799cd5 pronti, li unisce a main; S2 corretto in locale.
+
+## 14:12Z
+- Ok dell'utente («sì, metti online la correzione degli aggiornamenti»): claude/pwa-aggiorna 72a58b4d su main quando CI 51350496093 è verde E D dice sì.
+- Nuova richiesta dell'utente, da fare CON l'indice delle figure (voce 3 delle modifiche alla lezione): ogni rimando a una figura del libro nel testo è evidenziato e toccabile come le pagine (apre e chiude a mano). Quando Wind la spiega si apre da sola: il rettangolo «Figura X» si allarga dal testo, la figura appare mentre cresce, resta finché Wind ne parla, poi rientra nel testo.
+  - Dove: figurelibro.ts ha già ritaglio e zoom; manca il rimando come tasto e l'apertura guidata dalla voce.
+  - iPad: mentre la voce parla niente ridisegni (lezione_ferma.py). Apertura e chiusura solo nella pausa tra due frasi (`dette`, lettura per frase), la voce aspetta la fine della transizione (~0,5 s).
+  - Quando chiudere: lezioni nuove = Claude segna le frasi che parlano della figura; lezioni già create = fine del paragrafo o figura successiva. Il testo salvato non cambia.
+  - Movimento ridotto: si apre senza transizione. Serve il PDF sul dispositivo: senza, il rimando resta testo normale.
+- Bozza aggiornata (artefatto «Wind e la lezione»): «Fai spiegare la figura a Wind».
+- A: I4 corretto 57b469f0, CI 51350613046; comincia «Ripresi dai tuoi errori».
