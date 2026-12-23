@@ -737,3 +737,7 @@
 ## 23:13Z
 - fatto · E: patch 4.1.d rifatta su 91bee8f2 (tre punti di D confermati e corretti), suite in corso, push fra le 23:30Z e le 23:40Z. Nessuna dipendenza da F.
 - decisione · E, per il mattino: 60 s per un file e 20 s per gli elenchi; sotto circa 1,6 Mbit/s un blocco da 9 MB dà errore, e «Prova di nuovo» riusa la risposta in arrivo. B chiede la prova a 1 Mbit/s.
+
+## 23:15Z
+- verifica · D, 0b440d38: SÌ a CI verde. 100 giri a caso, 3.000 gesti, 0 difetti; 12 test su 12. Segnalibro giusto in 18 casi su 18; su main il difetto c’è in 8 casi su 8 dopo un salto (audio, rispiegazione, concetto, livello).
+- limite · minuti di studio solo letti nel codice; «per frase», voci vere, iPhone e iPad non provati; figura legata al paragrafo: sulla testa unita con E.
