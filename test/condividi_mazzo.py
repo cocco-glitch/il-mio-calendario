@@ -76,11 +76,17 @@ with sync_playwright() as p:
         ('retro corretto e una riga sopra', 'cell :: small room', ['cell :: unit of life\ncell :: a small room'], 'small room', {'a small room': 7, 'unit of life': 0}),
         ('retro corretto nella seconda', 'cell :: unit of life\ncell :: small room', ['cell :: unit of life\ncell :: small room in a prison'], 'small room', {'unit of life': 0, 'small room in a prison': 7}),
         ('tolta la prima: resta la seconda con i suoi', 'CO :: Monossido\nCO :: Gittata cardiaca', ['CO :: Gittata cardiaca'], 'Monossido', {'Gittata cardiaca': 0}),
+        ('seconda risposta riscritta da capo: è la sola che avanza', 'CO :: Monossido\nCO :: Gittata cardiaca', ['CO :: Monossido\nCO :: volume al minuto'], 'Gittata cardiaca', {'Monossido': 0, 'volume al minuto': 7}),
+        ('prima riscritta e seconda completata', 'bank :: riva\nbank :: istituto', ['bank :: argine di un fiume\nbank :: istituto di credito'], 'riva', {'argine di un fiume': 7, 'istituto di credito': 0}),
         ('tolta e sostituita da due nuove: nessuna eredita', 'bank :: riva del fiume', ['bank :: istituto di credito\nbank :: banco di sabbia'], 'riva del fiume', {'istituto di credito': 0, 'banco di sabbia': 0}),
         ('fronte corretto in tutte e due', 'What is a cell :: unit of life\nWhat is a cell :: small room', ['What is a cell? :: small room\nWhat is a cell? :: unit of life'], 'small room', {'small room': 7, 'unit of life': 0}),
         ('fronte unico, retro riscritto da capo: resta la stessa carta, come prima', 'Legge di Ohm :: V = R I', ['Legge di Ohm :: tensione uguale resistenza per corrente'], 'V = R I', {'tensione uguale resistenza per corrente': 7}),
     ]:
         r = dict(q.evaluate('([a, b, c]) => __caso(a, b, c)', [prima, passi, chi])); ok(r == atteso, 'ripassi alla loro carta, %s (%s)' % (dove, r))
+    AVV = "() => [...document.querySelectorAll('.avviso')].map(x => x.textContent).join(' ')"
+    ok('riparte da zero: hai riscritto la risposta' in q.evaluate(AVV), 'e quando non si può sapere quale sia, lo dice (%s)' % q.evaluate(AVV)[-90:])
+    q.evaluate("() => { document.querySelectorAll('.avviso').forEach(x => x.remove()); const a = t => Appunti.salva({ id: 'ap-zero', type: 'appunto', updatedAt: 0, titolo: 'Z', testo: t }); a('CO :: Monossido'); a('CO :: Cobalto\\nCO :: Gittata'); Carte.carteDi('mz-ap-zero').concat(Carte.carteDi('mz-zero')).forEach(c => Stato.elimina(c.id)); }")
+    ok('da zero' not in q.evaluate(AVV), 'se la carta non aveva ripassi, nessun avviso')
     # file ostile
     cattivo = '{"formato":"mazzo-flashcard","nome":"<img src=x onerror=window.__bucato=1>","__proto__":{"sporco":1},"id":"impostazioni","type":"impostazioni","carte":[{"f":"<script>window.__bucato=1</script>a","r":"<img src=x onerror=\\"window.__bucato=1\\">[b](javascript:window.__bucato=1) ![z](https://spia.example/p.png) ![a]![b](c)(https://spia.example/q.png)","__proto__":{"sporco":1},"constructor":{"prototype":{"sporco":1}},"id":"impostazioni","acc":"x","tipo":"evento","due":"2020-01-01"},null,7,"x",{"f":{"a":1},"r":[]},{"f":"solo fronte"}],"sotto":[null,{"nome":5,"carte":"no"}]}'
     ricevi(cattivo); q.locator('[data-ricevuto]').wait_for(); q.locator('[data-ricevuto] summary').click(); prima = q.evaluate('() => JSON.stringify(imp())'); q.get_by_role('button', name='Importa', exact=True).click(); q.wait_for_function("() => Stato.tutti('carta').length === 11")

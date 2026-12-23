@@ -116,6 +116,7 @@ const FontiStudioDrive=(()=>{
   async function testo(nome:string):Promise<string[]>{
     const D=Drive.per(),f=await trova(nome),d=await salvato(f);
     if(d)return d;
+    D.per();   // l'account è cambiato mentre si cercava il testo: il file di UNO non si chiede con il token di DUE
     let pagine:string[];
     try{pagine=await TestoPdf.tutte(async()=>new Blob([await PdfCache.prendi(f.id,undefined,f.modificato) as unknown as BlobPart]),'drv:'+f.id+'@'+f.modificato,'eol');}
     catch(e){if(!IN_ARTEFATTO)throw e;throw nonArrivato(nome,e);}

@@ -30,6 +30,7 @@ RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZERI = '0' * 40
 TESTI = os.path.join(RADICE, 'test')   # cartella dei test letti per i punti (la misura retrospettiva la sposta)
 TEMPI = ('prestazioni',)   # misurano millisecondi: girano senza niente accanto
+ARTEFATTO = {'artefatto_build'}   # test Node che ricostruiscono dist-artefatto
 STATICI = ['metriche_css', 'mascotte_novita', 'cricchetto_attese', 'cricchetto_deboli', 'csp']   # 0–4 s l'uno (cricchetto_deboli ~1 s: 2 rossi in CI nella settimana del 14-21/12, SCOUT 18 n. 1), prendono i rossi «di forma»
 CODICE = re.compile(r'^(src/|public/|test/|scripts/|\.githooks/|build\.mjs$|chunks\.json$|tsconfig\.json$|07-SUITE|package\.json$)')
 STORIA = 1500   # commit guardati per le co-modifiche (~38 giorni di lavoro al ritmo di dicembre)
@@ -175,7 +176,7 @@ def main():
         print(f'pre-push: {len(file)} file cambiati ({rango}), nessuno di codice: niente da provare'); return 0
     mjs, py, nb = voci_tutti()
     dur = durate()
-    nodo = ['suite-node'] + [m + '.mjs' for m in mjs]   # ~30 s, girano in parallelo agli E2E: fuori dal conto del tempo
+    nodo = ['suite-node'] + [m + '.mjs' for m in mjs if m not in ARTEFATTO]   # ~30 s, girano in parallelo agli E2E: fuori dal conto del tempo
     t_fissi = 10 + sum(dur.get(v, 2) for v in STATICI)   # 10 s = build
     e2e, speso, punti, perche, toccati = scegli(codice, py, dur, max(0.0, budget - t_fissi), fino, rango)
     e2e = [t for t in e2e if t not in STATICI]
@@ -206,7 +207,8 @@ def main():
     else:
         print('  ok  tipi (tsc)')
     # 22/12: i test di velocità da soli, a test Node finiti: in parallelo misuravano il carico (stesso commit: 164-189 ms da solo, 172-249 in parallelo)
-    tempi = [t for t in e2e if t in TEMPI]
+    # 23/12: anche chi ricostruisce dist-artefatto: cancellava i file sotto un E2E dell'artefatto in corso (voce_host senza la barra)
+    tempi = [t for t in e2e if t in TEMPI] + [m + '.mjs' for m in mjs if m in ARTEFATTO]
     if tempi:
         rc |= subprocess.run(['bash', 'test/tutti.sh'], cwd=RADICE, env=dict(env, SOLO=' '.join(tempi))).returncode
     esito = rc == 0 and nodi.returncode == 0 and tsc.returncode == 0
