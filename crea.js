@@ -64,7 +64,7 @@ const Crea = (() => {
             else if (f.k === 'libro' && libro)
                 CreaQuiz.perLibro(libro);
             else if (f.k === 'importa')
-                ImportaDrive.apri();
+                conImportaQuiz(() => ImportaQuiz.apri());
             else
                 CreaQuiz.perArgomento('');
         }

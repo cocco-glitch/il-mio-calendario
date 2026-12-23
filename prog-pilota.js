@@ -29,7 +29,7 @@ const ProgPilota = (() => {
             const gr = tempo?.querySelector('.grafico');
             if (gr) {
                 gr.lastElementChild?.classList.add('pr-oggi');
-                if (!Stato.tutti('sessione').length)
+                if (!tempoStudiato().length)
                     gr.style.display = 'none';
             }
             box.before(riepilogo(pag));

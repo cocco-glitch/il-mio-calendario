@@ -25,23 +25,25 @@ const Uso = (() => {
     const idRec = (g) => 'uso-' + g + '-' + Privacy.idDispositivo();
     const pulita = (k) => String(k || '').replace(/\s+/g, ' ').slice(0, 80);
     function somma(x, sec, n) {
-        const c = x.s + '\u0000' + x.k, d = new Date(), r = acc.get(c) || [x.s, x.k, d.getHours() * 60 + d.getMinutes(), 0, 0];
+        const c = x.s + '\u0000' + x.k, d = new Date(), r = acc.get(c) || [x.s, x.k, d.getHours() * 60 + d.getMinutes(), 0, 0, 0];
         r[3] += sec;
         r[4] += n;
+        if (Timer.attivo() && !Timer.inPausa())
+            r[5] += sec;
         acc.set(c, r);
     }
     function salva() {
         if (!acc.size)
             return Promise.resolve();
         const g = ymd(new Date()), id = idRec(g), r = Stato.prendi(id) || { id, type: 'uso', updatedAt: 0, g, dev: Privacy.idDispositivo(), soglia: SOGLIA, l: [] };
-        for (const [s, k, m0, sec, n] of acc.values()) {
-            const y = r.l.find(z => z[0] === s && z[1] === k);
-            if (y) {
-                y[3] = Math.round(y[3] + sec);
-                y[4] += n;
-            }
-            else
-                r.l.push([s, k, m0, Math.round(sec), n]);
+        for (const [s, k, m0, sec, n, t] of acc.values()) {
+            let y = r.l.find(z => z[0] === s && z[1] === k);
+            if (!y)
+                r.l.push(y = [s, k, m0, 0, 0, 0]);
+            y[3] = Math.round(y[3] + sec);
+            y[4] += n;
+            if (y[5] != null)
+                y[5] = Math.round(y[5] + t);
         }
         acc.clear();
         salvato = Date.now();
@@ -96,7 +98,7 @@ const Uso = (() => {
         const d = new Date(oggiG + 'T12:00:00');
         d.setFullYear(d.getFullYear() - 1);
         const lim = ymd(d), dev = Privacy.idDispositivo();
-        const vecchi = Stato.tutti('uso').filter(r => !r.deleted && !r.sett && r.dev === dev && r.g < lim);
+        const vecchi = Stato.tutti('uso').filter(r => !r.sett && r.dev === dev && r.g < lim);
         for (const r of vecchi) {
             const g = lunedi(r.g), id = 'uso-s' + g + '-' + dev, w = Stato.prendi(id) || { id, type: 'uso', updatedAt: 0, g, dev, soglia: r.soglia, l: [], sett: 1 };
             for (const [s, k, , sec, n] of r.l) {
@@ -118,11 +120,10 @@ const Uso = (() => {
         const metti = (e) => { if (dentro(e.g))
             o.push(e); };
         for (const r of Stato.tutti('uso'))
-            if (!r.deleted)
-                for (const [s, k, , sec, n] of r.l)
-                    metti({ g: r.g, s: NOMI[s] || s, f: 'uso', k, sec, n });
+            for (const [s, k, , sec, n] of r.l)
+                metti({ g: r.g, s: NOMI[s] || s, f: 'uso', k, sec, n });
         for (const r of Stato.tutti('sessione'))
-            if (!r.deleted)
+            if (!r.lz)
                 metti({ g: r.data, s: 'timer', f: 'sessione', k: r.k || '', sec: (r.minuti || 0) * 60, n: 1 });
         for (const r of Stato.tutti('quizsessione', true))
             if (!r.deleted && r.inizio) {
@@ -155,8 +156,8 @@ const Uso = (() => {
                         metti({ g: ymd(new Date(r.inizio)), s: 'studia-' + (v.metodo || v.tipo), f: 'sessioneora', k: v.k || v.id || '', sec: v.sec || 0, n: 1, esito: v.fatto ? 1 : v.esclusa ? 0 : undefined });
         return o.sort((x, y) => x.g < y.g ? -1 : x.g > y.g ? 1 : 0);
     }
-    function perVoce(timer) {
-        const lz = new Map(), sec = new Map(), m = new Map();
+    function perVoce(minuti) {
+        const lz = new Map(), m = new Map();
         const vs = Studio.pkPiani().flatMap(p => p.giorni.flatMap(g => g.voci.filter(v => v.livelloCognitivo === 1 && !v.isRipassoFSRS).map(v => ({ v, d: g.data, p }))));
         for (const l of Stato.tutti('lezione')) {
             const P = l.pagine, a = P[0], z = P[P.length - 1];
@@ -175,20 +176,14 @@ const Uso = (() => {
         if (!lz.size)
             return m;
         const voce = (k0, g) => vs.find(x => x.d === g && unitaVoce(x.v.k) === unitaVoce(k0))?.v.k || k0;
-        for (const e of leggi()) {
-            const k0 = e.s === 'lezione' && lz.get(e.k);
-            if (!k0)
-                continue;
-            const k = voce(k0, e.g);
-            if (!timer.has(k.replace(/\.r\d+$/, '') + '|' + e.g))
-                sec.set(k, (sec.get(k) || 0) + e.sec);
-        }
-        sec.forEach((x, k) => m.set(k, Math.round(x / 60)));
+        lezioniStudiate().forEach((x, g) => x.forEach(([sec, tim], lez) => { const k0 = lz.get(lez), k = k0 && voce(k0, g); if (k)
+            m.set(k, (m.get(k) || 0) + minuti(k, g, lez, sec, tim)); }));
+        m.forEach((x, k) => m.set(k, Math.round(x)));
         return m;
     }
-    const giorni = () => new Set(Stato.tutti('uso').filter(r => !r.deleted && !r.sett).map(r => r.g)).size;
+    const giorni = () => new Set(Stato.tutti('uso').filter(r => !r.sett).map(r => r.g)).size;
     function esporta() {
-        const t = JSON.stringify(Stato.tutti('uso').filter(r => !r.deleted).map(({ g, dev, soglia, l, sett }) => ({ g, dev, soglia, l, sett })));
+        const t = JSON.stringify(Stato.tutti('uso').map(({ g, dev, soglia, l, sett }) => ({ g, dev, soglia, l, sett })));
         const x = h('a', { href: URL.createObjectURL(new Blob([t], { type: 'application/json' })), download: 'registro-uso-' + ymd(oggi()) + '.json' });
         document.body.appendChild(x);
         x.click();
@@ -196,12 +191,11 @@ const Uso = (() => {
         setTimeout(() => URL.revokeObjectURL(x.href), 1000);
     }
     async function svuota() {
-        if (await chiedi('Svuotare il registro d’uso?', [{ testo: 'Svuota', valore: 'si', pericolo: true }], 'Tempi e strumenti usati verranno cancellati da tutti i dispositivi. Quiz, flashcard e risultati restano.') !== 'si')
+        if (await chiedi('Svuotare il registro d’uso?', [{ testo: 'Svuota', valore: 'si', pericolo: true }], 'Tempi e strumenti, anche i minuti di lezione, verranno cancellati da tutti i dispositivi. Quiz, flashcard e risultati restano.') !== 'si')
             return false;
         acc.clear();
         for (const r of Stato.tutti('uso'))
-            if (!r.deleted)
-                Stato.elimina(r.id);
+            Stato.elimina(r.id);
         return true;
     }
     function problemi() {

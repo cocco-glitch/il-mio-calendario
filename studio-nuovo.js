@@ -175,16 +175,16 @@ const StudioNuovo = (() => {
     }
     const STRUMENTI = [['Lezioni', /^(lezione|ascolto|aula|riascolto)$/], ['Quiz', /^(quiz|simulazione|pretest|verifica)$/], ['Flashcard', /^carte$/], ['Libro', /^lettore$/], ['Appunti e mappe', /^(mappe|penna)$/], ['Ripassi', /^ripasso$/]];
     function tempo() {
-        const card = (...x) => h('section.card', null, h('h2.card-titolo', null, 'Tempo di studio, ultimi 7 giorni'), ...x);
+        const card = (...x) => h('section.card', null, h('h2.card-titolo', null, 'Tempo per strumento, ultimi 7 giorni'), ...x);
         if (typeof Uso === 'undefined')
             return card(arriva('uso.js', () => typeof Uso !== 'undefined', 'Carico il tempo'));
         const g = oggi(), ev = Uso.leggi(ymd(piuGiorni(g, -6)), ymd(g)), t = STRUMENTI.map(([n, re]) => [n, Math.round(ev.filter(e => re.test(e.s)).reduce((s, e) => s + e.sec, 0) / 60)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
         const max = t.length ? t[0][1] : 1;
         return card(t.length ? t.map(([n, m]) => h('div.debole-riga', null, h('span.debole-tipo', null, n), h('span.debole-barra', { 'aria-hidden': 'true' }, h('span', { style: { width: m * 100 / max + '%', background: 'var(--accento)' } })), h('span.debole-n', null, durata(m))))
-            : h('p.tenue', null, 'Ancora niente negli ultimi 7 giorni.'), h('p.tenue.piccolo', null, 'Lo misura l’app mentre usi gli strumenti. Il timer è una misura a parte: può comprendere gli stessi minuti.'));
+            : h('p.tenue', null, 'Ancora niente negli ultimi 7 giorni.'), h('p.tenue.piccolo', null, 'Lo misura l’app mentre usi gli strumenti, anche quando va il timer.'));
     }
     function memoria() {
-        return [ricordo(), conConcetti() ? sezionePadronanza() : null, tempo(), sezioneTempo('Tempo con il timer'), sezioneSonno()];
+        return [ricordo(), conConcetti() ? sezionePadronanza() : null, tempo(), sezioneTempo(), sezioneSonno()];
     }
     const ICONE = { lez: 'libro', quiz: 'quiz', carte: 'carte', app: 'appunti' };
     const FILTRI = [['', 'Tutto'], ['quiz', 'Quiz'], ['carte', 'Carte'], ['lez', 'Lezioni'], ['app', 'Appunti']];
@@ -245,7 +245,7 @@ const StudioNuovo = (() => {
         { testo: 'I miei quiz', azione: () => CreaQuiz.elenco(), gruppo: 'Gestisci' },
         { testo: 'Ripasso su misura', azione: () => void caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.apri()), gruppo: 'Gestisci' },
         { testo: 'Seleziona appunti', azione: () => void caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.appunti()), gruppo: 'Gestisci' },
-        { testo: 'Flashcard', azione: () => void importaCarte(), gruppo: 'Importa' }, { testo: 'Appunti', azione: () => void importaAppunti(), gruppo: 'Importa' }, { testo: 'Sposta quiz importati', azione: () => ImportaDrive.gestisci(), gruppo: 'Importa' },
+        { testo: 'Flashcard', azione: () => void importaCarte(), gruppo: 'Importa' }, { testo: 'Appunti', azione: () => void importaAppunti(), gruppo: 'Importa' }, { testo: 'Sposta quiz importati', azione: () => conImportaQuiz(() => ImportaQuiz.gestisci()), gruppo: 'Importa' },
         { testo: 'Nuova mappa', azione: () => apriMappa(), gruppo: 'Crea' }, { testo: 'Nuovo mazzo', azione: () => void chiedi('Nome del mazzo', [{ testo: 'Crea', valore: '' }], '', '').then(n => { if (n)
                 editorCarta(Carte.nuovoMazzo(n).id); }), gruppo: 'Crea' },
         { testo: 'Nuovo corso a schede', azione: () => editorCorso(), gruppo: 'Crea' }, { testo: 'Centro di creazione (avanzato)', azione: () => conCrea(() => Crea.avanzati()), gruppo: 'Crea' }

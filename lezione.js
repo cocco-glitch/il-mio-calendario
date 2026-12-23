@@ -696,7 +696,7 @@ const Lezione = (() => {
             const g = ymd(new Date());
             const sec = Uso.leggi(g, g).filter(e => e.s === 'lezione' && e.k === c).reduce((t, e) => t + e.sec, 0);
             if (sec >= 60)
-                await PianiAI.adatta(A => void A.dopoTimer(v.k, Math.round(sec / 60), true));
+                await PianiAI.adatta(A => void A.dopoTimer(v.k, sec / 60, c));
             if (sec >= 60 && richiamoLezione(v))
                 avviso('🧠 Lezione chiusa: ' + RICHIAMO_LEZIONE.min + ' minuti di richiamo a libro chiuso?', 10000, undefined, [{ testo: 'Richiamo', fn: () => conRichiamo(p, v) }]);
         }, () => undefined);

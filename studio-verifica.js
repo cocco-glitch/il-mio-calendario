@@ -242,7 +242,7 @@ const StudioVerificaUI = (() => {
                         const id = idGenerata(lavoro, String(raw.id));
                         if (domande.some(q => q.id === id))
                             continue;
-                        const q = ImportaDrive.domanda(raw, s.id, String(lavoro.specifica.step));
+                        const q = ImportaQuiz.domanda(raw, s.id, String(lavoro.specifica.step));
                         if (!q)
                             continue;
                         const n = CodaQuizQualita.pagineCitate(raw)[0], p = lavoro.input?.pagine.find(p => p.n === n), f = l.pdf.find(f => f.nome === p?.fileNome);

@@ -207,7 +207,7 @@ const Centro = (() => {
             const cartella = (g.files[0] && g.files[0].cartella) || '';
             const st = { chiave: g.chiave, step: g.step, sotto: '', stato: g.stato, schede: 0, domande: 0, microstep: [] };
             try {
-                const tr = ImportaDrive.traduci(ImportaParti.unisci(g).pacchetto, DATA_FISSA), dom = new Map(tr.banche.map(b => [b.sk, b.domande.length]));
+                const tr = ImportaQuiz.traduci(ImportaParti.unisci(g).pacchetto, DATA_FISSA), dom = new Map(tr.banche.map(b => [b.sk, b.domande.length]));
                 st.sotto = tr.sotto;
                 st.domande = tr.domande;
                 st.microstep = tr.sub.microstep.map(m => ({ n: m.n, schede: m.schede.map(x => x.k), domande: m.schede.reduce((a, x) => a + (dom.get(x.id) || 0), 0) }));
@@ -232,7 +232,7 @@ const Centro = (() => {
         let resta, bersaglio = null;
         if (ampliato) {
             const numeri = new Set();
-            for (const m of ImportaDrive.traduci(j, DATA_FISSA).sub.microstep)
+            for (const m of ImportaQuiz.traduci(j, DATA_FISSA).sub.microstep)
                 if (ok.has(m.n))
                     for (const x of m.schede)
                         numeri.add(x.k);
@@ -1255,7 +1255,7 @@ const CentroUI = (() => {
         const provate = new Set();
         function domandeProva(r, n) {
             const p = parteDi(r, n), qs = p ? p.quiz : [], sk = 'prova-' + pref(r) + '-s' + n;
-            const lista = qs.map(q => ImportaDrive.domanda(q, sk, pref(r))).filter((d) => !!d);
+            const lista = qs.map(q => ImportaQuiz.domanda(q, sk, pref(r))).filter((d) => !!d);
             return { lista, escluse: qs.length - lista.length };
         }
         function prova(r, n) {
@@ -1321,7 +1321,7 @@ const CentroUI = (() => {
                 const rapporto = ImportaParti.valida(pk, { bloccanti: u.bloccanti, duplicati: u.duplicati, completo: true });
                 let t;
                 try {
-                    t = ImportaDrive.traduci(ImportaDrive.rinumera(pk));
+                    t = ImportaQuiz.traduci(ImportaQuiz.rinumera(pk));
                 }
                 catch (e) {
                     esito.hidden = false;
@@ -1330,7 +1330,7 @@ const CentroUI = (() => {
                 }
                 const prima = Stato.prendi('inn-' + t.k);
                 svuota(zona);
-                zona.appendChild(ImportaDrive.pannelloScelta(t.k, t.nome + ' ' + t.sotto + ' · ' + t.titolo, ImportaDrive.proponi(t), prima ? { corso: prima.corso, piano: prima.piano, data: prima.data } : null, prima ? 'Reimporta' : 'Inserisci', sc => {
+                zona.appendChild(ImportaQuiz.pannelloScelta(t.k, t.nome + ' ' + t.sotto + ' · ' + t.titolo, ImportaQuiz.proponi(t), prima ? { corso: prima.corso, piano: prima.piano, data: prima.data } : null, prima ? 'Reimporta' : 'Inserisci', sc => {
                     const inn = ImportaDrive.salva(t, sc, CARTELLA, { accumula: true, rapporto });
                     salva({ ...r, esiti: { ...(r.esiti || {}), importato: true } });
                     svuota(zona);
@@ -2070,7 +2070,7 @@ const CodaQuizQualita = (() => {
     }
     function domandeProva(l) {
         const sk = 'prova-coda-' + l.id, step = testo(l.specifica.step) || 'coda-' + l.id;
-        return (l.risultati || []).map(q => ImportaDrive.domanda(q, sk, step)).filter((q) => !!q);
+        return (l.risultati || []).map(q => ImportaQuiz.domanda(q, sk, step)).filter((q) => !!q);
     }
     function innesta(l) {
         if (l.account !== CodaQuiz.accountAttuale())
@@ -2079,7 +2079,7 @@ const CodaQuizQualita = (() => {
             throw new Error('completa prima validazione e correzioni');
         if (!(l.risultati || []).length)
             throw new Error('non ci sono domande pronte da innestare');
-        const p = ImportaDrive.rinumera(pacchetto(l)), t = ImportaDrive.traduci(p), d = ImportaDrive.proponi(t), sc = { corso: d.corsi[0].id, piano: d.piani[0].id, data: d.piani[0].data || ymd(oggi()) };
+        const p = ImportaQuiz.rinumera(pacchetto(l)), t = ImportaQuiz.traduci(p), d = ImportaQuiz.proponi(t), sc = { corso: d.corsi[0].id, piano: d.piani[0].id, data: d.piani[0].data || ymd(oggi()) };
         return ImportaDrive.salva(t, sc, 'coda:' + l.id, { accumula: true, rapporto: Validatore.rapporto(p, { completo: true }) });
     }
     async function innestaUnita(l) {
@@ -2087,7 +2087,7 @@ const CodaQuizQualita = (() => {
         if (!pianoId || !uid || !['completato', 'in_pausa'].includes(l.stato) || !(l.risultati || []).length)
             return l;
         const id = 'qc-coda-' + l.id.replace(/[^a-z0-9-]/gi, '').slice(-24), step = testo(l.specifica.step) || uid;
-        const domande = (l.risultati || []).map(q => ImportaDrive.domanda(q, id, step)).filter((q) => !!q).map(q => ({ ...q, sk: id }));
+        const domande = (l.risultati || []).map(q => ImportaQuiz.domanda(q, id, step)).filter((q) => !!q).map(q => ({ ...q, sk: id }));
         await ArchivioQuiz.pronto();
         const prima = ArchivioQuiz.quiz(id), fonte = testo(l.specifica.fileNome);
         await ArchivioQuiz.salvaQuiz({ ...(prima || {}), id, type: 'qcreato', updatedAt: prima?.updatedAt || 0, titolo: testo(l.specifica.argomento) || uid, argomento: testo(l.specifica.argomento) || uid,
@@ -2904,7 +2904,7 @@ const CodaQuizUI = (() => {
                         x = await CodaQuiz.chiudiSospesa(account, l.id, r.id);
                     void fatto(Promise.resolve(x), 'Domande in coda eliminate (restano in archivio).');
                 } }, 'Elimina tutte (' + coda.length + ')'), h('details.coda-scritte', null, h('summary.piccolo', null, 'Una per una: scrivila tu o eliminala'), ...coda.map(r => h('div.gruppo', null, h('p.piccolo', null, String(r.domanda.domanda || r.id)), h('p.piccolo.tenue', null, 'Dopo ' + GIRI + ' giri: ' + r.motivi.join(' · ')), h('div.chips', null, h('button.chip', { type: 'button', onclick: () => {
-                    const d = ImportaDrive.domanda(r.domanda, sk, step);
+                    const d = ImportaQuiz.domanda(r.domanda, sk, step);
                     if (!d) {
                         stato.textContent = 'Domanda non leggibile: eliminala.';
                         return;
@@ -5029,7 +5029,7 @@ const StrumentiQuiz = (() => {
         const esami = Stato.tutti('esame').filter(e => e.data >= oggiY && (!e.materie || !e.materie.length || traMaterie(e.materie, codice))).sort((a, b) => a.data < b.data ? -1 : 1);
         const giorniEsame = esami.length ? Math.round((Date.parse(esami[0].data + 'T00:00:00') - t0) / 86400000) : null;
         const da = ymd(new Date(t0 - 14 * 86400000)), perG = new Map();
-        for (const s of Stato.tutti('sessione'))
+        for (const s of tempoStudiato())
             if (traMaterie([s.m || ''], codice) && s.data >= da && s.data <= oggiY)
                 perG.set(s.data, (perG.get(s.data) || 0) + (s.minuti || 0));
         const minutiGiorno = perG.size ? [...perG.values()].reduce((a, b) => a + b, 0) / perG.size : null;

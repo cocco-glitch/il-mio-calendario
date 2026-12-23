@@ -2,17 +2,6 @@
 const AdattaPiano = (() => {
     const voci = (p) => p.giorni.flatMap(g => g.voci.map(v => ({ v, g })));
     const base = (k) => k.replace(/\.r\d+$/, '');
-    function minutiPerVoce() {
-        const m = new Map(), timer = new Set();
-        for (const s of Stato.tutti('sessione'))
-            if (!s.deleted && s.k) {
-                m.set(s.k, (m.get(s.k) || 0) + (+s.minuti || 0));
-                timer.add(base(s.k) + '|' + s.data);
-            }
-        if (typeof Uso !== 'undefined')
-            Uso.perVoce(timer).forEach((x, k) => m.set(k, (m.get(k) || 0) + x));
-        return m;
-    }
     const usoPronto = () => caricaChunk('uso.js', () => typeof Uso !== 'undefined').catch(() => undefined);
     const dataFatta = (k, d) => Studio.prog('step-' + k)?.data || d;
     function stato(p, reali = minutiPerVoce()) {
@@ -204,16 +193,15 @@ const AdattaPiano = (() => {
         const v = p && voci(p).map(x => x.v).find(x => x.k === k);
         if (!p || !v || v.speciale)
             return;
+        const cor = lez ? correzioneLezione(lez, minuti) : undefined;
+        if (cor)
+            minuti = cor.minuti;
         const campo = h('input', { type: 'number', min: '1', max: '600', value: String(minuti), inputMode: 'numeric', 'aria-label': 'Minuti studiati' });
         const chiudiCon = (finita) => {
             const m = Math.round(parseFloat(campo.value) || 0);
             const s = Stato.tutti('sessione').filter(x => !x.deleted && x.k === k).sort((x, y) => x.inizio < y.inizio ? 1 : -1)[0];
-            if (lez) {
-                if (m > 0 && m !== minuti) {
-                    const d = new Date();
-                    Stato.salva({ id: 'ses-' + uid(), type: 'sessione', updatedAt: 0, data: ymd(d), inizio: dtStr(d), minuti: m, k, titolo: v.t });
-                }
-            }
+            if (cor)
+                cor.salva(m, k, v.t);
             else if (s && m > 0 && m !== s.minuti) {
                 s.minuti = m;
                 Stato.salva(s);

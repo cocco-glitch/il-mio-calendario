@@ -56,12 +56,30 @@ function configuraQuizComposto(pre, presenti) {
     const f = foglio({ titolo: sim ? '📝 Simulazione d\'esame' : '🧩 Componi un quiz', corpo });
     disegna();
 }
+function graficoPunteggi(l) {
+    const y = (s) => 100 - Math.max(0, Math.min(100, s.pct)), x = (i) => i * 100 / (l.length - 1);
+    const detto = h('p.piccolo.an-detto', { 'aria-live': 'polite' }), linea = h('div.an-linea', { 'aria-hidden': 'true' });
+    linea.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0H100M0 50H100M0 100H100"/><polyline points="' + l.map((s, i) => x(i) + ',' + y(s)).join(' ') + '"/></svg>';
+    const mostra = (i) => { detto.textContent = testoProva(l[i]); punti.forEach((b, k) => b.classList.toggle('on', k === i)); };
+    const punti = l.map((s, i) => h('button.an-punto', { type: 'button', 'aria-label': testoProva(s), style: { left: x(i) + '%', top: y(s) + '%' }, onclick: () => mostra(i), onfocus: () => mostra(i), onpointerenter: () => mostra(i) }));
+    mostra(l.length - 1);
+    return h('div.an-grafico', null, h('div.an-campo', null, ['100%', '50%', '0%'].map(q => h('span.an-asse', { 'aria-hidden': 'true' }, q)), h('div.an-area', null, linea, punti)), detto);
+}
+const testoProva = (s) => fmt(daYmd(s.data), { day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + Math.round(s.pct) + '%' + (s.giuste != null && s.totale ? ' · ' + s.giuste + ' giuste su ' + s.totale : '');
 function apriStoricoSimulazioni() {
     const prove = Simulazioni.tutte();
-    const punteggi = prove.filter(p => typeof p.pct === 'number').slice(0, 12).reverse();
-    const t = (s) => s.data + ' · ' + s.nome;
-    const corpo = h('div.modulo', null, h('h3', null, 'Ultimi punteggi'), punteggi.length ?
-        h('ol', null, punteggi.map(s => h('li', null, h('span', null, t(s) + ' · ' + s.pct + '% '), h('meter', { 'aria-label': t(s), min: 0, max: 100, value: s.pct }))))
+    const t = (s) => dataBreve(daYmd(s.data)) + ' · ' + s.nome;
+    const gruppi = new Map(), piani = Studio.pkPiani();
+    for (const s of prove)
+        if (typeof s.pct === 'number') {
+            const nome = s.nome.replace(/^(Simulazione) \d+$/, '$1'), k = s.piano ? 'p:' + s.piano : 'n:' + nome;
+            const g = gruppi.get(k) || { nome: s.piano ? piani.find(p => p.id === s.piano)?.titolo || 'Piano eliminato' : nome, l: [] };
+            g.l.unshift(s);
+            gruppi.set(k, g);
+        }
+    const breve = (s) => fmt(daYmd(s.data), { day: 'numeric', month: 'short', year: 'numeric' }), serie = [...gruppi.values()];
+    const etichetta = (g) => g.nome + (g.nome === 'Piano eliminato' || serie.filter(x => x.nome === g.nome).length > 1 ? ' · ' + [...new Set([breve(g.l[0]), breve(g.l[g.l.length - 1])])].join(' – ') : '');
+    const corpo = h('div.modulo', null, h('h3', null, 'Punteggi'), gruppi.size ? serie.map(({ l }, i) => h('section.an-prova', null, h('b', null, etichetta(serie[i])), l.length > 1 ? graficoPunteggi(l.slice(-12)) : h('p.piccolo', null, testoProva(l[0])), l.length > 1 ? h('details', null, h('summary', null, 'Tutti i ' + l.length + ' punteggi'), h('ul', null, [...l].reverse().map(s => h('li', null, testoProva(s))))) : null))
         : h('p.tenue', null, 'Nessun punteggio registrato.'));
     const daRifare = prove.filter(s => s.errate?.length);
     const f = foglio({ titolo: 'Andamento e domande da rifare', corpo });
