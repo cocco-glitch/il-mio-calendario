@@ -132,4 +132,10 @@ for (const x of [undefined, 'x', 3, {}, [null, 'x', 3], [{ t: 1 }], [{ t: 1, da:
   let r = null; try { r = UnioneLz.schermata({ ...sc(F, [dq]), corr: x }, { ...sc(F, [dq]), corr: x }); } catch (e) { console.log('   ', e.message); }
   t(r?.testo === F && UnioneLz.attive(x).length === 0, 'elenco rovinato non ferma l’unione: ' + JSON.stringify(x));
 }
+// R1 (23/12, verifica di D): una pagina data a Wind resta com'è, comunque sia scritto il resto del rimando; quelle mai date diventano quella della prova
+{ const P3 = pag([7, 'La dose massima è di 40 mg al giorno. Il farmaco si prende dopo i pasti con molta acqua.'], [42, 'La dose si prende la sera.'], [43, 'La dose va ridotta negli anziani.']), da = 'La dose massima è di 5 mg al giorno [p. 7].';
+  for (const [c, a] of [['[p. 42]', '[p. 42]'], ['[pp. 42-43]', '[pp. 42-43]'], ['[pp. 42 e 43]', '[pp. 42 e 43]'], ['[p. 42; p. 43]', '[p. 42; p. 43]'], ['[p. 42 del libro]', '[p. 42 del libro]'], ['[pp. 42 ss.]', '[pp. 42 ss.]'], ['[pag. 42]', '[p. 42]'], ['[p. 99]', '[p. 7]'], ['(p. 99)', '[p. 7]']]) {
+    const r = leggi(da, P3, { pagina: '7', prova: 'La dose massima è di 40 mg al giorno.', frasi: [{ prima: da, dopo: 'La dose massima è di 40 mg al giorno ' + c + '.' }] });
+    t(r.corr[0]?.a === 'La dose massima è di 40 mg al giorno ' + a + '.', 'pagine: ' + c + ' → ' + a + ' (' + (r.corr[0]?.a || r.no) + ')'); } }
+
 console.log('Correggi ' + ok + '/' + (ok + ko) + (ko ? '' : ' TUTTO OK')); process.exit(ko ? 1 : 0);

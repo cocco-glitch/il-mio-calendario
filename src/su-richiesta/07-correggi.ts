@@ -136,7 +136,7 @@ const Correggi = (() => {
     if (e === 'giusto') return { ...r, esito: 'giusto' };
     const et = new Set(t.map(p => p.s.toLowerCase())), tt = testi(sc), ora = Date.now(), via: string[] = [];
     // solo pagine date a Wind: ogni altra diventa quella della prova
-    const pag = (x: string) => Rimandi.unifica(x).replace(CIT, c => et.has((Rimandi.etichette(c)[0] || '').toLowerCase()) ? c : ' [p. ' + v.p + ']');
+    const pag = (x: string) => Rimandi.unifica(x).replace(CIT, c => et.has(Rimandi.num(c, true).toLowerCase()) ? c : ' [p. ' + v.p + ']');
     for (const x of (Array.isArray(o.frasi) ? o.frasi : []) as Record<string, unknown>[]) {
       const da = frase(str(x?.prima), tt); let a = pag(Locale.glosse(Locale.lettere(str(x?.dopo))));
       if (!da || !a) { via.push('«prima» non è una frase della lezione'); continue; }
