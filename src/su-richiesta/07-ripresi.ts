@@ -20,10 +20,11 @@ const Ripresi = (() => {
 
   /** Errori ancora aperti: le domande sbagliate e quelle delle lezioni senza scheda (che restano nella lezione). Mai le domande di questa. */
   function errori(lz: LezioneRec): Domanda[] {
-    const sue = new Set(lz.schermate.flatMap(s => s.domande.map(d => una(d.q)))), out = Domande.aperte().slice();
+    // una domanda già fra le «domande» vale da lì, anche se la lezione la tiene ancora sbagliata (scheda eliminata: era doppia)
+    const sue = new Set(lz.schermate.flatMap(s => s.domande.map(d => una(d.q)))), note = new Set(Domande.tutte().map(x => una(x.q))), out = Domande.aperte().slice();
     for (const z of Stato.tutti<LezioneRec>('lezione')) if (!z.deleted && z.id !== lz.id && !(z.voce && trovaScheda(z.voce)))
       (z.schermate || []).forEach((s, i) => (s.domande || []).forEach((d, j) => { const e = d.esiti || [];
-        if (!d.nonConta && e.length && !e[e.length - 1]) out.push({ id: z.id + '-' + i + '-' + j, type: 'domanda', updatedAt: 0, schedaId: z.id, titolo: s.concetto, q: d.q, giusta: d.giusta, spieg: d.spieg,
+        if (!d.nonConta && !note.has(una(d.q)) && e.length && !e[e.length - 1]) out.push({ id: z.id + '-' + i + '-' + j, type: 'domanda', updatedAt: 0, schedaId: z.id, titolo: s.concetto, q: d.q, giusta: d.giusta, spieg: d.spieg,
           volte: e.filter(x => !x).length, giuste: e.filter(x => x).length, ultima: ymd(new Date(z.updatedAt || 0)), esito: 'sbagliata' }); }));
     return out.filter(x => x.q && x.giusta && !sue.has(una(x.q)));
   }
@@ -84,17 +85,19 @@ const Ripresi = (() => {
     const m = /\[(pp?\.\s*[\divxlc]+(?:\s*[-–]\s*[\divxlc]+)?)\]/i.exec(x.spieg || ''), s = trovaScheda(x.schedaId)?.s.pagine;
     return m ? m[1] : s ? 'scheda a pp. ' + s : '';
   }
-  function segna(x: Domanda, si: boolean): void {
-    const z = lezioneDi(x); if (!z) { Domande.segna(x.id, si); return; }
-    const [i, j] = x.id.slice(z.id.length + 1).split('-').map(Number), d = z.schermate[i]?.domande[j];
-    if (d && d.q === x.q) { d.esiti = [...(d.esiti || []), si ? 1 : 0]; void Stato.salva(z); }
+  function segna(x: Domanda, si: boolean): () => void {
+    if (!lezioneDi(x)) return Domande.segna(x.id, si);
+    const cambia = (f: (e: number[]) => number[]) => { const z = lezioneDi(x), [i, j] = x.id.slice(x.schedaId.length + 1).split('-').map(Number), d = z?.schermate[i]?.domande[j]; if (z && d && d.q === x.q) { d.esiti = f(d.esiti || []); void Stato.salva(z); } };
+    cambia(e => [...e, si ? 1 : 0]); return () => cambia(e => e.slice(0, -1));
   }
+  /** Finché il foglio è aperto: chi ha un altro foglio da mostrare a fine lezione («Fine sessione» del piano) aspetta il suo turno. */
+  let aperto: Promise<void> = Promise.resolve();
   /** Dopo «Fine», a lezione chiusa e voce ferma: un foglio a parte, che si chiude con un tocco. */
   function fine(lz: LezioneRec): void {
     const l = scegli(lz); if (!l.length) return;
     try { localStorage.setItem(K, JSON.stringify({ d: ymd(new Date()), l: [...viste(), ...l.map(y => y.x.id)] })); } catch (_) { /* memoria piena: al più si ripropone oggi */ }
-    foglio({ titolo: 'Ripresi dai tuoi errori', senzaBozza: true, corpo: h('div.ripresi', null, h('p.tenue.piccolo', null, 'Li avevi sbagliati e c’entrano con questa lezione. Prova a rispondere a mente; se non vuoi, chiudi.'),
-      ...l.map(({ x, per }) => vocErrore(x, { materia: materia(x), pagina: pagina(x), per, segna: si => segna(x, si) }))) });
+    aperto = new Promise(chiusura => foglio({ titolo: 'Ripresi dai tuoi errori', senzaBozza: true, allaChiusura: chiusura, corpo: h('div.ripresi', null, h('p.tenue.piccolo', null, 'Li avevi sbagliati e c’entrano con questa lezione. Prova a rispondere a mente; se non vuoi, chiudi.'),
+      ...l.map(({ x, per }) => vocErrore(x, { materia: materia(x), pagina: pagina(x), per, segna: si => segna(x, si) }))) }));
   }
-  return { prepara, fine, /** per i test e il banco */ _: { candidati, prompt, leggi, scegli, errori, pagina } };
+  return { prepara, fine, get aperto() { return aperto; }, /** per i test e il banco */ _: { candidati, prompt, leggi, scegli, errori, pagina } };
 })();

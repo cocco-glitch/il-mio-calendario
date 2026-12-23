@@ -31,6 +31,10 @@ const rib = E('rib', 'Biologia', 'I ribosomi', 'Di cosa sono fatti i ribosomi?',
   const mia = { ...L, schermate: [{ concetto: 'x', testo: '', domande: [D('Di cosa sono fatti i ribosomi?')] }] }, R = modulo({ domande: [rib, cin], lezioni: [z, { ...z, id: 'Y', voce: 'sk' }, { ...z, id: 'X', deleted: true }, mia], schede: { sk: { s: {} } } });
   t(R.errori(mia).map(x => x.id).join() === 'cin,Z-0-0', 'ancora sbagliate, mai «non conta», mai quelle di questa lezione; le lezioni con scheda sono già fra le domande: ' + R.errori(mia).map(x => x.id));
 }
+{ // la stessa domanda sta fra le «domande» e, a scheda eliminata, anche nella lezione: una volta sola, e vale il record «domanda»
+  const Z = { ...L, id: 'Z', voce: 'via', schermate: [{ concetto: 'x', testo: '', domande: [{ q: 'Di cosa sono fatti  i ribosomi?', giusta: 'x', esiti: [0] }, { q: 'Quando si conclude la vendita?', giusta: 'x', esiti: [0] }] }] };
+  const R = modulo({ domande: [rib, { ...con, esito: 'giusta' }], lezioni: [Z] }); t(R.errori({ ...L, schermate: [] }).map(x => x.id).join() === 'rib', 'niente doppioni; se da «domande» è giusta, non torna dalla lezione: ' + R.errori({ ...L, schermate: [] }).map(x => x.id));
+}
 { // scelta
   const oggi = new Date().toISOString().slice(0, 10), dom = [E('o', 'Biologia', 'a', 'o?', 's', { ultima: oggi, volte: 9 }), E('p', 'Biologia', 'a', 'p?', 's', { volte: 3 }), E('q', 'Biologia', 'a', 'q?', 's', { volte: 2 }), E('r', 'Biologia', 'a', 'r?', 's'), E('f', 'Fisica', 'a', 'f?', 's'), E('n', 'Fisica', 'a', 'n?', 's')];
   const R = v => modulo({ domande: dom, lezioni: [{ id: 'rip-L', imp: v.imp, v: v.v }] }), imp = L.titolo + '|' + L.schermate.map(s => s.concetto).join('|'), tutti = { o: 'x', p: 'x', q: 'x', r: 'x', f: 'x', n: '' };

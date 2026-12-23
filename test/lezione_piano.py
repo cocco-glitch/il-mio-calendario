@@ -17,7 +17,7 @@ Servizi simulati al confine: Drive (cerca, scaricaTesto, api), PdfCache.prendi (
 Uso: python3 test/lezione_piano.py"""
 import os, re, json, subprocess, hashlib
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, FERMO
+from comune import servi, ruolo_url, FERMO, attesa
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 RAD = os.path.join(QUI, '..')
@@ -159,6 +159,20 @@ with sync_playwright() as pw:
     ses = pg.evaluate("k => Stato.tutti('sessione').filter(s => !s.deleted && s.k === k).map(s => s.minuti)", v1['k'])
     ok(ses == [30], 'B2 minuti corretti a mano → una sessione da 30 min sulla voce (%s)' % ses)
     pg.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+
+    # B2-bis (23/12, D): con errori da riprendere, un foglio alla volta: prima «Ripresi dai tuoi errori», poi «Fine sessione»
+    pg.evaluate("""k => { const z = Lezione.tutte().find(x => x.piano === k);
+      Stato.salva({ id: 'd-pot', type: 'domanda', updatedAt: 0, schedaId: 'x', titolo: 'Ioni', q: 'Quale ione entra per primo?', giusta: 'Sodio', spieg: '', volte: 1, giuste: 0, ultima: '2026-01-01', esito: 'sbagliata' }, true);
+      Stato.salva({ id: 'rip-' + z.id, type: 'ripresi', updatedAt: 0, imp: impronta(z.titolo + '|' + z.schermate.map(s => s.concetto).join('|')), v: { 'd-pot': 'potenziale di membrana' } }, true);
+      const p = Studio.pianiAttivi().find(p => p.giorni.some(g => g.voci.some(v => v.k === k))); void Lezione.dalPiano(p, p.giorni.flatMap(g => g.voci).find(v => v.k === k)); }""", v1['k'])
+    pg.locator('dialog.visore[open] .lz-nav').wait_for()
+    for _ in range(20):
+        t = pg.locator('.lz-nav .btn').last.inner_text(); pg.locator('.lz-nav .btn').last.click()
+        if 'Fine' in t: break
+    pg.locator('.ripresi').wait_for(); pg.wait_for_function("t => performance.now() > t + 1500", arg=pg.evaluate('performance.now()'))
+    ok(pg.locator('dialog[open] .foglio-titolo').all_inner_texts() == ['Ripresi dai tuoi errori'], 'B2-bis a lezione finita un foglio solo: %s' % pg.locator('dialog[open] .foglio-titolo').all_inner_texts())
+    pg.keyboard.press('Escape'); ok(attesa(lambda: pg.wait_for_function("() => [...document.querySelectorAll('dialog[open] .foglio-titolo')].map(x => x.textContent).join() === 'Fine sessione'", timeout=8000)), 'B2-bis chiuso quello, arriva «Fine sessione» (%s)' % pg.locator('dialog[open] .foglio-titolo').all_inner_texts())
+    pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); Stato.elimina('d-pot'); }")
 
     # ---------- B3. minuti della lezione nel ritmo ----------
     mins = pg.evaluate("""async ([k1, k2, d2]) => { await PianiAI.adatta(() => undefined); await caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined');
