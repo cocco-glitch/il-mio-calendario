@@ -104,3 +104,12 @@
 ## 15:15Z
 - Richiesta dell'utente, FONTI OVUNQUE: Wind arricchisce la lezione con esempi, parole più semplici, esercizi, foto e parallelismi presi dalle lezioni in classe e dagli altri materiali; il libro resta la base. Flashcard, quiz e piano usano le stesse fonti e le stesse cartelle; il piano si crea da tutte le fonti, non solo dall'indice del libro. «Revisione di tutti i sistemi comunicanti di fonti a livello dell'app». A D: SCOUT 25 (inventario, modello unico, pezzi). Prima D scrive le 20 domande per «Chiedi a Wind».
 - «Chiedi a Wind»: analisi di A approvata. Oggi la chat aperta nella lezione non riceve lezione né pagine. Decisioni di B: passaggio del libro a 0 token senza chiave; niente voce automatica; domande sull'app fuori; indizio e non soluzione sulle verifiche.
+
+## 15:27Z
+- Online 15:16Z: 934f978a «Ripresi dai tuoi errori», artefatto 1798039013-315f, PWA verificata (99 file).
+- In prova: claude/integrazione-varco 8394401e (varco account 6ea821c8 + S2 condividi mazzo 8e5ff5fa, D sì a tutti e due), CI 51368138311. Manca l'ok dell'utente per main. File per l'artefatto in $S/art80, base 1798039013-315f.
+- risolvi.py raddoppiava voci di ELENCO in conflitto: ora si ferma su id doppi e segni rimasti.
+- SCOUT 25 (fonti), fatti misurati: libro + diapositive degli stessi argomenti = piano doppio (+120% ore); D1: libro con due PDF, la «p. 5» di tutti e due arriva alla lezione (ad A, prima di «Chiedi a Wind»). 7 modi di scegliere una fonte, 10 formati interni; forma unica TrattoQuiz {id, nome, da, a, versione?}. Record `fonte` per coppia libro-materiale con legami ai capitoli. Regola: al massimo 1 aggiunta per concetto (esempio, paragone, esercizio, figura); dettagli non pertinenti g = −0,33.
+- Pezzi: F0 basi pagine (A) → F1 record fonte e collegamento a mano → F2 lezione → F3 piano senza doppioni → F4 abbinamento proposto → F5 quiz → F6 selettore unico → F7 ordine del docente → F8 foto a mano.
+- Utente: pagine toccabili diverse per fonte e figure con apertura dal testo, tutto mappato → SCOUT 26 a D (mappa dei rimandi).
+- Biblioteca a cartelle: C, stima 2 h 45 + 3 CI; approvato: niente riscritture dei vecchi l.cartella, `posto` solo quando si sposta.
