@@ -287,6 +287,11 @@ const Lezione = (() => {
     }
     return p;
   }
+  /** 23/12 «Chiedi a Wind»: la domanda dello studente sulla schermata i, con le pagine del concetto e il resto del libro (07-chiedilezione.ts). Non scrive niente nella lezione. */
+  const chiediWind = (lz: LezioneRec, t: PagLz[], i: number, domanda: string, scambi: { q: string; r: string }[] = []) => conTesto().then(() => caricaChunk('chiedi-lezione.js', () => typeof ChiediLezione !== 'undefined')).then(() => {
+    const sc = lz.schermate[i], libro = libroDi.get(lz.id) || t;
+    return ChiediLezione.rispondi({ titolo: lz.titolo, concetto: sc.concetto, spiegazione: sc.testo, mie: pagDi(sc, t), libro, aperte: sc.domande.filter(d => !d.esiti?.length), scambi, domanda }, livelloAI('domande'));
+  });
   const nome = (c: string) => c.replace(/\s*[,;\n]+\s*/g, ' ').trim();   // etichetta di concetto: la virgola dividerebbe il focus
   // ---------- L3: riparazione degli errori ----------
   /** Una chiamata `complex` per errore: il prompt sta in correggi.js con «C'è un errore?» (M1, 23/12). */
@@ -584,5 +589,5 @@ const Lezione = (() => {
     return apri(id, n, { titolo: z?.titolo || ((p as PkPianoAI).unita || []).find(u => u.uid === v.uid)?.titolo || v.t, piano: v.k, alChiudi: fine });
   }
 
-  return { messaggio, idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, dividi, condivise, apri, daStudia, perConcetto, dalPiano };
+  return { messaggio, idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, dividi, condivise, chiediWind, apri, daStudia, perConcetto, dalPiano };
 })();

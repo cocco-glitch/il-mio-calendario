@@ -30,6 +30,7 @@ const args = new Set(process.argv.slice(2));
 // 5. Chunk caricati solo dopo un altro: chi li carica aspetta prima il chunk elencato. Ogni voce dice dove si vede.
 const DIPENDENZE = {
   'testo-wind.js': ['motore-studio.js'],   // conTesto (src/su-richiesta/07-lezione.ts): caricaMotoreStudio().then(testo-wind)
+  'chiedi-lezione.js': ['motore-studio.js', 'testo-wind.js'],   // caricati insieme da lezione.js al primo uso del campo
   'ripresi.js': ['fonti-studio.js'],   // ultima schermata della lezione (07-lezione.ts): caricaFontiStudio().then(ripresi)
   'quiz-problemi.js': ['quiz-sessione.js'],   // caricaProblemi (07-creaquiz.ts) carica prima Unita
   'correggi.js': ['testo-wind.js', 'motore-studio.js'],   // conCor (07-lezione.ts) parte solo dalla lezione aperta, che prima aspetta conTesto (motore, poi testo-wind)

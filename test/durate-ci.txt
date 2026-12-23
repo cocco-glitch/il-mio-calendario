@@ -549,3 +549,5 @@ piano_unico 40 m
 ripresi.mjs 1 m
 ripresi_errori 40 m
 due_pdf 15 m
+chiedi.mjs 1 m
+chiedi_lezione 8 m
