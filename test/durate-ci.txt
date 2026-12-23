@@ -521,6 +521,8 @@ riparo_appunto_aperto 25 m
 riparo_copie 8 m
 riparo_import 12 m
 riparo_schede 12 m
+forma_dati 21 m
+forma_sync 18 m
 lezione_lettore 4 m
 ricalcola_esame 6 m
 wind_quiz 67 m

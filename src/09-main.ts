@@ -99,7 +99,7 @@ document.addEventListener('pointerdown', e => {
  *  Con `ms` la raccolta delle immagini ha un tempo massimo complessivo (archivio bloccato): allo scadere escono i record e le immagini già
  *  in memoria, le altre si contano in `mancanti`. Allegati.risolvi non rifiuta mai (ogni errore diventa ''). */
 async function scaricaDati(nome: string, ms?: number) {
-  const recs = typeof Stato !== 'undefined' ? Stato.esportaTutto().map(r => r.type === 'impostazioni' ? { ...r, ntfyTopic: undefined, ntfyServer: undefined } : r) : [], allegati: Record<string, string> = {}, tempo = new Promise<string>(ok => ms && setTimeout(ok, ms, ''));
+  const recs = typeof Stato !== 'undefined' ? Stato.esportaTutto().concat(Stato.superate()).map(r => r.type === 'impostazioni' ? { ...r, ntfyTopic: undefined, ntfyServer: undefined } : r) : [], allegati: Record<string, string> = {}, tempo = new Promise<string>(ok => ms && setTimeout(ok, ms, ''));
   let mancanti = 0, scaduto = false; tempo.then(() => { scaduto = true; });
   for (const r of new Set(JSON.stringify(recs).match(/imc-img:\w+/g))) {
     const d = scaduto ? Allegati.subito(r) : await Promise.race([Allegati.risolvi(r), tempo]);   // scaduto il tempo: solo ciò che è già in memoria, niente nuovi download
@@ -438,7 +438,6 @@ async function avvia(): Promise<void> {
     : '⚠ Questa finestra non permette di salvare: le modifiche si perdono alla chiusura. Esporta un backup prima di uscire.', 0, dati, [{ testo: 'Backup', fn: dati }]), 800);
   if (DB.riassorbiti) setTimeout(() => avviso('Ho recuperato ' + DB.riassorbiti + (DB.riassorbiti === 1 ? ' dato salvato' : ' dati salvati') + ' nell’archivio ridotto.'), 1000);
   CopieLocali.avvia();   // P0-5 audit 17/12: copia giornaliera dei dati su questo dispositivo, anche senza Drive
-  if (Stato.riparati) setTimeout(() => avviso('Ho messo da parte ' + Stato.riparati + (Stato.riparati === 1 ? ' dato illeggibile' : ' dati illeggibili') + ': il resto funziona.'), 1200);   // U-046
   applicaTema();
   const v = imp().vistaIniziale;
   if (v && v !== 'oggi') { UI.scheda = 'cal'; UI.vista = v; }
