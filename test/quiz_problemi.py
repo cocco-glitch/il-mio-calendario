@@ -3,7 +3,7 @@ Percorso vero: CreaQuiz.avvia → coda → cervello → filtro → due revisori 
 ⭐ Universalità: fonte di fisica in italiano e di chimica in inglese, frasi scritte per il test.
 - P0 a quota 0 il chunk non si carica e nessun prompt o schema nomina i problemi.
 - P1 5 multiple + 2 completamenti + 2 problemi (anche con 1 collegamento): pronti, nella stessa chiamata delle multiple; risultato calcolato dall'app, frase
-     della fonte, un risultato scritto dall'AI non conta. - P2 il cieco sbaglia il conto: decide il secondo revisore, la domanda resta.
+     della fonte, un risultato scritto dall'AI non conta. - P2 il cieco sbaglia il conto: decide un secondo conto cieco; se anche lui trova un altro numero, il problema non passa.
 - P3 formula con unità che non tornano: mai pronta; dopo 2 lotti il posto va a multiple. - P4 «Rigenera tutte» riscrive un problema come problema.
 - P5 si svolge: «Problema con calcolo», scarto dichiarato; senza unità chiede l'unità e non conta come risposta; unità equivalente accettata.
 - P6 sbagliata: il motivo, poi i passaggi uno alla volta; la risposta attesa solo con l'ultimo; il fuoco resta sul tasto; ripresa la sessione, i passaggi restano.
@@ -35,10 +35,11 @@ CHI = {'frasi': ['The amount of substance is the mass divided by the molar mass.
 MOCK = """([M, modo]) => { localStorage.setItem('imc-groq-chiave', 'gsk_test'); window.M = M; window.MODO = modo; window.VISTE = []; const base = mockCervello({ varia: true });
   IA.chiedi = async (m, fase, o) => { const sys = m[0].content, us = m[1].content; VISTE.push({ sys, us, schema: JSON.stringify((o || {}).schema || '') });
     const r = await base(m, o);
+    if (sys.includes('Risolvi problemi con calcolo')) return { ...r, j: { soluzioni: [...us.matchAll(/PROBLEMA (\\d+):/g)].map(x => ({ i: +x[1], conti: '…', risposta: MODO === 'falso' ? '123 ' + M.passi.at(-1).u : M.show })) } };
     if (sys.includes('revisore delle correzioni')) { r.j.correzioni = JSON.parse(us.split('\\n')[1]).map(d => ({ i: d.i, corretta_ok: true, passaggi_ok: true, problema: '' })); return r; }
     if (sys.includes('revisore')) { const bl = us.split('DOMANDE:')[1].split('FONTI:')[0].trim().split(/\\n\\n(?=\\d+\\))/);
       r.j.esiti = bl.map((b, k) => { const e = r.j.esiti[k], f = b.match(/Completa parola(\\d+)/); if (f) return { ...e, risposta: 'valore' + f[1] }; if (b.includes('[collegamento]')) { const voci = [...b.matchAll(/\\n\\s+(\\d)\\) (.+)/g)], dest = [...b.matchAll(/\\n\\s+([A-E])\\) (.+)/g)]; return { ...e, risposta: voci.map(v => v[1] + '-' + dest.find(x => x[2] === 'significato ' + v[2].slice(-1))[1]).join(' ') }; }
-        return b.includes('[problema:') ? { ...e, risposta: MODO === 'cieco' ? '123 ' + M.passi.at(-1).u : 'Viene ' + M.show } : e; }); return r; }
+        return b.includes('[problema:') ? { ...e, risposta: MODO === 'cieco' || MODO === 'falso' ? '123 ' + M.passi.at(-1).u : 'Viene ' + M.show } : e; }); return r; }
     const nf = +((us.match(/(\\d+) completamenti/) || [])[1] || 0), np = +((us.match(/Scrivi anche (\\d+) problem/) || [])[1] || 0), na = +((us.match(/Scrivi anche (\\d+) domand/) || [])[1] || 0); let g = window._g || 0;
     if (nf) r.j.domande = Array.from({ length: nf }, () => { const k = ++g, s = r.j.domande[0]; return { ...s, o: undefined, q: 'Completa parola' + k + ' termine' + k + 'x voce' + k + 'y con ……', a: ['valore' + k], show: 'valore' + k, ew: ['Controlla.'] }; });
     const num = t => +(us.split('\\n\\nFONTI:\\n')[1].split(t)[0].match(/⟨(\\d+)⟩\\s*$/) || [0, 9999])[1];
@@ -72,7 +73,9 @@ with sync_playwright() as p:
         d = r['pr'][0] if r['pr'] else {}
         k = [d.get('show') == M['show'], d.get('t') == 'fill', d.get('lv') == 'Problema', [c['t'] for c in d.get('cit', [])] == M['frasi'], '999 kg' not in json.dumps(d) and 'risultato' not in json.dumps(d), len(d.get('e', [])) == 4]; ok(all(k), 'P1 %s: risultato calcolato dall’app «%s», con le frasi della fonte %s' % (lingua, d.get('show'), '' if all(k) else (k, d)))
     # P2, P3
-    r = genera('Cieco distratto', CHI, 'cieco', nMcq=2, nNum=1); ok(r['n'] == [2, 0, 0, 1] and not r['coda'], 'P2 il revisore cieco sbaglia il conto: decide il secondo, la domanda resta (%s, %s)' % (r['n'], r['coda']))
+    r = genera('Cieco distratto', CHI, 'cieco', nMcq=2, nNum=1); ok(r['n'] == [2, 0, 0, 1] and not r['coda'], 'P2 il revisore cieco sbaglia il conto: un secondo conto cieco dà ragione all’app, la domanda resta (%s, %s)' % (r['n'], r['coda']))
+    v = [x for x in pg.evaluate('VISTE') if 'Risolvi problemi' in x['sys']]; ok(len(v) == 1 and CHI['frasi'][0] in v[0]['us'] and CHI['show'] not in v[0]['us'] and 'm/M_m' not in v[0]['us'], 'P2 il secondo conto è cieco: testo e frasi della fonte, non formule né risultato')
+    r = genera('Formula sbagliata', CHI, 'falso', nMcq=2, nNum=1); ok(r['n'][3] == 0, 'P2 due conti ciechi danno un altro numero: il problema non è pronto, anche se chi ha visto la soluzione lo approva (%s, %s)' % (r['n'], r['coda']))
     for modo in ('unita', 'niente'):
         r = genera('Ripiego ' + modo, CHI, modo, nMcq=4, nNum=2)
         ok(r['n'] == [6, 0, 0, 0] and not r['coda'] and r['pill'].startswith('6/6 pronte'), 'P3 %s: nessun problema pronto, dopo 2 lotti il posto va a multiple (%s, %s, %s)' % (modo, r['n'], r['coda'], r['pill']))

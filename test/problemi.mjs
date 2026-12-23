@@ -53,7 +53,6 @@ const CATTIVI = [
   ['passaggio usato prima', pr(D(['m', 2, 'kg'], g), S(['x', 'P*2', 'N'], ['P', 'm*g', 'N'])), /manca il dato «P»/],
   ['°C come temperatura assoluta', pr(D(['n', 1, 'mol'], ['R', 8.314, 'J/(mol*K)'], ['T', 27, '°C'], ['V', 1, 'm^3']), S(['p', 'n*R*T/V', 'Pa'])), /usa K/],
   ['differenza scritta in °C', pr(D(['m', 1, 'kg'], ['c', 4186, 'J/kg/K'], ['ΔT', 10, '°C']), S(['Q', 'm*c*ΔT', 'J'])), /usa K/],
-  ['gradi fuori dal seno', pr(D(['r', 2, 'm'], ['θ', 90, '°']), S(['l', 'r*θ', 'm'])), /usa rad/],
   ['simbolo ripetuto', pr(D(['a', 1, 'm'], ['a', 2, 'm']), S(['b', 'a*2', 'm'])), /ripetuto/],
   ['risultato zero', pr(D(['a', 1, 'm']), S(['b', 'a-a', 'm'])), /zero/],
   ['divisione per zero', pr(D(['a', 1, 'm'], ['b', 0, 's']), S(['c', 'a/b', 'm/s'])), /finito/],
@@ -94,4 +93,57 @@ t(!P.prepara(dom('Un’auto percorre 100 m a 72 km/h. Quanti secondi impiega?', 
 t(!P.cieco('5 s', cin) && !P.cieco('t = s/v = 100/20 = 5 s', cin) && !P.cieco('Impiega 5 s, perché v = 20 m/s', cin) && P.cieco('Impiega 7 s', cin) && P.cieco('non si può calcolare', cin), 'revisore cieco: il valore giusto dentro una frase');
 { const x = P.forma({ dati: [{ n: 's', v: '1,5·10^3', u: 'm' }, null, { n: 'v', v: 3, u: 'm/s' }], passi: [{ t: 'x', n: 't', f: 't = s/v', u: 's' }] }); t(x.dati.length === 2 && x.dati[0].v === 1500 && x.passi[0].f === 's/v' && !P.esamina(x).length, 'forma: numeri come testo, «t = …» nella formula, voci vuote'); }
 t(P.esamina(P.forma({})).length && P.esamina(P.forma({ dati: 'x', passi: [{ f: {} }] })).length, 'forma: un oggetto qualsiasi non fa danni');
+// ---------- verifica di D (23/12) ----------
+const val = (p, x) => P.valuta(x, p).ok, ris = p => { const e = P.esamina(p); return e.length ? 'NO: ' + e : P.risposta(p); };
+const prep = (q, p) => { const d = dom(q, p); d.no = P.prepara(d).join(); return d; };
+// 1-2. angoli: le funzioni in radianti, i ° convertiti dall'app, anche fuori dal seno
+for (const [n, p, r] of [
+  ['oscillazione: A·sin(ω·t)', pr(D(['A', 10, 'cm'], ['ω', 2, 'rad/s'], ['t', 0.5, 's']), S(['x', 'A*sin(ω*t)', 'cm'])), '8,415 cm'],
+  ['alternating voltage (EN)', pr(D(['V_0', 325, 'V'], ['f', 50, 'Hz'], ['t', 5, 'ms']), S(['V', 'V_0*sin(2*pi*f*t)', 'V'])), '325 V'],
+  ['fase in °', pr(D(['V_0', 100, 'V'], ['φ', 30, '°']), S(['V', 'V_0*sin(φ)^2', 'V'])), '25 V'],
+  ['fase e tempo insieme', pr(D(['A', 2, 'm'], ['ω', 3, '1/s'], ['t', 0, 's'], ['φ', 90, '°']), S(['x', 'A*sin(ω*t+φ)', 'm'])), '2 m'],
+  ['asin in rad', pr(D(['a', 3, 'cm'], ['c', 6, 'cm']), S(['α', 'asin(a/c)', 'rad'])), '0,5236 rad'], ['arctan in °', pr(D(['a', 1, ''], ['b', 1, '']), S(['α', 'arctan(a/b)', '°'])), '45°'],
+  ['angolo usato dopo', pr(D(['a', 3, 'm'], ['c', 6, 'm'], ['F', 10, 'N']), S(['α', 'asin(a/c)', '°'], ['P', 'F*sin(α)', 'N'])), '5 N'],
+  ['arco', pr(D(['r', 2, 'm'], ['θ', 90, '°']), S(['l', 'r*θ', 'm'])), '3,142 m'], ['arco col giro in gradi', pr(D(['r', 2, 'm'], ['θ', 90, '°']), S(['l', 'θ/360*2*pi*r', 'm'])), '3,142 m'],
+  ['sector area, già convertito (EN)', pr(D(['r', 2, 'm'], ['θ', 90, '°']), S(['A', '0.5*r^2*θ*pi/180', 'm^2'])), '3,142 m²'], ['triangolo', pr(D(['α', 50, '°'], ['β', 60, '°']), S(['γ', '180-α-β', '°'])), '70°'],
+  ['angolo complementare', pr(D(['F', 10, 'N'], ['θ', 60, '°']), S(['P', 'F*sin(90-θ)', 'N'])), '5 N'], ['gradi sommati', pr(D(['F', 10, 'N'], ['θ', 60, '°']), S(['P', 'F*sin(θ+30)', 'N'])), '10 N'],
+  ['velocità angolare in °/s', pr(D(['ω', 90, '°/s'], ['r', 2, 'm']), S(['v', 'ω*r', 'm/s'])), '3,142 m/s'],
+  ['decadimento con exp (farmaci)', pr(D(['C_0', 8, 'mg/L'], ['k', 0.1, '1/h'], ['t', 120, 'min']), S(['C', 'C_0*exp(-k*t)', 'mg/L'])), '6,55 mg/L'],
+  ['pH con log10', pr(D(['c', 0.001, 'mol/L'], ['c_0', 1, 'mol/L']), S(['pH', '-log10(c/c_0)', ''])), '3'], ['segno ×', pr(D(['a', 2, 'm'], ['b', 3, 'm']), S(['A', 'a × b', 'm^2'])), '6 m²'],
+]) t(ris(p) === r, n + ': «' + ris(p) + '», atteso «' + r + '»');
+t(/° o rad/.test(P.esamina(pr(D(['F', 10, 'N'], ['θ', 30, '']), S(['P', 'F*sin(θ)', 'N']))).join()) && /° o rad/.test(P.esamina(pr(D(['F', 10, 'N']), S(['P', 'F*sin(30)', 'N']))).join()), 'angolo senza unità dentro il seno: rifiutato');
+t(/unità/.test(P.esamina(pr(D(['A', 1, 'm'], ['t', 2, 's']), S(['x', 'A*sin(t)', 'm']))).join()), 'secondi dentro il seno: rifiutato');
+{ const d = prep('Una forza di 10 N agisce a 30° dal piano. Quanto vale la componente verticale, in N?', pr(D(['F', 10, 'N'], ['θ', 30, '']), S(['P', 'F*sin(θ)', 'N']))); t(!d.no && d.show === '5 N', 'il testo dice 30°, il dato no: riparato (' + d.no + d.show + ')'); }
+// 4. costanti
+for (const k of ['E', 'Pi', 'PI', 'G']) t(RegExp('manca il dato «' + k + '»').test(P.esamina(pr(D(['q', 2, 'C']), S(['F', k + '*q', 'C']))).join()), k + ' mai dichiarata non è una costante');
+t(ris(pr(D(['E', 3, 'N/C'], ['q', 2, 'C']), S(['F', 'E*q', 'N']))) === '6 N' && ris(pr(D(['r', 1, 'm']), S(['A', 'π*r^2', 'm^2']))) === '3,142 m²' && ris(pr(D(['Π', 3, 'Pa'], ['A', 2, 'm^2']), S(['F', 'Π*A', 'N']))) === '6 N', 'E e Π dichiarate, π minuscola');
+// 5. tempi
+for (const [n, x] of [['spazi e a capo', '5' + ' '.repeat(160) + 'm\nx'], ['cifre e spazi', '1 '.repeat(3000) + 'x'], ['punti', '5' + '.'.repeat(5000) + 'x'], ['uguali', '='.repeat(5000)], ['unità lunghissima', '5 ' + 'm*'.repeat(3000)], ['parentesi', '5 ' + '/(m'.repeat(2000)]]) {
+  const t0 = performance.now(); P.valuta(x, cin); P.manca(x, cin); P.cieco(x, cin); const ms = performance.now() - t0; t(ms < 60, 'tempo, ' + n + ': ' + ms.toFixed(0) + ' ms'); }
+// 6. dato e testo dicono la stessa cosa; unità chiesta; percentuali
+{ const F = pr(D(['m', 5, 'kg'], ['a', 2, 'm/s^2']), S(['F', 'm*a', 'N'])); t(/altra unità|«5 g»/.test(prep('Un corpo di 5 g accelera a 2 m/s². Che forza agisce, in N?', F).no), 'testo «5 g», dato 5 kg: rifiutato');
+  t(prep('A 5-kg block accelerates at 2 m/s^2. What force acts on it, in N?', F).q.endsWith('in N?') && prep('Un blocco di 5000 g accelera a 200 cm/s². Quale forza, in N?', F).q.endsWith('in N?'), 'stesso dato in un’altra unità o col trattino: niente da aggiungere');
+  t(/Dati: a = 2 m\/s²\.$/.test(prep('Un corpo di 5 kg accelera per 2 s. Che forza agisce, in N?', F).q), 'il 2 del testo è un tempo: il dato si aggiunge con la sua unità');
+  t(/chiede/.test(prep('Un corpo di 5 kg accelera a 2 m/s². Quanta energia, in J?', F).no), 'unità chiesta di un’altra grandezza: rifiutato');
+  t(prep('Un corpo di 5 kg accelera a 2 m/s². Che forza agisce, in kN?', F).show === '0,01 kN' && prep('A 5 kg body accelerates at 2 m/s². How many newtons act on it?', F).show === '10 N' && prep('Un corpo di 5 kg accelera a 2 m/s². Qual è, in mN, la forza?', F).show === '10000 mN', 'unità chiesta diversa ma equivalente: il risultato passa a quella'); }
+for (const [q, p, r] of [['Una vasca è lunga 2 m, larga 3 m e alta 1 m. Quanti metri cubi d’acqua contiene?', pr(D(['a', 2, 'm'], ['b', 3, 'm'], ['c', 1, 'm']), S(['V', 'a*b*c', 'm^3'])), '6 m³'], ['A tank is 2 m by 3 m by 1 m. How many cubic metres does it hold?', pr(D(['a', 2, 'm'], ['b', 3, 'm'], ['c', 1, 'm']), S(['V', 'a*b*c', 'm^3'])), '6 m³'],
+  ['Una carica di 2 C sente 6 J in A. Quanto vale il potenziale elettrico in A?', pr(D(['q', 2, 'C'], ['E', 6, 'J']), S(['V', 'E/q', 'V'])), '3 V'], ['An engine burns 6 kg over 3 km. How many kg does it burn per km?', pr(D(['m', 6, 'kg'], ['d', 3, 'km']), S(['c', 'm/d', 'kg/km'])), '2 kg/km'],
+  ['Un corpo passa da 20 °C a 70 °C. Di quanti gradi sale?', pr(D(['T_1', 20, '°C'], ['T_2', 70, '°C']), S(['ΔT', 'T_2-T_1', 'K'])), '50 K'], ['Un angolo di 60° e uno di 50°. Quanti gradi misura il terzo?', pr(D(['a', 60, '°'], ['b', 50, '°']), S(['c', 'pi-a-b', 'rad'])), '70°']]) { const d = prep(q, p); t(!d.no && d.show === r, 'unità chiesta: «' + q.slice(-44) + '» ' + d.show + d.no); }
+for (const f of ['a/b*100', '100*a/b', 'a/b', '(a/b)*100']) t(prep('Su 120 pazienti, 30 guariscono. Che percentuale è?', pr(D(['a', 30, 'pazienti'], ['b', 120, 'pazienti']), S(['p', f, '%']))).show === '25%', 'percentuale con ' + f + ': 25%');
+for (const f of ['C*(1+i/100)', 'C*(100+i)/100', 'C+C*i/100']) { const d = prep('A sum of 200 € grows by 5%. What is it now, in €?', pr(D(['C', 200, '€'], ['i', 5, '%']), S(['M', f, '€']))); t(d.show === '210 €' || /togli il 100/.test(d.no), 'percentuale dentro la formula, ' + f + ': ' + d.show + d.no); }
+t(/togli il 100/.test(P.esamina(pr(D(['a', 3, ''], ['b', 4, '']), S(['p', 'a*100^2/b', '%']))).join()), '100 che resta in una percentuale: rifiutato');
+t(prep('Da 20 a 70 °C, 2 kg di acqua (4186 J/(kg·K)). Quanto calore serve, in kJ?', BUONI[12][1]).q.endsWith('in kJ?'), '«da 20 a 70 °C»: l’unità vale per tutti e due');
+// 7. risposte giuste scritte come le scrive una persona
+const DT = pr(D(['Q', 209300, 'J'], ['m', 1, 'kg'], ['c', 4186, 'J/kg/K']), S(['ΔT', 'Q/(m*c)', 'K'])), TA = pr(D(['p', 101325, 'Pa'], ['V', 24.6, 'L'], ['n', 1, 'mol'], ['R', 8.314, 'J/(mol*K)']), S(['T', 'p*V/(n*R)', 'K']));
+{ const d = prep('Si danno 209300 J a 1 kg di acqua (4186 J/(kg·K)). Di quanto sale la temperatura, in °C?', DT); t(!d.no && val(d.num, '50 °C') && val(d.num, '50 K') && val(d.num, '90 °F') && !val(d.num, '323 K'), 'differenza di 50 K: vale anche 50 °C (' + d.no + ')');
+  const a = prep('Una mole di gas occupa 24,6 L a 101325 Pa. Qual è la temperatura, in K?', TA); t(!a.no && val(a.num, '27 °C') && !val(a.num, '300 °C'), 'temperatura assoluta di 300 K: 300 °C resta sbagliato (' + a.no + a.show + ')'); }
+const uno = (v, u) => pr(D(['a', v, u], ['b', 1, '']), S(['x', 'a*b', u]));
+for (const [v, u, ...l] of [[1000, 'm', '1,000 m', '1.000 m', '1 000 m', '1 km'], [12500, 'Pa', '12,500 Pa', '12.500 Pa', '12.5 kPa'], [5, 'N*m', '5 Nm', '5 N·m', '5 N m', '500 Ncm', '5 J'], [120, 'mmHg', '120 mm Hg', '120 mmHg'], [0.05, 'm', '5·10-2 m', '5x10−2 m', '5·10^-2 m', '5 cm', '5e-2 m'],
+  [250, 'µg', '250 mcg', '250 ug', '0,25 mg'], [15, 'm/s', '15 metri al secondo', '15 m al secondo', '15 metres per second', '54 chilometri orari', "54 km all'ora", '15 meters every second'], [1100, '€', '€ 1100', '€1.100', '1100 euro', '1100 €'], [5, 's', 'circa 5 s', '≈ 5 s', 't ≈ 5 s', '~5 s', 'about 5 s', '5 s circa', 'ca. 5 s'],
+  [2, 'm/s^2', '2 metri al secondo quadrato', '2 metres per second squared', '2 metri al secondo al quadrato'], [3, 'm^3', '3 metri cubi', '3 cubic metres'], [4, 'cm^3', '4 cc', '4 mL'], [6, 'mg/kg/d', '6 mg per kg al giorno', '6 mg/kg per day'], [2, 'A*h', '2 Ah', '2000 mAh']])
+  for (const x of l) t(val(uno(v, u), x) && !P.manca(x, uno(v, u)), v + ' ' + u + ': «' + x + '» è giusta' + (P.manca(x, uno(v, u)) ? ' (' + P.manca(x, uno(v, u)) + ')' : ''));
+for (const [v, u, x] of [[5, 'N*m', '5 nm'], [15, 'm/s', '15 m per minuto'], [250, 'µg', '250 mg'], [1000, 'm', '1,5 m'], [0.05, 'm', '5·10 m']]) t(!val(uno(v, u), x), v + ' ' + u + ': «' + x + '» resta sbagliata');
+// 8. scarto in °C
+const TC = pr(D(['T_1', 20, '°C'], ['ΔT', -18.5, 'K']), S(['T_2', 'T_1+ΔT', '°C']));
+t(ris(TC) === '1,5 °C' && val(TC, '1,5 °C') && val(TC, '275 K') && val(TC, '2 °C') && !val(TC, '3 °C') && !val(TC, '270 K') && /0,5/.test(P.nota(TC)), 'gradi Celsius: mezzo grado, e «275 K» vale (' + P.nota(TC) + ')');
 console.log('Problemi ' + ok + '/' + (ok + ko) + (ko ? '' : ' TUTTO OK')); process.exit(ko ? 1 : 0);

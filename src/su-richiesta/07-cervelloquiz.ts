@@ -254,8 +254,8 @@ const CervelloQuiz = (() => {
       }
       if (d.t === 'mcq') { const lettera = x.risposta.trim().toUpperCase(); const k = /^[A-E]$/.test(lettera) ? L.indexOf(lettera) : -1; if (k >= 0 && ordini[i][k] !== 0) cieca.set(i, ordini[i][k]); if (k < 0 || ordini[i][k] !== 0) p.push('il revisore, risolvendola alla cieca, ha scelto un\'altra opzione: la domanda è ambigua o la risposta indicata è sbagliata'); }
       else if (d._cp) p.push(...CO.verdetto(d, x.risposta, ordini[i]));
-      // M3: il risultato l'ha calcolato il codice; se il revisore ne trova un altro può aver sbagliato lui il conto: decide il secondo, che vede formule e passaggi
-      else if (d.num) { const no = PR.cieco(x.risposta, d.num); if (no) { p.push(no); verifica.add(i); } }
+      // M3: il risultato l'ha calcolato il codice; se il revisore ne trova un altro può aver sbagliato lui il conto: decide un secondo conto cieco (PR.riconta)
+      else if (d.num) { const no = PR.cieco(x.risposta, d.num); if (no) p.push(no); }
       else if (!giustaR(String(x.risposta || ''), d.a || [])) p.push('il revisore ha completato con «' + String(x.risposta || '').slice(0, 40) + '»: rendi la frase univoca o aggiungi la variante se corretta');
       // 09/12 (giudici sul collaudo v2: 2 buone su 4 sospese così): un'applicazione non confermata non è un difetto della domanda; fuori dai lotti per applicazione
       // la domanda resta e perde solo l'etichetta (non conta come coperta)
@@ -286,6 +286,7 @@ const CervelloQuiz = (() => {
       }
       esiti.set(i, p);
     }
+    if (ds.some(d => d.num)) await PR.riconta(ds, esiti, m => chiediMisurato(misure, m, 'revisiona', { evita, temp: 0, ...extra }));
     // Il primo giudizio resta cieco. Solo dopo la soluzione controlliamo il materiale che leggerà lo studente.
     // 09/12 (banco del secondo revisore con AI vera sulle 41 pronte giudicate da Opus e Sonnet): ogni distrattore va col SUO «perché» (prima opzioni e motivi
     // in due elenchi da allineare a mente) e il revisore risponde sì/no per punto; il verdetto lo decide il codice. Fermate 4-8 difettose su 13 in più.

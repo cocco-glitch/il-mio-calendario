@@ -29,7 +29,7 @@ const Calcolo = (() => {
     return o;
   }
   /** Valuta un'espressione (numeri con virgola o punto, + - * / ^ %, parentesi, funzioni, variabili). */
-  function valuta(espr: string, vars: Record<string, number> = {}): number {
+  function valuta(espr: string, vars: Record<string, number> = {}, fun = FUN): number {   // `fun`: i problemi del quiz usano le stesse funzioni in radianti
     const tk = tokens(espr); let p = 0;
     const vede = (t: string, v?: string) => p < tk.length && tk[p].t === t && (v == null || tk[p].v === v);
     const somma = (): number => { let x = prodotto(); while (vede('o', '+') || vede('o', '-')) { const op = tk[p++].v, y = prodotto(); x = op === '+' ? x + y : x - y; } return x; };
@@ -46,10 +46,10 @@ const Calcolo = (() => {
       if (vede('id')) {
         const nome = tk[p++].v, k = nome.toLowerCase();
         // 23/12: con la parentesi la funzione prende solo quella, la potenza viene dopo: sin(45)^2 = 0,5 (prima leggeva sin(45²)). Vale anche sin^2(45)
-        if (FUN[k] && !(nome in vars)) {
+        if (fun[k] && !(nome in vars)) {
           let n = 1; if (vede('o', '^') && tk[p + 1]?.t === 'n' && tk[p + 2]?.t === 'p' && tk[p + 2].v === '(') { n = parseFloat(tk[p + 1].v); p += 2; }
-          if (vede('p', '(')) return Math.pow(FUN[k](primario()), n);
-          if (vede('n') || vede('id')) return FUN[k](potenza());
+          if (vede('p', '(')) return Math.pow(fun[k](primario()), n);
+          if (vede('n') || vede('id')) return fun[k](potenza());
         }
         if (nome in vars) return vars[nome];
         if (nome in COST || k === 'pi') return COST[k];   // 23/12: G ed E maiuscole non sono g ed e
@@ -90,7 +90,7 @@ const Calcolo = (() => {
     for (const i of inizi) { const r = prova(espr.slice(i)); if (r !== null) return r; }
     return null;
   }
-  return { valuta, variabili, formatta, suggerisci };
+  return { FUN, valuta, variabili, formatta, suggerisci };
 })();
 
 /** Aggancia i calcoli dopo «=» a una textarea: suggerimento sopra il campo, Invio o tocco per inserirlo. */
