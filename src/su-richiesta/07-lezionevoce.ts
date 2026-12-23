@@ -202,7 +202,7 @@ const LezioneVoce = (() => {
     async function ciclo(g: number): Promise<void> {
       const i = lz.pos, sc = lz.schermate[i], N = lz.schermate.length, L = lz.livello;
       if (!sc || !await finche(() => sc.testo && sc.livello === L && corpo.querySelector('.lz-testo p:not(.scheletro)') && !corpo.querySelector('.lz-testo .scheletro'), g)) return;
-      await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); await Ascolta.pronuncia(); await prendi(); if (g !== giro) return;
+      await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); await Ascolta.pronuncia(); if (!tts && claudeRuntime()) conto.textContent = 'Preparo la voce…'; await prendi(); if (g !== giro) return;
       for (;;) {
         // la rispiegazione è sempre in italiano (prompt di Lezione); sullo schermo: i <p> dopo l'etichetta (modello e prerequisiti in fondo)
         const d = attesa = nuova(), t = d ? d.ripara! : sc.testo;

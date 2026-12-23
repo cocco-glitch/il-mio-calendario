@@ -28,7 +28,8 @@ const VoceStudio = (() => {
   const disponibile = (): boolean => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
   let turno = 0;
   // 16/12: nell'artefatto la voce di Claude (capacità tts) per quiz, flashcard e lezione: un solo motore. claude.use() può metterci
-  // decine di secondi la prima volta: ogni lettura la aspetta al massimo 2 s, poi usa la voce del sistema, ma non rinuncia per sempre.
+  // decine di secondi la prima volta: ogni lettura la aspetta, poi usa la voce del sistema, ma non rinuncia per sempre. 23/12 (utente, iPad: icona
+  // audio presente e lezione muta): 2 s erano pochi; scaduti, le righe passavano senza suono e accendere l'audio non le faceva ripartire. Ora 15 s.
   type Tts = { speak(r: { text: string; language?: string; rate?: number; voice?: string }[]): Promise<unknown>; stop(): void};
   let tts: Tts | null = null, no = false, parla = false;
   let ult: 'it' | 'en' = 'it';   // lingua dell'ultima lettura: una lettura di sole frasi dell'app resta nella stessa
@@ -45,7 +46,7 @@ const VoceStudio = (() => {
     const mio = ++turno;
     const vl = await locali();
     avvia(); await Ascolta.pronuncia();
-    if (pronta && !tts && !no) await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]);
+    if (pronta && !tts && !no) await Promise.race([pronta, new Promise(r => setTimeout(r, 15e3))]);
     const claude = tts && !no ? tts : null;
     if (mio !== turno || !claude && !disponibile()) return;
     if (!claude) speechSynthesis.cancel();
@@ -69,8 +70,8 @@ const VoceStudio = (() => {
     });
   }
   /** L2 (20/12): la voce di Claude per il lettore della lezione (righe con id, pausa, velocità dal vivo, tasto audio dell'host);
-   *  null nella PWA o se tarda più di 2 s (si riprova alla lettura dopo). */
-  async function claude(): Promise<Tts | null> { avvia(); await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]); return no ? null : tts; }
+   *  null nella PWA o se tarda più di 15 s (si riprova alla lettura dopo). */
+  async function claude(): Promise<Tts | null> { avvia(); await Promise.race([pronta, new Promise(r => setTimeout(r, 15e3))]); return no ? null : tts; }
   function ferma(): void { turno++; parla = false; if (tts) tts.stop(); if (disponibile()) speechSynthesis.cancel(); }
   const LETTERE = 'ABCDEFGH';
   /** Domanda con le opzioni nell'ordine mostrato («A: …»), così si risponde toccando la lettera sentita. */

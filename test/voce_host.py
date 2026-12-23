@@ -2,6 +2,7 @@
 c'è solo dopo soundButton(el), a suono spento speak() è rifiutata («stopped»), onSound dice lo stato all'inizio SOLO se è noto.
 - A in ogni ordine di avvio (stato detto prima o dopo il tasto, tasto lento, nessun evento), acceso l'audio la lezione parla, anche riaperta;
     finché è spento la barra dice «Accendi l'audio». Rosso prima: con lo stato detto PRIMA del tasto restava muta per sempre.
+- A bis la voce di Claude arriva dopo 4 s (rosso prima: dopo 2 s le righe passavano mute e l'icona non faceva niente): la barra dice «Preparo la voce…».
 - B voce rifiutata per un guasto (limite, non disponibile, serve un tocco): l'avviso dice il motivo e il tasto è «Riprendi»; tolto il guasto, «Riprendi» parla.
 - C app andata in secondo piano (stopped/hidden): nessun avviso, «Riprendi» pronto, e un tocco riprende.
 Servizi simulati: window.claude (sample, tts). Chromium 820×1180 su dist-artefatto. Nessuna attesa fissa."""
@@ -23,7 +24,7 @@ BIO = ['Il potenziale di membrana a riposo dipende dalla diversa concentrazione 
 D1 = {'domande': [{'q': 'Da cosa dipende il potenziale di membrana a riposo?', 'opts': ['Dalla concentrazione degli ioni', 'Dal colore', 'Dalla temperatura', 'Dai nuclei'],
                    'giusta': 'Dalla concentrazione degli ioni', 'spieg': 'Dipende dai gradienti [p. 1].'}]}
 D2 = {'domande': [{'q': 'Quanti ioni sodio porta fuori la pompa?', 'opts': ['Tre', 'Due', 'Uno', 'Quattro'], 'giusta': 'Tre', 'spieg': 'Tre fuori [p. 3].'}]}
-SAMPLE = """window.claude = { use: async c => c === 'tts' ? window.__tts : c !== 'sample' ? null : async (turni, o) => {
+SAMPLE = """window.claude = { use: async c => c === 'tts' ? new Promise(r => setTimeout(() => r(window.__tts), window.__modo.use || 0)) : c !== 'sample' ? null : async (turni, o) => {
   const p = turni.map(t => typeof t.content === 'string' ? t.content : JSON.stringify(t.content)).join('\\n'); let t;
   if (p.includes('domande di verifica')) t = JSON.stringify(p.includes('«potenziale di membrana»') ? %s : %s);
   else if (p.includes('«potenziale di membrana»')) t = 'Il potenziale a riposo nasce dai gradienti degli ioni [p. 1].\\n\\nI canali del potassio lo rendono negativo [p. 2].';
@@ -72,6 +73,10 @@ with sync_playwright() as pw:
             ok(prova(pg, "() => __s.letture.length === %d && document.querySelector('.lz-voce-n').textContent.startsWith('Paragrafo')" % (n + 1)), 'A %s, %s: acceso l\'audio, la lezione parla (%s)' % (nome, volta, pg.evaluate(BARRA)))
             pg.evaluate("() => history.back()"); aspetta(pg, "() => !document.querySelector('.lz-voce') && __s.slot === null")
         ctx.close()
+    ctx, pg = pagina(b, {'evento': 1, 'iniziale': 1, 'use': 4000}); pg.evaluate(APRI)
+    ok(prova(pg, "() => document.querySelector('.lz-voce-n')?.textContent === 'Preparo la voce…'"), 'A bis voce in ritardo: la barra lo dice (%s)' % pg.evaluate(BARRA))
+    ok(prova(pg, "() => __s.slot && document.querySelector('.lz-voce-n')?.textContent === 'Accendi l’audio'"), 'A bis arrivata la voce: «Accendi l’audio» (%s)' % pg.evaluate(BARRA))
+    pg.evaluate("() => __accendi()"); ok(prova(pg, "() => __s.letture.length === 1 && __s.letture[0][0] === 't'") and not pg.evaluate("() => __s.rifiuti.length"), 'A bis acceso l\'audio, parla dal titolo, nessuna lettura persa prima'); ctx.close()
     for codice, testo in (('rate_limited', 'è al limite'), ('unavailable', 'non risponde (unavailable)'), ('no_gesture', 'non risponde (no_gesture)')):
         ctx, pg = pagina(b, {'errore': codice, 'evento': 1}); pg.evaluate(APRI); aspetta(pg, "() => !!__s.slot"); pg.evaluate("() => __accendi()")
         ok(prova(pg, "() => document.body.textContent.includes(%s) && document.querySelector('.lz-voce [data-az=pausa]').textContent === 'Riprendi'" % json.dumps('La voce di Claude ' + testo)), 'B %s: motivo detto e «Riprendi» pronto (%s)' % (codice, pg.evaluate(BARRA)))
