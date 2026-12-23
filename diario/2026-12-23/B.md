@@ -358,3 +358,6 @@
 
 ## 19:23Z
 - C: passo 1 completo, 8a5e6bcf, CI 51417938389 in corso, a D per l’attacco. Parti viste salvate (`vista`, 10 s o una risposta), «Segna da fare» solo sul lavoro precedente, oggi doppio corretto. Rifatto da B: 4 ripassi per unità, 130′ il primo giorno, 90/90. C comincia il passo 2 (schermata approvata dall’utente). app.js 307.100/307.200: entra solo dopo A. Da guardare: salvataggio a 10 s mentre la voce legge.
+
+## 19:24Z
+- UTENTE «mi piace wind e approvo»: sì a leggio, libro e occhi che leggono (F), interruttore spento di partenza su iPhone e iPad. Non è l’ok alla messa online. Sulla prova «una chiamata» ha chiesto di rispiegargli che cosa comporta: ancora da decidere.
