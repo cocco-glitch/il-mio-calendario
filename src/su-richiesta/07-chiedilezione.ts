@@ -70,26 +70,38 @@ const ChiediLezione = (() => {
   }).join('\n\n');
   // ---- conti: si rifanno con la calcolatrice dell'app (Calcolo, senza eval). Regole sulla scrittura di un conto, per ogni materia ----
   const piatto = (x: string) => x.replace(CIT, '').replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/(?<![\d.,])[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+(?!\d)/g, y => y.replace(/\D/g, '')).replace(/[⁻⁰¹²³⁴-⁹]+/g, y => '^' + [...y].map(z => z === '⁻' ? '-' : '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(z)).join(''));
-  /** «12 / √36 = 2»: il conto, «circa», il risultato, la percentuale. Non «s / √36 = 2», né «= 12 / 6» o «= 3 milioni». */
-  const CONTO = /(?<![\p{L}\d.,])(?<![(√^*/+-]\s*)([\d(√][\d.,\s()√%^*/+-]*)(=|≈)\s*(circa\s+)?(-?\d+(?:[.,]\d+)*(?:\s*\*\s*10\^-?\d+)?)(%?)(?![.,]?\d|\s*[*/^]|\s*[+-]\s*[\d(√]|\s*(?:mil|thou|bil|resto))/giu;
+  /** «12 / √36 = 2»: il conto, «circa», il risultato, la percentuale. Non «s / √36 = 2», né «= 12 / 6» o «= 3 milioni» («3 milligrammi» sì). */
+  const CONTO = /(?<![\p{L}\d.,])(?<![(√^*/+-]\s*)([\d(√][\d.,\s()√%^*/+-]*)(=|≈)\s*(circa\s+)?(-?\d+(?:[.,]\d+)*(?:\s*\*\s*10\^-?\d+)?)(%?)(?![.,]?\d|\s*[*/^]|\s*[+-]\s*[\d(√]|\s*(?:mil(?!li(?!on))|thou|bil|resto))/giu;
   /** «1.250» si legge in due modi: valgono tutti e due. «4 / 2·10^-4» divide per tutto il numero. */
   const fa = (z: string) => [z.replace(/(?<![\d.,^]|\^-)(\d+(?:[.,]\d+)*)\s*\*\s*(10\^-?\d+)/g, '($1*$2)')].flatMap(x => [x, x.replace(/(?<![\d.,])([1-9]\d{0,2})[.,](?=\d{3}(?!\d))/g, '$1')]).flatMap(y => { try { return [Calcolo.valuta(y)]; } catch { return []; } });
   /** `n` arrotonda `v`: mezza unità dell'ultima cifra e mai più del 15% («1» non è 1,41); con «circa» basta il 5%. */
   const torna = (v: number, n: string, circa = false) => Locale.numeri(n).some(x => x.l.some(y => { const d = Math.abs(Math.abs(+y) - Math.abs(v)), m = Math.abs(v); return d <= .15 * m && d <= .5001 / 10 ** (y.split('.')[1] || '').length || circa && d <= .05 * m; }));
   /** 23/12 (attacco di D): ciò che una frase nega non è detto. Via dal «non» alla fine dell'inciso («non meno di 30» resta detto) e «30 è sbagliato». */
   const detto = (x: string) => x.replace(/(?<!\p{L})(?:non|né|anziché|invece di)(?!\p{L})(?:(?![.!?;:,(]\s|\s(?:ma|e|però|quindi|solo|meno|più|oltre)\s).)*|\d[\d.,]*(?=\s+(?:\p{L}+\s+)?(?:(?:è|sono)\s+)?(?:non|sbagliat|errat|fals))|(?<!\p{L})(?:dici|scrivi|detto|scritto|tu[oae]i?)\s(?:che\s\p{L}+\s)?-?\d[\d.,]*/giu, '');
-  /** «-0,4 sta fra 0 e -1», «620 operai sono più di 500», «620 > 500». */
-  const CONFRONTO = /(-?\d+(?:[.,]\d+)*)([^.!?;:,\d]{0,40}?)(?:(?:fra|tra|between)\s+(-?\d+(?:[.,]\d+)*)\s+(?:e|and)|(più\s(?:\p{L}+\s)?d|maggior|superior|sopra|super|above|more|greater|>)|meno\s(?:\p{L}+\s)?d|minor|inferior|sotto|below|less|<)[^.!?;:\d]{0,20}?(-?\d+(?:[.,]\d+)*)/giu;
+  /** «-0,4 sta fra 0 e -1», «620 operai sono più di 500», «620 > 500», «900 mg è meno di 2 g». */
+  const CONFRONTO = /(-?\d+(?:[.,]\d+)*)([^.!?;:\d]{0,60}?)(?:(?:fra|tra|between)\s+(-?\d+(?:[.,]\d+)*)([^.!?;:,\d]{0,15}?)\s+(?:e|and)|(più\s(?:\p{L}+\s)?d|maggior|super|sopra|above|more|greater|>)|meno\s(?:\p{L}+\s)?d|minor|inferior|sotto|below|less|<)[^.!?;:\d]{0,20}?(-?\d+(?:[.,]\d+)*)/giu;
+  /** L'unità subito dopo un numero: parola e coda. Con una coda («mg/kg», «mg al giorno», «m²», «metri quadri») è un'altra unità. */
+  const UNITA = /^\s*(?!(?:è|e|ed|sono|er[ao]n?o?|st?a(?:nno)?|rest\p{L}*|non|o|ma|quindi|perciò|perché|che|cioè|in|di|da|a|per|con|se|circa|is|are|was|and|or|so|but)(?!\p{L}))([%°\p{L}µ]+)((?:\^-?\d|\s*\/\s*\p{L}+|\s(?:per|al|alla|ogni|an?)\s\p{L}+|\sall['’]\p{L}+|\sl['’](?:ora|una)|\s(?:quadr|cub|orar|giornalier)\p{L}+)*)(?:\s(?:di|of)\s\p{L}+)?/iu;
+  /** Massa, volume, lunghezza e tempo, IT ed EN: grandezza e valore di un'unità. Mesi, anni e temperature restano parole qualsiasi. */
+  const misura = (u: string): [string, number] | undefined => {
+    const x = u.toLowerCase().replace(/gramm?[oie]?s?$/, 'g').replace(/lit(?:r[oie]|er)s?$/, 'l').replace(/met(?:r[oie]|er)s?$/, 'm').replace(/^[ck]h?il[oi]s?/, 'k').replace(/^(?:micro|mc(?=g)|μ)/, 'µ').replace(/^milli/, 'm').replace(/^centi/, 'c').replace(/^deci/, 'd'),
+      m = /^([µmcdk]?)([glm])$/.exec(x === 'k' ? 'kg' : x), i = [/^s(?:ec.*)?$/, /^min(?:ut.+)?$/, /^(?:or[ae]|h|hours?)$/, /^(?:giorn[oi]|days?)$/].findIndex(y => y.test(x));
+    return i >= 0 ? ['t', [1, 60, 3600, 86400][i]] : m ? [m[2], m[1] ? [1, 1e3, 1e4, 1e5, 1e9]['µmcdk'.indexOf(m[1])] : 1e6] : undefined;
+  };
   /** Un numero dato come risultato («sono 30», «vale circa 30», «it's 30»), e le parole con cui si chiede conferma. */
   const ESITO = '(?<!\\p{L})(?:è|sono|fa|fanno|vale|valgono|dà|danno|viene|esce|risult\\p{L}*|divent\\p{L}*|ottien\\p{L}*|is|are|be|it|it\'s|get|got|=)\\s+(?:(?!con|with|se|if)\\p{L}+\\s+)?-?\\d+(?:[.,]\\d+)*',
     CONFERMA = /(?<!\p{L})(?:vero|giust|corrett|esatt|conferm|torna|sbagli|(?:ok|no|right|correct|wrong)(?!\p{L}))/iu;
   const PER100 = /\*\s*100(?![\d.,])|(?<![\d.,])100\s*\*/;
+  /** Numeri in lettere anche composti, IT ed EN: «ventuno», «duecentocinquanta», «twenty-one», «two hundred and fifty» (non «sette otto»). */
+  const V = Locale.NUMERI_PAROLA, ATOMO = [...V.keys(), 'mila'].sort((a, b) => b.length - a.length).map(k => k.replace(/(?<=nt)[iao]$/, '(?:$&|(?=uno|otto))')).join('|'), W = '(?:' + ATOMO + ')+',
+    LETTERE = RegExp('(?<!\\p{L})' + W + '(?:(?<=ty)-' + W + '|\\s(?:hundred|thousand)|(?<=hundred|thousand)\\s(?:and\\s(?!\\S+\\s(?:hundred|thousand)))?' + W + ')*(?!\\p{L})', 'gu');
+  const inCifre = (x: string) => { let c = 0, m = 0; for (const a of x.match(RegExp(ATOMO, 'g'))!) { const v = V.get(a) ?? V.get(a + 'i') ?? V.get(a + 'a') ?? V.get(a + 'o') ?? 1e3; if (v < 100) c += v; else { c = (c || 1) * v; if (v > 100) { m += c; c = 0; } } } return '' + (m + c); };
   /** I numeri della risposta che reggono: di un conto, delle risposte di prima, o dello studente se sono i dati del suo caso e non il risultato di cui chiede conferma.
    *  Limite accettato (B, 23/12): un numero sbagliato scritto senza conto, ma che per caso sta nelle pagine, passa come prima. `no` = un conto scritto che non torna. */
   function conti(j: any, testo: string, libro: string, scambi: { q: string; r: string }[] = [], domanda = ''): { si: string; no?: string; tuoi?: string[] } {
     const t = piatto(testo), miei = Locale.numeri(t), si: string[] = [], scritti: string[][] = [], K: { e: string; v: number }[] = [];
     const centesimo = (x: string) => String(+(+x.replace(',', '.') / 100).toFixed(9));   // «40%» e «0,4» sono lo stesso numero, «0,4%» no
-    const cifre = (x: string) => piatto(x.toLowerCase().replace(/\p{L}+/gu, w => String(Locale.NUMERI_PAROLA.get(w) ?? (/^(?:tripl|terz|third)/.test(w) ? 3 : /^(?:quadrupl|quart)/.test(w) ? 4 : w))).replace(/(\d+) (?:decim|tenth)\p{L}+/gu, '$& 0.$1').replace(/(\d+(?:[.,]\d+)?)\s*(?:%|per ?cent)/g, (x, a: string) => x + ' ' + centesimo(a)));
+    const cifre = (x: string) => piatto(x.toLowerCase().replace(/é/g, 'e').replace(LETTERE, inCifre).replace(/\p{L}+/gu, w => /^(?:tripl|terz|third)/.test(w) ? '3' : /^qua(?:drupl|rt)/.test(w) ? '4' : w).replace(/(\d+) (?:decim|tenth)\p{L}+/gu, '$& 0.$1').replace(/(\d+(?:[.,]\d+)?)\s*(?:%|per ?cent)/g, (x, a: string) => x + ' ' + centesimo(a)));
     const pct = (n: { n: string; i: number }) => /^\s*(?:%|per ?cent)/.test(t.slice(n.i + n.n.length));
     const forme = (n: { l: string[] }) => n.l.map(y => y.replace('-', '')), valori = (x: string) => new Set(Locale.numeri(x).flatMap(forme)), tutte = cifre([libro, domanda, ...scambi.map(x => x.q + '\n' + x.r)].join('\n')), noti = valori(tutte);
     const perc = Array.from(tutte.matchAll(/([\d.,]*\d)\s*(?:%|per ?cent)/g), m => +m[1].replace(',', '.')), diP = (x = '') => Locale.numeri(x).some(n => perc.some(v => torna(v, n.n)));
@@ -107,8 +119,8 @@ const ChiediLezione = (() => {
     }
     for (const l of [...(Array.isArray(j?.conti) ? j.conti : []).slice(0, 8).map((x: unknown) => [x]), ...scritti]) {
       const pezzi = l.map((x: unknown) => piatto(una(x)).split('=')[0].slice(0, 120)).filter((e: string) => /^(?:[^a-z]|sqrt|log|ln|exp|sin|cos|tan|pi)*$/i.test(e)) as string[];
-      // 1, 2 e 100 sono liberi, 1000 solo per moltiplicare o dividere; ma almeno un numero è un dato, e il conto non lo ripete e basta
-      const dati = (e: string) => Locale.numeri(e.replace(/([*/])\s*1000(?![\d.,])|(?<![\d.,])1000\s*(?=[*/])/g, '$1 ')).filter(n => !/^(?:1|2|100)$/.test(n.n));
+      // 1, 2 e 100 sono liberi (se non li ha scritti lo studente), 1000 solo per moltiplicare o dividere; e nella media di n valori anche n; ma almeno un numero è un dato, e il conto non lo ripete e basta
+      const chiesti = valori([domanda, ...scambi.map(x => x.q)].join('\n')), dati = (e: string) => Locale.numeri(e.replace(/(\([^()]+\))\s*\/\s*(\d+)(?![\d.,])/g, (x, a: string, n: string) => a.split('+').length === +n ? a : x).replace(/([*/])\s*1000(?![\d.,])|(?<![\d.,])1000\s*(?=[*/])/g, '$1 ')).filter(n => !/^(?:1|2|100)$/.test(n.n) || chiesti.has(n.n));
       if (pezzi.some(e => dati(e).every(n => forme(n).some(y => noti.has(y)) || K.some(k => torna(k.v, n.n))) && (dati(e).length || noti.has('100') && e.includes('100')))) for (const e of pezzi) for (const v of fa(e)) if (dati(e).length !== 1 || !torna(v, dati(e)[0].n)) { K.push({ e, v }); if (PER100.test(e) || diP(e.split('/')[0])) perc.push(v); }
     }
     for (const k of K.reverse()) {   // dall'ultimo: vale il conto che dà un numero della risposta, o un passaggio di un conto che vale
@@ -116,23 +128,29 @@ const ChiediLezione = (() => {
     }
     const num = (x: string) => +Locale.numeri(x)[0].l[0], ha = (x: string, l: Set<string>) => [...valori(x)].some(y => l.has(y)), di = (x: string[] | null) => valori((x || []).join(' ; '));
     // chi ha detto per primo un numero: il libro, Wind (già controllato) o lo studente
-    let suo = cifre(libro); const lui = new Set<string>(), male = new Set<string>(), falsi = new Set<string>();
+    let suo = cifre(libro); const lui = new Set<string>(), male = new Set<string>();
     for (const x of [...scambi, { q: domanda, r: '' }]) {
       const c = valori(suo); for (const y of valori(cifre(x.q))) if (!c.has(y)) lui.add(y);
       const w = cifre(x.r).replace(/\d+(?:[.,]\d+)*/g, y => ha(y, lui) ? ' ' : y); suo += '\n' + w; si.push(w);
       for (const y of di(x.q.match(RegExp(CONFERMA.test(x.q) ? ESITO + '|(?:^|[.!?,:;]\\s)-?\\d+(?:[.,]\\d+)*' : ESITO + '(?:\\s\\p{L}+)?\\s*\\?', 'giu')))) male.add(y);
     }
-    // un numero dello studente non vale se la domanda ne chiede conferma o se il confronto con le pagine è falso; negato, attribuito a lui o in un confronto vero, sì.
-    // Il resto sono i dati del suo caso: valgono, e l'app scrive che non vengono dal libro (`tuoi`)
-    const regge = valori(suo + ' ; ' + si.join(' ; ')), resta = detto(t.replace(CONFRONTO, (x, a: string, fra: string, b: string, piu: string, c: string) => {
-      if (!ha(a, lui) || !ha(c, regge) || b && !ha(b, regge)) return x;
-      const A = num(a), C = num(c); if ((b ? (A - num(b)) * (A - C) < 0 : piu ? A > C : A < C) !== /(?<!\p{L})non(?!\p{L})/iu.test(fra)) return ha(a, male) && CONFERMA.test(t) ? x : ' ';   // «8890 è più di 500, quindi è giusto» non conferma 8890
-     
-      if (fra.replace(/(?<!\p{L})non(?!\p{L})/iu, '').trim().split(/\s+/).length < 3) for (const y of valori(a)) falsi.add(y); return x;   // «82 anni la dose è meno di 50» non confronta 82
-    })), d = valori(resta), sono = (n: typeof miei[0]) => pct(n) ? [centesimo(n.n), ...forme(n).filter(y => !perc.some(v => centesimo(String(v)) === y))] : forme(n);
-    const retti = miei.filter(n => sono(n).some(y => regge.has(y))), detti = (n: typeof miei[0]) => forme(n).some(y => d.has(y));
-    const suoi = miei.filter(n => !retti.includes(n) && sono(n).some(y => lui.has(y)) && !forme(n).some(y => falsi.has(y) || detti(n) && male.has(y))); si.push(...[...retti, ...suoi].map(n => n.n));
-    return { tuoi: [...new Set(suoi.filter(detti).map(n => n.n + (pct(n) ? '%' : '')))], si: si.join(' ; ').replace(/(?<![\d.,])\d{4,}(?![.,]?\d)/g, n => n + ' ; ' + n.replace(/\B(?=(\d{3})+$)/g, ' ')) };
+    // un numero dello studente non vale se la domanda ne chiede conferma; negato, attribuito a lui o in un confronto vero, sì. Un confronto falso ferma la risposta.
+    // Ogni numero che viene solo da lui vale con la riga che dice che non è del libro (`tuoi`): accanto può stare una conclusione falsa, e il codice non la vede
+    const regge = valori(suo + ' ; ' + si.join(' ; ')); let falso = '';
+    const resta = detto(t.replace(CONFRONTO, (x, a: string, fra: string, b: string, trab: string, piu: string, c: string, i: number) => {
+      const N = b ? [a, b, c] : [a, c]; if (!ha(a, lui) && !ha(c, lui) || !N.every(y => ha(y, lui) || ha(y, regge))) return x;
+      // unità uguali o taciute: valgono le cifre; note e della stessa grandezza: si convertono; se no nessun giudizio
+      const U = [UNITA.exec(fra), UNITA.exec(t.slice(i + x.length))], M = U.map(u => u && !u[2] ? misura(u[1]) : undefined), noti = M[0] && M[1] && M[0][0] === M[1][0], nome = (u: RegExpExecArray) => u[1].toLowerCase().replace(/[aeios]+$/, '') + u[2];
+      if (!noti && (U[0] && U[1] && nome(U[0]) !== nome(U[1]) || fra.includes(','))) return x;
+      const uB = UNITA.exec(trab || ''), mB = uB && misura(uB[1]), v = (y: string, m?: [string, number] | null) => +(num(y) * (noti ? m![1] : 1)).toPrecision(9), A = v(a, M[0]), C = v(c, M[1]), non = /(?<!\p{L})non(?!\p{L})/iu;
+      if ((b ? (A - v(b, mB || M[1])) * (A - C) < 0 : piu ? A > C : A < C) !== non.test(fra)) return ha(a, male) && /giust|corrett|esatt/i.test(t) ? x : ' ';   // «8890 è più di 500, quindi è giusto» non conferma 8890
+      if (fra.replace(U[0]?.[0] || '', '').replace(non, '').trim().split(/[\s'’]+/).length < 3) falso = x; return x;   // «82 anni la dose è meno di 50» non confronta 82
+    })); if (falso) return { si: '', no: 'il confronto «' + falso + '» non è vero' };
+    const d = valori(resta), sono = (n: typeof miei[0]) => pct(n) ? [centesimo(n.n), ...forme(n).filter(y => !perc.some(v => centesimo(String(v)) === y))] : forme(n);
+    // «i tuoi 5 tempi», se nella domanda ne ha scritti cinque
+    const retti = miei.filter(n => sono(n).some(y => regge.has(y)) || /(?<!\p{L})(?:tuoi|tue|quest[ei]|your|these)\s$/iu.test(t.slice(0, n.i)) && [domanda, ...scambi.map(x => x.q)].some(q => Locale.numeri(q).length === +n.n));
+    const suoi = miei.filter(n => !retti.includes(n) && sono(n).some(y => lui.has(y)) && !forme(n).some(y => d.has(y) && male.has(y))); si.push(...[...retti, ...suoi].map(n => n.n));
+    return { tuoi: [...new Set(suoi.map(n => n.n + (pct(n) ? '%' : '')))], si: si.join(' ; ').replace(/(?<![\d.,])\d{4,}(?![.,]?\d)/g, n => n + ' ; ' + n.replace(/\B(?=(\d{3})+$)/g, ' ')) };
   }
   /** La risposta controllata, o `no` = che cosa non va (per l'unica seconda richiesta) e `resto` = ciò che si può mostrare lo stesso. */
   function leggi(j: any, c: CtxChiedi, oltre: PagChiedi[]): RispostaChiedi | { no: string; resto?: RispostaChiedi } {
@@ -157,14 +175,14 @@ const ChiediLezione = (() => {
       const f = TestoWind.frasi(t.replace(/\s+/g, ' ')).filter(x => !c.aperte.some(a => piane(x).includes(piane(a.giusta))));
       return { esito: e, testo: f.length ? f.join(' ') : 'È una delle domande qui sotto: rileggi' + cita(sue[0] || c.mie[0].s) + ' e prova tu.' };
     }
-    const S = c.scambi.slice(-2), libro = pag.map(p => p.testo).join('\n'), k = conti(j, t, libro, S.map(x => ({ q: x.q, r: x.r.replace(CIT, '') })), c.domanda);
+    const libro = pag.map(p => p.testo).join('\n'), k = conti(j, t, libro, c.scambi.slice(-2), c.domanda);
     if (k.no) return manca ? solo : { no: k.no }; const fonti = libro + '\n' + k.si, coda = (x: string) => { const l = (k.tuoi || []).filter(n => piatto(x).includes(n.replace('%', ''))); return x + (l.length ? '\n\nDal tuo messaggio, non dal libro: ' + l.join(', ') + '.' : ''); };
     // mai un moncone: se un numero inventato porta via la prima frase, o più di metà, non si mostra niente
     const divise = (x: string) => x.replace(CIT, '').split(/\n\s*\n/).flatMap(TestoWind.frasi).map(piane), no = Locale.fedele(t, fonti, pag), prima = divise(t);
     t = TestoWind.senzaNumeri(t, fonti, pag); const dopo = divise(t), vie = prima.filter(x => !dopo.some(y => x.endsWith(y)));
     if (/^numeri/.test(Locale.fedele(t, fonti, pag)) || vie.length) {
       if (manca) return solo;
-      return { no: no + ' (se vengono da un conto, scrivilo in «conti»)', ...vie.length && !vie.includes(prima[0]) && vie.length * 2 <= prima.length ? { resto: { esito: 'parte', testo: coda(t + '\n\n' + TOLTA) } } : {} };
+      return { no: no + ' (se vengono da un conto, scrivilo in «conti»)', resto: vie.length && !vie.includes(prima[0]) && vie.length * 2 <= prima.length ? { esito: 'parte', testo: coda(t + '\n\n' + TOLTA) } : undefined };
     }
     if (manca) t = TestoWind.frasi(t)[0] || '';   // una riga sola su che cosa dà la pagina più vicina
     if (!t || manca && t.length > 220) return solo;
@@ -197,9 +215,9 @@ const ChiediLezione = (() => {
    *  Studio) o in quello della lezione. Id fissi: niente doppioni, e un'altra copia dell'app scrive sugli stessi. */
   const libroDi = (lz: LezioneRec) => Stato.prendi<LibroRec>(lz.fileId)?.nome || lz.titolo, stepDi = (lz: LezioneRec) => lz.piano || (lz.voce ? trovaScheda(lz.voce)?.k : undefined);
   function inAppunti(lz: LezioneRec, q: string, r: string): void {
-    const id = 'ap-lz-' + Carte.hash(lz.id), p = Stato.prendi<Appunto>(id), sub = stepDi(lz), t = '## ' + q + '\n\n' + r + '\n';
-    if (p && !p.deleted && (p.testo + '\n').includes(t)) return;   // la stessa risposta è già lì
-    Appunti.salva(p && !p.deleted ? { ...p, testo: p.testo.trimEnd() + '\n\n' + t } : Appunti.nuovo({ id, titolo: 'Domande a Wind · ' + lz.titolo, testo: 'Risposte di Wind dalle pagine di «' + libroDi(lz) + '».\n\n' + t, ...(sub ? { sub, subMano: 1 } : {}) }));
+    const id = 'ap-lz-' + Carte.hash(lz.id), c = Stato.prendi<Appunto>(id), p = c?.deleted ? undefined : c, sub = stepDi(lz), t = '## ' + q + '\n\n' + r + '\n';
+    if (p && (p.testo + '\n').includes(t)) return;   // la stessa risposta è già lì
+    Appunti.salva(p ? { ...p, testo: p.testo.trimEnd() + '\n\n' + t } : Appunti.nuovo({ id, titolo: 'Domande a Wind · ' + lz.titolo, testo: 'Risposte di Wind dalle pagine di «' + libroDi(lz) + '».\n\n' + t, ...(sub ? { sub, subMano: 1 } : {}) }));
   }
   function inCarte(lz: LezioneRec, q: string, r: string): void {
     const [, p, u] = (lz.piano || '').split('~'), vivo = (k: string) => { const m = Stato.prendi<Mazzo>(k); return !!m && !m.deleted; };
