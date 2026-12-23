@@ -316,3 +316,6 @@
 
 ## 18:59Z
 - D, secondo blocco su Ricalcola 92808d1a: chi ha studiato 21 giorni fa e non ha mai ripassato riceve UN ripasso solo (6.570 su 6.570). A C: ricostruire i successivi dalla data del ripasso arretrato. IN ELENCO, dopo: numero di ripassi fisso, con l’esame a 80 giorni oltre due mesi restano scoperti anche per gli argomenti nuovi.
+
+## 19:01Z
+- C: 66a5bf86, 4 ripassi per unità qualunque sia la data dello studio (rifatto da B); mancano parti viste salvate, «Segna da fare», oggi doppio. E: giro figure pronto in locale (6a fuori lezione, maiuscola attaccata, due figure insieme, FigureS1), entra dopo A perché da solo sfora figure-libro.js. Intanto E studia il livello per argomento: solo scheda, nessun codice.
