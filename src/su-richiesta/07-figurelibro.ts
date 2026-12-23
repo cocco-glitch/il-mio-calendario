@@ -138,33 +138,60 @@ const FigureLibro = (() => {
 
   let giro = 0;
   /** Figure e tabelle nominate in un testo. `k` = tipo e numero insieme (la Tabella 2.1 non è la Figura 2.1), con le lettere attaccate o fra
-   *  parentesi: 3b, 3B, 3(b) e 3 (b) sono «fig3b», «Figura 3 a pagina 12» è «fig3», A.4 non è la 4. `num` = il numero com'è scritto, `i` = dove comincia. */
-  const nominate = (t: string) => Array.from(t.matchAll(/\b(fig|tab)(?:ur[ae]s?|ell[ae]|les?|s)?\.?\s*((?:[A-Z][.-]?)?\d+(?:[.\-–]\d+)*(?:[a-z]+|\s?\([a-z]\))?)/gi),
-    m => ({ k: (m[1] + m[2]).toLowerCase().replace(/[-–]/g, '.').replace(/[\s()]/g, ''), num: m[2], testo: m[0], i: m.index! }));
+   *  parentesi: 3b, 3B, 3(b) e 3 (b) sono «fig3b», «Figura 3 a pagina 12» è «fig3», A.4 non è la 4. `num` = il numero com'è scritto, `i` = dove comincia.
+   *  Titolo attaccato dal PDF («Figura 2.1Titolo», «2.1L’aorta»): il numero finisce prima della maiuscola; 3BIS resta un numero suo.
+   *  Elenco («Figure 2.1 e 2.11», «Figs. 3, 4 and 5»): solo dopo un plurale e se finisce con una congiunzione; `testo` dal secondo in poi è il solo
+   *  numero, `nome` lo dice intero. La lettera del plurale vuole uno spazio dopo: «FigureS1» è la S1.
+   *  «Figure» è singolare in inglese: vale con «e», non con «and» («Figure 3 and 12 patients»). */
+  const NUM = '(?:[A-Z][.-]?)?\\d+(?:[.\\-–]\\d+)*(?:[a-z]+|\\s?\\([a-z]\\))?',
+    RIF = new RegExp('\\b((fig|tab)(?:ur[ae]|ell[ae]|le)?(?:[sgb](?=\\.?\\s))?\\.?\\s*)(' + NUM + ')((?:,\\s+' + NUM + ')*,?\\s+(?:(ed?|o)|and|or|&)\\s+' + NUM + '(?![,.]?\\d|\\s?%))?', 'gi');
+  const nominate = (t: string) => Array.from(t.matchAll(RIF)).flatMap(m => {
+    const uno = (num: string, i: number, testa: string) => {
+      const f = i + testa.length + num.search(/[a-z]*$/i);
+      if (/^(?!B(?:is|IS)\b|T(?:er|ER)\b)[A-Z]['’]?\p{L}/u.test(t.slice(f))) num = t.slice(i + testa.length, f);
+      return { k: (m[2] + num).toLowerCase().replace(/[-–]/g, '.').replace(/[\s()]/g, ''), num, testo: testa + num, nome: m[1] + num, i };
+    }, out = [uno(m[3], m.index!, m[1])];
+    if (m[4] && /(?:gure|elle|s|gg|bb)\.?\s*$/i.test(m[1]) && (m[5] || !/gure\s*$/i.test(m[1])))
+      for (const x of m[4].matchAll(new RegExp(NUM, 'gi'))) out.push(uno(x[0], m.index! + m[0].length - m[4].length + x.index!, ''));
+    return out;
+  });
+  /** Le figure che hanno una didascalia loro nelle pagine date (riga che comincia col nome, poi punteggiatura, maiuscola o fine). Un libro si legge una volta sola. */
+  const lette = new WeakMap<PagLz[], Set<string>>();
+  function didascalie(pagine: PagLz[]): Set<string> {
+    let kk = lette.get(pagine); if (kk) return kk;
+    lette.set(pagine, kk = new Set());
+    for (const p of pagine) for (const [r] of p.testo.matchAll(/^[^\S\n]*(?:fig|tab).*/gim)) {
+      const t = r.trim(), f = nominate(t)[0]; if (f && !f.i && /^\s*(?:[.:–—|-]|\p{Lu}|$)/u.test(t.slice(f.testo.length))) kk.add(f.k);
+    }
+    return kk;
+  }
   /** R (21/12): didascalia come nel libro, «Figura 2.1» in neretto e il resto di seguito. */
   const dida = (d: string): (string | HTMLElement)[] => { const t = nominate(d)[0].testo; return [h('b', null, t), d.slice(t.length)]; };
   /** Voce 2 (23/12): «Figura 2.1» nel testo diventa un tasto. Le parole restano quelle: la voce e l'evidenziatore le leggono come prima
    *  (non è una linguetta, che la voce salta). */
   function rimando(p: Element, sua: (r: { k: string }) => boolean, onclick: HTMLElement['onclick']): void {
-    const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), nn: Text[] = [];
-    for (let n: Node | null; (n = w.nextNode());) if (!n.parentElement!.closest('button')) nn.push(n as Text);
-    for (const n of nn) for (const r of nominate(n.data).filter(sua).reverse()) {
-      const c = n.splitText(r.i), b = h('button.lz-rim', { type: 'button', 'aria-label': r.testo + ', mostra grande' }, r.testo);
+    // si legge il paragrafo intero: in «Figure 2.1 e 2.11» il secondo nome resta un nome anche quando il primo è già un tasto
+    const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), nn: [Text, number][] = []; let z = 0;
+    for (let n: Node | null; (n = w.nextNode()); z += (n as Text).length) if (!n.parentElement!.closest('button')) nn.push([n as Text, z]);
+    for (const r of nominate(p.textContent || '').filter(sua).reverse()) {
+      const x = nn.find(([n, z]) => z <= r.i && r.i + r.testo.length <= z + n.length); if (!x) continue;
+      const c = x[0].splitText(r.i - x[1]), b = h('button.lz-rim', { type: 'button', 'aria-label': r.nome + ', mostra grande' }, r.testo);
       b.onclick = onclick; c.splitText(r.testo.length); c.replaceWith(b);
     }
   }
   /** Mette le figure del concetto nella lezione: ognuna subito dopo il primo paragrafo di `testo` che la nomina («Figura 7.34»,
-   *  «Fig. 3.2», «Table 1»: tipo e numero, la Tabella 2.1 non è la Figura 2.1), le altre in `fondo`. Una nuova chiamata annulla quella prima (cambio di concetto o di livello). */
-  async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[]): Promise<void> {
+   *  «Fig. 3.2», «Table 1»: tipo e numero, la Tabella 2.1 non è la Figura 2.1), le altre in `fondo`. Una nuova chiamata annulla quella prima (cambio di concetto o di livello).
+   *  `libro` = tutte le pagine che si hanno, per sapere quali riquadri hanno una figura loro. */
+  async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[], libro = pagine): Promise<void> {
     const g = ++giro, fs = await delConcetto(lib, pagine);
     if (g !== giro) return;
     testo.querySelectorAll(':scope > .lz-fig').forEach(x => x.remove());
-    const kk = fs.map(f => nominate(f.dida)[0].k), fondi: HTMLElement[] = [], ps = [...testo.querySelectorAll<HTMLElement>(':scope > p')];
+    const kk = new Set([...didascalie(libro), ...fs.map(f => nominate(f.dida)[0].k)]), fondi: HTMLElement[] = [], ps = [...testo.querySelectorAll<HTMLElement>(':scope > p')];
     for (const f of fs) {
       const { k, num } = nominate(f.dida)[0], b = h('button.lz-fig', { type: 'button', 'data-num': num, 'aria-label': 'Mostra grande: ' + f.dida + ', pagina ' + f.s },
         h('span.lz-dida', null, ...dida(f.dida), ' ', h('span.linguetta', null, 'p. ' + f.s)));
-      // «Figura 3b» senza una 3b fra le figure: è un riquadro della Figura 3. Mai il contrario: con le sole 3a e 3b, «Figura 3» resta testo
-      const sua = (r: { k: string }) => r.k === k || r.k.replace(/(\d)[a-z]$/, '$1') === k && !kk.includes(r.k), p = ps.find(x => nominate(x.textContent || '').some(sua));
+      // «Figura 3b» senza una 3b in tutto il libro: è un riquadro della Figura 3. Mai il contrario: con le sole 3a e 3b, «Figura 3» resta testo
+      const sua = (r: { k: string }) => r.k === k || r.k.replace(/(\d)[a-z]$/, '$1') === k && !kk.has(r.k), p = ps.find(x => nominate(x.textContent || '').some(sua));
       // lo stesso tocco per la miniatura e per il nome nel testo: la figura nasce da chi è stato toccato
       b.onclick = e => { const da = e.currentTarget as HTMLElement; void f.img.then(u => u ? zoom(da, u, { dida: f.dida, s: f.s, apri: () => apriLibroA(lib, f.s) }) : apriLibroA(lib, f.s)); };
       // insieme alla miniatura, in un solo ridisegno (iPad: la voce); senza immagine il nome resta testo

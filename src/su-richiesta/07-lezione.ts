@@ -369,7 +369,7 @@ const Lezione = (() => {
     v.segnale.addEventListener('abort', libera);
     /** 153: le figure della schermata ritagliate una per una: la citata dopo il suo paragrafo, le altre in fondo; il tocco la apre
      *  grande sopra la lezione. Senza PDF: didascalia e pagina, il tocco apre il libro. */
-    const figure = (sc: SchermataLezione) => void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t)), () => undefined);
+    const figure = (sc: SchermataLezione) => void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t), libroDi.get(lz.id) || t), () => undefined);
     const vai = (d: number) => {
       if (lz.pos + d >= lz.schermate.length) {
         const c = consegna(lz); v.chiudi(); if (typeof Ripresi !== 'undefined') Ripresi.fine(lz);   // con la scheda l'avviso (annullabile) lo dà Cattura.salva

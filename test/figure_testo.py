@@ -1,5 +1,6 @@
 """Voce 2 dei rimandi (23/12/2026, sessione E): «Figura 2.1» nel testo della lezione è un tasto.
 - A ogni nome della figura del libro è un tasto; la Tabella 2.1 e la Figura 9.9 (che non ci sono) restano testo; le parole del paragrafo non cambiano.
+  Nemmeno la Figura 2.1a: la sua didascalia sta a p. 43, fuori dalle pagine della lezione, e non è un riquadro della 2.1.
 - B il tocco apre la figura e il volo parte dal rettangolo delle parole; «Chiudi» la fa rientrare lì, poi il fuoco torna al tasto.
 - C il volo dura al massimo 300 ms e usa solo transform e opacity; con «riduci movimento» nessuna animazione.
 - D se le parole non si vedono più, si chiude in dissolvenza, senza volare fuori dallo schermo.
@@ -7,7 +8,8 @@
 - F la voce: il testo del tasto conta nell'evidenziatore (non è una linguetta) e una seconda passata non crea tasti dentro i tasti.
 - G 360 px senza scorrimento orizzontale, area di tocco alta almeno 24 px, contrasto almeno 4,5:1 nei due temi, 0 errori di pagina.
 - I (rilievo di D, 23/12) lettere e riquadri: 3a e 3b aprono ognuna la sua e la lettera sta nel nome toccabile; con la sola Figura 3, «3b» apre quella; con le sole 3a e 3b,
-  «Figura 3» resta testo; «3 a pagina 12», «3 e 4», «3 a cell» non sono lettere; «A.4» non è la 4; la didascalia resta «Figura 3b». IT ed EN, più materie.
+  «Figura 3» resta testo; «3 a pagina 12», «3 e 4», «3 a cell» non sono lettere; «A.4» non è la 4; la didascalia resta «Figura 3b».
+  «6a» con la sua didascalia altrove nel libro resta testo; «Figura 2.1Titolo» è la 2.1; in «Figure 2.1 e 2.11» si tocca anche la seconda, ma non «4 patients», «4,5 mg», «4%». IT ed EN, più materie.
 - H (scelta B dell'utente, 23/12) niente fondo giallo: sottolineato e del colore di «Chiudi»; con la voce sopra (evidenziatore a parole o paragrafo giallo) resta a 4,5:1 e sottolineato.
 Servizi simulati: window.claude (sample) e PDF di prova da test/lezione_figure.py. Chromium 360×780, build artefatto."""
 import os, re, subprocess, sys
@@ -21,8 +23,8 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 ns = {}; exec(re.search(r"^def pdf\(.*?(?=^SAMPLE = )", open(os.path.join(RAD, 'test', 'lezione_figure.py'), encoding='utf-8').read(), re.S | re.M).group(0), ns)
-ns['ANAT'][1].append('Si veda anche la Figura 9.9 del capitolo dopo.')   # se no Locale.fedele toglie la frase: numero non nelle pagine
-TESTO = "Come mostra la Figura 2.1, i tronchi diventano fasci; la Tabella 2.1 non c'è [p. 42].\n\nNella *Fig. 2.1* i fasci stanno attorno all'arteria, la Figura 9.9 no [p. 42]."
+ns['ANAT'][1].append('Si veda anche la Figura 9.9 del capitolo dopo.'); ns['ANAT'][1].append('Il dettaglio sta nella Figura 2.1a, più avanti.'); ns['ANAT'][2].append('Figura 2.1a Sezione del plesso')   # se no Locale.fedele toglie la frase: numero non nelle pagine
+TESTO = "Come mostra la Figura 2.1, i tronchi diventano fasci; la Tabella 2.1 non c'è [p. 42].\n\nNella *Fig. 2.1* i fasci stanno attorno all'arteria, la Figura 9.9 no, la Figura 2.1a nemmeno [p. 42]."
 SAMPLE = """window.claude = { use: async c => c !== 'sample' ? null : async (t, o) => ({ text: t.map(x => x.content).join('').includes('domande di verifica')
   ? JSON.stringify({ domande: [], perche: { q: 'Perché?', attesa: 'Perché sì [p. 42].' } }) : """ + repr(TESTO) + """, modelTierApplied: o.modelTier, modelApplied: null }) };
   window.__voli = []; const an = Element.prototype.animate; Element.prototype.animate = function (k, o) { if (this.closest('.fig-zoom')) window.__voli.push({ c: this.className, k: JSON.parse(JSON.stringify(k)), ms: o.duration || o }); return an.call(this, k, o); };"""
@@ -62,7 +64,7 @@ with sync_playwright() as pw:
     pg.evaluate("() => { window.__voli.length = 0; }"); pg.locator('.lz-rim').first.click(); pg.wait_for_function("() => window.__voli.some(v => v.c === 'fig-zoom-tela')"); pg.wait_for_function(FERMO)
     pg.evaluate("() => { window.__voli.length = 0; document.querySelector('.lz-rim').getBoundingClientRect = () => new DOMRect(16, -400, 70, 20); }"); pg.keyboard.press('Escape'); pg.wait_for_selector('.fig-zoom', state='detached', timeout=2000)
     ok(not pg.evaluate("() => window.__voli.some(v => v.c === 'fig-zoom-tela')") and pg.locator('.lz').count() == 1, 'D parole fuori dallo schermo: dissolvenza, e la lezione resta aperta')
-    f = pg.evaluate("""async () => { const p = document.querySelector('.lz-testo > p'), n = document.querySelectorAll('.lz-rim').length; await FigureLibro.metti(document.querySelector('.lz-figure'), document.querySelector('.lz-testo'), Stato.prendi('ft'), [{ n: 2, s: '42', testo: 'Figura 2.1 Il plesso brachiale e i suoi fasci' }]);
+    f = pg.evaluate("""async () => { const p = document.querySelector('.lz-testo > p'), n = document.querySelectorAll('.lz-rim').length; await FigureLibro.metti(document.querySelector('.lz-figure'), document.querySelector('.lz-testo'), Stato.prendi('ft'), [{ n: 2, s: '42', testo: 'Figura 2.1 Il plesso brachiale e i suoi fasci' }], [{ n: 2, s: '42', testo: 'Figura 2.1 Il plesso brachiale e i suoi fasci' }, { n: 3, s: '43', testo: 'Figura 2.1a Sezione del plesso' }]);
       await new Promise(r => setTimeout(r, 300)); return [n, document.querySelectorAll('.lz-rim').length, document.querySelectorAll('.lz-rim .lz-rim').length, !!p.querySelector('.lz-rim').closest('.linguetta')]; }""")
     ok(f == [2, 2, 0, False], f'F seconda passata: nessun tasto in più, e non è una linguetta ({f})')
     cr = []
@@ -86,10 +88,10 @@ with sync_playwright() as pw:
     LETTERE = """async casi => { const vI = PaginaLibro.immagine, vP = PaginaLibro.pagina, vZ = document.body.append; const out = [];
       const px = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
       PaginaLibro.immagine = async () => px; PaginaLibro.pagina = async () => ({ n: 1, doc: { getPage: async () => ({ getViewport: () => ({ width: 100, height: 100, convertToViewportPoint: (x, y) => [x, y] }), getOperatorList: async () => ({ fnArray: [], argsArray: [] }), getTextContent: async () => ({ items: [] }) }) } });
-      try { for (const [k, [dd, ps]] of casi.entries()) {
+      try { for (const [k, [dd, ps, altre]] of casi.entries()) {
         const testo = document.createElement('div'), fondo = document.createElement('div'), dentro = document.createElement('div'); dentro.append(testo, fondo); document.querySelector('.lz').append(dentro);
         ps.forEach(x => { const p = document.createElement('p'); p.textContent = x; testo.append(p); });
-        await FigureLibro.metti(fondo, testo, { id: 'lett' + k, pdf: [] }, dd.map((d, j) => ({ n: j + 1, s: String(j + 1), testo: d }))); await new Promise(r => setTimeout(r));
+        const pag = l => l.map((d, j) => ({ n: j + 1, s: String(j + 1), testo: d })); await FigureLibro.metti(fondo, testo, { id: 'lett' + k, pdf: [] }, pag(dd), pag(dd.concat(altre))); await new Promise(r => setTimeout(r));
         const apre = [];
         for (const b of testo.querySelectorAll('.lz-rim')) { b.click(); await new Promise(r => setTimeout(r)); const z = document.querySelector('.fig-zoom'); apre.push([b.textContent, z.getAttribute('aria-label')]); z.remove(); }
         out.push({ apre, num: [...dentro.querySelectorAll('.lz-fig')].map(x => x.dataset.num), dide: [...dentro.querySelectorAll('.lz-dida')].map(x => x.textContent.replace(/ p\\. \\d+$/, '')), parole: [...testo.querySelectorAll(':scope > p')].map(p => p.textContent).join('|') === ps.join('|') }); dentro.remove(); }
@@ -106,8 +108,15 @@ with sync_playwright() as pw:
            ('lettera davanti: A.4 non è la 4', ['Figure A.4 Titration curve'], ['Figura 4 no, Figure A.4 yes.'], [['Figure A.4', 'Figure A.4 Titration curve']]),
            ('tabelle: 3b non è la Figura 3b', ['Tabella 3b Dinastie', B], ['La Tabella 3b e la Figura 3b.'], [['Tabella 3b', 'Tabella 3b Dinastie'], ['Figura 3b', B]]),
            ('il trattino del libro resta', ['FIGURE 1-2 The normal curve'], ['Figure 1.2 and Fig. 1-2.'], [['Figure 1.2', 'FIGURE 1-2 The normal curve'], ['Fig. 1-2', 'FIGURE 1-2 The normal curve']]),
+           ("la 6a sta in un'altra pagina del libro", ['Figura 6 Il nefrone'], ['La Figura 6, la Figura 6a e la Figura 6b.'], [['Figura 6', 'Figura 6 Il nefrone'], ['Figura 6b', 'Figura 6 Il nefrone']], ['Testo.\nFigura 6a Il glomerulo\nAltro.']),
+           ('EN la 6A altrove; un rimando a inizio riga non è una didascalia', ['Figure 6 Market equilibrium'], ['See Figure 6a and Figure 6b.'], [['Figure 6b', 'Figure 6 Market equilibrium']], ['Text.\nFigure 6A Surplus\nFigure 6b shows the loss.']),
+           ('titolo attaccato al numero', ['Figura 2.1Titolo del disegno', 'Figure 4.2The heart', 'Figura 5.3L’aorta'], ['La Figura 2.1 qui.', 'In Figure 4.2 and Figura 5.3.'], [['Figura 2.1', 'Figura 2.1Titolo del disegno'], ['Figure 4.2', 'Figure 4.2The heart'], ['Figura 5.3', 'Figura 5.3L’aorta']]),
+           ('due figure insieme', ['Figura 2.1 I fasci', 'Figura 2.11 I nervi'], ['Le Figure 2.1 e 2.11 a confronto.', 'Figg. 2.11 e 2.1.'], [['Figure 2.1', 'Figura 2.1 I fasci'], ['2.11', 'Figura 2.11 I nervi'], ['Figg. 2.11', 'Figura 2.11 I nervi'], ['2.1', 'Figura 2.1 I fasci']]),
+           ('EN elenchi', ['Figure 3 Demand', 'Figure 4a Supply', 'Table 5 Prices', 'Table 6 Wages'], ['Figures 3, 4a, and 9; Tables 5 & 6.', 'Figs. 4(a) or 3.'], [['Figures 3', 'Figure 3 Demand'], ['4a', 'Figure 4a Supply'], ['Tables 5', 'Table 5 Prices'], ['6', 'Table 6 Wages'], ['Figs. 4(a)', 'Figure 4a Supply'], ['3', 'Figure 3 Demand']]),
+           ('EN «FigureS1» senza spazio è la S1', ['FigureS1. Extra data', 'Figure 2 Main data'], ['Figure 1 no, Figure S1 yes, Figures 2.'], [['Figure S1', 'FigureS1. Extra data'], ['Figures 2', 'Figure 2 Main data']]),
+           ('un numero dopo la figura non è una figura', [TRE, 'Figura 4 Le valvole', 'Table 5 Prices', 'Table 6 Wages'], ['Figure 3 and 4 patients, Figura 3 e 4 casi.', 'Le Figure 3 e 4,5 mg; Table 5 and 6 rows; Figure 3, 4 casi; Figure 3 e 4%.'], [['Figure 3', TRE], ['Figura 3', TRE], ['Figure 3', TRE], ['Table 5', 'Table 5 Prices'], ['Figure 3', TRE], ['Figure 3', TRE]]),
            ('plurali e abbreviazioni', ['Figure 4.2 The heart', 'Table 5 Prices'], ['Figures 4.2, Figs. 4.2 and Tables 5; un figlio 5 no.'], [['Figures 4.2', 'Figure 4.2 The heart'], ['Figs. 4.2', 'Figure 4.2 The heart'], ['Tables 5', 'Table 5 Prices']])]
-    for (nome, dd, ps, att), x in zip(LET, pg.evaluate(LETTERE, [[c[1], c[2]] for c in LET])):
+    for (nome, dd, ps, att, *_), x in zip(LET, pg.evaluate(LETTERE, [[c[1], c[2], c[4] if len(c) > 4 else []] for c in LET])):
         ok(x['apre'] == att and x['parole'] and sorted(x['dide']) == sorted(dd) and all(any(n in d for d in dd) for n in x['num']), f'I {nome} ({x})')
     pg = nuova(reduced_motion='reduce'); lezione(pg); pg.locator('.lz-rim').first.click(); pg.wait_for_selector('.fig-zoom img'); pg.keyboard.press('Escape'); pg.wait_for_selector('.fig-zoom', state='detached', timeout=2000)
     ok(pg.evaluate("() => window.__voli.length") == 0, 'C con «riduci movimento» nessuna animazione, si apre e si chiude'); perr += pg.perr
