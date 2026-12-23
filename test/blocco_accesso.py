@@ -32,7 +32,8 @@ with sync_playwright() as p:
     if FOTO: a.screenshot(path=FOTO + '/b14-interruttore.png')
     a.locator('[data-blocco] input').check(); a.wait_for_function('() => imp().blocco14 === true'); tutto_su(a); crea(a, 'nuovo', 'solo qui')
     ok(not dopo(a, 10) and 'ti chiederà di entrare' not in a.inner_text('body'), 'dopo 10 giorni niente'); ok(not dopo(a, 12.1), 'dopo 12 si apre'); a.get_by_text('Fra 2 giorni l’app ti chiederà di entrare').wait_for()
-    ok(not dopo(a, 12.2) and 'ti chiederà di entrare' not in a.inner_text('body'), 'il preavviso esce una volta al giorno'); ok(dopo(a, 14.1), 'dopo 14 chiede di entrare')
+    # 23/12: un minuto e mezzo dopo, non 2,4 ore: lanciato di sera il salto passava la mezzanotte e il preavviso del giorno nuovo era giusto
+    ok(not dopo(a, 12.101) and 'ti chiederà di entrare' not in a.inner_text('body'), 'il preavviso esce una volta al giorno'); ok(dopo(a, 14.1), 'dopo 14 chiede di entrare')
     a.evaluate("() => { avviso('Visita segreta fra un’ora'); foglio({ titolo: 'Visita segreta', corpo: h('p', null, 'x') }); disegna(); vai('cal', 'agenda'); }"); a.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
     x = a.evaluate('() => document.body.outerHTML'); ok('segreta' not in x and a.evaluate("() => [...document.body.children].filter(x => !/^(LINK|STYLE|SCRIPT)$/.test(x.tagName)).length") == 1 and a.evaluate("() => getComputedStyle(document.querySelector('.btn')).minHeight") != '0px', 'nella pagina non resta nessun dato, nemmeno da avvisi e fogli'); ok('1 modifica non è ancora su Drive' in a.inner_text('body'), 'dice le modifiche non inviate')
     if FOTO: a.screenshot(path=FOTO + '/b14-bloccato.png')
