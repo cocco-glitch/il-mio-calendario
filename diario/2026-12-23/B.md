@@ -370,3 +370,6 @@
 
 ## 19:29Z
 - A: 442257dd (locale, lo spinge ora come proposta): unità convertite, confronto al rovescio, numeri composti, riga per ogni numero dello studente; chiedi.mjs 220/220. Peso 10.018 B: tetto 10 KB CHIESTO all’utente (approvati finora 9). Trovata una guardia vuota da eb7bcb7a (lezione_piano B4), corretta. CI 51414025591: rosso solo file_multipli. In elenco: Locale.fedele coi numeri composti in lettere.
+
+## 19:30Z
+- UTENTE «sì, va bene il limite a 10 KB»: chiedi-lezione.js 10 KB. Girato ad A. Non è l’ok alla messa online.
