@@ -33,29 +33,33 @@ const Calcolo = (() => {
     }
     return o;
   }
+  let diPerc: string[] = [];   // «10% di 200»: come l'ultimo conto ha letto le percentuali dopo + e −
   /** Valuta un'espressione (numeri con virgola o punto, + - * / ^ %, parentesi, funzioni, variabili). */
-  function valuta(espr: string, vars: Record<string, number> = {}): number {
-    const tk = tokens(espr); let p = 0;
+  function valuta(espr: string, vars: Record<string, number> = {}, fun = FUN, tel = fun === FUN): number {   // `fun`: i problemi del quiz usano le stesse funzioni in radianti
+    const tk = tokens(espr); let p = 0, pct = false; diPerc = [];   // pct: l'ultimo termine è una percentuale da sola
     const vede = (t: string, v?: string) => p < tk.length && tk[p].t === t && (v == null || tk[p].v === v);
-    const somma = (): number => { let x = prodotto(); while (vede('o', '+') || vede('o', '-')) { const op = tk[p++].v, y = prodotto(); x = op === '+' ? x + y : x - y; } return x; };
+    const somma = (): number => { let x = prodotto(), px = pct;
+      // `tel` (23/12, scelta dell'utente): come sul telefono 200+10% = 220; 10%+5% resta 15%, 200+10%*50 = 205
+      while (vede('o', '+') || vede('o', '-')) { const op = tk[p++].v; let y = prodotto(); if (tel && pct && !px) { diPerc.push(formatta(y * 100) + '% di ' + formatta(x)); y *= x; } px = px && pct; x = op === '+' ? x + y : x - y; }
+      return x; };
     const inizioFattore = () => vede('n') || vede('id') || vede('p', '(');
     const prodotto = (): number => { let x = unario();
-      for (;;) { if (vede('o', '*') || vede('o', '/')) { const op = tk[p++].v, y = unario(); x = op === '*' ? x * y : x / y; }
+      for (;;) { if (vede('o', '*') || vede('o', '/')) { const op = tk[p++].v, y = unario(); pct = false; x = op === '*' ? x * y : x / y; }
         else if (vede('n') && tk[p - 1].t === 'n') throw new Error('due numeri di fila');   // «10 20» non è 200
-        else if (inizioFattore()) x *= unario();   // moltiplicazione implicita: 2(3+1), 3m, 2pi
+        else if (inizioFattore()) { x *= unario(); pct = false; }   // moltiplicazione implicita: 2(3+1), 3m, 2pi
         else return x; } };
     const unario = (): number => { if (vede('o', '-')) { p++; return -unario(); } if (vede('o', '+')) { p++; return unario(); } return potenza(); };
-    const potenza = (): number => { let x = primario(); if (vede('o', '%')) { p++; x /= 100; } if (vede('o', '^')) { p++; x = Math.pow(x, unario()); } return x; };
+    const potenza = (): number => { let x = primario(); const c = vede('o', '%'); if (c) { p++; x /= 100; } if (vede('o', '^')) { p++; x = Math.pow(x, unario()); pct = false; } else pct = c; return x; };
     const primario = (): number => {
       if (vede('n')) return parseFloat(tk[p++].v);
       if (vede('p', '(')) { p++; const x = somma(); if (!vede('p', ')')) throw new Error('manca una parentesi'); p++; return x; }
       if (vede('id')) {
         const nome = tk[p++].v, k = nome.toLowerCase();
         // 23/12: con la parentesi la funzione prende solo quella, la potenza viene dopo: sin(45)^2 = 0,5 (prima leggeva sin(45²)). Vale anche sin^2(45)
-        if (FUN[k] && !(nome in vars)) {
+        if (fun[k] && !(nome in vars)) {
           let n = 1; if (vede('o', '^') && tk[p + 1]?.t === 'n' && tk[p + 2]?.t === 'p' && tk[p + 2].v === '(') { n = parseFloat(tk[p + 1].v); p += 2; }
-          if (vede('p', '(')) return Math.pow(FUN[k](primario()), n);
-          if (vede('n') || vede('id')) return FUN[k](potenza());
+          if (vede('p', '(')) return Math.pow(fun[k](primario()), n);
+          if (vede('n') || vede('id')) return fun[k](potenza());
         }
         if (nome in vars) return vars[nome];
         if (nome in COST || k === 'pi') return COST[k];   // 23/12: G ed E maiuscole non sono g ed e
@@ -108,13 +112,16 @@ const Calcolo = (() => {
     return null;
   }
   /** Come è stata letta la riga, quando si poteva leggere in due modi. */
-  function nota(testo: string): string {
+  function nota(testo: string, sopra = ''): string {   // `sopra`: le righe prima, solo per rifare il conto
     const righe = testo.split('\n'), riga = righe.pop()!, nomi: string[] = riga.match(/[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*/g) || [];
-    for (const r of righe) { const d = /^([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*)\s*=/.exec(r.replace(ELENCO, '')); if (d && nomi.includes(d[1])) { const x = nota(r); if (x) return x; } }   // «a = 1.000» sopra, «a*2» qui
+    for (const [i, r] of righe.entries()) { const d = /^([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*)\s*=/.exec(r.replace(ELENCO, '')); if (d && nomi.includes(d[1])) { const x = nota(r, righe.slice(0, i).join('\n') + '\n'); if (x) return x;
+      const c = /=\s*([\d.,]+)\s*%\s*$/.exec(r); if (c && RegExp('[-+−–]\\s*' + d[1] + '\\s*(?:[-+−–=]|$)').test(riga)) return d[1] + ' vale ' + formatta(valuta(c[1] + '%'));
+    } }   // «a = 1.000» sopra, «a*2» qui; «iva = 22%» sopra, «200+iva» qui
     const n = /(?:^|[^\d.,])([1-9]\d{0,2}\.\d{3})(?![\d.,]*\d)/.exec(riga); if (n) return n[1] + ' letto ' + String(parseFloat(n[1])).replace('.', ',');
+    if (/%/.test(riga)) { const t = (sopra + testo).replace(/\s*=?\s*$/, '='); if (suggerisci(t, t.length) && diPerc.length) return diPerc.join(', '); }
     return /\b(?:sin|cos|tan|sen|tg)\s*\(?(?:(?!rad)[^)])*(?:\bpi\b|π)/i.test(riga) ? 'angolo in gradi; in radianti: rad(…)' : '';
   }
-  return { valuta, variabili, formatta, suggerisci, nota };
+  return { FUN, valuta, variabili, formatta, suggerisci, nota };
 })();
 
 /** Aggancia i calcoli dopo «=» a una textarea: suggerimento sopra il campo, Invio o tocco per inserirlo. */

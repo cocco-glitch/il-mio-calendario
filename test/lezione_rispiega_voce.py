@@ -10,6 +10,7 @@ lo dice (__passo), quindi nessuna attesa fissa.
 - E finita la rispiegazione, il concetto riprende dal paragrafo interrotto (p0, p1, q); la rispiegazione non si rilegge.
 - F variante sbagliata: nessuna rispiegazione nuova, nessuna lettura.
 - G voce spenta: la rispiegazione resta solo a schermo; riaccesa la voce si legge il concetto, non la rispiegazione già scritta.
+- I (M1, 23/12) «C'è un errore?»: aperto il foglio la voce è in pausa; salvata la correzione, «Riprendi» legge la frase nuova, mai quella vecchia.
 - H su richiesta: rispiegazione fallita («Prova di nuovo»), toccato il tasto la rispiegazione arriva e si legge.
 Servizi simulati: window.claude (sample della lezione e delle rispiegazioni, tts). Chromium 360×780 su dist-artefatto."""
 import json, os, subprocess
@@ -37,6 +38,8 @@ RIP = 'Immagina due stanze con tanta gente da una parte: la Δ di ioni tra dentr
 SAMPLE = """window.__rip = 0; window.__failRip = 0; window.claude = { use: async c => c === 'tts' ? window.__tts : c !== 'sample' ? null : async (turni, o) => {
   const p = turni.map(t => typeof t.content === 'string' ? t.content : JSON.stringify(t.content)).join('\\n'); let t;
   if (p.includes('ha sbagliato')) { window.__rip++; if (window.__failRip > 0) { window.__failRip--; throw Object.assign(new Error('rete assente'), { code: 'network' }); } t = %s; }
+  else if (p.includes('Hai UNA frase di un libro')) t = JSON.stringify({ scelte: [/A: [^\\n]*non porta fuori/.test(p) ? 'A' : 'B'] });
+  else if (p.includes('segnala che cosa non gli torna')) t = JSON.stringify({ esito: 'errore', prova: 'La pompa sodio potassio usa ATP per portare fuori tre ioni sodio', pagina: '3', perche: 'Lo dice il libro.', frasi: [{ prima: 'Senza ATP la pompa si ferma [p. 3].', dopo: 'Senza ATP la pompa non porta fuori il sodio [p. 3].' }] });
   else if (p.includes('Riscrivi SOLO le opzioni')) t = JSON.stringify({ domande: JSON.parse(p.slice(p.indexOf('[{"q":'), p.lastIndexOf(']') + 1)).map(d => ({ opts: d.opts.map(o => o === d.giusta ? o : o + ' secondo una lettura diversa'), giusta: d.giusta })) });
   else if (p.includes('domande di verifica')) t = JSON.stringify(p.includes('«potenziale di membrana»') ? %s : %s);
   else if (p.includes('«potenziale di membrana»')) t = 'Il potenziale a riposo nasce dai gradienti degli ioni [p. 1].\\n\\nI canali del potassio lo rendono negativo [p. 2].';
@@ -163,6 +166,15 @@ with sync_playwright() as pw:
     os.makedirs(os.path.join(RAD, 'test', 'artifacts'), exist_ok=True)
     pg.locator('.lz-ripara p.ora').scroll_into_view_if_needed(); pg.screenshot(path=os.path.join(RAD, 'test', 'artifacts', 'lezione_rispiega_voce.png'))
     if os.environ.get('IMC_FOTO'): pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'lezione_rispiega_voce_360.png'))
+    # I. correzione con la voce accesa: pausa mentre si scrive, poi si legge il testo nuovo
+    for _ in range(2): pg.evaluate("() => __passo()")
+    pg.wait_for_function("() => __s.letture[__s.letture.length - 1].r.some(x => x.text.includes('si ferma'))", timeout=8000); n = nlet(pg)
+    pg.locator('.lz-err').click(); pg.locator('.cor textarea').fill('Non si ferma')
+    ok(pg.locator('.lz-voce [data-az="pausa"]').get_attribute('aria-pressed') == 'true', 'I aperto «C\'è un errore?», la voce è in pausa')
+    pg.locator('.cor > .btn').click(); pg.locator('.cor .btn', has_text='Salva la correzione').click(); pg.locator('.cor').wait_for(state='detached')
+    ok(nlet(pg) == n, 'I salvata la correzione, la voce resta in pausa')
+    pg.locator('.lz-voce [data-az="pausa"]').click(); pg.wait_for_function("n => __s.letture.length > n", arg=n, timeout=8000); r = [x['text'] for x in ult(pg)]
+    ok(any('non porta fuori il sodio' in x for x in r) and not any('si ferma' in x for x in r), 'I «Riprendi» legge la frase corretta (%s)' % r[-2:])
     ok(not perr, 'nessun errore di pagina (%s)' % perr[:2])
     b.close()
 srv.shutdown()

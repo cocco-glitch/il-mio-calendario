@@ -1,5 +1,7 @@
 [
-["2026-12-23", "Scollegare un dispositivo: «Salva e scollega» oppure «Scollega subito», se è perso o rubato. In Altro › Dati e backup.", ["scollega"]],
+["2026-12-23", "Se un dato fa cadere la prima schermata, l’app riparte senza, o ti chiede. Lo rimetti da Altro › Dati e backup.", ["daparte"]],
+["2026-12-23", "Blocco facoltativo dopo 14 giorni senza un accesso a Google. In Altro › Dati e backup, spento all’inizio.", ["blocco14"]],
+["2026-12-23", "Scollega un dispositivo, anche perso o rubato, da Altro › Dati e backup.", ["scollega"]],
 ["2026-12-23", "Un dato rovinato non blocca più nessuna schermata: va da parte, resta nel backup e l’app lo dice.", ["ponte"]],
 ["2026-12-23", "Google Drive: con un altro account l’app si ferma, i dati non vanno più nel Drive sbagliato.", ["ponte"]],
 ["2026-12-23", "Flashcard: da 400 ripassi l’app controlla se dimentichi più in fretta o più piano e ti propone i tuoi tempi.", ["adesso"]],

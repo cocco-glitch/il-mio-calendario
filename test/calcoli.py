@@ -17,7 +17,7 @@ with sync_playwright() as p:
     r = pg.evaluate('''() => [Calcolo.formatta(Calcolo.valuta('12*3,5')), Calcolo.formatta(Calcolo.valuta('2(3+1)^2')), Calcolo.formatta(Calcolo.valuta('sin(30)')), Calcolo.formatta(Calcolo.valuta('√16 + 10%')),
       Calcolo.formatta(Calcolo.valuta('6,02·10^23 * 2')), Calcolo.formatta(Calcolo.valuta('m*a', { m: 2, a: 9.81 })), (() => { try { Calcolo.valuta('alert(1)'); return 'eseguito'; } catch (e) { return 'bloccato'; } })(),
       Calcolo.suggerisci('m = 2\\nF = m*9,81 =', 25), Calcolo.suggerisci('ciao =', 6), Calcolo.suggerisci('5 =', 3)]''')
-    ok(r == ['42', '32', '0,5', '4,1', '1,204·10^24', '19,62', 'bloccato', '19,62', None, None], 'valutatore sicuro: %s' % r)
+    ok(r == ['42', '32', '0,5', '4,4', '1,204·10^24', '19,62', 'bloccato', '19,62', None, None], 'valutatore sicuro: %s' % r)
     # 23/12: potenza dopo una funzione, trovata sbagliata nei problemi di fisica (altezza massima, legge di Malus)
     CASI = {'sin(45)^2': .5, 'sin^2(45)': .5, 'sin(45)²': .5, 'cos(60)^2': .25, '20^2*sin(45)^2/(2*9,81)': 10.19368, 'log(1000)^2': 9, 'ln(10)^2': 5.301898, '√(16)^2': 16, '√2^2': 2, 'sin(30)': .5, '2sin(30)': 1, '-sin(30)^2': -.25, '(sin(30))^2': .25,
       '2^sin(90)': 2, 'sin(30)^-1': 2, 'sin(30)^2+cos(30)^2': 1, 'exp(0)': 1, 'exp(-1)*e': 1, 'log2(8)': 3, 'sin(rad(pi/2))': 1, 'PI': 3.141593, '2*g': 19.62, 'asin(0,5)': 30}
@@ -34,6 +34,13 @@ with sync_playwright() as p:
     r = pg.evaluate("l => l.map(x => Calcolo.suggerisci(x, x.length))", list(RIGHE)); no = [(k, x) for (k, v), x in zip(RIGHE.items(), r) if x != v]
     ok(not no, 'righe degli appunti: %d giuste su %d %s' % (len(RIGHE) - len(no), len(RIGHE), no))
     r = pg.evaluate("() => ['1.250*4=', '1.234,5*2=', '0.250*4=', 'sin(pi/6)=', 'sin(rad(pi/6))=', '3*pi='].map(Calcolo.nota)"); ok(bool(r[0]) and '1,25' in r[0] and bool(r[3]) and not (r[1] or r[2] or r[4] or r[5]), 'dove si può leggere in due modi lo dice: %s' % r)
+    # 23/12, scelta dell'utente: «200+10%» = 220, come sul telefono. Solo la percentuale da sola subito dopo + o −
+    PERC = {'200+10%=': ('220', '10% di 200'), '200 - 10% =': ('180', '10% di 200'), '200−10%=': ('180', '10% di 200'), '200*10%=': ('20', ''), '10%*200=': ('20', ''), '10%+5%=': ('0,15', ''), '10%+5%-3%=': ('0,12', ''), '200+10%*50=': ('205', ''), '200+50*10%=': ('205', ''),
+      '100+50+10%=': ('165', '10% di 150'), '200+10%-10%=': ('198', '10% di 200, 10% di 220'), '(200+10%)*2=': ('440', '10% di 200'), '2*(3+10%)=': ('6,6', '10% di 3'), '10%+200=': ('200,1', ''), '200+(10%)=': ('200,1', ''), '200+10%/2=': ('200,05', ''), '1.250+10%=': ('1,375', '1.250 letto 1,25'),
+      'Il prezzo con IVA è 200+22%=': ('244', '22% di 200'), 'p = 200\nx = p+10%\nx*2=': ('440', '10% di 200'), 'p = 200\np+12,5%=': ('225', '12,5% di 200'), 'iva = 22%\n200+iva=': ('200,22', 'iva vale 0,22'), 'iva = 22%\n200*iva=': ('44', ''), '√16 + 10%=': ('4,4', '10% di 4'), '200+10%': ('220', '10% di 200')}
+    r = pg.evaluate("l => l.map(x => { const y = x.replace(/=?$/, '='); return [Calcolo.suggerisci(y, y.length), Calcolo.nota(x)]; })", list(PERC))
+    no = [(k, x) for (k, (v, n)), x in zip(PERC.items(), r) if x[0] != v or (n not in x[1] if n else x[1])]; ok(not no, 'percentuali come sul telefono: %d giuste su %d %s' % (len(PERC) - len(no), len(PERC), no))
+    ok(pg.evaluate("() => [Calcolo.valuta('200+10%', {}, { ...Calcolo.FUN }), Calcolo.valuta('200+10%', {}, Calcolo.FUN, false)].map(x => +x.toFixed(6))") == [200.1, 200.1], 'nei problemi con calcolo e nel controllo dei quiz la formula non cambia significato')
     r = pg.evaluate("() => ['a = 1.000\\na*2=', 'b = 1.000\\na = 2\\na*2='].map(Calcolo.nota)"); ok('1.000 letto 1' in r[0] and not r[1], 'la lettura ambigua di una variabile si dice dove la si usa: %s' % r)
     x = 'a = 3\n-a^2='; ok(pg.evaluate("x => Calcolo.suggerisci(x, x.length)", x) == '-9', 'meno davanti a una variabile')
     pg.evaluate("localStorage.setItem('imc-groq-chiave', 'gsk_x')")
