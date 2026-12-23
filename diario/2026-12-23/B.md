@@ -780,3 +780,7 @@
 - commit · A a7e96e58 (sopra 3752d482, già spinto) e testa 759cf800 con C 2b370282, pre-push in corso, CI dopo la testa finale di F.
 - verifica · A: formato della copia d’emergenza invariato, letto nei due versi fra codice vecchio e nuovo (non ripetuto con a7e96e58). Revert dei due commit provato: conflitto solo in test/tutti.sh.
 - limite · stessa voce cambiata in due schede e tutte e due chiuse a memoria piena: resta la più recente. Copia d’emergenza rifiutata: senza prova, chiesta.
+
+## 23:45Z
+- verifica · F avvisa: la CI 51465595473 su aaa95dbb cadrà anche in prestazioni (aiuti.js 11.290 su 11.264, somma delle righe NOVITA di F e C). F accorcia le sue; tetto fermo. Locale: b2bf280b, aspetto di Wind da un altro dispositivo.
+- decisione · B: le righe di NOVITA le chiude A in fondo al treno, una sola riga per «Wind che legge».
