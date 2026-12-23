@@ -15,7 +15,9 @@ def ok(c, m):
 ALTRO = "() => Privacy.primaDiUnire('seconda@example.com').then(v => 'entra', e => e.message)"
 with sync_playwright() as p:
     b = p.chromium.launch(); d = Drive(); a = dispositivo(b, base, d); a_mano(a)
-    crea(a, 'e0', 'già su Drive'); ok(sync(a)[0] == 'ok' and 'e0' in d.record(), 'prima sync riuscita'); tutto_su(a)
+    crea(a, 'e0', 'già su Drive'); ok(sync(a)[0] == 'ok' and 'e0' in d.record(), 'prima sync riuscita')
+    # 23/12: dopo l'accesso arrivano anche i pacchetti e gli esami del sito, a volte mezzo secondo dopo: contavano come 7 modifiche non spedite
+    a.wait_for_function("() => ['pk-piano', 'pk-piano-raffinamento', 'esame-appello-2'].every(i => Stato.rec.has(i))", timeout=15000); tutto_su(a)
     ok(a.evaluate('() => Drive.nonSpediti(Drive.stato.email)') == 0, 'C-2 tutto spedito: niente è solo qui')
     crea(a, 'e1', 'fatto senza rete'); a.evaluate('() => { window.__senzaRete = true; return Privacy.esci(false); }')
     avv = a.evaluate("() => [...document.querySelectorAll('.avviso')].map(x => x.textContent).join(' | ')")
