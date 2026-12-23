@@ -34,8 +34,16 @@ Prossima voce: app.js più leggero di almeno 2,5 KB gzip (B, 17:21Z: A+C uniti =
 11. Test: IMC_TEST_DIST = dist del worktree, tolto per il pre-push; in serie, senza ricompilare mentre girano.
 12. In coda: minuti con l'id della lezione, R4, rilettura del paragrafo dopo «C'è un errore?», «20 su 500» con unità vuota.
 
-## D
-Appunto non ancora arrivato.
+## D (appunto di D, 17:29Z)
+1. Sola lettura del repo; prove su build locali e servizi finti; mai Drive o dati veri senza ok dell'utente. Mai provati: iPad e Safari, Drive e Claude veri.
+2. S = /tmp/claude-0/s/064941669657/scratchpad: copie in S/s23, copioni in S/s25 (si perdono se il contenitore è riciclato).
+3. Copia: git archive <hash> | tar -x -C S/s23/x; link a S/s23/b/node_modules; node build.mjs, poi node build-artefatto.mjs.
+4. Test: IMC_RETE_CHIUSA=1 SENZA_BUILD=1 SOLO="a b.mjs" bash test/tutti.sh.
+5. Biblioteca: test/zz_fuzz.mjs (3 dispositivi, 33.000 passi), zz_gesto.py, zz_schermo.py in S/s23/cv/test. Cestino: s25/cestino2.py (aggiornare la riga cercata).
+6. Barra: F="v1 v2 v3 n1 r1 r2 m" IMC_TEST_DIST=$PWD/dist python3 ../../s25/barra_d.py. Rimandi: s25/rimandi_d.mjs <nuova> <vecchia>, s25/rim2.mjs <nuova>; vecchia = S/s23/e0.
+7. Da fare: Biblioteca 36c262bd (precedenza); R1 di E bfa553d6 (07-correggi.ts:139, «p. 9871?»); rimedio della voce di A; banco 3 di 12 domande, solo a B.
+8. Banchi alla cieca: non leggere le istruzioni di «Chiedi a Wind», ad A non dire niente.
+9. Aperti: rimandi a più fonti e 07-lezionevoce.ts:24 (tempo 2); «[p. 42, circa 9871 casi]»; minuti di due lezioni con gli stessi numeri (07-uso.ts:120-125); `crea` in 07-cartelle.ts copre una rinomina fatta altrove; 9 proposte di SCOUT 18.
 
 ## E, F (solo se l'utente le apre)
 Mini-prompt completi in ruoli §7. E: modulo Rimandi, poi figure dal testo. F: aspetto di Wind.

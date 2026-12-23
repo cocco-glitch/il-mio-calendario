@@ -207,3 +207,7 @@
 - Utente: «sì, confermo i 7 KB e lo spostamento di «Vista iniziale»» → tetto di wind-aspetto.js 7 KB APPROVATO; «Vista iniziale» entra in «Sezioni nella barra», al suo posto in Aspetto «Il tuo Wind». Non è l'ok alla messa online. Passato a F.
 - E: R1 = bfa553d6 (in push), «Correggi» corretto 88/88. «p. 9871?» tratteggiato e non toccabile resta com'è (scelta di B, coerente con lezione_schermate.py:135). «[p. 42, circa 9871 casi]» = voce a sé nel tempo 2, dopo il controllo dei numeri di A.
 - E: figure toccabili in commit separati sopra bfa553d6; figure-libro.js 6.121/6.144; app.js −84 B. Prima della messa online: nessun ridisegno se si tocca mentre la voce parla. Foto in design/figure-testo/, l'aspetto lo decide l'utente.
+
+## 17:30Z
+- C: Biblioteca 36c262bd (hash finale, pre-push in corso): tremolio 0 su 3, rinuncia sulla barra, fuoco, percorso accorciato, scimmia e inventario corretti. D la verifica.
+- D su 5bfcfe6d (barra di A): SÌ dopo un difetto della voce (riparte dopo una pausa messa dallo studente, due casi, rimedio provato). Medio: due dispositivi sullo stesso appunto di lezione, resta solo la risposta più recente. Tutto ad A.
