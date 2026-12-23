@@ -85,8 +85,8 @@ const ChiediLezione = (() => {
   /** Massa, volume, lunghezza e tempo, IT ed EN: grandezza e valore di un'unità. Mesi, anni e temperature restano parole qualsiasi. */
   const misura = (u: string): [string, number] | undefined => {
     const x = u.toLowerCase().replace(/gramm?[oie]?s?$/, 'g').replace(/lit(?:r[oie]|er)s?$/, 'l').replace(/met(?:r[oie]|er)s?$/, 'm').replace(/^[ck]h?il[oi]s?/, 'k').replace(/^(?:micro|mc(?=g)|μ)/, 'µ').replace(/^milli/, 'm').replace(/^centi/, 'c').replace(/^deci/, 'd'),
-      m = /^([µmcdk]?)([glm])$/.exec(x === 'k' ? 'kg' : x), i = [/^s(?:ec.*)?$/, /^min(?:ut.+)?$/, /^(?:or[ae]|h|hours?)$/, /^(?:giorn[oi]|days?)$/].findIndex(y => y.test(x));
-    return i >= 0 ? ['t', [1, 60, 3600, 86400][i]] : m ? [m[2], m[1] ? [1, 1e3, 1e4, 1e5, 1e9]['µmcdk'.indexOf(m[1])] : 1e6] : undefined;
+      m = /^([µmcdk]?)([glm])$/.exec(x === 'k' ? 'kg' : x), i = [/^s(?:ec.*)?$/, /^min(?:ut.+)?$/, /^(?:or[ae]|h|hours?)$/, /^(?:giorn[oi]|days?)$/, /^(?:settiman[ae]|weeks?)$/].findIndex(y => y.test(x));
+    return i >= 0 ? ['t', [1, 60, 3600, 86400, 604800][i]] : m ? [m[2], m[1] ? [1, 1e3, 1e4, 1e5, 1e9]['µmcdk'.indexOf(m[1])] : 1e6] : undefined;
   };
   /** Un numero dato come risultato («sono 30», «vale circa 30», «it's 30»), e le parole con cui si chiede conferma. */
   const ESITO = '(?<!\\p{L})(?:è|sono|fa|fanno|vale|valgono|dà|danno|viene|esce|risult\\p{L}*|divent\\p{L}*|ottien\\p{L}*|is|are|be|it|it\'s|get|got|=)\\s+(?:(?!con|with|se|if)\\p{L}+\\s+)?-?\\d+(?:[.,]\\d+)*',
@@ -123,8 +123,9 @@ const ChiediLezione = (() => {
       const chiesti = valori([domanda, ...scambi.map(x => x.q)].join('\n')), dati = (e: string) => Locale.numeri(e.replace(/(\([^()]+\))\s*\/\s*(\d+)(?![\d.,])/g, (x, a: string, n: string) => a.split('+').length === +n ? a : x).replace(/([*/])\s*1000(?![\d.,])|(?<![\d.,])1000\s*(?=[*/])/g, '$1 ')).filter(n => !/^(?:1|2|100)$/.test(n.n) || chiesti.has(n.n));
       if (pezzi.some(e => dati(e).every(n => forme(n).some(y => noti.has(y)) || K.some(k => torna(k.v, n.n))) && (dati(e).length || noti.has('100') && e.includes('100')))) for (const e of pezzi) for (const v of fa(e)) if (dati(e).length !== 1 || !torna(v, dati(e)[0].n)) { K.push({ e, v }); if (PER100.test(e) || diP(e.split('/')[0])) perc.push(v); }
     }
+    const esiti = new Set<string>();
     for (const k of K.reverse()) {   // dall'ultimo: vale il conto che dà un numero della risposta, o un passaggio di un conto che vale
-      const n = miei.filter(n => torna(pct(n) ? cento(k.e, k.v) : k.v, n.n)); if (n[0] || Locale.numeri(si.join(' ; ')).some(n => torna(k.v, n.n))) si.push(k.e, ...n.map(n => n.n));
+      const n = miei.filter(n => torna(pct(n) ? cento(k.e, k.v) : k.v, n.n)); if (n[0] || Locale.numeri(si.join(' ; ')).some(n => torna(k.v, n.n))) { si.push(k.e, ...n.map(n => n.n)); for (const y of n) esiti.add(y.n); }
     }
     const num = (x: string) => +Locale.numeri(x)[0].l[0], ha = (x: string, l: Set<string>) => [...valori(x)].some(y => l.has(y)), di = (x: string[] | null) => valori((x || []).join(' ; '));
     // chi ha detto per primo un numero: il libro, Wind (già controllato) o lo studente
@@ -135,7 +136,7 @@ const ChiediLezione = (() => {
       for (const y of di(x.q.match(RegExp(CONFERMA.test(x.q) ? ESITO + '|(?:^|[.!?,:;]\\s)-?\\d+(?:[.,]\\d+)*' : ESITO + '(?:\\s\\p{L}+)?\\s*\\?', 'giu')))) male.add(y);
     }
     // un numero dello studente non vale se la domanda ne chiede conferma; negato, attribuito a lui o in un confronto vero, sì. Un confronto falso ferma la risposta.
-    // Ogni numero che viene solo da lui vale con la riga che dice che non è del libro (`tuoi`): accanto può stare una conclusione falsa, e il codice non la vede
+    // Ogni numero scritto da lui e non dal libro porta la riga (`tuoi`), anche dentro un conto; il risultato di un conto no: accanto può stare una conclusione falsa, e il codice non la vede
     const regge = valori(suo + ' ; ' + si.join(' ; ')); let falso = '';
     const resta = detto(t.replace(CONFRONTO, (x, a: string, fra: string, b: string, trab: string, piu: string, c: string, i: number) => {
       const N = b ? [a, b, c] : [a, c]; if (!ha(a, lui) && !ha(c, lui) || !N.every(y => ha(y, lui) || ha(y, regge))) return x;
@@ -146,11 +147,11 @@ const ChiediLezione = (() => {
       if ((b ? (A - v(b, mB || M[1])) * (A - C) < 0 : piu ? A > C : A < C) !== non.test(fra)) return ha(a, male) && /giust|corrett|esatt/i.test(t) ? x : ' ';   // «8890 è più di 500, quindi è giusto» non conferma 8890
       if (fra.replace(U[0]?.[0] || '', '').replace(/\sal di\s*$/i, '').replace(non, '').trim().split(/[\s'’]+/).length < 3) falso = x; return x;   // «82 anni la dose è meno di 50» non confronta 82
     })); if (falso) return { si: '', no: 'il confronto «' + falso + '» non è vero' };
-    const d = valori(resta), sono = (n: typeof miei[0]) => pct(n) ? [centesimo(n.n), ...forme(n).filter(y => !perc.some(v => centesimo(String(v)) === y))] : forme(n);
+    const d = valori(resta), usati = valori(K.map(k => k.e).join(' ; ')), sono = (n: typeof miei[0]) => pct(n) ? [centesimo(n.n), ...forme(n).filter(y => !perc.some(v => centesimo(String(v)) === y))] : forme(n);
     // «i tuoi 5 tempi», se nella domanda ne ha scritti cinque
     const retti = miei.filter(n => sono(n).some(y => regge.has(y)) || /(?<!\p{L})(?:tuoi|tue|quest[ei]|your|these)\s$/iu.test(t.slice(0, n.i)) && [domanda, ...scambi.map(x => x.q)].some(q => Locale.numeri(q).length === +n.n));
     const suoi = miei.filter(n => !retti.includes(n) && sono(n).some(y => lui.has(y)) && !forme(n).some(y => d.has(y) && male.has(y))); si.push(...[...retti, ...suoi].map(n => n.n));
-    return { tuoi: [...new Set(suoi.map(n => n.n + (pct(n) ? '%' : '')))], si: si.join(' ; ').replace(/(?<![\d.,])\d{4,}(?![.,]?\d)/g, n => n + ' ; ' + n.replace(/\B(?=(\d{3})+$)/g, ' ')) };
+    return { tuoi: [...new Set(miei.filter(n => (retti.includes(n) || suoi.includes(n)) && sono(n).some(y => lui.has(y)) && (!esiti.has(n.n) || forme(n).some(y => usati.has(y)))).map(n => n.n + (pct(n) ? '%' : '')))], si: si.join(' ; ').replace(/(?<![\d.,])\d{4,}(?![.,]?\d)/g, n => n + ' ; ' + n.replace(/\B(?=(\d{3})+$)/g, ' ')) };
   }
   /** La risposta controllata, o `no` = che cosa non va (per l'unica seconda richiesta) e `resto` = ciò che si può mostrare lo stesso. */
   function leggi(j: any, c: CtxChiedi, oltre: PagChiedi[]): RispostaChiedi | { no: string; resto?: RispostaChiedi } {
