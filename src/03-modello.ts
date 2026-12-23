@@ -210,6 +210,7 @@ function riparaRec(x: unknown, limiteFuturo = 0, qui = false): Rec | null {
   if (!r.deleted) {   // prima si guarda soltanto: ciò che va da parte resta com'era arrivato
     if (r.type === 'evento' && eOggetto(q) && /^(DAILY|WEEKLY|MONTHLY|YEARLY)$/i.test(String(q.freq))) tocca = true;   // come le scrive un .ics
     if (f && inForma(r, f, false) === NO_) return null;
+    if (r.type === 'mappa' && !(r.nodi as unknown[] | undefined)?.length) { colpa = 'nodi'; return null; }   // senza nemmeno un nodo non c'è niente da disegnare
     if (TIPI_TESTO.has(r.type) && TESTI.some(k => r[k] !== undefined && r[k] !== null && typeof r[k] !== 'string')) tocca = true;
     if (r.type === 'mappa' && staccata(r)) tocca = true;
     if (tocca && !qui) { const o = { ...r }; r = JSON.parse(JSON.stringify(r)); q = r.rrule; ORIGINE.set(r, ORIGINE.get(x as Rec) || o); }

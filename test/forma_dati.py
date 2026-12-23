@@ -1,5 +1,5 @@
 """R1 (23/12/2026): una sola porta per i dati. Ogni record passa dallo stesso controllo di forma all'apertura, in ogni unione e a ogni salvataggio (FORMA_REC e riparaRec, 03-modello.ts).
-- A: un record valido per ognuno dei tipi (forma_base.js, dati inventati); ogni campo, anche annidato, rovinato in 6 modi: nessuna schermata cade.
+- A: un record valido per ognuno dei tipi (forma_base.js, dati inventati); ogni campo, anche annidato, rovinato in 7 modi: nessuna schermata cade.
 - B: un salvataggio con dati rotti non entra: resta la versione di prima, qui e sul disco, e lo si dice.
 - C: ciò che va da parte non si perde (identico nel backup, anche dopo la riapertura senza Drive) e si dice una volta sola.
 - E: ciò che la versione di prima leggeva si legge ancora (numeri al posto del testo, una voce rotta in un piano), e su disco, Drive e backup resta l'originale.
@@ -17,7 +17,7 @@ SPIA = """() => { const E = window.__E = [], r = Registro.errore, dove = e => St
   Registro.errore = (d, e, ...x) => { if (d !== 'dati') E.push(d + ': ' + ((e && e.message) || e) + ' ' + dove(e)); return r(d, e, ...x); };
   addEventListener('error', e => E.push('pagina: ' + e.message + ' ' + dove(e.error))); addEventListener('unhandledrejection', e => E.push('promessa: ' + (e.reason && e.reason.message || e.reason))); }"""
 # tutte le copie rovinate insieme ai dati sani: `modo` = come si rovina ogni campo, a ogni profondità
-GIRO = """async ([base, modo]) => { const E = window.__E; E.length = 0; document.querySelectorAll('.foglio-sfondo,.aiuto').forEach(x => x.remove()); const cp = x => JSON.parse(JSON.stringify(x)), VAL = { nullo: null, numero: 7, testo: 'zz', lista: [null, 7], oggetto: { x: 1 } }, l = cp(base); let n = 0;
+GIRO = """async ([base, modo]) => { const E = window.__E; E.length = 0; document.querySelectorAll('.foglio-sfondo,.aiuto').forEach(x => x.remove()); const cp = x => JSON.parse(JSON.stringify(x)), VAL = { nullo: null, numero: 7, testo: 'zz', lista: [null, 7], vuota: [], oggetto: { x: 1 } }, l = cp(base); let n = 0;
   const strade = (o, via, d) => { if (!o || typeof o !== 'object') return []; const out = []; for (const k of Array.isArray(o) ? (o.length ? [0] : []) : Object.keys(o)) { if (!d && ['id', 'type', 'updatedAt'].includes(k)) continue; out.push([...via, k]); if (d < 5) out.push(...strade(o[k], [...via, k], d + 1)); } return out; };
   if (modo) for (const r of base) if (r.type !== 'impostazioni') for (const via of strade(r, [], 0)) { const c = cp(r), u = via[via.length - 1], o = via.slice(0, -1).reduce((x, k) => x[k], c); c.id = r.id + '-' + n++; if (c.contenuto && c.contenuto.id) c.contenuto.id += '-' + n; if (modo !== 'manca') o[u] = cp(VAL[modo]); else if (Array.isArray(o)) o.splice(u, 1); else delete o[u]; l.push(c); }
   Stato.rec.clear(); Stato.unisci(l); const viste = [['oggi'], ['cal', 'mese'], ['cal', 'settimana'], ['cal', 'giorno'], ['cal', 'agenda'], ['studio', 'piano'], ['studio', 'carte'], ['studio', 'errori'], ['studio', 'esami'], ['studio', 'schede'], ['studio', 'materiali'], ['progressi', 'ora'], ['progressi', 'esami'], ['biblioteca'], ['appunti'], ['task'], ['altro'], ['altro', 'aspetto'], ['altro', 'dati'], ['altro', 'studio'], ['altro', 'calendario'], ['cerca']];
@@ -29,8 +29,8 @@ with sync_playwright() as p:
     def apri(ctx=None):
         c = ctx or b.new_context(viewport={'width': 390, 'height': 800}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', accept_downloads=True); c.route('https://**/*', lambda r: r.abort()); g = c.new_page(); g.set_default_timeout(20000); g.goto(URL); g.wait_for_selector('.tabbar'); return g
     print('A · ogni campo rovinato'); tot = 0
-    for modo in ('', 'manca', 'nullo', 'numero', 'testo', 'lista', 'oggetto'):
-        g = apri(); g.evaluate("async () => { await caricaMotoreStudio(); await caricaStrumentiQuiz(); }"); g.evaluate(SPIA); recs = g.evaluate(open(os.path.join(QUI, 'forma_base.js'), encoding='utf8').read())
+    for modo in ('', 'manca', 'nullo', 'numero', 'testo', 'lista', 'vuota', 'oggetto'):
+        g = apri(); g.evaluate("async () => { await caricaMotoreStudio(); await caricaStrumentiQuiz(); await caricaChunk('mappe.js', () => typeof MappaModello !== 'undefined'); }"); g.evaluate(SPIA); recs = g.evaluate(open(os.path.join(QUI, 'forma_base.js'), encoding='utf8').read())
         if not modo: print('     ', len(recs), 'tipi e record sani')
         n, e = g.evaluate(GIRO, [recs, modo]); tot += n; ok(not e, '%s: %d copie, nessuna schermata cade %s' % (modo or 'dati sani', n, e[:4])); g.context.close()
     print('     ', tot, 'record rovinati')
