@@ -97,6 +97,10 @@ with sync_playwright() as pw:
     apri(pg, "caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined').then(() => RipassoCarte.apri())", '.ripasso-filtro'); foto(pg, 'misura')
     r = pg.evaluate("() => [...document.querySelectorAll('.ripasso-filtro')].map(l => { const a = l.querySelector('span').getBoundingClientRect(), b = l.querySelector('select').getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right), Math.abs((a.top + a.bottom - b.top - b.bottom) / 2) < 3, Math.round(l.getBoundingClientRect().top)]; })")
     ok(len(r) == 5 and len({x[0] for x in r}) == 1 and len({x[1] for x in r}) == 1 and all(x[2] for x in r) and len({x[3] for x in r}) == 5, 'A-9 cinque filtri in colonna (%s)' % r)
+    # [A-10] fila delle attività della sessione: 3, 10 o 16, tutte dentro lo schermo
+    for n in (3, 10, 16):
+        apri(pg, "foglio({ titolo: 'Sessione', corpo: h('div.modulo', null, h('div.sessione-segmenti', null, Array.from({ length: %d }, () => h('span.segmento-studio', null, icona('libri', 16))))) })" % n, '.sessione-segmenti'); foto(pg, 'segmenti-%d' % n)
+        r = pg.evaluate(FUORI, '.sessione-segmenti'), pg.evaluate(FUORI, 'dialog[open] .foglio-corpo'); ok(r == (0, 0), 'A-10 %d attività: niente tagliato a destra (%s)' % (n, r))
     br.close()
 srv.shutdown()
 print('TUTTO OK riparo_interfaccia' if not err else 'FALLITI: ' + ' | '.join(err)); raise SystemExit(1 if err else 0)
