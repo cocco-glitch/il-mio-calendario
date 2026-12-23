@@ -337,3 +337,6 @@
 
 ## 19:14Z
 - F: voce 2 (leggio, libro, occhi che leggono) pronta in LOCALE, 37582501; foto e filmato nella chat di F. Interruttore degli occhi spento di partenza su iPhone/iPad: chiesto all’utente. Push fermo per prestazioni.py ballerino: B ha chiesto confronto alternato base/ramo, 5 giri a testa, prima di riprovare.
+
+## 19:16Z
+- Due rossi di CI, tutti e due del TEST e non dell’app: file_multipli su A (cercava testo con spazi in strumenti-quiz.js, ora senza spazi) e quizpiano_pdf_grande su C (corsa: legge le textarea prima che arrivi il quiz leggero; riprodotto anche su main, 1 su 3). Correzioni provate da B e girate ad A e C, controlli invariati. LEZIONE per B: contare le righe FAIL non basta, un test che si ferma prima ne ha 0: guardare il codice di uscita.
