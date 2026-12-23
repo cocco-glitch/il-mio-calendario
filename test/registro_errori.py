@@ -41,7 +41,7 @@ with sync_playwright() as p:
     ok(trova('globale', 'promessa di prova'), 'promessa rifiutata → [globale]')
     c = trova('console', 'console di prova')
     ok(c and 'RangeError: dettaglio' in c[0]['m'] and c[0]['l'] == 'errore', 'console.error → [console], con il dettaglio dell’errore')
-    PROVOCATO = "Cannot read properties of null (reading 'type')"   # Stato.salva(null): la prima proprietà che legge
+    PROVOCATO = "Cannot read properties of null (reading 'id')"   # Stato.salva(null): la prima proprietà che legge
     pila = [v for v in E if v['c'] == 'globale' and PROVOCATO in v['m']]
     ok(pila and re.match(r'app\.js:\d+:\d+( ← [\w.-]+\.js:\d+:\d+){0,2}$', pila[0]['s']), 'errore dentro app.js → pila ridotta a file:riga:colonna (%s)' % (pila[0]['s'] if pila else '-'))
     ok(all(v['v'] and re.match(r'\d+\.\d+\.\d+$', v['v']) for v in E), 'ogni voce porta la versione dell’app (%s)' % sorted({v['v'] for v in E}))

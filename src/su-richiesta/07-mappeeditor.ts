@@ -44,12 +44,21 @@ const MappeEditor = (() => {
     void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('map', m.id, d), () => undefined);   // R6a: registro d'uso
 
     // ---------- salvataggio e annulla ----------
+    // 23/12 (M-1): la mappa può cambiare su un altro dispositivo mentre qui è aperta. Prima si salvava la copia fatta all'apertura e il ramo nuovo spariva ovunque
+    let base = JSON.stringify(m);
+    const riprendi = (): boolean => {
+      const x = esiste ? Stato.prendi<MappaRec>(m.id) : undefined; if (!x || JSON.stringify(x) === base) return false;   // il contenuto, non la data: se la più nuova è di qui l'unione tiene la stessa data
+      UnioneParti.riporta(m, JSON.parse(base), x); base = JSON.stringify(x);
+      storia.length = 0; annullaB.disabled = true; if (scelto && !MappaModello.nodo(m, scelto)) scelto = null; return true;   // «Annulla» toglierebbe anche i rami arrivati
+    };
+    const zitto = Stato.ascolta(() => { if (!rc && !scrive && riprendi()) disegna(); });
     const salva = (subito = false) => {
       clearTimeout(timer);
       const fai = () => {
         if (rc || (!esiste && MappaModello.vuota(m))) return;   // durante «Ricostruisci» la mappa è aperta tutta solo per la prova
         m.titolo = MappaModello.radice(m).t.trim() || 'Mappa senza titolo';
-        void Stato.salva(JSON.parse(JSON.stringify(m)), !subito); esiste = true;
+        const nuove = riprendi(), c = JSON.parse(JSON.stringify(m)) as MappaRec; void Stato.salva(c, !subito); esiste = true; base = JSON.stringify(c);
+        if (nuove && !scrive) disegna();
       };
       if (subito) fai(); else timer = window.setTimeout(fai, 500);
     };
@@ -269,7 +278,7 @@ const MappeEditor = (() => {
     async function eliminaMappa(): Promise<void> {
       const ok = await chiedi('Eliminare la mappa «' + (m.titolo || 'senza titolo') + '»?', [{ testo: 'Elimina', valore: 'si', pericolo: true }]);
       if (ok !== 'si') return;
-      clearTimeout(timer); Stato.elimina(m.id); esiste = false; md.chiudi(); opz.fine?.(null); avviso('Mappa eliminata.');
+      clearTimeout(timer); zitto(); Stato.elimina(m.id); esiste = false; md.chiudi(); opz.fine?.(null); avviso('Mappa eliminata.');
     }
     /** Blocco 3, intervento 2: la pagina del libro del rettangolo scelto (vuota = nessuna). Dal ⋯: il tenuto premuto ha già 6 voci. */
     async function pagina(): Promise<void> {
@@ -350,7 +359,7 @@ const MappeEditor = (() => {
     document.addEventListener('keydown', e => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !(e.target as HTMLElement).isContentEditable && !document.querySelector('dialog.dialogo-sfondo')) { e.preventDefault(); annulla(); }
     }, { signal: md.segnale });
-    function chiudi(): void { if (rc) esciRc(); if (scrive) els.get(scrive)?.querySelector<HTMLElement>('.mp-t')?.blur(); salva(true); md.chiudi(); opz.fine?.(esiste ? Stato.prendi<MappaRec>(m.id) || null : null); }
+    function chiudi(): void { if (rc) esciRc(); if (scrive) els.get(scrive)?.querySelector<HTMLElement>('.mp-t')?.blur(); salva(true); zitto(); md.chiudi(); opz.fine?.(esiste ? Stato.prendi<MappaRec>(m.id) || null : null); }
 
     disegna(); inquadra(); padronanza();
     if (opz.ricostruisci) ricostruisci();

@@ -30,6 +30,17 @@ with sync_playwright() as p:
     cambia(B, 's', note='due'); arriva(A, 's', 'note', 'due'); arriva(C, 's', 'note', 'due'); fermo(A); fermo(B); fermo(C)
     n = A.evaluate('() => window.__scritte'); A.evaluate('() => new Promise(ok => { let k = 20; const g = () => --k ? requestAnimationFrame(g) : ok(); g(); })')
     ok(n <= 1 and A.evaluate('() => window.__scritte') == n, 'nessun rimpallo fra tre schede: %d scritture per una modifica' % n)
+    # lo stesso appunto cambiato nello stesso istante nelle due schede: si fermano, d'accordo, senza perdere niente
+    crea(A, 'ap', 'Lezione', 'appunto', testo='riga comune'); fermo(A); arriva(B, 'ap', 'titolo', 'Lezione'); arriva(C, 'ap', 'titolo', 'Lezione')
+    for x, t in ((A, 'scritto in A'), (B, 'scritto in B')): x.evaluate("t => { const r = Stato.prendi('ap'); r.testo += '\\n' + t; void Stato.salva(r); }", t)
+    TESTI = "() => JSON.stringify([...Stato.rec.values()].filter(r => r.type === 'appunto' && !r.deleted).map(r => [r.id, r.testo, r.updatedAt]).sort())"
+    uguali = False
+    for _ in range(40):
+        for x in (A, B, C): fermo(x); x.evaluate('() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)))')
+        v = [x.evaluate(TESTI) for x in (A, B, C)]
+        if len(set(v)) == 1 and uguali == v[0]: break
+        uguali = v[0] if len(set(v)) == 1 else False
+    ok(uguali == v[0] and len(set(v)) == 1 and 'scritto in A' in v[0] and 'scritto in B' in v[0], 'appunto cambiato insieme in due schede: tutte d\'accordo, senza rimpallo, e restano tutti e due i testi (%s)' % v[0][:200])
     B.evaluate("() => Stato.elimina('solo2')"); ok(arriva(A, 'solo2', 'titolo', None), 'un evento eliminato in una scheda sparisce anche nell\'altra')
     ok(not (A.errori + B.errori + C.errori), 'nessun errore: %r' % (A.errori + B.errori + C.errori)); A.context.close()
     print('C-17 · «Cancella i dati» con un\'altra scheda aperta')

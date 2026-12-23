@@ -58,7 +58,7 @@ with sync_playwright() as p:
     c.evaluate("async () => { const r = JSON.parse(JSON.stringify(Stato.prendi('ap'))); r.mano.t.push(r.mano.t[0]); await Stato.salva(r); }"); sync(c); sync(a); scrivi(a, '.appunto-titolo', ' nuova'); sync(a); sync(c)
     ok(n0 == 1 and c.evaluate(N) == 2 and vede(c, 'ap').endswith('nuova') and not alt(a), 'D bis foglio aperto: il tratto di C resta (tratti %s, %s)' % (n0, c.evaluate(N)))
     tratto(140); sync(a); sync(c); ok(c.evaluate(N) == 3 and not alt(a), 'D bis e un altro tratto qui si aggiunge (%s)' % c.evaluate(N))
-    c.evaluate("async () => { const r = JSON.parse(JSON.stringify(Stato.prendi('ap'))); r.mano.t.push(r.mano.t[0]); await Stato.salva(r); }"); sync(c)
+    c.evaluate("async () => { // un tratto diverso: uno identico a quelli di qui non sarebbe una versione da tenere\n const r = JSON.parse(JSON.stringify(Stato.prendi('ap'))); r.mano.t.push((%s)(1).t[0]); await Stato.salva(r); }" % MANO); sync(c)
     q = a.locator('.mano-zona canvas').last.bounding_box(); a.mouse.move(q['x'] + 60, q['y'] + 200); a.mouse.down(); [a.mouse.move(q['x'] + 60 + 12 * k, q['y'] + 200 + k) for k in range(4)]; sync(a); [a.mouse.move(q['x'] + 110 + 12 * k, q['y'] + 204 + k) for k in range(4)]; a.mouse.up(); a.wait_for_function(SALVATO, timeout=6000)
     tutti = a.evaluate("() => Stato.tutti('appunto').map(x => ((x.mano || {}).t || []).length).sort()"); ok(a.evaluate(N) == 4 and (tutti == [4, 4]), 'C4-4 tratto in corso mentre arriva il foglio di C: il tratto c\'è e la versione di C è nella copia (%s)' % tutti); fine([a, c], 'D bis')
 

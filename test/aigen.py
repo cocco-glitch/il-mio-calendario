@@ -37,20 +37,22 @@ try:
         pg.route('https://api.groq.com/**', rispondi)
         pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_function("() => (Studio.pkStep().length >= 3)", timeout=20000)
         pg.evaluate("localStorage.setItem('imc-groq-chiave','gsk_finta')")
+        assert pg.evaluate("typeof AIGenDomande") == 'undefined', 'le domande AI non si caricano all\'avvio'
+        pg.evaluate("caricaChunk('domande-ai.js', () => typeof AIGenDomande !== 'undefined')")
         # controlli automatici
-        assert pg.evaluate("AIGen.controlla({q:'Domanda abbastanza lunga?',o:['a','b','c','d','e'],ew:['1','2','3','4'],e:['x','y']}, [])") is None
-        assert pg.evaluate("AIGen.controlla({q:'Domanda abbastanza lunga?',o:['a','b','c','d','e'],ew:['1','2','3','4'],e:['x','y']}, ['domanda abbastanza lunga'])")
+        assert pg.evaluate("AIGenDomande.controlla({q:'Domanda abbastanza lunga?',o:['a','b','c','d','e'],ew:['1','2','3','4'],e:['x','y']}, [])") is None
+        assert pg.evaluate("AIGenDomande.controlla({q:'Domanda abbastanza lunga?',o:['a','b','c','d','e'],ew:['1','2','3','4'],e:['x','y']}, ['domanda abbastanza lunga'])")
         r = pg.evaluate("""async () => { const x = tutteLeSchede().find(x => !x.pk.proprio && x.pk.step === 3);
-            window._x = x; return await AIGen.genera(x.pk, x.mat.m, x.mi.n, x.s); }""")
+            window._x = x; return await AIGenDomande.genera(x.pk, x.mat.m, x.mi.n, x.s); }""")
         assert r['inCoda'] == 3, r
         assert len(r['scarti']) == 2, r
         assert pg.evaluate("AIGen.proposte().length") == 3
         # allineamento U-212 (08/12): la citazione resta solo se è nel testo della scheda, nella sua lingua; tradotta → tolta con avviso
         assert pg.evaluate("AIGen.proposte().every(p => p.campi.cit.length === 0 && /citazione non è nel testo/.test(p.avviso || ''))"), pg.evaluate("AIGen.proposte().map(p => [p.campi.cit, p.avviso])")
         EN = "«The amplitude is the distance between the resting position and the maximum displacement of the wave.» (Fisica p. 3)"
-        assert pg.evaluate("t => AIGen.verbatim('the resting position and the maximum displacement', t)", EN) == 'the resting position and the maximum displacement'
-        assert pg.evaluate("t => AIGen.verbatim(\"L'ampiezza è la distanza tra la posizione di riposo e lo spostamento massimo dell'onda.\", t)", EN) is None
-        assert pg.evaluate("t => AIGen.verbatim('The amplitude is the distance between the resting position and the maximum displacement', t)", EN).startswith('The amplitude')
+        assert pg.evaluate("t => AIGenDomande.verbatim('the resting position and the maximum displacement', t)", EN) == 'the resting position and the maximum displacement'
+        assert pg.evaluate("t => AIGenDomande.verbatim(\"L'ampiezza è la distanza tra la posizione di riposo e lo spostamento massimo dell'onda.\", t)", EN) is None
+        assert pg.evaluate("t => AIGenDomande.verbatim('The amplitude is the distance between the resting position and the maximum displacement', t)", EN).startswith('The amplitude')
         # coda: approva una, scarta una, modifica una
         pg.evaluate("AIGen.coda()"); pg.wait_for_selector('.aig-voce')
         assert pg.locator('.aig-voce').count() == 3
@@ -70,7 +72,7 @@ try:
         assert pg.evaluate("AIGen.piuDebole().s.id === window._x.s.id")
         # chiave mancante: errore chiaro
         pg.evaluate("localStorage.removeItem('imc-groq-chiave')")
-        msg = pg.evaluate("async () => { try { const x = window._x; await AIGen.genera(x.pk, x.mat.m, x.mi.n, x.s); return 'nessun errore'; } catch (e) { return e.message; } }")
+        msg = pg.evaluate("async () => { try { const x = window._x; await AIGenDomande.genera(x.pk, x.mat.m, x.mi.n, x.s); return 'nessun errore'; } catch (e) { return e.message; } }")
         assert 'chiave' in msg.lower(), msg
         assert not errori, errori
         print('TUTTO OK domande AI: controlli, esame alla cieca, coda, approvazione')

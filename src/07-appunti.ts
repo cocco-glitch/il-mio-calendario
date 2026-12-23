@@ -13,6 +13,7 @@
 
 interface Appunto extends Rec { type: 'appunto'; titolo: string; testo: string; riassunto?: string; mano?: Mano; manoPng?: string; fonte?: { id: string; agg?: string; h?: string }; creato?: string; giorno?: string; sub?: string; micro?: string; /** v0.60 (N2): step scelto dall'elenco: il titolo non lo cambia più. */ subMano?: 1; drive?: { id: string; agg: number; h?: string }; driveChiesto?: number;
   /** U-091 (R2): impronta del testo quando si è risposto no a «Salvare su Drive?». */ driveNo?: string;
+  /** 23/12: altra versione di un appunto cambiato su due dispositivi (UnioneParti). */ alt?: string;
   /** blocco 5: appunto nato dal foglio «Fine quiz» (concetti: li assegna il blocco 6). */ origine?: { tipo: 'quiz'; scheda: string; concetti: string[]; modello?: string }; }
 
 const Appunti = (() => {
@@ -33,7 +34,8 @@ const Appunti = (() => {
   }
   /** Allinea il mazzo dell'appunto alle righe-carta attuali. Restituisce [nuove, tolte]. */
   function sincronizzaCarte(a: Appunto): [number, number] {
-    const lista = estraiCarte(a.testo), idM = 'mz-ap-' + a.id.replace(/^ap-/, '');
+    // le carte rimaste anche nell'appunto da cui nasce questa copia sono già in quel mazzo: qui sarebbero doppie
+    const o = a.alt ? Stato.prendi<Appunto>(a.alt) : undefined, gia = new Set(o ? estraiCarte(o.testo).map(x => norm(x.f)) : []), lista = estraiCarte(a.testo).filter(x => !gia.has(norm(x.f))), idM = 'mz-ap-' + a.id.replace(/^ap-/, '');
     const esistenti = Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === idM);
     if (!lista.length && !esistenti.length) return [0, 0];
     if (!Stato.prendi<Mazzo>('mz-appunti')) Stato.salva({ id: 'mz-appunti', type: 'mazzo', updatedAt: 0, nome: '📝 Dagli appunti' } as Mazzo, true);
@@ -303,7 +305,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
     if (!esce && seg?.aspetta()) { clearTimeout(timer); timer = setTimeout(salvaOra, 400) as any; return; }
     ap.titolo = titolo.value; ap.testo = testo.value; ap.riassunto = riass.value.trim() || undefined; const d = pagina?.dati(); if (d && (!seg || seg.mano(d))) ap.mano = manoVuota(d) ? undefined : d;
     if (!ap.testo.trim() && !ap.titolo.trim() && !ap.mano) return;
-    const x = Stato.prendi<Appunto>(ap.id); if (seg) seg.riprendi(); else if (x && x.updatedAt !== ultimo.updatedAt) void Stato.salva({ ...x, id: 'ap-alt-' + uid(), titolo: x.titolo + ' (altra versione)' } as Appunto, true);
+    const x = Stato.prendi<Appunto>(ap.id); if (seg) seg.riprendi(); else if (x && x.updatedAt !== ultimo.updatedAt) Stato.altraVersione(ap, x);
     const r = Appunti.salva(ap); Object.assign(ap, Stato.prendi<Appunto>(ap.id) || {}); ultimo = { ...ap }; seg?.salvato(pagina?.dati()); cambiato = false; aggiornaStato(); return r;
   };
   const modifica = () => { cambiato = true; aggiornaStato(); clearTimeout(timer); timer = setTimeout(salvaOra, 1500) as any; };

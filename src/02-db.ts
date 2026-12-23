@@ -61,10 +61,11 @@ const DB = (() => {
   // Ora chi scrive lo dice alle altre, solo se ce ne sono; `sente` lo imposta Stato. Test: riparo_schede.py
   let canale: BroadcastChannel | null = null; try { canale = new BroadcastChannel(NOME); } catch (_) { /* assente o vietato: come prima */ }
   type Voce = { r?: Rec[]; via?: string[]; svuota?: number; ciao?: number };
-  let altre = false, sente: (v: Voce) => void = () => undefined;
+  /** Sigla di questa scheda se all'apertura ce n'era già un'altra: nei conteggi di UnioneParti due schede sono due mani, non lo stesso dispositivo. */
+  let sigla = '', altre = false, sente: (v: Voce) => void = () => undefined;
   /** Vero se c'è un'altra scheda ad ascoltare. */
   const annuncia = (v: Voce): boolean => { if (altre || v.ciao) try { canale?.postMessage(v); } catch (_) { /* non clonabile: l'ha già detto il salvataggio */ } return altre; };
-  if (canale) { canale.onmessage = e => { const v = e.data as Voce; altre = true; if (v.ciao === 1) annuncia({ ciao: 2 }); else sente(v); }; annuncia({ ciao: 1 }); }
+  if (canale) { canale.onmessage = e => { const v = e.data as Voce; altre = true; if (v.ciao === 1) annuncia({ ciao: 2 }); else if (v.ciao) sigla ||= '~' + Math.random().toString(36).slice(2, 6); else sente(v); }; annuncia({ ciao: 1 }); }
 
   function scriviLs(): void {
     localStorage.setItem(CHIAVE_LS, JSON.stringify(Object.values(mem)));
@@ -72,7 +73,7 @@ const DB = (() => {
 
   return {
     get modo() { return modo; },
-    annuncia, ascoltaAltre(f: (v: Voce) => void) { sente = f; },
+    get sigla() { return sigla; }, annuncia, ascoltaAltre(f: (v: Voce) => void) { sente = f; },
     /** U-005: record tornati da localStorage a IndexedDB in questo avvio. */
     get riassorbiti() { return riassorbiti; },
 

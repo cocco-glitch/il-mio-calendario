@@ -38,7 +38,7 @@ function dispositivo({ conChunk = true } = {}) {
     Dominio: { domandeDi: () => null }, Banca: { applica: l => l }, trovaScheda: () => null,
   };
   vm.createContext(sb);
-  vm.runInContext(js('03-modello.ts') + '\n' + js('07-unionelibro.ts') + '\n' + IMPRONTA + '\n;this.Stato = Stato;', sb);
+  vm.runInContext(js('03-modello.ts') + '\n' + js('07-unionelibro.ts') + '\n' + js('07-unioneparti.ts') + '\n' + IMPRONTA + '\n;this.Stato = Stato;', sb);
   let caricato = false;
   const chunk = () => { if (!caricato) { vm.runInContext(js('su-richiesta/07-archivioquizscrivi.ts') + '\n;this.ArchivioScrivi = ArchivioScrivi;', sb); caricato = true; } };
   sb.caricaChunk = (f, pronto) => { if (f === 'archivio-quiz.js' && sb.conChunk) chunk(); return pronto() ? Promise.resolve() : Promise.reject(new Error('offline')); };

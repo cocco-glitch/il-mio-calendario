@@ -128,11 +128,11 @@ const UnioneLibro = (() => {
 
 /** 22/12: i tipi che si uniscono pezzo per pezzo, in un posto solo per Stato.unisci, il conto dell'import e il ponte. null = «vince l'ultimo». b = la copia che arriva (StatQC.riparti). */
 function unisciRec(a: Rec | undefined, b: Rec): Rec | null {
-  const campi = b.type === 'impostazioni' || b.type === 'progresso';
-  if (!a || a.type !== b.type || !(campi || b.type === 'memoria' || b.type === 'libro')) return null;
+  const parti = b.type === 'appunto' || b.type === 'mappa', campi = b.type === 'impostazioni' || b.type === 'progresso' || b.type === 'mappa';
+  if (!a || a.type !== b.type || !(campi || parti || b.type === 'memoria' || b.type === 'libro')) return null;
   if (a.updatedAt === b.updatedAt && JSON.stringify(a) === JSON.stringify(b)) return a;   // quasi tutti, a ogni lettura intera: niente confronto ordinato
   const u = a.type === 'memoria' ? UnioneMem.unisci(a as Memoria, b as Memoria) : a.type === 'libro' ? UnioneLibro.unisci(a as LibroRec, b as LibroRec)
-    : UnioneCampi.unisci(a, b);
+    : parti ? UnioneParti.unisci(a, b) : UnioneCampi.unisci(a, b);
   const r = u && StatQC.riparti(u as ConOre, b);
   if (r && r !== u && campi) r.mt = { ...UnioneCampi.ore(u as ConOre), '*': r.updatedAt };
   return r;

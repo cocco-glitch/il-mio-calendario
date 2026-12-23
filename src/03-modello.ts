@@ -272,6 +272,14 @@ const Stato = (() => {
     return esitoLotto.then(f => { if (f.has(id)) throw f.get(id); });
   }
 
+  /** 23/12: mette in memoria la copia `nuova` di un appunto diviso e toglie quelle che non servono più (UnioneParti). Restituisce i record cambiati. */
+  function altre(resta: Appunto, nuova: Appunto | null): Rec[] {
+    const l: Rec[] = [];
+    for (const y of Array.from(rec.values())) if (y.type === 'appunto' && UnioneParti.superata(y as Appunto, resta, nuova)) l.push({ ...y, deleted: true, superata: 1, updatedAt: Math.max(Date.now(), y.updatedAt + 1) } as Rec);
+    if (nuova && !rec.has(nuova.id)) l.push(nuova);
+    for (const r of l) { rec.set(r.id, r); ver++; }
+    return l;
+  }
   /** Anche una scrittura ordinaria può sostituire una copia in attesa di riprova. */
   function scrivi(lista: Rec[]): Promise<void> {
     if (spenta) return Promise.resolve();
@@ -390,11 +398,12 @@ const Stato = (() => {
     /** Salva un record aggiornando updatedAt (serve alla sincronizzazione). */
     /** `prima` = il record com'era: serve a dare un'ora ai soli campi cambiati (UnioneCampi). Per le impostazioni la trova da sé. */
     salva(r: Rec, silenzioso = false, prima?: Rec): Promise<void> {
-      const era = prima || (r.type === 'impostazioni' ? UnioneCampi.prima(r, rec.get(r.id)) : undefined);
+      const ora = rec.get(r.id), quando = r.updatedAt || 0, era = prima || (r.type === 'impostazioni' ? UnioneCampi.prima(r, ora) : r.type === 'mappa' && ora !== r ? ora : undefined);
       // C-1 (22/12): mai prima della versione che si sta cambiando. Con un dispositivo avanti di 2 minuti (o l'ora rimessa a posto) la correzione
       // nasceva «più vecchia» del record ricevuto e alla sync tornava il testo di prima, anche dopo un'eliminazione. Test: orologi.mjs
       r.updatedAt = Math.max(Date.now(), Math.max(r.updatedAt || 0, rec.get(r.id)?.updatedAt || 0, era?.updatedAt || 0) + 1);
-      if (era) UnioneCampi.segna(r, era);
+      if (r.type === 'appunto') UnioneParti.segna(r as Appunto, ora as Appunto, quando, Privacy.idDispositivo() + (DB.sigla || ''));   // 23/12 (C4-3)
+      else if (era) r.type === 'mappa' ? UnioneParti.segnaMappa(r as MappaRec, era as MappaRec) : UnioneCampi.segna(r, era);
       // v0.44 privacy: ogni dato porta l'account a cui appartiene (serve a non mescolare mai gli account)
       try { const em = JSON.parse(localStorage.getItem('imc-email') || '""'); if (em) (r as any).acc = String(em).toLowerCase(); } catch (_) { /* */ }
       rec.set(r.id, r); ver++;
@@ -417,6 +426,8 @@ const Stato = (() => {
       r.deleted = true;
       this.salva(r);
     },
+    /** Il testo di un altro dispositivo che `resta` non contiene: un appunto a parte (C4-1, C4-3). true = creato. */
+    altraVersione(resta: Appunto, sua: Appunto): boolean { const l = altre(resta, UnioneParti.tutta(sua, resta) ? null : UnioneParti.copiaDa(sua)); if (l.length) { traccia(scrivi(l), l); notifica(); } return l.some(x => !x.deleted); },
     /** Unisce record esterni (backup/Drive): vince l'updatedAt più recente.
      *  U-007 (D16): `ripristina` riporta il record del backup anche sopra uno più recente; `mancanti` rimette solo ciò che qui
      *  manca o è eliminato. Il record prende updatedAt = ora, così vince anche nella sincronizzazione; con `mancanti` solo se qui era eliminato. */
@@ -436,6 +447,10 @@ const Stato = (() => {
         if (m) { const r = StatQC.riparti(m, e); if (!StatQC.uguali(r, mio!)) { rec.set(e.id, r); cambiati.push(r); ver++; } continue; }
         // 22/12: ripassi (UnioneMem), libri (UnioneLibro), impostazioni e schede fatte (UnioneCampi) cambiati su due dispositivi si uniscono; lapidi e account diversi: «vince l'ultimo»
         const um = modo === 'unisci' ? unisciRec(mio, e) : null;
+        if (um && e.type === 'appunto' && !um.deleted) {   // 23/12 (C4-3): lo stesso testo scritto su due dispositivi: quello che non resta diventa un appunto a parte
+          const l = altre(um as Appunto, UnioneParti.copia(mio as Appunto, e as Appunto)); cambiati.push(...l);
+          if (l.some(x => !x.deleted) && typeof avviso === 'function') avviso('«' + (mio as Appunto).titolo.slice(0, 40) + '» era cambiato su due dispositivi. Ho tenuto tutto: l’altra versione è negli Appunti.', 10000);
+        }
         if (um) { if (!StatQC.uguali(um, mio)) { rec.set(e.id, um); cambiati.push(um); ver++; } continue; }
         // L-A (21/12): la lezione si unisce schermata per schermata (UnioneLz), non «vince l'ultimo» sul record intero: la PWA che
         // salvava solo la posizione cancellava le schermate scritte in Claude. Come per aiutiVisti, +1 ms rispedisce l'unione.
@@ -448,6 +463,7 @@ const Stato = (() => {
         // 22/12: con «mancanti» la data di adesso solo sopra una lapide di qui. Su un dispositivo vuoto, prima della prima sync, un backup vecchio
         // vinceva sui dati più nuovi di Drive e li sovrascriveva anche lì: ciò che qui non c'è mai stato tiene la sua data
         if (forza && (mio || modo === 'ripristina')) e.updatedAt = Math.max(ora, (mio?.updatedAt || 0) + 1);   // +1: un dispositivo con l'orologio avanti non annulla il ripristino
+        if (forza && mio && e.type === 'appunto' && mio.type === 'appunto') UnioneParti.segna(e as Appunto, mio as Appunto, 0, Privacy.idDispositivo() + (DB.sigla || ''));   // la versione rimessa vince anche altrove
         if (modo === 'ripristina') e = UnioneCampi.notifiche(e, mio);
         if (modo === 'unisci' ? !mio || (e.updatedAt || 0) > (mio.updatedAt || 0) : forza) { rec.set(e.id, e); cambiati.push(e); ver++; }
       }

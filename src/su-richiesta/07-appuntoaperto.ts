@@ -16,15 +16,6 @@ const AppuntoAperto = (() => {
     for (const k of [80, 30, 12, 5]) { const s = Math.min(k, i), j = t.indexOf(v.slice(i - s, i + k)); if (j >= 0) return j + s; }
     return Math.min(i, t.length - z);
   };
-  /** L'altra versione in un appunto a parte. C4-1: una copia si riscrive solo se la versione nuova la contiene tutta (l'altro dispositivo sta ancora
-   *  scrivendo); se no una copia in più. */
-  function aParte(x: Appunto): void {
-    const l = campi(x), nome = 'ap-alt-' + Carte.hash(x.id + ymd(new Date()) + Privacy.idDispositivo()), copie = Stato.tutti<Appunto>('appunto').filter(c => c.id.startsWith(nome));
-    const dentro = (c: Appunto) => x.testo.includes(c.testo.trim()) && (!c.riassunto || c.riassunto === x.riassunto) && (manoVuota(c.mano) || firma(c.mano) === l.mano);
-    const id = copie.find(dentro)?.id || nome + (copie.length ? '-' + Carte.hash(l.testo + l.riassunto + l.mano) : '');
-    void Stato.salva({ ...x, id, titolo: x.titolo + ' (altra versione, ' + dataBreve(new Date()) + ')', drive: undefined, fonte: undefined } as Appunto, true);
-    avviso('Questo appunto è cambiato anche su un altro dispositivo. Qui resta il tuo; l’altra versione è negli Appunti: «' + x.titolo.slice(0, 40) + ' (altra versione…)».', 12000);
-  }
   function segui(o: Aperto) {
     const { ap } = o, p0 = o.pagina(); let base = campi(o.era), vista = o.era.updatedAt, foglio = p0 ? base.mano : '', penna = 0;
     // C4-4: con la penna giù non si ricarica il foglio (il tratto in corso andrebbe perso); al più 15 s, se il «su» non arriva
@@ -37,9 +28,11 @@ const AppuntoAperto = (() => {
         const mio = qui[k] !== base[k] && l[k] !== qui[k];
         (sue as Rec)[k] = (mio ? ap : x)[k]; if (mio && l[k] !== base[k]) due = true;
       }
-      if (due) aParte(x);
       const step = ap.sub !== x.sub && o.sospeso() ? { sub: ap.sub, micro: ap.micro, subMano: ap.subMano } : {}, ricarica = o.pagina() && sue.mano === x.mano && l.mano !== base.mano;
-      Object.assign(ap, x, sue, step); vista = x.updatedAt; base = l; if (ricarica) o.apriPagina();
+      Object.assign(ap, x, sue, step); vista = x.updatedAt; base = l;
+      // l'altra versione diventa un appunto a parte, con le regole dell'unione (UnioneParti): niente copia se qui c'è già tutto
+      if (due && Stato.altraVersione(ap, x)) avviso('Questo appunto è cambiato anche su un altro dispositivo. Qui resta il tuo; l’altra versione è negli Appunti: «' + x.titolo.slice(0, 40) + ' (altra versione…)».', 12000);
+      if (ricarica) o.apriPagina();
       o.caselle.forEach((c, k) => {
         const t = [ap.titolo, ap.testo, ap.riassunto || ''][k], v = c.value; if (v.trim() === t.trim()) return;
         const i = segue(v, t, c.selectionStart || 0), f = segue(v, t, c.selectionEnd || 0); c.value = t; if (document.activeElement === c) c.setSelectionRange(i, f);
