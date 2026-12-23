@@ -9,8 +9,18 @@ Leggi in quest'ordine: handoff §1–§3 e ruoli §2 e §4 su Drive, poi la tua 
 - Unione: worktree scratchpad/rosso; tsc, build, build-artefatto, suite, cricchetti, tutti i test Node, prestazioni; CI con dispatch 422968912; push in primo piano; poi Pubblica + deployment, confronto dei file, sito360.
 - Da togliere: rami claude/prova-ripresi e claude/prova-ripresi-2.
 
-## A, C, D
-Appunti chiesti alle 17:05Z: arrivano con la prossima consegna e li aggiunge B qui. Fino ad allora il /clear di quella sessione aspetta.
+## C (appunto di C, 17:08Z)
+- Ramo claude/cartelle-vista = 4d7eef75 (main ee3a9fdc dentro): P1, P2, P3, pari-data, tre basse. cartelle-dati e pari-data superati: non ripartire da lì. Ok utente: limiti 3+3 KB e «mettila online quando è verde».
+- 07-cartelle.ts: dati (record cartella e posto). Una cartella nasce con nasce(), data più vecchia possibile: con Stato.salva coprirebbe una rinomina altrui. Eliminare = campo `via`, mai una lapide. 07-cartelleviste.ts: schermata. 07-trascina.ts: gesto.
+- iOS: il touchmove non passivo deve esistere PRIMA del tocco (chunk caricato con la pagina); l'elemento toccato non esce mai dal documento (.bc-angolo). Scorre un contenitore interno: scorre().
+- trascina.js prende il pointerdown in cattura: lungo() lì non parte, il menu si apre con contextmenu. Clic entro 500 ms da un tocco prolungato ignorati: nei test aspettare lungoAppena.
+- Niente h() al caricamento di un modulo (centro.mjs, contratto.mjs). BibliotecaUI solo con caricaBibliotecaUI().
+- Test: comune.ai_libri tocca i riquadri; LARGHEZZE=360x780x1.25 per una sola misura di cartelle_trascina; due test che ricostruiscono dist-artefatto insieme si rompono.
+- Margini: biblioteca-pagina.js 9.186/9.216, biblioteca.js 4.089/4.096, lezione-voce.js 0, aiuti.js 20 B.
+- Aperto: gesto sull'iPad con l'app vera; frasi (e7534e10, rilievi a, b, c di D); «Accendi l'audio» in quiz e flashcard; «Materiali collegati» nella scheda del libro.
+
+## A, D
+Appunti chiesti alle 17:05Z: arrivano con la prossima consegna. A: e4930172 (CI 51390270396, D da sentire), barra «Chiedi a Wind» in arrivo, tetto chiesto all'utente 6 KB.
 
 ## E, F (solo se l'utente le apre)
 Mini-prompt completi in ruoli §7. E: modulo Rimandi, poi figure dal testo. F: aspetto di Wind.
