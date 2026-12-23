@@ -289,3 +289,6 @@
 
 ## 18:28Z
 - E: 3a/3b chiuso in 22aaf1f9 (rimandi + figure + Tutti i libri), codice riletto da B; D verifica. Manca la correzione di blocco_accesso, chiesta di nuovo: la CI che conta sarà quella del push seguente. CI di A 51403980816 rossa SOLO su blocco_accesso (orario). Minore: «Figura 2.1Titolo» con maiuscola attaccata perde il tasto nel testo.
+
+## 18:33Z
+- A: 76daeea7 chiude i 5 varchi dei conti (chiedi.mjs 96/96, rifatto da B); eb7bcb7a toglie gli spazi dai 103 file a richiesta (648 → 589 KB gzip). B ha ripassato le 12 risposte grezze della prova cieca: 11 uguali, una regressione (un numero dato dallo studente e confrontato bene con la pagina viene respinto). Ad A. F: parte da 76daeea7 per i limiti 1 e 2 e poi la voce 2; leggio.js lì ha 831 B liberi.
