@@ -74,6 +74,7 @@
   "indice-segnalibri.js": {"moduli": ["07-indicesegnalibri.js"], "nota": "157 (18/12, utente «approvo»): indice di riserva dai segnalibri del PDF, solo quando le pagine d'indice non danno argomenti"},
   "diagnosi-indice.js": {"moduli": ["07-diagnosiindice.js"], "nota": "04/12: «Ripara errori» dell'indice, al primo uso"},
   "cartelle.js": {"moduli": ["07-cartelle.js"], "nota": "23/12 (bozza provata dall'utente): cartelle della Biblioteca, dove sta ogni materiale; caricato con biblioteca-ui.js"},
+  "trascina.js": {"moduli": ["07-trascina.js"], "nota": "23/12 (gesto provato dall'utente sull'iPad): tieni premuto e trascina nelle cartelle della Biblioteca; caricato dopo la pagina, non al tocco (iOS)"},
   "cartelle-viste.js": {"moduli": ["07-cartelleviste.js"], "nota": "23/12 (bozza provata dall'utente): riquadri delle cartelle, percorso e «Sposta in…»; caricato con la pagina della Biblioteca"},
   "biblioteca-ui.js": {"moduli": ["07-bibliotecaui.js"]},
   "biblioteca-pagina.js": {"moduli": ["07-bibliotecapagina.js"]},

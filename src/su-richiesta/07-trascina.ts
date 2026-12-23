@@ -15,6 +15,8 @@ const Trascina = (() => {
     if (g!.appena && Math.hypot(X - g!.appena.x, Y - g!.appena.y) < 14) return null; g!.appena = undefined;
     return document.elementFromPoint(X, Y)?.closest<HTMLElement>('.pagina.bib [data-dest]') || null;
   }
+  /** Ciò che scorre è un contenitore dell'app, non la finestra; si cerca ogni volta, un ridisegno può averlo cambiato. */
+  function scorre(): Element | null { let e: Element | null = document.querySelector('.pagina.bib'); while (e && !(e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement; return e; }
   const pulisci = () => document.querySelectorAll('.bc-sopra, .bc-no').forEach(x => { x.classList.remove('bc-sopra', 'bc-no'); x.getAnimations?.({ subtree: true }).forEach(a => a.cancel()); });
   /** Via tutto; l'elemento torna al suo posto se la pagina non è cambiata. */
   function lascia(): void {
@@ -26,7 +28,7 @@ const Trascina = (() => {
     const e = g!.el, f = g!.fant = h('div.bc-fant', { 'aria-hidden': 'true' }, h('div', null, e.querySelector('.bib-icona, .bc-fig')?.cloneNode(true) as HTMLElement, h('span', null, e.querySelector('.bib-tit')?.textContent || '')));
     g!.stato = 'mosso'; e.classList.remove('premendo', 'bc-su'); const c = g!.copia = e.cloneNode(true) as HTMLElement; c.classList.add('bc-via'); e.replaceWith(c); angolo.replaceChildren(e); document.body.append(angolo, f); segui();
     const basso = document.querySelector('.tabbar')?.getBoundingClientRect(), fondo = basso && basso.top > innerHeight / 2 ? basso.top : innerHeight;
-    const giro = () => { const v = Y < 80 ? -9 : Y > fondo - 60 ? 9 : 0; if (!g) return; if (v) { (document.scrollingElement || document.body).scrollBy(0, v); segui(); } g.raf = requestAnimationFrame(giro); }; giro();
+    const giro = () => { const v = Y < 80 ? -9 : Y > fondo - 60 ? 9 : 0; if (!g) return; if (v) { scorre()?.scrollBy(0, v); segui(); } g.raf = requestAnimationFrame(giro); }; giro();
   }
   function segui(): void {
     const f = g!.fant!; f.style.transform = 'translate(' + Math.max(6, Math.min(X - 30, innerWidth - f.offsetWidth - 6)) + 'px,' + (Y - f.offsetHeight - 14) + 'px)';

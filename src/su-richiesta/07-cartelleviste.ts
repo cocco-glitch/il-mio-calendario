@@ -4,7 +4,7 @@
 interface CtxCartelle { qui: string; vai: (id: string) => void; avvisa: (t: string, annulla?: () => Promise<void>) => void; /** i libri che la Biblioteca mostra */ libri: () => LibroRec[] }
 
 const CartelleViste = (() => {
-  const plur = (n: number, uno: string, piu: string) => n + ' ' + (n === 1 ? uno : piu), tra = (s: string) => '«' + s + '»';
+  const plur = (n: number, uno: string, piu: string) => n + ' ' + (n === 1 ? uno : piu), tra = (s: string) => '«' + s + '»', NO = 'Non annullato: cambiato intanto su un altro dispositivo.';
   /** Cartella disegnata: dentro si intravedono al più tre cose, gialle le cartelle e bianche i libri. Il colore viene dai token (style.css). */
   function figura(cart: number, libri: number): SVGElement {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 84 66'); s.setAttribute('aria-hidden', 'true'); s.classList.add('bc-fig');
@@ -36,7 +36,7 @@ const CartelleViste = (() => {
   /** Lo spostamento, da «Sposta in…» e dal trascinamento: dice dov'è finito e si annulla. */
   async function fai(ids: string[], dove: string, c: CtxCartelle): Promise<boolean> {
     const f = await Cartelle.sposta(ids, dove); if (!f) return false;
-    c.avvisa((ids.length > 1 ? ids.length + ' libri sono' : tra(nomeDi(ids[0])) + ' è') + ' in ' + tra(Cartelle.nome(dove)) + '.', async () => { await f(); c.avvisa(ids.length > 1 ? 'Rimessi dov’erano.' : 'Rimesso dov’era.'); });
+    c.avvisa((ids.length > 1 ? ids.length + ' libri sono' : tra(nomeDi(ids[0])) + ' è') + ' in ' + tra(Cartelle.nome(dove)) + '.', async () => c.avvisa(!await f() ? NO : ids.length > 1 ? 'Rimessi dov’erano.' : 'Rimesso dov’era.'));
     return true;
   }
   /** «Sposta in…»: l'albero delle cartelle. Una sola strada per libri e cartelle, anche da tastiera (il trascinamento non è mai l'unica: WCAG 2.5.7). */
@@ -55,12 +55,14 @@ const CartelleViste = (() => {
   }
   async function rinomina(id: string, c: CtxCartelle): Promise<void> {
     const n = (await chiedi('Rinomina la cartella', [{ testo: 'Salva', valore: '' }], undefined, Cartelle.nome(id)))?.trim(); if (!n || n === Cartelle.nome(id)) return;
-    const f = await Cartelle.rinomina(id, n.slice(0, 80)); c.avvisa('Ora si chiama ' + tra(n) + '.', async () => { await f(); c.avvisa('Nome di prima.'); });
+    const f = await Cartelle.rinomina(id, n.slice(0, 80)); c.avvisa('Ora si chiama ' + tra(n) + '.', async () => c.avvisa(await f() ? 'Nome di prima.' : NO));
   }
   async function elimina(id: string, c: CtxCartelle): Promise<void> {
     const su = Cartelle.di(id), n = Cartelle.nome(id), [k, l] = conto(id, c.libri());
     if (k + l && await chiedi('Eliminare la cartella ' + tra(n) + '?', [{ testo: 'Elimina la cartella', valore: '1', pericolo: true }], 'I libri non si eliminano: ' + [k ? plur(k, 'cartella', 'cartelle') : '', l ? plur(l, 'libro', 'libri') : ''].filter(Boolean).join(' e ') + ' in ' + tra(Cartelle.nome(su)) + '.') !== '1') return;
-    const f = await Cartelle.elimina(id); if (c.qui === id) c.vai(su); c.avvisa('Cartella ' + tra(n) + ' eliminata' + (k + l ? '. Il contenuto è in ' + tra(Cartelle.nome(su)) : '') + '.', async () => { await f(); c.avvisa('Cartella rimessa.'); });
+    const f = await Cartelle.elimina(id); if (c.qui === id) c.vai(su); c.avvisa('Cartella ' + tra(n) + ' eliminata' + (k + l ? '. Il contenuto è in ' + tra(Cartelle.nome(su)) : '') + '.', async () => c.avvisa(await f() ? 'Cartella rimessa.' : NO));
   }
-  return { percorso, riquadri, testa, sposta, fai, nuova };
+  /** Il trascinamento arriva appena la pagina c'è; se non arriva resta «Sposta in…». */
+  const gesto = (el: HTMLElement, c: () => CtxCartelle) => void caricaChunk('trascina.js', () => typeof Trascina !== 'undefined').then(() => { if (el.isConnected) Trascina.monta(el, c); }, () => undefined);
+  return { gesto, percorso, riquadri, testa, sposta, fai, nuova };
 })();

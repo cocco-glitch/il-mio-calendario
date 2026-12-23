@@ -41,5 +41,20 @@ with sync_playwright() as p:
     f = t.evaluate("() => { BibliotecaUI.apri(); return [...document.querySelectorAll('.lista-file b')].map(x => x.textContent); }"); ok(any('Esami' in x for x in f) and any('Nuova' in x for x in f), 'F il foglio della Biblioteca in «Crea piano» ha le stesse cartelle (%s)' % f)
     tutto = t.evaluate("() => JSON.stringify(Stato.esportaTutto())"); w = dispositivo(b, BASE, Drive()); a_mano(w); w.evaluate("s => { Stato.unisci(JSON.parse(s)); }", tutto)
     ok(bib(w) == {**bib(i), 'Storia romana': 'Nuova'}, 'E da un backup su un dispositivo vuoto: le stesse cartelle (%s)' % w.evaluate(RIGHE))
+    # «Annulla» quando un altro dispositivo l'ha già spostato: non si tocca, e si dice
+    t.evaluate("() => { BibliotecaPagina.stato.vista = 'tutti'; }"); bib(t); sposta(t, 'Storia romana', 'Mia'); sync(t); sync(i); i.evaluate("async () => { await BibliotecaUI.inCartella(['lib-3'], 'Sua'); }"); sync(i); sync(t); t.get_by_role('button', name='Annulla').first.click()
+    t.get_by_text('Non annullato: spostato intanto su un altro dispositivo.').wait_for(); ok(t.evaluate("() => Cartelle.nome(Cartelle.di('lib-3'))") == 'Sua', 'B «Annulla» rifiutato: resta dove l\'ha messo l\'altro, e lo dice')
+    # G «Ripristina tutto» da un file fatto prima delle cartelle: i libri tornano dov'erano, anche sull'altro dispositivo
+    vecchio = json.dumps({'records': [r for r in json.loads(tutto) if r['type'] not in ('cartella', 'posto')], 'esportatoIl': '2026-12-20T10:00:00Z'})
+    def rimetti(q, come):
+        q.evaluate("async s => { await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined'); await caricaChunk('backup.js', () => typeof Backup !== 'undefined'); void Backup.importa([new File([s], 'b.json')]); }", vecchio); q.get_by_role('button', name=come).click(); q.get_by_text('già presenti').first.wait_for()
+    prima = bib(w); rimetti(w, 'Solo mancanti o eliminati'); ok(bib(w) == prima, 'G «Solo mancanti» non sposta niente')
+    t.evaluate("() => { BibliotecaPagina.stato.vista = 'tutti'; }"); sync(t); rimetti(t, 'Ripristina tutto'); sync(t); sync(i); at = {'Cell biology': 'Biologia', 'Fisica generale': 'Primo anno', 'Storia romana': 'Storia'}
+    ok(bib(t) == at and bib(i) == at, 'G «Ripristina tutto» con un backup di prima: come nel file, su tutti e due (%s)' % i.evaluate(RIGHE))
+    # H stessa cartella rinominata su due dispositivi con la stessa identica data (capita con gli orologi indietro): lo stesso nome ovunque, chiunque sincronizzi per primo
+    for primo, secondo in ((t, i), (i, t)):
+        x = primo.evaluate("() => Cartelle.crea('Pari ' + Math.random())"); sync(primo); sync(secondo); T = primo.evaluate("() => Date.now() + 5000")
+        for q, n in ((primo, 'Aaa'), (secondo, 'Zzz')): q.evaluate("([x, n, T]) => { Stato.unisci([{ ...Stato.prendi(x), nome: n, updatedAt: T }]); }", [x, n, T])
+        sync(primo); sync(secondo); sync(primo); sync(secondo); n = [q.evaluate("x => Cartelle.nome(x)", x) for q in (t, i)]; ok(n[0] == n[1], 'H a pari data: %s' % n)
     ok(not t.errori and not i.errori and not w.errori, 'nessun errore di pagina %s' % (t.errori + i.errori + w.errori)[:2]); b.close()
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err))); raise SystemExit(1 if err else 0)

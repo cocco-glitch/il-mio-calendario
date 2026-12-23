@@ -83,7 +83,8 @@ with sync_playwright() as p:
     pwa, errs1 = pagina(base1)
     pwa.evaluate(DRIVE_PWA)
     pwa.evaluate("""() => { for (const [id, t] of [['pz-1', 'Fisiologia: potenziale d’azione'], ['pz-2', 'Microeconomics: supply and demand'], ['pz-3', 'Da eliminare']])
-      Stato.salva({ id, type: 'appunto', titolo: t, testo: t }); Stato.elimina('pz-3'); }""")
+      Stato.salva({ id, type: 'appunto', titolo: t, testo: t }); Stato.elimina('pz-3');
+      Stato.salva({ id: 'cart-pz', type: 'cartella', nome: 'Esami' }); Stato.salva({ id: 'posto-pz-1', type: 'posto', dove: 'cart-pz' }); }""")   # 23/12: anche le cartelle della Biblioteca passano il ponte
     r = pwa.evaluate("async () => { await caricaFontiDrive(); return await Ponte.forse(); }")
     files = pwa.evaluate("() => __files")
     ind = json.loads(next(f['testo'] for f in files if f['name'] == 'dati.p1.json')) if files else {}
@@ -105,8 +106,9 @@ with sync_playwright() as p:
     av = art.evaluate(AVVISI)
     m = {r['id']: r for r in art.evaluate(MIEI)}
     ok('search_files' in art.evaluate("() => __chiamate") and 'download_file_content' in art.evaluate("() => __chiamate"), 'B all\'apertura legge il ponte dal connettore (%s)' % art.evaluate("() => __chiamate"))
-    ok('Dalla PWA (salvati il ' in av and ': 1 nuovo · ' in av and 'saltato perché modificato qui dopo' in av, 'B avviso all\'apertura con i 4 numeri: %s' % av[:120])
+    ok('Dalla PWA (salvati il ' in av and ': 3 nuovi · ' in av and 'saltato perché modificato qui dopo' in av, 'B avviso all\'apertura con i 4 numeri: %s' % av[:120])
     ok(sorted(m) == ['pz-1', 'pz-2', 'pz-3'] and m['pz-3']['d'] and m['pz-1']['t'] == 'Fisiologia: potenziale d’azione', 'B stessi id, la lapide resta lapide: %s' % sorted(m))
+    ok(art.evaluate("() => [Stato.prendi('cart-pz')?.nome, Stato.prendi('posto-pz-1')?.dove]") == ['Esami', 'cart-pz'], 'B cartella e posto arrivano interi')
     ok(m['pz-2']['t'] == 'Modificato nell’artefatto', 'B la modifica più nuova dell\'artefatto non viene sovrascritta (%s)' % m['pz-2']['t'])
 
     # ---------- C. tre giri ----------

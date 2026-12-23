@@ -290,7 +290,7 @@ const BibliotecaPagina = (() => {
     el.append(h('div.bib-colonna', null, h('div.bib-barra', null, cerca, h('button.btn', { type: 'button', onclick: aggiungi }, '＋ Aggiungi')), d ? null : msg, centro()), d || '');
   }
   function monta(el: HTMLElement): void {
-    radice = el; disegna();
+    radice = el; disegna(); CartelleViste.gesto(el, K);
     const qui = attivi().flatMap(l => l.pdf).filter(p => p.id?.startsWith('locale-') && !assenti.has(p.id));
     void Promise.all(qui.map(p => PdfCache.presente(p.id + '@' + p.versione).then(ok => ok || assenti.add(p.id!)))).then(() => { if (assenti.size && radice === el) disegna(); });
   }
