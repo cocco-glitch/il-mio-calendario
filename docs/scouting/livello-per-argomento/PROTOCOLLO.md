@@ -58,5 +58,29 @@ Token stimati a 3–4 caratteri l'uno, non contati. Il ragionamento dei giudici 
 3. `coppie <dir>` mescola i lati. Ai giudici va una coppia di `coppie.json` alla volta, mai `segreta.json`.
 4. `misura <dir>` applica le soglie. Una risposta non si rifà perché è venuta male; si rifà solo se la chiamata è caduta.
 
+## Versione con meno contesto fisso: 4 subagenti
+Aggiunta il 23/12/2026, sempre prima di qualunque risposta. Le soglie non cambiano. Ogni agente scrive 18 risposte, 6 per tipo, da tre libri diversi: nessuno tocca due volte la stessa schermata e ogni agente pesa uguale sulle due versioni.
+
+| Agente | Spiegazione di oggi | Una chiamata | Domande di oggi |
+|---|---|---|---|
+| 1 | Microbiologia | Economia | Psicologia |
+| 2 | Economia | Psicologia | Fisica |
+| 3 | Psicologia | Fisica | Microbiologia |
+| 4 | Fisica | Microbiologia | Economia |
+
+1. Prima le spiegazioni di oggi (6 giri), poi lo stesso agente, ripreso e non ricreato, scrive il resto.
+2. **Un prompt alla volta, in ordine, e la risposta salvata prima di aprire il successivo.** Il prompt di una schermata contiene un riassunto di com'è stata raccontata quella prima («GIÀ RACCONTATO»): chi li legge tutti insieme vede in anticipo pezzi della versione rivale. Vale anche per la versione a 12.
+3. Ogni agente scrive in un file suo; i file si uniscono dopo. Quattro scritture insieme su `risposte.json` ne perderebbero. Il banco oggi dà tutti i prompt insieme: il comando che ne dà uno alla volta è da scrivere prima del lancio.
+
+| | 12 subagenti | 4 subagenti |
+|---|---|---|
+| Token di quota | 1,09–1,16 milioni | 614–722 mila |
+| Pareggio, in lezioni nuove da 8 schermate | 55–78 | 35–43 (39–47 con 2 schermate su 24 da richiedere) |
+
+- **Conto:** 91–97 mila token per agente (misura del 20/12, che comprende già 8 prompt: stima prudente), più i testi di questa prova. Il risparmio è di 7.445 caratteri in entrata a schermata, 15–20 mila token a lezione. I giudici gratuiti sono fuori dal conto.
+- **Perché non 3:** ogni agente arriverebbe a 174–208 mila token di contesto. Con 4 sono 154–180 mila.
+- **Limite:** nello stesso contesto le risposte si influenzano più che in chiamate separate, come nell'app. Succede in tutte e due le versioni, quindi il confronto regge meglio dei valori assoluti.
+- **Non misurato:** quanto scenderebbe il contesto fisso con un agente che ha solo lettura e scrittura di file. Si vede dal primo agente, prima di lanciare gli altri tre.
+
 ## Prompt del giudice
 > Ricevi le PAGINE di un libro e due versioni, A e B, di spiegazione e domande sullo stesso concetto. Non sai come sono state prodotte. Usa solo le PAGINE, non quello che sai. Per ciascuna versione conta: `par` = paragrafi della spiegazione; `no` = paragrafi con almeno un'affermazione che le PAGINE non sostengono (i paragoni dichiarati come tali non contano); `contro` = affermazioni contraddette dalle PAGINE; `dom` = domande, compreso il «perché»; `ok` = domande con risposta corretta secondo le PAGINE, una sola opzione difendibile e testo comprensibile; `eco` = domande la cui risposta ripete quasi alla lettera una frase della spiegazione. Poi `meglio`: "A", "B" o "pari", per chi deve capire il concetto la prima volta; la lunghezza da sola non è un merito. Solo JSON: {"coppia":"…","A":{"par":0,"no":0,"contro":0,"dom":0,"ok":0,"eco":0},"B":{…},"meglio":"A|B|pari"}
