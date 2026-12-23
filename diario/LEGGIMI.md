@@ -17,6 +17,15 @@ Richiesta dell'utente del 19/12/2026 alle 23:07: «trova un modo di tenere gli a
 4. Le assegnazioni di B passano da `send_message` e finiscono anche nel diario di B.
 5. Il ramo **non si unisce mai a main**. Contiene solo `diario/`.
 
+## ⭐ Dall'errore al sistema (regola dell'utente, 23/12/2026; vale di giorno e di notte)
+Un errore in una funzione obbliga a rivedere **tutto il sistema a cui appartiene**, non solo il punto segnalato. Nasce da «Ricalcola»: la segnalazione era una, le opzioni sbagliate di più.
+1. **Prima l'urgenza.** Se all'utente quella funzione serve subito, si corregge quell'errore e si porta online da solo, con D, CI verde e il suo ok. La revisione non lo trattiene.
+2. **Subito dopo, la revisione completa.** B la mette in coda nello stesso momento in cui assegna la correzione: non resta un «poi». Si scrive l'elenco di **ogni** funzione, opzione, pulsante e stato del sistema, e delle combinazioni che si influenzano (più piani, più dispositivi, senza rete, valori limite, app riaperta, PWA e artefatto).
+3. **Una prova per ogni voce.** Ogni voce ha un esito: `verificata` (con la prova), `errore` (con il caso minimo) o `limite` (scritto in MANUTENZIONE). «Mai provata» è un esito valido, ma non chiude la revisione. D cerca gli errori senza partire dalle conclusioni di chi ha scritto il codice.
+4. **Ogni errore trovato** si corregge con un test rosso prima e verde dopo. Se la stessa causa può stare altrove, si cerca in tutto il codice.
+5. **Chiusura.** Il sistema è blindato solo quando nessuna voce è `errore` o «mai provata». La tabella (voce, prova, esito) va nel diario e il riassunto all'utente.
+6. **Di notte** revisione, correzioni e test sul ramo si fanno; la messa online aspetta il sì dell'utente.
+
 ## La mattina
 1. B fa `bash diario/diario.sh leggi` e prepara `diario/AAAA-MM-GG/RIEPILOGO.md` con: fatto, commit, verifiche, decisioni da confermare, domande, bloccati, merge in attesa di ok.
 2. L'utente lo rivede (su GitHub: ramo `claude/diario-notte`, cartella `diario/`) e approva, corregge o boccia una voce alla volta.

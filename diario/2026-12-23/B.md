@@ -484,3 +484,7 @@
 
 ## 20:38Z
 - UTENTE: «scelgo la B». In Personalizzata le ore scritte sono di STUDIO NETTE; pause fino a 5 minuti solo se serve per farle entrare nella fascia, e l’app lo dice. A C in un commit separato, dopo i rilievi di D. Conto: fra le 8 e le 23 entrano circa 12,9 ore al massimo, quindi 12 sì e 14 no.
+
+## 20:41Z
+- UTENTE, regola nuova ⭐ «dall’errore al sistema»: un errore in una funzione obbliga alla revisione completa del suo sistema; prima si sistema e si porta online ciò che serve subito, poi si rivede tutto. Scritta in diario/LEGGIMI.md; nell’handoff su Drive (§4) a cura di B.
+- PRIMA APPLICAZIONE, in coda: **revisione completa di «Ricalcola» e del piano**, subito dopo la messa online di Ricalcola. Elenco delle voci a C, attacco a D. Punti già noti da mettere in elenco: piano tolto dalla pausa che si sovrappone, due dispositivi senza rete che ricalcolano insiemi diversi, «Annulla» di 10 secondi, esame a 1–2 giorni, ore nette nella Personalizzata.
