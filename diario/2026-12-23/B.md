@@ -793,3 +793,6 @@
 ## 23:49Z
 - verifica · A: dei due punti chiesti da B uno era giusto (v2 nella copia vince), l’altro era una PERDITA VERA (ritorno dal secondo piano: v1 sopra la v2 salvata da un’altra scheda). Corretta rileggendo disco e copia prima di ogni tentativo. riprova_salvataggi 27 controlli, più tre schede, chiusura a metà, copia rifiutata.
 - stato · i commit sul salvataggio sono tre, ancora separabili. D guarda la testa finale di A.
+
+## 23:52Z
+- verifica · A: nuovo tentativo mentre la voce legge = lettura continua; visore aperto = 0 ridisegni, 1 alla chiusura; voce cancellata altrove resta cancellata. Terzo commit e8971fcc; NOVITA a 5 righe (ccc57122, aiuti.js 11.151). In pre-push, B rilancia le sue prove su ccc57122.
