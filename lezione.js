@@ -252,28 +252,7 @@ const Lezione = (() => {
         }
         return p;
     }
-    const ordina = (q, op) => op.sort((a, b) => impronta(q + a) < impronta(q + b) ? -1 : 1);
-    function domandeDa(j) {
-        const o = ogg(j), out = [], str = (x) => Locale.lettere(typeof x === 'string' ? x : '');
-        for (const x of lista(o?.domande).map(ogg)) {
-            if (!x || out.length >= 5)
-                continue;
-            const q = str(x.q).trim(), op = Array.from(new Set(lista(x.opts).map(y => str(y).trim()).filter(Boolean))), g = str(x.giusta).trim();
-            const giusta = /^[a-e]$/i.test(g) && !op.includes(g) ? op[g.toUpperCase().charCodeAt(0) - 65] : op.find(y => y.toLowerCase() === g.toLowerCase());
-            if (q && giusta && op.length >= 3 && op.length <= 5)
-                out.push({ q, opts: ordina(q, op), giusta, spieg: str(x.spieg).trim() });
-        }
-        const p = ogg(o?.perche), pq = str(p?.q).trim();
-        if (pq && str(p.attesa).trim())
-            out.push({ q: pq, giusta: str(p.attesa).trim(), perche: true });
-        return out;
-    }
     const pagDi = (sc, t) => { const x = t.filter(p => sc.pagine.includes(p.n)); return x.length ? x : t; };
-    const promptDom = (sc, t, fig = '') => 'Sei Wind, il tutor dell\'app. Scrivi le domande di verifica sul concetto «' + sc.concetto + '», in italiano, dalle pagine qui sotto.\n'
-        + 'Da 2 a 5 domande a scelta multipla, una per ogni punto chiave del concetto, con 4 opzioni plausibili e una sola giusta; poi una domanda «Perché…?» '
-        + 'a risposta libera su una causa o un meccanismo. ' + Locale.REGOLA_LUNGA + ' Usa SOLO le pagine: ogni spiegazione e la risposta attesa finiscono con [p. N]. «spieg» si legge dopo il verdetto: non dire se è giusto o sbagliato. ' + carattereWind('nota') + '. Domande, opzioni e «attesa» neutre.\n'
-        + 'Solo JSON: {"domande":[{"q":"…","opts":["…","…","…","…"],"giusta":"testo identico dell\'opzione giusta","spieg":"perché è giusta [p. N]"}],'
-        + '"perche":{"q":"Perché …?","attesa":"risposta attesa in 1-2 frasi [p. N]"}}' + fig + '\n\n' + pagineTesto(pagDi(sc, t), 6000);
     function generaDomande(lz, t, i) {
         const sc = lz.schermate[i], k = 'd|' + lz.id + '|' + i;
         if (!sc || sc.domande.length)
@@ -282,36 +261,13 @@ const Lezione = (() => {
             return Promise.reject(Error(SENZA));
         let p = inCorso.get(k);
         if (!p) {
-            p = conTesto().then(() => messaggio(lz, sc, t, f => promptDom(sc, t, f))).then(c => IA.chiedi([{ role: 'user', content: c }], 'genera', { livello: livelloAI('domande'), tronca: false }))
-                .then(r => { const d = domandeDa(r.j); if (!d.length)
-                throw Error('nessuna domanda valida nella risposta'); return lunghe(lz, sc, i, d).then(() => { sc.domande = d; void salva(lz); }); })
+            p = conTesto().then(() => messaggio(lz, sc, t, f => DomandeLezione.prompt(sc, pagineTesto(pagDi(sc, t), 6000), f))).then(c => IA.chiedi([{ role: 'user', content: c }], 'genera', { livello: livelloAI('domande'), tronca: false }))
+                .then(r => { const d = DomandeLezione.da(r.j); if (!d.length)
+                throw Error('nessuna domanda valida nella risposta'); return DomandeLezione.lunghe(lz, i, d, livelloAI('opzioni')).then(() => { sc.domande = d; void salva(lz); }); })
                 .finally(() => inCorso.delete(k));
             inCorso.set(k, p);
         }
         return p;
-    }
-    async function lunghe(lz, sc, i, ds) {
-        const da = Locale.lungheDaRiparare(ds, Locale.contaLunghe(lz.schermate.filter((_, k) => k !== i).flatMap(s => s.domande))).da.map(k => ds[k]);
-        if (!da.length)
-            return;
-        let nuove = [];
-        try {
-            nuove = lista(ogg((await IA.chiedi([{ role: 'user', content: Locale.promptOpzioni(sc.concetto, da) }], 'genera', { livello: livelloAI('opzioni'), tronca: false })).j)?.domande);
-        }
-        catch (e) {
-            console.warn('Lezione: opzioni non riscritte', errore(e));
-        }
-        Locale.opzioniNuove(da, nuove).forEach((x, n) => { if (x)
-            da[n].opts = ordina(da[n].q, da[n].opts); });
-    }
-    async function giudica(d, risposta) {
-        const r = await IA.chiedi([{ role: 'user', content: 'Valuta la risposta di uno studente alla domanda «' + d.q + '».\nRisposta attesa (dal libro): «' + d.giusta
-                    + '»\nRisposta dello studente: «' + risposta + '»\nÈ giusta se contiene l\'idea centrale, anche con parole diverse; le piccole imprecisioni non contano. '
-                    + '«commento», solo con la risposta attesa. Se è sbagliata: ' + carattereWind('errore') + '. Se è giusta, stesso tono: che cosa l\'ha resa giusta. Forme neutre. Solo JSON: {"ok":true|false,"commento":"2-3 frasi in italiano: cosa va e cosa manca"}' }], 'genera', { livello: livelloAI('domande'), tronca: false });
-        const o = ogg(r.j);
-        if (!o || typeof o.ok !== 'boolean')
-            throw Error('giudizio illeggibile');
-        return { ok: o.ok, commento: str(o.commento).trim() };
     }
     const nome = (c) => c.replace(/\s*[,;\n]+\s*/g, ' ').trim();
     const conCor = () => caricaChunk('correggi.js', () => typeof Correggi !== 'undefined');
@@ -329,7 +285,7 @@ const Lezione = (() => {
                     return void effimere.set(d, { t: testo.trim(), m: r.modello });
                 let w;
                 try {
-                    w = domandeDa({ domande: [JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf('}') + 1))] })[0];
+                    w = DomandeLezione.da({ domande: [JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf('}') + 1))] })[0];
                 }
                 catch (_) { }
                 if (w && Locale.lungheDaRiparare([w]).da.length)
@@ -519,7 +475,7 @@ const Lezione = (() => {
                         btn.disabled = true;
                         btn.textContent = 'Wind legge…';
                         try {
-                            const g = await giudica(d, r);
+                            const g = await conTesto().then(() => DomandeLezione.giudica(d, r, livelloAI('domande')));
                             d.risposta = r;
                             d.giudizio = g.commento;
                             d.esiti = [...(d.esiti || []), g.ok ? 1 : 0];
@@ -691,6 +647,8 @@ const Lezione = (() => {
             await Uso.salva();
             const g = ymd(new Date());
             const sec = Uso.leggi(g, g).filter(e => e.s === 'lezione' && e.k === c).reduce((t, e) => t + e.sec, 0);
+            if (typeof Ripresi !== 'undefined')
+                await Ripresi.aperto;
             if (sec >= 60)
                 await PianiAI.adatta(A => void A.dopoTimer(v.k, sec / 60, c));
             if (sec >= 60 && richiamoLezione(v))
@@ -698,5 +656,5 @@ const Lezione = (() => {
         }, () => undefined);
         return apri(id, n, { titolo: z?.titolo || (p.unita || []).find(u => u.uid === v.uid)?.titolo || v.t, piano: v.k, alChiudi: fine });
     }
-    return { messaggio, idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, dividi, domandeDa, condivise, apri, daStudia, perConcetto, dalPiano };
+    return { messaggio, idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, dividi, condivise, apri, daStudia, perConcetto, dalPiano };
 })();

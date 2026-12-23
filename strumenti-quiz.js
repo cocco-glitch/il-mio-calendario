@@ -1936,7 +1936,7 @@ const CodaQuizQualita = (() => {
         return stessa || (min >= 2 && n === min) || jac(radiciDi(testo(a.domanda)), radiciDi(testo(b.domanda))) >= .55;
     }
     function pagineCitate(q) {
-        const out = new Set(), s = [q.fonte, q.sourceRef, q.spiegazione].map(testo).join(' '), re = /(?:pagina|p\.?)[\s:]*(\d+)/gi;
+        const out = new Set(), s = [q.fonte, q.sourceRef, q.spiegazione].map(testo).join(' '), re = /(?:^|[^\p{L}])(?:pagin[ae]|page|pag\.?|pp?\.?)[\s:]*(\d+)/giu;
         let m;
         while ((m = re.exec(s)))
             out.add(Number(m[1]));

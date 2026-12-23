@@ -153,7 +153,7 @@ const Correggi = (() => {
             const d = sc.domande[Number(x?.n) - 1];
             if (!d)
                 continue;
-            const n = Lezione.domandeDa(d.perche ? { perche: { q: x.q, attesa: x.giusta } } : { domande: [x] })[0];
+            const n = DomandeLezione.da(d.perche ? { perche: { q: x.q, attesa: x.giusta } } : { domande: [x] })[0];
             if (!n) {
                 via.push('domanda ' + x.n + ' senza opzioni valide');
                 continue;

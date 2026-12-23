@@ -7,12 +7,12 @@ const Ripresi = (() => {
     const idDi = (lz) => 'rip-' + lz.id;
     const verdetti = (lz) => { const r = Stato.prendi(idDi(lz)); return r && !r.deleted && r.imp === impronta0(lz) && r.v || {}; };
     function errori(lz) {
-        const sue = new Set(lz.schermate.flatMap(s => s.domande.map(d => una(d.q)))), out = Domande.aperte().slice();
+        const sue = new Set(lz.schermate.flatMap(s => s.domande.map(d => una(d.q)))), note = new Set(Domande.tutte().map(x => una(x.q))), out = Domande.aperte().slice();
         for (const z of Stato.tutti('lezione'))
             if (!z.deleted && z.id !== lz.id && !(z.voce && trovaScheda(z.voce)))
                 (z.schermate || []).forEach((s, i) => (s.domande || []).forEach((d, j) => {
                     const e = d.esiti || [];
-                    if (!d.nonConta && e.length && !e[e.length - 1])
+                    if (!d.nonConta && !note.has(una(d.q)) && e.length && !e[e.length - 1])
                         out.push({ id: z.id + '-' + i + '-' + j, type: 'domanda', updatedAt: 0, schedaId: z.id, titolo: s.concetto, q: d.q, giusta: d.giusta, spieg: d.spieg,
                             volte: e.filter(x => !x).length, giuste: e.filter(x => x).length, ultima: ymd(new Date(z.updatedAt || 0)), esito: 'sbagliata' });
                 }));
@@ -86,17 +86,16 @@ const Ripresi = (() => {
         return m ? m[1] : s ? 'scheda a pp. ' + s : '';
     }
     function segna(x, si) {
-        const z = lezioneDi(x);
-        if (!z) {
-            Domande.segna(x.id, si);
-            return;
-        }
-        const [i, j] = x.id.slice(z.id.length + 1).split('-').map(Number), d = z.schermate[i]?.domande[j];
-        if (d && d.q === x.q) {
-            d.esiti = [...(d.esiti || []), si ? 1 : 0];
+        if (!lezioneDi(x))
+            return Domande.segna(x.id, si);
+        const cambia = (f) => { const z = lezioneDi(x), [i, j] = x.id.slice(x.schedaId.length + 1).split('-').map(Number), d = z?.schermate[i]?.domande[j]; if (z && d && d.q === x.q) {
+            d.esiti = f(d.esiti || []);
             void Stato.salva(z);
-        }
+        } };
+        cambia(e => [...e, si ? 1 : 0]);
+        return () => cambia(e => e.slice(0, -1));
     }
+    let aperto = Promise.resolve();
     function fine(lz) {
         const l = scegli(lz);
         if (!l.length)
@@ -105,7 +104,7 @@ const Ripresi = (() => {
             localStorage.setItem(K, JSON.stringify({ d: ymd(new Date()), l: [...viste(), ...l.map(y => y.x.id)] }));
         }
         catch (_) { }
-        foglio({ titolo: 'Ripresi dai tuoi errori', senzaBozza: true, corpo: h('div.ripresi', null, h('p.tenue.piccolo', null, 'Li avevi sbagliati e c’entrano con questa lezione. Prova a rispondere a mente; se non vuoi, chiudi.'), ...l.map(({ x, per }) => vocErrore(x, { materia: materia(x), pagina: pagina(x), per, segna: si => segna(x, si) }))) });
+        aperto = new Promise(chiusura => foglio({ titolo: 'Ripresi dai tuoi errori', senzaBozza: true, allaChiusura: chiusura, corpo: h('div.ripresi', null, h('p.tenue.piccolo', null, 'Li avevi sbagliati e c’entrano con questa lezione. Prova a rispondere a mente; se non vuoi, chiudi.'), ...l.map(({ x, per }) => vocErrore(x, { materia: materia(x), pagina: pagina(x), per, segna: si => segna(x, si) }))) }));
     }
-    return { prepara, fine, _: { candidati, prompt, leggi, scegli, errori, pagina } };
+    return { prepara, fine, get aperto() { return aperto; }, _: { candidati, prompt, leggi, scegli, errori, pagina } };
 })();

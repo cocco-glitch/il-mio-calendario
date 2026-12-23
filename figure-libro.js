@@ -170,7 +170,7 @@ const FigureLibro = (() => {
             b.onclick = () => void f.img.then(u => u ? zoom(b, u, { dida: f.dida, s: f.s, apri: () => apriLibroA(lib, f.s) }) : apriLibroA(lib, f.s));
             void f.img.then(u => { if (u)
                 b.prepend(h('img', { src: u, alt: '' })); });
-            const re = f.num && new RegExp('\\b(fig(ura|ure)?|tab(ella|le)?)\\.?\\s*' + f.num.replace(/[.\-–]/g, '[.\\-–]') + '(?!\\d|[.\\-–]\\d)', 'i');
+            const re = f.num && new RegExp('\\b' + (/^tab/i.test(f.dida) ? 'tab(ella|le)?' : 'fig(ura|ure)?') + '\\.?\\s*' + f.num.replace(/[.\-–]/g, '[.\\-–]') + '(?!\\d|[.\\-–]\\d)', 'i');
             const p = re && ps.find(x => re.test(x.textContent || ''));
             if (p)
                 p.after(b);

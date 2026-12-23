@@ -1,4 +1,55 @@
 "use strict";
+const DomandeLezione = (() => {
+    const str0 = (x) => (typeof x === 'string' ? x : '');
+    const ogg = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : null);
+    const lista = (x) => (Array.isArray(x) ? x : []);
+    const ordina = (q, op) => op.sort((a, b) => impronta(q + a) < impronta(q + b) ? -1 : 1);
+    function da(j) {
+        const o = ogg(j), out = [], str = (x) => Locale.lettere(typeof x === 'string' ? x : '');
+        for (const x of lista(o?.domande).map(ogg)) {
+            if (!x || out.length >= 5)
+                continue;
+            const q = str(x.q).trim(), op = Array.from(new Set(lista(x.opts).map(y => str(y).trim()).filter(Boolean))), g = str(x.giusta).trim();
+            const giusta = /^[a-e]$/i.test(g) && !op.includes(g) ? op[g.toUpperCase().charCodeAt(0) - 65] : op.find(y => y.toLowerCase() === g.toLowerCase());
+            if (q && giusta && op.length >= 3 && op.length <= 5)
+                out.push({ q, opts: ordina(q, op), giusta, spieg: str(x.spieg).trim() });
+        }
+        const p = ogg(o?.perche), pq = str(p?.q).trim();
+        if (pq && str(p.attesa).trim())
+            out.push({ q: pq, giusta: str(p.attesa).trim(), perche: true });
+        return out;
+    }
+    const prompt = (sc, pagine, fig = '') => 'Sei Wind, il tutor dell\'app. Scrivi le domande di verifica sul concetto «' + sc.concetto + '», in italiano, dalle pagine qui sotto.\n'
+        + 'Da 2 a 5 domande a scelta multipla, una per ogni punto chiave del concetto, con 4 opzioni plausibili e una sola giusta; poi una domanda «Perché…?» '
+        + 'a risposta libera su una causa o un meccanismo. ' + Locale.REGOLA_LUNGA + ' Usa SOLO le pagine: ogni spiegazione e la risposta attesa finiscono con [p. N]. «spieg» si legge dopo il verdetto: non dire se è giusto o sbagliato. ' + carattereWind('nota') + '. Domande, opzioni e «attesa» neutre.\n'
+        + 'Solo JSON: {"domande":[{"q":"…","opts":["…","…","…","…"],"giusta":"testo identico dell\'opzione giusta","spieg":"perché è giusta [p. N]"}],'
+        + '"perche":{"q":"Perché …?","attesa":"risposta attesa in 1-2 frasi [p. N]"}}' + fig + '\n\n' + pagine;
+    async function lunghe(lz, i, ds, livello) {
+        const rip = Locale.lungheDaRiparare(ds, Locale.contaLunghe(lz.schermate.filter((_, k) => k !== i).flatMap(s => s.domande))).da.map(k => ds[k]);
+        if (!rip.length)
+            return;
+        let nuove = [];
+        try {
+            nuove = lista(ogg((await IA.chiedi([{ role: 'user', content: Locale.promptOpzioni(lz.schermate[i].concetto, rip) }], 'genera', { livello, tronca: false })).j)?.domande);
+        }
+        catch (e) {
+            console.warn('Lezione: opzioni non riscritte', e);
+        }
+        Locale.opzioniNuove(rip, nuove).forEach((x, n) => { if (x)
+            rip[n].opts = ordina(rip[n].q, rip[n].opts); });
+    }
+    async function giudica(d, risposta, livello) {
+        const r = await IA.chiedi([{ role: 'user', content: 'Valuta la risposta di uno studente alla domanda «' + d.q + '».\nRisposta attesa (dal libro): «' + d.giusta
+                    + '»\nRisposta dello studente: «' + risposta + '»\nÈ giusta se contiene l\'idea centrale, anche con parole diverse; le piccole imprecisioni non contano. '
+                    + '«commento», solo con la risposta attesa. Se è sbagliata: ' + carattereWind('errore') + '. Se è giusta, stesso tono: che cosa l\'ha resa giusta. Forme neutre. Solo JSON: {"ok":true|false,"commento":"2-3 frasi in italiano: cosa va e cosa manca"}' }], 'genera', { livello, tronca: false });
+        const o = ogg(r.j);
+        if (!o || typeof o.ok !== 'boolean')
+            throw Error('giudizio illeggibile');
+        return { ok: o.ok, commento: str0(o.commento).trim() };
+    }
+    return { da, prompt, lunghe, giudica };
+})();
+
 const TestoWind = (() => {
     const CIT = /\[pp?\.\s*[0-9ivxlcdm][^\]]*\]/gi;
     const paragrafi = (t) => String(t || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
