@@ -86,3 +86,11 @@
 - «Metti online il nuovo creapiano» (utente): claude/integrazione-piano d0dce3b2, CI 51357567486; si unisce a CI verde.
 - Nuova richiesta: Biblioteca con cartelle e sottocartelle, spostamento tenendo premuto e trascinando (come la Home di iOS), menu a tendina che resta; Wind e lezioni usano anche i PDF delle lezioni oltre al libro. D: SCOUT 24. Poi bozza e piano all'utente, prima del codice.
 - C: varco in lettura (06-drive.ts, rimedio di D), S2 ripassi sulla carta giusta, frasi (a, b, c).
+
+## 14:55Z
+- Online 14:50Z: d0dce3b2 («Crea piano» in un modulo), artefatto 1798037450-b67f (tolto generatore-ui.js).
+- Biblioteca a cartelle: SCOUT 24 di D fatto. Bozza da provare col dito: artefatto «Biblioteca a cartelle» 1798037451-03ac (serve anche come P0, prova del gesto su iPad).
+- DECISIONI DELL'UTENTE sulle fonti: i materiali sono di tutto (libri, appunti propri anche da foto, diapositive, dispense). «Struttura a mappa» come quella del libro, ma delle fonti: il LIBRO è la base della gerarchia; le altre fonti si collegano ai suoi capitoli dall'indicizzazione, dove trovano contesto. Se si contraddicono prevale il libro. Le fonti in più valgono anche per le figure.
+- Dati trovati da D: bug di oggi, un libro spostato di cartella può tornare indietro fra due dispositivi (07-unionelibro.ts). Proposta: record `cartella` {id, nome, padre} + `posto` {id: 'posto-'+oggetto, dove}; materia mai toccata; eliminare una cartella tiene il contenuto; chunk nuovo cartelle.js 3-4 KB (tetto da chiedere).
+- Abbinamento slide-concetto a 0 token: 93% (38/41) con filtro «70% delle radici nelle pagine del libro», 68% trovati, su slide finte in inglese: da rifare su slide vere e in italiano.
+- «Ripresi» eea1ca36: prova cieca 5 giri, 17/17 giusti, 0 falsi su 80 giudizi delle 16 scollegate, 1 falso fuori banco in 1 giro su 5. CI 51359095617. Da chiedere: ok a metterla online; testo-wind.js 5 → 6,5 KB con lezione.js 13 → 12,5.
