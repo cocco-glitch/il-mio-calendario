@@ -123,8 +123,8 @@ const PianoCrea = (() => {
     const oraDa = h('input', { type: 'time', value: '15:00' }) as HTMLInputElement, oraA = h('input', { type: 'time', value: '19:00' }) as HTMLInputElement;
     const sera = PianiAI.sceltaSera(oraA, false);   // U-186: limite serale detto sotto «Alle»
     // l'intensità si deduce dalle ore (il più basso che le contiene); si cambia in «Avanzate»
-    const oreMax = h('input', { type: 'number', min: '0.5', max: '10', step: '0.5', value: '3', inputMode: 'decimal', 'aria-label': 'Ore al giorno', oninput: () => {
-      const o = parseFloat(oreMax.value) || 3, l = Pianificatore.MATRICE_LIVELLI.find(c => o <= c.oreRealiMax); if (intensita.value !== '4') intensita.value = String(l ? l.livello : 3); avvisiBio(); } }) as HTMLInputElement;
+    const { numero, scritto } = ContiRicalcolo, oreMax = h('input.ore', { type: 'text', value: '3', inputMode: 'decimal', 'aria-label': 'Ore al giorno', oninput: () => {
+      const o = numero(oreMax.value) || 3, l = Pianificatore.MATRICE_LIVELLI.find(c => o <= c.oreRealiMax); if (intensita.value !== '4') intensita.value = String(l ? l.livello : 3); avvisiBio(); } }) as HTMLInputElement;
     const notaOre = h('span.tenue.pai-nota-ore');
     const primary = h('input', { type: 'checkbox', checked: !!imp().gcalLeggiPrimary }) as HTMLInputElement;
     const profondita = selettore([['', 'Tutte le voci (più fini)'], ['1', 'Solo capitoli'], ['2', 'Capitoli e paragrafi'], ['3', 'Fino ai sottoparagrafi']], '');
@@ -135,12 +135,12 @@ const PianoCrea = (() => {
     const usaAI = h('input', { type: 'checkbox', checked: !senza, disabled: senza, onchange: () => scriviAI() }) as HTMLInputElement;
     scriviAI(); const logica = PianiAI.sceltaOrdine('argomento', usaAI);   // 4c: senza AI solo «Ordine del corso»
     const intensita = selettore(Pianificatore.MATRICE_LIVELLI.map(c => [String(c.livello), c.livello + ' · ' + c.nome + ' (' + c.oreRealiMin + '–' + c.oreRealiMax + ' h)'] as [string, string]).concat([A.PERS_VOCE]), '2', function () {
-      oreMax.max = this.value === '4' ? '14' : '10'; oreMax.value = String(A.configPer(+this.value, parseFloat(oreMax.value)).oreRealiMax); avvisiBio();
+      oreMax.value = scritto(A.configPer(+this.value, numero(oreMax.value)).oreRealiMax); avvisiBio();
     });
     const profilo = (): ProfiloBiopsicologico => PianiAI.profiloSalvato() || Pianificatore.normalizzaProfilo({});
     const boxAvvisi = h('div.tenue.piccolo'), rigaProfilo = h('div.prof-riga');
     function avvisiBio(): void {
-      const o = parseFloat(oreMax.value) || 3, g = A.guardia(+intensita.value, o, profilo());
+      const o = numero(oreMax.value) || 3, g = A.guardia(+intensita.value, o, profilo());
       boxAvvisi.textContent = (g.livello !== g.richiesto ? 'Livello ' + g.richiesto + ' → ' + g.livello + '. ' : '') + g.avvisi.join(' ')
         + (intensita.value !== '4' && o > 7 ? ' Oltre 7 h al giorno il piano si ferma a 7: per tenere le tue ore scegli «4 · Personalizzata» in Avanzate.' : '');
       const p = PianiAI.profiloSalvato(); svuota(rigaProfilo);
@@ -155,7 +155,7 @@ const PianoCrea = (() => {
         materiaCodice: m, archetipo: Dominio.archetipoMateria(m), sorgentiDriveIds: b.fonti.value.split(/[,\s]+/).map(idDaLink).filter(Boolean),
         dataTarget: data.value, livelloPartenza: partenza.value as LivelloPartenzaAI, livelloObiettivo: (+obiettivo.value || 4) as 1 | 2 | 3 | 4,
         finestreSettimanali: giorni.filter(c => c.checked).map(c => ({ giornoSettimana: +c.dataset.g!, oraInizio: oraDa.value || '15:00', oraFine: oraA.value || '19:00' })),
-        maxOreGiorno: parseFloat(oreMax.value) || 3,
+        maxOreGiorno: numero(oreMax.value) || 3,
         // B2: settimana finale proporzionale ai giorni rimasti, salvata col piano; quella d'emergenza (3 giorni) solo se scelta dai rimedi
         giorniFinale: giorniFinale != null ? giorniFinale : Pianificatore.giorniFinaleDi(ymd(new Date()), data.value),
         ...(profondita.value ? { profonditaIndice: +profondita.value as 1 | 2 | 3 } : {}),
@@ -181,7 +181,7 @@ const PianoCrea = (() => {
       esito.append(listaScala(sc, f, n, g => void crea(sh, g),
         f.rimedi.length ? h('details.pai-rimedi', { open: !!f.taglioSera }, h('summary', null, 'Oppure allunga il tempo'), ...f.rimedi.map(r => h('button.btn.neutro', { type: 'button', onclick: () => {
           if (r.livelloObiettivo) obiettivo.value = String(r.livelloObiettivo);
-          if (r.maxOreGiorno) { oreMax.value = String(r.maxOreGiorno); oreMax.dispatchEvent(new Event('input', { bubbles: true })); }
+          if (r.maxOreGiorno) { oreMax.value = scritto(r.maxOreGiorno); oreMax.dispatchEvent(new Event('input', { bubbles: true })); }
           if (r.finestre && r.finestre[0]) { oraDa.value = r.finestre[0].oraInizio; oraA.value = r.finestre[0].oraFine; oraA.dispatchEvent(new Event('input', { bubbles: true })); }
           if (r.limiteSera) sera.accendi();
           if (r.nuovaData) { data.value = r.nuovaData; quando(); }
@@ -294,7 +294,7 @@ const PianoCrea = (() => {
     function riprendi(x: Bozza): void {
       blocchi.splice(0).forEach(b => b.el.remove());
       for (const s of x.blocchi) aggiungi().ripristina(s);
-      data.value = x.data || data.value; quando(); oreMax.value = x.ore || oreMax.value; x.giorni.forEach((v, i) => { if (giorni[i]) giorni[i].checked = v; });
+      data.value = x.data || data.value; quando(); oreMax.value = (x.ore || oreMax.value).replace('.', ','); x.giorni.forEach((v, i) => { if (giorni[i]) giorni[i].checked = v; });
       const a = x.av || {}; intensita.value = a.int || intensita.value; partenza.value = a.par || partenza.value; obiettivo.value = a.ob || obiettivo.value;
       oraDa.value = a.da || oraDa.value; oraA.value = a.a || oraA.value; if (a.sera) sera.accendi(); profondita.value = a.prof || ''; if (!usaAI.disabled) usaAI.checked = !!a.ai; usaAI.dispatchEvent(new Event('change')); logica.value = a.lg || logica.value;
       giorniFinale = a.gf == null ? null : a.gf; avvisiBio(); barraBozza?.remove();
@@ -307,7 +307,7 @@ const PianoCrea = (() => {
     // 04/12: «dall'indice del libro» senza libri nella Biblioteca → campo indice in vista, niente vicolo cieco
     if (dalLibro && !l0) esito.textContent = 'Nessun libro nella Biblioteca: incolla l’indice nel blocco della materia o aggiungi il libro dalla Biblioteca.';
     avvisiBio();
-    if (typeof PianoSchede !== 'undefined' && (gen || tutteLeSchede().length)) sch = PianoSchede.monta({ corpo, data, ore: oreMax, giorni, campi: ContiRicalcolo.campi }, gen);   // I4: «Parti da»
+    if (typeof PianoSchede !== 'undefined' && (gen || tutteLeSchede().length)) sch = PianoSchede.monta({ corpo, data, ore: oreMax, giorni, conti: ContiRicalcolo }, gen);   // I4: «Parti da»
     // 156: il tutorial di «Avanzate» quando la riga entra in vista (col blocco materia più alto sta sotto la piega a 360 px)
     if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) {
       const s = corpo.querySelector('.pai-avanzate > summary')!, io = new IntersectionObserver(e => { if (e[0].intersectionRatio >= 1) { io.disconnect(); setTimeout(() => conAiuti(() => Aiuti.uno('paiavanzate'), true), 400); } }, { threshold: 1 });

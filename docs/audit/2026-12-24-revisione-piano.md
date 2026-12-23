@@ -21,6 +21,11 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 | N11 | media | 200 argomenti, processore rallentato 4 volte: anteprima finita in 41 s | 12,5 s, primo numero a 2,3 s; nessun test sui tempi |
 | N12 | media | ripassi radi: vedi sotto | solo misurato, serve una scelta |
 | N13 | media | «Ricalcola» con l'esame passato: «in questi ultimi giorni», e confermando il piano si svuotava | corretto, `piano_campi` |
+| N14 | alta | con il browser in inglese il campo ore buttava la virgola: «0,5» diventava 5 ore, «3,5» diventava 35 | corretto, `piano_campi` in italiano e in inglese (trovato da D) |
+| N15 | bassa | il giorno dell'esame «Ricalcola» diceva «è passato» | corretto, `piano_campi` (trovato da D) |
+
+**Altri campi numerici che accettano decimali, non toccati:** tetto di spesa giornaliero di Claude (`07-aiclaude.ts:178`, dollari: «0,5» in inglese diventa 5, da correggere
+per primo) e voto dell'esame (`07-esito.ts:59`, solo su scala 10). Tutti gli altri campi numerici chiedono numeri interi.
 
 ## Voci dell'elenco di C
 
@@ -43,11 +48,12 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 | 39 Ripianifica con due piani AI | verificata a mano: 581′, 0 sovrapposizioni |
 | 40 alleggerimento con ore condivise | N10 |
 | 43 esame passato | errore N13 in «Ricalcola»; le altre schermate non provate |
+| 44 avvisi di copertura | verificata a mano: la voce del menu li mostra, restano dopo Ricalcola |
 | 47 rete spenta | verificata a mano con il service worker attivo: l'app si riapre, Ricalcola salva, «Crea piano» si apre |
 | 48 anteprima nell'artefatto | verificata: `ricalcola_anteprima` verde anche sulla build dell'artefatto (non dentro claude.ai) |
 | 50 due finestre; versione vecchia dell'app | verificate a mano: stessi piani nelle due finestre; la versione prima di «Ricalcola» apre e ricalcola senza errori |
 | 52 tastiera | a mano: tutti i comandi si raggiungono e hanno un nome. Lettore di schermo vero: non provato |
-| 12 Calendar vero, 42 ore che tornano al gruppo, 44 avvisi di copertura, 49 insiemi diversi di piani, 51 Safari vero | non provate stanotte |
+| 12 Calendar vero, 42 ore che tornano al gruppo, 49 insiemi diversi di piani, 51 Safari vero | non provate stanotte |
 
 ## Voci solo di D
 
@@ -60,8 +66,9 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 | memoria piena | 1.4.a |
 | programma che non corrisponde o con una voce sola | verificate a mano: piano completo, e lo dice; 1 unità su 6, e lo dice |
 | AI che fallisce o risponde male; doppio tocco su «Crea» | verificate a mano: piano dall'indice, col motivo; un piano solo |
+| backup esportato, poi Ricalcola, poi «Unisci» | verificata a mano: resta il piano nuovo, 0 sovrapposizioni |
 | prerequisiti in cerchio; foglio aperto a mezzanotte; dati vecchi riuniti dopo il ricalcolo | verificate, a mano |
-| scansione, stessa voce da quattro punti, libro aggiunto dopo, importazione di un file di backup, stessi numeri in tutte le schermate | non provate stanotte |
+| scansione, stessa voce da quattro punti, libro aggiunto dopo, stessi numeri in tutte le schermate | non provate stanotte |
 
 ## Domande di D su 84a4273f
 
@@ -75,18 +82,20 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 
 ## N12: i ripassi si fermano troppo presto
 
-Ogni argomento ha 4 ripassi, a distanze fisse dalla lezione (circa 1, 3, 8 e 17 giorni con lo Standard; 1, 2, 5 e 10 con l'Intensivo). Con 30 argomenti:
+Ogni argomento ha 4 ripassi, a distanze fisse dalla lezione (circa 1, 3, 8 e 17 giorni con lo Standard; 1, 2, 5 e 10 con l'Intensivo).
 
-| Esame fra | Intervallo più lungo senza rivedere un argomento, mediana (Standard) | Intensivo |
-|---|---|---|
-| 30 giorni | 6 | 14 |
-| 60 | 33 | 44 |
-| 80 | 53 | 64 |
-| 120 | 93 | 104 |
-| 180 | 153 | 164 |
+**Una definizione sola:** per ogni argomento, il numero più grande di giorni di fila senza ritrovarlo nel piano (lezione, mappa, quiz o ripasso), contato fino all'esame; poi la
+mediana fra gli argomenti. Non contano i quiz cumulativi e le simulazioni degli ultimi 6 giorni, né le carte, che hanno la loro scadenza vera nei Ripassi.
+Il numero dipende da quanto è pieno il piano: con pochi argomenti le lezioni finiscono nei primi giorni e poi c'è il vuoto. Stessi piani, prima e dopo il prototipo:
 
-Il problema comincia già a 60 giorni, non a 80, ed è peggiore con l'intensità più alta. Nel conto non ci sono i 6 giorni finali di quiz cumulativi e
-simulazioni, né le carte, che hanno la loro scadenza vera nei Ripassi.
+| Esame fra | Piano | Oggi | Con i ripassi in più |
+|---|---|---|---|
+| 60 giorni | Standard, 30 argomenti / pieno (61) | 33 / 17 | 20 / 14 |
+| 60 | Intensivo, 30 / pieno (97) | 44 / 23 | 20 / 17 |
+| 90 | Standard, 30 / pieno (97) | 63 / 24 | 34 / 20 |
+| 90 | Intensivo, 30 / pieno (144) | 74 / 35 | 41 / 22 |
+| 120 | Standard, 30 / pieno (117) | 93 / 36 | 42 / 25 |
+| 120 | Intensivo, 30 / pieno (192) | 104 / 42 | 40 / 32 |
 
 **Proposta (non applicata):** dopo il quarto ripasso la serie continua raddoppiando la distanza fino alla settimana finale. Misurata con un prototipo, 120 coppie
 di piani per tabella, esami a 60, 90 e 120 giorni, da 1 a 9 ore al giorno:
@@ -113,3 +122,9 @@ Oggi dal gradino 3 il piano usa la giornata intera del profilo. 200 piani a caso
 
 Tutti i 200 piani di oggi superano le ore scritte, fino a 8,5 ore in più, e in cambio salvano da 1 a 5 argomenti in media. **Consiglio:** i gradini 4–7 restano nelle ore
 scritte, come in «Ricalcola»; «Giornata intera» resta una scelta a parte, che dice quante ore al giorno diventano.
+
+**Schizzo, solo descrizione.** La scala in «Crea piano» resterebbe così:
+
+1. *Restando nelle 3 ore al giorno che hai scritto:* Solo lezione e quiz · Un ripasso per unità · Senza ripassi · Solo le più importanti · Tutto, compresso.
+2. Sotto, staccata, una scheda sola: **«Giornata intera»** · «Studi fra le 8 e le 23, invece di 3 ore al giorno. Il giorno più pieno arriva a 8 h 55.» · pulsante «Usa la giornata intera».
+   Il numero è quello del calendario calcolato, mai scritto a mano. Toccandola le ore restano scritte e modificabili.

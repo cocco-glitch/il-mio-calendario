@@ -84,8 +84,8 @@ with sync_playwright() as p:
     ok(voci[-1] == '4|4 · Personalizzata', '1: quarta voce «4 · Personalizzata» dopo Intensivo (nome corto: non si taglia a 360 px)', voci)
     sel.select_option('4')
     pg.locator(ORE).fill('9')
-    stato = [pg.locator(ORE).input_value(), pg.locator(ORE).get_attribute('max'), sel.input_value(), pg.locator('.pai-base > .tenue.piccolo:last-child').inner_text()]
-    ok(stato[:3] == ['9', '14', '4'], '1: ore 9, campo fino a 14, intensità resta 4 (le ore non cambiano più il livello)', stato)
+    stato = [pg.locator(ORE).input_value(), pg.evaluate("() => ['14', '14,5'].map(ore => ContiRicalcolo.campi({ ore, giorni: 1 }) === '').join()"), sel.input_value(), pg.locator('.pai-base > .tenue.piccolo:last-child').inner_text()]
+    ok(stato[:3] == ['9', 'true,false', '4'], '1: ore 9, campo fino a 14, intensità resta 4 (le ore non cambiano più il livello)', stato)
     ok('Con tante ore' in stato[3] and 'le tue ore' in stato[3], '1: avviso a parole sulla resa oltre 7 ore', stato[3])
     largo = pg.evaluate("() => { const f = document.querySelector('.foglio'); return [f.scrollWidth, f.clientWidth]; }")
     ok(largo[0] <= largo[1] + 1, '1: foglio senza scorrimento orizzontale a 360 px (%d su %d)' % tuple(largo))
@@ -146,8 +146,8 @@ with sync_playwright() as p:
         pg.evaluate("([a, b]) => { Studio.nascondiPiano(a, false); if (b) Studio.nascondiPiano(b, true); }", [pid, pid4])
         pg.evaluate("""id => { document.querySelectorAll('dialog, .visore, .foglio-sfondo').forEach(x => x.remove()); AdattaPiano.modifica(Studio.pkPiani().find(p => p.id === id)); }""", pid)
         pg.wait_for_selector('.foglio input[aria-label="Ore al giorno"]')
-        m = pg.evaluate("() => { const o = document.querySelector('.foglio input[aria-label=\"Ore al giorno\"]'), s = document.querySelector('.foglio select[aria-label=\"Intensità\"]'); return [o.value, o.max, s.value, s.options[s.selectedIndex].textContent]; }")
-        ok(m == ['9', '14', '4', '4 · Personalizzata'], '5: «Ore e livello» mostra la Personalizzata con 9 h, campo fino a 14', m)
+        m = pg.evaluate("() => { const o = document.querySelector('.foglio input[aria-label=\"Ore al giorno\"]'), s = document.querySelector('.foglio select[aria-label=\"Intensità\"]'); return [o.value, ['14', '14,5'].map(ore => ContiRicalcolo.campi({ ore, giorni: 1 }) === '').join(), s.value, s.options[s.selectedIndex].textContent]; }")
+        ok(m == ['9', 'true,false', '4', '4 · Personalizzata'], '5: «Ore e livello» mostra la Personalizzata con 9 h, campo fino a 14', m)
         pg.locator('.foglio input[aria-label="Ore al giorno"]').fill('10'); ricalcolo_pronto(pg)
         m = pg.evaluate("() => [document.querySelector('.foglio select[aria-label=\"Intensità\"]').value, [...document.querySelectorAll('.foglio .ric .tenue.piccolo')].map(x => x.textContent).join(' ')]")
         ok(m[0] == '4' and 'Con tante ore' in m[1], '5: 10 h → resta Personalizzata, avviso oltre 7 ore', m)
@@ -169,8 +169,8 @@ with sync_playwright() as p:
         ok(vecchio, '6: piano vecchio con livello 4 salvato')
         pg.evaluate("""() => { document.querySelectorAll('dialog, .visore, .foglio-sfondo').forEach(x => x.remove()); AdattaPiano.modifica(Studio.pkPiani().find(p => p.id === 'ai-vecchio4')); }""")
         pg.wait_for_selector('.foglio input[aria-label="Ore al giorno"]')
-        m = pg.evaluate("() => [document.querySelector('.foglio select[aria-label=\"Intensità\"]').value, document.querySelector('.foglio input[aria-label=\"Ore al giorno\"]').max]")
-        ok(m == ['3', '14'], '6: il vecchio 4 si mostra come 3 · Intensivo (non Personalizzata), campo fino a 14 h', m)
+        m = pg.evaluate("() => [document.querySelector('.foglio select[aria-label=\"Intensità\"]').value, ['14', '14,5'].map(ore => ContiRicalcolo.campi({ ore, giorni: 1 }) === '').join()]")
+        ok(m == ['3', 'true,false'], '6: il vecchio 4 si mostra come 3 · Intensivo (non Personalizzata), campo fino a 14 h', m)
         ok(pg.evaluate("() => [Pianificatore.configLivello(4).livello, Pianificatore.applicaGuardRailBiologici(4, {}).livello, AdattaPiano.configPer(3, 9).oreRealiMax]") == [3, 3, 7], '6: guard-rail e config: 4 vecchio → 3, tetto del 3 a 7 h')
         # il ricalcolo da oggi (come all'apertura dei piani) lo tratta come 3, non come Personalizzata; le sue ore salvate restano quelle
         # 156 A (17/12): ricalcola si risolve a scelta fatta se non ci sta (scala dei gradini): si aspetta la stima, non la Promise

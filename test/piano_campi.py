@@ -3,6 +3,7 @@
   mezzanotte, troppo corti, dopo le 21:30 senza il permesso; nessun giorno. Si dice campo e rimedio, niente si calcola, niente si salva, il campo
   resta com'è scritto. Corretto il campo, il conto riparte.
 - N13 «Ricalcola» con l'esame già passato: chiede la data nuova e «Conferma» non svuota il piano; con la data nuova il conto riparte.
+- Le ore con la virgola, col punto o con «h» valgono uguale con il browser in italiano e in inglese, in «Crea piano», schede e «Ricalcola».
 - N9 un piano ripreso dalla pausa che si accavalla con gli altri: si dice, con «Ricalcola…» a un tocco; senza conflitti nessun avviso.
 - N8 esame oltre 2 anni: si chiede; «Annulla» non crea e in «Ricalcola» rimette la data. (N7, esame entro 2 giorni: studio_minuzie.py.)
 Uso: python3 test/piano_campi.py"""
@@ -23,8 +24,8 @@ UNO = [('BIO', 'Biologia', 16, 19, 'ai-r1')]
 
 with sync_playwright() as pw:
     br = pw.chromium.launch()
-    def pagina():
-        ctx = br.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); chiudi_rete(ctx, forza=True); pg = ctx.new_page()
+    def pagina(lingua='it-IT', b=None):
+        ctx = (b or br).new_context(viewport={'width': 360, 'height': 780}, locale=lingua, timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); chiudi_rete(ctx, forza=True); pg = ctx.new_page()
         pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); pg.clock.install(time='2026-12-23T07:00:00+01:00'); pg.goto(ruolo_url(BASE + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar')
         pg.evaluate("() => localStorage.setItem('imc-profilo-bio', JSON.stringify({ cronotipo: 'intermedio', oreSonnoMedie: '7-9', bloccoMin: 45 }))"); return ctx, pg
     def piani(pg, l, opz=None):
@@ -61,9 +62,19 @@ with sync_playwright() as pw:
             if 'giorni' in c: [x.check() for x in caselle.all() if x.is_visible()]
         cambia(pg, rimetti); ok(pg.locator('.ric-num').count() == 1, 'Ricalcola, %s corretto: il conto riparte' % nome)
     d = pg.locator('.ric-piano input'); era = d.input_value(); d.fill('2036-12-10'); pg.get_by_text('Mancano più di due anni').wait_for(); pg.locator('dialog[open]').last.get_by_role('button', name='Annulla').click(); pg.wait_for_function("() => !/più di due anni/.test(document.body.innerText)"); ok(d.input_value() == era, 'N8 Ricalcola, esame nel 2036: chiede, e «Annulla» rimette la data'); ctx.close()
+    ctx, pg = pagina(); piani(pg, UNO); prima = pg.evaluate("() => JSON.stringify(P())"); pg.clock.set_fixed_time('2027-01-11T07:00:00+01:00'); pg.clock.resume(); pg.evaluate("() => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); AdattaPiano.modifica(P()); }"); ricalcolo_pronto(pg); r = pg.locator('.ric-esito').inner_text(); pg.locator('.foglio-testa button.forte').click(); pg.locator('#avvisi .avviso', has_text='è oggi').wait_for()
+    ok('L’esame di Biologia è oggi' in r and 'passato' not in r and 'Servono' not in r and pg.evaluate("() => JSON.stringify(P())") == prima, 'N13 il giorno dell’esame dice «è oggi», senza numeri, e non salva'); ctx.close()
     ctx, pg = pagina(); piani(pg, UNO); pg.clock.set_fixed_time('2027-01-13T09:00:00+01:00'); prima = pg.evaluate("() => JSON.stringify(P())"); pg.clock.resume(); pg.evaluate("() => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); AdattaPiano.modifica(P()); }"); ricalcolo_pronto(pg); r = pg.locator('.ric-esito').inner_text(); pg.locator('.foglio-testa button.forte').click(); pg.locator('#avvisi .avviso', has_text='è passato').wait_for()
-    ok('L’esame di Biologia è passato' in r and 'ultimi giorni' not in r and pg.evaluate("() => JSON.stringify(P())") == prima, 'N13 esame passato: lo dice e «Conferma» non salva')
+    ok('L’esame di Biologia è passato' in r and 'ultimi giorni' not in r and 'Servono' not in r and pg.locator('.ric-num').count() == 0 and pg.evaluate("() => JSON.stringify(P())") == prima, 'N13 esame passato: lo dice e «Conferma» non salva')
     cambia(pg, lambda: pg.locator('.ric-piano input').fill('2027-02-10')); ok('è passato' not in pg.locator('.ric-esito').inner_text() and 'Ci sta tutto' in pg.locator('.ric-esito').inner_text(), 'N13 con la data nuova il conto riparte'); ctx.close()
+    for lingua in ('it-IT', 'en-US'):
+        b2 = pw.chromium.launch(args=['--lang=' + lingua], env={**os.environ, 'LANGUAGE': lingua[:2]}); ctx, pg = pagina(lingua, b2); piani(pg, UNO); valori = [('0,5', .5), ('3,5', 3.5), ('3.5', 3.5), ('12', 12), ('1,5 h', 1.5)]
+        pg.evaluate("() => { window.__v = []; const f = Pianificatore.creaPiano; Pianificatore.creaPiano = (v, d) => { window.__v.push(v.maxOreGiorno); return f(v, d); }; document.querySelectorAll('.aiuto').forEach(x => x.remove()); AdattaPiano.modifica(P()); }"); ricalcolo_pronto(pg); r = []
+        for testo, _ in valori: ore = pg.get_by_label('Ore al giorno'); ore.fill(''); pg.evaluate("() => { window.__v = []; }"); ore.press_sequentially(testo); pg.wait_for_function("() => window.__v.length"); ricalcolo_pronto(pg); r.append((testo, pg.evaluate("() => window.__v[0]"), ore.input_value()))
+        ok([(t, v) for t, v, _ in r] == valori and all(t == s for t, _, s in r), 'Ricalcola, browser %s: virgola, punto e «h» letti uguale, il campo resta com’è scritto (%s)' % (lingua, r))
+        ore.fill(''); ore.press_sequentially('3,,5'); pg.wait_for_function("() => document.querySelector('.ric-no')"); ok(ORE in pg.locator('.ric-esito').inner_text(), 'Ricalcola, browser %s: «3,,5» non è un numero, e lo dice' % lingua)
+        pg.evaluate("() => { document.querySelectorAll('dialog').forEach(d => d.remove()); Studio.nascondiPiano('ai-r1', true); PianiAI.apri(); }"); pg.wait_for_selector('.pai-base .prof-riga'); scegli_materia(pg, '.pai-base', 'Fisiologia'); pg.locator('.pai-base textarea').first.fill('1 Heart ..... 1'); pg.locator('.pai-base input[type=date]').fill('2027-01-12'); pg.evaluate("() => { window.__v = []; }")
+        ore = pg.locator('.pai-base input[aria-label="Ore al giorno"]'); ore.fill(''); ore.press_sequentially('0,5'); pg.locator('.foglio-testa button.forte', has_text='Crea').last.click(); pg.wait_for_function("() => window.__v.length"); ok(pg.evaluate("() => window.__v[0]") == .5, 'Crea, browser %s: «0,5» è mezz’ora (%s)' % (lingua, pg.evaluate("() => window.__v[0]"))); ctx.close(); b2.close()
     for conflitto in (True, False):
         ctx, pg = pagina(); piani(pg, UNO + [('ECO', 'Economics', 12, 33, 'ai-r2')], None if conflitto else {'maxOreGiorno': 14, 'personalizzata': True}); voce = "async si => { const p = Studio.pkPiani().find(p => p.id === 'ai-r2'), t = si ? 'Riprendi' : 'Pausa'; PianiAI.voci(p).find(v => v && v.testo.includes(t)).azione(); await new Promise(f => PianiAI.adatta(f)); }"
         pg.evaluate(voce, False)

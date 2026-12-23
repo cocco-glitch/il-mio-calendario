@@ -182,7 +182,7 @@ input[type=text], input[type=password], input[type=search], input[type=number], 
 }   /* U-111: bordo ≥ 3:1 su campo, scheda e sfondo nei 4 temi (prima trasparente: 1,14:1) */
 input:focus, select:focus, textarea:focus { outline: 1px solid var(--accento-testo); outline-offset: 0; border-color: var(--accento-testo); }   /* U-109: bordo + outline = 2 px a ≥ 4,5:1 */
 textarea { width: 100%; resize: vertical; }
-input[type=number] { width: 72px; }
+input[type=number], input.ore { width: 72px; }
 input[type=date], input[type=time] { padding: 8px 8px; font-size: 15px; min-width: 0; }
 input[type=color] { width: 40px; height: 40px; padding: 2px; border: 0; background: none; border-radius: var(--r-m); }
 input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(--accento); }   /* P1-12 (19/12): 24 px (WCAG 2.5.8) e mai schiacciata dal flex (era 13×22 in Altro › Studio e AI) */
