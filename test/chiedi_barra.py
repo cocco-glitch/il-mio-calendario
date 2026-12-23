@@ -95,7 +95,11 @@ with sync_playwright() as p:
     pg.locator(CAMPO).press_sequentially('z'); a = P.inner_text(); P.click(); c = P.inner_text(); P.click(); pg.locator('.lz-nav .btn', has_text='Indietro').click(); pg.locator('.lz-testo', has_text='avvolge').wait_for(); pg.wait_for_function(FERMO)
     ok((a, c, P.inner_text()) == ('Riprendi', 'Pausa', 'Riprendi'), 'B2 scritto e lasciato perdere, ripresa e pausa a mano: al cambio di concetto resta in pausa (%s)' % [a, c, P.inner_text()])
     leggi(); pg.wait_for_function("() => document.querySelector('.lz-voce [data-az=pausa]').textContent === 'Pausa'"); pg.evaluate('() => { window.__libera = null; }'); chiedi(pg, 'E in primavera?', 'attendi'); pg.wait_for_function('() => window.__libera'); a = P.inner_text(); pg.locator('.lz-azioni .btn', has_text='Annulla').click()
-    ok(a == 'Riprendi' and P.inner_text() == 'Pausa', 'B2 se l\'aveva fermata la domanda, «Annulla» la fa ripartire'); pg.evaluate('r => window.__libera(r)', BENE); ok(not pg.errs, 'B nessun errore di pagina %s' % pg.errs[:2]); pg.context.close()
+    ok(a == 'Riprendi' and P.inner_text() == 'Pausa', 'B2 se l\'aveva fermata la domanda, «Annulla» la fa ripartire'); pg.evaluate('r => window.__libera(r)', BENE)
+    # B3 (23/12): a lettura finita una domanda non fa ripartire la voce, né scrivendola né tornando alla lezione
+    pg.wait_for_function(FERMO); pg.wait_for_function("() => (__passo(), document.querySelector('.lz-voce-n').textContent === 'Finito')", polling=100, timeout=12000); n = R(); chiedi(pg, 'Quante gemme si lasciano in inverno?', BENE); pg.locator('.lz-rt .linguetta').wait_for()
+    k = pg.locator('.lz-azioni .btn').first; t = k.inner_text(); k.click(); pg.evaluate("() => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)))"); ok((t, P.inner_text(), pg.locator('.lz-voce-n').inner_text(), R()) == ('Torna alla lezione', 'Riascolta', 'Finito', n), 'B3 a lettura finita la domanda non fa ripartire la voce (%s)' % [t, P.inner_text(), pg.locator('.lz-voce-n').inner_text(), n, R()])
+    ok(not pg.errs, 'B nessun errore di pagina %s' % pg.errs[:2]); pg.context.close()
     # ---------- M: appunti e flashcard ----------
     pg = pagina(b); T = lambda t: pg.locator('.lz-azioni .btn', has_text=t); chiedi(pg, 'Quante gemme si lasciano?', BENE); T('Negli appunti').click(); T('Flashcard').click()
     ok(T('Salvato negli appunti').is_disabled() and T('Flashcard creata').is_disabled(), 'M i due pulsanti dicono che è fatto e non si ripetono')

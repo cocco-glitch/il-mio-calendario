@@ -110,9 +110,13 @@ with sync_playwright() as pw:
         if lw == 360:   # I (23/12): testo al massimo (1,25) su un telefono stretto, i comandi della voce si leggono per intero
             pg.evaluate("() => { const i = imp(); i.scala = 1.25; Stato.salva(i, true); document.documentElement.style.setProperty('--scala', '1.25'); }")
             TAGLIATI = "() => [...document.querySelectorAll('.lz-voce button')].filter(e => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.trim())"
-            for eti in ('Pausa', 'Riprendi'):
+            for eti in ('Pausa', 'Riprendi', 'Riascolta'):
                 c = pg.locator('.lz-voce button', has_text=eti); v = attesa(c.first.wait_for, timeout=4000); r = pg.evaluate(TAGLIATI); ok(v and not r, f'I {nome} a 1,25: «{eti}» per intero (tagliati {r})')
                 if eti == 'Pausa': c.first.click()
+                elif eti == 'Riprendi':   # fino in fondo: «Finito», «Riascolta»
+                    c.first.click(); pg.locator('.lz-traccia').focus()
+                    for _ in range(2):   # qui si sente prima una rispiegazione, poi il concetto: ognuno si chiude con la freccia oltre l'ultimo tratto
+                        pg.keyboard.press('End'); attesa(pg.wait_for_function, "() => document.querySelector('.lz-traccia span:last-child.ora')", timeout=4000); pg.keyboard.press('ArrowRight'); attesa(pg.wait_for_function, "() => !document.querySelector('.lz-traccia span:last-child.ora')", timeout=4000)
         ctx.close()
     # G2 (21/12, SCOUT 17 p. 2): lezione appena aperta, voce spenta. A 360×780 la lezione riempie lo schermo e non c'è un posto vuoto:
     # Wind restava su «Avanti» (tocco a 15 px dal bordo → Wind). Ora può coprire testo, mai un controllo; a 390×844 nulla sotto

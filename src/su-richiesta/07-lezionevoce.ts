@@ -48,19 +48,25 @@ const LezioneVoce = (() => {
     const tasto = Ascolta.tasto(h('button.chip.piccolo', { type: 'button', 'data-az': 'ascolta', 'aria-pressed': 'false', 'aria-label': 'Ascolta la lezione', title: 'Leggi ad alta voce', 'data-ritmo-altrove': '1',
       onclick: () => accendi(Ascolta.cambia()) }, '🔊'));
     const chip = (az: string, f: () => void, dentro: Node | string, detto?: string) => h('button.chip.piccolo', { type: 'button', 'data-az': az, 'aria-label': detto, onclick: f }, dentro);
+    // 23/12 (D): `finito` = il concetto è stato letto e la voce tace. La barra lo dice («Finito»), «Pausa» diventa «Riascolta» e «dopo» non fa niente.
+    // `chiusi` = i concetti ascoltati fino in fondo: un paragrafo saltato lì resta vuoto nella barra, ma non si legge da sé dopo una rispiegazione.
+    let finito = false; const chiusi = new Set<string>();
     const pausa = chip('pausa', () => {
+      if (finito) return vaiA(0);
       sola = zitto = false; manca = ''; ritento = 0; fermo = !fermo; scrivi(); if (!fermo) suono = true; if (fermo) ferma = performance.now(); else t0 += performance.now() - ferma;
       const f = tts && vivo ? (fermo ? tts.pause : tts.resume) : undefined;   // L2: la voce di Claude si ferma e riprende nella stessa frase
       if (f) { void f.call(tts).catch(riavvia); nota(); } else riavvia(); }, 'Pausa'); pausa.setAttribute('aria-pressed', 'false');
-    const scrivi = () => { pausa.setAttribute('aria-pressed', String(fermo)); pausa.textContent = fermo ? 'Riprendi' : 'Pausa'; };
+    const scrivi = () => { pausa.setAttribute('aria-pressed', String(fermo)); pausa.textContent = finito ? 'Riascolta' : fermo ? 'Riprendi' : 'Pausa'; ava.setAttribute('aria-disabled', String(finito)); };
     /** Riparte dalla riga `j` (da lì si rilegge: torna «da leggere»). */
-    const vaiA = (j: number) => { if (!righe.length || j < 0) return; salto = Math.max(0, Math.min(righe.length - 1, j));
-      righe.slice(salto).forEach(r => fatto.delete(pre + r.id)); fermo = zitto = false; ritento = 0; scrivi(); riavvia(); };
-    const salta = (d: number) => vaiA(Math.max(0, Math.max(cur, 0) + d));
+    const vaiA = (j: number) => { const n = righe.length; if (!n || j < 0 || finito && j >= n) return;
+      if (j < n) { salto = j; righe.slice(j).forEach(r => fatto.delete(pre + r.id)); chiusi.delete(pre); }
+      else if (attesa) lette.add(attesa); else chiusi.add(pre);   // oltre l'ultima riga: questa lettura è finita
+      fermo = zitto = false; ritento = 0; riavvia(); };
+    const salta = (d: number) => vaiA(Math.max(0, (finito ? righe.length : Math.max(cur, 0)) + d));
     const nP = () => righe.filter(r => r.id[0] === 'p').length;
-    /** Paragrafo che si sente (0…n−1): il titolo conta come il primo. */
-    const ilP = () => { const id = righe[cur]?.id || ''; return id[0] === 'p' ? +id.slice(1) : 0; };
-    const aP = (k: number) => vaiA(righe.findIndex(r => r.id === 'p' + Math.max(0, Math.min(nP() - 1, k))));
+    /** Paragrafo che si sente (0…n−1): il titolo conta come il primo; a lettura finita n. */
+    const ilP = () => { if (finito) return nP(); const id = righe[cur]?.id || ''; return id[0] === 'p' ? +id.slice(1) : 0; };
+    const aP = (k: number) => vaiA(k >= nP() ? righe.length : righe.findIndex(r => r.id === 'p' + Math.max(0, k)));
     const ind = chip('indietro', () => salta(-1), icona('sx', 18), 'Paragrafo prima');
     const ava = chip('avanti', () => salta(1), icona('dx', 18), 'Paragrafo dopo');
     // 18/12: la velocità è una sola (Ascolta.metti), anche dal 🔊 tenuto premuto e da Altro › Aspetto; L2: dal vivo con setRate
@@ -96,7 +102,7 @@ const LezioneVoce = (() => {
     }
     /** Che cosa dice la barra sopra i tasti. */
     function nota(): void {
-      const k = ilP() + 1, n = nP(), e = !suono ? 'Accendi l’audio' : manca || 'Paragrafo ' + k + ' di ' + n;
+      const n = nP(), k = Math.min(ilP() + 1, n), e = finito ? 'Finito' : !suono ? 'Accendi l’audio' : manca || 'Paragrafo ' + k + ' di ' + n;
       for (const [x, y] of [['max', n], ['now', k], ['text', e]]) traccia.setAttribute('aria-value' + x, String(y));
       if (conto.textContent !== e) conto.textContent = e;
       lg?.legge(on && !fermo && suono && cur >= 0);
@@ -227,13 +233,13 @@ const LezioneVoce = (() => {
         dove = () => d ? corpo.querySelectorAll('.lz-q')[sc.domande.indexOf(d)]?.querySelectorAll('.lz-ripara>.qz-etich~p') || [] : corpo.querySelectorAll('.lz-testo p');
         righe = paragrafi(t).map((p, k) => ({ id: 'p' + k, text: via(p) })).filter(r => r.text);
         if (!d) righe = [{ id: 't', text: (en ? 'Concept ' + (i + 1) + ' of ' : 'Concetto ' + (i + 1) + ' di ') + N + ': ' + sc.concetto + '.' }, ...righe];
-        const da = salto ?? righe.findIndex(r => !fatto.has(pre + r.id)); salto = null;
+        const da = salto ?? (chiusi.has(pre) ? -1 : righe.findIndex(r => !fatto.has(pre + r.id))); salto = null;
         if (da >= 0 && !await leggi(da, g)) return;
-        if (d) lette.add(d); else if (!nuova()) { if (da < 0) disegna(); return; }
+        if (d) lette.add(d); else { chiusi.add(pre); if (!nuova()) { finito = true; scrivi(); disegna(); return; } }
       }
     }
     function riavvia(): void {
-      giro++; stop(); vivo = parla = false; evidenzia(); pos = lz.pos; liv = lz.livello; detto = lz.schermate[pos]?.testo;
+      giro++; stop(); vivo = parla = finito = false; scrivi(); evidenzia(); pos = lz.pos; liv = lz.livello; detto = lz.schermate[pos]?.testo;
       if (on && !fermo) void ciclo(giro); else disegna();
     }
     function spegni(): void {
@@ -255,11 +261,11 @@ const LezioneVoce = (() => {
         }, () => undefined);
         if (tts) void chiediPosto(tts, slot)?.catch(() => false);
         riavvia();
-      } else { spegni(); evidenzia(); lg?.via(); lg = undefined; pezzi.forEach(x => x.remove()); fermo = false; scrivi(); }
+      } else { spegni(); evidenzia(); lg?.via(); lg = undefined; pezzi.forEach(x => x.remove()); fermo = finito = false; scrivi(); }
     }
     v.segnale.addEventListener('abort', () => { via0.splice(0).forEach(f => f()); clearInterval(tic); clearTimeout(zitta); H?.delete('lz-detto'); if (on) { on = false; spegni(); } });
     if (Ascolta.puo()) { bar.lastElementChild!.append(tasto); if (Ascolta.on()) accendi(true); }
-    return (x, si) => { const k = on ? ilP() + 1 : 0; if (!k || !!x === fermo || si && !manca) return -k; pausa.click(); manca = x; nota(); return k; };
+    return (x, si) => { const k = on && !finito ? ilP() + 1 : 0; if (!k || !!x === fermo || si && !manca) return -k; pausa.click(); manca = x; nota(); return k; };
   }
   return { aggancia, /** Sta leggendo: la sync di Claude aspetta (07-artefatto.ts). */ get parla(): boolean { return legge(); }, sospendi: () => sospendi() };
 })();
