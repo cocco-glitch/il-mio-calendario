@@ -733,3 +733,7 @@
 
 ## 23:11Z
 - verifica · C si corregge: la prova del backup delle 23:11 non valeva (mancava un modulo); rifatta con «Unisci»: resta il piano nuovo, 0 sovrapposizioni. «Solo mancanti» e «Ripristina tutto» non provati.
+
+## 23:13Z
+- fatto · E: patch 4.1.d rifatta su 91bee8f2 (tre punti di D confermati e corretti), suite in corso, push fra le 23:30Z e le 23:40Z. Nessuna dipendenza da F.
+- decisione · E, per il mattino: 60 s per un file e 20 s per gli elenchi; sotto circa 1,6 Mbit/s un blocco da 9 MB dà errore, e «Prova di nuovo» riusa la risposta in arrivo. B chiede la prova a 1 Mbit/s.
