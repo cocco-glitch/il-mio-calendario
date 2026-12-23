@@ -63,8 +63,9 @@ function modale(d: HTMLDialogElement, esc: (e?: KeyboardEvent) => void): { chiud
   // i modali stanno nel body (il top layer li ordina): dentro un altro modale sparirebbero con lui (es. visore aperto da un foglio che poi si chiude)
   document.body.appendChild(d);
   try { d.showModal(); } catch (e) { console.warn('modale: showModal non disponibile', e); d.setAttribute('open', ''); }
-  // pillole (registrazione, lavoro in sottofondo) e avvisi già a schermo (il foglio può arrivare dopo l'avviso, 23/12): restano sopra e toccabili
-  d.append(...Array.from(document.querySelectorAll('.audio-pillola, #avvisi:not(:empty)'))); liberaPresto();
+  // pillole (registrazione, lavoro in sottofondo) e avvisi già a schermo (il foglio può arrivare dopo l'avviso, 23/12): restano sopra e toccabili.
+  // Non in un dialogo di scelta: gli avvisi coprirebbero le risposte; tornano in cima quando si chiude
+  d.append(...Array.from(document.querySelectorAll('.audio-pillola' + (d.matches('.dialogo-sfondo') ? '' : ', #avvisi:not(:empty)')))); liberaPresto();
   const chiudi = () => {
     if (fatto) return; fatto = true; ac.abort();
     // avvisi nati nel modale (es. «Eliminato · Annulla») e pillole sopravvivono alla chiusura
