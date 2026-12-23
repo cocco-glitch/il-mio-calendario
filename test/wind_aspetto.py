@@ -50,6 +50,15 @@ with sync_playwright() as pw:
     for f in ('ascolto', 'pensa', 'felice', 'confusa', 'errore', 'legge'):
         n = pg.evaluate("f => { const m = document.querySelector('.masc-tasto .masc'); m.dataset.s = f; const v = [...m.querySelectorAll('.m-o [data-v]')].filter(e => getComputedStyle(e).display !== 'none').length; m.dataset.s = 'neutra'; return v; }", f)
         ok(n == 1, 'C Pixel, faccia «%s»: una sola in vista (%d)' % (f, n))
+    # L (D, 23/12): l'aspetto scelto su un altro dispositivo veste il Wind già aperto; e il ritorno allo standard anche
+    DA = "r => { const i = { ...structuredClone(imp()), updatedAt: Date.now() + 60000 }; if (r) i.aspettoWind = r; else delete i.aspettoWind; Stato.unisci([i]); }"
+    ctx2, p2 = apri(b); p2.evaluate(VISORE); p2.wait_for_selector('.masc-tasto .masc'); std = p2.evaluate(WIND)
+    for x, m in (({'stile': 'Pixel', 'testa': 'Laurea'}, 'L aspetto da un altro dispositivo: il Wind aperto si veste'), ({'anello': '#3b5fc0'}, 'L un secondo aspetto sostituisce il primo'), (None, 'L tornato standard altrove: standard anche qui')):
+        era = p2.evaluate(WIND); p2.evaluate(DA, x)
+        try: p2.wait_for_function("([p, v]) => { const m = document.querySelector('.masc-tasto .masc'); return m.innerHTML !== p && m.style.opacity === '' && (%s)() === v; }" % VESTITO, arg=[era, bool(x)], timeout=5000); si = True
+        except Exception as e: si = False; print('      ', str(e)[:80])
+        ok(si, m)
+    ok(p2.evaluate(WIND) == std and not p2.errori, 'L lo standard è identico a prima, nessun errore %s' % p2.errori[:2]); ctx2.close()
     # F
     pg.get_by_role('button', name='Torna allo standard').click()
     ok(pg.evaluate(CAMPO) is None and pg.evaluate("() => !('aspettoWind' in imp())"), 'F torna allo standard: il campo sparisce')
