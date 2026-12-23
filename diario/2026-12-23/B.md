@@ -159,3 +159,8 @@
 - P1 cartelle eb27aadc: CI 51380696149 in corso, D rivede il nono caso e «Annulla».
 - Banco 2 di D per «Chiedi a Wind» in $S/chiedi/banco2.json (sha 52aa0924…), da lanciare quando A consegna il prompt ritoccato; campi nuovi: dopo (conversazione), verifiche.
 - Aspetto di Wind: l'utente ha chiesto a C a che punto è; ordine invariato (dopo «Chiedi a Wind» e figure) salvo che dica altro.
+
+## 17:10Z
+- Online 17:04Z: ee3a9fdc (scheda del quiz creato a parte, tre basse di C), ok utente «si». PWA 101/101, 360 px 0 errori, artefatto 1798045490-69f2.
+- pari-data c69337b0: D sì a revoca e scambio simultaneo; cestino troppo lento con molti conflitti (20 = 3,9 s con CPU 4×), a C con rimedio, dentro cartelle-vista.
+- Utente chiede: stato delle figure dal testo; se aprire due sessioni di aiuto fino al 25; handoff e /clear. Handoff, ruoli, R02 e R04 riscritti su Drive; mini-prompt E e F in ruoli §7; appunti di ripartenza in ripartenza.md.
