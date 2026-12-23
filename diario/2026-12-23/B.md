@@ -459,3 +459,7 @@
 
 ## 20:19Z
 - UTENTE: viste le due foto di Ricalcola (b2b75808), «le scritte vanno bene, procedi con il controllo di D». Testi approvati. D parte ora su b2b75808 e si interrompe quando arriva l’hash di A. La messa online di Ricalcola chiede ancora un sì a parte, con le foto finali.
+
+## 20:20Z
+- A: hash nuovo **6bac9616** (due ritocchi di D, 5 casi, tre limiti; 10.181/10.240 B). CI 51429184053 in corso, D ha la precedenza su questo hash. Prove di B: chiedi.mjs 309/309, dosi 12/12 e 12/12, 360 e 1194 px senza errori. Pronti per l’artefatto: 105 file di codice (2,6 MB) e, a parte dopo, 228 della banca. L’artefatto online è ancora 1798051942-6f9b.
+- F: cambio voce in lezione fatto, 7eb5de70 a parte sul suo ramo: chiuso il foglio la lettura riparte da sola; 7 controlli rossi prima, verdi dopo. Entra con «Wind che legge», dopo A.
