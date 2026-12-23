@@ -31,6 +31,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
 
 ## 2. «Chiedi a Wind» · A · online dal 23/12
 - 2.1 `in corso` Errore: dopo aver toccato la barra e scorso il testo si torna al punto vecchio. Correzione `d35410aa` NON sufficiente: CI 51438264579 rossa con Pag giù (Chromium) e con rotella e Pag giù (WebKit). Capire se sbaglia il codice o il test.
+  - 2.1.b `da fare` Gravità bassa, trovata da F: a 360 px con testo grande e voce spenta il suggerimento «Chiedi a Wind…» è tagliato sotto la freccia.
 - 2.2 `da fare` Sospetti: seconda domanda che scarta la prima senza avviso sulla quota (25); app senza rete e senza testo che dice «pagine immagini» (48).
 - 2.3 `da fare` **Blindare**: 26 voci mai provate e 9 in parte, in quest'ordine: 43, 47, 51 → 27–32 → il resto. Elenco: `progetti/2026-12-23-revisioni/chiedi-a-wind-elenco-A.md`. I 309 casi sui numeri restano; non se ne cercano altri rari (utente, 23/12).
 - 2.4 `da verificare` (utente, iPad): domanda vera, domanda con un numero sbagliato, dettatura e tastiera (10, 58, 59).
@@ -38,11 +39,11 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
 - 2.6 `da verificare` (utente, iPad) Banca nell'artefatto: aprire un quiz delle 217 schede.
 
 ## 3. Wind che legge e «Il tuo Wind» · F
-- 3.1 `in corso` `8b27c604`: leggio, libro, occhi; stile, colori e accessori; cambio voce che riprende da solo. CI 51439072539 ROSSA per un controllo: a 360 px con testo grande gli occhi che scorrono allargano il pulsante di Wind di 2 px (`lezione_orizzontale` I, misurato da D; niente di tagliato per chi studia). A F, senza allentare il test. Cambio voce provato da D: 10 casi su 10.
+- 3.1 `in corso` `8b27c604`: leggio, libro, occhi; stile, colori e accessori; cambio voce che riprende da solo. CI 51439072539 ROSSA per un controllo: a 360 px con testo grande gli occhi che scorrono allargano il pulsante di Wind di 2 px (`lezione_orizzontale` I, misurato da D; niente di tagliato per chi studia). A F, senza allentare il test. Cambio voce provato da D: 10 casi su 10. Occhi corretti in `6531ad49`; mancano 3.1.a e 3.1.b.
   - 3.1.a `da fare` In «Il tuo Wind», a 360 px con testo grande, «Torna allo standard» è tagliato (D). Prima di uscire.
   - 3.1.b `in corso` **Utente, 23/12:** via la frase a voce «Ora le domande sullo schermo» a fine concetto (it e en): suona come se continuasse, è rumore. Resta solo lo sguardo di Wind, in silenzio. Torna variabile col gruppo 8.
 - 3.2 `aspetta` Ricalcola online → unione, CI, sì di D, foto dell'app vera all'utente → `ok`.
-- 3.3 `da fare` **Blindare voce e mascotte in lezione**: elenco in preparazione da F. Punti noti: voce con lo schermo bloccato (utente, iPad); «Accendi l'audio» anche in quiz e flashcard; voce che rilegge il paragrafo dopo «C'è un errore?».
+- 3.3 `da fare` **Blindare voce e mascotte in lezione**: elenco in preparazione da F. Punti noti: voce con lo schermo bloccato (utente, iPad); «Accendi l'audio» anche in quiz e flashcard; voce che rilegge il paragrafo dopo «C'è un errore?». F ha già il suo elenco (47 voci, 16 mai provate); D scrive il proprio alla cieca.
   - Già trovati da D: un Wind aperto non cambia aspetto quando arriva da un altro dispositivo; stile e colore cambiati su due dispositivi senza rete, resta solo l'ultimo; frecce della tastiera nelle scelte uniche.
 
 ## 4. Figure che si aprono con la voce · E

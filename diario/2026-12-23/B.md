@@ -568,3 +568,6 @@
 
 ## 21:32Z
 - UTENTE: (1) «Avvisami quando le figure automatiche sono pronte da provare sull’iPad»; (2) togliere «Ora le domande sullo schermo» a fine concetto, da rimodulare con le personalità: variabile, casuale, frasi diverse per carattere. A F (3.1.b) e segnato nel gruppo 8; E prepara come far provare le figure.
+
+## 21:33Z
+- F: 6531ad49, occhi corretti senza toccare il test (contain: layout), pre-push verde, CI 51442993908. Mancano «Torna allo standard» e la frase sulle domande. Trovato un difetto di A già online (2.1.b).
