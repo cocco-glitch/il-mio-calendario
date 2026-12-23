@@ -583,3 +583,6 @@
 
 ## 21:38Z
 - C: elenco del sistema «piano» consegnato (52 voci) senza vedere quello di D; confronto fatto da B in fondo a piano-elenco-C.md. Primi: i casi in tutti e due gli elenchi e senza test.
+
+## 21:41Z
+- E: 4.1.c corretta in locale; la figura dell’ultimo paragrafo si chiude anche senza la frase sulle domande. Testa con 4.1.c e 4.1.d stimata 22:15Z, CI 22:30Z.
