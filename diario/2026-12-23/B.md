@@ -120,3 +120,8 @@
 3. Appunti fotografati non confermati: solo esempi, mai fatti o quiz.
 4. 8394401e (Condividi un mazzo + varco account) su main, PWA e artefatto a CI 51368138311 verde.
 - A: f34d36f1 (alleggerimento + 3 basse), CI 51366571432: da chiedere. Pagine sovrapposte riprodotte a schermo, rimedio inFila(l) in corso. «Chiedi a Wind» punto 1 scritto, in attesa dell'hash per la prova cieca ($S/chiedi/banco.json).
+
+## 15:32Z
+- SCOUT 26 (mappa dei rimandi): almeno 30 punti in 20 file riconoscono pagine, 11 in 6 file figure; 3 strade diverse per aprire una pagina. Se Claude scrivesse [S1 p. 42] il paragrafo sparirebbe in silenzio (Locale.fedele, 07-locale.ts:184) e i quiz aprirebbero la p. 42 del LIBRO: prima il lettore dei rimandi (R1, ad A dopo «Chiedi a Wind»), poi le fonti nel prompt.
+- R0 fatto da B: claude/rimandi-r0 40696dab (figura/tabella con lo stesso numero; «cap. 3» non è una pagina). Senza CI: entra nel prossimo blocco con f34d36f1 di A (CI 51366571432 verde, D sta verificando) e il commit piccolo di C. Serve l'ok dell'utente.
+- Da chiedere all'utente: pagina toccabile nei quiz dopo la risposta; la voce dice solo «Dalle diapositive»; figura presente in due fonti = mostrarle entrambe.
