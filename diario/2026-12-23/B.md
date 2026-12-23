@@ -616,3 +616,6 @@
 
 ## 21:56Z
 - E: CI di 20519dab verde. 4.1.d CONFERMATO su main: lezione ferma se Drive rifiuta o non manda un blocco (PDF > 9 MB, app in Claude). Chiesto un ramo a parte per farlo uscire prima, e come uscirne oggi.
+
+## 21:57Z
+- D: SÌ a 91bee8f2, a patto della CI verde. Tre difetti a 0; livelli 1–3 identici 1.520 su 1.520; 0 oltre le ore, 0 sovrapposizioni. Limiti in 1.4.c. Non provati: transazione unica, telefoni veri, dati veri.
