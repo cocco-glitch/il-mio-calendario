@@ -99,7 +99,8 @@ def groq(modello, p, n=8, **extra):
             if 'tokens per day' in c or e.code not in (429, 500, 502, 503): sys.exit('%s: %s %s' % (modello, e.code, c[:300]))
             time.sleep(15 * (t + 1))
     sys.exit(modello + ': troppi tentativi, ultimo ' + c[:300])
-GIUDICI = (('gpt-oss-120b-low', 'openai/gpt-oss-120b', {'reasoning_effort': 'low'}), ('qwen3.8-27b', 'qwen/qwen3.8-27b', {}))   # EMENDAMENTI.md, 2; CAMPI = ('par', 'no', 'contro', 'dom', 'ok', 'eco')
+GIUDICI = (('gpt-oss-120b-low', 'openai/gpt-oss-120b', {'reasoning_effort': 'low'}), ('qwen3.8-27b', 'qwen/qwen3.8-27b', {}))   # EMENDAMENTI.md, 2
+CAMPI = ('par', 'no', 'contro', 'dom', 'ok', 'eco')
 def valido(j): return isinstance(j, dict) and j.get('meglio') in ('A', 'B', 'pari') and all(isinstance(j.get(s), dict) and all(type(j[s].get(k)) is int and j[s][k] >= 0 for k in CAMPI) and j[s]['no'] <= j[s]['par'] and j[s]['ok'] <= j[s]['dom'] for s in 'AB')
 def giudica(d, solo=None):
     ist = open(os.path.join(QUI, 'PROTOCOLLO.md'), encoding='utf8').read().split('## Prompt del giudice\n')[1].strip().lstrip('> '); f = os.path.join(d, 'giudizi.jsonl'); cp = carica(d, 'coppie.json', [])

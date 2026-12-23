@@ -9,3 +9,4 @@
    - **Coppie mancanti.** Dopo 3 risposte illeggibili la coppia è «mancante» e si va avanti, senza altri cambi alla richiesta. In S8 una coppia mancante conta contro la versione nuova. Con più di 2 mancanti il giudice è «non misurato».
    - **Esito.** «Superata» solo se S1–S8 passano per tutti e due i giudici; «non superata» se una soglia misurata non passa; «non conclusa» se nessuna fallisce ma un giudice non è misurato.
    - **Limite.** Le coppie di controllo sono più corte di quelle vere (testi di 512–667 caratteri): trovarle è più facile. Superare il controllo è il minimo, non una garanzia.
+   - **Correzione dopo il commit ae05cf31, prima di ogni nuovo giudizio.** Un commento aveva nascosto la definizione di `CAMPI`: il primo lancio si è fermato con un errore alla prima risposta, senza salvarla né mostrarla. Nessun'altra modifica. Ora anche `giudica` è provata con giudici finti, compresa una coppia mancante.
