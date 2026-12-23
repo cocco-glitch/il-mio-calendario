@@ -9,7 +9,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *a, **k): super().__init__(*a, directory=DIST, **k)
     def log_message(s, *a): pass
 srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), H); srv.daemon_threads = True; threading.Thread(target=srv.serve_forever, daemon=True).start(); BASE = 'http://127.0.0.1:%d/' % srv.server_address[1]
-ALTRO = 'altra.persona@example.com'; errori = []
+ALTRO = 'altra.persona@example.com'; errori = []; PASSI = [int(x) for x in os.environ.get('PASSI', '').split(',') if x]
 def ok(c, t): print(('  ok  ' if c else ' FAIL ') + t); c or errori.append(t)
 GIS = """window.__chi='mio'; window.__dura=3600; window.__chieste=[]; window.google={accounts:{oauth2:{initTokenClient:()=>({requestAccessToken(o){__chieste.push(o); const t=__chi, d=__dura; setTimeout(()=>this.callback({access_token:t,expires_in:d}),0)}}),revoke:(t,c)=>c&&c()}}};
 const vera=window.fetch; window.fetch=async(url,o={})=>{ const u=String(url); if(!u.includes('googleapis.com')) return vera(url,o);
@@ -105,7 +105,7 @@ with sync_playwright() as p:
     ok(q.evaluate('() => __esito') == 'NOLOGIN' and 'DATI DI UNO' not in corpi('due') and 'file-di-uno' not in corpi('due'), 'un file di UNO in attesa, «Esci», entra DUE: non parte (%s)' % q.evaluate('() => __esito'))
     ok(q.evaluate("() => Drive.logout() || Drive.firma('https://www.googleapis.com/drive/v3/files').then(() => 'partita', e => e.message)") == 'NOLOGIN', 'senza un account collegato non parte niente'); ok(not q.errori, 'nessun errore di pagina %s' % q.errori[:2]); q.context.close()
     # 12. la sync intera di UNO è a metà (dentro ogni sua richiesta, una alla volta), «Esci soltanto» ed entra DUE
-    for passo in range(1, 20):
+    for passo in PASSI or range(1, 20):   # PASSI=4,4,4: solo questi, tante volte quante sono scritti (per misurare un rosso raro sotto carico)
         q = coppia(); entra2(q, 'uno'); crea(q, 'di-uno', 'Segreto di UNO'); q.evaluate("""n => { const f = window.fetch; let k = 0; window.fetch = async (u, o) => { if (String(u).includes('googleapis.com') && !String(u).includes('userinfo') && ++k === n) { window.__ferma = 1; await new Promise(r => { window.__via = r; }); } return f(u, o); }; void Drive.sincronizza(false); }""", passo)
         try: q.wait_for_function('() => window.__ferma', timeout=2500)
         except Exception: q.context.close(); break   # la sync ha meno richieste di così
@@ -113,7 +113,8 @@ with sync_playwright() as p:
         # due esiti giusti: UNO aveva già spedito tutto e DUE è dentro, oppure qui resta qualcosa di solo UNO e DUE è fermato con la spiegazione
         q.wait_for_function("() => (Drive.stato.email === 'due@example.com' && Drive.stato.sync === 'ok') || (!Drive.stato.email && /Solo su questo dispositivo ci sono cose di uno@/.test(Drive.stato.messaggio))", timeout=25000)
         dentro = q.evaluate('() => !!Drive.stato.email'); salvo = 'Segreto di UNO' in corpi('uno') if dentro else q.evaluate("() => !!Stato.prendi('di-uno')")
-        ok('Segreto di UNO' not in corpi('due') and salvo and not q.errori, 'sync di UNO ferma alla richiesta %d, poi DUE: nel suo Drive niente di UNO, e UNO non perde nulla (%s)' % (passo, 'DUE entra' if dentro else 'DUE è fermato e gli si dice perché')); q.context.close()
-    ok(3 < passo < 19, 'provate tutte le %d richieste della sync' % (passo - 1))
+        dove = 'sync di UNO ferma alla richiesta %d, poi DUE (%s): ' % (passo, 'entra' if dentro else 'è fermato e gli si dice perché')
+        ok('Segreto di UNO' not in corpi('due'), dove + 'nel suo Drive niente di UNO'); ok(salvo, dove + 'UNO non perde nulla'); ok(not q.errori, dove + 'nessun errore di pagina %s' % q.errori[:2]); q.context.close()
+    if not PASSI: ok(3 < passo < 19, 'provate tutte le %d richieste della sync' % (passo - 1))
     ok(not altro.log and not altro.f, 'nel Drive dell’altro account: nessuna richiesta, nessun file'); ok(not pg.errori, 'nessun errore di pagina %s' % pg.errori[:2]); b.close()
 print('ERRORI: %d' % len(errori) if errori else 'TUTTO OK'); sys.exit(1 if errori else 0)

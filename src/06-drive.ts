@@ -194,14 +194,27 @@ const Drive = (() => {
     if (u.origin !== GOOGLE_API) throw new Error('Richiesta con l\'accesso Google verso un altro sito rifiutata (' + u.origin + ').');
     // 23/12 (difetto ALTO trovato da D): la richiesta è dell'account di quando è nata. Se mentre aspettava il token si è usciti o entrati con un altro, non parte:
     // un file di UNO finiva nel Drive di DUE. Senza un account collegato non parte niente
-    const io = stato.email; if (!io) throw new Error('NOLOGIN');   // e non chiede nemmeno il token: rubava la risposta di Google a chi stava entrando
-    const t = await tokenValido(false); if (stato.email !== io) throw new Error('NOLOGIN');
+    const stesso = legato(); if (!stato.email) throw new Error('NOLOGIN');   // e non chiede nemmeno il token: rubava la risposta di Google a chi stava entrando
+    const t = stesso(await tokenValido(false));
     if ( chi.toLowerCase() !== stato.email.toLowerCase()) token = '';   // ultimo controllo, nell'unico punto da cui si esce: due accessi insieme con due account
     if (!t || !token) throw new Error('NOLOGIN');
     // 16/12: tempo massimo solo per le richieste brevi; mai per caricare o scaricare un file (un PDF grande ci mette minuti: «Fetch is aborted»)
-    const r = await fetch(u.toString(), { signal: opz.body || u.searchParams.has('alt') || u.pathname.endsWith('/export') ? undefined : AbortSignal.timeout?.(45e3), ...opz, headers: { ...(opz.headers || {}) as Record<string, string>, Authorization: 'Bearer ' + t } });
+    // e la risposta: ciò che UNO ha chiesto non arriva a DUE, nemmeno se l'account cambia mentre il contenuto sta scendendo (D: appunti, pacchetti e chiavi AI)
+    const r = stesso(await fetch(u.toString(), { signal: opz.body || u.searchParams.has('alt') || u.pathname.endsWith('/export') ? undefined : AbortSignal.timeout?.(45e3), ...opz, headers: { ...(opz.headers || {}) as Record<string, string>, Authorization: 'Bearer ' + t } }));
     if (r.status === 401) token = '';
+    for (const k of ['json', 'text', 'blob'] as const) { const v = r[k]; if (v) r[k] = () => v.call(r).then(stesso); }
     return r;
+  }
+
+  /** Lascia passare un valore solo finché l'account è quello di adesso. */
+  function legato(): <T>(x: T) => T { const io = stato.email; return x => { if (stato.email !== io) throw new Error('NOLOGIN'); return x; }; }
+  /** 23/12 (varco trovato da D): firma() protegge una richiesta, non un'operazione in più passaggi: chi raccoglie i dati di UNO, aspetta e poi scrive li mandava
+   *  con il token di DUE entrato nel frattempo. `Drive.per()`, presa quando si raccolgono i dati, è lo stesso Drive legato all'account di quel momento: se cambia,
+   *  ogni chiamata si ferma, prima di partire e quando torna. */
+  function per(): typeof Drive {
+    const stesso = legato();
+    return new Proxy(Drive, { get: (d, k) => { const v = d[k as keyof typeof Drive] as unknown; if (typeof v !== 'function') return v;
+      return (...a: unknown[]) => { stesso(0); const r = v.apply(d, a); return r instanceof Promise ? r.then(stesso) : r; }; } });
   }
 
   /** Chiamata REST a Drive. Rilancia l'errore con testo leggibile. `base` resta su www.googleapis.com (lo controlla firma). */
@@ -240,23 +253,23 @@ const Drive = (() => {
     return dati.slice(1).map(id => ({ id, mio: true })).concat(prima && !dati.includes(prima) ? [{ id: prima, mio: false }] : []);
   }
   /** Trova (o crea) una cartella per nome dentro `parent`. */
-  async function cartella(nome: string, parent: string): Promise<string> {
-    const l = await omonimi(nome, parent, true); if (l.length) return l[0];
-    const c = await api('files', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nome, mimeType: 'application/vnd.google-apps.folder', parents: [parent] }), query: { fields: 'id' } });
-    return (await omonimi(nome, parent, true))[0] || c.id;   // un altro dispositivo può averla creata nello stesso momento: vale la più vecchia per tutti
+  async function cartella(nome: string, parent: string, D: typeof Drive): Promise<string> {
+    const l = await D.omonimi(nome, parent, true); if (l.length) return l[0];
+    const c = await D.api('files', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nome, mimeType: 'application/vnd.google-apps.folder', parents: [parent] }), query: { fields: 'id' } });
+    return (await D.omonimi(nome, parent, true))[0] || c.id;   // un altro dispositivo può averla creata nello stesso momento: vale la più vecchia per tutti
   }
   async function preparaCartelle(): Promise<void> {
     if (cartelle.app && cartelle['_cestino app']) return;
-    const app = await cartella(CARTELLA_APP, 'root');
+    const D = per(), app = await cartella(CARTELLA_APP, 'root', D);
     const nuove: Record<string, string> = { app };
-    for (const n of SOTTOCARTELLE) nuove[n] = await cartella(n, app);
+    for (const n of SOTTOCARTELLE) nuove[n] = await cartella(n, app, D);
     cartelle = nuove; LS.set('cartelle', cartelle);
   }
   function idCartella(n: NomeSotto | 'app'): string { return cartelle[n]; }
   /** v0.21: sottocartella dell'app creata al bisogno (es. «Appunti»), ricordata in locale. */
   async function sottocartella(nome: string): Promise<string> {
-    await preparaCartelle();
-    if (!cartelle[nome]) { cartelle[nome] = await cartella(nome, cartelle.app); LS.set('cartelle', cartelle); }
+    const D = per(); await D.preparaCartelle();
+    if (!cartelle[nome]) { const id = await cartella(nome, cartelle.app, D); cartelle[nome] = id; LS.set('cartelle', cartelle); }
     return cartelle[nome];
   }
 
@@ -383,7 +396,7 @@ const Drive = (() => {
         stato.email = email; LS.set('email', stato.email);
         if (typeof Studio !== 'undefined') { if (hh !== HASH_PROPRIETARIO) Studio.togliSito(); else Studio.caricaDalSito(); }
       }
-      const io = stato.email, stesso = (): void => { if (stato.email !== io) throw new Error('NOLOGIN'); };   // uscito o cambiato account a metà: niente di ciò che segue è suo
+      const stesso = legato();   // uscito o cambiato account a metà: niente di ciò che segue è suo
       await preparaCartelle();
 
       let doppi = noto && idDati ? [] : await ritrova(), uniti = 0;   // alla prima sync dell'apertura e quando il file non c'è più
@@ -408,7 +421,7 @@ const Drive = (() => {
           // file scritto da un'app più nuova: lo leggo ma non lo sovrascrivo mai
           if (!Array.isArray(j) && Number(j.schemaVersion) > SCHEMA) solaLettura = true;
         }
-        stesso();   // «Esci» durante il download: i dati dell'account di prima non rientrano, e primaDiUnire('') non svuota
+        stesso(0);   // «Esci» durante il download: i dati dell'account di prima non rientrano, e primaDiUnire('') non svuota
         // 2. unisco (vince l'updatedAt più alto, per record)
         // v0.44 privacy: mai unire record di un altro account; dispositivo riconosciuto; pulizia di ciò che non è suo
         if (Privacy.accLocale() !== stato.email.toLowerCase() && await Privacy.primaDiUnire(stato.email)) {
@@ -440,7 +453,7 @@ const Drive = (() => {
         if (solaLettura) { noto = null; break; }
         // 3. se ho qualcosa di più nuovo del remoto, ricarico
         const remotiMap = invariato && base ? base.agg : suDrive;
-        stesso(); quando = Date.now(); spedito = improntaDati();
+        stesso(0); quando = Date.now(); spedito = improntaDati();
         const miei = Stato.esportaTutto();   // P0-4: anche i record messi da parte, se no dati.json li perde
         const daSpedire = miei.some(r => (r.updatedAt || 0) > (remotiMap.get(r.id) || 0));
         if (!daSpedire && idDati) { noto = firma ? { firma, agg: remotiMap, gen: Stato.generazione, email: stato.email } : null; break; }
@@ -449,7 +462,7 @@ const Drive = (() => {
         if (testoRemoto) await backupSeServe(testoRemoto);
         const testo = JSON.stringify({ formato: 'il-mio-calendario', versione: 1, schemaVersion: SCHEMA, salvatoIl: new Date().toISOString(), records: miei });
         const nuovo = !idDati, scritto = await caricaMeta('dati.json', idCartella('dati'), testo, 'application/json', idDati || undefined);
-        stesso(); idDati = scritto.id;
+        stesso(0); idDati = scritto.id;
         LS.set('idDati', idDati);
         // U-182: Drive ora contiene esattamente «miei»; senza version/modifiedTime nella risposta il prossimo sync è completo
         noto = scritto.version && scritto.modifiedTime ? { firma: firmaDi(scritto), agg: new Map(miei.map(r => [r.id, r.updatedAt || 0])), gen: Stato.generazione, email: stato.email } : null;
@@ -551,9 +564,9 @@ const Drive = (() => {
 
   // ---------- Allegati ----------
   async function caricaAllegato(file: File, parent?: string): Promise<Allegato> {
-    if (!await tokenValido(true)) throw new Error('Accedi a Google per caricare allegati.');
-    await preparaCartelle();
-    const id = await carica(file.name, parent || idCartella('allegati'), file, file.type || 'application/octet-stream');
+    const D = per(); if (!await tokenValido(true)) throw new Error('Accedi a Google per caricare allegati.');
+    await D.preparaCartelle();
+    const id = await D.carica(file.name, parent || idCartella('allegati'), file, file.type || 'application/octet-stream');
     return { id: uid(), nome: file.name, driveId: id, mime: file.type, url: 'https://drive.google.com/file/d/' + id + '/view' };
   }
 
@@ -564,7 +577,7 @@ const Drive = (() => {
     sincronizza, programma, login, logout, precarica, ampliaPermessi, cambia,
     /** U-116: «Sincronizza ora» (Altro e menu del tasto Altro): sincronizza; apre l'accesso a Google solo se serve davvero. */
     syncOra(): void { ponteSubito = true; if (serveAccesso) login(); else void sincronizza(false); },
-    nonSpediti, caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
+    per, nonSpediti, caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
     omonimi, firmaDati, elencaTutti: elencaCompleti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
     get collegato() { return !!stato.email; },
     get lettura() { return lettura; },

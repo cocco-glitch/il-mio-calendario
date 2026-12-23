@@ -126,13 +126,13 @@ const Allegati = (() => {
   /** Carica su Drive gli allegati in attesa (solo file nuovi: niente sovrascritture né eliminazioni). */
   async function caricaInAttesa(): Promise<number> {
     const l = attesa(); if (!l.length || typeof Drive === 'undefined' || !Drive.stato.email) return 0;
-    const cart = await Drive.sottocartella(CARTELLA);
+    const D = Drive.per(), cart = await D.sottocartella(CARTELLA);
     const resto: string[] = []; let n = 0;
     for (const rif of l) {
       try {
         const dato = mem.get(rif) || await leggiIdb(rif);
         if (!dato) continue;                                   // sparito in locale: niente da caricare
-        if (!await Drive.trovaFile(nomeFile(rif), cart)) { await Drive.carica(nomeFile(rif), cart, dato, 'text/plain'); n++; }
+        if (!await D.trovaFile(nomeFile(rif), cart)) { await D.carica(nomeFile(rif), cart, dato, 'text/plain'); n++; }
       } catch (e) { console.warn('Allegati: upload rimandato', e); resto.push(rif); }
     }
     salvaAttesa(resto);

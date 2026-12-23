@@ -84,7 +84,7 @@ with sync_playwright() as p:
     pg.evaluate("importaIcs(%s)" % json.dumps(gics))
     ok(pg.evaluate("(() => { const a = Stato.tutti('evento').find(e => e.titolo === 'Da Google'), b = Stato.tutti('evento').find(e => e.titolo === 'Tutto il giorno'); return a.inizio === '2026-11-20T15:00' && b.tuttoIlGiorno && b.inizio === '2026-11-25T00:00' && b.fine === '2026-11-25T23:59'; })()"), '.ics di Google: ora UTC → Roma, tutto il giorno corretto')
     # Specchio Google Calendar
-    pg.evaluate("Drive.login()"); pg.wait_for_function("() => (Drive.pronto)")
+    pg.evaluate("Drive.login()"); pg.wait_for_function("() => Drive.pronto && !!Drive.stato.email")   # 23/12: il token non basta, senza l'account non parte niente
     pg.evaluate("(() => { const i = imp(); i.gcal = true; Stato.salva(i); })()")
     ok('calendar.app.created' in pg.evaluate("scopeAttuale()"), 'permesso Calendar richiesto solo con lo specchio attivo')
     n = pg.evaluate("GCal.allinea(true)")
