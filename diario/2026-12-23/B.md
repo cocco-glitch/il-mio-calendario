@@ -488,3 +488,8 @@
 ## 20:41Z
 - UTENTE, regola nuova ⭐ «dall’errore al sistema»: un errore in una funzione obbliga alla revisione completa del suo sistema; prima si sistema e si porta online ciò che serve subito, poi si rivede tutto. Scritta in diario/LEGGIMI.md; nell’handoff su Drive (§4) a cura di B.
 - PRIMA APPLICAZIONE, in coda: **revisione completa di «Ricalcola» e del piano**, subito dopo la messa online di Ricalcola. Elenco delle voci a C, attacco a D. Punti già noti da mettere in elenco: piano tolto dalla pausa che si sovrappone, due dispositivi senza rete che ricalcolano insiemi diversi, «Annulla» di 10 secondi, esame a 1–2 giorni, ore nette nella Personalizzata.
+
+## 20:44Z
+- Handoff su Drive riscritto con la regola «dall’errore al sistema» e lo stato di stasera (id 1hxIXClUI3m1-OyMEWCOte8ASr5w6otRi, 16.972 byte); il vecchio è «(vecchio 23-12 b)». C e D scrivono ciascuno il proprio elenco del sistema «piano» senza vedersi.
+- A: 40753cfb cambiava solo il test (attesa di due fotogrammi), CI annullata; si aspetta la correzione vera nell’app.
+- E: figure automatiche in patch (2c316c4e), voce di Claude e del dispositivo alla pari, 1,6 KB su 2; corretti 4 difetti mai andati online. Elenco del sistema figure in 731e5372: 51 voci, 22 mai provate; due sospetti sul codice online da riprodurre (PDF sostituito, PDF arrivato tardi).
