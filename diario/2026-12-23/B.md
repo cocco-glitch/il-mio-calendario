@@ -230,3 +230,6 @@
 - OK DELL'UTENTE («sì, confermo gli 8 KB, i testi e la scrittura a mano»): chiedi-lezione.js 8 KB; testi 2a e 2b per lo studente in ansia; mano-disegno.js 8 KB. Non è un ok a pubblicare. Testo 2c («Ho tolto una frase con un numero…») non era nella domanda: da mostrare all'utente.
 - A può spingere; alla consegna dell'hash parte la prova cieca col banco 3.
 - R1 di E: CI verde e SÌ di D. Con la Biblioteca un solo conflitto (test/tutti.sh). E misura il peso dopo l'unione, poi si chiede l'ok all'utente.
+
+## 17:48Z
+- OK DELL’UTENTE anche al testo 2c («sì, va bene anche la terza frase»). I tre testi di «Chiedi a Wind» sono definitivi; manca solo l’ok a pubblicare, dopo la prova cieca.
