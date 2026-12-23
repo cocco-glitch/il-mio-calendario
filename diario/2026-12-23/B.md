@@ -383,3 +383,6 @@
 ## 19:39Z
 - D su 15c0cc49: unione SÌ, conti NO per due motivi: mancano le settimane nelle unità, e le forme lunghe già segnalate da B. Banco cieco 10/10 e 0 in silenzio, composte 16/16. Ad A: settimane, {0,45}, riga anche per i numeri dello studente usati in un conto accettato. DOPO, in cima: conversione sbagliata con conto coerente («900/100»).
 - E: banco «una chiamata» congelato 59cc8129, prova FERMA a 0 token: Groq non raggiungibile da questo ambiente; modulo della chiave rifiutato dall’utente (non richiederlo). La chiave c’è nell’ambiente «il-mio-calendario»: proposta all’utente una sessione nuova lì solo per i giudizi, in attesa di risposta.
+
+## 19:41Z
+- UTENTE «ok apri segreto di groq»: chiave Groq salvata nell’ambiente «Calendario: ricerca e verifica» (la mette il proxy, nessuno la vede). api.groq.com risponde 200 e i due giudici sono disponibili. E riparte con la prova «una chiamata», banco 59cc8129, tetto 750 mila token.
