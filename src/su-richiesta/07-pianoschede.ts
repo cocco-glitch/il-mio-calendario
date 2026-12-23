@@ -3,7 +3,7 @@
 // data, ore e giorni sono i campi di «Crea piano»; qui ci sono «Parti da» e ciò che serve solo alle schede, piegato con i valori di sempre.
 // Il piano lo costruisce Generatore.genera, invariato: i piani gen-… già creati si rigenerano uguali (test/piano_unico.py).
 const PianoSchede = (() => {
-  type Campi = { corpo: HTMLElement; data: HTMLInputElement; ore: HTMLInputElement; giorni: HTMLInputElement[] };
+  type Campi = { corpo: HTMLElement; data: HTMLInputElement; ore: HTMLInputElement; giorni: HTMLInputElement[]; campi: typeof ContiRicalcolo.campi };
   type Parte = { attiva: () => boolean; crea: (sh: { chiudi: () => void }) => void };
   const dopo = (k: string, n = 1) => ymd(piuGiorni(daDt(k), n));
 
@@ -90,7 +90,7 @@ const PianoSchede = (() => {
     function crea(sh: { chiudi: () => void }): void {
       if (!c.data.value || !o.inizio) { avviso('Scegli la data dell’esame e l’inizio del piano.'); return; }
       const r = genera(), p = r.piano, vecchioId = gen?.sostituisci;
-      if (!o.argomenti.length) { avviso('Scegli almeno un argomento.'); return; } if (!(o.inizio < o.esame)) { avviso('L’inizio deve essere prima dell’esame.'); return; } const no = ContiRicalcolo.campi({ ore: c.ore.value, giorni: o.giorniSett.length }); if (no) { avviso(no); return; }
+      if (!o.argomenti.length) { avviso('Scegli almeno un argomento.'); return; } if (!(o.inizio < o.esame)) { avviso('L’inizio deve essere prima dell’esame.'); return; } const no = c.campi({ ore: c.ore.value, giorni: o.giorniSett.length }); if (no) { avviso(no); return; }
       if (vecchioId) {   // i giorni già passati del vecchio piano restano (storico e ritardi)
         const vecchio = Studio.pkPiani().find(x => x.id === vecchioId); p.id = vecchioId;
         if (vecchio) { p.giorni = vecchio.giorni.filter(g => g.data < oggiK).concat(p.giorni.filter(g => g.data >= oggiK)); p.giorni.forEach((g, i) => g.n = i + 1); }

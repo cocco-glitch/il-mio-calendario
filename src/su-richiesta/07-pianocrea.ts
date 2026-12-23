@@ -307,7 +307,7 @@ const PianoCrea = (() => {
     // 04/12: «dall'indice del libro» senza libri nella Biblioteca → campo indice in vista, niente vicolo cieco
     if (dalLibro && !l0) esito.textContent = 'Nessun libro nella Biblioteca: incolla l’indice nel blocco della materia o aggiungi il libro dalla Biblioteca.';
     avvisiBio();
-    if (typeof PianoSchede !== 'undefined' && (gen || tutteLeSchede().length)) sch = PianoSchede.monta({ corpo, data, ore: oreMax, giorni }, gen);   // I4: «Parti da»
+    if (typeof PianoSchede !== 'undefined' && (gen || tutteLeSchede().length)) sch = PianoSchede.monta({ corpo, data, ore: oreMax, giorni, campi: ContiRicalcolo.campi }, gen);   // I4: «Parti da»
     // 156: il tutorial di «Avanzate» quando la riga entra in vista (col blocco materia più alto sta sotto la piega a 360 px)
     if (!navigator.webdriver || (window as unknown as { __aiutiAuto?: boolean }).__aiutiAuto) {
       const s = corpo.querySelector('.pai-avanzate > summary')!, io = new IntersectionObserver(e => { if (e[0].intersectionRatio >= 1) { io.disconnect(); setTimeout(() => conAiuti(() => Aiuti.uno('paiavanzate'), true), 400); } }, { threshold: 1 });

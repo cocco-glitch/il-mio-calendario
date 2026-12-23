@@ -41,8 +41,8 @@ with sync_playwright() as pw:
     for nome, c, atteso in CASI:
         ore.fill(c.get('ore', '3')); da, a = c.get('f', ('08:00', '20:00')); t.nth(0).fill(da); t.nth(1).fill(a); giorni(c.get('giorni', 1) != 0); pg.evaluate("() => document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove())"); crea.last.click(); pg.wait_for_selector('#avvisi .avviso, .pai-gradino'); r = pg.evaluate(AVV)
         ok(atteso in r and pg.locator('.pai-gradino').count() == 0 and pg.evaluate(N) == 0 and ore.input_value() == c.get('ore', '3'), 'Crea, %s: si ferma e dice che cosa correggere (%s)' % (nome, r))
-    giorni(True); ore.fill('3'); t.nth(0).fill('08:00'); t.nth(1).fill('20:00'); data.fill('2036-12-10'); crea.last.click(); pg.get_by_text('Mancano più di due anni').wait_for(); pg.locator('dialog[open]').last.get_by_role('button', name='Annulla').click(); pg.wait_for_timeout(300)
-    ok(pg.evaluate(N) == 0 and pg.locator('.pai-base').count() == 1, 'N8 Crea con l’esame nel 2036: chiede, e «Annulla» non crea'); data.fill('2027-01-12'); crea.last.click(); pg.wait_for_function("() => !document.querySelector('.pai-base') || document.querySelector('.pai-gradino')"); ok(True, 'Crea: corretti i campi, il conto parte'); ctx.close()
+    giorni(True); ore.fill('3'); t.nth(0).fill('08:00'); t.nth(1).fill('20:00'); data.fill('2036-12-10'); crea.last.click(); pg.get_by_text('Mancano più di due anni').wait_for(); pg.locator('dialog[open]').last.get_by_role('button', name='Annulla').click(); pg.wait_for_function("() => !/più di due anni/.test(document.body.innerText)")
+    ok(pg.evaluate(N) == 0 and pg.locator('.pai-base').count() == 1, 'N8 Crea con l’esame nel 2036: chiede, e «Annulla» non crea'); data.fill('2027-01-12'); crea.last.click(); pg.wait_for_function("() => !document.querySelector('.pai-base') || document.querySelector('.pai-gradino')"); ok(pg.evaluate(N) == 1 or pg.locator('.pai-gradino').count() == 7, 'Crea: corretti i campi, il conto parte'); ctx.close()
 
     # «Ricalcola»
     ctx, pg = pagina(); piani(pg, UNO); prima = pg.evaluate("() => JSON.stringify(P())"); pg.evaluate("() => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); AdattaPiano.modifica(P()); }"); ricalcolo_pronto(pg); pg.locator('.ric .pai-indice summary').click()
@@ -58,12 +58,12 @@ with sync_playwright() as pw:
             if 'f' in c: a.fill('20:00'); da.fill('08:00')
             if 'giorni' in c: [x.check() for x in caselle.all() if x.is_visible()]
         cambia(pg, rimetti); ok(pg.locator('.ric-num').count() == 1, 'Ricalcola, %s corretto: il conto riparte' % nome)
-    d = pg.locator('.ric-piano input'); era = d.input_value(); d.fill('2036-12-10'); pg.get_by_text('Mancano più di due anni').wait_for(); pg.locator('dialog[open]').last.get_by_role('button', name='Annulla').click(); pg.wait_for_timeout(300); ok(d.input_value() == era, 'N8 Ricalcola, esame nel 2036: chiede, e «Annulla» rimette la data'); ctx.close()
+    d = pg.locator('.ric-piano input'); era = d.input_value(); d.fill('2036-12-10'); pg.get_by_text('Mancano più di due anni').wait_for(); pg.locator('dialog[open]').last.get_by_role('button', name='Annulla').click(); pg.wait_for_function("() => !/più di due anni/.test(document.body.innerText)"); ok(d.input_value() == era, 'N8 Ricalcola, esame nel 2036: chiede, e «Annulla» rimette la data'); ctx.close()
     for conflitto in (True, False):
-        ctx, pg = pagina(); piani(pg, UNO + [('ECO', 'Economics', 12, 33, 'ai-r2')], None if conflitto else {'maxOreGiorno': 14, 'personalizzata': True}); voce = "si => { const p = Studio.pkPiani().find(p => p.id === 'ai-r2'), t = si ? 'Riprendi' : 'Pausa'; PianiAI.voci(p).find(v => v && v.testo.includes(t)).azione(); }"
+        ctx, pg = pagina(); piani(pg, UNO + [('ECO', 'Economics', 12, 33, 'ai-r2')], None if conflitto else {'maxOreGiorno': 14, 'personalizzata': True}); voce = "async si => { const p = Studio.pkPiani().find(p => p.id === 'ai-r2'), t = si ? 'Riprendi' : 'Pausa'; PianiAI.voci(p).find(v => v && v.testo.includes(t)).azione(); await new Promise(f => PianiAI.adatta(f)); }"
         pg.evaluate(voce, False)
         if conflitto: pg.evaluate("() => { document.querySelectorAll('.aiuto').forEach(x => x.remove()); AdattaPiano.modifica(Studio.pkPiani().find(p => p.id === 'ai-r1')); }"); ricalcolo_pronto(pg); pg.locator('.foglio-testa button.forte').click(); pg.wait_for_function("() => !document.querySelector('.ric')")
-        pg.evaluate("() => document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove())"); pg.evaluate(voce, True); pg.wait_for_timeout(500); r = pg.evaluate(AVV)
+        pg.evaluate("() => document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove())"); pg.evaluate(voce, True); r = pg.evaluate(AVV)
         ok(('si accavalla' in r) == conflitto, 'N9 ripresa %s: %s' % ('con conflitto' if conflitto else 'senza conflitti', r or 'nessun avviso'))
         if conflitto: pg.locator('.avviso-azione', has_text='Ricalcola').click(); ricalcolo_pronto(pg); ok(pg.locator('.ric-piano').count() == 2, 'N9 «Ricalcola…» apre l’anteprima con tutti e due i piani')
         ctx.close()
