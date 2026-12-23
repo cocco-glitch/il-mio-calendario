@@ -143,3 +143,11 @@
 - claude/integrazione-23c (locale, $S/rosso, a5bcb753) contiene anche quel commit: NON usarla, va rifatta. Uniti insieme: app.js 307.471 / 307.200, aiuti.js 11.267 / 11.264.
 - Spazio in app.js: CreaQuiz.apri (07-creaquiz.ts:130-231, la scheda del quiz creato) + CategoriaQuiz (1,4 KB) possono uscire in un chunk nuovo quiz-creato.js (tetto 4 KB, da chiedere): stima 3–4 KB in meno all'avvio. Lo fa B.
 - Tetti da chiedere: cartelle.js 3 KB, quiz-creato.js 4 KB.
+
+## 16:20Z
+- Ok dell'utente: «sì, crea quiz-creato.js e cartelle.js con quei limiti» (4 KB e 3 KB).
+- Fatto da B: claude/quiz-creato = 000b6d2d (main 9363ea05 + scheda del quiz creato in quiz-creato.js, 2.760 B + tre basse di C 49331985). app.js 304.872 / 307.200: 2.328 B liberi. Due test (rigenera_finestra, r16_feedback) toccavano la scheda prima che ci fosse: ora aspettano. CI lanciata. NON è su main: serve l'ok dell'utente.
+- P1 cartelle corretto da C: 76f23119, CI 51377786914, D riverifica (anche tre dispositivi e la parità di data).
+- P2 vista scritta (cartelle-viste.js 2.251 B), circa 40 test da portare al percorso nuovo; P3 gesto scritto, da provare: non si può caricare al primo «tieni premuto» (iOS), va caricato subito dopo la pagina.
+- ripresi_errori G–H rosso una volta: causa ancora ignota, la build in parallelo NON lo spiega (C).
+- A: corregge i due alti delle pagine in fila, poi la barra di «Chiedi a Wind».
