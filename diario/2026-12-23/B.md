@@ -747,3 +747,8 @@
 - commit · C 7ea6c9de su claude/piano-numeri (lettore unico dei numeri); tabella finale in docs/audit/2026-12-24-revisione-piano.md. N16 e N17 assegnati a C.
 - commit · F c42a41c9 (locale): minuti di studio in pausa, test lezione_minuti rosso → verde.
 - domanda (mattino) · dire all’utente che i minuti con lezioni lasciate in pausa sono sovrastimati; non si correggono da soli.
+
+## 23:33Z
+- verifica · D, 2408bef6: SÌ. CI 51460673672 e 51459582104 rosse solo per calendario_orizzontale, rosso anche su main a quest’ora (verde dalle 02:05 di Roma).
+- commit · A 3752d482 (non ancora sul ramo): riprova dei salvataggi e copia d’emergenza per scheda. ERRORE GRAVE già online: memoria piena + due schede + chiusura di entrambe = modifiche della prima perse. riprova_salvataggi: 10 controlli rossi prima, verdi dopo.
+- decisione · B: 3752d482 resta l’ultimo commit, separabile; se D non è certo, esce tutto il resto senza.
