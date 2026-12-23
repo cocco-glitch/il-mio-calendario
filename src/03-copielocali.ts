@@ -66,17 +66,25 @@ const CopieLocali = (() => {
   function primaDiUnire(testo: string, n: number): void { void scrivi('unione', testo, n, 'u-' + Date.now()); }
   /** P8 (21/12): il cestino delle lapidi magre (Stato.snellisci), UNA copia che cresce con i record interi prima di alleggerirli.
    *  Tetto: 4 MB di testo prima della compressione; oltre, escono per primi i record eliminati da più tempo (updatedAt più basso),
-   *  mai quelli appena arrivati. Vero solo se la copia è scritta: altrimenti le lapidi restano intere. */
-  async function cestino(nuovi: Rec[]): Promise<boolean> {
+   *  mai quelli appena arrivati. Vero solo se la copia è scritta: altrimenti le lapidi restano intere.
+   *  23/12 (R1, verifica di D): `versioni` = versioni di un record ancora vivo (da parte, rifiutate, coperte). Hanno la loro chiave (id + data) e la data
+   *  d'ingresso, al più 3 per id: prima restava una copia per id, la più recente, e la risposta era «scritto» anche se la nuova era stata scartata.
+   *  Una scrittura alla volta: due insieme leggevano lo stesso cestino e la seconda cancellava la prima. */
+  type InCestino = Rec & { entrato?: number };
+  let codaCestino: Promise<unknown> = Promise.resolve();
+  function cestino(nuovi: Rec[], versioni = false): Promise<boolean> { const p = codaCestino.then(() => nelCestino(nuovi, versioni)); codaCestino = p; return p; }
+  async function nelCestino(l0: Rec[], versioni: boolean): Promise<boolean> {
     try {
       // lettura fallita (null) ≠ cestino che non c'è (undefined): riscriverlo perderebbe i record di prima
       const k = mioCestino(), c = await richiesta<CopiaLocale | undefined | null>('readonly', s => s.get(k), null);
       if (c === null) return false;
-      const m = new Map<string, Rec>(), arrivati = new Set(nuovi.map(r => r.id));
-      for (const r of [...c ? await contenuto(c) : [], ...nuovi]) { const v = m.get(r.id); if (!v || (r.updatedAt || 0) >= (v.updatedAt || 0)) m.set(r.id, r); }
-      const l = Array.from(m.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)), tenuti: Rec[] = [];
-      let byte = l.reduce((n, r) => n + (arrivati.has(r.id) ? JSON.stringify(r).length : 0), 0);   // gli arrivati restano sempre: spazio a loro per primi
-      for (const r of l) { const b = arrivati.has(r.id) ? 0 : JSON.stringify(r).length; if (!b || byte + b <= CESTINO) { tenuti.push(r); byte += b; } }
+      const nuovi: InCestino[] = versioni ? l0.map((r, i) => ({ ...r, entrato: Date.now() + i })) : l0;
+      const chiave = (r: InCestino) => r.entrato ? r.id + '|' + (r.updatedAt || 0) : r.id, eta = (r: InCestino) => r.entrato || r.updatedAt || 0;
+      const m = new Map<string, InCestino>(), arrivati = new Set(nuovi.map(chiave)), quante = new Map<string, number>();
+      for (const r of [...c ? await contenuto(c) : [], ...nuovi]) { const v = m.get(chiave(r)); if (!v || (r.updatedAt || 0) >= (v.updatedAt || 0)) m.set(chiave(r), r); }
+      const l = Array.from(m.values()).sort((a, b) => eta(b) - eta(a)).filter(r => { if (!r.entrato) return true; const n = (quante.get(r.id) || 0) + 1; quante.set(r.id, n); return n <= 3; }), tenuti: Rec[] = [];
+      let byte = l.reduce((n, r) => n + (arrivati.has(chiave(r)) ? JSON.stringify(r).length : 0), 0);   // gli arrivati restano sempre: spazio a loro per primi
+      for (const r of l) { const b = arrivati.has(chiave(r)) ? 0 : JSON.stringify(r).length; if (!b || byte + b <= CESTINO) { tenuti.push(r); byte += b; } }
       return await scrivi('cestino', JSON.stringify(tenuti), tenuti.length, k);
     } catch (_) { return false; }
   }
@@ -105,7 +113,11 @@ const CopieLocali = (() => {
    *  Privacy.primaDiUnire toglie i record di altri. */
   async function daRipristinare(c: CopiaLocale): Promise<[Rec[], string]> {
     const io = Privacy.accLocale(), l: RecAcc[] = await leggi(c.k), miei = l.filter(r => !io || !r.acc || r.acc === io), n = l.length - miei.length;
-    return [c.tipo === 'cestino' ? miei.map(r => ({ ...r, deleted: false })) : miei, n ? ' (' + n + ' di un altro account, non ripristinati)' : ''];
+    if (c.tipo === 'cestino') {   // di un record con più versioni si rimette la più recente: le altre restano nel cestino
+      const m = new Map<string, Rec>(); for (const { entrato: _, ...r } of miei as InCestino[]) { const v = m.get(r.id); if (!v || (r.updatedAt || 0) > (v.updatedAt || 0)) m.set(r.id, { ...r, deleted: false } as Rec); }
+      return [Array.from(m.values()), n ? ' (' + n + ' di un altro account, non ripristinati)' : ''];
+    }
+    return [miei, n ? ' (' + n + ' di un altro account, non ripristinati)' : ''];
   }
   async function contenuto(c: CopiaLocale): Promise<Rec[]> {
     if (!c.dati) return [];
