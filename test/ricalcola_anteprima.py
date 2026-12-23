@@ -3,6 +3,7 @@
   la conferma rimette piani e segni com'erano; A3 «Da fare» resta anche ai ricalcoli dopo, anche con spunta e timer.
 - A4 fuori > 0: il primo «Conferma» apre l'elenco; il taglio scelto resta scelto anche se poi si rimette un argomento da fare.
 - A5 dice quante ore servono davvero (o che nemmeno 14 bastano), quanto accorcia il taglio più forte, e allarga la fascia solo dicendolo.
+- A6 «Consigliato» c'è quando deve: il taglio più leggero che tiene tutto con almeno metà del tempo.
 - B1 con 1, 2 e 3 piani (IT e EN, esami diversi): mai oltre le ore scritte in un giorno, nessuna sovrapposizione, chi ha l'esame prima riceve di
   più, finito un esame le ore passano agli altri; B2 un piano in pausa non si tocca; B3 «Tutti i piani attivi» spento: cambia solo quello aperto.
 - C1 due dispositivi senza rete ricalcolano tutti e due: dopo l'unione, in ogni ordine, resta un insieme intero, senza sovrapposizioni; C2 un piano
@@ -87,6 +88,13 @@ with sync_playwright() as pw:
     ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', 90, 6, 'ai-r1')]); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill('3')); t = pg.locator('.ric-serve').inner_text(); ok('Nemmeno 14 ore al giorno bastano' in t and pg.locator('.ric-serve button').count() == 0, 'A5 90 argomenti in 6 giorni: lo dice, senza pulsante'); ctx.close()
     ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', 30, 19, 'ai-r1')]); pg.evaluate("() => { const p = JSON.parse(JSON.stringify(P())); p.vincoliAI.finestreSettimanali.forEach(f => { f.oraInizio = '18:00'; f.oraFine = '20:00'; }); PianiAI.salvaPiano(p); }"); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill('2')); t = pg.locator('.ric-serve').inner_text()
     cambia(pg, lambda: pg.locator('.ric-serve button').click()); ok('studiando fra le 8 e le 23' in t and num(pg)[2] == 0 and pg.get_by_label('Dalle').input_value() == '08:00', 'A5 fascia troppo corta: dice prima che la allarga (%s)' % t.replace('\n', ' ')); ctx.close()
+
+    # A6 il caso positivo (B): se un taglio tiene tutti gli argomenti con almeno metà del tempo, è l'unico consigliato, il più leggero che ci riesce e in cima
+    for n, giorni, ore, atteso, prima in ((40, 19, '4', '4', {'gradino': 7}), (30, 12, '4.5', '5', {'gradino': 7, 'personalizzata': True})):
+        ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', n, giorni, 'ai-r1')], prima); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill(ore))
+        l = pg.evaluate("() => [...document.querySelectorAll('.pai-gradino')].map(b => [b.dataset.g, b.classList.contains('consigliato'), /argoment[oi] fuori/.test(b.textContent), b.querySelector('.pai-g-stato').textContent])"); c = [x for x in l if x[1]]; d = dict((x[0], x) for x in l)
+        ok(len(c) == 1 and c[0][0] == atteso and l[0] == c[0] and not c[0][2] and 'Consigliato' in c[0][3], 'A6 %d argomenti in %d giorni, %s h: un solo consigliato, il gradino %s, in cima, senza argomenti fuori (%s)' % (n, giorni, ore, atteso, l))
+        ok(all(d[g][2] for g in d if g < atteso) and not d['7'][2] and not d['7'][1], 'A6 i più leggeri lasciano fuori qualcosa; «Tutto, compresso» ci riesce ma taglia di più: non è lui'); ctx.close()
 
     # B — più piani
     for k in (2, 3):
