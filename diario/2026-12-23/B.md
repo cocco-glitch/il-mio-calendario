@@ -331,3 +331,6 @@
 
 ## 19:10Z
 - E, studio livello per argomento: 314f9246, docs/scouting/2026-12-23-livello-per-argomento.md sul suo ramo. Il «60% in meno» di B era solo aritmetica: stima −44% per una lezione su argomento già studiato, −11% sul piano intero (quote ipotizzate). Meglio: spiegazione e domande in UNA chiamata, −18% per tutti (stima). Ritirati i 4 stati nuovi e «Da rinforzare»: esiste già Concetti.stato. Proposta all’utente: chiamata unica dopo A e dopo una prova alla cieca; resto dopo l’11/01, solo se le soglie reggono sui suoi dati (serve il suo ok). E prepara banco e script su dati finti, nessuna chiamata.
+
+## 19:13Z
+- UTENTE «approvo»: 1) spiegazione e domande in una chiamata dopo A, solo con prova alla cieca superata e preventivo dei token detto prima; 2) livello per argomento e domande prima della spiegazione DOPO l’11/01/2027, solo se le soglie reggono sui suoi dati (permesso a parte). La forma delle lezioni non cambia prima dell’esame.
