@@ -530,6 +530,7 @@ spesa_ai 14 m
 azioni_livelli 14 m
 cestino_schede 12 m
 varco_account 100 m
+condividi_mazzo 12 m
 lezione_lettore 4 m
 ricalcola_esame 6 m
 wind_quiz 67 m
