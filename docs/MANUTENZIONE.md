@@ -202,6 +202,16 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 - Piano di aggiornamento v1.0: `docs/aggiornamento/` (leggere `00-INDICE.md`); decisioni in `docs/DECISIONI.md`.
 - PIN locale opzionale non fatto (i dati sono comunque solo sul dispositivo dell'utente e sul suo Drive).
 
+### «Chiedi a Wind»: limiti accettati del controllo dei numeri (23/12)
+Il controllo sta in `conti()` di `src/su-richiesta/07-chiedilezione.ts`; i casi in `test/chiedi.mjs`. Non sono difetti da rincorrere uno per uno:
+- una conclusione falsa accanto a un confronto vero («Sì, va bene: 40 sono più di 30») passa con la riga «Dal tuo messaggio, non dal libro»: il codice vede i numeri, non il senso;
+- un numero dello studente usato in un conto accettato non porta la riga;
+- un numero sbagliato scritto senza conto, ma che per caso sta nelle pagine, passa; così «100*2*2» se 100 sta nelle pagine;
+- «900 mg equivalgono a 9 g» è un'uguaglianza, non un confronto: passa con la riga;
+- unità: si convertono massa, volume, lunghezza e tempo fino ai giorni. Mesi, anni, temperature, unità composte (mg/kg, al giorno, m²) e sconosciute: nessun giudizio, solo la riga, se non sono scritte uguali dalle due parti;
+- numeri in lettere nella risposta: non controllati (nelle pagine sì, anche composti);
+- «8–23 = 15 h» è letto come una sottrazione: 5 falsi allarmi su 5.916 righe del repo. Costano una seconda chiamata.
+
 ## Evoluzione
 Il piano per rendere l'app adatta a qualsiasi studio è in `docs/PROGRESSIONE.md`: leggerlo prima di aggiungere funzioni.
 
