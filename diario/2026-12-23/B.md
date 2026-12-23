@@ -361,3 +361,6 @@
 
 ## 19:24Z
 - UTENTE «mi piace wind e approvo»: sì a leggio, libro e occhi che leggono (F), interruttore spento di partenza su iPhone e iPad. Non è l’ok alla messa online. Sulla prova «una chiamata» ha chiesto di rispiegargli che cosa comporta: ancora da decidere.
+
+## 19:27Z
+- UTENTE «facciamo adesso che ci sta l’utilizzo 2x»: via alla prova alla cieca «spiegazione e domande in una chiamata», 4 subagenti, 614–722 mila token, una volta sola. Girato a E con le condizioni: soglie congelate prima, un subagente di assaggio, stop oltre 750 mila. NON copre il codice nell’app né la messa online: si chiede dopo il risultato. Il livello per argomento resta a dopo l’11/01.
