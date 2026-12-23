@@ -396,3 +396,6 @@
 
 ## 19:47Z
 - E, apertura automatica: schizzo in 25–35 minuti da 19:47Z; codice dopo il sì dell’utente 40–60 minuti, più pre-push e CI (12–14). Da provare: gapBeforeMs rispettato, ridisegno nel silenzio su iPad (solo su iPad vero), ascolto senza «Per frase». Prova «una chiamata»: assaggio fatto, proiezione 662–715 mila token, sotto 750; tre agenti in corso.
+
+## 19:51Z
+- UTENTE: il rettangolo verde è anche nel libro (ritaglio giusto). Chiede di tener conto di punteggiatura, parentesi e unità nel tempo di pronuncia; a volte la voce dice «aperta parentesi». Verificato da B: unità già dette e contate; le parentesi di prosa arrivano invece alla voce così come sono. A E: parentesi → pausa in Pronuncia.detto, figure sul segnale della voce e non su una stima, stima con le pause solo dove il segnale manca.
