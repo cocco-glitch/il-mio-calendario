@@ -1892,7 +1892,7 @@ dialog.visore .masc-tasto { bottom: calc(env(safe-area-inset-bottom) + 76px); }
 .lz-livelli { margin-bottom: 12px; }
 .lz-testo p { margin: 0 0 12px; line-height: 1.55; }
 .lz-testo .linguetta { margin-left: 2px; vertical-align: 1px; }
-.lz-testo .linguetta::after { inset: -10px -4px; } .unito { white-space: nowrap; }
+.lz-testo .linguetta::after { inset: -10px -4px; } .lz-unito { white-space: nowrap; }
 .linguetta.dubbia { background: transparent; color: var(--tenue); outline: 1px dashed currentColor; outline-offset: -1px; }
 button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }   /* 16/12 L6: «p. N?» da controllare è toccabile: l'anello di focus vince sul tratteggio */
 .lz-fonti, .lz-modello, .lz-nota { margin: 4px 0; font-size: var(--t-1); color: var(--tenue); }
@@ -2001,7 +2001,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .lz-chiedi > input { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; outline: 0; font-size: max(16px, 1em); }
 .lz-chiedi > button { flex: none; width: 44px; min-height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: calc(var(--r-m) - 2px); background: var(--accento); color: var(--su-accento); }
 .lz-chiedi .ico { display: grid; transform: rotate(-45deg); }
-.lz-risp { display: grid; gap: 8px; margin: 0 0 16px; padding: 12px 16px; background: var(--sup); border: 2px solid var(--accento); border-radius: var(--r-m); } .lz-risp[hidden] { display: none; }
+.lz-risp { display: grid; gap: 8px; margin: 0 0 16px; padding: 12px 16px; background: var(--sup); border: 2px solid var(--accento); border-radius: var(--r-m); } .lz-risp .lz-qt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; flex-shrink: 0; } .lz-risp[hidden] { display: none; }
 .lz-risp p { margin: 0; line-height: 1.55; overflow-wrap: anywhere; } .lz-rt { display: grid; gap: 8px; } .lz-rt .linguetta { margin-left: 2px; vertical-align: 1px; } .lz-rt .linguetta::after { inset: -10px -4px; }
 .lz-azioni { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 dialog.con-wind .visore-corpo:has(.lz-bar) { padding-bottom: calc(env(safe-area-inset-bottom) + 16px); scroll-padding-top: 80px; } dialog.con-wind .visore-corpo:has(.lz-voce) { scroll-padding-top: 196px; }

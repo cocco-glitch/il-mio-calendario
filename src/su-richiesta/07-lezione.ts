@@ -353,7 +353,7 @@ const Lezione = (() => {
         const l = ok.has(x[2].toLowerCase()) ? h('button.linguetta' + (no ? '.dubbia' : ''), { type: 'button', onclick: () => apriLibroA(lib, pg),
           'aria-label': no ? 'Controlla sul libro: le parole del paragrafo non sono a pagina ' + pg : 'Apri la pagina ' + pg + ' del libro' }, et + (no ? '?' : ''))
           : h('span.linguetta.dubbia', { title: 'Pagina non trovata tra quelle della lezione' }, et + '?');
-        p.append(/[.,;:!?)]/.test(par[da]) ? h('span.unito', null, l, par[da++]) : l);   // il punto dopo la linguetta non va a capo da solo
+        p.append(/[.,;:!?)]/.test(par[da]) ? h('span.lz-unito', null, l, par[da++]) : l);   // il punto dopo la linguetta non va a capo da solo
       }
       p.append(...em(par.slice(da))); return p;
     });

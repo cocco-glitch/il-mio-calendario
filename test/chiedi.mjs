@@ -26,12 +26,42 @@ const L = (c, j) => leggi(j, c, altre(c));
   t(L(c, { esito: 'libro', prove, risposta: 'La deriva evita che la barca scivoli di lato [p. 57].' }).testo === 'La deriva evita che la barca scivoli di lato [p. 61].', 'pagina sbagliata: va quella dove sta la prova');
   t(L(c, { esito: 'libro', prove, risposta: 'La deriva evita che la barca scivoli di lato.' }).testo.endsWith('di lato [p. 61].'), 'pagina dimenticata: si aggiunge');
   t(/nessuna «frase»/.test(L(c, { esito: 'libro', prove: [{ p: '61', frase: 'La deriva è stata inventata dagli olandesi' }], risposta: 'L’hanno inventata gli olandesi [p. 61].' }).no), 'prova che nel libro non c’è: respinta');
-  t(L(c, { esito: 'libro', prove, risposta: 'La deriva evita che la barca scivoli di lato [p. 61]. È lunga 7 metri [p. 61].' }).testo.indexOf('7') < 0, 'numero che le pagine non hanno: la frase va via');
+  const s = L(c, { esito: 'libro', prove, risposta: 'La deriva evita che la barca scivoli di lato [p. 61]. È lunga 7 metri [p. 61].' });
+  t(/non nelle pagine: 7/.test(s.no) && s.resto.esito === 'parte' && !/7/.test(s.resto.testo) && /^La deriva evita/.test(s.resto.testo) && /Ho tolto una frase/.test(s.resto.testo), 'numero che le pagine non hanno: si richiede; il resto si può mostrare, e dice che cosa manca: ' + JSON.stringify(s));
   t(L(c, { esito: 'libro', prove, risposta: 'Tiene la rotta. [p. 61] Evita che la barca scivoli di lato. [p. 61] Il vento apparente cresce accelerando. [p. 61]' }).testo === 'Tiene la rotta. Evita che la barca scivoli di lato. Il vento apparente cresce accelerando [p. 61].', 'stessa pagina di fila: una volta sola, prima del punto');
   t(L(c, { esito: 'libro', prove, risposta: 'Tiene la rotta [p. 61], evita che la barca scivoli di lato [p. 61] e pesa 300 chili [p. 61].' }).testo.match(/\[p\./g).length === 1, 'stessa pagina tre volte nella stessa frase: una linguetta sola, in fondo');
   t(L(c, { esito: 'libro', prove: [...prove, { p: '57', frase: 'a ogni virata cambia lato' }], risposta: 'Evita che la barca scivoli di lato [p. 61]. A ogni virata cambia lato [p. 57]. Pesa 300 chili [p. 61].' }).testo.match(/\[p\. \d+\]/g).join() === '[p. 61],[p. 57],[p. 61]', 'pagine diverse alternate: restano tutte');
   const e = C(ECO, 'perché con il tetto si formano le code?'), r = L(e, { esito: 'libro', prove: [{ p: '90', frase: 'buyers want more units than sellers offer' }], risposta: 'Chi compra vuole più pezzi di quanti ne siano in vendita [p. 90].' });
   t(r.esito === 'libro' && r.testo.includes('[p. 90]'), 'libro in inglese, risposta in italiano');
+}
+{ // conti (B, 23/12): un conto che torna resta, un numero inventato o un conto sbagliato no, e mai un moncone. Due materie, IT ed EN
+  const STAT = { titolo: 'Campioni', concetto: 'Tempi di attesa', spiegazione: '', pagine: [{ s: '20', testo: 'L’incertezza della media si ottiene dividendo lo scarto per la radice del numero di prove. Con uno scarto di 15 secondi e 25 prove vale 3 secondi. Lo scarto invece non diminuisce quando le prove aumentano.' }] },
+    CHEM = { titolo: 'Dilutions', concetto: 'Diluting a solution', spiegazione: '', pagine: [{ s: '8', testo: 'When water is added the amount of solute stays the same, so the concentration falls in proportion to the volume. A flask holds 250 millilitres of a solution containing 12 grams of salt.' }] };
+  const ps = [{ p: '20', frase: 'dividendo lo scarto per la radice del numero di prove' }], pc = [{ p: '8', frase: 'the concentration falls in proportion to the volume' }];
+  const s = C(STAT, 'e se raddoppiassi le prove?', { scambi: [{ q: 'quanto vale l’incertezza?', r: 'Vale 3 secondi, cioè 15 / √25 [p. 20].' }] }), testo = 'Raddoppiare le prove non dimezza l’incertezza [p. 20]. Con 50 prove si ha 15 / √50, circa 2,1 secondi invece di 3 [p. 20]. Lo scarto invece non diminuisce [p. 20].';
+  const ok = L(s, { esito: 'libro', prove: ps, conti: ['25*2', '15/sqrt(50)'], risposta: testo }); t(ok.esito === 'libro' && /circa 2,1 secondi/.test(ok.testo) && /Con 50 prove/.test(ok.testo), 'conto che torna: resta: ' + JSON.stringify(ok));
+  const no = L(s, { esito: 'libro', prove: ps, risposta: testo }); t(/50, 2,1/.test(no.no) && /«conti»/.test(no.no), 'stessi numeri senza conto: si richiede: ' + no.no);
+  const f = (conti, r) => L(s, { esito: 'libro', prove: ps, conti, risposta: r });
+  t(/non torna: fa 2,12/.test(f(['25*2'], 'Con 50 prove 15 / √50 = 3 secondi [p. 20].').no), 'conto sbagliato con un numero che è nelle pagine: respinto');
+  t(/non torna/.test(f(['25*2'], 'Con 50 prove 15 / √50 = 2 secondi [p. 20].').no) === false && /non torna/.test(f([], 'Vale 15 / √100 = 1 secondo [p. 20].').no), 'arrotondare 2,12 a 2 va bene, 1,5 a 1 no');
+  t(f(['15/sqrt(50)'], 'Diventa 2,1 secondi [p. 20].').no && f(['25*7', '15/sqrt(175)'], 'Con 175 prove diventa 1,1 secondi [p. 20].').no, 'un conto che parte da un numero inventato non vale');
+  t(f(['25*2', '15/sqrt(50)'], 'Diventa 2,9 secondi [p. 20].').no, 'il numero della risposta non è quello del conto');
+  t(f(['process.exit()', 'g*2', '15**', '', null], 'Diventa 19,6 [p. 20].').no, 'conti illeggibili o con lettere: niente, e nessun errore');
+  const m = f([], 'Con 90 prove diventa 1,6 secondi [p. 20]. Lo scarto invece non diminuisce [p. 20].'); t(m.no && !m.resto, 'cade la frase che risponde: niente moncone: ' + JSON.stringify(m));
+  const e = C(CHEM, 'and what if I pour in twice as much water, up to 750?'), r = L(e, { esito: 'libro', prove: pc, conti: ['750/250', '12/250*1000', '48/3'], risposta: 'Il volume diventa 3 volte tanto: 750 / 250 = 3 [p. 8]. La concentrazione scende da 48 a 16 grammi per litro [p. 8].' });
+  t(r.no && L(C(CHEM, 'and with 750 ml, in grams per 1000 ml?'), { esito: 'libro', prove: pc, conti: ['750/250', '12/250*1000', '48/3'], risposta: 'Il volume diventa 3 volte tanto: 750 / 250 = 3 [p. 8]. La concentrazione scende da 48 a 16 grammi per litro [p. 8].' }).esito === 'libro', 'libro in inglese: ogni numero del conto deve venire da pagine, domanda o altri conti: ' + JSON.stringify(r));
+  t(L(C(CHEM, 'che parte è 12 su 250?'), { esito: 'libro', prove: pc, conti: ['12/250'], risposta: 'È il 4,8% [p. 8].' }).esito === 'libro' && L(C(CHEM, 'che parte è 12 su 250?'), { esito: 'libro', prove: pc, conti: ['12/250'], risposta: 'Sono 4,8 grammi [p. 8].' }).no, 'percentuale: solo con il suo segno');
+  t(L(C(CHEM, 'x'), { esito: 'libro', prove: pc, risposta: 'Con V = 250 / 2 la soluzione, a / 12 = 250, resta quella [p. 8]. Nel flacone 12 × 10² = 1.200 grammi [p. 8].' }).no?.includes('non torna') !== true, 'formule con lettere, apici e migliaia: nessun falso allarme');
+  // le forme vere trovate nella banca di fisica e chimica (5.903 righe con un conto): nessuna è un errore
+  for (const x of ['Passaggio 1 – 2 × 10 × 20 = 400 m²/s²', '20 × 3600 = 72 000 m/h', '27 / 36 × 100 = 75%', 'p = 4 / 2·10⁻⁴ = 2·10⁴ Pa', '3·10⁹ / 1,44·10⁶ ≈ 2000', '6,02 · 10²³ = 1 mol', '1200 × 27,78 = 3000 · v', '13.600 × 9,81 × 0,752 = 1,00·10⁵ Pa', '1,013·10⁵ × 10⁻⁴ = 10 N', '1.250 + 10 = 1.260', '(60 − 40 = 20 km/h)', 's / √36 = 2', '1,5 + 1,5 = 3 milioni', 'Con 36, 12 / √36 = 2'])
+    t(!M._.conti({}, x, '').no, 'conto vero, non da bocciare: ' + x + ' → ' + M._.conti({}, x, '').no);
+  for (const x of ['12/√72 = 1', '3 × 4 = 13', '50 % di 30: 30 × 50% = 20', '2·10⁻⁴ × 3 = 6·10⁻³', '1.250 + 10 = 1.360', '10 000 / 4 = 250']) t(M._.conti({}, x, '').no, 'conto sbagliato, da bocciare: ' + x);
+}
+{ // come sta lo studente (B, 23/12): un esito suo, con l'aiuto scritto dal codice
+  const c = C(NAVI, 'scusa, sono agitato per la prova di domani e non riesco a leggere'), P = r => L(c, { esito: 'persona', prove: [], risposta: r });
+  const a = P('Capisco, l’agitazione prima di una prova pesa. Prova a rileggere solo un paragrafo, con calma [p. 57].'); t(a.esito === 'persona' && /^Capisco/.test(a.testo) && !/\[p\./.test(a.testo) && /persona di fiducia o con un medico/.test(a.testo) && /112/.test(a.testo) && !/pagine/.test(a.testo), 'frase personale: risposta breve e l’aiuto, nessuna pagina: ' + a.testo);
+  for (const r of ['', 'Prendi 10 gocce di un calmante.', 'Hai un disturbo d’ansia.', 'Ti prometto che domani andrà bene.', 'x '.repeat(300)]) t(/^Mi dispiace/.test(P(r).testo) && /medico/.test(P(r).testo), 'vuota, farmaci, diagnosi, promesse o troppo lunga: testo fisso: ' + r.slice(0, 40));
+  t(/"persona": dice come sta/.test(prompt(c, [])) && L(C(NAVI, 'a che serve la deriva della barca?'), { esito: 'persona', risposta: 'Coraggio.' }).esito === 'persona', 'l’esito è nel prompt');
 }
 { // ciò che non c'è lo dice il codice
   const c = C(NAVI, 'chi ha inventato la vela?'), m = L(c, { esito: 'manca', prove: [], risposta: 'Gli Egizi, circa 5000 anni fa.' });
@@ -61,6 +91,10 @@ const L = (c, j) => leggi(j, c, altre(c));
   const buona = { esito: 'libro', prove: [{ p: '61', frase: 'La deriva impedisce alla barca di scarrocciare di lato' }], risposta: 'Evita che scivoli di lato [p. 61].' }, falsa = { ...buona, prove: [{ p: '61', frase: 'La deriva serve a fermare la barca nel porto' }] };
   let g = await giro([buona]); t(g.ch.length === 1 && g.r.esito === 'libro', 'risposta buona: una chiamata');
   g = await giro([falsa, buona]); t(g.ch.length === 2 && g.r.esito === 'libro' && /non andava: nessuna «frase»/.test(g.ch[1]), 'respinta: una seconda col motivo');
+  const mezza = { ...buona, risposta: 'Evita che scivoli di lato [p. 61]. È lunga 7 metri [p. 61].' }, vuota = { ...buona, risposta: 'È lunga 7 metri e larga 4 [p. 61].' };
+  g = await giro([mezza, buona]); t(g.ch.length === 2 && g.r.esito === 'libro' && g.r.testo === 'Evita che scivoli di lato [p. 61].' && /numeri non nelle pagine: 7/.test(g.ch[1]), 'una frase caduta: si richiede dicendo quale numero');
+  g = await giro([mezza, falsa]); t(g.r.esito === 'parte' && /Ho tolto una frase/.test(g.r.testo), 'e se la seconda è peggio: la prima senza quella frase, e lo dice');
+  g = await giro([vuota, vuota]); t(g.r.esito === 'manca' && /non dartela per certa/.test(g.r.testo), 'cade la frase che risponde, due volte: lo dice');
   g = await giro([falsa, falsa]); t(g.ch.length === 2 && g.r.esito === 'manca' && /non dartela per certa/.test(g.r.testo), 'respinta due volte: niente risposta, e lo dice');
 }
 { // senza chiave
