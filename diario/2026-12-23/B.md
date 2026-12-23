@@ -414,3 +414,6 @@
 - UTENTE: vuole vedere lo schizzo delle figure automatiche appena arriva da E. Chiesto a E di spingerlo sul ramo.
 - Artefatto: i 228 file di studio/banca (domande già pronte della PWA) NON ci sono, e nessuna pubblicazione registrata dal 19/12 li contiene. Con «Chiedi a Wind» si caricano solo i file del codice, non 3 file di banca isolati; aggiungerla tutta è una scelta dell’utente.
 - E: emendamento 59818590 al banco congelato, letto: solo la forma della richiesta a Groq (tolto response_format, errore 400); soglie, prompt e protocollo invariati.
+
+## 20:00Z
+- UTENTE: «sì, aggiungi la banca dopo «Chiedi a Wind»». OK a caricare nell’artefatto i 228 file di studio/banca (3.906 domande, 14,7 MB), in un aggiornamento separato e DOPO quello di «Chiedi a Wind». Vale solo per l’artefatto.
