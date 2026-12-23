@@ -351,7 +351,7 @@ const Artefatto = (() => {
     inCorso = true; clearTimeout(timer); timer = dal = 0; fetta = Date.now();
     try {
       const sp = await prendiSpazio();
-      if (!sp) { segna('assente', 'Copia nella tua area di Claude non disponibile qui: i dati restano su questo dispositivo.'); return; }
+      if (!sp) { segna('assente', 'Copia nella tua area di Claude non disponibile: i dati restano su questo dispositivo.'); return; }
       segna('incorso');
       const r = sp.db.collection(sp.coll); let daRec = 0;
       try { for (const n of (localStorage.getItem(KS) || '').split(',')) if (n && !daSegnare[n]) daSegnare[n] = mio(); } catch (_) { /* privata */ }

@@ -58,4 +58,4 @@ with sync_playwright() as p:
     try: A.wait_for_function("() => !window.__t && document.querySelector('.tabbar')", timeout=9000)
     except Exception: ok(False, 'la scheda che scriveva non si è ricaricata')
     C = dispositivo(b, BASE, d, ctx=A.context); ok(vede(C, 'k') is None, 'chi scriveva in quel momento non riporta indietro niente: %r' % vede(C, 'k')); A.context.close(); b.close()
-print('%d/%d' % (sum(esiti), len(esiti))); sys.exit(0 if all(esiti) else 1)
+print('%d/%d' % (sum(esiti), len(esiti))); print('TUTTO OK' if all(esiti) else 'ERRORI'); sys.exit(0 if all(esiti) else 1)
