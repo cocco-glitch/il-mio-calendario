@@ -584,6 +584,13 @@ body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 .carta-faccia { position: absolute; inset: 0; background: var(--sup); border-radius: var(--r-l); padding: 22px 18px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; font-size: var(--t-3); line-height: 1.45; overflow: auto; border: 1px solid var(--linea); }
 .carta.verso-ok .carta-faccia { border-color: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 35%, transparent); }
 .carta.verso-ko .carta-faccia { border-color: var(--rosso); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rosso) 35%, transparent); }
+/* I7 (23/12): Andamento delle simulazioni, linea nel colore d'accento, griglia che non si nota, punti da toccare larghi più del segno */
+.an-prova { margin: 6px 0 16px; } .an-campo { display: grid; grid-template-columns: auto 1fr; grid-template-rows: repeat(3, auto); align-content: space-between; column-gap: 18px; height: 150px; margin: 14px 14px 10px 0; }
+.an-asse { grid-column: 1; font-size: 12px; line-height: 0; color: var(--tenue); text-align: right; font-variant-numeric: tabular-nums; } .an-area { grid-area: 1 / 2 / 4 / 3; position: relative; }
+.an-linea, .an-linea svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .an-linea path, .an-linea polyline { fill: none; vector-effect: non-scaling-stroke; }
+.an-linea path { stroke: var(--linea); stroke-width: 1px; } .an-linea polyline { stroke: var(--accento); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
+.an-punto { position: absolute; width: 26px; height: 44px; margin: -22px 0 0 -13px; } .an-punto::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: var(--accento); box-shadow: 0 0 0 2px var(--sup); }
+.an-punto.on::after { width: 13px; height: 13px; margin: -6.5px; } .an-detto { font-variant-numeric: tabular-nums; margin: 0 0 4px; }
 .carta-img { max-width: 100%; max-height: 180px; border-radius: var(--r-m); margin: 6px 0; }
 .cloze-buco { background: color-mix(in srgb, var(--accento) 18%, var(--sup)); color: var(--accento-testo); border-radius: var(--r-s); padding: 0 6px; font-weight: 600; }
 .cloze-vista { background: color-mix(in srgb, #2f9e44 20%, var(--sup)); border-radius: var(--r-s); padding: 0 6px; font-weight: 600; }

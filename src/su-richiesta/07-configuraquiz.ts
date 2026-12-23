@@ -55,12 +55,28 @@ function configuraQuizComposto(pre: Partial<OpzComposto> | undefined, presenti: 
   disegna();
 }
 
+/** I7 (23/12): i punteggi di una simulazione come linea, dalla prima prova all'ultima (distanza uguale fra le prove, non proporzionale ai giorni).
+ *  Una serie sola: niente legenda, il titolo dice che cos'è. Sotto, la prova toccata; i numeri di tutte restano nell'elenco. */
+function graficoPunteggi(l: Simulazione[]): HTMLElement {
+  const y = (s: Simulazione) => 100 - Math.max(0, Math.min(100, s.pct!)), x = (i: number) => i * 100 / (l.length - 1);
+  const detto = h('p.piccolo.an-detto', { 'aria-live': 'polite' }) as HTMLElement, linea = h('div.an-linea', { 'aria-hidden': 'true' }) as HTMLElement;
+  linea.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0H100M0 50H100M0 100H100"/><polyline points="' + l.map((s, i) => x(i) + ',' + y(s)).join(' ') + '"/></svg>';
+  const mostra = (i: number) => { detto.textContent = testoProva(l[i]); punti.forEach((b, k) => b.classList.toggle('on', k === i)); };
+  const punti = l.map((s, i) => h('button.an-punto', { type: 'button', 'aria-label': testoProva(s), style: { left: x(i) + '%', top: y(s) + '%' }, onclick: () => mostra(i), onfocus: () => mostra(i), onpointerenter: () => mostra(i) }) as HTMLElement);
+  mostra(l.length - 1);
+  return h('div.an-grafico', null, h('div.an-campo', null, ['100%', '50%', '0%'].map(q => h('span.an-asse', { 'aria-hidden': 'true' }, q)), h('div.an-area', null, linea, punti)), detto) as HTMLElement;
+}
+const testoProva = (s: Simulazione) => fmt(daYmd(s.data), { day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + Math.round(s.pct!) + '%' + (s.giuste != null && s.totale ? ' · ' + s.giuste + ' giuste su ' + s.totale : '');
+
 function apriStoricoSimulazioni():void {
   const prove=Simulazioni.tutte() as SimulazioneApp[];
-  const punteggi=prove.filter(p=>typeof p.pct==='number').slice(0,12).reverse();
-  const t=(s:Simulazione)=>s.data+' · '+s.nome;
-  const corpo=h('div.modulo',null,h('h3',null,'Ultimi punteggi'),punteggi.length?
-    h('ol',null,punteggi.map(s=>h('li',null,h('span',null,t(s)+' · '+s.pct+'% '),h('meter',{'aria-label':t(s),min:0,max:100,value:s.pct}))))
+  const t=(s:Simulazione)=>dataBreve(daYmd(s.data))+' · '+s.nome;
+  // una linea per piano («Simulazione 1», «2»… sono la stessa serie), le altre per nome; esami diversi non si uniscono mai
+  const gruppi=new Map<string,Simulazione[]>();
+  for(const s of prove)if(typeof s.pct==='number'){const nome=s.piano && Studio.pkPiani().find(p=>p.id===s.piano)?.titolo || s.nome.replace(/ \d+$/,'');gruppi.set(nome,[s,...gruppi.get(nome)||[]]);}
+  const corpo=h('div.modulo',null,h('h3',null,'Punteggi'),gruppi.size?[...gruppi].map(([nome,l])=>h('section.an-prova',null,h('b',null,nome),
+    l.length>1?graficoPunteggi(l.slice(-12)):h('p.piccolo',null,testoProva(l[0])),
+    l.length>1?h('details',null,h('summary',null,'Tutti i '+l.length+' punteggi'),h('ul',null,[...l].reverse().map(s=>h('li',null,testoProva(s))))):null))
     :h('p.tenue',null,'Nessun punteggio registrato.'));
   const daRifare=prove.filter(s=>s.errate?.length);
   const f=foglio({titolo:'Andamento e domande da rifare',corpo});

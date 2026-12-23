@@ -264,6 +264,7 @@ uso_registro 12 m
 tempo_lezioni 8 m
 colori_materia 4 m
 calendario_orizzontale 14 m
+andamento 6 m
 artefatto_nuvola.mjs 2 c
 riparazione_quiz 1 c
 mascotte 6 c
