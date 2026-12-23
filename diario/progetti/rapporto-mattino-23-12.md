@@ -18,7 +18,7 @@ Errori di contenuto nelle lezioni salvate, NON toccati: Moto parabolico (la pend
 ## 2. Caccia agli errori
 53 difetti numerati (B 5, C 18, D 14, A 16). 45 riparati; 8 aperti: B-4, D-5, D-7, D-10, D-11, D-14, A-14, A-15. Quelli trovati dopo, verificando i ripari, sono chiusi o dichiarati nel registro.
 Già online e gravi, ora riparati: appunti e mappe cambiati su due dispositivi (l'altro testo spariva); modifiche che si annullano con orologi diversi; cambio di account che cancella ciò che non è spedito; un esame senza data che blocca l'app; attività finite in anticipo che sparivano dal piano; piano vuoto nel primo pomeriggio.
-Ramo completo: d439e94c (CI 51225967975 in corso, verifica di D in corso su A-2). Punto di riserva già verde: 74b0513 (CI 51222288262), senza A-2/A-4/A-16.
+Ramo completo: d439e94c, CI 51225967975 VERDE; verifica di D su A-2 in corso. Punto di riserva già verde: 74b0513 (CI 51222288262), senza A-2/A-4/A-16.
 
 ## 3. Decisioni per l'utente
 1. Mettere online il ramo intero e aggiornare l'artefatto.
