@@ -7,7 +7,7 @@
 const Blocco = (() => {
   const G = 864e5, GIORNI = 14, K = 'imc-blocco';
   type Orario = { /** ultimo accesso riuscito */ a: number; v: number; /** giorno dell'ultimo preavviso */ d?: string };
-  let chiuso = false;
+  let chiuso = false, svuotato = (): void => { /* solo a schermata bloccata */ };
   const scrivi = (o: Orario): void => { try { localStorage.setItem(K, JSON.stringify(o)); } catch (_) { /* privata */ } };
   function leggi(): Orario {
     let o: Orario | null = null; try { o = JSON.parse(localStorage.getItem(K) || 'null'); } catch (_) { /* rovinato: si riparte */ }
@@ -34,11 +34,13 @@ const Blocco = (() => {
     const pulisci = () => { for (const x of Array.from(document.body.children)) if (x !== m && !/^(LINK|STYLE|SCRIPT)$/.test(x.tagName)) x.remove(); };
     document.body.append(m); pulisci(); new MutationObserver(pulisci).observe(document.body, { childList: true });   // anche avvisi, fogli e Wind arrivati dopo
     titolo.focus();   // chi usa un lettore dello schermo sente subito dov'è: il fuoco restava sulla pagina che non c'è più
+    let detto = false;
+    svuotato = () => {   // scollegato da un altro dispositivo mentre era bloccato: «nascosti, non cancellati» sarebbe falso
+      if (detto) return; detto = true; titolo.textContent = 'Dispositivo scollegato';
+      titolo.parentElement!.replaceChildren(titolo, h('p', null, 'È stato scollegato dal tuo account: qui i dati sono stati cancellati.'), h('button.btn', { type: 'button', onclick: () => location.reload() }, 'Riapri l’app')); titolo.focus();
+    };
     Drive.ascolta(() => {
-      if (!Drive.stato.email) {   // scollegato da un altro dispositivo mentre era bloccato: «nascosti, non cancellati» sarebbe falso
-        titolo.textContent = 'Dispositivo scollegato'; titolo.parentElement!.replaceChildren(titolo, h('p', null, 'È stato scollegato dal tuo account: qui i dati sono stati cancellati.'), h('button.btn', { type: 'button', onclick: () => location.reload() }, 'Riapri l’app'));
-        titolo.focus(); return;
-      }
+      if (!Drive.stato.email) { svuotato(); return; }
       if (Drive.stato.sync !== 'incorso' && Drive.stato.messaggio) stato.textContent = Drive.stato.messaggio;
     });
   }
@@ -51,5 +53,5 @@ const Blocco = (() => {
     return false;
   }
   async function accendi(si: boolean): Promise<void> { if (si) scrivi({ a: Date.now(), v: Date.now() }); await Stato.salva({ ...imp(), blocco14: si } as Rec); }
-  return { ferma, entrato, acceso, accendi };
+  return { ferma, entrato, acceso, accendi, /** I dati di qui non ci sono più. */ svuotato: () => svuotato() };
 })();

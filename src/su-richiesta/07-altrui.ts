@@ -45,7 +45,7 @@ const Altrui = (() => {
     const io = Privacy.idDispositivo();
     if (!subito) { const manca = await daSalvare(); if (manca) return manca; }
     await Privacy.svuotaAccount(); localStorage.removeItem('imc-dispositivo');   // C-7 (22/12): chi rientra di proposito è un dispositivo nuovo nell'elenco; col vecchio id veniva cacciato a ogni accesso
-    await conferma(io, file, dir);
+    Blocco.svuotato(); await conferma(io, file, dir);
     Drive.logout(); avviso('Questo dispositivo è stato scollegato dal tuo account: dati locali cancellati. Se vedi ancora un programma di studio, è quello pubblicato nel sito.', 12000); return '';
   }
   /** A dati già cancellati: una riga nella propria scheda su Drive («cancellato il…»), sul file di Drive com'è. Da qui non parte nessun dato. Se non riesce, l'elenco resta «in attesa». */
@@ -81,7 +81,7 @@ const Altrui = (() => {
     d.revocato = s === 'subito' ? 'subito' : true; d.chiesto = new Date().toISOString(); await Stato.salva(d); disegna();
   }
   /** Dopo 3 giorni la conferma può non arrivare più (l'app non si apre, o la scrittura è fallita): chi aspetta per chiudere la sessione deve saperlo. */
-  const attesa = (d: Dispositivo) => d.chiesto && Date.now() - Date.parse(d.chiesto) > 3 * 864e5 ? ' · conferma non arrivata: puoi chiudere la sua sessione Google. I dati già lì possono esserci ancora' : ' · da scollegare: aspetto che apra l’app';
+  const attesa = (d: Dispositivo) => Date.now() - (Date.parse(d.chiesto || '') || d.updatedAt) > 3 * 864e5 ? ' · conferma non arrivata: puoi chiudere la sua sessione Google. I dati già lì possono esserci ancora' : ' · da scollegare: aspetto che apra l’app';
   const quando = (g: string) => new Date(g).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   /** Altro → I miei dati: dispositivi riconosciuti. */
   function dispositivi(): HTMLElement {
