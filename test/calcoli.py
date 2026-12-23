@@ -18,6 +18,12 @@ with sync_playwright() as p:
       Calcolo.formatta(Calcolo.valuta('6,02·10^23 * 2')), Calcolo.formatta(Calcolo.valuta('m*a', { m: 2, a: 9.81 })), (() => { try { Calcolo.valuta('alert(1)'); return 'eseguito'; } catch (e) { return 'bloccato'; } })(),
       Calcolo.suggerisci('m = 2\\nF = m*9,81 =', 25), Calcolo.suggerisci('ciao =', 6), Calcolo.suggerisci('5 =', 3)]''')
     ok(r == ['42', '32', '0,5', '4,1', '1,204·10^24', '19,62', 'bloccato', '19,62', None, None], 'valutatore sicuro: %s' % r)
+    # 23/12: potenza dopo una funzione, trovata sbagliata nei problemi di fisica (altezza massima, legge di Malus)
+    CASI = {'sin(45)^2': .5, 'sin^2(45)': .5, 'sin(45)²': .5, 'cos(60)^2': .25, '20^2*sin(45)^2/(2*9,81)': 10.19368, 'log(1000)^2': 9, 'ln(10)^2': 5.301898, '√(16)^2': 16, '√2^2': 2, 'sin(30)': .5, '2sin(30)': 1, '-sin(30)^2': -.25, '(sin(30))^2': .25,
+      '2^sin(90)': 2, 'sin(30)^-1': 2, 'sin(30)^2+cos(30)^2': 1, 'exp(0)': 1, 'exp(-1)*e': 1, 'log2(8)': 3, 'sin(rad(pi/2))': 1, 'PI': 3.141593, '2*g': 19.62, 'asin(0,5)': 30}
+    r = pg.evaluate("l => l.map(x => { try { return Calcolo.valuta(x); } catch (e) { return e.message; } })", list(CASI)); no = [(k, x) for (k, v), x in zip(CASI.items(), r) if not (isinstance(x, (int, float)) and abs(x - v) < 1e-5)]
+    ok(not no, 'funzioni e potenze: %d conti giusti %s' % (len(CASI) - len(no), no))
+    ok(pg.evaluate("() => ['G*2', 'E*2'].map(x => { try { return Calcolo.valuta(x); } catch (e) { return 'chiede'; } })") == ['chiede', 'chiede'], 'G ed E maiuscole non diventano 9,81 e 2,718')
     pg.evaluate("localStorage.setItem('imc-groq-chiave', 'gsk_x')")
     pg.locator('.tabbar button', has_text='Appunti').click(); pg.wait_for_timeout(200)
     pg.click('.ap-comandi button[aria-label="Nuovo appunto"]'); pg.wait_for_selector('.appunto-testo')
