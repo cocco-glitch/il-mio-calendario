@@ -46,7 +46,7 @@ with sync_playwright() as p:
     # 23/12: «Scelta» si ferma a tre risposte sbagliate invece di prepararle tutte. Stessa qualità: prima lo stesso mazzo, mai doppioni né la giusta, e a caso
     r = pg.evaluate("""() => { const l = []; for (let i = 0; i < 2000; i++) l.push({ id: 'sc' + i, type: 'carta', updatedAt: 1000, mazzo: i < 10 ? 'sc-a' : i < 12 ? 'sc-b' : 'sc-z', f: 'D' + i, r: i === 9 ? 'risposta 1.' : 'Risposta ' + i, tipo: 'base' });
       Stato.unisci([{ id: 'sc-a', type: 'mazzo', updatedAt: 1000, nome: 'A' }, { id: 'sc-b', type: 'mazzo', updatedAt: 1000, nome: 'B' }, { id: 'sc-z', type: 'mazzo', updatedAt: 1000, nome: 'Z' }, ...l]);
-      const giri = (id, n) => { const c = Stato.prendi(id); return Array.from({ length: n }, () => altreRisposte(c, false, rispostaDi(c, false))); }, a = giri('sc1', 300), b = giri('sc10', 100), num = x => +x.match(/\\d+/)[0], conta = {};
+      const giri = (id, n) => { const c = Stato.prendi(id); return Array.from({ length: n }, () => altreRisposte(c, false, rispostaDi(c, false))); }, a = giri('sc1', 300), b = giri('sc10', 100), num = x => +(x.match(/\\d+/) || [-1])[0], conta = {};
       a.flat().forEach(x => { conta[x] = (conta[x] || 0) + 1; }); return { tre: [...a, ...b].every(x => x.length === 3 && new Set(x.map(normRisp)).size === 3), giusta: a.flat().some(x => normRisp(x) === 'risposta 1') || b.flat().some(x => num(x) === 10),
         mazzo: a.every(x => x.every(y => num(y) < 9)), misto: b.every(x => x.filter(y => num(y) === 11).length === 1), n: Object.keys(conta).length, min: Math.min(...Object.values(conta)), max: Math.max(...Object.values(conta)) }; }""")
     ok(r['tre'] and not r['giusta'], 'Scelta: tre sbagliate diverse, mai la giusta nemmeno scritta in altro modo (%s)' % r)
