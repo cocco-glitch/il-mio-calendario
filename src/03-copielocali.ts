@@ -13,7 +13,7 @@ interface CopiaLocale { k: string; quando: number; tipo: 'giorno' | 'unione' | '
 type RecAcc = Rec & { acc?: string; tolto?: string };
 const CopieLocali = (() => {
   const NOME = 'imc-copie', ST = 'copie', TETTO = { giorno: 7, unione: 3, cestino: 1 }, CESTINO = 4e6,
-    NOTA = { giorno: '', unione: ', prima di un’unione', cestino: ' eliminati da oltre 30 giorni' };   // dopo «N elementi» nell'elenco (backup.js)
+    NOTA = { giorno: '', unione: ', prima di un’unione', cestino: ' eliminati, o sostituiti da un’altra versione' };   // dopo «N elementi» nell'elenco (backup.js)
   const apri = idbCache<IDBDatabase | null>(() => new Promise<IDBDatabase | null>(ok => {
     try {
       const r = indexedDB.open(NOME, 1);
@@ -67,7 +67,7 @@ const CopieLocali = (() => {
   /** P8 (21/12): il cestino delle lapidi magre (Stato.snellisci), UNA copia che cresce con i record interi prima di alleggerirli.
    *  Tetto: 4 MB di testo prima della compressione; oltre, escono per primi i record eliminati da più tempo (updatedAt più basso),
    *  mai quelli appena arrivati. Vero solo se la copia è scritta: altrimenti le lapidi restano intere.
-   *  23/12 (R1, verifica di D): `versioni` = versioni di un record ancora vivo (da parte, rifiutate, coperte). Hanno la loro chiave (id + data) e la data
+   *  23/12 (R1, verifica di D): `versioni` = versioni di un record ancora vivo (da parte, rifiutate, coperte). Hanno la loro chiave (id, data e impronta) e la data
    *  d'ingresso, al più 3 per id: prima restava una copia per id, la più recente, e la risposta era «scritto» anche se la nuova era stata scartata.
    *  Una scrittura alla volta: due insieme leggevano lo stesso cestino e la seconda cancellava la prima. Fra due schede vale `giro`: si scrive solo
    *  se il cestino è ancora quello letto, nella stessa transazione, se no si rilegge. Vero solo se ogni nuovo arrivato è fra i tenuti. */
@@ -80,7 +80,8 @@ const CopieLocali = (() => {
       const k = mioCestino(), c = await richiesta<CopiaLocale | undefined | null>('readonly', s => s.get(k), null);
       if (c === null) return false;
       const nuovi: InCestino[] = versioni ? l0.map((r, i) => ({ ...r, entrato: Date.now() + i })) : l0;
-      const chiave = (r: InCestino) => r.entrato ? r.id + '|' + (r.updatedAt || 0) : r.id, eta = (r: InCestino) => r.entrato || r.updatedAt || 0;
+      const chiavi = new Map<InCestino, string>();   // l'impronta del contenuto: due versioni diverse con la stessa data sono due
+      const chiave = (r: InCestino) => { let x = chiavi.get(r); if (!x) chiavi.set(r, x = r.entrato ? r.id + '|' + (r.updatedAt || 0) + '|' + impronta(JSON.stringify({ ...r, entrato: 0 })) : r.id); return x; }, eta = (r: InCestino) => r.entrato || r.updatedAt || 0;
       const m = new Map<string, InCestino>(), arrivati = new Set(nuovi.map(chiave)), quante = new Map<string, number>();
       for (const r of [...c ? await contenuto(c) : [], ...nuovi]) { const v = m.get(chiave(r)); if (!v || (r.updatedAt || 0) >= (v.updatedAt || 0)) m.set(chiave(r), r); }
       const l = Array.from(m.values()).sort((a, b) => eta(b) - eta(a)).filter(r => { if (!r.entrato) return true; const n = (quante.get(r.id) || 0) + 1; quante.set(r.id, n); return n <= 3; }), tenuti: Rec[] = [];

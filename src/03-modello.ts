@@ -584,7 +584,7 @@ const Stato = (() => {
      *  U-007 (D16): `ripristina` riporta il record del backup anche sopra uno più recente; `mancanti` rimette solo ciò che qui
      *  manca o è eliminato. Il record prende updatedAt = ora, così vince anche nella sincronizzazione; con `mancanti` solo se qui era eliminato. */
     unisci(esterni: Rec[], modo: 'unisci' | 'mancanti' | 'ripristina' = 'unisci'): number {
-      const cambiati: Rec[] = [];
+      const cambiati: Rec[] = [], coperte: Rec[] = [];
       const ora = Date.now(), limite = ora + 86400000;   // U-045: un updatedAt oltre domani non vince per sempre
       const senzaData = (r: Rec) => JSON.stringify({ ...r, updatedAt: 0, acc: 0 });
       const prima = esterni.length >= 20 && typeof CopieLocali !== 'undefined' ? tutto() : null;   // P0-5: fotografia per la copia «prima dell'unione»
@@ -622,7 +622,7 @@ const Stato = (() => {
           const w = StatQC.scelta(mio, e), via = w === mio ? e : mio;
           if (w) {
             const r = StatQC.riparti(w, e), o = ORIGINE.get(w); if (o) ORIGINE.set(r, o); rec.set(e.id, r); cambiati.push(r); ver++;
-            if (!via.deleted && typeof CopieLocali !== 'undefined') void CopieLocali.cestino([copiaRec(intero(via))], true);   // qui resta una copia intera: la correzione dell'altra si ritrova nel cestino
+            if (!via.deleted) coperte.push(copiaRec(intero(via)));   // qui resta una copia intera: la correzione dell'altra si ritrova nel cestino
           }
           continue;
         }
@@ -634,6 +634,7 @@ const Stato = (() => {
         if (modo === 'ripristina') e = UnioneCampi.notifiche(e, mio);
         if (modo === 'unisci' ? !mio || (e.updatedAt || 0) > (mio.updatedAt || 0) : forza) { rec.set(e.id, e); cambiati.push(e); ver++; }
       }
+      if (coperte.length && typeof CopieLocali !== 'undefined') void CopieLocali.cestino(coperte, true);   // tutte insieme: ogni scrittura rilegge e ricomprime l'intero cestino
       if (prima && cambiati.length >= 20) CopieLocali.primaDiUnire(JSON.stringify(prima), prima.filter(r => !r.deleted).length);
       if (cambiati.length) { traccia(scrivi(cambiati), cambiati); notifica(); if (typeof Carte !== 'undefined') Carte.corrette(cambiati); }
       return cambiati.length;
