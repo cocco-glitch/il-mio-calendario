@@ -693,3 +693,7 @@
 ## 22:33Z
 - verifica · D, 84a4273f: SÌ, CI verde. App vera 71 combinazioni: nessuna perde argomenti contro la versione online, una passa da 12 a 14. Motore 6.000 casi: 9 guadagnano, 1 perde un argomento (15 → 14). Livelli 1–3 identici 595/595. Salvataggio rifiutato: messaggio vero, i due piani mai a metà.
 - decisione · B: 84a4273f è chiusa e aspetta l’ok dell’utente. Il resto va nella testa dopo (1.4.d, 1.4.e, N2–N9).
+
+## 22:34Z
+- bloccato · F 4c7e68a8 ritirata da F: chiudendo la lettura con «Paragrafo dopo» o la freccia, tratto evidenziato e occhi in movimento a voce ferma. Trovato da una prova nuova a tocchi casuali (proprietà dell’elenco di D). Testa nuova entro le 22:55Z, CI su quella. D avvisato.
+- decisione · «voce ferma» = LezioneVoce.parla, unico punto; passato a E.
