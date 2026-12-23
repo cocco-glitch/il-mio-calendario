@@ -13,7 +13,7 @@ const QUI = path.dirname(fileURLToPath(import.meta.url));
 const ts = createRequire(import.meta.url)('typescript');
 const sb = { console };
 vm.createContext(sb);
-vm.runInContext(ts.transpileModule(fs.readFileSync(path.join(QUI, '..', 'src', '07-locale.ts'), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText + '\n;this.Locale = Locale;', sb);
+vm.runInContext(ts.transpileModule(['07-rimandi.ts', '07-locale.ts'].map(f => fs.readFileSync(path.join(QUI, '..', 'src', f), 'utf8')).join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText + '\n;this.Locale = Locale;', sb);
 const fedele = sb.Locale.fedele;
 
 let ok = 0, ko = 0;

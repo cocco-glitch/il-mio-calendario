@@ -1295,7 +1295,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .pagina.bib .bc-sopra { outline: 3px solid var(--accento); outline-offset: 0; position: relative; overflow: hidden; } .bc-sopra::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--accento); transform-origin: 0 50%; } .pagina.bib .bc-no { outline: 3px solid var(--rosso); outline-offset: 0; }
 .bc-fant { position: fixed; left: 0; top: 0; z-index: var(--z-menu); pointer-events: none; will-change: transform; } .bc-fant > div { zoom: var(--scala, 1); display: flex; align-items: center; gap: 10px; max-width: 250px; padding: 8px 14px 8px 8px; background: var(--sup); border: 1px solid var(--accento); border-radius: var(--r-m); box-shadow: var(--elev-3); font-weight: 600; }
 .bc-fant .bc-fig { width: 44px; height: 35px; margin: 0; flex: none; } .bc-angolo { position: fixed; left: -9999px; top: 0; width: 200px; }
-.bc-riga { padding-left: calc(12px + var(--liv) * 18px); } .bc-riga:disabled { opacity: .55; } .bc-altra { margin-top: 12px; }
+.bc-riga { padding-left: calc(12px + var(--liv) * 18px); } .bc-riga:disabled { opacity: .55; } .bc-altra { margin-top: 12px; } .bib-intesta .bc-filtro { display: inline-flex; align-items: center; gap: 4px; width: auto; height: auto; min-height: 44px; padding: 0; background: none; color: var(--accento-testo); font-size: inherit; font-weight: 600; white-space: nowrap; }
 .bib-lista { display: flex; flex-direction: column; gap: 6px; }
 .bib-riga, .bib-file { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--sup); border: 1px solid var(--linea); border-radius: var(--r-m); }
 .bib-riga.attivo { border-color: var(--accento); box-shadow: inset 3px 0 0 var(--accento); }
@@ -1351,7 +1351,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .btn.fatto { background: var(--ok); color: var(--su-ok); }
 .btn.errore { background: color-mix(in srgb, var(--rosso) 16%, var(--sup2)); color: var(--rosso); }
 .scheletro { display: block; height: 14px; margin: 8px 0; border-radius: var(--r-s); background: var(--sup2); }   /* 14/12: fermo, mai il luccichio */
-.arrivato { animation: arriva var(--mv-esito) var(--curva) both; }   /* il contenuto che prende il posto dello scheletro */
+.arrivato { animation: arriva var(--mv-esito) var(--curva) backwards; }   /* non «both»: a fine animazione il paragrafo restava sopra quello prima e ne copriva le linguette · il contenuto che prende il posto dello scheletro */
 @keyframes arriva { from { opacity: 0; transform: translateY(4px); } }
 .scheletro.titolo { height: 22px; width: 55%; } .scheletro.corto { width: 35%; } .scheletro.blocco { height: 72px; border-radius: var(--r-m); }
 .stato-vuoto { display: grid; justify-items: center; gap: 10px; padding: 24px 16px; text-align: center; color: var(--tenue); }
@@ -1420,7 +1420,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 /* D5.3 (03/12) pilota di Biblioteca: niente barra laterale delle viste (scorreva a 360 px, 6-9 voci a 1280); le viste stanno
    nel menu sul titolo (.bv-viste). Le sezioni del libro non scorrono più. */
 .pagina.bib.bv { grid-template-columns: minmax(0, 1fr); }
-.bib-intesta .bv-viste { display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; min-height: 40px; padding: 0 12px; font: inherit; font-size: 18px; font-weight: 600; color: var(--testo); background: var(--sup2); border-radius: var(--r-m); }
+.bib-intesta .bv-viste { display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; min-height: 44px; padding: 0 12px; font: inherit; font-size: 18px; font-weight: 600; color: var(--testo); background: var(--sup2); border-radius: var(--r-m); }
 .bib-intesta .bv-viste:active { transform: scale(.97); }
 @media (min-width: 1250px) { .pagina.bib.bv.con-dettaglio { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
 /* D5.4 (03/12) pilota degli Appunti: barra del testo a 5 pulsanti (✨ e 🎙 nel menu ▾); barra della penna a gruppi,
@@ -2059,6 +2059,11 @@ dialog.con-wind .visore-corpo:has(.lz-bar) { padding-bottom: calc(env(safe-area-
 .lz-fig b { font-weight: 600; color: var(--testo); } .lz-fig .linguetta { vertical-align: 1px; }
 .lz-fig:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 4px; }
 .lz-testo > .lz-fig { width: 100%; margin: 8px 0 16px; }
+/* Voce 2 (23/12, scelta B dell'utente): il nome della figura nel testo è un'azione, quindi sottolineato e nell'accento come «Chiudi»; il giallo
+   resta alle pagine e alla voce. Sul paragrafo tutto giallo (senza evidenziatore a parole) prende il colore del testo: l'accento lì non garantisce 4,5:1 */
+.lz-rim { position: relative; padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: var(--accento-testo); font: inherit; white-space: nowrap; text-decoration: underline 1px; text-underline-offset: 3px; cursor: pointer; }
+.lz-rim::after { content: ""; position: absolute; inset: -8px -5px; } .lz-rim:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
+.lz:not(.evid-voce) p.ora .lz-rim { color: inherit; }
 /* 153 (17/12, direzione unslop confermata): la figura del libro grande sopra la lezione. Fondo scuro neutro in ogni tema: l'unica cosa
    a colori è la figura; la didascalia sotto in testo normale; pulsanti a contorno su una riga a 360 px. */
 .fig-zoom { position: fixed; inset: 0; z-index: var(--z-zoom); display: grid; grid-template-rows: minmax(0, 1fr) auto auto; height: 100dvh;

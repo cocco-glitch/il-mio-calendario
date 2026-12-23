@@ -23,7 +23,7 @@ export function sandbox(ls = { 'imc-quiz-perche': 'richiesta' }) {
   const interni = 'const CreaQuiz = { interni: (() => { ' + riga(/const n2 = .*;/) + ' ' + riga(/const parole = .*;/) + " const LV = ['Sbarramento','Applicativo','Trabocchetto','Problema','Completamento']; return { n2, parole, LV, limiteTesto: 1e5, leggi: () => '', fontiDi: () => [] }; })() };";
   const cv = leggi('su-richiesta/07-cervelloquiz.ts').replace('  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine', '  globalThis.__cq = { numera, scrivi, revisiona };\n  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine');
   if (!cv.includes('globalThis.__cq')) throw new Error('aggancio di numera non riuscito');
-  const js = [leggi('01-json.ts'), interni, leggi('07-locale.ts'), leggi('07-categoriaquiz.ts'), leggi('su-richiesta/07-filtroquiz.ts'), cv, leggi('su-richiesta/07-cantierequiz.ts')]
+  const js = [leggi('01-json.ts'), interni, leggi('07-rimandi.ts'), leggi('07-locale.ts'), leggi('07-categoriaquiz.ts'), leggi('su-richiesta/07-filtroquiz.ts'), cv, leggi('su-richiesta/07-cantierequiz.ts')]
     .map(s => ts.transpileModule(s, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
   const sb = { console, setTimeout, clearTimeout, Promise, Date, Math, JSON, LOTTO_DOMANDE: 6, localStorage: { getItem: k => ls[k] ?? null, setItem: (k, v) => { ls[k] = String(v); } },
     mescolaU: a => a.slice(), caricaChunk: async () => undefined, MemoriaIA: { linee: () => '', nota: () => undefined },

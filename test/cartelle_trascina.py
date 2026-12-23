@@ -76,10 +76,10 @@ with sync_playwright() as p:
         d.solleva(centro(pg, '.bib-riga', 'Libro 13')); d.va(centro(pg, '.bc-cart', 'Storia')); pg.keyboard.press('Escape'); d.su(); ok(attende(pg, PULITO) and pg.evaluate(DOVE, 'x3') == '', n + ': G Esc a metà: tutto com’era')
         # I
         apre(''); pg.evaluate("async () => { await Cartelle.sposta(['x4'], Cartelle.di('l1')); }"); era = pg.evaluate(DOVE, 'x4'); mosse = []
-        for v, st in (('Recenti', {'vista': 'recenti'}), ('ricerca', {'cerca': 'Libro 14'}), ('filtro', {'filtro': 'drive'})):
+        for v, st in (('Recenti', {'vista': 'recenti'}), ('ricerca', {'cerca': 'Libro 14'}), ('Tutti i libri', {'vista': 'libri'}), ('filtro', {'vista': 'libri', 'filtro': 'drive'})):
             pg.evaluate("s => { Object.assign(BibliotecaPagina.stato, { vista: 'tutti', cerca: '', filtro: '', qui: '', msg: null }, s); vai('biblioteca'); }", st); pg.locator('.bib-riga', has_text='Libro 14').wait_for(); d.solleva(centro(pg, '.bib-riga', 'Libro 14')); d.va((d.p[0] + 12, d.p[1] + 2)); d.su(); attende(pg, PULITO)
             if pg.evaluate(DOVE, 'x4') != era: mosse.append(v); pg.evaluate("async () => { await Cartelle.sposta(['x4'], Cartelle.di('l1')); }")
-        ok(era == 'Biologia' and not mosse, n + ': I in Recenti, ricerca e filtro un tremolio di 12 px non sposta il libro (spostato in: %s)' % mosse); pg.evaluate("() => { Object.assign(BibliotecaPagina.stato, { vista: 'tutti', cerca: '', filtro: '' }); vai('biblioteca'); }")
+        ok(era == 'Biologia' and not mosse, n + ': I in Recenti, ricerca, «Tutti i libri» e filtro un tremolio di 12 px non sposta il libro (spostato in: %s)' % mosse); pg.evaluate("() => { Object.assign(BibliotecaPagina.stato, { vista: 'tutti', cerca: '', filtro: '' }); vai('biblioteca'); }")
         # L
         fuori = []
         for dove, sel in (('barra delle sezioni', 'nav.tabbar button'), ('ricerca', '.bib-cerca')):

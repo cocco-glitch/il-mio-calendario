@@ -120,7 +120,7 @@ const MenuLungo = {
       ];
       case 'progressi': return ([['ora', 'A che punto sei', 'grafico'], ['memoria', 'Memoria e tempo', 'cervello'], ['esami', 'Esami e simulazioni', 'bersaglio']] as [typeof UI.progVista, string, string][])
         .map(([v, t, ic]) => ({ t, ic, f: () => { UI.progVista = v; vai('progressi'); } } as VoceLungo)).concat([{ t: 'Da rifare', ic: 'avvertenza', f: vs('errori') }, { t: 'Preparazione e syllabus', ic: 'libri', f: () => apriPreparazione() }]);
-      case 'biblioteca': return ([['tutti', 'Cartelle'], ['recenti', 'Recenti'], ['preferiti', 'Preferiti'], ['cestino', 'Cestino']] as [string, string][])
+      case 'biblioteca': return ([['tutti', 'Cartelle'], ['libri', 'Tutti i libri'], ['recenti', 'Recenti'], ['preferiti', 'Preferiti'], ['cestino', 'Cestino']] as [string, string][])
         .map(([v, t]) => ({ t, ic: v === 'cestino' ? 'cestino' : 'libri', f: () => { UI.bibVista = v; vai('biblioteca'); } }));   // U-141 (R2)
       case 'appunti': {
         const ult = Appunti.tutti().slice().sort((a: any, b: any) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 3);

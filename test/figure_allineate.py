@@ -7,7 +7,7 @@ C (3) Wind nel lettore (artefatto): sulla pagina con didascalie riceve le figure
   intera; IT (p. 1, due figure) e EN (p. 2, una figura).
 Servizi simulati: banca del quiz finta (Banca.scheda), `sample` del visore (window.claude), PDF a due colonne nella cache locale.
 Chromium 360 px: PWA su dist/ (A, B) e artefatto su dist-artefatto/ (C)."""
-import os, subprocess
+import os, re, subprocess
 from playwright.sync_api import sync_playwright
 from comune import servi, MASCOTTE_SPENTA, ruolo_url, attesa
 from pdf_due_colonne import pdf
@@ -69,6 +69,20 @@ with sync_playwright() as pw:
         pg.keyboard.press('Escape')
         attesa(lambda: pg.wait_for_selector('.fig-zoom', state='detached', timeout=3000))
         ok(not pg.locator('.fig-zoom').count() and pg.locator('.qz-opz-b').count() > 0, 'A Esc chiude solo la figura, il quiz resta')
+        # A bis (23/12, voce 2 dei rimandi): il volo parte dall'immagine del quiz e ci rientra; ruotato mentre è aperta sta nello schermo e rientra dove l'immagine è adesso; «riduci movimento»: niente volo
+        pg.evaluate("() => { window.__voli = []; const an = Element.prototype.animate; Element.prototype.animate = function (k, o) { if (this.className === 'fig-zoom-tela') { const t = this.getBoundingClientRect(); __voli.push({ k: k.map(x => x.transform), ms: o.duration, l: t.left, t: t.top, w: t.width }); } return an.call(this, k, o); }; }")
+        QUI_IMG = "() => { const r = document.querySelector('[data-zoom] svg').getBoundingClientRect(); return [r.left, r.top, r.width]; }"
+        def arriva(v, i, r): dx, dy, k = map(float, re.match(r'translate\((.*?)px, ?(.*?)px\) scale\((.*?)\)', v['k'][i]).groups()); return abs(v['l'] + dx - r[0]) < 1.5 and abs(v['t'] + dy - r[1]) < 1.5 and abs(v['w'] * k - r[2]) < 1.5
+        r0 = pg.evaluate(QUI_IMG); pg.click('[data-zoom]'); pg.wait_for_function("() => __voli.length === 1"); pg.wait_for_function(FERMO)
+        pg.set_viewport_size({'width': 780, 'height': 360}); pg.wait_for_function("() => innerWidth === 780 && document.querySelector('.fig-zoom').offsetWidth === 780")
+        d = pg.evaluate("() => { const r = document.querySelector('.fig-zoom-tela > svg').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }")
+        ok(d[0] >= 0 and d[1] >= 0 and d[2] <= 780 and d[3] <= 360 and d[3] - d[1] >= 100, 'A bis ruotato: l\'immagine del quiz sta tutta nello schermo 780×360 (%s)' % d)
+        r1 = pg.evaluate(QUI_IMG); visibile = r1[1] < 360 and pg.evaluate("() => document.querySelector('[data-zoom] svg').getBoundingClientRect().bottom > 0")
+        pg.keyboard.press('Escape'); pg.wait_for_selector('.fig-zoom', state='detached', timeout=3000); v = pg.evaluate("() => __voli")
+        ok(arriva(v[0], 0, r0) and (len(v) == 2 and arriva(v[1], 1, r1) if visibile else len(v) == 1), 'A bis parte dall\'immagine e, ruotato, rientra dove l\'immagine è adesso (%s, visibile %s)' % (v, visibile))
+        pg.set_viewport_size({'width': 360, 'height': 780}); pg.emulate_media(reduced_motion='reduce'); pg.evaluate("() => { __voli.length = 0; }")
+        pg.click('[data-zoom]'); pg.wait_for_selector('.fig-zoom svg'); pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"); pg.keyboard.press('Escape'); pg.wait_for_selector('.fig-zoom', state='detached', timeout=3000)
+        ok(pg.evaluate("() => __voli.length") == 0 and pg.locator('.qz-opz-b').count() > 0, 'A bis «riduci movimento»: si apre e si chiude senza volo'); pg.emulate_media(reduced_motion='no-preference')
 
     # B. foto nei quiz: la citazione è la didascalia → la figura trovata
     quiz(dom('fa2', cit='FIGURA 7.34 Il ciclo vitale di un organismo diploide con la meiosi.'), {})

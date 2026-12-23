@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 const QUI = dirname(fileURLToPath(import.meta.url)), SRC = join(QUI, '..', '..', 'src');
 export function modulo(stato = { domande: [], lezioni: [] }) {
-  const js = ['su-richiesta/07-mappapagine.ts', '07-locale.ts', 'su-richiesta/07-ripresi.ts'].map(f => ts.transpile(readFileSync(join(SRC, f), 'utf8'), { target: ts.ScriptTarget.ES2022 })).join('\n');
+  const js = ['07-rimandi.ts', 'su-richiesta/07-mappapagine.ts', '07-locale.ts', 'su-richiesta/07-ripresi.ts'].map(f => ts.transpile(readFileSync(join(SRC, f), 'utf8'), { target: ts.ScriptTarget.ES2022 })).join('\n');
   const Stato = { tutti: () => stato.lezioni, prendi: id => stato.lezioni.find(z => z.id === id) }, Domande = { aperte: () => stato.domande.filter(x => x.esito === 'sbagliata'), tutte: () => stato.domande };
   return new Function('Stato', 'Domande', 'trovaScheda', 'nomeMateria', 'gruppoDomanda', 'ymd', 'impronta', 'localStorage', 'IN_ARTEFATTO', js + '\nreturn Ripresi._;')(
     Stato, Domande, id => stato.schede?.[id] || null, m => m, x => x.materia || x.schedaId, d => d.toISOString().slice(0, 10), s => s, { getItem: () => null, setItem() {} }, true);

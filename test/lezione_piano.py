@@ -198,7 +198,8 @@ with sync_playwright() as pw:
     tr = pg.evaluate("""async k => { await caricaChunk('quiz-piano.js', () => typeof QuizPiano !== 'undefined'); const p = """ + P + """, v = p.giorni.flatMap(g => g.voci).find(x => x.k === k);
       const f = QuizPiano.automatica(p, v, 'C'); return f && f.tratti.map(x => [x.id, x.da, x.a]); }""", v1['k'])
     ok(tr == [['pdfG', 1, 3]], 'B4 il quiz della voce prende le pagine 1–3 del PDF dell\'unità (%s)' % tr)
-    LETTURE = re.compile(r"tutti(?:<[^>]*>)?\(\s*'lezione'\s*\)|\bLezione\.|'lz-")
+    LETTURE = re.compile(r"""tutti(?:<[^>]*>)?\(\s*["'`]lezione["'`]\s*\)|\bLezione\.|["'`]lz-""")   # 23/12: i file serviti hanno le virgolette doppie; con i soli apici il controllo passava senza vedere niente
+    ok(LETTURE.search(open(os.path.join(RAD, 'dist-artefatto', 'lezione.js'), encoding='utf-8').read()), 'B4 la ricerca riconosce davvero una lettura delle lezioni (in lezione.js c\'è)')
     quiz = ['quiz-piano.js', 'quiz-cervello.js', 'quiz-cantiere.js', 'quiz-fatti.js', 'quiz-collega.js', 'quiz-configura.js', 'quiz-perche.js', 'crea.js']
     trov = [f for f in quiz if os.path.exists(os.path.join(RAD, 'dist-artefatto', f)) and LETTURE.search(open(os.path.join(RAD, 'dist-artefatto', f), encoding='utf-8').read())]
     ok(len([f for f in quiz if os.path.exists(os.path.join(RAD, 'dist-artefatto', f))]) >= 6 and not trov,

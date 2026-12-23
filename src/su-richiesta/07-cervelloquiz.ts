@@ -12,7 +12,7 @@ const CervelloQuiz = (() => {
 
   function linkFonte(fonti: Fonte[], f: string): string | undefined {
     const x = fonti.find(y => f && n2(f).includes(n2(y.nome))); if (!x || x.id === 'testo-incollato') return undefined;
-    const p = /p\.\s*(\d+)/.exec(f); return 'https://drive.google.com/file/d/' + x.id + '/view' + (p ? '#page=' + p[1] : '');
+    const p = Rimandi.num(f); return 'https://drive.google.com/file/d/' + x.id + '/view' + (p ? '#page=' + p : '');
   }
   /** Lezioni che la memoria ricava dai problemi trovati (così il generatore non li ripete). */
   const LEZIONE: [RegExp, string][] = [
@@ -689,7 +689,7 @@ const CervelloQuiz = (() => {
       fonti: fonti.map(f => ({ nome: f.nome, id: f.id, pagine: f.pagine, mimeType: o.fonti.find(x => x.id === f.id)?.mimeType })), testoIncollato, applicazioni, domande, daRivedere, creato: new Date().toISOString(), modelli: Array.from(modelli), scartate };
     void ArchivioQuiz.salvaQuiz(rec);
     // v0.43 memoria: quali pagine hanno dato citazioni buone (18/12: «dove stava cosa» tolto con il modulo «Crea un quiz», unico lettore)
-    for (const f of fonti) { const pp = new Set<string>(); for (const d of domande) for (const c of d.cit || []) { const m = /p\.\s*(\d+)/.exec(c.f); if (m && n2(c.f).includes(n2(f.nome).slice(0, 15))) pp.add(m[1]); } if (pp.size) MemoriaIA.nota('ricerca', 'pagine', f.id + '|' + o.argomento, Array.from(pp).join(',')); }
+    for (const f of fonti) { const pp = new Set<string>(); for (const d of domande) for (const c of d.cit || []) { const m = Rimandi.num(c.f); if (m && n2(c.f).includes(n2(f.nome).slice(0, 15))) pp.add(m); } if (pp.size) MemoriaIA.nota('ricerca', 'pagine', f.id + '|' + o.argomento, Array.from(pp).join(',')); }
     return rec;
   }
 
