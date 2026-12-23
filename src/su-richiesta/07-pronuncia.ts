@@ -33,6 +33,10 @@ const Pronuncia = (() => {
   const NUM = new Map('zero uno due tre quattro cinque sei sette otto nove dieci|zero one two three four five six seven eight nine ten'.split('|').flatMap(x => x.split(' ').map((w, i): [string, string] => [w, String(i)])));
   /** Uguali a voce? Lettere e cifre senza virgolette, accenti e varianti di grafia (theta/teta, alpha/alfa); i numeri in lettere tornano cifre. */
   const suono = (x: string) => x.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).filter(w => w && !/^(greco|con)$/.test(w)).map(w => NUM.get(w) || w.replace(/ph/g, 'f').replace(/h/g, '').replace(/y/g, 'i'));
+  // 23/12 (utente: la voce dice «aperta parentesi»): le parentesi di prosa diventano una pausa. Di prosa: dentro c'è una parola che non è un segno detto a
+  // parole, una greca, una funzione o un'unità; oppure un dato breve dopo una parola («La media (7.4)»). Attorno a una formula restano.
+  const FORMULA = new Set((SEGNI.map(g => g.it + g.en).join(' ') + ' ' + NOMI_GR.it + ' ' + NOMI_GR.en + ' ' + Object.values(FUNZ).join(' ') + ' ' + Object.values(BASI).join(' ') + ' fratto over tutto all quadrato quadrati squared cubo cubi cubed alla power primo prime modulo absolute value dato given').split(/[^\p{L}]+/u));
+  const prosa = (x: string, n: number) => (x.match(/\p{L}+/gu) || []).some(w => w.length >= n && !FORMULA.has(w.toLowerCase()));
   function detto(testo: string, l: 'it' | 'en' = 'it'): string {
     const it = l !== 'en', d = (a: string, b: string) => it ? a : b, scegli = (x: string) => { const [a, b] = x.split('|'); return d(a, b || a); };
     const pot = (e: string) => { const m = e[0] === '-', v = e.replace(/^[-+]/, ''); return ' ' + (e === '2' ? d('al quadrato', 'squared') : e === '3' ? d('al cubo', 'cubed') : d('alla ', 'to the ') + (m ? d('meno ', 'minus ') : '') + v) + ' '; };
@@ -109,7 +113,12 @@ const Pronuncia = (() => {
     const doppia = (g: string, prima: string) => { const a = suono(g); return !!a.length && a.join(' ') === suono(prima).slice(-a.length).join(' '); };
     for (let k = 0; k < 2; k++) s = s.replace(/\((?:«([^«»]{1,40})»|([^\s,:«»()]{1,20}))[,:] /g, (x, g: string, h: string, i: number, t: string) => doppia(g || h, t.slice(0, i)) ? '(' : x);
     return s.replace(/,? «([^«»]{1,40})»(,?)(?!\))/g, (x, g: string, v: string, i: number, t: string) => doppia(g, t.slice(0, i)) ? (x[0] === ',' ? '' : v) : x)
-      .replace(/\s*\(([^()]{1,60})\)/g, (x, g: string, i: number, t: string) => doppia(g, t.slice(0, i)) ? '' : x).trim();
+      .replace(/\s*\(([^()]{1,60})\)/g, (x, g: string, i: number, t: string) => doppia(g, t.slice(0, i)) ? '' : x)
+      .replace(/(^|\s)\(([^()]+)\)(?=[\s.,;:!?»”)]|$)/g, (x, sp: string, g: string, i: number, t: string) => {
+        const pr = t.slice(0, i), w = pr.match(/\p{L}+$/u)?.[0] || '', u = RegExp('^' + UN + '$', 'u').test(g);
+        if (u && [nome(g, true), nome(g, false)].includes(w.toLowerCase())) return '';   // «newton (N)»: è la sua unità, detta una volta
+        return prosa(g, 3) || prosa(w, 4) && !/\s/.test(g) ? (!pr || /[.!?]$/.test(pr) ? sp : ', ') + (/[.!?]$/.test(g) ? (/^[.,;:!?]/.test(t.slice(i + x.length)) ? g.slice(0, -1) : g) : g + ',') : x; })
+      .replace(/,(?:\s*,)+/g, ',').replace(/([;:]),/g, '$1').replace(/,\s*(?=[.;:!?)]|$)/g, '').trim();
   }
   // 22/12 (ok utente, in prova): «Per frase» su iPhone e iPad. Dividere troppo si sente (una pausa in mezzo), unire no: nel dubbio si unisce.
   // Si divide dopo . ! ? … solo davanti a una maiuscola (non un numero romano) e mai dopo una sigla corta («Fig.», «E.», «cfr.», «es.»,
