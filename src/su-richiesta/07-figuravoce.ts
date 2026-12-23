@@ -19,9 +19,11 @@ const FiguraVoce = (() => {
   /** La miniatura del nome toccabile: hanno la stessa azione al tocco (`rimando`, 07-figurelibro.ts). Dal numero no: la 12.1 finisce come la 2.1, e c'è anche la Tabella 2.1. */
   const figura = (r: HTMLElement) => [...r.closest('.lz')!.querySelectorAll<HTMLElement>('.lz-fig')].find(f => f.onclick === r.onclick && f.querySelector('img'));
 
-  let su: { el?: HTMLElement; rim: HTMLElement; mini: HTMLElement; y: number } | undefined, scartata: HTMLElement | undefined;
+  let su: { el?: HTMLElement; rim: HTMLElement; mini: HTMLElement; y: number; w?: number } | undefined, scartata: HTMLElement | undefined;
   // la frase si è spostata (dito, rotella, tastiera): chi scorre sta leggendo altro, la figura si toglie e per questo passaggio non torna
   const mano = () => { if (su?.el && Math.abs(su.rim.getBoundingClientRect().top - su.y) > 24) { const r = su.rim; chiudi(); scartata = r; } };
+  // telefono girato: le misure non valgono più, si toglie (la barra del browser che va e viene cambia solo l'altezza)
+  const gira = () => { if (su?.el && su.w !== innerWidth) chiudi(); };
   const salto = (a: DOMRect, b: DOMRect) => 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px) scale(' + a.width / b.width + ',' + a.height / b.height + ')';
   /** Apre la figura del rimando `rim` sotto la frase `frase`: il rettangolo delle parole si allarga. `calma`: siamo nel silenzio, si può animare. */
   function apri(rim: HTMLElement, frase: Range, calma: boolean): void {
@@ -33,19 +35,21 @@ const FiguraVoce = (() => {
     const lato = bar.right <= col.left, cima = lato ? Math.max(sc?.getBoundingClientRect().top || 0, 0) : bar.bottom;
     const nav = lz.querySelector('.lz-nav')?.getBoundingClientRect(), sotto = nav && nav.bottom <= innerHeight ? nav.top - 8 : innerHeight - 12, m = mini.getBoundingClientRect();
     // già tutta visibile: farla sparire e ricrescere lì sarebbe movimento senza guadagno, si accende solo il bordo
-    if (m.top >= cima && m.bottom <= sotto) { mini.classList.add('lz-accesa'); su = { rim, mini, y: 0 }; return; }
+    const bordo = () => { mini.classList.add('lz-accesa'); su = { rim, mini, y: 0 }; };
+    if (m.top >= cima && m.bottom <= sotto) { bordo(); return; }
     let f = frase.getBoundingClientRect(); sc?.scrollBy({ top: f.top - cima - 12, behavior: 'instant' }); f = frase.getBoundingClientRect();
     const giu = sotto > f.bottom + 240 ? sotto : innerHeight - 12, alto = f.bottom + 4;
     const el = h('button.lz-apre', { type: 'button', 'aria-label': 'Tieni aperta: ' + mini.querySelector('.lz-dida')!.textContent }, h('img', { src: mini.querySelector('img')!.src, alt: '' }), h('span.lz-dida', null, ...[...mini.querySelector('.lz-dida')!.childNodes].map(n => n.cloneNode(true)))) as HTMLElement;
     el.style.cssText = 'left:' + (col.left - 4) + 'px;top:' + alto + 'px;width:' + (col.width + 8) + 'px;height:' + (giu - alto) + 'px'; el.onclick = () => { chiudi(); rim.click(); };
-    D.append(el); mini.classList.add('lz-posto'); document.addEventListener('scroll', mano, true); su = { el, rim, mini, y: rim.getBoundingClientRect().top };
+    D.append(el); if (el.querySelector('img')!.clientHeight < 100) { el.remove(); bordo(); return; }   // telefono in orizzontale, didascalia lunga: senza posto per l'immagine niente riquadro
+    mini.classList.add('lz-posto'); document.addEventListener('scroll', mano, true); window.addEventListener('resize', gira); su = { el, rim, mini, y: rim.getBoundingClientRect().top, w: innerWidth };
     if (!calma || !muovi()) return;
     const o = { duration: SU, easing: CURVA };
     el.animate([{ transform: salto(rim.getBoundingClientRect(), el.getBoundingClientRect()) }, { transform: 'none' }], o);
     for (const k of el.children) k.animate([{ opacity: 0 }, { opacity: 0, offset: .2 }, { opacity: 1 }], o);
   }
   function chiudi(calma = false): void {
-    scartata = undefined; if (!su) return; document.removeEventListener('scroll', mano, true); const { el, rim, mini } = su, fine = () => { el?.remove(); mini.classList.remove('lz-posto', 'lz-accesa'); }, a = rim.getBoundingClientRect(); su = undefined;
+    scartata = undefined; if (!su) return; document.removeEventListener('scroll', mano, true); window.removeEventListener('resize', gira); const { el, rim, mini } = su, fine = () => { el?.remove(); mini.classList.remove('lz-posto', 'lz-accesa'); }, a = rim.getBoundingClientRect(); su = undefined;
     if (!el || !calma || !muovi() || !a.width || a.bottom < 0 || a.top > innerHeight) { fine(); return; }
     const o = { duration: GIU, easing: 'ease-in', fill: 'forwards' } as const;
     for (const k of el.children) k.animate([{ opacity: 1 }, { opacity: 0 }], o);

@@ -46,7 +46,10 @@ Le righe con `figura_voce` e il controllo J di `figure_testo` valgono per codice
 | 5.5 | Miniature in ritardo | `figura_voce` G13 |
 | 5.6 | iPad: aprirla a mano non interrompe la voce | `lezione_ferma` F5 |
 | 5.7 | Voce vera sul dispositivo: parole tagliate | mai provata |
-| 5.8 | Velocità cambiata, o schermo ruotato, con la figura aperta | mai provata |
+| 5.8 | Schermo ruotato con la figura aperta. **Errore confermato** (D), mai online: il riquadro teneva le misure vecchie. Corretto sul ramo: si toglie e alla frase dopo riprende le misure. Velocità cambiata con la figura aperta: mai provata | `figura_voce` G17 |
+| 5.12 | Telefono in orizzontale, con la mascotte spenta. **Errore confermato** (D), mai online: riquadro con l'immagine alta 0 px. Corretto sul ramo: sotto 100 px di immagine si accende solo il bordo | `figura_voce` G17 |
+| 5.13 | «Figura 3b» quando c'è solo la 3: tocco e voce aprono la stessa | `figura_voce` G18 |
+| 5.14 | Figura nell'ultimo paragrafo, senza altre righe dopo: rientra | `figura_voce` G19 |
 | 5.9 | Avanti con la figura aperta: niente resta. Lezione chiusa con la figura aperta: mai provata | `figura_voce` G16 |
 | 5.10 | Voce di Claude che arriva mentre legge quella del sistema | mai provata con le figure |
 | 5.11 | Pausa premuta nei 900 ms di silenzio, con le due voci simulate: la voce non riparte e niente si muove; alla ripresa la figura si riapre, o si accende il bordo se la miniatura è già tutta visibile | `figura_voce` G15 |
