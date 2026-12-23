@@ -29,7 +29,7 @@ const LezioneVoce = (() => {
   /** Aggancia l'ascolto alla schermata della lezione: 🔊 nella barra; acceso, la barra con indietro, pausa, avanti e velocità. */
   function aggancia(v: Visore, lz: LezioneRec): void {
     const corpo = v.corpo, chiave = lz.fileId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1];
-    let on = false, fermo = false, parla = false, vivo = false, giro = 0, pos = -1, liv = '', tocco = Date.now();
+    let on = false, fermo = false, parla = false, vivo = false, giro = 0, pos = -1, liv = '', tocco = Date.now(), detto = '';   // detto: il testo che si legge; corretto (M1), si riparte da quello nuovo
     let tts: Tts | null = null, preso: Promise<void> | null = null, disegnato = false, suono = true, sentito = false;
     let righe: Riga[] = [], cur = -1, salto: number | null = null, pre = '', lingua: 'it' | 'en' = 'it';
     const fatto = new Set<string>(), attese: (() => void)[] = [], via0: (() => void)[] = [];
@@ -39,7 +39,7 @@ const LezioneVoce = (() => {
     const lette = new WeakSet<DomandaLezione>(), nuova = () => lz.schermate[lz.pos]?.domande.find(d => d.ripara && !lette.has(d));
     let dove = (): ArrayLike<Element> => [], attesa: DomandaLezione | undefined;
     const mo = new MutationObserver(() => {
-      const d = lz.pos !== pos || lz.livello !== liv || on && !fermo && nuova();
+      const d = lz.pos !== pos || lz.livello !== liv || !!detto && lz.schermate[pos]?.testo !== detto || on && !fermo && nuova();
       if (d && d !== attesa) { if (d !== true) attesa = d; cur = -1; riavvia(); } else sveglia();
     });
     const segna = () => { tocco = Date.now(); };
@@ -209,7 +209,7 @@ const LezioneVoce = (() => {
       }
     }
     function riavvia(): void {
-      giro++; stop(); vivo = parla = false; evidenzia(); pos = lz.pos; liv = lz.livello;
+      giro++; stop(); vivo = parla = false; evidenzia(); pos = lz.pos; liv = lz.livello; detto = lz.schermate[pos]?.testo;
       if (on && !fermo) void ciclo(giro); else disegna();
     }
     function spegni(): void {

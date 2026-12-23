@@ -1882,6 +1882,11 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 /* R (21/12): fonti e modello su una riga a 360 px; il modello a destra, va a capo solo con le note lunghe delle fonti */
 .lz-fonti-riga { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 16px; margin: 4px 0; }
 .lz-fonti-riga > p { margin: 0; } .lz-fonti-riga > .lz-modello { margin-left: auto; font-variant-numeric: tabular-nums; } .lz-fonti-riga > :empty { display: none; }
+/* M1 (23/12): «C'è un errore?» sotto le fonti (non mentre Wind scrive) e il foglio della correzione */
+.lz-err { margin: 0 0 0 -8px; min-height: 44px; padding: 0 8px; } .lz-fonti:empty ~ .lz-err { display: none; }
+.cor, .cor-esito { display: grid; gap: 12px; } .cor p, .cor h3 { margin: 0; line-height: 1.5; } .cor h3 { font-size: var(--t-2); margin-top: 4px; }
+.cor-prova { padding-left: 12px; border-left: 3px solid var(--accento); } .cor-coppia { display: grid; gap: 4px; padding: 12px; border-radius: var(--r-m); background: var(--sup2); }
+.cor-coppia .qz-etich:nth-of-type(3) { margin-top: 8px; } .cor-prima { color: var(--tenue); text-decoration: line-through; text-decoration-thickness: 1px; }
 .lz-nav { display: flex; gap: 8px; margin-top: 16px; } .lz-nav .btn { flex: 1; }
 /* 16/12 R3 «Ascolta la lezione»: barra della voce in cima (pausa, velocità); a schermo solo il paragrafo che si sente, evidenziato
    (voce e testo identici insieme non aiutano); spento, torna il testo intero */

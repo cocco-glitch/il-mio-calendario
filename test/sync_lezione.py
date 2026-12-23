@@ -109,6 +109,23 @@ with sync_playwright() as p:
     sync(pwa, cla, ['lz-div'])
     ok(testi(pwa.evaluate(PRENDI, 'lz-div')) == ['A [p. 9].', 'B [p. 9].'], 'divisione diversa e vincitore senza testi: restano le schermate scritte')
 
+    # --- M1 (23/12): correzioni accettate in Claude («C'è un errore?»), con la PWA che salva DOPO la sua copia ancora sbagliata ---
+    C1 = dict(t=T, p='41', da='Tre fasci attorno alla vena [p. 41].', a='Tre fasci attorno all\'arteria [p. 41].')
+    C2 = dict(t=T + 1, p='41', d=dict(q='Quanti fasci?', giusta='b', opts=['a', 'b', 'c', 'd']), n=dict(q='Quanti fasci?', giusta='a', opts=['a', 'b', 'c', 'd']))
+    EN = dict(t=T + 2, p='2', da='Means tend to normal [p. 2].', a='Means tend to normal [p. 2]. Only for large samples [p. 2].')   # la nuova contiene la vecchia
+    vecchia = L('lz-cor', [S('Fasci', 41, C1['da'], altri={'breve': {'testo': 'In breve. ' + C1['da']}}, dom=[D('Quanti fasci?', 'b', [0], scelta='a')]), S('CLT', 2, EN['da'])], pos=1)
+    nuova = L('lz-cor', [S('Fasci', 41, C1['a'], altri={'breve': {'testo': 'In breve. ' + C1['a']}}, dom=[D('Quanti fasci?', 'a', [1], scelta='a')], corr=[C1, C2]), S('CLT', 2, EN['a'], corr=[EN])])
+    pwa.evaluate(METTI, [vecchia, T + 8000]); cla.evaluate(METTI, [nuova, T + 10])
+    sync(pwa, cla, ['lz-cor']); sync(pwa, cla, ['lz-cor'])
+    for nome, pg in (('PWA', pwa), ('Claude', cla)):
+        r = pg.evaluate(PRENDI, 'lz-cor'); s0, s1 = r['schermate']
+        ok(s0['testo'] == C1['a'] and s0['altri']['breve']['testo'].endswith(C1['a']) and s0['domande'][0]['giusta'] == 'a' and s0['domande'][0]['esiti'] == [1] and len(s0['domande']) == 1,
+           '%s · correzione: resta anche se la copia sbagliata è salvata dopo (%r)' % (nome, s0['testo']))
+        ok(s1['testo'] == EN['a'] and r['pos'] == 1, '%s · correzione che allunga la frase: applicata una volta sola; posizione della PWA tenuta' % nome)
+    ok(sync(pwa, cla, ['lz-cor']) == (0, 0), 'correzione: dopo la convergenza nessuna scrittura inutile')
+    inv = pwa.evaluate("([s, c]) => { const r = UnioneLz.correggi(s, c); return [r, UnioneLz.correggi(r, c)]; }", [vecchia['schermate'][0], [C1, C2, dict(t=T + 3, da=C1['a'], a=C1['da'])]])
+    ok(inv[0]['testo'] == C1['da'] and inv[0] == inv[1], 'correzione annullata: torna la frase di prima, anche riapplicando l\'elenco')
+
     ok(not pe1 and not pe2, 'nessun errore nelle pagine %s' % (pe1 + pe2)[:2])
     c1.close(); c2.close(); br.close()
 srv.shutdown()

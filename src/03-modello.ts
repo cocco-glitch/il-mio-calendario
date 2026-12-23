@@ -552,7 +552,29 @@ const UnioneLz = {
     a.forEach((d, k) => { if (qs.has(d.q)) return; qs.add(d.q); r.splice(k ? r.findIndex(x => x.q === a[k - 1].q) + 1 : 0, 0, d); });   // al suo posto: la variante dopo la sua domanda
     return r;
   },
+  /** M1 (23/12): correzioni accettate dallo studente, riapplicate a ogni unione: una copia vecchia che arriva dopo non riporta l'errore.
+   *  Le due copie si correggono prima di confrontarle; stesso elenco e stesso ordine ovunque, riapplicarle non cambia niente. */
+  correzioni(...l: unknown[]): CorrLezione[] {
+    const m = new Map(l.flatMap(x => UnioneLz.lista<CorrLezione>(x)).map(c => [JSON.stringify([c.t, c.da, c.a, c.d, c.n]), c] as [string, CorrLezione]));
+    return [...m].sort((x, y) => x[1].t - y[1].t || (x[0] < y[0] ? -1 : 1)).map(x => x[1]);
+  },
+  correggi(s: SchermataLezione, cc: CorrLezione[]): SchermataLezione {
+    const f = (x: string) => cc.reduce((y, c) => c.da && c.a && y.includes(c.da) && !(c.a.includes(c.da) && y.includes(c.a)) ? y.split(c.da).join(c.a) : y, x);
+    const r = { ...s, testo: f(s.testo || '') };
+    if (UnioneLz.ogg(s.altri)) r.altri = Object.fromEntries(Object.entries(s.altri!).map(([k, x]) => [k, { ...x!, testo: f(x!.testo) }]));
+    r.domande = UnioneLz.lista<DomandaLezione>(s.domande).map(d => {
+      let x = d.ripara ? { ...d, ripara: f(d.ripara) } : d;
+      for (const { d: da, n: a } of cc) if (da && a && da.q === x.q) {
+        const e = UnioneLz.arr(x.esiti) as number[], tiene = !a.opts || !x.scelta || a.opts.includes(x.scelta);
+        x = { ...x, ...a, scelta: tiene ? x.scelta : undefined };
+        if (a.opts && x.scelta && e.length) x.esiti = [...e.slice(0, -1), +(x.scelta === a.giusta)];   // la risposta già data si rilegge con la soluzione corretta
+      }
+      return x;
+    });
+    return r;
+  },
   schermata(v: SchermataLezione, a: SchermataLezione): SchermataLezione {
+    const cc = UnioneLz.correzioni(v.corr, a.corr); if (cc.length) { v = { ...UnioneLz.correggi(v, cc), corr: cc }; a = UnioneLz.correggi(a, cc); }
     const r = { ...v }, alt = { ...(UnioneLz.ogg(a.altri) ? a.altri : {}), ...(UnioneLz.ogg(v.altri) ? v.altri : {}) };
     if (!v.testo && a.testo) { r.testo = a.testo; r.livello = a.livello; if (a.modello) r.modello = a.modello; else delete r.modello; }
     else if (a.testo && a.livello !== v.livello && !alt[a.livello]) alt[a.livello] = UnioneLz.tm(a);
