@@ -139,6 +139,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `indice-segnalibri.js` | indicesegnalibri | 157 (18/12, utente «approvo»): indice di riserva dai segnalibri del PDF, solo quando le pagine d'indice non danno argomenti |
 | `diagnosi-indice.js` | diagnosiindice | 04/12: «Ripara errori» dell'indice, al primo uso |
 | `cartelle.js` | cartelle | 23/12 (bozza provata dall'utente): cartelle della Biblioteca, dove sta ogni materiale; caricato con biblioteca-ui.js |
+| `cartelle-viste.js` | cartelleviste | 23/12 (bozza provata dall'utente): riquadri delle cartelle, percorso e «Sposta in…»; caricato con la pagina della Biblioteca |
 | `biblioteca-ui.js` | bibliotecaui |  |
 | `biblioteca-pagina.js` | bibliotecapagina |  |
 | `studio-nuovo.js` | materiali, studionuovo | 22/12 «Studio unico» (utente via B, «si a entrambe»): lettura unica dei materiali e viste nuove di Studio, dietro l'interruttore; caricato alla prima apertura; tetto 10 KB |
@@ -169,7 +170,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `richiamo.js` | richiamo | 14/12 fusione F4: foglio del richiamo finale (uscito da sessione-studio.js) con la domanda d'esame che diventa flashcard |
 | `preparazione.js` | preparazione |  |
 | `archivio-quiz.js` | archivioquizcerca, archivioquizscrivi | U-030 (10/12): Cerca › Domande su tutti gli archivi (facciata ArchivioQuiz in app.js), al primo «Cerca»; D5 (a) (13/12): scrittura per record e migrazione delle domande dei quiz creati in app, all'apertura di un quiz o prima di generarne |
-| `strumenti-quiz.js` | gli altri 15: centro, centroui, codaquiz, codaquizqualita, codaquizrunner, codaquizui, contratto, diagnosiquiz, dossier, masterprompt, pianificazionequiz, profiliai, quoteui, strumentiquiz, validatore | si forma da solo con i moduli non assegnati |
+| `strumenti-quiz.js` | gli altri 16: centro, centroui, codaquiz, codaquizqualita, codaquizrunner, codaquizui, contratto, diagnosiquiz, dossier, masterprompt, pianificazionequiz, profiliai, quoteui, strumentiquiz, trascina, validatore | si forma da solo con i moduli non assegnati |
 | (non pubblicati) | conservati | controllati da tsc, fuori da dist/ |
 <!-- /mappa-chunk -->
 
