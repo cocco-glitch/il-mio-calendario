@@ -5,7 +5,7 @@ e si controlla che ogni archivio la riapra da sé: dati dell'app (DB), coda quiz
 registrazioni audio. In più: connessione chiusa durante una scrittura → la scrittura si rifà una volta su una nuova."""
 import os, http.server
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import attendi_async, servi
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
@@ -52,7 +52,7 @@ with sync_playwright() as p:
     ok(pg.evaluate(IN_IDB, 'idb-1') is None, 'la rimozione dopo la chiusura è avvenuta')
     ok(pg.evaluate('DB.modo') == 'idb', 'resta sull\u2019archivio completo (nessun ripiego su localStorage)')
     pg.evaluate("Stato.salva((" + REC + ")('idb-stato')); __sospendi(); Stato.salva((" + REC + ")('idb-stato2'))")
-    pg.wait_for_function("""() => new Promise(ok => { const q = indexedDB.open('il-mio-calendario'); q.onsuccess = () => { const d = q.result, g = d.transaction('records').objectStore('records').get('idb-stato2'); g.onsuccess = () => { ok(!!g.result); d.close(); }; }; })""")
+    attendi_async(pg, """() => new Promise(ok => { const q = indexedDB.open('il-mio-calendario'); q.onsuccess = () => { const d = q.result, g = d.transaction('records').objectStore('records').get('idb-stato2'); g.onsuccess = () => { ok(!!g.result); d.close(); }; }; })""")
     ok(pg.evaluate(IN_IDB, 'idb-stato2') == 'Titolo idb-stato2', 'Stato.salva dal flusso normale dell\u2019app arriva in IndexedDB dopo la chiusura')
 
     # 2. Connessione chiusa a metà scrittura: la transazione viene annullata, la scrittura si rifà una volta su una connessione nuova

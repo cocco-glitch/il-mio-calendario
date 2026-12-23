@@ -18,7 +18,7 @@ Uso: python3 test/cricchetto_deboli.py [--elenco]   (uscita 1 se una forma super
 import ast, os, re, sys, warnings
 FUNZIONE = re.compile(r'^\s*(function\b|\([^()]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>)')   # forma sicura; «async» resta fuori apposta
 # 23/12: lo stesso inganno dentro un involucro, «() => (async () => …)()»: torna una promessa, che per Playwright è già vera. Si usa comune.attendi_async
-PROMESSA = re.compile(r'^\s*(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*=>\s*(?:\{\s*return\s+)?(?:\(\s*async\b|(?:DB|CodaQuiz|CopieLocali|caches|indexedDB)\.\w+\([^)]*\)\s*(?:\.then\b|$)|Promise\b)|^[^\'"`]*\.then\(')
+PROMESSA = re.compile(r'^\s*(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*=>\s*(?:\{\s*return\s+)?(?:\(\s*async\b|(?:DB|CodaQuiz|CopieLocali|caches|indexedDB)\.\w+\([^)]*\)\s*(?:\.then\b|$)|(?:new\s+)?Promise\b)|^[^\'"`]*\.then\(')
 # rilievo 2 della revisione di b6f90df (19/12): prima bastava una «(» in testa, e «(a || b) && c» passava per una funzione
 for testo, atteso in [('() => x', True), ('(a, b) => a', True), ('x => x', True), ('function () { return 1 }', True),
                       ('(document.body) && x', False), ('(a || b) && c', False), ('async () => x', False), ('document.querySelector(".a")', False)]:
@@ -62,13 +62,19 @@ def esamina(percorso):
     # aiuti del file che restituiscono False invece di sollevare
     veri_falsi = {f.name for f in ast.walk(albero) if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))
                   and any(isinstance(r, ast.Return) and isinstance(r.value, ast.Constant) and r.value.value is False for r in ast.walk(f))}
+    costanti = {}
+    for n in ast.walk(albero):
+        if isinstance(n, ast.Assign) and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str):
+            for v in n.targets: costanti.setdefault(nome(v), []).append(n.value.value)
     for n in ast.walk(albero):
         if isinstance(n, ast.Call) and nome(n.func) in CONTROLLI and n.args and isinstance(n.args[0], ast.Constant) and n.args[0].value is True:
             trovati['ok(True'].append(n.lineno)
         if isinstance(n, ast.ExceptHandler) and len(n.body) == 1 and isinstance(n.body[0], ast.Pass):
             trovati['except: pass'].append(n.lineno)
-        if isinstance(n, ast.Call) and nome(n.func) == 'wait_for_function' and n.args and isinstance(n.args[0], ast.Constant) \
-                and isinstance(n.args[0].value, str) and (not FUNZIONE.match(n.args[0].value) or PROMESSA.search(n.args[0].value)):
+        # l'espressione: subito, o dentro attesa(pg.wait_for_function, …); scritta lì o in una costante del file (23/12, chiedi_barra: era sfuggita così)
+        a = n.args if isinstance(n, ast.Call) else []
+        x = a[0] if a and nome(n.func) == 'wait_for_function' else a[1] if len(a) > 1 and nome(n.func) == 'attesa' and nome(a[0]) == 'wait_for_function' else None
+        if any(not FUNZIONE.match(s) or PROMESSA.search(s) for s in ([x.value] if isinstance(x, ast.Constant) and isinstance(x.value, str) else costanti.get(nome(x), []) if isinstance(x, ast.Name) else [])):
             trovati['wait_for_function senza funzione'].append(n.lineno)
         if isinstance(n, ast.Call) and nome(n.func) == 'attesa' and n.args:
             a = n.args[0]
