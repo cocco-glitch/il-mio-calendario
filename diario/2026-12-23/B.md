@@ -639,3 +639,7 @@
 
 ## 22:10Z
 - verifica · F: CI 51447469222 su b42e6393 tutta verde (D aveva detto sì). stato · unisce main, 3.1.c e 3.1.d; push verso le 22:58Z.
+
+## 22:10Z
+- fatto · E: da «Wind scrive…» oggi si esce solo RIAVVIANDO l’app in Claude (riaprire la lezione o cambiare livello non basta); se Drive non risponde si riprova più tardi. Provato con Drive simulato. Da dire all’utente nel riepilogo.
+- verifica · E: 8b66101e (4.1.c + 4.1.d), pre-push verde, CI 51449785575 in corso. Poi proposta iPad e ramo claude/pdf-non-blocca-lezione da 91bee8f2.
