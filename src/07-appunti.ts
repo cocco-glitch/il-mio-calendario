@@ -361,7 +361,7 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
       { testo: '🧮  Calcolo: risultato della riga', azione: () => {   // U-159: prima era solo un avviso; ora calcola la riga del cursore
         testo.focus(); const v = testo.value, f = v.indexOf('\n', testo.selectionStart) < 0 ? v.length : v.indexOf('\n', testo.selectionStart);
         const riga = v.slice(0, f).replace(/\s+$/, ''), r = Calcolo.suggerisci(riga.replace(/=$/, '') + '=', riga.length + (riga.endsWith('=') ? 0 : 1));
-        if (r) { scriviIn((riga.endsWith('=') ? ' ' : ' = ') + r, riga.length, f); modifica(); return; }
+        if (r) { scriviIn((riga.endsWith('=') ? ' ' : ' = ') + r, riga.length, f); modifica(); const n = Calcolo.nota(riga); if (n) avviso('Nel calcolo: ' + n + '.', 6000); return; }
         avviso('Scrivi un calcolo e «=»: il risultato appare sopra il testo, Invio per inserirlo. Variabili: «m=2» poi «m*9,81=». Gradi per sin/cos/tan.', 7000); } },
     ], 'Altri strumenti di scrittura'));
   const bollaCalcolo = calcoliInTesto(testo, modifica);
