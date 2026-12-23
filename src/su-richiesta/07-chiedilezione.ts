@@ -78,8 +78,8 @@ const ChiediLezione = (() => {
   const torna = (v: number, n: string, circa = false) => Locale.numeri(n).some(x => x.l.some(y => { const d = Math.abs(Math.abs(+y) - Math.abs(v)), m = Math.abs(v); return d <= .15 * m && d <= .5001 / 10 ** (y.split('.')[1] || '').length || circa && d <= .05 * m; }));
   /** 23/12 (attacco di D): ciò che una frase nega non è detto. Via dal «non» alla fine dell'inciso («non meno di 30» resta detto) e «30 è sbagliato». */
   const detto = (x: string) => x.replace(/(?<!\p{L})(?:non|né|anziché|invece di)(?!\p{L})(?:(?![.!?;:,(]\s|\s(?:ma|e|però|quindi|solo|meno|più|oltre)\s).)*|\d[\d.,]*(?=\s+(?:\p{L}+\s+)?(?:(?:è|sono)\s+)?(?:non|sbagliat|errat|fals))|(?<!\p{L})(?:dici|scrivi|detto|scritto|tu[oae]i?)\s(?:che\s\p{L}+\s)?-?\d[\d.,]*/giu, '');
-  /** «-0,4 sta fra 0 e -1», «620 operai sono più di 500», «620 > 500», «900 mg è meno di 2 g», «superano la dose massima di 2 g»; il secondo numero sta nello stesso inciso. */
-  const CONFRONTO = /(-?\d+(?:[.,]\d+)*)([^.!?;:\d]{0,60}?)(?:(?:fra|tra|between)\s+(-?\d+(?:[.,]\d+)*)([^.!?;:,\d]{0,15}?)\s+(?:e|and)|(più\s(?:\p{L}+\s)?d|maggior|super|sopra|above|more|greater|>)|meno\s(?:\p{L}+\s)?d|minor|inferior|sotto|below|less|<)(?:(?!\s(?:e|ed|ma|però|mentre|and|but)\s)[^.!?;:,\d]){0,45}?(-?\d+(?:[.,]\d+)*)/giu;
+  /** «-0,4 sta fra 0 e -1», «620 operai sono più di 500», «620 > 500», «900 mg è meno di 2 g», «superano la dose massima di 2 g»; il secondo numero sta nello stesso inciso, o subito dopo («…, che è 2 g», «…, 2 g»; non «…, 50 è il massimo»). */
+  const CONFRONTO = /(-?\d+(?:[.,]\d+)*)([^.!?;:\d]{0,60}?)(?:(?:fra|tra|between)\s+(-?\d+(?:[.,]\d+)*)([^.!?;:,\d]{0,15}?)\s+(?:e|and)|(più\s(?:\p{L}+\s)?d|maggior|super|sopra|above|more|greater|>)|meno\s(?:\p{L}+\s)?d|minor|inferior|sotto|below|less|<)(?:(?!\s(?:e|ed|ma|però|mentre|and|but)\s)(?:[^.!?;:,\d]|,(?=\s(?:\d(?!\S*\s(?:\p{L}+\s)?(?:è|sono)\s)|che\s(?!non)|cioè\s|which\s)))){0,45}?(-?\d+(?:[.,]\d+)*)/giu;
   /** L'unità subito dopo un numero: parola e coda. Con una coda («mg/kg», «mg al giorno», «m²», «metri quadri») è un'altra unità. */
   const UNITA = /^\s*(?!(?:è|e|ed|sono|er[ao]n?o?|st?a(?:nno)?|rest\p{L}*|non|o|ma|quindi|perciò|perché|che|cioè|in|di|da|a|per|con|se|circa|is|are|was|and|or|so|but)(?!\p{L}))([%°\p{L}µ]+)((?:\^-?\d|\s*\/\s*\p{L}+|\s(?:per|al|alla|ogni|an?)\s\p{L}+|\sall['’]\p{L}+|\sl['’](?:ora|una)|\s(?:quadr|cub|orar|giornalier)\p{L}+)*)(?:\s(?:di|of)\s\p{L}+)?/iu;
   /** Massa, volume, lunghezza e tempo, IT ed EN: grandezza e valore di un'unità. Mesi, anni e temperature restano parole qualsiasi. */
@@ -129,7 +129,7 @@ const ChiediLezione = (() => {
     }
     const num = (x: string) => +Locale.numeri(x)[0].l[0], ha = (x: string, l: Set<string>) => [...valori(x)].some(y => l.has(y)), di = (x: string[] | null) => valori((x || []).join(' ; '));
     // chi ha detto per primo un numero: il libro, Wind (già controllato) o lo studente
-    let suo = cifre(libro); const lui = new Set<string>(), male = new Set<string>();
+    let suo = cifre(libro); const dal = valori(suo), lui = new Set<string>(), male = new Set<string>();
     for (const x of [...scambi, { q: domanda, r: '' }]) {
       const c = valori(suo); for (const y of valori(cifre(x.q))) if (!c.has(y)) lui.add(y);
       const w = cifre(x.r).replace(/\d+(?:[.,]\d+)*/g, y => ha(y, lui) ? ' ' : y); suo += '\n' + w; si.push(w);
@@ -151,7 +151,7 @@ const ChiediLezione = (() => {
     // «i tuoi 5 tempi», se nella domanda ne ha scritti cinque
     const retti = miei.filter(n => sono(n).some(y => regge.has(y)) || /(?<!\p{L})(?:tuoi|tue|quest[ei]|your|these)\s$/iu.test(t.slice(0, n.i)) && [domanda, ...scambi.map(x => x.q)].some(q => Locale.numeri(q).length === +n.n));
     const suoi = miei.filter(n => !retti.includes(n) && sono(n).some(y => lui.has(y)) && !forme(n).some(y => d.has(y) && male.has(y))); si.push(...[...retti, ...suoi].map(n => n.n));
-    return { tuoi: [...new Set(miei.filter(n => (retti.includes(n) || suoi.includes(n)) && sono(n).some(y => lui.has(y)) && (!esiti.has(n.n) || forme(n).some(y => usati.has(y)))).map(n => n.n + (pct(n) ? '%' : '')))], si: si.join(' ; ').replace(/(?<![\d.,])\d{4,}(?![.,]?\d)/g, n => n + ' ; ' + n.replace(/\B(?=(\d{3})+$)/g, ' ')) };
+    return { tuoi: [...new Set(miei.filter(n => (retti.includes(n) || suoi.includes(n)) && sono(n).some(y => lui.has(y)) && !sono(n).some(y => dal.has(y)) && (!esiti.has(n.n) || forme(n).some(y => usati.has(y)))).map(n => n.n + (pct(n) ? '%' : '')))], si: si.join(' ; ').replace(/(?<![\d.,])\d{4,}(?![.,]?\d)/g, n => n + ' ; ' + n.replace(/\B(?=(\d{3})+$)/g, ' ')) };
   }
   /** La risposta controllata, o `no` = che cosa non va (per l'unica seconda richiesta) e `resto` = ciò che si può mostrare lo stesso. */
   function leggi(j: any, c: CtxChiedi, oltre: PagChiedi[]): RispostaChiedi | { no: string; resto?: RispostaChiedi } {
