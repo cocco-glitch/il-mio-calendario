@@ -68,6 +68,7 @@ const Ricalcola = (() => {
     const T = () => Math.min(14, Math.max(.5, Math.round((+ore.value || ore0) * 2) / 2)), fuori = (e: EsitoR[]) => e.reduce((t, x) => t + x.fuori.length, 0);
 
     /** L'esame è così vicino che non entrano più argomenti nuovi: né i tagli né le ore cambiano qualcosa. */
+    const passato = (x: EsitoR) => x.r.data <= oggi, dettoPassato = (x: EsitoR) => 'L’esame di ' + nomeMateria(x.n.vincoliAI.materiaCodice) + ' è passato: per ricalcolare metti la data nuova.';
     const vicino = (x: EsitoR) => x.fuori[0] && Pianificatore.chiuso(x.n, oggi);
     /** L'intensità che regge le ore: sale da sola, oltre le 7 ore è «Personalizzata». */
     const livPer = (l: number, o: number) => { while (l < 4 && o > Pianificatore.configLivello(l).oreRealiMax) l++; return l; };
@@ -139,7 +140,7 @@ const Ricalcola = (() => {
         h('section.card', null, h('div.ric-num', null, num(nFatti, 'già fatti'), num(resta, 'restano'), num(nf, 'fuori')),
           h('p.ric-frase', null, h('b', null, nf ? 'Non ci sta tutto. ' : parziale ? 'Le lezioni ci stanno tutte, qualche quiz no. ' : 'Ci sta tutto. '), 'Servono ' + h1(servono) + ', ne hai ' + h1(hai) + ' prima dei ripassi finali'
             + (servono <= hai && e.some(x => !vicino(x) && (x.fuori.length || monco(x))) ? ', ma ' + (+liv.value < 4 ? 'l’intensità scelta limita lezioni e quiz di ogni giorno' : 'non entrano tutte prima dell’esame') : '') + '.'),
-          e.filter(vicino).map(x => h('p.tenue', null, nomeMateria(x.n.vincoliAI.materiaCodice) + ': in questi ultimi giorni il piano non mette argomenti nuovi.')), avvisi.map(t => h('p.tenue.piccolo', null, t))),
+          e.filter(vicino).map(x => h('p.tenue', null, passato(x) ? dettoPassato(x) : nomeMateria(x.n.vincoliAI.materiaCodice) + ': in questi ultimi giorni il piano non mette argomenti nuovi.')), avvisi.map(t => h('p.tenue.piccolo', null, t))),
         h('section.card', null, h('h3.card-titolo', null, piu ? 'La giornata di domani' : 'Il piano'),
           piu && tot ? h('div.ric-quote', { role: 'img', 'aria-label': e.map(x => nomeMateria(x.n.vincoliAI.materiaCodice) + ' ' + oreIt(di(x))).join(', ') }, e.map(x => di(x) ? h('i', { style: { '--c': coloreMateria(x.n.vincoliAI.materiaCodice), flex: String(di(x)) } }) : null)) : null,
           e.map(x => { const cod = x.n.vincoliAI.materiaCodice, d = h('input', { type: 'date', value: x.r.data, min: domani, 'aria-label': 'Data dell’esame, ' + nomeMateria(cod), onchange: async () => { if (d.value > oggi && await ContiRicalcolo.lontana(d.value)) { x.r.data = d.value; occ = undefined; rifai(); } else d.value = x.r.data; } }) as HTMLInputElement;
@@ -157,6 +158,7 @@ const Ricalcola = (() => {
     async function conferma(): Promise<void> {
       const no = campi(); if (no) { avviso(no); return; }
       await pronto; const e = ultimo; if (!e.length || esito.classList.contains('ric-attesa')) return;
+      const finito = e.find(passato); if (finito) { avviso(dettoPassato(finito)); return; }   // se no il piano si svuoterebbe
       const f = esito.querySelector<HTMLDetailsElement>('[data-ric=fuori]');
       if (f && !visto) { f.open = visto = true; f.scrollIntoView({ block: 'center' }); avviso('Guarda che cosa resta fuori, poi conferma.'); return; }
       const senza = !unita(p0).some(u => u.arg); if (senza && ord.s.value !== 'corso' && !chiesto) { chiesto = true; await ord.prima(); if (unita(p0).some(u => u.arg)) { rifai(); return conferma(); } }   // le etichette dell'AI cambiano l'ordine, non i numeri

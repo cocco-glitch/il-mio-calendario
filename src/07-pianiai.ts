@@ -261,10 +261,10 @@ const PianiAI = (() => {
   }
 
   /** 22/12: con questa data non si crea un piano: lo dice e risponde true. Con una data passata rispondeva «Le ore non bastano» e proponeva di togliere unità. */
-  function dataNo(d: string, giorni: number): boolean {
+  function dataNo(d: string, giorni: number, chiudi?: () => void): boolean {
     const n = d && giorni ? giorniA(d) : NaN, no = isNaN(n) ? 'Scegli la data e almeno un giorno.' : n < 0 ? 'La data dell’esame è già passata (' + dataBreve(daYmd(d)) + '): scegline una fra almeno 3 giorni.'
-      : n > 2 ? '' : 'L’esame è ' + ['oggi', 'domani', 'fra 2 giorni'][n] + ': un piano nuovo non fa in tempo a mettere lezioni. Scegli una data fra almeno 3 giorni; per ripassare c’è «Studia ora» in Oggi.';
-    if (no) avviso(no); return !!no;
+      : n > 2 ? '' : 'L’esame è ' + ['oggi', 'domani', 'fra 2 giorni'][n] + ': un piano nuovo non fa in tempo a mettere lezioni, gli ultimi giorni servono a ripassare. Per un altro esame scegli una data fra almeno 3 giorni.';
+    if (no) avviso(no, n >= 0 && chiudi ? 12000 : 4000, undefined, n >= 0 && chiudi ? [{ testo: 'Vai al ripasso', fn: () => { chiudi(); studioNuovo() ? vai('oggi') : vaiStudio('carte'); } }] : undefined); return !!no;
   }
   return { dataNo, apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, sceltaOrdine, ordine, titolo, titoloPerData, migraTitoli };
 })();

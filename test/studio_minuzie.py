@@ -31,7 +31,8 @@ with sync_playwright() as p:
         pg.locator('.foglio-testa button.forte', has_text='Crea').last.click(); pg.wait_for_selector('#avvisi .avviso, dialog[open] .pai-scala, dialog[open] .prof-passo')
         return pg.evaluate("() => [[...document.querySelectorAll('#avvisi .avviso')].map(x => x.textContent).join(' '), document.querySelectorAll('.pai-scala').length]")
     for g, parola in ((-3, 'già passata'), (0, 'è oggi'), (1, 'è domani'), (2, 'è fra 2 giorni')):
-        r = crea(g); ok(parola in r[0] and 'fra almeno 3 giorni' in r[0] and not r[1], 'M2 data a %d giorni: lo dice, senza la scala delle ore (%s)' % (g, r))
+        r = crea(g); ok(parola in r[0] and 'fra almeno 3 giorni' in r[0] and not r[1], 'M2 data a %d giorni: lo dice, senza la scala delle ore (%s)' % (g, r)); ok(('Vai al ripasso' in r[0]) == (g >= 0), 'M2 data a %d giorni: %s' % (g, 'offre «Vai al ripasso»' if g >= 0 else 'nessun ripasso per un esame passato'))
+    pg.locator('.avviso-azione', has_text='Vai al ripasso').click(); pg.wait_for_function("() => !document.querySelector('.pai-materia') && UI.scheda === (studioNuovo() ? 'oggi' : 'studio') && (studioNuovo() || UI.studioVista === 'carte')"); ok(pg.locator('.pai-materia').count() == 0, 'M2 «Vai al ripasso» chiude il modulo e porta al ripasso')
     pg.evaluate("() => document.querySelectorAll('dialog, .visore, .foglio-sfondo').forEach(x => x.remove())")
 
     pg.evaluate("UI.altroSez = 'dati'; vai('altro'); 0"); pg.wait_for_selector('.spazio button:has-text("Chiedi protezione")')

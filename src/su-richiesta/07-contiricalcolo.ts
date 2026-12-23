@@ -39,7 +39,7 @@ const ContiRicalcolo = (() => {
     if (!c.giorni) return 'Scegli almeno un giorno di studio.';
     if (c.da == null) return '';
     if (!c.da || !c.a) return 'Orari: scrivi sia «Dalle» sia «Alle».';
-    if (m(c.a) <= m(c.da)) return 'Orari: «Alle» (' + c.a + ') deve venire dopo «Dalle» (' + c.da + '), nello stesso giorno. Se studi fino a tardi scrivi 23:59.';
+    if (m(c.a) <= m(c.da)) return 'Orari: «Alle» (' + c.a + ') deve venire dopo «Dalle» (' + c.da + '), nello stesso giorno. Se studi fino a tardi scrivi 23:59 e accendi «Studia fino alle 23:59».';
     if (m(c.a) - m(c.da) < 30) return 'Orari: fra «Dalle» e «Alle» serve almeno mezz’ora.';
     if (!c.sera && Pianificatore.LIMITE_SERA - m(c.da) < 30) return 'Orari: il piano si ferma alle 21:30. Accendi «Studia fino alle ' + c.a + '» sotto «Alle», o anticipa «Dalle».';
     return '';
