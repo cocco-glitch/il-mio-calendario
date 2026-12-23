@@ -130,3 +130,10 @@
 - Online 15:39Z: 8394401e (Condividi un mazzo + un solo account per operazione), artefatto 1798040347-349f; verifica della PWA in corso.
 - Prossimo blocco: claude/integrazione-23b 9363ea05 (A f34d36f1 + R0), CI 51370070249, file in $S/art81. Serve l'ok dell'utente.
 - DECISIONI sui rimandi: pagina toccabile nei quiz solo dopo la risposta; la voce dice solo «Dalle diapositive». FIGURE: solo quella citata nella lezione; stessa figura in due fonti = quella del libro; due figure diverse con lo stesso scopo = descritte e aperte una dopo l'altra, nell'ordine del discorso; solo se resta ambiguo, tutte e due ridotte e affiancate, toccabili. Passate ad A.
+
+## 16:05Z
+- Online 15:57Z: 9363ea05 (R0, Annulla in Cerca, lezione.js alleggerito), artefatto 1798041488-aa42. Il primo pre-push è caduto su ripresi_errori G–H (360 px, testo 1,25); non riprodotto in 237 giri; secondo pre-push completo verde. Causa NON dimostrata: C ha trovato che artefatto_build.mjs ricostruiva la build durante gli E2E (corretto in 49331985), ma quel passo usa dist.
+- «Chiedi a Wind» 58619330: prova cieca superata (10/10, 5/5 assenti senza inventare, trappole ok; indizi 15/15 con la verifica passata). Tre ritocchi ad A (formula «E se ti chiedi», citazioni a raffica, una riga su «manca»). ~1.460 token a domanda.
+- A 0859a400 pagine in fila: CI 51371060006, D verifica.
+- P1 cartelle (C, f47cda2c): D NO: rinomina/eliminazione persa (fissa() con la data di adesso) e «Ripristina tutto» che non rimette le cartelle. C corregge. Poi parità esatta di data in unisciRec, commit a sé.
+- Da chiedere: tetto cartelle.js 2,5 KB (oggi 2.001 B). app.js 459 B liberi in tutto.
