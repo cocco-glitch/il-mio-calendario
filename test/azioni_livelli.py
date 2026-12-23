@@ -75,6 +75,10 @@ with sync_playwright() as p:
     pg.evaluate("async () => { await Stato.salva({ id: 'pl', type: 'evento', updatedAt: 0, titolo: 'Palestra', inizio: '2030-01-02T09:00', fine: '2030-01-02T10:00' }); }"); n0 = pg.evaluate(CONTA)
     LEGGI = "l => l.map(f => { const r = rapidoPer(f); return !r ? 'niente' : daCambiare(f, r) ? 'chiede' : 'crea'; })"
     r = pg.evaluate(LEGGI, CHIEDE); ok('crea' not in r, '%d frasi che cambiano o eliminano: nessuna crea da sola %s' % (len(r), [f for f, x in zip(CHIEDE, r) if x == 'crea']))
+    r = pg.evaluate(LEGGI, ["accorcia la riunione di domani a mezz'ora", 'la visita di giovedì è spostata alle 15', "allunga la lezione di martedì alle 18", 'la riunione di domani è alle 16 invece che alle 15', 'la lezione di sabato non si fa più'])
+    ok('crea' not in r, 'senza un verbo noto: articolo, tipo e «di giorno» in testa parlano di un evento che c\'è già (%s)' % r)
+    r = pg.evaluate(LEGGI, ['domani alle 9 la lezione di anatomia', 'portare i referti alla visita di domani', "l'esame di chimica il 14 gennaio", 'la visita dal dentista giovedì alle 15', 'chiamare Anna per la visita di giovedì domani alle 13'])
+    ok('chiede' not in r, 'e un impegno nuovo che la nomina si crea come prima (%s)' % r)
     r = pg.evaluate(LEGGI, CREA); ok(set(r) == {'crea'}, '%d impegni normali: si creano come prima, senza domande %s' % (len(r), [f for f, x in zip(CREA, r) if x != 'crea']))
     r = pg.evaluate("l => l.map(f => daCambiare(f, rapidoPer(f)).q)", ['anticipa la lezione di anatomia a domani alle 8', 'sposta dentista di domani alle 16', "cancella l'evento di domani", 'posticipa l’esame di storia del teatro al 20 gennaio', "cambia l'orario della lezione di domani", 'cancella tutto quello che ho domani', "cancella anche l'evento di oggi", 'annulla tutto domani'])
     ok(r == ['anatomia', 'dentista', '', 'storia del teatro', '', '', '', ''], 'che cosa si cerca: %s' % r)

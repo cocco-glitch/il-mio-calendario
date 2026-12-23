@@ -147,8 +147,13 @@ function rapidoPer(f: string): Rapido | null {
 const VERBO_CAMBIA = /\b(?:(?:cancell|elimin|annull|spost|rimand|anticip|posticip|modific|cambi|rinomin|lev)(?:iamo|ate|are|ar|a|i)|disdi(?:ci|re|r|te)|togli(?:ere|er|ete)?|rimuov(?:i|ere|er|ete)|rinvi(?:are|ar|ate|a)|svuot(?:are|ar|ate|a)|non (?:[a-z]+ ){1,2}piu)(?:(?:me|te|ce|glie)?(?:lo|la|li|le|ne)|mi|ci)?\b/;
 const COSA_CAL = '(?:event[oi]|lezion[ei]|esam[ei]|appuntament[oi]|visit[ae]|riunion[ei]|impegn[oi]|promemoria|attivita)\\b', DET = "(?:(?:il|lo|la|i|gli|le|(?:d|n|su|a|da)(?:el|ell|ello|ella|ei|egli|elle|l|llo|lla|i|gli|lle)|quest[oaei]|quell[oaei]?|quel|tutt[oaie]|mi[oae]|miei|nostr[oaie])\\s+|(?:(?:d|n|a)?[ea]?l?l|quest|quell)['’]\\s*)";
 const NOME_NOTO = new RegExp('\\b' + DET + '(?:' + DET + '|(?:prossim|ultim|prim|second)[oaie]\\s+)*' + COSA_CAL), QUANDO = '(?:oggi|domani|dopodomani|stasera|stamattina|(?:lune|marte|mercole|giove|vener)di|sabato|domenica|\\d{1,2}|mattina|pomeriggio|sera|settimana|mese)\\b';
+/** 23/12 (rilievo di D): «la visita di giovedì è spostata alle 15», «accorcia la riunione di domani»: articolo, tipo di evento e «di giorno» in testa, o dopo una parola sola, indicano
+ *  un evento che c'è già, qualunque sia il verbo. Più avanti nella frase no: «portare i referti alla visita di domani» è un impegno nuovo. */
+const GIA_LI = new RegExp("^(?:[a-z']+\\s+)?(?:" + DET + ')+' + COSA_CAL + "\\s*(?:di|del|dell'|della|delle)\\s*" + QUANDO);
 function daCambiare(f: string, r: Rapido): { q: string } | null {
-  const n = norm(f).replace(/[’]/g, "'").trim(), m = VERBO_CAMBIA.exec(n); if (!m || /^(?:ricorda|promemoria\b)/.test(n) || /\b(?:per|come)\s+$/.test(n.slice(0, m.index))) return null;   // «riunione per cambiare fornitore» è un impegno nuovo
+  const n = norm(f).replace(/[’]/g, "'").trim(), m = VERBO_CAMBIA.exec(n); if (/^(?:ricorda|promemoria\b)/.test(n)) return null;
+  if (GIA_LI.test(n)) return { q: '' };   // si apre il giorno
+  if (!m || /\b(?:per|come)\s+$/.test(n.slice(0, m.index))) return null;   // «riunione per cambiare fornitore» è un impegno nuovo
   const dopo = n.slice(m.index + m[0].length), senzaDet = dopo.replace(new RegExp('^\\s*(?:' + DET + ')*'), ' ').trim(), oggetto = (/^[\p{L}\d]{4,}/u.exec(senzaDet) || [''])[0];
   const esiste = () => !!oggetto && [...Stato.tutti<Evento>('evento'), ...Stato.tutti<Task>('task')].some(x => norm(x.titolo || '').split(/[^\p{L}\d]+/u).includes(oggetto));
   const giorno = QUANDO.replace(/\\b$/, ''), solo = new RegExp('^(?:tutt[oaie]\\s*)?(?:[\\p{L}\\d]+\\s+)?(?:(?:per|alle|il)\\s+)?' + giorno + '\\b', 'u');   // «annulla tutto domani», «togli dentista domani»
