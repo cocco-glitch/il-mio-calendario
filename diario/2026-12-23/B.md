@@ -283,3 +283,6 @@
 
 ## 18:23Z
 - IDEA DELL’UTENTE, in coda dopo Ricalcola: livello di partenza per argomento invece che per piano, e lezione adattata a ciò che lo studente sa già. Valutazione e progetto: diario/progetti/2026-12-23-livello-per-argomento/progetto.md. Nessun codice adesso.
+
+## 18:23Z
+- CI di F 51402785291 rossa SOLO su blocco_accesso: il test (righe 34-35) scavalca la mezzanotte di Roma se gira fra le 18:12 e le 20:36 UTC. Vale per tutti i rami, l’app è giusta. Lo corregge E nel prossimo push, senza allentare la prova. F tiene a03dc872 in locale e spinge dopo l’unione di A.
