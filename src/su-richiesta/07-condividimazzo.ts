@@ -5,8 +5,17 @@ type CartaFile = { f: string; r: string; tag?: string; inversa?: true };
 type MazzoFile = { nome: string; carte: CartaFile[]; sotto: MazzoFile[] };
 const CondividiMazzo = (() => {
   const FORMATO = 'mazzo-flashcard', PESO = 2e6, CARTE = 5000, IMG = /!\[[^\]]*\]\([^)]*\)/g;
-  /** Email, telefoni italiani o con prefisso, codici fiscali: ciò che si riconosce dalla forma. I nomi no, e lo si dice. */
-  const PERSONALI = /[\w.+-]+@[\w-]+\.[\w.-]*\w|(?:\+|\b00)\d{1,3}[\s.-]?\d(?:[\s.-]?\d){7,11}\b|\b3\d{2}[\s.-]?\d{3}[\s.-]?\d{3,4}\b|\b0\d{1,3}[\s/-]\d{5,8}\b|\b[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\b/gi;
+  /** Ciò che si riconosce dalla forma: email (anche «[at]»), IBAN, codici fiscali, link a file privati; i numeri li giudica `telefono`. I nomi no, e lo si dice. */
+  const PERSONALI = new RegExp([String.raw`[\w.+-]+\s?(?:@|[[(]at[\])])\s?[\w-]+(?:\s?(?:\.|[[(]dot[\])])\s?[\w-]+)+`, String.raw`\b[a-z]{2}\d{2}(?: ?[a-z0-9]{4}){3,7}(?: ?[a-z0-9]{1,3})?\b`,
+    String.raw`\b[a-z]{3} ?[a-z]{3} ?\d{2}[a-z]\d{2} ?[a-z]\d{3} ?[a-z]\b`, String.raw`(?:https?:\/\/)?(?:(?:drive|docs|photos|forms)\.google\.com|photos\.app\.goo\.gl|(?:www\.)?dropbox\.com|1drv\.ms|(?:www\.)?icloud\.com)\/\S+`,
+    String.raw`(?:\+|\b|\()\d[\d\s.\/()-]{6,}\d`].join('|'), 'gi');
+  /** Un numero di telefono, non una misura, una data o una serie di valori. */
+  function telefono(x: string, dopo: string): boolean {
+    if (/^\s?(?:[munkMGcd]?[mgslLJWVNKC]|Pa|Hz|mol|bpm|%|°|€|\$)(?![\p{L}])/u.test(dopo) || /^\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}/.test(x)) return false;
+    const g = x.match(/\d+/g) || [''], g0 = g[0] || '', est = /^(?:\+|00)/.test(x), n = g.join('').replace(/^(?:00)?39(?=[03]\d{8})/, '');
+    if (g.length > 1 && g.every(y => /00$/.test(y))) return false;
+    return est ? n.length >= 8 && n.length <= 15 : /^3\d{8,9}$/.test(n) ? g0.length > 2 || g0 === '39' : /^0[1-9]\d{5,9}$/.test(n) && g0.length > 1 && (g.length > 1 || n.length > 7);
+  }
   const testo = (x: unknown, n: number) => typeof x === 'string' ? x.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, n).trim() : '';
   /** Fino in fondo: tolta un'immagine, i pezzi intorno possono formarne un'altra. */
   const senzaImg = (s: string): string => { const t = s.replace(IMG, ''); return t === s ? s.trim() : senzaImg(t); };
@@ -35,7 +44,9 @@ const CondividiMazzo = (() => {
   /** Il testo con i dati riconosciuti in evidenza; null se non ce ne sono. */
   function segnato(t: string): Figlio[] | null {
     const out: Figlio[] = []; let i = 0;
-    for (const m of t.matchAll(PERSONALI)) { out.push(t.slice(i, m.index), h('mark', { style: { background: 'var(--sem-arancio-bg)', color: 'var(--sem-arancio)' } }, m[0])); i = m.index! + m[0].length; }
+    for (const m of t.matchAll(PERSONALI)) { if (/^[+(\d]/.test(m[0]) && !/[@[]|\(at/i.test(m[0]) && !telefono(m[0], t.slice(m.index! + m[0].length))) continue;
+      if (/^[a-z]{2}\d{2}/i.test(m[0]) && !/@/.test(m[0]) && m[0].replace(/\D/g, '').length < 12) continue;   // «CD28 sono…» non è un IBAN
+      out.push(t.slice(i, m.index), h('mark', { style: { background: 'var(--sem-arancio-bg)', color: 'var(--sem-arancio)' } }, m[0])); i = m.index! + m[0].length; }
     return i ? [...out, t.slice(i)] : null;
   }
   function apri(m: Mazzo): void {
@@ -69,8 +80,8 @@ const CondividiMazzo = (() => {
     avviso('Scaricato «' + f.name + '». Il tuo compagno lo apre da Flashcard › Importa.', 9000);
   }
   function crea(m: MazzoFile, padre: string | undefined, segno?: string): number {
-    const z = Carte.nuovoMazzo(m.nome, padre, segno ? { condiviso: segno } : {}); let n = Carte.riempi(z.id, m.carte);
-    for (const c of m.carte) if (c.inversa) { const x = Stato.prendi<Carta>('cr-' + Carte.hash(z.id + '|' + norm(c.f))); if (x) void Stato.salva({ ...x, inversa: true }, true); }
+    const z = Carte.nuovoMazzo(m.nome, padre, segno ? { condiviso: segno } : {}); let n = Carte.riempi(z.id, m.carte); const ids = Carte.idDi(z.id, m.carte);
+    for (const [k, c] of m.carte.entries()) if (c.inversa) { const x = Stato.prendi<Carta>(ids[k]); if (x) void Stato.salva({ ...x, inversa: true }, true); }
     for (const s of m.sotto) n += crea(s, z.id);
     return n;
   }
@@ -83,5 +94,5 @@ const CondividiMazzo = (() => {
     foglio({ titolo: 'Mazzo ricevuto', etichettaSalva: 'Importa', senzaBozza: true, corpo: h('div.modulo', { 'data-ricevuto': '' }, h('h3', null, d.nome), h('div', null, conta(d) + (n.mazzi > 1 ? ' in ' + n.mazzi + ' mazzi' : '') + ', tutte da imparare.'),
       h('div.tenue.piccolo', null, 'Le ha scritte un’altra persona: controllale sul tuo libro.'), vedi(tutte(d))), salva: () => { avviso('Importate ' + crea(d, padre, segno) + ' carte.'); fatto(); } });
   }
-  return { FORMATO, puro, grezzo, scrivi, apri, importa };
+  return { segnato, FORMATO, puro, grezzo, scrivi, apri, importa };
 })();

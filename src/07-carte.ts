@@ -118,15 +118,21 @@ const Carte = (() => {
     if (da.ctx && !a.ctx) a.ctx = da.ctx;
     Stato.salva(a, true); Stato.elimina(da.id);
   }
+  /** Gli id delle carte di un elenco. La prima con un fronte ha l'id di sempre (mazzo + fronte: rimportata, tiene i ripassi); un'altra con lo stesso fronte e un
+   *  retro diverso («CO» e «Co») ha il suo, prima cancellava la precedente senza dirlo. '' = identica a una già in elenco. */
+  function idDi(idMazzo: string, lista: { f: string; r: string }[]): string[] {
+    const visti = new Map<string, string>();
+    return lista.map(({ f, r }) => { const chi = f + '\n' + r, base = 'cr-' + hash(idMazzo + '|' + norm(f)), id = !visti.has(base) ? base : 'cr-' + hash(idMazzo + '|' + chi) + '-b';
+      if (visti.get(base) === chi || visti.has(id)) return ''; visti.set(id, chi); return id; });
+  }
   /** Crea/aggiorna le carte di un mazzo. Stessa domanda = stessa carta (i ripassi restano); domanda corretta di poco = stessa storia (U-012). */
   function riempi(idMazzo: string, lista: { f: string; r: string; tag?: string }[], immagini?: Map<string, string>): number {
     let n = 0;
-    const ids = new Set(lista.map(x => 'cr-' + hash(idMazzo + '|' + norm(x.f))));
+    const sost = (s: string) => !immagini ? s : s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (tutto, alt, src) => immagini.has(src) ? '![' + alt + '](drive:' + immagini.get(src) + ')' : tutto);
+    const voci = lista.map(x => ({ f: sost(x.f), r: sost(x.r), tag: x.tag })), idl = idDi(idMazzo, voci), ids = new Set(idl);
     const orfane = Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === idMazzo && !ids.has(c.id));   // carte del mazzo che il testo nuovo non contiene più
-    for (const x of lista) {
-      let f = x.f, r = x.r;
-      if (immagini) { const sost = (s: string) => s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (tutto, alt, src) => immagini.has(src) ? '![' + alt + '](drive:' + immagini.get(src) + ')' : tutto); f = sost(f); r = sost(r); }
-      const id = 'cr-' + hash(idMazzo + '|' + norm(f));
+    for (const [k, x] of voci.entries()) {
+      const { f, r } = x, id = idl[k]; if (!id) continue;
       const prima = Stato.prendi<Carta>(id);
       if (prima && prima.f === f && prima.r === r) continue;
       const nuova = { id, type: 'carta', updatedAt: 0, mazzo: idMazzo, f, r, tipo: isCloze(f) ? 'cloze' : 'base', inversa: prima ? prima.inversa : undefined, tag: x.tag || undefined } as Carta;
@@ -263,7 +269,7 @@ const Carte = (() => {
     if (nuove.length) Stato.notifica();
     return nuove;
   }
-  return { daErrori, idErrore, mazzoErrori, mazzi, carte, figli, albero, carteDi, leggi, daTesto, daMarkdown, collega, riempi, nuovoMazzo, importaFileDrive, importaCartellaDrive, aggiornaDaDrive, coda, conta, anteprima, valuta, mem, forza, voci, isCloze, hash };
+  return { idDi, daErrori, idErrore, mazzoErrori, mazzi, carte, figli, albero, carteDi, leggi, daTesto, daMarkdown, collega, riempi, nuovoMazzo, importaFileDrive, importaCartellaDrive, aggiornaDaDrive, coda, conta, anteprima, valuta, mem, forza, voci, isCloze, hash };
 })();
 
 // ---------- Rendering di una faccia (Markdown minimale, completamenti, immagini da Drive) ----------
