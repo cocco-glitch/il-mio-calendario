@@ -122,7 +122,7 @@ with sync_playwright() as pw:
         pg.evaluate("() => { document.querySelector('dialog[open] .visore-corpo').scrollTop = 260; document.querySelector('.lz-testo .linguetta').focus(); }")
         aspetta(pg, "() => document.activeElement.getBoundingClientRect().top >= document.querySelector('.lz-voce').getBoundingClientRect().bottom", 'G il fuoco non finisce sotto la barra fissa', ms=2000)
         k = quanti(pg); passo(pg); gesto(pg, 'fine', k, ('lg-giro', '1turn')); gesto(pg, 'domanda', k, ('lg-corpo', 'rotate(9deg)'))
-        passo(pg); aspetta(pg, '() => (' + CORRE + ')() === 0', 'D a voce finita Wind è fermo', ms=2500)
+        aspetta(pg, '() => (' + CORRE + ')() === 0', 'D a voce finita Wind è fermo', ms=2500)
         pg.locator('.masc-tasto').focus()
         pg.locator('.lz-dom .qz-opz').first.scroll_into_view_if_needed(); pg.evaluate("() => { const c = document.querySelector('dialog[open] .visore-corpo'); c.scrollTop = c.scrollHeight; }")
         aspetta(pg, "() => { const r = __w.getBoundingClientRect(), c = document.querySelector('dialog[open] .visore-corpo').getBoundingClientRect(); return __w.closest('.lz-bar') && r.top >= c.top && r.bottom <= c.top + 200; }", 'B alle domande Wind resta nella barra, in cima e in vista')

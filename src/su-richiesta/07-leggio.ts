@@ -62,10 +62,9 @@ const Leggio = (() => {
       const e = x instanceof Element && x.closest('.qz-appena') && x.querySelector('.qz-verdetto'); if (e) gesto(e.matches('.ok') ? 'giusta' : 'sbagliata'); })); });
     prendi(); mo.observe(D, { childList: true, subtree: true });
     return {
-      /** Inizia una riga: `el` = il paragrafo che si sente (null: titolo o, con `q`, l'invito alle domande). */
-      riga(el: Element | null, q: boolean): void {
-        chiave = 2; lettere = ''; if (!b) return; guarda();
-        if (q) { gesto('fine'); setTimeout(() => { if (tace) gesto('domanda'); }, GIRO); } if (!el) return;
+      /** Inizia una riga: `el` = il paragrafo che si sente (null: il titolo). */
+      riga(el: Element | null): void {
+        chiave = 2; lettere = ''; if (!b) return; guarda(); if (!el) return;
         const nudo = el.cloneNode(true) as Element; nudo.querySelectorAll('.linguetta').forEach(x => x.remove()); lettere = nudo.textContent!.toLowerCase();
         // parola chiave: un corsivo breve; se no il nome del concetto. Nessuno dei due: nessun cenno
         const c = [...el.querySelectorAll('em')].map(x => x.textContent!).find(x => x.length < lettere.length / 2) || corpo.querySelector('.lz-pos')!.textContent!.replace(/^.*? · /, '');
@@ -87,7 +86,11 @@ const Leggio = (() => {
         if (!b || si === legg) return; legg = si; base();
         if (!si) occhi?.cancel(); else if (muovi() && muoveOcchi()) occhi = o.animate(RIGO, { duration: 1500, iterations: Infinity });   // senza `composite: 'add'`: con quello il browser la calcola sul thread principale, 60 volte al secondo
       },
-      fine(): void { this.legge(false); zitto(); if (b) guarda(); },
+      /** Lettura finita. Con `q` (finito il concetto) Wind fa il giro e si volge alle domande, in silenzio, se intanto la voce non riparte. */
+      fine(q: boolean): void {
+        this.legge(false); zitto(); if (!b) return; guarda();
+        if (q) { gesto('fine'); setTimeout(() => { if (!legg && !tace) gesto('domanda'); }, GIRO); }
+      },
       via(): void {
         zitto(); mo.disconnect(); if (!b) return;
         occhi?.cancel(); o.remove(); s.remove(); b = null;

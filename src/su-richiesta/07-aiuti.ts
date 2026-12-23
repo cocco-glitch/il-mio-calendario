@@ -178,7 +178,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-23', 'Cambi voce mentre la lezione legge: chiuso il foglio riparte da sé, dallo stesso paragrafo.', ['ascolta']],
+    ['2026-12-23', 'Voce della lezione: se la cambi riparte da sé, dallo stesso paragrafo; finito il concetto tace, senza annunciare le domande.', ['ascolta']],
     ['2026-12-23', 'Il tuo Wind: scegli com’è, in Altro › Aspetto. In lezione legge da un libro sul leggio. La vista iniziale è con la barra.', ['tuowind']],
     ['2026-12-23', 'Biblioteca, «Tutti i libri»: un elenco solo, con la cartella di ognuno. Lì si filtra per Drive o dispositivo.', ['bibviste']],
     ['2026-12-23', 'Lezione: tocca «Figura 2.1» nel testo per vederla grande.', ['lezione']],

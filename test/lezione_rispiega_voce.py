@@ -7,7 +7,7 @@ lo dice (__passo), quindi nessuna attesa fissa.
 - C a schermo il paragrafo della rispiegazione che si sente è evidenziato (.lz-ripara p.ora); dal 21/12 l'evidenziatore avanza con la voce;
     con la voce accesa la spiegazione della risposta (.qz-box .lz-testo) resta visibile (prima era nascosta come il testo del concetto).
 - D Pausa/Riprendi nella stessa frase e velocità dal vivo anche sulla rispiegazione (tts.pause/resume/setRate, nessuna lettura nuova).
-- E finita la rispiegazione, il concetto riprende dal paragrafo interrotto (p0, p1, q); la rispiegazione non si rilegge.
+- E finita la rispiegazione, il concetto riprende dal paragrafo interrotto (p0, p1); la rispiegazione non si rilegge.
 - F variante sbagliata: nessuna rispiegazione nuova, nessuna lettura.
 - G voce spenta: la rispiegazione resta solo a schermo; riaccesa la voce si legge il concetto, non la rispiegazione già scritta.
 - I (M1, 23/12) «C'è un errore?»: aperto il foglio la voce è in pausa; salvata la correzione, «Riprendi» legge la frase nuova, mai quella vecchia.
@@ -126,9 +126,9 @@ with sync_playwright() as pw:
     pg.evaluate("() => __passo()"); aspetta(pg, ORA + ".startsWith('Se gli ioni')")
     pg.evaluate("() => __passo()")
     pg.wait_for_function("n => __s.letture.length === n + 1", arg=n, timeout=8000)
-    ok([x.get('id') for x in ult(pg)] == ['p0', 'p1', 'q'], 'E il concetto riprende dal paragrafo interrotto (%s)' % [x.get('id') for x in ult(pg)])
+    ok([x.get('id') for x in ult(pg)] == ['p0', 'p1'], 'E il concetto riprende dal paragrafo interrotto (%s)' % [x.get('id') for x in ult(pg)])
     ok(pg.evaluate("() => document.querySelectorAll('.lz-ripara p.ora').length") == 0, 'E finita la rispiegazione, nessun suo paragrafo evidenziato')
-    for _ in range(3): pg.evaluate("() => __passo()")
+    for _ in range(2): pg.evaluate("() => __passo()")
     aspetta(pg, "() => !document.querySelector('.lz-traccia span.ora')")
 
     # F. variante sbagliata: niente rispiegazione, niente voce

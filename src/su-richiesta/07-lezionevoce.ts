@@ -2,7 +2,7 @@
 // 07-lezionevoce.ts — R3 «Ascolta la lezione» (16/12/2026; scheda docs/scouting/2026-12-16-lezione-ascoltata.md, scelte dell'utente
 // 1a solo tocco, 2b voce di Claude nell'artefatto, 3a spazio senza alzare tetti). Chunk lezione-voce.js, caricato con la lezione.
 // L2 (20/12, lettore della lezione): per ogni concetto UNA lettura: titolo, paragrafi (righe con id «p<k>» e una pausa tra l'uno e
-// l'altro, gapBeforeMs), poi «Ora le domande sullo schermo». Le domande, gli esiti e le varianti NON si leggono: si guardano e si
+// l'altro, gapBeforeMs), poi silenzio. Le domande, gli esiti e le varianti NON si leggono: si guardano e si
 // toccano. Pausa e ripresa nella stessa frase (tts.pause/resume), velocità cambiata dal vivo (tts.setRate), barra a paragrafi che si
 // riempie con onLine/onPosition, salto al paragrafo prima o dopo. Una riga conta come «letta» solo quando è finita davvero (inizia la
 // riga dopo o la lettura si chiude): fermata a metà, si riprende da lì. Dove l'app Claude disegna il suo tasto audio (soundButton),
@@ -58,8 +58,8 @@ const LezioneVoce = (() => {
       righe.slice(salto).forEach(r => fatto.delete(pre + r.id)); fermo = zitto = false; ritento = 0; scrivi(); riavvia(); };
     const salta = (d: number) => vaiA(Math.max(0, Math.max(cur, 0) + d));
     const nP = () => righe.filter(r => r.id[0] === 'p').length;
-    /** Paragrafo che si sente (0…n−1): il titolo conta come il primo, «Ora le domande» come l'ultimo. */
-    const ilP = () => { const id = righe[cur]?.id || ''; return id[0] === 'p' ? +id.slice(1) : id === 'q' ? nP() - 1 : 0; };
+    /** Paragrafo che si sente (0…n−1): il titolo conta come il primo. */
+    const ilP = () => { const id = righe[cur]?.id || ''; return id[0] === 'p' ? +id.slice(1) : 0; };
     const aP = (k: number) => vaiA(righe.findIndex(r => r.id === 'p' + Math.max(0, Math.min(nP() - 1, k))));
     const ind = chip('indietro', () => salta(-1), icona('sx', 18), 'Paragrafo prima');
     const ava = chip('avanti', () => salta(1), icona('dx', 18), 'Paragrafo dopo');
@@ -136,7 +136,7 @@ const LezioneVoce = (() => {
     function linea(id?: string): void {
       const j = righe.findIndex(r => r.id === id); if (j < 0) return;
       if (cur >= 0 && cur < j) { ritento = 0; for (let k = cur; k < j; k++) fatto.add(pre + righe[k].id); }
-      cur = j; dura(righe[j]); const el = id![0] === 'p' ? dove()[+id!.slice(1)] : null; evidenzia(el, true); lg?.riga(el || null, id === 'q'); disegna();
+      cur = j; dura(righe[j]); const el = id![0] === 'p' ? dove()[+id!.slice(1)] : null; evidenzia(el, true); lg?.riga(el || null); disegna();
     }
     // «Per frase»: `dette` = le righe mandate alla voce, una per frase («p2», «p2.1»…); per barra, salto e «letto» restano i paragrafi (`righe`).
     // onLine arriva col primo suono: per non ridisegnare sulla prima sillaba si passa avanti nel silenzio tra due frasi, quando onPosition
@@ -185,7 +185,7 @@ const LezioneVoce = (() => {
     let aspetta = false;
     /** Legge le righe dalla `da`; `true` se sono state dette tutte (nessun cambio, pausa, salto o spegnimento nel frattempo). */
     async function leggi(da: number, g: number): Promise<boolean> {
-      cur = da; manca = ''; disegna(); const rr = righe.slice(da), ult = pre + rr[rr.length - 1].id; di = -1;
+      cur = da; manca = ''; disegna(); const rr = righe.slice(da), mie = rr.map(r => pre + r.id); di = -1;
       dette = perFrase ? rr.flatMap((r, j) => (typeof Pronuncia == 'undefined' ? [r.text] : Pronuncia.frasi(r.text)).map((text, k) => ({ id: r.id + (k ? '.' + k : ''), text, gapBeforeMs: k ? 300 : j ? 600 : undefined }))) : [];
       if (dette.length > 90) dette = [];   // il tts prende al massimo 100 righe: oltre, si torna ai paragrafi
       corpo.querySelector('.lz')?.classList.toggle('evid-voce', !!HL || !!dette[0]);
@@ -208,12 +208,12 @@ const LezioneVoce = (() => {
         }
       }
       if (g !== giro) return false;
-      fatto.add(ult); cur = -1; evidenzia(null, true); lg?.fine(); disegna(); return true;
+      mie.forEach(x => fatto.add(x)); cur = -1; evidenzia(null, true); lg?.fine(!attesa); disegna(); return true;   // finito il concetto Wind si volge alle domande; dopo una rispiegazione no
     }
     /** Aspetta che `f` sia vera (a ogni cambio della schermata); `false` se l'ascolto è ripartito. */
     const finche = (f: () => unknown, g: number) => new Promise<boolean>(ok => { const prova = () => g !== giro ? ok(false) : f() ? ok(true) : attese.push(prova); prova(); });
 
-    /** Una schermata, una lettura: titolo, paragrafi, «Ora le domande sullo schermo». Riparte a ogni cambio (posizione, livello, pausa).
+    /** Una schermata, una lettura: titolo e paragrafi, poi silenzio (23/12, utente: via «Ora le domande sullo schermo», rumore). Riparte a ogni cambio (posizione, livello, pausa).
      *  Prima la rispiegazione nuova (i suoi paragrafi, senza domanda né variante), poi il resto del concetto da dove era rimasto. */
     async function ciclo(g: number): Promise<void> {
       const i = lz.pos, sc = lz.schermate[i], N = lz.schermate.length, L = lz.livello;
@@ -226,8 +226,7 @@ const LezioneVoce = (() => {
         const en = lingua === 'en'; pre = d ? d.q : i + L + ':';
         dove = () => d ? corpo.querySelectorAll('.lz-q')[sc.domande.indexOf(d)]?.querySelectorAll('.lz-ripara>.qz-etich~p') || [] : corpo.querySelectorAll('.lz-testo p');
         righe = paragrafi(t).map((p, k) => ({ id: 'p' + k, text: via(p) })).filter(r => r.text);
-        if (!d) righe = [{ id: 't', text: (en ? 'Concept ' + (i + 1) + ' of ' : 'Concetto ' + (i + 1) + ' di ') + N + ': ' + sc.concetto + '.' }, ...righe,
-          { id: 'q', text: en ? 'Now the questions on the screen.' : 'Ora le domande sullo schermo.' }];
+        if (!d) righe = [{ id: 't', text: (en ? 'Concept ' + (i + 1) + ' of ' : 'Concetto ' + (i + 1) + ' di ') + N + ': ' + sc.concetto + '.' }, ...righe];
         const da = salto ?? righe.findIndex(r => !fatto.has(pre + r.id)); salto = null;
         if (da >= 0 && !await leggi(da, g)) return;
         if (d) lette.add(d); else if (!nuova()) { if (da < 0) disegna(); return; }
