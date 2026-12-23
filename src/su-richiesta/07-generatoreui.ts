@@ -52,7 +52,7 @@ function apriGeneratoreUI(base?: Partial<OpzGen>, sostituisci?: string): void {
           h('label.widget-riga', null, h('span.nome', null, 'Prima i più deboli', h('div.tenue.piccolo', null, 'Dentro ogni materia; le materie si alternano ogni giorno.')), interr(o.deboliPrima, b => o.deboliPrima = b)),
           h('div.tenue.piccolo', null, o.argomenti.length + ' scelti. La barra stima la debolezza. Il secondo giro richiede verifiche precedenti.'));
         const mats = Array.from(new Set(cat.map(x => x.m)));
-        for (const m of mats) corpo.appendChild(h('section.card', null, h('h2.card-titolo', { style: { color: coloreMateria(m) } }, formaMateria(m) + ' ' + nomeMateria(m)),
+        for (const m of mats) corpo.appendChild(h('section.card', null, h('h2.card-titolo', { style: { '--c': coloreMateria(m) } }, formaMateria(m) + ' ' + nomeMateria(m)),
           cat.filter(x => x.m === m).map(x => h('label.gen-arg', null,
             h('input', { type: 'checkbox', checked: scelti.has(x.k), onchange: (e: Event) => { const on = (e.target as HTMLInputElement).checked; o.argomenti = on ? o.argomenti.concat(x.k) : o.argomenti.filter(y => y !== x.k); } }),
             h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, Studio.etichetta(x.k) + ' · ' + x.t),

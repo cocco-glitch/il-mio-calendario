@@ -537,7 +537,7 @@ body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 .debole-gruppo { margin-top: 6px; }
 .debole-riga { display: grid; grid-template-columns: 1fr 90px 74px; gap: 10px; align-items: center; padding: 6px 0; font-size: 14px; }
 .debole-tipo { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.debole-tag { font-size: 12px; padding: 0 6px; border-radius: var(--r-pillola); background: var(--rosso); color: #fff; }
+.debole-tag { font-size: 12px; padding: 0 6px; border-radius: var(--r-pillola); background: var(--rosso); color: var(--sup); }
 .debole-barra { height: 8px; border-radius: var(--r-xs); background: var(--sup2); overflow: hidden; display: block; }
 .debole-barra span { display: block; height: 100%; }
 .debole-n { text-align: right; font-variant-numeric: tabular-nums; } .debole-n small { color: var(--tenue); }
@@ -639,7 +639,7 @@ canvas.festa { position: fixed; inset: 0; pointer-events: none; z-index: var(--z
    contenuto (barra delle sezioni, fogli, dialoghi, pulsanti neutri); il contenuto resta su superfici
    piene, leggibili. Senza backdrop-filter (o con vetro disattivato) tutto torna pieno.
    ============================================================ */
-.card-titolo[style*="--c"] { color: color-mix(in srgb, var(--c) 55%, var(--testo)); }   /* D1: prima il colore puro della materia, 2,17–2,80:1 */
+:is(.card-titolo, .gruppo-titolo, .sub-titolo, .pad-nome)[style*="--c"] { color: color-mix(in srgb, var(--c) 55%, var(--testo)); }   /* D1: prima il colore puro della materia, 2,17–2,80:1 */
 .forma-mat { color: color-mix(in srgb, var(--c, var(--testo)) 55%, var(--testo)); font-size: .8em; margin-right: 5px; display: inline-block; transform: translateY(-1px); }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -725,7 +725,8 @@ main.entra .card:nth-child(2) { animation-delay: .03s; } main.entra .card:nth-ch
 .qz-opz-b::before { content: ""; position: absolute; inset: 0; z-index: -1; transform-origin: left center; }
 .qz-opz-b.ok { color: var(--su-evid); } .qz-opz-b.ok::before { background: var(--evid); } .qz-opz-b.ok .qz-lett { background: transparent; color: var(--su-evid); border-color: var(--su-evid); font-weight: 600; }
 .qz-opz-b.ko::before { background: color-mix(in srgb, var(--rosso) 12%, var(--sup)); } .qz-opz-b.ko .qz-lett { background: transparent; color: var(--rosso); border-color: var(--rosso); font-weight: 600; }
-.qz-opz-b.spento { opacity: .6; } .qz-opz-b.escluso { opacity: .35; text-decoration: line-through; }
+.qz-opz-b.spento, .qz-opz-b.spento .qz-lett { color: var(--tenue); }   /* [A-13] con l'opacità .6 la lettera scendeva a 2,71:1 */
+ .qz-opz-b.escluso { opacity: .35; text-decoration: line-through; }
 .qz-tag { display: block; font-size: 12px; font-weight: 600;  margin-top: 3px; }
 .qz-spunta { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .qz-spunta path { stroke-dasharray: 1; }

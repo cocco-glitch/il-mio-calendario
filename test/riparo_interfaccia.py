@@ -69,6 +69,19 @@ with sync_playwright() as pw:
             s = pg.evaluate("() => { const g = document.querySelector('.gen-giorno'), a = g.getBoundingClientRect(), q = document.createRange(); q.selectNodeContents(g); const b = q.getBoundingClientRect(); return Math.abs(a.left + a.width / 2 - b.left - b.width / 2); }")
             ok(s < 1.5, 'A-5 lettera del giorno al centro del cerchio (scarto %.1f px)' % s)
         if k < 5: pg.locator('.gen-piede .btn').last.click(); pg.wait_for_function("k => document.querySelector('.gen-passo.attivo b').textContent === String(k)", arg=k + 1); pg.wait_for_function(FERMO)
+    # [A-6] titoli delle materie ed etichetta «debole» ≥ 4,5:1 con ogni colore della tavolozza; [A-13] opzioni non scelte ≥ 4,5:1
+    AUD = open(os.path.join(RAD, 'test', 'a11y_audit.js'), encoding='utf8').read()
+    for tema in ('chiaro', 'scuro'):
+        pg.context.close(); pg = pagina(br, tema=tema); apri(pg, "vai('oggi')")
+        pg.evaluate("""async () => { await caricaChunk('progressi.js', () => typeof sezionePuntiDeboli !== 'undefined');
+          window.puntiDeboli = () => ({ quiz: 3, gruppi: PALETTE_MATERIE.map((c, i) => ({ nome: 'Materia ' + i, colore: c, righe: [{ tipo: 'Calcolo', ok: 3, tot: 10 }] })) });
+          foglio({ titolo: 'Colori', corpo: h('div', null, sezionePuntiDeboli(), PALETTE_MATERIE.map((c, i) => h('div.card', null, h('h2.card-titolo', { style: { '--c': c } }, 'Card ' + i), h('h2.sub-titolo', { style: { '--c': c } }, 'Step ' + i), h('h3.pad-nome', { style: { '--c': c } }, 'Concetti ' + i))),
+            h('div.qz', null, h('button.qz-opz-b.spento', { disabled: true }, h('span.qz-lett', null, 'A'), h('span', null, 'Un’opzione non scelta')))) }); }""")
+        pg.wait_for_function(FERMO); foto(pg, 'colori-' + tema); r = [(x['testo'][:22], x['r']) for x in pg.evaluate('(' + AUD + ')(null)')['contrasto']]
+        k = [x for x in r if x[0] != 'A' and 'opzione' not in x[0]]; ok(not k, 'A-6 %s: titoli ed etichette ≥ 4,5:1 (%s)' % (tema, k[:4]))
+        k = [x for x in r if x[0] == 'A' or 'opzione' in x[0]]; ok(not k, 'A-13 %s: opzione non scelta ≥ 4,5:1 (%s)' % (tema, k))
+    src = {f: open(os.path.join(RAD, 'src', f), encoding='utf8').read() for f in ('su-richiesta/07-progressi.ts', 'su-richiesta/07-generatoreui.ts', 'su-richiesta/07-padronanzaui.ts', '07-studio.ts')}
+    r = [f for f, t in src.items() if re.search(r"titolo'|pad-nome'", t) and re.search(r"(?:titolo|pad-nome)', \{ style: \{ color: (?:g\.colore|col\b|coloreMateria|m ===)", t)]; ok(not r, 'A-6 nessun titolo scritto col colore puro della materia (%s)' % r)
     br.close()
 srv.shutdown()
 print('TUTTO OK riparo_interfaccia' if not err else 'FALLITI: ' + ' | '.join(err)); raise SystemExit(1 if err else 0)
