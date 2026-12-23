@@ -175,6 +175,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-23', 'Libro con più PDF: pagine numerate di seguito, la lezione usa solo quelle scelte.', ['lezione']],
     ['2026-12-23', 'Finita la lezione, Wind riprende i tuoi errori che c’entrano, anche di altre materie.', ['ripresi']],
     ['2026-12-23', 'App installata: si aggiorna da sola; in Altro, «Cerca aggiornamenti».', ['adesso']],
     ['2026-12-23', '«Crea piano» è un modulo solo: libro, indice o schede dei corsi, in «Parti da».', ['paischede']],
@@ -185,7 +186,6 @@ const Aiuti = (() => {
     ['2026-12-23', 'Indietro, Esc e un tocco fuori chiudono solo ciò che sta sopra, anche una figura.', ['lezione']],
     ['2026-12-23', 'Quiz da un libro: fino a 3 problemi con calcolo; se sbagli l’app dice perché.', ['quiztipi']],
     ['2026-12-23', 'Lezione: se qualcosa non torna, tocca «C’è un errore?»: Wind ricontrolla sul libro.', ['lezione']],
-    ['2026-12-23', 'Negli appunti 200+10%= fa 220. Corretti sin(45)^2 e log(1000)^2.', ['adesso']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

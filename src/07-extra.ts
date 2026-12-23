@@ -534,7 +534,7 @@ function pdfDelLibro(id: string, nome?: string): { l: LibroRec; f: PdfLibro } | 
 function fonteUnita(p: PkPiano | undefined, r: { fileId?: string; nomeFile?: string; pagine?: number[] } | undefined): { l: LibroRec; f: PdfLibro; base: number; da: number; a: number } | undefined {
   if (!r || !r.fileId) return undefined;
   const P = r.pagine || [], da = P[0], a = P[P.length - 1] ?? da;
-  if (r.fileId !== 'indice') { const x = pdfDelLibro(r.fileId, r.nomeFile); return x && { ...x, base: (x.f.segmentoDa || 1) - 1, da, a }; }
+  if (r.fileId !== 'indice') { const x = pdfDelLibro(r.fileId, r.nomeFile); return x && { ...x, base: ((inFila(x.l).pdf.find(f => f.id === x.f.id) || x.f).segmentoDa || 1) - 1, da, a }; }
   const vivo = (l?: LibroRec): l is LibroRec => !!l && !l.deleted && (l.pdf || []).some(f => f.id), v = (p as PkPianoAI | undefined)?.vincoliAI;
   let l = (v?.sorgentiDriveIds || []).map(id => pdfDelLibro(id)?.l).find(vivo);
   if (!l && v) {   // più libri della materia: vince quello che ha nell'indice più pagine d'inizio delle unità del piano (un indice = un libro)
@@ -544,7 +544,7 @@ function fonteUnita(p: PkPiano | undefined, r: { fileId?: string; nomeFile?: str
     l = m && voti.indexOf(m) === voti.lastIndexOf(m) ? c[voti.indexOf(m)] : undefined; }
   if (!l) return undefined;
   const aPdf = (s: number) => { for (const t of l!.mappa?.tratti || []) { const s0 = Number(t.stampDa); if (s0 && s >= s0 && t.pdfDa + s - s0 <= t.pdfA) return t.pdfDa + s - s0; } return s; };
-  const A = da == null ? 1 : aPdf(da), B = a == null ? A : aPdf(a), fs = l.pdf.filter(f => f.id);
+  const A = da == null ? 1 : aPdf(da), B = a == null ? A : aPdf(a), fs = inFila(l).pdf.filter(f => f.id);
   const f = fs.find(x => (x.segmentoDa || 1) <= A && A < (x.segmentoDa || 1) + (x.pagine || Infinity)) || fs[0], base = (f.segmentoDa || 1) - 1;
   return { l, f, base, da: A - base, a: B - base };
 }
@@ -554,7 +554,7 @@ const trattoUnita = (p: PkPiano | undefined, u: { fileId: string; nomeFile?: str
 /** SCOUT 6–7 (20/12): pagina stampata dell'ultima pagina del libro (file in fila, come QuizPiano.tratti; tratto della mappa che la
  *  contiene): la fine dell'ultimo argomento dell'indice (pagineArgomento). null senza mappa o con numeri romani. */
 function ultimaPaginaStampata(l: LibroRec): number | null {
-  let N = 0; for (const f of l.pdf || []) N = Math.max(N, (f.segmentoDa ? f.segmentoDa - 1 : N) + (f.pagine || 0));
+  let N = 0; for (const f of inFila(l).pdf || []) N = Math.max(N, (f.segmentoDa ? f.segmentoDa - 1 : N) + (f.pagine || 0));
   const t = N && l.mappa ? l.mappa.tratti.find(x => N >= x.pdfDa && N <= x.pdfA) : undefined;
   return t && /^\d+$/.test(String(t.stampDa)) ? +t.stampDa + N - t.pdfDa : null;
 }
@@ -594,7 +594,7 @@ function scegliLibro(titolo: string, opz: { materia?: string; serve?: 'pdf' | 'i
  */
 async function testoLibro(l: LibroRec, scelto?: (nome: string) => { file: Blob; versione: string } | undefined): Promise<PaginaTestoIdx[]> {
   const out: PaginaTestoIdx[] = [];
-  const seg = l.pdf.map(f => ({ nome: f.nome, base: f.segmentoDa ? f.segmentoDa - 1 : 0 })).sort((a, b) => a.base - b.base);
+  const seg = inFila(l).pdf.map(f => ({ nome: f.nome, base: f.segmentoDa ? f.segmentoDa - 1 : 0 })).sort((a, b) => a.base - b.base);
   for (const sg of seg) {
     const loc = scelto && scelto(sg.nome), p = l.pdf.find(f => f.nome === sg.nome), bib = p && p.id && p.id.startsWith('locale-') ? p.id : '';
     let pag: string[];

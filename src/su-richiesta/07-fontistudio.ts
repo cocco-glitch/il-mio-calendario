@@ -69,7 +69,7 @@ const FontiStudio = (() => {
     out.motivi.push('titolo esatto nell’indice');
     const p = MappaPagine.dallIndice(l.indice!, l.mappa, voce.capitolo);
     if (!p || p.pdfDa === null || p.pdfA === null) { out.motivi.push('confini PDF incompleti: conferma la corrispondenza delle pagine e la fine del capitolo'); return out; }
-    const seg = l.pdf.map(f => ({...f, base:(f.segmentoDa || 1)-1})).sort((a,b) => a.base-b.base);
+    const seg = inFila(l).pdf.map(f => ({...f, base:(f.segmentoDa || 1)-1})).sort((a,b) => a.base-b.base);
     seg.forEach((f,i) => {
       const da = Math.max(p.pdfDa!,f.base+1), a = Math.min(p.pdfA!,seg[i+1]?.base ?? p.pdfA!);
       if (da <= a) out.intervalli.push({file:f.nome,da:da-f.base,a:a-f.base});
@@ -87,6 +87,7 @@ const FontiStudio = (() => {
     if(!/^(?:[1-9]\d*|[ivxlcdm]+)$/i.test(t))throw Error('La citazione non indica una singola pagina precisa.');
     if(r.numerazione!=='pdf' && l.mappa?.affidabilita!=='esatta')throw Error('Conferma la corrispondenza delle pagine stampate prima del salto.');
     const assoluta=r.numerazione==='pdf'?Number(t):MappaPagine.aPdf(l.mappa,t);
+    // 23/12: niente inFila qui. Un riferimento con file e versione conta le pagine dentro il suo file: quelli già salvati non cambiano
     const pagina=assoluta===null?NaN:assoluta-(r.numerazione==='pdf'?0:(f.segmentoDa || 1)-1);
     if(!Number.isSafeInteger(pagina) || pagina<1 || !f.pagine || pagina>f.pagine)throw Error('La pagina citata è fuori dal PDF identificato.');
     return {file:f.nome,pagina};
@@ -104,7 +105,5 @@ const FontiStudio = (() => {
   /** A106: ultime pagine aperte nel libro, una voce per pagina, più recente prima. */
   const recenti=(l:LibroRec,v:PaginaRecenteStudio,max=6):PaginaRecenteStudio[]=>[v,...(l.pagineRecenti || []).filter((x:PaginaRecenteStudio)=>x.file!==v.file || x.pagina!==v.pagina)].slice(0,max);
   /** 16/12 (lezione L4): intervalli confermati (pagine dei file) → pagine del libro; una sola conversione per Studia, lezione e padronanza. */
-  const numeri=(l:LibroRec,iv:{file:string;da:number;a:number}[])=>[...new Set(iv.flatMap(x=>{const b=((l.pdf.find(f=>f.nome===x.file) || {}).segmentoDa || 1)-1;
-    return Array.from({length:x.a-x.da+1},(_,i)=>b+x.da+i);}))].sort((a,b)=>a-b);
-  return { risolvi, daIndice, conferma, firma, idLibro, intervalli, normalizza, paginaCitata, copertura, recenti, numeri };
+  return { risolvi, daIndice, conferma, firma, idLibro, intervalli, normalizza, paginaCitata, copertura, recenti };
 })();

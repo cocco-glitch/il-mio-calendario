@@ -1,0 +1,477 @@
+{
+ "solo": {
+  "pagina": [
+   [
+    "S.pdf",
+    0
+   ],
+   [
+    "S.pdf",
+    0
+   ],
+   [
+    "S.pdf",
+    0
+   ],
+   [
+    "S.pdf",
+    0
+   ],
+   [
+    "S.pdf",
+    0
+   ],
+   [
+    "S.pdf",
+    0
+   ],
+   [
+    "S.pdf",
+    0
+   ],
+   [
+    "S.pdf",
+    0
+   ]
+  ],
+  "citata": [
+   {
+    "file": "S.pdf",
+    "pagina": 2
+   },
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   {
+    "file": "S.pdf",
+    "pagina": 3
+   },
+   {
+    "file": "S.pdf",
+    "pagina": 9
+   }
+  ],
+  "fonti": [
+   [
+    "S.pdf",
+    2,
+    4,
+    {
+     "id": "pS",
+     "nome": "S.pdf",
+     "da": 2,
+     "a": 4
+    }
+   ]
+  ],
+  "numeri": [
+   [
+    2,
+    3,
+    4
+   ]
+  ],
+  "indice": [
+   [
+    {
+     "file": "S.pdf",
+     "da": 1,
+     "a": 2
+    }
+   ],
+   [
+    {
+     "file": "S.pdf",
+     "da": 3,
+     "a": 5
+    }
+   ],
+   []
+  ],
+  "tratti": [
+   [
+    {
+     "id": "pS",
+     "nome": "S.pdf",
+     "da": 1,
+     "a": 4
+    }
+   ],
+   [
+    {
+     "id": "pS",
+     "nome": "S.pdf",
+     "da": 4,
+     "a": 8
+    }
+   ],
+   [
+    {
+     "id": "pS",
+     "nome": "S.pdf",
+     "da": 10,
+     "a": 12
+    }
+   ]
+  ],
+  "basi": [
+   0
+  ],
+  "ultima": 22
+ },
+ "senza": {
+  "pagina": [
+   [
+    "S.pdf",
+    0
+   ],
+   [
+    "S.pdf",
+    0
+   ],
+   [
+    "S.pdf",
+    0
+   ],
+   [
+    "S.pdf",
+    0
+   ],
+   [
+    "S.pdf",
+    0
+   ],
+   [
+    "S.pdf",
+    0
+   ],
+   [
+    "S.pdf",
+    0
+   ],
+   [
+    "S.pdf",
+    0
+   ]
+  ],
+  "citata": [
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   "errore: La pagina citata è fuori dal PDF identificato."
+  ],
+  "fonti": [
+   [
+    "S.pdf",
+    2,
+    4,
+    {
+     "id": "pS",
+     "nome": "S.pdf",
+     "da": 2,
+     "a": 4
+    }
+   ]
+  ],
+  "numeri": [
+   [
+    2,
+    3,
+    4
+   ]
+  ],
+  "indice": [
+   [
+    {
+     "file": "S.pdf",
+     "da": 1,
+     "a": 2
+    }
+   ],
+   [
+    {
+     "file": "S.pdf",
+     "da": 3,
+     "a": 5
+    }
+   ],
+   []
+  ],
+  "tratti": [
+   [
+    {
+     "id": "pS",
+     "nome": "S.pdf",
+     "da": 1,
+     "a": 4
+    }
+   ],
+   [
+    {
+     "id": "pS",
+     "nome": "S.pdf",
+     "da": 4,
+     "a": 8
+    }
+   ],
+   [
+    {
+     "id": "pS",
+     "nome": "S.pdf",
+     "da": 10,
+     "a": 30
+    }
+   ]
+  ],
+  "basi": [
+   0
+  ],
+  "ultima": null
+ },
+ "parti": {
+  "pagina": [
+   [
+    "P 1-5.pdf",
+    0
+   ],
+   [
+    "P 1-5.pdf",
+    0
+   ],
+   [
+    "P 1-5.pdf",
+    0
+   ],
+   [
+    "P 6-12.pdf",
+    5
+   ],
+   [
+    "P 6-12.pdf",
+    5
+   ],
+   [
+    "P 6-12.pdf",
+    5
+   ],
+   [
+    "P 6-12.pdf",
+    5
+   ],
+   [
+    "P 6-12.pdf",
+    5
+   ]
+  ],
+  "citata": [
+   {
+    "file": "P 1-5.pdf",
+    "pagina": 2
+   },
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   {
+    "file": "P 1-5.pdf",
+    "pagina": 3
+   },
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   {
+    "file": "P 6-12.pdf",
+    "pagina": 2
+   },
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   {
+    "file": "P 6-12.pdf",
+    "pagina": 4
+   }
+  ],
+  "fonti": [
+   [
+    "P 1-5.pdf",
+    2,
+    4,
+    {
+     "id": "p1",
+     "nome": "P 1-5.pdf",
+     "da": 2,
+     "a": 4
+    }
+   ],
+   [
+    "P 6-12.pdf",
+    2,
+    4,
+    {
+     "id": "p2",
+     "nome": "P 6-12.pdf",
+     "da": 2,
+     "a": 4
+    }
+   ]
+  ],
+  "numeri": [
+   [
+    2,
+    3,
+    4
+   ],
+   [
+    7,
+    8,
+    9
+   ]
+  ],
+  "indice": [
+   [
+    {
+     "file": "P 1-5.pdf",
+     "da": 1,
+     "a": 2
+    }
+   ],
+   [
+    {
+     "file": "P 1-5.pdf",
+     "da": 3,
+     "a": 5
+    }
+   ],
+   []
+  ],
+  "tratti": [
+   [
+    {
+     "id": "p1",
+     "nome": "P 1-5.pdf",
+     "da": 1,
+     "a": 4
+    }
+   ],
+   [
+    {
+     "id": "p1",
+     "nome": "P 1-5.pdf",
+     "da": 4,
+     "a": 5
+    },
+    {
+     "id": "p2",
+     "nome": "P 6-12.pdf",
+     "da": 1,
+     "a": 3
+    }
+   ],
+   [
+    {
+     "id": "p2",
+     "nome": "P 6-12.pdf",
+     "da": 5,
+     "a": 7
+    }
+   ]
+  ],
+  "basi": [
+   0,
+   5
+  ],
+  "ultima": 22
+ },
+ "due": {
+  "pagina": [
+   [
+    "B.pdf",
+    0
+   ],
+   [
+    "B.pdf",
+    0
+   ],
+   [
+    "B.pdf",
+    0
+   ],
+   [
+    "B.pdf",
+    0
+   ],
+   [
+    "B.pdf",
+    0
+   ],
+   [
+    "B.pdf",
+    0
+   ],
+   [
+    "B.pdf",
+    0
+   ],
+   [
+    "B.pdf",
+    0
+   ]
+  ],
+  "citata": [
+   {
+    "file": "A.pdf",
+    "pagina": 2
+   },
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   {
+    "file": "A.pdf",
+    "pagina": 3
+   },
+   {
+    "file": "A.pdf",
+    "pagina": 9
+   },
+   {
+    "file": "B.pdf",
+    "pagina": 2
+   },
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   "errore: La pagina citata è fuori dal PDF identificato.",
+   {
+    "file": "B.pdf",
+    "pagina": 3
+   },
+   {
+    "file": "B.pdf",
+    "pagina": 9
+   }
+  ],
+  "fonti": [
+   [
+    "A.pdf",
+    2,
+    4,
+    {
+     "id": "pA",
+     "nome": "A.pdf",
+     "da": 2,
+     "a": 4
+    }
+   ],
+   [
+    "B.pdf",
+    2,
+    4,
+    {
+     "id": "pB",
+     "nome": "B.pdf",
+     "da": 2,
+     "a": 4
+    }
+   ]
+  ]
+ }
+}

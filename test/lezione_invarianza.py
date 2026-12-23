@@ -230,7 +230,7 @@ with sync_playwright() as p:
         pg.wait_for_function("() => !!document.querySelector('.fonti-contesto .lz-entra')", timeout=8000)
         tasto = pg.locator('.fonti-contesto .lz-entra')
         ok(not tasto.is_visible(), '5 senza lezione e senza chiave: nessun tasto (la PWA non crea lezioni)')
-        ns = pg.evaluate("([sk, lib]) => { const l = Stato.prendi(lib), s = trovaScheda(sk).s; return FontiStudio.numeri(l, FontiStudio.risolvi(l, { chiave: s.id, titolo: s.titolo }).intervalli); }", [sk, lib])
+        ns = pg.evaluate("([sk, lib]) => { const l = Stato.prendi(lib), s = trovaScheda(sk).s; return numeriLibro(l, FontiStudio.risolvi(l, { chiave: s.id, titolo: s.titolo }).intervalli); }", [sk, lib])
         lz2 = json.loads(json.dumps(LZ_IT)); lz2.update(id=pg.evaluate("([f, p]) => Lezione.idDi(f, p)", [lib, ns]), fileId=lib, pagine=ns, pos=1)
         pg.evaluate(METTI, [lz2, T])
         chiudi(pg)

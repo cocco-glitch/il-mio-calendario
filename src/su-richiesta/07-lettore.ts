@@ -52,7 +52,7 @@ const Lettore = (() => {
       const lato = h('aside.lettore-lato', { hidden: true, 'aria-label': 'Indice e ricerca' });
       let mis = false;   // R-8.2: corrispondenza delle pagine in misura, in sottofondo (U-204)
       const area = h('div.lettore-area', null, tela);
-      const offset = pdf.segmentoDa ? pdf.segmentoDa - 1 : 0;   // parte di un libro diviso: pagina del libro = offset + pagina del file
+      const offset = ((l && inFila(l).pdf.find(f => f.id === pdf.id) || pdf).segmentoDa || 1) - 1;   // parte di un libro diviso: pagina del libro = offset + pagina del file
       const stampata = (n: number) => { const s = l && l.mappa ? MappaPagine.aStampata(l.mappa, n + offset) : null; return s != null && String(s) !== String(n) ? ' · p. ' + s : ''; };
       const fonte = async (n: number) => doc ? { doc, n } : pz && pz(n);
       async function mostra(): Promise<void> {

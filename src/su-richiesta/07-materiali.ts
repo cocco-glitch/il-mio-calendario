@@ -48,10 +48,10 @@ const Materiali = (() => {
     }
     // Lezioni: la voce del piano da cui è nata; se no le stesse pagine dello stesso libro
     const lez = Stato.tutti<LezioneRec>('lezione').filter(z => !z.deleted && z.schermate?.length), pag = new Map<string, string>();
-    if (lez.some(z => !viva(z.piano))) U.forEach(z => { const f = fonteUnita(z.p, z.x); if (f) { const k = f.l.id + ':' + (f.base + f.da) + '-' + (f.base + f.a); pag.set(k, pag.has(k) ? '' : z.u); } });
+    if (lez.some(z => !viva(z.piano))) U.forEach(z => { const f = fonteUnita(z.p, z.x); if (f) for (const [t, b] of [['', (f.f.segmentoDa || 1) - 1], ['f', f.base]] as const) { const k = t + f.l.id + ':' + (b + f.da) + '-' + (b + f.a); pag.set(k, pag.has(k) ? '' : z.u); } });
     for (const z of lez) {
       const n = z.schermate.length, i = Math.min(Math.max(z.pos || 0, 0), n - 1), manca = z.schermate.some(s => !s.testo), fine = i === n - 1 && !manca;
-      l.push({ t: 'lez', id: z.id, u: viva(z.piano) || pag.get(z.fileId + ':' + z.pagine[0] + '-' + z.pagine[z.pagine.length - 1]) || '', tit: z.titolo || 'Lezione', quando: z.updatedAt, n: n - 1 - i, st: fine ? 2 : 1,
+      l.push({ t: 'lez', id: z.id, u: viva(z.piano) || pag.get((z.fila ? 'f' : '') + z.fileId + ':' + z.pagine[0] + '-' + z.pagine[z.pagine.length - 1]) || '', tit: z.titolo || 'Lezione', quando: z.updatedAt, n: n - 1 - i, st: fine ? 2 : 1,
         sotto: manca ? 'da completare in Claude' : fine ? plurale(n, 'parte vista', 'parti viste') : 'parte ' + (i + 1) + ' di ' + n });
     }
     // Appunti e mappe: legame diretto; quelli salvati prima del 22/12 con le stesse regole del menu della voce (mai a caso)

@@ -238,12 +238,33 @@ const conMappaConcetti = () => caricaChunk('mappa-concetti.js', () => typeof Map
 const conMappa = (f: () => void): void => void conMappaConcetti().then(f, () => avviso('Mappa non disponibile: controlla la connessione.'));
 function apriMappaLibro(id: string, ricostruisci = false): void { conMappa(() => void MappaConcetti.apriLibro(id, ricostruisci)); }
 function apriMappaConcetti(id: string): void { conMappa(() => void MappaConcetti.apriConcetti(id)); }
+/** 23/12: più PDF nello stesso libro senza «parte dal p. N»: le pagine del secondo avevano gli stessi numeri del primo. Qui i file stanno in fila: il PDF
+ *  dell'indice tiene i suoi numeri (la mappa vale per lui), gli altri continuano dopo l'ultima pagina. Un PDF solo, o parti già numerate: lo stesso
+ *  oggetto. La copia non si salva mai. `basi` (LezioneRec.fila) = le basi di quando la lezione è nata, un file arrivato dopo sta in coda; una lezione
+ *  di prima ({}) resta coi numeri di prima. */
+function inFila(l: LibroRec, basi?: Record<string, number>): LibroRec {
+  const ps = l.pdf || [], soli = ps.filter(f => !f.segmentoDa), note = !!basi && Object.keys(basi).length > 0; if (!soli.length || ps.length < 2 && !(note && basi![ps[0].nome])) return l;
+  const primo = !ps.some(f => f.segmentoDa === 1) && (soli.find(f => f.id && f.id === l.indicePdf) || soli.find(f => f.id) || soli[0]), base = new Map<PdfLibro, number>();
+  let fine = ps.reduce((m, f) => f === primo || f.segmentoDa ? Math.max(m, (f.segmentoDa || 1) - 1 + (f.pagine || 1e4)) : m, 0);
+  for (const f of [...soli.filter(f => f.id), ...soli.filter(f => !f.id)]) if (f !== primo) { base.set(f, fine); fine += f.pagine || 1e4; }
+  if (!base.size && !note) return l;
+  return { ...l, pdf: ps.map(f => f.segmentoDa ? f : { ...f, segmentoDa: (basi ? basi[f.nome] ?? (note ? base.get(f) ?? fine : 0) : base.get(f) || 0) + 1 }) };
+}
+/** Intervalli dei file del libro → numeri di pagina del libro intero, senza doppioni. */
+const numeriLibro = (l: LibroRec, iv: { file: string; da: number; a: number }[], di = inFila(l)): number[] => [...new Set(iv.flatMap(x => Array.from({ length: x.a - x.da + 1 },
+  (_, i) => (di.pdf.find(f => f.nome === x.file)?.segmentoDa || 1) - 1 + x.da + i)))].sort((a, b) => a - b);
+/** Le pagine con cui aprire la lezione di una scheda: quelle di adesso; se la lezione c'è già coi numeri di prima del 23/12 (più PDF nel libro), quelli. */
+function pagineLezioneDi(l: LibroRec, iv: { file: string; da: number; a: number }[], voce: string): number[] {
+  const ns = numeriLibro(l, iv), v = numeriLibro(l, iv, inFila(l, {})), lz = Stato.tutti<LezioneRec>('lezione').filter(z => !z.deleted && z.fileId === l.id), ha = (p: number[]) => lz.filter(z => z.pagine.join() === p.join());
+  return v.join() !== ns.join() && !ha(ns).length && ha(v).some(z => !z.fila && z.voce === voce) ? v : ns;
+}
 /** Allineamento R5 2 (16/12): l'unica conversione «pagina n del libro → PDF che la contiene e pagina nel file = n − base». Prima i PDF
  *  con il file; libro a parti: l'ultima parte che comincia entro n (anche se l'elenco non è in ordine); libro intero: il PDF dell'indice.
  *  La usano apriLibroA, PaginaLibro (foto del quiz, figure della lezione), FontiStudioDrive (lezione da Drive) e DiagnosiIndice. */
 function pdfDiPagina(l: LibroRec, n: number): { f: PdfLibro; base: number } | undefined {
+  l = inFila(l);
   const ps = l.pdf.some(x => x.id) ? l.pdf.filter(x => x.id) : l.pdf, seg = ps.some(x => x.segmentoDa);
-  const f = seg ? ps.filter(x => (x.segmentoDa || 1) <= n).sort((a, b) => (b.segmentoDa || 1) - (a.segmentoDa || 1))[0] : ps.find(x => x.id === l.indicePdf) || ps[0];
+  const f = seg ? ps.filter(x => (x.segmentoDa || 1) <= n).sort((a, b) => (b.segmentoDa || 1) - (a.segmentoDa || 1) || +(b.id === l.indicePdf) - +(a.id === l.indicePdf))[0] : ps.find(x => x.id === l.indicePdf) || ps[0];
   return f && { f, base: seg ? (f.segmentoDa || 1) - 1 : 0 };
 }
 /** Il libro aperto nel lettore alla pagina stampata `pag` (con la corrispondenza delle pagine, se c'è): Biblioteca e linguetta «p. N» delle mappe. */

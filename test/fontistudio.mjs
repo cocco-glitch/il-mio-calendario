@@ -7,6 +7,8 @@ for (const f of ['07-mappapagine.ts', '07-fontistudio.ts']) {
   const path = 'src/su-richiesta/' + f;
   if (fs.existsSync(path)) vm.runInContext(ts.transpileModule(fs.readFileSync(path, 'utf8'), {compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText, sb);
 }
+// inFila sta in app.js (07-appunti.ts): qui la funzione vera, presa dalla sorgente
+vm.runInContext(ts.transpileModule(/^function inFila[\s\S]*?^}/m.exec(fs.readFileSync('src/07-appunti.ts', 'utf8'))[0], {compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText, sb);
 const F = vm.runInContext('typeof FontiStudio === "undefined" ? null : FontiStudio', sb);
 let ok = 0, ko = 0;
 function t(nome, fn) { try { fn(); ok++; console.log('  ✓ ' + nome); } catch(e) { ko++; console.log('  ✗ ' + nome + ' — ' + e.message); } }
