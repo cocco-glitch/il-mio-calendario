@@ -20,7 +20,7 @@ Leggi in quest'ordine: handoff §1–§3 e ruoli §2 e §4 su Drive, poi la tua 
 - Aperto: gesto sull'iPad con l'app vera; frasi (e7534e10, rilievi a, b, c di D); «Accendi l'audio» in quiz e flashcard; «Materiali collegati» nella scheda del libro.
 
 ## A, D
-Appunti chiesti alle 17:05Z: arrivano con la prossima consegna. A: e4930172 (CI 51390270396, D da sentire), barra «Chiedi a Wind» in arrivo, tetto chiesto all'utente 6 KB.
+Appunti chiesti alle 17:05Z: arrivano con la prossima consegna. A: e4930172 (CI 51390270396, D da sentire), barra «Chiedi a Wind» in arrivo, tetto di chiedi-lezione.js 6 KB approvato.
 
 ## E, F (solo se l'utente le apre)
 Mini-prompt completi in ruoli §7. E: modulo Rimandi, poi figure dal testo. F: aspetto di Wind.

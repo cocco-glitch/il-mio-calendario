@@ -171,3 +171,5 @@
 - F: aspetto di Wind. mascotte.js e vento.js quasi pieni: file nuovo a richiesta, tetto da chiedere col peso vero.
 - Mappa dei rimandi e delle fonti (SCOUT 26 e 25) e bozza di Wind in diario/progetti.
 - Biblioteca: 4d7eef75, C ha finito, D verifica. Tetto di chiedi-lezione.js 6 KB: chiesto all'utente, ancora senza risposta.
+- Utente: «sì, 6 KB per «Chiedi a Wind» va bene» → tetto di chiedi-lezione.js 6 KB APPROVATO (non la messa online).
+- A e4930172: D SÌ (CI 51390270396 da finire); una bassa sui PDF omonimi, ad A nel commit della barra.
