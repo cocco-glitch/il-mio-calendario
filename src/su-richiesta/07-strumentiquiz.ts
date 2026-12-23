@@ -325,7 +325,7 @@ const StrumentiQuiz = (() => {
           await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');   // 04/12: stessa pulizia della Biblioteca (solo argomenti)
           const v = IndiceArgomenti.daTesto(testoIndice.value);
           if (!v.length) { notaC.textContent = 'Nessuna voce con numero di pagina riconosciuta.'; return; }
-          salva({ ...rec!, indice: v }); notaC.textContent = v.length + ' voci dell’indice salvate.';
+          salva({ ...rec!, indice: v }); seSalvato(notaC, v.length + ' voci dell’indice salvate.');
         } }, '📑 Leggi indice'), notaC);
       // --- prova a 3 pagine ---
       const sezProva = h('div');

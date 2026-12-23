@@ -216,7 +216,7 @@ const QuizScrivi = (() => {
       const rec: QCreato = { id: idQuiz, type: 'qcreato', updatedAt: 0, titolo: t, pianoId:pre.pianoId, voceId:pre.voceId, materia: materia.value, argomento: st || t, cosa: 'leggero', testoIncollato: estratti.value.trim(), fonti: estratti.value.trim() ? [{ id: 'testo-incollato', nome: 'Estratti selezionati', pagine: '' }] : [], domande, creato: new Date().toISOString(), modelli: [], scartate: 0 };
       salvataggio = true;
       try { await ArchivioQuiz.pronto(); await ArchivioQuiz.salvaQuiz(rec); } catch { salvataggio = false; avviso('Salvataggio interrotto. Riprova.'); return; }
-      avviso('Salvato: ' + domande.length + (domande.length === 1 ? ' domanda.' : ' domande.'));
+      seSalvato(avviso, 'Salvato: ' + domande.length + (domande.length === 1 ? ' domanda.' : ' domande.'));
       v.chiudi(); CreaQuiz.apri(rec);
     };
     const aggiornaPipe = () => { svuota(pipe); pipe.append(pannelloPipeline(step.value.trim())); };

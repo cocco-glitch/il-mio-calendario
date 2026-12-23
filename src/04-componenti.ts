@@ -241,6 +241,16 @@ function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: {
   if (Date.now() - ultimoTocco.t < 1000) { const b = el.getBoundingClientRect(); el.style.setProperty('--ox', Math.round(Math.max(0, Math.min(b.width, ultimoTocco.x - b.left))) + 'px'); }
   if (durataMs > 0) setTimeout(via1, durataAvviso(testo, !!(azioni && azioni.length)));
 }
+/** 23/12 (voce 43): dice `si` solo quando ciò che si è appena salvato è sul disco. Stato.salva non rifiuta a memoria piena (avvisa e ritenta), quindi chi lo
+ *  aspetta non sa com'è andata. Disco che rifiuta, o muto da 4 s: «Non ancora salvato», che si corregge appena la scrittura riesce.
+ *  `dove`: l'elemento (se intanto ci scrive qualcun altro non si tocca più) o una funzione. */
+function seSalvato(dove: HTMLElement | ((t: string) => void), si: string): void {
+  let mio = typeof dove === 'function' ? '' : dove.textContent;
+  const di = (t: string) => { if (t === mio) return; if (typeof dove === 'function') dove(mio = t); else if (dove.textContent === mio) dove.textContent = mio = t; };
+  const no = () => di('Non ancora salvato'), tardi = setTimeout(no, 4000);
+  const guarda = (): void => { clearTimeout(tardi); if (Stato.nonSalvati) { no(); setTimeout(guarda, 1000); } else di(si); };
+  void Stato.scritto().then(guarda);
+}
 let ultimoTocco = { x: 0, t: 0 };
 if (typeof document !== 'undefined') document.addEventListener('pointerdown', e => { ultimoTocco = { x: e.clientX, t: Date.now() }; }, true);
 /** 14/12 effetti: il movimento è permesso (né «riduci movimento» del sistema né Animazioni: no). */

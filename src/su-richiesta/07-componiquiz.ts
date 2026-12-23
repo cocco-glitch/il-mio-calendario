@@ -125,8 +125,9 @@ const ComponiQuiz = (() => {
         const giuste = new Set((r.dettagli || []).filter(e => e.ok).map(e => e.id)), sb = (r.dettagli || []).filter(e => !e.ok && skDi.has(e.id)).length;
         const errate = lista.filter(d => !giuste.has(d.id)).map(d => [d.sk, d.id] as [string, string]);
         const box = document.querySelector('.qz-carta');
-        if (box) box.appendChild(h('p.tenue.piccolo.misto-riga', null, '🧩 Padronanza aggiornata su ' + parti.size + (parti.size === 1 ? ' scheda' : ' schede') + ' · il punteggio delle schede non cambia'
-          + (sb ? ' · ' + sb + (sb === 1 ? ' sbagliata torna' : ' sbagliate tornano') + ' in «Quiz da rifare»' : '')));
+        const riga = h('p.tenue.piccolo.misto-riga'); box?.append(riga);
+        seSalvato(riga, '🧩 Padronanza aggiornata su ' + parti.size + (parti.size === 1 ? ' scheda' : ' schede') + ' · il punteggio delle schede non cambia'
+          + (sb ? ' · ' + sb + (sb === 1 ? ' sbagliata torna' : ' sbagliate tornano') + ' in «Quiz da rifare»' : ''));
         if (o.esame && !salvata) {
           salvata = true;
           const ad = new Date(), id = 'sim-' + (r.tentativo || inizio);

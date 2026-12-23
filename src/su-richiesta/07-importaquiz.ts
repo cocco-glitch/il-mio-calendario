@@ -422,7 +422,7 @@ const ImportaQuiz = (() => {
           const t0 = performance.now(), inn = salva(t, sc, etichetta, { accumula: g.tipo === 'parti', rapporto });
           console.info('ImportaDrive.salva', t.k, t.domande, 'domande', Math.round(performance.now() - t0), 'ms');
           svuota(zona); btn.textContent = 'Reimporta';
-          esito.textContent = '✓ ' + t.domande + ' domande in Banca · ' + dove(inn) + (g.tipo === 'parti' && !g.chiusura ? ' · il piano arriverà con il file di chiusura' : '');
+          seSalvato(esito, '✓ ' + t.domande + ' domande in Banca · ' + dove(inn) + (g.tipo === 'parti' && !g.chiusura ? ' · il piano arriverà con il file di chiusura' : ''));
           listaInnesti(gia);
           avviso('📥 ' + Studio.sigla(t.k) + ' → ' + dove(inn), 5000, () => { f.chiudi(); vai('oggi'); });
         }));
@@ -436,7 +436,7 @@ const ImportaQuiz = (() => {
       if (x.imcpack) {   // U-075: l'export dell'app rientra da qui come corso (Dominio.importa, lo stesso di «Importa .imcpack»)
         const esito = h('div.tenue.piccolo');
         const btn = h('button.btn', { type: 'button', 'aria-label': 'Importa come corso ' + x.name, onclick: () => {
-          try { const r = Dominio.importa(x.imcpack); btn.disabled = true; esito.textContent = '✓ «' + r.pk.titolo + '»: ' + r.domande + ' domande' + (r.scartate ? ' (' + r.scartate + ' scartate perché incomplete)' : '') + '. Lo trovi in Studio.'; }
+          try { const r = Dominio.importa(x.imcpack); btn.disabled = true; seSalvato(esito, '✓ «' + r.pk.titolo + '»: ' + r.domande + ' domande' + (r.scartate ? ' (' + r.scartate + ' scartate perché incomplete)' : '') + '. Lo trovi in Studio.'); }
           catch (e: unknown) { esito.textContent = '✗ ' + String(e instanceof Error ? e.message : e); }
         } }, 'Importa come corso') as HTMLButtonElement;
         lista.appendChild(h('div.cat-riga', null, h('div', { style: { flex: '1', minWidth: '0' } }, h('div.forte', { style: { overflowWrap: 'anywhere' } }, x.name),

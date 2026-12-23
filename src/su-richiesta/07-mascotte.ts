@@ -145,7 +145,7 @@ const Mascotte = (() => {
         const carte = (((r.j && r.j.carte) || []) as { f?: unknown; r?: unknown }[]).filter(c => c && c.f && c.r).map(c => ({ f: String(c.f), r: String(c.r) }));
         if (!carte.length) throw Error('nessuna carta');
         const m = Carte.nuovoMazzo(ctx.pagina.libro + ' · p. ' + ctx.pagina.n), n = Carte.riempi(m.id, carte);
-        att.textContent = 'Fatto: ' + n + ' flashcard nel mazzo «' + m.nome + '» (Studio › Flashcard).'; umore('felice');
+        seSalvato(att, 'Fatto: ' + n + ' flashcard nel mazzo «' + m.nome + '» (Studio › Flashcard).'); umore('felice');
       } catch (e) { att.textContent = 'Non riesco a creare le flashcard: ' + IA.leggibile(e) + '.'; umore('confusa'); }
       return;
     }
@@ -163,9 +163,9 @@ const Mascotte = (() => {
       const m = messaggio('lei', '…'); umore('pensa');
       const r = await Assistente.leggi(f, r0);
       if (!r || r == 'foglio') { m.textContent = r ? 'Scegli nel foglio cosa fare.' : 'Non ho creato nulla.'; umore('neutra'); return; }
-      const rec = creaDaRapido(r); m.textContent = 'Fatto: ' + descriviRapido(r) + (r.ai == false ? ' (letto senza AI)' : '') + '.'; umore('felice');
+      const rec = creaDaRapido(r), scrivi = (t: string) => { const s = h('span'); m.replaceChildren(s); seSalvato(s, t); }; scrivi('Fatto: ' + descriviRapido(r) + (r.ai == false ? ' (letto senza AI)' : '') + '.'); umore('felice');
       const apri = (): void => { const a = Stato.prendi<Rec>(rec.id); if (a && !a.deleted) { if (a.type === 'task') apriTask(a as Task); else apriEvento(a as Evento); } };
-      m.append(h('div.bottoni', null, h('button.btn-testo', { type: 'button', onclick: () => { Stato.elimina(rec.id); m.textContent = 'Annullato: «' + r.titolo + '» non c\'è più.'; } }, 'Annulla'),
+      m.append(h('div.bottoni', null, h('button.btn-testo', { type: 'button', onclick: () => { Stato.elimina(rec.id); scrivi('Annullato: «' + r.titolo + '» non c\'è più.'); } }, 'Annulla'),
         h('button.btn-testo', { type: 'button', onclick: apri }, 'Modifica'))); return;
     }
     if (!IA.unaChiave) { umore('confusa'); messaggio('lei', rispostaLocale(f)); return; }

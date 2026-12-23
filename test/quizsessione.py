@@ -1,7 +1,7 @@
 """Quiz riprendibile e strumenti locali: reload, bozze, note, contrassegni, isolamento, guasti."""
 import functools, http.server, os, re, threading, subprocess
 from playwright.sync_api import sync_playwright
-from comune import abbina, servi, ruolo_url
+from comune import abbina, disco, ruolo_url, servi
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 subprocess.run(['node', 'test/quizsessione.mjs'], check=True)
@@ -101,7 +101,7 @@ with sync_playwright() as p:
     page.get_by_role('dialog', name='Revisione dei dubbi').get_by_role('button', name=re.compile(r'^1 · .*Dubbio · Quanta energia\?$')).click()
     page.get_by_role('button', name='Note rapide', exact=True).click()
     assert note.input_value().startswith('La mia nota temporanea')
-    page.get_by_role('button', name='Salva come appunto').click()
+    disco(page, 'pieno'); page.get_by_role('button', name='Salva come appunto').click(); page.get_by_role('button', name='Non ancora salvato').wait_for(); disco(page)   # 23/12: «creato» solo quando è sul disco
     page.get_by_role('button', name='Appunto creato').click()
     assert page.evaluate("Stato.tutti('appunto').length") == 1
     assert page.evaluate("Stato.tutti('carta').length") == 0

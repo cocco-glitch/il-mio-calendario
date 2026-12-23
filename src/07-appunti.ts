@@ -636,7 +636,7 @@ function apriCornell(a: Appunto, copri = false): void {
     if (!copri) azioni.append(h('button.btn-testo', { onclick: () => spiegamelo(a, s) }, '🗣 Spiegamelo'));
     if (copri) {
       const voti = () => h('div.carte-voti', null, ['Non ricordavo', 'A fatica', 'Bene', 'Facile'].map((t, i) => h('button.voto.voto-' + (i + 1), { onclick: () => {
-        Appunti.valutaSezione(a, s.id, i + 1); svuota(azioni); azioni.append(h('span.tenue.piccolo', null, '✓ registrato'));
+        Appunti.valutaSezione(a, s.id, i + 1); svuota(azioni); const fatto = h('span.tenue.piccolo'); azioni.append(fatto); seSalvato(fatto, '✓ registrato');
         if (++fatte === sez.length) avviso('🧠 Appunto ripassato. Le sezioni più deboli torneranno prima.');
       } }, h('b', null, t))));
       azioni.append(h('div.tenue.piccolo', null, 'Prova a ripetere a voce (o a scrivere) la sezione partendo dagli spunti, poi scopri.'),
@@ -648,7 +648,7 @@ function apriCornell(a: Appunto, copri = false): void {
   v.corpo.append(h('div.cornell', null, !manoVuota(a.mano) ? fotoMano(a.mano!) : null, righe,
     err.length ? h('div.cornell-riassunto', null, h('b', null, '⚠️ Sbagliate nei quiz di ' + Studio.etichetta(a.sub!) + ' (' + err.length + ')'),
       err.slice(0, 8).map(d => h('details.dom-voce', null, h('summary', null, d.q), h('div', null, h('b', null, 'Risposta: '), d.giusta), d.spieg ? h('div.tenue.piccolo', null, d.spieg) : null,
-        h('button.btn-testo', { onclick: (e: Event) => { Appunti.aggiungiRiga(a, '- ' + d.q.replace(SEP_CARTA, ' ') + ' :: ' + d.giusta); (e.target as HTMLElement).textContent = '✓ aggiunta come flashcard'; } }, '➕ Aggiungi all\'appunto come flashcard'))),
+        h('button.btn-testo', { onclick: (e: Event) => { Appunti.aggiungiRiga(a, '- ' + d.q.replace(SEP_CARTA, ' ') + ' :: ' + d.giusta); seSalvato(e.target as HTMLElement, '✓ aggiunta come flashcard'); } }, '➕ Aggiungi all\'appunto come flashcard'))),
       h('div.tenue.piccolo', null, 'Se una manca dall\'appunto, aggiungila come riga «domanda :: risposta».')) : null,
     (() => { const c = Appunti.citatoDa(a); return c.length ? h('div.cornell-riassunto', null, h('b', null, '🔗 Citato in'), c.map(x => h('button.btn-testo', { onclick: () => { v.chiudi(); apriCornell(x); } }, x.titolo))) : null; })(),
     h('div.cornell-riassunto', null, h('b', null, 'Riassunto'), a.riassunto ? h('div', null, a.riassunto)
@@ -769,7 +769,7 @@ function rigaAppuntoErrore(d: Domanda): HTMLElement | null {
   return h('div.dom-appunto', null,
     best ? h('details', null, h('summary', null, '📝 Nel tuo appunto: ' + best.a.titolo + ' › ' + best.s.titolo), (() => { const el = h('div.tenue.piccolo'); el.innerHTML = htmlCarta(best!.s.testo.replace(SEP_CARTA, ' → '), 'mostra'); return el; })())
       : h('div.tenue.piccolo', null, '📝 Il tuo appunto «' + a0.titolo + '» non sembra parlarne.'),
-    h('button.btn-testo', { onclick: (e: Event) => { Appunti.aggiungiRiga(a0, '- ' + d.q.replace(SEP_CARTA, ' ') + ' :: ' + d.giusta); (e.target as HTMLElement).textContent = '✓ aggiunta a «' + a0.titolo + '»'; } }, '➕ Aggiungi all\'appunto come flashcard'));
+    h('button.btn-testo', { onclick: (e: Event) => { Appunti.aggiungiRiga(a0, '- ' + d.q.replace(SEP_CARTA, ' ') + ' :: ' + d.giusta); seSalvato(e.target as HTMLElement, '✓ aggiunta a «' + a0.titolo + '»'); } }, '➕ Aggiungi all\'appunto come flashcard'));
 }
 
 // ---------- v0.33: modelli di pagina ----------
