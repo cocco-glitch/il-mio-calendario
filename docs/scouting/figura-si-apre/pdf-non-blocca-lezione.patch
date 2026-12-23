@@ -1,75 +1,169 @@
-From cbd3071e8c0ba78c369db952c6ded7193551cdce Mon Sep 17 00:00:00 2001
+From ad0aa85249d55784a9f509e712708489a7b31f77 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Wed, 23 Dec 2026 22:16:04 +0000
-Subject: [PATCH] La lezione non dipende dalle figure: se Drive rifiuta o non
- manda un blocco del PDF, si scrive lo stesso
+Date: Wed, 23 Dec 2026 23:19:24 +0000
+Subject: [PATCH] =?UTF-8?q?Lezione=20in=20Claude:=20non=20dipende=20dalle?=
+ =?UTF-8?q?=20figure=20n=C3=A9=20da=20un=20Drive=20che=20non=20risponde?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
-In Claude un PDF oltre i 9 MB arriva a blocchi. Un blocco rifiutato o senza risposta lasciava la lezione su «Wind scrive…»,
-e se ne usciva solo riavviando l'app (già online).
-- il rifiuto arriva a chi aspetta il documento, e l'immagine mancata non resta in memoria come assente;
-- senza risposta si scrive senza figure: 15 s dove c'è una didascalia, 2 s dove non c'è, 45 s nelle pagine scansionate;
-- figure arrivate tardi: un avviso con «Mostra», il testo che si legge non si sposta.
-Prova: test/lezione_figure_lente.py, rosso su 40753cfb. Connettore Drive simulato, pdf.js vero.
+In Claude un PDF oltre i 9 MB arriva a blocchi da Drive. Un blocco rifiutato o senza risposta fermava la lezione su «Wind scrive…» o
+«Leggo le pagine…», e le figure tornavano solo riavviando l'app (già online).
+- tempo massimo nel punto unico delle letture da Drive: 60 s un contenuto, 20 s elenchi e date; mai le scritture;
+- la spiegazione aspetta le figure 15 s dove c'è una didascalia, 2 s dove non c'è, 45 s nelle pagine scansionate; subito se Drive rifiuta;
+- figure in ritardo: mai scartate, mai inserite mentre la voce parla; entrano alla prima pausa, a fine lettura o con «Mostra»;
+- errore con la causa giusta, «Prova di nuovo» richiede davvero e su rete lenta riusa la risposta in arrivo;
+- Wind nel lettore: la domanda parte dopo 15 s anche senza la figura della pagina.
+Prova: test/lezione_figure_lente.py, rosso su 40753cfb. Connettore, voce e AI simulati, pdf.js vero.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01BbhZrk2sLtkbSHvGQhBPrq
 ---
- docs/MANUTENZIONE.md               |  1 +
- src/su-richiesta/07-aiuti.ts       |  1 +
- src/su-richiesta/07-figurelibro.ts |  4 +-
- src/su-richiesta/07-lezione.ts     | 18 +++++++--
- src/su-richiesta/07-paginalibro.ts |  2 +-
- src/su-richiesta/07-pdfpezzi.ts    |  6 ++-
- test/lezione_figure_lente.py       | 59 ++++++++++++++++++++++++++++++
- test/tutti.sh                      |  2 +-
- 8 files changed, 83 insertions(+), 10 deletions(-)
+ docs/MANUTENZIONE.md               |   1 +
+ src/su-richiesta/07-aiuti.ts       |   1 +
+ src/su-richiesta/07-artefatto.ts   |  14 +++-
+ src/su-richiesta/07-figurelibro.ts |  28 ++++---
+ src/su-richiesta/07-lezione.ts     |  35 +++++++--
+ src/su-richiesta/07-lezionevoce.ts |   2 +
+ src/su-richiesta/07-mascotte.ts    |   5 +-
+ src/su-richiesta/07-paginalibro.ts |   2 +-
+ src/su-richiesta/07-pdfpezzi.ts    |   6 +-
+ test/lezione_figure_lente.py       | 118 +++++++++++++++++++++++++++++
+ test/tutti.sh                      |   2 +-
+ 11 files changed, 188 insertions(+), 26 deletions(-)
  create mode 100644 test/lezione_figure_lente.py
 
 diff --git a/docs/MANUTENZIONE.md b/docs/MANUTENZIONE.md
-index ef7d6236..cb8c64c4 100644
+index ef7d6236..61d0cc72 100644
 --- a/docs/MANUTENZIONE.md
 +++ b/docs/MANUTENZIONE.md
 @@ -200,6 +200,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
  - **Ponte PWA → artefatto (15/12, `src/su-richiesta/07-ponte.ts`, chunk `fonti-drive.js`).** Dopo ogni sync riuscita la PWA scrive `Calendario personale/ponte/dati.p1.json … dati.pN.json` (parti ≤ 9 MB col divisore `FontiStudioDrive.dividi`, la p1 per ultima, `formato: 'imc-ponte-1'`, `serie` uguale in tutte le parti), solo se l'impronta SHA-256 dei record è cambiata e al massimo ogni 10 minuti; «Sincronizza ora» salta l'attesa. L'artefatto la legge col connettore all'apertura e con «Aggiorna dalla PWA» → `Stato.unisci`: gli id sono gli stessi, quindi niente doppioni; serie spaiate = si riprova una volta, poi «riprova tra un minuto». Stato in `localStorage`: `imc-ponte` (PWA) e `imc-ponte-letto` (artefatto). Test: `node test/ponte.mjs`, `test/ponte_dati.py`.
  - **Ponte artefatto → PWA (parte 3, 16/12, stesso file).** In Claude, dopo «Aggiorna dalla PWA», ogni 10 min e quando la scheda va in secondo piano, `Ponte.versoPwa` scrive con `create_file` del connettore i record cambiati dopo l'ultima lettura (`updatedAt` > base) in `ponte/claude.<serie>.pN.json` (`formato: 'imc-ponte-claude-1'`, parti ≤ 9 MB, la p1 per ultima). La PWA, a ogni sync (al massimo ogni 2 min), con `Ponte.daClaude` unisce in una volta le serie complete non ancora unite (per id vince l'`updatedAt` più alto), con **un solo avviso** coi 4 numeri del riepilogo, e scrive nella prima parte del ponte la lista `uniti` (18/12). La PWA (scope `drive.file`) non può spostare i file del connettore: li sposta in `_cestino app` l'artefatto con `update_file` (`parentId`), quando legge `uniti` (`Ponte.pulisci`; mai cancellati; senza permesso smette fino alla riapertura). Una serie senza p1 o con parti sbagliate resta dov'è. Servono le capacità `create_file` e `update_file` di Google Drive dichiarate nell'artefatto. Test: `node test/ponte.mjs` C1–C14, `ponte_dati` H.
  - **L7, lezioni senza il libro (16/12, `src/su-richiesta/07-lezione.ts`).** Una lezione salvata (anche fatta in Claude e arrivata col ponte) si apre nella PWA anche senza il PDF sul dispositivo; le parti non ancora scritte dicono «questa parte non è ancora scritta: aprila con il libro sul dispositivo o in Claude» invece di chiamare l'AI su un testo vuoto.
-+- **La lezione non dipende dalle figure (23/12, `messaggio` in `src/su-richiesta/07-lezione.ts`).** In Claude un PDF oltre i 9 MB arriva a blocchi da Drive. Claude guarda le figure mentre scrive: partendo subito, la spiegazione salvata resterebbe per sempre senza la loro descrizione. Perciò si aspettano 15 s dove c'è una didascalia, 2 s dove non c'è, 45 s nelle pagine scansionate (lì l'immagine è il testo); se Drive rifiuta il blocco si parte subito. I 15 s vengono dal criterio per la prima pagina di un PDF a blocchi, non da una misura del connettore vero, che manca. Figure arrivate a testo già scritto: avviso con «Mostra», niente spostamenti da soli. Test: `test/lezione_figure_lente.py`.
++- **La lezione non dipende dalle figure (23/12, `messaggio` in `src/su-richiesta/07-lezione.ts`).** In Claude un PDF oltre i 9 MB arriva a blocchi da Drive. Claude guarda le figure mentre scrive: partendo subito, la spiegazione salvata resterebbe per sempre senza la loro descrizione. Perciò si aspettano 15 s dove c'è una didascalia, 2 s dove non c'è, 45 s nelle pagine scansionate (lì l'immagine è il testo); se Drive rifiuta il blocco si parte subito. I 15 s vengono dal criterio per la prima pagina di un PDF a blocchi, non da una misura del connettore vero, che manca. Figure arrivate a testo già scritto: non si scartano e non entrano mentre la voce legge (`LezioneVoce.parla`, non `.ascolto`, che vuol dire solo «voce accesa»); entrano da sole alla prima pausa o a fine lettura, e a voce spenta con «Mostra». **Tempo massimo di Drive in Claude**: sta in un punto solo, `strumento` di `07-artefatto.ts` (60 s un contenuto, 20 s elenchi e metadati; mai le scritture, perché su Drive potrebbero essere riuscite). Nella PWA lo scarico di un file non ha limite, per scelta del 16/12 (`firma` in `06-drive.ts`). Test: `test/lezione_figure_lente.py`.
  - **Ricetta per livello nel piano AI (17/12, `src/08-lungo.ts` `MenuLungo.voce` + `mappaUnita`, `src/07-freddo.ts` `freddoPiano`; scheda `docs/scouting/2026-12-17-ordine-strumenti-nel-piano.md`).** Per le voci del piano intelligente il menu mette in testa lo strumento del livello: L1 «Prova a freddo» (finché non c'è il record `pretest` `pre-<k>`) e la lezione; L2 «Costruisci la mappa» / «Mappa dell'unità» e «Flashcard»; L3–L4 «Quiz» con «applicazione»/«transfer»; ripasso «Flashcard». Con la mappa dell'unità (più di 2 rettangoli) L3, L4 e ripassi offrono «Ricostruisci la mappa». La mappa è legata all'unità con `fonte.capitolo = 'u:' + uid` (opzione `capitolo` di `OpzMappa`, scritta dall'editor alla creazione); senza libro nella Biblioteca si ritrova per titolo. La prova a freddo usa 5 domande sparse fra quelle già pronte dell'unità (0 token), in modo prova (niente statq, tentativi, carte); senza domande propone «Prepara la giornata». Le voci delle schede classiche non cambiano. Test: `piano_ricetta` (IT fisiologia + EN economia, 360 px; mutazioni: senza capitolo 5 rossi, senza prova a freddo 3, domande non sparse 1).
  - **Riepilogo di un'unione** (`src/su-richiesta/07-riepilogo.ts`, chunk `unione.js`): `Riepilogo.conta(recs, modo)` prima di `Stato.unisci`, `Riepilogo.frase()` → «N nuovi · N aggiornati · N già presenti · N saltati perché modificati qui dopo». Lo usano «Importa backup», il ponte e, nell'artefatto, la prima lettura della copia di Claude (`Riepilogo.unisci`, che parla solo se cambia qualcosa); il chunk va caricato da chi chiama (un chunk non può caricare sé stesso).
  - **Immagini dei record nell'artefatto** (`src/07-allegati.ts`): senza accesso Google, `Allegati.risolvi` cerca `<hash>.img` col connettore per nome esatto (niente cartelle: il connettore non le crea) e accetta il file solo se il contenuto corrisponde al riferimento.
 diff --git a/src/su-richiesta/07-aiuti.ts b/src/su-richiesta/07-aiuti.ts
-index f3f875f2..769ff406 100644
+index f3f875f2..00162477 100644
 --- a/src/su-richiesta/07-aiuti.ts
 +++ b/src/su-richiesta/07-aiuti.ts
 @@ -177,6 +177,7 @@ const Aiuti = (() => {
     *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
     *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
    const NOVITA: [string, string, string[]][] = [
-+    ['2026-12-23', 'Lezione in Claude con un PDF grande: se le figure tardano o non arrivano, la spiegazione parte lo stesso. «Mostra» le fa entrare.', ['lezione']],
++    ['2026-12-23', 'Lezione in Claude con un PDF grande: se le figure tardano o non arrivano, la spiegazione parte lo stesso ed entrano alla prima pausa di Wind o con «Mostra».', ['lezione']],
      ['2026-12-23', '«Ricalcola» mostra prima di salvare che cosa è già fatto, che cosa resta e che cosa no, anche per più piani insieme. E si annulla.', ['ricalcola']],
      ['2026-12-23', 'Biblioteca, «Tutti i libri»: un elenco solo, con la cartella di ognuno. Lì si filtra per Drive o dispositivo.', ['bibviste']],
      ['2026-12-23', 'Lezione: tocca «Figura 2.1» nel testo per vederla grande.', ['lezione']],
+diff --git a/src/su-richiesta/07-artefatto.ts b/src/su-richiesta/07-artefatto.ts
+index b5f2ef4a..2caa84da 100644
+--- a/src/su-richiesta/07-artefatto.ts
++++ b/src/su-richiesta/07-artefatto.ts
+@@ -406,13 +406,21 @@ const Artefatto = (() => {
+   let mcp: Promise<Mcp | null> | null = null;
+   const prendiMcp = (): Promise<Mcp | null> => { const c = claudeRuntime(); return !c ? Promise.resolve(null) : mcp || (mcp = conTempo(c.use('mcp') as Promise<Mcp | null>, 20e3)); };
+   const SPIEGA: Record<string, string> = { server_not_connected: 'Google Drive non è collegato a Claude: collegalo dai connettori di Claude e riprova',
+-    needs_reauth: 'Ricollega Google Drive dai connettori di Claude e riprova', not_granted: 'Accesso a Google Drive non concesso a questa pagina', rate_limited: 'Troppe richieste a Drive: riprova tra un minuto' };
++    needs_reauth: 'Ricollega Google Drive dai connettori di Claude e riprova', not_granted: 'Accesso a Google Drive non concesso a questa pagina', rate_limited: 'Troppe richieste a Drive: riprova tra un minuto', muto: 'Drive non ha risposto in tempo: riprova' };
++  /** 23/12 (D): una lettura senza risposta non lascia più ferma la schermata che la aspetta (lezione, lettore, quiz, chat): 60 s per un contenuto (al più 10 MB),
++   *  20 s per elenchi e metadati. Le scritture no: scadute qui, su Drive potrebbero essere riuscite. `scadute`: chi richiede subito la stessa cosa (un secondo
++   *  tentativo interno) non aspetta un altro minuto; più tardi («Prova di nuovo») si chiede davvero, e se intanto arriva la risposta vecchia (rete lenta)
++   *  vale quella: solo per un contenuto e per 5 minuti, un elenco o una data vecchi sarebbero sbagliati. */
++  const scadute = new Map<string, { t: number; r: Promise<RispMcp> }>(); let muto = 0;
+   async function strumento(nome: string, input: object): Promise<RispMcp> {
+     const m = await prendiMcp();
+     if (!m) throw errore('Il connettore Google Drive non è disponibile in questa pagina', { codice: 'assente' });
+-    try { return await m.callTool('Google Drive', nome, input); }
++    let t = 0; const k = nome + JSON.stringify(input), v = scadute.get(k), fa = v ? performance.now() - v.t : 1e9, subito = fa < 1e3, file = /^download/.test(nome), s = subito ? 1 : file ? 60e3 : /^(search|get)/.test(nome) ? 20e3 : 0;
++    const nuova = subito ? v!.r : m.callTool('Google Drive', nome, input), r = !subito && file && fa < 3e5 ? Promise.race([nuova, v!.r.catch(() => nuova)]) : nuova;
++    try { const x = await (s ? Promise.race([r, new Promise<never>((_, no) => { t = window.setTimeout(() => { r.catch(() => 0); scadute.set(k, { t: muto = performance.now(), r }); no({ code: 'muto' }); }, s); })]) : r); scadute.delete(k); return x; }
+     catch (e) { const c = String((e as { code?: string })?.code || ''), t = String((e as Error)?.message || c || e);   // P-13.1 (SCOUT 13): niente errore tecnico in inglese
+       throw errore(SPIEGA[c] || (/no reply|request failed/i.test(t) ? 'Claude non ha risposto: riprovo tra 10 minuti' : 'Drive ha rifiutato la richiesta: ' + t.slice(0, 160)), { codice: c }); }
++    finally { clearTimeout(t); }
+   }
+   /** Risposta del connettore → oggetto: `payload` se c'è, altrimenti il primo testo JSON. */
+   function oggetto<T>(r: RispMcp): Partial<T> {
+@@ -481,5 +489,5 @@ const Artefatto = (() => {
+   // ponte parte 1: poi i dati scritti dalla PWA su Drive (Ponte, in fonti-drive.js)
+   if (typeof Stato !== 'undefined' && claudeRuntime()) setTimeout(() => { void sincronizza().then(caricaFontiDrive).then(() => Ponte.daPwa(false)).catch(() => 0); }, 1500);
+ 
+-  return { prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, strumento, provaDrive, schedaDrive, paccoDi, nuvola, capienza: CAPIENZA };
++  return { /** Quando Drive ha lasciato una lettura senza risposta l'ultima volta (performance.now(); 0 = mai). */ get muto(): number { return muto; }, prendiScaricatore, invia, pannello, scelte, salvaScelte, livelloDi, componi, sincronizza, programma, drive, strumento, provaDrive, schedaDrive, paccoDi, nuvola, capienza: CAPIENZA };
+ })();
 diff --git a/src/su-richiesta/07-figurelibro.ts b/src/su-richiesta/07-figurelibro.ts
-index bd02adcc..b43c177b 100644
+index bd02adcc..5696ad2a 100644
 --- a/src/su-richiesta/07-figurelibro.ts
 +++ b/src/su-richiesta/07-figurelibro.ts
-@@ -155,9 +155,9 @@ const FigureLibro = (() => {
+@@ -22,10 +22,10 @@ const FigureLibro = (() => {
+   const unisci = (a: Box, b: Box): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+   const mul = (m: number[], n: number[]) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+   const memo = new Map<string, Promise<unknown>>();
+-  /** Cache piccola: al più 24 voci (ritagli in JPEG), la più vecchia esce. */
++  /** Cache piccola: al più 24 voci (ritagli in JPEG), la più vecchia esce; «PDF assente» (o non arrivato) non si ricorda. */
+   function una<T>(k: string, f: () => Promise<T>): Promise<T> {
+     let p = memo.get(k) as Promise<T> | undefined;
+-    if (!p) { memo.set(k, p = f()); p.catch(() => memo.delete(k)); if (memo.size > 24) memo.delete(memo.keys().next().value!); }
++    if (!p) { memo.set(k, p = f()); const via = () => memo.delete(k); p.then(x => x ?? via(), via); if (memo.size > 24) memo.delete(memo.keys().next().value!); }
+     return p;
+   }
+ 
+@@ -123,7 +123,7 @@ const FigureLibro = (() => {
+   /** Le figure delle pagine del concetto, nell'ordine del libro. Senza PDF: le didascalie del testo, senza immagine (il tocco apre il
+    *  libro). Didascalia nel testo ma nessuna figura trovata sulla pagina: la fascia della pagina, come prima (voce 128). */
+   async function delConcetto(lib: LibroRec, pagine: PagLz[]): Promise<FigLz[]> {
+-    const out: FigLz[] = [];
++    const out: FigLz[] = []; if (typeof PaginaLibro == 'undefined') return out;
+     for (const p of pagine.filter(x => Locale.didascalia(x.testo))) {
+       const fs = await diPagina(lib, p.n);
+       if (fs?.length) { for (const f of fs) out.push({ dida: f.dida, n: p.n, s: p.s, img: ritaglio(lib, p.n, f) }); continue; }
+@@ -154,24 +154,28 @@ const FigureLibro = (() => {
+     }
    }
    /** Mette le figure del concetto nella lezione: ognuna subito dopo il primo paragrafo di `testo` che la nomina («Figura 7.34»,
-    *  «Fig. 3.2», «Table 1»: tipo e numero, la Tabella 2.1 non è la Figura 2.1), le altre in `fondo`. Una nuova chiamata annulla quella prima (cambio di concetto o di livello). */
+-   *  «Fig. 3.2», «Table 1»: tipo e numero, la Tabella 2.1 non è la Figura 2.1), le altre in `fondo`. Una nuova chiamata annulla quella prima (cambio di concetto o di livello). */
 -  async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[]): Promise<void> {
-+  async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[], tardi?: () => unknown): Promise<void> {
-     const g = ++giro, fs = await delConcetto(lib, pagine);
--    if (g !== giro) return;
-+    if (g !== giro || fs[0] && tardi?.()) return;
+-    const g = ++giro, fs = await delConcetto(lib, pagine);
++   *  «Fig. 3.2», «Table 1»: tipo e numero, la Tabella 2.1 non è la Figura 2.1), le altre in `fondo`. Una nuova chiamata annulla quella prima (cambio di concetto o di livello).
++   *  Tutto entra in un solo ridisegno, a miniature pronte; con `entra` il momento lo sceglie chi chiama: riceve se c'è almeno un'immagine e la funzione che inserisce,
++   *  che dopo una chiamata nuova non fa più niente. */
++  let pronte: Promise<(FigLz & { i: HTMLImageElement | null })[]>;   // le miniature del concetto a schermo: la voce le aspetta (07-lezionevoce.ts)
++  async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[], entra?: (img: boolean, metti: () => void) => void): Promise<void> {
++    const g = ++giro, fs = await (pronte = delConcetto(lib, pagine).then(x => Promise.all(x.map(async f => { const u = await f.img, i = (u && h('img', { src: u, alt: '' })) as HTMLImageElement | null; await i?.decode().catch(() => 0); return { ...f, i }; })))), su = () => {
+     if (g !== giro) return;
      testo.querySelectorAll(':scope > .lz-fig').forEach(x => x.remove());
      const kk = fs.map(f => nominate(f.dida)[0].k), fondi: HTMLElement[] = [], ps = [...testo.querySelectorAll<HTMLElement>(':scope > p')];
      for (const f of fs) {
+-      const { k, num } = nominate(f.dida)[0], b = h('button.lz-fig', { type: 'button', 'data-num': num, 'aria-label': 'Mostra grande: ' + f.dida + ', pagina ' + f.s },
++      const { k, num } = nominate(f.dida)[0], b = h('button.lz-fig', { type: 'button', 'data-num': num, 'aria-label': 'Mostra grande: ' + f.dida + ', pagina ' + f.s }, f.i,
+         h('span.lz-dida', null, ...dida(f.dida), ' ', h('span.linguetta', null, 'p. ' + f.s)));
+       // «Figura 3b» senza una 3b fra le figure: è un riquadro della Figura 3. Mai il contrario: con le sole 3a e 3b, «Figura 3» resta testo
+       const sua = (r: { k: string }) => r.k === k || r.k.replace(/(\d)[a-z]$/, '$1') === k && !kk.includes(r.k), p = ps.find(x => nominate(x.textContent || '').some(sua));
+       // lo stesso tocco per la miniatura e per il nome nel testo: la figura nasce da chi è stato toccato
+-      b.onclick = e => { const da = e.currentTarget as HTMLElement; void f.img.then(u => u ? zoom(da, u, { dida: f.dida, s: f.s, apri: () => apriLibroA(lib, f.s) }) : apriLibroA(lib, f.s)); };
+-      // insieme alla miniatura, in un solo ridisegno (iPad: la voce); senza immagine il nome resta testo
+-      void f.img.then(u => { if (u) { b.prepend(h('img', { src: u, alt: '' })); ps.forEach(x => rimando(x, sua, b.onclick)); } });
++      const apri = () => apriLibroA(lib, f.s); b.onclick = e => f.i ? zoom(e.currentTarget as HTMLElement, f.i.src, { ...f, apri }) : apri();
++      // senza immagine il nome resta testo
++      if (f.i) ps.forEach(x => rimando(x, sua, b.onclick));
+       if (p) p.after(b); else fondi.push(b);
+     }
+-    fondo.replaceChildren(...fondi);
++    fondo.replaceChildren(...fondi); };
++    fs[0] && entra && g === giro ? entra(fs.some(f => f.i), su) : su();
+   }
+ 
+   /** D2: la figura grande sopra la lezione (dentro il visore, che resta com'è): zoom con due dita, +/−, doppio tocco, rotella con
+@@ -274,5 +278,5 @@ const FigureLibro = (() => {
+     const u = await l.immagine(!!t.trim() && !d).catch(() => null);
+     return u ? { img: [u] } : null;
+   }
+-  return { trova, metti, perClaude, zoom, fotoQuiz, perPagina };
++  return { trova, metti, pronte: () => pronte, perClaude, zoom, fotoQuiz, perPagina };
+ })();
 diff --git a/src/su-richiesta/07-lezione.ts b/src/su-richiesta/07-lezione.ts
-index ce9da6aa..a36a306b 100644
+index ce9da6aa..10468e67 100644
 --- a/src/su-richiesta/07-lezione.ts
 +++ b/src/su-richiesta/07-lezione.ts
 @@ -188,19 +188,25 @@ const Lezione = (() => {
@@ -101,19 +195,82 @@ index ce9da6aa..a36a306b 100644
      const pp = (x: PagLz[]) => x.map(p => '[p. ' + p.s + ']').join(', ');
      const testo = fa((si.length ? '\nLe immagini allegate sono le pagine ' + pp(si) + ', con figure o tabelle: se servono al concetto, '
        + 'usale (cosa mostrano, come leggerle) citando la pagina; se non servono, ignorale.' : '')
-@@ -386,7 +392,11 @@ const Lezione = (() => {
+@@ -386,7 +392,24 @@ const Lezione = (() => {
      v.segnale.addEventListener('abort', libera);
      /** 153: le figure della schermata ritagliate una per una: la citata dopo il suo paragrafo, le altre in fondo; il tocco la apre
       *  grande sopra la lezione. Senza PDF: didascalia e pagina, il tocco apre il libro. */
 -    const figure = (sc: SchermataLezione) => void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t)), () => undefined);
++    let tFig = 0;
 +    const figure = (sc: SchermataLezione) => {
-+      // figure in ritardo (oltre i 2 s che le aspetta la voce) con il testo già a schermo: entrando sposterebbero ciò che si legge. Le fa entrare lo studente; mentre Wind legge si tace
-+      const da = performance.now(), i = lz.pos, tardi = () => { if (!sc.testo || performance.now() - da < 2e3) return false;
-+        if (lz.pos === i && !v.segnale.aborted && !v.corpo.querySelector('.ascolto')) avviso('Sono arrivate le figure del libro', 12e3, undefined, [{ testo: 'Mostra', fn: () => { if (lz.pos === i) figure(sc); } }]); return true; };
-+      void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t), tardi), () => undefined); };
++      clearInterval(tFig); const da = performance.now(), ascolto = () => !!v.corpo.querySelector('.ascolto'), legge = () => typeof LezioneVoce != 'undefined' && LezioneVoce.parla;
++      // Figure in ritardo: mai scartate, mai inserite mentre la voce parla (iPad: il ridisegno la interrompe). Entrano da sole alla prima pausa o a fine lettura;
++      // a voce spenta le fa entrare lo studente. Oltre 2 s = quanto le aspetta la voce (07-lezionevoce.ts)
++      const entra = (img: boolean, metti: () => void) => {
++        const tardi = !!sc.testo && performance.now() - da > 2e3, voce = ascolto(); if (!tardi && !legge()) return metti();
++        const si = () => {   // il paragrafo che si sta leggendo resta dov'è
++          clearInterval(tFig); const alto = (p: Element) => p.getBoundingClientRect().top, capo = [...testo.querySelectorAll('p.ora'), ...testo.querySelectorAll('p')].find(p => alto(p) + p.clientHeight > bar.getBoundingClientRect().bottom && alto(p) < innerHeight), su = capo && alto(capo);
++          metti(); if (capo) for (const e of [testo, v.corpo]) e.scrollTop += alto(capo) - su!; };
++        if (voce && !legge()) return si();
++        if (!voce) {
++          const [x, y] = img ? ['Sono arrivate le figure del libro', 'Mostra le figure'] : ['Le figure non sono arrivate: ci sono le didascalie', 'Mostra le didascalie'];
++          avviso(x, 12e3, undefined, [{ testo: 'Mostra', fn: si }]); figs.replaceChildren(h('button.btn.neutro', { type: 'button', onclick: si }, y));
++        }
++        tFig = window.setInterval(() => { if (v.segnale.aborted) clearInterval(tFig); else if ((voce || ascolto()) && !legge()) si(); }, 250);
++      };
++      void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t), entra), () => undefined); };
      const vai = (d: number) => {
        viaRisposta();
        if (lz.pos + d >= lz.schermate.length) {
+@@ -534,6 +557,7 @@ const Lezione = (() => {
+     if (o.ascolta) localStorage.setItem('imc-ascolta', '1');
+     if (o.livello || o.inizio) void salva(lz);
+     const v = conWind(visore('Lezione · ' + lz.titolo, o.alChiudi)), st = h('p', { role: 'status' }, 'Leggo le pagine…');
++    const da = performance.now(); setTimeout(() => { if (IN_ARTEFATTO && st.textContent === 'Leggo le pagine…') st.textContent += ' Drive ci mette più del solito.'; }, 10e3);
+     v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', libroId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1], v.corpo), () => undefined);   // R6a
+     try {
+       await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTesto(),
+@@ -558,7 +582,8 @@ const Lezione = (() => {
+       if (k >= 0 && k !== lz.pos) { lz.pos = k; void salva(lz); }
+       st.remove(); mostra(v, lz, lib, t);
+     } catch (e) {
+-      st.textContent = 'Non riesco a preparare la lezione: ' + errore(e) + '.';
++      // chi legge il testo prova più strade e alla fine dice «manca su Drive»: se intanto Drive è rimasto muto, la causa è quella
++      st.textContent = 'Non riesco a preparare la lezione: ' + (typeof Artefatto != 'undefined' && Artefatto.muto > da ? 'Drive non ha risposto in tempo' : errore(e)) + '.';
+       v.corpo.append(h('button.btn.neutro', { type: 'button', onclick: () => { v.chiudi(); void apri(libroId, pag, o); } }, 'Prova di nuovo'));
+     }
+   }
+diff --git a/src/su-richiesta/07-lezionevoce.ts b/src/su-richiesta/07-lezionevoce.ts
+index 177f4490..c1788a9f 100644
+--- a/src/su-richiesta/07-lezionevoce.ts
++++ b/src/su-richiesta/07-lezionevoce.ts
+@@ -216,6 +216,8 @@ const LezioneVoce = (() => {
+       const i = lz.pos, sc = lz.schermate[i], N = lz.schermate.length, L = lz.livello;
+       if (!sc || !await finche(() => sc.testo && sc.livello === L && corpo.querySelector('.lz-testo p:not(.scheletro)') && !corpo.querySelector('.lz-testo .scheletro'), g)) return;
+       await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); await Ascolta.pronuncia(); if (!tts && claudeRuntime()) conto.textContent = 'Preparo la voce…'; await prendi(); if (g !== giro) return;
++      // le miniature arrivano dal PDF dopo il testo: la lettura le aspetta, al massimo 2 s, solo se il testo nomina una figura; poi entrano solo a voce ferma (07-lezione.ts)
++      if (/\b(fig|tab)[a-z]*\.?\s*[A-Z]?\d/i.test(sc.testo)) { await Promise.race([caricaFigure().then(() => FigureLibro.pronte()).catch(() => undefined), new Promise(ok => setTimeout(ok, 2000))]); if (g !== giro) return; }
+       for (;;) {
+         // la rispiegazione è sempre in italiano (prompt di Lezione); sullo schermo: i <p> dopo l'etichetta (modello e prerequisiti in fondo)
+         const d = attesa = nuova(), t = d ? d.ripara! : sc.testo;
+diff --git a/src/su-richiesta/07-mascotte.ts b/src/su-richiesta/07-mascotte.ts
+index 9e1d9b0a..96f125da 100644
+--- a/src/su-richiesta/07-mascotte.ts
++++ b/src/su-richiesta/07-mascotte.ts
+@@ -48,11 +48,12 @@ const Mascotte = (() => {
+   async function contesto(): Promise<Contesto> {
+     const c: Contesto = { dove: UI.scheda }, l = lettore();
+     if (l) { try {
+-      const n = l.pagina(), t = await l.testo(n).catch(() => '');
++      // 23/12 (D): la pagina di un PDF a blocchi può non arrivare da Drive: 15 s come nella lezione, poi la domanda parte senza
++      const fine = new Promise<null>(ok => setTimeout(ok, 15e3, null)), n = l.pagina(), t = await Promise.race([l.testo(n).catch(() => ''), fine]) || '';
+       if (l !== lettore() || n !== l.pagina()) return c;
+       c.pagina = { libro: l.libro, n, testo: t.slice(0, 6000) }; c.dove = 'lettore PDF';
+       // allineamento 3 della 153 (17/12): le figure ritagliate della pagina (FigureLibro, come la lezione), se no la pagina intera
+-      if (IN_ARTEFATTO) Object.assign(c.pagina, await caricaFigure().then(() => FigureLibro.perPagina(l, n, t)).catch(() => null));
++      if (IN_ARTEFATTO) Object.assign(c.pagina, await Promise.race([caricaFigure().then(() => FigureLibro.perPagina(l, n, t)).catch(() => null), fine]));
+     } catch (_) { /* chiuso nel frattempo */ } }
+     const q = document.querySelector<HTMLElement>('.qz-carta'), k = document.querySelector<HTMLElement>('.carte-area');
+     if (q) { c.domanda = (q.innerText || '').slice(0, 1500); c.dove = 'quiz'; } else if (k) { c.domanda = (k.innerText || '').slice(0, 800); c.dove = 'flashcard'; }
 diff --git a/src/su-richiesta/07-paginalibro.ts b/src/su-richiesta/07-paginalibro.ts
 index 283c7ad4..787b09ce 100644
 --- a/src/su-richiesta/07-paginalibro.ts
@@ -153,10 +310,10 @@ index 09a868c6..ed769985 100644
      const x = await indice(p); if (!x) return null;
 diff --git a/test/lezione_figure_lente.py b/test/lezione_figure_lente.py
 new file mode 100644
-index 00000000..d03e195a
+index 00000000..358787aa
 --- /dev/null
 +++ b/test/lezione_figure_lente.py
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,118 @@
 +"""23/12/2026: la spiegazione non dipende dalle figure. In Claude un PDF oltre i 10 MB arriva a blocchi da Drive, senza tempo massimo: se un blocco non
 +risponde mai, o viene rifiutato, la lezione restava su «Wind scrive…».
 +Build vera dell'artefatto a 360 px, pdf.js vero. Simulati: `sample` (nessuna AI vera) e il connettore Drive (indice e blocchi del PDF).
@@ -164,6 +321,11 @@ index 00000000..d03e195a
 +- E senza il testo salvato (lo dà solo il PDF): blocco rifiutato → l'errore con «Prova di nuovo», non un'attesa senza fine;
 +- B blocco pronto: a Claude arriva la figura, come prima;
 +- C file in blocchi piccoli, ognuno rifiutato a turno: la spiegazione arriva subito, senza aspettare i 15 secondi, e dopo un rifiuto la figura si può riavere;
++- G «Prova di nuovo» dopo un blocco muto o rifiutato: la seconda volta si chiede davvero, e la lezione si apre;
++- H voce accesa, figura lenta: mentre la voce parla la pagina sta ferma; la figura entra da sé alla pausa, a fine lettura o spegnendo la voce. Voce di Claude;
++- I matrice blocco lento, muto, rifiutato × voce accesa e spenta × testo salvato o no: mai un'attesa senza fine, mai una figura persa;
++- M Drive torna a rispondere: basta riaprire la lezione, senza riavviare l'app;
++- L Wind nel lettore: se la figura della pagina non arriva, la domanda parte lo stesso;
 +- D figura arrivata tardi: il testo che si legge non si sposta; un avviso con «Mostra» la fa entrare quando lo decide lo studente.
 +Uso: python3 test/lezione_figure_lente.py"""
 +import os, re
@@ -176,23 +338,27 @@ index 00000000..d03e195a
 +CLAUDE = """([modo, ms, pdf, tx]) => { window.__chieste = []; window.__img = null; window.__rif = modo === 'turno' ? ms : 0; let nB = 0; const BL = modo === 'turno' ? 1024 : 9e6, via = new Promise(ok => { window.__via = ok; }), mai = new Promise(() => {}), pausa = t => new Promise(r => setTimeout(r, t));
 +  window.claude = { use: async c => c === 'sample' ? async (t, o) => { const p = t.map(x => typeof x.content === 'string' ? x.content : JSON.stringify(x.content)).join('\\n'); if (!p.includes('domande di verifica')) __img ??= (o.images || []).length;
 +      return { text: p.includes('domande di verifica') ? JSON.stringify({ domande: [], perche: { q: 'Perché?', attesa: 'Perché sì [p. 2].' } }) : tx, modelTierApplied: o.modelTier, modelApplied: null }; }
-+    : c === 'mcp' ? { callTool: async (s, tool, a) => { __chieste.push(tool + ' ' + (a.fileId || a.query || '')); const b64 = x => btoa(x);
++    : c === 'tts' ? window.__tts || null : c === 'mcp' ? { callTool: async (s, tool, a) => { __chieste.push(tool + ' ' + (a.fileId || a.query || '')); const b64 = x => btoa(x); if (window.__poi) modo = 'ok'; if (modo === 'muto') await mai;
 +      if (tool === 'get_file_metadata') return { payload: { id: a.fileId, modifiedTime: 'v1' } };
 +      if (tool === 'search_files') { const q = /title contains '([^']+)'/.exec(a.query); return { payload: { files: q && q[1].startsWith('pezzi-') ? [{ id: 'indice', title: q[1] }] : a.query.includes('dispensa') ? [{ id: 'drv1', title: 'dispensa.pdf', mimeType: 'application/pdf', modifiedTime: 'v1' }] : [] } }; }
 +      if (a.fileId === 'indice') { if (modo === 'indice') await mai; return { payload: { content: b64(JSON.stringify({ formato: 'imc-blocchi-1', id: 'drv1', modificato: 'v1', byte: atob(pdf).length, blocco: BL, blocchi: Array.from({ length: Math.ceil(atob(pdf).length / BL) }, (_, j) => 'b' + (j + 1)), completo: true, pagine: 3 })), mimeType: 'application/json' } }; }
 +      if (modo === 'turno') { if (++nB === __rif) throw Object.assign(Error('request failed'), { code: 'x' }); const j = (+a.fileId.slice(1) - 1) * BL; return { payload: { content: btoa(atob(pdf).slice(j, j + BL)), mimeType: 'application/octet-stream' } }; }
 +      if (a.fileId === 'b1') { if (modo === 'tardi') await via; if (modo === 'mai') await mai; await pausa(ms); if (modo === 'rifiuta') throw Object.assign(Error('request failed'), { code: 'x' }); return { payload: { content: pdf, mimeType: 'application/octet-stream' } }; }
 +      throw Error('non previsto ' + tool); } } : null }; }"""
-+APRI = """async ([nome, conc, pag, salvato]) => { await caricaFontiStudio(); await Promise.all([Stato.salva({ id: 'ft', type: 'libro', updatedAt: 0, nome, materia: nome, fonte: 'auto', pdf: [{ nome: 'dispensa.pdf', id: 'drv1', versione: 'v1', pagine: 3 }] }), salvato && TestoPdf.inCache('drv:drv1@v1', 'eol', pag)]);
-+  await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'); window.__t0 = performance.now(); Lezione.apri('ft', [2], { titolo: 'Prova', concetti: [conc] });
++APRI = """async ([nome, conc, pag, salvato, scritta]) => { await caricaFontiStudio(); await Promise.all([Stato.salva({ id: 'ft', type: 'libro', updatedAt: 0, nome, materia: nome, fonte: 'auto', pdf: [{ nome: 'dispensa.pdf', id: 'drv1', versione: 'v1', pagine: 3 }] }), salvato && TestoPdf.inCache('drv:drv1@v1', 'eol', pag)]);
++  await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'); window.__t0 = performance.now(); if (scritta) await Stato.salva({ id: Lezione.idDi('ft', [2]), type: 'lezione', v: 1, updatedAt: 0, fileId: 'ft', pagine: [2], titolo: 'Prova', materia: nome, livello: 'media', pos: 0, schermate: [conc, conc + ' 2'].map(c => ({ concetto: c, pagine: [2], testo: scritta, livello: 'media', domande: [{ q: 'Che cosa?', opts: ['a', 'b'], giusta: 'a' }] })) });
++  Lezione.apri('ft', [2], { titolo: 'Prova', concetti: [conc] });
 +  new MutationObserver(() => { if (!window.__t1 && document.querySelector('.lz-testo p')) window.__t1 = performance.now(); }).observe(document.body, { subtree: true, childList: true }); }"""
++# le scadenze lunghe (10 s e oltre) durano un decimo: il resto resta in tempo vero
++CORTO = "(() => { const s = window.setTimeout; window.setTimeout = (f, t, ...a) => s(f, t >= 1e4 ? t / 10 : t, ...a); })()"
 +with sync_playwright() as pw:
 +    b = pw.chromium.launch()
-+    def prova(L, modo, ms=0, entro=20, salvato=True):
-+        ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); ctx.add_init_script(MASCOTTE_SPENTA)
++    def prova(L, modo, ms=0, entro=20, salvato=True, voce=False, scritta=False, corto=False):
++        ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); ctx.add_init_script(MASCOTTE_SPENTA); voce and ctx.add_init_script(TTS + "; localStorage.setItem('imc-ascolta', '1')"); corto and ctx.add_init_script(CORTO)
 +        ctx.add_init_script('(%s)(%s)' % (CLAUDE, json.dumps([modo, ms, base64.b64encode(bytes(ns['pdf'](L[2]))).decode(), L[3].replace('\\n', '\n')])))
 +        pg = ctx.new_page(); pg.perr = []; pg.on('pageerror', lambda e: pg.perr.append(str(e))); pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar'); pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
-+        pg.evaluate(APRI, [L[0], L[1], ['\n'.join(r) for r in L[2]], salvato])
++        pg.evaluate(APRI, [L[0], L[1], ['\n'.join(r) for r in L[2]], salvato, L[3].replace('\\n', '\n') if scritta else ''])
++        if corto: return ctx, pg, None
 +        try: pg.wait_for_function("() => window.__t1", timeout=entro * 1000)
 +        except Exception as e:
 +            if 'Timeout' not in str(e): raise
@@ -211,9 +377,59 @@ index 00000000..d03e195a
 +    ok(len(visti) >= 2, 'C blocchi provati: %d' % len(visti))
 +    P = "() => [...document.querySelectorAll('.lz-testo > p')].map(p => Math.round(p.getBoundingClientRect().top))"
 +    ctx, pg, x = prova(IT, 'tardi'); ok(x[0] is not None and 14000 < x[0] < 18000 and x[1] == 0, 'D figura lenta: la spiegazione parte da sola dopo %s ms' % x[0])
-+    pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 2200")); p0 = pg.evaluate(P); pg.evaluate("() => __via()"); m = pg.get_by_role('button', name='Mostra', exact=True); m.wait_for(timeout=15000)
++    pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 2200")); p0 = pg.evaluate(P); pg.evaluate("() => __via()"); m = pg.get_by_role('button', name='Mostra', exact=True); m.wait_for(timeout=15000); ok(pg.get_by_role('button', name='Mostra le figure', exact=True).count() == 1, 'D sparito l avviso resta «Mostra le figure» in fondo alla spiegazione')
 +    p1 = pg.evaluate(P); ok(len(p0) == 2 and p0 == p1 and pg.locator('.lz-fig').count() == 0, 'D arrivata tardi: il testo resta dov è e compare «Mostra» (%s, %s)' % (p0, p1))
 +    m.click(); pg.wait_for_selector('.lz-testo .lz-fig img', timeout=15000); ok(pg.locator('.lz-rim').count() == 1 and not pg.perr, 'D «Mostra»: figura sotto il suo paragrafo e nome toccabile %s' % pg.perr[:1]); ctx.close()
++    # G «Prova di nuovo»: con Drive che torna a rispondere la lezione si apre; con Drive muto l'errore arriva entro il tempo massimo
++    ERR = "() => [...document.querySelectorAll('.visore button')].some(b => b.textContent === 'Prova di nuovo')"
++    for modo in ('mai', 'muto', 'indice', 'rifiuta'):
++        ctx, pg, _ = prova(IT, modo, salvato=False, corto=True); pg.wait_for_function(ERR, timeout=30000); s = pg.evaluate("() => Math.round((performance.now() - __t0) / 100)")
++        n = pg.evaluate("() => __chieste.length"); st = pg.evaluate("() => document.querySelector('.visore [role=status]').textContent")
++        ok(s <= 95 and (modo == 'rifiuta' or 'Drive non ha risposto in tempo' in st), 'G %s, testo non salvato: errore entro %d s, con la causa giusta (%s)' % (modo, s, st[:90]))
++        pg.evaluate("() => { __poi = true; }"); pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 1100")); pg.get_by_role('button', name='Prova di nuovo', exact=True).click()
++        pg.wait_for_selector('.lz-testo p:not(.scheletro)', timeout=20000)
++        ok(pg.evaluate("() => __chieste.length") > n and not pg.perr, 'G %s: «Prova di nuovo» chiede davvero e la lezione si apre %s' % (modo, pg.perr[:1])); ctx.close()
++    ctx, pg, _ = prova(IT, 'lento', 90000, salvato=False, corto=True); pg.wait_for_function(ERR, timeout=30000); pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 1100"))
++    pg.evaluate("() => { __t0 = performance.now(); }"); pg.get_by_role('button', name='Prova di nuovo', exact=True).click(); pg.wait_for_selector('.lz-testo p:not(.scheletro)', timeout=20000); s = pg.evaluate("() => Math.round((performance.now() - __t0) / 100)")
++    ok(s < 60 and not pg.perr, 'G rete lenta (90 s a blocco): al secondo tentativo vale la risposta già in arrivo, lezione dopo %d s e non 90 %s' % (s, pg.perr[:1])); ctx.close()
++    # H lezione già scritta, figura in 4 s o su comando, voce accesa: niente si muove mentre parla, poi entra da sola
++    FIG = "() => document.querySelectorAll('.lz-fig img').length"
++    for come in ('pausa', 'fine', 'spenta', 'avanti'):
++        ctx, pg, _ = prova(IT, 'tardi', voce=True, scritta=True); pg.wait_for_function("() => __s.sb > 0"); pg.evaluate("() => __accendi()"); pg.wait_for_function("() => __tts.active()")
++        pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 2300"))
++        pg.evaluate("() => { window.__mosso = 0; new MutationObserver(l => { if (LezioneVoce.parla) __mosso += l.filter(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches('.lz-fig, .avviso, .btn') || n.querySelector('.lz-fig')))).length; }).observe(document.body, { childList: true, subtree: true }); __via(); }")
++        pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 2500")); pg.evaluate("() => __passo()"); pg.locator('.lz-voce [data-az=avanti]').click()   # da un paragrafo all'altro, e il salto: non è una pausa
++        pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 700")); prima = pg.evaluate(FIG)
++        {'pausa': lambda: pg.locator('.lz-voce [data-az=pausa]').click(), 'spenta': lambda: pg.locator('[data-az=ascolta]').click(), 'avanti': lambda: pg.get_by_role('button', name='Avanti', exact=True).click(),
++         'fine': lambda: pg.evaluate("() => { while (__passo()); }")}[come]()
++        pg.wait_for_function("() => document.querySelectorAll('.lz-fig img').length === 1", timeout=8000)
++        ok(prima == 0 and pg.evaluate("() => __mosso") == 0 and not pg.perr, 'H voce accesa, %s: ferma mentre parla, poi la figura entra da sola %s' % (come, pg.perr[:1])); ctx.close()
++    # I matrice: nessuna attesa senza fine e nessuna figura persa
++    for modo in ('lento', 'mai', 'rifiuta'):
++        for voce in (False, True):
++            ctx, pg, _ = prova(EN, 'ok' if modo == 'lento' else modo, 3000 if modo == 'lento' else 0, voce=voce, scritta=True)
++            pg.wait_for_selector('.lz-testo p:not(.scheletro)', timeout=20000)
++            if voce: pg.wait_for_function("() => __s.sb > 0"); pg.evaluate("() => __accendi()"); pg.wait_for_function("() => __tts.active()", timeout=8000)
++            if modo == 'lento':
++                pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 5000"))
++                if voce: pg.locator('.lz-voce [data-az=pausa]').click()
++                else: pg.get_by_role('button', name='Mostra le figure', exact=True).click()
++                pg.wait_for_selector('.lz-testo .lz-fig img', timeout=8000); esito = 'figura entrata'
++            else: esito = 'testo leggibile'
++            ok(not pg.perr, 'I %s, voce %s: %s %s' % (modo, 'accesa' if voce else 'spenta', esito, pg.perr[:1])); ctx.close()
++    # M Drive torna a rispondere: riaperta la lezione le figure ci sono, senza riavviare l'app
++    ctx, pg, x = prova(IT, 'rifiuta', scritta=True); pg.wait_for_selector('.lz-fig', timeout=8000); senza = pg.evaluate(FIG)
++    pg.evaluate("() => { __poi = true; document.querySelector('dialog.visore[open]').dispatchEvent(new Event('cancel', { cancelable: true })); }"); pg.wait_for_function("() => !document.querySelector('.lz')", timeout=8000)
++    pg.evaluate("() => { Lezione.apri('ft', [2], { titolo: 'Prova' }); }"); pg.wait_for_selector('.lz-testo .lz-fig img', timeout=8000)
++    ok(senza == 0 and not pg.perr, 'M blocco rifiutato, poi Drive risponde: riaperta la lezione la figura c è %s' % pg.perr[:1]); ctx.close()
++    # L Wind nel lettore: testo salvato, blocco muto. Misura quando la domanda arriva a Claude
++    ctx, pg, _ = prova(IT, 'mai', corto=True); pg.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.querySelector('button')?.click())")
++    pg.evaluate("""async () => { await caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'); await caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined'); const l = Stato.prendi('ft'), u = window.claude.use; window.__dom = 0;
++      window.claude.use = async c => c !== 'sample' ? u(c) : async (t, o) => { if (JSON.stringify(t).includes('mostra la figura di questa pagina')) __dom ||= performance.now(); return { text: '{"risposta":"Ecco."}' }; }; void Lettore.apri(l, l.pdf[0], 2); }""")
++    pg.wait_for_function("() => Lettore.ora()", timeout=20000); pg.evaluate("() => { Mascotte.imposta(true); Mascotte.apri(); window.__inv = performance.now(); void Mascotte.invia('Che cosa mostra la figura di questa pagina?'); }")
++    try: pg.wait_for_function("() => __dom", timeout=20000); s = pg.evaluate("() => Math.round((__dom - __inv) / 100)")
++    except Exception: s = None
++    ok(s is not None and s <= 20 and not pg.perr, 'L Wind nel lettore, figura che non arriva: la domanda parte dopo %s s %s' % (s, pg.perr[:1])); ctx.close()
 +    b.close()
 +print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(bool(err))
 diff --git a/test/tutti.sh b/test/tutti.sh

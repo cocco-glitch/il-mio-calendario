@@ -9,6 +9,7 @@ Build vera dell'artefatto a 360 px, pdf.js vero. Simulati: `sample` (nessuna AI 
 - G «Prova di nuovo» dopo un blocco muto o rifiutato: la seconda volta si chiede davvero, e la lezione si apre;
 - H voce accesa, figura lenta: mentre la voce parla la pagina sta ferma; la figura entra da sé alla pausa, a fine lettura o spegnendo la voce. Voce di Claude;
 - I matrice blocco lento, muto, rifiutato × voce accesa e spenta × testo salvato o no: mai un'attesa senza fine, mai una figura persa;
+- M Drive torna a rispondere: basta riaprire la lezione, senza riavviare l'app;
 - L Wind nel lettore: se la figura della pagina non arriva, la domanda parte lo stesso;
 - D figura arrivata tardi: il testo che si legge non si sposta; un avviso con «Mostra» la fa entrare quando lo decide lo studente.
 Uso: python3 test/lezione_figure_lente.py"""
@@ -102,6 +103,11 @@ with sync_playwright() as pw:
                 pg.wait_for_selector('.lz-testo .lz-fig img', timeout=8000); esito = 'figura entrata'
             else: esito = 'testo leggibile'
             ok(not pg.perr, 'I %s, voce %s: %s %s' % (modo, 'accesa' if voce else 'spenta', esito, pg.perr[:1])); ctx.close()
+    # M Drive torna a rispondere: riaperta la lezione le figure ci sono, senza riavviare l'app
+    ctx, pg, x = prova(IT, 'rifiuta', scritta=True); pg.wait_for_selector('.lz-fig', timeout=8000); senza = pg.evaluate(FIG)
+    pg.evaluate("() => { __poi = true; document.querySelector('dialog.visore[open]').dispatchEvent(new Event('cancel', { cancelable: true })); }"); pg.wait_for_function("() => !document.querySelector('.lz')", timeout=8000)
+    pg.evaluate("() => { Lezione.apri('ft', [2], { titolo: 'Prova' }); }"); pg.wait_for_selector('.lz-testo .lz-fig img', timeout=8000)
+    ok(senza == 0 and not pg.perr, 'M blocco rifiutato, poi Drive risponde: riaperta la lezione la figura c è %s' % pg.perr[:1]); ctx.close()
     # L Wind nel lettore: testo salvato, blocco muto. Misura quando la domanda arriva a Claude
     ctx, pg, _ = prova(IT, 'mai', corto=True); pg.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.querySelector('button')?.click())")
     pg.evaluate("""async () => { await caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'); await caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined'); const l = Stato.prendi('ft'), u = window.claude.use; window.__dom = 0;
