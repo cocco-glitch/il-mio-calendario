@@ -6,13 +6,13 @@
 const Sicuro = (() => {
   const K_BUILD = 'imc-build-ok', MASSIMO = 3, FERMI = new Set(['impostazioni', 'categoria', 'dispositivo', 'migrazione']);
   /** I record che fanno cadere `prova`, al più 3; [] = non dipende dai record, o ne servirebbero troppi. Restituisce anche se la colpa è certa.
-   *  Rilievi di D: con pochi record la ricerca accusava dati sani. Certa vuol dire: ciascuno, da solo, fa cadere la schermata (se no il guasto sta fra due record
-   *  e quello rotto può essere l'altro); non sono tutti i record di quel tipo (se no può essere l'app che non sa più disegnare quel tipo); e questa build si è
-   *  già aperta una volta (dopo un aggiornamento il primo sospetto è l'app). Nel dubbio si chiede. */
-  function colpevoli(prova: () => void): { l: Rec[]; certi: boolean } {
-    const ids = Stato.suCopie(() => cerca(prova)), l = ids.flatMap(id => Stato.prendi(id) || []), vivi = Stato.esporta().filter(r => !r.deleted), tipi = new Set(l.map(r => r.type));
-    const interi = Array.from(tipi).some(t => vivi.every(r => r.type !== t || ids.includes(r.id))); let provata = ''; try { provata = localStorage.getItem(K_BUILD) || ''; } catch (_) { /* senza memoria: si chiede */ }
-    return { l, certi: l.length > 0 && !interi && provata === BUILD && Stato.suCopie(() => ids.every(id => !Stato.senza(new Set(vivi.filter(r => r.id !== id && !FERMI.has(r.type)).map(r => r.id)), prova))) };
+   *  Rilievi di D: con pochi record la ricerca accusava dati sani. Certa vuol dire: è un record solo (un difetto legato alla data ne nascondeva tre sani); da
+   *  solo fa cadere la schermata (se no il guasto sta fra due record e quello rotto può essere l'altro: `insieme`); non è l'unico del suo tipo (se no può essere
+   *  l'app che non sa più disegnare quel tipo); e questa build ha già aperto proprio questa schermata (dopo un aggiornamento il primo sospetto è l'app). Nel dubbio si chiede. */
+  function colpevoli(prova: () => void): { l: Rec[]; certi: boolean; insieme: boolean } {
+    const ids = Stato.suCopie(() => cerca(prova)), l = ids.flatMap(id => Stato.prendi(id) || []), vivi = Stato.esporta().filter(r => !r.deleted);
+    const daSoli = Stato.suCopie(() => ids.filter(id => !Stato.senza(new Set(vivi.filter(r => r.id !== id && !FERMI.has(r.type)).map(r => r.id)), prova))).length;
+    return { l, insieme: l.length > 0 && !daSoli, certi: l.length === 1 && daSoli === 1 && vivi.some(r => r.type === l[0].type && r.id !== l[0].id) && aperte().includes(dove()) };
   }
   function cerca(prova: () => void): string[] {
     const l = Stato.esporta().filter(r => !FERMI.has(r.type)).sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0)), via = new Set<string>(), out: string[] = [];
@@ -27,8 +27,12 @@ const Sicuro = (() => {
   }
   const TIPI: Record<string, string> = { evento: 'evento', task: 'promemoria', appunto: 'appunto', nota: 'appunto', esame: 'esame', pacchetto: 'corso o piano', innesto: 'argomento', mappa: 'mappa', libro: 'libro', lezione: 'lezione', carta: 'flashcard', mazzo: 'mazzo', qcreato: 'quiz', memoria: 'ripasso', simulazione: 'simulazione' };
   function nome(r: Rec): string { const t = String(r.titolo || r.nome || r.contenuto?.titolo || r.f || '').slice(0, 50); return (TIPI[r.type] || 'dato «' + r.type + '»') + (t ? ' «' + t + '»' : ''); }
-  /** Una schermata si è aperta: questa build funziona. */
-  let detta = false; const provata = () => { if (detta) return; detta = true; try { localStorage.setItem(K_BUILD, BUILD); } catch (_) { /* si chiederà */ } };
+  /** Le schermate che questa build ha già aperto qui: aprirne un'altra non scagiona quella che cade. */
+  const dove = () => UI.scheda + (UI.scheda === 'studio' ? '/' + UI.studioVista : '');
+  function aperte(): string[] { try { const [b, ...l] = (localStorage.getItem(K_BUILD) || '').split(' '); return b === BUILD ? l : []; } catch (_) { return []; } }
+  const provata = (): void => { const l = aperte(), d = dove(); if (!l.includes(d)) try { localStorage.setItem(K_BUILD, [BUILD, ...l, d].join(' ')); } catch (_) { /* si chiederà */ } };
+  /** Come si nomina ciò che fa cadere la schermata. */
+  const sospetti = (l: Rec[], insieme: boolean) => 'Il problema sembra in: ' + l.map(nome).join(', ') + (insieme ? ', insieme a un altro dato' : '');
   /** Un impegno da parte non fa partire le notifiche: va detto. */
   const zitti = (l: Rec[]) => l.some(r => r.type === 'evento' || r.type === 'esame' || r.type === 'task') ? ' Finché è da parte non ti avvisa.' : '';
   /** Mette da parte e lo dice, con «Rimetti». */
@@ -48,9 +52,9 @@ const Sicuro = (() => {
   }
   /** L'avvio è caduto prima della prima schermata: si cerca il colpevole nei passi che leggono tutti i dati, si mette da parte e si ricarica. Una volta al minuto: mai in ciclo.
    *  null = sta ripartendo; se no i record sospetti ma non certi, da proporre nel pannello. */
-  async function riparti(): Promise<Rec[] | null> {
-    const K = 'imc-ripartito'; let prima = 0; try { prima = Number(localStorage.getItem(K)) || 0; } catch (_) { return []; }
-    const { l, certi } = colpevoli(() => { Ripassi.inizializza(); vistaDi(); }); if (!certi || Math.abs(Date.now() - prima) < 6e4) return l;
+  async function riparti(): Promise<{ l: Rec[]; insieme: boolean } | null> {
+    const K = 'imc-ripartito'; let prima = 0; try { prima = Number(localStorage.getItem(K)) || 0; } catch (_) { return { l: [], insieme: false }; }
+    const { l, certi, insieme } = colpevoli(() => { Ripassi.inizializza(); vistaDi(); }); if (!certi || Math.abs(Date.now() - prima) < 6e4) return { l, insieme };
     await senzaDi(l); return null;
   }
   async function senzaDi(l: Rec[]): Promise<void> {
@@ -62,5 +66,5 @@ const Sicuro = (() => {
     const K = 'imc-ripartito-senza', ids = JSON.parse(localStorage.getItem(K) || '[]') as string[]; if (!ids.length) return;
     localStorage.removeItem(K); detto(Stato.daParte().filter(r => ids.includes(r.id)));
   }
-  return { colpevoli, zitti, senzaDi, provata, nome, togli, riparti, racconta, riga };
+  return { colpevoli, zitti, senzaDi, provata, sospetti, nome, togli, riparti, racconta, riga };
 })();
