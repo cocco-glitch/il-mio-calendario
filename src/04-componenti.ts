@@ -155,6 +155,7 @@ function chiedi(titolo: string, scelte: { testo: string; valore: string; pericol
       ),
     ) as HTMLDialogElement;
     const m = modale(d, () => fine(null));   // Esc = Annulla
+    d.querySelectorAll<HTMLElement>('.btn.pericolo').forEach(riposa);   // Z-1 (23/12): un doppio tocco sulla domanda di prima non conferma anche questa
     const tasti = d.querySelectorAll<HTMLButtonElement>('.dialogo button');
     (inp || tasti[scelte[0]?.pericolo ? tasti.length - 1 : 0]).focus();   // [A-7] se la prima scelta elimina, Invio parte da «Annulla»
   });
