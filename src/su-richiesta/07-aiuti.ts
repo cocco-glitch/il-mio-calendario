@@ -178,7 +178,7 @@ const Aiuti = (() => {
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
     ['2026-12-23', 'Lezione ad alta voce: quando Wind parla di una figura, si apre da sé. Scorri per toglierla, toccala per tenerla.', ['ascolta', 'lezione']],
-    ['2026-12-23', 'Figure del libro, in lezione e nei quiz: se cambi il PDF o arriva dopo, si aggiornano senza riavviare l’app. Se tardano, la lezione parte lo stesso: «Mostra» le fa entrare.', ['lezione', 'quizfoto']],
+    ['2026-12-23', 'Figure del libro, in lezione e nei quiz: se cambi il PDF o arriva dopo, si aggiornano senza riavviare l’app. Se tardano, la lezione parte lo stesso ed entrano alla prima pausa di Wind o con «Mostra».', ['lezione', 'quizfoto']],
     ['2026-12-23', 'Biblioteca, «Tutti i libri»: un elenco solo, con la cartella di ognuno. Lì si filtra per Drive o dispositivo.', ['bibviste']],
     ['2026-12-23', 'Lezione: tocca «Figura 2.1» nel testo per vederla grande. Se due PDF hanno la stessa, si apre quella della pagina citata.', ['lezione']],
     ['2026-12-23', 'Biblioteca a cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…». Il posto resta su tutti i dispositivi.', ['bibcartelle']],

@@ -392,11 +392,24 @@ const Lezione = (() => {
     v.segnale.addEventListener('abort', libera);
     /** 153: le figure della schermata ritagliate una per una: la citata dopo il suo paragrafo, le altre in fondo; il tocco la apre
      *  grande sopra la lezione. Senza PDF: didascalia e pagina, il tocco apre il libro. */
+    let tFig = 0;
     const figure = (sc: SchermataLezione) => {
-      // figure in ritardo (oltre i 2 s che le aspetta la voce) con il testo già a schermo: entrando sposterebbero ciò che si legge. Le fa entrare lo studente; mentre Wind legge si tace
-      const da = performance.now(), i = lz.pos, tardi = () => { if (!sc.testo || performance.now() - da < 2e3) return false;
-        if (lz.pos === i && !v.segnale.aborted && !v.corpo.querySelector('.ascolto')) avviso('Sono arrivate le figure del libro', 12e3, undefined, [{ testo: 'Mostra', fn: () => { if (lz.pos === i) figure(sc); } }]); return true; };
-      void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t), libroDi.get(lz.id) || t, tardi), () => undefined); };
+      clearInterval(tFig); const da = performance.now(), ascolto = () => !!v.corpo.querySelector('.ascolto'), legge = () => typeof LezioneVoce != 'undefined' && LezioneVoce.parla;
+      // Figure in ritardo: mai scartate, mai inserite mentre la voce parla (iPad: il ridisegno la interrompe). Entrano da sole alla prima pausa o a fine lettura;
+      // a voce spenta le fa entrare lo studente. Oltre 2 s = quanto le aspetta la voce (07-lezionevoce.ts)
+      const entra = (img: boolean, metti: () => void) => {
+        const tardi = !!sc.testo && performance.now() - da > 2e3, voce = ascolto(); if (!tardi && !legge()) return metti();
+        const si = () => {   // il paragrafo che si sta leggendo resta dov'è
+          clearInterval(tFig); const alto = (p: Element) => p.getBoundingClientRect().top, capo = [...testo.querySelectorAll('p.ora'), ...testo.querySelectorAll('p')].find(p => alto(p) + p.clientHeight > bar.getBoundingClientRect().bottom && alto(p) < innerHeight), su = capo && alto(capo);
+          metti(); if (capo) for (const e of [testo, v.corpo]) e.scrollTop += alto(capo) - su!; };
+        if (voce && !legge()) return si();
+        if (!voce) {
+          const [x, y] = img ? ['Sono arrivate le figure del libro', 'Mostra le figure'] : ['Le figure non sono arrivate: ci sono le didascalie', 'Mostra le didascalie'];
+          avviso(x, 12e3, undefined, [{ testo: 'Mostra', fn: si }]); figs.replaceChildren(h('button.btn.neutro', { type: 'button', onclick: si }, y));
+        }
+        tFig = window.setInterval(() => { if (v.segnale.aborted) clearInterval(tFig); else if ((voce || ascolto()) && !legge()) si(); }, 250);
+      };
+      void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t), libroDi.get(lz.id) || t, entra), () => undefined); };
     const vai = (d: number) => {
       viaRisposta();
       if (lz.pos + d >= lz.schermate.length) {
@@ -540,6 +553,7 @@ const Lezione = (() => {
     if (o.ascolta) localStorage.setItem('imc-ascolta', '1');
     if (o.livello || o.inizio) void salva(lz);
     const v = conWind(visore('Lezione · ' + lz.titolo, o.alChiudi)), st = h('p', { role: 'status' }, 'Leggo le pagine…');
+    const da = performance.now(); setTimeout(() => { if (IN_ARTEFATTO && st.textContent === 'Leggo le pagine…') st.textContent += ' Drive ci mette più del solito.'; }, 10e3);
     v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', libroId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1], v.corpo), () => undefined);   // R6a
     try {
       await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTesto(),
@@ -564,7 +578,8 @@ const Lezione = (() => {
       if (k >= 0 && k !== lz.pos) { lz.pos = k; void salva(lz); }
       st.remove(); mostra(v, lz, lib, t);
     } catch (e) {
-      st.textContent = 'Non riesco a preparare la lezione: ' + errore(e) + '.';
+      // chi legge il testo prova più strade e alla fine dice «manca su Drive»: se intanto Drive è rimasto muto, la causa è quella
+      st.textContent = 'Non riesco a preparare la lezione: ' + (typeof Artefatto != 'undefined' && Artefatto.muto > da ? 'Drive non ha risposto in tempo' : errore(e)) + '.';
       v.corpo.append(h('button.btn.neutro', { type: 'button', onclick: () => { v.chiudi(); void apri(libroId, pag, o); } }, 'Prova di nuovo'));
     }
   }

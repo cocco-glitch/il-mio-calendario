@@ -81,7 +81,7 @@ with sync_playwright() as pw:
     pg.wait_for_function("() => window.__chiamate.length >= 1", timeout=10000)
     attesa(lambda: pg.wait_for_function("() => document.querySelectorAll('.lz .lz-fig img').length >= 2", timeout=15000))
     st = pg.evaluate("""() => { const ps = [...document.querySelectorAll('.lz-testo > *')];
-      return { ordine: ps.map(x => x.classList.contains('lz-fig') ? 'F:' + (x.dataset.num || '') : 'P'), fondo: [...document.querySelectorAll('.lz-figure .lz-fig')].map(x => x.dataset.num),
+      return { ordine: ps.map(x => x.classList.contains('lz-fig') ? 'F:' + x.querySelector('.lz-dida b').textContent.replace(/^[^ ]+ /, '') : 'P'), fondo: [...document.querySelectorAll('.lz-figure .lz-fig')].map(x => x.querySelector('.lz-dida b').textContent.replace(/^[^ ]+ /, '')),
         img: [...document.querySelectorAll('.lz .lz-fig img')].map(i => [i.naturalWidth, i.naturalHeight]), em: [...document.querySelectorAll('.lz-testo em')].map(e => e.textContent),
         aster: /\\*/.test(document.querySelector('.lz-testo').textContent) }; }""")
     ok(st['ordine'][:3] == ['P', 'P', 'F:7.34'], 'B la Figura 7.34 subito dopo il paragrafo che la nomina (%s)' % st['ordine'])
@@ -143,7 +143,7 @@ with sync_playwright() as pw:
     # ---------- E. EN ----------
     pg.evaluate("() => { document.querySelectorAll('.visore').forEach(v => v.remove()); Lezione.apri('fr-lib', [2], { titolo: 'Markets', concetti: ['equilibrium'] }); }")
     attesa(lambda: pg.wait_for_function("() => document.querySelectorAll('.lz-testo .lz-fig img').length >= 1", timeout=15000))
-    en = pg.evaluate("() => [...document.querySelectorAll('.lz-testo > *')].map(x => x.classList.contains('lz-fig') ? 'F:' + (x.dataset.num || '') : 'P')")
+    en = pg.evaluate("() => [...document.querySelectorAll('.lz-testo > *')].map(x => x.classList.contains('lz-fig') ? 'F:' + x.querySelector('.lz-dida b').textContent.replace(/^[^ ]+ /, '') : 'P')")
     ok(en[:2] == ['P', 'F:3.2'], 'E EN: Figure 3.2 dopo il paragrafo che la nomina (%s)' % en)
     ok(pg.evaluate("[...document.querySelectorAll('.visore-corpo')].every(x => x.scrollWidth <= x.clientWidth + 1)"), 'E 360 px: niente scorrimento orizzontale')
     if pg.locator('.lz-testo .lz-fig').count(): pg.locator('.lz-testo .lz-fig').first.scroll_into_view_if_needed()
