@@ -146,4 +146,16 @@ for (const [v, u, x] of [[5, 'N*m', '5 nm'], [15, 'm/s', '15 m per minuto'], [25
 // 8. scarto in °C
 const TC = pr(D(['T_1', 20, '°C'], ['ΔT', -18.5, 'K']), S(['T_2', 'T_1+ΔT', '°C']));
 t(ris(TC) === '1,5 °C' && val(TC, '1,5 °C') && val(TC, '275 K') && val(TC, '2 °C') && !val(TC, '3 °C') && !val(TC, '270 K') && /0,5/.test(P.nota(TC)), 'gradi Celsius: mezzo grado, e «275 K» vale (' + P.nota(TC) + ')');
+// 9. (misura con Claude vero, 23/12: 9 scartati su 33) π ed e messi fra i dati: sono costanti note, non dati. Un altro «e» o un altro «pi» resta com'era
+const PI = (q, dati, passi) => { const d = { q, num: pr(dati, passi) }, no = P.prepara(d); return { no: no[0] || '', q: d.q, n: d.num.dati.map(x => x.n).join(), r: d.show, e: (d.e || []).join(' ') }; };
+for (const [nm, q, dati, passi, r] of [
+  ['onda', 'Un’onda ha frequenza 50 Hz. Qual è la pulsazione, in rad/s?', D(['f', 50, 'Hz'], ['pi', 3.14159, '']), S(['ω', '2*pi*f', 'rad/s']), '314,2 rad/s'],
+  ['pendulum (EN)', 'A pendulum is 2 m long and g is 9.81 m/s^2. What is its period, in s?', D(['π', 3.14, ''], ['L', 2, 'm'], ['g', 9.81, 'm/s^2']), S(['T', '2*π*sqrt(L/g)', 's']), '2,837 s'],
+  ['cerchio, Pi maiuscolo e in rad', 'Un cerchio ha raggio 2 m. Qual è l’area, in m^2?', D(['r', 2, 'm'], ['Pi', 3.1416, 'rad']), S(['A', 'Pi*r^2', 'm^2']), '12,57 m²'],
+  ['pi greco per esteso', 'Un cerchio ha raggio 2 m. Qual è la circonferenza, in m?', D(['r', 2, 'm'], ['pi greco', 3.14, '']), S(['C', '2*pi greco*r', 'm']), '12,57 m'],
+  ['continuous compounding (EN)', 'You invest 1000 € at 5% for 2 years with continuous compounding. What is the final amount, in €?', D(['C', 1000, '€'], ['i', 5, '%'], ['n', 2, ''], ['e', 2.718, '']), S(['M', 'C*e^(i*n)', '€']), '1105 €']]) {
+  const x = PI(q, dati, passi); t(!x.no && x.r === r && !/Dati:/.test(x.q) && !/(?:^|,)(?:pi|π|e|Pi|pi greco)(?:,|$)/.test(x.n) && !/(?:π|pi|\be) = /i.test(x.e), 'costante fra i dati, ' + nm + ': ' + (x.no || x.r + ' | ' + x.q.slice(-40) + ' | ' + x.n)); }
+{ let x = PI('Un corpo con carica 1,6·10^-19 C sta in un campo di 100 N/C. Quale forza sente, in N?', D(['e', 1.6e-19, 'C'], ['E', 100, 'N/C']), S(['F', 'e*E', 'N'])); t(!x.no && /^1,6/.test(x.r) && /(^|,)e(,|$)/.test(x.n), '«e» carica elementare resta un dato: ' + (x.no || x.r));
+  x = PI('Un’inflazione di 3 punti porta il prezzo da 100 € a quanto, in €?', D(['p', 100, '€'], ['pi', 3, '%']), S(['P', 'p*(1+pi)', '€'])); t(/simbolo/.test(x.no), '«pi» con un altro valore non diventa π: ' + x.no); }
+t(/π/.test(P.regola(2)), 'l’istruzione dice che π non va fra i dati');
 console.log('Problemi ' + ok + '/' + (ok + ko) + (ko ? '' : ' TUTTO OK')); process.exit(ko ? 1 : 0);

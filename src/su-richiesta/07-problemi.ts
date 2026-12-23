@@ -177,7 +177,7 @@ const Problemi = (() => {
   const testo = (x: unknown) => typeof x === 'string' || typeof x === 'number' ? String(x).replace(/\s*⟨\d+⟩/g, '').replace(/\s+/g, ' ').trim() : '';
   const regola = (n: number): string => '\nScrivi anche ' + n + (n === 1 ? ' problema' : ' problemi') + ' CON CALCOLO, in un elenco a parte dello stesso JSON: "problemi":[{"applicazione","q","dati":[{"n","v","u"}],"passi":[{"t","n","f","u"}],"s","r"}]. '
     + 'Si risolve con formule o proporzioni che stanno nelle FONTI. "q" = una situazione concreta con tutti i dati, la grandezza da trovare e in quale unità, senza il risultato. '
-    + '"dati": "n" = simbolo (v_0, theta), "v" = numero, "u" = unità, "" se non c\'è; anche le costanti sono dati, con la loro unità. '
+    + '"dati": "n" = simbolo (v_0, theta), "v" = numero, "u" = unità, "" se non c\'è; anche le costanti sono dati, con la loro unità, tranne π ed e, già noti: nelle formule scrivi pi ed e. '
     + '"passi" = da 1 a 4: "t" = che cosa si fa e perché, senza numeri; "n" = simbolo trovato; "f" = formula con i soli simboli dei dati e dei passi prima, con + - * / ^ ( ) sqrt sin cos tan asin acos atan ln log exp; "u" = unità del risultato. L\'ultimo passo è la risposta. '
     + 'NON scrivere i risultati: li calcola l\'app, che scarta le formule con unità non coerenti. Unità come kg*m/s^2; angoli in ° o rad e percentuali in %: li converte l\'app, niente pi/180 né 100 nelle formule; temperature in K. "s" = i numeri delle frasi delle FONTI con formula o regola. '
     + 'Se le FONTI non danno niente da calcolare, scrivi meno problemi.';
@@ -231,7 +231,9 @@ const Problemi = (() => {
   const DIFF = /di quant[oi]|differenza|variazione|salto termico|by how (?:much|many)|difference|(?:temperature|thermal) (?:rise|increase|drop|change)|(?:change|rise|increase|drop) in temperature/i;
   /** Prima di scartare si aggiusta (0 token): «·100» nelle percentuali, unità dell'angolo scritta nel testo, unità chiesta diversa ma equivalente. Torna il difetto che non si aggiusta. */
   function ripara(d: { q: string; num: ProblemaN }): string {
-    const p = d.num, pc = (u?: string) => /^(?:%|per ?cento|percent)$/i.test((u || '').trim());
+    const p = d.num, pc = (u?: string) => /^(?:%|per ?cento|percent)$/i.test((u || '').trim()), pi = (x: string) => x.replace(/(?<![\wÀ-ÿ])pi ?greco(?![\wÀ-ÿ])/gi, 'pi');
+    // π (3,14…) ed e (2,718…) fra i dati: li conosce già l'app, non vanno nel testo come dati
+    p.dati = p.dati.filter(x => { const n = nome(pi(x.n)).trim(), k = /^(?:pi|π)$/i.test(n) ? Math.PI : n === 'e' ? Math.E : 0; if (!k || Math.abs(x.v - k) > .002 || !/^(?:rad)?$/.test(x.u.trim())) return true; if (n !== 'e') for (const y of p.passi) y.f = pi(y.f).replace(/(?<![\wÀ-ÿ])PI(?![\wÀ-ÿ])/gi, 'pi'); return false; });
     for (const x of p.passi) { let f = x.f; if (pc(x.u)) f = f.replace(/\s*[*·×]\s*100(?![\w.,^])|(?<![\w.,])100\s*[*·×]\s*/, '');
       x.f = f.replace(RegExp('([' + LET + '][' + LET + '0-9]*)\\s*/\\s*100(?![\\w.,^])', 'g'), (t, n) => pc(unitaDi(p, nome(n))) ? n : t).replace(/(?<![\w.,])100(?=\s*[+-]\s*([\wÀ-ÿ]+)\s*\)\s*\/\s*100(?![\w.,^]))/g, (t, n) => pc(unitaDi(p, nome(n))) ? '1' : t).replace(/(\(1\s*[+-]\s*[\wÀ-ÿ]+\s*\))\s*\/\s*100(?![\w.,^])/g, '$1'); }
     for (const x of p.dati) if (!x.u.trim() && p.passi.some(y => RegExp(TRIG + ' *' + nome(x.n) + ' *\\)').test(nome(y.f))) && nelTesto(d.q, { ...x, u: '°' }) > 0 && dopoDi(d.q, x.v)) x.u = '°';
@@ -249,7 +251,7 @@ const Problemi = (() => {
     if (falso) return ['problema con calcolo: il dato è «' + misura(falso.v, falso.u) + '», il testo lo dà in un’altra unità'];
     if (c(q, Math.abs(y[y.length - 1])) && !c(dati.map(Math.abs), Math.abs(y[y.length - 1]))) return ['problema con calcolo: il testo contiene già il risultato'];
     if (manca.length) d.q = d.q.replace(/\s*$/, '') + ' Dati: ' + manca.map(x => simb(x.n) + ' = ' + misura(x.v, x.u)).join('; ') + '.';
-    p.passi.forEach(x => { if (numeriDi(x.t).some(v => !c(dati.concat(y), v) && !(Number.isInteger(v) && v < 10))) x.t = ''; });   // un numero che il conto non dà: via la frase, resta il conto
+    p.passi.forEach(x => { if (numeriDi(x.t).some(v => !c(dati.concat(y, Math.PI), v) && !(Number.isInteger(v) && v < 10))) x.t = ''; });   // un numero che il conto non dà: via la frase, resta il conto
     const r = risposta(p); d.a = [r, cifre(y[y.length - 1])]; d.show = r; d.ew = []; d.lv = 'Problema';
     d.e = ['Dati: ' + p.dati.map(x => simb(x.n) + ' = ' + misura(x.v, x.u)).join('; ') + '.', ...p.passi.map((_, i) => titolo(p, i) + ' ' + riga(p, i, y)), 'In sintesi: ' + simb(ultimo(p).n) + ' = ' + r + '.'];
     return [];
