@@ -217,3 +217,11 @@
 - E: R1 bfa553d6, CI 51395806445 in corso (cace58dc verde). Figure toccabili registrate, push in corso; su iPad con ascolto acceso si aprono senza animazione. Foto da mostrare all'utente.
 - A: CI 51393657027 rossa per un DIFETTO VERO (classe .unito in comune con «Abbina»), corretto in locale. Pronte in locale: conti rifatti dall'app, esito «persona», niente monconi, pausa della voce, tre basse, banco con `dopo`.
 - CHIESTO all'utente: chiedi-lezione.js 6 → 8 KB (7.769 B); testi per lo studente in ansia; mano-disegno.js 8 KB (7.332 B), app.js −6.464 B: risolve il peso dell'unione.
+
+## 17:46Z
+- D: Biblioteca b596b72c SÌ (33.000 passi, 0 irraggiungibili) e R1 di E bfa553d6 SÌ, se le CI sono verdi. CI di E 51395806445 finita: esito nella riga sotto. CI della Biblioteca 51396592221: sei gruppi E2E in corso.
+- «Medio» sull'appunto da due dispositivi RITIRATO: con due dispositivi separati restano tutte e due le risposte.
+- C, «Tutti i libri»: approvata da B la versione col filtro «Su Drive» DENTRO «Tutti i libri» (menu a 6 voci); corregge anche i due medi del filtro. Ramo nuovo da main dopo la messa online; per metterla online serve l'ok dell'utente.
+- Banco 3 ricevuto, impronta verificata; sta solo da B, fuori dal repository. A non deve vederlo.
+- Pronti per la messa online: art85 (11 file), $S/pub86.sh <commit>. Artefatto online: 1798045490-69f2.
+- CI 51395806445: completed success
