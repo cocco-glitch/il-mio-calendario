@@ -11,6 +11,8 @@ const Calcolo = (() => {
     asin: x => Math.asin(x) * 180 / Math.PI, acos: x => Math.acos(x) * 180 / Math.PI, atan: x => Math.atan(x) * 180 / Math.PI,
     sen: x => Math.sin(x * Math.PI / 180), tg: x => Math.tan(x * Math.PI / 180),
   };
+  for (const f of ['sin', 'cos', 'sen']) { const v = FUN[f]; FUN[f] = x => { const y = v(x); return Math.abs(y) < 1e-15 ? 0 : y; }; }   // sin(180) = 0, non 1,2·10^-16
+  for (const f of ['tan', 'tg']) FUN[f] = x => FUN.sin(x) / FUN.cos(x);   // tan(90) non esiste
   const COST: Record<string, number> = { pi: Math.PI, 'π': Math.PI, e: Math.E, g: 9.81 };
   function tokens(s: string): Tok[] {
     s = s.replace(/[×·∙]/g, '*').replace(/[÷:]/g, '/').replace(/[−–]/g, '-').replace(/²/g, '^2').replace(/³/g, '^3').replace(/√/g, ' sqrt ');
@@ -18,6 +20,9 @@ const Calcolo = (() => {
     while (i < s.length) {
       const c = s[i];
       if (/\s/.test(c)) { i++; continue; }
+      // 23/12: migliaia all'italiana (1.234,5 · 1.000.000 · 10 000) o all'inglese (1,234.5). Un gruppo solo con il punto (1.250) è ambiguo: resta decimale e lo dice nota()
+      const mg = /^\d{1,3}(?:(?:\.\d{3})+,\d+|(?:\.\d{3}){2,}|(?:,\d{3})+\.\d+|(?:,\d{3}){2,}|(?:[ \u00a0\u202f]\d{3})+(?:,\d+)?)(?![\d.,]*\d)/.exec(s.slice(i));
+      if (mg) { const ingl = /,\d{3}[.,]/.test(mg[0]); o.push({ t: 'n', v: ingl ? mg[0].replace(/,/g, '') : mg[0].replace(/[.\s]/g, '').replace(',', '.') }); i += mg[0].length; continue; }
       const n = /^(\d+(?:[.,]\d+)?|[.,]\d+)(?:[eE][-+]?\d+)?/.exec(s.slice(i));
       if (n) { o.push({ t: 'n', v: n[0].replace(',', '.') }); i += n[0].length; continue; }
       const id = /^[A-Za-zÀ-ÿπ_][A-Za-zÀ-ÿ0-9_]*/.exec(s.slice(i));
@@ -36,6 +41,7 @@ const Calcolo = (() => {
     const inizioFattore = () => vede('n') || vede('id') || vede('p', '(');
     const prodotto = (): number => { let x = unario();
       for (;;) { if (vede('o', '*') || vede('o', '/')) { const op = tk[p++].v, y = unario(); x = op === '*' ? x * y : x / y; }
+        else if (vede('n') && tk[p - 1].t === 'n') throw new Error('due numeri di fila');   // «10 20» non è 200
         else if (inizioFattore()) x *= unario();   // moltiplicazione implicita: 2(3+1), 3m, 2pi
         else return x; } };
     const unario = (): number => { if (vede('o', '-')) { p++; return -unario(); } if (vede('o', '+')) { p++; return unario(); } return potenza(); };
@@ -61,36 +67,54 @@ const Calcolo = (() => {
     if (!isFinite(x)) throw new Error('risultato non finito');
     return x;
   }
+  /** Segni d'elenco a inizio riga, sempre con lo spazio dopo: «- », «• », «1) », «1. », «a) ». Senza spazio «-5» è un meno. */
+  const ELENCO = /^\s*(?:(?:[-*•>→]|\d{1,2}[.)]|[a-z]\))\s+)*/;
   /** Variabili definite nelle righe precedenti: «nome = valore» (come Math Notes: valgono sotto la riga). */
   function variabili(righe: string[]): Record<string, number> {
     const v: Record<string, number> = {};
-    for (const r of righe) { const m = /^\s*(?:[-*]\s*)?([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*)\s*=\s*([^=]+?)\s*$/.exec(r); if (!m) continue; try { v[m[1]] = valuta(m[2], v); } catch (_) { /* non è una definizione */ } }
+    for (const r of righe) { const m = /^([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*)\s*=\s*([^=]+?)\s*$/.exec(r.replace(ELENCO, '')); if (!m) continue; try { v[m[1]] = valuta(m[2], v); } catch (_) { /* non è una definizione */ } }
     return v;
   }
   /** Numero all'italiana: virgola decimale, al massimo 6 cifre significative, notazione ·10^n se serve. */
   function formatta(x: number): string {
     if (x === 0) return '0';
     const a = Math.abs(x);
+    if (a >= 1e6 && (a < 1e7 || a < 1e12 && Number.isInteger(x))) return String(+x.toFixed(2)).replace('.', ',');   // 123456789 + 1 non perde cifre
     if (a >= 1e7 || a < 1e-4) { const [m, e] = x.toExponential(3).split('e'); return m.replace(/\.?0+$/, '').replace('.', ',') + '·10^' + (+e); }
     return String(+x.toPrecision(6)).replace('.', ',');
   }
-  /** Se la riga finisce con «=», restituisce il risultato (con le variabili delle righe sopra). */
+  const NOMI = '(?:a|arc)?(?:sin|cos|tan|sen|tg|cot|ctg|sec|csc)h?|log\\d*|ln|exp|sqrt|abs|rad|lim|max|min|mod|det';
+  /** Il testo prima del calcolo è una frase? Se finisce con un numero, un segno, una funzione, un nome di una lettera o «per», il calcolo comincia prima e non è stato capito. */
+  function frase(prima: string): boolean {
+    const x = prima.replace(/\([A-Za-zÀ-ÿ\s'’]*\)/g, ' ').replace(/[\s:]+$/, '').split(/[.;:,](?=\s)/).pop()!.trim(), u = /(?:^|[\s'’«(])([A-Za-zÀ-ÿ]+)$/.exec(x)?.[1] || '';
+    if (/\d|[+*/^=√×·÷%²³°(\[]|(?:^|\s)[-−–]/.test(x) || RegExp('^(?:' + NOMI + '|per|pi[uù]|meno|diviso|fratto|volte|times|plus|minus|over|by)$', 'i').test(u)) return false;
+    return u.length > 1 || /^[èeao]$/i.test(u) && /[A-Za-zÀ-ÿ]{2,}\s+\S$/.test(x);
+  }
+  /** Se la riga finisce con «=», restituisce il risultato (con le variabili delle righe sopra). Nel dubbio niente: un risultato sbagliato finisce negli appunti. */
   function suggerisci(testo: string, cursore: number): string | null {
     const ini = testo.lastIndexOf('\n', cursore - 1) + 1, riga = testo.slice(ini, cursore);
-    const m = /^(?:\s*[-*]\s*)?(.*?)=\s*$/.exec(riga); if (!m) return null;
-    let espr = m[1]; const def = /^\s*[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*\s*=(.*)$/.exec(espr); if (def) espr = def[1];   // «F = m*a =»
+    const m = /^(.*)=\s*$/.exec(riga.replace(ELENCO, '')); if (!m) return null;
+    const espr = m[1].slice(m[1].lastIndexOf('=') + 1).replace(/^.*\S:\s+/, '');   // «F = m*a = 12*3,5 =»: l'ultimo pezzo. «Nel 2024: 3*4»: i due punti attaccati alla parola sono punteggiatura, non una divisione
     const v = variabili(testo.slice(0, ini).split('\n'));
+    if (RegExp('(?:^|[^A-Za-zÀ-ÿ])(?:' + NOMI + ')\\s+[^\\s(+-]+\\s*(?:[*/×·÷:^²³]|[A-Za-z(])', 'i').test(espr) && !/\b(?:sin|cos|tan|sen|tg|ln|log)\s+[\d.,]+\s+(?:sin|cos|tan|sen|tg|ln|log)\b/i.test(espr)) return null;   // «sin 2*30»: di 2 o di 60?
     const prova = (e: string): string | null => {
-      if (!/\d|[A-Za-z]/.test(e) || /^\s*[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_ ]*$/.test(e) && !/^\s*(pi|π)\s*$/i.test(e)) return null;   // solo un nome: è una definizione
+      if (!/\d|[A-Za-z]/.test(e) || /^\s*[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*\s*$/.test(e) && !/^\s*(pi|π)\s*$/i.test(e)) return null;   // solo un nome: è una definizione
       if (!/[-+*/^×·÷%()√²³]|\b(sqrt|sin|cos|tan|log|ln)\b/.test(e) && !/[A-Za-z]/.test(e)) return null;   // un numero solo
       try { return formatta(valuta(e, v)); } catch (_) { return null; }
     };
-    // U-159: «La forza è 12*3,5=» → prima la riga intera, poi le sue code dopo ogni spazio o «:», dalla più lunga
+    // U-159: «La forza è 12*3,5=» → prima la riga intera, poi ciò che segue una frase, dal pezzo più lungo
     const inizi = [0, ...[...espr.matchAll(/[\s:]+/g)].map(x => x.index! + x[0].length)];
-    for (const i of inizi) { const r = prova(espr.slice(i)); if (r !== null) return r; }
+    for (const i of inizi) { if (i && (/^(?:[+*/^×·÷%)]|[-−–]\s)/.test(espr.slice(i)) || !frase(espr.slice(0, i)))) continue; const r = prova(espr.slice(i)); if (r !== null) return r; }
     return null;
   }
-  return { FUN, valuta, variabili, formatta, suggerisci };
+  /** Come è stata letta la riga, quando si poteva leggere in due modi. */
+  function nota(testo: string): string {
+    const righe = testo.split('\n'), riga = righe.pop()!, nomi: string[] = riga.match(/[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*/g) || [];
+    for (const r of righe) { const d = /^([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*)\s*=/.exec(r.replace(ELENCO, '')); if (d && nomi.includes(d[1])) { const x = nota(r); if (x) return x; } }   // «a = 1.000» sopra, «a*2» qui
+    const n = /(?:^|[^\d.,])([1-9]\d{0,2}\.\d{3})(?![\d.,]*\d)/.exec(riga); if (n) return n[1] + ' letto ' + String(parseFloat(n[1])).replace('.', ',');
+    return /\b(?:sin|cos|tan|sen|tg)\s*\(?(?:(?!rad)[^)])*(?:\bpi\b|π)/i.test(riga) ? 'angolo in gradi; in radianti: rad(…)' : '';
+  }
+  return { FUN, valuta, variabili, formatta, suggerisci, nota };
 })();
 
 /** Aggancia i calcoli dopo «=» a una textarea: suggerimento sopra il campo, Invio o tocco per inserirlo. */
@@ -100,7 +124,7 @@ function calcoliInTesto(campo: HTMLTextAreaElement, dopo: () => void, sugg = Cal
   const metti = () => { if (!ris) return; const c = campo.selectionStart; campo.setRangeText(' ' + ris, c, c, 'end'); ris = null; bolla.hidden = true; try { Tocco.clic(.6); } catch (_) { /* */ } dopo(); };
   const aggiorna = () => {
     ris = campo.selectionStart === campo.selectionEnd ? sugg(campo.value, campo.selectionStart) : null;
-    bolla.hidden = !ris; if (ris) bolla.textContent = '= ' + ris + '   ↵';
+    bolla.hidden = !ris; if (ris) { const c = campo.selectionStart, n = Calcolo.nota(campo.value.slice(0, c)); bolla.textContent = '= ' + ris + '   ↵' + (n ? '   ' + n : ''); }
   };
   campo.addEventListener('input', aggiorna);
   campo.addEventListener('click', aggiorna);

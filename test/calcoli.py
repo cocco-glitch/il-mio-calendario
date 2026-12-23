@@ -24,6 +24,18 @@ with sync_playwright() as p:
     r = pg.evaluate("l => l.map(x => { try { return Calcolo.valuta(x); } catch (e) { return e.message; } })", list(CASI)); no = [(k, x) for (k, v), x in zip(CASI.items(), r) if not (isinstance(x, (int, float)) and abs(x - v) < 1e-5)]
     ok(not no, 'funzioni e potenze: %d conti giusti %s' % (len(CASI) - len(no), no))
     ok(pg.evaluate("() => ['G*2', 'E*2'].map(x => { try { return Calcolo.valuta(x); } catch (e) { return 'chiede'; } })") == ['chiede', 'chiede'], 'G ed E maiuscole non diventano 9,81 e 2,718')
+    # 23/12, seconda parte (revisione di D): prima questi risultati erano sbagliati e nessuno lo diceva. None = meglio niente
+    RIGHE = {'-5+3=': '-2', '-2^2=': '-4', '-sin(30)^2=': '-0,25', '- 3*4=': '12', '* 3*4=': '12', 'm*3 + 2 =': None, '12 km * 3 + 4 =': None, '5 kg + 3 =': None, 'sin(30°) + 1 =': None, 'log10(100) + 1 =': None, '(2 + 3 * 4 =': None, 'Nel 2024 3*4=': None,
+      'la velocità v + 3*2=': None, 'la velocità v - 3*2=': None, '5 kg per 3*2=': None, 'arcsin 0,5*2=': None, 'sin^-1(0,5) + 1=': None, 'La forza è 12*3,5=': '42', 'La forza vale -6*2=': '-12', 'Es. 3: la forza è 12*3=': '36', 'pari a 3*4=': '12', 'The force is 3*4=': '12', 'F = 3*4=': '12',
+      '1.250,5*4=': '5002', '12.500,00/5=': '2500', '10 000/5=': '2000', '1.000.000*2=': '2000000', '1.234,5*2=': '2469', '1,234.5*2=': '2469', '1.250*4=': '5', '0.250*4=': '1', '10 20*2=': None, '3 100,5*2=': '6201',
+      'sin 30 cos 60=': '0,25', 'sin 30=': '0,5', 'sin 2*30=': None, 'sin(180)=': '0', 'cos(90)+1=': '1', 'tan(90)=': None, 'tan(45)=': '1', '123456789+1=': '123456790', '1234567,8+1=': '1234568,8', '1234567,89*1=': '1234567,89', '2(3+1)=': '8', '5*sin(30)=': '2,5',
+      'Nel 2024: 3*4 =': '12', 'Esercizio 3: 4*5 =': '20', 'Con g: 5*g =': '49,05', 'Costo in 3 mesi: 20*3 =': '60', '6:2+1=': '4', '6 : 2 + 1=': '4', 'sin 30^2=': None, 'sin 30²=': None, 'La somma (totale) 3+4 =': '7',
+      '1) 3*4 =': '12', '1. 3*4 =': '12', 'a) 3*4 =': '12', '• 3*4=': '12', '> 3*4=': '12', '→ 3*4=': '12', '- 1) -3*4=': '-12', 'F = m*a = 12*3,5 =': '42', 'v = 3*2 = 6 =': None, '(3+4)*2 =': '14'}
+    r = pg.evaluate("l => l.map(x => Calcolo.suggerisci(x, x.length))", list(RIGHE)); no = [(k, x) for (k, v), x in zip(RIGHE.items(), r) if x != v]
+    ok(not no, 'righe degli appunti: %d giuste su %d %s' % (len(RIGHE) - len(no), len(RIGHE), no))
+    r = pg.evaluate("() => ['1.250*4=', '1.234,5*2=', '0.250*4=', 'sin(pi/6)=', 'sin(rad(pi/6))=', '3*pi='].map(Calcolo.nota)"); ok(bool(r[0]) and '1,25' in r[0] and bool(r[3]) and not (r[1] or r[2] or r[4] or r[5]), 'dove si può leggere in due modi lo dice: %s' % r)
+    r = pg.evaluate("() => ['a = 1.000\\na*2=', 'b = 1.000\\na = 2\\na*2='].map(Calcolo.nota)"); ok('1.000 letto 1' in r[0] and not r[1], 'la lettura ambigua di una variabile si dice dove la si usa: %s' % r)
+    x = 'a = 3\n-a^2='; ok(pg.evaluate("x => Calcolo.suggerisci(x, x.length)", x) == '-9', 'meno davanti a una variabile')
     pg.evaluate("localStorage.setItem('imc-groq-chiave', 'gsk_x')")
     pg.locator('.tabbar button', has_text='Appunti').click(); pg.wait_for_timeout(200)
     pg.click('.ap-comandi button[aria-label="Nuovo appunto"]'); pg.wait_for_selector('.appunto-testo')
