@@ -446,3 +446,6 @@
 
 ## 20:13Z
 - D su d37be0a5: soglie congelate tutte passate, unione SÌ, conti NO per un falso in silenzio aperto dal rimedio precedente (il libro ha il numero nudo, lo studente lo scrive come percentuale). B non lo declassa a limite: due ritocchi di D ad A, hash nuovo, CI nuova, D rifà tutto (circa 5 minuti). Quella su d37be0a5 si può annullare. NON si pubblica d37be0a5.
+
+## 20:14Z
+- UTENTE: la pagina di prova non ha la voce di Claude NÉ su iPhone NÉ su iPad. Ipotesi (non provata): use(tts) è null nelle app mobili e anche la lezione legge con la voce del sistema. Pagina rifatta: usa la voce di Claude o quella del dispositivo e dice quale. A E: la strada con la voce del sistema diventa alla pari. A F: senza voce di Claude, nell’artefatto si scelgono le voci del dispositivo.
