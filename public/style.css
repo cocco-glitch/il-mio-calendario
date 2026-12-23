@@ -320,7 +320,7 @@ input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(
 /* 23/12 «Ricalcola», anteprima (design/ricalcola/): i tre numeri, la giornata divisa per materia, il perché di ogni argomento fatto. */
 .ric, .ric-esito, .ric-campi { display: flex; flex-direction: column; gap: 16px; } .ric .card { margin: 0; } .ric-campi > .tenue:empty { display: none; }
 .ric-attesa { opacity: .55; transition: opacity var(--mv-breve) var(--curva); }
-.ric-num { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .ric-num strong { display: block; font-family: var(--font-tit); font-size: var(--t-4); line-height: 1.1; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ric-num { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .ric-num strong { display: block; font-family: var(--font-tit); font-size: 24px; line-height: 1.1; font-weight: 500; font-variant-numeric: tabular-nums; }
 .ric-num span, .ric-piano small, .ric-arg small { color: var(--tenue); font-size: var(--t-1); }
 .ric-frase { margin: 12px 0 0; } .ric-serve .ric-frase { margin: 0 0 12px; } .ric-frase b, .ric-piano b, .ric-arg b { font-weight: 500; } .ric .card > .tenue { margin: 8px 0 0; }
 .ric-quote { display: flex; gap: 2px; height: 12px; margin: 12px 0 8px; } .ric-quote i { border-radius: var(--r-xs); background: var(--c); }
@@ -1307,7 +1307,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .pagina.bib .bc-sopra { outline: 3px solid var(--accento); outline-offset: 0; position: relative; overflow: hidden; } .bc-sopra::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--accento); transform-origin: 0 50%; } .pagina.bib .bc-no { outline: 3px solid var(--rosso); outline-offset: 0; }
 .bc-fant { position: fixed; left: 0; top: 0; z-index: var(--z-menu); pointer-events: none; will-change: transform; } .bc-fant > div { zoom: var(--scala, 1); display: flex; align-items: center; gap: 10px; max-width: 250px; padding: 8px 14px 8px 8px; background: var(--sup); border: 1px solid var(--accento); border-radius: var(--r-m); box-shadow: var(--elev-3); font-weight: 600; }
 .bc-fant .bc-fig { width: 44px; height: 35px; margin: 0; flex: none; } .bc-angolo { position: fixed; left: -9999px; top: 0; width: 200px; }
-.bc-riga { padding-left: calc(12px + var(--liv) * 18px); } .bc-riga:disabled { opacity: .55; } .bc-altra { margin-top: 12px; }
+.bc-riga { padding-left: calc(12px + var(--liv) * 18px); } .bc-riga:disabled { opacity: .55; } .bc-altra { margin-top: 12px; } .bib-intesta .bc-filtro { display: inline-flex; align-items: center; gap: 4px; width: auto; height: auto; min-height: 44px; padding: 0; background: none; color: var(--accento-testo); font-size: inherit; font-weight: 600; white-space: nowrap; }
 .bib-lista { display: flex; flex-direction: column; gap: 6px; }
 .bib-riga, .bib-file { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--sup); border: 1px solid var(--linea); border-radius: var(--r-m); }
 .bib-riga.attivo { border-color: var(--accento); box-shadow: inset 3px 0 0 var(--accento); }
@@ -1363,7 +1363,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .btn.fatto { background: var(--ok); color: var(--su-ok); }
 .btn.errore { background: color-mix(in srgb, var(--rosso) 16%, var(--sup2)); color: var(--rosso); }
 .scheletro { display: block; height: 14px; margin: 8px 0; border-radius: var(--r-s); background: var(--sup2); }   /* 14/12: fermo, mai il luccichio */
-.arrivato { animation: arriva var(--mv-esito) var(--curva) both; }   /* il contenuto che prende il posto dello scheletro */
+.arrivato { animation: arriva var(--mv-esito) var(--curva) backwards; }   /* non «both»: a fine animazione il paragrafo restava sopra quello prima e ne copriva le linguette · il contenuto che prende il posto dello scheletro */
 @keyframes arriva { from { opacity: 0; transform: translateY(4px); } }
 .scheletro.titolo { height: 22px; width: 55%; } .scheletro.corto { width: 35%; } .scheletro.blocco { height: 72px; border-radius: var(--r-m); }
 .stato-vuoto { display: grid; justify-items: center; gap: 10px; padding: 24px 16px; text-align: center; color: var(--tenue); }
@@ -1432,7 +1432,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 /* D5.3 (03/12) pilota di Biblioteca: niente barra laterale delle viste (scorreva a 360 px, 6-9 voci a 1280); le viste stanno
    nel menu sul titolo (.bv-viste). Le sezioni del libro non scorrono più. */
 .pagina.bib.bv { grid-template-columns: minmax(0, 1fr); }
-.bib-intesta .bv-viste { display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; min-height: 40px; padding: 0 12px; font: inherit; font-size: 18px; font-weight: 600; color: var(--testo); background: var(--sup2); border-radius: var(--r-m); }
+.bib-intesta .bv-viste { display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; min-height: 44px; padding: 0 12px; font: inherit; font-size: 18px; font-weight: 600; color: var(--testo); background: var(--sup2); border-radius: var(--r-m); }
 .bib-intesta .bv-viste:active { transform: scale(.97); }
 @media (min-width: 1250px) { .pagina.bib.bv.con-dettaglio { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
 /* D5.4 (03/12) pilota degli Appunti: barra del testo a 5 pulsanti (✨ e 🎙 nel menu ▾); barra della penna a gruppi,
@@ -1914,11 +1914,11 @@ dialog.visore .masc-tasto { bottom: calc(env(safe-area-inset-bottom) + 76px); }
 /* 15/12 «A lezione con Wind» L1: una schermata per concetto (direzione unslop confermata: scrivania d'esame, firma linguetta «p. N»).
    La citazione è una linguetta toccabile; quella non trovata tra le pagine resta tratteggiata con «?» e detta a parole sotto. */
 .lz { padding: 12px 16px 24px; }
-.lz-pos { margin: 0 0 8px; font-weight: 600; }
+.lz-pos { margin: 0 0 8px; font-weight: 600; } .lz-pos::after { content: attr(data-nota); display: block; font-size: var(--t-1); font-weight: 400; color: var(--tenue); }
 .lz-livelli { margin-bottom: 12px; }
 .lz-testo p { margin: 0 0 12px; line-height: 1.55; }
 .lz-testo .linguetta { margin-left: 2px; vertical-align: 1px; }
-.lz-testo .linguetta::after { inset: -10px -4px; }
+.lz-testo .linguetta::after { inset: -10px -4px; } .lz-unito { white-space: nowrap; }
 .linguetta.dubbia { background: transparent; color: var(--tenue); outline: 1px dashed currentColor; outline-offset: -1px; }
 button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }   /* 16/12 L6: «p. N?» da controllare è toccabile: l'anello di focus vince sul tratteggio */
 .lz-fonti, .lz-modello, .lz-nota { margin: 4px 0; font-size: var(--t-1); color: var(--tenue); }
@@ -1945,11 +1945,10 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .lz-voce:has(> .masc-tasto) { grid-template-columns: 72px repeat(4, auto) minmax(0, 1fr); gap: 4px; padding-inline: 8px; }
 .lz-voce:has(> .masc-tasto) > .lz-voce-n { grid-column: 2 / -1; } .lz-voce:has(> .masc-tasto) > .lz-traccia { grid-column: 2 / -1; margin-right: 48px; }
 .lz-voce:has(> .masc-tasto) > .lz-voce-host { grid-column: 6; grid-row: 3; }   /* il tasto audio di Claude accanto ai tratti: a 360 px la riga dei comandi è piena */
-.lz-voce:has(> .masc-tasto) > .lz-traccia { grid-row: 3; } .lz-voce .chip { white-space: nowrap; }
+.lz-voce:has(> .masc-tasto) > .lz-traccia { grid-row: 3; } .lz-voce .chip { white-space: nowrap; position: relative; overflow: visible; min-width: 42px; justify-content: center; } .lz-voce > .chip::after { content: ""; position: absolute; inset: -4px -1px; }
 .lz-voce > .masc-tasto { position: static; grid-column: 1; grid-row: 1 / span 3; width: 72px; height: 76px; border-radius: var(--r-m); cursor: pointer; touch-action: manipulation; }
 .lz-voce > .masc-tasto .masc { transform: none; }
-.lz-voce.legge { position: sticky; top: 0; z-index: 2; } dialog.con-wind .visore-corpo:has(.lz-voce.legge) { scroll-padding-top: 132px; }   /* ciò che prende il fuoco o la voce non finisce sotto la barra */
-.masc-tasto.sul-testo:not(.lz-voce > *) .m-a { fill: var(--bg); }
+.masc-tasto.sul-testo:not(.lz-bar > *) .m-a { fill: var(--bg); }
 .m-t > .m-a { stroke: none; }   /* l'anello è nel PNG: qui sotto spuntava un filo */
 .masc:has(> .lg) > :not(.lg) { display: none; }
 .lg .m-b { stroke: var(--wind-bordo); } .lg-r { fill: var(--accento); stroke: var(--wind-bordo); stroke-width: 1.6; stroke-linejoin: round; }
@@ -1998,16 +1997,15 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
   dialog.con-wind .visore-corpo:has(> .lz) { padding-bottom: 0; overflow: hidden; }
   .lz { box-sizing: border-box; height: 100%; display: grid; grid-template-columns: minmax(0, 68ch) minmax(360px, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; column-gap: 32px; padding: 16px 24px; }
   .lz > * { grid-column: 1; min-width: 0; }
-  .lz > .lz-voce { grid-row: 1; } .lz > .lz-pos { grid-row: 2; } .lz > .lz-livelli { grid-row: 3; } .lz > .lz-nav { grid-row: 5; margin-top: 12px; }
+  .lz > .lz-bar { grid-row: 1; } .lz > .lz-pos { grid-row: 2; } .lz > .lz-livelli { grid-row: 3; } .lz > .lz-nav { grid-row: 5; margin-top: 12px; }
   /* le zone che scorrono lasciano 4 px per l'ombra dell'evidenziatore (p.ora), senza scorrimento laterale */
   .lz > .lz-testo, .lz > .lz-lato { overflow-y: auto; overscroll-behavior: contain; padding-inline: 4px; margin-inline: -4px; }
   .lz > .lz-testo { grid-row: 4; }
-  .lz > .lz-lato { grid-column: 2; grid-row: 1 / -1; display: block; padding-bottom: calc(env(safe-area-inset-bottom) + 76px + var(--wind-lato) + 8px); }
+  .lz > .lz-lato { grid-column: 2; grid-row: 1 / -1; display: block; padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
   .lz-lato > .lz-dom:first-child, .lz-lato > .lz-figure:empty + .lz-fonti-riga:not(:has(:not(:empty))) + .lz-dom { margin-top: 0; border-top: 0; padding-top: 0; }
 }
 /* 22/12 telefono in orizzontale (780×360): il leggio è una colonna fissa a sinistra, il testo parte in alto a destra */
 @media (min-width: 560px) and (max-height: 480px) and (orientation: landscape) {
-  dialog.con-wind .visore-corpo:has(.lz-voce.legge > .masc-tasto) { scroll-padding-top: 8px; }
   .lz.ascolto:has(> .lz-voce > .masc-tasto) { display: grid; grid-template-columns: 192px minmax(0, 1fr); column-gap: 16px; padding-top: 8px; }
   .lz.ascolto:has(> .lz-voce > .masc-tasto) > *, .lz.ascolto:has(> .lz-voce > .masc-tasto) > .lz-lato > * { grid-column: 2; min-width: 0; }
   .lz.ascolto > .lz-voce:has(> .masc-tasto) { grid-column: 1; grid-row: 1 / span 12; align-self: start; position: sticky; top: 8px; grid-template-columns: repeat(3, auto) minmax(0, 1fr); padding: 8px; }
@@ -2015,6 +2013,40 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
   .lz.ascolto > .lz-voce:has(> .masc-tasto) > :is(.lz-voce-n, .lz-traccia) { grid-column: 1 / -1; margin-right: 0; } .lz.ascolto > .lz-voce:has(> .masc-tasto) > .lz-traccia { grid-row: 5; }
   .lz.ascolto > .lz-voce > [data-az=ritmo] { grid-row: 4; grid-column: 1 / span 2; justify-self: start; }
   .lz.ascolto > .lz-voce:has(> .masc-tasto) > .lz-voce-host { grid-row: 4; grid-column: 3 / -1; }
+}
+/* 23/12 «Chiedi a Wind» (disegno confermato dall'utente): la barra è sempre in cima alla lezione, fissa. A voce spenta è una riga (Wind, campo,
+   audio); a voce accesa è anche .lz-voce, qui sopra, e il campo sta sotto i comandi. La risposta è un riquadro a parte con il bordo d'accento.
+   Da 1000 px in orizzontale la barra è la prima di tre colonne; sul telefono in orizzontale lo è solo a voce accesa, come il leggio. */
+.lz-bar { position: sticky; top: 0; z-index: 2; margin: 0 0 12px; background: var(--sup2); border-radius: var(--r-m); }
+.lz-bar:not(.lz-voce) { display: flex; align-items: center; gap: 8px; padding: 8px; }
+.lz-bar:not(.lz-voce) > .masc-tasto { position: static; flex: none; width: 48px; height: 48px; cursor: pointer; touch-action: manipulation; } .lz-bar:not(.lz-voce) > .masc-tasto .masc { transform: none; }
+.lz-riga { display: flex; flex: 1; min-width: 0; gap: 8px; } .lz-voce > .lz-riga { grid-column: 1 / -1; }
+.lz-riga > [data-az=ascolta] { flex: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; background: var(--sup); } .lz-voce > [data-az=pausa] { background: var(--sup); }
+.lz-chiedi { flex: 1; min-width: 0; display: flex; padding: 2px 2px 2px 12px; background: var(--sup); border: 1px solid var(--linea); border-radius: var(--r-m); }
+.lz-chiedi:has(> input:focus) { outline: 2px solid var(--accento-testo); outline-offset: -1px; }
+.lz-chiedi > input { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; outline: 0; font-size: max(16px, 1em); }
+.lz-chiedi > button { flex: none; width: 44px; min-height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: calc(var(--r-m) - 2px); background: var(--accento); color: var(--su-accento); }
+.lz-chiedi .ico { display: grid; transform: rotate(-45deg); }
+.lz-risp { display: grid; gap: 8px; margin: 0 0 16px; padding: 12px 16px; background: var(--sup); border: 2px solid var(--accento); border-radius: var(--r-m); } .lz-risp .lz-qt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; flex-shrink: 0; } .lz-risp[hidden] { display: none; }
+.lz-risp p { margin: 0; line-height: 1.55; overflow-wrap: anywhere; } .lz-rt { display: grid; gap: 8px; } .lz-rt .linguetta { margin-left: 2px; vertical-align: 1px; } .lz-rt .linguetta::after { inset: -10px -4px; }
+.lz-azioni { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+dialog.con-wind .visore-corpo:has(.lz-bar) { padding-bottom: calc(env(safe-area-inset-bottom) + 16px); scroll-padding-top: 80px; } dialog.con-wind .visore-corpo:has(.lz-voce) { scroll-padding-top: 196px; }
+@media (min-width: 1000px) and (min-height: 481px) and (orientation: landscape) {
+  .lz { grid-template-columns: 208px minmax(0, 1.35fr) minmax(0, 1fr); column-gap: 20px; padding-inline: 20px; }
+  .lz > * { grid-column: 2; } .lz > .lz-lato { grid-column: 3; }
+  .lz > .lz-bar { grid-column: 1; grid-row: 1 / -1; align-self: start; }
+  .lz-bar:not(.lz-voce) { flex-direction: column; align-items: stretch; } .lz-bar:not(.lz-voce) > .masc-tasto { width: 92px; height: 92px; align-self: center; }
+  .lz > .lz-voce, .lz > .lz-voce:has(> .masc-tasto) { grid-template-columns: repeat(3, auto) minmax(0, 1fr); gap: 4px; padding: 8px; }
+  .lz > .lz-voce > .masc-tasto { grid-row: 1; grid-column: 1 / -1; justify-self: center; width: 116px; height: 122px; }
+  .lz > .lz-voce > :is(.lz-voce-n, .lz-traccia, .lz-riga), .lz > .lz-voce:has(> .masc-tasto) > :is(.lz-voce-n, .lz-traccia) { grid-column: 1 / -1; margin-right: 0; } .lz > .lz-voce:has(> .masc-tasto) > .lz-traccia { grid-row: 5; }
+  .lz > .lz-voce > [data-az=ritmo] { grid-row: 4; grid-column: 1 / span 2; justify-self: start; } .lz > .lz-voce > .lz-voce-host, .lz > .lz-voce:has(> .masc-tasto) > .lz-voce-host { grid-row: 4; grid-column: 3 / -1; }
+  .lz-riga { flex-direction: column; } .lz-riga > * { flex: none; }
+}
+@media (min-width: 560px) and (max-height: 480px) and (orientation: landscape) {
+  .lz-bar:not(.lz-voce) { position: static; } dialog.con-wind .visore-corpo:has(.lz-bar) { scroll-padding-top: 8px; }
+  .lz.ascolto > .lz-voce:has(> .masc-tasto) > .lz-riga { display: contents; } .lz.ascolto > .lz-voce:has(> .masc-tasto) .lz-chiedi { grid-column: 1 / -1; grid-row: 6; }
+  .lz.ascolto > .lz-voce:has(> .masc-tasto) > .lz-riga > [data-az=ascolta] { grid-row: 4; grid-column: 3; } .lz.ascolto > .lz-voce:has(> .masc-tasto) > .lz-voce-host { grid-column: 4; }
+  .lz.ascolto > .lz-voce > .masc-tasto { width: 52px; height: 56px; }
 }
 /* 16/12 L5: le pagine con figura vicino alla spiegazione (contiguità): miniatura della pagina, didascalia e linguetta «p. N»; il tocco apre il libro lì */
 .lz-figure { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0 0 12px; } .lz-figure:empty { display: none; }
@@ -2025,6 +2057,11 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .lz-fig b { font-weight: 600; color: var(--testo); } .lz-fig .linguetta { vertical-align: 1px; }
 .lz-fig:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 4px; }
 .lz-testo > .lz-fig { width: 100%; margin: 8px 0 16px; }
+/* Voce 2 (23/12, scelta B dell'utente): il nome della figura nel testo è un'azione, quindi sottolineato e nell'accento come «Chiudi»; il giallo
+   resta alle pagine e alla voce. Sul paragrafo tutto giallo (senza evidenziatore a parole) prende il colore del testo: l'accento lì non garantisce 4,5:1 */
+.lz-rim { position: relative; padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: var(--accento-testo); font: inherit; white-space: nowrap; text-decoration: underline 1px; text-underline-offset: 3px; cursor: pointer; }
+.lz-rim::after { content: ""; position: absolute; inset: -8px -5px; } .lz-rim:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
+.lz:not(.evid-voce) p.ora .lz-rim { color: inherit; }
 /* 153 (17/12, direzione unslop confermata): la figura del libro grande sopra la lezione. Fondo scuro neutro in ogni tema: l'unica cosa
    a colori è la figura; la didascalia sotto in testo normale; pulsanti a contorno su una riga a 360 px. */
 .fig-zoom { position: fixed; inset: 0; z-index: var(--z-zoom); display: grid; grid-template-rows: minmax(0, 1fr) auto auto; height: 100dvh;

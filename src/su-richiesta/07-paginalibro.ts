@@ -25,7 +25,7 @@ const PaginaLibro = (() => {
   /** JPEG della pagina (una volta per pagina); `soloFigure`: null se la pagina non ha una figura vera. `aperta`: il documento che il
    *  chiamante ha già aperto (il lettore, allineamento R5 4): stessa memoria, nessuna seconda copia del PDF. */
   function immagine(lib: LibroRec, n: number, soloFigure = false, aperta?: { doc: DocPdf; n: number }): Promise<string | null> {
-    const k = lib.id + '|' + n + '|' + soloFigure; let p = immagini.get(k);
+    const sg = segmento(lib, n), k = (sg ? (sg.f.id || sg.f.nome) + '|' + (n - sg.base) : lib.id + '|' + n) + '|' + soloFigure; let p = immagini.get(k);
     if (!p) immagini.set(k, p = (aperta ? Promise.resolve(aperta) : pagina(lib, n)).then(async q => {
       if (!q) return null;
       await caricaChunk('mano-editor.js', () => typeof immagineLettore !== 'undefined');

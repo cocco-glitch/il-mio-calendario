@@ -13,7 +13,7 @@ const BibliotecaPagina = (() => {
   const assenti = new Set<string>(), altrove = (p: PdfLibro) => !!p.id && assenti.has(p.id);
   const locale = (p: PdfLibro) => !!p.id && p.id.startsWith('locale-') && !assenti.has(p.id), suDrive = (p: PdfLibro) => !!p.id && !p.id.startsWith('locale-');
   const attivi = () => Biblioteca.libri().filter(l => !l.deleted && (l.pdf || []).length > 0);
-  const cartellaDi = (l: LibroRec) => Cartelle.nome(Cartelle.di(l.id)), aCartelle = () => S.vista === 'tutti' && !S.filtro && !S.cerca.trim();
+  const cartellaDi = (l: LibroRec) => Cartelle.nome(Cartelle.di(l.id)), aCartelle = () => S.vista === 'tutti' && !S.cerca.trim();
   const pagine = (l: LibroRec) => l.pdf.reduce((s, p) => s + (p.pagine || 0), 0);
   const plur = (n: number, uno: string, piu: string) => n + ' ' + (n === 1 ? uno : piu);
   function dove(l: LibroRec): string {
@@ -27,7 +27,7 @@ const BibliotecaPagina = (() => {
   function voci(): Array<[string, string, number | null]> {
     const a = attivi();
     const n = conCestino().reduce((s, l) => s + l.pdfCestino!.length, 0) + vecchi().length;
-    return [['tutti', 'Biblioteca', a.length], ['recenti', 'Recenti', null], ['preferiti', 'Preferiti', a.filter(l => l.preferito).length],
+    return [['tutti', 'Biblioteca', null], ['libri', 'Tutti i libri', a.length], ['recenti', 'Recenti', null], ['preferiti', 'Preferiti', a.filter(l => l.preferito).length],
       // «Studio unico»: le lezioni stanno in Studio › Materiali; qui solo quelle di un libro, dalla sua Panoramica
       ...(studioNuovo() && S.vista !== 'lezioni' ? [] : [['lezioni', 'Lezioni', Stato.tutti<LezioneRec>('lezione').filter(x => !x.deleted && x.schermate?.length).length] as [string, string, number]]), ['cestino', 'Nel cestino', n]];
   }
@@ -37,7 +37,7 @@ const BibliotecaPagina = (() => {
     let ls = attivi().filter(l => parole.every(w => norm([l.nome, cartellaDi(l), nomeMateria(l.materia), l.materia, ...l.pdf.map(p => p.nome), ...(l.indice || []).map(x => x.capitolo)]   /* U-165 */.join(' ')).includes(w)));
     if (v === 'preferiti') ls = ls.filter(l => l.preferito);
     else if (aCartelle()) ls = ls.filter(l => Cartelle.di(l.id) === S.qui);
-    if (S.filtro) ls = ls.filter(l => l.pdf.some(S.filtro === 'drive' ? suDrive : locale));
+    if (v === 'libri' && S.filtro) ls = ls.filter(l => l.pdf.some(S.filtro === 'drive' ? suDrive : locale));
     if (v === 'recenti') return ls.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 12);
     return ls.sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
   }
@@ -85,28 +85,24 @@ const BibliotecaPagina = (() => {
   const K = (): CtxCartelle => ({ qui: S.qui, vai, avvisa, libri: attivi }), vai = (id: string) => { S.vista = 'tutti'; S.cerca = ''; S.filtro = ''; S.qui = id; S.libro = ''; fine(); S.msg = null; ridisegna(); };
   const selezione = () => S.seleziona || S.scelti.size > 0, fine = () => { S.scelti.clear(); S.seleziona = false; };
   function apri(l: LibroRec, tab: string): void { S.libro = l.id; S.tab = tab; S.file.clear(); S.msg = null; ridisegna(); }
-  const scegli = (k: string, lez = '') => { S.vista = k; S.qui = ''; S.lez = lez; S.libro = ''; fine(); S.msg = null; ridisegna(); };
-  /** D5.3 (dal 04/12 per tutti): le viste stanno in un menu sul titolo; 23/12: dove sta il file è un filtro, vale su ogni vista. */
-  function menuViste(): HTMLElement {
-    const f = (k: string, t: string) => ({ testo: t, attiva: S.filtro === k, gruppo: 'Mostra i libri', azione: () => { S.filtro = k; S.msg = null; ridisegna(); } });
-    const b = tendina(titoloVista() + ' ▾', () => [...voci().map(([k, t, n]) => ({ testo: t + (n != null ? ' · ' + n : ''), attiva: S.vista === k && !S.qui, azione: () => scegli(k) })), f('', 'Ovunque'), f('dispositivo', 'Su questo dispositivo'), f('drive', 'Su Drive')], 'Vista: ' + titoloVista() + '. Cambia vista');
-    b.classList.add('bv-viste'); return b;
-  }
+  const scegli = (k: string, lez = '') => { S.vista = k; S.filtro = ''; if (k === 'tutti') S.qui = ''; S.lez = lez; S.libro = ''; fine(); S.msg = null; ridisegna(); };
+  /** D5.3 (dal 04/12 per tutti): le viste stanno in un menu sul titolo. */
+  const menuViste = () => CartelleViste.titolo(titoloVista(), voci(), S.vista === 'tutti' && S.qui ? '' : S.vista, scegli);
   function centro(): HTMLElement {
+    if (S.qui && !Cartelle.cartella(S.qui)) S.qui = '';
     // L-C (21/12): «Lezioni» e «Nel cestino» stanno in biblioteca-viste.js, caricato alla scelta della vista
     if (S.vista === 'cestino' || S.vista === 'lezioni') { const d = h('section.bib-centro'), k = S.vista;
-      void caricaChunk('biblioteca-viste.js', () => typeof BibliotecaViste !== 'undefined').then(() => { if (d.isConnected) d.replaceWith(k === 'cestino' ? BibliotecaViste.cestino(C) : BibliotecaViste.vistaLezioni(C)); }, (e: unknown) => avviso(String((e as Error)?.message || e)));
+      void caricaChunk('biblioteca-viste.js', () => typeof BibliotecaViste !== 'undefined').then(() => { if (!d.isConnected) return; const s = k === 'cestino' ? BibliotecaViste.cestino(C) : BibliotecaViste.vistaLezioni(C); s.prepend(CartelleViste.percorso(K(), false) || ''); d.replaceWith(s); }, (e: unknown) => avviso(String((e as Error)?.message || e)));
       return d; }
-    if (S.qui && !Cartelle.cartella(S.qui)) S.qui = '';
     const ls = filtra(), n = S.scelti.size, k = K(), dentro = aCartelle(), parole = norm(S.cerca).split(/\s+/).filter(Boolean);
     const trovate = dentro || !parole.length || S.vista !== 'tutti' ? undefined : Cartelle.tutte().filter(c => parole.every(w => norm(c.nome).includes(w)));
     const riq = dentro || trovate ? CartelleViste.riquadri(k, trovate) : null;
     const sel = n ? h('div.bib-sel', { role: 'region', 'aria-label': 'Libri selezionati' }, h('b', null, plur(n, 'libro selezionato', 'libri selezionati')),
       btn('Sposta in…', () => CartelleViste.sposta([...S.scelti], K(), fine), 'Sposta ' + plur(n, 'libro', 'libri') + ' in…'), btn('Nel cestino', cestinaLibri, 'Metti nel cestino ' + plur(n, 'libro', 'libri')), btn('Deseleziona', () => { fine(); ridisegna(); })) : null;
-    const conta = h('span.tenue.piccolo', null, S.filtro ? (S.filtro === 'drive' ? 'Su Drive' : 'Su questo dispositivo') + ' · ' : null, plur(ls.length, 'libro', 'libri'), ls.length ? ' · ' : null,   // 15/12: il punto fuori dal pulsante, con lo spazio
+    const conta = h('span.tenue.piccolo', null, S.vista === 'libri' ? CartelleViste.filtro(S, ridisegna) : null, plur(ls.length, 'libro', 'libri'), ls.length ? ' · ' : null,   // 15/12: il punto fuori dal pulsante, con lo spazio
       ls.length ? h('button.btn-testo', { type: 'button', 'aria-pressed': String(selezione()), onclick: () => { if (selezione()) fine(); else S.seleziona = true; ridisegna(); } }, selezione() ? 'Fine' : 'Seleziona') : null);
     return h('section.bib-centro', { 'aria-label': titoloVista(), 'data-qui': dentro ? S.qui : null },
-      dentro ? CartelleViste.percorso(k) : null,
+      CartelleViste.percorso(k, dentro),
       h('div.bib-intesta', null, h('h2', null, menuViste()), dentro ? CartelleViste.testa(k) : conta),
       riq, dentro && ls.length ? h('div.bib-intesta', null, conta) : null,
       ls.length ? h('div.bib-lista', null, ls.map(rigaLibro)) : riq ? null : S.cerca ? vuoto('Nessun materiale trovato per «' + S.cerca + '».') : attivi().length ? vuoto(dentro ? 'Qui non c’è ancora niente. Tieni premuto un libro e scegli «Sposta in…», oppure tocca «＋ Aggiungi».' : 'Nessun libro in questa vista.') : vuoto('Tocca «＋ Aggiungi» per i PDF dal dispositivo o da Drive.', 'Biblioteca vuota'),

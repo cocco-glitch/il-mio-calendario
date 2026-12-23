@@ -103,7 +103,8 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `fonti-indice.js` | fontiindiceui, altrui | 23/12 (S1): ospita Altrui (la parte rara di Privacy: scollegare un dispositivo, dati di altri account), prima in lettore-file.js |
 | `mappa-libro.js` | mappalibro | U-052 I3 (11/12): l'unica regola della mappa delle pagine, caricata con fonti-studio.js (caricaFontiStudio): fuori da lì per il suo tetto |
 | `piano-mappa.js` | mappapiano |  |
-| `mano-editor.js` | manoeditor | 09/12 intervento G: editor a penna fuori da app.js (disegno e dati restano in app.js) |
+| `mano-disegno.js` | manopf, manodisegno | 23/12: disegno della scrittura a mano (tratti, foglio, immagine della pagina) e penna perfect-freehand fuori da app.js; al primo uso di una pagina a mano (miniature degli Appunti, Cornell, copia su Drive) e insieme a mano-editor.js |
+| `mano-editor.js` | manoeditor | 09/12 intervento G: editor a penna fuori da app.js (il disegno è in mano-disegno.js, i dati in app.js) |
 | `piano-programma.js` | programmapiano | M3/157: programma d'esame e pagina dove finisce la sezione, caricato da Crea piano |
 | `giornata.js` | giornata | 16/12 notte («Prepara la giornata», docs/scouting/2026-12-16-genera-giornata.md): scelta di giornate e argomenti del piano AI; apre il caricatore della coda (strumenti-quiz.js, caricato prima) |
 | `editor-scheda.js` | editorscheda | 16/12 (R4, peso di app.js): editor della scheda di un corso proprio, al primo tocco |
@@ -115,6 +116,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `lezione.js` | lezione | 15/12 «A lezione con Wind» L0: record lezione (una per fonte e pagine), modello per compito (D4), chiamata al gateway; al primo «Lezione con Wind» |
 | `testo-wind.js` | domandelezione, testowind | prompt e controlli della spiegazione di Wind; 23/12: anche le domande della lezione (uscite da lezione.js) |
 | `correggi.js` | correggi | 23/12 (M1): «C'è un errore?» nella lezione, controllo sul libro e correzione di flashcard; anche il prompt della rispiegazione (uscito da lezione.js) |
+| `chiedi-lezione.js` | chiedilezione | 23/12 (utente): «Chiedi a Wind» durante la lezione; controlli della risposta e barra in cima alla lezione (campo, riquadro); caricato con lezione.js |
 | `ripresi.js` | ripresi | 23/12 (utente): «Ripresi dai tuoi errori» a fine lezione; caricato da lezione.js all'ultima schermata |
 | `tour.js` | tour | Dimostrazione al primo accesso e dai suggerimenti |
 | `voci-locali.js` | vocilocali | Scelta, prova e riproduzione delle cinque voci offline di Ascolta |
@@ -208,6 +210,21 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 - Notifiche: in-app + **ntfy** (v0.7, Altro → Notifiche sul telefono) + specchio Google Calendar. Limite ntfy.sh: programmazione max 3 giorni avanti e niente annullamento sul server (si sostituisce in silenzio dopo il vecchio orario). Web Push con Cloudflare Worker: dopo l'esame (piano F1 Livello B).
 - Piano di aggiornamento v1.0: `docs/aggiornamento/` (leggere `00-INDICE.md`); decisioni in `docs/DECISIONI.md`.
 - PIN locale opzionale non fatto (i dati sono comunque solo sul dispositivo dell'utente e sul suo Drive).
+
+### «Chiedi a Wind»: limiti accettati del controllo dei numeri (23/12)
+Il controllo sta in `conti()` di `src/su-richiesta/07-chiedilezione.ts`; i casi in `test/chiedi.mjs`. Non sono difetti da rincorrere uno per uno:
+- una conclusione falsa accanto a un confronto vero («Sì, va bene: 40 sono più di 30») passa con la riga «Dal tuo messaggio, non dal libro»: il codice vede i numeri, non il senso;
+- una conversione sbagliata con un conto coerente («900 mg sono 9 g», conto 900/100) passa, con la riga su 900: l'app rifà il conto, non sa che andava diviso per 1000;
+- «non è vero che 900 mg superano 2 g», giusta, è respinta: la negazione conta solo fra il numero e il segno;
+- «3 mila» è letto 3;
+- «…, 50 resta il massimo», giusta, è respinta: dopo la virgola solo «è/sono» dicono che comincia un'altra frase;
+- percentuali: se il «%» sta solo nel titolo di una tabella la riga esce lo stesso; il libro dice 25% e lo studente «25 scuole»: nessuna riga;
+- un numero sbagliato scritto senza conto, ma che per caso sta nelle pagine, passa; così «100*2*2» se 100 sta nelle pagine;
+- un confronto falso con più di due parole fra il numero e il segno («900 mg è una quantità superiore al massimo di 2 g») passa con la riga: allargare la regola respingerebbe «a 82 anni la dose è meno di 50 mg»;
+- «900 mg equivalgono a 9 g» è un'uguaglianza, non un confronto: passa con la riga;
+- unità: si convertono massa, volume, lunghezza e tempo fino alle settimane. Mesi, anni, temperature, unità composte (mg/kg, al giorno, m²) e sconosciute: nessun giudizio, solo la riga, se non sono scritte uguali dalle due parti;
+- numeri in lettere nella risposta: non controllati (nelle pagine sì, anche composti);
+- «8–23 = 15 h» è letto come una sottrazione: 5 falsi allarmi su 5.916 righe del repo. Costano una seconda chiamata.
 
 ## Evoluzione
 Il piano per rendere l'app adatta a qualsiasi studio è in `docs/PROGRESSIONE.md`: leggerlo prima di aggiungere funzioni.

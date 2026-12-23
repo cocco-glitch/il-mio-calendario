@@ -40,7 +40,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 400, 'height': 860}, service_workers='block', has_touch=True)
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append(str(e)))
-    pg.goto(base + 'index.html'); pg.wait_for_function("() => typeof Appunti !== 'undefined' && !!document.querySelector('main')")
+    pg.goto(base + 'index.html'); pg.wait_for_function("() => typeof Appunti !== 'undefined' && !!document.querySelector('main')"); pg.evaluate('() => disegnoMano()')
     pg.evaluate(GEN, 400)
     pg.evaluate("() => apriAppunto(Stato.prendi('ap-mat'))"); pg.wait_for_selector('.mano-vivo'); pg.evaluate(FRAME); pg.evaluate(FRAME)
     pg.evaluate(SPIA)

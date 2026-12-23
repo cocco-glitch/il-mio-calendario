@@ -85,7 +85,7 @@ const Appunti = (() => {
     const nome = (a.titolo || 'Appunto').replace(/[\\/:*?"<>|]/g, '-') + '.md';
     const corpo = '# ' + a.titolo + '\n\n' + (a.sub ? '_Step: ' + Studio.etichetta(a.sub) + (a.micro ? ' · ' + a.micro : '') + '_\n\n' : '') + a.testo + '\n' + (a.riassunto ? '\n---\n**Riassunto:** ' + a.riassunto + '\n' : '');
     if (!manoVuota(a.mano)) {   // v0.31: anche la pagina a mano, come PNG
-      await caricaImmaginiMano(a.mano!); const png = await (await fetch(immagineMano(a.mano!, 1400))).blob();
+      await disegnoMano(); await caricaImmaginiMano(a.mano!); const png = await (await fetch(immagineMano(a.mano!, 1400))).blob();
       a.manoPng = await D.carica(nome.replace(/\.md$/, '.png'), cart, png, 'image/png', a.manoPng);
     }
     const id = await D.carica(nome, cart, corpo + (a.manoPng ? '\n![Pagina a mano](' + nome.replace(/\.md$/, '.png') + ')\n' : ''), 'text/markdown', a.drive && a.drive.id);
@@ -238,12 +238,43 @@ const conMappaConcetti = () => caricaChunk('mappa-concetti.js', () => typeof Map
 const conMappa = (f: () => void): void => void conMappaConcetti().then(f, () => avviso('Mappa non disponibile: controlla la connessione.'));
 function apriMappaLibro(id: string, ricostruisci = false): void { conMappa(() => void MappaConcetti.apriLibro(id, ricostruisci)); }
 function apriMappaConcetti(id: string): void { conMappa(() => void MappaConcetti.apriConcetti(id)); }
+/** 23/12: più PDF nello stesso libro senza «parte dal p. N»: le pagine del secondo avevano gli stessi numeri del primo. Qui i file stanno in fila: il PDF
+ *  dell'indice tiene i suoi numeri (la mappa vale per lui), gli altri continuano dopo l'ultima pagina. Un PDF solo, o parti già numerate: lo stesso
+ *  oggetto. La copia non si salva mai. `basi` (LezioneRec.fila) = le basi di quando la lezione è nata, un file arrivato dopo sta in coda; una lezione
+ *  di prima ({}) resta coi numeri di prima. */
+function inFila(l: LibroRec, basi?: Record<string, number>): LibroRec {
+  const ps = l.pdf || [], soli = ps.filter(f => !f.segmentoDa), note = !!basi && Object.keys(basi).length > 0; if (!soli.length || ps.length < 2 && !(note && basi![ps[0].nome])) return l;
+  soli.sort((a, b) => +!a.id - +!b.id || +!a.pagine - +!b.pagine);   // in coda chi non ha il file, poi chi non dice quante pagine ha (10.000 di riserva: numeri strani per chi segue)
+  const primo = !ps.some(f => f.segmentoDa === 1) && (soli.find(f => f.id && f.id === l.indicePdf) || soli[0]), base = new Map<PdfLibro, number>();
+  let fine = ps.reduce((m, f) => f === primo || f.segmentoDa ? Math.max(m, (f.segmentoDa || 1) - 1 + (f.pagine || 1e4)) : m, 0);
+  for (const f of soli) if (f !== primo) { base.set(f, fine); fine += f.pagine || 1e4; }
+  if (!base.size && !note) return l;
+  return { ...l, pdf: ps.map(f => f.segmentoDa ? f : { ...f, segmentoDa: (basi ? basi[f.nome] ?? (note ? base.get(f) ?? fine : 0) : base.get(f) || 0) + 1 }) };
+}
+/** Intervalli dei file del libro → numeri di pagina del libro intero, senza doppioni. */
+const numeriLibro = (l: LibroRec, iv: { file: string; da: number; a: number }[], di = inFila(l)): number[] => [...new Set(iv.flatMap(x => Array.from({ length: x.a - x.da + 1 },
+  (_, i) => (di.pdf.find(f => f.nome === x.file)?.segmentoDa || 1) - 1 + x.da + i)))].sort((a, b) => a - b);
+/** 23/12 (due difetti alti trovati da D): il numero di pagina di un libro con più PDF cambia quando un file cresce, arriva o prende l'indice. Una lezione è il
+ *  suo FILE (per nome: `Biblioteca` sostituisce così) e la pagina NEL file. Qui i suoi numeri diventano quelli di adesso; 0 = pagina che non c'è più.
+ *  Una lezione di prima non dice il file: `nome` se chi chiede lo sa, se no il primo che ha quelle pagine. */
+function numeriOra(l: LibroRec, z: LezioneRec, nome?: string): number[] {
+  const o = inFila(l), P = z.pagine, di = (f: PdfLibro) => (f.segmentoDa || 1) - 1,
+    p = l.pdf.find(f => nome ? f.nome === nome : di(f) + (f.pagine || 1e4) >= P[P.length - 1]) || l.pdf[0], fila = z.fila || (o !== l && { [p.nome]: di(p) });
+  return !fila ? P : P.map(n => {
+    const [k, b] = Object.entries(fila).filter(x => x[1] < n).sort((a, b) => b[1] - a[1])[0] || ['', 0], g = o.pdf.filter(x => x.nome === k), f = g.length < 2 && g[0];   // due con lo stesso nome: non si sa quale
+    return f && (o === l || n - b <= (f.pagine || 1e4)) ? di(f) + n - b : 0;
+  });
+}
+/** La lezione che c'è già su queste pagine (numeri di adesso), prima quella con le schermate. */
+const lezioneSu = (l: LibroRec, ns: number[], voce?: string): LezioneRec | undefined => Stato.tutti<LezioneRec>('lezione').filter(z => !z.deleted && z.fileId === l.id
+  && numeriOra(l, z, voce && z.voce === voce ? pdfDiPagina(l, ns[0])?.f.nome : '').join() === ns.join()).sort((a, b) => +!!b.schermate?.length - +!!a.schermate?.length)[0];
 /** Allineamento R5 2 (16/12): l'unica conversione «pagina n del libro → PDF che la contiene e pagina nel file = n − base». Prima i PDF
  *  con il file; libro a parti: l'ultima parte che comincia entro n (anche se l'elenco non è in ordine); libro intero: il PDF dell'indice.
  *  La usano apriLibroA, PaginaLibro (foto del quiz, figure della lezione), FontiStudioDrive (lezione da Drive) e DiagnosiIndice. */
 function pdfDiPagina(l: LibroRec, n: number): { f: PdfLibro; base: number } | undefined {
+  l = inFila(l);
   const ps = l.pdf.some(x => x.id) ? l.pdf.filter(x => x.id) : l.pdf, seg = ps.some(x => x.segmentoDa);
-  const f = seg ? ps.filter(x => (x.segmentoDa || 1) <= n).sort((a, b) => (b.segmentoDa || 1) - (a.segmentoDa || 1))[0] : ps.find(x => x.id === l.indicePdf) || ps[0];
+  const f = seg ? ps.filter(x => (x.segmentoDa || 1) <= n).sort((a, b) => (b.segmentoDa || 1) - (a.segmentoDa || 1) || +(b.id === l.indicePdf) - +(a.id === l.indicePdf))[0] : ps.find(x => x.id === l.indicePdf) || ps[0];
   return f && { f, base: seg ? (f.segmentoDa || 1) - 1 : 0 };
 }
 /** Il libro aperto nel lettore alla pagina stampata `pag` (con la corrispondenza delle pagine, se c'è): Biblioteca e linguetta «p. N» delle mappe. */
@@ -501,11 +532,19 @@ const MINIATURE = new Map<string, string>();
 const N_CARTE = new Map<string, [number, number]>();
 function carteDi(a: Appunto): number { const c = N_CARTE.get(a.id); if (c && c[0] === a.updatedAt) return c[1]; const n = Appunti.estraiCarte(a.testo).length; N_CARTE.set(a.id, [a.updatedAt, n]); return n; }
 /** v0.36: miniatura della pagina a mano (cache per versione dell'appunto). */
-function miniaturaMano(a: Appunto): string {
-  const k = a.id + ':' + a.updatedAt; let u = MINIATURE.get(k);
-  if (!u) { const m = { ...a.mano!, h: Math.min(a.mano!.h, 1300) }; u = immagineMano(m, 360); MINIATURE.set(k, u);
-    if ((m.im || []).some(x => !imgPronta(x.s))) caricaImmaginiMano(m).then(() => { MINIATURE.delete(k); if (UI.scheda === 'appunti') disegna(); }); }
-  return u;
+function miniaturaMano(a: Appunto): HTMLElement {
+  const k = a.id + ':' + a.updatedAt, u = MINIATURE.get(k), i = h('img', { src: u, alt: '', loading: 'lazy' }) as HTMLImageElement;
+  if (!u) void disegnoMano().then(async () => {
+    const m = { ...a.mano!, h: Math.min(a.mano!.h, 1300) };
+    if ((m.im || []).some(x => !imgPronta(x.s))) { i.src = immagineMano(m, 360); await caricaImmaginiMano(m); }   // subito i tratti, poi foto e pagine PDF
+    i.src = immagineMano(m, 360); if ((m.im || []).every(x => imgPronta(x.s))) MINIATURE.set(k, i.src);
+  }).catch(e => console.warn('miniatura a mano', e));
+  return i;
+}
+/** La pagina a mano intera nella vista Cornell: lo spazio è già quello giusto mentre arriva il disegno. */
+function fotoMano(m: Mano): HTMLElement {
+  const i = h('img.cornell-mano', { alt: 'Pagina a mano', style: { aspectRatio: '1000 / ' + m.h } }) as HTMLImageElement;
+  disegnoMano().then(() => { i.src = immagineMano(m, 1200); }).catch(e => console.warn('pagina a mano', e)); return i;
 }
 /** Scorciatoie di una mappa e di un appunto (⭐ tasti multifunzione): le stesse in Appunti e in Materiali. */
 const menuMappa = (m: MappaRec): (VoceLungo | null)[] => [{ t: 'Apri', ic: 'mappa', f: () => apriMappa(m.id) },
@@ -540,7 +579,7 @@ function vistaAppunti(): HTMLElement {
     // 06/12 (⭐ tasti multifunzione): stesse scorciatoie in griglia e in elenco
     const menu = () => menuAppunto(a);
     if (griglia) return lungo(h('button.nota-tessera', { onclick: () => apriAppunto(a) },
-      h('span.nota-anteprima' + (manoVuota(a.mano) ? '.testo' : ''), null, !manoVuota(a.mano) ? h('img', { src: miniaturaMano(a), alt: '', loading: 'lazy' }) : (anteprima || 'Appunto vuoto')),
+      h('span.nota-anteprima' + (manoVuota(a.mano) ? '.testo' : ''), null, !manoVuota(a.mano) ? miniaturaMano(a) : (anteprima || 'Appunto vuoto')),
       h('span.nota-titolo', null, a.sub ? segnoMateria(a.sub) : null, a.titolo || 'Appunto'),
       h('span.nota-sotto', null, quando + (a.sub ? ' · ' + Studio.etichetta(a.sub) : '') + (n ? ' · ' + plurale(n, 'carta', 'carte') : ''))), menu, a.titolo || 'Appunto');
     return lungo(h('button.voce-lista', { onclick: () => apriAppunto(a) }, h('span.voce-corpo', null,
@@ -587,7 +626,7 @@ function rigaAppunti(k: string): HTMLElement {
 function apriCornell(a: Appunto, copri = false): void {
   const v = visore((copri ? '🧠 Copri e ricorda · ' : '📑 ') + (a.titolo || 'Appunto'), () => disegna());
   const sez = copri ? Appunti.daRipassare(a) : Appunti.sezioni(a);
-  if (!sez.length) { if (!manoVuota(a.mano)) v.corpo.append(h('img.cornell-mano', { src: immagineMano(a.mano!, 1200), alt: 'Pagina a mano' }), h('div.tenue.piccolo', null, 'Trascrivi la pagina con «⌨ Leggi la mia scrittura» per avere spunti, carte e ripasso.')); v.corpo.append(h('div.vuoto', null, copri ? 'Niente da ripassare oggi in questo appunto. 👍' : 'Appunto vuoto.')); return; }
+  if (!sez.length) { if (!manoVuota(a.mano)) v.corpo.append(fotoMano(a.mano!), h('div.tenue.piccolo', null, 'Trascrivi la pagina con «⌨ Leggi la mia scrittura» per avere spunti, carte e ripasso.')); v.corpo.append(h('div.vuoto', null, copri ? 'Niente da ripassare oggi in questo appunto. 👍' : 'Appunto vuoto.')); return; }
   let fatte = 0;
   const righe = sez.map(s => {
     const testo = h('div.cornell-testo' + (copri ? '.coperto' : ''));
@@ -606,7 +645,7 @@ function apriCornell(a: Appunto, copri = false): void {
     return h('section.cornell-riga', null, spunti, h('div', null, testo, azioni));
   });
   const err = Appunti.errori(a);
-  v.corpo.append(h('div.cornell', null, !manoVuota(a.mano) ? h('img.cornell-mano', { src: immagineMano(a.mano!, 1200), alt: 'Pagina a mano' }) : null, righe,
+  v.corpo.append(h('div.cornell', null, !manoVuota(a.mano) ? fotoMano(a.mano!) : null, righe,
     err.length ? h('div.cornell-riassunto', null, h('b', null, '⚠️ Sbagliate nei quiz di ' + Studio.etichetta(a.sub!) + ' (' + err.length + ')'),
       err.slice(0, 8).map(d => h('details.dom-voce', null, h('summary', null, d.q), h('div', null, h('b', null, 'Risposta: '), d.giusta), d.spieg ? h('div.tenue.piccolo', null, d.spieg) : null,
         h('button.btn-testo', { onclick: (e: Event) => { Appunti.aggiungiRiga(a, '- ' + d.q.replace(SEP_CARTA, ' ') + ' :: ' + d.giusta); (e.target as HTMLElement).textContent = '✓ aggiunta come flashcard'; } }, '➕ Aggiungi all\'appunto come flashcard'))),

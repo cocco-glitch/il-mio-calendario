@@ -4,8 +4,10 @@ barra e bocca di Wind. Su iPhone e iPad, mentre la voce parla, la pagina deve st
 - F2 il paragrafo che si sente è evidenziato intero e si passa al successivo; il tratto della barra si riempie a paragrafo finito; Wind sta al leggio;
 - F3 altrove (computer) l'evidenziatore a parole e la bocca di Wind restano: la stessa misura lì trova dei cambi (il controllo può fallire);
 - F4 pausa, ripresa e fine della lettura funzionano, nessun errore di pagina.
-Simulati: window.claude (lezione e voce) da test/lezione_lettore.py; iPad = CSS.supports('-webkit-touch-callout'). Il suono vero si prova solo su un iPad."""
-import os
+- F5 (23/12, figure toccabili) toccare «Figura 2.1» mentre la voce parla: su iPad il visore si apre e si chiude in un colpo solo (nessuna animazione),
+  la lezione sotto non cambia e la voce non si ferma; ad ascolto spento, e sul computer, il volo c'è (il controllo può fallire).
+Simulati: window.claude (lezione e voce) da test/lezione_lettore.py; PDF di prova da test/lezione_figure.py; iPad = CSS.supports('-webkit-touch-callout'). Il suono vero si prova solo su un iPad."""
+import os, re
 QUI = os.path.dirname(os.path.abspath(__file__)); src = open(os.path.join(QUI, 'lezione_lettore.py'), encoding='utf8').read()
 exec(compile(src[src.index('import json'):src.index('with sync_playwright()')], 'lezione_lettore.py', 'exec'))
 IPAD = "(() => { const s = CSS.supports.bind(CSS); CSS.supports = (...a) => a[0] === '-webkit-touch-callout' || s(...a); })()"
@@ -16,6 +18,20 @@ MISURA = """async () => { const D = document.querySelector('dialog[open]') || do
   const t0 = performance.now(); while (performance.now() - t0 < 1500) { __pos(performance.now() - t0); await new Promise(r => setTimeout(r, 100)); anim = Math.max(anim, D.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length); }
   mo.disconnect(); delete CSS.highlights.set; return { cambi: Object.values(chi).reduce((a, x) => a + x, 0), chi, hl, anim }; }"""
 FERME = "() => !document.querySelector('dialog[open]').getAnimations({ subtree: true }).some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)"
+ns = {}; exec(re.search(r"^def pdf\(.*?(?=^SAMPLE = )", open(os.path.join(QUI, 'lezione_figure.py'), encoding='utf-8').read(), re.S | re.M).group(0), ns)
+FIG = """(() => { const u = window.claude.use; window.claude.use = async c => c !== 'sample' ? u(c) : async (t, o) => ({ text: t.map(x => x.content).join('').includes('domande di verifica')
+  ? JSON.stringify({ domande: [], perche: { q: 'Perché?', attesa: 'Perché sì [p. 42].' } }) : 'Come mostra la Figura 2.1, i tronchi diventano fasci [p. 42].\\n\\nI fasci stanno attorno all\\'arteria [p. 42].', modelTierApplied: o.modelTier, modelApplied: null }); })()"""
+LIBRO_FIG = """async ([a, pa]) => { localStorage.setItem('imc-ascolta', '1'); await caricaFontiStudio(); await PdfCache.conserva('locale-ft', new Uint8Array(pa), 'v1');
+  await Promise.all([Stato.salva({ id: 'ft', type: 'libro', updatedAt: 0, nome: 'Anatomia', materia: 'Anatomia', fonte: 'auto', mappa: { fonte: 'mano', affidabilita: 'esatta', tratti: [{ pdfDa: 1, pdfA: 3, stampDa: 41 }] },
+    pdf: [{ nome: 'a.pdf', id: 'locale-ft', versione: 'v1', pagine: 3 }] }), TestoPdf.inCache('bib:locale-ft', 'eol', a)]);
+  await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'); Lezione.apri('ft', [2], { titolo: 'Plesso', concetti: ['fasci e figura'] }); }"""
+# apre la figura dal testo e la chiude con la voce che parla: animazioni viste nel visore a ogni fotogramma, cambi nella lezione, letture ed eventi della voce
+TOCCO = """async () => { const lz = document.querySelector('.lz'), v0 = [__s.letture.length, __s.ev.length]; let cambi = 0, anim = 0, t0;
+  const mo = new MutationObserver(l => cambi += l.length); mo.observe(lz, { subtree: true, childList: true, attributes: true, characterData: true });
+  const conta = async ms => { t0 = performance.now(); while (performance.now() - t0 < ms) { const z = document.querySelector('.fig-zoom'); if (z) anim += z.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length; await new Promise(requestAnimationFrame); } };
+  document.querySelector('.lz-rim').click(); await conta(500); const aperta = !!document.querySelector('.fig-zoom img');
+  document.querySelector('.fig-zoom-chiudi').click(); await conta(400); mo.disconnect();
+  return { aperta, chiusa: !document.querySelector('.fig-zoom'), fuoco: document.activeElement.className, anim, cambi, voce: __s.letture.length === v0[0] && __s.ev.length === v0[1] && __tts.active() }; }"""
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     for nome, ipad in (('iPad', True), ('computer', False)):
@@ -40,5 +56,19 @@ with sync_playwright() as pw:
             ok(pg.evaluate("() => [...document.querySelectorAll('.lz-traccia i')].every(i => i.style.transform === 'scaleX(1)')"), 'F4 pausa, ripresa e fine: tutti i tratti pieni')
         else: ok(m['cambi'] > 5 and m['hl'] > 5, 'F3 computer: evidenziatore a parole e barra si muovono ancora (%d cambi, %d evidenziature, %d animazioni)' % (m['cambi'], m['hl'], m['anim']))
         ok(not perr, 'F4 %s: nessun errore di pagina %s' % (nome, perr[:2])); ctx.close()
+        ctx = b.new_context(viewport={'width': 820, 'height': 1180}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
+        if ipad: ctx.add_init_script(IPAD)
+        for x in (SAMPLE, TTS, FIG, MASCOTTE_SPENTA): ctx.add_init_script(x)
+        pg = ctx.new_page(); perr = []; pg.on('pageerror', lambda e: perr.append(str(e))); pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar')
+        pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())"); pg.evaluate(LIBRO_FIG, [['\n'.join(r) for r in ns['ANAT']], ns['pdf'](ns['ANAT'])])
+        pg.wait_for_selector('.lz-rim', timeout=15000); aspetta(pg, "() => __s.sb > 0"); pg.evaluate("() => __accendi()"); aspetta(pg, "() => __s.letture.length === 1")
+        aspetta(pg, "() => __tts.active()"); pg.evaluate("() => __passo()"); aspetta(pg, "() => (document.querySelector('.lz-testo p.ora') || {}).textContent?.startsWith('Come mostra')"); aspetta(pg, FERME)
+        x = pg.evaluate(TOCCO); base5 = x['aperta'] and x['chiusa'] and x['fuoco'] == 'lz-rim' and x['voce']
+        if ipad:
+            ok(base5 and x['anim'] == 0 and x['cambi'] == 0, 'F5 iPad, voce che parla: figura aperta e chiusa in un colpo solo, lezione ferma, voce mai interrotta (%s)' % x)
+            pg.evaluate("() => { document.querySelector('.lz.ascolto').classList.remove('ascolto'); }"); y = pg.evaluate(TOCCO)
+            ok(y['anim'] > 5, 'F5 iPad, ascolto spento: il volo c\'è (%s)' % y)
+        else: ok(base5 and x['anim'] > 5, 'F5 computer: il volo c\'è anche con la voce (%s)' % x)
+        ok(not perr, 'F5 %s: nessun errore di pagina %s' % (nome, perr[:2])); ctx.close()
     b.close()
 print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); raise SystemExit(1 if err else 0)

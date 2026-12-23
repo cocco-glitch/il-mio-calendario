@@ -98,15 +98,24 @@ with sync_playwright() as pw:
     rispondi('energia cinetica', '✗ Non la sapevo'); d = pg.evaluate(PRENDI, 'd-cin'); ok(d['esito'] == 'sbagliata' and d['volte'] == 2, 'C «Non la sapevo»: resta tra gli errori')
     ok(pg.evaluate("() => Stato.tutti('carta').length") == 1, 'C nessuna flashcard nuova')
     # J (D): sbagliato tasto. «Annulla» rimette errore e flashcard; anche in Cerca una risposta sola
-    ANN = "() => [...document.querySelectorAll('#avvisi .avviso')].pop().querySelector('button').click()"
+    ANN = lambda dove: dove.locator('.dom-risposta .btn-testo', has_text='Annulla').last.click()
     pg.evaluate("""() => { Stato.salva({ ...Stato.prendi('d-rib'), esito: 'sbagliata' }, true); const m = Stato.prendi('mem-cr-cr-rib'); Stato.salva({ ...m, ultimo: m.log[0][0] }, true);
       window.__f = foglio({ titolo: 'Domanda sbagliata', corpo: vocErrore(Stato.prendi('d-rib')) }); }""")
     J = "() => ['d-rib', 'mem-cr-cr-rib'].map(k => { const { updatedAt, ...r } = Stato.prendi(k); return r; })"; p0 = pg.evaluate(J); fo = pg.locator('dialog[open]', has_text='Domanda sbagliata'); fo.locator('.btn-testo', has_text='mostra la risposta').click()
     fo.locator('.btn', has_text='✓ La sapevo').click(); p1 = pg.evaluate(J); ok(fo.locator('.dom-risposta .btn').count() == 0 and p1[0]['esito'] == 'giusta' and p1[1]['log'][-1][1] == 3 and len(p1[1]['log']) == len(p0[1]['log']) + 1, 'J in Cerca: dopo la risposta i tasti spariscono')
-    pg.evaluate(ANN); ok(pg.evaluate(J) == p0 and fo.locator('.dom-risposta .btn', has_text='Non la sapevo').is_visible(), 'J «Annulla»: errore e flashcard come prima, i tasti tornano')
+    ANN(fo); ok(pg.evaluate(J) == p0 and fo.locator('.dom-risposta .btn', has_text='Non la sapevo').is_visible(), 'J «Annulla»: errore e flashcard come prima, i tasti tornano')
     fo.locator('.btn', has_text='✗ Non la sapevo').click(); p2 = pg.evaluate(J); ok(p2[0]['esito'] == 'sbagliata' and p2[1]['log'][-1][1] == 1 and p2[1]['due'] == p2[1]['ultimo'], 'J poi «Non la sapevo»: la flashcard torna oggi, non fra giorni')
+    # l'altro dispositivo ha risposto nel frattempo: «Annulla» non cancella il suo sbaglio
+    pg.evaluate("() => { const r = Stato.prendi('d-rib'); Stato.salva({ ...r, volte: r.volte + 1 }, true); }"); p3 = pg.evaluate(J); ANN(fo)
+    ok(pg.evaluate(J) == p3 and 'non annullo' in pg.locator('#avvisi').inner_text() and fo.locator('.dom-risposta button', has_text='Annulla').count() == 0, 'J cambiata nel frattempo altrove: non si annulla, e lo dice')
     pg.evaluate("() => window.__f.chiudi()")
-    rispondi('division of labour', '✓ La sapevo'); pg.evaluate(ANN); ok(pg.evaluate(PRENDI, T)['schermate'][0]['domande'][0]['esiti'] == [0], 'J «Annulla» anche per la domanda che sta in una lezione')
+    # due risposte di fila: ognuna ha il suo «Annulla»
+    v1 = rispondi('division of labour', '✓ La sapevo'); ESITI = lambda: pg.evaluate(PRENDI, T)['schermate'][0]['domande'][0]
+    ok(pg.locator('.ripresi .dom-risposta .btn-testo', has_text='Annulla').count() == 3, 'J ogni risposta tiene il suo «Annulla» nella scheda, senza scadenza')
+    due = ESITI(); ANN(v1); una = ESITI(); m = pg.evaluate("([a, b]) => [UnioneLz.domanda(a, b), UnioneLz.domanda(b, a)].map(d => d.esiti.join())", [una, due])
+    ok(m == ['0', '0'], 'J annullata qui, l\'altra copia ha ancora la risposta: l\'unione tiene l\'annullo, nei due versi (%s)' % m)
+    m = pg.evaluate("([a, b]) => [UnioneLz.domanda(a, b), UnioneLz.domanda(b, a)].map(d => d.esiti.join())", [una, {**due, 'esiti': [0, 1, 0]}]); ok(m == ['0,1,0'] * 2, 'J una risposta data dopo sull\'altra copia non si perde (%s)' % m)
+    ok(pg.evaluate(PRENDI, T)['schermate'][0]['domande'][0]['esiti'] == [0], 'J «Annulla» anche per la domanda che sta in una lezione')
     pg.locator('.ripresi .dom-voce', has_text='division of labour').locator('.btn', has_text='✓ La sapevo').click(); ok(pg.evaluate(PRENDI, T)['schermate'][0]['domande'][0]['esiti'] == [0, 1] and pg.evaluate("() => Stato.tutti('domanda').length") == 4, 'D l\'errore della lezione senza scheda si aggiorna lì, senza un doppione')
     pg.locator(FOGLIO + ' .foglio-testa .btn-testo', has_text='Chiudi').click(); pg.locator(FOGLIO).wait_for(state='detached')
     # E

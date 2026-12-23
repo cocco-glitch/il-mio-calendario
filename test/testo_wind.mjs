@@ -12,7 +12,7 @@ const ts = createRequire(import.meta.url)('typescript');
 const reg = [], avv = [];
 const sb = { console, Registro: { errore: (a, e) => reg.push(e.message) }, avviso: x => avv.push(x), carattereWind: m => '\nCARATTERE(' + m + ')' };
 vm.createContext(sb);
-const cod = ['07-locale.ts', 'su-richiesta/07-indicepagine.ts', 'su-richiesta/07-testowind.ts'].map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
+const cod = ['07-rimandi.ts', '07-locale.ts', 'su-richiesta/07-indicepagine.ts', 'su-richiesta/07-testowind.ts'].map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
 vm.runInContext(ts.transpileModule(cod, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText + '\n;this.Locale = Locale; this.T = TestoWind;', sb);
 const { T, Locale } = sb;
 

@@ -17,6 +17,13 @@ const PianoCrea = (() => {
   const viaBozza = () => { try { localStorage.removeItem(BOZZA); } catch (_) { /* privata */ } };
 
   const STATO: Record<string, string> = { ottimale: 'Ci sta', serrato: 'Stretto', critico: 'Non ci sta' };
+  /** 17/12: l'indice già mappato in Biblioteca vale come indice incollato (Crea piano non lo richiede più).
+   *  Con un libro scelto vale solo il suo; senza, l'UNICO libro mappato della materia (con due non si sceglie a caso). */
+  function libroMappato(id: string, materia: string): LibroRec | undefined {
+    const ha = (l: LibroRec) => !!(l.indice || []).length, ls = libriScelta({ serve: 'uno' });
+    const c = (id ? ls.filter(l => l.id === id) : materia ? ls.filter(l => l.materia && stessaMateria(l.materia, materia)) : []).filter(ha);
+    return c.length === 1 ? c[0] : undefined;
+  }
   const oreIt = (x: number) => String(Math.round(x * 10) / 10).replace('.', ',');
   /** Barra delle ore: parte da 0 e si riempie fino alla quota (transition di .pai-g-barra i, spenta con prefers-reduced-motion). */
   const barra = (q: number) => { const i = h('i', { style: { transform: 'scaleX(0)' } }); requestAnimationFrame(() => requestAnimationFrame(() => { i.style.transform = 'scaleX(' + q.toFixed(3) + ')'; })); return i; };

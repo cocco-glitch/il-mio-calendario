@@ -3,12 +3,12 @@ Wind al leggio mentre legge la lezione (22/12/2026, ok dell'utente: idea A, live
 solo mentre la voce parla). Chromium su dist-artefatto/; Claude (sample, tts) e il libro sono simulati: la voce vera la prova l'utente.
 - A: a 360×780, 390×844, 1024×768 e 780×360 Wind è nella barra della voce, non copre testo, tasti o figure; niente scorrimento laterale;
      i tasti della barra sono interi (testo non tagliato) e dentro la barra; il testo non parte più in basso di prima.
-- B: un solo Wind, sempre lo stesso elemento; scorrendo alle domande torna a volare senza coprire comandi, tornando su risale al leggio.
+- B: un solo Wind, sempre lo stesso elemento; dal 23/12 (disegno confermato dall'utente) sta nella barra fissa in cima anche alle domande e a voce spenta.
 - C: i 7 gesti partono dal loro evento: paragrafo, chiave (corsivo o nome del concetto), figura, fine, domanda, giusta, sbagliata.
 - D: bocca e respiro solo mentre la voce parla: in pausa e a voce spenta nessuna animazione in corso; ogni gesto entra in ≤ 300 ms.
 - E: «riduci movimento»: Wind è al leggio, nessuna animazione, la lezione si legge lo stesso.
 - F: la faccia è vuota (fill none) in chiaro e in scuro, al leggio e in volo.
-- G: il fuoco resta su Wind quando si sposta; al leggio non si trascina; tocco = chat.
+- G: il fuoco resta su Wind quando si sposta; nella barra non si trascina; un tocco porta al campo «Chiedi a Wind», la chat resta tenendo premuto.
 """
 import json, os, re, subprocess, sys
 from playwright.sync_api import sync_playwright
@@ -38,12 +38,13 @@ COPERTI = """() => { const w = document.querySelector('dialog[open] .masc-tasto'
   const barra = document.querySelector('.lz-voce'), tocca = r => q.left < r.right - 1 && q.right > r.left + 1 && q.top < Math.min(r.bottom, C.bottom) - 1 && q.bottom > Math.max(r.top, C.top) + 1;
   if (w.parentElement === barra) return [...barra.children].filter(e => e !== w && tocca(e.getBoundingClientRect())).map(e => e.className);
   return [...document.querySelectorAll('.lz :is(button,a,input,textarea,img)')].filter(e => tocca(e.getBoundingClientRect())).map(e => e.textContent.trim().slice(0, 24)); }"""
-BARRA = """() => { const b = document.querySelector('.lz-voce').getBoundingClientRect(); return [...document.querySelectorAll('.lz-voce > :not(.masc-tasto)')].filter(e => { const r = e.getBoundingClientRect();
+BARRA = """() => { const b = document.querySelector('.lz-voce').getBoundingClientRect(); return [...document.querySelectorAll('.lz-voce > :not(.masc-tasto, .lz-riga), .lz-riga > *')].filter(e => { const r = e.getBoundingClientRect();
   return r.left < b.left - .5 || r.right > b.right + .5 || r.bottom > b.bottom + .5 || e.scrollWidth > e.clientWidth + 1; }).map(e => e.textContent || e.className); }"""
 CORRE = """() => document.querySelector('dialog[open] .masc-tasto').getAnimations({ subtree: true }).filter(a => a.playState === 'running').length"""
 AL = "() => !!document.querySelector('.lz-voce > .masc-tasto .lg')"
 # dove partiva il testo prima (main 345cc0d7, misurato il 22/12) con la stessa lezione
 PRIMA = {(360, 780): 289, (390, 844): 289, (1024, 768): 296, (780, 360): 292}
+CAMPO = 48   # 23/12: in verticale la barra ha una riga in più, il campo «Chiedi a Wind» (44 px e 4 di spazio)
 
 def apri(b, w, h, **k):
     ctx = b.new_context(viewport={'width': w, 'height': h}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', **k)
@@ -85,7 +86,7 @@ with sync_playwright() as pw:
         pg.evaluate("() => { document.querySelector('.lz-voce [data-az=pausa]').click(); }")
         ok(pg.evaluate(BARRA) == [], f'A {n}: anche con «Riprendi» ({pg.evaluate(BARRA)})')
         y = pg.evaluate("() => Math.round(document.querySelector('.lz > .lz-testo').getBoundingClientRect().top)")
-        ok(y <= PRIMA[(w, h)], f'A {n}: il testo parte a {y} px (prima {PRIMA[(w, h)]})')
+        ok(y <= PRIMA[(w, h)] + (CAMPO if h > w else 0), f'A {n}: il testo parte a {y} px (prima {PRIMA[(w, h)]}, col campo +{CAMPO if h > w else 0})')
         ok(pg.evaluate("() => { const c = document.querySelector('dialog[open] .visore-corpo'); return c.scrollWidth <= c.clientWidth; }"), f'A {n}: niente scorrimento laterale')
         ok(pg.evaluate("() => [...document.querySelectorAll('dialog[open] .m-a')].every(e => getComputedStyle(e).fill === 'none')"), f'F {n}: faccia vuota')
         ok(not pg.errori, f'A {n}: 0 errori di pagina {pg.errori[:2]}'); ctx.close()
@@ -115,12 +116,12 @@ with sync_playwright() as pw:
         passo(pg); aspetta(pg, '() => (' + CORRE + ')() === 0', 'D a voce finita Wind è fermo', ms=2500)
         pg.locator('.masc-tasto').focus()
         pg.locator('.lz-dom .qz-opz').first.scroll_into_view_if_needed(); pg.evaluate("() => { const c = document.querySelector('dialog[open] .visore-corpo'); c.scrollTop = c.scrollHeight; }")
-        aspetta(pg, "() => __w.parentElement.tagName === 'DIALOG'", 'B alle domande Wind lascia il leggio')
+        aspetta(pg, "() => { const r = __w.getBoundingClientRect(), c = document.querySelector('dialog[open] .visore-corpo').getBoundingClientRect(); return __w.closest('.lz-bar') && r.top >= c.top && r.bottom <= c.top + 200; }", 'B alle domande Wind resta nella barra, in cima e in vista')
         aspetta(pg, '() => !__w.getAnimations().length && !(' + COPERTI + ')().length', 'B e non copre comandi')
         ok(pg.evaluate("() => document.querySelectorAll('.masc-tasto').length === 1 && document.querySelector('.masc-tasto') === __w"), 'B un solo Wind, sempre lo stesso')
         ok(pg.evaluate("() => document.activeElement === __w"), 'G il fuoco resta su Wind')
         k = quanti(pg); pg.locator('.lz-q .qz-opz-b', has_text='Dalla concentrazione').click(); gesto(pg, 'giusta', k, ('lg-stella', '1.2'), ('lg-sx', '-9px'))
-        pg.evaluate("() => { document.querySelector('dialog[open] .visore-corpo').scrollTop = 0; }"); aspetta(pg, AL, 'B tornando su risale al leggio')
+        pg.evaluate("() => { document.querySelector('dialog[open] .visore-corpo').scrollTop = 0; }"); aspetta(pg, AL, 'B tornando su è ancora al leggio')
         pg.wait_for_function("() => !__w.getAnimations().length")
         q = pg.locator('.masc-tasto').bounding_box(); x, y = q['x'] + 36, q['y'] + 38
         pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 90, y + 200, steps=4); pg.mouse.up()
@@ -130,10 +131,11 @@ with sync_playwright() as pw:
         lenti = pg.evaluate("() => __mossi.filter(m => !m[3] && m[2] > 300).map(m => [m[0], m[1]])")
         ok(all(x[0] == 'lg-giro' for x in lenti), 'D ogni gesto entra in ≤ 300 ms, tranne il giro mentre la voce parla (%s)' % lenti)
         pg.locator('[data-az=ascolta]').first.click()
-        aspetta(pg, "() => __w.parentElement.tagName === 'DIALOG' && !document.querySelector('.lg') && !document.querySelector('.lz-voce')", 'B voce spenta: niente leggio, Wind come prima')
+        aspetta(pg, "() => __w.parentElement.matches('.lz-bar') && !document.querySelector('.lg') && !document.querySelector('.lz-voce')", 'B voce spenta: niente leggio, Wind resta nella barra')
         aspetta(pg, '() => (' + CORRE + ')() === 0', 'D voce spenta: fermo')
         pg.locator('[data-az=ascolta]').first.click(); aspetta(pg, AL, 'B riaccesa, torna al leggio')
-        pg.wait_for_function("() => !__w.getAnimations().length"); pg.locator('.masc-tasto').click(); aspetta(pg, "() => !!document.querySelector('.masc-chat')", 'G tocco = chat')
+        pg.wait_for_function("() => !__w.getAnimations().length"); pg.locator('.masc-tasto').click(); aspetta(pg, "() => document.activeElement.matches('.lz-chiedi input') && !document.querySelector('.masc-chat')", 'G tocco = il campo «Chiedi a Wind»')
+        pg.locator('.masc-tasto').dispatch_event('contextmenu'); pg.wait_for_function("() => performance.now() - lungoAppena >= 500"); pg.locator('.lungo-menu .lungo-voce', has_text='Scrivi').click(); aspetta(pg, "() => !!document.querySelector('.masc-chat')", 'G tenuto premuto, «Scrivi» apre la chat')
         ok(not pg.errori, 'C 0 errori di pagina %s' % pg.errori[:2])
     ctx.close()
     # risposta sbagliata, e movimento ridotto
