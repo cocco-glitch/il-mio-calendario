@@ -145,45 +145,147 @@ function predefiniti(): Rec[] {
  * e non lascia vincere per sempre una data nel futuro. Restituisce null se il record va scartato.
  */
 const LISTE_IMP = ['aiutiVisti', 'widget', 'widgetNascosti', 'tabNascoste', 'gcalCategorie', 'ntfyPrivate'];
+/**
+ * R1 (23/12): la forma di ogni tipo di record in un posto solo. La controllano l'apertura, ogni unione (backup, Drive, ponte, nuvola) e ogni salvataggio.
+ * Ci sono solo i campi che, rovinati, facevano cadere una schermata: misurati uno per uno (test/forma_dati.py), non immaginati.
+ * Valore: espressione = testo che la rispetta (un numero, o una lista di numeri, diventa testo); '' = testo qualunque; [x] = lista di x; [] = lista di liste; {…} = oggetto.
+ * Nome: «campo!» = senza, l'elemento non si può usare; «campo+» = se manca o è sbagliato riparte vuoto; «campo» = se è sbagliato si ignora;
+ * «lista?» = la sostanza del record: se manca è vuota, se nessun elemento si salva il record va da parte.
+ * Un elemento inservibile (una voce senza chiave) si toglie dalla lista e il resto si vede. La pulizia vale per la VISTA: vedi ORIGINE.
+ */
+type Forma = RegExp | '' | Forma[] | { [campo: string]: Forma };
+const T_ = /^/, GG_ = /^\d{4}-\d{2}-\d{2}/, SUB_: Forma = { 'n+': '', 'microstep+': [{ 'schede+': [{ pagine: T_ }] }] };
+const ESITO_: Forma = { 'chiave!': T_, chiavi: [T_] }, NOTA_: Forma = { 'titolo+': '', 'testo+': '', mano: { 't+': [T_] } };
+const FORMA_REC: Record<string, Forma> = {
+  evento: { 'inizio!': GG_, 'fine!': GG_, 'titolo+': '', checklist: [{}], exdate: [T_], rrule: { 'freq!': /^[DWMY]$/, byday: [] } }, task: { 'titolo+': '', scadenza: GG_ },
+  appunto: NOTA_, nota: NOTA_, categoria: { 'nome+': '' }, mazzo: { 'nome+': '' }, materia: { 'nome+': '' }, carta: { 'f+': '', 'r+': '', origine: { scheda: T_ } },
+  esame: { 'data!': GG_, materie: [T_] }, memoria: { 'er!': T_, ultimo: T_ }, mappa: { 'nodi?': [{ 'id!': T_, padre: T_, 't+': '' }], legami: [{ 'da!': T_, 'a!': T_ }] }, sessione: { m: T_ }, progresso: { deboli: [[]] },
+  statq: { 'sk+': '' }, domanda: { 'schedaId+': '' }, simulazione: { 'data!': T_, deboli: [[]] }, esitoesame: ESITO_, fotoesame: ESITO_,
+  sessioneora: { 'voci+': [{}] }, memia: { 'voci+': [{}] },
+  innesto: { 'k!': T_, 'cod!': T_, 'data!': GG_, 'sub!': SUB_, ripassi: [{}] },
+  impostazioni: Object.fromEntries(LISTE_IMP.map(k => [k, []])),
+  'pacchetto step': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'materie?': [{ 'm!': T_, 'sottostep+': [SUB_] }] } },
+  'pacchetto piano': { 'contenuto!': { 'id!': T_, 'titolo+': '', 'giorni?': [{ 'data!': T_, 'voci+': [{ 'k!': T_ }] }] } },
+};
+const NO_ = Symbol(), eOggetto = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+/** Versione ripulita → record com'era arrivato. Disco, Drive, ponte, nuvola, backup e altre schede ricevono sempre l'originale (`intero`): una pulizia non
+ *  sovrascrive mai da sola il dato di prima. Finisce quando l'utente modifica quel record (Stato.salva, che mette l'originale nel cestino locale). */
+const ORIGINE = new WeakMap<Rec, Rec>(), intero = (r: Rec): Rec => { const o = ORIGINE.get(r); if (o) o.updatedAt = r.updatedAt; return o || r; };
+let colpa = '', tocca = false, perso = '';   // il campo che ha mandato da parte l'ultimo record; la forma cambierebbe qualcosa; un campo che non si legge
+const copiaRec = (r: Rec): Rec => JSON.parse(JSON.stringify(r));
+/** Le modifiche dell'utente (da `prima`, ripulito, ad `ora`) sull'originale `o`: ciò che non ha toccato resta com'era arrivato, anche se qui non si legge. */
+function riporta(o: unknown, prima: unknown, ora: unknown): unknown {
+  if (JSON.stringify(prima) === JSON.stringify(ora)) return o;
+  if (!eOggetto(o) || !eOggetto(prima) || !eOggetto(ora)) return ora;
+  const r = { ...ora }; for (const k of new Set(Object.keys(o).concat(Object.keys(ora)))) { const v = riporta(o[k], prima[k], ora[k]); if (v === undefined) delete r[k]; else r[k] = v; }
+  return r;
+}
+/** `v` nella forma `f`; NO_ = non si può usare. Senza `scrivi` si guarda soltanto (`tocca` dice se scrivendo cambierebbe qualcosa). */
+function inForma(v: unknown, f: Forma, scrivi: boolean, sostanza = false): unknown {
+  if (f instanceof RegExp) { const n = (x: unknown) => typeof x === 'number' && isFinite(x), t = n(v) || Array.isArray(v) && v.length && v.every(n) ? String(v) : v; return typeof t === 'string' && f.test(t) ? t : NO_; }
+  if (f === '') return typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : '';
+  if (Array.isArray(f)) {
+    if (!Array.isArray(v)) return NO_;
+    if (!f.length) return v;
+    const l = v.map(x => f[0] instanceof Array && !f[0].length ? Array.isArray(x) ? x : NO_ : inForma(x, f[0], scrivi)), b = l.filter(x => x !== NO_);
+    if (b.length < l.length) perso ||= 'un elemento della lista';
+    return b.length < l.length ? sostanza && !b.length ? NO_ : b : l.every((x, i) => x === v[i]) ? v : l;
+  }
+  if (!eOggetto(v)) return NO_;
+  for (const k in f) {
+    const s = k.slice(-1), c = /[!+?]/.test(s) ? k.slice(0, -1) : k, y = v[c] ?? (s === '?' ? [] : undefined), serve = s === '!' || s === '?', x = y === undefined ? serve || s === '+' ? NO_ : v[c] : inForma(y, f[k], scrivi, s === '?');
+    if (x === v[c]) continue;
+    if (x === NO_ && serve) { colpa = c; return NO_; }
+    tocca = true; if (x === NO_ && y !== undefined) perso = c;
+    if (scrivi) if (x !== NO_) v[c] = x; else if (s === '+') v[c] = f[k] === '' ? '' : []; else delete v[c];
+  }
+  return v;
+}
 const TIPI_TESTO = new Set(['evento', 'task', 'nota', 'appunto', 'categoria', 'mazzo', 'carta']);   // tipi con questi campi tutti di testo
-const TESTI = ['titolo', 'testo', 'nome', 'f', 'r', 'q', 'note', 'inizio', 'fine', 'scadenza', 'colore'];
-function riparaRec(x: unknown, limiteFuturo = 0): Rec | null {
-  if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
-  const r = x as Rec & Record<string, unknown>;
+const TESTI = ['titolo', 'testo', 'nome', 'f', 'r', 'q', 'note', 'colore'];
+/** Mappa: un solo centro, e nessun ramo o legame appeso a un nodo che non c'è. Vero se c'è da riattaccare qualcosa. */
+function staccata(r: Record<string, unknown>, scrivi = false): boolean {
+  const g = r.legami, l = (Array.isArray(r.nodi) ? r.nodi : []).filter(eOggetto) as { id: unknown; padre?: unknown }[], c = l.find(n => n.padre === null) || l[0], ids = new Set(l.map(n => String(n.id))); let da = false;
+  for (const n of l) { const giusto = n === c ? null : n.padre === null || ids.has(String(n.padre)) ? n.padre : c.id; if (n.padre !== giusto) { da = true; if (scrivi) n.padre = giusto; } }
+  const b = Array.isArray(g) ? g.filter(y => eOggetto(y) && ids.has(String(y.da)) && ids.has(String(y.a))) : []; if (Array.isArray(g) && b.length < g.length) { da = true; if (scrivi) r.legami = b; }
+  return da;
+}
+/** Il record nella forma giusta, o null se va da parte. Se c'è qualcosa da ripulire torna una COPIA e `x` resta com'era (ORIGINE); `qui` = ripulisce proprio `x` (Stato.salva). */
+function riparaRec(x: unknown, limiteFuturo = 0, qui = false): Rec | null {
+  if (!eOggetto(x)) return null;
+  let r = x as Rec & Record<string, unknown>;
   if (typeof r.id !== 'string' || !r.id || r.id.length > 300 || typeof r.type !== 'string' || !r.type || r.type.length > 60) return null;
+  const c = r.contenuto, f = FORMA_REC[r.type === 'pacchetto' && eOggetto(c) ? 'pacchetto ' + c.tipo : r.type];
+  tocca = false; perso = ''; let q = r.rrule;
+  if (!r.deleted) {   // prima si guarda soltanto: ciò che va da parte resta com'era arrivato
+    if (r.type === 'evento' && eOggetto(q) && /^(DAILY|WEEKLY|MONTHLY|YEARLY)$/i.test(String(q.freq))) tocca = true;   // come le scrive un .ics
+    if (f && inForma(r, f, false) === NO_) return null;
+    if (r.type === 'mappa' && !(r.nodi as unknown[] | undefined)?.length) { colpa = 'nodi'; return null; }   // senza nemmeno un nodo non c'è niente da disegnare
+    if (TIPI_TESTO.has(r.type) && TESTI.some(k => r[k] !== undefined && r[k] !== null && typeof r[k] !== 'string')) tocca = true;
+    if (r.type === 'mappa' && staccata(r)) tocca = true;
+    if (tocca && qui) ORIGINE.set(r, copiaRec(r));
+    else if (tocca) { const o = { ...r }; r = JSON.parse(JSON.stringify(r)); q = r.rrule; ORIGINE.set(r, ORIGINE.get(x as Rec) || o); }
+  }
   if (typeof r.updatedAt !== 'number' || !isFinite(r.updatedAt) || r.updatedAt < 0) r.updatedAt = 0;
   if (limiteFuturo && r.updatedAt > limiteFuturo) r.updatedAt = Date.now();
   if (r.deleted !== undefined && typeof r.deleted !== 'boolean') r.deleted = !!r.deleted;
   if (r.deleted) return r;   // P8 (21/12): una lapide non si disegna, quindi non serve la forma del tipo (la magra non ha date né titolo)
-  if (TIPI_TESTO.has(r.type)) for (const k of TESTI) if (k in r && r[k] !== undefined && r[k] !== null && typeof r[k] !== 'string')
-    r[k] = typeof r[k] === 'number' || typeof r[k] === 'boolean' ? String(r[k]) : '';
-  const DATA = /^\d{4}-\d{2}-\d{2}/;
-  if (r.type === 'evento' && (typeof r.inizio !== 'string' || typeof r.fine !== 'string' || !DATA.test(r.inizio) || !DATA.test(r.fine))) return null;   // senza date non si può disegnare: resta in IndexedDB, fuori dalle viste
-  if (r.type === 'task' && r.scadenza !== undefined && r.scadenza !== null && !(typeof r.scadenza === 'string' && DATA.test(r.scadenza))) delete r.scadenza;
-  if ((r.type === 'evento' || r.type === 'task' || r.type === 'appunto' || r.type === 'nota') && typeof r.titolo !== 'string') r.titolo = '';
-  if ((r.type === 'categoria' || r.type === 'mazzo') && typeof r.nome !== 'string') r.nome = '';
-  if (r.type === 'carta' && (typeof r.f !== 'string' || typeof r.r !== 'string')) { r.f = typeof r.f === 'string' ? r.f : ''; r.r = typeof r.r === 'string' ? r.r : ''; }
-  if (r.type === 'appunto' || r.type === 'nota') { if (typeof r.titolo !== 'string') r.titolo = ''; if (typeof r.testo !== 'string') r.testo = ''; }
-  // 23/12 (D-1): un esame senza data (pacchetto o backup difettoso) fermava l'avvio su tutti i dispositivi. Resta da parte, come l'evento
-  if (r.type === 'esame' && !(typeof r.data === 'string' && DATA.test(r.data)) || r.type === 'memoria' && typeof r.er !== 'string' || r.type === 'mappa' && !Array.isArray(r.nodi)) return null;
-  if (r.type === 'impostazioni') for (const k of LISTE_IMP) if (k in r && !Array.isArray(r[k])) delete r[k];
+  if (TIPI_TESTO.has(r.type)) for (const k of TESTI) if (r[k] !== undefined && r[k] !== null) r[k] = inForma(r[k], '', true);
+  if (eOggetto(q) && r.type === 'evento' && typeof q.freq === 'string' && q.freq.length > 1) q.freq = q.freq[0].toUpperCase();
+  if (f) inForma(r, f, true);
+  if (r.type === 'mappa') staccata(r, true);
   return r;
 }
 const Stato = (() => {
   const rec = new Map<string, Rec>();
   let gruppo: Map<string, Rec> | null = null;
   const daRitentare = new Map<string, Rec>();
-  let riparati = 0;   // U-046: record illeggibili scartati all'avvio
   // P0-4 audit 17/12: un record con id e tipo validi che riparaRec non sa usare (evento senza date, versione più nuova) resta fuori
   // dalle viste ma si CONSERVA e si riscrive su Drive e nel backup (esportaTutto). Prima la sync riscriveva dati.json senza di lui.
-  const opachi = new Map<string, Rec>();
+  const opachi = new Map<string, Rec>(), nelCestino = new Set<string>();
+  /** Chiave propria sul disco («parte:<id>»): una copia sana dello stesso record, più vecchia o modificata qui, non la copre (rilievo di D). */
+  const involucro = (o: Rec): Rec => ({ id: 'parte:' + o.id, type: 'parte', updatedAt: o.updatedAt || 0, da: o });
   const opaco = (x: unknown) => {
     const o = x as Rec;
     if (!o || typeof o !== 'object' || Array.isArray(o) || typeof o.id !== 'string' || !o.id || o.id.length > 300 || typeof o.type !== 'string' || !o.type || o.type.length > 60) return;
-    const v = opachi.get(o.id); if (!v || (o.updatedAt || 0) > (v.updatedAt || 0)) opachi.set(o.id, o);
+    const v = opachi.get(o.id); if (v && (o.updatedAt || 0) <= (v.updatedAt || 0)) return;
+    opachi.set(o.id, o); if (!spenta) void DB.salva([involucro(o)]).catch(() => 0); if (!v) dillo(o);
   };
+  // R1 (23/12): ciò che va da parte si dice, una volta sola per record (non a ogni apertura), e il campo sbagliato resta in Problemi tecnici
+  const nuovi: string[] = []; let timerDillo = 0;
+  /** Una riga in Problemi tecnici, una volta sola per `chiave` (impronte corte: ce ne stanno 5.000 in 35 KB). Falso se era già detto. */
+  function annota(o: Rec, chiave: string, testo: string): boolean {
+    try {
+      const k = 'imc-da-parte', i = impronta(chiave), l = noti ||= new Set((localStorage.getItem(k) || '').split(',')); if (l.has(i)) return false;
+      l.add(i); localStorage.setItem(k, Array.from(l).slice(-5000).join());
+    } catch (_) { /* privata */ }
+    const nome = String(o.titolo || o.nome || '').slice(0, 40); if (typeof Registro !== 'undefined') Registro.errore('dati', o.type + (nome ? ' «' + nome + '»' : '') + testo, 'avviso');
+    return true;
+  }
+  let noti: Set<string> | null = null;
+  const ignorato = (r: Rec): void => { if (perso && ORIGINE.has(r)) annota(r, r.id + '|' + perso, ': «' + perso + '» non si legge. Qui non si vede, il dato di partenza è conservato'); };
+  function dillo(o: Rec): void {
+    if (!annota(o, o.id, ' messo da parte: ' + colpa)) return;
+    nuovi.push(o.id);
+    clearTimeout(timerDillo); timerDillo = setTimeout(() => { const n = nuovi.splice(0).length;
+      if (typeof avviso === 'function') avviso('Ho messo da parte ' + n + (n === 1 ? ' dato illeggibile' : ' dati illeggibili') + ': il resto funziona. Non è perso: resta nel backup e su Drive.', 9000, apriProblemi, [{ testo: 'Dettagli', fn: apriProblemi }]); }, 1200) as unknown as number;
+  }
+  /** Un salvataggio con dati rotti non entra: resta la versione di prima (dal disco, perché spesso `r` è lo stesso oggetto in memoria). */
+  const buone = new Map<string, Rec>();   // ultima versione buona di ciò che si sta scrivendo
+  function rifiuta(r: Rec): Promise<void> {
+    const c = colpa, b = buone.get(r.id); Registro.errore('salvataggio', r.type + ' ' + r.id + ' con dati rotti: ' + c);
+    if (rec.get(r.id) === r) { rec.delete(r.id); if (b) rec.set(r.id, riparaRec(copiaRec(b))!); }   // la modifica buona non ancora sul disco torna subito, e il lotto scrive quella
+    ver++;
+    const p = (rec.has(r.id) ? Promise.resolve(b) : DB.uno(r.id)).then(d => {
+      const g = rec.get(r.id) || riparaRec(d);
+      if (!g) { opaco(copiaRec(r)); return; }
+      if (!rec.has(r.id)) rec.set(r.id, g);
+      avviso('Modifica non salvata: mancava «' + c + '». Ho tenuto la versione di prima.', 9000, apriProblemi);
+    }).then(() => { ver++; notifica(); throw new Error('Dati incompleti: manca «' + c + '»'); });
+    p.catch(() => 0); return p;   // chi aspetta il salvataggio non deve dire «Salvato»; chi non lo aspetta ha già l'avviso
+  }
   // C-18 (22/12): vince la versione più nuova anche se questa app non la sa leggere: prima su Drive tornava quella vecchia
-  const tutto = () => { const l = new Map(rec); for (const [id, o] of opachi) if (!(l.get(id)?.updatedAt! >= (o.updatedAt || 0))) l.set(id, o); return [...l.values()]; };
+  const tutto = () => { const l = new Map(Array.from(rec, ([id, r]) => [id, intero(r)] as [string, Rec])); for (const [id, o] of opachi) if (!(l.get(id)?.updatedAt! >= (o.updatedAt || 0))) l.set(id, o); return [...l.values()]; };
   const TIPI_SERVIZIO = new Set(['notifica']);       // v0.17: lapidi ripulibili dopo 7 giorni
   const TIPI_INTERI = new Set(['libro']), CAMPI_MAGRA = new Set(['id', 'type', 'updatedAt', 'deleted', 'acc', 'tolto']);   // P8: vedi snellisci
   const lapideScaduta = (r: Rec) => TIPI_SERVIZIO.has(r.type) && (r.updatedAt || 0) < Date.now() - 7 * 86400000;
@@ -204,7 +306,7 @@ const Stato = (() => {
     try {
       const l = new Map(daRitentare);
       if (uscendo) for (const id of sospesi.keys()) { const r = rec.get(id); if (r && !l.has(id)) l.set(id, r); }
-      if (l.size) localStorage.setItem(K_EMERG, JSON.stringify(Array.from(l.values()))); else localStorage.removeItem(K_EMERG);
+      if (l.size) localStorage.setItem(K_EMERG, JSON.stringify(Array.from(l.values(), intero))); else localStorage.removeItem(K_EMERG);
     } catch (_) { /* anche localStorage pieno: resta l'avviso */ }
   };
   if (typeof addEventListener === 'function' && typeof document !== 'undefined') {
@@ -317,10 +419,15 @@ const Stato = (() => {
     async carica(): Promise<void> {
       DB.ascoltaAltre?.(v => {   // ciò che scrive un'altra scheda di quest'app
         if (v.svuota) { spenta = true; void this.scritto().finally(DB.lascia); setTimeout(() => location.reload(), v.svuota); }   // subito a svuotamento finito; se quella scheda muore a metà, dopo 5 s
-        else if (svuoto || spenta) { /* sono i dati che si stanno cancellando: niente ridisegni a metà */ } else if (v.r) this.unisci(v.r);
+        else if (svuoto || spenta) { /* sono i dati che si stanno cancellando: niente ridisegni a metà */ } else if (v.r) this.unisci(v.r, 'unisci', true);
         else if (v.via) { for (const id of v.via) rec.delete(id); ver++; gen++; notifica(); }
       });
-      for (const x of await DB.apri()) { const r = riparaRec(x); if (r) { if (!(rec.get(r.id)?.updatedAt! > r.updatedAt)) rec.set(r.id, r); } else { riparati++; opaco(x); } }
+      const parti: Rec[] = [];
+      for (const x of await DB.apri()) {
+        if (x?.type === 'parte') { parti.push(x.da); continue; }
+        const r = riparaRec(x); if (!r) opaco(x); else { ignorato(r); if (!(rec.get(r.id)?.updatedAt! > r.updatedAt)) rec.set(r.id, r); }
+      }
+      for (const o of parti) { const r = riparaRec(o); if (!r) opaco(o); else if (!(rec.get(r.id)?.updatedAt! >= r.updatedAt)) { rec.set(r.id, r); void DB.salva([r]).then(() => DB.rimuovi(['parte:' + r.id])).catch(() => 0); } }   // una versione nuova dell'app ha imparato a leggerlo
       ver++;
       // U-004: modifiche rimaste senza conferma all'ultima chiusura → riassorbite (vince la più recente) e riscritte
       try {
@@ -383,7 +490,6 @@ const Stato = (() => {
       return nuovi.length;
     },
     /** U-046: quanti record illeggibili sono stati scartati all'avvio. */
-    get riparati(): number { return riparati; },
     /** Numero di versione dei dati: cambia a ogni salvataggio/unione (per le cache). */
     get ver(): number { return ver; },
     /** U-182 (R22): cambia solo quando dal dispositivo spariscono record (pulizia, svuotamento, dati di un altro account):
@@ -398,6 +504,9 @@ const Stato = (() => {
     /** Salva un record aggiornando updatedAt (serve alla sincronizzazione). */
     /** `prima` = il record com'era: serve a dare un'ora ai soli campi cambiati (UnioneCampi). Per le impostazioni la trova da sé. */
     salva(r: Rec, silenzioso = false, prima?: Rec): Promise<void> {
+      const intatto = ORIGINE.get(r) || ORIGINE.get(rec.get(r.id)!); ORIGINE.delete(r);
+      if (!riparaRec(r, 0, true)) return rifiuta(r);
+      const grezzo = ORIGINE.get(r);
       const ora = rec.get(r.id), quando = r.updatedAt || 0, era = prima || (r.type === 'impostazioni' ? UnioneCampi.prima(r, ora) : r.type === 'mappa' && ora !== r ? ora : undefined);
       // C-1 (22/12): mai prima della versione che si sta cambiando. Con un dispositivo avanti di 2 minuti (o l'ora rimessa a posto) la correzione
       // nasceva «più vecchia» del record ricevuto e alla sync tornava il testo di prima, anche dopo un'eliminazione. Test: orologi.mjs
@@ -406,9 +515,13 @@ const Stato = (() => {
       else if (era) r.type === 'mappa' ? UnioneParti.segnaMappa(r as MappaRec, era as MappaRec) : UnioneCampi.segna(r, era);
       // v0.44 privacy: ogni dato porta l'account a cui appartiene (serve a non mescolare mai gli account)
       try { const em = JSON.parse(localStorage.getItem('imc-email') || '""'); if (em) (r as any).acc = String(em).toLowerCase(); } catch (_) { /* */ }
+      if ((intatto || grezzo) && !r.deleted) {   // il campo che qui non si legge viaggia intatto; prima della prima modifica l'originale va anche nel cestino locale
+        let m: unknown = r; perso = ''; for (const o of [grezzo, intatto]) if (o) m = riporta(o, riparaRec(copiaRec(o)), m);
+        ORIGINE.set(r, m as Rec); if (intatto && perso && !nelCestino.has(r.id)) { nelCestino.add(r.id); void CopieLocali.cestino([copiaRec(intatto)]); }
+      }
       rec.set(r.id, r); ver++;
-      if (gruppo) { gruppo.set(r.id, JSON.parse(JSON.stringify(r))); return Promise.resolve(); }
-      const p = traccia(accoda(r.id), [r]);   // v0.56.1: promise risolta solo a transazione IndexedDB completata (oncomplete)
+      const b = copiaRec(intero(r)); if (gruppo) { gruppo.set(r.id, b); return Promise.resolve(); }
+      buone.set(r.id, b); const p = traccia(accoda(r.id).finally(() => { if (buone.get(r.id) === b) buone.delete(r.id); }), [r]);   // v0.56.1: promise risolta solo a transazione IndexedDB completata (oncomplete)
       if (!silenzioso) notifica(); // silenzioso: non ridisegna (es. mentre scrivi la nota del giorno)
       if (typeof Drive !== 'undefined') Drive.programma();
       if (typeof GCal !== 'undefined' && (r.type === 'evento' || r.type === 'task')) GCal.programma();
@@ -431,14 +544,16 @@ const Stato = (() => {
     /** Unisce record esterni (backup/Drive): vince l'updatedAt più recente.
      *  U-007 (D16): `ripristina` riporta il record del backup anche sopra uno più recente; `mancanti` rimette solo ciò che qui
      *  manca o è eliminato. Il record prende updatedAt = ora, così vince anche nella sincronizzazione; con `mancanti` solo se qui era eliminato. */
-    unisci(esterni: Rec[], modo: 'unisci' | 'mancanti' | 'ripristina' = 'unisci'): number {
+    unisci(esterni: Rec[], modo: 'unisci' | 'mancanti' | 'ripristina' = 'unisci', scheda = false): number {   // `scheda`: da un'altra scheda di questo dispositivo, è una modifica di qui
       const cambiati: Rec[] = [];
       const ora = Date.now(), limite = ora + 86400000;   // U-045: un updatedAt oltre domani non vince per sempre
       const senzaData = (r: Rec) => JSON.stringify({ ...r, updatedAt: 0, acc: 0 });
       const prima = esterni.length >= 20 && typeof CopieLocali !== 'undefined' ? tutto() : null;   // P0-5: fotografia per la copia «prima dell'unione»
       for (const x of esterni) {
-        let e = riparaRec(x, limite);
-        if (!e) { opaco(x); continue; }
+        const y = (x as Rec | null)?.type === 'parte' ? x.da as Rec : x;   // da un'altra scheda, o da un file di backup
+        let e = riparaRec(y, limite);
+        if (!e) { opaco(y); continue; }
+        ignorato(e); const o = opachi.get(e.id); if (o && !scheda && (e.updatedAt || 0) >= (o.updatedAt || 0)) { opachi.delete(e.id); void DB.rimuovi(['parte:' + e.id]).catch(() => 0); }   // una copia sana più nuova la sostituisce
         if (e.deleted && lapideScaduta(e) && !rec.has(e.id)) continue;   // v0.17: lapidi vecchie già ripulite
         const mio = rec.get(e.id);
         if (modo === 'unisci' && mio && mio.updatedAt === e.updatedAt && JSON.stringify(mio) === JSON.stringify(e)) continue;   // quasi tutti, a ogni lettura intera
@@ -474,6 +589,8 @@ const Stato = (() => {
     esporta(): Rec[] { return Array.from(rec.values()); },
     /** P0-4: come esporta più i record messi da parte (opachi), per ciò che riscrive i dati altrove: Drive e backup. */
     esportaTutto: () => tutto(),
+    /** Solo per il file di backup: le versioni da parte che un record di qui, più nuovo, terrebbe fuori da esportaTutto. */
+    superate: (): Rec[] => Array.from(opachi.values()).filter(o => rec.get(o.id)?.updatedAt! >= (o.updatedAt || 0)).map(involucro),
     get opachi(): number { let n = 0; for (const id of opachi.keys()) if (!rec.has(id)) n++; return n; },
     /** v0.44: cancella TUTTI i dati locali di questo dispositivo (quelli su Drive restano dove sono). */
     async svuotaLocale(): Promise<void> {
@@ -488,7 +605,7 @@ const Stato = (() => {
       finally { DB.annuncia?.({ svuota: 1 }); svuoto = false; notifica(); }
     },
     /** v0.44: rimuove davvero dal dispositivo (senza lapide) i record indicati. */
-    async togliLocale(ids: string[]): Promise<void> { for (const id of ids) { rec.delete(id); daRitentare.delete(id); opachi.delete(id); } copiaEmergenza(); ver++; gen++; await DB.rimuovi(ids); notifica(); },
+    async togliLocale(ids: string[]): Promise<void> { for (const id of ids) { rec.delete(id); daRitentare.delete(id); opachi.delete(id); } copiaEmergenza(); ver++; gen++; await DB.rimuovi(ids.concat(ids.map(i => 'parte:' + i))); notifica(); },
   };
 })();
 

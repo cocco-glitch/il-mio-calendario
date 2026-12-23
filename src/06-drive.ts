@@ -394,7 +394,13 @@ const Drive = (() => {
         const suDrive = new Map(remoti.map(r => [r.id, r.updatedAt || 0]));   // C-8: compresi quelli di un altro account, se no il file intero ripartiva a ogni apertura
         remoti = remoti.filter(r => !(r as any).acc || (r as any).acc === stato.email.toLowerCase());
         if (!invariato) Stato.unisci(remoti);
-        if (Privacy.scollegato() === 'subito') { await Privacy.conAltrui().then(() => Altrui.scollega(true), () => Privacy.svuotaAccount().then(logout)); return; }   // S1 (23/12): perso o rubato, da qui non parte più niente
+        if (Privacy.scollegato() === 'subito') {   // S1 (23/12): perso o rubato, da qui non parte più niente
+          const f = idDati, dir = idCartella('dati');
+          await Privacy.conAltrui().then(() => Altrui.scollega(f, dir, true), async () => {   // anche senza il chunk
+            await Privacy.svuotaAccount(); localStorage.removeItem('imc-dispositivo'); logout(); avviso('Questo dispositivo è stato scollegato dal tuo account: dati locali cancellati.', 10000);
+          });
+          return;
+        }
         if (doppi.length) { const u = await Doppioni.unisci(doppi.splice(0), stato.email); uniti += u.n; daRinominare.push(...u.dopo); }   // il file in più si rinomina solo dopo aver spedito l'unione
         const scollegato = Privacy.scollegato();   // C-6 (22/12): prima si spedisce ciò che è solo qui, poi si svuota (sotto)
         if (!scollegato) Privacy.dispositivo();
@@ -425,7 +431,7 @@ const Drive = (() => {
       }
       if (uniti) await Doppioni.rinomina(solaLettura ? [] : daRinominare);
       if (Privacy.scollegato() && !(solaLettura && nonSpediti(stato.email))) {
-        await Privacy.conAltrui(); const manca = await Altrui.scollega(); if (manca) cambia('errore', 'Dispositivo scollegato, ma non ancora su Drive: ' + manca + '. Riprovo alla prossima sincronizzazione, poi cancello i dati da qui.');
+        await Privacy.conAltrui(); const manca = await Altrui.scollega(idDati, idCartella('dati')); if (manca) cambia('errore', 'Dispositivo scollegato, ma non ancora su Drive: ' + manca + '. Riprovo alla prossima sincronizzazione, poi cancello i dati da qui.');
         return;
       }
       LS.set('spedito', { e: stato.email.toLowerCase(), f: solaLettura ? '' : spedito, t: quando });

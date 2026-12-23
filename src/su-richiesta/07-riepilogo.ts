@@ -11,7 +11,7 @@ const Riepilogo = (() => {
     for (const x of recs) {
       // 21/12 (trovato da C): la stessa riparazione di Stato.unisci, su una copia. Ciò che unisci scarta (evento senza date valide: va tra
       // gli opachi) non è né nuovo né aggiornato; una data oltre domani si conta come unisci la tratterà. Prima risultava «aggiornato».
-      const e = x && typeof x === 'object' ? riparaRec({ ...x }, limite) : null;
+      const e = x && typeof x === 'object' && x.type !== 'parte' ? riparaRec({ ...x }, limite) : null;
       if (!e || visti.has(e.id)) continue;
       visti.add(e.id);
       const m = Stato.rec.get(e.id) as Rec | undefined;
