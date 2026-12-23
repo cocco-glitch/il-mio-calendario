@@ -268,8 +268,9 @@ input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(
 /* v0.58: card «Adesso» in Oggi, pulsante Quiz in Studio, «Avanzate» del wizard */
 .card.adesso { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accento) 45%, var(--linea)); }   /* R13 A (13/12): niente riga colorata a sinistra (segno unslop); la carta si distingue per bordo appena tinto, titolo e pulsante pieno */
 .adesso-testa { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; margin-bottom: 4px; } .adesso-testa > .rituale { margin: 0 0 0 auto; }   /* 19/12: il rito della giornata nella riga del titolo */
-.pai-avanzate { margin: 8px 0; }
-.pai-avanzate > summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
+.pai-parti { margin-bottom: 4px; } .modulo:has(> .pai-schede:not([hidden])) .pai-riga-data { border-top: 0; } .pai-quali .btn { padding-inline: 10px; } .pai-schede > .gen-avvisi { margin: 8px 0; } .pai-piega > :not(summary) { margin-top: 8px; }   /* I4: «Parti da» e la parte delle schede in «Crea piano» */
+.pai-avanzate, .pai-piega { margin: 8px 0; }
+.pai-avanzate > summary, .pai-piega > summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
 /* 156 (17/12) redesign «Crea piano», direzione del 13/12: un blocco per materia, giorni su una riga, scala dei gradini (il momento).
    Solo token, passo di 4 px; la barra cresce con transform, mai con la larghezza. */
 .pai-materia { padding: 0 0 12px; margin-bottom: 12px; border-bottom: 1px solid var(--linea); }
@@ -638,20 +639,6 @@ canvas.festa { position: fixed; inset: 0; pointer-events: none; z-index: var(--z
 @keyframes rullo-esce { to { transform: translateY(calc(var(--d, 1) * -100%)); opacity: 0; } }
 
 /* ---------- Generatore di piani (v0.19) ---------- */
-.visore-corpo:has(> .gen-corpo) { padding: 8px 14px 0; }   /* [A-5] a 360 px i campi toccavano i bordi e il vetro del piede (−14 px) allargava la pagina */
-.gen-passi { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 8px; }
-.gen-passo { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: var(--fs-m); color: var(--tenue); padding: 4px 2px; min-width: 58px; }
-.gen-passo b { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--sup2); color: var(--tenue); font-size: 13px; }
-.gen-passo.attivo { color: var(--testo); font-weight: 600; } .gen-passo.attivo b { background: var(--accento); color: var(--su-accento); }
-.gen-passo.fatto b { background: color-mix(in srgb, var(--accento) 25%, var(--sup)); color: var(--accento-testo); }
-.gen-corpo { display: flex; flex-direction: column; gap: 12px; padding-bottom: 90px; max-width: 640px; margin: 0 auto; width: 100%; }
-.gen-piede { position: sticky; bottom: 0; display: flex; justify-content: space-between; gap: 10px; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); max-width: 640px; margin: 0 auto; width: 100%; }
-.gen-piede .btn { flex: 1; } .gen-piede > :empty { display: none; }
-.gen-campo { display: flex; flex-direction: column; gap: 6px; }
-.gen-eti { font-weight: 600; font-size: 14px; }
-.gen-sett { display: flex; gap: 6px; }
-.gen-giorno { flex: 1; display: grid; place-items: center; padding: 0; aspect-ratio: 1; max-width: 46px; border-radius: 50%; background: var(--sup2); font-weight: 600; color: var(--tenue); }
-.gen-giorno.attivo { background: var(--accento); color: var(--su-accento); }
 .gen-resa { font-weight: 600; color: var(--accento-testo); }
 .gen-arg { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--linea); }
 .gen-arg:last-child { border-bottom: 0; }
@@ -701,8 +688,6 @@ canvas.festa { position: fixed; inset: 0; pointer-events: none; z-index: var(--z
   :root[data-vetro="si"] .visore-testa { background: var(--vetro-forte); -webkit-backdrop-filter: var(--vetro-blur); backdrop-filter: var(--vetro-blur); position: sticky; top: 0; z-index: 2; }
   :root[data-vetro="si"] .avviso { background: color-mix(in srgb, var(--testo) 82%, transparent); -webkit-backdrop-filter: var(--vetro-blur); backdrop-filter: var(--vetro-blur); }
   /* R13 A (13/12): pulsanti, chip e segmenti senza vetro né alone petrolio (unslop, ⭐ rifinitura): il vetro resta su fogli, dialoghi e barre */
-  :root[data-vetro="si"] .gen-piede { background: none; }
-  :root[data-vetro="si"] .gen-piede::before { content: ''; position: absolute; inset: 0 -14px; z-index: -1; background: var(--vetro); -webkit-backdrop-filter: var(--vetro-blur); backdrop-filter: var(--vetro-blur); border-top: 1px solid var(--vetro-bordo); }
 }
 
 /* movimento: molle brevi, solo transform/opacity (fluide anche su telefoni lenti) */
@@ -715,12 +700,12 @@ canvas.festa { position: fixed; inset: 0; pointer-events: none; z-index: var(--z
 main.entra > .pagina { animation: entra-pagina var(--mv-medio) var(--dolce); }
 main.entra .card { animation: entra-pagina var(--mv-medio) var(--dolce) backwards; }
 main.entra .card:nth-child(2) { animation-delay: .03s; } main.entra .card:nth-child(3) { animation-delay: .06s; } main.entra .card:nth-child(4) { animation-delay: .09s; } main.entra .card:nth-child(n+5) { animation-delay: .12s; }
-.btn, .chip, .voce-lista, .opzione, .voto, .gen-giorno { transition: transform var(--mv-breve) var(--dolce), background-color var(--mv-breve), box-shadow var(--mv-breve); }
+.btn, .chip, .voce-lista, .opzione, .voto { transition: transform var(--mv-breve) var(--dolce), background-color var(--mv-breve), box-shadow var(--mv-breve); }
 /* 18/12 (144) pill glide: l'evidenza della voce scelta scivola dalla voce di prima (.seg-pill, aiuto in 04-componenti.ts); la voce cambia sfondo di colpo, la pressione resta 0,97 */
 .segmenti button { transition: transform var(--mv-breve) var(--dolce); }
 .segmenti.scivola, .segmenti.scivola button { position: relative; } .segmenti.scivola button.attivo { background: transparent; box-shadow: none; }
 .seg-pill { position: absolute; border-radius: var(--r-s); background: var(--sup); box-shadow: var(--elev-1); transform-origin: left center; pointer-events: none; }
-.btn:active, .chip:active, .opzione:active, .voto:active, .gen-giorno:active { transform: scale(.96); }
+.btn:active, .chip:active, .opzione:active, .voto:active { transform: scale(.96); }
 .voce-lista:active { transform: scale(.985); }
 .spunta { transition: background-color var(--mv-breve); }
 /* 14/12 allineamento 1: la spunta appena toccata si riempie e il segno si disegna (prima rimbalzavano a 1,15 tutte le spunte a ogni ridisegno) */

@@ -149,25 +149,12 @@ const Generatore = (() => {
   return { debolezza, catalogo, capienza, ordina, genera, salva, elimina };
 })();
 
-// ---------- Procedura guidata ----------
-function apriGeneratore(base?: Partial<OpzGen>, sostituisci?: string): void {
-  // 06/12 (accorgimento 6, peso di app.js): la procedura guidata sta nel chunk generatore-ui.js
-  void caricaMotoreStudio().then(caricaControlliSessione).catch(e => console.warn('Metodi del piano', e))
-    .then(() => caricaChunk('generatore-ui.js', () => typeof apriGeneratoreUI !== 'undefined'))
-    .then(() => apriGeneratoreUI(base, sostituisci), () => avviso('Il generatore di piani non si è caricato: controlla la connessione e riprova.'));
-}
-
-/** v0.57 (BP6 · T7-3): UN solo ingresso «＋ Crea piano» che offre le tre modalità (prima erano tre pulsanti sparsi). */
-async function scegliPiano(): Promise<void> {
-  // v0.58.6 (U5): tre voci in lingua comune, niente sigle; «dalle schede» solo se ci sono schede nei corsi.
-  // 156 (redesign unslop): righe con icona, titolo e una riga di spiegazione; accento solo sulla consigliata (la data d'esame)
-  const schede = tutteLeSchede().length > 0;
-  const m = await chiedi('Crea piano', [
-    { testo: 'Ho una data d’esame', valore: 'ai', ic: 'cal', consigliata: true, sotto: 'Materie, data e ore: studio e ripassi fino all’esame.' },
-    { testo: 'Parto dall’indice del libro', valore: 'libro', ic: 'libro', sotto: 'Un libro della Biblioteca o l’indice incollato: argomenti con le pagine.' },
-    ...(schede ? [{ testo: 'Uso le schede dei miei corsi', valore: 'gen', ic: 'carte', sotto: 'Mette in fila le schede che hai già nei corsi.' }] : [])]);
-  if (m === 'gen') apriGeneratore(); else if (m === 'ai') PianiAI.apri(); else if (m === 'libro') PianiAI.apri(true);   // 04/12: un piano vero (prima creava un corso)
-}
+// ---------- Ingresso ----------
+/** Avvio di «Crea piano» dalle schede: `base` e `sostituisci` per «Rigenera». */
+type AvvioSchede = { base?: Partial<OpzGen>; sostituisci?: string };
+/** I4 (23/12): un solo ingresso e un solo modulo, «Crea piano»; dentro, «Parti da» sceglie tra libro o indice e schede dei corsi
+ *  (via la scelta a tre del BP6 e la procedura in 5 passaggi). */
+function scegliPiano(): void { PianiAI.apri(); }
 
 /** Senza piano: «＋ Crea piano». Con un piano: la nota di pausa e la riga dei piani AI («Prepara la giornata»);
  *  redesign Piano (14/12): le altre azioni stanno tutte nel menu unico di menuPiano(). */
@@ -185,7 +172,7 @@ function vociPiano(p: PkPiano): VoceTendina[] {
     return [{ testo: '＋ Crea piano', azione: () => scegliPiano() }, { testo: 'Preparazione del piano', azione: () => apriPreparazione(p) },
       ...(ai ? PianiAI.voci(p) : [
         nas || Studio.pkPiani().length > 1 ? { testo: nas ? '👁 Mostra di nuovo' : '🙈 Nascondi', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } } : null,
-        gen ? { testo: '↻ Rigenera con i dati di oggi', azione: () => apriGeneratore({ ...gen.generato, inizio: gen.generato.inizio < ymd(new Date()) ? ymd(new Date()) : gen.generato.inizio, argomenti: gen.generato.argomenti.filter(k => /^TXT-/.test(k) || !Studio.stepFatto(k, gen)) }, gen.id) } : null,
+        gen ? { testo: '↻ Rigenera con i dati di oggi', azione: () => PianiAI.apri(false, { base: { ...gen.generato, inizio: gen.generato.inizio < ymd(new Date()) ? ymd(new Date()) : gen.generato.inizio, argomenti: gen.generato.argomenti.filter(k => /^TXT-/.test(k) || !Studio.stepFatto(k, gen)) }, sostituisci: gen.id }) } : null,
         Stato.prendi('pk-' + p.id) ? { testo: '🗑 Elimina il piano', pericolo: true, azione: async () => {
           if (await chiedi('Eliminare «' + p.titolo + '»?', [{ testo: 'Elimina il piano', valore: 'si', pericolo: true }],
             'Rimuovi solo il piano. Le schede fatte e i punteggi restano.') !== 'si') return;

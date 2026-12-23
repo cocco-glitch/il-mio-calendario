@@ -141,7 +141,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(300)
     ok(pg.evaluate("(ids) => UI.studioVista === 'piano' && UI.studioPiano === Studio.pkPiani().find(x => !ids.includes(x.id)).id", prima['piani']) and pg.locator('.st-azioni').count() > 0,
        'dopo «Crea» si apre Studio → Piano sul piano nuovo, con il ⋯ delle voci (Quiz, Studia…; U-056) (simulazione studente 04/12)')
-    ok(pg.evaluate("() => /PianiAI\\.apri\\(true\\)/.test(String(scegliPiano))"), '«＋ Crea piano» → «Parto dall’indice del libro» apre questo wizard')
+    ok(pg.evaluate("() => /PianiAI\\.apri\\(\\)/.test(String(scegliPiano))"), '«＋ Crea piano» apre questo modulo (I4: via la scelta a tre)')
     # T5: «Genera quiz in app» prende i PDF dal libro della Biblioteca, senza sceglierli di nuovo
     pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove()); conStrumentiQuiz(async () => { await CodaQuiz.svuotaTutto(); CodaQuizUI.apri(); }); }")
     sel = pg.locator('select[aria-label="Libro della Biblioteca da cui generare il quiz"]'); sel.wait_for()

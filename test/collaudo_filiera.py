@@ -116,17 +116,15 @@ with sync_playwright() as p:
     pg = pagina(ctx, '2026-11-12T09:00:00+01:00')
     pg.evaluate("Studio.segna('C-3.1.1-1', { fatta: true, punteggio: 0, data: '2026-11-11' })")
     pg.evaluate("UI.studioVista = 'piano'; vai('studio')"); pg.wait_for_timeout(200)
-    azione_piano(pg, 'Crea piano'); pg.click('.dialogo button:has-text("Uso le schede")'); pg.wait_for_selector('.gen-passi')
-    for i, d in ((0, '2026-11-22'), (1, '2026-11-13')):
-        pg.locator('.visore input[type=date]').nth(i).fill(d); pg.locator('.visore input[type=date]').nth(i).dispatch_event('change')
-    pg.click('.segmenti button:has-text("Prima passata")')
-    pg.click('.gen-piede button:has-text("Avanti")'); pg.wait_for_selector('.gen-arg')
+    azione_piano(pg, 'Crea piano'); pg.click('.pai-parti button:has-text("Schede dei corsi")'); pg.wait_for_selector('.pai-schede:visible')   # I4: un solo modulo
+    pg.fill('.pai-riga-data input', '2026-11-22'); pg.click('.pai-schede summary:has-text("Avanzate")'); pg.fill('.pai-schede input[type=date]', '2026-11-13'); pg.locator('.pai-schede input[type=date]').dispatch_event('change')
+    pg.select_option('.pai-schede label:has-text("Tipo") select', 'teoria')
+    pg.click('.pai-schede summary:has-text("Argomenti")'); pg.wait_for_selector('.gen-arg:visible')
     n_cat = pg.locator('.gen-arg input:checked').count()
-    for _ in range(3): pg.click('.gen-piede button:has-text("Avanti")')
-    pg.wait_for_selector('.gen-anteprima'); ante = pg.inner_text('.gen-anteprima')
+    pg.click('.pai-schede summary:has-text("Anteprima")'); pg.wait_for_selector('.gen-anteprima .gen-giorno-riga'); ante = pg.inner_text('.gen-anteprima')
     avv = pg.inner_text('.gen-avvisi') if pg.locator('.gen-avvisi').count() else ''
     print('        anteprima: ' + ante.replace('\n', ' | ')[:200]); print('        avvisi: ' + (avv.replace('\n', ' | ') or '—'))
-    pg.click('text=✓ Crea il piano'); pg.wait_for_timeout(400)
+    pg.click('.foglio-testa .forte'); pg.wait_for_timeout(400)
     if pg.locator('.dialogo').count(): print('        dialogo: ' + pg.inner_text('.dialogo').replace('\n', ' | ')[:200]); pg.click('.dialogo button:has-text("Sì, nascondi")') if pg.locator('.dialogo button:has-text("Sì, nascondi")').count() else pg.keyboard.press('Escape')
     pg.wait_for_timeout(300)
     piano = pg.evaluate("Studio.pkPiani().filter(p => /^gen-/.test(p.id)).pop() || null")

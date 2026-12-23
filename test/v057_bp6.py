@@ -134,12 +134,11 @@ with sync_playwright() as p:
     # --- ingresso unico «＋ Crea piano» e PianiAI.bottoni ---
     pg.evaluate("UI.studioVista = 'piano'; vai('studio')"); pg.wait_for_timeout(150)
     ok(pg.locator('button:has-text("Crea Piano Intelligente")').count() == 0 and pg.locator('button:has-text("＋ Crea piano")').count() >= 1, 'vista Piano: un solo pulsante di creazione')
-    pg.click('button:has-text("＋ Crea piano")'); pg.wait_for_selector('dialog.dialogo-sfondo[open]')
-    t = pg.inner_text('dialog.dialogo-sfondo')
-    ok('Ho una data d’esame' in t and 'Parto dall’indice del libro' in t, 'scegliPiano: le modalità in lingua comune in un dialogo')
-    pg.click('dialog.dialogo-sfondo button:has-text("Ho una data d’esame")')
+    pg.click('button:has-text("＋ Crea piano")'); attesa(lambda: pg.wait_for_selector('.pai-base', timeout=10000))
+    t = pg.inner_text('dialog[open]')
+    ok(pg.locator('dialog.dialogo-sfondo').count() == 0 and 'Data esame' in t and 'Indice del libro' in pg.get_attribute('.pai-materia textarea', 'aria-label'), 'scegliPiano (I4): niente scelta prima, data d’esame e indice del libro stanno nello stesso modulo (con le schede: test/piano_unico.py)')
     attesa(lambda: pg.wait_for_selector('.pai-base', timeout=10000))   # 156: titolo «Crea piano»; prima 250 ms fissi, meno del caricamento del chunk
-    ok(pg.locator('.foglio-testa', has_text='Crea piano').count() == 1, 'scelta «Intelligente» apre la procedura di PianiAI')
+    ok(pg.locator('.foglio-testa', has_text='Crea piano').count() == 1, 'si apre la procedura di PianiAI')
     pg.evaluate("document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(e => e.remove())")
     bt = pg.evaluate("""(() => { const n = PianiAI.bottoni(undefined); const ai = { id: 'ai-x', titolo: 'X', tipo: 'ai_neuro', giorni: [], vincoliAI: {} };
       let el = null; try { el = PianiAI.eAI(ai) ? PianiAI.bottoni(ai) : null; } catch (e) { el = null; }

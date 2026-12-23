@@ -545,3 +545,4 @@ problemi.mjs 1 m
 correggi.mjs 1 m
 cambio_domanda 12 m
 chiudi_uguale 75 m
+piano_unico 40 m
