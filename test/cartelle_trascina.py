@@ -3,7 +3,7 @@ A premuto e lasciato senza muoversi = il menu; tocco breve = apre; B trascinato 
 sottocartella e si risale dal percorso; D una cartella dentro una sua sottocartella: rifiutata; E muoversi prima di 450 ms scorre la pagina e non solleva; F un ridisegno a metà (sync) non
 interrompe; G tocco annullato dal sistema ed Esc: tutto com'era; H tastiera: stesso menu, «Sposta in…»; I (D) dove non si vedono
 cartelle (Recenti, ricerca, filtro) un tremolio del dito non sposta niente; L lasciato sulla barra in basso o sulla ricerca, anche dopo aver aperto una cartella: rinuncia. Dati inventati."""
-import os
+import os, subprocess, sys
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
 QUI = os.path.dirname(os.path.abspath(__file__)); srv, BASE = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(QUI, '..', 'dist')); err = []
@@ -36,9 +36,16 @@ SCORRE = "() => { let e = document.querySelector('.pagina.bib'); while (e.parent
 Y = "() => (%s)().scrollTop" % SCORRE
 QUI_JS, DOVE = "() => BibliotecaPagina.stato.qui && Cartelle.nome(BibliotecaPagina.stato.qui)", "id => Cartelle.percorso(Cartelle.di(id)).map(c => c.nome).join('/')"
 PULITO = "() => !Trascina.attivo && !document.querySelector('.bc-fant, .bc-angolo, .bc-via, .bc-su, .bc-sopra, .premendo')"
+TUTTE = '360x780x1 360x780x1.25 390x844x1 402x874x1 412x915x1 430x932x1 1024x768x1'.split()
+if not LARGHEZZE:   # ogni schermo in un processo suo, tre alla volta: uno dopo l'altro superavano i 120 s del pre-push
+    from concurrent.futures import ThreadPoolExecutor
+    prova = lambda l: subprocess.run([sys.executable, os.path.abspath(__file__)], env=dict(os.environ, LARGHEZZE=l), capture_output=True, text=True, encoding='utf-8')
+    with ThreadPoolExecutor(3) as e: giri = list(e.map(prova, TUTTE))
+    for l, r in zip(TUTTE, giri): print('== ' + l + '\n' + r.stdout.strip() + ('\n' + r.stderr.strip()[-1500:] if r.returncode else ''))
+    rossi = [l for l, r in zip(TUTTE, giri) if r.returncode or 'TUTTO OK' not in r.stdout]; print('\n' + ('TUTTO OK' if not rossi else ' FAIL schermi: ' + ', '.join(rossi))); raise SystemExit(1 if rossi else 0)
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for w, h, z in LARGHEZZE or ((360, 780, 1), (360, 780, 1.25), (390, 844, 1), (402, 874, 1), (412, 915, 1), (430, 932, 1), (1024, 768, 1)):
+    for w, h, z in LARGHEZZE:
         n = '%d×%d%s' % (w, h, '' if z == 1 else ' testo 1,25'); c = b.new_context(viewport={'width': w, 'height': h}, locale='it-IT', service_workers='block', has_touch=True, is_mobile=True); c.route('https://**/*', lambda r: r.abort())
         pg = c.new_page(); pe = []; pg.on('pageerror', lambda e: pe.append(str(e))); pg.goto(ruolo_url(BASE + 'index.html', 'ospite')); pg.wait_for_selector('.tabbar'); pg.evaluate(DATI, z); pg.locator('.bc-cart').first.wait_for(); d = Dito(pg)
         def apre(nome): pg.evaluate("n => { const c = Cartelle.tutte().find(c => c.nome === n); BibliotecaPagina.stato.qui = c ? c.id : ''; BibliotecaPagina.stato.msg = null; Stato.notifica(); }", nome); pg.wait_for_function("n => (document.querySelector('.bib-centro')?.dataset.qui || '') === (Cartelle.tutte().find(c => c.nome === n)?.id || '')", arg=nome); pg.evaluate("() => { (%s)().scrollTop = 0; }" % SCORRE)
