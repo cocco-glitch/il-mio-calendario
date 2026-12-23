@@ -42,13 +42,13 @@ FUORI = """() => { const c = document.querySelector('dialog[open] .visore-corpo'
     return r.left < 0 || r.right > innerWidth + .5 || !mio(0, -21) || !mio(0, 21) || !mio(-20, 0) || !mio(20, 0) || e.matches('.btn, .chip') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e, '::after').content === 'none'; }).map(e => { const r = e.getBoundingClientRect(); return nome(e) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); })]; }"""
 CORPO, CAMPO, RISP = "document.querySelector('dialog[open] .visore-corpo')", '.lz-chiedi input', '.lz-risp'
 
-def pagina(b, w=360, h=780, voce=False, scala=1, url=base, tema='light'):
+def pagina(b, w=360, h=780, voce=False, scala=1, url=base, tema='light', metti=METTI):
     ctx = b.new_context(viewport={'width': w, 'height': h}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', color_scheme=tema)
     if url == base: ctx.add_init_script(SAMPLE)
     ctx.add_init_script("localStorage.setItem('imc-mascotte', '1');" + (TTS + "\nlocalStorage.setItem('imc-ascolta', '1');" if voce else ''))
     pg = ctx.new_page(); pg.errs = []; pg.on('pageerror', lambda e: pg.errs.append(str(e))); pg.goto(ruolo_url(url + 'index.html', 'owner') if url == base else url + 'index.html'); pg.wait_for_selector('.tabbar')
     if scala != 1: pg.evaluate("s => document.documentElement.style.setProperty('--scala', s)", str(scala))
-    pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())"); pg.evaluate(METTI, PAG); pg.locator('.lz-testo', has_text='avvolge').wait_for(); pg.locator('.lz-bar .masc-tasto').wait_for(); return pg
+    pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())"); pg.evaluate(metti, PAG); pg.locator('.lz-testo', has_text='avvolge').wait_for(); pg.locator('.lz-bar .masc-tasto').wait_for(); return pg
 def chiedi(pg, q, *ris):
     pg.evaluate('r => { window.__ris = r; }', list(ris)); pg.locator(CAMPO).fill(q); pg.keyboard.press('Enter')
 ch = lambda pg: pg.evaluate('window.__ch')
@@ -74,6 +74,12 @@ with sync_playwright() as p:
     pg.evaluate("r => window.__libera({ ...r, risposta: 'RITARDO [p. 2].' })", BENE); pg.locator('.lz-rt .linguetta').wait_for(); t = pg.locator(RISP).inner_text()
     ok(a == ['Prima domanda sul glicine?'] and ch(pg) == ['Prima domanda sul glicine?', 'Seconda domanda sul glicine?'] and pg.evaluate('window.__insieme') == 1, 'D la seconda parte solo quando la prima è finita: mai due insieme (%s)' % a)
     ok('RITARDO' not in t and 'Seconda domanda' in t and 'due o tre gemme' in t, 'D la risposta annullata non compare')
+    # voce 25 (23/12): un'altra domanda senza «Annulla» scarta la prima, e lo dice; una terza scarta la seconda, che non era ancora partita: niente quota
+    QUOTA = pg.locator('.avviso', has_text='può aver usato la tua quota'); VIA = "() => document.querySelectorAll('.avviso').forEach(x => x.remove())"
+    pg.evaluate(VIA); pg.evaluate('() => { window.__ch = []; window.__libera = null; }'); chiedi(pg, 'Una domanda sul glicine?', 'attendi'); pg.wait_for_function('() => window.__libera'); pg.locator(CAMPO).fill('Due domande sul glicine?'); pg.keyboard.press('Enter')
+    ok(attesa(QUOTA.wait_for, timeout=3000), 'D un\'altra domanda senza «Annulla»: dice che la prima può aver usato la quota'); pg.evaluate(VIA)
+    pg.evaluate('r => { window.__ris = [r]; }', BENE); pg.locator(CAMPO).fill('Quante gemme si lasciano?'); pg.keyboard.press('Enter'); a = attesa(pg.locator('.avviso', has_text='Domanda annullata').wait_for, timeout=3000); n = QUOTA.count(); pg.evaluate('r => window.__libera(r)', BENE); pg.locator('.lz-rt .linguetta').wait_for()
+    ok(a and n == 0 and ch(pg) == ['Una domanda sul glicine?', 'Quante gemme si lasciano?'], 'D la domanda in attesa scartata non parte e non parla di quota (%s)' % ch(pg)); pg.evaluate(VIA)
     # E
     pg.evaluate('() => { window.__ch = []; }'); pg.evaluate('() => { window.__guasto = true; }'); chiedi(pg, 'Quante gemme tengo in inverno?', BENE); pg.locator('.lz-azioni .btn', has_text='Prova di nuovo').wait_for(timeout=60000); t = pg.locator(RISP).inner_text(); n = len(ch(pg))
     pg.evaluate('r => { window.__guasto = false; window.__ris = [r]; }', BENE); pg.locator('.lz-azioni .btn', has_text='Prova di nuovo').click(); ok(attesa(pg.locator('.lz-rt .linguetta').wait_for, timeout=5000) and 'non è riuscito a rispondere' in t and ch(pg) == ['Quante gemme tengo in inverno?'] * (n + 1), 'E errore detto a parole, «Prova di nuovo» rifà la stessa domanda (%s, %d → %s)' % (t.replace('\n', ' '), n, ch(pg)))
@@ -159,5 +165,8 @@ with sync_playwright() as p:
         a = pg.evaluate(FUORI); chiedi(pg, 'Quante gemme si lasciano?', BENE); pg.locator('.lz-rt .linguetta').wait_for(); pg.wait_for_function(FERMO); z = pg.evaluate(FUORI); ok(a == [0] and z == [0] and not pg.errs, 'I %dx%d, voce %s, testo %s: niente tagliato, bersagli da 44 px (%s %s)' % (w, h, 'accesa' if voce else 'spenta', scala, a[:4], z[:4])); pg.context.close()
     # ---------- L: app installata, senza chiave ----------
     pg = pagina(b, url=base2); pg.evaluate("() => { window.__ai = 0; for (const k of ['chiedi', 'testo']) { const f = IA[k]; IA[k] = (...a) => { window.__ai++; return f(...a); }; } }"); pg.locator(CAMPO).fill('Quante gemme si lasciano per ramo in inverno?'); pg.keyboard.press('Enter'); pg.locator('.lz-rt .linguetta').wait_for(); t = pg.locator(RISP).inner_text()
-    ok('Ne parla' in t and 'due o tre gemme per ramo' in t and 'non una risposta di Wind' in t and pg.evaluate('window.__ai') == 0 and not pg.errs, 'L senza chiave: un passaggio del libro, detto come tale, zero chiamate (%s)' % t.replace('\n', ' ')[:140]); b.close()
+    ok('Ne parla' in t and 'due o tre gemme per ramo' in t and 'non una risposta di Wind' in t and pg.evaluate('window.__ai') == 0 and not pg.errs, 'L senza chiave: un passaggio del libro, detto come tale, zero chiamate (%s)' % t.replace('\n', ' ')[:140]); pg.context.close()
+    # voce 48 (23/12): la lezione arriva con la sync, il testo del libro no: non è una scansione
+    pg = pagina(b, url=base2, metti=METTI.replace("await TestoPdf.inCache('bib:locale-l-gli', 'eol', P);", '')); pg.locator(CAMPO).fill('Quante gemme si lasciano per ramo?'); pg.keyboard.press('Enter'); pg.locator('.lz-rt p').first.wait_for(); t = pg.locator('.lz-rt').inner_text()
+    ok('non ho il testo del libro' in t and 'immagini' not in t and not pg.errs, 'L senza il testo del libro lo dice, e non lo chiama scansione (%s)' % t); b.close()
 srv.shutdown(); srv2.shutdown(); print('TUTTO OK' if not err else '%d ERRORI' % len(err)); raise SystemExit(bool(err))

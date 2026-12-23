@@ -23,6 +23,7 @@ const ChiediLezione = (() => {
   const MANCA = 'Nelle pagine che ho davanti la risposta non c’è.', RESTO = 'Il resto della domanda, nelle pagine che ho davanti, non c’è.',
     APP = 'Questa è una domanda sull’app, non sul libro: tieni premuto Wind e scegli «Scrivi».', DUBBIO = 'Non trovo nelle pagine una frase che confermi la risposta: meglio non dartela per certa.',
     FIGURE = 'Queste pagine sono immagini senza testo: non posso controllare una risposta sul libro.', NIENTE = 'Nel libro non ho trovato un passaggio su questo.',
+    ASSENTE = 'Su questo dispositivo non ho il testo del libro: non posso cercare la risposta. Se il libro è su Drive, riapri la lezione con la rete.',
     TOLTA = 'Ho tolto una frase con un numero che nelle pagine non trovo.',
     VICINO = 'Mi dispiace, è un momento pesante. Lascia la lezione ferma e fai qualche respiro lento: riprendi quando vuoi, un paragrafo alla volta.',
     AIUTO = 'Se dura o ti pesa, parlane con una persona di fiducia o con un medico. Se ora stai male o non ti senti al sicuro, chiedi aiuto subito: il numero di emergenza è il 112.';
@@ -192,7 +193,7 @@ const ChiediLezione = (() => {
   }
   /** Una domanda = una chiamata, due se la prima non passa i controlli; poi si dice che il libro non lo conferma. Senza AI, o con pagine senza testo, nessuna. */
   async function rispondi(c: CtxChiedi, livello: LivelloAI): Promise<RispostaChiedi> {
-    if (!c.libro.some(p => una(p.testo).length > 50)) return { esito: 'manca', testo: FIGURE };
+    if (!c.libro.some(p => una(p.testo).length > 50)) return { esito: 'manca', testo: c.libro.length ? FIGURE : ASSENTE };
     if (!IN_ARTEFATTO && !IA.unaChiave) { const x = passaggio(c.domanda, c.libro); return x ? { esito: 'passaggio', testo: 'Ne parla [p. ' + x.p.s + ']:\n\n«' + x.t + '»' } : { esito: 'manca', testo: NIENTE }; }
     const oltre = altre(c); let no = '', resto: RispostaChiedi | undefined;
     for (let k = 0; k < 2; k++) {
@@ -218,7 +219,7 @@ const ChiediLezione = (() => {
   function barra(o: Barra): () => void {
     const D = o.v.corpo.closest('dialog')!, scambi: { q: string; r: string }[] = [], largo = matchMedia('(min-width: 900px) and (min-height: 481px) and (orientation: landscape)');
     const box = h('section.lz-risp', { hidden: true, 'aria-live': 'polite', 'aria-label': 'Risposta alla tua domanda' });
-    let giro = 0, su = 0, par = 0, ultima: Promise<unknown> = Promise.resolve();
+    let giro = 0, partita = 0, su = 0, par = 0, ultima: Promise<unknown> = Promise.resolve();
     // Wind arriva quando vuole (mascotte.js): appena c'è, sta nella barra
     const wind = () => { const b = D.querySelector<HTMLElement>(':scope > .masc-tasto'); if (b) { b.style.cssText = ''; o.bar.prepend(b); } };
     const mo = new MutationObserver(wind); mo.observe(D, { childList: true }); wind();
@@ -240,17 +241,18 @@ const ChiediLezione = (() => {
       box.hidden = false;
       box.replaceChildren(h('p.lz-qt', null, q), ...x.filter(Boolean) as Node[]); o.v.corpo.scrollTop = o.lato.scrollTop = 0;
     }
-    /** Chiusa prima della risposta (annullata, altro concetto, lezione chiusa): la richiesta era già partita. */
-    function chiudi(): void { giro++; if (box.querySelector('.scheletro')) avviso('Domanda annullata. Era già partita: può aver usato la tua quota AI.', 6000); if (!box.hidden) { box.hidden = true; box.replaceChildren(); o.v.corpo.scrollTop = su; } }
+    /** Scartata prima della risposta (annullata, altra domanda, altro concetto, lezione chiusa); quella in attesa della precedente non era ancora partita. */
+    const scarta = () => { if (box.querySelector('.scheletro')) avviso('Domanda annullata.' + (partita === giro ? ' Era già partita: può aver usato la tua quota AI.' : ''), 6000); giro++; };
+    function chiudi(): void { scarta(); if (!box.hidden) { box.hidden = true; box.replaceChildren(); o.v.corpo.scrollTop = su; } }
     const torna = (mia = false) => { chiudi(); if (par) o.pausa('', mia); o.testo.tabIndex = -1; o.testo.focus({ preventScroll: true }); };
     const tasti = (...x: Node[]) => h('div.lz-azioni', null, btn(par ? 'Riprendi dal paragrafo ' + par : 'Torna alla lezione', () => torna()), ...x);
     const salva = (testo: string, fatto: string, f: () => void) => { const b = btn(testo, () => { f(); b.textContent = fatto; (b as HTMLButtonElement).disabled = true; }, '.neutro'); return b; };
     /** Una richiesta alla volta: annullata, quella già partita finisce da sola (IA.chiedi non si ferma) e la domanda dopo aspetta. */
     async function vai(q: string): Promise<void> {
-      ferma(); const g = ++giro, prima = ultima;
+      ferma(); scarta(); const g = giro, prima = ultima;
       mostra(q, h('div.lz-rt', null, h('span.scheletro'), h('span.scheletro.corto')), h('p.lz-nota', null, 'Cerco nelle pagine del libro…'),
         h('div.lz-azioni', null, btn('Annulla', () => torna(true), '.neutro')));
-      const io: Promise<RispostaChiedi | undefined> = prima.catch(() => undefined).then(() => g === giro ? o.chiedi(q, scambi) : undefined); ultima = io;
+      const io: Promise<RispostaChiedi | undefined> = prima.catch(() => undefined).then(() => { if (g === giro) { partita = g; return o.chiedi(q, scambi); } return undefined; }); ultima = io;
       try {
         const x = await io; if (g !== giro || !x) return;
         const pp = new Set([...x.testo.matchAll(CIT)].map(m => m[1].trim().toLowerCase()));
