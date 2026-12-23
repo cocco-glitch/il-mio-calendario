@@ -216,13 +216,15 @@ const Problemi = (() => {
         return (u ? 'Numero e unità di misura. ' : '') + (conta(p, y) ? 'Serve il numero esatto.' : mezzo(p) > scarto(p) * Math.abs(y) ? 'Si accetta uno scarto di ' + cifre(mezzo(p)) + ' ' + ultimo(p).u + '.' : 'Si accetta uno scarto del ' + String(+(scarto(p) * 100).toFixed(1)).replace('.', ',') + '%.') + (u ? ' Vale ogni unità equivalente.' : '');
     };
     const sua = (u, p) => { const o = unita(ultimo(p).u).o === 273.15; return o && /^\s*c\s*$/i.test(u) || (o || p.diff) && /^\s*(?:°|grad[oi]|degrees?)\s*$/i.test(u) ? '°C' : u; };
+    const ogni = (t) => Array.from(t.matchAll(/(?: (?:ogni|per|su|in|every|each|out of) |(?<=[a-z\d]) ?\/ ?)(?=\d)/gi)).map(m => ({ i: m.index, su: /su|in|out/i.test(m[0]), n: Math.max(...leggi(t.slice(m.index + m[0].length)).v) }));
+    const base = (q, p) => { const y = conto(p).pop(), l = ogni(q); return p.dati.find(x => x.v >= 100 && l.some(z => z.n === x.v) && !fisica(unita(x.u)) && vicino(conto({ ...p, dati: p.dati.map(d => d === x ? { ...d, v: 2 * d.v } : d) }).pop(), 2 * y))?.v; };
     function sente(t, p) {
-        const m = /(?: (?:ogni|per|su|in|every|each|out of) |(?<=[a-z]) ?\/ ?)(\d+(?:[., ]\d{3})*)(?!\d)/i.exec(t), n = m ? Math.max(...letture(m[1])) : 0, y = conto(p).pop();
-        const b = m && p.dati.find(x => x.v >= 100 && (x.v === n || Number.isInteger(Math.log10(x.v))) && !fisica(unita(x.u)) && Math.abs(conto({ ...p, dati: p.dati.map(d => d === x ? { ...d, v: 2 * d.v } : d) }).pop() - 2 * y) < 1e-9 * Math.abs(y));
-        const r = leggi(b ? t.slice(0, m.index) : t);
-        if (b && r)
-            r.v = r.v.map(v => v * b.v / n);
-        return r;
+        t = t.slice(0, 2e3).replace(/\s+/g, ' ').slice(0, 200);
+        const b = p.base, m = b && ogni(t).find(x => x.n === b || Number.isInteger(Math.log10(b))), s = leggi(t), r = m ? leggi(t.slice(0, m.i)) : s;
+        if (m && r)
+            r.v = r.v.map(v => v * b / m.n).concat(s.v[0] === r.v[0] ? [] : s.v);
+        const n = !b && conta(p, conto(p).pop()) && ogni(t).find(x => x.su && p.dati.some(d => d.v === x.n && !fisica(unita(d.u)))), c = n && leggi(t.slice(0, n.i));
+        return c && Math.max(...c.v) <= n.n ? c : r;
     }
     function manca(t, p) {
         const r = sente(t, p), a = unita(ultimo(p).u);
@@ -434,8 +436,13 @@ const Problemi = (() => {
         p.diff = k(a) && !a.o && (/^(?:Delta|d(?=T))/.test(nome(u.n)) || DIFF.test(d.q));
         if (!p.diff)
             delete p.diff;
-        if (/^\s*1? ?\//.test(u.u) && Array.from(d.q.matchAll(/(?:ogni|per|every|each) (\d[\d., ]*)/gi)).some(m => p.dati.some(x => !x.u.trim() && x.v >= 100 && leggi(m[1]).v.includes(x.v))))
-            u.u = '';
+        p.base = base(d.q, p);
+        if (p.base) {
+            if (/^\s*1? ?\//.test(u.u))
+                u.u = '';
+        }
+        else
+            delete p.base;
         if (c) {
             const b = unita(c.u);
             if (!stesse(a, b))

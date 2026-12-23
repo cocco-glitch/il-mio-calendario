@@ -60,8 +60,8 @@ const PianoCrea = (() => {
         const N = Pianificatore.NOMI_G, tolto = gr.tolto.replace(/^Come sopra,\s*(e\s+)?/, () => 'Con i tagli ' + (gr.g > 3 ? 'dei gradini 2–' + (gr.g - 1) : 'del gradino 2') + ' (' + N.slice(2, gr.g).join(', ').toLowerCase() + '), ');
         const sh = foglio({ titolo: 'Gradino ' + gr.g, corpo: h('div.pai-gr-tolto', null, h('h3', null, N[gr.g]), h('p', null, tolto), elenco('Fuori dal piano', gr.fuori), elenco('Compresse', gr.compresse), h('p.tenue.piccolo', null, 'Se le ore o la data cambiano, puoi scegliere un altro gradino: il piano si ricalcola da oggi.'), h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => void cambia() }, 'Cambia gradino'))) });
     }
-    function apri(dalLibro = false) { void PianiAI.adatta(A => apri0(A, dalLibro)); }
-    function apri0(A, dalLibro) {
+    function apri(dalLibro = false, gen) { return PianiAI.adatta(A => apri0(A, dalLibro, gen)); }
+    function apri0(A, dalLibro, gen) {
         const tutti = () => libriScelta({ serve: 'uno' }), libri = tutti();
         const l0 = typeof dalLibro === 'string' ? libri.find(l => l.id === dalLibro) : dalLibro ? libri.find(l => (l.indice || []).length) || libri[0] : undefined;
         const nomi = new Map(), perNome = (nome) => { const c = materiaPerNome(nome, false); if (c && !Stato.prendi('mat-' + c))
@@ -404,10 +404,11 @@ const PianoCrea = (() => {
         const barraBozza = bozza0 && bozza0.blocchi && bozza0.blocchi.length ? h('div.pai-bozza', null, h('span', null, 'Bozza del ' + fmt(new Date(bozza0.quando), { day: 'numeric', month: 'short' }) + ', ' + new Date(bozza0.quando).toTimeString().slice(0, 5)
             + (bozza0.blocchi.length > 1 ? ' · ' + bozza0.blocchi.length + ' materie' : '')), h('span.bottoni', null, h('button.btn', { type: 'button', onclick: () => riprendi(bozza0) }, 'Riprendi'), h('button.btn.neutro', { type: 'button', onclick: () => { viaBozza(); barraBozza.remove(); } }, 'Ricomincia'))) : null;
         const corpo = h('div.modulo', null, barraBozza, h('div.gruppo.pai-base', null, zona, piu, h('label.riga.pai-riga-data', null, h('span.riga-eti', null, 'Data esame'), h('span.riga-campo.pai-data', null, data, traQuanto)), riga('Ordine', logica), h('label.riga', null, h('span.riga-eti', null, 'Ore al giorno'), h('span.riga-campo', null, oreMax, notaOre)), h('div.pai-giorni-riga', null, h('span.riga-eti', null, 'Giorni'), giorniEl), rigaProfilo, boxAvvisi), h('details.pai-avanzate', null, h('summary', null, 'Avanzate (facoltative)'), h('div.gruppo', null, riga('Intensità', intensita), riga('Partenza', partenza), riga('Obiettivo', obiettivo)), h('div.gruppo', null, riga('Dalle', oraDa), riga('Alle', oraA), sera.el, riga('Leggi Google Calendar', h('label', null, primary, ' impegni di «primary» (solo lettura)'))), h('details.pai-indice', null, sommAI, riga('Unità dall’indice', profondita), h('label', null, usaAI, ' Mappa gli argomenti con l’AI'), stimaAI)), esito, h('p.tenue.piccolo.pai-piede', null, 'Se le ore non bastano ti mostro cosa togliere per farcela, senza spendere token.'));
-        let toccato = false, salvaT = 0;
+        let toccato = false, salvaT = 0, sch;
         const statoBozza = () => ({ quando: Date.now(), blocchi: blocchi.map(b => b.stato()), data: data.value, ore: oreMax.value, giorni: giorni.map(c => c.checked),
             av: { int: intensita.value, par: partenza.value, ob: obiettivo.value, da: oraDa.value, a: oraA.value, sera: sera.limite() || '', prof: profondita.value, lg: logica.value, ai: usaAI.checked, gf: giorniFinale } });
-        const segna = () => { toccato = true; clearTimeout(salvaT); salvaT = window.setTimeout(() => { if (!creato)
+        const segna = () => { if (sch?.attiva())
+            return; toccato = true; clearTimeout(salvaT); salvaT = window.setTimeout(() => { if (!creato)
             try {
                 localStorage.setItem(BOZZA, JSON.stringify(statoBozza()));
             }
@@ -442,7 +443,10 @@ const PianoCrea = (() => {
             corpo.dispatchEvent(new Event('input', { bubbles: true }));
             avviso('Bozza ripresa.');
         }
-        const sh = foglio({ titolo: 'Crea piano', etichettaSalva: 'Crea', corpo, salva: () => { void crea(sh); return false; },
+        const sh = foglio({ titolo: gen ? 'Rigenera il piano' : 'Crea piano', etichettaSalva: gen ? 'Sostituisci' : 'Crea', corpo, salva: () => { if (sch?.attiva())
+                sch.crea(sh);
+            else
+                void crea(sh); return false; },
             allaChiusura: () => { clearTimeout(salvaT); if (toccato && !creato)
                 viaBozza(); } });
         aggiungi(l0);
@@ -450,6 +454,8 @@ const PianoCrea = (() => {
         if (dalLibro && !l0)
             esito.textContent = 'Nessun libro nella Biblioteca: incolla l’indice nel blocco della materia o aggiungi il libro dalla Biblioteca.';
         avvisiBio();
+        if (typeof PianoSchede !== 'undefined' && (gen || tutteLeSchede().length))
+            sch = PianoSchede.monta({ corpo, data, ore: oreMax, giorni }, gen);
         if (!navigator.webdriver || window.__aiutiAuto) {
             const s = corpo.querySelector('.pai-avanzate > summary'), io = new IntersectionObserver(e => { if (e[0].intersectionRatio >= 1) {
                 io.disconnect();
@@ -457,14 +463,6 @@ const PianoCrea = (() => {
             } }, { threshold: 1 });
             setTimeout(() => io.observe(s), 300);
         }
-    }
-    function descriviLetture(letture) {
-        const rng = (p) => p.length > 1 ? p[0] + '–' + p[p.length - 1] : String(p[0]);
-        return letture.map(l => l.nome + ': ' + (l.ocr ? '[OCR ita+eng] ' : '') + (l.esito === 'scansione' ? 'PDF senza testo (scansione' + (l.ocr ? ', nulla di leggibile con l’OCR' : ', OCR non riuscito: serve la connessione la prima volta') + '): incolla l’indice nel blocco della materia'
-            : l.esito === 'bib' ? 'indice della Biblioteca, ' + l.voci + ' argomenti' + (l.scarto != null ? ', pagine del PDF = pagine del libro ' + (l.scarto >= 0 ? '+' : '') + l.scarto : '')
-                : l.esito === 'assente' ? 'indice non trovato, piano sull’intero file: incolla l’indice nel blocco della materia'
-                    : 'indice ' + (l.esito === 'fine' ? 'in fondo, ' : '') + 'a pag. ' + rng(l.pagine) + ' del PDF, ' + (l.scarto == null ? 'scarto non stimabile (pagine stampate)' : 'scarto ' + (l.scarto >= 0 ? '+' : '') + l.scarto)
-                        + ', ' + l.voci + ' voci' + (l.fine ? '; il contenuto finisce a pag. ' + l.fine + ' (' + (l.apparato === 'indice' ? 'poi l’indice' : l.apparato) + ')' : ''))).join(' · ');
     }
     function annuncia(rr) {
         const gr = (p) => p.gradino ? ' · gradino ' + p.gradino.g + (p.gradino.compresse ? ', ' + p.gradino.compresse.length + ' unità compresse' : '') + (p.gradino.fuori ? ', ' + p.gradino.fuori.length + ' fuori' : '') : '';
@@ -474,7 +472,7 @@ const PianoCrea = (() => {
             return;
         }
         const r = rr[0], p = r.piano, pg = p.programma;
-        const lett = typeof MappaPiano !== 'undefined' ? descriviLetture(MappaPiano.letture()) : '';
+        const lett = typeof MappaPiano !== 'undefined' ? ProgrammaPiano.descriviLetture(MappaPiano.letture()) : '';
         const az = [...(pg?.voci?.length ? [{ testo: 'Rapporto', fn: () => PianiAI.programma(p) }] : []), ...vedi];
         const testoProg = (pg ? ' · programma: ' + (pg.applicato ? pg.escluse.length + ' unità fuori programma' : pg.motivo) : '') + (lett ? ' · ' + lett : '');
         avviso('Piano creato (' + p.statoFattibilita + gr(p) + (p.nota ? ' · ' + p.nota.slice(0, 200) : '') + ', fonte ' + (r.fonte === 'ai' ? 'AI · ' + r.chiamate + (r.chiamate > 1 ? ' chiamate' : ' chiamata') : 'indice locale · 0 token') + ')' + (r.segnali.attiva ? ' · +20% per le ipercorrezioni' : '') + (r.errore ? ' · AI non usata (' + IA.leggibile(r.errore) + '): piano dall’indice locale' : '')
