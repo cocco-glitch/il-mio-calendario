@@ -66,6 +66,7 @@ function modale(d: HTMLDialogElement, esc: (e?: KeyboardEvent) => void): { chiud
   d.append(...Array.from(document.querySelectorAll('.audio-pillola')));   // pillole (registrazione, lavoro in sottofondo): restano sopra e toccabili
   const chiudi = () => {
     if (fatto) return; fatto = true; ac.abort();
+    if (Date.now() - ultimoTocco.t < 1000 && !/key|pop/.test(window.event?.type || '')) riposa(document.getElementById('app')!, 400);   // chiusa da un dito, non da Esc o Indietro
     // avvisi nati nel modale (es. «Eliminato · Annulla») e pillole sopravvivono alla chiusura
     const z = Array.from(d.querySelectorAll<HTMLElement>('#avvisi, .audio-pillola')).filter(x => x.id !== 'avvisi' || x.children.length);
     try { if (d.open) d.close(); } catch (e) { console.warn('modale: chiusura', e); }

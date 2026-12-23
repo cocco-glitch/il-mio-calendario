@@ -8,17 +8,11 @@
 type VoceLungo = { t: string; ic?: string; f: () => void; sotto?: string; pericolo?: boolean };
 
 let lungoAppena = -1e9;   // per ignorare il "click" che segue un tocco prolungato
-// [A-8] doppio tocco: il secondo, nello stesso punto entro 500 ms (ora del tocco, non del codice: vale anche se il telefono è lento), non vale se la finestra del primo si è chiusa e sotto c'è un altro pulsante
-// («Salva» → «+»). Due «Chiudi» di fila su due finestre valgono. Tastiera e clic da programma (detail 0) passano.
-let toccato: { t: number; x: number; y: number; n?: string | null; d?: Element | null } = { t: -1e9, x: 0, y: 0 };
-document.addEventListener('click', e => {
-  const t = e.timeStamp, p = toccato, el = e.target as Element, n = el.closest?.('button')?.textContent;
-  if (performance.now() - lungoAppena < 500 || e.detail && p.d?.isConnected === false && n !== p.n && t - p.t < 500 && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 24) { e.preventDefault(); e.stopPropagation(); }
-  else toccato = { t, x: e.clientX, y: e.clientY, n, d: el.closest?.('dialog') };
-}, true);
+document.addEventListener('click', e => { if (performance.now() - lungoAppena < 500) { e.preventDefault(); e.stopPropagation(); } }, true);
 
-/** [A-3] Il pulsante che resta lì ma cambia significato non si tocca per 600 ms. Il fuoco e la tastiera restano. */
-function riposa(b: HTMLElement): void { b.style.pointerEvents = 'none'; setTimeout(() => b.style.pointerEvents = '', 600); }
+/** Doppio tocco: per `ms` il pulsante che cambia significato [A-3], o la pagina scoperta da una finestra che si chiude [A-8: sotto «Salva» c'è il «+»],
+ *  non riceve tocchi. Fuoco, tastiera e finestre che si aprono dopo restano attivi. */
+function riposa(b: HTMLElement, ms = 600): void { b.style.pointerEvents = 'none'; setTimeout(() => b.style.pointerEvents = '', ms); }
 
 function lungo<T extends HTMLElement>(el: T, voci: () => (VoceLungo | null)[], titolo?: string): T {
   let timer = 0, x0 = 0, y0 = 0;
