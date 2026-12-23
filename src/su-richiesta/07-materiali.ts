@@ -52,7 +52,7 @@ const Materiali = (() => {
     if (lez.some(z => !viva(z.piano))) U.forEach(z => { const f = fonteUnita(z.p, z.x); if (f) { const k = f.l.id + ':' + (f.base + f.da) + '-' + (f.base + f.a); pag.set(k, pag.has(k) ? '' : z.u); } });
     for (const z of lez) {
       const n = z.schermate.length, i = Math.min(z.pos || 0, n - 1), manca = z.schermate.some(s => !s.testo), fine = !manca && i === n - 1;
-      l.push({ t: 'lez', id: z.id, u: viva(z.piano) || pag.get(z.fileId + ':' + z.pagine[0] + '-' + z.pagine[z.pagine.length - 1]) || '', tit: z.titolo || 'Lezione', quando: z.updatedAt, n: 0, f: { n: fine && i ? n : Math.max(i, ...z.schermate.map((s, j) => s.domande?.some(d => d.esiti?.length) ? j + 1 : 0)), tot: n }, st: fine ? 2 : 1,
+      l.push({ t: 'lez', id: z.id, u: viva(z.piano) || pag.get(z.fileId + ':' + z.pagine[0] + '-' + z.pagine[z.pagine.length - 1]) || '', tit: z.titolo || 'Lezione', quando: z.updatedAt, n: 0, f: { n: z.schermate.filter((s, j) => s.testo && (j < i || fine && i) || s.domande?.some(d => d.esiti?.length)).length, tot: n }, st: fine ? 2 : 1,
         sotto: manca ? 'da completare in Claude' : fine ? plurale(n, 'parte vista', 'parti viste') : 'parte ' + (i + 1) + ' di ' + n });
     }
     // Appunti e mappe: legame diretto; quelli salvati prima del 22/12 con le stesse regole del menu della voce (mai a caso)

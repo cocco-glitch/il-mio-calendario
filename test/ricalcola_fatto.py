@@ -6,6 +6,7 @@
 - F5 gradino salvato: resta se non cambia niente, si rifà la stima se cambiano ore o data, e gli argomenti fuori tornano nel piano.
 - F6 «Ripianificare?» a fine timer e il de-load passano dalla stessa funzione; F7 un piano senza materiali si ricalcola come prima.
 - F9 il riconoscimento non è una spunta: se il quiz viene eliminato, il ricalcolo dopo se ne accorge.
+- F10 una lezione saltata all'ultima parte non risulta finita.
 - F8 studio-nuovo.js si carica solo al ricalcolo.
 Biologia in italiano ed economia in inglese, dati inventati. Uso: python3 test/ricalcola_fatto.py"""
 import os
@@ -66,6 +67,11 @@ with sync_playwright() as pw:
 
     ctx, pg, s = caso(); a = pg.evaluate("() => daFare('U1', 3)"); pg.evaluate("() => quiz('U1', 10, 10)"); pg.evaluate("ric"); f = pg.evaluate("() => daFare('U1', 3)"); pg.evaluate("() => Stato.elimina('qc-U1')"); pg.evaluate("ric"); b = pg.evaluate("() => [daFare('U1', 3), V('U1', 3).some(v => v.mat)]")
     ok(f == 0 and b == [a, False], 'F9 quiz eliminato dopo: al ricalcolo l’argomento torna da fare (%s → %s → %s)' % (a, f, b)); ctx.close()
+
+    # F10 lezione saltata all'ultima parte: contano solo le parti aperte (hanno il testo) o con una risposta
+    ctx, pg, s = caso(); r = pg.evaluate("""async () => { await caricaChunk('studio-nuovo.js', () => typeof Materiali !== 'undefined'); const f = (testi, pos, risposte = []) => { lez('U1', 5, pos); const z = structuredClone(Stato.prendi('lz-U1')); z.schermate.forEach((x, i) => { x.testo = testi.includes(i) ? 't' : ''; if (risposte.includes(i)) x.domande = [{ q: 'q', giusta: 'g', esiti: [0] }]; }); Stato.salva(z, true); const m = Materiali.tutto().l.find(x => x.id === 'lz-U1'); return m.f.n; };
+      return [f([0, 4], 4), f([0, 1, 2, 3, 4], 4), f([0], 0), f([0, 1, 2], 2), f([0, 1, 2, 3, 4], 0, [0, 1, 2])]; }""")
+    ok(r == [1, 5, 0, 2, 3], 'F10 parti viste su 5: saltata alla fine 1, letta tutta 5, appena creata 0, alla terza 2, riportata all’inizio con 3 risposte 3 (%s)' % r); ctx.close()
 
     ctx, pg, s = caso(); pg.evaluate("() => { ['U1', 'U2', 'U3'].forEach(u => { timer(V(u, 1)[0].k, 10); lez(u, 4, 3); }); }"); pg.evaluate("ric")
     r = pg.evaluate("() => { const x = AdattaPiano.stato(P()); return [x.ritmo, x.misurati, P().ritmo || 1, daFare('U1', 1)]; }"); ok(r == [1, 0, 1, 0] and pg.evaluate("() => Stato.tutti('progresso').length") == 0, 'F3 3 lezioni riconosciute con 10 min di timer: il ritmo resta ×1 e nessuna spunta scritta nei dati (%s)' % r); ctx.close()
