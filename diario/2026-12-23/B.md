@@ -151,3 +151,11 @@
 - P2 vista scritta (cartelle-viste.js 2.251 B), circa 40 test da portare al percorso nuovo; P3 gesto scritto, da provare: non si può caricare al primo «tieni premuto» (iOS), va caricato subito dopo la pagina.
 - ripresi_errori G–H rosso una volta: causa ancora ignota, la build in parallelo NON lo spiega (C).
 - A: corregge i due alti delle pagine in fila, poi la barra di «Chiedi a Wind».
+
+## 16:36Z
+- claude/quiz-creato = ee3a9fdc (corretto: QuizCreato leggeva CreaQuiz al caricamento, 4 test Node rossi), CI 51381327724 in corso. Poi si chiede l'ok per main, PWA e artefatto.
+- Rosso raro di ripresi_errori G–H: il test ora dice schede, chiamate AI e finestre. 48 giri interi da solo su GitHub: 0 rossi. In corso 1.440 giri del solo passo, ramo claude/prova-ripresi-2 (0006fc07, MAI su main), CI 51381904294. Rami di prova da togliere alla fine: claude/prova-ripresi, claude/prova-ripresi-2.
+- pari-data 4a9a65f7: CI verde, D SÌ (peso 0 ms nel giro normale) CON una condizione: la revoca di un dispositivo a pari data si perde (18/36), 07-unionelibro.ts:133. Passata a C con: lezione che rincorre (+1 all'infinito, 03-modello.ts:616), copia perdente in CopieLocali.cestino.
+- P1 cartelle eb27aadc: CI 51380696149 in corso, D rivede il nono caso e «Annulla».
+- Banco 2 di D per «Chiedi a Wind» in $S/chiedi/banco2.json (sha 52aa0924…), da lanciare quando A consegna il prompt ritoccato; campi nuovi: dopo (conversazione), verifiche.
+- Aspetto di Wind: l'utente ha chiesto a C a che punto è; ordine invariato (dopo «Chiedi a Wind» e figure) salvo che dica altro.
