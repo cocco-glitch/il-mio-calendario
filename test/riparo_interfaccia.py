@@ -101,6 +101,10 @@ with sync_playwright() as pw:
     for n in (3, 10, 16):
         apri(pg, "foglio({ titolo: 'Sessione', corpo: h('div.modulo', null, h('div.sessione-segmenti', null, Array.from({ length: %d }, () => h('span.segmento-studio', null, icona('libri', 16))))) })" % n, '.sessione-segmenti'); foto(pg, 'segmenti-%d' % n)
         r = pg.evaluate(FUORI, '.sessione-segmenti'), pg.evaluate(FUORI, 'dialog[open] .foglio-corpo'); ok(r == (0, 0), 'A-10 %d attività: niente tagliato a destra (%s)' % (n, r))
+    # [A-11] Oggi a 360 px con testo «Molto grande»: il rito della giornata resta dentro la scheda «Adesso»
+    pg.context.close(); pg = pagina(br, scala=1.25); apri(pg, "vai('oggi')", '.card.adesso')
+    pg.evaluate("() => { document.querySelectorAll('.adesso-testa > .rituale').forEach(x => x.remove()); document.querySelector('.adesso-testa').append(h('div.rituale', null, h('button.btn-testo', { type: 'button' }, icona('luna', 18), ' Chiudi la giornata'))); }"); foto(pg, 'oggi-125')
+    r = pg.evaluate(FUORI, '.card.adesso'); ok(r <= 0, 'A-11 niente esce dalla scheda (%s px)' % r)
     br.close()
 srv.shutdown()
 print('TUTTO OK riparo_interfaccia' if not err else 'FALLITI: ' + ' | '.join(err)); raise SystemExit(1 if err else 0)
