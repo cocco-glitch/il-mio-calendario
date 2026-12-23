@@ -258,3 +258,6 @@
 
 ## 18:08Z
 - E: 32a3f3c4 = main + R1 + figure (aspetto B), app.js 305.726, CI 51402569131 in corso. Prossima messa online UNICA: E ci unisce «Tutti i libri» 4670104a. D verifica le figure su 32a3f3c4, poi attacca i conti di «Chiedi a Wind».
+
+## 18:09Z
+- F: scelta dell’aspetto di Wind pronta, b110402b, CI 51402785291 in corso; app.js −15 B, wind-aspetto 7.103/7.168. Prima di uscire: niente Wind standard per un attimo all’apertura. ORDINE SU MAIN: E (rimandi, figure, Tutti i libri) → A (Chiedi a Wind) → F (unisce il ramo di A). C, Ricalcola: da main, si inserisce quando è pronto.
