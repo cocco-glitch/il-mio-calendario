@@ -340,6 +340,7 @@ function perGiorno(da: Date, a: Date): Map<string, Occ[]> {
 /** v0.57 (BP6 · INP): la cella del mese mostra ~12 caratteri; tagliare prima evita di impaginare testo invisibile
  *  (al primo disegno la sagomatura del testo delle chip costava ~80 ms con CPU 4×). Il titolo intero resta nel dettaglio del giorno. */
 const chipMese = (t: string) => t.length > 18 ? t.slice(0, 17) + '…' : t;   // P0-6: il taglio si vede
+const codMese = (t: string) => /^\S{1,5} \d/.test(t) ? '.cod' : '';   // I1: «Chi 4.3» tagliato a «Chi 4» sarebbe un altro argomento: qui, se non sta, «…»
 function vistaMese(): HTMLElement {
   const primo = new Date(UI.data.getFullYear(), UI.data.getMonth(), 1);
   const inizio = lunedi(primo);
@@ -359,8 +360,8 @@ function vistaMese(): HTMLElement {
       onclick: () => { if (stessoGiorno(g, UI.data)) vai('cal', 'giorno', g); else { UI.data = g; disegna(); } },
     },
       h('span.mese-num', null, String(g.getDate())),
-      Studio.vociDelGiorno(g).slice(0, 2).map(x => h('span.mese-chip.studio', { style: { '--c': x.v.speciale ? '#7c8597' : coloreChiave(x.v.k) }, title: x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) }, chipMese(x.v.speciale ? x.v.t : Studio.etichetta(x.v.k)))),
-      occ.slice(0, 2).map(o => h('span.mese-chip', { style: { '--c': coloreEvento(o.ev) }, title: o.ev.titolo }, chipMese(o.ev.titolo))),
+      Studio.vociDelGiorno(g).slice(0, 2).map(x => h('span.mese-chip.studio' + codMese(x.v.speciale ? '' : Studio.etichetta(x.v.k)), { style: { '--c': x.v.speciale ? '#7c8597' : coloreChiave(x.v.k) }, title: x.v.speciale ? x.v.t : Studio.etichetta(x.v.k) }, chipMese(x.v.speciale ? x.v.t : Studio.etichetta(x.v.k)))),
+      occ.slice(0, 2).map(o => h('span.mese-chip' + codMese(o.ev.titolo), { style: { '--c': coloreEvento(o.ev) }, title: o.ev.titolo }, chipMese(o.ev.titolo))),
       occ.length > 2 ? h('span.mese-altro', null, '+' + (occ.length - 2)) : null,
       nTask ? h('span.mese-task', { title: nTask + ' promemoria' }) : null,
     ), () => MenuLungo.giorno(g), dataLunga(g)));
@@ -843,7 +844,7 @@ function sezioneNotifiche(salva: SalvaImp): HTMLElement {
         h('li', null, 'Installa «ntfy» dall\'App Store (gratis) e consenti le notifiche.'),
         h('li', null, 'In ntfy tocca «+», incolla il codice qui sotto e tocca «Subscribe».'),
         h('li', null, 'Torna qui e tocca «Prova»: deve arrivare «✅ Notifiche attive».')),
-      h('div.widget-riga', null, h('code', { style: { fontSize: '12px', wordBreak: 'break-all' } }, i.ntfyTopic), h('button.btn.neutro', { onclick: () => copia(i.ntfyTopic!) }, 'Copia')),
+      h('div.widget-riga', null, h('code', { style: { fontSize: 'var(--fs-m)', wordBreak: 'break-all' } }, i.ntfyTopic), h('button.btn.neutro', { onclick: () => copia(i.ntfyTopic!) }, 'Copia')),
       h('div.bottoni', null,
         h('button.btn', { onclick: () => Notifiche.prova().then(() => avviso('Inviata: controlla il telefono.')).catch(e => avviso('Invio non riuscito: ' + (e.message || e), 8000)) }, 'Prova'),
         h('button.btn.neutro', { onclick: () => !navigator.onLine ? avviso('Sei offline: collegati e riprova.') : Notifiche.allinea().then(n => avviso(Notifiche.errore ? 'Non riuscito: ' + Notifiche.errore : n ? 'Mandate ' + n + ' notifiche.' : 'Già tutto programmato.', 7000)) }, 'Riprogramma ora'),   // U-047
