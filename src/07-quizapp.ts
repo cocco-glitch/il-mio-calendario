@@ -386,6 +386,7 @@ const QuizApp = (() => {
       const x = P[cur];
       if (!fatta(x) && x.t0) { x.ms = (x.ms || 0) + Date.now() - x.t0; delete x.t0; }
       cur = n; apertaX = false; chiede = presa = ''; disegnaQ(); v.corpo.scrollTop = 0; entra(app, app.querySelectorAll(':is(.qz-sin, .qz-dx, .qz-cor) > *'));
+      const q = app.querySelector<HTMLElement>('.qz-domanda'); if (q && document.activeElement === document.body) { q.tabIndex = -1; q.focus({ preventScroll: true }); }   // tastiera e lettore di schermo ripartono dalla domanda nuova
     }
     function consegna(): void {
       if (finito) return;

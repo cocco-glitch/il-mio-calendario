@@ -27,7 +27,7 @@ const Problemi = (() => {
     return x;
   }
   /** Unità come le scrive una persona: «metri al secondo quadrato», «km all'ora», «Nm», «mm Hg», «mcg», «cubic metres». */
-  const aParole = (u: string) => u.replace(/per ?cento|percent/gi, '%').replace(/\bmm ?(?:di )?Hg\b/g, 'mmHg').replace(/\bmc(?=[gLl]\b)/g, 'µ').replace(/\bcc\b/g, 'cm^3').replace(/\bhrs?\b/g, 'h')
+  const aParole = (u: string) => u.replace(/per ?cento|percent/gi, '%').replace(/\bmm ?(?:di )?Hg\b/g, 'mmHg').replace(/\bmc(?=[gLl]\b)/g, 'µ').replace(/(?:°|grad[oi]|degrees?) ?(?:celsius|centigrad[oi])\b/gi, '°C').replace(/\bcc\b/g, 'cm^3').replace(/\bhrs?\b/g, 'h')
     .replace(/\b(square|cubic) (\S+)/gi, (_, a: string, x) => x + (/^s/i.test(a) ? '^2' : '^3')).replace(/(\S+) (?:al )?(?:quadr(?:[oi]|at[oi])|squared)\b/gi, '$1^2').replace(/(\S+) (?:al )?(?:cub[oi]|cubic[oi]|cubed)\b/gi, '$1^3')
     .replace(/ orari[oa]?\b/gi, '/h').replace(/ (?:al(?:lo|la)?|per|ogni|each|every) | all['’] ?/gi, '/').replace(/(?<![A-Za-zµ°])([kmµcd]?(?:N|Pa|V|A|W))(cm|mm|m|s|h|A)\b/g, '$1*$2');
   /** «m/s²», «m s^-2», «N·m», «J/(mol*K)», «chilometri/ora» → fattore verso le unità di base, dimensioni e parole che non sono unità. */
@@ -88,7 +88,8 @@ const Problemi = (() => {
   /** La formula pronta per il conto. Dove entra o esce un angolo in °, i 45, 90, 180, 270, 360 (e i numeri sommati dentro seno, coseno, tangente) sono gradi: «θ/360·2πr», «180−α−β», «θ·π/180». */
   function pronta(p: ProblemaN, x: PassoN): string {
     const f = nome(x.f); if (!inGradi(x.u) && !usa(p, f, inGradi)) return f;
-    return f.replace(RegExp('(' + TRIG + ')([^()]*)(?=\\))', 'g'), (_, a: string, b: string) => a + b.replace(/(^|[+-]) *(\d+(?:[.,]\d+)?) *(?=[+-]|$)/g, '$1($2*gr_)')).replace(/(?<![\w.,])(45|90|180|270|360)(?![\w.,]|\*gr_)/g, '($1*gr_)');
+    const g = (s: string) => s.replace(/(?<![\w.,])(45|90|180|270|360)(?![\w.,]|\*gr_)/g, '($1*gr_)'), y = f.replace(RegExp('(' + TRIG + ')([^()]*)(?=\\))', 'g'), (_, a: string, b: string) => a + g(b.replace(/(^|[+-]) *(\d+(?:[.,]\d+)?) *(?=[+-]|$)/g, '$1($2*gr_)')));
+    return inGradi(x.u) || usa(p, f.replace(RegExp(TRIG + '[^()]*\\)', 'g'), ''), inGradi) ? g(y) : y;   // «45·n·sin(θ)»: fuori dal seno quel 45 non è un angolo
   }
   /** Valore di ogni passaggio nella SUA unità. `lam` = quanto vale di più ogni grandezza (scala delle misure di base), `off` = °C dallo zero assoluto, `nudo` = numeri senza convertire. */
   function conto(p: ProblemaN, o: { lam?: (d: number[]) => number; off?: boolean; nudo?: boolean } = {}): number[] {
@@ -96,6 +97,24 @@ const Problemi = (() => {
     for (const x of p.dati) { const q = unita(x.u); v[nome(x.n)] = (x.v * k(q) + off * q.o) * lam(q.d); }
     return p.passi.map(x => { const q = unita(x.u), y = v[nome(x.n)] = Calcolo.valuta(pronta(p, x), v, RAD()); return (y / lam(q.d) - off * q.o) / k(q); });
   }
+  const PEZZI = /[\p{L}_][\p{L}\p{N}_]*|\d+(?:[.,]\d+)?|\S/gu;
+  /** Moltiplicazione sottintesa dopo «/»: «a/2b» si legge in due modi, [a/2*b, a/(2b)]. null = una lettura sola, com'è per «1/2 m v^2». */
+  function doppia(f: string): [string, string] | null {
+    const t = [...f.matchAll(PEZZI)].map(m => ({ s: m[0], i: m.index!, e: m.index! + m[0].length })), apre = (k: number) => !!t[k] && /^[\p{L}\d_(√]/u.test(t[k].s);
+    const fatt = (k: number): number => {   // dove finisce il fattore che comincia in k
+      const s = t[k]?.s; if (!s) return k; if (s === '-' || s === '+') return fatt(k + 1);
+      if (s === '(') { let n = 0; do { n += t[k].s === '(' ? 1 : t[k].s === ')' ? -1 : 0; k++; } while (n && t[k]); } else k = s === '√' || funz(nome(s)) ? fatt(k + (t[k + 1]?.s === '^' ? 3 : 1)) : k + 1;
+      return t[k]?.s === '^' ? fatt(k + 1) : k;
+    };
+    for (let k = 1; k < t.length; k++) {
+      const j = fatt(k + 1); if (!/[/÷]/.test(t[k].s) || !apre(j)) continue;
+      if (/^\d/.test(t[k - 1].s) && (k < 2 || /^[-+*(]$/.test(t[k - 2].s)) && /^\d/.test(t[k + 1].s) && j === k + 2 && (t[j].i > t[k + 1].e || t[j].s === '(')) continue;
+      let z = j; while (apre(z)) z = fatt(z);
+      return [f.slice(0, t[j].i) + '*' + f.slice(t[j].i), f.slice(0, t[k + 1].i) + '(' + f.slice(t[k + 1].i, t[z - 1].e) + ')' + f.slice(t[z - 1].e)];
+    }
+    return null;
+  }
+  const DUE = (f: string) => '«' + f + '» si legge in due modi: metti le parentesi';
   const SCALE = [1.7, 2.3, 1.3, 1.9, 2.9, 3.1], vicino = (a: number, b: number) => Math.abs(a - b) <= 1e-6 * Math.max(Math.abs(a), Math.abs(b), 1e-300);
   /** Difetti del problema, a 0 token; [] = dati, formule e unità stanno insieme. */
   function esamina(p: ProblemaN): string[] {
@@ -108,7 +127,7 @@ const Problemi = (() => {
       noti.add(n);
     }
     try {
-      for (const x of p.passi) { const f = nome(x.f), pc = (u?: string) => u !== undefined && unita(u).f === .01;
+      for (const x of p.passi) { if (doppia(x.f)) return [DUE(x.f)]; const f = nome(x.f), pc = (u?: string) => u !== undefined && unita(u).f === .01;
         if (/(?<![\w.,])100(?![\w.,])/.test(f) && (pc(x.u) || usa(p, f, pc))) return ['nella formula «' + x.f + '» togli il 100: la percentuale la converte l’app'];
         const m = RegExp(TRIG + ' *([\\w.,]+) *\\)').exec(f); if (m && !inGradi(x.u) && !usa(p, f, inGradi) && (+m[1] || p.dati.some(d => nome(d.n) === m[1] && !d.u.trim()))) return ['l’angolo «' + m[1] + '» è senza unità: ° o rad?'];
       }
@@ -129,6 +148,8 @@ const Problemi = (() => {
   const conta = (p: ProblemaN, y: number) => { const q = unita(ultimo(p).u); return !fisica(q) && !!q.ign.length && !/[€$£]|eur/i.test(ultimo(p).u) && Number.isInteger(+y.toFixed(9)); };
   const nota = (p: ProblemaN): string => { const y = conto(p).pop()!, u = fisica(unita(ultimo(p).u)); 
     return (u ? 'Numero e unità di misura. ' : '') + (conta(p, y) ? 'Serve il numero esatto.' : mezzo(p) > scarto(p) * Math.abs(y) ? 'Si accetta uno scarto di ' + cifre(mezzo(p)) + ' ' + ultimo(p).u + '.' : 'Si accetta uno scarto del ' + String(+(scarto(p) * 100).toFixed(1)).replace('.', ',') + '%.') + (u ? ' Vale ogni unità equivalente.' : ''); };
+  /** «50 gradi», «35 C»: per una temperatura sono °C. */
+  const sua = (u: string, p: ProblemaN) => { const o = unita(ultimo(p).u).o === 273.15; return o && /^\s*c\s*$/i.test(u) || (o || p.diff) && /^\s*(?:°|grad[oi]|degrees?)\s*$/i.test(u) ? '°C' : u; };
   /** Che cosa manca per poter correggere: si chiede prima, non conta come errore e non dice se il numero è giusto. */
   function manca(t: string, p: ProblemaN): string {
     const r = leggi(t), a = unita(ultimo(p).u); if (!r) return fisica(a) ? 'Scrivi un numero con la sua unità di misura.' : 'Scrivi un numero.';
@@ -138,9 +159,9 @@ const Problemi = (() => {
   /** Giusta o no, e se no il motivo più probabile: tutto dal conto, niente AI. */
   function valuta(t: string, p: ProblemaN): { ok: boolean; motivo: string } {
     const r = leggi(t), y = conto(p), fine = y[y.length - 1], ul = ultimo(p), a = unita(ul.u); if (!r) return { ok: false, motivo: '' };
-    let b: Q; try { b = unita(a.o === 273.15 && /^\s*[cC]\s*$/.test(r.u) ? '°C' : r.u); } catch (_) { return { ok: false, motivo: '' }; }
+    let b: Q; try { b = unita(sua(r.u, p)); } catch (_) { return { ok: false, motivo: '' }; }
     if (!stesse(a, b)) return { ok: false, motivo: 'L’unità «' + unit(r.u) + '» misura un’altra grandezza: qui serve «' + unit(ul.u) + '» o una equivalente.' };
-    const nuda = !r.u.trim() || b.ign.length > 0 && b.f === 1 && !fisica(b), sue = r.v.flatMap(v => nuda && !fisica(a) ? [v, v / a.f] : [(v * b.f + (p.diff ? 0 : b.o) - a.o) / a.f]);
+    const nuda = !r.u.trim() || b.ign.length > 0 && b.f === 1 && !fisica(b), sue = r.v.flatMap(v => nuda && !fisica(a) ? inGradi(ul.u) ? [v] : [v, v / a.f] : [(v * b.f + (p.diff ? 0 : b.o) - a.o) / a.f]);
     const sc = conta(p, fine) ? 1e-6 : Math.max(scarto(p) * Math.abs(fine), mezzo(p), 1e-12 * Math.abs(fine)), come = (z: number, k = 1) => sue.some(v => Math.abs(v - z) <= Math.max(sc * k, 1e-9 * Math.abs(z)));
     if (come(fine)) return { ok: true, motivo: '' };
     if (come(-fine)) return { ok: false, motivo: 'Il valore è giusto, il segno no.' };
@@ -178,7 +199,7 @@ const Problemi = (() => {
   const regola = (n: number): string => '\nScrivi anche ' + n + (n === 1 ? ' problema' : ' problemi') + ' CON CALCOLO, in un elenco a parte dello stesso JSON: "problemi":[{"applicazione","q","dati":[{"n","v","u"}],"passi":[{"t","n","f","u"}],"s","r"}]. '
     + 'Si risolve con formule o proporzioni che stanno nelle FONTI. "q" = una situazione concreta con tutti i dati, la grandezza da trovare e in quale unità, senza il risultato. '
     + '"dati": "n" = simbolo (v_0, theta), "v" = numero, "u" = unità, "" se non c\'è; anche le costanti sono dati, con la loro unità, tranne π ed e, già noti: nelle formule scrivi pi ed e. '
-    + '"passi" = da 1 a 4: "t" = che cosa si fa e perché, senza numeri; "n" = simbolo trovato; "f" = formula con i soli simboli dei dati e dei passi prima, con + - * / ^ ( ) sqrt sin cos tan asin acos atan ln log exp; "u" = unità del risultato. L\'ultimo passo è la risposta. '
+    + '"passi" = da 1 a 4: "t" = che cosa si fa e perché, senza numeri; "n" = simbolo trovato; "f" = formula con i soli simboli dei dati e dei passi prima, * sempre scritto, denominatore fra parentesi, con + - * / ^ ( ) sqrt sin cos tan asin acos atan ln log exp; "u" = unità del risultato. L\'ultimo passo è la risposta. '
     + 'NON scrivere i risultati: li calcola l\'app, che scarta le formule con unità non coerenti. Unità come kg*m/s^2; angoli in ° o rad e percentuali in %: li converte l\'app, niente pi/180 né 100 nelle formule; temperature in K. "s" = i numeri delle frasi delle FONTI con formula o regola. '
     + 'Se le FONTI non danno niente da calcolare, scrivi meno problemi.';
   function messaggi(m: { role: string; content: string }[], n: number): { role: string; content: string }[] {
@@ -215,7 +236,7 @@ const Problemi = (() => {
     const a = unita(d.u), fi = fisica(a), vic = (x: number, y: number) => Math.abs(Math.abs(x) - Math.abs(y)) <= .006 * Math.abs(y); let no = 0;
     for (const m of q.matchAll(NUMERO)) { const v = leggi(m[0])?.v || [], b = dopo(q.slice(m.index! + m[0].length));
       if (!fi && a.f === 1 ? v.some(x => vic(x, d.v)) : b && stesse(a, b) && v.some(x => vic(x * b.f + b.o, d.v * a.f + a.o) || (fi || b.f !== 1) && vic(x * b.f, d.v * a.f)) || !fi && !b && v.some(x => vic(x, d.v * a.f))) return 1;
-      if (b && (fi || b.f !== 1) && stesse(a, b) && v.some(x => vic(x, d.v)) && !vic(a.f, b.f)) no = -1; }
+      if (b && stesse(a, b) && v.some(x => vic(x, d.v)) && !vic(a.f, b.f)) no = -1; }
     return no;
   }
   /** L'unità che la domanda chiede: «…, in kJ?», «Qual è, in m/s, …», «Quanti grammi…», «How many litres…». */
@@ -228,6 +249,16 @@ const Problemi = (() => {
     }
     return null;
   }
+  /** Il 100 lontano dalla sua percentuale («C*i*t/100»): in ogni prodotto si toglie se i 100 sono tanti quante le percentuali. `esce` = anche il risultato è in %. */
+  function cento(f: string, pct: (n: string) => boolean, esce: boolean): string {
+    if (!/(?<![\w.,])100(?![\w.,^])/.test(f) || !(nome(f).match(ID) || []).some(pct)) return f;
+    f = f.replace(/(?<![\p{L}\p{N}_)^/]\s*)\(([^()+-]*)\)(?!\s*\^)/gu, '$1');
+    return f.replace(/[^()+-]+/g, (x, da: number) => {
+      const w = x.split(/([*/])/), su = f.slice(0, da).replace(/[^()]/g, ''); let s = esce && su.split('(').length === su.split(')').length ? -1 : 0, c = 0;
+      w.forEach((z, i) => { if (i % 2) return; const v = w[i - 1] === '/' ? -1 : 1, n = (nome(z).match(ID) || []).filter(pct).length; if (z.trim() === '100') c += v; else s += n && z.includes('^') ? NaN : n * v; });
+      return !c || c !== -s ? x : w.map((z, i) => i % 2 ? w[i + 1].trim() === '100' ? '' : z : z.trim() !== '100' ? z : i ? '' : '1').join('').replace(/^\s*1\s*\*\s*/, '');
+    });
+  }
   const DIFF = /di quant[oi]|differenza|variazione|salto termico|by how (?:much|many)|difference|(?:temperature|thermal) (?:rise|increase|drop|change)|(?:change|rise|increase|drop) in temperature/i;
   /** Prima di scartare si aggiusta (0 token): «·100» nelle percentuali, unità dell'angolo scritta nel testo, unità chiesta diversa ma equivalente. Torna il difetto che non si aggiusta. */
   function ripara(d: { q: string; num: ProblemaN }): string {
@@ -235,8 +266,13 @@ const Problemi = (() => {
     // π (3,14…) ed e (2,718…) fra i dati: li conosce già l'app, non vanno nel testo come dati
     p.dati = p.dati.filter(x => { const n = nome(pi(x.n)).trim(), k = /^(?:pi|π)$/i.test(n) ? Math.PI : n === 'e' ? Math.E : 0; if (!k || Math.abs(x.v - k) > .002 || !/^(?:rad)?$/.test(x.u.trim())) return true; if (n !== 'e') for (const y of p.passi) y.f = pi(y.f).replace(/(?<![\wÀ-ÿ])PI(?![\wÀ-ÿ])/gi, 'pi'); return false; });
     for (const x of p.passi) { let f = x.f; if (pc(x.u)) f = f.replace(/\s*[*·×]\s*100(?![\w.,^])|(?<![\w.,])100\s*[*·×]\s*/, '');
-      x.f = f.replace(RegExp('([' + LET + '][' + LET + '0-9]*)\\s*/\\s*100(?![\\w.,^])', 'g'), (t, n) => pc(unitaDi(p, nome(n))) ? n : t).replace(/(?<![\w.,])100(?=\s*[+-]\s*([\wÀ-ÿ]+)\s*\)\s*\/\s*100(?![\w.,^]))/g, (t, n) => pc(unitaDi(p, nome(n))) ? '1' : t).replace(/(\(1\s*[+-]\s*[\wÀ-ÿ]+\s*\))\s*\/\s*100(?![\w.,^])/g, '$1'); }
+      x.f = f.replace(/(?<![\w.,])100(?=\s*[+-]\s*([\wÀ-ÿ]+)\s*\)\s*\/\s*100(?![\w.,^]))/g, (t, n) => pc(unitaDi(p, nome(n))) ? '1' : t).replace(/(\(1\s*[+-]\s*[\wÀ-ÿ]+\s*\))\s*\/\s*100(?![\w.,^])/g, '$1');
+      x.f = cento(x.f, n => pc(unitaDi(p, n)), pc(x.u)); }
     for (const x of p.dati) if (!x.u.trim() && p.passi.some(y => RegExp(TRIG + ' *' + nome(x.n) + ' *\\)').test(nome(y.f))) && nelTesto(d.q, { ...x, u: '°' }) > 0 && dopoDi(d.q, x.v)) x.u = '°';
+    for (const [i, x] of p.passi.entries()) for (let n = 0; n < 4; n++) {   // «s/2t»: decide l'unità; se vanno bene tutt'e due le letture, non si indovina
+      const f = x.f, z = doppia(f); if (!z) break;
+      const [a, b] = z.map(y => { x.f = y; return !esamina({ ...p, passi: p.passi.slice(0, i + 1) }).length; }); x.f = a === b ? f : a ? z[0] : z[1]; if (a === b) return DUE(f);
+    }
     const c = chiesta(d.q), u = ultimo(p), a = unita(u.u), k = (q: Q) => q.d.every((e, i) => e === (i === 4 ? 1 : 0));
     p.diff = k(a) && !a.o && (/^(?:Delta|d(?=T))/.test(nome(u.n)) || DIFF.test(d.q)); if (!p.diff) delete p.diff;
     if (c) { const b = unita(c.u); if (!stesse(a, b)) return c.forse ? '' : 'il testo chiede «' + c.u + '», l’ultimo passaggio dà «' + u.u + '»'; if (!a.ign.length && !p.diff && (!vicino(a.f, b.f) || a.o !== b.o)) u.u = c.u; }

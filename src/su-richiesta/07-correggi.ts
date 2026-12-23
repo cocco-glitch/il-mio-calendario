@@ -56,12 +56,12 @@ const Correggi = (() => {
   // nomi delle unità, IT ed EN, e il loro simbolo: è lingua, non materia. «volte» non è «volt»
   const PREF: Record<string, string> = { chilo: 'k', kilo: 'k', etto: 'h', hecto: 'h', deci: 'd', centi: 'c', milli: 'm', micro: 'µ', nano: 'n', pico: 'p', mega: 'M', giga: 'G' };
   const UNITA: [string, string][] = [['g', 'gramm[oi]|grams?'], ['m', 'metr[oi]|met(?:er|re)s?'], ['L', 'litr[oi]|lit(?:er|re)s?'], ['mol', 'mol[ei]|moles?'], ['s', 'second[oi]|seconds?'], ['J', 'joules?'], ['W', 'watts?'], ['V', 'volts?'], ['A', 'amp[eè]res?'],
-    ['N', 'newtons?'], ['Pa', 'pascals?'], ['Hz', 'hertz'], ['K', 'kelvin'], ['cal', 'calori[ae]s?|calorie'], ['Eq', 'equivalent[ei]?s?'], ['B', 'bytes?']];
+    ['N', 'newtons?'], ['Pa', 'pascals?'], ['Hz', 'hertz'], ['K', 'kelvin'], ['cal', 'calori[ae]s?|calorie'], ['Eq', 'equivalent[ei]?s?'], ['B', 'bytes?'], ['€', 'euros?'], ['mi', 'migli[ao]|miles?'], ['mln', 'milion[ei]|millions?'], ['mld', 'miliard[oi]|billions?']];
   const NOMEU = RegExp('^(' + Object.keys(PREF).join('|') + ')?(?:' + UNITA.map(u => '(' + u[1] + ')').join('|') + ')$', 'i');
   /** «milligrammi», «milligrams» → mg; «mcg», «ug» → µg; «ml» → mL. '' = non è un'unità. */
   function simbolo(w: string): string {
     const m = NOMEU.exec(w); if (m) return (PREF[(m[1] || '').toLowerCase()] || '') + UNITA[m.slice(2).findIndex(Boolean)][0];
-    return /^[dcmµμun]?l$/i.test(w) ? w.slice(0, -1).replace(/[uμ]/, 'µ') + 'L' : /^(?:mc|[uµμ])(?:g|mol|m)$/.test(w) ? w.replace(/^(?:mc|[uμ])/, 'µ') : '';
+    return /^[dcmµμun]?l$/i.test(w) ? w.slice(0, -1).replace(/[uμ]/, 'µ') + 'L' : /^(?:mc|[uµμ])(?:g|mol|m)$/.test(w) ? w.replace(/^(?:mc|[uμ])/, 'µ') : /^(?:\p{Ll}{1,2}|[MG])\p{Lu}\p{L}?$/u.test(w) ? w : '';
   }
   /** «giorni», «giorno», «days» → la stessa radice; i simboli (mg, mM, L) restano come sono, maiuscole comprese. */
   const radice = (w = ''): string => { const k = simbolo(w); if (k) return k; const x = w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); if (w.length < 3) return w; const y = x.replace(/(?:[aeiou]+|e?s)$/, ''); return TEMPI[y] || (w.length < 4 && y === x ? w : y); };
@@ -69,7 +69,7 @@ const Correggi = (() => {
   type Misura = { n: string; l: string[]; u: string; r: string; parola: boolean };
   /** Ogni numero con la parola che lo segue («5 litri al minuto» → 5, litr, min); anche i numeri in lettere. */
   function misure(x: string): Misura[] {
-    const t = inCifre(x.replace(CIT, '').replace(SIGLE, ' · ').replace(/\s*(?:per ?cento|percent)(?!\p{L})/giu, '%').replace(/(?:gradi|degrees?) (?=celsius|centigrad)/gi, '°').replace(/°(?:celsius|centigrad[oi]?)/gi, '°C'));
+    const t = inCifre(x.replace(CIT, '').replace(SIGLE, ' · ').replace(/\s*(?:per ?cento|percent)(?!\p{L})/giu, '%').replace(/(?<!\p{L})(?:mm|millimet\p{L}+)(?: di| of)? (?:hg|mercur\p{L}+)/giu, 'mmHg').replace(/€ ?(\d[\d.,]*)/g, '$1 €').replace(/(?:gradi|degrees?) (?=celsius|centigrad)/gi, '°').replace(/°(?:celsius|centigrad[oi]?)/gi, '°C'));
     return Locale.numeri(t).map(({ n, i, l }) => {
       const m = t.slice(i + n.length).match(/^[\s\u00a0]*(?:([%‰]|°\p{L}?|[\p{L}Ω€$]+[²³]?)(?!\p{L}))?(?:\s*\/\s*|\s+(?:al|allo|alla|ogni|per|a|an|each|every)\s+|\s+all['’])?(\p{L}+)?/u)!;
       const u = m[1] && !VUOTE.has(m[1].toLowerCase()) ? m[1] : '', r = /\/|\s(?:al|allo|alla|ogni|per|an?|each|every)\s|all['’]/.test(m[0].slice(m[1] ? m[0].indexOf(m[1]) + m[1].length : 0)) ? m[2] : '';
@@ -141,14 +141,14 @@ const Correggi = (() => {
       const da = frase(str(x?.prima), tt); let a = pag(Locale.glosse(Locale.lettere(str(x?.dopo))));
       if (!da || !a) { via.push('«prima» non è una frase della lezione'); continue; }
       if (da.match(CIT) && !a.match(CIT)) a = a.replace(/\s*([.!?…]*)$/, ' [p. ' + v.p + ']$1');
-      const m = fuori(a, da, v.q) || (lungo(a, da) ? '«dopo» è molto più lungo di «prima»: cambia solo l’errore' : ''); if (m) { via.push(m); continue; }
+      const m = fuori(a, da, v.q) || (lungo(a, da) ? '«dopo» è troppo lungo: cambia solo l’errore' : ''); if (m) { via.push(m); continue; }
       if (a !== da && !r.corr.some(c => c.da === da)) r.corr.push({ t: ora, p: v.p, da, a });
     }
     for (const x of (Array.isArray(o.domande) ? o.domande : []) as Record<string, unknown>[]) {
       const d = sc.domande[Number(x?.n) - 1]; if (!d) continue;
       const n = Lezione.domandeDa(d.perche ? { perche: { q: x.q, attesa: x.giusta } } : { domande: [x] })[0];
       if (!n) { via.push('domanda ' + x.n + ' senza opzioni valide'); continue; }
-      const da = solo(d), a = solo({ ...n, spieg: d.spieg ? pag(n.spieg || d.spieg) : '' }), m = fuori(a.giusta, a.giusta === da.giusta ? da.giusta : '', v.q) || fuori(a.q, da.q, v.q) || fuori(a.spieg || '', da.spieg || '', v.q) || (lungo(testoD(a), testoD(da)) ? 'domanda ' + x.n + ' molto più lunga di prima' : '');
+      const da = solo(d), a = solo({ ...n, spieg: d.spieg ? pag(n.spieg || d.spieg) : '' }), m = fuori(a.giusta, a.giusta === da.giusta ? da.giusta : '', v.q) || fuori(a.q, da.q, v.q) || fuori(a.spieg || '', da.spieg || '', v.q) || (lungo(testoD(a), testoD(da)) ? 'domanda ' + x.n + ' troppo lunga' : '');
       if (m) { via.push(m); continue; }
       if (JSON.stringify([da.q, da.giusta, da.spieg, da.opts?.slice().sort()]) !== JSON.stringify([a.q, a.giusta, a.spieg, a.opts?.slice().sort()])) r.corr.push({ t: ora, p: v.p, d: da, n: a });
     }
@@ -263,10 +263,10 @@ const Correggi = (() => {
         ...r.foto ? [h('p.lz-nota', null, 'Questa pagina è un’immagine: la frase non si può controllare da sola. Guardala sul libro.')] : []] : [];
       const perche = r.perche ? [h('p', null, r.perche)] : [];
       if (r.esito === 'giusto') return [h('h3', null, 'Il libro conferma la lezione'), ...perche, ...prova, h('p.lz-nota', null, 'Non cambia niente.')];
-      if (r.esito === 'foto') return [h('h3', null, 'Questa pagina è un’immagine'), h('p', null, 'Wind pensa che ci sia un errore, ma qui la frase del libro non si può controllare: non cambia niente. Guardala tu.'), ...perche, h('button.linguetta', { type: 'button', 'aria-label': 'Apri la pagina ' + r.p + ' del libro', onclick: () => apriLibroA(lib, r.p) }, 'p. ' + r.p)];
+      if (r.esito === 'foto') return [h('h3', null, 'Questa pagina è un’immagine'), h('p', null, 'Wind pensa che ci sia un errore, ma qui la frase del libro non si può controllare: non cambia niente.'), ...perche, h('button.linguetta', { type: 'button', 'aria-label': 'Apri la pagina ' + r.p + ' del libro', onclick: () => apriLibroA(lib, r.p) }, 'p. ' + r.p)];
       if (r.esito === 'dubbio') return [h('h3', null, 'Nessuna correzione sicura'), h('p', null, 'Wind proponeva un cambio, ma la frase del libro non lo conferma: non cambia niente. Leggila tu.'), ...prova];
       if (r.esito !== 'errore') return [h('h3', null, r.no ? 'Nessuna correzione sicura' : 'Il libro qui non basta'),
-        h('p', null, r.no ? 'Wind non è riuscito a portare una prova dalle pagine: non cambia niente. Prova a scrivere quale frase non torna.' : 'Le pagine di questo concetto non dicono abbastanza per decidere. Non cambia niente.'), ...perche];
+        h('p', null, r.no ? 'Wind non è riuscito a portare una prova dalle pagine: non cambia niente. Prova a scrivere quale frase non torna.' : 'Queste pagine non bastano per decidere: non cambia niente.'), ...perche];
       const chiave = r.corr.some(c => c.d && c.d.giusta !== c.n!.giusta);
       return [h('h3', null, 'C’è un errore: ecco la correzione'), ...perche, ...prova, ...r.corr.map(c => c.da ? coppia(c.da, c.a!) : coppia(vedi(c.d!), vedi(c.n!))),
         ...r.via ? [h('p.lz-nota', null, r.via === 1 ? 'Un’altra modifica è stata scartata: questa frase non la conferma.' : 'Altre ' + r.via + ' modifiche sono state scartate: questa frase non le conferma.')] : [],
@@ -274,7 +274,7 @@ const Correggi = (() => {
         h('div.bottoni', null, h('button.btn', { type: 'button', onclick: () => {
           const u = annullo(sc, r.corr); applica(lz, sc, r.corr); const k = carte(lz, r.corr); bozze.delete(sc); f.chiudi(); ridisegna();
           avviso('Lezione corretta' + (k.n ? ', anche in ' + k.n + ' flashcard' : '') + '.' + (k.mano ? ' ' + k.mano + ' flashcard modificate da te restano come sono: controllale.' : ''), 10000, undefined,
-            [{ testo: 'Annulla', fn: () => { applica(lz, sc, [u]); const n = disfa(lz, r.corr, k); ridisegna(); if (n) avviso((n === 1 ? 'Una flashcard che hai cambiato dopo resta corretta: controllala.' : n + ' flashcard che hai cambiato dopo restano corrette: controllale.'), 8000); } }]);
+            [{ testo: 'Annulla', fn: () => { applica(lz, sc, [u]); const n = disfa(lz, r.corr, k); ridisegna(); if (n) avviso((n === 1 ? 'Una flashcard che hai cambiato dopo resta corretta: controllala.' : n + ' flashcard che hai cambiato dopo restano corrette.'), 8000); } }]);
         } }, 'Salva la correzione'), h('button.btn.neutro', { type: 'button', onclick: () => f.chiudi() }, 'Lascia com’è'))];
     }
     const f = foglio({ titolo: 'C’è un errore?', corpo: h('div.cor', null, h('p.tenue', null, 'Scrivi che cosa non torna: Wind lo ricontrolla sulle pagine del libro. Si cambia solo se lo salvi tu.'), campo, btn, out) });

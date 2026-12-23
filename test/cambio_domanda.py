@@ -36,6 +36,8 @@ with sync_playwright() as p:
     pg.locator('[data-az=avanti]').click(); a = pg.evaluate('__an')
     ok(len(a) > 1 and all(x['ms'] == 150 and x['p'] == 'opacity,transform' for x in a), 'A quiz: il contenuto nuovo entra in 150 ms, solo opacità e spostamento (%s)' % a[:3])
     ok(a and not any(x['nav'] for x in a), 'A quiz: Indietro e Avanti fermi')
+    f = pg.evaluate("() => [document.activeElement.className, document.querySelector('.visore-corpo').scrollTop, ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)]")
+    ok('qz-domanda' in f[0] and f[1] == 0 and not f[2], 'F quiz: il fuoco va sulla domanda nuova, la pagina non scorre e la tastiera non si apre (%s)' % f)
     pg.wait_for_function(LIBERO); pg.evaluate('() => { __an = []; }'); pg.locator('.qz-opz-b').first.click(); ok(pg.evaluate('__an.length') == 0, 'D risposta data: la stessa domanda non rientra')
     # C: il secondo tocco cade dove capita, anche su una risposta: si prova con «Avanti» davanti a ogni punto della domanda dopo
     for k in range(3):

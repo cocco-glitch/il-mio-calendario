@@ -158,4 +158,37 @@ for (const [nm, q, dati, passi, r] of [
 { let x = PI('Un corpo con carica 1,6·10^-19 C sta in un campo di 100 N/C. Quale forza sente, in N?', D(['e', 1.6e-19, 'C'], ['E', 100, 'N/C']), S(['F', 'e*E', 'N'])); t(!x.no && /^1,6/.test(x.r) && /(^|,)e(,|$)/.test(x.n), '«e» carica elementare resta un dato: ' + (x.no || x.r));
   x = PI('Un’inflazione di 3 punti porta il prezzo da 100 € a quanto, in €?', D(['p', 100, '€'], ['pi', 3, '%']), S(['P', 'p*(1+pi)', '€'])); t(/simbolo/.test(x.no), '«pi» con un altro valore non diventa π: ' + x.no); }
 t(/π/.test(P.regola(2)), 'l’istruzione dice che π non va fra i dati');
+// 10. (verifica di D, 23/12) il 100 delle percentuali lontano dal suo dato; r = '' → resta scartato
+for (const [nm, q, dati, passi, r] of [
+  ['interesse semplice', 'Un capitale di 1000 € rende il 5% per 3 anni. Quanto vale l’interesse, in €?', D(['C', 1000, '€'], ['i', 5, '%'], ['t', 3, '']), S(['I', 'C*i*t/100', '€']), '150 €'],
+  ['simple interest (EN), 100 davanti', 'You lend 1000 € at 5% for 3 years. What is the interest, in €?', D(['C', 1000, '€'], ['i', 5, '%'], ['t', 3, '']), S(['I', '1/100*C*i*t', '€']), '150 €'],
+  ['fra parentesi', 'Un capitale di 1000 € rende il 5% per 3 anni. Quanto vale l’interesse, in €?', D(['C', 1000, '€'], ['i', 5, '%'], ['t', 3, '']), S(['I', '(C*i*t)/100', '€']), '150 €'],
+  ['montante', 'Un capitale di 1000 € rende il 5% per 3 anni. Quanto vale il montante, in €?', D(['C', 1000, '€'], ['i', 5, '%'], ['t', 3, '']), S(['M', 'C*(1+i*t/100)', '€']), '1150 €'],
+  ['massa della soluzione (EN)', 'A 5% solution holds 10 g of salt. What is its mass, in g?', D(['w', 5, '%'], ['m', 10, 'g']), S(['M', 'm*100/w', 'g']), '200 g'],
+  ['percentuale di una percentuale', 'Il 40% è femmina e di queste il 30% fuma. Che percentuale sono le fumatrici?', D(['a', 40, '%'], ['b', 30, '%'], ['k', 1, '']), S(['p', 'a*b*k/100', '%']), '12%'],
+  ['due percentuali, un solo 100', 'Di 1000 persone il 40% è femmina e il 30% di queste fuma. Quante fumatrici?', D(['n', 1000, 'persone'], ['a', 40, '%'], ['b', 30, '%']), S(['x', 'n*a*b*1/100', 'persone']), '']]) {
+  const x = PI(q, dati, passi); t(r ? !x.no && x.r === r : !!x.no, 'percentuali, ' + nm + ': ' + (x.no || x.r)); }
+// 11. moltiplicazione sottintesa dopo «/»: decide l'unità; se vanno bene tutt'e due le letture si scarta
+for (const [nm, q, dati, passi, r] of [
+  ['a/2b senza unità', 'Con a = 8 e b = 2 quanto vale x?', D(['a', 8, ''], ['b', 2, '']), S(['x', 'a/2b', '']), ''],
+  ['a/(2b)', 'Con a = 8 e b = 2 quanto vale x?', D(['a', 8, ''], ['b', 2, '']), S(['x', 'a/(2b)', '']), '2'],
+  ['ratio, a / b c (EN)', 'With a = 8, b = 2 and c = 4, what is x?', D(['a', 8, ''], ['b', 2, ''], ['c', 4, '']), S(['x', 'a/b c', '']), ''],
+  ['frazione con la parentesi', 'Con a = 8 e b = 2 quanto vale x?', D(['a', 8, ''], ['b', 2, '']), S(['x', 'a/2(b+1)', '']), ''],
+  ['velocità dal tempo doppio', 'Un corpo percorre 20 m due volte in 5 s. Qual è la velocità, in m/s?', D(['s', 20, 'm'], ['t', 5, 's']), S(['v', 's/2t', 'm/s']), '2 m/s'],
+  ['kinetic energy (EN)', 'A 2 kg ball moves at 3 m/s. What is its kinetic energy, in J?', D(['m', 2, 'kg'], ['v', 3, 'm/s']), S(['E', '1/2 m v^2', 'J']), '9 J'],
+  ['energia cinetica attaccata', 'Una palla di 2 kg va a 3 m/s. Qual è la sua energia cinetica, in J?', D(['m', 2, 'kg'], ['v', 3, 'm/s']), S(['E', '1/2m*v^2', 'J']), '9 J'],
+  ['media', 'Due voti, 6 e 8. Qual è la media?', D(['a', 6, ''], ['b', 8, '']), S(['x', '1/2 (a+b)', '']), '7'],
+  ['radice al denominatore (EN)', 'With s = 12 and n = 36, what is the standard error?', D(['s', 12, ''], ['n', 36, '']), S(['SE', 's/sqrt(n)', '']), '2']]) {
+  const x = PI(q, dati, passi); t(r ? !x.no && x.r === r : !!x.no, 'sottintesa, ' + nm + ': ' + (x.no || x.r)); }
+// 12. angoli: gradi e radianti nel testo e nei dati, 45 che non è un angolo, risposta senza unità
+{ const A = (u, q) => PI(q, D(['r', 2, 'm'], ['θ', 0.5, u]), S(['h', 'r*sin(θ)', 'm']));
+  t(!!A('°', 'Un braccio di 2 m è inclinato di 0,5 rad. Quanto sale, in m?').no && !!A('°', 'A 2 m arm is tilted by 0.5 radians. How high is it, in m?').no, 'testo in rad e dato in °: si scarta');
+  t(!A('rad', 'Un braccio di 2 m è inclinato di 0,5 rad. Quanto sale, in m?').no && !A('°', 'Un braccio di 2 m è inclinato di 0,5°. Quanto sale, in m?').no, 'testo e dato con la stessa unità: passa');
+  let x = PI('Ognuno dei 4 cavi tira 45 unità, inclinato di 30°. Quanto vale il totale?', D(['n', 4, ''], ['θ', 30, '°']), S(['y', '45*n*sin(θ)', ''])); t(!x.no && x.r === '90', '45 fuori dal seno resta un numero: ' + (x.no || x.r));
+  x = PI('Un angolo misura 30°. Quanto vale il seno del complementare?', D(['θ', 30, '°']), S(['y', '2*sin(90-θ)', ''])); t(!x.no && x.r === '1,732', '90 dentro il seno resta un angolo: ' + (x.no || x.r));
+  const G = pr(D(['a', 0.2425, '']), S(['θ', 'asin(a)', '°'])); t(ris(G) === '14,03°' && val(G, '14') && val(G, '14°') && val(G, '0,245 rad') && !val(G, '0,245'), 'angolo in °: «0,245» senza unità non vale, «0,245 rad» sì (' + ris(G) + ')'); }
+// 13. «gradi» per le temperature
+{ const T = { ...pr(D(['T_1', 20, '°C'], ['T_2', 70, '°C']), S(['ΔT', 'T_2-T_1', 'K'])), diff: true }, C = pr(D(['T_1', 20, '°C'], ['ΔT', 15, 'K']), S(['T_2', 'T_1+ΔT', '°C'])), K = pr(D(['T', 300, 'K'], ['k', 2, '']), S(['T_2', 'T*k', 'K']));
+  for (const x of ['50 gradi', '50 degrees', '50 gradi centigradi', '50 gradi Celsius', '50 °C', '50 K']) t(val(T, x) && !P.manca(x, T), 'differenza di temperatura: «' + x + '» vale');
+  t(val(C, '35 gradi') && val(C, '35 degrees Celsius') && !val(C, '40 gradi'), 'temperatura in °C: «35 gradi» vale'); t(!val(K, '600 gradi'), 'temperatura assoluta in K: «gradi» non basta'); }
 console.log('Problemi ' + ok + '/' + (ok + ko) + (ko ? '' : ' TUTTO OK')); process.exit(ko ? 1 : 0);
