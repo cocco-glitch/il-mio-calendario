@@ -35,8 +35,9 @@ const CartelleViste = (() => {
   const nomeDi = (id: string) => Cartelle.cartella(id)?.nome || Stato.prendi<LibroRec>(id)?.nome || '';
   /** Lo spostamento, da «Sposta in…» e dal trascinamento: dice dov'è finito e si annulla. */
   async function fai(ids: string[], dove: string, c: CtxCartelle): Promise<boolean> {
-    const f = await Cartelle.sposta(ids, dove); if (!f) return false;
-    c.avvisa((ids.length > 1 ? ids.length + ' libri sono' : tra(nomeDi(ids[0])) + ' è') + ' in ' + tra(Cartelle.nome(dove)) + '.', async () => c.avvisa(!await f() ? NO : ids.length > 1 ? 'Rimessi dov’erano.' : 'Rimesso dov’era.'));
+    const m = ids.filter(id => Cartelle.di(id) !== dove).length, f = await Cartelle.sposta(ids, dove); if (!f) return false;
+    c.avvisa((ids.length > 1 ? ids.length + ' libri sono' : tra(nomeDi(ids[0])) + ' è') + ' in ' + tra(Cartelle.nome(dove)) + '.', async () => { const n = await f();
+      c.avvisa(!n ? NO : n < m ? (n > 1 ? 'Rimessi ' : 'Rimesso ') + n + ' su ' + m + ': ' + (m - n > 1 ? 'gli altri sono stati spostati' : 'l’altro è stato spostato') + ' intanto.' : n > 1 ? 'Rimessi dov’erano.' : 'Rimesso dov’era.'); });
     return true;
   }
   /** «Sposta in…»: l'albero delle cartelle. Una sola strada per libri e cartelle, anche da tastiera (il trascinamento non è mai l'unica: WCAG 2.5.7). */

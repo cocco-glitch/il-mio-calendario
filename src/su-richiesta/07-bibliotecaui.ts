@@ -35,15 +35,6 @@ const BibliotecaUI = (() => {
     }
     return null;
   }
-  /** Spostare in cartella agisce sul libro intero: solo libri con tutti i PDF selezionati; gli altri sono «parziali». */
-  function spostabili(libri: LibroRec[], scelti: Set<string>): { interi: string[]; parziali: string[] } {
-    const interi: string[] = [], parziali: string[] = [];
-    for (const l of libri) if (!l.deleted) {
-      const ids = (l.pdf || []).filter(p => p.id).map(p => p.id!), n = ids.filter(id => scelti.has(id)).length;
-      if (n && n === ids.length) interi.push(l.id); else if (n) parziali.push(l.nome);
-    }
-    return { interi, parziali };
-  }
   /** Libro separato con lo stesso titolo: «Titolo (2)», «Titolo (3)»… con un id libero. */
   function nomeLibero(esiste: (id: string) => boolean, materia: string, nome: string): string {
     for (let k = 2; ; k++) { const n = nome + ' (' + k + ')'; if (!esiste(idLibro(materia, n))) return n; }
@@ -234,5 +225,5 @@ const BibliotecaUI = (() => {
   const lezioniDi = (l: LibroRec, f: () => void) => { const n = Stato.tutti<LezioneRec>('lezione').filter(z => z.fileId === l.id && z.schermate?.length).length;
     return n ? h('div.bib-scheda', null, h('b', null, 'Lezioni'), h('span', null, n === 1 ? '1 lezione creata in Claude' : n + ' lezioni create in Claude'),
       h('button.btn-testo', { type: 'button', onclick: f }, 'Lezioni di questo libro (' + n + ')')) : null; };
-  return { lezioniDi, collegamenti, cestinaPdf, capitolo, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, spostabili, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
+  return { lezioniDi, collegamenti, cestinaPdf, capitolo, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
 })();

@@ -69,8 +69,8 @@ const Cartelle = (() => {
   /** Una cartella ricavata diventa un record: da qui esiste anche vuota. */
   function fissa(id: string): void { const c = cartella(id); if (c && !Stato.prendi(id)) nasce(id, c.nome, c.mat); }
   const metti = (id: string, dove: string) => Stato.salva({ id: 'posto-' + id, type: 'posto', updatedAt: 0, dove } as PostoRec, true);
-  /** Falso se intanto è cambiato di nuovo (qui o su un altro dispositivo): allora non si tocca. */
-  type Annulla = () => Promise<boolean>;
+  /** Quanti ne ha rimessi: chi intanto è cambiato di nuovo (qui o su un altro dispositivo) non si tocca. */
+  type Annulla = () => Promise<number>;
   const data = (id: string) => Stato.rec.get(id)?.updatedAt;
   /** Sposta libri e cartelle in `dove`. Torna come annullare, o null se non c'era niente da spostare (già lì, o una cartella dentro se stessa). */
   async function sposta(ids: string[], dove: string): Promise<Annulla | null> {
@@ -79,7 +79,7 @@ const Cartelle = (() => {
     usate.forEach(fissa);
     for (const id of l) await metti(id, dove);
     Stato.notifica(); const scritti = new Map(l.map(id => [id, data('posto-' + id)]));
-    return async () => { const miei = prima.filter(([id]) => data('posto-' + id) === scritti.get(id)); for (const [id, d] of miei) if (d == null) Stato.elimina('posto-' + id); else await metti(id, d); Stato.notifica(); return miei.length > 0; };
+    return async () => { const miei = prima.filter(([id]) => data('posto-' + id) === scritti.get(id)); for (const [id, d] of miei) if (d == null) Stato.elimina('posto-' + id); else await metti(id, d); Stato.notifica(); return miei.length; };
   }
   /** Una cartella con quel nome dentro `dove`: quella che c'è già, o una nuova. Stesso nome creato su due dispositivi = la stessa, anche dopo averne eliminata una. '' = nome vuoto. */
   async function crea(n: string, dove = ''): Promise<string> {
@@ -90,7 +90,7 @@ const Cartelle = (() => {
   }
   async function cambia(id: string, x: Partial<CartellaRec>): Promise<Annulla> {
     fissa(id); const era = { ...Stato.prendi<CartellaRec>(id)! }, scrivi = (y: CartellaRec) => Stato.salva({ ...y, updatedAt: 0 });
-    await scrivi({ ...era, ...x }); const d = data(id); return async () => { if (data(id) !== d) return false; await scrivi(era); return true; };
+    await scrivi({ ...era, ...x }); const d = data(id); return async () => { if (data(id) !== d) return 0; await scrivi(era); return 1; };
   }
   const rinomina = (id: string, n: string): Promise<Annulla> => cambia(id, { nome: n.trim() });
   /** Elimina la cartella e tiene tutto il contenuto, che sale dove stava lei. */

@@ -1004,7 +1004,6 @@ await t('P0 Biblioteca: cestino del singolo PDF, ripristino, eliminazione protet
   vero(e.pdfVia.D2 > 0 && r.pdfVia.D2 < 0, 'il segno per l’altro dispositivo: eliminato / rimesso (22/12)');
   eq([BUI.citato([e], 'D2'), BUI.citato([c], 'D2'), BUI.citato([e, L('x', 'X', [{ nome: 'y.pdf', id: 'Z', precedenti: [{ id: 'D2', quando: 1 }] }])], 'D2')], [false, true, true], 'byte liberati solo se nessun libro (cestino e versioni precedenti compresi) cita l’id');
   eq([BUI.giaPresente([lib], 'D1')?.cestino, BUI.giaPresente([c], 'D2')?.cestino, BUI.giaPresente([c], 'NO')], [false, true, null], 'doppione attivo / nel cestino / nuovo');
-  eq(BUI.spostabili([lib, L('b', 'Botanica', [{ nome: 'b.pdf', id: 'B1' }])], new Set(['D1', 'B1'])), { interi: ['b'], parziali: ['Anatomia'] }, 'cartella solo per libri interi: selezione parziale rifiutata');
   eq(BUI.nomeLibero(id => id === 'lib-bio-anatomia-2', 'BIO', 'Anatomia'), 'Anatomia (3)', 'libro separato con lo stesso titolo: id libero, nessuna sovrascrittura');
   const v2 = BIB.unisci(lib, lib.id, 'BIO', 'Anatomia', '', { nome: 'a 301-600.pdf', id: 'D9', versione: 'v2' }, 77);
   eq([v2.pdf[1].id, v2.pdf[1].precedenti, v2.pdf[0].precedenti, v2.risoluzioniStudio === lib.risoluzioniStudio], [['D9'][0], [{ id: 'D2', versione: 'v1', pagine: undefined, quando: 77 }], undefined, true], 'nuova versione: storico della sola versione sostituita, percorso conservato');
