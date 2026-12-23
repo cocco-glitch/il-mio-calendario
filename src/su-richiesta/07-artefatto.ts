@@ -223,8 +223,11 @@ const Artefatto = (() => {
   // timbri): dopo un salvataggio si leggono l'indice, i documenti col timbro cambiato e i pacchi da riscrivere. Tutta la nuvola solo
   // all'apertura, con «Copia ora» e tornando in primo piano dopo 30 minuti: così arriva anche ciò che scrive una scheda rimasta aperta con
   // la versione vecchia, che i timbri non li mette. Test: artefatto_nuvola.mjs, nuvola_leggera.py.
+  // C-16 (22/12): un timbro per documento E dispositivo. Con uno solo, due dispositivi insieme sullo stesso pacco: chi veniva coperto poteva
+  // ritrovare nell'indice il proprio timbro, credere che non fosse cambiato niente e non rimandare più il suo record.
+  type Timbro = Record<string, string>; type Timbri = Record<string, Timbro | string>;   // stringa: indice scritto dalla versione di prima
   type Pezzo = { id: string; u: number; k: number; n: number; s: string };
-  type CorpoPacco = { v?: number; g?: string; r?: Record<string, Rec>; z?: Pezzo; s?: Record<string, string> };
+  type CorpoPacco = { v?: number; g?: string; r?: Record<string, Rec>; z?: Pezzo; s?: Timbri };
   type Snap = { id: string; data(): CorpoPacco | undefined };
   type RifDoc = { get(): Promise<{ exists: boolean; data(): CorpoPacco | undefined; metadata?: { fromCache: boolean } }>; set(d: object): Promise<void>; update(d: object): Promise<void> };
   type Raccolta = { get(): Promise<{ docs: Snap[]; metadata: { fromCache: boolean } }>; doc(id: string): RifDoc };
@@ -270,10 +273,12 @@ const Artefatto = (() => {
   /** Cosa c'è nella nuvola, per quanto ne sappiamo: versione di ogni record (`g`: sta nei documenti grandi; `y`: copia, solo per statq, che si
    *  sommano senza cambiare data; `r`: record locale già trovato uguale), timbri letti, record di ogni documento grande, ultima lettura intera. */
   type Noto = { u: number; g?: boolean; y?: Rec; r?: Rec };
-  let noti = new Map<string, Noto>(), timbri: Record<string, string> = {}, dove = new Map<string, string>(), intera = 0, gen = '', daSegnare: Record<string, string> = {};
-  const caso = () => Math.random().toString(36).slice(2);   // timbro: solo «diverso da prima», nessun orologio
+  let noti = new Map<string, Noto>(), timbri: Timbri = {}, dove = new Map<string, string>(), intera = 0, gen = '', daSegnare: Record<string, Timbro> = {};
+  /** Il documento è stato scritto da qualcuno dopo l'ultima lettura di qui (vale anche per i timbri-stringa di prima: lettera per lettera). */
+  const cambiato = (a: Timbro | string, b?: Timbro | string) => Object.keys(a).some(k => (a as Timbro)[k] !== (b as Timbro)?.[k]);
+  const caso = () => Math.random().toString(36).slice(2), io = hash(Privacy.idDispositivo(), 31).toString(36), mio = (): Timbro => ({ [io]: caso() });   // timbro: solo «diverso da prima», nessun orologio
   /** Prima di scrivere un documento il suo nome resta segnato qui: se l'app si chiude prima dell'indice, il timbro si mette alla sync dopo. */
-  function timbra(n: string): void { daSegnare[n] = timbri[n] = caso(); try { localStorage.setItem(KS, Object.keys(daSegnare).join()); } catch (_) { /* privata */ } }
+  function timbra(n: string): void { timbri[n] = { ...timbri[n] as Timbro, ...daSegnare[n] = mio() }; try { localStorage.setItem(KS, Object.keys(daSegnare).join()); } catch (_) { /* privata */ } }
   const data = (x: Rec) => x.updatedAt || 0;
   const pezziDi = (id: string) => [...dove].filter(x => x[1] === id).map(x => x[0]);
   const nota = (x: Rec, g: boolean, r?: Rec) => { noti.set(x.id, { u: data(x), g, y: x.type === 'statq' ? x : undefined, r }); };
@@ -297,8 +302,9 @@ const Artefatto = (() => {
       await respira();
     }
     for (const l of pezzi.values()) {   // un record a pezzi vale solo se ci sono tutti i pezzi della stessa versione
+      noti.set(l[0].id, { u: -1, g: true });   // C-16: pezzi che non tornano (due dispositivi insieme): chi ha il record li rilegge tutti e lo riscrive
       const u = Math.max(...l.map(x => x.u)), v = l.filter(x => x.u === u).sort((a, b) => a.k - b.k);
-      if (v.length === v[0].n && v.every((x, i) => x.k === i)) try { const x = JSON.parse(v.map(y => y.s).join('')); if (valido(x)) { noti.delete(x.id); prendi(x, true); } } catch (_) { /* pezzi rovinati: resta la copia di prima */ }
+      if (v.length === v[0].n && v.every((x, i) => x.k === i)) try { const x = JSON.parse(v.map(y => y.s).join('')); if (valido(x)) prendi(x, true); } catch (_) { /* pezzi rovinati: resta la copia di prima */ }
       await respira();
     }
     for (const [x, g] of agg.values()) {
@@ -324,7 +330,8 @@ const Artefatto = (() => {
     const base = new Map<string, [string, number, Rec?]>(), c = docs[0].data()?.r || {}; let peso = 14;
     const via = (k: string) => { const x = base.get(k); if (x) { peso -= x[0].length + JSON.stringify(k).length + 2; base.delete(k); } };
     for (const k of new Set(Object.keys(c).concat(ids))) {
-      const x = (Stato.rec.get(k) || (c[k]?.deleted ? null : c[k])) as Rec | null;   // null: lapide già ripulita qui
+      const m = Stato.rec.get(k) as Rec | undefined, x = m && !(data(m) < data(c[k] || m)) ? m : c[k]?.deleted && !m ? null : c[k];   // C-18: più nuovo e non leggibile da questa versione dell'app, resta com'è
+        // null: lapide già ripulita qui
       if (!x || noti.get(k)?.g && !sporco(x)) continue;   // sta già, uguale, nei suoi documenti grandi
       const t = JSON.stringify(x); base.set(k, [t, data(x), x]); peso += t.length + JSON.stringify(k).length + 2; await respira();
     }
@@ -347,10 +354,10 @@ const Artefatto = (() => {
       if (!sp) { segna('assente', 'Copia nella tua area di Claude non disponibile qui: i dati restano su questo dispositivo.'); return; }
       segna('incorso');
       const r = sp.db.collection(sp.coll); let daRec = 0;
-      try { for (const n of (localStorage.getItem(KS) || '').split(',')) if (n && !daSegnare[n]) daSegnare[n] = caso(); } catch (_) { /* privata */ }
+      try { for (const n of (localStorage.getItem(KS) || '').split(',')) if (n && !daSegnare[n]) daSegnare[n] = mio(); } catch (_) { /* privata */ }
       const ind = tutto || !intera ? null : (await leggi(r, [INDICE]))[0], x = ind?.data();
       if (!ind || (x?.g || '') !== gen || gen && typeof x?.s !== 'object') {   // indice nuovo, sparito o rovinato: si rilegge tutto, mai saltare un pacco
-        const snap = await r.get(), altri: Rec[] = [];
+        const snap = await r.get(), y = snap.docs.find(d => d.id === INDICE)?.data(), altri: Rec[] = [];
         const migrata = (() => { try { return !!localStorage.getItem(KR); } catch (_) { return true; } })();
         if (!migrata && await sp.utente.isOwner()) {   // migrazione da `rec/` (una volta per dispositivo; solo il proprietario l'aveva scritta)
           const q = await sp.db.collection('rec').get().catch(() => null);
@@ -359,16 +366,18 @@ const Artefatto = (() => {
         noti = new Map(); dove = new Map(); fetta = Date.now();
         await assorbi(snap.docs, !!daRec || !nuvola.ultimo, altri);
         if (snap.metadata.fromCache) { intera = 0; throw { code: 'cache' }; }
-        const y = snap.docs.find(d => d.id === INDICE)?.data(); gen = y?.g && typeof y.s === 'object' ? y.g : ''; timbri = gen ? { ...y!.s } : {}; intera = Date.now();
+        gen = y?.g && typeof y.s === 'object' ? y.g : ''; timbri = gen ? { ...y!.s } : {}; if (JSON.stringify(timbri).length > 1e5) { gen = ''; timbri = {}; }   // troppi dispositivi passati di qui: l'indice riparte da capo
+         intera = Date.now();
       } else {
-        const s = x?.s || {}, nomi = Object.keys(s).filter(n => s[n] !== timbri[n]);
+        const s = x?.s || {}, nomi = Object.keys(s).filter(n => cambiato(s[n], timbri[n]));
         await assorbi(await leggi(r, nomi)); for (const n of nomi) timbri[n] = s[n];
       }
       const per = new Map<string, string[]>(), sporchi = new Set<string>();
       for (const x of Stato.esporta()) { const p = paccoDi(x.id), l = per.get(p); if (l) l.push(x.id); else per.set(p, [x.id]); if (sporco(x)) sporchi.add(p); await respira(); }
       try { for (const p of sporchi) await riscrivi(r, p, per.get(p)!); }
       finally {   // i pacchi scritti si dicono agli altri dispositivi anche se uno dopo non è passato
-        if (Object.keys(daSegnare).length) { const s = daSegnare, g = gen || caso(); await scrivi(() => gen ? r.doc(INDICE).update({ s }) : r.doc(INDICE).set({ v: 1, g, s: { ...timbri, ...s } })); gen = g; daSegnare = {}; try { localStorage.removeItem(KS); } catch (_) { /* privata */ } }
+        // C-16: chi crea l'indice tiene «?», così la sync dopo rilegge tutto: un altro può averlo creato insieme a lui, e i suoi timbri coperti
+        if (Object.keys(daSegnare).length) { const s = daSegnare; await scrivi(() => gen ? r.doc(INDICE).update({ s }) : r.doc(INDICE).set({ v: 1, g: caso(), s: { ...timbri, ...s } })); gen ||= '?'; daSegnare = {}; try { localStorage.removeItem(KS); } catch (_) { /* privata */ } }
       }
       if (daRec) { nuvola.migrati = daRec - 1; try { localStorage.setItem(KR, '1'); } catch (_) { /* si ricopierà: Stato.unisci non duplica */ } }
       nuvola.ultimo = Date.now(); Drive.stato.ultimoSync = nuvola.ultimo;

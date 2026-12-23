@@ -35,6 +35,7 @@ function dbFinto(iniziali = {}) {
   return { db, docs, scritture, letture, indici, singoli, st };
 }
 
+sandbox.n = 0;
 function sandbox({ db, locali = [], id = 'u1', proprietario = true, mcp = null, memoria = {} } = {}) {
   const ls = { ...memoria }, stato = new Map(locali.map(r => [r.id, r])), unioni = [], cambi = [], avvisi = [];
   const Stato = {
@@ -52,6 +53,7 @@ function sandbox({ db, locali = [], id = 'u1', proprietario = true, mcp = null, 
     // 🟡 2 del ponte: unione.js vero (Riepilogo), caricato come fa caricaChunk nell'app
     caricaChunk: async (file, pronto) => { if (!pronto()) vm.runInContext(readFileSync('dist/' + file, 'utf8'), ctx); },
   };
+  const dev = 'dev-' + ++sandbox.n; ctx.Privacy = { idDispositivo: () => dev };   // un dispositivo per sandbox (C-16: i timbri sono per dispositivo)
   vm.createContext(ctx);
   // 21/12: Riepilogo.conta ripara come Stato.unisci, con il riparaRec vero di app.js (da LISTE_IMP a Stato escluso)
   const app = readFileSync('dist/app.js', 'utf8'); vm.runInContext(app.slice(app.indexOf('const LISTE_IMP'), app.search(/const Stato\s*=/)), ctx);
@@ -292,7 +294,9 @@ await t('due dispositivi, aggiornamento: dopo una versione nuova con la memoria 
 });
 // ---- 22/12: sync a indice («lagga tanto, audio a scatti»): dopo un salvataggio niente più rilettura di tutta la nuvola ----
 const M = () => ({ 'imc-nuvola-rec': '1' });
-const coppia = async (comuni) => { const f = dbFinto(), X = sandbox({ db: f.db, locali: comuni(), memoria: M() }), Y = sandbox({ db: f.db, locali: comuni(), memoria: M() }); await X.A.sincronizza(); await Y.A.sincronizza(); f.letture.length = f.singoli.length = f.scritture.length = 0; return { f, X, Y }; };
+const coppia = async (comuni) => { const f = dbFinto(), X = sandbox({ db: f.db, locali: comuni(), memoria: M() }), Y = sandbox({ db: f.db, locali: comuni(), memoria: M() }); await X.A.sincronizza(); await Y.A.sincronizza();
+  await X.A.sincronizza();   // C-16: chi ha creato l'indice rilegge tutto una volta, un altro poteva averlo creato insieme
+  f.letture.length = f.singoli.length = f.scritture.length = 0; return { f, X, Y }; };
 await t('indice: dopo un salvataggio si leggono solo l’indice e il pacco toccato, la raccolta intera mai', async () => {
   const { f, X } = await coppia(() => [rec('a', 1), rec('b', 1), rec('c', 1)]);
   X.stato.set('a', rec('a', 9)); await X.A.sincronizza();
@@ -370,6 +374,29 @@ await t('un altro dispositivo riporta indietro un pacco: chi ha la versione nuov
   Y.stato.set('a', rec('a', 50)); await Y.A.sincronizza();
   f.docs.set(C + '/' + p, JSON.parse(vecchio)); f.docs.get(C + '/indice').s[p] = 'altro'; f.letture.length = 0;
   await Y.A.sincronizza(); await X.A.sincronizza(); vero(f.docs.get(C + '/' + p).r.a.updatedAt === 50 && X.stato.get('a').updatedAt === 50 && !f.letture.length, 'nuvola ' + f.docs.get(C + '/' + p).r.a.updatedAt);
+});
+// ---- C-16 e C-18 (22/12, caccia ai difetti) ----
+await t('C-16: 60 storie casuali, 3 dispositivi anche insieme e record a pezzi: ogni ultima versione arriva a tutti senza rilettura completa', async () => {
+  let sem = 7; const cas = n => { sem = (Math.imul(sem, 1103515245) + 12345) >>> 0; return (sem >>> 8) % n; }, male = [];
+  for (let g = 0; g < 60; g++) {
+    const f = dbFinto(), app = [0, 1, 2].map(() => sandbox({ db: f.db, memoria: M() })), ultimo = new Map(); let ora = 1e12;
+    for (let k = 0; k < 25; k++) { const i = cas(3), op = cas(10);
+      if (op < 6) { const id = 'r' + cas(12); ora += 1 + cas(50); app[i].stato.set(id, rec(id, ora, { deleted: cas(6) === 0, ...(cas(8) ? {} : { testo: 'x'.repeat(260000) }) })); ultimo.set(id, ora); }
+      else if (op < 8) await app[i].A.sincronizza(); else await Promise.all([app[i].A.sincronizza(), app[(i + 1) % 3].A.sincronizza()]); }
+    for (let k = 0; k < 3; k++) for (const x of app) { await x.A.sincronizza(); await new Promise(ok => setTimeout(ok, 3)); }
+    for (const [id, u] of ultimo) app.forEach((x, i) => { if (x.stato.get(id)?.updatedAt !== u) male.push(g + ':' + id + ' su ' + i); });
+  }
+  vero(!male.length, male.length + ' copie vecchie: ' + male.slice(0, 5).join());
+});
+await t('C-16: indice con i timbri di prima (una stringa per documento): si legge, si aggiorna e l’altro dispositivo riceve', async () => {
+  const { f, X, Y } = await coppia(() => [rec('a', 1), rec('b', 1)]), s = f.docs.get(C + '/indice').s; for (const k in s) s[k] = 'vecchio' + k;
+  await X.A.sincronizza(); X.stato.set('a', rec('a', 9)); await X.A.sincronizza(); await Y.A.sincronizza(); vero(Y.stato.get('a').updatedAt === 9, 'Y ' + Y.stato.get('a').updatedAt);
+  f.docs.get(C + '/indice').s[X.A.paccoDi('a')] = 'dalla versione vecchia'; f.singoli.length = 0; await X.A.sincronizza(); vero(f.singoli.includes(X.A.paccoDi('a')), f.singoli.join());
+});
+await t('C-18: record più nuovo che questa app non sa leggere: riscrivendo il suo pacco resta quello, non torna il vecchio', async () => {
+  const s0 = sandbox({ db: dbFinto().db }), [a2] = stessoPacco(s0.A, 'o', 1), { f, X } = await coppia(() => [rec('o', 10), rec(a2, 1)]), p = C + '/' + X.A.paccoDi('o');
+  f.docs.get(p).r.o = rec('o', 20, { titolo: 'NUOVA' }); const metti = X.stato.set.bind(X.stato); X.stato.set = (k, r) => (r.titolo === 'NUOVA' ? X.stato : metti(k, r));   // come riparaRec: messo da parte
+  X.stato.set(a2, rec(a2, 30)); await X.A.sincronizza(); vero(f.docs.get(p).r.o.titolo === 'NUOVA' && f.docs.get(p).r[a2].updatedAt === 30, JSON.stringify(f.docs.get(p).r.o));
 });
 console.log((ko ? '✗ ' : '') + 'Nuvola ' + ok + '/' + (ok + ko));
 process.exit(ko ? 1 : 0);
