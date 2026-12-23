@@ -37,7 +37,7 @@ const Aiuti = (() => {
     { id: 'mappasposta', dove: [], sel: '.appunto-anteprima .mp-blocco.ha-lungo', testo: 'Tocca la mappa per aprirla. Tieni premuto e scegli Sposta: si richiude nel primo rettangolo e vibra; trascinala su o giù, il testo le fa posto.' },
     { id: 'mappamano', dove: [], sel: '.mano-mappa.ha-lungo', testo: 'La mappa ha la sua fascia, senza scrittura. Tieni premuto e scegli Sposta: si richiude e vibra; lasciala fra due righe e la scrittura sotto scende o risale intera. Si collega dal ⋯ › Inserisci.' },
     { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con una voce sola, la migliore del dispositivo. Nella lezione Wind, al leggio, legge titolo, spiegazione e, dopo un errore, la rispiegazione (non le domande):'
-      + ' tocca o trascina la barra (o ‹ ›) per cambiare paragrafo; Pausa riprende dalla stessa frase. In Claude, acceso il suono, rilegge la domanda o la carta. Tieni premuto per voce, velocità e, su iPhone e iPad, evidenziatore per frase.' },
+      + ' tocca o trascina la barra (o ‹ ›) per cambiare paragrafo; Pausa riprende dalla stessa frase. In Claude «Accendi l’audio» vuol dire toccare l’icona accanto; «Preparo la voce…», aspettare; «Riprendi», che si è fermata. Tieni premuto per voce, velocità e, su iPhone e iPad, evidenziatore per frase.' },
     { id: 'vocemigliore', dove: [], sel: '.voce-migliore', testo: 'Automatica usa la voce migliore che il telefono dà all’app, per ogni lingua. iPhone e iPad non danno alle app web le voci «Migliorate»:'
       + ' in Impostazioni › Accessibilità › Contenuto letto ad alta voce (iOS 26: Lettura e voce) attiva «Leggi selezione», poi Voci › Italiano › una «Migliorata» (oltre 100 MB, Wi-Fi).'
       + ' Nella lezione seleziona il testo › «Pronuncia», o due dita giù dall’alto. Android: Accessibilità › Output sintesi vocale › Google › Installa dati vocali › Italiano.' },
@@ -172,12 +172,11 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-23', 'Lezione ad alta voce su iPad: non resta più muta senza dirlo. La barra spiega che cosa fare e niente è segnato letto se non l’hai sentito.', ['ascolta']],
     ['2026-12-23', 'Wind e il campo di Oggi seguono le stesse regole: aprire e cercare subito, creare solo con un tuo tocco, eliminare mai.', ['mascotte']],
     ['2026-12-23', 'Con la chiave Claude, il tetto di spesa vale anche con più richieste insieme. Altro › Studio e AI dice per che cosa le hai usate.', ['adesso']],
     ['2026-12-23', 'Se un dato fa cadere la prima schermata, l’app riparte senza, o ti chiede. Lo rimetti da Altro › Dati e backup.', ['daparte']],
     ['2026-12-23', 'Blocco facoltativo: dopo 14 giorni senza un accesso a Google l’app nasconde i dati. In Altro › Dati e backup, spento all’inizio.', ['blocco14']],
-    ['2026-12-23', 'Scollegare un dispositivo: «Salva e scollega» oppure «Scollega subito», se è perso o rubato. In Altro › Dati e backup.', ['scollega']],
-    ['2026-12-23', 'Un dato rovinato non blocca più nessuna schermata: va da parte, resta nel backup e l’app lo dice.', ['ponte']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

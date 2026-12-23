@@ -35,43 +35,42 @@ const VoceStudio = (() => {
   let ult: 'it' | 'en' = 'it';   // lingua dell'ultima lettura: una lettura di sole frasi dell'app resta nella stessa
   const c = typeof claudeRuntime == 'function' ? claudeRuntime() : null;   // nei test Node (vm) non c'è
   let pronta: Promise<void> | undefined;
-  function avvia() { if (c) pronta ??= c.use('tts').then(x => { if (x && typeof (x as Tts).speak === 'function') tts = x as Tts; }, () => undefined); }
-  if (c) avvia();
-  const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
+  const avvia = () => { if (c) pronta ??= c.use('tts').then(x => { if (x && typeof (x as Tts).speak === 'function') tts = x as Tts; }, () => undefined); };
+  avvia();
+  /** Si aspetta una volta sola: scaduti i 15 s, le letture dopo vanno subito con la voce del sistema (prima 15 s a paragrafo). */
+  let tardi = false; const arriva = () => tardi ? null : Promise.race([pronta, new Promise<void>(r => setTimeout(() => r(void (tardi = true)), 15e3))]);
   const locali = () => caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali, () => null);   // 155: la voce del sistema si sceglie lì
   /** 23/12 (utente, iPad: voce muta): il motivo si dice (VociLocali.guasto), prima l'app taceva. */
   const guasto = (e: { code?: string }) => void locali().then(v => v?.guasto(e));
-  /** Dice le frasi in fila; la promessa si chiude a fine lettura (o subito se interrotta da una lettura nuova o da ferma()). */
-  async function dici(frasi: Frase[], suggerita?: 'it' | 'en'): Promise<void> {
+  /** Dice le frasi in fila; la promessa si chiude a fine lettura (o subito se interrotta da una lettura nuova o da ferma()). `false` = non le ha dette nessuno. */
+  async function dici(frasi: Frase[], suggerita?: 'it' | 'en'): Promise<unknown> {
     const mio = ++turno;
     const vl = await locali();
-    avvia(); await Ascolta.pronuncia();
-    if (pronta && !tts && !no) await Promise.race([pronta, new Promise(r => setTimeout(r, 15e3))]);
-    const claude = tts && !no ? tts : null;
-    if (mio !== turno || !claude && !disponibile()) return;
-    if (!claude) speechSynthesis.cancel();
+    await Ascolta.pronuncia(); const vc = await claude();
+    if (mio !== turno || !vc && !disponibile()) return false;
+    if (!vc) speechSynthesis.cancel();
     void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('voc', document.querySelector('.qz-app') ? 'quiz' : document.querySelector('.carta') ? 'carte' : document.querySelector('.lz') ? 'lezione' : '', undefined, () => parla || disponibile() && speechSynthesis.speaking), () => undefined);   // R6a
     const base = ult = lingua(frasi.map(f => typeof f === 'string' ? pulisci(f) : '').join(' '), suggerita || ult);
     const testi = frasi.map(f => typeof f === 'string' ? (p => (l => ({ t: Ascolta.detto(p, l), l }))(lingua(p, base, 3)))(pulisci(f)) : { t: base === 'en' && f.en || f.app, l: base }).filter(x => x.t); if (!testi.length) return;
-    if (claude) {
+    if (vc) {
       parla = true;
       const voice = localStorage.getItem('imc-voce-claude') || undefined;   // undefined: la voce scelta nelle impostazioni di Claude, per tutta la lettura
-      try { await claude.speak(testi.map(({ t, l }) => ({ text: t, language: l, rate: ritmo(), voice }))); }
-      catch (e) { if ((e as { code?: string })?.code === 'not_granted') no = true; else if (mio === turno) guasto(e as object); }   // fermata: finisce qui; spenta dallo studente: d'ora in poi la voce del sistema
+      try { await vc.speak(testi.map(({ t, l }) => ({ text: t, language: l, rate: Ascolta.ritmo(), voice }))); }
+      catch (e) { if ((e as { code?: string })?.code === 'not_granted') no = true; else if (mio === turno) guasto(e as object); return false; }   // fermata: finisce qui; spenta dallo studente: d'ora in poi la voce del sistema
       finally { if (mio === turno) parla = false; }
       return;
     }
-    return new Promise(fine => {
+    return new Promise<boolean | void>(fine => {
       testi.forEach(({ t, l }, k) => {
-        const v = vl?.sistema(l), u = new SpeechSynthesisUtterance(t); u.lang = v ? v.lang.replace('_', '-') : l === 'en' ? 'en-US' : 'it-IT'; if (v) u.voice = v; u.rate = ritmo();   // 21/12: lingua della voce (Daniel en-GB resta en-GB; Android dà it_IT). R3: una sola velocità per quiz, flashcard e lezione
-        if (k === testi.length - 1) { u.onend = () => fine(); u.onerror = () => fine(); }
+        const v = vl?.sistema(l), u = new SpeechSynthesisUtterance(t); u.lang = v ? v.lang.replace('_', '-') : l === 'en' ? 'en-US' : 'it-IT'; if (v) u.voice = v; u.rate = Ascolta.ritmo();   // 21/12: lingua della voce (Daniel en-GB resta en-GB; Android dà it_IT). R3: una sola velocità per quiz, flashcard e lezione
+        if (k === testi.length - 1) { u.onend = () => fine(); u.onerror = () => fine(false); }
         if (mio === turno) speechSynthesis.speak(u);
       });
     });
   }
   /** L2 (20/12): la voce di Claude per il lettore della lezione (righe con id, pausa, velocità dal vivo, tasto audio dell'host);
    *  null nella PWA o se tarda più di 15 s (si riprova alla lettura dopo). */
-  async function claude(): Promise<Tts | null> { avvia(); await Promise.race([pronta, new Promise(r => setTimeout(r, 15e3))]); return no ? null : tts; }
+  async function claude(): Promise<Tts | null> { avvia(); await arriva(); return no ? null : tts; }
   function ferma(): void { turno++; parla = false; if (tts) tts.stop(); if (disponibile()) speechSynthesis.cancel(); }
   const LETTERE = 'ABCDEFGH';
   /** Domanda con le opzioni nell'ordine mostrato («A: …»), così si risponde toccando la lettera sentita. */
@@ -81,5 +80,5 @@ const VoceStudio = (() => {
     const s = pulisci(spieg), prima = (s.match(/^.{20,}?[.!?](\s|$)/) || [s])[0].trim();
     return [{ app: ok == null ? '' : ok ? 'Giusto.' : 'Sbagliato.', en: ok ? 'Correct.' : ok === false ? 'Wrong.' : '' }, { app: 'La risposta è:', en: 'The answer is:' }, pulisci(giusta) + '.', prima];
   }
-  return { disponibile, lingua, pulisci, dici, ferma, domanda, esito, claude, guasto };
+  return { get pronta() { return pronta }, disponibile, lingua, pulisci, dici, ferma, domanda, esito, claude, guasto };
 })();

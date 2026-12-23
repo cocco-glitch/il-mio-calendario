@@ -39,15 +39,19 @@ const RITMI_VOCE = [1, 1.25, 1.5, 0.8], ritmoVoce = (): number => Number(localSt
 /** (2b) 20/12: restituisce all'app Claude lo spazio del suo tasto audio e lo fa sparire. Per il contratto tts (0.2.111) soundButton(null)
  *  nasconde il tasto solo a suono spento: col suono acceso restava a galleggiare in un angolo dopo la chiusura di lezione, quiz o carte
  *  (iPad, segnalazione dell'utente). Prima mute() (non rifiuta mai), poi null. Alla prossima apertura il suono riparte spento, come a ogni carico. */
+/** 23/12: chi chiede lo spazio dopo vince. Con mute() lento il «togli» di chi aveva chiuso arrivava dopo e nascondeva il tasto a chi aveva appena riaperto. */
+let turnoPosto = 0;
+const chiediPosto = (t: { soundButton?(e: Element | null): Promise<boolean> }, el: Element) => (turnoPosto++, t.soundButton?.(el));
 function restituisci(t: { mute?(): Promise<void>; soundButton?(e: Element | null): Promise<boolean> } | null | undefined): Promise<unknown> {
-  return t ? Promise.resolve(t.mute?.()).then(() => t.soundButton?.(null)).catch(() => false) : Promise.resolve();
+  const mio = ++turnoPosto;
+  return t ? Promise.resolve(t.mute?.()).then(() => mio === turnoPosto && t.soundButton?.(null)).catch(() => false) : Promise.resolve();
 }
 const Ascolta = {
   puo: (): boolean => !!claudeRuntime() || typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined',   // 16/12: nell'artefatto la voce di Claude
   on: (): boolean => localStorage.getItem('imc-ascolta') === '1',
   cambia(): boolean { const s = !Ascolta.on(); localStorage.setItem('imc-ascolta', s ? '1' : ''); if (!s) Ascolta.ferma(); Ascolta.tutti(); return s; },
   dici(f: () => Parameters<typeof VoceStudio.dici>[0]): void { if (Ascolta.on() && Ascolta.puo()) caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => (Ascolta.ult = f, VoceStudio.dici(f()))).catch(() => undefined); },
-  ferma(): void { Ascolta.ult = null; if (typeof VoceStudio !== 'undefined') { VoceStudio.ferma(); Ascolta.posto(null); } },
+  ferma(): void { Ascolta.ult = null; if (typeof VoceStudio !== 'undefined') { VoceStudio.ferma(); if (Ascolta.el) Ascolta.posto(null); } },   // 23/12: solo lo spazio di quiz e flashcard, non quello della lezione
   /** 20/12: l'ultima lettura di quiz e flashcard e il suono dell'host (undefined finché non si sa). Il tasto audio dell'app Claude parte
    *  spento su tablet e telefono: la lettura è rifiutata; acceso il suono (onSound) si rilegge la sola ultima, una volta, come la lezione. */
   ult: null as null | (() => Parameters<typeof VoceStudio.dici>[0]), suono: undefined as boolean | undefined, ascolta: false, el: null as Element | null,
@@ -61,7 +65,7 @@ const Ascolta = {
         if (s && Ascolta.suono === false && f && Ascolta.el?.isConnected) Ascolta.dici(f);
         Ascolta.suono = s;
       });
-      return el ? t?.soundButton?.(el).then(d => { if (d && Ascolta.suono === undefined) Ascolta.suono = false; }) : restituisci(t);
+      return el ? t && chiediPosto(t, el)?.then(d => { if (d && Ascolta.suono === undefined) Ascolta.suono = false; }) : restituisci(t);
     }).catch(() => undefined);
   },
   tts: () => caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.claude() as Promise<{ soundButton?(e: Element | null): Promise<boolean>; mute?(): Promise<void>; setRate?(r: number): Promise<void>;
