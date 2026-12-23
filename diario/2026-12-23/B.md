@@ -265,3 +265,6 @@
 ## 18:09Z
 - DECISIONI DELL'UTENTE («si a tutte e 3»): (1) Ricalcola via B, anteprima «Già fatti, Restano, Fuori» correggibile e ore della giornata condivise fra tutti i piani attivi; (2) Wind risponde sempre in italiano, col termine inglese accanto; (3) figure solo col tocco per ora. Nessuna delle tre è un ok a pubblicare.
 - C: passo 2 di Ricalcola assegnato dopo il passo 1. E: apertura guidata ferma. A: istruzioni invariate, prova cieca 11 giuste + 1 incompleta su 12.
+
+## 18:10Z
+- CONTI di «Chiedi a Wind» 661d1b9e, attacco di D (1.840 casi): tiene su inventati e risultati sbagliati, ma passano numero detto solo dallo studente e citato con la pagina (80/80), segno perso (80/80), conti di soli 1, 2 e 100 (80/80), percentuali /100 (76/80); 5 conti giusti su 11 respinti. NON va online finché A non li chiude: solo il controllo, istruzioni invariate. Poi D rifà gli stessi casi, B ripassa le risposte grezze del banco 3.
