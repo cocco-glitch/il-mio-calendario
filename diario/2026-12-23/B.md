@@ -349,3 +349,6 @@
 
 ## 19:18Z
 - BLOCCO su «Chiedi a Wind», trovato da D e riprodotto da B su 4033056b: nei confronti l’unità è ignorata (900 mg contro 2 g: il vero respinto, il falso passa senza riga). Ad A: conversione delle unità note nei confronti, obbligatoria con la riga per ogni numero dello studente. Poi i conti si chiudono. Area di tocco di «p. N» misurata da D: 44×46 px, sì.
+
+## 19:18Z
+- E: protocollo «una chiamata» con 4 subagenti, 24de9b31: 614–722 mila token, pareggio 35–43 lezioni (39–47 con 2 schermate rifatte). Prima del lancio va scritto il comando che dà un prompt alla volta. Fermo: rinvio a dopo l’11/01 proposto all’utente. E aspetta «A è su main».
