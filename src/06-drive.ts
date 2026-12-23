@@ -141,7 +141,7 @@ const Drive = (() => {
     } catch (_) { return false; }
     if (!e || uscito) return false;
     if (stato.email && e.toLowerCase() !== stato.email.toLowerCase()) { scarto = 'altro'; avviso(ALTRO_ACCOUNT, 8000); return false; }
-    token = r.access_token; scadenzaToken = Date.now() + (r.expires_in - 60) * 1000; lettura = haLettura(r); chi = e; scarto = ''; return true;
+    token = r.access_token; scadenzaToken = Date.now() + (r.expires_in - 60) * 1000; lettura = haLettura(r); chi = e; scarto = ''; silenziosi.forEach(f => f(true)); silenziosi.clear(); return true;
   }
   const ALTRO_ACCOUNT = 'Hai scelto un altro account Google: entra con quello di prima.';
   /** Accesso non riuscito: dice perché. */
@@ -152,12 +152,15 @@ const Drive = (() => {
     cambia(stato.email ? 'attesa' : 'spento', scarto === 'altro' ? ALTRO_ACCOUNT : scarto ? 'Google non ha detto quale account hai scelto: riprova.' : stato.email ? 'Tocca per accedere di nuovo a Google.' : '');
   }
 
+  /** 23/12: il client di Google ha una risposta sola. Con due richieste insieme (la sync e un tocco) la prima aspettava 20 secondi e poi diceva «Tocca per accedere
+   *  di nuovo» con il token già buono. Un token controllato vale per tutti i rinnovi silenziosi in attesa. */
+  const silenziosi = new Set<(si: boolean) => void>();
   /** Ottiene un token. interattivo=false prova in silenzio (sessione Google già attiva). */
   async function accedi(interattivo: boolean): Promise<boolean> {
     await script('https://accounts.google.com/gsi/client'); scarto = '';
     // 16/12: Google a volte non risponde al rinnovo (app installata su iPhone): senza tempo massimo «Sincronizzo…» restava per sempre
     return new Promise(ok => {
-      setTimeout(() => ok(false), interattivo ? 18e4 : 2e4);
+      setTimeout(() => ok(false), interattivo ? 18e4 : 2e4); if (!interattivo) silenziosi.add(ok);
       if (!client) client = google.accounts.oauth2.initTokenClient({ client_id: G_CLIENT_ID, scope: G_SCOPE, callback: () => { /* impostata sotto */ } });
       client.callback = (r: any) => {
         // 20/12 (ponte v-b): con il consenso granulare di Google si può concedere solo drive.file; allora la PWA non vede i file di Claude
