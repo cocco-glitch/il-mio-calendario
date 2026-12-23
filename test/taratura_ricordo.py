@@ -28,6 +28,7 @@ with sync_playwright() as p:
         if foto: g.locator('.taratura').scroll_into_view_if_needed(); g.wait_for_function(FERMO); g.screenshot(path='%s/tar_%s.png' % (foto, nome))
     g = pagina(130); t = g.inner_text('.taratura'); ok('130 risposte utili su 400' in t and g.locator('.taratura button').count() == 0, 'pochi ripassi: dice quanti mancano (%s)' % t); scatta(g, 'pochi'); g.context.close()
     g = pagina(1000, q=1); g.evaluate("() => { const i = imp(); i.taratura = { k: .6, n: 400 }; Stato.salva(i); disegna(); }"); g.wait_for_selector('.taratura h2'); t = g.inner_text('.taratura'); ok('Ora i tuoi ripassi sono nella media' in t and 'Torna ai tempi medi' in t, 'accesa ma non serve più: lo dice (%s)' % t[:60]); g.context.close()
+    g = pagina(1000); r = g.evaluate("""() => { const i = imp(), v = i.taratura, l = [-1, {}, '2', 9, null].map(k => { i.taratura = { k, n: 400 }; try { return Taratura.riga(false).textContent; } catch (e) { return 'ERRORE ' + e.message; } }); i.taratura = v; return l; }"""); ok(not any('ERRORE' in x or 'volte quelli' in x for x in r), 'taratura salvata rovinata: vale come spenta'); g.context.close()
     g = pagina(1000); prima, mem = g.evaluate(ANTE), g.evaluate(FOTO_MEM)
     ok('Dimentichi un po’ prima' in g.inner_text('.taratura') and g.evaluate("imp().taratura === undefined"), 'propone, non accende'); scatta(g, 'proposta')
     ok(g.evaluate("document.documentElement.scrollWidth") <= 360, 'a 360 px niente fuori')

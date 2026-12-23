@@ -20,8 +20,8 @@ FERMO = "() => Drive.stato.sync !== 'incorso'"
 with sync_playwright() as p:
     b = p.chromium.launch(); mio, altro = Drive(), Drive(); giu = []
     def chiama(t, m, u, c):
-        if '/userinfo' in u: return giu[0] if giu else [200, json.dumps({'email': MAIL if t == 'mio' else ALTRO})]
-        return (mio if t == 'mio' else altro).chiama(m, u, c)
+        if '/userinfo' in u: return giu[0] if giu else [200, json.dumps({'email': {'mio': MAIL, 'MIO': MAIL.upper()}.get(t, ALTRO)})]
+        return (mio if t.lower() == 'mio' else altro).chiama(m, u, c)
     ctx = b.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
     ctx.route('**/*google*/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto'))
     ctx.expose_function('__drv', chiama); ctx.add_init_script(GIS)
@@ -59,8 +59,10 @@ with sync_playwright() as p:
     ok(s[0] == 'errore' and 'guasto momentaneo' in s[1] and len(mio.log) == n, 'Google in errore: niente richieste a Drive (%s)' % s[1])
     giu.append([200, '{}']); s = sync(); giu.clear(); ok(s[0] == 'attesa' and 'quale account' in s[1] and len(mio.log) == n, 'Google non dice chi è: niente richieste a Drive (%s)' % s[1])
     s = sync(); ok(s[0] == 'ok', 'poi riparte da sola')
+    pg.evaluate("() => { __chi = 'MIO'; }"); r = pg.evaluate('() => Drive.ampliaPermessi()'); ok(r is True, 'stesso indirizzo scritto in maiuscolo: è lo stesso account')
     # 7. «Esci» mentre si controlla chi è: il token non si prende
     pg.evaluate("() => { window.__lenta = 1; window.__r = Drive.ampliaPermessi(); }"); pg.wait_for_function('() => !!window.__via', timeout=5000)
     pg.evaluate("() => { Drive.logout(); __via(); }"); r = pg.evaluate("() => window.__r"); ok(r is False and pg.evaluate("() => !Drive.pronto && Drive.stato.email === ''"), 'uscita durante il controllo: resta fuori')
+    pg.evaluate("() => { window.__lenta = 0; __chi = 'mio'; }"); s = entra(); s = stato() if s[0] == 'ok' else sync(); ok(s[0] == 'ok' and s[2] == MAIL, 'dopo «Esci» si rientra (%s)' % s)
     ok(not altro.log and not altro.f, 'nel Drive dell’altro account: nessuna richiesta, nessun file'); ok(not pg.errori, 'nessun errore di pagina %s' % pg.errori[:2]); b.close()
 print('ERRORI: %d' % len(errori) if errori else 'TUTTO OK'); sys.exit(1 if errori else 0)

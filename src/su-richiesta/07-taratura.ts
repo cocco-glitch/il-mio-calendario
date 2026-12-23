@@ -95,7 +95,7 @@ const Taratura = (() => {
   /** La riga in fondo a Studio › Flashcard. */
   function riga(attesa = true): HTMLElement {
     const e = ora(attesa); if (!e) { const p = h('div'); setTimeout(() => { if (p.isConnected) p.replaceWith(riga(false)); }, 300); return p; }
-    const t = imp().taratura, attiva = t && t.k ? t : null, nuova = e.esito === 'tara' && !(t?.no && e.su < t.no * 1.5) && (!attiva || Math.abs(Math.log(e.k / attiva.k!)) > .14);
+    const t = imp().taratura, attiva = Carte.forza(1) !== 1 ? t! : null, nuova = e.esito === 'tara' && !(t?.no && e.su < t.no * 1.5) && (!attiva || Math.abs(Math.log(e.k / attiva.k!)) > .14);
     const box = (titolo: string, testo: string, ...tasti: HTMLElement[]) => h('section.card.taratura', { 'aria-label': 'Tempi dei ripassi' }, h('h2.card-titolo', null, titolo), h('p.tenue', null, testo), tasti.length ? h('div.bottoni', null, tasti) : null);
     const medi = (primo = false) => h('button.btn' + (primo ? '' : '.neutro'), { onclick: () => { metti({ no: e.su }); avviso('Ripassi con i tempi medi.'); } }, 'Torna ai tempi medi');
     const usa = (testo: string, piena = true) => h('button.btn' + (piena ? '' : '.neutro'), { onclick: () => { metti({ k: e.k, n: e.su, dal: ymd(new Date()) }); avviso('Ora i ripassi seguono i tuoi tempi.'); } }, testo);
