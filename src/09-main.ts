@@ -114,10 +114,10 @@ function scaricaDatiEmergenza(): void {
   scaricaDati('emergenza', 3000).then(x => x.mancanti && avviso('Immagini non incluse nella copia: ' + x.mancanti + ' (non raggiungibili).', 8000));
 }
 /** U-046: pannello al posto di una vista che non riesce a disegnarsi. */
-function vistaGuasta(e: unknown, l: Rec[] = []): HTMLElement {
+function vistaGuasta(e: unknown, l: Rec[] = [], insieme = false): HTMLElement {
   return h('div.pagina', null, h('div.card.vista-guasta', { role: 'alert' },
     h('h2', null, 'Questa schermata non si apre'),
-    h('p', null, l.length ? 'Il problema sembra in: ' + l.map(Sicuro.nome).join(', ') + '. Se lo metti da parte non lo vedi in nessuna sezione, finché non lo rimetti da Altro › Dati e backup. Resta su Drive e nel backup.' + Sicuro.zitti(l)
+    h('p', null, l.length ? Sicuro.sospetti(l, insieme) + '. Se lo metti da parte non lo vedi in nessuna sezione, finché non lo rimetti da Altro › Dati e backup. Resta su Drive e nel backup.' + Sicuro.zitti(l)
       : 'Un dato salvato sembra danneggiato. Gli altri dati sono al sicuro e le altre sezioni funzionano.'),
     h('p.tenue.piccolo', null, 'Dettaglio: ' + String((e as Error) && (e as Error).message || e).slice(0, 160)),
     h('div.bottoni', null,
@@ -224,9 +224,9 @@ function disegna(): void {
   let vista: HTMLElement;
   try { vista = vistaDi(); }
   catch (e) {   // una volta sola: console.error passerebbe anche dal registro
-    Registro.errore('vista', e); const { l, certi } = Sicuro.colpevoli(vistaDi);
+    Registro.errore('vista', e); const { l, certi, insieme } = Sicuro.colpevoli(vistaDi);
     if (certi && !disegnata) { void Sicuro.togli(l); try { vista = vistaDi(); } catch (e2) { vista = vistaGuasta(e2); } }   // R2: la prima schermata riparte da sola
-    else vista = vistaGuasta(e, l);
+    else vista = vistaGuasta(e, l, insieme);
   }
   if (!vista.querySelector('.vista-guasta')) Sicuro.provata();
   disegnata = true;
@@ -593,11 +593,11 @@ avvia().catch(async err => {
   // U-045/U-046: niente più schermata morta: si può riprovare, salvare una copia dei dati e segnalare
   const app = document.getElementById('app')!, msg = String(err && err.message || err);
   Registro.errore('avvio', err);
-  const l = await Sicuro.riparti().catch(() => [] as Rec[]); if (!l) return;   // R2: riparte senza il record colpevole
+  const z = await Sicuro.riparti().catch(() => ({ l: [] as Rec[], insieme: false })); if (!z) return; const l = z.l;   // R2: riparte senza il record colpevole
   app.textContent = '';
   app.appendChild(h('div.pagina', null, h('div.card.vista-guasta', { role: 'alert' },
     h('h2', null, 'L’app non è riuscita ad avviarsi'),
-    l.length ? h('p', null, 'Il problema sembra in: ' + l.map(Sicuro.nome).join(', ') + '. Se lo metti da parte resta su Drive e nel backup.' + Sicuro.zitti(l)) : null,
+    l.length ? h('p', null, Sicuro.sospetti(l, z.insieme) + '. Se lo metti da parte resta su Drive e nel backup.' + Sicuro.zitti(l)) : null,
     h('p', null, 'Di solito è un dato danneggiato. Prima di tutto salva una copia dei tuoi dati, poi riprova.'),
     h('p.tenue.piccolo', null, 'Errore di avvio: ' + msg.slice(0, 200)),
     h('div.bottoni', null,
