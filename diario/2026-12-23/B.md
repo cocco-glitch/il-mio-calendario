@@ -537,3 +537,6 @@
 
 ## 21:20Z
 - Handoff su Drive riscritto con la lista in §2: id 1Igm7-vLY9M6JnycEKkZa3fVHQrwzcgpw (17.447 B); il precedente è «(vecchio 23-12 c)». Elenco di D per il piano salvato in progetti/2026-12-23-revisioni/piano-elenco-D.md.
+
+## 21:20Z
+- A: CI di d35410aa rossa sui casi nuovi dello scorrimento (Pag giù, WebKit): torna ad A, voce 2.1. C: 1493da13 = main + ore nette, CI in corso, ma senza gli ultimi rilievi: non è la versione da mettere online.

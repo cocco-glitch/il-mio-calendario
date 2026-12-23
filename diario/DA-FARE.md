@@ -30,7 +30,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - due durate cambiate a mano su due dispositivi: ne resta una (M-2).
 
 ## 2. «Chiedi a Wind» · A · online dal 23/12
-- 2.1 `in corso` Errore: dopo aver toccato la barra e scorso il testo si torna al punto vecchio. Corretto in locale (0 casi sbagliati su 6), sul ramo `d35410aa`.
+- 2.1 `in corso` Errore: dopo aver toccato la barra e scorso il testo si torna al punto vecchio. Correzione `d35410aa` NON sufficiente: CI 51438264579 rossa con Pag giù (Chromium) e con rotella e Pag giù (WebKit). Capire se sbaglia il codice o il test.
 - 2.2 `da fare` Sospetti: seconda domanda che scarta la prima senza avviso sulla quota (25); app senza rete e senza testo che dice «pagine immagini» (48).
 - 2.3 `da fare` **Blindare**: 26 voci mai provate e 9 in parte, in quest'ordine: 43, 47, 51 → 27–32 → il resto. Elenco: `progetti/2026-12-23-revisioni/chiedi-a-wind-elenco-A.md`. I 309 casi sui numeri restano; non se ne cercano altri rari (utente, 23/12).
 - 2.4 `da verificare` (utente, iPad): domanda vera, domanda con un numero sbagliato, dettatura e tastiera (10, 58, 59).
