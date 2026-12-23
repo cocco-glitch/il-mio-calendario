@@ -313,3 +313,6 @@
 
 ## 18:58Z
 - D su Ricalcola passo 1 (92808d1a): NO, una lezione finita torna da fare se si riapre «Dall’inizio» (le parti viste si ricavano da pos). Regge il resto: 8.000 casi, 0 «ci sta» falsi (main 931/3.000). DECISO: parti viste salvate e unite fra dispositivi; «Segna da fare» vince solo sul lavoro precedente; «0 giuste su 10» visibile in «Già fatti»; oggi doppio dopo il de-load da correggere.
+
+## 18:59Z
+- D, secondo blocco su Ricalcola 92808d1a: chi ha studiato 21 giorni fa e non ha mai ripassato riceve UN ripasso solo (6.570 su 6.570). A C: ricostruire i successivi dalla data del ripasso arretrato. IN ELENCO, dopo: numero di ripassi fisso, con l’esame a 80 giorni oltre due mesi restano scoperti anche per gli argomenti nuovi.
