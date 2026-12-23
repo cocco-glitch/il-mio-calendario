@@ -534,3 +534,6 @@
 
 ## 21:19Z
 - UTENTE: lista unica dei lavori, in ordine gerarchico, nel diario e nell’handoff: ciò che si lega a una cosa appena messa online viene subito dopo, poi si blinda. In fondo: personalità di Wind su misura, più caratteri insieme. Scritta in `diario/DA-FARE.md`; regola in LEGGIMI.md.
+
+## 21:20Z
+- Handoff su Drive riscritto con la lista in §2: id 1Igm7-vLY9M6JnycEKkZa3fVHQrwzcgpw (17.447 B); il precedente è «(vecchio 23-12 c)». Elenco di D per il piano salvato in progetti/2026-12-23-revisioni/piano-elenco-D.md.

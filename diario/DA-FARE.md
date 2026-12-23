@@ -54,6 +54,8 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
 - 5.4 `da fare` Biblioteca: percorso sopra «Tutti i libri» e «Recenti»; fuoco dopo il filtro.
 - 5.5 `da verificare` Il test `rituali` rosso una volta sola (22/12), causa non trovata; dimensione testo massima e «Cerca aggiornamenti» sui dispositivi veri (utente).
 - 5.6 `da fare` Evidenziatore a frasi: oggi in prova e spento; giudizio dell'utente, poi accenderlo o toglierlo.
+- 5.7 `da fare` Minuti della lezione per id (due lezioni con gli stessi numeri si confondono); «Rimetti solo questo» nel cestino, da proporre; misura del richiamo a fine lezione, dal 26/12.
+- 5.8 `da fare` Un appunto diviso in due copie: la flashcard che passa alla copia riparte senza storia dei ripassi (V-3).
 
 ## 6. Funzioni già decise, non cominciate
 - 6.1 **Fonti insieme** (libro come base, poi diapositive, dispense, foto), un pezzo per volta: record della fonte e collegamento a mano → lezione arricchita → piano senza doppioni → abbinamento proposto → quiz → selettore unico → ordine del docente → foto a mano. Fino al terzo pezzo non mettere libro e diapositive insieme in «Crea piano» (ore +120%).
