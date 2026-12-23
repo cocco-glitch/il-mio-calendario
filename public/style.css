@@ -484,6 +484,7 @@ body { font-family: var(--font, var(--font-base)); }
 .foglio > *, .dialogo > *, .visore-dentro > *, .tendina-menu > *, .lungo-menu > *, dialog > .aiuto > *, .avviso, .qz-pannello:not(:has(.calc)) > :not(#avvisi, .lungo-sfondo, .tendina-menu, .audio-pillola), #timer-barra > *, .audio-pillola > *, .fig-zoom-dida { zoom: var(--scala, 1); }
 .visore-dentro .mano-zona, .foglio .mp-tela { zoom: calc(1 / var(--scala, 1)); }   /* dove il dito scrive o trascina la misura resta quella dello schermo: hanno il loro zoom. Tour e calcolatrice, impaginati su una schermata sola, restano come sono */
 @media (max-height: 500px) and (orientation: landscape) { .visore-dentro > * { zoom: min(1, var(--scala, 1)); } .visore-dentro .mano-zona { zoom: calc(1 / min(1, var(--scala, 1))); } }   /* telefono di traverso: più grande, «Avanti» e il verdetto uscirebbero dallo schermo */
+@media (max-width: 420px) { .lz-voce { zoom: calc(1 / max(1, var(--scala, 1))); } }   /* telefono stretto: i comandi della voce riempiono già la riga, ingranditi «Pausa» e «Riprendi» si tagliavano */
 /* [A-4] la barra delle schede sta in #app e cresce con il testo: chi si appoggia sopra di lei da fuori conta l'altezza vera */
 body > :not(#app) { --tab-h: calc(58px * var(--scala, 1)); }
 @media (min-width: 900px) { :root[data-nav="basso"] #app { grid-template: "testa" auto "main" 1fr "nav" auto / 100%; }

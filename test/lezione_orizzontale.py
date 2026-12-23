@@ -18,7 +18,7 @@ Chromium sulla build artefatto."""
 import os, re, sys, subprocess
 RAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); sys.path.insert(0, os.path.join(RAD, 'test'))
 from playwright.sync_api import sync_playwright
-from comune import servi, FERMO, FERMA, fermo
+from comune import servi, FERMO, FERMA, fermo, attesa
 subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
 srv, base = servi(os.path.join(RAD, 'dist-artefatto'))
 OUT = os.environ.get('IMC_FOTO')
@@ -107,6 +107,12 @@ with sync_playwright() as pw:
             pg.mouse.move(0, 0); pg.mouse.up()
             ok(premuto, f'H {nome}: la linguetta «p. N» risponde al tocco entro 150 ms')
         ok(not perr, f'F {nome}: 0 errori di pagina {perr[:2]}')
+        if lw == 360:   # I (23/12): testo al massimo (1,25) su un telefono stretto, i comandi della voce si leggono per intero
+            pg.evaluate("() => { const i = imp(); i.scala = 1.25; Stato.salva(i, true); document.documentElement.style.setProperty('--scala', '1.25'); }")
+            TAGLIATI = "() => [...document.querySelectorAll('.lz-voce button')].filter(e => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.trim())"
+            for eti in ('Pausa', 'Riprendi'):
+                c = pg.locator('.lz-voce button', has_text=eti); v = attesa(c.first.wait_for, timeout=4000); r = pg.evaluate(TAGLIATI); ok(v and not r, f'I {nome} a 1,25: «{eti}» per intero (tagliati {r})')
+                if eti == 'Pausa': c.first.click()
         ctx.close()
     # G2 (21/12, SCOUT 17 p. 2): lezione appena aperta, voce spenta. A 360×780 la lezione riempie lo schermo e non c'è un posto vuoto:
     # Wind restava su «Avanti» (tocco a 15 px dal bordo → Wind). Ora può coprire testo, mai un controllo; a 390×844 nulla sotto
