@@ -48,6 +48,7 @@ with sync_playwright() as p:
     B.evaluate('async () => { await Privacy.svuotaAccount(); }')
     try: A.wait_for_function("() => !window.__vecchia && typeof Stato !== 'undefined' && document.querySelector('.tabbar')", timeout=9000); r = True
     except Exception: r = False
+    ok(not A.errori, 'senza errori mentre aspetta di ricaricarsi: %r' % A.errori[:2])   # 23/12: toglieva anche le impostazioni e ridisegnava (visto da v0642_codaquiz)
     ok(r, 'l\'altra scheda si ricarica da sola'); ok(vede(A, 'k') is None, 'e non mostra più i dati cancellati: %r' % vede(A, 'k'))
     crea(A, 'n', 'nuovo'); fermo(A); C = dispositivo(b, BASE, d, ctx=A.context)
     ok(vede(C, 'k') is None and vede(C, 'n') == 'nuovo', 'alla riapertura i dati cancellati non tornano e i nuovi restano: %r %r' % (vede(C, 'k'), vede(C, 'n'))); A.context.close()
