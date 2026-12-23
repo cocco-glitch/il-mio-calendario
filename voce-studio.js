@@ -15,7 +15,7 @@ const VoceStudio = (() => {
     function pulisci(s) {
         const d = document.createElement('div');
         d.innerHTML = String(s || '');
-        return (d.textContent || '').replace(/\[\[[^\]]*\]\]/g, '').replace(/\$([^$]+)\$/g, '$1').replace(/[*_`#>|~]+/g, ' ')
+        return (d.textContent || '').replace(/\[\[[^\]]*\]\]/g, '').replace(/\$([^$]+)\$/g, '$1').replace(/[*`#]+|(?<![\p{L}\d])_+|_+(?![\p{L}\d])|^\s*>+/gmu, ' ')
             .replace(/\bpp?\.\s*(\d)/g, 'pagina $1').replace(/\s+/g, ' ').trim();
     }
     const disponibile = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
@@ -34,6 +34,7 @@ const VoceStudio = (() => {
         const mio = ++turno;
         const vl = await caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali, () => null);
         avvia();
+        await Ascolta.pronuncia();
         if (pronta && !tts && !no)
             await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]);
         const claude = tts && !no ? tts : null;
@@ -43,7 +44,7 @@ const VoceStudio = (() => {
             speechSynthesis.cancel();
         void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('voc', document.querySelector('.qz-app') ? 'quiz' : document.querySelector('.carta') ? 'carte' : document.querySelector('.lz') ? 'lezione' : '', undefined, () => parla || disponibile() && speechSynthesis.speaking), () => undefined);
         const base = ult = lingua(frasi.map(f => typeof f === 'string' ? pulisci(f) : '').join(' '), suggerita || ult);
-        const testi = frasi.map(f => typeof f === 'string' ? (p => (l => ({ t: Locale.parlabile(p, l), l }))(lingua(p, base, 3)))(pulisci(f)) : { t: base === 'en' && f.en || f.app, l: base }).filter(x => x.t);
+        const testi = frasi.map(f => typeof f === 'string' ? (p => (l => ({ t: Ascolta.detto(p, l), l }))(lingua(p, base, 3)))(pulisci(f)) : { t: base === 'en' && f.en || f.app, l: base }).filter(x => x.t);
         if (!testi.length)
             return;
         if (claude) {

@@ -269,7 +269,7 @@ input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(
 .gr-adesso::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--rosso); }
 /* v0.58: card «Adesso» in Oggi, pulsante Quiz in Studio, «Avanzate» del wizard */
 .card.adesso { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accento) 45%, var(--linea)); }   /* R13 A (13/12): niente riga colorata a sinistra (segno unslop); la carta si distingue per bordo appena tinto, titolo e pulsante pieno */
-.adesso-testa { display: flex; align-items: center; gap: 0 6px; margin-bottom: 4px; } .adesso-testa > .rituale { margin: 0 0 0 auto; }   /* 19/12: il rito della giornata nella riga del titolo */
+.adesso-testa { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; margin-bottom: 4px; } .adesso-testa > .rituale { margin: 0 0 0 auto; }   /* 19/12: il rito della giornata nella riga del titolo */
 .pai-avanzate { margin: 8px 0; }
 .pai-avanzate > summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
 /* 156 (17/12) redesign «Crea piano», direzione del 13/12: un blocco per materia, giorni su una riga, scala dei gradini (il momento).
@@ -402,14 +402,14 @@ h2.foglio-titolo { font-size: inherit; margin: 0; }
 #avvisi { position: fixed; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px); left: 10px; right: 84px; z-index: var(--z-avvisi); display: flex; flex-direction: column-reverse; gap: 6px; align-items: center; pointer-events: none; }
 #avvisi { transition: transform var(--mv-medio) var(--curva); }   /* scout D 19/12: sale sopra il pulsante principale invece di coprirlo */
 @media (prefers-reduced-motion: reduce) { #avvisi { transition: none; } }
-body:has(#timer-barra) #avvisi { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 74px); }
+body:has(#timer-barra) #avvisi { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 74px * var(--scala, 1)); }
 /* con un visore (quiz, appunto…) o un foglio aperto la barra è coperta: avvisi in fondo allo schermo */
 body:has(.visore) #avvisi, body:has(.foglio-sfondo) #avvisi { bottom: calc(env(safe-area-inset-bottom) + 12px); right: 10px; }
 @media (min-width: 900px) {
-  :root:not([data-nav="basso"]) body:not(:has(.visore)):not(:has(.foglio-sfondo)) #avvisi { bottom: 16px; left: 226px; right: 16px; }
-  :root:not([data-nav="basso"]) body:has(#timer-barra):not(:has(.visore)):not(:has(.foglio-sfondo)) #avvisi { bottom: 80px; }
+  :root:not([data-nav="basso"]) body:not(:has(.visore)):not(:has(.foglio-sfondo)) #avvisi { bottom: 16px; left: calc(210px * var(--scala, 1) + 16px); right: 16px; }
+  :root:not([data-nav="basso"]) body:has(#timer-barra):not(:has(.visore)):not(:has(.foglio-sfondo)) #avvisi { bottom: calc(16px + 64px * var(--scala, 1)); }
 }
-.avviso { pointer-events: auto; background: var(--testo); color: var(--bg); padding: 11px 16px; border-radius: var(--r-m); font-weight: 600; font-size: 15px; box-shadow: var(--elev-3); max-width: 480px; transform-origin: var(--ox, 50%) 100%; animation: avviso-nasce var(--mv-breve) var(--curva); }
+.avviso { pointer-events: auto; background: var(--testo); color: var(--bg); padding: 11px 16px; border-radius: var(--r-m); font-weight: 600; font-size: 15px; box-shadow: var(--elev-3); max-width: 480px; transform-origin: calc(var(--ox, 50% * var(--scala, 1)) / var(--scala, 1)) 100%; animation: avviso-nasce var(--mv-breve) var(--curva); }
 @keyframes avviso-nasce { from { opacity: 0; transform: translateY(8px) scale(.9); } }
 
 /* ---------- PC / tablet largo: barra laterale al posto della tab bar ---------- */
@@ -479,6 +479,14 @@ body:has(.visore) #avvisi, body:has(.foglio-sfondo) #avvisi { bottom: calc(env(s
 /* ---------- Fase 4: personalizzazione ---------- */
 body { font-family: var(--font, var(--font-base)); }
 #app { zoom: var(--scala, 1); height: calc(100dvh / var(--scala, 1)); }
+/* [A-2] 23/12: la dimensione del testo vale anche fuori da #app (fogli, conferme, visori, menu, avvisi, timer). Si ingrandisce il contenuto, non il riquadro:
+   le posizioni calcolate dei menu, dei fumetti e di Wind restano in pixel dello schermo. */
+.foglio > *, .dialogo > *, .visore-dentro > *, .tendina-menu > *, .lungo-menu > *, dialog > .aiuto > *, .avviso, .qz-pannello:not(:has(.calc)) > :not(#avvisi, .lungo-sfondo, .tendina-menu, .audio-pillola), #timer-barra > *, .audio-pillola > *, .fig-zoom-dida { zoom: var(--scala, 1); }
+.visore-dentro .mano-zona, .foglio .mp-tela { zoom: calc(1 / var(--scala, 1)); }   /* dove il dito scrive o trascina la misura resta quella dello schermo: hanno il loro zoom. Tour e calcolatrice, impaginati su una schermata sola, restano come sono */
+@media (max-height: 500px) and (orientation: landscape) { .visore-dentro > * { zoom: min(1, var(--scala, 1)); } .visore-dentro .mano-zona { zoom: calc(1 / min(1, var(--scala, 1))); } }   /* telefono di traverso: più grande, «Avanti» e il verdetto uscirebbero dallo schermo */
+@media (max-width: 420px) { .lz-voce { zoom: calc(1 / max(1, var(--scala, 1))); } }   /* telefono stretto: i comandi della voce riempiono già la riga, ingranditi «Pausa» e «Riprendi» si tagliavano */
+/* [A-4] la barra delle schede sta in #app e cresce con il testo: chi si appoggia sopra di lei da fuori conta l'altezza vera */
+body > :not(#app) { --tab-h: calc(58px * var(--scala, 1)); }
 @media (min-width: 900px) { :root[data-nav="basso"] #app { grid-template: "testa" auto "main" 1fr "nav" auto / 100%; }
   :root[data-nav="basso"] .tabbar { flex-direction: row; border-right: 0; border-top: 1px solid var(--linea); padding: 0; }
   :root[data-nav="basso"] .tabbar button { flex: 1; flex-direction: column; height: var(--tab-h); gap: 2px; justify-content: center; border-radius: 0; } :root[data-nav="basso"] .tab-eti { font-size: 12px; } }
@@ -505,7 +513,7 @@ body { font-family: var(--font, var(--font-base)); }
 .timer-testo { flex: 1; min-width: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .timer-btn { width: 40px; height: 40px; border-radius: var(--r-m); background: color-mix(in srgb, var(--bg) 18%, transparent); color: var(--bg); font-weight: 600; text-align: center; }
 body:has(#timer-barra) .fab { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 76px); }
-@media (min-width: 900px) { #timer-barra { bottom: 16px; left: 226px; } }
+@media (min-width: 900px) { #timer-barra { bottom: 16px; left: calc(210px * var(--scala, 1) + 16px); } }
 /* v0.58.5 (U9): con il timer attivo l'ultima riga/tessera non finisce sotto la pillola */
 body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 @media (min-width: 900px) { body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 88px; } }
@@ -537,7 +545,7 @@ body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 .debole-gruppo { margin-top: 6px; }
 .debole-riga { display: grid; grid-template-columns: 1fr 90px 74px; gap: 10px; align-items: center; padding: 6px 0; font-size: 14px; }
 .debole-tipo { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.debole-tag { font-size: 12px; padding: 0 6px; border-radius: var(--r-pillola); background: var(--rosso); color: #fff; }
+.debole-tag { font-size: 12px; padding: 0 6px; border-radius: var(--r-pillola); background: var(--rosso); color: var(--sup); }
 .debole-barra { height: 8px; border-radius: var(--r-xs); background: var(--sup2); overflow: hidden; display: block; }
 .debole-barra span { display: block; height: 100%; }
 .debole-n { text-align: right; font-variant-numeric: tabular-nums; } .debole-n small { color: var(--tenue); }
@@ -606,6 +614,7 @@ canvas.festa { position: fixed; inset: 0; pointer-events: none; z-index: var(--z
 @keyframes rullo-esce { to { transform: translateY(calc(var(--d, 1) * -100%)); opacity: 0; } }
 
 /* ---------- Generatore di piani (v0.19) ---------- */
+.visore-corpo:has(> .gen-corpo) { padding: 8px 14px 0; }   /* [A-5] a 360 px i campi toccavano i bordi e il vetro del piede (−14 px) allargava la pagina */
 .gen-passi { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 8px; }
 .gen-passo { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: var(--tenue); padding: 4px 2px; min-width: 58px; }
 .gen-passo b { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--sup2); color: var(--tenue); font-size: 13px; }
@@ -613,11 +622,11 @@ canvas.festa { position: fixed; inset: 0; pointer-events: none; z-index: var(--z
 .gen-passo.fatto b { background: color-mix(in srgb, var(--accento) 25%, var(--sup)); color: var(--accento-testo); }
 .gen-corpo { display: flex; flex-direction: column; gap: 12px; padding-bottom: 90px; max-width: 640px; margin: 0 auto; width: 100%; }
 .gen-piede { position: sticky; bottom: 0; display: flex; justify-content: space-between; gap: 10px; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); max-width: 640px; margin: 0 auto; width: 100%; }
-.gen-piede .btn { flex: 1; }
+.gen-piede .btn { flex: 1; } .gen-piede > :empty { display: none; }
 .gen-campo { display: flex; flex-direction: column; gap: 6px; }
 .gen-eti { font-weight: 600; font-size: 14px; }
 .gen-sett { display: flex; gap: 6px; }
-.gen-giorno { flex: 1; aspect-ratio: 1; max-width: 46px; border-radius: 50%; background: var(--sup2); font-weight: 600; color: var(--tenue); }
+.gen-giorno { flex: 1; display: grid; place-items: center; padding: 0; aspect-ratio: 1; max-width: 46px; border-radius: 50%; background: var(--sup2); font-weight: 600; color: var(--tenue); }
 .gen-giorno.attivo { background: var(--accento); color: var(--su-accento); }
 .gen-resa { font-weight: 600; color: var(--accento-testo); }
 .gen-arg { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--linea); }
@@ -638,7 +647,7 @@ canvas.festa { position: fixed; inset: 0; pointer-events: none; z-index: var(--z
    contenuto (barra delle sezioni, fogli, dialoghi, pulsanti neutri); il contenuto resta su superfici
    piene, leggibili. Senza backdrop-filter (o con vetro disattivato) tutto torna pieno.
    ============================================================ */
-.card-titolo[style*="--c"] { color: color-mix(in srgb, var(--c) 55%, var(--testo)); }   /* D1: prima il colore puro della materia, 2,17–2,80:1 */
+:is(.card-titolo, .gruppo-titolo, .sub-titolo, .pad-nome)[style*="--c"] { color: color-mix(in srgb, var(--c) 55%, var(--testo)); }   /* D1: prima il colore puro della materia, 2,17–2,80:1 */
 .forma-mat { color: color-mix(in srgb, var(--c, var(--testo)) 55%, var(--testo)); font-size: .8em; margin-right: 5px; display: inline-block; transform: translateY(-1px); }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -724,7 +733,8 @@ main.entra .card:nth-child(2) { animation-delay: .03s; } main.entra .card:nth-ch
 .qz-opz-b::before { content: ""; position: absolute; inset: 0; z-index: -1; transform-origin: left center; }
 .qz-opz-b.ok { color: var(--su-evid); } .qz-opz-b.ok::before { background: var(--evid); } .qz-opz-b.ok .qz-lett { background: transparent; color: var(--su-evid); border-color: var(--su-evid); font-weight: 600; }
 .qz-opz-b.ko::before { background: color-mix(in srgb, var(--rosso) 12%, var(--sup)); } .qz-opz-b.ko .qz-lett { background: transparent; color: var(--rosso); border-color: var(--rosso); font-weight: 600; }
-.qz-opz-b.spento { opacity: .6; } .qz-opz-b.escluso { opacity: .35; text-decoration: line-through; }
+.qz-opz-b.spento, .qz-opz-b.spento .qz-lett { color: var(--tenue); }   /* [A-13] con l'opacità .6 la lettera scendeva a 2,71:1 */
+ .qz-opz-b.escluso { opacity: .35; text-decoration: line-through; }
 .qz-tag { display: block; font-size: 12px; font-weight: 600;  margin-top: 3px; }
 .qz-spunta { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .qz-spunta path { stroke-dasharray: 1; }
@@ -948,7 +958,7 @@ main { view-transition-name: pagina; }
 .ha-lungo.premendo { transform: scale(.94) !important; transition: transform var(--mv-medio) var(--curva) !important; }
 .lungo-sfondo { position: fixed; inset: 0; z-index: var(--z-lungo); background: rgba(10, 14, 24, .22); -webkit-backdrop-filter: blur(6px) saturate(1.1); backdrop-filter: blur(6px) saturate(1.1); animation: appare var(--mv-breve) ease-out; }
 .lungo-sfondo.esce { opacity: 0; transition: opacity var(--mv-breve); pointer-events: none; }
-.lungo-menu { position: fixed; background: color-mix(in srgb, var(--sup) 92%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: var(--r-l); box-shadow: 0 16px 48px rgba(10, 14, 24, .28), 0 0 0 1px color-mix(in srgb, var(--linea) 70%, transparent); overflow: hidden; animation: tendinaApri var(--mv-breve) var(--curva); }   /* 14/12 allineamento 2: come tendina(), dal pulsante, senza molla */
+.lungo-menu { position: fixed; max-height: calc(100dvh - 24px); background: color-mix(in srgb, var(--sup) 92%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: var(--r-l); box-shadow: 0 16px 48px rgba(10, 14, 24, .28), 0 0 0 1px color-mix(in srgb, var(--linea) 70%, transparent); overflow: hidden auto; animation: tendinaApri var(--mv-breve) var(--curva); }   /* 14/12 allineamento 2: come tendina(), dal pulsante, senza molla */
 .lungo-tit { font-size: var(--fs-m); font-weight: 600; color: var(--tenue); padding: 10px 14px 6px; }
 .lungo-voce { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 14px; min-height: 46px; border-top: 1px solid var(--linea); text-align: left; }
 .lungo-voce:first-of-type { border-top: 0; } .lungo-tit + .lungo-voce { border-top: 1px solid var(--linea); }
@@ -969,7 +979,7 @@ main { view-transition-name: pagina; }
   border-radius: var(--r-m); box-shadow: none; scrollbar-width: none; }
 .mano-barra::-webkit-scrollbar { display: none; }
 .mano-barra button { min-width: 38px; height: 38px; font-size: 16px; }
-.mano-foglio { overflow: auto; height: min(70vh, 900px); touch-action: none; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.mano-foglio { overflow: auto; height: calc(min(70vh, 900px) - (max(1, var(--scala, 1)) - 1) * 120px); touch-action: none; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .mano-box { position: relative; }
 .mano-vista { position: sticky; top: 0; left: 0; transform-origin: 0 0; will-change: transform; }
 .mano-vista canvas { position: absolute; top: 0; left: 0; display: block; }
@@ -1228,6 +1238,8 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .ritardo-quali summary, .indicatore-riga .ripianifica, .piano-righello .ripianifica, .oggi-modo .btn-testo { min-height: 44px; }
 .cq-studio .ico { vertical-align: -3px; margin-right: 4px; }
 .fonti-prepara { max-width: 760px; margin: auto; padding: 12px; }
+.fonti-prepara > label { display: grid; gap: 4px; } .fonti-prepara > label > * { width: 100%; min-width: 0; min-height: 44px; }   /* [A-12] */
+.fonti-prepara ::file-selector-button { min-height: 32px; margin-right: 12px; padding: 0 12px; border: 0; border-radius: var(--r-s); background: var(--sup2); color: var(--testo); font: inherit; font-weight: 600; }
 .fonti-prepara input, .fonti-prepara select { max-width: 100%; }
 .studio-verifica .bottoni .btn { flex: 1 1 280px; min-width: 0; overflow-wrap: anywhere; }
 .fonti-lettura { display: grid; grid-template-columns: minmax(240px, 30%) minmax(0, 1fr); gap: 16px; padding: 12px; }
@@ -1237,8 +1249,9 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .fonti-documento { overflow: auto; }
 .fonti-documento canvas { display: block; max-width: 100%; height: auto; }
 .fonti-estratto { white-space: pre-wrap; }
-.sessione-segmenti { display: flex; gap: 4px; }
-.sessione-segmenti > span { flex: 1; min-width: 2em; overflow: hidden;   /* U-152: il chip più corto (pausa di 5 min) tiene il simbolo */ text-align: center; border: 1px solid var(--linea); border-radius: var(--r-s); }
+.ripasso-misura { display: grid; gap: 12px; } .ripasso-filtro { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 12px; }   /* [A-9] */
+.sessione-segmenti { display: grid; grid-template-columns: repeat(auto-fit, minmax(26px, 1fr)); gap: 4px; }   /* [A-10] oltre 11 attività va a capo, stesse colonne */
+.sessione-segmenti > span { overflow: hidden;   /* U-152: il chip più corto (pausa di 5 min) tiene il simbolo */ text-align: center; border: 1px solid var(--linea); border-radius: var(--r-s); }
 .sessione-segmenti > .segmento-pausa { border-style: dashed; }
 .sessione-segmenti > .segmento-richiamo { border-width: 2px; }
 .sessione-segmenti .completato { color: var(--accento-testo); font-weight: bold; }
@@ -1407,7 +1420,7 @@ input[type=range] { accent-color: var(--accento); }   /* scout D (19/12): tutti 
 /* 03/12 tappa 2: lettore della Biblioteca */
 .visore-corpo.lettore { display: flex; padding: 0; overflow: hidden; }
 .lettore-area { flex: 1; min-width: 0; overflow: auto; padding: 4px; text-align: center; }
-.lettore-lato { width: min(320px, 85vw); flex-shrink: 0; overflow: auto; background: var(--bg); text-align: left; padding: 8px 12px; border-right: 1px solid var(--linea); }
+.lettore-lato { width: min(320px, 85vw / var(--scala, 1)); flex-shrink: 0; overflow: auto; background: var(--bg); text-align: left; padding: 8px 12px; border-right: 1px solid var(--linea); }
 .lettore-lato-testa { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .lettore-voci { padding-left: 0; margin: 6px 0; list-style: none; }   /* R-11.1: le voci hanno già il loro numero, come .bib-indice */ .lettore-voci li { margin: 4px 0; } .lettore-voci .btn-testo { text-align: left; white-space: normal; padding-left: 0; }
 .lettore-voci .btn-testo:disabled { color: var(--muto); font-weight: 400; cursor: default; }   /* R-8.2: non toccabile, non un link */
@@ -1811,7 +1824,7 @@ dialog.tour::backdrop { background: color-mix(in srgb, var(--testo) 46%, transpa
 .masc-tasto { position: fixed; right: 14px; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px); z-index: 6; width: var(--wind-lato); height: var(--wind-lato); padding: 0; border-radius: 50%; background: transparent; border: 0; touch-action: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
 .masc-tasto:active { cursor: grabbing; }
 /* 20/12: a fine scorrimento l'ultima riga del visore (Salta/Avanti del quiz) restava sotto Wind (23 % coperto): spazio pari a Wind + 8 px */
-dialog.con-wind .visore-corpo { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px + var(--wind-lato) + 8px); }
+dialog.con-wind .visore-corpo { padding-bottom: calc((var(--tab-h) + env(safe-area-inset-bottom) + 14px + var(--wind-lato) + 8px) / var(--scala, 1)); }
 .masc { position: relative; pointer-events: none; }
 .masc .m-anello { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 55.556%; }
 .masc-tasto .masc { transform: scale(1.16); }
@@ -1825,13 +1838,13 @@ dialog.con-wind .visore-corpo { padding-bottom: calc(var(--tab-h) + env(safe-are
 @keyframes wind-gira { from { transform: rotate(-1turn); } }
 .masc-tasto.in-mano .masc { transform: scale(1.3) rotate(-8deg); }
 .masc-tasto.in-mano .m-anello { animation: wind-gira var(--mv-festa) linear infinite; }
-body:has(#timer-barra) .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 74px); }
+body:has(#timer-barra) .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 74px * var(--scala, 1)); }
 dialog.visore .masc-tasto { bottom: calc(env(safe-area-inset-bottom) + 76px); }
 /* P0-5 audit 17/12: righe delle copie automatiche (Altro › I miei dati) */
 .riga-copia { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--linea); }
 .riga-copia .btn { flex-shrink: 0; }   /* P8: la riga del cestino è più lunga, il testo va a capo e il pulsante non si stringe */
 /* P0-1 audit 17/12: con il «＋» in pagina (Calendario, Promemoria) Wind sale sopra di lui: stessa colonna, prima lo copriva (z 6 su z 5) */
-@media (max-width: 899px) { body:has(.fab) > .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 86px); } body:has(.fab):has(#timer-barra) > .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 146px); } }
+@media (max-width: 899px) { body:has(.fab) > .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 86px * var(--scala, 1)); } body:has(.fab):has(#timer-barra) > .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 146px * var(--scala, 1)); } }
 .masc, .masc svg { display: block; width: 100%; height: 100%; overflow: visible; } .masc * { transform-box: fill-box; transform-origin: center; } .masc [data-v] { display: none; }
 [data-s=neutra] [data-v~=neutra], [data-s=ascolto] [data-v~=ascolto], [data-s=pensa] [data-v~=pensa], [data-s=felice] [data-v~=felice],
 [data-s=confusa] [data-v~=confusa], [data-s=errore] [data-v~=errore], [data-s=legge] [data-v~=legge] { display: inline; }

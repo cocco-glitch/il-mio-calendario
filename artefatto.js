@@ -307,9 +307,10 @@ const Artefatto = (() => {
     } };
     const segna = (s, m = '') => { nuvola.stato = s; nuvola.messaggio = m; if (typeof Drive !== 'undefined')
         Drive.cambia(s === 'ok' ? 'ok' : s === 'incorso' ? 'incorso' : s === 'errore' ? 'errore' : 'attesa', m); };
-    let noti = new Map(), timbri = {}, dove = new Map(), intera = 0, gen = '', daSegnare = {};
-    const caso = () => Math.random().toString(36).slice(2);
-    function timbra(n) { daSegnare[n] = timbri[n] = caso(); try {
+    let noti = new Map(), timbri = {}, dove = new Map(), intera = 0, gen = '', daSegnare = {}, io = 0;
+    const cambiato = (a, b) => Object.keys(a).some(k => a[k] !== b?.[k]);
+    const caso = () => Math.random().toString(36).slice(2), mio = () => ({ [io || (io = hash(Privacy.idDispositivo(), 31))]: caso() });
+    function timbra(n) { timbri[n] = { ...timbri[n], ...daSegnare[n] = mio() }; try {
         localStorage.setItem(KS, Object.keys(daSegnare).join());
     }
     catch (_) { } }
@@ -350,14 +351,13 @@ const Artefatto = (() => {
             await respira();
         }
         for (const l of pezzi.values()) {
+            noti.set(l[0].id, { u: -1, g: true });
             const u = Math.max(...l.map(x => x.u)), v = l.filter(x => x.u === u).sort((a, b) => a.k - b.k);
             if (v.length === v[0].n && v.every((x, i) => x.k === i))
                 try {
                     const x = JSON.parse(v.map(y => y.s).join(''));
-                    if (valido(x)) {
-                        noti.delete(x.id);
+                    if (valido(x))
                         prendi(x, true);
-                    }
                 }
                 catch (_) { }
             await respira();
@@ -401,7 +401,7 @@ const Artefatto = (() => {
             base.delete(k);
         } };
         for (const k of new Set(Object.keys(c).concat(ids))) {
-            const x = (Stato.rec.get(k) || (c[k]?.deleted ? null : c[k]));
+            const m = Stato.rec.get(k), x = m && !(data(m) < data(c[k] || m)) ? m : c[k]?.deleted && !m ? null : c[k];
             if (!x || noti.get(k)?.g && !sporco(x))
                 continue;
             const t = JSON.stringify(x);
@@ -442,7 +442,7 @@ const Artefatto = (() => {
         try {
             const sp = await prendiSpazio();
             if (!sp) {
-                segna('assente', 'Copia nella tua area di Claude non disponibile qui: i dati restano su questo dispositivo.');
+                segna('assente', 'Copia nella tua area di Claude non disponibile: i dati restano su questo dispositivo.');
                 return;
             }
             segna('incorso');
@@ -451,12 +451,12 @@ const Artefatto = (() => {
             try {
                 for (const n of (localStorage.getItem(KS) || '').split(','))
                     if (n && !daSegnare[n])
-                        daSegnare[n] = caso();
+                        daSegnare[n] = mio();
             }
             catch (_) { }
             const ind = tutto || !intera ? null : (await leggi(r, [INDICE]))[0], x = ind?.data();
             if (!ind || (x?.g || '') !== gen || gen && typeof x?.s !== 'object') {
-                const snap = await r.get(), altri = [];
+                const snap = await r.get(), y = snap.docs.find(d => d.id === INDICE)?.data(), altri = [];
                 const migrata = (() => { try {
                     return !!localStorage.getItem(KR);
                 }
@@ -478,13 +478,16 @@ const Artefatto = (() => {
                     intera = 0;
                     throw { code: 'cache' };
                 }
-                const y = snap.docs.find(d => d.id === INDICE)?.data();
                 gen = y?.g && typeof y.s === 'object' ? y.g : '';
                 timbri = gen ? { ...y.s } : {};
+                if (JSON.stringify(timbri).length > 1e5) {
+                    gen = '';
+                    timbri = {};
+                }
                 intera = Date.now();
             }
             else {
-                const s = x?.s || {}, nomi = Object.keys(s).filter(n => s[n] !== timbri[n]);
+                const s = x?.s || {}, nomi = Object.keys(s).filter(n => cambiato(s[n], timbri[n]));
                 await assorbi(await leggi(r, nomi));
                 for (const n of nomi)
                     timbri[n] = s[n];
@@ -506,9 +509,9 @@ const Artefatto = (() => {
             }
             finally {
                 if (Object.keys(daSegnare).length) {
-                    const s = daSegnare, g = gen || caso();
-                    await scrivi(() => gen ? r.doc(INDICE).update({ s }) : r.doc(INDICE).set({ v: 1, g, s: { ...timbri, ...s } }));
-                    gen = g;
+                    const s = daSegnare;
+                    await scrivi(() => gen ? r.doc(INDICE).update({ s }) : r.doc(INDICE).set({ v: 1, g: caso(), s: { ...timbri, ...s } }));
+                    gen || (gen = '?');
                     daSegnare = {};
                     try {
                         localStorage.removeItem(KS);
@@ -601,7 +604,7 @@ const Artefatto = (() => {
         throw errore('Drive non ha restituito il contenuto del file', { codice: 'vuoto' });
     }
     const traduci = (q) => q.replace(/\bname\s+contains\b/g, 'title contains').replace(/\bname\s*(!?=)\s*/g, 'title $1 ')
-        .replace(/'([^'\\]*(?:\\.[^'\\]*)*)'\s+in\s+parents/g, "parentId = '$1'");
+        .replace(/'me'\s+in\s+owners/g, "owner = 'me'").replace(/'([^'\\]*(?:\\.[^'\\]*)*)'\s+in\s+parents/g, "parentId = '$1'");
     const daFile = (f) => ({ id: f.id, name: f.title ?? f.name ?? '', mimeType: f.mimeType || '', modifiedTime: f.modifiedTime || '', size: f.fileSize ?? f.size,
         webViewLink: f.viewUrl || f.webViewLink || 'https://drive.google.com/file/d/' + f.id + '/view', parents: f.parentId ? [f.parentId] : f.parents });
     const json = (x) => new Response(JSON.stringify(x), { headers: { 'content-type': 'application/json' } });

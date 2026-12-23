@@ -14,9 +14,11 @@ const DrivePwa = (() => {
         return Scambio.riga();
     }
     function scheda(box) {
+        const disp = h('div');
         box.replaceChildren(h('div.tenue.piccolo', null, 'Account: ' + Drive.stato.email + '. Dati in "Calendario personale/dati", backup giornaliero in "backup" (ultimi 30). L\'app non elimina mai file: al massimo li sposta in "_cestino app".'), h('div.tenue.piccolo', { 'data-ponte': '' }, rigaPonte()), ...(Drive.lettura ? [] : [h('div.bottoni', null, h('button.btn.neutro', { onclick: () => void Drive.ampliaPermessi().then(s => { if (s)
                     Drive.syncOra(); }) }, 'Concedi lettura di Drive'))]), h('div.bottoni', null, h('button.btn', { onclick: () => Drive.syncOra() }, 'Sincronizza ora'), h('button.btn.neutro', { 'aria-label': 'Esci da questo dispositivo', onclick: () => chiedi('Uscire dall\'account su questo dispositivo?', [{ testo: 'Esci e cancella i dati da qui', valore: 'via', pericolo: true }, { testo: 'Esci soltanto', valore: 'esci' }], 'Prima l\'app invia a Drive le ultime modifiche; se non ci riesce, non cancella nulla.').then(s => { if (s)
-                Privacy.esci(s === 'via'); }) }, 'Esci')), Privacy.sezione());
+                Privacy.esci(s === 'via'); }) }, 'Esci')), disp);
+        void Privacy.conAltrui().then(() => disp.replaceWith(Altrui.dispositivi()), () => undefined);
     }
     function aggiornaRiga() { document.querySelectorAll('[data-ponte]').forEach(e => { e.textContent = rigaPonte(); }); }
     return { scheda, rigaPonte, aggiornaRiga };

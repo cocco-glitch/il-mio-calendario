@@ -29,7 +29,7 @@ const Aiuti = (() => {
         { id: 'mappasposta', dove: [], sel: '.appunto-anteprima .mp-blocco.ha-lungo', testo: 'Tocca la mappa per aprirla. Tieni premuto e scegli Sposta: si richiude nel primo rettangolo e vibra; trascinala su o giù, il testo le fa posto.' },
         { id: 'mappamano', dove: [], sel: '.mano-mappa.ha-lungo', testo: 'La mappa ha la sua fascia, senza scrittura. Tieni premuto e scegli Sposta: si richiude e vibra; lasciala fra due righe e la scrittura sotto scende o risale intera. Si collega dal ⋯ › Inserisci.' },
         { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con una voce sola, la migliore del dispositivo. Nella lezione Wind, al leggio, legge titolo, spiegazione e, dopo un errore, la rispiegazione (non le domande):'
-                + ' tocca o trascina la barra (o ‹ ›) per cambiare paragrafo; Pausa riprende dalla stessa frase. In Claude, acceso il suono, rilegge la domanda o la carta. Tieni premuto per voce o velocità.' },
+                + ' tocca o trascina la barra (o ‹ ›) per cambiare paragrafo; Pausa riprende dalla stessa frase. In Claude, acceso il suono, rilegge la domanda o la carta. Tieni premuto per voce, velocità e, su iPhone e iPad, evidenziatore per frase.' },
         { id: 'vocemigliore', dove: [], sel: '.voce-migliore', testo: 'Automatica usa la voce migliore che il telefono dà all’app, per ogni lingua. iPhone e iPad non danno alle app web le voci «Migliorate»:'
                 + ' in Impostazioni › Accessibilità › Contenuto letto ad alta voce (iOS 26: Lettura e voce) attiva «Leggi selezione», poi Voci › Italiano › una «Migliorata» (oltre 100 MB, Wi-Fi).'
                 + ' Nella lezione seleziona il testo › «Pronuncia», o due dita giù dall’alto. Android: Accessibilità › Output sintesi vocale › Google › Installa dati vocali › Italiano.' },
@@ -93,7 +93,7 @@ const Aiuti = (() => {
         { id: 'lungodomanda', dove: ['cerca'], sel: '[data-cerca-domande] .voce-lista.ha-lungo', testo: 'Tocca una domanda per risponderle: la risposta resta nascosta finché non scegli. Tieni premuto per vedere subito la risposta o aprire il quiz intero.' },
         { id: 'motoreclaude', dove: ['altro'], sel: '.motore-claude select', testo: 'In Claude il motore AI è il tuo piano. «Automatica» sceglie il livello; con «Manuale» scegli Veloce, Standard o Avanzato e quanti lavori insieme (1–4). Avanzato consuma di più.' },
         { id: 'vecchieschede', dove: ['altro'], sel: '.vecchie-schede', testo: 'Vecchie schede: archiviate non compaiono, ma restano salvate; «Visibili» le riporta. Appunti, mappe, minuti e voti restano sempre.' },
-        { id: 'carattere', dove: ['altro'], sel: '.carattere-wind', testo: 'Carattere di Wind, in Altro › Studio e AI: Amichevole, Diretto, Coach, Professore o Ironico. Cambia come parla Wind in chat, lezione, errori e mappe. Nella lezione niente battute: lessico, ritmo e paragoni che spiegano; paragoni in corsivo («Paragone:») non dal libro, fatti e numeri sì.' },
+        { id: 'carattere', dove: ['altro'], sel: '.carattere-wind', testo: 'Carattere di Wind, in Altro › Studio e AI: Amichevole, Diretto, Coach, Professore o Ironico. Cambia come parla Wind in chat, lezione, correzioni, quiz e mappe. I paragoni in corsivo non vengono dal libro, fatti e numeri sì.' },
         { id: 'ponte', dove: ['altro'], sel: '[data-ponte], .ponte-esito', testo: 'In Altro › Dati e backup, «Ultimo scambio» dice quanti dati sono arrivati e partiti tra l’app installata e Claude, e quando. Per passarli con un file: in Claude «Porta nella PWA», poi nell’app «Importa backup», «Prendi da Claude».' },
         { id: 'profilo', dove: ['altro'], sel: '.prof-modifica', testo: 'Il profilo di studio (7 tocchi) decide orari, blocchi e pause del piano: lo cambi qui o da «Modifica» nel modulo del piano. Un blocco dura quanto il suo contenuto: niente minuti aggiunti per arrivare a 30.' },
         { id: 'cqlaltre', dove: [], sel: '.cql-altre', testo: 'Le altre fonti delle domande sono in questo menu: file .json, quiz su Drive, un appunto, una domanda scritta a mano o l’AI.' },
@@ -160,16 +160,16 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-23', 'Appunti e mappe cambiati su due dispositivi: resta tutto, se serve in un appunto «altra versione». Aggiorna l’app ovunque.', ['ponte']],
+        ['2026-12-23', 'Eventi, esami e promemoria: dopo «Elimina» c’è «Annulla». Un doppio tocco non salta più passi.', ['adesso']],
+        ['2026-12-22', 'Wind ha più carattere in lezione, quiz, correzioni e chat, e nella lezione cita le pagine già viste.', ['carattere']],
+        ['2026-12-22', 'Ascolta legge meglio formule, unità e simboli: ½at², 5 m/s², −70 °C.', ['ascolta']],
+        ['2026-12-22', 'Lezione su iPhone e iPad, in prova: l’evidenziatore può andare frase per frase. Tieni premuto 🔊 o vai in Altro › Aspetto.', ['ascolta']],
         ['2026-12-22', 'Se una funzione non si carica, ora l’app te lo dice: tocca di nuovo.', ['adesso']],
         ['2026-12-22', 'Progressi: argomenti e corsi «importati» si eliminano davvero, con «Annulla»: tocca l’argomento, poi Modifica.', ['studiotre']],
         ['2026-12-22', 'Lezione su iPhone e iPad: mentre la voce parla la pagina sta ferma, così non va a scatti. Si evidenzia il paragrafo intero.', ['ascolta']],
-        ['2026-12-22', 'Impostazioni, note e voti cambiati su due dispositivi prima della sincronizzazione: ora restano tutti.', ['ponte']],
+        ['2026-12-22', 'Impostazioni, note e voti cambiati su due dispositivi, o in due schede dell’app aperte insieme: ora restano tutti.', ['ponte']],
         ['2026-12-22', 'Un quiz nuovo con il numero di una vecchia scheda, per esempio Biologia 1.1, parte da zero.', ['vecchieschede']],
-        ['2026-12-22', 'Vecchie schede (Step 1, 2, 3…) e i loro due piani: archiviate, non cancellate. Non compaiono più; tornano da Altro › Studio e AI. In Progressi si vedono tutti i punti deboli.', ['vecchieschede', 'prognuova']],
-        ['2026-12-22', 'In Claude l’app è più leggera: copia solo ciò che cambia e, mentre Wind legge, aspetta la pausa.', ['ponte']],
-        ['2026-12-22', 'Ripassa: con più voci il pulsante dice «Ripassa la prima», perché apre solo quella.', ['oggipiega']],
-        ['2026-12-22', 'Progressi: piano e corso della stessa materia, anche con sigle diverse, stanno in una scheda sola e i numeri si sommano.', ['progpiega', 'prognuova']],
-        ['2026-12-22', 'Nuova sezione Studio, in prova: accendila da Altro › Studio e AI (niente giorni di fila e griglia degli appunti). Spenta, non cambia nulla.', ['studionuova', 'prognuova']],
     ];
     const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {

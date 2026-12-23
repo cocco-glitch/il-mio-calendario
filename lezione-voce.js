@@ -2,6 +2,7 @@
 const LezioneVoce = (() => {
     const via = (s) => s.replace(/\s*\[pp?\.\s*[^\]]*\]/gi, '').trim();
     const paragrafi = (t) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+    const LETT = /[\p{L}\p{N}]/gu;
     let legge = () => false;
     function aggancia(v, lz) {
         const corpo = v.corpo, chiave = lz.fileId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1];
@@ -59,7 +60,13 @@ const LezioneVoce = (() => {
         const ind = h('button.chip.piccolo', { type: 'button', 'data-az': 'indietro', 'aria-label': 'Paragrafo prima', onclick: () => salta(-1) }, icona('sx', 18));
         const ava = h('button.chip.piccolo', { type: 'button', 'data-az': 'avanti', 'aria-label': 'Paragrafo dopo', onclick: () => salta(1) }, icona('dx', 18));
         const rit = h('button.chip.piccolo', { type: 'button', 'data-az': 'ritmo', 'aria-label': 'Velocità della voce', onclick: () => Ascolta.metti() }, Ascolta.nomeRitmo());
-        const suRitmo = () => { rit.textContent = Ascolta.nomeRitmo(); if (tts?.setRate && vivo)
+        let perFrase = Ascolta.frasi();
+        const suRitmo = () => { rit.textContent = Ascolta.nomeRitmo(); if (perFrase !== Ascolta.frasi()) {
+            perFrase = !perFrase;
+            if (on)
+                riavvia();
+        }
+        else if (tts?.setRate && vivo)
             void tts.setRate(Ascolta.ritmo()).catch(() => undefined);
         else if (parla)
             riavvia(); };
@@ -110,17 +117,21 @@ const LezioneVoce = (() => {
             }
         }
         const FERMA = CSS.supports('-webkit-touch-callout', 'none');
-        const HL = !FERMA && typeof Highlight != 'undefined' ? CSS.highlights : undefined;
+        const H = typeof Highlight != 'undefined' ? CSS.highlights : undefined, HL = FERMA ? undefined : H;
         let lg;
-        let pE = null, t0 = 0, ferma = 0, tic = 0, coda = 0;
-        const quota = () => Math.min(.97, (performance.now() - t0) * Ascolta.ritmo() / (Math.max(1, righe[cur]?.text.length || 0) * 62));
+        let durata = 1, pE = null, t0 = 0, ferma = 0, tic = 0, coda = 0;
+        const quota = () => Math.min(.97, (performance.now() - t0) * Ascolta.ritmo() / (durata * 62));
+        const testi = (p) => {
+            const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), a = [];
+            for (let n; (n = w.nextNode());)
+                if (!n.parentElement?.closest('.linguetta'))
+                    a.push(n);
+            return a;
+        };
         function avanza(f, pEl = pE) {
             if (!HL || !pEl)
                 return;
-            const w = document.createTreeWalker(pEl, NodeFilter.SHOW_TEXT), nodi = [], r = document.createRange();
-            for (let n; (n = w.nextNode());)
-                if (!n.parentElement?.closest('.linguetta'))
-                    nodi.push(n);
+            const nodi = testi(pEl), r = document.createRange();
             let resto = Math.round(nodi.reduce((s, n) => s + n.length, 0) * f);
             r.setStart(pEl, 0);
             r.setEnd(pEl, pEl.childNodes.length);
@@ -140,10 +151,11 @@ const LezioneVoce = (() => {
             pE = el || null;
             t0 = performance.now();
             clearInterval(tic);
+            clearTimeout(zitta);
             const parti = () => {
                 if (c !== coda)
                     return;
-                HL?.delete('lz-detto');
+                H?.delete('lz-detto');
                 if (el)
                     avanza(0);
                 if (!FERMA && (el || finita && cur >= 0))
@@ -166,6 +178,7 @@ const LezioneVoce = (() => {
             else
                 parti();
         }
+        const dura = (r) => { durata = Ascolta.detto(r.text, lingua).length || 1; };
         function linea(id) {
             const j = righe.findIndex(r => r.id === id);
             if (j < 0)
@@ -174,10 +187,46 @@ const LezioneVoce = (() => {
                 for (let k = cur; k < j; k++)
                     fatto.add(pre + righe[k].id);
             cur = j;
+            dura(righe[j]);
             const el = id[0] === 'p' ? dove()[+id.slice(1)] : null;
             evidenzia(el, true);
             lg?.riga(el || null, id === 'q');
             disegna();
+        }
+        let dette = [], di = -1, zitta = 0;
+        function suona(id = '') {
+            const j = dette.findIndex(r => r.id === id);
+            if (j < 0)
+                return linea(id);
+            if (j === di)
+                return;
+            di = j;
+            const [p, x] = id.split('.'), k = +(x || 0);
+            if (!k || righe[cur]?.id !== p)
+                linea(p);
+            dura(dette[j]);
+            if (!pE)
+                return;
+            const conta = (d) => d.map(r => r.text).join().match(LETT)?.length || 0, a = conta(dette.slice(j - k, j)), b = a + conta([dette[j]]), r = document.createRange();
+            let n = 0;
+            r.selectNodeContents(pE);
+            for (const t of testi(pE))
+                for (const m of t.data.matchAll(LETT)) {
+                    if (n === a)
+                        r.setStart(t, t.data.lastIndexOf(' ', m.index) + 1);
+                    if (++n === b) {
+                        const f = t.data.indexOf(' ', m.index);
+                        r.setEnd(t, f < 0 ? t.length : f);
+                    }
+                }
+            H.set('lz-detto', new Highlight(r));
+        }
+        function silenzio(e) {
+            const r = dette[di];
+            clearTimeout(zitta);
+            if (r?.id === e.id && dette[di + 1] && e.ms * Ascolta.ritmo() > durata * 37)
+                zitta = window.setTimeout(() => { if (!fermo && suono)
+                    suona(dette[di + 1]?.id); }, 180);
         }
         const prendi = () => preso ?? (preso = caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.claude()).then(async (x) => {
             const t = x;
@@ -186,11 +235,8 @@ const LezioneVoce = (() => {
                 return;
             }
             tts = t;
-            via0.push(t.onLine?.(e => linea(e.id)) || (() => undefined), t.onPosition?.(e => { if (righe[cur]?.id === e.id) {
-                t0 = performance.now() - e.ms;
-                if (!FERMA)
-                    disegna(quota());
-            } }) || (() => undefined), t.onSound?.(e => { sentito = true; disegnato = e.drawn; const era = suono; suono = !e.drawn || e.on; if (suono && !era && on && !fermo && !vivo)
+            via0.push(t.onLine?.(e => suona(e.id)) || (() => undefined), t.onPosition?.(e => { silenzio(e); if (righe[cur]?.id === e.id)
+                t0 = performance.now() - e.ms; }) || (() => undefined), t.onSound?.(e => { sentito = true; disegnato = e.drawn; const era = suono; suono = !e.drawn || e.on; if (suono && !era && on && !fermo && !vivo)
                 riavvia(); }) || (() => undefined));
             if (on && await t.soundButton?.(slot).catch(() => false) && !sentito) {
                 disegnato = true;
@@ -201,13 +247,19 @@ const LezioneVoce = (() => {
             cur = da;
             disegna();
             const rr = righe.slice(da), ult = pre + rr[rr.length - 1].id;
+            di = -1;
+            dette = perFrase ? rr.flatMap((r, j) => (typeof Pronuncia == 'undefined' ? [r.text] : Pronuncia.frasi(r.text)).map((text, k) => ({ id: r.id + (k ? '.' + k : ''), text, gapBeforeMs: k ? 300 : j ? 600 : undefined }))) : [];
+            if (dette.length > 90)
+                dette = [];
+            corpo.querySelector('.lz')?.classList.toggle('evid-voce', !!HL || !!dette[0]);
+            const dd = dette[0] ? dette : rr;
             if (tts) {
                 if (disegnato && !suono)
                     return false;
                 vivo = parla = true;
                 const voice = localStorage.getItem('imc-voce-claude') || undefined;
                 try {
-                    await tts.speak(rr.map((r, j) => ({ ...r, text: Locale.parlabile(r.text, lingua), language: lingua, voice, gapBeforeMs: j ? 600 : undefined })), { rate: Ascolta.ritmo() });
+                    await tts.speak(dd.map((r, j) => ({ ...r, text: Ascolta.detto(r.text, lingua), language: lingua, voice, gapBeforeMs: r.gapBeforeMs || (j ? 600 : undefined) })), { rate: Ascolta.ritmo() });
                 }
                 catch (e) {
                     if (e?.code === 'not_granted') {
@@ -222,10 +274,10 @@ const LezioneVoce = (() => {
                 }
             }
             else {
-                for (const r of rr) {
+                for (const r of dd) {
                     if (g !== giro)
                         return false;
-                    linea(r.id);
+                    suona(r.id);
                     parla = true;
                     try {
                         await VoceStudio.dici([r.text], lingua);
@@ -251,6 +303,7 @@ const LezioneVoce = (() => {
             if (!sc || !await finche(() => sc.testo && sc.livello === L && corpo.querySelector('.lz-testo p:not(.scheletro)') && !corpo.querySelector('.lz-testo .scheletro'), g))
                 return;
             await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined');
+            await Ascolta.pronuncia();
             await prendi();
             if (g !== giro)
                 return;
@@ -304,7 +357,6 @@ const LezioneVoce = (() => {
             tasto.classList.toggle('on', si);
             const el = corpo.querySelector('.lz');
             el?.classList.toggle('ascolto', si);
-            el?.classList.toggle('evid-voce', !!HL);
             if (si) {
                 lz.schermate.forEach(s => s.domande.forEach(d => d.ripara && lette.add(d)));
                 Schermo.tieni('lezione-voce', true);
@@ -332,7 +384,7 @@ const LezioneVoce = (() => {
                 scrivi();
             }
         }
-        v.segnale.addEventListener('abort', () => { via0.splice(0).forEach(f => f()); clearInterval(tic); HL?.delete('lz-detto'); if (on) {
+        v.segnale.addEventListener('abort', () => { via0.splice(0).forEach(f => f()); clearInterval(tic); clearTimeout(zitta); H?.delete('lz-detto'); if (on) {
             on = false;
             spegni();
         } });

@@ -56,17 +56,18 @@ const Lezione = (() => {
                 onText(x.text); }) });
         return { testo: String(r.testo || '').trim(), modello: String(r.modello || '') };
     }
-    const ISTR = {
-        breve: 'in modo semplice: parole di tutti i giorni, un esempio concreto, 3-4 paragrafi brevi; chiudi con un paragrafo «Qui lascio fuori: …» che dice cosa semplifichi',
-        media: 'in 4-6 paragrafi, con il ragionamento passo passo',
-        dettagliata: 'in modo approfondito, 6-9 paragrafi: per ogni passaggio il perché (il meccanismo), le eccezioni o i casi limite e i collegamenti con gli altri concetti delle pagine, cioè quello che una spiegazione di base salta; se le pagine dicono poco, resta più breve invece di ripetere',
-    };
     const NOMI = { breve: 'Semplice', media: 'Medio', dettagliata: 'Dettagliato' };
     const CIT = /\[(pp?)\.\s*([0-9ivxlcdm]+)(?:\s*[-–]\s*([0-9ivxlcdm]+))?\]/gi;
     const em = (s) => s.split(/\*{1,2}([^*\n]+?)\*{1,2}/).map((x, i) => i % 2 ? h('em', null, x) : x);
+    const ISTR = {
+        breve: 'in modo semplice: parole di tutti i giorni, un esempio concreto, 3-4 paragrafi brevi (1.000-1.400 battute); chiudi con un paragrafo «Qui lascio fuori: …» che dice cosa semplifichi',
+        media: 'in 4-6 paragrafi (1.800-2.300 battute), con il ragionamento passo passo',
+        dettagliata: 'in modo approfondito, 6-9 paragrafi (al massimo 3.800 battute): per ogni passaggio il perché (il meccanismo), le eccezioni o i casi limite e i collegamenti con gli altri concetti delle pagine, cioè quello che una spiegazione di base salta; se le pagine dicono poco, resta più breve invece di ripetere',
+    };
+    const pagineTesto = (t, max) => t.map(p => '[p. ' + p.s + ']\n' + p.testo.replace(/\s+/g, ' ').trim().slice(0, max)).join('\n\n');
+    const conTesto = () => caricaMotoreStudio().then(() => caricaChunk('testo-wind.js', () => typeof TestoWind !== 'undefined'));
     const paragrafi = (t) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
     const etichetta = (l, n) => String((l.mappa && l.mappa.tratti.length ? MappaPagine.aStampata(l.mappa, n) : null) ?? n);
-    const pagineTesto = (t, max) => t.map(p => '[p. ' + p.s + ']\n' + p.testo.replace(/\s+/g, ' ').trim().slice(0, max)).join('\n\n');
     function citazioni(testo, etichette) {
         const ok = new Set(etichette.map(e => e.toLowerCase())), dubbie = [];
         let totali = 0, trovate = 0, senza = 0, pa = 0;
@@ -133,22 +134,6 @@ const Lezione = (() => {
             throw Error('Claude non ha diviso le pagine in concetti');
         return out;
     }
-    const prompt = (sc, t, liv, fig = '', gia = []) => 'Sei Wind, il tutor dell\'app. Spiega il concetto «' + sc.concetto + '» ' + ISTR[liv] + '.\n'
-        + 'Usa SOLO le pagine qui sotto: niente che non ci sia scritto. Ogni paragrafo finisce con la pagina da cui viene, nella forma [p. N] (più pagine: [pp. N-M]). '
-        + 'Se le pagine non bastano, dillo. Scrivi in italiano anche se le pagine sono in un\'altra lingua, con i termini tecnici anche in originale tra parentesi. '
-        + 'Paragrafi separati da una riga vuota, senza titoli né elenchi. ' + Locale.PREREQ + (gia.length ? ' Già spiegati nelle schermate prima: ' + gia.join('; ') + '.' : '') + memoria(sc.concetto) + fig + '\n\n' + pagineTesto(pagDi(sc, t), 6000) + bordi(pagDi(sc, t), t);
-    function bordi(p, t) {
-        const piano = (x) => x.testo.replace(/\s+/g, ' ').trim(), a = p[0], z = p[p.length - 1];
-        const prima = t.find(x => x.n === a.n - 1), dopo = t.find(x => x.n === z.n + 1);
-        let out = '';
-        if (prima && /^\p{Ll}/u.test(piano(a)))
-            out += '\n\n[p. ' + prima.s + ', solo la fine: il discorso comincia qui]\n' + piano(prima).slice(-600);
-        if (dopo && !/[.!?…:;»"”)\]]$/.test(piano(z))) {
-            const d = piano(dopo), k = d.search(/[.!?…](\s|$)/);
-            out += '\n\n[p. ' + dopo.s + ', solo l\'inizio: il discorso continua qui]\n' + d.slice(0, k >= 0 && k < 800 ? k + 1 : 800);
-        }
-        return out;
-    }
     const didascalia = Locale.didascalia;
     const figureDi = (sc, t) => pagDi(sc, t).filter(p => didascalia(p.testo)).slice(0, 2);
     const pl = () => caricaChunk('pagina-libro.js', () => typeof PaginaLibro !== 'undefined');
@@ -178,15 +163,44 @@ const Lezione = (() => {
         const pp = (x) => x.map(p => '[p. ' + p.s + ']').join(', ');
         const testo = fa((si.length ? '\nLe immagini allegate sono le pagine ' + pp(si) + ', con figure o tabelle: se servono al concetto, '
             + 'usale (cosa mostrano, come leggerle) citando la pagina; se non servono, ignorale.' : '')
-            + (no.length ? '\nNelle pagine ' + pp(no) + ' c\'è una figura o una tabella che non vedi: se serve al concetto, rimanda al libro, senza descriverla.' : ''));
+            + (no.length ? '\nNelle pagine ' + pp(no) + ' c\'è una figura o una tabella che non vedi: se serve al concetto, rimanda al libro, senza descriverla né dire che non la vedi.' : ''));
         return si.length ? [{ type: 'text', text: testo }, ...img.filter(Boolean).map(u => ({ type: 'image_url', image_url: { url: u } }))] : testo;
     }
     const chiaveMat = (m) => 'livello lezione ' + String(m || '').toLowerCase().trim();
     const preferito = (m) => { const x = MemoriaIA.migliori('spiegazioni', 'livello', 99).find(y => y.k === chiaveMat(m)); return x ? liv(x.v) : undefined; };
-    function memoria(c) {
-        const d = MemoriaIA.migliori('spiegazioni', 'termine', 3, c).map(x => x.k);
-        return (d.length ? '\nConcetti che lo studente ha sbagliato di recente: ' + d.join('; ') + '. Spiegali con più cura.' : '') + MemoriaIA.linee('spiegazioni', 4);
+    function bordi(p, t) {
+        const riga = (x) => x.testo.replace(/\s+/g, ' ').trim(), a = p[0], z = p[p.length - 1];
+        const prima = t.find(x => x.n === a.n - 1), dopo = t.find(x => x.n === z.n + 1);
+        let out = '';
+        if (prima && /^\p{Ll}/u.test(riga(a)))
+            out += '\n\n[p. ' + prima.s + ', solo la fine: il discorso comincia qui]\n' + riga(prima).slice(-600);
+        if (dopo && !/[.!?…:;»"”)\]]$/.test(riga(z))) {
+            const d = riga(dopo), k = d.search(/[.!?…](\s|$)/);
+            out += '\n\n[p. ' + dopo.s + ', solo l\'inizio: il discorso continua qui]\n' + d.slice(0, k >= 0 && k < 800 ? k + 1 : 800);
+        }
+        return out;
     }
+    function conosce(sc) {
+        const m = new Map(), oggi = ymd(new Date());
+        for (const z of tutte())
+            for (const s of z.schermate) {
+                const e = s.domande.filter(d => !d.nonConta && d.esiti?.length).map(d => d.esiti.slice(-1)[0]);
+                if (e.length > 1)
+                    m.set(s.concetto, !e.includes(0));
+            }
+        for (const x of Stato.tutti('memoria'))
+            if (!x.deleted && x.etichetta && !x.ripiego) {
+                const s = Concetti.stato(x, oggi).stato;
+                if (s !== 'non_verificato')
+                    m.set(x.etichetta, /onsolida(mento|to)$/.test(s));
+            }
+        for (const x of MemoriaIA.migliori('spiegazioni', 'termine', 99))
+            m.set(x.k, false);
+        const v = [...m];
+        return { sa: v.filter(x => x[1] && x[0] !== sc.concetto).map(x => x[0]), fragili: v.filter(x => !x[1]).map(x => x[0]) };
+    }
+    const memoria = (sc, t) => { const c = conosce(sc); return TestoWind.studente(c.sa, c.fragili, sc.concetto + ' ' + pagDi(sc, t).map(p => p.testo).join(' ')) + MemoriaIA.linee('spiegazioni', 4); };
+    const libroDi = new Map();
     function metti(sc, liv, testo, modello) {
         const altri = { ...(sc.altri || {}) };
         if (sc.testo && sc.livello !== liv)
@@ -200,6 +214,10 @@ const Lezione = (() => {
     const inCorso = new Map(), ascolta = new Map();
     const chiave = (lz, i) => lz.id + '|' + i + '|' + lz.livello;
     const SENZA = 'Da completare in Claude: questa parte non è ancora scritta';
+    const condivise = (lz, i, mie) => mie.map(p => {
+        const v = lz.schermate.map((a, k) => ({ a, k })).filter(({ a, k }) => k !== i && a.pagine.includes(p.n)).slice(0, 5);
+        return v.length ? ' La p. ' + p.s + ' serve anche a ' + v.map(({ a, k }) => '«' + a.concetto + '» (' + (k < i ? 'già spiegato' : 'viene dopo') + ')').join(', ') + ': lascia a loro la loro parte.' : '';
+    }).join('');
     function genera(lz, t, i) {
         const sc = lz.schermate[i], liv = lz.livello, k = chiave(lz, i);
         if (!sc || (sc.testo && sc.livello === liv))
@@ -214,9 +232,21 @@ const Lezione = (() => {
             return Promise.reject(Error(SENZA));
         let p = inCorso.get(k);
         if (!p) {
-            p = conCarattere(t.map(x => x.testo).join(' '), car => messaggio(lz, sc, t, f => prompt(sc, t, liv, f + car, lz.schermate.slice(0, lz.schermate.indexOf(sc)).map(x => x.concetto))).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x))))
-                .then(r => { if (!r.testo)
-                throw Error('risposta vuota'); metti(sc, liv, Locale.nonDalLibro(r.testo), r.modello); void salva(lz); })
+            p = conTesto().then(() => {
+                const mie = pagDi(sc, t), gia = lz.schermate.slice(0, i), ric = TestoWind.richiami(sc.concetto, mie, libroDi.get(lz.id) || t, gia), pag = t.concat(ric.map(x => x.p).filter(x => !t.includes(x) && !t.some(y => y.n === x.n)));
+                const ctx = { concetto: sc.concetto, istr: ISTR[liv], pagine: pagineTesto(mie, 6000) + bordi(mie, t), mie, gia, altri: condivise(lz, i, mie), ...conosce(sc), linee: MemoriaIA.linee('spiegazioni', 4), ric };
+                return TestoWind.conCarattere(pag, car => messaggio(lz, sc, t, f => TestoWind.prompt(ctx, f + car)).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x))))
+                    .then(r => {
+                    if (!r.testo)
+                        throw Error('risposta vuota');
+                    const oltre = ric.map(x => x.p.s), x = TestoWind.ripulisci(r.testo, pag, oltre, gia.map(y => y.testo));
+                    metti(sc, liv, x, r.modello);
+                    const e = oltre.filter(s => Array.from(x.matchAll(CIT)).some(y => y[2] === s || y[3] === s));
+                    if (e.length)
+                        sc.ric = [...new Set([...(sc.ric || []), ...e])];
+                    void salva(lz);
+                });
+            })
                 .finally(() => inCorso.delete(k));
             inCorso.set(k, p);
         }
@@ -224,7 +254,7 @@ const Lezione = (() => {
     }
     const ordina = (q, op) => op.sort((a, b) => impronta(q + a) < impronta(q + b) ? -1 : 1);
     function domandeDa(j) {
-        const o = ogg(j), out = [];
+        const o = ogg(j), out = [], str = (x) => Locale.lettere(typeof x === 'string' ? x : '');
         for (const x of lista(o?.domande).map(ogg)) {
             if (!x || out.length >= 5)
                 continue;
@@ -241,7 +271,7 @@ const Lezione = (() => {
     const pagDi = (sc, t) => { const x = t.filter(p => sc.pagine.includes(p.n)); return x.length ? x : t; };
     const promptDom = (sc, t, fig = '') => 'Sei Wind, il tutor dell\'app. Scrivi le domande di verifica sul concetto «' + sc.concetto + '», in italiano, dalle pagine qui sotto.\n'
         + 'Da 2 a 5 domande a scelta multipla, una per ogni punto chiave del concetto, con 4 opzioni plausibili e una sola giusta; poi una domanda «Perché…?» '
-        + 'a risposta libera su una causa o un meccanismo. ' + Locale.REGOLA_LUNGA + ' Usa SOLO le pagine: ogni spiegazione e la risposta attesa finiscono con [p. N].\n'
+        + 'a risposta libera su una causa o un meccanismo. ' + Locale.REGOLA_LUNGA + ' Usa SOLO le pagine: ogni spiegazione e la risposta attesa finiscono con [p. N]. «spieg» si legge dopo il verdetto: non dire se è giusto o sbagliato. ' + carattereWind('nota') + '. Domande, opzioni e «attesa» neutre.\n'
         + 'Solo JSON: {"domande":[{"q":"…","opts":["…","…","…","…"],"giusta":"testo identico dell\'opzione giusta","spieg":"perché è giusta [p. N]"}],'
         + '"perche":{"q":"Perché …?","attesa":"risposta attesa in 1-2 frasi [p. N]"}}' + fig + '\n\n' + pagineTesto(pagDi(sc, t), 6000);
     function generaDomande(lz, t, i) {
@@ -252,7 +282,7 @@ const Lezione = (() => {
             return Promise.reject(Error(SENZA));
         let p = inCorso.get(k);
         if (!p) {
-            p = messaggio(lz, sc, t, f => promptDom(sc, t, f)).then(c => IA.chiedi([{ role: 'user', content: c }], 'genera', { livello: livelloAI('domande'), tronca: false }))
+            p = conTesto().then(() => messaggio(lz, sc, t, f => promptDom(sc, t, f))).then(c => IA.chiedi([{ role: 'user', content: c }], 'genera', { livello: livelloAI('domande'), tronca: false }))
                 .then(r => { const d = domandeDa(r.j); if (!d.length)
                 throw Error('nessuna domanda valida nella risposta'); return lunghe(lz, sc, i, d).then(() => { sc.domande = d; void salva(lz); }); })
                 .finally(() => inCorso.delete(k));
@@ -277,7 +307,7 @@ const Lezione = (() => {
     async function giudica(d, risposta) {
         const r = await IA.chiedi([{ role: 'user', content: 'Valuta la risposta di uno studente alla domanda «' + d.q + '».\nRisposta attesa (dal libro): «' + d.giusta
                     + '»\nRisposta dello studente: «' + risposta + '»\nÈ giusta se contiene l\'idea centrale, anche con parole diverse; le piccole imprecisioni non contano. '
-                    + 'Solo JSON: {"ok":true|false,"commento":"1-2 frasi in italiano: cosa va e cosa manca"}' }], 'genera', { livello: livelloAI('domande'), tronca: false });
+                    + '«commento», solo con la risposta attesa. Se è sbagliata: ' + carattereWind('errore') + '. Se è giusta, stesso tono: che cosa l\'ha resa giusta. Forme neutre. Solo JSON: {"ok":true|false,"commento":"2-3 frasi in italiano: cosa va e cosa manca"}' }], 'genera', { livello: livelloAI('domande'), tronca: false });
         const o = ogg(r.j);
         if (!o || typeof o.ok !== 'boolean')
             throw Error('giudizio illeggibile');
@@ -289,14 +319,14 @@ const Lezione = (() => {
         + 'Rispiega SOLO il punto sbagliato in un altro modo rispetto alla spiegazione già data (un esempio concreto diverso o parole più semplici), in italiano, '
         + 'in 1-2 paragrafi brevi che finiscono con [p. N]. Usa SOLO le pagine qui sotto.' + (IN_ARTEFATTO ? '\nPoi una riga con solo === e sotto una variante della domanda sullo stesso punto, '
         + 'con parole e opzioni diverse, in JSON: {"q":"…","opts":["…","…","…","…"],"giusta":"testo identico dell\'opzione giusta","spieg":"perché è giusta [p. N]"}' : '')
-        + memoria(sc.concetto) + carattereWind() + '\n\n' + (t.length ? pagineTesto(pagDi(sc, t), 6000) : '[spiegazione già data, dalle pagine]\n' + sc.testo);
+        + memoria(sc, t) + carattereWind() + '\n\n' + (t.length ? pagineTesto(pagDi(sc, t), 6000) : '[spiegazione già data, dalle pagine]\n' + sc.testo);
     const riparando = new Map(), ascoltaR = new Map();
     const effimere = new WeakMap();
     function ripara(lz, t, sc, d) {
         let p = riparando.get(d);
         if (!p) {
             MemoriaIA.nota('spiegazioni', 'termine', sc.concetto, lz.materia || null);
-            p = chiedi('ripara', [{ role: 'user', content: promptRip(sc, d, t) }], x => ascoltaR.get(d)?.(x.split(/\n\s*===/)[0])).then(r => {
+            p = conTesto().then(() => chiedi('ripara', [{ role: 'user', content: promptRip(sc, d, t) }], x => ascoltaR.get(d)?.(x.split(/\n\s*===/)[0]))).then(r => {
                 const [testo, js] = r.testo.split(/\n\s*===+\s*\n?/);
                 if (!testo.trim())
                     throw Error('risposta vuota');
@@ -309,7 +339,7 @@ const Lezione = (() => {
                 catch (_) { }
                 if (w && Locale.lungheDaRiparare([w]).da.length)
                     w.nonConta = true;
-                d.ripara = testo.trim();
+                d.ripara = Locale.glosse(Locale.lettere(testo.trim()));
                 d.rmod = r.modello;
                 if (w)
                     sc.domande.splice(sc.domande.indexOf(d) + 1, 0, { ...w, variante: true });
@@ -388,6 +418,8 @@ const Lezione = (() => {
             void salva(lz);
             disegna();
             su();
+            if (d > 0)
+                riposa(avanti);
         };
         const ultimo = (d) => (d.esiti || []).slice(-1)[0];
         const consiglia = (sc) => {
@@ -539,9 +571,9 @@ const Lezione = (() => {
             figure(sc);
             if (sc.testo && sc.livello === lz.livello || sc.altri?.[lz.livello]) {
                 void genera(lz, t, i);
-                const cv = controllo(sc.testo, t);
-                testo.replaceChildren(...righe(sc.testo, lib, ok, nuovo, cv));
-                fonti.textContent = frase(citazioni(sc.testo, Array.from(ok)), cv);
+                const cv = controllo(sc.testo, t), okS = new Set([...ok, ...(sc.ric || []).map(x => x.toLowerCase())]);
+                testo.replaceChildren(...righe(sc.testo, lib, okS, nuovo, cv));
+                fonti.textContent = frase(citazioni(sc.testo, Array.from(okS)), cv);
                 mod.textContent = nomeModello(sc.modello);
                 verifica(i);
                 if (!ultima)
@@ -592,7 +624,7 @@ const Lezione = (() => {
         v.corpo.append(st);
         void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', libroId + ':' + pag[0] + '-' + pag[pag.length - 1], v.corpo), () => undefined);
         try {
-            await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined')]);
+            await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTesto()]);
             const pagine = await testoLibro(lib).catch(async (e) => {
                 if (!IN_ARTEFATTO)
                     return [];
@@ -600,6 +632,9 @@ const Lezione = (() => {
                 return FontiStudioDrive.pagineLezione(lib, lz.pagine, e);
             });
             const dentro = new Set(lz.pagine), t = pagine.filter(p => dentro.has(p.n)).map(p => ({ ...p, s: etichetta(lib, p.n) }));
+            libroDi.clear();
+            if (pagine.length > t.length)
+                libroDi.set(lz.id, pagine.map(p => ({ ...p, s: etichetta(lib, p.n) })));
             const scansione = t.every(p => p.testo.trim().length < 50);
             if (IN_ARTEFATTO && scansione && !t.length)
                 throw Error('le pagine non hanno testo da leggere (scansione senza OCR?)');
@@ -667,5 +702,5 @@ const Lezione = (() => {
         }, () => undefined);
         return apri(id, n, { titolo: z?.titolo || (p.unita || []).find(u => u.uid === v.uid)?.titolo || v.t, piano: v.k, alChiudi: fine });
     }
-    return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, dividi, domandeDa, apri, daStudia, perConcetto, dalPiano };
+    return { idDi, pulisci, prendi, tutte, salva, nuova, livelloAI, chiedi, citazioni, controllo, dividi, domandeDa, condivise, apri, daStudia, perConcetto, dalPiano };
 })();

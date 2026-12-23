@@ -33,3 +33,42 @@ async function PdfPerAppunti() {
     }
     return { f: new File([b], titolo + '.pdf', { type: 'application/pdf' }), da, max };
 }
+
+async function appuntiDaDrive(voci, percorso = '', conflitti = [0]) {
+    let n = 0;
+    for (const v of voci) {
+        if (v.mimeType === 'application/vnd.google-apps.folder') {
+            n += await appuntiDaDrive(await Drive.elencaCompleti(v.id), percorso + ' ' + v.name, conflitti);
+            continue;
+        }
+        if (!/\.(md|markdown|txt)$/i.test(v.name))
+            continue;
+        let testo = (await Drive.scaricaTesto(v.id)).replace(/^\uFEFF/, '').replace(/\r/g, '');
+        let titolo = v.name.replace(/\.(md|markdown|txt)$/i, '');
+        const t1 = /^#\s+(.+)\n+/.exec(testo);
+        if (t1) {
+            titolo = t1[1].trim();
+            testo = testo.slice(t1[0].length);
+        }
+        let a = Appunti.tutti().find(x => x.fonte && x.fonte.id === v.id) || Appunti.nuovo({ fonte: { id: v.id } });
+        if (a.testo === testo && a.titolo === titolo)
+            continue;
+        const f = a.fonte, mio = a.testo.trim() !== '' && (f.h ? f.h !== Appunti.firma(a.titolo, a.testo) : !!f.agg && a.updatedAt > daYmd(f.agg).getTime() + 864e5);
+        if (mio) {
+            const c = Appunti.nuovo({ titolo: a.titolo + ' (modifiche nell’app, ' + dataBreve(new Date()) + ')', testo: a.testo, riassunto: a.riassunto, sub: a.sub, micro: a.micro, subMano: a.subMano });
+            Stato.salva(c);
+            Appunti.sincronizzaCarte(c);
+            conflitti[0]++;
+        }
+        a = { ...a, titolo, testo, fonte: { id: v.id, agg: ymd(new Date()), h: Appunti.firma(titolo, testo) } };
+        const col = Carte.collega(titolo, percorso).sub ? Carte.collega(titolo, percorso) : Carte.collega(v.name.replace(/\.(md|markdown|txt)$/i, ''), percorso);
+        if (col.sub) {
+            a.sub = col.sub;
+            a.micro = col.micro;
+        }
+        Stato.salva(a);
+        Appunti.sincronizzaCarte(a);
+        n++;
+    }
+    return n;
+}

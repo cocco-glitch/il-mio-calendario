@@ -333,7 +333,7 @@ const Ponte = (() => {
     }
     async function aggiorna(forza = false) {
         for (let giro = 0;; giro++) {
-            const fs = (await Drive.cerca('dati.p')).filter(delPonte), p1 = fs.find(f => f.name === nome(0));
+            const fs = (await Drive.cerca('dati.p', '', true)).filter(delPonte), p1 = fs.find(f => f.name === nome(0));
             if (!p1)
                 return { stato: 'assente', cambiati: 0, totale: 0, salvatoIl: '' };
             const l = leggi(KL);
@@ -344,7 +344,7 @@ const Ponte = (() => {
             const p0 = i0.pos === 'b' ? 'b' : 'a';
             const x = i0.formato === F2 ? await (async () => {
                 for (const pos of [p0, p0 === 'a' ? 'b' : 'a']) {
-                    const fs2 = await Drive.cerca('dati.' + pos + '.p'), d0 = fs2.find(f => f.name === nomeS(pos, 0));
+                    const fs2 = await Drive.cerca('dati.' + pos + '.p', '', true), d0 = fs2.find(f => f.name === nomeS(pos, 0));
                     const y = d0 && await parti(fs2, d0, F2, i => nomeS(pos, i)).catch(() => null);
                     if (y)
                         return { records: y.records, prima: { ...y.prima, uniti: i0.uniti } };
@@ -365,6 +365,7 @@ const Ponte = (() => {
                 if (r && r.id)
                     vers[r.id] = r.updatedAt || 0;
             ricorda(KV, vers);
+            ricevuta(vers, Date.parse(x.prima.salvatoIl) || 0);
             if (cambiati)
                 Drive.programma();
             Scambio.segna('r', x.records.length);
@@ -373,10 +374,32 @@ const Ponte = (() => {
     }
     const FC = 'imc-ponte-claude-1', KU = 'imc-ponte-uscito', DI_C = /^claude\.([\w-]+)\.p(\d+)\.json$/;
     const nomeC = (serie, i) => 'claude.' + serie + '.p' + (i + 1) + '.json';
-    const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l', KP = 'imc-ponte-pulisci', KM = 'imc-ponte-mandati';
+    const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l', KP = 'imc-ponte-pulisci', KM = 'imc-ponte-mandati', KN = 'imc-ponte-rimandati', KO = 'imc-ponte-orfani';
     const TRASPORTO = /large|risposto|no reply|request failed|time|network|fetch/i;
     let vers = null, cartella = '', giaC = -1e9;
     const versioni = () => { const x = vers || leggi(KV); return Object.keys(x).length ? vers = x : null; };
+    function ricevuta(v, salvato) {
+        const m = leggi(KM), volte = leggi(KN);
+        let cambi = false;
+        for (const id in volte)
+            if (!(id in m) || (v[id] ?? -1) >= volte[id][0]) {
+                delete volte[id];
+                cambi = true;
+            }
+        if (salvato > (Number(leggi(KU).t) || 0) + 3e5)
+            for (const id in m) {
+                const n = volte[id]?.[0] === m[id] ? volte[id][1] : 0;
+                if ((v[id] ?? -1) < m[id] && n < 3) {
+                    volte[id] = [m[id], n + 1];
+                    delete m[id];
+                    cambi = true;
+                }
+            }
+        if (cambi) {
+            ricorda(KM, m);
+            ricorda(KN, volte);
+        }
+    }
     async function versoPwa(ora = Date.now()) {
         const v = versioni(), m = leggi(KM), u = (r) => r.updatedAt || 0;
         if (!cartella || !v)
@@ -397,7 +420,8 @@ const Ponte = (() => {
                 break;
             }
             catch (e) {
-                if (!TRASPORTO.test(String(e?.message || e)) || lim < 8192 || ++tentativi >= 10)
+                ricorda(KO, { s: (leggi(KO).s || []).concat(serie).slice(-50) });
+                if (!TRASPORTO.test(String(e?.message || e)) || lim < 1024 || ++tentativi >= 10)
                     throw e;
                 lim = Math.min(lim, s) >> 1;
             }
@@ -449,12 +473,15 @@ const Ponte = (() => {
         }
         let n = 0;
         if (nuove.length) {
-            const { c, n: m } = await unisci([...tutti.values()]);
+            const io = Privacy.accLocale(), presi = [...tutti.values()].filter(r => !io || !r.acc || r.acc === io), altrui = tutti.size - presi.length;
+            const { c, n: m } = await unisci(presi);
             n = m;
+            if (n)
+                Drive.programma();
             Scambio.segna('r', tutti.size);
             const quando = nuove.length < 2 ? data(da) : ' (' + nuove.length + ' invii' + (giorno(da) && giorno(a) ? ', dal ' + giorno(da) + ' al ' + giorno(a) : '') + ')';
-            if (c.nuovi + c.aggiornati + c.saltati)
-                avviso('Da Claude' + quando + ': ' + Riepilogo.frase(c) + '.', 8000);
+            if (c.nuovi + c.aggiornati + c.saltati + altrui)
+                avviso('Da Claude' + quando + ': ' + Riepilogo.frase(c) + (altrui ? ' · ' + altrui + ' di un altro account, non presi' : '') + '.', 8000);
         }
         if (nuove.length || uniti.length !== prima.length)
             ricorda(KC, { s: uniti.concat(nuove).slice(-500) });
@@ -465,13 +492,15 @@ const Ponte = (() => {
     let pulendo = null, sposta = true;
     function pulisci() {
         return pulendo || (pulendo = (async () => {
-            const s = (leggi(KP).s || []);
+            const s = (leggi(KP).s || []).concat((leggi(KO).s || []));
             if (!IN_ARTEFATTO || !sposta || !cartella || !s.length)
                 return 0;
             const fs = (await Drive.elencaTutti(cartella)).filter(f => { const m = DI_C.exec(f.name); return !!m && s.includes(m[1]); });
-            if (!fs.length)
+            if (!fs.length) {
+                ricorda(KO, {});
                 return 0;
-            const cestino = (await Drive.cercaCartelle('_cestino app')).find(c => c.name === '_cestino app');
+            }
+            const cestino = (await Drive.cercaCartelle('_cestino app', true)).find(c => c.name === '_cestino app');
             if (!cestino)
                 return 0;
             let n = 0;
@@ -544,4 +573,44 @@ const Ponte = (() => {
         }
     }
     return { forse, aggiorna, daPwa, versoPwa, daClaude, pulisci, esito };
+})();
+
+const Doppioni = (() => {
+    async function trova() {
+        const app = await Drive.omonimi(CARTELLA_APP, 'root', true), dati = [];
+        for (const a of app)
+            for (const d of await Drive.omonimi('dati', a, true))
+                dati.push(...await Drive.omonimi('dati.json', d));
+        return { app, dati };
+    }
+    async function unisci(l, email) {
+        const dopo = [];
+        let n = 0;
+        for (const f of l) {
+            const m = f.mio && await Drive.firmaDati(f.id).catch(() => ''), j = await Drive.scaricaTesto(f.id).then(t => JSON.parse(t), () => null), r = Array.isArray(j) ? j : j?.records;
+            if (!Array.isArray(r) || Number(j.schemaVersion) > SCHEMA_DATI)
+                continue;
+            Stato.unisci(r.filter(x => !x.acc || x.acc === email.toLowerCase()));
+            n++;
+            if (m)
+                dopo.push([f.id, m]);
+        }
+        return { n, dopo };
+    }
+    async function rinomina(l) {
+        for (const [id, m] of l)
+            if (await Drive.firmaDati(id).catch(() => '') === m)
+                await Drive.api('files/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'dati-unito-' + ymd(new Date()) + '-' + hm(new Date()).replace(':', '') + '.json' }), query: { fields: 'id' } }).catch(e => console.warn('Drive: doppione non rinominato', e));
+        avviso('Su Drive i dati erano in più file: li ho uniti in uno. Niente è stato eliminato.', 8000);
+    }
+    async function copiaDelGiorno(testo) {
+        const nome = 'dati-' + ymd(new Date()) + '.json', dir = Drive.idCartella('backup');
+        if (await Drive.trovaFile(nome, dir))
+            return;
+        await Drive.carica(nome, dir, testo, 'application/json');
+        const tutti = (await Drive.elenca(dir, " and name contains 'dati-'")).sort((a, b) => a.name < b.name ? 1 : -1);
+        for (const f of tutti.slice(30))
+            await Drive.api('files/' + f.id, { method: 'PATCH', query: { addParents: Drive.idCartella('_cestino app'), removeParents: dir, fields: 'id' } });
+    }
+    return { trova, unisci, rinomina, copiaDelGiorno };
 })();

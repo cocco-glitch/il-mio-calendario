@@ -14,7 +14,7 @@ const AdattaPiano = (() => {
         return m;
     }
     const usoPronto = () => caricaChunk('uso.js', () => typeof Uso !== 'undefined').catch(() => undefined);
-    const dataFatta = (k, d) => { return Studio.prog('step-' + k)?.data || d; };
+    const dataFatta = (k, d) => Studio.prog('step-' + k)?.data || d;
     function stato(p, reali = minutiPerVoce()) {
         let prev = 0, real = 0;
         const fatti = {}, tutte = voci(p).filter(x => !x.v.speciale && !x.v.isRipassoFSRS && x.v.uid && x.v.min), finita = (v) => Studio.stepFatto(v.k, p), intera = (v) => (v.intero || [v.min])[0];
@@ -88,27 +88,20 @@ const AdattaPiano = (() => {
         if (s.ritmo !== 1)
             n.ritmo = s.ritmo;
         conAvvisi(n);
-        if (p.deload && !v0)
+        if (!v0)
             n.deload = p.deload;
-        if (p.avvisiCopertura)
-            n.avvisiCopertura = p.avvisiCopertura;
-        if (p.programma)
-            n.programma = p.programma;
-        for (const g of p.giorni) {
+        n.avvisiCopertura = p.avvisiCopertura;
+        n.programma = p.programma;
+        for (const g of [...p.giorni].reverse()) {
             if (dlo && g.data >= oggiV && g.data < oggi) {
                 n.giorni.push(g);
                 continue;
             }
-            if (g.data > oggiV)
-                continue;
-            const fatte = g.voci.filter(x => !x.speciale && Studio.stepFatto(x.k, p));
-            if (!fatte.length)
-                continue;
-            const d = n.giorni.find(x => x.data === g.data);
-            if (d)
-                d.voci = fatte.concat(d.voci.filter(x => !fatte.some(y => y.k === x.k)));
-            else
-                n.giorni.push({ data: g.data, voci: fatte });
+            for (const x of [...g.voci].reverse())
+                if (!x.speciale && Studio.stepFatto(x.k, p)) {
+                    const data = g.data > oggiV ? dataFatta(x.k, oggiV) : g.data;
+                    (n.giorni.find(y => y.data === data) || n.giorni[n.giorni.push({ data, voci: [] }) - 1]).voci.unshift(x);
+                }
         }
         n.giorni.sort((a, b) => a.data < b.data ? -1 : 1);
         n.giorniTeoria = n.giorni.length;

@@ -32,12 +32,9 @@ const Backup = (() => {
             try {
                 const d = JSON.parse(await f.text()), lista = Array.isArray(d) ? d : d && Array.isArray(d.records) ? d.records : null;
                 if (!lista)
-                    throw new Error('nessun elenco di record');
-                recs.push(...lista);
-                if (d.allegati && typeof d.allegati === 'object')
-                    for (const [k, v] of Object.entries(d.allegati))
-                        if (typeof v === 'string')
-                            allegati[k] = v;
+                    throw Error('nessun elenco di record');
+                recs.push(...lista.map((r) => UnioneCampi.notifiche(r, imp())));
+                Object.assign(allegati, d.allegati);
                 if (typeof d.esportatoIl === 'string' && d.esportatoIl > data)
                     data = d.esportatoIl;
             }
@@ -50,7 +47,15 @@ const Backup = (() => {
             avviso(rotti ? 'File non valido: non è un backup di Il mio calendario.' : 'Il backup è vuoto.');
             return null;
         }
-        return { recs, allegati, data, rotti };
+        const r = await perMe(recs);
+        return r && { recs: r, allegati, data, rotti };
+    }
+    async function perMe(recs) {
+        const io = Privacy.accLocale(), altrui = recs.filter((r) => io && r && r.acc && r.acc !== io);
+        if (!altrui.length)
+            return recs;
+        const s = await chiedi('Dati di un altro account', [{ testo: 'Importa come miei', valore: 'miei' }, ...(altrui.length < recs.length ? [{ testo: 'Solo quelli già miei', valore: 'solo' }] : [])], altrui.length + ' elementi su ' + recs.length + ' sono di ' + altrui[0].acc + '. «Importa come miei» li copia nell’account ' + io + ', su tutti i suoi dispositivi; nell’altro account restano com’erano.');
+        return s === 'miei' ? recs.filter(r => r?.type !== 'dispositivo' || !altrui.includes(r)).map(r => r?.acc ? { ...r, acc: io } : r) : s === 'solo' ? recs.filter(r => !altrui.includes(r)) : null;
     }
     async function importa(files) {
         const x = await leggiFile(files);
@@ -60,7 +65,7 @@ const Backup = (() => {
     async function metti(allegati) {
         let img = 0;
         for (const [rif, d] of Object.entries(allegati))
-            if (d.startsWith('data:') && Allegati.rifDi(d) === rif && await Allegati.metti(d))
+            if (/^data:/.test(d) && Allegati.rifDi(d) === rif && await Allegati.metti(d))
                 img++;
         return img;
     }
@@ -78,6 +83,7 @@ const Backup = (() => {
             return;
         const img = await metti(x.allegati);
         Stato.unisci(x.recs, 'unisci');
+        Drive.programma();
         applicaTema();
         Scambio.segna('r', x.recs.length);
         avviso('Da Claude: ' + Riepilogo.frase(c) + (img ? ', ' + immagini(img) : '') + '.', 8000);
@@ -96,23 +102,9 @@ const Backup = (() => {
         const img = await metti(allegati);
         const c = Riepilogo.conta(recs, scelta);
         Stato.unisci(recs, scelta);
+        Drive.programma();
         applicaTema();
         avviso((scelta === 'ripristina' ? 'Ripristinato: ' : 'Importato: ') + Riepilogo.frase(c) + (nImg ? ', ' + immagini(img) + ' su ' + nImg : '') + nota + '.', 8000);
-    }
-    function esportaMazzo(m) {
-        const riga = (a) => a.map(x => (x || '').replace(/[\t\r\n]+/g, ' ')).join('\t'), carte = Carte.carteDi(m.id);
-        const nome = (m.nome || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Mazzo';
-        const salva = (righe, file) => h('a', { download: file + '.txt',
-            href: URL.createObjectURL(new Blob([righe.join('\n')], { type: 'text/plain' })) }).click();
-        const base = carte.filter(c => c.tipo !== 'cloze').map(c => riga([c.f, c.r]));
-        const buchi = carte.filter(c => c.tipo === 'cloze').map(c => riga([c.f.replace(/\{\{((?:[^{}]|\{[^{}]*\})+)\}\}/g, '{{c1::$1}}'), c.r]));
-        if (base.length || !buchi.length)
-            salva(['#separator:tab', '#html:false', '#columns:Fronte\tRetro', ...base], nome);
-        if (buchi.length)
-            salva(['#separator:tab', '#html:false', '#notetype:Cloze', '#columns:Testo\tExtra', ...buchi], nome + ' (completamento)');
-        if (base.length && buchi.length)
-            avviso('Scaricati 2 file: «' + nome + '» (carte base) e «' + nome + ' (completamento)» da importare in Anki con il tipo «Cloze».');
-        return (base.length || !buchi.length ? 1 : 0) + (buchi.length ? 1 : 0);
     }
     async function copie() {
         const l = await CopieLocali.elenco();
@@ -128,5 +120,5 @@ const Backup = (() => {
             location.reload();
         }
     }
-    return { esporta, importa, porta, prendi, copie, riepilogo, esportaMazzo, cancellaQui };
+    return { esporta, importa, porta, prendi, copie, riepilogo, cancellaQui };
 })();

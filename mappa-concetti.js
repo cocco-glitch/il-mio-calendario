@@ -127,7 +127,7 @@ const MappaConcetti = (() => {
     const stamp = (l, pf) => l.mappa && typeof MappaPagine !== 'undefined' ? numero(MappaPagine.aStampata(l.mappa, pf)) : pf;
     function aggiungiConcetti(m, l) {
         const c = concetti(l), ci = new Set(m.nodi.map(n => n.con).filter(Boolean)), molti = c.size > 15;
-        let k = m.nodi.reduce((a, n) => Math.max(a, +n.id.slice(1) || 0), 0), nuovi = 0;
+        let nuovi = 0;
         for (const [key, x] of [...c].sort((a, b) => a[1].k - b[1].k || a[1].pf - b[1].pf)) {
             if (ci.has('c:' + key))
                 continue;
@@ -137,7 +137,7 @@ const MappaConcetti = (() => {
                 if (n)
                     padre = n.id;
                 else {
-                    const y = { id: 'n' + (++k), t: String(v.capitolo).replace(/^\s*\d{1,3}(\.\d{1,3})*\.?\s+/, '').trim().slice(0, 200) || String(v.capitolo).trim(), padre, con: vk }, p = numero(v.pagina);
+                    const y = { id: 'n' + impronta(vk), t: String(v.capitolo).replace(/^\s*\d{1,3}(\.\d{1,3})*\.?\s+/, '').trim().slice(0, 200) || String(v.capitolo).trim(), padre, con: vk }, p = numero(v.pagina);
                     if (p)
                         y.p = p;
                     if (molti)
@@ -146,7 +146,7 @@ const MappaConcetti = (() => {
                     padre = y.id;
                 }
             }
-            const z = { id: 'n' + (++k), t: x.t, padre, con: 'c:' + key }, p = stamp(l, x.pf);
+            const z = { id: 'n' + impronta('c:' + key), t: x.t, padre, con: 'c:' + key }, p = stamp(l, x.pf);
             if (p)
                 z.p = p;
             m.nodi.push(z);
@@ -219,9 +219,10 @@ const MappaConcetti = (() => {
             return;
         let m = delConcetti(id), n = 0;
         if (m) {
+            const era = JSON.parse(JSON.stringify(m));
             n = aggiungiConcetti(m, l);
             if (n)
-                await Stato.salva(m);
+                await Stato.salva(m, false, era);
         }
         else {
             const x = daConcetti(l);

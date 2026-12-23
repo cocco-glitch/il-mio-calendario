@@ -34,7 +34,7 @@ const Spazio = (() => {
                     void Proteggi.caricaAudio(); } });
             righe.push(h('div.widget-riga', null, h('span.nome', null, 'Audio su Drive («Lezioni audio»)'), h('label.interruttore', null, cb, h('span'))));
         }
-        const libri = Stato.tutti('libro').filter(l => !l.deleted && l.pdf.length), leg = h('div.tenue.piccolo');
+        const libri = Stato.tutti('libro').filter(l => !l.deleted && (l.pdf || []).length), leg = h('div.tenue.piccolo');
         if (libri.length && (IN_ARTEFATTO || Drive.collegato)) {
             righe.push(leg);
             void caricaFontiDrive().then(() => FontiStudioDrive.leggibili(libri)).then(({ n, di, mancano: m }) => {

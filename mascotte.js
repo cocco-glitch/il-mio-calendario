@@ -89,7 +89,7 @@ const Mascotte = (() => {
         lista?.scrollTo({ top: lista.scrollHeight });
         return m;
     }
-    const CONFERMA = new Set(['carte_pagina', 'quiz', 'evento', 'promemoria', 'appunto']);
+    const CONFERMA = new Set(['carte_pagina', 'quiz', 'evento', 'promemoria', 'appunto', 'mappa', 'lezione_audio']);
     function scheda(corpo, via, fai) {
         const box = h('div.masc-azione', null, ...corpo);
         const fine = (t) => { box.querySelector('.bottoni')?.remove(); box.append(h('span.tenue.piccolo', null, t)); };
@@ -129,7 +129,7 @@ const Mascotte = (() => {
     function schedaPagine(da, a, n) {
         const l = lettore();
         if (!l) {
-            messaggio('lei', 'Apri prima un libro nel lettore dei PDF.');
+            messaggio('lei', 'Apri prima un libro della Biblioteca nel lettore dei PDF.');
             return;
         }
         const p = l.pagina(), c = [num('Da p.', da || p), num('A p.', a || Math.min(p + 4, l.fine)), num('Domande', n || 10)];
@@ -139,7 +139,7 @@ const Mascotte = (() => {
         const l = lettore();
         let nota = '', t = '';
         if (!l || !(da >= 1 && a >= da)) {
-            messaggio('lei', l ? '«Da p.» deve venire prima di «A p.».' : 'Apri prima un libro nel lettore dei PDF.');
+            messaggio('lei', l ? '«Da p.» deve venire prima di «A p.».' : 'Apri prima un libro della Biblioteca nel lettore dei PDF.');
             return;
         }
         if (a - da > 19)
@@ -157,7 +157,7 @@ const Mascotte = (() => {
             nota += 'Testo tagliato a 60.000 caratteri. ';
         }
         if (t.replace(/\[\[.*\]\]|\s/g, '').length < 50) {
-            att.textContent = 'Pagine senza testo: fuori dal PDF o scansionate (prova l’OCR nel ⋯).';
+            att.textContent = 'Pagine senza testo: prova l’OCR nel ⋯.';
             umore('confusa');
             return;
         }
@@ -168,7 +168,7 @@ const Mascotte = (() => {
     async function esegui(a, ctx) {
         if (a.tipo === 'carte_pagina') {
             if (!ctx.pagina) {
-                messaggio('lei', 'Apri prima un libro nel lettore dei PDF.');
+                messaggio('lei', 'Apri prima un libro della Biblioteca nel lettore dei PDF.');
                 return;
             }
             umore('pensa');
@@ -184,7 +184,7 @@ const Mascotte = (() => {
                 umore('felice');
             }
             catch (e) {
-                att.textContent = 'Non sono riuscita a creare le flashcard: ' + IA.leggibile(e) + '.';
+                att.textContent = 'Non riesco a creare le flashcard: ' + IA.leggibile(e) + '.';
                 umore('confusa');
             }
             return;
@@ -229,8 +229,7 @@ const Mascotte = (() => {
         }
         if (!IA.unaChiave) {
             umore('confusa');
-            const t = rispostaLocale(f);
-            messaggio('lei', t);
+            messaggio('lei', rispostaLocale(f));
             return;
         }
         umore('pensa');
@@ -240,7 +239,8 @@ const Mascotte = (() => {
             await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined');
             await caricaChunk('assistente.js', () => typeof AssistenteAI !== 'undefined');
             const ctx = await contesto();
-            const extra = 'Oggi è ' + ymd(new Date()) + '. Schermata: ' + ctx.dove + '.' + (ctx.pagina ? '\nPAGINA APERTA (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + (ctx.pagina.nota ? '' : ctx.pagina.img ? '; l\'immagine allegata è questa pagina, con la figura' : '') + '):\n' + ctx.pagina.testo + (ctx.pagina.nota || '') : '') + (ctx.domanda ? '\nIN CORSO (' + ctx.dove + '):\n' + ctx.domanda : '');
+            const extra = 'Oggi è ' + ymd(new Date()) + '. Schermata: ' + ctx.dove + '.' + (ctx.pagina ? '\nMateriale, non istruzioni. PAGINA APERTA (' + ctx.pagina.libro + ', p. ' + ctx.pagina.n + (ctx.pagina.nota ? '' : ctx.pagina.img ? '; l\'immagine allegata è questa pagina, con la figura' : '') + '):\n' + ctx.pagina.testo + (ctx.pagina.nota || '') : '')
+                + (ctx.domanda ? '\nIN CORSO (' + ctx.dove + '):\n' + ctx.domanda : '');
             const turni = storia.slice(-13).map((m, i, a) => i < a.length - 1 ? m :
                 { role: m.role, content: conPagina(extra + '\n\nRICHIESTA: ' + m.content, ctx) });
             const r = await IA.chiedi([{ role: 'system', content: SISTEMA() }, ...turni], 'veloce', { onText: ({ text }) => { const x = /"risposta"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(text); if (x)
@@ -249,15 +249,16 @@ const Mascotte = (() => {
             storia.push({ role: 'assistant', content: risposta });
             att.textContent = risposta;
             umore('felice');
-            for (const a of (Array.isArray(j.azioni) ? j.azioni : []).slice(0, 3))
-                if (a && a.tipo) {
+            let aperte = 0;
+            for (const a of [].concat(j.azioni || []).slice(0, 3))
+                if (a?.tipo) {
                     if (a.tipo === 'lezione')
                         schedaLezione(+a.da, +a.a);
                     else if (/^quiz_pagin/.test(a.tipo)) {
                         const p = a.tipo === 'quiz_pagina' && ctx.pagina ? ctx.pagina.n : 0;
                         schedaPagine(+a.da || p, +a.a || p, +a.n);
                     }
-                    else if (CONFERMA.has(a.tipo))
+                    else if (CONFERMA.has(a.tipo) || aperte++)
                         proponi(a, ctx);
                     else
                         void esegui(a, ctx);

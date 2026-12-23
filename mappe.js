@@ -11,8 +11,7 @@ const MappaModello = (() => {
         giro(id);
         return s;
     }
-    const nuovoId = (m) => { let k = m.nodi.length + 1; while (nodo(m, 'n' + k))
-        k++; return 'n' + k; };
+    const nuovoId = (m) => 'n' + (m.nodi.length + 1) + '-' + uid().slice(0, 4);
     function aggiungi(m, padre, dopo) {
         const n = { id: nuovoId(m), t: '', padre }, p = nodo(m, padre);
         if (p)
@@ -294,7 +293,7 @@ const Mappe = (() => {
         fig.onpointermove = (e) => {
             if (e.pointerId !== dito)
                 return;
-            fig.style.top = (top0 + e.clientY - y0) + 'px';
+            fig.style.top = top0 + (e.clientY - y0) / zoomDi(fig) + 'px';
             const a = altri();
             metti(a.filter(x => { const r = x.el.getBoundingClientRect(); return r.top + r.height / 2 < e.clientY; }).length);
             if (e.clientY < 80)

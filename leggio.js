@@ -69,8 +69,8 @@ const Leggio = (() => {
                 b.focus({ preventScroll: true });
             if (!dentro && !b.dispatchEvent(new CustomEvent('wind-posa', { detail: da, cancelable: true })) || !muovi())
                 return;
-            const a = b.getBoundingClientRect(), m = (da.width - a.width) / 2;
-            b.animate({ transform: ['translate(' + (da.x - a.x + m) + 'px,' + (da.y - a.y + m) + 'px) scale(' + da.width / a.width + ')', 'none'] }, { duration: PASSO, easing: 'ease-out' });
+            const a = b.getBoundingClientRect(), m = (da.width - a.width) / 2, z = zoomDi(b);
+            b.animate({ transform: ['translate(' + (da.x - a.x + m) / z + 'px,' + (da.y - a.y + m) / z + 'px) scale(' + da.width / a.width + ')', 'none'] }, { duration: PASSO, easing: 'ease-out' });
         }
         function prendi() {
             if (b || !(b = D.querySelector('.masc-tasto')))

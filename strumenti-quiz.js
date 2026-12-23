@@ -1599,9 +1599,12 @@ const CodaQuiz = (() => {
     const annulla = (account, id, ora = Date.now()) => aggiorna(account, id, l => TERMINALI.has(l.stato) ? { ...l } : cambia(l, 'annullato', ora));
     const completa = (account, id, ora = Date.now()) => aggiorna(account, id, l => cambia(l, 'completato', ora));
     const segnaRichiesta = (account, id) => aggiorna(account, id, l => l.stato === 'in_esecuzione' ? { ...l, richiestaInCorso: true } : { ...l });
-    function rimanda(account, id, errore, prossimoTentativoIl, ora = Date.now()) {
-        return aggiorna(account, id, l => l.stato !== 'in_esecuzione' ? { ...l } : ({ ...cambia(l, 'in_coda', ora), tentativi: l.tentativi + 1,
-            ultimoErrore: String(errore || 'errore sconosciuto'), prossimoTentativoIl }));
+    const guasti = (l) => l.guasti && l.guasti[1] === (l.checkpoint || []).length ? l.guasti[0] : 0;
+    function rimanda(account, id, errore, prossimoTentativoIl, ora = Date.now(), guasto = false) {
+        return aggiorna(account, id, l => l.stato !== 'in_esecuzione' ? { ...l }
+            : guasto && guasti(l) >= 3 ? { ...cambia(l, 'in_pausa', ora), tentativi: l.tentativi + 1, guasti: undefined, prossimoTentativoIl: null, ultimoErrore: 'Quattro risposte di fila inutilizzabili: ' + errore }
+                : ({ ...cambia(l, 'in_coda', ora), tentativi: l.tentativi + 1, ...(guasto ? { guasti: [guasti(l) + 1, (l.checkpoint || []).length] } : {}),
+                    ultimoErrore: String(errore || 'errore sconosciuto'), prossimoTentativoIl }));
     }
     const fermaIncerto = (account, id, errore, ora = Date.now()) => aggiorna(account, id, l => l.stato !== 'in_esecuzione' ? { ...l }
         : ({ ...cambia(l, 'in_pausa', ora), tentativi: l.tentativi + 1, ultimoErrore: String(errore), prossimoTentativoIl: null }));
@@ -1888,7 +1891,7 @@ const CodaQuiz = (() => {
         document.addEventListener('visibilitychange', riattiva);
         riattiva();
     }
-    return { bocciata, valideDi, incompleta, NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
+    return { bocciata, valideDi, incompleta, NOME_DB, nuovo, lavoriDaPiano, idDeterministico, cambia, aggiungi, aggiungiPiano, lista, pausa, riprendi, annulla, completa, rimanda, guasti, fermaIncerto, salvaBatchQualita, salvaCervello, rigeneraCoda, chiudiSospesa, salvaCorrezioni, passoEsterno, segnaInnesto, rigeneraDomanda, riprovaCorrezione, rivalidaLocale, elimina,
         acquisisciLease, rinnovaLease, rilasciaLease, prossimo, sveglia, segnaRichiesta, recuperaInterrotti, svuotaTutto, proprietarioTab, accountAttuale };
 })();
 
@@ -2546,7 +2549,7 @@ const CodaQuizRunner = (() => {
                 const fatto = !Stato.prendi(r.id)?.ripresa, salvato = await CodaQuiz.passoEsterno(account, l.id, fatto, ora());
                 return { esito: fatto ? 'completato' : 'checkpoint', lavoro: salvato };
             }
-            let n = grandezzaBatch(l);
+            let n = Math.max(1, grandezzaBatch(l) >> CodaQuiz.guasti(l));
             const totale = intero(l.specifica.quantita, 1, 200, 30), batch = (l.checkpoint || []).length;
             const pendenti = (l.revisioni || []).filter(x => x.stato === 'da_correggere').slice(0, 1);
             let maxOut = maxOutPer(pendenti.length || n), piano = null;
@@ -2651,7 +2654,7 @@ const CodaQuizRunner = (() => {
                 const salvato = await CodaQuiz.fermaIncerto(account, l.id, msg, ora());
                 return { esito: 'vuoto', lavoro: salvato, errore: msg };
             }
-            const salvato = await CodaQuiz.rimanda(account, l.id, msg, quando, ora());
+            const salvato = await CodaQuiz.rimanda(account, l.id, msg, quando, ora(), /illeggibil|troncat|vuota|malformat/i.test(msg));
             return salvato.stato === 'in_coda' ? { esito: 'rimandato', lavoro: salvato, prossimoTentativoIl: quando, errore: msg, transitorio: !!(x && x.transitorio) }
                 : { esito: 'vuoto', lavoro: salvato };
         }

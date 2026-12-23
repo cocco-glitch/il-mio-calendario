@@ -1091,7 +1091,26 @@ const IndicePagine = (() => {
             return r;
         }
     }
-    return { costruisci, copertura, soglia, titoliDa, parole, rad, simboli: (s) => simboli(forma(s)) };
+    const radici = (LING, t) => new Set(parole(t).map(w => rad(LING, w)));
+    const centra = (LING, etichetta, R) => { const r = [...radici(LING, etichetta)]; return r.length > 0 && r.filter(x => R.has(x)).length >= .6 * r.length; };
+    const indici = new WeakMap();
+    function richiami(concetto, mie, libro, gia, LING) {
+        const R = radici(LING, concetto + ' ' + mie.map(p => p.testo).join(' ')), mia = new Set(mie.map(p => p.n)), n0 = mie.length ? mie[0].n : 0, out = [];
+        let ind = indici.get(libro);
+        if (!ind)
+            indici.set(libro, ind = costruisci('richiami', libro, LING));
+        const cerca = (q, va, forte) => {
+            const x = copertura(ind, [q]).riscontri.filter(y => y.punteggio > 0 && va(y.n) && !mia.has(y.n) && !out.some(z => z.p.n === y.n) && (!forte || y.classe !== 'richiamo' && y.classe !== 'presenza')).sort((a, b) => b.punteggio - a.punteggio)[0];
+            const p = x && libro.find(y => y.n === x.n), t = p && LING.citabili(p.testo, parole(q), 450);
+            if (p && t)
+                out.push({ p, t });
+        };
+        for (const g of gia.filter(x => centra(LING, x.concetto, R)).slice(-2))
+            cerca(g.concetto, n => g.pagine.includes(n), false);
+        cerca(concetto, n => n < n0, true);
+        return out;
+    }
+    return { costruisci, copertura, radici, centra, richiami, soglia, titoliDa, parole, rad, simboli: (s) => simboli(forma(s)) };
 })();
 
 const MotoreStudio = (() => {
@@ -1272,7 +1291,7 @@ const PadronanzaUI = (() => {
                 tot += r.totale;
             }
             const nome = m === '?' ? 'Altro' : nomeMateria(m), debole = l.find(r => r.insieme !== 'consolidato');
-            el.appendChild(h('div.pad-materia', null, h('h3.pad-nome', { style: { color: m === '?' ? 'var(--tenue)' : coloreMateria(m) } }, nome), h('div.tenue.piccolo', null, n.consolidato + ' di ' + tot + ' concetti consolidati · ' + l.length + (l.length === 1 ? ' scheda verificata' : ' schede verificate')), barra5(n, tot, nome), h('div.pad-legenda.tenue.piccolo', null, VARI.filter(s => n[s]).map(s => h('span', null, h('i', { style: { background: COL[s] }, 'aria-hidden': 'true' }), n[s] + ' ' + plur(s, n[s])))), debole ? h('button.btn.neutro', { onclick: () => apriQuiz(debole.sk) }, '▶ Inizia dalla più debole') : null, l.map(r => {
+            el.appendChild(h('div.pad-materia', null, h('h3.pad-nome', { style: { '--c': m === '?' ? 'var(--tenue)' : coloreMateria(m) } }, nome), h('div.tenue.piccolo', null, n.consolidato + ' di ' + tot + ' concetti consolidati · ' + l.length + (l.length === 1 ? ' scheda verificata' : ' schede verificate')), barra5(n, tot, nome), h('div.pad-legenda.tenue.piccolo', null, VARI.filter(s => n[s]).map(s => h('span', null, h('i', { style: { background: COL[s] }, 'aria-hidden': 'true' }), n[s] + ' ' + plur(s, n[s])))), debole ? h('button.btn.neutro', { onclick: () => apriQuiz(debole.sk) }, '▶ Inizia dalla più debole') : null, l.map(r => {
                 const t = trovaScheda(r.sk), tit = t ? t.micro + ' · ' + t.s.titolo : r.sk;
                 const ver = r.totale - r.nonVerificati;
                 const det = h('details.pad-scheda', { 'data-chiave': 'pad-' + r.sk }, h('summary', null, ICO[r.insieme] + ' ' + tit, h('span.tenue.piccolo', null, ' — ' + Concetti.NOMI[r.insieme] + ' (' + ver + '/' + r.totale + ' verificati)')), h('ul.pad-concetti', null, r.concetti.map(c => h('li', null, h('span', { style: { color: c.p.stato === 'non_verificato' ? 'var(--tenue)' : COL[c.p.stato] }, 'aria-hidden': 'true' }, ICO[c.p.stato] + ' '), h('strong', null, c.etichetta), h('span.tenue.piccolo', null, ' — ' + Concetti.NOMI[c.p.stato] + ': ' + c.p.motivo))), r.totale > r.concetti.length ? h('li.tenue.piccolo', null, '○ ' + (r.totale - r.concetti.length) + ' concetti non ancora verificati') : null, r.ripiego ? h('li.tenue.piccolo', null, 'Domande senza concetto distinto: ' + Concetti.NOMI[r.ripiego.stato] + ' (' + r.ripiego.motivo + '). Correggile da «Modifica domanda» › Concetto.') : null), t ? h('button.btn.neutro', { onclick: () => apriQuiz(r.sk) }, '🧩 Rifai il quiz') : null);

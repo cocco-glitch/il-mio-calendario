@@ -45,14 +45,33 @@ const MappeEditor = (() => {
         else
             chiudi(); });
         void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('map', m.id, d), () => undefined);
+        let base = JSON.stringify(m);
+        const riprendi = () => {
+            const x = esiste ? Stato.prendi(m.id) : undefined;
+            if (!x || JSON.stringify(x) === base)
+                return false;
+            UnioneParti.riporta(m, JSON.parse(base), x);
+            base = JSON.stringify(x);
+            storia.length = 0;
+            annullaB.disabled = true;
+            if (scelto && !MappaModello.nodo(m, scelto))
+                scelto = null;
+            return true;
+        };
+        const zitto = Stato.ascolta(() => { if (!rc && !scrive && riprendi())
+            disegna(); });
         const salva = (subito = false) => {
             clearTimeout(timer);
             const fai = () => {
                 if (rc || (!esiste && MappaModello.vuota(m)))
                     return;
                 m.titolo = MappaModello.radice(m).t.trim() || 'Mappa senza titolo';
-                void Stato.salva(JSON.parse(JSON.stringify(m)), !subito);
+                const nuove = riprendi(), c = JSON.parse(JSON.stringify(m));
+                void Stato.salva(c, !subito);
                 esiste = true;
+                base = JSON.stringify(c);
+                if (nuove && !scrive)
+                    disegna();
             };
             if (subito)
                 fai();
@@ -475,6 +494,7 @@ const MappeEditor = (() => {
             if (ok !== 'si')
                 return;
             clearTimeout(timer);
+            zitto();
             Stato.elimina(m.id);
             esiste = false;
             md.chiudi();
@@ -601,7 +621,7 @@ const MappeEditor = (() => {
         }, { signal: md.segnale });
         function chiudi() { if (rc)
             esciRc(); if (scrive)
-            els.get(scrive)?.querySelector('.mp-t')?.blur(); salva(true); md.chiudi(); opz.fine?.(esiste ? Stato.prendi(m.id) || null : null); }
+            els.get(scrive)?.querySelector('.mp-t')?.blur(); salva(true); zitto(); md.chiudi(); opz.fine?.(esiste ? Stato.prendi(m.id) || null : null); }
         disegna();
         inquadra();
         padronanza();
