@@ -14,7 +14,7 @@ Aggiornata: 23/12/2026, 22:10Z · online: main `91bee8f2`, artefatto `1798063395
 
 ## Notte 23→24/12 (overnight: l'utente dorme, nessuna domanda, niente messa online, niente Drive)
 **Treno delle versioni**, ognuna contiene la precedente, così al mattino si pubblicano in ordine, una o tutte:
-1. + 2. testa di C: primo commit la patch di E (4.1.d), poi 1.4.a, 1.4.c, N1, N10 → 3. F `claude/epic-mayer-d64pzp` (3.1) → 4. A `claude/fervent-rubin-eg8l0r` (2.1, 2.2, 2.3) → 5. E `claude/focused-dirac-bozn5q` (4.1, che aspetta la prova dell'utente sull'iPad).
+1. C `claude/piano-blindato` `84a4273f` (1.4.a, 1.4.c, N1, N10) → 2. F `claude/epic-mayer-d64pzp` (3.1) → 3. A `claude/fervent-rubin-eg8l0r` (2.1, 2.2, 2.3) → 4. E, figure (4.1, aspetta la prova dell'utente sull'iPad). La correzione 4.1.d di E entra come commit separato appena D le dice sì.
 D controlla nello stesso ordine. Dopo la propria testa ogni sessione blinda il suo sistema (1.4, 2.3, 3.3, 4.3), poi 5.1 (A) e 5.3 (E). Il gruppo 8 resta ultimo: niente codice.
 
 Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) · `ok` = serve il sì dell'utente per la messa online.
@@ -57,7 +57,10 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - 4.1.b `da verificare` Solo nel codice nuovo: «Tabella 2.1» apriva la Figura 2.1 e «Figure 12.1» la 2.1. Corretto in `20519dab`. Confermato da D per conto suo.
   - 4.1.c `da verificare` Minori, trovati da D: «Figura 3b» si apre col tocco e non con la voce; con la mascotte spenta, riquadro vuoto in orizzontale basso e fuori schermo dopo la rotazione. Corretti da E in locale (sotto 100 px di immagine il riquadro non si apre; alla rotazione si toglie). Testa con 4.1.c e 4.1.d attesa verso le 22:15Z.
   - 4.1.d `in corso` **ERRORE GIÀ ONLINE, confermato su main, gravità media-alta:** nell'app in Claude, con PDF sopra 9 MB, la lezione resta ferma su «Wind scrive…» se Drive rifiuta o non manda un blocco, anche col testo del libro già salvato. E lo corregge in un commit indipendente, applicato da C come primo commit della sua testa: **può uscire prima delle figure**, col sì dell'utente.
-  - `8b66101e` (4.1.c + 4.1.d): CI 51449785575 VERDE, aspetta D. Patch di 4.1.d pronta (`04e3b41b`), 215 test funzionali su 215 sulla base `91bee8f2`: la applica C. `figure-libro.js` è al tetto esatto (6.144 byte).
+  - `8b66101e`: CI 51449785575 verde, ma **D dice NO** (22:24Z): 4.1.d corregge il blocco online e ne crea un altro. E rifà la patch.
+    - Con la **voce accesa** le figure lente (blocco in 4 s) spariscono senza avviso, anche in pausa. Decisione: mai scartate, entrano nel primo momento sicuro.
+    - Testo del libro non salvato e Drive muto: ferma su «Leggo le pagine…» (c'era già). Serve un tempo massimo con «Prova di nuovo».
+    - Da riprodurre: domanda a Wind dal lettore PDF, stessa attesa senza limite (07-mascotte.ts:55). E cerca tutte le attese di Drive senza tempo massimo.
 - 4.2 `aspetta` unione dopo chi esce prima, sì di D, **prova dell'utente su iPhone e iPad**: parole tagliate, figura aperta e chiusa al momento giusto → `ok`. **L'utente vuole un avviso quando sono pronte da provare sull'iPad** (E propone dove e come).
   - Proposta di E: secondo artefatto privato «Prova figure», app vera, vuoto e separato dai suoi dati, voce di Claude dichiarata, lezione sulla sinapsi con 4 figure disegnate da noi; 5 cose da guardare in 5 minuti. In preparazione; **crearlo chiede l'ok dell'utente**. Sull'iPhone la voce di Claude risulta negata: lì si prova quella del dispositivo.
 - 4.3 `da fare` **Blindare le figure**: `docs/scouting/figura-si-apre/SISTEMA-FIGURE.md` sul ramo di E (53 voci, circa 22 mai provate). Prima: pausa nei 900 ms, Avanti con le miniature in arrivo, due fonti con la stessa figura, lezione nell'app installata, foto del quiz vecchia fino al riavvio (6.9). Confrontato con l'elenco cieco di D (27 voci): a E ne mancavano 13, aggiunte tutte (tabelle lunghe, figure senza numero, falsi, intervalli, figura in un altro concetto, tema scuro, velocità, PDF eliminato, 40 figure, flashcard e appunti…).

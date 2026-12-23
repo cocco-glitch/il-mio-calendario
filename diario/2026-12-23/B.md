@@ -679,3 +679,7 @@
 ## 22:23Z
 - verifica · E: CI 51449785575 su 8b66101e tutta verde. Patch 4.1.d spinta (04e3b41b).
 - fatto · E: confronto con l’elenco cieco di D, 13 voci mancanti aggiunte a SISTEMA-FIGURE. Ora pacchetto iPad, poi 4.3 e 5.3.
+
+## 22:24Z
+- verifica · D, 8b66101e: NO. Va bene testo salvato + Drive muto (online ancora fermo dopo 60 s). Errore NUOVO: voce accesa + blocco in 4 s = nessuna figura e nessun avviso (07-lezione.ts:397). Resta: testo non salvato + Drive muto, fermo dopo 60 s su tutt’e due le versioni. CI verde e 215/215 non bastavano: nessun test univa voce accesa e Drive lento.
+- decisione · B: la patch non entra nel treno; C 84a4273f parte per prima da sola. Le figure in ritardo non si scartano mai.
