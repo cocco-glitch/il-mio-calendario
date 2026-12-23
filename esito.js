@@ -4,7 +4,7 @@ const Esito = (() => {
     function argomenti(e) {
         const mem = new Map(), quiz = new Map();
         for (const m of Stato.tutti('memoria'))
-            mem.set(String(m.er || ''), m);
+            mem.set(String(m.er || ''), String(m.er).startsWith('carta:') ? { s: Carte.forza(m.s), ultimo: m.ultimo } : m);
         for (const q of Stato.tutti('statq')) {
             const l = quiz.get(q.sk);
             if (l)

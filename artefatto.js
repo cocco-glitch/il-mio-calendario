@@ -401,7 +401,7 @@ const Artefatto = (() => {
             base.delete(k);
         } };
         for (const k of new Set(Object.keys(c).concat(ids))) {
-            const m = Stato.rec.get(k), x = m && !(data(m) < data(c[k] || m)) ? m : c[k]?.deleted && !m ? null : c[k];
+            const m = Stato.rec.get(k), x = !m ? c[k]?.deleted ? null : c[k] : data(m) < data(c[k] || m) ? c[k] : intero(m);
             if (!x || noti.get(k)?.g && !sporco(x))
                 continue;
             const t = JSON.stringify(x);
@@ -442,7 +442,7 @@ const Artefatto = (() => {
         try {
             const sp = await prendiSpazio();
             if (!sp) {
-                segna('assente', 'Copia nella tua area di Claude non disponibile: i dati restano su questo dispositivo.');
+                segna('assente', 'La tua area di Claude non è disponibile qui: i dati restano su questo dispositivo.');
                 return;
             }
             segna('incorso');

@@ -160,16 +160,16 @@ const Aiuti = (() => {
         el.addEventListener('pointerdown', fine, { passive: true });
     }
     const NOVITA = [
+        ['2026-12-23', 'Google Drive: con un altro account l’app si ferma, i dati non vanno più nel Drive sbagliato.', ['ponte']],
+        ['2026-12-23', 'Flashcard: da 400 ripassi l’app controlla se dimentichi più in fretta o più piano e ti propone i tuoi tempi.', ['adesso']],
+        ['2026-12-23', 'Flashcard dagli errori: si legge tutta la risposta, la spiegazione è sotto e si apre con un tocco.', ['adesso']],
+        ['2026-12-23', 'Un dato rovinato non blocca più nessuna schermata: va da parte, resta nel backup e l’app lo dice.', ['ponte']],
         ['2026-12-23', 'Calcoli corretti: sin(45)^2 e log(1000)^2 davano un numero sbagliato. Ci sono anche exp e log2.', ['adesso']],
         ['2026-12-23', 'Telefono girato: il Calendario ha più del doppio dello spazio. Andamento delle simulazioni: ora è un grafico, tocca un punto.', ['adesso']],
         ['2026-12-23', 'Le lezioni con Wind contano nel tempo di studio e nei giorni di fila: i numeri salgono, anche per i giorni passati.', ['prognuova']],
         ['2026-12-23', 'Appunti e mappe cambiati su due dispositivi: resta tutto, se serve in un appunto «altra versione». Aggiorna l’app ovunque.', ['ponte']],
         ['2026-12-23', 'Eventi, esami e promemoria: dopo «Elimina» c’è «Annulla». Un doppio tocco non salta più passi.', ['adesso']],
         ['2026-12-22', 'Wind ha più carattere in lezione, quiz, correzioni e chat, e nella lezione cita le pagine già viste.', ['carattere']],
-        ['2026-12-22', 'Ascolta legge meglio formule, unità e simboli: ½at², 5 m/s², −70 °C.', ['ascolta']],
-        ['2026-12-22', 'Lezione su iPhone e iPad, in prova: l’evidenziatore può andare frase per frase. Tieni premuto 🔊 o vai in Altro › Aspetto.', ['ascolta']],
-        ['2026-12-22', 'Se una funzione non si carica, ora l’app te lo dice: tocca di nuovo.', ['adesso']],
-        ['2026-12-22', 'Progressi: argomenti e corsi «importati» si eliminano davvero, con «Annulla»: tocca l’argomento, poi Modifica.', ['studiotre']],
     ];
     const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
     return {

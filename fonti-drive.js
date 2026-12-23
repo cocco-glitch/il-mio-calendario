@@ -268,7 +268,7 @@ const Ponte = (() => {
         }
         inCorso = true;
         try {
-            const records = Stato.esporta(), uniti = (leggi(KC).s || []), firma = await impronta(JSON.stringify(records) + '|' + uniti.join(','));
+            const records = Stato.esporta().map(intero), uniti = (leggi(KC).s || []), firma = await impronta(JSON.stringify(records) + '|' + uniti.join(','));
             if (firma === s.firma) {
                 if (!Scambio.quando('m'))
                     Scambio.segna('m', records.length, Number(s.t) || ora);
@@ -404,7 +404,7 @@ const Ponte = (() => {
         const v = versioni(), m = leggi(KM), u = (r) => r.updatedAt || 0;
         if (!cartella || !v)
             throw Error(NESSUNO);
-        const recs = Stato.esporta().filter(r => u(r) <= ora && u(r) > (v[r.id] ?? -1) && u(r) > (m[r.id] ?? -1));
+        const recs = Stato.esporta().map(intero).filter(r => u(r) <= ora && u(r) > (v[r.id] ?? -1) && u(r) > (m[r.id] ?? -1));
         if (!recs.length)
             return 0;
         let lim = Number(leggi(KB).b) || 1 << 20, tentativi = 0;

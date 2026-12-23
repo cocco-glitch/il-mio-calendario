@@ -4,7 +4,7 @@ const Riepilogo = (() => {
     function conta(recs, modo = 'unisci') {
         const c = { nuovi: 0, aggiornati: 0, presenti: 0, saltati: 0 }, visti = new Set(), limite = Date.now() + 86400000;
         for (const x of recs) {
-            const e = x && typeof x === 'object' ? riparaRec({ ...x }, limite) : null;
+            const e = x && typeof x === 'object' && x.type !== 'parte' ? riparaRec({ ...x }, limite) : null;
             if (!e || visti.has(e.id))
                 continue;
             visti.add(e.id);

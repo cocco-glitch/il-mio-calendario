@@ -533,7 +533,7 @@ const FineQuiz = (() => {
         return e.caso === 'illusione_competenza' ? 'illusione' : 'errore';
     }
     function carta(e, t) {
-        const giusta = una(e.giusta), spieg = e.spieg ? taglia(e.spieg, MAX_R) : '';
+        const giusta = una(e.giusta), s0 = una(e.spieg || ''), breve = /\bIn sintesi: (.{15,})$/.exec(s0), spieg = s0 ? taglia(breve ? breve[1] : s0, MAX_R) : '';
         if (t === 'illusione' && e.scelta) {
             const sc = una(e.scelta), ab = ['«' + taglia(giusta, 120) + '»', '«' + taglia(sc, 120) + '»'];
             if (e.q.length % 2)

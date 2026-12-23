@@ -16,7 +16,7 @@ const RipassoCarte = (() => {
     }
     function ricordo(v, k) {
         const m = Carte.mem(v);
-        return m && m.ultimo ? Ripassi.recuperabilita(Math.max(0, gg(m.ultimo, k)), m.s) : null;
+        return m && m.ultimo ? Ripassi.recuperabilita(Math.max(0, gg(m.ultimo, k)), Carte.forza(m.s)) : null;
     }
     function difficile(v, k = oggi()) {
         const m = Carte.mem(v), r = ricordo(v, k);
@@ -30,7 +30,7 @@ const RipassoCarte = (() => {
             return 'nuova';
         if (difficile(v, k))
             return 'fragile';
-        return m.s >= 21 && r >= 0.9 ? 'consolidata' : 'recente';
+        return Carte.forza(m.s) >= 21 && r >= 0.9 ? 'consolidata' : 'recente';
     }
     function misto(vs) {
         const gruppi = new Map();

@@ -678,7 +678,7 @@ const Unita = (() => {
             return (valore * x.f + (x.o || 0) - (y.o || 0)) / y.f;
         return valore * x.f / y.f;
     }
-    const RIGA = /^(?:\s*[-*]\s*)?(?:[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*\s*=)?\s*(.+?)\s*(°?[A-Za-zµμΩ][A-Za-z0-9µμΩ°·∙×*/^²³]*)\s+(?:in|→|->)\s+(°?[A-Za-zµμΩ][A-Za-z0-9µμΩ°·∙×*/^²³]*)\s*=\s*$/;
+    const RIGA = /^\s*(?:[-*]\s+)?(?:[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*\s*=)?\s*(.+?)\s*(°?[A-Za-zµμΩ][A-Za-z0-9µμΩ°·∙×*/^²³]*)\s+(?:in|→|->)\s+(°?[A-Za-zµμΩ][A-Za-z0-9µμΩ°·∙×*/^²³]*)\s*=\s*$/;
     function diagnosi(testo, cursore) {
         const ini = testo.lastIndexOf('\n', cursore - 1) + 1, m = RIGA.exec(testo.slice(ini, cursore));
         if (!m)
