@@ -595,3 +595,6 @@
 
 ## 21:43Z
 - B, leggendo conferma() di Ricalcola: messaggio di successo anche a salvataggio rifiutato; non blocca, voce 1.4.a.
+
+## 21:45Z
+- F: CI 51442993908 su 6531ad49 tutta verde. Testa con 3.1.a e 3.1.b stimata 22:15Z, CI 22:30Z; poi unione con main dopo Ricalcola.
