@@ -1,3 +1,30 @@
+From 0d8224289b24ed867865f52e4d2173f9c0555ad5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 20:41:01 +0000
+Subject: [PATCH] =?UTF-8?q?Lezione=20ad=20alta=20voce:=20la=20figura=20di?=
+ =?UTF-8?q?=20cui=20Wind=20parla=20si=20apre=20da=20s=C3=A9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Chunk nuovo figura-voce.js (2 KB, ok dell'utente). La figura cresce e rientra solo nel silenzio fra due frasi, con la voce di Claude e con quella del sistema. Già tutta visibile: solo il bordo. Scorrere la toglie, toccarla la tiene aperta. La lettura aspetta le miniature al massimo 2 s. Test: figura_voce.py, 29 controlli.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01BbhZrk2sLtkbSHvGQhBPrq
+---
+ chunks.json                        |   1 +
+ public/style.css                   |   3 +
+ src/su-richiesta/07-aiuti.ts       |   3 +-
+ src/su-richiesta/07-figuravoce.ts  |  54 +++++++++++++++
+ src/su-richiesta/07-figurelibro.ts |   5 +-
+ src/su-richiesta/07-lezionevoce.ts |  41 +++++++----
+ test/figura_voce.py                | 105 +++++++++++++++++++++++++++++
+ test/prestazioni.py                |   3 +-
+ test/tutti.sh                      |   2 +-
+ 9 files changed, 198 insertions(+), 19 deletions(-)
+ create mode 100644 src/su-richiesta/07-figuravoce.ts
+ create mode 100644 test/figura_voce.py
+
 diff --git a/chunks.json b/chunks.json
 index c14575aa..55092e07 100644
 --- a/chunks.json
@@ -24,9 +51,30 @@ index b7f664d1..83a3a894 100644
  /* 153 (17/12, direzione unslop confermata): la figura del libro grande sopra la lezione. Fondo scuro neutro in ogni tema: l'unica cosa
     a colori è la figura; la didascalia sotto in testo normale; pulsanti a contorno su una riga a 360 px. */
  .fig-zoom { position: fixed; inset: 0; z-index: var(--z-zoom); display: grid; grid-template-rows: minmax(0, 1fr) auto auto; height: 100dvh;
+diff --git a/src/su-richiesta/07-aiuti.ts b/src/su-richiesta/07-aiuti.ts
+index 11a7f0f7..b2cbf6f8 100644
+--- a/src/su-richiesta/07-aiuti.ts
++++ b/src/su-richiesta/07-aiuti.ts
+@@ -37,7 +37,7 @@ const Aiuti = (() => {
+     { id: 'mappelista', dove: ['appunti'], sel: '.mp-tessera.ha-lungo', testo: 'Le tue mappe stanno qui, prima degli appunti. Tieni premuta una mappa per portarla in un appunto o eliminarla.' },
+     { id: 'mappasposta', dove: [], sel: '.appunto-anteprima .mp-blocco.ha-lungo', testo: 'Tocca la mappa per aprirla. Tieni premuto e scegli Sposta: si richiude nel primo rettangolo e vibra; trascinala su o giù, il testo le fa posto.' },
+     { id: 'mappamano', dove: [], sel: '.mano-mappa.ha-lungo', testo: 'La mappa ha la sua fascia, senza scrittura. Tieni premuto e scegli Sposta: si richiude e vibra; lasciala fra due righe e la scrittura sotto scende o risale intera. Si collega dal ⋯ › Inserisci.' },
+-    { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con una voce sola, la migliore del dispositivo. Nella lezione Wind, al leggio, legge titolo, spiegazione e, dopo un errore, la rispiegazione (non le domande):'
++    { id: 'ascolta', dove: [], sel: '[data-az="ascolta"]', testo: 'Ascolta legge quiz, flashcard e lezione con una voce sola, la migliore del dispositivo. Nella lezione Wind, al leggio, legge titolo, spiegazione e, dopo un errore, la rispiegazione (non le domande); la figura di cui parla si apre da sé e rientra quando ha finito (toccala per tenerla aperta):'
+       + ' tocca o trascina la barra (o ‹ ›) per cambiare paragrafo; Pausa riprende dalla stessa frase. In Claude «Accendi l’audio»: tocca l’icona accanto; «Preparo la voce…»: aspetta; «Riprendi»: si è fermata. Tieni premuto per voce, velocità e, su iPhone e iPad, evidenziatore per frase.' },
+     { id: 'vocemigliore', dove: [], sel: '.voce-migliore', testo: 'Automatica usa la voce migliore che il telefono dà all’app, per ogni lingua. iPhone e iPad non danno alle app web le voci «Migliorate»:'
+       + ' in Impostazioni › Accessibilità › Contenuto letto ad alta voce (iOS 26: Lettura e voce) attiva «Leggi selezione», poi Voci › Italiano › una «Migliorata» (oltre 100 MB, Wi-Fi).'
+@@ -177,6 +177,7 @@ const Aiuti = (() => {
+    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
+    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
+   const NOVITA: [string, string, string[]][] = [
++    ['2026-12-23', 'Lezione ad alta voce: quando Wind parla di una figura, si apre da sé. Scorri per toglierla, toccala per tenerla.', ['ascolta', 'lezione']],
+     ['2026-12-23', 'Biblioteca, «Tutti i libri»: un elenco solo, con la cartella di ognuno. Lì si filtra per Drive o dispositivo.', ['bibviste']],
+     ['2026-12-23', 'Lezione: tocca «Figura 2.1» nel testo per vederla grande.', ['lezione']],
+     ['2026-12-23', 'Biblioteca a cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…». Il posto resta su tutti i dispositivi.', ['bibcartelle']],
 diff --git a/src/su-richiesta/07-figuravoce.ts b/src/su-richiesta/07-figuravoce.ts
 new file mode 100644
-index 00000000..97010c13
+index 00000000..319dc233
 --- /dev/null
 +++ b/src/su-richiesta/07-figuravoce.ts
 @@ -0,0 +1,54 @@
@@ -82,10 +130,32 @@ index 00000000..97010c13
 +    for (const k of el.children) k.animate([{ opacity: 1 }, { opacity: 0 }], o);
 +    el.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .8 }, { transform: salto(a, el.getBoundingClientRect()), opacity: 0 }], o).onfinish = fine;
 +  }
-+  return { pezzi, apri, chiudi };
++  return { PAUSA, pezzi, apri, chiudi };
 +})();
+diff --git a/src/su-richiesta/07-figurelibro.ts b/src/su-richiesta/07-figurelibro.ts
+index 02f624f3..cb5c651c 100644
+--- a/src/su-richiesta/07-figurelibro.ts
++++ b/src/su-richiesta/07-figurelibro.ts
+@@ -182,8 +182,9 @@ const FigureLibro = (() => {
+   /** Mette le figure del concetto nella lezione: ognuna subito dopo il primo paragrafo di `testo` che la nomina («Figura 7.34»,
+    *  «Fig. 3.2», «Table 1»: tipo e numero, la Tabella 2.1 non è la Figura 2.1), le altre in `fondo`. Una nuova chiamata annulla quella prima (cambio di concetto o di livello).
+    *  `libro` = tutte le pagine che si hanno, per sapere quali riquadri hanno una figura loro. */
++  let pronte: Promise<unknown> | undefined;   // le miniature del concetto a schermo: la voce le aspetta (07-lezionevoce.ts)
+   async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[], libro = pagine): Promise<void> {
+-    const g = ++giro, fs = await delConcetto(lib, pagine);
++    const g = ++giro, tutte = delConcetto(lib, pagine); pronte = tutte.then(x => Promise.all(x.map(f => f.img))); const fs = await tutte;
+     if (g !== giro) return;
+     testo.querySelectorAll(':scope > .lz-fig').forEach(x => x.remove());
+     const kk = new Set([...didascalie(libro), ...fs.map(f => nominate(f.dida)[0].k)]), fondi: HTMLElement[] = [], ps = [...testo.querySelectorAll<HTMLElement>(':scope > p')];
+@@ -302,5 +303,5 @@ const FigureLibro = (() => {
+     const u = await l.immagine(!!t.trim() && !d).catch(() => null);
+     return u ? { img: [u] } : null;
+   }
+-  return { trova, metti, perClaude, zoom, fotoQuiz, perPagina };
++  return { trova, metti, pronte: () => pronte, perClaude, zoom, fotoQuiz, perPagina };
+ })();
 diff --git a/src/su-richiesta/07-lezionevoce.ts b/src/su-richiesta/07-lezionevoce.ts
-index 177f4490..1772c034 100644
+index 177f4490..64a448e0 100644
 --- a/src/su-richiesta/07-lezionevoce.ts
 +++ b/src/su-richiesta/07-lezionevoce.ts
 @@ -16,7 +16,7 @@
@@ -97,42 +167,67 @@ index 177f4490..1772c034 100644
    type Tts = { speak(r: Riga[], o?: { rate?: number }): Promise<unknown>; pause?(): Promise<void>; resume?(): Promise<void>; setRate?(r: number): Promise<void>;
      onLine?(f: (e: { id?: string }) => void): () => void; onPosition?(f: (e: { ms: number; id?: string }) => void): () => void;
      onSound?(f: (e: { drawn: boolean; on: boolean }) => void): () => void; soundButton?(el: Element | null): Promise<boolean>; mute?(): Promise<void> };
-@@ -141,18 +141,18 @@ const LezioneVoce = (() => {
+@@ -109,7 +109,9 @@ const LezioneVoce = (() => {
+     const H = typeof Highlight != 'undefined' ? CSS.highlights : undefined, HL = FERMA ? undefined : H;
+     let lg: ReturnType<typeof Leggio.monta> | undefined;   // 22/12: Wind al leggio (chunk leggio.js)
+     let durata = 1, pE: Element | null = null, t0 = 0, ferma = 0, tic = 0, coda = 0;
+-    const quota = () => Math.min(.97, (performance.now() - t0) * Ascolta.ritmo() / (durata * 62));
++    /** Quanto del paragrafo è già detto; con le righe divise (`dette`): i pezzi di prima più la parte di quello che si sente. */
++    const quota = () => { const f = Math.max(0, Math.min(.97, (performance.now() - t0) * Ascolta.ritmo() / (durata * 62))), r = dette[di]; if (!r) return f;
++      const p = r.id.split('.')[0], somma = (a: Riga[]) => a.reduce((s, x) => s + (x.id.split('.')[0] === p ? x.text.length : 0), 0); return (somma(dette.slice(0, di)) + f * r.text.length) / somma(dette); };
+     const testi = (p: Element) => { const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), a: Text[] = [];
+       for (let n: Node | null; (n = w.nextNode());) if (!n.parentElement?.closest('.linguetta')) a.push(n as Text); return a; };
+     function avanza(f: number, pEl = pE): void {
+@@ -140,19 +142,23 @@ const LezioneVoce = (() => {
+     // «Per frase»: `dette` = le righe mandate alla voce, una per frase («p2», «p2.1»…); per barra, salto e «letto» restano i paragrafi (`righe`).
      // onLine arriva col primo suono: per non ridisegnare sulla prima sillaba si passa avanti nel silenzio tra due frasi, quando onPosition
      // (~10 al secondo, non conta il silenzio) tace da 180 ms verso la fine stimata. Se il segnale manca decide onLine.
++    const TACE = 180, viaFig = (calma = false) => { if (typeof FiguraVoce != 'undefined') FiguraVoce.chiudi(calma); };
      let dette: Riga[] = [], di = -1, zitta = 0;
 -    function suona(id = ''): void {
 +    function suona(id = '', calma = false): void {
        const j = dette.findIndex(r => r.id === id); if (j < 0) return linea(id); if (j === di) return;
        di = j; const [p, x] = id.split('.'), k = +(x || 0); if (!k || righe[cur]?.id !== p) linea(p);
 -      dura(dette[j]);
-+      dura(dette[j]); if (!dette[j].fig && typeof FiguraVoce != 'undefined') FiguraVoce.chiudi(calma);
++      dura(dette[j]); t0 = performance.now(); if (!dette[j].fig) viaFig(calma);
        if (!pE) return;
        const r = document.createRange(), dice = (d: Riga[]) => d.map(x => x.text).join(); r.selectNodeContents(pE);
        if (typeof Pronuncia != 'undefined') Pronuncia.tratto(r, testi(pE), dice(dette.slice(j - k, j)), dette[j].text);
 -      H!.set('lz-detto', new Highlight(r));
-+      H!.set('lz-detto', new Highlight(r)); const g = dette[j].fig; if (g) { let z = j; while (dette[z + 1]?.fig === g) z++; const q = r.cloneRange(); Pronuncia.tratto(q, testi(pE), dice(dette.slice(j - k, j)), dice(dette.slice(j, z + 1))); FiguraVoce.apri(g, q, calma); }
++      if (HL) avanza(quota()); else H?.set('lz-detto', new Highlight(r));
++      // il riquadro sta sotto tutto ciò che si dirà della figura, non solo sotto la frase di adesso
++      const g = dette[j].fig, q = r.cloneRange(); let z = j; while (g && dette[z + 1]?.fig === g) z++;
++      if (g && typeof Pronuncia != 'undefined' && typeof FiguraVoce != 'undefined') { Pronuncia.tratto(q, testi(pE), dice(dette.slice(j - k, j)), dice(dette.slice(j, z + 1))); FiguraVoce.apri(g, q, calma); }
      }
      function silenzio(e: { ms: number; id?: string }): void {
        const r = dette[di]; clearTimeout(zitta);
 -      if (r?.id === e.id && dette[di + 1] && e.ms * Ascolta.ritmo() > durata * 37) zitta = window.setTimeout(() => { if (!fermo && suono) suona(dette[di + 1]?.id); }, 180);
-+      if (r?.id === e.id && dette[di + 1] && e.ms * Ascolta.ritmo() > durata * 37) zitta = window.setTimeout(() => { if (!fermo && suono) suona(dette[di + 1]?.id, true); }, 180);
++      if (r?.id === e.id && dette[di + 1] && e.ms * Ascolta.ritmo() > durata * 37) zitta = window.setTimeout(() => { if (!fermo && suono) suona(dette[di + 1]?.id, true); }, TACE);
      }
      /** La voce di Claude, presa una volta: righe, posizione e tasto audio dell'host (suono spento all'avvio dove c'è). */
      const prendi = () => preso ??= caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined').then(() => VoceStudio.claude()).then(async x => {
-@@ -183,7 +183,10 @@ const LezioneVoce = (() => {
+@@ -162,7 +168,7 @@ const LezioneVoce = (() => {
+         return; }
+       tts = t;
+       via0.push(t.onLine?.(e => suona(e.id)) || (() => undefined),
+-        t.onPosition?.(e => { silenzio(e); if (righe[cur]?.id === e.id) t0 = performance.now() - e.ms; }) || (() => undefined),
++        t.onPosition?.(e => { silenzio(e); if ((dette[di] || righe[cur])?.id === e.id) t0 = performance.now() - e.ms; }) || (() => undefined),
+         t.onSound?.(e => { acceso = e.on; if (acceso && vivo) riacceso = true; disegnato ||= e.drawn; if (locale) { if (!acceso) return; locale = suono = false; } const era = suono; suono = !disegnato || acceso; if (suono && !era && on && !vivo && (!fermo || sola)) riprendi(); else disegna(); }) || (() => undefined));
+       // 23/12 (utente, iPad: lezione muta): lo stato iniziale può arrivare PRIMA del tasto (drawn: false). Conta la risposta di soundButton, poi l'ultimo `on`
+       if (on && await chiediPosto(t, slot)?.catch(() => false)) { disegnato = true; suono = locale || acceso; }
+@@ -183,7 +189,10 @@ const LezioneVoce = (() => {
      /** Legge le righe dalla `da`; `true` se sono state dette tutte (nessun cambio, pausa, salto o spegnimento nel frattempo). */
      async function leggi(da: number, g: number): Promise<boolean> {
        cur = da; manca = ''; disegna(); const rr = righe.slice(da), ult = pre + rr[rr.length - 1].id; di = -1;
 -      dette = perFrase ? rr.flatMap((r, j) => (typeof Pronuncia == 'undefined' ? [r.text] : Pronuncia.frasi(r.text)).map((text, k) => ({ id: r.id + (k ? '.' + k : ''), text, gapBeforeMs: k ? 300 : j ? 600 : undefined }))) : [];
 +      dette = rr.flatMap((r, j) => { const ff = typeof Pronuncia == 'undefined' ? [r.text] : Pronuncia.frasi(r.text), pp = typeof FiguraVoce == 'undefined' ? ff.map((text): Partial<Riga> & { text: string } => ({ text })) : FiguraVoce.pezzi(r.id[0] === 'p' ? dove()[+r.id.slice(1)] : undefined, ff, perFrase);
 +        return (perFrase || pp.some(x => x.fig) ? pp : [{ text: r.text } as typeof pp[0]]).map((x, k) => ({ ...x, id: r.id + (k ? '.' + k : ''), gapBeforeMs: Math.max(x.gapBeforeMs || 0, k ? 300 : j ? 600 : 0) || undefined })); });
-+      dette.forEach((x, k) => { if (k && dette[k - 1].fig && !x.fig) x.gapBeforeMs = 900; });
++      dette.forEach((x, k) => { if (k && dette[k - 1].fig && !x.fig && typeof FiguraVoce != 'undefined') x.gapBeforeMs = FiguraVoce.PAUSA; });
 +      if (!perFrase && !dette.some(x => x.fig)) dette = [];
        if (dette.length > 90) dette = [];   // il tts prende al massimo 100 righe: oltre, si torna ai paragrafi
        corpo.querySelector('.lz')?.classList.toggle('evid-voce', !!HL || !!dette[0]);
        const dd = dette[0] ? dette : rr;
-@@ -192,7 +195,7 @@ const LezioneVoce = (() => {
+@@ -192,20 +201,22 @@ const LezioneVoce = (() => {
          if (!suono) return false;   // L2: aspetta che lo studente accenda il suono dal tasto dell'host (onSound)
          vivo = parla = true; riacceso = false;
          const voice = localStorage.getItem('imc-voce-claude') || undefined;
@@ -141,30 +236,54 @@ index 177f4490..1772c034 100644
          catch (e) { if (g === giro) muta((e || {}) as Guasto); return false; }
          finally { if (g === giro) vivo = parla = false; }
        } else {
-@@ -215,7 +218,7 @@ const LezioneVoce = (() => {
+         locale = VoceStudio.disponibile();
+         for (const r of dd) {
+-          if (g !== giro) return false; suona(r.id); parla = true; let detta: unknown = false;
++          if (g !== giro) return false; suona(r.id, true);
++          // la figura cresce o rientra prima che la voce riparta
++          if (typeof FiguraVoce != 'undefined' && r.gapBeforeMs === FiguraVoce.PAUSA) { await new Promise(ok => setTimeout(ok, r.gapBeforeMs)); if (g !== giro) return false; t0 = performance.now(); } parla = true; let detta: unknown = false;
+           try { detta = await VoceStudio.dici([r.text], lingua, true); } catch (_) { /* fermata: decide `giro` */ } finally { parla = false; }
+           // nessuno l'ha detta: resta da leggere. Prima la lezione risultava ascoltata senza un suono
+           if (g === giro && detta === false) { locale = false; manca = aspetta ? 'Preparo la voce…' : 'La voce non parte'; fermo = sola = true; scrivi(); evidenzia(); disegna(); return false; }
+         }
+       }
+       if (g !== giro) return false;
+-      fatto.add(ult); cur = -1; evidenzia(null, true); lg?.fine(); disegna(); return true;
++      viaFig(true); fatto.add(ult); cur = -1; evidenzia(null, true); lg?.fine(); disegna(); return true;
+     }
+     /** Aspetta che `f` sia vera (a ogni cambio della schermata); `false` se l'ascolto è ripartito. */
+     const finche = (f: () => unknown, g: number) => new Promise<boolean>(ok => { const prova = () => g !== giro ? ok(false) : f() ? ok(true) : attese.push(prova); prova(); });
+@@ -215,7 +226,9 @@ const LezioneVoce = (() => {
      async function ciclo(g: number): Promise<void> {
        const i = lz.pos, sc = lz.schermate[i], N = lz.schermate.length, L = lz.livello;
        if (!sc || !await finche(() => sc.testo && sc.livello === L && corpo.querySelector('.lz-testo p:not(.scheletro)') && !corpo.querySelector('.lz-testo .scheletro'), g)) return;
 -      await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); await Ascolta.pronuncia(); if (!tts && claudeRuntime()) conto.textContent = 'Preparo la voce…'; await prendi(); if (g !== giro) return;
 +      await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); await Ascolta.pronuncia(); await caricaChunk('figura-voce.js', () => typeof FiguraVoce !== 'undefined').catch(() => undefined); if (!tts && claudeRuntime()) conto.textContent = 'Preparo la voce…'; await prendi(); if (g !== giro) return;
++      // le miniature arrivano dal PDF dopo il testo: la lettura le aspetta, al massimo 2 s, solo se il testo nomina una figura
++      if (/\b(fig|tab)[a-z]*\.?\s*[A-Z]?\d/i.test(sc.testo)) { await Promise.race([caricaFigure().then(() => FigureLibro.pronte()).catch(() => undefined), new Promise(ok => setTimeout(ok, 2000))]); if (g !== giro) return; }
        for (;;) {
          // la rispiegazione è sempre in italiano (prompt di Lezione); sullo schermo: i <p> dopo l'etichetta (modello e prerequisiti in fondo)
          const d = attesa = nuova(), t = d ? d.ripara! : sc.testo;
-@@ -231,7 +234,7 @@ const LezioneVoce = (() => {
+@@ -231,11 +244,11 @@ const LezioneVoce = (() => {
        }
      }
      function riavvia(): void {
 -      giro++; stop(); vivo = parla = false; evidenzia(); pos = lz.pos; liv = lz.livello; detto = lz.schermate[pos]?.testo;
-+      giro++; stop(); vivo = parla = false; if (typeof FiguraVoce != 'undefined') FiguraVoce.chiudi(); evidenzia(); pos = lz.pos; liv = lz.livello; detto = lz.schermate[pos]?.testo;
++      giro++; stop(); vivo = parla = false; viaFig(); evidenzia(); pos = lz.pos; liv = lz.livello; detto = lz.schermate[pos]?.testo;
        if (on && !fermo) void ciclo(giro); else disegna();
      }
      function spegni(): void {
+-      giro++; stop(); void restituisci(tts); mo.disconnect(); Schermo.tieni('lezione-voce', false);
++      giro++; stop(); viaFig(); void restituisci(tts); mo.disconnect(); Schermo.tieni('lezione-voce', false);
+       for (const t of ['pointerdown', 'keydown']) document.removeEventListener(t, segna, true);
+     }
+     function accendi(si: boolean): void {
 diff --git a/test/figura_voce.py b/test/figura_voce.py
 new file mode 100644
-index 00000000..df72f19d
+index 00000000..16610824
 --- /dev/null
 +++ b/test/figura_voce.py
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,105 @@
 +"""23/12/2026 (utente, iPad: «quando Wind parla della Figura 2.1 si apra da sé»): la figura nominata si apre dalle sue parole mentre la voce ne parla.
 +- G1 il paragrafo va alla voce diviso prima della figura, con 900 ms di silenzio prima e dopo; gli altri paragrafi restano interi;
 +- G2 figura tagliata o fuori schermo: nel silenzio cresce dalle parole; non copre la frase letta, la barra di Wind né «Indietro» e «Avanti»; il suo posto resta;
@@ -173,7 +292,12 @@ index 00000000..df72f19d
 +- G5 pausa: resta; paragrafo dopo e chiusura: si toglie; tocco: si apre il visore grande e resta;
 +- G6 figura già tutta visibile: si accende solo il bordo, senza riquadro né scorrimento;
 +- G7 scorrimento con la rotella o con la tastiera: la figura si toglie e non torna alla frase dopo («Per frase»);
-+- G8 «riduci movimento»: la figura c'è, nessuna animazione.
++- G8 «riduci movimento»: la figura c'è, nessuna animazione;
++- G9 computer: l'evidenziatore parola per parola continua nel pezzo della figura, non ricomincia dall'inizio del paragrafo; la barra pure;
++- G10 voce del sistema: la figura cresce e rientra nel silenzio fra due frasi, mai mentre la voce parla;
++- G11 browser senza evidenziatore (CSS Highlight): la figura si apre lo stesso, 0 errori;
++- G13 miniature lente: la lettura le aspetta al massimo 2 secondi, poi parte lo stesso senza figura;
++- G12 voce spenta con la figura aperta: si toglie e il suo posto si riaccende.
 +Italiano e inglese, due materie. Simulati: window.claude (lezione e voce) da test/lezione_lettore.py, PDF da test/lezione_figure.py, iPad come in test/lezione_ferma.py.
 +Che la voce vera non si tagli si prova solo su un iPad."""
 +import os, re
@@ -196,16 +320,24 @@ index 00000000..df72f19d
 +    distanza: Math.round(fg.getBoundingClientRect().bottom - pp[1].getBoundingClientRect().top), cima: Math.round(pp[1].getBoundingClientRect().top), visore: !!document.querySelector('.fig-zoom'), ora: pp.findIndex(p => p.classList.contains('ora')) }; }"""
 +TASTO = "t => [...document.querySelectorAll('.lz-voce button')].find(b => b.textContent === t).click()"   # il clic di Playwright fa scorrere la pagina, un dito no
 +CONTA = "() => { window.__anim = 0; const a = Element.prototype.animate; Element.prototype.animate = function (...x) { if (this.closest('.lz-apre')) __anim++; return a.apply(this, x); }; }"
++VS = leggi('lezione_ascolta.py'); exec(compile(VS[VS.index('VOCE = '):VS.index('})()"""', VS.index('VOCE = ')) + 7], 'lezione_ascolta.py', 'exec'))
++# quando comincia e finisce ogni frase detta dal sistema, e com'è la figura in quel momento
++DICE = """(() => { window.__dice = []; window.__lento = 150; const s = speechSynthesis, v = s.speak; s.speak = u => { const e = document.querySelector('.lz-apre'), r = { t: u.text, su: performance.now(), apre: !!e, posto: document.querySelectorAll('.lz-posto').length,
++  muove: !!e && [e, ...e.children].some(x => x.getAnimations().some(a => a.playState === 'running')) }, f = u.onend; __dice.push(r); u.onend = () => { r.giu = performance.now(); f && f(); }; v(u); }; })()"""
++SENZA = "delete window.Highlight; delete CSS.highlights;"
 +SILENZIO = "() => __pos(60000)"   # fine della riga: la posizione tace e dopo 180 ms si passa avanti nel silenzio
 +with sync_playwright() as pw:
 +    b = pw.chromium.launch()
-+    def apri(L, w, hh, ipad=True, frasi=False, ridotto=False):
++    def apri(L, w, hh, ipad=True, frasi=False, ridotto=False, altro=(), sistema=False, mute=False):
 +        ctx = b.new_context(viewport={'width': w, 'height': hh}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce' if ridotto else 'no-preference')
-+        for x in ([IPAD] if ipad else []) + [SAMPLE, TTS, '(%s)(%s)' % (RISP, json.dumps(L['tx'])), MASCOTTE_SPENTA] + (["localStorage.setItem('imc-voce-frasi', '1')"] if frasi else []): ctx.add_init_script(x)
++        for x in ([IPAD] if ipad else []) + [SAMPLE] + ([VOCE, DICE] if sistema else [TTS]) + ['(%s)(%s)' % (RISP, json.dumps(L['tx'])), MASCOTTE_SPENTA] + (["localStorage.setItem('imc-voce-frasi', '1')"] if frasi else []) + list(altro): ctx.add_init_script(x)
 +        pg = ctx.new_page(); pg.perr = []; pg.on('pageerror', lambda e: pg.perr.append(str(e))); pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar')
 +        pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())"); pg.evaluate(CONTA)
++        if mute: pg.evaluate("async () => { await caricaFigure(); FigureLibro.pronte = () => { window.__attesa = performance.now(); return new Promise(() => {}); }; }")
 +        pg.evaluate(LIBRO_FIG.replace("'Anatomia'", json.dumps(L['nome'])).replace('[2], {', '[2, 3], {'), [['\n'.join(r) for r in L['pag']], ns['pdf'](L['pag'])])
-+        pg.wait_for_selector('.lz-fig img', timeout=20000); pg.wait_for_selector('.lz-rim'); aspetta(pg, "() => __s.sb > 0"); pg.evaluate("() => __accendi()"); aspetta(pg, "() => __s.letture.length === 1 && __tts.active()")
++        if sistema: return ctx, pg
++        pg.wait_for_selector('.lz-fig img', timeout=20000); pg.wait_for_selector('.lz-rim')
++        aspetta(pg, "() => __s.sb > 0"); pg.evaluate("() => __accendi()"); aspetta(pg, "() => __s.letture.length === 1 && __tts.active()")
 +        return ctx, pg
 +    def avanti_fino(pg, id):
 +        """Porta la voce all'inizio della riga prima di `id`, poi al silenzio che la precede."""
@@ -242,5 +374,48 @@ index 00000000..df72f19d
 +    ctx, pg = apri(PRIMA, 360, 780); rr = [(r['id'], r.get('gapBeforeMs')) for r in pg.evaluate("() => __s.letture[0].r")]; avanti_fino(pg, 'p1'); aspetta(pg, APERTA); pg.evaluate("() => __passo()"); aspetta(pg, FERME); x = pg.evaluate(STATO)
 +    ok(rr[2] == ('p1', 900) and len(rr) == 5 and x['n'] == 1 and not (x['copreFrase'] or x['copreBarra']), 'G2 nominata nella prima frase (%s, %s)' % (rr, x)); ctx.close()
 +    ctx, pg = apri(IT, 360, 780, ridotto=True); avanti_fino(pg, 'p1.1'); aspetta(pg, APERTA); x = pg.evaluate(STATO); n = pg.evaluate("() => __anim"); ok(x['n'] == 1 and n == 0, 'G8 riduci movimento: figura aperta, %d animazioni' % n); ctx.close()
++    # computer: prima della figura l'evidenziatore sta nella prima frase, con la figura parte da lì in avanti e non ricomincia dal paragrafo
++    LUCE = "() => ([...(CSS.highlights.get('lz-detto') || [])][0] || '').toString()"; BARRA = "() => +(document.querySelector('.lz-traccia .ora i').style.transform.match(/[\\d.]+/) || [0])[0]"
++    ctx, pg = apri(IT, 1180, 820, ipad=False); avanti_fino(pg, 'p1.1'); pg.evaluate("() => __passo()"); u = "() => document.querySelectorAll('.lz-testo p')[1].textContent.indexOf('La Figura 2.1')"; aspetta(pg, "() => /La Figura 2\\.1 mostra come/.test([...(CSS.highlights.get('lz-detto') || [])][0]?.toString())")
++    pg.evaluate("() => __pos(1200)"); aspetta(pg, "() => +(document.querySelector('.lz-traccia .ora i').style.transform.match(/[\\d.]+/) || [0])[0] > .3"); l, k, q = pg.evaluate(LUCE), pg.evaluate(u), pg.evaluate(BARRA)
++    ok(l.startswith('Ogni tronco') and k + 10 < len(l) < k + 90 and .3 < q < .75, 'G9 computer: evidenziato fino a «…%s», barra a %.2f' % (l[-25:], q)); ok(not pg.perr, 'G9 nessun errore di pagina %s' % pg.perr[:2]); ctx.close()
++    for nome, L, w, hh, ipad in (('360 px, anatomia', IT, 360, 780, True), ('computer, economia', EN, 1180, 820, False)):
++        ctx, pg = apri(L, w, hh, ipad=ipad, sistema=True); aspetta(pg, "() => __dice.some(d => /^(Ora le domande|Now the questions)/.test(d.t))", 20000); dd = pg.evaluate("() => __dice")
++        qui = [d for d in dd if '2.2' in d['t'] or '2 punto 2' in d['t'] or 'due punto due' in d['t']] if L is EN else [d for d in dd if 'mostra come i tronchi' in d['t']]
++        k = dd.index(qui[0]) if qui else 0; sil = [round(dd[j]['su'] - dd[j - 1]['giu']) for j in (k, k + 1)] if qui else []
++        ok(bool(qui) and qui[0]['apre'] and qui[0]['posto'] == 1 and not dd[k + 1]['apre'] and dd[k + 1]['posto'] == 0 and not any(d['muove'] for d in dd) and pg.evaluate("() => __anim") >= 2 and all(850 <= x < 2500 for x in sil), 'G10 voce del sistema, %s: si muove solo nei silenzi (%s ms)' % (nome, sil)); ok(not pg.perr, 'G10 nessun errore di pagina %s' % pg.perr[:2]); ctx.close()
++    ctx, pg = apri(IT, 360, 780, altro=(SENZA,)); avanti_fino(pg, 'p1.1'); aspetta(pg, APERTA); pg.evaluate("() => __passo()"); ok(pg.locator('.lz-apre').count() == 1 and not pg.perr, 'G11 senza evidenziatore: la figura si apre, 0 errori %s' % pg.perr[:2]); ctx.close()
++    ctx, pg = apri(IT, 360, 780); avanti_fino(pg, 'p1.1'); aspetta(pg, APERTA); pg.evaluate("() => document.querySelector('[data-az=ascolta]').click()"); aspetta(pg, CHIUSA); ok(pg.locator('.lz-apre, .lz-posto').count() == 0, 'G12 voce spenta: figura tolta'); ctx.close()
++    ctx, pg = apri(IT, 360, 780, sistema=True, mute=True); aspetta(pg, "() => __dice.length > 0", 15000); q = pg.evaluate("() => __dice[0].su - __attesa"); ok(1900 < q < 4000, 'G13 miniature che non arrivano: la lettura parte lo stesso dopo %.0f ms' % q); ctx.close()
 +    b.close()
 +print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); raise SystemExit(1 if err else 0)
+diff --git a/test/prestazioni.py b/test/prestazioni.py
+index 25c37f3e..1ad2b495 100644
+--- a/test/prestazioni.py
++++ b/test/prestazioni.py
+@@ -130,7 +130,8 @@ ok(not errs, 'nessun errore di pagina all\'avvio a freddo (%s)' % (errs or 'ness
+ # 23/12 (voce dell'utente «Chiedi a Wind»; tetto 6 KB, ok utente 23/12): chiedi-lezione.js nuovo chunk, caricato con la lezione
+ # 23/12 (B, sì dell'utente): quiz-creato.js nuovo chunk, tetto 4 KB: la scheda del quiz creato, prima in app.js (CreaQuiz.apri).
+ # 23/12: (ok utente, via B) cartelle.js nuovo (3 KB): dove sta ogni materiale della Biblioteca. cartelle-viste.js e trascina.js (3 KB l'uno, ok utente 23/12): schermata e gesto
+-TETTI = (('mano-disegno.js', 8), ('chiedi-lezione.js', 10), ('ripresi.js', 3), ('quiz-creato.js', 4), ('quiz-problemi.js', 12), ('correggi.js', 9), ('importa-quiz.js', 13), ('taratura.js', 4), ('domande-ai.js', 4), ('quiz-scrivi.js', 7), ('studio-nuovo.js', 10), ('quiz-collega.js', 2.5), ('figure-libro.js', 6), ('rimbalzo.js', 3), ('posto.js', 2), ('leggio.js', 3), ('esito.js', 4), ('voci-locali.js', 3), ('quiz-foto.js', 3), ('pagina-libro.js', 2), ('quiz-estrai.js', 2), ('tour.js', 3), ('vento.js', 2), ('lezione-voce.js', 6), ('editor-scheda.js', 2), ('giornata.js', 3), ('ai-claude.js', 5.5), ('artefatto.js', 10), ('mascotte.js', 7), ('lezione.js', 12.5), ('testo-wind.js', 6.5), ('mappe-revisione.js', 7), ('motore-studio.js', 31), ('progressi.js', 2), ('strumenti-quiz.js', 104), ('quiz-cervello.js', 30), ('quiz-cantiere.js', 9), ('quiz-fatti.js', 2), ('mappa-concetti.js', 5), ('mappe.js', 8), ('mappe-editor.js', 8), ('mappe-mano.js', 4), ('voce-studio.js', 2), ('mano-editor.js', 20), ('aiuti.js', 11), ('suoni.js', 2), ('lezioni-audio.js', 10), ('quiz-sessione.js', 12), ('quiz-configura.js', 4), ('profilo-studio.js', 4), ('piano-schede.js', 5), ('assistente.js', 6), ('backup.js', 3), ('uso.js', 4), ('unione.js', 1), ('spazio.js', 2), ('copia-pdf.js', 2), ('proteggi.js', 2), ('richiamo.js', 2), ('rituali.js', 6), ('quiz-perche.js', 2), ('ics.js', 4), ('ics-piano.js', 3), ('quiz-calcolatrice.js', 3), ('quiz-pilota.js', 2), ('oggi-pilota.js', 3), ('carte-pilota.js', 2), ('cal-pilota.js', 2), ('appunti-pilota.js', 2), ('prog-pilota.js', 2), ('set-pilota.js', 2), ('fonti-studio.js', 13), ('fonti-drive.js', 9), ('drive-pwa.js', 2), ('fonti-indice.js', 8), ('mappa-libro.js', 2), ('piano-mappa.js', 6), ('piano-programma.js', 6), ('piano-adatta.js', 5), ('piano-crea.js', 12), ('lettore-file.js', 3), ('ocr-pdf.js', 2), ('biblioteca.js', 4), ('indice-libro.js', 3), ('indice-segnalibri.js', 2), ('diagnosi-indice.js', 5), ('biblioteca-ui.js', 6), ('biblioteca-pagina.js', 9), ('biblioteca-viste.js', 3), ('biblioteca-appunti.js', 2), ('lettore.js', 5), ('pdf-pezzi.js', 3), ('crea.js', 4), ('quiz-piano.js', 7), ('studio-verifica.js', 24), ('pronuncia.js', 7), ('sessione-studio.js', 9), ('preparazione.js', 8), ('archivio-quiz.js', 4), ('carte-ripasso.js', 4), ('cartelle.js', 3), ('cartelle-viste.js', 3), ('trascina.js', 3))
++TETTI = (('mano-disegno.js', 8), ('chiedi-lezione.js', 10), ('ripresi.js', 3), ('quiz-creato.js', 4), ('quiz-problemi.js', 12), ('correggi.js', 9), ('importa-quiz.js', 13), ('taratura.js', 4), ('domande-ai.js', 4), ('quiz-scrivi.js', 7), ('studio-nuovo.js', 10), ('quiz-collega.js', 2.5), ('figure-libro.js', 6), ('figura-voce.js', 2), ('rimbalzo.js', 3), ('posto.js', 2), ('leggio.js', 3), ('esito.js', 4), ('voci-locali.js', 3), ('quiz-foto.js', 3), ('pagina-libro.js', 2), ('quiz-estrai.js', 2), ('tour.js', 3), ('vento.js', 2), ('lezione-voce.js', 6), ('editor-scheda.js', 2), ('giornata.js', 3), ('ai-claude.js', 5.5), ('artefatto.js', 10), ('mascotte.js', 7), ('lezione.js', 12.5), ('testo-wind.js', 6.5), ('mappe-revisione.js', 7), ('motore-studio.js', 31), ('progressi.js', 2), ('strumenti-quiz.js', 104), ('quiz-cervello.js', 30), ('quiz-cantiere.js', 9), ('quiz-fatti.js', 2), ('mappa-concetti.js', 5), ('mappe.js', 8), ('mappe-editor.js', 8), ('mappe-mano.js', 4), ('voce-studio.js', 2), ('mano-editor.js', 20), ('aiuti.js', 11), ('suoni.js', 2), ('lezioni-audio.js', 10), ('quiz-sessione.js', 12), ('quiz-configura.js', 4), ('profilo-studio.js', 4), ('piano-schede.js', 5), ('assistente.js', 6), ('backup.js', 3), ('uso.js', 4), ('unione.js', 1), ('spazio.js', 2), ('copia-pdf.js', 2), ('proteggi.js', 2), ('richiamo.js', 2), ('rituali.js', 6), ('quiz-perche.js', 2), ('ics.js', 4), ('ics-piano.js', 3), ('quiz-calcolatrice.js', 3), ('quiz-pilota.js', 2), ('oggi-pilota.js', 3), ('carte-pilota.js', 2), ('cal-pilota.js', 2), ('appunti-pilota.js', 2), ('prog-pilota.js', 2), ('set-pilota.js', 2), ('fonti-studio.js', 13), ('fonti-drive.js', 9), ('drive-pwa.js', 2), ('fonti-indice.js', 8), ('mappa-libro.js', 2), ('piano-mappa.js', 6), ('piano-programma.js', 6), ('piano-adatta.js', 5), ('piano-crea.js', 12), ('lettore-file.js', 3), ('ocr-pdf.js', 2), ('biblioteca.js', 4), ('indice-libro.js', 3), ('indice-segnalibri.js', 2), ('diagnosi-indice.js', 5), ('biblioteca-ui.js', 6), ('biblioteca-pagina.js', 9), ('biblioteca-viste.js', 3), ('biblioteca-appunti.js', 2), ('lettore.js', 5), ('pdf-pezzi.js', 3), ('crea.js', 4), ('quiz-piano.js', 7), ('studio-verifica.js', 24), ('pronuncia.js', 7), ('sessione-studio.js', 9), ('preparazione.js', 8), ('archivio-quiz.js', 4), ('carte-ripasso.js', 4), ('cartelle.js', 3), ('cartelle-viste.js', 3), ('trascina.js', 3))
++# 23/12 (ok utente): figura-voce.js nuovo (2 KB): la figura che si apre da sé mentre Wind ne parla, solo con la voce accesa
+ # 22/12 (ok utente): esito.js nuovo (4 KB): questionario dopo l'esame e fotografia delle previsioni, solo su richiesta
+ # 22/12 (ok utente, «si a tutto»): leggio.js nuovo (3 KB): Wind al leggio mentre legge la lezione, solo con la voce accesa
+ # 22/12: posto.js nuovo (2 KB): il posto di Wind esce da lezione.js e vale anche nel quiz; lezione.js 14 → 13 KB
+diff --git a/test/tutti.sh b/test/tutti.sh
+index 5f934c7a..3a9a457b 100644
+--- a/test/tutti.sh
++++ b/test/tutti.sh
+@@ -12,7 +12,7 @@ export PYTHONUTF8=1   # Windows: accenti nei print dei test
+ cd "$(dirname "$0")/.." || exit 1
+ # 06/12: i test Node di test/ (contratto.mjs falliva da v0.75.1 senza che la suite lo vedesse); analizza_indice e pilota-pagine sono strumenti, non test
+ MJS="chiedi rimandi pari_data ripresi correggi problemi centro testo_drive concetti contratto mappe_revisione archiviounico quizlivello copertura dossier finequiz fontidrive fontistudio motore profiliai qualitafontestudio quizsessione sessionestudio unita finestra cricchetti cantiere distrattori artefatto_build artefatto_motore artefatto_nuvola pacchetti_data ponte chunk_guardie chunk_guardie_casi piano_logiche fedele testo_wind pronuncia orologi unione_parti taratura cartelle"
+-PY="mano_disegno chiedi_barra chiedi_lezione due_pdf rimandi_lezione figure_testo ripresi_errori piano_unico chiudi_uguale cambio_domanda quiz_problemi lezione_correggi e2e rifinitura sync studio fase4 versatile f1 f2 f3 ripianifica simulazioni deboli chiusura freddo studiaora sessione_operazioni sessione_metodi sessione_ripresa_quiz finequiz carte_richiesta quizsessione quiz_ambiente quiz_pilota oggi_pilota carte_pilota cal_pilota bib_pilota bib_indice mappa_pagine lettore blocco_app appunti_pilota crea_pilota quiz_piano prog_pilota set_pilota dialoghi_testo quiz_usabilita esame_strumenti formati_esame quiz_libro studio_verifica coda_studio componiquiz microstep_centro fonti_intervalli fonti_percorso fonti_multifile fonti_drive fonti_indice matrice preparazione statistiche_quiz cerca_studio archivio_unico aspetto aiuti file_multipli domande carte carte_ripasso appunti_selezione generatore vetro spiegazioni quizapp editor regole secondo aigen appunti penne calcoli gesti assistente memoria zerotoken chiavi v045_json v046_gateway v047_router v048_statq v049_versione v050_aggiorna v051_quote v052_multidominio neuro_certezza csp v057_bp6 importadrive importaparti v061_contratto v062_dossier v063_centro v064_ai v0642_codaquiz v065_router v065_qualita v065_ecosistema v065_collaudo v066_generatore v067_pianificazionequiz v0645_onboarding v0585_hud v0586_vicoli v059_coda collaudo_filiera inventario inventario_casi metriche_css mascotte_novita quiz_venti e1_rotazione prova_chiave prepara_esame lotto_adattivo distrattori_quota misura_quiz router_sovraccarico riparazione_quiz fonte_per_lotto rigenera_finestra router_limiti tetto_lotti revisore_pavimento guida_chiavi claude_chiave mascotte chiavi_uniche pdfjs_locale coda_prosegue avanzamento_esame rapido_bozza sicurezza_contenuti dati_danneggiati ondata0_dati ondata0_quiz allineamento_0751 registro_errori strato_dati r1_archivio r16_feedback pronta calibrazione r16_azioni r6_contenuti r15_buchi r15_ospite cricchetto_attese cricchetto_deboli r2_modali r14_serie_ics k02_audio u210_cors u209_ripianifica_ore u036_libro_diviso u027_minuti_voci u027_deboli_qc u202_versione_annulla u031_quiz_ricalcola u032_chiave_altra k08_editor_corso k08_wizard_materia u193_seconda_pausa u079_riduci_annulla u196_calcolatrice k10_liste_lunghe u066_mezzanotte u017_trascina_settimana k03_promemoria_silenzio k04_notifiche_spente u078_chiudi_quiz u151_elenco_quiz u139_timer_avviso u177_plurali u203_quiz_senza_locks u086_quiz_capitolo u060_promemoria_oggi u063_due_richieste u094_appunti_conflitto u062_assistente_biblioteca u156_indice_argomento qp_argomento_biblioteca u165_biblioteca_cerca u166_correggi_pagina u164_lettore_vai u145_agenda_data u143_campo_rapido u161_avvisi_evento u163_carta_appunto u199_richiamo_appunto u107_stato_esposto u169_soglia u071_aiuti_ovunque u096_piu_testata u064_sera_chiusura u072_percorsi_altro u109_contrasto_campi u106_nomi_accessibili u102_fascia_toccabile u148_lungo_orari k14_stampa u195_calcolatrice_telefono u025_bottoni_stretti u172_testi_due_righe u152_sessione_striscia u140_preparazione_quieta k13_anki_cloze k15_ios_opzioni u200_studia_restringi u055_ripassi_conta u082_nuove_sbagliate u082_livello u092_appunti_tetto u131_accesso_privato u035_materia_scelta u095_libro_panoramica u204_versione_indice u189_libro_senza_file u026_prompt_neutri u104_avviso_certezza u114_campione_accento u009_cancella_qui u134_hash_unico u050_pdf_altrove u144_indietro u146_ics_fuso u018_specchio k19_pacchetti_drive u149_editor_evento u090_appunti_simboli u159_calcolo_in_riga u176_testata_colonna u188_piano_avanzate u115_barra_interruttori u197_mano_riempimento u198_mano_elimina_pagina u173_nomi_doppi u158_modelli_unici u098_ripassa_ora preparazione_avvio u077_rifare_modifica u029_riprendi_quiz u061_cerca k18_dati_account u053_annulla_file u015_cambio_ora studiaora_avvio u088_annulla_barra u089_righe_carta u054_esame_piano_ai u124_drive_ridisegni u075_scarica_reimporta u075_formati u052_selettore_libri u052_fonti_biblioteca u052_mappa_unica u204_mappa_vecchia u204_lettore_misura appunti_asse appunti_riordino piano_ricalcola_avvio u070_settimana_sovrapposti coda_priorita coda_parallela voto_giudici quiz_numeri quiz_forme quiz_gemelle coda_riprova quiz_autonome quiz_precisione revisore_coppie ripara_quiz u178_bib_stella_selezione u101_stato_vuoto u080_quiz_strumenti u051_pdf_drive u024_contrasto u175_testo_minimo d10_note_appunti penna_mattonelle penna_tratto penna_dito penna_barra penna_pf u068_personalizza quiz_citnum quiz_schema revisione_ripresa router_attesa_tpm router_pausa_giorno router_gemini_pensiero router_blocco_e_quota revisione_mancante router_attesa_sovraccarico router_coda_continua coda_non_si_ferma schermo_acceso quiz_fatti nb2_mappa nb2_allinea mappe_editor mappe_appunti mappe_mano mappe_partenza mappe_revisione nb3_ascolta ascolta_velocita revisore_rilassato revisore_indizi finestra_revisori perche_quiz variante_l appunto_ricarica agenda_elimina scorrimento_ridisegno r3_ridisegno r3_accessibilita ocr_locale tasti_lunghi profilo_studio quiz_completamenti pillola_parziale zero_pronte distrattori_pronte coda_verifica hud_mancanti sw_versione sw_statici salvataggi_lotto ridisegno_visore serie_veloci avvio_avvisi sync_firma sync_bloccata memo_derivati agenda_corta agenda_voci u019_piano_impegni u187_deload intensita_personalizzata allinea_piani_ai u186_sera u186_allinea u194_vuoto u058_studio u056_riga piano_redesign u056_sim_piano u056_bib_indice u057_etichette u083_pagine u142_adesso u153_ripianifica u073_freddo_locale u073_simulazione_locale u073_scheda_quiz u073_padronanza u030_cerca_domande u030_allinea u074_ingressi u074_leggero avvio_leggero banca_scheda spazio_dispositivo copia_pdf_drive carte_auto carte_risposta taratura_ricordo richiamo_carta quiz_perche quiz_categoria rituali ripassi_memoria fine_passo_ics testo_drive_app lettore_testo_drive pdf_pezzi sync_tocco pdf_wind figura_vera tutorial_wind voci_volo fonti_testo_salvato artefatto_scheda_drive ponte_dati proteggi_dati quiz_redesign quiz_orizzontale centro_redesign studio_redesign segnaposto_360 altro_redesign prep_redesign finequiz_redesign mascotte_dettatura rapido_comandi promemoria_ai lezione lezione_schermate lezione_domande lezione_ripara lezione_ingressi lezione_figure figure_ritagliate figure_allineate quiz_foto didascalie_colonne lezione_parole lezione_contorno lezione_piano piano_ricetta p0_wind_fab p0_agenda_memoria p0_sync_ancora p0_record_opachi p0_copie_locali p0_chip_mese p144_movimento piano_indice_biblioteca indice_segnalibri programma_verifica p156_wizard p156_appunti_docx p156_ricalcola piani_equita tetto_persona lezione_ascolta voce_claude voce_unica voce_sistema genera_giornata coda_piano_indice giornata_pdf_grande prepara_claude stima_coda coda_piano_claude creaquiz_pdf_grande strumentiquiz_pdf_grande quizpiano_pdf_grande centro_appunti_pdf_grande idb_riapre lezione_dividi uso_registro tempo_lezioni colori_materia calendario_orizzontale andamento mascotte_arrivo mascotte_redesign carte_redesign studiaora_redesign bib_redesign progressi_redesign appunti_redesign suoni_matita a11y prestazioni richiamo_lezione u035_materie_sorgente qp_appunto studio_tre_viste ricordo_materia settimana_tutto_il_giorno liste_blocchi scout_b1_quiz_senza_chiave studia_ora_vuoto scout_b2_settimana_finale avvisi_liberi cursori_accento b4_capitolo_indice wind_spazio wind_schede sync_prima_sync sync_lezione aiuti_dopo_sync lezione_orizzontale artefatto_anteprima ponte_prima_sync b2_data_esame indice_ultimo r3_indice_segnalibri tasto_audio_host lezione_lunga lezione_lettore lezione_ferma lezione_rispiega_voce tasto_audio_quiz voce_host rilettura_suono r8_lettore_senza_mappa r8_quiz_indice wind_carattere piano_annota_righe cricchetto_popup ricalcola_ordine ricalcola_esame lezione_invarianza lezione_allinea lezioni_biblioteca trasferimento_file pillola_anello p8_lapidi_magre mazzi_piani cambio_giorno quiz_tipi quiz_annullata wind_quiz quiz_collega esito_esame memoria_unione backup_mancanti libro_unione legami_voce studio_minuzie materiali_unici wind_leggio studio_nuovo studio_materiali studio_piano studio_oggi ricalcola_minuti riparo_calcoli riparo_robustezza riparo_minori studio_accensione studio_decisioni studio_materie nuvola_leggera vecchie_schede quiz_rinumerati togli_importati campi_unione moduli_mancanti lezione_frasi riparo_account scollega_dispositivo blocco_accesso riparo_drive_doppi riparo_appunto_aperto unione_parti riparo_copie riparo_import riparo_interfaccia riparo_schede forma_dati forma_sync avvio_sicuro spesa_ai azioni_livelli cestino_schede altro_account varco_account condividi_mazzo cartelle_dati cartelle_trascina cartelle_vista"
++PY="mano_disegno chiedi_barra chiedi_lezione due_pdf rimandi_lezione figure_testo figura_voce ripresi_errori piano_unico chiudi_uguale cambio_domanda quiz_problemi lezione_correggi e2e rifinitura sync studio fase4 versatile f1 f2 f3 ripianifica simulazioni deboli chiusura freddo studiaora sessione_operazioni sessione_metodi sessione_ripresa_quiz finequiz carte_richiesta quizsessione quiz_ambiente quiz_pilota oggi_pilota carte_pilota cal_pilota bib_pilota bib_indice mappa_pagine lettore blocco_app appunti_pilota crea_pilota quiz_piano prog_pilota set_pilota dialoghi_testo quiz_usabilita esame_strumenti formati_esame quiz_libro studio_verifica coda_studio componiquiz microstep_centro fonti_intervalli fonti_percorso fonti_multifile fonti_drive fonti_indice matrice preparazione statistiche_quiz cerca_studio archivio_unico aspetto aiuti file_multipli domande carte carte_ripasso appunti_selezione generatore vetro spiegazioni quizapp editor regole secondo aigen appunti penne calcoli gesti assistente memoria zerotoken chiavi v045_json v046_gateway v047_router v048_statq v049_versione v050_aggiorna v051_quote v052_multidominio neuro_certezza csp v057_bp6 importadrive importaparti v061_contratto v062_dossier v063_centro v064_ai v0642_codaquiz v065_router v065_qualita v065_ecosistema v065_collaudo v066_generatore v067_pianificazionequiz v0645_onboarding v0585_hud v0586_vicoli v059_coda collaudo_filiera inventario inventario_casi metriche_css mascotte_novita quiz_venti e1_rotazione prova_chiave prepara_esame lotto_adattivo distrattori_quota misura_quiz router_sovraccarico riparazione_quiz fonte_per_lotto rigenera_finestra router_limiti tetto_lotti revisore_pavimento guida_chiavi claude_chiave mascotte chiavi_uniche pdfjs_locale coda_prosegue avanzamento_esame rapido_bozza sicurezza_contenuti dati_danneggiati ondata0_dati ondata0_quiz allineamento_0751 registro_errori strato_dati r1_archivio r16_feedback pronta calibrazione r16_azioni r6_contenuti r15_buchi r15_ospite cricchetto_attese cricchetto_deboli r2_modali r14_serie_ics k02_audio u210_cors u209_ripianifica_ore u036_libro_diviso u027_minuti_voci u027_deboli_qc u202_versione_annulla u031_quiz_ricalcola u032_chiave_altra k08_editor_corso k08_wizard_materia u193_seconda_pausa u079_riduci_annulla u196_calcolatrice k10_liste_lunghe u066_mezzanotte u017_trascina_settimana k03_promemoria_silenzio k04_notifiche_spente u078_chiudi_quiz u151_elenco_quiz u139_timer_avviso u177_plurali u203_quiz_senza_locks u086_quiz_capitolo u060_promemoria_oggi u063_due_richieste u094_appunti_conflitto u062_assistente_biblioteca u156_indice_argomento qp_argomento_biblioteca u165_biblioteca_cerca u166_correggi_pagina u164_lettore_vai u145_agenda_data u143_campo_rapido u161_avvisi_evento u163_carta_appunto u199_richiamo_appunto u107_stato_esposto u169_soglia u071_aiuti_ovunque u096_piu_testata u064_sera_chiusura u072_percorsi_altro u109_contrasto_campi u106_nomi_accessibili u102_fascia_toccabile u148_lungo_orari k14_stampa u195_calcolatrice_telefono u025_bottoni_stretti u172_testi_due_righe u152_sessione_striscia u140_preparazione_quieta k13_anki_cloze k15_ios_opzioni u200_studia_restringi u055_ripassi_conta u082_nuove_sbagliate u082_livello u092_appunti_tetto u131_accesso_privato u035_materia_scelta u095_libro_panoramica u204_versione_indice u189_libro_senza_file u026_prompt_neutri u104_avviso_certezza u114_campione_accento u009_cancella_qui u134_hash_unico u050_pdf_altrove u144_indietro u146_ics_fuso u018_specchio k19_pacchetti_drive u149_editor_evento u090_appunti_simboli u159_calcolo_in_riga u176_testata_colonna u188_piano_avanzate u115_barra_interruttori u197_mano_riempimento u198_mano_elimina_pagina u173_nomi_doppi u158_modelli_unici u098_ripassa_ora preparazione_avvio u077_rifare_modifica u029_riprendi_quiz u061_cerca k18_dati_account u053_annulla_file u015_cambio_ora studiaora_avvio u088_annulla_barra u089_righe_carta u054_esame_piano_ai u124_drive_ridisegni u075_scarica_reimporta u075_formati u052_selettore_libri u052_fonti_biblioteca u052_mappa_unica u204_mappa_vecchia u204_lettore_misura appunti_asse appunti_riordino piano_ricalcola_avvio u070_settimana_sovrapposti coda_priorita coda_parallela voto_giudici quiz_numeri quiz_forme quiz_gemelle coda_riprova quiz_autonome quiz_precisione revisore_coppie ripara_quiz u178_bib_stella_selezione u101_stato_vuoto u080_quiz_strumenti u051_pdf_drive u024_contrasto u175_testo_minimo d10_note_appunti penna_mattonelle penna_tratto penna_dito penna_barra penna_pf u068_personalizza quiz_citnum quiz_schema revisione_ripresa router_attesa_tpm router_pausa_giorno router_gemini_pensiero router_blocco_e_quota revisione_mancante router_attesa_sovraccarico router_coda_continua coda_non_si_ferma schermo_acceso quiz_fatti nb2_mappa nb2_allinea mappe_editor mappe_appunti mappe_mano mappe_partenza mappe_revisione nb3_ascolta ascolta_velocita revisore_rilassato revisore_indizi finestra_revisori perche_quiz variante_l appunto_ricarica agenda_elimina scorrimento_ridisegno r3_ridisegno r3_accessibilita ocr_locale tasti_lunghi profilo_studio quiz_completamenti pillola_parziale zero_pronte distrattori_pronte coda_verifica hud_mancanti sw_versione sw_statici salvataggi_lotto ridisegno_visore serie_veloci avvio_avvisi sync_firma sync_bloccata memo_derivati agenda_corta agenda_voci u019_piano_impegni u187_deload intensita_personalizzata allinea_piani_ai u186_sera u186_allinea u194_vuoto u058_studio u056_riga piano_redesign u056_sim_piano u056_bib_indice u057_etichette u083_pagine u142_adesso u153_ripianifica u073_freddo_locale u073_simulazione_locale u073_scheda_quiz u073_padronanza u030_cerca_domande u030_allinea u074_ingressi u074_leggero avvio_leggero banca_scheda spazio_dispositivo copia_pdf_drive carte_auto carte_risposta taratura_ricordo richiamo_carta quiz_perche quiz_categoria rituali ripassi_memoria fine_passo_ics testo_drive_app lettore_testo_drive pdf_pezzi sync_tocco pdf_wind figura_vera tutorial_wind voci_volo fonti_testo_salvato artefatto_scheda_drive ponte_dati proteggi_dati quiz_redesign quiz_orizzontale centro_redesign studio_redesign segnaposto_360 altro_redesign prep_redesign finequiz_redesign mascotte_dettatura rapido_comandi promemoria_ai lezione lezione_schermate lezione_domande lezione_ripara lezione_ingressi lezione_figure figure_ritagliate figure_allineate quiz_foto didascalie_colonne lezione_parole lezione_contorno lezione_piano piano_ricetta p0_wind_fab p0_agenda_memoria p0_sync_ancora p0_record_opachi p0_copie_locali p0_chip_mese p144_movimento piano_indice_biblioteca indice_segnalibri programma_verifica p156_wizard p156_appunti_docx p156_ricalcola piani_equita tetto_persona lezione_ascolta voce_claude voce_unica voce_sistema genera_giornata coda_piano_indice giornata_pdf_grande prepara_claude stima_coda coda_piano_claude creaquiz_pdf_grande strumentiquiz_pdf_grande quizpiano_pdf_grande centro_appunti_pdf_grande idb_riapre lezione_dividi uso_registro tempo_lezioni colori_materia calendario_orizzontale andamento mascotte_arrivo mascotte_redesign carte_redesign studiaora_redesign bib_redesign progressi_redesign appunti_redesign suoni_matita a11y prestazioni richiamo_lezione u035_materie_sorgente qp_appunto studio_tre_viste ricordo_materia settimana_tutto_il_giorno liste_blocchi scout_b1_quiz_senza_chiave studia_ora_vuoto scout_b2_settimana_finale avvisi_liberi cursori_accento b4_capitolo_indice wind_spazio wind_schede sync_prima_sync sync_lezione aiuti_dopo_sync lezione_orizzontale artefatto_anteprima ponte_prima_sync b2_data_esame indice_ultimo r3_indice_segnalibri tasto_audio_host lezione_lunga lezione_lettore lezione_ferma lezione_rispiega_voce tasto_audio_quiz voce_host rilettura_suono r8_lettore_senza_mappa r8_quiz_indice wind_carattere piano_annota_righe cricchetto_popup ricalcola_ordine ricalcola_esame lezione_invarianza lezione_allinea lezioni_biblioteca trasferimento_file pillola_anello p8_lapidi_magre mazzi_piani cambio_giorno quiz_tipi quiz_annullata wind_quiz quiz_collega esito_esame memoria_unione backup_mancanti libro_unione legami_voce studio_minuzie materiali_unici wind_leggio studio_nuovo studio_materiali studio_piano studio_oggi ricalcola_minuti riparo_calcoli riparo_robustezza riparo_minori studio_accensione studio_decisioni studio_materie nuvola_leggera vecchie_schede quiz_rinumerati togli_importati campi_unione moduli_mancanti lezione_frasi riparo_account scollega_dispositivo blocco_accesso riparo_drive_doppi riparo_appunto_aperto unione_parti riparo_copie riparo_import riparo_interfaccia riparo_schede forma_dati forma_sync avvio_sicuro spesa_ai azioni_livelli cestino_schede altro_account varco_account condividi_mazzo cartelle_dati cartelle_trascina cartelle_vista"
+ VOCI="suite-node"; for t in $MJS; do VOCI="$VOCI $t.mjs"; done; VOCI="$VOCI $PY"
+ scelte=" $VOCI "
+ if [ -n "$GRUPPO" ]; then
+-- 
+2.43.0
+
