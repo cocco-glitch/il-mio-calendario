@@ -353,7 +353,7 @@ const Lezione = (() => {
     for (const sc of lz.schermate) for (const d of sc.domande) d.inviati = (d.esiti || []).length;
     void salva(lz); return 'inviati';
   }
-  const errore = (e: unknown) => String((e as Error)?.message || e);
+  const errore = (e: unknown) => IA.leggibile(e);
   // 21 (voce 128): l'artefatto scrive già «Claude · Standard»; le lezioni salvate prima hanno «claude-default»
 
   /** Testo con le linguette: pagina trovata = tasto che apre il libro lì; non trovata = «p. N?» fermo. Mai HTML dalla risposta.
