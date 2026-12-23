@@ -1,6 +1,6 @@
 // 07-manoeditor.ts — editor della scrittura a mano (chunk mano-editor.js, intervento G del 09/12, scouting 2026-12-09-penna-appunti).
 // Si carica alla prima apertura di un appunto «A mano» o della nota a penna del quiz (editorMano() in 07-mano.ts).
-// In app.js restano i dati e il disegno (codTratto, decodTratto, disegnaMano, immagineMano, miniature) e caricaPdfJs.
+// Il disegno (codTratto, decodTratto, disegnaMano, immagineMano) sta in mano-disegno.js, che editorMano() carica insieme; caricaPdfJs in app.js.
 
 function tagliaTratto(t: Tratto, via: (q: number[]) => boolean, sp = (q: number[]) => q): string[] {
   const pezzi: number[][][] = [[]]; for (const q of t.p) { if (via(q)) pezzi.push([]); else pezzi[pezzi.length - 1].push(sp(q)); }

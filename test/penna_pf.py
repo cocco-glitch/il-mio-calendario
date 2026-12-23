@@ -23,7 +23,7 @@ LARGHEZZE = """([p, k, xs]) => { const c = document.createElement('canvas'); c.w
 with sync_playwright() as p:
     b = p.chromium.launch()
     pg = b.new_page(); pg.on('pageerror', lambda e: err.append(str(e)))
-    pg.goto(base + 'index.html'); pg.wait_for_function("() => typeof tracciaTratto !== 'undefined'")
+    pg.goto(base + 'index.html'); pg.wait_for_function("() => typeof disegnoMano !== 'undefined'"); pg.evaluate('() => disegnoMano()')
 
     # 1. pressione vera da 15 a 100, punti fitti (come una penna a 120 Hz)
     penna = [[20 + i * 2, 50, round(15 + 85 * i / 150)] for i in range(151)]
@@ -46,8 +46,9 @@ with sync_playwright() as p:
 
     # 5. formato dei tratti e licenza
     ok(pg.evaluate("codTratto('#1f2a44', 3, 'p', [[1, 2, 50], [3, 4, 60]])") == '#1f2a44|3|p|1,2,50 3,4,60', '5: formato dei tratti salvati invariato')
-    app = open(os.path.join(os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(__file__), '..', 'dist'), 'app.js'), encoding='utf-8').read()
-    ok('perfect-freehand 1.2.3' in app and 'Stephen Ruiz' in app and 'Permission is hereby granted' in app, '5: avviso di licenza MIT di perfect-freehand dentro app.js')
+    # 23/12: la libreria sta in mano-disegno.js: l'avviso di licenza viaggia con lei
+    app = open(os.path.join(os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(__file__), '..', 'dist'), 'mano-disegno.js'), encoding='utf-8').read()
+    ok('perfect-freehand 1.2.3' in app and 'Stephen Ruiz' in app and 'Permission is hereby granted' in app, '5: avviso di licenza MIT di perfect-freehand nel file che la contiene')
     b.close()
 print('FALLITI %d' % len(err) if err else 'TUTTO OK penna E (perfect-freehand)')
 if err: raise SystemExit(1)

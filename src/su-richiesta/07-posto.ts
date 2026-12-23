@@ -18,12 +18,11 @@ const PostoWind = (() => {
     };
     const visto = (r: DOMRect, su: Element | null): R => { const [a, z] = limiti(su); return { left: r.left, right: r.right, top: Math.max(a, r.top), bottom: Math.min(z, r.bottom) }; };
     const re = (q: string) => [...D.querySelectorAll(q)].filter(e => !b.contains(e)).map(e => visto(e.getBoundingClientRect(), e.parentElement));
-    /** `da` = dov'era al leggio (07-leggio.ts): parte da lì. */
-    function posa(da?: DOMRect): void {
-      if (!D!.querySelector('.lz, .qz-domanda') || b.closest('.lz-voce') || b.style.left !== mio) return;
+    function posa(): void {
+      if (!D!.querySelector('.lz, .qz-domanda') || b.closest('.lz-bar') || b.style.left !== mio) return;
       const an = b.getAnimations(); if (an.length) return void Promise.all(an.map(x => x.finished)).then(poi, poi);   // Wind che entra o vola: alla fine
       taglio.clear();
-      const pieno = (r: R) => r.right > r.left && r.bottom > r.top, k = c!.getBoundingClientRect(), a = da || b.getBoundingClientRect();
+      const pieno = (r: R) => r.right > r.left && r.bottom > r.top, k = c!.getBoundingClientRect(), a = b.getBoundingClientRect();
       const tasti = re('button:not(:disabled), a[href], input, select, textarea, summary, [role=button], img, .lz-traccia, #avvisi .avviso').filter(pieno);
       const testi = re('.lz-voce-host, .scheletro, .qz-fig'), w = document.createTreeWalker(c!, NodeFilter.SHOW_TEXT), g = document.createRange();
       // le righe di testo come sono: una riga corta lascia posto a destra
@@ -31,7 +30,7 @@ const PostoWind = (() => {
       const tutti = testi.filter(pieno).concat(tasti);
       const libero = (P: R[], x: number, y: number, L: number) => !P.some(r => x < r.right + 8 && x + L > r.left - 8 && y < r.bottom + 8 && y + L > r.top - 8);
       const cerca = (P: R[], L: number) => { for (let x = Math.min(innerWidth, k.right) - 14 - L; x >= k.left + 8; x -= 24) for (let y = Math.min(innerHeight, k.bottom) - L - 8; y > k.top; y -= 8) if (libero(P, x, y, L)) return [x, y, L]; };
-      const intero = !da && b.style.visibility !== 'hidden' && a.width > 50;
+      const intero = b.style.visibility !== 'hidden' && a.width > 50;
       const sulTesto = (si: boolean) => b.classList.toggle('sul-testo', si);   // la faccia è vuota: sopra una riga prende il colore della pagina, il testo non si legge attraverso
       if (intero && libero(tutti, a.left, a.top, a.width)) { sulTesto(false); return; }
       let p = cerca(tutti, 52); sulTesto(!p); if (!p && intero && libero(tasti, a.left, a.top, a.width)) return;
@@ -42,7 +41,6 @@ const PostoWind = (() => {
       if (muovi()) b.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + a.width / L + ')' }, { transform: 'translate(' + dx / 2 + 'px,' + (dy / 2 - 24) + 'px)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.7,.3,1)' });
     }
     const poi = () => { clearTimeout(t); t = window.setTimeout(() => posa(), 200); };
-    b.addEventListener('wind-posa', e => { if (b.style.left === mio) { e.preventDefault(); posa((e as CustomEvent<DOMRect>).detail); } });
     const mo = new MutationObserver(poi), ro = new ResizeObserver(poi);
     mo.observe(D, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'open'] }); ro.observe(c);   // «disabled»: «Verifica» si accende sotto Wind
     D.addEventListener('scroll', poi, true); D.addEventListener('transitionend', poi);   // gli avvisi che salgono

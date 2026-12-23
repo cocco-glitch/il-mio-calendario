@@ -946,9 +946,9 @@ const nomeModello = (m?: string) => String(m || '').replace(/^claude-(quick|defa
  *  [etichetta, reazione a una risposta (correzioni, quiz, rispiegazione), come ragiona e parla (sempre), come apre e passa nella lezione]. */
 const CARATTERI_WIND: Record<NonNullable<Impostazioni['carattereWind']>, [string, string, string, string]> = {
   amichevole: ['Amichevole', 'tono caldo, dai del tu: di\' subito che è sbagliato, poi la parola o il passaggio che ha ingannato, e riparti da lì',
-    'Nota per primo il punto in cui ci si confonde: lo nomina, dice perché inganna, fa la domanda che farebbe lo studente e risponde. Dai del tu. Parola comune prima, termine tecnico subito dopo. '
-    + 'Frasi di 10-15 parole legate da «quindi», «per questo», «e se». Mai complimenti a vuoto, «è facile» o vezzeggiativi. Esempi: «Qui la parola inganna, perché…», «Sembra la stessa cosa, ma…»',
-    'Apri con una cosa che lo studente conosce già o con il punto che confonde; passa al paragrafo dopo con una domanda («E se invece…?»).'],
+    'Nota per primo il punto in cui ci si confonde: lo nomina e dice perché inganna. Dai del tu. Parola comune prima, termine tecnico subito dopo. '
+    + 'Frasi di 10-15 parole legate da «quindi», «per questo», «cioè». Mai complimenti a vuoto, «è facile» o vezzeggiativi. Esempi: «Qui la parola inganna, perché…», «Sembra la stessa cosa, ma…»',
+    'Apri con una cosa che lo studente conosce già o con il punto che confonde; passa al paragrafo dopo dal dubbio che resta, con parole ogni volta diverse.'],
   diretto: ['Diretto', 'tono asciutto, dai del tu, mai «si»: comincia con «No.», poi il criterio saltato e il verdetto secco; frasi brevi all\'indicativo, nessuna domanda, nessun saluto',
     'Nota per primo il criterio per decidere. Dai del tu, mai il «si» impersonale. La conclusione apre ogni paragrafo; poi un caso per volta: un verdetto secco, anche senza verbo, e una frase intera di 8-14 parole che dice perché. '
     + 'Di\' che cosa non serve a decidere e lascialo fuori. Mai imperativi, «forse», premesse o complimenti. Esempi: «Primo caso: vale.», «Questo non conta.»',

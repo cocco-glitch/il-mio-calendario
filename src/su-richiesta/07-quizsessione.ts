@@ -79,7 +79,7 @@ const SessioneQuiz = (() => {
       d.append(h('div.qz-pannello-testa', null, h('h2', null, titolo), bottone('Chiudi pannello', () => d.close())));
       riempi(d);
       d.addEventListener('close', () => { altri.insertBefore(stato, guida); d.remove(); salva(); if (prima?.isConnected) prima.focus(); }, { once: true });
-      d.addEventListener('click', e => { if (e.target === d) { const b = d.getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) d.close(); } });
+      toccoFuori(d, () => d.close(), e => { const b = d.getBoundingClientRect(); return e.target === d && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom); });
       document.body.appendChild(d); d.showModal();
     }
     function mostraNota(x: VoceQuiz, indice: number): void { pannello('Note rapide', d => {

@@ -23,7 +23,7 @@ FRAME = "() => new Promise(r => requestAnimationFrame(() => requestAnimationFram
 with sync_playwright() as p:
     b = p.chromium.launch()
     pg = b.new_page(viewport={'width': 400, 'height': 860}); pg.on('pageerror', lambda e: err.append(str(e)))
-    pg.goto(base + 'index.html'); pg.wait_for_function("() => typeof Appunti !== 'undefined' && !!document.querySelector('main')")
+    pg.goto(base + 'index.html'); pg.wait_for_function("() => typeof Appunti !== 'undefined' && !!document.querySelector('main')"); pg.evaluate('() => disegnoMano()')
 
     # 1. curve: scrittura (campioni fitti) contro forme (pochi punti, lati lunghi)
     r = pg.evaluate("""() => { const P = CanvasRenderingContext2D.prototype, q0 = P.quadraticCurveTo; let n = 0; P.quadraticCurveTo = function (...a) { n++; return q0.apply(this, a); };

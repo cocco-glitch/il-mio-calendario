@@ -104,7 +104,7 @@ const StudioNuovo = (() => {
   const ICONE: Record<TipoMat, string> = { lez: 'libro', quiz: 'quiz', carte: 'carte', app: 'appunti' };
   const FILTRI: ['' | TipoMat, string][] = [['', 'Tutto'], ['quiz', 'Quiz'], ['carte', 'Carte'], ['lez', 'Lezioni'], ['app', 'Appunti']];
   const lezione = (id: string, o: { inizio?: boolean; ascolta?: boolean } = {}) => { const z = Stato.prendi<LezioneRec>(id)!; void caricaFontiStudio().then(() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'))
-    .then(() => Lezione.apri(z.fileId, z.pagine, { titolo: z.titolo, voce: z.voce, piano: z.piano, alChiudi: disegna, ...o })).catch((e: Error) => avviso('Non riesco ad aprire la lezione: ' + e.message)); };
+    .then(() => Lezione.apri(z.fileId, z.pagine, { id, alChiudi: disegna, ...o })).catch((e: Error) => avviso('Non riesco ad aprire la lezione: ' + e.message)); };
   function apri(m: Materiale): void {
     if (m.t === 'quiz') CreaQuiz.apri(CreaQuiz.tutti().find(r => r.id === m.id)!, disegna);
     else if (m.t === 'carte') { UI.mazzoAperto = m.id; vaiStudio('materiali'); }

@@ -55,8 +55,8 @@ with sync_playwright() as p:
     # 3) gli input dei programmi di creazione nel chunk sono multipli
     src = open(os.path.join(RADICE, 'strumenti-quiz.js'), encoding='utf-8').read()
     import re
-    oggetti = re.findall(r"\{[^{}]*type: 'file'[^{}]*\}", src)
-    ok(len(oggetti) >= 6 and all('multiple: true' in x for x in oggetti), 'chunk di creazione: %d input di file, tutti con multiple' % len(oggetti))
+    oggetti = re.findall(r"""\{[^{}]*\btype:\s*["']file["'][^{}]*\}""", src)   # il file servito è senza spazi inutili
+    ok(len(oggetti) >= 6 and all(re.search(r'\bmultiple:\s*(true|!0)\b', x) for x in oggetti), 'chunk di creazione: %d input di file, tutti con multiple' % len(oggetti))
 
     # 5) .ics: 2 file, una sola domanda di categoria
     pg.evaluate("UI.altroSez = 'calendario'; vai('altro')"); pg.wait_for_timeout(200)
