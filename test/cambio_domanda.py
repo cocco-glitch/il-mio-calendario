@@ -22,7 +22,10 @@ def pagina(b, rid=False):
     ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block', reduced_motion='reduce' if rid else 'no-preference'); chiudi_rete(ctx, forza=True); ctx.add_init_script(MASCOTTE_SPENTA)
     pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror: ' + str(e))); pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.evaluate(SPIA); return pg
 def doppio(pg, sel):
-    pg.locator(sel).scroll_into_view_if_needed(); pg.wait_for_function(FERMO); r = pg.locator(sel).bounding_box(); pg.mouse.dblclick(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2)
+    # un pezzo che arriva tardi può spostare il pulsante dopo lo scorrimento: si tocca quando sta fermo da 5 disegni, dentro lo schermo
+    pg.wait_for_function(FERMO); pg.wait_for_function("""s => { const e = document.querySelector(s), y = () => Math.round(e.getBoundingClientRect().top); if (e.getBoundingClientRect().bottom > innerHeight || y() < 0) { e.scrollIntoView({ block: 'nearest', behavior: 'instant' }); window.__fy = 0; return false; }
+      window.__fy = window.__py === y() ? (window.__fy || 0) + 1 : 0; window.__py = y(); return window.__fy >= 5; }""", arg=sel)
+    r = pg.locator(sel).bounding_box(); pg.mouse.dblclick(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2)
 LEZ = """() => { const S = (c, p) => ({ concetto: c, pagine: [p], livello: 'media', testo: 'Spiegazione di ' + c + ' [p. ' + p + '].', domande: [{ q: 'Perché ' + c + '?', giusta: 'Perché sì [p. ' + p + '].', perche: true, esiti: [] }] });
   return Promise.all([Stato.salva({ id: 'l-c', type: 'libro', updatedAt: 0, nome: 'Libro', materia: 'Fisica', fonte: 'auto', mappa: null, pdf: [{ nome: 'c.pdf', id: 'locale-c', versione: 'v1', pagine: 4 }] }), TestoPdf.inCache('bib:locale-c', 'eol', ['uno', 'due', 'tre', 'quattro'].map(x => 'Pagina ' + x + ' con abbastanza testo per essere letta come una pagina vera del libro.')) ])
     .then(() => caricaMotoreStudio()).then(() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')).then(() => { Stato.salva({ id: Lezione.idDi('l-c', [1, 2, 3, 4]), type: 'lezione', v: 1, updatedAt: 0, fileId: 'l-c', pagine: [1, 2, 3, 4], titolo: 'L', livello: 'media', pos: 0, schermate: [S('forza', 1), S('energy', 2), S('lavoro', 3), S('power', 4)] }, true); void Lezione.apri('l-c', [1, 2, 3, 4]); }); }"""
