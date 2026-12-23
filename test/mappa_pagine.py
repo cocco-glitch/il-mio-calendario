@@ -5,7 +5,7 @@
 - PDF senza numeri leggibili: il quiz dall'indice chiede UNA pagina del PDF, la salva come ancora e prosegue."""
 import functools, http.server, os, re, threading
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import servi, ai_libri
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(QUI, 'bib_indice.py'), encoding='utf-8').read(); ns = {}
@@ -89,7 +89,7 @@ with sync_playwright() as p:
     ok(r['nuovo'] == 1 and r['indice'] == 4 and r['sintetico'] and r['m'] == 'auto-stampati', 'PDF del piano fuori dalla Biblioteca: entra come libro, indice e mappa salvati (%s)' % r)
     # 5b. A2 (04/12): dalla scheda Indice del libro, «Quiz» su una voce va dritto alla conferma con le pagine PDF
     pg.evaluate("() => { document.querySelectorAll('.visore, .foglio-sfondo').forEach(x => x.remove()); vai('biblioteca'); }")
-    pg.locator('.bib-apri', has_text='Biologia bv').first.click()
+    ai_libri(pg, 'Biologia bv'); pg.locator('.bib-apri', has_text='Biologia bv').first.click()
     pg.locator('.bib-dettaglio .segmenti button', has_text='Indice').click()
     pg.get_by_role('button', name='Quiz su 1.2 Il nucleo').click()
     pg.get_by_role('button', name='Genera il quiz', exact=True).wait_for()

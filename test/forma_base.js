@@ -36,6 +36,8 @@ return [
  { id: 'sp-Z1.1', type: 'spostamento', data: g(1) },
  { id: 'mp', type: 'mappa', titolo: 'Mappa', nodi: [{ id: 'n1', t: 'c', padre: null }, { id: 'n2', t: 'f', padre: 'n1' }], legami: [{ da: 'n1', a: 'n2', t: 'x' }], creato: g(-1) },
  { id: 'li', type: 'libro', nome: 'Libro', materia: 'Z', pdf: [{ id: 'f1', nome: 'a.pdf', pagine: 100 }], fonte: 'auto', mappa: null, ancore: [], indice: [{ capitolo: '1.1 Cap', pagina: 1 }], preferito: true },
+ { id: 'cart-x', type: 'cartella', nome: 'Esami' },
+ { id: 'posto-li', type: 'posto', dove: 'cart-x' },
  { id: 'le', type: 'lezione', v: 1, fileId: 'f1', pagine: [1, 2], titolo: 'Lez', materia: 'Z', livello: 'media', schermate: [{ concetto: 'c', pagine: [1], testo: 't', livello: 'media', domande: [] }], pos: 0 },
  { id: 'cr', type: 'creazione', materia: 'Z', nomeMateria: 'Zoologia', step: '1', fase: 'fonti', fonti: {}, titolo: 'Cre', data: g(9), quando: g(0) },
  { id: 'pi', type: 'profiloai', profilo: { nome: 'x' } },

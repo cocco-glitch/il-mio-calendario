@@ -8,7 +8,7 @@
    prima restava attiva con l'avviso) e «Estrai indice» rimisura sul PDF nuovo. 360 px, nessun servizio esterno."""
 import os, tempfile
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, ai_libri
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -104,7 +104,7 @@ with sync_playwright() as p:
     ok(r[0] is True, 'firma: la mappa presa sulla v1 risulta vecchia anche con l\'indice letto dopo (la usa la migrazione)')
     ok(r[1] is None and r[2] is None and r[3] == 'locale-fis2', 'versione nuova: mappa della v1 sospesa, l\'indice segue il file nuovo (%s)' % r)
     pg.evaluate("() => { if (typeof BibliotecaPagina !== 'undefined') BibliotecaPagina.stato.libro = ''; vai('biblioteca'); }")
-    pg.wait_for_selector('.bib-riga'); pg.locator('.bib-riga', has_text='Fisica generale').locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
+    ai_libri(pg, 'Fisica generale'); pg.locator('.bib-riga', has_text='Fisica generale').locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
     ok('Pagine sospese' not in pg.locator('.bib-dettaglio').inner_text(), 'Biblioteca › Panoramica: nessuna ancora da riprendere (la mappa era solo misurata)')
     pg.screenshot(path=os.path.join(QUI, 'artifacts', 'u052-mappa-unica-360.png'))
     r = pg.evaluate("""async () => { await Biblioteca.estraiIndice(Stato.prendi('fis')); const l = Stato.prendi('fis'); return [l.mappaPer, l.mappa.tratti[0], indiceVecchio(l)]; }""")

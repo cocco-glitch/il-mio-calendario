@@ -4,7 +4,7 @@ Ora l'etichetta viene da PdfCache.presente: «Su un altro dispositivo» dove il 
 «Su questo dispositivo» conta solo i libri con il file qui."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, ai_libri
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', os.path.join(QUI, '..', 'dist'))))
@@ -24,11 +24,11 @@ with sync_playwright() as p:
       // arrivato da un altro dispositivo con la sincronizzazione: id locale, byte assenti qui
       await Stato.salva({ id: 'lib-u050', type: 'libro', updatedAt: 0, nome: 'Microeconomia', materia: 'ECO', pdf: [{ nome: 'micro.pdf', id: 'locale-abc123', versione: 'abc123', pagine: 40 }], fonte: 'auto', mappa: null });
       if (typeof BibliotecaPagina !== 'undefined') BibliotecaPagina.stato.libro = ''; vai('biblioteca'); }""")
-    pg.wait_for_selector('.bib-riga')
+    ai_libri(pg, 'Microeconomia')
     try: pg.wait_for_function("() => [...document.querySelectorAll('.bib-riga')].some(r => r.textContent.includes('Microeconomia') && /Su un altro dispositivo/.test(r.textContent))", timeout=5000); riga = True
     except Exception: riga = False
     ok(riga, 'elenco: il libro col PDF caricato altrove dice «Su un altro dispositivo» (%s)' % pg.locator('.bib-riga', has_text='Microeconomia').inner_text().replace('\n', ' | '))
-    pg.locator('.bib-riga', has_text='Microeconomia').locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
+    ai_libri(pg, 'Microeconomia'); pg.locator('.bib-riga', has_text='Microeconomia').locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
     d = pg.locator('.bib-scheda', has_text='Disponibilità').inner_text()
     ok('Su questo dispositivo' not in d and 'altro dispositivo' in d, 'panoramica: niente «Su questo dispositivo» (%s)' % d.replace('\n', ' | '))
     v = pg.locator('.bib-scheda', has_text='Versione').inner_text()

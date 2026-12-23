@@ -3,7 +3,7 @@ vecchia restavano e piano, QuizPiano e lettore li usavano in silenzio. Ora il li
 nel foglio Quiz («Dall'indice del libro») finché l'indice non viene letto di nuovo. Libri di due materie (fisica, storia)."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, ai_libri
 
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', 'dist')))
 URL = ruolo_url('http://127.0.0.1:%d/index.html' % srv.server_address[1], 'owner')
@@ -30,13 +30,13 @@ with sync_playwright() as p:
       const l = Stato.prendi('lib-fis'); return [l.pdf.length, l.pdf[0].id, (l.indice || []).length, indiceVecchio(l), indiceVecchio(Stato.prendi('lib-sto'))]; }""")
     ok(st == [1, 'locale-fis2', 2, True, False], 'nuova versione: indice di prima conservato e segnato da ricontrollare; l\'altro libro no (%s)' % st)
     pg.evaluate("() => { if (typeof BibliotecaPagina !== 'undefined') BibliotecaPagina.stato.libro = ''; vai('biblioteca'); }")
-    pg.wait_for_selector('.bib-riga'); pg.locator('.bib-riga', has_text='Fisica generale').locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
+    ai_libri(pg, 'Fisica generale'); pg.locator('.bib-riga', has_text='Fisica generale').locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
     ok(AVV in pg.locator('.bib-dettaglio').inner_text(), 'Biblioteca › Panoramica: «Da ricontrollare»')
     pg.get_by_role('button', name='Vai all’indice').click()
     pg.wait_for_selector('.bib-indice')
     ok(AVV in pg.locator('.bib-dettaglio').inner_text(), 'Biblioteca › Indice: avviso sopra l\'indice')
-    pg.locator('.bib-indietro').first.click(); pg.wait_for_selector('.bib-riga')
-    pg.locator('.bib-riga', has_text='Storia moderna').locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
+    pg.locator('.bib-indietro').first.click(); pg.wait_for_selector('.bib-centro')
+    ai_libri(pg, 'Storia moderna'); pg.locator('.bib-riga', has_text='Storia moderna').locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
     ok(AVV not in pg.locator('.bib-dettaglio').inner_text(), 'libro senza versioni nuove: nessun avviso')
     # Foglio Quiz › Dall'indice del libro
     pg.evaluate("""async () => { document.querySelectorAll('.visore, .foglio-sfondo, dialog').forEach(x => x.remove()); await caricaStrumentiQuiz();

@@ -33,5 +33,11 @@ with sync_playwright() as p:
       const n = await Stato.snellisci(); IDBObjectStore.prototype.put = p; return [n, Stato.rec.get('l1').testo || null]; }""")
     ok(r == [0, 'contenuto'], 'C-11 copia del cestino annullata: la lapide resta intera (%s)' % r)
     r = a.evaluate("async () => { const n = await Stato.snellisci(), c = (await CopieLocali.elenco()).find(c => c.tipo === 'cestino'); return [n, Stato.rec.get('l1').testo || null, (await CopieLocali.leggi(c.k)).map(x => x.testo)]; }")
-    ok(r == [1, None, ['contenuto']], 'C-11 copia riuscita: lapide leggera e contenuto nel cestino (%s)' % r); ok(not a.errori, 'nessun errore di pagina %s' % a.errori[:2]); b.close()
+    ok(r == [1, None, ['contenuto']], 'C-11 copia riuscita: lapide leggera e contenuto nel cestino (%s)' % r); ok(not a.errori, 'nessun errore di pagina %s' % a.errori[:2])
+    # (D, 23/12) copie che perdono a pari data: tre versioni diverse restano tre, la stessa due volte è una; 600 insieme sono UNA scrittura
+    r = a.evaluate("""async () => { const T = Date.now() - 1e6, v = r => ({ id: 'pd', type: 'carta', mazzo: 'm', f: 'CO', r, updatedAt: T }); await CopieLocali.cestino([v('a')], true); await CopieLocali.cestino([v('b')], true); await CopieLocali.cestino([v('c')], true); await CopieLocali.cestino([v('c')], true);
+      const c = (await CopieLocali.elenco()).find(c => c.tipo === 'cestino'), tre = (await CopieLocali.leggi(c.k)).filter(x => x.id === 'pd').map(x => x.r).sort(); let put = 0; const p = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (...x) { if (this.name === 'copie' && x[0].tipo === 'cestino') put++; return p.apply(this, x); };
+      const L = Array.from({ length: 600 }, (_, i) => ({ id: 'pq' + i, type: 'carta', mazzo: 'm', f: 'f' + i, r: 'mia', updatedAt: T })); L.forEach(x => Stato.rec.set(x.id, { ...x })); const t = performance.now(); Stato.unisci(L.map(x => ({ ...x, r: 'altra' }))); await CopieLocali.cestino([], true); const ms = Math.round(performance.now() - t), fatte = put; IDBObjectStore.prototype.put = p;
+      return [tre, fatte, (await CopieLocali.leggi(c.k)).filter(x => /^pq/.test(x.id)).length, ms]; }""")
+    ok(r[0] == ['a', 'b', 'c'], 'pari data: tre versioni diverse dello stesso record restano tre (%s)' % r[0]); ok(r[1] == 2 and r[2] == 600, '600 copie coperte in un\'unione: una scrittura (più quella vuota del test), tutte ritrovate, in %d ms (%s)' % (r[3], r[1:3])); b.close()
 print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); sys.exit(1 if err else 0)

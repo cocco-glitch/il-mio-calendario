@@ -3,7 +3,7 @@ appunti erano testo non cliccabile e il piano compariva con l'id («pk-…») pe
 Ora id e impronte stanno in «Dettagli tecnici», ogni elemento si apre e il piano ha il suo titolo."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url, attesa
+from comune import servi, ruolo_url, attesa, ai_libri
 
 srv, _ = servi(os.path.abspath(os.environ.get('IMC_TEST_DIST', 'dist')))
 URL = ruolo_url('http://127.0.0.1:%d/index.html' % srv.server_address[1], 'owner')
@@ -25,7 +25,7 @@ with sync_playwright() as p:
       await Stato.salva({ id: 'qc-u095', type: 'qcreato', updatedAt: 0, titolo: 'Quiz elasticità', argomento: 'Elasticità', materia: 'Economia', cosa: 'misto', creato: '2026-12-09',
         fonti: [{ id: 'locale-u095', nome: 'micro.pdf' }], scartate: 0, modelli: [], domande: [{ id: 'e1', q: 'Elasticità unitaria?', t: 'mcq', o: ['Sì', 'No'], a: 0 }] });
       if (typeof BibliotecaPagina !== 'undefined') BibliotecaPagina.stato.libro = ''; vai('biblioteca'); }""")
-    pg.wait_for_selector('.bib-riga'); pg.locator('.bib-riga', has_text='Microeconomia di prova').locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
+    ai_libri(pg, 'Microeconomia di prova'); pg.locator('.bib-riga', has_text='Microeconomia di prova').locator('.bib-apri').click(); pg.wait_for_selector('.bib-dettaglio')
     pan = pg.locator('.bib-dettaglio').inner_text()
     ok('lib-u095' not in pan and 'abcdef12' not in pan, 'Panoramica: id del libro e impronte non in vista')
     det = pg.locator('.bib-dettaglio details', has_text='Dettagli tecnici')

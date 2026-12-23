@@ -197,13 +197,14 @@ const Biblioteca = (() => {
 
   /** Il foglio e la gestione (cestino, doppioni, versioni) sono nel chunk biblioteca-ui.js, caricato qui al primo uso. */
   async function apri(campo?: HTMLInputElement, materia = ''): Promise<void> {
-    await caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined');
+    await caricaBibliotecaUI();
     BibliotecaUI.apri(campo, materia);
   }
 
   /** Scheda «Biblioteca» della barra: la pagina intera (chunk biblioteca-pagina.js) si monta in `el`. */
   async function pagina(el: HTMLElement): Promise<void> {
-    await caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined');
+    await caricaBibliotecaUI();
+    await caricaChunk('cartelle-viste.js', () => typeof CartelleViste !== 'undefined');
     await caricaChunk('biblioteca-pagina.js', () => typeof BibliotecaPagina !== 'undefined');
     await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');   // scheda Indice: intervalli e controlli
     BibliotecaPagina.monta(el);

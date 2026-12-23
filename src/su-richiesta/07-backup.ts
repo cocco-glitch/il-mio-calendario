@@ -86,6 +86,7 @@ const Backup = (() => {
       '«Ripristina tutto»: riporta ogni elemento com’era nel backup, anche sopra modifiche più recenti, qui o su altri dispositivi. Ciò che hai creato dopo resta.');
     if (scelta !== 'unisci' && scelta !== 'mancanti' && scelta !== 'ripristina') return;
     const img = await metti(allegati);
+    if (scelta === 'ripristina' && Stato.tutti('posto').concat(Stato.tutti('cartella')).length) { await caricaChunk('cartelle.js', () => typeof Cartelle !== 'undefined'); recs = recs.concat(Cartelle.comEra(recs)); }
     const c = Riepilogo.conta(recs, scelta);   // I3 del ponte: 4 numeri, contati prima dell'unione (unione.js, caricato da 08-viste.ts con backup.js)
     Stato.unisci(recs, scelta); Drive.programma();   // C-12 (22/12): l'unione da sola non parte, e il pallino diceva «ok»
     applicaTema();

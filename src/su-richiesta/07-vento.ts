@@ -2,7 +2,7 @@
 const Vento = (() => {
   /** 23/12: Wind come lo ha voluto lo studente (wind-aspetto.js); chi tiene lo standard non lo scarica. */
   function vesti(m: HTMLElement): void {
-    if (!(imp() as { aspettoWind?: unknown }).aspettoWind) return;
+    if (!imp().aspettoWind) return;
     m.style.opacity = '0';   // niente lampo dello standard; senza il file (offline) torna quello
     void caricaChunk('wind-aspetto.js', () => typeof WindAspetto !== 'undefined').then(() => WindAspetto.vesti(m), () => undefined).then(() => { m.style.opacity = ''; });
   }

@@ -79,8 +79,8 @@ with sync_playwright() as p:
     pg.evaluate("() => { UI.altroSez = 'dati'; vai('altro'); }")
     pg.get_by_role('button', name='Copie automatiche').click()
     pg.wait_for_selector('.riga-copia')
-    riga = pg.locator('.riga-copia').filter(has_text='eliminati da oltre 30 giorni')
-    ok(riga.count() == 1, 'la riga del cestino dice «eliminati da oltre 30 giorni»')
+    riga = pg.locator('.riga-copia').filter(has_text='eliminati, o sostituiti da un’altra versione')
+    ok(riga.count() == 1, 'la riga del cestino dice «eliminati, o sostituiti da un’altra versione»')
     ok('4 elementi' in (riga.inner_text() if riga.count() else ''), 'e quanti sono (4 elementi)')
     pg.wait_for_function("() => !document.getAnimations().some(a => a.playState === 'running')")
     largo = pg.evaluate("() => document.documentElement.scrollWidth - innerWidth")
@@ -128,7 +128,7 @@ with sync_playwright() as p:
     pg.evaluate("() => CopieLocali.giornaliera()"); pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); UI.altroSez = 'dati'; vai('altro'); }")
     def scelte(testo):
         pg.get_by_role('button', name='Copie automatiche').click(); pg.wait_for_selector('.riga-copia'); intro = pg.locator('dialog[open]').last.inner_text()
-        riga = pg.locator('.riga-copia').filter(has_text='eliminati da oltre 30 giorni') if testo else pg.locator('.riga-copia').filter(has_not_text='eliminati da oltre 30 giorni')
+        riga = pg.locator('.riga-copia').filter(has_text='eliminati, o sostituiti da un’altra versione') if testo else pg.locator('.riga-copia').filter(has_not_text='eliminati, o sostituiti da un’altra versione')
         riga.first.get_by_role('button', name='Ripristina…').click(); pg.get_by_role('button', name='Ripristina tutto').wait_for()
         v = pg.locator('dialog[open] button').all_inner_texts(); t = pg.locator('dialog[open]').last.inner_text(); pg.keyboard.press('Escape'); pg.wait_for_selector('dialog[open]', state='detached'); return v, t, intro
     v, t, intro = scelte(True)
@@ -154,7 +154,7 @@ with sync_playwright() as p:
     for modo in ('Solo mancanti o eliminati', 'Ripristina tutto'):
         pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.querySelectorAll('#avvisi .avviso').forEach(a => a.remove()); UI.altroSez = 'dati'; vai('altro'); }")
         pg.get_by_role('button', name='Copie automatiche').click(); pg.wait_for_selector('.riga-copia')
-        ok(pg.locator('.riga-copia').filter(has_text='eliminati da oltre 30 giorni').count() == 0, 'B: il cestino di A non è in elenco')
+        ok(pg.locator('.riga-copia').filter(has_text='eliminati, o sostituiti da un’altra versione').count() == 0, 'B: il cestino di A non è in elenco')
         pg.locator('.riga-copia').first.get_by_role('button', name='Ripristina…').click(); pg.get_by_role('button', name=modo).wait_for()
         t = pg.locator('dialog[open]').last.inner_text()
         ok('di un altro account, non ripristinati' in t, 'B, «%s»: la scelta dice quanti elementi sono di un altro account' % modo)
@@ -172,7 +172,7 @@ with sync_playwright() as p:
     def ripristina(pg, cestino, modo='Solo mancanti o eliminati'):
         pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.querySelectorAll('#avvisi .avviso').forEach(a => a.remove()); UI.altroSez = 'dati'; vai('altro'); }")
         pg.get_by_role('button', name='Copie automatiche').click(); pg.wait_for_selector('.riga-copia')
-        f = dict(has_text='eliminati da oltre 30 giorni') if cestino else dict(has_not_text='eliminati da oltre 30 giorni')
+        f = dict(has_text='eliminati, o sostituiti da un’altra versione') if cestino else dict(has_not_text='eliminati, o sostituiti da un’altra versione')
         pg.locator('.riga-copia').filter(**f).first.get_by_role('button', name='Ripristina…').click(); pg.get_by_role('button', name=modo).wait_for()
         t = pg.locator('dialog[open]').last.inner_text(); pg.get_by_role('button', name=modo).click(); pg.wait_for_selector('#avvisi .avviso'); return t + pg.locator('#avvisi').inner_text()
     COPIE = """async () => { const v = Date.now() - 40 * 864e5, a = 'a@example.com';

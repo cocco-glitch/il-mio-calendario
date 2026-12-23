@@ -3,7 +3,7 @@ pagina stampata dalla mappa, indice di lato che salta alla pagina, ricerca nel t
 A 360 la barra del lettore non scorre (azioni secondarie nella tendina). Screenshot a 360/768/1280 in test/artifacts/."""
 import functools, http.server, os, threading
 from playwright.sync_api import sync_playwright
-from comune import servi, attesa
+from comune import servi, attesa, ai_libri
 
 root = os.environ.get('IMC_TEST_DIST', os.path.abspath('dist'))
 srv, _ = servi(root)
@@ -44,7 +44,7 @@ with sync_playwright() as p:
         pg.on('pageerror', lambda e: errors.append(str(e)))
         url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
         pg.goto(url); pg.wait_for_function("() => typeof Stato !== 'undefined' && !!document.querySelector('main')")
-        pg.evaluate(PREPARA, pdf(TESTI)); pg.wait_for_selector('.bib-apri'); pg.locator('.bib-apri').first.click(); pg.wait_for_selector('.bib-dettaglio')
+        pg.evaluate(PREPARA, pdf(TESTI)); ai_libri(pg); pg.locator('.bib-apri').first.click(); pg.wait_for_selector('.bib-dettaglio')
         pg.locator('.bib-dettaglio .segmenti button', has_text='File').click()
         pg.locator('button[aria-label="Leggi Biologia.pdf"]').click()
         ok(attesa(lambda: pg.wait_for_selector('.visore .pdf-tela', timeout=30000)) and attesa(lambda: pg.wait_for_function("() => /^1 \\/ 6/.test(document.querySelector('.pdf-num').textContent)", timeout=30000)), '%d px: «Leggi» apre il lettore alla pagina 1 di 6' % larg)

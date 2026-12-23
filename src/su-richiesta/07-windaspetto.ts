@@ -147,8 +147,7 @@ const WindAspetto = (() => {
   }
 
   // ---------- il Wind vero ----------
-  type ConAspetto = Impostazioni & { aspettoWind?: AspettoWind };
-  const scelto = (): AspettoWind => (imp() as ConAspetto)?.aspettoWind || {};
+  const scelto = (): AspettoWind => imp()?.aspettoWind || {};
   const originale = new WeakMap<Element, string>();
   /** Pixel: le facce degli stati automatici. */
   const STATI: [string, string][] = [['felice', 'Dolce'], ['ascolto legge', 'Attenta'], ['confusa', 'Furba'], ['pensa', 'Seria'], ['errore', 'Stupita']];
@@ -178,7 +177,7 @@ const WindAspetto = (() => {
   const LEGGE: [string, string][] = [['lg-archi', OCCHI], ['lg-occhi', '!15:tt../tt..'], ['lg-b0', '!19:t../tt'], ['lg-b1', '!19:tt/t'], ['lg-b2', '!19:ttt/tt/t'], ['lg-b3', '!19:tt/t..']];
   const vestiTutti = () => document.querySelectorAll('.masc').forEach(vesti);
   function salva(x: AspettoWind): void {
-    const i = imp() as ConAspetto; if (Object.keys(x).length) i.aspettoWind = x; else delete i.aspettoWind;
+    const i = imp(); if (Object.keys(x).length) i.aspettoWind = x; else delete i.aspettoWind;
     Stato.salva(i); vestiTutti();
   }
 
