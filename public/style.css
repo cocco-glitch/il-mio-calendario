@@ -1351,7 +1351,7 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .btn.fatto { background: var(--ok); color: var(--su-ok); }
 .btn.errore { background: color-mix(in srgb, var(--rosso) 16%, var(--sup2)); color: var(--rosso); }
 .scheletro { display: block; height: 14px; margin: 8px 0; border-radius: var(--r-s); background: var(--sup2); }   /* 14/12: fermo, mai il luccichio */
-.arrivato { animation: arriva var(--mv-esito) var(--curva) both; }   /* il contenuto che prende il posto dello scheletro */
+.arrivato { animation: arriva var(--mv-esito) var(--curva) backwards; }   /* non «both»: a fine animazione il paragrafo restava sopra quello prima e ne copriva le linguette · il contenuto che prende il posto dello scheletro */
 @keyframes arriva { from { opacity: 0; transform: translateY(4px); } }
 .scheletro.titolo { height: 22px; width: 55%; } .scheletro.corto { width: 35%; } .scheletro.blocco { height: 72px; border-radius: var(--r-m); }
 .stato-vuoto { display: grid; justify-items: center; gap: 10px; padding: 24px 16px; text-align: center; color: var(--tenue); }
