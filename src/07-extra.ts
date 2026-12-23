@@ -166,7 +166,7 @@ const voceBase = (k: string) => k.replace(/\.r\d+$/, '');
 /** Le correzioni a mano: `prendi` dà quella della lezione in quel giorno (l'ultima; quelle di prima del 23/12 si trovano dalla voce) e la toglie da `resto`. */
 function correzioni(): { prendi(g: string, lez: string, voce?: string): Sessione | undefined; resto(): Sessione[] } {
   const m = new Map<string, Sessione>();
-  for (const s of Stato.tutti<Sessione>('sessione')) if (eCorrezione(s)) { const c = s.data + '|' + (s.lz ? s.lz[0] : voceBase(s.k!)), p = m.get(c); if (!p || p.inizio < s.inizio) m.set(c, s); }
+  for (const s of Stato.tutti<Sessione>('sessione')) if (eCorrezione(s)) { const c = s.data + '|' + (s.lz ? String(s.lz[0]) : voceBase(s.k!)), p = m.get(c); if (!p || p.inizio < s.inizio) m.set(c, s); }
   return { resto: () => [...m.values()], prendi: (g, lez, voce) => {
     const x = g + '|' + lez, y = g + '|' + voceBase(voce || ''), a = m.get(x), b = m.get(y); m.delete(x); m.delete(y); return a && b ? a.inizio < b.inizio ? b : a : a || b; } };
 }
@@ -177,7 +177,7 @@ function lezioniStudiate(soloG?: string): Map<string, Map<string, [number, numbe
   for (const s of Stato.tutti<Sessione>('sessione')) { const o = /(\d\d):(\d\d)/.exec(s.inizio || ''); if (!o || eCorrezione(s) || soloG && s.data !== soloG) continue;
     const da = +o[1] * 60 + +o[2], x = ses.get(s.data) || []; x.push([da, da + (+s.minuti || 0), s.dev]); ses.set(s.data, x); }
   for (const r of Stato.tutti<Rec & { g: string; dev?: string; sett?: 1; l?: [string, string, number, number, number, number?][] }>('uso')) if (!r.sett && (!soloG || r.g === soloG)) for (const [s, k, da, sec, , timer] of r.l || []) {
-    if (s !== 'lz') continue;
+    if (s !== 'lz' || typeof k !== 'string') continue;
     const fuori = (ses.get(r.g) || []).reduce((t, [x, y, dev]) => t + (timer != null && dev === r.dev ? 0 : Math.max(0, Math.min(da + sec / 60, y) - Math.max(da, x))), 0);
     const g = out.get(r.g) || new Map<string, [number, number]>(), v = g.get(k) || [0, 0]; v[0] += sec; v[1] += Math.min(sec, (timer || 0) + fuori * 60); g.set(k, v); out.set(r.g, g);
   }
@@ -217,7 +217,7 @@ function tempoStudiato(): TempoG[] {
     if (minuti > 0) out.push({ data: g, m: materia(k), minuti });
   }));
   // registro svuotato o riassunto: resta il numero scritto, meno il tempo che era già nel timer
-  corrette.resto().forEach(s => { const minuti = Math.round(s.minuti - (s.lz ? s.lz[2] / 60 : 0)); if (minuti > 0) out.push({ data: s.data, m: s.lz ? materia(s.lz[0]) : diVoce.get(voceBase(s.k!)), minuti }); });
+  corrette.resto().forEach(s => { const minuti = Math.round(s.minuti - (s.lz ? s.lz[2] / 60 : 0)); if (minuti > 0) out.push({ data: s.data, m: s.lz ? materia(String(s.lz[0])) : diVoce.get(voceBase(s.k!)), minuti }); });
   tempoVer = Stato.ver; return tempoFatto = out;
 }
 function minutiStudio(da: Date, a: Date, m?: string): number {
