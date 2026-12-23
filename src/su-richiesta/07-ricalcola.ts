@@ -144,7 +144,8 @@ const Ricalcola = (() => {
           e.filter(vicino).map(x => h('p.tenue', null, nomeMateria(x.n.vincoliAI.materiaCodice) + ': in questi ultimi giorni il piano non mette argomenti nuovi.')), avvisi.map(t => h('p.tenue.piccolo', null, t))),
         h('section.card', null, h('h3.card-titolo', null, piu ? 'La giornata di domani' : 'Il piano'),
           piu && tot ? h('div.ric-quote', { role: 'img', 'aria-label': e.map(x => nomeMateria(x.n.vincoliAI.materiaCodice) + ' ' + oreIt(di(x))).join(', ') }, e.map(x => di(x) ? h('i', { style: { '--c': coloreMateria(x.n.vincoliAI.materiaCodice), flex: String(di(x)) } }) : null)) : null,
-          e.map(x => { const cod = x.n.vincoliAI.materiaCodice, d = h('input', { type: 'date', value: x.r.data, min: domani, 'aria-label': 'Data dell’esame, ' + nomeMateria(cod), onchange: async () => { if (d.value > oggi && await ContiRicalcolo.lontana(d.value)) { x.r.data = d.value; occ = undefined; rifai(); } else d.value = x.r.data; } }) as HTMLInputElement;
+          e.map(x => { const cod = x.n.vincoliAI.materiaCodice, d = h('input', { type: 'date', value: x.r.data, min: domani, 'aria-label': 'Data dell’esame, ' + nomeMateria(cod), onchange: async () => { if (d.value > oggi && await ContiRicalcolo.lontana(d.value)) { x.r.data = d.value; occ = undefined; rifai(); } else {
+              if (d.value <= oggi) avviso('La data dell’esame deve essere da domani in poi: resta ' + dataBreve(daYmd(x.r.data)) + '.'); d.value = x.r.data; } } }) as HTMLInputElement;
             return h('label.ric-piano', { style: { '--c': coloreMateria(cod) } }, h('i'), h('span', null, h('b', null, nomeMateria(cod)), h('small', null, 'Esame ', d)), h('span.ric-ore', null, di(x) ? oreIt(di(x)) : h('small', null, 'non domani'), piu || !di(x) ? null : h('small', null, ' domani'))); }),
           altri ? h('div.ric-piano', null, h('i'), h('span', null, h('b', null, 'Altri piani'), h('small', null, 'Corsi e piani a schede: occupano già una parte delle tue ore')), h('span.ric-ore', null, oreIt(altri))) : null),
         nf && !andato ? piega('fuori', 'Fuori', nf, elenco(e.flatMap(x => x.fuori.map(u => arg(u.titolo, (piu ? nomeMateria(x.n.vincoliAI.materiaCodice) + ', ' : '') + 'circa ' + oreIt(u.minutiBase * x.r.s!.ritmo)))))) : null,
@@ -160,6 +161,8 @@ const Ricalcola = (() => {
       const no = campi(); if (no) { avviso(no); return; }
       await pronto; const e = ultimo; if (!e.length || esito.classList.contains('ric-attesa')) return;
       const finito = e.find(passato); if (finito) { avviso(dettoPassato(finito)); return; }   // se no il piano si svuoterebbe
+      const vuoto = e.find(x => !vicino(x) && x.fuori.length && unita(x.r.p).every(u => x.fuori.includes(u) || (x.r.s!.fatti[u.uid + '~L1']?.quota || 0) >= 1));
+      if (vuoto) { avviso('Per ' + nomeMateria(vuoto.n.vincoliAI.materiaCodice) + ' non entra nessuna lezione: alza le ore, allarga gli orari o sposta la data.'); return; }
       const f = esito.querySelector<HTMLDetailsElement>('[data-ric=fuori]');
       if (f && !visto) { f.open = visto = true; f.scrollIntoView({ block: 'center' }); avviso('Guarda che cosa resta fuori, poi conferma.'); return; }
       const senza = !unita(p0).some(u => u.arg); if (senza && ord.s.value !== 'corso' && !chiesto) { chiesto = true; await ord.prima(); if (unita(p0).some(u => u.arg)) { rifai(); return conferma(); } }   // le etichette dell'AI cambiano l'ordine, non i numeri
