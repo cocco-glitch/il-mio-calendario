@@ -11,8 +11,9 @@ let lungoAppena = -1e9;   // per ignorare il "click" che segue un tocco prolunga
 document.addEventListener('click', e => { if (performance.now() - lungoAppena < 500) { e.preventDefault(); e.stopPropagation(); } }, true);
 
 /** Doppio tocco: per `ms` il pulsante che cambia significato [A-3], o la pagina scoperta da una finestra che si chiude [A-8: sotto «Salva» c'è il «+»],
- *  non riceve tocchi. Fuoco, tastiera e finestre che si aprono dopo restano attivi. */
-function riposa(b: HTMLElement, ms = 600): void { b.style.pointerEvents = 'none'; setTimeout(() => b.style.pointerEvents = '', ms); }
+ *  non riceve tocchi. Fuoco, tastiera e finestre che si aprono dopo restano attivi.
+ *  Un'animazione e non un timer: finisce da sola, il blocco non può restare acceso. */
+function riposa(b: HTMLElement, ms = 600): void { b.animate({ pointerEvents: ['none', 'none'] }, ms); }
 
 function lungo<T extends HTMLElement>(el: T, voci: () => (VoceLungo | null)[], titolo?: string): T {
   let timer = 0, x0 = 0, y0 = 0;
