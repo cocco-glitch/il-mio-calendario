@@ -43,6 +43,21 @@ with sync_playwright() as p:
     ok(uguali == v[0] and len(set(v)) == 1 and 'scritto in A' in v[0] and 'scritto in B' in v[0], 'appunto cambiato insieme in due schede: tutte d\'accordo, senza rimpallo, e restano tutti e due i testi (%s)' % v[0][:200])
     B.evaluate("() => Stato.elimina('solo2')"); ok(arriva(A, 'solo2', 'titolo', None), 'un evento eliminato in una scheda sparisce anche nell\'altra')
     ok(not (A.errori + B.errori + C.errori), 'nessun errore: %r' % (A.errori + B.errori + C.errori)); A.context.close()
+    print('Z-3 · una scheda chiusa subito dopo un salvataggio')   # 23/12, verifica di D: su disco c'era, ma l'altra scheda non riceveva l'annuncio
+    A = dispositivo(b, BASE, d); crea(A, 'z', 'v0'); fermo(A); perse = []
+    for k in range(1, 4):
+        B = dispositivo(b, BASE, d, ctx=A.context)
+        # chiusura nel momento peggiore: la scrittura è consegnata a IndexedDB, la conferma non arriva mai a questa scheda
+        B.evaluate("v => new Promise(ok => { const p = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (x) { const r = p.call(this, x); if (x.id === 'z') { Object.defineProperty(this.transaction, 'oncomplete', { set() {} }); this.transaction.commit(); ok(); } return r; }; const r = Stato.prendi('z'); r.titolo = v; void Stato.salva(r); })", 'v%d' % k); B.close()
+        if not arriva(A, 'z', 'titolo', 'v%d' % k): perse.append(k)
+    C = dispositivo(b, BASE, d, ctx=A.context); ok(not perse and vede(C, 'z') == 'v3', '3 chiusure immediate: l\'altra scheda riceve sempre (perse %r; su disco %r)' % (perse, vede(C, 'z'))); A.context.close()
+    print('Z-2 · navigator.locks che lancia un errore')
+    A = dispositivo(b, BASE, d); A.context.add_init_script("LockManager.prototype.request = () => { throw new DOMException('vietato', 'SecurityError'); };")
+    try:
+        A.reload(); A.wait_for_selector('.tabbar', timeout=8000); crea(A, 'l', 'privato'); fermo(A); B = dispositivo(b, BASE, d, ctx=A.context)
+        B.evaluate('async () => { await Privacy.svuotaAccount(); }'); ok(vede(B, 'l') is None and not (A.errori + B.errori), 'l\'app parte e «Cancella i dati» finisce lo stesso: %r' % (A.errori + B.errori)[:2])
+    except Exception as e: ok(False, 'l\'app non parte: %s %r' % (str(e)[:80], A.errori[:1]))
+    A.context.close()
     print('C-17 · «Cancella i dati» con un\'altra scheda aperta')
     A = dispositivo(b, BASE, d); crea(A, 'k', 'privato'); fermo(A); B = dispositivo(b, BASE, d, ctx=A.context); A.evaluate('() => { window.__vecchia = 1; }')
     B.evaluate('async () => { await Privacy.svuotaAccount(); }')

@@ -69,14 +69,16 @@ const DB = (() => {
   // C-17: ogni scheda tiene un lucchetto condiviso finché può scrivere. Chi svuota i dati chiede quello esclusivo, che arriva solo quando le altre
   // hanno finito e l'hanno lasciato: un'attesa a tempo (300 ms) sotto carico non bastava e un record cancellato tornava (provato: 1 volta su 8).
   const LK = NOME + '-scheda'; let lascia: () => void = () => undefined;
-  const tieni = () => { void navigator.locks?.request(LK, { mode: 'shared' }, () => new Promise<void>(ok => { lascia = ok; })).catch(() => 0); };
-  tieni();
+  // async + try: se il browser vieta i lucchetti lanciando un errore, l'app parte lo stesso (Z-2)
+  const tieni = async () => { try { await navigator.locks?.request(LK, { mode: 'shared' }, () => new Promise<void>(ok => { lascia = ok; })); } catch (_) { /* vietati */ } };
+  void tieni();
   /** Aspetta che le altre schede abbiano smesso di scrivere; una congelata dal sistema non risponde: dopo 3 s si va avanti. */
   async function soli(): Promise<void> {
     if (!altre) return;
     if (!navigator.locks) { await new Promise(ok => setTimeout(ok, 1000)); return; }
     lascia(); const c = new AbortController(), t = setTimeout(() => c.abort(), 3000);
-    await navigator.locks.request(LK, { signal: c.signal }, () => undefined).catch(() => 0); clearTimeout(t); tieni();
+    try { await navigator.locks.request(LK, { signal: c.signal }, () => undefined); } catch (_) { if (!c.signal.aborted) await new Promise(ok => setTimeout(ok, 1000)); }
+    clearTimeout(t); void tieni();
   }
 
   function scriviLs(): void {
@@ -132,6 +134,7 @@ const DB = (() => {
     /** Salva (inserisce o sovrascrive) uno o più record. */
     salva(recs: Rec[]): Promise<void> {
       if (modo === 'idb' && idb) {
+        annuncia({ r: recs });   // Z-3: subito, e di nuovo a scrittura finita: una scheda chiusa in mezzo salvava su disco senza dirlo alle altre
         // accorgimento 6: il guasto va nel registro una volta sola (dopo onerror IndexedDB chiama anche onabort: scrivi() lo filtra)
         return scrivi(st => { for (const r of recs) st.put(r); }, e => { segnalaPiena(e, 'le modifiche'); Registro.errore('salvataggio', e, 'errore', [recs.length + ' record']); }, 'scrittura').then(() => { annuncia({ r: recs }); });
       }
