@@ -39,15 +39,29 @@ with sync_playwright() as p:
     pg.evaluate(PONI, [LEZ, uso(G, [['lz', 'f1:1-5', 540, 2400, 1]]), ses('a', G, '15:00', 25, m='Fisiologia')])
     ok(m(G, G) == 65, 'B timer a un’altra ora: 40 + 25 (%s)' % m(G, G))
     # C
-    pg.evaluate(PONI, [LEZ, uso(G, [['lz', 'f1:1-5', 540, 3600, 2, 1200]]), ses('a', G, '09:10', 50, m='Fisiologia')])
+    pg.evaluate(PONI, [LEZ, uso(G, [['lz', 'f1:1-5', 540, 3600, 2, 1200]]), ses('a', G, '09:10', 50, m='Fisiologia', dev='x')])
     ok(m(G, G) == 90, 'C riga nuova: 60 min di cui 20 col timer + 50 = 90 (%s)' % m(G, G))
-    pg.evaluate(PONI, [LEZ, uso(G, [['lz', 'f1:1-5', 540, 1200, 1, 1200]]), ses('a', G, '09:00', 25, m='Fisiologia')])
+    pg.evaluate(PONI, [LEZ, uso(G, [['lz', 'f1:1-5', 540, 1200, 1, 1200]]), ses('a', G, '09:00', 25, m='Fisiologia', dev='x')])
     ok(m(G, G) == 25, 'C lezione tutta col timer acceso: vale il timer (%s)' % m(G, G))
     # D
     pg.evaluate(PONI, [LEZ, uso(G, [['lz', 'f1:1-5', 540, 2400, 1, 0]]), ses('c', G, '09:41', 30, k='Fis-1~L1.r2')])
     ok([m(G, G), m(G, G, 'Fisiologia')] == [30, 30], 'D corretti a mano a 30, anche dopo «Ricalcola»: valgono quelli, con la materia della lezione (%s)' % [m(G, G), m(G, G, 'Fisiologia')])
     pg.evaluate(PONI, [LEZ, uso(G, [['lz', 'f1:1-5', 540, 2400, 1, 0]]), ses('d', G, '15:00', 25, k='Fis-1~L1', m='Fisiologia')])
     ok(m(G, G) == 65, 'D timer della stessa voce nel pomeriggio: si somma (%s)' % m(G, G))
+    # D bis (23/12, verifica di D): correzione con la chiave della lezione, i secondi del registro e quelli col timer in quel momento
+    def corr(minuti, sec, tim, ora='09:41', **k): return ses(G + '-f1:1-5', G, ora, minuti, k='Fis-1~L1', lz=['f1:1-5', sec, tim], **k)
+    for nome, righe, attesi in [
+        ('40 min col timer, corretti a 30: vale il timer', [uso(G, [['lz', 'f1:1-5', 540, 2400, 1, 2400]]), ses('a', G, '09:00', 40, m='Fisiologia', k='Fis-1~L1', dev='x'), corr(30, 2400, 2400)], 40),
+        ('corretti a 30, poi altri 20', [uso(G, [['lz', 'f1:1-5', 540, 3600, 2, 0]]), corr(30, 2400, 0)], 50),
+        ('corretti a 30, poi altri 20 col timer', [uso(G, [['lz', 'f1:1-5', 540, 3600, 2, 1200]]), corr(30, 2400, 0), ses('a', G, '15:00', 20, m='Fisiologia', dev='x')], 50),
+        ('col timer 40 corretti a 30, poi altri 20 senza', [uso(G, [['lz', 'f1:1-5', 540, 3600, 2, 2400]]), corr(30, 2400, 2400), ses('a', G, '09:00', 40, m='Fisiologia', dev='x')], 60),
+        ('corretti a 30, poi la lezione passa a un’altra voce', [{**LEZ, 'piano': 'Fis-9~L1'}, uso(G, [['lz', 'f1:1-5', 540, 2400, 1, 0]]), corr(30, 2400, 0)], 30),
+        ('corretti a 30, registro svuotato', [corr(30, 2400, 0)], 30),
+        ('due correzioni di prima (30, poi 50): l’ultima', [uso(G, [['lz', 'f1:1-5', 540, 3000, 2]]), ses('c', G, '09:41', 30, k='Fis-1~L1'), ses('d', G, '10:41', 50, k='Fis-1~L1')], 50),
+        ('timer sul telefono, lezione su iPad', [uso(G, [['lz', 'f1:1-5', 540, 2400, 1, 0]]), ses('a', G, '09:00', 40, m='Fisiologia', dev='tel')], 40),
+        ('timer su un dispositivo non aggiornato', [uso(G, [['lz', 'f1:1-5', 540, 2400, 1, 0]]), ses('a', G, '09:00', 40, m='Fisiologia')], 40),
+    ]:
+        pg.evaluate(PONI, [LEZ] + righe); v = [m(G, G), m(G, G, 'Fisiologia')]; ok(v == [attesi, attesi], 'D bis %s: %d (%s)' % (nome, attesi, v))
     # E
     pg.evaluate(PONI, [LEZ, uso(G, [['lz', 'f1:1-5', 540, 600, 1, 0], ['let', 'f1', 600, 3000, 1, 0]]), uso(G, [['lz', 'f1:1-5', 700, 900, 1, 0]], 'y'), uso('2026-12-14', [['lz', 'f1:1-5', -1, 9000, 4]], 's', sett=1)])
     ok(m('2026-12-10', G) == 25, 'E due dispositivi 10 + 15; lettore e riassunti di settimana no (%s)' % m('2026-12-10', G))
@@ -59,5 +73,23 @@ with sync_playwright() as p:
     pg.evaluate("() => Timer.impostaPausa(false)"); studia(2); pg.evaluate("() => Timer.ferma()"); studia(1); pg.evaluate("() => { document.getElementById('finta').remove(); return Uso.salva(); }")
     r = pg.evaluate("() => { const l = Stato.tutti('uso').flatMap(r => r.l), s = Stato.tutti('sessione').map(s => s.minuti); return [l.map(x => [x[0], Math.round(x[3] / 60), Math.round((x[5] ?? -60) / 60)]), s, minutiStudio(oggi(), oggi())]; }")
     ok(r == [[['lz', 16, 8]], [8], 16], 'F 16 min di lezione, 8 col timer acceso (non in pausa): totale 16, non 24 (%s)' % r)
+    # F bis: giorno dell'aggiornamento, la riga di prima resta senza il sesto campo (non si sa quanto era col timer: si stima)
+    dev = pg.evaluate("() => Privacy.idDispositivo()")
+    pg.evaluate(PONI, [LEZ, uso(G, [['lz', 'f1:1-5', 540, 3600, 1]], dev), ses('a', G, '09:00', 60, m='Fisiologia')])
+    pg.evaluate("() => { const d = document.createElement('div'); d.id = 'finta'; document.body.append(d); Uso.a('lz', 'f1:1-5', d); }"); studia(10); pg.evaluate("() => { document.getElementById('finta').remove(); return Uso.salva(); }")
+    r = pg.evaluate("() => [Stato.tutti('uso')[0].l[0].length, minutiStudio(oggi(), oggi())]"); ok(r[0] == 5 and 70 <= r[1] <= 71, 'F bis 60 min col timer prima dell’aggiornamento + 10 dopo: 70, non 130 (%s)' % r)
+    # H: il foglio «Fine sessione» toccato davvero: 40 min corretti a 30, poi altri 20 (propone 50), poi corretti a 45; una correzione sola
+    pg.evaluate(PONI, [LEZ, uso(G, [['lz', 'f1:1-5', 540, 2400, 1, 0]])])
+    pg.evaluate("""g => PianiAI.salvaPiano({ formato: 'pacchetto-studio', tipo: 'piano', id: 'ai-pv', titolo: 'Prova', origine: 'ai_neuro', unita: [], giorni: [{ data: g, voci: [{ k: 'Fis-1~L1', t: 'Cuore', min: 40, livelloCognitivo: 1 }] }],
+      vincoliAI: { materiaCodice: 'Fis', archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: '2027-01-20', livelloPartenza: 'da_zero', livelloObiettivo: 4, finestreSettimanali: [], maxOreGiorno: 3 } })""", G)
+    def chiudi_lezione(scrivi):
+        pg.evaluate("() => PianiAI.adatta(A => void A.dopoTimer('Fis-1~L1', Stato.tutti('uso')[0].l[0][3] / 60, 'f1:1-5'))"); c = pg.locator('[aria-label="Minuti studiati"]'); c.wait_for(); v = c.input_value()
+        if scrivi: c.fill(scrivi)
+        pg.get_by_role('button', name='Non ancora', exact=True).click(); pg.clock.run_for(1000)
+        x = pg.locator('.dialogo', has_text='Ripianificare').get_by_role('button', name='Annulla'); x.click(); x.wait_for(state='detached')
+        return v
+    v1 = chiudi_lezione('30'); t1 = m(G, G); pg.evaluate("() => { const r = structuredClone(Stato.tutti('uso')[0]); r.l[0][3] = 3600; return Stato.salva(r, true); }"); t2 = m(G, G)
+    v2 = chiudi_lezione(''); t3 = m(G, G); v3 = chiudi_lezione('45'); t4 = m(G, G); n = pg.evaluate("() => Stato.tutti('sessione').map(s => s.minuti)")
+    ok([v1, t1, t2, v2, t3, v3, t4, n] == ['40', 30, 50, '50', 50, '50', 45, [45]], 'H foglio vero: propone 40 → 30; altri 20 → propone 50; corretti a 45; una sola correzione (%s)' % [v1, t1, t2, v2, t3, v3, t4, n])
     b.close()
 print('TUTTO OK tempo delle lezioni' if not err else 'ERRORI: %d' % len(err)); raise SystemExit(1 if err else 0)

@@ -44,7 +44,7 @@ const Uso = (() => {
     const g = ymd(new Date()), id = idRec(g), r: UsoRec = Stato.prendi<UsoRec>(id) || { id, type: 'uso', updatedAt: 0, g, dev: Privacy.idDispositivo(), soglia: SOGLIA, l: [] };
     for (const [s, k, m0, sec, n, t] of acc.values()) {
       let y = r.l.find(z => z[0] === s && z[1] === k); if (!y) r.l.push(y = [s, k, m0, 0, 0, 0]);
-      y[3] = Math.round(y[3] + sec); y[4] += n; y[5] = Math.round((y[5] || 0) + t!);
+      y[3] = Math.round(y[3] + sec); y[4] += n; if (y[5] != null) y[5] = Math.round(y[5] + t!);
     }
     acc.clear(); salvato = Date.now();
     return Stato.salva(r, true);
@@ -76,7 +76,7 @@ const Uso = (() => {
   /** Dopo 12 mesi i giorni di questo dispositivo diventano un riassunto per settimana (stesso tipo, sett: 1). Idempotente. */
   function riassumi(oggiG = ymd(new Date())): number {
     const d = new Date(oggiG + 'T12:00:00'); d.setFullYear(d.getFullYear() - 1); const lim = ymd(d), dev = Privacy.idDispositivo();
-    const vecchi = Stato.tutti<UsoRec>('uso').filter(r => !r.deleted && !r.sett && r.dev === dev && r.g < lim);
+    const vecchi = Stato.tutti<UsoRec>('uso').filter(r => !r.sett && r.dev === dev && r.g < lim);
     for (const r of vecchi) {
       const g = lunedi(r.g), id = 'uso-s' + g + '-' + dev, w: UsoRec = Stato.prendi<UsoRec>(id) || { id, type: 'uso', updatedAt: 0, g, dev, soglia: r.soglia, l: [], sett: 1 };
       for (const [s, k, , sec, n] of r.l) { const y = w.l.find(z => z[0] === s && z[1] === k); if (y) { y[3] += sec; y[4] += n; } else w.l.push([s, k, -1, sec, n]); }
@@ -91,8 +91,8 @@ const Uso = (() => {
   function leggi(da = '0000', a = '9999'): EventoUso[] {
     const o: EventoUso[] = [], dentro = (g: string) => g >= da && g <= a.slice(0, 10), su = (n: number) => Math.round(n * 100) / 100;
     const metti = (e: EventoUso) => { if (dentro(e.g)) o.push(e); };
-    for (const r of Stato.tutti<UsoRec>('uso')) if (!r.deleted) for (const [s, k, , sec, n] of r.l) metti({ g: r.g, s: NOMI[s] || s, f: 'uso', k, sec, n });
-    for (const r of Stato.tutti<Sessione>('sessione')) if (!r.deleted) metti({ g: r.data, s: 'timer', f: 'sessione', k: r.k || '', sec: (r.minuti || 0) * 60, n: 1 });
+    for (const r of Stato.tutti<UsoRec>('uso')) for (const [s, k, , sec, n] of r.l) metti({ g: r.g, s: NOMI[s] || s, f: 'uso', k, sec, n });
+    for (const r of Stato.tutti<Sessione>('sessione')) if (!r.lz) metti({ g: r.data, s: 'timer', f: 'sessione', k: r.k || '', sec: (r.minuti || 0) * 60, n: 1 });
     for (const r of Stato.tutti<QuizLog>('quizsessione', true)) if (!r.deleted && r.inizio) {
       const P = (r.stato?.P || []).filter(v => v.ok === true || v.ok === false);
       if (P.length) metti({ g: ymd(new Date(r.inizio)), s: 'quiz', f: 'quizsessione', k: r.scheda?.id || '', sec: Math.round(P.reduce((t, v) => t + (v.ms || 0), 0) / 1000), n: P.length, esito: su(P.filter(v => v.ok).length / P.length) });
@@ -126,15 +126,15 @@ const Uso = (() => {
     sec.forEach((x, k) => m.set(k, Math.round(x / 60)));
     return m;
   }
-  const giorni = () => new Set(Stato.tutti<UsoRec>('uso').filter(r => !r.deleted && !r.sett).map(r => r.g)).size;
+  const giorni = () => new Set(Stato.tutti<UsoRec>('uso').filter(r => !r.sett).map(r => r.g)).size;
   function esporta(): void {
-    const t = JSON.stringify(Stato.tutti<UsoRec>('uso').filter(r => !r.deleted).map(({ g, dev, soglia, l, sett }) => ({ g, dev, soglia, l, sett })));
+    const t = JSON.stringify(Stato.tutti<UsoRec>('uso').map(({ g, dev, soglia, l, sett }) => ({ g, dev, soglia, l, sett })));
     const x = h('a', { href: URL.createObjectURL(new Blob([t], { type: 'application/json' })), download: 'registro-uso-' + ymd(oggi()) + '.json' }) as HTMLAnchorElement;
     document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(x.href), 1000);
   }
   async function svuota(): Promise<boolean> {
     if (await chiedi('Svuotare il registro d’uso?', [{ testo: 'Svuota', valore: 'si', pericolo: true }], 'Tempi e strumenti, anche i minuti di lezione, verranno cancellati da tutti i dispositivi. Quiz, flashcard e risultati restano.') !== 'si') return false;
-    acc.clear(); for (const r of Stato.tutti<UsoRec>('uso')) if (!r.deleted) Stato.elimina(r.id);
+    acc.clear(); for (const r of Stato.tutti<UsoRec>('uso')) Stato.elimina(r.id);
     return true;
   }
   /** Accorgimento 6 (06/12, decisione 3a): «Problemi tecnici» (Altro › I miei dati). Anteprima del registro locale, poi

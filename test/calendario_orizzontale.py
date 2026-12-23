@@ -28,7 +28,7 @@ with sync_playwright() as p:
             ok(r['utili'] >= minimo and not r['coperti'] and not r['fuori'] and r['lato'] <= 0, '%d×%d testo %s %s: %d px di calendario, tutto toccabile (%s)' % (w, h, s, v, r['utili'], [r['coperti'], r['fuori'], r['lato']]))
             if v == 'settimana': ok(r['ore'] >= 1, '%d×%d testo %s: si vedono %d ore' % (w, h, s, r['ore'])); ok(len(r['piu']) == 1 and 'fab' not in r['piu'][0], '%d×%d un solo «+», nella testata (%s)' % (w, h, r['piu']))
         if minimo == 200 and w == 844:
-            pg.locator('.testata-azioni [aria-label=Nuovo]').click(); pg.wait_for_selector('.foglio'); t = pg.inner_text('.foglio'); ok('Evento' in t and 'Promemoria' in t, 'il «+» della testata apre «Nuovo» (%s)' % ' '.join(t.split())[:60])
+            pg.locator('.testata-azioni [aria-label=Nuovo]').click(); pg.wait_for_selector('dialog[open]'); t = pg.inner_text('dialog[open]'); ok('Evento' in t and 'Promemoria' in t, 'il «+» della testata apre «Nuovo» (%s)' % ' '.join(t.split())[:60])
         ctx.close()
     b.close()
 print('TUTTO OK calendario col telefono girato' if not err else 'ERRORI: %d' % len(err)); raise SystemExit(1 if err else 0)
