@@ -110,7 +110,8 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `giornata.js` | giornata | 16/12 notte («Prepara la giornata», docs/scouting/2026-12-16-genera-giornata.md): scelta di giornate e argomenti del piano AI; apre il caricatore della coda (strumenti-quiz.js, caricato prima) |
 | `editor-scheda.js` | editorscheda | 16/12 (R4, peso di app.js): editor della scheda di un corso proprio, al primo tocco |
 | `piano-adatta.js` | adattapiano |  |
-| `piano-crea.js` | pianocrea, verificaprogramma | 08/12 (peso di app.js): wizard «✨ Crea Piano Intelligente», al primo tocco |
+| `ricalcola.js` | ricalcola | 23/12 (ok utente, 8 KB): anteprima di «Ricalcola» con più piani insieme; caricato da AdattaPiano.modifica |
+| `piano-crea.js` | contiricalcolo, pianocrea, verificaprogramma | 08/12 (peso di app.js): wizard «✨ Crea Piano Intelligente», al primo tocco |
 | `piano-schede.js` | pianoschede | I4 (23/12): «Crea piano» dalle schede dei corsi, al posto di generatore-ui.js (5 passaggi) |
 | `ai-claude.js` | aiclaude | notte 13→14/12: fornitore Claude con la chiave dell'utente (Messages API, spesa, riquadro della chiave), al primo uso |
 | `lezione.js` | lezione | 15/12 «A lezione con Wind» L0: record lezione (una per fonte e pagine), modello per compito (D4), chiamata al gateway; al primo «Lezione con Wind» |
@@ -183,6 +184,20 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 - Tutto è un **record** `{ id, type, updatedAt, deleted? }`. Tipi: `evento`, `task`, `nota`, `categoria`, `impostazioni`, `preset`, `pacchetto`, `progresso`, `spostamento`, `tabella`, `materia`, `sessione`, `esame`, `notifica` (registro ntfy), `memoria` (ripassi), `simulazione`, `giorno` (chiusura serale), `pretest`, `domanda`, `spiegazione`, `statq`, `modq`.
 - Eliminare = `deleted: true` (lapide). Unione = per record, vince `updatedAt` più alto.
 - Backup giornaliero `backup/dati-YYYY-MM-DD.json`, ultimi 30 (i vecchi in `_cestino app`).
+- **«Ricalcola» e il lavoro svolto (23/12, `07-adattapiano.ts`, `07-ricalcola.ts`).** Una voce riconosciuta ha `mat` = ora dell'ultimo lavoro svolto
+  (mai l'ora del ricalcolo); «Segna da fare» vince se è più recente. Le parti lette di una lezione stanno in `vista` (ms) e crescono soltanto.
+  Limiti accettati: un dispositivo non aggiornato che legge una lezione non segna le parti finché non si aggiorna; orologi sfasati più della
+  distanza fra il segno e lo studio; una lezione di prima saltata all'ultima parte, con tutte le parti già scritte, risulta letta; i minuti di
+  timer si confrontano col segno a giorni, non a minuti.
+  Altri limiti dell'anteprima: due dispositivi senza rete che ricalcolano insiemi diversi di piani possono lasciare voci sovrapposte fino al
+  prossimo «Ricalcola»; lo stesso per un piano tolto dalla pausa; «Annulla» c'è solo per 10 secondi; con l'esame a 5 giorni un argomento sotto il
+  60% può avere meno di 2 ripassi.
+  **Pause della «Personalizzata» (23/12, scelta dell'utente):** le ore scritte sono di studio, le pause si aggiungono sopra. `pausaDopo` (07-pianificatore.ts)
+  rifà il conto dopo ogni blocco: 10′ se il resto del giorno entra nella fascia, se no meno, mai sotto i 5′. Con più piani conta anche i minuti
+  dei piani non ancora in calendario (`poi`). `pausa` nel piano = la più corta usata, la dice la frase di `ContiRicalcolo.coda`. Fra due piani diversi
+  almeno 5′ (`scosta` in `capacita`). I livelli 1–3 e la pausa ogni 30 minuti non cambiano. «Ne hai N h» = `oreUsabili`; le soglie di fattibilità
+  restano su `oreDisponibili`. Limiti: due piani, uno con l'esame alle porte e l'altro che non ci sta, niente ore consigliate; con «Tutti i piani
+  attivi» spento la frase sulle ore conta solo il piano aperto; nei livelli 1–3 fra piani diversi la pausa può mancare.
 - **Ponte PWA → artefatto (15/12, `src/su-richiesta/07-ponte.ts`, chunk `fonti-drive.js`).** Dopo ogni sync riuscita la PWA scrive `Calendario personale/ponte/dati.p1.json … dati.pN.json` (parti ≤ 9 MB col divisore `FontiStudioDrive.dividi`, la p1 per ultima, `formato: 'imc-ponte-1'`, `serie` uguale in tutte le parti), solo se l'impronta SHA-256 dei record è cambiata e al massimo ogni 10 minuti; «Sincronizza ora» salta l'attesa. L'artefatto la legge col connettore all'apertura e con «Aggiorna dalla PWA» → `Stato.unisci`: gli id sono gli stessi, quindi niente doppioni; serie spaiate = si riprova una volta, poi «riprova tra un minuto». Stato in `localStorage`: `imc-ponte` (PWA) e `imc-ponte-letto` (artefatto). Test: `node test/ponte.mjs`, `test/ponte_dati.py`.
 - **Ponte artefatto → PWA (parte 3, 16/12, stesso file).** In Claude, dopo «Aggiorna dalla PWA», ogni 10 min e quando la scheda va in secondo piano, `Ponte.versoPwa` scrive con `create_file` del connettore i record cambiati dopo l'ultima lettura (`updatedAt` > base) in `ponte/claude.<serie>.pN.json` (`formato: 'imc-ponte-claude-1'`, parti ≤ 9 MB, la p1 per ultima). La PWA, a ogni sync (al massimo ogni 2 min), con `Ponte.daClaude` unisce in una volta le serie complete non ancora unite (per id vince l'`updatedAt` più alto), con **un solo avviso** coi 4 numeri del riepilogo, e scrive nella prima parte del ponte la lista `uniti` (18/12). La PWA (scope `drive.file`) non può spostare i file del connettore: li sposta in `_cestino app` l'artefatto con `update_file` (`parentId`), quando legge `uniti` (`Ponte.pulisci`; mai cancellati; senza permesso smette fino alla riapertura). Una serie senza p1 o con parti sbagliate resta dov'è. Servono le capacità `create_file` e `update_file` di Google Drive dichiarate nell'artefatto. Test: `node test/ponte.mjs` C1–C14, `ponte_dati` H.
 - **L7, lezioni senza il libro (16/12, `src/su-richiesta/07-lezione.ts`).** Una lezione salvata (anche fatta in Claude e arrivata col ponte) si apre nella PWA anche senza il PDF sul dispositivo; le parti non ancora scritte dicono «questa parte non è ancora scritta: aprila con il libro sul dispositivo o in Claude» invece di chiamare l'AI su un testo vuoto.

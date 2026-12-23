@@ -151,7 +151,8 @@ await t('Tendina «Ordine» unica: wizard e Ricalcola usano PianiAI.sceltaOrdine
   vero(/PianiAI\.sceltaOrdine\('argomento', usaAI\)/.test(s), 'wizard: predefinita «Per argomento», spenta con «Mappa con l\'AI» spenta');
   vero(/selettore\(Pianificatore\.LOGICHE/.test(pa) && (pa.match(/selettore\(Pianificatore\.LOGICHE/g) || []).length === 1 && !/LOGICHE/.test(s + a), 'un solo selettore delle logiche');
   vero(/sceltaOrdine\(p\.vincoliAI\.logica \|\| 'argomento'\)/.test(pa), 'Ricalcola: predefinita la logica salvata, «Per argomento» per i piani vecchi');
-  vero(/PianiAI\.ordine\(p\)/.test(a) && /logica: ord\.s\.value/.test(a) && /ord\.prima\(\)/.test(a), 'Ricalcola: tendina nel foglio, logica nei vincoli, etichette prima del ricalcolo');
+  const ric = leggi('su-richiesta/07-ricalcola.ts');   // 23/12: il foglio è l'anteprima
+  vero(!/LOGICHE/.test(ric) && /PianiAI\.ordine\(p0\)/.test(ric) && /logica: r\.p === p0 \? ord\.s\.value/.test(ric) && /await ord\.prima\(\)/.test(ric), 'Ricalcola: tendina nel foglio, logica nei vincoli, etichette prima del ricalcolo');
   vero(/logica: logica\.value/.test(s), 'logica nei vincoli'); vero(/lg: logica\.value/.test(s) && /logica\.value = a\.lg/.test(s), 'bozza');
 });
 

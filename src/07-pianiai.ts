@@ -62,7 +62,8 @@ const PianiAI = (() => {
 
   /** K-17: un salvataggio dell'utente rimette anche un piano eliminato. C2 (20/12): uno automatico (`auto`) no, e parte solo dopo la prima
    *  sync dell'avvio (gli agganci sotto lo controllano), così una copia vecchia non batte la lapide arrivata da un altro dispositivo. */
-  function salvaPiano(p: PkPianoAI, auto = false): boolean { p.aggiornato = new Date().toISOString(); return Studio.importa(p, false, !auto); }
+  /** 23/12: mai prima della versione che copre: se quella arriva da un dispositivo con l'ora avanti, `importa` rifiutava il salvataggio in silenzio. */
+  function salvaPiano(p: PkPianoAI, auto = false): boolean { p.aggiornato = new Date(Math.max(Date.now(), (Date.parse(Stato.prendi<Rec & { contenuto?: PkPianoAI }>('pk-' + p.id)?.contenuto?.aggiornato || '') || 0) + 1)).toISOString(); return Studio.importa(p, false, !auto); }
   /** U-057 (08/12): titolo con la data leggibile («🧠 Chimica entro 29 dic»); prima nasceva con la data ISO. `migraTitoli` sistema i piani
    *  già salvati (registro MIGRAZIONI, idempotente): solo il titolo automatico, dal record salvato (non dalla vista con gli innesti di Drive). */
   const entro = (data: string): string => fmt(daYmd(data), { day: 'numeric', month: 'short' });
@@ -195,8 +196,6 @@ const PianiAI = (() => {
         cop ? { testo: '🕳 ' + cop + ' avvisi di copertura', azione: () => { void chiedi('Copertura del piano', [{ testo: 'Ho capito', valore: 'ok' }], (p.avvisiCopertura || []).join('\n')); } } : null,
         p.programma && p.programma.applicato ? { testo: '📋 Programma d’esame', azione: () => programma(p) } : null,
         { testo: nas ? '▶ Riprendi il piano' : '⏸ Pausa del piano', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } },
-        // B (17/12): il gradino con cui è nato il piano, cosa toglie e «Cambia gradino» (piano-crea.js)
-        p.gradino ? { testo: '🪜 Gradino ' + p.gradino.g + ': cosa è tolto', azione: () => adatta(A => void caricaChunk('piano-crea.js', () => typeof PianoCrea !== 'undefined').then(() => PianoCrea.gradino(p, A))) } : null,
         // voce 4c (ok utente): una voce sola per «Ore e livello» e «Ricalcola da oggi»; il foglio ha anche l'«Ordine» dei materiali
         { testo: '↻ Ricalcola…', azione: () => adatta(A => A.modifica(p)) },
         { testo: '🗑 Elimina il piano', pericolo: true, azione: () => adatta(A => void A.elimina(p)) }];

@@ -7,7 +7,7 @@ Due build: dist/ (PWA, IA.testo finto) e dist-artefatto/ (window.claude finto, c
 Libro di prova a 6 capitoli × 4 argomenti che tornano in ogni capitolo (caso comune nei manuali), come test/piano_logiche.mjs."""
 import os, subprocess
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, attesa, MASCOTTE_SPENTA, FERMO
+from comune import conferma_ricalcolo, ricalcolo_pronto, servi, chiudi_rete, attesa, MASCOTTE_SPENTA, FERMO
 
 RAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 FOTO = os.path.join(RAD, 'test', 'artifacts'); os.makedirs(FOTO, exist_ok=True)
@@ -51,18 +51,21 @@ DISTINTI = """([id, prima]) => { const p = Studio.pkPiani().find(x => x.id === i
   const giorni = (prima || p.giorni).map(g => new Set(g.voci.filter(v => v.uid && v.livelloCognitivo && !v.isRipassoFSRS).map(v => arg.get(v.uid))).size).filter(n => n);
   giorni.sort((a, b) => a - b); return giorni[(giorni.length - 1) >> 1]; }"""
 
+VISIBILI = "() => [...document.querySelectorAll('.foglio label.riga')].filter(x => x.checkVisibility()).map(x => x.querySelector('.riga-eti').textContent)"
+chiuse = []
 def apri_ricalcola(pg, pid):
     pg.evaluate(APRI, pid); pg.wait_for_selector('[aria-label="Altre azioni del piano"]')
     pg.get_by_role('button', name='Altre azioni del piano').first.click(); pg.wait_for_selector('.tendina-menu')
     voci = pg.locator('.tendina-menu button').all_inner_texts()
     pg.locator('.tendina-menu button', has_text='Ricalcola').first.click()
+    ricalcolo_pronto(pg); global chiuse; chiuse = pg.evaluate(VISIBILI); pg.locator('.ric details.pai-indice > summary').click()   # 23/12: «Ordine» sta in Avanzate (schizzo approvato)
     pg.wait_for_selector('.foglio select[aria-label="Ordine dei materiali"]')
     return voci
 
 def ricalcola(pg, pid):
     rev = pg.evaluate("id => Studio.pkPiani().find(p => p.id === id).rev || 0", pid)
-    pg.locator('.foglio-testa button.forte', has_text='Ricalcola').click()
-    pg.wait_for_function("([id, r]) => (Studio.pkPiani().find(p => p.id === id).rev || 0) > r && !document.querySelector('.foglio select[aria-label=\"Ordine dei materiali\"]')", arg=[pid, rev], timeout=30000)
+    conferma_ricalcolo(pg)
+    pg.wait_for_function("([id, r]) => (Studio.pkPiani().find(p => p.id === id).rev || 0) > r", arg=[pid, rev], timeout=30000)
 
 def giro(pw, build):
     srv, base = servi(os.path.join(RAD, 'dist-artefatto' if build == 'artefatto' else 'dist'))
@@ -88,8 +91,8 @@ def giro(pw, build):
     st = pg.evaluate("id => MappaPiano.stima(Studio.pkPiani().find(p => p.id === id).unita).toLocaleString('it')", pid)
     nota = pg.locator('.pai-ordine .tenue').inner_text()
     ok(('circa ' + st + ' token') in nota, build + ': stima dei token sotto la tendina (%s): %r' % (st, nota))
-    vis = pg.evaluate("() => [...document.querySelectorAll('.foglio label.riga')].filter(x => x.checkVisibility()).map(x => x.querySelector('.riga-eti').textContent)")
-    ok(len(vis) <= 7 and vis[0] == 'Ordine' and 'Intensità' not in vis, build + ': ≤ 7 impostazioni visibili, Ordine in cima, Intensità in Avanzate (%s)' % vis)
+    vis = pg.evaluate(VISIBILI)
+    ok(chiuse == ['Ore al giorno'] and len(vis) <= 7 and vis[1] == 'Ordine' and 'Intensità' in vis, build + ': in vista solo le ore; aperte le Avanzate ≤ 7 impostazioni, Ordine in cima (%s, %s)' % (chiuse, vis))
     # 21/12 (proposta 7): «Misto» dice quando aiuta (esercizi, casi da distinguere) e quando no (capitoli di sola teoria); le altre voci no
     ok(pg.locator('.foglio .nota-misto').count() == 0, build + ': con «Per argomento» nessuna nota sul Misto')
     sel.select_option('misto')
@@ -104,7 +107,7 @@ def giro(pw, build):
     ok(larg[0] <= larg[1] + 1, build + ': 360 px senza scorrimento orizzontale (%d su %d)' % tuple(larg))
     # tutorial della voce: l'ancora è nel foglio; si apre al primo uso (Aiuti.uno), qui chiesto anche a mano per la foto
     pg.evaluate("() => conAiuti(() => Aiuti.uno('ricalcola', true))"); pg.wait_for_selector('.aiuto', timeout=8000)
-    ok('etichetta una volta' in pg.locator('.aiuto').inner_text(), build + ': tutorial «ricalcola» sopra la tendina')
+    ok('etichetta una volta' in pg.locator('.aiuto').inner_text(), build + ': tutorial «ricalcola» nel foglio')
     pg.wait_for_function(FERMO); pg.screenshot(path=os.path.join(FOTO, 'ricalcola-ordine-%s.png' % build))
     pg.evaluate("() => document.querySelectorAll('.aiuto').forEach(x => x.remove())")
 

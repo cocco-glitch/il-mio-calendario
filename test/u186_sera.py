@@ -102,9 +102,9 @@ with sync_playwright() as p:
         # 4. «⚙ Ore e livello» dello stesso piano: la scelta c'è ed è accesa
         pg.evaluate("""async id => { document.querySelectorAll('dialog, .visore, .foglio-sfondo').forEach(x => x.remove());
           await caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined'); AdattaPiano.modifica(Studio.pkPiani().find(p => p.id === id)); }""", o['id'])
-        pg.wait_for_selector('.foglio input[aria-label="Alle"]')
+        pg.wait_for_selector('.foglio .ric'); pg.locator('.ric details.pai-indice > summary').click(); pg.wait_for_selector('.foglio input[aria-label="Alle"]')
         s4 = pg.locator('.foglio .pai-sera input[type=checkbox]')
-        ok(s4.count() == 1 and s4.is_checked(), '4: «⚙ Ore e livello» mostra «studia fino alle 23:30» acceso')
+        ok(s4.count() == 1 and s4.is_checked(), '4: «Ricalcola» › Avanzate mostra «studia fino alle 23:30» acceso')
 
     # 5. fascia corta 19:00–21:00, 4 h al giorno: il tetto è la fascia (2 h), non le ore. Prima il rimedio alzava le ore → ciclo
     apri(pg, 14, '19:00', '21:00', 4)

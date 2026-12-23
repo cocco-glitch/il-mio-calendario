@@ -21,6 +21,7 @@ type DomCor = { q: string; giusta: string; opts?: string[]; spieg?: string };
 interface CorrLezione { t: number; p?: string; da?: string; a?: string; d?: DomCor; n?: DomCor;
   /** Annullo: `via` = `t` delle correzioni annullate, coi testi e le domande com'erano prima. */ via?: number; testi?: string[]; dom?: DomandaLezione[] }
 interface SchermataLezione { corr?: CorrLezione[]; concetto: string; pagine: number[]; testo: string; livello: LivelloLezione; domande: DomandaLezione[]; modello?: string;
+  /** 23/12: quando è stata vista l'ultima volta (ms; 0 = mai; assente = lezione di prima, partiViste in 07-extra.ts). */ vista?: number;
   /** 22/12 notte: pagine citate nei richiami, fuori dalla lezione ma controllate sul libro (linguetta normale, non «?»). */ ric?: string[];
   /** L1: le spiegazioni già scritte negli altri livelli (si torna a un livello senza nuova chiamata). */
   altri?: Partial<Record<LivelloLezione, { testo: string; modello?: string }>> }
@@ -490,6 +491,7 @@ const Lezione = (() => {
       }
       sez.replaceChildren(h('h3', null, 'Verifica'), ...sc.domande.map(d => d.perche ? perche(sc, d) : scelta(sc, d)), consiglio); consiglia(sc);
     };
+    let letta: ReturnType<typeof setTimeout> | undefined;
     const disegna = (nuovo = false): void => {
       const i = lz.pos, sc = lz.schermate[i], k = chiave(lz, i), ultima = i === lz.schermate.length - 1;
       pos.textContent = 'Concetto ' + (i + 1) + ' di ' + lz.schermate.length + ' · ' + sc.concetto;
@@ -498,6 +500,8 @@ const Lezione = (() => {
       (indietro as HTMLButtonElement).disabled = i === 0; avanti.textContent = ultima ? 'Fine' : 'Avanti'; figure(sc);
       if (sc.testo && sc.livello === lz.livello || sc.altri?.[lz.livello]) {
         void genera(lz, t, i);   // dal livello salvato: sincrono
+        // 23/12: vista = 10 s sullo schermo. Chi salta con «Avanti» sta 1–2 s, chi legge anche solo un paragrafo di più; con una risposta conta comunque (partiViste)
+        clearTimeout(letta); letta = setTimeout(() => { if (lz.pos === i && !v.segnale.aborted) { lz.schermate[i].vista = Date.now(); void salva(lz); } }, 10000);
         const cv = controllo(sc.testo, t), okS = new Set([...ok, ...(sc.ric || []).map(x => x.toLowerCase())]); testo.replaceChildren(...righe(sc.testo, lib, okS, nuovo, cv)); fonti.textContent = frase(citazioni(sc.testo, Array.from(okS)), cv);
         mod.textContent = nomeModello(sc.modello); verifica(i); void (ultima ? caricaFontiStudio().then(() => caricaChunk('ripresi.js', () => typeof Ripresi !== 'undefined')).then(() => Ripresi.prepara(lz, v.segnale)) : genera(lz, t, i + 1)).catch(() => { /* la si riprova all'arrivo */ });
         return;
@@ -525,6 +529,7 @@ const Lezione = (() => {
     const lz = nuova({ id: o.id, fileId: libroId, pagine: pag, titolo: o.titolo || lib.nome, materia: lib.materia, voce: o.voce, piano: o.piano, livello: o.livello || preferito(lib.materia) });
     lib = libro(lz)!;
     if (o.livello) { lz.livello = o.livello; MemoriaIA.nota('spiegazioni', 'livello', chiaveMat(lib.materia), o.livello); }
+    const viste = partiViste(lz); lz.schermate.forEach((s, i) => { s.vista = viste[i]; });   // prima di spostarsi: una lezione di prima non perde le parti già viste
     if (o.inizio) lz.pos = 0;
     if (o.ascolta) localStorage.setItem('imc-ascolta', '1');
     if (o.livello || o.inizio) void salva(lz);
@@ -547,7 +552,7 @@ const Lezione = (() => {
         st.textContent = 'Wind divide le pagine in concetti…';
         const parti = scansione ? t.map(p => ({ concetto: 'Pagina ' + p.s, pagine: [p.n] }))
           : o.concetti && o.concetti.length ? dividi(t, o.concetti) : await dividiAI(t);
-        lz.schermate = parti.map(x => ({ concetto: x.concetto, pagine: x.pagine, testo: '', livello: lz.livello, domande: [] })); lz.pos = 0; void salva(lz);
+        lz.schermate = parti.map(x => ({ concetto: x.concetto, pagine: x.pagine, testo: '', livello: lz.livello, domande: [], vista: 0 })); lz.pos = 0; void salva(lz);
       }
       const k = o.concetto ? lz.schermate.findIndex(s => Concetti.slug(s.concetto) === Concetti.slug(o.concetto!)) : -1;
       if (k >= 0 && k !== lz.pos) { lz.pos = k; void salva(lz); }

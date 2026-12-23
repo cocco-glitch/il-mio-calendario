@@ -192,13 +192,19 @@ function correzioneLezione(lez: string, minuti: number): { minuti: number; salva
 }
 /** Per il ritmo del piano (AdattaPiano): minuti per chiave di voce, timer + (R4, 16/12) lezione aperta dalla voce (Uso.perVoce, registro d'uso), o il numero corretto a mano più quello che si
  *  fa dopo. 23/12: dalla lezione si toglie solo il tempo che il timer ha già dato a QUESTA voce; prima un timer nello stesso giorno la faceva saltare tutta. */
-function minutiPerVoce(): Map<string, number> {
+function minutiPerVoce(salta?: (k: string, g: string) => boolean): Map<string, number> {
   const m = new Map<string, number>(), timer = new Map<string, number>(), cor = correzioni(), piu = (x: Map<string, number>, k: string, n: number) => x.set(k, (x.get(k) || 0) + n);
-  for (const s of Stato.tutti<Sessione>('sessione')) if (s.k && !eCorrezione(s)) { piu(m, s.k, +s.minuti || 0); piu(timer, voceBase(s.k) + '|' + s.data, +s.minuti || 0); }
-  if (typeof Uso !== 'undefined') Uso.perVoce((k, g, lez, sec, tim) => { const c = cor.prendi(g, lez, k);
+  for (const s of Stato.tutti<Sessione>('sessione')) if (s.k && !eCorrezione(s) && !salta?.(s.k, s.data)) { piu(m, s.k, +s.minuti || 0); piu(timer, voceBase(s.k) + '|' + s.data, +s.minuti || 0); }
+  if (typeof Uso !== 'undefined') Uso.perVoce((k, g, lez, sec, tim) => { const c = cor.prendi(g, lez, k); if (salta?.(k, g)) return 0;
     return Math.max(0, (c ? c.minuti + Math.max(0, sec - (c.lz ? c.lz[1] : sec)) / 60 : sec / 60) - Math.min(tim / 60, timer.get(voceBase(k) + '|' + g) || 0)); }).forEach((x, k) => piu(m, k, x));
-  for (const s of cor.resto()) piu(m, s.k!, s.minuti);
+  for (const s of cor.resto()) if (!salta?.(s.k!, s.data)) piu(m, s.k!, s.minuti);
   return m;
+}
+/** 23/12: quando è stata vista ogni parte di una lezione (ms, 0 = mai). Il dato è `vista`, che cresce soltanto; una parte con una risposta è vista.
+ *  Lezioni di prima, senza il campo: le parti scritte prima di quella in corso, tutte se è arrivata in fondo e nessuna manca. */
+function partiViste(z: LezioneRec): number[] {
+  const l = z.schermate, i = z.pos || 0, fine = i && i === l.length - 1 && l.every(s => s.testo);
+  return l.map((s, j) => s.vista || (s.domande?.some(d => d.esiti?.length) || s.vista == null && s.testo && (j < i || fine) ? z.updatedAt : 0));
 }
 /** Il tempo di studio, unica fonte (B-4, 23/12): sessioni del timer + lezioni con Wind. Gli stessi minuti valgono una volta: dalla lezione si toglie
  *  il tempo in cui andava il timer. Lezione corretta a mano (AdattaPiano.dopoTimer): vale il numero scritto, più quello che si fa dopo. */

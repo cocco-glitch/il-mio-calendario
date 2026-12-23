@@ -226,3 +226,17 @@ def ai_libri(pg, nome=None, timeout=30000):
     for c in passi:
         pg.locator('%s[data-dest="%s"]' % ('.bc-cart' if c else '.bc-perc ', c.replace('"', '\\"'))).click(); pg.wait_for_function("c => document.querySelector('.bib-centro')?.dataset.qui === c", arg=c)
     pg.locator('.bib-riga', has_text=nome or '').first.wait_for(timeout=timeout)
+
+
+def ricalcolo_pronto(pg, timeout=60000):
+    """L'anteprima di «Ricalcola» (07-ricalcola.ts) ha finito il conto, scala dei tagli compresa."""
+    pg.wait_for_function("() => document.querySelector('.ric-num') && !document.querySelector('.ric-attesa')", timeout=timeout)
+
+
+def conferma_ricalcolo(pg):
+    """«Conferma» come l'utente: se qualcosa resta fuori il primo tocco apre l'elenco, il secondo salva. Rende quanti argomenti erano fuori."""
+    ricalcolo_pronto(pg); fuori = int(pg.locator('.ric-num strong').nth(2).inner_text()); b = pg.locator('.foglio-testa button.forte', has_text='Conferma').last
+    b.click()
+    if fuori: pg.locator('[data-ric=fuori][open]').wait_for(); b.click()
+    pg.wait_for_function("() => !document.querySelector('.ric')", timeout=60000)
+    return fuori
