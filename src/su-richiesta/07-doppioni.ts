@@ -26,5 +26,13 @@ const Doppioni = (() => {
       await Drive.api('files/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'dati-unito-' + ymd(new Date()) + '-' + hm(new Date()).replace(':', '') + '.json' }), query: { fields: 'id' } }).catch(e => console.warn('Drive: doppione non rinominato', e));
     avviso('Su Drive i dati erano in più file: li ho uniti in uno. Niente è stato eliminato.', 8000);
   }
-  return { trova, unisci, rinomina };
+  /** La copia del giorno su Drive (la chiama Drive.backupSeServe), se un altro dispositivo non l'ha già fatta. Restano le ultime 30: le più vecchie vanno in _cestino app, mai eliminate. */
+  async function copiaDelGiorno(testo: string): Promise<void> {
+    const nome = 'dati-' + ymd(new Date()) + '.json', dir = Drive.idCartella('backup');
+    if (await Drive.trovaFile(nome, dir)) return;
+    await Drive.carica(nome, dir, testo, 'application/json');
+    const tutti = (await Drive.elenca(dir, " and name contains 'dati-'")).sort((a, b) => a.name < b.name ? 1 : -1);
+    for (const f of tutti.slice(30)) await Drive.api('files/' + f.id, { method: 'PATCH', query: { addParents: Drive.idCartella('_cestino app'), removeParents: dir, fields: 'id' } });
+  }
+  return { trova, unisci, rinomina, copiaDelGiorno };
 })();

@@ -57,12 +57,22 @@ const DB = (() => {
     });
   }
 
+  // C-5 (22/12): due schede della stessa app. Ognuna ha i dati in memoria: la prima riscriveva qui la sua versione vecchia sopra quella dell'altra.
+  // Ora chi scrive lo dice alle altre, solo se ce ne sono; `sente` lo imposta Stato. Test: riparo_schede.py
+  let canale: BroadcastChannel | null = null; try { canale = new BroadcastChannel(NOME); } catch (_) { /* assente o vietato: come prima */ }
+  type Voce = { r?: Rec[]; via?: string[]; svuota?: number; ciao?: number };
+  let altre = false, sente: (v: Voce) => void = () => undefined;
+  /** Vero se c'è un'altra scheda ad ascoltare. */
+  const annuncia = (v: Voce): boolean => { if (altre || v.ciao) try { canale?.postMessage(v); } catch (_) { /* non clonabile: l'ha già detto il salvataggio */ } return altre; };
+  if (canale) { canale.onmessage = e => { const v = e.data as Voce; altre = true; if (v.ciao === 1) annuncia({ ciao: 2 }); else sente(v); }; annuncia({ ciao: 1 }); }
+
   function scriviLs(): void {
     localStorage.setItem(CHIAVE_LS, JSON.stringify(Object.values(mem)));
   }
 
   return {
     get modo() { return modo; },
+    annuncia, ascoltaAltre(f: (v: Voce) => void) { sente = f; },
     /** U-005: record tornati da localStorage a IndexedDB in questo avvio. */
     get riassorbiti() { return riassorbiti; },
 
@@ -110,9 +120,10 @@ const DB = (() => {
     salva(recs: Rec[]): Promise<void> {
       if (modo === 'idb' && idb) {
         // accorgimento 6: il guasto va nel registro una volta sola (dopo onerror IndexedDB chiama anche onabort: scrivi() lo filtra)
-        return scrivi(st => { for (const r of recs) st.put(r); }, e => { segnalaPiena(e, 'le modifiche'); Registro.errore('salvataggio', e, 'errore', [recs.length + ' record']); }, 'scrittura');
+        return scrivi(st => { for (const r of recs) st.put(r); }, e => { segnalaPiena(e, 'le modifiche'); Registro.errore('salvataggio', e, 'errore', [recs.length + ' record']); }, 'scrittura').then(() => { annuncia({ r: recs }); });
       }
       for (const r of recs) mem[r.id] = r;
+      annuncia({ r: recs });
       if (modo === 'ls') { try { scriviLs(); } catch (e) { Registro.errore('salvataggio', e, 'errore', ['archivio locale (localStorage) non salvato']); return Promise.reject(e); } }
       return Promise.resolve();
     },
@@ -120,6 +131,7 @@ const DB = (() => {
     /** v0.17: rimuove definitivamente dei record (solo per lapidi vecchie senza valore). */
     rimuovi(ids: string[]): Promise<void> {
       if (!ids.length) return Promise.resolve();
+      annuncia({ via: ids });
       if (modo === 'idb' && idb) {
         return scrivi(st => { for (const id of ids) st.delete(id); }, () => undefined, 'rimozione');
       }

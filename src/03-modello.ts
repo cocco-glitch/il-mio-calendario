@@ -197,8 +197,9 @@ const Stato = (() => {
   // si scarica non arriva a oncomplete. Mentre si esce (pagehide o app in background) anche le scritture non ancora confermate
   // vanno nella copia d'emergenza, che è sincrona; carica() la riassorbe solo se più recente di IndexedDB.
   const sospesi = new Map<string, number>();   // id → scritture IndexedDB avviate e non ancora confermate
-  let uscendo = false;
+  let uscendo = false, svuoto = false, spenta = false;   // spenta (C-17): un'altra scheda ha svuotato i dati, qui non si scrive più niente e si ricarica
   const copiaEmergenza = () => {
+    if (spenta) return;
     try {
       const l = new Map(daRitentare);
       if (uscendo) for (const id of sospesi.keys()) { const r = rec.get(id); if (r && !l.has(id)) l.set(id, r); }
@@ -272,6 +273,7 @@ const Stato = (() => {
 
   /** Anche una scrittura ordinaria può sostituire una copia in attesa di riprova. */
   function scrivi(lista: Rec[]): Promise<void> {
+    if (spenta) return Promise.resolve();
     const sostituiti = lista.filter(r => daRitentare.has(r.id)).map(r => JSON.parse(JSON.stringify(r)) as Rec);
     for (const r of sostituiti) daRitentare.set(r.id, r);
     return DB.salva(lista).then(() => {
@@ -304,7 +306,12 @@ const Stato = (() => {
     },
 
     async carica(): Promise<void> {
-      for (const x of await DB.apri()) { const r = riparaRec(x); if (r) rec.set(r.id, r); else { riparati++; opaco(x); } }
+      DB.ascoltaAltre?.(v => {   // ciò che scrive un'altra scheda di quest'app
+        if (v.svuota) { spenta = true; setTimeout(() => location.reload(), v.svuota); }   // subito a svuotamento finito; se quella scheda muore a metà, dopo 5 s
+        else if (svuoto) { /* sono i dati che sto cancellando */ } else if (v.r) this.unisci(v.r);
+        else if (v.via) { for (const id of v.via) rec.delete(id); ver++; gen++; notifica(); }
+      });
+      for (const x of await DB.apri()) { const r = riparaRec(x); if (r) { if (!(rec.get(r.id)?.updatedAt! > r.updatedAt)) rec.set(r.id, r); } else { riparati++; opaco(x); } }
       ver++;
       // U-004: modifiche rimaste senza conferma all'ultima chiusura → riassorbite (vince la più recente) e riscritte
       try {
@@ -453,10 +460,11 @@ const Stato = (() => {
     get opachi(): number { let n = 0; for (const id of opachi.keys()) if (!rec.has(id)) n++; return n; },
     /** v0.44: cancella TUTTI i dati locali di questo dispositivo (quelli su Drive restano dove sono). */
     async svuotaLocale(): Promise<void> {
+      svuoto = true; if (DB.annuncia({ svuota: 5000 })) await new Promise(r => setTimeout(r, 300));   // il tempo che le altre schede smettano di scrivere
       daRitentare.clear(); opachi.clear(); copiaEmergenza(); segnalaNonSalvati();
       const ids = Array.from(rec.keys()); rec.clear(); const p = predefiniti();
       for (const r of p) rec.set(r.id, r);
-      ver++; gen++; await DB.rimuovi(ids); await DB.salva(p); notifica();
+      ver++; gen++; await DB.rimuovi(ids); await DB.salva(p); DB.annuncia({ svuota: 1 }); svuoto = false; notifica();
     },
     /** v0.44: rimuove davvero dal dispositivo (senza lapide) i record indicati. */
     async togliLocale(ids: string[]): Promise<void> { for (const id of ids) { rec.delete(id); daRitentare.delete(id); opachi.delete(id); } copiaEmergenza(); ver++; gen++; await DB.rimuovi(ids); notifica(); },

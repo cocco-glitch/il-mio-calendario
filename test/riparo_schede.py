@@ -1,0 +1,50 @@
+"""C-5 e C-17 (22/12/2026, caccia ai difetti): due schede della stessa app sullo stesso dispositivo. Dati inventati, Drive spento.
+Uso: python3 test/riparo_schede.py"""
+import http.server, os, socketserver, sys, threading
+from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from drive_finto import Drive, dispositivo, crea, cambia, vede
+DIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
+class H(http.server.SimpleHTTPRequestHandler):
+    def __init__(s, *a, **k): super().__init__(*a, directory=DIST, **k)
+    def log_message(s, *a): pass
+srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), H); srv.daemon_threads = True; threading.Thread(target=srv.serve_forever, daemon=True).start()
+BASE = 'http://127.0.0.1:%d/' % srv.server_address[1]
+esiti = []
+def ok(c, t): esiti.append(bool(c)); print(('  ✓ ' if c else '  ✗ ') + t)
+def arriva(pg, id, campo, atteso):
+    try: pg.wait_for_function('([i, c, v]) => { const r = Stato.rec.get(i); return (r && !r.deleted ? r[c] ?? null : null) === v; }', arg=[id, campo, atteso], timeout=4000); return True
+    except Exception: return False
+fermo = lambda pg: pg.evaluate('() => Stato.scritto()')
+with sync_playwright() as p:
+    b = p.chromium.launch(); d = Drive()
+    print('C-5 · due schede, lo stesso evento')
+    A = dispositivo(b, BASE, d); crea(A, 's', 'titolo'); fermo(A); B = dispositivo(b, BASE, d, ctx=A.context)
+    cambia(B, 's', note='nota scritta nella seconda'); crea(B, 'solo2', 'nato nella seconda'); fermo(B)
+    ok(arriva(A, 'solo2', 'titolo', 'nato nella seconda'), 'l\'evento nato in una scheda compare nell\'altra senza riaprire')
+    arriva(A, 's', 'note', 'nota scritta nella seconda'); cambia(A, 's', titolo='titolo della prima'); fermo(A)
+    ok(arriva(B, 's', 'titolo', 'titolo della prima'), 'la modifica arriva anche nell\'altro verso')
+    C = dispositivo(b, BASE, d, ctx=A.context)
+    ok((vede(C, 's'), vede(C, 's', 'note')) == ('titolo della prima', 'nota scritta nella seconda'), 'alla riapertura restano titolo e nota: %r %r' % (vede(C, 's'), vede(C, 's', 'note')))
+    A.evaluate("() => { const v = DB.salva; window.__scritte = 0; DB.salva = l => { window.__scritte++; return v(l); }; }")
+    cambia(B, 's', note='due'); arriva(A, 's', 'note', 'due'); arriva(C, 's', 'note', 'due'); fermo(A); fermo(B); fermo(C)
+    n = A.evaluate('() => window.__scritte'); A.evaluate('() => new Promise(ok => { let k = 20; const g = () => --k ? requestAnimationFrame(g) : ok(); g(); })')
+    ok(n <= 1 and A.evaluate('() => window.__scritte') == n, 'nessun rimpallo fra tre schede: %d scritture per una modifica' % n)
+    B.evaluate("() => Stato.elimina('solo2')"); ok(arriva(A, 'solo2', 'titolo', None), 'un evento eliminato in una scheda sparisce anche nell\'altra')
+    ok(not (A.errori + B.errori + C.errori), 'nessun errore: %r' % (A.errori + B.errori + C.errori)); A.context.close()
+    print('C-17 · «Cancella i dati» con un\'altra scheda aperta')
+    A = dispositivo(b, BASE, d); crea(A, 'k', 'privato'); fermo(A); B = dispositivo(b, BASE, d, ctx=A.context); A.evaluate('() => { window.__vecchia = 1; }')
+    B.evaluate('async () => { await Privacy.svuotaAccount(); }')
+    try: A.wait_for_function("() => !window.__vecchia && typeof Stato !== 'undefined' && document.querySelector('.tabbar')", timeout=9000); r = True
+    except Exception: r = False
+    ok(r, 'l\'altra scheda si ricarica da sola'); ok(vede(A, 'k') is None, 'e non mostra più i dati cancellati: %r' % vede(A, 'k'))
+    crea(A, 'n', 'nuovo'); fermo(A); C = dispositivo(b, BASE, d, ctx=A.context)
+    ok(vede(C, 'k') is None and vede(C, 'n') == 'nuovo', 'alla riapertura i dati cancellati non tornano e i nuovi restano: %r %r' % (vede(C, 'k'), vede(C, 'n'))); A.context.close()
+    print('Scheda rimasta aperta che scrive durante lo svuotamento')
+    A = dispositivo(b, BASE, d); crea(A, 'k', 'privato'); fermo(A); B = dispositivo(b, BASE, d, ctx=A.context)
+    A.evaluate("() => { window.__t = setInterval(() => { const r = Stato.prendi('k'); if (r) { r.titolo = 'riscritto'; void Stato.salva(r); } }, 1); }")
+    B.evaluate('async () => { await Privacy.svuotaAccount(); }'); 
+    try: A.wait_for_function("() => !window.__t && document.querySelector('.tabbar')", timeout=9000)
+    except Exception: ok(False, 'la scheda che scriveva non si è ricaricata')
+    C = dispositivo(b, BASE, d, ctx=A.context); ok(vede(C, 'k') is None, 'chi scriveva in quel momento non riporta indietro niente: %r' % vede(C, 'k')); A.context.close(); b.close()
+print('%d/%d' % (sum(esiti), len(esiti))); sys.exit(0 if all(esiti) else 1)
