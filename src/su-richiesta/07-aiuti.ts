@@ -170,18 +170,18 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-23', 'Google Drive: con un altro account l’app si ferma, i dati non vanno più nel Drive sbagliato.', ['ponte']],
     ['2026-12-23', 'Indietro, Esc e un tocco fuori chiudono solo ciò che sta sopra, anche una figura.', ['lezione']],
-    ['2026-12-23', 'Flashcard dagli errori: la risposta si legge tutta, la spiegazione si apre con un tocco.', ['adesso']],
-    ['2026-12-23', 'Calcoli corretti: sin(45)^2 e log(1000)^2 erano sbagliati. Nuovi exp e log2.', ['adesso']],
+    ['2026-12-23', 'Flashcard: da 400 ripassi l’app controlla se dimentichi più in fretta o più piano e ti propone i tuoi tempi.', ['adesso']],
     ['2026-12-23', 'Quiz da un libro: fino a 3 problemi con calcolo; se sbagli l’app dice perché.', ['quiztipi']],
     ['2026-12-23', 'Lezione: se qualcosa non torna, tocca «C’è un errore?». Wind ricontrolla sul libro (in Claude).', ['lezione']],
+    ['2026-12-23', 'Flashcard dagli errori: la risposta si legge tutta, la spiegazione si apre con un tocco.', ['adesso']],
+    ['2026-12-23', 'Calcoli corretti: sin(45)^2 e log(1000)^2 erano sbagliati. Nuovi exp e log2.', ['adesso']],
+    ['2026-12-23', 'Un dato rovinato non blocca più nessuna schermata: resta nel backup e l’app lo dice.', ['ponte']],
     ['2026-12-23', 'Telefono girato: più Calendario a schermo. L’andamento delle simulazioni è un grafico.', ['adesso']],
     ['2026-12-23', 'Le lezioni con Wind contano nel tempo di studio: i numeri salgono, anche nel passato.', ['prognuova']],
-    ['2026-12-23', 'Un dato rovinato non blocca più nessuna schermata: resta nel backup e l’app lo dice.', ['ponte']],
     ['2026-12-23', 'Appunti e mappe cambiati su due dispositivi: resta tutto, se serve in un appunto «altra versione».', ['ponte']],
     ['2026-12-23', 'Eventi, esami e promemoria: dopo «Elimina» c’è «Annulla». Un doppio tocco non salta più passi né risponde per sbaglio.', ['adesso']],
-    ['2026-12-22', 'Wind ha più carattere ovunque, e nella lezione cita le pagine già viste.', ['carattere']],
-    ['2026-12-22', 'Ascolta legge meglio formule, unità e simboli: ½at², 5 m/s², −70 °C.', ['ascolta']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

@@ -132,7 +132,8 @@ const DB = (() => {
     },
 
     /** Salva (inserisce o sovrascrive) uno o più record. */
-    salva(recs: Rec[]): Promise<void> {
+    salva(lista: Rec[]): Promise<void> {
+      const recs = lista.map(intero);   // R1: sul disco e alle altre schede va il record com'era arrivato, non la versione ripulita per la vista
       if (modo === 'idb' && idb) {
         annuncia({ r: recs });   // Z-3: subito, e di nuovo a scrittura finita: una scheda chiusa in mezzo salvava su disco senza dirlo alle altre
         // accorgimento 6: il guasto va nel registro una volta sola (dopo onerror IndexedDB chiama anche onabort: scrivi() lo filtra)
@@ -151,6 +152,12 @@ const DB = (() => {
       mem = {}; for (const r of p) mem[r.id] = r;
       if (modo === 'ls') scriviLs();
       return Promise.resolve();
+    },
+
+    /** Un record solo, com'è sul disco. */
+    async uno(id: string): Promise<Rec | undefined> {
+      if (modo !== 'idb' || !idb) return mem[id];
+      const d = await conn(); return new Promise((ok, ko) => { const q = d.transaction('records').objectStore('records').get(id); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); });
     },
 
     /** v0.17: rimuove definitivamente dei record (solo per lapidi vecchie senza valore). */

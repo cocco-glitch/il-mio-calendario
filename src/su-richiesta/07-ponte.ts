@@ -49,7 +49,7 @@ const Ponte = (() => {
     inCorso = true;
     try {
       // la lista delle serie di Claude unite entra nella firma: unite senza cambi (tutte «già presenti») vanno dette lo stesso all'artefatto
-      const records = Stato.esporta(), uniti = (leggi(KC).s || []) as string[], firma = await impronta(JSON.stringify(records) + '|' + uniti.join(','));
+      const records = Stato.esporta().map(intero), uniti = (leggi(KC).s || []) as string[], firma = await impronta(JSON.stringify(records) + '|' + uniti.join(','));
       if (firma === s.firma) {
         if (!Scambio.quando('m')) Scambio.segna('m', records.length, Number(s.t) || ora);   // collegata da prima della riga unica: l'invio c'era già
         ricorda(KS, { ...s, t: ora }); riga(); return 'uguale';
@@ -151,7 +151,7 @@ const Ponte = (() => {
     // l'esito diceva «Niente di nuovo». Ora si ricorda la versione mandata di ogni record (KM) finché la PWA non la ha (v).
     const v = versioni(), m = leggi(KM) as Record<string, number>, u = (r: Rec) => r.updatedAt || 0;
     if (!cartella || !v) throw Error(NESSUNO);
-    const recs = Stato.esporta().filter(r => u(r) <= ora && u(r) > (v[r.id] ?? -1) && u(r) > (m[r.id] ?? -1));
+    const recs = Stato.esporta().map(intero).filter(r => u(r) <= ora && u(r) > (v[r.id] ?? -1) && u(r) > (m[r.id] ?? -1));
     if (!recs.length) return 0;
     // 17/12 (iPad): il connettore rifiuta un input troppo grande («tool input is too large») ben sotto i 10 MB dei file. Misura ignota:
     // si parte da 1 MB, a ogni rifiuto si rifà la serie con parti grandi la metà di quella rifiutata, e la misura buona si ricorda.

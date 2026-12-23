@@ -155,7 +155,7 @@ const Ripassi = (() => {
       else if (er.startsWith('con:')) mat = r.ripiego ? undefined : diSk(r.sk);
       else if (er.startsWith('pag:')) mat = diSk(er.slice(4));
       else if (er.startsWith('appunto:')) { const a = Stato.prendi<Appunto>(er.slice(8, er.lastIndexOf(':'))); mat = a && !a.deleted && a.sub ? materiaDi(a.sub) : undefined; }
-      metti(mat, { s: r.s, ultimo: r.ultimo, esposto: !!r.esposto });
+      metti(mat, { s: er.startsWith('carta:') ? Carte.forza(r.s) : r.s, ultimo: r.ultimo, esposto: !!r.esposto });
     }
     for (const q of Stato.tutti<StatQ>('statq')) if (!q.deleted && q.neuro && q.neuro.s && q.neuro.ultimo) metti(diSk(q.sk), { s: q.neuro.s, ultimo: q.neuro.ultimo });
     perMat = { v: Stato.ver, m }; return m;
