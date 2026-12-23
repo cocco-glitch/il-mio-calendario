@@ -17,6 +17,8 @@ I ternari «x.inner_text() if x.count() else ''» dentro un messaggio non contan
 Uso: python3 test/cricchetto_deboli.py [--elenco]   (uscita 1 se una forma supera il suo tetto)"""
 import ast, os, re, sys, warnings
 FUNZIONE = re.compile(r'^\s*(function\b|\([^()]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>)')   # forma sicura; «async» resta fuori apposta
+# 23/12: lo stesso inganno dentro un involucro, «() => (async () => …)()»: torna una promessa, che per Playwright è già vera. Si usa comune.attendi_async
+PROMESSA = re.compile(r'^\s*(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*=>\s*(?:\{\s*return\s+)?(?:\(\s*async\b|(?:DB|CodaQuiz|CopieLocali|caches|indexedDB)\.\w+\([^)]*\)\s*(?:\.then\b|$)|Promise\b)|^[^\'"`]*\.then\(')
 # rilievo 2 della revisione di b6f90df (19/12): prima bastava una «(» in testa, e «(a || b) && c» passava per una funzione
 for testo, atteso in [('() => x', True), ('(a, b) => a', True), ('x => x', True), ('function () { return 1 }', True),
                       ('(document.body) && x', False), ('(a || b) && c', False), ('async () => x', False), ('document.querySelector(".a")', False)]:
@@ -66,7 +68,7 @@ def esamina(percorso):
         if isinstance(n, ast.ExceptHandler) and len(n.body) == 1 and isinstance(n.body[0], ast.Pass):
             trovati['except: pass'].append(n.lineno)
         if isinstance(n, ast.Call) and nome(n.func) == 'wait_for_function' and n.args and isinstance(n.args[0], ast.Constant) \
-                and isinstance(n.args[0].value, str) and not FUNZIONE.match(n.args[0].value):
+                and isinstance(n.args[0].value, str) and (not FUNZIONE.match(n.args[0].value) or PROMESSA.search(n.args[0].value)):
             trovati['wait_for_function senza funzione'].append(n.lineno)
         if isinstance(n, ast.Call) and nome(n.func) == 'attesa' and n.args:
             a = n.args[0]
