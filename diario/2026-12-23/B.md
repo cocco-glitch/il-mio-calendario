@@ -452,3 +452,7 @@
 
 ## 20:16Z
 - UTENTE: nel calendario la scelta delle voci va bene, basta fermare un attimo la lezione. IPOTESI di B SMENTITA: la voce di Claude lì c’è; manca solo nella pagina di prova, causa ignota. F: resta solo la ripresa automatica dopo il cambio voce. E: strada con la voce di Claude come principale, procede col codice; collaudo sull’iPad prima della messa online.
+
+## 20:17Z
+- UTENTE: «avvisami appena «Chiedi a Wind» è online».
+- C: CI 51425421144 VERDE su d9cdc89c. Tre punti decisi pronti su claude/ricalcola-tre-punti = b2b75808 (pre-push verde, CI non lanciata). B ha letto codice, test e foto: SÌ, compresa la regola «Consigliato solo se tiene tutti gli argomenti e almeno metà del tempo». Chiesto un test positivo per «Consigliato». D attacca b2b75808 dopo l’hash nuovo di A.
