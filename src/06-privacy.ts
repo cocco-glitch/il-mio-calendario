@@ -88,7 +88,7 @@ const Privacy = (() => {
     if (prec && prec !== e) { await conProteggi(); await Proteggi.cambio(prec); await svuotaAccount(); svuotato = true; }   // D: si ferma se qualcosa del precedente è solo qui
     else if (!prec) {
       // dispositivo di una versione precedente: tolgo i record marcati con un altro account
-      const altrui = Stato.esporta().filter(r => (r as any).acc && (r as any).acc !== e).map(r => r.id);
+      const altrui = Stato.esporta().filter(r => (r as any).acc && (r as any).acc !== e).map(r => r.id).concat(Stato.daParteAltrui(e));
       if (altrui.length) await Stato.togliLocale(altrui);
     }
     setAcc(e);
