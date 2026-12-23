@@ -756,3 +756,8 @@
 ## 23:33Z
 - commit · C 2b370282 su claude/piano-numeri: la griglia scende di mezz’ora se lo spazio è più basso di un’ora e un quarto. CI 51463384905 in corso, è la prova vera (gira fra le 23Z e l’1Z). Passata a F, E, A.
 - commit · F c42a41c9 e dd186f3f spinti (minuti di studio).
+
+## 23:38Z
+- commit · C b2c353be su claude/piano-dopo: N16 e N17, pre-push verde, CI dopo le voci a, b, c di D.
+- verifica · C, calendario: 5 orari fissati (00:20, 01:10, 23:40, i due cambi d’ora 2027), 4 rossi prima e tutti verdi dopo.
+- domanda (mattino) · testo N17: «Dopo la sincronizzazione i piani di due dispositivi si accavallano in qualche giorno, o superano le ore che hai scritto.»
