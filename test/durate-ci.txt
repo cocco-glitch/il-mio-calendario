@@ -511,6 +511,7 @@ lezione_ferma 10 m
 lezione_frasi 25 m
 riparo_account 12 m
 scollega_dispositivo 14 m
+blocco_accesso 16 m
 riparo_drive_doppi 20 m
 riparo_appunto_aperto 25 m
 riparo_copie 8 m

@@ -191,6 +191,7 @@ function traguardoPiani(): void {
   }
 }
 function disegna(): void {
+  if (Blocco.ferma()) return;
   const app = document.getElementById('app')!;
   daRidisegnare = false;
   try { traguardoPiani(); } catch (_) { /* dati in caricamento: al prossimo disegno */ }

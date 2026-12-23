@@ -84,11 +84,14 @@ const Altrui = (() => {
   function dispositivi(): HTMLElement {
     const mio = Privacy.idDispositivo();
     const lista = Stato.tutti<Dispositivo>('dispositivo').sort((a, b) => b.ultimo < a.ultimo ? -1 : 1);
+    const cb = h('input', { type: 'checkbox', 'aria-label': 'Chiedi di entrare dopo 14 giorni', checked: Blocco.acceso(), onchange: () => void Blocco.accendi(cb.checked) }) as HTMLInputElement;
+    const blocco = h('div', { 'data-blocco': '' }, h('div.widget-riga', null, h('span.nome', null, 'Chiedi di entrare dopo 14 giorni'), h('label.interruttore', null, cb, h('span'))),
+      h('div.tenue.piccolo', null, 'Se per 14 giorni non riesce un accesso a Google, l’app nasconde i dati finché non entri. Non cancella niente. Vale per tutti i tuoi dispositivi. Senza internet resti fuori anche tu. È una barriera, non una cifratura: chi è esperto può aggirarla, e se la sessione Google è aperta si entra.'));
     return scheda('Dispositivi riconosciuti',
       h('div.tenue.piccolo', null, 'Vedono i tuoi dati solo i dispositivi con il tuo account Google. Uno scollegato, alla prossima apertura, cancella i dati ed esce.'),
       ...lista.map(d => h('div.cq-fonte', null, h('span', null, d.id === mio ? '📍' : d.revocato ? '⛔' : '📱'),
         h('span', null, h('b', null, d.nome + (d.id === mio ? ' (questo)' : '')), h('span.tenue.piccolo', null, ' · ultimo accesso ' + quando(d.ultimo) + (d.vuoto ? ' · cancellato il ' + quando(d.vuoto) : d.revocato ? ' · da scollegare: aspetto che apra l’app' : '')),
-          d.id !== mio && d.revocato !== 'subito' && !d.vuoto ? h('div', null, h('button.btn-testo', { 'data-scollega': '', onclick: () => void chiediScollega(d) }, d.revocato ? 'Scollega subito' : 'Scollega questo dispositivo')) : null))));
+          d.id !== mio && d.revocato !== 'subito' && !d.vuoto ? h('div', null, h('button.btn-testo', { 'data-scollega': '', onclick: () => void chiediScollega(d) }, d.revocato ? 'Scollega subito' : 'Scollega questo dispositivo')) : null))), blocco);
   }
   return { pulisci, scollega, dispositivi };
 })();
