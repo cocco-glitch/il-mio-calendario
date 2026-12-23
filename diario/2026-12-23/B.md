@@ -186,3 +186,7 @@
 - A e4930172: CI 51390270396 VERDE, D sì. Va online con la barra.
 - PESO, blocca A: unione vera A+C = app.js 307.364/307.200 (+164 B), biblioteca.js 4.103/4.096. Mancano barra e R1 (+532 B). Ordine: Biblioteca online (da sola 306.815, entra) → A alleggerisce app.js di almeno 2,5 KB → barra e R1. Voce assegnata ad A; tetto del file nuovo da chiedere all'utente.
 - E: R1 tempo 1 finito in locale (c4b20558, cace58dc), 62/62, 0 differenze su 100.000 confronti; non ancora su GitHub. Ok di B a preparare le figure toccabili. Tempo 2 ~0,5 h dopo A e C; figure a mano ~1 h. D verifica, dopo la Biblioteca.
+
+## 17:23Z
+- Utente: «sì, rimetti «Tutti i libri» nel menu della Biblioteca» → voce a C, DOPO la messa online della Biblioteca (domanda aperta chiusa). Messa online della voce: da chiedere a parte.
+- E: cace58dc su GitHub, pre-push verde (72 browser, 40 Node), CI 51393200442 in corso; D verifica, precedenza alla Biblioteca.
