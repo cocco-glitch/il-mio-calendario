@@ -562,5 +562,6 @@ cartelle_trascina 60 m
 cartelle_vista 25 m
 ricalcola_fatto 18 m
 ricalcola_fatto.mjs 13 m
-ricalcola_anteprima 150 m
+ricalcola_anteprima 80 m
 piano_blindato 25 m
+ricalcola_ore 75 m
