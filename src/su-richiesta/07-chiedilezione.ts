@@ -78,6 +78,8 @@ const ChiediLezione = (() => {
   const torna = (v: number, n: string, circa = false) => Locale.numeri(n).some(x => x.l.some(y => { const d = Math.abs(Math.abs(+y) - Math.abs(v)), m = Math.abs(v); return d <= .15 * m && d <= .5001 / 10 ** (y.split('.')[1] || '').length || circa && d <= .05 * m; }));
   /** 23/12 (attacco di D): ciò che una frase nega non è detto. Via dal «non» alla fine dell'inciso («non meno di 30» resta detto) e «30 è sbagliato». */
   const detto = (x: string) => x.replace(/(?<!\p{L})(?:non|né|anziché|invece di)(?!\p{L})(?:(?![.!?;:,(]\s|\s(?:ma|e|però|quindi|solo|meno|più|oltre)\s).)*|\d[\d.,]*(?=\s+(?:\p{L}+\s+)?(?:(?:è|sono)\s+)?(?:non|sbagliat|errat|fals))/giu, '');
+  /** «-0,4 sta fra 0 e -1», «620 operai sono più di 500», «620 > 500»: mai se la frase poi dice che è giusto. */
+  const CONFRONTO = /(-?\d+(?:[.,]\d+)*)([^.!?;:\d]{0,40}?)(?:(?:fra|tra|between)\s+(-?\d+(?:[.,]\d+)*)\s+(?:e|and)|(più\s(?:\p{L}+\s)?d|maggior|superior|sopra|supera|above|more|greater|>)|meno\s(?:\p{L}+\s)?d|minor|inferior|sotto|below|less|<)[^.!?;:\d]{0,20}?(-?\d+(?:[.,]\d+)*)(?![^.]*(?:giust|esatt|corrett))/giu;
   const PER100 = /\*\s*100(?![\d.,])|(?<![\d.,])100\s*\*/;
   /** I numeri della risposta che un conto regge. `vere` = pagine e risposte già controllate; `sue` = le domande: un numero detto solo dallo studente vale
    *  dentro un conto che serve alla risposta, o se la frase lo nega. Limite accettato (B, 23/12): un numero sbagliato scritto senza conto, ma che per
@@ -104,7 +106,11 @@ const ChiediLezione = (() => {
     for (const k of K.reverse()) {   // dall'ultimo: vale il conto che dà un numero della risposta, o un passaggio di un conto che vale
       const n = miei.filter(n => torna(/^\s*(?:%|per ?cent)/.test(t.slice(n.i + n.n.length)) ? cento(k.e, k.v) : k.v, n.n)); if (n[0] || Locale.numeri(si.join(' ; ')).some(n => torna(k.v, n.n))) si.push(k.e, ...n.map(n => n.n));
     }
-    const d = valori(detto(t)), s = valori(cifre(sue)); si.push(...miei.filter(n => forme(n).some(y => s.has(y) && !d.has(y))).map(n => n.n));
+    // il numero dello studente come dato: in un confronto vero con un numero delle pagine, o nell'ipotesi che ha fatto lui; se poi è un risultato, no
+    const sulle = valori(cifre(vere)), ipotesi = valori(cifre((sue.match(/(?<!\p{L})(?:se|if)\s(?:(?![.!?;]\s).)*/giu) || []).join('\n'))), num = (x: string) => +Locale.numeri(x)[0].l[0], ha = (x: string, l: Set<string>) => [...valori(x)].some(y => l.has(y));
+    const dati = t.replace(CONFRONTO, (x, a: string, fra: string, b: string, piu: string, c: string) => { const A = num(a), C = num(c), v = b ? (A - num(b)) * (A - C) < 0 : piu ? A > C : A < C; return ha(c, sulle) && (!b || ha(b, sulle)) && v !== /(?<!\p{L})non(?!\p{L})/iu.test(fra) ? '' : a + '. '; })
+      .replace(/(?<!\p{L})se\s[^.!?;:,(\d]*(\d+(?:[.,]\d+)*)/giu, (x, a: string) => ha(a, ipotesi) ? '' : x);
+    const d = valori(detto(dati)), s = valori(cifre(sue)); si.push(...miei.filter(n => forme(n).some(y => s.has(y) && !d.has(y))).map(n => n.n));
     return { si: si.join(' ; ').replace(/(?<![\d.,])\d{4,}(?![.,]?\d)/g, n => n + ' ; ' + n.replace(/\B(?=(\d{3})+$)/g, ' ')) };
   }
   /** La risposta controllata, o `no` = che cosa non va (per l'unica seconda richiesta) e `resto` = ciò che si può mostrare lo stesso. */
