@@ -31,8 +31,10 @@ with sync_playwright() as p:
     ok(not a.locator('[data-blocco] input').is_checked() and 'non una cifratura' in t and 'Senza internet resti fuori anche tu' in t and a.evaluate('() => document.documentElement.scrollWidth') <= 360, 'interruttore spento, con i limiti scritti, intero a 360 px con testo 1,25')
     if FOTO: a.screenshot(path=FOTO + '/b14-interruttore.png')
     a.locator('[data-blocco] input').check(); a.wait_for_function('() => imp().blocco14 === true'); tutto_su(a); crea(a, 'nuovo', 'solo qui')
-    ok(not dopo(a, 10) and 'ti chiederà di entrare' not in a.inner_text('body'), 'dopo 10 giorni niente'); ok(not dopo(a, 12.1), 'dopo 12 si apre'); a.get_by_text('Fra 2 giorni l’app ti chiederà di entrare').wait_for()
-    ok(not dopo(a, 12.2) and 'ti chiederà di entrare' not in a.inner_text('body'), 'il preavviso esce una volta al giorno'); ok(dopo(a, 14.1), 'dopo 14 chiede di entrare')
+    ok(not dopo(a, 10) and 'ti chiederà di entrare' not in a.inner_text('body'), 'dopo 10 giorni niente')
+    # 23/12: 12,1 e 12,2 giorni devono cadere nello stesso giorno: fra le 19:12 e le 21:36 in mezzo c'era mezzanotte e il preavviso tornava, giustamente
+    k = .2 if a.evaluate('() => new Date().getHours()') >= 18 else 0; ok(not dopo(a, 12.1 + k), 'dopo 12 si apre'); a.get_by_text('Fra 2 giorni l’app ti chiederà di entrare').wait_for()
+    ok(not dopo(a, 12.2 + k) and 'ti chiederà di entrare' not in a.inner_text('body'), 'il preavviso esce una volta al giorno'); ok(dopo(a, 14.1), 'dopo 14 chiede di entrare')
     a.evaluate("() => { avviso('Visita segreta fra un’ora'); foglio({ titolo: 'Visita segreta', corpo: h('p', null, 'x') }); disegna(); vai('cal', 'agenda'); }"); a.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
     x = a.evaluate('() => document.body.outerHTML'); ok('segreta' not in x and a.evaluate("() => [...document.body.children].filter(x => !/^(LINK|STYLE|SCRIPT)$/.test(x.tagName)).length") == 1 and a.evaluate("() => getComputedStyle(document.querySelector('.btn')).minHeight") != '0px', 'nella pagina non resta nessun dato, nemmeno da avvisi e fogli'); ok('1 modifica non è ancora su Drive' in a.inner_text('body'), 'dice le modifiche non inviate')
     if FOTO: a.screenshot(path=FOTO + '/b14-bloccato.png')
