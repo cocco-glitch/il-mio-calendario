@@ -189,7 +189,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
   distanza fra il segno e lo studio; una lezione di prima saltata all'ultima parte, con tutte le parti già scritte, risulta letta; i minuti di
   timer si confrontano col segno a giorni, non a minuti.
   Altri limiti dell'anteprima: due dispositivi senza rete che ricalcolano insiemi diversi di piani possono lasciare voci sovrapposte fino al
-  prossimo «Ricalcola»; lo stesso per un piano tolto dalla pausa; «Annulla» c'è solo per 10 secondi; con l'esame a 5 giorni un argomento sotto il
+  prossimo «Ricalcola» (dopo l'unione lo dice `AdattaPiano.dopoUnione`); lo stesso per un piano tolto dalla pausa; «Annulla» c'è solo per 10 secondi; con l'esame a 5 giorni un argomento sotto il
   60% può avere meno di 2 ripassi.
   **Pause della «Personalizzata» (23/12, scelta dell'utente):** le ore scritte sono di studio, le pause si aggiungono sopra. `pausaDopo` (07-pianificatore.ts)
   rifà il conto dopo ogni blocco: 10′ se il resto del giorno entra nella fascia, se no meno, mai sotto i 5′. Con più piani conta anche i minuti

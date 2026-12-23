@@ -23,8 +23,8 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 | N13 | media | «Ricalcola» con l'esame passato: «in questi ultimi giorni», e confermando il piano si svuotava | corretto, `piano_campi` |
 | N14 | alta | con il browser in inglese il campo ore buttava la virgola: «0,5» diventava 5 ore, «3,5» diventava 35 | corretto, `piano_campi` in italiano e in inglese (trovato da D) |
 | N15 | bassa | il giorno dell'esame «Ricalcola» diceva «è passato» | corretto, `piano_campi` (trovato da D) |
-| N16 | media | «Preparazione» conta le voci del calendario come argomenti: con 16 argomenti dice «0 di 144 argomenti del programma» e stima su 144 (`07-preparazione.ts:101`, `:225`) | da correggere, non toccato |
-| N17 | media | due dispositivi senza rete ricalcolano insiemi diversi di piani (3 e 1): dopo l'unione 42 voci sovrapposte, giorno da 401′ con 6 ore, nessun avviso. Un «Ricalcola» le toglie tutte | limite già scritto, ora misurato. Rimedio proposto: dopo una sincronizzazione lo stesso avviso di N9 |
+| N16 | media | «Preparazione» conta le voci del calendario come argomenti: con 16 argomenti dice «0 di 144 argomenti del programma» e stima su 144 (`07-preparazione.ts:101`, `:225`) | corretto, `piano_numeri`: 2 già studiati su 16, stima su 14, come «Ricalcola» |
+| N17 | media | due dispositivi senza rete ricalcolano insiemi diversi di piani (3 e 1): dopo l'unione 42 voci sovrapposte, giorno da 401′ con 6 ore, nessun avviso. Un «Ricalcola» le toglie tutte | dopo la sincronizzazione si avvisa, con «Ricalcola…» a un tocco, `piano_unione` |
 
 **Altri campi con decimali:** tetto di spesa giornaliero di Claude e voto d'esame, corretti con lo stesso lettore (`leggiNumero`), test `numeri_lingua` in italiano e in inglese, schede
 comprese. Un tetto illeggibile non cambia quello scritto, e lo si dice; uno rovinato in memoria vale 2 $. Mai «nessun limite». Gli altri campi numerici chiedono numeri interi.
@@ -74,7 +74,7 @@ comprese. Un tetto illeggibile non cambia quello scritto, e lo si dice; uno rovi
 | prerequisiti in cerchio; foglio aperto a mezzanotte; dati vecchi riuniti dopo il ricalcolo | verificate, a mano |
 | libro aggiunto alla Biblioteca dopo | verificata a mano: il piano non cambia |
 | argomento aggiunto a un piano iniziato | verificata a mano solo sui dati: Ricalcola lo mette in calendario. Nell'app non ho trovato un comando per aggiungerlo |
-| stessi numeri in tutte le schermate | «Ricalcola», Oggi e Piano concordano; «Preparazione» no: errore N16. Rapporto e Wind non provati |
+| stessi numeri in tutte le schermate | «Ricalcola», Oggi, Piano e ora «Preparazione» concordano. «Rapporto» conta le unità del programma (`programma_verifica`). Wind: letto il codice, non riceve i numeri del piano, quindi non può dirli |
 | scansione, stessa voce aperta da quattro punti | non provate |
 
 ## Domande di D su 84a4273f
