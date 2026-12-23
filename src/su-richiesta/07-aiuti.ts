@@ -177,7 +177,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-23', '«Ricalcola» riconosce lezioni, quiz e carte già svolti e tiene nel piano ogni lezione che ci sta. Cambi ore o data: rifà la stima.', ['ricalcola']],
+    ['2026-12-23', '«Ricalcola» riconosce lezioni, quiz e carte già svolti. Se una lezione non ci sta te lo dice e apre la scala, a ogni livello.', ['ricalcola']],
     ['2026-12-23', 'Biblioteca a cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…». Il posto resta su tutti i dispositivi.', ['bibcartelle']],
     ['2026-12-23', 'Finita la lezione, Wind riprende i tuoi errori che c’entrano, anche di altre materie.', ['ripresi']],
     ['2026-12-23', '«Crea piano» è un modulo solo: libro, indice o schede dei corsi, in «Parti da».', ['paischede']],

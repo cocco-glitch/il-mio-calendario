@@ -5,6 +5,7 @@
 - F3 le voci riconosciute non entrano nel ritmo; F4 timer e lezione sulla stessa voce: il massimo, non la somma.
 - F5 gradino salvato: resta se non cambia niente, si rifà la stima se cambiano ore o data, e gli argomenti fuori tornano nel piano.
 - F6 «Ripianificare?» a fine timer e il de-load passano dalla stessa funzione; F7 un piano senza materiali si ricalcola come prima.
+- F9 il riconoscimento non è una spunta: se il quiz viene eliminato, il ricalcolo dopo se ne accorge.
 - F8 studio-nuovo.js si carica solo al ricalcolo.
 Biologia in italiano ed economia in inglese, dati inventati. Uso: python3 test/ricalcola_fatto.py"""
 import os
@@ -32,7 +33,7 @@ CREA = """async ([cod, nome, n, giorni, opz]) => { await Studio.pronto(); await 
   const s = r => Stato.salva({ updatedAt: 0, ...r }, true);
   window.lez = (u, n, pos, id = 'lz-' + u, piano) => s({ id, type: 'lezione', v: 1, fileId: 'lib-x', pagine: [1, 2], titolo: 'x', livello: 'media', pos, piano: piano === undefined ? V(u, 1)[0].k : piano, schermate: Array.from({ length: n }, (_, i) => ({ concetto: 'c' + i, pagine: [1], testo: 't', livello: 'media', domande: [] })) });
   window.quiz = (u, n, risposte, id = 'qc-' + u) => { s({ id, type: 'qcreato', titolo: 'q', materia: 'x', creato: new Date().toISOString(), ...(u ? { pianoId: 'ai-rf', uid: u } : {}), domande: Array.from({ length: n }, (_, i) => ({ id: id + '-' + i, sk: id, t: 'fill', lv: 'Completamento', q: 'a' + i, a: ['1'], show: '1', e: 'b' })) });
-    for (let i = 0; i < risposte; i++) s({ id: 'sq-' + id + '-' + i, type: 'statq', sk: id, n: 1, ok: i % 2, esito: !!(i % 2), ultima: ymd(oggi()) }); };
+    for (let i = 0; i < risposte; i++) s({ id: 'sq-' + id + '-' + i, type: 'statq', sk: id, n: 1, ok: i % 2, esito: !!(i % 2), ultima: ymd(piuGiorni(oggi(), i % 2 ? 0 : -1)) }); };
   window.carte = (u, n, viste) => { const mz = creaMazzoPiano('ai-rf', u, 'm'); for (let i = 0; i < n; i++) { s({ id: 'ca-' + u + i, type: 'carta', mazzo: mz, f: 'f' + i, r: 'r', tipo: 'base' });
     if (i < viste) s({ id: 'mem-cr-ca-' + u + i, type: 'memoria', er: 'carta:ca-' + u + i, d: 5, s: 3, due: ymd(piuGiorni(oggi(), 3)), ultimo: ymd(oggi()), log: [] }); } return Carte.voci().filter(v => v.c.mazzo === mz && Carte.mem(v)).length; };
   window.timer = (k, m) => { const d = new Date(); s({ id: 'ses-' + uid(), type: 'sessione', data: ymd(d), inizio: dtStr(d), dev: Privacy.idDispositivo(), minuti: m, m: materiaDi(k), k, titolo: 'x' }); };
@@ -63,8 +64,11 @@ with sync_playwright() as pw:
     pg.evaluate("() => V('U1', 1).forEach(v => Studio.segnaStepAMano(v.k, P(), false))"); pg.evaluate("ric"); b = pg.evaluate("() => daFare('U1', 1)"); pg.evaluate("ric"); c = pg.evaluate("() => daFare('U1', 1)")
     ok(f == 0 and a == b == c > 0, 'F2 «Segna da fare» vince sulla lezione finita, per due ricalcoli (%s → %s → %s, %s)' % (a, f, b, c)); ctx.close()
 
+    ctx, pg, s = caso(); a = pg.evaluate("() => daFare('U1', 3)"); pg.evaluate("() => quiz('U1', 10, 10)"); pg.evaluate("ric"); f = pg.evaluate("() => daFare('U1', 3)"); pg.evaluate("() => Stato.elimina('qc-U1')"); pg.evaluate("ric"); b = pg.evaluate("() => [daFare('U1', 3), V('U1', 3).some(v => v.mat)]")
+    ok(f == 0 and b == [a, False], 'F9 quiz eliminato dopo: al ricalcolo l’argomento torna da fare (%s → %s → %s)' % (a, f, b)); ctx.close()
+
     ctx, pg, s = caso(); pg.evaluate("() => { ['U1', 'U2', 'U3'].forEach(u => { timer(V(u, 1)[0].k, 10); lez(u, 4, 3); }); }"); pg.evaluate("ric")
-    r = pg.evaluate("() => { const x = AdattaPiano.stato(P()); return [x.ritmo, x.misurati, P().ritmo || 1, daFare('U1', 1)]; }"); ok(r == [1, 0, 1, 0], 'F3 3 lezioni riconosciute con 10 min di timer: il ritmo resta ×1 (%s)' % r); ctx.close()
+    r = pg.evaluate("() => { const x = AdattaPiano.stato(P()); return [x.ritmo, x.misurati, P().ritmo || 1, daFare('U1', 1)]; }"); ok(r == [1, 0, 1, 0] and pg.evaluate("() => Stato.tutti('progresso').length") == 0, 'F3 3 lezioni riconosciute con 10 min di timer: il ritmo resta ×1 e nessuna spunta scritta nei dati (%s)' % r); ctx.close()
     ctx, pg, s = caso(); r = pg.evaluate("() => { const t = V('U1', 1), tot = t.reduce((a, v) => a + v.min, 0); timer(t[0].k, tot * .4); lez('U1', 4, 2); return tot; }"); pg.evaluate("ric"); q = pg.evaluate("() => daFare('U1', 1)")
     ok(abs(q - r / 2) <= 5, 'F4 timer 40%% e lezione 50%%: resta metà, non il 10%% (%s su %s)' % (q, r)); ctx.close()
 

@@ -17,16 +17,16 @@ const AdattaPiano = (() => {
    *  intera (`intero`). Prima il secondo «Ricalcola» rimetteva nel piano il lavoro già fatto a metà.
    *  23/12: con `mat` (materiali di studio) conta anche il lavoro svolto lì: lezione → L1, carte → L2, quiz → L3 e L4. Fra spunte, timer e
    *  materiali vale il massimo, mai la somma; un livello che l'utente ha rimesso «da fare» resta da fare. `viste` = voci da spuntare. */
-  function stato(p: PkPianoAI, mat: Materiale[] = []): { fatti: Fatti; ritmo: number; misurati: number; viste: [VocePianoAI, string][] } {
+  function stato(p: PkPianoAI, mat: Materiale[] = []): { fatti: Fatti; ritmo: number; misurati: number; viste: Map<VocePianoAI, string> } {
     const reali = minutiPerVoce();
     let prev = 0, real = 0;
-    const fatti: Fatti = {}, tutte = voci(p).filter(x => !x.v.speciale && !x.v.isRipassoFSRS && x.v.uid && x.v.min), finita = (v: VocePianoAI) => Studio.stepFatto(v.k, p), intera = (v: VocePianoAI) => (v.intero || [v.min!])[0];
+    const fatti: Fatti = {}, tutte = voci(p).filter(x => !x.v.speciale && !x.v.isRipassoFSRS && x.v.uid && x.v.min), finita = (v: VocePianoAI) => Studio.stepFatto(v.k), intera = (v: VocePianoAI) => (v.intero || [v.min!])[0];
     const di = new Map<string, VocePianoAI>(), min = new Map<VocePianoAI | string, number>();
     for (const { v } of tutte) { const b = '=' + base(v.k), o = di.get(b); di.set(v.k, v); if (!o || finita(o)) di.set(b, v); }   // la parte: prima la voce ancora da finire
     reali.forEach((x, k) => { const v = di.get(k) || di.get('=' + base(k)) || base(k); min.set(v, (min.get(v) || 0) + x); });
     for (const { v } of tutte) {
       const r = min.get(v);
-      if (r && finita(v) && !v.mat) { prev += intera(v); real += r; }
+      if (r && finita(v)) { prev += intera(v); real += r; }
     }
     const ritmo = prev >= 60 ? Math.round(Math.min(1.6, Math.max(0.6, real / prev)) * 100) / 100 : 1;
     const grup = new Map<string, LivelloSvolto>();
@@ -76,20 +76,19 @@ const AdattaPiano = (() => {
     conAvvisi(n);
     if (!v0) n.deload = p.deload;
     n.avvisiCopertura = p.avvisiCopertura; n.programma = p.programma;   // assenti restano assenti: JSON non scrive undefined
-    for (const [x, d] of s.viste) { x.mat = 1; Studio.segna('step-' + x.k, { fatta: true, data: d }); }   // 23/12: riconosciute, restano nel piano come fatte
     // a ritroso, ognuna in testa: prima le finite, poi quelle da fare (stato() conta le parti in quest'ordine)
     for (const g of [...p.giorni].reverse()) {
       if (dlo && g.data >= oggiV && g.data < oggi) { n.giorni.push(g); continue; }   // U-187: i giorni del de-load restano interi
       // 23/12 (B-1): una voce finita prima del suo giorno passa a quando è stata finita. Prima usciva dal piano e il secondo «Ricalcola» la rimetteva da fare
-      for (const x of [...g.voci].reverse()) if (!x.speciale && Studio.stepFatto(x.k, p)) {
-        const data = g.data > oggiV ? dataFatta(x.k, oggiV) : g.data;
-        (n.giorni.find(y => y.data === data) || n.giorni[n.giorni.push({ data, voci: [] }) - 1]).voci.unshift(x);   // nessun doppione: le voci nuove hanno «.rN» e i ripassi fatti non si rimettono
+      for (const x of [...g.voci].reverse()) if (!x.speciale && (s.viste.has(x) || Studio.stepFatto(x.k))) {   // 23/12: anche le riconosciute, senza spunta
+        const mat = s.viste.get(x), data = g.data > oggiV ? mat || dataFatta(x.k, oggiV) : g.data;
+        (n.giorni.find(y => y.data === data) || n.giorni[n.giorni.push({ data, voci: [] }) - 1]).voci.unshift({ ...x, mat });   // nessun doppione: le voci nuove hanno «.rN» e i ripassi fatti non si rimettono
       }
     }
     n.giorni.sort((a, b) => a.data < b.data ? -1 : 1);
     n.giorniTeoria = n.giorni.length;
     PianiAI.salvaPiano(n, !!dl);   // C2: il de-load è automatico, «Ricalcola» e «Ore e livello» sono dell'utente
-    avviso(dlo ? '🛌 ' + dlo.motivo + '. Per 48 h livello ' + dlo.livelloRidotto + ': ripassi leggeri e riposo a occhi chiusi; il resto riparte dal ' + gm + '.' : '↻ Piano ricalcolato da oggi' + (s.ritmo !== 1 ? ' · ritmo ×' + s.ritmo + ' (' + s.misurati + ' min misurati)' : '') + (s.viste.length ? ' · ' + s.viste.length + ' già svolte' : '') + ' (' + n.statoFattibilita + ').', 7000);
+    avviso(dlo ? '🛌 ' + dlo.motivo + '. Per 48 h livello ' + dlo.livelloRidotto + ': ripassi leggeri e riposo a occhi chiusi; il resto riparte dal ' + gm + '.' : '↻ Piano ricalcolato da oggi' + (s.ritmo !== 1 ? ' · ritmo ×' + s.ritmo + ' (' + s.misurati + ' min misurati)' : '') + (s.viste.size ? ' · ' + s.viste.size + ' già svolte' : '') + ' (' + n.statoFattibilita + ').', 7000);
     disegna();
     return true;
   }

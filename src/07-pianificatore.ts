@@ -115,11 +115,13 @@ interface VocePianoAI extends VocePiano {
   isOffloading?: boolean; isDeload?: boolean;
   /** 22/12: dopo un «Ricalcola», misura della parte prima di togliere il lavoro già fatto e numero di parti del livello (AdattaPiano.stato). */
   intero?: [number, number];
-  /** 23/12: spuntata da «Ricalcola» perché lezione, quiz o carte erano già svolti: non entra nel ritmo. */
-  mat?: 1;
+  /** 23/12: riconosciuta da «Ricalcola» (data) perché lezione, quiz o carte erano già svolti. Non è una spunta: si ricalcola ogni volta. */
+  mat?: string;
 }
 /** 23/12: un livello di un'unità nel piano com'è (AdattaPiano.stato): minuti totali e delle parti iniziate (fatto), ultimo livello della sessione (f), minuti
  *  delle parti finite (fin) e parti ancora da fare (v). */
+/** Dati grezzi di un materiale: parti viste, risposte o carte viste (n) su `tot`, giorni delle risposte, prima scadenza FSRS. */
+interface Svolto { n: number; tot: number; gg?: string[]; due?: string }
 interface LivelloSvolto { tot: number; fatto: number; data: string; m?: number; f?: number; fin: number; v: VocePianoAI[] }
 interface GiornoPianoAI extends GiornoPiano { voci: VocePianoAI[]; }
 interface PkPianoAI extends PkPiano {
@@ -556,18 +558,23 @@ const Pianificatore = (() => {
   function quotaFatta(fatti: NonNullable<DipPianificatore['fatti']>, uid: string, lv: number[]): number {
     let t = 0, n = 0; for (const l of lv) { const x = fatti[uid + '~L' + l]; n += QUOTE[l - 1]; if (x) t += QUOTE[l - 1] * clamp(x.quota, 0, 1); } return n ? t / n : 0;
   }
-  /** 23/12: scrive in `fatti` il lavoro svolto per livello. Fra spunte e timer (`grup`) e materiali di studio (`mat`: lezione → L1, carte → L2,
-   *  quiz → L3 e L4) vale il massimo, mai la somma; fra più materiali dello stesso tipo il più avanti. `prog` = i progressi: quelli che l'utente ha rimesso
-   *  «da fare» fermano i materiali. Rende le voci da segnare fatte, con la data. */
-  function conSvolto(p: PkPianoAI, fatti: NonNullable<DipPianificatore['fatti']>, grup: Map<string, LivelloSvolto>, mat: { t: string; u: string; q?: number; quando: number }[], prog: { id: string; fatta?: boolean; data?: string }[], oggi: string): [VocePianoAI, string][] {
-    const pid = p.id.replace(/^ai-/, '') + '~', sv: typeof fatti = {}, viste: [VocePianoAI, string][] = [], rimessi = prog.filter(r => !r.fatta && r.data).map(r => r.id.split('~')).filter(x => x[3] && x[1] + '~' === pid).map(x => x[2] + '~' + x[3].slice(0, 2));
-    for (const m of mat) if (m.q && m.u.startsWith(pid)) for (const l of m.t === 'lez' ? [1] : m.t === 'carte' ? [2] : [3, 4]) {
-      const k = m.u.slice(pid.length) + '~L' + l; if (!sv[k] || sv[k].quota < m.q) sv[k] = { data: ymdU(new Date(m.quando - new Date(m.quando).getTimezoneOffset() * 6e4)), quota: Math.min(1, m.q) };
+  /** 23/12: scrive in `fatti` il lavoro svolto per livello. Fra spunte e timer (`grup`) e materiali di studio (`mat`, dati grezzi `f`: lezione → L1,
+   *  carte → L2, quiz → L3) vale il massimo, mai la somma; fra più materiali dello stesso tipo il più avanti. Un quiz sotto le 5 domande non
+   *  chiude il livello. L4 (transfer) solo se le risposte sono in due giorni diversi o almeno 4 giorni dopo la lezione. `prog` = i progressi:
+   *  quelli che l'utente ha rimesso «da fare» fermano i materiali. Rende le voci riconosciute con la data: niente spunte scritte. */
+  function conSvolto(p: PkPianoAI, fatti: NonNullable<DipPianificatore['fatti']>, grup: Map<string, LivelloSvolto>, mat: { t: string; u: string; quando: number; f?: Svolto }[], prog: { id: string; fatta?: boolean }[], oggi: string): Map<VocePianoAI, string> {
+    const pid = p.id.replace(/^ai-/, '') + '~', sv: typeof fatti = {}, viste = new Map<VocePianoAI, string>(), gg = new Map<string, string[]>(), rimessi = prog.filter(r => !r.fatta).map(r => r.id.split('~')).filter(x => x[3] && x[1] + '~' === pid).map(x => x[2] + '~' + x[3].slice(0, 2));
+    for (const m of mat) if (m.f && m.f.n && m.u.startsWith(pid)) {
+      const u = m.u.slice(pid.length), k = u + '~L' + (m.t === 'lez' ? 1 : m.t === 'carte' ? 2 : 3), q = Math.min(1, m.f.n / (m.t === 'quiz' ? Math.max(5, m.f.tot) : m.f.tot));
+      if (!sv[k] || sv[k].quota < q) sv[k] = { data: ymdU(new Date(m.quando - new Date(m.quando).getTimezoneOffset() * 6e4)), quota: q };
+      if (m.f.gg) gg.set(u, m.f.gg.concat(gg.get(u) || []).sort());
+      if (m.f.due) fatti[u + '~C'] = { data: m.f.due, quota: 0 };
     }
+    gg.forEach((g, u) => { const l1 = (sv[u + '~L1'] || grup.get(u + '~L1') || { data: '' }).data, z = g[g.length - 1]; if (g[0] < z || l1 && z >= piu(l1, 4)) sv[u + '~L4'] = sv[u + '~L3']; });
     grup.forEach((x, c) => {
       const [u, l] = c.split('~L'), lv = livelliDi(p.vincoliAI, 4).filter(i => i >= +l && i <= (x.f || +l)), fatto = x.fatto + x.fin, q = fatto > 0 ? x.v.length ? Math.round(fatto / x.tot * 100) / 100 : 1 : 0;
       const qm = rimessi.includes(c) ? 0 : quotaFatta(sv, u, lv);
-      if (qm > q) for (const [v, m] of x.v.map(v => [v, (v.intero || [v.min!])[0]] as [VocePianoAI, number])) { x.fin += m; if (x.fin <= qm * x.tot + 1) viste.push([v, (sv[c] || { data: oggi }).data]); }
+      if (qm > q) for (const v of x.v) { x.fin += (v.intero || [v.min!])[0]; if (x.fin <= qm * x.tot + 1) viste.set(v, (sv[c] || { data: oggi }).data); }
       else for (const i of lv) { const k = u + '~L' + i; delete sv[k]; if (q) fatti[k] = { data: x.data || oggi, quota: q }; }
     });
     for (const k in sv) if (!rimessi.includes(k)) fatti[k] = sv[k];
@@ -602,7 +609,8 @@ const Pianificatore = (() => {
     const voci = new Map<string, VocePianoAI[]>(giorni.map(g => [g.data, []]));
     const usato = new Map<string, number>(), cursore = new Map<string, number>();
     const dataL1 = new Map<string, string>(), fattiLiv = new Map<string, number>();   // uid → ultimo livello completato
-    const ripassi: { data: string; voce: VocePianoAI }[] = [];
+    type Ripasso = { data: string; voce: VocePianoAI; /** arretrati e unità già fatte: quanto è dimenticata (giorni passati ÷ primo intervallo) */ w?: number; gg: number; poi: Ripasso[] };
+    const ripassi: Ripasso[] = [];
     const ultimo = giorni.length ? giorni[giorni.length - 1].data : piu(v.dataTarget, -1);
     const fatti = o.fatti || {};
     /** Compito chiuso (L1 completo → data dei ripassi FSRS, saltando quelli già fatti). */
@@ -612,11 +620,15 @@ const Pianificatore = (() => {
       fattiLiv.set(c.u.uid, Math.max(fattiLiv.get(c.u.uid) || 0, c.fino));   // 157 fase 4: un gruppo L1–L4 chiude tutti i suoi livelli
       if (c.liv > 1) return;
       dataL1.set(c.u.uid, d);
-      const min = minRipasso(c.u, molt);
-      intervalliFsrs(s0(v.archetipo, c.u.densita, errori || !!c.u.priorita), o.ritenzione, o.intervallo).slice(0, nRip(v)).forEach((gg, i) => {
-        const d0r = piu(d, gg), dr = (giorni.find(x => x.data >= d0r) || { data: '' }).data; if (!dr || dr > ultimo || fatti[c.u.uid + '~R' + (i + 1)]) return;
-        ripassi.push({ data: dr, voce: { k: cod + '~' + pidC + '~' + c.u.uid + '~R' + (i + 1), t: '🔁 Ripasso ' + (i + 1) + ' · ' + c.u.titolo, uid: c.u.uid, livelloCognitivo: 1, isRipassoFSRS: true, min, sorgenteRef: ref(c.u) } });
-      });
+      const min = minRipasso(c.u, molt), iv = intervalliFsrs(s0(v.archetipo, c.u.densita, errori || !!c.u.priorita), o.ritenzione, o.intervallo), noto = fatti[c.u.uid + '~L1'], inizio = giorni.length ? giorni[0].data : '';
+      let l: Ripasso[] = iv.slice(0, nRip(v)).map((gg, i) => ({ data: piu(d, gg), gg, poi: [], voce: { k: cod + '~' + pidC + '~' + c.u.uid + '~R' + (i + 1), t: '🔁 Ripasso ' + (i + 1) + ' · ' + c.u.titolo, uid: c.u.uid, livelloCognitivo: 1 as const, isRipassoFSRS: true, min, sorgenteRef: ref(c.u) } }))
+        .filter((_, i) => !fatti[c.u.uid + '~R' + (i + 1)]);
+      if (noto && l.length) {   // 23/12: già studiata prima di oggi. Dei ripassi scaduti ne resta uno, i dopo ripartono da quando lo si fa
+        l = l.slice(Math.max(0, l.filter(x => x.data <= inizio).length - 1));
+        l[0].w = diff(d, inizio) / iv[0]; l[0].poi = l.slice(1); l.length = 1;
+        const scade = fatti[c.u.uid + '~C']; if (scade) l[0].data = scade.data;   // le carte dell'unità hanno la loro scadenza vera
+      }
+      ripassi.push(...l.filter(x => x.data <= ultimo));
     }
     for (const u of ordine) {
       // 23/12: un livello già finito non entra in una sessione unita (lezione fatta e quiz no: resta «L2–L4», non «L1–L4»)
@@ -690,7 +702,15 @@ const Pianificatore = (() => {
       if (bio && v.profiloBio && !cursore.has(g.data)) { const s = inizioNelPicco(g, tetto); if (s != null) cursore.set(g.data, s); }
       // 1) ancoraggi FSRS del giorno (brevi, prima di tutto)
       // B2: finché c'è studio in coda i ripassi lasciano posto a un blocco intero; quelli in più (o in un giorno senza studio) slittano al giorno dopo
-      for (const r of misto(ripassi.filter(x => x.data && x.data <= g.data))) r.data = r.voce.min! <= tetto - (usato.get(g.data) || 0) - (coda.length ? maxB : 0) && metti(g, r.voce, r.voce.min!) ? '' : piu(g.data, 1);
+      // 23/12: gli arretrati hanno un tetto (20% del giorno, o quanto serve per smaltirli prima della settimana finale), dal più dimenticato; mai due volte la stessa unità
+      const oggiR = ripassi.filter(x => x.data && x.data <= g.data), vecchi = oggiR.filter(x => x.w != null).sort((a, b) => b.w! - a.w!), viste = new Set<string>();
+      let arretrati = Math.max(tetto * 0.2, vecchi.reduce((t, x) => t + x.voce.min!, 0) / Math.max(1, lavoro.filter(x => x.data >= g.data && x.data <= fin.fineNuovi).length));
+      for (const r of misto(oggiR.filter(x => x.w == null)).concat(vecchi)) {
+        const m = r.voce.min!, u = r.voce.uid!; r.data = piu(g.data, 1);
+        if (viste.has(u) || r.w != null && arretrati <= 0 || m > tetto - (usato.get(g.data) || 0) - (coda.length ? maxB : 0) || !metti(g, r.voce, m)) continue;
+        r.data = ''; viste.add(u); if (r.w != null) arretrati -= m;
+        const [n, ...poi] = r.poi; if (n) ripassi.push({ ...n, data: piu(g.data, n.gg - r.gg), w: r.w, poi });
+      }
       // 2) compiti: alterna «nuovo» (L1–L2) e «profondo» (L3–L4)
       let profondo = false, capRaggiunto = false, nDip = 0;
       for (let giri = 0; giri < 200; giri++) {

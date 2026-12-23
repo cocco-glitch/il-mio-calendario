@@ -129,14 +129,14 @@ const StudioNuovo = (() => {
       || m.t === 'app' && (m.mappa ? norm(Stato.prendi<MappaRec>(m.id)!.nodi.map(n => n.t).join(' ')).includes(q) : normRec('mat:' + m.id, Stato.prendi<Appunto>(m.id)!.testo || '').includes(q))));
   }
   function elencoMat(): HTMLElement {
-    const l = trovati(), { u, interi: mz } = Materiali.tutto(), piu = Studio.pkPiani().length > 1, gruppi = new Map<string, Materiale[]>();
+    const l = trovati(), { u, interi: mz } = Materiali.tutto(), piu = Studio.pkPiani()[1], gruppi = new Map<string, Materiale[]>();
     for (const m of l) { const k = UI.matTipo ? '*' : m.u, g = gruppi.get(k); if (g) g.push(m); else gruppi.set(k, [m]); }
     const voci = [...gruppi].sort((a, b) => +!a[0] - +!b[0]);   // dal più recente (l è già in ordine); «Senza argomento» in fondo
     const q = norm(UI.matCerca).trim(), interi = UI.matTipo === 'carte' ? mz.filter(m => norm(m.tit).includes(q)) : [];
     return h('div.sn-elenco', { 'aria-live': 'polite' }, interi.length ? h('section.card', { 'data-mazzi-interi': '' }, h('h2.card-titolo', null, 'Mazzi interi'), interi.map(m => rigaMat(m))) : null, l.length ? aBlocchi('materiali', UI.matTipo + '|' + UI.matCerca, voci.map(([k, x]) => ({ voci: x, sezione: (): [HTMLElement, HTMLElement] => {
       const z = u.get(k), s = h('section.card', null, k === '*' ? null : h('div.card-testa', null, h('h2.card-titolo', null, z ? z.x.titolo : 'Senza argomento'), h('span.tenue.piccolo', null, z && piu ? [h('span', null, z.p.titolo), ' · '] : null, String(x.length)))); return [s, s]; } })), m => rigaMat(m))
       : interi.length ? null : h('section.card', null, UI.matCerca ? vuoto('Prova con altre parole.', 'Niente con questo nome', ['Cancella la ricerca', () => { UI.matCerca = ''; disegna(); }])
-        : vuoto('Un quiz, un mazzo, un appunto o una mappa: tutto quello che crei arriva qui.', 'Ancora niente', ['Crea', () => apriCrea(UI.matTipo === 'app' ? 'appunti' : UI.matTipo === 'lez' ? undefined : UI.matTipo || undefined)])));
+        : vuoto('Un quiz, un mazzo, un appunto o una mappa: tutto quello che crei arriva qui.', 'Ancora niente', ['Crea', () => apriCrea(UI.matTipo === 'app' ? 'appunti' : UI.matTipo === 'lez' ? undefined : UI.matTipo as 'quiz')])));
   }
   const altroMat = () => tendina('⋯', () => [
     { testo: 'I miei quiz', azione: () => CreaQuiz.elenco(), gruppo: 'Gestisci' },
@@ -173,7 +173,7 @@ const StudioNuovo = (() => {
   /** Prima quello che si sta dimenticando, poi quello lasciato a metà, poi il primo strumento che il piano dà a quel livello (MenuLungo.voce). */
   function prossimo(v: VocePianoAI, p: PkPianoAI, g: GiornoPiano, l: Materiale[]): Passo | null {
     const qz = l.filter(m => m.t === 'quiz'), ds = qz.filter(m => m.n).flatMap(m => ArchivioQuiz.quiz(m.id)?.domande || []).filter(d => Materiali.daRifare(d.id));
-    const carte = l.filter(m => m.t === 'carte' && m.n).map(m => m.id), n = carte.length && Carte.coda(carte, undefined, true).length, lz = l.find(m => m.t === 'lez' && m.st === 1), nuovo = qz.find(m => m.st && m.mai), tit = Materiali.tutto().u.get(Materiali.di(p.id, v.uid))?.x.titolo || v.t;
+    const carte = l.filter(m => m.t === 'carte' && m.n).map(m => m.id), n = carte.length && Carte.coda(carte, undefined, true).length, lz = l.find(m => m.t === 'lez' && m.st === 1), nuovo = qz.find(m => m.st && m.f!.n < m.f!.tot), tit = Materiali.tutto().u.get(Materiali.di(p.id, v.uid))?.x.titolo || v.t;
     if (ds.length) return [ds.length === 1 ? 'Rifai 1 domanda' : 'Rifai ' + ds.length + ' domande', 'Sbagliate o in scadenza: rispondere di nuovo rende più che rileggere.', 'Inizia', () => QuizRifare.apriLista({ domande: ds.slice(0, QuizRifare.MAX), immagini: {}, materia: p.vincoliAI!.materiaCodice }, 'Da rifare', tit)];
     if (n) return ['Ripassa ' + plurale(n, 'carta', 'carte'), 'Nuove o in scadenza oggi.', 'Inizia', () => void avviaCarte(carte, tit, { richiesta: true })];
     if (lz) return ['Riprendi la lezione', maiuscola(lz.sotto), 'Riprendi', () => apri(lz)];

@@ -4,6 +4,7 @@
 // - R3 livelli 1–3: il tetto giornaliero di lezioni e quiz impegnativi resta quello di prima.
 // - R4 lavoro svolto: lezione → L1, carte → L2, quiz → L3 e L4; il massimo, mai la somma; creato e non svolto, unità incerta o altro piano = 0;
 //   «Segna da fare» vince; sessione unita (unità brevi) con la sola lezione fatta: resta da L2 in poi.
+// - R6 i ripassi delle unità già studiate: scaduti uniti in uno, sparsi, dal più dimenticato.
 // - R5 un'unità finita non occupa ore nella stima, nemmeno senza il livello 2, e non compare mai tra quelle «fuori».
 // Biologia in italiano (catena di prerequisiti) ed economia in inglese (capitoli indipendenti). Dati inventati, nessuna rete.
 // Uso: node test/ricalcola_fatto.mjs   (codice di uscita 1 se qualcosa fallisce; ultima riga «Ricalcola N/N»)
@@ -69,28 +70,36 @@ await t('R3 livelli 1–3: lezioni e quiz impegnativi restano entro 90, 150 e 23
     const m = Math.max(...r.piano.giorni.map(intense)); vero(m <= cap && m > cap / 2, 'livello ' + l + ': ' + m + '′ su ' + cap); }
 });
 
-const PIANO = (pid = 'ai-x', taglio) => ({ id: pid, vincoliAI: { livelloObiettivo: 4, taglio } }), q = Date.parse('2026-12-21T10:00:00Z');
-const svolto = (mat, { grup = [], prog = [], piano = PIANO() } = {}) => { const f = {}, v = P.conSvolto(piano, f, new Map(grup), mat.map(m => ({ quando: q, ...m })), prog, OGGI); return [Object.fromEntries(Object.entries(f).map(([k, x]) => [k, x.quota])), v]; };
+const PIANO = (pid = 'ai-x', taglio) => ({ id: pid, vincoliAI: { livelloObiettivo: 4, taglio } }), ms = Date.parse('2026-12-21T10:00:00Z');
+// materiali come li legge Materiali (dati grezzi): lz(unità, parti viste, parti), qz(unità, risposte, domande, giorni delle risposte), cr(unità, viste, carte, prima scadenza)
+const lz = (u, n, tot = 4, quando = ms) => ({ t: 'lez', u: 'x~' + u, quando, f: { n, tot } }), qz = (u, n, tot = 10, gg = ['2026-12-21']) => ({ t: 'quiz', u: 'x~' + u, quando: ms, f: { n, tot, gg: n ? gg : [] } }), cr = (u, n, tot = 4, due) => ({ t: 'carte', u: 'x~' + u, quando: ms, f: { n, tot, due } });
+const svolto = (mat, { grup = [], prog = [], piano = PIANO() } = {}) => { const f = {}, v = P.conSvolto(piano, f, new Map(grup), mat, prog, OGGI); return [Object.fromEntries(Object.entries(f).filter(([k]) => !/~C$/.test(k)).map(([k, x]) => [k, x.quota])), [...v]]; };
 const gr = (tot, fatto, parti, o = {}) => ({ tot, fatto, data: '', fin: 0, v: parti.map((min, i) => ({ k: 'p' + i, min })), ...o });
-await t('R4 ogni materiale al suo livello; mai svolto, unità incerta e altro piano non contano', () => {
-  eq(svolto([{ t: 'lez', u: 'x~U1', q: 1 }, { t: 'carte', u: 'x~U1', q: 0.5 }, { t: 'quiz', u: 'x~U2', q: 1 }, { t: 'app', u: 'x~U3', q: undefined }])[0], { 'U1~L1': 1, 'U1~L2': 0.5, 'U2~L3': 1, 'U2~L4': 1 });
-  eq(svolto([{ t: 'lez', u: 'x~U1', q: 0 }, { t: 'quiz', u: '', q: 1 }, { t: 'quiz', u: 'y~U1', q: 1 }, { t: 'quiz', u: 'xx~U1', q: 1 }])[0], {});
+await t('R4 ogni materiale al suo livello; mai svolto, mazzo vuoto, unità incerta e altro piano non contano', () => {
+  eq(svolto([lz('U1', 4), cr('U1', 2), qz('U2', 10), { t: 'app', u: 'x~U3', quando: ms }])[0], { 'U1~L1': 1, 'U1~L2': 0.5, 'U2~L3': 1 });
+  eq(svolto([lz('U1', 0), qz('U1', 0), cr('U1', 0, 0), { ...qz('', 10), u: '' }, { ...qz('U1', 10), u: 'y~U1' }, { ...qz('U1', 10), u: 'xx~U1' }])[0], {});
+});
+await t('R4 un quiz chiude L3; L4 solo con risposte in due giorni diversi o 4 giorni dopo la lezione; un quiz da 1 domanda non chiude niente', () => {
+  const l4 = (...m) => svolto(m)[0]['U1~L4'] || 0, g = d => Date.parse(d + 'T10:00:00Z');
+  eq([l4(qz('U1', 10)), l4(lz('U1', 4), qz('U1', 10)), l4(lz('U1', 4, 4, g('2026-12-18')), qz('U1', 10)), l4(lz('U1', 4, 4, g('2026-12-17')), qz('U1', 10))], [0, 0, 0, 1], 'subito, stesso giorno, 3 giorni dopo, 4 giorni dopo');
+  eq([l4(qz('U1', 10, 10, ['2026-12-20', '2026-12-21'])), l4(qz('U1', 10, 10, ['2026-12-20']), qz('U1', 10)), l4(qz('U1', 5, 10, ['2026-12-20', '2026-12-21']))], [1, 1, 0.5], 'due giorni, due quiz in giorni diversi, mezzo quiz');
+  eq([svolto([qz('U1', 1, 1)])[0]['U1~L3'], svolto([qz('U1', 5, 5)])[0]['U1~L3']], [0.2, 1]);
 });
 await t('R4 il massimo, mai la somma: timer 60% e lezione 50% → 60%; timer 30% e lezione 50% → 50% e la prima parte su due è riconosciuta', () => {
-  eq(svolto([{ t: 'lez', u: 'x~U1', q: 0.5 }], { grup: [['U1~L1', gr(100, 60, [50, 50])]] })[0], { 'U1~L1': 0.6 });
-  const [f, v] = svolto([{ t: 'lez', u: 'x~U1', q: 0.5 }, { t: 'lez', u: 'x~U1', q: 0.2 }], { grup: [['U1~L1', gr(100, 30, [50, 50])]] }); eq(f, { 'U1~L1': 0.5 }); eq(v, [[{ k: 'p0', min: 50 }, '2026-12-21']]);
+  eq(svolto([lz('U1', 2)], { grup: [['U1~L1', gr(100, 60, [50, 50])]] })[0], { 'U1~L1': 0.6 });
+  const [f, v] = svolto([lz('U1', 2), lz('U1', 1)], { grup: [['U1~L1', gr(100, 30, [50, 50])]] }); eq(f, { 'U1~L1': 0.5 }); eq(v, [[{ k: 'p0', min: 50 }, '2026-12-21']]);
 });
-await t('R4 «Segna da fare» vince, anche con la chiave di un ricalcolo di prima; una nota o un altro piano non fermano niente', () => {
-  const m = [{ t: 'lez', u: 'x~U1', q: 1 }], g = { grup: [['U1~L1', gr(50, 0, [50])]] };
-  for (const id of ['prog-step-BIO~x~U1~L1', 'prog-step-BIO~x~U1~L1-2.r3']) eq(svolto(m, { ...g, prog: [{ id, fatta: false, data: OGGI }] }), [{}, []], id);
-  eq(svolto(m, { prog: [{ id: 'prog-step-BIO~x~U1~L1', fatta: false, data: OGGI }] })[0], {}, 'anche se la voce non è più in calendario');
-  for (const p of [{ id: 'prog-step-BIO~x~U1~L1', fatta: false }, { id: 'prog-step-BIO~y~U1~L1', fatta: false, data: OGGI }, { id: 'prog-step-BIO~x~U11~L1', fatta: false, data: OGGI }]) eq(svolto(m, { ...g, prog: [p] })[0], { 'U1~L1': 1 }, p.id);
+await t('R4 «Segna da fare» vince, anche con la chiave di un ricalcolo di prima; una scheda non fatta o un altro piano non fermano niente', () => {
+  const m = [lz('U1', 4)], g = () => ({ grup: [['U1~L1', gr(50, 0, [50])]] });
+  for (const id of ['prog-step-BIO~x~U1~L1', 'prog-step-BIO~x~U1~L1-2.r3']) eq(svolto(m, { ...g(), prog: [{ id, fatta: false }] }), [{}, []], id);
+  eq(svolto(m, { prog: [{ id: 'prog-step-BIO~x~U1~L1', fatta: false }] })[0], {}, 'anche se la voce non è più in calendario');
+  for (const id of ['prog-C2.3-1', 'prog-step-BIO~y~U1~L1', 'prog-step-BIO~x~U11~L1']) eq(svolto(m, { ...g(), prog: [{ id, fatta: false }] })[0], { 'U1~L1': 1 }, id);
 });
 await t('R4 unità breve (L1–L4 insieme): con la sola lezione resta «L2–L4»; con tutto svolto la voce è riconosciuta', async () => {
   const u = [{ uid: 'B1', titolo: 'Breve', prereq: [], densita: 3, minutiBase: 30, concettiChiave: [] }], a = await crea('BIO', u, {}), v = voci(a.piano).find(x => x.uid === 'B1' && !x.isRipassoFSRS); eq([v.livelloCognitivo, v.livelloFino], [1, 4], 'nasce unita');
-  const g = () => ({ grup: [['B1~L1', { tot: v.min, fatto: 0, data: '', fin: 0, f: 4, v: [v] }]] }), [f, viste] = svolto([{ t: 'lez', u: 'x~B1', q: 1 }], g()); eq(f, { 'B1~L1': 1 }); eq(viste, []);
+  const g = () => ({ grup: [['B1~L1', { tot: v.min, fatto: 0, data: '', fin: 0, f: 4, v: [v] }]] }), [f, viste] = svolto([lz('B1', 4)], g()); eq(f, { 'B1~L1': 1 }); eq(viste, []);
   const b = await crea('BIO', u, {}, { 'B1~L1': { data: OGGI, quota: 1 } }), w = voci(b.piano).filter(x => x.uid === 'B1' && !x.isRipassoFSRS); eq(w.map(x => [x.livelloCognitivo, x.livelloFino]), [[2, 4]]); vero(w[0].min < v.min, 'più corta');
-  eq(svolto([{ t: 'lez', u: 'x~B1', q: 1 }, { t: 'carte', u: 'x~B1', q: 1 }, { t: 'quiz', u: 'x~B1', q: 1 }], g())[1].length, 1, 'tutta svolta');
+  eq(svolto([lz('B1', 4), cr('B1', 4), qz('B1', 10, 10, ['2026-12-20', '2026-12-21'])], g())[1].length, 1, 'tutta svolta');
 });
 await t('R4 lezione e quiz fatti, carte no: resta il livello 2 e dopo non si blocca niente', async () => {
   const u = LIBRI.ECO(6), r = await crea('ECO', u, {}, fatte(u.slice(0, 3), [1, 3])), l = x => [...new Set(voci(r.piano).filter(v => v.uid === x && !v.isRipassoFSRS).flatMap(v => [v.livelloCognitivo, v.livelloFino || v.livelloCognitivo]))].sort();
@@ -101,6 +110,22 @@ await t('R5 45 unità finite: nella stima pesano 0 anche senza il livello 2, e n
   const u = LIBRI.BIO(90), f = fatte(u.slice(0, 45), [1, 3, 4]), g2 = async x => (await crea('BIO', x, { gradino: 5, maxOreGiorno: 4 }, f)).fatt.oreNecessarie;
   eq(await g2(u), await g2(u.slice(45).map((x, i) => i ? x : { ...x, prereq: [] })), 'ore con le finite = ore senza');
   const r = await crea('BIO', u, { gradino: 6, quota: 0.2, gruppo: ['ai-x', 'ai-y'] }, f), fuori = (r.piano.unitaFuori || []).map(x => +x.uid.slice(1)); vero(fuori.length > 0 && fuori.every(x => x > 45), 'fuori solo unità da fare: ' + fuori.slice(0, 5));
+});
+// R6 (rilievo di B): i ripassi di chi ha già studiato. Prima 45 unità finite l'1/12 davano 120 ripassi (600′) il primo giorno.
+for (const cod of ['BIO', 'ECO']) await t('R6 ' + cod + ', 45 unità già fatte: niente valanga di ripassi, uno solo per gli scaduti, mai due volte la stessa unità in un giorno, nessuna senza ripasso', async () => {
+  for (const pers of [true, undefined]) for (const data of ['2026-12-22', '2026-12-20', '2026-12-01', '2026-10-15']) {
+    const u = LIBRI[cod](90), f = Object.fromEntries(u.slice(0, 45).flatMap(x => [1, 2, 3, 4].map(l => [x.uid + '~L' + l, { data, quota: 1 }]))), r = await crea(cod, u, { personalizzata: pers, maxOreGiorno: 7, dataTarget: '2027-01-31', profiloBio: undefined }, f), qui = data + (pers ? ' pers' : '');
+    vero(r.piano, qui + ' piano'); const vecchie = new Set(u.slice(0, 45).map(x => x.uid)), n = new Map();
+    r.piano.giorni.forEach((g, i) => { const rr = g.voci.filter(v => v.isRipassoFSRS), v = rr.filter(x => vecchie.has(x.uid)); eq(new Set(rr.map(x => x.uid)).size, rr.length, qui + ' ' + g.data + ' stessa unità ripetuta');
+      const min = v.reduce((s, x) => s + x.min, 0); vero(min <= 7 * 60 * 0.2 + 15, qui + ' ' + g.data + ': ' + min + '′ di ripassi arretrati'); v.forEach(x => n.set(x.uid, (n.get(x.uid) || 0) + 1)); });
+    eq(n.size, 45, qui + ': unità con almeno un ripasso prima dell’esame');
+  }
+});
+await t('R6 prima i più dimenticati; con le carte vale la loro scadenza; i ripassi dopo ripartono da quello fatto', async () => {
+  const u = LIBRI.ECO(30), f = {}; u.forEach((x, i) => { for (const l of [1, 2, 3, 4]) f[x.uid + '~L' + l] = { data: i < 15 ? '2026-12-18' : '2026-11-01', quota: 1 }; });
+  f['C30~C'] = { data: '2027-01-02', quota: 0 }; const r = await crea('ECO', u, { maxOreGiorno: 3, dataTarget: '2027-02-10' }, f), prima = x => r.piano.giorni.find(g => g.voci.some(v => v.uid === x && v.isRipassoFSRS)).data;
+  const p = r.piano.giorni[0].voci.filter(v => v.isRipassoFSRS).map(v => +v.uid.slice(1)); vero(p.length > 0 && p.every(x => x > 15), 'il primo giorno solo quelle di novembre: ' + p);
+  eq(prima('C30'), '2027-01-02', 'carte in scadenza il 2/1'); const g3 = r.piano.giorni.filter(g => g.voci.some(v => v.uid === 'C3' && v.isRipassoFSRS)).map(g => g.data); vero(g3.length >= 2 && g3.every((d, i) => !i || d > g3[i - 1]), 'C3: ' + g3);
 });
 await t('Tempo: 150 unità che non ci stanno, scala controllata sul calendario, sotto i 5 s su questa macchina', async () => {
   const t0 = Date.now(); await crea('BIO', LIBRI.BIO(150), { livelloIntensita: 2, maxOreGiorno: 4.5, personalizzata: undefined, dataTarget: '2027-01-31' }); vero(Date.now() - t0 < 5000, (Date.now() - t0) + ' ms');
