@@ -623,8 +623,7 @@ const Pianificatore = (() => {
       const min = minRipasso(c.u, molt), iv = intervalliFsrs(s0(v.archetipo, c.u.densita, errori || !!c.u.priorita), o.ritenzione, o.intervallo), noto = fatti[c.u.uid + '~L1'], inizio = giorni.length ? giorni[0].data : '';
       let l: Ripasso[] = iv.slice(0, nRip(v)).map((gg, i) => ({ data: piu(d, gg), gg, poi: [], voce: { k: cod + '~' + pidC + '~' + c.u.uid + '~R' + (i + 1), t: '🔁 Ripasso ' + (i + 1) + ' · ' + c.u.titolo, uid: c.u.uid, livelloCognitivo: 1 as const, isRipassoFSRS: true, min, sorgenteRef: ref(c.u) } }))
         .filter((_, i) => !fatti[c.u.uid + '~R' + (i + 1)]);
-      if (noto && l.length) {   // 23/12: già studiata prima di oggi. Dei ripassi scaduti ne resta uno, i dopo ripartono da quando lo si fa
-        l = l.slice(Math.max(0, l.filter(x => x.data <= inizio).length - 1));
+      if (noto && l.length) {   // 23/12: già studiata prima di oggi. Si parte dal primo ripasso non fatto e gli altri seguono da lì, con i loro intervalli: uno saltato non è uno fatto
         l[0].w = diff(d, inizio) / iv[0]; l[0].poi = l.slice(1); l.length = 1;
         const scade = fatti[c.u.uid + '~C']; if (scade) l[0].data = scade.data;   // le carte dell'unità hanno la loro scadenza vera
       }

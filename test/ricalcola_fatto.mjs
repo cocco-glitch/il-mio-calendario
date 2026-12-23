@@ -4,7 +4,7 @@
 // - R3 livelli 1–3: il tetto giornaliero di lezioni e quiz impegnativi resta quello di prima.
 // - R4 lavoro svolto: lezione → L1, carte → L2, quiz → L3 e L4; il massimo, mai la somma; creato e non svolto, unità incerta o altro piano = 0;
 //   «Segna da fare» vince; sessione unita (unità brevi) con la sola lezione fatta: resta da L2 in poi.
-// - R6 i ripassi delle unità già studiate: scaduti uniti in uno, sparsi, dal più dimenticato.
+// - R6 i ripassi delle unità già studiate: sparsi, dal più dimenticato, e la sequenza riparte da quello saltato.
 // - R5 un'unità finita non occupa ore nella stima, nemmeno senza il livello 2, e non compare mai tra quelle «fuori».
 // Biologia in italiano (catena di prerequisiti) ed economia in inglese (capitoli indipendenti). Dati inventati, nessuna rete.
 // Uso: node test/ricalcola_fatto.mjs   (codice di uscita 1 se qualcosa fallisce; ultima riga «Ricalcola N/N»)
@@ -112,13 +112,14 @@ await t('R5 45 unità finite: nella stima pesano 0 anche senza il livello 2, e n
   const r = await crea('BIO', u, { gradino: 6, quota: 0.2, gruppo: ['ai-x', 'ai-y'] }, f), fuori = (r.piano.unitaFuori || []).map(x => +x.uid.slice(1)); vero(fuori.length > 0 && fuori.every(x => x > 45), 'fuori solo unità da fare: ' + fuori.slice(0, 5));
 });
 // R6 (rilievo di B): i ripassi di chi ha già studiato. Prima 45 unità finite l'1/12 davano 120 ripassi (600′) il primo giorno.
-for (const cod of ['BIO', 'ECO']) await t('R6 ' + cod + ', 45 unità già fatte: niente valanga di ripassi, uno solo per gli scaduti, mai due volte la stessa unità in un giorno, nessuna senza ripasso', async () => {
+for (const cod of ['BIO', 'ECO']) await t('R6 ' + cod + ', 45 unità già fatte: niente valanga di ripassi, almeno due per unità anche se mai ripassata, mai due volte la stessa unità in un giorno, nessuna senza ripasso', async () => {
   for (const pers of [true, undefined]) for (const data of ['2026-12-22', '2026-12-20', '2026-12-01', '2026-10-15']) {
     const u = LIBRI[cod](90), f = Object.fromEntries(u.slice(0, 45).flatMap(x => [1, 2, 3, 4].map(l => [x.uid + '~L' + l, { data, quota: 1 }]))), r = await crea(cod, u, { personalizzata: pers, maxOreGiorno: 7, dataTarget: '2027-01-31', profiloBio: undefined }, f), qui = data + (pers ? ' pers' : '');
     vero(r.piano, qui + ' piano'); const vecchie = new Set(u.slice(0, 45).map(x => x.uid)), n = new Map();
     r.piano.giorni.forEach((g, i) => { const rr = g.voci.filter(v => v.isRipassoFSRS), v = rr.filter(x => vecchie.has(x.uid)); eq(new Set(rr.map(x => x.uid)).size, rr.length, qui + ' ' + g.data + ' stessa unità ripetuta');
       const min = v.reduce((s, x) => s + x.min, 0); vero(min <= 7 * 60 * 0.2 + 15, qui + ' ' + g.data + ': ' + min + '′ di ripassi arretrati'); v.forEach(x => n.set(x.uid, (n.get(x.uid) || 0) + 1)); });
-    eq(n.size, 45, qui + ': unità con almeno un ripasso prima dell’esame');
+    eq(n.size, 45, qui + ': unità con almeno un ripasso prima dell’esame'); vero(Math.min(...n.values()) >= 2, qui + ': almeno 2 ripassi per unità, minimo ' + Math.min(...n.values()));
+    eq(u.length - 45 - lezioni(r.piano).size + [...lezioni(r.piano)].filter(x => vecchie.has(x)).length, 0, qui + ': lezioni nuove tutte in calendario');
   }
 });
 await t('R6 prima i più dimenticati; con le carte vale la loro scadenza; i ripassi dopo ripartono da quello fatto', async () => {
