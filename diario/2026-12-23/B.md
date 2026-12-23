@@ -409,3 +409,8 @@
 
 ## 19:57Z
 - D su a1b0448e: unione SÌ, conti NO per una soglia sola (forme lunghe vere 176/192, ne servono il 95%): la virgola prima del secondo numero respinge confronti giusti. In più una riga falsa quando il libro scrive lo stesso numero in un’altra forma. Rimedio di D (due regole, 192/192) passato ad A: serve un hash nuovo, con CI e verdetto. NON si pubblica a1b0448e.
+
+## 19:59Z
+- UTENTE: vuole vedere lo schizzo delle figure automatiche appena arriva da E. Chiesto a E di spingerlo sul ramo.
+- Artefatto: i 228 file di studio/banca (domande già pronte della PWA) NON ci sono, e nessuna pubblicazione registrata dal 19/12 li contiene. Con «Chiedi a Wind» si caricano solo i file del codice, non 3 file di banca isolati; aggiungerla tutta è una scelta dell’utente.
+- E: emendamento 59818590 al banco congelato, letto: solo la forma della richiesta a Groq (tolto response_format, errore 400); soglie, prompt e protocollo invariati.
