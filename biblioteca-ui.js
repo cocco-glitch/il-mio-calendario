@@ -30,18 +30,6 @@ const BibliotecaUI = (() => {
             }
         return null;
     }
-    function spostabili(libri, scelti) {
-        const interi = [], parziali = [];
-        for (const l of libri)
-            if (!l.deleted) {
-                const ids = (l.pdf || []).filter(p => p.id).map(p => p.id), n = ids.filter(id => scelti.has(id)).length;
-                if (n && n === ids.length)
-                    interi.push(l.id);
-                else if (n)
-                    parziali.push(l.nome);
-            }
-        return { interi, parziali };
-    }
     function nomeLibero(esiste, materia, nome) {
         for (let k = 2;; k++) {
             const n = nome + ' (' + k + ')';
@@ -85,7 +73,9 @@ const BibliotecaUI = (() => {
             nome = nomeLibero(id => !!Stato.prendi(id), materia, nome);
             lid = idLibro(materia, nome);
         }
-        await Stato.salva(unisci(Stato.prendi(lid), lid, materia, nome, cartella, pdf, Date.now()));
+        await Stato.salva(unisci(Stato.prendi(lid), lid, materia, nome, '', pdf, Date.now()));
+        if (cartella)
+            await Cartelle.sposta([lid], cartella);
         out.ids.push(pdf.id);
     }
     const versione = async (titolo) => (r => r === null ? null : r === 's')(await chiedi('«' + titolo + '» è già nella Biblioteca con un altro file', [{ testo: 'È una nuova versione', valore: 's' }, { testo: 'È un libro diverso', valore: '' }], 'Con una nuova versione le pagine già confermate di questo file andranno ricontrollate.'));
@@ -155,13 +145,12 @@ const BibliotecaUI = (() => {
         msg('«' + p.nome + '» eliminato per sempre.');
         return true;
     }
-    function moduloAggiungi(materia, cartellaPre, dopo) {
+    function moduloAggiungi(materia, cartella, dopo) {
         const mats = materieScelta(materia);
         if (materia && !mats.some(o => stessaMateria(o[0], materia)))
             mats.unshift([materia, nomeMateria(materia)]);
         const mat = campoMateria(mats, materia, materiaPerNome, true);
-        const cart = h('input', { type: 'text', placeholder: 'Cartella (facoltativa)', 'aria-label': 'Cartella', value: cartellaPre });
-        const stato = h('div.tenue.piccolo', { 'aria-live': 'polite' }, mats.length ? 'I PDF restano sul dispositivo o su Drive.' : 'Scrivi la materia del libro, poi scegli il PDF.');
+        const stato = h('div.tenue.piccolo', { 'aria-live': 'polite' }, mats.length ? (cartella ? 'Vanno in «' + Cartelle.nome(cartella) + '». ' : '') + 'I PDF restano sul dispositivo o su Drive.' : 'Scrivi la materia del libro, poi scegli il PDF.');
         const fatto = (a, da) => { const n = a.ids.length - a.note.length; dopo(a, [n ? n + ' PDF aggiunt' + (n === 1 ? 'o ' : 'i ') + da + '.' : '', ...a.note.map(x => x + '.')].filter(Boolean).join(' ')); };
         const prova = (f) => { const m = codiceMateria(mat.value); if (!m) {
             stato.textContent = mats.length ? 'Scegli o scrivi prima la materia.' : 'Scrivi prima la materia.';
@@ -173,9 +162,9 @@ const BibliotecaUI = (() => {
                 if (!fs.length)
                     return;
                 stato.textContent = 'Leggo ' + fs.length + ' PDF…';
-                fatto(await daDispositivo(fs, m, cart.value.trim()), 'dal dispositivo');
+                fatto(await daDispositivo(fs, m, cartella), 'dal dispositivo');
             }) });
-        return { stato, el: h('div', null, h('div.gruppo', null, riga('Materia', mat.el), riga('Cartella', cart)), h('div.bottoni', null, file, h('button.btn', { type: 'button', onclick: () => prova(async () => file.click()) }, '📱 Dal dispositivo'), h('button.btn.neutro', { type: 'button', onclick: () => prova(async (m) => fatto(await daDrive(m, cart.value.trim()), 'da Drive')) }, '☁️ Da Drive')), stato) };
+        return { stato, el: h('div', null, h('div.gruppo', null, riga('Materia', mat.el)), h('div.bottoni', null, file, h('button.btn', { type: 'button', onclick: () => prova(async () => file.click()) }, '📱 Dal dispositivo'), h('button.btn.neutro', { type: 'button', onclick: () => prova(async (m) => fatto(await daDrive(m, cartella), 'da Drive')) }, '☁️ Da Drive')), stato) };
     }
     function apri(campo, materia = '') {
         const scelti = new Set((campo ? campo.value : '').split(/[,\s]+/).filter(Boolean));
@@ -184,7 +173,7 @@ const BibliotecaUI = (() => {
         const mod = moduloAggiungi(materia, '', (a, t) => { a.ids.forEach(id => scelti.add(id)); stato.textContent = t; disegna(); }), stato = mod.stato;
         function disegna() {
             svuota(lista);
-            const gruppi = elenco(libri(), cerca.value, nomeMateria);
+            const gruppi = elenco(libri().map(l => ({ ...l, cartella: Cartelle.nome(Cartelle.di(l.id)) })), cerca.value, nomeMateria);
             if (!gruppi.length)
                 lista.append(h('div.tenue.piccolo', null, cerca.value ? 'Nessun materiale trovato.' : 'Biblioteca vuota: aggiungi PDF dal dispositivo o da Drive.'));
             for (const g of gruppi) {
@@ -212,30 +201,6 @@ const BibliotecaUI = (() => {
             const via = Array.from(Stato.rec.values()).filter(r => r.type === 'libro' && r.deleted).length + libri().reduce((n, l) => n + (l.pdfCestino || []).length, 0);
             cestino.textContent = via ? '🗑 ' + via + ' nel cestino: si ripristinano in Biblioteca, vista «Nel cestino».' : '';
         }
-        const sposta = async () => {
-            const { interi, parziali } = spostabili(libri(), scelti);
-            if (parziali.length) {
-                stato.textContent = 'La cartella vale per il libro intero: seleziona tutti i PDF di ' + parziali.map(n => '«' + n + '»').join(', ') + ' (casella «tutto il libro»).';
-                return;
-            }
-            if (!interi.length) {
-                stato.textContent = 'Seleziona almeno un PDF.';
-                return;
-            }
-            const dove = await chiedi('Cartella per ' + interi.length + ' materiali', [{ testo: 'Sposta', valore: '' }], 'Vuoto = cartella della materia.', '');
-            if (dove === null)
-                return;
-            for (const id of interi) {
-                const l = Stato.prendi(id);
-                if (l) {
-                    const n = { ...l, cartella: dove.trim() || undefined };
-                    if (!dove.trim())
-                        delete n.cartella;
-                    void Stato.salva(n);
-                }
-            }
-            disegna();
-        };
         const butta = () => {
             const ids = new Set(Array.from(scelti).filter(id => pdfDi(id)));
             if (!ids.size) {
@@ -255,7 +220,7 @@ const BibliotecaUI = (() => {
                 } ids.forEach(id => scelti.add(id)); stato.textContent = 'Ripristinati.'; disegna(); } }, '↶ Annulla'));
         };
         const sh = foglio({ titolo: '📚 Biblioteca', etichettaSalva: campo ? 'Usa nel piano' : 'Chiudi', senzaBozza: true,
-            corpo: h('div.modulo', null, cerca, lista, h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: sposta }, '📁 Sposta in cartella'), h('button.btn.neutro', { type: 'button', onclick: butta }, '🗑 Nel cestino')), mod.el, cestino, h('div.tenue.piccolo', null, 'I PDF restano sul dispositivo o su Drive; al piano serve solo l’indice.')),
+            corpo: h('div.modulo', null, cerca, lista, h('div.bottoni', null, h('button.btn.neutro', { type: 'button', onclick: butta }, '🗑 Nel cestino')), mod.el, cestino, h('div.tenue.piccolo', null, 'I PDF restano sul dispositivo o su Drive; al piano serve solo l’indice.')),
             salva: () => {
                 if (!campo)
                     return;
@@ -294,5 +259,5 @@ const BibliotecaUI = (() => {
         const n = Stato.tutti('lezione').filter(z => z.fileId === l.id && z.schermate?.length).length;
         return n ? h('div.bib-scheda', null, h('b', null, 'Lezioni'), h('span', null, n === 1 ? '1 lezione creata in Claude' : n + ' lezioni create in Claude'), h('button.btn-testo', { type: 'button', onclick: f }, 'Lezioni di questo libro (' + n + ')')) : null;
     };
-    return { lezioniDi, collegamenti, cestinaPdf, capitolo, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, spostabili, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
+    return { lezioniDi, collegamenti, cestinaPdf, capitolo, ripristinaPdf, usiPdf, eliminaPdf, citato, giaPresente, nomeLibero, daDispositivo, daDrive, citatoDa, usiLibro, eliminaPerSempre, apri, moduloAggiungi };
 })();

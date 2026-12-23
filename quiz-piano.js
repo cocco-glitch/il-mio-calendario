@@ -235,7 +235,7 @@ const QuizPiano = (() => {
         }
         function aggiungi() {
             svuota(corpo);
-            const ui = () => caricaChunk('biblioteca.js', () => typeof Biblioteca !== 'undefined').then(() => caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined'));
+            const ui = caricaBibliotecaUI;
             const fatto = (r) => {
                 if (r.note.length)
                     avviso(r.note.join('. ') + '.');

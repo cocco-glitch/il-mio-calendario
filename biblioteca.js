@@ -216,11 +216,12 @@ const Biblioteca = (() => {
         return [];
     }
     async function apri(campo, materia = '') {
-        await caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined');
+        await caricaBibliotecaUI();
         BibliotecaUI.apri(campo, materia);
     }
     async function pagina(el) {
-        await caricaChunk('biblioteca-ui.js', () => typeof BibliotecaUI !== 'undefined');
+        await caricaBibliotecaUI();
+        await caricaChunk('cartelle-viste.js', () => typeof CartelleViste !== 'undefined');
         await caricaChunk('biblioteca-pagina.js', () => typeof BibliotecaPagina !== 'undefined');
         await caricaChunk('indice-libro.js', () => typeof IndiceArgomenti !== 'undefined');
         BibliotecaPagina.monta(el);

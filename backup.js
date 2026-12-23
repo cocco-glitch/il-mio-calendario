@@ -100,6 +100,10 @@ const Backup = (() => {
         if (scelta !== 'unisci' && scelta !== 'mancanti' && scelta !== 'ripristina')
             return;
         const img = await metti(allegati);
+        if (scelta === 'ripristina' && Stato.tutti('posto').concat(Stato.tutti('cartella')).length) {
+            await caricaChunk('cartelle.js', () => typeof Cartelle !== 'undefined');
+            recs = recs.concat(Cartelle.comEra(recs));
+        }
         const c = Riepilogo.conta(recs, scelta);
         Stato.unisci(recs, scelta);
         Drive.programma();
