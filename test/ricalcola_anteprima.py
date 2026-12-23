@@ -2,6 +2,7 @@
 - A1 i tre numeri e il perché di ogni argomento già fatto; i quiz andati peggio in alto; A2 «Annulla» lascia i piani identici, «Annulla» dopo
   la conferma rimette piani e segni com'erano; A3 «Da fare» resta anche ai ricalcoli dopo, anche con spunta e timer.
 - A4 fuori > 0: il primo «Conferma» apre l'elenco; il taglio scelto resta scelto anche se poi si rimette un argomento da fare.
+- A5 dice quante ore servono davvero (o che nemmeno 14 bastano), quanto accorcia il taglio più forte, e allarga la fascia solo dicendolo.
 - B1 con 1, 2 e 3 piani (IT e EN, esami diversi): mai oltre le ore scritte in un giorno, nessuna sovrapposizione, chi ha l'esame prima riceve di
   più, finito un esame le ore passano agli altri; B2 un piano in pausa non si tocca; B3 «Tutti i piani attivi» spento: cambia solo quello aperto.
 - C1 due dispositivi senza rete ricalcolano tutti e due: dopo l'unione, in ogni ordine, resta un insieme intero, senza sovrapposizioni; C2 un piano
@@ -50,7 +51,7 @@ with sync_playwright() as pw:
     prima = pg.evaluate(PIANI); apri(pg); n = num(pg)
     ok(n == [3, 13, 0], 'A1 già fatti 3, restano 13, fuori 0 (%s)' % n); ok(pg.locator('.riga', has_text='Tutti i piani attivi').count() == 0, 'A1 con un piano solo niente interruttore')
     pg.locator('[data-ric=fatti] summary').click(); t = pg.locator('[data-ric=fatti] .ric-arg').all_inner_texts()
-    ok('Biologia 2' in t[0] and '0 giuste su 10' in t[0] and any('Biologia 1' in x and 'Lezione finita, quiz finito, 5 giuste su 10' in x for x in t) and any('Biologia 4' in x and 'Spuntato da te' in x for x in t), 'A1 il perché di ognuno, il quiz andato peggio in alto (%s)' % t)
+    ok('Biologia 2\nDa ripassare: 0 giuste su 10. Lezione finita' in t[0] and any('Biologia 1' in x and '5 giuste su 10' in x for x in t) and any('Biologia 4' in x and 'Spuntato da te' in x for x in t), 'A1 il perché di ognuno, il quiz andato peggio in alto (%s)' % t)
     pg.locator('[data-ric=iniziati] summary').click(); t = pg.locator('[data-ric=iniziati]').inner_text(); ok('lezione, 2 parti su 4' in t.lower() and 'Biologia 5' in t, 'A1 gli iniziati contano per la parte fatta')
     foto(pg, 'a1'); pg.locator('.foglio-testa button', has_text='Annulla').click(); pg.wait_for_function("() => !document.querySelector('.ric')")
     ok(pg.evaluate(PIANI) == prima, 'A2 «Annulla»: il piano è identico')
@@ -71,9 +72,21 @@ with sync_playwright() as pw:
     ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', 40, 19, 'ai-r1')]); pg.evaluate("() => lez('U1', 4, 3)"); prima = pg.evaluate(PIANI); apri(pg)
     cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill('2')); n = num(pg); ok(n[2] > 0 and sum(n) == 40, 'A4 con 2 ore non ci sta tutto (%s)' % n)
     pg.locator('.foglio-testa button.forte').click(); pg.locator('[data-ric=fuori][open]').wait_for(); ok(pg.locator('.ric').count() == 1 and pg.evaluate(PIANI) == prima and pg.locator('.avviso', has_text='Guarda che cosa resta fuori').count() == 1, 'A4 primo «Conferma»: apre l’elenco e non salva')
-    c = pg.locator('.pai-gradino.consigliato'); g = c.get_attribute('data-g'); c.click(); pg.locator('[data-ric=fatti] summary').click(); cambia(pg, lambda: pg.locator('[data-ric=fatti] .btn-testo').first.click())
-    ok(pg.locator('.pai-gradino[aria-pressed=true]').get_attribute('data-g') == g, 'A4 il taglio scelto resta dopo «Da fare» (G%s)' % g); foto(pg, 'a4'); conferma_ricalcolo(pg)
-    x = pg.evaluate(GIORNI); ok(pg.evaluate("() => P().gradino.g") == int(g) and x['max'] <= 120, 'A4 salvato quel taglio, mai oltre 2 ore al giorno (%s)' % x['max']); ctx.close()
+    # A5 (rilievi di B): quante ore servono davvero, il costo del taglio più forte, i quiz andati male
+    t = pg.locator('.ric-serve').inner_text(); h = pg.locator('.ric-serve button').inner_text(); c = pg.locator('.pai-gradino[data-g="7"]'); tc = c.inner_text()
+    ok('entrano tutte le lezioni' in t and 'anche tutti i quiz' in t and h == 'Passa a 4 ore e mezza' and pg.locator('button', has_text='Alza le ore').count() == 0, 'A5 dice quante ore servono (%s)' % t.replace('\n', ' '))
+    ok('% del tempo' in tc and 'minuti a lezione invece di' in tc and 'la più corta' in tc and 'consigliato' not in c.get_attribute('class'), 'A5 «Tutto, compresso» dice il costo e sotto la metà del tempo non è consigliato (%s)' % tc.replace('\n', ' '))
+    ok(all('tranne 2 brevi per quelli sotto il 60%' in x for x in pg.locator('.pai-gradino:is([data-g="4"],[data-g="5"],[data-g="7"]) .pai-g-tolto').all_inner_texts()), 'A5 i tagli dei ripassi dicono l’eccezione')
+    ok(pg.locator('.pai-gradino.consigliato').count() == 0, 'A5 nessun «Consigliato» se tutti lasciano fuori argomenti o dimezzano il tempo')
+    ok(pg.locator('.pai-gradino[aria-pressed=true]').count() == 0 and pg.get_by_label('Ore al giorno').input_value() == '2', 'A5 niente è scelto da solo')
+    c.click(); pg.locator('[data-ric=fatti] summary').click(); cambia(pg, lambda: pg.locator('[data-ric=fatti] .btn-testo').first.click())
+    ok(pg.locator('.pai-gradino[aria-pressed=true]').get_attribute('data-g') == '7', 'A4 il taglio scelto resta dopo «Da fare»'); foto(pg, 'a4'); conferma_ricalcolo(pg)
+    x = pg.evaluate(GIORNI); ok(pg.evaluate("() => P().gradino.g") == 7 and x['max'] <= 120, 'A4 salvato quel taglio, mai oltre 2 ore al giorno (%s)' % x['max']); ctx.close()
+    ctx, pg = pagina(); piani(pg, [('ECO', 'Economics', 40, 19, 'ai-r1')]); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill('2')); foto(pg, 'a5'); cambia(pg, lambda: pg.locator('.ric-serve button').click())
+    ok(num(pg)[2] == 0 and pg.get_by_label('Ore al giorno').input_value() == '4.5', 'A5 con quelle ore non resta fuori niente (%s)' % num(pg)); conferma_ricalcolo(pg); ok(pg.evaluate("() => (P().lezioniFuori || []).length") == 0, 'A5 e il piano salvato le ha tutte'); ctx.close()
+    ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', 90, 6, 'ai-r1')]); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill('3')); t = pg.locator('.ric-serve').inner_text(); ok('Nemmeno 14 ore al giorno bastano' in t and pg.locator('.ric-serve button').count() == 0, 'A5 90 argomenti in 6 giorni: lo dice, senza pulsante'); ctx.close()
+    ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', 30, 19, 'ai-r1')]); pg.evaluate("() => { const p = JSON.parse(JSON.stringify(P())); p.vincoliAI.finestreSettimanali.forEach(f => { f.oraInizio = '18:00'; f.oraFine = '20:00'; }); PianiAI.salvaPiano(p); }"); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill('2')); t = pg.locator('.ric-serve').inner_text()
+    cambia(pg, lambda: pg.locator('.ric-serve button').click()); ok('studiando fra le 8 e le 23' in t and num(pg)[2] == 0 and pg.get_by_label('Dalle').input_value() == '08:00', 'A5 fascia troppo corta: dice prima che la allarga (%s)' % t.replace('\n', ' ')); ctx.close()
 
     # B — più piani
     for k in (2, 3):

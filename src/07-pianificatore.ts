@@ -312,6 +312,8 @@ const Pianificatore = (() => {
   const nRip = (v: VincoliPianoAI): number => v.taglio && v.taglio.ripassi != null ? v.taglio.ripassi : 4;
   /** 156 G7: fattore di compressione del livello l di un'unità (L1 lezione, gli altri quiz). */
   const zLiv = (u: UnitaAI, l: number): number => { const z = l === 1 ? u.zL1 : u.zQ; return z == null ? 1 : clamp(z, 0, 1); };
+  /** 23/12: un argomento col quiz andato male (sotto il 60% di giuste, «uid~D» in `fatti`) tiene almeno questi ripassi con qualunque taglio. 0 = decide solo il taglio. */
+  const RIPASSI_DEBOLI = 2;
   /** B2: minuti di UN ripasso FSRS = quota ripasso di L1 divisa sugli intervalli, minimo 5 (prima 15: 4 ripassi × 15 min per unità
    *  valevano quasi quanto lo studio nuovo e riempivano i giorni corti). */
   const minRipasso = (u: UnitaAI, molt: number) => Math.max(5, Math.round((u.minutiBase || 0) * molt * QUOTE[0] * QUOTA_RIPASSO / 20) * 5);
@@ -607,7 +609,7 @@ const Pianificatore = (() => {
       if (c.liv > 1) return;
       dataL1.set(c.u.uid, d);
       const min = minRipasso(c.u, molt), iv = intervalliFsrs(s0(v.archetipo, c.u.densita, errori || !!c.u.priorita), o.ritenzione, o.intervallo), noto = fatti[c.u.uid + '~L1'], inizio = giorni.length ? giorni[0].data : '';
-      let l: Ripasso[] = iv.slice(0, nRip(v)).map((gg, i) => ({ data: piu(d, gg), gg, poi: [], voce: { k: cod + '~' + pidC + '~' + c.u.uid + '~R' + (i + 1), t: '🔁 Ripasso ' + (i + 1) + ' · ' + c.u.titolo, uid: c.u.uid, livelloCognitivo: 1 as const, isRipassoFSRS: true, min, sorgenteRef: ref(c.u) } }))
+      let l: Ripasso[] = iv.slice(0, Math.max(nRip(v), fatti[c.u.uid + '~D'] ? RIPASSI_DEBOLI : 0)).map((gg, i) => ({ data: piu(d, gg), gg, poi: [], voce: { k: cod + '~' + pidC + '~' + c.u.uid + '~R' + (i + 1), t: '🔁 Ripasso ' + (i + 1) + ' · ' + c.u.titolo, uid: c.u.uid, livelloCognitivo: 1 as const, isRipassoFSRS: true, min, sorgenteRef: ref(c.u) } }))
         .filter((_, i) => !fatti[c.u.uid + '~R' + (i + 1)]);
       if (noto && l.length) {   // 23/12: già studiata prima di oggi. Si parte dal primo ripasso non fatto e gli altri seguono da lì, con i loro intervalli: uno saltato non è uno fatto
         l[0].w = diff(d, inizio) / iv[0]; l[0].poi = l.slice(1); l.length = 1;

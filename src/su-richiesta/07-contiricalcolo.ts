@@ -1,0 +1,29 @@
+// 07-contiricalcolo.ts — 23/12/2026: i conti di «Ricalcola» che non disegnano niente (lavoro svolto nei materiali e perché un argomento conta). Nel chunk piano-crea.js, che ha spazio: ricalcola.js con loro supererebbe gli 8 KB decisi dall'utente.
+type StatoR = Awaited<ReturnType<typeof AdattaPiano.svolto>>;
+interface RigaR { p: PkPianoAI; data: string; rim: Set<string>; s?: StatoR }
+
+const ContiRicalcolo = (() => {
+  /** 23/12: il lavoro svolto nei materiali di studio (Materiali), per «Ricalcola». Risposte e carte valgono dal loro ultimo giorno,
+   *  non da modifiche dopo; `ok` = risposte giuste. */
+  function svolti(l: { t: string; id: string; u: string }[]): Svolto[] {
+    const quando = (g: string | undefined, r: Rec) => g ? Math.min(r.updatedAt, daYmd(g).getTime() + 864e5 - 1) : 0, per = new Map<string, { tt: number[]; due?: string }>();
+    for (const v of Carte.voci()) { const m = Carte.mem(v), c = per.get(v.c.mazzo) || { tt: [] }; c.tt.push(m ? quando(m.ultimo, m) : 0); if (m && !(c.due! < m.due)) c.due = m.due; per.set(v.c.mazzo, c); }
+    return l.filter(m => m.u && m.t !== 'app').map(({ t, id, u }) => {
+      let ok = 0; const c = per.get(id), tt = t === 'lez' ? partiViste(Stato.prendi<LezioneRec>(id)!) : c ? c.tt : (ArchivioQuiz.quiz(id)?.domande || []).map(d => { const s = Stato.prendi<StatQ>('sq-' + d.id); if (s?.n && s.esito) ok++; return s?.n ? quando(s.ultima, s) : 0; });
+      return { t, u, tt: tt.filter(Boolean), tot: tt.length, due: c?.due, ok };
+    });
+  }
+
+  /** Perché un argomento conta: «Lezione finita, quiz 12 su 12». `peggio` = quota di risposte giuste, per mettere in alto i quiz andati male. */
+  function perche(r: RigaR, uid: string): { testo: string; peggio: number } {
+    const u = r.p.id.replace(/^ai-/, '') + '~' + uid, l = r.s!.mat.filter(m => m.u === u && m.tt.length), di = (t: string) => l.filter(m => m.t === t), n = (x: Svolto[], f: (m: Svolto) => number) => x.reduce((a, m) => a + f(m), 0), out: string[] = [];
+    const lz = di('lez').sort((a, b) => b.tt.length / b.tot - a.tt.length / a.tot)[0], q = di('quiz'), fatte = n(q, m => m.tt.length), tot = n(q, m => m.tot), ok = n(q, m => m.ok || 0), c = n(di('carte'), m => m.tt.length);
+    const male = fatte && ok < fatte * .6;
+    if (lz) out.push(lz.tt.length >= lz.tot ? 'lezione finita' : 'lezione, ' + lz.tt.length + ' parti su ' + lz.tot);
+    if (fatte && !male) out.push((fatte < tot ? 'quiz a ' + fatte + ' domande su ' + tot : 'quiz finito') + ', ' + ok + ' giuste su ' + fatte);
+    if (c) out.push(plurale(c, 'carta vista', 'carte viste'));
+    if (r.p.giorni.some(g => g.voci.some(v => v.uid === uid && !v.isRipassoFSRS && Studio.stepFatto(v.k)))) out.push('spuntato da te');
+    return { testo: (male ? 'Da ripassare: ' + ok + ' giuste su ' + fatte + (out.length ? '. ' : '') : '') + maiuscola(out.join(', ') || (male ? '' : 'tempo di studio registrato')), peggio: fatte ? ok / fatte : 2 };
+  }
+  return { svolti, perche };
+})();

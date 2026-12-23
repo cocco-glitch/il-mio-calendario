@@ -74,7 +74,7 @@ await t('R3 livelli 1–3: lezioni e quiz impegnativi restano entro 90, 150 e 23
 const PIANO = (pid = 'ai-x', taglio) => ({ id: pid, vincoliAI: { livelloObiettivo: 4, taglio } }), ms = (g = '2026-12-21', h = 10) => new Date(g + 'T' + String(h).padStart(2, '0') + ':00:00').getTime();
 // lavoro svolto come lo rende svolti() (07-extra.ts): quando è stata vista ogni parte (tt), su tot
 const lz = (u, n, tot = 4, g) => ({ t: 'lez', u: 'x~' + u, tt: Array(n).fill(ms(g)), tot }), cr = (u, n, tot = 4, due) => ({ t: 'carte', u: 'x~' + u, tt: Array(n).fill(ms()), tot, due });
-const qz = (u, n, tot = 10, gg = ['2026-12-21']) => ({ t: 'quiz', u: 'x~' + u, tt: Array.from({ length: n }, (_, i) => ms(gg[i % gg.length])), tot });
+const qz = (u, n, tot = 10, gg = ['2026-12-21']) => ({ t: 'quiz', u: 'x~' + u, tt: Array.from({ length: n }, (_, i) => ms(gg[i % gg.length])), tot, ok: n });
 const svolto = (mat, { grup = [], prog = [], piano = PIANO() } = {}) => { const f = {}, v = sb.AdattaPiano.conSvolto(piano, f, new Map(grup), mat, prog, OGGI); return [Object.fromEntries(Object.entries(f).filter(([k]) => !/~C$/.test(k)).map(([k, x]) => [k, x.quota])), [...v]]; };
 const gr = (tot, fatto, parti, o = {}) => ({ tot, fatto, data: '', fin: 0, v: parti.map((min, i) => ({ k: 'p' + i, min })), ...o });
 await t('R4 ogni materiale al suo livello; mai svolto, mazzo vuoto e altro piano non contano', () => {
@@ -130,6 +130,11 @@ await t('R6 prima i più dimenticati; con le carte vale la loro scadenza; i ripa
   f['C30~C'] = { data: '2027-01-02', quota: 0 }; const r = await crea('ECO', u, { maxOreGiorno: 3, dataTarget: '2027-02-10' }, f), prima = x => r.piano.giorni.find(g => g.voci.some(v => v.uid === x && v.isRipassoFSRS)).data;
   const p = r.piano.giorni[0].voci.filter(v => v.isRipassoFSRS).map(v => +v.uid.slice(1)); vero(p.length > 0 && p.every(x => x > 15), 'il primo giorno solo quelle di novembre: ' + p);
   eq(prima('C30'), '2027-01-02', 'carte in scadenza il 2/1'); const g3 = r.piano.giorni.filter(g => g.voci.some(v => v.uid === 'C3' && v.isRipassoFSRS)).map(g => g.data); vero(g3.length >= 2 && g3.every((d, i) => !i || d > g3[i - 1]), 'C3: ' + g3);
+});
+await t('R7 quiz andato male (sotto il 60%): almeno 2 ripassi con qualunque taglio; andato bene, decide il taglio', async () => {
+  const f = {}; sb.AdattaPiano.conSvolto(PIANO(), f, new Map(), [{ ...qz('U1', 10), ok: 5 }, { ...qz('U2', 10), ok: 6 }, { ...qz('U3', 10), ok: 0 }, lz('U4', 4)], [], OGGI); eq(Object.keys(f).filter(k => /~D$/.test(k)), ['U1~D', 'U3~D']);
+  const u = LIBRI.BIO(20), base = { ...fatte(u.slice(0, 4), [1, 3]), 'U1~D': { data: OGGI, quota: 0 } };
+  for (const g of [4, 5, 7]) { const r = await crea('BIO', u, { maxOreGiorno: 4, gradino: g, oreFisse: true }, base), n = x => voci(r.piano).filter(v => v.uid === x && v.isRipassoFSRS).length; vero(n('U1') >= 2 && n('U2') === (g === 4 ? 1 : 0), 'gradino ' + g + ': U1 ' + n('U1') + ', U2 ' + n('U2')); }
 });
 await t('Tempo: 150 unità che non ci stanno, scala controllata sul calendario, sotto i 5 s su questa macchina', async () => {
   const t0 = Date.now(); await crea('BIO', LIBRI.BIO(150), { livelloIntensita: 2, maxOreGiorno: 4.5, personalizzata: undefined, dataTarget: '2027-01-31' }); vero(Date.now() - t0 < 5000, (Date.now() - t0) + ' ms');

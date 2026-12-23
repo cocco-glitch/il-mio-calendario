@@ -322,7 +322,7 @@ input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(
 .ric-attesa { opacity: .55; transition: opacity var(--mv-breve) var(--curva); }
 .ric-num { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .ric-num strong { display: block; font-family: var(--font-tit); font-size: var(--t-4); line-height: 1.1; font-weight: 500; font-variant-numeric: tabular-nums; }
 .ric-num span, .ric-piano small, .ric-arg small { color: var(--tenue); font-size: var(--t-1); }
-.ric-frase { margin: 12px 0 0; } .ric-frase b, .ric-piano b, .ric-arg b { font-weight: 500; } .ric .card > .tenue { margin: 8px 0 0; }
+.ric-frase { margin: 12px 0 0; } .ric-serve .ric-frase { margin: 0 0 12px; } .ric-frase b, .ric-piano b, .ric-arg b { font-weight: 500; } .ric .card > .tenue { margin: 8px 0 0; }
 .ric-quote { display: flex; gap: 2px; height: 12px; margin: 12px 0 8px; } .ric-quote i { border-radius: var(--r-xs); background: var(--c); }
 .ric-piano { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--linea); } .ric-piano > i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
 .ric-piano b, .ric-arg b { display: block; overflow-wrap: anywhere; } .ric-piano input { min-height: 32px; width: auto; padding: 0; border: 0; background: none; color: var(--accento-testo); font-size: var(--t-1); } .ric-ore { font-variant-numeric: tabular-nums; }

@@ -10,7 +10,7 @@ const AdattaPiano = (() => {
   const voci = (p: PkPianoAI) => p.giorni.flatMap(g => g.voci.map(v => ({ v, g })));
   /** La parte senza il numero del ricalcolo («…~L1-2.r3» → «…~L1-2»): è la stessa prima e dopo «Ricalcola». */
   const base = (k: string) => k.replace(/\.r\d+$/, '');
-  const conRicalcola = () => caricaChunk('ricalcola.js', () => typeof Ricalcola !== 'undefined');
+  const conConti = () => caricaChunk('piano-crea.js', () => typeof ContiRicalcolo !== 'undefined');
   const usoPronto = () => caricaChunk('uso.js', () => typeof Uso !== 'undefined').catch(() => undefined);
   const dataFatta = (k: string, d: string) => Studio.prog('step-' + k)?.data || d;
 
@@ -30,14 +30,16 @@ const AdattaPiano = (() => {
     const pid = p.id.replace(/^ai-/, '') + '~', sv: typeof fatti = {}, viste = new Map<VocePianoAI, number>(), segni = segniDi(p, prog), giorno = (t: number) => ymd(new Date(t));
     const dopo = (k: string) => segni.get(k) || 0, segna = (k: string, t: number) => segni.set(k, Math.max(t, dopo(k))), livelli = (x: LivelloSvolto, l: number) => Pianificatore.livelliDi(p.vincoliAI, 4).filter(i => i >= l && i <= (x.f || l));
     grup.forEach((x, c) => { const [u, l] = c.split('~L'), t = dopo(c); for (const i of livelli(x, +l)) segna(u + '~L' + i, t); });
-    const ultimo = new Map<string, number>(), l1 = new Map<string, number>(), gg = new Map<string, number[]>();
+    const giuste = new Map<string, [number, number]>(), ultimo = new Map<string, number>(), l1 = new Map<string, number>(), gg = new Map<string, number[]>();
     for (const m of mat) if (m.u.startsWith(pid)) for (const l of m.t === 'lez' ? [1] : m.t === 'carte' ? [2] : [3, 4]) {
       const u = m.u.slice(pid.length), k = u + '~L' + l, tt = m.tt.filter(t => t > dopo(k)); if (!tt.length) continue; ultimo.set(k, Math.max(ultimo.get(k) || 0, ...tt));
       const q = Math.min(1, tt.length / (l > 2 ? Math.max(5, m.tot) : m.tot));
       if (!sv[k] || sv[k].quota < q) sv[k] = { data: giorno(Math.max(...tt)), quota: q };
       if (l === 1) l1.set(u, Math.min(l1.get(u) || Infinity, ...tt)); if (l === 4) gg.set(k, tt.concat(gg.get(k) || []));
       if (m.due) fatti[u + '~C'] = { data: m.due, quota: 0 };
+      if (m.t === 'quiz') { const q = giuste.get(u) || [0, 0]; if (l === 3) giuste.set(u, [q[0] + (m.ok || 0), q[1] + m.tt.length]); }
     }
+    giuste.forEach(([ok, n], u) => { if (ok < n * .6) fatti[u + '~D'] = { data: oggi, quota: 0 }; });
     gg.forEach((tt, k) => { const u = k.split('~')[0], t = l1.get(u), d = t ? giorno(t) : (grup.get(u + '~L1') || { data: '' }).data, z = giorno(Math.max(...tt)); if (giorno(Math.min(...tt)) === z && !(d && z >= ymd(piuGiorni(daYmd(d), 4)))) delete sv[k]; });
     grup.forEach((x, c) => {
       const [u, l] = c.split('~L'), lv = livelli(x, +l), fatto = x.fatto + x.fin, q = fatto > 0 ? x.v.length ? Math.round(fatto / x.tot * 100) / 100 : 1 : 0, qm = Pianificatore.quotaFatta(sv, u, lv);
@@ -86,7 +88,7 @@ const AdattaPiano = (() => {
   }
 
   /** Lo stato con i materiali già svolti (i loro chunk si caricano solo qui, al ricalcolo). */
-  const svolto = (p: PkPianoAI, rim?: Set<string>) => caricaChunk('studio-nuovo.js', () => typeof Materiali !== 'undefined').then(conRicalcola).then(() => stato(p, Ricalcola.svolti(Materiali.tutto().l), rim), e => (avviso(String(e)), stato(p, [], rim)));
+  const svolto = (p: PkPianoAI, rim?: Set<string>) => caricaChunk('studio-nuovo.js', () => typeof Materiali !== 'undefined').then(conConti).then(() => stato(p, ContiRicalcolo.svolti(Materiali.tutto().l), rim), e => (avviso(String(e)), stato(p, [], rim)));
 
   /** Ricalcola da oggi: solo il lavoro che manca, durate al ritmo misurato; le voci fatte (fino a oggi) restano dove sono.
    *  U-187 (08/12): `dl` = de-load appena attivato su `p` (attivaDeload). Si ripianifica dalla fine del de-load: i giorni del
@@ -163,7 +165,7 @@ const AdattaPiano = (() => {
   }
 
   /** «↻ Ricalcola…»: l'anteprima (ricalcola.js). Niente si salva prima di «Conferma». */
-  const modifica = (p: PkPianoAI): void => { void conRicalcola().then(() => Ricalcola.apri(p), e => avviso(String(e))); };
+  const modifica = (p: PkPianoAI): void => { void conConti().then(() => caricaChunk('ricalcola.js', () => typeof Ricalcola !== 'undefined')).then(() => Ricalcola.apri(p), e => avviso(String(e))); };
 
   /** Fine del timer su una voce di un piano intelligente: minuti correggibili, finita o no, poi proposta di ricalcolo.
    *  R4 (16/12): lo stesso foglio alla chiusura della lezione aperta dalla voce (`lez` = la chiave della lezione: minuti attivi di oggi dal registro d'uso);

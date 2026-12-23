@@ -46,13 +46,13 @@ with sync_playwright() as p:
       await caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined'); return AdattaPiano.ricalcola(p); }""" % P)
     ricalcolo_pronto(pg)
     ok(r1 is False and pg.locator('.foglio').count() == 1 and pg.locator('.pai-gradino').count() >= 2, 'non ci sta: un foglio solo, con i tagli (%d)' % pg.locator('.pai-gradino').count())
-    ok('2 ore al giorno che hai scritto' in pg.locator('.pai-scala').inner_text() and pg.locator('.pai-gradino', has_text='Giornata intera').count() == 0 and pg.get_by_role('button', name='Alza le ore: dalle 8 alle 23').count() == 1,
-       'i tagli restano nelle 2 ore scritte; alzare le ore è una scelta a parte, mai consigliata')
+    ok('2 ore al giorno che hai scritto' in pg.locator('.pai-scala').inner_text() and pg.locator('.pai-gradino', has_text='Giornata intera').count() == 0 and pg.locator('.ric-serve button', has_text='Passa a').count() == 1,
+       'i tagli restano nelle 2 ore scritte; alzare le ore è una scelta a parte (%s)' % pg.locator('.ric-serve').inner_text().replace('\n', ' '))
     n = [int((re.match(r'(\d+)', t) or [0, 0])[1]) if 'fuori' in t else 0 for t in pg.locator('.pai-gradino .pai-g-ore').all_inner_texts()]
-    ok(pg.locator('.pai-gradino.consigliato').count() == 1 and n[0] == min(n) and 'consigliato' in pg.locator('.pai-gradino').first.get_attribute('class'), 'il primo è il consigliato e tiene più argomenti degli altri (fuori: %s)' % n)
+    ok(pg.locator('.pai-gradino.consigliato').count() <= 1 and not any('% del tempo' in t for t in pg.locator('.pai-gradino.consigliato').all_inner_texts()), 'al più un consigliato, mai sotto la metà del tempo (fuori: %s)' % n)
     ok(not pg.evaluate("() => !!(%s).gradino" % P), 'il piano non cambia finché non si conferma')
-    cons = pg.locator('.pai-gradino.consigliato'); g = int(cons.get_attribute('data-g')); cons.click()
-    ok(pg.locator('.pai-gradino.consigliato').get_attribute('aria-pressed') == 'true' and int(pg.locator('.ric-num strong').nth(2).inner_text()) == n[0], 'scelto il taglio, i numeri in alto lo seguono')
+    k = n.index(min(n)); cons = pg.locator('.pai-gradino').nth(k); g = int(cons.get_attribute('data-g')); cons.click()
+    ok(pg.locator('.pai-gradino[aria-pressed=true]').get_attribute('data-g') == str(g) and int(pg.locator('.ric-num strong').nth(2).inner_text()) == n[k], 'scelto il taglio, i numeri in alto lo seguono')
     conferma_ricalcolo(pg)
     p1 = pg.evaluate("""() => { const p = %s; return { g: p.gradino.g, vg: p.vincoliAI.gradino, ore: p.vincoliAI.maxOreGiorno, n: p.unita.length, fuori: (p.unitaFuori || []).length,
       giorni: p.giorni.filter(d => d.voci.length).length, max: Math.max(...p.giorni.map(d => d.voci.reduce((t, v) => t + (v.min || 0), 0))), ok: (p.unita || []).concat(p.unitaFuori || []).every(u => u.minutiBase > 0) }; }""" % P)

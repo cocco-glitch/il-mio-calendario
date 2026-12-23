@@ -84,7 +84,7 @@ with sync_playwright() as p:
         ore.fill('4'); pg.wait_for_selector('.ric-attesa'); ricalcolo_pronto(pg)
         ok(pg.locator('.pai-gradini').count() == 0, 'D: le ore si cambiano lì: con 4 h i tagli spariscono')
         ore.fill('0.5'); pg.wait_for_selector('.ric-attesa'); ricalcolo_pronto(pg)
-        cons = pg.locator('.pai-gradino.consigliato'); g = int(cons.get_attribute('data-g')); cons.click(); conferma_ricalcolo(pg)
+        cons = pg.locator('.pai-gradino').first; g = int(cons.get_attribute('data-g')); cons.click(); conferma_ricalcolo(pg)
         pv = pg.evaluate("() => { const p = Studio.pkPiani().find(x => x.id === 'ai-crit'); return { ore: p.vincoliAI.maxOreGiorno, g: p.vincoliAI.gradino, pg: p.gradino && p.gradino.g }; }")
         ok(pv['ore'] == 0.5 and pv['g'] == g and pv['pg'] == g, 'D: scelto G%s il piano tiene 0,5 h e il taglio (%s)' % (g, pv))
         ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), 'D: niente scorrimento orizzontale a 360 px')
