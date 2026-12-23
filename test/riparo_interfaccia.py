@@ -105,6 +105,9 @@ with sync_playwright() as pw:
     pg.context.close(); pg = pagina(br, scala=1.25); apri(pg, "vai('oggi')", '.card.adesso')
     pg.evaluate("() => { document.querySelectorAll('.adesso-testa > .rituale').forEach(x => x.remove()); document.querySelector('.adesso-testa').append(h('div.rituale', null, h('button.btn-testo', { type: 'button' }, icona('luna', 18), ' Chiudi la giornata'))); }"); foto(pg, 'oggi-125')
     r = pg.evaluate(FUORI, '.card.adesso'); ok(r <= 0, 'A-11 niente esce dalla scheda (%s px)' % r)
+    # [A-12] «Studia ·»: campi in colonna, larghi uguali, il campo del PDF compreso
+    apri(pg, "const s = Studio.pkStep()[0]; caricaFontiStudio().then(() => { const d = foglio({ titolo: 'x', corpo: h('div.modulo.fonti-prepara', null, h('label', null, 'Libro', h('select', null, h('option', null, 'Uno'))), h('label', null, 'PDF dal dispositivo', h('input', { type: 'file' })), h('label', null, 'Pagine', h('input', { type: 'text' }))) }); })", '.fonti-prepara'); foto(pg, 'fonti')
+    r = pg.evaluate("() => [...document.querySelectorAll('.fonti-prepara > label > *')].map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right), b.height >= 44]; })"); ok(len(r) == 3 and len({(x[0], x[1]) for x in r}) == 1 and all(x[2] for x in r), 'A-12 tre campi con gli stessi bordi, alti almeno 44 px (%s)' % r)
     br.close()
 srv.shutdown()
 print('TUTTO OK riparo_interfaccia' if not err else 'FALLITI: ' + ' | '.join(err)); raise SystemExit(1 if err else 0)

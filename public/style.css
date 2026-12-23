@@ -1230,6 +1230,8 @@ body::before { transition: opacity var(--mv-medio) var(--curva); }
 .ritardo-quali summary, .indicatore-riga .ripianifica, .piano-righello .ripianifica, .oggi-modo .btn-testo { min-height: 44px; }
 .cq-studio .ico { vertical-align: -3px; margin-right: 4px; }
 .fonti-prepara { max-width: 760px; margin: auto; padding: 12px; }
+.fonti-prepara > label { display: grid; gap: 4px; } .fonti-prepara > label > * { width: 100%; min-width: 0; min-height: 44px; }   /* [A-12] */
+.fonti-prepara ::file-selector-button { min-height: 32px; margin-right: 12px; padding: 0 12px; border: 0; border-radius: var(--r-s); background: var(--sup2); color: var(--testo); font: inherit; font-weight: 600; }
 .fonti-prepara input, .fonti-prepara select { max-width: 100%; }
 .studio-verifica .bottoni .btn { flex: 1 1 280px; min-width: 0; overflow-wrap: anywhere; }
 .fonti-lettura { display: grid; grid-template-columns: minmax(240px, 30%) minmax(0, 1fr); gap: 16px; padding: 12px; }
