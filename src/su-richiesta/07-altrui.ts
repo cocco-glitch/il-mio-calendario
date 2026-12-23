@@ -50,14 +50,15 @@ const Altrui = (() => {
   }
   /** A dati già cancellati: una riga nella propria scheda su Drive («cancellato il…»), sul file di Drive com'è. Da qui non parte nessun dato. Se non riesce, l'elenco resta «in attesa». */
   async function conferma(io: string, file: string, dir: string): Promise<void> {
-    if (file) try {
-      for (let n = 0; n < 3; n++) {
+    if (file) for (let n = 0; n < 3; n++) {   // rilievo di D: con un 412 o un 503 non riprovava più, e l'elenco restava per sempre in attesa
+      if (n) await new Promise(r => setTimeout(r, n * 2500));
+      try {
         const firma = await Drive.firmaDati(file), j = JSON.parse(await Drive.scaricaTesto(file)), d = (Array.isArray(j) ? j : j.records).find((r: Rec) => r.id === io) as Dispositivo | undefined; if (!d) return;
         d.vuoto = new Date().toISOString(); d.updatedAt = Math.max(Date.now(), (d.updatedAt || 0) + 1);
         if (await Drive.firmaDati(file) !== firma) continue;   // un altro dispositivo ha appena scritto: si riparte dal suo
         await Drive.carica('dati.json', dir, JSON.stringify(j), 'application/json', file); return;
-      }
-    } catch (e) { console.warn('Scollegato, conferma non scritta', e); }
+      } catch (e) { console.warn('Scollegato, conferma non scritta', e); }
+    }
   }
   async function daSalvare(): Promise<string> {
     await Privacy.conProteggi(); const q = await Proteggi.soloQui(), spento = imp().audioSuDrive === false; q.pdf = pdfDaCopiare() ? q.pdf : 0;   // non i PDF senza più un libro
@@ -77,8 +78,10 @@ const Altrui = (() => {
       'Si perde ciò che è stato fatto lì e non è su Drive (ultimo accesso: ' + quando(d.ultimo) + '). '
         + 'Succede solo se l’app si apre lì con internet e l’accesso Google valido: aspetta di leggere qui «cancellato», poi chiudi la sua sessione Google. Fino ad allora bloccalo con Dov’è o Trova il mio dispositivo. Se lì l’app non è aggiornata, prima manda tutto su Drive.') !== 'si') s = null;
     if (!s) return;
-    d.revocato = s === 'subito' ? 'subito' : true; await Stato.salva(d); disegna();
+    d.revocato = s === 'subito' ? 'subito' : true; d.chiesto = new Date().toISOString(); await Stato.salva(d); disegna();
   }
+  /** Dopo 3 giorni la conferma può non arrivare più (l'app non si apre, o la scrittura è fallita): chi aspetta per chiudere la sessione deve saperlo. */
+  const attesa = (d: Dispositivo) => d.chiesto && Date.now() - Date.parse(d.chiesto) > 3 * 864e5 ? ' · conferma non arrivata: puoi chiudere la sua sessione Google. I dati già lì possono esserci ancora' : ' · da scollegare: aspetto che apra l’app';
   const quando = (g: string) => new Date(g).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   /** Altro → I miei dati: dispositivi riconosciuti. */
   function dispositivi(): HTMLElement {
@@ -90,7 +93,7 @@ const Altrui = (() => {
     return scheda('Dispositivi riconosciuti',
       h('div.tenue.piccolo', null, 'Vedono i tuoi dati solo i dispositivi con il tuo account Google. Uno scollegato, alla prossima apertura, cancella i dati ed esce.'),
       ...lista.map(d => h('div.cq-fonte', null, h('span', null, d.id === mio ? '📍' : d.revocato ? '⛔' : '📱'),
-        h('span', null, h('b', null, d.nome + (d.id === mio ? ' (questo)' : '')), h('span.tenue.piccolo', null, ' · ultimo accesso ' + quando(d.ultimo) + (d.vuoto ? ' · cancellato il ' + quando(d.vuoto) : d.revocato ? ' · da scollegare: aspetto che apra l’app' : '')),
+        h('span', null, h('b', null, d.nome + (d.id === mio ? ' (questo)' : '')), h('span.tenue.piccolo', null, ' · ultimo accesso ' + quando(d.ultimo) + (d.vuoto ? ' · cancellato il ' + quando(d.vuoto) : d.revocato ? attesa(d) : '')),
           d.id !== mio && d.revocato !== 'subito' && !d.vuoto ? h('div', null, h('button.btn-testo', { 'data-scollega': '', onclick: () => void chiediScollega(d) }, d.revocato ? 'Scollega subito' : 'Scollega questo dispositivo')) : null))), blocco);
   }
   return { pulisci, scollega, dispositivi };

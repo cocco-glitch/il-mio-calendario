@@ -40,6 +40,15 @@ with sync_playwright() as p:
     print('Drive guasto in scrittura e chunk che non arriva'); d, a, c, idc = coppia(); a.evaluate("async i => { const r = Stato.prendi(i); r.revocato = 'subito'; await Stato.salva(r); }", idc); tutto_su(a)
     crea(c, 'solo', 'x'); d.prima = lambda m, u, x: (500, 'guasto') if u.startswith('/upload/') else None; c.context.route('**/fonti-indice.js*', lambda r: r.abort()); sync(c)
     c.wait_for_function('() => !Drive.collegato', timeout=8000); ok(vede(c, 'solo') is None and 'dati locali cancellati' in c.inner_text('body') and c.evaluate("() => localStorage.getItem('imc-dispositivo')") is None, 'si svuota ed esce lo stesso, lo dice e perde il suo id'); d.prima = None; a.context.close(); c.context.close()
+    for codice in (412, 503):
+        print('La conferma non si scrive al primo colpo: %d' % codice); d, a, c, idc = coppia(); a.evaluate("async i => { const r = Stato.prendi(i); r.revocato = 'subito'; await Stato.salva(r); }", idc); tutto_su(a); crea(c, 'solo', 'x'); no = [0]
+        def prima(m, u, x):
+            if u.startswith('/upload/') and no[0] < 2: no[0] += 1; return (codice, 'non ora')
+        d.prima = prima; sync(c); c.wait_for_function('() => !Drive.collegato', timeout=20000); ok(no[0] == 2 and bool(d.record()[idc].get('vuoto')) and 'solo' not in d.record() and vede(c, 'solo') is None, 'due %d, poi la conferma arriva; da lì nessun dato' % codice); d.prima = None; a.context.close(); c.context.close()
+    print('La conferma non arriva mai'); d, a, c, idc = coppia(); a.evaluate("async i => { const r = Stato.prendi(i); r.revocato = 'subito'; r.chiesto = new Date(Date.now() - 2 * 864e5).toISOString(); await Stato.salva(r); UI.altroSez = 'dati'; vai('altro'); }", idc)
+    a.get_by_text('aspetto che apra l’app').first.wait_for(); a.set_viewport_size({'width': 360, 'height': 780}); a.evaluate("async i => { const r = Stato.prendi(i); r.chiesto = new Date(Date.now() - 4 * 864e5).toISOString(); await Stato.salva(r); disegna(); }", idc)
+    t = a.inner_text('main'); ok('conferma non arrivata: puoi chiudere la sua sessione Google' in t and 'possono esserci ancora' in t and 'aspetto che apra' not in t and a.evaluate('() => document.documentElement.scrollWidth') <= 360, 'dopo 3 giorni l\'elenco non dice più di aspettare')
+    r = a.evaluate("i => { const x = Stato.prendi(i), y = { ...x, chiesto: undefined, revocato: undefined, updatedAt: x.updatedAt + 5 }; return [unisciRec(x, y).chiesto, unisciRec(y, x).chiesto, x.chiesto]; }", idc); ok(r[0] == r[1] == r[2], 'la data della richiesta non si perde nell\'unione'); a.context.close(); c.context.close()
     print('Scollegato mentre l\'altro continua a usarlo'); d, a, c, idc = coppia()
     for valore in ('subito', True):
         a.evaluate("async ([i, v]) => { const r = Stato.prendi(i); r.revocato = v; delete r.vuoto; r.updatedAt = 1; await Stato.salva(r); }", [idc, valore]); nuova = {**a.evaluate('i => Stato.prendi(i)', idc), 'updatedAt': 9e12, 'ultimo': '2026-12-24T10:00:00.000Z'}; nuova.pop('revocato')

@@ -16,7 +16,7 @@
 //     Uscendo dall'account si può anche cancellare subito tutto da questo dispositivo.
 // =====================================================================
 
-interface Dispositivo extends Rec { type: 'dispositivo'; nome: string; ua: string; primo: string; ultimo: string; /** true = salva su Drive e scollega; 'subito' = cancella senza spedire (S1) */ revocato?: boolean | 'subito'; /** quando ha cancellato i dati: lo scrive lui, dopo averlo fatto */ vuoto?: string; }
+interface Dispositivo extends Rec { type: 'dispositivo'; nome: string; ua: string; primo: string; ultimo: string; /** true = salva su Drive e scollega; 'subito' = cancella senza spedire (S1) */ revocato?: boolean | 'subito'; /** quando ha cancellato i dati: lo scrive lui, dopo averlo fatto */ vuoto?: string; /** quando è stato chiesto di scollegarlo */ chiesto?: string; }
 
 const Privacy = (() => {
   const KLOC = 'imc-accLocale', KDEV = 'imc-dispositivo';

@@ -26,14 +26,21 @@ const Blocco = (() => {
   function mostra(): void {
     const n = Drive.nonSpediti(Drive.stato.email), stato = h('p.tenue', { role: 'status' });
     chiuso = true; Drive.precarica();
-    const m = h('main.pagina', { style: { maxWidth: '32rem', margin: '0 auto', padding: '3rem 1rem' } }, h('section.card', null,
-      h('h1', null, 'Entra con Google'),
+    const titolo = h('h1', { tabIndex: -1 }, 'Entra con Google'), m = h('main.pagina', { style: { maxWidth: '32rem', margin: '0 auto', padding: '3rem 1rem' } }, h('section.card', null,
+      titolo,
       h('p', null, 'Su questo dispositivo non c’è un accesso a Google riuscito da ' + GIORNI + ' giorni, oppure l’orologio è tornato indietro. I tuoi dati sono nascosti, non cancellati.'),
       n ? h('p', { 'data-non-inviate': '' }, h('b', null, n + (n === 1 ? ' modifica non è ancora' : ' modifiche non sono ancora') + ' su Drive.'), n === 1 ? ' Parte appena entri.' : ' Partono appena entri.') : null,
       h('button.btn', { type: 'button', onclick: () => { stato.textContent = navigator.onLine === false ? 'Serve internet per entrare.' : 'Se la finestra di Google non si apre, tocca di nuovo.'; Drive.login(); } }, 'Entra con Google'), stato));
     const pulisci = () => { for (const x of Array.from(document.body.children)) if (x !== m && !/^(LINK|STYLE|SCRIPT)$/.test(x.tagName)) x.remove(); };
     document.body.append(m); pulisci(); new MutationObserver(pulisci).observe(document.body, { childList: true });   // anche avvisi, fogli e Wind arrivati dopo
-    Drive.ascolta(() => { if (Drive.stato.sync === 'errore') stato.textContent = Drive.stato.messaggio; });
+    titolo.focus();   // chi usa un lettore dello schermo sente subito dov'è: il fuoco restava sulla pagina che non c'è più
+    Drive.ascolta(() => {
+      if (!Drive.stato.email) {   // scollegato da un altro dispositivo mentre era bloccato: «nascosti, non cancellati» sarebbe falso
+        titolo.textContent = 'Dispositivo scollegato'; titolo.parentElement!.replaceChildren(titolo, h('p', null, 'È stato scollegato dal tuo account: qui i dati sono stati cancellati.'), h('button.btn', { type: 'button', onclick: () => location.reload() }, 'Riapri l’app'));
+        titolo.focus(); return;
+      }
+      if (Drive.stato.sync === 'errore') stato.textContent = Drive.stato.messaggio;
+    });
   }
   /** Vero se i dati vanno nascosti: chi disegna si ferma. Nei 3 giorni prima avvisa, una volta al giorno. */
   function ferma(): boolean {
