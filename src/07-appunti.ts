@@ -13,6 +13,7 @@
 
 interface Appunto extends Rec { type: 'appunto'; titolo: string; testo: string; riassunto?: string; mano?: Mano; manoPng?: string; fonte?: { id: string; agg?: string; h?: string }; creato?: string; giorno?: string; sub?: string; micro?: string; /** v0.60 (N2): step scelto dall'elenco: il titolo non lo cambia più. */ subMano?: 1; drive?: { id: string; agg: number; h?: string }; driveChiesto?: number;
   /** U-091 (R2): impronta del testo quando si è risposto no a «Salvare su Drive?». */ driveNo?: string;
+  /** 23/12: altra versione di un appunto cambiato su due dispositivi (UnioneParti). */ alt?: string;
   /** blocco 5: appunto nato dal foglio «Fine quiz» (concetti: li assegna il blocco 6). */ origine?: { tipo: 'quiz'; scheda: string; concetti: string[]; modello?: string }; }
 
 const Appunti = (() => {
@@ -33,7 +34,8 @@ const Appunti = (() => {
   }
   /** Allinea il mazzo dell'appunto alle righe-carta attuali. Restituisce [nuove, tolte]. */
   function sincronizzaCarte(a: Appunto): [number, number] {
-    const lista = estraiCarte(a.testo), idM = 'mz-ap-' + a.id.replace(/^ap-/, '');
+    // le carte rimaste anche nell'appunto da cui nasce questa copia sono già in quel mazzo: qui sarebbero doppie
+    const o = a.alt ? Stato.prendi<Appunto>(a.alt) : undefined, gia = new Set(o ? estraiCarte(o.testo).map(x => norm(x.f)) : []), lista = estraiCarte(a.testo).filter(x => !gia.has(norm(x.f))), idM = 'mz-ap-' + a.id.replace(/^ap-/, '');
     const esistenti = Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === idM);
     if (!lista.length && !esistenti.length) return [0, 0];
     if (!Stato.prendi<Mazzo>('mz-appunti')) Stato.salva({ id: 'mz-appunti', type: 'mazzo', updatedAt: 0, nome: '📝 Dagli appunti' } as Mazzo, true);
@@ -332,13 +334,11 @@ function apriAppunto(a?: Appunto, extra: Partial<Appunto> = {}, alRiassunto = fa
       else { (sue as Rec)[k] = ap[k]; if (l[k] !== base[k]) due = true; }
     }
     if (due) {
-      const id = 'ap-alt-' + Carte.hash(ap.id + ymd(new Date()) + Privacy.idDispositivo());
-      void Stato.salva({ ...x, id, titolo: x.titolo + ' (altra versione, ' + dataBreve(new Date()) + ')', drive: undefined, fonte: undefined } as Appunto, true);
       avviso('Questo appunto è cambiato anche su un altro dispositivo. Qui resta il tuo; l’altra versione è negli Appunti: «' + x.titolo.slice(0, 40) + ' (altra versione…)».', 12000);
     }
     const step = ap.sub !== x.sub && cambiato ? { sub: ap.sub, micro: ap.micro, subMano: ap.subMano } : {};
     const foglio = pagina && sue.mano === x.mano && l.mano !== base.mano;
-    Object.assign(ap, x, sue, step); vista = x.updatedAt; base = l; if (foglio) apriPagina();
+    Object.assign(ap, x, sue, step); if (due) Stato.altraVersione(ap, x); vista = x.updatedAt; base = l; if (foglio) apriPagina();
     for (const [c, t] of [[titolo, ap.titolo], [testo, ap.testo], [riass, ap.riassunto || '']] as [HTMLTextAreaElement, string][]) if (c.value.trim() !== t.trim()) { const [i, f] = [c.selectionStart, c.selectionEnd]; c.value = t; if (document.activeElement === c) c.setSelectionRange(i, f); }
   }
   v.segnale.addEventListener('abort', Stato.ascolta(() => { if (!cambiato) { riprendi(); aggiornaStato(); } }));   // niente in sospeso qui: si vede subito ciò che arriva

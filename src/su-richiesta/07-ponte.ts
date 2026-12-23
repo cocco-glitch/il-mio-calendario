@@ -127,7 +127,7 @@ const Ponte = (() => {
   const nomeC = (serie: string, i: number): string => 'claude.' + serie + '.p' + (i + 1) + '.json';
   // 17/12 (segnalazione dell'utente: piani e quiz fatti in Claude non arrivavano): prima valeva un solo istante, l'ultima scrittura della PWA
   // letta, e ciò che era nato in Claude PRIMA di una scrittura più nuova non partiva più. Ora la versione di ogni record nei dati della PWA.
-  const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l', KP = 'imc-ponte-pulisci', KM = 'imc-ponte-mandati';
+  const KV = 'imc-ponte-v', KC = 'imc-ponte-c', KE = 'imc-ponte-e', KB = 'imc-ponte-l', KP = 'imc-ponte-pulisci', KM = 'imc-ponte-mandati', KO = 'imc-ponte-orfani';
   const TRASPORTO = /large|risposto|no reply|request failed|time|network|fetch/i;   // errori del connettore da ritentare più piccoli
   let vers: Record<string, number> | null = null, cartella = '', giaC = -1e9;
   const versioni = (): Record<string, number> | null => { const x = vers || leggi(KV) as Record<string, number>; return Object.keys(x).length ? vers = x : null; };
@@ -149,15 +149,17 @@ const Ponte = (() => {
     let lim = Number(leggi(KB).b) || 1 << 20, tentativi = 0;
     for (;;) {
       const parti = FontiStudioDrive.dividi(recs, lim), serie = ora.toString(36) + '-' + Math.random().toString(36).slice(2, 6), quando = new Date(ora).toISOString();
-      let s = lim;
+      let s = lim, scritti = 0;
       try {
         for (const i of [...parti.keys()].slice(1).concat(0)) {
           const testo = JSON.stringify({ formato: FC, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci } as Parte);
           s = testo.length;
-          await Artefatto.strumento('create_file', { title: nomeC(serie, i), parentId: cartella, textContent: testo, contentMimeType: 'application/json', disableConversionToGoogleType: true });
+          await Artefatto.strumento('create_file', { title: nomeC(serie, i), parentId: cartella, textContent: testo, contentMimeType: 'application/json', disableConversionToGoogleType: true }); scritti++;
         }
         break;
-      } catch (e) { if (!TRASPORTO.test(String((e as Error)?.message || e)) || lim < 8192 || ++tentativi >= 10) throw e; lim = Math.min(lim, s) >> 1; }
+      } catch (e) {
+        if (scritti) ricorda(KO, { s: ((leggi(KO).s || []) as string[]).concat(serie).slice(-50) });   // 23/12: serie interrotta, la PWA la ignora: i suoi file si spostano nel cestino
+        if (!TRASPORTO.test(String((e as Error)?.message || e)) || lim < 1024 || ++tentativi >= 10) throw e; lim = Math.min(lim, s) >> 1; }
     }
     for (const r of recs) m[r.id] = u(r);
     for (const id in m) if ((v[id] ?? -1) >= m[id]) delete m[id];   // la PWA le ha già: la lista resta corta
@@ -202,10 +204,10 @@ const Ponte = (() => {
   let pulendo: Promise<number> | null = null, sposta = true;
   function pulisci(): Promise<number> {
     return pulendo || (pulendo = (async () => {
-      const s = (leggi(KP).s || []) as string[];
+      const s = ((leggi(KP).s || []) as string[]).concat((leggi(KO).s || []) as string[]);
       if (!IN_ARTEFATTO || !sposta || !cartella || !s.length) return 0;
       const fs = (await Drive.elencaTutti(cartella)).filter(f => { const m = DI_C.exec(f.name); return !!m && s.includes(m[1]); });
-      if (!fs.length) return 0;
+      if (!fs.length) { ricorda(KO, {}); return 0; }
       const cestino = (await Drive.cercaCartelle('_cestino app')).find(c => c.name === '_cestino app');
       if (!cestino) return 0;
       let n = 0;

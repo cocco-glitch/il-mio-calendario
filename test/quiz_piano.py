@@ -67,6 +67,7 @@ with sync_playwright() as p:
     # «Le scrivo io» legge davvero le pagine del PDF e apre il quiz leggero col testo
     pg.get_by_role('button', name='Le scrivo io', exact=True).click()
     pg.wait_for_function("() => (!document.querySelector('.qp'))", timeout=20000)
+    pg.wait_for_selector('.visore .pagina.modulo textarea')   # la schermata sta nel chunk quiz-scrivi.js (23/12)
     testo = pg.evaluate("[...document.querySelectorAll('textarea')].map(t => t.value).join(' ')")
     ok('glicolisi' in testo and '[p. 6]' in testo, '«Le scrivo io» apre il quiz leggero col testo delle pagine stampate 2–3 (PDF 6–7): %s' % testo[:80])
     # tratti: libro in due file da 24 pagine → pagine giuste di ciascun file

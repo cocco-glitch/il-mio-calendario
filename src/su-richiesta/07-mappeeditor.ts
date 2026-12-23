@@ -45,10 +45,10 @@ const MappeEditor = (() => {
 
     // ---------- salvataggio e annulla ----------
     // 23/12 (M-1): la mappa può cambiare su un altro dispositivo mentre qui è aperta. Prima si salvava la copia fatta all'apertura e il ramo nuovo spariva ovunque
-    let base = JSON.stringify(m), letta = m.updatedAt;
+    let base = JSON.stringify(m);
     const riprendi = (): boolean => {
-      const x = esiste ? Stato.prendi<MappaRec>(m.id) : undefined; if (!x || x.updatedAt === letta) return false;
-      UnioneParti.riporta(m, JSON.parse(base), x); base = JSON.stringify(x); letta = x.updatedAt;
+      const x = esiste ? Stato.prendi<MappaRec>(m.id) : undefined; if (!x || JSON.stringify(x) === base) return false;   // il contenuto, non la data: se la più nuova è di qui l'unione tiene la stessa data
+      UnioneParti.riporta(m, JSON.parse(base), x); base = JSON.stringify(x);
       storia.length = 0; annullaB.disabled = true; if (scelto && !MappaModello.nodo(m, scelto)) scelto = null; return true;   // «Annulla» toglierebbe anche i rami arrivati
     };
     const zitto = Stato.ascolta(() => { if (!rc && !scrive && riprendi()) disegna(); });
@@ -57,7 +57,7 @@ const MappeEditor = (() => {
       const fai = () => {
         if (rc || (!esiste && MappaModello.vuota(m))) return;   // durante «Ricostruisci» la mappa è aperta tutta solo per la prova
         m.titolo = MappaModello.radice(m).t.trim() || 'Mappa senza titolo';
-        const nuove = riprendi(), c = JSON.parse(JSON.stringify(m)) as MappaRec; void Stato.salva(c, !subito); esiste = true; base = JSON.stringify(c); letta = c.updatedAt;
+        const nuove = riprendi(), c = JSON.parse(JSON.stringify(m)) as MappaRec; void Stato.salva(c, !subito); esiste = true; base = JSON.stringify(c);
         if (nuove && !scrive) disegna();
       };
       if (subito) fai(); else timer = window.setTimeout(fai, 500);

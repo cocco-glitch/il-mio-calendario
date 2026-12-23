@@ -22,11 +22,11 @@ def ok(c, m):
 T = int(time.time() * 1000)
 # in Claude: un appunto nuovo (IT), un appunto modificato dopo (EN) e un promemoria che nella PWA è stato modificato ancora dopo
 CLAUDE = """(T) => { Stato.salva({ id: 'tr-app', type: 'appunto', titolo: 'Plesso brachiale', testo: 'Radici da C5 a T1.' }, true);
-  Stato.salva({ id: 'tr-ev', type: 'appunto', titolo: 'Statistics lecture: sampling distributions', testo: 'The standard error shrinks with n.' }, true);
+  Stato.salva({ id: 'tr-ev', type: 'appunto', titolo: 'Statistics lecture: sampling distributions', testo: 'The standard error shrinks with n.', vt: { titolo: { h: '-', v: { pwa: 1 } }, testo: { h: '-', v: { pwa: 1 } } } }, true);   // nato nella PWA, cambiato qui
   Stato.rec.get('tr-ev').updatedAt = T;
   Stato.salva({ id: 'tr-task', type: 'task', titolo: 'Ripasso (versione di Claude)', priorita: 0, fatto: false }, true); Stato.rec.get('tr-task').updatedAt = T - 60000;
   return Stato.scritto(); }"""
-PWA = """(T) => { Stato.salva({ id: 'tr-ev', type: 'appunto', titolo: 'Statistics lecture', testo: 'Notes.' }, true); Stato.rec.get('tr-ev').updatedAt = T - 3600000;
+PWA = """(T) => { Stato.salva({ id: 'tr-ev', type: 'appunto', titolo: 'Statistics lecture', testo: 'Notes.' }, true); for (const k of ['titolo', 'testo']) Stato.rec.get('tr-ev').vt[k].v = { pwa: 1 }; Stato.rec.get('tr-ev').updatedAt = T - 3600000;
   Stato.salva({ id: 'tr-task', type: 'task', titolo: 'Ripasso (modificato nella PWA dopo)', priorita: 0, fatto: false }, true); Stato.rec.get('tr-task').updatedAt = T;
   return Stato.scritto(); }"""
 DATI = "() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); UI.altroSez = 'dati'; vai('altro'); }"

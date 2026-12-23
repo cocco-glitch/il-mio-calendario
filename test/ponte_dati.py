@@ -99,7 +99,8 @@ with sync_playwright() as p:
     # ---------- B. artefatto: lettura all'apertura ----------
     # un appunto già nell'artefatto, modificato dopo la PWA: deve restare il suo
     art, errs2 = pagina(base2, VISORE.replace('__FILES__', json.dumps(files)))
-    art.evaluate("Stato.salva({ id: 'pz-2', type: 'appunto', titolo: 'Modificato nell’artefatto', testo: 'x', updatedAt: Date.now() + 5000 }); 0")
+    # stessa origine (`vt` della PWA): l'artefatto aveva già la versione di prima. Senza, sarebbero due appunti nati separati e resterebbero tutti e due
+    art.evaluate("vt => { Stato.salva({ id: 'pz-2', type: 'appunto', titolo: 'Modificato nell’artefatto', testo: 'x', vt, updatedAt: Date.now() + 5000 }); }", pwa.evaluate("Stato.prendi('pz-2').vt"))
     art.wait_for_function("() => /Dalla PWA/.test((" + AVVISI + ")())", timeout=15000)
     av = art.evaluate(AVVISI)
     m = {r['id']: r for r in art.evaluate(MIEI)}
@@ -223,7 +224,7 @@ with sync_playwright() as p:
        'H la PWA unisce i record di Claude (stessi id) con un solo avviso e non tocca i file del connettore: %s · %s' % (av[:400], h["dove"]))
     # 18/12: l'artefatto legge il ponte riscritto (con `uniti`) e sposta i suoi file in «_cestino app»
     p1 = next(f for f in pwa.evaluate("() => __files") if f['name'] == 'dati.p1.json')
-    serie = {f['name'].split('.')[1] for f in cf}
+    serie = {f['name'].split('.')[1] for f in cf if f['name'].endswith('.p1.json')}   # intere: p1 si scrive per ultima. Le interrotte (rifiuto a metà) la PWA le ignora e l'artefatto le sposta lo stesso (23/12)
     ok(set(json.loads(p1['testo']).get('uniti', [])) == serie, 'H la prima parte del ponte elenca le %d serie unite' % len(serie))
     nuovi = [f for f in pwa.evaluate("() => __files") if f['name'].startswith('dati.%s.' % json.loads(p1['testo'])['pos'])]   # formato 2: i dati della posizione in vigore
     pu = art.evaluate("""async ([p1, nuovi]) => { const f = __files.find(x => x.name === 'dati.p1.json'); f.testo = p1.testo; f.modifiedTime = new Date(Date.now() + 9e5).toISOString();

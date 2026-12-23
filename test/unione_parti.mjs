@@ -6,7 +6,7 @@ const leggi = f => fs.readFileSync(path.join(SRC, f), 'utf8');
 const m3 = leggi('03-modello.ts'), pezzo = (a, b) => { const i = m3.indexOf(a), j = m3.indexOf(b, i); if (i < 0 || j < 0) throw Error('manca ' + a); return m3.slice(i, j); };
 const util = leggi('01-util.ts'), imp = util.slice(util.indexOf('function impronta('), util.indexOf('\n', util.indexOf('function impronta(')));
 const cod = [imp, pezzo('const StatQC', '\n};\n') + '\n};', pezzo('type ConOre', '\n};\n') + '\n};', leggi('07-unioneparti.ts'), leggi('07-unionelibro.ts'), leggi('su-richiesta/07-mappe.ts').match(/const MappaModello = [\s\S]*?\n\}\)\(\);/)[0]].join('\n');
-const sb = { console, manoVuota: m => !m || !m.t.length && !(m.im || []).length && !(m.mp || []).length, dataBreve: d => 'giorno ' + d.getUTCDate(), uid: () => Math.floor(rnd() * 2 ** 32).toString(16).padStart(8, '0'), ymd: () => '2026-12-23', UnioneMem: {} };
+const sb = { console, manoVuota: m => !m || !m.t.length && !(m.im || []).length && !(m.mp || []).length, dataBreve: d => 'giorno ' + d.getUTCDate(), uid: () => Math.floor(rnd() * 2 ** 32).toString(16).padStart(8, '0'), ymd: () => '2026-12-23', UnioneMem: {}, Allegati: { rifDi: s => 'imc-img:' + s.length + s.slice(-6) } };
 vm.createContext(sb); vm.runInContext(ts.transpileModule(cod, { compilerOptions: { target: 9 } }).outputText + '\n;this.U = UnioneParti; this.unisciRec = unisciRec; this.M = MappaModello; this.C = UnioneCampi; this.S = StatQC;', sb);
 const { U, M, C, S } = sb; let seme = 1; const rnd = () => { seme = (seme * 1103515245 + 12345) % 2147483648; return seme / 2147483648; }, caso = n => Math.floor(rnd() * n), copia = x => JSON.parse(JSON.stringify(x));
 let ok = 0, ko = 0; const vero = (c, n, x) => { if (c) { ok++; console.log('  ✓ ' + n); } else { ko++; console.log('  ✗ ' + n + (x === undefined ? '' : ' — ' + JSON.stringify(x).slice(0, 500))); } };
@@ -20,7 +20,7 @@ class Disp {
   }
   unisci(l) {
     let n = 0; for (const e0 of l) { const e = copia(e0), mio = this.rec.get(e.id), u = sb.unisciRec(mio, e);
-      if (u && e.type === 'appunto') { const c = U.copia(mio, e); if (c && !this.rec.has(c.id)) { for (const y of [...this.rec.values()]) if (y.type === 'appunto' && U.superata(y, c)) this.rec.set(y.id, { ...y, deleted: true, updatedAt: Math.max(tempo, y.updatedAt + 1) }); this.rec.set(c.id, copia(c)); n++; } }
+      if (u && e.type === 'appunto' && !u.deleted) { const c = U.copia(mio, e); for (const y of [...this.rec.values()]) if (y.type === 'appunto' && U.superata(y, u, c)) this.rec.set(y.id, { ...y, deleted: true, superata: 1, updatedAt: Math.max(tempo + this.off, y.updatedAt + 1) }); if (c && !this.rec.has(c.id)) { this.rec.set(c.id, copia(c)); n++; } }
       if (u) { if (!S.uguali(u, mio)) { this.rec.set(e.id, copia(u)); n++; } } else if (!mio || e.updatedAt > mio.updatedAt) { this.rec.set(e.id, e); n++; } }
     return n;
   }
@@ -48,6 +48,15 @@ console.log('A. APPUNTI');
   t = vivi(a).map(r => r.testo).join('|'); vero(vivi(a).length <= 3 && t.includes('a11') && t.includes('c11') && pari([a, c]), 'scrivono insieme per 12 sync: le copie superate si tolgono (' + vivi(a).length + ' appunti)', t);
   const F = (...s) => ({ t: s }); [a, c] = due(); mod(a, 'mano', F('s1')); sync(a); sync(c); mod(a, 'mano', F('s1', 's2')); mod(c, 'mano', F('s1', 's3')); sync(a); sync(c); sync(a);
   t = JSON.stringify(vivi(a).map(r => r.mano)); vero(t.includes('s2') && t.includes('s3'), 'foglio a penna: i tratti di tutti e due restano', t);
+  const im = s => ({ t: [], im: [{ x: 40, y: 40, w: 300, h: 200, s }] }); [a, c] = due(); mod(a, 'mano', im('data:image/png;base64,GATTO1')); mod(c, 'mano', im('data:image/png;base64,CANE22')); sync(a); sync(c); sync(a);
+  t = JSON.stringify(vivi(a).map(r => r.mano)); vero(t.includes('GATTO1') && t.includes('CANE22') && pari([a, c]), 'due foto diverse nello stesso punto del foglio: restano tutte e due (U-2)', t);
+  [a, c] = due(); mod(a, 'mano', im('data:image/png;base64,GATTO1')); sync(a); sync(c); a.rec.get('x').mano.im[0].s = sb.Allegati.rifDi('data:image/png;base64,GATTO1'); mod(c, 'testo', 'base\nsotto la foto'); sync(a); sync(c); sync(a);
+  vero(vivi(a).length === 1 && a.rec.get('x').testo.includes('sotto'), 'la foto passata su Drive (dati → riferimento) non conta come modifica', vivi(a));
+  [a, c] = due(); const e3 = new Disp('E'); sync(e3); mod(a, 'testo', 'base\ninsulina'); mod(c, 'testo', 'base\nglucagone'); sync(a); sync(c); sync(a); sync(e3);
+  const cp = vivi(c).find(r => r.alt); tempo += 1000; c.salva({ ...copia(cp), testo: cp.testo + '\nNOTE MIE' }); for (const [d, w] of [[a, 'aa'], [e3, 'ee'], [a, 'bb'], [e3, 'ff']]) mod(d, 'testo', d.rec.get('x').testo + '\n' + w); for (let i = 0; i < 3; i++) { sync(a); sync(e3); } sync(c); sync(a); sync(e3); sync(c);
+  t = vivi(a).map(r => r.testo).join('|'); vero(t.includes('NOTE MIE') && pari([a, c, e3]), 'copia ritoccata senza rete e tolta altrove perché superata: resta (U-3)', t);
+  for (const [p, q, n] of [['litio 0,6', 'litio 0,65 tossico', 2], ['no', 'non dare il farmaco', 2], ['litio 0,6', 'litio 0,6 mEq/L', 1], ['dose 5', 'dose 5 mg al giorno', 1], ['pressione 120', 'pressione 120/80', 2], ['velocità v', 'velocità v₀', 2]]) {
+    [a, c] = due(); mod(a, 'testo', 'base\n' + p); mod(c, 'testo', 'base\n' + q); sync(a); sync(c); sync(a); vero(vivi(a).length === n && pari([a, c]), '«' + p + '» e «' + q + '»: ' + (n === 2 ? 'due testi' : 'una riga cresciuta') + ' (U-4)', vivi(a).map(r => r.testo)); }
   const v1 = { id: 'x', type: 'appunto', updatedAt: 5, titolo: 't', testo: 'uno' }, v2 = { ...v1, updatedAt: 9, testo: 'due' };
   vero(sb.unisciRec(copia(v1), copia(v2)) === null, 'due versioni di prima, senza conto: «vince l\'ultimo» come oggi');
   [a, c] = due(); const vec = { id: 'x', type: 'appunto', updatedAt: tempo += 5000, titolo: 'Ormoni', testo: 'base\ndall\'app vecchia', vt: copia(c.rec.get('x').vt) }; mod(a, 'testo', 'base\nnuova'); a.unisci([vec]);

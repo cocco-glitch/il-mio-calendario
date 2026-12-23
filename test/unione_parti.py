@@ -2,6 +2,7 @@
 - A lo stesso appunto cambiato e salvato su tutti e due prima della sync: restano i due testi, uno come appunto a parte, e si dice; niente giri infiniti;
 - B titolo di qua e testo di là: uniti, nessuna copia;
 - C mappa aperta nell'editor mentre arriva un ramo dall'altro: si vede subito, e il ramo scritto qui si aggiunge;
+- C2 mappa aperta su tutti e due, tre giri di rami alternati: anche quando la modifica più nuova è quella di qui, il ramo dell'altro si vede e non si perde;
 - D un appunto rimesso da un backup («Ripristina») vince anche sull'altro dispositivo.
 Simulati: Google e Drive (test/drive_finto.py). Dati inventati."""
 import sys
@@ -36,6 +37,16 @@ with sync_playwright() as p:
     a.locator('.mp-tela .mp-t', has_text='assone').first.click(); a.keyboard.press('Tab'); a.wait_for_function("() => document.activeElement && document.activeElement.isContentEditable", timeout=5000)
     a.keyboard.type('mielina'); a.keyboard.press('Escape'); a.wait_for_function("() => Stato.prendi('mp').nodi.some(n => n.t === 'mielina')", timeout=5000); sync(a); sync(c)
     ok(rami(c) == ['Neuroni', 'assone', 'dendriti', 'mielina'] == rami(a), 'C e quello scritto qui si aggiunge (%s)' % rami(c)); fine([a, c], 'C')
+
+    def scrivi(pg, t):
+        pg.locator('.mp-tela .mp-t', has_text='assone').first.click(); pg.keyboard.press('Tab'); pg.wait_for_function("() => document.activeElement && document.activeElement.isContentEditable", timeout=5000)
+        pg.keyboard.type(t); pg.keyboard.press('Escape'); pg.wait_for_function("t => Stato.prendi('mp').nodi.some(n => n.t === t)", arg=t, timeout=5000)
+    a, c = coppia(); a.evaluate(MAPPA); sync(a); sync(c); messi = []
+    for x in (a, c): x.evaluate("() => { apriMappa('mp'); }"); x.wait_for_selector('.mp-tela .mp-t', timeout=8000)
+    for g in range(3):
+        scrivi(a, 'A%d' % g); scrivi(c, 'C%d' % g); messi += ['A%d' % g, 'C%d' % g]; sync(a); sync(c)
+        c.wait_for_function("t => document.querySelector('.mp-tela').textContent.includes(t)", arg='A%d' % g, timeout=5000)
+    sync(a); sync(c); attesi = sorted(['Neuroni', 'assone'] + messi); ok(rami(a) == attesi == rami(c), 'C2 mappa aperta su due dispositivi, tre giri: tutti i rami (%s)' % rami(c)); fine([a, c], 'C2')
 
     a, c = coppia(); crea(a, 'ap', 'Lezione', 'appunto', testo='buono'); sync(a); sync(c); bk = a.evaluate("() => JSON.stringify(Stato.prendi('ap'))"); cambia(a, 'ap', testo='rovinato'); sync(a); sync(c)
     a.evaluate("t => Stato.unisci([JSON.parse(t)], 'ripristina')", bk); sync(a); sync(c); ok(appunti(c) == ['buono'] == appunti(a), 'D il ripristino vale anche sull\'altro (%s)' % appunti(c)); fine([a, c], 'D'); b.close()

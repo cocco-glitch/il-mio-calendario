@@ -270,6 +270,14 @@ const Stato = (() => {
     return esitoLotto.then(f => { if (f.has(id)) throw f.get(id); });
   }
 
+  /** 23/12: mette in memoria la copia `nuova` di un appunto diviso e toglie quelle che non servono più (UnioneParti). Restituisce i record cambiati. */
+  function altre(resta: Appunto, nuova: Appunto | null): Rec[] {
+    const l: Rec[] = [];
+    for (const y of Array.from(rec.values())) if (y.type === 'appunto' && UnioneParti.superata(y as Appunto, resta, nuova)) l.push({ ...y, deleted: true, superata: 1, updatedAt: Math.max(Date.now(), y.updatedAt + 1) } as Rec);
+    if (nuova && !rec.has(nuova.id)) l.push(nuova);
+    for (const r of l) { rec.set(r.id, r); ver++; }
+    return l;
+  }
   /** Anche una scrittura ordinaria può sostituire una copia in attesa di riprova. */
   function scrivi(lista: Rec[]): Promise<void> {
     const sostituiti = lista.filter(r => daRitentare.has(r.id)).map(r => JSON.parse(JSON.stringify(r)) as Rec);
@@ -410,6 +418,8 @@ const Stato = (() => {
       r.deleted = true;
       this.salva(r);
     },
+    /** Il testo di un altro dispositivo che `resta` non contiene: un appunto a parte (C4-1, C4-3). */
+    altraVersione(resta: Appunto, sua: Appunto): void { const l = altre(resta, UnioneParti.tutta(sua, resta) ? null : UnioneParti.copiaDa(sua)); if (l.length) { traccia(scrivi(l), l); notifica(); } },
     /** Unisce record esterni (backup/Drive): vince l'updatedAt più recente.
      *  U-007 (D16): `ripristina` riporta il record del backup anche sopra uno più recente; `mancanti` rimette solo ciò che qui
      *  manca o è eliminato. Il record prende updatedAt = ora, così vince anche nella sincronizzazione; con `mancanti` solo se qui era eliminato. */
@@ -429,12 +439,9 @@ const Stato = (() => {
         if (m) { const r = StatQC.riparti(m, e); if (!StatQC.uguali(r, mio!)) { rec.set(e.id, r); cambiati.push(r); ver++; } continue; }
         // 22/12: ripassi (UnioneMem), libri (UnioneLibro), impostazioni e schede fatte (UnioneCampi) cambiati su due dispositivi si uniscono; lapidi e account diversi: «vince l'ultimo»
         const um = modo === 'unisci' ? unisciRec(mio, e) : null;
-        // 23/12 (C4-3): lo stesso testo scritto su due dispositivi: quello che non resta diventa un appunto a parte
-        const alt = um && e.type === 'appunto' ? UnioneParti.copia(mio as Appunto, e as Appunto) : null;
-        if (alt && !rec.has(alt.id)) {
-          for (const y of Array.from(rec.values())) if (y.type === 'appunto' && UnioneParti.superata(y as Appunto, alt)) { const z = { ...y, deleted: true, updatedAt: Math.max(ora, y.updatedAt + 1) }; rec.set(y.id, z); cambiati.push(z); }
-          rec.set(alt.id, alt); cambiati.push(alt); ver++;
-          if (typeof avviso === 'function') avviso('«' + (mio as Appunto).titolo.slice(0, 40) + '» era cambiato su due dispositivi. Ho tenuto tutto: l’altra versione è negli Appunti.', 10000);
+        if (um && e.type === 'appunto' && !um.deleted) {   // 23/12 (C4-3): lo stesso testo scritto su due dispositivi: quello che non resta diventa un appunto a parte
+          const l = altre(um as Appunto, UnioneParti.copia(mio as Appunto, e as Appunto)); cambiati.push(...l);
+          if (l.some(x => !x.deleted) && typeof avviso === 'function') avviso('«' + (mio as Appunto).titolo.slice(0, 40) + '» era cambiato su due dispositivi. Ho tenuto tutto: l’altra versione è negli Appunti.', 10000);
         }
         if (um) { if (!StatQC.uguali(um, mio)) { rec.set(e.id, um); cambiati.push(um); ver++; } continue; }
         // L-A (21/12): la lezione si unisce schermata per schermata (UnioneLz), non «vince l'ultimo» sul record intero: la PWA che
