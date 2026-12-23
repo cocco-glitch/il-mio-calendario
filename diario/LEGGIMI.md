@@ -17,6 +17,12 @@ Richiesta dell'utente del 19/12/2026 alle 23:07: «trova un modo di tenere gli a
 4. Le assegnazioni di B passano da `send_message` e finiscono anche nel diario di B.
 5. Il ramo **non si unisce mai a main**. Contiene solo `diario/`.
 
+## ⭐ Lista unica dei lavori (utente, 23/12/2026)
+`diario/DA-FARE.md` è la lista di tutto ciò che è da fare, da verificare o in attesa. La scrive solo B; tutte le sessioni la leggono all'avvio e dopo un compattamento, prima del diario del giorno.
+- Un problema nato da una cosa appena messa online si mette **subito sotto quella cosa**, prima del lavoro seguente. Poi il sistema si blinda (regola qui sotto).
+- Chi trova un problema lo manda a B con: a quale numero si lega, gravità, caso minimo. B lo innesta nello stesso momento.
+- B aggiorna la lista a ogni messa online, a ogni verdetto di D e a ogni richiesta dell'utente. La copia breve nell'handoff (§2) si riallinea di giorno.
+
 ## ⭐ Dall'errore al sistema (regola dell'utente, 23/12/2026; vale di giorno e di notte)
 Un errore in una funzione obbliga a rivedere **tutto il sistema a cui appartiene**, non solo il punto segnalato. Nasce da «Ricalcola»: la segnalazione era una, le opzioni sbagliate di più.
 1. **Prima l'urgenza.** Se all'utente quella funzione serve subito, si corregge quell'errore e si porta online da solo, con D, CI verde e il suo ok. La revisione non lo trattiene.

@@ -531,3 +531,6 @@
 
 ## 21:16Z
 - D su b2ebf883 (ore nette): **NO per due punti**, rimedio provato, passati a C: pause corte anche col posto libero (13% dei giorni con pause corte); frase con una pausa che non c’è (2,8% dei piani). 0 violazioni su 2.600 piani; 282 piani su 1.475 mettono più lezioni, 10 meno. Pausa 0 fra piani diversi in 18 casi su 18: C ci prova entro 20 minuti, se no prima voce della revisione «piano».
+
+## 21:19Z
+- UTENTE: lista unica dei lavori, in ordine gerarchico, nel diario e nell’handoff: ciò che si lega a una cosa appena messa online viene subito dopo, poi si blinda. In fondo: personalità di Wind su misura, più caratteri insieme. Scritta in `diario/DA-FARE.md`; regola in LEGGIMI.md.

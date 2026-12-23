@@ -1,0 +1,76 @@
+# DA FARE · lista unica dei lavori (la aggiorna solo B)
+
+Chiesta dall'utente il 23/12/2026. Copia breve nell'handoff su Drive, §2, con gli stessi numeri. **Se non coincidono vale questa.**
+Aggiornata: 23/12/2026, 21:25Z · online: main `40753cfb`, artefatto `1798059997-6a12`.
+
+## Come si ordina (regola dell'utente)
+1. **Ogni cosa messa online si porta dietro i suoi figli** (1.1, 1.2…): problemi nati da lì, verifiche, revisione completa («blindare», vedi LEGGIMI). I figli vengono **subito dopo**, prima del numero seguente, anche se il numero seguente sembrava il prossimo.
+2. **Un problema nuovo si innesta sotto la cosa che lo ha causato**, mai in fondo. Se riguarda una cosa già chiusa, quella si riapre e torna in alto.
+3. Dentro un gruppo: errore che fa perdere dati o studio → errore che si vede → sospetto → verifica → limite → miglioria.
+4. **Prima l'urgenza:** se all'utente una funzione serve subito, si corregge quella e va online; la revisione parte appena è online.
+5. Ogni sessione finisce il proprio gruppo prima di aprirne un altro. Una cosa già pronta e verificata non aspetta la revisione di un'altra sessione, ma D controlla per primi i gruppi più in alto.
+6. Un gruppo si chiude solo quando nessun figlio è aperto. Le voci chiuse si tolgono da qui: la storia sta nel diario del giorno.
+7. Le cose nuove senza legami vanno in fondo, sopra l'ultima voce fissata dall'utente.
+
+Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) · `ok` = serve il sì dell'utente per la messa online.
+
+## 1. Ricalcola e piano · C · URGENTE
+- 1.1 `in corso` Versione unica: ore nette nella Personalizzata + main dentro, con questi rilievi:
+  - pause corte solo se servono davvero (D); la frase non cita una pausa che non c'è (D);
+  - «Il giorno più pieno» senza contare i giorni passati (D);
+  - «ne hai 156 h prima dei ripassi finali» al posto di 133 (B);
+  - almeno 5 minuti fra un piano e l'altro, se costa meno di 20 minuti di lavoro; altrimenti va in 1.4 per primo;
+  - pausa preferita di 30 minuti: 42 piani su 483 cambiano, capire perché.
+- 1.2 `aspetta` 1.1: CI verde, sì di D, foto definitive all'utente → `ok`.
+- 1.3 `da verificare` (utente, dopo la messa online): ricalcolare Biologia, controllare che i 45 argomenti restino, aggiornare tutti i dispositivi.
+- 1.4 `da fare` **Blindare il sistema «piano»**, subito dopo 1.2. Elenchi separati di C e di D (34 voci, combinazioni e proprietà: messaggio di D a B, 23/12 21:05Z), da confrontare. Punti già noti:
+  - piano tolto dalla pausa che si sovrappone; due dispositivi senza rete che ricalcolano insiemi diversi; «Annulla» che dura solo 10 secondi;
+  - due piani, uno alle porte e l'altro che non ci sta: nessuna indicazione di quante ore servono;
+  - «Tutti i piani attivi» spento: la frase conta solo il piano aperto; con 14 ore non propone di allargare la fascia;
+  - due durate cambiate a mano su due dispositivi: ne resta una (M-2).
+
+## 2. «Chiedi a Wind» · A · online dal 23/12
+- 2.1 `in corso` Errore: dopo aver toccato la barra e scorso il testo si torna al punto vecchio. Corretto in locale (0 casi sbagliati su 6), sul ramo `d35410aa`.
+- 2.2 `da fare` Sospetti: seconda domanda che scarta la prima senza avviso sulla quota (25); app senza rete e senza testo che dice «pagine immagini» (48).
+- 2.3 `da fare` **Blindare**: 26 voci mai provate e 9 in parte, in quest'ordine: 43, 47, 51 → 27–32 → il resto. Elenco: `progetti/2026-12-23-revisioni/chiedi-a-wind-elenco-A.md`. I 309 casi sui numeri restano; non se ne cercano altri rari (utente, 23/12).
+- 2.4 `da verificare` (utente, iPad): domanda vera, domanda con un numero sbagliato, dettatura e tastiera (10, 58, 59).
+- 2.5 `da fare` MANUTENZIONE: limite «stesso valore, significato diverso» (correlazione 0,4 / guarisce il 40%). Domande miste con stanchezza: la parte sulla stanchezza è ignorata.
+- 2.6 `da verificare` (utente, iPad) Banca nell'artefatto: aprire un quiz delle 217 schede.
+
+## 3. Wind che legge e «Il tuo Wind» · F
+- 3.1 `in corso` `8b27c604`: leggio, libro, occhi; stile, colori e accessori; cambio voce che riprende da solo. CI 51439072539.
+- 3.2 `aspetta` Ricalcola online → unione, CI, sì di D, foto dell'app vera all'utente → `ok`.
+- 3.3 `da fare` **Blindare voce e mascotte in lezione**: elenco in preparazione da F. Punti noti: voce con lo schermo bloccato (utente, iPad); «Accendi l'audio» anche in quiz e flashcard; voce che rilegge il paragrafo dopo «C'è un errore?».
+
+## 4. Figure che si aprono con la voce · E
+- 4.1 `in corso` `6bff4dc5`: apertura guidata, ordine di due figure, parentesi a voce, PDF sostituito o arrivato dopo (errori veri, corretti). CI 51439540914.
+- 4.2 `aspetta` unione dopo chi esce prima, sì di D, **prova dell'utente su iPhone e iPad**: parole tagliate, figura aperta e chiusa al momento giusto → `ok`.
+- 4.3 `da fare` **Blindare le figure**: `docs/scouting/figura-si-apre/SISTEMA-FIGURE.md` sul ramo di E (53 voci, circa 22 mai provate). Prima: pausa nei 900 ms, Avanti con le miniature in arrivo, due fonti con la stessa figura, lezione nell'app installata, foto del quiz vecchia fino al riavvio (6.9).
+
+## 5. Resti di cose già online, senza sessione
+- 5.1 `da fare` Statistiche: il «?» non spiega ciò che sta sotto il bordo dello schermo.
+- 5.2 `da fare` Errori di contenuto nelle lezioni salvate, da correggere con «C'è un errore?» e il libro davanti (utente): Moto parabolico (la pendenza della tangente dà la velocità), Mutazioni genomiche (trisomia = un cromosoma in più), Raft (Src acilata), ECG/EEG/EMG (elettromiografia). Da controllare: anticodone della selenocisteina, «massimo 40 kb».
+- 5.3 `da fare` Conversione sbagliata con un conto coerente (900/100); numeri composti a parole nelle spiegazioni; `[pag. N]` con lo stesso lettore degli altri rimandi.
+- 5.4 `da fare` Biblioteca: percorso sopra «Tutti i libri» e «Recenti»; fuoco dopo il filtro.
+- 5.5 `da verificare` Il test `rituali` rosso una volta sola (22/12), causa non trovata; dimensione testo massima e «Cerca aggiornamenti» sui dispositivi veri (utente).
+- 5.6 `da fare` Evidenziatore a frasi: oggi in prova e spento; giudizio dell'utente, poi accenderlo o toglierlo.
+
+## 6. Funzioni già decise, non cominciate
+- 6.1 **Fonti insieme** (libro come base, poi diapositive, dispense, foto), un pezzo per volta: record della fonte e collegamento a mano → lezione arricchita → piano senza doppioni → abbinamento proposto → quiz → selettore unico → ordine del docente → foto a mano. Fino al terzo pezzo non mettere libro e diapositive insieme in «Crea piano» (ore +120%).
+- 6.2 Rimandi a più fonti in tutta l'app (secondo tempo).
+- 6.3 Decisioni dell'utente ancora aperte: appunto eliminato qui e modificato là (oggi vince l'ultimo gesto); prova della pagina «Misura di Google Drive»; 4 aggiornamenti di Dependabot; chiave Gemini rifiutata (401); cartella «Calendario personale» in un altro account; ora dell'esame.
+- 6.4 Manutenzione di B: rami `claude/prova-ripresi` e `-2` da togliere, regole e bacheca su Drive, fogli di stile divisi (R4), ridisegno dei ripassi (R7).
+
+## 7. Dopo l'esame dell'11/01/2027
+- 7.1 Livello per argomento: da zero, da rinforzare, da ripassare (`progetti/2026-12-23-livello-per-argomento/`; studio di E sul suo ramo). Si anticipa solo se una sessione resta libera.
+- 7.2 Spiegazione e domande in una sola chiamata: 6 coppie alla cieca da giudicare (risparmio misurato 18,5%).
+- 7.3 Voto stimato contro voto vero; profilo di studio; quanti ripassi con un esame lontano.
+- 7.4 Entro il 06/01: chiedere se rinnovare il nullaosta ai subagenti.
+
+## 8. ULTIMA, fissata dall'utente · Personalità di Wind su misura
+**Richiesta (23/12):** «poter organizzare un profilo di personalità personalizzato dalle impostazioni nel quale si possano mettere insieme più personalità per un'esperienza più intima o più piena o più verosimile».
+- **Oggi:** 5 caratteri, uno per volta (Amichevole, Diretto, Coach, Professore, Ironico), in `CARATTERI_WIND`, 07-ia.ts. Ognuno ha una cosa che nota per prima. Ricerca e schede: `progetti/caratteri-wind.md`.
+- **Problema da risolvere:** alcuni si contraddicono (Professore impersonale / Diretto col tu; Diretto senza imperativi / Coach a imperativi). Sommarli dà un tono qualunque: già da solo il Diretto in lezione si riconosce 2 volte su 6.
+- **Prima proposta di B:** uno **principale** più una **sfumatura**, e la scelta di chi parla in ogni momento (lezione, errore, chat, pausa). Tre profili pronti e uno libero, con una frase d'esempio che cambia subito. Niente percentuali.
+- **Fermi:** cambia il tono, mai i fatti; se la risposta è sbagliata lo dice nella prima frase; Wind non si finge una persona.
+- **Passi:** 8.1 schizzo e frasi d'esempio all'utente → 8.2 prova alla cieca (mescolato si riconosce? i fatti restano uguali?) → 8.3 codice → 8.4 `ok` → 8.5 blindare.
