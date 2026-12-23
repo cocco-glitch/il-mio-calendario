@@ -292,6 +292,15 @@ const Pianificatore = (() => {
     const g = Math.round((Date.parse(esame + 'T12:00:00Z') - Date.parse(oggi + 'T12:00:00Z')) / 864e5);
     return Number.isFinite(g) ? clamp(Math.round(g * 3 / 10), 2, 7) : 7;
   };
+  const PAUSA_MIN = 5;
+  /** Un impegno allungato di `m` minuti prima e dopo, dentro lo stesso giorno. */
+  const scosta = (o: IntervalloOcc, m: number) => ({ inizio: o.inizio.slice(0, 11) + hhmm(Math.max(0, minDi(o.inizio.slice(11)) - m)), fine: o.fine.slice(0, 11) + hhmm(Math.min(1439, minDi(o.fine.slice(11)) + m)) });
+  /** 23/12: ore che il piano può davvero usare per gli argomenti (fino all'ultimo giorno di argomenti nuovi, tolte le pause e il margine del piano):
+   *  il numero che si legge in «Ricalcola». Le soglie di fattibilità restano su `oreDisponibili`. */
+  function oreUsabili(v: VincoliPianoAI, f: FattibilitaAI): number {
+    const b = applicaGuardRailBiologici(v.livelloIntensita || 2, v.profiloBio, v.personalizzata), fine = finestraFinale(v.dataTarget, giorniFin(v)).fineNuovi, p = v.personalizzata ? PAUSA_MIN : b.pausaMin;
+    return f.giorni.reduce((t, g) => { const m = Math.min(g.minuti * (1 - f.bufferPct), g.finestre.reduce((s, [x, y]) => s + y - x, 0) * b.bloccoMin / (b.bloccoMin + p)); return t + (g.data > fine || g.leggero || m < 30 ? 0 : m); }, 0) / 60;
+  }
   /** Capacità giorno per giorno da oggi a target−1 (target−1 = giorno leggero, massimo 60 minuti). */
   function capacita(v: VincoliPianoAI, oggi: string, occ: IntervalloOcc[], altri?: (d: string) => number, adesso?: string): GiornoCapacita[] {
     if (adesso) occ = occ.concat({ inizio: oggi + 'T00:00', fine: oggi + 'T' + adesso });   // B1: oggi, niente finestre già passate
@@ -299,10 +308,12 @@ const Pianificatore = (() => {
     const q0 = +v.quota! > 0 && +v.quota! < 1 ? +v.quota! : 0, gr = new Set(v.gruppo || []), occG = q0 && gr.size ? occ.filter(o => !o.pid || !gr.has(o.pid)) : occ;
     // la quota è di studio: ogni blocco porta la sua pausa (BRAC), che occupa la giornata come lo studio (blocco 45′ + 10′ → × 45/55)
     const bio = q0 && v.livelloIntensita ? applicaGuardRailBiologici(v.livelloIntensita, v.profiloBio, v.personalizzata) : null, q = bio ? q0 * bio.bloccoMin / (bio.bloccoMin + bio.pausaMin) : q0;
+    // 23/12: con la «Personalizzata» anche fra un piano e l'altro c'è almeno la pausa minima
+    const largo = v.personalizzata ? occ.map(o => o.pid ? { ...o, ...scosta(o, PAUSA_MIN) } : o) : occ;
     const messi: Record<string, number> = {}; if (v.giornata) for (const o of occ) if (o.pid) { const d = o.inizio.slice(0, 10); messi[d] = (messi[d] || 0) + minDi(o.fine.slice(11)) - minDi(o.inizio.slice(11)); }
     const somma = (f: [number, number][]) => f.reduce((s, x) => s + x[1] - x[0], 0);
     for (let d = oggi; d <= fine; d = piu(d, 1)) {
-      const fin = finestreLibere(v, d, occ), lib = somma(fin), al = Math.max(0, altri ? altri(d) || 0 : 0);
+      const fin = finestreLibere(v, d, largo), lib = somma(fin), al = Math.max(0, altri ? altri(d) || 0 : 0);
       const leggero = d === fine, max = leggero ? 60 : tetto;
       // piani-equità: con la quota, la sua parte dei minuti liberi del giorno senza i piani del gruppo (e senza gli altri piani)
       const parte = q ? Math.round(q * Math.max(0, (occG === occ ? lib : somma(finestreLibere(v, d, occG))) - al)) : Infinity;
@@ -651,16 +662,17 @@ const Pianificatore = (() => {
     }
     /** 23/12 (utente, «scelgo la B»): nella Personalizzata le ore scritte sono di studio, le pause si aggiungono. Se nella fascia non ci stanno,
      *  la pausa scende fino a 5′, solo quanto serve: si rifà il conto dopo ogni blocco sul posto e sullo studio che restano. */
-    let tettoG = 0, pausaMin = pausaBio; const medio = () => coda.reduce((t, c) => t + c.min, 0) / coda.length || maxB;
-    function pausaDopo(g: GiornoCapacita, da: number): number {
-      const resto = tettoG - (usato.get(g.data) || 0) + (g.poi || 0); if (!pers || pausaBio <= 5 || resto < 10) return pausaBio;
-      const libero = g.finestre.reduce((t, [a, b]) => t + Math.max(0, Math.min(b, lim) - Math.max(a, da)), 0), p = clamp(Math.floor((libero - resto) / Math.ceil(resto / medio())), 5, pausaBio);
-      pausaMin = Math.min(pausaMin, p); return p;
+    let tettoG = 0, pausaMin = pausaBio; const corta = pers && pausaBio > PAUSA_MIN, attesa = new Map<string, number>(), medio = () => coda.reduce((t, c) => t + c.min, 0) / coda.length || maxB;
+    function pausaDopo(g: GiornoCapacita, da: number, appena: number): number {
+      if (!corta) return pausaBio;
+      const resto = Math.min(tettoG - (usato.get(g.data) || 0), coda.reduce((t, c) => t + (nelGiorno(c, g.data) ? c.min : 0), -appena)) + (g.poi || 0); if (resto < 10) return pausaBio;   // solo lo studio che quel giorno può entrare davvero, non tutte le ore scritte
+      const libero = g.finestre.reduce((t, [a, b]) => t + Math.max(0, Math.min(b, lim) - Math.max(a, da)), 0); return clamp(Math.floor((libero - resto) / Math.ceil(resto / medio())), PAUSA_MIN, pausaBio);
     }
     function metti(g: GiornoCapacita, vo: VocePianoAI, min: number, dip = false): boolean {
       const ini = posto(g, min, dip); if (ini == null) return false;
       // B2: i ripassi FSRS brevi si fanno di seguito, senza pausa BRAC dopo ciascuno (la pausa resta dopo i blocchi di studio)
-      vo.ora = hhmm(ini); vo.min = min; usato.set(g.data, (usato.get(g.data) || 0) + min); cursore.set(g.data, ini + min + (vo.isRipassoFSRS ? 0 : pausaDopo(g, ini + min))); voci.get(g.data)!.push(vo);
+      if (ini === cursore.get(g.data)) pausaMin = Math.min(pausaMin, attesa.get(g.data) || pausaBio);   // la pausa conta solo se un blocco la segue davvero
+      vo.ora = hhmm(ini); vo.min = min; usato.set(g.data, (usato.get(g.data) || 0) + min); const p = vo.isRipassoFSRS ? 0 : pausaDopo(g, ini + min, vo.livelloCognitivo ? min : 0); attesa.set(g.data, p); cursore.set(g.data, ini + min + p); voci.get(g.data)!.push(vo);
       if (vo.livelloCognitivo && !vo.isRipassoFSRS && eAnal(vo.livelloCognitivo)) anal.set(g.data, (anal.get(g.data) || 0) + min);
       return true;
     }
@@ -674,19 +686,23 @@ const Pianificatore = (() => {
     // fase 12: ogni step ha il suo set finale (note, flashcard prioritarie, richiamo dei micro-step deboli) in un giorno cumulativo
     const cum = lavoro.filter(g => g.data >= fin.inizio && ![2, 3, 5, 6].includes(diff(g.data, v.dataTarget)));
     let finali: UnitaAI[] = [];
+    /** La data va bene per il compito: niente argomenti nuovi nella settimana finale (blocco 6), L3 e L4 qualche giorno dopo la lezione. */
+    const nelGiorno = (c: Compito, d: string): boolean => {
+      if (c.liv <= 2) return d <= fin.fineNuovi;
+      const l1 = dataL1.get(c.u.uid); if (!l1 || d > fin.fineNuovi && (fattiLiv.get(c.u.uid) || 0) < prec(3)) return false;   // nella settimana finale un argomento a metà non va avanti
+      const attesa = c.liv === 3 ? 2 : 4;
+      return d >= piu(l1, Math.min(attesa, Math.max(0, diff(l1, lavoro.length ? lavoro[lavoro.length - 1].data : l1))));
+    };
     const pronto = (c: Compito, d: string) => {
-      if (c.liv <= 2 && d > fin.fineNuovi) return false;   // blocco 6: nella settimana finale niente argomenti nuovi
+      if (!nelGiorno(c, d)) return false;
       if ((fattiLiv.get(c.u.uid) || 0) < prec(c.liv)) return false;   // 156: senza L2 (G2+) L3 segue L1
       if (c.parte > 1 && (fattiLiv.get(c.u.uid + '#' + c.liv) || 0) < c.parte - 1) return false;
-      if (c.liv === 1) return c.u.prereq.every(p => (fattiLiv.get(p) || 0) >= 1 || !argDi.has(p));
-      const l1 = dataL1.get(c.u.uid); if (!l1) return false;
-      const attesa = c.liv === 3 ? 2 : c.liv === 4 ? 4 : 0;
-      return d >= piu(l1, Math.min(attesa, Math.max(0, diff(l1, lavoro.length ? lavoro[lavoro.length - 1].data : l1))));
+      return c.liv === 1 ? c.u.prereq.every(p => (fattiLiv.get(p) || 0) >= 1 || !argDi.has(p)) : dataL1.has(c.u.uid);
     };
     /** D19: inizio del giorno che sovrappone di più lo studio alle fasce del cronotipo, dentro una finestra che lo contiene tutto
      *  (sposta, non toglie: altrimenti si parte dall'inizio come prima). A parità, il più presto. */
     function inizioNelPicco(g: GiornoCapacita, tetto: number): number | null {
-      const serve = Math.round((tetto + (pers && g.poi || 0)) * (1 + bio!.pausaMin / (pers ? medio() : bio!.bloccoMin)));
+      const serve = Math.round((tetto + (corta && g.poi || 0)) * (1 + bio!.pausaMin / (corta ? medio() : bio!.bloccoMin)));
       const w = g.finestre.map(([a, b]) => [a, Math.min(b, lim)]).find(([a, b]) => b - a >= serve); if (!w) return null;
       let meglio = w[0], top = -1;
       for (let s = w[0]; s < w[1]; s += 15) {
@@ -1125,7 +1141,7 @@ const Pianificatore = (() => {
     return { piano, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, errore: (m as any).errore };
   }
 
-  return { quotaFatta, livelliDi, daFare, NOMI_G, finestraFinale, chiuso, giorniFinaleDi, segnaliIper, materiaSk, occupatoDaEventi, occupatoDaApp, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
+  return { quotaFatta, livelliDi, daFare, NOMI_G, finestraFinale, chiuso, oreUsabili, giorniFinaleDi, segnaliIper, materiaSk, occupatoDaEventi, occupatoDaApp, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
     unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, fuoco, pagineStudio, ordineTopologico, ordineLogica, sanitizzaPrereq, intervalliFsrs, s0,
     compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, scala, LIMITE_SERA, MAX_TOKEN_MAPPA, pulisci, clamp, scartoPagine, LOGICHE,
     // v0.56 (BP5)

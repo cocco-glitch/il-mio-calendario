@@ -41,7 +41,7 @@ const Ricalcola = (() => {
       const x = await AdattaPiano.prepara(r.p, vv[i], undefined, { s: r.s, dip: { occupato: async () => messe, minutiAltriPiani: d => T - (parti[i].get(d) || 0) } }), n = x.n!;
       const via = new Set((n.lezioniFuori || []).concat((n.unitaFuori || []).map(u => u.uid)));
       for (const g of n.giorni) if (g.data >= oggi) for (const v of g.voci) if (v.ora && v.min && !Studio.stepFatto(v.k, r.p)) { const a = daDt(g.data + 'T' + v.ora); messe.push({ inizio: dtStr(a), fine: dtStr(piuMinuti(a, v.min)), pid: n.id }); }
-      out.push({ n, r, fuori: unita(r.p).filter(u => via.has(u.uid)), ore: x.r.fatt.oreNecessarie, disp: x.r.fatt.oreDisponibili });
+      out.push({ n, r, fuori: unita(r.p).filter(u => via.has(u.uid)), ore: x.r.fatt.oreNecessarie, disp: Pianificatore.oreUsabili(n.vincoliAI, x.r.fatt) });
     }
     const resto = out.map(x => 10 * x.fuori.length + (+(/\((\d+)\)/.exec(x.n.nota || '') || [])[1]! || 0)), t = resto.reduce((a, b) => a + b, 0); if (t < voto) { voto = t; meglio = out; }
     resto.forEach((x, i) => { if (x) forza[i] *= 1.8; });
@@ -133,7 +133,8 @@ const Ricalcola = (() => {
             h('span.pai-g-ore', null, k ? plurale(k, 'argomento fuori', 'argomenti fuori') + ' · servono ' + h1(s) + ', ne hai ' + h1(d) : 'Tutti gli argomenti' + (tempo(x) < .5 ? ', ma col ' + Math.round(tempo(x) * 100) + '% del tempo: ' + corte(x.e) : ' · ' + h1(s) + ' di studio invece di ' + h1(somma(base)))), h('span.pai-g-tolto', null, TAGLI[x.g])))); };
       svuota(esito); esito.append(...[
         h('section.card', null, h('div.ric-num', null, num(nFatti, 'già fatti'), num(resta, 'restano'), num(nf, 'fuori')),
-          h('p.ric-frase', null, h('b', null, nf ? 'Non ci sta tutto. ' : parziale ? 'Le lezioni ci stanno tutte, qualche quiz no. ' : 'Ci sta tutto. '), 'Servono ' + h1(servono) + ', ne hai ' + h1(hai) + ((nf || parziale) && servono <= hai ? ', ma ' + (+liv.value < 4 ? 'l’intensità scelta limita lezioni e quiz di ogni giorno' : 'non entrano tutte prima dell’esame') : '') + '.'),
+          h('p.ric-frase', null, h('b', null, nf ? 'Non ci sta tutto. ' : parziale ? 'Le lezioni ci stanno tutte, qualche quiz no. ' : 'Ci sta tutto. '), 'Servono ' + h1(servono) + ', ne hai ' + h1(hai) + ' prima dei ripassi finali'
+            + ((nf || parziale) && servono <= hai ? ', ma ' + (+liv.value < 4 ? 'l’intensità scelta limita lezioni e quiz di ogni giorno' : 'non entrano tutte prima dell’esame') : '') + '.'),
           e.filter(vicino).map(x => h('p.tenue', null, nomeMateria(x.n.vincoliAI.materiaCodice) + ': in questi ultimi giorni il piano non mette argomenti nuovi.')), avvisi.map(t => h('p.tenue.piccolo', null, t))),
         h('section.card', null, h('h3.card-titolo', null, piu ? 'La giornata di domani' : 'Il piano'),
           piu && tot ? h('div.ric-quote', { role: 'img', 'aria-label': e.map(x => nomeMateria(x.n.vincoliAI.materiaCodice) + ' ' + oreIt(di(x))).join(', ') }, e.map(x => di(x) ? h('i', { style: { '--c': coloreMateria(x.n.vincoliAI.materiaCodice), flex: String(di(x)) } }) : null)) : null,

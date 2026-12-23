@@ -27,7 +27,7 @@ const ContiRicalcolo = (() => {
   }
   /** 23/12 (rilievo di D): le ore scritte si riempiono davvero? Orari e pause possono tenere il giorno più pieno sotto: allora si dice quanto fa, contato sul calendario. */
   function coda(piani: PkPianoAI[], ore: number): string {
-    const m: Record<string, number> = {}; for (const p of piani) for (const g of p.giorni) for (const v of g.voci) m[g.data] = (m[g.data] ?? PianiAI.minutiAltriPiani(g.data)) + (v.min || 0);
+    const m: Record<string, number> = {}, oggi = ymd(new Date()); for (const p of piani) for (const g of p.giorni) if (g.data >= oggi) for (const v of g.voci) m[g.data] = (m[g.data] ?? PianiAI.minutiAltriPiani(g.data)) + (v.min || 0);
     const x = Math.max(0, ...Object.values(m)); const c = piani.reduce((t, p) => Math.min(t, p.pausa || 10), 10);
     return (x > ore * 60 - 30 ? 'Il piano usa comunque le tue ore' : 'Il giorno più pieno arriva a ' + durata(x).trim() + ' di studio') + (c < 10 ? ', con pause più corte, anche di ' + c + ' minuti.' : '.');
   }
