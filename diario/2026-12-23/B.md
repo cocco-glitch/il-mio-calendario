@@ -565,3 +565,6 @@
 
 ## 21:31Z
 - D su 6bff4dc5: figura sbagliata con numeri simili (12.1 → 2.1), già trovata anche da E; tre minori in 4.1.c. Elenco cieco delle figure salvato e passato a E. D ora: elenco cieco 3.3, poi C.
+
+## 21:32Z
+- UTENTE: (1) «Avvisami quando le figure automatiche sono pronte da provare sull’iPad»; (2) togliere «Ora le domande sullo schermo» a fine concetto, da rimodulare con le personalità: variabile, casuale, frasi diverse per carattere. A F (3.1.b) e segnato nel gruppo 8; E prepara come far provare le figure.
