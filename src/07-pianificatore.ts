@@ -33,6 +33,8 @@ interface VincoliPianoAI {
   personalizzata?: boolean;
   /** 156: gradino della scala scelto dall'utente (1 = tutto, 7 = compressione) e tagli che ne derivano (`scala`); assente = 1. */
   gradino?: number; taglio?: TaglioPiano;
+  /** 23/12 («Ricalcola»): i gradini tagliano dentro le ore scritte, senza allargare la giornata; `giornata` = le ore sono di tutti i piani attivi insieme. */
+  oreFisse?: boolean; giornata?: boolean;
   /** Piani-equità (18/12): wizard a più materie, parte (0–1) dei minuti liberi del giorno che spetta a questa materia, in proporzione alle
    *  ore che le servono, e i pid dei piani creati insieme (lei compresa). I minuti liberi si contano senza le sessioni del gruppo, così
    *  l'ordine di creazione non conta. Prima, dal gradino 3, ogni materia aveva tutta la giornata e la prima prendeva quasi tutto. */
@@ -100,7 +102,7 @@ interface SegnaliIper { illusioni: number; lucky: number; tassoErrore: number; r
 /** U-186: `piu_minuti` porta i valori nuovi già calcolati sulla capacità vera (ore al giorno e/o finestre); `sera` il limite serale. */
 interface RimedioAI { tipo: 'sopravvivenza' | 'piu_minuti' | 'sposta_data' | 'finale_breve' | 'sera'; testo: string; livelloObiettivo?: 1 | 2 | 3 | 4; minutiExtra?: number; nuovaData?: string; giorniFinale?: number;
   maxOreGiorno?: number; finestre?: FinestraSettimanale[]; limiteSera?: string; }
-interface GiornoCapacita { data: string; finestre: [number, number][]; minuti: number; leggero: boolean; }
+interface GiornoCapacita { data: string; finestre: [number, number][]; minuti: number; leggero: boolean; /** 23/12: minuti degli altri piani della giornata non ancora in calendario: serve posto anche a loro (pause della «Personalizzata»). */ poi?: number; }
 interface FattibilitaAI {
   stato: StatoFattibilita; rapporto: number; oreNecessarie: number; oreDisponibili: number; bufferPct: number;
   extraIper: boolean; giorni: GiornoCapacita[]; rimedi: RimedioAI[];
@@ -115,7 +117,15 @@ interface VocePianoAI extends VocePiano {
   isOffloading?: boolean; isDeload?: boolean;
   /** 22/12: dopo un «Ricalcola», misura della parte prima di togliere il lavoro già fatto e numero di parti del livello (AdattaPiano.stato). */
   intero?: [number, number];
+  /** 23/12: riconosciuta da «Ricalcola» (ora dell'ultimo lavoro svolto, in ms) perché lezione, quiz o carte erano già svolti. Non è una spunta; vale finché non la si
+   *  segna «da fare» dopo, anche se il quiz viene eliminato: lo studio c'è stato. */
+  mat?: number;
 }
+/** 23/12: un livello di un'unità nel piano com'è (AdattaPiano.stato): minuti totali e delle parti iniziate (fatto), ultimo livello della sessione (f), minuti
+ *  delle parti finite (fin) e parti ancora da fare (v). */
+/** Lavoro svolto in un materiale dell'unità `u` («piano~uid»): quando (ms) ogni parte vista, risposta o carta vista, su `tot`; prima scadenza FSRS. */
+interface Svolto { t: string; u: string; tt: number[]; tot: number; due?: string; ok?: number }
+interface LivelloSvolto { tot: number; fatto: number; data: string; m?: number; f?: number; fin: number; v: VocePianoAI[] }
 interface GiornoPianoAI extends GiornoPiano { voci: VocePianoAI[]; }
 interface PkPianoAI extends PkPiano {
   formato: 'pacchetto-studio'; origine: 'ai_neuro'; proprio: true; vincoliAI: VincoliPianoAI; statoFattibilita: StatoFattibilita;
@@ -130,6 +140,10 @@ interface PkPianoAI extends PkPiano {
   programma?: EsitoProgramma;
   /** 156: gradino della scala con cui è nato il piano (cosa toglie, unità fuori in G6, compresse in G7) e le unità rimaste fuori. */
   gradino?: { g: number; tolto: string; fuori?: string[]; compresse?: string[] }; unitaFuori?: UnitaAI[];
+  /** 23/12: uid con la lezione (o una sua parte) che non entra in calendario. */
+  lezioniFuori?: string[];
+  /** 23/12: pausa più corta usata nei giorni pieni della «Personalizzata» (minuti), se sotto quella normale. */
+  pausa?: number;
 }
 interface DipPianificatore {
   oggi: string;
@@ -270,12 +284,23 @@ const Pianificatore = (() => {
     return { inizio, fineNuovi: piu(inizio, -1) };
   }
   const giorniFin = (v: VincoliPianoAI) => v.giorniFinale == null ? 7 : v.giorniFinale;
+  /** 23/12: siamo già nella settimana finale, niente argomenti nuovi. */
+  const chiuso = ({ vincoliAI: v }: PkPianoAI, oggi: string) => finestraFinale(v.dataTarget, giorniFin(v)).fineNuovi < oggi;
   /** Scout B2 19/12: settimana finale proporzionale ai giorni rimasti, decisa alla creazione del piano e salvata nei vincoli; si ricalcola solo se «Ore e livello» sposta la data (B2, 20/12).
    *  30 % dei giorni da oggi all'esame, tra 2 e 7: 9 giorni → 3, 15 → 5, da 23 in su → 7. Con 7 fissi un esame a 9 giorni lasciava 0 h agli argomenti nuovi. */
   const giorniFinaleDi = (oggi: string, esame: string): number => {
     const g = Math.round((Date.parse(esame + 'T12:00:00Z') - Date.parse(oggi + 'T12:00:00Z')) / 864e5);
     return Number.isFinite(g) ? clamp(Math.round(g * 3 / 10), 2, 7) : 7;
   };
+  const PAUSA_MIN = 5;
+  /** Un impegno allungato di `m` minuti prima e dopo, dentro lo stesso giorno. */
+  const scosta = (o: IntervalloOcc, m: number) => ({ inizio: o.inizio.slice(0, 11) + hhmm(Math.max(0, minDi(o.inizio.slice(11)) - m)), fine: o.fine.slice(0, 11) + hhmm(Math.min(1439, minDi(o.fine.slice(11)) + m)) });
+  /** 23/12: ore che il piano può davvero usare per gli argomenti (fino all'ultimo giorno di argomenti nuovi, tolte le pause e il margine del piano):
+   *  il numero che si legge in «Ricalcola». Le soglie di fattibilità restano su `oreDisponibili`. */
+  function oreUsabili(v: VincoliPianoAI, f: FattibilitaAI): number {
+    const b = applicaGuardRailBiologici(v.livelloIntensita || 2, v.profiloBio, v.personalizzata), fine = finestraFinale(v.dataTarget, giorniFin(v)).fineNuovi, p = v.personalizzata ? PAUSA_MIN : b.pausaMin;
+    return f.giorni.reduce((t, g) => { const m = Math.min(g.minuti * (1 - f.bufferPct), g.finestre.reduce((s, [x, y]) => s + y - x, 0) * b.bloccoMin / (b.bloccoMin + p)); return t + (g.data > fine || g.leggero || m < 30 ? 0 : m); }, 0) / 60;
+  }
   /** Capacità giorno per giorno da oggi a target−1 (target−1 = giorno leggero, massimo 60 minuti). */
   function capacita(v: VincoliPianoAI, oggi: string, occ: IntervalloOcc[], altri?: (d: string) => number, adesso?: string): GiornoCapacita[] {
     if (adesso) occ = occ.concat({ inizio: oggi + 'T00:00', fine: oggi + 'T' + adesso });   // B1: oggi, niente finestre già passate
@@ -283,13 +308,16 @@ const Pianificatore = (() => {
     const q0 = +v.quota! > 0 && +v.quota! < 1 ? +v.quota! : 0, gr = new Set(v.gruppo || []), occG = q0 && gr.size ? occ.filter(o => !o.pid || !gr.has(o.pid)) : occ;
     // la quota è di studio: ogni blocco porta la sua pausa (BRAC), che occupa la giornata come lo studio (blocco 45′ + 10′ → × 45/55)
     const bio = q0 && v.livelloIntensita ? applicaGuardRailBiologici(v.livelloIntensita, v.profiloBio, v.personalizzata) : null, q = bio ? q0 * bio.bloccoMin / (bio.bloccoMin + bio.pausaMin) : q0;
+    // 23/12: con la «Personalizzata» anche fra un piano e l'altro c'è almeno la pausa minima
+    const largo = v.personalizzata ? occ.map(o => o.pid ? { ...o, ...scosta(o, PAUSA_MIN) } : o) : occ;
+    const messi: Record<string, number> = {}; if (v.giornata) for (const o of occ) if (o.pid) { const d = o.inizio.slice(0, 10); messi[d] = (messi[d] || 0) + minDi(o.fine.slice(11)) - minDi(o.inizio.slice(11)); }
     const somma = (f: [number, number][]) => f.reduce((s, x) => s + x[1] - x[0], 0);
     for (let d = oggi; d <= fine; d = piu(d, 1)) {
-      const fin = finestreLibere(v, d, occ), lib = somma(fin), al = Math.max(0, altri ? altri(d) || 0 : 0);
+      const fin = finestreLibere(v, d, largo), lib = somma(fin), al = Math.max(0, altri ? altri(d) || 0 : 0);
       const leggero = d === fine, max = leggero ? 60 : tetto;
       // piani-equità: con la quota, la sua parte dei minuti liberi del giorno senza i piani del gruppo (e senza gli altri piani)
       const parte = q ? Math.round(q * Math.max(0, (occG === occ ? lib : somma(finestreLibere(v, d, occG))) - al)) : Infinity;
-      out.push({ data: d, finestre: fin, minuti: Math.max(0, Math.min(lib, max - al, parte)), leggero });
+      out.push({ data: d, finestre: fin, minuti: Math.max(0, Math.min(lib, max - al, parte)), leggero, ...(v.giornata && al > (messi[d] || 0) ? { poi: al - (messi[d] || 0) } : {}) });
     }
     return out;
   }
@@ -300,6 +328,8 @@ const Pianificatore = (() => {
   const nRip = (v: VincoliPianoAI): number => v.taglio && v.taglio.ripassi != null ? v.taglio.ripassi : 4;
   /** 156 G7: fattore di compressione del livello l di un'unità (L1 lezione, gli altri quiz). */
   const zLiv = (u: UnitaAI, l: number): number => { const z = l === 1 ? u.zL1 : u.zQ; return z == null ? 1 : clamp(z, 0, 1); };
+  /** 23/12: un argomento col quiz andato male (sotto il 60% di giuste, «uid~D» in `fatti`) tiene almeno questi ripassi con qualunque taglio. 0 = decide solo il taglio. */
+  const RIPASSI_DEBOLI = 2;
   /** B2: minuti di UN ripasso FSRS = quota ripasso di L1 divisa sugli intervalli, minimo 5 (prima 15: 4 ripassi × 15 min per unità
    *  valevano quasi quanto lo studio nuovo e riempivano i giorni corti). */
   const minRipasso = (u: UnitaAI, molt: number) => Math.max(5, Math.round((u.minutiBase || 0) * molt * QUOTE[0] * QUOTA_RIPASSO / 20) * 5);
@@ -321,7 +351,7 @@ const Pianificatore = (() => {
     const ob = clamp(obiettivo || v.livelloObiettivo || 4, 1, 4), LV = livelliDi(v, ob), nr = nRip(v);   // 156: livelli e ripassi del gradino
     if (maxB) {
       const m2 = (MOLT[v.livelloPartenza] || 1) * (seg && seg.attiva ? 1.2 : 1);   // come compilaTimelineNeuro
-      return arr1((unita || []).reduce((s, u) => s + gruppiLiv(u, LV, m2).reduce((t, g) => { const x = pezzi(g.min, maxB); return t + x.n * x.m; }, 0)
+      return arr1((unita || []).reduce((s, u) => s + gruppiLiv(u, LV, m2).reduce((t, g) => { const x = pezzi(g.min, maxB); return g.min ? t + x.n * x.m : t; }, 0)
         + minRipasso(u, m2) * nr, 0) / 60);
     }
     const molt = MOLT[v.livelloPartenza] || 1;
@@ -330,7 +360,9 @@ const Pianificatore = (() => {
   }
 
   // ---------- Stadio 1: fattibilità (0 token) ----------
-  type CtxFatt = { oggi: string; adesso?: string; occupato?: IntervalloOcc[]; minutiAltriPiani?: (d: string) => number; segnali?: SegnaliIper | null };
+  type CtxFatt = { oggi: string; adesso?: string; occupato?: IntervalloOcc[]; minutiAltriPiani?: (d: string) => number; segnali?: SegnaliIper | null;
+    /** 23/12: lavoro già fatto, e il calendario vero: true se lascia fuori delle lezioni (la stima non dice «ci sta» da sola). */
+    fatti?: DipPianificatore['fatti']; fuori?: (v: VincoliPianoAI, u: UnitaAI[], f: FattibilitaAI) => boolean };
   /** Ore disponibili per gli argomenti nuovi (fino a fineNuovi, buffer 85%) e capacità giorno per giorno. */
   function misura(v: VincoliPianoAI, ctx: CtxFatt): { giorni: GiornoCapacita[]; disp: number; n: number } {
     const giorni = capacita(v, ctx.oggi, ctx.occupato || [], ctx.minutiAltriPiani, ctx.adesso), fin = finestraFinale(v.dataTarget, giorniFin(v));
@@ -545,7 +577,19 @@ const Pianificatore = (() => {
   /** B2: blocco massimo = 25° percentile del tempo utile dei giorni di lavoro meno 10 minuti per i ripassi, tra 30 e 50 minuti. */
   const bloccoMax = (giorni: GiornoCapacita[], buffer: number, u = giorni.filter(g => !g.leggero).map(g => utile(g.minuti, buffer)).filter(x => x).sort((a, b) => a - b)) => clamp(u[(u.length - 1) >> 2] - 10 || 50, 30, 50);
 
-  function compilaTimelineNeuro(unita0: UnitaAI[], v: VincoliPianoAI, f: FattibilitaAI, seg: SegnaliIper | null, o: { oggi: string; pid: string; titolo?: string; ritenzione?: number; intervallo?: (s: number, r: number) => number; fatti?: DipPianificatore['fatti']; rev?: number }): PkPianoAI {
+  /** Quota già fatta (0–1) dei livelli `lv` di un'unità, pesata con i minuti dei livelli. */
+  function quotaFatta(fatti: NonNullable<DipPianificatore['fatti']>, uid: string, lv: number[]): number {
+    let t = 0, n = 0; for (const l of lv) { const x = fatti[uid + '~L' + l]; n += QUOTE[l - 1]; if (x) t += QUOTE[l - 1] * clamp(x.quota, 0, 1); } return n ? t / n : 0;
+  }
+  /** B: si misura solo il lavoro che manca, sui livelli che il piano ha davvero (23/12: senza il livello 2 un'unità finita contava ancora il 25%). */
+  const resta = (u: UnitaAI[], v: VincoliPianoAI, fatti?: DipPianificatore['fatti']): UnitaAI[] =>
+    fatti ? u.map(x => ({ ...x, minutiBase: x.minutiBase * (1 - quotaFatta(fatti, x.uid, livelliDi(v, clamp(v.livelloObiettivo || 4, 1, 4)))) })) : u;
+
+  /** 23/12: minuti di studio che mancano (per dividere la giornata fra più piani). */
+  const daFare = (v: VincoliPianoAI, u: UnitaAI[], fatti?: DipPianificatore['fatti']): number => oreNecessarie(resta(u, v, fatti), v, null) * 60;
+
+  /** 23/12: `davanti` = secondo giro, se nel primo restano fuori delle lezioni: le lezioni prima dei quiz e anche nei ritagli sotto i 30′. */
+  function compilaTimelineNeuro(unita0: UnitaAI[], v: VincoliPianoAI, f: FattibilitaAI, seg: SegnaliIper | null, o: { oggi: string; pid: string; titolo?: string; ritenzione?: number; intervallo?: (s: number, r: number) => number; fatti?: DipPianificatore['fatti']; rev?: number }, davanti = false): PkPianoAI {
     const unita = sanitizzaPrereq(unita0 || []);
     const ob = clamp(v.livelloObiettivo || 4, 1, 4), molt = (MOLT[v.livelloPartenza] || 1) * (seg && seg.attiva ? 1.2 : 1);
     const cod = String(v.materiaCodice || 'X').toUpperCase().replace(/[^A-Z]/g, '') || 'X', pidC = o.pid.replace(/^ai-/, '');
@@ -554,7 +598,8 @@ const Pianificatore = (() => {
     let prima: UnitaAI | undefined;   // voce 4b: unità dell'ultimo compito in calendario (affinità di «argomento» e «misto»)
     // v0.56 (BP5): con un livello di intensità → hard cap analitico (L1+L3), pause Wakeful Rest BRAC, calo di dopo pranzo (per cronotipo) senza teoria/calcolo
     const bio = v.livelloIntensita ? applicaGuardRailBiologici(v.livelloIntensita, v.profiloBio, v.personalizzata) : null;
-    const capAnal = bio ? MATRICE_LIVELLI[bio.livello - 1].capSforzoAnaliticoMin : Infinity, pausaBio = bio ? bio.pausaMin : 0;
+    const pers = !!v.personalizzata, capAnal = bio && !pers ? MATRICE_LIVELLI[bio.livello - 1].capSforzoAnaliticoMin : Infinity,   // 23/12: con la Personalizzata valgono le ore scelte, senza tetto nascosto
+      pausaBio = bio ? bio.pausaMin : 0;
     const anal = new Map<string, number>(), eAnal = (l: number) => l === 1 || l === 3;
     const ref = (u: UnitaAI): SorgenteRef | undefined => u.fileId ? { fileId: u.fileId, nomeFile: u.nomeFile || '', pagine: pagineStudio(u) || [] } : undefined;
     // coda dei compiti: L1→L2 subito, L3 almeno 2 giorni dopo L1, L4 almeno 4 (interleaving con le unità successive)
@@ -564,39 +609,47 @@ const Pianificatore = (() => {
     const DIP = bio ? dipCronotipo(crono) : DIP_BASE;   // D19 (D): il calo di dopo pranzo segue il cronotipo (±30′)
     const lim = limite(v);   // U-186
     const LV = livelliDi(v, ob), prec = (l: number) => LV[LV.indexOf(l) - 1] || 0, strum = !!(v.taglio && v.taglio.strumenti);   // 156
-    for (const u of ordine) for (const gr of gruppiLiv(u, LV, molt)) {
-      const { n, m } = pezzi(gr.min, maxB);
-      for (let p = 1; p <= n; p++) coda.push({ u, liv: gr.l as 1 | 2 | 3 | 4, fino: gr.f, parte: p, parti: n, min: m, ordine: ord++ });
-    }
     const giorni = f.giorni.filter(g => g.minuti > 0 || g.leggero), lavoro = giorni.filter(g => !g.leggero);
     const voci = new Map<string, VocePianoAI[]>(giorni.map(g => [g.data, []]));
     const usato = new Map<string, number>(), cursore = new Map<string, number>();
     const dataL1 = new Map<string, string>(), fattiLiv = new Map<string, number>();   // uid → ultimo livello completato
-    const ripassi: { data: string; voce: VocePianoAI }[] = [];
+    type Ripasso = { data: string; voce: VocePianoAI; /** arretrati e unità già fatte: quanto è dimenticata (giorni passati ÷ primo intervallo) */ w?: number; gg: number; poi: Ripasso[] };
+    const ripassi: Ripasso[] = [];
     const ultimo = giorni.length ? giorni[giorni.length - 1].data : piu(v.dataTarget, -1);
     const fatti = o.fatti || {};
     /** Compito chiuso (L1 completo → data dei ripassi FSRS, saltando quelli già fatti). */
     function chiudi(c: Compito, d: string): void {
       fattiLiv.set(c.u.uid + '#' + c.liv, c.parte);
       if (c.parte < c.parti) return;
-      fattiLiv.set(c.u.uid, c.fino);   // 157 fase 4: un gruppo L1–L4 chiude tutti i suoi livelli
+      fattiLiv.set(c.u.uid, Math.max(fattiLiv.get(c.u.uid) || 0, c.fino));   // 157 fase 4: un gruppo L1–L4 chiude tutti i suoi livelli
       if (c.liv > 1) return;
       dataL1.set(c.u.uid, d);
-      const min = minRipasso(c.u, molt);
-      intervalliFsrs(s0(v.archetipo, c.u.densita, errori || !!c.u.priorita), o.ritenzione, o.intervallo).slice(0, nRip(v)).forEach((gg, i) => {
-        const d0r = piu(d, gg), dr = (giorni.find(x => x.data >= d0r) || { data: '' }).data; if (!dr || dr > ultimo || fatti[c.u.uid + '~R' + (i + 1)]) return;
-        ripassi.push({ data: dr, voce: { k: cod + '~' + pidC + '~' + c.u.uid + '~R' + (i + 1), t: '🔁 Ripasso ' + (i + 1) + ' · ' + c.u.titolo, uid: c.u.uid, livelloCognitivo: 1, isRipassoFSRS: true, min, sorgenteRef: ref(c.u) } });
-      });
+      const min = minRipasso(c.u, molt), iv = intervalliFsrs(s0(v.archetipo, c.u.densita, errori || !!c.u.priorita), o.ritenzione, o.intervallo), noto = fatti[c.u.uid + '~L1'], inizio = giorni.length ? giorni[0].data : '';
+      let l: Ripasso[] = iv.slice(0, Math.max(nRip(v), fatti[c.u.uid + '~D'] ? RIPASSI_DEBOLI : 0)).map((gg, i) => ({ data: piu(d, gg), gg, poi: [], voce: { k: cod + '~' + pidC + '~' + c.u.uid + '~R' + (i + 1), t: '🔁 Ripasso ' + (i + 1) + ' · ' + c.u.titolo, uid: c.u.uid, livelloCognitivo: 1 as const, isRipassoFSRS: true, min, sorgenteRef: ref(c.u) } }))
+        .filter((_, i) => !fatti[c.u.uid + '~R' + (i + 1)]);
+      if (noto && l.length) {   // 23/12: già studiata prima di oggi. Si parte dal primo ripasso non fatto e gli altri seguono da lì, con i loro intervalli: uno saltato non è uno fatto
+        l[0].w = diff(d, inizio) / iv[0]; l[0].poi = l.slice(1); l.length = 1;
+        const scade = fatti[c.u.uid + '~C']; if (scade) l[0].data = scade.data;   // le carte dell'unità hanno la loro scadenza vera
+      }
+      ripassi.push(...l.filter(x => x.data <= ultimo));
+    }
+    for (const u of ordine) {
+      // 23/12: un livello già finito non entra in una sessione unita (lezione fatta e quiz no: resta «L2–L4», non «L1–L4»)
+      const manca = LV.filter(l => { const x = fatti[u.uid + '~L' + l]; if (!x || x.quota < 1) return true; chiudi({ u, liv: l, fino: l, parte: 1, parti: 1, min: 0, ordine: 0 } as Compito, x.data); return false; });
+      for (const gr of gruppiLiv(u, manca, molt)) {
+        const { n, m } = pezzi(gr.min, maxB);
+        for (let p = 1; p <= n; p++) coda.push({ u, liv: gr.l as 1 | 2 | 3 | 4, fino: gr.f, parte: p, parti: n, min: m, ordine: ord++ });
+      }
     }
     // B (ricalcolo): le parti già studiate escono dalla coda; quella a metà resta con i soli minuti mancanti
     for (const c of coda.slice()) {
-      const f0 = fatti[c.u.uid + '~L' + c.liv]; if (!f0) continue;
-      const q = clamp(f0.quota, 0, 1) * c.parti; c.intero = [c.min, c.parti];
-      if (c.parte <= Math.floor(q + 1e-9)) { coda.splice(coda.indexOf(c), 1); chiudi(c, f0.data); }
+      const q = quotaFatta(fatti, c.u.uid, LV.filter(l => l >= c.liv && l <= c.fino)) * c.parti; if (!q) continue;
+      c.intero = [c.min, c.parti];
+      if (c.parte <= Math.floor(q + 1e-9)) { coda.splice(coda.indexOf(c), 1); chiudi(c, (fatti[c.u.uid + '~L' + c.liv] || { data: o.oggi }).data); }
       else if (c.parte === Math.floor(q) + 1 && q % 1 > 0.05) c.min = Math.max(15, Math.round(c.min * (1 - q % 1) / 5) * 5);
     }
     /** 23/12 (B-3): il calo di dopo pranzo vale solo se nel giorno resta mezz'ora fuori dal calo; se no si studia lì, meglio che un piano vuoto. */
-    const conCalo = (g: GiornoCapacita, da = 0) => g.finestre.reduce((s, [a, b]) => (b = Math.min(b, lim), s + Math.max(0, Math.min(b, da || DIP[0]) - a) * (da ? 0 : 1) + Math.max(0, b - Math.max(a, DIP[1]))), 0) >= 30;
+    const conCalo = (g: GiornoCapacita, da = 0) => !(pers && coda.length) && g.finestre.reduce((s, [a, b]) => (b = Math.min(b, lim), s + Math.max(0, Math.min(b, da || DIP[0]) - a) * (da ? 0 : 1) + Math.max(0, b - Math.max(a, DIP[1]))), 0) >= 30;
     /** Trova un orario libero di `min` minuti nelle finestre del giorno (in sequenza). */
     function posto(g: GiornoCapacita, min: number, dip = false): number | null {
       const c = cursore.get(g.data) || 0;
@@ -607,10 +660,22 @@ const Pianificatore = (() => {
       }
       return null;
     }
+    /** 23/12 (utente, «scelgo la B»): nella Personalizzata le ore scritte sono di studio, le pause si aggiungono. Se nella fascia non ci stanno,
+     *  la pausa scende fino a 5′, solo quanto serve: si rifà il conto dopo ogni blocco sul posto e sullo studio che restano. */
+    let tettoG = 0, pausaMin = pausaBio; const corta = pers && pausaBio > PAUSA_MIN, attesa = new Map<string, number>(), medio = () => coda.reduce((t, c) => t + c.min, 0) / coda.length || maxB;
+    function pausaDopo(g: GiornoCapacita, da: number, appena: number): number {
+      if (!corta) return pausaBio;
+      // solo lo studio che quel giorno può entrare davvero, non tutte le ore scritte; quante pause servono si conta sulla durata media di quei blocchi
+      let min = -appena, n = appena ? -1 : 0; for (const c of coda) if (nelGiorno(c, g.data)) { min += c.min; n++; }
+      const mio = Math.max(0, Math.min(tettoG - (usato.get(g.data) || 0), min)), poi = g.poi || 0, resto = mio + poi; if (!resto) return pausaBio;
+      const libero = g.finestre.reduce((t, [a, b]) => t + Math.max(0, Math.min(b, lim) - Math.max(a, da)), 0), pause = Math.ceil((min > 0 ? mio * n / min : 0) + poi / medio());
+      return clamp(Math.floor((libero - resto) / Math.max(1, pause)), PAUSA_MIN, pausaBio);
+    }
     function metti(g: GiornoCapacita, vo: VocePianoAI, min: number, dip = false): boolean {
       const ini = posto(g, min, dip); if (ini == null) return false;
       // B2: i ripassi FSRS brevi si fanno di seguito, senza pausa BRAC dopo ciascuno (la pausa resta dopo i blocchi di studio)
-      vo.ora = hhmm(ini); vo.min = min; cursore.set(g.data, ini + min + (vo.isRipassoFSRS ? 0 : pausaBio)); usato.set(g.data, (usato.get(g.data) || 0) + min); voci.get(g.data)!.push(vo);
+      if (ini === cursore.get(g.data)) pausaMin = Math.min(pausaMin, attesa.get(g.data) || pausaBio);   // la pausa conta solo se un blocco la segue davvero
+      vo.ora = hhmm(ini); vo.min = min; usato.set(g.data, (usato.get(g.data) || 0) + min); const p = vo.isRipassoFSRS ? 0 : pausaDopo(g, ini + min, vo.livelloCognitivo ? min : 0); attesa.set(g.data, p); cursore.set(g.data, ini + min + p); voci.get(g.data)!.push(vo);
       if (vo.livelloCognitivo && !vo.isRipassoFSRS && eAnal(vo.livelloCognitivo)) anal.set(g.data, (anal.get(g.data) || 0) + min);
       return true;
     }
@@ -624,19 +689,23 @@ const Pianificatore = (() => {
     // fase 12: ogni step ha il suo set finale (note, flashcard prioritarie, richiamo dei micro-step deboli) in un giorno cumulativo
     const cum = lavoro.filter(g => g.data >= fin.inizio && ![2, 3, 5, 6].includes(diff(g.data, v.dataTarget)));
     let finali: UnitaAI[] = [];
+    /** La data va bene per il compito: niente argomenti nuovi nella settimana finale (blocco 6), L3 e L4 qualche giorno dopo la lezione. */
+    const nelGiorno = (c: Compito, d: string): boolean => {
+      if (c.liv <= 2) return d <= fin.fineNuovi;
+      const l1 = dataL1.get(c.u.uid); if (!l1 || d > fin.fineNuovi && (fattiLiv.get(c.u.uid) || 0) < prec(3)) return false;   // nella settimana finale un argomento a metà non va avanti
+      const attesa = c.liv === 3 ? 2 : 4;
+      return d >= piu(l1, Math.min(attesa, Math.max(0, diff(l1, lavoro.length ? lavoro[lavoro.length - 1].data : l1))));
+    };
     const pronto = (c: Compito, d: string) => {
-      if (c.liv <= 2 && d > fin.fineNuovi) return false;   // blocco 6: nella settimana finale niente argomenti nuovi
+      if (!nelGiorno(c, d)) return false;
       if ((fattiLiv.get(c.u.uid) || 0) < prec(c.liv)) return false;   // 156: senza L2 (G2+) L3 segue L1
       if (c.parte > 1 && (fattiLiv.get(c.u.uid + '#' + c.liv) || 0) < c.parte - 1) return false;
-      if (c.liv === 1) return c.u.prereq.every(p => (fattiLiv.get(p) || 0) >= 1 || !unita.some(x => x.uid === p));
-      const l1 = dataL1.get(c.u.uid); if (!l1) return false;
-      const attesa = c.liv === 3 ? 2 : c.liv === 4 ? 4 : 0;
-      return d >= piu(l1, Math.min(attesa, Math.max(0, diff(l1, lavoro.length ? lavoro[lavoro.length - 1].data : l1))));
+      return c.liv === 1 ? c.u.prereq.every(p => (fattiLiv.get(p) || 0) >= 1 || !argDi.has(p)) : dataL1.has(c.u.uid);
     };
     /** D19: inizio del giorno che sovrappone di più lo studio alle fasce del cronotipo, dentro una finestra che lo contiene tutto
      *  (sposta, non toglie: altrimenti si parte dall'inizio come prima). A parità, il più presto. */
     function inizioNelPicco(g: GiornoCapacita, tetto: number): number | null {
-      const serve = Math.round(tetto * (1 + bio!.pausaMin / bio!.bloccoMin));
+      const serve = Math.round((tetto + (corta && g.poi || 0)) * (1 + bio!.pausaMin / (corta ? medio() : bio!.bloccoMin)));
       const w = g.finestre.map(([a, b]) => [a, Math.min(b, lim)]).find(([a, b]) => b - a >= serve); if (!w) return null;
       let meglio = w[0], top = -1;
       for (let s = w[0]; s < w[1]; s += 15) {
@@ -648,15 +717,23 @@ const Pianificatore = (() => {
       return meglio > g.finestre[0][0] ? meglio : null;
     }
     for (const g of lavoro) {
-      const tetto = Math.floor(g.minuti * (1 - f.bufferPct));
+      const tetto = tettoG = Math.floor(g.minuti * (1 - f.bufferPct));
       if (bio && v.profiloBio && !cursore.has(g.data)) { const s = inizioNelPicco(g, tetto); if (s != null) cursore.set(g.data, s); }
       // 1) ancoraggi FSRS del giorno (brevi, prima di tutto)
       // B2: finché c'è studio in coda i ripassi lasciano posto a un blocco intero; quelli in più (o in un giorno senza studio) slittano al giorno dopo
-      for (const r of misto(ripassi.filter(x => x.data && x.data <= g.data))) r.data = r.voce.min! <= tetto - (usato.get(g.data) || 0) - (coda.length ? maxB : 0) && metti(g, r.voce, r.voce.min!) ? '' : piu(g.data, 1);
+      // 23/12: gli arretrati hanno un tetto (20% del giorno, o quanto serve per smaltirli prima della settimana finale), dal più dimenticato; mai due volte la stessa unità
+      const oggiR = ripassi.filter(x => x.data && x.data <= g.data), vecchi = oggiR.filter(x => x.w != null).sort((a, b) => b.w! - a.w!), viste = new Set<string>();
+      let arretrati = Math.max(tetto * 0.2, vecchi.reduce((t, x) => t + x.voce.min!, 0) / Math.max(1, lavoro.filter(x => x.data >= g.data && x.data <= fin.fineNuovi).length));
+      for (const r of misto(oggiR.filter(x => x.w == null)).concat(vecchi)) {
+        const m = r.voce.min!, u = r.voce.uid!; r.data = piu(g.data, 1);
+        if (viste.has(u) || r.w != null && arretrati <= 0 || m > tetto - (usato.get(g.data) || 0) - (coda.length ? maxB : 0) || !metti(g, r.voce, m)) continue;
+        r.data = ''; viste.add(u); if (r.w != null) arretrati -= m;
+        const [n, ...poi] = r.poi; if (n) ripassi.push({ ...n, data: piu(g.data, n.gg - r.gg), w: r.w, poi });
+      }
       // 2) compiti: alterna «nuovo» (L1–L2) e «profondo» (L3–L4)
       let profondo = false, capRaggiunto = false, nDip = 0;
       for (let giri = 0; giri < 200; giri++) {
-        const resto = tetto - (usato.get(g.data) || 0); if (resto < 30) break;
+        const resto = tetto - (usato.get(g.data) || 0); if (resto < (davanti ? 10 : 30)) break;   // secondo giro: anche una parte corta (24′) entra nei minuti rimasti
         if (bio) {   // BP5 §1.3: se il cursore cade nel dip post-prandiale, solo flashcard a bassa frizione e cue Cornell
           const ini = posto(g, 15, true);
           if (ini != null && ini >= DIP[0] && ini < DIP[1] && conCalo(g)) {
@@ -674,7 +751,7 @@ const Pianificatore = (() => {
         // voce 4b: affinità prima della catena: «argomento» resta sull'argomento dell'ultimo compito, «misto» ne cambia restando nel capitolo
         const aff = (c: Compito) => lg === 'argomento' ? c.u.arg === prima!.arg : c.u.arg !== prima!.arg && c.u.sezione === prima!.sezione;
         const pool = prima && (lg === 'argomento' || lg === 'misto') && pronti.some(aff) ? pronti.filter(aff) : pronti;
-        const pref = pool.find(c => (c.liv >= 3) === profondo && adatto(c)) || pool.find(adatto) || pool.find(c => (c.liv >= 3) === profondo) || pool[0];
+        const pref = davanti && pronti.find(c => c.liv === 1) || pool.find(c => (c.liv >= 3) === profondo && adatto(c)) || pool.find(adatto) || pool.find(c => (c.liv >= 3) === profondo) || pool[0];
         const k = cod + '~' + pidC + '~' + pref.u.uid + '~L' + pref.liv + (pref.parti > 1 ? '-' + pref.parte : '') + (o.rev ? '.r' + o.rev : '');
         const multi = pref.fino > pref.liv;   // 157 fase 4: sessione con più livelli (unità brevi)
         const vo: VocePianoAI = { k, t: pref.u.titolo + ' · L' + pref.liv + (multi ? '–L' + pref.fino : '') + ' ' + NOMI_LIV[pref.liv] + (multi ? ' → ' + NOMI_LIV[pref.fino] : '') + (pref.parti > 1 ? ' (' + pref.parte + '/' + pref.parti + ')' : ''), uid: pref.u.uid, livelloCognitivo: pref.liv, ...(multi ? { livelloFino: pref.fino } : {}), sorgenteRef: ref(pref.u) };
@@ -704,10 +781,12 @@ const Pianificatore = (() => {
       const buf = Math.min(Math.round(g.minuti * f.bufferPct / 5) * 5, g.minuti - (usato.get(g.data) || 0));
       if (f.bufferPct > 0 && buf >= 20) metti(g, { k: cod + '~' + pidC + '~BUF~' + g.data.replace(/-/g, ''), t: '🧩 Buffer (recupero o anticipo)', isBuffer: true, speciale: true }, buf);
     }
+    if (!davanti && coda.some(c => c.liv === 1)) return compilaTimelineNeuro(unita0, v, f, seg, o, true);
     // giorno leggero (target−1): solo ripassi e riposo attivo, massimo 60 minuti
-    const leg = giorni.find(g => g.leggero);
+    const leg = giorni.find(g => g.leggero); tettoG = 0;
     if (leg) {
-      for (const r of ripassi.filter(x => x.data && x.data <= leg.data)) if (r.voce.min! <= 60 - (usato.get(leg.data) || 0) && metti(leg, r.voce, r.voce.min!)) r.data = '';
+      const visti = new Set<string>();
+      for (const r of ripassi.filter(x => x.data && x.data <= leg.data)) if (!visti.has(r.voce.uid!) && r.voce.min! <= 60 - (usato.get(leg.data) || 0) && metti(leg, r.voce, r.voce.min!)) { r.data = ''; visti.add(r.voce.uid!); }
       voci.get(leg.data)!.push({ k: cod + '~' + pidC + '~RIPOSO', t: '🌿 Riposo attivo (Wakeful Rest): niente studio nuovo', speciale: true, d: 'Giorno prima dell\'obiettivo: al massimo 60 minuti di ripasso leggero.' });
     }
     const esclusi = coda.map(c => c.u.titolo + ' · ' + NOMI_LIV[c.liv])
@@ -718,8 +797,10 @@ const Pianificatore = (() => {
       formato: 'pacchetto-studio', tipo: 'piano', id: o.pid, titolo: o.titolo || '✨ Piano intelligente ' + v.materiaCodice, aggiornato: new Date().toISOString(),
       giorniTeoria: gg.length, giorni: gg, origine: 'ai_neuro', proprio: true, vincoliAI: v,
       statoFattibilita: coda.some(c => c.liv === 1) ? 'critico' : avanzi && f.stato === 'ottimale' ? 'serrato' : f.stato,   // B1: unità mai iniziate = critico
+      ...(coda.some(c => c.liv === 1) ? { lezioniFuori: [...new Set(coda.filter(c => c.liv === 1).map(c => c.u.uid))] } : {}),
       capienza: Math.max(3, ...gg.map(x => x.voci.length)) + 1, unita, fonteMappa: 'toc', iper: errori || undefined,
       livelloIntensita: bio ? bio.livello : undefined, avvisiBio: bio && bio.avvisi.length ? bio.avvisi : undefined,
+      ...(pausaMin < pausaBio ? { pausa: pausaMin } : {}),
       nota: avanzi ? 'Piano parziale. Attività fuori calendario (' + avanzi + '): ' + [...new Set(esclusi)].join(', ') + '.' : undefined,
     };
   }
@@ -950,7 +1031,7 @@ const Pianificatore = (() => {
   /** Vincoli del gradino g: tagli e, da G3, finestre allargate alla giornata del profilo (unione con quelle scelte) e ore = la giornata. */
   function vincoliDi(v: VincoliPianoAI, g: number): VincoliPianoAI {
     const t = taglioDi(g), x: VincoliPianoAI = { ...v, gradino: g, taglio: t };
-    if (!t.finestraIntera) return x;
+    if (!t.finestraIntera || v.oreFisse) return x;
     const [a, b] = giornataProfilo(v), gs = [...new Set((v.finestreSettimanali || []).map(f => +f.giornoSettimana))];
     x.finestreSettimanali = gs.map(d => { const f = v.finestreSettimanali.filter(y => +y.giornoSettimana === d);
       return { giornoSettimana: d, oraInizio: hhmm(Math.min(a, ...f.map(y => minDi(y.oraInizio)))), oraFine: hhmm(Math.max(b, ...f.map(y => minDi(y.oraFine)))) }; });
@@ -963,13 +1044,12 @@ const Pianificatore = (() => {
   const rango = (u: UnitaAI[]): UnitaAI[] => u.map((x, i) => ({ x, i })).sort((a, b) => (+!!b.x.priorita - +!!a.x.priorita) || ((+b.x.densita || 0) - (+a.x.densita || 0)) || a.i - b.i).map(o => o.x);
   const vicinaDi = (v: VincoliPianoAI, oggi: string) => v.dataTarget <= piu(oggi, 1) || finestraFinale(v.dataTarget, giorniFin(v)).fineNuovi < oggi;
   /** Un gradino calcolato: vincoli, unità tenute (G6) e fattori di compressione (G7) per uid, ore, stato. Ci sta = rapporto ≤ serrato. */
-  function gradinoDi(v: VincoliPianoAI, unita0: UnitaAI[], ctx: CtxFatt, g: number): GradinoScala & { v: VincoliPianoAI; tenute: Set<string>; z: Map<string, { zL1?: number; zQ?: number }> } {
-    const unita = unita0.map(senzaZ), x = vincoliDi(v, g), m = misura(x, ctx), mb = bloccoStima(x, m.giorni), cap = Math.max(0.5, m.disp) * SERRATO;
-    const ore = (u: UnitaAI[]) => oreNecessarie(u, x, ctx.segnali, undefined, mb), z = new Map<string, { zL1?: number; zQ?: number }>();
+  function gradinoDi(v: VincoliPianoAI, unita0: UnitaAI[], ctx: CtxFatt, g: number, k = 1): GradinoScala & { v: VincoliPianoAI; tenute: Set<string>; z: Map<string, { zL1?: number; zQ?: number }> } {
+    const x = vincoliDi(v, g), intere = unita0.map(senzaZ), unita = resta(intere, x, ctx.fatti), m = misura(x, ctx), mb = bloccoStima(x, m.giorni), ore = (u: UnitaAI[]) => oreNecessarie(u, x, ctx.segnali, undefined, mb), cap = k < 1 ? ore(unita) * k : Math.max(0.5, m.disp) * SERRATO, z = new Map<string, { zL1?: number; zQ?: number }>();
     let tenute = new Set(unita.map(u => u.uid)), fuori: string[] | undefined, compresse: string[] | undefined;
     if (g >= 6) {   // G6: le più importanti finché ci stanno (in ordine, senza saltare); G7 le usa come «importanti»
-      const r = rango(unita), imp = new Set<string>(); let tot = 0;
-      for (const u of r) { const o = ore([u]); if (tot + o > cap) break; tot += o; imp.add(u.uid); }
+      const r = rango(unita), imp = new Set<string>(); let tot = 0, pieno = false;
+      for (const u of r) { const o = u.minutiBase ? ore([u]) : 0; if (o && (pieno = pieno || tot + o > cap)) continue; tot += o; imp.add(u.uid); }   // già fatta: non toglie posto e non resta fuori
       if (!imp.size && r.length) imp.add(r[0].uid);
       if (g === 6) { tenute = imp; fuori = r.filter(u => !imp.has(u.uid)).map(u => u.titolo); }
       else {   // G7: prima le altre (lezione e quiz) fino al minimo di un blocco per livello, poi i quiz delle importanti; la loro lezione resta intera
@@ -981,7 +1061,12 @@ const Pianificatore = (() => {
       }
     }
     const tenuteU = unita.filter(u => tenute.has(u.uid)).map(u => ({ ...u, ...z.get(u.uid) })), o = ore(tenuteU), rapporto = o / Math.max(0.5, m.disp);
-    const stato: StatoFattibilita = vicinaDi(x, ctx.oggi) ? 'critico' : rapporto <= 0.90 ? 'ottimale' : rapporto <= SERRATO ? 'serrato' : 'critico';
+    let stato: StatoFattibilita = vicinaDi(x, ctx.oggi) ? 'critico' : rapporto <= 0.90 ? 'ottimale' : rapporto <= SERRATO ? 'serrato' : 'critico';
+    if (stato !== 'critico' && ctx.fuori && ctx.fuori(x, intere.filter(u => tenute.has(u.uid)).map(u => ({ ...u, ...z.get(u.uid) })), calcolaFattibilita(x, tenuteU, ctx))) {
+      let a = 0, b = 1, y; for (let i = 0; g > 5 && k === 1 && i < 6; i++) { const c = (a + b) / 2, w = gradinoDi(v, unita0, ctx, g, c); if (w.stato === 'critico') b = c; else { a = c; y = w; } }
+      if (y) return y;   // G6 e G7: il più possibile che il calendario contiene davvero
+      stato = 'critico';
+    }
     const [ga, gb] = giornataProfilo(v);
     const tolto = ['', 'Niente: tutto il piano nelle ore che hai indicato.',
       'Via mappe, flashcard extra, appunti e Cornell (livello 2): restano lezione e quiz.',
@@ -1020,12 +1105,15 @@ const Pianificatore = (() => {
     const conPag = Object.keys(pag).length > 0; if (conPag) tutte = ProgrammaPiano.allunga(tutte, pag);   // M3: la pagina dove finisce la sezione
     let prog = conProgramma ? ProgrammaPiano.abbinaProgramma(conProgramma, tutte, pag) : undefined;
     const taglia = (u: UnitaAI[], e?: EsitoProgramma) => e && e.applicato ? u.filter(x => e.tenute.includes(x.uid)) : u;
-    const stima = taglia(tutte, prog), qf = (u: UnitaAI) => { let t = 0; for (let l = 1; l <= 4; l++) { const x = dip.fatti && dip.fatti[u.uid + '~L' + l]; if (x) t += QUOTE[l - 1] * clamp(x.quota, 0, 1); } return t; };
-    const resta = (u: UnitaAI[]) => dip.fatti ? u.map(x => ({ ...x, minutiBase: x.minutiBase * (1 - qf(x)) })) : u;   // B: si misura solo il lavoro che manca
-    const ctx = { oggi: dip.oggi, adesso: dip.adesso, occupato: occ, minutiAltriPiani: dip.minutiAltriPiani, segnali: seg };
+    const stima = taglia(tutte, prog);
     const g0 = v.gradino ? clamp(Math.round(v.gradino), 1, 7) : 0;   // anche G1 scelto dalla scala: il piano nasce, parziale se non ci sta
-    let fatt = calcolaFattibilita(v, resta(stima), ctx);
-    if (!stima.length || fatt.stato === 'critico' && !g0 || dip.soloStima) return { piano: null, fatt, segnali: seg, fonte: 'toc', chiamate: 0, tokenStimati: 0, struttura, ...(stima.length ? { scala: scala(v, resta(stima), ctx) } : {}) };
+    const pid = dip.pid || 'ai-' + Date.now().toString(36), rMin = v.livelloIntensita ? MATRICE_LIVELLI[livelloValido(v.livelloIntensita) - 1].ritenzioneTargetFSRS : 0;
+    const compila = (x: VincoliPianoAI, u: UnitaAI[], f: FattibilitaAI) => compilaTimelineNeuro(u, x, f, seg, { oggi: dip.oggi, pid, titolo: dip.titolo, ritenzione: dip.ritenzione ? dip.ritenzione(rMin, v.dataTarget) : undefined, intervallo: dip.intervallo, fatti: dip.fatti, rev: dip.rev });
+    const ctx: CtxFatt = { oggi: dip.oggi, adesso: dip.adesso, occupato: occ, minutiAltriPiani: dip.minutiAltriPiani, segnali: seg, fatti: dip.fatti, fuori: (x, u, f) => compila(x, u, f).statoFattibilita === 'critico' };
+    /** 23/12: la stima di un piano senza gradino, controllata sul calendario. */
+    const stimaVera = (u: UnitaAI[]): FattibilitaAI => { const f = calcolaFattibilita(v, resta(u, v, dip.fatti), ctx); return !g0 && f.stato !== 'critico' && ctx.fuori!(v, u, f) ? { ...f, stato: 'critico' } : f; };
+    let fatt = stimaVera(stima);
+    if (!stima.length || fatt.stato === 'critico' && !g0 || dip.soloStima) return { piano: null, fatt, segnali: seg, fonte: 'toc', chiamate: 0, tokenStimati: 0, struttura, ...(stima.length ? { scala: scala(v, stima, ctx) } : {}) };
     const m = dip.unita ? { unita: dip.unita, fonte: 'toc' as const, chiamate: 0, tokenStimati: 0 } : await M!.mappaCurriculumAI(struttura, v, seg, dip.ia);
     if (conPag) m.unita = ProgrammaPiano.allunga(m.unita, pag);
     // l'AI annota le stesse unità (concetti in più per l'abbinamento); se le ha create lei, si riabbina sulle sue
@@ -1040,14 +1128,12 @@ const Pianificatore = (() => {
     if (prog && prog.voci) m.unita = fuoco(ordinaFoglio(m.unita, prog.voci), prog.voci);   // 157: ordine delle sezioni del foglio (fase 4), pagine richieste (all. 4)
     let vP = v, unitaP = m.unita.map(senzaZ), gr: ReturnType<typeof gradinoDi> | null = null;
     if (g0) {   // 156: tagli del gradino scelto, ricalcolati sulle unità finali (quelle dell'AI, se ha mappato)
-      gr = gradinoDi(v, resta(unitaP), ctx, g0); vP = gr.v;
+      gr = gradinoDi(v, unitaP, ctx, g0); vP = gr.v;
       unitaP = unitaP.filter(u => gr!.tenute.has(u.uid)).map(u => ({ ...u, ...gr!.z.get(u.uid) }));
-      fatt = calcolaFattibilita(vP, resta(unitaP), ctx);
-    } else if (m.fonte === 'ai') fatt = calcolaFattibilita(v, resta(m.unita), ctx);
-    if (fatt.stato === 'critico' && !g0) return { piano: null, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, scala: scala(v, resta(m.unita), ctx) };
-    const pid = dip.pid || 'ai-' + Date.now().toString(36);
-    const rMin = v.livelloIntensita ? MATRICE_LIVELLI[livelloValido(v.livelloIntensita) - 1].ritenzioneTargetFSRS : 0;
-    const piano = compilaTimelineNeuro(unitaP, vP, fatt, seg, { oggi: dip.oggi, pid, titolo: dip.titolo, ritenzione: dip.ritenzione ? dip.ritenzione(rMin, v.dataTarget) : undefined, intervallo: dip.intervallo, fatti: dip.fatti, rev: dip.rev });
+      fatt = calcolaFattibilita(vP, resta(unitaP, vP, dip.fatti), ctx);
+    } else if (m.fonte === 'ai') fatt = stimaVera(m.unita);
+    if (fatt.stato === 'critico' && !g0) return { piano: null, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, scala: scala(v, m.unita, ctx) };
+    const piano = compila(vP, unitaP, fatt);
     piano.fonteMappa = m.fonte;
     if (gr) {   // i vincoli restano quelli scelti (Ricalcola riapplica il gradino); le unità fuori (G6) restano nel piano per tornarci
       piano.vincoliAI = { ...v, gradino: g0, taglio: vP.taglio };
@@ -1058,7 +1144,7 @@ const Pianificatore = (() => {
     return { piano, fatt, segnali: seg, fonte: m.fonte, chiamate: m.chiamate, tokenStimati: m.tokenStimati, struttura, errore: (m as any).errore };
   }
 
-  return { NOMI_G, finestraFinale, giorniFinaleDi, segnaliIper, materiaSk, occupatoDaEventi, occupatoDaApp, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
+  return { quotaFatta, livelliDi, daFare, NOMI_G, finestraFinale, chiuso, oreUsabili, giorniFinaleDi, segnaliIper, materiaSk, occupatoDaEventi, occupatoDaApp, finestreLibere, capacita, oreNecessarie, calcolaFattibilita, righeIndice,
     unitaDaStruttura, applicazioniDaTitolo, ordinaFoglio, fuoco, pagineStudio, ordineTopologico, ordineLogica, sanitizzaPrereq, intervalliFsrs, s0,
     compilaTimelineNeuro, hookIpercorrezione, riassorbi, consumaBuffer, creaPiano, scala, LIMITE_SERA, MAX_TOKEN_MAPPA, pulisci, clamp, scartoPagine, LOGICHE,
     // v0.56 (BP5)

@@ -799,6 +799,7 @@ const UnioneLz = {
     else if (a.testo && a.livello !== v.livello && !alt[a.livello]) alt[a.livello] = UnioneLz.tm(a);
     if (r.testo) delete alt[r.livello];
     if (v.altri || Object.keys(alt).length) r.altri = alt;
+    if ((v.vista ?? a.vista) != null) r.vista = Math.max(v.vista || 0, a.vista || 0);   // 23/12: le parti viste crescono soltanto
     r.domande = UnioneLz.domande(UnioneLz.lista(v.domande), UnioneLz.lista(a.domande));
     return r;
   },

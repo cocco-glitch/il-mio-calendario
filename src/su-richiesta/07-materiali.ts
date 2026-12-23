@@ -20,7 +20,7 @@ const Materiali = (() => {
   function unita(): Map<string, UnitaMat> {
     const m = new Map<string, UnitaMat>();
     for (const p of Studio.pkPiani() as PkPianoAI[]) {
-      for (const x of p.unita || []) m.set(di(p.id, x.uid), { u: di(p.id, x.uid), p, x });
+      for (const x of [...p.unita || [], ...p.unitaFuori || []]) m.set(di(p.id, x.uid), { u: di(p.id, x.uid), p, x });
       for (const g of p.giorni) for (const v of g.voci as VocePianoAI[]) { const z = v.uid && !v.isRipassoFSRS && !v.speciale ? m.get(di(p.id, v.uid)) : undefined; if (z && !z.v) z.v = v; }
     }
     return m;

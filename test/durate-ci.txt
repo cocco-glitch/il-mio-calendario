@@ -562,3 +562,8 @@ cartelle_dati 25 m
 pari_data.mjs 5 m
 cartelle_trascina 60 m
 cartelle_vista 25 m
+ricalcola_fatto 18 m
+ricalcola_fatto.mjs 13 m
+ricalcola_anteprima 80 m
+piano_blindato 25 m
+ricalcola_ore 75 m

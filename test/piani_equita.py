@@ -4,7 +4,8 @@ unità, perché il gradino 3 portava le ore di ogni materia a tutta la giornata 
 Tre materie di aree diverse, indici in italiano e in inglese (nessuna fonte reale), stessa data, gradino 3 scelto nella scala:
 1) a ogni materia una quota (0–1) e il gruppo dei piani fratelli, salvati nei vincoli;
 2) unità iniziate in calendario: la materia meno servita ha almeno il 60 % della quota di quella più servita;
-3) minuti per materia proporzionali al bisogno: scarto dalla quota ≤ 8 punti (le pause dei blocchi contano nella quota);
+3) minuti per materia proporzionali al bisogno: scarto dalla quota ≤ 8 punti (le pause dei blocchi contano nella quota); dal 23/12
+   senza il riempitivo («Offloading»), che non è studio: 90′ al giorno per due materie e 0 per la terza spostavano la misura di 3 punti;
 4) nessun giorno con sessioni sovrapposte tra i tre piani;
 5) Ricalcola di un solo piano (l'ultimo) non gli toglie la sua parte: unità iniziate ≥ 90 % di prima;
 6) materia eliminata dal gruppo: al Ricalcola la sua parte torna alle altre (quota rinormalizzata, più minuti).
@@ -28,7 +29,7 @@ MISURA = """() => Studio.pkPiani().filter(p => p.origine === 'ai_neuro').map(p =
     const uid = new Set(), sess = [];
     for (const g of p.giorni) for (const v of g.voci) { if (v.uid && !v.isRipassoFSRS) uid.add(v.uid); if (v.ora && v.min) sess.push([g.data, v.ora, v.min]); }
     return { id: p.id, m: p.vincoliAI.materiaCodice, q: p.vincoliAI.quota, gr: p.vincoliAI.gruppo || [], g: p.gradino && p.gradino.g, n: p.unita.length,
-      iniziate: uid.size, minuti: p.giorni.reduce((s, g) => s + g.voci.reduce((t, v) => t + (v.min || 0), 0), 0), sess };
+      iniziate: uid.size, minuti: p.giorni.reduce((s, g) => s + g.voci.reduce((t, v) => t + (v.isOffloading ? 0 : v.min || 0), 0), 0), sess };
   })"""
 
 def sovrapposte(piani):

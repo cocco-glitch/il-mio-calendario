@@ -206,7 +206,6 @@ def aiuti_con_archivio():
     return src + '\n' + '\n'.join("    ['%s', '%s', [%s]]," % (d, t.replace("'", "\\'"), ', '.join("'%s'" % v for v in vv)) for d, t, vv in arch)
 
 
-
 def chiudi_fogli(pg, n=3):
     """19/12 (Fase 1 punto 6): Esc finché non resta nessun foglio aperto. La scelta della voce si apre sopra il foglio
     «Suoni e voce» di Aspetto: un solo Esc chiude quella in cima e lascia l'altro."""
@@ -233,3 +232,17 @@ def disco(pg, come='libero'):
     pg.evaluate("""come => { const vera = window.__salvaDB = window.__salvaDB || DB.salva, attesa = window.__inAttesa = window.__inAttesa || [];
       DB.salva = come === 'pieno' ? () => Promise.reject(new DOMException('piena', 'QuotaExceededError')) : come === 'muto' ? l => new Promise((ok, ko) => attesa.push(() => vera(l).then(ok, ko))) : vera;
       if (come === 'libero') { attesa.splice(0).forEach(f => f()); void Stato.ritenta(); } }""", come)
+
+
+def ricalcolo_pronto(pg, timeout=60000):
+    """L'anteprima di «Ricalcola» (07-ricalcola.ts) ha finito il conto, scala dei tagli compresa."""
+    pg.wait_for_function("() => document.querySelector('.ric-num') && !document.querySelector('.ric-attesa')", timeout=timeout)
+
+
+def conferma_ricalcolo(pg):
+    """«Conferma» come l'utente: se qualcosa resta fuori il primo tocco apre l'elenco, il secondo salva. Rende quanti argomenti erano fuori."""
+    ricalcolo_pronto(pg); fuori = int(pg.locator('.ric-num strong').nth(2).inner_text()); b = pg.locator('.foglio-testa button.forte', has_text='Conferma').last
+    b.click()
+    if fuori: pg.locator('[data-ric=fuori][open]').wait_for(); b.click()
+    pg.wait_for_function("() => !document.querySelector('.ric')", timeout=60000)
+    return fuori

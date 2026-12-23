@@ -7,7 +7,7 @@ R-8.1 (SCOUT 8, 20/12): con la data nuova la testata diceva ancora «… entro <
 p.titolo). Ora il titolo automatico segue la data; uno scritto a mano resta com'è."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, chiudi_rete, ruolo_url
+from comune import conferma_ricalcolo, ricalcolo_pronto, servi, chiudi_rete, ruolo_url
 
 srv, BASE = servi()
 err = []
@@ -32,12 +32,12 @@ FRA = "g => ymd(piuGiorni(new Date(), g))"
 
 def ricalcola(pg, pid, giorni=None):
     pg.evaluate(APRI, pid)
-    campo = pg.locator('.foglio input[aria-label="Data obiettivo"]')
-    campo.wait_for()
-    if giorni is not None: campo.fill(pg.evaluate(FRA, giorni))
+    ricalcolo_pronto(pg); campo = pg.locator('.ric-piano input[type=date]').first
+    if giorni is not None: campo.fill(pg.evaluate(FRA, giorni)); campo.dispatch_event('change')
     rev = pg.evaluate("id => Studio.pkPiani().find(p => p.id === id).rev || 0", pid)
-    pg.locator('.foglio-testa button.forte', has_text='Ricalcola').click()
-    pg.wait_for_function("([id, r]) => (Studio.pkPiani().find(p => p.id === id).rev || 0) > r && !document.querySelector('.foglio input[aria-label=\"Data obiettivo\"]')", arg=[pid, rev], timeout=20000)
+    if pg.get_by_label('Tutti i piani attivi').count(): pg.get_by_label('Tutti i piani attivi').uncheck()   # qui conta la data di un piano solo
+    conferma_ricalcolo(pg)
+    pg.wait_for_function("([id, r]) => (Studio.pkPiani().find(p => p.id === id).rev || 0) > r", arg=[pid, rev], timeout=20000)
     return pg.evaluate(FINALE, pid)
 
 with sync_playwright() as p:
