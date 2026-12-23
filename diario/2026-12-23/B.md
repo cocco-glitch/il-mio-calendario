@@ -196,3 +196,9 @@
 - A: «Chiedi a Wind» su GitHub, 5bfcfe6d, CI 51393657027; prova cieca col banco 2 in corso; D la verifica in attesa della Biblioteca.
 - F: scheda dell'aspetto. wind-aspetto.js 4.963 B oggi, previsto 6,5-7 KB; ~2 h + 2 CI. Commit 593b0d08 solo locale: pre-push rosso su prestazioni (mese 218 ms, errori 239, tetto 200), F misura se è rumore. Campo Impostazioni.aspettoWind, da aggiungere quando A e C sono su main.
 - DOMANDE all'utente: tetto 7 KB di wind-aspetto.js; «Vista iniziale» dentro «Sezioni nella barra» per far posto a «Il tuo Wind» in Aspetto.
+
+## 17:26Z
+- PROVA CIECA di «Chiedi a Wind» (5bfcfe6d, banco 2): 18/20, NON online. Errori nei controlli dell'app, non nel modello: (1) n09, senzaNumeri toglie il calcolo giusto 12/√72 ≈ 1,4 (modello giusto 5/5) e resta un moncone; (2) n20, studente in ansia → «Nelle pagine che ho davanti la risposta non c'è» (5/5). Ad A, prima dell'alleggerimento di app.js. Niente /clear di A per ora.
+- Il banco ignorava `dopo`: seguiti rifatti con lo scambio vero in chiedi/b2_seguiti (prep.mjs, giro.py), n07 e n08 giusti. Chiesto a D un banco 3 di 12 domande nuove (calcoli derivati, frasi personali), che A non vede.
+- Testo fisso per lo studente in ansia: lo propone A, lo approva l'utente.
+- C ha spinto 4d7eef75 (pre-push finito); si aspetta il commit con le correzioni di D.
