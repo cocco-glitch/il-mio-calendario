@@ -18,7 +18,7 @@
 //  - JSON: { "tipo": "carte", "mazzo": "…", "micro": "2.2.4", "carte": [ { "f": "…", "r": "…" } ] } o un array.
 // Immagini: "![testo](nome.png)" se nome.png è nella cartella Drive importata → "![testo](drive:ID)".
 
-interface Mazzo extends Rec { type: 'mazzo'; nome: string; padre?: string; sub?: string; micro?: string; fonte?: { id: string; tipo: 'file' | 'cartella'; agg?: string };
+interface Mazzo extends Rec { type: 'mazzo'; nome: string; padre?: string; sub?: string; micro?: string; fonte?: { id: string; tipo: 'file' | 'cartella'; agg?: string }; /** impronta del file di un compagno (CondividiMazzo): non si importa due volte in silenzio */ condiviso?: string;
   /** mazzo di un piano eliminato che l'utente ha scelto di tenere (MazziPiani, 21/12): non lo si chiede più, su nessun dispositivo */ tenuto?: boolean; }
 interface Carta extends Rec { type: 'carta'; mazzo: string; f: string; r: string; tipo: 'base' | 'cloze'; inversa?: boolean; tag?: string; ctx?: string;
   /** blocco 5–6: concetto, domande del quiz da cui è nata e impronta del testo generato (diversa = modificata dall'utente). */
@@ -118,23 +118,40 @@ const Carte = (() => {
     if (da.ctx && !a.ctx) a.ctx = da.ctx;
     Stato.salva(a, true); Stato.elimina(da.id);
   }
+  /** Retro corretto o completato: riscritto di poco, oppure uno contiene l'altro. */
+  const vicino = (a: string, b: string) => { const x = norm(a), y = norm(b); return riscritta(a, b) || Math.min(x.length, y.length) > 3 && (x.includes(y) || y.includes(x)); };
+  /** Gli id delle carte di un elenco. Un fronte ha l'id di sempre (mazzo + fronte: rimportato, tiene i ripassi); se più righe hanno lo stesso fronte e retro diversi
+   *  («CO» e «Co») ognuna ha il suo, e quello di sempre resta alla riga con il retro della carta già salvata, o con quello corretto; se nessuna somiglia, a nessuna:
+   *  i ripassi di una carta non passano a un'altra mai vista (D, 23/12). '' = identica a una già in elenco. */
+  function idDi(idMazzo: string, lista: { f: string; r: string }[]): string[] {
+    const chi = (x: { f: string; r: string }) => x.f + '\n' + x.r, suo = (x: { f: string; r: string }) => 'cr-' + hash(idMazzo + '|' + chi(x)) + '-b';
+    const basi = lista.map(x => 'cr-' + hash(idMazzo + '|' + norm(x.f))), gruppi = new Map<string, typeof lista>(), prima = new Map<string, string>(), visti = new Set<string>();
+    lista.forEach((x, i) => { const g = gruppi.get(basi[i]); if (g) g.push(x); else gruppi.set(basi[i], [x]); });
+    for (const [b, g] of gruppi) { const c = Stato.prendi<Carta>(b), liberi = g.filter(x => !Stato.prendi(suo(x)));
+      const t = c && g.find(x => chi(x) === chi(c)) || (c && liberi.some(x => chi(x) !== chi(liberi[0])) ? liberi.find(x => vicino(x.r, c.r)) : liberi[0]); if (t) prima.set(b, chi(t)); }
+    return lista.map((x, i) => { const id = prima.get(basi[i]) === chi(x) ? basi[i] : suo(x); return visti.has(id) ? '' : (visti.add(id), id); });
+  }
   /** Crea/aggiorna le carte di un mazzo. Stessa domanda = stessa carta (i ripassi restano); domanda corretta di poco = stessa storia (U-012). */
   function riempi(idMazzo: string, lista: { f: string; r: string; tag?: string }[], immagini?: Map<string, string>): number {
     let n = 0;
-    const ids = new Set(lista.map(x => 'cr-' + hash(idMazzo + '|' + norm(x.f))));
-    const orfane = Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === idMazzo && !ids.has(c.id));   // carte del mazzo che il testo nuovo non contiene più
-    for (const x of lista) {
-      let f = x.f, r = x.r;
-      if (immagini) { const sost = (s: string) => s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (tutto, alt, src) => immagini.has(src) ? '![' + alt + '](drive:' + immagini.get(src) + ')' : tutto); f = sost(f); r = sost(r); }
-      const id = 'cr-' + hash(idMazzo + '|' + norm(f));
+    const sost = (s: string) => !immagini ? s : s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (tutto, alt, src) => immagini.has(src) ? '![' + alt + '](drive:' + immagini.get(src) + ')' : tutto);
+    const voci = lista.map(x => ({ f: sost(x.f), r: sost(x.r), tag: x.tag })), idl = idDi(idMazzo, voci), ids = new Set(idl);
+    const sole: Carta[] = [], orfane = Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === idMazzo && !ids.has(c.id));   // carte del mazzo che il testo nuovo non contiene più
+    for (const [k, x] of voci.entries()) {
+      const { f, r } = x, id = idl[k]; if (!id) continue;
       const prima = Stato.prendi<Carta>(id);
       if (prima && prima.f === f && prima.r === r) continue;
       const nuova = { id, type: 'carta', updatedAt: 0, mazzo: idMazzo, f, r, tipo: isCloze(f) ? 'cloze' : 'base', inversa: prima ? prima.inversa : undefined, tag: x.tag || undefined } as Carta;
       Stato.salva(nuova, true);
-      const vecchia = prima ? -1 : orfane.findIndex(c => riscritta(c.f, f));
-      if (vecchia >= 0) eredita(orfane.splice(vecchia, 1)[0], nuova);
+      // stesso fronte: solo se il retro è quello corretto; e mai la storia di una carta che nell'elenco c'è ancora, in un'altra riga
+      const vecchia = prima ? -1 : orfane.findIndex(c => (norm(c.f) === norm(f) ? vicino(c.r, r) : riscritta(c.f, f)) && (c.r === r || !voci.some(y => y.r === c.r && riscritta(c.f, y.f))));
+      if (vecchia >= 0) eredita(orfane.splice(vecchia, 1)[0], nuova); else if (!prima) sole.push(nuova);
       n++;
     }
+    // risposta riscritta da capo: se per quel fronte avanzano una carta di prima e una nuova sono la stessa; se sono di più non si indovina, e si dice
+    let zero = 0; const pari = (l: Carta[], c: Carta) => l.filter(x => norm(x.f) === norm(c.f));
+    for (const c of sole.length ? orfane : []) { const s = pari(sole, c); if (s.length === 1 && pari(orfane, c).length === 1) eredita(c, s[0]); else if (s.length && ['', '-r'].some(v => Stato.prendi<Memoria>('mem-cr-' + c.id + v))) zero++; }
+    if (zero) avviso((zero === 1 ? '1 carta riparte' : zero + ' carte ripartono') + ' da zero: hai riscritto la risposta.', 7000);
     Stato.notifica();
     return n;
   }
@@ -269,7 +286,7 @@ const Carte = (() => {
     const lz = Stato.tutti<LezioneRec>('lezione').filter(z => !z.deleted && UnioneLz.lista<SchermataLezione>(z.schermate).some(s => UnioneLz.attive(s.corr).length) && c.some(r => r.id === z.id || r.schedaId && r.schedaId === z.voce || UnioneLz.arr(r.origine?.domande).some(q => String(q).startsWith(z.id + '-'))));
     if (lz.length) void caricaMotoreStudio().then(() => caricaChunk('correggi.js', () => typeof Correggi !== 'undefined')).then(() => { Correggi.tardi(lz); Stato.notifica(); }).catch(() => { /* senza rete: alla prossima unione o apertura */ });
   }
-  return { corrette, daErrori, idErrore, mazzoErrori, mazzi, carte, figli, albero, carteDi, leggi, daTesto, daMarkdown, collega, riempi, nuovoMazzo, importaFileDrive, importaCartellaDrive, aggiornaDaDrive, coda, conta, anteprima, valuta, mem, forza, voci, isCloze, hash };
+  return { idDi, corrette, daErrori, idErrore, mazzoErrori, mazzi, carte, figli, albero, carteDi, leggi, daTesto, daMarkdown, collega, riempi, nuovoMazzo, importaFileDrive, importaCartellaDrive, aggiornaDaDrive, coda, conta, anteprima, valuta, mem, forza, voci, isCloze, hash };
 })();
 
 // ---------- Rendering di una faccia (Markdown minimale, completamenti, immagini da Drive) ----------
@@ -506,14 +523,18 @@ function creaMazzoPiano(pid: string, uid: string, titolo: string): string {
 /** Flashcard scritte a mano per un'unità del piano: il mazzo nasce con la prima carta salvata, non se si annulla. */
 const scriviCarte = (pid: string, uid: string, titolo: string): void => editorCarta(mazzoPiano(pid, uid), undefined, () => { creaMazzoPiano(pid, uid, titolo); });
 
+const conCondividi = () => caricaChunk('studio-verifica.js', () => typeof CondividiMazzo !== 'undefined');
 async function importaCarte(padre?: string): Promise<void> {
   const fileLocale = h('input', { type: 'file', multiple: true, accept: '.txt,.csv,.tsv,.md,.markdown,.json,text/*,application/json', style: { display: 'none' }, onchange: async () => {
     const fl = (fileLocale as HTMLInputElement).files; if (!fl || !fl.length) return;
     const x = await Promise.all(Array.from(fl).map(async f => ({ name: f.name, testo: await f.text() }))); fs.chiudi();
-    await caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined'); RipassoCarte.anteprimaImport(x, padre, disegna);
+    // il mazzo di un compagno si riconosce dal contenuto, qualunque nome abbia preso il file
+    const suoi = x.filter(y => /^\s*\{\s*"formato"\s*:\s*"mazzo-flashcard"/.test(y.testo)), altri = x.filter(y => !suoi.includes(y));
+    if (suoi.length) { await conCondividi(); for (const y of suoi) await CondividiMazzo.importa(y.testo, padre, disegna); }
+    if (altri.length) { await caricaChunk('carte-ripasso.js', () => typeof RipassoCarte !== 'undefined'); RipassoCarte.anteprimaImport(altri, padre, disegna); }
   } }) as HTMLInputElement;
   const fs = foglio({ titolo: 'Importa flashcard', corpo: h('div.modulo', null,
-    h('div.tenue.piccolo', null, 'Formati: testo/CSV «fronte TAB retro» (Quizlet, Anki come testo), Markdown («domanda :: risposta» o «---»/«===»), JSON. No .apkg.'),
+    h('div.tenue.piccolo', null, 'Un mazzo mandato da un compagno, oppure testo/CSV «fronte TAB retro» (Quizlet, Anki come testo), Markdown («domanda :: risposta» o «---»/«===»), JSON. No .apkg.'),
     h('div.gruppo', null,
       h('button.voce-lista', { onclick: () => fileLocale.click() }, h('span.voce-corpo', null, h('span.voce-titolo', null, '📱 File dal telefono o dal PC'), h('span.voce-sotto', null, 'uno o più file: ogni file diventa un mazzo'))),
       h('button.voce-lista', { onclick: async () => { if (serveGoogle()) return; const sc = await scegliFileDrive({ titolo: 'File di flashcard su Drive', multi: true }); if (!sc.length) return; fs.chiudi(); avviso('Importo…');
@@ -529,13 +550,15 @@ function opzioniMazzo(m: Mazzo): void {
   chiedi(m.nome, [
     { testo: '➕ Aggiungi carta', valore: 'carta' }, { testo: '📂 Sotto-mazzo', valore: 'sotto' },
     ...(m.fonte ? [{ testo: '🔄 Aggiorna da Drive', valore: 'agg' }] : []),
-    { testo: '✏️ Rinomina', valore: 'nome' }, { testo: '📤 Esporta (Anki/Quizlet)', valore: 'esp' },
+    { testo: '✏️ Rinomina', valore: 'nome' }, { testo: '📤 Condividi o esporta', valore: 'esp' },
     { testo: '🗑 Elimina mazzo e carte', valore: 'del', pericolo: true }]).then(async r => {
     if (r === 'carta') editorCarta(m.id);
     if (r === 'sotto') { const n = await chiedi('Nome del sotto-mazzo', [{ testo: 'Crea', valore: '' }], '', ''); if (n) { Carte.nuovoMazzo(n, m.id); disegna(); } }
     if (r === 'agg') { if (serveGoogle()) return; avviso('Aggiorno…'); try { const n = await Carte.aggiornaDaDrive(m); avviso(n ? n + ' carte nuove o modificate.' : 'Già aggiornato.'); } catch (e) { Drive.avvisa(e); } }
     if (r === 'nome') { const n = await chiedi('Nuovo nome', [{ testo: 'Rinomina', valore: '' }], '', m.nome); if (n) { m.nome = n; Object.assign(m, Carte.collega(n)); Stato.salva(m); } }
-    if (r === 'esp') void caricaChunk('carte-pilota.js', () => typeof esportaMazzo !== 'undefined').then(() => esportaMazzo(m));
+    if (r === 'esp') r = await chiedi('Condividi o esporta «' + m.nome + '»', [{ testo: 'A un compagno', valore: 'comp', sotto: 'Un file da mandare: solo le carte, senza i tuoi dati.' }, { testo: 'Per Anki o Quizlet', valore: 'anki', sotto: 'Un file di testo da importare lì.' }]);
+    if (r === 'comp') void conCondividi().then(() => CondividiMazzo.apri(m));
+    if (r === 'anki') void caricaChunk('carte-pilota.js', () => typeof esportaMazzo !== 'undefined').then(() => esportaMazzo(m));
     if (r === 'del') {   // K-05: conferma con il numero di carte, poi «Annulla»
       const mazzi = Carte.albero(m.id), carte = Carte.carte().filter(c => mazzi.includes(c.mazzo));
       if (await chiedi('Eliminare «' + m.nome + '»?', [{ testo: 'Elimina mazzo e ' + carte.length + (carte.length === 1 ? ' carta' : ' carte'), valore: 'si', pericolo: true }], 'Si perdono anche le date di ripasso delle carte. Potrai annullare per qualche secondo.') !== 'si') return;
@@ -586,7 +609,7 @@ function vistaMazzo(m: Mazzo): HTMLElement {
     h('section.card', null, h('h2.card-titolo', null, m.nome),
       m.sub ? h('div.tenue.piccolo', null, 'Collegato a ' + Studio.etichetta(m.sub) + (m.micro ? ' · microstep ' + m.micro : '') + ': compare nei ripassi e in «Studia ora».') : null,
       h('button.btn.studia-ora', { disabled: !(n.nuove + n.ripasso), onclick: () => avviaCarte([m.id], m.nome) }, n.nuove + n.ripasso ? '▶ Ripassa ' + (n.nuove + n.ripasso) + ' carte' : '✓ Niente per oggi'),
-      h('div.bottoni', null, h('button.btn.neutro', { onclick: () => editorCarta(m.id) }, '＋ Carta'), h('button.btn.neutro', { onclick: () => importaCarte(m.id) }, '⤓ Importa qui'), h('button.btn.neutro', { onclick: () => opzioniMazzo(m) }, '⋯ Altro'))),
+      h('div.bottoni', null, h('button.btn.neutro', { onclick: () => editorCarta(m.id) }, '＋ Carta'), h('button.btn.neutro', { onclick: () => importaCarte(m.id) }, '⤓ Importa qui'), h('button.btn.neutro', { 'data-mazzo-altro': '', onclick: () => opzioniMazzo(m) }, '⋯ Altro'))),
     // K-10 (09/12): prima «… e altre N» senza modo di vederle. Allineamento P1-9 (19/12): aBlocchi da 200, sul posto senza ridisegno
     cc.length ? aBlocchi('mazzo', m.id, [{ voci: cc, sezione: () => { const s = titolo(); return [s, s]; } }], c => { const me = Carte.mem({ c, rev: false }); return h('button.voce-lista', { onclick: () => editorCarta(c.mazzo, c) },
         h('span.voce-corpo', null, h('span.voce-titolo', { style: { whiteSpace: 'normal' } }, testoPiano(c.f.replace(/\{\{([^}]+)\}\}/g, '[$1]')).slice(0, 120)),

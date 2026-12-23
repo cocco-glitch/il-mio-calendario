@@ -23,16 +23,16 @@ const GCal = (() => {
   const salvaInviati = (m: Record<string, number>) => { try { localStorage.setItem(LSK, JSON.stringify(m)); } catch (_) { /* niente */ } };
   const attivo = () => !IN_ARTEFATTO && !!imp().gcal;   // voce 98: dentro Claude lo specchio non scrive
 
-  async function chiama(percorso: string, opz: RequestInit = {}): Promise<any> {
+  async function chiamaCon(percorso: string, opz: RequestInit = {}, D = Drive): Promise<any> {
     // R6 (U-042): firmata dentro Drive (solo verso www.googleapis.com); NOLOGIN se manca l'accesso, come prima
-    const r = await Drive.firma('https://www.googleapis.com/calendar/v3/' + percorso, { ...opz, headers: { 'Content-Type': 'application/json', ...(opz.headers || {}) as Record<string, string> } });
+    const r = await D.firma('https://www.googleapis.com/calendar/v3/' + percorso, { ...opz, headers: { 'Content-Type': 'application/json', ...(opz.headers || {}) as Record<string, string> } });
     if (r.status === 204) return null;
     if (!r.ok) { const e: any = new Error('Calendar ' + r.status + ': ' + (await r.text()).slice(0, 200)); e.status = r.status; throw e; }
     return r.json();
   }
 
   /** Trova o crea il calendario dedicato; l'id è salvato nelle impostazioni (condiviso tra dispositivi). */
-  async function calendario(): Promise<string> {
+  async function calendario(chiama: (p: string, o?: RequestInit) => Promise<any>): Promise<string> {
     const i = imp();
     if (i.gcalId) { try { await chiama('calendars/' + encodeURIComponent(i.gcalId)); return i.gcalId; } catch (e: any) { if (e.status !== 404) throw e; } }
     const c = await chiama('calendars', { method: 'POST', body: JSON.stringify({ summary: GCAL_NOME, timeZone: 'Europe/Rome', description: 'Creato dall\'app "Il mio calendario". Si aggiorna da solo: le modifiche vanno fatte nell\'app.' }) });
@@ -99,10 +99,11 @@ const GCal = (() => {
   }
   async function allineaOra(tutto: boolean): Promise<number> {
     if (!attivo() || !navigator.onLine) return 0;
+    const D = Drive.per(), chiama = (p: string, o?: RequestInit) => chiamaCon(p, o, D);   // tutto l'allineamento con l'account con cui è cominciato
     try {
       // U-018: «Ricopia tutto» rimanda tutto ma parte dalla mappa vera (prima ripartiva vuota: i blocchi del piano spenti restavano orfani su Google).
       // Il valore è −updatedAt−1 per un record fuori dallo specchio: cambiare categoria manda solo le differenze (prima una chiamata per evento)
-      const cal = encodeURIComponent(await calendario()), vecchi = inviati(), giaInviati = tutto ? {} : vecchi, nuovi: Record<string, number> = { ...vecchi, '~v2': 1 };
+      const cal = encodeURIComponent(await calendario(chiama)), vecchi = inviati(), giaInviati = tutto ? {} : vecchi, nuovi: Record<string, number> = { ...vecchi, '~v2': 1 };
       const del = (g: string) => chiama('calendars/' + cal + '/events/' + g, { method: 'DELETE' }).catch((e: any) => { if (e.status !== 404 && e.status !== 410) throw e; });
       let n = 0;
       for (const r of Stato.esporta()) {
@@ -157,7 +158,7 @@ const GCal = (() => {
   async function occupatoPrimary(da: string, a: string): Promise<IntervalloOcc[]> {
     if (!imp().gcalLeggiPrimary) return [];
     const q = 'calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=500&timeMin=' + encodeURIComponent(new Date(da + 'T00:00:00').toISOString()) + '&timeMax=' + encodeURIComponent(new Date(a + 'T23:59:59').toISOString());
-    try { const j = await chiama(q); return Pianificatore.occupatoDaEventi((j && j.items) || [], gcalMirrorCalendarId()); }
+    try { const j = await chiamaCon(q); return Pianificatore.occupatoDaEventi((j && j.items) || [], gcalMirrorCalendarId()); }
     catch (e) { annota(e, 'impegni di primary non letti'); return []; }
   }
   function programma(): void { if (!attivo()) return; clearTimeout(timer); timer = window.setTimeout(() => allinea().catch(e => annota(e, 'ritento al prossimo giro')), 5000); }

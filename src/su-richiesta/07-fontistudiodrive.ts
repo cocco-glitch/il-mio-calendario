@@ -93,14 +93,14 @@ const FontiStudioDrive=(()=>{
     }catch(e){console.warn('[FontiStudioDrive] testo su Drive non letto',e);return null;}
   }
   /** Solo nella PWA collegata: salva le parti (aggiorna i file di una versione precedente invece di crearne altri). */
-  async function salvaTesto(f:{id:string;modificato:string},pagine:string[]):Promise<void>{
+  async function salvaTesto(f:{id:string;modificato:string},pagine:string[],D=Drive.per()):Promise<void>{
     if(IN_ARTEFATTO||!Drive.collegato||!pagine.some(p=>p.trim()))return;
-    const cart=await Drive.sottocartella('Testi'),vecchi=(await Drive.cerca('testo-'+f.id+'-')).filter(x=>x.name.startsWith('testo-'+f.id+'-'));
+    const cart=await D.sottocartella('Testi'),vecchi=(await D.cerca('testo-'+f.id+'-')).filter(x=>x.name.startsWith('testo-'+f.id+'-'));
     const parti=dividi(pagine);
     for(let i=0;i<parti.length;i++){
       const corpo:ParteTesto={formato:FORMATO,id:f.id,modificato:f.modificato,parte:i,parti:parti.length,da:parti[i].da,pagine:parti[i].voci};
       const stesso=vecchi.find(x=>x.name===nomeParte(f,i))||vecchi.find(x=>/\.json$/.test(x.name)&&(i?x.name.includes('.p'+(i+1)+'.'):!/\.p\d+\.json$/.test(x.name)));
-      await Drive.carica(nomeParte(f,i),cart,JSON.stringify(corpo),'application/json',stesso&&stesso.id);
+      await D.carica(nomeParte(f,i),cart,JSON.stringify(corpo),'application/json',stesso&&stesso.id);
     }
   }
   /** Testo salvato di una versione del PDF: cache del dispositivo, poi Drive (e lo mette in cache), o null. */
@@ -114,12 +114,13 @@ const FontiStudioDrive=(()=>{
   const nonArrivato=(nome:string,e:unknown)=>Error('Il testo di «'+nome+'» non è ancora su Drive e il PDF non è arrivato dal connettore di Claude (al massimo 10 MB per file). Nella PWA dal sito tocca «Prepara per Claude» nel libro in Biblioteca. ('+String((e as Error)&&(e as Error).message||e).slice(0,120)+')');
   /** Testo di tutte le pagine di un PDF di Drive: cache del dispositivo, poi testo già su Drive, poi PDF (e nella PWA lo salva su Drive). */
   async function testo(nome:string):Promise<string[]>{
-    const f=await trova(nome),d=await salvato(f);
+    const D=Drive.per(),f=await trova(nome),d=await salvato(f);
     if(d)return d;
+    D.per();   // l'account è cambiato mentre si cercava il testo: il file di UNO non si chiede con il token di DUE
     let pagine:string[];
     try{pagine=await TestoPdf.tutte(async()=>new Blob([await PdfCache.prendi(f.id,undefined,f.modificato) as unknown as BlobPart]),'drv:'+f.id+'@'+f.modificato,'eol');}
     catch(e){if(!IN_ARTEFATTO)throw e;throw nonArrivato(nome,e);}
-    salvaTesto(f,pagine).catch(e=>console.warn('[FontiStudioDrive] testo non salvato su Drive',e));
+    salvaTesto(f,pagine,D).catch(e=>console.warn('[FontiStudioDrive] testo non salvato su Drive',e));
     return pagine;
   }
   // ---------- B1 (15/12): pagine scelte per lo studio quando il PDF non arriva (nell'artefatto: connettore ≤ 10 MB) ----------

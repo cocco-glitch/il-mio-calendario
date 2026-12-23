@@ -61,7 +61,7 @@ with sync_playwright() as p:
     scaricati = []
     pg.on('download', lambda d: scaricati.append(d))
     pg.evaluate("""() => { const m = Carte.nuovoMazzo('Menu'); Carte.riempi(m.id, [{ f: 'a', r: 'b' }, { f: 'Il {{rene}} filtra', r: '' }]); opzioniMazzo(m); }""")
-    pg.get_by_role('button', name='Esporta (Anki/Quizlet)').click()
+    pg.get_by_role('button', name='Condividi o esporta').click(); pg.get_by_role('button', name='Per Anki o Quizlet').click()   # 23/12 (S2)
     pg.wait_for_function("() => /Scaricati 2 file/.test(document.body.innerText)", timeout=15000)
     nomi = sorted(d.suggested_filename for d in scaricati)
     ok(nomi == ['Menu (completamento).txt', 'Menu.txt'], '4: dal menu partono 2 download (%s)' % nomi)

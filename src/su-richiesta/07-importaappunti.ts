@@ -3,12 +3,12 @@
 /** Importa file .md/.txt da Drive (o una cartella, ricorsiva): un file = un appunto; reimportare aggiorna lo stesso.
  *  U-094: se l'appunto è stato modificato nell'app dopo l'ultimo import, prima si salva la versione dell'app come appunto a sé
  *  («… (modifiche nell'app, data)»), poi l'originale prende il testo di Drive. `conflitti[0]` conta queste copie. */
-async function appuntiDaDrive(voci: { id: string; name: string; mimeType?: string }[], percorso = '', conflitti = [0]): Promise<number> {
+async function appuntiDaDrive(voci: { id: string; name: string; mimeType?: string }[], percorso = '', conflitti = [0], D = Drive.per()): Promise<number> {
   let n = 0;
   for (const v of voci) {
-    if (v.mimeType === 'application/vnd.google-apps.folder') { n += await appuntiDaDrive(await Drive.elencaCompleti(v.id), percorso + ' ' + v.name, conflitti); continue; }
+    if (v.mimeType === 'application/vnd.google-apps.folder') { n += await appuntiDaDrive(await D.elencaCompleti(v.id), percorso + ' ' + v.name, conflitti, D); continue; }
     if (!/\.(md|markdown|txt)$/i.test(v.name)) continue;
-    let testo = (await Drive.scaricaTesto(v.id)).replace(/^\uFEFF/, '').replace(/\r/g, '');
+    let testo = (await D.scaricaTesto(v.id)).replace(/^\uFEFF/, '').replace(/\r/g, '');
     let titolo = v.name.replace(/\.(md|markdown|txt)$/i, '');
     const t1 = /^#\s+(.+)\n+/.exec(testo); if (t1) { titolo = t1[1].trim(); testo = testo.slice(t1[0].length); }
     let a = Appunti.tutti().find(x => x.fonte && x.fonte.id === v.id) || Appunti.nuovo({ fonte: { id: v.id } });

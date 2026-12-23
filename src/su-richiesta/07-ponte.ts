@@ -39,6 +39,7 @@ const Ponte = (() => {
    *  di Drive non esce di qui («errore» e console): riprova alla prossima sync. `subito` (I1, «Sincronizza ora»): senza i 10 minuti. */
   async function forse(ora = Date.now(), subito = false): Promise<'spento' | 'attesa' | 'uguale' | 'scritto' | 'errore'> {
     if (IN_ARTEFATTO || !Drive.collegato) return 'spento';
+    const D = Drive.per();   // i record sono di chi è collegato adesso
     if (!Drive.lettura) esitoC('per riceverli concedi la lettura di Drive (pulsante qui sotto).');
     else if (ora - giaC > 12e4 || subito) { giaC = ora; await daClaude().then(() => esitoC(''), e => { guasto(false, e); esitoC(String((e as Error)?.message || e).slice(0, 160)); }); }
     const s = leggi(KS), resto = subito ? 0 : (Number(s.t) || 0) + OGNI - ora;
@@ -54,21 +55,21 @@ const Ponte = (() => {
         if (!Scambio.quando('m')) Scambio.segna('m', records.length, Number(s.t) || ora);   // collegata da prima della riga unica: l'invio c'era già
         ricorda(KS, { ...s, t: ora }); riga(); return 'uguale';
       }
-      const cart = await Drive.sottocartella('ponte'), parti = FontiStudioDrive.dividi(records), serie = firma.slice(0, 12) + '-' + ora.toString(36), quando = new Date(ora).toISOString();
-      let es: File[] = await Drive.elencaTutti(cart), prima = await indice(es), pos = 'a';
+      const cart = await D.sottocartella('ponte'), parti = FontiStudioDrive.dividi(records), serie = firma.slice(0, 12) + '-' + ora.toString(36), quando = new Date(ora).toISOString();
+      let es: File[] = await D.elencaTutti(cart), prima = await indice(es), pos = 'a';
       const id = (n: string) => es.find(x => x.name === n)?.id;
       // 21/12 (proposta 5, due dispositivi): scritte le parti si rilegge l'indice; se un altro dispositivo l'ha scritto nel frattempo, le
       // nostre parti possono essere state sovrascritte (o aver sovrascritto le sue): si riscrive nella posizione libera, al più 3 giri.
       for (let giro = 1; ; giro++) {
         pos = prima && prima.formato === F2 && prima.pos === 'a' ? 'b' : 'a';
-        for (const i of parti.keys()) await Drive.carica(nomeS(pos, i), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci }), 'application/json', id(nomeS(pos, i)));
-        es = await Drive.elencaTutti(cart);
+        for (const i of parti.keys()) await D.carica(nomeS(pos, i), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci }), 'application/json', id(nomeS(pos, i)));
+        es = await D.elencaTutti(cart);
         const dopo = await indice(es);
         if ((dopo?.serie || '') === (prima?.serie || '') && dopo?.pos === prima?.pos) break;
         if (giro >= 3) { ricorda(KS, { t: ora, m: 'Dati per Claude non scritti: un altro dispositivo li sta scrivendo insieme a questo. Riprovo alla prossima sincronizzazione.' }); riga(); return 'errore'; }
         prima = dopo;
       }
-      await Drive.carica(nome(0), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, pos, salvatoIl: quando, parte: -1, parti: parti.length, da: 0, records: [], uniti }), 'application/json', id(nome(0)));   // l'indice per ultimo
+      await D.carica(nome(0), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, pos, salvatoIl: quando, parte: -1, parti: parti.length, da: 0, records: [], uniti }), 'application/json', id(nome(0)));   // l'indice per ultimo
       ricorda(KS, { t: ora, firma, parti: parti.length }); Scambio.segna('m', records.length, ora); riga();   // trasferimento sicuro (21/12): la riga unica
       return 'scritto';
     } catch (e) { guasto(false, e); return 'errore'; } finally { inCorso = false; }
@@ -184,7 +185,7 @@ const Ponte = (() => {
   let unendo: Promise<number> | null = null;
   function daClaude(): Promise<number> { return unendo || (unendo = unisciClaude().finally(() => { unendo = null; })); }   // una unione alla volta: due sync vicine non dicono due volte la stessa cosa
   async function unisciClaude(): Promise<number> {
-    const cart = await Drive.sottocartella('ponte'), fs: File[] = (await Drive.elencaTutti(cart)).filter(f => DI_C.test(f.name)), serie = new Map<string, File[]>();
+    const D = Drive.per(), cart = await D.sottocartella('ponte'), fs: File[] = (await D.elencaTutti(cart)).filter(f => DI_C.test(f.name)), serie = new Map<string, File[]>();
     for (const f of fs) { const k = DI_C.exec(f.name)![1]; serie.set(k, (serie.get(k) || []).concat(f)); }
     const prima = (leggi(KC).s || []) as string[], uniti = prima.filter(k => serie.has(k)), nuove: string[] = [], tutti = new Map<string, Rec>();
     let da = '', a = '';
@@ -201,7 +202,7 @@ const Ponte = (() => {
         if (u) tutti.set(r.id, u); else if (r && (!m || (r.updatedAt || 0) >= (m.updatedAt || 0))) tutti.set(r.id, r); }
       nuove.push(k); da = da || x.prima.salvatoIl; a = x.prima.salvatoIl;
     }
-    let n = 0;
+    let n = 0; D.idCartella('app');   // uscito a metà lettura: i record di prima non entrano nei dati di adesso
     if (nuove.length) {
       // C-8 (22/12): come la sync di Drive, niente record di un altro account (un backup di un altro importato in Claude)
       const io = Privacy.accLocale(), presi = [...tutti.values()].filter(r => !io || !(r as RecAcc).acc || (r as RecAcc).acc === io), altrui = tutti.size - presi.length;
