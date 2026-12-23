@@ -402,14 +402,14 @@ h2.foglio-titolo { font-size: inherit; margin: 0; }
 #avvisi { position: fixed; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px); left: 10px; right: 84px; z-index: var(--z-avvisi); display: flex; flex-direction: column-reverse; gap: 6px; align-items: center; pointer-events: none; }
 #avvisi { transition: transform var(--mv-medio) var(--curva); }   /* scout D 19/12: sale sopra il pulsante principale invece di coprirlo */
 @media (prefers-reduced-motion: reduce) { #avvisi { transition: none; } }
-body:has(#timer-barra) #avvisi { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 74px); }
+body:has(#timer-barra) #avvisi { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 74px * var(--scala, 1)); }
 /* con un visore (quiz, appunto…) o un foglio aperto la barra è coperta: avvisi in fondo allo schermo */
 body:has(.visore) #avvisi, body:has(.foglio-sfondo) #avvisi { bottom: calc(env(safe-area-inset-bottom) + 12px); right: 10px; }
 @media (min-width: 900px) {
-  :root:not([data-nav="basso"]) body:not(:has(.visore)):not(:has(.foglio-sfondo)) #avvisi { bottom: 16px; left: 226px; right: 16px; }
-  :root:not([data-nav="basso"]) body:has(#timer-barra):not(:has(.visore)):not(:has(.foglio-sfondo)) #avvisi { bottom: 80px; }
+  :root:not([data-nav="basso"]) body:not(:has(.visore)):not(:has(.foglio-sfondo)) #avvisi { bottom: 16px; left: calc(210px * var(--scala, 1) + 16px); right: 16px; }
+  :root:not([data-nav="basso"]) body:has(#timer-barra):not(:has(.visore)):not(:has(.foglio-sfondo)) #avvisi { bottom: calc(16px + 64px * var(--scala, 1)); }
 }
-.avviso { pointer-events: auto; background: var(--testo); color: var(--bg); padding: 11px 16px; border-radius: var(--r-m); font-weight: 600; font-size: 15px; box-shadow: var(--elev-3); max-width: 480px; transform-origin: var(--ox, 50%) 100%; animation: avviso-nasce var(--mv-breve) var(--curva); }
+.avviso { pointer-events: auto; background: var(--testo); color: var(--bg); padding: 11px 16px; border-radius: var(--r-m); font-weight: 600; font-size: 15px; box-shadow: var(--elev-3); max-width: 480px; transform-origin: calc(var(--ox, 50% * var(--scala, 1)) / var(--scala, 1)) 100%; animation: avviso-nasce var(--mv-breve) var(--curva); }
 @keyframes avviso-nasce { from { opacity: 0; transform: translateY(8px) scale(.9); } }
 
 /* ---------- PC / tablet largo: barra laterale al posto della tab bar ---------- */
@@ -479,6 +479,13 @@ body:has(.visore) #avvisi, body:has(.foglio-sfondo) #avvisi { bottom: calc(env(s
 /* ---------- Fase 4: personalizzazione ---------- */
 body { font-family: var(--font, var(--font-base)); }
 #app { zoom: var(--scala, 1); height: calc(100dvh / var(--scala, 1)); }
+/* [A-2] 23/12: la dimensione del testo vale anche fuori da #app (fogli, conferme, visori, menu, avvisi, timer). Si ingrandisce il contenuto, non il riquadro:
+   le posizioni calcolate dei menu, dei fumetti e di Wind restano in pixel dello schermo. */
+.foglio > *, .dialogo > *, .visore-dentro > *, .tendina-menu > *, .lungo-menu > *, dialog > .aiuto > *, .avviso, .qz-pannello:not(:has(.calc)) > :not(#avvisi, .lungo-sfondo, .tendina-menu, .audio-pillola), #timer-barra > *, .audio-pillola > *, .fig-zoom-dida { zoom: var(--scala, 1); }
+.visore-dentro .mano-zona, .foglio .mp-tela { zoom: calc(1 / var(--scala, 1)); }   /* dove il dito scrive o trascina la misura resta quella dello schermo: hanno il loro zoom. Tour e calcolatrice, impaginati su una schermata sola, restano come sono */
+@media (max-height: 500px) and (orientation: landscape) { .visore-dentro > * { zoom: min(1, var(--scala, 1)); } .visore-dentro .mano-zona { zoom: calc(1 / min(1, var(--scala, 1))); } }   /* telefono di traverso: più grande, «Avanti» e il verdetto uscirebbero dallo schermo */
+/* [A-4] la barra delle schede sta in #app e cresce con il testo: chi si appoggia sopra di lei da fuori conta l'altezza vera */
+body > :not(#app) { --tab-h: calc(58px * var(--scala, 1)); }
 @media (min-width: 900px) { :root[data-nav="basso"] #app { grid-template: "testa" auto "main" 1fr "nav" auto / 100%; }
   :root[data-nav="basso"] .tabbar { flex-direction: row; border-right: 0; border-top: 1px solid var(--linea); padding: 0; }
   :root[data-nav="basso"] .tabbar button { flex: 1; flex-direction: column; height: var(--tab-h); gap: 2px; justify-content: center; border-radius: 0; } :root[data-nav="basso"] .tab-eti { font-size: 12px; } }
@@ -505,7 +512,7 @@ body { font-family: var(--font, var(--font-base)); }
 .timer-testo { flex: 1; min-width: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .timer-btn { width: 40px; height: 40px; border-radius: var(--r-m); background: color-mix(in srgb, var(--bg) 18%, transparent); color: var(--bg); font-weight: 600; text-align: center; }
 body:has(#timer-barra) .fab { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 76px); }
-@media (min-width: 900px) { #timer-barra { bottom: 16px; left: 226px; } }
+@media (min-width: 900px) { #timer-barra { bottom: 16px; left: calc(210px * var(--scala, 1) + 16px); } }
 /* v0.58.5 (U9): con il timer attivo l'ultima riga/tessera non finisce sotto la pillola */
 body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 @media (min-width: 900px) { body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 88px; } }
@@ -950,7 +957,7 @@ main { view-transition-name: pagina; }
 .ha-lungo.premendo { transform: scale(.94) !important; transition: transform var(--mv-medio) var(--curva) !important; }
 .lungo-sfondo { position: fixed; inset: 0; z-index: var(--z-lungo); background: rgba(10, 14, 24, .22); -webkit-backdrop-filter: blur(6px) saturate(1.1); backdrop-filter: blur(6px) saturate(1.1); animation: appare var(--mv-breve) ease-out; }
 .lungo-sfondo.esce { opacity: 0; transition: opacity var(--mv-breve); pointer-events: none; }
-.lungo-menu { position: fixed; background: color-mix(in srgb, var(--sup) 92%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: var(--r-l); box-shadow: 0 16px 48px rgba(10, 14, 24, .28), 0 0 0 1px color-mix(in srgb, var(--linea) 70%, transparent); overflow: hidden; animation: tendinaApri var(--mv-breve) var(--curva); }   /* 14/12 allineamento 2: come tendina(), dal pulsante, senza molla */
+.lungo-menu { position: fixed; max-height: calc(100dvh - 24px); background: color-mix(in srgb, var(--sup) 92%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: var(--r-l); box-shadow: 0 16px 48px rgba(10, 14, 24, .28), 0 0 0 1px color-mix(in srgb, var(--linea) 70%, transparent); overflow: hidden auto; animation: tendinaApri var(--mv-breve) var(--curva); }   /* 14/12 allineamento 2: come tendina(), dal pulsante, senza molla */
 .lungo-tit { font-size: var(--fs-m); font-weight: 600; color: var(--tenue); padding: 10px 14px 6px; }
 .lungo-voce { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 14px; min-height: 46px; border-top: 1px solid var(--linea); text-align: left; }
 .lungo-voce:first-of-type { border-top: 0; } .lungo-tit + .lungo-voce { border-top: 1px solid var(--linea); }
@@ -971,7 +978,7 @@ main { view-transition-name: pagina; }
   border-radius: var(--r-m); box-shadow: none; scrollbar-width: none; }
 .mano-barra::-webkit-scrollbar { display: none; }
 .mano-barra button { min-width: 38px; height: 38px; font-size: 16px; }
-.mano-foglio { overflow: auto; height: min(70vh, 900px); touch-action: none; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.mano-foglio { overflow: auto; height: calc(min(70vh, 900px) - (max(1, var(--scala, 1)) - 1) * 120px); touch-action: none; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .mano-box { position: relative; }
 .mano-vista { position: sticky; top: 0; left: 0; transform-origin: 0 0; will-change: transform; }
 .mano-vista canvas { position: absolute; top: 0; left: 0; display: block; }
@@ -1412,7 +1419,7 @@ input[type=range] { accent-color: var(--accento); }   /* scout D (19/12): tutti 
 /* 03/12 tappa 2: lettore della Biblioteca */
 .visore-corpo.lettore { display: flex; padding: 0; overflow: hidden; }
 .lettore-area { flex: 1; min-width: 0; overflow: auto; padding: 4px; text-align: center; }
-.lettore-lato { width: min(320px, 85vw); flex-shrink: 0; overflow: auto; background: var(--bg); text-align: left; padding: 8px 12px; border-right: 1px solid var(--linea); }
+.lettore-lato { width: min(320px, 85vw / var(--scala, 1)); flex-shrink: 0; overflow: auto; background: var(--bg); text-align: left; padding: 8px 12px; border-right: 1px solid var(--linea); }
 .lettore-lato-testa { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .lettore-voci { padding-left: 0; margin: 6px 0; list-style: none; }   /* R-11.1: le voci hanno già il loro numero, come .bib-indice */ .lettore-voci li { margin: 4px 0; } .lettore-voci .btn-testo { text-align: left; white-space: normal; padding-left: 0; }
 .lettore-voci .btn-testo:disabled { color: var(--muto); font-weight: 400; cursor: default; }   /* R-8.2: non toccabile, non un link */
@@ -1816,7 +1823,7 @@ dialog.tour::backdrop { background: color-mix(in srgb, var(--testo) 46%, transpa
 .masc-tasto { position: fixed; right: 14px; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px); z-index: 6; width: var(--wind-lato); height: var(--wind-lato); padding: 0; border-radius: 50%; background: transparent; border: 0; touch-action: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
 .masc-tasto:active { cursor: grabbing; }
 /* 20/12: a fine scorrimento l'ultima riga del visore (Salta/Avanti del quiz) restava sotto Wind (23 % coperto): spazio pari a Wind + 8 px */
-dialog.con-wind .visore-corpo { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px + var(--wind-lato) + 8px); }
+dialog.con-wind .visore-corpo { padding-bottom: calc((var(--tab-h) + env(safe-area-inset-bottom) + 14px + var(--wind-lato) + 8px) / var(--scala, 1)); }
 .masc { position: relative; pointer-events: none; }
 .masc .m-anello { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 55.556%; }
 .masc-tasto .masc { transform: scale(1.16); }
@@ -1830,13 +1837,13 @@ dialog.con-wind .visore-corpo { padding-bottom: calc(var(--tab-h) + env(safe-are
 @keyframes wind-gira { from { transform: rotate(-1turn); } }
 .masc-tasto.in-mano .masc { transform: scale(1.3) rotate(-8deg); }
 .masc-tasto.in-mano .m-anello { animation: wind-gira var(--mv-festa) linear infinite; }
-body:has(#timer-barra) .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 74px); }
+body:has(#timer-barra) .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 74px * var(--scala, 1)); }
 dialog.visore .masc-tasto { bottom: calc(env(safe-area-inset-bottom) + 76px); }
 /* P0-5 audit 17/12: righe delle copie automatiche (Altro › I miei dati) */
 .riga-copia { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--linea); }
 .riga-copia .btn { flex-shrink: 0; }   /* P8: la riga del cestino è più lunga, il testo va a capo e il pulsante non si stringe */
 /* P0-1 audit 17/12: con il «＋» in pagina (Calendario, Promemoria) Wind sale sopra di lui: stessa colonna, prima lo copriva (z 6 su z 5) */
-@media (max-width: 899px) { body:has(.fab) > .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 86px); } body:has(.fab):has(#timer-barra) > .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 146px); } }
+@media (max-width: 899px) { body:has(.fab) > .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 86px * var(--scala, 1)); } body:has(.fab):has(#timer-barra) > .masc-tasto { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 146px * var(--scala, 1)); } }
 .masc, .masc svg { display: block; width: 100%; height: 100%; overflow: visible; } .masc * { transform-box: fill-box; transform-origin: center; } .masc [data-v] { display: none; }
 [data-s=neutra] [data-v~=neutra], [data-s=ascolto] [data-v~=ascolto], [data-s=pensa] [data-v~=pensa], [data-s=felice] [data-v~=felice],
 [data-s=confusa] [data-v~=confusa], [data-s=errore] [data-v~=errore], [data-s=legge] [data-v~=legge] { display: inline; }

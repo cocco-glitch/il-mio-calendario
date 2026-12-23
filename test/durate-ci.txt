@@ -119,7 +119,7 @@ ricalcola_minuti 12 m
 riparo_calcoli 8 m
 riparo_robustezza 25 m
 riparo_minori 6 m
-riparo_interfaccia 25 m
+riparo_interfaccia 40 m
 studio_accensione 9 m
 studio_decisioni 10 m
 studio_materie 20 m

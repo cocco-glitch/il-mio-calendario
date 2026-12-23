@@ -108,6 +108,27 @@ with sync_playwright() as pw:
     # [A-12] «Studia ·»: campi in colonna, larghi uguali, il campo del PDF compreso
     apri(pg, "const s = Studio.pkStep()[0]; caricaFontiStudio().then(() => { const d = foglio({ titolo: 'x', corpo: h('div.modulo.fonti-prepara', null, h('label', null, 'Libro', h('select', null, h('option', null, 'Uno'))), h('label', null, 'PDF dal dispositivo', h('input', { type: 'file' })), h('label', null, 'Pagine', h('input', { type: 'text' }))) }); })", '.fonti-prepara'); foto(pg, 'fonti')
     r = pg.evaluate("() => [...document.querySelectorAll('.fonti-prepara > label > *')].map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right), b.height >= 44]; })"); ok(len(r) == 3 and len({(x[0], x[1]) for x in r}) == 1 and all(x[2] for x in r), 'A-12 tre campi con gli stessi bordi, alti almeno 44 px (%s)' % r)
+    # [A-2] «Molto grande» vale anche per fogli, conferme, visori, menu e avvisi, senza che nulla esca dallo schermo; [A-4] il timer non copre la barra
+    ALTO = "s => { const e = [...document.querySelectorAll(s)].find(x => x.checkVisibility() && x.textContent.trim()), r = document.createRange(); r.selectNodeContents(e); return r.getClientRects()[0].height; }"
+    LARGHI = "() => { const c = [...document.querySelectorAll('dialog[open], .tendina-menu, .lungo-menu')].pop() || document.getElementById('avvisi'); return [...c.querySelectorAll('*')].filter(e => { const r = e.getBoundingClientRect(); return e.checkVisibility() && !e.closest('svg') && r.width && (r.right > innerWidth + 1 || r.left < -1); }).length; }"
+    PUNTI = [('foglio', "apriEvento(undefined, undefined, { inizio: oggi() })", 'dialog[open] .foglio-titolo'), ('conferma', "void chiedi('Eliminare?', [{ testo: 'Elimina', valore: 'x', pericolo: true }], 'Testo di prova')", '.dialogo-testo'),
+             ('visore', "apriAppunto()", 'dialog[open] .visore-titolo'), ('avviso', "vai('oggi'); avviso('Copia fatta', 20000)", '#avvisi .avviso'),
+             ('tendina', "vai('cal', 'agenda'); document.querySelector('main .st-azioni').click()", '.tendina-menu button'), ('menu lungo', "vai('oggi'); document.querySelectorAll('.tabbar button')[2].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))", '.lungo-menu button')]
+    TIMER = "() => { const r = s => document.querySelector(s).getBoundingClientRect(); return Math.round(r('.tabbar').top - r('#timer-barra').bottom); }"
+    alt = {}
+    for s in (1, 1.25):
+        pz = pagina(br, scala=s)
+        for n, js, sel in PUNTI:
+            apri(pz, js, sel); alt[n, s] = pz.evaluate(ALTO, sel)
+            if s > 1: foto(pz, 'A2-' + n.replace(' ', '-')); ok(pz.evaluate(LARGHI) == 0, 'A-2 %s a 1,25: niente fuori dallo schermo a 360 px' % n)
+        apri(pz, "vai('oggi'); Timer.avvia({ titolo: 'Prova', durata: 25 })", '#timer-barra'); d = pz.evaluate(TIMER); foto(pz, 'A4-%s' % s); ok(0 <= d <= 20, 'A-4 testo a %s: il timer sta sopra la barra delle schede (distanza %d px)' % (s, d))
+        # la penna scrive dove si tocca: il segno cade sotto il dito anche con il testo ingrandito
+        apri(pz, "apriAppunto()", 'dialog[open]'); pz.locator('dialog[open] button', has_text='A mano').first.click(); pz.locator('.mano-vivo').wait_for(); pz.wait_for_function(FERMO)
+        z = pz.evaluate("() => { const v = document.querySelector('.mano-vivo'), r = v.getBoundingClientRect(); return r.width / v.offsetWidth; }"); ok(abs(z - 1) < .01, 'A-2 foglio a mano a %s: un pixel del dito è un pixel del foglio (%.2f)' % (s, z))
+        pz.context.close()
+    for n, _, _ in PUNTI: ok(1.2 <= alt[n, 1.25] / alt[n, 1] <= 1.3, 'A-2 %s: il testo cresce con la scelta (%.0f → %.0f px)' % (n, alt[n, 1], alt[n, 1.25]))
+    pz = pagina(br, w=844, h=390, scala=1.25); apri(pz, "vai('oggi'); document.querySelectorAll('.tabbar button')[2].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))", '.lungo-menu'); r = pz.locator('.lungo-menu').bounding_box()
+    ok(r['y'] >= 0 and r['y'] + r['height'] <= 390, 'A-2 telefono di traverso: il menu lungo sta nello schermo (%d–%d di 390)' % (r['y'], r['y'] + r['height'])); pz.context.close()
     br.close()
 srv.shutdown()
 print('TUTTO OK riparo_interfaccia' if not err else 'FALLITI: ' + ' | '.join(err)); raise SystemExit(1 if err else 0)

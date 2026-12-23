@@ -2,8 +2,8 @@
 .qz-strumenti { flex-wrap: wrap; gap: 4px; padding: 8px 4px; max-width: 100%; }
 .qz-strumenti .chip { min-height: 44px; padding-inline: 10px; }
 .qz-strumenti > * { flex-shrink: 0; }
-.qz-strumenti .chip { white-space: normal; overflow-wrap: anywhere; max-width: min(80vw, 320px); }
-.qz-strumenti > p { max-width: min(70vw, 30rem); white-space: normal; margin: 0; }
+.qz-strumenti .chip { white-space: normal; overflow-wrap: anywhere; max-width: min(80vw / var(--scala, 1), 320px); }
+.qz-strumenti > p { max-width: min(70vw / var(--scala, 1), 30rem); white-space: normal; margin: 0; }
 .qz-pulito .qz-testa, .qz-pulito .qz-strumenti > :not(.qz-essenziale) { display: none; }
 /* ⭐ Regola menu + tutorial: pannello «Strumenti» sotto la barra, a capo e mai a scorrimento orizzontale. */
 .qz-altri { flex: 1 1 100%; padding-top: 0; }
@@ -53,10 +53,10 @@
 .qz-libro-larghezza input { inline-size: 100%; min-block-size: 24px; }
 .fonti-dentro-quiz .fonti-lettura { display: block; padding: 0; }
 .fonti-dentro-quiz .fonti-contesto > h2 { display: none; }
-.qz-libro { position: fixed; inset: auto 0 0; width: 100%; max-height: 85dvh; z-index: 3; box-sizing: border-box; }
+.qz-libro { position: fixed; inset: auto 0 0; width: 100%; max-height: calc(85dvh / var(--scala, 1)); z-index: 3; box-sizing: border-box; }
 @media (min-width: 900px), (min-width: 740px) and (orientation: landscape) {
   .qz-con-fonti > .visore-dentro > .visore-corpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--qz-libro-larghezza, 40%)); gap: 12px; align-items: start; max-width: none; }
-  .qz-libro { position: sticky; inset: 0 auto auto; max-height: calc(100dvh - 100px); }
+  .qz-libro { position: sticky; inset: 0 auto auto; max-height: calc(100dvh / var(--scala, 1) - 100px); }
 }
 @media (min-width: 900px) {
   .qz-libro-larghezza { display: block; flex: 1 1 100%; order: 1; }
@@ -126,7 +126,7 @@
   .visore:has(.qz-due) .visore-testa:not(:has(.qz-altri:not([hidden]))) .visore-strumenti { flex: 0 0 auto; }
   .visore:has(.qz-due) .visore-testa > .qz-menu { order: 1; }
   /* strumenti aperti: i tasti restano sulla riga del titolo; sotto, i gruppi uno dopo l'altro invece che uno per riga */
-  .visore:has(.qz-due) .visore-testa:has(.qz-altri:not([hidden])) { flex-shrink: 0; max-height: 60svh; overflow-y: auto; }
+  .visore:has(.qz-due) .visore-testa:has(.qz-altri:not([hidden])) { flex-shrink: 0; max-height: calc(60svh / var(--scala, 1)); overflow-y: auto; }
   .visore:has(.qz-due) .visore-testa:has(.qz-altri:not([hidden])) .visore-strumenti { display: contents; }
   .visore:has(.qz-due) .visore-titolo { flex: 1 1 0; min-width: 0; }
   .visore:has(.qz-due) .qz-altri { order: 2; align-items: center; } .visore:has(.qz-due) .qz-altri .qz-gruppo { flex: 0 0 auto; margin: 0; padding-inline: 6px 2px; }
@@ -146,7 +146,7 @@
   .visore:not(.qz-con-fonti) .qz-due > .qz-cor:empty { display: none; }
   .visore:not(.qz-con-fonti) .qz-due > .qz-dx { grid-column: 2; grid-row: 1 / -1; }
   .visore:not(.qz-con-fonti) .qz-due :is(.qz-cert, .qz-aiuti, .qz-pag) { margin: 0; }
-  .visore:not(.qz-con-fonti) .qz-due .qz-zoom-b svg { max-height: 19vh; }
+  .visore:not(.qz-con-fonti) .qz-due .qz-zoom-b svg { max-height: calc(19vh / var(--scala, 1)); }
   .visore:not(.qz-con-fonti) .qz-due .qz-cert { position: sticky; bottom: 0; background: var(--sup); }   /* serve prima di rispondere: resta in vista con ogni domanda */
   /* in basso ci sono Avanti e gli aiuti: l'avviso sta nella testata, tra «Chiudi» e gli strumenti; con gli strumenti aperti, a destra in basso */
   body:has(.visore:not(.qz-con-fonti) .qz-due) #avvisi { left: 50%; }
