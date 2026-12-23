@@ -157,9 +157,31 @@ const Timer = (() => {
   return { avvia, ferma, aggiorna, parti, attivo: () => !!leggi(), durate, inPausa, impostaPausa, riduciSessione, fermaSessione, avviaPausa };
 })();
 
+/** Il tempo di studio, unica fonte (B-4, 23/12): sessioni del timer + lezioni con Wind (registro d'uso, una riga per giorno, dispositivo e lezione).
+ *  Gli stessi minuti valgono una volta: si tolgono quelli in cui andava il timer (contati dal registro; nelle righe di prima, stimati dagli orari).
+ *  Minuti della lezione corretti a mano (sessione con la voce e senza materia, AdattaPiano.dopoTimer): in quel giorno valgono quelli. */
+interface TempoG { data: string; m?: string; minuti: number; }
+let tempoVer = -1, tempoFatto: TempoG[] = [];
+function tempoStudiato(): TempoG[] {
+  if (tempoVer === Stato.ver) return tempoFatto;
+  const ses = Stato.tutti<Sessione>('sessione'), base = (k: string) => k.replace(/\.r\d+$/, ''), giorno = (k: string, g: string) => base(k) + '|' + g;
+  const lz = new Map<string, { m?: string; piano?: string }>(), diVoce = new Map<string, string | undefined>();
+  for (const l of Stato.tutti<Rec & { fileId: string; pagine?: number[]; materia?: string; piano?: string }>('lezione')) if (l.pagine?.length) {
+    lz.set(l.fileId + ':' + l.pagine[0] + '-' + l.pagine[l.pagine.length - 1], { m: l.materia, piano: l.piano }); if (l.piano) diVoce.set(base(l.piano), l.materia); }
+  const out: TempoG[] = ses.map(s => ({ data: s.data, m: s.m || (s.k ? diVoce.get(base(s.k)) : undefined), minuti: +s.minuti || 0 }));
+  const corretta = new Set(ses.filter(s => s.k && !s.m && !s.sessioneOra).map(s => giorno(s.k!, s.data)));
+  const min = (s: Sessione) => { const o = /(\d\d):(\d\d)/.exec(s.inizio || ''); return o ? +o[1] * 60 + +o[2] : -1e4; };
+  for (const r of Stato.tutti<Rec & { g: string; sett?: 1; l?: [string, string, number, number, number, number?][] }>('uso')) if (!r.sett) for (const [s, k, da, sec, , timer] of r.l || []) {
+    const l = lz.get(k); if (s !== 'lz' || l?.piano && corretta.has(giorno(l.piano, r.g))) continue;
+    const doppi = timer ?? 60 * ses.filter(x => x.data === r.g).reduce((t, x) => t + Math.max(0, Math.min(da + sec / 60, min(x) + x.minuti) - Math.max(da, min(x))), 0);
+    const minuti = Math.round((sec - doppi) / 60);
+    if (minuti > 0) out.push({ data: r.g, m: l?.m || Stato.prendi<Rec & { materia?: string }>(k.slice(0, k.lastIndexOf(':')))?.materia, minuti });
+  }
+  tempoVer = Stato.ver; return tempoFatto = out;
+}
 function minutiStudio(da: Date, a: Date, m?: string): number {
   const x = ymd(da), y = ymd(a), u = m && materiaUnica(m);
-  return Stato.tutti<Sessione>('sessione').filter(s => s.data >= x && s.data <= y && (!u || !!s.m && materiaUnica(s.m) === u)).reduce((t, s) => t + s.minuti, 0);
+  return tempoStudiato().filter(s => s.data >= x && s.data <= y && (!u || !!s.m && materiaUnica(s.m) === u)).reduce((t, s) => t + s.minuti, 0);
 }
 function durata(min: number): string { return min >= 60 ? Math.floor(min / 60) + ' h ' + (min % 60 ? pad2(min % 60) + ' min' : '') : min + ' min'; }
 
@@ -183,12 +205,12 @@ function deboli(): (HTMLElement | null)[] {
   caricaChunk('progressi.js', () => typeof puntiDeboli !== 'undefined').then(disegnaDaDati, e => console.warn('progressi.js', e));
   return [scheletro('Carico i punti deboli', 2)];
 }
-/** Il tempo del timer: oggi, 7 e 30 giorni, e il grafico degli ultimi 14 giorni per materia. Anche in Progressi › Memoria (D2, 22/12). */
+/** Il tempo di studio (timer e lezioni): oggi, 7 e 30 giorni, e il grafico degli ultimi 14 giorni per materia. Anche in Progressi › Memoria (D2, 22/12). */
 function sezioneTempo(titolo = 'Tempo di studio'): HTMLElement {
   const g = oggi();
   // ultimi 14 giorni: minuti per giorno, divisi per materia
   const giorni = Array.from({ length: 14 }, (_, i) => piuGiorni(g, i - 13));
-  const ses = Stato.tutti<Sessione>('sessione');
+  const ses = tempoStudiato();
   const perGiorno = giorni.map(d => { const k = ymd(d), o: Record<string, number> = {}; for (const s of ses) if (s.data === k) { const m = s.m ? materiaUnica(s.m) : '?'; o[m] = (o[m] || 0) + s.minuti; } return o; });
   // C6 (22/12): nella nuova sezione i minuti dei 7 giorni di ogni materia stanno qui (da spenta sono scritti in ogni materia); dicono anche di chi è il colore
   const sette: Record<string, number> = {}; if (studioNuovo()) for (const o of perGiorno.slice(-7)) for (const m in o) sette[m] = (sette[m] || 0) + o[m];
@@ -199,12 +221,12 @@ function sezioneTempo(titolo = 'Tempo di studio'): HTMLElement {
         h('div.pila', null, Object.entries(o).map(([m, v]) => h('div', { style: { height: (v / max) * 100 + '%', background: m === '?' ? 'var(--tenue)' : coloreMateria(m) } }))),
         h('span', null, String(giorni[i].getDate()))))),
       Object.entries(sette).sort((a, b) => b[1] - a[1]).map(([m, v]) => h('div.sn-sette', null, h('i.sn-punto', { 'aria-hidden': 'true', style: { background: m === '?' ? 'var(--tenue)' : coloreMateria(m) } }), h('span', null, m === '?' ? 'Senza materia' : nomeMateria(m)), h('span.tenue', null, durata(v) + ' in 7 giorni'))),
-      ses.length ? null : h('div.tenue.piccolo', null, 'Usa il timer (▶) per registrare il tempo di studio.'));
+      h('div.tenue.piccolo', null, ses.length ? 'Timer e lezioni con Wind; gli stessi minuti contano una volta.' : 'Usa il timer (▶) o fai una lezione con Wind: il tempo si registra qui.'));
 }
 function vistaStatistiche(): HTMLElement {
   const g = oggi(), schede = tutteLeSchede();
   // 19/12 (Fase 1 punto 7): anche le materie che hanno solo elementi da ricordare (es. le domande dei piani AI, senza schede)
-  const codici = Array.from(new Set([...schede.map(x => x.mat.m), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m)), ...Stato.tutti<Sessione>('sessione').map(s => s.m || '').filter(Boolean), ...Ripassi.materieConRicordo()].map(materiaUnica)));
+  const codici = Array.from(new Set([...schede.map(x => x.mat.m), ...Studio.pkStep().flatMap(p => p.materie.map(m => m.m)), ...tempoStudiato().map(s => s.m || '').filter(Boolean), ...Ripassi.materieConRicordo()].map(materiaUnica)));
   const ritardo = Studio.inRitardo();
   const righe = codici.map(m => {
     const mie = schede.filter(x => materiaUnica(x.mat.m) === m), fatte = mie.filter(x => Studio.fatta(x.s.id));

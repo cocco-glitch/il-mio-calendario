@@ -10,8 +10,9 @@
 // Qui sta anche il foglio «Problemi tecnici» (uscito da backup.js, che era al suo tetto): una sola scheda per i registri locali.
 // Test: test/uso_registro.py
 // =====================================================================
-/** Riga del registro: [strumento, chiave (id del materiale), primo minuto del giorno, secondi attivi, aperture]. */
-type RigaUso = [string, string, number, number, number];
+/** Riga del registro: [strumento, chiave (id del materiale), primo minuto del giorno, secondi attivi, aperture, secondi in cui contava già
+ *  il timer (23/12: nel «Tempo di studio» gli stessi minuti valgono una volta; manca nelle righe di prima)]. */
+type RigaUso = [string, string, number, number, number, number?];
 interface UsoRec extends Rec { type: 'uso'; g: string; dev: string; soglia: number; l: RigaUso[]; /** riassunto di una settimana (g = lunedì) */ sett?: 1; }
 /** Un evento del lettore unico: giorno, strumento, record d'origine, chiave del materiale, secondi, quante volte, esito 0–1. */
 interface EventoUso { g: string; s: string; f: string; k: string; sec: number; n: number; esito?: number; }
@@ -34,16 +35,16 @@ const Uso = (() => {
   const idRec = (g: string) => 'uso-' + g + '-' + Privacy.idDispositivo();
   const pulita = (k: string) => String(k || '').replace(/\s+/g, ' ').slice(0, 80);
   function somma(x: Seg, sec: number, n: number): void {
-    const c = x.s + '\u0000' + x.k, d = new Date(), r = acc.get(c) || [x.s, x.k, d.getHours() * 60 + d.getMinutes(), 0, 0] as RigaUso;
-    r[3] += sec; r[4] += n; acc.set(c, r);
+    const c = x.s + '\u0000' + x.k, d = new Date(), r = acc.get(c) || [x.s, x.k, d.getHours() * 60 + d.getMinutes(), 0, 0, 0] as RigaUso;
+    r[3] += sec; r[4] += n; if (Timer.attivo() && !Timer.inPausa()) r[5]! += sec; acc.set(c, r);
   }
   /** Scrive le righe in sospeso nel record di oggi di questo dispositivo (silenzioso: non ridisegna). */
   function salva(): Promise<void> {
     if (!acc.size) return Promise.resolve();
     const g = ymd(new Date()), id = idRec(g), r: UsoRec = Stato.prendi<UsoRec>(id) || { id, type: 'uso', updatedAt: 0, g, dev: Privacy.idDispositivo(), soglia: SOGLIA, l: [] };
-    for (const [s, k, m0, sec, n] of acc.values()) {
-      const y = r.l.find(z => z[0] === s && z[1] === k);
-      if (y) { y[3] = Math.round(y[3] + sec); y[4] += n; } else r.l.push([s, k, m0, Math.round(sec), n]);
+    for (const [s, k, m0, sec, n, t] of acc.values()) {
+      let y = r.l.find(z => z[0] === s && z[1] === k); if (!y) r.l.push(y = [s, k, m0, 0, 0, 0]);
+      y[3] = Math.round(y[3] + sec); y[4] += n; y[5] = Math.round((y[5] || 0) + t!);
     }
     acc.clear(); salvato = Date.now();
     return Stato.salva(r, true);
@@ -132,7 +133,7 @@ const Uso = (() => {
     document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(x.href), 1000);
   }
   async function svuota(): Promise<boolean> {
-    if (await chiedi('Svuotare il registro d’uso?', [{ testo: 'Svuota', valore: 'si', pericolo: true }], 'Tempi e strumenti usati verranno cancellati da tutti i dispositivi. Quiz, flashcard e risultati restano.') !== 'si') return false;
+    if (await chiedi('Svuotare il registro d’uso?', [{ testo: 'Svuota', valore: 'si', pericolo: true }], 'Tempi e strumenti, anche i minuti di lezione, verranno cancellati da tutti i dispositivi. Quiz, flashcard e risultati restano.') !== 'si') return false;
     acc.clear(); for (const r of Stato.tutti<UsoRec>('uso')) if (!r.deleted) Stato.elimina(r.id);
     return true;
   }
