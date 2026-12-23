@@ -10,6 +10,7 @@ const Trascina = (() => {
     }
     function scorre() { let e = document.querySelector('.pagina.bib'); while (e && !(e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)))
         e = e.parentElement; return e; }
+    const quiVista = () => document.querySelector('.bib-centro')?.dataset.qui;
     const nellaPagina = () => { const e = document.elementFromPoint(X, Y); return !!e && !e.closest('.bib-barra') && !!document.querySelector('.pagina.bib')?.parentElement?.contains(e); };
     const pulisci = () => document.querySelectorAll('.bc-sopra, .bc-no').forEach(x => { x.classList.remove('bc-sopra', 'bc-no'); x.getAnimations?.({ subtree: true }).forEach(a => a.cancel()); });
     function lascia() {
@@ -52,13 +53,13 @@ const Trascina = (() => {
     function segui() {
         const f = g.fant;
         f.style.transform = 'translate(' + Math.max(6, Math.min(X - 30, innerWidth - f.offsetWidth - 6)) + 'px,' + (Y - f.offsetHeight - 14) + 'px)';
-        const b = sotto(), d = b?.dataset.dest, c = ctx();
+        const b = sotto(), d = b?.dataset.dest;
         if (b === g.su)
             return;
         pulisci();
         clearTimeout(g.apre);
         g.su = b;
-        if (!b || d === c.qui)
+        if (!b || d === quiVista())
             return;
         if (!Cartelle.puo(g.id, d)) {
             b.classList.add('bc-no');
@@ -112,7 +113,7 @@ const Trascina = (() => {
         }
         X = e.clientX;
         Y = e.clientY;
-        const c = ctx(), b = sotto(), d = b ? b.dataset.dest : nellaPagina() ? document.querySelector('.bib-centro')?.dataset.qui : undefined, r = b?.getBoundingClientRect(), ok = d != null && Cartelle.puo(id, d) && Cartelle.di(id) !== d;
+        const c = ctx(), b = sotto(), d = b ? b.dataset.dest : nellaPagina() ? quiVista() : undefined, r = b?.getBoundingClientRect(), ok = d != null && Cartelle.puo(id, d) && Cartelle.di(id) !== d;
         lungoAppena = performance.now();
         lascia();
         if (!ok || d == null)

@@ -410,7 +410,7 @@ const Centro = (() => {
             if (typeof q.fonte !== 'string' || !q.fonte.trim())
                 return;
             const id = String(q.id), v = MappaPagine.verifica(m, q.fonte, testoPagina, paroleChiave(q));
-            const vecchia = (/\bpp?\.\s*(\d{1,5}|[ivxlcdm]+)\b/i.exec(q.fonte) || [])[1];
+            const vecchia = Rimandi.num(q.fonte, true);
             if (v.esito === '✅') {
                 out.ok++;
                 segna(v.pagina);

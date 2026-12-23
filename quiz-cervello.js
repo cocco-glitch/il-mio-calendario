@@ -441,8 +441,8 @@ const CervelloQuiz = (() => {
         const x = fonti.find(y => f && n2(f).includes(n2(y.nome)));
         if (!x || x.id === 'testo-incollato')
             return undefined;
-        const p = /p\.\s*(\d+)/.exec(f);
-        return 'https://drive.google.com/file/d/' + x.id + '/view' + (p ? '#page=' + p[1] : '');
+        const p = Rimandi.num(f);
+        return 'https://drive.google.com/file/d/' + x.id + '/view' + (p ? '#page=' + p : '');
     }
     const LEZIONE = [
         [/corretta è la più lunga/, 'Scrivi l\'opzione corretta breve quanto i distrattori: mai la più lunga né la più dettagliata.'],
@@ -1273,9 +1273,9 @@ const CervelloQuiz = (() => {
             const pp = new Set();
             for (const d of domande)
                 for (const c of d.cit || []) {
-                    const m = /p\.\s*(\d+)/.exec(c.f);
+                    const m = Rimandi.num(c.f);
                     if (m && n2(c.f).includes(n2(f.nome).slice(0, 15)))
-                        pp.add(m[1]);
+                        pp.add(m);
                 }
             if (pp.size)
                 MemoriaIA.nota('ricerca', 'pagine', f.id + '|' + o.argomento, Array.from(pp).join(','));

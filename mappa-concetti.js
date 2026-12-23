@@ -39,10 +39,10 @@ const MappaConcetti = (() => {
         for (const { d, sk } of ArchivioQuiz.locali()) {
             const s = Stato.prendi('sq-' + d.id), c = String(d.concetto || '').replace(/\s+/g, ' ').trim(), cc = con && c ? 'mem-con-' + Carte.hash(Concetti.chiave(sk, c)) : '';
             for (const x of d.cit || []) {
-                const m = /\bpp?\.\s*(\d+)/i.exec(String(x.f || ''));
+                const m = +Rimandi.num(x.f);
                 if (!m || !nomi.has(nrm(String(x.f).split(/[,(]/)[0])))
                     continue;
-                out.push({ k: voceDi(da, +m[1]), pf: +m[1], s: s && !s.deleted && s.n ? s : undefined, cc, con: c.slice(0, 120) });
+                out.push({ k: voceDi(da, m), pf: m, s: s && !s.deleted && s.n ? s : undefined, cc, con: c.slice(0, 120) });
                 break;
             }
         }

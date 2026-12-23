@@ -146,7 +146,7 @@ const MappaPagine = (() => {
     }
     const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
     function verifica(m, citazione, testoPagina, parole) {
-        const c = /\bpp?\.\s*(\d{1,5}|[ivxlcdm]+)\b/i.exec(String(citazione || '')), x = c ? leggiNumero(c[1]) : null;
+        const c = Rimandi.num(citazione, true), x = c ? leggiNumero(c) : null;
         const pagina = x ? scrivi(x.romano, x.n, x.maiuscolo) : null, pdf = x ? aPdf(m, pagina) : null, pv = parole.map(norm).filter(Boolean);
         if (pdf === null || !pv.length)
             return { esito: '❓', pagina };

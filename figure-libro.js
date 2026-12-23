@@ -113,7 +113,7 @@ const FigureLibro = (() => {
             else if (d.b[0] >= g.b[2] - 1)
                 b[2] = Math.min(b[2], d.b[0] - 1);
             const s = d.rr.map(r => r.s.trim()).join(' ');
-            out.push({ num: (s.match(/\d+(?:[.\-–]\d+)*/) || [''])[0], dida: dida(s) || s, box: [b[0] / W, b[1] / H, b[2] / W, b[3] / H] });
+            out.push({ num: nominate(s)[0].num, dida: dida(s) || s, box: [b[0] / W, b[1] / H, b[2] / W, b[3] / H] });
         }
         return out.sort((a, b) => a.box[1] - b.box[1]);
     }
@@ -141,11 +141,11 @@ const FigureLibro = (() => {
             const fs = await diPagina(lib, p.n);
             if (fs?.length) {
                 for (const f of fs)
-                    out.push({ num: f.num, dida: f.dida, n: p.n, s: p.s, img: ritaglio(lib, p.n, f) });
+                    out.push({ dida: f.dida, n: p.n, s: p.s, img: ritaglio(lib, p.n, f) });
                 continue;
             }
             const d = Locale.didascalia(p.testo) || '';
-            out.push({ num: (d.match(/\d+(?:[.\-–]\d+)*/) || [''])[0], dida: d, n: p.n, s: p.s, img: fs ? PaginaLibro.immagine(lib, p.n).then(async (u) => {
+            out.push({ dida: d, n: p.n, s: p.s, img: fs ? PaginaLibro.immagine(lib, p.n).then(async (u) => {
                     if (!u)
                         return null;
                     const q = await PaginaLibro.pagina(lib, p.n), f = q && await PaginaLibro.fascia(await q.doc.getPage(q.n), d).catch(() => null);
@@ -155,23 +155,35 @@ const FigureLibro = (() => {
         return out;
     }
     let giro = 0;
-    const dida = (d) => {
-        const m = d.match(/^((?:fig|tab)[a-z]*\.?\s*[\dIVX]+(?:[.\-–]\d+)*\.?)\s*/i);
-        return m ? [h('b', null, m[1]), ' ' + d.slice(m[0].length)] : [d];
-    };
+    const nominate = (t) => Array.from(t.matchAll(/\b(fig|tab)(?:ur[ae]s?|ell[ae]|les?|s)?\.?\s*((?:[A-Z][.-]?)?\d+(?:[.\-–]\d+)*(?:[a-z]+|\s?\([a-z]\))?)/gi), m => ({ k: (m[1] + m[2]).toLowerCase().replace(/[-–]/g, '.').replace(/[\s()]/g, ''), num: m[2], testo: m[0], i: m.index }));
+    const dida = (d) => { const t = nominate(d)[0].testo; return [h('b', null, t), d.slice(t.length)]; };
+    function rimando(p, sua, onclick) {
+        const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), nn = [];
+        for (let n; (n = w.nextNode());)
+            if (!n.parentElement.closest('button'))
+                nn.push(n);
+        for (const n of nn)
+            for (const r of nominate(n.data).filter(sua).reverse()) {
+                const c = n.splitText(r.i), b = h('button.lz-rim', { type: 'button', 'aria-label': r.testo + ', mostra grande' }, r.testo);
+                b.onclick = onclick;
+                c.splitText(r.testo.length);
+                c.replaceWith(b);
+            }
+    }
     async function metti(fondo, testo, lib, pagine) {
         const g = ++giro, fs = await delConcetto(lib, pagine);
         if (g !== giro)
             return;
         testo.querySelectorAll(':scope > .lz-fig').forEach(x => x.remove());
-        const fondi = [], ps = [...testo.querySelectorAll(':scope > p')];
+        const kk = fs.map(f => nominate(f.dida)[0].k), fondi = [], ps = [...testo.querySelectorAll(':scope > p')];
         for (const f of fs) {
-            const b = h('button.lz-fig', { type: 'button', 'data-num': f.num, 'aria-label': 'Mostra grande: ' + f.dida + ', pagina ' + f.s }, h('span.lz-dida', null, ...dida(f.dida), ' ', h('span.linguetta', null, 'p. ' + f.s)));
-            b.onclick = () => void f.img.then(u => u ? zoom(b, u, { dida: f.dida, s: f.s, apri: () => apriLibroA(lib, f.s) }) : apriLibroA(lib, f.s));
-            void f.img.then(u => { if (u)
-                b.prepend(h('img', { src: u, alt: '' })); });
-            const re = f.num && new RegExp('\\b' + (/^tab/i.test(f.dida) ? 'tab(ella|le)?' : 'fig(ura|ure)?') + '\\.?\\s*' + f.num.replace(/[.\-–]/g, '[.\\-–]') + '(?!\\d|[.\\-–]\\d)', 'i');
-            const p = re && ps.find(x => re.test(x.textContent || ''));
+            const { k, num } = nominate(f.dida)[0], b = h('button.lz-fig', { type: 'button', 'data-num': num, 'aria-label': 'Mostra grande: ' + f.dida + ', pagina ' + f.s }, h('span.lz-dida', null, ...dida(f.dida), ' ', h('span.linguetta', null, 'p. ' + f.s)));
+            const sua = (r) => r.k === k || r.k.replace(/(\d)[a-z]$/, '$1') === k && !kk.includes(r.k), p = ps.find(x => nominate(x.textContent || '').some(sua));
+            b.onclick = e => { const da = e.currentTarget; void f.img.then(u => u ? zoom(da, u, { dida: f.dida, s: f.s, apri: () => apriLibroA(lib, f.s) }) : apriLibroA(lib, f.s)); };
+            void f.img.then(u => { if (u) {
+                b.prepend(h('img', { src: u, alt: '' }));
+                ps.forEach(x => rimando(x, sua, b.onclick));
+            } });
             if (p)
                 p.after(b);
             else
@@ -180,23 +192,33 @@ const FigureLibro = (() => {
         fondo.replaceChildren(...fondi);
     }
     function zoom(da, cont, o) {
+        const vola = () => muovi() && !(CSS.supports('-webkit-touch-callout', 'none') && sopra.querySelector('.ascolto'));
         const sopra = da.closest('dialog') || document.body, img = (typeof cont == 'string' ? h('img', { src: cont, alt: o.dida, draggable: 'false' }) : cont);
         let s = 1, x = 0, y = 0;
         const pon = () => {
-            const lim = (k) => (s - 1) * k / 2;
-            x = Math.max(-lim(tela.offsetWidth), Math.min(lim(tela.offsetWidth), x));
-            y = Math.max(-lim(tela.offsetHeight), Math.min(lim(tela.offsetHeight), y));
+            const lim = (v, k) => Math.max(k *= (1 - s) / 2, Math.min(-k, v));
+            x = lim(x, tela.offsetWidth);
+            y = lim(y, tela.offsetHeight);
             img.style.transform = s === 1 ? '' : 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
         };
         const scala = (k) => { s = Math.max(1, Math.min(6, k)); pon(); };
         const tela = h('div.fig-zoom-tela', null, img), area = h('div.fig-zoom-area', null, tela);
+        const su = { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' }, giu = { duration: 160, easing: 'ease-in', fill: 'forwards' };
         const chiudi = (subito = false) => {
             window.removeEventListener('keydown', tasto, true);
             const via = () => { el.remove(); da.focus({ preventScroll: true }); };
-            if (muovi() && !subito)
-                el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in' }).onfinish = via;
-            else
+            if (!vola() || subito) {
                 via();
+                return;
+            }
+            const k = volo();
+            if (k)
+                tela.animate(k.reverse(), giu);
+            el.animate([{ opacity: 1 }, { opacity: 0 }], giu).onfinish = via;
+        };
+        const volo = () => {
+            const a = (da.querySelector('img, svg') || da).getBoundingClientRect(), b = tela.getBoundingClientRect();
+            return b.width && a.bottom > 0 && a.top < innerHeight ? [{ transform: 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px) scale(' + a.width / b.width + ')' }, { transform: 'none' }] : null;
         };
         const btn = (t, et, fz, c = '') => h('button.fig-zoom-b' + c, { type: 'button', 'aria-label': et, onclick: fz }, t);
         const chiudiB = btn('Chiudi', 'Chiudi la figura', () => chiudi(), '.largo.fig-zoom-chiudi');
@@ -218,7 +240,7 @@ const FigureLibro = (() => {
         }
         window.addEventListener('keydown', tasto, true);
         const dita = new Map();
-        let d0 = 0, s0 = 1, ultimo = 0, giu = null;
+        let d0 = 0, s0 = 1, ultimo = 0, tocco = null;
         const lontano = () => { const [a, b] = [...dita.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
         area.addEventListener('pointerdown', e => {
             dita.set(e.pointerId, [e.clientX, e.clientY]);
@@ -226,53 +248,47 @@ const FigureLibro = (() => {
                 area.setPointerCapture(e.pointerId);
             }
             catch (_) { }
-            giu = dita.size === 1 ? [e.clientX, e.clientY] : null;
+            tocco = dita.size === 1 ? [e.clientX, e.clientY] : null;
             if (dita.size === 2) {
                 d0 = lontano();
                 s0 = s;
             }
-            else if (e.timeStamp - ultimo < 300) {
+            else if (e.timeStamp - ultimo < 300)
                 scala(s > 1 ? 1 : 2.5);
-                if (s === 1)
-                    x = y = 0, pon();
-            }
             ultimo = e.timeStamp;
         });
         area.addEventListener('pointermove', e => {
             const p = dita.get(e.pointerId);
             if (!p)
                 return;
+            dita.set(e.pointerId, [e.clientX, e.clientY]);
             if (dita.size === 2) {
-                dita.set(e.pointerId, [e.clientX, e.clientY]);
                 if (d0)
                     scala(s0 * lontano() / d0);
-                return;
             }
-            if (s > 1) {
+            else if (s > 1) {
                 x += e.clientX - p[0];
                 y += e.clientY - p[1];
                 pon();
             }
-            dita.set(e.pointerId, [e.clientX, e.clientY]);
         });
-        const su = (e) => { dita.delete(e.pointerId); if (dita.size < 2)
+        const alza = (e) => { dita.delete(e.pointerId); if (dita.size < 2)
             d0 = 0; };
-        area.addEventListener('click', e => { const r = img.getBoundingClientRect(); if (giu && Math.hypot(e.clientX - giu[0], e.clientY - giu[1]) < 10 && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom))
+        area.addEventListener('click', e => { if (tocco && Math.hypot(e.clientX - tocco[0], e.clientY - tocco[1]) < 10 && !img.contains(document.elementFromPoint(e.clientX, e.clientY)))
             chiudi(); });
-        area.addEventListener('pointerup', su);
-        area.addEventListener('pointercancel', su);
+        area.addEventListener('pointerup', alza);
+        area.addEventListener('pointercancel', alza);
         area.addEventListener('wheel', e => { if (!e.ctrlKey)
             return; e.preventDefault(); scala(s * Math.exp(-e.deltaY / 200)); }, { passive: false });
         sopra.append(el);
         chiudiB.focus({ preventScroll: true });
-        if (!muovi())
+        if (!vola())
             return;
-        el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
-        void (img instanceof HTMLImageElement ? img.decode() : Promise.resolve()).catch(() => undefined).then(() => {
-            const a = (da.querySelector('img, svg') || da).getBoundingClientRect(), b = tela.getBoundingClientRect();
-            if (!b.width)
-                return;
-            tela.animate([{ transform: 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px) scale(' + a.width / b.width + ')' }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        el.animate([{ opacity: 0 }, { opacity: 1 }], su);
+        void Promise.resolve(img.decode?.()).catch(() => 0).then(() => {
+            const k = volo();
+            if (k)
+                tela.animate(k, su);
         });
     }
     async function perClaude(lib, pagine) {

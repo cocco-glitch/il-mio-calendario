@@ -12,12 +12,26 @@ const CartelleViste = (() => {
     }
     const conto = (id, libri) => [Cartelle.dentro(id).length, libri.filter(l => Cartelle.di(l.id) === id).length];
     const entra = (c, id) => { c.vai(id); document.querySelector('.bib-centro .bv-viste')?.focus({ preventScroll: true }); };
-    function percorso(c) {
+    function percorso(c, dentro = true) {
         if (!c.qui)
             return null;
-        const p = [{ id: '', nome: 'Biblioteca' }, ...Cartelle.percorso(c.qui).slice(0, -1)];
+        const p = [{ id: '', nome: 'Biblioteca' }, ...Cartelle.percorso(c.qui).slice(0, dentro ? -1 : undefined)];
         const passo = (x) => [h('button.btn-testo', { type: 'button', 'data-dest': x.id, onclick: () => entra(c, x.id) }, x.nome), icona('dx', 14)];
         return h('nav.bc-perc', { 'aria-label': 'Percorso' }, p.length < 4 ? p.flatMap(passo) : [...passo(p[0]), tendina('…', () => p.slice(1, -1).map(x => ({ testo: x.nome, azione: () => entra(c, x.id) })), 'Livelli in mezzo'), icona('dx', 14), ...passo(p[p.length - 1])]);
+    }
+    function titolo(t, l, ora, scegli) {
+        const b = tendina(t + ' ▾', () => l.map(([k, x, n]) => ({ testo: x + (n != null ? ' · ' + n : ''), attiva: ora === k, azione: () => scegli(k) })), 'Vista: ' + t + '. Cambia vista');
+        b.classList.add('bv-viste');
+        return b;
+    }
+    const POSTI = [['drive', 'Su Drive'], ['dispositivo', 'Su questo dispositivo']];
+    function filtro(st, rid) {
+        const metti = (k) => { st.filtro = k; rid(); }, x = POSTI.find(p => p[0] === st.filtro);
+        if (x)
+            return [h('button.btn-testo.bc-filtro', { type: 'button', 'aria-label': 'Togli il filtro ' + x[1], onclick: () => metti('') }, x[1] + ' ✕'), ' · '];
+        const b = tendina('Dove sono i file ▾', () => POSTI.map(([k, t]) => ({ testo: t, azione: () => metti(k) })), 'Dove sono i file');
+        b.classList.add('btn-testo', 'bc-filtro');
+        return [b, ' · '];
     }
     const voci = (id, c) => [{ t: 'Rinomina', ic: 'matita', f: () => void rinomina(id, c) }, { t: 'Sposta in…', ic: 'cartella', f: () => sposta([id], c) },
         { t: 'Elimina la cartella…', ic: 'cestino', pericolo: true, f: () => void elimina(id, c) }];
@@ -79,5 +93,5 @@ const CartelleViste = (() => {
     }
     const gesto = (el, c) => void caricaChunk('trascina.js', () => typeof Trascina !== 'undefined').then(() => { if (el.isConnected)
         Trascina.monta(el, c); }, () => undefined);
-    return { gesto, percorso, riquadri, testa, sposta, fai, nuova };
+    return { gesto, titolo, filtro, percorso, riquadri, testa, sposta, fai, nuova };
 })();
