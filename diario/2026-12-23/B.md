@@ -630,3 +630,9 @@
 ## 22:04Z
 - Sito verificato: deployment 8804803911, 107 file su 107 uguali alla build, 360 px, 0 errori. Utente avvisato (testo e push). Prossima base per il confronto: pubC, V=8804803911.
 - UTENTE: «a che punto stanno le immagini a schermo?» (figure automatiche): risposto; E deve dire come uscire da una lezione ferma, ora della testa e proposta per l’iPad.
+
+## 22:09Z · INIZIO OVERNIGHT
+- UTENTE: «Ricalcola provato. Finalmente ho tutte le cose innestate nell’orario che avevo stabilito, quindi funziona. Adesso passo in overnight mode. La to-do list è sempre quella […]. Aggiorna il diario su GitHub, ovviamente non mi chiedere cose che devo confermare. E dentro domattina cerca di blindare il più possibile, di andare il più avanti possibile.»
+- decisione · NON è un ok alla messa online: di notte si lavora e si prova sui rami, al mattino RIEPILOGO.md con le cose da approvare (LEGGIMI, «Dall’errore al sistema», punto 6).
+- decisione · treno delle versioni E(PDF) → C → F → A → E(figure), assegnato a tutte le sessioni con l’ordine di blindatura.
+- verifica · CI 51446591171 su 137c5130 (A) rossa solo in WebKit, chiedi_barra I a testo 1,1: rimandata ad A. E ha spinto 8b66101e (4.1.c, 4.1.d).

@@ -1,7 +1,7 @@
 # DA FARE · lista unica dei lavori (la aggiorna solo B)
 
 Chiesta dall'utente il 23/12/2026. Copia breve nell'handoff su Drive, §2, con gli stessi numeri. **Se non coincidono vale questa.**
-Aggiornata: 23/12/2026, 22:04Z · online: main `91bee8f2`, artefatto `1798063395-0ea7`.
+Aggiornata: 23/12/2026, 22:10Z · online: main `91bee8f2`, artefatto `1798063395-0ea7`.
 
 ## Come si ordina (regola dell'utente)
 1. **Ogni cosa messa online si porta dietro i suoi figli** (1.1, 1.2…): problemi nati da lì, verifiche, revisione completa («blindare», vedi LEGGIMI). I figli vengono **subito dopo**, prima del numero seguente, anche se il numero seguente sembrava il prossimo.
@@ -12,11 +12,14 @@ Aggiornata: 23/12/2026, 22:04Z · online: main `91bee8f2`, artefatto `1798063395
 6. Un gruppo si chiude solo quando nessun figlio è aperto. Le voci chiuse si tolgono da qui: la storia sta nel diario del giorno.
 7. Le cose nuove senza legami vanno in fondo, sopra l'ultima voce fissata dall'utente.
 
+## Notte 23→24/12 (overnight: l'utente dorme, nessuna domanda, niente messa online, niente Drive)
+**Treno delle versioni**, ognuna contiene la precedente, così al mattino si pubblicano in ordine, una o tutte:
+1. E `claude/pdf-non-blocca-lezione` (4.1.d) → 2. C `claude/piano-blindato` (1.4.a, 1.4.c, N1, N10) → 3. F `claude/epic-mayer-d64pzp` (3.1) → 4. A `claude/fervent-rubin-eg8l0r` (2.1, 2.2, 2.3) → 5. E `claude/focused-dirac-bozn5q` (4.1, che aspetta la prova dell'utente sull'iPad).
+D controlla nello stesso ordine. Dopo la propria testa ogni sessione blinda il suo sistema (1.4, 2.3, 3.3, 4.3), poi 5.1 (A) e 5.3 (E). Il gruppo 8 resta ultimo: niente codice.
+
 Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) · `ok` = serve il sì dell'utente per la messa online.
 
-## 1. Ricalcola e piano · C · URGENTE
-- 1.2 `ok` Ricalcola ONLINE dal 23/12, 22:04Z: sito `91bee8f2` (deployment 8804803911, 107 file su 107 uguali, 360 px senza errori) e artefatto `1798063395-0ea7`. Si toglie quando 1.3 è fatta.
-- 1.3 `da verificare` (utente, dopo la messa online): ricalcolare Biologia, controllare che i 45 argomenti restino, aggiornare tutti i dispositivi.
+## 1. Piano · C · Ricalcola online dal 23/12 (`91bee8f2`), **provato dall'utente sui suoi dati: «funziona»**
 - 1.4 `da fare` **Blindare il sistema «piano»**, subito dopo 1.2. Elenchi separati di C e di D (`progetti/2026-12-23-revisioni/piano-elenco-D.md`, 34 voci: C non lo legge prima di consegnare il suo), da confrontare. Punti già noti: **Elenchi consegnati e confrontati:** `progetti/2026-12-23-revisioni/piano-elenco-C.md` (52 voci e confronto in fondo). C li può leggere tutti e due.
   - 1.4.a `da verificare` Messaggio di successo a salvataggio rifiutato: corretto in locale con test (memoria piena, app chiusa durante la conferma). Ramo `claude/piano-blindato`, da spingere dopo 1.2.
   - 1.4.b `in corso` **Primo giro di C, difetti trovati.** MEDI: N1 due piani, uno con l'esame domani: la frase dà il motivo sbagliato (è in `91bee8f2`, non blocca) · N2 «Crea piano» accetta ore -2, 0, vuote o 25 e le cambia in silenzio · N3 fascia al contrario o oltre mezzanotte: «0 h» senza dire perché, e l'ultimo gradino crea comunque un piano · N4 Ricalcola senza nessun giorno scelto usa quelli di prima · N9 alla ripresa dalla pausa 622 minuti in un giorno con 6 ore scritte. BASSI: N5 ore vuote in Ricalcola · N6 fascia al contrario in Ricalcola · N7 esame domani, piano con una voce sola · N8 esame nel 2036, 3.653 giorni senza chiedere. Rimedio: un controllo unico dei campi per Crea e Ricalcola; **testi da mostrare all'utente**.
@@ -28,7 +31,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - due durate cambiate a mano su due dispositivi: ne resta una (M-2).
 
 ## 2. «Chiedi a Wind» · A · online dal 23/12
-- 2.1 `da verificare` Scorrimento: dopo aver toccato la barra e scorso il testo si tornava al punto vecchio. Rifatto in `02286e7d` (sbagliavano sia il codice sia il test): vale il punto che si ha davanti alla prima lettera. CI 51443997839 in corso, poi D.
+- 2.1 `in corso` Scorrimento rifatto in `02286e7d` (CI verde): vale il punto che si ha davanti alla prima lettera. `137c5130`: CI 51446591171 rossa solo in WebKit, per 2.1.b.
   - 2.1.b `da verificare` Suggerimento «Chiedi a Wind…» tagliato con testo grande e voce spenta: corretto in `f7d029b2` a 360, 390 e 402 px. Fino a 420 px la barra resta a misura normale anche col testo grande. Testa per D: `137c5130`.
 - 2.2 `da verificare` Voci 25 e 48: erano errori veri, corretti in `02286e7d`. La seconda domanda ora avvisa che la prima può aver usato la quota; senza il testo del libro lo dice chiaramente.
 - 2.3 `da fare` **Blindare**: 26 voci mai provate e 9 in parte, in quest'ordine: 43, 47, 51 → 27–32 → il resto. Elenco: `progetti/2026-12-23-revisioni/chiedi-a-wind-elenco-A.md`. I 309 casi sui numeri restano; non se ne cercano altri rari (utente, 23/12).
