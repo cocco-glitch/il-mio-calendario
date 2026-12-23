@@ -181,14 +181,11 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-24', '«Crea piano» e «Ricalcola» si fermano se un campo non va (ore, orari, giorni) e dicono che cosa correggere.', ['ricalcola', 'paischede']],
+    ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra prima di salvare che cosa è fatto, che cosa resta e che cosa no, e si annulla.', ['ricalcola', 'paischede']],
     ['2026-12-23', '«Non ancora salvato»: la memoria è piena, l’app riprova. Il «?» spiega anche ciò che sta sotto.', ['copie']],
-    ['2026-12-23', '«Ricalcola» mostra prima di salvare che cosa è già fatto, che cosa resta e che cosa no, anche per più piani insieme. E si annulla.', ['ricalcola']],
-    ['2026-12-23', 'Voce della lezione: se la cambi riparte da sé, dallo stesso paragrafo; a fine concetto tace, e c’è «Riascolta».', ['ascolta']],
+    ['2026-12-23', 'Lezione: «Chiedi a Wind» risponde dal libro; se cambi voce riparte dallo stesso paragrafo, e c’è «Riascolta»; tocca «Figura 2.1» per vederla grande.', ['lezione', 'ascolta', 'mascotte']],
     ['2026-12-23', 'Il tuo Wind: scegli com’è, in Altro › Aspetto. In lezione legge da un libro sul leggio. La vista iniziale è con la barra.', ['tuowind']],
-    ['2026-12-23', 'Biblioteca, «Tutti i libri»: un elenco solo, con la cartella di ognuno. Lì si filtra per Drive o dispositivo.', ['bibviste']],
-    ['2026-12-23', 'Lezione: tocca «Figura 2.1» nel testo per vederla grande.', ['lezione']],
-    ['2026-12-23', 'Biblioteca a cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…». Il posto resta su tutti i dispositivi.', ['bibcartelle']],
+    ['2026-12-23', 'Biblioteca: «Tutti i libri» in un elenco solo, da filtrare per Drive o dispositivo. Cartelle: tieni premuto e trascina, o «Sposta in…».', ['bibviste', 'bibcartelle']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
