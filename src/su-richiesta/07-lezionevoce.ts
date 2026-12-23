@@ -31,8 +31,10 @@ const LezioneVoce = (() => {
     const corpo = v.corpo, chiave = lz.fileId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1];
     let on = false, fermo = false, parla = false, vivo = false, giro = 0, pos = -1, liv = '', tocco = Date.now(), detto = '';   // detto: il testo che si legge; corretto (M1), si riparte da quello nuovo
     let tts: Tts | null = null, preso: Promise<void> | null = null, disegnato = false, suono = true, acceso = false, manca = '', sola = false, ritento = 0, riacceso = false, zitto = false, locale = false;
-    let righe: Riga[] = [], cur = -1, salto: number | null = null, pre = '', lingua: 'it' | 'en' = 'it';
-    const fatto = new Set<string>(), attese: (() => void)[] = [], via0: (() => void)[] = [];
+    let righe: Riga[] = [], cur = -1, pre = '', lingua: 'it' | 'en' = 'it';
+    // 23/12 (tocchi a caso, lezione_caso): `fatto` = che cosa è stato detto (la barra); `segno` = a che riga si è, per ogni testo (n righe: finito). Prima si ripartiva
+    // dalla prima riga non detta: dopo un salto in avanti, cambio voce, audio riacceso o rispiegazione tornavano al paragrafo saltato.
+    const fatto = new Set<string>(), segno = new Map<string, number>(), attese: (() => void)[] = [], via0: (() => void)[] = [];
     legge = () => on && !fermo && suono && cur >= 0;
     const sveglia = () => attese.splice(0).forEach(f => f());
     // rispiegazioni: `lette` anche quelle già scritte quando la voce si accende (restano solo a schermo); `dove` = paragrafi letti
@@ -49,8 +51,7 @@ const LezioneVoce = (() => {
       onclick: () => accendi(Ascolta.cambia()) }, '🔊'));
     const chip = (az: string, f: () => void, dentro: Node | string, detto?: string) => h('button.chip.piccolo', { type: 'button', 'data-az': az, 'aria-label': detto, onclick: f }, dentro);
     // 23/12 (D): `finito` = il concetto è stato letto e la voce tace. La barra lo dice («Finito»), «Pausa» diventa «Riascolta» e «dopo» non fa niente.
-    // `chiusi` = i concetti ascoltati fino in fondo: un paragrafo saltato lì resta vuoto nella barra, ma non si legge da sé dopo una rispiegazione.
-    let finito = false; const chiusi = new Set<string>();
+    let finito = false;
     const pausa = chip('pausa', () => {
       if (finito) return vaiA(0);
       sola = zitto = false; manca = ''; ritento = 0; fermo = !fermo; scrivi(); if (!fermo) suono = true; if (fermo) ferma = performance.now(); else t0 += performance.now() - ferma;
@@ -59,8 +60,7 @@ const LezioneVoce = (() => {
     const scrivi = () => { pausa.setAttribute('aria-pressed', String(fermo)); pausa.textContent = finito ? 'Riascolta' : fermo ? 'Riprendi' : 'Pausa'; ava.setAttribute('aria-disabled', String(finito)); };
     /** Riparte dalla riga `j` (da lì si rilegge: torna «da leggere»). */
     const vaiA = (j: number) => { const n = righe.length; if (!n || j < 0 || finito && j >= n) return;
-      if (j < n) { salto = j; righe.slice(j).forEach(r => fatto.delete(pre + r.id)); chiusi.delete(pre); }
-      else if (attesa) lette.add(attesa); else chiusi.add(pre);   // oltre l'ultima riga: questa lettura è finita
+      segno.set(pre, j); righe.slice(j).forEach(r => fatto.delete(pre + r.id));   // oltre l'ultima riga: questa lettura è finita
       fermo = zitto = false; ritento = 0; riavvia(); };
     const salta = (d: number) => vaiA(Math.max(0, (finito ? righe.length : Math.max(cur, 0)) + d));
     const nP = () => righe.filter(r => r.id[0] === 'p').length;
@@ -105,7 +105,7 @@ const LezioneVoce = (() => {
       const n = nP(), k = Math.min(ilP() + 1, n), e = finito ? 'Finito' : !suono ? 'Accendi l’audio' : manca || 'Paragrafo ' + k + ' di ' + n;
       for (const [x, y] of [['max', n], ['now', k], ['text', e]]) traccia.setAttribute('aria-value' + x, String(y));
       if (conto.textContent !== e) conto.textContent = e;
-      lg?.legge(on && !fermo && suono && cur >= 0);
+      lg?.legge(legge(), fermo);
     }
     // R (21/12, redesign approvato): l'evidenziatore avanza con la voce, parola per parola (CSS Custom Highlight, niente DOM toccato);
     // il punto si stima dal tempo (62 ms a carattere, come la barra) e si corregge con onPosition. Senza l'API: il paragrafo intero.
@@ -142,7 +142,7 @@ const LezioneVoce = (() => {
     function linea(id?: string): void {
       const j = righe.findIndex(r => r.id === id); if (j < 0) return;
       if (cur >= 0 && cur < j) { ritento = 0; for (let k = cur; k < j; k++) fatto.add(pre + righe[k].id); }
-      cur = j; dura(righe[j]); const el = id![0] === 'p' ? dove()[+id!.slice(1)] : null; evidenzia(el, true); lg?.riga(el || null); disegna();
+      cur = j; segno.set(pre, j); dura(righe[j]); const el = id![0] === 'p' ? dove()[+id!.slice(1)] : null; evidenzia(el, true); lg?.riga(el || null); disegna();
     }
     // «Per frase»: `dette` = le righe mandate alla voce, una per frase («p2», «p2.1»…); per barra, salto e «letto» restano i paragrafi (`righe`).
     // onLine arriva col primo suono: per non ridisegnare sulla prima sillaba si passa avanti nel silenzio tra due frasi, quando onPosition
@@ -214,7 +214,7 @@ const LezioneVoce = (() => {
         }
       }
       if (g !== giro) return false;
-      mie.forEach(x => fatto.add(x)); cur = -1; evidenzia(null, true); lg?.fine(!attesa); disegna(); return true;   // finito il concetto Wind si volge alle domande; dopo una rispiegazione no
+      mie.forEach(x => fatto.add(x)); segno.set(pre, righe.length); cur = -1; evidenzia(null, true); lg?.fine(!attesa); disegna(); return true;   // finito il concetto Wind si volge alle domande; dopo una rispiegazione no
     }
     /** Aspetta che `f` sia vera (a ogni cambio della schermata); `false` se l'ascolto è ripartito. */
     const finche = (f: () => unknown, g: number) => new Promise<boolean>(ok => { const prova = () => g !== giro ? ok(false) : f() ? ok(true) : attese.push(prova); prova(); });
@@ -233,9 +233,9 @@ const LezioneVoce = (() => {
         dove = () => d ? corpo.querySelectorAll('.lz-q')[sc.domande.indexOf(d)]?.querySelectorAll('.lz-ripara>.qz-etich~p') || [] : corpo.querySelectorAll('.lz-testo p');
         righe = paragrafi(t).map((p, k) => ({ id: 'p' + k, text: via(p) })).filter(r => r.text);
         if (!d) righe = [{ id: 't', text: (en ? 'Concept ' + (i + 1) + ' of ' : 'Concetto ' + (i + 1) + ' di ') + N + ': ' + sc.concetto + '.' }, ...righe];
-        const da = salto ?? (chiusi.has(pre) ? -1 : righe.findIndex(r => !fatto.has(pre + r.id))); salto = null;
-        if (da >= 0 && !await leggi(da, g)) return;
-        if (d) lette.add(d); else { chiusi.add(pre); if (!nuova()) { finito = true; scrivi(); disegna(); return; } }
+        const da = segno.get(pre) || 0;
+        if (da < righe.length && !await leggi(da, g)) return;
+        if (d) lette.add(d); else if (!nuova()) { finito = true; cur = -1; scrivi(); disegna(); return; }
       }
     }
     function riavvia(): void {
