@@ -49,3 +49,11 @@
 - C sta scrivendo S2 (condividi un mazzo): immagini fuori, avviso «solo fra compagni»: scelte di B, dette all'utente.
 - D-10 chiuso: nei ripassi il rallentamento non c'era (52-77 ms fra una carta e l'altra, CPU 4×, 2.000 carte).
 - P2: nell'app Claude per iPad fileArgs è assente, quindi ogni invio a Drive sta sotto 1 MB. Pagina di misura corretta (1798026971-ccca), l'utente deve rifare la prova.
+
+## 12:56Z
+- main = 6d84e531 (blocco di C), PWA pubblicata (51336296950 verde). Ok utente condizionato al sì di D, arrivato. Confronto sito/build ancora da fare, insieme alla voce.
+- Lezione muta su iPad (artefatto, icona presente, tocco, silenzio). Due cause trovate in simulazione: stato del suono detto prima del tasto (96eb576d) e voce di Claude attesa solo 2 s (4228194a, ora 15 s). Non verificato su iPad vero.
+- claude/integrazione-voce = 82200434 (6d84e531 + 4228194a), CI 51336482022 in corso. Ok utente: «si porta online a tutto verde»; tetto lezione-voce.js 6 KB approvato. Poi PWA e artefatto (base 1798025424-136f, file in art74).
+- A: a51e21a7 (contiene 8e9aa88e e ce03b0de), D sì a tutti e tre, CI 51336666556 in corso; 144/144 risposte vere confermate. Manca l'ok utente per main. Poi I4 e le basse.
+- C, in ordine: voce-ipad-3 (casi rari di D e C, NOVITA) → varco del ponte al cambio account → S2 (carte con lo stesso fronte) → frasi. 7abd5948 non si unisce.
+- D: fermo, in attesa di nuovi hash.
