@@ -29,27 +29,38 @@ const AiClaude = (() => {
   const tetto = () => { const n = parseFloat(ls(KT)); return isFinite(n) && n >= 0 ? n : 2; };
   const oggiK = () => ymd(new Date());
   /** `pren` = richieste in corso: [dollari al massimo, da quando]; `lavori` = quante per ruolo. In localStorage: il conto è uno solo per tutte le schede. */
-  type Uso = { giorno: string; dollari: number; chiamate: number; tin: number; tout: number; pren?: Record<string, [number, number]>; lavori?: Record<string, number> };
+  type Uso = { giorno: string; dollari: number; chiamate: number; tin: number; tout: number; pren: Record<string, [number, number]>; lavori: Record<string, number> };
   const scrivi = (u: Uso) => { try { localStorage.setItem(KU, JSON.stringify(u)); } catch (_) { /* pieno */ } };
-  function uso(): Uso { try { const u = JSON.parse(ls(KU) || '{}'); if (u.giorno === oggiK()) return u; } catch (_) { /* nuovo giorno */ } return { giorno: oggiK(), dollari: 0, chiamate: 0, tin: 0, tout: 0 }; }
+  const num = (x: unknown) => typeof x === 'number' && x > 0 && x < 1e15 ? x : 0;
+  /** La spesa di oggi. Un registro rovinato perde solo le voci che non sono numeri. Una prenotazione aperta passa la mezzanotte; scaduta (scheda chiusa a metà) vale
+   *  come spesa, perché Anthropic può averla fatturata. */
+  function uso(): Uso {
+    let v: Partial<Uso> = {}; try { v = JSON.parse(ls(KU)) || {}; } catch (_) { /* si riparte */ }
+    const o: Partial<Uso> = v.giorno === oggiK() ? v : {}, pren: Uso['pren'] = {}, lavori: Uso['lavori'] = {}; let dollari = num(o.dollari);
+    for (const [k, n] of Object.entries(o.lavori || {})) if (num(n)) lavori[k] = n;
+    for (const [k, x] of Object.entries(v.pren || {})) if (num(x?.[0]) && num(x[1])) { if (Math.abs(Date.now() - x[1]) < SCADE) pren[k] = x; else dollari += x[0]; }
+    return { giorno: oggiK(), dollari, chiamate: num(o.chiamate), tin: num(o.tin), tout: num(o.tout), pren, lavori };
+  }
+  /** Leggere e riscrivere il conto è una mossa sola anche fra due schede. */
+  const insieme = async <T>(f: () => T): Promise<T> => navigator.locks ? await navigator.locks.request('imc-spesa', f) as T : f();
   /** `tin` = token d'ingresso pesati come li fattura Anthropic: letti dalla cache ×0,1, scritti in cache ×1,25. */
   function conta(u: Uso, mod: string, ruolo: string, tin: number, tout: number): void {
     const p = della(mod) || MODELLI[0];
     u.dollari += (tin * p[2] + tout * p[3]) / 1e6; u.chiamate++; u.tin += tin; u.tout += tout;
-    const l = u.lavori ||= {}, r = LAVORI[ruolo] || 'per scrivere'; l[r] = (l[r] || 0) + 1;
+    const r = LAVORI[ruolo] || 'per scrivere'; u.lavori[r] = (u.lavori[r] || 0) + 1;
   }
   const errore = (msg: string, extra: object = {}) => Object.assign(new Error(msg), extra);
   // R5 (23/12, D-7): il tetto si prenota prima di partire, per il caso peggiore (tutta la risposta permessa). Prima si guardava solo la spesa già fatta: dieci
   // richieste insieme con 0,70 $ ne spendevano 3,20. Vicino al tetto la risposta si accorcia, sotto MINIMO non si parte. Test: spesa_ai.py
-  const USCITA = 16000, MINIMO = 4000, SCADE = 3e5;   // SCADE: oltre l'attesa massima di una risposta (4 minuti); una scheda chiusa a metà non tiene il posto
+  const USCITA = 16000, MINIMO = 4000, SCADE = 3e5;   // SCADE: oltre l'attesa massima di una risposta (4 minuti)
   function prenota(corpo: CorpoC): [string, number] {
     const u = uso(), p = corpo.fallbacks ? MODELLI[0] : della(corpo.model)!; let foto = 0;
     const testo = JSON.stringify([corpo.system, corpo.messages, corpo.output_config], (k, v) => k === 'data' ? (foto++, '') : v), dentro = (testo.length / 3 + 500 + foto * 2500) * 1.25 * p[2] / 1e6;
-    const vive = Object.entries(u.pren || {}).filter(x => Date.now() - x[1][1] < SCADE), impegnati = vive.reduce((n, x) => n + x[1][0], 0);
+    const impegnati = Object.values(u.pren).reduce((n, x) => n + x[0], 0);
     const parole = (d: number) => Math.min(USCITA, Math.floor((tetto() - d - dentro) * 1e6 / p[3]));
     if (parole(u.dollari) < MINIMO) throw errore('Tetto di spesa di oggi raggiunto (' + dollari(u.dollari) + ' su ' + dollari(tetto()) + '): riprova domani, o alzalo in Altro › Studio e AI.', { riprovaIl: new Date(new Date().setHours(24, 0, 5, 0)).getTime() });
     const n = parole(u.dollari + impegnati); if (n < MINIMO) throw errore('Tetto di spesa impegnato da altre richieste: riprovo.', { transitorio: true, riprovaIl: Date.now() + 30e3 });
-    const id = uid(), d = dentro + n * p[3] / 1e6; corpo.max_tokens = n; u.pren = Object.fromEntries([...vive, [id, [d, Date.now()]]]); scrivi(u); return [id, d];
+    const id = uid(), d = dentro + n * p[3] / 1e6; corpo.max_tokens = n; u.pren[id] = [d, Date.now()]; scrivi(u); return [id, d];
   }
   const LAVORI: Record<string, string> = { revisiona: 'per rivedere', veloce: 'risposte brevi', micro: 'risposte brevi', visione: 'su immagini' };
   const dollari = (x: number) => x < 0.01 ? '< 0,01 $' : x.toFixed(2).replace('.', ',') + ' $';
@@ -88,7 +99,7 @@ const AiClaude = (() => {
       const res = await fetch(url, { method: 'POST', headers: intest, body: JSON.stringify(corpo), signal: ctl.signal });
       return { res, j: await res.json().catch(() => ({})) };
     } catch (e) {
-      throw errore(navigator.onLine === false ? 'Sei offline.' : e instanceof Error && e.name === 'AbortError' ? 'Claude non ha risposto in 4 minuti.' : 'Claude non raggiungibile (rete).', { transitorio: true, scaduta: e instanceof Error && e.name === 'AbortError', riprovaIl: Date.now() + 30e3, fase: 'errore_rete' });
+      throw errore(e instanceof Error && e.name === 'AbortError' ? 'Claude non ha risposto in 4 minuti.' : 'Claude non raggiungibile (rete).', { transitorio: true, riprovaIl: Date.now() + 30e3, fase: 'errore_rete' });
     } finally { clearTimeout(t); }
   }
 
@@ -107,12 +118,13 @@ const AiClaude = (() => {
     else if (comeJson) corpo.system = (system ? system + '\n\n' : '') + 'Rispondi solo con un oggetto JSON valido, senza testo prima o dopo.';
     /** Una richiesta: prenota, manda, poi conta i token veri e libera il posto nello stesso istante. */
     const paga = async () => {
-      const [id, d] = prenota(corpo), chiudi = (f: (u: Uso) => void) => { const u = uso(); delete u.pren?.[id]; f(u); scrivi(u); };
+      if (navigator.onLine === false) throw errore('Sei offline.', { transitorio: true, riprovaIl: Date.now() + 30e3, fase: 'errore_rete' });
+      const [id, d] = await insieme(() => prenota(corpo)), via = Date.now(), chiudi = (f: (u: Uso) => void) => insieme(() => { const u = uso(); delete u.pren[id]; f(u); scrivi(u); });
       try {
         const x = await manda(url, corpo, k), us = x.j.usage || {};
-        chiudi(u => { if (x.res.ok) conta(u, String(x.j.model || mod), ruolo, (us.input_tokens || 0) + 0.1 * (us.cache_read_input_tokens || 0) + 1.25 * (us.cache_creation_input_tokens || 0), us.output_tokens || 0); });
+        await chiudi(u => { if (x.res.ok) conta(u, String(x.j.model || mod), ruolo, (us.input_tokens || 0) + 0.1 * (us.cache_read_input_tokens || 0) + 1.25 * (us.cache_creation_input_tokens || 0), us.output_tokens || 0); });
         return x;
-      } catch (e) { chiudi(u => { if ((e as { scaduta?: boolean }).scaduta) { u.dollari += d; conta(u, mod, ruolo, 0, 0); } }); throw e; }   // mai arrivata: può essere stata fatturata, resta contata per intero
+      } catch (e) { await chiudi(u => { if (Date.now() - via > 3e3) { u.dollari += d; conta(u, mod, ruolo, 0, 0); } }); throw e; }   // caduta dopo l'invio: può essere stata fatturata, resta contata per intero. Entro 3 secondi non è nemmeno partita
     };
     let { res, j } = await paga();
     const aParole = () => { delete corpo.output_config.format; corpo.system = (system ? system + '\n\n' : '') + 'Rispondi solo con un oggetto JSON valido, senza testo prima o dopo.'; };
@@ -134,6 +146,8 @@ const AiClaude = (() => {
     if (j.stop_reason === 'refusal') throw errore('Claude ha rifiutato questa richiesta (filtro di sicurezza).', { stato: 200 });
     const testo = (j.content || []).filter(b => b && b.type === 'text').map(b => b.text || '').join('').trim();
     if (!testo) throw errore('risposta vuota', { transitorio: true, riprovaIl: Date.now() + 5e3 });
+    // rilievo di D: vicino al tetto la risposta è più corta, e un testo a metà passava per intero (e si salvava). Non si riprova da solo: si pagherebbe di nuovo
+    if (!comeJson && j.stop_reason === 'max_tokens') throw errore(corpo.max_tokens < USCITA ? 'Risposta tagliata: il tetto di spesa di oggi è quasi finito.' : 'Risposta troppo lunga: è arrivata tagliata.');
     const out: { testo: string; prov: 'claude'; modello: string; uso: { in: number; out: number }; j?: unknown } = { testo, prov: 'claude', modello: String(j.model || mod), uso: { in: tin, out: tout } };
     if (comeJson) { try { out.j = json(testo); } catch (_) { throw errore('Claude ha risposto con un JSON illeggibile' + (j.stop_reason === 'max_tokens' ? ' (risposta troncata)' : '') + '.', { transitorio: true, riprovaIl: Date.now() + 2e3 }); } }
     return out;
@@ -144,7 +158,7 @@ const AiClaude = (() => {
     const inp = h('input', { type: 'password', placeholder: 'sk-ant-…', value: chiave(), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: false, 'aria-label': 'Chiave Claude', style: { fontFamily: 'monospace' } }) as HTMLInputElement;
     const st = h('small.tenue', null), esito = h('div.tenue.piccolo', { 'aria-live': 'polite' }), spesa = h('div.tenue.piccolo', null);
     const segna = () => { st.textContent = ' · ' + (chiave() ? 'chiave salvata' : 'nessuna chiave'); const x = uso();
-      const voci = Object.entries(x.lavori || {}).sort((a, b) => b[1] - a[1]).map(([t, n]) => n + ' ' + t).join(', ');
+      const voci = Object.entries(x.lavori).sort((a, b) => b[1] - a[1]).map(([t, n]) => n + ' ' + t).join(', ');
       spesa.textContent = 'Oggi: ' + x.chiamate + ' richieste' + (voci && ' (' + voci + ')') + ', spesa stimata ' + dollari(x.dollari) + ' su un tetto di ' + dollari(tetto()) + '.'; };
     const salva = () => { const v = inp.value.replace(/\s+/g, ''); inp.value = v;
       try { if (v) localStorage.setItem(KC, v); else localStorage.removeItem(KC); } catch (_) { /* pieno */ }
