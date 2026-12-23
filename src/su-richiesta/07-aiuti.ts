@@ -59,6 +59,7 @@ const Aiuti = (() => {
     { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) apre gli altri comandi in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi, Fonti (libro, pagina) e Vista (schermo pulito, lettura). Resta come lo lasci. Col telefono in orizzontale la domanda sta a sinistra e le risposte a destra: ogni colonna scorre da sé.' },
     { id: 'perche', dove: [], sel: '[data-ai="perche"]', scorri: true, testo: 'Perché ho sbagliato: l’errore spiegato dalla frase del libro, anche senza AI.' },
     { id: 'copie', dove: [], sel: '.copie-btn', testo: 'Una copia dei dati al giorno resta su questo dispositivo, anche senza Drive: da qui la rimetti. C’è anche il cestino di ciò che hai eliminato da oltre 30 giorni.' },
+    { id: 'daparte', dove: [], sel: '[data-da-parte]', testo: 'Dati che facevano cadere una schermata: l’app li tiene da parte, non li cancella. «Rimetti» li riporta.' },
     { id: 'scollega', dove: [], sel: '[data-scollega]', testo: 'Togli un dispositivo dal tuo account. «Salva e scollega» se è tuo; «Scollega subito» se è perso o rubato: cancella senza mandare niente.' },
     { id: 'blocco14', dove: [], sel: '[data-blocco]', testo: 'Per un telefono perso: dopo 14 giorni senza un accesso a Google l’app nasconde i dati finché non entri. Avvisa 3 giorni prima.' },
     { id: 'quizfoto', dove: [], sel: '.qz-pag-b', scorri: true, testo: 'Dopo la risposta: il pezzo di pagina del libro con la frase citata evidenziata. Toccalo per aprirla nel pannello Libro; una figura si apre grande, con la sua didascalia anche nei libri a due colonne.' },
@@ -171,14 +172,13 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-23', 'Se un dato fa cadere la prima schermata, l’app riparte senza e ti dice quale. Lo rimetti da Altro › Dati e backup.', ['daparte']],
     ['2026-12-23', 'Blocco facoltativo: dopo 14 giorni senza un accesso a Google l’app nasconde i dati. In Altro › Dati e backup, spento all’inizio.', ['blocco14']],
     ['2026-12-23', 'Scollegare un dispositivo: «Salva e scollega» oppure «Scollega subito», se è perso o rubato. In Altro › Dati e backup.', ['scollega']],
     ['2026-12-23', 'Un dato rovinato non blocca più nessuna schermata: va da parte, resta nel backup e l’app lo dice.', ['ponte']],
     ['2026-12-23', 'Calcoli corretti: sin(45)^2 e log(1000)^2 davano un numero sbagliato. Ci sono anche exp e log2.', ['adesso']],
     ['2026-12-23', 'Telefono girato: il Calendario ha più del doppio dello spazio. Andamento delle simulazioni: ora è un grafico, tocca un punto.', ['adesso']],
     ['2026-12-23', 'Le lezioni con Wind contano nel tempo di studio e nei giorni di fila: i numeri salgono, anche per i giorni passati.', ['prognuova']],
-    ['2026-12-23', 'Appunti e mappe cambiati su due dispositivi: resta tutto, se serve in un appunto «altra versione». Aggiorna l’app ovunque.', ['ponte']],
-    ['2026-12-23', 'Eventi, esami e promemoria: dopo «Elimina» c’è «Annulla». Un doppio tocco non salta più passi.', ['adesso']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
