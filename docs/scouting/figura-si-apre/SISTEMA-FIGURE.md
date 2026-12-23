@@ -1,6 +1,6 @@
 # Sistema figure: elenco per la revisione completa
 
-Regola «dall'errore al sistema» (23/12/2026). Solo l'inventario: la revisione parte dopo la messa online delle figure automatiche.
+Regola «dall'errore al sistema» (23/12/2026). Revisione in corso; «mai provata» non chiude una voce.
 «Test di oggi» è il controllo che la prova adesso, non un esito: gli esiti li dà la revisione. Le voci simulate non provano la voce vera.
 Le righe con `figura_voce` e il controllo J di `figure_testo` valgono per codice non ancora online.
 
@@ -18,7 +18,7 @@ Le righe con `figura_voce` e il controllo J di `figure_testo` valgono per codice
 | 2.2 | Due figure nello stesso paragrafo, in ordine | `figure_testo` J |
 | 2.3 | Figura e tabella con lo stesso numero | `lezione_figure`, `figure_testo` I |
 | 2.4 | Ritaglio nitido, 360 px, nome per lo screen reader | `lezione_figure`, `figure_ritagliate` B |
-| 2.5 | Avanti o Indietro mentre le miniature stanno arrivando | mai provata |
+| 2.5 | Avanti mentre le miniature stanno arrivando: niente resta del concetto prima. Indietro non provato | `figura_voce` G16 |
 | 2.6 | Cambio di livello o rispiegazione con figure a schermo | mai provata |
 | 2.7 | Figura nominata solo nella rispiegazione | mai provata |
 | 2.8 | Lezione chiusa e riaperta | mai provata |
@@ -27,7 +27,7 @@ Le righe con `figura_voce` e il controllo J di `figure_testo` valgono per codice
 | 3.2 | Figura che non c'è, o con la didascalia altrove nel libro: resta testo | `figure_testo` A, I |
 | 3.3 | Area di tocco, contrasto nei due temi, sotto il giallo della voce | `figure_testo` G, H |
 | 3.4 | Seconda passata, parole del paragrafo intatte | `figure_testo` A, F |
-| 3.5 | Libro con due capitoli che ripetono «Figura 1» | mai provata |
+| 3.5 | Libro con due capitoli che ripetono «Figura 1»: stesso codice della 6.3 | `figure_testo` K |
 | | **4. Ingrandimento** | |
 | 4.1 | +/−, due dita, stessa posizione alla chiusura | `figure_ritagliate` C |
 | 4.2 | Esc, Indietro, tocco fuori; trascinare non chiude | `chiudi_uguale`, `figure_ritagliate` C |
@@ -47,13 +47,16 @@ Le righe con `figura_voce` e il controllo J di `figure_testo` valgono per codice
 | 5.6 | iPad: aprirla a mano non interrompe la voce | `lezione_ferma` F5 |
 | 5.7 | Voce vera sul dispositivo: parole tagliate | mai provata |
 | 5.8 | Velocità cambiata, o schermo ruotato, con la figura aperta | mai provata |
-| 5.9 | Avanti o lezione chiusa con la figura aperta | mai provata |
+| 5.9 | Avanti con la figura aperta: niente resta. Lezione chiusa con la figura aperta: mai provata | `figura_voce` G16 |
 | 5.10 | Voce di Claude che arriva mentre legge quella del sistema | mai provata con le figure |
-| 5.11 | Pausa premuta nei 900 ms di silenzio | mai provata |
+| 5.11 | Pausa premuta nei 900 ms di silenzio, con le due voci simulate: la voce non riparte e niente si muove; alla ripresa la figura si riapre, o si accende il bordo se la miniatura è già tutta visibile | `figura_voce` G15 |
 | | **6. Senza PDF, più fonti, altri dispositivi** | |
 | 6.1 | Senza PDF: solo didascalia, nessuna richiesta a Drive | `lezione_figure`, `figure_testo` E |
 | 6.2 | Libro con più PDF: pagina giusta | `quiz_foto`, solo per la foto del quiz |
-| 6.3 | Lezione su due fonti con la stessa «Figura 2.1» | mai provata |
+| 6.3 | Due fonti con la stessa «Figura 2.1». **Errore confermato**, già online: il nome apriva sempre la prima, anche se il paragrafo citava la pagina dell'altra. Corretto sul ramo: vale la pagina citata; se non ne indica una sola il nome resta testo e le figure vanno in fondo. Pagine simulate, non due PDF veri | `figure_testo` K |
+| 6.10 | La voce apriva la figura cercando la fine del numero: «Tabella 2.1» apriva la Figura 2.1, «Figure 12.1» la 2.1. **Errore confermato**, mai online. Corretto sul ramo | `figura_voce` G14 |
+| 6.11 | Nell'app in Claude la spiegazione aspetta le figure, che per un PDF grande arrivano a blocchi da Drive senza tempo massimo: se Drive si blocca può restare «Wind scrive…» (letto nel codice: `messaggio` in `07-lezione.ts`, `07-pdfpezzi.ts`; visto solo con immagini bloccate dal test) | mai provata |
+| 6.12 | Il «?» di Statistiche non spiega ciò che sta sotto il bordo dello schermo: riquadro 1,9 px oltre la barra in basso (`prog_pilota`, rosso solo in un container; in CI verde). Non è delle figure: lo assegna B | `prog_pilota` |
 | 6.4 | PDF sostituito ad app aperta. **Errore confermato** su e7735b2d: riaperta la lezione restava la figura vecchia. Corretto sul ramo | `figure_memoria` A |
 | 6.5 | PDF arrivato dopo l'apertura della lezione. **Errore confermato** su e7735b2d: la figura non compariva neanche riaprendo la lezione, e nel quiz mancava la foto. Corretto sul ramo | `figure_memoria` B, C, D |
 | 6.8 | Senza rete, con il PDF già sul dispositivo | mai provata |

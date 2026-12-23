@@ -10,6 +10,9 @@
 - G9 computer: l'evidenziatore parola per parola continua nel pezzo della figura, non ricomincia dall'inizio del paragrafo; la barra pure;
 - G10 voce del sistema: la figura cresce e rientra nel silenzio fra due frasi, mai mentre la voce parla;
 - G11 browser senza evidenziatore (CSS Highlight): la figura si apre lo stesso, 0 errori;
+- G14 il paragrafo apre la SUA figura: «Tabella 2.1» non apre la Figura 2.1, «Figure 12.1» non apre la 2.1;
+- G15 pausa premuta nel silenzio, mentre la figura si apre: la voce non riparte e niente si muove finché non si riprende; poi la figura si apre. Due voci;
+- G16 «Avanti» con la figura aperta, o con le miniature ancora in arrivo: nessuna figura del concetto prima resta a schermo;
 - G13 miniature lente: la lettura le aspetta al massimo 2 secondi, poi parte lo stesso senza figura;
 - G12 voce spenta con la figura aperta: si toglie e il suo posto si riaccende.
 Italiano e inglese, due materie. Simulati: window.claude (lezione e voce) da test/lezione_lettore.py, PDF da test/lezione_figure.py, iPad come in test/lezione_ferma.py.
@@ -19,7 +22,7 @@ QUI = os.path.dirname(os.path.abspath(__file__)); leggi = lambda n: open(os.path
 exec(compile(src[src.index('import json'):src.index('with sync_playwright()')], 'lezione_lettore.py', 'exec'))
 f = leggi('lezione_ferma.py'); exec(compile(f[f.index('IPAD = '):f.index('ns = {}')], 'lezione_ferma.py', 'exec'))
 exec(compile(f[f.index('LIBRO_FIG = '):f.index('# apre la figura')], 'lezione_ferma.py', 'exec'))
-ns = {}; exec(re.search(r"^def pdf\(.*?(?=^SAMPLE = )", leggi('lezione_figure.py'), re.S | re.M).group(0).replace("('Figura', 'Table')", "('Figur', 'Table')"), ns)
+ns = {}; exec(re.search(r"^def pdf\(.*?(?=^SAMPLE = )", leggi('lezione_figure.py'), re.S | re.M).group(0).replace("('Figura', 'Table')", "('Figur', 'Tab')"), ns)
 IT = dict(pag=[['Il plesso brachiale'], ['I tronchi si dividono e formano i fasci attorno all arteria.', 'Figura 2.1 I tronchi diventano fasci', 'Il nervo mediano nasce da due fasci.'], ['Il braccio']], tx=
   "I tronchi del plesso si dividono e poi si riuniscono in modo diverso [p. 42].\n\nOgni tronco dà due rami, uno davanti e uno dietro. La Figura 2.1 mostra come i tronchi diventano fasci attorno all'arteria. Il fascio che sta dietro raccoglie tutti i rami posteriori [p. 42].\n\nIl nervo mediano nasce invece da due fasci diversi [p. 42].", nome='Anatomia')
 EN = dict(pag=[['Demand'], ['When price rises buyers purchase less of the good.', 'Figure 2.1 The demand curve slopes down'], ['When price rises producers offer more of the good.', 'Figure 2.2 The supply curve slopes up']], tx=
@@ -42,13 +45,14 @@ SENZA = "delete window.Highlight; delete CSS.highlights;"
 SILENZIO = "() => __pos(60000)"   # fine della riga: la posizione tace e dopo 180 ms si passa avanti nel silenzio
 with sync_playwright() as pw:
     b = pw.chromium.launch()
-    def apri(L, w, hh, ipad=True, frasi=False, ridotto=False, altro=(), sistema=False, mute=False):
+    def apri(L, w, hh, ipad=True, frasi=False, ridotto=False, altro=(), sistema=False, mute=False, due=False, lente=False):
         ctx = b.new_context(viewport={'width': w, 'height': hh}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce' if ridotto else 'no-preference')
         for x in ([IPAD] if ipad else []) + [SAMPLE] + ([VOCE, DICE] if sistema else [TTS]) + ['(%s)(%s)' % (RISP, json.dumps(L['tx'])), MASCOTTE_SPENTA] + (["localStorage.setItem('imc-voce-frasi', '1')"] if frasi else []) + list(altro): ctx.add_init_script(x)
         pg = ctx.new_page(); pg.perr = []; pg.on('pageerror', lambda e: pg.perr.append(str(e))); pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar')
         pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())"); pg.evaluate(CONTA)
         if mute: pg.evaluate("async () => { await caricaFigure(); FigureLibro.pronte = () => { window.__attesa = performance.now(); return new Promise(() => {}); }; }")
-        pg.evaluate(LIBRO_FIG.replace("'Anatomia'", json.dumps(L['nome'])).replace('[2], {', '[2, 3], {'), [['\n'.join(r) for r in L['pag']], ns['pdf'](L['pag'])])
+        if lente: pg.evaluate("async () => { await caricaFigure(); const v = PaginaLibro.immagine; window.__chieste = 0; const a = new Promise(ok => { window.__via = ok; }); FigureLibro.perClaude = async () => ({ img: [], nota: '' }); const m = FigureLibro.metti; FigureLibro.metti = (...x) => { PaginaLibro.immagine = async (...y) => { __chieste++; await a; return v(...y); }; return m(...x); }; }")
+        pg.evaluate(LIBRO_FIG.replace("'Anatomia'", json.dumps(L['nome'])).replace('[2], {', '[2, 3], {').replace("concetti: ['fasci e figura']", "concetti: ['fasci e figura', 'secondo concetto']" if due else "concetti: ['fasci e figura']"), [['\n'.join(r) for r in L['pag']], ns['pdf'](L['pag'])])
         if sistema: return ctx, pg
         pg.wait_for_selector('.lz-fig img', timeout=20000); pg.wait_for_selector('.lz-rim')
         aspetta(pg, "() => __s.sb > 0"); pg.evaluate("() => __accendi()"); aspetta(pg, "() => __s.letture.length === 1 && __tts.active()")
@@ -101,5 +105,37 @@ with sync_playwright() as pw:
     ctx, pg = apri(IT, 360, 780, altro=(SENZA,)); avanti_fino(pg, 'p1.1'); aspetta(pg, APERTA); pg.evaluate("() => __passo()"); ok(pg.locator('.lz-apre').count() == 1 and not pg.perr, 'G11 senza evidenziatore: la figura si apre, 0 errori %s' % pg.perr[:2]); ctx.close()
     ctx, pg = apri(IT, 360, 780); avanti_fino(pg, 'p1.1'); aspetta(pg, APERTA); pg.evaluate("() => document.querySelector('[data-az=ascolta]').click()"); aspetta(pg, CHIUSA); ok(pg.locator('.lz-apre, .lz-posto').count() == 0, 'G12 voce spenta: figura tolta'); ctx.close()
     ctx, pg = apri(IT, 360, 780, sistema=True, mute=True); aspetta(pg, "() => __dice.length > 0", 15000); q = pg.evaluate("() => __dice[0].su - __attesa"); ok(1900 < q < 4000, 'G13 miniature che non arrivano: la lettura parte lo stesso dopo %.0f ms' % q); ctx.close()
+    # G15, voce del sistema: pausa appena la figura comincia ad aprirsi (la voce del pezzo non è ancora partita)
+    ctx, pg = apri(IT, 360, 780, sistema=True); aspetta(pg, APERTA, 20000); n = pg.evaluate("t => { [...document.querySelectorAll('.lz-voce button')].find(b => b.textContent === t).click(); return __dice.length; }", 'Pausa')
+    x = pg.evaluate("async () => { const t = performance.now(); while (performance.now() - t < 1500) await new Promise(requestAnimationFrame); return [__dice.length, document.querySelectorAll('.lz-apre, .lz-posto').length]; }")
+    ok(x == [n, 0], 'G15 sistema: in pausa la voce non riparte e la figura è via (%s, prima %d)' % (x, n)); pg.evaluate(TASTO, 'Riprendi'); 
+    aspetta(pg, "() => __dice.length > %d && __dice.at(-1).t.includes('mostra come i tronchi')" % n, 15000); x = pg.evaluate("() => { const f = document.querySelector('.lz-fig'), r = f.getBoundingClientRect(), n = document.querySelector('.lz-nav').getBoundingClientRect(), b = document.querySelector('.lz-voce').getBoundingClientRect(); return [!!document.querySelector('.lz-apre'), f.matches('.lz-accesa'), r.top >= b.bottom && r.bottom <= n.top]; }")
+    ok(x in ([True, False, False], [False, True, True]), 'G15 sistema: ripresa, la figura è aperta, o accesa se la miniatura è già tutta visibile (%s)' % x)
+    ok(not pg.evaluate("() => __dice.some(d => d.muove)") and not pg.perr, 'G15 sistema: ripresa, niente si muove mentre la voce parla %s' % pg.perr[:2]); ctx.close()
+    # G15, voce di Claude: pausa prima dei 180 ms con cui si riconosce il silenzio
+    ctx, pg = apri(IT, 360, 780); rr = [r['id'] for r in pg.evaluate("() => __s.letture.at(-1).r")]
+    for _ in range(rr.index('p1.1') - 1): pg.evaluate("() => __passo()")
+    aspetta(pg, FERME); pg.evaluate("t => { __pos(60000); [...document.querySelectorAll('.lz-voce button')].find(b => b.textContent === t).click(); }", 'Pausa')
+    x = pg.evaluate("async () => { const t = performance.now(); while (performance.now() - t < 600) await new Promise(requestAnimationFrame); return document.querySelectorAll('.lz-apre, .lz-posto').length; }"); ok(x == 0, 'G15 Claude: in pausa niente si muove (%s)' % x)
+    pg.evaluate(TASTO, 'Riprendi'); pg.evaluate("() => __passo()"); aspetta(pg, APERTA); ok(not pg.perr, 'G15 Claude: ripresa, la figura si apre %s' % pg.perr[:2]); ctx.close()
+    # G16: due concetti; il secondo non nomina figure
+    DUEC = "() => { let gia = 0; const u = window.claude.use; window.claude.use = async c => { const f = await u(c); return c !== 'sample' ? f : async (t, o) => { const r = await f(t, o); if (!r.text.startsWith('{') && gia++) r.text = 'Il nervo mediano nasce da due fasci diversi [p. 42].'; return r; }; }; }"
+    for nome, lente in (('figura aperta', False), ('miniature in arrivo', True)):
+        ctx, pg = apri(IT, 360, 780, altro=('(%s)()' % DUEC,), due=True, lente=lente, sistema=lente)
+        if lente: aspetta(pg, "() => window.__chieste > 0", 20000)
+        else: avanti_fino(pg, 'p1.1'); aspetta(pg, APERTA)
+        pg.evaluate("t => [...document.querySelectorAll('.lz-nav button')].find(b => b.textContent === t).click()", 'Avanti'); aspetta(pg, "() => /nasce da due fasci/.test(document.querySelector('.lz-testo').textContent)", 15000)
+        if lente: pg.evaluate("() => __via()")
+        x = pg.evaluate("async () => { const t = performance.now(); while (performance.now() - t < 800) await new Promise(requestAnimationFrame); return [document.querySelectorAll('.lz-apre, .lz-posto, .lz-accesa').length, document.querySelectorAll('.lz-testo .lz-fig, .lz-testo .lz-rim').length]; }")
+        ok(x == [0, 0] and not pg.perr, 'G16 Avanti, %s: niente resta del concetto prima (%s, %s)' % (nome, x, pg.perr[:2])); ctx.close()
+    # tre nomi che finiscono con lo stesso numero, uno per paragrafo: quale didascalia si accende o si apre per ognuno
+    SUA = """() => { const pp = [...document.querySelectorAll('.lz-testo > p')]; return pp.map(p => { const z = FiguraVoce.pezzi(p, [p.textContent], false).find(x => x.fig); if (!z) return null; FiguraVoce.apri(z.fig, (r => (r.selectNodeContents(p), r))(document.createRange()), false);
+      const d = document.querySelector('.lz-apre .lz-dida, .lz-accesa .lz-dida').textContent; FiguraVoce.chiudi(); return d.replace(/ p\\. .*$/, ''); }); }"""
+    DUE = dict(IT, pag=[IT['pag'][0], ['I tronchi diventano fasci.', 'Figura 2.1 I tronchi diventano fasci'], ['Dai fasci di questa figura nascono i nervi del braccio.', 'Tabella 2.1 I nervi del braccio']], tx="Il testo parla dei fasci: li mostra la Figura 2.1 [p. 42].\n\nI nervi del braccio stanno nella Tabella 2.1 [p. 43].")
+    DOD = dict(EN, pag=[EN['pag'][0], ['When price rises buyers purchase less.', 'Figure 2.1 The demand curve slopes down'], ['When price rises producers offer more.', 'Figure 12.1 The supply curve slopes up']], tx="Chi compra prende di meno, come mostra la Figure 2.1 [p. 42].\n\nChi vende offre di più, come mostra la Figure 12.1 [p. 43].")
+    for nome, L, att in (('IT, figura e tabella', DUE, ['Figura 2.1 I tronchi diventano fasci', 'Tabella 2.1 I nervi del braccio']), ('EN, 2.1 e 12.1', DOD, ['Figure 2.1 The demand curve slopes down', 'Figure 12.1 The supply curve slopes up'])):
+        for verso in (1, -1):   # anche con le pagine scambiate: la prima miniatura non deve vincere
+            M = dict(L, pag=[L['pag'][0]] + L['pag'][1:][::verso], tx='\n\n'.join(L['tx'].split('\n\n')[::verso])); ctx, pg = apri(M, 360, 780); aspetta(pg, "() => document.querySelectorAll('.lz-fig img').length === 2 && document.querySelectorAll('.lz-rim').length === 2"); x = pg.evaluate(SUA)
+            ok(x == att[::verso], 'G14 %s%s: ognuno la sua (%s)' % (nome, '' if verso > 0 else ', al contrario', x)); ctx.close()
     b.close()
 print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); raise SystemExit(1 if err else 0)

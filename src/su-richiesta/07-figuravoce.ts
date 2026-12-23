@@ -16,7 +16,8 @@ const FiguraVoce = (() => {
     });
     return out;
   }
-  const figura = (r: HTMLElement) => [...r.closest('.lz')!.querySelectorAll<HTMLElement>('.lz-fig')].find(f => f.querySelector('img') && nome(r.textContent!).endsWith(f.dataset.num!));
+  /** La miniatura del nome toccabile: hanno la stessa azione al tocco (`rimando`, 07-figurelibro.ts). Dal numero no: la 12.1 finisce come la 2.1, e c'è anche la Tabella 2.1. */
+  const figura = (r: HTMLElement) => [...r.closest('.lz')!.querySelectorAll<HTMLElement>('.lz-fig')].find(f => f.onclick === r.onclick && f.querySelector('img'));
 
   let su: { el?: HTMLElement; rim: HTMLElement; mini: HTMLElement; y: number } | undefined, scartata: HTMLElement | undefined;
   // la frase si è spostata (dito, rotella, tastiera): chi scorre sta leggendo altro, la figura si toglie e per questo passaggio non torna
