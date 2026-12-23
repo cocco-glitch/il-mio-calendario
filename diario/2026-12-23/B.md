@@ -456,3 +456,6 @@
 ## 20:17Z
 - UTENTE: «avvisami appena «Chiedi a Wind» è online».
 - C: CI 51425421144 VERDE su d9cdc89c. Tre punti decisi pronti su claude/ricalcola-tre-punti = b2b75808 (pre-push verde, CI non lanciata). B ha letto codice, test e foto: SÌ, compresa la regola «Consigliato solo se tiene tutti gli argomenti e almeno metà del tempo». Chiesto un test positivo per «Consigliato». D attacca b2b75808 dopo l’hash nuovo di A.
+
+## 20:19Z
+- UTENTE: viste le due foto di Ricalcola (b2b75808), «le scritte vanno bene, procedi con il controllo di D». Testi approvati. D parte ora su b2b75808 e si interrompe quando arriva l’hash di A. La messa online di Ricalcola chiede ancora un sì a parte, con le foto finali.
