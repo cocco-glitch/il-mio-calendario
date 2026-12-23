@@ -1,6 +1,5 @@
 // Wind al leggio (chunk leggio.js, caricato da lezione-voce.js quando la lezione si ascolta). 22/12/2026, ok dell'utente: idea A, livello «Viva».
-// È lo stesso tasto di sempre (.masc-tasto), spostato nella barra della voce: mai due Wind. Se la barra scorre via torna a volare e il posto
-// glielo trova PostoWind (evento «wind-posa»). Finché la voce è accesa il disegno è a pezzi separati (stella, rombi e nastro si muovono).
+// È lo stesso tasto di sempre (.masc-tasto): dal 23/12 sta sempre nella barra della lezione (07-chiedilezione.ts), fissa in alto. Finché la voce è accesa il disegno è a pezzi separati (stella, rombi e nastro si muovono).
 // I gesti seguono la lettura: riga() e punto() li chiama l'evidenziatore di LezioneVoce, qui non c'è un orologio della voce. Senza un nuovo
 // punto() per 300 ms Wind tace: bocca chiusa e corpo fermo (pausa, voce spenta, suono tolto). Con «riduci movimento» non si muove nulla.
 // Eccezione ai 300 ms (ok utente, 22/12): respiro e giro di fine concetto, solo mentre la voce parla. Il resto entra ed esce in PASSO.
@@ -20,7 +19,7 @@ const Leggio = (() => {
   /** `ferma` (iPhone e iPad): mentre la voce parla nessun gesto e nessuna bocca, ogni ridisegno interrompe il suono (07-lezionevoce.ts). */
   function monta(barra: HTMLElement, corpo: HTMLElement, ferma = false) {
     const D = corpo.closest('dialog')!;
-    let b: HTMLElement | null = null, s: SVGSVGElement, casa = '', tace = 0, volto = 0, n = 0, vista = true, chiave = 2, lettere = '', vivi: Animation[] = [], espr: Animation[] = [];
+    let b: HTMLElement | null = null, s: SVGSVGElement, tace = 0, volto = 0, n = 0, chiave = 2, lettere = '', vivi: Animation[] = [], espr: Animation[] = [];
     const parte = (x: string) => s.querySelector('.lg-' + x)!, base = () => { s.dataset.f = tace ? 'parla' : 'felice'; };
     /** Va al picco in al più PASSO, ci resta fermo e torna; senza picco: un giro intero. */
     const anima = (x: string, picco: string, ms: number) => {
@@ -47,33 +46,20 @@ const Leggio = (() => {
       const r = el?.getBoundingClientRect(), q = b!.getBoundingClientRect(), x = r ? r.x + 80 - q.x : 0, y = r ? r.y - q.y : 0, m = Math.hypot(x, y) / 2.4 || 1;
       if (muovi()) s.style.cssText = '--gx:' + x / m + 'px;--gy:' + y / m + 'px';
     }
-    /** Lo stesso tasto passa dalla barra al dialog e ritorno. FLIP: è già nel posto nuovo, si anima solo la differenza (transform, PASSO). */
-    function sposta(dentro: boolean): void {
-      if (!b || dentro === (b.parentElement === barra)) return;
-      const da = b.getBoundingClientRect(), f = document.activeElement === b;
-      b.getAnimations().forEach(a => a.cancel());
-      if (dentro) { casa = b.style.cssText; b.style.visibility = ''; barra.prepend(b); } else { b.style.cssText = casa; D.append(b); }
-      if (f) b.focus({ preventScroll: true });   // spostato nel DOM il tasto perderebbe il fuoco
-      if (!dentro && !b.dispatchEvent(new CustomEvent('wind-posa', { detail: da, cancelable: true })) || !muovi()) return;
-      const a = b.getBoundingClientRect(), m = (da.width - a.width) / 2, z = zoomDi(b);
-      b.animate({ transform: ['translate(' + (da.x - a.x + m) / z + 'px,' + (da.y - a.y + m) / z + 'px) scale(' + da.width / a.width + ')', 'none'] }, { duration: PASSO, easing: 'ease-out' });
-    }
     function prendi(): void {
-      if (b || !(b = D.querySelector<HTMLElement>('.masc-tasto'))) return;
+      if (b || !(b = barra.querySelector<HTMLElement>('.masc-tasto'))) return;
       b.querySelector('.masc')!.insertAdjacentHTML('beforeend', SVG); s = b.querySelector<SVGSVGElement>('.lg')!; base();
-      sposta(vista);
     }
-    const io = new IntersectionObserver(r => { const k = r[r.length - 1].intersectionRatio; vista = k > .9 || k > .5 && vista; sposta(vista); }, { root: D, threshold: [.5, .92] });
     // esito appena dato (.qz-appena, anche il «perché» giudicato dopo) e Wind che arriva in ritardo
     const mo = new MutationObserver(rr => { prendi(); rr.forEach(r => r.addedNodes.forEach(x => {
       const e = x instanceof Element && x.closest('.qz-appena') && x.querySelector('.qz-verdetto'); if (e) gesto(e.matches('.ok') ? 'giusta' : 'sbagliata'); })); });
-    prendi(); io.observe(barra); mo.observe(D, { childList: true, subtree: true });
+    prendi(); mo.observe(D, { childList: true, subtree: true });
     return {
       /** Inizia una riga: `el` = il paragrafo che si sente (null: titolo o, con `q`, l'invito alle domande). */
       riga(el: Element | null, q: boolean): void {
-        barra.classList.add('legge'); chiave = 2; lettere = ''; if (!b) return; guarda(el);
+        chiave = 2; lettere = ''; if (!b) return; guarda(el);
         if (q) { gesto('fine'); setTimeout(() => { if (tace) gesto('domanda'); }, GIRO); } if (!el) return;
-        lettere = [...el.childNodes].map(x => x instanceof Element && x.matches('.linguetta') ? '' : x.textContent).join('').toLowerCase();
+        const nudo = el.cloneNode(true) as Element; nudo.querySelectorAll('.linguetta').forEach(x => x.remove()); lettere = nudo.textContent!.toLowerCase();
         // parola chiave: un corsivo breve; se no il nome del concetto. Nessuno dei due: nessun cenno
         const c = [...el.querySelectorAll('em')].map(x => x.textContent!).find(x => x.length < lettere.length / 2) || corpo.querySelector('.lz-pos')!.textContent!.replace(/^.*? · /, '');
         const k = lettere.indexOf(c.toLowerCase()), fig = el.nextElementSibling; if (k >= 0) chiave = (k + c.length / 2) / lettere.length;
@@ -89,11 +75,10 @@ const Leggio = (() => {
         if (++n % 26 === 0) anima('occhi', 'scaleY(.1)', 180);
         if (f >= chiave) { chiave = 2; gesto('chiave'); }
       },
-      /** Lettura finita: la barra non resta più fissa in alto. */
-      fine(): void { zitto(); if (b) guarda(); barra.classList.remove('legge'); },
+      fine(): void { zitto(); if (b) guarda(); },
       via(): void {
-        zitto(); io.disconnect(); mo.disconnect(); if (!b) return;
-        sposta(false); s.remove(); b = null;
+        zitto(); mo.disconnect(); if (!b) return;
+        s.remove(); b = null;
       },
     };
   }

@@ -118,5 +118,13 @@ const Pronuncia = (() => {
   /** Una spiegazione divisa in frasi da leggere una per una (lezione «Per frase», 07-lezionevoce.ts). */
   const frasi = (t: string) => t.split(/(?<=[.!?…][»”"')*]*)\s+(?=[«“"'(*]*(?![IVXLC]{2,}\b)\p{Lu})/u).reduce<string[]>((a, x) => {
     const u = a[a.length - 1]; if (u && (u.length < 30 || x.length < 30 || ABBR.test(u))) a[a.length - 1] = u + ' ' + x; else a.push(x); return a; }, []);
-  return { detto, frasi };
+  /** «Per frase» (lezione): stringe `r` alla frase `qui`, che viene dopo `prima`. Si contano lettere e cifre: spazi, asterischi e linguette non spostano il punto. */
+  function tratto(r: Range, nodi: Text[], prima: string, qui: string): void {
+    const LETT = /[\p{L}\p{N}]/gu, quante = (s: string) => s.match(LETT)?.length || 0, a = quante(prima), b = a + quante(qui); let n = 0;
+    for (const t of nodi) for (const m of t.data.matchAll(LETT)) {
+      if (n === a) r.setStart(t, t.data.lastIndexOf(' ', m.index) + 1);
+      if (++n === b) { const f = t.data.indexOf(' ', m.index); r.setEnd(t, f < 0 ? t.length : f); }
+    }
+  }
+  return { detto, frasi, tratto };
 })();

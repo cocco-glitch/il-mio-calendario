@@ -350,9 +350,10 @@ const Lezione = (() => {
       for (const x of Array.from(par.matchAll(CIT))) {
         p.append(...em(par.slice(da, x.index)), ' '); da = (x.index || 0) + x[0].length;
         const c = cv[k++] || { esito: '❓' }, pg = c.a || x[2], et = c.a ? 'p. ' + c.a : (x[3] ? 'pp. ' + x[2] + '-' + x[3] : 'p. ' + x[2]), no = c.esito === '✗' || c.esito === '⚠';
-        p.append(ok.has(x[2].toLowerCase()) ? h('button.linguetta' + (no ? '.dubbia' : ''), { type: 'button', onclick: () => apriLibroA(lib, pg),
+        const l = ok.has(x[2].toLowerCase()) ? h('button.linguetta' + (no ? '.dubbia' : ''), { type: 'button', onclick: () => apriLibroA(lib, pg),
           'aria-label': no ? 'Controlla sul libro: le parole del paragrafo non sono a pagina ' + pg : 'Apri la pagina ' + pg + ' del libro' }, et + (no ? '?' : ''))
-          : h('span.linguetta.dubbia', { title: 'Pagina non trovata tra quelle della lezione' }, et + '?'));
+          : h('span.linguetta.dubbia', { title: 'Pagina non trovata tra quelle della lezione' }, et + '?');
+        p.append(/[.,;:!?)]/.test(par[da]) ? h('span.unito', null, l, par[da++]) : l);   // il punto dopo la linguetta non va a capo da solo
       }
       p.append(...em(par.slice(da))); return p;
     });
@@ -377,13 +378,16 @@ const Lezione = (() => {
     const sez = h('section.lz-dom', { 'aria-label': 'Verifica' }), consiglio = h('p.lz-consiglio', { role: 'status' });
     // voce 2 (20/12): .lz-lato = colonna destra in orizzontale (style.css); in verticale `display: contents`, ordine di sempre
     const lato = h('div.lz-lato', null, figs, h('div.lz-fonti-riga', null, fonti, mod, IN_ARTEFATTO ? h('button.btn-testo.lz-err', { type: 'button', onclick: () => void conCor().then(() => Correggi.apri(lz, lib, t, disegna)) }, 'C’è un errore?') : h('p.lz-nota', null, 'C’è un errore? Si corregge in Claude.')), sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
-    const radice = h('div.lz', null, pos, livelli, testo, lato, h('div.lz-nav', null, indietro, avanti));
-    v.corpo.append(radice);   // Wind trova da sé il suo posto (07-posto.ts)
+    // 23/12 (disegno confermato dall'utente): la barra in cima, sempre lì: Wind, il campo «Chiedi a Wind…», l'audio e, a voce accesa, i suoi comandi
+    const bar = h('div.lz-bar', { role: 'group', 'aria-label': 'Wind' }, h('div.lz-riga')); let viaRisposta = (): void => undefined;
+    const radice = h('div.lz', null, bar, pos, livelli, testo, lato, h('div.lz-nav', null, indietro, avanti));
+    v.corpo.append(radice);
     v.segnale.addEventListener('abort', libera);
     /** 153: le figure della schermata ritagliate una per una: la citata dopo il suo paragrafo, le altre in fondo; il tocco la apre
      *  grande sopra la lezione. Senza PDF: didascalia e pagina, il tocco apre il libro. */
     const figure = (sc: SchermataLezione) => void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t)), () => undefined);
     const vai = (d: number) => {
+      viaRisposta();
       if (lz.pos + d >= lz.schermate.length) {
         const c = consegna(lz); v.chiudi(); if (typeof Ripresi !== 'undefined') Ripresi.fine(lz);   // con la scheda l'avviso (annullabile) lo dà Cattura.salva
         if (c !== 'inviati' && !lz.piano) avviso(c === 'senza' ? 'Lezione salvata con le tue risposte. La padronanza si aggiorna solo dalle lezioni aperte da una scheda di Studio.' : 'Lezione salvata: la riprendi da qui quando vuoi.', 6000);
@@ -506,7 +510,8 @@ const Lezione = (() => {
           h('button.btn.neutro', { type: 'button', onclick: () => disegna() }, 'Prova di nuovo')] : [h('p', null, SENZA + '.')]);
       });
     };
-    disegna(); Carte.corrette([lz]); LezioneVoce.aggancia(v, lz);   // R3: «Ascolta la lezione»
+    disegna(); Carte.corrette([lz]); const pausa = LezioneVoce.aggancia(v, lz, bar);   // R3: «Ascolta la lezione»
+    if (typeof ChiediLezione !== 'undefined') viaRisposta = ChiediLezione.barra({ v, bar, testo, lato, pausa, chiedi: (q, s) => chiediWind(lz, t, lz.pos, q, s), righe: (x, pp) => righe(x, lib, pp, true) });
   }
 
   /** Apre la lezione su pagine PDF assolute di un libro (riprende quella esistente). `concetti` = quelli dell'unità del piano (0 token). */
@@ -526,7 +531,8 @@ const Lezione = (() => {
     const v = conWind(visore('Lezione · ' + lz.titolo, o.alChiudi)), st = h('p', { role: 'status' }, 'Leggo le pagine…');
     v.corpo.append(st); void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('lz', libroId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1], v.corpo), () => undefined);   // R6a
     try {
-      await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTesto()]);
+      await Promise.all([caricaMotoreStudio(), caricaFontiStudio(), caricaChunk('lettore.js', () => typeof Lettore !== 'undefined'), caricaChunk('lezione-voce.js', () => typeof LezioneVoce !== 'undefined'), conTesto(),
+        caricaChunk('chiedi-lezione.js', () => typeof ChiediLezione !== 'undefined').catch(() => undefined)]);
       const lette = await caricaFontiDrive().then(() => testoLibro(lib!)).catch(async e => {
         if (!IN_ARTEFATTO) return [];   // L7, L-B: la lezione di Claude si legge anche senza il libro
         await caricaFontiDrive();

@@ -48,7 +48,7 @@
   "lezione.js": {"moduli": ["07-lezione.js"], "nota": "15/12 «A lezione con Wind» L0: record lezione (una per fonte e pagine), modello per compito (D4), chiamata al gateway; al primo «Lezione con Wind»"},
   "testo-wind.js": {"moduli": ["07-domandelezione.js", "07-testowind.js"], "nota": "prompt e controlli della spiegazione di Wind; 23/12: anche le domande della lezione (uscite da lezione.js)"},
   "correggi.js": {"moduli": ["07-correggi.js"], "nota": "23/12 (M1): «C'è un errore?» nella lezione, controllo sul libro e correzione di flashcard; anche il prompt della rispiegazione (uscito da lezione.js)"},
-  "chiedi-lezione.js": {"moduli": ["07-chiedilezione.js"], "nota": "23/12 (utente): «Chiedi a Wind» durante la lezione; caricato da lezione.js al primo uso del campo, con motore-studio.js e testo-wind.js"},
+  "chiedi-lezione.js": {"moduli": ["07-chiedilezione.js"], "nota": "23/12 (utente): «Chiedi a Wind» durante la lezione; controlli della risposta e barra in cima alla lezione (campo, riquadro); caricato con lezione.js"},
   "ripresi.js": {"moduli": ["07-ripresi.js"], "nota": "23/12 (utente): «Ripresi dai tuoi errori» a fine lezione; caricato da lezione.js all'ultima schermata"},
   "tour.js": {"moduli": ["07-tour.js"], "nota": "Dimostrazione al primo accesso e dai suggerimenti"},
   "voci-locali.js": {"moduli": ["07-vocilocali.js"], "nota": "Scelta, prova e riproduzione delle cinque voci offline di Ascolta"},

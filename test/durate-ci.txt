@@ -553,3 +553,4 @@ ripresi_errori 40 m
 due_pdf 15 m
 chiedi.mjs 1 m
 chiedi_lezione 8 m
+chiedi_barra 62 m

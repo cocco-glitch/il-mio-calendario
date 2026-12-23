@@ -28,15 +28,21 @@ const L = (c, j) => leggi(j, c, altre(c));
   t(/nessuna «frase»/.test(L(c, { esito: 'libro', prove: [{ p: '61', frase: 'La deriva è stata inventata dagli olandesi' }], risposta: 'L’hanno inventata gli olandesi [p. 61].' }).no), 'prova che nel libro non c’è: respinta');
   t(L(c, { esito: 'libro', prove, risposta: 'La deriva evita che la barca scivoli di lato [p. 61]. È lunga 7 metri [p. 61].' }).testo.indexOf('7') < 0, 'numero che le pagine non hanno: la frase va via');
   t(L(c, { esito: 'libro', prove, risposta: 'Tiene la rotta. [p. 61] Evita che la barca scivoli di lato. [p. 61] Il vento apparente cresce accelerando. [p. 61]' }).testo === 'Tiene la rotta. Evita che la barca scivoli di lato. Il vento apparente cresce accelerando [p. 61].', 'stessa pagina di fila: una volta sola, prima del punto');
+  t(L(c, { esito: 'libro', prove, risposta: 'Tiene la rotta [p. 61], evita che la barca scivoli di lato [p. 61] e pesa 300 chili [p. 61].' }).testo.match(/\[p\./g).length === 1, 'stessa pagina tre volte nella stessa frase: una linguetta sola, in fondo');
+  t(L(c, { esito: 'libro', prove: [...prove, { p: '57', frase: 'a ogni virata cambia lato' }], risposta: 'Evita che la barca scivoli di lato [p. 61]. A ogni virata cambia lato [p. 57]. Pesa 300 chili [p. 61].' }).testo.match(/\[p\. \d+\]/g).join() === '[p. 61],[p. 57],[p. 61]', 'pagine diverse alternate: restano tutte');
   const e = C(ECO, 'perché con il tetto si formano le code?'), r = L(e, { esito: 'libro', prove: [{ p: '90', frase: 'buyers want more units than sellers offer' }], risposta: 'Chi compra vuole più pezzi di quanti ne siano in vendita [p. 90].' });
   t(r.esito === 'libro' && r.testo.includes('[p. 90]'), 'libro in inglese, risposta in italiano');
 }
 { // ciò che non c'è lo dice il codice
   const c = C(NAVI, 'chi ha inventato la vela?'), m = L(c, { esito: 'manca', prove: [], risposta: 'Gli Egizi, circa 5000 anni fa.' });
   t(m.esito === 'manca' && /la risposta non c’è/.test(m.testo) && !/Egizi/.test(m.testo), 'manca: la riga fissa, senza la risposta a memoria');
+  const v = L(C(NAVI, 'quanto pesa lo scafo?'), { esito: 'manca', prove: [{ p: '61', frase: 'È una lama verticale sotto lo scafo e pesa circa 300 chili' }], risposta: 'La pagina dà solo il peso della deriva, circa 300 chili [p. 61]. Altro non dice [p. 61].' }).testo;
+  t(v === 'Nelle pagine che ho davanti la risposta non c’è. La pagina dà solo il peso della deriva, circa 300 chili [p. 61].', 'manca, ma una pagina ci va vicino: una frase sola con la sua prova: ' + v);
+  const k = L(C(ECO, 'chi ha inventato il tetto ai prezzi?'), { esito: 'manca', prove: [{ p: '90', frase: 'Queues and black markets often follow' }], risposta: 'La pagina dà solo gli effetti, dal 1973 in poi [p. 90].' }).testo;
+  t(!/1973/.test(k) && /^Nelle pagine/.test(k), 'manca con un numero che le pagine non hanno: resta la riga fissa: ' + k);
   const p = L(c, { esito: 'parte', prove: [{ p: '57', frase: 'a ogni virata cambia lato' }], risposta: 'A ogni virata la barca cambia lato [p. 57].' });
   t(p.esito === 'parte' && /Il resto della domanda.*non c’è/.test(p.testo), 'in parte: dice che il resto non c’è');
-  t(/fuori dalla lezione/.test(L(c, { esito: 'app' }).testo), 'domanda sull’app: rimanda alla chat');
+  t(/tieni premuto Wind e scegli «Scrivi»/.test(L(c, { esito: 'app' }).testo), 'domanda sull’app: rimanda alla chat');
   t(L(c, {}).no && L(c, null).no && L(c, { esito: 'libro', risposta: '' }).no, 'risposta illeggibile: respinta');
 }
 { // verifiche aperte
