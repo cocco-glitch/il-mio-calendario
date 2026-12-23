@@ -251,3 +251,7 @@
 ## 18:07Z
 - SEGNALAZIONE DELL’UTENTE: Ricalcola toglie 45 voci di Biologia. Quattro cause nel codice, due riprodotte su un piano finto: diario/progetti/2026-12-23-ricalcola/progetto.md. Passo 1 (calcolo) a C; passo 2 (aspetto, più piani) dopo la scelta dell’utente. Online solo col suo ok.
 - Restano da avere: lingua delle risposte di Wind, figure solo col tocco.
+
+## 18:07Z
+- D: «Chiedi a Wind» 661d1b9e SÌ (CI 51399479408 verde); «Tutti i libri» 4670104a SÌ se la CI 51400803249 è verde. Bassi per dopo: percorso di partenza sopra «Tutti i libri» e «Recenti», fuoco dopo il filtro.
+- A D: attaccare il controllo dei conti di «Chiedi a Wind» con almeno 100 casi sbagliati, prima della messa online.
