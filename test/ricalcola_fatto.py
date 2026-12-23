@@ -61,7 +61,7 @@ with sync_playwright() as pw:
     ok(r == [[5, 7, 0], [5, 7, 0], [4, 3], [9, 9]], 'F10 due dispositivi: si tengono le parti viste di tutti e due, in qualunque ordine (%s)' % r); ctx.close()
 
     # F11 dal foglio della lezione vero: 10 s = vista, saltata no; riaperta «Dall'inizio» resta finita
-    ctx, pg, s = caso(); pg.evaluate("() => { lez('U1', 3, 0, 'lz-' + impronta('lib-x|1,2')); const z = structuredClone(Stato.prendi('lz-' + impronta('lib-x|1,2'))); z.schermate.forEach(x => { x.vista = 0; }); Stato.salva(z, true); Stato.salva({ id: 'lib-x', type: 'libro', updatedAt: 0, nome: 'Libro', materia: 'BIO', file: [] }, true); }")
+    ctx, pg, s = caso(); pg.evaluate("() => { lez('U1', 3, 0, 'lz-' + impronta('lib-x|1,2')); const z = structuredClone(Stato.prendi('lz-' + impronta('lib-x|1,2'))); z.schermate.forEach(x => { x.vista = 0; }); Stato.salva(z, true); Stato.salva({ id: 'lib-x', type: 'libro', updatedAt: 0, nome: 'Libro', materia: 'BIO', pdf: [] }, true); }")
     APRI = "o => caricaFontiStudio().then(() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')).then(() => { const z = Stato.prendi('lz-' + impronta('lib-x|1,2')); return Lezione.apri(z.fileId, z.pagine, { titolo: 'x', piano: z.piano, ...o }); })"
     viste = "() => partiViste(Stato.prendi('lz-' + impronta('lib-x|1,2'))).map(x => x ? 1 : 0)"
     pg.evaluate(APRI, {}); pg.wait_for_selector('.lz-nav'); av = pg.locator('.lz-nav .btn', has_text='Avanti'); pg.clock.run_for(11000); av.click(); pg.clock.run_for(2000); av.click(); pg.clock.run_for(11000); a = pg.evaluate(viste)
