@@ -752,3 +752,7 @@
 - verifica · D, 2408bef6: SÌ. CI 51460673672 e 51459582104 rosse solo per calendario_orizzontale, rosso anche su main a quest’ora (verde dalle 02:05 di Roma).
 - commit · A 3752d482 (non ancora sul ramo): riprova dei salvataggi e copia d’emergenza per scheda. ERRORE GRAVE già online: memoria piena + due schede + chiusura di entrambe = modifiche della prima perse. riprova_salvataggi: 10 controlli rossi prima, verdi dopo.
 - decisione · B: 3752d482 resta l’ultimo commit, separabile; se D non è certo, esce tutto il resto senza.
+
+## 23:33Z
+- commit · C 2b370282 su claude/piano-numeri: la griglia scende di mezz’ora se lo spazio è più basso di un’ora e un quarto. CI 51463384905 in corso, è la prova vera (gira fra le 23Z e l’1Z). Passata a F, E, A.
+- commit · F c42a41c9 e dd186f3f spinti (minuti di studio).
