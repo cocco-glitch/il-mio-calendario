@@ -37,6 +37,9 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - 2.1.b `da verificare` Suggerimento «Chiedi a Wind…» tagliato con testo grande e voce spenta: corretto in `f7d029b2` a 360, 390 e 402 px. Fino a 420 px la barra resta a misura normale anche col testo grande. Testa per D: `137c5130`.
 - 2.2 `da verificare` Voci 25 e 48: erano errori veri, corretti in `02286e7d`. La seconda domanda ora avvisa che la prima può aver usato la quota; senza il testo del libro lo dice chiaramente.
 - 2.3 `da fare` **Blindare**: 26 voci mai provate e 9 in parte, in quest'ordine: 43, 47, 51 → 27–32 → il resto. Elenco: `progetti/2026-12-23-revisioni/chiedi-a-wind-elenco-A.md`. I 309 casi sui numeri restano; non se ne cercano altri rari (utente, 23/12).
+  - Fatte: 43 (a memoria piena diceva «Salvato negli appunti»: corretta in locale), 47 e 51 verificate. Ora 27–32.
+  - 2.3.a `in corso` Tre messaggi d'errore dell'AI poco chiari («claude:» minuscolo, «riprovo tra poco» quando nessuno riprova, «causa non determinata»). A.
+  - 2.3.b `da fare` **Possibile difetto generale:** l'app dice «Salvato» anche se la scrittura viene rifiutata. Trovato due volte (voce 43 e 1.4.a): A fa l'elenco di tutti i punti, poi un rimedio unico.
 - 2.4 `da verificare` (utente, iPad): domanda vera, domanda con un numero sbagliato, dettatura e tastiera (10, 58, 59).
 - 2.5 `da fare` MANUTENZIONE: limite «stesso valore, significato diverso» (correlazione 0,4 / guarisce il 40%). Domande miste con stanchezza: la parte sulla stanchezza è ignorata.
 - 2.6 `da verificare` (utente, iPad) Banca nell'artefatto: aprire un quiz delle 217 schede.

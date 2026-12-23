@@ -610,3 +610,6 @@
 
 ## 21:52Z
 - C, primo giro di 1.4: 9 difetti (5 medi, 4 bassi) nei casi senza test. B: N1 non blocca 91bee8f2 (conti giusti, solo il motivo scritto è sbagliato, serve un secondo piano con esame domani). Via al controllo unico dei campi sul ramo claude/piano-blindato.
+
+## 21:53Z
+- A: CI 51443997839 su 02286e7d tutta verde; CI 51446591171 su 137c5130 in corso. Voce 43 = stesso errore di Ricalcola (successo detto a salvataggio rifiutato): chiesto l’elenco di tutti i punti, 2.3.b.
