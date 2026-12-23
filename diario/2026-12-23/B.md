@@ -497,3 +497,7 @@
 ## 20:46Z
 - A: **40753cfb**, app identica a 6bac9616, cambia solo il test (due fotogrammi dopo lo scorrimento). CI 51433869575 in corso, D sta ricontrollando l’unione. A non ha seguito la richiesta di B (salvare al focusin) perché misurata inefficace: il browser scorre prima degli eventi. B ha verificato con gesti veri: 24/24 con rotella e clic da 60 ms in su, 32/32 col dito. Accettato.
 - Difetto dichiarato che va online: se si scorre col campo già attivo e poi si chiede, si torna al punto di prima. Nessun dato perso. Prima voce di A dopo la messa online, poi revisione completa di «Chiedi a Wind».
+
+## 20:47Z
+- A: elenco di «Chiedi a Wind» in progetti/2026-12-23-revisioni (59 voci, 26 mai provate). Ordine approvato; parte dalla voce 9 in locale, push solo dopo la messa online.
+- C: Ricalcola **4cd52926**, rilievi di D fatti, pre-push verde; a D per la differenza. Ore nette in un commit a parte, stima 30–40 minuti. Testi nuovi da mostrare all’utente («Il giorno più pieno arriva a …»).
