@@ -643,3 +643,9 @@
 ## 22:10Z
 - fatto · E: da «Wind scrive…» oggi si esce solo RIAVVIANDO l’app in Claude (riaprire la lezione o cambiare livello non basta); se Drive non risponde si riprova più tardi. Provato con Drive simulato. Da dire all’utente nel riepilogo.
 - verifica · E: 8b66101e (4.1.c + 4.1.d), pre-push verde, CI 51449785575 in corso. Poi proposta iPad e ramo claude/pdf-non-blocca-lezione da 91bee8f2.
+
+## 22:10Z
+- verifica · A: rosso WebKit di 137c5130 = arrotondamento di 1 px nella misura del test; corretto in 48b698b9, conferma alla prossima CI.
+- commit · A in locale: 12327152 (43), 35af1a28 (26–32, errore vero alla 27), 60ab6086 (tre frasi).
+- decisione · A, frasi per il mattino: «hai raggiunto il limite di utilizzo del tuo piano di Claude. Riprova più tardi» · «troppe richieste ravvicinate a Claude: riprova tra un minuto» · «non riesco a collegarmi: controlla la rete e riprova».
+- decisione · B: Stato.salva non cambia; una funzione nuova dirà l’esito vero.
