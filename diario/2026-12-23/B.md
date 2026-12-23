@@ -449,3 +449,6 @@
 
 ## 20:14Z
 - UTENTE: la pagina di prova non ha la voce di Claude NÉ su iPhone NÉ su iPad. Ipotesi (non provata): use(tts) è null nelle app mobili e anche la lezione legge con la voce del sistema. Pagina rifatta: usa la voce di Claude o quella del dispositivo e dice quale. A E: la strada con la voce del sistema diventa alla pari. A F: senza voce di Claude, nell’artefatto si scelgono le voci del dispositivo.
+
+## 20:16Z
+- UTENTE: nel calendario la scelta delle voci va bene, basta fermare un attimo la lezione. IPOTESI di B SMENTITA: la voce di Claude lì c’è; manca solo nella pagina di prova, causa ignota. F: resta solo la ripresa automatica dopo il cambio voce. E: strada con la voce di Claude come principale, procede col codice; collaudo sull’iPad prima della messa online.
