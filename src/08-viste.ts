@@ -756,9 +756,10 @@ function sezioneAspetto(salva: SalvaImp): HTMLElement {
   const apre = (nome: string, valore: string, f: () => void, prima?: HTMLElement) => riga(nome,
     h('button.btn.neutro.piccolo.apre', { type: 'button', 'aria-label': nome + ': ' + valore, onclick: f }, prima || null, h('span', null, valore), icona('dx', 16)));
   const colore = () => {
-    const f = foglio({ titolo: 'Colore accento', senzaBozza: true, corpo: h('div.acc-scelte', { role: 'radiogroup', 'aria-label': 'Colore accento' },
+    const scelte = h('div.acc-scelte', { role: 'radiogroup', 'aria-label': 'Colore accento' },
       ACCENTI.map(c => h('button.acc-scelta', { type: 'button', role: 'radio', 'aria-checked': String(c === acc), onclick: () => { f.chiudi(); salva({ accento: c }); disegna(); } },
-        h('span.campione' + (c === acc ? '.attivo' : ''), { style: { background: c }, 'aria-hidden': 'true' }), h('span', null, NOMI_ACCENTO[c])))) });
+        h('span.campione' + (c === acc ? '.attivo' : ''), { style: { background: c }, 'aria-hidden': 'true' }), h('span', null, NOMI_ACCENTO[c]))));
+    frecce(scelte); const f = foglio({ titolo: 'Colore accento', senzaBozza: true, corpo: scelte });
   };
   const SEZIONI_BARRA = sezioniBarra();
   const barra = () => foglio({ titolo: 'Barra e vista iniziale', senzaBozza: true, allaChiusura: () => disegna(), corpo: h('div', null,
