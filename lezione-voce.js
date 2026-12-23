@@ -7,7 +7,7 @@ const LezioneVoce = (() => {
     function aggancia(v, lz) {
         const corpo = v.corpo, chiave = lz.fileId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1];
         let on = false, fermo = false, parla = false, vivo = false, giro = 0, pos = -1, liv = '', tocco = Date.now();
-        let tts = null, preso = null, disegnato = false, suono = true, sentito = false;
+        let tts = null, preso = null, disegnato = false, suono = true, acceso = false;
         let righe = [], cur = -1, salto = null, pre = '', lingua = 'it';
         const fatto = new Set(), attese = [], via0 = [];
         legge = () => on && !fermo && suono && cur >= 0;
@@ -33,6 +33,8 @@ const LezioneVoce = (() => {
         const pausa = h('button.chip.piccolo', { type: 'button', 'data-az': 'pausa', 'aria-pressed': 'false', onclick: () => {
                 fermo = !fermo;
                 scrivi();
+                if (!fermo)
+                    suono = true;
                 if (fermo)
                     ferma = performance.now();
                 else
@@ -110,7 +112,7 @@ const LezioneVoce = (() => {
                 const k = ilP() + 1;
                 traccia.setAttribute('aria-valuemax', String(ps.length));
                 traccia.setAttribute('aria-valuenow', String(k));
-                const e = 'Paragrafo ' + k + ' di ' + ps.length;
+                const e = disegnato && !suono ? 'Accendi l’audio' : 'Paragrafo ' + k + ' di ' + ps.length;
                 traccia.setAttribute('aria-valuetext', e);
                 if (conto.textContent !== e)
                     conto.textContent = e;
@@ -236,13 +238,30 @@ const LezioneVoce = (() => {
             }
             tts = t;
             via0.push(t.onLine?.(e => suona(e.id)) || (() => undefined), t.onPosition?.(e => { silenzio(e); if (righe[cur]?.id === e.id)
-                t0 = performance.now() - e.ms; }) || (() => undefined), t.onSound?.(e => { sentito = true; disegnato = e.drawn; const era = suono; suono = !e.drawn || e.on; if (suono && !era && on && !fermo && !vivo)
-                riavvia(); }) || (() => undefined));
-            if (on && await t.soundButton?.(slot).catch(() => false) && !sentito) {
+                t0 = performance.now() - e.ms; }) || (() => undefined), t.onSound?.(e => { acceso = e.on; disegnato || (disegnato = e.drawn); const era = suono; suono = !disegnato || acceso; if (suono && !era && on && !fermo && !vivo)
+                riavvia();
+            else
+                disegna(); }) || (() => undefined));
+            if (on && await t.soundButton?.(slot).catch(() => false)) {
                 disegnato = true;
-                suono = false;
+                suono = acceso;
             }
         }, () => { preso = null; }));
+        function muta(e) {
+            if (e.code === 'not_granted') {
+                tts = null;
+                accendi(false);
+                return;
+            }
+            if (e.code === 'stopped' && disegnato && !/hid|int|tim|rep/.test(e.reason || ''))
+                suono = false;
+            else {
+                fermo = true;
+                scrivi();
+                VoceStudio.guasto(e);
+            }
+            disegna();
+        }
         async function leggi(da, g) {
             cur = da;
             disegna();
@@ -262,10 +281,8 @@ const LezioneVoce = (() => {
                     await tts.speak(dd.map((r, j) => ({ ...r, text: Ascolta.detto(r.text, lingua), language: lingua, voice, gapBeforeMs: r.gapBeforeMs || (j ? 600 : undefined) })), { rate: Ascolta.ritmo() });
                 }
                 catch (e) {
-                    if (e?.code === 'not_granted') {
-                        tts = null;
-                        accendi(false);
-                    }
+                    if (g === giro)
+                        muta((e || {}));
                     return false;
                 }
                 finally {
@@ -304,6 +321,8 @@ const LezioneVoce = (() => {
                 return;
             await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined');
             await Ascolta.pronuncia();
+            if (!tts && claudeRuntime())
+                conto.textContent = 'Preparo la voce…';
             await prendi();
             if (g !== giro)
                 return;

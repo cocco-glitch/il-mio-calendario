@@ -30,13 +30,15 @@ const VoceStudio = (() => {
     if (c)
         avvia();
     const ritmo = () => Number(localStorage.getItem('imc-voce-ritmo')) || 1;
+    const locali = () => caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali, () => null);
+    const guasto = (e) => void locali().then(v => v?.guasto(e));
     async function dici(frasi, suggerita) {
         const mio = ++turno;
-        const vl = await caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali, () => null);
+        const vl = await locali();
         avvia();
         await Ascolta.pronuncia();
         if (pronta && !tts && !no)
-            await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]);
+            await Promise.race([pronta, new Promise(r => setTimeout(r, 15e3))]);
         const claude = tts && !no ? tts : null;
         if (mio !== turno || !claude && !disponibile())
             return;
@@ -56,6 +58,8 @@ const VoceStudio = (() => {
             catch (e) {
                 if (e?.code === 'not_granted')
                     no = true;
+                else if (mio === turno)
+                    guasto(e);
             }
             finally {
                 if (mio === turno)
@@ -79,7 +83,7 @@ const VoceStudio = (() => {
             });
         });
     }
-    async function claude() { avvia(); await Promise.race([pronta, new Promise(r => setTimeout(r, 2000))]); return no ? null : tts; }
+    async function claude() { avvia(); await Promise.race([pronta, new Promise(r => setTimeout(r, 15e3))]); return no ? null : tts; }
     function ferma() { turno++; parla = false; if (tts)
         tts.stop(); if (disponibile())
         speechSynthesis.cancel(); }
@@ -89,5 +93,5 @@ const VoceStudio = (() => {
         const s = pulisci(spieg), prima = (s.match(/^.{20,}?[.!?](\s|$)/) || [s])[0].trim();
         return [{ app: ok == null ? '' : ok ? 'Giusto.' : 'Sbagliato.', en: ok ? 'Correct.' : ok === false ? 'Wrong.' : '' }, { app: 'La risposta è:', en: 'The answer is:' }, pulisci(giusta) + '.', prima];
     }
-    return { disponibile, lingua, pulisci, dici, ferma, domanda, esito, claude };
+    return { disponibile, lingua, pulisci, dici, ferma, domanda, esito, claude, guasto };
 })();

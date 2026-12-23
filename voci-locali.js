@@ -68,5 +68,10 @@ const VociLocali = (() => {
         if (!IN_ARTEFATTO && (!navigator.webdriver || window.__aiutiAuto))
             setTimeout(() => conAiuti(() => Aiuti.uno('vocemigliore'), true), 700);
     }
-    return { apri, sistema };
+    function guasto(e) {
+        const c = e?.code || 'sconosciuto';
+        if (c !== 'stopped' && c !== 'not_granted')
+            avviso('La voce di Claude ' + (c === 'rate_limited' ? 'è al limite: riprova più tardi.' : 'non risponde (' + c + '): riprova con un tocco.'), 8000);
+    }
+    return { guasto, apri, sistema };
 })();
