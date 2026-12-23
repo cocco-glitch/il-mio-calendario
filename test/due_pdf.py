@@ -113,7 +113,7 @@ with sync_playwright() as p:
       out.id = [await L({ indicePdf: 'gA' }, 'A.pdf'), await L({ indicePdf: 'gB' }, 'B.pdf'), await L({ indicePdf: 'gB' }, 'A.pdf'), await L({ indicePdf: 'gA' }, 'B.pdf')];
       const z2 = Stato.tutti('lezione').find(x => x.fileId === 'libro-f2' && x.titolo.startsWith('B')), l2 = Stato.prendi('libro-f2'); out.lettore = [lezioneDi('libro-f2', 17)?.id === z2.id, lezioneDi('libro-f2', 13)?.id === z2.id, numeriOra(l2, z2)];
       // un record vecchio o importato con due PDF dello stesso nome: la ricerca delle lezioni non cade
-      const om = lib('libro-f8', [u('X.pdf', 'x1', 10), u('X.pdf', 'x2', 20)]); await Stato.salva(om, true); try { await Stato.salva({ id: 'lz-om', type: 'lezione', v: 1, updatedAt: 1, fileId: om.id, pagine: [2, 3], fila: { 'X.pdf': 10 }, titolo: 'om', livello: 'media', pos: 0, schermate: [] }, true); out.omonimi = [numeriOra(om, Stato.prendi('lz-om')), lezioneSu(om, [12, 13]) === undefined]; } catch (e) { out.omonimi = String(e); } await Stato.elimina('lz-om');
+      const om = lib('libro-f8', [u('X.pdf', 'x1', 10), u('X.pdf', 'x2', 20)]); await Stato.salva(om, true); try { await Stato.salva({ id: 'lz-om', type: 'lezione', v: 1, updatedAt: 1, fileId: om.id, pagine: [2, 3], fila: { 'X.pdf': 10 }, titolo: 'om', livello: 'media', pos: 0, schermate: [] }, true); out.omonimi = [numeriOra(om, Stato.prendi('lz-om')), numeriOra(om, { ...Stato.prendi('lz-om'), pagine: [12, 13] }), lezioneSu(om, [12, 13]) === undefined]; } catch (e) { out.omonimi = String(e); } await Stato.elimina('lz-om');
       const du = (o, pdf = due) => { const l = lib('libro-f9', pdf); Stato.salva(l, true); return !!dubbioPdf({ fileId: l.id, pagine: [2, 4], ...o }); };
       out.dubbio = [du({}), du({ pagine: [12, 14] }), du({ fila: { 'A.pdf': 0 } }), du({ voce: 's' }), du({ piano: 'p' }), du({}, [due[0]]), du({}, [{ ...due[0], segmentoDa: 1 }, { ...due[1], segmentoDa: 11 }])];
       const ignoto = lib('libro-f7', [{ ...due[0], pagine: undefined }, due[1]]); out.ignoto = numeriLibro(ignoto, [{ file: 'B.pdf', da: 2, a: 2 }]);
@@ -125,7 +125,7 @@ with sync_playwright() as p:
     ok(f['id'][0] == f['id'][2] and f['id'][1] == f['id'][3] and f['id'][0] != f['id'][1], 'F due dispositivi: lezioni diverse hanno id diversi, la stessa lezione lo stesso id (%s)' % f['id'])
     ok(f['lettore'] == [True, False, [17, 18, 19]], 'F dal lettore la lezione si trova sulle pagine di adesso (%s)' % f['lettore'])
     ok(f['ignoto'] == [2], 'F un PDF che non dice quante pagine ha non sposta i numeri degli altri (%s)' % f['ignoto'])
-    ok(f['omonimi'] == [[0, 0], True], 'F due PDF con lo stesso nome nel record: nessun errore (%s)' % f['omonimi'])
+    ok(f['omonimi'] == [[0, 0], [0, 0], True], 'F due PDF con lo stesso nome nel record: nessun errore, e la lezione sul secondo non passa al primo (%s)' % f['omonimi'])
     ok(f['dubbio'] == [True, False, False, False, False, False, False], 'F il dubbio sul PDF solo se più di uno ha quelle pagine e niente dice quale (%s)' % f['dubbio'])
     # G: A è cresciuto. La lezione di prima su B si riapre dal suo id, con le pagine di B
     pg.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")

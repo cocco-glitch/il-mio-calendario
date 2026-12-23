@@ -10,7 +10,7 @@ interface Aiuto { id: string; dove: Scheda[]; sel: string; testo: string; scorri
 const Aiuti = (() => {
   const tour = () => Dominio.tutorial();
   const ELENCO: Aiuto[] = [
-    { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat (in lezione, il campo), col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard. Apre e cerca da sé; per creare chiede un tocco; non elimina mai. In fondo alla pagina c\'è posto per lui: non copre «Avanti».' },
+    { id: 'mascotte', dove: [], sel: '.masc-tasto', testo: 'Wind sta nel libro aperto, nel quiz e nella lezione. Toccalo per la chat (in lezione, il campo), col microfono detti. Tieni premuto per le scorciatoie: lezione, quiz su più pagine e flashcard. Apre e cerca da sé; per creare chiede un tocco; non elimina mai. Non copre «Avanti».' },
     { id: 'lezione', dove: ['studio'], sel: '.lz-entra', testo: 'Wind spiega e fa domande. «Chiedi a Wind» risponde dalle pagine del libro. Tocca per iniziare o riprendere. Tieni premuto per livello, ascolto e riavvio. Tocca una figura per vederla grande. Una domanda che si indovina dalla lunghezza della risposta non conta.' +
       ' In Claude «C’è un errore?» ricontrolla sul libro; lezione e flashcard cambiano solo col tuo ok. Ad alta voce il giallo segue la parola.' +
       ' Le lezioni si creano in Claude; nell\'app installata si leggono uguali, anche senza chiave.'

@@ -3,7 +3,7 @@ const FontiStudioDrive=(()=>{
   async function trova(nome:string):Promise<{nome:string;id:string;modificato:string}>{
     const fs=(await Drive.cerca(nome.replace(/\.pdf$/i,''),'application/pdf')).filter(f=>f.name===nome);
     if(!fs.length)throw Error('«'+nome+'» non trovato su Drive. Puoi scegliere il PDF dal dispositivo.');
-    if(fs.length!==1)throw Error('Più PDF su Drive si chiamano «'+nome+'»: rinominane uno o scegli il PDF dal dispositivo.');
+    if(fs.length!==1)throw Error('Più PDF su Drive si chiamano «'+nome+'»: rinominane uno. Puoi scegliere il PDF dal dispositivo.');
     if(!fs[0].modifiedTime)throw Error('Versione Drive non disponibile per «'+nome+'».');
     return {nome,id:fs[0].id,modificato:fs[0].modifiedTime};
   }
@@ -116,6 +116,7 @@ const FontiStudioDrive=(()=>{
   async function testo(nome:string):Promise<string[]>{
     const D=Drive.per(),f=await trova(nome),d=await salvato(f);
     if(d)return d;
+    D.per();   // l'account è cambiato mentre si cercava il testo: il file di UNO non si chiede con il token di DUE
     let pagine:string[];
     try{pagine=await TestoPdf.tutte(async()=>new Blob([await PdfCache.prendi(f.id,undefined,f.modificato) as unknown as BlobPart]),'drv:'+f.id+'@'+f.modificato,'eol');}
     catch(e){if(!IN_ARTEFATTO)throw e;throw nonArrivato(nome,e);}

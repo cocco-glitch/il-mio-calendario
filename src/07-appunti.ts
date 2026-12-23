@@ -261,7 +261,7 @@ function numeriOra(l: LibroRec, z: LezioneRec, nome?: string): number[] {
   const o = inFila(l), P = z.pagine, di = (f: PdfLibro) => (f.segmentoDa || 1) - 1,
     p = l.pdf.find(f => nome ? f.nome === nome : di(f) + (f.pagine || 1e4) >= P[P.length - 1]) || l.pdf[0], fila = z.fila || (o !== l && { [p.nome]: di(p) });
   return !fila ? P : P.map(n => {
-    const [k, b] = Object.entries(fila).filter(x => x[1] < n).sort((a, b) => b[1] - a[1])[0] || ['', 0], f = o.pdf.find(x => x.nome === k);
+    const [k, b] = Object.entries(fila).filter(x => x[1] < n).sort((a, b) => b[1] - a[1])[0] || ['', 0], g = o.pdf.filter(x => x.nome === k), f = g.length < 2 && g[0];   // due con lo stesso nome: non si sa quale
     return f && (o === l || n - b <= (f.pagine || 1e4)) ? di(f) + n - b : 0;
   });
 }

@@ -136,7 +136,7 @@ const Carte = (() => {
     let n = 0;
     const sost = (s: string) => !immagini ? s : s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (tutto, alt, src) => immagini.has(src) ? '![' + alt + '](drive:' + immagini.get(src) + ')' : tutto);
     const voci = lista.map(x => ({ f: sost(x.f), r: sost(x.r), tag: x.tag })), idl = idDi(idMazzo, voci), ids = new Set(idl);
-    const orfane = Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === idMazzo && !ids.has(c.id));   // carte del mazzo che il testo nuovo non contiene più
+    const sole: Carta[] = [], orfane = Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === idMazzo && !ids.has(c.id));   // carte del mazzo che il testo nuovo non contiene più
     for (const [k, x] of voci.entries()) {
       const { f, r } = x, id = idl[k]; if (!id) continue;
       const prima = Stato.prendi<Carta>(id);
@@ -145,9 +145,13 @@ const Carte = (() => {
       Stato.salva(nuova, true);
       // stesso fronte: solo se il retro è quello corretto; e mai la storia di una carta che nell'elenco c'è ancora, in un'altra riga
       const vecchia = prima ? -1 : orfane.findIndex(c => (norm(c.f) === norm(f) ? vicino(c.r, r) : riscritta(c.f, f)) && (c.r === r || !voci.some(y => y.r === c.r && riscritta(c.f, y.f))));
-      if (vecchia >= 0) eredita(orfane.splice(vecchia, 1)[0], nuova);
+      if (vecchia >= 0) eredita(orfane.splice(vecchia, 1)[0], nuova); else if (!prima) sole.push(nuova);
       n++;
     }
+    // risposta riscritta da capo: se per quel fronte avanzano una carta di prima e una nuova sono la stessa; se sono di più non si indovina, e si dice
+    let zero = 0; const pari = (l: Carta[], c: Carta) => l.filter(x => norm(x.f) === norm(c.f));
+    for (const c of sole.length ? orfane : []) { const s = pari(sole, c); if (s.length === 1 && pari(orfane, c).length === 1) eredita(c, s[0]); else if (s.length && ['', '-r'].some(v => Stato.prendi<Memoria>('mem-cr-' + c.id + v))) zero++; }
+    if (zero) avviso((zero === 1 ? '1 carta riparte' : zero + ' carte ripartono') + ' da zero: hai riscritto la risposta.', 7000);
     Stato.notifica();
     return n;
   }

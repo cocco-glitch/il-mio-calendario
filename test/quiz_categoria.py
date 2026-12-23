@@ -90,9 +90,13 @@ with sync_playwright() as p:
         domande: [dom(1, 'P'), dom(2, 'R'), dom(3, 'R'), dom(4), dom(5, 'P')], creato: new Date().toISOString(), modelli: [], scartate: 0 };
       await ArchivioQuiz.salvaQuiz(r);
       window.__avviate = null; const vero = QuizApp.apri; QuizApp.apri = (pk, m, t, s, dd, o) => { window.__avviate = dd().map(d => d.id); };
-      CreaQuiz.apri(ArchivioQuiz.quiz('qc-cat')); }""")
+      window.__prima = typeof QuizCreato !== 'undefined';
+      CreaQuiz.apri({ ...ArchivioQuiz.quiz('qc-cat'), id: 'qc-altro', titolo: 'Altro quiz' }); CreaQuiz.apri(ArchivioQuiz.quiz('qc-cat')); }""")   # rete lenta: un quiz, poi un altro
     filtro = pg.locator('label:has-text("Categoria") select')
     filtro.wait_for(state='visible')
+    ok(not pg.evaluate("window.__prima"), 'la scheda del quiz (quiz-creato.js) non si carica all\'avvio')
+    n = pg.evaluate("() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok(document.querySelectorAll('dialog.visore[open]').length))))")
+    ok(n == 1, 'un quiz e subito un altro mentre il file arriva: si apre solo l\'ultimo (%s)' % n)
     testi = filtro.locator('option').all_inner_texts()
     ok(testi == ['Tutte (5)', 'Solo prioritarie (3)', 'Solo raffinamento (2)'], 'filtro all\'avvio con i conteggi (senza categoria = prioritaria): %s' % testi)
     ok(pg.locator('.etichetta.raff').count() == 2 and pg.locator('.etichetta.prior').count() == 2, 'anteprima: etichette PRIOR./RAFF. sulle domande con categoria')

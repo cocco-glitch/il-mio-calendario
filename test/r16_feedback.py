@@ -309,6 +309,7 @@ with sync_playwright() as p:
         applicazioni: ['Leve di primo genere'], fonti: [], domande: [], scartate: 0, modelli: [], daRivedere: [{ domanda: d, motivo: 'distrattori deboli' }] };
       Stato.salva(r, true); CreaQuiz.apri(Stato.prendi('qc-r16')); }""")
     STQ = "() => (document.querySelector('.visore p.tenue[role=status]') || {}).textContent || ''"
+    pg.wait_for_selector('.visore p.tenue[role=status]', state='attached')   # 23/12: la scheda arriva dal chunk quiz-creato.js, e clic() salta in silenzio ciò che non c'è ancora
     clic(pg.locator('.visore summary', has_text='Leve di primo genere'))   # percorso vero: Mappa delle applicazioni › voce scoperta
     clic(pg.locator('.visore button', has_text='Aggiungi una domanda su questa applicazione'))
     attendi("() => /guasto|HTTP 503/.test((document.querySelector('.visore p.tenue[role=status]') || {}).textContent || '')")

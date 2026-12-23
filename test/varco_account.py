@@ -34,6 +34,7 @@ LEGGI = {
  'lettura di appunti importati': "async () => { await caricaChunk('biblioteca-appunti.js', () => typeof appuntiDaDrive !== 'undefined'); appuntiDaDrive([{ id: __id.md, name: 'a.md' }, { id: __id.md2, name: 'b.md' }]).then(n => { __fine = 'importati ' + n; }, e => { __fine = e.message; }); }",
  'lettura dei pacchetti di studio': "async () => { Studio.caricaDaDrive().then(n => { __fine = 'trovati ' + n; }, e => { __fine = e.message; }); }",
  'lettura delle chiavi AI': "async () => { IA.impostaChiave('groq', ''); Spiega.pronta().then(si => { __fine = 'chiave ' + si; }, e => { __fine = e.message; }); }",
+ 'lettura del testo di un PDF': "async () => { FontiStudioDrive.testo('MARCA.pdf').then(p => { __fine = 'pagine ' + p.length; }, e => { __fine = e.message; }); }",
  'lettura di un PDF': "async () => { PdfCache.prendi(__id.pdf).then(x => { __fine = 'byte ' + x.length; }, e => { __fine = e.message; }); }",
 }
 SEMINA = """async () => { const st = Drive.idCartella('studio'), mette = (n, d, t) => Drive.carica(n, d, t, 'application/json');
@@ -41,11 +42,12 @@ SEMINA = """async () => { const st = Drive.idCartella('studio'), mette = (n, d, 
  await mette('piano.json', st, JSON.stringify({ formato: 'pacchetto-studio', versione: 1, tipo: 'piano', id: 'piano-uno', titolo: 'MARCA-UNO piano', aggiornato: '2030-01-01', giorniTeoria: 1, giorni: [] }));
  await mette('chiave-ai.json', Drive.idCartella('dati'), JSON.stringify({ v: 2, chiavi: { groq: 'gsk_MARCA' } })); }"""
 RESTI = """async () => { const o = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (localStorage.getItem(k).includes('MARCA')) o.push(k); } return o; }"""
-SOLO = os.environ.get('SOLO', '')   # SOLO=lettura: solo le operazioni con quella parola nel nome
+SOLO_OP, provate = os.environ.get('SOLO_OP', ''), 0   # (non SOLO, che è di tutti.sh: con SOLO=varco_account qui non si provava niente e il test passava) SOLO_OP=lettura: solo le operazioni con quella parola nel nome
 with sync_playwright() as p:
     b = p.chromium.launch()
     for nome, op, corpo_lento in [(n, o, 0) for n, o in OP.items()] + [(n, o, k) for n, o in LEGGI.items() for k in (0, 1)]:
-        if SOLO not in nome: continue
+        if SOLO_OP not in nome: continue
+        provate += 1
         passi = dentro = 0; male = []; esiti = set()
         for passo in range(1, 30):
             due = {'uno': Drive(), 'due': Drive()}; due['due'].n = 5000; log = []
@@ -81,5 +83,6 @@ with sync_playwright() as p:
             c.close()
         ok(passi > 0 and not male, '%s: fermata in ognuna delle %d richieste (DUE entrato in %d), con lui non parte niente di UNO %s; senza interruzioni finisce (%s)' % (nome + (', a metà del contenuto' if corpo_lento else ''), passi, dentro, male[:3], ', '.join(esiti)))
     b.close()
+ok(provate > 0, 'operazioni provate: %d' % provate)
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)
