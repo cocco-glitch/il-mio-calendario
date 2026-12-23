@@ -138,3 +138,11 @@ Controllato e a posto: 14 misure di schermo × 21 viste, 1.691 tocchi automatici
 
 Riparati e uniti: C-1…C-18 (C-5 e C-17 due schede aperte, C-16 Nuvola: da 20 storie guaste su 150 a 0 su 1.000, C-7 rientro dopo «Scollega», C-18 versioni che l'app non sa leggere). D-14 non riparabile: la versione vecchia non lascia tracce; è un avviso prudente, una volta sola.
 Non provato dal vero: più schede su un iPad, la Nuvola vera, il filtro «solo i miei file» del connettore. Chi ha in mano un telefono scollegato con la sessione Google aperta può rientrare: la protezione vera è chiudere la sessione Google.
+
+### Trovati dalla CI sul ramo unito
+
+| Che cosa | Gravità | Stato |
+|---|---|---|
+| Con due schede aperte, «Cancella i dati» in una dava un errore di pagina nell'altra fino al ricaricamento (da C-17) | bassa, nessun dato perso | chiuso da C (bdf122b1), test rosso 3 su 3 prima e verde dopo |
+| `togli_importati`: il robot toccava due voci in 104 ms nello stesso punto e il filtro anti doppio tocco scartava il secondo | solo del test | chiuso: pausa di 550 ms dopo ogni conferma |
+| `rituali`, «voto di concentrazione salvato nella sessione» | da capire | visto rosso UNA volta (CI 51211144839); poi verde in CI e in 19 giri locali (16 di C, 3 di B). Causa NON trovata |

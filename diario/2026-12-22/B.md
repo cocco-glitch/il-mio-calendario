@@ -163,3 +163,4 @@ Raccolta in diario/progetti/caccia-errori-22-12.md.
 - **00:4xZ**: claude/unione-parti b1c533df (dati: C + unione per parti), CI 51208087085 VERDE, parere favorevole di D. Unito sopra il lotto 1 di A (interfaccia): testa 6323640, CI nuova in corso.
 - Correzione di metodo: 6 test ignoravano la build indicata (servi('dist')); prove «rosso prima» rifatte sulla build online giusta (dist62).
 - **01:0xZ**: claude/unione-parti = 23fcc3de = TUTTI i ripari (C completo, unione per parti, lotto 1 di A, osservazioni di D). CI 51212746626 in corso. La CI del lotto 1 da solo era rossa in 6 test: filtro del doppio tocco troppo largo, corretto da B. Mancano A-2, A-4, A-16 (A) e l'ultima verifica di D.
+- **01:05Z**: claude/unione-parti = ca1877f4, CI 51214687895 in corso. La precedente (23fcc3de) aveva 2 test rossi, entrambi corretti; gli altri 5 gruppi verdi. D verifica i gruppi di C su ca1877f4; A lavora ad A-2, A-4, A-16.
