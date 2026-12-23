@@ -13,7 +13,7 @@ const CondividiMazzo = (() => {
   function telefono(x: string, dopo: string): boolean {
     if (/^\s?(?:[munkMGcd]?[mgslLJWVNKC]|Pa|Hz|mol|bpm|%|°|€|\$)(?![\p{L}])/u.test(dopo) || /^\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}/.test(x)) return false;
     const g = x.match(/\d+/g) || [''], g0 = g[0] || '', est = /^(?:\+|00)/.test(x), n = g.join('').replace(/^(?:00)?39(?=[03]\d{8})/, '');
-    if (g.length > 1 && g.every(y => /00$/.test(y))) return false;
+    if (g.length > 1 && (g.every(y => /00$/.test(y)) || g.slice(1).every(y => y === '000'))) return false;   // «360 000 000 di anni»
     return est ? n.length >= 8 && n.length <= 15 : /^3\d{8,9}$/.test(n) ? g0.length > 2 || g0 === '39' : /^0[1-9]\d{5,9}$/.test(n) && g0.length > 1 && (g.length > 1 || n.length > 7);
   }
   const testo = (x: unknown, n: number) => typeof x === 'string' ? x.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, n).trim() : '';

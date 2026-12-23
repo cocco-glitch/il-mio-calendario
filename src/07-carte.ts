@@ -118,12 +118,18 @@ const Carte = (() => {
     if (da.ctx && !a.ctx) a.ctx = da.ctx;
     Stato.salva(a, true); Stato.elimina(da.id);
   }
-  /** Gli id delle carte di un elenco. La prima con un fronte ha l'id di sempre (mazzo + fronte: rimportata, tiene i ripassi); un'altra con lo stesso fronte e un
-   *  retro diverso («CO» e «Co») ha il suo, prima cancellava la precedente senza dirlo. '' = identica a una già in elenco. */
+  /** Retro corretto o completato: riscritto di poco, oppure uno contiene l'altro. */
+  const vicino = (a: string, b: string) => { const x = norm(a), y = norm(b); return riscritta(a, b) || Math.min(x.length, y.length) > 3 && (x.includes(y) || y.includes(x)); };
+  /** Gli id delle carte di un elenco. Un fronte ha l'id di sempre (mazzo + fronte: rimportato, tiene i ripassi); se più righe hanno lo stesso fronte e retro diversi
+   *  («CO» e «Co») ognuna ha il suo, e quello di sempre resta alla riga con il retro della carta già salvata, o con quello corretto; se nessuna somiglia, a nessuna:
+   *  i ripassi di una carta non passano a un'altra mai vista (D, 23/12). '' = identica a una già in elenco. */
   function idDi(idMazzo: string, lista: { f: string; r: string }[]): string[] {
-    const visti = new Map<string, string>();
-    return lista.map(({ f, r }) => { const chi = f + '\n' + r, base = 'cr-' + hash(idMazzo + '|' + norm(f)), id = !visti.has(base) ? base : 'cr-' + hash(idMazzo + '|' + chi) + '-b';
-      if (visti.get(base) === chi || visti.has(id)) return ''; visti.set(id, chi); return id; });
+    const chi = (x: { f: string; r: string }) => x.f + '\n' + x.r, suo = (x: { f: string; r: string }) => 'cr-' + hash(idMazzo + '|' + chi(x)) + '-b';
+    const basi = lista.map(x => 'cr-' + hash(idMazzo + '|' + norm(x.f))), gruppi = new Map<string, typeof lista>(), prima = new Map<string, string>(), visti = new Set<string>();
+    lista.forEach((x, i) => { const g = gruppi.get(basi[i]); if (g) g.push(x); else gruppi.set(basi[i], [x]); });
+    for (const [b, g] of gruppi) { const c = Stato.prendi<Carta>(b), liberi = g.filter(x => !Stato.prendi(suo(x)));
+      const t = c && g.find(x => chi(x) === chi(c)) || (c && liberi.some(x => chi(x) !== chi(liberi[0])) ? liberi.find(x => vicino(x.r, c.r)) : liberi[0]); if (t) prima.set(b, chi(t)); }
+    return lista.map((x, i) => { const id = prima.get(basi[i]) === chi(x) ? basi[i] : suo(x); return visti.has(id) ? '' : (visti.add(id), id); });
   }
   /** Crea/aggiorna le carte di un mazzo. Stessa domanda = stessa carta (i ripassi restano); domanda corretta di poco = stessa storia (U-012). */
   function riempi(idMazzo: string, lista: { f: string; r: string; tag?: string }[], immagini?: Map<string, string>): number {
@@ -137,7 +143,8 @@ const Carte = (() => {
       if (prima && prima.f === f && prima.r === r) continue;
       const nuova = { id, type: 'carta', updatedAt: 0, mazzo: idMazzo, f, r, tipo: isCloze(f) ? 'cloze' : 'base', inversa: prima ? prima.inversa : undefined, tag: x.tag || undefined } as Carta;
       Stato.salva(nuova, true);
-      const vecchia = prima ? -1 : orfane.findIndex(c => riscritta(c.f, f));
+      // stesso fronte: solo se il retro è quello corretto; e mai la storia di una carta che nell'elenco c'è ancora, in un'altra riga
+      const vecchia = prima ? -1 : orfane.findIndex(c => (norm(c.f) === norm(f) ? vicino(c.r, r) : riscritta(c.f, f)) && (c.r === r || !voci.some(y => y.r === c.r && riscritta(c.f, y.f))));
       if (vecchia >= 0) eredita(orfane.splice(vecchia, 1)[0], nuova);
       n++;
     }
