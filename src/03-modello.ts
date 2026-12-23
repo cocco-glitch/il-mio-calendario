@@ -588,6 +588,8 @@ const Stato = (() => {
         let e = riparaRec(y, limite);
         if (!e) { opaco(y); continue; }
         if (guasti.get(e.id) === e.updatedAt) continue;   // Drive riporta la versione appena messa da parte
+        const g = guasti.has(e.id) && e.updatedAt > guasti.get(e.id)! ? opachi.get(e.id) : null;   // cambiato o eliminato altrove: quella da parte ha finito, passa nel cestino
+        if (g) { guasti.delete(g.id); opachi.delete(g.id); void CopieLocali.cestino([g], true).then(ok => ok ? DB.rimuovi(['parte:' + g.id]) : undefined).catch(() => 0); }
         ignorato(e);
         if (e.deleted && lapideScaduta(e) && !rec.has(e.id)) continue;   // v0.17: lapidi vecchie già ripulite
         const mio = rec.get(e.id);
@@ -627,10 +629,16 @@ const Stato = (() => {
     /** Solo per il file di backup: le versioni da parte che un record di qui, più nuovo, terrebbe fuori da esportaTutto. */
     /** R2: esegue `f` come se i record `ids` non ci fossero, senza salvare niente. Serve a trovare quello che fa cadere una schermata. */
     senza(ids: Set<string>, f: () => void): boolean {
-      const tutti = Array.from(rec); inProva = true;
+      const tutti = Array.from(rec), era = inProva; inProva = true;
       for (const id of ids) rec.delete(id); ver++;
       try { f(); return true; } catch (_) { return false; }
-      finally { rec.clear(); for (const [id, r] of tutti) rec.set(id, r); ver++; inProva = false; }
+      finally { rec.clear(); for (const [id, r] of tutti) rec.set(id, r); ver++; inProva = era; }
+    },
+    /** R2: le prove lavorano su copie. Una schermata che cade a metà di una modifica non lascia segni nei record veri. */
+    suCopie<T>(f: () => T): T {
+      const tutti = Array.from(rec); inProva = true;
+      for (const [id, r] of tutti) rec.set(id, copiaRec(r)); ver++;
+      try { return f(); } finally { rec.clear(); for (const [id, r] of tutti) rec.set(id, r); ver++; inProva = false; }
     },
     /** R2: mette da parte un record leggibile che fa cadere una schermata. Resta su Drive e nel backup, com'è. */
     async guasta(id: string): Promise<void> {

@@ -6,6 +6,7 @@ Uso: python3 test/avvio_sicuro.py"""
 import http.server, os, re, socketserver, sys, threading
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from comune import attendi_async
 from drive_finto import Drive, dispositivo, a_mano, sync, tutto_su
 DIST = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist'); FOTO = os.environ.get('FOTO'); err = []
 class H(http.server.SimpleHTTPRequestHandler):
@@ -54,6 +55,30 @@ with sync_playwright() as p:
     ok('non è riuscita ad avviarsi' in g.inner_text('body') and g.evaluate("() => !!Stato.prendi('buono') && localStorage.getItem('imc-ripartito') === null"), 'D l\'avvio cade per un difetto dell\'app: pannello di sempre, nessuna ripartenza, nessun record toccato'); g.context.close()
     x = solo([AP('buono', 'Lezione')], vistaOggi='true'); x.wait_for_selector('.vista-guasta'); ok(x.evaluate(QUI, 'buono') and x.get_by_role('button', name='Mettilo da parte').count() == 0, 'D una schermata che cade sempre: non dà la colpa a nessun record'); x.context.close()
     x = solo([AP('b%d' % i, 'BOMBA') for i in range(5)], vistaOggi="r.titolo === 'BOMBA'"); x.wait_for_selector('.vista-guasta'); ok(all(x.evaluate(QUI, 'b%d' % i) for i in range(5)), 'D cinque colpevoli: non si nasconde niente'); x.context.close()
+    # G: con pochi dati non si accusa un dato sano (rilievi di D). Nel dubbio si chiede: il pannello, e nessuno è da parte
+    EV = lambda i, t, tipo='evento': {'id': i, 'type': tipo, 'updatedAt': 0, **({'nome': t, 'data': '2030-01-11'} if tipo == 'esame' else {'titolo': t, 'inizio': '2030-01-02T09:00', 'fine': '2030-01-02T10:00'})}
+    def chiede(x, ids, m):
+        x.wait_for_selector('.tabbar'); ok(x.locator('.vista-guasta').count() == 1 and all(x.evaluate(QUI, i) for i in ids) and not x.evaluate("() => Stato.daParte().length"), 'G ' + m)
+    x = solo([EV('sano', 'Sano'), EV('altro', 'Altro'), EV('rotto', 'Rotto')], vistaOggi="r.titolo === 'Rotto' && Stato.rec.has('sano')"); chiede(x, ['sano', 'rotto'], 'cade solo con due record insieme: non accusa quello sano'); x.context.close()
+    for n in (1, 2, 3):
+        x = solo([AP('buono', 'Lezione')] + [EV('e%d' % i, 'Esame %d' % i, 'esame') for i in range(n)], vistaOggi="r.type === 'esame'"); chiede(x, ['e%d' % i for i in range(n)], '%d esami su %d fanno cadere la schermata: può essere l\'app, non li nasconde' % (n, n))
+        if n == 3:
+            ok('Finché è da parte non ti avvisa' in x.inner_text('.vista-guasta'), 'G il pannello dice che da parte non avvisa')
+            if FOTO: x.set_viewport_size({'width': 360, 'height': 780}); x.screenshot(path=FOTO + '/r2-dubbio.png')
+            x.get_by_role('button', name='Mettili da parte').click(); x.wait_for_selector('.vista-guasta', state='detached'); ok('non ti avvisa' in x.inner_text('body') and x.evaluate("() => Stato.daParte().length") == 3, 'G se lo scegli tu, vanno da parte e l\'avviso lo ripete')
+        x.context.close()
+    x = dispositivo(b, base, Drive()); x.evaluate(METTI, [AP('buono', 'Lezione'), AP('b9', 'BOMBA')]); guasto(x.context, vistaOggi="r.titolo === 'BOMBA'"); x.evaluate("() => localStorage.setItem('imc-build-ok', 'vecchia')"); x.reload(); chiede(x, ['b9'], 'prima apertura dopo un aggiornamento: il primo sospetto è l\'app, chiede')
+    x.get_by_role('button', name='Mettilo da parte').click(); x.wait_for_selector('.vista-guasta', state='detached'); x.wait_for_function("() => localStorage.getItem('imc-build-ok') === BUILD"); ok(x.evaluate(QUI, 'buono') and not x.evaluate(QUI, 'b9'), 'G poi si apre, e la versione nuova è provata'); x.context.close()
+    x = solo([EV('c1', 'Corsa'), EV('c2', 'BOMBA')], vistaOggi="r.titolo === 'BOMBA'"); x.get_by_text('Messo da parte: evento «BOMBA»').first.wait_for(timeout=6000); ok('non ti avvisa' in x.inner_text('body') and x.evaluate(QUI, 'c1'), 'G un evento certo va da parte da solo, e l\'avviso dice che non avvisa'); x.context.close()
+    g = dispositivo(b, base, Drive()); g.evaluate(METTI, [AP('b3', 'BOMBA')]); g.context.route('**/app.js*', lambda r: r.fulfill(status=200, content_type='application/javascript', body=t0)); g.reload(); g.get_by_role('button', name='Metti da parte e riapri').wait_for(timeout=10000)
+    ok('appunto «BOMBA»' in g.inner_text('body') and g.evaluate("() => localStorage.getItem('imc-ripartito') === null"), 'G l\'avvio cade ma la colpa non è certa: lo propone e non riparte da solo')
+    g.get_by_role('button', name='Metti da parte e riapri').click(); g.wait_for_selector('.tabbar'); ok(not g.evaluate(QUI, 'b3'), 'G scelto: riparte senza'); g.context.close()
+    # le prove non cambiano i record veri; ciò che è eliminato altrove non resta da parte per sempre
+    d = Drive(); x = dispositivo(b, base, d); a_mano(x); x.evaluate(METTI, [AP('m1', 'Uno'), AP('m2', 'Due')]); tutto_su(x)
+    ok(x.evaluate("() => { const r = Stato.prendi('m1'); Sicuro.colpevoli(() => { for (const y of Stato.rec.values()) if (y.type === 'appunto') { y.titolo += '!'; if (y.id === 'm2') throw 1; } }); return Stato.prendi('m1') === r && r.titolo; }") == 'Uno', 'G una schermata che cade a metà di una modifica non lascia segni nei record')
+    x.evaluate("() => Stato.guasta('m2')"); y = dispositivo(b, base, d); a_mano(y); sync(y); y.evaluate("async () => { Stato.elimina('m2'); await Stato.scritto(); }"); tutto_su(y); sync(x)
+    attendi_async(x, "async () => await (async () => !(await DB.apri()).some(r => r.id === 'parte:m2'))()", timeout=8000); ok(x.evaluate("() => Stato.daParte().length") == 0 and not x.evaluate(QUI, 'm2'), 'G eliminato altrove: non resta da parte, nemmeno sul disco')
+    ok(x.evaluate("async () => { const c = (await CopieLocali.elenco()).find(c => c.tipo === 'cestino'); return (await CopieLocali.leggi(c.k)).some(r => r.id === 'm2' && r.testo === 'testo di m2'); }"), 'G e il testo è nel cestino'); x.context.close(); y.context.close()
     x = dispositivo(b, base, Drive()); x.evaluate("async () => { Stato.unisci(Array.from({ length: 12000 }, (_, i) => ({ id: 'r' + i, type: 'appunto', updatedAt: 1000 + i, titolo: i === 7000 ? 'BOMBA' : 'A' + i, testo: '' }))); await Stato.scritto(); }")
-    ms = x.evaluate("() => { const v = () => { vistaOggi(); for (const r of Stato.rec.values()) if (r.titolo === 'BOMBA') throw 1; }, t = performance.now(), l = Sicuro.colpevoli(v); return [l.map(r => r.id).join(), Math.round(performance.now() - t)]; }"); ok(ms[0] == 'r7000' and ms[1] < 6000, 'F uno su 12.000 trovato in %d ms' % ms[1]); x.context.close(); b.close()
+    ms = x.evaluate("() => { const v = () => { vistaOggi(); for (const r of Stato.rec.values()) if (r.titolo === 'BOMBA') throw 1; }, t = performance.now(), l = Sicuro.colpevoli(v).l; return [l.map(r => r.id).join(), Math.round(performance.now() - t)]; }"); ok(ms[0] == 'r7000' and ms[1] < 6000, 'F uno su 12.000 trovato in %d ms' % ms[1]); x.context.close(); b.close()
 print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); sys.exit(1 if err else 0)
