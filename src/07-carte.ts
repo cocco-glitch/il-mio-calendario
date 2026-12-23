@@ -261,7 +261,13 @@ const Carte = (() => {
     if (nuove.length) Stato.notifica();
     return nuove;
   }
-  return { daErrori, idErrore, mazzoErrori, mazzi, carte, figli, albero, carteDi, leggi, daTesto, daMarkdown, collega, riempi, nuovoMazzo, importaFileDrive, importaCartellaDrive, aggiornaDaDrive, coda, conta, anteprima, valuta, mem, voci, isCloze, hash };
+  /** M1 (23/12): flashcard, errore o lezione arrivati da un altro dispositivo dopo una correzione («C'è un errore?»): il testo giusto passa anche lì. */
+  function corrette(l: Rec[]): void {
+    const c = l.filter(r => !r.deleted && (r.type === 'carta' || r.type === 'domanda' || r.type === 'lezione')) as (Rec & { origine?: { domande?: string[] }; schedaId?: string })[]; if (!c.length) return;
+    const lz = Stato.tutti<LezioneRec>('lezione').filter(z => !z.deleted && UnioneLz.lista<SchermataLezione>(z.schermate).some(s => UnioneLz.attive(s.corr).length) && c.some(r => r.id === z.id || r.schedaId && r.schedaId === z.voce || UnioneLz.arr(r.origine?.domande).some(q => String(q).startsWith(z.id + '-'))));
+    if (lz.length) void caricaMotoreStudio().then(() => caricaChunk('correggi.js', () => typeof Correggi !== 'undefined')).then(() => { Correggi.tardi(lz); Stato.notifica(); }).catch(() => { /* senza rete: alla prossima unione o apertura */ });
+  }
+  return { corrette, daErrori, idErrore, mazzoErrori, mazzi, carte, figli, albero, carteDi, leggi, daTesto, daMarkdown, collega, riempi, nuovoMazzo, importaFileDrive, importaCartellaDrive, aggiornaDaDrive, coda, conta, anteprima, valuta, mem, voci, isCloze, hash };
 })();
 
 // ---------- Rendering di una faccia (Markdown minimale, completamenti, immagini da Drive) ----------

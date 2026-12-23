@@ -38,6 +38,7 @@ RIP = 'Immagina due stanze con tanta gente da una parte: la Δ di ioni tra dentr
 SAMPLE = """window.__rip = 0; window.__failRip = 0; window.claude = { use: async c => c === 'tts' ? window.__tts : c !== 'sample' ? null : async (turni, o) => {
   const p = turni.map(t => typeof t.content === 'string' ? t.content : JSON.stringify(t.content)).join('\\n'); let t;
   if (p.includes('ha sbagliato')) { window.__rip++; if (window.__failRip > 0) { window.__failRip--; throw Object.assign(new Error('rete assente'), { code: 'network' }); } t = %s; }
+  else if (p.includes('Hai UNA frase di un libro')) t = JSON.stringify({ scelte: [/A: [^\\n]*non porta fuori/.test(p) ? 'A' : 'B'] });
   else if (p.includes('segnala che cosa non gli torna')) t = JSON.stringify({ esito: 'errore', prova: 'La pompa sodio potassio usa ATP per portare fuori tre ioni sodio', pagina: '3', perche: 'Lo dice il libro.', frasi: [{ prima: 'Senza ATP la pompa si ferma [p. 3].', dopo: 'Senza ATP la pompa non porta fuori il sodio [p. 3].' }] });
   else if (p.includes('Riscrivi SOLO le opzioni')) t = JSON.stringify({ domande: JSON.parse(p.slice(p.indexOf('[{"q":'), p.lastIndexOf(']') + 1)).map(d => ({ opts: d.opts.map(o => o === d.giusta ? o : o + ' secondo una lettura diversa'), giusta: d.giusta })) });
   else if (p.includes('domande di verifica')) t = JSON.stringify(p.includes('«potenziale di membrana»') ? %s : %s);

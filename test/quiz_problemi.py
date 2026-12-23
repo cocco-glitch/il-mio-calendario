@@ -70,7 +70,7 @@ with sync_playwright() as p:
         ok(r['n'] == [5, 2, 1, 2] and not r['coda'], 'P1 %s: 5 multiple, 2 completamenti, 1 collegamento, 2 problemi pronti (%s, %s)' % (lingua, r['n'], r['coda']))
         s = [x for x in r['scritture'] if 'CON CALCOLO' in x]; ok(len(s) == 2 and all('risposta multipla' in x for x in s), 'P1 %s: uno per lotto, nella stessa chiamata delle multiple (%d)' % (lingua, len(s)))
         d = r['pr'][0] if r['pr'] else {}
-        ok(d.get('show') == M['show'] and d['t'] == 'fill' and d['lv'] == 'Problema' and [c['t'] for c in d['cit']] == M['frasi'] and '999' not in json.dumps(d) and len(d['e']) == 4, 'P1 %s: risultato calcolato dall’app «%s», con le frasi della fonte' % (lingua, d.get('show')))
+        k = [d.get('show') == M['show'], d.get('t') == 'fill', d.get('lv') == 'Problema', [c['t'] for c in d.get('cit', [])] == M['frasi'], '999 kg' not in json.dumps(d) and 'risultato' not in json.dumps(d), len(d.get('e', [])) == 4]; ok(all(k), 'P1 %s: risultato calcolato dall’app «%s», con le frasi della fonte %s' % (lingua, d.get('show'), '' if all(k) else (k, d)))
     # P2, P3
     r = genera('Cieco distratto', CHI, 'cieco', nMcq=2, nNum=1); ok(r['n'] == [2, 0, 0, 1] and not r['coda'], 'P2 il revisore cieco sbaglia il conto: decide il secondo, la domanda resta (%s, %s)' % (r['n'], r['coda']))
     for modo in ('unita', 'niente'):

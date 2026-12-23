@@ -518,7 +518,7 @@ const Stato = (() => {
         if (modo === 'unisci' ? !mio || (e.updatedAt || 0) > (mio.updatedAt || 0) : forza) { rec.set(e.id, e); cambiati.push(e); ver++; }
       }
       if (prima && cambiati.length >= 20) CopieLocali.primaDiUnire(JSON.stringify(prima), prima.filter(r => !r.deleted).length);
-      if (cambiati.length) { traccia(scrivi(cambiati), cambiati); notifica(); }
+      if (cambiati.length) { traccia(scrivi(cambiati), cambiati); notifica(); if (typeof Carte !== 'undefined') Carte.corrette(cambiati); }
       return cambiati.length;
     },
     esporta(): Rec[] { return Array.from(rec.values()); },
@@ -605,20 +605,37 @@ const UnioneLz = {
   /** M1 (23/12): correzioni accettate dallo studente, riapplicate a ogni unione: una copia vecchia che arriva dopo non riporta l'errore.
    *  Le due copie si correggono prima di confrontarle; stesso elenco e stesso ordine ovunque, riapplicarle non cambia niente. */
   correzioni(...l: unknown[]): CorrLezione[] {
-    const m = new Map(l.flatMap(x => UnioneLz.lista<CorrLezione>(x)).map(c => [JSON.stringify([c.t, c.da, c.a, c.d, c.n]), c] as [string, CorrLezione]));
+    const m = new Map(l.flatMap(x => UnioneLz.lista<CorrLezione>(x)).map(c => [JSON.stringify([c.t, c.via, c.da, c.a, c.d, c.n]), c] as [string, CorrLezione]));
     return [...m].sort((x, y) => x[1].t - y[1].t || (x[0] < y[0] ? -1 : 1)).map(x => x[1]);
   },
-  correggi(s: SchermataLezione, cc: CorrLezione[]): SchermataLezione {
-    const f = (x: string) => cc.reduce((y, c) => c.da && c.a && y.includes(c.da) && !(c.a.includes(c.da) && y.includes(c.a)) ? y.split(c.da).join(c.a) : y, x);
+  /** Le correzioni che valgono: fuori quelle annullate (`via` = `t` dell'annullata); per la stessa frase o domanda vale la più recente, e chi ha già
+   *  il testo di una più vecchia passa a quello. */
+  attive(x: unknown): CorrLezione[] {
+    const cc = UnioneLz.lista<CorrLezione>(x), via = new Set(cc.map(c => c.via)), l = cc.filter(c => !c.via && !via.has(c.t) && (c.da && c.a || c.d && c.n)), k = (c: CorrLezione) => c.da || '?' + c.d!.q, u = new Map(l.map(c => [k(c), c] as [string, CorrLezione]));
+    return l.flatMap(c => { const z = u.get(k(c))!; return z === c ? [c] : c.da ? [{ ...z, da: c.da }, { ...z, da: c.a }] : [{ ...z, d: c.n }]; });
+  },
+  /** Le correzioni su un testo; riapplicarle non cambia niente. */
+  frasi: (x: string, l: CorrLezione[]) => l.reduce((y, c) => c.da && c.a && y.includes(c.da) && !(c.a.includes(c.da) && y.includes(c.a)) ? y.split(c.da).join(c.a) : y, x),
+  stessa: (x: DomCor, y: DomCor) => x.q === y.q && x.giusta === y.giusta && (x.spieg || '') === (y.spieg || ''),
+  /** Domanda con un altro contenuto. L'ultima risposta si rilegge con la soluzione nuova. */
+  volta(x: DomandaLezione, a: DomCor): DomandaLezione {
+    const e = UnioneLz.arr(x.esiti) as number[], r = { ...x, ...a, scelta: !a.opts || !x.scelta || a.opts.includes(x.scelta) ? x.scelta : undefined };
+    if (a.opts && x.scelta && e.length) r.esiti = [...e.slice(0, -1), +(x.scelta === a.giusta)];
+    return r;
+  },
+  correggi(s: SchermataLezione, tutte: CorrLezione[]): SchermataLezione {
+    const cc = UnioneLz.attive(tutte), via = tutte.filter(c => c.via).map(c => ({ c, l: tutte.filter(x => x.t === c.via) }));
+    // annullata: torna il testo di prima, conservato (non la sostituzione al contrario, che guasterebbe un livello già giusto)
+    const f = (x: string) => UnioneLz.frasi(via.reduce((y, { c, l }) => (UnioneLz.arr(c.testi) as string[]).find(p => UnioneLz.frasi(p, l) === y) ?? y, x), cc);
     const r = { ...s, testo: f(s.testo || '') };
     if (UnioneLz.ogg(s.altri)) r.altri = Object.fromEntries(Object.entries(s.altri!).map(([k, x]) => [k, { ...x!, testo: f(x!.testo) }]));
     r.domande = UnioneLz.lista<DomandaLezione>(s.domande).map(d => {
       let x = d.ripara ? { ...d, ripara: f(d.ripara) } : d;
-      for (const { d: da, n: a } of cc) if (da && a && da.q === x.q) {
-        const e = UnioneLz.arr(x.esiti) as number[], tiene = !a.opts || !x.scelta || a.opts.includes(x.scelta);
-        x = { ...x, ...a, scelta: tiene ? x.scelta : undefined };
-        if (a.opts && x.scelta && e.length) x.esiti = [...e.slice(0, -1), +(x.scelta === a.giusta)];   // la risposta già data si rilegge con la soluzione corretta
+      for (const { c, l } of via) for (const p of UnioneLz.lista<DomandaLezione>(c.dom)) if (l.some(z => z.n && z.d?.q === p.q && UnioneLz.stessa(x, z.n))) {
+        const { q, giusta, opts, spieg } = p, n = UnioneLz.arr(p.esiti).length;
+        x = { ...UnioneLz.volta(x, { q, giusta, opts, spieg }), ...(n === UnioneLz.arr(x.esiti).length ? { scelta: p.scelta, esiti: p.esiti } : {}) };   // risposte date dopo: restano
       }
+      for (const { d: da, n: a } of cc) if (da && a && da.q === x.q && !UnioneLz.stessa(x, a)) x = UnioneLz.volta(x, a);
       return x;
     });
     return r;

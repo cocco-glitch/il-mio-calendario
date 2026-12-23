@@ -4,10 +4,12 @@ le pagine del libro; si cambia solo col suo ok. Due materie e due lingue (anatom
      data (era giusta, segnata sbagliata), flashcard (stesso id, stessa memoria) e «Domande sbagliate»; «Annulla» rimette tutto.
 - B il libro dà ragione alla lezione: lo dice e non cambia niente. - C le pagine non bastano: idem.
 - D prova inventata due volte: nessuna proposta (2 chiamate, mai di più). - E numero che il libro non ha: rifiutato, la seconda risposta vale.
-- F libro non disponibile: lo dice, nessuna chiamata. - G PWA: la lezione resta quella di Claude, lo dice, nessuna chiamata.
+- F libro non disponibile: lo dice, nessuna chiamata. - G PWA: nessun tasto, una riga dice che si corregge in Claude.
 - H flashcard riscritta dallo studente: non si tocca, lo dice. - I 360 px, testo 1 e 1,25: niente esce né si taglia. - J dopo una copia vecchia
      salvata più tardi altrove l'errore non torna. - L il tasto non toglie il posto a Wind (largo quanto il testo).
-- K un livello scritto dopo sa della correzione.
+- K un livello scritto dopo sa della correzione. - M giudice cieco che non conferma: niente, senza riprovare; conferma in parte: solo quella.
+- N «Annulla» dopo una sincronizzazione tiene la risposta data altrove. - O flashcard ed errore arrivati dopo la correzione si correggono da soli.
+I controlli del codice e l'annullo, caso per caso: test/correggi.mjs.
 Servizi simulati: window.claude (sample). Chromium su dist-artefatto (G su dist), rete chiusa."""
 import json, os, subprocess
 from playwright.sync_api import sync_playwright
@@ -30,9 +32,10 @@ Q = {'q': 'Quanti tronchi forma il plesso brachiale?', 'opts': ['Due', 'Tre', 'Q
 R_ERR = {'esito': 'errore', 'prova': 'Le radici si uniscono in tre tronchi: superiore, medio e inferiore', 'pagina': '41', 'perche': 'Il libro elenca tre tronchi.',
          'frasi': [{'prima': SBAG, 'dopo': GIUS}, {'prima': 'I tronchi sono quattro in tutto [p. 41].', 'dopo': 'I tronchi sono tre in tutto [p. 41].'}],
          'domande': [{'n': 1, 'q': Q['q'], 'opts': ['Due', 'Tre', 'Quattro', 'Cinque'], 'giusta': 'Tre', 'spieg': 'Le radici formano tre tronchi [p. 41].'}]}
-SAMPLE = """window.__ch = []; window.__ris = []; window.claude = { use: async c => c !== 'sample' ? null : async (turni, o) => {
+SAMPLE = """window.__ch = []; window.__gi = []; window.__giu = [true]; window.__vere = ['tre tronchi', 'tre in tutto', 'giusta: Tre', 'diminuisce']; window.__ris = []; window.claude = { use: async c => c !== 'sample' ? null : async (turni, o) => {
   const p = turni.map(t => typeof t.content === 'string' ? t.content : JSON.stringify(t.content)).join('\\n'); let t;
   if (p.includes('segnala che cosa non gli torna')) { window.__ch.push({ p, tier: o.modelTier }); t = JSON.stringify(window.__ris.length > 1 ? window.__ris.shift() : window.__ris[0]); }
+  else if (p.includes('Hai UNA frase di un libro')) { window.__gi.push({ p, tier: o.modelTier }); const v = window.__giu, n = (p.match(/Coppia [0-9]+/g) || []).length, l = Array.from({ length: n }, (_, k) => { const m = p.match(new RegExp('Coppia ' + (k + 1) + '\\nA: (.*)\\nB: (.*)')); const si = v[k] ?? v[v.length - 1]; const buona = window.__vere.some(x => m[1].includes(x)) ? 'A' : 'B'; return si ? buona : 'nessuna'; }); t = JSON.stringify({ scelte: l }); }
   else if (p.includes('domande di verifica')) t = JSON.stringify({ domande: [], perche: { q: 'Perché?', attesa: 'Perché sì [p. 41].' } });
   else { if (p.includes('il concetto «tronchi del plesso»')) window.__sp = p; t = 'Spiegazione nuova del concetto scritta adesso [p. 41].'; }
   return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };"""
@@ -66,7 +69,7 @@ def pagina(b, url, tema='light', scala=1, sample=True):
 def apri(pg, libro):
     pg.evaluate("l => { void Lezione.apri(l, [1, 2]); }", libro); pg.locator('.lz-err').wait_for()
 def segnala(pg, testo, ris, aperto=False):
-    pg.evaluate("r => { window.__ris = r; window.__ch = []; }", ris)
+    pg.evaluate("r => { window.__ris = r; window.__ch = []; window.__gi = []; }", ris)
     if not aperto: pg.locator('.lz-err').click()
     pg.locator('.cor textarea').fill(testo); pg.locator('.cor > .btn').click(); pg.locator('.cor-esito h3').wait_for()
     return pg.locator('.cor-esito').inner_text()
@@ -81,7 +84,8 @@ with sync_playwright() as pw:
     t = segnala(pg, 'Il libro dice tre tronchi, non quattro', [R_ERR]); foto(pg, 'cor-errore')
     c = pg.evaluate('window.__ch')
     ok(len(c) == 1 and c[0]['tier'] == 'complex' and ANAT[0][:60] in c[0]['p'] and ANAT[1][:40] not in c[0]['p'], 'A una chiamata, livello migliore, con la pagina del concetto davanti')
-    ok('tre tronchi: superiore' in t and pg.locator('.cor-prova .linguetta', has_text='p. 41').count() == 1, 'A la prova del libro con la sua pagina')
+    g = pg.evaluate('window.__gi'); ok(len(g) == 1 and 'segnala' not in g[0]['p'] and 'non quattro' not in g[0]['p'] and ANAT[1][:30] not in g[0]['p'] and g[0]['p'].count('Coppia ') == 3, 'A2 un solo giudice, cieco: la frase del libro e 3 coppie, non la segnalazione né le pagine')
+    ok('Le radici si uniscono in tre tronchi: superiore, medio e inferiore.' in t and pg.locator('.cor-prova .linguetta', has_text='p. 41').count() == 1, 'A la prova del libro con la sua pagina')
     ok(pg.locator('.cor-coppia').count() == 3 and 'già registrati' in t, 'A prima e dopo: 2 frasi e 1 domanda; dice che i risultati già registrati restano')
     ok(pg.evaluate(PRENDI, A)['schermate'] == prima['schermate'], 'A prima dell\'ok non cambia niente')
     pg.locator('.cor .btn', has_text='Salva la correzione').click(); pg.locator('.cor').wait_for(state='detached')
@@ -92,13 +96,13 @@ with sync_playwright() as pw:
     k = pg.evaluate(PRENDI, 'cr-1'); m = pg.evaluate(PRENDI, 'mem-cr-1')
     ok(k['r'].startswith('Tre\n') and 'quattro' not in k['r'].lower() and k['f'] == Q['q'] and pg.evaluate("c => c.gen === Carte.hash(c.f + '\\n' + c.r)", k), 'A flashcard corretta (%r)' % k['r'])
     ok(m['due'] == '2027-01-09' and m['n'] == 3, 'A la memoria della flashcard non cambia')
-    ok(pg.evaluate(PRENDI, 'dom-1')['giusta'] == 'Tre', 'A corretta anche in «Domande sbagliate»')
+    x = pg.evaluate(PRENDI, 'dom-1'); ok(x['giusta'] == 'Tre' and x['esito'] == 'giusta' and not pg.evaluate("Domande.aperte().some(d => d.id === 'dom-1')"), 'A2 corretta anche in «Domande sbagliate»: aveva risposto «Tre», esce dagli errori aperti')
     ok('anche in 1 flashcard' in pg.locator('#avvisi').inner_text(), 'A avviso con il numero di flashcard')
     # J: una copia vecchia salvata dopo, altrove
     pg.evaluate("r => { r.updatedAt = Date.now() + 5000; r.pos = 1; Stato.unisci([r]); }", prima); s = pg.evaluate(PRENDI, A)
     ok(s['pos'] == 1 and GIUS in s['schermate'][0]['testo'] and s['schermate'][0]['domande'][0]['giusta'] == 'Tre' and len(s['schermate'][0]['domande']) == 1, 'J copia vecchia salvata dopo: l\'errore non torna')
     pg.locator('#avvisi button', has_text='Annulla').click()
-    s = pg.evaluate(PRENDI, A)['schermate'][0]
+    s = pg.evaluate(PRENDI, A)['schermate'][0]; ok(s['altri']['breve']['testo'] == prima['schermate'][0]['altri']['breve']['testo'] and pg.evaluate(PRENDI, 'dom-1')['esito'] == 'sbagliata', 'A «Annulla» rimette anche l’altro livello e l’errore aperto')
     ok(SBAG in s['testo'] and s['domande'][0]['giusta'] == 'Quattro' and s['domande'][0]['esiti'] == [0] and pg.evaluate(PRENDI, 'cr-1')['r'].startswith('Quattro'), 'A «Annulla» rimette lezione, domanda e flashcard')
     # H + K
     pg.evaluate("() => { const c = Stato.prendi('cr-1'); Stato.salva({ ...c, r: 'Sono 4, lo ricordo con una filastrocca' }, true); }")
@@ -128,8 +132,24 @@ with sync_playwright() as pw:
     pg.locator('.cor .btn', has_text='Lascia').click(); pg.locator('.cor').wait_for(state='detached')
     segnala(pg, 'Aumenta o cala?', [buona]); pg.locator('.cor .btn', has_text='Salva la correzione').click(); pg.locator('.cor').wait_for(state='detached')
     ok('l’errore standard diminuisce [p. 2].' in pg.evaluate(PRENDI, T)['schermate'][0]['testo'], 'E salvata: la frase tiene la sua pagina')
+    # M: il giudice non conferma → niente, e non si riprova; una sola coppia confermata → le altre cadono
+    pg.context.close(); pg = pagina(b, base); A, T = pg.ids; prima = pg.evaluate(PRENDI, A); apri(pg, 'l-anat')
+    pg.evaluate("() => { window.__giu = [false]; }"); t = segnala(pg, 'Sono sicuro che sono tre!', [R_ERR]); foto(pg, 'cor-dubbio')
+    ok('Nessuna correzione sicura' in t and 'non lo conferma' in t and 'tre tronchi: superiore' in t and pg.locator('.cor-esito .btn').count() == 0 and pg.evaluate('[window.__ch.length, window.__gi.length]') == [1, 1], 'M il giudice non conferma: nessun tasto per salvare, la frase del libro si legge, nessun secondo tentativo')
+    pg.evaluate("() => { window.__giu = [true, false, false]; }"); t = segnala(pg, 'tre, non quattro', [R_ERR], aperto=True)
+    ok(pg.locator('.cor-coppia').count() == 1 and 'Altre 2 modifiche sono state scartate' in t, 'M confermata una su tre: si propone quella, e dice che le altre sono scartate'); ok(pg.evaluate(PRENDI, A)['schermate'] == prima['schermate'], 'M senza l’ok non cambia niente')
+    # N: «Annulla» dopo che dal telefono è arrivata una risposta nuova; O: flashcard ed errore arrivati dopo la correzione
+    pg.evaluate("() => { window.__giu = [true]; }"); segnala(pg, 'tre, non quattro', [R_ERR], aperto=True); pg.locator('.cor .btn', has_text='Salva la correzione').click(); pg.locator('.cor').wait_for(state='detached')
+    pg.evaluate("id => { const r = JSON.parse(JSON.stringify(Stato.rec.get(id))); r.updatedAt = Date.now() + 5000; r.schermate[0].domande[0].esiti = [1, 0]; r.schermate[0].domande[0].scelta = 'Due'; Stato.unisci([r]); }", A)
+    pg.locator('#avvisi button', has_text='Annulla').click(); d = pg.evaluate(PRENDI, A)['schermate'][0]['domande'][0]
+    ok(d['giusta'] == 'Quattro' and len(d['esiti']) == 2 and d['scelta'] == 'Due', 'N «Annulla» dopo la sincronizzazione: la risposta data sul telefono resta (%s, %s)' % (d['esiti'], d['scelta']))
+    segnala(pg, 'tre, non quattro', [R_ERR]); pg.locator('.cor .btn', has_text='Salva la correzione').click(); pg.locator('.cor').wait_for(state='detached')
+    pg.evaluate('''([id, q]) => { const r = 'Quattro\\n\\nLe radici formano quattro tronchi [p. 41].'; Stato.unisci([{ id: 'cr-2', type: 'carta', updatedAt: Date.now(), mazzo: 'mz-err-A98.1', f: q.q, r, tipo: 'base', tag: 'errore', gen: Carte.hash(q.q + '\\n' + r), origine: { domande: [id + '-0-0-0'], scheda: 'cor-sk' } },
+      { id: 'dom-2', type: 'domanda', updatedAt: Date.now(), schedaId: 'cor-sk', titolo: 'Plesso', q: q.q, giusta: 'Quattro', spieg: q.spieg, volte: 1, giuste: 0, ultima: '2026-12-23', esito: 'sbagliata' }]); }'''.replace('\\\\', '\\'), [A, Q])
+    pg.wait_for_function("() => Stato.prendi('cr-2').r.startsWith('Tre')", timeout=8000); k = pg.evaluate(PRENDI, 'cr-2')
+    ok('quattro' not in k['r'].lower() and pg.evaluate(PRENDI, 'dom-2')['giusta'] == 'Tre', 'O flashcard ed errore arrivati dopo la correzione: corretti da soli (%r)' % k['r'])
     # F: senza le pagine del libro
-    n = pg.evaluate("() => { window.__ch = []; Correggi.apri(Lezione.prendi(%s), {}, {}, [], () => {}); return [window.__ch.length, document.querySelector('#avvisi').textContent, !!document.querySelector('.cor')]; }" % json.dumps(T))
+    n = pg.evaluate("() => { window.__ch = []; Correggi.apri(Lezione.prendi(%s), {}, [], () => {}); return [window.__ch.length, document.querySelector('#avvisi').textContent, !!document.querySelector('.cor')]; }" % json.dumps(T))
     ok(n[0] == 0 and 'non è disponibile' in n[1] and not n[2], 'F libro non disponibile: lo dice, nessuna chiamata')
     ok(not pg.perr, 'nessun errore nella pagina %s' % pg.perr[:2]); pg.context.close()
 
@@ -140,10 +160,9 @@ with sync_playwright() as pw:
         pg.locator('.cor .btn', has_text='Lascia').scroll_into_view_if_needed(); foto(pg, 'cor-fondo-%s-%s' % (tema, sc)); a += pg.evaluate(FUORI)
         ok(not a and h0 >= 44, 'I 360 px, %s, testo %s: niente esce né si taglia, tasto alto %d px %s' % (tema, sc, h0, a[:3])); pg.context.close()
 
-    # G: PWA
-    pg = pagina(b, base2, sample=False); A = pg.ids[0]; prima = pg.evaluate(PRENDI, A); apri(pg, 'l-anat'); pg.locator('.lz-err').click()
-    pg.wait_for_function("() => /si correggono in Claude/.test((document.querySelector('#avvisi') || {}).textContent || '')")
-    ok(not pg.locator('.cor').count() and pg.evaluate(PRENDI, A)['schermate'] == prima['schermate'], 'G nella PWA lo dice e la lezione resta quella di Claude'); pg.context.close()
+    # G: PWA: nessun tasto, una riga che dice dove si corregge
+    pg = pagina(b, base2, sample=False); pg.evaluate("l => { void Lezione.apri(l, [1, 2]); }", 'l-anat'); pg.locator('.lz-fonti-riga').wait_for()
+    ok(not pg.locator('.lz-err').count() and 'Si corregge in Claude' in pg.locator('.lz-fonti-riga').inner_text(), 'G nella PWA nessun tasto: una riga dice che si corregge in Claude'); foto(pg, 'cor-pwa'); pg.context.close()
     b.close()
 srv.shutdown(); srv2.shutdown()
 print('TUTTO OK lezione_correggi' if not err else 'FALLITI: ' + ' | '.join(err)); raise SystemExit(1 if err else 0)

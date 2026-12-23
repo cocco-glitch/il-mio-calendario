@@ -17,7 +17,8 @@ interface DomandaLezione { q: string; opts?: string[]; giusta: string; perche?: 
   /** L4-a: la giusta si riconosce dalla lunghezza anche dopo le riparazioni → si risponde, ma non va in Cattura.salva. */ nonConta?: boolean }
 /** M1 (23/12): una correzione accettata dallo studente: frase `da` → `a` nei testi, oppure domanda `d` → `n`. `t` = quando, `p` = pagina che la prova. */
 type DomCor = { q: string; giusta: string; opts?: string[]; spieg?: string };
-interface CorrLezione { t: number; p?: string; da?: string; a?: string; d?: DomCor; n?: DomCor }
+interface CorrLezione { t: number; p?: string; da?: string; a?: string; d?: DomCor; n?: DomCor;
+  /** Annullo: `via` = `t` delle correzioni annullate, coi testi e le domande com'erano prima. */ via?: number; testi?: string[]; dom?: DomandaLezione[] }
 interface SchermataLezione { corr?: CorrLezione[]; concetto: string; pagine: number[]; testo: string; livello: LivelloLezione; domande: DomandaLezione[]; modello?: string;
   /** 22/12 notte: pagine citate nei richiami, fuori dalla lezione ma controllate sul libro (linguetta normale, non «?»). */ ric?: string[];
   /** L1: le spiegazioni già scritte negli altri livelli (si torna a un livello senza nuova chiamata). */
@@ -252,7 +253,7 @@ const Lezione = (() => {
     if (!p) {
       p = conTesto().then(() => {
         const mie = pagDi(sc, t), gia = lz.schermate.slice(0, i), ric = TestoWind.richiami(sc.concetto, mie, libroDi.get(lz.id) || t, gia), pag = t.concat(ric.map(x => x.p as PagLz).filter(x => !t.includes(x) && !t.some(y => y.n === x.n)));
-        const ctx = { concetto: sc.concetto, istr: ISTR[liv], pagine: pagineTesto(mie, 6000) + bordi(mie, t), mie, gia, altri: condivise(lz, i, mie), ...conosce(sc), linee: MemoriaIA.linee('spiegazioni', 4), ric, corr: sc.corr?.filter(x => x.a && sc.testo.includes(x.a)) };
+        const ctx = { concetto: sc.concetto, istr: ISTR[liv], pagine: pagineTesto(mie, 6000) + bordi(mie, t), mie, gia, altri: condivise(lz, i, mie), ...conosce(sc), linee: MemoriaIA.linee('spiegazioni', 4), ric, corr: UnioneLz.attive(sc.corr).filter(x => x.a && sc.testo.includes(x.a)) };
         return TestoWind.conCarattere(pag, car => messaggio(lz, sc, t, f => TestoWind.prompt(ctx, f + car)).then(c => chiedi('spiega', [{ role: 'user', content: c }], x => ascolta.get(k)?.(x))))
           .then(r => {
             if (!r.testo) throw Error('risposta vuota');
@@ -400,7 +401,7 @@ const Lezione = (() => {
       indietro = h('button.btn.neutro', { type: 'button', onclick: () => vai(-1) }, 'Indietro'), avanti = h('button.btn', { type: 'button', onclick: () => vai(1) }, 'Avanti');
     const sez = h('section.lz-dom', { 'aria-label': 'Verifica' }), consiglio = h('p.lz-consiglio', { role: 'status' });
     // voce 2 (20/12): .lz-lato = colonna destra in orizzontale (style.css); in verticale `display: contents`, ordine di sempre
-    const lato = h('div.lz-lato', null, figs, h('div.lz-fonti-riga', null, fonti, mod, h('button.btn-testo.lz-err', { type: 'button', onclick: () => void conCor().then(() => { const sc = lz.schermate[lz.pos]; Correggi.apri(lz, sc, lib, t.length ? pagDi(sc, t) : t, disegna); }) }, 'C’è un errore?')), sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
+    const lato = h('div.lz-lato', null, figs, h('div.lz-fonti-riga', null, fonti, mod, IN_ARTEFATTO ? h('button.btn-testo.lz-err', { type: 'button', onclick: () => void conCor().then(() => Correggi.apri(lz, lib, t, disegna)) }, 'C’è un errore?') : h('p.lz-nota', null, 'C’è un errore? Si corregge in Claude.')), sez), su = () => [v.corpo, testo, lato].forEach(e => e.scrollTop = 0);
     const radice = h('div.lz', null, pos, livelli, testo, lato, h('div.lz-nav', null, indietro, avanti));
     v.corpo.append(radice);   // Wind trova da sé il suo posto (07-posto.ts)
     v.segnale.addEventListener('abort', libera);
