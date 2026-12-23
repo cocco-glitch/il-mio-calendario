@@ -6,6 +6,7 @@
 - E senza PDF sul dispositivo il nome resta testo.
 - F la voce: il testo del tasto conta nell'evidenziatore (non è una linguetta) e una seconda passata non crea tasti dentro i tasti.
 - G 360 px senza scorrimento orizzontale, area di tocco alta almeno 24 px, contrasto almeno 4,5:1 nei due temi, 0 errori di pagina.
+- H (scelta B dell'utente, 23/12) niente fondo giallo: sottolineato e del colore di «Chiudi»; con la voce sopra (evidenziatore a parole o paragrafo giallo) resta a 4,5:1 e sottolineato.
 Servizi simulati: window.claude (sample) e PDF di prova da test/lezione_figure.py. Chromium 360×780, build artefatto."""
 import os, re, subprocess, sys
 RAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); sys.path.insert(0, os.path.join(RAD, 'test'))
@@ -62,15 +63,23 @@ with sync_playwright() as pw:
     f = pg.evaluate("""async () => { const p = document.querySelector('.lz-testo > p'), n = document.querySelectorAll('.lz-rim').length; await FigureLibro.metti(document.querySelector('.lz-figure'), document.querySelector('.lz-testo'), Stato.prendi('ft'), [{ n: 2, s: '42', testo: 'Figura 2.1 Il plesso brachiale e i suoi fasci' }]);
       await new Promise(r => setTimeout(r, 300)); return [n, document.querySelectorAll('.lz-rim').length, document.querySelectorAll('.lz-rim .lz-rim').length, !!p.querySelector('.lz-rim').closest('.linguetta')]; }""")
     ok(f == [2, 2, 0, False], f'F seconda passata: nessun tasto in più, e non è una linguetta ({f})')
-    g = pg.evaluate("""async () => { const x = document.querySelector('.lz-rim'), r = x.getBoundingClientRect(), a = getComputedStyle(x, '::after'), c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    cr = []
+    for tema in ('light', 'dark'):   # col cambio vero (applicaTema calcola --accento-testo): scrivere solo data-tema lascia l'accento del tema di prima
+        pg.emulate_media(color_scheme=tema); pg.wait_for_function("t => document.documentElement.dataset.tema === t", arg='scuro' if tema == 'dark' else 'chiaro')
+        g = pg.evaluate("""async () => { const x = document.querySelector('.lz-rim'), r = x.getBoundingClientRect(), a = getComputedStyle(x, '::after'), c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
       const px = l => { c.clearRect(0, 0, 1, 1); l.forEach(k => { c.fillStyle = k; c.fillRect(0, 0, 1, 1); }); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); };
       const lum = v => { const [r, g, b] = v.map(k => (k /= 255) <= .04045 ? k / 12.92 : ((k + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
-      const cr = []; for (const t of ['light', 'dark']) { document.documentElement.dataset.tema = t === 'dark' ? 'scuro' : 'chiaro'; document.documentElement.dataset.theme = t; await new Promise(r => setTimeout(r, 500));   // i colori dei tasti cambiano in transizione
-        const s = getComputedStyle(x), f = getComputedStyle(document.querySelector('.visore-dentro')).backgroundColor, p = lum(px([f, s.backgroundColor])), q = lum(px([f, s.backgroundColor, s.color])); cr.push([(Math.max(p, q) + .05) / (Math.min(p, q) + .05), f]); if (t === 'dark') window.__scuro = [s.color, s.backgroundColor]; }
-      return { h: r.height - parseFloat(a.top) - parseFloat(a.bottom), w: document.documentElement.scrollWidth, v: [...document.querySelectorAll('.visore-corpo')].every(x => x.scrollWidth <= x.clientWidth + 1), cr }; }""")
-    ok(g['w'] <= 360 and g['v'] and g['h'] >= 24, f'G 360 px, area di tocco alta {g["h"]:.0f} px')
+      const cr = []; { await new Promise(r => setTimeout(r, 500));   // i colori dei tasti cambiano in transizione
+        const s = getComputedStyle(x), f = getComputedStyle(document.querySelector('.visore-dentro')).backgroundColor, p = lum(px([f, s.backgroundColor])), q = lum(px([f, s.backgroundColor, s.color])); cr.push([(Math.max(p, q) + .05) / (Math.min(p, q) + .05), f]); 
+        // H: colore di «Chiudi»; poi il giallo della voce sopra: a parole (::highlight mette fondo e colore) e sul paragrafo intero
+        const radice = getComputedStyle(document.documentElement), evid = radice.getPropertyValue('--evid'), su = radice.getPropertyValue('--su-evid'), lz = document.querySelector('.lz'), P = x.closest('p'), rap = (...l) => { const a = lum(px(l.slice(0, -1))), b = lum(px(l)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
+        const riga = { chiudi: getComputedStyle(document.querySelector('.lz-err')).color === s.color, fondo: s.backgroundColor, linea: s.textDecorationLine, parole: rap(f, evid, su) };
+        P.classList.add('ora'); await new Promise(r => setTimeout(r, 400)); const o = getComputedStyle(x); riga.paragrafo = rap(f, getComputedStyle(P).backgroundColor, o.color); riga.lineaOra = o.textDecorationLine; P.classList.remove('ora'); await new Promise(r => setTimeout(r, 400)); (window.__H ||= []).push(riga); }
+      return { h: r.height - parseFloat(a.top) - parseFloat(a.bottom), la: r.width - parseFloat(a.left) - parseFloat(a.right), w: document.documentElement.scrollWidth, v: [...document.querySelectorAll('.visore-corpo')].every(x => x.scrollWidth <= x.clientWidth + 1), cr }; }"""); cr += g['cr']
+    ok(g['w'] <= 360 and g['v'] and g['h'] >= 24, f'G 360 px, area di tocco {g["la"]:.0f}×{g["h"]:.0f} px')
     if os.environ.get('IMC_FOTO'): pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'figura_scuro.png'))
-    ok(all(c[0] >= 4.5 for c in g['cr']), f'G contrasto nei due temi {g["cr"]}'); perr = pg.perr[:]
+    H = pg.evaluate("() => window.__H"); ok(len(H) == 2 and all(x['chiudi'] and x['fondo'] == 'rgba(0, 0, 0, 0)' and x['linea'] == x['lineaOra'] == 'underline' and x['parole'] >= 4.5 and x['paragrafo'] >= 4.5 for x in H), f'H colore di «Chiudi», senza fondo, sottolineato anche sotto il giallo della voce ({H})')
+    ok(all(c[0] >= 4.5 for c in cr), f'G contrasto nei due temi {cr}'); perr = pg.perr[:]
     pg = nuova(reduced_motion='reduce'); lezione(pg); pg.locator('.lz-rim').first.click(); pg.wait_for_selector('.fig-zoom img'); pg.keyboard.press('Escape'); pg.wait_for_selector('.fig-zoom', state='detached', timeout=2000)
     ok(pg.evaluate("() => window.__voli.length") == 0, 'C con «riduci movimento» nessuna animazione, si apre e si chiude'); perr += pg.perr
     pg = nuova(); lezione(pg, False); pg.wait_for_load_state('networkidle')
