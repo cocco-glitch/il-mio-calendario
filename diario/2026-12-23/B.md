@@ -518,3 +518,8 @@
 ## 21:06Z
 - **Banca aggiunta all’artefatto**: 1798059997-6a12, 364 file in tutto (228 della banca: 217 schede, 3.906 domande). Da provare sull’iPad: aprire un quiz della banca.
 - D: elenco del sistema «piano» scritto (34 voci, combinazioni e proprietà), nel messaggio delle 21:05Z a B. C non l’ha visto: si confronta con il suo dopo l’uscita di Ricalcola.
+
+## 21:09Z
+- Artefatto controllato: 364 file su 364 uguali alla build (sha256).
+- UTENTE: «mostrami le foto di Ricalcola appena sono pronte». Mandata quella delle ore nette (b2ebf883), provvisoria.
+- RILIEVO di B sulla foto: «ne hai 133 h» con 12 ore e 19 giorni = 13 giorni × 12 × 0,85. Il margine del 15% non è usato quando il piano è pieno (bufferPct 0): le ore vere sono 156. A C: mostrare quelle vere e dire «prima dei ripassi finali»; soglie invariate.
