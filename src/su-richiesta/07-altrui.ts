@@ -47,7 +47,7 @@ const Altrui = (() => {
       const audio = Proteggi.elenco(q); if (chiesto) return audio; chiesto = true;
       if (await chiedi('Dispositivo scollegato', [{ testo: 'Cancella anche l’audio', valore: 'si', pericolo: true }], 'Il tuo account è stato scollegato da qui e i dati vanno cancellati. Solo su questo dispositivo c’è: ' + audio + ', perché il caricamento su Drive è spento. Per tenerlo, annulla e riaccendilo in Altro › Dati e backup.') !== 'si') return audio;
     }
-    await Privacy.svuotaAccount();
+    await Privacy.svuotaAccount(); localStorage.removeItem('imc-dispositivo');   // C-7 (22/12): chi rientra di proposito è un dispositivo nuovo nell'elenco; col vecchio id veniva cacciato a ogni accesso
     Drive.logout(); avviso('Questo dispositivo è stato scollegato dal tuo account: dati locali cancellati.', 10000); return '';
   }
   /** Altro → I miei dati: dispositivi riconosciuti. */
