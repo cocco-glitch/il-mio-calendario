@@ -767,3 +767,6 @@
 - commit · E e6d75dfe: patch 4.1.d rifatta, pre-push verde 235 s. D per primo.
 - decisione · E, per il mattino: «Prova di nuovo» aspetta 15 s la risposta in arrivo, poi chiede anche una seconda copia (fino a 12 MB in più).
 - domanda (mattino) · tempo massimo sulla risposta di Claude: E propone 90 s di silenzio, valore non misurato; prima misurare una ventina di spiegazioni vere.
+
+## 23:40Z
+- verifica · CI 51463384905 su C 2b370282: verde anche fra mezzanotte e le 2, rossa solo in inventario (tetto di spesa: input:number → testo, riferimento non aggiornato). C aggiorna solo quella riga. F aaa95dbb la contiene, CI 51465595473 in corso.
