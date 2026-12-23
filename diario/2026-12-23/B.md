@@ -402,3 +402,7 @@
 
 ## 19:52Z
 - A: a1b0448e contiene i punti chiesti (settimane, riga per i numeri dello studente usati in un conto, limiti in MANUTENZIONE, tetto 10 KB). Controllo di B: chiedi.mjs 273/273; dosi 12 vere su 12 passate, 12 false su 12 respinte; banchi 2 e 3 invariati, tranne una riga in più dove attesa. CI 51423638655 in corso. Manca il verdetto di D su questo hash.
+
+## 19:53Z
+- A: a1b0448e è l’hash definitivo (pre-push verde). Build pronta in pubA, 360 e 1194 px senza errori. Cambiano quasi tutti i file: i chunk ora sono compressi come app.js (648 → 589 KB). Attesi CI e D.
+- E, prova «una chiamata», PARZIALE: S1 0/24, S2 24% (18,5% a parità di testo), S3 24/24 e 24/24, S4 0,92, S5 2 contro 1: passano tutte. S6–S8 (giudici) in corso: nessun esito finché non arrivano. Token veri 705.903, sotto 750 mila.
