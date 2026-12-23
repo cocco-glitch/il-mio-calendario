@@ -171,6 +171,11 @@ with sync_playwright() as p:
         pg = pagina(b, w, h, voce, scala, tema='dark' if voce else 'light')
         if voce: pg.locator('.lz-voce [data-az=pausa]').wait_for()
         a = pg.evaluate(FUORI); chiedi(pg, 'Quante gemme si lasciano?', BENE); pg.locator('.lz-rt .linguetta').wait_for(); pg.wait_for_function(FERMO); z = pg.evaluate(FUORI); ok(a == [0] and z == [0] and not pg.errs, 'I %dx%d, voce %s, testo %s: niente tagliato, bersagli da 44 px (%s %s)' % (w, h, 'accesa' if voce else 'spenta', scala, a[:4], z[:4])); pg.context.close()
+    # voce 2.1.b (F, 23/12): il suggerimento «Chiedi a Wind…» si legge intero, anche a voce spenta col testo grande
+    for w in (360, 390, 402, 412, 430):
+        for scala in (1, 1.1, 1.25):   # le misure di Altro › Aspetto
+            pg = pagina(b, w, 780, False, scala); x = pg.evaluate("() => { const c = document.querySelector('.lz-chiedi input'), t = document.createElement('canvas').getContext('2d'); t.font = getComputedStyle(c).font; return [Math.ceil(t.measureText(c.placeholder).width), c.clientWidth]; }"); f = pg.evaluate(FUORI)
+            ok(x[0] <= x[1] and f == [0], 'I %d px, voce spenta, testo %s: «Chiedi a Wind…» intero (%d px in %d) e niente tagliato %s' % (w, scala, x[0], x[1], f[:3])); pg.context.close()
     # ---------- L: app installata, senza chiave ----------
     pg = pagina(b, url=base2); pg.evaluate("() => { window.__ai = 0; for (const k of ['chiedi', 'testo']) { const f = IA[k]; IA[k] = (...a) => { window.__ai++; return f(...a); }; } }"); pg.locator(CAMPO).fill('Quante gemme si lasciano per ramo in inverno?'); pg.keyboard.press('Enter'); pg.locator('.lz-rt .linguetta').wait_for(); t = pg.locator(RISP).inner_text()
     ok('Ne parla' in t and 'due o tre gemme per ramo' in t and 'non una risposta di Wind' in t and pg.evaluate('window.__ai') == 0 and not pg.errs, 'L senza chiave: un passaggio del libro, detto come tale, zero chiamate (%s)' % t.replace('\n', ' ')[:140]); pg.context.close()
