@@ -274,3 +274,6 @@
 
 ## 18:11Z
 - C: scheda del passo 1 di Ricalcola approvata (circa 1 h e mezza + 25′ di CI, app.js +450–700 B, tetti fermi). Aggiunto un punto bloccante: riconoscere il lavoro vecchio ammassa i ripassi sul primo giorno (600′ nella simulazione). Quiz: chiude L3, L4 solo se distanziato. Passo 1 e 2 online insieme.
+
+## 18:14Z
+- CI di «Tutti i libri» 4670104a VERDE (51400803249): pronta, entra nell’unione di E. A: 1e51c6c1 con main unito, app.js 299.356 B, mano-disegno.js 7.332, q-bii4zi corretta (400/13,6); CI 51403980816 in coda. A lavora ai 5 varchi dei conti: 25 casi nuovi, 12 rossi sul codice di adesso.
