@@ -31,5 +31,21 @@ const ContiRicalcolo = (() => {
     const x = Math.max(0, ...Object.values(m)); const c = piani.reduce((t, p) => Math.min(t, p.pausa || 10), 10);
     return (x > ore * 60 - 30 ? 'Il piano usa comunque le tue ore' : 'Il giorno più pieno arriva a ' + durata(x).trim() + ' di studio') + (c < 10 ? ', con pause più corte, anche di ' + c + ' minuti.' : '.');
   }
-  return { svolti, perche, coda };
+  /** 24/12 (1.4, N2–N6): un controllo solo dei campi, per «Crea piano», le schede e «Ricalcola». Ci si ferma prima del conto e si dice che cosa
+   *  correggere: nessun valore cambia da solo. '' = tutto a posto. Senza `da` la fascia non si guarda. */
+  function campi(c: { ore: string; giorni: number; da?: string; a?: string; sera?: string }): string {
+    const o = leggiNumero(c.ore), m = (s: string) => +s.slice(0, 2) * 60 + +s.slice(3, 5);
+    if (!(o >= .5 && o <= 14)) return 'Ore al giorno: scrivi un numero fra 0,5 e 14.';
+    if (!c.giorni) return 'Scegli almeno un giorno di studio.';
+    if (c.da == null) return '';
+    if (!c.da || !c.a) return 'Orari: scrivi sia «Dalle» sia «Alle».';
+    if (m(c.a) <= m(c.da)) return 'Orari: «Alle» (' + c.a + ') deve venire dopo «Dalle» (' + c.da + '), nello stesso giorno. Se studi fino a tardi scrivi 23:59 e accendi «Studia fino alle 23:59».';
+    if (m(c.a) - m(c.da) < 30) return 'Orari: fra «Dalle» e «Alle» serve almeno mezz’ora.';
+    if (!c.sera && Pianificatore.LIMITE_SERA - m(c.da) < 30) return 'Orari: il piano si ferma alle 21:30. Accendi «Studia fino alle ' + c.a + '» sotto «Alle», o anticipa «Dalle».';
+    return '';
+  }
+  /** Esame oltre 2 anni: spesso è un anno sbagliato. Si chiede, non si vieta. */
+  const lontana = async (d: string): Promise<boolean> => giorniA(d) <= 730 || await chiedi('L’esame è il ' + fmt(daYmd(d), { day: 'numeric', month: 'long', year: 'numeric' }) + '?',
+    [{ testo: 'Sì, la data è giusta', valore: 'si' }], 'Mancano più di due anni: il piano avrà ' + giorniA(d) + ' giorni.') === 'si';
+  return { svolti, perche, coda, campi, lontana };
 })();

@@ -197,7 +197,7 @@ const PianiAI = (() => {
     return [
         cop ? { testo: '🕳 ' + cop + ' avvisi di copertura', azione: () => { void chiedi('Copertura del piano', [{ testo: 'Ho capito', valore: 'ok' }], (p.avvisiCopertura || []).join('\n')); } } : null,
         p.programma && p.programma.applicato ? { testo: '📋 Programma d’esame', azione: () => programma(p) } : null,
-        { testo: nas ? '▶ Riprendi il piano' : '⏸ Pausa del piano', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); } },
+        { testo: nas ? '▶ Riprendi il piano' : '⏸ Pausa del piano', azione: () => { Studio.nascondiPiano(p.id, !nas); disegna(); if (nas) adatta(A => A.ripreso(p)); } },
         // voce 4c (ok utente): una voce sola per «Ore e livello» e «Ricalcola da oggi»; il foglio ha anche l'«Ordine» dei materiali
         { testo: '↻ Ricalcola…', azione: () => adatta(A => A.modifica(p)) },
         { testo: '🗑 Elimina il piano', pericolo: true, azione: () => adatta(A => void A.elimina(p)) }];
@@ -261,9 +261,10 @@ const PianiAI = (() => {
   }
 
   /** 22/12: con questa data non si crea un piano: lo dice e risponde true. Con una data passata rispondeva «Le ore non bastano» e proponeva di togliere unità. */
-  function dataNo(d: string, giorni: number): boolean {
-    const n = d && giorni ? giorniA(d) : NaN, no = isNaN(n) ? 'Scegli la data e almeno un giorno.' : n < 0 ? 'La data dell’esame è già passata (' + dataBreve(daYmd(d)) + '): scegline una da domani in poi.' : n ? '' : 'L’esame è oggi: non restano giorni da pianificare. Scegli una data da domani in poi.';
-    if (no) avviso(no); return !!no;
+  function dataNo(d: string, giorni: number, chiudi?: () => void): boolean {
+    const n = d && giorni ? giorniA(d) : NaN, no = isNaN(n) ? 'Scegli la data e almeno un giorno.' : n < 0 ? 'La data dell’esame è già passata (' + dataBreve(daYmd(d)) + '): scegline una fra almeno 3 giorni.'
+      : n > 2 ? '' : 'L’esame è ' + ['oggi', 'domani', 'fra 2 giorni'][n] + ': un piano nuovo non fa in tempo a mettere lezioni, gli ultimi giorni servono a ripassare. Per un altro esame scegli una data fra almeno 3 giorni.';
+    if (no) avviso(no, n >= 0 && chiudi ? 12000 : 4000, undefined, n >= 0 && chiudi ? [{ testo: 'Vai al ripasso', fn: () => { chiudi(); studioNuovo() ? vai('oggi') : vaiStudio('carte'); } }] : undefined); return !!no;
   }
   return { dataNo, apri, programma, dopoQuiz, controllaFatica, bottoni, voci, minutiAltriPiani, eAI, carico, caricoGiorno, fraseCarico, dipendenze, gruppoVivo, salvaPiano, adatta, profiloSalvato, salvaProfilo, chiediProfilo, codiciMaterie, materiaDiSk, sceltaSera, sceltaOrdine, ordine, titolo, titoloPerData, migraTitoli };
 })();

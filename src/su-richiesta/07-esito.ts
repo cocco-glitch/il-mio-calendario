@@ -48,7 +48,7 @@ const Esito = (() => {
   function apri(e: EsameNoto, soloVoto = false): void {
     scatta();
     const x = nuovo(e), arg: ArgEsame[] = fotoDi(e)?.arg || argomenti(e), usciti = new Map((x.usciti || []).map(u => [u[0], u])), diff = new Set(x.difficolta || []), v0 = x.voto;
-    let scala: '' | '30' | '10' | 'no' = !v0 ? '' : v0 === 'no' ? 'no' : v0.scala === 30 ? '30' : '10', lode = !!v0 && v0 !== 'no' && !!v0.lode, num = v0 && v0 !== 'no' ? String(v0.n) : '';
+    let scala: '' | '30' | '10' | 'no' = !v0 ? '' : v0 === 'no' ? 'no' : v0.scala === 30 ? '30' : '10', lode = !!v0 && v0 !== 'no' && !!v0.lode, num = v0 && v0 !== 'no' ? scriviNumero(v0.n) : '';
     const chip = (testo: string, si: () => boolean, f: () => void) => { const b = h('button.chip', { type: 'button', onclick: () => { f(); corpo.querySelectorAll('.chip').forEach(c => c.dispatchEvent(new Event('agg'))); corpo.dispatchEvent(new Event('change', { bubbles: true })); } }, testo);
       const agg = () => { b.classList.toggle('attivo', si()); b.setAttribute('aria-pressed', String(si())); }; b.addEventListener('agg', agg); agg(); return b; };
     const gruppo = (t: string, ...c: Figlio[]) => h('div.esito-g', { role: 'group', 'aria-label': t }, h('h3', null, t), ...c);
@@ -56,8 +56,8 @@ const Esito = (() => {
     const disegnaCome = () => { svuota(come); if (usciti.size) come.append(gruppo('Come sono andati?', ...[...usciti.values()].map(u => h('div.esito-arg', { role: 'group', 'aria-label': u[1] }, h('span', null, u[1]), h('div.chips', null,
       ([['Bene', 'bene'], ['Così così', 'cosi'], ['Male', 'male']] as [string, ComeAndato][]).map(([t, k]) => chip(t, () => u[2] === k, () => { u[2] = k; }))))))); };
     const disegnaVoto = () => { svuota(voto); if (scala !== '30' && scala !== '10') return;
-      const i = h('input', { type: 'number', inputMode: 'decimal', min: scala === '30' ? 18 : 0, max: +scala, step: scala === '30' ? 1 : .5, value: num, 'aria-label': 'Voto su ' + scala, oninput: () => { num = i.value; if (num !== '30') lode = false; l.hidden = num !== '30'; l.dispatchEvent(new Event('agg')); } }) as HTMLInputElement;
-      const l = chip('e lode', () => lode, () => { lode = !lode; }); l.hidden = scala !== '30' || num !== '30'; voto.append(i, h('span', null, '/' + scala), l); };
+      const i = h('input.campo-num', { type: 'text', inputMode: scala === '30' ? 'numeric' : 'decimal', value: num, 'aria-label': 'Voto su ' + scala, oninput: () => { num = i.value; if (leggiNumero(num) !== 30) lode = false; l.hidden = leggiNumero(num) !== 30; l.dispatchEvent(new Event('agg')); } }) as HTMLInputElement;
+      const l = chip('e lode', () => lode, () => { lode = !lode; }); l.hidden = scala !== '30' || leggiNumero(num) !== 30; voto.append(i, h('span', null, '/' + scala), l); };
     const tocca = (a: ArgEsame) => chip(a[1], () => usciti.has(a[0]), () => { usciti.has(a[0]) ? usciti.delete(a[0]) : usciti.set(a[0], [a[0], a[1], '']); delete x.nonRicordo; disegnaCome(); });
     const cap = new Map<string, ArgEsame[]>(); for (const a of arg) { const k = a[6] || ''; cap.set(k, [...(cap.get(k) || []), a]); }
     const elenco = arg.length > 12 && cap.size > 1 ? [...cap].map(([k, l]) => h('details.esito-cap', null, h('summary', null, (k || 'Altri argomenti') + ' · ' + l.length, icona('giu', 16)), h('div.chips', null, l.map(tocca)))) : [h('div.chips', null, arg.map(tocca))];
@@ -75,9 +75,9 @@ const Esito = (() => {
     disegnaCome(); disegnaVoto();
     const no = (t: string) => { avviso(errore = t); return false; }; let errore = '';
     const f = foglio({ titolo: soloVoto ? 'Voto' : 'Com’è andato?', corpo, salva: () => {
-      const n = Number(num.replace(',', '.'));
+      const n = leggiNumero(num);
       if (scala === '30' && !(Number.isInteger(n) && n >= 18 && n <= 30)) return no('In trentesimi il voto va da 18 a 30. Sotto il 18 scegli «Non superato».');
-      if (scala === '10' && !(num !== '' && n >= 0 && n <= 10)) return no('In decimi il voto va da 0 a 10.');
+      if (scala === '10' && !(n >= 0 && n <= 10)) return no('In decimi il voto va da 0 a 10.');
       if (scala === '') delete x.voto; else x.voto = scala === 'no' ? 'no' : { scala: +scala as 30 | 10, n, ...(lode ? { lode: true as const } : {}) };
       if (!soloVoto) { x.usciti = [...usciti.values()]; x.difficolta = [...diff]; x.stato = 'fatto'; }
       chiudiAvviso(errore); delete x.finoA; void Stato.salva(x); avviso(testoVoto(x) ? 'Salvato: ' + testoVoto(x) + '.' : 'Salvato. Il voto lo aggiungi quando lo sai.');

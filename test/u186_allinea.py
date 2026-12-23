@@ -80,7 +80,7 @@ with sync_playwright() as p:
           const p = Studio.pkPiani().find(x => x.id === 'ai-crit'); p.vincoliAI = { ...p.vincoliAI, maxOreGiorno: 0.5 }; void AdattaPiano.ricalcola(p); }""")
         ricalcolo_pronto(pg)
         ok(pg.locator('.foglio').count() == 1 and pg.locator('.pai-gradini').count() == 1, 'D: il ricalcolo che non ci sta apre l’anteprima con i tagli, un foglio solo')
-        ore = pg.locator('.ric input[aria-label="Ore al giorno"]'); ok(ore.input_value() == '0.5', 'D: con le 0,5 h del piano (%s)' % ore.input_value())
+        ore = pg.locator('.ric input[aria-label="Ore al giorno"]'); ok(ore.input_value() == '0,5', 'D: con le 0,5 h del piano (%s)' % ore.input_value())
         ore.fill('4'); pg.wait_for_selector('.ric-attesa'); ricalcolo_pronto(pg)
         ok(pg.locator('.pai-gradini').count() == 0, 'D: le ore si cambiano lì: con 4 h i tagli spariscono')
         ore.fill('0.5'); pg.wait_for_selector('.ric-attesa'); ricalcolo_pronto(pg)

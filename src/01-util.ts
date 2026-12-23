@@ -263,3 +263,9 @@ function idbCache<T extends IDBDatabase | null>(apri: () => Promise<T>, st: stri
   };
   return () => { const q = p; return q ? q.then(d => !d || idbViva(d, st) ? d : p === q ? nuova() : p!) : nuova(); };
 }
+
+/** 24/12: numeri con la virgola o col punto («1,5», «1.5», «1,5 h»), letti uguale in ogni lingua. I campi con decimali sono di testo (`input.campo-num`): con
+ *  type=number il browser in inglese buttava la virgola e «0,5» diventava 5. NaN = non è un numero. */
+const leggiNumero = (s: string): number => { const m = /^\s*(-?\d+(?:[.,]\d+)?)\s*(?:h|or[ae])?\s*$/i.exec(s); return m ? +m[1].replace(',', '.') : NaN; };
+/** Un numero come si scrive in italiano, per quei campi. */
+const scriviNumero = (n: number): string => String(n).replace('.', ',');
