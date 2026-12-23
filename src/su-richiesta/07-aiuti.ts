@@ -179,8 +179,6 @@ const Aiuti = (() => {
     ['2026-12-23', 'Le lezioni con Wind contano nel tempo di studio e nei giorni di fila: i numeri salgono, anche per i giorni passati.', ['prognuova']],
     ['2026-12-23', 'Appunti e mappe cambiati su due dispositivi: resta tutto, se serve in un appunto «altra versione». Aggiorna l’app ovunque.', ['ponte']],
     ['2026-12-23', 'Eventi, esami e promemoria: dopo «Elimina» c’è «Annulla». Un doppio tocco non salta più passi.', ['adesso']],
-    ['2026-12-22', 'Wind ha più carattere in lezione, quiz, correzioni e chat, e nella lezione cita le pagine già viste.', ['carattere']],
-    ['2026-12-22', 'Ascolta legge meglio formule, unità e simboli: ½at², 5 m/s², −70 °C.', ['ascolta']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
