@@ -79,7 +79,8 @@ const Allegati = (() => {
       if (typeof Drive === 'undefined' || !Drive.stato.email && !IN_ARTEFATTO) return '';
       try {
         // I4 del ponte: dentro Claude niente cartelle (il connettore non le crea): si cerca il nome esatto, il contenuto si controlla col riferimento
-        const n = nomeFile(rif), f = IN_ARTEFATTO ? (await Drive.cerca(n)).find(x => x.name === n) : await Drive.trovaFile(n, await Drive.sottocartella(CARTELLA));
+        const n = nomeFile(rif), ovunque = async () => (await Drive.cerca(n, '', true)).find(x => x.name === n);   // D-13 (22/12): anche in una seconda cartella dell'app (C-3)
+        const f = IN_ARTEFATTO ? await ovunque() : await Drive.trovaFile(n, await Drive.sottocartella(CARTELLA)) || await ovunque();
         if (!f) return '';
         const testo = await Drive.scaricaTesto(f.id);
         if (!testo.startsWith('data:') || rifDi(testo) !== rif) { console.warn('Allegati: file su Drive non valido', rif); return ''; }

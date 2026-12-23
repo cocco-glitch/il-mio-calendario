@@ -24,7 +24,13 @@ const CopieLocali = (() => {
   /** Una richiesta su «copie» che non rifiuta mai: senza IndexedDB (finestra privata, test in Node) restituisce il ripiego. */
   async function richiesta<T>(modo: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest, ripiego: T): Promise<T> {
     const d = await apri(); if (!d) return ripiego;
-    return new Promise<T>(ok => { try { const q = f(d.transaction(ST, modo).objectStore(ST)); q.onsuccess = () => ok(q.result as T); q.onerror = () => ok(ripiego); } catch (_) { ok(ripiego); } });
+    return new Promise<T>(ok => { try {
+      const t = d.transaction(ST, modo), q = f(t.objectStore(ST));
+      // C-11 (22/12): una scrittura vale solo a transazione chiusa. Con lo spazio finito la richiesta riesce e poi si annulla tutto: il cestino
+      // risultava scritto e le lapidi si alleggerivano, perdendo il contenuto
+      if (modo === 'readonly') q.onsuccess = () => ok(q.result as T); else t.oncomplete = () => ok(q.result as T);
+      q.onerror = t.onabort = () => ok(ripiego);
+    } catch (_) { ok(ripiego); } });
   }
   async function comprimi(testo: string): Promise<[ArrayBuffer, boolean]> {
     if (typeof CompressionStream === 'function') try {
@@ -36,7 +42,10 @@ const CopieLocali = (() => {
     const [dati, gz] = await comprimi(testo);
     if (!await richiesta('readwrite', s => s.put({ k, quando: Date.now(), tipo, n, gz, dati }), null as unknown)) return false;
     // si tengono le più recenti di ogni tipo: le altre si tolgono
-    const vecchie = (await elenco()).filter(c => c.tipo === tipo).slice(TETTO[tipo]);
+    // C-10 (22/12): la copia del giorno più piena non esce (per 60 giorni) se quelle che restano ne hanno meno della metà: dopo un archivio perso
+    // sette giorni di copie quasi vuote la buttavano via
+    const l = (await elenco()).filter(c => c.tipo === tipo), restano = Math.max(0, ...l.slice(0, TETTO[tipo]).map(c => c.n)), via = l.slice(TETTO[tipo]);
+    const piena = tipo === 'giorno' ? via.filter(c => c.n > 2 * restano && c.quando > Date.now() - 60 * 864e5).sort((a, b) => b.n - a.n)[0] : undefined, vecchie = via.filter(c => c !== piena);
     for (const c of vecchie) await richiesta('readwrite', s => s.delete(c.k), null);
     return true;
   }
@@ -50,7 +59,7 @@ const CopieLocali = (() => {
     const k = 'g-' + ymd(new Date());
     if (await richiesta('readonly', s => s.getKey(k), undefined as IDBValidKey | undefined) !== undefined) return false;
     const recs = Stato.esportaTutto();
-    if (!elementi(recs)) return false;   // dispositivo vuoto: niente copia che ne nasconda una piena
+    if (!elementi(recs.filter(r => (r.updatedAt || 0) > 1 && r.type !== 'dispositivo'))) return false;   // dispositivo vuoto (i predefiniti hanno data 1): niente copia che ne nasconda una piena
     return scrivi('giorno', JSON.stringify(recs), elementi(recs), k);
   }
   /** Chiamata da Stato.unisci con la fotografia di PRIMA (già in testo: i record si modificano sul posto dopo). */

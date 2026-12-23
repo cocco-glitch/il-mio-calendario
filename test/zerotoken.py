@@ -99,7 +99,7 @@ with sync_playwright() as p:
     st = pg.evaluate("(() => { Stato.salva({ id: 'n-x', type: 'nota', updatedAt: 0, titolo: 't', testo: '', tag: [] }); return Stato.prendi('n-x').acc; })()")
     ok(st == 'seconda.persona@example.com', 'ogni salvataggio porta l\'account: %s' % st)
     dv = pg.evaluate('''async () => { const id = Privacy.idDispositivo(); await Privacy.dispositivo('seconda.persona@example.com'); const d = Stato.prendi(id);
-      let uscito = false; const lo = Drive.logout; Drive.logout = () => { uscito = true; }; d.revocato = true; Stato.salva(d); const r = Privacy.scollegato(); if (r) await Privacy.scollega(); Drive.logout = lo;
+      let uscito = false; const lo = Drive.logout; Drive.logout = () => { uscito = true; }; d.revocato = true; Stato.salva(d); const r = Privacy.scollegato(); if (r) { await Privacy.conAltrui(); await Altrui.scollega(); } Drive.logout = lo;
       return [!!d, r, uscito, Stato.esporta().length]; }''')
     ok(dv[0] and dv[1] is True and dv[2] and dv[3] == 5, 'dispositivo scollegato: alla riapertura cancella tutto ed esce (%s)' % dv)
 print('\n'.join(e for e in err if e.startswith('pageerror'))[:1500]); print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))

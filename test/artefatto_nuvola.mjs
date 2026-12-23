@@ -180,6 +180,11 @@ await t('Drive: elenco di una cartella tradotto (parentId, title), ordinato per 
   vero(m.chiamate[0].server === 'Google Drive' && m.chiamate[0].tool === 'search_files' && m.chiamate[0].input.query === "parentId = 'P' and trashed = false and title contains 'cap'", JSON.stringify(m.chiamate[0]));
   vero(!('orderBy' in m.chiamate[0].input) && j.files.map(x => x.name).join() === 'a.pdf,b.pdf' && j.files[0].webViewLink.includes('/d/1/') && j.files[0].parents[0] === 'P', JSON.stringify(j));
 });
+await t('C-15 (22/12): «solo i miei» tradotto nella sintassi del connettore', async () => {
+  const m = mcpFinto({ search_files: { payload: { files: [] } } }), s = sandbox({ db: dbFinto().db, mcp: m.mcp });
+  await s.A.drive('https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent("trashed = false and name contains 'dati.p' and 'me' in owners"));
+  vero(m.chiamate[0].input.query === "trashed = false and title contains 'dati.p' and owner = 'me'", m.chiamate[0].input.query);
+});
 await t('Drive: più pagine del connettore fino a pageSize', async () => {
   let n = 0;
   const m = mcpFinto({ search_files: () => ({ content: [{ type: 'text', text: JSON.stringify({ files: [F('x' + n, 'f' + n)], nextPageToken: ++n < 3 ? 't' + n : '' }) }] }) });   // senza payload: il testo JSON

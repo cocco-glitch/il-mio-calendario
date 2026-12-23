@@ -418,8 +418,8 @@ const Stato = (() => {
       r.deleted = true;
       this.salva(r);
     },
-    /** Il testo di un altro dispositivo che `resta` non contiene: un appunto a parte (C4-1, C4-3). */
-    altraVersione(resta: Appunto, sua: Appunto): void { const l = altre(resta, UnioneParti.tutta(sua, resta) ? null : UnioneParti.copiaDa(sua)); if (l.length) { traccia(scrivi(l), l); notifica(); } },
+    /** Il testo di un altro dispositivo che `resta` non contiene: un appunto a parte (C4-1, C4-3). true = creato. */
+    altraVersione(resta: Appunto, sua: Appunto): boolean { const l = altre(resta, UnioneParti.tutta(sua, resta) ? null : UnioneParti.copiaDa(sua)); if (l.length) { traccia(scrivi(l), l); notifica(); } return l.some(x => !x.deleted); },
     /** Unisce record esterni (backup/Drive): vince l'updatedAt più recente.
      *  U-007 (D16): `ripristina` riporta il record del backup anche sopra uno più recente; `mancanti` rimette solo ciò che qui
      *  manca o è eliminato. Il record prende updatedAt = ora, così vince anche nella sincronizzazione; con `mancanti` solo se qui era eliminato. */

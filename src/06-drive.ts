@@ -205,15 +205,13 @@ const Drive = (() => {
     const q = "name = '" + nome.replace(/'/g, "\\'") + "' and '" + parent + "' in parents and trashed = false" + (cart ? " and mimeType = 'application/vnd.google-apps.folder'" : '');
     return ((await api('files', { query: { q, fields: 'files(id,name,createdTime)', orderBy: 'createdTime', spaces: 'drive' } })).files || []).map((f: { id: string }) => f.id);
   }
-  /** C-3 (22/12): c'è UN dati.json, lo stesso per tutti i dispositivi: il più vecchio fuori dal cestino. Prima, se il file spariva o due dispositivi
-   *  entravano insieme, ognuno creava il suo e restavano separati per sempre, tutti «Sincronizzato». Aggiorna cartelle e idDati; ritorna gli altri file da
-   *  unire (doppioni, anche di una seconda cartella dell'app, e quello usato finora se è nel cestino) con `mio` = si può rinominare. Non elimina mai niente. */
-  async function ritrova(): Promise<{ id: string; mio: boolean }[]> {
-    const app = await omonimi(CARTELLA_APP, 'root', true), prima = idDati, dati: string[] = [];
+  /** C-3 (22/12): un solo dati.json per tutti i dispositivi (Doppioni, 07-doppioni.ts). Aggiorna cartelle e idDati; ritorna gli altri file da unire. */
+  async function ritrova(): Promise<FileDati[]> {
+    const prima = idDati, x = await caricaFontiDrive().then(() => Doppioni.trova(), () => null);
+    if (!x) { await preparaCartelle(); if (!idDati) { const f = await trovaFile('dati.json', idCartella('dati')); if (f) { idDati = f.id; LS.set('idDati', idDati); } } return []; }   // file dell'app non arrivato: come prima, senza cercare doppioni
+    const { app, dati } = x;
     if (app[0] !== cartelle.app) cartelle = {}; else delete cartelle.ponte;   // la cartella del ponte si ricerca: due diverse separano anche Claude
-    await preparaCartelle();
-    for (const a of app.length ? app : [cartelle.app]) for (const d of await omonimi('dati', a, true)) dati.push(...await omonimi('dati.json', d));
-    idDati = dati[0] || ''; LS.set('idDati', idDati);
+    await preparaCartelle(); idDati = dati[0] || ''; LS.set('idDati', idDati);
     return dati.slice(1).map(id => ({ id, mio: true })).concat(prima && !dati.includes(prima) ? [{ id: prima, mio: false }] : []);
   }
   /** Trova (o crea) una cartella per nome dentro `parent`. */
@@ -278,11 +276,12 @@ const Drive = (() => {
     return out;
   }
   /** Cerca file nel Drive (sola lettura): per nome, opzionalmente per tipo. Più recenti prima. */
-  async function cerca(testo: string, mime?: string): Promise<{ id: string; name: string; mimeType: string; webViewLink: string; modifiedTime: string }[]> {
+  async function cerca(testo: string, mime?: string, miei = false): Promise<{ id: string; name: string; mimeType: string; webViewLink: string; modifiedTime: string }[]> {
     // v0.18: con mime = cartella cerca solo cartelle (import di mazzi), altrimenti solo file
     let q = "trashed = false";
     q += mime ? " and mimeType = '" + mime + "'" : " and mimeType != 'application/vnd.google-apps.folder'";
     if (testo.trim()) q += " and name contains '" + testo.trim().replace(/\\/g, '').replace(/'/g, "\\'") + "'";
+    if (miei) q += " and 'me' in owners";   // C-15 (22/12): i file del ponte condivisi da un altro account non sono i miei
     const r = await api('files', { query: { q, fields: 'files(id,name,mimeType,webViewLink,modifiedTime)', orderBy: 'modifiedTime desc', pageSize: '40' } });
     return r.files || [];
   }
@@ -298,8 +297,8 @@ const Drive = (() => {
     return out;
   }
   /** v0.11: cerca cartelle per nome (sola lettura). */
-  async function cercaCartelle(testo: string): Promise<{ id: string; name: string }[]> {
-    const q = "trashed = false and mimeType = 'application/vnd.google-apps.folder' and name contains '" + testo.replace(/'/g, "\\'") + "'";
+  async function cercaCartelle(testo: string, miei = false): Promise<{ id: string; name: string }[]> {
+    const q = "trashed = false and mimeType = 'application/vnd.google-apps.folder' and name contains '" + testo.replace(/'/g, "\\'") + "'" + (miei ? " and 'me' in owners" : '');
     const r = await api('files', { query: { q, fields: 'files(id,name)', pageSize: '20' } });
     return r.files || [];
   }
@@ -311,7 +310,18 @@ const Drive = (() => {
   }
 
   // ---------- Backup giornaliero ----------
+  let copiaKo = 0;   // C-9: quando è fallita l'ultima copia del giorno (si riprova dopo un'ora)
+  /** C-9 (22/12): la copia del giorno che non riesce (di solito spazio di Drive pieno) si dice, ma non ferma la sincronizzazione. */
   async function backupSeServe(testoAttuale: string): Promise<void> {
+    if (Date.now() - copiaKo < 36e5) return;
+    try { await backup(testoAttuale); }
+    catch (e) {
+      if (/NOLOGIN|failed to fetch/i.test(String((e as Error)?.message))) throw e;   // senza accesso o rete non passa nemmeno il resto
+      copiaKo = Date.now(); Registro.errore('sync', e, 'avviso', ['copia del giorno su Drive non riuscita']);
+      avviso('Copia di sicurezza di oggi non fatta su Drive: ' + IA.leggibile(e, true) + '. Le modifiche si sincronizzano lo stesso.', 9000);
+    }
+  }
+  async function backup(testoAttuale: string): Promise<void> {
     const oggiK = ymd(new Date());
     if (LS.get('ultimoBackup', '') === oggiK) return;
     const dir = idCartella('backup');
@@ -406,13 +416,10 @@ const Drive = (() => {
           const f = await trovaFile('dati.json', idCartella('dati')); idDati = f ? f.id : ''; LS.set('idDati', idDati);
           continue;
         }
+        const suDrive = new Map(remoti.map(r => [r.id, r.updatedAt || 0]));   // C-8: compresi quelli di un altro account, se no il file intero ripartiva a ogni apertura
         remoti = remoti.filter(r => !(r as any).acc || (r as any).acc === stato.email.toLowerCase());
         if (!invariato) Stato.unisci(remoti);
-        for (const f of doppi.splice(0)) {   // C-3: anche i record dei doppioni; il file si rinomina solo dopo aver spedito l'unione
-          const m = f.mio && await firmaDati(f.id).catch(() => ''), j = await scaricaTesto(f.id).then(t => JSON.parse(t), () => null), l: Rec[] = Array.isArray(j) ? j : j?.records;
-          if (!Array.isArray(l) || Number(j.schemaVersion) > SCHEMA) continue;
-          Stato.unisci(l.filter(r => !(r as RecAcc).acc || (r as RecAcc).acc === stato.email.toLowerCase())); uniti++; if (m) daRinominare.push([f.id, m]);
-        }
+        if (doppi.length) { const u = await Doppioni.unisci(doppi.splice(0), stato.email); uniti += u.n; daRinominare.push(...u.dopo); }   // il file in più si rinomina solo dopo aver spedito l'unione
         const scollegato = Privacy.scollegato();   // C-6 (22/12): prima si spedisce ciò che è solo qui, poi si svuota (sotto)
         if (!scollegato) Privacy.dispositivo();
         await Privacy.pulisciAltrui(stato.email);
@@ -423,7 +430,7 @@ const Drive = (() => {
         if (giro === 0 && !solaLettura) void Privacy.conProteggi().then(() => Proteggi.caricaAudio(), () => 0);   // D: registrazioni audio → «Lezioni audio»
         if (solaLettura) { noto = null; break; }
         // 3. se ho qualcosa di più nuovo del remoto, ricarico
-        const remotiMap = invariato && base ? base.agg : new Map(remoti.map(r => [r.id, r.updatedAt || 0]));
+        const remotiMap = invariato && base ? base.agg : suDrive;
         quando = Date.now(); spedito = improntaDati();
         const miei = Stato.esportaTutto();   // P0-4: anche i record messi da parte, se no dati.json li perde
         const daSpedire = miei.some(r => (r.updatedAt || 0) > (remotiMap.get(r.id) || 0));
@@ -440,10 +447,11 @@ const Drive = (() => {
         if (nuovo && giro < 3 && (doppi = await ritrova()).length) { noto = null; continue; }   // un altro l'ha creato nello stesso momento
         break;
       }
-      if (!solaLettura) for (const [id, m] of daRinominare) if (await firmaDati(id).catch(() => '') === m)   // cambiato nel frattempo: si riunisce alla prossima apertura
-        await api('files/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'dati-unito-' + ymd(new Date()) + '-' + hm(new Date()).replace(':', '') + '.json' }), query: { fields: 'id' } }).catch(e => console.warn('Drive: doppione non rinominato', e));
-      if (uniti) avviso('Su Drive i dati erano in più file: li ho uniti in uno. Niente è stato eliminato.', 8000);
-      if (Privacy.scollegato() && !(solaLettura && nonSpediti(stato.email))) { await Privacy.scollega(); return; }
+      if (uniti) await Doppioni.rinomina(solaLettura ? [] : daRinominare);
+      if (Privacy.scollegato() && !(solaLettura && nonSpediti(stato.email))) {
+        await Privacy.conAltrui(); const manca = await Altrui.scollega(); if (manca) cambia('errore', 'Dispositivo scollegato, ma non ancora su Drive: ' + manca + '. Riprovo alla prossima sincronizzazione, poi cancello i dati da qui.');
+        return;
+      }
       LS.set('spedito', { e: stato.email.toLowerCase(), f: solaLettura ? '' : spedito, t: quando });
       applicaTema();
       if (solaLettura) {
@@ -547,7 +555,7 @@ const Drive = (() => {
     /** U-116: «Sincronizza ora» (Altro e menu del tasto Altro): sincronizza; apre l'accesso a Google solo se serve davvero. */
     syncOra(): void { ponteSubito = true; if (serveAccesso) login(); else void sincronizza(false); },
     nonSpediti, caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
-    elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
+    omonimi, firmaDati, elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
     get collegato() { return !!stato.email; },
     get lettura() { return lettura; },
     primaSync, finePrima, get primaFatta() { return fatta(); },

@@ -15,12 +15,12 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 
-CATTURA = """async ([nome, carte]) => { await caricaChunk('backup.js', () => typeof Backup !== 'undefined');
+CATTURA = """async ([nome, carte]) => { await caricaChunk('carte-pilota.js', () => typeof esportaMazzo !== 'undefined');
   const m = Carte.nuovoMazzo(nome); Carte.riempi(m.id, carte);
   const file = [], o = URL.createObjectURL, c = HTMLAnchorElement.prototype.click, attese = [];
   URL.createObjectURL = b => { const x = { testo: '' }; file.push(x); attese.push(b.text().then(t => x.testo = t)); return 'blob:x' + file.length; };
   HTMLAnchorElement.prototype.click = function () { file[file.length - 1].nome = this.download; };
-  try { Backup.esportaMazzo(m); } finally { URL.createObjectURL = o; HTMLAnchorElement.prototype.click = c; }
+  try { esportaMazzo(m); } finally { URL.createObjectURL = o; HTMLAnchorElement.prototype.click = c; }
   await Promise.all(attese); return file; }"""
 
 with sync_playwright() as p:
