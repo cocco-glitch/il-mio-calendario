@@ -393,3 +393,6 @@
 ## 19:47Z
 - UTENTE, iPad vero (foto Figura 4.11): il tocco funziona ma NON è quello che aveva chiesto. Vuole l’APERTURA AUTOMATICA: la figura si apre quando Wind la nomina e rientra quando ha finito di descriverla, con transizione d’entrata e d’uscita. «Solo col tocco per ora» è SUPERATO. A E come prima voce dopo la prova in corso: schizzo da mostrare all’utente prima del codice. Idea di B: spezzare il paragrafo in righe attorno alla figura e fare la transizione nel silenzio fra le righe, così su iPad la voce non si interrompe. Da guardare: rettangolo verde dentro la figura.
 - A: de44e891, forme lunghe chiuse (12 false su 12 respinte nella prova di B, 12 vere su 12, chiedi.mjs 265/265, banchi 2 e 3 identici). Mancano ancora settimane e riga sui conti; CI annullata, arriva un hash nuovo. C: CI 51417938389 su 8a5e6bcf VERDE.
+
+## 19:47Z
+- E, apertura automatica: schizzo in 25–35 minuti da 19:47Z; codice dopo il sì dell’utente 40–60 minuti, più pre-push e CI (12–14). Da provare: gapBeforeMs rispettato, ridisegno nel silenzio su iPad (solo su iPad vero), ascolto senza «Per frase». Prova «una chiamata»: assaggio fatto, proiezione 662–715 mila token, sotto 750; tre agenti in corso.
