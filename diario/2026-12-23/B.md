@@ -247,3 +247,7 @@
 - PROVA CIECA banco 3 su 661d1b9e (D): 10 giuste, 1 incompleta (domanda mista: ignora la stanchezza), 1 sbagliata per la lingua (domanda in inglese, risposta in italiano: è scritto così nelle istruzioni, decide l'utente). Calcoli 6/6. Limite: un giro solo; 1 su 12 è compatibile con un errore vero fino al 34%.
 - «Chiedi a Wind»: istruzioni e controlli congelati fino alla messa online. Dopo: domanda mista, conversioni nei conti, differenze fra numeri della pagina.
 - CHIESTO all'utente: figure solo col tocco per ora; lingua delle risposte.
+
+## 18:07Z
+- SEGNALAZIONE DELL’UTENTE: Ricalcola toglie 45 voci di Biologia. Quattro cause nel codice, due riprodotte su un piano finto: diario/progetti/2026-12-23-ricalcola/progetto.md. Passo 1 (calcolo) a C; passo 2 (aspetto, più piani) dopo la scelta dell’utente. Online solo col suo ok.
+- Restano da avere: lingua delle risposte di Wind, figure solo col tocco.
