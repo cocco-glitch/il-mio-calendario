@@ -141,7 +141,7 @@ const FigureLibro = (() => {
   const dida = (d: string): (string | HTMLElement)[] => { const m = d.match(/^((?:fig|tab)[a-z]*\.?\s*[\dIVX]+(?:[.\-–]\d+)*\.?)\s*/i);
     return m ? [h('b', null, m[1]), ' ' + d.slice(m[0].length)] : [d]; };
   /** Mette le figure del concetto nella lezione: ognuna subito dopo il primo paragrafo di `testo` che la nomina («Figura 7.34»,
-   *  «Fig. 3.2», «Table 1»), le altre in `fondo`. Una nuova chiamata annulla quella prima (cambio di concetto o di livello). */
+   *  «Fig. 3.2», «Table 1»: tipo e numero, la Tabella 2.1 non è la Figura 2.1), le altre in `fondo`. Una nuova chiamata annulla quella prima (cambio di concetto o di livello). */
   async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[]): Promise<void> {
     const g = ++giro, fs = await delConcetto(lib, pagine);
     if (g !== giro) return;
@@ -152,7 +152,7 @@ const FigureLibro = (() => {
         h('span.lz-dida', null, ...dida(f.dida), ' ', h('span.linguetta', null, 'p. ' + f.s)));
       b.onclick = () => void f.img.then(u => u ? zoom(b, u, { dida: f.dida, s: f.s, apri: () => apriLibroA(lib, f.s) }) : apriLibroA(lib, f.s));
       void f.img.then(u => { if (u) b.prepend(h('img', { src: u, alt: '' })); });
-      const re = f.num && new RegExp('\\b(fig(ura|ure)?|tab(ella|le)?)\\.?\\s*' + f.num.replace(/[.\-–]/g, '[.\\-–]') + '(?!\\d|[.\\-–]\\d)', 'i');
+      const re = f.num && new RegExp('\\b' + (/^tab/i.test(f.dida) ? 'tab(ella|le)?' : 'fig(ura|ure)?') + '\\.?\\s*' + f.num.replace(/[.\-–]/g, '[.\\-–]') + '(?!\\d|[.\\-–]\\d)', 'i');
       const p = re && ps.find(x => re.test(x.textContent || ''));
       if (p) p.after(b); else fondi.push(b);
     }
