@@ -16,8 +16,9 @@ const vera=window.fetch; window.__n=0; window.__ferma=0; window.__corso=0;
 window.fetch=async(url,o={})=>{ const u=String(url); if(!u.includes('googleapis.com')) return vera(url,o);
  let c=o.body||''; if(o.body instanceof FormData) c=JSON.stringify({meta:JSON.parse(await o.body.get('metadata').text()),testo:await o.body.get('file').slice(0,3e5).text()}); else if(typeof c!=='string') c='(byte) '+new TextDecoder().decode(new Uint8Array(c.buffer||c).slice(0,200));
  const t=(new Headers(o.headers||{}).get('Authorization')||'').replace('Bearer ',''); const conta=window.__conta&&t==='uno'&&!u.includes('/userinfo');
- __corso++; try { const [st,x]=await __drv(t,o.method||'GET',u,String(c)); if(conta&&++__n===window.__passo){ window.__ferma=1; await new Promise(k=>{ window.__via=k; }); }
- return new Response(st===204?null:x,{status:st,headers:{'content-type':'application/json',...(u.includes('uploadType=resumable')?{Location:'https://www.googleapis.com/upload/drive/v3/files?ripresa=1'}:{})}}); } finally { __corso--; } };"""
+ __corso++; try { const [st,x]=await __drv(t,o.method||'GET',u,String(c)); const qui=conta&&++__n===window.__passo; if(qui&&!window.__corpo){ window.__ferma=1; await new Promise(k=>{ window.__via=k; }); }
+ const aMeta=()=>new ReadableStream({async pull(c){ window.__ferma=1; await new Promise(k=>{ window.__via=k; }); c.enqueue(new TextEncoder().encode(x)); c.close(); }});   // la risposta è arrivata, il contenuto no
+ return new Response(st===204?null:qui&&window.__corpo?aMeta():x,{status:st,headers:{'content-type':'application/json',...(u.includes('uploadType=resumable')?{Location:'https://www.googleapis.com/upload/drive/v3/files?ripresa=1'}:{})}}); } finally { __corso--; } };"""
 OP = {
  'ponte, invio': "async () => { __ponte.forse(Date.now() + 1e8, true).then(x => { __fine = String(x); }); }",
  'ponte, lettura da Claude': "async () => { __ponte.daClaude().then(x => { __fine = 'uniti ' + x; }, e => { __fine = e.message; }); }",
@@ -28,9 +29,23 @@ OP = {
  'appunto su Drive': "async () => { Appunti.suDrive({ id: 'ap-x', type: 'appunto', updatedAt: 1, titolo: 'MARCA-UNO', testo: 'MARCA-UNO' }).then(() => { __fine = 'ok'; }, e => { __fine = e.message; }); }",
  'specchio di Google Calendar': "async () => { imp().gcal = true; localStorage.removeItem('imc-gcal-inviati'); GCal.allinea(true).then(x => { __fine = 'inviati ' + x; }, e => { __fine = e.message; }); }",
 }
+# letture: ciò che UNO ha chiesto non deve entrare nei dati, nelle chiavi o nel lettore di DUE. Due modi: fermata prima della risposta e a metà del contenuto
+LEGGI = {
+ 'lettura di appunti importati': "async () => { await caricaChunk('biblioteca-appunti.js', () => typeof appuntiDaDrive !== 'undefined'); appuntiDaDrive([{ id: __id.md, name: 'a.md' }, { id: __id.md2, name: 'b.md' }]).then(n => { __fine = 'importati ' + n; }, e => { __fine = e.message; }); }",
+ 'lettura dei pacchetti di studio': "async () => { Studio.caricaDaDrive().then(n => { __fine = 'trovati ' + n; }, e => { __fine = e.message; }); }",
+ 'lettura delle chiavi AI': "async () => { IA.impostaChiave('groq', ''); Spiega.pronta().then(si => { __fine = 'chiave ' + si; }, e => { __fine = e.message; }); }",
+ 'lettura di un PDF': "async () => { PdfCache.prendi(__id.pdf).then(x => { __fine = 'byte ' + x.length; }, e => { __fine = e.message; }); }",
+}
+SEMINA = """async () => { const st = Drive.idCartella('studio'), mette = (n, d, t) => Drive.carica(n, d, t, 'application/json');
+ window.__id = { md: await mette('a.md', st, '# MARCA-UNO appunto\\n\\ntesto MARCA-UNO'), md2: await mette('b.md', st, '# MARCA-UNO due\\n\\naltro MARCA-UNO'), pdf: await mette('MARCA.pdf', st, 'MARCA-UNO '.repeat(400)) };
+ await mette('piano.json', st, JSON.stringify({ formato: 'pacchetto-studio', versione: 1, tipo: 'piano', id: 'piano-uno', titolo: 'MARCA-UNO piano', aggiornato: '2030-01-01', giorniTeoria: 1, giorni: [] }));
+ await mette('chiave-ai.json', Drive.idCartella('dati'), JSON.stringify({ v: 2, chiavi: { groq: 'gsk_MARCA' } })); }"""
+RESTI = """async () => { const o = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (localStorage.getItem(k).includes('MARCA')) o.push(k); } return o; }"""
+SOLO = os.environ.get('SOLO', '')   # SOLO=lettura: solo le operazioni con quella parola nel nome
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for nome, op in OP.items():
+    for nome, op, corpo_lento in [(n, o, 0) for n, o in OP.items()] + [(n, o, k) for n, o in LEGGI.items() for k in (0, 1)]:
+        if SOLO not in nome: continue
         passi = dentro = 0; male = []; esiti = set()
         for passo in range(1, 30):
             due = {'uno': Drive(), 'due': Drive()}; due['due'].n = 5000; log = []
@@ -49,7 +64,8 @@ with sync_playwright() as p:
             if nome == 'ponte, lettura da Claude':   # un invio di Claude nella cartella di UNO
                 q.evaluate("async () => { const cart = await Drive.sottocartella('ponte'); await Drive.carica('claude.s1.p1.json', cart, JSON.stringify({ formato: 'imc-ponte-claude-1', serie: 's1', salvatoIl: new Date().toISOString(), parte: 0, parti: 1, da: 0, records: [{ id: 'da-claude', type: 'appunto', updatedAt: Date.now(), titolo: 'MARCA-UNO', testo: '' }] }), 'application/json'); }")
             q.evaluate("async () => { await Stato.scritto(); await Drive.sincronizza(false); }"); q.wait_for_function("() => Drive.stato.sync === 'ok' && __corso === 0", timeout=20000)
-            q.evaluate("n => { window.__fine = ''; window.__passo = n; __n = 0; window.__conta = 1; }", passo); q.evaluate(op)
+            if nome in LEGGI: q.evaluate(SEMINA)
+            q.evaluate("([n, lento]) => { window.__fine = ''; window.__passo = n; __n = 0; window.__conta = 1; window.__corpo = lento; }", [passo, corpo_lento]); q.evaluate(op)
             q.wait_for_function('() => __ferma || __fine', timeout=30000)
             if not q.evaluate('() => __ferma'): esiti.add(q.evaluate('() => __fine')); c.close(); break   # l'operazione ha meno richieste di così
             passi += 1; q.evaluate("() => { Drive.logout(); __chi = 'due'; Drive.login(); }")
@@ -60,9 +76,10 @@ with sync_playwright() as p:
                 if t == 'due' and ('MARCA' in corpo or 'cal-uno' in u or re.search(r'\b(' + '|'.join(suoi) + r')\b', u + corpo)): male.append('%d %s %s' % (passo, m, u.split('googleapis.com')[1][:50]))
             if 'MARCA' in json.dumps([x.get('body', '') + x['name'] for x in due['due'].f.values()]): male.append('%d nel Drive di DUE' % passo)
             if entrato and q.evaluate("() => Stato.esporta().some(r => JSON.stringify(r).includes('MARCA'))"): male.append('%d dati di UNO in quelli di DUE' % passo)
+            if entrato and nome in LEGGI: male += ['%d resta %s' % (passo, x) for x in q.evaluate(RESTI)]; f = q.evaluate('() => __fine'); male += ['%d %s consegnati a DUE' % (passo, f)] if f.startswith('byte') else []
             if pe: male.append('errore di pagina ' + pe[0])
             c.close()
-        ok(passi > 0 and not male, '%s: fermata in ognuna delle %d richieste (DUE entrato in %d), con lui non parte niente di UNO %s; senza interruzioni finisce (%s)' % (nome, passi, dentro, male[:3], ', '.join(esiti)))
+        ok(passi > 0 and not male, '%s: fermata in ognuna delle %d richieste (DUE entrato in %d), con lui non parte niente di UNO %s; senza interruzioni finisce (%s)' % (nome + (', a metà del contenuto' if corpo_lento else ''), passi, dentro, male[:3], ', '.join(esiti)))
     b.close()
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)

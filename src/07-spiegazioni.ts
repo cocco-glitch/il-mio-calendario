@@ -31,8 +31,8 @@ const Spiega = (() => {
   async function recuperaDaDrive(): Promise<boolean> {
     if (chiave() || !Drive.pronto) return false;
     try {
-      await Drive.preparaCartelle(); const f = await Drive.trovaFile(FILE_K, Drive.idCartella('dati')); if (!f) return false;
-      const d = JSON.parse(await Drive.scaricaTesto(f.id)); if (!d) return false;
+      const D = Drive.per(); await D.preparaCartelle(); const f = await D.trovaFile(FILE_K, D.idCartella('dati')); if (!f) return false;
+      const d = JSON.parse(await D.scaricaTesto(f.id)); if (!d) return false;
       // v0.46: { groq, modello, v:2, chiavi:{groq, gemini} } — se c'è `chiavi` vale quello, altrimenti il vecchio { groq }
       const ch: Record<string, string> = d.v === 2 && d.chiavi ? d.chiavi : { groq: d.groq };
       if (!/^gsk_/.test(ch.groq || '')) return false;

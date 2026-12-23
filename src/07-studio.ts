@@ -195,14 +195,14 @@ const Studio = (() => {
    *  Legge prima i candidati migliori; accetta file singoli, elenchi o raccolte {pacchetti:[…]}. */
   let ultimiTrovati: { nome: string; cartella: string; tipo: string; titolo: string }[] = [];
   async function caricaDaDrive(avanzamento?: (t: string) => void): Promise<number> {
-    await Drive.preparaCartelle();
+    const D = Drive.per(); await D.preparaCartelle();   // dell'account di adesso, fino all'ultimo pacchetto importato
     let n = 0; const visti = new Set<string>(); ultimiTrovati = [];
     // K-19 (09/12): fuori dalla cartella dell'app i pacchetti trovati si importano solo dopo la conferma (`dopo`); letture a lotti di 6 in parallelo
     const prova = async (id: string, nome: string, cartella: string, par?: string, mod?: string, dopo?: (() => void)[]): Promise<boolean> => {
       if (visti.has(id)) return false; visti.add(id);
       const noto = MemoriaIA.migliori('ricerca', 'pacchetto', 200).find(x => x.v && x.v.id === id);
       if (noto && mod && noto.v.modifiedTime === mod && noto.v.importato) { ultimiTrovati.push(...(noto.v.titoli || []).map((t: any) => ({ nome, cartella, tipo: t.tipo, titolo: t.titolo }))); return true; }   // invariato: non lo riscarico
-      let j: any; try { j = JsonAI.leggiFile(await Drive.scaricaTesto(id)); } catch (e) { console.warn('Studio: pacchetto non scaricato', e); return false; } if (!j) return false;
+      let j: any; try { j = JsonAI.leggiFile(await D.scaricaTesto(id)); } catch (e) { console.warn('Studio: pacchetto non scaricato', e); return false; } if (!j) return false;
       const lista = Array.isArray(j) ? j : j && Array.isArray(j.pacchetti) ? j.pacchetti : [j];
       let buoni = 0;
       const fa = () => { for (const c of lista) if (c && c.formato === 'pacchetto-studio') { buoni++; if (importa(c)) n++; ultimiTrovati.push({ nome, cartella, tipo: c.tipo, titolo: c.titolo || c.id }); }
@@ -212,14 +212,14 @@ const Studio = (() => {
       fa(); return buoni > 0;
     };
     // 1) la cartella dell'app (veloce)
-    for (const f of await Drive.elencaTutti(Drive.idCartella('studio'))) if (/\.json$/i.test(f.name)) await prova(f.id, f.name, 'Calendario personale/studio');
+    for (const f of await D.elencaTutti(D.idCartella('studio'))) if (/\.json$/i.test(f.name)) await prova(f.id, f.name, 'Calendario personale/studio');
     // 2) tutto il Drive, in ordine di probabilità
     avanzamento && avanzamento('Cerco i pacchetti in tutto il Drive…');
     const scarti = new Set(MemoriaIA.migliori('ricerca', 'nonpacchetto', 300).map(x => x.k));
     const cand = (await Trova.pacchetti()).filter(c => c.punti > 5 && !scarti.has(c.id)).slice(0, 60);
     const dopo: (() => void)[] = [];
     for (let i = 0; i < cand.length; i += 6) { avanzamento && avanzamento('Controllo ' + Math.min(i + 6, cand.length) + '/' + cand.length + '…'); await Promise.all(cand.slice(i, i + 6).map(c => prova(c.id, c.name, c.cartella || '', c.parents && c.parents[0], c.modifiedTime, dopo))); }
-    if (dopo.length && await chiedi('Ho trovato ' + dopo.length + ' file con pacchetti di studio nel tuo Drive', [{ testo: 'Importa', valore: '1' }, { testo: 'Non ora', valore: '' }], 'Sono fuori dalla cartella dell\'app: li importo nello Studio?')) dopo.forEach(f => f());
+    if (dopo.length && await chiedi('Ho trovato ' + dopo.length + ' file con pacchetti di studio nel tuo Drive', [{ testo: 'Importa', valore: '1' }, { testo: 'Non ora', valore: '' }], 'Sono fuori dalla cartella dell\'app: li importo nello Studio?')) { D.per(); dopo.forEach(f => f()); }
     return n;
   }
   const trovati = () => ultimiTrovati;
@@ -471,7 +471,7 @@ const PdfCache = (() => {
     return v;
   }
   async function prendi(id: string, avanz?: (fatti: number, tot: number) => void, versione?: string, soloLocale=false): Promise<Uint8Array> {
-    const c = await cache(), u = uso();
+    const D = Drive.per(), c = await cache(), u = uso();
     if (versione === undefined && !id.startsWith('locale-')) versione = await versioneDrive(id, u, !soloLocale && navigator.onLine);
     const k = chiave(id, versione);
     const vecchia = c && await c.match(url(k));
@@ -479,12 +479,13 @@ const PdfCache = (() => {
     const sorg = id.startsWith('locale-') ? copiaDrive(id) : id;   // intervento A: un PDF del dispositivo con la copia in «Biblioteca app» si riscarica da lì
     if (soloLocale || !sorg) throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.');
     let r: Response;   // R6 (U-042): richiesta firmata dentro Drive, il token non passa di qui
-    try { r = await Drive.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(sorg) + '?alt=media'); }
+    try { r = await D.firma('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(sorg) + '?alt=media'); }
     catch (e) { if (String((e as Error)?.message) === 'NOLOGIN') throw new Error('Accedi a Google per scaricare il PDF.'); throw e; }
     if (!r.ok || !r.body) throw new Error('Download non riuscito (' + r.status + ').');
     const tot = parseInt(r.headers.get('content-length') || '0', 10), pezzi: Uint8Array[] = [], lettore = r.body.getReader();
     let fatti = 0;
     for (;;) { const { done, value } = await lettore.read(); if (done) break; pezzi.push(value); fatti += value.length; if (avanz) avanz(fatti, tot); }
+    D.per();   // letto a pezzi: firma non vede la fine, e il PDF di UNO non resta qui per DUE
     const tutto = new Uint8Array(fatti); let pos = 0; for (const p of pezzi) { tutto.set(p, pos); pos += p.length; }
     // 16/12: registro e sfratto in fila (pezzo aperto e successivo in anticipo scaricano insieme: prima si sovrascrivevano il registro)
     if (c) await (fila = fila.then(async () => {
