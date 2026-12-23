@@ -261,3 +261,7 @@
 
 ## 18:09Z
 - F: scelta dell’aspetto di Wind pronta, b110402b, CI 51402785291 in corso; app.js −15 B, wind-aspetto 7.103/7.168. Prima di uscire: niente Wind standard per un attimo all’apertura. ORDINE SU MAIN: E (rimandi, figure, Tutti i libri) → A (Chiedi a Wind) → F (unisce il ramo di A). C, Ricalcola: da main, si inserisce quando è pronto.
+
+## 18:09Z
+- DECISIONI DELL'UTENTE («si a tutte e 3»): (1) Ricalcola via B, anteprima «Già fatti, Restano, Fuori» correggibile e ore della giornata condivise fra tutti i piani attivi; (2) Wind risponde sempre in italiano, col termine inglese accanto; (3) figure solo col tocco per ora. Nessuna delle tre è un ok a pubblicare.
+- C: passo 2 di Ricalcola assegnato dopo il passo 1. E: apertura guidata ferma. A: istruzioni invariate, prova cieca 11 giuste + 1 incompleta su 12.

@@ -14,4 +14,5 @@
 - Personalizzata: niente tetto analitico né riempitivo finché c'è studio in coda; resta una riga di avviso. I livelli 1–3 non cambiano.
 - Stima e calendario devono concordare: se la stima dice «ci sta», 0 lezioni fuori. Test che lo controlli.
 - Ricalcola non riapplica da solo un gradino se le ore o la data cambiano: rifà la stima.
-## Passo 2 (aspetto e più piani): aspetta la scelta dell'utente
+## Passo 2 (aspetto e più piani): l'utente ha scelto la via B (23/12, «si a tutte e 3»)
+Anteprima prima di salvare con «Già fatti, Restano, Fuori», correggibile; ore della giornata condivise fra tutti i piani attivi in base al lavoro rimasto e ai giorni che mancano; gradini solo se le ore non bastano, mai riapplicati da soli; Annulla prima e dopo.
