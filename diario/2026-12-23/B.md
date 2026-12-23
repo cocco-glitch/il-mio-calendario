@@ -340,3 +340,6 @@
 
 ## 19:16Z
 - Due rossi di CI, tutti e due del TEST e non dell’app: file_multipli su A (cercava testo con spazi in strumenti-quiz.js, ora senza spazi) e quizpiano_pdf_grande su C (corsa: legge le textarea prima che arrivi il quiz leggero; riprodotto anche su main, 1 su 3). Correzioni provate da B e girate ad A e C, controlli invariati. LEZIONE per B: contare le righe FAIL non basta, un test che si ferma prima ne ha 0: guardare il codice di uscita.
+
+## 19:17Z
+- D su 4033056b: unione con main SÌ, conti NO (banco cieco 8/10, soglia 9/10 fissata prima; casi noti 23/24; catene 7/7 e 0/7). DECISO: riga «Dal tuo messaggio…» per OGNI numero che viene solo dallo studente. Ad A tre punti per categoria, nessun caso; poi una CI sola con CONSTRAINTS.md e i due test. D scrive un banco cieco nuovo prima dell’hash.
