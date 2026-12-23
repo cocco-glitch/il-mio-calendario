@@ -38,7 +38,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
 - 2.6 `da verificare` (utente, iPad) Banca nell'artefatto: aprire un quiz delle 217 schede.
 
 ## 3. Wind che legge e «Il tuo Wind» · F
-- 3.1 `in corso` `8b27c604`: leggio, libro, occhi; stile, colori e accessori; cambio voce che riprende da solo. CI 51439072539.
+- 3.1 `in corso` `8b27c604`: leggio, libro, occhi; stile, colori e accessori; cambio voce che riprende da solo. CI 51439072539 ROSSA per un controllo: a 360 px con testo grande qualcosa accanto a «Pausa» è tagliato (`lezione_orizzontale` I). A F.
 - 3.2 `aspetta` Ricalcola online → unione, CI, sì di D, foto dell'app vera all'utente → `ok`.
 - 3.3 `da fare` **Blindare voce e mascotte in lezione**: elenco in preparazione da F. Punti noti: voce con lo schermo bloccato (utente, iPad); «Accendi l'audio» anche in quiz e flashcard; voce che rilegge il paragrafo dopo «C'è un errore?».
 

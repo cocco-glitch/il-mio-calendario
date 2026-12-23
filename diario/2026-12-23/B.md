@@ -549,3 +549,6 @@
 
 ## 21:26Z
 - UTENTE: «mostrami lo schizzo della personalità quando arriva il suo turno». Segnato in 8.1.
+
+## 21:26Z
+- F: CI di 8b27c604 rossa solo su lezione_orizzontale I (360 px, testo 1,25, elemento vuoto tagliato in «Pausa»). Rimandata a F, voce 3.1.
