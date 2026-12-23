@@ -556,3 +556,6 @@
 ## 21:28Z
 - D su 1493da13: NO per i tre difetti già noti (in correzione da C); resto a posto, unione compresa. D su 8b27c604 (F): NO solo per la CI, causa misurata (occhi, 2,4 px); cambio voce 10/10; manca «Il tuo Wind».
 - Chiarito con D: occhi spenti di partenza SOLO su iPhone e iPad, come approvato dall’utente; il codice è giusto.
+
+## 21:28Z
+- E: CI di 6bff4dc5 tutta verde. Trovato un errore già online (due PDF con la stessa «Figura 2.1»), corretto in locale, voce 4.1.a. D aspetta la testa nuova. figure-libro.js: 19 byte liberi.
