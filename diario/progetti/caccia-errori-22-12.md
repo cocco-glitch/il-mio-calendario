@@ -166,3 +166,11 @@ Velocità, online contro ramo, 3 coppie alternate: Oggi 57/67/51 contro 66/53/55
 Limite dichiarato: una scheda congelata dal sistema che si sveglia e scrive più di 3 secondi dopo «Cancella i dati» può ancora lasciare un record.
 
 Seconda verifica di D (e00505fb): S-1, Z-1, Z-3 chiusi, parere favorevole. Trovato da B leggendo: «Cancella i dati» ed «Esci e cancella» che falliscono non dicevano niente (l'utente credeva di aver cancellato). Chiuso in 74b0513, rosso prima e verde dopo.
+
+### A-2, A-4, A-16: riparati (A, bb05a5f; due ritocchi di B, d439e94c)
+
+- A-2: «Dimensione testo» arriva a fogli, conferme, lezione, quiz, menu e avvisi. A grandezza normale non cambia niente. Restano com'erano, apposta: tour, calcolatrice, fogli a mano, mappe, telefono di traverso.
+- A-4: a 1,25 il timer copriva 14 px della barra delle schede; ora sta sopra.
+- A-16: due tocchi rapidi su «Successivo» andavano su «Oggi». «Oggi» passa a sinistra della freccia (piccolo cambio d'aspetto, da dire).
+- Trovati da B nelle foto: «Pausa» e «Riprendi» tagliati a 360 px; domanda nascosta sotto la figura su iPad orizzontale dopo la risposta. Chiusi, rosso prima e verde dopo.
+- Non provato: Safari vero.
