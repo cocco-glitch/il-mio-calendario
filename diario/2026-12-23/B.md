@@ -725,3 +725,8 @@
 - commit · F 0b440d38 al posto di 4c7e68a8: segnalibro della lettura, parla falso a lettura chiusa, gesti fermi in pausa. Pre-push verde, CI 51459582104 in corso.
 - verifica · F, tocchi casuali: giri senza errori 2/25 prima, 94/95 dopo; l’ultimo corretto, 8/8 nella suite. Limite: AI e voce simulate, Chromium, 2 concetti da 2 paragrafi, «per frase» non coperto.
 - decisione · F, per il mattino: rispondendo a una domanda con la voce in pausa, Wind cambia solo espressione e non si muove.
+
+## 23:11Z
+- commit · C 2408bef6 (testa chiusa di claude/piano-campi), pre-push verde, CI 51460673672 in corso.
+- verifica · C: i due conti sui ripassi erano giusti tutt’e due, su piani diversi (30 argomenti contro piani pieni). Frase per l’utente: «con pochi argomenti e l’esame a 4 mesi, oggi un argomento può restare 3 mesi senza ripasso».
+- stato · prossima testa di C: virgola nel tetto di spesa e nel voto, voci rimaste, tabella finale.
