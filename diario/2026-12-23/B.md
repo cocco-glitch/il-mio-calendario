@@ -334,3 +334,6 @@
 
 ## 19:13Z
 - UTENTE «approvo»: 1) spiegazione e domande in una chiamata dopo A, solo con prova alla cieca superata e preventivo dei token detto prima; 2) livello per argomento e domande prima della spiegazione DOPO l’11/01/2027, solo se le soglie reggono sui suoi dati (permesso a parte). La forma delle lezioni non cambia prima dell’esame.
+
+## 19:14Z
+- F: voce 2 (leggio, libro, occhi che leggono) pronta in LOCALE, 37582501; foto e filmato nella chat di F. Interruttore degli occhi spento di partenza su iPhone/iPad: chiesto all’utente. Push fermo per prestazioni.py ballerino: B ha chiesto confronto alternato base/ramo, 5 giri a testa, prima di riprovare.
