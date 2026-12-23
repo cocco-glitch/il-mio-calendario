@@ -266,15 +266,6 @@ const Drive = (() => {
     return r.files || [];
   }
   /** Elenco completo (tutte le pagine) dei file di una cartella. */
-  async function elencaTutti(parent: string): Promise<{ id: string; name: string }[]> {
-    const out: { id: string; name: string }[] = []; let pageToken = '';
-    do {
-      const query: Record<string, string> = { q: "'" + parent + "' in parents and trashed = false", fields: 'nextPageToken,files(id,name)', pageSize: '1000' };
-      if (pageToken) query.pageToken = pageToken;
-      const r = await api('files', { query }); out.push(...(r.files || [])); pageToken = r.nextPageToken || '';
-    } while (pageToken);
-    return out;
-  }
   /** Cerca file nel Drive (sola lettura): per nome, opzionalmente per tipo. Più recenti prima. */
   async function cerca(testo: string, mime?: string, miei = false): Promise<{ id: string; name: string; mimeType: string; webViewLink: string; modifiedTime: string }[]> {
     // v0.18: con mime = cartella cerca solo cartelle (import di mazzi), altrimenti solo file
@@ -304,34 +295,18 @@ const Drive = (() => {
   }
   /** Esporta un Google Sheet (primo foglio) come CSV. */
   async function esportaCsv(id: string): Promise<string> { const r: Response = await api('files/' + id + '/export', { query: { mimeType: 'text/csv' } }); return r.text(); }
-  /** Mai eliminare: sposta nel cestino dell'app. */
-  async function cestinaApp(id: string, daParent: string): Promise<void> {
-    await api('files/' + id, { method: 'PATCH', query: { addParents: cartelle['_cestino app'], removeParents: daParent, fields: 'id' } });
-  }
 
   // ---------- Backup giornaliero ----------
   let copiaKo = 0;   // C-9: quando è fallita l'ultima copia del giorno (si riprova dopo un'ora)
   /** C-9 (22/12): la copia del giorno che non riesce (di solito spazio di Drive pieno) si dice, ma non ferma la sincronizzazione. */
   async function backupSeServe(testoAttuale: string): Promise<void> {
-    if (Date.now() - copiaKo < 36e5) return;
-    try { await backup(testoAttuale); }
+    if (Date.now() - copiaKo < 36e5 || LS.get('ultimoBackup', '') === ymd(new Date())) return;
+    try { await caricaFontiDrive(); await Doppioni.copiaDelGiorno(testoAttuale); LS.set('ultimoBackup', ymd(new Date())); }
     catch (e) {
       if (/NOLOGIN|failed to fetch/i.test(String((e as Error)?.message))) throw e;   // senza accesso o rete non passa nemmeno il resto
       copiaKo = Date.now(); Registro.errore('sync', e, 'avviso', ['copia del giorno su Drive non riuscita']);
       avviso('Copia di sicurezza di oggi non fatta su Drive: ' + IA.leggibile(e, true) + '. Le modifiche si sincronizzano lo stesso.', 9000);
     }
-  }
-  async function backup(testoAttuale: string): Promise<void> {
-    const oggiK = ymd(new Date());
-    if (LS.get('ultimoBackup', '') === oggiK) return;
-    const dir = idCartella('backup');
-    // un altro dispositivo può averlo già fatto oggi: controllo su Drive
-    if (await trovaFile('dati-' + oggiK + '.json', dir)) { LS.set('ultimoBackup', oggiK); return; }
-    await carica('dati-' + oggiK + '.json', dir, testoAttuale, 'application/json');
-    LS.set('ultimoBackup', oggiK);
-    // conservo gli ultimi 30: i più vecchi vanno in _cestino app (mai eliminati)
-    const tutti = (await elenca(dir, " and name contains 'dati-'")).sort((a, b) => a.name < b.name ? 1 : -1);
-    for (const f of tutti.slice(30)) await cestinaApp(f.id, dir);
   }
 
   // ---------- Sincronizzazione ----------
@@ -555,7 +530,7 @@ const Drive = (() => {
     /** U-116: «Sincronizza ora» (Altro e menu del tasto Altro): sincronizza; apre l'accesso a Google solo se serve davvero. */
     syncOra(): void { ponteSubito = true; if (serveAccesso) login(); else void sincronizza(false); },
     nonSpediti, caricaAllegato, dimenticaCartelle, scaricaBlob, scaricaTesto, elenca, trovaFile, carica, idCartella, sottocartella, preparaCartelle, firma,
-    omonimi, firmaDati, elencaTutti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
+    omonimi, firmaDati, elencaTutti: elencaCompleti, elencaCompleti, esportaCsv, cerca, cercaCartelle, api, leggibile, avvisa,
     get collegato() { return !!stato.email; },
     get lettura() { return lettura; },
     primaSync, finePrima, get primaFatta() { return fatta(); },

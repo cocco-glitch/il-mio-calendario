@@ -177,7 +177,7 @@ const Aiuti = (() => {
     ['2026-12-22', 'Se una funzione non si carica, ora l’app te lo dice: tocca di nuovo.', ['adesso']],
     ['2026-12-22', 'Progressi: argomenti e corsi «importati» si eliminano davvero, con «Annulla»: tocca l’argomento, poi Modifica.', ['studiotre']],
     ['2026-12-22', 'Lezione su iPhone e iPad: mentre la voce parla la pagina sta ferma, così non va a scatti. Si evidenzia il paragrafo intero.', ['ascolta']],
-    ['2026-12-22', 'Impostazioni, note e voti cambiati su due dispositivi prima della sincronizzazione: ora restano tutti.', ['ponte']],
+    ['2026-12-22', 'Impostazioni, note e voti cambiati su due dispositivi, o in due schede dell’app aperte insieme: ora restano tutti.', ['ponte']],
     ['2026-12-22', 'Un quiz nuovo con il numero di una vecchia scheda, per esempio Biologia 1.1, parte da zero.', ['vecchieschede']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');

@@ -33,6 +33,10 @@ with sync_playwright() as p:
     crea(c, 'solo', 'scritto prima di sapere'); d.prima = lambda m, u, x: (500, 'guasto') if u.startswith('/upload/') else None
     s = sync(c); ok(s[0] == 'errore' and vede(c, 'solo') == 'scritto prima di sapere', 'C-6 invio fallito: non si svuota (%s)' % s); d.prima = None
     sync(c); ok('solo' in d.record() and vede(c, 'solo') is None and c.evaluate('() => !Drive.collegato'), 'C-6 scollegato: la modifica è su Drive, qui è vuoto e si è usciti')
+    # C-7: chi rientra di proposito resta dentro, come dispositivo nuovo; quello scollegato resta scollegato nell'elenco
+    c.evaluate('() => { Drive.login(); }'); c.wait_for_function("() => Drive.collegato && Drive.stato.sync === 'ok' && !!Stato.rec.get('solo')", timeout=20000); sync(c); sync(c); nuovo = c.evaluate('() => Privacy.idDispositivo()')
+    ok(c.evaluate('() => Drive.collegato') and vede(c, 'solo') is not None and nuovo != idc, 'C-7 dopo un nuovo accesso voluto resta collegato e rivede i suoi dati')
+    ok(d.record()[idc].get('revocato') is True and not d.record()[nuovo].get('revocato'), 'C-7 nell\'elenco: il vecchio resta scollegato, il nuovo no')
     sync(a); ok(vede(a, 'solo') == 'scritto prima di sapere', 'C-6 l\'altro dispositivo la riceve'); ok(not (a.errori + c.errori), 'nessun errore di pagina %s' % (a.errori + c.errori)[:2]); a.context.close(); c.context.close()
 
     def scollegato():
