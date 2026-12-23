@@ -169,6 +169,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-23', 'Google Drive: con un altro account l’app si ferma, i dati non vanno più nel Drive sbagliato.', ['ponte']],
     ['2026-12-23', 'Flashcard: da 400 ripassi l’app controlla se dimentichi più in fretta o più piano e ti propone i tuoi tempi.', ['adesso']],
     ['2026-12-23', 'Flashcard dagli errori: si legge tutta la risposta, la spiegazione è sotto e si apre con un tocco.', ['adesso']],
     ['2026-12-23', 'Un dato rovinato non blocca più nessuna schermata: va da parte, resta nel backup e l’app lo dice.', ['ponte']],
@@ -178,7 +179,6 @@ const Aiuti = (() => {
     ['2026-12-23', 'Appunti e mappe cambiati su due dispositivi: resta tutto, se serve in un appunto «altra versione». Aggiorna l’app ovunque.', ['ponte']],
     ['2026-12-23', 'Eventi, esami e promemoria: dopo «Elimina» c’è «Annulla». Un doppio tocco non salta più passi.', ['adesso']],
     ['2026-12-22', 'Wind ha più carattere in lezione, quiz, correzioni e chat, e nella lezione cita le pagine già viste.', ['carattere']],
-    ['2026-12-22', 'Ascolta legge meglio formule, unità e simboli: ½at², 5 m/s², −70 °C.', ['ascolta']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

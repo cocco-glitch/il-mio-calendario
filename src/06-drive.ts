@@ -82,6 +82,8 @@ type StatoSync = 'spento' | 'ok' | 'attesa' | 'incorso' | 'errore' | 'offline';
 const Drive = (() => {
   let token = '';
   let scadenzaToken = 0;
+  let chi = '';   // di chi è il token attuale, detto da Google
+  let scarto: '' | 'altro' | 'ignoto' | 'rete' | 'guasto' = '';   // perché l'ultimo token arrivato non è stato preso
   let client: any = null;
   let cartelle: Record<string, string> = {};   // nome → id (cache in localStorage)
   let idDati = '';
@@ -127,17 +129,39 @@ const Drive = (() => {
     });
   }
 
+  const GOOGLE_API = 'https://www.googleapis.com';
+  /** 23/12 (trovato da D): un token vale solo dopo aver chiesto a Google di chi è, ogni volta. login_hint è un suggerimento: scegliendo un altro
+   *  account nella finestra di Google, i dati di questo dispositivo finivano nel Drive di quell'account. L'unica strada che assegna `token`. */
+  async function accogli(r: { access_token: string; expires_in: number; scope?: string }): Promise<boolean> {
+    let e = ''; scarto = 'rete';
+    try {
+      const x = await fetch(GOOGLE_API + '/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + r.access_token }, signal: AbortSignal.timeout?.(15e3) });
+      if (x.ok) e = String((await x.json()).email || '').trim(); 
+      if (!e) scarto = x.status >= 500 ? 'guasto' : 'ignoto';
+    } catch (_) { return false; }
+    if (!e || uscito) return false;
+    if (stato.email && e.toLowerCase() !== stato.email.toLowerCase()) { scarto = 'altro'; avviso(ALTRO_ACCOUNT, 8000); return false; }
+    token = r.access_token; scadenzaToken = Date.now() + (r.expires_in - 60) * 1000; lettura = haLettura(r); chi = e; scarto = ''; return true;
+  }
+  const ALTRO_ACCOUNT = 'Hai scelto un altro account Google: entra con quello di prima.';
+  /** Accesso non riuscito: dice perché. */
+  function senzaToken(): void {
+    if (scarto === 'rete') return cambia('offline', 'Rete assente o Google non raggiungibile.');
+    if (scarto === 'guasto') return cambia('errore', leggibile(Error('Drive 503')));
+    serveAccesso = !!stato.email;
+    cambia(stato.email ? 'attesa' : 'spento', scarto === 'altro' ? ALTRO_ACCOUNT : scarto ? 'Google non ha detto quale account hai scelto: riprova.' : stato.email ? 'Tocca per accedere di nuovo a Google.' : '');
+  }
+
   /** Ottiene un token. interattivo=false prova in silenzio (sessione Google già attiva). */
   async function accedi(interattivo: boolean): Promise<boolean> {
-    await script('https://accounts.google.com/gsi/client');
+    await script('https://accounts.google.com/gsi/client'); scarto = '';
     // 16/12: Google a volte non risponde al rinnovo (app installata su iPhone): senza tempo massimo «Sincronizzo…» restava per sempre
     return new Promise(ok => {
       setTimeout(() => ok(false), interattivo ? 18e4 : 2e4);
       if (!client) client = google.accounts.oauth2.initTokenClient({ client_id: G_CLIENT_ID, scope: G_SCOPE, callback: () => { /* impostata sotto */ } });
       client.callback = (r: any) => {
         // 20/12 (ponte v-b): con il consenso granulare di Google si può concedere solo drive.file; allora la PWA non vede i file di Claude
-        if (r && r.access_token) { token = r.access_token; scadenzaToken = Date.now() + (r.expires_in - 60) * 1000; lettura = haLettura(r); ok(true); }
-        else ok(false);
+        if (r && r.access_token) void accogli(r).then(ok); else ok(false);
       };
       client.error_callback = () => ok(false);
       try {
@@ -160,7 +184,6 @@ const Drive = (() => {
   /** R6 (U-042): l'unica strada per una richiesta con il token di Google. Il token non esce mai da questo modulo
    *  (prima `Drive.tokenValido` lo restituiva a chiunque nella pagina) e va solo a www.googleapis.com: si controlla
    *  l'origine dell'URL già interpretato, non il testo (es. «www.googleapis.com.altro.it» è un altro sito). */
-  const GOOGLE_API = 'https://www.googleapis.com';
   async function firma(indirizzo: string | URL, opz: RequestInit = {}): Promise<Response> {
     // 14/12 fusione F3: dentro Claude niente token Google; le letture di Drive passano dal connettore (artefatto.js)
     if (IN_ARTEFATTO) { await caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined'); return Artefatto.drive(indirizzo, opz); }
@@ -193,11 +216,6 @@ const Drive = (() => {
   function avvisa(e: unknown, riprova?: () => void, prima = ''): void {
     const t = leggibile(e), a = /^Accedi a G/.test(t) ? { testo: 'Accedi', fn: login } : riprova && /riprova/.test(t) ? { testo: 'Riprova', fn: riprova } : 0;
     avviso(prima + t, 8000, undefined, a ? [a] : undefined);
-  }
-
-  async function chiSono(): Promise<string> {
-    const r = await api('', { }, 'https://www.googleapis.com/oauth2/v3/userinfo');
-    return r.email || '';
   }
 
   /** Id dei file (o delle cartelle) con quel nome dentro `parent`, fuori dal cestino, dal più vecchio: lo stesso ordine su ogni dispositivo. */
@@ -346,7 +364,7 @@ const Drive = (() => {
     try {
       if (!await tokenValido(forzaLogin)) throw new Error('NOLOGIN');
       if (!stato.email) {
-        const email = await chiSono();
+        const email = chi;
         const hh = hashEmail(email);
         if (!accountAmmesso(email)) {
           try { google.accounts.oauth2.revoke(token, () => { /* ok */ }); } catch (_) { /* niente */ }
@@ -443,7 +461,7 @@ const Drive = (() => {
       if (typeof GCal !== 'undefined' && GCal.attivo()) GCal.allinea().catch(e => { if (String(e.message).includes('403') || String(e.message) === 'NOLOGIN') cambia('attesa', 'Tocca per autorizzare Google Calendar.'); else GCal.annota(e); });
     } catch (e: any) {
       const m = String(e && e.message || e);
-      if (m === 'NOLOGIN') { serveAccesso = !!stato.email; cambia(stato.email ? 'attesa' : 'spento', stato.email ? 'Tocca per accedere di nuovo a Google.' : ''); }
+      if (m === 'NOLOGIN') senzaToken();
       else if (m.includes('Failed to fetch') || e.name === 'TimeoutError') cambia('offline', 'Rete assente o Google non raggiungibile.');
       else { cambia('errore', leggibile(e)); Registro.errore('sync', e); }   // intervento 1 (06/12): il guasto vero entra nel registro (non «non collegato» né offline)
     } finally {
@@ -470,7 +488,7 @@ const Drive = (() => {
    *  20/12 (C): sul `click`, non sul `pointerdown`: il popup di Google aperto alla pressione prendeva il rilascio del dito, e il tocco
    *  che lo faceva partire (es. «Unisci» di «Importare il backup?») andava perso. Al `click` il tocco è già arrivato al suo pulsante. */
   function tocca(): void {
-    if (stato.email && Date.now() > prova && !(token && Date.now() < scadenzaToken)) {
+    if (stato.email && scarto !== 'altro' && Date.now() > prova && !(token && Date.now() < scadenzaToken)) {
       prova = Date.now() + 3e4;
       // O1 (21/12, ok utente via B): la finestra di Google che si apre al tocco non arriva muta. Dopo i gestori del tocco: se aprono un dialogo,
       // l'avviso va dentro di lui (zonaAvvisi), non sotto la sfocatura; Google invece si chiama subito, dentro il gesto
@@ -494,7 +512,7 @@ const Drive = (() => {
     const primaVolta = !stato.email;
     client.callback = async (r: any) => {
       if (!r || !r.access_token) { cambia('errore', 'Accesso annullato o non riuscito.'); return; }
-      token = r.access_token; scadenzaToken = Date.now() + (r.expires_in - 60) * 1000; lettura = haLettura(r);
+      if (!await accogli(r)) { senzaToken(); return; }
       if (primaVolta) stato.email = '';
       await sincronizza(false);
       if (stato.sync === 'ok' && primaVolta) avviso('Collegato a Google Drive come ' + stato.email);
@@ -502,14 +520,14 @@ const Drive = (() => {
     client.error_callback = (e: any) => cambia('errore', e && e.type === 'popup_failed_to_open'
       ? 'Il browser ha bloccato la finestra di Google: consenti i popup per questo sito e riprova.'
       : 'Finestra di Google chiusa.');
-    client.requestAccessToken({ prompt: primaVolta ? 'select_account' : '', scope: scopeAttuale(), login_hint: stato.email || undefined });
+    client.requestAccessToken({ prompt: primaVolta || scarto === 'altro' ? 'select_account' : '', scope: scopeAttuale(), login_hint: stato.email || undefined });
   }
   /** v0.57 (A6): al cambio account le cartelle e dati.json in cache sono dell'account precedente. */
   function dimenticaCartelle(): void { cartelle = {}; idDati = ''; noto = null; LS.set('cartelle', {}); LS.set('idDati', ''); }
   function logout(): void {
     clearTimeout(timerSync); uscito = true;   // U-008: prima il timer della sync restava vivo e riprendeva il token da solo
     if (token) { try { google.accounts.oauth2.revoke(token, () => { /* ok */ }); } catch (_) { /* niente */ } }
-    token = ''; stato.email = ''; stato.ultimoSync = 0; noto = null;
+    token = chi = scarto = ''; stato.email = ''; stato.ultimoSync = 0; noto = null;
     LS.set('email', ''); LS.set('ultimoSync', 0);
     cambia('spento');
   }
