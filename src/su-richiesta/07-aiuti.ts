@@ -174,12 +174,13 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-23', 'Condividi un mazzo di flashcard con un compagno: un file con le sole carte. Apri il mazzo, ⋯ Altro, «Condividi o esporta».', ['condividi']],
-    ['2026-12-23', 'Wind e il campo di Oggi seguono le stesse regole: aprire e cercare subito, creare solo con un tuo tocco, eliminare mai.', ['mascotte']],
-    ['2026-12-23', 'Con la chiave Claude, il tetto di spesa vale anche con più richieste insieme. Altro › Studio e AI dice per che cosa le hai usate.', ['adesso']],
-    ['2026-12-23', 'Se un dato fa cadere la prima schermata, l’app riparte senza, o ti chiede. Lo rimetti da Altro › Dati e backup.', ['daparte']],
+    ['2026-12-23', 'Condividi un mazzo di flashcard con un compagno: ⋯ Altro nel mazzo, «Condividi o esporta».', ['condividi']],
     ['2026-12-23', 'Testo minimo più grande. Nel Mese più lettere, senza «…».', ['aspetto']],
     ['2026-12-23', 'Indietro, Esc e un tocco fuori chiudono solo ciò che sta sopra, anche una figura.', ['lezione']],
+    ['2026-12-23', 'Quiz da un libro: fino a 3 problemi con calcolo; se sbagli l’app dice perché.', ['quiztipi']],
+    ['2026-12-23', 'Lezione: se qualcosa non torna, tocca «C’è un errore?»: Wind ricontrolla sul libro.', ['lezione']],
+    ['2026-12-23', 'Negli appunti 200+10%= fa 220. Corretti sin(45)^2 e log(1000)^2.', ['adesso']],
+    ['2026-12-23', 'Wind e il campo di Oggi: aprono e cercano subito, creano solo con un tuo tocco, non eliminano mai.', ['mascotte']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
