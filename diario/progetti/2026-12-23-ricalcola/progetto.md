@@ -16,3 +16,6 @@
 - Ricalcola non riapplica da solo un gradino se le ore o la data cambiano: rifà la stima.
 ## Passo 2 (aspetto e più piani): l'utente ha scelto la via B (23/12, «si a tutte e 3»)
 Anteprima prima di salvare con «Già fatti, Restano, Fuori», correggibile; ore della giornata condivise fra tutti i piani attivi in base al lavoro rimasto e ai giorni che mancano; gradini solo se le ore non bastano, mai riapplicati da soli; Annulla prima e dopo.
+
+## Causa 5, trovata il 23/12 alle 18:10Z: valanga di ripassi
+`chiudi(c, f0.data)` ancora i ripassi alla data del fatto; quelli scaduti cadono tutti sul primo giorno. Con 45 unità fatte l'1/12: 120 ripassi (600′) il primo giorno, 61 il secondo, la stessa unità più volte al giorno. Prova: `DF=2026-12-01 node ripassi.mjs`. Va chiusa insieme al riconoscimento dei materiali: mai due ripassi della stessa unità in un giorno, arretrati sparsi con un tetto, nessun ripasso cancellato.

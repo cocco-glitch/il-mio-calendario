@@ -271,3 +271,6 @@
 
 ## 18:10Z
 - UTENTE, dall’iPad vero: «ho provato la Biblioteca sull’iPad, il trascinamento funziona». Chiude il limite «mai provato su iPad» per il trascinamento. Tremolio in Recenti e altre viste: non riferito.
+
+## 18:11Z
+- C: scheda del passo 1 di Ricalcola approvata (circa 1 h e mezza + 25′ di CI, app.js +450–700 B, tetti fermi). Aggiunto un punto bloccante: riconoscere il lavoro vecchio ammassa i ripassi sul primo giorno (600′ nella simulazione). Quiz: chiude L3, L4 solo se distanziato. Passo 1 e 2 online insieme.
