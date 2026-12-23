@@ -146,3 +146,19 @@ Non provato dal vero: più schede su un iPad, la Nuvola vera, il filtro «solo i
 | Con due schede aperte, «Cancella i dati» in una dava un errore di pagina nell'altra fino al ricaricamento (da C-17) | bassa, nessun dato perso | chiuso da C (bdf122b1), test rosso 3 su 3 prima e verde dopo |
 | `togli_importati`: il robot toccava due voci in 104 ms nello stesso punto e il filtro anti doppio tocco scartava il secondo | solo del test | chiuso: pausa di 550 ms dopo ogni conferma |
 | `rituali`, «voto di concentrazione salvato nella sessione» | da capire | visto rosso UNA volta (CI 51211144839); poi verde in CI e in 19 giri locali (16 di C, 3 di B). Causa NON trovata |
+
+### Ultimo attacco di D ai dati (su ca1877f4): parere favorevole
+
+Reggono C-5/C-17 (12 storie con 3 schede), C-16/C-18 (80 storie, 180 guasti, 350 chiusure a metà), C-7 (3 rientri): 0 dati persi.
+
+| Sigla | Gravità | Che cosa | Stato |
+|---|---|---|---|
+| S-1 | media, privacy | dopo «Cancella i dati» o un cambio di account restano record sul disco, se un'altra scheda ne stava creando di nuovi | assegnato a C |
+| Z-1 | media-bassa | due domande di fila: un doppio tocco confermava anche la seconda, pericolosa | chiuso da B (697cfed), 3 casi rossi prima |
+| Z-2 | bassa | se il browser rifiuta i lucchetti lanciando un errore, l'app non parte | assegnato a C |
+| Z-3 | bassa | scheda chiusa subito dopo un salvataggio: l'altra può non saperlo (1 su 12) | assegnato a C, se costa poco |
+| Z-4 | limite | stesso evento cambiato in due schede quasi insieme: resta l'ultimo | regola degli eventi, da dire all'utente |
+| Z-5 | scelta | un tocco voluto nello stesso punto entro mezzo secondo da una conferma viene ignorato | da dire all'utente |
+| — | bassa | al primo avvio su un dispositivo nuovo l'avviso può dire «8 modifiche» invece di 1: conta anche i pacchetti del sito | noto, nessun dato in gioco |
+
+Velocità, online contro ramo, 3 coppie alternate: Oggi 57/67/51 contro 66/53/55 ms (limite 130). Nessun rallentamento.
