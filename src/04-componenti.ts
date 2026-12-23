@@ -349,7 +349,7 @@ function eliminaConAnnulla(ids: string[], testo: string, dopoRipristino?: () => 
   if (!copie.length) return;
   Stato.atomico(() => { for (const c of copie) Stato.elimina(c.id); }).catch(e => console.warn('elimina', e));
   avviso(testo, 10000, undefined, [{ testo: 'Annulla', fn: () => {
-    void Stato.atomico(() => { for (const c of copie) { delete c.deleted; Stato.salva(c, true); } }).then(() => { if (dopoRipristino) dopoRipristino(); avviso('Ripristinato.'); });
+    void Stato.atomico(() => { for (const c of copie) if (!Stato.prendi(c.id)) { delete c.deleted; Stato.salva(c, true); } }).then(() => { if (dopoRipristino) dopoRipristino(); avviso('Ripristinato.'); });
   } }]);
 }
 

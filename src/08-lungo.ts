@@ -12,13 +12,13 @@ let lungoAppena = -1e9;   // per ignorare il "click" che segue un tocco prolunga
 // («Salva» → «+»). Due «Chiudi» di fila su due finestre valgono. Tastiera e clic da programma (detail 0) passano.
 let toccato: { t: number; x: number; y: number; n?: string | null; d?: Element | null } = { t: -1e9, x: 0, y: 0 };
 document.addEventListener('click', e => {
-  const t = e.timeStamp, p = toccato, el = e.target as Element, n = el.closest?.('button')?.textContent;
+  const t = e.timeStamp, p = toccato, el = e.target as Element, q = el.closest?.('button'), n = q && q.textContent + '|' + q.getAttribute('aria-label');
   if (performance.now() - lungoAppena < 500 || e.detail && p.d?.isConnected === false && n !== p.n && t - p.t < 500 && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 24) { e.preventDefault(); e.stopPropagation(); }
   else toccato = { t, x: e.clientX, y: e.clientY, n, d: el.closest?.('dialog') };
 }, true);
 
-/** [A-3] Il pulsante che resta lì ma cambia significato non si tocca per 600 ms. Il fuoco e la tastiera restano. */
-function riposa(b: HTMLElement): void { b.style.pointerEvents = 'none'; setTimeout(() => b.style.pointerEvents = '', 600); }
+/** [A-3] Il pulsante che resta lì ma cambia significato non si tocca per 400 ms (un doppio tocco sta sotto i 350; chi va avanti in fretta non perde passi). Il fuoco e la tastiera restano. */
+function riposa(b: HTMLElement): void { b.style.pointerEvents = 'none'; setTimeout(() => b.style.pointerEvents = '', 400); }
 
 function lungo<T extends HTMLElement>(el: T, voci: () => (VoceLungo | null)[], titolo?: string): T {
   let timer = 0, x0 = 0, y0 = 0;

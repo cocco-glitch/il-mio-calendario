@@ -188,7 +188,10 @@ function eliminaEvento(ev: Evento, occ?: Occ, poi?: () => void): void {
     : [{ testo: 'Elimina evento', valore: 'tutti', pericolo: true }], ev.titolo).then(s => {
     if (!s) return;
     const orig = Stato.prendi<Evento>(ev.id);
-    if (s === 'uno' && orig) Serie.escludi(orig, occ!.chiave);
+    if (s === 'uno' && orig) {
+      const k = occ!.chiave; Serie.escludi(orig, k);
+      avviso('Evento eliminato.', 10000, undefined, [{ testo: 'Annulla', fn: () => { const o = Stato.prendi<Evento>(ev.id); if (o) { o.exdate = (o.exdate || []).filter(x => x !== k); Stato.salva(o); } } }]);
+    }
     else eliminaConAnnulla([ev.id, ...Stato.tutti<Evento>('evento').filter(e => e.serieId === ev.id).map(e => e.id)], ev.rrule ? 'Serie eliminata.' : 'Evento eliminato.');   // [A-7] con gli eventi staccati dalla serie
     if (poi) poi();
   });
