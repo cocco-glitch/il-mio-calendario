@@ -132,6 +132,12 @@ with sync_playwright() as p:
     ok(r[0] == '[[🗺 Potenziale d’azione]]' and r[1] == '# Fasi', 'D frecce e Invio: la mappa va in cima all’appunto (%s)' % r[:3])
     ok(pg.evaluate("document.querySelector('.appunto-anteprima').firstElementChild.classList.contains('mp-blocco')"), 'D in Lettura la mappa è ora il primo pezzo, aperta')
     premi(pg, '.appunto-anteprima .mp-blocco'); pg.locator('.lungo-voce', has_text='Sposta').first.click(); pg.wait_for_selector('.mp-sposta')
+    # T-2 (23/12): con il testo al massimo il blocco segue il dito, pixel per pixel (scappava: dito +60, blocco +75)
+    SCALA = "s => document.documentElement.style.setProperty('--scala', String(s))"
+    pg.evaluate(SCALA, 1.25); q = pg.locator('.mp-sposta').bounding_box(); pg.mouse.move(q['x'] + 30, q['y'] + 20); pg.mouse.down(); pg.mouse.move(q['x'] + 30, q['y'] + 80, steps=4)
+    d = pg.locator('.mp-sposta').bounding_box()['y'] - q['y']; ok(abs(d - 60) <= 3, 'T-2 a 1,25 il blocco segue il dito: +60 px → %+.0f' % d)
+    pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('.mp-sposta')"); pg.mouse.up(); pg.evaluate(SCALA, 1)
+    premi(pg, '.appunto-anteprima .mp-blocco'); pg.locator('.lungo-voce', has_text='Sposta').first.click(); pg.wait_for_selector('.mp-sposta')
     bx = pg.locator('.mp-sposta .mp-nodo').bounding_box(); fondo = pg.evaluate("document.querySelector('.appunto-anteprima').getBoundingClientRect().bottom")
     pg.mouse.move(bx['x'] + 20, bx['y'] + 20); pg.mouse.down(); pg.mouse.move(bx['x'] + 20, min(fondo + 40, 770), steps=8); pg.mouse.up()
     pg.wait_for_function("() => !document.querySelector('.mp-sposta')")

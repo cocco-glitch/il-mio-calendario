@@ -410,9 +410,9 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
       const sotto = h('div.carte-sotto', null, h('button.btn.carte-mostra', { onclick: () => { gira(); svuota(sotto); sotto.appendChild(voti()); } }, 'Mostra risposta'));
       carta.addEventListener('click', () => { if (!girata) { gira(); svuota(sotto); sotto.appendChild(voti()); } });
       // scorri: destra = Bene, sinistra = Di nuovo (dopo aver girato)
-      let x0 = 0, dx = 0;
-      carta.addEventListener('pointerdown', e => { x0 = e.clientX; dx = 0; });
-      carta.addEventListener('pointermove', e => { if (!girata || !x0) return; dx = e.clientX - x0; carta.style.transform = 'translateX(' + dx + 'px) rotate(' + dx / 25 + 'deg)'; carta.classList.toggle('verso-ok', dx > 60); carta.classList.toggle('verso-ko', dx < -60); });
+      let x0 = 0, dx = 0, z = 1;
+      carta.addEventListener('pointerdown', e => { x0 = e.clientX; dx = 0; z = zoomDi(carta); });
+      carta.addEventListener('pointermove', e => { if (!girata || !x0) return; dx = e.clientX - x0; carta.style.transform = 'translateX(' + dx / z + 'px) rotate(' + dx / 25 + 'deg)'; carta.classList.toggle('verso-ok', dx > 60); carta.classList.toggle('verso-ko', dx < -60); });
       const rilascia = () => { if (!x0) return; x0 = 0; carta.style.transform = ''; carta.classList.remove('verso-ok', 'verso-ko'); if (girata && Math.abs(dx) > 90) avanti(dx > 0 ? 3 : 1); };
       carta.addEventListener('pointerup', rilascia); carta.addEventListener('pointercancel', rilascia);
       area.appendChild(sotto);

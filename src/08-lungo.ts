@@ -18,6 +18,9 @@ document.addEventListener('click', e => {
 }, true);
 for (const x of ['input', 'keydown']) document.addEventListener(x, () => { toccato.t = -1e9; }, true);   // chi scrive fra i due tocchi non sta toccando due volte
 
+/** Quanto è ingrandito `e` da «Dimensione testo»: i pixel del dito vanno divisi per questo prima di spostarlo (T-2, 23/12). Da misurare senza transform. */
+const zoomDi = (e: HTMLElement): number => e.getBoundingClientRect().width / e.offsetWidth || 1;
+
 /** [A-3] Il pulsante che resta lì ma cambia significato non si tocca per 400 ms (un doppio tocco sta sotto i 350; chi va avanti in fretta non perde passi). Il fuoco e la tastiera restano. */
 function riposa(b: HTMLElement): void { b.style.pointerEvents = 'none'; setTimeout(() => b.style.pointerEvents = '', 400); }
 

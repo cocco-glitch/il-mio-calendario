@@ -1,8 +1,8 @@
 # Test v0.18: flashcard — formati, import da Drive (file e cartella), ripasso FSRS, modalità, integrazioni.
 import os, re, http.server, threading, functools, json
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
-RADICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
+from comune import servi, ruolo_url, FERMO
+RADICE = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'   # Windows: con HTTP/1.0 la chiusura del socket a volte tronca app.js (ERR_CONNECTION_RESET)
 srv, _ = servi(RADICE)
 URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
@@ -71,6 +71,11 @@ with sync_playwright() as p:
     pg.screenshot(path='test/carte-mazzi.png', full_page=True)
     pg.locator('button', has_text='Ripassa 7 carte').first.click(); pg.wait_for_selector('.carta')
     pg.click('.carte-mostra'); pg.wait_for_selector('.carte-voti')
+    # T-3 (23/12): con il testo al massimo la carta segue il dito, pixel per pixel
+    pg.wait_for_function(FERMO); pg.evaluate("() => document.documentElement.style.setProperty('--scala', '1.25')"); X = "() => { const m = new DOMMatrix(getComputedStyle(document.querySelector('.carta')).transform); return m.e * __z; }"
+    pg.evaluate("() => { const c = document.querySelector('.carta'); window.__z = c.getBoundingClientRect().width / c.offsetWidth; }"); q = pg.locator('.carta').bounding_box()
+    pg.mouse.move(q['x'] + 100, q['y'] + 40); pg.mouse.down(); pg.mouse.move(q['x'] + 150, q['y'] + 40, steps=3); pg.wait_for_function(FERMO); d = pg.evaluate(X); pg.mouse.move(q['x'] + 100, q['y'] + 40); pg.mouse.up()
+    ok(abs(d - 50) <= 2, 'T-3 a 1,25 la carta segue il dito: +50 px → %+.0f' % d); pg.evaluate("() => document.documentElement.style.setProperty('--scala', '1')")
     ok(pg.locator('.carta.girata').count() == 1, 'la carta si gira')
     pg.screenshot(path='test/carte-girata.png')
     pg.click('.voto-1'); pg.wait_for_timeout(100)

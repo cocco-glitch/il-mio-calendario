@@ -244,7 +244,7 @@ const Mappe = (() => {
     fig.onpointerdown = (e: PointerEvent) => { dito = e.pointerId; y0 = e.clientY; top0 = fig.offsetTop; try { fig.setPointerCapture(e.pointerId); } catch (er) { console.warn('mappa: cattura del dito', er); } };
     fig.onpointermove = (e: PointerEvent) => {
       if (e.pointerId !== dito) return;
-      fig.style.top = (top0 + e.clientY - y0) + 'px';
+      fig.style.top = top0 + (e.clientY - y0) / zoomDi(fig) + 'px';
       const a = altri(); metti(a.filter(x => { const r = x.el.getBoundingClientRect(); return r.top + r.height / 2 < e.clientY; }).length);
       if (e.clientY < 80) scorre.scrollTop -= 12; else if (e.clientY > innerHeight - 80) scorre.scrollTop += 12;
     };
