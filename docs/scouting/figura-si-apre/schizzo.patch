@@ -11,24 +11,25 @@ index c14575aa..55092e07 100644
    "vento.js": {"moduli": ["07-vento.js"], "nota": "Gesti e movimento di Wind, solo con la mascotte attiva"},
    "mascotte.js": {"moduli": ["07-mascotte.js"], "nota": "14/12 notte: prototipo della mascotte assistente, dietro interruttore (Altro › Studio e AI › Claude)"},
 diff --git a/public/style.css b/public/style.css
-index b7f664d1..e2d9c197 100644
+index b7f664d1..83a3a894 100644
 --- a/public/style.css
 +++ b/public/style.css
-@@ -2050,6 +2050,8 @@ dialog.con-wind .visore-corpo:has(.lz-bar) { padding-bottom: calc(env(safe-area-
+@@ -2050,6 +2050,9 @@ dialog.con-wind .visore-corpo:has(.lz-bar) { padding-bottom: calc(env(safe-area-
  .lz-rim { position: relative; padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: var(--accento-testo); font: inherit; white-space: nowrap; text-decoration: underline 1px; text-underline-offset: 3px; cursor: pointer; }
  .lz-rim::after { content: ""; position: absolute; inset: -8px -5px; } .lz-rim:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
  .lz:not(.evid-voce) p.ora .lz-rim { color: inherit; }
 +.lz-apre { position: fixed; z-index: 3; display: flex; flex-direction: column; gap: 8px; padding: 8px; font: inherit; font-size: var(--t-1); line-height: 1.45; text-align: left; color: var(--testo); background: var(--sup); border: 2px solid var(--accento); border-radius: var(--r-m); transform-origin: 0 0; overflow: hidden; }
 +.lz-apre img { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #fff; border-radius: var(--r-xs); } .lz-apre .lz-dida { flex: none; }
++.lz-posto { opacity: .25; } .lz-accesa img { border-color: transparent; outline: 2px solid var(--accento); }
  /* 153 (17/12, direzione unslop confermata): la figura del libro grande sopra la lezione. Fondo scuro neutro in ogni tema: l'unica cosa
     a colori è la figura; la didascalia sotto in testo normale; pulsanti a contorno su una riga a 360 px. */
  .fig-zoom { position: fixed; inset: 0; z-index: var(--z-zoom); display: grid; grid-template-rows: minmax(0, 1fr) auto auto; height: 100dvh;
 diff --git a/src/su-richiesta/07-figuravoce.ts b/src/su-richiesta/07-figuravoce.ts
 new file mode 100644
-index 00000000..a167dd52
+index 00000000..a76234cf
 --- /dev/null
 +++ b/src/su-richiesta/07-figuravoce.ts
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,52 @@
 +// Figura che si apre da sé mentre Wind la nomina (chunk figura-voce.js, caricato da lezione-voce.js con la voce accesa). 23/12/2026, richiesta dell'utente.
 +// Il paragrafo che nomina una figura si manda alla voce diviso: prima, la parte della figura, dopo. Fra le parti c'è un silenzio (PAUSA): lì, e solo lì, la
 +// figura cresce o rientra. Su iPhone e iPad un ridisegno mentre la voce parla la interrompe (FERMA, 07-lezionevoce.ts).
@@ -49,7 +50,7 @@ index 00000000..a167dd52
 +  }
 +  const figura = (r: HTMLElement) => [...r.closest('.lz')!.querySelectorAll<HTMLElement>('.lz-fig')].find(f => f.querySelector('img') && nome(r.textContent!).endsWith(f.dataset.num!));
 +
-+  let su: { el: HTMLElement; rim: HTMLElement; mini: HTMLElement } | undefined;
++  let su: { el?: HTMLElement; rim: HTMLElement; mini: HTMLElement } | undefined;
 +  const salto = (a: DOMRect, b: DOMRect) => 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px) scale(' + a.width / b.width + ',' + a.height / b.height + ')';
 +  /** Apre la figura del rimando `rim` sotto la frase `frase`: il rettangolo delle parole si allarga. `calma`: siamo nel silenzio, si può animare. */
 +  function apri(rim: HTMLElement, frase: Range, calma: boolean): void {
@@ -59,19 +60,22 @@ index 00000000..a167dd52
 +    // la frase va in alto (sotto la barra, o in cima alla colonna): resta leggibile e sotto c'è posto. Il fondo tiene liberi «Indietro» e «Avanti» quando sono fissi
 +    let sc: HTMLElement | null = rim; while (sc && !(sc.scrollHeight > sc.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
 +    const lato = bar.right <= col.left, cima = lato ? Math.max(sc?.getBoundingClientRect().top || 0, 0) : bar.bottom;
++    const nav = lz.querySelector('.lz-nav')?.getBoundingClientRect(), sotto = nav && nav.bottom <= innerHeight ? nav.top - 8 : innerHeight - 12, m = mini.getBoundingClientRect();
++    // già tutta visibile: farla sparire e ricrescere lì sarebbe movimento senza guadagno, si accende solo il bordo
++    if (m.top >= cima && m.bottom <= sotto) { mini.classList.add('lz-accesa'); su = { rim, mini }; return; }
 +    let f = frase.getBoundingClientRect(); sc?.scrollBy(0, f.top - cima - 12); f = frase.getBoundingClientRect();
-+    const nav = lz.querySelector('.lz-nav')?.getBoundingClientRect(), giu = nav && nav.top > f.bottom + 240 && nav.bottom <= innerHeight ? nav.top - 8 : innerHeight - 12, alto = f.bottom + 4;
++    const giu = sotto > f.bottom + 240 ? sotto : innerHeight - 12, alto = f.bottom + 4;
 +    const el = h('button.lz-apre', { type: 'button', 'aria-label': 'Tieni aperta: ' + mini.querySelector('.lz-dida')!.textContent }, h('img', { src: mini.querySelector('img')!.src, alt: '' }), h('span.lz-dida', null, ...[...mini.querySelector('.lz-dida')!.childNodes].map(n => n.cloneNode(true)))) as HTMLElement;
 +    el.style.cssText = 'left:' + (col.left - 4) + 'px;top:' + alto + 'px;width:' + (col.width + 8) + 'px;height:' + (giu - alto) + 'px'; el.onclick = () => { chiudi(); rim.click(); };
-+    D.append(el); mini.style.visibility = 'hidden'; su = { el, rim, mini };
++    D.append(el); mini.classList.add('lz-posto'); su = { el, rim, mini };
 +    if (!calma || !muovi()) return;
 +    const o = { duration: SU, easing: CURVA };
 +    el.animate([{ transform: salto(rim.getBoundingClientRect(), el.getBoundingClientRect()) }, { transform: 'none' }], o);
 +    for (const k of el.children) k.animate([{ opacity: 0 }, { opacity: 0, offset: .2 }, { opacity: 1 }], o);
 +  }
 +  function chiudi(calma = false): void {
-+    if (!su) return; const { el, rim, mini } = su, fine = () => { el.remove(); mini.style.removeProperty('visibility'); }, a = rim.getBoundingClientRect(); su = undefined;
-+    if (!calma || !muovi() || !a.width || a.bottom < 0 || a.top > innerHeight) { fine(); return; }
++    if (!su) return; const { el, rim, mini } = su, fine = () => { el?.remove(); mini.classList.remove('lz-posto', 'lz-accesa'); }, a = rim.getBoundingClientRect(); su = undefined;
++    if (!el || !calma || !muovi() || !a.width || a.bottom < 0 || a.top > innerHeight) { fine(); return; }
 +    const o = { duration: GIU, easing: 'ease-in', fill: 'forwards' } as const;
 +    for (const k of el.children) k.animate([{ opacity: 1 }, { opacity: 0 }], o);
 +    el.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .8 }, { transform: salto(a, el.getBoundingClientRect()), opacity: 0 }], o).onfinish = fine;
