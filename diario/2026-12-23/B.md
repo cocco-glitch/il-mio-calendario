@@ -34,3 +34,10 @@
 - A: M1, I3, M3 su 89f1d6bb, sì di D, CI verde. M3 misurata con Claude vero: 72 su 72. Tetti da chiedere: correggi.js 9 KB, quiz-problemi.js 11,5 KB. Poi unisce la pila. I1 aspetta la scelta dell'utente.
 - C: fila S1 e7aba6b0 (sì di D) → blocco-14 f7ae1d0e (NO per il difetto dell'account) → R2 7ece8938 → R5 7b4020b6; ora R6.
 - Domande aperte all'utente: messa online, due tetti, 200+10%, testo minimo 13 px, prova della pagina Drive (P2).
+
+## 11:32Z · online eaedf470
+- Ok dell'utente («si a tutte e 4 compresa la 3 prendo la consigliata»). main = eaedf470, Pubblica 51321291408 verde, sito 97 file su 97 uguali alla build, 360 px 0 errori. Artefatto 1798025424-136f.
+- Dentro: flashcard, calcoli, taratura (spenta, chunk 4 KB), R1 di C, controllo dell'account Google a ogni token.
+- Approvati anche: correggi.js 9 KB, quiz-problemi.js 11,5 KB; `200+10%` = 220 (A, 07-calcolo.ts); I1 = 13 px ovunque tranne le etichette in basso, Mese senza «…».
+- Aperto: tetto ai-claude.js 5 → 5,5 KB (chiesto). altro_account.py passo 2 instabile sotto carico (client.callback unico, i dati arrivano): lo chiude C.
+- In arrivo: A unisce main in fervent-rubin (M1, I3, M3, I5) → online; poi 200+10% → I1 → I4. C: cima r6-azioni-wind 0741bc7f; R2, R5 e frasi in correzione.
