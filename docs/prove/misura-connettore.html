@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Misura di Google Drive da Claude</title>
+<style>
+:root{color-scheme:light dark;--f:#f4f2ee;--c:#fff;--t:#1f1f1d;--s:#5d5a54;--b:#c9c4ba;--a:#0b5563}
+@media (prefers-color-scheme:dark){:root{--f:#191a1b;--c:#242628;--t:#ecebe8;--s:#aaa7a0;--b:#4a4d50;--a:#8fd0dc}}
+*{box-sizing:border-box}body{margin:0;padding:16px;background:var(--f);color:var(--t);font:16px/1.5 system-ui,sans-serif;max-width:640px;margin-inline:auto}
+h1{font-size:22px;margin:0 0 8px}h2{font-size:17px;margin:0 0 6px}section{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:14px;margin:14px 0}
+button{font:inherit;font-weight:600;min-height:44px;width:100%;padding:10px 14px;border-radius:10px;border:1px solid var(--a);background:none;color:var(--a)}button:disabled{opacity:.5}
+button:focus-visible{outline:3px solid var(--a);outline-offset:2px}p{margin:0 0 10px}.s{color:var(--s);font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,monospace;margin:10px 0 0}
+</style></head><body>
+<h1>Misura di Google Drive da Claude</h1>
+<p>Serve a sapere quanto può pesare un file che l’app dentro Claude legge e scrive su Drive. Non legge i tuoi dati.</p>
+<section><h2>1. Che cosa sa fare questo visore</h2><p class="s">Sola lettura. Non apre e non crea nessun file.</p><button id="b1" type="button">Controlla</button><pre id="e1" aria-live="polite"></pre></section>
+<section><h2>2. Quanto può pesare un file</h2><p id="cosa" class="s">Crea sul tuo Drive fino a 5 file nuovi con dati inventati, da 1, 4, 8, 12 e 16 MB, e li rilegge. Si ferma al primo che non passa. Si chiamano «imc-misura-…»: alla fine li puoi eliminare tu da Drive. Nessun altro file viene toccato.</p><button id="b2" type="button" disabled>Crea i file di prova e misura</button><pre id="e2" aria-live="polite"></pre></section>
+<section><h2>3. Risultato</h2><button id="b3" type="button" disabled>Copia il risultato</button><pre id="e3"></pre></section>
+<script>
+(() => {
+  const D = 'Google Drive', $ = i => document.getElementById(i), ris = { visore: navigator.userAgent, prove: [] }; let mcp = null;
+  const riga = (e, t) => { $(e).textContent += t + '\n'; }, err = e => (e && e.code ? e.code + ': ' : '') + String(e && e.message || e).slice(0, 200), sec = t => ((performance.now() - t) / 1000).toFixed(1).replace('.', ',') + ' s';
+  const mostra = () => { $('e3').textContent = JSON.stringify(ris, null, 1); $('b3').disabled = false; };
+  /** Testo inventato di `mb` megabyte esatti, con un'impronta per riconoscerlo alla rilettura. */
+  const finto = mb => { const n = mb * 1048576, r = '{"id":"prova","testo":"dato inventato 0123456789"},'; return r.repeat(Math.ceil(n / r.length)).slice(0, n); };
+  $('b1').onclick = async () => {
+    $('b1').disabled = true; $('e1').textContent = '';
+    try {
+      mcp = await window.claude.use('mcp'); if (!mcp) throw new Error('questa vista non può usare i connettori');
+      const l = await mcp.listTools(), s = l.servers.find(x => x.name === D); ris.fileArgs = !!l.fileArgs; ris.drive = s ? s.authStatus : 'assente'; ris.strumenti = s ? s.tools.map(x => x.name) : [];
+      riga('e1', 'Google Drive: ' + (s ? 'collegato' : 'non trovato')); riga('e1', 'File allegati fino a 16 MB per chiamata: ' + (l.fileArgs ? 'sì' : 'no'));
+      const riscrive = []; for (const n of ris.strumenti) if (/update|write|upload/i.test(n)) try { const d = await mcp.describeTool(D, n); if (/base64Content|textContent/.test(JSON.stringify(d.inputSchema || d))) riscrive.push(n); } catch (e) { ris.nonVisto = (ris.nonVisto || []).concat(n); }
+      ris.riscrive = riscrive; riga('e1', 'Può riscrivere un file esistente: ' + (riscrive.length ? 'sì (' + riscrive.join(', ') + ')' : ris.nonVisto ? 'non verificabile qui' : 'no'));
+      if (!l.fileArgs) $('cosa').textContent = 'Questo visore non accetta file allegati: la prova crea un solo file nuovo da 0,9 MB con dati inventati, «imc-misura-…», e lo rilegge. Alla fine lo puoi eliminare tu da Drive. Nessun altro file viene toccato.';
+      $('b2').disabled = !s;
+    } catch (e) { riga('e1', 'Non riuscito. ' + err(e)); ris.errore = err(e); $('b1').disabled = false; }
+    mostra();
+  };
+  $('b2').onclick = async () => {
+    $('b2').disabled = true; $('e2').textContent = '';
+    for (const mb of ris.fileArgs ? [1, 4, 8, 12, 15.9] : [0.9]) {
+      const p = { mb }, testo = finto(mb), nome = 'imc-misura-' + String(mb).replace('.', '_') + 'MB.json'; ris.prove.push(p); let t = performance.now(), id = '';
+      try {
+        const x = await mcp.callTool(D, 'create_file', { title: nome, contentMimeType: 'application/json', disableConversionToGoogleType: true, ...(ris.fileArgs ? { base64Content: { $file: { data: new Blob([testo], { type: 'application/json' }), name: nome, type: 'application/json' } } } : { textContent: testo }) });
+        const o = x.payload && typeof x.payload === 'object' ? x.payload : JSON.parse((x.content.find(c => c.type === 'text') || {}).text || '{}'); id = o.id || (o.file && o.file.id) || ''; p.scrive = sec(t); p.pesoSuDrive = o.fileSize || o.size || ''; if (!id) throw new Error('creato, ma senza id nella risposta');
+        riga('e2', mb + ' MB scritto in ' + p.scrive);
+      } catch (e) { p.scriveErrore = err(e); riga('e2', mb + ' MB non scritto. ' + p.scriveErrore); break; }
+      t = performance.now();
+      try {
+        const x = await mcp.callTool(D, 'download_file_content', { fileId: id }, { cache: false }), c = (x.content || []).map(c => c.resource).find(Boolean) || {}, b = (x.payload && x.payload.content) || c.blob, letto = typeof b === 'string' ? atob(b.replace(/\s/g, '')) : c.text || '';
+        p.legge = sec(t); p.uguale = letto === testo; p.caratteri = letto.length; riga('e2', mb + ' MB riletto in ' + p.legge + (p.uguale ? ', identico' : ', DIVERSO (' + letto.length + ' caratteri)')); if (!p.uguale) break;
+      } catch (e) { p.leggeErrore = err(e); riga('e2', mb + ' MB non riletto. ' + p.leggeErrore); break; }
+      mostra();
+    }
+    riga('e2', 'Finito. Copia il risultato qui sotto.'); mostra();
+  };
+  $('b3').onclick = async () => { try { await navigator.clipboard.writeText($('e3').textContent); $('b3').textContent = 'Copiato'; } catch (_) { getSelection().selectAllChildren($('e3')); $('b3').textContent = 'Testo selezionato: copialo'; } };
+})();
+</script></body></html>
