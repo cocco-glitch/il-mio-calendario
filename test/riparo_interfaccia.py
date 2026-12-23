@@ -46,6 +46,19 @@ with sync_playwright() as pw:
     r = pg.locator('.cal-titolo').inner_text().lower(); ok(r == att[1], 'A-8 due tocchi veri sullo stesso pulsante contano due volte (%s → %s)' % (att[0], r))
     apri(pg, "foglio({ titolo: 'Sotto', corpo: h('p', null, 'uno') }); foglio({ titolo: 'Sopra', corpo: h('p', null, 'due') })", 'dialog[open] .btn-testo'); doppio(pg, pg.locator('dialog[open] .btn-testo', has_text='Chiudi').last, 120)
     ok(pg.locator('dialog[open]').count() == 0, 'A-8 due «Chiudi» di fila chiudono due fogli sovrapposti')
+    # [A-3] lezione di 2 concetti: un doppio tocco su «Avanti» va al secondo, non la chiude (build per Claude, risposte simulate)
+    subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True); srv2, base2 = servi(os.path.join(RAD, 'dist-artefatto'))
+    ns = {}; exec(re.search(r"^ANAT = .*?(?=^with sync_playwright)", open(os.path.join(RAD, 'test', 'lezione_schermate.py'), encoding='utf8').read(), re.S | re.M).group(0), ns)
+    for w, h in ((390, 844), (820, 1180)):
+        ctx = br.new_context(viewport={'width': w, 'height': h}, has_touch=True, locale='it-IT', service_workers='block'); ctx.add_init_script(ns['SAMPLE']); pz = ctx.new_page(); pz.goto(base2 + 'index.html'); pz.wait_for_selector('.tabbar')
+        pz.evaluate("""a => Promise.all([Stato.salva({ id: 'lz-anat', type: 'libro', updatedAt: 0, nome: 'Anatomia di prova', materia: 'Anatomia', fonte: 'auto', mappa: { fonte: 'mano', affidabilita: 'esatta', tratti: [{ pdfDa: 1, pdfA: 4, stampDa: 41 }] },
+          pdf: [{ nome: 'anat.pdf', id: 'locale-lzanat', versione: 'v1', pagine: 4 }] }), TestoPdf.inCache('bib:locale-lzanat', 'eol', a)])""", ns['ANAT'])
+        for ms in (80, 350):
+            pz.evaluate(PUL); pz.evaluate("() => { Stato.tutti('lezione').forEach(x => Stato.elimina(x.id)); void caricaChunk('lezione.js', () => typeof Lezione !== 'undefined').then(() => Lezione.apri('lz-anat', [1, 2, 3, 4], { titolo: 'Plesso brachiale', concetti: ['radici del plesso brachiale', 'nervo mediano'] })); }")
+            pz.wait_for_function("() => /p\\. 41/.test(document.querySelector('.lz-testo')?.textContent || '')", timeout=15000); pz.locator('.lz-nav .btn', has_text='Avanti').wait_for(); pz.wait_for_function(FERMO); a = pz.locator('.lz-nav .btn', has_text='Avanti'); a.scroll_into_view_if_needed(); doppio(pz, a, ms)
+            r = pz.evaluate("(document.querySelector('dialog[open] .lz-pos') || {}).textContent || 'chiusa'"); ok('2 di 2' in r, 'A-3 %d px, doppio tocco a %d ms: %s' % (w, ms, r))
+        pz.locator('.lz-nav .btn', has_text='Fine').click(); ok(attesa(pz.locator('dialog[open] .lz').wait_for, state='detached', timeout=2000), 'A-3 un tocco vero su «Fine» chiude la lezione'); ctx.close()
+    srv2.shutdown()
     br.close()
 srv.shutdown()
 print('TUTTO OK riparo_interfaccia' if not err else 'FALLITI: ' + ' | '.join(err)); raise SystemExit(1 if err else 0)
