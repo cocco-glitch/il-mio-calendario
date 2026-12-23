@@ -60,6 +60,7 @@ const AiClaude = (() => {
     const testo = JSON.stringify([corpo.system, corpo.messages, corpo.output_config], (k, v) => k === 'data' ? (foto++, '') : v), dentro = (testo.length / 3 + 500 + foto * 2500) * 1.25 * p[2] / 1e6;
     const impegnati = Object.values(u.pren).reduce((n, x) => n + x[0], 0);
     const parole = (d: number) => Math.min(USCITA, Math.floor((tetto() - d - dentro) * 1e6 / p[3]));
+    if (parole(u.dollari) >= MINIMO && parole(u.dollari) < minimo) throw errore('Quello che resta oggi non basta per questo lavoro (' + dollari(u.dollari) + ' spesi su ' + dollari(tetto()) + '): riprova domani, o alza il tetto.');
     if (parole(u.dollari) < minimo) throw errore('Tetto di spesa di oggi raggiunto (' + dollari(u.dollari) + ' su ' + dollari(tetto()) + '): riprova domani, o alzalo in Altro › Studio e AI.', { riprovaIl: new Date(new Date().setHours(24, 0, 5, 0)).getTime() });
     const n = parole(u.dollari + impegnati); if (n < minimo) throw errore('Tetto di spesa impegnato da altre richieste: riprovo.', { transitorio: true, riprovaIl: Date.now() + 30e3 });
     const id = uid(), d = dentro + n * p[3] / 1e6; corpo.max_tokens = n; u.pren[id] = [d, Date.now()]; scrivi(u); return [id, d];

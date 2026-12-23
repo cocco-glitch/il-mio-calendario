@@ -76,8 +76,8 @@ with sync_playwright() as p:
     LEGGI = "l => l.map(f => { const r = rapidoPer(f); return !r ? 'niente' : daCambiare(f, r) ? 'chiede' : 'crea'; })"
     r = pg.evaluate(LEGGI, CHIEDE); ok('crea' not in r, '%d frasi che cambiano o eliminano: nessuna crea da sola %s' % (len(r), [f for f, x in zip(CHIEDE, r) if x == 'crea']))
     r = pg.evaluate(LEGGI, CREA); ok(set(r) == {'crea'}, '%d impegni normali: si creano come prima, senza domande %s' % (len(r), [f for f, x in zip(CREA, r) if x != 'crea']))
-    r = pg.evaluate("l => l.map(f => daCambiare(f, rapidoPer(f)).q)", ['anticipa la lezione di anatomia a domani alle 8', 'sposta dentista di domani alle 16', "cancella l'evento di domani", 'posticipa l’esame di storia del teatro al 20 gennaio', "cambia l'orario della lezione di domani"])
-    ok(r == ['anatomia', 'dentista', '', 'storia del teatro', ''], 'che cosa si cerca: %s' % r)
+    r = pg.evaluate("l => l.map(f => daCambiare(f, rapidoPer(f)).q)", ['anticipa la lezione di anatomia a domani alle 8', 'sposta dentista di domani alle 16', "cancella l'evento di domani", 'posticipa l’esame di storia del teatro al 20 gennaio', "cambia l'orario della lezione di domani", 'cancella tutto quello che ho domani', "cancella anche l'evento di oggi", 'annulla tutto domani'])
+    ok(r == ['anatomia', 'dentista', '', 'storia del teatro', '', '', '', ''], 'che cosa si cerca: %s' % r)
 
     # 2) Wind
     def chiedi(frase, risposta, azioni):

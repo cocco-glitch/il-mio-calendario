@@ -153,10 +153,12 @@ function daCambiare(f: string, r: Rapido): { q: string } | null {
   const esiste = () => !!oggetto && [...Stato.tutti<Evento>('evento'), ...Stato.tutti<Task>('task')].some(x => norm(x.titolo || '').split(/[^\p{L}\d]+/u).includes(oggetto));
   const giorno = QUANDO.replace(/\\b$/, ''), solo = new RegExp('^(?:tutt[oaie]\\s*)?(?:[\\p{L}\\d]+\\s+)?(?:(?:per|alle|il)\\s+)?' + giorno + '\\b', 'u');   // «annulla tutto domani», «togli dentista domani»
   const sposta = /^(?:spost|rimand|rinvi|anticip|posticip)/.test(m[0]) && new RegExp('\\b(?:a|al|alla|alle)\\s+(?:prossim[oa]\\s+)?' + QUANDO).test(dopo.replace(/\balle\s+\d+(?:[:.]\d+)?/g, ''));   // «sposta il dentista a giovedì»: si sposta solo ciò che c'è già
-  if (!(sposta || solo.test(dopo.trim()) || NOME_NOTO.test(n) || new RegExp('^' + COSA_CAL).test(senzaDet) || new RegExp("\\b(?:di|del|della|delle|dell')\\s*" + QUANDO).test(dopo) || esiste())) return null;
+  const tutto = /^\s*tutto\s+(?:quello|quel|cio|quanto)\b/.test(dopo) && new RegExp('\\b' + QUANDO).test(dopo);   // «cancella tutto quello che ho domani»
+  if (!(sposta || tutto || solo.test(dopo.trim()) || NOME_NOTO.test(n) || new RegExp('^' + COSA_CAL).test(senzaDet) || new RegExp("\\b(?:di|del|della|delle|dell')\\s*" + QUANDO).test(dopo) || esiste())) return null;
   // ciò che resta tolti verbo, nomi generici, ore e particelle ai bordi: «la lezione di anatomia» → «anatomia»
-  const t = norm(r.titolo).replace(/[’]/g, "'"), v = VERBO_CAMBIA.exec(t), bordo = "(?:\\s|[,'?!-]|\\b(?:di|a|da|per|con|e|il|lo|la|i|gli|le|un|una|al|alle|dal|dalle|del|della|delle|mi[oae]|miei|tutt[oaie]|(?:(?:d|n)?[ae])?l?l|quel|que(?:ll|st)[oaei]?)\\b)+";
-  const q = (v ? t.slice(v.index + v[0].length) : t).split(/[:;.]/)[0].split(new RegExp('\\b(?:' + COSA_CAL + '|(?:orario|ora|data|giorn[oi]|giornata|mattina|pomeriggio|sera|titolo|agenda|prossim[oa]|\\d+)\\b)')).map(x => x.replace(new RegExp('^' + bordo + '|' + bordo + '$', 'g'), '')).find(Boolean) || '';
+  const t = norm(r.titolo).replace(/[’]/g, "'"), v = VERBO_CAMBIA.exec(t), bordo = "(?:\\s|[,'?!-]|\\b(?:di|a|da|per|con|e|il|lo|la|i|gli|le|un|una|al|alle|dal|dalle|del|della|delle|mi[oae]|miei|tutt[oaie]|anche|pure|solo|poi|subito|grazie|favore|non|che|ho|cio|quanto|(?:(?:d|n)?[ae])?l?l|quel|que(?:ll|st)[oaei]?)\\b)+";
+  const pezzi = (v ? t.slice(v.index + v[0].length) : t).split(/[:;.]/)[0].split(new RegExp('\\b(?:' + COSA_CAL + '|(?:orario|ora|data|giorn[oi]|giornata|mattina|pomeriggio|sera|titolo|agenda|prossim[oa]|\\d+)\\b)'));
+  const q = pezzi.map(x => x.replace(new RegExp(VERBO_CAMBIA.source + '|\\b' + QUANDO, 'g'), ' ').replace(new RegExp('^' + bordo + '|' + bordo + '$', 'g'), '')).find(x => x.length > 2) || '';   // mai una particella, un verbo o un giorno
   return { q };
 }
 /** U-143: l'esempio stava nel segnaposto e a 360 px era tagliato; ora compare sotto il campo, vuoto e attivo. */

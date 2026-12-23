@@ -163,7 +163,12 @@ const AssistenteAI = (() => {
     try { az = await Promise.race([capisci(frase), new Promise<never>((_, ko) => setTimeout(() => ko(Error('tempo')), 5000))]); } catch { /* riserva */ }
     const cal = az.filter(a => a.tipo === 'evento' || a.tipo === 'promemoria') as Extract<AzioneA, { tipo: 'evento' | 'promemoria' }>[];
     // 15/12 (voce 116): Claude legge altro che un evento (per esempio un quiz): decide lui, nel foglio; solo una non-risposta lascia la lettura locale
-    if (!cal.length && !az.some(a => a.tipo !== 'risposta')) return { ...loc, ai: false };
+    // 23/12 (rilievo di D): solo parole («Apri l'evento e scegli Elimina») vuol dire che forse non era un evento: si mostra la risposta e si chiede. Nessuna risposta: vale la lettura locale
+    const detto = az[0];
+    if (detto?.tipo === 'risposta' && !az.some(a => a.tipo !== 'risposta')) {
+      return await scegliTra('Claude risponde', [{ testo: 'Crea ' + (loc.tipo === 'evento' ? 'l’evento' : 'il promemoria'), valore: 'crea', sotto: descriviRapido(loc) } as { testo: string; valore: string }], detto.testo.slice(0, 300)) === 'crea' ? { ...loc, ai: false } : null;
+    }
+    if (!cal.length && !az.length) return { ...loc, ai: false };
     if (az.length > 1 || !cal.length) { az.forEach(daOggi); proponi(frase, az); return 'foglio'; }
     const ai = { ...rapidoDa(daOggi(cal[0]) as typeof cal[0]), ai: true }, d = (r: Rapido) => r.dataEsplicita ? ymd(r.giorno) : '', o = (r: Rapido) => r.ora ? r.ora.join(':') : '';
     const lontano = piuGiorni(oggi(), 366) < ai.giorno || ai.giorno < oggi();

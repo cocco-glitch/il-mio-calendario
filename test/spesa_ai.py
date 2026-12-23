@@ -45,7 +45,7 @@ with sync_playwright() as p:
     g = scheda(); st['modo'] = 'ferma'; azzera(2); g.evaluate("() => { const v = window.setTimeout; window.setTimeout = (f, ms, ...x) => v(f, ms >= 240e3 ? 3500 : ms, ...x); }"); r = g.evaluate(CHIEDI, [1, 'genera']); u = g.evaluate(USO); ferme.clear(); st['modo'] = 'ok'; ok('4 minuti' in r[0] and u['dollari'] > 0.3 and not u.get('pren'), 'risposta mai arrivata: resta contata (%.2f $), perché può essere stata fatturata' % u['dollari']); g.close()
     # rilievi di D (23/12)
     st['modo'] = 'ok'; azzera(0); r = a.evaluate(CHIEDI, [1, 'genera']); ok('Claude è spento' in r[0] and not viste, 'tetto a 0: dice che Claude è spento (%s)' % r[0])
-    azzera(0.2); r = a.evaluate("() => IA.testo([{ role: 'user', content: 'ciao' }], 'genera', { attese: 12000 }).then(() => 'ok', e => e.message)"); ok('Tetto di spesa' in r and not viste, 'ne servono 12.000 token e ce ne stanno 9.800: non parte, uscirebbe tagliata')
+    azzera(0.2); r = a.evaluate("() => IA.testo([{ role: 'user', content: 'ciao' }], 'genera', { attese: 12000 }).then(() => 'ok', e => e.message)"); ok('non basta per questo lavoro' in r and not viste, 'ne servono 12.000 token e ce ne stanno 9.800: non parte, uscirebbe tagliata')
     st['modo'] = 'tagliata'
     for t, m in ((0.2, 'il tetto di spesa'), (50, 'troppo lunga')):
         azzera(t); r = a.evaluate(CHIEDI, [1, 'genera']); ok('tagliata' in r[0] and m in r[0] and len(viste) == 1, 'testo a metà con %s $: è un errore, non un testo buono, e non si ripaga da solo (%s)' % (t, r[0]))
