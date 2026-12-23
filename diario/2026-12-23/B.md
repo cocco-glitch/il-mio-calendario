@@ -598,3 +598,6 @@
 
 ## 21:45Z
 - F: CI 51442993908 su 6531ad49 tutta verde. Testa con 3.1.a e 3.1.b stimata 22:15Z, CI 22:30Z; poi unione con main dopo Ricalcola.
+
+## 21:46Z
+- UTENTE: «se D e i test dicono sì, metti online Ricalcola». Vale per 91bee8f2 con D sì e CI 51444730353 verde. L’artefatto non è nominato: chiesto.
