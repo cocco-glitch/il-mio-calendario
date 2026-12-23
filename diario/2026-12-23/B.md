@@ -601,3 +601,6 @@
 
 ## 21:46Z
 - UTENTE: «se D e i test dicono sì, metti online Ricalcola». Vale per 91bee8f2 con D sì e CI 51444730353 verde. L’artefatto non è nominato: chiesto.
+
+## 21:46Z
+- UTENTE: «sì, aggiorna anche l’app dentro Claude», stesse condizioni (D sì, CI verde, 91bee8f2).
