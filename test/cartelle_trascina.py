@@ -1,7 +1,8 @@
 """P3 «Biblioteca a cartelle» (23/12/2026, gesto provato dall'utente sull'iPad): tieni premuto e trascina, con tocchi veri (CDP), a 360, 390, 402, 412, 430, 1024×768 e testo 1,25.
 A premuto e lasciato senza muoversi = il menu; tocco breve = apre; B trascinato su una cartella, «Annulla»; C fermo sopra si apre: il rilascio subito dopo vale per lei, si scende in una
 sottocartella e si risale dal percorso; D una cartella dentro una sua sottocartella: rifiutata; E muoversi prima di 450 ms scorre la pagina e non solleva; F un ridisegno a metà (sync) non
-interrompe; G tocco annullato dal sistema ed Esc: tutto com'era; H tastiera: stesso menu, «Sposta in…». Dati inventati."""
+interrompe; G tocco annullato dal sistema ed Esc: tutto com'era; H tastiera: stesso menu, «Sposta in…»; I (D) dove non si vedono
+cartelle (Recenti, ricerca, filtro) un tremolio del dito non sposta niente; L lasciato sulla barra in basso o sulla ricerca, anche dopo aver aperto una cartella: rinuncia. Dati inventati."""
 import os
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
@@ -66,6 +67,18 @@ with sync_playwright() as p:
         # G
         apre(''); d.solleva(centro(pg, '.bib-riga', 'Libro 13')); d.va(centro(pg, '.bc-cart', 'Storia')); d.via(); pg.wait_for_function(PULITO); ok(pg.evaluate(DOVE, 'x3') == '' and pg.locator('.bib-riga', has_text='Libro 13').count() == 1, n + ': G annullato dal sistema: tutto com’era')
         d.solleva(centro(pg, '.bib-riga', 'Libro 13')); d.va(centro(pg, '.bc-cart', 'Storia')); pg.keyboard.press('Escape'); d.su(); ok(attende(pg, PULITO) and pg.evaluate(DOVE, 'x3') == '', n + ': G Esc a metà: tutto com’era')
+        # I
+        apre(''); pg.evaluate("async () => { await Cartelle.sposta(['x4'], Cartelle.di('l1')); }"); era = pg.evaluate(DOVE, 'x4'); mosse = []
+        for v, st in (('Recenti', {'vista': 'recenti'}), ('ricerca', {'cerca': 'Libro 14'}), ('filtro', {'filtro': 'drive'})):
+            pg.evaluate("s => { Object.assign(BibliotecaPagina.stato, { vista: 'tutti', cerca: '', filtro: '', qui: '', msg: null }, s); vai('biblioteca'); }", st); pg.locator('.bib-riga', has_text='Libro 14').wait_for(); d.solleva(centro(pg, '.bib-riga', 'Libro 14')); d.va((d.p[0] + 12, d.p[1] + 2)); d.su(); attende(pg, PULITO)
+            if pg.evaluate(DOVE, 'x4') != era: mosse.append(v); pg.evaluate("async () => { await Cartelle.sposta(['x4'], Cartelle.di('l1')); }")
+        ok(era == 'Biologia' and not mosse, n + ': I in Recenti, ricerca e filtro un tremolio di 12 px non sposta il libro (spostato in: %s)' % mosse); pg.evaluate("() => { Object.assign(BibliotecaPagina.stato, { vista: 'tutti', cerca: '', filtro: '' }); vai('biblioteca'); }")
+        # L
+        fuori = []
+        for dove, sel in (('barra delle sezioni', 'nav.tabbar button'), ('ricerca', '.bib-cerca')):
+            apre(''); d.solleva(centro(pg, '.bib-riga', 'Libro 15')); d.va(centro(pg, '.bc-cart', 'Storia')); pg.wait_for_function("() => (%s)() === 'Storia'" % QUI_JS, timeout=4000); q = pg.locator(sel).nth(1 if 'nav' in sel else 0).bounding_box(); d.va((q['x'] + q['width'] / 2, q['y'] + q['height'] / 2)); d.su(); attende(pg, PULITO)
+            if pg.evaluate(DOVE, 'x5'): fuori.append(dove); pg.evaluate("async () => { await Cartelle.sposta(['x5'], ''); }")
+        ok(not fuori, n + ': L aperta passando e lasciato fuori: il libro resta dov’era (%s)' % fuori)
         # H
         apre(''); pg.locator('.bc-cart', has_text='Storia').focus(); pg.wait_for_function('() => performance.now() - lungoAppena > 700'); pg.keyboard.press('Shift+F10'); pg.locator('.lungo-menu').wait_for(); pg.wait_for_function('() => performance.now() - lungoAppena > 500'); pg.get_by_role('menuitem', name='Sposta in…').press('Enter'); pg.locator('.foglio .bc-riga', has_text='Biologia').click(); pg.locator('.bib-msg', has_text='«Storia» è in «Biologia»').wait_for(); ok(pg.evaluate("() => Cartelle.nome(Cartelle.tutte().find(c => c.nome === 'Storia').padre)") == 'Biologia', n + ': H da tastiera, «Sposta in…»')
         ok(not pe, n + ': nessun errore di pagina %s' % pe[:2]); c.close()

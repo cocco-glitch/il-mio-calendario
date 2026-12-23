@@ -10,13 +10,16 @@ const Trascina = (() => {
   type Presa = { id: string; el: HTMLElement; p: number; x: number; y: number; stato: 'giu' | 'pronto' | 'mosso'; t: number; copia?: HTMLElement; fant?: HTMLElement; su?: HTMLElement | null; apre: number; appena?: { x: number; y: number }; raf: number };
   let g: Presa | null = null, radice: HTMLElement | null = null, ctx: (() => CtxCartelle) | null = null, X = 0, Y = 0;
   let angolo: HTMLElement;
-  /** Dove si lascerebbe adesso; null = qui, nella cartella aperta. */
+  /** Il riquadro o il passo del percorso sotto il dito; null = nessuno. Allora vale la cartella aperta (`data-qui`), che c'è solo dove si vedono le cartelle: in Recenti,
+   *  nella ricerca e con un filtro non si sposta niente (D: bastava un tremolio del dito e il libro finiva al primo livello). */
   function sotto(): HTMLElement | null {
     if (g!.appena && Math.hypot(X - g!.appena.x, Y - g!.appena.y) < 14) return null; g!.appena = undefined;
     return document.elementFromPoint(X, Y)?.closest<HTMLElement>('.pagina.bib [data-dest]') || null;
   }
   /** Ciò che scorre è un contenitore dell'app, non la finestra; si cerca ogni volta, un ridisegno può averlo cambiato. */
   function scorre(): Element | null { let e: Element | null = document.querySelector('.pagina.bib'); while (e && !(e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement; return e; }
+  /** Il dito è sulla pagina, non sulla barra in basso, sulla testata o sulla ricerca: lasciare lì è una rinuncia. */
+  const nellaPagina = (): boolean => { const e = document.elementFromPoint(X, Y); return !!e && !e.closest('.bib-barra') && !!document.querySelector('.pagina.bib')?.parentElement?.contains(e); };
   const pulisci = () => document.querySelectorAll('.bc-sopra, .bc-no').forEach(x => { x.classList.remove('bc-sopra', 'bc-no'); x.getAnimations?.({ subtree: true }).forEach(a => a.cancel()); });
   /** Via tutto; l'elemento torna al suo posto se la pagina non è cambiata. */
   function lascia(): void {
@@ -48,8 +51,8 @@ const Trascina = (() => {
   function su(e: PointerEvent): void {
     if (!g || e.pointerId !== g.p) return; const { stato, id, el, fant } = g; if (stato === 'giu') { lascia(); return; }
     if (stato === 'pronto') { lascia(); (el.matches('.ha-lungo') ? el : el.querySelector('.ha-lungo') || el).dispatchEvent(new MouseEvent('contextmenu', { cancelable: true })); return; }
-    X = e.clientX; Y = e.clientY; const c = ctx!(), b = sotto(), d = b?.dataset.dest ?? c.qui, r = b?.getBoundingClientRect(), ok = Cartelle.puo(id, d) && Cartelle.di(id) !== d;
-    lungoAppena = performance.now(); lascia(); if (!ok) return;
+    X = e.clientX; Y = e.clientY; const c = ctx!(), b = sotto(), d = b ? b.dataset.dest! : nellaPagina() ? document.querySelector<HTMLElement>('.bib-centro')?.dataset.qui : undefined, r = b?.getBoundingClientRect(), ok = d != null && Cartelle.puo(id, d) && Cartelle.di(id) !== d;
+    lungoAppena = performance.now(); lascia(); if (!ok || d == null) return;
     if (r && fant && muovi()) { document.body.append(fant); fant.animate([{ opacity: 1 }, { transform: 'translate(' + r.left + 'px,' + r.top + 'px) scale(.35)', opacity: .2 }], { duration: 200, easing: 'ease-in' }).onfinish = () => fant.remove(); }
     void CartelleViste.fai([id], d, c);
   }

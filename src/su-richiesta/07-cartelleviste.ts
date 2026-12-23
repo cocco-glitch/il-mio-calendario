@@ -13,11 +13,15 @@ const CartelleViste = (() => {
   }
   const conto = (id: string, libri: LibroRec[]): [number, number] => [Cartelle.dentro(id).length, libri.filter(l => Cartelle.di(l.id) === id).length];
 
+  /** Apre una cartella; il fuoco va sul titolo, se no da tastiera si ripartiva dall'inizio della pagina. */
+  const entra = (c: CtxCartelle, id: string) => { c.vai(id); document.querySelector<HTMLElement>('.bib-centro .bv-viste')?.focus({ preventScroll: true }); };
   /** Percorso in alto, fino alla cartella che contiene quella aperta: ogni passo porta lì, e ci si può lasciare un materiale. */
   function percorso(c: CtxCartelle): HTMLElement | null {
     if (!c.qui) return null;
     const p = [{ id: '', nome: 'Biblioteca' }, ...Cartelle.percorso(c.qui).slice(0, -1)];
-    return h('nav.bc-perc', { 'aria-label': 'Percorso' }, p.flatMap(x => [h('button.btn-testo', { type: 'button', 'data-dest': x.id, onclick: () => c.vai(x.id) }, x.nome), icona('dx', 14)]));
+    const passo = (x: { id: string; nome: string }) => [h('button.btn-testo', { type: 'button', 'data-dest': x.id, onclick: () => entra(c, x.id) }, x.nome), icona('dx', 14)];
+    // oltre tre livelli: il primo, «…» con quelli in mezzo, l'ultimo
+    return h('nav.bc-perc', { 'aria-label': 'Percorso' }, p.length < 4 ? p.flatMap(passo) : [...passo(p[0]), tendina('…', () => p.slice(1, -1).map(x => ({ testo: x.nome, azione: () => entra(c, x.id) })), 'Livelli in mezzo'), icona('dx', 14), ...passo(p[p.length - 1])]);
   }
   const voci = (id: string, c: CtxCartelle): VoceLungo[] => [{ t: 'Rinomina', ic: 'matita', f: () => void rinomina(id, c) }, { t: 'Sposta in…', ic: 'cartella', f: () => sposta([id], c) },
     { t: 'Elimina la cartella…', ic: 'cestino', pericolo: true, f: () => void elimina(id, c) }];
@@ -27,9 +31,9 @@ const CartelleViste = (() => {
   function riquadri(c: CtxCartelle, trovate?: Cartella[]): HTMLElement | null {
     const l = trovate || Cartelle.dentro(c.qui), libri = c.libri(); if (!l.length) return null;
     return h('div.bc-griglia', null, l.map(x => { const [n, k] = conto(x.id, libri);
-      return lungo(h('button.bc-cart', { type: 'button', 'data-ogg': x.id, 'data-dest': x.id, onclick: () => c.vai(x.id) }, figura(n, k), h('span.bib-tit', null, x.nome),
+      return lungo(h('button.bc-cart', { type: 'button', 'data-ogg': x.id, 'data-dest': x.id, onclick: () => entra(c, x.id) }, figura(n, k), h('span.bib-tit', null, x.nome),
         h('span.bib-sotto', null, trovate && x.padre ? 'in ' + Cartelle.nome(x.padre) : [n ? plur(n, 'cartella', 'cartelle') : '', k ? plur(k, 'libro', 'libri') : ''].filter(Boolean).join(', ') || 'Vuota')),
-        () => [{ t: 'Apri', ic: 'cartella', f: () => c.vai(x.id) }, ...voci(x.id, c)], x.nome); }));
+        () => [{ t: 'Apri', ic: 'cartella', f: () => entra(c, x.id) }, ...voci(x.id, c)], x.nome); }));
   }
 
   const nomeDi = (id: string) => Cartelle.cartella(id)?.nome || Stato.prendi<LibroRec>(id)?.nome || '';
