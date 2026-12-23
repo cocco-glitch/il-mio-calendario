@@ -241,3 +241,9 @@
 - Figure: l'utente ha scelto B (verde acqua, solo sottolineato) = 7403dfec di E. R1 + figure escono insieme dal ramo di E, dopo l'unione con main.
 - «Tutti i libri» = 4670104a (ramo claude/tutti-i-libri), CI 51400803249 in corso, a D dopo il banco 3.
 - Voci a sé: chunk_guardie tiene in memoria risultati troncati a 8 livelli (E); «40/13,6 = 29» in banca-step-3, è 400/13,6 (A, commit a parte).
+
+## 18:02Z
+- Sito verificato alle 18:01Z: 104 file su 104 uguali alla build provata, 360 px, 0 errori. Biblioteca online.
+- PROVA CIECA banco 3 su 661d1b9e (D): 10 giuste, 1 incompleta (domanda mista: ignora la stanchezza), 1 sbagliata per la lingua (domanda in inglese, risposta in italiano: è scritto così nelle istruzioni, decide l'utente). Calcoli 6/6. Limite: un giro solo; 1 su 12 è compatibile con un errore vero fino al 34%.
+- «Chiedi a Wind»: istruzioni e controlli congelati fino alla messa online. Dopo: domanda mista, conversioni nei conti, differenze fra numeri della pagina.
+- CHIESTO all'utente: figure solo col tocco per ora; lingua delle risposte.
