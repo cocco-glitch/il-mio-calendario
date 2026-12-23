@@ -33,7 +33,7 @@ const FigureLibro = (() => {
   /** Scatole dei disegni (tracciati dipinti e immagini) sotto la matrice corrente, nello spazio della pagina dall'alto. */
   async function scatole(pg: Pg, v: Vp): Promise<{ b: Box; img: boolean }[]> {
     const O = (await caricaPdfJs()).OPS as Record<string, number>, { fnArray: fn, argsArray: ar } = await pg.getOperatorList();
-    const IMG = new Set(['paintImageXObject', 'paintInlineImageXObject', 'paintImageMaskXObject', 'paintImageXObjectRepeat', 'paintImageMaskXObjectRepeat', 'paintInlineImageXObjectGroup', 'paintImageMaskXObjectGroup'].map(k => O[k]));
+    const IMG = new Set(Object.keys(O).filter(k => /^paint(Inline)?Image/.test(k)).map(k => O[k]));   // le 7 operazioni che dipingono un'immagine (non la maschera di un colore pieno)
     const NIENTE = new Set([O.clip, O.eoClip, O.endPath]);
     const out: { b: Box; img: boolean }[] = [], pila: number[][] = []; let m = [1, 0, 0, 1, 0, 0];
     const metti = (xs: number[], ys: number[], img: boolean) => {
@@ -124,7 +124,7 @@ const FigureLibro = (() => {
   /** Le figure delle pagine del concetto, nell'ordine del libro. Senza PDF: le didascalie del testo, senza immagine (il tocco apre il
    *  libro). Didascalia nel testo ma nessuna figura trovata sulla pagina: la fascia della pagina, come prima (voce 128). */
   async function delConcetto(lib: LibroRec, pagine: PagLz[]): Promise<FigLz[]> {
-    const out: FigLz[] = [];
+    const out: FigLz[] = []; if (typeof PaginaLibro == 'undefined') return out;
     for (const p of pagine.filter(x => Locale.didascalia(x.testo))) {
       const fs = await diPagina(lib, p.n);
       if (fs?.length) { for (const f of fs) out.push({ dida: f.dida, n: p.n, s: p.s, img: ritaglio(lib, p.n, f) }); continue; }
@@ -183,21 +183,24 @@ const FigureLibro = (() => {
   /** Mette le figure del concetto nella lezione: ognuna subito dopo il primo paragrafo di `testo` che la nomina («Figura 7.34»,
    *  «Fig. 3.2», «Table 1»: tipo e numero, la Tabella 2.1 non è la Figura 2.1), le altre in `fondo`. Una nuova chiamata annulla quella prima (cambio di concetto o di livello).
    *  `libro` = tutte le pagine che si hanno, per sapere quali riquadri hanno una figura loro. */
+  const cita = (p: Element, s: string) => [...p.querySelectorAll('.linguetta')].some(l => l.textContent!.match(/\w+/g)?.includes(s));
   let pronte: Promise<unknown> | undefined;   // le miniature del concetto a schermo: la voce le aspetta (07-lezionevoce.ts)
   async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[], libro = pagine): Promise<void> {
     const g = ++giro, tutte = delConcetto(lib, pagine); pronte = tutte.then(x => Promise.all(x.map(f => f.img))); const fs = await tutte;
     if (g !== giro) return;
     testo.querySelectorAll(':scope > .lz-fig').forEach(x => x.remove());
-    const kk = new Set([...didascalie(libro), ...fs.map(f => nominate(f.dida)[0].k)]), fondi: HTMLElement[] = [], ps = [...testo.querySelectorAll<HTMLElement>(':scope > p')];
+    const nomi = fs.map(f => nominate(f.dida)[0].k), kk = new Set([...didascalie(libro), ...nomi]), fondi: HTMLElement[] = [], ps = [...testo.querySelectorAll<HTMLElement>(':scope > p')];
     for (const f of fs) {
-      const { k, num } = nominate(f.dida)[0], b = h('button.lz-fig', { type: 'button', 'data-num': num, 'aria-label': 'Mostra grande: ' + f.dida + ', pagina ' + f.s },
+      const { k, num } = nominate(f.dida)[0], apri = () => apriLibroA(lib, f.s), b = h('button.lz-fig', { type: 'button', 'data-num': num, 'aria-label': 'Mostra grande: ' + f.dida + ', pagina ' + f.s },
         h('span.lz-dida', null, ...dida(f.dida), ' ', h('span.linguetta', null, 'p. ' + f.s)));
       // «Figura 3b» senza una 3b in tutto il libro: è un riquadro della Figura 3. Mai il contrario: con le sole 3a e 3b, «Figura 3» resta testo
-      const sua = (r: { k: string }) => r.k === k || r.k.replace(/(\d)[a-z]$/, '$1') === k && !kk.has(r.k), p = ps.find(x => nominate(x.textContent || '').some(sua));
+      const sua = (r: { k: string }) => r.k === k || r.k.replace(/(\d)[a-z]$/, '$1') === k && !kk.has(r.k),
+        // la stessa «Figura 2.1» in due PDF o capitoli: vale quella della pagina citata nel paragrafo. Se la citazione non ne indica una sola non si sceglie: il nome resta testo e le figure vanno in fondo, ognuna con la sua pagina
+        pari = fs.filter((_, j) => nomi[j] === k), miei = ps.filter(x => !pari[1] || pari.every(o => cita(x, o.s) === (o === f))), p = miei.find(x => nominate(x.textContent || '').some(sua));
       // lo stesso tocco per la miniatura e per il nome nel testo: la figura nasce da chi è stato toccato
-      b.onclick = e => { const da = e.currentTarget as HTMLElement; void f.img.then(u => u ? zoom(da, u, { dida: f.dida, s: f.s, apri: () => apriLibroA(lib, f.s) }) : apriLibroA(lib, f.s)); };
+      b.onclick = e => { const da = e.currentTarget as HTMLElement; void f.img.then(u => u ? zoom(da, u, { dida: f.dida, s: f.s, apri }) : apri()); };
       // insieme alla miniatura, in un solo ridisegno (iPad: la voce); senza immagine il nome resta testo
-      void f.img.then(u => { if (u) { b.prepend(h('img', { src: u, alt: '' })); ps.forEach(x => rimando(x, sua, b.onclick)); } });
+      void f.img.then(u => { if (u) { b.prepend(h('img', { src: u, alt: '' })); miei.forEach(x => rimando(x, sua, b.onclick)); } });
       let q: Element | undefined = p; while (q?.nextElementSibling?.matches('.lz-fig')) q = q.nextElementSibling;   // più figure sotto lo stesso paragrafo: nell'ordine del libro
       if (q) q.after(b); else fondi.push(b);
     }
@@ -283,18 +286,13 @@ const FigureLibro = (() => {
       + '. Se servono al concetto, usale (cosa mostrano, come leggerle) e nominale col loro numero, per esempio «Figura ' + es.f.num + '» [p. ' + es.p.s + ']; se non servono, ignorale.'
       + (no.length ? '\nAltre figure che non vedi, solo con la didascalia: ' + el(no) + '. Se servono, rimanda al libro, senza descriverle.' : '') };
   }
-  /** Allineamento 2 (17/12): la figura della didascalia `dida` sulla pagina n (foto nei quiz): il ritaglio trovato e la didascalia intera, o null. */
-  async function diDidascalia(lib: LibroRec, n: number, dida: string): Promise<{ u: string; dida: string } | null> {
-    const k = dida.replace(/\s+/g, '').slice(0, 12), f = (await diPagina(lib, n))?.find(x => x.dida.replace(/\s+/g, '').startsWith(k)), u = f && await ritaglio(lib, n, f);
-    return u ? { u, dida: f.dida } : null;
-  }
   /** Allineamento 2 (17/12): la foto nei quiz quando la frase citata è la didascalia `dida` della pagina n (stampata `et`): la figura
    *  ritagliata con la didascalia intera; il tocco la apre grande, «Apri nel libro» chiama `apri`. null se la figura non si trova. */
   async function fotoQuiz(lib: LibroRec, n: number, et: string, dida: string, apri: (el: Element) => void): Promise<HTMLElement | null> {
-    const g = await diDidascalia(lib, n, dida); if (!g) return null;
-    const b: HTMLElement = h('button.qz-pag-b', { type: 'button', 'aria-label': 'Mostra grande: ' + g.dida + ', pagina ' + et, onclick: () => zoom(b, g.u, { dida: g.dida, s: et, apri: () => apri(b) }) },
-      h('img', { src: g.u, alt: 'Pagina ' + et + ' del libro, la parte della figura' }));
-    return h('figure.qz-pag', null, b, h('figcaption.tenue.piccolo', null, g.dida + ' · p. ' + et + ' · tocca per vederla grande'));
+    const k = dida.replace(/\s+/g, '').slice(0, 12), f = (await diPagina(lib, n))?.find(x => x.dida.replace(/\s+/g, '').startsWith(k)), u = f && await ritaglio(lib, n, f); if (!u) return null;
+    const b: HTMLElement = h('button.qz-pag-b', { type: 'button', 'aria-label': 'Mostra grande: ' + f.dida + ', pagina ' + et, onclick: () => zoom(b, u, { dida: f.dida, s: et, apri: () => apri(b) }) },
+      h('img', { src: u, alt: 'Pagina ' + et + ' del libro, la parte della figura' }));
+    return h('figure.qz-pag', null, b, h('figcaption.tenue.piccolo', null, f.dida + ' · p. ' + et + ' · tocca per vederla grande'));
   }
   /** Allineamento 3 (17/12): Wind nel lettore (artefatto), pagina n con il testo `t`: con una didascalia, le figure ritagliate e la nota
    *  come nella lezione; se no, o senza ritagli, la pagina intera dal lettore (solo con una figura vera), come prima. */

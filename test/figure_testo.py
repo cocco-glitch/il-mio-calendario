@@ -11,6 +11,7 @@
   «Figura 3» resta testo; «3 a pagina 12», «3 e 4», «3 a cell» non sono lettere; «A.4» non è la 4; la didascalia resta «Figura 3b».
   «6a» con la sua didascalia altrove nel libro resta testo; «Figura 2.1Titolo» è la 2.1; in «Figure 2.1 e 2.11» si tocca anche la seconda, ma non «4 patients», «4,5 mg», «4%». IT ed EN, più materie.
 - J (23/12) due figure nominate nello stesso paragrafo stanno sotto nell'ordine del libro (prima erano invertite).
+- K (23/12) due «Figura 2.1» da due PDF o capitoli: il nome apre quella della pagina citata nel paragrafo, e la miniatura sta sotto quel paragrafo; se la citazione non ne indica una sola, il nome resta testo e le figure vanno in fondo.
 - H (scelta B dell'utente, 23/12) niente fondo giallo: sottolineato e del colore di «Chiudi»; con la voce sopra (evidenziatore a parole o paragrafo giallo) resta a 4,5:1 e sottolineato.
 Servizi simulati: window.claude (sample) e PDF di prova da test/lezione_figure.py. Chromium 360×780, build artefatto."""
 import os, re, subprocess, sys
@@ -122,6 +123,22 @@ with sync_playwright() as pw:
         ok(x['apre'] == att and x['parole'] and sorted(x['dide']) == sorted(dd) and all(any(n in d for d in dd) for n in x['num']), f'I {nome} ({x})')
     gg = [(c[0], g, [d for d in c[1] if d in g]) for c, x in zip(LET, xs) for g in x['gruppi'] if len(g) > 1]
     ok(len(gg) >= 3 and all(g == att for _, g, att in gg), f'J due figure sotto lo stesso paragrafo stanno nell\'ordine del libro ({[(n, g) for n, g, a in gg if g != a] or len(gg)})')
+    DOPPIE = """async casi => { const vI = PaginaLibro.immagine, vP = PaginaLibro.pagina, out = []; const px = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+      PaginaLibro.immagine = async () => px; PaginaLibro.pagina = async () => ({ n: 1, doc: { getPage: async () => ({ getViewport: () => ({ width: 100, height: 100, convertToViewportPoint: (x, y) => [x, y] }), getOperatorList: async () => ({ fnArray: [], argsArray: [] }), getTextContent: async () => ({ items: [] }) }) } });
+      try { for (const [k, [dd, ps]] of casi.entries()) { const testo = document.createElement('div'), fondo = document.createElement('div'); document.querySelector('.lz').append(testo, fondo);
+        ps.forEach(([t, l]) => { const p = document.createElement('p'); p.textContent = t + ' '; if (l) { const s = document.createElement('span'); s.className = 'linguetta'; s.textContent = l; p.append(s); } testo.append(p); });
+        const pag = dd.map(([s, d], j) => ({ n: j + 1, s, testo: d })); await FigureLibro.metti(fondo, testo, { id: 'dop' + k, pdf: [] }, pag); await new Promise(r => setTimeout(r)); const o = [];
+        for (const p of testo.querySelectorAll(':scope > p')) { const q = p.nextElementSibling, b = p.querySelector('.lz-rim'); let ap = null; if (b) { b.click(); await new Promise(r => setTimeout(r)); const z = document.querySelector('.fig-zoom'); ap = z.getAttribute('aria-label'); z.remove(); }
+          o.push([ap, q?.matches('.lz-fig') ? q.querySelector('.lz-dida').textContent.replace(/ p\\. [^ ]+$/, '') : null]); }
+        out.push([o, fondo.querySelectorAll('.lz-fig').length]); testo.remove(); fondo.remove(); } } finally { PaginaLibro.immagine = vI; PaginaLibro.pagina = vP; } return out; }"""
+    U, V = 'Figura 2.1 Il fegato', 'Figura 2.1 Il rene'; E1, E2 = 'Figure 1 Supply', 'Figure 1 Demand'
+    DOP = [('IT, ogni paragrafo cita la sua pagina', [['12', U], ['80', V]], [['La Figura 2.1 mostra i lobi.', 'p. 12'], ['La Figura 2.1 mostra i calici.', 'p. 80']], [[[U, U], [V, V]], 0]),
+           ('IT, paragrafi nell ordine opposto', [['12', U], ['80', V]], [['La Figura 2.1 mostra i calici.', 'p. 80'], ['La Figura 2.1 mostra i lobi.', 'p. 12']], [[[V, V], [U, U]], 0]),
+           ('EN, un paragrafo solo, cita la seconda', [['3', E1], ['9', E2]], [['Figure 1 slopes down.', 'pp. 8–9']], [[[E2, E2]], 1]),
+           ('EN, nessuna pagina citata: non si sceglie', [['3', E1], ['9', E2]], [['Figure 1 slopes up.', '']], [[[None, None]], 2]),
+           ('IT, citate tutte e due: non si sceglie', [['12', U], ['80', V]], [['La Figura 2.1 mostra il rene.', 'p. 12, p. 80']], [[[None, None]], 2]),
+           ('una figura sola: la pagina citata non conta', [['3', E1]], [['Figure 1 slopes up.', 'p. 7']], [[[E1, E1]], 0])]
+    for (nome, dd, ps, att), x in zip(DOP, pg.evaluate(DOPPIE, [[c[1], c[2]] for c in DOP])): ok(x == att, f'K {nome} ({x})')
     pg = nuova(reduced_motion='reduce'); lezione(pg); pg.locator('.lz-rim').first.click(); pg.wait_for_selector('.fig-zoom img'); pg.keyboard.press('Escape'); pg.wait_for_selector('.fig-zoom', state='detached', timeout=2000)
     ok(pg.evaluate("() => window.__voli.length") == 0, 'C con «riduci movimento» nessuna animazione, si apre e si chiude'); perr += pg.perr
     pg = nuova(); lezione(pg, False); pg.wait_for_load_state('networkidle')

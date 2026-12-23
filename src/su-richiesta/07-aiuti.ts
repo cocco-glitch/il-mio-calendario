@@ -180,7 +180,7 @@ const Aiuti = (() => {
     ['2026-12-23', 'Lezione ad alta voce: quando Wind parla di una figura, si apre da sé. Scorri per toglierla, toccala per tenerla.', ['ascolta', 'lezione']],
     ['2026-12-23', 'Figure del libro, in lezione e nei quiz: se cambi il PDF o arriva dopo, si aggiornano senza riavviare l’app.', ['lezione', 'quizfoto']],
     ['2026-12-23', 'Biblioteca, «Tutti i libri»: un elenco solo, con la cartella di ognuno. Lì si filtra per Drive o dispositivo.', ['bibviste']],
-    ['2026-12-23', 'Lezione: tocca «Figura 2.1» nel testo per vederla grande.', ['lezione']],
+    ['2026-12-23', 'Lezione: tocca «Figura 2.1» nel testo per vederla grande. Se due PDF hanno la stessa, si apre quella della pagina citata.', ['lezione']],
     ['2026-12-23', 'Biblioteca a cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…». Il posto resta su tutti i dispositivi.', ['bibcartelle']],
     ['2026-12-23', 'Nella lezione c’è «Chiedi a Wind»: risponde dalle pagine del libro, anche con un conto, e dice quali numeri vengono solo da te.', ['lezione', 'mascotte']],
     ['2026-12-23', 'Libro con più PDF: la lezione usa solo le pagine scelte e avvisa se il PDF è incerto.', ['lezione']],
