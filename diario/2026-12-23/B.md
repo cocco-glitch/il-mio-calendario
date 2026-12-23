@@ -761,3 +761,9 @@
 - commit · C b2c353be su claude/piano-dopo: N16 e N17, pre-push verde, CI dopo le voci a, b, c di D.
 - verifica · C, calendario: 5 orari fissati (00:20, 01:10, 23:40, i due cambi d’ora 2027), 4 rossi prima e tutti verdi dopo.
 - domanda (mattino) · testo N17: «Dopo la sincronizzazione i piani di due dispositivi si accavallano in qualche giorno, o superano le ore che hai scritto.»
+
+## 23:40Z
+- verifica · B su A 3752d482: riprova_salvataggi 18/18. Prova mia con due schede e disco pieno: col canale fra schede 3 casi su 3 giusti; senza canale la versione nuova si PERDE in 2 su 3 (B toglie dalla copia d’emergenza una voce più nuova della sua). Rimandato ad A col rimedio (updatedAt al posto del solo id).
+- commit · E e6d75dfe: patch 4.1.d rifatta, pre-push verde 235 s. D per primo.
+- decisione · E, per il mattino: «Prova di nuovo» aspetta 15 s la risposta in arrivo, poi chiede anche una seconda copia (fino a 12 MB in più).
+- domanda (mattino) · tempo massimo sulla risposta di Claude: E propone 90 s di silenzio, valore non misurato; prima misurare una ventina di spiegazioni vere.
