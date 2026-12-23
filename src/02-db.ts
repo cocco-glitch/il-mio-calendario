@@ -154,6 +154,12 @@ const DB = (() => {
       return Promise.resolve();
     },
 
+    /** Un record solo, com'è sul disco. */
+    async uno(id: string): Promise<Rec | undefined> {
+      if (modo !== 'idb' || !idb) return mem[id];
+      const d = await conn(); return new Promise((ok, ko) => { const q = d.transaction('records').objectStore('records').get(id); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); });
+    },
+
     /** v0.17: rimuove definitivamente dei record (solo per lapidi vecchie senza valore). */
     rimuovi(ids: string[]): Promise<void> {
       if (!ids.length) return Promise.resolve();

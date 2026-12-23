@@ -160,6 +160,7 @@ const Studio = (() => {
     // mai sostituire un pacchetto con una versione più vecchia (es. sito vs Drive)
     if (mio && !mio.deleted && mio.contenuto && String(mio.contenuto.aggiornato || '') > String(c.aggiornato || '')) return false;
     Stato.salva({ id, type: 'pacchetto', updatedAt: 0, contenuto: c, daSito: daSito || undefined } as any);
+    if (Stato.rec.get(id)?.contenuto !== c) return false;   // R1: rotto, il salvataggio l'ha rifiutato (e detto)
     // esami indicati dal pacchetto: creati una volta sola (poi li gestisce l'utente)
     // R1 (06/12): anche un esame tolto al cambio di account (lapide tolto = 'account') torna al proprietario; uno eliminato dall'utente no
     for (const e of c.esami || []) if (e && e.id && /^\d{4}-\d\d-\d\d/.test(e.data) && (!Stato.rec.has(e.id) || (daSito && (Stato.rec.get(e.id) as any).deleted && (Stato.rec.get(e.id) as any).tolto === 'account'))) Stato.salva({ id: e.id, type: 'esame', updatedAt: 0, nome: e.nome, data: e.data, ora: e.ora, daSito: daSito || undefined } as any);

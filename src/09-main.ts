@@ -99,7 +99,7 @@ document.addEventListener('pointerdown', e => {
  *  Con `ms` la raccolta delle immagini ha un tempo massimo complessivo (archivio bloccato): allo scadere escono i record e le immagini già
  *  in memoria, le altre si contano in `mancanti`. Allegati.risolvi non rifiuta mai (ogni errore diventa ''). */
 async function scaricaDati(nome: string, ms?: number) {
-  const recs = typeof Stato !== 'undefined' ? Stato.esportaTutto().map(r => r.type === 'impostazioni' ? { ...r, ntfyTopic: undefined, ntfyServer: undefined } : r) : [], allegati: Record<string, string> = {}, tempo = new Promise<string>(ok => ms && setTimeout(ok, ms, ''));
+  const recs = typeof Stato !== 'undefined' ? Stato.esportaTutto().concat(Stato.superate()).map(r => r.type === 'impostazioni' ? { ...r, ntfyTopic: undefined, ntfyServer: undefined } : r) : [], allegati: Record<string, string> = {}, tempo = new Promise<string>(ok => ms && setTimeout(ok, ms, ''));
   let mancanti = 0, scaduto = false; tempo.then(() => { scaduto = true; });
   for (const r of new Set(JSON.stringify(recs).match(/imc-img:\w+/g))) {
     const d = scaduto ? Allegati.subito(r) : await Promise.race([Allegati.risolvi(r), tempo]);   // scaduto il tempo: solo ciò che è già in memoria, niente nuovi download

@@ -3,9 +3,10 @@
 - B: un salvataggio con dati rotti non entra: resta la versione di prima, qui e sul disco, e lo si dice.
 - C: ciò che va da parte non si perde (identico nel backup, anche dopo la riapertura senza Drive) e si dice una volta sola.
 - E: ciò che la versione di prima leggeva si legge ancora (numeri al posto del testo, una voce rotta in un piano), e su disco, Drive e backup resta l'originale.
+- F: la versione da parte ha la sua chiave sul disco; due salvataggi insieme, uno buono e uno rotto; campi ignorati detti e mai persi; 350 record da parte.
 - D: i dati sani non cambiano di una virgola.
 Uso: python3 test/forma_dati.py"""
-import json, os
+import json, os, re
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -58,7 +59,10 @@ with sync_playwright() as p:
     PRENDI = "l => { const m = new Map(Stato.esportaTutto().map(r => [r.id, r])); return l.map(i => m.get(i)); }"; DISCO = "async l => { await Stato.scritto(); const m = new Map((await DB.apri()).map(r => [r.id, r])); return l.map(i => m.get(i)); }"
     ok(g.evaluate(PRENDI, ID) == CASI and g.evaluate(DISCO, ID) == CASI, 'verso Drive, backup e disco vanno gli originali, identici')
     h = apri(g.context); ok(h.evaluate(PRENDI, ID) == CASI and h.evaluate("() => Stato.prendi('pk-p-voce').contenuto.giorni[0].voci.length") == 1, 'anche dopo la riapertura')
-    h.evaluate("async () => { const r = Stato.prendi('pk-p-voce'); r.contenuto.titolo = 'Cambiato'; await Stato.salva(r); }"); x = h.evaluate(PRENDI, ['pk-p-voce'])[0]; ok(x['contenuto']['titolo'] == 'Cambiato' and len(x['contenuto']['giorni'][0]['voci']) == 1, 'se lo modifichi, da lì vale la tua versione')
+    h.evaluate("async () => { const r = Stato.prendi('pk-p-voce'); r.contenuto.titolo = 'Cambiato'; await Stato.salva(r); const e = Stato.prendi('ca-n'); e.f = 'fronte nuovo'; await Stato.salva({ ...e }); }"); x, y = h.evaluate(PRENDI, ['pk-p-voce', 'ca-n'])
+    ok(x['contenuto']['titolo'] == 'Cambiato' and x['contenuto']['giorni'] == CASI[3]['contenuto']['giorni'] and y['f'] == 'fronte nuovo' and y['origine'] == CASI[8]['origine'], 'cambiato solo il titolo: il resto, letto o no, viaggia intatto')
+    ok(h.evaluate(DISCO, ['pk-p-voce'])[0]['contenuto']['giorni'] == CASI[3]['contenuto']['giorni'], 'anche sul disco')
+    h.evaluate("async () => { const r = Stato.prendi('pk-p-voce'); r.contenuto.giorni[0].voci.push({ k: 'Z1.1', t: 'Mia' }); await Stato.salva(r); }"); ok([v['t'] for v in h.evaluate(PRENDI, ['pk-p-voce'])[0]['contenuto']['giorni'][0]['voci']] == ['Buona', 'Mia'], 'cambiato proprio quel giorno: vale la tua versione')
     try: h.wait_for_function("() => (async () => { const c = (await CopieLocali.elenco()).find(c => c.tipo === 'cestino'); return !!c && JSON.stringify(await CopieLocali.leggi(c.k)).includes('senza chiave'); })()", timeout=5000); r = True
     except Exception: r = False
     ok(r, 'e l\'originale resta nel cestino locale'); g.context.close()
@@ -67,6 +71,21 @@ with sync_playwright() as p:
     ok(g.evaluate(UGUALI) == ROTTI, 'nel backup sono identici a come erano arrivati'); ok(g.evaluate("() => Registro.errori().filter(x => /messo da parte/.test(JSON.stringify(x))).length") == 2, 'in Problemi tecnici c\'è quale campo non va')
     h = apri(g.context); ok(h.evaluate(UGUALI) == ROTTI, 'ci sono ancora dopo la riapertura, senza Drive'); h.evaluate("() => new Promise(r => { const t = setInterval(() => { if (performance.now() > 3500) { clearInterval(t); r(); } }, 50); })")
     ok('messo da parte' not in h.inner_text('body'), 'alla riapertura non si ripete l\'avviso'); g.context.close()
+    print('F · rilievi di D'); g = apri(); E_ = lambda u, **x: {'id': 'z', 'type': 'esame', 'updatedAt': u, 'nome': 'v%d' % u, **x}; UN = 'l => { Stato.unisci(l); }'; NOMI = "() => [Stato.prendi('z')?.nome ?? null, Stato.esportaTutto().filter(r => r.id === 'z').map(r => r.nome), Stato.superate().map(r => r.da.nome)]"
+    g.evaluate(UN, [E_(9000)]); g.evaluate(UN, [E_(5000, data='2027-01-11')]); g.evaluate('() => Stato.scritto()'); h = apri(g.context)
+    ok(g.evaluate(NOMI) == ['v5000', ['v9000'], []] and h.evaluate(NOMI) == ['v5000', ['v9000'], []], 'da parte la 9000, arriva la 5000 sana: si vede la sana, su Drive resta la 9000, anche dopo la riapertura (%s)' % h.evaluate(NOMI))
+    h.evaluate("async () => { const r = Stato.prendi('z'); r.nome = 'mia'; await Stato.salva(r); }"); ok(h.evaluate(NOMI) == ['mia', ['mia'], ['v9000']], 'modificata la sana: la 9000 resta nel file di backup (%s)' % h.evaluate(NOMI))
+    f = h.evaluate("async () => { const c = URL.createObjectURL; let b; URL.createObjectURL = x => { b = x; return c.call(URL, x); }; await scaricaDati('prova'); URL.createObjectURL = c; return JSON.parse(await b.text()).records.filter(r => /z$/.test(r.id)); }"); ok(sorted(r['type'] for r in f) == ['esame', 'parte'], 'il file di backup ha tutte e due le versioni')
+    k = apri(); k.evaluate(UN, f); ok(k.evaluate("() => [Stato.prendi('z').nome, Stato.superate().map(r => r.da.nome)]") == ['mia', ['v9000']], 'e importandolo altrove tornano tutte e due'); k.context.close()
+    h.evaluate(UN, [E_(9e12, data='2027-01-12')]); h.evaluate(UN, [dict(E_(1), id='altro', data='2027-01-12')]); h.evaluate('() => Stato.scritto()'); ok(h.evaluate(NOMI)[2] == [], 'una copia sana più nuova la sostituisce'); g.context.close()
+    g = apri(); g.evaluate("async () => { await Stato.salva({ id: 'e2', type: 'esame', updatedAt: 0, nome: 'E', data: '2027-01-01' }); const r = Stato.prendi('e2'); r.data = '2027-03-03'; void Stato.salva(r); const x = Stato.prendi('e2'); x.data = undefined; void Stato.salva(x).catch(() => 0); window.__subito = Stato.prendi('e2')?.data; }")
+    ok(g.evaluate("async () => { await Stato.scritto(); return [window.__subito, Stato.prendi('e2').data, (await DB.apri()).find(r => r.id === 'e2').data]; }") == ['2027-03-03'] * 3, 'un salvataggio buono e uno rotto nello stesso istante: il buono resta, senza vuoti')
+    ok(g.evaluate("() => { const c = { formato: 'pacchetto-studio', tipo: 'piano', id: 'x-rotto', titolo: 'X', giorni: 'zz' }; return [Studio.importa(c, false, true), !!Stato.prendi('pk-x-rotto')]; }") == [False, False], 'un piano rotto importato: l\'app non dice di averlo preso')
+    g.evaluate(UN, [{'id': 'ev-x', 'type': 'evento', 'updatedAt': 9, 'titolo': 'Corsa', 'inizio': oggi + 'T09:00', 'fine': oggi + 'T10:00', 'rrule': {'freq': 'BOH'}}, {'id': 'si-x', 'type': 'simulazione', 'updatedAt': 9, 'data': '10/01/2027', 'ora': '', 'fileId': 'f', 'nome': 'S', 'minuti': 1, 'limite': 1}])
+    ok(g.evaluate("() => Registro.errori().some(x => /Corsa.*rrule.*non si legge/.test(JSON.stringify(x)))"), 'un campo ignorato è scritto in Problemi tecnici'); ok(g.evaluate("() => !!Stato.prendi('si-x')"), 'una simulazione con la data all\'italiana si vede ancora')
+    g.evaluate("async () => { const r = Stato.prendi('ev-x'); r.titolo = 'Corsa lenta'; await Stato.salva(r); }"); ok(g.evaluate("() => { const r = Stato.esportaTutto().find(r => r.id === 'ev-x'); return [r.titolo, r.rrule.freq]; }") == ['Corsa lenta', 'BOH'], 'cambiato il titolo, la ripetizione che qui non si legge resta')
+    g.evaluate("() => { Stato.unisci(Array.from({ length: 350 }, (_, i) => ({ id: 'tanti' + i, type: 'esame', updatedAt: 5, nome: 'n' }))); }"); g.get_by_text(re.compile('Ho messo da parte 35[01] dati')).first.wait_for(); g.evaluate('() => Stato.scritto()')
+    h = apri(g.context); h.evaluate("() => new Promise(r => { const t = setInterval(() => { if (performance.now() > 3500) { clearInterval(t); r(); } }, 50); })"); ok('messo da parte' not in h.inner_text('body') and h.evaluate('() => Stato.opachi') in (350, 351), 'con 350 record l\'avviso non torna alla riapertura'); g.context.close()
     print('D · dati sani'); g = apri(); d = g.evaluate("b => b.map(r => { const x = JSON.stringify(r), y = JSON.stringify(riparaRec(JSON.parse(x))); return x === y ? '' : r.type; }).filter(Boolean)", recs); ok(not d, 'nessun record sano cambia %s' % d); g.context.close(); b.close()
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err)))
 raise SystemExit(1 if err else 0)
