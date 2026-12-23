@@ -47,13 +47,14 @@ MIS = "() => { " + VIS + """
 # si raggiunge scorrendo: portato in vista è intero e il tocco al centro arriva a lui
 RAGG = "s => { " + VIS + """ return $$(s).map(e => { e.scrollIntoView({ block: 'nearest' }); const q = e.getBoundingClientRect(), p = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return vis(e) > .95 && !!p && (e.contains(p) || p.contains(e)); }); }"""
 
-def apri(b, w, h, quale):
+def apri(b, w, h, quale, scala=1):
     ctx = b.new_context(viewport={'width': w, 'height': h}, service_workers='block', locale='it-IT')
     pg = ctx.new_page(); pg.set_default_timeout(15000); pg.on('pageerror', lambda e: js.append(str(e)))
     for host in ['api.groq.com', 'generativelanguage.googleapis.com', 'api.xkiro.com', 'api.cohere.com', 'router.requesty.ai']:
         pg.route('https://' + host + '/**', lambda route: route.abort())
     pg.add_init_script("try { localStorage.setItem('imc-quiz-modo', 'neuro'); localStorage.setItem('imc-mascotte', '1'); } catch (e) {}")
     pg.goto(URL); pg.wait_for_selector('.tabbar')
+    if scala != 1: pg.evaluate("s => { const i = imp(); i.scala = s; Stato.salva(i, true); document.documentElement.style.setProperty('--scala', String(s)); }", scala)
     attendi_async(pg, "async () => { await Banca.carica(3); return !!trovaScheda('C-3.1.1-1'); }", timeout=15000)
     pg.evaluate(APRI, quale); pg.wait_for_selector('.qz-cert [data-cert]')
     pg.wait_for_function("() => [...document.styleSheets].some(s => /quiz-sessione/.test(s.href || ''))"); pg.wait_for_function(FERMO)   # lo stile arriva col primo quiz
@@ -69,10 +70,10 @@ def misura(pg):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for (w, h) in [(844, 390), (1024, 768)]:
+    for (w, h, scala) in [(844, 390, 1), (1024, 768, 1), (1024, 768, 1.25)]:   # 23/12: anche con il testo al massimo (A-2)
         for quale in ('lunga', 'figura'):
-            n = f'{w}×{h} {quale}'; ctx, pg = apri(b, w, h, quale)
-            m = misura(pg); foto(pg, f'{w}-{quale}-prima'); comuni(m, n + ' prima')
+            n = f'{w}×{h} {quale}' + ('' if scala == 1 else ' a 1,25'); ctx, pg = apri(b, w, h, quale, scala)
+            m = misura(pg); foto(pg, f'{w}-{scala}-{quale}-prima'); comuni(m, n + ' prima')
             ok(min(m['cert']) > .98, f"B {n}: «Quanto sei sicuro?» in vista ({m['cert']})")
             if quale == 'figura': ok(m['intere'] == 5, f"E {n}: risposte intere {m['intere']}/5")
             # L (22/12): con una figura la domanda si legge prima di rispondere, senza scorrere (era sotto «Quanto sei sicuro?»); della figura si vede almeno metà
@@ -86,7 +87,7 @@ with sync_playwright() as p:
             ok(abs(prima - dopo) <= 1, f'F {n}: colonna ferma al ridisegno ({prima} → {dopo})')
             pg.evaluate("() => avviso('Avviso di prova', 8000, undefined, [{ testo: 'Annulla', fn: () => {} }])")   # 22/12: «Risposta registrata» non c'è più, un avviso qualsiasi sì
             pg.locator('.qz-opz-b').nth(1).click(); pg.wait_for_selector('.qz-verdetto'); pg.wait_for_function(FERMO)
-            m = misura(pg); foto(pg, f'{w}-{quale}-dopo'); comuni(m, n + ' dopo')
+            m = misura(pg); foto(pg, f'{w}-{scala}-{quale}-dopo'); comuni(m, n + ' dopo')
             ok(m['avvisi'] >= 1, f'C {n}: la misura ha un avviso a schermo ({m["avvisi"]})')
             ok(m['verd'] > .98, f"B {n}: verdetto in vista ({m['verd']:.2f})")
             ok(m['domanda'] > .1, f"F {n}: la domanda si vede ancora ({m['domanda']:.2f})")

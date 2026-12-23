@@ -139,7 +139,7 @@
   .visore:not(.qz-con-fonti) .qz-app > .qz-fatica { grid-column: 1 / -1; margin: 0; }
   .visore:not(.qz-con-fonti) .qz-app:has(> .qz-due) > .qz-stat { margin: 0; gap: 4px 16px; }
   .visore:not(.qz-con-fonti) .qz-due { grid-column: 1 / -1; align-self: stretch; min-height: 0; box-sizing: border-box; gap: 12px 24px; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); }
-  .visore:not(.qz-con-fonti) .qz-due:has(> .qz-cor > *) { grid-template-rows: fit-content(45%) minmax(0, 1fr) auto; }
+  .visore:not(.qz-con-fonti) .qz-due:has(> .qz-cor > *) { grid-template-rows: fit-content(calc(45% * var(--scala, 1))) minmax(0, 1fr) auto; }
   .visore:not(.qz-con-fonti) .qz-due > :is(.qz-sin, .qz-dx, .qz-cor) { grid-column: 1; min-width: 0; min-height: 0; display: grid; grid-auto-rows: max-content; gap: 12px; align-content: start; overflow-y: auto; overscroll-behavior: contain;
     /* ombra in fondo solo quando sotto c'è altro: lo strato `local` scorre col testo e la copre a fine colonna */
     background: linear-gradient(var(--sup), var(--sup)) bottom / 100% 12px no-repeat local, linear-gradient(transparent, color-mix(in srgb, var(--testo) 16%, transparent)) bottom / 100% 12px no-repeat; }
