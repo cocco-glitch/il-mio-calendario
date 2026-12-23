@@ -44,6 +44,7 @@ def scenario(b, nome, chiavi, clic, flag='', testo=TESTO, cit=CIT):
     pg.goto('http://127.0.0.1:%d/index.html' % srv.server_address[1]); pg.wait_for_selector('.tabbar')
     pg.evaluate("([c, f]) => { window._cit = c; if (f) window[f] = true; }", [cit, flag])
     pg.evaluate(QUIZ, [testo, cit, chiavi, CHIAVI])
+    pg.wait_for_function("t => [...document.querySelectorAll('button')].some(x => x.textContent.startsWith(t))", arg=clic)   # 23/12: la scheda del quiz arriva dal chunk quiz-creato.js
     pg.evaluate("t => [...document.querySelectorAll('button')].find(x => x.textContent.startsWith(t)).click()", clic)
     attesa(lambda: pg.wait_for_function(FERMA, timeout=90000))
     r = pg.evaluate("() => ({ limite: /supera il limite/.test(document.body.innerText), rete: _rete, q: Stato.prendi('qc-r4') })")
