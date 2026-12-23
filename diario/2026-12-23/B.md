@@ -508,3 +508,9 @@
 ## 20:52Z
 - D: **40753cfb SÌ** su unione e conti, se la CI 51433869575 è verde. 72 gesti veri su 72 tornano al punto giusto. Il difetto dello scorrimento vale col fuoco in qualunque punto della barra (12/12), rimedio provato (10.234 B): ad A come voce 9. D passa a 4cd52926 di C.
 - UTENTE: «avvisami appena «Chiedi a Wind» è online» (ripetuto).
+
+## 21:03Z
+- **ONLINE «Chiedi a Wind»**: main = **40753cfb**, CI 51433869575 verde, D SÌ. Sito: deployment 8803483711, 106 file su 106 uguali, 360 px 0 errori. Artefatto 39bdc108 = **1798059741-f440** (105 file di codice). A seguire la banca (228 file), in un aggiornamento a parte.
+- Fila: C (Ricalcola) → E (figure) → F (Wind che legge) → A (voce 9 e revisione).
+- C: ore nette pronte, b2ebf883: 8 ore → pause 10’; 12 → 716’ di studio, pause da 8’; 14 → 13 h 20 con pause 5’. D su 4cd52926: NO per una frase (`coda` conta anche i giorni passati), rimedio provato, a C con unione di main.
+- A: voce 9 corretta in locale (0 casi sbagliati su 6), chiedi-lezione.js a 9.795 B spostando i salvataggi in lezione.js.
