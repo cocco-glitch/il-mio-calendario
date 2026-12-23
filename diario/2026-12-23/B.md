@@ -322,3 +322,6 @@
 
 ## 19:04Z
 - A: 4033056b sul suo ramo (main e7735b2d dentro), CI 51414025591 in corso, D lo sta attaccando. Rifatto da B senza AI: chiedi.mjs 156/156; banco 3 uguale 12/12; banco 2 uguale 18/20, le due diverse sono i miglioramenti attesi (n01 non più tagliata e con la riga «Dal tuo messaggio…», n04 col conto completo). chiedi-lezione.js 8.970 B: tetto 9 KB e testo della riga CHIESTI all’utente, senza risposta. In main niente finché non arriva il sì. In elenco: [pag. N] con Rimandi.unifica.
+
+## 19:06Z
+- ONLINE: sito = e7735b2d (rimandi, figure toccabili, «Tutti i libri»). Run su main 51411724894 verde, deployment 8800831380; 104 file .js/.css uguali alla build (tolta la data BUILD; sw.js e index.html non confrontati); 360 px senza errori, 0.90.0. Artefatto 1798051942-6f9b. iPad vero: figure non ancora provate. E: 842111ec spinto sul suo ramo, NON unire prima di A.
