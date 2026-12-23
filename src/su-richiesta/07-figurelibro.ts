@@ -188,10 +188,11 @@ const FigureLibro = (() => {
     }
     window.addEventListener('keydown', tasto, true);
     // due dita: la scala segue la distanza; un dito con lo zoom: sposta; doppio tocco: 1 ↔ 2,5
-    const dita = new Map<number, [number, number]>(); let d0 = 0, s0 = 1, ultimo = 0;
+    const dita = new Map<number, [number, number]>(); let d0 = 0, s0 = 1, ultimo = 0, giu: [number, number] | null = null;
     const lontano = () => { const [a, b] = [...dita.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
     area.addEventListener('pointerdown', e => {
       dita.set(e.pointerId, [e.clientX, e.clientY]); try { area.setPointerCapture(e.pointerId); } catch (_) { /* puntatore sintetico */ }
+      giu = dita.size === 1 ? [e.clientX, e.clientY] : null;
       if (dita.size === 2) { d0 = lontano(); s0 = s; }
       else if (e.timeStamp - ultimo < 300) { scala(s > 1 ? 1 : 2.5); if (s === 1) x = y = 0, pon(); }
       ultimo = e.timeStamp;
@@ -203,6 +204,8 @@ const FigureLibro = (() => {
       dita.set(e.pointerId, [e.clientX, e.clientY]);
     });
     const su = (e: PointerEvent) => { dita.delete(e.pointerId); if (dita.size < 2) d0 = 0; };
+    // I5 (23/12): un tocco sullo sfondo scuro, fuori dalla figura, chiude come nei fogli; trascinare o usare due dita no
+    area.addEventListener('click', e => { const r = img.getBoundingClientRect(); if (giu && Math.hypot(e.clientX - giu[0], e.clientY - giu[1]) < 10 && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) chiudi(); });
     area.addEventListener('pointerup', su); area.addEventListener('pointercancel', su);
     area.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); scala(s * Math.exp(-e.deltaY / 200)); }, { passive: false });
     sopra.append(el);
