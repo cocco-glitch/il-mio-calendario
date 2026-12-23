@@ -720,3 +720,8 @@
 - verifica · D, e845df59: SÌ a CI verde. Motore identico 3.200/3.200 contro 84a4273f, un terzo più veloce; 17 prove sui campi; N13 a posto e non blocca gli altri piani. Tre rilievi non bloccanti → 1.4.h.
 - verifica · D su F 4c7e68a8 (poi ritirata): 100 giri a caso, 3.000 gesti, un solo difetto, quello già trovato da F. Rilancia gli stessi semi sulla testa nuova.
 - stato · C è a ed46da28, D non l’ha guardato.
+
+## 23:04Z
+- commit · F 0b440d38 al posto di 4c7e68a8: segnalibro della lettura, parla falso a lettura chiusa, gesti fermi in pausa. Pre-push verde, CI 51459582104 in corso.
+- verifica · F, tocchi casuali: giri senza errori 2/25 prima, 94/95 dopo; l’ultimo corretto, 8/8 nella suite. Limite: AI e voce simulate, Chromium, 2 concetti da 2 paragrafi, «per frase» non coperto.
+- decisione · F, per il mattino: rispondendo a una domanda con la voce in pausa, Wind cambia solo espressione e non si muove.
