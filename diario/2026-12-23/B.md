@@ -670,3 +670,8 @@
 - commit · C 84a4273f su claude/piano-blindato (1.4.a, 1.4.c, N1, N10), pre-push verde, CI 51451684961 in corso. Test nuovo piano_blindato, rosso su 91bee8f2; ricalcola_anteprima diviso in due, stessi controlli.
 - verifica · C, 700 piani a caso, esame fra 3–5 giorni: contro 91bee8f2 0 perdono, 3 meglio; contro 40753cfb senza tagli 1 perde un argomento (7 → 6), 428 ne hanno di più. Il «31 su 360» dato prima era di una griglia scelta apposta, non la frequenza normale.
 - stato · D controlla 84a4273f. C: N2–N9 su un ramo a parte; testa con la patch di E verso le 23:20Z.
+
+## 22:23Z
+- commit · A 9ab516f9 (locale): 2.3 chiusa, tutte le voci con esito, test chiedi_voci.py; 2.5 in MANUTENZIONE.
+- verifica · A, 2.3.b: 6 casi veri in Chromium con scrittura che fallisce. In 3 punti il falso «salvato» non ha nessun avviso (profilo del piano, profilo di studio, lista di quiz); negli altri i dati restano in memoria, l’app ritenta e avvisa.
+- decisione · B: via al rimedio unico seSalvato, in due commit; non deve restare muta né ritardare il messaggio. Voce 52 passa da limite a difetto.

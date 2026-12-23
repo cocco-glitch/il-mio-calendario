@@ -34,13 +34,11 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
 - 2.1 `in corso` Scorrimento rifatto in `02286e7d` (CI verde): vale il punto che si ha davanti alla prima lettera. `137c5130`: CI 51446591171 rossa solo in WebKit, per 2.1.b.
   - 2.1.b `da verificare` Suggerimento «Chiedi a Wind…» tagliato con testo grande e voce spenta: corretto in `f7d029b2` a 360, 390 e 402 px. Fino a 420 px la barra resta a misura normale anche col testo grande. Testa per D: `137c5130`.
 - 2.2 `da verificare` Voci 25 e 48: erano errori veri, corretti in `02286e7d`. La seconda domanda ora avvisa che la prima può aver usato la quota; senza il testo del libro lo dice chiaramente.
-- 2.3 `da fare` **Blindare**: 26 voci mai provate e 9 in parte, in quest'ordine: 43, 47, 51 → 27–32 → il resto. Elenco: `progetti/2026-12-23-revisioni/chiedi-a-wind-elenco-A.md`. I 309 casi sui numeri restano; non se ne cercano altri rari (utente, 23/12).
-  - Fatte: 43 (corretta, `12327152`), 47 e 51 verificate; 26, 29–32 verificate; **27 era un errore vero** (il 112 del messaggio d'aiuto entrava nella domanda dopo come numero del libro), corretta in `35af1a28`.
-  - A posto a mano, test da scrivere: 3, 5, 6, 11, 13, 15, 16, 19, 34, 42, 44, 49, 53, 56. **Errori nuovi, gravità bassa, in correzione:** 7 (domanda oltre 600 caratteri tagliata senza dirlo: Wind rispondeva a metà) e 22 (pagina ripetuta due volte se il modello scrive «[pag. 2]»).
+- 2.3 `da verificare` (D) **Blindare, revisione chiusa da A** (`9ab516f9`, test chiedi_voci): ogni voce ha un esito. Errori trovati e corretti: 43, 27, 7, 22 e le frasi. Limiti: 21 (domanda mista), 23 (istruzioni nascoste nel testo: si vede solo con risposte vere), 38 (dettatura della tastiera). Da correggere: 52 (se il file non arriva, il campo manca senza dirlo). Aspettano l'utente: 10, 58, 59.
   - 2.3.a `da verificare` Tre messaggi d'errore dell'AI resi chiari (`60ab6086`): testi da far vedere all'utente.
-  - 2.3.b `in corso` **Difetto generale confermato:** se la scrittura sul disco fallisce, `Stato.salva` non rifiuta: avvisa e ritenta, ma chi lo aspetta dice «Salvato». A: elenco dei punti, poi una funzione unica che dice l'esito vero.
+  - 2.3.b `in corso` **«Salvato» detto senza esito, elenco fatto.** MEDIA, nessun avviso: profilo del piano (07-rituali.ts:82, 07-profilostudio.ts:40) e «✓ Lista salvata» (07-centroui.ts:895). BASSA, c'è già l'avviso «non salvate · Riprova» accanto: circa 16 punti in appunti, mascotte, quiz, Biblioteca. Rimedio unico: `seSalvato(testo, promessa)`; `Stato.salva` non cambia.
 - 2.4 `da verificare` (utente, iPad): domanda vera, domanda con un numero sbagliato, dettatura e tastiera (10, 58, 59).
-- 2.5 `da fare` MANUTENZIONE: limite «stesso valore, significato diverso» (correlazione 0,4 / guarisce il 40%). Domande miste con stanchezza: la parte sulla stanchezza è ignorata.
+- 2.5 `da verificare` Limiti scritti in MANUTENZIONE (`9ab516f9`).
 - 2.6 `da verificare` (utente, iPad) Banca nell'artefatto: aprire un quiz delle 217 schede.
 
 ## 3. Wind che legge e «Il tuo Wind» · F
