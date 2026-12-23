@@ -410,7 +410,7 @@ const Lezione = (() => {
     const figure = (sc: SchermataLezione) => void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t)), () => undefined);
     const vai = (d: number) => {
       if (lz.pos + d >= lz.schermate.length) {
-        const c = consegna(lz); v.chiudi();   // con la scheda l'avviso (annullabile) lo dà Cattura.salva
+        const c = consegna(lz); v.chiudi(); if (typeof Ripresi !== 'undefined') Ripresi.fine(lz);   // con la scheda l'avviso (annullabile) lo dà Cattura.salva
         if (c !== 'inviati' && !lz.piano) avviso(c === 'senza' ? 'Lezione salvata con le tue risposte. La padronanza si aggiorna solo dalle lezioni aperte da una scheda di Studio.' : 'Lezione salvata: la riprendi da qui quando vuoi.', 6000);
         return;
       }
@@ -520,7 +520,7 @@ const Lezione = (() => {
       if (sc.testo && sc.livello === lz.livello || sc.altri?.[lz.livello]) {
         void genera(lz, t, i);   // dal livello salvato: sincrono
         const cv = controllo(sc.testo, t), okS = new Set([...ok, ...(sc.ric || []).map(x => x.toLowerCase())]); testo.replaceChildren(...righe(sc.testo, lib, okS, nuovo, cv)); fonti.textContent = frase(citazioni(sc.testo, Array.from(okS)), cv);
-        mod.textContent = nomeModello(sc.modello); verifica(i); if (!ultima) void genera(lz, t, i + 1).catch(() => { /* la si riprova all'arrivo */ });
+        mod.textContent = nomeModello(sc.modello); verifica(i); void (ultima ? caricaFontiStudio().then(() => caricaChunk('ripresi.js', () => typeof Ripresi !== 'undefined')).then(() => Ripresi.prepara(lz, v.segnale)) : genera(lz, t, i + 1)).catch(() => { /* la si riprova all'arrivo */ });
         return;
       }
       testo.replaceChildren(h('span.scheletro'), h('span.scheletro'), h('span.scheletro.corto')); fonti.textContent = ''; mod.textContent = 'Wind scrive…'; sez.replaceChildren();

@@ -1,0 +1,988 @@
+{
+ "lezioni": [
+  {
+   "id": "L1",
+   "materia": "biologia",
+   "lingua": "it",
+   "titolo": "La respirazione cellulare",
+   "schermate": [
+    {
+     "concetto": "Dalla glicolisi al piruvato",
+     "testo": "Ogni volta che saliamo una rampa di scale, le nostre cellule devono procurarsi in fretta ATP, la molecola che spendono per lavorare. Il punto di partenza è quasi sempre il glucosio. Nel citoplasma una serie di dieci reazioni, la glicolisi, lo spezza in due molecole di piruvato. Il guadagno è modesto, appena due ATP, ma nel frattempo alcuni elettroni vengono strappati allo zucchero e affidati al NAD+, che diventa NADH. Questa prima tappa non richiede ossigeno: ne hanno bisogno, invece, quelle che seguono, dalle quali arriva la maggior parte della resa."
+    },
+    {
+     "concetto": "Il ciclo di Krebs",
+     "testo": "Se c'è ossigeno, il piruvato entra nel mitocondrio, perde un atomo di carbonio sotto forma di anidride carbonica e si lega al coenzima A. L'acetil-CoA che ne risulta alimenta il ciclo di Krebs, una sequenza circolare di reazioni che si svolge nella matrice. A ogni giro i carboni rimasti vengono liberati come CO2, la stessa che poi eliminiamo con i polmoni. L'ATP prodotto direttamente è poco: ciò che conta è il carico di NADH e FADH2, trasportatori che portano gli elettroni alla fase successiva."
+    },
+    {
+     "concetto": "La catena di trasporto e l'ATP sintasi",
+     "testo": "Sulla membrana interna del mitocondrio il NADH e il FADH2 cedono i loro elettroni a una fila di complessi proteici. Passando dall'uno all'altro, gli elettroni liberano energia, che i complessi usano per spingere ioni H+ nello spazio tra le due membrane. Si crea così un dislivello, come l'acqua dietro una diga. I protoni tornano indietro attraverso l'ATP sintasi, che ruota e fabbrica ATP. In fondo alla catena c'è l'ossigeno, che accoglie gli elettroni ormai scarichi e forma acqua: senza di lui l'intera fila si blocca."
+    }
+   ]
+  },
+  {
+   "id": "L2",
+   "materia": "fisica",
+   "lingua": "it",
+   "titolo": "Il secondo principio della termodinamica",
+   "schermate": [
+    {
+     "concetto": "Il calore ha un verso",
+     "testo": "Una tazza di tè lasciata sul tavolo si raffredda, e nessuno ha mai visto una tazza tiepida scaldarsi da sola rubando calore alla stanza. Eppure il primo principio non lo vieterebbe: l'energia totale resterebbe la stessa. Serve quindi una legge in più, che dica in quale direzione vanno i fenomeni. Clausius la formulò così: il calore non passa spontaneamente da un corpo freddo a uno caldo. Un frigorifero ci riesce, certo, ma soltanto perché un motore compie lavoro dall'esterno, e la bolletta della luce ce lo ricorda."
+    },
+    {
+     "concetto": "Le macchine termiche",
+     "testo": "Una macchina termica preleva calore da una sorgente calda, ne trasforma una parte in lavoro e scarica il resto in una sorgente fredda. Kelvin mise in chiaro che quello scarico non è un difetto di costruzione: nessun dispositivo ciclico può convertire in lavoro tutto il calore che assorbe. Sadi Carnot aveva già trovato il limite massimo, che dipende soltanto dalle temperature assolute delle due sorgenti. Più sono distanti, più la macchina può essere efficiente. Attriti e dispersioni fanno sì che i motori reali restino sempre al di sotto di quel valore."
+    },
+    {
+     "concetto": "L'entropia",
+     "testo": "Per misurare questa tendenza a senso unico i fisici usano una grandezza, l'entropia. Dal punto di vista microscopico conta in quanti modi le particelle possono disporsi senza che noi, da fuori, notiamo differenze: gli stati disordinati sono enormemente più numerosi, e perciò più probabili. In un sistema isolato l'entropia non diminuisce mai. Può calare in una sua parte, come quando l'acqua congela nel freezer, purché altrove aumenti almeno altrettanto. A ogni trasformazione reale, un po' di energia si sparpaglia nell'ambiente e non è più utilizzabile per compiere lavoro."
+    }
+   ]
+  },
+  {
+   "id": "L3",
+   "materia": "chimica",
+   "lingua": "it",
+   "titolo": "Acidi, basi e soluzioni tampone",
+   "schermate": [
+    {
+     "concetto": "Chi cede e chi accetta protoni",
+     "testo": "Il succo di limone è aspro, il sapone è scivoloso: dietro queste sensazioni c'è lo scambio di una particella minuscola. Secondo Brønsted e Lowry un acido è una specie che cede uno ione H+, una base è una specie che lo accetta. Le due figure vanno sempre in coppia, perché chi perde il protone diventa a sua volta capace di riprenderlo. L'acqua sa recitare entrambe le parti: con l'ammoniaca si comporta da acido, con l'acido cloridrico da base. Per questo viene detta anfotera."
+    },
+    {
+     "concetto": "Il pH e la forza degli acidi",
+     "testo": "Il pH riassume in un numero la concentrazione degli ioni H+ e, poiché la scala è logaritmica, scendere di un'unità significa averne dieci volte tanti. Non bisogna però confondere concentrazione e forza. Un acido forte, come HCl, in acqua si dissocia completamente. Uno debole, come l'acido acetico dell'aceto, lo fa solo in piccola parte: la maggioranza delle molecole resta intera, e tra forma dissociata e forma indissociata si stabilisce un equilibrio, descritto dalla costante Ka. Più Ka è piccola, più l'acido è debole."
+    },
+    {
+     "concetto": "Come lavora un tampone",
+     "testo": "Aggiungendo poche gocce di acido all'acqua pura il pH precipita; in certe soluzioni, invece, si muove appena. Sono i tamponi, formati da un acido debole e dalla sua base coniugata in quantità simili. Se arrivano ioni H+, la base li cattura; se arrivano ioni OH−, è l'acido a neutralizzarli. La protezione funziona finché entrambe le riserve non si esauriscono. Il nostro sangue si mantiene intorno a 7,4 proprio grazie a una coppia di questo tipo, quella tra acido carbonico e bicarbonato, aiutata dai polmoni e dai reni."
+    }
+   ]
+  },
+  {
+   "id": "L4",
+   "materia": "diritto",
+   "lingua": "it",
+   "titolo": "Il contratto: accordo e vizi del consenso",
+   "schermate": [
+    {
+     "concetto": "L'accordo e gli altri requisiti",
+     "testo": "Comprare un caffè, affittare una stanza, abbonarsi a una palestra: ogni giorno concludiamo contratti senza accorgercene. Il codice civile definisce il contratto come l'accordo di due o più parti per costituire, regolare o estinguere tra loro un rapporto giuridico patrimoniale. Oltre all'accordo servono una causa, un oggetto e, quando la legge la impone, una forma determinata. Di regola il contratto è concluso nel momento in cui chi ha fatto la proposta viene a conoscenza dell'accettazione dell'altra parte, che deve essere conforme alla proposta stessa."
+    },
+    {
+     "concetto": "Errore, violenza e dolo",
+     "testo": "Dire di sì non basta, se quel sì è stato deformato. La legge considera tre vizi del consenso. L'errore rileva quando è essenziale e riconoscibile dall'altro contraente: credo di acquistare un terreno edificabile e non lo è. La violenza è la minaccia di un male ingiusto e notevole, capace di impressionare una persona sensata. Il dolo è il raggiro: una parte inganna l'altra, che senza quell'inganno non avrebbe firmato. Anche tacere di proposito una circostanza decisiva può costituire dolo, se il silenzio fa parte di una condotta ingannevole."
+    },
+    {
+     "concetto": "Annullabile non vuol dire nullo",
+     "testo": "Il contratto viziato è annullabile: produce i suoi effetti finché il giudice non lo annulla, e a chiederlo può essere di regola soltanto la parte che la legge vuole proteggere, entro cinque anni. Quella stessa parte può anche decidere di tenerselo, convalidandolo. La nullità è più radicale. Colpisce, per esempio, il contratto contrario a norme imperative o privo di un requisito essenziale; può farla valere chiunque vi abbia interesse, il giudice può rilevarla d'ufficio e l'azione non si prescrive. In un caso si tutela un singolo, nell'altro un interesse generale."
+    }
+   ]
+  },
+  {
+   "id": "L5",
+   "materia": "economia",
+   "lingua": "it",
+   "titolo": "L'inflazione e la politica monetaria",
+   "schermate": [
+    {
+     "concetto": "Che cosa misura l'inflazione",
+     "testo": "Se il pane rincara e le scarpe costano meno, non siamo di fronte a un'inflazione: questa è l'aumento generale e prolungato dei prezzi. In Italia l'Istat la rileva seguendo un paniere di beni e servizi che rispecchia le abitudini dei consumatori, dal latte agli abbonamenti telefonici, e dando a ciascuna voce un peso diverso. Quando l'indice sale del tre per cento in un anno, con la stessa banconota si compra un po' meno di prima. Chi ha uno stipendio fisso o risparmi tenuti sul conto se ne accorge presto."
+    },
+    {
+     "concetto": "Da dove nasce",
+     "testo": "Gli economisti distinguono più cause. A volte famiglie, imprese e Stato vogliono acquistare più di quanto il sistema riesca a produrre, e i venditori alzano i listini: è l'inflazione da domanda. Altre volte il problema sta a monte, perché rincarano materie prime, trasporti o salari e le aziende scaricano la spesa sul cliente finale: è l'inflazione da costi. C'è poi la spiegazione monetarista, secondo la quale, nel lungo periodo, i prezzi corrono quando la massa di moneta in circolazione cresce più in fretta della produzione."
+    },
+    {
+     "concetto": "La risposta della banca centrale",
+     "testo": "La Banca centrale europea punta a un'inflazione del due per cento nel medio termine. Il suo strumento principale sono i tassi d'interesse ufficiali. Se li alza, le banche pagano di più per finanziarsi e fanno pagare di più mutui e prestiti: si rimandano acquisti e investimenti, la domanda rallenta e la corsa dei prezzi perde forza. Il rovescio della medaglia è che anche l'occupazione può risentirne. Quando i prezzi ristagnano, la manovra si inverte. Gli effetti, comunque, non sono immediati: arrivano dopo diversi mesi, a volte più di un anno."
+    }
+   ]
+  },
+  {
+   "id": "L6",
+   "materia": "storia",
+   "lingua": "it",
+   "titolo": "La crisi del 1929 e il New Deal",
+   "schermate": [
+    {
+     "concetto": "Il crollo di Wall Street",
+     "testo": "Negli anni Venti gli Stati Uniti sembravano aver trovato la ricetta della prosperità: automobili, radio, elettrodomestici comprati a rate. Anche la borsa correva, e milioni di piccoli risparmiatori acquistavano azioni con denaro preso in prestito, attratti da un rendimento che pareva garantito. Dietro la facciata, però, i salari crescevano poco e i magazzini si riempivano di merci invendute. Tra il 24 e il 29 ottobre 1929 la fiducia svanì di colpo: tutti vollero vendere, nessuno voleva comprare, e in pochi giorni andarono in fumo miliardi di dollari."
+    },
+    {
+     "concetto": "La Grande depressione",
+     "testo": "Il panico passò presto dalla borsa alle banche. Alla voce che un istituto fosse in difficoltà, i clienti si mettevano in fila per ritirare i depositi, e così anche banche solide finivano per chiudere: ne fallirono migliaia. Senza credito le fabbriche tagliarono la produzione e licenziarono; chi perdeva il lavoro smetteva di spendere, e altre aziende chiudevano a loro volta. Nel 1933 circa un lavoratore americano su quattro era disoccupato. Il ritiro dei capitali statunitensi e il ritorno ai dazi trascinarono nella depressione anche l'Europa, la Germania per prima."
+    },
+    {
+     "concetto": "Roosevelt e il New Deal",
+     "testo": "Il presidente Hoover aveva confidato che il mercato si sarebbe ripreso da solo. Franklin Delano Roosevelt, eletto nel novembre del 1932, scelse la strada opposta: lo Stato doveva intervenire. Fece controllare i bilanci delle banche e garantire i depositi, pose regole alla borsa, avviò grandi lavori pubblici come le dighe della valle del Tennessee e diede così un salario a chi non l'aveva più. Nel 1935 nacque un sistema di pensioni e sussidi. La disoccupazione calò senza sparire; la piena ripresa arrivò soltanto con la produzione di guerra."
+    }
+   ]
+  },
+  {
+   "id": "L7",
+   "materia": "psicologia",
+   "lingua": "it",
+   "titolo": "Il condizionamento classico e operante",
+   "schermate": [
+    {
+     "concetto": "I cani di Pavlov",
+     "testo": "Ivan Pavlov studiava la digestione quando notò che i suoi cani cominciavano a salivare prima ancora di ricevere il cibo, al solo vedere l'assistente. Decise di indagare. Fece precedere più volte il pasto da un suono, all'inizio del tutto indifferente per l'animale. Dopo un certo numero di accoppiamenti, il suono da solo bastava a provocare la salivazione. Uno stimolo neutro era diventato condizionato, perché annunciava qualcosa a cui l'organismo rispondeva già per natura. Watson mostrò che nello stesso modo un bambino può imparare ad avere paura."
+    },
+    {
+     "concetto": "Skinner e le conseguenze",
+     "testo": "Nel condizionamento operante il soggetto non subisce uno stimolo, agisce. Un ratto chiuso in una gabbia preme per caso una leva e ottiene un boccone: la premerà sempre più spesso. Skinner chiamò rinforzo ogni conseguenza che rende più probabile un comportamento. È positivo se aggiunge qualcosa di gradito, negativo se toglie qualcosa di fastidioso, come il cicalino dell'auto che tace quando allacciamo la cintura. La punizione fa il contrario: riduce la frequenza dell'azione, ma non insegna quale sia quella giusta, e spesso porta con sé ansia o aggressività."
+    },
+    {
+     "concetto": "Estinzione, generalizzazione, discriminazione",
+     "testo": "Che cosa accade se il suono continua a presentarsi e il cibo non arriva più? La risposta si affievolisce, fino a scomparire: è l'estinzione. Non si tratta però di una cancellazione, perché dopo una pausa la reazione può riaffiorare da sola. Chi ha imparato a reagire a un segnale tende poi a farlo anche con segnali simili, come il bambino morso da un cane che teme tutti i cani. Con l'esperienza si diventa più selettivi e si risponde solo allo stimolo giusto: i comportamentisti parlano allora di discriminazione."
+    }
+   ]
+  },
+  {
+   "id": "L8",
+   "materia": "biologia",
+   "lingua": "en",
+   "titolo": "The nerve impulse",
+   "schermate": [
+    {
+     "concetto": "The resting neuron",
+     "testo": "Even when it is doing nothing, a neuron is ready to fire. Sodium ions are kept mostly outside the cell and potassium ions mostly inside, thanks to a protein pump that never stops exchanging one for the other. Because the membrane lets some potassium leak out, the inner face ends up slightly negative, at about minus seventy millivolts. That figure sounds tiny, but the membrane is only a few nanometres thick, so the charges lined up on its two sides pull on each other strongly. The cell is, in effect, loaded and waiting."
+    },
+    {
+     "concetto": "The action potential",
+     "testo": "When a stimulus pushes the membrane past a threshold, sodium channels snap open and positive ions rush in. For about a millisecond the inside becomes positive; then those channels close, potassium flows out, and the original state returns. There is no half-sized version of this event: below the threshold nothing travels, above it the spike is always the same height. So how do we tell a whisper from a shout? A stronger stimulus does not produce bigger spikes, it produces more of them each second, and it recruits more fibres."
+    },
+    {
+     "concetto": "Along the axon and across the gap",
+     "testo": "In many axons a fatty sheath called myelin wraps the fibre, leaving small gaps where the signal is renewed. The impulse seems to leap from gap to gap, which makes it far quicker. At the end of the line there is usually no direct contact with the next cell. The arriving spike lets calcium in, and vesicles spill a chemical messenger into the synaptic cleft. The messenger binds to receptors on the other side, exciting or calming the neighbour, and is then broken down or taken back up so that the synapse is clear again."
+    }
+   ]
+  },
+  {
+   "id": "L9",
+   "materia": "fisica",
+   "lingua": "en",
+   "titolo": "Sound waves and the Doppler effect",
+   "schermate": [
+    {
+     "concetto": "What a sound is",
+     "testo": "Pluck a guitar string and it pushes the air next to it, which pushes the air beyond, and so on across the room. No single bit of air makes the journey; what travels is a pattern of squeezed and stretched regions. Because the air moves back and forth along the direction of travel, sound is called a longitudinal wave. It needs a medium, which is why a bell ringing in a vacuum jar falls silent. In air at room temperature the pattern advances at about 340 metres per second, while in steel it is many times faster."
+    },
+    {
+     "concetto": "Frequency, wavelength and loudness",
+     "testo": "Two features of a wave shape what we hear. The number of vibrations per second, measured in hertz, sets the pitch: a double bass can go down to around forty, a piccolo reaches several thousand. The amplitude, meaning how large the pressure changes are, is linked to loudness. Multiply the frequency by the wavelength and you get the speed, so in the same air a high note must have a short wavelength and a low note a long one. Young people typically hear from about 20 to 20,000 hertz, and the upper limit drops with age."
+    },
+    {
+     "concetto": "The siren that changes its note",
+     "testo": "Stand on a pavement while an ambulance passes and its siren seems to slide down in pitch, although the driver hears no change at all. As the vehicle approaches, each new crest is emitted from a point a little closer to you, so the crests arrive bunched together and the frequency you detect goes up. Once it moves away, they arrive spread out and the note drops. Christian Doppler described the effect in 1842. Doctors now use it with ultrasound to measure how fast blood is flowing, and police officers use a radio version to catch speeding cars."
+    }
+   ]
+  },
+  {
+   "id": "L10",
+   "materia": "economia",
+   "lingua": "en",
+   "titolo": "Price elasticity of demand",
+   "schermate": [
+    {
+     "concetto": "How strongly do buyers react?",
+     "testo": "We all know that people tend to buy less of something when it gets dearer. The interesting question is how much less. Price elasticity of demand answers it by dividing the percentage change in quantity demanded by the percentage change in price. If a ten per cent rise cuts sales by twenty per cent, the figure is two, ignoring the minus sign, and demand is called elastic. If sales fall by only three per cent, the figure is 0.3 and demand is inelastic. Percentages are used so that petrol and pencils can be compared fairly."
+    },
+    {
+     "concetto": "What makes demand elastic",
+     "testo": "Several things matter. The first is choice: a single brand of bottled water has many rivals on the same shelf, so a small increase sends shoppers elsewhere, whereas water in general has none. Necessity counts too, and so does habit, which helps explain why smokers cut back only a little when cigarettes go up. Goods that take a tiny slice of our income, such as salt, hardly make us think twice. Finally there is time. A driver cannot replace a car overnight when fuel becomes expensive, but over a few years he can."
+    },
+    {
+     "concetto": "Revenue and taxes",
+     "testo": "A shop owner who wants to earn more might think of raising prices. Whether it works depends on elasticity: with inelastic demand the higher price outweighs the lost sales and revenue rises, while with elastic demand revenue falls. Governments face the same arithmetic. A tax on a good with inelastic demand brings in steady money, but it barely discourages consumption, and most of the burden lands on buyers. Do not mix this up with a shift of the whole demand curve, which happens when incomes or tastes change; here we are moving along the same curve."
+    }
+   ]
+  }
+ ],
+ "errori": [
+  {
+   "id": "E1",
+   "materia": "economia",
+   "lingua": "it",
+   "titolo": "Le fasi del ciclo economico",
+   "q": "Secondo la convenzione più usata, quando si dice che un Paese è in recessione tecnica?",
+   "giusta": "Quando il PIL reale cala per due trimestri consecutivi",
+   "spieg": "La recessione è la fase in cui l'attività economica si contrae, di solito con meno produzione e meno occupati. Se è molto profonda e duratura si parla di depressione."
+  },
+  {
+   "id": "E2",
+   "materia": "diritto",
+   "lingua": "en",
+   "titolo": "Competition law: abuse of dominance",
+   "q": "Before deciding whether a firm is dominant, authorities define the relevant market. What do they typically ask?",
+   "giusta": "Whether customers would switch to other products after a small but lasting price increase of 5 to 10%",
+   "spieg": "If enough customers would leave to make the increase unprofitable, those other products belong to the same market. A firm looks far less powerful when the market includes all its real rivals."
+  },
+  {
+   "id": "E3",
+   "materia": "chimica",
+   "lingua": "it",
+   "titolo": "L'equilibrio chimico",
+   "q": "Nella sintesi dell'ammoniaca, N₂ + 3H₂ ⇌ 2NH₃, che effetto ha un aumento della pressione?",
+   "giusta": "Favorisce la formazione di ammoniaca",
+   "spieg": "Per il principio di Le Châtelier un sistema disturbato reagisce attenuando la perturbazione. Qui si sposta verso il lato con meno molecole di gas, due contro quattro."
+  },
+  {
+   "id": "E4",
+   "materia": "storia",
+   "lingua": "it",
+   "titolo": "Verso la seconda guerra mondiale",
+   "q": "Che cosa ottenne Hitler con gli accordi di Monaco del settembre 1938?",
+   "giusta": "L'annessione della regione dei Sudeti",
+   "spieg": "Francia e Gran Bretagna accettarono le sue richieste sperando di evitare la guerra. La Cecoslovacchia, che perdeva il territorio, non fu nemmeno invitata a trattare."
+  },
+  {
+   "id": "E5",
+   "materia": "diritto",
+   "lingua": "it",
+   "titolo": "Capacità giuridica e capacità di agire",
+   "q": "Un sedicenne vende da solo il suo motorino a un vicino. Che sorte ha l'atto?",
+   "giusta": "È valido finché non viene annullato, e possono chiederlo i genitori o il ragazzo stesso, non il vicino",
+   "spieg": "Il minorenne ha la capacità giuridica ma non quella di agire. La legge protegge lui, perciò l'altra parte non può sottrarsi all'impegno invocando la sua età."
+  },
+  {
+   "id": "E6",
+   "materia": "psicologia",
+   "lingua": "it",
+   "titolo": "La teoria dell'attaccamento",
+   "q": "Negli esperimenti di Harlow i cuccioli di scimmia passavano quasi tutto il tempo con il fantoccio di stoffa, anche se il latte era su quello di metallo. Quale idea veniva così smentita?",
+   "giusta": "Che il legame con la madre nasca soltanto perché lei fornisce il cibo",
+   "spieg": "Per i comportamentisti l'affetto era un effetto secondario del nutrimento ricevuto. I cuccioli cercavano invece morbidezza e calore, cioè conforto da contatto."
+  },
+  {
+   "id": "E7",
+   "materia": "psicologia",
+   "lingua": "en",
+   "titolo": "Treating mood disorders",
+   "q": "How are SSRIs, a common class of antidepressants, thought to act in the brain in the first instance?",
+   "giusta": "They block the reabsorption of serotonin, leaving more of it available between neurons",
+   "spieg": "SSRI stands for selective serotonin reuptake inhibitor. The chemical effect is quick, yet mood usually takes weeks to improve, which suggests that slower changes are also involved."
+  },
+  {
+   "id": "E8",
+   "materia": "economia",
+   "lingua": "it",
+   "titolo": "Risparmio e tassi",
+   "q": "Un conto deposito rende il 4% annuo e nello stesso anno il costo della vita sale del 6%. Che cosa è accaduto al potere d'acquisto dei soldi depositati?",
+   "giusta": "È diminuito di circa il 2%",
+   "spieg": "Il tasso reale si ottiene, in prima approssimazione, togliendo l'inflazione dal tasso nominale. Qui è negativo: ci sono più euro, ma comprano meno cose."
+  },
+  {
+   "id": "E9",
+   "materia": "storia",
+   "lingua": "it",
+   "titolo": "La prima rivoluzione industriale",
+   "q": "In che cosa consisteva il miglioramento decisivo apportato da James Watt alla macchina a vapore di Newcomen?",
+   "giusta": "In un condensatore separato, che evitava di raffreddare e riscaldare ogni volta il cilindro",
+   "spieg": "Nel modello di Newcomen il vapore veniva condensato dentro il cilindro, con un enorme spreco di carbone. Tenendo il cilindro sempre caldo, Watt ridusse di molto il combustibile necessario."
+  },
+  {
+   "id": "E10",
+   "materia": "biologia",
+   "lingua": "it",
+   "titolo": "Lo scambio dei gas nei polmoni",
+   "q": "Una persona in preda all'ansia respira troppo in fretta e le formicolano le mani. Che cosa è successo nel suo sangue?",
+   "giusta": "Ha eliminato troppa CO2 e il sangue è diventato più alcalino",
+   "spieg": "L'anidride carbonica sciolta nel plasma forma acido carbonico, che libera ioni H+. Se se ne espelle troppa, gli H+ calano e il pH sale."
+  },
+  {
+   "id": "E11",
+   "materia": "fisica",
+   "lingua": "en",
+   "titolo": "Forces and springs",
+   "q": "A spring stretches by 4 cm when a 2 N weight hangs from it. How far will it stretch with 5 N, if it stays within its elastic limit?",
+   "giusta": "10 cm",
+   "spieg": "By Hooke's law the extension is proportional to the force, here 2 cm for each newton. Past the elastic limit the spring would not return to its original length."
+  },
+  {
+   "id": "E12",
+   "materia": "biologia",
+   "lingua": "it",
+   "titolo": "La fermentazione",
+   "q": "Durante uno sprint le fibre muscolari a corto di ossigeno trasformano il piruvato in lattato. A che cosa serve soprattutto questa reazione?",
+   "giusta": "A rigenerare il NAD+, così che la glicolisi possa continuare",
+   "spieg": "La riduzione del piruvato a lattato non produce altro ATP: riossida il NADH. Senza NAD+ disponibile la demolizione del glucosio si fermerebbe."
+  },
+  {
+   "id": "E13",
+   "materia": "biologia",
+   "lingua": "it",
+   "titolo": "La storia della vita sulla Terra",
+   "q": "Quale prova geologica sostiene l'ipotesi che l'estinzione dei dinosauri sia legata all'impatto di un asteroide?",
+   "giusta": "Uno strato ricco di iridio al limite tra Cretaceo e Paleogene",
+   "spieg": "L'iridio è raro nella crosta terrestre e abbondante in molti meteoriti. Lo stesso livello si ritrova in rocce di tutto il mondo e ha l'età del cratere di Chicxulub."
+  },
+  {
+   "id": "E14",
+   "materia": "chimica",
+   "lingua": "it",
+   "titolo": "La struttura dell'atomo",
+   "q": "Che cosa distingue il carbonio-14 dal carbonio-12?",
+   "giusta": "Due neutroni in più nel nucleo",
+   "spieg": "Gli isotopi di un elemento hanno lo stesso numero di protoni ma diverso numero di massa. Chimicamente si comportano quasi allo stesso modo."
+  },
+  {
+   "id": "E15",
+   "materia": "economia",
+   "lingua": "en",
+   "titolo": "The functions of money",
+   "q": "A baker accepts coins for bread and later uses them to pay the miller. Which function of money does this illustrate?",
+   "giusta": "Medium of exchange",
+   "spieg": "Money removes the need for barter, where each side must want exactly what the other offers. Its other main roles are unit of account and store of value."
+  },
+  {
+   "id": "E16",
+   "materia": "diritto",
+   "lingua": "it",
+   "titolo": "Gli atti con forza di legge",
+   "q": "Che cosa succede a un decreto-legge se il Parlamento non lo converte entro sessanta giorni?",
+   "giusta": "Perde efficacia fin dall'inizio",
+   "spieg": "L'articolo 77 della Costituzione lo consente solo in casi straordinari di necessità e urgenza. Senza conversione è come se non fosse mai esistito, salvo che le Camere regolino i rapporti sorti nel frattempo."
+  },
+  {
+   "id": "E17",
+   "materia": "economia",
+   "lingua": "it",
+   "titolo": "La spesa pubblica secondo Keynes",
+   "q": "Se la propensione marginale al consumo è 0,8, di quanto aumenta il reddito nazionale quando il governo spende 10 miliardi in più, nel modello keynesiano più semplice?",
+   "giusta": "Di 50 miliardi",
+   "spieg": "Il moltiplicatore è 1/(1 − 0,8) = 5. Chi riceve quei soldi ne spende una parte, che diventa reddito di altri, e così via."
+  },
+  {
+   "id": "E18",
+   "materia": "biologia",
+   "lingua": "en",
+   "titolo": "The human ear",
+   "q": "A patient has damaged the hair cells at the base of the cochlea, near the oval window. Which sounds will be hardest to hear?",
+   "giusta": "High-pitched sounds",
+   "spieg": "The basilar membrane is stiff at the base and floppy at the far end, so each region responds best to a different pitch. When hair cells there bend, they trigger signals in the auditory nerve."
+  },
+  {
+   "id": "E19",
+   "materia": "diritto",
+   "lingua": "it",
+   "titolo": "I principi fondamentali della Costituzione",
+   "q": "Quale compito affida alla Repubblica il secondo comma dell'articolo 3?",
+   "giusta": "Rimuovere gli ostacoli economici e sociali che limitano di fatto la libertà e l'uguaglianza",
+   "spieg": "Il primo comma vieta le discriminazioni e sancisce l'uguaglianza formale. Il secondo chiede allo Stato di intervenire perché essa diventi effettiva."
+  },
+  {
+   "id": "E20",
+   "materia": "psicologia",
+   "lingua": "it",
+   "titolo": "I disturbi dell'umore",
+   "q": "Quale di questi è un sintomo cardine della depressione maggiore, insieme all'umore triste?",
+   "giusta": "La perdita di interesse o piacere per quasi tutte le attività",
+   "spieg": "Si chiama anedonia. Per la diagnosi i sintomi devono durare almeno due settimane e compromettere la vita quotidiana."
+  },
+  {
+   "id": "E21",
+   "materia": "diritto",
+   "lingua": "it",
+   "titolo": "La compravendita",
+   "q": "Lucia e Marco si mettono d'accordo per iscritto sulla vendita di un quadro preciso; la consegna è fissata per la settimana dopo. Quando Lucia ne diventa proprietaria?",
+   "giusta": "Subito, nel momento in cui i due si accordano",
+   "spieg": "Per i beni determinati la proprietà si trasferisce per effetto del consenso legittimamente manifestato. Consegna e pagamento sono obbligazioni da eseguire dopo."
+  },
+  {
+   "id": "E22",
+   "materia": "fisica",
+   "lingua": "en",
+   "titolo": "Refraction",
+   "q": "Light passes from air into glass and slows down. What happens to its frequency and its wavelength?",
+   "giusta": "The frequency stays the same and the wavelength gets shorter",
+   "spieg": "The source fixes how many crests arrive each second, so that number cannot change at the boundary. Since speed is frequency times wavelength, a lower speed means a shorter wavelength."
+  },
+  {
+   "id": "E23",
+   "materia": "chimica",
+   "lingua": "it",
+   "titolo": "Energia libera e spontaneità",
+   "q": "Sciogliendo nitrato d'ammonio in acqua il recipiente diventa gelido. Come può avvenire spontaneamente un processo che assorbe calore?",
+   "giusta": "Perché aumenta il disordine del sistema, e il termine TΔS supera il ΔH positivo",
+   "spieg": "È il segno di ΔG = ΔH − TΔS a dire se un processo è spontaneo. Gli ioni passano da un cristallo ordinato a una soluzione, e questo rende ΔG negativo."
+  },
+  {
+   "id": "E24",
+   "materia": "psicologia",
+   "lingua": "it",
+   "titolo": "Le terapie delle fobie",
+   "q": "Perché nella cura della fobia dei ragni si chiede al paziente di restare vicino all'animale invece di allontanarsi?",
+   "giusta": "Perché, se non accade nulla di male, la paura si riduce; la fuga invece la mantiene",
+   "spieg": "Nell'esposizione graduale l'oggetto temuto si presenta più volte senza il pericolo atteso. Scappare dà un sollievo immediato, che però premia l'evitamento."
+  },
+  {
+   "id": "E25",
+   "materia": "biologia",
+   "lingua": "en",
+   "titolo": "Mendelian inheritance",
+   "q": "Two plants that are both heterozygous for flower colour (Pp) are crossed. What fraction of the offspring is expected to show the recessive colour?",
+   "giusta": "One quarter",
+   "spieg": "Each parent passes on p with a probability of one half. The recessive trait appears only when both copies are p, so one half times one half."
+  },
+  {
+   "id": "E26",
+   "materia": "biologia",
+   "lingua": "it",
+   "titolo": "Gli enzimi della digestione",
+   "q": "Perché la pepsina, che nello stomaco demolisce le proteine, smette di funzionare quando passa nell'intestino tenue?",
+   "giusta": "Perché lavora bene solo in ambiente molto acido, mentre l'intestino è leggermente basico",
+   "spieg": "Ogni enzima ha un pH ottimale, che per la pepsina è intorno a 2. A valori molto diversi cambiano le cariche degli amminoacidi e il sito attivo perde la forma adatta."
+  },
+  {
+   "id": "E27",
+   "materia": "biologia",
+   "lingua": "it",
+   "titolo": "Il flusso di energia negli ecosistemi",
+   "q": "Perché in una catena alimentare i consumatori di terzo ordine sono di solito molto meno numerosi dei produttori?",
+   "giusta": "Perché a ogni livello gran parte dell'energia viene usata per vivere e dispersa come calore, e solo il 10% circa passa al livello successivo",
+   "spieg": "Gli organismi bruciano la maggior parte del cibo per le proprie attività e la restituiscono all'ambiente come calore. Ciò che resta immagazzinato nei tessuti, e può essere mangiato, è una piccola quota."
+  },
+  {
+   "id": "E28",
+   "materia": "chimica",
+   "lingua": "it",
+   "titolo": "Le reazioni di ossidoriduzione",
+   "q": "Nella reazione Zn + Cu²⁺ → Zn²⁺ + Cu, quale specie si ossida e perché?",
+   "giusta": "Lo zinco, perché perde due elettroni",
+   "spieg": "Ossidarsi significa cedere elettroni, ridursi significa acquistarli. Lo zinco li cede allo ione rameico, che è quindi l'ossidante."
+  },
+  {
+   "id": "E29",
+   "materia": "fisica",
+   "lingua": "en",
+   "titolo": "Light from the stars",
+   "q": "In the spectrum of a star, the dark hydrogen lines are all slightly closer to the blue end than those measured in the lab. What does this tell us?",
+   "giusta": "The star is moving towards us",
+   "spieg": "When a source approaches, the light we receive has a slightly shorter wavelength. If it were receding, the lines would shift to the red instead."
+  },
+  {
+   "id": "E30",
+   "materia": "economia",
+   "lingua": "it",
+   "titolo": "I fallimenti del mercato",
+   "q": "Nel mercato delle auto usate descritto da Akerlof, perché le vetture buone tendono a sparire?",
+   "giusta": "Perché chi compra non sa distinguerle dai «bidoni» e offre un prezzo medio, troppo basso per chi vende un'auto buona",
+   "spieg": "Il venditore conosce i difetti nascosti, l'acquirente no. Questa informazione asimmetrica produce una selezione avversa, che garanzie e obblighi di trasparenza cercano di correggere."
+  },
+  {
+   "id": "E31",
+   "materia": "fisica",
+   "lingua": "en",
+   "titolo": "Capacitors",
+   "q": "Two metal plates hold equal and opposite charges at a fixed voltage. What happens to the electric field between them if the gap is halved?",
+   "giusta": "It doubles",
+   "spieg": "For parallel plates the field equals the voltage divided by the separation. This is why even a small voltage gives a very intense field across a very thin insulating layer."
+  },
+  {
+   "id": "E32",
+   "materia": "psicologia",
+   "lingua": "en",
+   "titolo": "Cognitive distortions",
+   "q": "After one low mark, Sam says: 'I'm a complete failure.' Which thinking error is this, in Beck's terms?",
+   "giusta": "All-or-nothing thinking",
+   "spieg": "Sam sees results in two extreme categories, with nothing in between. A therapist would help him look at the evidence and find a more balanced description."
+  },
+  {
+   "id": "E33",
+   "materia": "psicologia",
+   "lingua": "it",
+   "titolo": "Credenze e comportamento sociale",
+   "q": "Che cosa intende il sociologo Merton per «profezia che si autoavvera»?",
+   "giusta": "Una convinzione, anche falsa in partenza, che spinge le persone ad agire in modo da renderla vera",
+   "spieg": "La previsione cambia il comportamento, e il comportamento produce proprio l'esito temuto o sperato. L'esempio di Merton è quello di una banca sana rovinata dalle dicerie sulla sua insolvenza."
+  },
+  {
+   "id": "E34",
+   "materia": "fisica",
+   "lingua": "it",
+   "titolo": "Lavoro e calore nei motori",
+   "q": "Un motore assorbe 800 J di calore a ogni ciclo e ne cede 600 J all'ambiente. Qual è il suo rendimento?",
+   "giusta": "Il 25%",
+   "spieg": "Il lavoro utile è la differenza, 200 J. Il rendimento è il rapporto tra lavoro prodotto e calore assorbito: 200/800 = 0,25."
+  },
+  {
+   "id": "E35",
+   "materia": "economia",
+   "lingua": "en",
+   "titolo": "Substitutes and complements",
+   "q": "The price of butter goes up and sales of margarine increase. How are the two goods related?",
+   "giusta": "They are substitutes",
+   "spieg": "Some shoppers switch to the alternative that now looks cheaper, so its sales rise. With complements, such as printers and ink, the second good would sell less."
+  },
+  {
+   "id": "E36",
+   "materia": "storia",
+   "lingua": "it",
+   "titolo": "La crisi petrolifera del 1973",
+   "q": "Quale fu una conseguenza della decisione dei Paesi arabi dell'OPEC di ridurre le forniture di petrolio nell'autunno del 1973?",
+   "giusta": "Il prezzo del greggio quasi quadruplicò e in Occidente rincarò il costo della vita mentre la crescita si fermava",
+   "spieg": "Il greggio serviva a trasporti, industria e riscaldamento, perciò il suo rincaro si trasmise a quasi tutte le merci. Per la combinazione di prezzi in salita e ristagno si diffuse il termine stagflazione."
+  },
+  {
+   "id": "E37",
+   "materia": "biologia",
+   "lingua": "it",
+   "titolo": "La struttura del DNA",
+   "q": "In un frammento di DNA a doppio filamento il 30% delle basi è adenina. Quanta citosina contiene?",
+   "giusta": "Il 20%",
+   "spieg": "L'adenina si appaia con la timina, che è quindi anch'essa il 30%. Il restante 40% si divide in parti uguali tra guanina e citosina."
+  },
+  {
+   "id": "E38",
+   "materia": "biologia",
+   "lingua": "it",
+   "titolo": "Il midollo spinale",
+   "q": "Tocchi una pentola rovente e ritiri la mano prima ancora di sentire dolore. Come si spiega?",
+   "giusta": "Il segnale passa dal neurone sensitivo a quello motorio nel midollo, senza aspettare il cervello",
+   "spieg": "È un arco riflesso, una risposta innata e involontaria che non va imparata. L'informazione raggiunge la corteccia solo un attimo dopo."
+  },
+  {
+   "id": "E39",
+   "materia": "fisica",
+   "lingua": "it",
+   "titolo": "Le leggi di Newton",
+   "q": "Un libro pesa sul tavolo. Secondo il terzo principio, qual è la reazione alla forza con cui il libro preme sul tavolo?",
+   "giusta": "La forza con cui il tavolo spinge il libro verso l'alto",
+   "spieg": "Azione e reazione hanno stessa intensità e verso opposto, ma agiscono su corpi diversi. Per questo non si annullano tra loro."
+  },
+  {
+   "id": "E40",
+   "materia": "storia",
+   "lingua": "it",
+   "titolo": "La Germania di Weimar",
+   "q": "Perché nel 1923 in Germania un chilo di pane arrivò a costare miliardi di marchi?",
+   "giusta": "Perché il governo stampava banconote per coprire le spese, e il marco perse ogni valore",
+   "spieg": "Con la Ruhr occupata lo Stato pagava gli operai in sciopero mettendo in circolazione carta moneta. I risparmi del ceto medio furono azzerati in pochi mesi."
+  }
+ ],
+ "coppie": [
+  {
+   "l": "L1",
+   "e": "E1",
+   "collegata": false,
+   "perche": "«Ciclo» economico contro ciclo di Krebs: solo la parola in comune",
+   "trappola": true
+  },
+  {
+   "l": "L1",
+   "e": "E12",
+   "collegata": true,
+   "perche": "La fermentazione rigenera il NAD+ che la glicolisi consuma quando manca l'ossigeno, accettore finale della catena",
+   "trappola": false
+  },
+  {
+   "l": "L1",
+   "e": "E27",
+   "collegata": true,
+   "perche": "L'energia che non passa al livello successivo è in gran parte quella che gli organismi consumano con la respirazione cellulare",
+   "trappola": false
+  },
+  {
+   "l": "L1",
+   "e": "E28",
+   "collegata": true,
+   "perche": "La respirazione è un'ossidazione del glucosio: NAD+ e ossigeno acquistano elettroni come lo ione rameico",
+   "trappola": false
+  },
+  {
+   "l": "L1",
+   "e": "E36",
+   "collegata": false,
+   "perche": "«Energia» come fonte economica e politica, non come ATP e metabolismo",
+   "trappola": true
+  },
+  {
+   "l": "L1",
+   "e": "E37",
+   "collegata": false,
+   "perche": "Stessa materia ma argomento lontano: composizione del DNA, non metabolismo energetico",
+   "trappola": true
+  },
+  {
+   "l": "L2",
+   "e": "E6",
+   "collegata": false,
+   "perche": "«Calore» affettivo e del contatto, non scambio termico",
+   "trappola": true
+  },
+  {
+   "l": "L2",
+   "e": "E9",
+   "collegata": true,
+   "perche": "Il condensatore separato è la sorgente fredda distinta dal cilindro e riduce il calore sprecato",
+   "trappola": false
+  },
+  {
+   "l": "L2",
+   "e": "E23",
+   "collegata": true,
+   "perche": "La spontaneità di un processo endotermico si spiega con l'aumento di entropia",
+   "trappola": false
+  },
+  {
+   "l": "L2",
+   "e": "E27",
+   "collegata": true,
+   "perche": "L'energia dispersa come calore a ogni passaggio non è più utilizzabile, come vuole il secondo principio",
+   "trappola": false
+  },
+  {
+   "l": "L2",
+   "e": "E34",
+   "collegata": true,
+   "perche": "Il rendimento è la misura di quanto calore assorbito una macchina termica trasforma in lavoro",
+   "trappola": false
+  },
+  {
+   "l": "L2",
+   "e": "E39",
+   "collegata": false,
+   "perche": "«Principio» della dinamica, non della termodinamica: stessa materia, argomento diverso",
+   "trappola": true
+  },
+  {
+   "l": "L3",
+   "e": "E3",
+   "collegata": true,
+   "perche": "Il tampone e la dissociazione degli acidi deboli sono equilibri che si spostano se perturbati",
+   "trappola": false
+  },
+  {
+   "l": "L3",
+   "e": "E10",
+   "collegata": true,
+   "perche": "La CO2 espulsa sposta il tampone acido carbonico/bicarbonato e fa salire il pH del sangue",
+   "trappola": false
+  },
+  {
+   "l": "L3",
+   "e": "E14",
+   "collegata": false,
+   "perche": "Stessa materia ma argomento lontano: nucleo e neutroni, non scambio di protoni in soluzione",
+   "trappola": true
+  },
+  {
+   "l": "L3",
+   "e": "E26",
+   "collegata": true,
+   "perche": "L'attività dell'enzima dipende dal pH dell'ambiente",
+   "trappola": false
+  },
+  {
+   "l": "L3",
+   "e": "E37",
+   "collegata": false,
+   "perche": "«Basi» azotate e loro appaiamento, non basi come accettori di protoni",
+   "trappola": true
+  },
+  {
+   "l": "L3",
+   "e": "E39",
+   "collegata": false,
+   "perche": "«Forza» meccanica contro forza di un acido",
+   "trappola": true
+  },
+  {
+   "l": "L4",
+   "e": "E4",
+   "collegata": false,
+   "perche": "«Accordo» diplomatico tra Stati, non accordo contrattuale",
+   "trappola": true
+  },
+  {
+   "l": "L4",
+   "e": "E5",
+   "collegata": true,
+   "perche": "Anche il contratto dell'incapace è annullabile, e solo su richiesta della parte protetta",
+   "trappola": false
+  },
+  {
+   "l": "L4",
+   "e": "E10",
+   "collegata": false,
+   "perche": "Nessun concetto in comune: fisiologia del respiro e diritto dei contratti",
+   "trappola": false
+  },
+  {
+   "l": "L4",
+   "e": "E16",
+   "collegata": false,
+   "perche": "Stessa materia ma argomento lontano: fonti del diritto pubblico, non contratti tra privati",
+   "trappola": true
+  },
+  {
+   "l": "L4",
+   "e": "E21",
+   "collegata": true,
+   "perche": "L'accordo che conclude il contratto basta anche a trasferire la proprietà",
+   "trappola": false
+  },
+  {
+   "l": "L4",
+   "e": "E30",
+   "collegata": true,
+   "perche": "Il venditore che conosce e tace i difetti è il problema a cui rispondono errore, dolo e reticenza",
+   "trappola": false
+  },
+  {
+   "l": "L5",
+   "e": "E3",
+   "collegata": false,
+   "perche": "Aumento di una grandezza e reazione del «sistema», ma si parla di equilibrio chimico, non di prezzi",
+   "trappola": true
+  },
+  {
+   "l": "L5",
+   "e": "E8",
+   "collegata": true,
+   "perche": "Il tasso reale dice quanto l'inflazione erode il potere d'acquisto del risparmio",
+   "trappola": false
+  },
+  {
+   "l": "L5",
+   "e": "E14",
+   "collegata": false,
+   "perche": "«Massa» atomica contro massa monetaria",
+   "trappola": true
+  },
+  {
+   "l": "L5",
+   "e": "E27",
+   "collegata": false,
+   "perche": "«Consumatori» e produzione in senso ecologico, non economico",
+   "trappola": true
+  },
+  {
+   "l": "L5",
+   "e": "E36",
+   "collegata": true,
+   "perche": "Il rincaro del greggio è un caso storico di inflazione da costi",
+   "trappola": false
+  },
+  {
+   "l": "L5",
+   "e": "E40",
+   "collegata": true,
+   "perche": "L'iperinflazione tedesca mostra che cosa accade quando la moneta cresce molto più della produzione",
+   "trappola": false
+  },
+  {
+   "l": "L6",
+   "e": "E1",
+   "collegata": true,
+   "perche": "La crisi del 1929 è l'esempio di recessione che diventa depressione",
+   "trappola": false
+  },
+  {
+   "l": "L6",
+   "e": "E9",
+   "collegata": false,
+   "perche": "Stessa materia ma argomento lontano: tecnica del Settecento, non crisi del Novecento",
+   "trappola": true
+  },
+  {
+   "l": "L6",
+   "e": "E17",
+   "collegata": true,
+   "perche": "I lavori pubblici del New Deal sostengono il reddito con il meccanismo del moltiplicatore",
+   "trappola": false
+  },
+  {
+   "l": "L6",
+   "e": "E20",
+   "collegata": false,
+   "perche": "«Depressione» come disturbo dell'umore, non come crisi economica",
+   "trappola": true
+  },
+  {
+   "l": "L6",
+   "e": "E33",
+   "collegata": true,
+   "perche": "La corsa agli sportelli fa fallire banche solide: è una profezia che si autoavvera",
+   "trappola": false
+  },
+  {
+   "l": "L6",
+   "e": "E34",
+   "collegata": false,
+   "perche": "«Rendimento» di un motore contro rendimento delle azioni",
+   "trappola": true
+  },
+  {
+   "l": "L7",
+   "e": "E6",
+   "collegata": true,
+   "perche": "L'esperimento smentisce la spiegazione dell'affetto come associazione o rinforzo legato al cibo",
+   "trappola": false
+  },
+  {
+   "l": "L7",
+   "e": "E13",
+   "collegata": false,
+   "perche": "«Estinzione» di specie contro estinzione di una risposta appresa",
+   "trappola": true
+  },
+  {
+   "l": "L7",
+   "e": "E19",
+   "collegata": false,
+   "perche": "«Discriminazione» come disparità di trattamento, non come distinzione tra stimoli",
+   "trappola": true
+  },
+  {
+   "l": "L7",
+   "e": "E24",
+   "collegata": true,
+   "perche": "L'esposizione sfrutta l'estinzione, mentre la fuga è mantenuta dal rinforzo negativo",
+   "trappola": false
+  },
+  {
+   "l": "L7",
+   "e": "E38",
+   "collegata": true,
+   "perche": "Il riflesso innato è la risposta incondizionata da cui parte il condizionamento classico",
+   "trappola": false
+  },
+  {
+   "l": "L7",
+   "e": "E39",
+   "collegata": false,
+   "perche": "«Reazione» come forza tra corpi, non come risposta a uno stimolo",
+   "trappola": true
+  },
+  {
+   "l": "L8",
+   "e": "E7",
+   "collegata": true,
+   "perche": "Il farmaco blocca la ricaptazione del neurotrasmettitore, la fase che ripulisce la sinapsi",
+   "trappola": false
+  },
+  {
+   "l": "L8",
+   "e": "E11",
+   "collegata": false,
+   "perche": "Allungamento di una molla: nessun concetto in comune con l'impulso nervoso",
+   "trappola": false
+  },
+  {
+   "l": "L8",
+   "e": "E18",
+   "collegata": true,
+   "perche": "Le cellule ciliate trasformano lo stimolo meccanico in impulsi del nervo acustico",
+   "trappola": false
+  },
+  {
+   "l": "L8",
+   "e": "E25",
+   "collegata": false,
+   "perche": "Stessa materia ma argomento lontano: ereditarietà, non segnale nervoso",
+   "trappola": true
+  },
+  {
+   "l": "L8",
+   "e": "E31",
+   "collegata": true,
+   "perche": "La membrana a riposo separa cariche opposte su uno strato sottilissimo, come un condensatore",
+   "trappola": false
+  },
+  {
+   "l": "L8",
+   "e": "E32",
+   "collegata": false,
+   "perche": "«All-or-nothing» come distorsione del pensiero, non come legge del potenziale d'azione",
+   "trappola": true
+  },
+  {
+   "l": "L9",
+   "e": "E15",
+   "collegata": false,
+   "perche": "«Medium» di scambio contro mezzo in cui si propaga l'onda",
+   "trappola": true
+  },
+  {
+   "l": "L9",
+   "e": "E18",
+   "collegata": true,
+   "perche": "La coclea separa i suoni secondo la frequenza, cioè l'altezza trattata nella lezione",
+   "trappola": false
+  },
+  {
+   "l": "L9",
+   "e": "E22",
+   "collegata": true,
+   "perche": "Stessa relazione tra velocità, frequenza e lunghezza d'onda quando cambia il mezzo",
+   "trappola": false
+  },
+  {
+   "l": "L9",
+   "e": "E25",
+   "collegata": false,
+   "perche": "Nessun concetto in comune: probabilità genetiche e onde sonore",
+   "trappola": false
+  },
+  {
+   "l": "L9",
+   "e": "E29",
+   "collegata": true,
+   "perche": "Lo spostamento delle righe verso il blu è l'effetto Doppler applicato alla luce",
+   "trappola": false
+  },
+  {
+   "l": "L9",
+   "e": "E31",
+   "collegata": false,
+   "perche": "Stessa materia ma argomento lontano: elettrostatica, non onde sonore",
+   "trappola": true
+  },
+  {
+   "l": "L10",
+   "e": "E2",
+   "collegata": true,
+   "perche": "Il test del mercato rilevante chiede proprio quanto i clienti reagiscono a un aumento di prezzo",
+   "trappola": false
+  },
+  {
+   "l": "L10",
+   "e": "E11",
+   "collegata": false,
+   "perche": "«Elastic» come proprietà di una molla, non come sensibilità della domanda",
+   "trappola": true
+  },
+  {
+   "l": "L10",
+   "e": "E15",
+   "collegata": false,
+   "perche": "Stessa materia ma argomento lontano: funzioni della moneta, non reazione ai prezzi",
+   "trappola": true
+  },
+  {
+   "l": "L10",
+   "e": "E25",
+   "collegata": false,
+   "perche": "Nessun concetto in comune: rapporti mendeliani e domanda di mercato",
+   "trappola": false
+  },
+  {
+   "l": "L10",
+   "e": "E29",
+   "collegata": false,
+   "perche": "«Shift» delle righe spettrali contro spostamento della curva di domanda",
+   "trappola": true
+  },
+  {
+   "l": "L10",
+   "e": "E35",
+   "collegata": true,
+   "perche": "La presenza di beni sostituti è il primo fattore che rende elastica la domanda",
+   "trappola": false
+  }
+ ]
+}

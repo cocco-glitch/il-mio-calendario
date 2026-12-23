@@ -54,25 +54,29 @@ const Domande = (() => {
   const ricorrenti = () => aperte().filter(x => x.volte >= 2);
   function segna(id: string, sapevo: boolean): void {
     const r = Stato.prendi<Domanda>(id); if (!r) return;
-    Stato.salva(Object.assign(r, sapevo ? { giuste: r.giuste + 1, esito: 'giusta' } : { volte: r.volte + 1, esito: 'sbagliata' }, { ultima: ymd(new Date()) }));
+    // 23/12: la flashcard nata da questo errore è lo stesso ricordo: un ripasso anche per lei, uno solo se oggi l'ha già avuto
+    const oggi = ymd(new Date()), idM = Carte.mazzoErrori(r.schedaId), c = Carte.carte().find(x => x.mazzo === idM && (x.f.trim() + '\n').startsWith(r.q.trim() + '\n'));   // il fronte è la domanda, da sola o con le opzioni a capo
+    if (c && Carte.mem({ c, rev: false })?.ultimo !== oggi) Carte.valuta({ c, rev: false }, sapevo ? 3 : 1);
+    Stato.salva(Object.assign(r, sapevo ? { giuste: r.giuste + 1, esito: 'giusta' } : { volte: r.volte + 1, esito: 'sbagliata' }, { ultima: oggi }));
   }
   return { registra, aperte, ricorrenti, tutte, segna };
 })();
 
-function gruppoDomanda(x: Domanda): string { return x.schedaId.startsWith('sim:') ? 'Simulazioni' : nomeMateria(materiaDi(x.schedaId)); }
+function gruppoDomanda(x: Domanda): string { return x.schedaId.startsWith('sim:') ? 'Simulazioni' : nomeMateria(trovaScheda(x.schedaId)?.m || Stato.prendi<QCreato>(x.schedaId)?.materia || materiaDi(x.schedaId)); }
 
 /** Una domanda sbagliata: prima prova a ricordare, poi la risposta e «la sapevo / non la sapevo». Unica scheda, anche per Cerca (U-030 I2). */
-function vocErrore(x: Domanda): HTMLElement {
+function vocErrore(x: Domanda, o?: { materia: string; pagina: string; per: string; segna: (sapevo: boolean) => void }): HTMLElement {
+  const segna = (si: boolean) => { if (!o) { Domande.segna(x.id, si); return; } o.segna(si); risp.lastElementChild!.replaceWith(h('p.tenue.piccolo', { role: 'status' }, si ? 'Segnata: la sapevi.' : 'Segnata: la rivedrai.')); };
   const risp = h('div.dom-risposta', { hidden: true },
     h('div', null, h('b', null, 'Risposta: '), x.giusta || '—'),
     x.spieg ? h('div.tenue.piccolo', null, x.spieg) : null,
     rigaAppuntoErrore(x),
     x.esito === 'sbagliata' ? h('div.bottoni', null,
-      h('button.btn', { onclick: () => { Domande.segna(x.id, true); avviso('✓ Bene: esce dagli errori aperti.'); } }, '✓ La sapevo'),
-      h('button.btn.neutro', { onclick: () => { Domande.segna(x.id, false); avviso('Resta tra gli errori: la rivedrai.'); } }, '✗ Non la sapevo')) : null);
+      h('button.btn', { onclick: () => { segna(true); avviso('✓ Bene: esce dagli errori aperti.'); } }, '✓ La sapevo'),
+      h('button.btn.neutro', { onclick: () => { segna(false); avviso('Resta tra gli errori: la rivedrai.'); } }, '✗ Non la sapevo')) : null);
   return h('div.dom-voce', null,
-    h('div.tenue.piccolo', null, gruppoDomanda(x) + ' · ' + x.titolo + ' · sbagliata ' + x.volte + (x.volte === 1 ? ' volta' : ' volte') + (x.giuste ? ' · giusta ' + x.giuste : '')),
-    h('div.dom-q', null, x.q),
+    h('div.tenue.piccolo', null, (o ? [o.materia, x.titolo, o.pagina].filter(Boolean).join(' · ') : gruppoDomanda(x) + ' · ' + x.titolo) + ' · sbagliata ' + x.volte + (x.volte === 1 ? ' volta' : ' volte') + (x.giuste ? ' · giusta ' + x.giuste : '')),
+    h('div.dom-q', null, x.q), o ? h('div', null, h('b', null, 'In comune: '), o.per) : null,
     h('button.btn-testo', { onclick: (e: Event) => { risp.hidden = !risp.hidden; (e.target as HTMLElement).textContent = risp.hidden ? 'Prima prova a rispondere, poi mostra la risposta' : 'Nascondi'; } }, 'Prima prova a rispondere, poi mostra la risposta'),
     risp);
 }
