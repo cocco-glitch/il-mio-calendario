@@ -17,7 +17,7 @@ Aggiornata: 23/12/2026, 22:10Z · online: main `91bee8f2`, artefatto `1798063395
 1. C `piano-blindato` `84a4273f` (1.4.a, 1.4.c, N1, N10): **CI verde, D sì → pronta per l'ok**
 2. C `piano-campi` `2408bef6` (1.4.b, 1.4.h): D sì; CI rossa solo per il calendario di notte (1.4.l), corretto nella 3
 3. C `piano-numeri` `fbedf98a` (virgola ovunque, calendario): CI 51466522696, D da fare
-4. F `epic-mayer-d64pzp`, testa finale in arrivo (3.1, 3.3.a, aspetto da un altro dispositivo): D sì a `0b440d38`, minuti da guardare
+4. F `epic-mayer-d64pzp` `8e9849b9` (3.1, 3.3.a, aspetto da un altro dispositivo, frecce): CI 51467971313; D sì a `0b440d38`, resto da guardare
 5. A `fervent-rubin-eg8l0r`, testa finale in arrivo (2.1–2.3, 5.1, salvataggi)
 6. C `piano-dopo` `670b33a5` (1.4.i) + testa di A + patch di E (4.1.d)
 7. E `focused-dirac-bozn5q`, figure (4.1): aspetta la prova dell'utente sull'iPad
@@ -66,7 +66,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
 - 3.2 `aspetta` Ricalcola online → unione, CI, sì di D, foto dell'app vera all'utente → `ok`. **Aspetto approvato dall'utente il 23/12 sulle foto di `6531ad49`** (non è l'ok alla messa online).
 - 3.3 `in corso` **Blindare voce e mascotte in lezione**: elenco in preparazione da F. Punti noti: voce con lo schermo bloccato (utente, iPad); «Accendi l'audio» anche in quiz e flashcard; voce che rilegge il paragrafo dopo «C'è un errore?». F ha già il suo elenco (47 voci, 16 mai provate); D scrive il proprio alla cieca. Elenco di F: `progetti/2026-12-23-revisioni/voce-elenco-F.md` (D non lo apre prima del suo). **Esiti:** 11 × 38 e 13 × 14 errori corretti (dettatura non coperta); 6 × 9 a metà («per frase» da fare); cambio livello mentre legge verificato. «Per frase» verificato su iPad simulato, 30 giri su 30. Altre 11 voci verificate (rotazione, domanda più cambio voce, guasto a metà, ricarica…); test fissi da scrivere per 7. LIMITE: dopo una ricarica si riparte dal titolo del concetto. In corso: aspetto da un altro dispositivo, frecce nelle scelte uniche; poi A8, B8, E9, E11.
   - 3.3.a `da verificare` (D) **SERIO, quasi certamente già online dal 22/12:** la voce in pausa contava come studio (20 minuti di pausa = 20 minuti di studio e di ascolto), e l'ascolto vero dopo 3 minuti senza tocchi non contava. Corretto in `c42a41c9` e `dd186f3f` (schermo bloccato). Testa `aaa95dbb`, CI 51465595473. Ora: 20 minuti di ascolto senza tocchi = 1.200 s; pausa = 0; schermo bloccato con la voce che continua = tutto (prima un minuto su sei); dispositivo addormentato = al più 70 s. I minuti già registrati restano gonfiati e non si distinguono con certezza: **da dire all'utente**.
-  - Già trovati da D: un Wind aperto non cambia aspetto quando arriva da un altro dispositivo; stile e colore cambiati su due dispositivi senza rete, resta solo l'ultimo; frecce della tastiera nelle scelte uniche.
+  - Trovati da D: aspetto di Wind da un altro dispositivo e frecce nelle scelte uniche corretti in `8e9849b9`, `da verificare` (D). Resta: stile e colore cambiati su due dispositivi senza rete, vale solo l'ultimo.
 
 ## 4. Figure che si aprono con la voce · E
 - 4.1 `in corso` `6bff4dc5`: apertura guidata, ordine di due figure, parentesi a voce, PDF sostituito o arrivato dopo (errori veri, corretti). CI 51439540914.

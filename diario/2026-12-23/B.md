@@ -800,3 +800,8 @@
 ## 23:53Z
 - commit · C 670b33a5 (piano-dopo, al posto di f07b2702), pre-push verde, CI dopo l’unione con A.
 - verifica · C: piano senza lezioni in 810 combinazioni su 2.700, tutte con esame fra 3–5 giorni e studio solo la domenica; mai per le sole ore poche. Foglio Ricalcola a posto per il lettore di schermo (albero di accessibilità).
+
+## 23:55Z
+- commit · F 8e9849b9 (contiene C fbedf98a): aspetto da un altro dispositivo, frecce (11 controlli rossi prima), NOVITA a una riga, aiuti.js 11.255. CI 51467971313.
+- verifica · CI 51465595473 su aaa95dbb: rossi solo inventario e prestazioni, i due previsti; WebKit verde.
+- decisione · F, per il mattino: nelle scelte uniche le frecce spostano il fuoco, Spazio o Invio sceglie (con «Colore accento» la scelta chiude il foglio).
