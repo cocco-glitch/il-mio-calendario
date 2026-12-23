@@ -96,6 +96,8 @@ with sync_playwright() as pw:
       } finally { PaginaLibro.immagine = vI; PaginaLibro.pagina = vP; } return out; }"""
     A, B, TRE = 'Figura 3a Cellula animale', 'Figura 3b Cellula vegetale', 'Figura 3 Il miocardio'
     LET = [('3a e 3b: ognuna la sua', [A, B], ['La Figura 3b e la Figura 3a a confronto.', 'Nella fig. 3B e nella Figura 3(a).'], [['Figura 3b', B], ['Figura 3a', A], ['fig. 3B', B], ['Figura 3(a)', A]]),
+           ('fra parentesi, anche con lo spazio', [A, B], ['Figura 3 (a) e figure 3 (B).'], [['Figura 3 (a)', A], ['figure 3 (B)', B]]),
+           ('una parentesi che non è una lettera', [TRE], ['La Figura 3 (vedi sotto), Figure 3 (see p. 9).'], [['Figura 3', TRE], ['Figure 3', TRE]]),
            ('EN 2.1a e 2.1b', ['Figure 2.1a Supply curve', 'Figure 2.1b Demand curve'], ['Figure 2.1b shows demand (Fig. 2.1a, supply).'], [['Figure 2.1b', 'Figure 2.1b Demand curve'], ['Fig. 2.1a', 'Figure 2.1a Supply curve']]),
            ('solo la 3: «3b» è un suo riquadro', [TRE], ['La Figura 3b mostra gli atri.', 'Vedi Figura 3(c).'], [['Figura 3b', TRE], ['Figura 3(c)', TRE]]),
            ('solo 3a e 3b: «Figura 3» e «3c» restano testo', [A, B], ['La Figura 3 ha due parti, la Figura 3c non c è.'], []),

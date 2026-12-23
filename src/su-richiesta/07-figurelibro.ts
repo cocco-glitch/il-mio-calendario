@@ -138,9 +138,9 @@ const FigureLibro = (() => {
 
   let giro = 0;
   /** Figure e tabelle nominate in un testo. `k` = tipo e numero insieme (la Tabella 2.1 non è la Figura 2.1), con le lettere attaccate o fra
-   *  parentesi: 3b, 3B e 3(b) sono «fig3b», «Figura 3 a pagina 12» è «fig3», A.4 non è la 4. `num` = il numero com'è scritto, `i` = dove comincia. */
-  const nominate = (t: string) => Array.from(t.matchAll(/\b(fig|tab)(?:ur[ae]s?|ell[ae]|les?|s)?\.?\s*((?:[A-Z][.-]?)?\d+(?:[.\-–]\d+)*(?:[a-z]+|\([a-z]\))?)/gi),
-    m => ({ k: (m[1] + m[2]).toLowerCase().replace(/[-–]/g, '.').replace(/[()]/g, ''), num: m[2], testo: m[0], i: m.index! }));
+   *  parentesi: 3b, 3B, 3(b) e 3 (b) sono «fig3b», «Figura 3 a pagina 12» è «fig3», A.4 non è la 4. `num` = il numero com'è scritto, `i` = dove comincia. */
+  const nominate = (t: string) => Array.from(t.matchAll(/\b(fig|tab)(?:ur[ae]s?|ell[ae]|les?|s)?\.?\s*((?:[A-Z][.-]?)?\d+(?:[.\-–]\d+)*(?:[a-z]+|\s?\([a-z]\))?)/gi),
+    m => ({ k: (m[1] + m[2]).toLowerCase().replace(/[-–]/g, '.').replace(/[\s()]/g, ''), num: m[2], testo: m[0], i: m.index! }));
   /** R (21/12): didascalia come nel libro, «Figura 2.1» in neretto e il resto di seguito. */
   const dida = (d: string): (string | HTMLElement)[] => { const t = nominate(d)[0].testo; return [h('b', null, t), d.slice(t.length)]; };
   /** Voce 2 (23/12): «Figura 2.1» nel testo diventa un tasto. Le parole restano quelle: la voce e l'evidenziatore le leggono come prima
