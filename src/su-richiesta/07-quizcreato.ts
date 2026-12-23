@@ -3,8 +3,8 @@
 // anteprima, coda da rivedere, mappa delle applicazioni, modifica). Prima stava in CreaQuiz.apri (07-creaquiz.ts), cioè all'avvio.
 // Chunk quiz-creato.js, al primo uso: la apre solo CreaQuiz.apri, che passa il quiz già riletto dai suoi record.
 const QuizCreato = (() => {
-  const MAX_TENTATIVI = CreaQuiz.interni.MAX_TENTATIVI;
   function scheda(r: QCreato, ritorno?: () => void): void {
+    const MAX_TENTATIVI = CreaQuiz.interni.MAX_TENTATIVI;
     if (r.ripresa) {
       const v = visore(r.titolo);
       v.corpo.append(h('p', null, r.domande.length + ' pronte · ' + (r.daRivedere?.length || 0) + ' in coda'),

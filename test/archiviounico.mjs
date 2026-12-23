@@ -233,7 +233,7 @@ await t('prestazioni con 2.000 domande (10 quiz × 200): migrazione, modifica di
 
 // ---------- guardie statiche ----------
 await t('ogni scrittura di un quiz creato in app passa da ArchivioQuiz.salvaQuiz (niente Stato.salva di qcreato con domande)', () => {
-  const file = ['07-creaquiz.ts', 'su-richiesta/07-cervelloquiz.ts', 'su-richiesta/07-codaquizqualita.ts'];
+  const file = ['07-creaquiz.ts', 'su-richiesta/07-quizcreato.ts', 'su-richiesta/07-cervelloquiz.ts', 'su-richiesta/07-codaquizqualita.ts'];
   const n = file.reduce((s, f) => s + (leggi(f).match(/ArchivioQuiz\.salvaQuiz\(/g) || []).length, 0);
   vero(n >= 8, 'salvaQuiz chiamato ' + n + ' volte');
   for (const f of file) vero(!/Stato\.salva\((aggiornato|rec|y|r\))\b/.test(leggi(f)), f + ': Stato.salva diretto di un quiz');
