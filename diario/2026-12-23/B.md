@@ -796,3 +796,7 @@
 
 ## 23:52Z
 - verifica · A: nuovo tentativo mentre la voce legge = lettura continua; visore aperto = 0 ridisegni, 1 alla chiusura; voce cancellata altrove resta cancellata. Terzo commit e8971fcc; NOVITA a 5 righe (ccc57122, aiuti.js 11.151). In pre-push, B rilancia le sue prove su ccc57122.
+
+## 23:53Z
+- commit · C 670b33a5 (piano-dopo, al posto di f07b2702), pre-push verde, CI dopo l’unione con A.
+- verifica · C: piano senza lezioni in 810 combinazioni su 2.700, tutte con esame fra 3–5 giorni e studio solo la domenica; mai per le sole ore poche. Foglio Ricalcola a posto per il lettore di schermo (albero di accessibilità).
