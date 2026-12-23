@@ -122,6 +122,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `esito.js` | esito | 22/12: com'è andato l'esame (questionario, voto in 30 o 10) e fotografia delle previsioni per argomento prima dell'inizio; da Oggi, Progressi e menu dell'esame passato |
 | `rimbalzo.js` | rimbalzo | Lancio di Wind e animazioni di impatto |
 | `posto.js` | posto | 22/12: il posto di Wind nella lezione e nel quiz, mai sopra un comando (prima in lezione.js, solo per la lezione); caricato da vento.js |
+| `figura-voce.js` | figuravoce | 23/12: la figura nominata si apre da sé mentre Wind ne parla; caricato da lezione-voce.js solo con la voce accesa |
 | `leggio.js` | leggio | 22/12: Wind al leggio mentre legge la lezione (disegno a pezzi, 7 gesti, bocca, passaggio da e verso il volo); caricato da lezione-voce.js solo con la voce accesa |
 | `vento.js` | vento | Gesti e movimento di Wind, solo con la mascotte attiva |
 | `mascotte.js` | mascotte | 14/12 notte: prototipo della mascotte assistente, dietro interruttore (Altro › Studio e AI › Claude) |

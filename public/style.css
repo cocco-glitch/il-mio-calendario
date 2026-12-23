@@ -2050,6 +2050,9 @@ dialog.con-wind .visore-corpo:has(.lz-bar) { padding-bottom: calc(env(safe-area-
 .lz-rim { position: relative; padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: var(--accento-testo); font: inherit; white-space: nowrap; text-decoration: underline 1px; text-underline-offset: 3px; cursor: pointer; }
 .lz-rim::after { content: ""; position: absolute; inset: -8px -5px; } .lz-rim:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
 .lz:not(.evid-voce) p.ora .lz-rim { color: inherit; }
+.lz-apre { position: fixed; z-index: 3; display: flex; flex-direction: column; gap: 8px; padding: 8px; font: inherit; font-size: var(--t-1); line-height: 1.45; text-align: left; color: var(--testo); background: var(--sup); border: 2px solid var(--accento); border-radius: var(--r-m); transform-origin: 0 0; overflow: hidden; }
+.lz-apre img { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #fff; border-radius: var(--r-xs); } .lz-apre .lz-dida { flex: none; }
+.lz-posto { opacity: .25; } .lz-accesa img { border-color: transparent; outline: 2px solid var(--accento); }
 /* 153 (17/12, direzione unslop confermata): la figura del libro grande sopra la lezione. Fondo scuro neutro in ogni tema: l'unica cosa
    a colori è la figura; la didascalia sotto in testo normale; pulsanti a contorno su una riga a 360 px. */
 .fig-zoom { position: fixed; inset: 0; z-index: var(--z-zoom); display: grid; grid-template-rows: minmax(0, 1fr) auto auto; height: 100dvh;

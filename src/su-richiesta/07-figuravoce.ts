@@ -1,0 +1,54 @@
+// Figura che si apre da sé mentre Wind la nomina (chunk figura-voce.js, caricato da lezione-voce.js con la voce accesa). 23/12/2026, richiesta dell'utente.
+// Il paragrafo che nomina una figura si manda alla voce diviso: prima, la parte della figura, dopo. Fra le parti c'è un silenzio (PAUSA): lì, e solo lì, la
+// figura cresce o rientra. Su iPhone e iPad un ridisegno mentre la voce parla la interrompe (FERMA, 07-lezionevoce.ts).
+const FiguraVoce = (() => {
+  const PAUSA = 900, SU = 300, GIU = 240, CURVA = 'cubic-bezier(.2,.8,.2,1)';
+  type Pezzo = { text: string; fig?: HTMLElement; gapBeforeMs?: number };
+  const nome = (t: string) => t.replace(/\s+/g, ' ').trim();
+  /** Le frasi di un paragrafo con la figura di cui parlano: da quella che la nomina fino a un'altra figura o a fine paragrafo (3 frasi in mediana). */
+  function pezzi(p: Element | undefined, frasi: string[], unaPerUna: boolean): Pezzo[] {
+    const rr = p ? [...p.querySelectorAll<HTMLElement>('.lz-rim')].filter(figura) : [], out: Pezzo[] = []; let viva: HTMLElement | undefined, resto = '';
+    frasi.forEach((text, i) => {
+      resto = nome(text); let qui: HTMLElement | undefined;
+      for (let k; rr[0] && (k = resto.indexOf(nome(rr[0].textContent!))) >= 0;) { resto = resto.slice(k + 1); const r = rr.shift()!; qui ||= r; }
+      const u = out[out.length - 1], cambia = !!qui && (!viva || figura(qui) !== figura(viva)); if (cambia) viva = qui;
+      if (u && !cambia && !unaPerUna) u.text += ' ' + text; else out.push({ text, fig: viva, gapBeforeMs: cambia ? PAUSA : i ? 300 : undefined });
+    });
+    return out;
+  }
+  const figura = (r: HTMLElement) => [...r.closest('.lz')!.querySelectorAll<HTMLElement>('.lz-fig')].find(f => f.querySelector('img') && nome(r.textContent!).endsWith(f.dataset.num!));
+
+  let su: { el?: HTMLElement; rim: HTMLElement; mini: HTMLElement; y: number } | undefined, scartata: HTMLElement | undefined;
+  // la frase si è spostata (dito, rotella, tastiera): chi scorre sta leggendo altro, la figura si toglie e per questo passaggio non torna
+  const mano = () => { if (su?.el && Math.abs(su.rim.getBoundingClientRect().top - su.y) > 24) { const r = su.rim; chiudi(); scartata = r; } };
+  const salto = (a: DOMRect, b: DOMRect) => 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px) scale(' + a.width / b.width + ',' + a.height / b.height + ')';
+  /** Apre la figura del rimando `rim` sotto la frase `frase`: il rettangolo delle parole si allarga. `calma`: siamo nel silenzio, si può animare. */
+  function apri(rim: HTMLElement, frase: Range, calma: boolean): void {
+    if (su?.rim === rim || scartata === rim) return; chiudi(calma);
+    const mini = figura(rim); if (!mini || document.querySelector('.fig-zoom')) return;
+    const lz = rim.closest<HTMLElement>('.lz')!, D = lz.closest('dialog') || document.body, bar = lz.querySelector('.lz-voce')!.getBoundingClientRect(), col = lz.querySelector('.lz-testo')!.getBoundingClientRect();
+    // la frase va in alto (sotto la barra, o in cima alla colonna): resta leggibile e sotto c'è posto. Il fondo tiene liberi «Indietro» e «Avanti» quando sono fissi
+    let sc: HTMLElement | null = rim; while (sc && !(sc.scrollHeight > sc.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+    const lato = bar.right <= col.left, cima = lato ? Math.max(sc?.getBoundingClientRect().top || 0, 0) : bar.bottom;
+    const nav = lz.querySelector('.lz-nav')?.getBoundingClientRect(), sotto = nav && nav.bottom <= innerHeight ? nav.top - 8 : innerHeight - 12, m = mini.getBoundingClientRect();
+    // già tutta visibile: farla sparire e ricrescere lì sarebbe movimento senza guadagno, si accende solo il bordo
+    if (m.top >= cima && m.bottom <= sotto) { mini.classList.add('lz-accesa'); su = { rim, mini, y: 0 }; return; }
+    let f = frase.getBoundingClientRect(); sc?.scrollBy({ top: f.top - cima - 12, behavior: 'instant' }); f = frase.getBoundingClientRect();
+    const giu = sotto > f.bottom + 240 ? sotto : innerHeight - 12, alto = f.bottom + 4;
+    const el = h('button.lz-apre', { type: 'button', 'aria-label': 'Tieni aperta: ' + mini.querySelector('.lz-dida')!.textContent }, h('img', { src: mini.querySelector('img')!.src, alt: '' }), h('span.lz-dida', null, ...[...mini.querySelector('.lz-dida')!.childNodes].map(n => n.cloneNode(true)))) as HTMLElement;
+    el.style.cssText = 'left:' + (col.left - 4) + 'px;top:' + alto + 'px;width:' + (col.width + 8) + 'px;height:' + (giu - alto) + 'px'; el.onclick = () => { chiudi(); rim.click(); };
+    D.append(el); mini.classList.add('lz-posto'); document.addEventListener('scroll', mano, true); su = { el, rim, mini, y: rim.getBoundingClientRect().top };
+    if (!calma || !muovi()) return;
+    const o = { duration: SU, easing: CURVA };
+    el.animate([{ transform: salto(rim.getBoundingClientRect(), el.getBoundingClientRect()) }, { transform: 'none' }], o);
+    for (const k of el.children) k.animate([{ opacity: 0 }, { opacity: 0, offset: .2 }, { opacity: 1 }], o);
+  }
+  function chiudi(calma = false): void {
+    scartata = undefined; if (!su) return; document.removeEventListener('scroll', mano, true); const { el, rim, mini } = su, fine = () => { el?.remove(); mini.classList.remove('lz-posto', 'lz-accesa'); }, a = rim.getBoundingClientRect(); su = undefined;
+    if (!el || !calma || !muovi() || !a.width || a.bottom < 0 || a.top > innerHeight) { fine(); return; }
+    const o = { duration: GIU, easing: 'ease-in', fill: 'forwards' } as const;
+    for (const k of el.children) k.animate([{ opacity: 1 }, { opacity: 0 }], o);
+    el.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .8 }, { transform: salto(a, el.getBoundingClientRect()), opacity: 0 }], o).onfinish = fine;
+  }
+  return { PAUSA, pezzi, apri, chiudi };
+})();

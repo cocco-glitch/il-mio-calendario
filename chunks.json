@@ -57,6 +57,7 @@
   "esito.js": {"moduli": ["07-esito.js"], "nota": "22/12: com'è andato l'esame (questionario, voto in 30 o 10) e fotografia delle previsioni per argomento prima dell'inizio; da Oggi, Progressi e menu dell'esame passato"},
   "rimbalzo.js": {"moduli": ["07-rimbalzo.js"], "nota": "Lancio di Wind e animazioni di impatto"},
   "posto.js": {"moduli": ["07-posto.js"], "nota": "22/12: il posto di Wind nella lezione e nel quiz, mai sopra un comando (prima in lezione.js, solo per la lezione); caricato da vento.js"},
+  "figura-voce.js": {"moduli": ["07-figuravoce.js"], "nota": "23/12: la figura nominata si apre da sé mentre Wind ne parla; caricato da lezione-voce.js solo con la voce accesa"},
   "leggio.js": {"moduli": ["07-leggio.js"], "nota": "22/12: Wind al leggio mentre legge la lezione (disegno a pezzi, 7 gesti, bocca, passaggio da e verso il volo); caricato da lezione-voce.js solo con la voce accesa"},
   "vento.js": {"moduli": ["07-vento.js"], "nota": "Gesti e movimento di Wind, solo con la mascotte attiva"},
   "mascotte.js": {"moduli": ["07-mascotte.js"], "nota": "14/12 notte: prototipo della mascotte assistente, dietro interruttore (Altro › Studio e AI › Claude)"},

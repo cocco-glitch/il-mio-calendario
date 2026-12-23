@@ -183,8 +183,9 @@ const FigureLibro = (() => {
   /** Mette le figure del concetto nella lezione: ognuna subito dopo il primo paragrafo di `testo` che la nomina («Figura 7.34»,
    *  «Fig. 3.2», «Table 1»: tipo e numero, la Tabella 2.1 non è la Figura 2.1), le altre in `fondo`. Una nuova chiamata annulla quella prima (cambio di concetto o di livello).
    *  `libro` = tutte le pagine che si hanno, per sapere quali riquadri hanno una figura loro. */
+  let pronte: Promise<unknown> | undefined;   // le miniature del concetto a schermo: la voce le aspetta (07-lezionevoce.ts)
   async function metti(fondo: HTMLElement, testo: HTMLElement, lib: LibroRec, pagine: PagLz[], libro = pagine): Promise<void> {
-    const g = ++giro, fs = await delConcetto(lib, pagine);
+    const g = ++giro, tutte = delConcetto(lib, pagine); pronte = tutte.then(x => Promise.all(x.map(f => f.img))); const fs = await tutte;
     if (g !== giro) return;
     testo.querySelectorAll(':scope > .lz-fig').forEach(x => x.remove());
     const kk = new Set([...didascalie(libro), ...fs.map(f => nominate(f.dida)[0].k)]), fondi: HTMLElement[] = [], ps = [...testo.querySelectorAll<HTMLElement>(':scope > p')];
@@ -303,5 +304,5 @@ const FigureLibro = (() => {
     const u = await l.immagine(!!t.trim() && !d).catch(() => null);
     return u ? { img: [u] } : null;
   }
-  return { trova, metti, perClaude, zoom, fotoQuiz, perPagina };
+  return { trova, metti, pronte: () => pronte, perClaude, zoom, fotoQuiz, perPagina };
 })();
