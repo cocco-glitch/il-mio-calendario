@@ -59,6 +59,16 @@ with sync_playwright() as pw:
             r = pz.evaluate("(document.querySelector('dialog[open] .lz-pos') || {}).textContent || 'chiusa'"); ok('2 di 2' in r, 'A-3 %d px, doppio tocco a %d ms: %s' % (w, ms, r))
         pz.locator('.lz-nav .btn', has_text='Fine').click(); ok(attesa(pz.locator('dialog[open] .lz').wait_for, state='detached', timeout=2000), 'A-3 un tocco vero su «Fine» chiude la lezione'); ctx.close()
     srv2.shutdown()
+    # [A-5] «Genera un piano» sta nello schermo a 360 in tutti i passi, con i margini e le lettere al centro
+    apri(pg, "UI.altroSez = 'studio'; vai('altro')", 'button:has-text("Crea piano")'); pg.locator('button:has-text("Crea piano")').first.click(); pg.locator('button:has-text("Uso le schede")').click(); pg.locator('.gen-corpo').wait_for(); pg.wait_for_function(FERMO)
+    for k in range(1, 6):
+        r = pg.evaluate(FUORI, 'dialog[open] .visore-corpo'); m = pg.evaluate("() => Math.min(...[...document.querySelectorAll('.gen-corpo > *')].map(e => e.getBoundingClientRect().left))"); foto(pg, 'piano-%d' % k)
+        ok(r == 0 and m >= 12, 'A-5 passo %d: niente fuori a destra (%s px), margine sinistro %s px' % (k, r, m))
+        if k == 1: s = pg.evaluate("() => Math.round(document.querySelector('.gen-piede .btn').getBoundingClientRect().left)"); ok(s == m, 'A-5 «Avanti» parte dallo stesso bordo dei campi (%s px)' % s)
+        if k == 3:
+            s = pg.evaluate("() => { const g = document.querySelector('.gen-giorno'), a = g.getBoundingClientRect(), q = document.createRange(); q.selectNodeContents(g); const b = q.getBoundingClientRect(); return Math.abs(a.left + a.width / 2 - b.left - b.width / 2); }")
+            ok(s < 1.5, 'A-5 lettera del giorno al centro del cerchio (scarto %.1f px)' % s)
+        if k < 5: pg.locator('.gen-piede .btn').last.click(); pg.wait_for_function("k => document.querySelector('.gen-passo.attivo b').textContent === String(k)", arg=k + 1); pg.wait_for_function(FERMO)
     br.close()
 srv.shutdown()
 print('TUTTO OK riparo_interfaccia' if not err else 'FALLITI: ' + ' | '.join(err)); raise SystemExit(1 if err else 0)
