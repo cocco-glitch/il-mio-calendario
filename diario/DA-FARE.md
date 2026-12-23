@@ -35,12 +35,13 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
   - due durate cambiate a mano su due dispositivi: ne resta una (M-2).
 
 ## 2. «Chiedi a Wind» · A · online dal 23/12
-- 2.1 `in corso` Scorrimento rifatto in `02286e7d` (CI verde): vale il punto che si ha davanti alla prima lettera. `137c5130`: CI 51446591171 rossa solo in WebKit, per 2.1.b.
+- 2.1 `da verificare` (D) Scorrimento rifatto in `02286e7d`; CI 51451428254 su `1429fc28` tutta verde, WebKit compreso. Testa ora: `7a25e5ba`, da unire con quella nuova di F.
   - 2.1.b `da verificare` Suggerimento «Chiedi a Wind…» tagliato con testo grande e voce spenta: corretto in `f7d029b2` a 360, 390 e 402 px. Fino a 420 px la barra resta a misura normale anche col testo grande. Testa per D: `137c5130`.
 - 2.2 `da verificare` Voci 25 e 48: erano errori veri, corretti in `02286e7d`. La seconda domanda ora avvisa che la prima può aver usato la quota; senza il testo del libro lo dice chiaramente.
-- 2.3 `da verificare` (D) **Blindare, revisione chiusa da A** (`9ab516f9`, test chiedi_voci): ogni voce ha un esito. Errori trovati e corretti: 43, 27, 7, 22 e le frasi. Limiti: 21 (domanda mista), 23 (istruzioni nascoste nel testo: si vede solo con risposte vere), 38 (dettatura della tastiera). Da correggere: 52 (se il file non arriva, il campo manca senza dirlo). Aspettano l'utente: 10, 58, 59.
+- 2.3 `da verificare` (D) **Blindare, revisione chiusa da A** (`9ab516f9`, test chiedi_voci): ogni voce ha un esito. Errori trovati e corretti: 43, 27, 7, 22 e le frasi. Limiti: 21 (domanda mista), 23 (istruzioni nascoste nel testo: si vede solo con risposte vere), 38 (dettatura della tastiera). 52 corretta. Aspettano l'utente: 10, 58, 59.
   - 2.3.a `da verificare` Tre messaggi d'errore dell'AI resi chiari (`60ab6086`): testi da far vedere all'utente.
-  - 2.3.b `in corso` **«Salvato» detto senza esito, elenco fatto.** MEDIA, nessun avviso: profilo del piano (07-rituali.ts:82, 07-profilostudio.ts:40) e «✓ Lista salvata» (07-centroui.ts:895). BASSA, c'è già l'avviso «non salvate · Riprova» accanto: circa 16 punti in appunti, mascotte, quiz, Biblioteca. Rimedio unico: `seSalvato(testo, promessa)`; `Stato.salva` non cambia.
+  - 2.3.b `da verificare` (D) «Salvato» detto senza esito: corretto ovunque con `seSalvato` (`2d8a1d5c`, `e6ad714b`), 5–6 ms in più; disco muto: «Non ancora salvato» dopo 4 s. Senza prova propria: flashcard dall'appunto, «Leggi indice», «correggi pagina», «Ripara errori», «Estrai indice», «Importa come corso», cartelle.
+  - 2.3.c `in corso` (A) **Errore MEDIO già online:** se più scritture falliscono insieme, l'app riprova dopo 10–60 s invece di 2 (03-modello.ts:353). «Riprova» a mano funziona subito.
 - 2.4 `da verificare` (utente, iPad): domanda vera, domanda con un numero sbagliato, dettatura e tastiera (10, 58, 59).
 - 2.5 `da verificare` Limiti scritti in MANUTENZIONE (`9ab516f9`).
 - 2.6 `da verificare` (utente, iPad) Banca nell'artefatto: aprire un quiz delle 217 schede.
@@ -71,7 +72,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
 - 4.3 `da fare` **Blindare le figure**: `docs/scouting/figura-si-apre/SISTEMA-FIGURE.md` sul ramo di E (53 voci, circa 22 mai provate). Prima: pausa nei 900 ms, Avanti con le miniature in arrivo, due fonti con la stessa figura, lezione nell'app installata, foto del quiz vecchia fino al riavvio (6.9). Confrontato con l'elenco cieco di D (27 voci): a E ne mancavano 13, aggiunte tutte (tabelle lunghe, figure senza numero, falsi, intervalli, figura in un altro concetto, tema scuro, velocità, PDF eliminato, 40 figure, flashcard e appunti…).
 
 ## 5. Resti di cose già online, senza sessione
-- 5.1 `da fare` Statistiche: il «?» non spiega ciò che sta sotto il bordo dello schermo.
+- 5.1 `da verificare` (D) Il «?» spiegava solo i pulsanti già visibili (difetto generale: Statistiche, Calendario…). Corretto da A in `7a25e5ba`: lo schermo va a ognuno.
 - 5.2 `da fare` Errori di contenuto nelle lezioni salvate, da correggere con «C'è un errore?» e il libro davanti (utente): Moto parabolico (la pendenza della tangente dà la velocità), Mutazioni genomiche (trisomia = un cromosoma in più), Raft (Src acilata), ECG/EEG/EMG (elettromiografia). Da controllare: anticodone della selenocisteina, «massimo 40 kb».
 - 5.3 `da fare` Conversione sbagliata con un conto coerente (900/100); numeri composti a parole nelle spiegazioni; `[pag. N]` con lo stesso lettore degli altri rimandi.
 - 5.4 `da fare` Biblioteca: percorso sopra «Tutti i libri» e «Recenti»; fuoco dopo il filtro.

@@ -709,3 +709,9 @@
 - commit · C e845df59 (due commit sopra 0f6cc9df), pre-push verde; CI 51456445401 su 0f6cc9df in corso, poi su e845df59. N13: errore medio già online, Ricalcola con esame passato svuotava il piano; corretto.
 - verifica · C, D3: 200 piani su 200 superano le ore dal gradino 3; D4: ripassi in più solo se non tolgono attività (240 coppie). Tutto in docs/audit/2026-12-24-revisione-piano.md.
 - stato · B chiede a C di chiarire l’intervallo a 120 giorni: 93/104 alle 22:44, 34–59 adesso. Fino ad allora NON usare il numero col’utente.
+
+## 22:59Z
+- commit · A 7a25e5ba (locale, in arrivo sul ramo): seSalvato in tutta l’app, voce 52, guida «?» che scorre a ogni pulsante. Pre-push verde. Controprova: 6 test su 6 rossi col comportamento di prima.
+- verifica · CI 51451428254 su 1429fc28 verde, WebKit compreso.
+- decisione · B: 03-modello.ts:353 (attesa dei nuovi tentativi) lo corregge A, commit a parte.
+- domanda (mattino) · testi: «Non ancora salvato» · «Profilo non salvato: la memoria di questo dispositivo è piena o bloccata.» · «Lista non salvata: …» · ««Chiedi a Wind» non si è caricato: con la rete, chiudi e riapri la lezione.» · «La domanda ha N caratteri: Wind ne legge 600. Accorciala.»
