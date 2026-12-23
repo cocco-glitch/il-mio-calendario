@@ -616,6 +616,13 @@ const Stato = (() => {
           const pari = e.updatedAt === mio.updatedAt && !e.deleted && !mio.deleted && !(e.acc && mio.acc && e.acc !== mio.acc), r = u || pari ? StatQC.riparti((u || mio) as Rec, e) : mio;
           if (r !== mio) { rec.set(e.id, r); cambiati.push(r); ver++; continue; }
         }
+        // 23/12: stessa data, contenuto diverso. Capita a due dispositivi indietro con l'orologio (tutti e due scrivono «ricevuta + 1»): ognuno teneva il suo per sempre.
+        // Vince la stessa copia ovunque: quella non eliminata, poi un ordine fisso. Se è quella di qui prende +1 (riparti), se no non ripartirebbe
+        if (modo === 'unisci' && mio && mio.updatedAt === e.updatedAt && !(e.acc && mio.acc && e.acc !== mio.acc)) {
+          const v = (r: Rec) => (r.deleted ? '0' : '1') + JSON.stringify(StatQC.canon({ ...r, acc: 0 })), a = v(mio), b = v(e);
+          if (a !== b) { const w = a > b ? mio : e, r = StatQC.riparti(w, e), o = ORIGINE.get(w); if (o) ORIGINE.set(r, o); rec.set(e.id, r); cambiati.push(r); ver++; }
+          continue;
+        }
         const forza = modo === 'ripristina' ? !mio || senzaData(mio) !== senzaData(e) : modo === 'mancanti' ? (!mio || !!mio.deleted) && !e.deleted : false;
         // 22/12: con «mancanti» la data di adesso solo sopra una lapide di qui. Su un dispositivo vuoto, prima della prima sync, un backup vecchio
         // vinceva sui dati più nuovi di Drive e li sovrascriveva anche lì: ciò che qui non c'è mai stato tiene la sua data

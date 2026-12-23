@@ -550,3 +550,4 @@ chiudi_uguale 75 m
 piano_unico 40 m
 ripresi.mjs 1 m
 ripresi_errori 40 m
+pari_data.mjs 5 m

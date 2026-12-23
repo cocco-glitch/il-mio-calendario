@@ -130,7 +130,7 @@ const UnioneLibro = (() => {
 function unisciRec(a: Rec | undefined, b: Rec): Rec | null {
   if (a && a.type === 'dispositivo' && b.type === 'dispositivo' && !a.deleted && !b.deleted) {   // S1 (23/12): scollegare non si perde mai, nemmeno se quel dispositivo ha una scheda più nuova
     const v = ((b.updatedAt || 0) > (a.updatedAt || 0) ? b : a) as Dispositivo, l = [a, b] as Dispositivo[], revocato = l.find(x => x.revocato === 'subito')?.revocato || l.find(x => x.revocato)?.revocato, vuoto = a.vuoto || b.vuoto, chiesto = l.map(x => x.chiesto || '').sort()[1] || undefined;
-    return v.revocato === revocato && v.vuoto === vuoto && v.chiesto === chiesto ? v : { ...v, revocato, ...(vuoto ? { vuoto } : {}), ...(chiesto ? { chiesto } : {}), updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0) + 1 };
+    return v.revocato === revocato && v.vuoto === vuoto && v.chiesto === chiesto ? (a.updatedAt === b.updatedAt ? null : v) : { ...v, revocato, ...(vuoto ? { vuoto } : {}), ...(chiesto ? { chiesto } : {}), updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0) + 1 };
   }
   const parti = b.type === 'appunto' || b.type === 'mappa', campi = b.type === 'impostazioni' || b.type === 'progresso' || b.type === 'mappa';
   if (!a || a.type !== b.type || !(campi || parti || b.type === 'memoria' || b.type === 'libro')) return null;
