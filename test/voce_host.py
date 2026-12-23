@@ -1,0 +1,93 @@
+"""23/12/2026 (segnalazione dell'utente: su iPad la lezione vocale non parla). Tasto audio dell'app Claude come da contratto tts 0.2.111:
+c'è solo dopo soundButton(el), a suono spento speak() è rifiutata («stopped»), onSound dice lo stato all'inizio SOLO se è noto.
+- A in ogni ordine di avvio (stato detto prima o dopo il tasto, tasto lento, nessun evento), acceso l'audio la lezione parla, anche riaperta;
+    finché è spento la barra dice «Accendi l'audio». Rosso prima: con lo stato detto PRIMA del tasto restava muta per sempre.
+- A bis la voce di Claude arriva dopo 4 s (rosso prima: dopo 2 s le righe passavano mute e l'icona non faceva niente): la barra dice «Preparo la voce…».
+- B voce rifiutata per un guasto (limite, non disponibile, serve un tocco): l'avviso dice il motivo e il tasto è «Riprendi»; tolto il guasto, «Riprendi» parla.
+- C app andata in secondo piano (stopped/hidden): nessun avviso, «Riprendi» pronto, e un tocco riprende.
+Servizi simulati: window.claude (sample, tts). Chromium 820×1180 su dist-artefatto. Nessuna attesa fissa."""
+import json, os, subprocess
+from playwright.sync_api import sync_playwright
+from comune import servi, MASCOTTE_SPENTA
+
+RAD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
+srv, base = servi(os.path.join(RAD, 'dist-artefatto'))
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+
+BIO = ['Il potenziale di membrana a riposo dipende dalla diversa concentrazione degli ioni ai due lati della membrana della cellula nervosa.',
+       'I canali del potassio aperti a riposo lasciano uscire il potassio e rendono negativo l\'interno della cellula rispetto all\'esterno.',
+       'La pompa sodio potassio usa ATP per portare fuori tre ioni sodio e dentro due ioni potassio, mantenendo i gradienti nel tempo.']
+D1 = {'domande': [{'q': 'Da cosa dipende il potenziale di membrana a riposo?', 'opts': ['Dalla concentrazione degli ioni', 'Dal colore', 'Dalla temperatura', 'Dai nuclei'],
+                   'giusta': 'Dalla concentrazione degli ioni', 'spieg': 'Dipende dai gradienti [p. 1].'}]}
+D2 = {'domande': [{'q': 'Quanti ioni sodio porta fuori la pompa?', 'opts': ['Tre', 'Due', 'Uno', 'Quattro'], 'giusta': 'Tre', 'spieg': 'Tre fuori [p. 3].'}]}
+SAMPLE = """window.claude = { use: async c => c === 'tts' ? new Promise(r => setTimeout(() => r(window.__tts), window.__modo.use || 0)) : c !== 'sample' ? null : async (turni, o) => {
+  const p = turni.map(t => typeof t.content === 'string' ? t.content : JSON.stringify(t.content)).join('\\n'); let t;
+  if (p.includes('domande di verifica')) t = JSON.stringify(p.includes('«potenziale di membrana»') ? %s : %s);
+  else if (p.includes('«potenziale di membrana»')) t = 'Il potenziale a riposo nasce dai gradienti degli ioni [p. 1].\\n\\nI canali del potassio lo rendono negativo [p. 2].';
+  else t = 'La pompa usa ATP per tenere Δ di x² costante [p. 3].\\n\\nLa pompa lavora senza sosta [p. 3].\\n\\nSenza ATP la pompa si ferma [p. 3].';
+  return { text: t, modelTierApplied: o.modelTier, modelApplied: null }; } };""" % (json.dumps(D1), json.dumps(D2))
+
+# host come da contratto 0.2.111: il tasto c'è solo dopo soundButton(el); speak a suono spento è rifiutata; onSound avvisa quando va acceso/spento, e una volta all'inizio se lo stato è noto
+TTS = """(() => { const M = window.__modo, S = window.__s = { letture: [], rifiuti: [], suono: false, slot: null }; let L = null; const h = { line: [], pos: [], sound: [] };
+  const fuori = (k, e) => h[k].slice().forEach(f => f(e)), stato = () => ({ drawn: !!S.slot, on: S.suono });
+  const ferma = reason => { if (L) { const x = L; L = null; x.no({ code: 'stopped', reason }); } };
+  window.__ferma = ferma; window.__accendi = () => { S.suono = true; fuori('sound', { drawn: true, on: true }); };
+  window.__tts = { speak(r) { ferma('replaced'); if (M.errore) { S.rifiuti.push(M.errore); return Promise.reject({ code: M.errore, message: 'x', retryAfterMs: 90000 }); }
+      if (!S.suono) { S.rifiuti.push('stopped'); return Promise.reject({ code: 'stopped', reason: 'viewer_stopped' }); }
+      S.letture.push(r.map(x => x.id)); return new Promise((ok, no) => { const me = L = { ok, no }; setTimeout(() => { if (L === me) fuori('line', { line: 0, id: r[0].id }); }, 0); }); },
+    stop: async () => ferma('stopped'), pause: async () => {}, resume: async () => {}, setRate: async () => {}, active: () => !!L, onState: () => () => {},
+    onLine: f => (h.line.push(f), () => {}), onPosition: f => (h.pos.push(f), () => {}),
+    onSound: f => { h.sound.push(f); if (M.iniziale) setTimeout(() => f(stato()), 0); return () => { h.sound = h.sound.filter(x => x !== f); }; },
+    mute: async () => { const era = S.suono; S.suono = false; ferma('viewer_stopped'); if (era) fuori('sound', { drawn: true, on: false }); },
+    soundButton: async el => { await new Promise(r => setTimeout(r, M.lento || 5)); if (el || !S.suono) S.slot = el; if (el && M.evento) fuori('sound', stato()); return true; } }; })()"""
+LIBRO = """([id, nome, mat, s]) => Promise.all([Stato.salva({ id, type: 'libro', updatedAt: 0, nome, materia: mat, fonte: 'auto', mappa: null,
+    pdf: [{ nome: id + '.pdf', id: 'locale-' + id, versione: 'v1', pagine: 3 }] }), TestoPdf.inCache('bib:locale-' + id, 'eol', s)])"""
+
+APRI = "() => { localStorage.setItem('imc-ascolta', '1'); Lezione.apri('lz-bio', [1, 2, 3], { titolo: 'Membrana', concetti: ['potenziale di membrana', 'pompa sodio potassio'] }); }"
+BARRA = "() => [...document.querySelectorAll('.lz-voce-n, .lz-voce [data-az=pausa]')].map(x => x.textContent).join(' | ')"
+aspetta = lambda pg, js, ms=6000: pg.wait_for_function(js, timeout=ms)
+def prova(pg, js):
+    try: aspetta(pg, js); return True
+    except Exception: return False
+
+def pagina(b, modo):
+    ctx = b.new_context(viewport={'width': 820, 'height': 1180}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
+    ctx.add_init_script('window.__modo = ' + json.dumps(modo)); ctx.add_init_script(SAMPLE); ctx.add_init_script(TTS); ctx.add_init_script(MASCOTTE_SPENTA)
+    pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('errore di pagina: ' + str(e))); pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar')
+    pg.evaluate("() => document.querySelectorAll('.aiuto, .foglio-sfondo').forEach(x => x.remove())")
+    pg.evaluate(LIBRO, ['lz-bio', 'Fisiologia', 'Fisiologia', BIO]); pg.evaluate("() => caricaChunk('lezione.js', () => typeof Lezione !== 'undefined')")
+    return ctx, pg
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch()
+    for nome, modo in (('stato detto dopo il tasto', {'evento': 1}), ('nessuno stato', {}), ('stato detto PRIMA del tasto', {'iniziale': 1}), ('stato prima, tasto lento', {'iniziale': 1, 'lento': 400})):
+        ctx, pg = pagina(b, modo)
+        for volta in ('prima apertura', 'riaperta'):
+            n = pg.evaluate("() => __s.letture.length"); pg.evaluate(APRI)
+            ok(prova(pg, "() => __s.slot && document.querySelector('.lz-voce-n')?.textContent === 'Accendi l’audio'"), 'A %s, %s: a suono spento la barra dice «Accendi l’audio» (%s)' % (nome, volta, pg.evaluate(BARRA)))
+            pg.evaluate("() => __accendi()")
+            ok(prova(pg, "() => __s.letture.length === %d && document.querySelector('.lz-voce-n').textContent.startsWith('Paragrafo')" % (n + 1)), 'A %s, %s: acceso l\'audio, la lezione parla (%s)' % (nome, volta, pg.evaluate(BARRA)))
+            pg.evaluate("() => history.back()"); aspetta(pg, "() => !document.querySelector('.lz-voce') && __s.slot === null")
+        ctx.close()
+    ctx, pg = pagina(b, {'evento': 1, 'iniziale': 1, 'use': 4000}); pg.evaluate(APRI)
+    ok(prova(pg, "() => document.querySelector('.lz-voce-n')?.textContent === 'Preparo la voce…'"), 'A bis voce in ritardo: la barra lo dice (%s)' % pg.evaluate(BARRA))
+    ok(prova(pg, "() => __s.slot && document.querySelector('.lz-voce-n')?.textContent === 'Accendi l’audio'"), 'A bis arrivata la voce: «Accendi l’audio» (%s)' % pg.evaluate(BARRA))
+    pg.evaluate("() => __accendi()"); ok(prova(pg, "() => __s.letture.length === 1 && __s.letture[0][0] === 't'") and not pg.evaluate("() => __s.rifiuti.length"), 'A bis acceso l\'audio, parla dal titolo, nessuna lettura persa prima'); ctx.close()
+    for codice, testo in (('rate_limited', 'è al limite'), ('unavailable', 'non risponde (unavailable)'), ('no_gesture', 'non risponde (no_gesture)')):
+        ctx, pg = pagina(b, {'errore': codice, 'evento': 1}); pg.evaluate(APRI); aspetta(pg, "() => !!__s.slot"); pg.evaluate("() => __accendi()")
+        ok(prova(pg, "() => document.body.textContent.includes(%s) && document.querySelector('.lz-voce [data-az=pausa]').textContent === 'Riprendi'" % json.dumps('La voce di Claude ' + testo)), 'B %s: motivo detto e «Riprendi» pronto (%s)' % (codice, pg.evaluate(BARRA)))
+        pg.evaluate("() => { delete __modo.errore; }"); pg.locator('.lz-voce [data-az="pausa"]').click()
+        ok(prova(pg, "() => __s.letture.length === 1"), 'B %s: tolto il guasto, «Riprendi» parla' % codice)
+        if codice == 'no_gesture':
+            pg.evaluate("() => __ferma('hidden')")
+            ok(prova(pg, "() => document.querySelector('.lz-voce [data-az=pausa]').textContent === 'Riprendi'") and not pg.evaluate("() => document.body.textContent.includes('(stopped)')"), 'C secondo piano: «Riprendi» pronto, nessun avviso (%s)' % pg.evaluate(BARRA))
+            pg.locator('.lz-voce [data-az="pausa"]').click()
+            ok(prova(pg, "() => __s.letture.length === 2"), 'C un tocco su «Riprendi» riprende')
+        ctx.close()
+    b.close()
+srv.shutdown()
+print('TUTTO OK' if not err else 'ERRORI: %d' % len(err)); raise SystemExit(1 if err else 0)
