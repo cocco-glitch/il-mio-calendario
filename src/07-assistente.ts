@@ -15,6 +15,13 @@ const Assistente = (() => {
   const capisci = (frase: string): Promise<AzioneA[]> => carica().then(() => AssistenteAI.capisci(frase));
   /** 15/12 (voce 113): eventi e promemoria li legge Claude (nel chunk); senza Claude o rete, o se il chunk non arriva, la lettura locale. */
   const leggi = async (f: string, r: Rapido): Promise<Rapido | 'foglio' | null> => {
+    const o = giaCe(f, r);
+    if (o) {
+      const s = await sceltaTra('Intendi modificare «' + o.ev.titolo.slice(0, 60) + '», ' + fmt(o.inizio, { weekday: 'short', day: 'numeric', month: 'short' }) + (o.ev.tuttoIlGiorno ? '' : ' ' + hm(o.inizio)) + '?',
+        [{ testo: 'Modifica', valore: 'mod', consigliata: true, sotto: 'Si apre l’evento: lo cambi o lo elimini tu.' }, { testo: 'Crea nuovo', valore: 'crea', sotto: descriviRapido(r) }], '«' + f.slice(0, 80) + '»');
+      if (s === 'mod') apriEvento(o.ev, o);
+      return s === 'crea' ? conAI(f, r) : null;
+    }
     const c = daCambiare(f, r); if (!c) return conAI(f, r);
     const s = await sceltaTra('Vuoi cambiare una cosa che c’è già?', [{ testo: c.q ? 'Cerca «' + c.q + '»' : 'Apri quel giorno', valore: 'cerca', consigliata: true, sotto: 'La trovi e la cambi o la elimini tu.' },
       { testo: r.tipo === 'evento' ? 'Crea un evento' : 'Crea un promemoria', valore: 'crea', sotto: descriviRapido(r) }], '«' + f.slice(0, 80) + '»');

@@ -161,6 +161,18 @@ function daCambiare(f: string, r: Rapido): { q: string } | null {
   const q = pezzi.map(x => x.replace(new RegExp(VERBO_CAMBIA.source + '|\\b' + QUANDO, 'g'), ' ').replace(new RegExp('^' + bordo + '|' + bordo + '$', 'g'), '')).find(x => x.length > 2) || '';   // mai una particella, un verbo o un giorno
   return { q };
 }
+/** 23/12: «il dentista di giovedì è alle 12», «colloquio lunedì in aula 4»: un evento di QUEL giorno con una parola piena in comune, qualunque sia il verbo. La parola
+ *  conta solo se è rara (al più 2 volte fra 7 giorni prima e 14 dopo): «Fisica», ripetuta ogni settimana, c'è sempre e non dice niente. Limite: le materie ripetute
+ *  restano scoperte. Si chiede e basta: senza risposta non cambia nulla. */
+const VUOTE = new RegExp('^(?:(?:[dns]?[aeu]l|que)l[aeo]|(?:[dn]e|[ds]?a|su|que)gli|come|dopo|prima|quando|dove|anche|invece|sono|stat[oaei]|essere|quest[oaei]|tutt[oaei]|ogni|senza|verso|circa|fino|' + QUANDO + '|' + COSA_CAL + '|(?:genna|febbra|lugl)io|marzo|aprile|maggio|giugno|agosto|(?:settem|novem|dicem)bre|ottobre)$');
+const paroleDi = (t: string) => norm(t).split(/[^\p{L}]+/u).filter(w => w.length > 3 && !VUOTE.test(w));
+function giaCe(f: string, r: Rapido): Occ | null {
+  if (r.tipo !== 'evento' || !r.dataEsplicita || r.rrule || /^\s*(?:ricorda|promemoria\b)/.test(norm(f))) return null;
+  const mie = new Set(paroleDi(f)), comuni = (o: Occ) => paroleDi(o.ev.titolo || '').filter(w => mie.has(w)), l = occorrenzeDelGiorno(r.giorno).filter(o => comuni(o).length); if (!l.length) return null;
+  const n = new Map<string, number>(); for (const o of occorrenzeTra(piuGiorni(r.giorno, -7), piuGiorni(r.giorno, 15))) for (const w of new Set(comuni(o))) n.set(w, (n.get(w) || 0) + 1);
+  const rare = (o: Occ) => comuni(o).filter(w => (n.get(w) || 0) < 3).length; l.sort((a, b) => rare(b) - rare(a));
+  return rare(l[0]) ? l[0] : null;
+}
 /** U-143: l'esempio stava nel segnaposto e a 360 px era tagliato; ora compare sotto il campo, vuoto e attivo. */
 const ESEMPIO = 'Es. «dentista domani alle 15», «ricordami di studiare», «crea un quiz sulle leve».';
 /** Campo di aggiunta rapida con anteprima di ciò che verrà creato. */
@@ -182,7 +194,7 @@ function campoRapido(): HTMLElement {
     onfocus: () => { box.classList.add('scrive'); if (!campo.value.trim()) anteprima.textContent = ESEMPIO; }, onblur: () => setTimeout(chiudi, 300),
     oninput: () => { bozzaRapido = campo.value; bozzaIl = Date.now(); mostra(); },
     onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); invia(); } } }) as HTMLInputElement;
-  const mostra = () => { const f = campo.value.trim(), r = f ? rapidoPer(f) : null; anteprima.textContent = !f ? (document.activeElement === campo ? ESEMPIO : '') : r ? daCambiare(f, r) ? 'Invio: cerco quella che c’è già, o ne creo una' : descriviRapido(r) : '✨ Assistente: Invio per chiedere'; };
+  const mostra = () => { const f = campo.value.trim(), r = f ? rapidoPer(f) : null; anteprima.textContent = !f ? (document.activeElement === campo ? ESEMPIO : '') : r ? giaCe(f, r) || daCambiare(f, r) ? 'Invio: cerco quella che c’è già, o ne creo una' : descriviRapido(r) : '✨ Assistente: Invio per chiedere'; };
   if (bozzaRapido) {   // ridisegno a metà scrittura: testo, anteprima e cursore tornano dov'erano
     campo.value = bozzaRapido; mostra();
     // il cursore torna solo se si stava scrivendo adesso (< 5 s): tornando a Oggi più tardi la tastiera non si apre da sola
