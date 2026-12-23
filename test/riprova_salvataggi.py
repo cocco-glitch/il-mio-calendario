@@ -58,6 +58,10 @@ with sync_playwright() as p:
     d.evaluate(SPIA); u.evaluate('() => { __pieno = true; }'); u.evaluate(MODIFICA, [['z-a'], 'dalla prima']); d.evaluate(MODIFICA, [['z-b'], 'dalla seconda']); c = u.context; u.close(); d.close(); r = apri(c); avanti(r, 3)
     ok([r.evaluate(DISCO, x) for x in ('z-a', 'z-b')] == ['dalla prima', 'dalla seconda'], 'F chiuse tutte e due a memoria piena: alla riapertura ci sono le modifiche di entrambe (%s)' % [r.evaluate(DISCO, x) for x in ('z-a', 'z-b')]); c.close()
 
+    u = apri(); d = apri(u.context); u.evaluate(SPIA); d.evaluate(SPIA); d.evaluate(MODIFICA, [['z1'], 'prima versione']); u.clock.run_for(9000); u.evaluate(MODIFICA, [['z1'], 'ultima versione']); c = u.context; u.close()
+    d.evaluate(MODIFICA, [['z2'], 'altro']); d.close(); r = apri(c); avanti(r, 3); v = [r.evaluate(DISCO, x) for x in ('z1', 'z2')]
+    ok(v == ['ultima versione', 'altro'], 'F la stessa voce cambiata in tutte e due: chiusa quella più nuova, l\'altra non rimette la sua nella copia (%s)' % v); c.close()
+
     # ---------- H: ciò che si cancella non torna dalla copia d'emergenza di un'altra scheda ----------
     COPIA = "() => JSON.parse(localStorage.getItem('imc-non-salvati') || '[]').map(r => r.id)"
     for come, fai in (('i dati di un altro account tolti da qui', "() => Stato.togliLocale(['z-a'])"), ('tutti i dati cancellati', '() => Stato.svuotaLocale()')):

@@ -329,18 +329,18 @@ const Stato = (() => {
   // vanno nella copia d'emergenza, che è sincrona; carica() la riassorbe solo se più recente di IndexedDB.
   const sospesi = new Map<string, number>();   // id → scritture IndexedDB avviate e non ancora confermate
   let uscendo = false, svuoto = false, spenta = false;   // spenta (C-17): un'altra scheda ha svuotato i dati, qui non si scrive più niente e si ricarica
-  let mie = new Set<string>();   // 23/12: le voci di questa scheda nella copia. Prima due schede a memoria piena se la cancellavano a vicenda
+  let mie = new Map<string, number>();   // 23/12: id → data delle voci che questa scheda ha nella copia (una più recente l'ha messa un'altra). Prima due schede a memoria piena se la cancellavano a vicenda
   /** `via`: dati cancellati qui; escono dalla copia anche se li aveva messi un'altra scheda, se no tornerebbero alla riapertura. */
   const copiaEmergenza = (via: string[] | 'tutti' = []) => {
     if (spenta) return;
     try {
       const l = new Map(daRitentare);
       if (uscendo) for (const id of sospesi.keys()) { const r = rec.get(id); if (r && !l.has(id)) l.set(id, r); }
-      const nostre = new Set(l.keys());
+      const nostre = new Map(Array.from(l.values(), r => [r.id, r.updatedAt || 0] as [string, number]));
       let em: Rec[] = []; try { em = JSON.parse(localStorage.getItem(K_EMERG) || '[]'); } catch (_) { /* illeggibile: si riscrive */ }
-      for (const r of Array.isArray(em) && via !== 'tutti' ? em : []) if (r?.id && !via.includes(r.id) && !mie.has(r.id) && !((l.get(r.id)?.updatedAt || 0) >= (r.updatedAt || 0))) l.set(r.id, r);
-      mie = nostre;
+      for (const r of Array.isArray(em) && via !== 'tutti' ? em : []) if (r?.id && !via.includes(r.id) && !((mie.get(r.id) ?? -1) >= (r.updatedAt || 0)) && !((l.get(r.id)?.updatedAt || 0) >= (r.updatedAt || 0))) l.set(r.id, r);
       if (l.size) localStorage.setItem(K_EMERG, JSON.stringify(Array.from(l.values(), intero))); else localStorage.removeItem(K_EMERG);
+      mie = nostre;   // solo a copia scritta
     } catch (_) { /* anche localStorage pieno: resta l'avviso */ }
   };
   if (typeof addEventListener === 'function' && typeof document !== 'undefined') {
@@ -486,7 +486,7 @@ const Stato = (() => {
       // U-004: modifiche rimaste senza conferma all'ultima chiusura → riassorbite (vince la più recente) e riscritte
       try {
         const em = JSON.parse(localStorage.getItem(K_EMERG) || '[]');
-        mie = new Set((Array.isArray(em) ? em : []).map(x => x?.id));   // riassorbite: ora sono di questa scheda
+        mie = new Map((Array.isArray(em) ? em : []).map(x => [x?.id, x?.updatedAt || 0] as [string, number]));   // riassorbite: ora sono di questa scheda
         const nuove = (Array.isArray(em) ? em : []).map(x => riparaRec(x)).filter((r): r is Rec => !!r && (!rec.has(r.id) || (r.updatedAt || 0) > (rec.get(r.id)!.updatedAt || 0)));
         for (const r of nuove) { rec.set(r.id, r); daRitentare.set(r.id, r); }
         if (nuove.length) { ver++; void ritenta(); } else localStorage.removeItem(K_EMERG);
