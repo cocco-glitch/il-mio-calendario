@@ -174,6 +174,13 @@ function lezioniStudiate(soloG?: string): Map<string, Map<string, [number, numbe
   }
   return out;
 }
+/** I minuti di oggi di una lezione da proporre in «Fine sessione»: quelli del registro o, se già corretti oggi, il numero corretto più quelli fatti da allora.
+ *  La correzione è una sola per lezione e giorno: si riscrive. */
+function correzioneLezione(lez: string, minuti: number): { minuti: number; salva(m: number, k: string, titolo: string): void } {
+  const g = ymd(new Date()), id = 'ses-' + g + '-' + lez, gia = Stato.tutti<Sessione>('sessione').find(x => x.id === id), [sec, tim] = lezioniStudiate(g).get(g)?.get(lez) || [minuti * 60, 0];
+  const proposti = Math.round(gia ? gia.minuti + Math.max(0, sec - gia.lz![1]) / 60 : minuti);
+  return { minuti: proposti, salva: (m, k, titolo) => { if (m > 0 && (gia || m !== proposti)) Stato.salva({ id, type: 'sessione', updatedAt: 0, data: g, inizio: dtStr(new Date()), minuti: m, k, titolo, lz: [lez, Math.round(sec), Math.round(tim)] } as Sessione); } };
+}
 /** Il tempo di studio, unica fonte (B-4, 23/12): sessioni del timer + lezioni con Wind. Gli stessi minuti valgono una volta: dalla lezione si toglie
  *  il tempo in cui andava il timer. Lezione corretta a mano (AdattaPiano.dopoTimer): vale il numero scritto, più quello che si fa dopo. */
 interface TempoG { data: string; m?: string; minuti: number; }

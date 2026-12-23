@@ -174,21 +174,19 @@ const AdattaPiano = (() => {
 
   /** Fine del timer su una voce di un piano intelligente: minuti correggibili, finita o no, poi proposta di ricalcolo.
    *  R4 (16/12): lo stesso foglio alla chiusura della lezione aperta dalla voce (`lez` = la chiave della lezione: minuti attivi di oggi dal registro d'uso);
-   *  corretti a mano diventano una sessione, che nel giorno vale come il timer. 23/12: una sola per lezione e giorno, si riscrive; la volta dopo
-   *  il foglio propone il numero corretto più i minuti fatti da allora. */
+   *  corretti a mano diventano una sessione, che nel giorno vale come il timer. 23/12: vedi correzioneLezione. */
   async function dopoTimer(k: string, minuti: number, lez?: string): Promise<void> {
     await usoPronto();
     const p = Studio.pkPiani().find(x => PianiAI.eAI(x) && x.giorni.some(g => g.voci.some(v => v.k === k))) as PkPianoAI | undefined;
     const v = p && voci(p).map(x => x.v).find(x => x.k === k);
     if (!p || !v || v.speciale) return;
-    const g = ymd(new Date()), id = 'ses-' + g + '-' + lez, gia = lez ? Stato.tutti<Sessione>('sessione').find(x => x.id === id) : undefined;
-    const [sec, tim] = lez && lezioniStudiate(g).get(g)?.get(lez) || [minuti * 60, 0];
-    if (lez) minuti = Math.round(gia ? gia.minuti + Math.max(0, sec - gia.lz![1]) / 60 : minuti);
+    const cor = lez ? correzioneLezione(lez, minuti) : undefined;
+    if (cor) minuti = cor.minuti;
     const campo = h('input', { type: 'number', min: '1', max: '600', value: String(minuti), inputMode: 'numeric', 'aria-label': 'Minuti studiati' }) as HTMLInputElement;
     const chiudiCon = (finita: boolean) => {
       const m = Math.round(parseFloat(campo.value) || 0);
       const s = Stato.tutti<Sessione>('sessione').filter(x => !x.deleted && x.k === k).sort((x, y) => x.inizio < y.inizio ? 1 : -1)[0];
-      if (lez) { if (m > 0 && (gia || m !== minuti)) Stato.salva({ id, type: 'sessione', updatedAt: 0, data: g, inizio: dtStr(new Date()), minuti: m, k, titolo: v.t, lz: [lez, Math.round(sec), Math.round(tim)] } as Sessione); }
+      if (cor) cor.salva(m, k, v.t);
       else if (s && m > 0 && m !== s.minuti) { s.minuti = m; Stato.salva(s); }
       if (finita) Studio.segnaStepAMano(k, p, true);
       sh.chiudi();
