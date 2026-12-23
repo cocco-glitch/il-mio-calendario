@@ -683,3 +683,9 @@
 ## 22:24Z
 - verifica · D, 8b66101e: NO. Va bene testo salvato + Drive muto (online ancora fermo dopo 60 s). Errore NUOVO: voce accesa + blocco in 4 s = nessuna figura e nessun avviso (07-lezione.ts:397). Resta: testo non salvato + Drive muto, fermo dopo 60 s su tutt’e due le versioni. CI verde e 215/215 non bastavano: nessun test univa voce accesa e Drive lento.
 - decisione · B: la patch non entra nel treno; C 84a4273f parte per prima da sola. Le figure in ritardo non si scartano mai.
+
+## 22:33Z
+- verifica · CI verdi: C 84a4273f (51451684961), A 1429fc28 (51451428254, WebKit compreso), E 8b66101e (51449785575).
+- commit · F 4c7e68a8 (contiene main e C): 3.1.c, 3.1.d, 3.1.e; 14 controlli nuovi; pre-push verde. Voce simulata, iPad vero mai provato. aiuti.js ha 20 byte liberi.
+- decisione · F, per il mattino: 1 «Finito» e «Riascolta» in italiano anche nelle lezioni in inglese; 2 «Riascolta» rilegge anche il titolo; 3 saltare l’ultimo paragrafo non lo segna ascoltato; 4 chiudendo la lettura col tasto Wind non fa il giro.
+- stato · CI di F lanciata adesso (coda vuota).

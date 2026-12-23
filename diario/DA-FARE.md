@@ -14,7 +14,7 @@ Aggiornata: 23/12/2026, 22:10Z · online: main `91bee8f2`, artefatto `1798063395
 
 ## Notte 23→24/12 (overnight: l'utente dorme, nessuna domanda, niente messa online, niente Drive)
 **Treno delle versioni**, ognuna contiene la precedente, così al mattino si pubblicano in ordine, una o tutte:
-1. C `claude/piano-blindato` `84a4273f` (1.4.a, 1.4.c, N1, N10) → 2. F `claude/epic-mayer-d64pzp` (3.1) → 3. A `claude/fervent-rubin-eg8l0r` (2.1, 2.2, 2.3) → 4. E, figure (4.1, aspetta la prova dell'utente sull'iPad). La correzione 4.1.d di E entra come commit separato appena D le dice sì.
+1. C `claude/piano-blindato` `84a4273f` CI verde (1.4.a, 1.4.c, N1, N10) → 2. F `claude/epic-mayer-d64pzp` `4c7e68a8` (3.1) → 3. A `claude/fervent-rubin-eg8l0r` (2.1, 2.2, 2.3) → 4. E, figure (4.1, aspetta la prova dell'utente sull'iPad). La correzione 4.1.d di E entra come commit separato appena D le dice sì.
 D controlla nello stesso ordine. Dopo la propria testa ogni sessione blinda il suo sistema (1.4, 2.3, 3.3, 4.3), poi 5.1 (A) e 5.3 (E). Il gruppo 8 resta ultimo: niente codice.
 
 Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) · `ok` = serve il sì dell'utente per la messa online.
@@ -42,11 +42,12 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
 - 2.6 `da verificare` (utente, iPad) Banca nell'artefatto: aprire un quiz delle 217 schede.
 
 ## 3. Wind che legge e «Il tuo Wind» · F
-- 3.1 `da verificare` Testa `b42e6393`: leggio, libro, occhi, «Il tuo Wind», cambio voce che riprende. CI 51447469222 in corso, **D ha detto sì a `b42e6393`**; ora F unisce main e corregge 3.1.c e 3.1.d.
+- 3.1 `da verificare` Testa `4c7e68a8` = main + C `84a4273f` + leggio, libro, occhi, «Il tuo Wind», cambio voce che riprende (`b42e6393`: D sì, CI verde) + 3.1.c, 3.1.d. CI e D sulle parti nuove.
   - 3.1.a `da verificare` «Torna allo standard» intero a 360 px con testo grande: corretto in `2c332f66`.
   - 3.1.b `da verificare` **Utente, 23/12:** via la frase a voce «Ora le domande sullo schermo» a fine concetto (it e en): suona come se continuasse, è rumore. Resta solo lo sguardo di Wind, in silenzio. Torna variabile col gruppo 8. Fatto in `b42e6393`.
-  - 3.1.c `in corso` Sull'ultimo paragrafo «paragrafo dopo» lo rilegge da capo: deve finire la lettura.
-  - 3.1.d `in corso` A lettura finita la barra dice «Paragrafo 1 di 2» e «Pausa» ma non legge nessuno. Proposta: «Finito» e «Riascolta».
+  - 3.1.c `da verificare` «Paragrafo dopo» sull'ultimo paragrafo chiude la lettura; corretta anche la freccia → sulla barra.
+  - 3.1.d `da verificare` A lettura finita: «Finito» e «Riascolta».
+  - 3.1.e `da verificare` ERRORE MEDIO trovato da F: dopo un paragrafo saltato e una domanda sbagliata, Wind rileggeva da solo il paragrafo saltato. Corretto.
 - 3.2 `aspetta` Ricalcola online → unione, CI, sì di D, foto dell'app vera all'utente → `ok`. **Aspetto approvato dall'utente il 23/12 sulle foto di `6531ad49`** (non è l'ok alla messa online).
 - 3.3 `da fare` **Blindare voce e mascotte in lezione**: elenco in preparazione da F. Punti noti: voce con lo schermo bloccato (utente, iPad); «Accendi l'audio» anche in quiz e flashcard; voce che rilegge il paragrafo dopo «C'è un errore?». F ha già il suo elenco (47 voci, 16 mai provate); D scrive il proprio alla cieca. Elenco di F: `progetti/2026-12-23-revisioni/voce-elenco-F.md` (D non lo apre prima del suo).
   - Già trovati da D: un Wind aperto non cambia aspetto quando arriva da un altro dispositivo; stile e colore cambiati su due dispositivi senza rete, resta solo l'ultimo; frecce della tastiera nelle scelte uniche.
