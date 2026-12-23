@@ -233,3 +233,11 @@
 
 ## 17:48Z
 - OK DELL’UTENTE anche al testo 2c («sì, va bene anche la terza frase»). I tre testi di «Chiedi a Wind» sono definitivi; manca solo l’ok a pubblicare, dopo la prova cieca.
+
+## 18:01Z
+- BIBLIOTECA A CARTELLE: main = b596b72c (secondo ok dell'utente dopo il blocco della modalità automatica: «sì, confermo, metti online la Biblioteca e aggiorna l'artefatto»). CI ramo 51396592221 verde, pre-push verde in 360 s. Artefatto 1798048759-ec54 (base confronto $S/b85main). Sito: in pubblicazione, esito sotto.
+- publish_files accetta solo file nello scratchpad della sessione: pacchetto ricostruito da main in $N/pub, identico al provato salvo la marca della build.
+- «Chiedi a Wind» 661d1b9e: CI 51399479408 in corso. Prova cieca col banco 3 fatta, 12 risposte a D per il giudizio, 2 seconde richieste su 12. Giudizi miei NON scritti qui, perché A legge il diario.
+- Figure: l'utente ha scelto B (verde acqua, solo sottolineato) = 7403dfec di E. R1 + figure escono insieme dal ramo di E, dopo l'unione con main.
+- «Tutti i libri» = 4670104a (ramo claude/tutti-i-libri), CI 51400803249 in corso, a D dopo il banco 3.
+- Voci a sé: chunk_guardie tiene in memoria risultati troncati a 8 livelli (E); «40/13,6 = 29» in banca-step-3, è 400/13,6 (A, commit a parte).
