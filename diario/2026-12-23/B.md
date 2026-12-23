@@ -574,3 +574,6 @@
 
 ## 21:35Z
 - UTENTE: «l’aspetto va bene» su Wind che legge (foto di 6531ad49): vale per l’aspetto, non per la messa online. Vuole l’avviso quando Ricalcola è pronto (anche push).
+
+## 21:37Z
+- E: 20519dab (figura doppia e numeri simili corretti), CI 51443916113. Sospetto nuovo 4.1.d: lezione ferma se Drive non manda un blocco del PDF; assegnato a E, prima conferma su main. D controlla 20519dab finché C non arriva. C: CI di 1493da13 tutta verde.

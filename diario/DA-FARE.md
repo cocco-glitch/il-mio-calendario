@@ -48,10 +48,11 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
 
 ## 4. Figure che si aprono con la voce · E
 - 4.1 `in corso` `6bff4dc5`: apertura guidata, ordine di due figure, parentesi a voce, PDF sostituito o arrivato dopo (errori veri, corretti). CI 51439540914.
-  - 4.1.a `in corso` **Errore già online, gravità media:** con due PDF che hanno la stessa «Figura 2.1» si apre sempre la prima, anche se il paragrafo cita la pagina dell'altra. Corretto da E in locale (vale la pagina citata); resta il caso senza pagina citata. Esce con 4.1.
-  - 4.1.b `in corso` Solo nel codice nuovo: «Tabella 2.1» apriva la Figura 2.1 e «Figure 12.1» la 2.1. Corretto in locale. Confermato da D per conto suo.
+  - 4.1.a `da verificare` (D) **Errore già online, gravità media:** con due PDF che hanno la stessa «Figura 2.1» si apre sempre la prima. Corretto in `6a415592`: vale la pagina citata; se non basta a distinguere, l'app non sceglie e le due figure restano in fondo con la loro pagina. Esce con 4.1.
+  - 4.1.b `da verificare` Solo nel codice nuovo: «Tabella 2.1» apriva la Figura 2.1 e «Figure 12.1» la 2.1. Corretto in `20519dab`. Confermato da D per conto suo.
   - 4.1.c `in corso` Minori, trovati da D: «Figura 3b» si apre col tocco e non con la voce; con la mascotte spenta, riquadro vuoto in orizzontale basso e fuori schermo dopo la rotazione.
-  - CI 51439540914 su `6bff4dc5` tutta verde; D controlla la prossima testa, non questa.
+  - 4.1.d `da verificare` **Forse già online, gravità media:** nell'app in Claude la spiegazione aspetta le figure; con un PDF sopra 10 MB su Drive che si blocca può restare «Wind scrive…». Letto nel codice, mai visto con Drive vero. E lo conferma, poi tempo massimo e lezione che parte senza figure.
+  - Testa `20519dab`, pre-push verde, CI 51443916113 in corso.
 - 4.2 `aspetta` unione dopo chi esce prima, sì di D, **prova dell'utente su iPhone e iPad**: parole tagliate, figura aperta e chiusa al momento giusto → `ok`. **L'utente vuole un avviso quando sono pronte da provare sull'iPad** (E propone dove e come).
 - 4.3 `da fare` **Blindare le figure**: `docs/scouting/figura-si-apre/SISTEMA-FIGURE.md` sul ramo di E (53 voci, circa 22 mai provate). Prima: pausa nei 900 ms, Avanti con le miniature in arrivo, due fonti con la stessa figura, lezione nell'app installata, foto del quiz vecchia fino al riavvio (6.9). Elenco cieco di D: `progetti/2026-12-23-revisioni/figure-elenco-D.md` (27 voci), da confrontare.
 
