@@ -99,6 +99,7 @@ const LezioneVoce = (() => {
       const k = ilP() + 1, n = nP(), e = !suono ? 'Accendi l’audio' : manca || 'Paragrafo ' + k + ' di ' + n;
       for (const [x, y] of [['max', n], ['now', k], ['text', e]]) traccia.setAttribute('aria-value' + x, String(y));
       if (conto.textContent !== e) conto.textContent = e;
+      lg?.legge(on && !fermo && suono && cur >= 0);
     }
     // R (21/12, redesign approvato): l'evidenziatore avanza con la voce, parola per parola (CSS Custom Highlight, niente DOM toccato);
     // il punto si stima dal tempo (62 ms a carattere, come la barra) e si corregge con onPosition. Senza l'API: il paragrafo intero.
@@ -243,7 +244,7 @@ const LezioneVoce = (() => {
       const el = corpo.querySelector('.lz'); el?.classList.toggle('ascolto', si);
       if (si) {
         lz.schermate.forEach(s => s.domande.forEach(d => d.ripara && lette.add(d))); Schermo.tieni('lezione-voce', true);
-        bar.lastElementChild!.before(...pezzi); void caricaChunk('leggio.js', () => typeof Leggio !== 'undefined').then(() => { if (on && !lg) lg = Leggio.monta(bar, corpo, FERMA); }, () => undefined);
+        bar.lastElementChild!.before(...pezzi); void caricaChunk('leggio.js', () => typeof Leggio !== 'undefined').then(() => { if (on && !lg) { lg = Leggio.monta(bar, corpo, FERMA); nota(); } }, () => undefined);
         mo.observe(corpo, { childList: true, subtree: true });
         for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, segna, true);
         // registro d'uso: la lezione conta mentre la voce parla solo dopo 3 min senza tocchi (prima conta già il tempo a schermo)

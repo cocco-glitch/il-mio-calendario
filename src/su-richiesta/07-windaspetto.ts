@@ -155,7 +155,8 @@ const WindAspetto = (() => {
   function vesti(m: Element): void {
     const svg = m.querySelector(':scope > svg:not(.lg)'), img = m.querySelector<HTMLImageElement>('img.m-anello'), lg = m.querySelector('.lg'), x = scelto(), std = !Object.keys(x).length;
     if (!svg || !img) return;
-    for (const e of lg ? [svg, lg] : [svg]) if (originale.has(e)) e.innerHTML = originale.get(e)!; else originale.set(e, e.innerHTML);
+    const o = lg?.previousElementSibling;
+    for (const e of lg && o ? [svg, lg, o] : [svg]) if (originale.has(e)) e.innerHTML = originale.get(e)!; else originale.set(e, e.innerHTML);
     if (std) { if (!/wind-anello/.test(img.src)) img.src = 'wind-anello.png'; return; }
     const a = pieno(x), p = parti(a), px = a.stile === 'Pixel';
     img.src = 'data:image/svg+xml,' + encodeURIComponent(SVG(p.anello + p.lati + p.testa).split(BORDO).join('#1f1b16'));
@@ -169,12 +170,12 @@ const WindAspetto = (() => {
   }
   /** Al leggio ogni pezzo tiene la sua classe lg-…: i gesti non cambiano. */
   function vestiLeggio(lg: Element, a: Pieno, p: ReturnType<typeof parti>): void {
-    const nome = (c: string, s: string) => { const e = lg.querySelector('.' + c)!; e.outerHTML = '<g class="' + (c === 'm-b' ? '' : c) + '">' + wa(s) + '</g>'; };
-    nome('lg-nastro', p.collo); nome('m-b', p.anello); lg.querySelector('.m-a')?.remove();
+    const nome = (c: string, s: string, qui: Element = lg) => { const e = qui.querySelector('.' + c)!; e.outerHTML = '<g class="' + (c === 'm-b' ? '' : c) + '">' + wa(s) + '</g>'; }, o = lg.previousElementSibling!;
+    nome('m-b', p.anello); lg.querySelector('.m-a')?.remove();
     nome('lg-sx', p.sx); nome('lg-dx', p.dx); nome('lg-stella', p.testa); lg.querySelector('.lg-viso')!.insertAdjacentHTML('beforeend', wa(p.viso));
-    if (a.stile === 'Pixel') for (const [c, s] of LEGGE) nome(c, avvolgi(sprite(s, a)));
+    if (a.stile === 'Pixel') for (const [c, s] of LEGGE) nome(c, avvolgi(sprite(s, a)), c === 'lg-occhi' ? o : lg);
   }
-  const LEGGE: [string, string][] = [['lg-archi', OCCHI], ['lg-occhi', '!15:tt../tt..'], ['lg-b0', '!19:t../tt'], ['lg-b1', '!19:tt/t'], ['lg-b2', '!19:ttt/tt/t'], ['lg-b3', '!19:tt/t..']];
+  const LEGGE: [string, string][] = [['lg-archi', OCCHI], ['lg-occhi', '!15:tt../tt..'], ['lg-b0', '!19:t../tt'], ['lg-b1', '!19:tt/t'], ['lg-b2', '!19:ttt/tt/t'], ['lg-b3', '!19:tt/t..'], ['lg-cigli', ''], ['lg-libro', '24:.bbbbbbbb./bbnnnnnbbg/bbbbbbbbbbg/bbnnnnnnbbg/bbbbbbbbbbg/ffffffffffff']];
   const vestiTutti = () => document.querySelectorAll('.masc').forEach(vesti);
   function salva(x: AspettoWind): void {
     const i = imp(); if (Object.keys(x).length) i.aspettoWind = x; else delete i.aspettoWind;
@@ -185,6 +186,7 @@ const WindAspetto = (() => {
   const RIGHE: [string, string][] = [['stile', 'Stile'], ['colori', 'Colori'], ['faccia', 'Espressione'], ['testa', 'In testa'], ['viso', 'Sul viso'], ['lati', 'Ai lati'], ['collo', 'Al collo']];
   const PARTI: [string, string][] = [['anello', 'Anello'], ['luce', 'Segno e nastro'], ['cosa', 'Accessori']];
   function apri(): void {
+    const IOS = CSS.supports('-webkit-touch-callout', 'none');
     let x: AspettoWind = { ...scelto() };
     const std = pieno({}) as Record<string, unknown>, val = (k: string) => (pieno(x) as Record<string, unknown>)[k];
     /** Si salva solo ciò che è diverso dallo standard. */
@@ -214,7 +216,10 @@ const WindAspetto = (() => {
       const v = h('span.tenue.piccolo', null); aggiornate.push(() => { v.textContent = valore(k); });
       return h('details.personalizza', { name: 'wind-aspetto', ontoggle: () => aggiorna() }, h('summary', null, h('span', null, t), v, icona('dx', 16)),
         k === 'colori' ? h('div', null, PARTI.map(tinte)) : h('div.acc-scelte', { role: k === 'viso' ? 'group' : 'radiogroup', 'aria-label': t },
-          (k === 'stile' ? STILI : k === 'viso' ? Object.keys(VISO) : Object.keys(VOCI[k as 'faccia'])).map(o => scelta(k, o))));
+          (k === 'stile' ? STILI : k === 'viso' ? Object.keys(VISO) : Object.keys(VOCI[k as 'faccia'])).map(o => scelta(k, o))),
+        // al leggio (07-leggio.ts, `muoveOcchi`: stessa chiave e stessa partenza). Del dispositivo, non sincronizzato: il rischio per la voce è di iPhone e iPad
+        k === 'faccia' ? rigaSi('Occhi che leggono, in lezione', (localStorage.getItem('imc-wind-occhi') || (IOS ? '0' : '1')) === '1', v => localStorage.setItem('imc-wind-occhi', v ? '1' : '0'), undefined,
+          IOS ? 'Solo su questo dispositivo. Se la voce salta, spegnilo.' : 'Solo su questo dispositivo.') : null);
     });
     const corpo = h('div.modulo', null, h('div.wind-palco', null, grande, piccolo, base), righe);
     aggiorna(); foglio({ titolo: 'Il tuo Wind', corpo, senzaBozza: true, allaChiusura: () => disegna() });

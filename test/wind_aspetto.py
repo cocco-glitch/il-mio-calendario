@@ -110,6 +110,8 @@ with sync_playwright() as pw:
     v.first.click(); r = pg.get_by_role('button', name='Il tuo Wind: Standard'); r.click()
     pg.wait_for_selector('.wind-palco'); scegli(pg, 'In testa', 'Corona'); pg.keyboard.press('Escape'); pg.wait_for_selector('.foglio-sfondo', state='detached')
     ok(pg.get_by_role('button', name='Il tuo Wind: Personale').count() == 1, 'G scelta la corona, la riga dice «Personale»')
+    r = pg.get_by_role('button', name='Il tuo Wind: Personale'); r.click(); pg.locator('summary', has_text='Espressione').click(); i = pg.get_by_label('Occhi che leggono, in lezione'); prima_i = i.is_checked(); i.click(); pg.keyboard.press('Escape'); pg.wait_for_selector('.foglio-sfondo', state='detached')
+    ok(prima_i and pg.evaluate("() => localStorage.getItem('imc-wind-occhi') + ' ' + JSON.stringify(imp().aspettoWind)") == '0 {"testa":"Corona"}', 'G «Occhi che leggono» si spegne su questo dispositivo, senza toccare i dati sincronizzati')
     pg.get_by_role('button', name='Barra e vista iniziale: ').click(); pg.locator('.foglio .riga', has_text='Vista iniziale').locator('select').select_option('mese')
     ok(pg.evaluate("() => imp().vistaIniziale + ' ' + imp().aspettoWind.testa") == 'mese Corona', 'G la vista iniziale si cambia dal foglio della barra e non tocca Wind')
     ok(not pg.errori, 'G 0 errori %s' % pg.errori[:2]); ctx.close()

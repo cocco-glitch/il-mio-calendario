@@ -1938,9 +1938,12 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .lz-voce > .masc-tasto .masc { transform: none; }
 .masc-tasto.sul-testo:not(.lz-bar > *) .m-a { fill: var(--bg); }
 .m-t > .m-a { stroke: none; }   /* l'anello è nel PNG: qui sotto spuntava un filo */
-.masc:has(> .lg) > :not(.lg) { display: none; }
+.masc:has(> .lg) > :not(.lg, .lgo) { display: none; }
+.masc > .lg { position: relative; } .masc > .lgo { position: absolute; inset: 0; transform-origin: 50% 82.4%; }   /* gli occhi: un livello loro, sotto gli accessori */
+.lg-legno { fill: #8a5a35; stroke: var(--wind-bordo); stroke-width: 1.6; stroke-linejoin: round; } .lg-carta { fill: #fffaf0; stroke: var(--wind-bordo); stroke-width: 1.6; stroke-linejoin: round; } .lg-righe { fill: none; stroke: #a89f91; stroke-width: 1.5; }
+.masc .lg-cigli { stroke-width: 2.6; } .lg:not([data-f=parla]) .lg-cigli { opacity: 0; }
 .lg .m-b { stroke: var(--wind-bordo); } .lg-r { fill: var(--accento); stroke: var(--wind-bordo); stroke-width: 1.6; stroke-linejoin: round; }
-.masc .lg-corpo { transform-origin: 50% 81%; } .masc .lg-nastro { transform-origin: 50% 0; } .masc .lg-giro { transform-origin: 50% 87.9%; } .masc .lg-stella { transform-origin: 50% 75%; }
+.masc .lg-corpo { transform-origin: 50% 94%; } .masc .lg-giro { transform-origin: 50% 87.9%; } .masc .lg-stella { transform-origin: 50% 75%; }
 /* 23/12: aspetto scelto dallo studente (wind-aspetto.js). I suoi pezzi usano le coordinate del disegno, non il centro di ciascuno (regola di .masc *) */
 .masc .wa, .masc .wa * { transform-box: view-box; transform-origin: 0 0; }
 .wind-vista { flex: none; width: 52px; height: 54px; } .wind-vista svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -1949,12 +1952,13 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .wind-palco ~ .personalizza > summary > :nth-child(2) { flex: 1; min-width: 0; text-align: end; font-weight: 400; }
 .wind-palco ~ .personalizza .acc-scelta { justify-content: flex-start; padding-inline: 2px; font-size: var(--t-1); text-align: center; line-height: 1.2; } .wind-palco ~ .personalizza .acc-scelta[aria-checked="true"] { background: var(--sup2); outline: 2px solid var(--accento); outline-offset: -2px; }
 .wind-palco ~ .personalizza .acc-scelta:focus-visible { outline: 3px solid var(--accento-testo); outline-offset: 1px; }
+.wind-palco ~ .personalizza .interruttore input { inset: -8px 0; height: 44px; }
 .wind-tinta { display: flex; justify-content: space-between; gap: 12px; padding: 8px 4px 0; } .wind-tinte { display: grid; grid-template-columns: repeat(7, 1fr); align-items: center; }
 .wind-tinte > button { display: grid; place-items: center; height: 44px; border-radius: 50%; } .wind-tinte > input { width: 100%; min-width: 0; height: 44px; padding: 6px; border: 0; background: none; cursor: pointer; }
 .masc .lg-occhi { stroke-width: 9; } .lg-viso { transform: translate(var(--gx, 0), var(--gy, 0)); transition: transform var(--mv-breve) var(--curva); }
-.lg-occhi, .lg [class*=lg-b], .lg[data-f=felice] .lg-occhi, .lg:not([data-f=felice]) .lg-archi { opacity: 0; } .lg:not([data-f=felice]) .lg-occhi { opacity: 1; }
+.lg [class*=lg-b], .masc:has(> .lg[data-f=felice]) .lg-occhi, .lg:not([data-f=felice]) .lg-archi { opacity: 0; }
 .lg:not([data-b], [data-f=triste]) .lg-b0, .lg[data-b="0"] .lg-b0, .lg[data-b="1"] .lg-b1, .lg[data-b="2"] .lg-b2, .lg[data-f=triste]:not([data-b]) .lg-b3 { opacity: 1; }
-.lg[data-f=chiede] .lg-viso { transform: translate(1.5px, -2px); }
+.masc:has(> .lg[data-f=chiede]) .lg-viso { transform: translate(1.5px, -2px); }
 @media (prefers-reduced-motion: reduce) { .lg-viso { transition: none; } }
 /* 21/12 (R, punti 2 e 6 di B): in ascolto restano i paragrafi già letti, attenuati (colore secondario); i prossimi compaiono quando Wind li legge.
    Mentre legge la rispiegazione (nessun p.ora nel testo) la spiegazione resta intera e attenuata: la colonna non resta vuota */
