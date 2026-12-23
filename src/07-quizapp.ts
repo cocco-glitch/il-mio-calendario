@@ -385,7 +385,7 @@ const QuizApp = (() => {
     function sposta(n: number): void {
       const x = P[cur];
       if (!fatta(x) && x.t0) { x.ms = (x.ms || 0) + Date.now() - x.t0; delete x.t0; }
-      cur = n; apertaX = false; chiede = presa = ''; disegnaQ(); v.corpo.scrollTop = 0;
+      cur = n; apertaX = false; chiede = presa = ''; disegnaQ(); v.corpo.scrollTop = 0; entra(app, app.querySelectorAll(':is(.qz-sin, .qz-dx, .qz-cor) > *'));
     }
     function consegna(): void {
       if (finito) return;

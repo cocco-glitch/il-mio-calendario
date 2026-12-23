@@ -24,6 +24,12 @@ const zoomDi = (e: HTMLElement): number => e.getBoundingClientRect().width / e.o
 /** [A-3] Il pulsante che resta lì ma cambia significato non si tocca per 400 ms (un doppio tocco sta sotto i 350; chi va avanti in fretta non perde passi). Il fuoco e la tastiera restano. */
 function riposa(b: HTMLElement): void { b.style.pointerEvents = 'none'; setTimeout(() => b.style.pointerEvents = '', 400); }
 
+/** I3 (23/12): domanda o concetto nuovo. Il contenuto entra in 150 ms, i pulsanti stanno fermi; il secondo tocco di un doppio tocco cade nel vuoto, non su una risposta mai letta. */
+function entra(radice: HTMLElement, parti: Iterable<Element>): void {
+  riposa(radice); if (!muovi()) return;
+  for (const e of parti) e.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 150, easing: 'ease-out' });
+}
+
 function lungo<T extends HTMLElement>(el: T, voci: () => (VoceLungo | null)[], titolo?: string): T {
   let timer = 0, x0 = 0, y0 = 0;
   const annulla = () => { clearTimeout(timer); timer = 0; el.classList.remove('premendo'); };

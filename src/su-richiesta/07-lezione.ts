@@ -414,8 +414,7 @@ const Lezione = (() => {
         if (c !== 'inviati' && !lz.piano) avviso(c === 'senza' ? 'Lezione salvata con le tue risposte. La padronanza si aggiorna solo dalle lezioni aperte da una scheda di Studio.' : 'Lezione salvata: la riprendi da qui quando vuoi.', 6000);
         return;
       }
-      lz.pos = Math.max(0, lz.pos + d); void salva(lz); disegna(); su();
-      if (d > 0) riposa(avanti);   // [A-3] doppio tocco: il secondo cadeva su «Fine»
+      lz.pos = Math.max(0, lz.pos + d); void salva(lz); disegna(); su(); entra(radice, [pos, testo, lato]);   // [A-3] anche il doppio tocco: il secondo cadeva su «Fine»
     };
     // D3: Wind consiglia di proseguire quando il concetto ha 1 giusta; «Avanti» resta sempre attivo
     const ultimo = (d: DomandaLezione) => (d.esiti || []).slice(-1)[0];
