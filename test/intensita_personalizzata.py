@@ -174,6 +174,7 @@ with sync_playwright() as p:
         ok(pg.evaluate("() => [Pianificatore.configLivello(4).livello, Pianificatore.applicaGuardRailBiologici(4, {}).livello, AdattaPiano.configPer(3, 9).oreRealiMax]") == [3, 3, 7], '6: guard-rail e config: 4 vecchio → 3, tetto del 3 a 7 h')
         # il ricalcolo da oggi (come all'apertura dei piani) lo tratta come 3, non come Personalizzata; le sue ore salvate restano quelle
         # 156 A (17/12): ricalcola si risolve a scelta fatta se non ci sta (scala dei gradini): si aspetta la stima, non la Promise
+        ricalcolo_pronto(pg); pg.locator('.foglio-testa button', has_text='Annulla').click(); pg.wait_for_function("() => !document.querySelector('.ric')")   # il foglio si chiude a conto finito: il suo ultimo giro non deve finire nella spia
         pg.evaluate("() => { window.__v = null; document.querySelectorAll('dialog, .visore, .foglio-sfondo').forEach(x => x.remove()); void AdattaPiano.ricalcola(Studio.pkPiani().find(p => p.id === 'ai-vecchio4')); }")
         pg.wait_for_function("() => window.__v && (document.querySelector('.foglio .pai-scala') || (Studio.pkPiani().find(x => x.id === 'ai-vecchio4').rev || 0) > 0)", timeout=20000)
         r = pg.evaluate("() => { const v = window.__v, p = Studio.pkPiani().find(x => x.id === 'ai-vecchio4'); return [v.livelloIntensita, !!v.personalizzata, v.maxOreGiorno, p.livelloIntensita, !!p.vincoliAI.personalizzata, p.rev || 0]; }")
