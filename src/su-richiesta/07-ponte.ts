@@ -161,16 +161,16 @@ const Ponte = (() => {
     let lim = Number(leggi(KB).b) || 1 << 20, tentativi = 0;
     for (;;) {
       const parti = FontiStudioDrive.dividi(recs, lim), serie = ora.toString(36) + '-' + Math.random().toString(36).slice(2, 6), quando = new Date(ora).toISOString();
-      let s = lim, scritti = 0;
+      let s = lim;
       try {
         for (const i of [...parti.keys()].slice(1).concat(0)) {
           const testo = JSON.stringify({ formato: FC, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci } as Parte);
           s = testo.length;
-          await Artefatto.strumento('create_file', { title: nomeC(serie, i), parentId: cartella, textContent: testo, contentMimeType: 'application/json', disableConversionToGoogleType: true }); scritti++;
+          await Artefatto.strumento('create_file', { title: nomeC(serie, i), parentId: cartella, textContent: testo, contentMimeType: 'application/json', disableConversionToGoogleType: true });
         }
         break;
       } catch (e) {
-        if (scritti) ricorda(KO, { s: ((leggi(KO).s || []) as string[]).concat(serie).slice(-50) });   // 23/12: serie interrotta, la PWA la ignora: i suoi file si spostano nel cestino
+        ricorda(KO, { s: ((leggi(KO).s || []) as string[]).concat(serie).slice(-50) });   // 23/12: serie interrotta, la PWA la ignora: i suoi file si spostano nel cestino
         if (!TRASPORTO.test(String((e as Error)?.message || e)) || lim < 1024 || ++tentativi >= 10) throw e; lim = Math.min(lim, s) >> 1; }
     }
     for (const r of recs) m[r.id] = u(r);

@@ -47,12 +47,13 @@ const UnioneParti = (() => {
     r.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0) + 1; return r;
   }
   /** Tutto ciò che c'è in `p` si ritrova in `q`: riga per riga nel testo, tratto per tratto nel foglio. Una riga sola può essere cresciuta, ma solo dopo la
-   *  fine di una parola o di un numero: «litio 0,6» non sta in «litio 0,65», «no» non sta in «non dare». */
+   *  fine di una parola o di un numero: «litio 0,6» non sta in «litio 0,65», «no» non sta in «non dare»; «dose 10»
+   *  non sta in «dose 10–20 mg» né in «dose 10 000 UI»: il numero è un altro. */
   function dentro(p: unknown, q: unknown): boolean {
     if (!p) return true; if (!q) return false;
     if (typeof p === 'string') {
       const righe = (x: unknown) => String(x).split('\n').map(y => y.trim()).filter(Boolean), qui = righe(p), la = righe(q), sole = qui.filter(x => !la.includes(x));
-      return !sole.length || sole.length === 1 && la.some(x => !qui.includes(x) && x.startsWith(sole[0]) && !/^(?:[\p{L}\p{N}]|[.,:/^-][\p{L}\p{N}])/u.test(x.slice(sole[0].length)));
+      return !sole.length || sole.length === 1 && la.some(x => !qui.includes(x) && x.startsWith(sole[0]) && !/^(?:[\p{L}\p{N}]|[.,:/^-][\p{L}\p{N}])/u.test(x.slice(sole[0].length)) && !(/\p{N}$/u.test(sole[0]) && /^\s*[-–—.,:/^·⋅×*±'’+]?\s*\p{N}/u.test(x.slice(sole[0].length))));
     }
     const m = p as Mano, n = q as Mano, t = new Set(n.t || []), resto = (z: Mano) => JSON.stringify([z.im || [], z.mp || []], imm);
     return (m.t || []).every(x => t.has(x)) && (resto(m) === '[[],[]]' || resto(m) === resto(n));
