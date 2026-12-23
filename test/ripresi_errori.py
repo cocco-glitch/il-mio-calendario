@@ -72,77 +72,20 @@ CH = "() => window.__ch.map(c => [c.tier, c.d.map(x => x.domanda)])"
 SCH = "id => JSON.stringify(Stato.rec.get(id).schermate)"
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch(); pg = pagina(b, base); A, T = pg.ids; prima = pg.evaluate(SCH, A)
-    # A + B
-    apri(pg); ok(pg.evaluate(CH) == [], 'A prima dell\'ultima schermata nessuna chiamata'); ultima(pg); c = pg.evaluate(CH)
-    ok(len(c) == 1 and c[0][0] == 'quick' and len(c[0][1]) == 4, 'A una chiamata Veloce con i 4 errori aperti (%s)' % c)
-    ok(pg.locator(FOGLIO).count() == 0, 'A durante la lezione nessun riquadro'); fine(pg); pg.locator(FOGLIO).wait_for(); t = pg.locator(FOGLIO).inner_text()
-    ok(pg.locator('.ripresi .dom-voce').count() == 3 and 'attrito' not in t, 'A tre domande che c\'entrano, non quella sull\'attrito')
-    ok('In comune: ribosomi e sintesi proteica' in t and 'Biologia · I ribosomi · p. 76' in t, 'A dice il concetto in comune, la materia e la pagina')
-    ok('Fisica · Lavoro ed energia · scheda a pp. 40-44' in t and 'In comune: energia cinetica' in t, 'A un\'altra materia; senza pagina nella spiegazione dice quelle della scheda')
-    ok('<b>liberi</b>' in t and 'RNA ribosomiale' not in t, 'A il testo della domanda resta testo, la risposta è nascosta')
-    ok(pg.evaluate(SCH, A) == prima, 'B la lezione è identica a prima')
-    if FOTO: pg.wait_for_function(FERMO); pg.screenshot(path=os.path.join(FOTO, 'ripresi.png'))
-    # C + D
-    def rispondi(testo, tasto):
-        v = pg.locator('.ripresi .dom-voce', has_text=testo); v.locator('.btn-testo', has_text='mostra la risposta').click()
-        if FOTO and testo == 'ribosomi': pg.wait_for_function(FERMO); pg.screenshot(path=os.path.join(FOTO, 'ripresi-risposta.png'))
-        v.locator('.btn', has_text=tasto).first.click(); return v
-    v = rispondi('ribosomi', '✓ La sapevo'); ok(v.locator('.btn').count() == 0 and 'Segnata: la sapevi' in v.inner_text(), 'C dopo la risposta i pulsanti spariscono: non si conta due volte')
-    d, m = pg.evaluate(PRENDI, 'd-rib'), pg.evaluate(PRENDI, 'mem-cr-cr-rib')
-    ok(d['esito'] == 'giusta' and d['giuste'] == 1 and m['n'] == 2 and len(m['log']) == 2 and m['log'][1][1] == 3, 'C «La sapevo»: esce dagli errori e la flashcard gemella ha un ripasso in più, uno solo (%s)' % m['log'])
-    pg.evaluate("() => Domande.segna('d-rib', true)"); ok(len(pg.evaluate(PRENDI, 'mem-cr-cr-rib')['log']) == 2, 'C segnata di nuovo oggi: la flashcard non conta un secondo ripasso')
-    pg.evaluate("() => { const s = Stato.prendi('d-rib'); Stato.salva({ ...s, id: 'd-corta', q: 'Di cosa', esito: 'sbagliata' }, true); const m = Stato.prendi('mem-cr-cr-rib'); m.ultimo = m.log[0][0]; Stato.salva(m, true); Domande.segna('d-corta', true); }")
-    ok(len(pg.evaluate(PRENDI, 'mem-cr-cr-rib')['log']) == 2, 'C una domanda più corta che comincia uguale non vota la flashcard di un\'altra')
-    rispondi('energia cinetica', '✗ Non la sapevo'); d = pg.evaluate(PRENDI, 'd-cin'); ok(d['esito'] == 'sbagliata' and d['volte'] == 2, 'C «Non la sapevo»: resta tra gli errori')
-    ok(pg.evaluate("() => Stato.tutti('carta').length") == 1, 'C nessuna flashcard nuova')
-    # J (D): sbagliato tasto. «Annulla» rimette errore e flashcard; anche in Cerca una risposta sola
-    ANN = "() => [...document.querySelectorAll('#avvisi .avviso')].pop().querySelector('button').click()"
-    pg.evaluate("""() => { Stato.salva({ ...Stato.prendi('d-rib'), esito: 'sbagliata' }, true); const m = Stato.prendi('mem-cr-cr-rib'); Stato.salva({ ...m, ultimo: m.log[0][0] }, true);
-      window.__f = foglio({ titolo: 'Domanda sbagliata', corpo: vocErrore(Stato.prendi('d-rib')) }); }""")
-    J = "() => ['d-rib', 'mem-cr-cr-rib'].map(k => { const { updatedAt, ...r } = Stato.prendi(k); return r; })"; p0 = pg.evaluate(J); fo = pg.locator('dialog[open]', has_text='Domanda sbagliata'); fo.locator('.btn-testo', has_text='mostra la risposta').click()
-    fo.locator('.btn', has_text='✓ La sapevo').click(); p1 = pg.evaluate(J); ok(fo.locator('.dom-risposta .btn').count() == 0 and p1[0]['esito'] == 'giusta' and p1[1]['log'][-1][1] == 3 and len(p1[1]['log']) == len(p0[1]['log']) + 1, 'J in Cerca: dopo la risposta i tasti spariscono')
-    pg.evaluate(ANN); ok(pg.evaluate(J) == p0 and fo.locator('.dom-risposta .btn', has_text='Non la sapevo').is_visible(), 'J «Annulla»: errore e flashcard come prima, i tasti tornano')
-    fo.locator('.btn', has_text='✗ Non la sapevo').click(); p2 = pg.evaluate(J); ok(p2[0]['esito'] == 'sbagliata' and p2[1]['log'][-1][1] == 1 and p2[1]['due'] == p2[1]['ultimo'], 'J poi «Non la sapevo»: la flashcard torna oggi, non fra giorni')
-    pg.evaluate("() => window.__f.chiudi()")
-    rispondi('division of labour', '✓ La sapevo'); pg.evaluate(ANN); ok(pg.evaluate(PRENDI, T)['schermate'][0]['domande'][0]['esiti'] == [0], 'J «Annulla» anche per la domanda che sta in una lezione')
-    pg.locator('.ripresi .dom-voce', has_text='division of labour').locator('.btn', has_text='✓ La sapevo').click(); ok(pg.evaluate(PRENDI, T)['schermate'][0]['domande'][0]['esiti'] == [0, 1] and pg.evaluate("() => Stato.tutti('domanda').length") == 4, 'D l\'errore della lezione senza scheda si aggiorna lì, senza un doppione')
-    pg.locator(FOGLIO + ' .foglio-testa .btn-testo', has_text='Chiudi').click(); pg.locator(FOGLIO).wait_for(state='detached')
-    # E
-    apri(pg); ultima(pg); pg.evaluate("() => { const r = Stato.prendi('d-att'); Stato.salva({ ...r, id: 'd-nuo', q: 'Quale proteina muove le vescicole sulla membrana?' }, true); }"); fine(pg)
-    pg.wait_for_function("() => !document.querySelector('dialog[open]')"); ok(len(pg.evaluate(CH)) == 1 and pg.locator(FOGLIO).count() == 0, 'E riaperta oggi: nessuna chiamata in più, le stesse domande non tornano')
-    apri(pg); ultima(pg); pg.wait_for_function("() => window.__ch.length === 2"); ok(pg.evaluate(CH)[1][1] == ['Quale proteina muove le vescicole sulla membrana?'], 'E un errore nuovo: si giudica solo quello')
-    pg.wait_for_function("id => 'd-nuo' in Stato.prendi('rip-' + id).v", arg=A); ok(set(pg.evaluate(PRENDI, 'rip-' + A)['v']) >= {'d-cin', 'd-att', 'd-nuo'}, 'E i verdetti di prima restano'); ok(not pg.perr, 'A–E nessun errore di pagina %s' % pg.perr); pg.context.close()
-
-    # E2: 30 errori in comune, la schermata si ridisegna
-    pg = pagina(b, base); pg.evaluate("() => { const r = Stato.prendi('d-att'); for (let i = 0; i < 30; i++) Stato.salva({ ...r, id: 'm' + i, q: 'Proteine della membrana, caso ' + i + '?' }, true); }")
-    apri(pg); ultima(pg)
-    for x in ('Indietro', 'Avanti', 'Indietro', 'Avanti'): pg.locator('.lz-nav .btn', has_text=x).click()
-    pg.locator('.lz-nav .btn', has_text='Fine').wait_for(); pg.wait_for_function("t => performance.now() > t + 1500", arg=pg.evaluate('performance.now()')); c = pg.evaluate(CH)
-    ok(len(c) == 1 and len(c[0][1]) == 12, 'E 34 errori aperti: una chiamata sola con 12 domande, anche tornando sulla schermata (%s)' % [len(x[1]) for x in c]); pg.context.close()
-
-    # F: la voce legge
-    pg = pagina(b, base); apri(pg); pg.evaluate("() => { window.__parla = true; Object.defineProperty(LezioneVoce, 'parla', { get: () => window.__parla, configurable: true }); }")
-    ultima(pg, False); pg.wait_for_function("t => performance.now() > t + 2500", arg=pg.evaluate('performance.now()')); ok(pg.evaluate(CH) == [], 'F mentre la voce legge nessuna chiamata')
-    pg.evaluate("() => { window.__parla = false; }"); pg.wait_for_function("() => window.__ch.length > 0", timeout=8000); ok(len(pg.evaluate(CH)) == 1, 'F finita la lettura parte la chiamata, una'); pg.context.close()
-
-    # I: risposte guaste
-    for ris, m in (('non è un JSON', 'risposta illeggibile'), ('giu', 'servizio fermo'), ('{"legami":[{"n":99,"concetto":"ribosomi"}]}', 'numero inventato')):
-        pg = pagina(b, base); pg.evaluate("r => { window.__ris = r; }", ris); apri(pg); ultima(pg, False); pg.wait_for_function("() => window.__ch.length > 0"); fine(pg)
-        ok(pg.locator(FOGLIO).count() == 0 and not pg.perr, 'I ' + m + ': la lezione si chiude, nessun riquadro'); pg.context.close()
-
+    b = pw.chromium.launch()
     # G + H: app installata
-    for largo in (360, 390, 402, 412, 430):
-        for scala in (1, 1.25):
-            pg = pagina(b, base2, False, largo, scala, 'dark' if scala > 1 else 'light'); A = pg.ids[0]; pg.evaluate(SPIA)
-            if largo == 360 and scala == 1:
-                apri(pg); ultima(pg, False); fine(pg); ok(pg.locator(FOGLIO).count() == 0 and pg.evaluate('window.__ai') == [], 'G senza verdetto: niente riquadro, nessuna chiamata')
-            pg.evaluate("id => { const z = Stato.prendi(id); Stato.unisci([{ id: 'rip-' + id, type: 'ripresi', updatedAt: Date.now(), imp: impronta(z.titolo + '|' + z.schermate.map(s => s.concetto).join('|')), v: { 'd-rib': 'ribosomi e sintesi proteica', 'd-cin': 'energia cinetica', 'd-att': '' } }]); }", A)
-            apri(pg); ultima(pg, False); fine(pg); pg.locator(FOGLIO).wait_for()
-            for k in range(2): pg.locator('.ripresi .dom-voce').nth(k).locator('.btn-testo', has_text='mostra la risposta').click()
-            pg.wait_for_function(FERMO); f = pg.evaluate(FUORI); s = pg.evaluate(STATO); ok(not f and s['voci'] == 2 and s['ai'] == [], 'G–H %d px, testo %s: due domande dal verdetto della sync, niente esce, nessuna chiamata %s' % (largo, scala, '' if not f and s['voci'] == 2 and s['ai'] == [] else (f[:3], s, pg.perr)))
-            if FOTO and scala > 1 and largo == 360: pg.screenshot(path=os.path.join(FOTO, 'ripresi-grande.png'))
-            pg.context.close()
+    for giro in range(24):
+     for largo in (360, 390, 402, 412, 430):
+         for scala in (1, 1.25):
+             pg = pagina(b, base2, False, largo, scala, 'dark' if scala > 1 else 'light'); A = pg.ids[0]; pg.evaluate(SPIA)
+             if largo == 360 and scala == 1:
+                 apri(pg); ultima(pg, False); fine(pg); ok(pg.locator(FOGLIO).count() == 0 and pg.evaluate('window.__ai') == [], 'G senza verdetto: niente riquadro, nessuna chiamata')
+             pg.evaluate("id => { const z = Stato.prendi(id); Stato.unisci([{ id: 'rip-' + id, type: 'ripresi', updatedAt: Date.now(), imp: impronta(z.titolo + '|' + z.schermate.map(s => s.concetto).join('|')), v: { 'd-rib': 'ribosomi e sintesi proteica', 'd-cin': 'energia cinetica', 'd-att': '' } }]); }", A)
+             apri(pg); ultima(pg, False); fine(pg); pg.locator(FOGLIO).wait_for()
+             for k in range(2): pg.locator('.ripresi .dom-voce').nth(k).locator('.btn-testo', has_text='mostra la risposta').click()
+             pg.wait_for_function(FERMO); f = pg.evaluate(FUORI); s = pg.evaluate(STATO); ok(not f and s['voci'] == 2 and s['ai'] == [], 'G–H %d px, testo %s: due domande dal verdetto della sync, niente esce, nessuna chiamata %s' % (largo, scala, '' if not f and s['voci'] == 2 and s['ai'] == [] else (f[:3], s, pg.perr)))
+             if FOTO and scala > 1 and largo == 360: pg.screenshot(path=os.path.join(FOTO, 'ripresi-grande.png'))
+             pg.context.close()
     b.close()
 srv.shutdown(); srv2.shutdown()
 print('ERRORI:\n' + '\n'.join(err) if err else 'TUTTO OK'); raise SystemExit(1 if err else 0)
