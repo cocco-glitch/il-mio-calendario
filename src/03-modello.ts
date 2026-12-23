@@ -171,16 +171,16 @@ const NO_ = Symbol(), eOggetto = (x: unknown): x is Record<string, unknown> => !
 /** Versione ripulita → record com'era arrivato. Disco, Drive, ponte, nuvola, backup e altre schede ricevono sempre l'originale (`intero`): una pulizia non
  *  sovrascrive mai da sola il dato di prima. Finisce quando l'utente modifica quel record (Stato.salva, che mette l'originale nel cestino locale). */
 const ORIGINE = new WeakMap<Rec, Rec>(), intero = (r: Rec): Rec => { const o = ORIGINE.get(r); if (o) o.updatedAt = r.updatedAt; return o || r; };
-let colpa = '', tocca = false, perso = '';   // il campo che ha mandato da parte l'ultimo record; la forma cambierebbe qualcosa; un campo che non si legge
+let colpa = '', tocca = false, perso = '', persi = 0;   // il campo che ha mandato da parte l'ultimo record; la forma cambierebbe qualcosa; un campo che non si legge
 const copiaRec = (r: Rec): Rec => JSON.parse(JSON.stringify(r));
 /** Lista ripulita → posti degli elementi tolti dalla vista: servono a rimetterli dov'erano. */
 const SCARTI = new WeakMap<object, number[]>();
-/** Come `riporta`, per le liste: ogni elemento si ritrova (uguale, stesso id o chiave, stesso posto) e quelli che qui non si leggono tornano dopo il loro vicino. */
+/** Come `riporta`, per le liste: ogni elemento si ritrova (uguale, stesso id o chiave; stesso posto solo se nessuno dei due ha un id) e quelli che qui non si leggono tornano dopo il loro vicino. */
 function riportaLista(o: unknown[], prima: unknown[], ora: unknown[]): unknown[] {
   const tolti = SCARTI.get(prima) || [], posti = o.map((_, i) => i).filter(i => !tolti.includes(i)), usati = new Set<number>(), testi = prima.map(x => JSON.stringify(x));
   const chi = (x: unknown) => eOggetto(x) ? x.id ?? x.k : undefined;
   const di = ora.map(x => { const t = JSON.stringify(x), j = testi.findIndex((y, i) => y === t && !usati.has(i)); if (j >= 0) usati.add(j); return j; });
-  ora.forEach((x, i) => { if (di[i] >= 0) return; const c = chi(x); let j = c === undefined ? -1 : prima.findIndex((y, k) => chi(y) === c && !usati.has(k)); if (j < 0 && ora.length === prima.length && !usati.has(i)) j = i; if (j >= 0) usati.add(j); di[i] = j; });
+  ora.forEach((x, i) => { if (di[i] >= 0) return; const c = chi(x); let j = c === undefined ? -1 : prima.findIndex((y, k) => chi(y) === c && !usati.has(k)); if (j < 0 && c === undefined && ora.length === prima.length && !usati.has(i) && chi(prima[i]) === undefined) j = i; if (j >= 0) usati.add(j); di[i] = j; });
   const r: { da: number; v: unknown }[] = ora.map((x, i) => di[i] < 0 ? { da: -1, v: x } : { da: posti[di[i]], v: riporta(o[posti[di[i]]], prima[di[i]], x) });
   for (const t of tolti) { let i = -1; r.forEach((x, k) => { if (x.da >= 0 && x.da < t && (i < 0 || x.da >= r[i].da)) i = k; }); r.splice(i + 1, 0, { da: t, v: o[t] }); }
   return r.map(x => x.v);
@@ -206,7 +206,7 @@ function inForma(v: unknown, f: Forma, scrivi: boolean, sostanza = false): unkno
     if (!Array.isArray(v)) return NO_;
     if (!f.length) return v;
     const l = v.map(x => f[0] instanceof Array && !f[0].length ? Array.isArray(x) ? x : NO_ : inForma(x, f[0], scrivi)), b = l.filter(x => x !== NO_);
-    if (b.length < l.length) { perso ||= 'un elemento della lista'; SCARTI.set(b, l.flatMap((x, i) => x === NO_ ? [i] : [])); }
+    if (b.length < l.length) { perso ||= 'un elemento della lista'; persi += l.length - b.length; SCARTI.set(b, l.flatMap((x, i) => x === NO_ ? [i] : [])); }
     return b.length < l.length ? sostanza && !b.length ? NO_ : b : l.every((x, i) => x === v[i]) ? v : l;
   }
   if (!eOggetto(v) && !(Array.isArray(v) && '0!' in f)) return NO_;
@@ -215,7 +215,7 @@ function inForma(v: unknown, f: Forma, scrivi: boolean, sostanza = false): unkno
     const s = k.slice(-1), c = /[!+?]/.test(s) ? k.slice(0, -1) : k, y = o[c] ?? (s === '?' ? [] : undefined), serve = s === '!' || s === '?', x = y === undefined ? serve || s === '+' ? NO_ : o[c] : inForma(y, f[k], scrivi, s === '?');
     if (x === o[c]) continue;
     if (x === NO_ && serve) { colpa = c; return NO_; }
-    tocca = true; if (x === NO_ && y !== undefined) perso = c;
+    tocca = true; if (x === NO_ && y !== undefined) { perso = c; persi++; }
     if (scrivi) if (x !== NO_) o[c] = x; else if (s === '+') o[c] = f[k] === '' ? '' : []; else delete o[c];
   }
   return v;
@@ -236,7 +236,7 @@ function riparaRec(x: unknown, limiteFuturo = 0, qui = false): Rec | null {
   let r = x as Rec & Record<string, unknown>;
   if (typeof r.id !== 'string' || !r.id || r.id.length > 300 || typeof r.type !== 'string' || !r.type || r.type.length > 60) return null;
   const c = r.contenuto, f = FORMA_REC[r.type === 'pacchetto' && eOggetto(c) ? 'pacchetto ' + c.tipo : r.type];
-  tocca = false; perso = ''; let q = r.rrule;
+  tocca = false; perso = ''; persi = 0; let q = r.rrule;
   if (!r.deleted) {   // prima si guarda soltanto: ciò che va da parte resta com'era arrivato
     if (r.type === 'evento' && eOggetto(q) && !/^[DWMY]$/.test(String(q.freq))) tocca = true;   // WEEKLY, come lo scrive un .ics, diventa W
     if (f && inForma(r, f, false) === NO_) return null;
@@ -293,7 +293,7 @@ const Stato = (() => {
   /** Un salvataggio con dati rotti non entra: resta la versione di prima (dal disco, perché spesso `r` è lo stesso oggetto in memoria). */
   const buone = new Map<string, Rec>();   // ultima versione buona di ciò che si sta scrivendo
   function rifiuta(r: Rec): Promise<void> {
-    const c = colpa, b = buone.get(r.id); void CopieLocali.cestino([{ ...copiaRec(r), updatedAt: Date.now() }]);   // ciò che è stato scritto non si perde
+    const c = colpa, b = buone.get(r.id); void CopieLocali.cestino([{ ...copiaRec(r), updatedAt: Date.now() }], true);   // ciò che è stato scritto non si perde
     const errore = new Error('Dati incompleti: manca «' + c + '»'); if (gruppo) guastoGruppo = errore;
     Registro.errore('salvataggio', r.type + ' ' + r.id + ' con dati rotti: ' + c);
     if (rec.get(r.id) === r) { rec.delete(r.id); if (b) rec.set(r.id, riparaRec(copiaRec(b))!); }   // la modifica buona non ancora sul disco torna subito, e il lotto scrive quella
@@ -451,7 +451,7 @@ const Stato = (() => {
       }
       for (const x of parti) {
         const o = x.da as Rec, r = riparaRec(o), via = () => DB.rimuovi(['parte:' + o.id]);
-        if (!r && rec.get(o.id)?.updatedAt! >= (o.updatedAt || 0) && Date.now() - (x.dal || 0) > 30 * 86400000) void CopieLocali.cestino([o]).then(ok => ok ? via() : undefined).catch(() => 0);
+        if (!r && rec.get(o.id)?.updatedAt! >= (o.updatedAt || 0) && Date.now() - (x.dal || 0) > 30 * 86400000) void CopieLocali.cestino([o], true).then(ok => ok ? via() : undefined).catch(() => 0);
         else if (!r) opaco(o, true); else if (!(rec.get(r.id)?.updatedAt! >= r.updatedAt)) { rec.set(r.id, r); void DB.salva([r]).then(via).catch(() => 0); }
       }   // una versione nuova dell'app ha imparato a leggerlo
       ver++;
@@ -503,7 +503,7 @@ const Stato = (() => {
       const l: Rec[] = [];
       rec.forEach(r => { if (r.deleted && !TIPI_INTERI.has(r.type) && !TIPI_SERVIZIO.has(r.type) && (r.updatedAt || 0) < ora - 30 * 86400000
         && Object.keys(r).some(k => !CAMPI_MAGRA.has(k))) l.push(r); });
-      if (!l.length || typeof CopieLocali === 'undefined' || !await CopieLocali.cestino(l)) return 0;
+      if (!l.length || typeof CopieLocali === 'undefined' || !await CopieLocali.cestino(l.map(intero))) return 0;
       const nuovi: Rec[] = [];
       for (const r of l) {
         if (rec.get(r.id) !== r || !r.deleted) continue;   // cambiato mentre si scriveva la copia (unito, ripristinato anche sul posto): resta com'è
@@ -542,9 +542,9 @@ const Stato = (() => {
       // v0.44 privacy: ogni dato porta l'account a cui appartiene (serve a non mescolare mai gli account)
       try { const em = JSON.parse(localStorage.getItem('imc-email') || '""'); if (em) (r as any).acc = String(em).toLowerCase(); } catch (_) { /* */ }
       if (intatto || grezzo) {   // il campo che qui non si legge viaggia intatto, anche in una lapide (Elimina, poi Annulla)
-        let m: unknown = r; perso = ''; for (const o of [grezzo, intatto]) if (o) m = riporta(o, perLaVista(o), m);
-        ORIGINE.set(r, m as Rec); const c = perso; if (c && !r.deleted) riparaRec(copiaRec(m as Rec));
-        if (c && !perso && intatto) void CopieLocali.cestino([copiaRec(intatto)]);   // la modifica ha coperto proprio ciò che non si leggeva: l'originale resta nel cestino locale
+        let m: unknown = r; persi = 0; for (const o of [grezzo, intatto]) if (o) m = riporta(o, perLaVista(o), m);
+        ORIGINE.set(r, m as Rec); const c = persi; if (c) perLaVista(m as Rec);   // quante parti illeggibili c'erano, e quante ne restano
+        if (persi < c && intatto) void CopieLocali.cestino([copiaRec(intatto)], true);   // la modifica ha coperto proprio ciò che non si leggeva: l'originale resta nel cestino locale
       }
       rec.set(r.id, r); ver++;
       const b = copiaRec(intero(r)); if (gruppo) { gruppo.set(r.id, b); return Promise.resolve(); }

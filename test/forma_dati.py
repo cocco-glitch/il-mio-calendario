@@ -8,7 +8,7 @@
 Uso: python3 test/forma_dati.py"""
 import json, os, re
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attendi_async
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, base = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(QUI, '..', 'dist')); URL = ruolo_url(base + 'index.html', 'ospite'); err = []
 def ok(c, m):
@@ -78,7 +78,7 @@ with sync_playwright() as p:
     h.evaluate(UN, [E_(9e12, data='2027-01-12')]); h.evaluate('() => Stato.scritto()')
     ok(h.evaluate("async () => (await DB.apri()).some(r => r.id === 'parte:z')"), 'nemmeno una copia sana più nuova la toglie: le date non dicono se discende da quella')
     h.evaluate("async () => { const x = (await DB.apri()).find(r => r.id === 'parte:z'); x.dal = Date.now() - 31 * 864e5; await DB.salva([x]); }"); h.reload(); h.wait_for_selector('.tabbar')
-    h.wait_for_function("() => (async () => { const c = (await CopieLocali.elenco()).find(c => c.tipo === 'cestino'); return !!c && JSON.stringify(await CopieLocali.leggi(c.k)).includes('v9000') && !(await DB.apri()).some(r => r.id === 'parte:z'); })()", timeout=8000); g.context.close()
+    attendi_async(h, "async () => await (async () => { const c = (await CopieLocali.elenco()).find(c => c.tipo === 'cestino'); return !!c && JSON.stringify(await CopieLocali.leggi(c.k)).includes('v9000') && !(await DB.apri()).some(r => r.id === 'parte:z'); })()", timeout=8000); g.context.close()
     g = apri(); g.evaluate("async () => { await Stato.salva({ id: 'e2', type: 'esame', updatedAt: 0, nome: 'E', data: '2027-01-01' }); const r = Stato.prendi('e2'); r.data = '2027-03-03'; void Stato.salva(r); const x = Stato.prendi('e2'); x.data = undefined; void Stato.salva(x).catch(() => 0); window.__subito = Stato.prendi('e2')?.data; }")
     ok(g.evaluate("async () => { await Stato.scritto(); return [window.__subito, Stato.prendi('e2').data, (await DB.apri()).find(r => r.id === 'e2').data]; }") == ['2027-03-03'] * 3, 'un salvataggio buono e uno rotto nello stesso istante: il buono resta, senza vuoti')
     ok(g.evaluate("() => { const c = { formato: 'pacchetto-studio', tipo: 'piano', id: 'x-rotto', titolo: 'X', giorni: 'zz' }; return [Studio.importa(c, false, true), !!Stato.prendi('pk-x-rotto')]; }") == [False, False], 'un piano rotto importato: l\'app non dice di averlo preso')
