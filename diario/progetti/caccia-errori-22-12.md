@@ -74,12 +74,26 @@ C-1, C-2, C-3 e C-6 riprovati da D: 50 storie casuali con 3 dispositivi e Drive 
 | Sigla | Gravità | Che cosa succede | Stato |
 |---|---|---|---|
 | C4-1 | alta | la copia «altra versione» viene riscritta e il testo di prima si perde | meccanismo unico in claude/unione-parti |
-| C4-2 | media, nuovo | il cursore salta in mezzo a una parola quando arriva testo sopra | a C |
-| C4-3 | alta, **già online** | stesso appunto salvato su due dispositivi: vince l'ultimo, l'altro testo sparisce senza dirlo | riparato, claude/unione-parti (B), in verifica |
-| C4-4 | media | penna: un tratto in corso si perde se arriva un foglio cambiato | a C |
-| M-1 | alta, **già online** | mappe: un ramo aggiunto di qua e uno di là, ne resta uno | riparato, claude/unione-parti (B), in verifica |
+| C4-2 | media, nuovo | il cursore salta in mezzo a una parola quando arriva testo sopra | riparato (C) |
+| C4-3 | alta, **già online** | stesso appunto salvato su due dispositivi: vince l'ultimo, l'altro testo sparisce senza dirlo | riparato, claude/unione-parti (B), seconda verifica in corso |
+| C4-4 | media | penna: un tratto in corso si perde se arriva un foglio cambiato | riparato (C) |
+| M-1 | alta, **già online** | mappe: un ramo aggiunto di qua e uno di là, ne resta uno | riparato, claude/unione-parti (B), seconda verifica in corso |
 | M-2 | media, già online | piano: due durate cambiate a mano su due dispositivi, ne resta una. I passi finiti si sommano bene | da decidere |
 
+
+### Verifica dell'unione per parti (D, 23/12 notte): sei difetti nel riparo stesso, chiusi prima di unire
+
+| Sigla | Gravità | Che cosa succedeva | Stato |
+|---|---|---|---|
+| U-1 | alta | mappa aperta: il ramo dell'altro dispositivo spariva se la modifica più nuova era quella di qui | chiuso |
+| U-2 | alta | due foto diverse nello stesso punto del foglio contavano come la stessa | chiuso |
+| U-3 | media-alta | una copia ritoccata senza rete veniva tolta altrove | chiuso |
+| U-4 | media | «litio 0,6» considerato già contenuto in «litio 0,65» | chiuso |
+| U-5 | media | flashcard doppie dopo la divisione di un appunto | chiuso, D ricontrolla la storia dei ripassi |
+| U-6 | bassa | una copia già tutta nell'originale restava | chiuso |
+| U-7 | limite | un dispositivo rimasto alla versione vecchia può ancora sovrascrivere | da dire: aggiornare tutti i dispositivi |
+
+Trovato strada facendo e chiuso: un invio dell'artefatto rifiutato a metà lasciava file orfani su Drive; un foglio a mano malformato bloccava il salvataggio dell'appunto.
 
 ## A · interfaccia e percorsi (0 alte, 6 medie, 9 basse; tutte riprodotte)
 

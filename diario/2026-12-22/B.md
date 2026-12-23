@@ -156,3 +156,6 @@ Raccolta in diario/progetti/caccia-errori-22-12.md.
 - **23:5xZ**: ramo unico della notte = dbcaa224, CI VERDE. claude/riparo-dati bdc9f5c2 (C), CI VERDE. Ramo nuovo claude/unione-parti = 53bd78fe (B): appunti e mappe uniti per parti, app.js −8 KB; CI 51201889421 in corso, D lo attacca.
 - A ha consegnato la caccia (0 alte, 6 medie, 9 basse) e ripara sul suo ramo. C: D-12, D-13, C4-2, C4-4, poi i gruppi restanti fino alle 04:00Z.
 - Chunk nuovi da confermare: domande-ai.js 4 KB, quiz-scrivi.js 7 KB (codice spostato, non aggiunto).
+- **00:1xZ**: claude/riparo-dati 4cc2c91c (C: D-12, D-13, C4-1, C4-2, C4-4, C-8…C-15), CI VERDE. Unito in claude/unione-parti = 5857317e, CI 51205947279 in corso; D rifà la verifica. È la base per i prossimi gruppi di C.
+- La prima versione dell'unione (53bd78fe) era rossa in CI e D ci ha trovato 6 difetti: tutti chiusi, con un test ciascuno. 12.000 storie casuali, 0 testi persi.
+- app.js 301,1 KB su 307,2. Restano: C-5+C-17, C-16, C-7, C-18 (C); lotto 1 e A-2+A-4 (A).
