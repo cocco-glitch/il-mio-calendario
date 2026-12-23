@@ -57,3 +57,7 @@
 - A: a51e21a7 (contiene 8e9aa88e e ce03b0de), D sì a tutti e tre, CI 51336666556 in corso; 144/144 risposte vere confermate. Manca l'ok utente per main. Poi I4 e le basse.
 - C, in ordine: voce-ipad-3 (casi rari di D e C, NOVITA) → varco del ponte al cambio account → S2 (carte con lo stesso fronte) → frasi. 7abd5948 non si unisce.
 - D: fermo, in attesa di nuovi hash.
+
+## 13:07Z
+- Voce della lezione su iPad: CONFERMATA dall'utente («ora la voce funziona su iPad») con main 82200434, artefatto 1798031121-c7d2, PWA 97/97 file uguali alla build, 360 px 0 errori. Quale delle due cause fosse (stato prima del tasto o attesa di 2 s) non è dimostrato: sono state corrette insieme.
+- In coda: claude/voce-ipad-3 = d77fce6b (casi rari, CI 51339169885, D da sentire); A unisce main in a51e21a7; C varco account (claude/varco-account), poi S2.
