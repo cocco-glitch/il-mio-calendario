@@ -8,7 +8,7 @@
 // - record compresi quelli messi da parte (Stato.esportaTutto); le immagini dei fogli restano nel loro archivio, non si copiano.
 // Il ripristino passa da Altro › I miei dati › «Copie automatiche» (chunk backup.js), con la stessa scelta del backup.
 // =====================================================================
-interface CopiaLocale { k: string; quando: number; tipo: 'giorno' | 'unione' | 'cestino'; n: number; gz: boolean; dati?: ArrayBuffer; nota?: string }
+interface CopiaLocale { k: string; quando: number; tipo: 'giorno' | 'unione' | 'cestino'; n: number; gz: boolean; dati?: ArrayBuffer; nota?: string; giro?: string }
 /** Record con il proprietario (Privacy) e il motivo di una lapide (Studio.togliSito). */
 type RecAcc = Rec & { acc?: string; tolto?: string };
 const CopieLocali = (() => {
@@ -69,11 +69,12 @@ const CopieLocali = (() => {
    *  mai quelli appena arrivati. Vero solo se la copia è scritta: altrimenti le lapidi restano intere.
    *  23/12 (R1, verifica di D): `versioni` = versioni di un record ancora vivo (da parte, rifiutate, coperte). Hanno la loro chiave (id + data) e la data
    *  d'ingresso, al più 3 per id: prima restava una copia per id, la più recente, e la risposta era «scritto» anche se la nuova era stata scartata.
-   *  Una scrittura alla volta: due insieme leggevano lo stesso cestino e la seconda cancellava la prima. */
+   *  Una scrittura alla volta: due insieme leggevano lo stesso cestino e la seconda cancellava la prima. Fra due schede vale `giro`: si scrive solo
+   *  se il cestino è ancora quello letto, nella stessa transazione, se no si rilegge. Vero solo se ogni nuovo arrivato è fra i tenuti. */
   type InCestino = Rec & { entrato?: number };
   let codaCestino: Promise<unknown> = Promise.resolve();
-  function cestino(nuovi: Rec[], versioni = false): Promise<boolean> { const p = codaCestino.then(() => nelCestino(nuovi, versioni)); codaCestino = p; return p; }
-  async function nelCestino(l0: Rec[], versioni: boolean): Promise<boolean> {
+  function cestino(nuovi: Rec[], versioni = false): Promise<boolean> { const p = codaCestino.then(async () => { for (let i = 0; i < 50; i++) { const e = await nelCestino(nuovi, versioni); if (e !== null) return e; } return false; }); codaCestino = p; return p; }
+  async function nelCestino(l0: Rec[], versioni: boolean): Promise<boolean | null> {
     try {
       // lettura fallita (null) ≠ cestino che non c'è (undefined): riscriverlo perderebbe i record di prima
       const k = mioCestino(), c = await richiesta<CopiaLocale | undefined | null>('readonly', s => s.get(k), null);
@@ -85,7 +86,12 @@ const CopieLocali = (() => {
       const l = Array.from(m.values()).sort((a, b) => eta(b) - eta(a)).filter(r => { if (!r.entrato) return true; const n = (quante.get(r.id) || 0) + 1; quante.set(r.id, n); return n <= 3; }), tenuti: Rec[] = [];
       let byte = l.reduce((n, r) => n + (arrivati.has(chiave(r)) ? JSON.stringify(r).length : 0), 0);   // gli arrivati restano sempre: spazio a loro per primi
       for (const r of l) { const b = arrivati.has(chiave(r)) ? 0 : JSON.stringify(r).length; if (!b || byte + b <= CESTINO) { tenuti.push(r); byte += b; } }
-      return await scrivi('cestino', JSON.stringify(tenuti), tenuti.length, k);
+      const [dati, gz] = await comprimi(JSON.stringify(tenuti)), d = await apri(), restati = new Set(tenuti.map(chiave)); if (!d) return false;
+      return await new Promise<boolean | null>(fine => {
+        const t = d.transaction(ST, 'readwrite'), s = t.objectStore(ST), q = s.get(k); let mio = false;
+        q.onsuccess = () => { if (q.result?.giro === c?.giro && q.result?.quando === c?.quando) { mio = true; s.put({ k, quando: Date.now(), tipo: 'cestino', n: tenuti.length, gz, dati, giro: uid() }); } };
+        t.oncomplete = () => fine(mio ? Array.from(arrivati).every(x => restati.has(x)) : null); t.onabort = () => fine(false);
+      });
     } catch (_) { return false; }
   }
   /** Primo accesso su questo dispositivo: il cestino riempito senza account passa all'account, come i dati (Privacy.primaDiUnire). */

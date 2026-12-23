@@ -264,6 +264,8 @@ const Stato = (() => {
   // P0-4 audit 17/12: un record con id e tipo validi che riparaRec non sa usare (evento senza date, versione più nuova) resta fuori
   // dalle viste ma si CONSERVA e si riscrive su Drive e nel backup (esportaTutto). Prima la sync riscriveva dati.json senza di lui.
   const opachi = new Map<string, Rec>();
+  /** R2 (23/12, avvio sicuro): record leggibili ma che facevano cadere una schermata: id → data di quella versione. Restano fuori finché non cambiano o non arriva una versione nuova dell'app. */
+  const guasti = new Map<string, number>(); let inProva = false;
   /** Chiave propria sul disco («parte:<id>»): una copia sana dello stesso record non la copre mai (rilievi di D).
    *  Non si toglie confrontando le date: Drive riporta anche ciò che è appena partito da qui. Dopo 30 giorni, se qui c'è una versione più nuova, passa nel cestino locale. */
   const involucro = (o: Rec): Rec => ({ id: 'parte:' + o.id, type: 'parte', updatedAt: o.updatedAt || 0, da: o, dal: Date.now(), ...(o.acc ? { acc: o.acc } : {}) });
@@ -446,16 +448,23 @@ const Stato = (() => {
         else if (svuoto || spenta) { /* sono i dati che si stanno cancellando: niente ridisegni a metà */ } else if (v.r) this.unisci(v.r);
         else if (v.via) { for (const id of v.via) rec.delete(id); ver++; gen++; notifica(); }
       });
-      const parti: Rec[] = [];
-      for (const x of await DB.apri()) {
+      const parti: Rec[] = [], disco = await DB.apri();
+      for (const x of disco) if (x?.type === 'parte' && x.guasto === VERSIONE) guasti.set(x.da.id, x.updatedAt);
+      for (const x of disco) {
         if (x?.type === 'parte') { parti.push(x); continue; }
+        if (guasti.get(x?.id) === x?.updatedAt) continue;
         const r = riparaRec(x); if (!r) opaco(x); else { ignorato(r); if (!(rec.get(r.id)?.updatedAt! > r.updatedAt)) rec.set(r.id, r); }
       }
+      const scadute: Rec[] = [];
       for (const x of parti) {
-        const o = x.da as Rec, r = riparaRec(o), via = () => DB.rimuovi(['parte:' + o.id]);
-        if (!r && rec.get(o.id)?.updatedAt! >= (o.updatedAt || 0) && Date.now() - (x.dal || 0) > 30 * 86400000) void CopieLocali.cestino([o], true).then(ok => ok ? via() : undefined).catch(() => 0);
-        else if (!r) opaco(o, true); else if (!(rec.get(r.id)?.updatedAt! >= r.updatedAt)) { rec.set(r.id, r); void DB.salva([r]).then(via).catch(() => 0); }
+        const o = x.da as Rec; if (guasti.has(o.id)) { opachi.set(o.id, o); continue; }
+        const r = riparaRec(o), via = () => DB.rimuovi(['parte:' + o.id]);
+        const superato = rec.get(o.id)?.updatedAt! >= (o.updatedAt || 0);
+        if (superato && (r || Date.now() - (x.dal || 0) > 30 * 86400000)) scadute.push(o);
+        else if (!r) opaco(o, true); else { rec.set(r.id, r); void DB.salva([r]).then(via).catch(() => 0); }
       }   // una versione nuova dell'app ha imparato a leggerlo
+      // in un gruppo solo: una alla volta, oltre i 4 MB le ultime facevano uscire le prime, già tolte da parte
+      if (scadute.length) void CopieLocali.cestino(scadute, true).then(ok => ok ? DB.rimuovi(scadute.map(o => 'parte:' + o.id)) : undefined).catch(() => 0);
       ver++;
       // U-004: modifiche rimaste senza conferma all'ultima chiusura → riassorbite (vince la più recente) e riscritte
       try {
@@ -532,6 +541,7 @@ const Stato = (() => {
     /** Salva un record aggiornando updatedAt (serve alla sincronizzazione). */
     /** `prima` = il record com'era: serve a dare un'ora ai soli campi cambiati (UnioneCampi). Per le impostazioni la trova da sé. */
     salva(r: Rec, silenzioso = false, prima?: Rec): Promise<void> {
+      if (inProva) return Promise.resolve();
       const intatto = ORIGINE.get(r) || ORIGINE.get(rec.get(r.id)!); ORIGINE.delete(r);
       if (!riparaRec(r, 0, true)) return rifiuta(r);
       const grezzo = ORIGINE.get(r);
@@ -582,6 +592,9 @@ const Stato = (() => {
         const y = (x as Rec | null)?.type === 'parte' ? x.da as Rec : x;   // da un'altra scheda, o da un file di backup
         let e = riparaRec(y, limite);
         if (!e) { opaco(y); continue; }
+        if (guasti.get(e.id) === e.updatedAt) continue;   // Drive riporta la versione appena messa da parte
+        const g = guasti.has(e.id) && e.updatedAt > guasti.get(e.id)! ? opachi.get(e.id) : null;   // cambiato o eliminato altrove: quella da parte ha finito, passa nel cestino
+        if (g) { guasti.delete(g.id); opachi.delete(g.id); void CopieLocali.cestino([g], true).then(ok => ok ? DB.rimuovi(['parte:' + g.id]) : undefined).catch(() => 0); }
         ignorato(e);
         if (e.deleted && lapideScaduta(e) && !rec.has(e.id)) continue;   // v0.17: lapidi vecchie già ripulite
         const mio = rec.get(e.id);
@@ -619,6 +632,31 @@ const Stato = (() => {
     /** P0-4: come esporta più i record messi da parte (opachi), per ciò che riscrive i dati altrove: Drive e backup. */
     esportaTutto: () => tutto(),
     /** Solo per il file di backup: le versioni da parte che un record di qui, più nuovo, terrebbe fuori da esportaTutto. */
+    /** R2: esegue `f` come se i record `ids` non ci fossero, senza salvare niente. Serve a trovare quello che fa cadere una schermata. */
+    senza(ids: Set<string>, f: () => void): boolean {
+      const tutti = Array.from(rec), era = inProva; inProva = true;
+      for (const id of ids) rec.delete(id); ver++;
+      try { f(); return true; } catch (_) { return false; }
+      finally { rec.clear(); for (const [id, r] of tutti) rec.set(id, r); ver++; inProva = era; }
+    },
+    /** R2: le prove lavorano su copie. Una schermata che cade a metà di una modifica non lascia segni nei record veri. */
+    suCopie<T>(f: () => T): T {
+      const tutti = Array.from(rec); inProva = true;
+      for (const [id, r] of tutti) rec.set(id, copiaRec(r)); ver++;
+      try { return f(); } finally { rec.clear(); for (const [id, r] of tutti) rec.set(id, r); ver++; inProva = false; }
+    },
+    /** R2: mette da parte un record leggibile che fa cadere una schermata. Resta su Drive e nel backup, com'è. */
+    async guasta(id: string): Promise<void> {
+      const r = rec.get(id); if (!r) return; const o = intero(r);
+      rec.delete(id); opachi.set(id, o); guasti.set(id, o.updatedAt); ver++; gen++;
+      await DB.salva([{ ...involucro(o), guasto: VERSIONE }]);
+    },
+    daParte: (): Rec[] => Array.from(guasti.keys()).flatMap(i => rec.has(i) ? [] : opachi.get(i) || []),
+    /** «Rimetti»: il record torna, si riprova. */
+    async rimetti(id: string): Promise<void> {
+      const o = opachi.get(id), r = o && riparaRec(o); if (!r || !guasti.has(id)) return;
+      opachi.delete(id); guasti.delete(id); rec.set(id, r); ver++; gen++; await DB.salva([r]); await DB.rimuovi(['parte:' + id]); notifica();
+    },
     /** Id dei record da parte di un altro account (Privacy.primaDiUnire): esportaTutto li manderebbe nel Drive sbagliato. */
     daParteAltrui: (e: string): string[] => Array.from(opachi.values()).filter(o => o.acc && o.acc !== e).map(o => o.id),
     superate: (): Rec[] => Array.from(opachi.values()).filter(o => rec.get(o.id)?.updatedAt! >= (o.updatedAt || 0)).map(involucro),

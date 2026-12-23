@@ -129,6 +129,10 @@ with sync_playwright() as p:
     ok('tok-finto' not in r['fuori'], 'U-042: nessuna funzione pubblica di Drive restituisce il token (%r)' % r['fuori'][:12])
     ok(not any('tok-finto' in x['auth'] for x in rete['ntfy']), 'U-042: Drive.api non manda il token di Google a un altro host (ntfy.sh: %s)' % [x['auth'][:20] for x in rete['ntfy']])
     ok(r['esito'] != 'inviata', 'U-042: Drive.api verso un host non Google è rifiutata (%s)' % r['esito'][:80])
+    # 23/12 (difetto ALTO): senza un account collegato non parte niente, nemmeno verso Google. Poi si collega l'account del token
+    r = pg.evaluate("() => { Drive.stato.email = ''; return Drive.firma('https://www.googleapis.com/drive/v3/about').then(() => 'inviata', e => e.message); }")
+    ok(r == 'NOLOGIN' and not rete['google'], 'U-042: senza account collegato Drive.firma non manda niente (%s)' % r)
+    pg.evaluate("() => { Drive.stato.email = 'prova@example.com'; }")
     r = pg.evaluate("""async () => { const out = {}; try { const x = await Drive.firma('https://www.googleapis.com/drive/v3/about'); out.google = x.status; } catch (e) { out.google = String(e.message || e); }
       try { await Drive.firma('https://ntfy.sh/imc-r6'); out.altro = 'inviata'; } catch (e) { out.altro = String(e.message || e); }
       try { await Drive.firma('https://www.googleapis.com.example.org/x'); out.simile = 'inviata'; } catch (e) { out.simile = String(e.message || e); }

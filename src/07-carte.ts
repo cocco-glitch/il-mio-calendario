@@ -307,6 +307,16 @@ const rispostaDi = (c: Carta, rev: boolean) => c.tipo === 'cloze' ? (c.f.match(/
 const domandaDi = (c: Carta, rev: boolean) => c.tipo === 'cloze' ? htmlCarta(c.f, 'nascondi') : htmlCarta(rev ? partiCarta(c)[0] : c.f);
 const testoPiano = (s: string) => s.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
 const normRisp = (s: string) => norm(testoPiano(s)).replace(/[.;:!?]+$/, '').replace(/,/g, '.').replace(/\s+/g, ' ').trim();
+/** «Scelta»: tre risposte sbagliate a caso, prima dallo stesso mazzo (stessa materia), poi dalle altre. 23/12: si ferma alla terza; preparava le risposte di tutte
+ *  le carte a ogni carta (37 ms con 2.000, CPU 4×). */
+function altreRisposte(c: Carta, rev: boolean, giusta: string): string[] {
+  const out: string[] = [], viste = new Set([normRisp(giusta)]);
+  for (const l of [() => Carte.voci([c.mazzo]), () => Carte.voci()]) for (const y of out.length < 3 ? mescolaU(l()) : []) {
+    const r = y.c.id === c.id ? '' : rispostaDi(y.c, rev), n = r && normRisp(r); if (!n || viste.has(n)) continue;
+    viste.add(n); if (out.push(r) === 3) break;
+  }
+  return out;
+}
 
 // ---------- Sessione di ripasso ----------
 type VoceCarta = ReturnType<typeof Carte.coda>[number];
@@ -423,7 +433,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
       return h('div.carte-voti', null, [1, 2, 3, 4].map(g => h('button.voto.voto-' + g, { onclick: () => avanti(g) }, h('b', null, nomi[g - 1]), h('small', null, testoIv(iv[g - 1])))));
     };
     const giustaS = rispostaDi(c, x.rev), base = modo === 'auto' ? modoAuto(x) : modo;
-    const altreS = base === 'scelta' ? Array.from(new Set(Carte.voci([c.mazzo]).concat(Carte.voci()).filter(y => y.c.id !== c.id).map(y => rispostaDi(y.c, x.rev)).filter(r => r && normRisp(r) !== normRisp(giustaS)))) : [];
+    const altreS = base === 'scelta' ? altreRisposte(c, x.rev, giustaS) : [];
     const modoQui: ModoCarte = base === 'scelta' && altreS.length < 2 ? 'gira' : base;   // poche carte simili: questa si gira
     modoOra = modoQui;   // 4a: nel log va il modo effettivo di questa carta
     if (modo === 'auto') etich.append(' · ' + modoQui);   // con Auto si vede quale modo tocca a questa carta
@@ -439,9 +449,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
       carta.addEventListener('pointerup', rilascia); carta.addEventListener('pointercancel', rilascia);
       area.appendChild(sotto);
     } else if (modoQui === 'scelta') {
-      const giusta = giustaS, altre = altreS;
-      const stesso = new Set(Carte.voci([c.mazzo]).map(y => rispostaDi(y.c, x.rev)));
-      const ms = mescolaU(altre), opz = mescolaU(ms.filter(x => stesso.has(x)).concat(ms.filter(x => !stesso.has(x))).slice(0, 3).concat([giusta]));
+      const giusta = giustaS, opz = mescolaU([...altreS, giusta]);
       const forme = ['▲', '◆', '●', '■'];
       const lista = h('div.carte-opzioni', null, opz.map((o, k) => h('button.opzione.op-' + k, { onclick: (e: Event) => {
         const ok = o === giusta; lista.querySelectorAll('button').forEach((b, q) => { (b as HTMLButtonElement).disabled = true; if (opz[q] === giusta) b.classList.add('giusta'); });

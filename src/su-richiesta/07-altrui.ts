@@ -1,6 +1,6 @@
 // 07-altrui.ts — 22/12/2026: la parte di Privacy (06-privacy.ts) che serve di rado, fuori da app.js: record di un altro account (pulizia per chi non è
 // il proprietario), uscita forzata di un dispositivo scollegato (C-6, D-12) ed elenco dei dispositivi. Ospite del chunk
-// lettore-file.js, dove c'è spazio; si carica con Privacy.conAltrui(). Test: zerotoken.py, riparo_account.py.
+// fonti-indice.js, dove c'è spazio (dal 23/12; prima lettore-file.js); si carica con Privacy.conAltrui(). Test: zerotoken.py, riparo_account.py.
 const Altrui = (() => {
   /** Id delle schede, dei sotto-step e dei pacchetti del programma del proprietario (dal sito). */
   let idSito: Promise<{ pk: Set<string>; voci: Set<string>; titoli: Set<string> }> | null = null;
@@ -40,25 +40,61 @@ const Altrui = (() => {
   let chiesto = false;   // la domanda sull'audio, una volta per apertura
   /** D-12 (22/12): si svuota solo se su Drive c'è tutto: un'immagine o un PDF non caricato (Drive in errore) si perdeva. Ritorna che cosa manca ancora
    *  ('' = svuotato). L'audio che l'utente ha scelto di non caricare non partirà mai: lì decide lui. */
-  async function scollega(): Promise<string> {
+  /** `file`, `dir` = dati.json su Drive e la sua cartella, letti prima di svuotare. */
+  async function scollega(file: string, dir: string, subito = false): Promise<string> {
+    const io = Privacy.idDispositivo();
+    if (!subito) { const manca = await daSalvare(); if (manca) return manca; }
+    await Privacy.svuotaAccount(); localStorage.removeItem('imc-dispositivo');   // C-7 (22/12): chi rientra di proposito è un dispositivo nuovo nell'elenco; col vecchio id veniva cacciato a ogni accesso
+    Blocco.svuotato(); await conferma(io, file, dir);
+    Drive.logout(); avviso('Questo dispositivo è stato scollegato dal tuo account: dati locali cancellati. Se vedi ancora un programma di studio, è quello pubblicato nel sito.', 12000); return '';
+  }
+  /** A dati già cancellati: una riga nella propria scheda su Drive («cancellato il…»), sul file di Drive com'è. Da qui non parte nessun dato. Se non riesce, l'elenco resta «in attesa». */
+  async function conferma(io: string, file: string, dir: string): Promise<void> {
+    if (file) for (let n = 0; n < 3; n++) {   // rilievo di D: con un 412 o un 503 non riprovava più, e l'elenco restava per sempre in attesa
+      if (n) await new Promise(r => setTimeout(r, n * 2500));
+      try {
+        const firma = await Drive.firmaDati(file), j = JSON.parse(await Drive.scaricaTesto(file)), d = (Array.isArray(j) ? j : j.records).find((r: Rec) => r.id === io) as Dispositivo | undefined; if (!d) return;
+        d.vuoto = new Date().toISOString(); d.updatedAt = Math.max(Date.now(), (d.updatedAt || 0) + 1);
+        if (await Drive.firmaDati(file) !== firma) continue;   // un altro dispositivo ha appena scritto: si riparte dal suo
+        await Drive.carica('dati.json', dir, JSON.stringify(j), 'application/json', file); return;
+      } catch (e) { console.warn('Scollegato, conferma non scritta', e); }
+    }
+  }
+  async function daSalvare(): Promise<string> {
     await Privacy.conProteggi(); const q = await Proteggi.soloQui(), spento = imp().audioSuDrive === false; q.pdf = pdfDaCopiare() ? q.pdf : 0;   // non i PDF senza più un libro
     const cosa = Proteggi.elenco(spento ? { ...q, audio: 0 } : q); if (cosa) return cosa;
     if (q.audio) {
       const audio = Proteggi.elenco(q); if (chiesto) return audio; chiesto = true;
       if (await chiedi('Dispositivo scollegato', [{ testo: 'Cancella anche l’audio', valore: 'si', pericolo: true }], 'Il tuo account è stato scollegato da qui e i dati vanno cancellati. Solo su questo dispositivo c’è: ' + audio + ', perché il caricamento su Drive è spento. Per tenerlo, annulla e riaccendilo in Altro › Dati e backup.') !== 'si') return audio;
     }
-    await Privacy.svuotaAccount(); localStorage.removeItem('imc-dispositivo');   // C-7 (22/12): chi rientra di proposito è un dispositivo nuovo nell'elenco; col vecchio id veniva cacciato a ogni accesso
-    Drive.logout(); avviso('Questo dispositivo è stato scollegato dal tuo account: dati locali cancellati.', 10000); return '';
+    return '';
   }
+  /** S1 (23/12): due modi. «Subito» chiede una seconda conferma che dice che cosa si perde. */
+  async function chiediScollega(d: Dispositivo): Promise<void> {
+    let s = d.revocato ? 'subito' : await chiedi('Scollegare «' + d.nome + '»?', [
+      { testo: 'Salva e scollega', valore: 'salva', consigliata: true, sotto: 'È tuo: manda tutto su Drive, poi cancella ed esce.' },
+      { testo: 'Scollega subito', valore: 'subito', pericolo: true, sotto: 'È perso o rubato: cancella senza mandare niente.' }], 'Succede alla prossima apertura dell’app su quel dispositivo, con internet.');
+    if (s === 'subito' && await chiedi('Scollegare subito «' + d.nome + '»?', [{ testo: 'Scollega subito', valore: 'si', pericolo: true }],
+      'Si perde ciò che è stato fatto lì e non è su Drive (ultimo accesso: ' + quando(d.ultimo) + '). '
+        + 'Succede solo se l’app si apre lì con internet e l’accesso Google valido: aspetta di leggere qui «cancellato», poi chiudi la sua sessione Google. Fino ad allora bloccalo con Dov’è o Trova il mio dispositivo. Se lì l’app non è aggiornata, prima manda tutto su Drive.') !== 'si') s = null;
+    if (!s) return;
+    d.revocato = s === 'subito' ? 'subito' : true; d.chiesto = new Date().toISOString(); await Stato.salva(d); disegna();
+  }
+  /** Dopo 3 giorni la conferma può non arrivare più (l'app non si apre, o la scrittura è fallita): chi aspetta per chiudere la sessione deve saperlo. */
+  const attesa = (d: Dispositivo) => Date.now() - (Date.parse(d.chiesto || '') || d.updatedAt) > 3 * 864e5 ? ' · conferma non arrivata: puoi chiudere la sua sessione Google. I dati già lì possono esserci ancora' : ' · da scollegare: aspetto che apra l’app';
+  const quando = (g: string) => new Date(g).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   /** Altro → I miei dati: dispositivi riconosciuti. */
   function dispositivi(): HTMLElement {
     const mio = Privacy.idDispositivo();
     const lista = Stato.tutti<Dispositivo>('dispositivo').sort((a, b) => b.ultimo < a.ultimo ? -1 : 1);
+    const cb = h('input', { type: 'checkbox', 'aria-label': 'Chiedi di entrare dopo 14 giorni', checked: Blocco.acceso(), onchange: () => void Blocco.accendi(cb.checked) }) as HTMLInputElement;
+    const blocco = h('div', { 'data-blocco': '' }, h('div.widget-riga', null, h('span.nome', null, 'Chiedi di entrare dopo 14 giorni'), h('label.interruttore', null, cb, h('span'))),
+      h('div.tenue.piccolo', null, 'Se per 14 giorni non riesce un accesso a Google, l’app nasconde i dati finché non entri. Non cancella niente. Vale per tutti i tuoi dispositivi. Senza internet resti fuori anche tu. È una barriera, non una cifratura: chi è esperto può aggirarla, e se la sessione Google è aperta si entra.'));
     return scheda('Dispositivi riconosciuti',
       h('div.tenue.piccolo', null, 'Vedono i tuoi dati solo i dispositivi con il tuo account Google. Uno scollegato, alla prossima apertura, cancella i dati ed esce.'),
       ...lista.map(d => h('div.cq-fonte', null, h('span', null, d.id === mio ? '📍' : d.revocato ? '⛔' : '📱'),
-        h('span', null, h('b', null, d.nome + (d.id === mio ? ' (questo)' : '')), h('span.tenue.piccolo', null, ' · ultimo accesso ' + new Date(d.ultimo).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (d.revocato ? ' · scollegato' : '')),
-          d.id !== mio && !d.revocato ? h('div', null, h('button.btn-testo', { onclick: async () => { if (await chiedi('Scollegare «' + d.nome + '»?', [{ testo: 'Scollega', valore: 'si', pericolo: true }], 'Alla prossima apertura cancellerà i tuoi dati ed uscirà dall\'account.') === 'si') { d.revocato = true; Stato.salva(d); disegna(); } } }, 'Scollega questo dispositivo')) : null))));
+        h('span', null, h('b', null, d.nome + (d.id === mio ? ' (questo)' : '')), h('span.tenue.piccolo', null, ' · ultimo accesso ' + quando(d.ultimo) + (d.vuoto ? ' · cancellato il ' + quando(d.vuoto) : d.revocato ? attesa(d) : '')),
+          d.id !== mio && d.revocato !== 'subito' && !d.vuoto ? h('div', null, h('button.btn-testo', { 'data-scollega': '', onclick: () => void chiediScollega(d) }, d.revocato ? 'Scollega subito' : 'Scollega questo dispositivo')) : null))), blocco);
   }
   return { pulisci, scollega, dispositivi };
 })();

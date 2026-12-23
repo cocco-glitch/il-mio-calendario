@@ -141,7 +141,7 @@ const Drive = (() => {
     } catch (_) { return false; }
     if (!e || uscito) return false;
     if (stato.email && e.toLowerCase() !== stato.email.toLowerCase()) { scarto = 'altro'; avviso(ALTRO_ACCOUNT, 8000); return false; }
-    token = r.access_token; scadenzaToken = Date.now() + (r.expires_in - 60) * 1000; lettura = haLettura(r); chi = e; scarto = ''; return true;
+    token = r.access_token; scadenzaToken = Date.now() + (r.expires_in - 60) * 1000; lettura = haLettura(r); chi = e; scarto = ''; silenziosi.forEach(f => f(true)); silenziosi.clear(); return true;
   }
   const ALTRO_ACCOUNT = 'Hai scelto un altro account Google: entra con quello di prima.';
   /** Accesso non riuscito: dice perché. */
@@ -152,12 +152,15 @@ const Drive = (() => {
     cambia(stato.email ? 'attesa' : 'spento', scarto === 'altro' ? ALTRO_ACCOUNT : scarto ? 'Google non ha detto quale account hai scelto: riprova.' : stato.email ? 'Tocca per accedere di nuovo a Google.' : '');
   }
 
+  /** 23/12: il client di Google ha una risposta sola. Con due richieste insieme (la sync e un tocco) la prima aspettava 20 secondi e poi diceva «Tocca per accedere
+   *  di nuovo» con il token già buono. Un token controllato vale per tutti i rinnovi silenziosi in attesa. */
+  const silenziosi = new Set<(si: boolean) => void>();
   /** Ottiene un token. interattivo=false prova in silenzio (sessione Google già attiva). */
   async function accedi(interattivo: boolean): Promise<boolean> {
     await script('https://accounts.google.com/gsi/client'); scarto = '';
     // 16/12: Google a volte non risponde al rinnovo (app installata su iPhone): senza tempo massimo «Sincronizzo…» restava per sempre
     return new Promise(ok => {
-      setTimeout(() => ok(false), interattivo ? 18e4 : 2e4);
+      setTimeout(() => ok(false), interattivo ? 18e4 : 2e4); if (!interattivo) silenziosi.add(ok);
       if (!client) client = google.accounts.oauth2.initTokenClient({ client_id: G_CLIENT_ID, scope: G_SCOPE, callback: () => { /* impostata sotto */ } });
       client.callback = (r: any) => {
         // 20/12 (ponte v-b): con il consenso granulare di Google si può concedere solo drive.file; allora la PWA non vede i file di Claude
@@ -189,8 +192,11 @@ const Drive = (() => {
     if (IN_ARTEFATTO) { await caricaChunk('artefatto.js', () => typeof Artefatto !== 'undefined'); return Artefatto.drive(indirizzo, opz); }
     const u = new URL(String(indirizzo));
     if (u.origin !== GOOGLE_API) throw new Error('Richiesta con l\'accesso Google verso un altro sito rifiutata (' + u.origin + ').');
-    const t = await tokenValido(false);
-    if (stato.email && chi.toLowerCase() !== stato.email.toLowerCase()) token = '';   // ultimo controllo, nell'unico punto da cui si esce: due accessi insieme con due account
+    // 23/12 (difetto ALTO trovato da D): la richiesta è dell'account di quando è nata. Se mentre aspettava il token si è usciti o entrati con un altro, non parte:
+    // un file di UNO finiva nel Drive di DUE. Senza un account collegato non parte niente
+    const io = stato.email; if (!io) throw new Error('NOLOGIN');   // e non chiede nemmeno il token: rubava la risposta di Google a chi stava entrando
+    const t = await tokenValido(false); if (stato.email !== io) throw new Error('NOLOGIN');
+    if ( chi.toLowerCase() !== stato.email.toLowerCase()) token = '';   // ultimo controllo, nell'unico punto da cui si esce: due accessi insieme con due account
     if (!t || !token) throw new Error('NOLOGIN');
     // 16/12: tempo massimo solo per le richieste brevi; mai per caricare o scaricare un file (un PDF grande ci mette minuti: «Fetch is aborted»)
     const r = await fetch(u.toString(), { signal: opz.body || u.searchParams.has('alt') || u.pathname.endsWith('/export') ? undefined : AbortSignal.timeout?.(45e3), ...opz, headers: { ...(opz.headers || {}) as Record<string, string>, Authorization: 'Bearer ' + t } });
@@ -377,6 +383,7 @@ const Drive = (() => {
         stato.email = email; LS.set('email', stato.email);
         if (typeof Studio !== 'undefined') { if (hh !== HASH_PROPRIETARIO) Studio.togliSito(); else Studio.caricaDalSito(); }
       }
+      const io = stato.email, stesso = (): void => { if (stato.email !== io) throw new Error('NOLOGIN'); };   // uscito o cambiato account a metà: niente di ciò che segue è suo
       await preparaCartelle();
 
       let doppi = noto && idDati ? [] : await ritrova(), uniti = 0;   // alla prima sync dell'apertura e quando il file non c'è più
@@ -401,6 +408,7 @@ const Drive = (() => {
           // file scritto da un'app più nuova: lo leggo ma non lo sovrascrivo mai
           if (!Array.isArray(j) && Number(j.schemaVersion) > SCHEMA) solaLettura = true;
         }
+        stesso();   // «Esci» durante il download: i dati dell'account di prima non rientrano, e primaDiUnire('') non svuota
         // 2. unisco (vince l'updatedAt più alto, per record)
         // v0.44 privacy: mai unire record di un altro account; dispositivo riconosciuto; pulizia di ciò che non è suo
         if (Privacy.accLocale() !== stato.email.toLowerCase() && await Privacy.primaDiUnire(stato.email)) {
@@ -413,6 +421,13 @@ const Drive = (() => {
         const suDrive = new Map(remoti.map(r => [r.id, r.updatedAt || 0]));   // C-8: compresi quelli di un altro account, se no il file intero ripartiva a ogni apertura
         remoti = remoti.filter(r => !(r as any).acc || (r as any).acc === stato.email.toLowerCase());
         if (!invariato) Stato.unisci(remoti);
+        if (Privacy.scollegato() === 'subito') {   // S1 (23/12): perso o rubato, da qui non parte più niente
+          const f = idDati, dir = idCartella('dati');
+          await Privacy.conAltrui().then(() => Altrui.scollega(f, dir, true), async () => {   // anche senza il chunk
+            await Privacy.svuotaAccount(); localStorage.removeItem('imc-dispositivo'); logout(); avviso('Questo dispositivo è stato scollegato dal tuo account: dati locali cancellati.', 10000);
+          });
+          return;
+        }
         if (doppi.length) { const u = await Doppioni.unisci(doppi.splice(0), stato.email); uniti += u.n; daRinominare.push(...u.dopo); }   // il file in più si rinomina solo dopo aver spedito l'unione
         const scollegato = Privacy.scollegato();   // C-6 (22/12): prima si spedisce ciò che è solo qui, poi si svuota (sotto)
         if (!scollegato) Privacy.dispositivo();
@@ -425,7 +440,7 @@ const Drive = (() => {
         if (solaLettura) { noto = null; break; }
         // 3. se ho qualcosa di più nuovo del remoto, ricarico
         const remotiMap = invariato && base ? base.agg : suDrive;
-        quando = Date.now(); spedito = improntaDati();
+        stesso(); quando = Date.now(); spedito = improntaDati();
         const miei = Stato.esportaTutto();   // P0-4: anche i record messi da parte, se no dati.json li perde
         const daSpedire = miei.some(r => (r.updatedAt || 0) > (remotiMap.get(r.id) || 0));
         if (!daSpedire && idDati) { noto = firma ? { firma, agg: remotiMap, gen: Stato.generazione, email: stato.email } : null; break; }
@@ -434,7 +449,7 @@ const Drive = (() => {
         if (testoRemoto) await backupSeServe(testoRemoto);
         const testo = JSON.stringify({ formato: 'il-mio-calendario', versione: 1, schemaVersion: SCHEMA, salvatoIl: new Date().toISOString(), records: miei });
         const nuovo = !idDati, scritto = await caricaMeta('dati.json', idCartella('dati'), testo, 'application/json', idDati || undefined);
-        idDati = scritto.id;
+        stesso(); idDati = scritto.id;
         LS.set('idDati', idDati);
         // U-182: Drive ora contiene esattamente «miei»; senza version/modifiedTime nella risposta il prossimo sync è completo
         noto = scritto.version && scritto.modifiedTime ? { firma: firmaDi(scritto), agg: new Map(miei.map(r => [r.id, r.updatedAt || 0])), gen: Stato.generazione, email: stato.email } : null;
@@ -443,9 +458,10 @@ const Drive = (() => {
       }
       if (uniti) await Doppioni.rinomina(solaLettura ? [] : daRinominare);
       if (Privacy.scollegato() && !(solaLettura && nonSpediti(stato.email))) {
-        await Privacy.conAltrui(); const manca = await Altrui.scollega(); if (manca) cambia('errore', 'Dispositivo scollegato, ma non ancora su Drive: ' + manca + '. Riprovo alla prossima sincronizzazione, poi cancello i dati da qui.');
+        await Privacy.conAltrui(); const manca = await Altrui.scollega(idDati, idCartella('dati')); if (manca) cambia('errore', 'Dispositivo scollegato, ma non ancora su Drive: ' + manca + '. Riprovo alla prossima sincronizzazione, poi cancello i dati da qui.');
         return;
       }
+      Blocco.entrato();
       LS.set('spedito', { e: stato.email.toLowerCase(), f: solaLettura ? '' : spedito, t: quando });
       applicaTema();
       if (solaLettura) {
@@ -468,7 +484,7 @@ const Drive = (() => {
     } finally {
       inCorso = false; if (stato.sync !== 'ok') finePrima();   // riuscita: la chiude l'unione del ponte (sopra)
       // la modifica arrivata durante il caricamento non è in «miei»: si riparte solo se la sync è andata bene (offline o accesso scaduto riprovano da sé)
-      if (ancora) { ancora = false; if (stato.sync === 'ok') programma(); }
+      if (ancora) { ancora = false; if (stato.sync === 'ok') programma(); else if (!stato.email && token) void sincronizza(false); }   // entrato mentre finiva la sync dell'account di prima
     }
   }
 
@@ -526,7 +542,7 @@ const Drive = (() => {
   /** v0.57 (A6): al cambio account le cartelle e dati.json in cache sono dell'account precedente. */
   function dimenticaCartelle(): void { cartelle = {}; idDati = ''; noto = null; LS.set('cartelle', {}); LS.set('idDati', ''); }
   function logout(): void {
-    clearTimeout(timerSync); uscito = true;   // U-008: prima il timer della sync restava vivo e riprendeva il token da solo
+    clearTimeout(timerSync); uscito = true; silenziosi.forEach(f => f(false)); silenziosi.clear();   // chi aspettava il token dell'account che esce non riceve quello del prossimo. U-008: prima il timer della sync restava vivo e riprendeva il token da solo
     if (token) { try { google.accounts.oauth2.revoke(token, () => { /* ok */ }); } catch (_) { /* niente */ } }
     token = chi = scarto = ''; stato.email = ''; stato.ultimoSync = 0; noto = null;
     LS.set('email', ''); LS.set('ultimoSync', 0);

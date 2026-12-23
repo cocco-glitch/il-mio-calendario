@@ -691,7 +691,7 @@ function vistaAltro(): HTMLElement {
     case 'aspetto': return h('div.pagina.sotto', null, sezioneAspetto(salvaImp));   // Fase 1 punto 6 (19/12): 38 → 7 controlli
     case 'studio': return h('div.pagina.sotto', null, Dominio.sezione(), sezioneStudio(salvaImp), Spiega.sezione(), h('details.personalizza', null, h('summary', null, 'Avanzate', icona('dx', 18)), Regole.sezioneAltro()));   // v0.60: il raro in «Avanzate»   // v0.52: profilo e materie
     case 'calendario': return h('div.pagina.sotto', null, scheda('Categorie', cats, nuovaCat), sezioneNotifiche(salvaImp), sezioneCalendari(salvaImp));
-    case 'dati': return h('div.pagina.sotto', null, sezDrive, sezDati, versione);
+    case 'dati': return h('div.pagina.sotto', null, Sicuro.riga(), sezDrive, sezDati, versione);
   }
   const nTask = Stato.tutti<Task>('task').filter(t => !t.fatto).length;
   const tessera = (sch: Scheda, ic: string, tit: string, sotto: string, cls: string) =>

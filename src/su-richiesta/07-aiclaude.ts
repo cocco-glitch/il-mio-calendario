@@ -28,14 +28,44 @@ const AiClaude = (() => {
   const modello = () => (della(ls(KM)) || MODELLI[0])[0];
   const tetto = () => { const n = parseFloat(ls(KT)); return isFinite(n) && n >= 0 ? n : 2; };
   const oggiK = () => ymd(new Date());
-  type Uso = { giorno: string; dollari: number; chiamate: number; tin: number; tout: number };
-  function uso(): Uso { try { const u = JSON.parse(ls(KU) || '{}'); if (u.giorno === oggiK()) return u; } catch (_) { /* nuovo giorno */ } return { giorno: oggiK(), dollari: 0, chiamate: 0, tin: 0, tout: 0 }; }
-  /** `tin` = token d'ingresso pesati come li fattura Anthropic: letti dalla cache ×0,1, scritti in cache ×1,25. */
-  function conta(mod: string, tin: number, tout: number): void {
-    const p = della(mod) || MODELLI[0], u = uso();
-    u.dollari += (tin * p[2] + tout * p[3]) / 1e6; u.chiamate++; u.tin += tin; u.tout += tout;
-    try { localStorage.setItem(KU, JSON.stringify(u)); } catch (_) { /* pieno */ }
+  /** `pren` = richieste in corso: [dollari al massimo, da quando]; `lavori` = quante per ruolo. In localStorage: il conto è uno solo per tutte le schede. */
+  type Uso = { giorno: string; dollari: number; chiamate: number; tin: number; tout: number; pren: Record<string, [number, number]>; lavori: Record<string, number> };
+  const scrivi = (u: Uso) => { try { localStorage.setItem(KU, JSON.stringify(u)); } catch (_) { /* pieno */ } };
+  const num = (x: unknown) => typeof x === 'number' && x > 0 && x < 1e15 ? x : 0;
+  /** La spesa di oggi. Un registro rovinato perde solo le voci che non sono numeri. Una prenotazione aperta passa la mezzanotte; scaduta (scheda chiusa a metà) vale
+   *  come spesa, perché Anthropic può averla fatturata. */
+  function uso(): Uso {
+    let v: Partial<Uso> = {}; try { v = JSON.parse(ls(KU)) || {}; } catch (_) { /* si riparte */ }
+    const o: Partial<Uso> = v.giorno === oggiK() ? v : {}, pren: Uso['pren'] = {}, lavori: Uso['lavori'] = {}; let dollari = num(o.dollari);
+    for (const [k, n] of Object.entries(o.lavori || {})) if (num(n)) lavori[k] = n;
+    for (const [k, x] of Object.entries(v.pren || {})) if (num(x?.[0]) && num(x[1])) { if (Math.abs(Date.now() - x[1]) < SCADE) pren[k] = x; else dollari += x[0]; }
+    return { giorno: oggiK(), dollari, chiamate: num(o.chiamate), tin: num(o.tin), tout: num(o.tout), pren, lavori };
   }
+  /** Leggere e riscrivere il conto è una mossa sola anche fra due schede. */
+  const insieme = async <T>(f: () => T): Promise<T> => navigator.locks ? await navigator.locks.request('imc-spesa', f) as T : f();
+  /** `tin` = token d'ingresso pesati come li fattura Anthropic: letti dalla cache ×0,1, scritti in cache ×1,25. */
+  function conta(u: Uso, mod: string, ruolo: string, tin: number, tout: number): void {
+    const p = della(mod) || MODELLI[0];
+    u.dollari += (tin * p[2] + tout * p[3]) / 1e6; u.chiamate++; u.tin += tin; u.tout += tout;
+    const r = LAVORI[ruolo] || 'per scrivere'; u.lavori[r] = (u.lavori[r] || 0) + 1;
+  }
+  const errore = (msg: string, extra: object = {}) => Object.assign(new Error(msg), extra);
+  // R5 (23/12, D-7): il tetto si prenota prima di partire, per il caso peggiore (tutta la risposta permessa). Prima si guardava solo la spesa già fatta: dieci
+  // richieste insieme con 0,70 $ ne spendevano 3,20. Vicino al tetto la risposta si accorcia, sotto MINIMO non si parte. Test: spesa_ai.py
+  const USCITA = 16000, MINIMO = 4000, SCADE = 3e5;   // SCADE: oltre l'attesa massima di una risposta (4 minuti)
+  function prenota(corpo: CorpoC, attese = 0): [string, number] {   // `attese` = token previsti dal chiamante: sotto quelli la risposta uscirebbe tagliata, e si pagherebbe lo stesso
+    if (!tetto()) throw errore('Tetto di spesa a 0: Claude è spento. Lo alzi in Altro › Studio e AI.');
+    const minimo = Math.min(USCITA, Math.max(MINIMO, attese));
+    const u = uso(), p = corpo.fallbacks ? MODELLI[0] : della(corpo.model)!; let foto = 0;
+    const testo = JSON.stringify([corpo.system, corpo.messages, corpo.output_config], (k, v) => k === 'data' ? (foto++, '') : v), dentro = (testo.length / 3 + 500 + foto * 2500) * 1.25 * p[2] / 1e6;
+    const impegnati = Object.values(u.pren).reduce((n, x) => n + x[0], 0);
+    const parole = (d: number) => Math.min(USCITA, Math.floor((tetto() - d - dentro) * 1e6 / p[3]));
+    if (parole(u.dollari) >= MINIMO && parole(u.dollari) < minimo) throw errore('Quello che resta oggi non basta per questo lavoro (' + dollari(u.dollari) + ' spesi su ' + dollari(tetto()) + '): riprova domani, o alza il tetto.');
+    if (parole(u.dollari) < minimo) throw errore('Tetto di spesa di oggi raggiunto (' + dollari(u.dollari) + ' su ' + dollari(tetto()) + '): riprova domani, o alzalo in Altro › Studio e AI.', { riprovaIl: new Date(new Date().setHours(24, 0, 5, 0)).getTime() });
+    const n = parole(u.dollari + impegnati); if (n < minimo) throw errore('Tetto di spesa impegnato da altre richieste: riprovo.', { transitorio: true, riprovaIl: Date.now() + 30e3 });
+    const id = uid(), d = dentro + n * p[3] / 1e6; corpo.max_tokens = n; u.pren[id] = [d, Date.now()]; scrivi(u); return [id, d];
+  }
+  const LAVORI: Record<string, string> = { revisiona: 'per rivedere', veloce: 'risposte brevi', micro: 'risposte brevi', visione: 'su immagini' };
   const dollari = (x: number) => x < 0.01 ? '< 0,01 $' : x.toFixed(2).replace('.', ',') + ' $';
 
   type Parte = { type?: string; text?: string; image_url?: { url?: string } };
@@ -63,7 +93,6 @@ const AiClaude = (() => {
     if (o.type === 'object' && o.properties) { o.additionalProperties = false; o.required = Object.keys(o.properties as Schema); }
     return o;
   }
-  const errore = (msg: string, extra: object = {}) => Object.assign(new Error(msg), extra);
 
   async function manda(url: string, corpo: CorpoC, k: string): Promise<{ res: Response; j: RispC }> {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 240e3);
@@ -73,34 +102,42 @@ const AiClaude = (() => {
       const res = await fetch(url, { method: 'POST', headers: intest, body: JSON.stringify(corpo), signal: ctl.signal });
       return { res, j: await res.json().catch(() => ({})) };
     } catch (e) {
-      throw errore(navigator.onLine === false ? 'Sei offline.' : e instanceof Error && e.name === 'AbortError' ? 'Claude non ha risposto in 4 minuti.' : 'Claude non raggiungibile (rete).', { transitorio: true, riprovaIl: Date.now() + 30e3, fase: 'errore_rete' });
+      throw errore(e instanceof Error && e.name === 'AbortError' ? 'Claude non ha risposto in 4 minuti.' : 'Claude non raggiungibile (rete).', { transitorio: true, riprovaIl: Date.now() + 30e3, fase: 'errore_rete' });
     } finally { clearTimeout(t); }
   }
 
   /** Una chiamata per l'app: stessa forma di risposta del router (testo, j, prov, modello, uso). */
-  async function invia(url: string, msgs: MsgC[], ruolo: string, o: { evita?: string; schema?: object; economico?: boolean } | undefined, comeJson: boolean, json: (t: string) => unknown): Promise<{ testo: string; prov: 'claude'; modello: string; uso: { in: number; out: number }; j?: unknown }> {
+  async function invia(url: string, msgs: MsgC[], ruolo: string, o: { evita?: string; schema?: object; economico?: boolean; attese?: number } | undefined, comeJson: boolean, json: (t: string) => unknown): Promise<{ testo: string; prov: 'claude'; modello: string; uso: { in: number; out: number }; j?: unknown }> {
     const k = chiave(); if (!k) throw errore('Manca la chiave Claude: inseriscila in Altro › Studio e AI.');
-    const u = uso(); if (u.dollari >= tetto()) throw errore('Tetto di spesa di oggi raggiunto (' + dollari(u.dollari) + ' su ' + dollari(tetto()) + '): riprova domani, o alza il tetto in Altro › Studio e AI › Spiegazioni AI', { riprovaIl: new Date(new Date().setHours(24, 0, 5, 0)).getTime() });
     // 15/12 (voce 116, utente): l'interprete di promemoria ed eventi chiede `economico`: Haiku (≈ 0,00009 $ a frase invece di ≈ 0,0034 $ con Opus)
     let f = o && o.economico ? HAIKU : fam(modello()); if (o && o.evita && fam(o.evita) === f) f = f === SONNET ? OPUS : SONNET;   // revisore cieco: una famiglia diversa dallo scrittore
     const mod = della(f)![0];
     const { system, messages } = traduci(msgs);
-    const corpo: CorpoC = { model: mod, max_tokens: 16000, messages, output_config: { effort: SFORZO[ruolo] || 'medium' } };
+    const corpo: CorpoC = { model: mod, max_tokens: USCITA, messages, output_config: { effort: SFORZO[ruolo] || 'medium' } };
     if (system) corpo.system = system;
     corpo.cache_control = { type: 'ephemeral' };   // notte 13→14/12: cache dei prompt (system e turni già visti uguali → letti a 1/10 del prezzo)
     if (f !== HAIKU) corpo.fallbacks = 'default';   // se un filtro di sicurezza rifiuta, la stessa chiamata passa a un altro modello
     if (comeJson && o && o.schema) corpo.output_config.format = { type: 'json_schema', schema: stretto(o.schema) };
     else if (comeJson) corpo.system = (system ? system + '\n\n' : '') + 'Rispondi solo con un oggetto JSON valido, senza testo prima o dopo.';
-    let { res, j } = await manda(url, corpo, k);
+    /** Una richiesta: prenota, manda, poi conta i token veri e libera il posto nello stesso istante. */
+    const paga = async () => {
+      if (navigator.onLine === false) throw errore('Sei offline.', { transitorio: true, riprovaIl: Date.now() + 30e3, fase: 'errore_rete' });
+      const [id, d] = await insieme(() => prenota(corpo, o?.attese)), via = Date.now(), chiudi = (f: (u: Uso) => void) => insieme(() => { const u = uso(); delete u.pren[id]; f(u); scrivi(u); });
+      try {
+        const x = await manda(url, corpo, k), us = x.j.usage || {};
+        await chiudi(u => { if (x.res.ok) conta(u, String(x.j.model || mod), ruolo, (us.input_tokens || 0) + 0.1 * (us.cache_read_input_tokens || 0) + 1.25 * (us.cache_creation_input_tokens || 0), us.output_tokens || 0); });
+        return x;
+      } catch (e) { await chiudi(u => { if (Date.now() - via > 3e3) { u.dollari += d; conta(u, mod, ruolo, 0, 0); } }); throw e; }   // caduta dopo l'invio: può essere stata fatturata, resta contata per intero. Entro 3 secondi non è nemmeno partita
+    };
+    let { res, j } = await paga();
     const aParole = () => { delete corpo.output_config.format; corpo.system = (system ? system + '\n\n' : '') + 'Rispondi solo con un oggetto JSON valido, senza testo prima o dopo.'; };
-    const segnaUso = () => { const us = j.usage || {}; conta(String(j.model || mod), (us.input_tokens || 0) + 0.1 * (us.cache_read_input_tokens || 0) + 1.25 * (us.cache_creation_input_tokens || 0), us.output_tokens || 0); };
     // 400: schema non accettato o ripiego non disponibile → stessa richiesta senza (JSON chiesto a parole)
     if (res.status === 400 && !/too long|credit|billing/i.test(j?.error?.message || '') && (corpo.output_config.format || corpo.fallbacks)) {   // 23/12 (D-9): lì ripetere non serve
       if (corpo.output_config.format) aParole();
-      delete corpo.fallbacks; delete corpo.cache_control; ({ res, j } = await manda(url, corpo, k));
+      delete corpo.fallbacks; delete corpo.cache_control; ({ res, j } = await paga());
     }
     // Dai modelli 5.6: 200 con il JSON che non rispetta lo schema (può essere tagliato). Si scarta, si conta e si richiede una volta a parole
-    if (res.ok && j.stop_reason === 'schema_enforcement_failed') { segnaUso(); aParole(); ({ res, j } = await manda(url, corpo, k)); }
+    if (res.ok && j.stop_reason === 'schema_enforcement_failed') { aParole(); ({ res, j } = await paga()); }
     if (!res.ok) {
       const s = res.status, msg = String(j && j.error && j.error.message || 'errore ' + s), dopo = (parseFloat(res.headers.get('retry-after') || '') || 30) * 1e3;
       if (s === 401 || s === 403) throw errore('Chiave Claude non valida o senza permessi: controllala in Altro › Studio e AI.', { stato: s });
@@ -109,26 +146,23 @@ const AiClaude = (() => {
       throw errore('Claude: ' + msg.slice(0, 160), { stato: s });
     }
     const us = j.usage || {}, tin = (us.input_tokens || 0) + (us.cache_read_input_tokens || 0) + (us.cache_creation_input_tokens || 0), tout = us.output_tokens || 0;
-    segnaUso();
     if (j.stop_reason === 'refusal') throw errore('Claude ha rifiutato questa richiesta (filtro di sicurezza).', { stato: 200 });
     const testo = (j.content || []).filter(b => b && b.type === 'text').map(b => b.text || '').join('').trim();
     if (!testo) throw errore('risposta vuota', { transitorio: true, riprovaIl: Date.now() + 5e3 });
+    // rilievo di D: vicino al tetto la risposta è più corta, e un testo a metà passava per intero (e si salvava). Non si riprova da solo: si pagherebbe di nuovo
+    if (!comeJson && j.stop_reason === 'max_tokens') throw errore(corpo.max_tokens < USCITA ? 'Risposta tagliata: il tetto di spesa di oggi è quasi finito.' : 'Risposta troppo lunga: è arrivata tagliata.');
     const out: { testo: string; prov: 'claude'; modello: string; uso: { in: number; out: number }; j?: unknown } = { testo, prov: 'claude', modello: String(j.model || mod), uso: { in: tin, out: tout } };
     if (comeJson) { try { out.j = json(testo); } catch (_) { throw errore('Claude ha risposto con un JSON illeggibile' + (j.stop_reason === 'max_tokens' ? ' (risposta troncata)' : '') + '.', { transitorio: true, riprovaIl: Date.now() + 2e3 }); } }
     return out;
   }
 
   /** Riquadro di Altro › Studio e AI: chiave, modello, tetto di spesa, spesa di oggi. Stessi controlli delle altre chiavi. */
-  /** Notte 13→14/12: interruttore del prototipo della mascotte (chunk mascotte.js): sostituisce «Chiedi o aggiungi…» di Oggi. */
-  function mascotte(): HTMLElement {
-    return h('label.interruttore', null, h('input', { type: 'checkbox', checked: mascotteAccesa(), 'aria-label': 'Mascotte assistente',
-      onchange: (e: Event) => { const i = e.target as HTMLInputElement, si = i.checked; void caricaChunk('mascotte.js', () => typeof Mascotte !== 'undefined').then(() => Mascotte.imposta(si), x => { i.checked = !si; throw x; }); } }), h('span'));
-  }
   function campo(url: string): HTMLElement {
     const inp = h('input', { type: 'password', placeholder: 'sk-ant-…', value: chiave(), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: false, 'aria-label': 'Chiave Claude', style: { fontFamily: 'monospace' } }) as HTMLInputElement;
     const st = h('small.tenue', null), esito = h('div.tenue.piccolo', { 'aria-live': 'polite' }), spesa = h('div.tenue.piccolo', null);
     const segna = () => { st.textContent = ' · ' + (chiave() ? 'chiave salvata' : 'nessuna chiave'); const x = uso();
-      spesa.textContent = 'Oggi: ' + x.chiamate + ' richieste, spesa stimata ' + dollari(x.dollari) + ' su un tetto di ' + dollari(tetto()) + '.'; };
+      const voci = Object.entries(x.lavori).sort((a, b) => b[1] - a[1]).map(([t, n]) => n + ' ' + t).join(', ');
+      spesa.textContent = 'Oggi: ' + x.chiamate + ' richieste' + (voci && ' (' + voci + ')') + ', spesa stimata ' + dollari(x.dollari) + ' su un tetto di ' + dollari(tetto()) + '.'; };
     const salva = () => { const v = inp.value.replace(/\s+/g, ''); inp.value = v;
       try { if (v) localStorage.setItem(KC, v); else localStorage.removeItem(KC); } catch (_) { /* pieno */ }
       segna(); avviso(!v ? 'Chiave Claude rimossa.' : /^sk-ant-/.test(v) ? 'Chiave Claude salvata su questo dispositivo.' : 'Salvata, ma non sembra una chiave Claude (inizia con sk-ant-).', 5000); };
@@ -147,7 +181,7 @@ const AiClaude = (() => {
     return h('details.chiave-ai.chiave-claude', { open: true }, h('summary', null, 'Claude (Anthropic)', st),
       h('div.tenue.piccolo', null, 'A pagamento sul tuo account Anthropic: platform.claude.com › API Keys. Con la chiave, spiegazioni, quiz e assistente usano Claude. La chiave resta solo su questo dispositivo: non viene mai copiata su Drive. Costo indicativo con ' + MODELLI[0][1].split(' · ')[0] + ': una spiegazione circa 2 centesimi, 10 domande di quiz circa 15-20 centesimi.'),
       riga('Chiave Claude', inp), riga('Modello', sel), riga('Tetto di spesa al giorno ($)', lim), spesa,
-      riga('Mascotte assistente', mascotte()),
+      riga('Mascotte assistente', interruttoreMascotte()),
       h('div.bottoni', null, h('button.btn', { onclick: incolla, 'aria-label': 'Incolla chiave Claude' }, 'Incolla chiave'),
         h('button.btn.neutro', { onclick: salva, 'aria-label': 'Salva chiave Claude' }, 'Salva'),
         h('button.btn.neutro', { onclick: prova, 'aria-label': 'Prova chiave Claude' }, 'Prova'),

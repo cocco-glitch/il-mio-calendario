@@ -11,7 +11,7 @@
 - nessun errore JS nelle due build.
 Servizi simulati: nessun runtime del visore (window.claude assente), quindi la copia risponde «non disponibile qui» e il connettore
 risponde con un errore; Drive.login sostituito da un contatore per provare che non si apre l'accesso Google."""
-import os, subprocess
+import os, re, subprocess
 from playwright.sync_api import sync_playwright
 from comune import servi, attesa
 
@@ -95,6 +95,18 @@ with sync_playwright() as p:
     ok(pg.evaluate("() => __c.login") == 0, 'B «Prova Drive» non apre l\'accesso Google')
     allineamento(pg, True, 'C/B')
     ok(not errs, 'B nessun errore JS: %s' % errs[:3])
+
+    # ---------- D. avvio sicuro (R2, 23/12) nell'artefatto: stesso guasto, stesso rimedio ----------
+    app = open(os.path.join(RAD, 'dist-artefatto', 'app.js'), encoding='utf-8').read()
+    rotta, n = re.subn(r'(function vistaOggi\([^{]*\)\s*\{)', r"\1 for (const r of Stato.rec.values()) if (!r.deleted && r.titolo === 'BOMBA') throw new Error('bomba');", app, count=1); ok(n == 1, 'D guasto messo nella prima schermata')
+    for giro, ids in (('certo', ['buono', 'rotto']), ('incerto', ['rotto'])):
+        pg = br.new_context(viewport={'width': 360, 'height': 780}).new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(base2 + 'index.html'); pg.wait_for_selector('.tabbar')
+        pg.evaluate("async ids => { for (const id of ids) await Stato.salva({ id, type: 'appunto', updatedAt: 0, titolo: id === 'rotto' ? 'BOMBA' : 'Lezione', testo: 'testo' }); await Stato.scritto(); }", ids)
+        pg.route('**/app.js*', lambda r: r.fulfill(status=200, content_type='application/javascript', body=rotta)); pg.reload(); pg.wait_for_selector('.tabbar')
+        z = pg.evaluate("() => ({ parte: Stato.daParte().map(r => r.id), guasta: !!document.querySelector('.vista-guasta'), buono: !!Stato.prendi('buono'), copia: Stato.esportaTutto().some(r => r.id === 'rotto') })")
+        ok(z == ({'parte': ['rotto'], 'guasta': False, 'buono': True, 'copia': True} if giro == 'certo' else {'parte': [], 'guasta': True, 'buono': False, 'copia': True}), 'D artefatto, colpevole %s: %s' % (giro, 'da parte da solo, resta nella copia' if giro == 'certo' else 'chiede, non nasconde'))
+        ok(not errs, 'D nessun errore JS: %s' % errs[:3]); pg.context.close()
     br.close()
 
 srv1.shutdown(); srv2.shutdown()

@@ -141,6 +141,26 @@ let bozzaRapido = '', bozzaIl = 0;
 function rapidoPer(f: string): Rapido | null {
   const r = Assistente.eRapida(f) ? interpreta(f) : null; if (r && r.tipo === 'task' && UI.scheda === 'oggi') r.dataEsplicita = true; return r;
 }
+/** 23/12 (rilievo di D): «cancella l'evento di domani» o «sposta il dentista a venerdì» creavano un evento con quel titolo. Se la frase ha un verbo che elimina o
+ *  cambia e parla di una cosa del calendario già nota (nome con articolo, «di domani», titolo che esiste), si chiede. Regole sulla forma della frase, niente elenchi
+ *  di materie. `q` = che cosa cercare ('' = solo il giorno). Chi scrive «ricordami di…» vuole un promemoria: null. */
+const VERBO_CAMBIA = /\b(?:(?:cancell|elimin|annull|spost|rimand|anticip|posticip|modific|cambi|rinomin|lev)(?:iamo|ate|are|ar|a|i)|disdi(?:ci|re|r|te)|togli(?:ere|er|ete)?|rimuov(?:i|ere|er|ete)|rinvi(?:are|ar|ate|a)|svuot(?:are|ar|ate|a)|non (?:[a-z]+ ){1,2}piu)(?:(?:me|te|ce|glie)?(?:lo|la|li|le|ne)|mi|ci)?\b/;
+const COSA_CAL = '(?:event[oi]|lezion[ei]|esam[ei]|appuntament[oi]|visit[ae]|riunion[ei]|impegn[oi]|promemoria|attivita)\\b', DET = "(?:(?:il|lo|la|i|gli|le|(?:d|n|su|a|da)(?:el|ell|ello|ella|ei|egli|elle|l|llo|lla|i|gli|lle)|quest[oaei]|quell[oaei]?|quel|tutt[oaie]|mi[oae]|miei|nostr[oaie])\\s+|(?:(?:d|n|a)?[ea]?l?l|quest|quell)['’]\\s*)";
+const NOME_NOTO = new RegExp('\\b' + DET + '(?:' + DET + '|(?:prossim|ultim|prim|second)[oaie]\\s+)*' + COSA_CAL), QUANDO = '(?:oggi|domani|dopodomani|stasera|stamattina|(?:lune|marte|mercole|giove|vener)di|sabato|domenica|\\d{1,2}|mattina|pomeriggio|sera|settimana|mese)\\b';
+function daCambiare(f: string, r: Rapido): { q: string } | null {
+  const n = norm(f).replace(/[’]/g, "'").trim(), m = VERBO_CAMBIA.exec(n); if (!m || /^(?:ricorda|promemoria\b)/.test(n) || /\b(?:per|come)\s+$/.test(n.slice(0, m.index))) return null;   // «riunione per cambiare fornitore» è un impegno nuovo
+  const dopo = n.slice(m.index + m[0].length), senzaDet = dopo.replace(new RegExp('^\\s*(?:' + DET + ')*'), ' ').trim(), oggetto = (/^[\p{L}\d]{4,}/u.exec(senzaDet) || [''])[0];
+  const esiste = () => !!oggetto && [...Stato.tutti<Evento>('evento'), ...Stato.tutti<Task>('task')].some(x => norm(x.titolo || '').split(/[^\p{L}\d]+/u).includes(oggetto));
+  const giorno = QUANDO.replace(/\\b$/, ''), solo = new RegExp('^(?:tutt[oaie]\\s*)?(?:[\\p{L}\\d]+\\s+)?(?:(?:per|alle|il)\\s+)?' + giorno + '\\b', 'u');   // «annulla tutto domani», «togli dentista domani»
+  const sposta = /^(?:spost|rimand|rinvi|anticip|posticip)/.test(m[0]) && new RegExp('\\b(?:a|al|alla|alle)\\s+(?:prossim[oa]\\s+)?' + QUANDO).test(dopo.replace(/\balle\s+\d+(?:[:.]\d+)?/g, ''));   // «sposta il dentista a giovedì»: si sposta solo ciò che c'è già
+  const tutto = /^\s*tutto\s+(?:quello|quel|cio|quanto)\b/.test(dopo) && new RegExp('\\b' + QUANDO).test(dopo);   // «cancella tutto quello che ho domani»
+  if (!(sposta || tutto || solo.test(dopo.trim()) || NOME_NOTO.test(n) || new RegExp('^' + COSA_CAL).test(senzaDet) || new RegExp("\\b(?:di|del|della|delle|dell')\\s*" + QUANDO).test(dopo) || esiste())) return null;
+  // ciò che resta tolti verbo, nomi generici, ore e particelle ai bordi: «la lezione di anatomia» → «anatomia»
+  const t = norm(r.titolo).replace(/[’]/g, "'"), v = VERBO_CAMBIA.exec(t), bordo = "(?:\\s|[,'?!-]|\\b(?:di|a|da|per|con|e|il|lo|la|i|gli|le|un|una|al|alle|dal|dalle|del|della|delle|mi[oae]|miei|tutt[oaie]|anche|pure|solo|poi|subito|grazie|favore|non|che|ho|cio|quanto|(?:(?:d|n)?[ae])?l?l|quel|que(?:ll|st)[oaei]?)\\b)+";
+  const pezzi = (v ? t.slice(v.index + v[0].length) : t).split(/[:;.]/)[0].split(new RegExp('\\b(?:' + COSA_CAL + '|(?:orario|ora|data|giorn[oi]|giornata|mattina|pomeriggio|sera|titolo|agenda|prossim[oa]|\\d+)\\b)'));
+  const q = pezzi.map(x => x.replace(new RegExp(VERBO_CAMBIA.source + '|\\b' + QUANDO, 'g'), ' ').replace(new RegExp('^' + bordo + '|' + bordo + '$', 'g'), '')).find(x => x.length > 2) || '';   // mai una particella, un verbo o un giorno
+  return { q };
+}
 /** U-143: l'esempio stava nel segnaposto e a 360 px era tagliato; ora compare sotto il campo, vuoto e attivo. */
 const ESEMPIO = 'Es. «dentista domani alle 15», «ricordami di studiare», «crea un quiz sulle leve».';
 /** Campo di aggiunta rapida con anteprima di ciò che verrà creato. */
@@ -162,7 +182,7 @@ function campoRapido(): HTMLElement {
     onfocus: () => { box.classList.add('scrive'); if (!campo.value.trim()) anteprima.textContent = ESEMPIO; }, onblur: () => setTimeout(chiudi, 300),
     oninput: () => { bozzaRapido = campo.value; bozzaIl = Date.now(); mostra(); },
     onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); invia(); } } }) as HTMLInputElement;
-  const mostra = () => { const f = campo.value.trim(), r = f ? rapidoPer(f) : null; anteprima.textContent = !f ? (document.activeElement === campo ? ESEMPIO : '') : r ? descriviRapido(r) : '✨ Assistente: Invio per chiedere'; };
+  const mostra = () => { const f = campo.value.trim(), r = f ? rapidoPer(f) : null; anteprima.textContent = !f ? (document.activeElement === campo ? ESEMPIO : '') : r ? daCambiare(f, r) ? 'Invio: cerco quella che c’è già, o ne creo una' : descriviRapido(r) : '✨ Assistente: Invio per chiedere'; };
   if (bozzaRapido) {   // ridisegno a metà scrittura: testo, anteprima e cursore tornano dov'erano
     campo.value = bozzaRapido; mostra();
     // il cursore torna solo se si stava scrivendo adesso (< 5 s): tornando a Oggi più tardi la tastiera non si apre da sola

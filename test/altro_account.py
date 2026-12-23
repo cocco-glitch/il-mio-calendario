@@ -77,5 +77,43 @@ with sync_playwright() as p:
         for _ in range(3): q.evaluate('() => Drive.sincronizza(false)'); q.wait_for_function(FERMO, timeout=20000)
         chi = q.evaluate('() => Drive.stato.email').split('@')[0]; dove = [k for k in due if 'ev-due' in due[k].record()]
         ok(dove in ([], [chi]), 'due accessi insieme (%d ms): account «%s», dati in %s' % (ritardo, chi, dove)); c2.close()
+    # 9. il token è scaduto: la sync lo rinnova e nello stesso momento un tocco ne chiede un altro. Il client di Google ha una risposta sola: la prima restava ad aspettare 20 s
+    e = b.new_context(bypass_csp=True, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); e.route('**/*google*/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto')); e.expose_function('__drv', chiama); e.add_init_script(GIS)
+    q = e.new_page(); q.goto(BASE + 'index.html'); q.wait_for_selector('.tabbar'); a_mano(q); q.evaluate("() => { __dura = 60; Drive.precarica(); }"); q.evaluate('() => Drive.sincronizza(false)'); q.wait_for_function(FERMO, timeout=20000); q.evaluate("() => { __dura = 3600; __chieste.length = 0; }")
+    ms = q.evaluate("""async () => { const t = performance.now(); const p = Drive.sincronizza(false); document.body.click(); await p; while (Drive.stato.sync !== 'ok' && performance.now() - t < 25000) await new Promise(k => setTimeout(k, 20)); return Math.round(performance.now() - t); }"""); z = q.evaluate('() => [Drive.stato.sync, Drive.stato.messaggio, __chieste.length]')
+    ok(z[:2] == ['ok', ''] and z[2] >= 2 and ms < 8000, 'due rinnovi insieme (sync e tocco): valgono per tutti e due, in %d ms (%s)' % (ms, z)); e.close()
+    # 10. dispositivo bloccato da 14 giorni: entrare con un altro account non lo apre
+    e = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); e.route('**/*google*/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto')); e.expose_function('__drv', chiama); e.add_init_script(GIS + "window.__chi = sessionStorage.chi || 'mio';")
+    q = e.new_page(); q.goto(BASE + 'index.html'); q.wait_for_selector('.tabbar'); a_mano(q); q.evaluate('() => Drive.sincronizza(false)'); q.wait_for_function(FERMO, timeout=20000); q.evaluate("async () => { await Blocco.accendi(true); await Stato.scritto(); const v = JSON.stringify({ a: Date.now() - 15 * 864e5, v: Date.now() }); localStorage.setItem('imc-blocco', v); sessionStorage.chi = 'altro'; }")
+    q.reload(); q.locator('h1:text-is("Entra con Google")').wait_for(); q.wait_for_function("() => /altro account/.test(Drive.stato.messaggio)"); n = len(altro.log); q.get_by_role('button', name='Entra con Google').click(); q.get_by_text('Hai scelto un altro account Google').wait_for(timeout=8000)
+    ok(q.locator('h1:text-is("Entra con Google")').count() == 1 and q.locator('.tabbar').count() == 0 and len(altro.log) == n and 'Visita' not in q.inner_text('body'), 'bloccato: con un altro account resta chiuso, lo dice e là non parte niente')
+    q.reload(); q.locator('h1:text-is("Entra con Google")').wait_for(); ok(q.locator('.tabbar').count() == 0, 'e resta chiuso anche alla riapertura')
+    q.evaluate("() => { sessionStorage.chi = 'mio'; __chi = 'mio'; }"); q.get_by_role('button', name='Entra con Google').click(); q.wait_for_selector('.tabbar', timeout=15000); ok(q.evaluate("() => !!Stato.prendi('ev-segreto')"), 'con quello giusto si apre, con i suoi dati'); e.close()
+    # 11. (D, ALTO) una richiesta di UNO aspetta il token, «Esci», entra DUE: non deve partire con il token di DUE. Google qui risponde solo quando si vuole (__zitto)
+    ZITTO = "{ const f = google.accounts.oauth2.initTokenClient; google.accounts.oauth2.initTokenClient = (...a) => { const c = f(...a), v = c.requestAccessToken; c.requestAccessToken = function (o) { if (window.__zitto) { __chieste.push(o); return; } v.call(this, o); }; return c; }; }"
+    def coppia():
+        due['uno'], due['due'] = Drive(), Drive(); due['due'].n = 500; c2 = b.new_context(bypass_csp=True, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); c2.route('**/*google*/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto')); c2.expose_function('__drv', chiama2); c2.add_init_script(GIS + ZITTO)
+        q = c2.new_page(); q.errori = []; q.on('pageerror', lambda e: q.errori.append(str(e))); q.goto(BASE + 'index.html'); q.wait_for_selector('.tabbar'); a_mano(q)
+        q.evaluate("async () => { HASH_AMMESSI.push(hashEmail('uno@example.com'), hashEmail('due@example.com')); Drive.precarica(); __chi = 'uno'; __dura = 60; await new Promise(k => setTimeout(k)); }"); return q
+    def entra2(q, chi): q.evaluate("c => { __zitto = 0; __chi = c; __dura = 3600; Drive.login(); }", chi); q.wait_for_function("c => Drive.stato.email === c + '@example.com' && Drive.stato.sync === 'ok'", arg=chi, timeout=20000)
+    corpi = lambda k: json.dumps([x.get('body', '') + x.get('name', '') for x in due[k].f.values()])
+    q = coppia(); q.evaluate('() => Drive.sincronizza(false)'); q.wait_for_function("() => Drive.stato.email === 'uno@example.com' && Drive.stato.sync !== 'incorso'", timeout=20000)
+    q.evaluate('async () => { __zitto = 1; await new Promise(r => setTimeout(r, 400)); __chieste.length = 0; }')   # i rinnovi già partiti per UNO arrivano: da qui il token è scaduto e Google tace
+    q.evaluate("""() => { __zitto = 1; const f = new FormData(); f.append('metadata', new Blob(['{"name":"file-di-uno"}'])); f.append('file', new Blob(['DATI DI UNO']));
+      window.__esito = ''; Drive.firma('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', body: f }).then(r => { __esito = 'partita ' + r.status; }, e => { __esito = e.message; }); }""")
+    q.wait_for_function('() => __chieste.length >= 1'); q.evaluate('() => Drive.logout()'); entra2(q, 'due'); q.wait_for_function('() => !!__esito', timeout=25000)
+    ok(q.evaluate('() => __esito') == 'NOLOGIN' and 'DATI DI UNO' not in corpi('due') and 'file-di-uno' not in corpi('due'), 'un file di UNO in attesa, «Esci», entra DUE: non parte (%s)' % q.evaluate('() => __esito'))
+    ok(q.evaluate("() => Drive.logout() || Drive.firma('https://www.googleapis.com/drive/v3/files').then(() => 'partita', e => e.message)") == 'NOLOGIN', 'senza un account collegato non parte niente'); ok(not q.errori, 'nessun errore di pagina %s' % q.errori[:2]); q.context.close()
+    # 12. la sync intera di UNO è a metà (dentro ogni sua richiesta, una alla volta), «Esci soltanto» ed entra DUE
+    for passo in range(1, 20):
+        q = coppia(); entra2(q, 'uno'); crea(q, 'di-uno', 'Segreto di UNO'); q.evaluate("""n => { const f = window.fetch; let k = 0; window.fetch = async (u, o) => { if (String(u).includes('googleapis.com') && !String(u).includes('userinfo') && ++k === n) { window.__ferma = 1; await new Promise(r => { window.__via = r; }); } return f(u, o); }; void Drive.sincronizza(false); }""", passo)
+        try: q.wait_for_function('() => window.__ferma', timeout=2500)
+        except Exception: q.context.close(); break   # la sync ha meno richieste di così
+        q.evaluate("() => { Drive.logout(); __chi = 'due'; Drive.login(); }"); q.evaluate('() => new Promise(r => setTimeout(r, 60))'); q.evaluate('() => __via()')
+        # due esiti giusti: UNO aveva già spedito tutto e DUE è dentro, oppure qui resta qualcosa di solo UNO e DUE è fermato con la spiegazione
+        q.wait_for_function("() => (Drive.stato.email === 'due@example.com' && Drive.stato.sync === 'ok') || (!Drive.stato.email && /Solo su questo dispositivo ci sono cose di uno@/.test(Drive.stato.messaggio))", timeout=25000)
+        dentro = q.evaluate('() => !!Drive.stato.email'); salvo = 'Segreto di UNO' in corpi('uno') if dentro else q.evaluate("() => !!Stato.prendi('di-uno')")
+        ok('Segreto di UNO' not in corpi('due') and salvo and not q.errori, 'sync di UNO ferma alla richiesta %d, poi DUE: nel suo Drive niente di UNO, e UNO non perde nulla (%s)' % (passo, 'DUE entra' if dentro else 'DUE è fermato e gli si dice perché')); q.context.close()
+    ok(3 < passo < 19, 'provate tutte le %d richieste della sync' % (passo - 1))
     ok(not altro.log and not altro.f, 'nel Drive dell’altro account: nessuna richiesta, nessun file'); ok(not pg.errori, 'nessun errore di pagina %s' % pg.errori[:2]); b.close()
 print('ERRORI: %d' % len(errori) if errori else 'TUTTO OK'); sys.exit(1 if errori else 0)

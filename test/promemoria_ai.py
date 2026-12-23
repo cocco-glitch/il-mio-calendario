@@ -132,11 +132,16 @@ with sync_playwright() as p:
     for r in sospese: r.abort()
     sospese.clear(); stato['muta'] = False
 
-    # 7. Claude risponde altro (nessun evento): lettura locale
+    # 7. Claude risponde solo a parole: prima creava dalla lettura locale, anche per «cancella tutto quello che ho domani». Ora mostra la risposta e chiede: un evento vero costa un tocco
     stato['j'] = {'azioni': [{'tipo': 'risposta', 'testo': 'Non ho capito.'}]}
-    campo(pg, 'domani alle 15 dentista PA7')
-    pg.wait_for_function("t => Stato.tutti('evento').some(x => x.titolo.includes(t))", arg='PA7', timeout=8000)
-    ok(pg.evaluate(EV, 'PA7') == [['Dentista PA7', DOMANI + 'T15:00']], 'risposta senza evento: lettura locale (%s)' % pg.evaluate(EV, 'PA7'))
+    campo(pg, 'domani alle 15 dentista PA7'); pg.get_by_text('Claude risponde').wait_for(timeout=8000)
+    ok(pg.evaluate(EV, 'PA7') == [] and 'Non ho capito.' in pg.inner_text('.dialogo'), 'solo parole: mostra la risposta, non crea')
+    pg.get_by_role('button', name='Crea l’evento').click(); pg.wait_for_function("t => Stato.tutti('evento').some(x => x.titolo.includes(t))", arg='PA7', timeout=8000)
+    ok(pg.evaluate(EV, 'PA7') == [['Dentista PA7', DOMANI + 'T15:00']], '«Crea l’evento»: la lettura locale (%s)' % pg.evaluate(EV, 'PA7'))
+    stato['j'] = {'azioni': [{'tipo': 'risposta', 'testo': 'Apri l’evento e scegli Elimina.'}]}; n0 = pg.evaluate("Stato.tutti('evento').length + Stato.tutti('task').length")
+    campo(pg, 'la visita di giovedì è spostata alle 15'); pg.get_by_text('Claude risponde').wait_for(timeout=8000); pg.keyboard.press('Escape'); pg.wait_for_selector('.dialogo', state='detached')
+    ok(pg.evaluate("Stato.tutti('evento').length + Stato.tutti('task').length") == n0, 'una modifica che la regola locale non riconosce: con Claude non crea niente')
+    stato['j'] = {'azioni': []}; campo(pg, 'domani alle 16 parrucchiere PA7C'); pg.wait_for_function("t => Stato.tutti('evento').some(x => x.titolo.includes(t))", arg='PA7C', timeout=8000); ok(len(pg.evaluate(EV, 'PA7C')) == 1, 'nessuna risposta utile: lettura locale come prima')
 
     # 7b. 16/12 (voce 116): Claude legge un'azione che non è un evento → decide lui, nel foglio; niente evento dal locale
     n0 = pg.evaluate("Stato.tutti('evento').length + Stato.tutti('task').length")

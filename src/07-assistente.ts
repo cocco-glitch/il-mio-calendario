@@ -5,6 +5,7 @@
 // chiama chiedi/capisci. Qui resta solo eRapida, sincrona: decide a ogni tasto l'anteprima del campo.
 // =====================================================================
 
+const sceltaTra = (...a: Parameters<typeof chiedi>) => chiedi(...a);   // la scelta con i pulsanti: dentro Assistente «chiedi» è un'altra cosa
 const Assistente = (() => {
   const carica = (): Promise<void> => caricaChunk('assistente.js', () => typeof AssistenteAI !== 'undefined');
   /** Mostra le azioni capite e le esegue (nel chunk); se il chunk non arriva lo dice, senza perdere la frase in silenzio. */
@@ -13,7 +14,14 @@ const Assistente = (() => {
   /** Traduce la frase in azioni con l'AI (nel chunk). */
   const capisci = (frase: string): Promise<AzioneA[]> => carica().then(() => AssistenteAI.capisci(frase));
   /** 15/12 (voce 113): eventi e promemoria li legge Claude (nel chunk); senza Claude o rete, o se il chunk non arriva, la lettura locale. */
-  const leggi = (f: string, r: Rapido): Promise<Rapido | 'foglio' | null> => IA.claude && navigator.onLine ? carica().then(() => AssistenteAI.leggi(f, r), () => r) : Promise.resolve(r);
+  const leggi = async (f: string, r: Rapido): Promise<Rapido | 'foglio' | null> => {
+    const c = daCambiare(f, r); if (!c) return conAI(f, r);
+    const s = await sceltaTra('Vuoi cambiare una cosa che c’è già?', [{ testo: c.q ? 'Cerca «' + c.q + '»' : 'Apri quel giorno', valore: 'cerca', consigliata: true, sotto: 'La trovi e la cambi o la elimini tu.' },
+      { testo: r.tipo === 'evento' ? 'Crea un evento' : 'Crea un promemoria', valore: 'crea', sotto: descriviRapido(r) }], '«' + f.slice(0, 80) + '»');
+    if (s === 'cerca') { if (c.q) { UI.q = c.q; vai('cerca'); } else vai('cal', 'giorno', r.giorno); }
+    return s === 'crea' ? r : null;
+  };
+  const conAI = (f: string, r: Rapido): Promise<Rapido | 'foglio' | null> => IA.claude && navigator.onLine ? carica().then(() => AssistenteAI.leggi(f, r), () => r) : Promise.resolve(r);
   /** Una frase è «da calendario veloce» se ha una data o un orario chiari (la gestisce 07-rapido, offline). */
   function eRapida(f: string): boolean {
     const n = norm(f), r = interpreta(f);

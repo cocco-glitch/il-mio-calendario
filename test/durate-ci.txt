@@ -516,6 +516,8 @@ lezione_allinea 20 m
 lezione_ferma 10 m
 lezione_frasi 25 m
 riparo_account 12 m
+scollega_dispositivo 14 m
+blocco_accesso 16 m
 riparo_drive_doppi 20 m
 riparo_appunto_aperto 25 m
 riparo_copie 8 m
@@ -523,6 +525,10 @@ riparo_import 12 m
 riparo_schede 12 m
 forma_dati 21 m
 forma_sync 18 m
+avvio_sicuro 22 m
+spesa_ai 14 m
+azioni_livelli 14 m
+cestino_schede 12 m
 lezione_lettore 4 m
 ricalcola_esame 6 m
 wind_quiz 67 m
