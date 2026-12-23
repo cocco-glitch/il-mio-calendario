@@ -261,7 +261,7 @@ async function lezioneAudioUI(contesto, aggiungi) {
     rec.start(10000);
     void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('aul', m.id, undefined, () => rec.state === 'inactive' ? null : rec.state === 'recording' || 'pausa'), () => undefined);
     avviso('🎙 Registro in sottofondo: continua pure a scrivere. Tocca «Fine» in basso quando la lezione finisce.', 5000);
-    async function elabora(b, nome, id) {
+    async function elabora(b, nome, id, D = Drive.collegato ? Drive.per() : null) {
         const stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora', { role: 'status' }, h('span.audio-giro'), stato);
         radice().appendChild(pill);
         try {
@@ -275,14 +275,14 @@ async function lezioneAudioUI(contesto, aggiungi) {
             svuota(pill);
             pill.classList.remove('lavora');
             pill.classList.add('pronta');
-            pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); rivedi(b, nome, r, id); } }, '✓ Trascrizione pronta' + (r.corr.length ? ' · ' + r.corr.length + ' correzioni' : '') + ' — Rivedi'));
+            pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); rivedi(b, nome, r, id, D); } }, '✓ Trascrizione pronta' + (r.corr.length ? ' · ' + r.corr.length + ' correzioni' : '') + ' — Rivedi'));
         }
         catch (e) {
             stato.textContent = '⚠️ ' + (e && e.message || e) + (id ? ' · l\'audio resta salvato' : '');
-            pill.append(h('button', { type: 'button', onclick: () => { pill.remove(); void elabora(b, nome, id); } }, '↻ Riprova'), h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕'));
+            pill.append(h('button', { type: 'button', onclick: () => { pill.remove(); void elabora(b, nome, id, D); } }, '↻ Riprova'), h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕'));
         }
     }
-    function rivedi(b, nome, r, id) {
+    function rivedi(b, nome, r, id, D = null) {
         const url = URL.createObjectURL(b), player = h('audio', { controls: true, src: url, preload: 'metadata', style: { width: '100%' } });
         player.addEventListener('play', () => void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('ria', id || '', undefined, () => player.isConnected ? !player.paused : null), () => undefined));
         const lista = h('div.audio-corr', null, r.corr.length ? null : h('div.tenue', null, '✓ Nessun punto dubbio: il testo era coerente.'), ...r.corr.map(c => h('label.audio-c', null, h('input', { type: 'checkbox', checked: true, onchange: (e) => c.ok = e.target.checked }), h('button.btn-testo', { type: 'button', 'aria-label': 'Riascolta', onclick: (e) => { e.preventDefault(); player.currentTime = Math.max(0, r.seg[c.i].s - 1); player.play(); } }, '▶ ' + Lezioni.mmss(r.seg[c.i].s)), h('div', null, h('div.audio-prima', null, c.prima), h('div.audio-dopo', null, c.dopo), c.nota ? h('div.tenue.piccolo', null, c.nota) : null))));
@@ -295,8 +295,8 @@ async function lezioneAudioUI(contesto, aggiungi) {
                                 throw new Error('caricamento non riuscito');
                         }
                         else {
-                            const c = await Drive.sottocartella('Lezioni audio');
-                            await Drive.carica(nome.replace(/[\\/:*?"<>|]/g, '-') + '.' + ((b.type.split('/')[1] || 'm4a').split(';')[0]), c, b, b.type || 'audio/mp4');
+                            const A = D || Drive.per(), c = await A.sottocartella('Lezioni audio');
+                            await A.carica(nome.replace(/[\\/:*?"<>|]/g, '-') + '.' + ((b.type.split('/')[1] || 'm4a').split(';')[0]), c, b, b.type || 'audio/mp4');
                         }
                         avviso('☁︎ Audio salvato in «Calendario personale/Lezioni audio».');
                     }

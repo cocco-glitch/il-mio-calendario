@@ -34,16 +34,16 @@ async function PdfPerAppunti() {
     return { f: new File([b], titolo + '.pdf', { type: 'application/pdf' }), da, max };
 }
 
-async function appuntiDaDrive(voci, percorso = '', conflitti = [0]) {
+async function appuntiDaDrive(voci, percorso = '', conflitti = [0], D = Drive.per()) {
     let n = 0;
     for (const v of voci) {
         if (v.mimeType === 'application/vnd.google-apps.folder') {
-            n += await appuntiDaDrive(await Drive.elencaCompleti(v.id), percorso + ' ' + v.name, conflitti);
+            n += await appuntiDaDrive(await D.elencaCompleti(v.id), percorso + ' ' + v.name, conflitti, D);
             continue;
         }
         if (!/\.(md|markdown|txt)$/i.test(v.name))
             continue;
-        let testo = (await Drive.scaricaTesto(v.id)).replace(/^\uFEFF/, '').replace(/\r/g, '');
+        let testo = (await D.scaricaTesto(v.id)).replace(/^\uFEFF/, '').replace(/\r/g, '');
         let titolo = v.name.replace(/\.(md|markdown|txt)$/i, '');
         const t1 = /^#\s+(.+)\n+/.exec(testo);
         if (t1) {

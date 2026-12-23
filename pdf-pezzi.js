@@ -33,6 +33,7 @@ const PdfPezzi = (() => {
     async function taglia(f, b, nome, riprova) {
         if (IN_ARTEFATTO || !Drive.collegato || b.size <= opz.lim)
             return;
+        const D = Drive.per();
         const k = 'imc-pezzi:' + f.id + '@' + f.modificato, prove = +(localStorage.getItem(k) || 0);
         if (prove >= 3 && !riprova)
             return;
@@ -43,21 +44,21 @@ const PdfPezzi = (() => {
             if (nome)
                 avviso('Preparo «' + nome + '» per Claude. Tieni aperta l’app fino alla conferma.');
             localStorage.setItem(k, String(prove + 1));
-            const cart = await Drive.sottocartella('Pezzi');
+            const cart = await D.sottocartella('Pezzi');
             if (!i || i.byte !== b.size || i.blocco !== opz.lim)
                 i = { formato: FORMATO, id: f.id, modificato: f.modificato, byte: b.size, blocco: opz.lim, blocchi: [], completo: false };
             for (let j = i.blocchi.length; j * i.blocco < b.size; j++) {
-                i.blocchi.push(await Drive.carica(nomeB(f, j + 1), cart, b.slice(j * i.blocco, (j + 1) * i.blocco), 'application/octet-stream'));
+                i.blocchi.push(await D.carica(nomeB(f, j + 1), cart, b.slice(j * i.blocco, (j + 1) * i.blocco), 'application/octet-stream'));
                 i.completo = (j + 1) * i.blocco >= b.size;
-                file = await Drive.carica(nomeI(f), cart, JSON.stringify(i), 'application/json', file);
+                file = await D.carica(nomeI(f), cart, JSON.stringify(i), 'application/json', file);
                 localStorage.setItem(k, '0');
             }
             if (!i.scheletro) {
                 const sc = await scheletro(b).catch(e => { console.warn('[PdfPezzi] scheletro non calcolato', e); return null; });
                 if (sc) {
                     i.pagine = sc.pagine;
-                    i.scheletro = { id: await Drive.carica(pre(f) + '.s', cart, new Blob(sc.tratti.map(([c, n]) => b.slice(c * K, (c + n) * K))), 'application/octet-stream'), tratti: sc.tratti };
-                    file = await Drive.carica(nomeI(f), cart, JSON.stringify(i), 'application/json', file);
+                    i.scheletro = { id: await D.carica(pre(f) + '.s', cart, new Blob(sc.tratti.map(([c, n]) => b.slice(c * K, (c + n) * K))), 'application/octet-stream'), tratti: sc.tratti };
+                    file = await D.carica(nomeI(f), cart, JSON.stringify(i), 'application/json', file);
                 }
             }
             localStorage.removeItem(k);

@@ -119,15 +119,15 @@ const FontiStudioDrive = (() => {
             return null;
         }
     }
-    async function salvaTesto(f, pagine) {
+    async function salvaTesto(f, pagine, D = Drive.per()) {
         if (IN_ARTEFATTO || !Drive.collegato || !pagine.some(p => p.trim()))
             return;
-        const cart = await Drive.sottocartella('Testi'), vecchi = (await Drive.cerca('testo-' + f.id + '-')).filter(x => x.name.startsWith('testo-' + f.id + '-'));
+        const cart = await D.sottocartella('Testi'), vecchi = (await D.cerca('testo-' + f.id + '-')).filter(x => x.name.startsWith('testo-' + f.id + '-'));
         const parti = dividi(pagine);
         for (let i = 0; i < parti.length; i++) {
             const corpo = { formato: FORMATO, id: f.id, modificato: f.modificato, parte: i, parti: parti.length, da: parti[i].da, pagine: parti[i].voci };
             const stesso = vecchi.find(x => x.name === nomeParte(f, i)) || vecchi.find(x => /\.json$/.test(x.name) && (i ? x.name.includes('.p' + (i + 1) + '.') : !/\.p\d+\.json$/.test(x.name)));
-            await Drive.carica(nomeParte(f, i), cart, JSON.stringify(corpo), 'application/json', stesso && stesso.id);
+            await D.carica(nomeParte(f, i), cart, JSON.stringify(corpo), 'application/json', stesso && stesso.id);
         }
     }
     async function salvato(f) {
@@ -141,7 +141,7 @@ const FontiStudioDrive = (() => {
     }
     const nonArrivato = (nome, e) => Error('Il testo di «' + nome + '» non è ancora su Drive e il PDF non è arrivato dal connettore di Claude (al massimo 10 MB per file). Nella PWA dal sito tocca «Prepara per Claude» nel libro in Biblioteca. (' + String(e && e.message || e).slice(0, 120) + ')');
     async function testo(nome) {
-        const f = await trova(nome), d = await salvato(f);
+        const D = Drive.per(), f = await trova(nome), d = await salvato(f);
         if (d)
             return d;
         let pagine;
@@ -153,7 +153,7 @@ const FontiStudioDrive = (() => {
                 throw e;
             throw nonArrivato(nome, e);
         }
-        salvaTesto(f, pagine).catch(e => console.warn('[FontiStudioDrive] testo non salvato su Drive', e));
+        salvaTesto(f, pagine, D).catch(e => console.warn('[FontiStudioDrive] testo non salvato su Drive', e));
         return pagine;
     }
     async function alPosto(p, e) {
@@ -254,6 +254,7 @@ const Ponte = (() => {
     async function forse(ora = Date.now(), subito = false) {
         if (IN_ARTEFATTO || !Drive.collegato)
             return 'spento';
+        const D = Drive.per();
         if (!Drive.lettura)
             esitoC('per riceverli concedi la lettura di Drive (pulsante qui sotto).');
         else if (ora - giaC > 12e4 || subito) {
@@ -276,14 +277,14 @@ const Ponte = (() => {
                 riga();
                 return 'uguale';
             }
-            const cart = await Drive.sottocartella('ponte'), parti = FontiStudioDrive.dividi(records), serie = firma.slice(0, 12) + '-' + ora.toString(36), quando = new Date(ora).toISOString();
-            let es = await Drive.elencaTutti(cart), prima = await indice(es), pos = 'a';
+            const cart = await D.sottocartella('ponte'), parti = FontiStudioDrive.dividi(records), serie = firma.slice(0, 12) + '-' + ora.toString(36), quando = new Date(ora).toISOString();
+            let es = await D.elencaTutti(cart), prima = await indice(es), pos = 'a';
             const id = (n) => es.find(x => x.name === n)?.id;
             for (let giro = 1;; giro++) {
                 pos = prima && prima.formato === F2 && prima.pos === 'a' ? 'b' : 'a';
                 for (const i of parti.keys())
-                    await Drive.carica(nomeS(pos, i), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci }), 'application/json', id(nomeS(pos, i)));
-                es = await Drive.elencaTutti(cart);
+                    await D.carica(nomeS(pos, i), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, salvatoIl: quando, parte: i, parti: parti.length, da: parti[i].da, records: parti[i].voci }), 'application/json', id(nomeS(pos, i)));
+                es = await D.elencaTutti(cart);
                 const dopo = await indice(es);
                 if ((dopo?.serie || '') === (prima?.serie || '') && dopo?.pos === prima?.pos)
                     break;
@@ -294,7 +295,7 @@ const Ponte = (() => {
                 }
                 prima = dopo;
             }
-            await Drive.carica(nome(0), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, pos, salvatoIl: quando, parte: -1, parti: parti.length, da: 0, records: [], uniti }), 'application/json', id(nome(0)));
+            await D.carica(nome(0), cart, JSON.stringify({ formato: F2, schemaVersion: SCHEMA_DATI, serie, pos, salvatoIl: quando, parte: -1, parti: parti.length, da: 0, records: [], uniti }), 'application/json', id(nome(0)));
             ricorda(KS, { t: ora, firma, parti: parti.length });
             Scambio.segna('m', records.length, ora);
             riga();
@@ -440,7 +441,7 @@ const Ponte = (() => {
     let unendo = null;
     function daClaude() { return unendo || (unendo = unisciClaude().finally(() => { unendo = null; })); }
     async function unisciClaude() {
-        const cart = await Drive.sottocartella('ponte'), fs = (await Drive.elencaTutti(cart)).filter(f => DI_C.test(f.name)), serie = new Map();
+        const D = Drive.per(), cart = await D.sottocartella('ponte'), fs = (await D.elencaTutti(cart)).filter(f => DI_C.test(f.name)), serie = new Map();
         for (const f of fs) {
             const k = DI_C.exec(f.name)[1];
             serie.set(k, (serie.get(k) || []).concat(f));
@@ -472,6 +473,7 @@ const Ponte = (() => {
             a = x.prima.salvatoIl;
         }
         let n = 0;
+        D.idCartella('app');
         if (nuove.length) {
             const io = Privacy.accLocale(), presi = [...tutti.values()].filter(r => !io || !r.acc || r.acc === io), altrui = tutti.size - presi.length;
             const { c, n: m } = await unisci(presi);

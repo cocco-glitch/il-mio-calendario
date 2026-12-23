@@ -7,7 +7,7 @@ const LezioneVoce = (() => {
     function aggancia(v, lz) {
         const corpo = v.corpo, chiave = lz.fileId + ':' + lz.pagine[0] + '-' + lz.pagine[lz.pagine.length - 1];
         let on = false, fermo = false, parla = false, vivo = false, giro = 0, pos = -1, liv = '', tocco = Date.now(), detto = '';
-        let tts = null, preso = null, disegnato = false, suono = true, acceso = false;
+        let tts = null, preso = null, disegnato = false, suono = true, acceso = false, manca = '', sola = false, ritento = 0, riacceso = false, zitto = false, locale = false;
         let righe = [], cur = -1, salto = null, pre = '', lingua = 'it';
         const fatto = new Set(), attese = [], via0 = [];
         legge = () => on && !fermo && suono && cur >= 0;
@@ -31,6 +31,8 @@ const LezioneVoce = (() => {
         const tasto = Ascolta.tasto(h('button.chip.piccolo', { type: 'button', 'data-az': 'ascolta', 'aria-pressed': 'false', 'aria-label': 'Ascolta la lezione', title: 'Leggi ad alta voce', 'data-ritmo-altrove': '1',
             onclick: () => accendi(Ascolta.cambia()) }, '🔊'));
         const pausa = h('button.chip.piccolo', { type: 'button', 'data-az': 'pausa', 'aria-pressed': 'false', onclick: () => {
+                sola = zitto = false;
+                ritento = 0;
                 fermo = !fermo;
                 scrivi();
                 if (!fermo)
@@ -51,7 +53,8 @@ const LezioneVoce = (() => {
                 return;
             salto = Math.max(0, Math.min(righe.length - 1, j));
             righe.slice(salto).forEach(r => fatto.delete(pre + r.id));
-            fermo = false;
+            fermo = zitto = false;
+            ritento = 0;
             scrivi();
             riavvia();
         };
@@ -112,7 +115,7 @@ const LezioneVoce = (() => {
                 const k = ilP() + 1;
                 traccia.setAttribute('aria-valuemax', String(ps.length));
                 traccia.setAttribute('aria-valuenow', String(k));
-                const e = disegnato && !suono ? 'Accendi l’audio' : 'Paragrafo ' + k + ' di ' + ps.length;
+                const e = !suono ? 'Accendi l’audio' : manca || 'Paragrafo ' + k + ' di ' + ps.length;
                 traccia.setAttribute('aria-valuetext', e);
                 if (conto.textContent !== e)
                     conto.textContent = e;
@@ -185,9 +188,11 @@ const LezioneVoce = (() => {
             const j = righe.findIndex(r => r.id === id);
             if (j < 0)
                 return;
-            if (cur >= 0 && cur < j)
+            if (cur >= 0 && cur < j) {
+                ritento = 0;
                 for (let k = cur; k < j; k++)
                     fatto.add(pre + righe[k].id);
+            }
             cur = j;
             dura(righe[j]);
             const el = id[0] === 'p' ? dove()[+id.slice(1)] : null;
@@ -234,17 +239,31 @@ const LezioneVoce = (() => {
             const t = x;
             if (!t || v.segnale.aborted) {
                 preso = null;
+                if (!aspetta && claudeRuntime()) {
+                    aspetta = true;
+                    void VoceStudio.pronta?.then(() => VoceStudio.claude()).then(y => { aspetta = false; if (y && locale)
+                        void prendi();
+                    else if (y && on && !tts && (!fermo || sola))
+                        riprendi();
+                    else if (manca)
+                        disegna(); });
+                }
                 return;
             }
             tts = t;
             via0.push(t.onLine?.(e => suona(e.id)) || (() => undefined), t.onPosition?.(e => { silenzio(e); if (righe[cur]?.id === e.id)
-                t0 = performance.now() - e.ms; }) || (() => undefined), t.onSound?.(e => { acceso = e.on; disegnato || (disegnato = e.drawn); const era = suono; suono = !disegnato || acceso; if (suono && !era && on && !fermo && !vivo)
-                riavvia();
+                t0 = performance.now() - e.ms; }) || (() => undefined), t.onSound?.(e => { acceso = e.on; if (acceso && vivo)
+                riacceso = true; disegnato || (disegnato = e.drawn); if (locale) {
+                if (!acceso)
+                    return;
+                locale = suono = false;
+            } const era = suono; suono = !disegnato || acceso; if (suono && !era && on && !vivo && (!fermo || sola))
+                riprendi();
             else
                 disegna(); }) || (() => undefined));
-            if (on && await t.soundButton?.(slot).catch(() => false)) {
+            if (on && await chiediPosto(t, slot)?.catch(() => false)) {
                 disegnato = true;
-                suono = acceso;
+                suono = locale || acceso;
             }
         }, () => { preso = null; }));
         function muta(e) {
@@ -253,17 +272,35 @@ const LezioneVoce = (() => {
                 accendi(false);
                 return;
             }
-            if (e.code === 'stopped' && disegnato && !/hid|int|tim|rep/.test(e.reason || ''))
-                suono = false;
-            else {
-                fermo = true;
+            const spento = /viewer/.test(e.reason || ''), solo = () => { if (!fermo) {
+                fermo = sola = true;
                 scrivi();
-                VoceStudio.guasto(e);
+            } };
+            if (e.code === 'stopped' && (spento ? !acceso : disegnato && !acceso && !/hid|int|tim|rep/.test(e.reason || ''))) {
+                suono = false;
+                if (!disegnato)
+                    solo();
+            }
+            else if (spento && riacceso && !fermo && !ritento) {
+                ritento = 1;
+                zitto = true;
+                riprendi();
+                return;
+            }
+            else {
+                if (spento)
+                    zitto = true;
+                solo();
+                if (!zitto || e.code !== 'no_gesture')
+                    VoceStudio.guasto(e);
             }
             disegna();
         }
+        const riprendi = () => { fermo = sola = locale = false; suono = true; scrivi(); riavvia(); };
+        let aspetta = false;
         async function leggi(da, g) {
             cur = da;
+            manca = '';
             disegna();
             const rr = righe.slice(da), ult = pre + rr[rr.length - 1].id;
             di = -1;
@@ -272,10 +309,11 @@ const LezioneVoce = (() => {
                 dette = [];
             corpo.querySelector('.lz')?.classList.toggle('evid-voce', !!HL || !!dette[0]);
             const dd = dette[0] ? dette : rr;
-            if (tts) {
-                if (disegnato && !suono)
+            if (tts && !locale) {
+                if (!suono)
                     return false;
                 vivo = parla = true;
+                riacceso = false;
                 const voice = localStorage.getItem('imc-voce-claude') || undefined;
                 try {
                     await tts.speak(dd.map((r, j) => ({ ...r, text: Ascolta.detto(r.text, lingua), language: lingua, voice, gapBeforeMs: r.gapBeforeMs || (j ? 600 : undefined) })), { rate: Ascolta.ritmo() });
@@ -291,17 +329,28 @@ const LezioneVoce = (() => {
                 }
             }
             else {
+                locale = VoceStudio.disponibile();
                 for (const r of dd) {
                     if (g !== giro)
                         return false;
                     suona(r.id);
                     parla = true;
+                    let detta = false;
                     try {
-                        await VoceStudio.dici([r.text], lingua);
+                        detta = await VoceStudio.dici([r.text], lingua, true);
                     }
                     catch (_) { }
                     finally {
                         parla = false;
+                    }
+                    if (g === giro && detta === false) {
+                        locale = false;
+                        manca = aspetta ? 'Preparo la voce…' : 'La voce non parte';
+                        fermo = sola = true;
+                        scrivi();
+                        evidenzia();
+                        disegna();
+                        return false;
                     }
                 }
             }
@@ -391,7 +440,7 @@ const LezioneVoce = (() => {
                     Uso.a('voc', 'lezione', undefined, () => on ? parla : null);
                 }, () => undefined);
                 if (tts)
-                    void tts.soundButton?.(slot).catch(() => false);
+                    void chiediPosto(tts, slot)?.catch(() => false);
                 riavvia();
             }
             else {
