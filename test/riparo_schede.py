@@ -43,6 +43,20 @@ with sync_playwright() as p:
     ok(uguali == v[0] and len(set(v)) == 1 and 'scritto in A' in v[0] and 'scritto in B' in v[0], 'appunto cambiato insieme in due schede: tutte d\'accordo, senza rimpallo, e restano tutti e due i testi (%s)' % v[0][:200])
     B.evaluate("() => Stato.elimina('solo2')"); ok(arriva(A, 'solo2', 'titolo', None), 'un evento eliminato in una scheda sparisce anche nell\'altra')
     ok(not (A.errori + B.errori + C.errori), 'nessun errore: %r' % (A.errori + B.errori + C.errori)); A.context.close()
+    print('S-1 · «Cancella i dati» mentre altre schede creano record nuovi')   # 23/12, verifica di D: restavano sul disco 3, 7, 22 record
+    LETTI = "async () => (await DB.apri()).filter(r => !['impostazioni', 'categoria'].includes(r.type)).map(r => r.type + ':' + r.id)"
+    CREA = "k => { let n = 0; window.__t = setInterval(() => { void Stato.salva({ id: 'nuovo-' + k + '-' + n++, type: 'appunto', updatedAt: 0, titolo: 'privato', testo: 'x' }); }, 4); }"
+    for ms, altre in ((0, 1), (60, 1), (200, 1), (60, 2)):
+        A = dispositivo(b, BASE, d); crea(A, 'k', 'privato'); fermo(A); V = [dispositivo(b, BASE, d, ctx=A.context) for _ in range(altre)]
+        for k, x in enumerate(V): x.evaluate(CREA, k)
+        A.evaluate("async ms => { const f = performance.now() + ms; while (performance.now() < f) await new Promise(ok => requestAnimationFrame(ok)); await Privacy.svuotaAccount(); }", ms)
+        for x in V: x.wait_for_function("() => !window.__t && document.querySelector('.tabbar')", timeout=9000)
+        r = A.evaluate(LETTI); C = dispositivo(b, BASE, d, ctx=A.context); m = C.evaluate("() => Stato.esporta().filter(r => r.type === 'appunto').length")
+        ok(not r and not m and C.evaluate("() => !!Stato.rec.get('impostazioni')"), 'dopo %d ms, %d altre schede: sul disco 0 record, impostazioni di partenza presenti (%d %r; riaperta %d)' % (ms, altre, len(r), r[:2], m)); A.context.close()
+    print('S-1 · lo svuotamento che fallisce a metà non lascia l\'archivio vuoto')
+    A = dispositivo(b, BASE, d); crea(A, 'k', 'resta'); fermo(A)
+    r = A.evaluate("async () => { const p = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function () { throw new DOMException('pieno', 'QuotaExceededError'); }; let e = ''; try { await Privacy.svuotaAccount(); } catch (x) { e = x.name; } IDBObjectStore.prototype.put = p; return e; }")
+    C = dispositivo(b, BASE, d, ctx=A.context); ok(r and vede(A, 'k') == 'resta' and vede(C, 'k') == 'resta' and C.evaluate("() => !!Stato.rec.get('impostazioni')"), 'errore detto (%r), dati e impostazioni ancora qui: %r %r' % (r, vede(A, 'k'), vede(C, 'k'))); A.context.close()
     print('Z-3 · una scheda chiusa subito dopo un salvataggio')   # 23/12, verifica di D: su disco c'era, ma l'altra scheda non riceveva l'annuncio
     A = dispositivo(b, BASE, d); crea(A, 'z', 'v0'); fermo(A); perse = []
     for k in range(1, 4):

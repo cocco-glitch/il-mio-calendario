@@ -144,6 +144,15 @@ const DB = (() => {
       return Promise.resolve();
     },
 
+    /** S-1 (23/12): svuota TUTTO l'archivio e rimette `p`, in una transazione sola (o tutto o niente). Per id non bastava: ciò che un'altra scheda
+     *  aveva appena creato non era nella memoria di questa e restava sul disco. */
+    svuota(p: Rec[]): Promise<void> {
+      if (modo === 'idb' && idb) return scrivi(st => { st.clear(); for (const r of p) st.put(r); }, e => { Registro.errore('archivio', e, 'errore', ['svuotamento non riuscito']); }, 'svuotamento');
+      mem = {}; for (const r of p) mem[r.id] = r;
+      if (modo === 'ls') scriviLs();
+      return Promise.resolve();
+    },
+
     /** v0.17: rimuove definitivamente dei record (solo per lapidi vecchie senza valore). */
     rimuovi(ids: string[]): Promise<void> {
       if (!ids.length) return Promise.resolve();
