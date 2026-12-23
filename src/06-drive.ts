@@ -190,7 +190,8 @@ const Drive = (() => {
     const u = new URL(String(indirizzo));
     if (u.origin !== GOOGLE_API) throw new Error('Richiesta con l\'accesso Google verso un altro sito rifiutata (' + u.origin + ').');
     const t = await tokenValido(false);
-    if (!t) throw new Error('NOLOGIN');
+    if (stato.email && chi.toLowerCase() !== stato.email.toLowerCase()) token = '';   // ultimo controllo, nell'unico punto da cui si esce: due accessi insieme con due account
+    if (!t || !token) throw new Error('NOLOGIN');
     // 16/12: tempo massimo solo per le richieste brevi; mai per caricare o scaricare un file (un PDF grande ci mette minuti: «Fetch is aborted»)
     const r = await fetch(u.toString(), { signal: opz.body || u.searchParams.has('alt') || u.pathname.endsWith('/export') ? undefined : AbortSignal.timeout?.(45e3), ...opz, headers: { ...(opz.headers || {}) as Record<string, string>, Authorization: 'Bearer ' + t } });
     if (r.status === 401) token = '';

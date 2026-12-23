@@ -15,6 +15,7 @@ GIS = """window.__chi='mio'; window.__dura=3600; window.__chieste=[]; window.goo
 const vera=window.fetch; window.fetch=async(url,o={})=>{ const u=String(url); if(!u.includes('googleapis.com')) return vera(url,o);
  let c=o.body||''; if(o.body instanceof FormData) c=JSON.stringify({meta:JSON.parse(await o.body.get('metadata').text()),testo:await o.body.get('file').text()});
  const h=new Headers(o.headers||{}).get('Authorization')||''; if(u.includes('/userinfo')&&window.__giu==='rete') throw new TypeError('Failed to fetch'); if(u.includes('/userinfo')&&window.__lenta) await new Promise(k=>window.__via=k);
+ if(window.__rit) await new Promise(k=>setTimeout(k,__rit));
  const [st,t]=await __drv(h.replace('Bearer ',''),o.method||'GET',u,String(c)); return new Response(t,{status:st,headers:{'content-type':'application/json'}}); };"""
 FERMO = "() => Drive.stato.sync !== 'incorso'"
 with sync_playwright() as p:
@@ -64,5 +65,17 @@ with sync_playwright() as p:
     pg.evaluate("() => { window.__lenta = 1; window.__r = Drive.ampliaPermessi(); }"); pg.wait_for_function('() => !!window.__via', timeout=5000)
     pg.evaluate("() => { Drive.logout(); __via(); }"); r = pg.evaluate("() => window.__r"); ok(r is False and pg.evaluate("() => !Drive.pronto && Drive.stato.email === ''"), 'uscita durante il controllo: resta fuori')
     pg.evaluate("() => { window.__lenta = 0; __chi = 'mio'; }"); s = entra(); s = stato() if s[0] == 'ok' else sync(); ok(s[0] == 'ok' and s[2] == MAIL, 'dopo «Esci» si rientra (%s)' % s)
+    # 8. primo accesso, due finestre di Google insieme con due account TUTTI E DUE ammessi: account scritto e Drive usato devono essere gli stessi
+    due = {'uno': Drive(), 'due': Drive()}
+    def chiama2(t, m, u, c): return [200, json.dumps({'email': t + '@example.com'})] if '/userinfo' in u else due[t].chiama(m, u, c)
+    for ritardo in (0, 1, 3, 8, 20, 60):
+        due['uno'], due['due'] = Drive(), Drive(); due['due'].n = 500
+        c2 = b.new_context(bypass_csp=True, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); c2.route('**/*google*/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body='// finto'))
+        c2.expose_function('__drv', chiama2); c2.add_init_script(GIS); q = c2.new_page(); q.goto(BASE + 'index.html'); q.wait_for_selector('.tabbar'); a_mano(q)
+        crea(q, 'ev-due', 'Visita'); q.wait_for_function('() => !!window.__pronto || (Drive.precarica(), window.__pronto = 1, false)')
+        q.evaluate("async ms => { HASH_AMMESSI.push(hashEmail('uno@example.com'), hashEmail('due@example.com')); __rit = 60; __chi = 'uno'; Drive.login(); if (ms) await new Promise(k => setTimeout(k, ms)); __chi = 'due'; Drive.login(); }", ritardo); q.wait_for_function("() => !!Drive.stato.email && Drive.stato.sync !== 'incorso'", timeout=20000); q.evaluate('() => { __rit = 0; }'); q.wait_for_function(FERMO, timeout=20000)
+        for _ in range(3): q.evaluate('() => Drive.sincronizza(false)'); q.wait_for_function(FERMO, timeout=20000)
+        chi = q.evaluate('() => Drive.stato.email').split('@')[0]; dove = [k for k in due if 'ev-due' in due[k].record()]
+        ok(dove in ([], [chi]), 'due accessi insieme (%d ms): account «%s», dati in %s' % (ritardo, chi, dove)); c2.close()
     ok(not altro.log and not altro.f, 'nel Drive dell’altro account: nessuna richiesta, nessun file'); ok(not pg.errori, 'nessun errore di pagina %s' % pg.errori[:2]); b.close()
 print('ERRORI: %d' % len(errori) if errori else 'TUTTO OK'); sys.exit(1 if errori else 0)
