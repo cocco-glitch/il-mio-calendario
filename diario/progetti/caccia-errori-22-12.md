@@ -75,9 +75,9 @@ C-1, C-2, C-3 e C-6 riprovati da D: 50 storie casuali con 3 dispositivi e Drive 
 |---|---|---|---|
 | C4-1 | alta | la copia «altra versione» viene riscritta e il testo di prima si perde | meccanismo unico in claude/unione-parti |
 | C4-2 | media, nuovo | il cursore salta in mezzo a una parola quando arriva testo sopra | riparato (C) |
-| C4-3 | alta, **già online** | stesso appunto salvato su due dispositivi: vince l'ultimo, l'altro testo sparisce senza dirlo | riparato, claude/unione-parti (B), seconda verifica in corso |
+| C4-3 | alta, **già online** | stesso appunto salvato su due dispositivi: vince l'ultimo, l'altro testo sparisce senza dirlo | riparato, claude/unione-parti (B), verificato da D |
 | C4-4 | media | penna: un tratto in corso si perde se arriva un foglio cambiato | riparato (C) |
-| M-1 | alta, **già online** | mappe: un ramo aggiunto di qua e uno di là, ne resta uno | riparato, claude/unione-parti (B), seconda verifica in corso |
+| M-1 | alta, **già online** | mappe: un ramo aggiunto di qua e uno di là, ne resta uno | riparato, claude/unione-parti (B), verificato da D |
 | M-2 | media, già online | piano: due durate cambiate a mano su due dispositivi, ne resta una. I passi finiti si sommano bene | da decidere |
 
 
@@ -94,6 +94,16 @@ C-1, C-2, C-3 e C-6 riprovati da D: 50 storie casuali con 3 dispositivi e Drive 
 | U-7 | limite | un dispositivo rimasto alla versione vecchia può ancora sovrascrivere | da dire: aggiornare tutti i dispositivi |
 
 Trovato strada facendo e chiuso: un invio dell'artefatto rifiutato a metà lasciava file orfani su Drive; un foglio a mano malformato bloccava il salvataggio dell'appunto.
+
+### Seconda verifica di D (5857317e): parere favorevole, nessun bloccante
+
+| Sigla | Gravità | Che cosa resta | Stato |
+|---|---|---|---|
+| V-1 | media-bassa | «dose 10» considerata contenuta in «dose 10–20 mg» | chiuso |
+| V-2 | bassa | due dispositivi che scrivono sulla stessa riga ad appunto aperto: una copia per giro. Non si perde niente | aperto |
+| V-3 | bassa | una flashcard che passa dall'originale alla copia riparte senza la storia dei ripassi | aperto |
+| V-4 | bassa | subito dopo l'aggiornamento il cambio account dice «5 modifiche» non spedite; dopo una sync va a 0 | aperto |
+| V-5 | decisione | appunto eliminato su un dispositivo e modificato sull'altro: vince l'ultimo gesto, senza avviso | all'utente |
 
 ## A · interfaccia e percorsi (0 alte, 6 medie, 9 basse; tutte riprodotte)
 

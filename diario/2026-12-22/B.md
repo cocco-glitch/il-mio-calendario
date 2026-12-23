@@ -159,3 +159,4 @@ Raccolta in diario/progetti/caccia-errori-22-12.md.
 - **00:1xZ**: claude/riparo-dati 4cc2c91c (C: D-12, D-13, C4-1, C4-2, C4-4, C-8…C-15), CI VERDE. Unito in claude/unione-parti = 5857317e, CI 51205947279 in corso; D rifà la verifica. È la base per i prossimi gruppi di C.
 - La prima versione dell'unione (53bd78fe) era rossa in CI e D ci ha trovato 6 difetti: tutti chiusi, con un test ciascuno. 12.000 storie casuali, 0 testi persi.
 - app.js 301,1 KB su 307,2. Restano: C-5+C-17, C-16, C-7, C-18 (C); lotto 1 e A-2+A-4 (A).
+- **00:2xZ**: D dà parere favorevole a claude/unione-parti (5857317e): U-1…U-6, C4-1…C4-4, D-12, D-13 chiusi, 0 bloccanti. Chiuso anche V-1. Aperti e lievi: V-2, V-3, V-4. All'utente: V-5, M-2, U-7.
