@@ -23,7 +23,7 @@ interface DomB { cat?: 'P' | 'R'; catStimata?: boolean; schedaQuiz?: number; app
 /** M3 (23/12): problema con calcolo (07-problemi.ts). Il risultato non c'è: lo calcola l'app dai dati e dalle formule. */
 interface DatoN { n: string; v: number; u: string }
 interface PassoN { t: string; n: string; f: string; u: string }
-interface ProblemaN { dati: DatoN[]; passi: PassoN[]; toll?: number; /** il risultato è una differenza di temperatura: 50 K = 50 °C */ diff?: boolean }
+interface ProblemaN { dati: DatoN[]; passi: PassoN[]; toll?: number; /** il risultato è una differenza di temperatura: 50 K = 50 °C */ diff?: boolean; /** «ogni 10000 persone»: 10000 */ base?: number }
 interface BancaFile { step: number; schede: Record<string, { titolo: string; materia: string; microstep: string; k: number; n: number; fonti?: string; focus?: string }>; immagini: Record<string, string>; domande: DomB[]; }
 interface ModQ extends Rec { type: 'modq'; qid: string; sk: string; campi?: Partial<DomB>; nascosta?: boolean; nuova?: boolean; originale?: Partial<DomB>; }
 interface StatQ extends Rec { type: 'statq'; sk: string; n: number; ok: number; ultima: string; esito: boolean; scelte?: Record<string, number>; c?: Record<string, ContoQ>;
