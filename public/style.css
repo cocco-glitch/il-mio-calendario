@@ -1598,7 +1598,7 @@ button.mc-nodo { width: 100%; border-top: 0; border-right: 0; border-bottom: 0; 
 .piano-lista .agenda-giorno.oggi { box-shadow: inset 3px 0 0 var(--accento), var(--ombra); }
 .piano-lista .agenda-giorno.oggi .agenda-sett { color: var(--accento-testo); }
 /* allineamento (14/12): linguetta delle pagine e ⋯ di riga quieto anche in Oggi e nell'Agenda (rigaStudio) */
-.voce-pagine { display: block; margin-top: 4px; }
+.voce-pagine { display: block; margin-top: 4px; } .voce-pagine .linguetta { max-width: 100%; white-space: normal; text-wrap: balance; }   /* 23/12: molte pagine vanno a capo; a 360 px e testo ×1,25 uscivano di 24–50 px */
 .st-azioni { min-width: 44px; height: 44px; background: none; color: var(--tenue); }
 .piano-lista .spunta { position: relative; }
 .piano-lista .spunta::before { content: ""; position: absolute; inset: -9px; }   /* bersaglio di 44 px, il cerchio resta di 26 */

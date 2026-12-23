@@ -64,6 +64,12 @@ with sync_playwright() as p:
             pg.set_viewport_size({'width': largo, 'height': 800}); pg.evaluate("s => document.documentElement.style.setProperty('--scala', s)", scala); pg.wait_for_function(FERMO); n, gap = pg.evaluate(ETICHETTE)
             n2, tagliati = pg.evaluate(CODICI); ok(n2 >= 10 and not tagliati and pg.evaluate(MARGINE) >= .5, '%s, %d px, Mese con testo ×%s: %d codici, tutti interi, %s px di margine (%s)' % (nome, largo, scala, n2, pg.evaluate(MARGINE), tagliati[:6]))
             ok(n >= 4 and gap >= 2, '%s, %d px, etichette in basso con testo ×%s: %s px fra una e l’altra' % (nome, largo, scala, gap)); ok(not pg.evaluate(MINIMI), 'testo ×%s: nessuno sotto il minimo (%s)' % (scala, pg.evaluate(MINIMI)))
+        pg.evaluate("vai('studio', 'piano')"); pg.wait_for_selector('.voce-pagine', state='attached')   # 23/12, rilievo di D: le pagine uscivano dalla riga di 7 px (di 24-50 px con «Molto grande»)
+        for largo, scala in [(l, s) for l in (360, 390, 402, 412, 430) for s in ('1', '1.25')]:
+            pg.set_viewport_size({'width': largo, 'height': 800}); pg.evaluate("s => document.documentElement.style.setProperty('--scala', s)", scala); pg.evaluate("() => document.querySelectorAll('main details:not([open]) > summary').forEach(s => s.click())"); pg.wait_for_function(FERMO)
+            n3, fuori = pg.evaluate("() => { const l = [...document.querySelectorAll('.voce-pagine')].filter(e => e.offsetHeight); return [l.length, l.filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent)]; }")
+            ok(n3 >= 3 and not fuori, '%s, %d px, Piano con testo ×%s: %d righe con le pagine, nessuna esce (%s)' % (nome, largo, scala, n3, fuori[:3]))
+        pg.evaluate("vai('cal', 'mese')"); pg.wait_for_selector('.mese-chip')
         pg.set_viewport_size({'width': 360, 'height': 800}); pg.evaluate("document.documentElement.style.setProperty('--scala', '1')")
         # un codice più lungo della cella («Genet 12.14») non si taglia mai a metà senza dirlo: «Genet 12.1» sarebbe un altro argomento
         pg.evaluate("() => { Stato.salva({ id: 'ev-lungo', type: 'evento', updatedAt: Date.now(), titolo: 'Genet 12.14', inizio: ymd(oggi()) + 'T06:00:00', fine: ymd(oggi()) + 'T07:00:00' }, true); vai('cal', 'mese'); }")

@@ -74,7 +74,8 @@ with sync_playwright() as p:
         pg = pagina(scala=scala); pg.evaluate("() => scegliPiano()"); pg.wait_for_selector('.pai-parti'); parti(pg, 'Schede')
         for s in pg.locator('.pai-schede > details > summary').all(): s.click()
         pg.wait_for_function("() => document.querySelectorAll('.gen-anteprima .gen-giorno-riga').length > 5"); pg.wait_for_function(FERMO)
-        ok(pg.evaluate(FUORI) == [0, []], '360 px, testo ×%s: niente fuori né tagliato (%s)' % (scala, pg.evaluate(FUORI)))
+        for largo in (430, 412, 402, 390, 360):
+            pg.set_viewport_size({'width': largo, 'height': 780}); pg.wait_for_function(FERMO); f = pg.evaluate(FUORI); ok(f == [0, []], '%d px, testo ×%s: niente fuori né tagliato (%s)' % (largo, scala, f))
         ok('Richiamo attivo' in pg.inner_text('.gen-anteprima'), 'testo ×%s: anteprima giorno per giorno con i metodi' % scala)
     # ---------- la prima volta il suggerimento dice che cosa fa «Parti da» ----------
     pg = pagina(); pg.evaluate("() => { window.__aiutiAuto = true; scegliPiano(); }"); pg.wait_for_selector('.aiuto'); ok('schede dei corsi' in pg.inner_text('.aiuto'), 'tutorial di «Parti da» alla prima apertura')
