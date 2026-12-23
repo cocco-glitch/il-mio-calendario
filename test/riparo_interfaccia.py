@@ -82,6 +82,17 @@ with sync_playwright() as pw:
         k = [x for x in r if x[0] == 'A' or 'opzione' in x[0]]; ok(not k, 'A-13 %s: opzione non scelta ≥ 4,5:1 (%s)' % (tema, k))
     src = {f: open(os.path.join(RAD, 'src', f), encoding='utf8').read() for f in ('su-richiesta/07-progressi.ts', 'su-richiesta/07-generatoreui.ts', 'su-richiesta/07-padronanzaui.ts', '07-studio.ts')}
     r = [f for f, t in src.items() if re.search(r"titolo'|pad-nome'", t) and re.search(r"(?:titolo|pad-nome)', \{ style: \{ color: (?:g\.colore|col\b|coloreMateria|m ===)", t)]; ok(not r, 'A-6 nessun titolo scritto col colore puro della materia (%s)' % r)
+    # [A-7] conferma di eliminazione: il fuoco parte da «Annulla»; dopo l'eliminazione c'è «Annulla» e rimette tutto
+    for tipo, crea, f in (('evento', "{ id: 'rip-e', type: 'evento', updatedAt: 0, titolo: 'Da togliere', inizio: ymd(oggi()) + 'T10:00', fine: ymd(oggi()) + 'T11:00' }", 'eliminaEvento'),
+                          ('task', "{ id: 'rip-t', type: 'task', updatedAt: 0, titolo: 'Da togliere', priorita: 0, fatto: false }", 'eliminaTask'), ('esame', "{ id: 'rip-x', type: 'esame', updatedAt: 0, nome: 'Da togliere', data: '2027-02-10' }", 'eliminaEsame')):
+        vivo = "() => Stato.tutti('%s').filter(x => x.id.startsWith('rip-')).length" % tipo
+        apri(pg, "Stato.salva(%s); const r = Stato.tutti('%s').find(x => x.id.startsWith('rip-')); %s(r)" % (crea, tipo, f), '.dialogo'); a = pg.evaluate("document.activeElement.innerText"); pg.keyboard.press('Enter'); pg.locator('.dialogo').wait_for(state='detached')
+        ok(a == 'Annulla' and pg.evaluate(vivo) == 1, 'A-7 %s: Invio su «Eliminare?» non elimina (fuoco su «%s»)' % (tipo, a))
+        apri(pg, "Stato.salva(%s); %s(Stato.tutti('%s').find(x => x.id.startsWith('rip-')))" % (crea, f, tipo), '.dialogo'); pg.locator('.dialogo .pericolo').click(); pg.locator('.dialogo').wait_for(state='detached'); d = pg.evaluate(vivo)
+        b = pg.locator('#avvisi .avviso button', has_text='Annulla'); c = attesa(b.first.wait_for, timeout=2000)
+        if c: b.first.click()
+        ok(d == 0 and c and attesa(pg.wait_for_function, '() => (' + vivo + ')() === 1', timeout=2000), 'A-7 %s: eliminato, «Annulla» lo rimette (%s, %s)' % (tipo, d, c))
+    apri(pg, "chiedi('Tenere?', [{ testo: 'Tieni', valore: 'a' }, { testo: 'Butta', valore: 'b', pericolo: true }])", '.dialogo'); ok(pg.evaluate("document.activeElement.innerText") == 'Tieni', 'A-7 prima scelta innocua: il fuoco resta lì')
     br.close()
 srv.shutdown()
 print('TUTTO OK riparo_interfaccia' if not err else 'FALLITI: ' + ' | '.join(err)); raise SystemExit(1 if err else 0)
