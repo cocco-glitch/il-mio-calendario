@@ -257,7 +257,7 @@ const ChiediLezione = (() => {
       try {
         const x = await io; if (g !== giro || !x) return;
         const pp = new Set([...x.testo.matchAll(CIT)].map(m => m[1].trim().toLowerCase()));
-        if (x.esito !== 'passaggio') scambi.push({ q, r: x.testo });
+        if (x.esito !== 'passaggio' && x.esito !== 'persona') scambi.push({ q, r: x.testo });   // come sta non serve alla domanda dopo, e il 112 sembrava un numero del libro
         mostra(q, h('div.lz-rt', null, ...o.righe(x.testo, pp)), pp.size ? h('p.lz-nota', null, x.esito === 'passaggio' ? 'Un passaggio del libro, non una risposta di Wind.' : 'Dalle pagine del libro. La lezione non cambia.') : null,
           tasti(...x.esito === 'libro' || x.esito === 'parte' ? [salva('Negli appunti', 'Salvato negli appunti', () => o.appunta(q, x.testo))] : [], ...x.esito === 'libro' ? [salva('Flashcard', 'Flashcard creata', () => o.carta(q, x.testo))] : []));
       } catch (e) { if (g === giro) mostra(q, h('p', null, 'Wind non è riuscito a rispondere: ' + IA.leggibile(e as Error) + '.'), tasti(btn('Prova di nuovo', () => void vai(q), '.neutro'))); }
