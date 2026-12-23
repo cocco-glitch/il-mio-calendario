@@ -373,3 +373,6 @@
 
 ## 19:30Z
 - UTENTE «sì, va bene il limite a 10 KB»: chiedi-lezione.js 10 KB. Girato ad A. Non è l’ok alla messa online.
+
+## 19:34Z
+- UTENTE «se D e i test dicono sì, metti online e aggiorna l’artefatto»: ok alla messa online di «Chiedi a Wind» (ramo di A, con unità corrette e tetto 10 KB), valido SOLO se D dà il sì e la CI è verde su quell’hash. Non copre Ricalcola, figure secondo giro, Wind che legge.
