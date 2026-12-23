@@ -3,6 +3,7 @@ Build vera dell'artefatto in Chromium. Simulati al confine: `sample` (nessuna AI
 - A voce spenta: una riga (Wind, campo, tasto audio), un solo Wind e non sopra il testo; B con la voce: barra dei comandi e campo insieme, la voce si ferma quando chiedi e
   riprende dallo stesso paragrafo; C la risposta: domanda, testo, linguetta che apre il libro, la lezione non cambia, si torna dov'eri;
 - D Annulla: niente risposta in ritardo, lo dice, e la domanda dopo parte solo quando la prima è finita (mai due insieme); E errore: «Prova di nuovo» rifà la stessa domanda;
+- N si torna dov'eri anche se scorri col campo già attivo o a domanda cominciata, con la rotella e col dito;
 - F cambiando concetto la risposta va via; G Wind: un tocco porta al campo, tenendo premuto restano le scorciatoie; H iPad in orizzontale: barra, testo e risposta in tre colonne;
 - I nessun controllo tagliato né scorrimento laterale a 360, 390, 402, 412, 430 px, anche con testo 1,25; M «Negli appunti» e «Flashcard»: un appunto solo per lezione, un mazzo solo (quello dell'unità se la lezione è del piano), mai da un indizio o da un «manca»; L senza chiave il campo c'è e dà un passaggio del libro, zero chiamate.
 Uso: python3 test/chiedi_barra.py"""
@@ -80,6 +81,33 @@ with sync_playwright() as p:
     pg.locator('.lz-nav .btn', has_text='Avanti').click(); pg.locator('.lz-testo', has_text='due volte').wait_for(); ok(not pg.locator(RISP).is_visible() and pg.evaluate(DUE)[:2] == [1, True], 'F al concetto dopo la risposta va via, Wind resta nella barra')
     # G
     pg.locator('.masc-tasto').click(); ok(pg.evaluate("() => document.activeElement.matches('.lz-chiedi input')") and not pg.locator('.masc-chat').count(), 'G un tocco su Wind porta al campo'); pg.locator('.masc-tasto').dispatch_event('contextmenu'); ok(attesa(pg.locator('.lungo-menu .lungo-voce').first.wait_for, timeout=3000), 'G tenendolo premuto ci sono le scorciatoie'); ok(not pg.errs, 'A–G nessun errore di pagina %s' % pg.errs[:2]); pg.context.close()
+    # ---------- N: dov'eri, con gesti veri (23/12): rotella e dito, prima del campo, col campo attivo e a domanda cominciata ----------
+    # Tocchi a coordinate: click() e tap() di Playwright portano prima l'elemento in vista e scorrono loro la lezione. Il dito passa da CDP, che su WebKit non c'è
+    QUIETO = "() => new Promise(r => { const c = document.querySelector('dialog[open] .visore-corpo'), y = c.scrollTop; let k = 0; const f = () => c.scrollTop !== y ? r(false) : ++k > 12 ? r(true) : requestAnimationFrame(f); f(); })"
+    for dito in (False, True)[:1 if os.environ.get('IMC_BROWSER') == 'webkit' else 2]:
+        for caso in ('prima di toccare il campo', 'col campo attivo', 'a domanda cominciata'):
+            pg = pagina(b, 360, 560); q = pg.locator(CAMPO).bounding_box(); pg.evaluate('r => { window.__ris = [r]; }', BENE); cdp = pg.context.new_cdp_session(pg) if dito else None
+            def scorri(d):
+                if dito:
+                    for k, y in [('touchStart', 450)] + [('touchMove', 450 - (d + 15) * min(j, 10) / 10) for j in range(1, 19)] + [('touchEnd', 0)]: cdp.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [{'x': 180, 'y': y}] if y else []})
+                else: pg.mouse.move(180, 400); pg.mouse.wheel(0, d)
+                pg.wait_for_function('() => ' + CORPO + '.scrollTop > 0'); pg.wait_for_function(QUIETO)
+            scorri(60); y0 = pg.evaluate(CORPO + '.scrollTop')
+            tocca = lambda: (pg.mouse.click(q['x'] + 40, q['y'] + q['height'] / 2), pg.wait_for_function("() => document.activeElement.matches('.lz-chiedi input')"))
+            if caso != 'prima di toccare il campo':
+                tocca()
+                if caso == 'a domanda cominciata': pg.keyboard.type('Quante gemme'); pg.wait_for_function(QUIETO)
+                scorri(70)
+            y = pg.evaluate(CORPO + '.scrollTop')
+            if caso == 'prima di toccare il campo': tocca()
+            pg.keyboard.type(' si lasciano?' if caso == 'a domanda cominciata' else 'Quante gemme si lasciano?'); pg.keyboard.press('Enter'); pg.locator('.lz-rt .linguetta').wait_for(); pg.locator('.lz-azioni .btn', has_text='Torna alla lezione').click(); pg.wait_for_function(QUIETO); z = pg.evaluate(CORPO + '.scrollTop')
+            ok(y > 20 and abs(z - y) < 2 and (caso == 'prima di toccare il campo' or abs(y - y0) > 5) and not pg.errs, 'N %s, %s: si torna dov\'eri (%d → %d)' % ('dito' if dito else 'rotella', caso, y, z)); pg.context.close()
+    for nome, dove in (('campo', CAMPO), ('tasto «Ascolta la lezione»', '.lz-bar [data-az=ascolta]')):
+        for gesto in ('rotella', 'Pag giù'):
+            pg = pagina(b, 360, 560); pg.evaluate('r => { window.__ris = [r]; }', BENE); pg.evaluate("s => document.querySelector(s).focus({ preventScroll: true })", dove); pg.mouse.move(180, 400); pg.mouse.wheel(0, 90) if gesto == 'rotella' else pg.keyboard.press('PageDown')
+            pg.wait_for_function('() => ' + CORPO + '.scrollTop > 0'); pg.wait_for_function(QUIETO); y = pg.evaluate(CORPO + '.scrollTop'); q = pg.locator(CAMPO).bounding_box(); pg.mouse.click(q['x'] + 40, q['y'] + q['height'] / 2)
+            pg.wait_for_function("() => document.activeElement.matches('.lz-chiedi input')"); pg.keyboard.type('Quante gemme si lasciano?'); pg.keyboard.press('Enter'); pg.locator('.lz-rt .linguetta').wait_for(); pg.locator('.lz-azioni .btn', has_text='Torna alla lezione').click(); pg.wait_for_function(QUIETO); z = pg.evaluate(CORPO + '.scrollTop')
+            ok(y > 20 and abs(z - y) < 2 and not pg.errs, 'N fuoco su %s, %s: si torna dov\'eri (%d → %d)' % (nome, gesto, y, z)); pg.context.close()
     # ---------- B: voce accesa ----------
     pg = pagina(b, voce=True); pg.locator('.lz-voce [data-az=pausa]').wait_for(); pg.evaluate('() => __accendi()'); pg.wait_for_function('() => __s.letture.length'); pg.wait_for_function("() => document.querySelector('.lz-voce-n').textContent.startsWith('Paragrafo 2') || (__passo(), false)", polling=250, timeout=12000)
     pg.locator(CAMPO).focus(); fermo = pg.evaluate("() => __s.ev.includes('pause')"); pg.locator(CAMPO).press_sequentially('Q'); ok(not fermo and pg.evaluate("() => __s.ev.filter(x => x === 'pause').length") == 1 and pg.locator('.lz-voce-n').inner_text() == 'In pausa per la tua domanda', 'B la voce si ferma quando scrivi, non quando passi col tasto Tab, e la barra dice perché')

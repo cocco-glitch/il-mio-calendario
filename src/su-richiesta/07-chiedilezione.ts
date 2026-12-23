@@ -212,24 +212,8 @@ const ChiediLezione = (() => {
     }
     return su;
   }
-  /** «Negli appunti»: un appunto solo per lezione, le risposte una sotto l'altra. «Flashcard»: nel mazzo dell'unità del piano (lo stesso di «Flashcard» in
-   *  Studio) o in quello della lezione. Id fissi: niente doppioni, e un'altra copia dell'app scrive sugli stessi. */
-  const libroDi = (lz: LezioneRec) => Stato.prendi<LibroRec>(lz.fileId)?.nome || lz.titolo, stepDi = (lz: LezioneRec) => lz.piano || (lz.voce ? trovaScheda(lz.voce)?.k : undefined);
-  function inAppunti(lz: LezioneRec, q: string, r: string): void {
-    const id = 'ap-lz-' + Carte.hash(lz.id), c = Stato.prendi<Appunto>(id), p = c?.deleted ? undefined : c, sub = stepDi(lz), t = '## ' + q + '\n\n' + r + '\n';
-    if (p && (p.testo + '\n').includes(t)) return;   // la stessa risposta è già lì
-    Appunti.salva(p ? { ...p, testo: p.testo.trimEnd() + '\n\n' + t } : Appunti.nuovo({ id, titolo: 'Domande a Wind · ' + lz.titolo, testo: 'Risposte di Wind dalle pagine di «' + libroDi(lz) + '».\n\n' + t, ...(sub ? { sub, subMano: 1 } : {}) }));
-  }
-  function inCarte(lz: LezioneRec, q: string, r: string): void {
-    const [, p, u] = (lz.piano || '').split('~'), vivo = (k: string) => { const m = Stato.prendi<Mazzo>(k); return !!m && !m.deleted; };
-    let id = 'mz-lz-' + Carte.hash(lz.id);
-    if (u) id = creaMazzoPiano('ai-' + p, u, lz.titolo);
-    else if (!vivo(id)) { if (!vivo('mz-lezioni')) Carte.nuovoMazzo('Dalle lezioni', undefined, { id: 'mz-lezioni' }); const sub = stepDi(lz); Carte.nuovoMazzo(lz.titolo, 'mz-lezioni', { id, ...(sub ? { sub } : {}) }); }
-    const v = [{ f: q, r: r + '\n\nDal libro «' + libroDi(lz) + '».' }]; Carte.riempi(id, v);
-    const c = Stato.prendi<Carta>(Carte.idDi(id, v)[0]); if (c) { c.ctx = lz.schermate[lz.pos]?.concetto; void Stato.salva(c); }
-  }
   type Barra = { v: Visore; lz: LezioneRec; bar: HTMLElement; testo: HTMLElement; lato: HTMLElement; /** 07-lezionevoce.ts: paragrafo, < 0 se era già così, 0 spenta; `mia` = riparte solo se l'aveva fermata la domanda */ pausa: (perche: string, mia?: boolean) => number;
-    chiedi: (q: string, scambi: { q: string; r: string }[]) => Promise<RispostaChiedi>; /** le linguette della lezione, sul suo libro */ righe: (t: string, pagine: Set<string>) => HTMLElement[] };
+    chiedi: (q: string, scambi: { q: string; r: string }[]) => Promise<RispostaChiedi>; /** le linguette della lezione, sul suo libro */ righe: (t: string, pagine: Set<string>) => HTMLElement[]; /** «Negli appunti» e «Flashcard» (07-lezione.ts) */ appunta: (q: string, r: string) => void; carta: (q: string, r: string) => void };
   /** Il campo e la risposta. Torna la chiusura, per quando si cambia concetto. */
   function barra(o: Barra): () => void {
     const D = o.v.corpo.closest('dialog')!, scambi: { q: string; r: string }[] = [], largo = matchMedia('(min-width: 900px) and (min-height: 481px) and (orientation: landscape)');
@@ -240,8 +224,11 @@ const ChiediLezione = (() => {
     const mo = new MutationObserver(wind); mo.observe(D, { childList: true }); wind();
     const metti = () => { if (largo.matches) o.lato.prepend(box); else o.bar.after(box); };
     metti(); largo.addEventListener('change', metti); o.v.segnale.addEventListener('abort', () => { chiudi(); mo.disconnect(); largo.removeEventListener('change', metti); });
-    // dov'eri: finché non sei nella barra (scrivendo, il browser porta il campo fisso alla sua posizione nel flusso, cioè in cima)
-    o.v.corpo.addEventListener('scroll', () => { if (box.hidden && !o.bar.contains(document.activeElement)) su = o.v.corpo.scrollTop; });
+    // dov'eri: fuori dalla barra ogni scorrimento è tuo; dentro, solo quelli di dito, rotella, frecce su/giù e Pag, fino al tasto dopo (scrivendo, il browser
+    // porta il campo fisso alla sua posizione nel flusso, cioè in cima)
+    let mio = false;
+    ['wheel', 'touchmove', 'focusin', 'keydown', 'beforeinput'].forEach((k, i) => o.v.corpo.addEventListener(k, e => { mio = i < 2 || /^(Page|Arrow[UD])/.test((e as KeyboardEvent).key); }, { passive: true }));
+    o.v.corpo.addEventListener('scroll', () => { if (box.hidden && (mio || !o.bar.contains(document.activeElement))) su = o.v.corpo.scrollTop; });
     const ferma = () => { par = Math.abs(o.pausa('In pausa per la tua domanda')); };
     const campo = h('input', { type: 'text', maxlength: 600, autocomplete: 'off', enterkeyhint: 'send', placeholder: 'Chiedi a Wind…', 'aria-label': 'Chiedi a Wind', onclick: ferma, oninput: ferma }) as HTMLInputElement;
     o.bar.lastElementChild!.prepend(h('form.lz-chiedi', { onsubmit: (e: Event) => { e.preventDefault(); const q = campo.value.trim(); if (!q) { campo.focus(); return; } campo.value = ''; campo.blur(); void vai(q); } },
@@ -269,7 +256,7 @@ const ChiediLezione = (() => {
         const pp = new Set([...x.testo.matchAll(CIT)].map(m => m[1].trim().toLowerCase()));
         if (x.esito !== 'passaggio') scambi.push({ q, r: x.testo });
         mostra(q, h('div.lz-rt', null, ...o.righe(x.testo, pp)), pp.size ? h('p.lz-nota', null, x.esito === 'passaggio' ? 'Un passaggio del libro, non una risposta di Wind.' : 'Dalle pagine del libro. La lezione non cambia.') : null,
-          tasti(...x.esito === 'libro' || x.esito === 'parte' ? [salva('Negli appunti', 'Salvato negli appunti', () => inAppunti(o.lz, q, x.testo))] : [], ...x.esito === 'libro' ? [salva('Flashcard', 'Flashcard creata', () => inCarte(o.lz, q, x.testo))] : []));
+          tasti(...x.esito === 'libro' || x.esito === 'parte' ? [salva('Negli appunti', 'Salvato negli appunti', () => o.appunta(q, x.testo))] : [], ...x.esito === 'libro' ? [salva('Flashcard', 'Flashcard creata', () => o.carta(q, x.testo))] : []));
       } catch (e) { if (g === giro) mostra(q, h('p', null, 'Wind non è riuscito a rispondere: ' + IA.leggibile(e as Error) + '.'), tasti(btn('Prova di nuovo', () => void vai(q), '.neutro'))); }
     }
     return () => { chiudi(); scambi.length = 0; o.pausa('', true); };

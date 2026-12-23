@@ -202,6 +202,9 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 - Piano di aggiornamento v1.0: `docs/aggiornamento/` (leggere `00-INDICE.md`); decisioni in `docs/DECISIONI.md`.
 - PIN locale opzionale non fatto (i dati sono comunque solo sul dispositivo dell'utente e sul suo Drive).
 
+### «Chiedi a Wind»: «Torna alla lezione» (23/12)
+Si torna dov'eri con dito, rotella, frecce e Pag giù, anche col campo attivo (`test/chiedi_barra.py`, gruppo N). Limite: col fuoco nella barra, trascinare la barra di scorrimento laterale non conta (solo computer).
+
 ### «Chiedi a Wind»: limiti accettati del controllo dei numeri (23/12)
 Il controllo sta in `conti()` di `src/su-richiesta/07-chiedilezione.ts`; i casi in `test/chiedi.mjs`. Non sono difetti da rincorrere uno per uno:
 - una conclusione falsa accanto a un confronto vero («Sì, va bene: 40 sono più di 30») passa con la riga «Dal tuo messaggio, non dal libro»: il codice vede i numeri, non il senso;
