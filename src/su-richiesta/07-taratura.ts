@@ -94,13 +94,14 @@ const Taratura = (() => {
   /** La riga in fondo a Studio › Flashcard. */
   function riga(attesa = true): HTMLElement {
     const e = ora(attesa); if (!e) { const p = h('div'); setTimeout(() => { if (p.isConnected) p.replaceWith(riga(false)); }, 300); return p; }
-    const t = imp().taratura, attiva = t && t.k ? t : null, nuova = e.esito === 'tara' && !(t && t.no === e.su) && (!attiva || Math.abs(Math.log(e.k / attiva.k!)) > .14);
+    const t = imp().taratura, attiva = t && t.k ? t : null, nuova = e.esito === 'tara' && !(t?.no && e.su < t.no * 1.5) && (!attiva || Math.abs(Math.log(e.k / attiva.k!)) > .14);
     const box = (titolo: string, testo: string, ...tasti: HTMLElement[]) => h('section.card.taratura', { 'aria-label': 'Tempi dei ripassi' }, h('h2.card-titolo', null, titolo), h('p.tenue', null, testo), tasti.length ? h('div.bottoni', null, tasti) : null);
-    const medi = () => h('button.btn.neutro', { onclick: () => { metti({ no: e.su }); avviso('Ripassi con i tempi medi.'); } }, 'Torna ai tempi medi');
-    if (nuova) return box(e.k < 1 ? 'Dimentichi più in fretta della media' : 'Ricordi più a lungo della media',
-      'Lo dicono ' + e.su + ' tuoi ripassi. Una carta che ' + (attiva ? 'con i tempi medi tornerebbe' : 'ora torna') + ' dopo 10 giorni tornerebbe dopo ' + giorni(e.k) + '. Vale dal prossimo ripasso di ogni carta e puoi tornare indietro quando vuoi.',
+    const medi = (primo = false) => h('button.btn' + (primo ? '' : '.neutro'), { onclick: () => { metti({ no: e.su }); avviso('Ripassi con i tempi medi.'); } }, 'Torna ai tempi medi');
+    if (nuova) return box(e.k < 1 ? 'Dimentichi un po’ prima del previsto' : 'Ricordi un po’ più a lungo del previsto',
+      'Lo indicano ' + e.su + ' tuoi ripassi. Una carta che ' + (attiva ? 'con i tempi medi tornerebbe' : 'ora torna') + ' dopo 10 giorni tornerebbe dopo ' + giorni(e.k) + '. Vale dal prossimo ripasso di ogni carta e puoi tornare indietro quando vuoi.',
       h('button.btn', { onclick: () => { metti({ k: e.k, n: e.su, dal: ymd(new Date()) }); avviso('Ora i ripassi seguono i tuoi tempi.'); } }, attiva ? 'Aggiorna i miei tempi' : 'Usa i miei tempi'),
       attiva ? medi() : h('button.btn.neutro', { onclick: () => metti({ no: e.su }) }, 'Non ora'));
+    if (attiva && e.esito === 'bene') return box('Ora i tuoi ripassi sono nella media', 'Lo indicano ' + e.su + ' tuoi ripassi. La taratura accesa (' + volte(attiva.k!) + ' volte i tempi medi) non serve più.', medi(true));
     if (attiva) return box('Ripassi con i tuoi tempi', 'Gli intervalli sono ' + volte(attiva.k!) + ' volte quelli medi, secondo ' + (attiva.n || e.su) + ' tuoi ripassi.', medi());
     return h('p.tenue.piccolo.taratura', null, e.esito === 'pochi' ? 'Tempi dei ripassi: ' + e.n + ' risposte utili su ' + MINIMO + '. Da lì l’app controlla se dimentichi più in fretta o più piano della media.'
       : e.esito === 'bene' ? 'Tempi dei ripassi: su ' + e.su + ' risposte i tempi medi vanno bene per te.'
