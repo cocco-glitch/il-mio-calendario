@@ -226,6 +226,12 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 ### «Chiedi a Wind»: «Torna alla lezione» (23/12)
 Si torna dov'eri con dito, rotella, frecce e Pag giù, anche col campo attivo (`test/chiedi_barra.py`, gruppo N). Limite: col fuoco nella barra, trascinare la barra di scorrimento laterale non conta (solo computer).
 
+### «Salvato» detto solo quando è vero (23/12)
+- Un messaggio che resta scritto dopo un salvataggio passa da `seSalvato(dove, testo)` (`src/04-componenti.ts`): `Stato.salva` a memoria piena non rifiuta, quindi aspettarlo non dice com'è andata. Chi parla subito dopo `Stato.salva` non lo aspetta: con un disco muto resterebbe zitto.
+- Prove a disco pieno: `salvato_vero`, `riprova_salvataggi`, e dentro `quizsessione`, `componiquiz`, `finequiz`, `importaparti`, `v063_centro`, `pdf_wind`, `u075_formati`, `bib_indice`.
+- Senza prova propria (usano la stessa funzione): le due «Aggiungi all'appunto come flashcard», «Leggi indice» negli strumenti quiz; in Biblioteca «correggi pagina», «Estrai indice» e i messaggi delle cartelle.
+- Due schede aperte tengono nella copia d'emergenza (`imc-non-salvati`) ognuna le proprie voci. Se la memoria piena rifiuta anche quella copia, resta solo l'avviso: chiudendo l'app la modifica si perde.
+
 ### «Chiedi a Wind»: altri limiti, dalla revisione completa (23/12)
 - Domanda mista («sono stanco, e quante gemme restano?»): Wind risponde sul libro, della stanchezza non dice nulla.
 - Pagina ricaricata a metà risposta: la domanda non riparte da sola (costerebbe una seconda chiamata).
