@@ -604,3 +604,6 @@
 
 ## 21:46Z
 - UTENTE: «sì, aggiorna anche l’app dentro Claude», stesse condizioni (D sì, CI verde, 91bee8f2).
+
+## 21:48Z
+- A: testa per D 137c5130 (2.1, 2.1.b, 2.2 e cricchetto sulle promesse, che ha trovato una trappola vera in idb_riapre). WebKit verde su 02286e7d. D dopo C, F, E.
