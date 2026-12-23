@@ -665,8 +665,11 @@ const Pianificatore = (() => {
     let tettoG = 0, pausaMin = pausaBio; const corta = pers && pausaBio > PAUSA_MIN, attesa = new Map<string, number>(), medio = () => coda.reduce((t, c) => t + c.min, 0) / coda.length || maxB;
     function pausaDopo(g: GiornoCapacita, da: number, appena: number): number {
       if (!corta) return pausaBio;
-      const resto = Math.min(tettoG - (usato.get(g.data) || 0), coda.reduce((t, c) => t + (nelGiorno(c, g.data) ? c.min : 0), -appena)) + (g.poi || 0); if (resto < 10) return pausaBio;   // solo lo studio che quel giorno può entrare davvero, non tutte le ore scritte
-      const libero = g.finestre.reduce((t, [a, b]) => t + Math.max(0, Math.min(b, lim) - Math.max(a, da)), 0); return clamp(Math.floor((libero - resto) / Math.ceil(resto / medio())), PAUSA_MIN, pausaBio);
+      // solo lo studio che quel giorno può entrare davvero, non tutte le ore scritte; quante pause servono si conta sulla durata media di quei blocchi
+      let min = -appena, n = appena ? -1 : 0; for (const c of coda) if (nelGiorno(c, g.data)) { min += c.min; n++; }
+      const mio = Math.max(0, Math.min(tettoG - (usato.get(g.data) || 0), min)), poi = g.poi || 0, resto = mio + poi; if (!resto) return pausaBio;
+      const libero = g.finestre.reduce((t, [a, b]) => t + Math.max(0, Math.min(b, lim) - Math.max(a, da)), 0), pause = Math.ceil((min > 0 ? mio * n / min : 0) + poi / medio());
+      return clamp(Math.floor((libero - resto) / Math.max(1, pause)), PAUSA_MIN, pausaBio);
     }
     function metti(g: GiornoCapacita, vo: VocePianoAI, min: number, dip = false): boolean {
       const ini = posto(g, min, dip); if (ini == null) return false;
