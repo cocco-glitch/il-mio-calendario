@@ -552,3 +552,7 @@
 
 ## 21:26Z
 - F: CI di 8b27c604 rossa solo su lezione_orizzontale I (360 px, testo 1,25, elemento vuoto tagliato in «Pausa»). Rimandata a F, voce 3.1.
+
+## 21:28Z
+- D su 1493da13: NO per i tre difetti già noti (in correzione da C); resto a posto, unione compresa. D su 8b27c604 (F): NO solo per la CI, causa misurata (occhi, 2,4 px); cambio voce 10/10; manca «Il tuo Wind».
+- Chiarito con D: occhi spenti di partenza SOLO su iPhone e iPad, come approvato dall’utente; il codice è giusto.
