@@ -169,8 +169,8 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-23', 'Telefono girato: il Calendario ha più del doppio dello spazio. Andamento delle simulazioni: ora è un grafico, tocca un punto.', ['adesso']],
-    ['2026-12-23', 'Le lezioni con Wind contano nel tempo di studio e nei giorni di fila: i numeri salgono, anche per i giorni passati.', ['prognuova']],
+    ['2026-12-23', 'Telefono girato: più Calendario a schermo. L’andamento delle simulazioni è un grafico.', ['adesso']],
+    ['2026-12-23', 'Le lezioni con Wind contano nel tempo di studio e nei giorni di fila: i numeri salgono, anche nel passato.', ['prognuova']],
     ['2026-12-23', 'Un dato rovinato non blocca più nessuna schermata: va da parte, resta nel backup e l’app lo dice.', ['ponte']],
     ['2026-12-23', 'Appunti e mappe cambiati su due dispositivi: resta tutto, se serve in un appunto «altra versione». Aggiorna l’app ovunque.', ['ponte']],
     ['2026-12-23', 'Eventi, esami e promemoria: dopo «Elimina» c’è «Annulla». Un doppio tocco non salta più passi.', ['adesso']],

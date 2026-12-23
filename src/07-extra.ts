@@ -187,7 +187,7 @@ function lezioniStudiate(soloG?: string): Map<string, Map<string, [number, numbe
  *  La correzione è una sola per lezione e giorno: si riscrive. */
 function correzioneLezione(lez: string, minuti: number): { minuti: number; salva(m: number, k: string, titolo: string): void } {
   const g = ymd(new Date()), id = 'ses-' + g + '-' + lez, gia = Stato.tutti<Sessione>('sessione').find(x => x.id === id), [sec, tim] = lezioniStudiate(g).get(g)?.get(lez) || [minuti * 60, 0];
-  const proposti = Math.round(gia ? gia.minuti + Math.max(0, sec - gia.lz![1]) / 60 : minuti);
+  const proposti = Math.round(gia ? +gia.minuti + Math.max(0, sec - (gia.lz ? +gia.lz[1] || 0 : sec)) / 60 : minuti);
   return { minuti: proposti, salva: (m, k, titolo) => { if (m > 0 && (gia || m !== proposti)) Stato.salva({ id, type: 'sessione', updatedAt: 0, data: g, inizio: dtStr(new Date()), minuti: m, k, titolo, lz: [lez, Math.round(sec), Math.round(tim)] } as Sessione); } };
 }
 /** Per il ritmo del piano (AdattaPiano): minuti per chiave di voce, timer + (R4, 16/12) lezione aperta dalla voce (Uso.perVoce, registro d'uso), o il numero corretto a mano più quello che si
