@@ -35,7 +35,7 @@ with sync_playwright() as p:
     pg.wait_for_function("() => (typeof ImportaDrive === 'object')", timeout=10000)
     ok(not pg.evaluate('Drive.pronto'), 'ospite: Drive non collegato')
     # 1) il foglio si apre anche senza Drive
-    pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(e => e.remove()); ImportaDrive.apri()")
+    pg.evaluate("document.querySelectorAll('.foglio-sfondo').forEach(e => e.remove()); conImportaQuiz(() => ImportaQuiz.apri())")
     pg.wait_for_selector('.foglio >> text=Senza Drive collegato', timeout=5000)
     ok(pg.get_by_role('button', name='Collega Drive').count() == 1, 'nota ospite con «Collega Drive»')
     # 2) incolla testo → anteprima

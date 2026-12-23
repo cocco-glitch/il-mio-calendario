@@ -46,7 +46,7 @@
   /* R13 (13/12, utente): combinazione A «Carta ed evidenziatore» (design/r13, [data-combo="a"]). Neutri caldi di carta,
      un solo accento petrolio, giallo evidenziatore solo sul fatto chiave e sul premio. Le carte sono fogli con un filo, non ombre. */
   --bg: #f7f4ee; --sup: #fdfbf7; --sup2: #efe9df; --linea: #dfdcd6;
-  --testo: #1f1b16; --tenue: #5e554a; --muto: #6c6357; --rosso: #b3261e;
+  --testo: #1f1b16; --tenue: #5e554a; --muto: #6c6357; --rosso: #b3261e; --l-da: 0; --l-a: .46;   /* I2: chiarezza ammessa per un testo nel colore della materia */
   --ombra: 0 0 0 1px var(--linea);
   --ombra-forte: 0 0 0 1px var(--linea), 0 14px 34px -12px rgba(60, 45, 20, .18);
   --bio: #0e9f6e; --chi: #d97706; --fis: #6d5bd0;
@@ -70,7 +70,7 @@
 }
 :root[data-tema="scuro"] {
   --bg: #161513; --sup: #1c1a18; --sup2: #262421; --linea: #2c2a27;
-  --testo: #efe9de; --tenue: #aaa398; --muto: #958e83; --rosso: #ff8f84;
+  --testo: #efe9de; --tenue: #aaa398; --muto: #958e83; --rosso: #ff8f84; --l-da: .76; --l-a: 1;
   --ombra: 0 0 0 1px var(--linea);
   --ombra-forte: 0 0 0 1px var(--linea), 0 10px 30px rgba(0, 0, 0, .45);
   --elev-3: 0 12px 32px rgba(0, 0, 0, .5);
@@ -424,6 +424,17 @@ body:has(.visore) #avvisi, body:has(.foglio-sfondo) #avvisi { bottom: calc(env(s
   .mese-cella { min-height: 104px; } .mese-chip { font-size: 12px; }
   .pagina { padding-bottom: 24px; } .gr-scroll { padding-bottom: 0; } .giorno-sel, .agenda { margin-bottom: 24px; padding-bottom: 0; }
 }
+/* I6 (23/12): telefono girato. Comandi del calendario, viste e campo rapido su una riga, «+» nella testata: prima restavano 95 px di calendario (22 col testo al massimo). */
+@media (max-height: 480px) and (orientation: landscape) {
+  .testata { padding-block: calc(env(safe-area-inset-top) + 2px) 0; }
+  .testata-azioni:has(.solo-pc) .solo-pc { display: grid; } #app:has(.solo-pc) .fab { display: none; }
+  .pagina.cal { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(150px, 24%); gap: 6px 8px; padding-top: 2px; }
+  .pagina.cal > :last-child { grid-column: 1 / -1; }
+  .cal-barra { flex-flow: row wrap; gap: 6px 8px; } .cal-nav { flex: 1 1 230px; } .cal-titolo { font-size: 16px; white-space: nowrap; } .cal-barra .segmenti { flex: 1 1 236px; }
+  .gr-giorno { flex-direction: row; justify-content: center; gap: 6px; padding: 4px 0; min-height: 36px; } .gr-scroll { padding-bottom: 12px; }
+  .gr-fascia:not(:has(.gr-fascia-col ~ .gr-fascia-col)) { max-height: 62px; overflow-y: auto; }   /* Giorno: tante voci «tutto il giorno» scorrono, le ore restano */
+  .pagina.cal > .rapido-box.scrive { grid-column: 1 / -1; order: -1; } #app:has(.pagina.cal > .scrive) .tabbar { display: none; }   /* si scrive: campo largo, tastiera e barra non si contendono lo spazio */
+}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* ---------- Drive / sync ---------- */
@@ -575,6 +586,13 @@ body:has(#timer-barra) .pagina:not(.cal) { padding-bottom: 160px; }
 .carta-faccia { position: absolute; inset: 0; background: var(--sup); border-radius: var(--r-l); padding: 22px 18px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; font-size: var(--t-3); line-height: 1.45; overflow: auto; border: 1px solid var(--linea); }
 .carta.verso-ok .carta-faccia { border-color: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 35%, transparent); }
 .carta.verso-ko .carta-faccia { border-color: var(--rosso); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rosso) 35%, transparent); }
+/* I7 (23/12): Andamento delle simulazioni, linea nel colore d'accento, griglia che non si nota, punti da toccare larghi più del segno */
+.an-prova { margin: 6px 0 16px; overflow-wrap: anywhere; } .an-campo { display: grid; grid-template-columns: auto 1fr; grid-template-rows: repeat(3, auto); align-content: space-between; column-gap: 18px; height: 150px; margin: 14px 14px 10px 0; }
+.an-asse { grid-column: 1; font-size: 12px; line-height: 0; color: var(--tenue); text-align: right; font-variant-numeric: tabular-nums; } .an-area { grid-area: 1 / 2 / 4 / 3; position: relative; }
+.an-linea, .an-linea svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .an-linea path, .an-linea polyline { fill: none; vector-effect: non-scaling-stroke; }
+.an-linea path { stroke: var(--linea); stroke-width: 1px; } .an-linea polyline { stroke: var(--accento); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
+.an-punto { position: absolute; width: 26px; height: 44px; margin: -22px 0 0 -13px; } .an-punto::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: var(--accento); box-shadow: 0 0 0 2px var(--sup); }
+.an-punto.on::after { width: 13px; height: 13px; margin: -6.5px; } .an-detto { font-variant-numeric: tabular-nums; margin: 0 0 4px; }
 .carta-img { max-width: 100%; max-height: 180px; border-radius: var(--r-m); margin: 6px 0; }
 .cloze-buco { background: color-mix(in srgb, var(--accento) 18%, var(--sup)); color: var(--accento-testo); border-radius: var(--r-s); padding: 0 6px; font-weight: 600; }
 .cloze-vista { background: color-mix(in srgb, #2f9e44 20%, var(--sup)); border-radius: var(--r-s); padding: 0 6px; font-weight: 600; }
@@ -649,6 +667,12 @@ canvas.festa { position: fixed; inset: 0; pointer-events: none; z-index: var(--z
    ============================================================ */
 :is(.card-titolo, .gruppo-titolo, .sub-titolo, .pad-nome)[style*="--c"] { color: color-mix(in srgb, var(--c) 55%, var(--testo)); }   /* D1: prima il colore puro della materia, 2,17–2,80:1 */
 .forma-mat { color: color-mix(in srgb, var(--c, var(--testo)) 55%, var(--testo)); font-size: .8em; margin-right: 5px; display: inline-block; transform: translateY(-1px); }
+/* I2 (23/12): qualunque colore scelga lo studente, il testo tiene la tinta e cambia solo la chiarezza: ≥ 4,5:1 in chiaro e in scuro. Il segno di spunta
+   è bianco o nero secondo il cerchio. Senza `oklch(from …)` (Safari prima di 16.4) restano le regole qui sopra. */
+@supports (color: oklch(from red clamp(0, l, 1) c h)) {
+  .gen-voce, :is(.card-titolo, .gruppo-titolo, .sub-titolo, .pad-nome)[style*="--c"], .forma-mat { color: oklch(from var(--c, var(--accento)) clamp(var(--l-da), l, var(--l-a)) c h); }
+  .spunta.on { color: oklch(from var(--c, var(--accento)) clamp(0, (.58 - l) * 1000, 1) 0 0); }
+}
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   /* barra delle sezioni che galleggia (telefono) */

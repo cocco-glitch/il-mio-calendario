@@ -95,7 +95,7 @@ with sync_playwright() as p:
 
     # ---------- I4: ogni ingresso riconosce l'altro formato e lo porta al posto giusto ----------
     pg.keyboard.press('Escape'); pg.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); }")
-    pg.evaluate("() => ImportaDrive.apri()")
+    pg.evaluate("() => conImportaQuiz(() => ImportaQuiz.apri())")
     FG = '.foglio:has-text("Quiz già pronti")'
     pg.locator(FG + ' button[aria-label="Incolla testo"]').click()
     pg.locator(FG + ' textarea[aria-label="Testo da importare"]').fill(testo_imc)

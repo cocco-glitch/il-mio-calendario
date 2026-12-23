@@ -101,7 +101,7 @@ try:
 
         pg.evaluate("UI.studioVista='esami';UI.studioSub=null;vai('studio')")
         pg.get_by_role('button', name='Andamento e domande da rifare', exact=True).click()
-        ok(pg.get_by_role('meter', name='Simulazione 1', exact=False).get_attribute('value') == '0', 'A141: storico visualizza anche lo zero senza confonderlo con un punteggio mancante')
+        ok(any(' · 0% · 0 giuste su ' in x for x in pg.locator('.an-prova p').all_inner_texts()), 'A141: storico visualizza anche lo zero senza confonderlo con un punteggio mancante')
         pg.get_by_role('button', name='Simulazione 1 · 3 da rifare', exact=False).click()
         pg.wait_for_selector('.qz-domanda')
         ok(pg.locator('.qz-metro span').count() == 3, 'A141: dallo storico si riaprono le tre domande da rifare della simulazione scelta')

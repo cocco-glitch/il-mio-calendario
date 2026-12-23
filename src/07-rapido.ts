@@ -155,8 +155,11 @@ function campoRapido(): HTMLElement {
       avviso('Creato: ' + descriviRapido(r) + (r.ai == false ? ' (senza AI)' : ''), 7000, apri, [{ testo: 'Annulla', fn: () => { Stato.elimina(rec.id); avviso('Annullato.'); } }, { testo: 'Modifica', fn: apri }]); }); return; }
     campo.value = ''; anteprima.textContent = ''; Assistente.chiedi(f);
   };
+  // 23/12: finito di scrivere, la disposizione torna stretta solo DOPO il tocco che ha chiuso il campo; prima tutto si spostava sotto il dito e si apriva la cosa sbagliata
+  const chiudi = () => { if (document.activeElement === campo) return; if (document.querySelector('main :active')) { setTimeout(chiudi, 100); return; }
+    box.classList.remove('scrive'); if (!campo.value.trim()) anteprima.textContent = ''; };
   const campo = h('input.rapido', { type: 'text', placeholder: 'Chiedi o aggiungi…', 'aria-label': 'Chiedi o aggiungi', enterKeyHint: 'go', autocomplete: 'off',
-    onfocus: () => { if (!campo.value.trim()) anteprima.textContent = ESEMPIO; }, onblur: () => { if (!campo.value.trim()) anteprima.textContent = ''; },
+    onfocus: () => { box.classList.add('scrive'); if (!campo.value.trim()) anteprima.textContent = ESEMPIO; }, onblur: () => setTimeout(chiudi, 300),
     oninput: () => { bozzaRapido = campo.value; bozzaIl = Date.now(); mostra(); },
     onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); invia(); } } }) as HTMLInputElement;
   const mostra = () => { const f = campo.value.trim(), r = f ? rapidoPer(f) : null; anteprima.textContent = !f ? (document.activeElement === campo ? ESEMPIO : '') : r ? descriviRapido(r) : '✨ Assistente: Invio per chiedere'; };
@@ -166,5 +169,6 @@ function campoRapido(): HTMLElement {
     if (Date.now() - bozzaIl < 5000) setTimeout(() => { if (campo.isConnected && (!document.activeElement || document.activeElement === document.body)) { campo.focus(); campo.setSelectionRange(campo.value.length, campo.value.length); } }, 0);
   }
   const bottone = h('button.rapido-ai', { type: 'button', 'aria-label': 'Chiedi all\'assistente', title: 'Assistente', onclick: invia }, icona('ai', 20));   // 19/12 (unslop): icona del set al posto di ✨
-  return h('div.rapido-box', null, h('div.rapido-riga', null, campo, bottone), anteprima);
+  const box = h('div.rapido-box', null, h('div.rapido-riga', null, campo, bottone), anteprima);
+  return box;
 }

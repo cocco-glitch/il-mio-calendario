@@ -1,7 +1,7 @@
 """Una materia sola anche con codici diversi (C7) e materiali di un piano rifatto (C8). 22/12/2026, regressione di D, via B. Dati sintetici.
 Piano e corso possono avere la stessa materia con codici diversi («Economics» ECO ed ECN; «Fisiologia» FIS e FSL), timer e quiz anche solo il nome.
 - C7a % del piano da tutti i piani della materia; C7b ricordo anche se i dati stanno sotto l'altro codice; C7c risposte dei quiz sommate prima di dire «debole»;
-- C7d argomenti del corso e C7e schede, una volta sola; C7f minuti e colori del timer; corso senza piano: una card sola;
+- C7d argomenti del corso e C7e schede, una volta sola; C7f minuti (timer e lezioni) e colori; corso senza piano: una card sola;
 - C7g materia rinominata: tutto resta insieme col nome nuovo; C7h due materie diverse (anche con titoli e codici simili) NON si uniscono;
 - C7i da spenta, Progressi: una card per materia, con gli stessi numeri; senza codici doppi niente cambia;
 - R4 (giro dopo) anche Preparazione, dossier dei quiz, vicinanza dell'esame nella coda, esame unito al suo piano e argomenti d'esame: codice o nome, non il codice grezzo;
@@ -43,8 +43,8 @@ with sync_playwright() as p:
         ok(r[0] == r[1] == r[2] > 1 and r[3] == 1, 'C7b %s: stesso ricordo dai due codici e dal nome (%s)' % (nome, r))
         # C7f
         pg.evaluate("() => { UI.progVista = 'memoria'; vai('progressi'); }"); pg.wait_for_selector('.sn-sette'); m = pg.evaluate("([a, b, n]) => [[...document.querySelectorAll('.sn-sette')].map(e => [...e.querySelectorAll('span')].map(x => x.textContent)).filter(x => x[0] === n), ...[a, b, n].map(x => minutiStudio(piuGiorni(oggi(), -6), oggi(), x)), minutiStudio(piuGiorni(oggi(), -6), oggi())]", [cod, cod2, nome])
-        base = 225 if cod == 'FIS' else 0; tot = base + 47
-        ok(len(m[0]) == 1 and m[1] == m[2] == m[3] == tot and m[4] == 225 + 47 and m[0][0][1].startswith('4 h 32 min' if base else '47 min'), 'C7f %s: i minuti dei due codici e del nome insieme, una volta (%s)' % (nome, m)); pg.context.close()
+        base = 225 + 90 if cod == 'FIS' else 0; tot = base + 47
+        ok(len(m[0]) == 1 and m[1] == m[2] == m[3] == tot and m[4] == 225 + 90 + 47 and m[0][0][1].startswith('6 h 02 min' if base else '47 min'), 'C7f %s: i minuti dei due codici e del nome insieme, una volta (%s)' % (nome, m)); pg.context.close()
     # C7c
     pg = pagina(); q = pg.evaluate("""() => { const s = r => Stato.salva({ updatedAt: 0, ...r }, true); s({ id: 'mat-ECN', type: 'materia', codice: 'ECN', nome: 'Economics', colore: '#aa3355' }); const e = Stato.prendi('prog-qc-e1'), z = Stato.prendi('qc-e1'), d = (id, k, n, x) => { s({ ...z, id, voceId: '', pianoId: '', uid: '', ...x }); s({ ...e, id: 'prog-' + id, deboli: [['Trabocchetto', k, n]] }); };
       s({ ...e, deboli: [['Trabocchetto', 3, 5]] }); d('qc-n1', 1, 5, { materia: 'ECN' }); d('qc-n2', 0, 2, { materia: 'Economics' }); d('qc-n3', 0, 7, { materia: 'Economia aziendale' }); const g = puntiDeboli().gruppi.filter(x => x.chiave !== 'SIM').map(x => [x.nome, x.righe.filter(r => r.tipo === 'Trabocchetto').map(r => [r.ok, r.tot])]); return [g, tipiDeboli().filter(x => x.tipo === 'Trabocchetto').map(x => [nomeMateria(x.m), x.ok, x.tot])]; }""")

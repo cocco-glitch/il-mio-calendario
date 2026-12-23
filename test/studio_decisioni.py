@@ -1,6 +1,6 @@
 """«Studio unico», scelte dell'utente del 22/12/2026 (D1–D6, via B). Interruttore acceso, 360 px, dati sintetici (semina_studio.js).
 - D1 debole solo se il limite superiore dell'intervallo di Wilson al 95% è sotto l'85%, con almeno 8 risposte; la stessa regola nel dettaglio dei tipi;
-- D2 Progressi › Memoria: il tempo del timer (oggi, 7 e 30 giorni) e il grafico dei 14 giorni, accanto al tempo per strumento;
+- D2 Progressi › Memoria: il tempo di studio, timer e lezioni (oggi, 7 e 30 giorni) e il grafico dei 14 giorni, accanto al tempo per strumento;
 - D3 riga in alto di Oggi: esame, «N di M step oggi», ritardo; ogni pezzo va a capo intero; senza esame restano gli step;
 - D4 Materiali › Carte: il mazzo intero di ogni materia con le sue azioni, senza contare due volte le carte;
 - D5 un corso a schede senza piano sta nella vista Piano; D6 col filtro Appunti il «+» scrive subito un appunto e lo dice al lettore di schermo;
@@ -25,7 +25,7 @@ with sync_playwright() as p:
     # D8 spenta
     pg.evaluate("() => vai('oggi')"); og = [pg.locator('.og-riepilogo .og-tessera').count(), pg.locator('.og-stato').count(), testo('.og-riepilogo')]
     pg.evaluate("() => vaiStudio('statistiche')"); st = testo('main')
-    ok(og[0] == 3 and og[1] == 0 and 'step di oggi' in og[2] and 'Tempo di studio' in st and 'Tempo con il timer' not in st and pg.locator('main .grafico .colonna').count() == 14, 'D8 spenta: tessere di Oggi e «Tempo di studio» in Progressi come prima (%s)' % og)
+    ok(og[0] == 3 and og[1] == 0 and 'step di oggi' in og[2] and 'Tempo di studio' in st and 'Tempo per strumento' not in st and pg.locator('main .grafico .colonna').count() == 14, 'D8 spenta: tessere di Oggi e «Tempo di studio» in Progressi come prima (%s)' % og)
     pg.evaluate("() => { const i = imp(); i.strutturaNuova = true; Stato.salva(i); }")
     # D1
     pg.evaluate("() => { UI.progVista = 'ora'; vai('progressi'); }"); pg.wait_for_selector('.sn-debole .sn-grande')
@@ -39,9 +39,9 @@ with sync_playwright() as p:
     # D2
     pg.evaluate("() => { UI.progVista = 'memoria'; vai('progressi'); }"); pg.wait_for_function("() => document.querySelector('.sn .debole-riga')")
     t = pg.evaluate("() => { const c = [...document.querySelectorAll('.sn > .card')], i = c.findIndex(x => x.querySelector('.grafico')); return i < 0 ? null : [c[i - 1].querySelector('h2').textContent, c[i].innerText.replace(/\\s+/g, ' '), c[i].querySelectorAll('.colonna').length, c[i].querySelectorAll('.pila > div').length, ['', 6, 29].map(n => durata(minutiStudio(piuGiorni(oggi(), -(n || 0)), oggi()))), [...c[i].querySelectorAll('.colonna > span')].map(x => x.textContent).join() === Array.from({ length: 14 }, (_, n) => piuGiorni(oggi(), n - 13).getDate()).join()]; }")
-    ok(t and t[5] and t[0].startswith('Tempo di studio') and all(x in t[1] for x in ('Tempo con il timer', t[4][0] + ' oggi', t[4][1] + ' ultimi 7 giorni', t[4][2] + ' ultimi 30')) and t[2] == 14 and t[3] == 6, 'D2 timer: oggi, 7 e 30 giorni e 14 colonne, dopo il tempo per strumento (%s)' % t)
+    ok(t and t[5] and t[0].startswith('Tempo per strumento') and all(x in t[1] for x in ('Tempo di studio', 'contati una volta', t[4][0] + ' oggi', t[4][1] + ' ultimi 7 giorni', t[4][2] + ' ultimi 30')) and t[2] == 14 and t[3] == 6, 'D2 tempo di studio: oggi, 7 e 30 giorni e 14 colonne, dopo il tempo per strumento (%s)' % t)
     st = pg.evaluate("() => { const s = [{ id: 'sess-e', data: ymd(oggi()), minuti: 20, m: 'ECO' }, { id: 'sess-n', data: ymd(oggi()), minuti: 5 }, { id: 'sess-v', data: ymd(piuGiorni(oggi(), -7)), minuti: 90, m: 'ECO' }]; s.forEach(x => Stato.salva({ type: 'sessione', updatedAt: 0, ...x }, true)); disegna(); const r = [...document.querySelectorAll('.sn-sette')].map(e => [...e.querySelectorAll('span')].map(x => x.textContent)), a = durata(minutiStudio(piuGiorni(oggi(), -6), oggi(), 'ECO')); s.forEach(x => Stato.elimina(x.id)); return [r, a]; }")
-    ok(st == [[['Fisiologia', '3 h 45 min in 7 giorni'], ['Economics', '20 min in 7 giorni'], ['Senza materia', '5 min in 7 giorni']], '20 min'], 'C6 minuti di 7 giorni per materia, dal più studiato (%s)' % st)
+    ok(st == [[['Fisiologia', '5 h 15 min in 7 giorni'], ['Economics', '20 min in 7 giorni'], ['Senza materia', '5 min in 7 giorni']], '20 min'], 'C6 minuti di 7 giorni per materia, dal più studiato (%s)' % st)
     # D3
     RIGA = "() => { vai('oggi'); const e = document.querySelector('.og-stato'); return e && [e.textContent, [...e.children].map(x => x.getClientRects().length)]; }"
     r = pg.evaluate("() => { const v = Studio.vociDelGiorno(oggi()).filter(x => !x.v.speciale); return [v.filter(x => Studio.stepFatto(x.v.k, x.p)).length, v.length, new Set(v.map(x => x.p.id)).size]; }"); a = pg.evaluate(RIGA)

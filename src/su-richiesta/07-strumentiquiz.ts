@@ -106,7 +106,7 @@ const StrumentiQuiz = (() => {
     const esami = Stato.tutti<Esame>('esame').filter(e => e.data >= oggiY && (!e.materie || !e.materie.length || traMaterie(e.materie, codice))).sort((a, b) => a.data < b.data ? -1 : 1);
     const giorniEsame = esami.length ? Math.round((Date.parse(esami[0].data + 'T00:00:00') - t0) / 86400000) : null;
     const da = ymd(new Date(t0 - 14 * 86400000)), perG = new Map<string, number>();
-    for (const s of Stato.tutti<Sessione>('sessione')) if (traMaterie([s.m || ''], codice) && s.data >= da && s.data <= oggiY) perG.set(s.data, (perG.get(s.data) || 0) + (s.minuti || 0));
+    for (const s of tempoStudiato()) if (traMaterie([s.m || ''], codice) && s.data >= da && s.data <= oggiY) perG.set(s.data, (perG.get(s.data) || 0) + (s.minuti || 0));
     const minutiGiorno = perG.size ? [...perG.values()].reduce((a, b) => a + b, 0) / perG.size : null;
     return { stat, giorniEsame, minutiGiorno };
   }
