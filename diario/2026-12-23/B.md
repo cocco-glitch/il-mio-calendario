@@ -27,3 +27,10 @@
 - R1 54be184b e S1 f223a8c5 di C: NON unire (perdite di dati trovate da D: A, B, C, G). C corregge; il blocco 14 giorni dopo.
 - M1 27fc9aeb di A: 6 punti da chiudere, da riportare su main senza R1. Giudice con Claude vero: 0 su 28 casi sbagliati passati, 22 su 22 giusti accettati. Limite correggi.js 8,5 KB da chiedere.
 - Domanda aperta all'utente: 200+10% = 220 o 200,1.
+
+## 11:10Z · stato
+- **Difetto ALTO già online (trovato da D, confermato da B)**: 06-drive.ts chiedeva a Google chi è entrato solo al primo accesso. Un token di un altro account, al rinnovo o da «Entra», portava la sync nel Drive di quell'account. Corretto in `claude/verifica-account` = 1c366280 (CI 51316617394, D in prova). Test `altro_account.py`, due Drive separati.
+- Pila da mettere online insieme, con l'ok dell'utente: flashcard + calcoli (f03589d5) → taratura (d876c747) → R1 di C (1be7010e) = 04b7ddd0 → verifica-account 1c366280. File dell'artefatto in scratchpad art69, base 1798018066-3309.
+- A: M1, I3, M3 su 89f1d6bb, sì di D, CI verde. M3 misurata con Claude vero: 72 su 72. Tetti da chiedere: correggi.js 9 KB, quiz-problemi.js 11,5 KB. Poi unisce la pila. I1 aspetta la scelta dell'utente.
+- C: fila S1 e7aba6b0 (sì di D) → blocco-14 f7ae1d0e (NO per il difetto dell'account) → R2 7ece8938 → R5 7b4020b6; ora R6.
+- Domande aperte all'utente: messa online, due tetti, 200+10%, testo minimo 13 px, prova della pagina Drive (P2).
