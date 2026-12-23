@@ -100,3 +100,7 @@
 - «il gesto funziona, procedi con la biblioteca a cartelle» (utente, provato sull'iPad): a C, pezzi P1 dati, P2 vista, P3 gesto, dopo varco in lettura e S2; le frasi slittano. Tetto di cartelle.js da chiedere col peso vero.
 - Dopo le cartelle: mappa delle fonti (libro alla base, diapositive, appunti e foto agganciati ai capitoli) insieme all'indice delle figure.
 - A: poi alleggerimento di lezione.js, poi «Chiedi a Wind» (prima dati e token).
+
+## 15:15Z
+- Richiesta dell'utente, FONTI OVUNQUE: Wind arricchisce la lezione con esempi, parole più semplici, esercizi, foto e parallelismi presi dalle lezioni in classe e dagli altri materiali; il libro resta la base. Flashcard, quiz e piano usano le stesse fonti e le stesse cartelle; il piano si crea da tutte le fonti, non solo dall'indice del libro. «Revisione di tutti i sistemi comunicanti di fonti a livello dell'app». A D: SCOUT 25 (inventario, modello unico, pezzi). Prima D scrive le 20 domande per «Chiedi a Wind».
+- «Chiedi a Wind»: analisi di A approvata. Oggi la chat aperta nella lezione non riceve lezione né pagine. Decisioni di B: passaggio del libro a 0 token senza chiave; niente voce automatica; domande sull'app fuori; indizio e non soluzione sulle verifiche.
