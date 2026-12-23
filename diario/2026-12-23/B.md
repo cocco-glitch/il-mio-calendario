@@ -543,3 +543,6 @@
 
 ## 21:23Z
 - Foto di Ricalcola (1493da13, ramo claude/ricalcola-foto) mandate all’utente: 6 schermate. Cambieranno ancora «ne hai … h» e le frasi sulle pause; C rifà 12 ore, 14 ore e già fatti con data italiana. Per 14 ore il numero va contato sui minuti che il calendario può riempire.
+
+## 21:24Z
+- UTENTE sulla personalità di Wind: lo scopo è l’entusiasmo che fa amare la materia e aiuta a reggere molte ore; supplemento, non sostituto. Scopo, prove pro e contro e misura aggiunti al gruppo 8 di DA-FARE.md. C: versione unica di Ricalcola fra 40–50 minuti (dalle 21:23Z).
