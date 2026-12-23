@@ -149,16 +149,22 @@ const Problemi = (() => {
     return (u ? 'Numero e unità di misura. ' : '') + (conta(p, y) ? 'Serve il numero esatto.' : mezzo(p) > scarto(p) * Math.abs(y) ? 'Si accetta uno scarto di ' + cifre(mezzo(p)) + ' ' + ultimo(p).u + '.' : 'Si accetta uno scarto del ' + String(+(scarto(p) * 100).toFixed(1)).replace('.', ',') + '%.') + (u ? ' Vale ogni unità equivalente.' : ''); };
   /** «50 gradi», «35 C»: per una temperatura sono °C. */
   const sua = (u: string, p: ProblemaN) => { const o = unita(ultimo(p).u).o === 273.15; return o && /^\s*c\s*$/i.test(u) || (o || p.diff) && /^\s*(?:°|grad[oi]|degrees?)\s*$/i.test(u) ? '°C' : u; };
+  /** «325 casi ogni 10000 abitanti»: la base è il dato che moltiplica il risultato (raddoppia lui, raddoppia il risultato). Se è la stessa si ignora; da «ogni 100» si riporta alla base, se è una potenza di dieci. */
+  function sente(t: string, p: ProblemaN): ReturnType<typeof leggi> {
+    const m = /(?: (?:ogni|per|su|in|every|each|out of) |(?<=[a-z]) ?\/ ?)(\d+(?:[., ]\d{3})*)(?!\d)/i.exec(t), n = m ? Math.max(...letture(m[1])) : 0, y = conto(p).pop()!;
+    const b = m && p.dati.find(x => x.v >= 100 && (x.v === n || Number.isInteger(Math.log10(x.v))) && !fisica(unita(x.u)) && Math.abs(conto({ ...p, dati: p.dati.map(d => d === x ? { ...d, v: 2 * d.v } : d) }).pop()! - 2 * y) < 1e-9 * Math.abs(y));
+    const r = leggi(b ? t.slice(0, m!.index) : t); if (b && r) r.v = r.v.map(v => v * b.v / n); return r;
+  }
   /** Che cosa manca per poter correggere: si chiede prima, non conta come errore e non dice se il numero è giusto. */
   function manca(t: string, p: ProblemaN): string {
-    const r = leggi(t), a = unita(ultimo(p).u); if (!r) return fisica(a) ? 'Scrivi un numero con la sua unità di misura.' : 'Scrivi un numero.';
+    const r = sente(t, p), a = unita(ultimo(p).u); if (!r) return fisica(a) ? 'Scrivi un numero con la sua unità di misura.' : 'Scrivi un numero.';
     if (!fisica(a)) return ''; if (!r.u) return 'Aggiungi l’unità di misura.';
     try { const b = unita(r.u), x = b.ign.find(y => !a.ign.includes(y)); return x ? 'Non riconosco l’unità «' + x + '».' : ''; } catch (_) { return 'Non riconosco l’unità «' + r.u + '».'; }
   }
   /** Giusta o no, e se no il motivo più probabile: tutto dal conto, niente AI. */
   function valuta(t: string, p: ProblemaN): { ok: boolean; motivo: string } {
-    const r = leggi(t), y = conto(p), fine = y[y.length - 1], ul = ultimo(p), a = unita(ul.u); if (!r) return { ok: false, motivo: '' };
-    let b: Q; try { b = unita(sua(r.u, p)); } catch (_) { return { ok: false, motivo: '' }; }
+    const r = sente(t, p), y = conto(p), fine = y[y.length - 1], ul = ultimo(p), a = unita(ul.u); if (!r) return { ok: false, motivo: '' };
+    let b: Q; try { b = unita(sua(r.u, p)); } catch (_) { return { ok: false, motivo: 'Non riconosco l’unità «' + r.u + '».' }; }
     if (!stesse(a, b)) return { ok: false, motivo: 'L’unità «' + unit(r.u) + '» misura un’altra grandezza: qui serve «' + unit(ul.u) + '» o una equivalente.' };
     const nuda = !r.u.trim() || b.ign.length > 0 && b.f === 1 && !fisica(b), sue = r.v.flatMap(v => nuda && !fisica(a) ? inGradi(ul.u) ? [v] : [v, v / a.f] : [(v * b.f + (p.diff ? 0 : b.o) - a.o) / a.f]);
     const sc = conta(p, fine) ? 1e-6 : Math.max(scarto(p) * Math.abs(fine), mezzo(p), 1e-12 * Math.abs(fine)), come = (z: number, k = 1) => sue.some(v => Math.abs(v - z) <= Math.max(sc * k, 1e-9 * Math.abs(z)));

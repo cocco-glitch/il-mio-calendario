@@ -257,4 +257,14 @@ for (const [nm, q, dati, passi, r] of [
 { const T = { ...pr(D(['T_1', 20, '°C'], ['T_2', 70, '°C']), S(['ΔT', 'T_2-T_1', 'K'])), diff: true }, C = pr(D(['T_1', 20, '°C'], ['ΔT', 15, 'K']), S(['T_2', 'T_1+ΔT', '°C'])), K = pr(D(['T', 300, 'K'], ['k', 2, '']), S(['T_2', 'T*k', 'K']));
   for (const x of ['50 gradi', '50 degrees', '50 gradi centigradi', '50 gradi Celsius', '50 °C', '50 K']) t(val(T, x) && !P.manca(x, T), 'differenza di temperatura: «' + x + '» vale');
   t(val(C, '35 gradi') && val(C, '35 degrees Celsius') && !val(C, '40 gradi'), 'temperatura in °C: «35 gradi» vale'); t(!val(K, '600 gradi'), 'temperatura assoluta in K: «gradi» non basta'); }
+// 14. «ogni N» nella risposta: la stessa base si ignora, un'altra si converte, mai «sbagliato» muto; vale solo per il dato che moltiplica il risultato
+for (const [dati, f, u, y, si, no] of [
+  [D(['n', 12, ''], ['T', 5000, ''], ['k', 10000, '']), 'n/T*k', '', 24, ['24 ogni 10000', '24 casi ogni 10.000 persone-anno', '24 cases per 10,000 person-years', '24 casi/10000 abitanti', '24 casi su 10 000', '2,4 ogni 1000', '0,24 ogni 100 persone', '12 ogni 5000', '240 per 100,000 people'], ['24 ogni 5000', '24 ogni 1000', '25 ogni 10000', '2,4 ogni 10000']],
+  [D(['g', 3, 'pezzi'], ['L', 800, 'pezzi'], ['k', 1000, 'pezzi']), 'g/L*k', 'pezzi', 3.75, ['3,75 pezzi ogni 1000', '3.75 faulty items in 1000', '0,375 ogni 100'], ['3,75 ogni 800', '3,75 ogni 100']],
+  [D(['m', 6, 'g'], ['n', 400, ''], ['k', 1000, '']), 'm/n*k', 'g', 15, ['15 g ogni 1000 semi', '15000 mg per 1000 seeds', '1,5 g ogni 100 semi'], ['15 g ogni 400 semi', '15 mg ogni 1000 semi']]]) {
+  const p = pr(dati, S(['y', f, u])); for (const x of si) t(val(p, x) && !P.manca(x, p), '«' + x + '» vale ' + y);
+  for (const x of no) t(!val(p, x), '«' + x + '» non vale ' + y); }
+{ const p = pr(D(['n', 12, ''], ['T', 5000, ''], ['k', 10000, '']), S(['y', 'n/T*k', ''])), m = x => P.valuta(x, p).motivo; t(/potenza di dieci/.test(m('24 ogni 1000')), '«ogni N» sbagliato: si dice perché (' + m('24 ogni 1000') + ')');
+  const q = pr(D(['e', 3, ''], ['b', 1000, ''], ['r', 5000, '']), S(['y', 'e/b*r', ''])); t(val(q, '15') && !val(q, '15 ogni 1000'), 'la base al denominatore non conta: 15 in tutto non è 15 ogni 1000');
+  const z = pr(D(['a', 650, ''], ['b', 200, '']), S(['y', 'a/b', ''])); t(val(z, '650/200') && val(z, '3,25'), 'una frazione resta una frazione'); const w = P.valuta('3,25 ogni 100 casi', z); t(!w.ok && w.motivo, 'senza una base nel conto, «ogni 100» non è mai uno sbagliato muto (' + w.motivo + ')'); }
 console.log('Problemi ' + ok + '/' + (ok + ko) + (ko ? '' : ' TUTTO OK')); process.exit(ko ? 1 : 0);
