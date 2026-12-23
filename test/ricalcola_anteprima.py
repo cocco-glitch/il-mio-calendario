@@ -4,6 +4,7 @@
 - A4 fuori > 0: il primo «Conferma» apre l'elenco; il taglio scelto resta scelto anche se poi si rimette un argomento da fare.
 - A5 dice quante ore servono davvero (o che nemmeno 14 bastano), quanto accorcia il taglio più forte, e allarga la fascia solo dicendolo.
 - A7–A9 le frasi su ore e pause dicono quello che c'è nel calendario.
+- A10 salvataggio rifiutato o app chiusa durante la conferma.
 - A6 «Consigliato» c'è quando deve: il taglio più leggero che tiene tutto con almeno metà del tempo.
 - B1 con 1, 2 e 3 piani (IT e EN, esami diversi): mai oltre le ore scritte in un giorno, nessuna sovrapposizione, chi ha l'esame prima riceve di
   più, finito un esame le ore passano agli altri; B2 un piano in pausa non si tocca; B3 «Tutti i piani attivi» spento: cambia solo quello aperto.
@@ -136,6 +137,18 @@ with sync_playwright() as pw:
         ok((k > 1 or abs(hai - 13 * scritte) <= 1) and hai * .93 <= u <= hai + 1, 'A9 %d piani, %d ore: «ne hai %d h», il calendario ne riempie %.0f fino all’ultimo giorno di argomenti nuovi' % (k, scritte, hai, u))
         pz = pg.evaluate(PAUSE.replace(' || l[i][3] !== x[3]', '')); ok(min(pz) >= 5 and g['sopra'] == 0, 'A9 mai meno di 5′ dopo un blocco, anche fra piani diversi (%d′)' % min(pz)); ctx.close()
     ctx, pg = pagina(); piani(pg, [('BIO', 'Biologia', 10, 2, 'ai-r1'), ('ECO', 'Economics', 90, 19, 'ai-r2')]); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill('4')); t = pg.locator('.ric-esito').inner_text(); ok('Biologia: in questi ultimi giorni' in t and 'Economics: in questi' not in t and pg.locator('.pai-gradino').count() > 0 and pg.locator('.ric-serve').count() == 0, 'A9 due piani, uno alle porte: il motivo per quello, i tagli per l’altro'); ctx.close()
+
+    # A10 (B, 23/12): salvataggio rifiutato (memoria piena) → niente «Piano ricalcolato»; app chiusa durante la conferma → piani e segni tutti nuovi o tutti vecchi
+    ROTTO = "() => { const p = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (...a) { if (window.__rotto && this.name === 'records') throw new DOMException('spazio di prova esaurito', 'QuotaExceededError'); return p.apply(this, a); }; }"
+    AVV = "() => [...document.querySelectorAll('#avvisi .avviso')].map(x => x.textContent)"; VISTO = "() => { const n = Stato.tutti('progresso').filter(r => r.fatta === false).length; return Studio.pkPiani().filter(p => PianiAI.eAI(p)).map(p => p.vincoliAI.maxOreGiorno + '/' + (p.rev || 0)).sort().join(' ') + ' ' + (n > 0); }"
+    ctx, pg = pagina(); piani(pg, TRE[:2]); pg.evaluate(ROTTO); prima = pg.evaluate(PIANI); apri(pg); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill('5')); pg.evaluate("window.__rotto = true"); conferma_ricalcolo(pg); a = pg.evaluate(AVV)
+    ok(any('non ancora salvato' in x for x in a) and any('modifiche non salvate' in x and 'Riprova' in x for x in a) and not any('ricalcolati da oggi' in x for x in a), 'A10 memoria piena: dice che non è salvato, e resta l’avviso con «Riprova» (%s)' % a)
+    pg.evaluate("window.__rotto = false"); pg.locator('#avvisi .avviso', has_text='modifiche non salvate').locator('button.avviso-azione').click(); pg.locator('.avviso', has_text='Modifiche salvate').wait_for(); dopo = pg.evaluate(PIANI); pg.reload(); pg.wait_for_selector('.tabbar'); ok(dopo != prima and pg.evaluate(PIANI) == dopo, 'A10 con «Riprova» il ricalcolo è salvato e resta dopo aver riaperto'); ctx.close()
+    for ms in (0, 2, 8, 30):
+        ctx, pg = pagina(); piani(pg, TRE); pg.evaluate("() => { window.P = () => Studio.pkPiani().find(p => p.id === 'ai-r1'); lez('U1', 4, 3, 'lz-z', V('U1', 1)[0].k); }"); url = pg.url; vecchio = pg.evaluate(VISTO)
+        apri(pg); pg.locator('[data-ric=fatti] summary').click(); cambia(pg, lambda: pg.locator('[data-ric=fatti] .btn-testo').first.click()); cambia(pg, lambda: pg.get_by_label('Ore al giorno').fill('5'))
+        pg.evaluate("ms => { document.querySelector('.foglio-testa button.forte').click(); setTimeout(() => location.replace('about:blank'), ms); }", ms); pg.wait_for_url('about:blank'); pg.goto(url); pg.wait_for_selector('.tabbar'); v = pg.evaluate(VISTO)
+        ok(v in (vecchio, '5/1 5/1 5/1 true'), 'A10 app chiusa %d ms dopo «Conferma»: tutto o niente (%s)' % (ms, v)); ctx.close()
 
     # A6 il caso positivo (B): se un taglio tiene tutti gli argomenti con almeno metà del tempo, è l'unico consigliato, il più leggero che ci riesce e in cima
     for n, giorni, ore, atteso, prima in ((40, 19, '4', '4', {'gradino': 7}), (30, 12, '4.5', '5', {'gradino': 7, 'personalizzata': True})):

@@ -160,11 +160,12 @@ const Ricalcola = (() => {
       if (e.some(x => ora(x.r)?.aggiornato !== x.r.p.aggiornato)) { for (const r of tutti) r.p = ora(r) || r.p; avviso('Un piano è cambiato intanto: ho rifatto il conto.'); rifai(); return; }
       const copie = e.map(x => JSON.stringify(x.r.p)), ids = e.flatMap(x => { const pid = x.r.p.id.replace(/^ai-/, ''), di = x.r.p.giorni.flatMap(g => g.voci); return [...x.r.rim].flatMap(u => [1, 2, 3, 4].map(l => 'step-' + x.r.p.vincoliAI.materiaCodice + '~' + pid + '~' + u + '~L' + l).concat(di.filter(v => v.uid === u && !v.isRipassoFSRS).map(v => 'step-' + v.k))); });
       const segni = ids.map(id => JSON.stringify(Stato.prendi('prog-' + id) || null));
-      const scrivi = (f: () => void) => Stato.atomico(f).catch(er => { console.warn('Ricalcola', er); });
-      await scrivi(() => { for (const id of ids) Studio.segna(id, { fatta: false }); for (const x of e) { if (!taglio && !x.fuori.length && !x.n.nota) { delete x.n.gradino; delete x.n.vincoliAI.gradino; } PianiAI.salvaPiano(x.n); } });
+      // true = sul dispositivo. Se no l'avviso fisso «N modifiche non salvate» ritenta da solo: qui non si dice «fatto»
+      const scrivi = (f: () => void) => Stato.atomico(f).then(() => true, er => { console.warn('Ricalcola', er); return false; }), NON = ', ma non ancora salvato sul dispositivo: lascia aperta l’app.';
+      const salvo = await scrivi(() => { for (const id of ids) Studio.segna(id, { fatta: false }); for (const x of e) { if (!taglio && !x.fuori.length && !x.n.nota) { delete x.n.gradino; delete x.n.vincoliAI.gradino; } PianiAI.salvaPiano(x.n); } });
       sh.chiudi(); window.disegna();
-      avviso('↻ ' + (e.length > 1 ? e.length + ' piani ricalcolati' : 'Piano ricalcolato') + ' da oggi.', 10000, undefined, [{ testo: 'Annulla', fn: () => void scrivi(() => {
-        ids.forEach((id, i) => { const r = JSON.parse(segni[i]) as Rec | null; if (r) void Stato.salva(r); else Stato.elimina('prog-' + id); }); for (const c of copie) PianiAI.salvaPiano(JSON.parse(c)); }).then(() => { window.disegna(); avviso('Piani rimessi com’erano.'); }) }]);
+      avviso(salvo ? '↻ ' + (e.length > 1 ? e.length + ' piani ricalcolati' : 'Piano ricalcolato') + ' da oggi.' : 'Ricalcolato' + NON, 10000, undefined, [{ testo: 'Annulla', fn: () => void scrivi(() => {
+        ids.forEach((id, i) => { const r = JSON.parse(segni[i]) as Rec | null; if (r) void Stato.salva(r); else Stato.elimina('prog-' + id); }); for (const c of copie) PianiAI.salvaPiano(JSON.parse(c)); }).then(si => { window.disegna(); avviso(si ? 'Piani rimessi com’erano.' : 'Rimesso com’era' + NON); }) }]);
     }
     ore.oninput = () => { const l = livPer(+liv.value, T()); if (l !== +liv.value) { liv.value = String(l); nota.textContent = 'Per ' + oreP(T()) + ' al giorno l’intensità passa a «' + AdattaPiano.configPer(l, T()).nome + '».'; } rifai(); };
     liv.onchange = () => { livello = true; const c = AdattaPiano.configPer(+liv.value, T()).oreRealiMax; if (T() > c) ore.value = String(c); nota.textContent = ''; rifai(); };
