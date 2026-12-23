@@ -810,3 +810,7 @@
 - verifica · F: in 8e9849b9 (mai online) a lettura finita «C’è un errore?» faceva ripartire la voce dal titolo; corretto in locale, 3 controlli rossi prima.
 - decisione · F, per il mattino: chiuso «C’è un errore?» la voce riparte da sé (prima bisognava toccare «Riprendi»).
 - decisione · B: la testa finale di F è 8e9849b9 + questa correzione; «Accendi l’audio» va dopo, per non spostare il traguardo.
+
+## 23:59Z
+- verifica · D, e6d75dfe su 91bee8f2: SÌ. Voce accesa, Drive muto e «Prova di nuovo» risolti; paragrafo letto fermo al pixel 6/6. Domanda a Wind dal lettore: solo letto il test di E. Rete lenta (190 s da soli): 395 s, 4 tocchi, 5 scarichi, peggio di oggi → E corregge con altri due rilievi bassi.
+- non provato · Drive vero, iPad, rete vera, pagine scansionate.
