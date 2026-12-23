@@ -13,7 +13,7 @@ function dispositivo(off) {
   class D extends Date { constructor(...a) { a.length ? super(...a) : super(ora + d.off); } static now() { return ora + d.off; } }
   const c = { Privacy: { idDispositivo: (n => () => n)('disp-' + Math.random()) }, manoVuota: m => !m || !(m.t || []).length, dataBreve: x => String(x), console: { warn() {}, log() {} }, Date: D, localStorage: { getItem: k => ls[k] ?? null, setItem: (k, v) => { ls[k] = v; }, removeItem: k => { delete ls[k]; } }, navigator: { userAgent: '', maxTouchPoints: 0, language: 'it' },
     crypto: globalThis.crypto, Intl, TextEncoder, URL, structuredClone, sha256Hex: x => x, DB: { modo: 'idb', salva: async () => {}, apri: async () => [], rimuovi: async () => {} }, Registro: { errore() {} } };
-  c.window = c; c.globalThis = c; vm.createContext(c); js.runInContext(c); d.S = c.S; return d;
+  c.window = c; c.globalThis = c; vm.createContext(c); js.runInContext(c); d.S = c.S; d.ctx = c; return d;
 }
 
 const BASE = new vm.Script(fs.readFileSync(path.join(SRC, '..', 'test', 'forma_base.js'), 'utf8')).runInThisContext();
@@ -33,6 +33,22 @@ const quali = [...new Set(diversi.map(x => x.split(' ')[0]))];
 ok(!diversi.length, tipi.length + ' tipi, tre copie, quattro ordini: la stessa versione ovunque' + (diversi.length ? ' — NO per ' + quali.length + ': ' + quali.join(', ') : ''));
 ok(!persi.length, 'eliminato da una parte e cambiato dall’altra nello stesso istante: resta' + (persi.length ? ' — NO: ' + [...new Set(persi)].join(', ') : ''));
 ok(!scritture, 'poi nessuno riscrive più niente (' + scritture + ' riscritture)');
+// (D) la revoca di un dispositivo e il suo ultimo accesso, alla stessa data: scollegare non si perde mai, in nessun ordine
+{ let perse = [], diverse = 0, rincorse = 0, k = 0; const base = { id: 'dv', type: 'dispositivo', updatedAt: T, nome: 'iPad', ua: 'x', primo: 'p', ultimo: '2026-12-20' };
+  for (const segno of [{ revocato: 'subito' }, { revocato: 'dopo' }, { vuoto: true }, { chiesto: '2026-12-23' }]) for (const chi of [0, 1, 2]) for (const o of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) { k++;
+    const D = [0, 0, 0].map(dispositivo), f = { r: [], n: 0 }; D[0].S.unisci([copia(base)]); for (const d of D) sinc(d, f); D.forEach((d, i) => d.S.rec.set('dv', { ...copia(base), updatedAt: T + 1, ...(i === chi ? segno : { ultimo: '2026-12-2' + (3 + i) }) }));
+    for (let g = 0; g < 3; g++) for (const i of o) sinc(D[i], f); const n = f.n; for (const i of o) sinc(D[i], f); rincorse += f.n - n; const [c, v] = Object.entries(segno)[0]; if (D.some(d => d.S.rec.get('dv')[c] !== v)) perse.push(c); const w = D.map(d => vista(d, 'dv')); if (w[0] !== w[1] || w[1] !== w[2]) diverse++; }
+  ok(!perse.length && !diverse && !rincorse, k + ' prove: revoca, svuotato e richiesta restano ovunque, contro un accesso con la stessa data (perse ' + perse.length + ' ' + [...new Set(perse)] + ', copie diverse ' + diverse + ', rincorse ' + rincorse + ')'); }
+// (D) tre copie che si scambiano i dati nello stesso istante, ognuna con quelle di prima delle altre: si fermano, non aggiungono 1 per sempre
+{ const male = []; for (const b of tipi) { const D = [0, 0, 0].map(dispositivo); D.forEach((d, i) => d.S.rec.set(b.id, { ...copia(b), updatedAt: T, segno: 'da ' + i })); let u = 0;
+    for (let g = 0; g < 8; g++) { const foto = D.map(d => copia(d.S.rec.get(b.id))); const v = D.map(d => d.S.ver); D.forEach((d, i) => foto.forEach((x, j) => { if (j !== i) d.S.unisci([copia(x)]); })); if (g >= 5 && D.some((d, i) => d.S.ver !== v[i])) u++; }
+    const w = D.map(d => vista(d, b.id)); if (u || w[0] !== w[1] || w[1] !== w[2]) male.push(b.type); }
+  ok(!male.length, 'scambio simultaneo fra tre copie: dopo 5 giri nessuno cambia più niente' + (male.length ? ' — NO: ' + male.join(', ') : '')); }
+// (D) resta una copia intera: l'altra va nel cestino locale, senza avviso; non se è una lapide, non dove i campi si uniscono
+{ const buttate = [], A = dispositivo(0); A.ctx.CopieLocali = { cestino: async l => { buttate.push(...l); return true; }, primaDiUnire() {} }; const metti = (mio, suo) => { buttate.length = 0; A.S.rec.set(mio.id, copia(mio)); A.S.unisci([copia(suo)]); return buttate.map(x => x.r ?? x.titolo ?? x.id); };
+  const c = { id: 'c', type: 'carta', mazzo: 'm', updatedAt: T }; const r = metti({ ...c, f: 'Mitocondrio', r: 'vecchio' }, { ...c, f: 'mitocondro', r: 'produce ATP' }), resta = A.S.prendi('c').r;
+  ok(r.length === 1 && r[0] !== resta, 'flashcard: fronte corretto di qua e retro di là: una resta (' + resta + '), l’altra è nel cestino (' + r + ')');
+  ok(!metti({ ...c, f: 'a', r: 'b' }, { ...c, deleted: true }).length && !metti({ id: 'impostazioni', type: 'impostazioni', updatedAt: T, tema: 'auto' }, { id: 'impostazioni', type: 'impostazioni', updatedAt: T, tema: 'scuro' }).length, 'una lapide e le impostazioni non finiscono nel cestino'); }
 { const [A, B] = [dispositivo(-60e3), dispositivo(-60e3)], f = { r: [], n: 0 }; A.S.unisci([{ id: 'x', type: 'task', updatedAt: ora + 5000, titolo: 'prima' }]); sinc(A, f); sinc(B, f);
   for (const [d, t] of [[A, 'da A'], [B, 'da B']]) { const r = copia(d.S.prendi('x')); r.titolo = t; d.S.salva(r); } const u = [A, B].map(d => d.S.prendi('x').updatedAt); for (let g = 0; g < 3; g++) { sinc(A, f); sinc(B, f); }
   ok(u[0] === u[1] && A.S.prendi('x').titolo === B.S.prendi('x').titolo, 'il caso vero: due dispositivi indietro di un minuto correggono lo stesso promemoria (' + A.S.prendi('x').titolo + ', ' + B.S.prendi('x').titolo + ')'); }
