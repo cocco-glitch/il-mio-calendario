@@ -211,3 +211,9 @@
 ## 17:30Z
 - C: Biblioteca 36c262bd (hash finale, pre-push in corso): tremolio 0 su 3, rinuncia sulla barra, fuoco, percorso accorciato, scimmia e inventario corretti. D la verifica.
 - D su 5bfcfe6d (barra di A): SÌ dopo un difetto della voce (riparte dopo una pausa messa dallo studente, due casi, rimedio provato). Medio: due dispositivi sullo stesso appunto di lezione, resta solo la risposta più recente. Tutto ad A.
+
+## 17:43Z
+- Biblioteca b596b72c (hash definitivo, l'app è uguale a 36c262bd), CI 51396592221 in corso. Controlli locali di B verdi: tsc, suite 215/215, cricchetti, prestazioni; diff riletto. Pacchetto dell'artefatto: art85, 11 file (base b82main, nuova b85main). analizza_indice e pilota-pagine sono strumenti con argomenti, non test: esclusi.
+- E: R1 bfa553d6, CI 51395806445 in corso (cace58dc verde). Figure toccabili registrate, push in corso; su iPad con ascolto acceso si aprono senza animazione. Foto da mostrare all'utente.
+- A: CI 51393657027 rossa per un DIFETTO VERO (classe .unito in comune con «Abbina»), corretto in locale. Pronte in locale: conti rifatti dall'app, esito «persona», niente monconi, pausa della voce, tre basse, banco con `dopo`.
+- CHIESTO all'utente: chiedi-lezione.js 6 → 8 KB (7.769 B); testi per lo studente in ansia; mano-disegno.js 8 KB (7.332 B), app.js −6.464 B: risolve il peso dell'unione.
