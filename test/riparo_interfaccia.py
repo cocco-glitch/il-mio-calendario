@@ -37,6 +37,15 @@ with sync_playwright() as pw:
     pg.wait_for_function("() => performance.now() - lungoAppena > 500")   # dopo un tocco prolungato l'app ignora i clic per mezzo secondo
     apri(pg, "apriAppunto()", 'dialog[open] .tendina-btn'); pg.locator('dialog[open] .tendina-btn').first.click(); pg.locator('.tendina-menu').wait_for()
     ok(indietro(pg, "() => !document.querySelector('.tendina-menu')") and pg.locator('dialog[open]').count() == 1, 'A-1 menu dentro un visore: si chiude il menu, il visore resta')
+    # [A-8] doppio tocco su «Salva»: un evento solo e niente finestra «Nuovo» aperta dal + che sta sotto
+    for ms in (80, 200, 350):
+        apri(pg, "vai('oggi'); apriEvento(undefined, undefined, { inizio: oggi() })", 'dialog[open] input'); n = pg.evaluate("Stato.tutti('evento').length"); pg.locator('dialog[open] input').first.fill('Doppio %d' % ms)
+        doppio(pg, pg.locator('dialog[open] button', has_text='Salva').first, ms); r = pg.evaluate("[Stato.tutti('evento').length, document.querySelectorAll('dialog[open]').length]")
+        ok(r == [n + 1, 0], 'A-8 doppio tocco su Salva a %d ms: un evento, nessuna finestra (%s)' % (ms, r))
+    apri(pg, "vai('cal', 'mese')", '.cal-nav'); att = pg.evaluate("() => { const d = new Date(UI.giorno || oggi()); return [0, -2].map(k => new Date(d.getFullYear(), d.getMonth() + k, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })); }"); doppio(pg, pg.get_by_label('Precedente'), 120)
+    r = pg.locator('.cal-titolo').inner_text().lower(); ok(r == att[1], 'A-8 due tocchi veri sullo stesso pulsante contano due volte (%s → %s)' % (att[0], r))
+    apri(pg, "foglio({ titolo: 'Sotto', corpo: h('p', null, 'uno') }); foglio({ titolo: 'Sopra', corpo: h('p', null, 'due') })", 'dialog[open] .btn-testo'); doppio(pg, pg.locator('dialog[open] .btn-testo', has_text='Chiudi').last, 120)
+    ok(pg.locator('dialog[open]').count() == 0, 'A-8 due «Chiudi» di fila chiudono due fogli sovrapposti')
     br.close()
 srv.shutdown()
 print('TUTTO OK riparo_interfaccia' if not err else 'FALLITI: ' + ' | '.join(err)); raise SystemExit(1 if err else 0)
