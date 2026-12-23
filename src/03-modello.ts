@@ -478,10 +478,11 @@ const Stato = (() => {
     /** v0.44: cancella TUTTI i dati locali di questo dispositivo (quelli su Drive restano dove sono). */
     async svuotaLocale(): Promise<void> {
       svuoto = true; DB.annuncia?.({ svuota: 5000 }); await DB.soli?.();   // prima le altre schede smettono di scrivere
-      daRitentare.clear(); opachi.clear(); copiaEmergenza(); segnalaNonSalvati();
-      const ids = Array.from(rec.keys()); rec.clear(); const p = predefiniti();
-      for (const r of p) rec.set(r.id, r);
-      ver++; gen++; await DB.rimuovi(ids); await DB.salva(p); DB.annuncia?.({ svuota: 1 }); svuoto = false; notifica();
+      const era = Array.from(rec), p = predefiniti(); rec.clear(); for (const r of p) rec.set(r.id, r);
+      ver++; gen++;
+      try { await DB.svuota(p); daRitentare.clear(); opachi.clear(); copiaEmergenza(); segnalaNonSalvati(); }
+      catch (e) { for (const [id, r] of era) rec.set(id, r); ver++; gen++; throw e; }   // sul disco non è cambiato niente: nemmeno qui
+      finally { DB.annuncia?.({ svuota: 1 }); svuoto = false; notifica(); }
     },
     /** v0.44: rimuove davvero dal dispositivo (senza lapide) i record indicati. */
     async togliLocale(ids: string[]): Promise<void> { for (const id of ids) { rec.delete(id); daRitentare.delete(id); opachi.delete(id); } copiaEmergenza(); ver++; gen++; await DB.rimuovi(ids); notifica(); },
