@@ -355,3 +355,6 @@
 
 ## 19:19Z
 - D: prova delle unità congelata prima della correzione di A (sha256 c403c997…, 1.550 confronti). Su 4033056b: veri fra unità note 384/680, falsi accettati 301/690; con la stessa unità 0 errori su 768. Unità composte (mg/kg) da trattare come ignote. Limiti scritti: temperature, mesi e anni, numeri in lettere con l’unità.
+
+## 19:23Z
+- C: passo 1 completo, 8a5e6bcf, CI 51417938389 in corso, a D per l’attacco. Parti viste salvate (`vista`, 10 s o una risposta), «Segna da fare» solo sul lavoro precedente, oggi doppio corretto. Rifatto da B: 4 ripassi per unità, 130′ il primo giorno, 90/90. C comincia il passo 2 (schermata approvata dall’utente). app.js 307.100/307.200: entra solo dopo A. Da guardare: salvataggio a 10 s mentre la voce legge.
