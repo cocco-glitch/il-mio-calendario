@@ -15,11 +15,13 @@ Sostituisce la versione di `04e3b41b`, che perdeva le figure lente con la voce a
 - Wind nel lettore: la domanda parte dopo 15 s anche se la figura della pagina non arriva;
 - dopo un blocco fallito basta riaprire la lezione, senza riavviare l'app.
 
-**Provare:** `python test/lezione_figure_lente.py` e `python test/lezione_figure_voce.py` (circa 1 minuto l'uno), poi la suite.
+**Provare:** `python test/lezione_figure_lente.py`, `lezione_figure_voce.py` e `lezione_rete_lenta.py` (circa 1 minuto l'uno), poi la suite.
 
 **Conflitti probabili:** `test/tutti.sh` (elenco dei test), `NOVITA` in `07-aiuti.ts` (si tengono tutte e due le parti, al massimo 12 righe),
 `07-lezionevoce.ts` con la testa di F (qui si aggiunge solo l'attesa delle miniature, al massimo 2 s, prima di leggere).
 
-**Limiti:** connettore Drive, voce e AI simulati. 60 s per un blocco da 9 MB chiedono circa 1,6 Mbit/s. A 1 Mbit/s (simulato) il primo tentativo dà
-errore e «Prova di nuovo» arriva in fondo in 39 s: aspetta altri 15 s la risposta in arrivo, poi chiede una volta anche da capo (12 MB in più) e vale la prima
-che arriva. Sotto 1 Mbit/s possono servire più tentativi: calcolato, non provato.
+**Rete lenta** (simulata): mai più di due scarichi vivi dello stesso blocco. «Prova di nuovo» si riattacca a quello in arrivo; un secondo parte solo quando il
+primo ha 150 s o fallisce. A 1 Mbit/s si apre senza scaricare da capo; un blocco che da solo chiede 190 s si apre in 233 s (prima 395 s e 5 scarichi, misura di D).
+
+**Limiti:** connettore Drive, voce e AI simulati. Se un blocco va perso ma il resto di Drive risponde, da fuori sembra lento: «Prova di nuovo» può aspettare
+fino a 150 s dalla prima richiesta prima di chiederlo ancora. Se invece resta muto anche un elenco, lo richiede subito.

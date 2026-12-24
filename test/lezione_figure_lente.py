@@ -8,7 +8,7 @@ Build vera dell'artefatto a 360 px, pdf.js vero. Simulati: `sample` (nessuna AI 
 - C file in blocchi piccoli, ognuno rifiutato a turno: la spiegazione arriva subito, senza aspettare i 15 secondi (qui 1,5), e dopo un rifiuto la figura si può riavere;
 - G «Prova di nuovo» dopo un blocco muto o rifiutato: la seconda volta si chiede davvero, e la lezione si apre;
 - D figura arrivata tardi: il testo che si legge non si sposta; un avviso con «Mostra» la fa entrare quando lo decide lo studente.
-I casi con la voce accesa e Wind nel lettore: lezione_figure_voce.py.
+I casi con la voce accesa e Wind nel lettore: lezione_figure_voce.py; la rete lenta: lezione_rete_lenta.py.
 Uso: python3 test/lezione_figure_lente.py"""
 import os, re
 QUI = os.path.dirname(os.path.abspath(__file__)); leggi = lambda n: open(os.path.join(QUI, n), encoding='utf8').read(); src = leggi('lezione_lettore.py')
@@ -25,7 +25,7 @@ CLAUDE = """([modo, ms, pdf, tx]) => { window.__chieste = []; window.__img = nul
       if (tool === 'search_files') { const q = /title contains '([^']+)'/.exec(a.query); return { payload: { files: q && q[1].startsWith('pezzi-') ? [{ id: 'indice', title: q[1] }] : a.query.includes('dispensa') ? [{ id: 'drv1', title: 'dispensa.pdf', mimeType: 'application/pdf', modifiedTime: 'v1' }] : [] } }; }
       if (a.fileId === 'indice') { if (modo === 'indice') await mai; return { payload: { content: b64(JSON.stringify({ formato: 'imc-blocchi-1', id: 'drv1', modificato: 'v1', byte: atob(pdf).length, blocco: BL, blocchi: Array.from({ length: Math.ceil(atob(pdf).length / BL) }, (_, j) => 'b' + (j + 1)), completo: true, pagine: 3 })), mimeType: 'application/json' } }; }
       if (modo === 'turno') { if (++nB === __rif) throw Object.assign(Error('request failed'), { code: 'x' }); const j = (+a.fileId.slice(1) - 1) * BL; return { payload: { content: btoa(atob(pdf).slice(j, j + BL)), mimeType: 'application/octet-stream' } }; }
-      if (a.fileId === 'b1') { if (modo === 'banda') { __scar = (window.__scar || 0) + 1; __max = Math.max(window.__max || 0, __scar); window.__tot = (window.__tot || 0) + 1; for (let f = 0; f < 9600;) { const a = performance.now(); await new Promise(r => setTimeout(r, 50)); f += (performance.now() - a) / __scar; } __scar--; } if (modo === 'tardi') await via; if (modo === 'mai') await mai; await pausa(ms); if (modo === 'rifiuta') throw Object.assign(Error('request failed'), { code: 'x' }); return { payload: { content: pdf, mimeType: 'application/octet-stream' } }; }
+      if (a.fileId === 'b1') { if (modo === 'banda') { window.__tb ||= performance.now(); __scar = (window.__scar || 0) + 1; __max = Math.max(window.__max || 0, __scar); window.__tot = (window.__tot || 0) + 1; for (let f = 0; f < (ms || 9600);) { const a = performance.now(); await new Promise(r => setTimeout(r, 50)); f += (performance.now() - a) / __scar; } __scar--; } if (modo === 'tardi') await via; if (modo === 'mai') await mai; await pausa(modo === 'banda' ? 0 : ms); if (modo === 'rifiuta') throw Object.assign(Error('request failed'), { code: 'x' }); return { payload: { content: pdf, mimeType: 'application/octet-stream' } }; }
       throw Error('non previsto ' + tool); } } : null }; }"""
 APRI = """async ([nome, conc, pag, salvato, scritta]) => { await caricaFontiStudio(); await Promise.all([Stato.salva({ id: 'ft', type: 'libro', updatedAt: 0, nome, materia: nome, fonte: 'auto', pdf: [{ nome: 'dispensa.pdf', id: 'drv1', versione: 'v1', pagine: 3 }] }), salvato && TestoPdf.inCache('drv:drv1@v1', 'eol', pag)]);
   await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'); window.__t0 = performance.now(); if (scritta) await Stato.salva({ id: Lezione.idDi('ft', [2]), type: 'lezione', v: 1, updatedAt: 0, fileId: 'ft', pagine: [2], titolo: 'Prova', materia: nome, livello: 'media', pos: 0, schermate: [conc, conc + ' 2'].map(c => ({ concetto: c, pagine: [2], testo: scritta, livello: 'media', domande: [{ q: 'Che cosa?', opts: ['a', 'b'], giusta: 'a' }] })) });
@@ -72,9 +72,5 @@ with sync_playwright() as pw:
         pg.evaluate("() => { __poi = true; }"); pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 1100")); pg.get_by_role('button', name='Prova di nuovo', exact=True).click()
         pg.wait_for_selector('.lz-testo p:not(.scheletro)', timeout=20000)
         ok(pg.evaluate("() => __chieste.length") > n and not pg.perr, 'G %s: «Prova di nuovo» chiede davvero e la lezione si apre %s' % (modo, pg.perr[:1])); ctx.close()
-    # rete a 1 Mbit/s: un blocco da 9 MB (12 in base64) in 96 s, qui 9,6. Il primo tentativo scade a 60; il secondo riprende la risposta in arrivo
-    ctx, pg, _ = prova(IT, 'banda', salvato=False, corto=True); pg.wait_for_function(ERR, timeout=30000); pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 1100"))
-    pg.evaluate("() => { __t0 = performance.now(); }"); pg.get_by_role('button', name='Prova di nuovo', exact=True).click(); pg.wait_for_selector('.lz-testo p:not(.scheletro)', timeout=20000); s = pg.evaluate("() => [Math.round((performance.now() - __t0) / 100), __tot]")
-    ok(s[0] <= 65 and s[1] <= 2 and not pg.perr, 'G rete a 1 Mbit/s: il secondo tentativo arriva in fondo dopo %d s, richieste del blocco in tutto %d %s' % (s[0], s[1], pg.perr[:1])); ctx.close()
     b.close()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(bool(err))
