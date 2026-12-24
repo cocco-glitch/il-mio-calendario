@@ -1935,8 +1935,7 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .cor-prova { padding-left: 12px; border-left: 3px solid var(--accento); } .cor-coppia { display: grid; gap: 4px; padding: 12px; border-radius: var(--r-m); background: var(--sup2); }
 .cor-coppia .qz-etich:nth-of-type(3) { margin-top: 8px; } .cor-prima { color: var(--tenue); text-decoration: line-through; text-decoration-thickness: 1px; }
 .lz-nav { display: flex; gap: 8px; margin-top: 16px; } .lz-nav .btn { flex: 1; }
-/* 16/12 R3 «Ascolta la lezione»: barra della voce in cima (pausa, velocità); a schermo solo il paragrafo che si sente, evidenziato
-   (voce e testo identici insieme non aiutano); spento, torna il testo intero */
+/* 16/12 R3 «Ascolta la lezione»: barra della voce in cima (pausa, velocità); evidenziato il paragrafo che si sente, il resto attenuato */
 /* 21/12 (R, punto 3 di B): una forma sola a 360 e a 1024. Riga 1: nome e «Paragrafo k di n»; riga 2: indietro, pausa, avanti, velocità
    e a destra lo spazio del tasto audio di Claude; riga 3: i tratti dei paragrafi (area di tocco 44 px) */
 .lz-voce { position: relative; display: grid; grid-template-columns: repeat(4, auto) minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; margin: 0 0 12px; padding: 8px 12px; background: var(--sup2); border-radius: var(--r-m); }
@@ -1980,9 +1979,8 @@ button.linguetta.dubbia:focus-visible { outline: 2px solid var(--accento-testo);
 .lg:not([data-b], [data-f=triste]) .lg-b0, .lg[data-b="0"] .lg-b0, .lg[data-b="1"] .lg-b1, .lg[data-b="2"] .lg-b2, .lg[data-f=triste]:not([data-b]) .lg-b3 { opacity: 1; }
 .masc:has(> .lg[data-f=chiede]) .lg-viso { transform: translate(1.5px, -2px); }
 @media (prefers-reduced-motion: reduce) { .lg-viso { transition: none; } }
-/* 21/12 (R, punti 2 e 6 di B): in ascolto restano i paragrafi già letti, attenuati (colore secondario); i prossimi compaiono quando Wind li legge.
-   Mentre legge la rispiegazione (nessun p.ora nel testo) la spiegazione resta intera e attenuata: la colonna non resta vuota */
-.lz.ascolto > .lz-testo p.ora ~ p { display: none; }
+/* 21/12 (R, punti 2 e 6 di B), corretto il 24/12 (video dell'utente): in ascolto tutto il testo resta a schermo, attenuato (colore secondario) tranne il
+   paragrafo che si sente. Prima quelli dopo sparivano: la pagina si accorciava e figure e domande saltavano sotto gli occhi */
 .lz.ascolto > .lz-testo p:not(.ora) { color: var(--tenue); }   /* attenuato col colore secondario: contrasto ≥ 4,5:1 (l’opacità scendeva a ~3,3:1) */
 .lz-testo p.ora, .lz-ripara p.ora { background: var(--evid); color: var(--su-evid); border-radius: var(--r-xs); box-shadow: 0 0 0 4px var(--evid); }
 /* R (21/12, redesign approvato): l'evidenziatore avanza con la voce, parola per parola (lezione-voce.js, CSS Custom Highlight);

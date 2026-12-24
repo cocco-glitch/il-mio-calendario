@@ -8,7 +8,7 @@
 // riga dopo o la lettura si chiude): fermata a metà, si riprende da lì. Dove l'app Claude disegna il suo tasto audio (soundButton),
 // il suono parte spento: si legge quando lo studente lo accende (onSound). Fuori dall'artefatto: voce del sistema, un paragrafo alla
 // volta (pausa e velocità ripartono dall'inizio del paragrafo). Prove: ascoltare ≈ leggere (g = 0,07) [A]; voce e testo identici
-// insieme non aiutano [A/B]: in ascolto a schermo c'è solo il paragrafo che si sente.
+// insieme non aiutano [A/B]: il testo resta a schermo, attenuato: farlo sparire spostava la pagina (24/12).
 // Rispiegazione letta (20/12, richiesta dell'utente): quella che Wind scrive dopo un errore o su richiesta («Rispiegamelo»,
 // «Prova di nuovo»), con la voce accesa, si legge subito (interrompe il concetto, che poi riprende dal paragrafo lasciato) con la
 // stessa barra, pausa e velocità. Quelle già scritte prima (lezione riaperta, voce spenta) restano solo a schermo.
