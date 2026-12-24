@@ -1285,3 +1285,9 @@
 - verifica · D, main 91bee8f2, copioni suoi: con un dispositivo avanti di 25 ore, 3 giorni o 1 anno la correzione fatta sull’altro si perde in 12 tipi di dato su 13, eliminazioni comprese; fino a 23 ore nessuna perdita. Vale anche con un dispositivo indietro di 25 o 72 ore. Lo stato dice «ok». Non recuperabile. Rimettere a posto l’orologio non basta: dura «anticipo meno 24 ore».
 - decisione · B: la sincronizzazione (f1506265) è la prima testa dopo la 6c, con tutte le prove chieste da D.
 - verifica · D, C 7482ed1b: SÌ; caso misto da migliorare, non bloccante.
+
+## 05:58Z
+- commit · A 8599dac0 (6c) spinto, pre-push verde: 1.472 s, 79 test E2E, 0 rossi. CI 51521827488 in corso.
+- commit · A 58773b16 (6d, sola sincronizzazione), pre-push in corso: 16 tipi di dato a 25 h, 72 h e 1 anno, 0 persi (16 errori prima). Con versioni miste, la modifica fatta sul dispositivo vecchio si perde come oggi.
+- commit · A 5777e9a1 (per la 6e, non spinto): ripassi con data futura ovunque, 14 rossi → 0. Corretto anche «Ripassa 20 carte» quando le nuove di oggi sono finite.
+- decisione · B: 6d solo sincronizzazione, poi 6e con A, F e C.
