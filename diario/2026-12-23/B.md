@@ -1727,3 +1727,9 @@
 ## 10:19Z
 - commit · A, N36 è ora 9a4a6bf1, unico commit sopra 58a6cca6 (cf888cef non vale più, mai spinto). Pre-push completo ripartito verso le 10:20Z, esito verso le 10:55Z.
 - stato · 6g in locale: unita 58a6cca6, «Annulla» corretto anche sul voto che non conta; aspetta 7c2e6dbd di E.
+
+## 10:24Z
+- commit · C, N36 «Prepara tutti per Claude» in locale su claude/prepara-tutti, sopra 58a6cca6, in spinta: prepara-tutti.js 2,7 KB su 4. Provato con 20 PDF e Drive finto: errori saltati ed elencati, chiusura a metà e ripresa senza doppioni, rete assente, accesso scaduto. Non provato: Drive e iPad veri.
+- verifica · C: con PDF solo sul dispositivo il tasto di oggi copia tutti quelli in attesa e ne prepara più d’uno insieme, tenendoli in memoria. Corretto. Può spiegare in parte il blocco dell’utente, non dimostrato.
+- ordine · B: escono in quest’ordine 58a6cca6, selettore di A 9a4a6bf1, «Prepara tutti» di C con il selettore unito.
+- domanda per l’utente: togliere «Deseleziona» dalla barra dei selezionati, doppione di «Fine».
