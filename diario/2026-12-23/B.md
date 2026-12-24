@@ -1196,3 +1196,7 @@
 ## 04:39Z
 - verifica · F, in locale sopra e1ce2307: file vero di 2 ore, 31 MB. Prima 1.646 MB di memoria, 10 s ed errore; ora 202 MB, meno di 1 s, 4 parti, una trascrizione sola. 0 parole perse e 0 doppie in 320 casi, con Groq simulato. Restano fuori m4a di Memo Vocali e mp3 sopra 24 MB. Mai provato su iPhone.
 - decisione · B: aveva chiesto a F un ramo nuovo, fuori dai suoi permessi; F ha rifiutato, giustamente. Il ramo di F si sblocca: la 6b resta fissata dall’hash e1ce2307, i commit nuovi vanno sopra.
+
+## 04:47Z
+- verifica · C, N25 doppio tocco su claude/piano-numeri (con N23 e N24, sopra c94333c4): 116 pulsanti di 9 schermate, fogli doppi 12 → 0; pre-push in corso, nessuna CI. «Inizia» in Oggi non era un doppione: il secondo tocco cadeva su «Preparazione».
+- errore · C: la prima versione del test non provava nulla (il ritardo bloccava anche il secondo tocco); rifatta, 7 controlli rossi sul codice di prima e 0 su quello nuovo.
