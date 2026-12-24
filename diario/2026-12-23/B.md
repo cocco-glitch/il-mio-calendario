@@ -1692,3 +1692,6 @@
 ## 10:08Z
 - stato · A, N36: selettore scritto e compilato, drive-pwa.js da 1.649 a circa 3.000 byte con tetto 2.048; chiesto all’utente 3,5 KB. Foto e prove entro circa 20 minuti. In più apre le scorciatoie di Drive come l’originale.
 - stato · A, 6g montata in locale (7610cfcb) su 6c3c2c12; corretti tre difetti di «Annulla» dalla voce 🔁. Aspetta 58a6cca6 di C e 7c2e6dbd di E.
+
+## 10:09Z
+- UTENTE: «sì, confermo i 3,5 KB». Vale solo per il tetto di drive-pwa.js (da 2 a 3,5 KB); la messa online di N36 resta da chiedere con le foto.
