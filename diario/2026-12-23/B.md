@@ -1346,3 +1346,7 @@
 ## 06:29Z
 - verifica · D, 6d 58773b16: fra dispositivi SÌ (160 record a caso su tre dispositivi, 0 perdite e 0 disaccordi, prima 27 su 40; 13 tipi su 13; voti, quiz e backup). NO alla messa online finché non si corregge una regressione: due schede sullo stesso dispositivo si dividono sui record con data futura (03-modello.ts:482, manca sync). Riletto da B: confermato nel codice. Mai online.
 - stato · CI della 6d solo dopo quella riga. D segnala un possibile difetto serio in F 96213779 sui file wav, flac, ogg e aac: in conferma.
+
+## 06:40Z
+- commit · A 05e75507 (6d, sopra afac2afc), pre-push in corso: due schede uguali con dati datati nel futuro (14 tipi), cartella di una materia che non rinasceva (rilievo di B), correzione coperta da una versione futura salvata nel cestino locale, una volta per record. 16 test verdi in locale. D guarda la differenza.
+- errore · A, già online: il ripasso rovinato di una domanda e la data rovinata di un appunto fermavano Oggi, Flashcard ed Errori. Corretti nella 6e. La prova dei dati rovinati copriva 559 campi, ora 1.100.
