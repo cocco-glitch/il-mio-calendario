@@ -72,7 +72,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 <!-- mappa-chunk: generata da chunks.json con `node scripts/mappa-chunk.mjs`; la suite la controlla -->
 | File in `dist/` | Moduli (`src/su-richiesta/07-…`) | Nota |
 |---|---|---|
-| `motore-studio.js` | componiquiz, concetti, copertura, finequiz, finequizui, indicepagine, motorestudio, paccoquiz, padronanzaui, quizesporta, sessionestudio, studiaoraui, verificaconcetti | percorso di studio (Studia ora, fine quiz, concetti, padronanza, IndicePagine, Copertura); strumenti-quiz.js lo richiede caricato prima |
+| `motore-studio.js` | qualitafontestudio, componiquiz, concetti, copertura, finequiz, finequizui, indicepagine, motorestudio, paccoquiz, padronanzaui, quizesporta, sessionestudio, studiaoraui, verificaconcetti | percorso di studio (Studia ora, fine quiz, concetti, padronanza, IndicePagine, Copertura); strumenti-quiz.js lo richiede caricato prima |
 | `artefatto.js` | artefatto | 14/12 fusione F1: solo nella build per claude.ai (build-artefatto.mjs), caricato da 09-main se IN_ARTEFATTO: download dal visore; poi Claude e db (F2–F3) |
 | `aiuti.js` | aiuti | redesign blocco 5: aiuti contestuali, caricati dopo il disegno di Oggi e Studio |
 | `domande-ai.js` | aigendomande | 23/12 (spazio in app.js): domande nuove dall'AI, esame alla cieca e coda da approvare, al primo uso |
@@ -172,7 +172,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `quiz-problemi.js` | problemi | 23/12 (M3): problemi con calcolo, scritti in Crea › Quiz e corretti nel quiz; caricato solo se il quiz ne ha o ne chiede |
 | `quiz-collega.js` | cervellocollega | 22/12: domande di «Collegamento» scritte dall'AI in Crea › Quiz, caricato solo se il quiz ne chiede |
 | `quiz-fatti.js` | cervellofatti | 10/12: variante B «fatti ancorati» del motore quiz (A/B), caricata solo se accesa |
-| `studio-verifica.js` | qualitafontestudio, studioverificaui, importacarte, numeri, editordomanda, rubrica | 24/12 (spazio in app.js): editor di una domanda; fonti e controllo delle domande in Studio; 23/12 (S2): ospita CondividiMazzo (un mazzo a un compagno, in un file); 24/12: e ImportaCarte (importare flashcard, menu di un mazzo) e Numeri (numeri di una spiegazione contro le pagine; usciti da app.js, li carica la lezione prima di chiamare Wind) |
+| `studio-verifica.js` | studioverificaui, importacarte, numeri, editordomanda, rubrica | 24/12 (spazio in app.js): editor di una domanda; fonti e controllo delle domande in Studio; 23/12 (S2): ospita CondividiMazzo (un mazzo a un compagno, in un file); 24/12: e ImportaCarte (importare flashcard, menu di un mazzo) e Numeri (numeri di una spiegazione contro le pagine; usciti da app.js, li carica la lezione prima di chiamare Wind) |
 | `pronuncia.js` | pronuncia | 22/12: come si dicono formule, unità e simboli (Pronuncia); caricato solo a voce accesa |
 | `sessione-studio.js` | sessionestudioui |  |
 | `quiz-perche.js` | quizperche | 14/12 fusione F4: «In una frase: perché è giusta?» dopo ~1 risposta giusta su 5 (auto-spiegazione); 24/12: pannello «Note rapide» (spazio in quiz-sessione.js) |
