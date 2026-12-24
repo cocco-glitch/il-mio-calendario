@@ -1236,3 +1236,8 @@
 
 ## 05:11Z
 - correzione · nella riga delle 05:11Z sulla patch delle figure mancava il nome della funzione, cerca(): rimesso.
+
+## 05:12Z
+- commit · A 52d8fee9, in locale: coda di A + 6b e1ce2307 + C 63ba6b99. Pre-push di prova in corso, si aspetta la patch di E fino alle 05:35Z.
+- verifica · A, .json di D su più righe: 3 carte → 3 → 3 dopo due «Aggiorna da Drive», 8 prove su 8 (file ricostruito). Memoria piena durante un ripasso, simulata: avviso al primo voto, 3 voti su 3 recuperati anche chiudendo l’app; si perdono solo se è piena anche la copia d’emergenza.
+- errore · test «A con il canale» non provava nulla (la seconda scheda salvava prima della cancellazione): rifatto, 14 rossi con l’app guastata, 0 con l’app vera.

@@ -14,7 +14,7 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | 5 Chiedi a Wind, salvataggio | `fervent-rubin-eg8l0r` `952c20c1` | 51485857535 verde (la prima era rossa, corretta) | sì | ☐ pronta |
 | 6 Resto del piano, lezione ferma | `piano-dopo` `c94333c4` (con la correzione delle flashcard) | 51501147362 verde (la prima era rossa: due difetti veri, corretti) | sì | ☐ pronta, di riserva: contiene 1–5 |
 | **6b Registrazione corretta (contiene la 6) — CONSIGLIATA** | `epic-mayer-d64pzp` `e1ce2307` | **51507656101 tutta verde** | **sì definitivo** | ☐ **pronta: contiene 1–6** |
-| 6c Coda di A: flashcard, dati cancellati, minuti, mappe, doppio tocco, tabelle (contiene la 6b) | `fervent-rubin-eg8l0r` `94ae81af`, in locale | la prima rossa in due test, corretti; una nuova dopo l'unione | in corso | in corso |
+| 6c Coda di A: flashcard, dati cancellati, minuti, mappe, doppio tocco, tabelle (contiene la 6b) | `fervent-rubin-eg8l0r` `52d8fee9`, in locale | la prima rossa in due test, corretti; una nuova dopo l'unione | in corso | in corso |
 | 7 Figure automatiche | `focused-dirac-bozn5q` | da lanciare | — | in corso |
 
 La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima del 06/01**.
