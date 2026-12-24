@@ -2317,3 +2317,6 @@
 ## 16:51Z
 - A: unione db56a71f pronta ma con N35, da rifare senza. Motore-piano: 281 casi, 0 differenze; controprova con parametro cambiato 28 diversi.
 - B: ok ai testi Novità 1, 2, 4, 5 e 6.
+
+## 16:54Z
+- D: eb1371c8 SÌ sui danni gravi, se la CI è verde. Trovato nella versione online: «Prepara» e sync insieme creano due copie dello stesso PDF su Drive, 4 su 4 (6g.1.s, a C).
