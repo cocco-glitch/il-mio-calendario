@@ -2614,3 +2614,6 @@
 
 ## 21:13Z
 - 21:13Z D: figure, rosso il test e non l'app (645 px contro 640); motore-piano e libro eliminato SÌ, in attesa della CI unita.
+
+## 21:17Z
+- UTENTE: «avvisami quando le figure sono online»: notifica a cose fatte, sito e app dentro Claude.
