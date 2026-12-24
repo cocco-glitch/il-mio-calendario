@@ -1943,3 +1943,7 @@
 - da mostrare all’utente · limite: 150 scadute più tutte le carte di turno prima dell’esame (esempio di C: 200 scadute + 300 di turno il giorno prima = 450, prima 150).
 - ordine · C: prima il commit di solo test per prepara_guasti sopra 97d23cb7, poi storie, pillola dopo ricarica, N35.
 - aspetta l’utente · ok a «Prepara tutti per Claude», chiesto alle 12:35Z.
+
+## 12:40Z
+- verifica · A: unione con C 81f417f2 fatta e provata in locale (12 test, cricchetti 6/6). dc104e1d NON è su GitHub: pre-push rosso solo per prepara_tutti fermato a 120 s, già diviso da C. Aspetta il commit di soli test di C, poi pre-push e hash finale. app.js 367 byte liberi, aiuti.js 1.
+- ordine · D: «Carte sostituite» sulla testa finale della 6g; intanto il ripasso finale 829de5e2.
