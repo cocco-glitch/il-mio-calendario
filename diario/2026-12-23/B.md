@@ -1699,3 +1699,6 @@
 ## 10:09Z
 - stato · C, N36: progetto e testi pronti e approvati da B con tre ritocchi; coda di un PDF alla volta, ripresa, errori elencati, avanzamento nella pillola già esistente. Serve il chunk nuovo prepara-tutti.js, tetto 4 KB: chiesto all’utente. Circa 1 ora fino a GitHub.
 - verifica · C, dal codice: in Claude un PDF di Drive sotto i 9 MB si legge anche senza preparazione. Non provato col connettore vero: chiesta la prova all’utente.
+
+## 10:09Z
+- fatto · 9f1c4b65 ONLINE sul sito: pre-push verde in 156 s, run 51562307382 verde, deployment 8817704500, 108 file su 108 uguali al pacchetto, 360 px senza errori.
