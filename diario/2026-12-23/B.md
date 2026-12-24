@@ -1342,3 +1342,7 @@
 
 ## 06:24Z
 - correzione · riga delle 06:24Z sui quiz: F li ha provati su 96213779, non su main. B ha confrontato i file dei quiz: differenze piccole (77 righe aggiunte, 33 tolte, quasi tutte in ricalcolo e strumenti). Che siano online è molto probabile, non provato. F lo verifica su main 91bee8f2.
+
+## 06:29Z
+- verifica · D, 6d 58773b16: fra dispositivi SÌ (160 record a caso su tre dispositivi, 0 perdite e 0 disaccordi, prima 27 su 40; 13 tipi su 13; voti, quiz e backup). NO alla messa online finché non si corregge una regressione: due schede sullo stesso dispositivo si dividono sui record con data futura (03-modello.ts:482, manca sync). Riletto da B: confermato nel codice. Mai online.
+- stato · CI della 6d solo dopo quella riga. D segnala un possibile difetto serio in F 96213779 sui file wav, flac, ogg e aac: in conferma.
