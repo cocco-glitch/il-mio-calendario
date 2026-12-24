@@ -2374,3 +2374,6 @@
 ## 17:45Z
 - 17:45Z: pagina «Prova delle figure» aggiornata a d95682c5 (N49, lezione solo a lettere), versione 1798134283-1e11: 370 file pronti, 14 firme riaperte e uguali, della pagina iniziale cambia solo il titolo messo dal server. Prova mia in Chromium con voce finta a 390×780 e 820×1180: il tocco apre, la voce apre e chiude, 0 errori. Difetto passato a E: a 390 px la prima riga del paragrafo resta mezza coperta dalla barra. Utente avvisato.
 - Lista ripulita: 42 righe corrette confrontando le firme dei commit con main e con 64c6dc31. Stato nuovo «pronto» = scritto e provato, aspetta la sua versione. «ONLINE» vuol dire che il codice è su main, non che l’utente l’abbia provato.
+
+## 17:47Z
+- 17:47Z F: test dei casi mancanti dei quiz scritti (5.12.f), 26 verdi, 5 rossi tutti su «Vedi il risultato». Un doppio tocco su iPad verticale consegna l’esame a metà (6h.14). Sì di B alla correzione per tutte le conferme, 400 ms, commit a parte, fuori da 64c6dc31.
