@@ -65,7 +65,9 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 - Sostituito il PDF di un libro, la foto di una domanda del quiz resta quella vecchia (corretto, nella 7).
 - Un numero inventato scritto a parole passava i controlli (120 su 120; corretto nella 7: 0). Resta il limite dei numeri di una parola sola: «tre» al posto di «due» passa ancora.
 - Dopo un tocco rapido il menu delle scorciatoie può aprirsi da solo (corretto, nella 6).
-- «Registra ora» in aula: la voce di una lezione, di un quiz o delle flashcard parte e finisce nella registrazione (corretto, in fondo al treno).
+- «Registra ora» in aula: la voce di una lezione, di un quiz o delle flashcard parte e finisce nella registrazione (corretto quasi tutto; D ha trovato un caso rimasto, F lo chiude).
+- **Microfono che si stacca durante «Registra ora»: nessun avviso, e con «Fine» la trascrizione non parte (F, da fare).** Finché non è corretto, nelle registrazioni lunghe controlla ogni tanto che il tempo avanzi.
+- Due registrazioni insieme: finita la prima, la voce può tornare mentre la seconda registra (F, da fare).
 - Dati cancellati che un'altra scheda aperta può riscrivere (corretto, in fondo al treno).
 
 ## 6. Non provato da nessuno

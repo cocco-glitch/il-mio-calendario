@@ -1029,3 +1029,7 @@
 ## 02:42Z
 - commit · F 9d04fa57 spinta, pre-push verde (626 s), CI non lanciata. Aspetta gli hash di E e di A (0a9d1b5f, 5.8).
 - verifica · F, lezione_figure_lente: 13 verdi su 13 (6 con la macchina carica); esclude solo un difetto più frequente di circa 1 su 5. Correzione di F: i test vicini verdi erano 24, non 25.
+
+## 02:43Z
+- verifica · D, F 5c8c8f2b: NO per un punto. Registrazione aperta, lezione aperta dopo, «Avanti»: la voce parte in aula, 6 su 6 (seme 304). Causa: «Chiedi a Wind» scambia la pausa della registrazione per la propria. Correzione provata da D in copia, la rifà F. La registrazione non si è mai interrotta in 28 giri a caso.
+- errore · trovati da D, già online: microfono che si stacca senza avviso e senza trascrizione; due registrazioni insieme. A F, commit a parte.
