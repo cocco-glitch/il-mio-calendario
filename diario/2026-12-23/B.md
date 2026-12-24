@@ -2027,3 +2027,6 @@
 - UTENTE: video da 49 s della pagina di prova, iPhone in verticale: «si è glitchato un’altra volta… adesso lo ha letto e neanche ha provato ad aprirla».
 - verifica · B, fotogrammi e audio trascritto in locale (il video non è uscito da questo ambiente): 1) quando parte la voce i paragrafi non ancora letti spariscono e la figura sale: style.css:1985, display none, scelta di B del 21/12, ANCHE ONLINE. 2) A 16,7 s lo schermo passa al paragrafo 4 mentre la voce legge il 3; il 2 non viene mai letto: probabile fine dell’enunciato annullato attribuita a quello nuovo; il codice è lo stesso anche online. 3) La figura era già tutta visibile, quindi si accende solo il bordo: l’utente la vuole aperta.
 - ordine · E: punti 1 e 2 in due commit presi sopra main, F li porta nella 6h; poi miniatura in ritardo, poi apertura anche quando è già visibile; poi revisione di tutto il sistema della voce del dispositivo.
+
+## 13:35Z
+- CI · C 92ab5936 (ripasso finale): 51593208732 verde, 10 su 10 (13:35Z). Mancano il verdetto di D, l’unione con 6g e 6h, foto e ok dell’utente.
