@@ -1482,3 +1482,8 @@
 - verifica · C, N29 provato su una build di main 91bee8f2: online, 20 righe rosse. Entrato con dbe84daa, cioè con la messa online di Ricalcola del 23/12. Scatta solo se tutte le carte già viste di un argomento finito scadono dopo l’esame; con una sola carta prima, i ripassi restano. Personalizzata colpita a 2, 4, 6 e 10 ore.
 - verifica · C, con la correzione un nuovo «Ricalcola» rimette 2–3 ripassi per argomento in 7 casi su 7; nella Personalizzata 0 altre voci spostate in 4 casi su 4. L’aggiornamento da solo non basta.
 - correzione · d534f094 non era stato spinto: pre-push rosso per la frase finale del test, non per l’app. Hash nuovi in arrivo.
+
+## 08:29Z
+- commit · A af0b341a in locale: base della 6f, aspetta il ramo di C. Sul ramo circa 40 minuti dopo la sua conferma.
+- errore · A, probabile online ma non provato su main: un campo rovinato nel piano ferma Mese, Giorno e Agenda. Corretto per la 6g: 8.897 copie rovinate in 7 modi, 0 schermate cadute; 4 piani veri identici.
+- stato · peso: con la 6g app.js avrà 351 byte liberi. «Annulla» e il recupero delle carte entrano dopo che E ha tolto da lì i controlli sui numeri; nessun limite alzato.
