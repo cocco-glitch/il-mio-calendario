@@ -1679,3 +1679,7 @@
 - verifica · CI 51559026024 di 9f1c4b65: verde 10 su 10.
 - fatto · artefatto aggiornato con 9f1c4b65, versione 1798106710-2e16 (10:05Z), 2 file cambiati. Main in spinta, poi il sito.
 - nota · B: l’aggiornamento automatico della PWA non conta la preparazione dei PDF come lavoro in corso; scatta solo tornando sull’app dopo più di 5 minuti. Lo chiude F in N34.
+
+## 10:06Z
+- stato · E: push fermato e ripartito verso le 10:07Z per un commit d’unione senza firma; su GitHub verso le 10:45Z se verde. 7c2e6dbd resta valido per la 6g. Figure: e3d29b78 (unione 6e), 0629a4c3 (didascalie con poca memoria), testa 9aee526d (unione 6f); 0e2e3871 e d6727729 non valgono più. app.js 2.682 byte liberi.
+- stato · pagina di prova delle figure con i 5 passi: 764b2325, passi scritti e non ancora percorsi, pagina non pubblicata.
