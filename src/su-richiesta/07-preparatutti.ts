@@ -72,7 +72,7 @@ const PreparaTutti = (() => {
   function lavora(prima?: () => void): Promise<void> {
     if (gira) { prima?.(); mostra(); return Promise.resolve(); }
     const f = () => { leggi(); prima?.(); return Schermo.durante(corri()); }, L = navigator.locks;
-    return L ? L.request(CH, { ifAvailable: true }, async k => { if (k) await f(); else avviso('La preparazione per Claude va già avanti in un’altra scheda dell’app.', 7000); }) as Promise<void> : f();
+    return L ? L.request(CH, { ifAvailable: true }, async k => { if (k) await f(); else avviso('La preparazione va già avanti in un’altra scheda dell’app.', 7000); }) as Promise<void> : f();
   }
   async function corri(): Promise<void> {
     if (!c) return;
@@ -148,7 +148,7 @@ const PreparaTutti = (() => {
         h('p.tenue.piccolo', null, (gia ? (gia === 1 ? '1 è già pronto. ' : gia + ' sono già pronti. ') : '') + 'Copia i PDF su Drive e ne salva il testo: in Claude si leggono anche oltre 10 MB.')); };
     const noto = conti.get(k);
     if (noto) metti(noto);
-    else if (ls.length && Drive.collegato) void caricaFontiDrive().then(() => FontiStudioDrive.leggibili(ls)).then(r => { const x = { l: r.mancano, n: r.di }; conti.set(k, x); metti(x); }, e => console.warn('[PreparaTutti] stato non disponibile', e));
+    else if (ls.length && Drive.collegato) void caricaFontiDrive().then(() => FontiStudioDrive.leggibili(ls)).then(r => { const x = { l: r.mancano, n: r.di }; conti.set(k, x); metti(x); }, e => console.warn('[PreparaTutti]', e));
     return q;
   }
   return { avvia, riquadro, mostra, pronto, libro: (l: LibroRec, p?: (s: string) => void) => Schermo.durante(prepara(l, p)) };
