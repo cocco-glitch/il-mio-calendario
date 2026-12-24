@@ -1670,3 +1670,7 @@
 - UTENTE: da Drive può solo cercare per nome, con circa 20 lezioni dai nomi particolari; chiede una scelta più immediata e un tasto unico per preparare tanti file per Claude.
 - verifica · B, codice online: senza scrivere niente il selettore mostra i 40 PDF modificati più di recente e se ne possono scegliere più di uno; mancano cartelle, «seleziona tutti» e preparazione in gruppo. I permessi per leggere le cartelle ci sono già.
 - ordine · A il selettore per cartelle, C la preparazione in gruppo dentro N35.
+
+## 10:04Z
+- stato · F, N34 sopra 9f1c4b65, non ancora in commit: errore riprodotto con due build vere, correzione verde in build_diverse.py. app.js +301 byte (284 liberi), aiuti.js 3 byte liberi. Testo: «L’app si è aggiornata: ricaricala per aprire questa parte.» con «Ricarica».
+- ordine · B a F: niente ricaricamento da solo durante aggiunta, copia o preparazione di PDF, quiz, registrazioni; prova senza rete e nell’artefatto.
