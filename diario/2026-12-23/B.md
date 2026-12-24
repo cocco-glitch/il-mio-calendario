@@ -2757,3 +2757,6 @@
 
 ## 23:04Z
 - 23:04Z C: 7ced35a7; unione = 30730385 + N53 + 7ced35a7.
+
+## 23:08Z
+- 23:08Z A: D ha corretto 13 domande su 40; 6g.1.t e 6g.1.y fatte in locale.
