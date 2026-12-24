@@ -191,19 +191,8 @@ const QuizApp = (() => {
   }
   const impostaModo = (m: ModoQ) => { try { localStorage.setItem(K_MODO, m); } catch (_) { /* niente */ } };
   const NOMI_CERT: Record<Certezza, string> = { 1: 'Tiro a indovinare', 2: 'Abbastanza sicuro', 3: 'Certo al 100%' };
-  const statPer = (domande: DomB[]) => { const o: Record<string, StatQ | undefined> = {}; for (const d of domande) { const s = Stato.prendi<StatQ>('sq-' + d.id); o[d.id] = s && !s.deleted ? s : undefined; } return o; };
-  /** Export 1 click (BP3 §3.1): testo compatto negli appunti + file .imcpack.json. */
-  async function esporta(domande: DomB[], f: 'errori' | 'illusione' | 'bloom3' | 'tutti', titolo: string, archetipo: string): Promise<number> {
-    const sel = Neuro.daEsportare(domande, statPer(domande), f);
-    if (!sel.length) { avviso(f === 'illusione' ? 'Nessuna illusione di competenza registrata.' : f === 'errori' ? 'Nessun errore da esportare.' : 'Nessuna domanda da esportare.'); return 0; }
-    let copiato = true;
-    try { await navigator.clipboard.writeText(Neuro.compatto(sel)); } catch (_) { copiato = false; /* appunti non disponibili: resta il file */ }
-    const j = Neuro.pacchetto(sel, { titolo: titolo + ' · ' + ({ errori: 'errori', illusione: 'illusioni', bloom3: 'Bloom 3-4', tutti: 'tutte' } as any)[f], archetipo, modalita: Dominio.profilo().modalita, oggi: ymd(new Date()) });
-    const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(j, null, 1)], { type: 'application/json' })), download: (titolo || 'quiz').replace(/[\\/:*?"<>|]+/g, '_') + '-' + f + '.imcpack.json' }) as HTMLAnchorElement;
-    document.body.appendChild(a); a.click(); a.remove();
-    avviso(sel.length + ' domande: ' + (copiato ? 'testo compatto copiato e ' : '') + 'pacchetto .imcpack scaricato' + (copiato ? '.' : ' (appunti non disponibili: il testo è nel file).'), 5000);
-    return sel.length;
-  }
+  /** Il codice sta in motore-studio.js (07-quizesporta.ts), già caricato da Oggi e dal quiz. */
+  const esporta = (...a: Parameters<typeof esportaQuiz>): void => conMotoreStudio(() => void esportaQuiz(...a));
 
   /** gen: Q3, esercizi generati (nessun salvataggio sulla scheda, «Rifai tutto» = numeri nuovi).
    *  info.prova (v0.63, Centro di creazione): prova della scheda prima dell'import — nessuno statq, nessuna sessione, nessuna carta. */

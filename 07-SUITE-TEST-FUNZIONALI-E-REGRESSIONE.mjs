@@ -51,6 +51,7 @@ fs.copyFileSync(path.join(SRC, '07-fsrs.ts'), path.join(TMP, 'fsrs.ts'));
 fs.copyFileSync(path.join(SRC, '07-testopdf.ts'), path.join(TMP, 'testopdf.ts'));
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-indicepagine.ts'), path.join(TMP, 'indicepagine.ts'));   // blocco 2: indice BM25 per pagina   // blocco 1: punto unico di lettura dei PDF   // blocco 3: nucleo FSRS unico usato da Neuro
 fs.copyFileSync(path.join(SRC, '07-neuro.ts'), path.join(TMP, 'neuro.ts'));
+for (const f of ['promptgemini', 'paccoquiz']) fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-' + f + '.ts'), path.join(TMP, f + '.ts'));   // 24/12: usciti da 07-neuro.ts
 fs.copyFileSync(path.join(SRC, '07-pianificatore.ts'), path.join(TMP, 'pianificatore.ts'));
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-mappapiano.ts'), path.join(TMP, 'mappapiano.ts'));
 fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-programmapiano.ts'), path.join(TMP, 'programmapiano.ts'));
@@ -58,7 +59,7 @@ fs.copyFileSync(path.join(SRC, 'su-richiesta', '07-verificaprogramma.ts'), path.
 let ERRORI_TSC = '';   // R15 U-122: prima era solo un avviso nel catch; ora il test «tsc --strict sui moduli puri» fallisce
 try {
   execFileSync(process.execPath, [path.join(RADICE, 'node_modules', 'typescript', 'bin', 'tsc'), '--target', 'es2020', '--lib', 'es2020', '--strict',
-    '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'righecarta.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'pianificatore.ts', 'mappapiano.ts', 'programmapiano.ts', 'verificaprogramma.ts'], { cwd: TMP, stdio: 'pipe' });
+    '--noEmitOnError', 'false', '--outDir', 'out', 'stub.d.ts', 'json.ts', 'righecarta.ts', 'fsrs.ts', 'testopdf.ts', 'indicepagine.ts', 'neuro.ts', 'promptgemini.ts', 'paccoquiz.ts', 'pianificatore.ts', 'mappapiano.ts', 'programmapiano.ts', 'verificaprogramma.ts'], { cwd: TMP, stdio: 'pipe' });
 } catch (e) { ERRORI_TSC = String(e.stdout || e.message).slice(0, 2000); console.log('⚠️ tsc sui moduli puri:\n' + ERRORI_TSC); }
 t('tsc --strict sui moduli puri caricati dalla suite: 0 errori', () => eq(ERRORI_TSC, '', 'errori di tsc'));
 const JS_JSON = fs.readFileSync(path.join(TMP, 'out', 'json.js'), 'utf8');
@@ -80,6 +81,7 @@ vm.runInContext(JS_FSRS + '\n;this.Fsrs = Fsrs;', sandbox);
 vm.runInContext(JS_TPDF + '\n;this.TestoPdf = TestoPdf;', sandbox);
 vm.runInContext(JS_IDX + '\n;this.IndicePagine = IndicePagine;', sandbox);
 vm.runInContext(JS + '\n;this.Neuro = Neuro;', sandbox);
+for (const [f, n] of [['promptgemini', 'promptGemini'], ['paccoquiz', 'PaccoQuiz']]) vm.runInContext(fs.readFileSync(path.join(TMP, 'out', f + '.js'), 'utf8') + '\n;this.' + n + ' = ' + n + ';', sandbox);
 vm.runInContext(JS_PIAN + '\n;this.Pianificatore = Pianificatore;', sandbox);
 vm.runInContext(JS_MAPPA + '\n;this.MappaPiano = MappaPiano;', sandbox);
 vm.runInContext(JS_PROG + '\n;this.ProgrammaPiano = ProgrammaPiano;', sandbox);
@@ -384,7 +386,7 @@ t('prompt micro con la frase citata: ≤ 120 parole e la fonte resta (variante L
 });
 t('budget di uscita del livello 2 = 350 token', () => eq(N.MAX_TOKEN_MICRO, 350));
 t('circuit breaker oltre 15 domande', () => { eq(N.serveBreaker(15), false); eq(N.serveBreaker(16), true); });
-t('prompt per Gemini con bloomLevel, distractorTypes e sourceRef', () => { const p = N.promptGemini({ argomento: 'enzimi', n: 30, stepId: 'B-2.1' }); for (const k of ['bloomLevel', 'distractorTypes', 'sourceRef', 'B-2.1', '30']) vero(p.includes(k), 'manca ' + k); });
+t('prompt per Gemini con bloomLevel, distractorTypes e sourceRef', () => { const p = sandbox.promptGemini({ argomento: 'enzimi', n: 30, stepId: 'B-2.1' }); for (const k of ['bloomLevel', 'distractorTypes', 'sourceRef', 'B-2.1', '30']) vero(p.includes(k), 'manca ' + k); });
 
 console.log('\n== BP3 §3 Creaquiz Leggero: parser, deduplica, cloze, template, export ==');
 const sporco = 'Ecco il quiz:\n```json\n[\n {"question": "Qual è il pH neutro?", "options": ["5", "7", "9", "11"], "answer": "B", "bloomLevel": 1,},\n {"domanda": "Gli enzimi abbassano…", "opzioni": ["la temperatura", "l\'energia di attivazione", "il pH", "la pressione"], "corretta": 1, "distractorTypes": {"0": "misconception", "2": "confusione_termine"}},\n {"question": "", "options": ["a", "b"]},\n]\n```';
@@ -437,10 +439,10 @@ t('template parametrici {{var:min:max:step}} e {{=espr}}', () => {
 t('export: filtri errori / illusioni / Bloom ≥ 3', () => {
   const dd = [{ id: '1', q: 'a', lv: 'Problema' }, { id: '2', q: 'b' }, { id: '3', q: 'c' }];
   const st = { 1: { n: 1, esito: true }, 2: { n: 1, esito: false }, 3: { n: 1, esito: true, neuro: { tag: ['illusione_competenza'] } } };
-  eq(N.daEsportare(dd, st, 'errori').map(x => x.id), ['2']); eq(N.daEsportare(dd, st, 'illusione').map(x => x.id), ['3']); eq(N.daEsportare(dd, st, 'bloom3').map(x => x.id), ['1']);
+  eq(sandbox.PaccoQuiz.daEsportare(dd, st, 'errori').map(x => x.id), ['2']); eq(sandbox.PaccoQuiz.daEsportare(dd, st, 'illusione').map(x => x.id), ['3']); eq(sandbox.PaccoQuiz.daEsportare(dd, st, 'bloom3').map(x => x.id), ['1']);
 });
 t('pacchetto .imcpack senza confidenceLog né statistiche', () => {
-  const p = N.pacchetto([{ ...vecchia, confidenceLog: [{ ts: 'x' }], gen: true }], { titolo: 'T', archetipo: 'stem_quantitativo', modalita: 'universita_triennale', oggi: OGGI });
+  const p = sandbox.PaccoQuiz.pacchetto([{ ...vecchia, confidenceLog: [{ ts: 'x' }], gen: true }], { titolo: 'T', archetipo: 'stem_quantitativo', modalita: 'universita_triennale', oggi: OGGI });
   eq(p.formato, 'imcpack-v1'); vero(!JSON.stringify(p).includes('confidenceLog') && !JSON.stringify(p).includes('"gen"'));
 });
 t('pipeline: bozza → pronta → verificata → bozza e copertura Bloom', () => {

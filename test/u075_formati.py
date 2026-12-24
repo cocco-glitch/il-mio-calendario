@@ -35,6 +35,18 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: pagina_err.append(str(e)))
     pg.goto(BASE + 'index.html'); pg.wait_for_selector('.tabbar')
 
+    # ---------- I0 (24/12): «Esporta» sta in motore-studio.js; se il pezzo non arriva si dice, e al tocco dopo funziona ----------
+    c0 = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 800}, service_workers='block', locale='it-IT', timezone_id='Europe/Rome', accept_downloads=True); chiudi_rete(c0); c0.grant_permissions(['clipboard-read', 'clipboard-write'])
+    p0 = c0.new_page(); p0.set_default_timeout(10000); p0.route('**/motore-studio.js*', lambda r: r.abort()); p0.goto(BASE + 'index.html'); p0.wait_for_selector('.tabbar')
+    ESP = "ds => QuizApp.esporta(ds, 'tutti', 'Prova', 'scienze_sperimentali')"
+    p0.evaluate(ESP, [D5, D_FILL]); p0.locator('.avviso', has_text='Strumenti di studio non disponibili').first.wait_for()
+    ok(p0.evaluate("typeof esportaQuiz") == 'undefined', 'I0: senza il pezzo «Esporta» avvisa, nessun errore muto')
+    p0.unroute('**/motore-studio.js*')
+    with p0.expect_download() as d0: p0.evaluate(ESP, [D5, D_FILL])
+    j0 = json.load(open(d0.value.path(), encoding='utf-8')); p0.locator('.avviso', has_text='testo compatto copiato').first.wait_for(); t0 = p0.evaluate("navigator.clipboard.readText()")
+    ok(sum(len(v) for v in j0['domande'].values()) == 2 and '1. ' + D5['q'] in t0 and 'R: 1815' in t0, 'I0: al tocco dopo scarica il file e copia il testo (%s)' % t0[:80].replace('\n', ' / '))
+    c0.close()
+
     # ---------- I1: l'export dell'app rientra da Crea quiz › «Leggi» ----------
     with pg.expect_download() as dl:
         pg.evaluate("ds => QuizApp.esporta(ds, 'tutti', 'Prova U-075', 'scienze_sperimentali')", [D5, D_EN, D_FILL])
