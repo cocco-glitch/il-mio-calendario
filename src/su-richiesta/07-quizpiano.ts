@@ -234,7 +234,7 @@ const QuizPiano = (() => {
       }) }) as HTMLInputElement;
       corpo.append(indietro(), h('div.tenue.piccolo', null, 'Vanno nella Biblioteca' + (mat ? ' (' + (nomeMateria(mat) || mat) + ')' : '') + ' e restano pronti per altri quiz.'),
         h('div.bottoni', null, file, h('button.btn', { type: 'button', onclick: () => file.click() }, 'Dal dispositivo'),
-          h('button.btn.neutro', { type: 'button', onclick: () => prova(async () => { await ui(); fatto(await BibliotecaUI.daDrive(mat, '')); }) }, 'Da Drive')), stato);
+          h('button.btn.neutro', { type: 'button', onclick: () => prova(async () => { await ui(); const r = await BibliotecaUI.daDrive(mat, '', (n, tot) => { stato.textContent = 'Aggiungo ' + (n + 1) + ' di ' + tot + '…'; }); if (r.no) avviso(BibliotecaUI.fuori(r), 9000); fatto(r); }) }, 'Da Drive')), stato);
     }
     function conferma(f: FonteQuizPiano): void {
       svuota(corpo);

@@ -77,6 +77,9 @@ const BibliotecaPagina = (() => {
     const r = () => PreparaTutti.riquadro(ls); if (typeof PreparaTutti !== 'undefined') return r();
     const d = h('div'); void conPrepara().then(() => { if (d.isConnected) d.replaceWith(r()); }, () => undefined); return d;
   }
+  /** 24/12 (voce dell'utente: 37 PDF in una cartella, molti da togliere): «Seleziona tutti (N)» / «Togli tutti (N)» come nel selettore di Drive. Vale solo per ciò che si vede. */
+  const tutti = (vis: string[], scelti: Set<string>) => { const via = vis.every(x => scelti.has(x));
+    return h('button.btn-testo', { type: 'button', onclick: () => { if (scelti === S.scelti) S.seleziona = true; for (const x of vis) if (via) scelti.delete(x); else scelti.add(x); ridisegna(); } }, (via ? 'Togli' : 'Seleziona') + ' tutti (' + vis.length + ')'); };
   function rigaLibro(l: LibroRec): HTMLElement {
     const c = h('input', { type: 'checkbox', 'aria-label': 'Seleziona il libro ' + l.nome, checked: S.scelti.has(l.id),
       onchange: () => { if (c.checked) S.scelti.add(l.id); else S.scelti.delete(l.id); ridisegna(); } }) as HTMLInputElement;
@@ -112,7 +115,7 @@ const BibliotecaPagina = (() => {
     const sel = n ? h('div.bib-sel', { role: 'region', 'aria-label': 'Libri selezionati' }, h('b', null, plur(n, 'libro selezionato', 'libri selezionati')),
       btn('Sposta in…', () => CartelleViste.sposta([...S.scelti], K(), fine), 'Sposta ' + plur(n, 'libro', 'libri') + ' in…'),
       IN_ARTEFATTO ? null : btn('Prepara per Claude', () => prepara([...S.scelti]), 'Prepara ' + plur(n, 'libro', 'libri') + ' per Claude'), btn('Nel cestino', cestinaLibri, 'Metti nel cestino ' + plur(n, 'libro', 'libri'))) : null;
-    const conta = h('span.tenue.piccolo', null, S.vista === 'libri' ? CartelleViste.filtro(S, ridisegna) : null, plur(ls.length, 'libro', 'libri'), ls.length || n ? ' · ' : null,   // 15/12: il punto fuori dal pulsante, con lo spazio
+    const conta = h('span.tenue.piccolo', null, S.vista === 'libri' ? CartelleViste.filtro(S, ridisegna) : null, plur(ls.length, 'libro', 'libri'), selezione() && ls.length ? [' · ', tutti(ls.map(l => l.id), S.scelti)] : null, ls.length || n ? ' · ' : null,   // 15/12: il punto fuori dal pulsante, con lo spazio
       ls.length || n ? h('button.btn-testo', { type: 'button', 'aria-pressed': String(selezione()), onclick: () => { if (selezione()) fine(); else S.seleziona = true; ridisegna(); } }, selezione() ? 'Fine' : 'Seleziona') : null);
     return h('section.bib-centro', { 'aria-label': titoloVista(), 'data-qui': dentro ? S.qui : null },
       CartelleViste.percorso(k, dentro),
@@ -191,9 +194,9 @@ const BibliotecaPagina = (() => {
   /** 04/12: argomento dell'indice → lettore alla sua pagina (pagina PDF dalla mappa; libro diviso in parti: la parte giusta). */
   const apriA = (l: LibroRec, pag: PaginaStampata) => apriLibroA(l, pag);   // blocco 3: una sola funzione, anche per la linguetta «p. N» delle mappe
   function fileParti(l: LibroRec): HTMLElement {
-    const n = Array.from(S.file).filter(id => l.pdf.some(p => p.id === id)).length;
+    const ids = l.pdf.flatMap(p => p.id || []), n = ids.filter(id => S.file.has(id)).length;
     return h('div.bib-lista', null,
-      h('p.tenue.piccolo', null, 'Qui le azioni valgono per i singoli file: gli altri PDF del libro restano dove sono.'),
+      h('p.tenue.piccolo', null, 'Qui le azioni valgono per i singoli file: gli altri PDF del libro restano dove sono.', ids.length > 1 ? [' ', tutti(ids, S.file)] : null),
       l.pdf.map((p, i) => {
         const c = h('input', { type: 'checkbox', 'aria-label': 'PDF ' + p.nome, disabled: !p.id, checked: !!p.id && S.file.has(p.id),
           onchange: () => { if (c.checked) S.file.add(p.id!); else S.file.delete(p.id!); ridisegna(); } }) as HTMLInputElement;
