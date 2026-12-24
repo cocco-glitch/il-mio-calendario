@@ -353,17 +353,20 @@ function giorniA(data: string): number { return Math.round((daYmd(data).getTime(
 /** 19/12 (Studio a 3 viste): in cima a Progressi, una sola card con il conto alla rovescia, le simulazioni e «Aggiungi esame».
  *  Gli esami passati si piegano. */
 function vistaEsami(): HTMLElement {
-  const esami = Stato.tutti<Esame>('esame').sort((a, b) => a.data < b.data ? -1 : 1);
   const voce = (e: Esame) => { const d = giorniA(e.data); return lungo(h('button.voce-lista' + (d < 0 ? '.passato' : ''), { onclick: () => editorEsame(e) },
     h('span.esame-giorni', null, d >= 0 ? String(d) : icona('spunta', 18), h('small', null, d >= 0 ? (d === 1 ? 'giorno' : 'giorni') : '')),
     h('span.voce-corpo', null, h('span.voce-titolo', null, e.nome), h('span.voce-sotto', null, dataLunga(daYmd(e.data)) + (e.ora ? ' · ' + e.ora : '') + (e.materie && e.materie.length ? ' · ' + e.materie.map(nomeMateria).join(', ') : '')))), () => MenuLungo.esame(e, false), e.nome); };
-  const futuri = esami.filter(e => giorniA(e.data) >= 0), passati = esamiTutti().filter(e => giorniA(e.data) < 0).sort((a, b) => b.data < a.data ? -1 : 1);
+  const tutti = esamiTutti(), passati = tutti.filter(e => giorniA(e.data) < 0).sort((a, b) => b.data < a.data ? -1 : 1);
+  // 24/12 (N24): anche gli esami dei soli piani, come fra i passati, in Oggi e in Preparazione. La data si cambia nel piano, quindi il tocco apre quello
+  const futuri = tutti.filter(e => giorniA(e.data) >= 0 && (e.rec || e.pianoId && !Studio.nascosto(e.pianoId))).sort((a, b) => a.data < b.data ? -1 : 1), arriva = (e: EsameNoto) => { if (e.rec) return voce(e.rec); const d = giorniA(e.data);
+    return h('button.voce-lista', { onclick: () => vaiStudio('piano', { piano: e.pianoId }) }, h('span.esame-giorni', null, String(d), h('small', null, d === 1 ? 'giorno' : 'giorni')),
+      h('span.voce-corpo', null, h('span.voce-titolo', null, e.nome), h('span.voce-sotto', null, dataLunga(daYmd(e.data)) + ' · dal piano'))); };
   // 22/12: ogni esame passato, anche dei soli piani, con il voto o «Com'è andato?»; il tocco sulla riga resta quello di prima
   const fatto = (e: EsameNoto) => { const apri = () => conEsito(x => x.apri(e)), v = testoVoto(esitoDi(e));
     return h('div.riga-azioni', null, e.rec ? voce(e.rec) : h('button.voce-lista.passato', { onclick: apri }, h('span.esame-giorni', null, icona('spunta', 18)), h('span.voce-corpo', null, h('span.voce-titolo', null, e.nome), h('span.voce-sotto', null, dataLunga(daYmd(e.data))))),
       h('button.btn-testo.esame-voto', { type: 'button', 'aria-label': (v ? 'Voto ' + v : 'Com’è andato') + ', ' + e.nome, onclick: apri }, v || (esitoDi(e)?.stato === 'fatto' ? 'Aggiungi il voto' : 'Com’è andato?'))); };
   return h('section.card.esami-sim', { 'data-sez': 'esami' }, h('h2.card-titolo', null, 'Esami e simulazioni'),
-    futuri.length ? futuri.map(voce) : h('div.tenue.piccolo', null, 'Nessun esame in arrivo. Le date degli appelli compaiono nel calendario e in Oggi con il conto alla rovescia.'),
+    futuri.length ? futuri.map(arriva) : h('div.tenue.piccolo', null, 'Nessun esame in arrivo. Le date degli appelli compaiono nel calendario e in Oggi con il conto alla rovescia.'),
     passati.length ? h('details.esami-passati', null, h('summary', null, h('span', null, 'Esami passati · ' + passati.length), icona('giu', 16)), passati.map(fatto)) : null,
     sezioneSimulazioni(),
     h('button.btn-testo.esame-nuovo', { onclick: () => editorEsame() }, icona('piu', 16), 'Aggiungi esame o appello'));   // 15/12: un solo primario per vista (la simulazione)
