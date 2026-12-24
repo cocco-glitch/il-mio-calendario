@@ -25,7 +25,8 @@ const CopiaPdf = (() => {
    *  con l'ultimo pezzo: uno interrotto non lascia niente. Un pezzo ha 2 minuti, il file intero nessun limite; se scadono, dalla volta
    *  dopo i pezzi sono la metà (minimo 256 KB, la misura di Drive): bastano 3 KB/s. */
   async function carica(D: typeof Drive, nome: string, dati: Blob, hash: string, cart: string, avanza?: Avanza): Promise<string> {
-    const k = 'imc-copia:' + hash + cart, N = dati.size, via = () => localStorage.removeItem(k); let dove: string | null | void = localStorage.getItem(k); const manda = (corpo: Blob | string, da = '*') => D.firma(dove!, { method: 'PUT', headers: { 'Content-Range': 'bytes ' + da + '/' + N }, body: corpo, signal: AbortSignal.timeout?.(12e4) }).catch(e => { if (e?.name === 'TimeoutError') pezzo = Math.max(pezzo / 2, 262144); throw e; });
+    const k = 'imc-copia:' + hash + cart, N = dati.size, via = () => localStorage.removeItem(k); let dove: string | null | void = localStorage.getItem(k);
+    const manda = (corpo: Blob | string, da = '*') => D.firma(dove!, { method: 'PUT', headers: { 'Content-Range': 'bytes ' + da + '/' + N }, body: corpo, signal: AbortSignal.timeout?.(12e4) }).catch(e => { if (e?.name === 'TimeoutError') pezzo = Math.max(pezzo / 2, 262144); throw e; });
     // 308 = «continua»: in Range c'è l'ultimo byte arrivato
     const arrivati = (r: Response, se: number) => { const x = /-(\d+)$/.exec(r.headers.get('Range') || ''); return x ? +x[1] + 1 : se; };
     // un guasto di passaggio non butta ciò che è già salito; ogni altro rifiuto sì (dopo una settimana Drive risponde 404)

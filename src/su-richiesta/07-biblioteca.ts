@@ -160,7 +160,9 @@ const Biblioteca = (() => {
     // 04/12 (intervento 5): un PDF del piano fuori dalla Biblioteca ci entra (stessa materia): un solo lettore d'indice per tutti
     // 24/12 (6g.1.y): un PDF di Drive qui ha solo il suo id, e il libro nasceva con quello per nome: il nome lo dice Drive, se non risponde il libro non nasce (lo farà la lettura dopo).
     // Se un libro con quel nome c'è già, anche nel cestino, non si tocca: due file con lo stesso nome non sono per forza lo stesso libro
-    if (!p && materia && !dalPdf && (id.startsWith('locale-') || (nome = (await Drive.api('files/' + id, { query: { fields: 'name' } }).catch(() => ({}))).name))) { await caricaFontiStudio(); const t = nome.replace(/\.pdf$/i, ''), lid = FontiStudio.idPer(materia, t, nome); f.nome = nome; if (!FontiStudio.conCestino(lid)) await Stato.salva(unisci(undefined, lid, materia, t, '', { nome, id, pagine: numPagine } as PdfLibro)); p = pdfDi(id); }
+    if (!p && materia && !dalPdf && (id.startsWith('locale-') || (nome = (await Drive.api('files/' + id, { query: { fields: 'name' } }).catch(() => ({}))).name))) {
+      await caricaFontiStudio(); const t = nome.replace(/\.pdf$/i, ''), lid = FontiStudio.idPer(materia, t, nome); f.nome = nome; if (!FontiStudio.conCestino(lid)) await Stato.salva(unisci(undefined, lid, materia, t, '', { nome, id, pagine: numPagine } as PdfLibro)); p = pdfDi(id);
+    }
     // libro senza indice salvato (piani): lo si estrae ora con la regola della Biblioteca, così tutti usano gli stessi argomenti
     const lib = dalPdf || !p || p.segmentoDa ? undefined : libri().find(x => !x.deleted && !(x.indice || []).length && x.pdf.some(q => q.id === id));
     if (lib) try { await salvaIndice(lib, id, f, stampati); const l1 = pronto(); if (l1) return sintetico(l1); } catch (e) { console.warn('[biblioteca] indice', e); }
