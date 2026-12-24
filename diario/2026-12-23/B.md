@@ -1147,3 +1147,6 @@
 - verifica · D, A 38408f18: NO alla 5.8. Appunto diviso, stessa domanda, risposta opposta: la storia passa in 7 coppie su 10 (10→100 mg, ipo→ipertiroidismo, «è»→«non è»); in c94333c4 0 su 10. Mai andato online. Era il dubbio di B delle 02:45Z: i suoi esempi, riprovati da A, non l’avevano mostrato.
 - decisione · B: la storia passa fra copie, o con la domanda cambiata, solo a risposta identica. Costo: un refuso corretto spostando la riga riparte da zero.
 - verifica · D: SÌ a 0ca1681b (0 su 24 e 0 su 11) e alla frase a metà (1 falso allarme su 5.917 frasi; 14 tagli su 24 non riconosciuti); fa45cfd1 sì, ma i voti di una carta mai ripassata prima si staccano (10 sequenze su 14). E a8db55d1: SÌ.
+
+## 03:57Z
+- correzione · riga delle 03:57Z sulla 5.8: gli esempi di A mostravano già che la storia passava (3 su 3 con «ipotensione» → «ipertensione»). A e B l’avevano accettato perché pari alla correzione nello stesso appunto; il confronto giusto era con la copia di prima, dove non passava mai (0 su 10, D).
