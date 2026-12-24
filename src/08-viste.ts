@@ -903,7 +903,7 @@ function trascinabile(el: HTMLElement, o: Occ, nGiorni: number): HTMLElement {
     ridim = (e.target as HTMLElement).classList.contains('gr-maniglia');
     larg = (el.parentElement as HTMLElement).getBoundingClientRect().width;
     el.dataset.h = el.style.height;
-    const parti = () => { attivo = true; ultimoTrascino = performance.now(); el.classList.add('trascino'); try { el.setPointerCapture(pid); } catch (_) { /* niente */ } try { navigator.vibrate && navigator.vibrate(15); } catch (_) { /* niente */ } };
+    const parti = () => { if (!el.isConnected) return; attivo = true; ultimoTrascino = performance.now(); el.classList.add('trascino'); try { el.setPointerCapture(pid); } catch (_) { /* niente */ } try { navigator.vibrate && navigator.vibrate(15); } catch (_) { /* niente */ } };
     if (e.pointerType === 'mouse' || ridim) parti(); else timer = window.setTimeout(parti, 300);
   });
   el.addEventListener('pointermove', (e: PointerEvent) => {
