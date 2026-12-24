@@ -1792,3 +1792,7 @@
 
 ## 10:57Z
 - fatto · 9a4a6bf1 ONLINE sul sito: run 51570104110 verde, deployment 8818660859, 108 file su 108 uguali al pacchetto, 360 px senza errori. Utente avvisato con notifica.
+
+## 11:05Z
+- verifica · D, A bfb0c03e: SÌ se la CI 51569490934 è verde. Il guasto dell’utente riprodotto con l’app online vera: nessun errore, compare «Ricarica» e la Biblioteca si apre. Senza service worker, in un caso costruito, 50 ricariche in 8 secondi: da correggere subito dopo (F), non blocca. Con due schede «Aggiorna» ricarica anche quella al lavoro: c’era già, lo corregge F.
+- nota · prestazioni: 203 ms su 200 una volta, poi 167–191 in tre giri alternati; decide la CI, soglia invariata.
