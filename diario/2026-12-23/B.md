@@ -2077,3 +2077,7 @@
 - commit · E ce93043b (in ascolto il testo resta tutto a schermo) e cb5bacf1 (voce e schermo allineati): causa letta in WebKit, 22 casi su 23 rossi prima, 0 ora; dopo un tocco la voce parte circa 250 ms più tardi. Passati a F per la 6h e a D. iPhone vero non provato.
 - decisione · B: la figura si apre sempre, «solo bordo» sparisce; in verticale serve anche il fondo scurito, perché più 12% non basta. Foto e sequenza a B prima.
 - da fare · E, dopo la revisione della voce: barra dei paragrafi a 1024 px, 19 px a tratto con 9 paragrafi, troppo stretta per il dito.
+
+## 14:20Z
+- online · B: sito 029fd8d6, pubblicazione 8822631029, 110 file su 110 identici, 360 px 0 errori (14:20Z). App in Claude 1798121281-9236, 368 su 368. Ultima pubblicazione per il prossimo confronto: 8822631029.
+- da verificare · utente: «Carte sostituite» da un solo dispositivo entro il 7 gennaio, poi sincronizzare.
