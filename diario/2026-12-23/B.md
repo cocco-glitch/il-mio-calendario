@@ -925,3 +925,7 @@
 ## 01:09Z
 - commit · C 1d85d732 (piano-dopo) = 3f24b945 + A 8fce9f19, pre-push verde, 587 test in elenco, nessuno perso; 26 verdi in locale. CI 51478255678 in corso, partita prima del mio stop: attesi rossi rapido_comandi e cartelle_vista.
 - verifica · C, prova combinata (piano cambiato in due schede, memoria piena in una): resta la versione più recente, 0 modifiche in sospeso, un solo avviso.
+
+## 01:15Z
+- verifica · CI 51478255678 su C 1d85d732: rossi rapido_comandi e cartelle_vista (attesi, di A) e blocco_app in WebKit (scimmia, seme 3, passo 29): menu lungo di «Oggi» aperto dopo un doppio tocco. Verde in 6 CI precedenti; il codice del menu è uguale a main.
+- ipotesi · B, letta e non provata: ridisegno fra pointerdown e pointerup, il timer di 450 ms non si ferma. C la riproduce prima di correggere.
