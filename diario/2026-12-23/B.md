@@ -2481,3 +2481,6 @@
 
 ## 19:43Z
 - 19:42Z F: dc3c46d5 = quiz + d7d44fea; circa 660 test su 684, 5 rossi «l’app non parte entro 30 s» da rifare da soli. Domanda aperta all’utente: N53, argomenti nuovi A o B.
+
+## 19:44Z
+- UTENTE: «approvo sia i 3 punti dove mi contesti sia l'opzione A» (N53). Non è ancora un ok al codice.
