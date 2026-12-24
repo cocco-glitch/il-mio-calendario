@@ -84,6 +84,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 15. ☐ **Avvisi in basso, uno sopra l'altro**, con la registrazione sempre in fondo e un po' di spazio in più a fine pagina. Consiglio: sì. (nella 6f)
 
+16. ☐ **Quiz, risposte numeriche:** se la domanda chiede solo un numero e aggiungi un'unità, «Scrivi solo il numero, senza unità.» e nessun voto finché non la togli. Consiglio: sì.
+
 ## 5. Errori già online, corretti solo sui rami
 
 - **⚠️ PRIMA COSA DA SAPERE. Una flashcard nuova può cancellarne un'altra.** Se nello stesso mazzo c'è una domanda quasi uguale («Cos'è l'ipotensione?» e aggiungi «Cos'è l'ipertensione?»), la vecchia sparisce e la nuova ne prende i ripassi. Vale per «Nuova carta», «Chiedi a Wind», mappe e quiz del piano. **Fino alla messa online: non aggiungere carte singole con domande quasi uguali nello stesso mazzo; mettile in mazzi diversi.** D, sull'app online: 20 coppie su 24 perdono la carta, senza avviso. **1.500 carte simili aggiunte una alla volta: online ne restano 40, con la 6 1.498** (mancano Co/CO e Pésca/Pèsca, corrette nella 6c). Importare un file intero non perde nulla, in nessuna versione. Anche le carte da «Chiedi a Wind» e quelle dai quiz del piano finiscono nello stesso mazzo dell'unità e possono togliersi a vicenda (provato da C: su 4 carte ne restavano 2, ora 4). Le carte tolte restano recuperabili 30 giorni: A studia come.- Esame fra 3–5 giorni: argomenti persi. Ricalcola con l'esame passato svuota il piano.
@@ -121,6 +123,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 - **Orologio sbagliato di oltre 24 ore su un dispositivo (avanti o indietro):** le correzioni fatte dopo sull'altro spariscono, senza avviso e senza recupero (A e D, versione online). Riguarda eventi, esami, piani, flashcard, impostazioni ed eliminazioni; gli appunti si salvano. **Rimettere a posto l'orologio non basta** per i dati già salvati con la data futura. Anche i voti dati alle carte finiscono lontani nel tempo. I dispositivi possono restare diversi fra loro anche se dicono «ok», compresi voti, quiz e ripristino da backup. Per ora: data e ora automatiche ovunque. La correzione è la prima dopo la 6c.
 
 - **Spunte perse con due dispositivi:** se ricalcoli il piano su uno mentre l'altro ha spunte non ancora sincronizzate, quelle spunte spariscono da tutti e due e non tornano. **Prima di «Ricalcola» apri l'app con la rete su tutti i dispositivi e aspetta la sincronizzazione** (C, corretto, nella 6e).
+- **Quiz, cinque errori (F, in correzione):** con «Calcolo» aperto la tastiera fisica risponde alla domanda dietro; risposte numeriche giuste segnate sbagliate e viceversa (unità, «1.000»); correggere la chiave di una domanda non corregge il voto; «Annulla» e «Rifai solo gli errori» possono lasciare simulazioni false nello storico; «Chiudi la sessione» dall'avviso di stanchezza conta come errori le domande mai viste.
 - **Ripasso spostato a mano o con «Chiudi la giornata»:** dopo «Ricalcola» può tornare in un giorno sbagliato, sopra ad altro. Controlla i ripassi che hai spostato tu (C, in correzione).
 
 ## 5b. Prove tue sull'iPhone per la registrazione (dopo la 6f, con la chiave Groq)

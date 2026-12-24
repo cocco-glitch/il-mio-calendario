@@ -1335,3 +1335,7 @@
 - commit · A 58773b16 (6d) spinto, pre-push verde (1.430 s); sopra afac2afc, guida corretta: pre-push in corso, 20 test su 20 che leggono la guida verdi, ora sempre nel pre-push quando cambia 07-aiuti.ts.
 - verifica · A, tre dispositivi con orologi a caso, 40 semi: 168 record, 0 disaccordi (sulla 6c 8 su 35 nei primi 9 semi). Voti di una carta 6 e 6 (erano 3 e 3); eliminazione, ripristino e copie vecchie uguali su tutti e due.
 - errore · A riproduce k.replace con «piano» non testo: 4 modi su 7. Correzione nella 6e.
+
+## 06:24Z
+- errore · F, quiz, cinque difetti riprodotti su 96213779 con l’app vera, nessuno aveva un test: tasti di «Calcolo» che rispondono alla domanda dietro; completamento con numeri e unità; voto non ricalcolato dopo aver corretto la chiave; simulazioni false nello storico; «Chiudi la sessione» che conta come errori le domande mai viste (8 su 8 = 73%). Su main letti come stesso codice, non riprovati.
+- decisione · B: via alla correzione, prima il test rosso; mai far passare «1» per «1.000», né un’unità diversa da quella chiesta. Testo «Scrivi solo il numero, senza unità.»: domanda 16.
