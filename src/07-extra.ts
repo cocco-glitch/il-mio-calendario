@@ -164,7 +164,7 @@ const eCorrezione = (s: Sessione) => !!s.lz || !!s.k && !s.m && !s.sessioneOra &
 /** La voce senza il numero del ricalcolo («…~L1.r3» → «…~L1»). */
 const voceBase = (k: string) => k.replace(/\.r\d+$/, '');
 /** La lezione nel registro d'uso: libro e id (24/12: con le sole pagine, due lezioni sulle stesse pagine sommavano i minuti sotto una sola). Il registro tiene 80 caratteri: l'id resta intero. */
-const chiaveLezione = (l: { id: string; fileId: string }) => l.fileId.slice(0, 79 - l.id.length) + ':' + l.id;
+const chiaveLezione = (l: { id: string; fileId: string }) => String(l.fileId ?? '').slice(0, Math.max(0, 79 - l.id.length)) + ':' + l.id;   // una lezione salvata rovinata non ferma Studio e Progressi (forma_dati)
 type LezioneK = Rec & { fileId: string; pagine?: number[]; materia?: string; piano?: string };
 /** La chiave di prima del 24/12: libro, prima e ultima pagina. */
 const chiavePagine = (l: LezioneK) => l.pagine?.length ? l.fileId + ':' + l.pagine[0] + '-' + l.pagine[l.pagine.length - 1] : '';
