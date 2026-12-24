@@ -2004,3 +2004,6 @@
 - CI · 36142596: 51590239887 verde, 10 su 10 (13:18Z). In corso la spinta su main. CI del ripasso finale 92ab5936 lanciata 13:18Z.
 - verifica · D su F 53ffd301 (6h): SÌ se la CI è verde. Coppie sue: 46 sbagliate accettate su 378 (45 già prima; 33 solo per la maiuscola di un simbolo, 13 di forma come 5! e 5, x² e x₂); 90 giuste bocciate su 181 (prima 109). Banca vera: 1.302 completamenti, 484.543 incroci, nessun problema trovato. Rigioco su tre dispositivi: 12.000 storie, 0 diverse.
 - decisione · B: un commit in più di F sul giudice prima del porto; maiuscole non severe, con un avviso, dopo la 6h.
+
+## 13:20Z
+- CI · F 53ffd301: 51590694281 completed failure.
