@@ -1212,3 +1212,6 @@
 - errore · D, già online: le pillole si coprono fra loro a 360, 820 e 1180 px (a F, 3.3.n).
 - errore · D, nella 6 e nella 6b: dopo una pagina senza figure la successiva aspetta la figura 2 s invece di 15 (dentro Claude). Corretto nel ramo di E, si prova ad anticiparlo nella 6c.
 - verifica · D, E 7105d3ae: SÌ. Unità sbagliate non viste, casi medici 29 → 10 su 29, generali 33 → 8 su 33; 0 respinte su 5.496 riscritture; un falso allarme. Passa ancora 10 UI di insulina → 10 ml: seconda passata a E.
+
+## 04:53Z
+- stato · riepilogo allineato: la versione consigliata è una sola, la 6b.

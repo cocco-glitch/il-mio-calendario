@@ -12,8 +12,8 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | 1–3 Piano: ultimi giorni, campi, virgola | `piano-numeri` `0a03fd34` | 51469571416 verde | sì | ☐ pronta |
 | 4 Wind che legge | `epic-mayer-d64pzp` `817cbd20` | 51472844624 verde | sì | ☐ pronta |
 | 5 Chiedi a Wind, salvataggio | `fervent-rubin-eg8l0r` `952c20c1` | 51485857535 verde (la prima era rossa, corretta) | sì | ☐ pronta |
-| 6 Resto del piano, lezione ferma | `piano-dopo` `c94333c4` (con la correzione delle flashcard) | 51501147362 verde (la prima era rossa: due difetti veri, corretti) | sì | ☐ **pronta, è quella consigliata: contiene 1–5** |
-| **6b Registrazione corretta (contiene la 6) — CONSIGLIATA** | `epic-mayer-d64pzp` `e1ce2307` | **51507656101 tutta verde** | **sì definitivo** | **pronta, aspetta l'ok** |
+| 6 Resto del piano, lezione ferma | `piano-dopo` `c94333c4` (con la correzione delle flashcard) | 51501147362 verde (la prima era rossa: due difetti veri, corretti) | sì | ☐ pronta, di riserva: contiene 1–5 |
+| **6b Registrazione corretta (contiene la 6) — CONSIGLIATA** | `epic-mayer-d64pzp` `e1ce2307` | **51507656101 tutta verde** | **sì definitivo** | ☐ **pronta: contiene 1–6** |
 | 6c Coda di A: flashcard, dati cancellati, minuti (conterrà la 6b) | `fervent-rubin-eg8l0r` `38408f18` + 4 commit | 51503768823 rossa in due test (A corregge), poi un'altra dopo l'unione | in corso | in corso |
 | 7 Figure automatiche | `focused-dirac-bozn5q` | da lanciare | — | in corso |
 
