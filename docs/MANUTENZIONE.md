@@ -172,7 +172,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `quiz-problemi.js` | problemi | 23/12 (M3): problemi con calcolo, scritti in Crea › Quiz e corretti nel quiz; caricato solo se il quiz ne ha o ne chiede |
 | `quiz-collega.js` | cervellocollega | 22/12: domande di «Collegamento» scritte dall'AI in Crea › Quiz, caricato solo se il quiz ne chiede |
 | `quiz-fatti.js` | cervellofatti | 10/12: variante B «fatti ancorati» del motore quiz (A/B), caricata solo se accesa |
-| `studio-verifica.js` | studioverificaui, importacarte, numeri, editordomanda, rubrica | 24/12 (spazio in app.js): editor di una domanda; fonti e controllo delle domande in Studio; 23/12 (S2): ospita CondividiMazzo (un mazzo a un compagno, in un file); 24/12: e ImportaCarte (importare flashcard, menu di un mazzo) e Numeri (numeri di una spiegazione contro le pagine; usciti da app.js, li carica la lezione prima di chiamare Wind) |
+| `studio-verifica.js` | importacarte, numeri, editordomanda, rubrica | 24/12 (spazio in app.js): editor di una domanda; fonti e controllo delle domande in Studio; 23/12 (S2): ospita CondividiMazzo (un mazzo a un compagno, in un file); 24/12: e ImportaCarte (importare flashcard, menu di un mazzo) e Numeri (numeri di una spiegazione contro le pagine; usciti da app.js, li carica la lezione prima di chiamare Wind) |
 | `pronuncia.js` | pronuncia | 22/12: come si dicono formule, unità e simboli (Pronuncia); caricato solo a voce accesa |
 | `sessione-studio.js` | sessionestudioui |  |
 | `quiz-perche.js` | quizperche | 14/12 fusione F4: «In una frase: perché è giusta?» dopo ~1 risposta giusta su 5 (auto-spiegazione); 24/12: pannello «Note rapide» (spazio in quiz-sessione.js) |
@@ -180,7 +180,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `richiamo.js` | richiamo | 14/12 fusione F4: foglio del richiamo finale (uscito da sessione-studio.js) con la domanda d'esame che diventa flashcard |
 | `preparazione.js` | preparazione |  |
 | `archivio-quiz.js` | archivioquizcerca, archivioquizscrivi | U-030 (10/12): Cerca › Domande su tutti gli archivi (facciata ArchivioQuiz in app.js), al primo «Cerca»; D5 (a) (13/12): scrittura per record e migrazione delle domande dei quiz creati in app, all'apertura di un quiz o prima di generarne |
-| `strumenti-quiz.js` | gli altri 16: centro, centroui, codaquiz, codaquizqualita, codaquizrunner, codaquizui, condividimazzo, contratto, diagnosiquiz, dossier, masterprompt, pianificazionequiz, profiliai, quoteui, strumentiquiz, validatore | si forma da solo con i moduli non assegnati |
+| `strumenti-quiz.js` | gli altri 17: centro, centroui, codaquiz, codaquizqualita, codaquizrunner, codaquizui, condividimazzo, contratto, diagnosiquiz, dossier, masterprompt, pianificazionequiz, profiliai, quoteui, strumentiquiz, studioverificaui, validatore | si forma da solo con i moduli non assegnati |
 | (non pubblicati) | conservati | controllati da tsc, fuori da dist/ |
 <!-- /mappa-chunk -->
 
