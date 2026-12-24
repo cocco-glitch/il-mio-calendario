@@ -35,7 +35,7 @@ const GiudizioQuiz = (() => {
   function giudica(val: string, d: Pick<DomB, 'a' | 'q'>, P?: typeof Problemi): boolean | null {
     const x = piana(val), chiavi = (d.a || []).filter(Boolean); if (!x) return false;
     const nudo = x.replace(RegExp(ART, 'i'), '');
-    if (chiavi.some(r => { const y = piana(r); return ([[x, y], [nudo, y], [x, y.replace(ART, '')]]).some(([x, y]) => x.toLowerCase() === y.toLowerCase() && !altraCosa(x, y) && (x === y || !P || !NUMERO.test(y) || !altraUnita(val, r, P))); })) return true;
+    if (chiavi.some(r => { const y = piana(r); return ([[x, y], [nudo, y], [x, y.replace(ART, '')]]).some(([x, y]) => x.toLowerCase() === y.toLowerCase() && !altraCosa(x, y) && (x === y || !NUMERO.test(y) || !!P && !altraUnita(x, y, P))); })) return true;
     if (!NUMERO.test(x)) return false;
     if (!P) return /^[+-]?[\d.]+ ?[a-z%°µ]/i.test(x) ? null : chiavi.some(r => +norma(r) === +x);   // quiz-problemi.js non è arrivato: un'unità non si può confrontare
     return P.scritta(val, chiavi.filter(r => numerica(r) && !coppia(r)), d.q);
