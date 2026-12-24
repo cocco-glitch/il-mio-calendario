@@ -1003,3 +1003,6 @@
 
 ## 02:09Z
 - verifica · CI 51486588666 su C f9278c8d: WebKit verde (blocco_app e tasti_lunghi compresi), 5 gruppi su 6 verdi; rosso lezione_figure_lente («C blocchi provati: 0», D 4617 ms invece di 1400–2600, «Mostra» mai comparso in 15 s). Test con orologi veri: può essere la lentezza della CI, ma lo 0 non si spiega così. E lo riproduce sulla testa unita. Nessun rilancio alla cieca.
+
+## 02:13Z
+- verifica · A, giro lento rifatto nel modo giusto: 450 test su 584, build ancora lenta in tutti; 2 rossi: salvato_vero (atteso) e cartelle_trascina (da ripetere da solo prima di giudicare).
