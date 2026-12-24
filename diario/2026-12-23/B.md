@@ -976,3 +976,6 @@
 
 ## 01:49Z
 - commit · C 7453321d (piano-dopo) = c469e744 + patch di E b7c0b47c, pre-push verde, CI non lanciata. scarichi_lenti 28/28, artefatto_nuvola 39/39, 46 test vicini verdi. Pesi stretti: lezione.js 52 B liberi, aiuti.js meno di 100, piano-adatta 17.
+
+## 01:49Z
+- commit · A 952c20c1 spinta, CI 51485857535 dalle 01:49Z. C la unisce subito in piano-dopo; D guarda il solo diff da 8fce9f19.
