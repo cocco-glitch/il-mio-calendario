@@ -71,8 +71,9 @@ const SessioneQuiz = (() => {
       });
     };
     /** Pannelli col contenuto in quiz-configura.js (quiz-sessione.js è al tetto di peso): preso all'apertura, al tocco c'è già. */
-    const configura = () => caricaChunk('quiz-configura.js', () => typeof pannelloLettura < 'u'), diConfigura = (d: HTMLElement, fai: () => void) => void configura().then(fai, (e: Error) => d.append('Non disponibile: ' + e.message));
-    configura().catch(() => undefined);
+    const configura = () => caricaChunk('quiz-configura.js', () => typeof pannelloLettura < 'u'), calcola = () => caricaChunk('quiz-calcolatrice.js', () => typeof pannelloCalcolo < 'u'), annota = () => caricaChunk('quiz-perche.js', () => typeof pannelloNota < 'u');
+    const no = (d: HTMLElement) => (e: Error) => d.append('Non disponibile: ' + e.message), diConfigura = (d: HTMLElement, fai: () => void) => void configura().then(fai, no(d));
+    configura().catch(() => undefined); calcola().catch(() => undefined);   // le note al tocco: quiz-perche.js serve solo dopo la risposta
     const bottone = (testo: string, fai: () => void) => h('button.chip', { type: 'button', onclick: fai }, testo) as HTMLButtonElement;
     const corrente = () => ctx.leggi().P[ctx.leggi().cur];
     const segna = bottone('Segna', () => { const x = corrente(); x.segnata = !x.segnata; salva(); aggiorna(); });
@@ -85,32 +86,7 @@ const SessioneQuiz = (() => {
       toccoFuori(d, () => d.close(), e => { const b = d.getBoundingClientRect(); return e.target === d && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom); });
       document.body.appendChild(d); d.showModal();
     }
-    function mostraNota(x: VoceQuiz, indice: number): void { pannello('Note rapide', d => {
-      const campo = h('textarea', { rows: 8, 'aria-label': 'Nota della domanda', value: x.nota || '',
-        oninput: () => { x.nota = campo.value; salva(); } }) as HTMLTextAreaElement;
-      // v0.72: nota anche a penna (stessa pagina degli appunti a mano), modo ricordato sul dispositivo
-      const penna = h('div.qz-nota-penna'); let pagina: ReturnType<typeof paginaMano> | null = null;
-      const modi = schede('Modo della nota', [['testo', 'Tastiera'], ['penna', 'Penna']], 'imc-nota-modo', k => {
-        campo.style.display = k === 'testo' ? '' : 'none'; penna.style.display = k === 'penna' ? '' : 'none';   // display: le regole dei pannelli battono [hidden]
-        if (k === 'penna' && !pagina) void editorMano().then(() => { if (!pagina) pagina = paginaMano(penna, x.notaMano, () => { if (pagina) { x.notaMano = pagina.dati(); salva(); } }, 'quadretti'); });   // intervento G: editor al primo uso
-      });
-      const vuota = () => !campo.value.trim() && (!x.notaMano || manoVuota(x.notaMano));
-      const promuovi = bottone('Salva come appunto', () => {
-        if (vuota()) { avviso('Scrivi prima la nota.'); return; }
-        if (x.appunto && Stato.prendi<Appunto>(x.appunto)) { avviso('Appunto già creato: le modifiche alla nota rapida non lo sovrascrivono.'); return; }
-        const t = trovaScheda(x.d.sk), id = 'ap-' + r.id + '-' + indice;
-        salva(() => {
-          const a = Appunti.nuovo({ id, titolo: 'Dal quiz · ' + (t ? t.s.titolo : r.scheda.titolo), testo: campo.value,
-            ...(x.notaMano && !manoVuota(x.notaMano) ? { mano: x.notaMano } : {}), ...(t ? { sub: t.k, micro: t.micro, subMano: 1 as const } : {}),
-            origine: { tipo: 'quiz', scheda: x.d.sk, concetti: x.d.concetto ? [x.d.concetto] : [] } });
-          // Scelta esplicita dell'appunto; nessuna carta implicita dal testo della nota.
-          Stato.salva(a, true); x.appunto = id;
-        });
-        seSalvato(promuovi, 'Appunto creato');
-      });
-      d.append(h('p.tenue.piccolo', null, 'Si salva da sola. Diventa un appunto solo se lo chiedi.'), modi.barra, campo, penna, promuovi, stato);
-      modi.avvia();
-    }); }
+    const mostraNota = (x: VoceQuiz, indice: number) => pannello('Note rapide', d => void annota().then(() => pannelloNota(d, r, x, indice, schede, salva, stato, bottone, seSalvato), no(d)));
     /** Schede a pillola (Tastiera/Penna, Tasti/Formule): l'ultima scelta resta su questo dispositivo. 144 allineamento 1: sono `.segmenti` (scivolo dell'evidenza). */
     function schede(nome: string, voci: [string, string][], chiave: string, mostra: (k: string) => void): { barra: HTMLElement; avvia: () => void } {
       const barra = h('div.segmenti.qz-schede', { role: 'tablist', 'aria-label': nome });
@@ -133,22 +109,7 @@ const SessioneQuiz = (() => {
     const istruzioneOrale = h('p.tenue.piccolo.qz-essenziale', null, 'Rispondi a voce e annota i punti esposti. Rubrica alla consegna.');
     const statoTasti: StatoCalcolatrice = { espr: '', sopra: '', fatto: false, sci: false };
     const calcolo = icona('🧮', 'Calcolo', () => pannello('Calcolo', d => {
-      // v0.72: di base la calcolatrice a tasti (tipo iPhone); «Formule» = righe con variabili e unità
-      const tasti = h('div'), formule = h('div');
-      const modi = schede('Modo di calcolo', [['tasti', 'Tasti'], ['formule', 'Formule']], 'imc-calcolo-modo', k => {
-        tasti.hidden = k !== 'tasti'; formule.hidden = k !== 'formule';
-        if (k === 'tasti' && !tasti.childElementCount) caricaChunk('quiz-calcolatrice.js', () => typeof Calcolatrice < 'u')
-          .then(() => Calcolatrice.monta(tasti, statoTasti), (e: Error) => { tasti.textContent = 'Calcolatrice non disponibile: ' + e.message; });
-      });
-      d.append(modi.barra, tasti, formule, stato); modi.avvia();
-      d = formule as HTMLDialogElement;
-      const campo = h('textarea', { rows: 7, 'aria-label': 'Espressioni di calcolo', value: r.calcolo,
-        placeholder: 'm = 2\nm*9,81 =', oninput: () => { r.calcolo = campo.value; salva(); } }) as HTMLTextAreaElement;
-      const esito = h('p.tenue.piccolo.calcolo-unita', { role: 'status', 'aria-live': 'polite' });
-      const unita = () => { const x = campo.selectionStart === campo.selectionEnd ? Unita.diagnosi(campo.value, campo.selectionStart) : null; esito.textContent = x?.errore ? 'Conversione non eseguita: ' + x.errore + '.' : ''; };
-      campo.addEventListener('input', unita); campo.addEventListener('click', unita);
-      d.append(h('p.tenue.piccolo', null, 'Scrivi un’espressione con = e premi Invio. Gradi; unità: «72 km/h in m/s =».'),
-        campo, calcoliInTesto(campo, () => { r.calcolo = campo.value; salva(); }, Unita.suggerisci), esito);
+      void calcola().then(() => pannelloCalcolo(d, r, statoTasti, schede, salva, stato), no(d));
     }));
     const root=ctx.barra.closest<HTMLElement>('.visore'),corpo=root?.querySelector<HTMLElement>(':scope > .visore-dentro > .visore-corpo');
     const risposta = (x: VoceQuiz) => x.annullata || x.risposta !== undefined || (x.picked !== null && !x.daConf);

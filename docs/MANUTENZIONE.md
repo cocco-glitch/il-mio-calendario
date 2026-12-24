@@ -89,7 +89,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `quiz-foto.js` | quizfoto | 16/12 R5: foto della pagina citata dopo la risposta (scheda docs/scouting/2026-12-16-foto-nei-quiz.md), al primo uso |
 | `importa-quiz.js` | importadrive-parti, importaquiz | 23/12 R3 (app.js più leggera): lettura dei pacchetti quiz e «Quiz già pronti»; con strumenti-quiz.js arriva sempre |
 | `quiz-estrai.js` | quizestrai | 16/12 R5 (spazio in app.js): estrazione delle domande da un quiz HTML della banca, al primo download di una scheda |
-| `quiz-calcolatrice.js` | calcolatrice | v0.72: calcolatrice a tasti del quiz, al primo «Calcolo» |
+| `quiz-calcolatrice.js` | calcolatrice | v0.72: calcolatrice a tasti del quiz; 24/12: tutto il pannello «Calcolo» (spazio in quiz-sessione.js), preso all'apertura del quiz |
 | `quiz-pilota.js` | quizpilota | D3 (03/12): pilota del quiz; sempre attivo dal 19/12 |
 | `oggi-pilota.js` | oggipilota | D4 (03/12): pilota di Oggi; sempre attivo dal 19/12 |
 | `carte-pilota.js` | cartepilota, esportamazzo | 22/12: anche l'esportazione di un mazzo (da backup.js, pieno). D5.1 (03/12): pilota delle Flashcard, caricato da oggi-pilota al primo ripasso |
@@ -172,7 +172,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `studio-verifica.js` | qualitafontestudio, studioverificaui, condividimazzo | fonti e controllo delle domande in Studio; 23/12 (S2): ospita CondividiMazzo (un mazzo a un compagno, in un file) |
 | `pronuncia.js` | pronuncia | 22/12: come si dicono formule, unità e simboli (Pronuncia); caricato solo a voce accesa |
 | `sessione-studio.js` | sessionestudioui |  |
-| `quiz-perche.js` | quizperche | 14/12 fusione F4: «In una frase: perché è giusta?» dopo ~1 risposta giusta su 5 (auto-spiegazione) |
+| `quiz-perche.js` | quizperche | 14/12 fusione F4: «In una frase: perché è giusta?» dopo ~1 risposta giusta su 5 (auto-spiegazione); 24/12: pannello «Note rapide» (spazio in quiz-sessione.js) |
 | `rituali.js` | rituali | 15/12 fusione F5a: rituali della giornata (mattino, chiusura serale spostata da app.js, richiamo serale, serie, concentrazione) |
 | `richiamo.js` | richiamo | 14/12 fusione F4: foglio del richiamo finale (uscito da sessione-studio.js) con la domanda d'esame che diventa flashcard |
 | `preparazione.js` | preparazione |  |

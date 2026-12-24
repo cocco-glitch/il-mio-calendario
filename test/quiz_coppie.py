@@ -18,13 +18,20 @@ for a, b in COPPIE:
     for chiave, altra in ((a, b), (b, a)):
         for abito in ABITI:
             for f in forme: casi.add((chiave, abito.format(f(altra)))); casi.add((abito.format(chiave), f(altra)))
+            if abito == '({})' and re.fullmatch(r'-?\d+,\d+', chiave): continue   # (0,5) può essere una coppia o un intervallo: vale solo se la chiave è scritta così (24/12, decisione di B)
             for f in FORME[:5]: giuste.add((chiave, abito.format(f(chiave))))
-VOTA = """async ([casi, conP]) => { const P = await caricaProblemi(); return casi.filter(([k, v]) => GiudizioQuiz.giusta(v, { a: [k], q: 'Il termine è ……' }, conP ? P : undefined)); }"""
+# 24/12, dalle prove di D: qui la forma scritta vale così com'è, senza abiti
+SIMBOLI = [x.split('|') for x in '''a ≠ b|a = b;x ∉ A|x ∈ A;≰|≤;5!|5;n!|n;x!|x;(n-1)!|n-1;x²|x₂;log₂|log²;x^2|x₂;v₀²|v₂₀;(0,1)|0,1;(2,5)|2,5;an-aerobic|aerobic;un-stable|stable;a-cellulare|cellulare;a-specifico|specifico;a-symmetric|symmetric;i-forma|forma;x-1|x1;x⁻¹|x¹;χ⁻²|χ²;α-1|α1;β⁻¹|β¹;cos-1|cos1;log-1|log1;cm-1|cm1;ab-2|ab2;Cl-|Cl;2, 3|2,3;5 MΩ|5 mΩ;IL-2|IL-12;IL2|IL12;omega-3|omega-6;ω-3|ω-6;carbonio-14|carbonio-12;β1|beta-2;alfa|beta;α|beta;TNF-α|TNF-beta;>=|<=;x ≥ 2|x <= 2;x > 2|x >= 2;x = 2|x >= 2;46,XY|46,XX;47,XXY|46, XY;OA'|OA;f'|f;5'|5;a'|a;A band|I band;vitamina a|vitamina e;Δ|∇;i geni|i genomi;dei geni|dei genomi;a gene|a genome'''.split(';') if len(x.split('|')) == 2] + [['(1;2)', '1,2'], ['(1;2)', '1'], ['il capitale', 'la capitale'], ['la fine', 'il fine']]
+UGUALI = [x.split('|') for x in '''geni|i geni;geni|dei geni;cellule|delle cellule;enzimi|degli enzimi;enzimi|gli enzimi;enzyme|an enzyme;β|beta;α|alfa;α|alpha;alfa|alpha;γ|gamma;δ|delta;ε|epsilon;λ|lambda;σ|sigma;τ|tau;ω|omega;χ²|chi^2;TNF-α|TNF-alfa;TNF-α|TNF alpha;β1|beta1;β1|beta-1;β1|beta 1;β-lattamasi|beta-lattamasi;IL-2|IL2;IL-2|IL 2;IL-2|il2;IL-2|il-2;omega-3|omega 3;ω-3|omega-3;carbonio-14|carbonio 14;uranium-235|uranium 235;COVID-19|covid19;perché|perche';virtù|virtu';46,XY|46, XY;47,XXY|47, xxy;x²|x^2;x²|x2;x₂|x2;x^2|x2;(a+b)²|(a+b)^2;log₂|log2;H₂O|H2O;x ≥ 2|x>=2;x ≤ 2|x <= 2;p ≥ 0,05|p>=0.05;mitosi|mitosi!;anaerobic|an anaerobic;a-specifico|a specifico;≠|≠;n!|n!;(0,1)|(0,1)'''.split(';')]
+VOTA = """async ([casi, conP, q]) => { const P = await caricaProblemi(); return casi.filter(([k, v]) => GiudizioQuiz.giusta(v, { a: [k], q: q || 'Il termine è ……' }, conP ? P : undefined)); }"""
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_context(bypass_csp=True, service_workers='block').new_page(); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     casi, giuste = sorted(casi), sorted(giuste)
     for con in (True, False):
         r = pg.evaluate(VOTA, [[list(x) for x in casi], con]); ok(len(casi) > 20000 and not r, '%d coppie, %d prove%s: accettate per sbaglio %d %s' % (len(COPPIE), len(casi), '' if con else ' senza quiz-problemi.js', len(r), r[:12]))
     si = {tuple(x) for x in pg.evaluate(VOTA, [[list(x) for x in giuste], True])}; no = [x for x in giuste if x not in si]; ok(len(giuste) > 5000 and not no, 'le stesse risposte giuste, con gli stessi abiti: %d, bocciate %d %s' % (len(giuste), len(no), no[:14]))
+    r = pg.evaluate(VOTA, [[[k, v] for a, b in SIMBOLI for k, v in ((a, b), (b, a))], True]); ok(not r, 'simboli, segni e trattini che cambiano la cosa: %d coppie nei due versi, accettate per sbaglio %d %s' % (len(SIMBOLI), len(r), r))
+    si = {tuple(x) for x in pg.evaluate(VOTA, [[[k, v] for a, b in UGUALI for k, v in ((a, b), (b, a))], True])}; no = [(k, v) for a, b in UGUALI for k, v in ((a, b), (b, a)) if (k, v) not in si]; ok(not no, 'la stessa cosa scritta in un altro modo: %d coppie nei due versi, bocciate %d %s' % (len(UGUALI), len(no), no))
+    en = ['gene|a gene', 'enzyme|an enzyme', 'gene|the gene', 'biotic factor|a biotic factor']; r = pg.evaluate(VOTA, [[x.split('|') for x in en] + [['a band', 'b band'], ['cellular', 'a-cellular'], ['atypical', 'typical'], ['A band', 'I band']], True, 'The structure is called ……']); ok(r == [x.split('|') for x in en], 'in inglese «a» è un articolo, «a-» no (%s)' % r)
     b.close()
 srv.shutdown(); print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)
