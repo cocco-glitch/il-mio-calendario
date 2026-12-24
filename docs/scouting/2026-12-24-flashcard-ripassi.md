@@ -16,7 +16,7 @@ Chiesto da B nella notte del 24/12. «Nessuno» = provata a mano o letta nel cod
 | «Aggiorna da Drive» su un file solo | `mazzo_da_drive` | corretto: nascevano carte spazzatura |
 | Esporta per Anki e reimporta | `k13_anki_cloze` 5 | giusto; l'inversa e i ripassi non sono nel file |
 | Condividi e reimporta | `condividi_mazzo` | giusto; ripassi e immagini fuori per scelta, detto nell'app |
-| Voto, doppio tocco sul voto | `carte_operazioni` V | un voto solo; resta: il secondo tocco può girare la carta dopo |
+| Voto, doppio tocco sul voto | `carte_operazioni` V | un voto solo. Resta: il secondo tocco può girare la carta dopo, senza votarla (`event.detail` non lo riconosce: provato, tolto) |
 | Voto su una carta eliminata altrove | `carte_operazioni` E | giusto |
 | Voto a mezzanotte e al cambio dell'ora | `carte_operazioni` T | giusto |
 | Ripasso in ritardo di 200 giorni | `carte_operazioni` R | giusto |
