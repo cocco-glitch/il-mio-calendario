@@ -2602,3 +2602,6 @@
 
 ## 20:59Z
 - 20:59Z CI 51663018057 su 75a78b87 verde (solo quiz, senza unione).
+
+## 21:00Z
+- 20:59Z D: figure 288ef47d SÌ se CI verde; quiz 75a78b87 SÌ da soli; nuova voce 6h.21 sui contrari.
