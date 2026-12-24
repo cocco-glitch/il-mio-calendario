@@ -1964,3 +1964,8 @@
 
 ## 12:53Z
 - verifica · D su E 4f428555: isolamento e registro SÌ; NO perché, se Claude definisce il suo oggetto dopo di noi, dalla pagina si raggiungerebbero anche le altre funzioni. La dichiarazione solo tts resta l’unica difesa. Rimedio provato 6 su 6, passato a E. Pagina NON ripubblicata; quella dal vivo è fa42e863, che non ha questo buco.
+
+## 13:00Z
+- commit · C 36142596: una riga in test/prepara_guasti.py, 10 giri verdi; src e public identici a 97d23cb7. CI lanciata 13:00Z; se verde va su main da sola.
+- commit · C edc1ddc1 (ripasso finale, in locale): la pillola «Preparazione interrotta» spariva uscendo dalla cartella e portava nel posto sbagliato; ora resta e apre la cartella del libro rimasto. Corregge quanto scritto prima: dopo una ricarica ricompariva già.
+- ordine · A: unione finale 6g con 36142596 e 81f417f2.
