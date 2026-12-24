@@ -3,7 +3,7 @@ niente riga che scorre a 360 px; «Contrassegnate» tolto perché doppione di «
 anche il testo della domanda. Nessuna AI reale."""
 import os
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 srv, _ = servi(root)
@@ -43,7 +43,7 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Segna', exact=True).click()
     pg.get_by_role('button', name='Rivedi dubbi (1)').click()
     dlg = pg.get_by_role('dialog', name='Revisione dei dubbi')
-    ok(dlg.get_by_role('button', name='1 · Da completare · Dubbio · Quale organo pompa il sangue?', exact=True).count() == 1, 'E Rivedi dubbi mostra la contrassegnata con il testo della domanda')
+    ok(attesa(dlg.get_by_role('button', name='1 · Da completare · Dubbio · Quale organo pompa il sangue?', exact=True).wait_for), 'E Rivedi dubbi mostra la contrassegnata con il testo della domanda')
     dlg.get_by_role('button', name='Chiudi pannello').click()
     pg.get_by_role('button', name='Schermo pulito').click()
     vis = [x['t'] for x in pg.evaluate(GRUPPI) if x['vis']]

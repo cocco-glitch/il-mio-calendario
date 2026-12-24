@@ -39,3 +39,30 @@ const QuizPerche = (() => {
   }
   return { box, azione };
 })();
+/** Il pannello «Note rapide» del quiz: a tastiera o a penna. */
+function pannelloNota(d: HTMLElement, r: SessioneQuizRec, x: VoceQuiz, indice: number, schede: SchedeQuiz, salva: (fai?: () => void) => void, stato: HTMLElement, bottone: (testo: string, fai: () => void) => HTMLButtonElement, seSalvato: (b: HTMLButtonElement, testo: string) => void): void {
+  const campo = h('textarea', { rows: 8, 'aria-label': 'Nota della domanda', value: x.nota || '',
+    oninput: () => { x.nota = campo.value; salva(); } }) as HTMLTextAreaElement;
+  // v0.72: nota anche a penna (stessa pagina degli appunti a mano), modo ricordato sul dispositivo
+  const penna = h('div.qz-nota-penna'); let pagina: ReturnType<typeof paginaMano> | null = null;
+  const modi = schede('Modo della nota', [['testo', 'Tastiera'], ['penna', 'Penna']], 'imc-nota-modo', k => {
+    campo.style.display = k === 'testo' ? '' : 'none'; penna.style.display = k === 'penna' ? '' : 'none';   // display: le regole dei pannelli battono [hidden]
+    if (k === 'penna' && !pagina) void editorMano().then(() => { if (!pagina) pagina = paginaMano(penna, x.notaMano, () => { if (pagina) { x.notaMano = pagina.dati(); salva(); } }, 'quadretti'); });   // intervento G: editor al primo uso
+  });
+  const vuota = () => !campo.value.trim() && (!x.notaMano || manoVuota(x.notaMano));
+  const promuovi = bottone('Salva come appunto', () => {
+    if (vuota()) { avviso('Scrivi prima la nota.'); return; }
+    if (x.appunto && Stato.prendi<Appunto>(x.appunto)) { avviso('Appunto già creato: le modifiche alla nota rapida non lo sovrascrivono.'); return; }
+    const t = trovaScheda(x.d.sk), id = 'ap-' + r.id + '-' + indice;
+    salva(() => {
+      const a = Appunti.nuovo({ id, titolo: 'Dal quiz · ' + (t ? t.s.titolo : r.scheda.titolo), testo: campo.value,
+        ...(x.notaMano && !manoVuota(x.notaMano) ? { mano: x.notaMano } : {}), ...(t ? { sub: t.k, micro: t.micro, subMano: 1 as const } : {}),
+        origine: { tipo: 'quiz', scheda: x.d.sk, concetti: x.d.concetto ? [x.d.concetto] : [] } });
+      // Scelta esplicita dell'appunto; nessuna carta implicita dal testo della nota.
+      Stato.salva(a, true); x.appunto = id;
+    });
+    seSalvato(promuovi, 'Appunto creato');
+  });
+  d.append(h('p.tenue.piccolo', null, 'Si salva da sola. Diventa un appunto solo se lo chiedi.'), modi.barra, campo, penna, promuovi, stato);
+  modi.avvia();
+}

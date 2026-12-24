@@ -4,6 +4,7 @@ Un PDF pesante alla volta in tutta l'app: la copia (dopo la sincronizzazione) e 
 - V4 un'aggiunta in corso: la copia aspetta; V5 chi esce o cancella i dati non aspetta la coda; V6 un errore libera il turno; V7 senza navigator.locks; V8 due schede;
 - V10 «Prepara» e la copia dopo la sincronizzazione sullo stesso libro, nella stessa scheda e in due: un file solo su Drive (24/12, D: online ne nascevano 2, 4 giri su 4);
 - V11 col vero pdf.js: il testo di un PDF grande letto a intervalli è uguale a quello letto intero, resta nella cache, e un pezzo illeggibile dà un errore invece di un'attesa senza fine;
+- V12 (6g.1.p) un libro con tre PDF, preparato mentre parte la copia: tre file su Drive, tre PDF nel libro;
 - V9 app chiusa con la copia in attesa: riparte alla sincronizzazione dopo; mentre aspetta l'app è libera di aggiornarsi.
 Uso: python3 test/un_lavoro_alla_volta.py"""
 import base64, os
@@ -64,6 +65,10 @@ with sync_playwright() as pw:
     c, pg = app(n=0); pg.evaluate(DISCO); pg.evaluate(PREPARA); pg.wait_for_function("() => __r.includes('copia+')"); pg.evaluate('() => conCopiaPdf(true)'); pg.wait_for_function('() => __f'); r = pg.evaluate(SU); ok(r == {'g1': 1} and pg.evaluate("() => Stato.prendi('lib-g1').pdf[0].drive") == 'copia-g1', 'V10 «Prepara», poi la sincronizzazione sullo stesso libro: un file solo su Drive (%s)' % r); c.close()
     c, pg = app(n=0); pg.evaluate(DISCO); _, p2 = app(grandi=0, ctx=c, n=0); p2.evaluate(DISCO); p2.wait_for_function("() => Stato.tutti('libro').some(l => l.id === 'lib-g1')")
     pg.evaluate(PREPARA); pg.wait_for_function("() => __r.includes('copia+')"); p2.evaluate('() => conCopiaPdf(true)'); pg.wait_for_function('() => __f'); r = pg.evaluate(SU); ok(r == {'g1': 1}, 'V10 due schede sullo stesso libro: un file solo su Drive (%s)' % r); c.close()
+
+    c, pg = app(n=0, grandi=3); pg.evaluate(DISCO); pg.evaluate("async () => { const ps = [1, 2, 3].map(i => Stato.prendi('lib-g' + i).pdf[0]); await Stato.salva({ ...Stato.prendi('lib-g1'), pdf: ps }, true); for (const i of [2, 3]) await Stato.salva({ ...Stato.prendi('lib-g' + i), deleted: true }, true); }")
+    pg.evaluate(PREPARA); pg.wait_for_function("() => __r.includes('copia+')"); pg.evaluate('() => conCopiaPdf(true)'); pg.wait_for_function('() => __f && !Schermo.occupato()'); r = [pg.evaluate(SU), pg.evaluate("() => Stato.prendi('lib-g1').pdf.map(p => [p.id, p.drive])"), pg.evaluate('() => __ins')]
+    ok(r == [{'g1': 1, 'g2': 1, 'g3': 1}, [['locale-g%d' % i, 'copia-g%d' % i] for i in (1, 2, 3)], 1], 'V12 un libro con tre PDF: ognuno copiato una volta, uno alla volta, e nel libro restano tutti e tre (%s)' % r); c.close()
 
     c = br.new_context(service_workers='block'); pg = c.new_page(); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar'); pg.evaluate("() => caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined')")
     r = pg.evaluate("""async s => { const b = new Blob([Uint8Array.from(atob(s), x => x.charCodeAt(0))]), i = await TestoPdf.tutte(b, null, 'eol'), a = await PdfPezzi.testo(b, 'drv:v11@1'), c = await TestoPdf.daCache('drv:v11@1', 'eol');

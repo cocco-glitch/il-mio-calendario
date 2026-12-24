@@ -65,7 +65,7 @@ VOCE = """(() => { window.__detto = []; window.__lento = 0; let coda = [];
   class U { constructor(t) { this.text = t; this.lang = ''; this.rate = 1; } }
   const s = { get speaking() { return coda.length > 0; },
     speak(u) { const o = document.querySelector('.lz-testo p.ora'), vis = [...document.querySelectorAll('.lz-testo p')].filter(p => p.offsetParent).length;
-      __detto.push({ t: u.text, l: u.lang, r: u.rate, ora: o ? o.textContent : '', vis });
+      __detto.push({ t: u.text, l: u.lang, r: u.rate, ora: o ? o.textContent : '', vis, posti: [...document.querySelectorAll('.lz-testo > *')].map((p, k, a) => p.offsetTop - a[0].offsetTop) });
       const x = { u, id: 0 }; coda.push(x);
       const via = () => { const k = coda.indexOf(x); if (k >= 0) coda.splice(k, 1); };
       const fine = () => { via(); u.onend && u.onend(); };
@@ -106,6 +106,7 @@ with sync_playwright() as pw:
 
     FINITA = "() => { const t = [...document.querySelectorAll('.lz-traccia span')]; return t.length > 0 && t.every(s => !s.classList.contains('ora') && s.firstChild.style.transform === 'scaleX(1)'); }"   # tutti i paragrafi detti, nessuno in corso
     # B. acceso: titolo, paragrafi senza citazioni ed evidenziati, poi silenzio; le domande non si leggono (L2)
+    fermi = pg.evaluate("() => [[...document.querySelectorAll('.lz-testo p')].filter(p => p.offsetParent).length, [...document.querySelectorAll('.lz-testo > *')].map((p, k, a) => p.offsetTop - a[0].offsetTop)]")   # 24/12 (video dell'utente): prima i paragrafi dopo sparivano e la pagina saltava
     tasto.click()
     aspetta(pg, FINITA)
     d = pg.evaluate("() => __detto.filter(x => x.t)")
@@ -113,7 +114,7 @@ with sync_playwright() as pw:
     ok(tasto.get_attribute('aria-pressed') == 'true' and pg.evaluate("localStorage.getItem('imc-ascolta')") == '1', 'B: acceso, stessa preferenza di quiz e flashcard')
     ok(t[0] == 'Concetto 1 di 2: potenziale di membrana.' and d[0]['l'] == 'it-IT', 'B: prima «Concetto 1 di 2: …» (%s)' % t[:1])
     ok(t[1] == 'Il potenziale a riposo nasce dai gradienti degli ioni.' and t[2] == 'I canali del potassio lo rendono negativo.', 'B: paragrafi senza «[p. N]» (%s)' % t[1:3])
-    ok(d[1]['ora'].startswith('Il potenziale a riposo') and d[2]['ora'].startswith('I canali del potassio') and d[1]['vis'] == 1 and d[2]['vis'] == 2, 'B: il paragrafo detto è evidenziato; a schermo lui e i già letti, non i prossimi (21/12) (%s)' % [(x['ora'][:15], x['vis']) for x in d[1:3]])
+    ok(d[1]['ora'].startswith('Il potenziale a riposo') and d[2]['ora'].startswith('I canali del potassio') and d[1]['vis'] == d[2]['vis'] == fermi[0] and d[0]['posti'] == d[1]['posti'] == d[2]['posti'] == fermi[1], 'B: il paragrafo detto è evidenziato; il resto del testo resta a schermo e niente si sposta, né all inizio né passando avanti (24/12) (%s)' % [(x['ora'][:15], x['vis'], x['posti']) for x in d[:3]])
     ok(len(t) == 3, 'B: dopo l\'ultimo paragrafo tace: nessuna frase di chiusura, domande e opzioni mai lette (%s)' % t[3:])
     ok(pg.evaluate("__wl[0]") == 'req', 'B: schermo tenuto acceso (Wake Lock)')
     ok(pg.locator('.lz-voce [data-az="voce"]').count() == 0 and pg.evaluate("(() => { const r = document.querySelector('.lz-voce').getBoundingClientRect(); return r.right <= 360; })()"),

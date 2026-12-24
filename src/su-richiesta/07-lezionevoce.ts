@@ -8,7 +8,7 @@
 // riga dopo o la lettura si chiude): fermata a metà, si riprende da lì. Dove l'app Claude disegna il suo tasto audio (soundButton),
 // il suono parte spento: si legge quando lo studente lo accende (onSound). Fuori dall'artefatto: voce del sistema, un paragrafo alla
 // volta (pausa e velocità ripartono dall'inizio del paragrafo). Prove: ascoltare ≈ leggere (g = 0,07) [A]; voce e testo identici
-// insieme non aiutano [A/B]: in ascolto a schermo c'è solo il paragrafo che si sente.
+// insieme non aiutano [A/B]: il testo resta a schermo, attenuato: farlo sparire spostava la pagina (24/12).
 // Rispiegazione letta (20/12, richiesta dell'utente): quella che Wind scrive dopo un errore o su richiesta («Rispiegamelo»,
 // «Prova di nuovo»), con la voce accesa, si legge subito (interrompe il concetto, che poi riprende dal paragrafo lasciato) con la
 // stessa barra, pausa e velocità. Quelle già scritte prima (lezione riaperta, voce spenta) restano solo a schermo.
@@ -207,12 +207,16 @@ const LezioneVoce = (() => {
         finally { if (g === giro) vivo = parla = false; }
       } else {
         locale = VoceStudio.disponibile();
-        for (const r of dd) {
-          if (g !== giro) return false; suona(r.id); parla = true; let detta: unknown = false;
-          try { detta = await VoceStudio.dici([r.text], lingua, true); } catch (_) { /* fermata: decide `giro` */ } finally { parla = false; }
-          // nessuno l'ha detta: resta da leggere. Prima la lezione risultava ascoltata senza un suono
-          if (g === giro && detta === false) { locale = false; manca = aspetta ? 'Preparo la voce…' : 'La voce non parte'; fermo = sola = true; scrivi(); evidenzia(); disegna(); return false; }
-        }
+        // 24/12 (N40): schermo bloccato o telefonata: WebKit svuota la coda senza mandare eventi. Muta da 1,5 s mentre dovrebbe parlare: «Riprendi» su questo paragrafo, da sola non riparte. Conta solo dopo che la voce è partita (rete lenta). La frase persa non finisce mai: si spegne anche da sé
+        let muti = -1e9; const veglia = setInterval(() => { if (g !== giro) clearInterval(veglia); else if (locale && (muti = speechSynthesis.speaking ? 0 : muti + +parla) > 4) sospendi(true); }, 300);
+        try {
+          for (const r of dd) {
+            if (g !== giro) return false; suona(r.id); parla = true; let detta: unknown = false;
+            try { detta = await VoceStudio.dici([r.text], lingua, true); } catch (_) { /* fermata: decide `giro` */ } finally { parla = false; }
+            // nessuno l'ha detta: resta da leggere. Prima la lezione risultava ascoltata senza un suono
+            if (g === giro && detta === false) { locale = false; manca = aspetta ? 'Preparo la voce…' : 'La voce non parte'; fermo = sola = true; scrivi(); evidenzia(); disegna(); return false; }
+          }
+        } finally { clearInterval(veglia); }
       }
       if (g !== giro) return false;
       mie.forEach(x => fatto.add(x)); segno.set(pre, righe.length); cur = -1; evidenzia(null, true); lg?.fine(!attesa); disegna(); return true;   // finito il concetto Wind si volge alle domande; dopo una rispiegazione no

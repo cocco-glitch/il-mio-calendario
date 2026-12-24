@@ -203,20 +203,6 @@ const Neuro = (() => {
   }
   /** Livello 3 (circuit breaker): più di 15 domande → niente chiamate multiple dall'app. */
   const serveBreaker = (n: number) => n > BREAKER;
-  function promptGemini(o: { argomento: string; materia?: string; archetipo?: string; n: number; testo?: string; stepId?: string; libro?: string }): string {
-    return [
-      'Sei un autore di quiz didattici. Genera ' + o.n + ' domande su: ' + o.argomento + (o.materia ? ' (materia: ' + o.materia + ')' : '') + '.',
-      o.archetipo && LENTI[o.archetipo] ? 'Taglio disciplinare: ' + LENTI[o.archetipo] + '.' : '',
-      'Rispondi SOLO con un array JSON valido (niente markdown, niente commenti, niente virgole finali). Ogni elemento:',
-      '{"t":"mcq","lv":"Sbarramento|Applicativo|Trabocchetto|Problema","q":"testo","o":["CORRETTA","distrattore1","distrattore2","distrattore3","distrattore4"],',
-      ' "e":["Cosa chiede: …","Il concetto: …","Passaggi: …","In sintesi: …"],"ew":["perché distrattore1 è sbagliato", "…x4"],',
-      ' "bloomLevel":1-4,"distractorTypes":{"1":"misconception|inversione_causa|confusione_termine|caso_limite|plausibile_generico", "2":"…","3":"…","4":"…"},',
-      ' "spiegazione":"max 60 parole","subtopic":"micro-argomento","sourceRef":{"libro":"' + (o.libro || '') + '","capitolo":"","pagina":"","stepId":"' + (o.stepId || '') + '"}}',
-      'Per i completamenti: {"t":"fill","q":"frase con …… al posto della risposta","a":["risposte accettate"],"show":"risposta","e":[…],"bloomLevel":1-2,"subtopic":"…"}.',
-      'Regole: la corretta è SEMPRE o[0] e NON è la più lunga; 5 opzioni distinte; bloomLevel 1=richiamo, 2=comprensione, 3=applicazione/calcolo, 4=analisi; distribuisci i livelli (almeno un terzo a 3–4); non più di 2 domande di fila sullo stesso subtopic; italiano corretto.',
-      o.testo ? 'Testo di partenza:\n"""\n' + o.testo.slice(0, 60000) + '\n"""' : '',
-    ].filter(Boolean).join('\n');
-  }
 
   // ---------- 6a. template parametrici e cloze ----------
   /** Valuta un'espressione aritmetica (+ − × ÷ ^ parentesi, variabili) senza eval. */
@@ -411,22 +397,6 @@ const Neuro = (() => {
   }
 
   // ---------- 6d. export ----------
-  type FiltroExp = 'errori' | 'illusione' | 'bloom3' | 'tutti';
-  /** stat: per id domanda → { esito, neuro } (dal record 'statq'). */
-  function daEsportare<T extends { id: string }>(domande: T[], stat: Record<string, { esito?: boolean; n?: number; neuro?: SrsN } | undefined>, f: FiltroExp): T[] {
-    return domande.filter(d => {
-      const s = stat[d.id];
-      if (f === 'errori') return !!s && !!s.n && s.esito === false;
-      if (f === 'illusione') return !!s && !!s.neuro && !!s.neuro.tag && s.neuro.tag.includes('illusione_competenza');
-      if (f === 'bloom3') return bloom(d) >= 3;
-      return true;
-    });
-  }
-  /** Formato compatto per il ripasso esterno: «D: … / R: … / Perché: …». */
-  function compatto(domande: any[]): string {
-    return domande.map((d, i) => (i + 1) + '. ' + d.q.replace(/\s+/g, ' ') + '\n   R: ' + (d.t === 'mcq' ? d.o[0] : (d.show || (d.a || [''])[0])) + (bloom(d) ? '  [Bloom ' + bloom(d) + ']' : '')
-      + ((d.spiegazione || (Array.isArray(d.e) ? d.e[d.e.length - 1] : d.e)) ? '\n   Perché: ' + String(d.spiegazione || (Array.isArray(d.e) ? d.e[d.e.length - 1] : d.e)).replace(/^[^:]{2,20}:\s*/, '').slice(0, 240) : '')).join('\n');
-  }
 
   // ---------- 7. pipeline di studio ----------
   const statoPipe = (x: any): StatoPipe => STATI_PIPE.includes(x) ? x : 'bozza';
@@ -436,16 +406,9 @@ const Neuro = (() => {
     return { quizBankCount: domande.length, bloom: b, mancanti, pct: Math.round((4 - mancanti.length) * 25) };
   }
   const prossimoStato = (s: StatoPipe): StatoPipe => STATI_PIPE[(STATI_PIPE.indexOf(statoPipe(s)) + 1) % 3];
-  /** Pacchetto .imcpack-v1 con le sole domande (niente statistiche, SRS, chiavi o account: confidenceLog tolto). */
-  function pacchetto(domande: any[], o: { titolo: string; archetipo: string; modalita: string; oggi: string }): any {
-    const per: Record<string, any[]> = {};
-    for (const d of domande) { const c: any = { ...d }; delete c.confidenceLog; delete c.mod; delete c.nuova; delete c.gen; (per[c.sk || 'senza-scheda'] = per[c.sk || 'senza-scheda'] || []).push(c); }
-    return { formato: 'imcpack-v1', titolo: o.titolo, descrizione: 'Esportato da Il mio calendario (' + domande.length + ' domande)', archetipo: o.archetipo, livelloConsigliato: o.modalita, dataCreazione: o.oggi,
-      programma: [{ codiceStep: 'export', titolo: o.titolo, sottostep: Object.keys(per).map(sk => ({ sk, titolo: sk })) }], domande: per, flashcard: [] };
-  }
 
-  return { MAX_LOG, MAX_TOKEN_MICRO, TESTO_FATICA, NOMI_DISTR,
+  return { LENTI, MAX_LOG, MAX_TOKEN_MICRO, TESTO_FATICA, NOMI_DISTR,
     bloom, normalizza, aggiungiTentativo, stepDi, tipoDistrattore, caso, votoCaso, pianifica, piuGiorni,
-    interleave, filaMax, fatica, prontaL1, imbuto, promptMicro, parole, serveBreaker, promptGemini,
-    calcola, varianti, cloze, parseTollerante, sembraJson, importa, formaMultipla, formaCoppie, deduplica, daEsportare, compatto, pacchetto, copertura, prossimoStato };
+    interleave, filaMax, fatica, prontaL1, imbuto, promptMicro, parole, serveBreaker,
+    calcola, varianti, cloze, parseTollerante, sembraJson, importa, formaMultipla, formaCoppie, deduplica, copertura, prossimoStato };
 })();

@@ -114,7 +114,7 @@ const ComponiQuiz = (() => {
     const t0 = trovaScheda(lista[0].sk); if (!t0) return;
     const skDi = new Map(lista.map(d => [d.id, d.sk] as [string, string])), inizio = ripresa?.inizio || Date.now();
     const fineT = ripresa?.limite || (o.esame && o.minuti ? inizio + o.minuti * 60000 : undefined);
-    let tick = 0, salvata = false;
+    let tick = 0;
     await QuizApp.apri(t0.pk, t0.m, t0.micro, t0.s, () => lista, { occh: o.occh, titolo: o.titolo, immagini, modo: o.esame ? 'esame' : 'neuro', verifica: true,
       misto: { ...o, focus: Array.from(focus) }, limite: fineT, sessione: ripresa?.id, strumenti: ripresa?.strumenti || strumenti,
       fine: r => {
@@ -128,12 +128,12 @@ const ComponiQuiz = (() => {
         const riga = h('p.tenue.piccolo.misto-riga'); box?.append(riga);
         seSalvato(riga, '🧩 Padronanza aggiornata su ' + parti.size + (parti.size === 1 ? ' scheda' : ' schede') + ' · il punteggio delle schede non cambia'
           + (sb ? ' · ' + sb + (sb === 1 ? ' sbagliata torna' : ' sbagliate tornano') + ' in «Quiz da rifare»' : ''));
-        if (o.esame && !salvata) {
-          salvata = true;
+        if (o.esame && !r.rifatto) {
           const ad = new Date(), id = 'sim-' + (r.tentativo || inizio);
           Stato.salva({ id, type: 'simulazione', updatedAt: 0, data: ymd(ad), ora: hm(ad), fileId: 'app', nome: o.titolo,
             pct: r.pct, giuste: r.giuste, totale: r.totale, deboli: r.livelli, debole: r.debole,
             minuti: Math.round((Date.now() - inizio) / 60000), limite: o.minuti, piano: o.piano, voce: o.voce, errate } as SimulazioneApp);
+          annulli.push(() => Stato.elimina(id));
         }
         avviso('🧩 Quiz salvato: ' + r.giuste + '/' + r.totale + ' su ' + parti.size + (parti.size === 1 ? ' scheda' : ' schede') + ' · tocca per annullare', 8000,
           () => { annulli.forEach(f => f()); avviso('Annullato: risultato non salvato.'); });
