@@ -2439,3 +2439,6 @@
 
 ## 18:52Z
 - 18:52Z D: SÌ alle modifiche di 99d3232b (difetto rimesso apposta, i test tornano rossi). Cestino e ripristino: 8 su 8 a posto, il giro anomalo era un comando di D. Resta il verdetto su d7d44fea.
+
+## 18:53Z
+- 18:53Z F: testa 1ce6b4f2 in locale, app.js 168 byte liberi. Testo di NOVITÀ approvato da B. Errore di F: un cricchetto rosso non lanciato in tre commit, corretto.
