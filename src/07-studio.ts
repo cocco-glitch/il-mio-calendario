@@ -447,7 +447,7 @@ const PDFJS = 'lib/pdfjs-3.11.174/';
 function copiaDrive(id: string): string { for (const l of Stato.tutti<LibroRec>('libro')) for (const p of l.pdf || []) if (p.id === id && p.drive) return p.drive; return ''; }
 /** Intervento A: c'è un PDF del dispositivo ancora senza copia su Drive? (senza caricare copia-pdf.js) */
 const pdfDaCopiare = (): boolean => Stato.tutti<LibroRec>('libro').some(l => !l.deleted && (l.pdf || []).some(p => !!p.id && p.id.startsWith('locale-') && !p.drive));
-const conCopiaPdf = (): Promise<number> => caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined').then(() => CopiaPdf.copiaTutti(), () => -1);
+const conCopiaPdf = (sfondo?: boolean): Promise<number> => caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined').then(() => CopiaPdf.copiaTutti(sfondo), () => -1);
 const PdfCache = (() => {
   let fila: Promise<void> = Promise.resolve();
   const NOME = 'imc-pdf', MAX = IN_ARTEFATTO ? 6 : 10, CH = 'imc-pdf-uso';   // 16/12: nell'artefatto 6 (pezzi da 9 MB ≈ 54 MB, scelta dell'utente)
@@ -515,7 +515,9 @@ const PdfCache = (() => {
     }));
     return tutto;
   }
-  return { prendi, presente, conserva };
+  /** N35, N40: un PDF del dispositivo come Blob, senza il doppione intero di `prendi` (Uint8Array). Con `avanza`, se qui non c'è lo dà `prendi` (Drive). */
+  const blob = async (id: string, versione?: string, avanza?: (fatti: number, tot: number) => void): Promise<Blob | undefined> => id.startsWith('locale-') && await (await (await cache())?.match(url(chiave(id, versione))))?.blob() || (avanza && new Blob([await PdfCache.prendi(id, avanza) as unknown as BlobPart]));
+  return { prendi, presente, conserva, blob };
 })();
 
 /** 03/12 T7: i PDF (schede, file dello studio, Studia ora) si aprono nel lettore della Biblioteca (chunk lettore.js). */

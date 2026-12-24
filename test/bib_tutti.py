@@ -3,6 +3,9 @@
 - T2 tutti meno 3, «Nel cestino»: restano i 3; «Annulla» rimette gli altri, uguali a prima e nella stessa cartella, anche dopo la riapertura; tempi con 37 e con 300 libri (CPU 4x);
 - T3 un libro con 37 file: gli stessi tasti per i suoi file, e «Annulla» li rimette nello stesso ordine;
 - T4 360 px e testo 1 e 1,5: niente fuori dallo schermo, tasti che si toccano, «Annulla» visibile senza scorrere.
+- T5 i libri coi numeri in ordine: «Lecture 2» prima di «Lecture 10».
+- T6 scelti ma nascosti da una ricerca: la barra li conta e il cestino chiede conferma;
+- T7 svuotata una cartella intera, «Annulla» la riapre.
 Percorso in Chromium: Biblioteca › Fisica › Seleziona › Seleziona tutti › Nel cestino › Annulla. Dati inventati, fisica ed economia, IT ed EN. Simulati: niente rete (servizi esterni bloccati)."""
 import os
 from playwright.sync_api import sync_playwright
@@ -37,6 +40,7 @@ CLIC = "[...document.querySelectorAll('button')].find(b => b.textContent.trim().
 with sync_playwright() as p:
     b = p.chromium.launch()
     pg = pagina(b, 37); prima = pg.evaluate(FOTO)
+    o = pg.locator('.bib-riga .bib-tit').all_inner_texts(); o = [int(x.split()[-1]) for x in o if 'Lecture' in x] + [int(x.split()[-1]) for x in o if 'Lezione' in x]; ok(o == list(range(2, 37, 2)) + list(range(1, 38, 2)), 'T5 libri in ordine di numero: 2 prima di 10 (%s…)' % o[:6])
     ok(pg.locator('button', has_text='Seleziona tutti').count() == 0, 'T1 senza «Seleziona» il tasto non c’è')
     pg.get_by_role('button', name='Seleziona', exact=True).click(); t = tasto(pg, 'tutti (').inner_text(); tasto(pg, 'tutti (').click()
     ok(t == 'Seleziona tutti (37)' and pg.evaluate(SCELTI) == 37 and pg.evaluate("() => BibliotecaPagina.stato.scelti.has('S1')") is False and tasto(pg, 'tutti (').inner_text() == 'Togli tutti (37)', 'T1 cartella Fisica: 37 libri, non quello della cartella Laboratorio («%s» → «%s», %d)' % (t, tasto(pg, 'tutti (').inner_text(), pg.evaluate(SCELTI)))
@@ -75,5 +79,23 @@ with sync_playwright() as p:
             if os.environ.get('FOTO'): pg.screenshot(path='%s/bibtutti-%s-%s.png' % (os.environ['FOTO'], scala, passo))
             tasto(pg, 'tutti (').click()
         pg.context.close()
+
+    # T6 (24/12, rilievo di D): la scelta sopravvive alla ricerca, quindi «Nel cestino» prende anche libri che non si vedono: la barra lo dice e chiede conferma
+    for scala in (1, 1.5):
+        pg = pagina(b, 37, scala); prima = pg.evaluate(FOTO); via = "() => Stato.tutti('libro').filter(l => (l.pdfCestino || []).length).length"; barra = lambda: pg.locator('.bib-sel b').inner_text(); giu = lambda: pg.locator('.bib-sel button', has_text='Nel cestino').click()
+        cerca = lambda q, n: (pg.locator('input[type=search]').first.fill(q), pg.wait_for_function("n => document.querySelectorAll('.bib-riga').length === n", arg=n))
+        pg.get_by_role('button', name='Seleziona', exact=True).click(); tasto(pg, 'tutti (').click(); ok(barra() == '37 libri selezionati', 'T6 testo %s: tutti a schermo, la barra non parla di nascosti (%s)' % (scala, barra()))
+        cerca('Lecture 1', 5); ok(barra() == '37 libri selezionati, 32 non visibili qui', 'T6 testo %s: dopo la ricerca la barra conta i nascosti (%s)' % (scala, barra()))
+        giu(); d = pg.locator('.dialogo'); d.wait_for(); m = d.inner_text(); r = d.bounding_box()
+        ok('Spostare nel cestino 37 libri?' in m and '32 non sono visibili in questo elenco.' in m and pg.evaluate(via) == 0 and r['x'] >= 0 and r['x'] + r['width'] <= 360 and pg.evaluate('document.documentElement.scrollWidth') <= 360, 'T6 testo %s: prima chiede, senza cestinare niente (%s)' % (scala, m.replace('\n', ' / ')))
+        d.get_by_role('button', name='Annulla').click(); d.wait_for(state='detached'); ok(pg.evaluate(via) == 0 and pg.evaluate(SCELTI) == 37 and pg.evaluate(FOTO) == prima, 'T6 testo %s: con «Annulla» non cambia niente e la scelta resta' % scala)
+        giu(); d.wait_for(); d.get_by_role('button', name='Nel cestino').click(); pg.wait_for_function("() => Stato.tutti('libro').filter(l => (l.pdfCestino || []).length).length === 37"); ok(pg.locator('.bib-msg span').first.inner_text().startswith('37 libri (37 PDF) nel cestino') and pg.evaluate(SCELTI) == 0, 'T6 testo %s: con «Nel cestino» vanno tutti e 37' % scala); pg.context.close()
+    pg = pagina(b, 37); pg.get_by_role('button', name='Seleziona', exact=True).click(); pg.get_by_label('Seleziona il libro Lecture 2', exact=True).check(); pg.locator('input[type=search]').first.fill('Lezione 7'); pg.wait_for_function("() => document.querySelectorAll('.bib-riga').length === 4")
+    m = pg.locator('.bib-sel b').inner_text(); pg.locator('.bib-sel button', has_text='Nel cestino').click(); pg.locator('.dialogo').wait_for(); d = pg.locator('.dialogo').inner_text(); ok(m == '1 libro selezionato, 1 non visibile qui' and 'Spostare nel cestino 1 libro?' in d and '1 non è visibile in questo elenco.' in d, 'T6 al singolare (%s / %s)' % (m, d.replace('\n', ' / '))); pg.context.close()
+
+    # T7 (24/12, rilievo di D): una cartella nata dalla materia sparisce quando si svuota; «Annulla» deve riaprirla coi suoi libri
+    pg = pagina(b, 37); prima = pg.evaluate(FOTO); qui = pg.locator('.bib-centro').get_attribute('data-qui'); pg.get_by_role('button', name='Seleziona', exact=True).click(); tasto(pg, 'tutti (').click(); pg.locator('.bib-sel button', has_text='Nel cestino').click()
+    pg.locator('.bib-msg button', has_text='Annulla').wait_for(); ok(pg.locator('.dialogo').count() == 0, 'T7 se i libri si vedono tutti non chiede niente'); pg.locator('.bib-msg button', has_text='Annulla').click(); pg.wait_for_function("() => /Ripristinati/.test(document.querySelector('.bib-msg')?.textContent || '')")
+    dopo = pg.locator('.bib-centro').get_attribute('data-qui'); ok(qui and dopo == qui and pg.locator('.bib-riga').count() == 37 and pg.evaluate(FOTO) == prima and not pg.pe, 'T7 dopo «Annulla» si torna nella cartella con i 37 libri (%s → %s, %d)' % (qui, dopo, pg.locator('.bib-riga').count())); pg.context.close()
     b.close()
 srv.shutdown(); print('\nTUTTO OK' if not err else '\nERRORI: %d' % len(err)); raise SystemExit(1 if err else 0)

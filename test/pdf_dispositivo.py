@@ -96,6 +96,10 @@ with sync_playwright() as pw:
         if not guasti: ok(S['pill'] == ['Copio su Drive · 1 di 1 · %d%%' % x for x in (0, 42, 84)], 'percentuale a vista, e alla fine sparisce (%s)' % S['pill'])
         ctx.close()
 
+    # 24/12 (D): «Prepara» e la copia dopo la sincronizzazione sullo stesso libro, su un Drive che risponde 400 a un pezzo già arrivato: senza il turno unico fallivano tutte e due
+    ctx, pg = pagina(); pg.evaluate(LIBRO); pg.evaluate(FINTO, []); r = pg.evaluate("""async () => { const passi = [], p = Stato.prendi('lib-g').pdf[0]; await Promise.all([Schermo.turno(() => CopiaPdf.copiaUno(Stato.prendi('lib-g'), p.id, (x, t) => passi.push(Math.round(x / t * 100)))), CopiaPdf.copiaTutti(true)]);
+      return [__S.file.length, __S.log.length, passi, !!Stato.prendi('lib-g').pdf[0].drive]; }"""); ok(r == [1, 4, [0, 42, 84], True], '«Prepara» e copia insieme, Drive severo: un file solo, nessun pezzo mandato due volte, percentuale anche per chi prepara (%s)' % r); ctx.close()
+
     # ---------- scarico che non risponde ----------
     ctx, pg = pagina(); r = pg.evaluate("""async () => { const vero = setTimeout; window.setTimeout = (f, t, ...a) => vero(f, t === 6e4 ? 300 : t, ...a); Drive.per = () => Drive; const prova = (pezzi, ogni) => { Drive.firma = async (u, o) => /alt=media/.test(u) ? new Response(new ReadableStream({ async start(c) { o.signal.addEventListener('abort', () => c.error(o.signal.reason)); for (let i = 0; i < pezzi; i++) { await new Promise(r => vero(r, ogni)); c.enqueue(new Uint8Array(10)); } if (pezzi > 5) c.close(); } })) : new Response('{}'); return PdfCache.prendi('drv' + pezzi, undefined, 'v').then(b => b.length, e => e.name); };
       return [await prova(2, 50), await prova(8, 150)]; }"""); ok(r == ['TimeoutError', 80], 'scarico muto fermato; uno lento, ma vivo, arriva in fondo anche oltre il limite (%s)' % r); ctx.close()

@@ -452,7 +452,7 @@ const Drive = (() => {
         // v0.57 (A14): immagini incorporate → archivio allegati (prima di ricaricare dati.json, così il file resta leggero)
         if (giro === 0 && typeof Allegati !== 'undefined') { try { await Allegati.migra(); if (!solaLettura) await Allegati.caricaInAttesa(); } catch (e) { console.warn('Allegati: sync rimandata', e); } }
         if (scollegato && !solaLettura) { if (pdfDaCopiare()) await conCopiaPdf(); await Privacy.conProteggi().then(() => Proteggi.caricaAudio(), () => 0); }
-        else if (giro === 0 && !solaLettura && pdfDaCopiare()) void conCopiaPdf();   // intervento A: PDF del dispositivo → «Biblioteca app» (in parallelo: un libro grande non ferma la sync)
+        else if (giro === 0 && !solaLettura && pdfDaCopiare()) void conCopiaPdf(true);   // intervento A: PDF del dispositivo → «Biblioteca app» (in parallelo: un libro grande non ferma la sync)
         if (giro === 0 && !solaLettura) void Privacy.conProteggi().then(() => Proteggi.caricaAudio(), () => 0);   // D: registrazioni audio → «Lezioni audio»
         if (solaLettura) { noto = null; break; }
         // 3. se ho qualcosa di più nuovo del remoto, ricarico

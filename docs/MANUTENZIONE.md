@@ -72,24 +72,24 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 <!-- mappa-chunk: generata da chunks.json con `node scripts/mappa-chunk.mjs`; la suite la controlla -->
 | File in `dist/` | Moduli (`src/su-richiesta/07-…`) | Nota |
 |---|---|---|
-| `motore-studio.js` | componiquiz, concetti, copertura, finequiz, finequizui, indicepagine, motorestudio, padronanzaui, sessionestudio, studiaoraui, verificaconcetti | percorso di studio (Studia ora, fine quiz, concetti, padronanza, IndicePagine, Copertura); strumenti-quiz.js lo richiede caricato prima |
+| `motore-studio.js` | componiquiz, concetti, copertura, finequiz, finequizui, indicepagine, motorestudio, paccoquiz, padronanzaui, quizesporta, sessionestudio, studiaoraui, verificaconcetti | percorso di studio (Studia ora, fine quiz, concetti, padronanza, IndicePagine, Copertura); strumenti-quiz.js lo richiede caricato prima |
 | `artefatto.js` | artefatto | 14/12 fusione F1: solo nella build per claude.ai (build-artefatto.mjs), caricato da 09-main se IN_ARTEFATTO: download dal visore; poi Claude e db (F2–F3) |
 | `aiuti.js` | aiuti | redesign blocco 5: aiuti contestuali, caricati dopo il disegno di Oggi e Studio |
 | `domande-ai.js` | aigendomande | 23/12 (spazio in app.js): domande nuove dall'AI, esame alla cieca e coda da approvare, al primo uso |
 | `quiz-creato.js` | quizcreato | 23/12 (spazio in app.js): la scheda di un quiz creato in app, al primo uso |
-| `quiz-scrivi.js` | quizscrivi | 23/12 (spazio in app.js): «Scrivi o importa domande», senza AI, al primo uso |
+| `quiz-scrivi.js` | promptgemini, quizscrivi | 23/12 (spazio in app.js): «Scrivi o importa domande», senza AI, al primo uso |
 | `wind-aspetto.js` | windaspetto | 23/12: aspetto di Wind scelto dallo studente (stile, colori, accessori); solo se ne ha scelto uno o apre «Il tuo Wind» |
 | `suoni.js` | suoni | D2 (03/12): suoni di pannelli, quiz e traguardi, al primo suono |
 | `lezioni-audio.js` | audio | 27/11: lezione audio, caricata al primo uso (lezioneAudio) |
 | `audio-dividi.js` | audiodividi | 24/12: divide un audio lungo senza decodificarlo; uscito da lezioni-audio.js, solo oltre 24 MB o per riascoltare i punti dubbi |
-| `quiz-sessione.js` | quizsessione, risultatoquiz, unita |  |
+| `quiz-sessione.js` | quizsessione, risultatoquiz, unita, giudizioquiz |  |
 | `quiz-configura.js` | configuraquiz |  |
 | `pagina-libro.js` | paginalibro | 16/12 R5: l'unica sorgente delle immagini di pagina dei libri (pagina dal PDF locale o dal pezzo in Claude, JPEG, righe, fascia della figura, ritaglio), per la lezione e la foto nei quiz |
 | `figure-libro.js` | figurelibro | 17/12 (153): figure della pagina ritagliate una per una (operator list di pdf.js e didascalia per riga), posto nella lezione, visore con zoom, figure per Claude; usa pagina-libro.js |
 | `quiz-foto.js` | quizfoto | 16/12 R5: foto della pagina citata dopo la risposta (scheda docs/scouting/2026-12-16-foto-nei-quiz.md), al primo uso |
 | `importa-quiz.js` | importadrive-parti, importaquiz | 23/12 R3 (app.js più leggera): lettura dei pacchetti quiz e «Quiz già pronti»; con strumenti-quiz.js arriva sempre |
 | `quiz-estrai.js` | quizestrai | 16/12 R5 (spazio in app.js): estrazione delle domande da un quiz HTML della banca, al primo download di una scheda |
-| `quiz-calcolatrice.js` | calcolatrice | v0.72: calcolatrice a tasti del quiz, al primo «Calcolo» |
+| `quiz-calcolatrice.js` | calcolatrice | v0.72: calcolatrice a tasti del quiz; 24/12: tutto il pannello «Calcolo» (spazio in quiz-sessione.js), preso all'apertura del quiz |
 | `quiz-pilota.js` | quizpilota | D3 (03/12): pilota del quiz; sempre attivo dal 19/12 |
 | `oggi-pilota.js` | oggipilota | D4 (03/12): pilota di Oggi; sempre attivo dal 19/12 |
 | `carte-pilota.js` | cartepilota, esportamazzo | 22/12: anche l'esportazione di un mazzo (da backup.js, pieno). D5.1 (03/12): pilota delle Flashcard, caricato da oggi-pilota al primo ripasso |
@@ -170,10 +170,10 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `quiz-problemi.js` | problemi | 23/12 (M3): problemi con calcolo, scritti in Crea › Quiz e corretti nel quiz; caricato solo se il quiz ne ha o ne chiede |
 | `quiz-collega.js` | cervellocollega | 22/12: domande di «Collegamento» scritte dall'AI in Crea › Quiz, caricato solo se il quiz ne chiede |
 | `quiz-fatti.js` | cervellofatti | 10/12: variante B «fatti ancorati» del motore quiz (A/B), caricata solo se accesa |
-| `studio-verifica.js` | qualitafontestudio, studioverificaui, condividimazzo, importacarte, numeri | fonti e controllo delle domande in Studio; 23/12 (S2): ospita CondividiMazzo (un mazzo a un compagno, in un file); 24/12: e ImportaCarte (importare flashcard, menu di un mazzo) e Numeri (numeri di una spiegazione contro le pagine; usciti da app.js, li carica la lezione prima di chiamare Wind) |
+| `studio-verifica.js` | qualitafontestudio, studioverificaui, condividimazzo, importacarte, numeri, editordomanda | 24/12 (spazio in app.js): editor di una domanda; fonti e controllo delle domande in Studio; 23/12 (S2): ospita CondividiMazzo (un mazzo a un compagno, in un file); 24/12: e ImportaCarte (importare flashcard, menu di un mazzo) e Numeri (numeri di una spiegazione contro le pagine; usciti da app.js, li carica la lezione prima di chiamare Wind) |
 | `pronuncia.js` | pronuncia | 22/12: come si dicono formule, unità e simboli (Pronuncia); caricato solo a voce accesa |
 | `sessione-studio.js` | sessionestudioui |  |
-| `quiz-perche.js` | quizperche | 14/12 fusione F4: «In una frase: perché è giusta?» dopo ~1 risposta giusta su 5 (auto-spiegazione) |
+| `quiz-perche.js` | quizperche | 14/12 fusione F4: «In una frase: perché è giusta?» dopo ~1 risposta giusta su 5 (auto-spiegazione); 24/12: pannello «Note rapide» (spazio in quiz-sessione.js) |
 | `rituali.js` | rituali | 15/12 fusione F5a: rituali della giornata (mattino, chiusura serale spostata da app.js, richiamo serale, serie, concentrazione) |
 | `richiamo.js` | richiamo | 14/12 fusione F4: foglio del richiamo finale (uscito da sessione-studio.js) con la domanda d'esame che diventa flashcard |
 | `preparazione.js` | preparazione |  |

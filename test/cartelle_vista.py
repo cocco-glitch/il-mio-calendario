@@ -12,6 +12,7 @@ DATI = """async z => { document.querySelectorAll('.aiuto, .foglio-sfondo').forEa
   await l('l1', 'Cell biology', 'Biologia'); await l('l2', 'Biologia vegetale', 'Biologia'); await l('l3', 'Storia romana', 'Storia', { pdf: [{ id: 'locale-abc', nome: 's.pdf', versione: 'abc', pagine: 5 }] }); vai('biblioteca'); }"""
 TITOLI, LARGO = "() => [...document.querySelectorAll('.bc-cart')].map(x => [x.querySelector('.bib-tit').textContent, x.querySelector('.bib-sotto').textContent])", "() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.pagina.bib *, .foglio *')].every(x => x.getBoundingClientRect().right <= innerWidth + 1)"
 TOCCHI = "() => [...document.querySelectorAll('.bc-cart, .bc-perc button, .bc-nuova, .bib-apri, .foglio .bc-riga')].filter(x => x.offsetParent && x.getBoundingClientRect().height < 43.5).map(x => x.textContent)"
+ARCHIVIO = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'novita_archivio.json'), encoding='utf-8').read()   # le novità più vecchie passano lì (rotazione, vedi mascotte_novita.py)
 with sync_playwright() as p:
     b = p.chromium.launch()
     for w, h, z in ((360, 780, 1), (360, 780, 1.25), (390, 844, 1), (402, 874, 1), (412, 915, 1), (430, 932, 1), (1024, 768, 1)):
@@ -51,6 +52,6 @@ with sync_playwright() as p:
         pg.locator('.bc-perc .tendina-btn').click(); v = pg.locator('.tendina-menu button').all_inner_texts(); pg.get_by_role('menuitem', name='Lezioni').click(); pg.wait_for_function("() => document.querySelector('.bv-viste').textContent.includes('Lezioni')"); ok(a < 60 * z and v == ['Biologia', 'Lezioni', 'Oggi', 'Cinque'] and pg.evaluate(LARGO), n + 'percorso al 6° livello in una riga (%d px), «…» apre quelli in mezzo (%s)' % (a, v))
         # G, I
         ai_libri(pg, 'Cell biology'); pg.locator('.bib-apri', has_text='Cell').click(); s = pg.locator('.bib-scheda', has_text='Cartella').first.inner_text(); ok('Biologia › Lezioni › Oggi' in s and 'Sposta in…' in s, n + 'G la scheda del libro dice il percorso e lo sposta (%s)' % s.replace('\n', ' '))
-        g = pg.evaluate("async () => { await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); return [Aiuti.guida(), Aiuti.novita()]; }"); ok('trascinalo' in g[0] and 'cartelle e sottocartelle' in g[1], n + 'I Wind sa spiegarlo'); ok(not pe, n + 'nessun errore di pagina %s' % pe[:2]); c.close()
+        g = pg.evaluate("async () => { await caricaChunk('aiuti.js', () => typeof Aiuti !== 'undefined'); return [Aiuti.guida(), Aiuti.novita()]; }"); ok('trascinalo' in g[0] and '«Sposta in…»' in g[0] and 'cartelle e sottocartelle' in g[1] + ARCHIVIO, n + 'I Wind sa spiegarlo'); ok(not pe, n + 'nessun errore di pagina %s' % pe[:2]); c.close()
     b.close()
 print('\n' + ('TUTTO OK' if not err else '%d ERRORI' % len(err))); raise SystemExit(1 if err else 0)

@@ -6,12 +6,10 @@
 // La copia si riconosce dall'impronta (appProperties.imcHash): due dispositivi o un giro interrotto non creano doppioni.
 // =====================================================================
 const CopiaPdf = (() => {
-  let corsa: Promise<number> | null = null;
+  let corsa: Promise<number> | null = null, subito = false, sveglia = (): void => undefined;
   /** PDF del dispositivo senza copia su Drive (solo libri non eliminati). */
   function daCopiare(): { l: LibroRec; p: PdfLibro }[] {
-    const v: { l: LibroRec; p: PdfLibro }[] = [];
-    for (const l of Stato.tutti<LibroRec>('libro')) if (!l.deleted) for (const p of l.pdf || []) if (p.id && p.id.startsWith('locale-') && !p.drive) v.push({ l, p });
-    return v;
+    return Stato.tutti<LibroRec>('libro').filter(l => !l.deleted).flatMap(l => (l.pdf || []).filter(p => p.id?.startsWith('locale-') && !p.drive).map(p => ({ l, p })));
   }
   async function giaSuDrive(D: typeof Drive, hash: string, cart: string): Promise<string> {
     const r = await D.api('files', { query: { q: "appProperties has { key='imcHash' and value='" + hash + "' } and '" + cart + "' in parents and trashed = false", fields: 'files(id)', spaces: 'drive' } });
@@ -19,7 +17,7 @@ const CopiaPdf = (() => {
   }
   const rifiuto = async (r: Response) => new Error('Drive ' + r.status + ': ' + (await r.text()).slice(0, 200));
   const PEZZO = 4194304, aperte = new Map<string, string>();   // caricamenti cominciati e non finiti (impronta + cartella → indirizzo dato da Drive), finché l'app è aperta
-  type Avanza = (q: number) => void;
+  type Avanza = (fatti: number, tot: number) => void;
   /** Caricamento a riprese (Drive v3), a pezzi da 4 MB: caduta la rete, la volta dopo si chiede a Drive dov'era arrivato e si continua (24/12, N35). Il file nasce solo
    *  con l'ultimo pezzo: uno interrotto non lascia niente. Un pezzo ha 2 minuti; il file intero nessun limite. */
   async function carica(D: typeof Drive, nome: string, dati: Blob, hash: string, cart: string, avanza?: Avanza): Promise<string> {
@@ -36,7 +34,7 @@ const CopiaPdf = (() => {
       aperte.set(k, dove); r = null;
     }
     while (!r?.ok) {
-      const a = Math.min(da + PEZZO, N); if (N > PEZZO) avanza?.(da / N);
+      const a = Math.min(da + PEZZO, N); if (N > PEZZO) avanza?.(da, N);
       r = await manda(dati.slice(da, a), da + '-' + (a - 1));
       if (r.status === 308) { const x = arrivati(r, a); if (x <= da) throw new Error('Drive 503: nessun byte arrivato'); da = x; }
       else if (!r.ok) { if (r.status < 500 && r.status !== 429 && r.status !== 401) aperte.delete(k); throw await rifiuto(r); }
@@ -45,33 +43,39 @@ const CopiaPdf = (() => {
   }
   /** Copia un PDF e scrive l'id nel libro. Restituisce la grandezza se la copia è nuova, se no 0. */
   async function copia(D: typeof Drive, l: LibroRec, p: PdfLibro, avanza?: Avanza): Promise<number> {
-    const hash = p.versione || p.id!.slice(7), c = await caches.open('imc-pdf').then(c => c.match(location.origin + '/__pdf/' + encodeURIComponent(p.id! + (p.versione ? '@' + p.versione : ''))));   // solo dalla cache: altrove i byte non ci sono
-    if (!c) throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.');
-    const dati = await c.blob(), cart = await D.sottocartella('Biblioteca app'), id = await giaSuDrive(D, hash, cart) || await carica(D, p.nome, dati, hash, cart, avanza);
+    if (Stato.prendi<LibroRec>(l.id)?.pdf.find(x => x.id === p.id)?.drive) return 0;   // copiato mentre si aspettava il turno
+    const hash = p.versione || p.id!.slice(7), dati = await PdfCache.blob(p.id!, p.versione);   // solo dalla cache: altrove i byte non ci sono
+    if (!dati) throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.');
+    const cart = await D.sottocartella('Biblioteca app'), id = await giaSuDrive(D, hash, cart) || await carica(D, p.nome, dati, hash, cart, avanza);
     const ora = Stato.prendi<LibroRec>(l.id), q = ora && (ora.pdf || []).find(x => x.id === p.id);
     if (!ora || !q || q.drive) return 0;
     q.drive = id; Stato.salva(ora); return dati.size;
+  }
+  /** La copia dopo la sincronizzazione parte quando l'app non sta lavorando (coda, aggiunte, qui o in un'altra scheda). Chi esce o cancella i dati non aspetta (`subito`). */
+  async function libera(): Promise<void> {
+    for (;;) { await navigator.locks?.request('imc-prepara-claude', { mode: 'shared' }, () => undefined); if (subito || !Schermo.occupato()) return; await new Promise(k => setTimeout(k, 1000)); if (subito) return; }
   }
   async function giro(): Promise<number> {
     const lista = daCopiare(), D = Drive.per();
     if (!lista.length || IN_ARTEFATTO || !Drive.collegato) return lista.length;   // nell'artefatto Drive è in sola lettura (F3)
     let fatti = 0; const pill = h('div.audio-pillola.lavora', { role: 'status', 'data-copia-pdf': '' }, h('span.audio-giro'), h('span.audio-stato'));
-    const mostra = (i: number, q: number) => { if (!pill.isConnected) impila(pill); pill.lastElementChild!.textContent = 'Copio su Drive · ' + (i + 1) + ' di ' + lista.length + ' · ' + Math.round(q * 100) + '%'; };
+    const mostra = (i: number, x: number, t: number) => { if (!pill.isConnected) impila(pill); pill.lastElementChild!.textContent = 'Copio su Drive · ' + (i + 1) + ' di ' + lista.length + ' · ' + Math.round(x / t * 100) + '%'; };
     for (const [i, { l, p }] of lista.entries()) {
       try {
         // 24/12 (D): la preparazione in sottofondo passa dalla fila di PreparaTutti, un PDF alla volta. Prima 5 PDF appena aggiunti si lavoravano, e stavano in memoria, tutti insieme
-        if (await copia(D, l, p, q => mostra(i, q)) > 9e6) void caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined').then(() => PreparaTutti.libro(l)).catch(e => console.warn('[CopiaPdf] preparazione per Claude', e));
+        if (!subito) await Promise.race([libera(), new Promise<void>(k => { sveglia = k; })]);
+        if (await Schermo.durante(Schermo.turno(() => copia(D, l, p, (x, t) => mostra(i, x, t)))) > 9e6) void caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined').then(() => PreparaTutti.libro(l)).catch(e => console.warn('[CopiaPdf]', e));
         fatti++;
       } catch (e) { console.warn('CopiaPdf: «' + p.nome + '» resta solo su questo dispositivo', e); }
     }
-    pill.remove(); if (fatti) avviso(fatti === 1 ? '1 PDF della Biblioteca copiato su Drive.' : fatti + ' PDF della Biblioteca copiati su Drive.');
+    pill.remove(); if (fatti) avviso(fatti + ' PDF della Biblioteca ' + (fatti === 1 ? 'copiato' : 'copiati') + ' su Drive.');
     return lista.length - fatti;
   }
   /** Copia i PDF che mancano (un giro alla volta); restituisce quanti restano solo su questo dispositivo. */
-  function copiaTutti(): Promise<number> { return corsa || (corsa = Schermo.durante(giro()).finally(() => { corsa = null; })); }
-  /** Un PDF solo, per chi lo prepara (PreparaTutti): se è già in viaggio con gli altri si aspetta, poi si copia questo. */
+  function copiaTutti(sfondo?: boolean): Promise<number> { if (!sfondo) { subito = true; sveglia(); } return corsa || (corsa = giro().finally(() => { corsa = null; subito = false; })); }
+  /** Un PDF solo, per chi lo prepara (PreparaTutti, che ha già il turno: qui non si aspetta `corsa`, che aspetterebbe noi). */
   async function copiaUno(l: LibroRec, id: string, avanza?: Avanza): Promise<void> {
-    await corsa; const x = Stato.prendi<LibroRec>(l.id), p = x?.pdf.find(y => y.id === id); if (x && p && !p.drive) await copia(Drive.per(), x, p, avanza);
+    const x = Stato.prendi<LibroRec>(l.id), p = x?.pdf.find(y => y.id === id); if (x && p && !p.drive) await copia(Drive.per(), x, p, avanza);
   }
-  return { copiaTutti, copiaUno, daCopiare };
+  return { copiaTutti, copiaUno };
 })();

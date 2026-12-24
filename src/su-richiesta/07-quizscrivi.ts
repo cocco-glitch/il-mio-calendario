@@ -180,7 +180,7 @@ const QuizScrivi = (() => {
     const breaker = h('div');
     const generaAI = async () => {
       const n = Math.max(1, Math.min(60, parseInt(nAI.value, 10) || 10)), arg = titolo.value.trim() || step.value.trim() || 'il testo incollato';
-      const prompt = Neuro.promptGemini({ argomento: arg, materia: materia.value || undefined, archetipo: Dominio.archetipoMateria(codMat()), n, testo: testo.value.trim() || undefined, stepId: step.value.trim() || undefined });
+      const prompt = promptGemini({ argomento: arg, materia: materia.value || undefined, archetipo: Dominio.archetipoMateria(codMat()), n, testo: testo.value.trim() || undefined, stepId: step.value.trim() || undefined });
       svuota(breaker);
       if (Neuro.serveBreaker(n) && !Dominio.senzaAI() && IA.unaChiave) {
         CreaQuiz.daTesto({ argomento: arg, materia: materia.value, testoIncollato: testo.value.trim(), nMcq: n, nFill: 0, pianoId: pre.pianoId, voceId: pre.voceId });

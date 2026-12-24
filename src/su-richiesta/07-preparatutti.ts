@@ -28,12 +28,14 @@ const PreparaTutti = (() => {
    *  dispositivo, testo salvato (quello che leggono giornata, quiz e lettore in Claude), oltre 9 MB i blocchi delle figure. */
   async function fai(l: LibroRec, passo: (s: string) => void): Promise<void> {
     await caricaFontiDrive();
+    const conta = (s: string) => (x = 0, t = 0) => passo(s + '… ' + (t ? Math.round(x / t * 100) + '%' : ''));   // quanto manca, se la grandezza è nota
     const ps = l.pdf.filter(p => p.id), conPezzi = () => caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined');
     for (const [i, p0] of ps.entries()) {
       const nome = '«' + p0.nome + '»' + (ps.length > 1 ? ' (' + (i + 1) + '/' + ps.length + ')' : ''), qui = p0.id!.startsWith('locale-');
       if (qui && !p0.drive) {
-        passo('Copio ' + nome + ' su Drive…'); await caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined');
-        await CopiaPdf.copiaUno(l, p0.id!, q => passo('Copio ' + nome + ' su Drive… ' + Math.round(q * 100) + '%')).catch(e => { if (!/^\w+: PDF locale/.test(e)) throw e; });
+        const su = conta('Copio ' + nome + ' su Drive'); su();
+        await caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined');
+        await CopiaPdf.copiaUno(l, p0.id!, su).catch(e => { if (!/^\w+: PDF locale/.test(e)) throw e; });
       }
       const p = libro(l.id)?.pdf.find(x => x.id === p0.id) || p0, id = qui ? p.drive : p.id;
       if (!id) throw Object.assign(new Error(nome + ' è solo su un altro dispositivo: preparalo da lì.'), { name: 'Altrove' });
@@ -44,10 +46,10 @@ const PreparaTutti = (() => {
       const gia = (await FontiStudioDrive.leggibili([{ ...l, pdf: [{ ...p, drive: id, driveModificato: f.modificato, byte: 0 }] }])).n === 1;
       await segna(l, p.id!, { driveModificato: f.modificato, byte });   // senza ridisegno: l'avanzamento resta a vista
       if (!gia || grande && !await conPezzi().then(() => PdfPezzi.completi(f, byte))) {
-        // 24/12 (D): di un PDF del dispositivo si usano i byte che ci sono già (stanno in cache con la loro versione). Prima si riscaricava da Drive appena copiato
-        const b = new Blob([await PdfCache.prendi(p.id!, (x, t) => passo('Scarico ' + nome + '… ' + (t ? Math.round(x / t * 100) + '%' : '')), qui ? p.versione || p.id!.slice(7) : undefined) as unknown as BlobPart]);
+        // 24/12 (D): di un PDF del dispositivo si usano i byte che ci sono già (stanno in cache con la loro versione). Prima si riscaricava da Drive appena copiato. N40: uno grande si legge a intervalli, mai intero (WebKit, 160 MB: 900 → 670 MB)
+        const b = (await PdfCache.blob(p.id!, p.versione, conta('Scarico ' + nome)))!;
         let testo = gia;
-        if (!gia) { passo('Leggo il testo di ' + nome + '…'); const t = await TestoPdf.tutte(async () => b, 'drv:' + id + '@' + f.modificato, 'eol'); testo = t.some(x => x.trim()); await FontiStudioDrive.salvaTesto(f, t); }
+        if (!gia) { passo('Leggo il testo di ' + nome + '…'); const k = 'drv:' + id + '@' + f.modificato, t = await (grande ? conPezzi().then(() => PdfPezzi.testo(b, k)) : TestoPdf.tutte(async () => b, k, 'eol')); testo = t.some(x => x.trim()); await FontiStudioDrive.salvaTesto(f, t); }
         if (grande) { passo('Preparo le figure di ' + nome + '…'); await conPezzi().then(() => PdfPezzi.prepara(f, b, '', true, true)); await segna(l, p.id!, { figure: f.modificato }); }
         if (!testo) throw new Error('Scansione senza testo: quiz e lezioni non la leggono.');
       } else if (grande) await segna(l, p.id!, { figure: f.modificato });
@@ -60,9 +62,8 @@ const PreparaTutti = (() => {
   }
   /** Tutti i PDF del libro sono pronti nella loro versione: testo e, oltre 9 MB, figure (una ricerca sola). */
   const pronto = (l: LibroRec) => caricaFontiDrive().then(() => FontiStudioDrive.leggibili([l])).then(r => r.di > 0 && r.n === r.di);
-  /** Una fila sola per la coda, il tasto del singolo libro e il sottofondo dopo «Aggiungi»: un PDF alla volta in memoria. */
-  let fila: Promise<unknown> = Promise.resolve();
-  function prepara(l: LibroRec, p: (s: string) => void = () => undefined): Promise<void> { const r = fila.then(() => fai(libro(l.id) || l, p)); fila = r.catch(() => undefined); return r; }
+  /** Un PDF alla volta in memoria: la coda, il tasto del singolo libro, il sottofondo dopo «Aggiungi» e la copia su Drive prendono lo stesso turno, in ordine d'arrivo. */
+  function prepara(l: LibroRec, p: (s: string) => void = () => undefined): Promise<void> { p('Aspetto la copia su Drive…'); return Schermo.turno(() => { p('Preparo…'); return fai(libro(l.id) || l, p); }); }
   const attendi = (ms: number) => new Promise(r => setTimeout(r, ms));
   async function uno(l: LibroRec): Promise<void> {
     for (let i = 0; ; i++) try { return await prepara(l, t => { passo = t.replace(/( di)? «[^»]*»/, ''); mostra(); }); }
@@ -131,7 +132,7 @@ const PreparaTutti = (() => {
     if (!si) { p?.remove(); return; }
     if (!p) { segue ||= Stato.ascolta(mostra); p = h('button.audio-pillola.coda-sottofondo', { type: 'button', 'data-prepara-pillola': '', onclick: () => void porta() }, h('span.audio-giro'), h('span.audio-stato')); impila(p); }
     p.classList.toggle('lavora', gira); const t = gira ? 'Per Claude · ' + ora() : 'Preparazione interrotta · ' + c!.resta.length + (c!.resta.length === 1 ? ' rimasto' : ' rimasti');
-    p.querySelector('.audio-stato')!.textContent = t; p.setAttribute('aria-label', t + '. Tocca per aprire la cartella.');
+    p.querySelector('.audio-stato')!.textContent = t; p.setAttribute('aria-label', t + '. Apre la cartella.');
   }
   /** Riquadro della cartella aperta: la coda, se c'è; se no il tasto col numero dei libri da preparare (una ricerca sola su Drive, ricordata). */
   function riquadro(libri: LibroRec[]): HTMLElement {

@@ -10,6 +10,7 @@ e «Annulla» lasciava l'audio salvato.
 - K un'altra scheda non può trascrivere né buttare la registrazione aperta qui, né quella che si sta trascrivendo; se questa scheda si chiude, l'altra la recupera.
 - L mentre si trascrive, il menu di questa scheda non la offre; finita la trascrizione sì.
 - M lezione in tre parti, app chiusa a metà: il menu ha una voce sola, che le trascrive tutte dall'inizio; «Butta» conta le lezioni e le toglie intere.
+- N permesso del microfono negato (il primo caso di chi installa l'app): lo dice, nessuna pillola, niente in archivio; dato il permesso si registra subito.
 - I una seconda registrazione mentre la prima è aperta: non parte e lo dice; quella in corso non si può trascrivere né buttare dall'elenco. Finita, se ne può fare un'altra.
 Microfono finto di Chromium, distacco e telefonata simulati con gli eventi della traccia; trascrizione e AI sostituite in pagina. Mai provato su iPhone."""
 import os
@@ -110,5 +111,17 @@ with sync_playwright() as p:
     md = pg.evaluate("() => __md"); ok(['numero %d' % (k + 1) in x for k, x in enumerate(md)] == [True] * 3 and ['parte' in x.split('\n')[0] for x in md] == [False, True, True], 'M in ordine dall’inizio'); salvate(pg, [], 'M aggiunte tutte, l’archivio è vuoto'); fine(ctx, pg, 'M')
     ctx, pg = tre(b); pg.locator('.dialogo button', has_text='Butta la registrazione').click(); tocca(pg, 'Butta, non si recupera'); salvate(pg, [], 'M «Butta» toglie la lezione intera'); fine(ctx, pg, 'M')
     b.close()
+    # N: rifiuto vero (NotAllowedError), non simulato. Serve il Chromium completo: quello ridotto risponde «non supportato» anche a permesso dato
+    b = p.chromium.launch(channel='chromium', args=['--use-fake-device-for-media-stream']); ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block'); ctx.add_init_script(SPIA)
+    pg = ctx.new_page(); pg.er = []; pg.on('pageerror', lambda e: pg.er.append(str(e))); pg.goto(URL); pg.wait_for_selector('.tabbar'); cdp = ctx.new_cdp_session(pg); profilo = cdp.send('Target.getTargetInfo')['targetInfo']['browserContextId']
+    def permesso(come): cdp.send('Browser.setPermission', {'permission': {'name': 'microphone'}, 'setting': come, 'origin': BASE.rstrip('/'), 'browserContextId': profilo})
+    permesso('denied'); ok(pg.evaluate("() => navigator.mediaDevices.getUserMedia({ audio: true }).then(() => '', e => e.name)") == 'NotAllowedError', 'N il browser nega davvero il microfono')
+    for k in (1, 2):   # due volte: dopo il primo rifiuto l'app non deve credersi in registrazione
+        pg.evaluate("() => document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove())"); pg.evaluate(APRI); tocca(pg, 'Registra ora')
+        dopo(pg, DICE, 'N permesso negato, tocco %d: lo dice, e dice dove abilitarlo' % k, 'Microfono non consentito: abilitalo nelle impostazioni')
+        ok(pg.evaluate("() => __rec.length") == 0 and pg.evaluate(VISTE) == 0, 'N tocco %d: nessuna pillola che finge di registrare' % k)
+    salvate(pg, [], 'N niente in archivio')
+    permesso('granted'); pg.evaluate(APRI); tocca(pg, 'Registra ora'); dopo(pg, STATI, 'N dato il permesso, registra senza riaprire l’app', 'recording'); ok(pg.evaluate(VISTE) == 1, 'N e la pillola c’è')
+    fine(ctx, pg, 'N'); b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)

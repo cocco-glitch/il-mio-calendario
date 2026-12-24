@@ -102,3 +102,39 @@ function pannelloLettura(d: HTMLElement, pref: PrefQuiz, cambia: (nuove: Partial
     scelta('Nascondi punteggio e tempo medio durante lo studio', 'senzaStat'), scelta('Riduci le animazioni', 'calmo'),
     'vibrate' in navigator && scelta('Vibrazione leggera alla conferma della risposta', 'vibra')]);
 }
+/** «Segnala un problema» su una domanda (24/12: uscito da quiz-sessione.js, al tetto). `fatto` salva, chiude e ridisegna. */
+function pannelloSegnala(d: HTMLElement, x: VoceQuiz, fatto: () => void): void {
+  const tipo = h('select', { 'aria-label': 'Tipo di problema' }, ...['Domanda ambigua', 'Risposta potenzialmente errata', 'Fonte o spiegazione', 'Altro']
+    .map(t => h('option', { value: t }, t))) as HTMLSelectElement;
+  const testo = h('textarea', { rows: 4, 'aria-label': 'Dettagli del problema', value: x.problema?.testo || '' }) as HTMLTextAreaElement;
+  const tasto = (t: string, fai: () => void) => h('button.chip', { type: 'button', onclick: () => { fai(); fatto(); } }, t);
+  tipo.value = x.problema?.tipo || 'Domanda ambigua';
+  d.append(h('p', null, 'Resta salvata in questo tentativo, solo su questo dispositivo.'), tipo, testo,
+    tasto('Salva segnalazione', () => { x.problema = { tipo: tipo.value, testo: testo.value.trim() }; }), tasto('Rimuovi segnalazione', () => { delete x.problema; }));
+}
+/** «Svolgimento»: i passaggi, bloccati dopo la consegna. */
+function pannelloSvolgimento(d: HTMLElement, x: VoceQuiz, consegnato: () => boolean, salva: () => void, stato: HTMLElement): void {
+  const campo = h('textarea', { rows: 10, 'aria-label': 'Passaggi dello svolgimento', value: x.svolgimento || '', oninput: () => {
+    if (consegnato()) { campo.readOnly = true; campo.value = x.svolgimento || ''; return; }
+    x.svolgimento = campo.value; salva();
+  } }) as HTMLTextAreaElement;
+  d.append(h('p.tenue.piccolo', null, 'Qui i passaggi; la risposta da consegnare va sotto la domanda.'), campo, stato);
+}
+/** «Domande» e «Rivedi dubbi»: durante il quiz porta alla domanda, a quiz finito la mostra con la risposta e il motivo dell'errore. */
+function pannelloDomande(d: HTMLElement, s: StatoQuiz, soloDubbi: boolean, risposta: (x: VoceQuiz) => boolean, causa: (x: VoceQuiz, d: HTMLElement) => void, vai: (i: number) => void): void {
+  s.P.forEach((x, i) => {
+    const dubbia = x.segnata || x.cert === 1 || x.cert === 2 || !!x.problema;
+    if (soloDubbi && !dubbia) return;
+    const et = (i + 1) + ' · ' + (x.annullata ? 'Annullata' : risposta(x) ? 'Risposta salvata' : 'Da completare') + (dubbia ? ' · Dubbio' : '') + ' · ' + testoPiano(x.d.q);
+    if (!s.finito) d.appendChild(h('button.chip', { type: 'button', onclick: () => vai(i) }, et));
+    else {
+      const det = h('details', null, h('summary', null, et),
+        h('p', null, x.picked === null ? 'Senza risposta' : x.ok ? 'Risposta corretta' : 'Risposta errata'),
+        h('p', null, 'Corretta: ' + (x.d.t === 'mcq' ? x.d.o![0] : x.d.show || 'Vedi rubrica')),
+        h('p', null, [x.d.e].flat().join('\n')));
+      if (x.problema) det.appendChild(h('p', null, 'Segnalazione locale · ' + x.problema.tipo + ': ' + x.problema.testo));
+      if (!x.ok && x.picked !== null) causa(x, det);
+      d.appendChild(det);
+    }
+  });
+}

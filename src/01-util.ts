@@ -249,7 +249,11 @@ const Schermo = (() => {
   }
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden && chi.size) tieni(); });
   const durante = <T>(p: Promise<T>): Promise<T> => { const c = 'lavoro' + ++lavori; tieni(c); return p.finally(() => tieni(c, false)); };
-  return { tieni, durante, occupato: () => chi.size > 0 };
+  /** 24/12 (N40, video dell'utente: iPad, app chiusa 3 s dopo un'aggiunta, con «Prepara tutti» al lavoro e un PDF grande da copiare). Un PDF pesante alla volta in tutta l'app, anche fra
+   *  due schede: copia e preparazione prendono lo stesso lucchetto, che si libera anche dopo un errore. Così due copie dello stesso libro non partono mai insieme (online: 2 file su Drive). WebKit, PDF da 160 MB, il caso del video: pagina 916–1.224 → 715–730 MB. */
+  let coda: Promise<unknown> = Promise.resolve();
+  const turno = <T>(f: () => Promise<T>): Promise<T> => { if (navigator.locks) return navigator.locks.request('imc-pdf-pesante', f) as Promise<T>; const r = coda.then(f); coda = r.catch(() => undefined); return r; };
+  return { tieni, durante, turno, occupato: () => chi.size > 0 };
 })();
 
 /** 17/12 (foto dell'utente da iPad: «Failed to execute 'transaction' on 'IDBDatabase': The database connection is closing»):

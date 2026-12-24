@@ -24,6 +24,12 @@ const PdfPezzi = (() => {
     const d = intervalli(b.size, async (da, a) => new Uint8Array(await b.slice(da, a).arrayBuffer()), no, 65536);
     try { return await Promise.race([d.then(fn), guasto]); } finally { void d.then(x => TestoPdf.chiudi(x), () => undefined); }
   }
+  /** N40 (24/12): testo di tutte le pagine leggendo il PDF a intervalli; resta nella cache di TestoPdf. */
+  async function testo(b: Blob, chiave: string): Promise<string[]> {
+    const gia = await TestoPdf.daCache(chiave, 'eol'); if (gia) return gia;
+    const v = await con(b, async doc => { const v: string[] = []; for (let n = 1; n <= doc.numPages; n++) v.push(await TestoPdf.pagina(doc, n, 'eol')); return v; });
+    await TestoPdf.inCache(chiave, 'eol', v); return v;
+  }
   const pre = (f: F) => 'pezzi-' + f.id + '-' + sha256Hex(f.modificato).slice(0, 8);
   const nomeI = (f: F) => pre(f) + '.json', nomeB = (f: F, n: number) => pre(f) + '.b' + n;
   const motivo = (e: unknown) => String((e as Error)?.message || e).slice(0, 120);
@@ -166,5 +172,5 @@ const PdfPezzi = (() => {
     for (const v of docs.values()) void v.then(x => TestoPdf.chiudi(x), () => undefined);
     docs.clear();
   }
-  return { con, prepara, completi, pagina, indice, chiudi, opz };
+  return { con, testo, prepara, completi, pagina, indice, chiudi, opz };
 })();

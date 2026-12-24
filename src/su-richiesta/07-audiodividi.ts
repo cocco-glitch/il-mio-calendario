@@ -39,15 +39,16 @@ const DividiAudio = (() => {
     }
     const { l, m, moov } = await scatole(b), tk = dentro(m, moov).filter(x => x.t === 'trak'), u = tk.length === 1 ? passoDi(m, tk[0]) : 0;
     if (u) for (const x of l) if (x.t === 'moof') { const f = await leggi(b, x.a, x.z), q = giu(f, { t: '', a: 0, z: f.length }, 'traf tfdt'); if (!q) return null; const n = f[q.a + 8] ? 8 : 4; g.push({ a: x.a, t: num(f, q.a + 12, n), p: q.a + 12, n }); }
-    return l.length ? esito(u, 'mp4') : (b = await telai(b, capo, g), esito(1, 'mpeg', 0));
+    return l.length ? esito(u, 'mp4') : (b = await telai(b, g), esito(1, 'mpeg', 0));
   }
   /** mp3: telai da 26 ms, ognuno con la sua misura in testa e nessuna intestazione del file. Due byte che somigliano a un telaio ci sono in ogni file:
    *  vale solo se ne seguono altri tre uguali per versione e frequenza, entro 64 KB dall'inizio. Un pezzo rovinato si toglie, e l'orario ne tiene conto;
-   *  se si perde più del 2% del file non si taglia: si decodifica.
+   *  se si perde più del 2% del file non si taglia: si decodifica. Ma con forme diverse (file incollati) si taglia sempre: la decodifica si ferma al primo.
+   *  L'etichetta ID3 di un file incollato (titolo, copertina) si salta: non è audio perso e non ha durata.
    *  Rende i soli pezzi buoni: gli inizi in `g` si contano lì. */
-  async function telai(b: Blob, capo: Uint8Array, g: Gruppo[]): Promise<Blob> {
+  async function telai(b: Blob, g: Gruppo[]): Promise<Blob> {
     const pz: Blob[] = [];
-    let a = /ID3/.test(sigla(capo, 0)) ? capo.slice(6, 10).reduce((s, x) => s * 128 + x) + 10 : 0, t = 0, v = new Uint8Array(), da = 0, perso = 0, firma = 0, sec = 0, buono = 0, via = 0, capo0 = 0;
+    let a = 0, salto = 0, t = 0, v = new Uint8Array(), da = 0, perso = 0, firma = 0, sec = 0, buono = 0, via = 0, capo0 = 0;
     const segno = (q: number) => { const x = num(v, q - da, 4); return x & 0x1E0C00 | +((x & 0xC0) > 0x80); };   // versione, frequenza, mono o no
     const misura = (q: number) => {
       const x = num(v, q - da, 4), ver = x >>> 19 & 3, k = x >>> 12 & 15, f = x >>> 10 & 3;
@@ -59,12 +60,16 @@ const DividiAudio = (() => {
     for (; a + 4 <= b.size;) {
       if (a - da + 8192 > v.length && da + v.length < b.size) { v = await leggi(b, a, a + (4 << 20)); da = a; }
       if (!firma || !misura(a)) { firma = segno(a); for (let k = 0, q = a; k < 4 && firma && q + 4 <= b.size; k++) q += misura(q); }
-      if (!firma) { a++; if (perso++ > 65536 && !t) break; continue; }
-      if (!t) buono = via = capo0 = a; else if (perso) { pz.push(b.slice(buono, a - perso)); t += perso * t / (a - perso - via); via += perso; buono = a; }
-      g.push({ a: a - via, t, p: 0, n: 0, f: firma }); a += misura(a); t += sec; perso = 0;
+      if (!firma) {
+        const q = v.slice(a - da + 6, a - da + 10), n = q.reduce((s, x) => s * 128 + x, 0) + 10;
+        if (/^ID3/.test(sigla(v, a - da)) && q.every(x => x < 128) && a + n < b.size) { a += n; salto += n; continue; }
+        a++; if (perso++ > 65536 && !t) break; continue;
+      }
+      if (!t) buono = via = capo0 = a; else if (perso + salto) { const n = perso + salto; pz.push(b.slice(buono, a - n)); t += perso * t / (a - n - via); via += n; capo0 += salto; buono = a; }
+      g.push({ a: a - via, t, p: 0, n: 0, f: firma }); a += misura(a); t += sec; perso = salto = 0;
     }
-    if ((via - capo0 + perso) * 50 > b.size) g.length = 0;
-    return new Blob([...pz, b.slice(buono, a - perso)]);
+    if ((via - capo0 + perso) * 50 > b.size && g.every(x => x.f === g[0].f)) g.length = 0;
+    return new Blob([...pz, b.slice(buono, a - perso - salto)]);
   }
   /** m4a di un registratore (Memo Vocali) o video: un indice unico dice dove sta ogni campione. Ogni parte ha i suoi campioni e l'indice rifatto; solo la traccia audio. */
   async function daIndice(b: Blob, max: number): Promise<Pezzo[] | null> {
