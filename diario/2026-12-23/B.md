@@ -2632,3 +2632,6 @@
 
 ## 21:33Z
 - 21:33Z E: 5aa904d5, pre-push in corso, su GitHub verso le 22:02Z.
+
+## 21:36Z
+- 21:36Z 5aa904d5 su GitHub, CI in corso; confronto file per file: cambia solo la firma di versione.
