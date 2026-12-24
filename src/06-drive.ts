@@ -31,7 +31,7 @@ const HASH_PROPRIETARIO = 'ae2358673e83626852b8dbd471e27abee0c31f1abbf27fb7fb116
 const HASH_AMMESSI = [HASH_PROPRIETARIO];
 /** Secondo account: hash SHA-256 semplice, da rigenerare con il sale quando l'utente dà l'indirizzo (U-129, parziale). */
 const HASH_AMMESSI_SENZA_SALE = ['fce4085ef1d95714e8c92ca2a8fe1ec0080ebcdb6538af6c4fac8e0d06138a1d'];
-/** Costanti di SHA-256, anche per l'impronta a pezzi dei PDF (07-aggiungipdf.ts). */
+/** Costanti di SHA-256, anche per l'impronta a pezzi dei PDF (07-impronta.ts). */
 const SHA_K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
     0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
     0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,

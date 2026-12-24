@@ -17,8 +17,9 @@ const BibliotecaPagina = (() => {
   const pagine = (l: LibroRec) => l.pdf.reduce((s, p) => s + (p.pagine || 0), 0);
   const plur = (n: number, uno: string, piu: string) => n + ' ' + (n === 1 ? uno : piu);
   function dove(l: LibroRec): string {
-    const loc = l.pdf.some(locale), drv = l.pdf.some(p => suDrive(p) || locale(p) && p.drive);   // anche la copia di un PDF del dispositivo
-    return loc && drv ? 'Su questo dispositivo + Drive' : loc ? 'Su questo dispositivo' : drv ? 'Su Drive' : l.pdf.some(altrove) ? 'Su un altro dispositivo' : 'Solo metadati';
+    // 24/12 (D): «+ Drive» solo se ogni PDF ha la sua copia. Una copia che può essere della versione vecchia (6g.1.aa) non conta finché non è riparata
+    const loc = l.pdf.some(locale), tutti = l.pdf.every(p => suDrive(p) || p.drive && !copiaDubbia(p));
+    return loc ? 'Su questo dispositivo' + (tutti ? ' + Drive' : '') : l.pdf.some(suDrive) ? 'Su Drive' : l.pdf.some(altrove) ? 'Su un altro dispositivo' : 'Solo metadati';
   }
   const sotto = (l: LibroRec) => [l.pdf.length + ' PDF', pagine(l) ? pagine(l) + ' pagine' : '', dove(l)].filter(Boolean).join(' · ');
   const conCestino = () => Biblioteca.libri().filter(l => !l.deleted && (l.pdfCestino || []).length > 0);

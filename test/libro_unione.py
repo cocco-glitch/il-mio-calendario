@@ -4,6 +4,7 @@ si uniscono (UnioneLibro, src/07-unionelibro.ts), non «vince l'ultimo». Prima,
 - L3 eliminato per sempre: non torna dall'altra copia; ricaricato apposta torna e resta; a pari data vince «rimesso»; due elenchi pieni; L4 cestino, ripristino,
   lettura fatta dopo sull'altra; L5 numerazione: un blocco solo, la copia che ne sa di più, mai quella di una versione sostituita, scelta esplicita rispettata;
 - L6 versioni nuove dei PDF; L7 casi generati con seme fisso: tre copie in ordine sparso, stesso record per tutte, updatedAt fermo, niente perso, niente risorto;
+- L10 (24/12) la copia su Drive di una versione sostituita non si perde e non passa alla nuova;
 - L8 lapide, account diverso, record malformato, «Solo mancanti» e «Ripristina»: come prima; il conto dell'import dice «aggiornato»;
 - L9 due dispositivi veri con un Drive finto, con l'eliminazione per sempre dalla Biblioteca. Dati sintetici (più materie, IT e EN). Simulati: Drive e accesso."""
 import json, os
@@ -78,6 +79,14 @@ with sync_playwright() as p:
       const dr = (v, x) => ({ nome: 'Economics.pdf', id: '1Drive', versione: v, pagine: 90, ...x }), d0 = ora(nuovo(undefined, dr('2026-01'), T), T), d1 = ora(nuovo(d0, dr('2026-02'), T + H), T + H), z = U(d1, ora({ ...d0, preferito: true }, T + 3 * H)); out.drive = z.pdf[0].versione === '2026-02' && z.pdf.length === 1;
       const c = cp(base), e = ora({ ...cp(base), preferito: false }, T + H); c.pdf[0].drive = 'copia-su-drive'; delete e.pdf[0].pagine; const k = U(c, e); out.campi = k.pdf[0].drive === 'copia-su-drive' && k.pdf[0].pagine === 300;
       const parti = (l, da, i, q) => nuovo(l, pdf('Cellula ' + da + '.pdf', i, { segmentoDa: da }), q), s0 = parti(undefined, 1, 20, T), sA = ora(parti(s0, 601, 22, T + H), T + H), sB = ora(parti(s0, 301, 21, T + 2 * H), T + 2 * H); out.parti = [U(sA, sB), U(ora(sA, T + 9 * H), sB)].every(z => z.pdf.map(x => x.segmentoDa).join() === '1,301,601'); return out; }""")
+    x = pg.evaluate("""() => { const { cp, T, H, eq, U, pdf, nuovo, ora, base } = B, out = {}, senza = cp(base), con = ora(cp(base), T + 9 * H); con.pdf[0].drive = 'copia-1'; con.pdf[0].byte = 5; const p1 = l => l.pdf[0], v = (l, i) => (p1(l).precedenti || []).find(x => x.id === pdf('', i).id);
+      const a = ora(nuovo(cp(con), pdf('Cellula.pdf', 8), T + H), T + H); out.nuova = p1(a).drive === undefined && p1(a).byte === undefined && v(a, 1).drive === 'copia-1' && v(a, 1).nome === 'Cellula.pdf' && a.pdf[1].id === pdf('', 3).id;
+      const b = ora(nuovo(senza, pdf('Cellula.pdf', 8), T + H), T + H), u = U(b, con); out.dopo = p1(u).drive === undefined && v(u, 1).drive === 'copia-1' && v(u, 1).quando === T + H && eq(u, U(con, b)) && eq(U(u, b).pdf, u.pdf) && eq(U(u, con).pdf, u.pdf);   // copiata su Drive da un dispositivo mentre l'altro la sostituiva
+      const c = ora(nuovo(cp(base), pdf('Cellula.pdf', 9), T + 2 * H), T + 2 * H); p1(b).drive = 'copia-8'; const w = U(b, c); out.due = p1(w).id === pdf('', 9).id && p1(w).drive === undefined && v(w, 8).drive === 'copia-8' && eq(w, U(c, b)) && eq(U(w, b).pdf, w.pdf) && eq(U(U(w, con), b).pdf, U(w, U(con, b)).pdf);
+      const vecchio = cp(b); delete v(vecchio, 1).nome; out.prima = v(U(vecchio, u), 1).drive === 'copia-1' && eq(U(vecchio, u).pdf, U(u, vecchio).pdf);   // voce scritta dalla versione di prima dell'app
+      const d1 = ora(nuovo(undefined, { nome: 'Economics.pdf', id: '1Drive', versione: 'a', pagine: 90 }, T), T), d2 = nuovo(cp(con), { nome: 'Cellula.pdf', id: '2Drive', versione: 'b', drive: 'copia-1', byte: 5 }, T + H); const f1 = pdf('Cellula.pdf', 1), t1 = ora(nuovo(a, f1, T + 3 * H), T + 3 * H), z1 = U(t1, ora({ ...cp(a), preferito: true }, T + 8 * H)); out.torna = p1(t1).drive === 'copia-1' && p1(t1).precedenti.map(x => x.id).join() === pdf('', 8).id && p1(z1).id === f1.id && !v(z1, 1) && z1.preferito && eq(z1, U(ora({ ...cp(a), preferito: true }, T + 8 * H), t1));
+      out.drive = p1(d2).drive === undefined && p1(d2).byte === undefined && p1(d2).pagine === undefined && p1(nuovo(d1, { nome: 'Economics.pdf', id: '1Drive', versione: 'a' }, T)).pagine === 90; return out; }""")
+    ok(all(x.values()), 'L10 la copia su Drive resta alla sua versione, non passa alla nuova, nei due ordini (%s)' % x)
     ok(all(r.values()), 'L6 versione sostituita non torna, due versioni nuove: una attiva e l’altra tra le precedenti; copia su Drive e pagine tenute; parti in ordine (%s)' % r)
 
     # ---------- L7: casi generati ----------
