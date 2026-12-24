@@ -1174,3 +1174,8 @@
 - verifica · C, piano_unico riprodotto su c94333c4: con i file già caricati la guardia cade in meno di 60 ms, tre chiamate da codice danno tre moduli. Con tocchi veri a 60 ms il modulo è uno solo: il primo copre il pulsante. La 6 non è bloccata. L’ipotesi di B (ritardo dei file) era sbagliata.
 - errore · C, già online: doppio tocco vero a 350 ms con file in ritardo di 0,9 s, 118 pulsanti di 9 schermate: due fogli uguali in cinque casi. In correzione su claude/doppio-tocco.
 - commit · C, N23 (voci in ritardo dopo l’esame) e N24 («Nessun esame in arrivo»), piano-numeri, push in corso. PERSONALIZZATA con esami passati o lo stesso giorno: nessun difetto, ora ha un test.
+
+## 04:17Z
+- commit · F e1ce2307 = 1d39ae40 + correzione della pillola, pre-push verde (186 s), 20 test su 20 di tutte le pillole. CI 51507656101 dalle 04:16Z. A unisce questa nella 6c.
+- verifica · F, interruzioni della registrazione: requestData() da solo non basta, in mp4 Chromium trattiene un blocco. Alla pausa dopo 17 s, salvati 0 s oggi, 10 s con la proposta di D, 17 s in webm. Ora si scrive subito; Safari non misurato.
+- verifica · F, due ore di audio: divisione senza decodifica, webm di 2 ore in 0,14 s, 4 parti, 5–10 s in comune, nessun buco. Da collegare.
