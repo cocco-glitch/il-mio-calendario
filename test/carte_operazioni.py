@@ -34,6 +34,12 @@ with sync_playwright() as p:
     # A
     T = "async t => { Appunti.salva({ ...(Stato.prendi('ap-x') || Appunti.nuovo({ id: 'ap-x', titolo: 'x' })), testo: t }); await Stato.scritto(); return Carte.carte().filter(c => c.mazzo === 'mz-ap-x').map(c => c.f).sort(); }"
     tutto = 'Che cosa filtra il rene? :: Il sangue\nWhat is supply? :: Quantity offered'; pg.evaluate(T, tutto); [pg.evaluate(VOTA, [x, 5]) for x in ('Che cosa filtra il rene?', 'What is supply?')]; prima = pg.evaluate(VED); ok(pg.evaluate(T, tutto.split('\n')[1]) == ['What is supply?'], 'A riga tolta: la carta va via'); pg.evaluate(T, tutto); ok(pg.evaluate(VED) == prima, 'A riga rimessa: carta e ripassi tornano'); ok(not pg.errori, 'nessun errore di pagina %s' % pg.errori[:1])
+    # L 24/12: il limite di 20 carte nuove al giorno. Finite quelle di oggi il pulsante prometteva «Ripassa 20 carte» e il tocco rispondeva «Nessuna carta da ripassare oggi»: il conto non toglieva quelle già fatte
+    CONTI = "() => { const c = Carte.conta(), u = Carte.conta(['mz-u']), d = Carte.conta(['mz-d']); return [c.nuove, Carte.coda().length, u.nuove, Carte.coda(['mz-u']).length, d.nuove, Carte.coda(['mz-d']).length]; }"
+    pg = uno(); pg.evaluate(MAZZO, ['mz-u', ['Vaso %d' % i for i in range(30)]]); pg.evaluate(MAZZO, ['mz-d', ['Term %d' % i for i in range(12)]]); r = [pg.evaluate(CONTI)]
+    for n in (15, 5): pg.evaluate("async n => { for (const x of Carte.coda().slice(0, n)) Carte.valuta(x, 3, 5, 'gira'); await Stato.scritto(); }", n); r.append(pg.evaluate(CONTI))
+    ok(r[0] == [20, 20, 20, 20, 12, 12] and r[1] == [5] * 6 and r[2] == [0] * 6, 'L carte nuove di oggi: conto e coda uguali, in tutto e per mazzo, prima, a metà e alla fine %s' % r)
+    pg.evaluate("() => vaiStudio('carte')"); pg.get_by_text('Nessuna carta per oggi').first.wait_for(); ok(not pg.get_by_role('button', name='Ripassa 20 carte').count(), 'L finite le nuove, niente pulsante che non apre niente'); ok(not pg.errori, 'L nessun errore di pagina %s' % pg.errori[:2]); pg.context.close()
     b.close()
 srv.shutdown()
 print('TUTTO OK' if not KO else '%d ERRORI' % len(KO)); raise SystemExit(1 if KO else 0)
