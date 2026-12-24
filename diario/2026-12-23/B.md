@@ -2599,3 +2599,6 @@
 
 ## 20:58Z
 - 20:59Z CI 51663222001 rossa su un test (r16_feedback). Ad A con ipotesi e quattro richieste; F aspetta la correzione.
+
+## 20:59Z
+- 20:59Z CI 51663018057 su 75a78b87 verde (solo quiz, senza unione).
