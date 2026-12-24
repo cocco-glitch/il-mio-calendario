@@ -2569,3 +2569,6 @@
 
 ## 20:38Z
 - UTENTE: lista chiusa entro il 28/12, poi solo correzioni fino a dopo l'11/01, poi le cose stabilite. Obiettivo: quando l'app è affidabile, farla usare a più persone possibile, raccogliere i risultati accademici, unire artefatto e PWA in una cosa sola, facile da installare e universale (N57).
+
+## 20:39Z
+- 20:39Z A: motore-piano 4bd0717d su GitHub, pre-push verde in 183 s; CI lanciata. «Libro eliminato» 93689689 in locale.
