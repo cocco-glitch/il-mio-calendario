@@ -1372,3 +1372,6 @@
 - verifica · F, microfono negato con un rifiuto vero del browser: avviso giusto, nessuna pillola, e dato il permesso registra. Nessun difetto.
 - stato · limiti dichiarati da F: gli storici già falsati non si correggono da soli (simulazioni doppie riconoscibili in parte, voti con unità sbagliata no); un anticipo già messo nel piano non si ritira.
 - decisione · B: la correzione dei file wav, flac e ogg viene prima dei quiz, in un commit separato. Le domande mai viste non contano né giuste né sbagliate, e un 8 su 8 parziale non deve far togliere ripassi: F lo verifica.
+
+## 06:56Z
+- correzione · riga delle 06:55Z: quando F ha scritto che quiz_voto era verde aveva 1 controllo rosso («1.000» passava per «1» in una domanda italiana). Corretto: 27 controlli su 27, 71 risposte su 71. Test vicini ripartiti da questa versione; nulla era stato spinto.
