@@ -2086,3 +2086,8 @@
 - correzione · C: cad1c662 (PDF grandi) rifiutato dal pre-push, su GitHub non esiste; nuova testa in arrivo con l’impronta ricalcolata su tutta la copia: 240 MB in 5,1–5,5 s (online 2,4), 103–110 MB di memoria; 8 da 30 MB in 5,9–6,4 s (online 3,0).
 - decisione · B: si tiene il controllo completo. C porta ora il ripasso finale sopra 029fd8d6; fra 6h e ripasso finale esce prima chi è pronto prima.
 - aspetta · utente: C gli ha mandato tre schermate dei PDF grandi e gli ha chiesto se vanno bene.
+
+## 14:22Z
+- verifica · D su F 584ddc3c: SÌ se la CI della testa unita è verde. Sbagliate accettate 36 su 378 (prima 46; 33 sono solo maiuscole di un simbolo); giuste bocciate 64 su 181 (prima 90, prima ancora 109); banca vera, 484.543 incroci: 0 sbagliate nuove.
+- decisione · B: F corregge subito «I grado» scambiato per articolo e COS-1, SIN-1, KPA-1 in maiuscolo.
+- da fare · minori del giudice: «temperatura-5», «a typical», «aba» con apostrofo, 2x^2 contro 2x2; giuste bocciate «SARS CoV 2», «TNFα», «120/80 mmHg».
