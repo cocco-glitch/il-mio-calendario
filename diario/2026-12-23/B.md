@@ -1723,3 +1723,7 @@
 
 ## 10:18Z
 - UTENTE: «mostrami le foto della ricerca su Drive appena sono pronte». B le rifà e le manda in questa chat appena il commit di A è su GitHub.
+
+## 10:19Z
+- commit · A, N36 è ora 9a4a6bf1, unico commit sopra 58a6cca6 (cf888cef non vale più, mai spinto). Pre-push completo ripartito verso le 10:20Z, esito verso le 10:55Z.
+- stato · 6g in locale: unita 58a6cca6, «Annulla» corretto anche sul voto che non conta; aspetta 7c2e6dbd di E.
