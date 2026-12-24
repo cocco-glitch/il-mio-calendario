@@ -601,3 +601,5 @@ bib_tutti 20 m
 tempi_verdetto 1 m
 libro_fonti_centro 10 m
 figura_sospesa 60 m
+pdf_sostituito 24 m
+ripara_copie 13 m

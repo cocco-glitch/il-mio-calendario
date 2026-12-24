@@ -40,7 +40,7 @@ const Biblioteca = (() => {
     if (lista.some(p => p.segmentoDa)) lista.sort((a, b) => (a.segmentoDa || 1) - (b.segmentoDa || 1));
     const out = { ...UnioneLibro.rimesso(v.l, pdf.id), id, type: 'libro', updatedAt: 0, nome, materia, pdf: lista, fonte: prec ? prec.fonte : 'auto', mappa: prec ? prec.mappa : null, ...(cartella ? { cartella } : {}) } as LibroRec;
     // U-204 resto: la mappa della versione sostituita non vale per la nuova (MappaLibro è già caricato da chi aggiunge un PDF)
-    return v.cambia && (out.mappa?.tratti?.length || out.ancore?.length || out.misurata?.tratti?.length) ? MappaLibro.sospendi(out) : out;
+    return v.cambia && (out.mappa?.tratti?.length || out.ancore?.length || out.misurata?.tratti?.length || out.prova || out.pagineMano) ? MappaLibro.sospendi(out) : out;
   }
   /** U-036: «Titolo 1-300.pdf» = parte di «Titolo» da pagina 1, se l'intervallo torna con le pagine del file. */
   function parteDi(nome: string, pagine?: number): { libro: string; da: number } | null {
