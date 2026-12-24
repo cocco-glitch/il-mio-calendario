@@ -2302,3 +2302,6 @@
 
 ## 16:45Z
 - D: NO a 8136f7c8 «Era giusta», due difetti (6h.9), non online. F corregge. A D chiesto un primo verdetto su eb1371c8 entro le 17:15Z, solo danni gravi.
+
+## 16:45Z
+- F: 64d49374 in locale, «n-k» e «1 - alfa» accettati, 0 sbagliate accettate. Testa unica su claude/era-giusta con le due correzioni chieste da D.
