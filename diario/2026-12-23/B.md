@@ -1593,3 +1593,7 @@
 - errore · C, N32 (prima chiamato N31), confermato nell’app: «Flashcard» dalla voce 🔁 porta a «Ripassa 3 carte» di un altro argomento. Proposta in 4 punti, aspetta l’utente.
 - verifica · C, ripasso unico su 73 piani: 1 migliora (116), 0 peggiorano, 43 e 205 uguali; ripassi 1.928 → 1.722. Piano a 18 giorni con 8 argomenti finiti: 80–120 minuti con la catena, 80 con due, 45 con uno.
 - stato · 72994192 (ripasso finale) mai spinto: pre-push rosso per due difetti di C, corretti; nuova testa in spinta.
+
+## 09:37Z
+- UTENTE: «si confermo» a N32. Dal 🔁 Ripasso solo le carte dell’argomento, anche non in scadenza, i voti contano, per i minuti della voce, senza carte niente tasto. La messa online chiede un ok a parte.
+- ordine · C: ripasso unico + N31 sopra la 6f, poi N32, poi ripasso finale.
