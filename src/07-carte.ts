@@ -149,13 +149,28 @@ const Carte = (() => {
       const t = c && g.find(x => chi(x) === chi(c)) || (c && liberi.some(x => chi(x) !== chi(liberi[0])) ? liberi.find(x => vicino(x.r, c.r)) : liberi[0]); if (t) prima.set(b, chi(t)); }
     return lista.map((x, i) => { const id = prima.get(basi[i]) === chi(x) ? basi[i] : suo(x); return visti.has(id) ? '' : (visti.add(id), id); });
   }
+  /** Aggiunge a un mazzo senza toccare le carte che ci sono (24/12): stessa domanda e stessa risposta = la carta di prima; risposta diversa = una seconda carta, con la sua storia. Torna le carte, una per riga.
+   *  Nei quiz («quiz») la risposta è seguita dalla spiegazione, che l'AI riscrive ogni volta: conta solo la prima, e la spiegazione si aggiorna. Test: carta_aggiunta.py */
+  function aggiungi(idMazzo: string, lista: { f: string; r: string; tag?: string }[]): Carta[] {
+    const di = (r: string, tag?: string) => (tag === 'quiz' ? r.split('\n\n')[0] : r).replace(/\s+/g, ' ').trim(), qui = new Map<string, Carta[]>(), metti = (c: Carta) => { const k = norm(c.f), l = qui.get(k); if (l) l.push(c); else qui.set(k, [c]); };
+    for (const c of Stato.tutti<Carta>('carta', true)) if (c.mazzo === idMazzo) metti(c);
+    const out = lista.map(x => {
+      const c = (qui.get(norm(x.f)) || []).find(y => di(y.r, x.tag) === di(x.r, x.tag)); if (c) { if (x.tag === 'quiz' && c.r !== x.r) { c.r = x.r; Stato.salva(c, true); } return c; }
+      // l'id di sempre (mazzo + fronte) ritrova i ripassi di una carta eliminata: solo se è libero, e se non era di un'altra risposta. Lo può avere anche una carta con la domanda poi corretta
+      const libero = (id: string) => { const v = Stato.rec.get(id) as Carta | undefined; return !v || !!v.deleted && (v.r === undefined || norm(v.f) === norm(x.f) && di(v.r, x.tag) === di(x.r, x.tag)); };
+      const h = 'cr-' + hash(idMazzo + '|' + norm(x.f)), s = 'cr-' + hash(idMazzo + '|' + x.f + '\n' + x.r) + '-b', id = libero(h) ? h : libero(s) ? s : 'cr-' + uid();
+      const n = { id, type: 'carta', updatedAt: 0, mazzo: idMazzo, f: x.f, r: x.r, tipo: isCloze(x.f) ? 'cloze' : 'base', tag: x.tag || undefined } as Carta; Stato.salva(n, true); metti(n); return n;
+    });
+    Stato.notifica(); return out;
+  }
   /** Crea/aggiorna le carte di un mazzo. Stessa domanda = stessa carta (i ripassi restano). `tutte` = la lista è il mazzo intero (appunto, file riletto): solo così una carta che non c'è più è stata
    *  tolta, e una domanda corretta di poco ne prende la storia (U-012). 24/12: chi aggiunge una carta non lo dice; prima «Cos'è l'ipertensione?» cancellava «Cos'è l'ipotensione?» e ne prendeva i ripassi. */
   function riempi(idMazzo: string, lista: { f: string; r: string; tag?: string }[], immagini?: Map<string, string>, tutte = false): number {
+    if (!tutte) { const v = Stato.ver; aggiungi(idMazzo, lista); return Stato.ver - v; }
     let n = 0;
     const sost = (s: string) => !immagini ? s : s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (tutto, alt, src) => immagini.has(src) ? '![' + alt + '](drive:' + immagini.get(src) + ')' : tutto);
     const voci = lista.map(x => ({ f: sost(x.f), r: sost(x.r), tag: x.tag })), idl = idDi(idMazzo, voci), ids = new Set(idl);
-    const sole: Carta[] = [], orfane = Stato.tutti<Carta>('carta', true).filter(c => tutte && c.mazzo === idMazzo && !ids.has(c.id));   // carte del mazzo che il testo nuovo non contiene più
+    const sole: Carta[] = [], orfane = Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === idMazzo && !ids.has(c.id));   // carte del mazzo che il testo nuovo non contiene più
     for (const [k, x] of voci.entries()) {
       const { f, r } = x, id = idl[k]; if (!id) continue;
       const prima = Stato.prendi<Carta>(id);
@@ -305,7 +320,7 @@ const Carte = (() => {
     const lz = Stato.tutti<LezioneRec>('lezione').filter(z => !z.deleted && UnioneLz.lista<SchermataLezione>(z.schermate).some(s => UnioneLz.attive(s.corr).length) && c.some(r => r.id === z.id || r.schedaId && r.schedaId === z.voce || UnioneLz.arr(r.origine?.domande).some(q => String(q).startsWith(z.id + '-'))));
     if (lz.length) void caricaMotoreStudio().then(() => caricaChunk('correggi.js', () => typeof Correggi !== 'undefined')).then(() => { Correggi.tardi(lz); Stato.notifica(); }).catch(() => { /* senza rete: alla prossima unione o apertura */ });
   }
-  return { idDi, stessa, ancora, daCopie, corrette, daErrori, idErrore, mazzoErrori, mazzi, carte, figli, albero, carteDi, leggi, daTesto, daMarkdown, collega, riempi, nuovoMazzo, importaFileDrive, importaCartellaDrive, aggiornaDaDrive, coda, conta, anteprima, valuta, mem, forza, voci, isCloze, hash };
+  return { idDi, stessa, ancora, daCopie, corrette, daErrori, idErrore, mazzoErrori, mazzi, carte, figli, albero, carteDi, leggi, daTesto, daMarkdown, collega, riempi, aggiungi, nuovoMazzo, importaFileDrive, importaCartellaDrive, aggiornaDaDrive, coda, conta, anteprima, valuta, mem, forza, voci, isCloze, hash };
 })();
 
 // ---------- Rendering di una faccia (Markdown minimale, completamenti, immagini da Drive) ----------
@@ -525,9 +540,9 @@ function editorCarta(idMazzo: string, c?: Carta, prima?: () => void): void {
     salva: () => {
       if (!f.value.trim()) return;
       if (c) { Object.assign(c, { f: f.value.trim(), r: r.value.trim(), tipo: Carte.isCloze(f.value) ? 'cloze' : 'base', inversa: inv.checked || undefined }); Stato.salva(c); return; }
-      prima?.(); Carte.riempi(idMazzo, [{ f: f.value.trim(), r: r.value.trim() }]);
-      const id = 'cr-' + Carte.hash(idMazzo + '|' + norm(f.value.trim())), nc = Stato.prendi<Carta>(id);
-      if (nc) { nc.inversa = inv.checked || undefined; Stato.salva(nc); }
+      prima?.(); const v = Stato.ver, [nc] = Carte.aggiungi(idMazzo, [{ f: f.value.trim(), r: r.value.trim() }]);
+      if (Stato.ver === v) avviso('Questa carta c’è già nel mazzo.');
+      if (inv.checked && !nc.inversa) { nc.inversa = true; Stato.salva(nc); }
       setTimeout(() => editorCarta(idMazzo), 50);   // pronta la prossima (creare deve essere veloce)
     } });
 }

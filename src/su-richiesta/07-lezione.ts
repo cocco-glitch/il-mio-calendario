@@ -310,8 +310,8 @@ const Lezione = (() => {
     let id = 'mz-lz-' + Carte.hash(lz.id);
     if (u) id = creaMazzoPiano('ai-' + p, u, lz.titolo);
     else if (!vivo(id)) { if (!vivo('mz-lezioni')) Carte.nuovoMazzo('Dalle lezioni', undefined, { id: 'mz-lezioni' }); const sub = stepDi(lz); Carte.nuovoMazzo(lz.titolo, 'mz-lezioni', { id, ...(sub ? { sub } : {}) }); }
-    const v = [{ f: q, r: r + '\n\nDal libro «' + nomeLibro(lz) + '».' }]; Carte.riempi(id, v);
-    const c = Stato.prendi<Carta>(Carte.idDi(id, v)[0]); if (c) { c.ctx = lz.schermate[lz.pos]?.concetto; void Stato.salva(c); }
+    const v = [{ f: q, r: r + '\n\nDal libro «' + nomeLibro(lz) + '».' }]; const [c] = Carte.aggiungi(id, v);
+    c.ctx = lz.schermate[lz.pos]?.concetto; void Stato.salva(c);
   }
   const nome = (c: string) => c.replace(/\s*[,;\n]+\s*/g, ' ').trim();   // etichetta di concetto: la virgola dividerebbe il focus
   // ---------- L3: riparazione degli errori ----------
