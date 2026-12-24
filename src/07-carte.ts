@@ -46,16 +46,23 @@ const Carte = (() => {
   type Riga = { f: string; r: string };
   /** Stessa domanda e stessa risposta, o corretta di poco. */
   const stessa = (a: Riga, b: Riga) => norm(a.f) === norm(b.f) && (a.r === b.r || vicino(a.r, b.r));
+  /** 24/12: la risposta; in un completamento è la parte nascosta. */
+  const rispostaPiena = (c: Riga) => ((c.f.match(/\{\{.+?\}\}/g) || []).map(x => x.slice(2, -2)).join(' ') + ' ' + c.r).replace(/\s+/g, ' ').trim();
+  /** La stessa risposta, a parte spazi e maiuscola iniziale. Accenti, segni, numeri e «non» contano: «10 mg» e «100 mg», «afferenti» ed «efferenti» si somigliano e dicono altro. Serve ogni volta che la
+   *  domanda cambia o la riga passa a un altro mazzo: un ripasso in più, mai una risposta sbagliata data per saputa. Test: copie_ripassi L, ripassi_spostati F */
+  const stessaRisposta = (a: Riga, b: Riga) => { const di = (c: Riga) => rispostaPiena(c).replace(/^./u, x => x.toLowerCase()), x = di(a); return !!x && x === di(b); };
+  /** La domanda; in un completamento, la frase col buco. */
+  const domandaPiena = (c: Riga) => norm(c.f.replace(/\{\{.+?\}\}/g, '{{}}')).replace(/\s+/g, ' ').trim();
   /** La carta c ha ancora la sua riga in quel testo: le somiglia, o porta il suo id (risposta riscritta altrove, la carta si aggiorna al prossimo salvataggio). */
   const ancora = (c: Carta, righe: Riga[]) => righe.some(y => stessa(c, y)) || idDi(c.mazzo, righe).includes(c.id);
   /** 24/12 (V-3): un appunto diviso in due copie ha due mazzi; la riga passata dall'una all'altra è la stessa carta e porta con sé i ripassi. La memoria resta anche se la carta di là
    *  è già stata tolta: si ritrova così anche la storia di chi è già ripartito da zero (i due pezzi si uniscono, solo se domanda e risposta sono identiche). `altri` = mazzi delle altre copie → righe
-   *  che lì ci sono ancora. Vale `stessa`, o la domanda corretta con la stessa risposta (U-012); mai la storia di una carta che qui ha già la sua riga; con più candidate non si indovina. */
+   *  che lì ci sono ancora. Vale la stessa risposta (stessaRisposta), con la stessa domanda o una corretta di poco; mai la storia di una carta che qui ha già la sua riga; con più candidate non si indovina. */
   function daCopie(idMazzo: string, lista: Riga[], altri: Map<string, Riga[]>): void {
     const la: Carta[] = [], idl = idDi(idMazzo, lista), sua = (c: Riga, x: Riga) => c.r === x.r && norm(c.f) === norm(x.f);
     Stato.rec.forEach(r => { const c = r as Carta, via = r.type === 'carta' && c.f && altri.get(c.mazzo); if (via && ['', '-r'].some(v => Stato.prendi('mem-cr-' + c.id + v)) && !ancora(c, via)) la.push(c); });
     if (la.length) lista.forEach((x, k) => {
-      const a = Stato.prendi<Carta>(idl[k]), l = la.filter(c => sua(c, x) || (stessa(c, x) || !!x.r && c.r === x.r && riscritta(c.f, x.f)) && !lista.some(y => sua(c, y))), e = l.filter(c => sua(c, x)), c = (e.length ? e : l)[0];
+      const a = Stato.prendi<Carta>(idl[k]), l = la.filter(c => sua(c, x) || stessaRisposta(c, x) && (domandaPiena(c) === domandaPiena(x) || riscritta(c.f, x.f)) && !lista.some(y => sua(c, y))), e = l.filter(c => sua(c, x)), c = (e.length ? e : l)[0];
       if (!a || !c || (e.length || l.length) > 1) return;
       for (const v of e.length ? ['', '-r'] : []) { const m = Stato.prendi<Memoria>('mem-cr-' + c.id + v), n = m && Stato.prendi<Memoria>('mem-cr-' + a.id + v), u = n && UnioneMem.unisci({ ...m!, id: n.id, er: n.er }, n); if (u) { Stato.salva(u, true); Stato.elimina(m!.id); } }
       eredita(c, a); la.splice(la.indexOf(c), 1);
@@ -92,10 +99,19 @@ const Carte = (() => {
     for (let i = 0, x: Carta | undefined = c; x && i < 20; i++) { x = Stato.rec.get(x.id) as Carta | undefined; if (x && !x.deleted) return x; x = x?.verso ? { ...x, id: x.verso } : undefined; }
     return c;
   }
-  /** I ripassi arrivati sull'id di prima passano alla carta corretta. `l` = le copie vive di memorie che altrove, o qui, sono state spostate. */
-  function ricuci(l: Memoria[]): void {
-    for (const m of l) {
-      const [, id, rev = ''] = /^carta:(.+?)(:r)?$/.exec(m.er) || [], a = id && viva({ id } as Carta).id; if (!a || a === id) continue;
+  /** Con l'app di prima la carta eliminata non dice che cosa è diventata (`verso`). Vale solo se è certo: stesso appunto, nata nell'istante in cui l'altra è sparita, stessa risposta, una sola. */
+  function erede(id: string): string | undefined {
+    const c = Stato.rec.get(id) as Carta | undefined; if (!c?.deleted || !c.f || c.verso || !c.mazzo.startsWith('mz-ap-')) return;
+    const l = carte().filter(x => x.mazzo === c.mazzo && Math.abs(x.updatedAt - c.updatedAt) <= 5 && riscritta(c.f, x.f) && stessaRisposta(c, x)); return l.length === 1 ? l[0].id : undefined;
+  }
+  let cercate = false;
+  /** I ripassi arrivati sull'id di prima passano alla carta corretta. `l` = ciò che l'unione ha cambiato, più le copie vive di memorie che altrove, o qui, sono state spostate. La prima volta guarda anche quelle
+   *  rimaste indietro. Una carta corretta prima di essere mai ripassata non ha una memoria da spostare: il voto dell'altro dispositivo si trova dalla carta o dalla memoria stessa (D, 24/12). */
+  function ricuci(l: Rec[]): void {
+    const mem = l.flatMap(r => r.type === 'memoria' ? [r] : r.type === 'carta' && r.deleted ? ['', '-r'].map(v => Stato.prendi('mem-cr-' + r.id + v)) : []).concat(cercate ? [] : Stato.tutti('memoria'));
+    cercate = true;
+    for (const m of mem as (Memoria | undefined)[]) {
+      if (!m || m.deleted) continue; const [, id, rev = ''] = /^carta:(.+?)(:r)?$/.exec(m.er) || [], q = id && viva({ id } as Carta).id, a = q && q === id ? erede(id) : q; if (!a || a === id) continue;
       const k = 'mem-cr-' + a + (rev && '-r'), t = Stato.prendi<Memoria>(k), n = { ...m, id: k, er: 'carta:' + a + rev };
       if (t && n.n > t.n) n.updatedAt = t.updatedAt + 1;   // chi ne ha di più fa da base: con quella che ne ha meno e più recente, UnioneMem li crede annullati
       const u = t ? UnioneMem.unisci(n, t) : n; if (u && (!t || u.n > t.n)) Stato.salva({ ...u }, true);
@@ -104,12 +120,6 @@ const Carte = (() => {
   }
   /** Retro corretto o completato: riscritto di poco, oppure uno contiene l'altro. */
   const vicino = (a: string, b: string) => { const x = norm(a), y = norm(b); return riscritta(a, b) || Math.min(x.length, y.length) > 3 && (x.includes(y) || y.includes(x)); };
-  /** 24/12: con la domanda cambiata un po', è la stessa carta corretta solo se resta la risposta: uguale, completata, o con una lettera sbagliata. «Nervo III → oculomotore» e «nervo IV → trocleare» sono due carte.
-   *  Più stretto di `vicino`: «ipotensione» e «ipertensione» si somigliano. In un completamento la risposta è la parte nascosta. */
-  const stessaRisposta = (a: Riga, b: Riga) => {
-    const di = (c: Riga) => norm((c.f.match(/\{\{.+?\}\}/g) || []).join(' ') + ' ' + c.r).trim(), x = di(a), y = di(b), n = Math.min(x.length, y.length), cifre = (s: string) => s.replace(/\D/g, '');
-    return x === y || n > 3 && (x.startsWith(y) || y.startsWith(x)) || n > 5 && cifre(x) === cifre(y) && Locale.damerau(x, y) <= 1;
-  };
   /** Gli id delle carte di un elenco. Un fronte ha l'id di sempre (mazzo + fronte: rimportato, tiene i ripassi); se più righe hanno lo stesso fronte e retro diversi
    *  («CO» e «Co») ognuna ha il suo, e quello di sempre resta alla riga con il retro della carta già salvata, o con quello corretto; se nessuna somiglia, a nessuna:
    *  i ripassi di una carta non passano a un'altra mai vista (D, 23/12). '' = identica a una già in elenco. */
@@ -152,7 +162,7 @@ const Carte = (() => {
       const nuova = { id, type: 'carta', updatedAt: 0, mazzo: idMazzo, f, r, tipo: isCloze(f) ? 'cloze' : 'base', inversa: prima ? prima.inversa : undefined, tag: x.tag || undefined } as Carta;
       Stato.salva(nuova, true);
       // stesso fronte: solo se il retro è quello corretto; e mai la storia di una carta che nell'elenco c'è ancora, in un'altra riga
-      const e = (c: Carta) => (norm(c.f) === norm(f) ? vicino(c.r, r) : riscritta(c.f, f) && stessaRisposta(c, x)) && (c.r === r || !voci.some(y => y.r === c.r && riscritta(c.f, y.f)));
+      const e = (c: Carta) => (domandaPiena(c) === domandaPiena(x) ? vicino(rispostaPiena(c), rispostaPiena(x)) : riscritta(c.f, f) && stessaRisposta(c, x)) && (c.r === r || !voci.some(y => y.r === c.r && riscritta(c.f, y.f)));
       const da = prima ? undefined : [orfane, appena].find(l => l.some(e)); if (da) eredita(da.splice(da.findIndex(e), 1)[0], nuova); else if (!prima) sole.push(nuova);
       n++;
     }

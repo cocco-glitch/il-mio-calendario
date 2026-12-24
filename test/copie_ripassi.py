@@ -4,7 +4,7 @@ D i due dispositivi la spostano tutti e due, ognuno con un ripasso suo · E cart
 F risposta diversa o carta mai vista: niente storia di un'altra carta · G copia nata dall'importazione da Drive ·
 H due carte diverse con la stessa domanda, anche con risposte simili: ognuna tiene la sua · I carta corretta dallo studente mentre la sposta (risposta, domanda) ·
 J risposta riscritta da capo su un dispositivo solo: la storia resta alla riga dell'originale ·
-K carta corretta mentre passa: la copia non tiene mai la storia dove lo stesso appunto, corretto senza dividerlo, non la terrebbe (11 esempi, anche di senso opposto). Simulati: Google e Drive (test/drive_finto.py). Dati inventati, due materie, IT ed EN."""
+L la risposta cambia mentre la riga passa: la storia passa solo se è identica (spazi e maiuscola iniziale a parte), 12 coppie di senso opposto o quasi · K carta corretta mentre passa: la copia non tiene mai la storia dove lo stesso appunto, corretto senza dividerlo, non la terrebbe (11 esempi, anche di senso opposto). Simulati: Google e Drive (test/drive_finto.py). Dati inventati, due materie, IT ed EN."""
 import sys
 from playwright.sync_api import sync_playwright
 from comune import servi
@@ -29,6 +29,9 @@ CASI = [(D+' :: ipotensione', D+' :: ipertensione'), ('Dose iniziale? :: 10 mg',
  ('Quale ione entra? :: Na+', 'Quale ione entra? :: Na'), ('Quale ione entra? :: Na+', 'Quale ione entra? :: K+'), ('Is demand elastic? :: It is elastic', 'Is demand elastic? :: It is inelastic'), ('Dose? :: 5 mg al giorno', 'Dose? :: 50 mg al giorno'),
  ('Causa di ipotensione? :: Shock', 'Causa di ipertensione? :: Shock'), ('Nervo I: sensitivo o motorio? :: Sensitivo', 'Nervo II: sensitivo o motorio? :: Sensitivo'), ('Capitale? :: Roma', 'Capitale? :: La città di Parigi in Francia'),
  ('Causa di ipotensione? :: Shock', 'Causa di ipertensione? :: Rene malato')]
+# L: coppie di D (24/12): domanda uguale, risposta che si somiglia e dice altro
+L = [('Dose massima?', '10 mg', '100 mg'), ('Che cosa causa?', 'ipotiroidismo', 'ipertiroidismo'), ('Il virus?', 'è vivo', 'non è vivo'), ('Is the block permanent?', 'reversible', 'irreversible'), ('Quali fibre?', 'efferenti', 'afferenti'), ('Soglia del neurone?', '55 mV', '−55 mV'),
+     ('Quale movimento?', 'abduzione', 'adduzione'), ('Che cosa si usa per la filtrazione?', 'insulina', 'inulina'), ('Quale ione?', 'Na+', 'Na'), ('Is demand elastic?', 'It is elastic', 'It is inelastic'), ('Che frutto è?', 'pèsca', 'pésca'), ('Simbolo del monossido?', 'CO', 'Co')]
 FAI = """async ([a, b, dove]) => { const t = 'x' + Math.random().toString(36).slice(2, 8), id = 'ap-' + t, [f, r] = a.split(' :: ');
   const s = (i, testo, extra) => Appunti.salva({ ...(Stato.prendi(i) || Appunti.nuovo({ id: i, titolo: 'L', ...extra })), testo });
   s(id, a); const c = Carte.carte().find(x => x.mazzo === 'mz-ap-' + t), m = 'mem-cr-' + c.id; await Stato.salva({ id: m, type: 'memoria', updatedAt: 0, er: 'carta:' + c.id, d: 5, s: 9, due: '2027-01-20', ultimo: '2026-12-03', n: 3, lapsi: 0, log: [['2026-12-01', 3], ['2026-12-02', 3], ['2026-12-03', 3]] }, true);
@@ -87,7 +90,7 @@ with sync_playwright() as p:
     passa('H stessa domanda, ne passa una sola', [S1, S2], [(S1, '03'), (S2, '09')], [S1], [S2], [S1 + ' | o 03', S2 + ' | c 09'])
     passa('H carta nuova con la domanda di una rimasta là', [S1], [(S1, '03')], [S1], [S2], [S1 + ' | o 03'])
     R, R2, R3 = 'What shifts a demand curve? :: A change in incme', 'What shifts a demand curve? :: A change in income', 'What shifts the demand curve? :: A change in incme'
-    passa('I risposta corretta mentre passa', [R], [(R, '05')], ['nulla'], [R2], [R2 + ' | c 05'])
+    passa('I risposta corretta mentre passa: da zero, la storia è di un’altra risposta', [R], [(R, '05')], ['nulla'], [R2], [R2 + ' | c '])
     passa('I domanda corretta mentre passa', [R], [(R, '05')], ['nulla'], [R3], [R3 + ' | c 05'])
     passa('I corretta nella copia, ma quella di prima è ancora nell’originale: la storia resta là', [R], [(R, '05')], [R], [R2], [R + ' | o 05'])
     # J: conflitto vero, su un dispositivo la risposta è riscritta da capo; comunque si salvi dopo, l'originale non perde la storia della sua riga
@@ -98,7 +101,11 @@ with sync_playwright() as p:
         for i in ([k, 'ap-L'] if primo == 'copia' else ['ap-L', k]): a.evaluate(SCRIVI, [i, a.evaluate("i => Stato.prendi(i).testo", i)])
         giri(a, c); s = [x.evaluate(STATO, F[2]) for x in (a, c)]; ok(s[0] == s[1] and ['o', L5, 3, True] in s[0], 'J nell’originale la risposta %s, salvata prima la %s: l’originale tiene i 3 ripassi %s' % (vince, primo, s)); fine([a, c], 'J')
     a = dispositivo(b, base, Drive()); a_mano(a); r = [(x, y, a.evaluate(FAI, [x, y, 'stesso']), a.evaluate(FAI, [x, y, 'copia'])) for x, y in CASI]
-    ok(all(q in ('0', '3') and z in ('0', q) for *_, q, z in r), 'K la copia mai più dello stesso appunto: %s' % [(q, z) for *_, q, z in r]); fine([a], 'K')
+    ok(all(q in ('0', '3') and z in ('0', q) for *_, q, z in r), 'K la copia mai più dello stesso appunto: %s' % [(q, z) for *_, q, z in r]); 
+    for q, r1, r2 in L:
+        for x, y in ((r1, r2), (r2, r1)): z = a.evaluate(FAI, [q + ' :: ' + x, q + ' :: ' + y, 'copia']); ok(z == '0', 'L «%s» → «%s» mentre passa nella copia: da zero (%s)' % (x, y, z))
+    for x, y in (('Q? :: Nel  citoplasma', 'Q? :: nel citoplasma'), ('Il {{rene}} filtra', 'Il {{rene}}  filtra'), ('What is supply? :: Quantity offered', 'What is supply? :: Quantity offered')): z = a.evaluate(FAI, [x, y, 'copia']); ok(z == '3', 'L risposta identica, spazi e maiuscola iniziale a parte: la storia passa «%s» (%s)' % (y, z))
+    fine([a], 'K, L')
     # G: il file su Drive è cambiato e l'appunto pure: la versione dell'app diventa un appunto a parte
     d = Drive(); a = dispositivo(b, base, d); a_mano(a)
     a.evaluate("""async ([q0, q1, q2]) => { await caricaChunk('biblioteca-appunti.js', () => typeof appuntiDaDrive !== 'undefined'); let t = q0 + '\\n' + q1; const D = { scaricaTesto: async () => t }, v = [{ id: 'fx', name: 'Lezione.md', mimeType: 'text/markdown' }];

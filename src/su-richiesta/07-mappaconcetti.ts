@@ -187,7 +187,7 @@ const MappaConcetti = (() => {
     if (!pa || pa.nome === '🗺️ Mappe dei libri') Stato.salva({ ...(pa || {}), id: 'mz-mappe', type: 'mazzo', updatedAt: 0, nome: 'Mappe' } as Mazzo, true);
     const idM = 'mz-mp-' + Carte.hash(m.fonte ? m.fonte.libro : m.id), x = Stato.prendi<Mazzo>(idM), nome = m.titolo || 'Mappa';
     if (!x || x.nome !== nome) Stato.salva({ ...(x || {}), id: idM, type: 'mazzo', updatedAt: 0, nome, padre: 'mz-mappe' } as Mazzo, true);
-    // 24/12: la domanda la scrivono il titolo e i vicini, che cambiano: la carta segue il suo rettangolo, se la risposta è la stessa o ha un refuso corretto; se il rettangolo ora dice altro è una carta nuova.
+    // 24/12: la domanda la scrivono il titolo e i vicini, che cambiano: la carta segue il suo rettangolo, se la risposta è la stessa; se il testo del rettangolo cambia, anche di poco, è una carta nuova.
     // Una carta ritoccata dallo studente non si tocca. Quelle nate prima non hanno `nodo`: valgono se la risposta è di una sola (non per i libri, dove due mappe hanno lo stesso mazzo). Test: carta_aggiunta K
     const mie = Stato.tutti<Carta>('carta').filter(c => c.mazzo === idM && c.tag === 'mappa'), una = <T extends { r: string }>(l: T[], r: string) => { const x = l.filter(y => y.r === r); return x.length === 1 ? x[0] : undefined; };
     for (const { k, ...v } of voci) {

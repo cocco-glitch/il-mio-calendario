@@ -23,9 +23,9 @@ TESTO = "async t => { Appunti.salva({ ...(Stato.prendi('ap-L') || Appunti.nuovo(
 CASI = [('Dove si trova il ribosmoa?', 'Dove si trova il ribosoma?', 'Nel citoplasma'), ('What does a price celing cause?', 'What does a price ceiling cause?', 'A shortage')]
 with sync_playwright() as p:
     b = p.chromium.launch()
-    def due(f, r, inversa=False):
+    def due(f, r, inversa=False, voti=3):
         d = Drive(); a = dispositivo(b, base, d); c = dispositivo(b, base, d); a_mano(a); a_mano(c)
-        a.evaluate(TESTO, f + ' :: ' + r); a.evaluate(VOTA, [f, 3])
+        a.evaluate(TESTO, f + ' :: ' + r); a.evaluate(VOTA, [f, voti])
         if inversa: a.evaluate("async () => { const c = Carte.carte()[0]; c.inversa = true; Stato.salva(c); await Stato.scritto(); }"); a.evaluate(VOTA, [f, 2, True])
         sync(a); sync(c); return a, c
     def pari(a, c, atteso, m, primo='a'):
@@ -45,6 +45,22 @@ with sync_playwright() as p:
     a, c = due(f, r); a.evaluate(TESTO, g + ' :: ' + r); a.evaluate(TESTO, 'Dove si trovano i ribosomi? :: ' + r); c.evaluate(VOTA, [f, 2]); pari(a, c, [['Dove si trovano i ribosomi?', 5, 0]], 'B corretta più volte')
     # chi torna dopo più di 30 giorni: la carta eliminata è già snellita, ma sa ancora che cosa è diventata
     a, c = due(f, r); a.evaluate(TESTO, g + ' :: ' + r); n = a.evaluate("async () => { const n = await Stato.snellisci(Date.now() + 31 * 864e5); await Stato.scritto(); return n; }"); c.evaluate(VOTA, [f, 2, False, 20]); ok(n >= 2, 'B carta e memoria di prima snellite (%d)' % n); pari(a, c, [[g, 5, 0]], 'B snellita dopo 30 giorni')
+    # H: la carta corretta non era mai stata ripassata; il primo voto arriva dall'altro dispositivo
+    for f, g, r in CASI:
+        for ordine in ('voto, correzione', 'correzione, voto'):
+            for primo in 'ac':
+                for poi in (0, 1):
+                    a, c = due(f, r, voti=0); passi = [lambda: c.evaluate(VOTA, [f, 1]), lambda: a.evaluate(TESTO, g + ' :: ' + r)]
+                    for x in passi if ordine[0] == 'v' else passi[::-1]: x()
+                    if poi: a.evaluate(VOTA, [g, 1, False, 20])
+                    pari(a, c, [[g, 1 + poi, 0]], 'H mai ripassata, %s, sincronizza prima %s%s' % (ordine, primo, ', votata anche di qua' if poi else ''), primo)
+    f, g, r = CASI[1]; a, c = due(f, r, voti=0); a.evaluate("() => { const x = Carte.carte()[0]; x.inversa = true; Stato.salva(x, true); return Stato.scritto(); }"); sync(a); sync(c); a.evaluate(TESTO, g + ' :: ' + r); sync(a); c.evaluate(VOTA, [f, 1]); c.evaluate(VOTA, [f, 1, True, 9]); pari(a, c, [[g, 1, 1]], 'H anche la carta inversa')
+    # H già successo con l'app di prima: la carta eliminata non dice che cosa è diventata; vale solo se è certo (stesso appunto, stesso istante, stessa risposta, una candidata sola)
+    ORFANA = """async ([g, r, certo]) => { const m = [...Stato.rec.values()].find(x => x.type === 'memoria' && x.n), o = Stato.rec.get(m.er.slice(6)), id = o.id; Stato.elimina(id); const v = Stato.rec.get(id); Stato.salva({ id: 'cr-nuova', type: 'carta', updatedAt: 0, mazzo: o.mazzo, f: g, r, tipo: 'base' }, true);
+      Stato.rec.get('cr-nuova').updatedAt = v.updatedAt + (certo ? 0 : 60000); Carte.ricuci([]); await Stato.scritto(); return Carte.carte().map(c => [c.f, (Stato.prendi('mem-cr-' + c.id) || { n: 0 }).n]); }"""
+    for certo in (True, False):
+        for r2 in ('Nel citoplasma', 'Nel nucleo'):
+            pg = dispositivo(b, base, Drive()); a_mano(pg); pg.evaluate(TESTO, 'Dove si trova il ribosmoa? :: Nel citoplasma'); pg.evaluate(VOTA, ['Dove si trova il ribosmoa?', 1]); v = pg.evaluate(ORFANA, ['Dove si trova il ribosoma?', r2, certo]); n = 1 if certo and r2 == 'Nel citoplasma' else 0; ok(v == [['Dove si trova il ribosoma?', n]], 'H voto rimasto indietro con l’app di prima, %s: %d %s' % ('stesso istante' if certo else 'un minuto dopo', n, v)); pg.context.close()
     # C
     for f, g, r in CASI:
         pg = dispositivo(b, base, Drive()); a_mano(pg); pg.evaluate(TESTO, f + ' :: ' + r); pg.evaluate(VOTA, [f, 3]); pg.evaluate("() => { const m = Stato.tutti('memoria')[0]; Stato.salva({ ...m, due: '2020-01-01', ultimo: '2020-01-01' }, true); avviaCarte(['mz-ap-L'], 'L'); }")
@@ -70,7 +86,11 @@ with sync_playwright() as p:
         a = dopo.split(' :: ')[0]
         v = appunto(prima, dopo); ok(v == [[a, 0]], 'F riga sostituita da una simile con altra risposta: da zero %s' % v)
         v = appunto(prima, 'solo testo', dopo); ok(v == [[a, 0]], 'F lo stesso con un salvataggio in mezzo %s' % v)
-    v = appunto('Dove si trova il ribosmoa? :: Nel citoplasma', 'Dove si trova il ribosoma? :: Nel citoplasma e sul reticolo'); ok(v == [['Dove si trova il ribosoma?', 3]], 'F refuso corretto e risposta completata insieme: i ripassi restano %s' % v)
+    for q1, r1, q2, r2 in (('Quale movimento allontana l’arto?', 'abduzione', 'Quale movimento avvicina l’arto?', 'adduzione'), ('Quale molecola abbassa la glicemia?', 'insulina', 'Quale molecola misura la filtrazione?', 'inulina'), ('Che cosa entra nella cellula?', 'Na+', 'Che cosa esce dalla cellula?', 'K+'),
+                           ('Il neurone a riposo?', '−70 mV', 'Il neurone a riposo oggi?', '70 mV'), ('Is demand elastic here?', 'It is elastic', 'Is demand elastic there?', 'It is inelastic'), ('Dose iniziale adulto?', '10 mg', 'Dose iniziale adulti?', '100 mg'), ('Che cosa manca nel tipo 1?', 'insulina', 'Che cosa manca nel tipo 2?', 'inulina'),
+                           ('Dove si trova il ribosmoa?', 'Nel citoplasma', 'Dove si trova il ribosoma?', 'Nel citoplasma e sul reticolo')):
+        v = appunto(q1 + ' :: ' + r1, q2 + ' :: ' + r2); ok(v == [[q2, 0]], 'F domanda e risposta cambiate insieme, «%s» → «%s»: da zero %s' % (r1, r2, v))
+    v = appunto('Dove si trova il ribosmoa? :: Nel citoplasma', 'Dove si trova il ribosoma? :: nel  citoplasma'); ok(v == [['Dove si trova il ribosoma?', 3]], 'F domanda corretta, risposta identica salvo spazi e maiuscola iniziale: i ripassi restano %s' % v)
     # G
     r = pg.evaluate("""async () => { for (const c of Carte.carte()) Stato.elimina(c.id); Carte.nuovoMazzo('M', undefined, { id: 'mz-m' }); Carte.riempi('mz-m', ['Aorta', 'Vena cava', 'Supply', 'Demand', 'Fegato'].map(f => ({ f, r: f + '!' }))); Stato.salva({ ...imp(), carteRipassi: 2 }, true);
       const k = ymd(new Date()); for (const [i, c] of Carte.carte().entries()) await Stato.salva({ id: 'mem-cr-' + c.id, type: 'memoria', updatedAt: 0, er: 'carta:' + c.id, d: 9, s: 1, due: i < 4 ? '2026-01-02' : '2099-01-01', ultimo: '2026-01-01', n: 1, lapsi: 3, log: [['2026-01-01', 1]] }, true);
