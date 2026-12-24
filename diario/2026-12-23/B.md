@@ -2803,3 +2803,6 @@
 
 ## 23:24Z
 - 23:24Z F corregge il peso dello 0/40: su negazioni e attenuazioni 10 contrari su 22 passano ancora. Due uscite: 02ee4500 se non peggiora l'online, poi la cura.
+
+## 23:24Z
+- 23:24Z D: sigillo eea80577…, 80 righe, limiti dichiarati.
