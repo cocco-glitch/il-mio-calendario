@@ -14,8 +14,11 @@ const GiudizioQuiz = (() => {
   const GRECO: Record<string, string> = { α: 'alfa', β: 'beta', γ: 'gamma', δ: 'delta', ε: 'epsilon', λ: 'lambda', σ: 'sigma', τ: 'tau', χ: 'chi', ω: 'omega' };
   /** Dopo una funzione il trattino è sempre un meno (COS-60 non è COS60); dopo un'unità solo davanti a un esponente, 1–3 (kPa-1): PM-10, MG-63 e MIN-6 sono sigle. */
   const FUNZIONE = /^((a|arc)?(sin|sen|cos|tan|tg|cot|csc)h?|log|ln|exp)$/i, UNITA = /^([kmcdnp]?(m|g|pa|j|w|v|hz|mol|ev|cal)|min|sec|atm|bar|rad)$/i;
-  /** La stessa risposta con le lettere greche a parole e senza il trattino fra una parola e un numero (IL-2, omega-3); mai dopo una lettera sola o una funzione (x-1, cos-1), né se comincia con un numero (5 MΩ). */
-  const forme = (s: string) => { const g = (t: string) => t.replace(/[α-ω]/g, c => GRECO[c] || c).replace(/alpha/gi, 'alfa'); return NUMERO.test(s) ? [s] : [s, g(s), g(s.replace(/(\p{L}{5,}|[A-Z]{2,}|alfa|beta)[- ](?=(\d[\d.]*))/giu, (t, w, n) => FUNZIONE.test(w) || UNITA.test(w) && /^[1-3]$/.test(n) ? t : /.{5}|alfa|beta/i.test(w) || w === w.toUpperCase() ? w : t))]; };
+  /** La stessa risposta con le lettere greche a parole e senza il trattino fra una parola e un numero (IL-2, omega-3); mai dopo una lettera sola o una funzione (x-1, cos-1), né se comincia con un numero (5 MΩ): lì solo la lettera greca dopo un segno (1-α). */
+  const forme = (s: string) => {
+    const g = (t: string) => t.replace(/[α-ω]/g, c => GRECO[c] || c).replace(/alpha/gi, 'alfa');
+    return NUMERO.test(s) ? [s, s.replace(/(?<=[-+(])([α-ω]|alpha)/g, g)] : [s, g(s), g(s.replace(/(\p{L}{5,}|[A-Z]{2,}|alfa|beta)[- ](?=(\d[\d.]*))/giu, (t, w, n) => FUNZIONE.test(w) || UNITA.test(w) && /^[1-3]$/.test(n) ? t : /.{5}|alfa|beta/i.test(w) || w === w.toUpperCase() ? w : t))];
+  };
   /** Scritti tutti e due in alto o in basso, uno al contrario dell'altro: x² e x₂. «x2» da tastiera vale per tutti e due. */
   const posti = (s: string) => Array.from(s.matchAll(/(\^?)([\d⁰¹²³⁴-⁹₀-₉])/g), m => { const i = SOPRA.indexOf(m[2]); return m[1] || i >= 0 && i < 12 ? 1 : i < 0 ? 0 : -1; }), opposti = (x: string, y: string) => { const p = posti(y); return posti(x).some((n, i) => n * p[i] < 0); };
   const norma = (s: string) => piana(s).toLowerCase();
@@ -38,11 +41,14 @@ const GiudizioQuiz = (() => {
   /** «120/80» è una coppia, non una frazione: una frazione da giudicare come numero è già ridotta. «5!» non è 5. */
   const coppia = (r: string) => { const m = /^(\d+)\/(\d+)/.exec(piana(r)); let [a, b] = m ? [+m[1], +m[2]] : [1, 0]; while (b) [a, b] = [b, a % b]; return a > 1 || /!$/.test(piana(r)); };
 
+  /** Il meno fra due lettere sole (n - k, x-μ), che `piana` leggerebbe come il trattino di GABA-A: segnato, con le maiuscole che contano (N - n non è n - N). */
+  const meno = (s: string) => { const t = s.replace(/(?<!\p{L})([a-zα-ωµ])\s*[-–−]\s*(?=[a-zα-ωµ](?!\p{L}))/giu, '$1~'); return t !== s && piana(t); };
+
   /** true, false, oppure null: c'è un'unità che la domanda non chiede, quindi non si può giudicare (si chiede di toglierla, senza dire se il numero è giusto). */
   function giudica(val: string, d: Pick<DomB, 'a' | 'q'>, P?: typeof Problemi): boolean | null {
     const x = piana(val), chiavi = (d.a || []).filter(Boolean); if (!x) return false;
     const nudo = /^I /.test(x) ? x : piana(val, ART(d.q, 'i'));   // «I grado», «I banda»: I è un numero romano
-    if (chiavi.some(r => { const y = piana(r); return !opposti(val, r) && [[x, y], [nudo, y], [x, piana(r, ART(d.q))]].some(([x, y]) => forme(x).some(x => forme(y).some(y => x.toLowerCase() === y.toLowerCase() && !altraCosa(x, y) && (x === y || !NUMERO.test(y) || !!P && !altraUnita(x, y, P))))); })) return true;
+    if (chiavi.some(r => { const y = piana(r); return !opposti(val, r) && (!!meno(r) && meno(r) === meno(val) || [[x, y], [nudo, y], [x, piana(r, ART(d.q))]].some(([x, y]) => forme(x).some(x => forme(y).some(y => x.toLowerCase() === y.toLowerCase() && !altraCosa(x, y) && (x === y || !NUMERO.test(y) || !!P && !altraUnita(x, y, P)))))); })) return true;
     if (!NUMERO.test(x) || /!$/.test(x)) return false;
     if (!P) return /^[+-]?[\d.]+ ?[a-z%°µ]/i.test(x) ? null : chiavi.some(r => +norma(r) === +x);   // quiz-problemi.js non è arrivato: un'unità non si può confrontare
     return P.scritta(val, chiavi.filter(r => numerica(r) && !coppia(r)), d.q);
