@@ -2787,3 +2787,6 @@
 
 ## 23:17Z
 - DIARIO G decisione: l'utente ha scelto l'anello solo verde con la spunta (riferito da B); 056d991d, prototipo e pagina privata aggiornati, nessun file dell'app toccato; in attesa di sapere dove l'utente si ferma. G fermo; lettore, lezione e fine quiz da contare dopo.
+
+## 23:18Z
+- 23:18Z D: 7ced35a7 SÌ; tre ritocchi a C, nessuno blocca.
