@@ -107,7 +107,7 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
 - 5.5 `da verificare` Il test `rituali` rosso una volta sola (22/12), causa non trovata; dimensione testo massima e «Cerca aggiornamenti» sui dispositivi veri (utente).
 - 5.6 `da fare` Evidenziatore a frasi: oggi in prova e spento; giudizio dell'utente, poi accenderlo o toglierlo.
 - 5.7 `in corso` (A, prima parte) Minuti della lezione per id (due lezioni con gli stessi numeri si confondono); «Rimetti solo questo» nel cestino, da proporre; misura del richiamo a fine lezione, dal 26/12.
-- 5.8 `da verificare` (D, precedenza alta: dati) appunto diviso in due copie: la storia dei ripassi non era persa ma scollegata, ora si ritrova nei due versi; reimportare da Drive un appunto cambiato non doppia più le carte. Limiti: una carta tolta da più di 30 giorni non si ricollega. Commit di A, non ancora spinto.
+- 5.8 `da verificare` (D, precedenza alta: dati) appunto diviso in due copie: la storia dei ripassi non era persa ma scollegata, ora si ritrova nei due versi; reimportare da Drive un appunto cambiato non doppia più le carte. Limiti: una carta tolta da più di 30 giorni non si ricollega. `9aef0baf` (A, pre-push in corso). Aperto: con risposte corte il 20% di differenza può essere l'opposto («ipo-»/«iper-»), A e D lo provano.
 
 ## 6. Funzioni già decise, non cominciate
 - 6.1 **Fonti insieme** (libro come base, poi diapositive, dispense, foto), un pezzo per volta: record della fonte e collegamento a mano → lezione arricchita → piano senza doppioni → abbinamento proposto → quiz → selettore unico → ordine del docente → foto a mano. Fino al terzo pezzo non mettere libro e diapositive insieme in «Crea piano» (ore +120%).

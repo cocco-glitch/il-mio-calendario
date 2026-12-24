@@ -1036,3 +1036,7 @@
 
 ## 02:44Z
 - correzione · B aveva scritto di controllare che il tempo avanzi: sbagliato. Codice online (07-audio.ts): l’orologio conta da Date.now(), non dal registratore; nessun ascolto di «ended»; onstop si assegna solo in «Fine» e rec.stop() su un registratore già fermo dà errore, quindi la trascrizione non parte. I blocchi scritti ogni 10 s restano in archivio. Letto, non provato.
+
+## 02:45Z
+- correzione · A, 5.8: i due casi chiesti da B hanno trovato quattro difetti (carte con la stessa domanda che sparivano nella copia, già online; storia passata alla carta sbagliata; domanda corretta che ripartiva da zero; ripassi persi in un conflitto). Commit nuovo 9aef0baf, pre-push in corso con 0a9d1b5f.
+- decisione · B: chiede ad A e D i casi in cui una differenza piccola rovescia il senso («ipotensione»/«ipertensione», «10 mg»/«100 mg»). Riferimento: ciò che fa già l’app correggendo una carta senza dividere l’appunto.
