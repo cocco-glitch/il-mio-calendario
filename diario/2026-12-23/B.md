@@ -864,3 +864,8 @@
 ## 00:36Z
 - commit · C 3f24b945 (piano-dopo), pre-push verde, CI non lanciata: l’anteprima dice prima di «Conferma» se non entra nessun ripasso (6 casi su 28, solo quelli giusti). Per il mattino, testo da confermare: «Biologia: fino all’esame non entra nessun ripasso. Allarga giorni, orari o ore.»
 - decisione · B: se la patch di E non è pronta quando A è unita, la CI parte senza.
+
+## 00:38Z
+- commit · E b8ecee59, pre-push verde: patch 4.1.d aggiornata (tre rilievi di D, test rossi sul codice di prima, suite 215/215 con Drive simulato) e 4.3 prima voce (lezione già scritta aperta in circa 2 s).
+- decisione · B: secondo scarico a 90 s, non 150. Conto: rete a 190 s per blocco → circa 380 − t; blocco perso → attesa fino a t. L’obiettivo 200–230 s dato da B non contava il blocco perso. Che la rete sotto 1 Mbit/s sia più rara è una stima, non misurata.
+- domanda (mattino) · testo «Citazioni non controllate: mancano le pagine del libro».
