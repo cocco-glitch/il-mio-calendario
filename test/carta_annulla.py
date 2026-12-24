@@ -2,7 +2,8 @@
 - A1 nei quattro modi (Auto, Gira, Scelta, Scrivi): il pulsante porta il nome del voto appena dato; al tocco torna la stessa carta, girata, coi quattro voti; registro, stato e data tornano quelli di prima;
 - A2 «Di nuovo» aveva rimesso la carta in coda: annullato, la coda e il conto finale tornano giusti; A3 sull'ultima carta, dalla schermata finale, e la «Serie migliore» non conta i voti annullati; A4 ripasso libero: nessuna data toccata; A5 vale solo per l'ultimo voto;
 - A6 due dispositivi: annullato e rivotato dopo l'invio, il voto sbagliato non rientra; A7 360, 390, 430 px e testo 1,25: pulsante da 44 px, staccato dai voti, niente fuori;
-- A8 a tempo scaduto torna la carta, non la schermata finale; il pulsante resta dopo «Continua» e cambiando modo; annullare con la carta dopo già risposta non falsa la «Serie migliore».
+- A8 a tempo scaduto torna la carta, non la schermata finale; il pulsante resta dopo «Continua» e cambiando modo; annullare con la carta dopo già risposta non falsa la «Serie migliore»;
+- A9 un voto che non contava (carta già votata oggi, N32) si annulla senza toccare le date, e la frase «non hanno spostato le date» va via con lui.
 Dati inventati. Simulati: Google Drive e accesso."""
 import datetime
 from playwright.sync_api import sync_playwright
@@ -65,12 +66,15 @@ with sync_playwright() as p:
     giusta = lambda: pg.evaluate("() => { const f = document.querySelector('.carta .fronte').textContent.trim(), c = Stato.tutti('carta').find(c => c.f === f); [...document.querySelectorAll('.opzione')].find(o => o.textContent.includes(c.r)).click(); }")
     apri(pg, 'scelta'); giusta(); pg.locator('.carte-area .bottoni .btn').first.click(); giusta(); an(pg).click(); pg.locator('.voto-3').click()
     for _ in range(4): giusta(); pg.locator('.carte-area .bottoni .btn').first.click()
-    t = pg.locator('.cp-traguardo').all_inner_texts(); ok(t[0].split('\n')[0] == '5' and pg.locator('.carte-fine-num').inner_text() == '5/5', 'A8 annullato con la carta dopo già risposta, la «Serie migliore» è giusta: %s, attesa 5' % t); pg.context.close()
+    t = pg.locator('.cp-traguardo').all_inner_texts(); ok(t[0].split('\n')[0] == '5' and pg.locator('.carte-fine-num').inner_text() == '5/5', 'A8 annullato con la carta dopo già risposta, la «Serie migliore» è giusta: %s, attesa 5' % t)
+    ora(pg); pg.evaluate("() => { document.querySelectorAll('.visore, dialog').forEach(x => x.remove()); const i = imp(); i.modoCarte = 'gira'; Stato.salva(i, true); const c = { c: Stato.prendi('cr-0'), rev: false }; Carte.valuta(c, 4, 5, 'gira'); avviaCarte(undefined, 'Una', { coda: [c] }); }"); prima = pg.evaluate(MEM); LIB = 'non hanno spostato le date'
+    vota(pg, 3); f1 = LIB in pg.locator('.carte-fine').inner_text(); an(pg).click(); tor = pg.evaluate(MEM) == prima and pg.locator('.voto-3 small').inner_text() == '='; pg.locator('.voto-1').click(); vota(pg, 3); f2 = LIB in pg.locator('.carte-fine').inner_text()
+    ok(f1 and tor and not f2 and pg.evaluate(MEM)[0][0] == prima[0][0] + '13', 'A9 carta già votata oggi: annullato un voto che non contava, le date restano e la frase finale sparisce; «Di nuovo» conta'); pg.context.close()
     d = Drive(); a, c = nuovo(b, d), nuovo(b, d, False); pari = lambda: [(ora(x), sync(x)) for _ in range(2) for x in (a, c)]
     pari(); ora(a); apri(a); vota(a, 1); pari(); visto = c.evaluate(MEM)[0][0]; ora(a); an(a).click(); ora(a); a.locator('.voto-4').click(); pari(); r = a.evaluate(MEM)[0], c.evaluate(MEM)[0]
     ok(visto == '1' and r[0] == r[1] and r[0][:3] == ['4', 1, 0], 'A6 «Di nuovo» era già sull’altro dispositivo: annullato e votato «Facile», resta solo quello su tutti e due %s' % (r,)); a.context.close(); c.context.close()
     for larg, scala in ((360, 1), (390, 1), (430, 1), (360, 1.25)):
-        q = nuovo(b); q.set_viewport_size({'width': larg, 'height': 740}); q.evaluate("s => { document.documentElement.style.fontSize = s * 100 + '%'; }", scala); apri(q); vota(q, 2); q.locator('.carte-mostra').click(); q.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')")
+        q = nuovo(b); q.set_viewport_size({'width': larg, 'height': 740}); q.evaluate("s => { Stato.salva({ ...imp(), scala: s }, true); applicaTema(); }", scala); apri(q); vota(q, 2); q.locator('.carte-mostra').click(); q.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')")
         r = q.evaluate("() => { const a = document.querySelector('.carte-annulla').getBoundingClientRect(), v = document.querySelector('.carte-voti').getBoundingClientRect(); return [Math.round(a.height), Math.round(a.top - v.bottom), a.left >= 0 && a.right <= innerWidth, a.bottom <= innerHeight]; }")
         ok(r[0] >= 44 and r[1] >= 12 and r[2] and r[3], 'A7 %d px, testo %s: alto %d, a %d px dai voti, dentro lo schermo' % (larg, scala, r[0], r[1])); q.context.close()
     b.close()

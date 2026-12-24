@@ -224,7 +224,7 @@ const Carte = (() => {
     return out;
   }
   /** 24/12 (N32): le carte di un argomento per il suo ripasso, sotto-mazzi compresi e anche non in scadenza: prima le scadute, poi le meno ricordate, in fondo le mai viste.
-   *  Un mazzo eliminato non ne ha. I voti contano: FSRS usa i giorni passati davvero, quindi un voto in anticipo allunga poco e un errore riporta la carta presto. */
+   *  Un mazzo eliminato non ne ha. I voti contano, uno al giorno se la carta non è in scadenza (avviaCarte). */
   function diArgomento(id: string): Voce[] {
     const g = ymd(new Date()), r = (v: Voce) => { const m = mem(v); return m?.ultimo ? Ripassi.recuperabilita(Math.max(0, giorni(m.ultimo, g)), forza(m.s)) - +(m.due <= g && m.ultimo !== g) : 2; };
     return Stato.prendi(id) ? voci([id]).map(v => ({ v, r: r(v) })).sort((a, b) => a.r - b.r).map(x => x.v) : [];
@@ -418,12 +418,15 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
 
   // 24/12 (ok dell'utente): l'ultimo voto si annulla finché il ripasso è aperto; la carta torna girata, coi quattro voti pronti
   const NOMI = ['Di nuovo', 'Difficile', 'Bene', 'Facile'], piede = h('div'); v.corpo.append(piede);
+  // 24/12 (D, N32): una carta non in scadenza prende un voto al giorno. Riaprendo lo stesso ripasso ogni «Bene» la allontanava ancora; un errore invece conta sempre
+  const ferma = (x: VoceCarta, g: number) => { const m = Carte.mem(x), o = ymd(new Date()); return g > 1 && m?.ultimo === o && m.due > o; };
+  let ferme = 0;
   const avanti = (g: number) => {
-    const x = coda[i], era = [i, fatte, giuste], fila = coda.slice(), rip = ripetute.get(x.c.id) || 0; let voto: { annulla: () => void } | undefined; esito({ g, gg: Carte.anteprima(x)[g - 1] }); if (!opz.libere?.has(x)) voto = Carte.valuta(x, g, Math.round((Date.now() - t0) / 1000), modoOra);
+    const x = coda[i], era = [i, fatte, giuste, ferme], fila = coda.slice(), rip = ripetute.get(x.c.id) || 0, no = ferma(x, g); let voto: { annulla: () => void } | undefined; if (no) ferme++; esito({ g, gg: no ? 0 : Carte.anteprima(x)[g - 1] }); if (!no && !opz.libere?.has(x)) voto = Carte.valuta(x, g, Math.round((Date.now() - t0) / 1000), modoOra);
     fatte++; if (g >= 3) giuste++;
     if (g === 1) { const n = (ripetute.get(x.c.id) || 0) + 1; ripetute.set(x.c.id, n); if (n <= 2) coda.splice(Math.min(coda.length, i + 4), 0, x); }
     i++; mostra();
-    svuota(piede); piede.append(h('button.btn-testo.carte-annulla', { type: 'button', onclick: () => { voto?.annulla(); esito({ annulla: true }); [i, fatte, giuste] = era; coda.splice(0, coda.length, ...fila); ripetute.set(x.c.id, rip); svuota(piede); mostra(true); } }, icona('ripeti', 16), 'Annulla «' + NOMI[g - 1] + '»'));
+    svuota(piede); piede.append(h('button.btn-testo.carte-annulla', { type: 'button', onclick: () => { voto?.annulla(); esito({ annulla: true }); [i, fatte, giuste, ferme] = era; coda.splice(0, coda.length, ...fila); ripetute.set(x.c.id, rip); svuota(piede); mostra(true); } }, icona('ripeti', 16), 'Annulla «' + NOMI[g - 1] + '»'));
   };
   function mostra(rivoto = false): void {
     svuota(area); sceltaModo.hidden = false; girata = false; t0 = Date.now();
@@ -433,7 +436,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
       sceltaModo.hidden = true;   // a fine sessione il modo non serve più
       area.append(h('div.carte-fine', null, h('div.carte-fine-num', null, giuste + '/' + fatte), h('div', null, 'carte ricordate al primo colpo o dopo il ripasso'),
         h('div.tenue.piccolo', null, 'Le sbagliate torneranno domani: la fatica di ricordare è ciò che le fissa.'),
-        opz.libere?.size ? h('div.tenue.piccolo', null, 'Ripasso libero: le carte fuori scadenza non hanno spostato le date.') : null,
+        opz.libere?.size || ferme ? h('div.tenue.piccolo', null, 'Ripasso libero: le carte fuori scadenza non hanno spostato le date.') : null,
         h('div.bottoni', null, h('button.btn', { onclick: v.chiudi }, 'Fine'),
           opz.continua && resto.length ? h('button.btn.neutro', { onclick: () => { coda.push(...resto); opz.fine = 0; sceltaModo.hidden = false; mostra(); } }, 'Continua: ' + plurale(resto.length, 'carta', 'carte')) : null)));
       return;
@@ -459,7 +462,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
     const voti = () => {
       const iv = Carte.anteprima(x);
       const testoIv = (d: number) => d === 0 ? '<10 min' : d < 30 ? d + ' g' : d < 365 ? Math.round(d / 30) + ' mesi' : '1 anno+';
-      return h('div.carte-voti', null, [1, 2, 3, 4].map(g => h('button.voto.voto-' + g, { onclick: () => avanti(g) }, h('b', null, NOMI[g - 1]), h('small', null, testoIv(iv[g - 1])))));
+      return h('div.carte-voti', null, [1, 2, 3, 4].map(g => h('button.voto.voto-' + g, { onclick: () => avanti(g) }, h('b', null, NOMI[g - 1]), h('small', null, ferma(x, g) ? '=' : testoIv(iv[g - 1])))));
     };
     const giustaS = rispostaDi(c, x.rev), base = rivoto ? 'gira' : modo === 'auto' ? modoAuto(x) : modo;
     const altreS = base === 'scelta' ? altreRisposte(c, x.rev, giustaS) : [];

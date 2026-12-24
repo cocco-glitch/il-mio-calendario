@@ -52,6 +52,21 @@ with sync_playwright() as pw:
         l = pg.evaluate(PROVA, due)
         if opz.get('oreFisse'): pg.evaluate("async o => { const p = Studio.pkPiani().find(p => p.id === 'ai-r1'), x = await AdattaPiano.prepara(p, { ...p.vincoliAI, ...o }); PianiAI.salvaPiano(x.n); }", opz); l = pg.evaluate(LEGGI, 'ai-r1')
         ctx.close(); ok(len(l) == atteso and l[-1] < '2027-01-11' and ('finestreSettimanali' not in opz or l[0] <= '2027-01-08'), '%s: %d ripassi %s' % (tit, atteso, l))
+    # «ricordato bene» (scelta dell'utente): carte viste tutte oltre l'esame E almeno l'80% delle carte dell'argomento viste, sotto-mazzi compresi. Sotto, la strada di prima: 2 o più ripassi
+    MISTE = """async l => { const P = () => Studio.pkPiani().find(p => p.id === 'ai-r1'); for (const v of P().giorni.flatMap(g => g.voci)) if (v.uid === 'U1' && !v.isRipassoFSRS) Studio.segna('step-' + v.k, { fatta: true, data: '2026-12-23' });
+      const mz = creaMazzoPiano('ai-r1', 'U1', 'U1'), z = Stato.prendi(mz); for (const [n, g] of [['s1', mz], ['s2', 'mz-s1']]) if (l.some(x => x[0] >= +n[1])) Stato.salva({ ...z, id: 'mz-' + n, updatedAt: 0, nome: n, padre: g }); let i = 0;
+      for (const [grado, quante, due, via] of l) for (let q = 0; q < quante; q++) { const id = 'ca-m' + i++; Stato.salva({ id, type: 'carta', updatedAt: 0, mazzo: grado ? 'mz-s' + grado : mz, f: id, r: 'r', tipo: 'base' }); if (due) Stato.salva({ id: 'mem-cr-' + id, type: 'memoria', updatedAt: 0, er: 'carta:' + id, d: 5, s: 80, due, ultimo: '2026-12-23', n: 2, lapsi: 0, log: [] }); if (via) Stato.elimina(id); }
+      await AdattaPiano.ricalcola(P()); return P().giorni.flatMap(g => g.voci.filter(v => v.uid === 'U1' && v.isRipassoFSRS && !Studio.stepFatto(v.k, P())).map(() => g.data)); }"""
+    L_, NO = '2027-03-01', None   # [grado del sotto-mazzo, quante, scadenza o mai viste, eliminate]
+    for tit, carte, atteso in (
+            ('1 vista su 10 (caso di D)', [[0, 1, L_], [0, 9, NO]], 2), ('7 su 10', [[0, 7, L_], [0, 3, NO]], 2), ('8 su 10', [[0, 8, L_], [0, 2, NO]], 1), ('10 su 10', [[0, 10, L_]], 1),
+            ('una carta sola, vista', [[0, 1, L_]], 1), ('1 vista su 2', [[0, 1, L_], [0, 1, NO]], 2), ('2 su 2', [[0, 2, L_]], 1), ('8 viste, 5 mai viste ma eliminate', [[0, 8, L_], [0, 5, NO, 1]], 1),
+            ('4 viste nel mazzo, 6 mai viste nel sotto-mazzo', [[0, 4, L_], [1, 6, NO]], 2), ('4 nel mazzo e 5 nel sotto-mazzo viste, 1 no', [[0, 4, L_], [1, 5, L_], [1, 1, NO]], 1),
+            ('carte solo nel sotto-mazzo, oltre l’esame', [[1, 5, L_]], 1), ('carte solo nel sotto-mazzo di secondo grado, oltre l’esame', [[2, 5, L_]], 1), ('carte solo nel sotto-mazzo, al 4/01', [[1, 5, '2027-01-04']], ['2027-01-04', '2027-01-06']),
+            ('carte solo nel sotto-mazzo, mai viste', [[1, 5, NO]], 4)):
+        for cod, nome in (('BIO', 'Biologia'), ('HIS', 'Modern History')):
+            ctx, pg = pagina(); pg.evaluate(CREA, [cod, nome, 16, 28, {**BASE_P}, 'ai-r1']); pg.clock.set_fixed_time('2026-12-23T09:00:00+01:00'); l = pg.evaluate(MISTE, carte); ctx.close()
+            ok(l == atteso if isinstance(atteso, list) else len(l) == atteso and l[-1] < '2027-01-11', '%s, %s: ripassi %s %s' % (nome, tit, atteso, l))
     # il de-load parte da solo dopo gli errori (rilevatore vero, nessun tasto premuto) e ricalcola: anche lì i ripassi restano
     ERRORI = """() => { Drive.primaFatta = true; const id = 'qc-er'; Stato.salva({ id, type: 'qcreato', updatedAt: 0, titolo: 'q', materia: 'BIO', creato: '2026-12-01T08:00:00Z', domande: [1, 2, 3, 4, 5, 6].map(i => ({ id: id + '-' + i, sk: id, t: 'fill', lv: 'Completamento', q: 'a' + i, a: ['1'], show: '1', e: 'b' })) });
       for (let i = 1; i <= 6; i++) Stato.salva({ id: 'sq-' + id + '-' + i, type: 'statq', updatedAt: 0, sk: id, n: 6, ok: 5, esito: false, ultima: '2026-12-23', confidenceLog: [1, 2, 3, 4, 5].map(() => ({ ts: '2026-12-10T10:00:00Z', corretto: true, livelloCertezza: 2 })).concat([{ ts: '2026-12-23T07:00:00Z', corretto: false, livelloCertezza: 2 }]) });
