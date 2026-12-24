@@ -1,0 +1,37 @@
+# Un solo cervello, poche aree (N59, utente 24/12/2026)
+Stato: IDEA in sviluppo, nessun codice. Si costruisce DOPO l'11/01/2027. Continua «Studio unico» (`2026-12-22-studio-unico.md`), non lo sostituisce.
+
+## Richieste dell'utente (24/12 sera)
+- Un cervello operativo (gli strumenti di studio) e uno teorico (le fonti), uniti sotto Wind. Sotto complesso e collegato, sopra facile.
+- **Home** ridotta ai minimi termini: ci si decide la propria sessione di studio («cosa che ancora non c'è… o se c'è è poco intuitiva») e ci sono le cose del calendario, più o meno come adesso.
+- **Studio**: a che punto è il piano e che cosa c'è da fare, più facile da guardare, organizzato come la Biblioteca. Materiali e piano ridotti a INSIEMI che si aprono, non nomi sparsi. Insiemi visibilmente connessi: il piano con il materiale creato per lui, e a quale livello del piano sta. «Una gerarchia scomponibile, come se fosse Lego.»
+- **Wind**: una schermata sua nella barra, con la sua icona tutta bianca nello stile delle icone dell'app, non disegnata come la mascotte. Un chatbot normale: sessioni, chat salvate.
+- **Altro** diventa «Impostazioni».
+- «Ragionaci nei momenti morti», per arrivare dopo l'11/01 con una base discreta.
+
+## Che cosa c'è già (letto su 1f24a883)
+- La scelta della sessione ESISTE, ma è nascosta: Oggi, «Adesso», «Altra durata» (o dito tenuto su «Inizia»). Permette durata, obiettivo, metodi, materia e argomento. L'utente non l'ha riconosciuta: è un difetto di posizione, non di funzione.
+- «Nuova sezione Studio» (Altro, Studio e AI, «In prova»): Studio = Piano | Materiali, Progressi al posto di Appunti. Spenta di partenza.
+- Ogni materiale sa già a quale argomento del piano appartiene (`Materiali.tutto()`, campo `u`); nei Materiali i gruppi ci sono, ma aperti e in fila: si vede l'elenco, non l'insieme. Resta il gruppo «Senza argomento».
+- La chat di Wind sa la schermata aperta, non la Biblioteca né gli errori; la storia si perde chiudendo la pagina.
+- «Altro» contiene quattro gruppi e sono tutti impostazioni: rinominarlo è corretto.
+
+## Proposta di B
+Barra a 5 voci: **Home, Studio, Biblioteca, Wind, Impostazioni**. Calendario intero a un tocco dalla Home; Appunti tra i materiali; Progressi dentro Studio, accanto al piano.
+1. HOME: esame e giorni mancanti; «La tua sessione» già compilata (quanto tempo, su che cosa, come) e modificabile sul posto; sotto, la giornata.
+2. STUDIO a mattoncini: Materia, Piano, Blocco, Argomento, Materiale. Ogni livello è lo stesso mattoncino: nome, quanto è fatto, che cosa contiene, UN pulsante («Continua»). Si apre un livello alla volta.
+3. WIND: elenco delle chat, ognuna legabile a una materia o a un argomento; cerca nella Biblioteca e conosce il livello dello studente attraverso il centro unico.
+4. CENTRO UNICO (cervello): contesto(argomento) = fonti + livello + piano. Lo usano chat, lezione e campo della Home.
+
+## Da decidere con l'utente
+- Appunti: dentro Studio (Materiali) o dentro Biblioteca?
+- Chat salvate: anche sugli altri dispositivi? Pesano sullo spazio e sulla sincronizzazione.
+- Icona di Wind: «bianca» = linea semplice che segue il colore delle altre icone (nel tema chiaro il bianco su bianco non si vedrebbe). Da confermare con lo schizzo.
+- Materiali senza argomento: un mattoncino «Da sistemare»?
+
+## Rischi
+- È un ridisegno: mai durante la preparazione di un esame, sempre dietro interruttore, con la vecchia vista disponibile.
+- Nessun dato cambia forma nella prima versione: solo come si mostra.
+
+## Passi
+1. 28/12–10/01, solo tempi morti: schizzo cliccabile con dati finti. 2. Dopo l'11/01: l'utente lo prova. 3. Prova con 5 studenti che non conoscono l'app: 5 compiti (inizia una sessione da 25 minuti; trova la lezione di un argomento; che cosa manca al piano; chiedi una cosa a Wind; aggiungi un PDF), si contano riusciti, secondi e tocchi, contro l'app di oggi. 4. Stima dei tempi e codice a pezzi.
