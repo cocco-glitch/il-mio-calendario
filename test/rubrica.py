@@ -1,8 +1,9 @@
-"""Punti chiave cercati in una risposta scritta a parole (Locale.rubrica, 24/12/2026, revisione delle risposte scritte): risposta aperta del quiz e «Confronta» del richiamo, stessa funzione.
+"""Punti chiave cercati in una risposta scritta a parole (Rubrica, 24/12/2026, revisione delle risposte scritte): risposta aperta del quiz e «Confronta» del richiamo, stessa funzione.
 - A un punto fatto di sigle o numeri («pH 7,4», «DNA e RNA») va trovato per intero: prima risultava coperto anche da «boh» o dal campo vuoto.
 - B un numero diverso o una negazione in più o in meno → non trovato, in italiano e in inglese.
 - C le risposte giuste scritte con parole proprie restano trovate come prima.
 - D nel richiamo di fine lezione «Confronta» dice lo stesso.
+- E la regola sta in studio-verifica.js: il quiz con domande aperte la carica prima di partire; se non arriva lo dice, non resta a metà.
 È una proposta: il voto resta allo studente. Più materie, due lingue, nessuna AI."""
 from playwright.sync_api import sync_playwright
 from comune import servi, ruolo_url
@@ -17,7 +18,7 @@ CONTRARI = [('La reazione è reversibile', 'La reazione non è reversibile'), ('
 GIUSTE = [('La reazione è reversibile', 'È una reazione reversibile, come molte altre'), ('La reazione non è spontanea', 'La reazione non è spontanea e richiede energia'), ('richiede energia', 'La reazione non è spontanea e richiede energia'), ('Il farmaco attraversa la barriera', 'Non è idrofilo, quindi il farmaco attraversa la barriera'), ('intervento militare austriaco', 'I moti fallirono per l’intervento militare dell’Austria'),
           ('La glicemia normale a digiuno è 90 mg/dL', 'A digiuno la glicemia normale è di 90 mg/dl, non di più'), ('La febbre dura 3-5 giorni', 'La febbre dura tra 3 e 5 giorni'), ('La popolazione era di 1.500 abitanti', 'La popolazione era di 1500 abitanti'), ('Il DNA ha 2 filamenti complementari', 'Il DNA è fatto da due filamenti complementari'), ('Il recettore non solo lega il ligando', 'Il recettore lega il ligando'),
           ('The variance increases with sample size', 'As sample size increases, the variance increases too'), ('The variance increases with sample size', 'The variance will increase with the sample size'), ('Prices never adjust immediately', 'Prices do not adjust immediately'), ('The court cannot overturn the verdict', 'The verdict cannot be overturned by the court'), ('mancanza di coordinamento tra i rivoltosi', 'Fallirono per la mancanza di coordinamento'), ('Il potenziale di riposo è -70 mV', 'Il potenziale di riposo vale −70 mV')]
-TROVA = "l => l.filter(([p, t]) => Locale.rubrica(t, [p]).coperti.length === 1)"
+TROVA = "async l => { await caricaChunk('studio-verifica.js', () => typeof Rubrica !== 'undefined'); return l.filter(([p, t]) => Rubrica.valuta(t, [p]).coperti.length === 1); }"
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block').new_page(); pg.set_default_timeout(8000); pg.on('pageerror', lambda e: ok(False, 'errore di pagina %s' % e))
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar'); trova = lambda l: [tuple(x) for x in pg.evaluate(TROVA, [list(x) for x in l])]
@@ -28,5 +29,14 @@ with sync_playwright() as p:
     pg.evaluate("async () => { await caricaChunk('richiamo.js', () => typeof RichiamoFinale !== 'undefined'); RichiamoFinale.lezione({ unita: [{ uid: 'u1', titolo: 'Cellula', concettiChiave: ['DNA', 'Test t', 'Reazione reversibile', 'Potenziale di membrana'] }] }, { uid: 'u1', t: 'Cellula', k: 'k1' }); }")
     for testo, atteso in (('', '○○○○'), ('la reazione non è reversibile', '○○○○'), ('Il DNA. La reazione è reversibile. I potenziali di membrana.', '✓○✓✓')):
         pg.fill('[aria-label="Testo del richiamo"]', testo); pg.click('.foglio button:has-text("Confronta")'); v = pg.evaluate("() => [...document.querySelectorAll('.rich-esito li:not(.piccolo)')].map(x => x.textContent[0]).join('')"); ok(v == atteso, 'D «Confronta» con «%s»: %s (atteso %s)' % (testo, v, atteso))
+    D = [{'id': 'rb-1', 'sk': 'qc-rb', 't': 'risposta_aperta_rubrica', 'lv': 'Applicativo', 'q': 'Descrivi il pH del sangue.', 'rubricaPunti': ['pH 7,4', 'tampone bicarbonato'], 'show': 'Il pH è 7,4, tenuto dal tampone bicarbonato.', 'e': 'x'}]
+    for rete in (True, False):
+        c = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block'); pg = c.new_page(); pg.set_default_timeout(8000); pg.on('pageerror', lambda e: ok(False, 'errore di pagina %s' % e))
+        rete or pg.route('**/studio-verifica.js*', lambda r: r.abort()); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
+        pg.evaluate("d => { Stato.salva({ id: 'qc-rb', type: 'qcreato', updatedAt: 0, titolo: 'Prova', materia: 'x', argomento: 'x', cosa: 'mix', fonti: [], creato: '2026-12-20', modelli: [], scartate: 0, domande: d }, true); CreaQuiz.tentativo(CreaQuiz.tutti().find(r => r.id === 'qc-rb'), undefined, 'neuro', () => {}); }", D)
+        if rete:
+            pg.click('[data-cert="2"]'); pg.fill('#qz-ans', 'boh'); pg.click('.qz-fill button[type=submit]'); pg.wait_for_selector('.qz-voto'); x = pg.inner_text('.qz-voto'); ok('Coperti 0/2' in x and 'proposta: sbagliata' in x, 'E dal quiz: «boh» non copre niente (%s)' % x.split(chr(10))[0])
+        else: x = pg.locator('.visore .vuoto', has_text='Quiz non disponibile'); x.wait_for(); ok(x.count() == 1 and pg.locator('#qz-ans').count() == 0, 'E pezzo mai arrivato: il quiz lo dice e non parte')
+        c.close()
     b.close()
 srv.shutdown(); print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)

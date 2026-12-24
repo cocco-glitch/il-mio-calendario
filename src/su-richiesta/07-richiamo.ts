@@ -36,13 +36,14 @@ const RichiamoFinale = (() => {
       }},'Concludi richiamo'))});
   }
   /** 18/12 (scheda 2026-12-18-lezioni-richiamo-attivo, strada A): lo stesso richiamo, a fine lezione L1 del piano. «Confronta»: concetti chiave
-   *  dell'unità trovati nel testo, a 0 token, con la stessa funzione delle risposte aperte del quiz (Locale.rubrica). */
+   *  dell'unità trovati nel testo, a 0 token, con la stessa funzione delle risposte aperte del quiz (Rubrica). */
   function lezione(p:PkPianoAI,v:VocePianoAI):void{
     const u=(p.unita||[]).concat(p.unitaFuori||[]).find(x=>x.uid===v.uid),tit=u?.titolo||v.t,id='lez:'+v.k,pg=v.sorgenteRef?.pagine||[];
     const campo=h('textarea',{rows:7,'aria-label':'Testo del richiamo'}) as HTMLTextAreaElement,esito=h('ul.rich-esito');
     const f=foglio({titolo:'Richiamo · '+RICHIAMO_LEZIONE.min+' min',corpo:h('div.modulo',null,h('p',null,tit),
       h('p.piccolo',null,'Libro chiuso: scrivi 3–5 concetti e una domanda d’esame (domanda :: risposta diventa una flashcard).'),campo,
-      h('button.btn.neutro',{onclick:()=>{const cc=u?.concettiChiave||[],si=Locale.rubrica(campo.value,cc).coperti;esito.replaceChildren(...cc.map(x=>h('li',null,(si.includes(x)?'✓ ':'○ ')+x)),h('li.piccolo',null,'○ = da rileggere'+(pg.length?', '+pagTesto(pg[0],pg[pg.length-1]):'')+'. Controllo a parole, non a senso.'));}},'Confronta'),esito,
+      h('button.btn.neutro',{onclick:()=>void caricaChunk('studio-verifica.js',()=>typeof Rubrica!=='undefined').then(()=>{
+        const cc=u?.concettiChiave||[],si=Rubrica.valuta(campo.value,cc).coperti;esito.replaceChildren(...cc.map(x=>h('li',null,(si.includes(x)?'✓ ':'○ ')+x)),h('li.piccolo',null,'○ = da rileggere'+(pg.length?', '+pagTesto(pg[0],pg[pg.length-1]):'')+'. Controllo a parole, non a senso.'));},(e:Error)=>avviso('Non disponibile: '+e.message+'.'))},'Confronta'),esito,
       h('button.btn',{onclick:()=>{const ap=Appunti.daRichiamo(id,campo.value,v.k,'Richiamo · '+tit);f.chiudi();if(ap)avviso('Richiamo salvato negli Appunti.',6000,()=>apriAppunto(ap));}},'Salva negli Appunti'))});
   }
   return { apri, lezione };
