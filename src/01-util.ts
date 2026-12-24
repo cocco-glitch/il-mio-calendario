@@ -215,13 +215,18 @@ const mappaVecchia = (l: LibroRec): boolean => !!l.mappa?.tratti.length
   && (l.mappaPer ? l.mappaPer.some(([n, i, v]) => l.pdf.some(p => p.nome === n && (!!i && (p.id || '') !== i || !!v && (p.versione || '') !== v))) : versioneDopo(l));
 /** U-204: indice letto su una versione vecchia, oppure mappa ancora della versione vecchia (prima che la migrazione la sospenda). */
 const indiceVecchio = (l: LibroRec): boolean => !!(l.indice || []).length && versioneDopo(l) || mappaVecchia(l);
-/** 24/12 (6g.1.aa): un PDF del dispositivo sostituito quando la versione nuova ereditava `drive` da quella vecchia: la copia può non essere la sua. Le voci senza `nome` sono di allora. */
-const copiaDubbia = (p: PdfLibro): boolean => !!p.drive && !!p.id?.startsWith('locale-') && !!p.precedenti?.some(v => v.id?.startsWith('locale-') && !v.nome);
+/** 24/12 (6g.1.aa): un PDF del dispositivo sostituito quando la versione nuova ereditava `drive` da quella vecchia: la copia può non essere la sua. Le voci senza `nome` sono di allora.
+ *  Dubbia anche quella che risulta pure di una versione vecchia: succede unendo un libro riparato con uno, più recente, che non lo era. */
+const copiaDubbia = (p: PdfLibro): boolean => !!p.drive && !!p.id?.startsWith('locale-') && !!p.precedenti?.some(v => v.id?.startsWith('locale-') && !v.nome || v.drive === p.drive);
 /** U-204: lo stesso PDF in un'altra versione (id o versione diversi da quelli noti): la vecchia va in `precedenti` (max 5). */
 const versioneCambiata = (v: PdfLibro, pdf: PdfLibro): boolean => !!(v.id || v.versione) && (v.id !== pdf.id || v.versione !== pdf.versione);
+/** 24/12: la voce in `precedenti` di un PDF sostituito, con la sua copia su Drive (prima si perdeva); una copia dubbia non è detto che sia sua. */
+const versioneDi = (p: PdfLibro, quando: number): NonNullable<PdfLibro['precedenti']>[number] => ({ id: p.id, versione: p.versione, pagine: p.pagine, quando, nome: p.nome, ...(p.drive && !copiaDubbia(p) ? { drive: p.drive } : {}) });
 /**
  * U-204: PDF del libro in un'altra versione (stesso nome): la vecchia va in `precedenti` (max 5) e `indicePdf` segue il file
  * (prima restava l'id della versione vecchia: la misura e il piano leggevano il PDF di prima). `cambia`: almeno uno è cambiato.
+ * 24/12: ciò che descrive il FILE vecchio (versione, copia su Drive, data, byte, figure, pagine) non passa al nuovo. Prima `drive` restava: la versione nuova
+ * sembrava già copiata, non andava mai su Drive e gli altri dispositivi aprivano la vecchia. Restano nome e posto nel libro (`segmentoDa`).
  * Usata da «Aggiungi» della Biblioteca (Biblioteca.unisci) e da «Collega o aggiorna i PDF da Drive» (Studia › fonti).
  */
 function conVersioni(l: LibroRec, nuovi: PdfLibro[], quando: number): { l: LibroRec; cambia: boolean } {
@@ -230,7 +235,11 @@ function conVersioni(l: LibroRec, nuovi: PdfLibro[], quando: number): { l: Libro
     const n = nuovi.find(p => p.nome === v.nome); if (!n) return v;
     if (!versioneCambiata(v, n)) return { ...v, ...n };
     cambia = true; if (indicePdf && indicePdf === v.id) indicePdf = n.id;
-    return { ...v, ...n, precedenti: [{ id: v.id, versione: v.versione, pagine: v.pagine, quando }, ...(v.precedenti || [])].slice(0, 5) };
+    const { drive: _d, driveModificato: _m, byte: _b, figure: _f, pagine: _p, versione: _v, ...posto } = v, prima = v.precedenti || [], suo = (x: PdfLibro | NonNullable<PdfLibro['precedenti']>[number]) => x.id === n.id && x.versione === n.versione;
+    const r: PdfLibro = { ...posto, ...n, precedenti: [versioneDi(v, quando), ...prima.filter(x => !suo(x))].slice(0, 5) }, torna = prima.find(suo)?.drive;
+    for (const c of ['drive', 'byte', 'figure'] as const) if (r[c] === v[c]) delete r[c];   // «Collega da Drive» parte dal record di prima
+    if (torna) r.drive = torna;   // si torna a una versione di prima: la sua copia su Drive c'è già
+    return r;
   });
   return { l: { ...l, pdf, ...(indicePdf ? { indicePdf } : {}) }, cambia };
 }

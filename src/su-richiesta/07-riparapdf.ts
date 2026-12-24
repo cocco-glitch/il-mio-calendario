@@ -19,13 +19,13 @@ const RiparaPdf = (() => {
     }
     // byte vecchi sotto l'impronta nuova: si tolgono solo se sono di una versione che sta su Drive (la copia di prima, o quella di una voce)
     if (vera && vera !== mia && (vera === sua && !cestino || await cerca(vera))) await c.delete(url(p));
-    visti.add(p.id!); if (ok) localStorage.setItem(KP + p.id, '1');
+    if (ok) localStorage.setItem(KP + p.id, '1'); else visti.add(p.id!);   // senza i byte giusti non si richiede a ogni sincronizzazione
   }
   /** Scrive la copia giusta; quella di prima va alla versione di cui è davvero (se non si sa, all'unica possibile). `nome` in ogni voce = riparato. */
   async function segna(lid: string, p: PdfLibro, id: string, sua?: string): Promise<void> {
     const l = Stato.prendi<LibroRec>(lid), q = l?.pdf.find(x => x.id === p.id); if (!l || !q || q.drive !== p.drive) return;   // cambiato intanto: al giro dopo
     const senza = q.precedenti!.filter(v => v.id?.startsWith('locale-') && !v.drive), sue = id === q.drive ? [] : sua ? senza.filter(v => v.id === 'locale-' + sua) : senza.length === 1 ? senza : [];
-    const nuovo: PdfLibro = { ...q, drive: id, precedenti: q.precedenti!.map(v => ({ ...v, nome: v.nome || q.nome, ...(v === sue[0] ? { drive: q.drive } : {}) })) };
+    const nuovo: PdfLibro = { ...q, drive: id, precedenti: q.precedenti!.map(v => ({ ...v, nome: v.nome || q.nome, drive: v === sue[0] ? q.drive : v.drive === id ? undefined : v.drive })) };
     if (id !== q.drive) { delete nuovo.driveModificato; delete nuovo.byte; delete nuovo.figure; }   // erano della copia vecchia: testo e figure si rifanno
     await Stato.salva({ ...l, pdf: l.pdf.map(x => x === q ? nuovo : x) });
   }
