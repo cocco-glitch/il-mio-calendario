@@ -2364,3 +2364,6 @@
 
 ## 17:31Z
 - D [dai pulsanti], 3 su 3: due dispositivi, stesso nome e materia, file diversi: uno sparisce dalla vista e può non arrivare su Drive. 6g.1.x sale a medio, ad A dopo motore-piano.
+
+## 17:33Z
+- CI 51632205690 su 64c6dc31: un rosso, prestazioni, commit di confronto non trovato. Rifatto da B con un clone a un commit: qui funziona, causa in CI ignota. Ad A tre tentativi e motivo scritto. Nessun rilancio a codice uguale.
