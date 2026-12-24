@@ -1009,3 +1009,9 @@
 
 ## 02:20Z
 - commit · F 9d04fa57 (locale, pre-push in corso) = 5c8c8f2b + C f9278c8d; 25 test vicini verdi, lezione_figure_lente verde 1 su 1 (non dice nulla su un rosso intermittente). CI non lanciata, aspetta E.
+
+## 02:22Z
+- verifica · A, giro lento valido: 584 test, build controllata lenta a ogni test, 582 verdi; salvato_vero atteso; cartelle_trascina difetto del test, corretto (9489665f).
+- commit · A sopra 952c20c1, pre-push in corso: 11d90be4 dati cancellati (28 controlli, 9 giri su 9, 7 rossi col codice di prima), 4c90b519 guida «?» a 1,25, 763c2ef1 frase a metà ed etichetta di Wind.
+- decisione · B: li unisce F con il commit di E, una testa e una CI sole. Pesi al limite: chiedi-lezione.js 5 B liberi, aiuti.js 10.
+- stato · A passa a: frase a metà nelle altre schede, 5.8, 5.7 prima parte.

@@ -36,6 +36,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 6. ☐ Testi degli errori: «hai raggiunto il limite di utilizzo del tuo piano di Claude. Riprova più tardi» · «troppe richieste ravvicinate a Claude: riprova tra un minuto» · «non riesco a collegarmi: controlla la rete e riprova» · «La domanda ha N caratteri: Wind ne legge 600. Accorciala.»
 7. ☐ Testi del salvataggio: «Non ancora salvato» · «Profilo non salvato: la memoria di questo dispositivo è piena o bloccata.»
 
+7b. ☐ «Ho tolto l'ultima frase: si fermava a metà.» · etichetta «Wind. Tocca per chiedere, tieni premuto per le scorciatoie.» · un fumetto troppo lungo scorre al suo interno.
+
 **Figure e Drive (E)**
 8. ☐ Drive ha 60 s per un file e 20 s per un elenco, poi «Prova di nuovo». Il secondo scarico dopo 135 s, il terzo e ultimo dopo 12 minuti; poi l'app dice che cosa fare.
 9. ☐ «Sono arrivate le figure del libro» con «Mostra»; «Citazioni non controllate: mancano le pagine del libro».
@@ -59,12 +61,12 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 - Due schede e memoria piena: una modifica può andare persa. **Dopo la messa online chiudi e riapri tutte le schede.**
 - Lezione ferma su «Wind scrive…» se Drive non risponde.
 - «Detta» mentre la lezione o il quiz leggono: il microfono si accende a voce accesa. Fino alla correzione tocca prima «Pausa».
-- Guida «?» con il testo ingrandito (1,25) su schermo piccolo: i fumetti escono a destra (A, in corso).
+- Guida «?» con il testo ingrandito (1,25) su schermo piccolo: i fumetti escono a destra (corretto, in fondo al treno).
 - Sostituito il PDF di un libro, la foto di una domanda del quiz resta quella vecchia (corretto, nella 7).
 - Un numero inventato scritto a parole passava i controlli (120 su 120; corretto nella 7: 0). Resta il limite dei numeri di una parola sola: «tre» al posto di «due» passa ancora.
 - Dopo un tocco rapido il menu delle scorciatoie può aprirsi da solo (corretto, nella 6).
 - «Registra ora» in aula: la voce di una lezione, di un quiz o delle flashcard parte e finisce nella registrazione (corretto, in fondo al treno).
-- Dati cancellati che un'altra scheda aperta può riscrivere (A, in corso).
+- Dati cancellati che un'altra scheda aperta può riscrivere (corretto, in fondo al treno).
 
 ## 6. Non provato da nessuno
 iPhone e iPad veri, Safari vero (solo il motore), schermo bloccato, VoiceOver, due dispositivi veri, Drive vero, memoria piena vera.

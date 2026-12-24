@@ -18,10 +18,10 @@ Aggiornata: 23/12/2026, 22:10Z · online: main `91bee8f2`, artefatto `1798063395
 2. C `piano-campi` `2408bef6` (1.4.b, 1.4.h): D sì; da sola ha la CI rossa per il calendario di notte, corretto nella 3 → **si pubblica con la 3**
 3. C `piano-numeri` `0a03fd34` (virgola ovunque, calendario; contiene 1 e 2): **CI 51469571416 tutta verde, D sì → pronta per l'ok**
 4. F `epic-mayer-d64pzp` `817cbd20` (3.1, 3.3.a, 3.3.b, aspetto da un altro dispositivo, frecce; contiene 1, 2 e 3): **CI 51472844624 tutta verde, D sì → pronta per l'ok**
-5. A `fervent-rubin-eg8l0r` `952c20c1` (Chiedi a Wind, salvataggio, voce, guida «?»; contiene 1–4): **CI 51485857535 tutta verde, D sì → pronta per l'ok**. Il giro di 584 test col salvataggio lento è in corso: eventuali correzioni di soli test vanno in fondo al treno
-   - `da fare` (A, in fondo al treno; già online) guida «?» con testo 1,25 su schermo piccolo: tutti i fumetti escono a destra. Stesso controllo su menu, tendine, avvisi e fogli.
-   - `da fare` (A, in fondo al treno) risposta di Wind con la frase a metà: non salvarla come flashcard senza avviso. Etichetta di Wind nella lezione: porta alla domanda, non alla chat.
-   - `in corso` (A, corretto in locale, commit a parte, in fondo al treno; già online) cancellati tutti i dati, un'altra scheda aperta con una modifica in attesa può riscriverla: senza canale fra le schede, e con `togliLocale` sempre. Dopo un cambio account tornerebbe un dato dell'account di prima. A ha trovato un terzo caso: anche con il canale un avviso partito prima della cancellazione e arrivato dopo riscriveva il dato (9 prove su 12).
+5. A `fervent-rubin-eg8l0r` `952c20c1` (Chiedi a Wind, salvataggio, voce, guida «?»; contiene 1–4): **CI 51485857535 tutta verde, D sì → pronta per l'ok**. Giro di 584 test col salvataggio lento: 582 verdi, 1 atteso, 1 difetto del test corretto. Attenzione: la testa del ramo va avanti, la 5 è questo hash
+   - `da verificare` (D) `4c90b519` guida «?» con testo 1,25: 12 combinazioni su 12 rosse, ora 0; 459 tendine, 33 menu e 102 fogli controllati, nessuno esce.
+   - `da verificare` (D) `763c2ef1` frase a metà in «Chiedi a Wind»: si richiede una volta, poi resta la parte intera senza Flashcard; 0 falsi allarmi su 19.531 frasi. Limite: se si ferma su una parola piena non si vede. `in corso` (A) lo stesso per le flashcard dalla chat e da «Crea».
+   - `da verificare` (D) `11d90be4`, **già online**: cancellati tutti i dati, un'altra scheda aperta con una modifica in attesa può riscriverla: senza canale fra le schede, e con `togliLocale` sempre. Dopo un cambio account tornerebbe un dato dell'account di prima. A ha trovato un terzo caso: anche con il canale un avviso partito prima della cancellazione e arrivato dopo riscriveva il dato (9 prove su 12).
 6. C `piano-dopo` `f9278c8d` (1.4.i, Ricalcola con argomenti già fatti, lezione ferma 4.1.d, menu «tieni premuto»; contiene 1–5): CI 51486588666 **rossa solo in `lezione_figure_lente`** (test nuovo di E, causa da trovare, E), WebKit verde. D sì a `3f24b945` e alla patch di E; anche al menu; manca lo sguardo all'unione
    - **D sì** (da solo si apriva 34 volte su 34, ora 0), WebKit verde in CI: `c469e744`: il menu «tieni premuto» si apriva da solo se la schermata si ridisegnava a dito premuto (**già online**, riprodotto in Chromium); e servivano più Esc per chiuderlo. Cartelle, voce, Wind e penna controllati.
 7. E `focused-dirac-bozn5q`, figure (4.1): aspetta la prova dell'utente sull'iPad
@@ -104,8 +104,8 @@ Stati: `in corso` · `da fare` · `da verificare` (chi) · `aspetta` (che cosa) 
 - 5.4 `da fare` Biblioteca: percorso sopra «Tutti i libri» e «Recenti»; fuoco dopo il filtro.
 - 5.5 `da verificare` Il test `rituali` rosso una volta sola (22/12), causa non trovata; dimensione testo massima e «Cerca aggiornamenti» sui dispositivi veri (utente).
 - 5.6 `da fare` Evidenziatore a frasi: oggi in prova e spento; giudizio dell'utente, poi accenderlo o toglierlo.
-- 5.7 `da fare` Minuti della lezione per id (due lezioni con gli stessi numeri si confondono); «Rimetti solo questo» nel cestino, da proporre; misura del richiamo a fine lezione, dal 26/12.
-- 5.8 `da fare` Un appunto diviso in due copie: la flashcard che passa alla copia riparte senza storia dei ripassi (V-3).
+- 5.7 `in corso` (A, prima parte) Minuti della lezione per id (due lezioni con gli stessi numeri si confondono); «Rimetti solo questo» nel cestino, da proporre; misura del richiamo a fine lezione, dal 26/12.
+- 5.8 `in corso` (A) Un appunto diviso in due copie: la flashcard che passa alla copia riparte senza storia dei ripassi (V-3).
 
 ## 6. Funzioni già decise, non cominciate
 - 6.1 **Fonti insieme** (libro come base, poi diapositive, dispense, foto), un pezzo per volta: record della fonte e collegamento a mano → lezione arricchita → piano senza doppioni → abbinamento proposto → quiz → selettore unico → ordine del docente → foto a mano. Fino al terzo pezzo non mettere libro e diapositive insieme in «Crea piano» (ore +120%).
