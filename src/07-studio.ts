@@ -337,7 +337,10 @@ const Studio = (() => {
   function sposta(k: string, data: string | null, pid = 'piano', ora?: string): void {
     const id = idSp(k, pid);
     if (data) { if (ora == null) ora = PianiAI.oraLibera(k, data, pid); Stato.salva({ id, type: 'spostamento', updatedAt: 0, data, ric: ricDi(pid), ...(ora ? { ora } : {}) }); }
-    else if (Stato.rec.get(id)) Stato.elimina(id);
+    else {   // rimessa al suo giorno: se intanto la sua ora l'ha presa un'altra voce, la prima libera di quel giorno
+      const g = ora == null && Stato.rec.get(id) && pkPiani().find(p => p.id === pid)?.giorni.find(g => g.voci.some(v => v.k === k)), o = g && PianiAI.oraLibera(k, g.data, pid);
+      if (o) Stato.salva({ id, type: 'spostamento', updatedAt: 0, data: (g as GiornoPiano).data, ric: ricDi(pid), ora: o }); else if (Stato.rec.get(id)) Stato.elimina(id);
+    }
   }
 
   // ---------- Risorse su Drive ----------
@@ -452,7 +455,17 @@ const PDFJS = 'lib/pdfjs-3.11.174/';
 function copiaDrive(id: string): string { for (const l of Stato.tutti<LibroRec>('libro')) for (const p of [...elencoDi(l.pdf), ...elencoDi(l.pdfCestino)]) for (const x of [p, ...elencoDi(p.precedenti)]) if (x.id === id && x.drive) return x.drive; return ''; }
 /** Intervento A: c'è un PDF del dispositivo ancora senza copia su Drive? (senza caricare copia-pdf.js) */
 const pdfMaiVisto = (p: { id?: string }): boolean => !localStorage.getItem('imc-pdf-provato:' + p.id);   // mai controllato su questo dispositivo
-const pdfDaCopiare = (): boolean => Stato.tutti<LibroRec>('libro').some(l => !l.deleted && elencoDi(l.pdf).some(p => delDispositivo(p.id) && (!p.drive || copiaDubbia(p) || !!p.precedenti?.length && pdfMaiVisto(p)) || elencoDi(p.precedenti).some(v => delDispositivo(v.id) && !v.drive && pdfMaiVisto(v))));
+type SenzaCopia = { l: LibroRec; p: PdfLibro & { /** 6g.1.x: versione sostituita prima di essere copiata */ vecchia?: boolean } };
+/** PDF del dispositivo senza copia su Drive (solo libri non eliminati). Prima quelli di adesso, poi le versioni sostituite: con poco spazio su Drive passa ciò che serve. */
+const pdfSenzaCopia = (): SenzaCopia[] => Stato.tutti<LibroRec>('libro').filter(l => !l.deleted).flatMap(l => elencoDi(l.pdf).flatMap((p): SenzaCopia['p'][] => [p, ...elencoDi(p.precedenti).map(v => ({ ...v, nome: v.nome || p.nome, vecchia: true }))])
+  .filter(p => delDispositivo(p.id) && !p.drive).map(p => ({ l, p }))).sort((a, b) => +!!a.p.vecchia - +!!b.p.vecchia);
+const pdfDaCopiare = (): boolean => pdfSenzaCopia().some(({ p }) => !p.vecchia || pdfMaiVisto(p)) || Stato.tutti<LibroRec>('libro').some(l => !l.deleted && elencoDi(l.pdf).some(p => delDispositivo(p.id) && (copiaDubbia(p) || !!p.precedenti?.length && pdfMaiVisto(p))));
+/** 24/12: Drive pieno mentre si copia: true = ci si ferma, gli altri fallirebbero uguale. Lo dice una volta all'ora; niente è segnato come copiato, i PDF restano qui e si riprova alla prossima copia. */
+let pienoIl = 0;
+function drivePieno(e: unknown, nome: string): boolean {
+  if (!/storage ?quota/i.test(String((e as Error)?.message))) return false;
+  if (Date.now() - pienoIl > 36e5) { pienoIl = Date.now(); avviso('«' + nome + '» resta solo su questo dispositivo: ' + IA.leggibile(e, true) + '.', 9000); } return true;
+}
 const conCopiaPdf = (sfondo?: boolean): Promise<number> => caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined').then(() => CopiaPdf.copiaTutti(sfondo), () => -1);
 const PdfCache = (() => {
   let fila: Promise<void> = Promise.resolve();
@@ -693,14 +706,16 @@ function apriSposta(v: VocePiano, g: GiornoPiano, p: PkPiano): void {
   const attuale = Studio.dataVoce(v, g, p.id);
   const data = h('input', { type: 'date', value: attuale }) as HTMLInputElement;
   const riserve = p.giorni.filter(x => x.voci.some(y => /^RISERVA/.test(y.k)) || x.nota && /leggero/i.test(x.nota));
+  /** Se prende un'altra ora lo dice: nel giorno scelto la sua era occupata. */
+  const metti = (d: string | null) => { Studio.sposta(v.k, d, p.id); const v0 = p.giorni.flatMap(x => x.voci).find(x => x.k === v.k) || v, o = Studio.oraVoce(v0, p.id); if (o && o !== v0.ora) avviso('L’ora di prima (' + v0.ora + ') non è libera: spostato alle ' + o + ' del ' + dataBreve(daYmd(d || g.data)) + '.', 6000); };
   const f = foglio({
     titolo: 'Sposta ' + Studio.sigla(v.k),
     corpo: h('div.modulo', null,
       h('div.gruppo', { style: { padding: '12px 14px' } }, h('div.voce-titolo', { style: { whiteSpace: 'normal' } }, v.t), h('div.tenue.piccolo', null, 'Nel piano: ' + dataLunga(daYmd(g.data)))),
       h('div.gruppo', null, riga('Nuovo giorno', data),
         h('div.chips', { style: { margin: '4px 0 10px' } }, riserve.map(r => h('button.chip', { onclick: () => { data.value = r.data; } }, fmt(daYmd(r.data), { day: 'numeric', month: 'short' }) + (r.voci[0].speciale ? ' · ' + r.voci[0].t : ' · leggero'))))),
-      attuale !== g.data ? h('button.btn.neutro', { onclick: () => { Studio.sposta(v.k, null, p.id); f.chiudi(); } }, 'Rimetti al giorno del piano') : null),
-    salva: () => { if (data.value) Studio.sposta(v.k, data.value === g.data ? null : data.value, p.id); },
+      attuale !== g.data ? h('button.btn.neutro', { onclick: () => { metti(null); f.chiudi(); } }, 'Rimetti al giorno del piano') : null),
+    salva: () => { if (data.value) metti(data.value === g.data ? null : data.value); },
   });
 }
 

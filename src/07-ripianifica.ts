@@ -132,7 +132,10 @@ function apriRipianifica(piano?: PkPiano): void {
   disegnaProp();
   // U-153: senza posto per nessuno step (foglio aperto dal tocco prolungato sull'esame) non c'è niente da confermare
   const puo = Ripianifica.fattibile(ymd(new Date()), pp);
-  foglio({ titolo: 'Ripianifica i ritardi', corpo, etichettaSalva: puo ? 'Conferma' : 'Chiudi', salva: () => {
+  // 24/12 (rilievo di D): nessuno trova posto, un elenco di «nessun posto» senza uscita. Nei piani intelligenti l'uscita è «Ricalcola», con la sua anteprima
+  const ric = !puo && PianiAI.eAI(pp) && Ripianifica.inRitardo(ymd(new Date()), pp).length ? pp : null;
+  foglio({ titolo: ric ? 'Ripianifica' : 'Ripianifica i ritardi', corpo, etichettaSalva: puo ? 'Conferma' : ric ? 'Ricalcola il piano' : 'Chiudi', salva: () => {
+    if (ric) { PianiAI.adatta(A => A.modifica(ric)); return; }
     const prop = (corpo as any)._prop as ReturnType<typeof Ripianifica.proponi>;
     if (!prop.some(x => x.a)) return;
     const annulla = Ripianifica.applica(prop, pp!);

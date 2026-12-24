@@ -7,10 +7,6 @@
 // =====================================================================
 const CopiaPdf = (() => {
   let corsa: Promise<number> | null = null, subito = false, sveglia = (): void => undefined;
-  /** PDF del dispositivo senza copia su Drive (solo libri non eliminati). */
-  function daCopiare(): { l: LibroRec; p: PdfLibro & { /** 6g.1.x: versione sostituita prima di essere copiata */ vecchia?: boolean } }[] {
-    return Stato.tutti<LibroRec>('libro').filter(l => !l.deleted).flatMap(l => elencoDi(l.pdf).flatMap(p => [p, ...elencoDi(p.precedenti).map(v => ({ ...v, nome: v.nome || p.nome, vecchia: true }))]).filter(p => delDispositivo(p.id) && !p.drive).map(p => ({ l, p })));
-  }
   /** La copia con questa impronta. L'etichetta (imcHash) può mentire (6g.1.aa): vale lo SHA-256 calcolato da Drive; dove manca ci si fida, tranne con `certa`. */
   async function giaSuDrive(D: typeof Drive, hash: string, cart: string, certa?: boolean): Promise<string> {
     const r = await D.api('files', { query: { q: "appProperties has { key='imcHash' and value='" + hash + "' } and '" + cart + "' in parents and trashed = false", fields: 'files(id,sha256Checksum)', spaces: 'drive' } }) as { files?: { id: string; sha256Checksum?: string }[] };
@@ -73,7 +69,7 @@ const CopiaPdf = (() => {
   }
   async function giro(): Promise<number> {
     if (!IN_ARTEFATTO && Drive.collegato && Stato.tutti<LibroRec>('libro').some(l => elencoDi(l.pdf).some(p => p.precedenti?.length))) await ripara(Drive.per()).catch(e => console.warn('[CopiaPdf]', e));
-    const lista = daCopiare(), D = Drive.per();
+    const lista = pdfSenzaCopia(), D = Drive.per();
     if (!lista.length || IN_ARTEFATTO || !Drive.collegato) return lista.length;   // nell'artefatto Drive è in sola lettura (F3)
     let fatti = 0; const pill = h('div.audio-pillola.lavora', { role: 'status', 'data-copia-pdf': '' }, h('span.audio-giro'), h('span.audio-stato'));
     const mostra = (i: number, x: number, t: number) => { if (!pill.isConnected) impila(pill); pill.lastElementChild!.textContent = 'Copio su Drive · ' + (i + 1) + ' di ' + lista.length + ' · ' + Math.round(x / t * 100) + '%'; };
@@ -84,7 +80,7 @@ const CopiaPdf = (() => {
         if (!subito) await attesa();
         if (await Schermo.durante(Schermo.turno(() => copia(D, l, p, (x, t) => mostra(i, x, t)))) > 9e6 && !p.vecchia) void caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined').then(() => PreparaTutti.libro(l)).catch(e => console.warn('[CopiaPdf]', e));
         fatti++;
-      } catch (e) { console.warn('CopiaPdf: «' + p.nome + '» resta solo su questo dispositivo', e); }
+      } catch (e) { console.warn('CopiaPdf: «' + p.nome + '» resta solo su questo dispositivo', e); if (drivePieno(e, p.nome)) break; }
     }
     pill.remove(); if (fatti) avviso(fatti + ' PDF della Biblioteca ' + (fatti === 1 ? 'copiato' : 'copiati') + ' su Drive.');
     return lista.length - fatti;
