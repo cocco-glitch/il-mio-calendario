@@ -2810,3 +2810,6 @@
 ## 23:26Z
 - UTENTE: «puoi alzare i limiti di peso se consigliato e se necessario», «puoi anche caricare sul drive», se i file restano integri.
 - Regola di B: un tetto si alza solo dopo aver provato a spostare o accorciare, del minimo, con il motivo scritto; decide B, non le altre sessioni. Restano fuori: cancellazioni, N59, lavori nuovi, rami nuovi.
+
+## 23:28Z
+- 23:28Z E: 43 su 45, passa; figure-libro.js a 6.400 B.
