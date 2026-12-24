@@ -947,3 +947,7 @@
 ## 01:26Z
 - verifica · C: ipotesi di B confermata in Chromium con clic veri (ridisegno fra pressione e rilascio, menu dopo 450 ms). Difetto già online. Che sia la causa di quel rosso in WebKit è molto probabile, non osservato.
 - commit · C c469e744 e 4a415bda (piano-dopo), pre-push verde, CI non lanciata. Corretti anche: più Esc per chiudere il menu; tocco breve che apriva il menu a pagina occupata (riprodotto solo con eventi messi in fila a mano). Limite: per i libri il test nuovo passava anche prima, non dimostra la correzione.
+
+## 01:27Z
+- verifica · A, 265 test con il salvataggio ritardato di 400 ms: 5 rossi. importadrive e v061_contratto avevano lo stesso difetto di rapido_comandi (corretti, aspettano il testo); salvato_vero ora vuole «…» e poi «Fatto.», e sulla build lenta cade perché misura proprio quel ritardo; cartelle_vista già corretta; chiedi_barra caduto con tre test insieme e verde da solo due volte, attribuito al carico, non riprodotto.
+- commit · A 952c20c1, locale, sopra 8fce9f19. Passa sulla build lenta anche gli altri 319 test (12 minuti), poi pre-push e CI. Intanto riproduce i dati cancellati che tornano.
