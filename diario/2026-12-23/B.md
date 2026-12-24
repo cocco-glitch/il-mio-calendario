@@ -2678,3 +2678,6 @@
 
 ## 22:06Z
 - 22:06Z E: correzioni 4 e 1 finite in locale, push fermo fino a pubblicazione chiusa.
+
+## 22:07Z
+- 22:07Z CI 51672225842 verde su 8ff8453c; si aspetta il commit di soli testi di F.
