@@ -47,8 +47,8 @@ const GiudizioQuiz = (() => {
     const t = piana(s.replace(/alpha/gi, 'alfa').replace(/(?<!\p{L})\p{L}{3,}/gu, w => Object.keys(GRECO).find(g => GRECO[g] === w) || w).replace(/\s*([/=()])\s*| ([-‐-―−+]) /g, '$1$2').replace(/(?<! )[-‐-―−](?! )/g, '~'));
     return /^(?!.*\p{L}\p{L})(?=.*\p{L})(?=.*[\p{L}\d)][~+/=(][\p{L}\d(~])[\p{L}\d.^()~+/=!]+$/u.test(t) ? t : '';
   };
-  /** Un nome o un'unità, non una formula: tutto minuscolo vale (A-T, C=O, V/Q, N/m, B-12), se la stessa lettera non c'è in due forme (n/N). */
-  const nome = (y: string) => new Set(y).size === new Set(y.toLowerCase()).size && /^(\p{Lu}[~=]\p{Lu}|\p{Lu}~([3-9]|\d\d)|[^~+=(]+)$/u.test(y);
+  /** Un nome o un'unità, non una formula: tutto minuscolo vale (A-T, C=O, V/Q, N/m, B-12), se la stessa lettera non c'è in due forme (n/N) e non è la N della popolazione (N-3, N-K; N-H sì). */
+  const nome = (y: string) => new Set(y).size === new Set(y.toLowerCase()).size && !/^N~[\dK]/.test(y) && /^(\p{Lu}[~=]\p{Lu}|\p{Lu}~([3-9]|\d\d)|[^~+=(]+)$/u.test(y);
   /** Le stesse lettere in una formula: true o false; null = decide il confronto normale. */
   const stesse = (val: string, r: string) => { const x = formula(val), y = formula(r); return x && x.toLowerCase() === y.toLowerCase() ? x === y || nome(y) && x === y.toLowerCase() : null; };
 
