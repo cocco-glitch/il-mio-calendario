@@ -1450,3 +1450,8 @@
 ## 08:06Z
 - commit · F 2fc56571 (6g), pre-push verde in 221 s, nessuna CI: un quiz chiuso a metà non cambia più punteggio, data e ripasso della scheda. Prima, 8 giuste su 18 portavano la scheda da 70 a 100 e il ripasso dal 17/11/2026 al 23/05/2027.
 - stato · F, da verificare: anche a quiz finito 18 su 18 il ripasso va al 23/05/2027, oltre l’esame dell’11/01. C misura se il piano ne mette comunque uno prima; nessun codice.
+
+## 08:10Z
+- verifica · C, main 91bee8f2 e 6e uguali, dati inventati, oggi 24/12 ed esame 11/01. Nel piano: 4 ripassi per argomento prima dell’esame (ultimo il 2/01 a livello 3 e Personalizzata, 9–10/01 a 1 e 2), 1 con «Un solo ripasso», 0 con «Senza ripassi» e «Tutto compresso».
+- errore · C, già online: fuori dal piano, 100/100 due volte → 5/04/2027; flashcard «Facile» il 24/12 → 12/01, ricordo previsto all’esame 89%. Non vengono riproposte prima dell’esame. Il ricordo previsto usa parametri medi: stima debole.
+- decisione · B: proposta A (un ripasso nei giorni finali per tutti, senza cambiare le date salvate) scritta da C su un ramo a parte; si unisce solo dopo il sì dell’utente, domanda 19.
