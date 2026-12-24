@@ -1806,3 +1806,7 @@
 
 ## 11:09Z
 - commit · A, 6g 1014fd07, pre-push partito alle 11:09Z, 12–20 minuti; 62 test vicini verdi. app.js 306.745, con C circa 307.030 su 307.200. Pezzi: audio lungo di F, voti tolti, «Carte sostituite», «Annulla», importazione e piano danneggiati, rilievi di D sul selettore. Fuori: quiz di F e figure di E. Unione finale con la testa di C.
+
+## 11:14Z
+- stato · F comincia i quattro rilievi di D su N34, hash verso le 12:00Z. Quiz: tre commit pronti in locale (9519d4b8, 1969b399, c868ca48), un rosso nel pre-push da leggere.
+- nota · app.js: con 6g e C restano circa 170 byte; per i quiz (+1.041) serve spostare codice, F propone che cosa.
