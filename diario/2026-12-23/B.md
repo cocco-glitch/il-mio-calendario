@@ -2198,3 +2198,8 @@
 ## 15:38Z
 - C: ef1e1ac7 su GitHub, pre-push verde. «Ripassa» vuota: TypeError su un piano senza vincoliAI (07-coda.ts:182), riga nuova del ripasso finale; corretta, con test. Ripasso finale sopra ef1e1ac7, atteso verso le 15:55Z.
 - N50: le altre letture senza controllo, in lista.
+
+## 15:56Z
+- N39 ef1e1ac7: CI verde 10 su 10. Manca D.
+- 6h 53dee08b su GitHub, CI partita 15:55Z. F prepara il porto sopra ef1e1ac7 con la correzione della voce muta dopo il blocco schermo.
+- N49: schizzi 414 e 1180 mandati all’utente. Scelte di dettaglio: scorrere il testo chiude la figura, senza PDF il nome apre il libro alla pagina.

@@ -16,7 +16,7 @@ Aggiornata: 24/12/2026, 15:00Z · online: main `029fd8d6` (6g), artefatto `17981
 ## ADESSO (si legge per prima; i dettagli stanno sotto, con lo stesso numero)
 **🔴 SUBITO: blocca l'utente mentre studia**
 - **6g.1 · N39 aggiungere 50 PDF da Drive**: l'app si ricarica, 37 su 50 entrati.
-  - 6g.1.a `in corso` (C, sopra `c57a1eee`) da Drive «lavoro in corso», avanzamento, niente aggiunte a metà. **24/12 15:31Z: scritto (C `5727efd1`), ramo claude/aggiunta-drive, CI automatica all'arrivo, poi D.**
+  - 6g.1.a `in corso` (C, sopra `c57a1eee`) da Drive «lavoro in corso», avanzamento, niente aggiunte a metà. **24/12 15:31Z: scritto (C `5727efd1`), ramo claude/aggiunta-drive, CI automatica all'arrivo, poi D.** **CI verde 10 su 10 su `ef1e1ac7` (51616408384); manca D, poi avviso e `ok`.**
   - 6g.1.b **D sì** «Seleziona tutti (n)», A `c57a1eee`, nella stessa testa; manca la CI.
   - 6g.1.c `in corso` (D) altre strade per lo schermo bianco e perché proprio 37: la causa sul dispositivo dell'utente NON è dimostrata.
   - 6g.1.f `da fare` (C, commit separato dopo il primo; trovato da D, **già online**) due file diversi finiscono in un libro solo senza domanda, se i nomi differiscono per punteggiatura, accenti o lettere non latine (50 file → 17 o 25 libri). Id dei libri già presenti invariati; «50 PDF in n libri» quando si uniscono davvero. **Scritto (C), stesso ramo. Limite accettato: due dispositivi che aggiungono gli stessi file simili in ordine diverso prima di sincronizzarsi.**
@@ -27,9 +27,9 @@ Aggiornata: 24/12/2026, 15:00Z · online: main `029fd8d6` (6g), artefatto `17981
 **🟠 SUBITO DOPO: esame dell'11/01, la prima pronta esce per prima**
 - **6h quiz** (F `53dee08b`, su GitHub verso le 15:27Z): `in corso` pre-push, poi CI e D → **avvisare l'utente** → `ok`.
 - **Ripasso finale + N35 PDF grandi** (C `86b9f7f7`): **CI ROSSA** (51607840026): causa provata da C: `p.vincoliAI.dataTarget` letto su un piano senza quel campo (07-coda.ts:182); corretto con controllo nuovo. Mai online. `in corso` (C), testa nuova sopra `ef1e1ac7`, poi CI, D → `ok`. Da unire sopra la testa di N39.
-- **4 figure ingrandite** (E): `in corso`. **Causa confermata dall'utente sull'iPhone (24/12): «la figura adesso si apre e resta aperta»** con lo scorrimento a posizione fissa al posto di `scrollBy` (pagina di prova 1798125509-d106). Nel sorgente, previsto 16:00Z: correzione con test, poi scivolamento del testo in 300 ms (commit a parte, lo giudica l'utente).
-  - **N49 Lezione solo a lettere** (utente, 24/12) `in corso` (E, schizzi prima del codice): via le miniature dal testo, resta il nome sottolineato che apre la figura anche mentre Wind legge. Figure non nominate dal testo: una riga «Altre figure» in fondo. Pagina di prova → giudizio dell'utente → D, CI → `ok`.
-- **N40 voce muta dopo lo sblocco dello schermo** (E): mostrare «Riprendi» sul paragrafo giusto, senza ripartire da sola.
+- **4 figure ingrandite** (E): `in corso`. **Causa confermata dall'utente sull'iPhone (24/12): «la figura adesso si apre e resta aperta»** con lo scorrimento a posizione fissa al posto di `scrollBy` (pagina di prova 1798125509-d106). Nel sorgente: correzione con test fatta (E `92fdcfca`); scivolamento del testo in 300 ms (commit a parte, lo giudica l'utente).
+  - **N49 Lezione solo a lettere** (utente, 24/12) `in corso` (E; schizzi mandati all'utente il 24/12 15:57Z, codice iniziato, circa 2 ore e mezza): via le miniature dal testo, resta il nome sottolineato che apre la figura anche mentre Wind legge. Figure non nominate dal testo: una riga «Altre figure» in fondo. Pagina di prova → giudizio dell'utente → D, CI → `ok`.
+- **N40 voce muta dopo lo sblocco dello schermo** (E): mostrare «Riprendi» sul paragrafo giusto, senza ripartire da sola. **24/12: corretto da E (397d0b0d, test con voce simulata), va online con la 6h (porto di F).**
 **🟡 POI: già decise**
 - **N41 «Era giusta»** nei quiz scritti (F): foto a 360 px e testi → `ok`.
 - **N42 ordine dei libri coi numeri**, «Lecture 2» prima di «Lecture 10» (A).
