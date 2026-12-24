@@ -2191,3 +2191,6 @@
 - A: la prova dei tempi sotto carico dà 1 rosso falso su 5: non esce. 100 pagine per versione, regola scelta su metà dei dati e verificata sull’altra metà, esito verso le 16:05Z.
 - 6g rimisurata (60 pagine a testa): Mese 0,98 (0,94–1,03), Errori 0,99 (0,94–1,06). Nessun rallentamento.
 - 6g.1.g e 6g.1.h: testi approvati, un commit, dopo N39. motore-piano verso le 17:45Z. N46 resta in lista.
+
+## 15:38Z
+- N39: testa ef1e1ac7 sopra main 029fd8d6 (Seleziona tutti, aggiunta che non si interrompe, nomi simili). CI lanciata 15:37Z, D al lavoro. Pacchetto pronto in pubN: 368 file, 108 cambiati, nessuno tolto. Non online.
