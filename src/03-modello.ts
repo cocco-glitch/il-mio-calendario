@@ -250,6 +250,7 @@ function riparaRec(x: unknown, limiteFuturo = 0, qui = false): Rec | null {
     else if (tocca) { const o = { ...r }; r = JSON.parse(JSON.stringify(r)); q = r.rrule; ORIGINE.set(r, ORIGINE.get(x as Rec) || o); }
   }
   if (typeof r.updatedAt !== 'number' || !isFinite(r.updatedAt) || r.updatedAt < 0) r.updatedAt = 0;
+  if (r.updatedAt > 8e15) r.updatedAt = 4e15;   // oltre, +1 non conta più e la data non si legge: sempre la stessa, così ogni lettura dà lo stesso risultato
   if (limiteFuturo && r.updatedAt > limiteFuturo) r.updatedAt = Date.now();
   if (r.deleted !== undefined && typeof r.deleted !== 'boolean') r.deleted = !!r.deleted;
   if (r.deleted) return r;   // P8 (21/12): una lapide non si disegna, quindi non serve la forma del tipo (la magra non ha date né titolo)
@@ -373,7 +374,7 @@ const Stato = (() => {
     try {
       const em = JSON.parse(localStorage.getItem(K_EMERG) || '[]'), l: Rec[] = (Array.isArray(em) ? em : []).concat(await Promise.all(Array.from(daRitentare.keys(), id => DB.uno(id))));
       const piu = l.map(x => riparaRec(x)).filter((r): r is Rec => !!r && (daRitentare.get(r.id)?.updatedAt ?? Infinity) < (r.updatedAt || 0));
-      if (piu.length && !spenta) Stato.unisci(piu);
+      if (piu.length && !spenta) Stato.unisci(piu, 'unisci', true);
     } catch (_) { /* non si legge: si riprova con quello che c'è */ }
   }
   async function riprova(): Promise<boolean> {
@@ -618,9 +619,9 @@ const Stato = (() => {
     /** Unisce record esterni (backup/Drive): vince l'updatedAt più recente.
      *  U-007 (D16): `ripristina` riporta il record del backup anche sopra uno più recente; `mancanti` rimette solo ciò che qui
      *  manca o è eliminato. Il record prende updatedAt = ora, così vince anche nella sincronizzazione; con `mancanti` solo se qui era eliminato. */
-    unisci(esterni: Rec[], modo: 'unisci' | 'mancanti' | 'ripristina' = 'unisci'): number {
+    unisci(esterni: Rec[], modo: 'unisci' | 'mancanti' | 'ripristina' = 'unisci', sync = false): number {
       const cambiati: Rec[] = [], coperte: Rec[] = [], spostate: Memoria[] = [], piani = new Map<string, Rec>();   // piani: com'erano qui prima, per AdattaPiano.dopoUnione
-      const ora = Date.now(), limite = ora + 86400000;   // U-045: un updatedAt oltre domani non vince per sempre
+      const ora = Date.now(), limite = sync ? 0 : ora + 86400000;   // U-045: in un file importato una data oltre domani torna adesso. Nella sync no (24/12): rifatta a ogni lettura, la versione vecchia vinceva sempre su chi l'aveva corretta
       const senzaData = (r: Rec) => JSON.stringify({ ...r, updatedAt: 0, acc: 0 });
       const prima = esterni.length >= 20 && typeof CopieLocali !== 'undefined' ? tutto() : null;   // P0-5: fotografia per la copia «prima dell'unione»
       for (const x of esterni) {

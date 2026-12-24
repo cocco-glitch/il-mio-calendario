@@ -48,4 +48,40 @@ for (const sfas of [0, 120e3, 600e3]) {
   }
   ok(!diverse && !perse, '80 storie, orologi a ±' + sfas / 6e4 + ' min: copie diverse ' + diverse + ', ultima modifica persa ' + perse + ' su ' + tot);
 }
+// 24/12/2026: oltre un giorno avanti la data ricevuta tornava «adesso» a OGNI lettura di Drive (U-045), quindi la versione vecchia sembrava sempre la più nuova e la
+// correzione fatta sull'altro dispositivo spariva. Nella sync la data resta quella; il ritocco resta per i file importati (dati_danneggiati.py).
+const G1 = 864e5, sinc = (d, f) => d.S.unisci(copia(f), 'unisci', true), ev = (id, titolo) => ({ id, type: 'evento', updatedAt: 0, titolo, inizio: '2026-12-23T09:00', fine: '2026-12-23T10:00' });
+/** Drive con il conto delle scritture: si scrive solo se qui c'è qualcosa di più nuovo, come in 06-drive.ts. `vecchia` = l'app di prima, che riporta la data ad adesso. */
+const nuovoDrive = () => ({ f: [], n: 0 }), va = (d, dr) => { ora += 1000; d.vecchia ? d.S.unisci(copia(dr.f)) : sinc(d, dr.f); const m = new Map(dr.f.map(r => [r.id, +r.updatedAt < 8e15 ? +r.updatedAt : 0])), l = copia(d.S.esportaTutto()); if (l.some(r => (r.updatedAt || 0) > (m.get(r.id) || 0))) { dr.f = l; dr.n++; } };
+const giri = (l, dr, k = 3) => { for (let i = 0; i < k; i++) for (const d of l) va(d, dr); };
+for (const gg of [3, 365]) {
+  const nome = gg + ' giorni avanti: ', dr = nuovoDrive(), A = dispositivo(gg * G1), B = dispositivo(0);
+  for (const id of ['x', 'y', 'z', 'w']) A.S.salva(ev(id, 'di A')); A.S.elimina('w'); giri([A, B], dr);
+  const r = B.S.prendi('x'); r.titolo = 'corretto su B'; B.S.salva(r); B.S.elimina('y'); const l = B.S.rec.get('w'); if (l) { delete l.deleted; l.titolo = 'rimesso su B'; B.S.salva({ ...ev('w', 'rimesso su B'), updatedAt: l.updatedAt }); } giri([A, B], dr);
+  ok(vede(A.S, 'x') === 'corretto su B' && vede(B.S, 'x') === 'corretto su B', nome + 'la correzione fatta su B resta (' + vede(A.S, 'x') + ', ' + vede(B.S, 'x') + ')');
+  ok(vede(A.S, 'y') === '(eliminato)' && vede(B.S, 'y') === '(eliminato)', nome + 'eliminato su B, resta eliminato (' + vede(A.S, 'y') + ', ' + vede(B.S, 'y') + ')');
+  ok(vede(A.S, 'w') === 'rimesso su B' && vede(B.S, 'w') === 'rimesso su B', nome + 'eliminato su A e rimesso su B, resta (' + vede(A.S, 'w') + ', ' + vede(B.S, 'w') + ')');
+  A.S.elimina('z'); giri([A, B], dr); ok(vede(A.S, 'z') === '(eliminato)' && vede(B.S, 'z') === '(eliminato)', nome + 'eliminato su A, resta eliminato (' + vede(B.S, 'z') + ')');
+  const n0 = dr.n; giri([A, B], dr, 5); ok(dr.n === n0, nome + 'dati fermi, dieci sync: nessuna scrittura su Drive (' + (dr.n - n0) + ')');
+  { // tutte e due insieme, senza vedersi
+    const a = A.S.prendi('x'), b = B.S.prendi('x'); a.titolo = 'insieme A'; A.S.salva(a); b.titolo = 'insieme B'; B.S.salva(b); giri([B, A], dr); ok(vede(A.S, 'x') === vede(B.S, 'x') && /^insieme/.test(vede(A.S, 'x')), nome + 'due modifiche insieme: la stessa su tutti e due (' + vede(A.S, 'x') + ', ' + vede(B.S, 'x') + ')'); }
+}
+for (const [nome, u] of [['anno 9999', 253402214400000], ['1e16', 1e16], ['il numero più grande', Number.MAX_VALUE], ['testo', 'domani'], ['vuota', undefined], ['null (NaN nel JSON)', null], ['negativa', -5]]) {
+  const dr = nuovoDrive(), A = dispositivo(0), B = dispositivo(0); dr.f = [JSON.parse(JSON.stringify({ ...ev('x', 'rotto'), updatedAt: u }))]; giri([A, B], dr);
+  const r = B.S.prendi('x'); r.titolo = 'corretto'; B.S.salva(r); giri([A, B], dr); const s = A.S.prendi('x'); s.titolo = 'due volte'; A.S.salva(s); giri([B, A], dr); const n0 = dr.n; giri([A, B], dr);
+  ok(vede(A.S, 'x') === 'due volte' && vede(B.S, 'x') === 'due volte' && !isNaN(new Date(A.S.rec.get('x').updatedAt)) && dr.n === n0, 'data ' + nome + ': chi corregge dopo vince, data leggibile, nessuna scrittura in più (' + vede(A.S, 'x') + ', ' + vede(B.S, 'x') + ', ' + A.S.rec.get('x').updatedAt + ')');
+}
+{ // tre dispositivi, uno con l'app di prima
+  const dr = nuovoDrive(), A = dispositivo(365 * G1), B = dispositivo(0), V = dispositivo(0); V.vecchia = true;
+  A.S.salva(ev('x', 'di A')); giri([A, B, V], dr); const r = B.S.prendi('x'); r.titolo = 'corretto su B'; B.S.salva(r); giri([V, B, A], dr);
+  ok(vede(A.S, 'x') === 'corretto su B' && vede(B.S, 'x') === 'corretto su B' && vede(V.S, 'x') === 'corretto su B', 'con un dispositivo non aggiornato la correzione di B arriva a tutti (' + [A, B, V].map(d => vede(d.S, 'x')) + ')');
+  const n0 = dr.n; giri([A, B, V], dr, 5); ok(dr.n - n0 <= 1, 'e con dati fermi non si rincorrono (' + (dr.n - n0) + ' scritture in 15 sync)');
+}
+for (const chi of ['quello che era avanti', 'chi corregge', 'tutti e due']) {   // i primi giorni dopo una versione nuova: un dispositivo aggiornato e uno no. Mai peggio di prima, e aggiornati tutti guarisce da sé
+  const dr = nuovoDrive(), A = dispositivo(365 * G1), B = dispositivo(0); A.vecchia = B.vecchia = true;
+  A.S.salva(ev('x', 'di A')); giri([A, B], dr); A.off = 0; if (chi !== 'chi corregge') A.vecchia = false; if (chi !== 'quello che era avanti') B.vecchia = false;
+  giri([B, A], dr); const r = B.S.prendi('x'); r.titolo = 'corretto su B'; B.S.salva(r); giri([B, A], dr); const a = vede(A.S, 'x'), b = vede(B.S, 'x');
+  A.vecchia = B.vecchia = false; giri([A, B], dr); const u = B.S.prendi('x'), c = [vede(A.S, 'x'), u.titolo]; u.titolo = 'finale'; B.S.salva(u); giri([B, A], dr);
+  ok(c[0] === c[1] && (chi === 'quello che era avanti' || c[0] === 'corretto su B') && vede(A.S, 'x') === 'finale' && vede(B.S, 'x') === 'finale', 'aggiornato prima ' + chi + ': ' + a + ' / ' + b + '; aggiornati tutti: ' + c.join(' / ') + '; poi la correzione vale ovunque');
+}
 console.log(ko ? 'FALLITI ' + ko + '/' + n : '✓ Superati ' + n + '/' + n); process.exit(ko ? 1 : 0);

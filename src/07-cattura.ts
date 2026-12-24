@@ -143,7 +143,7 @@ const Cattura = (() => {
         // Un'altra finestra può aver concluso il lavoro dopo il caricamento di Stato (DB.apri riusa la connessione già aperta).
         const dati = await DB.apri();
         if ((localStorage.getItem('imc-email') || '') !== account) return;
-        Stato.unisci(dati);
+        Stato.unisci(dati, 'unisci', true);
         await caricaMotoreStudio();
         if ((localStorage.getItem('imc-email') || '') !== account) return;
         for (const r of pendenti()) await FineQuizUI.dopo(r.scheda, JSON.parse(JSON.stringify(r.risultato)), () => { /* recupero senza toast di annullo */ }, true);

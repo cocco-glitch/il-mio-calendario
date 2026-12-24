@@ -314,7 +314,7 @@ const Artefatto = (() => {
       await respira();
     }
     nuovi.push(...altri); if (!nuovi.length) return;
-    if (dillo) await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => Riepilogo.unisci(nuovi, 'Dalla copia di Claude', uguali), () => Stato.unisci(nuovi)); else Stato.unisci(nuovi);
+    if (dillo) await caricaChunk('unione.js', () => typeof Riepilogo !== 'undefined').then(() => Riepilogo.unisci(nuovi, 'Dalla copia di Claude', uguali), () => Stato.unisci(nuovi, 'unisci', true)); else Stato.unisci(nuovi, 'unisci', true);
   }
   const leggi = async (r: Raccolta, nomi: string[]): Promise<Snap[]> => {
     const out: Snap[] = [];

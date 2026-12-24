@@ -1,0 +1,47 @@
+"""24/12/2026 (trovato scrivendo orologio_avanti, confermato da D sul sito): con due dispositivi sfasati di oltre 24 ore la correzione o l'eliminazione fatta su quello
+«indietro» spariva alla sincronizzazione, con lo stato «ok» e zero modifiche da spedire. La data oltre domani (U-045) tornava «adesso» a ogni lettura di Drive, quindi la
+versione vecchia sembrava sempre la più nuova. App vera su due dispositivi, Drive finto (drive_finto.py), dati inventati.
+Le storie lunghe, le date assurde, la ricreazione di un eliminato e l'app non aggiornata sono in orologi.mjs."""
+import datetime, sys
+from playwright.sync_api import sync_playwright
+from comune import servi
+from drive_finto import Drive, dispositivo, sync, a_mano
+srv, base = servi(); err = []; T = [0]
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+def ora(pg, ore): T[0] += 60; pg.ore = ore; pg.clock.set_fixed_time(datetime.datetime(2026, 12, 24, 10, tzinfo=datetime.timezone.utc) + datetime.timedelta(hours=ore, seconds=T[0]))
+def giro(*l):
+    for x in l: ora(x, x.ore); sync(x)
+# tipo → campo che si corregge, altri campi obbligatori
+TIPI = {'evento': ('titolo', dict(inizio='2026-12-23T09:00', fine='2026-12-23T10:00', tuttoIlGiorno=False)), 'task': ('titolo', {}), 'appunto': ('titolo', dict(testo='')), 'categoria': ('nome', dict(colore='#336699', ordine=9)),
+        'mazzo': ('nome', {}), 'carta': ('r', dict(mazzo='x-mazzo', f='Domanda?', tipo='base')), 'esame': ('titolo', dict(data='2027-01-20')), 'materia': ('nome', {}), 'cartella': ('nome', {}), 'posto': ('dove', {}),
+        'mappa': ('titolo', dict(nodi=[dict(id='n1', padre=None, t='Centro')])), 'progresso': ('nota', dict(fatta=False)), 'sessione': ('nota', dict(m='Prova', data='2026-12-20', min=20)), 'libro': ('titolo', {}), 'spiegazione': ('testo', {})}
+CREA = "async ([T, v]) => { for (const t in T) for (const c of ['', '-via']) await Stato.salva({ ...T[t][1], id: 'x-' + t + c, type: t, updatedAt: 0, [T[t][0]]: v }); await Stato.scritto(); }"
+CAMBIA = "async ([T, v]) => { for (const t in T) { const r = Stato.prendi('x-' + t); r[T[t][0]] = v; await Stato.salva(r); } const i = Stato.prendi('impostazioni'); i.tema = v === 'Corretto' ? 'chiaro' : 'scuro'; await Stato.salva(i); await Stato.scritto(); }"
+VIA = "async T => { for (const t in T) await Stato.elimina('x-' + t + '-via'); await Stato.scritto(); }"
+VEDE = "T => { const o = {}; for (const t in T) { const a = Stato.rec.get('x-' + t), b = Stato.rec.get('x-' + t + '-via'); o[t] = [a ? a[T[t][0]] : null, !b || !!b.deleted]; } o.impostazioni = [Stato.rec.get('impostazioni').tema === 'chiaro' ? 'Corretto' : 'no', true]; return o; }"
+def persi(v): return [t + (' (correzione)' if x[0] != 'Corretto' else '') + ('' if x[1] else ' (eliminazione)') for t, x in v.items() if x != ['Corretto', True]]
+def su_drive(d):
+    r = d.record(); v = {t: [r.get('x-' + t, {}).get(c), 'x-%s-via' % t not in r or bool(r['x-%s-via' % t].get('deleted'))] for t, (c, _) in TIPI.items()}
+    v['impostazioni'] = ['Corretto' if r['impostazioni'].get('tema') == 'chiaro' else 'no', True]; return v
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    # ore di sfasamento di chi scrive (a) e di chi corregge (c); poi = l'ora di a quando sincronizza dopo: rimessa a posto oppure no
+    for nome, oa, oc, poi in (('3 minuti avanti', .05, 0, 0), ('25 ore avanti', 25, 0, 0), ('3 giorni avanti, mai rimesso a posto', 72, 0, 72), ('un anno avanti', 8760, 0, 0), ('chi corregge è indietro di 25 ore', 0, -25, 0), ('chi corregge è indietro di 72 ore', 0, -72, 0)):
+        d = Drive(); a, c = dispositivo(b, base, d), dispositivo(b, base, d)
+        for x, o in ((a, 0), (c, oc)): a_mano(x); ora(x, o)
+        giro(a, c); ora(a, oa); a.evaluate(CREA, [TIPI, 'Prima']); a.evaluate(CAMBIA, [TIPI, 'Sfasato']); giro(a); ora(a, poi); giro(c, a)
+        q = c.evaluate(VEDE, TIPI); ok(all(q[t] == ['Sfasato', False] for t in TIPI), '%s: tutto arriva all’altro dispositivo %s' % (nome, [t for t in TIPI if q[t] != ['Sfasato', False]]))
+        ora(c, oc); c.evaluate(CAMBIA, [TIPI, 'Corretto']); c.evaluate(VIA, TIPI); s = giro(c) or c.evaluate("() => [Drive.stato.sync, Drive.nonSpediti(Drive.stato.email)]")
+        ok(s == ['ok', 0] and not persi(su_drive(d)), '%s: dopo la sola sincronizzazione di chi corregge è tutto su Drive; mancano %s (%s)' % (nome, persi(su_drive(d)), s))
+        giro(a, c, a, c); ok(not persi(a.evaluate(VEDE, TIPI)) and not persi(c.evaluate(VEDE, TIPI)), '%s: %d tipi di dato, correzione ed eliminazione restano su tutti e due; persi %s e %s' % (nome, len(TIPI) + 1, persi(a.evaluate(VEDE, TIPI)), persi(c.evaluate(VEDE, TIPI))))
+        su = lambda: sum(x == 'PATCH /upload/drive/v3/files/' + d.nomi('dati.json')[0]['id'] for x in d.log)   # la copia per Claude (dati.p1.json) è un altro file
+        n = su(); giro(a, c, a, c, a, c); ok(su() == n > 0, '%s: dati fermi, sei sincronizzazioni, dati.json non si riscrive (%d; prima %d)' % (nome, su() - n, n))
+        if oa == 8760:   # le date future sono già su Drive: un dispositivo nuovo, con l'ora giusta, corregge ancora
+            e = dispositivo(b, base, d); a_mano(e); ora(e, 0); giro(e); e.evaluate("async T => { for (const t in T) { const r = Stato.prendi('x-' + t); r[T[t][0]] = 'Di nuovo'; await Stato.salva(r); } await Stato.scritto(); }", TIPI); giro(e, a, c, e)
+            r = [[x.evaluate(VEDE, TIPI)[t][0] for t in TIPI] for x in (a, c, e)]; ok(r == [['Di nuovo'] * len(TIPI)] * 3, '%s: date future già su Drive, corregge un dispositivo nuovo e vale per tutti e tre %s' % (nome, '' if r == [['Di nuovo'] * len(TIPI)] * 3 else r)); e.context.close()
+        c.reload(); c.wait_for_selector('.tabbar'); a_mano(c); ora(c, oc); giro(c, a); v = c.evaluate(VEDE, TIPI); ok(v == a.evaluate(VEDE, TIPI) and all(x[1] for x in v.values()) and all(x[0] in ('Corretto', 'Di nuovo') for x in v.values()), '%s: uguali anche dopo aver riaperto l’app' % nome)
+        ok(not a.errori + c.errori, 'nessun errore di pagina %s' % (a.errori + c.errori)[:2]); a.context.close(); c.context.close()
+    b.close()
+srv.shutdown(); print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); sys.exit(1 if err else 0)

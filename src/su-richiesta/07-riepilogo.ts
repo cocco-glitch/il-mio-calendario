@@ -6,8 +6,8 @@ const Riepilogo = (() => {
   const senzaData = (r: Rec): string => JSON.stringify({ ...r, updatedAt: 0, acc: 0 });
   /** Da chiamare prima di Stato.unisci(recs, modo). Nuovi: qui non c'erano (le lapidi di cose mai viste non contano). Aggiornati: l'unione li
    *  cambia. Già presenti: uguali, o lasciati com'erano da «Solo mancanti». Saltati: con «Unisci», quelli modificati qui dopo. */
-  function conta(recs: Rec[], modo: 'unisci' | 'mancanti' | 'ripristina' = 'unisci'): ContoUnione {
-    const c: ContoUnione = { nuovi: 0, aggiornati: 0, presenti: 0, saltati: 0 }, visti = new Set<string>(), limite = Date.now() + 86400000;
+  function conta(recs: Rec[], modo: 'unisci' | 'mancanti' | 'ripristina' = 'unisci', sync = false): ContoUnione {
+    const c: ContoUnione = { nuovi: 0, aggiornati: 0, presenti: 0, saltati: 0 }, visti = new Set<string>(), limite = sync ? 0 : Date.now() + 86400000;
     for (const x of recs) {
       // 21/12 (trovato da C): la stessa riparazione di Stato.unisci, su una copia. Ciò che unisci scarta (evento senza date valide: va tra
       // gli opachi) non è né nuovo né aggiornato; una data oltre domani si conta come unisci la tratterà. Prima risultava «aggiornato».
@@ -34,7 +34,7 @@ const Riepilogo = (() => {
   }
   /** Unione che si dice solo se cambia qualcosa (allineamento del ponte, 🟡 2: la copia di Claude nell'artefatto). */
   function unisci(recs: Rec[], chi: string, uguali = 0): number {   // `uguali`: già presenti, non passati (22/12, 07-artefatto.ts)
-    const c = conta(recs); c.presenti += uguali; const n = Stato.unisci(recs);
+    const c = conta(recs, 'unisci', true); c.presenti += uguali; const n = Stato.unisci(recs, 'unisci', true);
     if (c.nuovi + c.aggiornati) avviso(chi + ': ' + frase(c) + '.', 8000);
     return n;
   }
