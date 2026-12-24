@@ -1899,3 +1899,7 @@
 ## 12:13Z
 - commit · C 97d23cb7 su GitHub, pre-push verde; CI lanciata alle 12:12Z. Pacchetto sito e artefatto già costruito (non pubblicato).
 - commit · C 81f417f2 (claude/senza-deseleziona): «Deseleziona» tolto, «Fine» presente anche con una ricerca senza risultati; 5 controlli in più. Limite: col testo a 1,25 su uno schermo basso la barra può coprire «Fine» finché non si scorre.
+
+## 12:16Z
+- UTENTE: tempi copiati dalla pagina di prova. Voce del dispositivo, nessuna «figura aperta»; il paragrafo della Figura 1.1 letto intero in 15,4 s, senza pausa. Fra un paragrafo e l’altro circa 10 ms. «Concetto 1 di 3» annullato a 3,6 s e a 2,0 s, causa da capire.
+- verifica · B: il paragrafo non è stato diviso, quindi in quel momento la miniatura della 1.1 non c’era. Da capire se il disegno manca del tutto o arriva tardi. E indaga prima di pinoutikz.
