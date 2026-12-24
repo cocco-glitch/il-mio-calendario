@@ -302,7 +302,11 @@ const Studio = (() => {
    *  di oggi, valgono finché non si ricalcola: un salvataggio automatico del piano (dopo un quiz, giorno leggero, titolo) non li tocca (rilievo di D). */
   const ricDi = (pid: string): number => (pkPianiM().find(p => p.id === pid) as PkPianoAI | undefined)?.ric || 0;
   const valeSp = (sp: Rec, pid: string): boolean => sp.ric != null ? sp.ric === ricDi(pid) : sp.updatedAt >= ricDi(pid);
-  function dataVoce(v: VocePiano, g: GiornoPiano, pid = 'piano'): string { const sp = Stato.prendi<Rec>(idSp(v.k, pid)); return sp && valeSp(sp, pid) ? sp.data : g.data; }
+  const spDi = (k: string, pid: string): Rec | undefined => { const sp = Stato.prendi<Rec>(idSp(k, pid)); return sp && valeSp(sp, pid) ? sp : undefined; };
+  function dataVoce(v: VocePiano, g: GiornoPiano, pid = 'piano'): string { return spDi(v.k, pid)?.data || g.data; }
+  /** 24/12 (1.4.f): l'ora di una voce spostata, se nel giorno nuovo la sua era occupata (la sceglie `sposta`). Chi mostra o conta gli orari passa di qui. */
+  const oraVoce = (v: VocePiano, pid = 'piano'): string | undefined => spDi(v.k, pid)?.ora || v.ora;
+  const conOra = (v: VocePiano, pid: string): VocePiano => { const ora = oraVoce(v, pid); return ora === v.ora ? v : { ...v, ora }; };
   /**
    * Uno step è completato quando tutte le sue prioritarie sono fatte; nel piano di raffinamento
    * quando sono fatte anche tutte le schede di raffinamento. Senza pacchetto si spunta a mano.
@@ -318,7 +322,7 @@ const Studio = (() => {
   function segnaStepAMano(k: string, p: PkPiano, si: boolean): void { segna(p.modo === 'raffinamento' ? 'step-raff-' + k : 'step-' + k, { fatta: si }); }
   function vociDelGiorno(g: Date): VoceGiorno[] {
     const k = ymd(g), out: VoceGiorno[] = [];
-    for (const p of [...pianiAttivi(), ...pianiVirtuali()]) for (const gg of p.giorni) for (const v of gg.voci) if (dataVoce(v, gg, p.id) === k) out.push({ v, g: gg, spostata: gg.data !== k, p });
+    for (const p of [...pianiAttivi(), ...pianiVirtuali()]) for (const gg of p.giorni) for (const v of gg.voci) if (dataVoce(v, gg, p.id) === k) out.push({ v: conOra(v, p.id), g: gg, spostata: gg.data !== k, p });
     return out;
   }
   /** 24/12 (N23): dal giorno dopo l'esame il lavoro rimasto non è più «in ritardo» né da recuperare; con una data nuova («Ricalcola») torna a esserlo. */
@@ -329,9 +333,10 @@ const Studio = (() => {
     for (const p of [...pianiAttivi(), ...pianiVirtuali()]) if (!esamePassato(p)) for (const g of p.giorni) for (const v of g.voci) if (!v.speciale && dataVoce(v, g, p.id) < oggiK && !stepFatto(v.k, p)) out.push(v);
     return out;
   }
-  function sposta(k: string, data: string | null, pid = 'piano'): void {
+  /** `ora`: assente = la cerca (nei piani intelligenti la prima libera del giorno, se la sua è occupata); con un valore, anche vuoto, si tiene quello («Annulla»). */
+  function sposta(k: string, data: string | null, pid = 'piano', ora?: string): void {
     const id = idSp(k, pid);
-    if (data) Stato.salva({ id, type: 'spostamento', updatedAt: 0, data, ric: ricDi(pid) });
+    if (data) { if (ora == null) ora = PianiAI.oraLibera(k, data, pid); Stato.salva({ id, type: 'spostamento', updatedAt: 0, data, ric: ricDi(pid), ...(ora ? { ora } : {}) }); }
     else if (Stato.rec.get(id)) Stato.elimina(id);
   }
 
@@ -366,7 +371,7 @@ const Studio = (() => {
   }
 
   return { pronto, migraMaterieBase, togliSito, pkStep, pkPiano, pkPiani, pianiAttivi, nascosto, nascondiPiano, pianiVirtuali, segnaStepAMano, importa, caricaDalSito, caricaDaDrive, trovati, prog, fatta, segna, pagineSet, intervalli, numeri, schedeDi, trovaSotto, etichetta, sigla, nomeVoce,
-    dataVoce, stepFatto, vociDelGiorno, inRitardo, esamePassato, sposta, idQuiz, pdfPagina };
+    dataVoce, oraVoce, conOra, stepFatto, vociDelGiorno, inRitardo, esamePassato, sposta, idQuiz, pdfPagina };
 })();
 
 // ---------- Visore a tutto schermo (quiz e PDF) ----------
@@ -926,7 +931,7 @@ function vistaPiano(piano: PkPiano): HTMLElement {
   const oggiK = ymd(oggi()), lista = h('div.agenda.piano-lista');
   // raggruppo per data effettiva (tenendo conto degli spostamenti)
   const perData = new Map<string, { v: VocePiano; g: GiornoPiano }[]>();
-  for (const g of piano.giorni) { if (!perData.has(g.data)) perData.set(g.data, []); for (const v of g.voci) { const d = Studio.dataVoce(v, g, piano.id); if (!perData.has(d)) perData.set(d, []); perData.get(d)!.push({ v, g }); } }
+  for (const g of piano.giorni) { if (!perData.has(g.data)) perData.set(g.data, []); for (const v of g.voci) { const d = Studio.dataVoce(v, g, piano.id); if (!perData.has(d)) perData.set(d, []); perData.get(d)!.push({ v: Studio.conOra(v, piano.id), g }); } }
   const date = Array.from(perData.keys()).sort();
   // Redesign Piano (14/12, scelta dell'utente): i giorni passati stanno in una riga che si apre; la lista parte da oggi.
   // Se il piano è tutto passato restano aperti (non c'è un «da oggi»).

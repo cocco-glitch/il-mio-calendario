@@ -57,7 +57,7 @@ const Aiuti = (() => {
     { id: 'barra', dove: ['oggi'], sel: '.tabbar button[aria-current="page"]', testo: 'Tieni premuta una sezione della barra per aprire le sue scorciatoie.' },
     { id: 'claude-legge', dove: ['oggi'], sel: 'input.rapido', testo: 'Scrivi un promemoria o un evento come lo diresti. Con Claude lo legge lui; se la lettura veloce capisce altro, scegli tu.' },
     { id: 'modoesame', dove: ['oggi'], sel: '.oggi-modo .btn-testo', testo: '«Spegni» toglie la Modalità esame: tornano le carte nuove anche negli ultimi 3 giorni. La riaccendi da Altro › Studio e AI.' },
-    { id: 'ripianifica', dove: ['studio'], sel: '.ripianifica', testo: 'Ripianifica sposta gli step rimasti indietro nei prossimi giorni liberi.' },
+    { id: 'ripianifica', dove: ['studio'], sel: '.ripianifica', testo: 'Ripianifica sposta gli step rimasti indietro nei prossimi giorni liberi, in un’ora libera e senza passare le ore che hai scritto.' },
     { id: 'ritorno', dove: ['studio'], sel: '.testata .indietro', testo: 'In alto a sinistra: dove sei e come tornare. Vale anche il tasto Indietro del telefono.' },
     { id: 'step', dove: ['studio'], sel: '.studio-altro', testo: 'In Altro trovi i tuoi quiz, il Centro di creazione e «+ Nuovo corso». Gli argomenti dei corsi e gli esami sono in Progressi, gli errori in Ripassa › Da rifare, il syllabus nella Preparazione del piano.' },
     { id: 'quiztipi', dove: [], sel: '.qz-abb', testo: 'Quiz da un libro, fino a 3 per tipo. «Collegamento»: tocca una voce, poi la sua casella; ritoccata, si scioglie. «Con calcolo»: numero e unità; se sbagli, un passaggio alla volta. '
@@ -188,6 +188,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-24', 'Piano: spostando uno step a un altro giorno prende un’ora libera, non finisce più sopra a un altro. «Ripianifica» conta anche gli altri piani.', ['ripianifica']],
     ['2026-12-24', 'Libri grandi su Drive: si aprono con meno memoria, e uno scarico interrotto riprende da dov’era.', ['bibclaude']],
     ['2026-12-24', 'Aggiungi PDF: vedi quanto manca, «Annulla» tiene i finiti. In cartelle e sottocartelle trascini.', ['bibcartelle']],
     ['2026-12-24', 'Lezione: tocca il nome di una figura per aprirla, anche mentre Wind legge.', ['lezione']],

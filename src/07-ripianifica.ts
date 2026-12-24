@@ -25,15 +25,20 @@ const Ripianifica = (() => {
 
   /** U-209 (09/12): nei piani AI il tetto del giorno è in minuti (ore massime; il giorno prima dell'esame 60′), non in numero di step:
    *  «capienza» contava le voci del giorno più pieno + 1 e lasciava 228 minuti su 120. Negli altri piani resta il conto degli step. */
-  type ConAI = { vincoliAI?: { dataTarget: string; maxOreGiorno?: number }; capienza?: number };
+  type ConAI = { vincoliAI?: { dataTarget: string; maxOreGiorno?: number; giornata?: boolean }; capienza?: number };
   const vincoli = (p: PkPiano | null) => p ? (p as unknown as ConAI).vincoliAI : undefined;
   const minV = (v: unknown): number => +((v as { min?: number }).min || 0);
   const tettoMin = (p: PkPiano, d: string): number => { const v = vincoli(p); if (!v) return Infinity;
-    return d === piu(v.dataTarget, -1) ? 60 : Math.max(0.5, Number(v.maxOreGiorno) || 2) * 60; };
-  /** Minuti degli step (non speciali) per giorno, alla data in cui cadono adesso (spostamenti compresi). */
+    return d === piu(v.dataTarget, -1) ? 60 : Math.max(0.5, Number(v.maxOreGiorno) || 2) * 60 - altri(p, d); };
+  /** 24/12 (1.4.g): se le ore scritte valgono per tutta la giornata («Tutti i piani attivi») contano anche i minuti degli altri piani: con due piani si arrivava a 569′ su 300. */
+  function altri(p: PkPiano, d: string): number {
+    if (!vincoli(p)?.giornata) return 0;
+    return Studio.vociDelGiorno(daYmd(d)).reduce((t, x) => t + (x.p.id === p.id || (x.v as { isBuffer?: boolean }).isBuffer || Studio.stepFatto(x.v.k, x.p) ? 0 : minV(x.v) || (x.v.speciale ? 0 : 45)), 0);
+  }
+  /** Minuti per giorno, simulazioni e revisioni comprese (24/12, 1.4.g: hanno una durata anche loro), senza i buffer, alla data in cui cadono adesso (spostamenti compresi). */
   function minutiPerGiorno(p: PkPiano): Record<string, number> {
     const m: Record<string, number> = {};
-    for (const g of p.giorni) for (const v of g.voci) if (!v.speciale && minV(v)) { const d = Studio.dataVoce(v, g, p.id); m[d] = (m[d] || 0) + minV(v); }
+    for (const g of p.giorni) for (const v of g.voci) if (!(v as { isBuffer?: boolean }).isBuffer && minV(v)) { const d = Studio.dataVoce(v, g, p.id); m[d] = (m[d] || 0) + minV(v); }
     return m;
   }
   const minutiDi = (p: PkPiano, k: string): number => { for (const g of p.giorni) for (const v of g.voci) if (v.k === k) return minV(v); return 0; };
@@ -91,7 +96,7 @@ const Ripianifica = (() => {
     const usati = prop.filter(x => x.a && x.buffer).map(x => x.buffer!), pianoPrima = usati.length ? JSON.parse(JSON.stringify(p)) : null;
     if (pianoPrima) { const n = Pianificatore.consumaBuffer(p, usati); n.aggiornato = new Date().toISOString(); Studio.importa(n); }
     return () => {
-      for (const x of prima) Studio.sposta(x.k, x.sp && !x.sp.deleted ? (x.sp as any).data : null, p.id);
+      for (const x of prima) Studio.sposta(x.k, x.sp && !x.sp.deleted ? x.sp.data : null, p.id, x.sp?.ora || '');
       if (pianoPrima) { pianoPrima.aggiornato = new Date().toISOString(); Studio.importa(pianoPrima); }
     };
   }
