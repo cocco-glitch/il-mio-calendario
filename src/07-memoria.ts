@@ -158,7 +158,7 @@ const Ripassi = (() => {
     // Con un ripasso unico (VocePianoAI.unico) tornano lo stesso, ma solo negli ultimi 3 giorni
     const gia = new Map<string, string[]>(), soli = new Set<string>();
     for (const p of Studio.pianiAttivi()) for (const x of p.giorni) for (const v of x.voci) if (v.isRipassoFSRS && v.uid) {
-      const d = Studio.dataVoce(v, x, p.id); if (d >= piu(g, -7) && d <= piu(g, 7)) for (const k of Carte.albero(mazzoPiano(p.id, v.uid))) { gia.set(k, [...gia.get(k) || [], d]); if ((v as VocePianoAI).unico) soli.add(k); }
+      const d = Studio.dataVoce(v, x, p.id); if (d >= piu(g, -7) && d <= piu(g, 7)) for (const k of mazziArgomento(p, v.uid).flatMap(Carte.albero)) { gia.set(k, [...gia.get(k) || [], d]); if ((v as VocePianoAI).unico) soli.add(k); }
     }
     const metti = (tipo: string, id: string, r: { due?: string; ultimo?: string }, forza: number, mat = '', mazzo = '') => {
       const e = es.find(e => !mat || !e.materie?.length || traMaterie(e.materie, mat))?.data; if (!e || e === g || r.due! < e) return;

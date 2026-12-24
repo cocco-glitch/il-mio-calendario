@@ -177,3 +177,10 @@ const Uso = (() => {
   }
   return { a, salva, leggi, perVoce, riassumi, giorni, problemi, attivi: () => segs.map(x => x.s + ':' + x.k), SOGLIA };
 })();
+/** I minuti di oggi di una lezione da proporre in «Fine sessione»: quelli del registro o, se già corretti oggi, il numero corretto più quelli fatti da allora.
+ *  La correzione è una sola per lezione e giorno: si riscrive. */
+function correzioneLezione(lez: string, minuti: number): { minuti: number; salva(m: number, k: string, titolo: string): void } {
+  lez = chiaviLezione()(lez); const g = ymd(new Date()), gia = correzioni().prendi(g, lez), id = gia?.lz ? gia.id : 'ses-' + g + '-' + lez, [sec, tim] = lezioniStudiate(g).get(g)?.get(lez) || [minuti * 60, 0];
+  const proposti = Math.round(gia ? +gia.minuti + Math.max(0, sec - (gia.lz ? +gia.lz[1] || 0 : sec)) / 60 : minuti);
+  return { minuti: proposti, salva: (m, k, titolo) => { if (m > 0 && (gia || m !== proposti)) Stato.salva({ id, type: 'sessione', updatedAt: 0, data: g, inizio: dtStr(new Date()), minuti: m, k, titolo, lz: [lez, Math.round(sec), Math.round(tim)] } as Sessione); } };
+}

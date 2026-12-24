@@ -84,7 +84,7 @@ with sync_playwright() as pw:
         rip = pg.evaluate("() => ['U1', 'U2'].map(u => Studio.pkPiani().find(p => p.id === 'ai-r1').giorni.flatMap(g => g.voci.filter(v => v.uid === u && v.isRipassoFSRS && !Studio.stepFatto(v.k)).map(() => g.data)))"); conto, u2 = {}, 0
         for g in GG[3:11]:
             giorno(pg, g)
-            if g == '2027-01-05' and tante == 9: pg.evaluate("() => { for (const v of Carte.diArgomento(mazzoPiano('ai-r1', 'U1')).slice(0, 3)) Carte.valuta(v, 3); }")   # tre viste nel ripasso unico: tornano anche loro
+            if g == '2027-01-05' and tante == 9: pg.evaluate("() => { for (const v of Carte.diArgomento([mazzoPiano('ai-r1', 'U1')]).slice(0, 3)) Carte.valuta(v, 3); }")   # tre viste nel ripasso unico: tornano anche loro
             l = pg.evaluate(CODA); u2 += len([x for x in l if '-U2-' in x]); conto[g[8:]] = len([x for x in l if '-U1-' in x]); pg.evaluate(FAI, l)
         att = [conto[x] for x in ('08', '09', '10')]
         ok(rip == [['2027-01-05'], ['2027-01-05', '2027-01-07']] and sum(att) == tante and max(att) - min(att) <= 1 and sum(conto.values()) == tante, '%s, %d carte: ripasso unico il 5, carte solo l’8, 9 e 10 in parti uguali (%s, piano %s)' % (nome, tante, conto, rip))
