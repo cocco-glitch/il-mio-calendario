@@ -1291,3 +1291,7 @@
 - commit · A 58773b16 (6d, sola sincronizzazione), pre-push in corso: 16 tipi di dato a 25 h, 72 h e 1 anno, 0 persi (16 errori prima). Con versioni miste, la modifica fatta sul dispositivo vecchio si perde come oggi.
 - commit · A 5777e9a1 (per la 6e, non spinto): ripassi con data futura ovunque, 14 rossi → 0. Corretto anche «Ripassa 20 carte» quando le nuove di oggi sono finite.
 - decisione · B: 6d solo sincronizzazione, poi 6e con A, F e C.
+
+## 06:04Z
+- commit · A 0f371368 (base della 6e, sostituisce 5777e9a1, non spinta): la coda dei ripassi si calcola una volta sola per disegno di Oggi, 9 ms invece di 14–17 con 5.000 carte.
+- verifica · A, domande con un voto dalla data falsa: fino a 29 tentativi errore 0 giorni su 8.776 storie; oltre, massimo 116 giorni (con 60 tentativi). Limite accettato da B: servono più di 29 risposte alla stessa domanda e un orologio sbagliato.
