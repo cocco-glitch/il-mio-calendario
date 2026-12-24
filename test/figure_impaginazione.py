@@ -4,11 +4,19 @@ Ogni disegno del PDF di prova ha un colore suo: si ritaglia ciò che l'app mostr
   didascalia dopo è uguale o minore di quello con la sua;
 - B pagina scansionata: solo immagine, o con il testo OCR invisibile: nessun ritaglio sbagliato, nessun errore;
 - C pagina ruotata nel PDF (90°, 180°, 270°) o rifilata (CropBox): stesso abbinamento;
-- D figura su due pagine, con «(continua)»: ogni pagina mostra la sua parte.
+- D figura su due pagine, con «(continua)»: ogni pagina mostra la sua parte;
+- E didascalia dentro il riquadro; didascalia di una tabella di solo testo, non riconosciuta, sopra un'altra tabella: niente disegno di un'altra.
 Italiano ed inglese, più materie. Uso: python3 test/figure_impaginazione.py"""
-import io, os
-QUI = os.path.dirname(os.path.abspath(__file__)); _s = open(os.path.join(QUI, 'figure_memoria.py'), encoding='utf8').read()
-exec(compile(_s[_s.index('import json, os'):_s.index('IT = [[')], os.path.join(QUI, 'figure_memoria.py'), 'exec'))
+import io, os, subprocess, sys
+RAD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); sys.path.insert(0, os.path.join(RAD, 'test'))
+from playwright.sync_api import sync_playwright
+from comune import servi, MASCOTTE_SPENTA
+subprocess.run(['node', 'build-artefatto.mjs'], cwd=RAD, check=True, capture_output=True)
+srv, base = servi(os.path.join(RAD, 'dist-artefatto'))
+err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.utils import ImageReader
@@ -67,6 +75,19 @@ for n in (2, 3):
         CASI.append(('A %d figure, didascalia sotto (sua a %d pt, l altra a %d)' % (n, suo, altro), foglio(sotto(n, suo, altro, F3, EN)), dict(zip(['6.1', '6.2', '6.3'][:n], ['rosso', 'blu', 'verde']))))
 for g in (90, 180, 270): CASI.append(('C pagina ruotata di %d°' % g, foglio(mista, g), {'2.1': 'rosso', '2.2': 'blu'}))
 CASI.append(('C pagina rifilata (CropBox)', foglio(mista, 0, (40, 60, 560, 810)), {'2.1': 'rosso', '2.2': 'blu'}))
+# E (24/12, trovati su 1.158 pagine di PDF veri): didascalia dentro il riquadro del suo disegno; didascalia di una tabella di solo testo, che non è riconosciuta, sopra un'altra tabella
+def dentro(c):
+    corpo(c, 790, EN, 2); disegno(c, 745, VERDE, 90); c.setStrokeColorRGB(*ROSSO); c.setLineWidth(3)
+    for k in range(6): c.rect(60 + k, 440 + k, 400 - 2 * k, 170 - 2 * k)
+    c.setFillColorRGB(*ROSSO); c.rect(90, 470, 330, 60, fill=1, stroke=0); dida(c, 575, 'Figure 8.1 The frame'); dida(c, 424, 'Figure 8.2 The second frame'); corpo(c, 200, EN)
+def scavalca(c):
+    corpo(c, 790, IT, 2); dida(c, 730, 'Tabella 9.1 Sigle'); c.setFont('Helvetica', 10)
+    for k in range(3): c.drawString(60, 712 - 14 * k, 'sigla %d e il suo significato per esteso nella colonna accanto' % k)
+    dida(c, 655, 'Tabella 9.2 Simboli'); c.setFillColorRGB(*BLU)   # due colonne di simboli staccate: due disegni, una sola didascalia
+    for x in (60, 260):
+        for k in range(8): c.rect(x + 18 * k, 560, 12, 40 + 5 * k, fill=1, stroke=0)
+    corpo(c, 500, IT)
+CASI += [('E didascalia dentro il riquadro: è la sua, quella sotto non la sposta sul disegno sopra', foglio(dentro), {'8.1': 'rosso'}), ('E la didascalia di una tabella di solo testo non scavalca quella dopo', foglio(scavalca), {'9.2': 'blu'})]
 CASI += [('B scansione senza testo', foglio(scansione(False)), {}), ('B scansione con testo OCR', foglio(scansione(True)), {})]
 PROVA = """async ([id, nome, pa, npag]) => { await PdfCache.conserva('locale-' + id, new Uint8Array(pa), 'v1');
   await Stato.salva({ id, type: 'libro', nome, materia: nome, fonte: 'auto', mappa: null, updatedAt: Date.now(), pdf: [{ nome: nome + '.pdf', id: 'locale-' + id, versione: 'v1', pagine: npag }] }); const l = Stato.prendi(id), out = [];
@@ -86,7 +107,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(); ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block')
     ctx.add_init_script("window.claude = { use: async () => null };"); ctx.add_init_script(MASCOTTE_SPENTA)
     pg = ctx.new_page(); perr = []; pg.on('pageerror', lambda e: perr.append(str(e))); pg.goto(base + 'index.html'); pg.wait_for_selector('.tabbar')
-    pg.evaluate("async () => { await caricaFontiStudio(); await caricaFigure(); await caricaPdfJs(); }")
+    pg.evaluate("async () => { await caricaFontiStudio(); await caricaChunk('pagina-libro.js', () => typeof PaginaLibro !== 'undefined'); await caricaChunk('figure-libro.js', () => typeof FigureLibro !== 'undefined'); await caricaPdfJs(); }")
     for k, (nome, pa, attesi) in enumerate(CASI):
         r = pg.evaluate(PROVA, ['fi-%d' % k, 'Libro %d' % k, pa, 1])[0]
         if nome.startswith('B'): ok(r['box'] == [] and not perr, '%s: nessun ritaglio inventato (%s) %s' % (nome, r, perr[:1]))

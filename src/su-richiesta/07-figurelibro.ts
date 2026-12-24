@@ -17,7 +17,6 @@ const FigureLibro = (() => {
   /** Una figura della lezione (il numero sta nella didascalia, lo legge `nominate`): pagina del libro, e il ritaglio se il PDF c'è (`img` null = solo la didascalia). */
   type FigLz = { dida: string; n: number; s: string; img: Promise<string | null> | null };
   type PagLz = { n: number; s: string; testo: string };
-  const D = 18, MARGINE = 6;
   const dist = (a: Box, b: Box) => Math.max(0, a[0] - b[2], b[0] - a[2], a[1] - b[3], b[1] - a[3]);
   const unisci = (a: Box, b: Box): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
   const mul = (m: number[], n: number[]) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
@@ -34,7 +33,6 @@ const FigureLibro = (() => {
   async function scatole(pg: Pg, v: Vp): Promise<{ b: Box; img: boolean }[]> {
     const O = (await caricaPdfJs()).OPS as Record<string, number>, { fnArray: fn, argsArray: ar } = await pg.getOperatorList();
     const IMG = new Set(Object.keys(O).filter(k => /^paint(Inline)?Image/.test(k)).map(k => O[k]));   // le 7 operazioni che dipingono un'immagine (non la maschera di un colore pieno)
-    const NIENTE = new Set([O.clip, O.eoClip, O.endPath]);
     const out: { b: Box; img: boolean }[] = [], pila: number[][] = []; let m = [1, 0, 0, 1, 0, 0];
     const metti = (xs: number[], ys: number[], img: boolean) => {
       out.push({ b: xs.map((x, i): Box => { const [a, b] = v.convertToViewportPoint(m[0] * x + m[2] * ys[i] + m[4], m[1] * x + m[3] * ys[i] + m[5]); return [a, b, a, b]; }).reduce(unisci), img });
@@ -47,7 +45,7 @@ const FigureLibro = (() => {
       else if (f === O.paintFormXObjectBegin) { pila.push(m); if (Array.isArray(a[0]) && a[0].length === 6) m = mul(m, a[0] as number[]); }
       else if (f === O.paintFormXObjectEnd) m = pila.pop() || m;
       else if (IMG.has(f)) metti([0, 1, 0, 1], [0, 0, 1, 1], true);
-      else if (f === O.constructPath && !NIENTE.has(fn[i + 1])) {   // un tracciato di ritaglio (W n) non si vede
+      else if (f === O.constructPath && ![O.clip, O.eoClip, O.endPath].includes(fn[i + 1])) {   // un tracciato di ritaglio (W n) non si vede
         // i punti del tracciato, anche quelli di controllo delle curve (pdf.js non mette le curve nel suo minMax)
         const ops = a[0] as number[], c = a[1] as number[], xs: number[] = [], ys: number[] = []; let k = 0;
         for (const o of ops) {
@@ -86,22 +84,27 @@ const FigureLibro = (() => {
     const nodi = [...sc.map(x => ({ ...x, n: 1 })), ...et.map(b => ({ b, img: false, n: 0 }))], pa = nodi.map((_, i) => i);
     const radice = (i: number): number => pa[i] === i ? i : pa[i] = radice(pa[i]);
     for (let i = 0; i < nodi.length; i++) for (let j = i + 1; j < nodi.length; j++)
-      if (nodi[i].n + nodi[j].n && dist(nodi[i].b, nodi[j].b) <= D) pa[radice(i)] = radice(j);
+      if (nodi[i].n + nodi[j].n && dist(nodi[i].b, nodi[j].b) <= 18) pa[radice(i)] = radice(j);
     const gr = new Map<number, { b: Box; img: boolean; n: number }>();
-    nodi.forEach((x, i) => { const k = radice(i), g = gr.get(k); if (!g) gr.set(k, { ...x }); else { g.b = unisci(g.b, x.b); g.img ||= x.img; g.n += x.n; } });
+    nodi.forEach((x, i) => { const k = radice(i), g = gr.get(k); gr.set(k, g ? { b: unisci(g.b, x.b), img: g.img || x.img, n: g.n + x.n } : x); });
     const figure = [...gr.values()].filter(g => Math.min(g.b[2] - g.b[0], g.b[3] - g.b[1]) >= 20 && area(g.b) >= .012 * W * H && (g.img || g.n >= 6));
     // una didascalia per figura, entro un quinto della pagina: vale l'insieme di coppie più vicino, non la coppia più vicina. Con le didascalie sopra, in colonna,
     // quella della tabella dopo può stare più vicina alla tabella prima, e si scambiavano (24/12)
-    type Coppia = { d: typeof dd[0]; g: typeof figure[0] };
-    const out: Fig[] = [], M = .1 * H; let costo = 1e9, scelte: Coppia[] = [];
+    // Una didascalia non ne scavalca un'altra della stessa colonna per arrivare a un disegno, nemmeno quella che sta dentro il riquadro
+    type Coppia = { d: typeof dd[0]; g: typeof figure[0]; x: number };
+    const L = .2 * H, coppie = dd.map(d => figure.map((g): Coppia => ({ d, g, x: dist(d.b, g.b) })).filter(({ g: { b: g }, x }) => x < L && !(x && dd.some(({ b }) => {
+      const e = b[1] + b[3], m = d.b[1] + d.b[3]; return b[0] < d.b[2] && d.b[0] < b[2] && (m < e && e < 2 * g[3] || 2 * g[1] < e && e < m);   // mezzerie, al doppio
+    }))));
+    const out: Fig[] = []; let costo = 1e9, scelte: Coppia[] = [];
     const cerca = (k: number, c: number, s: Coppia[]): void => {
-      if (c >= costo) return; const d = dd[k]; if (!d) { costo = c; scelte = s; return; }
-      for (const g of figure) { const x = dist(d.b, g.b); if (x < .2 * H && s.every(y => y.g !== g)) cerca(k + 1, c + Math.min(x, M + x / 1e3), [...s, { d, g }]); }
-      cerca(k + 1, c + M + 1, s);
+      if (c >= costo) return; if (!coppie[k]) { costo = c; scelte = s; return; }
+      for (const q of coppie[k]) if (s.every(y => y.g !== q.g)) cerca(k + 1, c + q.x, [...s, q]);
+      cerca(k + 1, c + L, s);
     };
     cerca(0, 0, []);
+    // 6 pt di margine attorno al disegno
     for (const { d, g } of scelte) {
-      const lati = [W, H, W, H], b = g.b.map((z, i) => i < 2 ? Math.max(0, z - MARGINE) : Math.min(lati[i], z + MARGINE));
+      const lati = [W, H, W, H], b = g.b.map((z, i) => i < 2 ? Math.max(0, z - 6) : Math.min(lati[i], z + 6));
       // il margine non entra nella didascalia
       for (const i of [0, 1]) {
         if (d.b[i] >= g.b[i + 2] - 1) b[i + 2] = Math.min(b[i + 2], d.b[i] - 1);
@@ -119,8 +122,7 @@ const FigureLibro = (() => {
     const pg = await q.doc.getPage(q.n) as Pg, v1 = pg.getViewport({ scale: 1 }), [l, t, r, b] = f.box, w = (r - l) * v1.width, hh = (b - t) * v1.height;
     const s = Math.min(px / w, 12, Math.sqrt(4e6 / (w * hh))), c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(hh * s));
-    const cx = c.getContext('2d')!; cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
-    await pg.render({ canvasContext: cx, viewport: pg.getViewport({ scale: s, offsetX: -l * v1.width * s, offsetY: -t * v1.height * s }) }).promise;
+    await pg.render({ canvasContext: c.getContext('2d')!, viewport: pg.getViewport({ scale: s, offsetX: -l * v1.width * s, offsetY: -t * v1.height * s }) }).promise;
     return c.toDataURL('image/jpeg', .85);
   });
   /** Figure trovate nella pagina n del libro (null: PDF assente). */
