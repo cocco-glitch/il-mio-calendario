@@ -157,7 +157,7 @@ const Biblioteca = (() => {
     });
     const f: FonteTesto = { fileId: id, nome, pagine, numPagine, coda, codaDa, ocr, etichette }; if (out) out.set(id, stampati);
     // 04/12 (intervento 5): un PDF del piano fuori dalla Biblioteca ci entra (stessa materia): un solo lettore d'indice per tutti
-    if (!p && materia && !dalPdf) { const t = nome.replace(/\.pdf$/i, ''); await Stato.salva(unisci(undefined, idLibro(materia, t), materia, t, '', { nome, id, pagine: numPagine } as PdfLibro)); p = pdfDi(id); }
+    if (!p && materia && !dalPdf) { await caricaFontiStudio(); const t = nome.replace(/\.pdf$/i, ''), lid = FontiStudio.idPer(materia, t, nome); await Stato.salva(unisci(Stato.prendi<LibroRec>(lid), lid, materia, t, '', { nome, id, pagine: numPagine } as PdfLibro)); p = pdfDi(id); }
     // libro senza indice salvato (piani): lo si estrae ora con la regola della Biblioteca, così tutti usano gli stessi argomenti
     const lib = dalPdf || !p || p.segmentoDa ? undefined : libri().find(x => !x.deleted && !(x.indice || []).length && x.pdf.some(q => q.id === id));
     if (lib) try { await salvaIndice(lib, id, f, stampati); const l1 = pronto(); if (l1) return sintetico(l1); } catch (e) { console.warn('[biblioteca] indice', e); }

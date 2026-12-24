@@ -53,14 +53,6 @@ const BibliotecaUI = (() => {
   type Versione = (titolo: string) => boolean | null | Promise<boolean | null>;
   /** `dentro` (U-052 I2, Studia › fonti): il libro dove vanno i file, già esistente (con id) o nuovo (solo nome); niente ricerca delle parti. */
   type Dentro = { id?: string; nome: string; materia?: string };
-  /** N39 (24/12, D): `idLibro` tiene solo lettere latine senza accenti e cifre: «Lez 1.2» e «Lez 1_2», «Società» e «societa», due titoli in greco avevano lo stesso id e finivano in un libro solo, in
-   *  silenzio. È lo stesso libro se ha quel nome, un PDF con quel nome di file (anche rinominato) o nessun PDF; se no un id col nome esatto, uguale su ogni dispositivo. Gli id di oggi non cambiano. */
-  function idPer(materia: string, nome: string, file: string): string {
-    const n = (x: string) => x.normalize('NFC').replace(/\s+/g, ' ').trim(), base = idLibro(materia, nome);
-    for (let k = 0, id = base; ; id = base + '~' + sha256Hex(n(nome) + (k++ || '')).slice(0, 8)) {
-      const l = Stato.prendi<LibroRec>(id), f = l && [...l.pdf, ...l.pdfCestino || []]; if (!f || !f.length || n(l!.nome) === n(nome) || f.some(p => n(p.nome) === n(file))) return id;
-    }
-  }
   async function aggiungi(out: Aggiunta, materia: string, cartella: string, pdf: PdfLibro, nuovaVersione: Versione, dentro?: Dentro): Promise<void> {
     const c = giaPresente(libri(), pdf.id!);
     if (c) {
@@ -68,11 +60,11 @@ const BibliotecaUI = (() => {
       else out.note.push(pdf.nome + ': già presente in «' + c.libro.nome + '»');
       out.ids.push(pdf.id!); return;
     }
-    let nome = pdf.nome.replace(/\.pdf$/i, ''), lid = idPer(materia, nome, pdf.nome);
-    // U-036: «Titolo 1-300.pdf» e «Titolo 301-600.pdf» = parti dello stesso libro (nome base, segmentoDa), se quel libro è a parti
     await caricaFontiStudio();
-    const parte = parteDi(pdf.nome, pdf.pagine), idP = parte ? idPer(materia, parte.libro, pdf.nome) : '', base = parte && Stato.prendi<LibroRec>(idP);
-    if (dentro) { nome = dentro.nome; materia = dentro.materia || materia; lid = dentro.id || idPer(materia, nome, pdf.nome); }
+    let nome = pdf.nome.replace(/\.pdf$/i, ''), lid = FontiStudio.idPer(materia, nome, pdf.nome);
+    // U-036: «Titolo 1-300.pdf» e «Titolo 301-600.pdf» = parti dello stesso libro (nome base, segmentoDa), se quel libro è a parti
+    const parte = parteDi(pdf.nome, pdf.pagine), idP = parte ? FontiStudio.idPer(materia, parte.libro, pdf.nome) : '', base = parte && Stato.prendi<LibroRec>(idP);
+    if (dentro) { nome = dentro.nome; materia = dentro.materia || materia; lid = dentro.id || FontiStudio.idPer(materia, nome, pdf.nome); }
     else if (parte && (!base || base.pdf.every(p => p.segmentoDa))) { nome = parte.libro; lid = idP; pdf = { ...pdf, segmentoDa: parte.da }; }
     const prec = Stato.prendi<LibroRec>(lid);
     const nv = prec && prec.pdf.some(p => p.nome === pdf.nome && p.id) ? await nuovaVersione(nome) : true;
