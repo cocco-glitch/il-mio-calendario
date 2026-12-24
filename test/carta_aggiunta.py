@@ -70,7 +70,7 @@ with sync_playwright() as p:
     pg.evaluate(PULISCI); T = ('Dove si trova il ribosmoa? :: Nel citoplasma', 'Dove si trova il ribosoma? :: Nel citoplasma')
     for i, t in enumerate(T): pg.evaluate("async t => { Appunti.salva({ ...(Stato.prendi('ap-L') || Appunti.nuovo({ id: 'ap-L', titolo: 'L' })), testo: t }); await Stato.scritto(); }", t); i or pg.evaluate(VOTA, 'Dove si trova il ribosmoa?')
     v = pg.evaluate(VED); ok(v == ['Dove si trova il ribosoma? | Nel citoplasma | 3'], 'F appunto: refuso corretto, stessa carta %s' % v); pg.evaluate(PULISCI)
-    for i, t in enumerate(T): pg.evaluate("async t => { const v = Drive.scaricaTesto; Drive.scaricaTesto = async () => t; try { await Carte.importaFileDrive('fx', 'cellula.txt'); } finally { Drive.scaricaTesto = v; } }", t.replace(' :: ', '\t')); i or pg.evaluate(VOTA, 'Dove si trova il ribosmoa?')
+    for i, t in enumerate(T): pg.evaluate("async t => { await caricaChunk('studio-verifica.js', () => typeof ImportaCarte !== 'undefined'); const v = Drive.scaricaTesto; Drive.scaricaTesto = async () => t; try { await ImportaCarte.importaFileDrive('fx', 'cellula.txt'); } finally { Drive.scaricaTesto = v; } }", t.replace(' :: ', '\t')); i or pg.evaluate(VOTA, 'Dove si trova il ribosmoa?')
     v = pg.evaluate(VED); ok(v == ['Dove si trova il ribosoma? | Nel citoplasma | 3'], 'F file di Drive riletto: refuso corretto, stessa carta %s' % v); ok(not pg.errori, 'nessun errore di pagina %s' % pg.errori[:2]); pg.context.close()
     # B
     pg = pagina(b)
