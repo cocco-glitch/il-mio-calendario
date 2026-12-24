@@ -588,3 +588,4 @@ carta_annulla 25 m
 prepara_tutti 45 m
 prepara_guasti 65 m
 selettore_drive 40 m
+bib_tutti 20 m
