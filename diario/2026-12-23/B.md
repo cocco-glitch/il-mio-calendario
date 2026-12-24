@@ -1969,3 +1969,7 @@
 - commit · C 36142596: una riga in test/prepara_guasti.py, 10 giri verdi; src e public identici a 97d23cb7. CI lanciata 13:00Z; se verde va su main da sola.
 - commit · C edc1ddc1 (ripasso finale, in locale): la pillola «Preparazione interrotta» spariva uscendo dalla cartella e portava nel posto sbagliato; ora resta e apre la cartella del libro rimasto. Corregge quanto scritto prima: dopo una ricarica ricompariva già.
 - ordine · A: unione finale 6g con 36142596 e 81f417f2.
+
+## 13:03Z
+- commit · F 53ffd301 (claude/epic-mayer-d64pzp, 9 commit sopra 1cbcf2ab), pre-push verde; CI anticipata lanciata. Saldo app.js −231 byte. Un giudice solo per completamenti, revisore AI e flashcard. Non provati: iPad e Safari veri, AI vera per il revisore. Da portare sulla testa della 6g.
+- ordine · D: coppie sue sul giudice, due conti separati (sbagliate accettate, giuste bocciate), voti vecchi invariati.
