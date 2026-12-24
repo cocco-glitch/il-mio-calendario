@@ -2745,3 +2745,6 @@
 
 ## 22:58Z
 - UTENTE: «ok adesso dai identità e direzione alla nuova sessione». G · Interfaccia avviata, incarico mandato.
+
+## 22:59Z
+- 22:59Z CI 51682497910 su 30730385 (quiz); 51681917246 su 145a0389 (sito).
