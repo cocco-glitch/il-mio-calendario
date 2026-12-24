@@ -1033,3 +1033,6 @@
 ## 02:43Z
 - verifica · D, F 5c8c8f2b: NO per un punto. Registrazione aperta, lezione aperta dopo, «Avanti»: la voce parte in aula, 6 su 6 (seme 304). Causa: «Chiedi a Wind» scambia la pausa della registrazione per la propria. Correzione provata da D in copia, la rifà F. La registrazione non si è mai interrotta in 28 giri a caso.
 - errore · trovati da D, già online: microfono che si stacca senza avviso e senza trascrizione; due registrazioni insieme. A F, commit a parte.
+
+## 02:44Z
+- correzione · B aveva scritto di controllare che il tempo avanzi: sbagliato. Codice online (07-audio.ts): l’orologio conta da Date.now(), non dal registratore; nessun ascolto di «ended»; onstop si assegna solo in «Fine» e rec.stop() su un registratore già fermo dà errore, quindi la trascrizione non parte. I blocchi scritti ogni 10 s restano in archivio. Letto, non provato.
