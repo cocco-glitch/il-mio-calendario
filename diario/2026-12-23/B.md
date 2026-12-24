@@ -2502,3 +2502,6 @@
 
 ## 19:53Z
 - 19:53Z D: banco dei dati rovinati pronto, si rilancia su ffb960bb.
+
+## 19:53Z
+- 19:53Z C: N35 unita in locale sopra ffb960bb, test dopo il pre-push.
