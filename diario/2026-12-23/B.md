@@ -1155,3 +1155,9 @@
 - verifica · CI 51503007340 su F 1d39ae40 ROSSA in due test, verdi nella CI di c94333c4: assistente («30/30 pronte — Apri» esiste ma non è visibile, a F) e piano_unico (tre tocchi in 120 ms aprono due moduli, a C). La 6 non è toccata dal primo; il secondo può essere una gara che c’è anche lì.
 - verifica · D, 5edab104 riprodotto su main: .json 3 carte → 5, .md con «---» 3 → 9; le carte vere e i ripassi restano. Su 38408f18 il .json peggiora (3 → 8): A lo riprova.
 - verifica · D, elenco suo di flashcard e ripassi, prime 5: orologio avanti (provato, già online), nessun annullamento del voto (letto), esporta/reimporta, memoria piena, oltre 150 scadute (mai provati).
+
+## 04:03Z
+- verifica · D, main 91bee8f2: un voto nel ripasso non si può annullare, né a tocco né a scorrimento, e la scheda della carta non mostra i ripassi. «Facile» su una carta nuova → 12/01/2027. Domanda 10 del riepilogo.
+- verifica · D, oltre 150 carte scadute: nessuna resta fuori per sempre (300: giorno 2; 1.500: giorno 15; un solo seme). Tolto dai difetti.
+- verifica · D, cfbcb7c3 (minuti per lezione): SÌ, 300 combinazioni a caso, 0 errori nel totale.
+- stato · B chiede a D perché su main con 1.500 carte ne spariscono 63: se sono in un elenco solo, è un altro difetto.

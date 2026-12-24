@@ -67,7 +67,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 9. ☐ **Carte già sparite.** L'errore è online dal **9 dicembre**. Le carte si recuperano per 30 giorni: le prime scadono l'**8 gennaio**, tre giorni prima dell'esame. a) Aggiungiamo in Flashcard «Carte sostituite (N)», con «Rimetti» e «Lascia così» una per una? Consiglio: **sì**, subito dopo la 6. b) La carta che ha preso il posto ha i ripassi dell'altra: toglierli e ripassarla oggi (**consiglio**) o lasciarla com'è? Nessuno ha guardato i tuoi dati, quindi non sappiamo se e quante ne hai perse. **Fino ad allora non usare «Cancella i dati»**: toglierebbe anche ciò che serve al recupero.
 
-10. ☐ **Annullare un voto nel ripasso:** oggi, a quanto risulta, uno scorrimento per errore vale «Bene» e la data si sposta. Aggiungiamo «Annulla» per l'ultimo voto? Consiglio: sì.
+10. ☐ **Annullare un voto nel ripasso:** oggi non si può. Uno scorrimento per errore verso destra vale «Bene»; «Facile» su una carta nuova la manda al 12 gennaio, cioè **dopo l'esame**. Aggiungiamo «Annulla» per l'ultimo voto? Consiglio: sì.
 
 ## 5. Errori già online, corretti solo sui rami
 
