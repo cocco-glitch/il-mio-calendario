@@ -2361,3 +2361,6 @@
 
 ## 17:30Z
 - D: 784e31d8 regge tranne le maiuscole nelle formule (6h.13, a F, ferma l’uscita). Risposta aperta: contrari accettati da 27 su 27 a 18 su 27 (6h.11). «Era giusta»: 6h.12.
+
+## 17:31Z
+- D [dai pulsanti], 3 su 3: due dispositivi, stesso nome e materia, file diversi: uno sparisce dalla vista e può non arrivare su Drive. 6g.1.x sale a medio, ad A dopo motore-piano.
