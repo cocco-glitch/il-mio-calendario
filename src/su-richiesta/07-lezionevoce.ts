@@ -24,7 +24,7 @@ const LezioneVoce = (() => {
   const via = (s: string) => s.replace(/\s*\[pp?\.\s*[^\]]*\]/gi, '').trim();
   const paragrafi = (t: string) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
 
-  let legge = () => false, sospendi: () => (() => void) | undefined = () => undefined;
+  let legge = () => false, sospendi: (resta?: boolean) => (() => void) | undefined = () => undefined;
   /** Aggancia l'ascolto alla schermata della lezione: 🔊 nella barra; acceso, la barra con indietro, pausa, avanti e velocità. */
   /** `bar` = la barra di Wind (07-lezione.ts). Torna la pausa per «Chiedi a Wind»: il paragrafo (da 1), negativo se la voce era già così, 0 se è spenta; `perche` lo dice la barra; `mia`: riparte solo se l'aveva fermata lei. */
   function aggancia(v: Visore, lz: LezioneRec, bar: HTMLElement): (perche: string, mia?: boolean) => number {
@@ -186,8 +186,8 @@ const LezioneVoce = (() => {
     }
     /** Riparte da sé dopo un guasto, non dopo una pausa dello studente. */
     const riprendi = () => { fermo = sola = locale = false; suono = true; scrivi(); riavvia(); };
-    // 23/12 (utente: cambiare voce «non lo fa»): il foglio «Voce» fa tacere chi legge; torna come farlo ripartire dal suo paragrafo, niente se era già in pausa
-    sospendi = () => { if (!legge()) return; giro++; stop(); vivo = parla = false; fermo = sola = true; scrivi(); disegna(); return () => { if (on && sola) riprendi(); }; };
+    // 23/12 (utente: cambiare voce «non lo fa»): il foglio «Voce» fa tacere chi legge; torna come farlo ripartire dal suo paragrafo, niente se era già in pausa o finita. Vale anche mentre la voce si prepara. `resta`: come una pausa dello studente, riparte solo da «Riprendi»
+    sospendi = resta => { if (!on || fermo || finito || !suono) return; giro++; stop(); vivo = parla = false; fermo = true; sola = !resta; scrivi(); disegna(); return () => { if (on && sola) riprendi(); }; };
     let aspetta = false;
     /** Legge le righe dalla `da`; `true` se sono state dette tutte (nessun cambio, pausa, salto o spegnimento nel frattempo). */
     async function leggi(da: number, g: number): Promise<boolean> {
@@ -267,5 +267,5 @@ const LezioneVoce = (() => {
     if (Ascolta.puo()) { bar.lastElementChild!.append(tasto); if (Ascolta.on()) accendi(true); }
     return (x, si) => { const k = on && !finito ? ilP() + 1 : 0; if (!k || !!x === fermo || si && !manca) return -k; pausa.click(); manca = x; nota(); return k; };
   }
-  return { aggancia, /** Sta leggendo: la sync di Claude aspetta (07-artefatto.ts). */ get parla(): boolean { return legge(); }, sospendi: () => sospendi() };
+  return { aggancia, /** Sta leggendo: la sync di Claude aspetta (07-artefatto.ts). */ get parla(): boolean { return legge(); }, sospendi: (resta?: boolean) => sospendi(resta) };
 })();
