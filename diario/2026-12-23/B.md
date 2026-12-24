@@ -814,3 +814,6 @@
 ## 23:59Z
 - verifica · D, e6d75dfe su 91bee8f2: SÌ. Voce accesa, Drive muto e «Prova di nuovo» risolti; paragrafo letto fermo al pixel 6/6. Domanda a Wind dal lettore: solo letto il test di E. Rete lenta (190 s da soli): 395 s, 4 tocchi, 5 scarichi, peggio di oggi → E corregge con altri due rilievi bassi.
 - non provato · Drive vero, iPad, rete vera, pagine scansionate.
+
+## 00:01Z
+- commit · A 8b8d6ed5 (locale) = ccc57122 + F 8e9849b9: 15 test in locale verdi, app.js 302.752, aiuti.js 11.154. Revert del salvataggio riprovato. Dovrà prendere ancora la correzione finale di F prima della CI.
