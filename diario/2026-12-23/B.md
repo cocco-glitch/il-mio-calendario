@@ -2255,3 +2255,8 @@
 ## 16:22Z
 - D: SÌ a 2cda5c52 se la CI è verde; 15 test su 15.
 - D: libroDa riscrive i PDF di un libro esistente (già online): voce 6g.1.p ad A, prima di motore-piano.
+
+## 16:25Z
+- UTENTE: video IMG_7692 (iPad, 17:22). Fotogrammi: 3,8 s «34 PDF aggiunti»; 6,8 s nero; 8,2 s bianco; 12 s avvio. Nessun tocco. «Prepara tutti» in corso, 22 di 44. Fisica 45 libri, Chimica 35: nessun file perso.
+- Lettura B: coincide con la partenza della sync, 3 s dopo l’ultimo salvataggio; sospettata la copia di un PDF locale grande insieme a pdf.js. Contro: dopo il riavvio almeno 18 s senza cadute. Non provato.
+- Escluse in questo caso la finestra di Google e la versione vecchia. C riparte da N35.
