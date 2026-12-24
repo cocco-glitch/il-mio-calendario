@@ -909,3 +909,10 @@
 
 ## 01:02Z
 - verifica · A (locale): frase «cartelle e sottocartelle» rimessa, aiuti.js 11.161/11.264 B; cartelle_vista, mascotte_novita e rapido_comandi verdi, l’ultimo 3 su 3 anche rallentato. Giro lento: 27 test su 265, nessun rosso finora.
+
+## 01:03Z
+- commit · F 6c8b3c9c, pre-push verde, CI non lanciata: dettatura, «Accendi l’audio», test fissi A8, B8, A10.
+- verifica · F su main 91bee8f2: la dettatura a voce accesa È online (5 rossi su 5); la pausa contata come studio È online. D6, E7, E9 rossi su main ma non contati: aspettano scritte nuove.
+- verifica · F: «Registra ora» non ferma la voce automatica, che finisce nella registrazione (provato sul ramo di F, non su main).
+- decisione · B: F lo corregge su un ramo, l’utente conferma al mattino; l’avviso dell’audio non deve coprire i pulsanti.
+- non provato · tutto in Chromium con voce e microfono simulati.

@@ -27,6 +27,9 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 4. ☐ Saltare l'ultimo paragrafo non lo segna come ascoltato. Chiudendo col pulsante Wind non fa il giro.
 5. ☐ Con le frecce ci si sposta fra le risposte, Spazio o Invio sceglie.
 
+5b. ☐ Mentre «Registra ora» registra, lezioni, quiz e flashcard non partono a voce da soli: «Sto registrando: la voce resta spenta».
+5c. ☐ «Accendi l'audio: tocca l'icona in alto.», una volta per apertura.
+
 **Chiedi a Wind e salvataggio (A)**
 6. ☐ Testi degli errori: «hai raggiunto il limite di utilizzo del tuo piano di Claude. Riprova più tardi» · «troppe richieste ravvicinate a Claude: riprova tra un minuto» · «non riesco a collegarmi: controlla la rete e riprova» · «La domanda ha N caratteri: Wind ne legge 600. Accorciala.»
 7. ☐ Testi del salvataggio: «Non ancora salvato» · «Profilo non salvato: la memoria di questo dispositivo è piena o bloccata.»
@@ -48,6 +51,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 - La pausa della voce contava come studio (20 minuti = 20). I minuti già registrati non si possono correggere con certezza.
 - Due schede e memoria piena: una modifica può andare persa. **Dopo la messa online chiudi e riapri tutte le schede.**
 - Lezione ferma su «Wind scrive…» se Drive non risponde.
+- «Detta» mentre la lezione o il quiz leggono: il microfono si accende a voce accesa. Fino alla correzione tocca prima «Pausa».
 - Dati cancellati che un'altra scheda aperta può riscrivere (A, in corso).
 
 ## 6. Non provato da nessuno
