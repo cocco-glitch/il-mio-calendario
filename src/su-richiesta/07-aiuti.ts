@@ -184,9 +184,9 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-24', 'Ripassi: ciò che scade dopo l’esame torna nei 7 giorni prima, dal meno ricordato. «Flashcard» di un ripasso apre le carte del suo argomento.', ['studiotre', 'pianoazioni']],
-    ['2026-12-24', '«Ricalcola»: un argomento che ricordi già bene ha un solo ripasso, circa 6 giorni prima dell’esame; due se nei quiz sei sotto il 60%.', ['ricalcola']],
-    ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra prima di salvare cosa è fatto, cosa resta e cosa no, e si annulla. Dopo l’esame niente ritardi.', ['ricalcola', 'paischede']],
+    ['2026-12-24', 'Ripassi: ciò che scade dopo l’esame torna nei 7 giorni prima. «Flashcard» di un ripasso apre le carte del suo argomento.', ['studiotre']],
+    ['2026-12-24', '«Ricalcola»: un argomento già ben ricordato ha un solo ripasso, circa 6 giorni prima dell’esame, due se nei quiz sei sotto il 60%.', ['ricalcola']],
+    ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra prima di salvare cosa è fatto e cosa no, e si annulla.', ['ricalcola', 'paischede']],
     ['2026-12-23', 'Lezione: «Chiedi a Wind» risponde dal libro; cambi voce, riprende dal paragrafo; «Riascolta»; in pausa i minuti non contano; tace se registri; «Figura 2.1» si ingrandisce, «Mostra» se tarda.', ['lezione', 'ascolta', 'mascotte']],
     ['2026-12-23', 'Biblioteca: «Tutti i libri» in un elenco; cartelle e sottocartelle: tieni premuto e trascina.', ['bibviste', 'bibcartelle']],
   ];

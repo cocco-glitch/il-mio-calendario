@@ -154,8 +154,12 @@ const Ripassi = (() => {
     const s = new Set<string>(), es = esamiNoti().filter(e => e.data >= g && e.data <= piu(g, 7)).sort((a, b) => a.data < b.data ? -1 : 1);
     fin = { v: Stato.ver, g, s }; if (!es.length) return s;
     const gruppi = new Map<string, { da: [number, string][]; oggi: number }>();
-    // le unità che il piano ripassa già in quei giorni (per mazzo, sotto-mazzi compresi): le loro carte e domande non raddoppiano. Con un ripasso unico (VocePianoAI.unico) tornano lo stesso, ma solo negli ultimi 3 giorni
-    const gia = new Map<string, string[]>(), soli = new Set<string>(); for (const p of Studio.pianiAttivi()) for (const x of p.giorni) for (const v of x.voci) if (v.isRipassoFSRS && v.uid) { const d = Studio.dataVoce(v, x, p.id); if (d >= piu(g, -7) && d <= piu(g, 7)) for (const k of Carte.albero(mazzoPiano(p.id, v.uid))) { gia.set(k, [...gia.get(k) || [], d]); if ((v as VocePianoAI).unico) soli.add(k); } }
+    // le unità che il piano ripassa già in quei giorni (per mazzo, sotto-mazzi compresi): le loro carte e domande non raddoppiano.
+    // Con un ripasso unico (VocePianoAI.unico) tornano lo stesso, ma solo negli ultimi 3 giorni
+    const gia = new Map<string, string[]>(), soli = new Set<string>();
+    for (const p of Studio.pianiAttivi()) for (const x of p.giorni) for (const v of x.voci) if (v.isRipassoFSRS && v.uid) {
+      const d = Studio.dataVoce(v, x, p.id); if (d >= piu(g, -7) && d <= piu(g, 7)) for (const k of Carte.albero(mazzoPiano(p.id, v.uid))) { gia.set(k, [...gia.get(k) || [], d]); if ((v as VocePianoAI).unico) soli.add(k); }
+    }
     const metti = (tipo: string, id: string, r: { due?: string; ultimo?: string }, forza: number, mat = '', mazzo = '') => {
       const e = es.find(e => !mat || !e.materie?.length || traMaterie(e.materie, mat))?.data; if (!e || e === g || r.due! < e) return;
       const w = soli.has(mazzo) ? 3 : 7, da = piu(e, -w), k = tipo + w + e; if (w > 3 ? gia.get(mazzo)?.some(d => d >= da && d < e) : g < da) return;
