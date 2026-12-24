@@ -1842,3 +1842,7 @@
 ## 11:33Z
 - verifica · A, 6g 1014fd07: pre-push ROSSO (forma_dati, campo nuovo del piano), non spinta; corretto in 23481fa0.
 - commit · A 7241529d = 6g + C 0ab1a213, pre-push partito alle 11:33Z. Trovato nell’unione: pillola «Per Claude» coperta dalla barra in basso, corretta con controllo nuovo. app.js 306.838 su 307.200.
+
+## 11:38Z
+- commit · E e1fd944d su claude/focused-dirac-bozn5q, con main bfb0c03e. Corretto un difetto mai online: trascinare il dito sopra la figura non la toglieva (44f247cd). CI 51576935526 lanciata, D avvisato.
+- verifica · B: pagina «Prova delle figure» costruita in locale e aperta come iPad: 0 errori, nessun sito esterno, la figura 1.1 si apre da sola. Voce simulata. Aspetta l’ok dell’utente per crearla come pagina privata.
