@@ -1134,3 +1134,6 @@
 ## 03:46Z
 - verifica · D, F e94ed27f: SÌ a CI verde. 8 casi di distacco (primi secondi, due di fila, in pausa, insieme a «Fine», muto, memoria piena, rete assente, app chiusa): nessuna parte già registrata persa. Simulati, mai su iPhone vero.
 - errore · D, già online: «Butta» da una seconda scheda toglie i primi blocchi della registrazione in corso; con il microfono muto fino a 10 s restano solo in memoria; parti nascoste nel menu; «Butta» offerto durante la trascrizione. A F, prima delle due ore di audio.
+
+## 03:47Z
+- verifica · CI 51501147362 su C c94333c4 tutta verde (10 lavori, WebKit compreso), D sì: versione 6 PRONTA per l’ok, contiene 1–5 e la correzione delle flashcard. Base diretta da main 91bee8f2. Niente messa online senza l’utente.
