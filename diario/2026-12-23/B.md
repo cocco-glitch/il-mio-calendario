@@ -2693,3 +2693,7 @@
 
 ## 22:14Z
 - UTENTE: «gli appunti li metterei dentro Studio, accanto a quiz e carte» (N59).
+
+## 22:21Z
+- 22:19Z pre-push di main ROSSO (studio_accensione B3): push fermato, nessun --no-verify. Causa nel test, corretta su claude/prova-suggerimento.
+- Schizzo di N59 mandato all'utente.
