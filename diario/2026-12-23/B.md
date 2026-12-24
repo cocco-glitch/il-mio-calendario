@@ -1161,3 +1161,7 @@
 - verifica · D, oltre 150 carte scadute: nessuna resta fuori per sempre (300: giorno 2; 1.500: giorno 15; un solo seme). Tolto dai difetti.
 - verifica · D, cfbcb7c3 (minuti per lezione): SÌ, 300 combinazioni a caso, 0 errori nel totale.
 - stato · B chiede a D perché su main con 1.500 carte ne spariscono 63: se sono in un elenco solo, è un altro difetto.
+
+## 04:06Z
+- verifica · D, 1.500 carte realistiche: import da file o da Drive 1.500 su 1.500 su main, c94333c4 e 38408f18; aggiunte una alla volta 40 su main, 1.498 sulla 6 (Co/CO, Pésca/Pèsca), 1.500 su 38408f18. Le 63 sparite venivano dalle aggiunte a gruppetti. SÌ di D alla 6 confermato: il consiglio di metterla online torna valido.
+- verifica · D, su 38408f18: assistente 5 su 5 e piano_unico 2 su 2 verdi; i due rossi della 6b non riprodotti.
