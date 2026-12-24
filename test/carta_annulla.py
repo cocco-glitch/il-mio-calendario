@@ -59,7 +59,7 @@ with sync_playwright() as p:
     ok(pg.evaluate(MEM) == prima and tornata(pg, q) and conta(pg) == '1/5', 'A4 ripasso libero: si torna alla carta, nessuna data cambiata')
     prima = pg.evaluate(MEM); apri(pg, opz=", fine: Date.now() + 1000, continua: true"); q = fronte_txt(pg); ora(pg); vota(pg, 1); f1 = pg.locator('.carte-fine').count(); an(pg).click()
     ok(f1 == 1 and pg.evaluate(MEM) == prima and tornata(pg, q), 'A8 tempo scaduto: «Annulla» riporta la carta, non la schermata finale')
-    if pg.locator('.voto-4').count() == 1: pg.locator('.voto-4').click()
+    pg.locator('.voto-4').click()
     pg.get_by_role('button', name='Continua').click(); c1 = conta(pg); t = an(pg).all_inner_texts(); ok(c1 == '2/5' and t == ['Annulla «Facile»'], 'A8 dopo «Continua» il ripasso è ancora aperto e il pulsante resta: %s %s' % (c1, t))
     if t: an(pg).click(); ok(tornata(pg, q) and conta(pg) == '1/5' and pg.evaluate(MEM) == prima, 'A8 dopo «Continua» torna la carta giusta, con tutta la coda')
     apri(pg); vota(pg, 3); pg.locator('.carte-modi button', has_text='Scelta').click(); t = an(pg).all_inner_texts(); ok(t == ['Annulla «Bene»'], 'A8 cambiando modo il pulsante resta: %s' % t)

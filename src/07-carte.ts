@@ -557,7 +557,7 @@ function vistaCarte(): HTMLElement {
   const nuovoMazzo = async () => { const n = await chiedi('Nome del mazzo', [{ testo: 'Crea', valore: '' }], 'Es. «2.2.4 Calore latente» per collegarlo allo step.', ''); if (n) { const m = Carte.nuovoMazzo(n); disegna(); editorCarta(m.id); } };
   return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
     MazziPiani.sezione(disegna),   // 21/12: mazzi di piani eliminati, «Tieni» o «Elimina»
-    [...Stato.rec.values()].some(r => { const c = r as Carta; return c.type === 'carta' && c.deleted && c.f && !c.verso && !c.esito; }) ? rigaDa('studio-verifica.js', () => typeof ImportaCarte !== 'undefined', () => ImportaCarte.rigaTolte()) : null,
+    [...Stato.rec.values()].some(r => { const c = r as Carta; return c.type === 'carta' && c.deleted && c.f && !c.verso && !c.esito; }) ? rigaDa(caricaChunk('studio-verifica.js', () => typeof ImportaCarte !== 'undefined').then(() => ImportaCarte.rigaTolte())) : null,
     h('section.card', null,
       // U-101 (09/12): niente pulsante pieno disattivato. Senza mazzi l'azione piena è «＋ Nuovo mazzo»; senza carte per oggi una riga che lo dice
       tot.nuove + tot.ripasso ? h('button.btn.studia-ora', { onclick: () => avviaCarte(undefined, 'Tutti i mazzi') }, icona('play', 18), 'Ripassa ' + (tot.nuove + tot.ripasso) + ' carte')
@@ -569,11 +569,11 @@ function vistaCarte(): HTMLElement {
     h('section.card', null, h('div.card-testa', null, h('h2.card-titolo', null, 'Mazzi'),
         radici.length ? h('button.btn-testo', { onclick: nuovoMazzo }, icona('piu', 16), 'Nuovo mazzo') : null),
       radici.length ? radici.flatMap(m => riga(m, 0)) : vuoto('Creane uno con «＋ Nuovo mazzo» o importa da Drive (file o cartelle), da Anki o da Quizlet.', 'Nessun mazzo')),
-    Carte.carte().length ? rigaDa('taratura.js', () => typeof Taratura !== 'undefined', () => Taratura.riga()) : null);
+    Carte.carte().length ? rigaDa(caricaChunk('taratura.js', () => typeof Taratura !== 'undefined').then(() => Taratura.riga())) : null);
 }
 /** Il posto di una riga che sta in un altro file: si riempie da solo quando arriva; senza rete non c'è niente da dire. */
-function rigaDa(file: string, pronto: () => boolean, fai: () => HTMLElement | null): HTMLElement {
-  const p = h('div', { hidden: true }); void caricaChunk(file, pronto).then(() => { const r = fai(); if (r && p.isConnected) p.replaceWith(r); }, () => undefined); return p;
+function rigaDa(arriva: Promise<HTMLElement | null>): HTMLElement {
+  const p = h('div', { hidden: true }); void arriva.then(r => { if (r && p.isConnected) p.replaceWith(r); }, () => undefined); return p;
 }
 
 function vistaMazzo(m: Mazzo): HTMLElement {

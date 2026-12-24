@@ -194,6 +194,12 @@ await t('Drive: più pagine del connettore fino a pageSize', async () => {
   const j = await (await s.A.drive('https://www.googleapis.com/drive/v3/files?q=trashed%20%3D%20false&pageSize=5&orderBy=modifiedTime%20desc')).json();
   vero(j.files.length === 3 && m.chiamate.length === 3 && m.chiamate[1].input.pageToken === 't1' && m.chiamate[0].input.orderBy === 'modifiedTime desc', JSON.stringify([j, m.chiamate]));
 });
+await t('Drive (24/12, rilievo di D): 250 file a 20 per risposta: l’elenco fermato a metà restituisce il segnalibro e si arriva in fondo; un collegamento tiene il suo originale', async () => {
+  const tutti = Array.from({ length: 250 }, (_, i) => F('p' + i, 'Lezione ' + i, i ? {} : { mimeType: 'application/vnd.google-apps.shortcut', shortcutDetails: { targetId: 'o', targetMimeType: 'application/pdf' } }));
+  const m = mcpFinto({ search_files: x => { const a = Number(x.pageToken || 0); return { payload: { files: tutti.slice(a, a + 20), nextPageToken: a + 20 < 250 ? String(a + 20) : '' } }; } }), s = sandbox({ db: dbFinto().db, mcp: m.mcp });
+  const visti = new Map(); let g = '', giri = 0; do { const j = await (await s.A.drive('https://www.googleapis.com/drive/v3/files?q=x&pageSize=1000' + (g ? '&pageToken=' + g : ''))).json(); j.files.forEach(f => visti.set(f.id, f)); g = j.nextPageToken || ''; } while (g && ++giri < 20);
+  vero(visti.size === 250 && visti.get('p0').shortcutDetails.targetId === 'o', 'visti ' + visti.size);
+});
 await t('Drive: contenuto (alt=media) dalla risorsa incorporata in base64, export con exportMimeType, metadati', async () => {
   const b64 = Buffer.from('ciao mondo').toString('base64');
   const m = mcpFinto({ download_file_content: { content: [{ type: 'resource', resource: { uri: 'googledrive://file/1', mimeType: 'text/plain', blob: b64 } }, { type: 'text', text: '{"content":"(file sent separately)"}' }] },
