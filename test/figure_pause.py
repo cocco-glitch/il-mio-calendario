@@ -5,7 +5,7 @@ chiusura) cade in ogni momento (prima che si apra, mentre cresce, aperta in sile
 - K2 in pausa, a voce spenta o a lettura interrotta niente si muove e la voce non riparte da sola;
 - K3 ripresa la lettura si arriva in fondo, e la figura non ancora detta si rivede;
 - K4 alla fine non resta niente: né riquadro, né posto vuoto, né bordo; 0 errori di pagina.
-Di norma una scelta fissa di coppie; TUTTE=1 le prova tutte (132, circa 15 minuti). Simulati come in figura_voce.py. Uso: python3 test/figure_pause.py"""
+Di norma una scelta fissa di coppie; TUTTE=1 le prova tutte (132, circa 15 minuti), COPPIA=claude,rientra,pausa una sola. Simulati come in figura_voce.py. Uso: python3 test/figure_pause.py"""
 import os, sys, textwrap
 QUI = os.path.dirname(os.path.abspath(__file__)); _s = open(os.path.join(QUI, 'figura_voce.py'), encoding='utf8').read()
 _a, _w = _s.index('import os, re'), _s.index('with sync_playwright() as pw:')
@@ -42,7 +42,7 @@ def passa(pg, ms): pg.evaluate("ms => new Promise(ok => { const t = performance.
 with sync_playwright() as pw:
     b = pw.chromium.launch(); exec(compile(APRI, 'apri', 'exec'))
     coppie = [(c, q, g) for c in (False, True) for q in QUANDO for g in GESTI] if os.environ.get('TUTTE') else [(i % 2 == 0, q, g) for i, (q, g) in enumerate(FISSE)]
-    if os.environ.get('SOLO'): coppie = [(x[0] == 'claude', x[1], x[2]) for x in [os.environ['SOLO'].split(',')]]
+    if os.environ.get('COPPIA'): coppie = [(x[0] == 'claude', x[1], x[2]) for x in [os.environ['COPPIA'].split(',')]]
     for claude, quando, gesto in coppie:
         nome = '%s, %s: %s' % ('Claude' if claude else 'sistema', quando, gesto); altro = ('(%s)()' % DUEC,) if gesto == 'concetto' else ()
         if claude: altro += ("(%s)()" % PILOTA,)
