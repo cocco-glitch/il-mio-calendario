@@ -1709,3 +1709,6 @@
 
 ## 10:13Z
 - UTENTE: «quando il sistema di ricerca drive e ricalcola è pronto per online avvertimi, stessa cosa per D». B avvisa (chat e notifica) quando la scelta da Drive (N36, A) e la versione nuova di Ricalcola (58a6cca6) sono pronte, e quando arriva ogni verdetto di D. Non è un ok a mettere online.
+
+## 10:14Z
+- UTENTE: «se D e i test dicono sì, metti online Ricalcola». Vale per 58a6cca6, sito e artefatto, solo con CI 10 su 10 verde e SÌ di D su quell’hash. Un hash diverso chiede un ok nuovo.
