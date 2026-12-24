@@ -1956,3 +1956,8 @@
 - commit · E 4f428555: pagina di prova con registro dettagliato, app identica a fa42e863. Aspetta D su isola.js e prova.js.
 - verifica · E: WebKitGTK 2.52 e 40 misure in Chromium: salto in fondo e frase saltata NON riprodotti; causa ancora ignota. Riprodotto solo un effetto voluto: con molta altezza, o tornando indietro, la figura è già tutta visibile e si accende solo il bordo.
 - ordine · E: una miniatura che arriva dopo 2 s non deve più impedire l’apertura (vale per l’app), prima il test rosso. pinoutikz: PMC7334483 peggiorava, corretto da E; 67 pagine su 825 articoli cambiano. In attesa.
+
+## 12:52Z
+- UTENTE: «si» a mettere online «Prepara tutti per Claude» su sito e app dentro Claude.
+- artefatto · versione 1798116753-aae9 (12:52Z) da C 97d23cb7, 108 file mandati, 367 in tutto; confronto impronte fatto.
+- in corso · sito: dopo il commit di soli test di C e la CI verde.
