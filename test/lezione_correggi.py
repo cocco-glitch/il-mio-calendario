@@ -10,8 +10,8 @@ le pagine del libro; si cambia solo col suo ok. Due materie e due lingue (anatom
 - K un livello scritto dopo sa della correzione. - M giudice cieco che non conferma: niente, senza riprovare; conferma in parte: solo quella.
 - N «Annulla» dopo una sincronizzazione tiene la risposta data altrove. - O flashcard ed errore arrivati dopo la correzione si correggono da soli.
 - P «Annulla» disfa anche ciò che è arrivato dopo il Salva. - Q flashcard sbagliata già sul disco: corretta aprendo la lezione.
-- R con la voce accesa (3.3): aperto «C'è un errore?» la voce tace, poi rilegge il paragrafo dall'inizio, corretto se si è salvato; in pausa e a lettura
-     finita non riparte da sola, e «Riprendi» e «Riascolta» dicono il testo corretto.
+- R con la voce accesa (3.3): aperto «C'è un errore?» la voce tace e non riparte da sola (nemmeno a lettura finita, dove il tasto è «Riascolta»);
+     «Riprendi» rilegge il paragrafo dall'inizio; «Riprendi» e «Riascolta» dicono il testo corretto.
 I controlli del codice e l'annullo, caso per caso: test/correggi.mjs.
 Servizi simulati: window.claude (sample). Chromium su dist-artefatto (G su dist), rete chiusa."""
 import json, os, re, subprocess
@@ -67,7 +67,7 @@ def pagina(b, url, tema='light', scala=1, sample=True, voce=False):
     ctx = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', color_scheme=tema)
     chiudi_rete(ctx, forza=True)
     if sample: ctx.add_init_script(SAMPLE)
-    if voce: ctx.add_init_script(VOCE)
+    if voce: ctx.add_init_script(VOCE if voce != 'lenta' else VOCE.replace('Promise.resolve(window.__tts)', 'new Promise(r => { window.__arriva = () => r(window.__tts); })'))
     ctx.add_init_script(MASCOTTE_SPENTA); pg = ctx.new_page(); pg.perr = []; pg.on('pageerror', lambda e: pg.perr.append(str(e)))
     pg.goto(url + 'index.html'); pg.wait_for_selector('.tabbar')
     if scala != 1: pg.evaluate("s => document.documentElement.style.setProperty('--scala', s)", str(scala))
@@ -191,14 +191,18 @@ with sync_playwright() as pw:
         pg.evaluate("() => { __passo(); __passo(); }"); pg.wait_for_function("() => document.querySelector('.lz p.ora')?.textContent.includes('quattro tronchi')")
         if caso == 'legge':
             pg.locator('.lz-err').click(); dopo(pg, "() => !LezioneVoce.parla && (!__tts.active() || __s.ev.at(-1) === 'pause')", 'R foglio aperto: la voce tace')
-            pg.keyboard.press('Escape'); pg.locator('.cor').wait_for(state='detached'); dopo(pg, "() => __tts.active() && __s.letture.at(-1).r[0].id === 'p1'", 'R chiuso senza cambiare niente: rilegge il paragrafo dall’inizio')
+            pg.keyboard.press('Escape'); pg.locator('.cor').wait_for(state='detached'); pg.locator('.lz-voce [data-az=pausa]').click(); dopo(pg, "() => __tts.active() && __s.letture.at(-1).r[0].id === 'p1'", 'R chiuso senza cambiare niente: «Riprendi» rilegge il paragrafo dall’inizio')
         if caso == 'pausa': pg.locator('.lz-voce [data-az=pausa]').click()
         if caso == 'finita': pg.evaluate("() => __passo()"); pg.wait_for_function("() => document.querySelector('.lz-voce [data-az=pausa]').textContent === 'Riascolta'")
         n = pg.evaluate(ULT)[0]; segnala(pg, 'tre, non quattro', [R_ERR]); salva_cor(pg); pg.wait_for_function("() => document.querySelector('.lz-testo').textContent.includes('tre tronchi')")
-        if caso != 'legge':
-            pg.wait_for_function(FERMO); ok(pg.evaluate(ULT)[0] == n and not pg.evaluate("() => LezioneVoce.parla"), 'R %s: corretta la lezione, la voce non riparte da sola' % caso); pg.locator('.lz-voce [data-az=pausa]').click()
+        pg.wait_for_function(FERMO); ok(pg.evaluate(ULT)[0] == n and not pg.evaluate("() => LezioneVoce.parla"), 'R %s: corretta la lezione, la voce non riparte da sola' % caso); pg.locator('.lz-voce [data-az=pausa]').click()
         dopo(pg, "() => { const l = __s.letture.at(-1); return __tts.active() && l.r.some(x => x.id === 'p1' && x.text.includes('tre tronchi')) && !l.r.some(x => x.text.includes('quattro')) && l.r[0].id === '%s'; }" % ('t' if caso == 'finita' else 'p1'), 'R %s: poi dice il testo corretto' % caso)
         ok(not pg.perr, 'R %s: nessun errore %s' % (caso, pg.perr[:2])); pg.context.close()
+
+    pg = pagina(b, base, voce='lenta'); apri(pg, 'l-anat'); pg.wait_for_function("() => document.querySelector('.lz-voce-n')?.textContent === 'Preparo la voce…'"); pg.locator('.lz-err').click(); pg.locator('.cor textarea').wait_for()
+    pg.evaluate("() => { __accendi(); __arriva(); }"); pg.wait_for_function("() => __s.sb > 0"); pg.wait_for_function(FERMO)
+    ok(pg.evaluate("() => __s.letture.length") == 0 and not pg.evaluate("() => LezioneVoce.parla"), 'R foglio aperto mentre la voce si prepara: arrivata, aspetta')
+    pg.keyboard.press('Escape'); pg.locator('.cor').wait_for(state='detached'); pg.locator('.lz-voce [data-az=pausa]').click(); dopo(pg, "() => __tts.active() && __s.letture.at(-1).r[0].id === 't'", 'R e «Riprendi» comincia dal titolo'); ok(not pg.perr, 'R voce lenta: nessun errore %s' % pg.perr[:2]); pg.context.close()
 
     # G: PWA: nessun tasto, una riga che dice dove si corregge
     pg = pagina(b, base2, sample=False); pg.evaluate("l => { void Lezione.apri(l, [1, 2]); }", 'l-anat'); pg.locator('.lz-fonti-riga').wait_for()

@@ -186,8 +186,8 @@ const LezioneVoce = (() => {
     }
     /** Riparte da sé dopo un guasto, non dopo una pausa dello studente. */
     const riprendi = () => { fermo = sola = locale = false; suono = true; scrivi(); riavvia(); };
-    // 23/12 (utente: cambiare voce «non lo fa»): il foglio «Voce» fa tacere chi legge; torna come farlo ripartire dal suo paragrafo, niente se era già in pausa
-    sospendi = () => { if (!legge()) return; giro++; stop(); vivo = parla = false; fermo = sola = true; scrivi(); disegna(); return () => { if (on && sola) riprendi(); }; };
+    // 23/12 (utente: cambiare voce «non lo fa»): il foglio «Voce» fa tacere chi legge; torna come farlo ripartire dal suo paragrafo, niente se era già in pausa o finita. Vale anche mentre la voce si prepara
+    sospendi = () => { if (!on || fermo || finito || !suono) return; giro++; stop(); vivo = parla = false; fermo = sola = true; scrivi(); disegna(); return () => { if (on && sola) riprendi(); }; };
     let aspetta = false;
     /** Legge le righe dalla `da`; `true` se sono state dette tutte (nessun cambio, pausa, salto o spegnimento nel frattempo). */
     async function leggi(da: number, g: number): Promise<boolean> {
