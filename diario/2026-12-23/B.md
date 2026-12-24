@@ -1871,3 +1871,7 @@
 ## 12:00Z
 - verifica · D su A 7241529d: SÌ a voti tolti, «Annulla», audio, importazione JSON, forma del piano, selettore; 15 test su 15. NO a «Carte sostituite»: rimesse in ordine sparso, 21 carte su 147 tornano con i voti di un’altra; dalla più recente alla più vecchia 0. Mai online. Non trovate 21 su 168, tutte mai ripassate (limite già noto).
 - ordine · A: il risultato non deve dipendere dall’ordine; prove su tutte le permutazioni corte e ordini casuali. Precedenza su tutto, perché dall’08/01 le prime carte non si recuperano più.
+
+## 12:07Z
+- commit · E fa42e863: gesto a due dita (1e1d6878) e pagina di prova isolata su canale, lucchetti, evento storage, elenco dei database, worker, window.claude e rete; test prova_isolata.py, 14 controlli rossi prima. Limite: provata in Chromium, non su Safari né dentro Claude. Aspetta D.
+- stato · E, pinoutikz: regola pronta, 1.224 PDF, 10 pagine cambiate, 9 migliori; dopo la 7.
