@@ -1380,3 +1380,6 @@
 - commit · A 05e75507 (6d) spinto, pre-push verde in 1.666 s. CI 51532726762 avviata da B alle 07:06Z.
 - commit · A c7a68a7b (6e) in locale, non spinto: 11 commit di A + C aede655f. Un piano sostituito dal ricalcolo finiva nel cestino (sospetto di B, provato): corretto. 17 test verdi, suite Node 215 su 215, nessun limite di peso alzato; pre-push completo in corso.
 - verifica · A, unione di prova con F 96213779: un solo conflitto, build a posto; test di F non lanciati. Aspetta la correzione di F.
+
+## 07:07Z
+- verifica · D, E bf4aeaa1: SÌ, alla cieca, un solo giudice. Articoli nuovi 932 pagine, 46 cambiate: meglio la nuova 25, online 5, pari 16. Manuali 790 pagine, 39 cambiate: 32, 2, pari 4, dubbia 1. Figure sbagliate in più: online 13 + 18, nuova 0 + 1. 1.000 pagine inventate: sbagliate da 211 a 109. Pagina vera più lenta 2,2 s, nessun blocco. Non giudicate 25 pagine cambiate del vecchio campione. Nessuna CI su questa testa.
