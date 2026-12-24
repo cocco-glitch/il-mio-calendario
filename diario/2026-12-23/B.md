@@ -2222,3 +2222,7 @@
 ## 16:07Z
 - C: 2cda5c52 su claude/libri-omonimi = ripasso finale + 6g.1.i + 6g.1.l. CI automatica all’arrivo, poi D. N35 a parte.
 - D: prima 53dee08b, poi 2cda5c52.
+
+## 16:09Z
+- ONLINE ef1e1ac7: sito (deployment 8824805906) 110 file su 110 uguali al pacchetto, prova a 360 px senza errori; app dentro Claude 1798128123-fc77. Utente avvisato: riaggiunge i 50 PDF.
+- F: porto della 6h sopra ef1e1ac7. A: unisce dopo la prova dal vivo.
