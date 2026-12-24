@@ -2445,3 +2445,6 @@
 
 ## 19:00Z
 - 19:00Z C: test/ripara_copie.py verde, 15 rossi su 19 sul codice di prima. Pre-push di d7d44fea ancora in corso, nessun rosso.
+
+## 19:05Z
+- 19:03Z d7d44fea su GitHub, CI partita. 48ecbe4f provato da B: sei figure per due misure, nessuna copre la frase, 0 errori con voce finta; pagina di prova aggiornata.
