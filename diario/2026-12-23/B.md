@@ -2846,3 +2846,6 @@
 
 ## 23:55Z
 - 23:54Z due CI rosse nello stesso punto, la pagina Biblioteca che arriva a parte. Uscite e unione ferme finché F e A non danno la causa.
+
+## 23:56Z
+- 23:56Z C: 86e33fc1 su GitHub; CI lanciata per vedere eventuali rossi prima dell'unione.
