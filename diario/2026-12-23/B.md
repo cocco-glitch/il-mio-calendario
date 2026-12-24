@@ -1996,3 +1996,6 @@
 
 ## 13:12Z
 - commit · C 92ab5936 (claude/ripasso-finale) su GitHub, pre-push verde; assegnato a D dopo 6g e 6h. CI in coda dopo quella del sito.
+
+## 13:12Z
+- misura · C (Chromium, sopra una base di 88 MB): 1 PDF da 240 MB +903 MB (3,8 volte); 8 da 30 MB +237 MB, i precedenti non si liberano subito; 1 da 30 MB +93 MB (3,1 volte). Obiettivo: 240 MB sotto circa 300 MB. Su Safari i numeri saranno diversi.
