@@ -7,6 +7,8 @@ e «Annulla» lasciava l'audio salvato.
 - G interruzione breve (telefonata): non registra e lo dice, poi continua nella stessa parte; in pausa dello studente resta in pausa.
 - H il registratore si ferma da solo, a microfono buono: come A.
 - J telefonata, pausa dello studente e app in sottofondo: quello che si è detto fino a lì è già nell'archivio, non solo in memoria (il blocco normale arriva ogni 10 s).
+- K un'altra scheda non può trascrivere né buttare la registrazione aperta qui, né quella che si sta trascrivendo; se questa scheda si chiude, l'altra la recupera.
+- L mentre si trascrive, il menu di questa scheda non la offre; finita la trascrizione sì.
 - I una seconda registrazione mentre la prima è aperta: non parte e lo dice; quella in corso non si può trascrivere né buttare dall'elenco. Finita, se ne può fare un'altra.
 Microfono finto di Chromium, distacco e telefonata simulati con gli eventi della traccia; trascrizione e AI sostituite in pagina. Mai provato su iPhone."""
 import os
@@ -87,6 +89,14 @@ with sync_playwright() as p:
             if s_ >= 3: break
             pg.evaluate("() => new Promise(r => setTimeout(r, 100))")
         ok(s_ >= 3, 'J %s: già nell’archivio e si ascolta (%.1f s su almeno 4)' % (nome, s_)); fine(ctx, pg, 'J')
+    OFFRE = "() => [...document.querySelectorAll('.dialogo button')].map(x => x.textContent).filter(t => /Trascrivi «|Butta/.test(t)).length"
+    def menu(pg, attese, m):   # quante voci «Trascrivi»/«Butta» offre il menu
+        pg.evaluate(APRI); pg.get_by_role('button', name='Registra ora').wait_for(); v = pg.evaluate(OFFRE); ok(v == attese, m + ' (%d voci)' % v); pg.locator('.dialogo').get_by_role('button', name='Annulla').click(); pg.wait_for_selector('.dialogo', state='detached')
+    ctx, pg = reg(b); tocca(pg, 'Pausa'); salvate(pg, ['L:true'], 'K registrazione aperta, in pausa'); p2 = ctx.new_page(); p2.goto(URL); p2.wait_for_selector('.tabbar'); menu(p2, 0, 'K l’altra scheda non la offre')
+    pg.evaluate("() => { const v = IA.trascrivi; IA.trascrivi = (...a) => new Promise(ok => { window.__via = () => ok(v(...a)); }); }"); tocca(pg, 'Fine e trascrivi'); pg.wait_for_function("() => !!window.__via"); menu(p2, 0, 'K né mentre si trascrive')
+    pg.evaluate(APRI); pg.get_by_role('button', name='Registra ora').wait_for(); ok(pg.evaluate(OFFRE) == 0, 'L mentre si trascrive il menu non la offre'); pg.locator('.dialogo').get_by_role('button', name='Annulla').click(); pg.wait_for_selector('.dialogo', state='detached')
+    pg.evaluate("() => __via()"); pg.wait_for_selector('.audio-pillola.pronta'); menu(pg, 2, 'L finita la trascrizione, il menu la offre'); menu(p2, 2, 'K e anche l’altra scheda'); ok(not pg.er, 'K nessun errore di pagina %s' % pg.er[:2]); ctx.close()
+    ctx, pg = reg(b); tocca(pg, 'Pausa'); salvate(pg, ['L:true'], 'K registrazione aperta'); p2 = ctx.new_page(); p2.goto(URL); p2.wait_for_selector('.tabbar'); pg.close(); menu(p2, 2, 'K scheda chiusa a metà: l’altra la recupera'); ctx.close()
     b.close()
 srv.shutdown()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)

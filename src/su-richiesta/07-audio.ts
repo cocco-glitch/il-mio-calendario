@@ -107,7 +107,7 @@ const Lezioni = (() => {
 
 /** K-02 (09/12): la registrazione va in IndexedDB a blocchi di 10 s mentre registri e resta finché non la aggiungi all'appunto
  *  o la butti: una trascrizione fallita o l'app chiusa non la perdono più. «🎙 Lezione audio» la ripropone. */
-type Reg = { id: string; nome: string; tipo: string; n: number; quando: string };
+type Reg = { id: string; nome: string; tipo: string; n: number; quando: string; viva?: number };
 const Registrazioni = (() => {
   let dbc: (() => Promise<IDBDatabase | null>) | null = null;
   const db = () => (dbc ||= idbCache(dbAudio, 'reg'))();   // 17/12: riaperta se iPadOS chiude la connessione mentre registri; creata al primo uso
@@ -120,19 +120,27 @@ const Registrazioni = (() => {
   }
   const tra = (id: string) => IDBKeyRange.bound(id + '|', id + '|~');
   /** Aggiunge un blocco (in ordine) e aggiorna la scheda; false se l'archivio non è scrivibile. */
-  const aggiungi = async (m: Reg, b: Blob) => !!await fai('readwrite', (r, p) => { p.put(b, m.id + '|' + String(m.n).padStart(6, '0')); m.n++; r.put(m, m.id); });
+  const aggiungi = async (m: Reg, b: Blob) => !!await fai('readwrite', (r, p) => { p.put(b, m.id + '|' + String(m.n).padStart(6, '0')); m.n++; m.viva = Date.now(); r.put(m, m.id); });
   const elenco = async () => ((await fai<Reg[]>('readonly', r => r.getAll())) || []).sort((a, b) => b.quando.localeCompare(a.quando));
   const audio = async (m: Reg) => new Blob((await fai<Blob[]>('readonly', (_, p) => p.getAll(tra(m.id)))) || [], { type: m.tipo });
   const elimina = (id: string) => fai('readwrite', (r, p) => { r.delete(id); p.delete(tra(id)); });
   return { aggiungi, elenco, audio, elimina };
 })();
 
-/** 24/12: le parti della registrazione aperta. Una sola alla volta (due mescolavano pillole e voce); quella in corso non si trascrive né si butta dall'elenco. */
-const inCorso = new Set<string>();
+/** 24/12: registrazioni che si stanno facendo o trascrivendo: non si trascrivono né si buttano dal menu, neanche da un'altra scheda. Il segno per le altre schede è
+ *  un lucchetto del browser, che cade da solo se la scheda muore: così una registrazione interrotta torna recuperabile. Senza lucchetti vale l'ora dell'ultimo blocco. */
+const inCorso = new Map<string, () => void>();
+let registra = false;   // una registrazione alla volta: due mescolavano pillole e voce
+const occupa = (id: string) => { if (inCorso.has(id)) return; let via = () => {}; const p = new Promise<void>(ok => { via = ok; }); inCorso.set(id, via); navigator.locks?.request('imc-' + id, () => p).catch(e => console.warn('lucchetto audio', e)); };
+const libera = (id: string) => { inCorso.get(id)?.(); inCorso.delete(id); };
+async function libere(l: Reg[]): Promise<Reg[]> {
+  const q = await navigator.locks?.query().catch(() => null);
+  return l.filter(m => !inCorso.has(m.id) && !(q ? q.held!.some(x => x.name === 'imc-' + m.id) : Date.now() - (m.viva || 0) < 60000));
+}
 /** Interfaccia: registra o carica, trascrivi, rivedi le correzioni con ▶, aggiungi all'appunto. */
 async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: string }, aggiungi: (md: string) => void): Promise<void> {
   if (!await Spiega.pronta()) { avviso('Serve la chiave Groq (gratuita): Altro › Studio e AI › Spiegazioni AI.', 6000); return; }
-  const salvate = (await Registrazioni.elenco()).filter(m => !inCorso.has(m.id));   // K-02: al massimo 2 da riprendere + «butta»: 5 voci (regola ⭐ dei troppi pulsanti)
+  const salvate = await libere(await Registrazioni.elenco());   // K-02: al massimo 2 da riprendere + «butta»: 5 voci (regola ⭐ dei troppi pulsanti)
   const s = await chiedi('🎙 Lezione audio', [{ testo: '🎙 Registra ora', valore: 'reg' }, { testo: '📁 Carica un file audio', valore: 'file' },
     ...salvate.slice(0, 2).map(m => ({ testo: '↻ Trascrivi «' + m.nome + '» (salvata, ~' + Math.max(1, Math.round(m.n / 6)) + ' min)', valore: 'rip:' + m.id })),
     ...(salvate.length ? [{ testo: '🗑 Butta ' + (salvate.length > 1 ? 'le ' + salvate.length + ' registrazioni salvate' : 'la registrazione salvata'), valore: 'butta', pericolo: true }] : [])],
@@ -148,11 +156,11 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
     inp.click(); return;
   }
   if (s !== 'reg') return;
-  if (inCorso.size) { avviso('Stai già registrando: tocca «Fine» prima di iniziarne un\'altra.', 6000); return; }
+  if (registra) { avviso('Stai già registrando: tocca «Fine» prima di iniziarne un\'altra.', 6000); return; }
   if (!navigator.mediaDevices || !(window as any).MediaRecorder) { avviso('Questo browser non registra audio: usa «Carica un file» (es. dal registratore di iPhone).', 6000); return; }
   const microfono = () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true } as any });
-  let st: MediaStream; inCorso.add('');   // già mentre chiede il microfono
-  try { st = await microfono(); } catch (_) { inCorso.clear(); avviso('Microfono non consentito: abilitalo nelle impostazioni del browser.', 6000); return; }
+  let st: MediaStream; registra = true;   // già mentre chiede il microfono
+  try { st = await microfono(); } catch (_) { registra = false; avviso('Microfono non consentito: abilitalo nelle impostazioni del browser.', 6000); return; }
   // 24/12: il microfono può staccarsi (cuffie tolte, un'altra app, il sistema): il registratore si ferma da solo. Prima la pillola contava ancora e «Fine» non
   // trascriveva niente. Ora una registrazione è fatta di parti, una per ogni volta che il microfono riparte (due file audio non si possono incollare).
   type Parte = { m: Reg; pezzi: Blob[]; salvo: Promise<boolean>; chiusa: Promise<void> };
@@ -187,7 +195,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
     // interruzione breve (telefonata, un'altra app): si riprende nella stessa parte quando il microfono torna
     t?.addEventListener('mute', () => { if (!mia() || muto) return; muto = true; if (r.state === 'recording') ferma(); stato(); dice('⚠️ Il microfono è occupato, forse da una telefonata: ora non registro. Riparto da solo appena si libera.'); });
     t?.addEventListener('unmute', () => { if (!mia() || !muto) return; muto = false; if (!pausa) r.resume(); stato(); dice('🎙 Il microfono è libero' + (pausa ? ': tocca ▶ quando vuoi.' : ': registro di nuovo.'), 5000); });
-    parti.push(p); inCorso.add(m.id); rec = r; r.start(10000);
+    parti.push(p); occupa(m.id); rec = r; r.start(10000);
   }
   /** Il registratore si è fermato da solo. `prova`: si riparte subito col microfono che c'è (non se è durato meno di 5 s: si staccherebbe all'infinito). */
   async function perso(prova: boolean): Promise<void> {
@@ -214,14 +222,14 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   const avvisoUscita = () => { if (!document.hidden) return; scrivi(); avviso('🎙 La registrazione continua solo con l\'app aperta: torna qui se iOS la mette in pausa.', 6000); };
   document.addEventListener('visibilitychange', avvisoUscita);
   function fine(usa: boolean): void {
-    if (finito) return; finito = true; Ascolta.muta = 0; inCorso.clear();
+    if (finito) return; finito = true; Ascolta.muta = 0; registra = false;
     clearInterval(tic); document.removeEventListener('visibilitychange', avvisoUscita); pillola.remove(); Schermo.tieni('registrazione', false);
     basta();
     if (rec && rec.state !== 'inactive') rec.stop();
     const D = Drive.collegato ? Drive.per() : null;
     void (async () => { for (const p of parti) {   // una trascrizione alla volta, nell'ordine; 3 s se il registratore non dice di essersi fermato
       await Promise.race([p.chiusa, new Promise(r => setTimeout(r, 3000))]); await p.salvo;
-      if (usa && p.pezzi.length) await elabora(new Blob(p.pezzi, { type: p.m.tipo }), p.m.nome, p.m.id, D); else await Registrazioni.elimina(p.m.id);
+      if (usa && p.pezzi.length) await elabora(new Blob(p.pezzi, { type: p.m.tipo }), p.m.nome, p.m.id, D); else { await Registrazioni.elimina(p.m.id); libera(p.m.id); }
     } })();
   }
   Ascolta.muta = 1; Ascolta.taci();   // 24/12: la voce dell'app finirebbe nella registrazione, e si sentirebbe in aula
@@ -232,7 +240,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   async function elabora(b: Blob, nome: string, id?: string, D = Drive.collegato ? Drive.per() : null): Promise<void> {   // D: l'account di quando nasce la trascrizione
     // la trascrizione lavora in sottofondo (pillola), poi un avviso apre la revisione
     const stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora.lez-parte', { role: 'status' }, h('span.audio-giro'), stato);
-    radice().appendChild(pill);
+    radice().appendChild(pill); if (id) occupa(id);
     try {
       const r = await Lezioni.processa(b, { ...contesto, titolo: contesto.titolo || nome }, t => { stato.textContent = t; });
       try { Tocco.clic(1); } catch (_) { /* */ } if (navigator.vibrate) navigator.vibrate([10, 60, 10]);
@@ -241,7 +249,7 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
     } catch (e: any) {
       stato.textContent = '⚠️ ' + (e && e.message || e) + (id ? ' · l\'audio resta salvato' : '');
       pill.append(h('button', { type: 'button', onclick: () => { pill.remove(); void elabora(b, nome, id, D); } }, '↻ Riprova'), h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕'));
-    }
+    } finally { if (id) libera(id); }
   }
   function rivedi(b: Blob, nome: string, r: { seg: Segmento[]; corr: { i: number; prima: string; dopo: string; nota: string; ok: boolean }[] }, id?: string, D: typeof Drive | null = null): void {
     const url = URL.createObjectURL(b), player = h('audio', { controls: true, src: url, preload: 'metadata', style: { width: '100%' } }) as HTMLAudioElement;
