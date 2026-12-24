@@ -1492,3 +1492,8 @@
 - messaggio · l’utente è tornato e ha chiesto che cosa è cambiato: riepilogo dato, decisioni sulla 6e e sulle tre aggiunte in attesa.
 - errore · C, N29 scatta anche con il de-load automatico (6 errori in 48 ore), senza che lo studente prema niente: su main 0 ripassi in 4 casi su 4, con la correzione 2–3. Test aggiunto: 24 righe rosse su main, 0 dopo.
 - verifica · C, chi legge la scadenza delle carte: solo chiudi() crea o sposta voci. In un piano già pieno la correzione può togliere una sessione di livello 4, mai un argomento. Limite: sotto-mazzi non letti. Nulla ancora su GitHub, push in corso.
+
+## 08:34Z
+- UTENTE: «sì a tutte e tre, metti online la 6e e aggiorna l’app». OK a 76793cf8 su sito e artefatto, e alle tre aggiunte: ripasso finale (19a), recupero delle carte sostituite (9), «Annulla» per l’ultimo voto (10).
+- stato · artefatto aggiornato a 1798101228-769e: 45 file, 366 su 366 uguali alla build di 76793cf8. main portato a 76793cf8 in locale, pre-push in corso.
+- commit · C: bfaa3ea3 (6f, push in corso) ed ecadf1c5 (N30, sotto-mazzi, dopo la 6f).
