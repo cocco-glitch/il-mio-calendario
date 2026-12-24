@@ -1985,3 +1985,7 @@
 - verifica · D su E 08e783da: SÌ, 20 casi su 22 solo voce; gli altri 2 sono lo stesso caso improbabile e resta la dichiarazione della pagina. SÌ anche al commit di soli test 36142596.
 - artefatto · pagina privata «Prova delle figure», versione 1798117855-bda9: cambiati solo isola.js e prova.js, stessa app di fa42e863, permesso solo voce. Si aspetta l’esito dell’utente (registro da «Tempi misurati»).
 - limite · la pagina NON contiene ancora la correzione della miniatura in ritardo.
+
+## 13:11Z
+- decisione · B: prima in Allenamento, poi in Esame come lavoro a parte (lì va rifatto il risultato già salvato). Sui numeri cambia solo il voto di quella volta. Stima di F: circa 1 ora, 250–350 byte in app.js; testi e foto all’utente prima dell’ok.
+- limite · due varianti diverse aggiunte alla stessa domanda su due dispositivi senza rete: ne resta una (già così per «Modifica»).
