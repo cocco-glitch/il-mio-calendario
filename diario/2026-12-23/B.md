@@ -1255,3 +1255,8 @@
 - verifica · D corregge il suo verdetto su E 47b0c51c: su 921 pagine di articoli scientifici veri, scelte a caso, 5 migliorano e 2 peggiorano. In tutto 1.711 pagine vere: 15 meglio, 2 peggio. NO per ora.
 - decisione · B: la correzione delle figure resta nella 7. Regola per E: nel dubbio nessuna figura, mai quella sbagliata. La 6c si chiude alle 05:35Z senza.
 - errore · D, già online: radice() esaurisce la memoria di chiamata su 6 di 921 pagine vere (nessuna figura); una pagina impiega 11,8 s.
+
+## 05:21Z
+- errore · A, perdita di dati: con un dispositivo avanti di oltre un giorno, la correzione fatta poi sull’altro sparisce su tutti e due. Provato con un evento su 52d8fee9 e Drive finto: 3 giorni e 1 anno, 2 su 2; 3 minuti e 1 giorno, nessuna perdita. Su main solo letto. Causa: Stato.unisci riporta la data futura ad «adesso» a ogni sincronizzazione.
+- decisione · B: sì a scrivere la correzione solo sul ramo di lavoro di A, testa separata dopo la 6c, prima riprodotta su main e poi rivista per intero da D. Prove chieste: record eliminati, date assurde, tre dispositivi con una versione vecchia, modifiche contemporanee, scritture su Drive.
+- verifica · A, prototipo per i voti con data futura: 50 carte su 50 ritrovate, tre voti veri dopo uno falso danno gli stessi numeri di chi non l’ha avuto.

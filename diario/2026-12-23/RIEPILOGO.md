@@ -71,6 +71,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 10. ☐ **Annullare un voto nel ripasso:** oggi non si può. Uno scorrimento per errore verso destra vale «Bene»; «Facile» su una carta nuova la manda al 12 gennaio, cioè **dopo l'esame**. Aggiungiamo «Annulla» per l'ultimo voto? Consiglio: sì.
 
+11. ☐ **Avviso per l'orologio sbagliato:** «Alcuni ripassi hanno una data futura (24/12/2027): l'orologio di questo dispositivo era avanti. Non contano, e quelle carte tornano alla data giusta.» Consiglio: sì.
+
 ## 5. Errori già online, corretti solo sui rami
 
 - **⚠️ PRIMA COSA DA SAPERE. Una flashcard nuova può cancellarne un'altra.** Se nello stesso mazzo c'è una domanda quasi uguale («Cos'è l'ipotensione?» e aggiungi «Cos'è l'ipertensione?»), la vecchia sparisce e la nuova ne prende i ripassi. Vale per «Nuova carta», «Chiedi a Wind», mappe e quiz del piano. **Fino alla messa online: non aggiungere carte singole con domande quasi uguali nello stesso mazzo; mettile in mazzi diversi.** D, sull'app online: 20 coppie su 24 perdono la carta, senza avviso. **1.500 carte simili aggiunte una alla volta: online ne restano 40, con la 6 1.498** (mancano Co/CO e Pésca/Pèsca, corrette nella 6c). Importare un file intero non perde nulla, in nessuna versione. Anche le carte da «Chiedi a Wind» e quelle dai quiz del piano finiscono nello stesso mazzo dell'unità e possono togliersi a vicenda (provato da C: su 4 carte ne restavano 2, ora 4). Le carte tolte restano recuperabili 30 giorni: A studia come.- Esame fra 3–5 giorni: argomenti persi. Ricalcola con l'esame passato svuota il piano.
@@ -104,6 +106,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 - **Secondo registratore (Memo Vocali): file sotto i 24 MB, circa 50 minuti.** Sopra, l'app li apre interi: 60 minuti usano 2,9 GB di memoria sul computer, probabilmente troppi per un iPhone; 120 minuti non passano nemmeno sul computer (F, in correzione).
 - **Limite di Groq da controllare:** l'app dice «fino a ~8 ore al giorno», ma non è verificato. Il numero vero si legge in console.groq.com, sezione Limits.
+
+- **Orologio avanti di oltre un giorno su un dispositivo:** le correzioni fatte sull'altro possono sparire alla sincronizzazione, e le carte votate finiscono lontane nel tempo. Per ora: data e ora automatiche su tutti i dispositivi (A, in correzione).
 
 ## 6. Non provato da nessuno
 iPhone e iPad veri, Safari vero (solo il motore), schermo bloccato, VoiceOver, due dispositivi veri, Drive vero, memoria piena vera.
