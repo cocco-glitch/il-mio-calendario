@@ -1977,3 +1977,6 @@
 ## 13:06Z
 - commit · E 08e783da: isolamento corretto (8 casi rossi su 10 prima, 10 su 10 ora), solo docs/ e test/. Si ripubblica dopo il sì di D.
 - verifica · E: miniatura arrivata oltre i 2 s: correzione scritta, 9 su 9, non ancora spinta. Corretta anche l’apertura sul primo suono quando il paragrafo comincia col nome della figura. lezione-voce a 6 byte dal tetto.
+
+## 13:09Z
+- UTENTE: «si» al tasto «Era giusta» nei quiz con risposta scritta. Assegnato a F, ramo a parte, esce dopo la 6h: solo su risposte scritte segnate sbagliate, con «Annulla», voto e ripasso ricalcolati; sui numeri niente variante permanente se renderebbe giusto un valore diverso.
