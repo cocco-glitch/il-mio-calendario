@@ -100,7 +100,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `set-pilota.js` | setpilota | D5.7 (03/12): pilota delle Impostazioni, caricato da oggi-pilota |
 | `carte-ripasso.js` | ripassocarte | 28/11: ripasso su misura delle flashcard (A129–A133, A140), al primo uso |
 | `fonti-studio.js` | mappapagine, fontistudio, fontistudioui |  |
-| `fonti-drive.js` | fontistudiodrive, ponte, doppioni | 22/12: anche Doppioni (un solo dati.json, C-3), alla prima sync di ogni apertura. 15/12 ponte parte 1: anche Ponte (dati della PWA in ponte/dati.pN.json, letti dall'artefatto), dopo FontiStudioDrive di cui usa il divisore |
+| `fonti-drive.js` | fontistudiodrive, ponte, doppioni, riparapdf | 22/12: anche Doppioni (un solo dati.json, C-3), alla prima sync di ogni apertura. 15/12 ponte parte 1: anche Ponte (dati della PWA in ponte/dati.pN.json, letti dall'artefatto), dopo FontiStudioDrive di cui usa il divisore |
 | `drive-pwa.js` | drivepwa | 15/12 allineamento del ponte (I1–I2): scheda Google Drive della PWA collegata (account, riga «Dati per Claude», Sincronizza ora, Esci), uscita da app.js; all'apertura di Altro › I miei dati |
 | `fonti-indice.js` | fontiindiceui, altrui | 23/12 (S1): ospita Altrui (la parte rara di Privacy: scollegare un dispositivo, dati di altri account), prima in lettore-file.js |
 | `mappa-libro.js` | mappalibro | U-052 I3 (11/12): l'unica regola della mappa delle pagine, caricata con fonti-studio.js (caricaFontiStudio): fuori da lì per il suo tetto |
@@ -112,6 +112,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `editor-scheda.js` | editorscheda | 16/12 (R4, peso di app.js): editor della scheda di un corso proprio, al primo tocco |
 | `piano-adatta.js` | adattapiano |  |
 | `ricalcola.js` | ricalcola | 23/12 (ok utente, 8 KB): anteprima di «Ricalcola» con più piani insieme; caricato da AdattaPiano.modifica |
+| `motore-piano.js` | motorepiano | 24/12 (ok utente, 14 KB): calcolo dei piani uscito da 07-pianificatore.ts; si carica prima di piano-crea, piano-adatta e piano-mappa (lo fa caricaChunk) |
 | `piano-crea.js` | contiricalcolo, pianocrea, verificaprogramma | 08/12 (peso di app.js): wizard «✨ Crea Piano Intelligente», al primo tocco |
 | `piano-schede.js` | pianoschede | I4 (23/12): «Crea piano» dalle schede dei corsi, al posto di generatore-ui.js (5 passaggi) |
 | `ai-claude.js` | aiclaude | notte 13→14/12: fornitore Claude con la chiave dell'utente (Messages API, spesa, riquadro della chiave), al primo uso |
@@ -139,7 +140,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `ics.js` | ics | 08/12 (U-013, peso di app.js): import ed export .ics, al primo uso |
 | `ics-piano.js` | icspiano | 15/12 fusione F5c: blocchi del piano in .ics, pausa dai social e guida a Comandi, dal tasto «Esporta .ics» dopo ics.js |
 | `progressi.js` | progressi | 09/12 (peso di app.js): «Punti deboli» di Statistiche, all'apertura della vista |
-| `lettore-file.js` | lettorefile | 156 (17/12): lettore unico del testo dei file (PDF, foto con OCR, testo, Word .docx) per il programma del wizard e gli allegati degli Appunti |
+| `lettore-file.js` | impronta, lettorefile | 156 (17/12): lettore unico del testo dei file (PDF, foto con OCR, testo, Word .docx) per il programma del wizard e gli allegati degli Appunti |
 | `ocr-pdf.js` | ocrpdf | 03/12 tappa 2: lettore dei PDF della Biblioteca |
 | `biblioteca.js` | biblioteca |  |
 | `indice-libro.js` | indicelibro | 04/12: indice ad argomenti (Biblioteca, Strumenti quiz) |

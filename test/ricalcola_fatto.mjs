@@ -23,7 +23,7 @@ const sb = { console, Math, Date, JSON, Promise, Set, Map, fetch: async () => { 
 vm.createContext(sb);
 const carica = (f, nome) => vm.runInContext(ts.transpileModule(fs.readFileSync(path.join(RAD, 'src', f), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText + (nome ? '\n;this.' + nome + ' = ' + nome + ';' : ''), sb);
 carica('01-util.ts', 'ymd'); vm.runInContext('this.piuGiorni = piuGiorni; this.daYmd = daYmd;', sb); carica('01-json.ts', 'JsonAI'); carica('01-righecarta.ts'); carica('07-fsrs.ts', 'Fsrs'); carica('07-testopdf.ts', 'TestoPdf'); carica('su-richiesta/07-indicepagine.ts', 'IndicePagine'); carica('07-neuro.ts', 'Neuro');
-carica('07-pianificatore.ts', 'Pianificatore'); carica('su-richiesta/07-mappapiano.ts', 'MappaPiano');
+carica('07-pianificatore.ts', 'Pianificatore'); carica('su-richiesta/07-motorepiano.ts', 'MotorePiano'); carica('su-richiesta/07-mappapiano.ts', 'MappaPiano');
 carica('su-richiesta/07-adattapiano.ts', 'AdattaPiano');
 const P = sb.Pianificatore, OGGI = '2026-12-23', ESAME = '2027-01-11';
 

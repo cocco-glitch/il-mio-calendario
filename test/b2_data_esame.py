@@ -16,7 +16,7 @@ def ok(c, m):
     if not c: err.append(m)
 
 # piano AI senza wizard (stesso pianificatore), finestre tutti i giorni, finale salvata come alla creazione (o scelta a mano)
-CREA = """async ([pid, giorni, finale, tit]) => {
+CREA = """async ([pid, giorni, finale, tit]) => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined');
   Studio.pkPiani().forEach(p => Studio.nascondiPiano(p.id, true));
   const oggi = new Date(); oggi.setHours(0, 0, 0, 0); const data = ymd(piuGiorni(oggi, giorni));
   const v = { materiaCodice: 'C', archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: data, livelloPartenza: 'da_zero', livelloObiettivo: 1,

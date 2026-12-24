@@ -41,7 +41,7 @@ with sync_playwright() as p:
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
 
     # 1. impegni dell'app, poi piano col flusso vero (unità note: 0 token)
-    r = pg.evaluate("""async () => {
+    r = pg.evaluate("""async () => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined');
       const oggi = new Date(); oggi.setHours(0, 0, 0, 0); const k = d => ymd(d), dom = piuGiorni(oggi, 1);
       Stato.unisci([
         { id: 'u019-r', type: 'evento', updatedAt: 1, titolo: 'Turno', inizio: k(oggi) + 'T16:00', fine: k(oggi) + 'T17:30', tuttoIlGiorno: false, rrule: { freq: 'D' } },

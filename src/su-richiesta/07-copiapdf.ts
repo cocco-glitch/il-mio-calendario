@@ -13,9 +13,10 @@ const CopiaPdf = (() => {
     for (const l of Stato.tutti<LibroRec>('libro')) if (!l.deleted) for (const p of l.pdf || []) if (p.id && p.id.startsWith('locale-') && !p.drive) v.push({ l, p });
     return v;
   }
-  async function giaSuDrive(D: typeof Drive, hash: string, cart: string): Promise<string> {
-    const r = await D.api('files', { query: { q: "appProperties has { key='imcHash' and value='" + hash + "' } and '" + cart + "' in parents and trashed = false", fields: 'files(id)', spaces: 'drive' } });
-    return r.files && r.files[0] ? r.files[0].id : '';
+  /** La copia con questa impronta. L'etichetta (imcHash) può mentire (6g.1.aa): vale lo SHA-256 calcolato da Drive; dove manca ci si fida, tranne con `certa`. */
+  async function giaSuDrive(D: typeof Drive, hash: string, cart: string, certa?: boolean): Promise<string> {
+    const r = await D.api('files', { query: { q: "appProperties has { key='imcHash' and value='" + hash + "' } and '" + cart + "' in parents and trashed = false", fields: 'files(id,sha256Checksum)', spaces: 'drive' } }) as { files?: { id: string; sha256Checksum?: string }[] };
+    return r.files?.find(f => f.sha256Checksum ? f.sha256Checksum === hash : !certa)?.id || '';
   }
   const rifiuto = async (r: Response) => new Error('Drive ' + r.status + ': ' + (await r.text()).slice(0, 200));
   /** Caricamento a riprese (Drive v3): una richiesta apre la sessione, una PUT manda i byte. */
@@ -38,8 +39,12 @@ const CopiaPdf = (() => {
     if (Stato.prendi<LibroRec>(l.id)?.pdf.find(x => x.id === p.id)?.drive) return 0;   // copiato mentre si aspettava il turno
     const hash = p.versione || p.id!.slice(7), dati = await locale(p);   // solo dalla cache: altrove i byte non ci sono
     if (!dati) throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.');
-    const cart = await D.sottocartella('Biblioteca app'), id = await giaSuDrive(D, hash, cart) || await carica(D, p.nome, dati, hash, cart);
+    const cart = await D.sottocartella('Biblioteca app'); let id = await giaSuDrive(D, hash, cart);
+    // 24/12 (6g.1.aa): l'impronta si ricalcola prima di caricare. Byte di un'altra versione con l'etichetta giusta sarebbero creduti buoni per sempre
+    if (!id) { await conImpronta(); if (await improntaPdf(dati.stream(), dati.size) !== hash) throw new Error('PDF locale di un’altra versione: seleziona di nuovo il file dal dispositivo.'); id = await carica(D, p.nome, dati, hash, cart); }
     const ora = Stato.prendi<LibroRec>(l.id), q = ora && (ora.pdf || []).find(x => x.id === p.id);
+    // sostituito mentre saliva: la copia è della versione che ora sta fra i precedenti
+    const v = !q && ora?.pdf.flatMap(x => x.precedenti || []).find(x => x.id === p.id && !x.drive); if (v) { v.drive = id; Stato.salva(ora!); }
     if (!ora || !q || q.drive) return 0;
     q.drive = id; Stato.salva(ora); return dati.size;
   }
@@ -50,14 +55,24 @@ const CopiaPdf = (() => {
   async function libera(): Promise<void> {
     for (;;) { await navigator.locks?.request('imc-prepara-claude', { mode: 'shared' }, () => undefined); if (subito || !Schermo.occupato()) return; await new Promise(k => setTimeout(k, 1000)); if (subito) return; }
   }
+  const conImpronta = () => caricaChunk('lettore-file.js', () => typeof improntaPdf !== 'undefined');
+  const attesa = () => Promise.race([libera(), new Promise<void>(k => { sveglia = k; })]);
+  /** 6g.1.aa: prima di copiare, i PDF sostituiti la cui copia può essere della versione vecchia. */
+  async function ripara(D: typeof Drive): Promise<void> {
+    await caricaFontiDrive(); const v = RiparaPdf.lista(); if (!v.length) return;
+    await conImpronta(); const cart = await D.sottocartella('Biblioteca app');
+    for (const { l, p } of v) try { if (!subito) await attesa(); await Schermo.durante(turno(() => RiparaPdf.uno(l, p, D, h => giaSuDrive(D, h, cart, true), (b, h) => carica(D, p.nome, b, h, cart)))); }
+      catch (e) { console.warn('CopiaPdf: «' + p.nome + '» da ricontrollare', e); }
+  }
   async function giro(): Promise<number> {
+    if (!IN_ARTEFATTO && Drive.collegato && Stato.tutti<LibroRec>('libro').some(l => elencoDi(l.pdf).some(p => p.precedenti?.length))) await ripara(Drive.per()).catch(e => console.warn('[CopiaPdf]', e));
     const lista = daCopiare(), D = Drive.per();
     if (!lista.length || IN_ARTEFATTO || !Drive.collegato) return lista.length;   // nell'artefatto Drive è in sola lettura (F3)
     let fatti = 0;
     for (const { l, p } of lista) {
       try {
         // 24/12 (D): la preparazione in sottofondo passa dalla fila di PreparaTutti, un PDF alla volta. Prima 5 PDF appena aggiunti si lavoravano, e stavano in memoria, tutti insieme
-        if (!subito) await Promise.race([libera(), new Promise<void>(k => { sveglia = k; })]);
+        if (!subito) await attesa();
         if (await Schermo.durante(turno(() => copia(D, l, p))) > 9e6) void caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined').then(() => PreparaTutti.libro(l)).catch(e => console.warn('[CopiaPdf] preparazione per Claude', e));
         fatti++;
       } catch (e) { console.warn('CopiaPdf: «' + p.nome + '» resta solo su questo dispositivo', e); }

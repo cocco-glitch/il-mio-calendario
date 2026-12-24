@@ -5,6 +5,7 @@ l'app lo diceva copiato, gli altri dispositivi aprivano il file vecchio e «Esci
 - S4 una copia con un'impronta diversa (libro colpito prima della correzione) non si apre al posto del PDF e non finisce nella cache col suo nome;
 - S5 ciò che descrive il file vecchio (impronta, pagine, data e grandezza su Drive, figure, prova delle pagine) non passa al nuovo, scelto dal dispositivo o da Drive;
 - S6 (casi di D) due sostituzioni di fila, dall'altro dispositivo, prima di ogni copia, con la copia vecchia in viaggio, ritorno alla versione di prima, «È un libro diverso»: ogni PDF attivo ha la SUA copia.
+- S7 libro già colpito con l'app di prima: riparato nei due ordini, col contenuto controllato su Drive e sui due dispositivi.
 Simulati: Drive e accesso (fetch e GIS)."""
 import hashlib, json, os, tempfile
 from playwright.sync_api import sync_playwright
@@ -80,5 +81,19 @@ with sync_playwright() as p:
     caso('ritorno alla versione di prima', 'Delta', lambda g: (g(x, 0), scambia(x, y), g(x, 1), scambia(x, y), g(x, 0), scambia(x, y)), [['Delta', 0, [1]]])
     caso('libro diverso', 'Epsilon', lambda g: (g(x, 0), scambia(x, y), g(x, 1, False), scambia(x, y)), [['Epsilon (2)', 1, []], ['Epsilon', 0, []]])
     caso('sostituito con la copia vecchia in viaggio', 'Zeta', viaggio, [['Zeta', 1, [0]]])
+    # S7: libro già colpito con l'app di prima, e l'altro dispositivo che tiene i byte vecchi sotto l'impronta nuova. Si guarda il CONTENUTO su Drive, non l'etichetta
+    COLPITO = """async ([id, h0, h1, b0]) => { const l = Stato.prendi(id), p = l.pdf[0]; await Stato.salva({ ...l, pdf: [{ nome: p.nome, id: 'locale-' + h1, versione: h1, pagine: 1, drive: b0.drive, precedenti: [{ id: 'locale-' + h0, versione: h0, pagine: 1, quando: 5 }] }] }); if (b0.sporca) await PdfCache.conserva('locale-' + h1, new Uint8Array(b0.byte), h1); await Stato.scritto(); }"""
+    LEGGE = """async ([id, h]) => { const p = Stato.prendi(id).pdf[0], f = window.__drive.files, imp = async b => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', b)), x => x.toString(16).padStart(2, '0')).join('');
+      const v = (p.precedenti || [])[0] || {}; let letto = ''; try { letto = await imp(await PdfCache.prendi(p.id, undefined, p.versione)); } catch (e) { letto = String(e.message); } return [letto === h, !!f[p.drive]?.bin && await imp(new Uint8Array(f[p.drive].bin)) === h, !!f[v.drive]?.bin && 'locale-' + await imp(new Uint8Array(f[v.drive].bin)) === v.id]; }"""
+    for titolo, prima, bugia in (('Eta', 'x', False), ('Theta', 'y', False), ('Iota', 'x', True), ('Kappa', 'y', True)):
+        f = [pdf(titolo + '.pdf', '%s %d' % (titolo, i), '%s%d' % (titolo, i)) for i in range(2)]; byte = []
+        for q in f:
+            with open(q[0], 'rb') as z: byte.append(list(z.read()))
+        x.evaluate(AGG, [byte[0], titolo + '.pdf', True]); scambia(x, y); id_, dr = x.evaluate("t => { const l = Stato.tutti('libro').find(l => l.nome === t); return [l.id, l.pdf[0].drive]; }", titolo); x.evaluate("async ([b, h]) => { await PdfCache.conserva('locale-' + h, new Uint8Array(b), h); }", [byte[1], f[1][1]])
+        if bugia:   # caricato dall'altro dispositivo con l'app di prima: etichetta del nuovo, contenuto del vecchio
+            for pg in (x, y): pg.evaluate("([k, h0, h1, b]) => { const f = window.__drive.files; f[k] = { ...Object.values(f).find(x => x.appProperties?.imcHash === h0), id: k, appProperties: { imcHash: h1 }, bin: b, sha256Checksum: h0 }; }", ['bugia' + titolo, f[0][1], f[1][1], byte[0]])
+        for pg, sporca in ((x, False), (y, True)): pg.evaluate(COLPITO, [id_, f[0][1], f[1][1], {'drive': dr, 'sporca': sporca, 'byte': byte[0]}])
+        quanti = len(cielo['files']) + (1 if bugia else 0); uno, due = (x, y) if prima == 'x' else (y, x); scambia(uno, due); scambia(due, uno); scambia(uno, due); r = [pg.evaluate(LEGGE, [id_, f[1][1]]) for pg in (x, y)]
+        ok(r == [[True] * 3] * 2 and len(cielo['files']) >= quanti, 'S7 libro già colpito, copia per primo %s%s: su Drive e sui due dispositivi c’è il PDF nuovo, il vecchio resta alla sua versione (%s)' % ('chi ha il file giusto' if prima == 'x' else 'chi ha i byte vecchi', ', con un file dall’etichetta sbagliata' if bugia else '', r))
     b.close()
 srv.shutdown(); print('\nTUTTO OK' if not err else '\nFALLITI %d: %s' % (len(err), err)); raise SystemExit(1 if err else 0)

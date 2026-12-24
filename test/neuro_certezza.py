@@ -16,7 +16,7 @@ try:
             pg.route('https://' + host + '/**', lambda route: (rete_ai.append(route.request.url), route.abort()))
         pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_timeout(1500)
         # piano ai_neuro della materia C (unità note → 0 token), con buffer
-        prova = pg.evaluate("""async () => {
+        prova = pg.evaluate("""async () => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined');
             const oggi = ymd(new Date()), tgt = ymd(piuGiorni(new Date(), 14));
             const U = [1, 2, 3, 4].map(i => ({ uid: 'U' + i, titolo: 'Unità ' + i, prereq: i > 1 ? ['U' + (i - 1)] : [], densita: 3, minutiBase: 90, concettiChiave: [] }));
             const v = { materiaCodice: 'C', archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: tgt, livelloPartenza: 'da_zero', livelloObiettivo: 4,

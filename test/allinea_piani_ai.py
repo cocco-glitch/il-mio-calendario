@@ -36,7 +36,7 @@ with sync_playwright() as p:
     pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
     r = pg.evaluate("""async () => {
       const oggi = new Date(); oggi.setHours(0, 0, 0, 0); const k = d => ymd(d);
-      const crea = async (id, mat) => {
+      const crea = async (id, mat) => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined');
         const U = [1, 2, 3, 4].map(i => ({ uid: mat + i, titolo: mat + ' ' + i, prereq: i > 1 ? [mat + (i - 1)] : [], densita: 3, minutiBase: 120, concettiChiave: [] }));
         const v = { materiaCodice: mat, archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: k(piuGiorni(oggi, 21)), livelloPartenza: 'da_zero', livelloObiettivo: 4,
           finestreSettimanali: [0, 1, 2, 3, 4, 5, 6].map(g => ({ giornoSettimana: g, oraInizio: '09:00', oraFine: '20:00' })), maxOreGiorno: 3 };
@@ -62,7 +62,7 @@ with sync_playwright() as p:
     due = pg.evaluate(ORE, 'ai-chi')
     ok(uno == due and len(uno) > 0, '4: due ricalcoli di fila, stessi orari da domani (%d e %d sessioni)' % (len(uno), len(due)))
     # 5. sessione di A spostata al giorno dell'esame (lì A e B non hanno niente), poi piano C con la data un giorno dopo
-    m = pg.evaluate("""async () => { const A = Studio.pkPiani().find(p => p.id === 'ai-chi'), g = A.giorni.find(g => g.data > ymd(new Date()) && g.voci.some(v => v.ora && !v.speciale));
+    m = pg.evaluate("""async () => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined'); const A = Studio.pkPiani().find(p => p.id === 'ai-chi'), g = A.giorni.find(g => g.data > ymd(new Date()) && g.voci.some(v => v.ora && !v.speciale));
       const v = g.voci.find(v => v.ora && !v.speciale), dest = A.vincoliAI.dataTarget; Studio.sposta(v.k, dest, 'ai-chi');
       const U = [1, 2, 3].map(i => ({ uid: 'B' + i, titolo: 'Bio ' + i, prereq: [], densita: 3, minutiBase: 90, concettiChiave: [] }));
       const vv = { ...A.vincoliAI, materiaCodice: 'B', dataTarget: ymd(piuGiorni(daYmd(dest), 1)) };

@@ -204,7 +204,7 @@ const PianiAI = (() => {
   }
   // ---------- azioni sul piano ----------
   /** 03/12: ore/livello, ricalcolo e timer → piano stanno nel chunk piano-adatta.js. */
-  const adatta = (f: (A: typeof AdattaPiano) => void) => caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined').then(() => f(AdattaPiano), e => avviso(String(e)));
+  const adatta = (f: (A: typeof AdattaPiano) => void) => caricaChunk('piano-adatta.js', () => typeof AdattaPiano !== 'undefined').then(() => f(AdattaPiano), () => avviso('Piano non disponibile: controlla la connessione.'));
   function bottoni(p?: PkPiano): HTMLElement | null {
     if (!eAI(p)) return null;   // v0.57: si crea da «＋ Crea piano» (scegliPiano), qui solo le azioni del piano
     const dl = p.deload && p.deload.attivo ? p.deload : null;

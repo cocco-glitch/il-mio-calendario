@@ -16,7 +16,7 @@ def ok(c, m):
 BANCO = r"""async () => { await Studio.pronto(); await caricaChunk('lezione.js', () => typeof Lezione !== 'undefined'); await caricaChunk('mappe.js', () => typeof Mappe !== 'undefined');
   const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
   const U = (uid, titolo, fileId, pagine) => ({ uid, titolo, prereq: [], densita: 3, minutiBase: 300, concettiChiave: [], ...(fileId ? { fileId, nomeFile: fileId + '.pdf', pagine } : {}) });
-  const crea = async (pid, cod, unita, rev) => { const v = { materiaCodice: cod, archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: ymd(piuGiorni(oggi, 45)), livelloPartenza: 'da_zero', livelloObiettivo: 4,
+  const crea = async (pid, cod, unita, rev) => { await caricaChunk('motore-piano.js', () => typeof MotorePiano !== 'undefined'); const v = { materiaCodice: cod, archetipo: 'scienze_sperimentali', sorgentiDriveIds: [], dataTarget: ymd(piuGiorni(oggi, 45)), livelloPartenza: 'da_zero', livelloObiettivo: 4,
       finestreSettimanali: [0, 1, 2, 3, 4, 5, 6].map(g => ({ giornoSettimana: g, oraInizio: '08:00', oraFine: '21:00' })), maxOreGiorno: 8 };
     const x = await Pianificatore.creaPiano(v, { ...PianiAI.dipendenze({ usaAI: false, unita, pid, titolo: 'Piano ' + pid }), ...(rev ? { rev } : {}) }); x.piano.unita = unita; x.piano.vincoliAI = v; PianiAI.salvaPiano(x.piano); };
   const libro = (id, nome, materia, pdf) => Stato.salva({ id, type: 'libro', updatedAt: 0, nome, materia, fonte: 'auto', mappa: null, pdf: [{ nome: pdf + '.pdf', id: pdf, versione: 'v', pagine: 300 }] }, true);
