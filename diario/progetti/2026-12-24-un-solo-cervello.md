@@ -23,8 +23,10 @@ Barra a 5 voci: **Home, Studio, Biblioteca, Wind, Impostazioni**. Calendario int
 3. WIND: elenco delle chat, ognuna legabile a una materia o a un argomento; cerca nella Biblioteca e conosce il livello dello studente attraverso il centro unico.
 4. CENTRO UNICO (cervello): contesto(argomento) = fonti + livello + piano. Lo usano chat, lezione e campo della Home.
 
+## Deciso dall'utente
+- 24/12 sera: «gli appunti li metterei dentro Studio, accanto a quiz e carte». Biblioteca = quello che arriva da fuori (libri, dispense); Studio = quello che crei tu.
+
 ## Da decidere con l'utente
-- Appunti: dentro Studio (Materiali) o dentro Biblioteca?
 - Chat salvate: anche sugli altri dispositivi? Pesano sullo spazio e sulla sincronizzazione.
 - Icona di Wind: «bianca» = linea semplice che segue il colore delle altre icone (nel tema chiaro il bianco su bianco non si vedrebbe). Da confermare con lo schizzo.
 - Materiali senza argomento: un mattoncino «Da sistemare»?
