@@ -1375,3 +1375,8 @@
 
 ## 06:56Z
 - correzione · riga delle 06:55Z: quando F ha scritto che quiz_voto era verde aveva 1 controllo rosso («1.000» passava per «1» in una domanda italiana). Corretto: 27 controlli su 27, 71 risposte su 71. Test vicini ripartiti da questa versione; nulla era stato spinto.
+
+## 07:07Z
+- commit · A 05e75507 (6d) spinto, pre-push verde in 1.666 s. CI 51532726762 avviata da B alle 07:06Z.
+- commit · A c7a68a7b (6e) in locale, non spinto: 11 commit di A + C aede655f. Un piano sostituito dal ricalcolo finiva nel cestino (sospetto di B, provato): corretto. 17 test verdi, suite Node 215 su 215, nessun limite di peso alzato; pre-push completo in corso.
+- verifica · A, unione di prova con F 96213779: un solo conflitto, build a posto; test di F non lanciati. Aspetta la correzione di F.

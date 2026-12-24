@@ -15,8 +15,8 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | 6 Resto del piano, lezione ferma | `piano-dopo` `c94333c4` (con la correzione delle flashcard) | 51501147362 verde (la prima era rossa: due difetti veri, corretti) | sì | ☐ pronta, di riserva: contiene 1–5 |
 | **6b Registrazione corretta (contiene la 6) — CONSIGLIATA** | `epic-mayer-d64pzp` `e1ce2307` | **51507656101 tutta verde** | **sì definitivo** | ☐ **pronta: contiene 1–6** |
 | 6c Flashcard, dati cancellati, minuti, mappe, doppio tocco (contiene la 6b) | `fervent-rubin-eg8l0r` `8599dac0` | 51521827488 rossa: due parole tolte dalla guida | sì al resto | va online con la 6d |
-| 6d Sincronizzazione con l'orologio sbagliato (contiene la 6c) | `fervent-rubin-eg8l0r` `05e75507` | dopo il sì di D | in corso | in corso |
-| 6e Spunte perse fra due dispositivi (N28), ripassi spostati, ripassi con data futura | A + C `aede655f`, unione in corso | — | sì alla parte di C, poi l'unione | dopo la 6d |
+| 6d Sincronizzazione con l'orologio sbagliato (contiene la 6c) | `fervent-rubin-eg8l0r` `05e75507` | 51532726762 in corso | sì fra dispositivi; in corso sulle ultime modifiche | in corso |
+| 6e Spunte perse fra due dispositivi (N28), ripassi spostati, ripassi con data futura | A `c7a68a7b`, unita in locale, non ancora spinta | — | sì alla parte di C, poi l'unione | dopo la 6d |
 | 6f Registrazioni lunghe e interrotte, avvisi impilati | `epic-mayer-d64pzp` sopra `96213779` | — | no per un difetto (wav, flac, ogg), sì al resto | F corregge |
 | 7 Figure automatiche | `focused-dirac-bozn5q` | da lanciare | — | in corso |
 
