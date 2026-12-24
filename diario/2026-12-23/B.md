@@ -2784,3 +2784,6 @@
 
 ## 23:17Z
 - DIARIO G commit: 60ac14dd prototipo N59 corretto, 15 percorsi su 15; pagina privata data all'utente. 23:17Z main verso 145a0389.
+
+## 23:17Z
+- DIARIO G decisione: l'utente ha scelto l'anello solo verde con la spunta (riferito da B); 056d991d, prototipo e pagina privata aggiornati, nessun file dell'app toccato; in attesa di sapere dove l'utente si ferma. G fermo; lettore, lezione e fine quiz da contare dopo.
