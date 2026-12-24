@@ -834,14 +834,18 @@ const QuizApp = (() => {
       const k = dati.domande.indexOf(x.d); if (k >= 0) dati.domande[k] = nd; cambia(x, nd);
     } };
     const daCapo = () => { if (numeri && P.length) dati.domande = gen!(); nuovo(gen ? dati.domande.map((_, k) => k) : Neuro.interleave(dati.domande, Regole.ordina(dati.domande), { alterna: Dominio.profilo().modalita !== 'medie_biennio' }), false); };
-    if (ripresa) {
-      ({ P, cur, ripasso, apertaX, finito, registrato, mq, storia, faticaOn, faticaZitta } = ripresa.stato);
-      consegnato = !!ripresa.stato.consegnato;
+    const riporta = (s: StatoQuiz) => {
+      ({ P, cur, ripasso, apertaX, finito, registrato, mq, storia, faticaOn, faticaZitta } = s); consegnato = !!s.consegnato;
       P.forEach(x => { if (x.indice != null && x.indice >= 0 && x.indice < dati.domande.length) dati.domande[x.indice] = x.d; });
       aggiornaChiavi(adesso);
       if (P[cur] && !fatta(P[cur])) P[cur].t0 = Date.now();
-      disegnaQ();
-      if (giaAperta) avviso('Riprendi dalla domanda ' + (cur + 1) + ' di ' + P.length + '.', 6000, undefined, [{ testo: 'Ricomincia', fn: daCapo }]);
+      annulli.clear(); parziale = false; chiede = presa = ''; disegnaQ();
+    };
+    if (ripresa) {
+      riporta(ripresa.stato);
+      if (giaAperta) avviso('Riprendi dalla domanda ' + (cur + 1) + ' di ' + P.length + '.', 6000, undefined, [{ testo: 'Ricomincia', fn: () => {   // 24/12 (6h.17): premuto per sbaglio si annulla
+        const s = leggi(), q = dati.domande; daCapo(); avviso('Quiz ricominciato.', 8000, undefined, [{ testo: 'Annulla', fn: () => { if (v.corpo.isConnected) { dati.domande = q; riporta(s); } } }]);
+      } }]);
     } else daCapo();
   }
 
