@@ -11,50 +11,64 @@
 // Ogni correzione resta visibile con ▶ per riascoltare quel punto e decidere.
 
 type Segmento = { s: number; e: number; t: string; lp?: number; cr?: number };
+type Pezzo = { b: Blob; da: number; nome: string };
+type Gia = Record<string, Segmento[]>;   // le parti già trascritte: se Groq si ferma a metà, si riparte da lì (due ore sono tutto il suo limite di un'ora)
 const Lezioni = (() => {
   const MAX = 24 * 1024 * 1024;
   async function whisper(b: Blob, nome: string, modello: string, prompt: string): Promise<Segmento[]> {
     const j = await IA.trascrivi(b, { nome, modello, prompt });   // v0.46: dal gateway IA
     return (j.segments || [{ start: 0, end: j.duration || 0, text: j.text || '' }]).map((x: any) => ({ s: x.start, e: x.end, t: String(x.text || '').trim(), lp: x.avg_logprob, cr: x.compression_ratio }));
   }
-  /** File troppo grandi: decodifica, porta a 16 kHz mono e divide in pezzi WAV da 10 minuti (< 25 MB). */
-  async function pezzi(b: Blob): Promise<{ b: Blob; da: number; nome: string }[]> {
-    if (b.size <= MAX) return [{ b, da: 0, nome: 'lezione.' + ((b.type.split('/')[1] || 'm4a').split(';')[0].replace('mpeg', 'mp3').replace('x-m4a', 'm4a')) }];
-    const Ctx: any = (window as any).OfflineAudioContext || (window as any).webkitOfflineAudioContext;
-    const ac = new ((window as any).AudioContext || (window as any).webkitAudioContext)();
-    let buf: AudioBuffer;
-    try { buf = await ac.decodeAudioData(await b.arrayBuffer()); } catch (_) { throw new Error('file troppo grande da dividere su questo dispositivo: prova dal PC o registra in più parti'); } finally { try { ac.close(); } catch (_) { /* */ } }
-    const off = new Ctx(1, Math.ceil(buf.duration * 16000), 16000), src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
-    const mono: Float32Array = (await off.startRendering()).getChannelData(0), PEZZO = 600 * 16000, o: { b: Blob; da: number; nome: string }[] = [];
-    for (let i = 0; i < mono.length; i += PEZZO) o.push({ b: wav(mono.subarray(i, i + PEZZO)), da: i / 16000, nome: 'parte' + (o.length + 1) + '.wav' });
-    return o;
+  const SOPRA = 8;   // secondi in comune fra due parti: una parola sul taglio è intera in una delle due
+  const estensione = (b: Blob) => ((b.type.split('/')[1] || 'm4a').split(';')[0].replace('mpeg', 'mp3').replace('x-m4a', 'm4a'));
+  const dividi = (b: Blob, max?: number) => caricaChunk('audio-dividi.js', () => typeof DividiAudio !== 'undefined').then(() => DividiAudio.dividi(b, max));
+  /** Le parti da mandare a Groq: il file intero se sta nel limite, se no diviso (07-audiodividi.ts). */
+  async function pezzi(b: Blob, max = MAX): Promise<Pezzo[]> {
+    const x = b.size > max && await dividi(b, max < MAX ? max : undefined); if (x) return x;
+    return b.size <= MAX ? [{ b, da: 0, nome: 'lezione.' + estensione(b) }] : caricaChunk('audio-dividi.js', () => typeof DividiAudio !== 'undefined').then(() => DividiAudio.decodifica(b));
   }
-  function wav(x: Float32Array): Blob {
-    const v = new DataView(new ArrayBuffer(44 + x.length * 2)), s = (o: number, t: string) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
-    s(0, 'RIFF'); v.setUint32(4, 36 + x.length * 2, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-    v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, x.length * 2, true);
-    for (let i = 0; i < x.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 0x7fff, true);
-    return new Blob([v], { type: 'audio/wav' });
+  /** Due parti hanno qualche secondo in comune, sentito due volte. Gli orari del riconoscitore sbagliano anche di un secondo: valgono le parole. Si cerca il
+   *  tratto più lungo di parole uguali, a orari vicini: fin lì la parte vecchia, poi la nuova. Si taglia a fine frase, se dentro il tratto ce n'è una. */
+  function unisci(out: Segmento[], nuovi: Segmento[], da: number): void {
+    const di = (x: Segmento) => x.t.split(/\s+/), piana = (y: string) => y.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    const parole = (l: Segmento[], z: number) => l.flatMap((x, i) => x.e < da - 3 || x.s > z ? [] : di(x).map((w, k, v) => ({ w: piana(w), i, k, t: x.s + (x.e - x.s) * k / v.length, fine: k === v.length - 1 })));
+    const A = parole(out, Infinity), B = parole(nuovi, da + SOPRA + 3); let voto = 0, fa = 0, fb = 0, n = 0, prima: number[] = [];
+    A.forEach((a, i) => { prima = B.map((b, j) => { const r = a.w && a.w === b.w ? (prima[j - 1] || 0) + 1 : 0, v = r - Math.abs(a.t - b.t); if (r > 2 && v > voto) { voto = v; fa = i; fb = j; n = r; } return r; }); });
+    if (n) {
+      const q = Math.max(0, Array.from({ length: n }, (_, x) => x).findIndex(x => B[fb - x].fine)), a = A[fa - q], b = B[fb - q];
+      out.length = a.i + 1; out[a.i] = { ...out[a.i], t: di(out[a.i]).slice(0, a.k).concat(di(nuovi[b.i])[b.k]).join(' ') };   // l'ultima parola con la punteggiatura della parte nuova
+      nuovi.splice(0, b.i + 1, ...(b.fine ? [] : [{ ...nuovi[b.i], s: b.t, t: di(nuovi[b.i]).slice(b.k + 1).join(' ') }]));
+      return;
+    }
+    // niente in comune (silenzio, voce lontana): decidono gli orari, e nel dubbio si tiene
+    if (out[out.length - 1].s > da + .5) out.pop();
+    const t = out.length ? out[out.length - 1].e : 0; while (nuovi.length && nuovi[0].e < t + .3) nuovi.shift();
   }
-  async function trascrivi(b: Blob, prompt: string, modello: string, passo: (t: string) => void): Promise<Segmento[]> {
-    const ps = await pezzi(b), out: Segmento[] = [];
+  async function trascrivi(b: Blob, prompt: string, modello: string, passo: (t: string) => void, gia: Gia, nota: () => void, solo?: Segmento[]): Promise<Segmento[]> {
+    const ps = await pezzi(b, solo && 2 << 20), out: Segmento[] = [], ultima = (t: number) => { let i = ps.length - 1; while (i && ps[i].da > t) i--; return i; };
+    // secondo ascolto: solo le parti (~8 minuti) coi punti dubbi, non tutta la lezione; una frase a cavallo le prende tutte e due
+    const vuole = solo && new Set(solo.flatMap(x => [ultima(x.s - .5), ultima(x.e + .3 - SOPRA)]));
     for (let i = 0; i < ps.length; i++) {
+      if (vuole && !vuole.has(i)) continue;
       passo((ps.length > 1 ? 'parte ' + (i + 1) + ' di ' + ps.length + ' · ' : ''));
-      const sg = await whisper(ps[i].b, ps[i].nome, modello, prompt + (out.length ? ' ' + out.slice(-3).map(x => x.t).join(' ') : ''));
-      out.push(...sg.map(x => ({ ...x, s: x.s + ps[i].da, e: x.e + ps[i].da })));
+      const k = modello + ' ' + (i + 1) + '/' + ps.length, sg = gia[k] || await whisper(ps[i].b, ps[i].nome, modello, prompt + (out.length ? ' ' + out.slice(-3).map(x => x.t).join(' ') : ''));
+      if (!gia[k]) { gia[k] = sg; nota(); }
+      const nuovi = sg.map(x => ({ ...x, s: x.s + ps[i].da, e: x.e + ps[i].da }));
+      if (i && out.length) unisci(out, nuovi, ps[i].da);
+      out.push(...nuovi);
     }
     return out.filter(x => x.t);
   }
   const mmss = (t: number) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   /** Il processo completo. Restituisce i segmenti finali e le correzioni fatte. */
-  async function processa(b: Blob, contesto: { titolo: string; step: string; testo: string }, passo: (t: string) => void): Promise<{ seg: Segmento[]; corr: { i: number; prima: string; dopo: string; nota: string; ok: boolean }[] }> {
+  async function processa(b: Blob, contesto: { titolo: string; step: string; testo: string }, passo: (t: string) => void, gia: Gia = {}, nota = () => {}): Promise<{ seg: Segmento[]; corr: { i: number; prima: string; dopo: string; nota: string; ok: boolean }[] }> {
     const prompt = 'Lezione universitaria in italiano. Argomento: ' + contesto.titolo + (contesto.step ? ' (' + contesto.step + ')' : '') + '. ' + contesto.testo.replace(/\s+/g, ' ').slice(0, 300);
     // v0.43 memoria: i termini già incontrati entrano nel «prompt» di Whisper, che li usa durante il
     // riconoscimento dei suoni (così una parola corretta più volte viene riconosciuta giusta la volta dopo)
     const noti = MemoriaIA.migliori('audio', 'termine', 40).map(x => x.k);
     const promptM = prompt + (noti.length ? ' Termini: ' + noti.join(', ') + '.' : '');
     passo('1/3 Trascrivo…');
-    const seg = await trascrivi(b, promptM, 'whisper-large-v3-turbo', t => passo('1/3 Trascrivo ' + t));
+    const seg = await trascrivi(b, promptM, 'whisper-large-v3-turbo', t => passo('1/3 Trascrivo ' + t), gia, nota);
     if (!seg.length) throw new Error('non ho sentito parole nell\'audio');
     // correzioni confermate più volte: applicate subito, senza chiedere all'AI (meno token)
     const daMemoria: { i: number; prima: string; dopo: string; nota: string; ok: boolean }[] = [];
@@ -84,7 +98,7 @@ const Lezioni = (() => {
     passo('3/3 Riascolto i punti dubbi (' + dubbi.size + ')…');
     let seg2: Segmento[] = [];
     termini.forEach(t => MemoriaIA.nota('audio', 'termine', t, null, .3));
-    try { seg2 = await trascrivi(b, promptM + ' ' + Array.from(termini).join(', '), 'whisper-large-v3', t => passo('3/3 Riascolto ' + t)); } catch (_) { /* resta la prima versione */ }
+    try { seg2 = await trascrivi(b, promptM + ' ' + Array.from(termini).join(', '), 'whisper-large-v3', t => passo('3/3 Riascolto ' + t), gia, nota, [...dubbi.keys()].map(i => seg[i])); } catch (_) { /* resta la prima versione */ }
     const idx = Array.from(dubbi.keys()), corr: { i: number; prima: string; dopo: string; nota: string; ok: boolean }[] = [];
     for (let a = 0; a < idx.length; a += 25) {
       const casi = idx.slice(a, a + 25).map(i => { const x = seg[i], alt = seg2.filter(y => y.e > x.s - .3 && y.s < x.e + .3).map(y => y.t).join(' ');
@@ -102,12 +116,12 @@ const Lezioni = (() => {
     seg.forEach((x, i) => { if (!cur) da = x.s; cur += (cur ? ' ' : '') + x.t; if (x.e - da > 60 || i === seg.length - 1) { par.push('[' + mmss(da) + '] ' + cur); cur = ''; } });
     return '## Lezione audio · ' + titolo + '\n' + par.join('\n\n') + '\n';
   }
-  return { processa, inMarkdown, mmss };
+  return { processa, inMarkdown, mmss, dividi, unisci, estensione, SOPRA };
 })();
 
 /** K-02 (09/12): la registrazione va in IndexedDB a blocchi di 10 s mentre registri e resta finché non la aggiungi all'appunto
  *  o la butti: una trascrizione fallita o l'app chiusa non la perdono più. «🎙 Lezione audio» la ripropone. */
-type Reg = { id: string; nome: string; tipo: string; n: number; quando: string };
+type Reg = { id: string; nome: string; tipo: string; n: number; quando: string; viva?: number; lez?: string; gia?: Gia };   // lez: la prima parte della stessa lezione
 const Registrazioni = (() => {
   let dbc: (() => Promise<IDBDatabase | null>) | null = null;
   const db = () => (dbc ||= idbCache(dbAudio, 'reg'))();   // 17/12: riaperta se iPadOS chiude la connessione mentre registri; creata al primo uso
@@ -120,26 +134,43 @@ const Registrazioni = (() => {
   }
   const tra = (id: string) => IDBKeyRange.bound(id + '|', id + '|~');
   /** Aggiunge un blocco (in ordine) e aggiorna la scheda; false se l'archivio non è scrivibile. */
-  const aggiungi = async (m: Reg, b: Blob) => !!await fai('readwrite', (r, p) => { p.put(b, m.id + '|' + String(m.n).padStart(6, '0')); m.n++; r.put(m, m.id); });
+  const aggiungi = async (m: Reg, b: Blob) => {
+    const si = !!await fai('readwrite', (r, p) => { const q = r.get(m.id); q.onsuccess = () => {   // la scheda può avere già il suo file su Drive: si tiene
+      if (m.n && !q.result) { r.transaction.abort(); return; }   // archivio svuotato mentre si registra: un seguito senza inizio non si ascolta, e i dati non sono più di quell'account
+      p.put(b, m.id + '|' + String(m.n).padStart(6, '0')); r.put({ ...q.result, ...m, n: m.n + 1, viva: Date.now() }, m.id); }; });
+    if (si) m.n++; return si;
+  };
+  const segna = (id: string, gia: Gia) => fai('readwrite', r => { const q = r.get(id); q.onsuccess = () => { if (q.result) r.put({ ...q.result, gia }, id); }; });
   const elenco = async () => ((await fai<Reg[]>('readonly', r => r.getAll())) || []).sort((a, b) => b.quando.localeCompare(a.quando));
   const audio = async (m: Reg) => new Blob((await fai<Blob[]>('readonly', (_, p) => p.getAll(tra(m.id)))) || [], { type: m.tipo });
   const elimina = (id: string) => fai('readwrite', (r, p) => { r.delete(id); p.delete(tra(id)); });
-  return { aggiungi, elenco, audio, elimina };
+  return { aggiungi, segna, elenco, audio, elimina };
 })();
 
-/** 24/12: le parti della registrazione aperta. Una sola alla volta (due mescolavano pillole e voce); quella in corso non si trascrive né si butta dall'elenco. */
-const inCorso = new Set<string>();
+/** 24/12: registrazioni che si stanno facendo o trascrivendo: non si trascrivono né si buttano dal menu, neanche da un'altra scheda. Il segno per le altre schede è
+ *  un lucchetto del browser, che cade da solo se la scheda muore: così una registrazione interrotta torna recuperabile. Senza lucchetti vale l'ora dell'ultimo blocco. */
+const inCorso = new Map<string, () => void>();
+let registra = false;   // una registrazione alla volta: due mescolavano pillole e voce
+const occupa = (id: string) => { if (inCorso.has(id)) return; let via = () => {}; const p = new Promise<void>(ok => { via = ok; }); inCorso.set(id, via); navigator.locks?.request('imc-' + id, () => p).catch(e => console.warn('lucchetto audio', e)); };
+const libera = (id: string) => { inCorso.get(id)?.(); inCorso.delete(id); };
+/** Le lezioni salvate e libere, dalla più recente; ognuna con le sue parti dalla prima. Una parte occupata occupa la lezione. */
+async function libere(l: Reg[]): Promise<Reg[][]> {
+  const q = await navigator.locks?.query().catch(() => null);
+  const presa = (m: Reg) => inCorso.has(m.id) || (q ? q.held!.some(x => x.name === 'imc-' + m.id) : Date.now() - (m.viva || 0) < 60000), g = new Map<string, Reg[]>();
+  for (const m of l) { const k = m.lez || m.id; g.set(k, [m, ...(g.get(k) || [])]); }
+  return [...g.values()].filter(x => !x.some(presa));
+}
 /** Interfaccia: registra o carica, trascrivi, rivedi le correzioni con ▶, aggiungi all'appunto. */
 async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: string }, aggiungi: (md: string) => void): Promise<void> {
   if (!await Spiega.pronta()) { avviso('Serve la chiave Groq (gratuita): Altro › Studio e AI › Spiegazioni AI.', 6000); return; }
-  const salvate = (await Registrazioni.elenco()).filter(m => !inCorso.has(m.id));   // K-02: al massimo 2 da riprendere + «butta»: 5 voci (regola ⭐ dei troppi pulsanti)
+  const salvate = await libere(await Registrazioni.elenco());   // K-02: al massimo 2 da riprendere + «butta»: 5 voci (regola ⭐ dei troppi pulsanti)
   const s = await chiedi('🎙 Lezione audio', [{ testo: '🎙 Registra ora', valore: 'reg' }, { testo: '📁 Carica un file audio', valore: 'file' },
-    ...salvate.slice(0, 2).map(m => ({ testo: '↻ Trascrivi «' + m.nome + '» (salvata, ~' + Math.max(1, Math.round(m.n / 6)) + ' min)', valore: 'rip:' + m.id })),
+    ...salvate.slice(0, 2).map((x, i) => ({ testo: '↻ Trascrivi «' + x[0].nome + '» (salvata, ~' + Math.max(1, Math.round(x.reduce((n, m) => n + m.n, 0) / 6)) + ' min' + (x.length > 1 ? ', ' + x.length + ' parti' : '') + ')', valore: 'rip:' + i })),
     ...(salvate.length ? [{ testo: '🗑 Butta ' + (salvate.length > 1 ? 'le ' + salvate.length + ' registrazioni salvate' : 'la registrazione salvata'), valore: 'butta', pericolo: true }] : [])],
     'Trascrizione con autocorrezione (gratis con Groq: fino a ~8 ore al giorno).' + (salvate.length ? ' Le registrazioni salvate restano qui finché non le aggiungi a un appunto.' : ''));
-  if (s && s.startsWith('rip:')) { const m = salvate.find(x => 'rip:' + x.id === s); if (m) elabora(await Registrazioni.audio(m), m.nome, m.id); return; }
+  if (s && s.startsWith('rip:')) { const x = salvate[+s.slice(4)]; x.forEach(m => occupa(m.id)); for (const m of x) await elabora(await Registrazioni.audio(m), m.nome, m.id, undefined, m.gia); return; }
   if (s === 'butta') {
-    if (await chiedi('Buttare l\'audio salvato?', [{ testo: 'Butta, non si recupera', valore: 'si', pericolo: true }], salvate.map(m => m.nome).join(', ')) === 'si') { for (const m of salvate) await Registrazioni.elimina(m.id); avviso('Audio buttato.'); }
+    if (await chiedi('Buttare l\'audio salvato?', [{ testo: 'Butta, non si recupera', valore: 'si', pericolo: true }], salvate.map(x => x[0].nome).join(', ')) === 'si') { for (const m of salvate.flat()) await Registrazioni.elimina(m.id); avviso('Audio buttato.'); }
     return;
   }
   if (s === 'file') {
@@ -148,14 +179,14 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
     inp.click(); return;
   }
   if (s !== 'reg') return;
-  if (inCorso.size) { avviso('Stai già registrando: tocca «Fine» prima di iniziarne un\'altra.', 6000); return; }
+  if (registra) { avviso('Stai già registrando: tocca «Fine» prima di iniziarne un\'altra.', 6000); return; }
   if (!navigator.mediaDevices || !(window as any).MediaRecorder) { avviso('Questo browser non registra audio: usa «Carica un file» (es. dal registratore di iPhone).', 6000); return; }
   const microfono = () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true } as any });
-  let st: MediaStream; inCorso.add('');   // già mentre chiede il microfono
-  try { st = await microfono(); } catch (_) { inCorso.clear(); avviso('Microfono non consentito: abilitalo nelle impostazioni del browser.', 6000); return; }
+  let st: MediaStream; registra = true;   // già mentre chiede il microfono
+  try { st = await microfono(); } catch (_) { registra = false; avviso('Microfono non consentito: abilitalo nelle impostazioni del browser.', 6000); return; }
   // 24/12: il microfono può staccarsi (cuffie tolte, un'altra app, il sistema): il registratore si ferma da solo. Prima la pillola contava ancora e «Fine» non
   // trascriveva niente. Ora una registrazione è fatta di parti, una per ogni volta che il microfono riparte (due file audio non si possono incollare).
-  type Parte = { m: Reg; pezzi: Blob[]; salvo: Promise<boolean>; chiusa: Promise<void> };
+  type Parte = { m: Reg; pezzi: Blob[]; salvo: Promise<void>; chiusa: Promise<void> };
   const parti: Parte[] = [], base = 'Lezione ' + new Date().toLocaleDateString('it-IT');
   let rec!: MediaRecorder, finito = false, pausa = false, muto = false, staccato = false;
   // v0.41.1: registrazione IN BACKGROUND: una pillola fissa in alto, puoi continuare a scrivere appunti
@@ -170,20 +201,27 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   /** Un solo avviso sul microfono: il nuovo toglie quello di prima. `ms` 0: resta finché non lo tocchi. */
   const basta = () => document.querySelectorAll<HTMLElement>('#avvisi .avviso').forEach(a => { if (/^\S+ Il microfono /.test(a.dataset.testo || '')) a.remove(); });
   const dice = (t: string, ms = 0) => { basta(); avviso(t, ms); };
+  /** Manda nell'archivio quello che è ancora solo in memoria, senza aspettare il blocco da 10 s. */
+  const scrivi = () => { if (rec.state !== 'inactive') rec.requestData(); };
+  const ferma = () => { scrivi(); rec.pause(); };
   function avvia(s: MediaStream): void {
-    const tipo = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => (window as any).MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+    // 24/12: fuori da Safari webm: in mp4 Chromium tiene in memoria un blocco intero in più (fino a 20 s persi se l'app si chiude, misurato)
+    const tipo = (/^Apple/.test(navigator.vendor) ? ['audio/mp4', 'audio/webm;codecs=opus'] : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']).find(t => (window as any).MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
     const r = new MediaRecorder(s, { ...(tipo ? { mimeType: tipo } : {}), audioBitsPerSecond: 32000 }), via = Date.now();
-    const m: Reg = { id: 'reg-' + via, nome: base + (parti.length ? ' · parte ' + (parti.length + 1) : ''), tipo: r.mimeType || tipo || 'audio/mp4', n: 0, quando: new Date().toISOString() };
-    const p: Parte = { m, pezzi: [], salvo: Promise.resolve(true), chiusa: new Promise(ok => { r.onstop = () => { s.getTracks().forEach(t => t.stop()); ok(); if (rec === r && !finito) void perso(Date.now() - via > 5000); }; }) };
+    const m: Reg = { id: 'reg-' + via, nome: base + (parti.length ? ' · parte ' + (parti.length + 1) : ''), tipo: r.mimeType || tipo || 'audio/mp4', n: 0, quando: new Date().toISOString(), lez: parti[0]?.m.id };
+    const p: Parte = { m, pezzi: [], salvo: Promise.resolve(), chiusa: new Promise(ok => { r.onstop = () => { s.getTracks().forEach(t => t.stop()); ok(); if (rec === r && !finito) void perso(Date.now() - via > 5000); }; }) };
     // K-02: blocchi scritti uno dopo l'altro, nell'ordine di arrivo
-    r.ondataavailable = e => { if (!e.data.size) return; p.pezzi.push(e.data); const d = e.data;
-      p.salvo = p.salvo.then(ok => Registrazioni.aggiungi(m, d).then(x => { if (ok && !x) avviso('⚠️ Non riesco a salvare l\'audio su questo dispositivo: non chiudere l\'app prima della trascrizione.', 7000); return ok && x; })); };
+    let detto = false; const PIENA = '⚠️ Non riesco a salvare l\'audio su questo dispositivo: non chiudere l\'app prima della trascrizione.';
+    r.ondataavailable = e => { if (!e.data.size) return; p.pezzi.push(e.data);
+      p.salvo = p.salvo.then(async () => {   // 24/12: con la memoria piena un blocco saltato lasciava un buco; ora si riprova da quello, e gli altri aspettano
+        while (m.n < p.pezzi.length) if (!await Registrazioni.aggiungi(m, p.pezzi[m.n])) { if (!detto) avviso(PIENA, 0); detto = true; return; }
+        if (detto) document.querySelectorAll<HTMLElement>('#avvisi .avviso').forEach(x => { if (x.dataset.testo === PIENA) x.remove(); }); detto = false; }); };   // tutto salvato: l'avviso non vale più
     const t = s.getAudioTracks()[0], mia = () => rec === r && !finito && r.state !== 'inactive';
     t?.addEventListener('ended', () => { if (r.state !== 'inactive') r.stop(); });
     // interruzione breve (telefonata, un'altra app): si riprende nella stessa parte quando il microfono torna
-    t?.addEventListener('mute', () => { if (!mia() || muto) return; muto = true; if (r.state === 'recording') r.pause(); stato(); dice('⚠️ Il microfono è occupato, forse da una telefonata: ora non registro. Riparto da solo appena si libera.'); });
+    t?.addEventListener('mute', () => { if (!mia() || muto) return; muto = true; if (r.state === 'recording') ferma(); stato(); dice('⚠️ Il microfono è occupato, forse da una telefonata: ora non registro. Riparto da solo appena si libera.'); });
     t?.addEventListener('unmute', () => { if (!mia() || !muto) return; muto = false; if (!pausa) r.resume(); stato(); dice('🎙 Il microfono è libero' + (pausa ? ': tocca ▶ quando vuoi.' : ': registro di nuovo.'), 5000); });
-    parti.push(p); inCorso.add(m.id); rec = r; r.start(10000);
+    parti.push(p); occupa(m.id); rec = r; r.start(10000);
   }
   /** Il registratore si è fermato da solo. `prova`: si riparte subito col microfono che c'è (non se è durato meno di 5 s: si staccherebbe all'infinito). */
   async function perso(prova: boolean): Promise<void> {
@@ -201,23 +239,23 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   const tic = setInterval(segna, 500);
   const bPausa = h('button', { type: 'button', title: 'Pausa', 'aria-label': 'Pausa', onclick: async () => {
     if (staccato) { if (!await riparti(6000)) dice('⚠️ Il microfono non risponde: controlla che sia collegato e consentito, poi riprova.', 6000); return; }
-    pausa = !pausa; if (!muto) { if (pausa) rec.pause(); else rec.resume(); } stato(); } }, '⏸');
-  const pillola = h('div.audio-pillola', { role: 'status', 'aria-label': 'Registrazione in corso' }, punto, orologio,
+    pausa = !pausa; if (!muto) { if (pausa) ferma(); else rec.resume(); } stato(); } }, '⏸');
+  const pillola = h('div.audio-pillola.registra', { role: 'status', 'aria-label': 'Registrazione in corso' }, punto, orologio,
     bPausa,
     h('button.audio-fine', { type: 'button', title: 'Fine e trascrivi', 'aria-label': 'Fine e trascrivi', onclick: () => fine(true) }, '⏹', h('span', null, 'Fine')),
     h('button', { type: 'button', title: 'Annulla la registrazione', 'aria-label': 'Annulla la registrazione', onclick: async () => { if (await chiedi('Annullare la registrazione?', [{ testo: 'Annulla e butta l\'audio', valore: 'si', pericolo: true }]) === 'si') { fine(false); avviso('Registrazione annullata.'); } } }, '🗑'));
-  radice().appendChild(pillola);
-  const avvisoUscita = () => { if (document.hidden) avviso('🎙 La registrazione continua solo con l\'app aperta: torna qui se iOS la mette in pausa.', 6000); };
+  impila(pillola);
+  const avvisoUscita = () => { if (!document.hidden) return; scrivi(); avviso('🎙 La registrazione continua solo con l\'app aperta: torna qui se iOS la mette in pausa.', 6000); };
   document.addEventListener('visibilitychange', avvisoUscita);
   function fine(usa: boolean): void {
-    if (finito) return; finito = true; Ascolta.muta = 0; inCorso.clear();
+    if (finito) return; finito = true; Ascolta.muta = 0; registra = false;
     clearInterval(tic); document.removeEventListener('visibilitychange', avvisoUscita); pillola.remove(); Schermo.tieni('registrazione', false);
     basta();
     if (rec && rec.state !== 'inactive') rec.stop();
     const D = Drive.collegato ? Drive.per() : null;
     void (async () => { for (const p of parti) {   // una trascrizione alla volta, nell'ordine; 3 s se il registratore non dice di essersi fermato
       await Promise.race([p.chiusa, new Promise(r => setTimeout(r, 3000))]); await p.salvo;
-      if (usa && p.pezzi.length) await elabora(new Blob(p.pezzi, { type: p.m.tipo }), p.m.nome, p.m.id, D); else await Registrazioni.elimina(p.m.id);
+      if (usa && p.pezzi.length) await elabora(new Blob(p.pezzi, { type: p.m.tipo }), p.m.nome, p.m.id, D, {}, p.m.n >= p.pezzi.length); else { await Registrazioni.elimina(p.m.id); libera(p.m.id); }
     } })();
   }
   Ascolta.muta = 1; Ascolta.taci();   // 24/12: la voce dell'app finirebbe nella registrazione, e si sentirebbe in aula
@@ -225,19 +263,20 @@ async function lezioneAudioUI(contesto: { titolo: string; step: string; testo: s
   void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('aul', parti[0].m.id, undefined, () => finito ? null : rec.state === 'recording' || 'pausa'), () => undefined);   // R6a B: lezione in aula
   avviso('🎙 Registro in sottofondo: continua pure a scrivere. Tocca «Fine» in basso quando la lezione finisce.', 5000);
 
-  async function elabora(b: Blob, nome: string, id?: string, D = Drive.collegato ? Drive.per() : null): Promise<void> {   // D: l'account di quando nasce la trascrizione
+  async function elabora(b: Blob, nome: string, id?: string, D = Drive.collegato ? Drive.per() : null, gia: Gia = {}, salvo = true): Promise<void> {   // D: l'account di quando nasce la trascrizione
     // la trascrizione lavora in sottofondo (pillola), poi un avviso apre la revisione
     const stato = h('span.audio-stato', null, 'Preparo…'), pill = h('div.audio-pillola.lavora.lez-parte', { role: 'status' }, h('span.audio-giro'), stato);
-    radice().appendChild(pill);
+    impila(pill); if (id) occupa(id);
     try {
-      const r = await Lezioni.processa(b, { ...contesto, titolo: contesto.titolo || nome }, t => { stato.textContent = t; });
+      const r = await Lezioni.processa(b, { ...contesto, titolo: contesto.titolo || nome }, t => { stato.textContent = t; }, gia, () => { if (id) void Registrazioni.segna(id, gia); });
       try { Tocco.clic(1); } catch (_) { /* */ } if (navigator.vibrate) navigator.vibrate([10, 60, 10]);
       svuota(pill); pill.classList.remove('lavora'); pill.classList.add('pronta');   // resta finché non la apri
       pill.append(h('button.audio-fine', { type: 'button', onclick: () => { pill.remove(); rivedi(b, nome, r, id, D); } }, '✓ Trascrizione pronta' + (r.corr.length ? ' · ' + r.corr.length + ' correzioni' : '') + ' — Rivedi'));
     } catch (e: any) {
-      stato.textContent = '⚠️ ' + (e && e.message || e) + (id ? ' · l\'audio resta salvato' : '');
-      pill.append(h('button', { type: 'button', onclick: () => { pill.remove(); void elabora(b, nome, id, D); } }, '↻ Riprova'), h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕'));
-    }
+      pill.classList.add('errore'); stato.textContent = '⚠️ ' + (e && e.message || e) + (!id ? '' : salvo ? ' · l\'audio resta salvato' : ' · l\'audio è solo in memoria. Scaricalo prima di chiudere l\'app');
+      pill.append(h('button', { type: 'button', onclick: () => { pill.remove(); void elabora(b, nome, id, D, gia, salvo); } }, '↻ Riprova'),
+        ...(id ? [h('button', { type: 'button', onclick: () => { const u = URL.createObjectURL(b); h('a', { href: u, download: nome.replace(/[\\/:*?"<>|]/g, '-') + '.' + Lezioni.estensione(b) }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); } }, 'Scarica')] : []), h('button', { type: 'button', 'aria-label': 'Chiudi', onclick: () => pill.remove() }, '✕'));
+    } finally { if (id) libera(id); }
   }
   function rivedi(b: Blob, nome: string, r: { seg: Segmento[]; corr: { i: number; prima: string; dopo: string; nota: string; ok: boolean }[] }, id?: string, D: typeof Drive | null = null): void {
     const url = URL.createObjectURL(b), player = h('audio', { controls: true, src: url, preload: 'metadata', style: { width: '100%' } }) as HTMLAudioElement;

@@ -34,9 +34,12 @@ const Proteggi = (() => {
   const elenco = (s: { audio: number; img: number; pdf: number }) => [s.audio ? n(s.audio, 'registrazione audio', 'registrazioni audio') : '',
     s.img ? n(s.img, 'immagine', 'immagini') : '', s.pdf ? n(s.pdf, 'PDF della Biblioteca', 'PDF della Biblioteca') : ''].filter(Boolean).join(', ');
 
+  /** 24/12: con una registrazione aperta non si cancella e non si cambia account: il resto della lezione andrebbe perso. '' = si può. */
+  const registra = () => document.querySelector('.audio-orologio') ? 'Stai registrando una lezione: tocca «Fine» prima.' : '';
   const modifiche = (e: string) => { const m = Drive.nonSpediti(e); return m ? n(m, 'modifica', 'modifiche') : ''; };
   /** Un account diverso da `prec` sta entrando: se qualcosa del precedente esiste solo qui, si ferma (nessuna cancellazione). */
   async function cambio(prec: string): Promise<void> {
+    if (registra()) throw Error(registra());
     // C-2 (22/12): anche le modifiche mai arrivate su Drive (offline, o fatte dopo «Esci soltanto»): prima si cancellavano senza dirlo
     const cosa = [modifiche(prec), elenco(await soloQui())].filter(Boolean).join(', ');
     if (cosa) throw Error('Solo su questo dispositivo ci sono cose di ' + prec + ' (' + cosa + '): cambiando account andrebbero perse. '
@@ -45,6 +48,7 @@ const Proteggi = (() => {
 
   /** «Esci»: ultima sincronizzazione; con «cancella» si ferma se Drive non risponde e chiede se resterebbe qualcosa solo qui. */
   async function esci(cancella: boolean): Promise<void> {
+    if (registra()) { avviso(registra(), 6000); return; }
     // U-008: l'ultima sincronizzazione anche con «Esci soltanto» (prima le modifiche in attesa restavano solo qui)
     try { await Drive.sincronizza(false); } catch (e) { console.warn('Privacy: ultima sync non riuscita', e); }
     // U-009: con la sincronizzazione non riuscita le ultime modifiche sono solo qui: «Esci e cancella» si ferma
@@ -82,5 +86,5 @@ const Proteggi = (() => {
       return fatte;
     })().finally(() => { inCorso = null; }));
   }
-  return { soloQui, elenco, cambio, esci, caricaAudio, pdfSoloQui, immagini };
+  return { registra, soloQui, elenco, cambio, esci, caricaAudio, pdfSoloQui, immagini };
 })();

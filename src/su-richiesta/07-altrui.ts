@@ -61,7 +61,8 @@ const Altrui = (() => {
     }
   }
   async function daSalvare(): Promise<string> {
-    await Privacy.conProteggi(); const q = await Proteggi.soloQui(), spento = imp().audioSuDrive === false; q.pdf = pdfDaCopiare() ? q.pdf : 0;   // non i PDF senza più un libro
+    await Privacy.conProteggi(); if (Proteggi.registra()) return 'la registrazione in corso';
+    const q = await Proteggi.soloQui(), spento = imp().audioSuDrive === false; q.pdf = pdfDaCopiare() ? q.pdf : 0;   // non i PDF senza più un libro
     const cosa = Proteggi.elenco(spento ? { ...q, audio: 0 } : q); if (cosa) return cosa;
     if (q.audio) {
       const audio = Proteggi.elenco(q); if (chiesto) return audio; chiesto = true;
