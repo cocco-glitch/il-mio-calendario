@@ -1537,3 +1537,7 @@
 ## 08:58Z
 - commit · A, 6f in locale f72e29c4 = 76793cf8 + af0b341a + 84fa4995 + bfaa3ea3. Pre-push completo da solo dalle 08:58Z, 28–30 min. CI dopo, la lancia B.
 - verifica · A, voti tolti 4ebe549f (locale): 1.500 storie su tre dispositivi, 1.409 voti tolti, 0 rientri e 0 persi (prima 173 e 156). Con un dispositivo sulla versione vecchia 30 storie perdono ancora un voto (prima 119), sempre per l’unione vecchia. +477 B, 138 oltre il tetto di app.js: aspetta E.
+
+## 09:02Z
+- commit · F cec5949b (6h, dopo 2fc56571), pre-push verde in 269 s. Chiave corretta dopo che la domanda è stata rifatta: restano 7 tentativi e ripasso al 20/01 (erano 1 e 09/01). Nomi con cifra davanti (5-ht2a, 70s, 2,3-bpg, 47,xxy) ora giusti; 5 Mg per 5 mg resta sbagliato. Banco 107 su 107, 1.302 completamenti senza chiavi rifiutate. Limite: se la risposta altrove era precedente si corregge solo il conteggio, non il ripasso. Secondo dispositivo simulato.
+- stato · prestazioni a 204 ms una volta anche da F, poi 163–176 ms in confronto alternato: soglia non toccata. È il secondo caso oggi (C 201 ms): se torna, si misura la causa.
