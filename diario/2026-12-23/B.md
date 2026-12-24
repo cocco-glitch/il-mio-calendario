@@ -1733,3 +1733,7 @@
 - verifica · C: con PDF solo sul dispositivo il tasto di oggi copia tutti quelli in attesa e ne prepara più d’uno insieme, tenendoli in memoria. Corretto. Può spiegare in parte il blocco dell’utente, non dimostrato.
 - ordine · B: escono in quest’ordine 58a6cca6, selettore di A 9a4a6bf1, «Prepara tutti» di C con il selettore unito.
 - domanda per l’utente: togliere «Deseleziona» dalla barra dei selezionati, doppione di «Fine».
+
+## 10:27Z
+- verifica · CI 51562810310 di 58a6cca6: verde 10 su 10.
+- fatto · artefatto aggiornato con 58a6cca6, versione 1798108031-c97c (10:27Z), 3 file cambiati. Main in spinta, poi il sito.
