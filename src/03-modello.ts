@@ -264,6 +264,8 @@ const Stato = (() => {
   const rec = new Map<string, Rec>();
   let gruppo: Map<string, Rec> | null = null, guastoGruppo: Error | null = null;
   const daRitentare = new Map<string, Rec>();
+  /** Ripassi con la data sbagliata (Ripassi.letta): chi legge da `prendi` e `tutti` non li vede; sync, backup e unione leggono il record com'è. */
+  const datati = (type: string) => (type === 'memoria' || type === 'statq') && typeof Ripassi !== 'undefined', letta = <T extends Rec>(r: T): T => datati(r.type) ? Ripassi.letta(r) : r;
   // P0-4 audit 17/12: un record con id e tipo validi che riparaRec non sa usare (evento senza date, versione più nuova) resta fuori
   // dalle viste ma si CONSERVA e si riscrive su Drive e nel backup (esportaTutto). Prima la sync riscriveva dati.json senza di lui.
   const opachi = new Map<string, Rec>();
@@ -523,8 +525,8 @@ const Stato = (() => {
     tutti<T extends Rec>(type: string, interi = false): T[] {
       // v0.17: indice per tipo, ricostruito solo dopo una modifica (ver). Restituisce sempre una copia.
       if (cacheVer !== ver) { perTipo.clear(); cacheVer = ver; }
-      const k = interi ? type + '*' : type; let l = perTipo.get(k);
-      if (!l) { const ok = !interi && typeof VecchieSchede !== 'undefined' ? VecchieSchede.filtro(type) : null; l = []; rec.forEach(r => { if (r.type === type && !r.deleted && (!ok || ok(r))) l!.push(r); }); perTipo.set(k, l); }
+      const k = (interi ? type + '*' : type) + (datati(type) ? ymd(new Date()) : ''); let l = perTipo.get(k);   // il giorno: una data oltre domani, domani non lo è più
+      if (!l) { const ok = !interi && typeof VecchieSchede !== 'undefined' ? VecchieSchede.filtro(type) : null; l = []; rec.forEach(r => { if (r.type === type && !r.deleted && (!ok || ok(r))) l!.push(letta(r)); }); perTipo.set(k, l); }
       return l.slice() as T[];
     },
     /**
@@ -572,7 +574,7 @@ const Stato = (() => {
     esiste(id: string): boolean { return rec.has(id); },
     prendi<T extends Rec>(id: string): T | undefined {
       const r = rec.get(id);
-      return r && !r.deleted ? (r as T) : undefined;
+      return r && !r.deleted ? letta(r as T) : undefined;
     },
     /** Salva un record aggiornando updatedAt (serve alla sincronizzazione). */
     /** `prima` = il record com'era: serve a dare un'ora ai soli campi cambiati (UnioneCampi). Per le impostazioni la trova da sé. */

@@ -189,7 +189,21 @@ const Ripassi = (() => {
     return { oggi: scadute.slice(0, posti), coda: scadute.slice(posti), fatti, minuti: Math.min(posti, scadute.length) * MIN_SCHEDA };
   }
 
-  return { W, voto, passo, recuperabilita, intervallo, ritenzione, registra, inizializza, mem, ricordo, ricordoMateria, materieConRicordo, A_RISCHIO, delGiorno, quanteAlGiorno, schedaDaProporre, dataApprendimento, MIN_SCHEDA };
+  let ieri = { t: 0, oggi: '', max: '' };
+  /** 24/12: ciò che Stato dà a chi legge un ripasso (memoria, domanda di quiz): senza i voti datati oltre domani, di quando l'orologio di un dispositivo era avanti. Prima tornavano fra anni e, per gli
+   *  argomenti, i voti nuovi non si registravano. Il record salvato non cambia finché non c'è un voto nuovo: a sbagliare può essere l'orologio di adesso. */
+  function letta<T extends Rec>(r: T): T {
+    const t = Date.now(); if (t < ieri.t || t - ieri.t > 1e3) ieri = { t, oggi: ymd(new Date(t)), max: ymd(new Date(t + 864e5)) };
+    const { oggi, max } = ieri;
+    if (r.type === 'memoria') { const m = r as unknown as Memoria, c = String(m.er).startsWith('carta:'); return UnioneMem.vista(m, oggi, max, s => intervallo(c ? Carte.forza(s) : s, ritenzione(oggi))) as unknown as T; }
+    const q = r as unknown as StatQ; if (!q.neuro || (q.neuro.ultimo || '') <= max) return r;
+    const log = q.confidenceLog || [], b = log.filter(x => ymd(new Date(x.ts)) <= max), via = log.filter(x => !b.includes(x)); let p: SrsN | null = null, g = '';
+    for (const x of b) { g = ymd(new Date(x.ts)); const { contrastivo, rimando, ...st } = Neuro.pianifica(p, x.livelloCertezza, x.corretto, g, ritenzione(g)); void contrastivo; void rimando; p = st; }
+    if (p && p.due > oggi && via.some(x => !x.corretto)) p.due = oggi;
+    return { ...r, ...(g ? { ultima: g } : {}), neuro: p || { ...q.neuro, ultimo: piu(oggi, -1), due: oggi } };
+  }
+
+  return { letta, W, voto, passo, recuperabilita, intervallo, ritenzione, registra, inizializza, mem, ricordo, ricordoMateria, materieConRicordo, A_RISCHIO, delGiorno, quanteAlGiorno, schedaDaProporre, dataApprendimento, MIN_SCHEDA };
 })();
 
 /** Trova una scheda dei pacchetti dal suo id (per aprirla dai ripassi). */

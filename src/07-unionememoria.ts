@@ -36,15 +36,16 @@ const UnioneMem = (() => {
     const out: Voce[] = []; for (let i = f; i >= 0; i = da[i]) out.unshift(p[i]); return out;
   }
   const davanti = (l: Voce[], buoni: Voce[]) => l.filter(x => !buoni.includes(x)).concat(buoni);
-  /** Una memoria come sarebbe senza i ripassi non credibili (oltre `max` = domani, un giorno per i fusi); undefined se non ne resta nessuno. `iv` = giorni fino al prossimo ripasso, dalla stabilità.
-   *  Se il voto scartato era «Ripeti» torna oggi. Solo da leggere: ciò che si salva parte dal record vero. Test: orologio_avanti.py */
-  function vista<T extends Memoria>(r: T, oggi: string, max: string, iv: (s: number) => number): T | undefined {
-    const m = r as unknown as M, g = m.log as unknown as Voce[]; if ((m.ultimo || '') <= max && (!Array.isArray(g) || g.every((x, i) => !i || g[i - 1]?.[0] <= x?.[0]))) return r;   // quasi sempre: niente da fare
-    const l = log(m), b = credibili(l, max), f = b[b.length - 1]; if (!f) return l.length ? undefined : r;
-    if (f[0] === m.ultimo) return r;   // già salvata senza quei voti
-    const u = rigioca(b); if (!u) return r;
-    const via = l.filter(x => !b.includes(x)), d = new Date(Date.parse(f[0]) + (f[1] === 1 ? 0 : iv(m.n > l.length ? corretto(m, rigioca(l), u).s : u.s)) * 864e5).toISOString().slice(0, 10);
-    return { ...r, ...(m.n > l.length ? corretto(m, rigioca(l), u) : { d: u.d, s: u.s }), ultimo: f[0], due: via[via.length - 1][1] === 1 && d > oggi ? oggi : d } as T;
+  /** Una memoria come sarebbe senza i ripassi non credibili (oltre `max` = domani, un giorno per i fusi). `iv` = giorni fino al prossimo ripasso, dalla stabilità. Se il voto scartato era «Ripeti»,
+   *  o non resta nessun ripasso, torna oggi. Il registro resta intero, i voti scartati davanti. La usa Ripassi.letta. Test: orologio_avanti.py, orologio_ripassi.py */
+  function vista<T extends Memoria>(r: T, oggi: string, max: string, iv: (s: number) => number): T {
+    const m = r as unknown as M, g = m.log as unknown as Voce[], avanti = (m.ultimo || '') > max;
+    if (!avanti && (!Array.isArray(g) || g.every((x, i) => !i || g[i - 1]?.[0] <= x?.[0]))) return r;   // quasi sempre: niente da fare
+    const l = log(m), b = credibili(l, max), f = b[b.length - 1], via = l.filter(x => !b.includes(x)), u = f && rigioca(b), reg = { ...r, log: via.concat(b) }, piu = (g: string, n: number) => new Date(Date.parse(g) + n * 864e5).toISOString().slice(0, 10);
+    if (f ? f[0] === m.ultimo : !avanti) return reg as T;   // già salvata senza quei voti
+    if (!u) return { ...reg, ultimo: f ? f[0] : piu(oggi, -1), due: oggi, ...(f ? { ...Fsrs.esposizione(), esposto: true } : {}) } as T;
+    const st = m.n > l.length ? corretto(m, rigioca(l), u) : { d: u.d, s: u.s }, d = piu(f![0], f![1] === 1 ? 0 : iv(st.s));
+    return { ...reg, ...st, ultimo: f![0], due: via.some(x => x[0] > max && x[1] === 1) && d > oggi ? oggi : d } as T;
   }
   /** Stato salvato + ciò che cambia tra il log salvato (q) e quello unito (u). */
   const corretto = (x: { d: number; s: number } | null | undefined, q: Gioco | null, u: Gioco): { d: number; s: number } =>
