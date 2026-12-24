@@ -2712,3 +2712,6 @@
 
 ## 22:31Z
 - 22:31Z D: causa di B3 confermata; elenco di altre letture in due passi (6h.22).
+
+## 22:31Z
+- UTENTE: «fai la completa» (40 domande, circa 770.000 token). Parte dopo il sì di D a N53.
