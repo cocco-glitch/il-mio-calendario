@@ -1621,3 +1621,7 @@
 ## 09:45Z
 - commit · C 6c3c2c12 (N32, flashcard dell’argomento dalla voce 🔁) sopra 9f1c4b65, in spinta coi controlli completi. 27 controlli verdi, 9 rossi sul codice di prima; app.js 342 B liberi. Test cambiati in modo dichiarato: piano_ricetta A1 (scelta dell’utente) e studio_accensione B3 (attesa più precisa, rosso anche su 9f1c4b65 con un avviso già a schermo).
 - stato · CI della 6f alle 09:45Z: 5 gruppi su 10 verdi, 0 rossi.
+
+## 09:48Z
+- verifica · CI completa della 6f 51556130641: verde, 10 su 10. SÌ di D: condizioni dell’utente soddisfatte.
+- fatto · artefatto aggiornato a 1798105675-1727 (solo app.js; 366 file su 366 confrontati). main portato a f72e29c4 in locale, pre-push in corso, poi sito e confronto.
