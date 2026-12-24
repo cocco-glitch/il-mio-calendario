@@ -1516,3 +1516,7 @@
 
 ## 08:43Z
 - fatto · A, in locale nella 6f: i 5 test sono tornati in elenco e verdi; nuovo controllo in cricchetti.mjs, rosso sulla lista di 76793cf8 e verde ora. I «pre-push verde» di 6c, 6d e 6e non comprendevano quei 5: li copre il giro a parte di B e C. La 6f aspetta solo bfaa3ea3 di C.
+
+## 08:46Z
+- UTENTE: «sì, confermo testi e schermate, A può iniziare». Vale per recupero delle carte sostituite e «Annulla» dell’ultimo voto; la messa online chiede un ok a parte.
+- ordine · A: 6f appena arriva C, poi recupero (scade l’08/01), poi «Annulla»; niente tetti alzati, serve lo spostamento di E.
