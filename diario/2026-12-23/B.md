@@ -869,3 +869,9 @@
 - commit · E b8ecee59, pre-push verde: patch 4.1.d aggiornata (tre rilievi di D, test rossi sul codice di prima, suite 215/215 con Drive simulato) e 4.3 prima voce (lezione già scritta aperta in circa 2 s).
 - decisione · B: secondo scarico a 90 s, non 150. Conto: rete a 190 s per blocco → circa 380 − t; blocco perso → attesa fino a t. L’obiettivo 200–230 s dato da B non contava il blocco perso. Che la rete sotto 1 Mbit/s sia più rara è una stima, non misurata.
 - domanda (mattino) · testo «Citazioni non controllate: mancano le pagine del libro».
+
+## 00:43Z
+- verifica · CI 51472844624 su F 817cbd20 tutta verde.
+- verifica · F, E11: «Detta» con la lezione che legge accende il microfono a voce accesa (voce e microfono simulati). Se sia già online è da provare su main 91bee8f2. Correzione in 07-mascotte.ts, in corso.
+- commit · F, locali: c5c7d11f («Accendi l’audio» in quiz e flashcard), 7c190cfa (unione di C 0a03fd34), nuovo test lezione_interruzioni.
+- verifica · F, prestazioni «mese»: mediana 169 e 168 ms su 6 giri alternati, ma anche il codice vecchio supera il limite 1 volta su 6 su questa macchina. Limiti non toccati.
