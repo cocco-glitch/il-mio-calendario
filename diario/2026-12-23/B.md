@@ -1500,3 +1500,6 @@
 
 ## 08:34Z
 - verifica · A su main 91bee8f2: con il titolo di una voce del piano mancante, null o numero, Mese, Giorno e Agenda non si disegnano; Oggi regge. Corretto nella 6g: nessun errore, il piano resta visibile. «Ricalcola» su un piano senza data d’esame dà errore e lascia il piano vecchio.
+
+## 08:35Z
+- stato · A, schizzi a 360 px pronti con dati inventati (immagine nella chat di A). Recupero: riga «2 carte sostituite per errore» in Flashcard, foglio «Carte sostituite» con «Rimetti» e «Lascia così». «Annulla «Di nuovo»» sotto i voti, solo per l’ultimo voto e a ripasso aperto. Testi portati all’utente, nessun codice prima del sì.
