@@ -97,5 +97,7 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 - Doppio tocco su Preparazione, «Studia ora», Crea, Nuova mappa o Nuova simulazione: si aprono due fogli uguali, chiudi quello sopra (C, in corso). Dopo l'esame le voci del piano restano «in ritardo»; «Nessun esame in arrivo» anche con l'esame di un piano vicino (corretti da C, da verificare).
 
+- **Tabelle scambiate:** se nella pagina ci sono due o tre tabelle in colonna con la didascalia **sopra**, l'app può mostrare la 3.2 al posto della 3.1. Visto su PDF di prova, non sui tuoi libri. Per ora controlla che numero e contenuto corrispondano. Corretto da E, va nella 6c.
+
 ## 6. Non provato da nessuno
 iPhone e iPad veri, Safari vero (solo il motore), schermo bloccato, VoiceOver, due dispositivi veri, Drive vero, memoria piena vera.

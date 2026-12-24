@@ -1200,3 +1200,9 @@
 ## 04:47Z
 - verifica · C, N25 doppio tocco su claude/piano-numeri (con N23 e N24, sopra c94333c4): 116 pulsanti di 9 schermate, fogli doppi 12 → 0; pre-push in corso, nessuna CI. «Inizia» in Oggi non era un doppione: il secondo tocco cadeva su «Preparazione».
 - errore · C: la prima versione del test non provava nulla (il ritardo bloccava anche il secondo tocco); rifatta, 7 controlli rossi sul codice di prima e 0 su quello nuovo.
+
+## 04:49Z
+- errore · E, già online: con due o tre tabelle in colonna e didascalia sopra, l’app può abbinare la tabella sbagliata (lezione, quiz, immagini mandate a Claude); pagine ruotate senza figure, pagine rifilate con figura tagliata. Visto su PDF di prova di E, frequenza nei libri veri ignota.
+- commit · E 47b0c51c, pre-push verde: 20 casi IT ed EN, 7 rossi prima e 0 dopo.
+- decisione · B: la sola parte delle figure si anticipa nella 6c (provato con merge-tree: entra pulita su e1ce2307 e 38408f18; conflitti solo nella guida, in «Chiedi a Wind» e in un documento). A aspetta C ed E fino alle 05:20Z.
+- verifica · E, regola delle unità: riscritture in più 0 su 72 spiegazioni vere, limite al 95% circa 4 ogni 100, cioè al massimo circa 13.000 token (stima).
