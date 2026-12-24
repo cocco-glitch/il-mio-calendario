@@ -3,7 +3,7 @@
 # Pacchetti sintetici nello schema 0.58; con REALI=<cartella> usa i file veri (b33v.json … b43v.json).
 import os, re, json, http.server, threading, functools
 from playwright.sync_api import sync_playwright
-from comune import servi, ruolo_url
+from comune import servi, ruolo_url, attesa
 RADICE = os.environ.get('IMC_TEST_DIST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 http.server.SimpleHTTPRequestHandler.protocol_version = 'HTTP/1.1'
 srv, _ = servi(RADICE)
@@ -74,7 +74,7 @@ with sync_playwright() as p:
     importa('3.3', ('step-3', 'piano', OGGI))
     # R15 U-122: prima «… or bool(REALI)» (coi file veri il controllo spariva). Ora il numero atteso viene dal pacchetto importato
     nq = len(FILES['f33']['quiz'])
-    ok('✓ %d domande in Banca' % nq in pg.inner_text('.foglio'), 'esito: %d domande in Banca' % nq)
+    ok(attesa(pg.locator('.foglio', has_text='✓ %d domande in Banca' % nq).wait_for, timeout=8000), 'esito: %d domande in Banca' % nq)
     ok(pg.locator('#avvisi .avviso', has_text='Bio 3.3 →').get_by_role('button', name='Apri', exact=True).count() == 1, 'avviso «📥 Bio 3.3 → …» con il pulsante «Apri» (R16)')
     x = pg.evaluate(CONTA, 'B3.3')
     ok(x == {'corsi': ['step-3'], 'voci': ['piano@' + OGGI]}, 'B3.3 dentro step-3 e nel piano spostato a oggi, una volta sola: %s' % x)

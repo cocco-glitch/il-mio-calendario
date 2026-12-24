@@ -42,13 +42,13 @@ with sync_playwright() as p:
     pg = apri(); X = "Stato.salva({ id: 'e1', type: 'evento', updatedAt: 0, titolo: 'Prova', inizio: '2027-01-02T10:00', fine: '2027-01-02T11:00' })"
     SCRIVI = "() => { document.querySelector('#zz')?.remove(); const e = document.createElement('p'); e.id = 'zz'; document.body.append(e); window.__t = []; const t0 = performance.now(); new MutationObserver(() => __t.push([e.textContent, Math.round(performance.now() - t0)])).observe(e, { childList: true }); void " + X + "; seSalvato(e, 'Fatto.'); }"
     ms = []
-    for _ in range(20): pg.evaluate(SCRIVI); pg.wait_for_function("() => __t.length > 0"); ms.append(pg.evaluate("__t[0]"))
-    v = sorted(x[1] for x in ms); ok(all(x[0] == 'Fatto.' for x in ms) and v[10] <= 100, 'S disco libero: «Fatto.» in %d ms (mediana di 20, massimo %d)' % (v[10], v[-1]))
+    for _ in range(20): pg.evaluate(SCRIVI); pg.wait_for_function("() => __t.length > 1"); ms.append(pg.evaluate("__t"))
+    v = sorted(x[1][1] for x in ms); ok(all([y[0] for y in x] == ['…', 'Fatto.'] for x in ms) and v[10] <= 100, 'S disco libero: un messaggio appena nato dice «…» (mai vuoto), poi «Fatto.» in %d ms (mediana di 20, massimo %d)' % (v[10], v[-1]))
     disco(pg, 'pieno'); pg.evaluate(SCRIVI); a = attesa(pg.wait_for_function, "() => document.querySelector('#zz').textContent === 'Non ancora salvato'", timeout=3000); disco(pg)
     ok(a and attesa(pg.wait_for_function, "() => document.querySelector('#zz').textContent === 'Fatto.'", timeout=15000), 'S disco pieno: «Non ancora salvato», poi si corregge da sé (%s)' % pg.evaluate('__t'))
     disco(pg, 'muto'); pg.evaluate(SCRIVI); a = attesa(pg.wait_for_function, "() => document.querySelector('#zz').textContent === 'Non ancora salvato'", timeout=7000); t = pg.evaluate('__t'); disco(pg)
-    ok(a and 3500 < t[0][1] < 6000 and attesa(pg.wait_for_function, "() => document.querySelector('#zz').textContent === 'Fatto.'", timeout=5000), 'S disco muto: dopo %s ms lo dice, e si corregge quando risponde' % (t and t[0][1]))
-    disco(pg, 'pieno'); pg.evaluate(SCRIVI); attesa(pg.wait_for_function, "() => __t.length > 0"); pg.evaluate("() => { document.querySelector('#zz').textContent = 'Altro'; }"); disco(pg); attesa(pg.wait_for_function, "() => !Stato.nonSalvati", timeout=15000); pg.evaluate("() => new Promise(r => setTimeout(r, 1300))")
+    ok(a and t[0][0] == '…' and t[0][1] < 1000 and 3500 < t[-1][1] < 6000 and attesa(pg.wait_for_function, "() => document.querySelector('#zz').textContent === 'Fatto.'", timeout=5000), 'S disco muto: «…» subito, dopo %s ms lo dice, e si corregge quando risponde' % (t and t[-1][1]))
+    disco(pg, 'pieno'); pg.evaluate(SCRIVI); attesa(pg.wait_for_function, "() => __t.length > 1"); pg.evaluate("() => { document.querySelector('#zz').textContent = 'Altro'; }"); disco(pg); attesa(pg.wait_for_function, "() => !Stato.nonSalvati", timeout=15000); pg.evaluate("() => new Promise(r => setTimeout(r, 1300))")
     ok(pg.inner_text('#zz') == 'Altro', 'S se intanto un altro messaggio prende il posto, non lo copre (%s)' % pg.inner_text('#zz')); ok(not pg.errs, 'S nessun errore di pagina %s' % pg.errs[:2]); pg.context.close()
 
     # ---------- B: ciò che resta scritto nella schermata ----------

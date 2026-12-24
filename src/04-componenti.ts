@@ -247,6 +247,7 @@ function avviso(testo: string, durataMs = 4000, alTocco?: () => void, azioni?: {
 function seSalvato(dove: HTMLElement | ((t: string) => void), si: string): void {
   let mio = typeof dove === 'function' ? '' : dove.textContent;
   const di = (t: string) => { if (t === mio) return; if (typeof dove === 'function') dove(mio = t); else if (dove.textContent === mio) dove.textContent = mio = t; };
+  if (mio === '' && typeof dove !== 'function') di('…');   // 24/12: un messaggio appena nato non resta vuoto mentre il disco scrive
   const no = () => di('Non ancora salvato'), tardi = setTimeout(no, 4000);
   const guarda = (): void => { clearTimeout(tardi); if (Stato.nonSalvati) { no(); setTimeout(guarda, 1000); } else di(si); };
   void Stato.scritto().then(guarda);
