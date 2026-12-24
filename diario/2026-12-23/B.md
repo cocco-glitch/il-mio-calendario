@@ -2572,3 +2572,6 @@
 
 ## 20:39Z
 - 20:39Z A: motore-piano 4bd0717d su GitHub, pre-push verde in 183 s; CI lanciata. «Libro eliminato» 93689689 in locale.
+
+## 20:40Z
+- 20:39Z F: 7 prove da scrivere sulla voce, 0 su registrazione e quiz. Da portare all'utente: 3.3.b, 3.3.o, minuti di studio gonfiati prima della correzione.
