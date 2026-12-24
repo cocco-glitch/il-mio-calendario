@@ -20,8 +20,9 @@ Sostituisce la versione di `04e3b41b`, che perdeva le figure lente con la voce a
 **Conflitti probabili:** `test/tutti.sh` (elenco dei test), `NOVITA` in `07-aiuti.ts` (si tengono tutte e due le parti, al massimo 12 righe),
 `07-lezionevoce.ts` con la testa di F (qui si aggiunge solo l'attesa delle miniature, al massimo 2 s, prima di leggere).
 
-**Rete lenta** (simulata): mai più di due scarichi vivi dello stesso blocco. «Prova di nuovo» si riattacca a quello in arrivo; un secondo parte solo quando il
-primo ha 150 s o fallisce. A 1 Mbit/s si apre senza scaricare da capo; un blocco che da solo chiede 190 s si apre in 233 s (prima 395 s e 5 scarichi, misura di D).
+**Rete lenta e blocco perso.** Mai più di due scarichi vivi dello stesso blocco. «Prova di nuovo» si riattacca a quello in arrivo; il secondo parte quando il primo
+ha 90 s (`SECONDO_SCARICO`) o fallisce. Con t = inizio del secondo, un blocco che da solo chiede 190 s si apre a 380 − t, uno perso a t. Misurato in tempo vero con
+Drive simulato: 290 s con due tocchi, 90 s con un tocco. Prima il blocco da 190 s chiedeva 395 s e 5 scarichi (misura di D). A 1 Mbit/s il blocco dura 96 s: il
+secondo parte 6 s prima della fine e non serve.
 
-**Limiti:** connettore Drive, voce e AI simulati. Se un blocco va perso ma il resto di Drive risponde, da fuori sembra lento: «Prova di nuovo» può aspettare
-fino a 150 s dalla prima richiesta prima di chiederlo ancora. Se invece resta muto anche un elenco, lo richiede subito.
+**Limiti:** connettore Drive, voce e AI simulati. Se intanto resta muto anche un elenco, il blocco si richiede subito: scritto, senza un test suo.

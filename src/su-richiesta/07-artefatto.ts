@@ -411,15 +411,17 @@ const Artefatto = (() => {
    *  20 s per elenchi e metadati. Le scritture no: scadute qui, su Drive potrebbero essere riuscite. `scadute`: chi richiede subito la stessa cosa (un secondo
    *  tentativo interno) non aspetta un altro minuto. */
   type Viva = { r: Promise<RispMcp>; vecchia: Promise<unknown>; basta: () => void };
+  /** Quando parte il secondo scarico dello stesso blocco. Prima: un blocco perso si recupera prima. Dopo: uno solo lento finisce prima (due insieme vanno a metà velocità). */
+  const SECONDO_SCARICO = 90e3;
   const scadute = new Map<string, number>(), vive = new Map<string, Viva[]>(); let muto = 0;
   /** Un contenuto: chi lo chiede mentre sta già arrivando si riattacca a quello, anche dopo una scadenza («Prova di nuovo»): su rete lenta un secondo scarico
-   *  dimezza la velocità del primo. Se è persa o solo lenta da qui non si vede: quando ha 150 s, o fallisce, se ne chiede un'altra e vale la prima che arriva.
+   *  dimezza la velocità del primo. Se è persa o solo lenta da qui non si vede: quando ha SECONDO_SCARICO, o fallisce, se ne chiede un'altra e vale la prima che arriva.
    *  Mai più di due vive, per quante volte si prema; una non conta più dopo 5 minuti, o se intanto è rimasto muto anche un elenco (Drive tutto fermo). */
   function scarica(k: string, chiedi: () => Promise<RispMcp>, serve: () => boolean): Promise<RispMcp> {
     const tutte = () => vive.get(k) || [], l = tutte(), mai = new Promise<never>(() => undefined);
     const nuova = () => {
       let v = 0; const r = chiedi(), via = () => { x.basta(); vive.set(k, tutte().filter(y => y !== x)); }, f = setTimeout(() => via(), 300e3),
-        x: Viva = { r, vecchia: new Promise(ok => { v = setTimeout(ok, 150e3); }), basta: () => { clearTimeout(v); clearTimeout(f); } };
+        x: Viva = { r, vecchia: new Promise(ok => { v = setTimeout(ok, SECONDO_SCARICO); }), basta: () => { clearTimeout(v); clearTimeout(f); } };
       vive.set(k, [...tutte(), x]); r.catch(via); return r;
     };
     if (!l[0]) return nuova();
