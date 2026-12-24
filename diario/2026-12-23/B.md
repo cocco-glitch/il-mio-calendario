@@ -2141,3 +2141,6 @@
 ## 14:57Z
 - UTENTE: «ricorda di usare sempre la to do list che ci siamo detti per dare un urgenza diversa alle task che sennò vanno perse».
 - DA-FARE.md: nuova sezione «ADESSO» in cima, a quattro livelli, e regola 8: ogni voce nuova entra in lista nello stesso commit. Numerate le voci che stavano solo nel diario (N40–N48) e aggiunta la revisione completa di «aggiungere materiali» (6g.1.e).
+
+## 14:58Z
+- Handoff su Drive riscritto (§1 stato, §2 lista a quattro urgenze con gli stessi numeri), 17.798 byte. Id nuovo 1047nwEkC6gMtWQrJphsNQO7IMdbYM_mU; il precedente resta come «(vecchio 24-12 a)».
