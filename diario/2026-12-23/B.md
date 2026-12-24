@@ -2739,3 +2739,6 @@
 
 ## 22:53Z
 - 22:52Z CI verde su bf06064c. 145a0389 di E in arrivo per il sito.
+
+## 22:55Z
+- UTENTE: anello tratteggiato sì; Wind in chat resta com'è; icona della barra più fedele; vuole una sessione dedicata. Incarico di G scritto.

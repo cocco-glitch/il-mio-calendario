@@ -50,3 +50,18 @@ Barra a 5 voci: **Home, Studio, Biblioteca, Wind, Impostazioni**. Calendario int
 - Anello del giorno: rosso all'inizio, poi giallo, poi verde; giorno chiuso = cerchio verde pieno. Soglie proposte da B: rosso sotto il 40%, giallo fino al 75%, verde oltre. L'arco dice la quota anche senza colori.
 - Troppe voci: l'utente lascia decidere a B. Scelta: argomenti a LISTA, divisi in Adesso / Prossimi 3 / Fatti (chiuso); giorni a RAMI, al massimo 7: oltre, le fatte diventano un ramo solo e i ripassi un altro (11 voci = 5 rami).
 - Da decidere: giorno passato con zero fatte (anello vuoto o segno); Impostazioni come ingranaggio.
+
+## Quarta bozza, 24/12 notte (deciso dall'utente)
+- Giorno passato con zero fatte: anello TRATTEGGIATO.
+- Chat: Wind resta quello di adesso, a colori, e segue le impostazioni di aspetto. L'icona a linea vale SOLO per la barra: punte più piccole e occhi più grandi, più vicina all'originale.
+- Lista o rami: approvata l'ipotesi di B (argomenti a lista con gruppi, giorni a rami fino a 7).
+- L'utente crea una sessione nuova solo per questo. Identità: G · Interfaccia, vedi sotto.
+
+## G · Interfaccia: incarico
+- Che cosa fa: sviluppa N59, cioè prototipo da toccare (HTML con dati inventati), schizzi, testi, percorso dell'utente, prova con 5 studenti. Generatori in progetti/un-solo-cervello/.
+- Che cosa NON fa prima dell'11/01: niente righe in src/ o public/ dell'app, niente pubblicazioni sul sito o sull'artefatto dell'app. Dopo l'11/01 il codice parte solo col sì dell'utente.
+- Legge prima: questo file, diario/DA-FARE.md (N59, N57, N58, gruppo 8), CONSTRAINTS.md.
+- Regole: schizzo a 360 px, 414 px e iPad, tema chiaro e scuro, testo grande; bersagli di 44 px; al massimo 7 voci per menu; niente significato affidato solo al colore; i materiali che esistono oggi devono avere tutti un posto (inventario prima del disegno).
+- Coordina B: G chiede a B prima di toccare file di altri; spinge solo sul ramo della sua sessione.
+- Primo passo: inventario di tutte le schermate e i pulsanti di oggi, con il posto nuovo di ciascuno e quelli senza posto. Poi prototipo.
+- Domande ancora aperte: Impostazioni come ingranaggio in alto; livelli della scala Biologia → La cellula → Le membrane.
