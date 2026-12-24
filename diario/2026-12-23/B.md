@@ -1617,3 +1617,7 @@
 - UTENTE: nella Biblioteca della PWA compare «can’t find variable: Cartelle»; vuole mettere lì i PDF delle lezioni e collegarli.
 - errore · N34, riprodotto da B: app.js di prima delle cartelle con i moduli della 6e dà «Cartelle is not defined»; con la 6e intera nessun errore, file del sito giusti. Causa: il service worker nuovo serve i suoi moduli a una pagina ancora in memoria con l’app vecchia. Sulla 6e verdi importaparti, cartelle_vista, u052, u178, lezioni_biblioteca.
 - ordine · F lo corregge subito, prima dei quiz. C 9f1c4b65 su GitHub, pre-push verde in 158 s: D la prova.
+
+## 09:45Z
+- commit · C 6c3c2c12 (N32, flashcard dell’argomento dalla voce 🔁) sopra 9f1c4b65, in spinta coi controlli completi. 27 controlli verdi, 9 rossi sul codice di prima; app.js 342 B liberi. Test cambiati in modo dichiarato: piano_ricetta A1 (scelta dell’utente) e studio_accensione B3 (attesa più precisa, rosso anche su 9f1c4b65 con un avviso già a schermo).
+- stato · CI della 6f alle 09:45Z: 5 gruppi su 10 verdi, 0 rossi.
