@@ -1122,3 +1122,8 @@
 ## 03:41Z
 - verifica · E, lezione_figure_voce «S spenta» rosso a caso, 2 su 3 da lui ad app non modificata: misurava prima del tocco. Corretto, 16 su 16 (9c502d35, soli test). Entra nella 6 solo se la CI in corso cade lì, se no nella testa dopo.
 - commit · E d3cc1bf7: le figure aspettano che la domanda a Wind sia chiusa (4.3.a), per la 7.
+
+## 03:41Z
+- verifica · D, C c94333c4: SÌ a CI verde. Flashcard: domande simili 20 danni su 24 → 0; diverse solo per segni o accenti 9 su 11 → 3. Restano casi rari già online: carta modificata e poi riscritta com’era, CO/Co, stessa domanda con altra risposta (0ca1681b di A, dopo la 6). Incrocio figura in ritardo × due flashcard da Wind: 0 difetti.
+- verifica · D, patch di E: SÌ per l’app; tre buchi nei test (attesa di 2 s non controllata), a E per la 7.
+- decisione · B: c94333c4 non cambia se la CI è verde; la patch di soli test va dopo.

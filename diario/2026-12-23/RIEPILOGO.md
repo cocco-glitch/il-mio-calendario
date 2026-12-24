@@ -12,7 +12,7 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | 1–3 Piano: ultimi giorni, campi, virgola | `piano-numeri` `0a03fd34` | 51469571416 verde | sì | ☐ pronta |
 | 4 Wind che legge | `epic-mayer-d64pzp` `817cbd20` | 51472844624 verde | sì | ☐ pronta |
 | 5 Chiedi a Wind, salvataggio | `fervent-rubin-eg8l0r` `952c20c1` | 51485857535 verde (la prima era rossa, corretta) | sì | ☐ pronta |
-| 6 Resto del piano, lezione ferma | `piano-dopo` `c94333c4` (con la correzione delle flashcard) | 51501147362 in corso (la prima era rossa: due difetti veri, corretti) | in corso sulle ultime due correzioni | aspetta |
+| 6 Resto del piano, lezione ferma | `piano-dopo` `c94333c4` (con la correzione delle flashcard) | 51501147362 in corso (la prima era rossa: due difetti veri, corretti) | sì | aspetta la CI |
 | 7 Figure automatiche | `focused-dirac-bozn5q` | da lanciare | — | in corso |
 
 La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima del 06/01**.
@@ -81,6 +81,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 - **Una registrazione oltre circa 105 minuti non si trascrive** («file troppo grande da dividere»); l'audio resta salvato (F, in corso). **Fino alla correzione: ferma e ricomincia ogni ora**, per esempio durante la pausa.
 - Due registrazioni insieme: la voce può tornare mentre la seconda registra, e l'elenco offre di **buttare quella in corso** (corretto da F, da verificare).
 - Dati cancellati che un'altra scheda aperta può riscrivere (corretto, in fondo al treno).
+
+**Flashcard nella 6, casi rari che restano (corretti dopo):** se modifichi una domanda e poi riscrivi quella di prima come carta nuova, la modificata sparisce; lo stesso per domande diverse solo per maiuscole o accenti (CO/Co) e per la stessa domanda con un'altra risposta.
 
 **Difetto noto della 6, non bloccante:** se una figura arriva in ritardo mentre fai una domanda a Wind, la pagina si sposta e la risposta può uscire dallo schermo: scorri per ritrovarla. Corretto nella 7.
 
