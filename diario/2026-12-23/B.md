@@ -1118,3 +1118,7 @@
 ## 03:40Z
 - errore · F, già online, riprodotto in Chromium: registrazione oltre 24 MB (circa 105 minuti a 32 kbit/s) apre tutto in memoria (1,6 GB) e dà «file troppo grande da dividere», zero chiamate a Groq. L’audio resta salvato. Su iPhone non provato. Precedenza a F.
 - commit · F: unione con C c94333c4 in locale, pre-push in corso, poi CI.
+
+## 03:41Z
+- verifica · E, lezione_figure_voce «S spenta» rosso a caso, 2 su 3 da lui ad app non modificata: misurava prima del tocco. Corretto, 16 su 16 (9c502d35, soli test). Entra nella 6 solo se la CI in corso cade lì, se no nella testa dopo.
+- commit · E d3cc1bf7: le figure aspettano che la domanda a Wind sia chiusa (4.3.a), per la 7.
