@@ -1984,7 +1984,7 @@ await t('Divisione del chunk: motore-studio.js non usa la creazione, strumenti-q
   vero(/caricaChunk\('quiz-sessione\.js',\(\)=>typeof SessioneQuiz/.test(leggi('su-richiesta/07-studiaoraui.ts')), 'ripresa del quiz su richiesta tramite il checkpoint esistente');
   vero(/caricaChunk\('quiz-configura\.js', \(\) => typeof configuraQuizComposto/.test(leggi('su-richiesta/07-componiquiz.ts'))
     && nelChunk('quiz-configura.js', '07-configuraquiz.js') && /posto\.has\(f\)/.test(bm), 'configurazione del quiz caricata dal proprio chunk quando si apre il foglio');
-  for (const [f, re] of [['07-studiaora.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.scegli\(\)\)/], ['07-cattura.ts', /caricaMotoreStudio\(\)\.then\(\(\) => (?:\{\s*if \(ancoraValido\(\)\) return )?FineQuizUI\.dopo/], ['07-extra.ts', /caricaMotoreStudio\(\)\.then\(\(\) => \{ if \(el\.isConnected/], ['07-pianiai.ts', /await caricaMotoreStudio\(\); const c = Copertura/], ['07-quizapp.ts', /if \(focus\) caricaMotoreStudio\(\)/], ['08-viste.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.preferenze/], ['09-main.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.studia\(true\)\)/]]) {
+  for (const [f, re] of [['07-studiaora.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.scegli\(\)\)/], ['07-cattura.ts', /caricaMotoreStudio\(\)\.then\(\(\) => (?:\{\s*if \(ancoraValido\(\)\) return )?FineQuizUI\.dopo/], ['07-extra.ts', /caricaMotoreStudio\(\)\.then\(\(\) => \{ if \(el\.isConnected/], ['07-pianiai.ts', /await caricaMotoreStudio\(\); const c = Copertura/], ['su-richiesta/07-editordomanda.ts', /if \(focus\) caricaMotoreStudio\(\)/], ['08-viste.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.preferenze/], ['09-main.ts', /conMotoreStudio\(\(\) => StudiaOraUI\.studia\(true\)\)/]]) {
     const s = leggi(f);
     vero(re.test(s), f + ': percorso di studio senza la creazione');
     if (f === '07-cattura.ts') vero(!/conStrumentiQuiz\(|caricaStrumentiQuiz\(|caricaChunk\('strumenti-quiz\.js'/.test(s), f + ': nessun caricamento della creazione');
@@ -2391,7 +2391,7 @@ await t('L4-a: una sola regola «la giusta è la più lunga» in Locale (4 copie
   // sottrazione: soglie in un posto solo, le copie usano Locale
   const tutti = fs.readdirSync(SRC).filter(f => f.endsWith('.ts')).map(f => [f, leggiS(f)]).concat(fs.readdirSync(path.join(SRC, 'su-richiesta')).filter(f => f.endsWith('.ts')).map(f => ['su-richiesta/' + f, leggiS('su-richiesta/' + f)]));
   eq(tutti.filter(([, x]) => /rapporto:\s*1\.65|biasRapporto|function correttaLunga/.test(x)).map(([f]) => f), ['07-locale.ts'], 'soglie e regola solo in Locale');
-  vero(/Locale\.correttaLunga\(/.test(leggiS('su-richiesta/07-validatore.ts')) && /Locale\.correttaLunga\(/.test(leggiS('07-quizapp.ts')), 'Validatore ed editor delle domande usano Locale.correttaLunga');
+  vero(/Locale\.correttaLunga\(/.test(leggiS('su-richiesta/07-validatore.ts')) && /Locale\.correttaLunga\(/.test(leggiS('su-richiesta/07-editordomanda.ts')), 'Validatore ed editor delle domande usano Locale.correttaLunga');
   vero(/Locale\.REGOLA_LUNGA/.test(leggiS('su-richiesta/07-cervelloquiz.ts')) && /Locale\.REGOLA_LUNGA/.test(leggiS('su-richiesta/07-domandelezione.ts')), 'stessa frase nel prompt del motore e della lezione');
   const lz = leggiS('su-richiesta/07-lezione.ts');
   vero(/Locale\.lungheDaRiparare\(/.test(lz) && /\(d\.nonConta \? \[\] : d\.esiti/.test(lz), 'lezione: ripara, poi la domanda non riparata non va in Cattura.salva');
