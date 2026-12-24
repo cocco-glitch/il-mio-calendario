@@ -573,3 +573,4 @@ numeri_lingua 25 m
 piano_numeri 12 m
 piano_unione 20 m
 ricalcola_studiati 60 m
+doppio_tocco 30 m

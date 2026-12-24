@@ -40,6 +40,7 @@ const MappeEditor = (() => {
       h('div.foglio.mp', null,
         h('div.foglio-testa', null, h('button.btn-testo', { type: 'button', onclick: () => chiudi() }, 'Chiudi'), tit, h('div.mp-azioni', null, annullaB, altro)),
         h('div.mp-corpo', null, tela, legenda, vista, rcBarra))) as HTMLDialogElement;
+    unico(d, 'mappa ' + (id || 'nuova'), () => { if (!storia.length) chiudi(); });
     const md = modale(d, () => { if (rc && !scrive) esciRc(); else if (scrive) els.get(scrive)?.querySelector<HTMLElement>('.mp-t')?.blur(); else if (collegaDa) finisciCollega(); else chiudi(); });
     void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('map', m.id, d), () => undefined);   // R6a: registro d'uso
 

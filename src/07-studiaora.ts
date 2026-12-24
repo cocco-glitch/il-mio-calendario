@@ -26,9 +26,11 @@ function widgetStudiaOra(): HTMLElement {
   const s = sessioneAperta();
   if (s) {
     const prossima = s.voci[voceDaRiprendere(s)], fatte = s.voci.filter(v => v.fatto && !v.esclusa).length;
-    return statoOggi(h('section.card.adesso', null, h('button.btn.studia-ora', { onclick: apriSessione }, '▶ Sessione in '+(s.pausaDal!==undefined?'pausa':'corso')+' · ' + fatte + '/' + s.voci.filter(v=>!v.esclusa).length),
+    const c = h('section.card.adesso', null, h('button.btn.studia-ora', { onclick: apriSessione }, '▶ Sessione in '+(s.pausaDal!==undefined?'pausa':'corso')+' · ' + fatte + '/' + s.voci.filter(v=>!v.esclusa).length),
       prossima ? h('div.tenue.piccolo', { style: { marginTop: '6px' } }, 'Prossima: ' + prossima.titolo) : null,
-      quizDaRiprendere(), h('button.btn-testo', { onclick: () => apriPreparazione() }, 'Preparazione')));
+      quizDaRiprendere(), h('button.btn-testo', { onclick: () => apriPreparazione() }, 'Preparazione'));
+    if (performance.now() - toccato.t < 1000) riposa(c);   // 24/12: nata sotto il dito da «Inizia»: il secondo tocco apriva «Preparazione»
+    return statoOggi(c);
   }
   // v0.58: card «Adesso» — cosa fare ora in una riga, durata stimata e [Inizia] che avvia subito la sessione (2 tocchi da app chiusa)
   // Il riassunto (2 composizioni della sessione) si calcola dopo il disegno: Oggi resta nel budget dei tempi (prestazioni.py).
