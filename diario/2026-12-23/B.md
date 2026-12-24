@@ -2697,3 +2697,6 @@
 ## 22:21Z
 - 22:19Z pre-push di main ROSSO (studio_accensione B3): push fermato, nessun --no-verify. Causa nel test, corretta su claude/prova-suggerimento.
 - Schizzo di N59 mandato all'utente.
+
+## 22:21Z
+- 22:20Z C: 1.4 quasi chiusa; 1.4.f e 1.4.g corretti in f5b37044, escono con N54.
