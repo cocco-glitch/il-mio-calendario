@@ -407,13 +407,12 @@ const Lezione = (() => {
         const tardi = !!sc.testo && performance.now() - da > 2e3, voce = ascolto(); if (!tardi && !legge()) return metti();
         const si = () => {   // il paragrafo ascoltato (anche a voce appena spenta) o, se non si vede, il primo che si legge resta dov'è
           clearInterval(tFig); viaAvviso(); const alto = (p: Element) => p.getBoundingClientRect().top, capo = [...testo.querySelectorAll('p.ora'), ...udito ? [udito] : [], ...testo.querySelectorAll('p')].find(p => alto(p) + p.clientHeight > bar.getBoundingClientRect().bottom && alto(p) < innerHeight), su = capo && alto(capo);
-          metti(); if (capo) for (const e of [testo, v.corpo]) e.scrollTop += alto(capo) - su!; };
-        if (voce && !legge()) return si();
+          metti(); metti = () => {}; if (capo) for (const e of [testo, v.corpo]) e.scrollTop += alto(capo) - su!; };
         if (!voce) {
           const [x, y] = img ? ['Sono arrivate le figure del libro', 'Mostra le figure'] : ['Le figure non sono arrivate: ci sono le didascalie', 'Mostra le didascalie'];
           avviso(x, 12e3, undefined, [{ testo: 'Mostra', fn: si }]); viaAvviso = () => [...document.querySelectorAll<HTMLElement>('.avviso')].find(e => e.dataset.testo === x)?.click(); figs.replaceChildren(h('button.btn.neutro', { type: 'button', onclick: si }, y));
         }
-        tFig = window.setInterval(() => { udito = testo.querySelector('p.ora') || udito; if (v.segnale.aborted) clearInterval(tFig); else if ((voce || ascolto()) && !legge() && !chiede()) si(); }, 250);
+        tFig = window.setInterval(() => { udito = testo.querySelector('p.ora') || udito; if (v.segnale.aborted) clearInterval(tFig); else if ((voce || ascolto()) && !chiede()) { legge() || si(); if (typeof LezioneVoce != 'undefined') LezioneVoce.varco = si; } }, 250);
       };
       void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t), libroDi.get(lz.id) || t, entra), () => undefined); };
     const vai = (d: number) => {

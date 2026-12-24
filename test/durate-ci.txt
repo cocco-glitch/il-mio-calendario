@@ -583,3 +583,4 @@ piano_carte_lontane 40 m
 ripasso_flashcard 25 m
 selettore_drive 40 m
 prova_isolata 12 m
+figura_voce_tardi 52 m

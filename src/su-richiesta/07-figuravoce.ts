@@ -16,6 +16,8 @@ const FiguraVoce = (() => {
     });
     return out;
   }
+  /** Finito ciò che si dice della figura, il silenzio in cui rientra. */
+  const rientri = (d: Pezzo[]) => d.forEach((x, k) => { if (d[k - 1]?.fig && !x.fig) x.gapBeforeMs = PAUSA; });
   /** La miniatura del nome toccabile: hanno la stessa azione al tocco (`rimando`, 07-figurelibro.ts). Dal numero no: la 12.1 finisce come la 2.1, e c'è anche la Tabella 2.1. */
   const figura = (r: HTMLElement) => [...r.closest('.lz')!.querySelectorAll<HTMLElement>('.lz-fig')].find(f => f.onclick === r.onclick && f.querySelector('img'));
 
@@ -61,5 +63,5 @@ const FiguraVoce = (() => {
     for (const k of el.children) k.animate([{ opacity: 1 }, { opacity: 0 }], o);
     el.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .8 }, { transform: salto(a, el.getBoundingClientRect()), opacity: 0 }], o).onfinish = esce = fine;
   }
-  return { PAUSA, pezzi, apri, chiudi };
+  return { PAUSA, pezzi, rientri, apri, chiudi };
 })();
