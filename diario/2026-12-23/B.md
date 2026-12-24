@@ -2276,3 +2276,6 @@
 
 ## 16:32Z
 - UTENTE: il PDF del Bettelheim pesa circa 160 MB; dopo il video «sì», 35 file nella cartella. Il file 22 da solo non fa cadere l’app. C riproduce con 160 MB e quattro casi separati.
+
+## 16:35Z
+- A: 3f5eb626 spinto, pre-push verde. d43e9b04 (libroDa) in locale, rosso prima e verde dopo; suite intera e CI non fatte. Novità quasi piene: 11.253 su 11.264 byte in aiuti.js.
