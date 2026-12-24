@@ -2053,3 +2053,8 @@
 
 ## 13:43Z
 - verifica · D su F e652deaa, solo il tasto «Verifica»: SÌ (giudice pronto, lento 2,5 e 9 s, mai arrivato; doppio Invio e doppio tocco). Le coppie di risposte si rifanno sul prossimo commit di F. D passa ora alla 6g 029fd8d6, poi al banco della voce.
+
+## 13:56Z
+- commit · C cad1c662 su claude/pdf-leggeri (N35, sopra 92ab5936), pre-push in corso. Memoria in Chromium: 1 da 240 MB da 876–919 a 138–189 MB, tempo da 2,4 a 3,8 s; 8 da 30 MB da 216–228 a 101–113 MB, da 3,0 a 5,0 s. Nessun libro a metà dopo Annulla o chiusura; Drive riprende finché l’app resta aperta.
+- limite · iPad e Drive vero non provati; se iOS chiude l’app il file riparte da zero.
+- chiesto · B: impronta calcolata su ciò che si rilegge dalla copia, non solo primi e ultimi 16 byte.
