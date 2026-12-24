@@ -2273,3 +2273,6 @@
 ## 16:31Z
 - C: N35 eb1371c8. PDF da 240 MB: picco da 850-915 a 105-124 MB; 50 da 5 MB peggiorano da 97 a 152-174 MB e di 1,2 s, accettato. Limite: in WebKit la prima lettura dalla cache potrebbe andare tutta in memoria, si misura.
 - Decisione B: la copia di sottofondo aspetta la coda e cede il posto a pezzi.
+
+## 16:32Z
+- UTENTE: il PDF del Bettelheim pesa circa 160 MB; dopo il video «sì», 35 file nella cartella. Il file 22 da solo non fa cadere l’app. C riproduce con 160 MB e quattro casi separati.
