@@ -399,6 +399,16 @@ t('libroDa conserva identificativo/versione e pagine del PDF già scelto durante
   const x = CE.libroDa('Biologia',{nome:'Manuale',pdf:['Manuale.pdf']},prec);
   eq(x.pdf,prec.pdf); eq(x.risoluzioniStudio,prec.risoluzioniStudio);
 });
+t('24/12 libroDa: i PDF si aggiungono, mai si tolgono; nome, materia, mappa, indice e preferito restano del libro', () => {
+  const m0 = { fonte: 'auto-stampati', tratti: [{ pdfDa: 5, pdfA: 90, stampDa: 1 }], affidabilita: 'esatta' }, nuova = { fonte: 'auto-stampati', tratti: [{ pdfDa: 2, pdfA: 30, stampDa: 1 }], affidabilita: 'stimata' };
+  const prec = { id: 'lib-his-history', type: 'libro', updatedAt: 1, nome: 'A Short History', materia: 'HIS', fonte: 'auto', mappa: m0, misurata: m0, preferito: true, indice: [{ capitolo: '1 Rome', pagina: 3 }], indicePdf: 'b', lettura: { pct: 99 },
+    pdf: [{ nome: 'One.pdf', id: 'a', versione: 'v', pagine: 40 }, { nome: 'Two.pdf', id: 'b', pagine: 50 }, { nome: 'Vecchio.pdf' }] };
+  const x = CE.libroDa('Storia', { nome: 'One', pdf: ['One.pdf'], mappa: nuova, lettura: { pct: 10 } }, prec);
+  eq(x.pdf, prec.pdf, 'i tre PDF'); eq([x.id, x.nome, x.materia, x.preferito, x.indice, x.indicePdf, x.lettura, x.mappa], [prec.id, prec.nome, 'HIS', true, prec.indice, 'b', prec.lettura, m0]);
+  eq(CE.libroDa('Storia', { nome: 'One', pdf: ['Three.pdf'] }, prec).pdf.map(p => p.nome), ['One.pdf', 'Two.pdf', 'Vecchio.pdf', 'Three.pdf'], 'uno nuovo va in coda');
+  eq(CE.libroDa('Storia', { nome: 'One', pdf: ['Two.pdf'], mappa: nuova }, { ...prec, mappa: null, misurata: null }).mappa, null, 'la misura di un capitolo solo non diventa la mappa del libro');
+  eq(CE.libroDa('Storia', { nome: 'One', pdf: ['One.pdf', 'Two.pdf'], mappa: nuova }, prec).mappa, nuova, 'scelti tutti i file: la misura nuova vale');
+});
 /** Numeri ai bordi di ogni pagina: 4 pagine di premessa senza numero, poi stampata = PDF − 4 fino a PDF 20, 2 tavole, poi stampata = PDF − 6. */
 const NUMERI = Array.from({ length: 40 }, (_, i) => { const pdf = i + 1; return pdf <= 4 || pdf === 21 || pdf === 22 ? [] : pdf <= 20 ? [pdf - 4] : [pdf - 6, 2024]; });
 t('mappaAuto: etichette del PDF → esatta (vincono sui numeri stampati)', () => {

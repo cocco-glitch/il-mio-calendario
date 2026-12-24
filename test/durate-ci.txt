@@ -593,3 +593,4 @@ voce_annullata 60 m
 bib_tutti 20 m
 tempi_verdetto 1 m
 voce_sospesa 60 m
+libro_fonti_centro 10 m

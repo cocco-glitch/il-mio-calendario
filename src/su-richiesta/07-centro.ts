@@ -350,16 +350,23 @@ const Centro = (() => {
   /**
    * Libro trovato/scelto (e magari appena misurato) → record `libro`. Solo nomi e misure: mai PDF né testo.
    * Una fonte scelta dallo studente (B a mano, C indice, D nessuna) vince sulla misura automatica; ancore, indice e prova restano.
+   * 24/12 (trovato da D): `l.pdf` sono i file scelti come fonte, non tutto il libro. Qui i PDF si aggiungono, mai si tolgono: prima scegliere una parte
+   * sola di un libro in tre faceva sparire le altre due, senza cestino. Nome e materia restano quelli del libro; la misura di una parte non sostituisce
+   * la mappa dell'intero; i PDF di un libro eliminato passano nel cestino del nuovo.
    */
   function libroDa(materia: string, l: LibroMP, prec?: LibroRec | null): LibroRec {
     const base: LibroRec = prec && !prec.deleted ? { ...prec } : { id: idLibro(materia, l.nome, l.pdf), type: 'libro', updatedAt: 0, nome: l.nome, materia, pdf: [], fonte: 'auto', mappa: null };
-    base.nome = l.nome; base.materia = materia;
-    base.pdf = l.pdf.map(nome => { const sd = l.segmenti ? MasterPrompt.segmentoDa(nome) : null, noto = base.pdf.find(p => p.nome === nome);
-      return { ...noto, nome, ...(sd ? { segmentoDa: sd } : {}) }; });
-    if (l.lettura) base.lettura = l.lettura;
+    const tolto = prec ? null : typeof Stato === 'undefined' ? null : Stato.rec.get(base.id) as LibroRec & { tolto?: string } | undefined;   // `prendi` non mostra i libri nel cestino
+    if (tolto?.deleted && !tolto.tolto) { const via = [...(tolto.pdfCestino || []), ...(tolto.pdf || []).filter(p => p.id).map((p, pos) => ({ ...p, via: tolto.updatedAt || 0, pos }))]; if (via.length) base.pdfCestino = via; }
+    const lista = base.pdf.slice(), parte = lista.some(p => p.id && !l.pdf.includes(p.nome));
+    for (const nome of l.pdf) { const sd = l.segmenti ? MasterPrompt.segmentoDa(nome) : null, i = lista.findIndex(p => p.nome === nome), x = { ...lista[i], nome, ...(sd ? { segmentoDa: sd } : {}) };
+      if (i < 0) lista.push(x); else if (!lista[i].id) lista[i] = x; }
+    if (lista.length > base.pdf.length && lista.some(p => p.segmentoDa)) lista.sort((a, b) => (a.segmentoDa || 1) - (b.segmentoDa || 1));   // U-036: parti in ordine di pagina
+    base.pdf = lista;
+    if (l.lettura && !(parte && base.lettura)) base.lettura = l.lettura;
     // Una mappa «mano»/«nessuna» è la scelta dello studente tornata dal blocco Fonti, non una misura.
     // U-052 I3: la misura nuova passa dall'unica regola della mappa (MappaLibro): ancore e fonte scelta restano.
-    const misuraNuova = l.mappa && l.mappa.fonte !== 'mano' && l.mappa.fonte !== 'nessuna' ? l.mappa : null;
+    const misuraNuova = l.mappa && l.mappa.fonte !== 'mano' && l.mappa.fonte !== 'nessuna' && !(parte && (base.mappa?.tratti?.length || !l.segmenti)) ? l.mappa : null;
     if (misuraNuova) return MappaLibro.conMisura(base, misuraNuova);
     const b = MappaLibro.daVecchio(base);
     b.misurata = MappaLibro.misurataDi(b);
