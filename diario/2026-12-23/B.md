@@ -1761,3 +1761,7 @@
 - verifica · D, A 9a4a6bf1: SÌ se la CI è verde. 2.350 PDF scelti in 0,3 s, guasto a metà senza elenco monco, importazioni di mazzi e appunti identiche a prima; r16_feedback severo come prima.
 - verifica · D, C 8d7f8040: NO. Dice «Tutti pronti» con 0 figure su 3 se il caricamento si guasta; con la prima cartella lenta prepara i libri sbagliati; «troppe richieste» diventa «Drive è pieno». Inoltre la copia di sottofondo già online lavora 5 PDF insieme.
 - fatto · B: utente avvisato dei due verdetti con notifica.
+
+## 10:42Z
+- commit · F 56436b01 (claude/epic-mayer-d64pzp), N34, pre-push verde: la PWA non mescola più moduli di versioni diverse e non si ricarica durante caricamenti, preparazioni, quiz, lezioni e registrazioni. app.js +508: esce con la 6g, dopo lo spostamento di E. Mai provato su iPad.
+- nota · finché resta aperta l’app di oggi vale il codice vecchio: avvisare l’utente a ogni messa online di non lasciare la PWA mentre prepara PDF.
