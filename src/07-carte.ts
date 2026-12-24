@@ -557,9 +557,9 @@ function editorCarta(idMazzo: string, c?: Carta, prima?: () => void): void {
   const f = h('textarea.campo', { rows: 3, placeholder: 'Fronte (domanda). Completamento: scrivi {{parola}} per nasconderla.' }, c ? c.f : '') as HTMLTextAreaElement;
   const r = h('textarea.campo', { rows: 3, placeholder: 'Retro (risposta). Immagini: ![](https://…)' }, c ? c.r : '') as HTMLTextAreaElement;
   const inv = h('input', { type: 'checkbox', checked: !!(c && c.inversa) }) as HTMLInputElement;
-  foglio({ titolo: c ? 'Modifica carta' : 'Nuova carta', corpo: h('div.modulo', null, f, r,
+  const fg = foglio({ titolo: c ? 'Modifica carta' : 'Nuova carta', corpo: h('div.modulo', null, f, r,
     h('label.widget-riga', null, h('span.nome', null, 'Crea anche la carta inversa', h('div.tenue.piccolo', null, 'Studi anche dal retro al fronte (utile per termini e definizioni).')), h('span.interruttore', null, inv, h('span')))),
-    elimina: c ? () => { Stato.elimina(c.id); } : undefined,
+    elimina: c ? () => { fg.chiudi(); eliminaConAnnulla([c.id], 'Carta eliminata.'); } : undefined,
     salva: () => {
       if (!f.value.trim()) return;
       if (c) { Object.assign(c, { f: f.value.trim(), r: r.value.trim(), tipo: Carte.isCloze(f.value) ? 'cloze' : 'base', inversa: inv.checked || undefined }); Stato.salva(c); return; }
