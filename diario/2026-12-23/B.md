@@ -1838,3 +1838,7 @@
 - verifica · D su C 0ab1a213: SÌ sul contenuto, sei punti a posto, 14 test su 14; il definitivo sull’ultima testa unita. Non provati: suite intera, CI, Drive vero, iPad.
 - ordine · C, nella testa di chiusura: il motivo dell’errore non legge più il nome del file (un «Capitolo 401» fermava la coda), frasi per 429 e permesso negato.
 - rinvio · N35: limite di inattività per le richieste a Drive che non rispondono mai. Libri grandi preparati con la versione di prima e figure mancanti: detti pronti col solo testo (limite noto).
+
+## 11:33Z
+- verifica · A, 6g 1014fd07: pre-push ROSSO (forma_dati, campo nuovo del piano), non spinta; corretto in 23481fa0.
+- commit · A 7241529d = 6g + C 0ab1a213, pre-push partito alle 11:33Z. Trovato nell’unione: pillola «Per Claude» coperta dalla barra in basso, corretta con controllo nuovo. app.js 306.838 su 307.200.
