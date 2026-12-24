@@ -24,10 +24,10 @@ function cervello(ls = {}, lezioni = []) {
   const interni = 'const CreaQuiz = { interni: (() => { ' + riga(/const n2 = .*;/) + ' ' + riga(/const parole = .*;/) + ' const LV = []; return { n2, parole, LV, limiteTesto: 1e5, leggi: () => \'\', fontiDi: () => [] }; })() };';
   const cv = leggi('su-richiesta/07-cervelloquiz.ts').replace('  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine', '  globalThis.__cq = { perRevisori: typeof perRevisori !== "undefined" ? perRevisori : (f, c, p) => p, msgGenera };\n  return { crea, rigeneraTutte, lotto, generaInCoda, daPagine');
   vero(cv.includes('globalThis.__cq'), 'aggancio delle funzioni interne');
-  const js = [leggi('01-json.ts'), interni, leggi('07-rimandi.ts'), leggi('07-locale.ts'), leggi('07-categoriaquiz.ts'), leggi('su-richiesta/07-filtroquiz.ts'), cv].map(s => ts.transpileModule(s, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
+  const js = [leggi('01-json.ts'), interni, leggi('07-rimandi.ts'), leggi('07-locale.ts'), leggi('07-categoriaquiz.ts'), leggi('su-richiesta/07-filtroquiz.ts'), leggi('su-richiesta/07-unita.ts'), leggi('su-richiesta/07-problemi.ts'), leggi('su-richiesta/07-giudizioquiz.ts'), cv].map(s => ts.transpileModule(s, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText).join('\n');
   const sb = { console, setTimeout, clearTimeout, Promise, Date, Math, JSON, LOTTO_DOMANDE: 6,
     localStorage: { getItem: k => ls[k] ?? null, setItem: (k, v) => { ls[k] = String(v); } },
-    mescolaU: a => a.slice().reverse(), caricaChunk: async () => undefined,
+    mescolaU: a => a.slice().reverse(), caricaChunk: async () => undefined, caricaProblemi: async () => vm.runInContext('Problemi', sb),
     MemoriaIA: { linee: () => lezioni.length ? '\nLEZIONI DALLE VOLTE PRECEDENTI (rispettale):\n- ' + lezioni.join('\n- ') : '', nota: () => undefined },
     IA: { segnalaQualita: () => undefined, snapshotQuote: () => ({ provider: {} }), chiedi: async () => { throw new Error('rete vera vietata nel test'); } } };
   vm.createContext(sb);
