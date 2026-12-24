@@ -2605,3 +2605,6 @@
 
 ## 21:00Z
 - 20:59Z D: figure 288ef47d SÌ se CI verde; quiz 75a78b87 SÌ da soli; nuova voce 6h.21 sui contrari.
+
+## 21:08Z
+- 21:08Z CI figure rossa su una prova: niente messa online. A ha chiuso r16_feedback (21807c64).
