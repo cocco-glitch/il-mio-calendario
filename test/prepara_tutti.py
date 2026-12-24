@@ -7,6 +7,7 @@ Uso: python3 test/prepara_tutti.py"""
 import json, os
 from playwright.sync_api import sync_playwright
 from comune import servi, chiudi_rete, ruolo_url
+from drive_finto import Drive, dispositivo
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, BASE = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(QUI, '..', 'dist')); err = []
@@ -96,6 +97,18 @@ with sync_playwright() as pw:
     b = pg.locator('dialog[open] .btn', has_text='Preparali per Claude'); b.wait_for(timeout=20000); ok('20 PDF aggiunti da Drive' in pg.locator('dialog[open]').inner_text(), 'venti PDF aggiunti da Drive in una volta')
     if os.environ.get('FOTO'): pg.screenshot(path=os.path.join(os.environ['FOTO'], 'n36-aggiunti.png'))
     b.click(); pg.wait_for_function("() => !localStorage.getItem('imc-prepara-claude') && Object.keys(__d.testi).length === 20", timeout=20000); ok(all('nuovo' in x for x in pg.evaluate("() => Object.keys(__d.testi)")) and not pg.locator('dialog[open]').count(), 'dopo «Da Drive»: «Preparali per Claude» prepara solo i 20 aggiunti'); ctx.close()
+    # F. il giro intero con il selettore di Drive vero: cartella, «Seleziona tutti», «Aggiungi», «Preparali per Claude»; testi scritti davvero sul Drive finto. Simulata solo la lettura dei PDF
+    d = Drive(); PDF, CART = 'application/pdf', 'application/vnd.google-apps.folder'
+    for i, nome, padre in (('uni', 'Università', 'root'), ('bio', 'Biologia cellulare', 'uni')): d.f[i] = {'id': i, 'name': nome, 'parents': [padre], 'mimeType': CART, 'modifiedTime': '2026-12-01T10:00:00Z'}
+    for i in range(1, 19): d.f['lz%d' % i] = {'id': 'lz%d' % i, 'name': ('Lezione %d.pdf' if i % 3 else 'scan_%04d (1).pdf') % i, 'parents': ['bio'], 'mimeType': PDF, 'modifiedTime': '2026-12-%02dT10:00:00Z' % i, 'size': '8000000'}
+    pg = dispositivo(br, BASE, d); pg.set_viewport_size({'width': 360, 'height': 780}); pg.evaluate("async () => { Stato.salva({ id: 'mat-BIO', type: 'materia', updatedAt: 0, codice: 'BIO', nome: 'Biologia' }); await Drive.sincronizza(false); PdfCache.prendi = async () => new Uint8Array(1000); TestoPdf.tutte = async (f, k) => { await f(); return ['Pagina ' + k]; }; }")
+    fermo = "() => document.querySelector('.lista-file') && !/Cerco…/.test(document.querySelector('.lista-file').textContent)"
+    pg.evaluate(CARTELLA); pg.locator('button', has_text='Aggiungi').first.click(); pg.locator('dialog[open] select').select_option(label='Biologia'); pg.locator('dialog[open] .btn', has_text='Da Drive').click(); pg.get_by_role('tab', name='Cartelle').click(); pg.wait_for_function(fermo)
+    for x in ('Università', 'Biologia cellulare'): pg.locator('.lista-file button.voce-lista', has_text=x).click(); pg.wait_for_function(fermo)
+    pg.locator('.foglio button', has_text='Seleziona tutti (18)').click(); pg.locator('.foglio-piede .btn', has_text='Aggiungi 18 file').click(); b = pg.locator('dialog[open] .btn', has_text='Preparali per Claude'); b.wait_for(timeout=20000); ok('18 PDF aggiunti da Drive' in pg.locator('dialog[open]').last.inner_text(), 'giro intero: cartella di Drive, «Seleziona tutti», 18 PDF aggiunti')
+    b.click(); pg.wait_for_function("() => !localStorage.getItem('imc-prepara-claude') && /18 libri pronti per Claude/.test(document.querySelector('#avvisi').textContent)", timeout=60000); t = [x['name'] for x in d.f.values() if x['name'].startswith('testo-')]
+    ok(len(t) == 18 and len(set(t)) == 18, 'giro intero: 18 testi sul Drive, nessun doppione (%d)' % len(t)); apri(pg); aspetta(pg, 'Tutti pronti per Claude'); ok(pg.evaluate("() => Stato.tutti('libro').filter(l => l.pdf[0].driveModificato).length") == 18, 'giro intero: la cartella dice «Tutti pronti per Claude»')
+    ok(not pg.errori, 'giro intero: nessun errore JS %s' % pg.errori); pg.context.close()
     br.close()
 srv.shutdown()
 print('\n%s' % ('%d ERRORI' % len(err) if err else 'TUTTO OK')); [print(' -', e) for e in err]
