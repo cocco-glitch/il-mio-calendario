@@ -961,3 +961,7 @@
 - verifica · F su main 91bee8f2: la voce sopra la registrazione succede OGGI in tutti i casi provati (lezione che legge, lezione, quiz e flashcard aperti mentre si registra).
 - decisione · F, per il mattino: se lo studente chiede la voce mentre registra, resta attiva fino a fine registrazione.
 - verifica · F, prestazioni rosso una volta sui tempi; confronto a 6 giri: mediana mese 151 contro 160, rumore. Limiti: microfono finto, solo Chromium.
+
+## 01:33Z
+- verifica · D, patch di E b7c0b47c: SÌ a CI verde. 2.000 reti a caso, 0 casi senza apertura (con 61b76480 283 su 1.500); mai più di 3 scarichi vivi; paragrafo fermo a 706 px. Costo accettato da D e B: blocco perso in 74 s dopo «Prova di nuovo» (prima 15). Se il limite di 130 s è vero, un blocco più lento non si apre in nessuna versione.
+- decisione · B: la patch torna nella 6 (C), così la correzione della lezione ferma non aspetta le figure. Non provato: Claude vero, rete lenta vera.
