@@ -2263,3 +2263,6 @@
 
 ## 16:27Z
 - A: test rosso su ef1e1ac7 (libro_fonti_centro.py). Il Centro toglie i PDF non scelti da un libro a più parti. Correzione in corso. Motore-piano: 12.628 B in meno misurati, in pausa.
+
+## 16:27Z
+- F: 8136f7c8 su claude/era-giusta, con sigle col numero, editor in ritardo e «Carico…». CI automatica, poi D.
