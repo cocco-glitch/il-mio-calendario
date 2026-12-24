@@ -202,6 +202,12 @@ const Carte = (() => {
   const nuoveRimaste = (oggiK: string, richiesta = false) => Math.max(0, nuovePerGiorno(richiesta) - Stato.tutti<Memoria>('memoria').filter(m => m.er.startsWith('carta:') && m.log && m.log[0] && m.log[0][0] === oggiK).length);
   /** Coda di oggi: carte scadute (prima le più a rischio) + nuove fino al limite, mescolate tra mazzi. */
   function coda(ids?: string[], oggiK = ymd(new Date()), richiesta = false): Voce[] {
+    if (ids || richiesta) return calcola(ids, oggiK, richiesta);
+    const k = [Stato.ver, oggiK, ymd(new Date()), nuovePerGiorno()].join('|'); if (pronta.k !== k) pronta = { k, l: calcola(undefined, oggiK, false) };   // un disegno di Oggi la chiede 4 volte: si calcola una volta finché i dati e il giorno non cambiano
+    return pronta.l.slice();
+  }
+  let pronta: { k: string; l: Voce[] } = { k: '', l: [] };
+  function calcola(ids: string[] | undefined, oggiK: string, richiesta: boolean): Voce[] {
     const tutte = voci(ids);
     const scad = tutte.map(v => ({ v, m: mem(v) })).filter(x => x.m && x.m.due <= oggiK && x.m.ultimo !== oggiK)
       .map(x => ({ v: x.v, r: Ripassi.recuperabilita(Math.max(0, giorni(x.m!.ultimo!, oggiK)), forza(x.m!.s)) })).sort((a, b) => a.r - b.r).slice(0, ripassiPerGiorno()).map(x => x.v);

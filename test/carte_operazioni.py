@@ -39,6 +39,10 @@ with sync_playwright() as p:
     pg = uno(); pg.evaluate(MAZZO, ['mz-u', ['Vaso %d' % i for i in range(30)]]); pg.evaluate(MAZZO, ['mz-d', ['Term %d' % i for i in range(12)]]); r = [pg.evaluate(CONTI)]
     for n in (15, 5): pg.evaluate("async n => { for (const x of Carte.coda().slice(0, n)) Carte.valuta(x, 3, 5, 'gira'); await Stato.scritto(); }", n); r.append(pg.evaluate(CONTI))
     ok(r[0] == [20, 20, 20, 20, 12, 12] and r[1] == [5] * 6 and r[2] == [0] * 6, 'L carte nuove di oggi: conto e coda uguali, in tutto e per mazzo, prima, a metà e alla fine %s' % r)
+    # la coda del giorno resta in memoria finché niente cambia: limite, esame vicino, carta eliminata e chi ne prende un pezzo non la trovano vecchia
+    r = pg.evaluate("""async () => { const n = () => Carte.coda().length, i = { ...imp() }, out = [n()]; await Stato.salva({ ...i, carteNuove: 30 }); out.push(n()); Carte.coda().splice(0, 5); out.push(n());
+      await Stato.salva({ id: 'es-l', type: 'esame', updatedAt: 0, nome: 'Fisiologia', data: ymd(new Date(Date.now() + 864e5)), materie: [] }); out.push(n()); await Stato.elimina('es-l'); out.push(n()); for (const x of Carte.coda()) await Stato.elimina(x.c.id); out.push(n()); await Stato.salva(i); out.push(n()); return out; }""")
+    ok(r == [0, 10, 10, 0, 10, 10, 0], 'L la coda segue subito limite, esame domani, carte eliminate %s' % r)
     pg.evaluate("() => vaiStudio('carte')"); pg.get_by_text('Nessuna carta per oggi').first.wait_for(); ok(not pg.get_by_role('button', name='Ripassa 20 carte').count(), 'L finite le nuove, niente pulsante che non apre niente'); ok(not pg.errori, 'L nessun errore di pagina %s' % pg.errori[:2]); pg.context.close()
     b.close()
 srv.shutdown()

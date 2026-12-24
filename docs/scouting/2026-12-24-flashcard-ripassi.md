@@ -40,9 +40,9 @@ Non esistono, e quindi non hanno test: spostare una carta in un altro mazzo, ann
 ## Limiti noti
 
 - Una carta votata con l'orologio avanti di un anno e mai più rivotata: il giorno in cui il tempo raggiunge quella data, il voto torna credibile e la carta salta avanti. Accettato da B il 24/12.
-- Le domande dei quiz tengono gli ultimi 10 tentativi: con più di 10 la stabilità ricalcolata è approssimata.
+- Le domande dei quiz tengono gli ultimi 30 tentativi. Tolto un voto falso, la data si ricalcola da quelli: fino a 29 tentativi in tutto torna identica (0 giorni di errore su 8.776 storie simulate). Oltre è approssimata: mediana 0 giorni; il 5% peggiore sbaglia di 1–15 giorni o più a 30 tentativi e di 2–37 o più a 60, secondo quante risposte sono giuste; massimo trovato 116 giorni in ritardo. Serve una domanda risposta più di 29 volte e un orologio sbagliato.
 
 ## La regola, in un punto solo
 
 `Ripassi.letta` (`src/07-memoria.ts`), usata da `Stato.prendi` e `Stato.tutti`. Chi legge non vede i voti datati oltre domani; sincronizzazione, backup e unione lavorano sul record intero. Niente si cancella e niente si ridata, perché a sbagliare può essere l'orologio di adesso.
-Costo misurato con 5.000 carte e 30 voti l'una: il conto passa da 0,9 a 3,4 ms, la coda da 5,5 a 9,5 ms.
+Costo misurato con 5.000 carte e 30 voti l'una: il conto passa da 0,9 a 3,4 ms, la coda da 5,5 a 9,5 ms. La coda del giorno ora si calcola una volta per disegno (Oggi la chiede 4 volte): in tutto 9 ms contro i 14–17 di prima.
