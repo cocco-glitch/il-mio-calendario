@@ -2451,3 +2451,6 @@
 
 ## 19:07Z
 - 19:07Z A: aac112ee sopra d7d44fea, pre-push fino alle 19:26Z circa. Corretto anche il ritorno alla versione di prima. NOVITÀ approvata da B, la mette C.
+
+## 19:15Z
+- 19:15Z C: ripara_copie verde coi vicini; tre test usavano impronte inventate, corretti. Memoria col ricalcolo: pagina uguale, rete +137 MB in un giro solo, da ripetere.
