@@ -117,15 +117,20 @@ const PreparaTutti = (() => {
     return [h('b', null, fatti() + (fatti() === 1 ? ' pronto' : ' pronti') + ' per Claude, ' + c.err.length + ' no'), ...err,
       h('div.bottoni', null, tasto(c.err.length === 1 ? 'Riprova questo' : 'Riprova questi ' + c.err.length, () => { avvia(c!.err.map(x => x[0])); }, true), tasto('Chiudi', via))];
   }
-  /** Ridisegna il riquadro se è a schermo; altrove, mentre lavora o se è interrotta, la pillola. */
+  /** La pillola apre la cartella del primo libro rimasto, dove c'è il riquadro con «Riprendi»: in cima alla Biblioteca può non esserci. */
+  async function porta(): Promise<void> {
+    vai('biblioteca'); await caricaBibliotecaUI(); await caricaChunk('cartelle-viste.js', () => typeof CartelleViste !== 'undefined'); await caricaChunk('biblioteca-pagina.js', () => typeof BibliotecaPagina !== 'undefined');
+    if (c) { Object.assign(BibliotecaPagina.stato, { vista: 'tutti', cerca: '', libro: '', qui: Cartelle.di(c.resta[0] || '') }); disegna(); }
+  }
+  /** Ridisegna il riquadro e, mentre lavora o se è interrotta, la pillola. Dove c'è il riquadro la nasconde lo stile: tolta da qui, uscendo dalla cartella non tornava. */
   function mostra(): void {
     const q = document.querySelector<HTMLElement>('[data-prepara-tutti]');
     if (q && c) { svuota(q); q.append(...dentro().filter(Boolean) as Node[]); }
-    let p = document.querySelector<HTMLElement>('[data-prepara-pillola]'); const si = !q && c && (gira || c.resta.length);
+    let p = document.querySelector<HTMLElement>('[data-prepara-pillola]'); const si = c && (gira || c.resta.length);
     if (!si) { p?.remove(); return; }
-    if (!p) { p = h('button.audio-pillola.coda-sottofondo', { type: 'button', 'data-prepara-pillola': '', onclick: () => { p!.remove(); vai('biblioteca'); } }, h('span.audio-giro'), h('span.audio-stato')); radice().appendChild(p); }
+    if (!p) { p = h('button.audio-pillola.coda-sottofondo', { type: 'button', 'data-prepara-pillola': '', onclick: () => void porta() }, h('span.audio-giro'), h('span.audio-stato')); radice().appendChild(p); }
     p.classList.toggle('lavora', gira); const t = gira ? 'Per Claude · ' + ora() : 'Preparazione interrotta · ' + c!.resta.length + (c!.resta.length === 1 ? ' rimasto' : ' rimasti');
-    p.querySelector('.audio-stato')!.textContent = t; p.setAttribute('aria-label', t + '. Tocca per aprire la Biblioteca.');
+    p.querySelector('.audio-stato')!.textContent = t; p.setAttribute('aria-label', t + '. Tocca per aprire la cartella.');
   }
   /** Riquadro della cartella aperta: la coda, se c'è; se no il tasto col numero dei libri da preparare (una ricerca sola su Drive, ricordata). */
   function riquadro(libri: LibroRec[]): HTMLElement {

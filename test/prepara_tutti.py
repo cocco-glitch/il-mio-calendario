@@ -39,6 +39,14 @@ with sync_playwright() as pw:
     prima = dict(pg.evaluate("() => __d.scarichi")); pg.locator(RIQ + ' .btn', has_text='Riprendi').click(); pg.wait_for_function("() => !localStorage.getItem('imc-prepara-claude')", timeout=20000); d = pg.evaluate("() => __d")
     ok(len(d['testi']) == 20 and max(d['testi'].values()) == 1 and all(d['scarichi']['drv%02d' % i] == prima.get('drv%02d' % i) for i in range(1, 6)), 'ripresa: 20 testi, nessun doppione, i primi 5 non riscaricati'); ctx.close()
 
+    # B2. coda ferma: la pillola torna dopo la ricarica, da ogni scheda, e uscendo dalla cartella; toccata apre la cartella con «Riprendi»
+    ctx, pg = pagina(n=3, cod='HIS', mat='Modern History', pre='Lecture'); pg.evaluate("() => localStorage.setItem('imc-prepara-claude', JSON.stringify({ resta: ['lib-Lecture03'], tot: 3, err: [], ferma: 'La rete si è interrotta.' }))"); PIL = pg.locator('[data-prepara-pillola]'); viste = []
+    for dove in ('oggi', 'biblioteca'):
+        pg.evaluate('d => vai(d)', dove); pg.reload(); PIL.wait_for(timeout=9000); viste.append(PIL.inner_text())
+    ok(viste == ['Preparazione interrotta · 1 rimasto'] * 2, 'coda ferma e app ricaricata: la pillola torna senza aprire la cartella (%s)' % viste)
+    PIL.click(); aspetta(pg, 'Riprendi'); ok(PIL.count() == 1 and not PIL.is_visible() and pg.locator('.bib-riga').count() == 3, 'toccata, apre la cartella del libro rimasto, con «Riprendi»; lì la pillola non serve')
+    pg.evaluate("() => vai('oggi')"); ok(PIL.is_visible(), 'uscendo dalla cartella la pillola torna'); pg.evaluate("() => vai('biblioteca')"); aspetta(pg, 'Riprendi'); pg.locator(RIQ + ' .btn', has_text='Lascia stare').click(); pg.evaluate("() => vai('oggi')"); ok(PIL.count() == 0, '«Lascia stare»: niente pillola'); ctx.close()
+
     # C. la rete cade: riprova da sola; se resta giù la coda si ferma e nessun libro è segnato come sbagliato
     ctx, pg = pagina(n=5, rompi={'byte-drv03': {'t': 'Failed to fetch', 'volte': 1}}); pg.clock.install(); apri(pg); aspetta(pg, 'Prepara tutti'); pg.locator(RIQ + ' .btn', has_text='Prepara tutti').click(); aspetta(pg, 'riprovo'); pg.clock.run_for(2500); pg.wait_for_function("() => !localStorage.getItem('imc-prepara-claude')", timeout=9000); ok(len(pg.evaluate("() => __d.testi")) == 5, 'rete giù per un momento: riprova da sola e finisce'); ctx.close()
     ctx, pg = pagina(n=5, rompi={'byte-drv03': {'t': 'Load failed', 'volte': 99}}); pg.clock.install(); apri(pg); aspetta(pg, 'Prepara tutti'); pg.locator(RIQ + ' .btn', has_text='Prepara tutti').click()
