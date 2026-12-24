@@ -2098,3 +2098,6 @@
 
 ## 14:41Z
 - UTENTE: «avvisami quando la versione dei quiz è pronta da mettere online». Avviso in chat e sul telefono quando la 6h ha CI verde e sì di D. Non è un ok a mettere online.
+
+## 14:41Z
+- UTENTE: «avvisami quando le figure ingrandite sono pronte da provare». Avviso in chat e sul telefono quando la nuova pagina di prova è aggiornata, dopo che B ha visto foto e sequenza a 414 e 1180. Da chiedere in quella prova: le due righe di «Tempi misurati» sulla voce di Claude (quella che comincia con «schermo» e quella che comincia con «voce di Claude:»).
