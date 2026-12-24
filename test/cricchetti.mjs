@@ -50,6 +50,9 @@ const misure = [
     if (!corpo) throw new Error('function vaiStudio non trovata in src/');
     return tutti - (corpo[0].match(/\bvai\(\s*['"`]studio['"`]/g) || []).length;
   })() },
+  // 24/12: ogni pillola entra nella pila (impila, src/04-componenti.ts). Nell'unione di «Prepara tutti» una aggiunta a mano finiva sotto la barra in basso e non si toccava.
+  { nome: 'pillole fuori dalla pila (h(…audio-pillola) senza impila)', tetto: 0,
+    valore: testi.reduce((n, t) => n + Math.max(0, (t.match(/\bh\('\w+\.audio-pillola/g) || []).length - (t.match(/(?<!function )\bimpila\(/g) || []).length), 0) },
 ];
 
 let ok = 0;

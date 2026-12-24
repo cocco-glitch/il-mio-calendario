@@ -64,10 +64,19 @@ const BibliotecaPagina = (() => {
 
   /** 04/12 (A5): il modulo sta in BibliotecaUI, unico per pagina e foglio «📚 Biblioteca». */
   function aggiungi(): void {
-    const d = S.vista === 'tutti' ? S.qui : '', m = BibliotecaUI.moduloAggiungi(Cartelle.percorso(d).reverse().find(c => c.mat)?.mat || '', d, (_, t) => { m.stato.textContent = t; });
-    foglio({ titolo: 'Aggiungi materiali', etichettaSalva: 'Fatto', senzaBozza: true, salva: () => undefined, corpo: h('div.modulo', null, m.el) });
+    const d = S.vista === 'tutti' ? S.qui : '', m = BibliotecaUI.moduloAggiungi(Cartelle.percorso(d).reverse().find(c => c.mat)?.mat || '', d, (a, t) => { m.stato.textContent = t;
+      const ids = attivi().filter(l => l.pdf.some(p => a.ids.includes(p.id!))).map(l => l.id);   // 24/12 (N36): appena aggiunti, si preparano da qui
+      m.el.querySelector('[data-aggiunti]')?.remove(); if (ids.length && !IN_ARTEFATTO) m.stato.after(h('div.bottoni', { 'data-aggiunti': '' }, btn('Preparali per Claude', () => { f.chiudi(); return prepara(ids); }))); });
+    const f = foglio({ titolo: 'Aggiungi materiali', etichettaSalva: 'Fatto', senzaBozza: true, salva: () => undefined, corpo: h('div.modulo', null, m.el) });
   }
 
+  /** 24/12 (N36): la coda «Prepara tutti per Claude» (prepara-tutti.js), dalla cartella, dai libri selezionati e dopo «Aggiungi». */
+  const conPrepara = () => caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined');
+  const prepara = (ids: string[]) => conPrepara().then(() => { PreparaTutti.avvia(ids); fine(); ridisegna(); });
+  function perClaude(ls: LibroRec[]): HTMLElement {
+    const r = () => PreparaTutti.riquadro(ls); if (typeof PreparaTutti !== 'undefined') return r();
+    const d = h('div'); void conPrepara().then(() => { if (d.isConnected) d.replaceWith(r()); }, () => undefined); return d;
+  }
   function rigaLibro(l: LibroRec): HTMLElement {
     const c = h('input', { type: 'checkbox', 'aria-label': 'Seleziona il libro ' + l.nome, checked: S.scelti.has(l.id),
       onchange: () => { if (c.checked) S.scelti.add(l.id); else S.scelti.delete(l.id); ridisegna(); } }) as HTMLInputElement;
@@ -101,13 +110,14 @@ const BibliotecaPagina = (() => {
     const trovate = dentro || !parole.length || S.vista !== 'tutti' ? undefined : Cartelle.tutte().filter(c => parole.every(w => norm(c.nome).includes(w)));
     const riq = dentro || trovate ? CartelleViste.riquadri(k, trovate) : null;
     const sel = n ? h('div.bib-sel', { role: 'region', 'aria-label': 'Libri selezionati' }, h('b', null, plur(n, 'libro selezionato', 'libri selezionati')),
-      btn('Sposta in…', () => CartelleViste.sposta([...S.scelti], K(), fine), 'Sposta ' + plur(n, 'libro', 'libri') + ' in…'), btn('Nel cestino', cestinaLibri, 'Metti nel cestino ' + plur(n, 'libro', 'libri')), btn('Deseleziona', () => { fine(); ridisegna(); })) : null;
+      btn('Sposta in…', () => CartelleViste.sposta([...S.scelti], K(), fine), 'Sposta ' + plur(n, 'libro', 'libri') + ' in…'),
+      IN_ARTEFATTO ? null : btn('Prepara per Claude', () => prepara([...S.scelti]), 'Prepara ' + plur(n, 'libro', 'libri') + ' per Claude'), btn('Nel cestino', cestinaLibri, 'Metti nel cestino ' + plur(n, 'libro', 'libri')), btn('Deseleziona', () => { fine(); ridisegna(); })) : null;
     const conta = h('span.tenue.piccolo', null, S.vista === 'libri' ? CartelleViste.filtro(S, ridisegna) : null, plur(ls.length, 'libro', 'libri'), ls.length ? ' · ' : null,   // 15/12: il punto fuori dal pulsante, con lo spazio
       ls.length ? h('button.btn-testo', { type: 'button', 'aria-pressed': String(selezione()), onclick: () => { if (selezione()) fine(); else S.seleziona = true; ridisegna(); } }, selezione() ? 'Fine' : 'Seleziona') : null);
     return h('section.bib-centro', { 'aria-label': titoloVista(), 'data-qui': dentro ? S.qui : null },
       CartelleViste.percorso(k, dentro),
       h('div.bib-intesta', null, h('h2', null, menuViste()), dentro ? CartelleViste.testa(k) : conta),
-      riq, dentro && ls.length ? h('div.bib-intesta', null, conta) : null,
+      riq, dentro && ls.length ? h('div.bib-intesta', null, conta) : null, dentro && ls.length && !n && !IN_ARTEFATTO ? perClaude(ls) : null,
       ls.length ? h('div.bib-lista', null, ls.map(rigaLibro)) : riq ? null : S.cerca ? vuoto('Nessun materiale trovato per «' + S.cerca + '».') : attivi().length ? vuoto(dentro ? 'Qui non c’è ancora niente. Tieni premuto un libro e scegli «Sposta in…», oppure tocca «＋ Aggiungi».' : 'Nessun libro in questa vista.') : vuoto('Tocca «＋ Aggiungi» per i PDF dal dispositivo o da Drive.', 'Biblioteca vuota'),
       sel);
   }
@@ -145,17 +155,17 @@ const BibliotecaPagina = (() => {
       h('div.bib-azioni', null, h('button.btn.neutro', { type: 'button', onclick: () => conSospese(l, r => MappaLibro.riprendi(r)) }, 'Riprendi'),
         h('button.btn.pericolo', { type: 'button', onclick: () => void chiedi('Scartare le pagine sospese?', [{ testo: 'Scarta', valore: '1', pericolo: true }], 'Le pagine della versione nuova restano quelle misurate.').then(x => { if (x) conSospese(l, r => MappaLibro.scarta(r)); }) }, 'Scarta'))) : null;
   }
-  /** 17/12 (richiesta dell'utente): «Pronto per Claude» a parole e, nella PWA, il tasto che lo prepara (CopiaPdf.preparaLibro). */
+  /** 17/12 (richiesta dell'utente): «Pronto per Claude» a parole e, nella PWA, il tasto che lo prepara (PreparaTutti.libro). */
   function claude(l: LibroRec): HTMLElement | null {
     if (!l.pdf.some(p => p.id)) return null;
-    const st = h('span', { role: 'status', 'data-stato-claude': '' }, 'Controllo…'), cp = () => caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined');
+    const st = h('span', { role: 'status', 'data-stato-claude': '' }, 'Controllo…'), cp = conPrepara;
     const b = IN_ARTEFATTO ? null : h('button.btn.neutro', { type: 'button', 'data-prepara-claude': '', onclick: async () => {
       if (serveGoogle()) return; b!.disabled = true;
-      try { await cp(); await CopiaPdf.preparaLibro(l, s => { st.textContent = s; }); st.textContent = '✓ Pronto per Claude'; avviso('«' + l.nome + '» è pronto per Claude.'); }
+      try { await cp(); await PreparaTutti.libro(l, s => { st.textContent = s; }); st.textContent = '✓ Pronto per Claude'; avviso('«' + l.nome + '» è pronto per Claude.'); }
       catch (e) { st.textContent = 'Non preparato: ' + (e instanceof Error ? e.message : e); } finally { b!.disabled = false; }
     } }, 'Prepara per Claude') as HTMLButtonElement;
     if (b && S.subito === l.id) { S.subito = ''; queueMicrotask(() => b.click()); }
-    void cp().then(() => CopiaPdf.pronto(l)).then(ok => { if (st.textContent === 'Controllo…') st.textContent = ok ? '✓ Pronto per Claude'
+    void cp().then(() => PreparaTutti.pronto(l)).then(ok => { if (st.textContent === 'Controllo…') st.textContent = ok ? '✓ Pronto per Claude'
       : IN_ARTEFATTO ? 'Non ancora: nella PWA apri questo libro e tocca «Prepara per Claude».' : 'Da preparare: in Claude i PDF oltre 10 MB si leggono solo così.'; }, () => { st.textContent = 'Stato non disponibile.'; });
     return scheda('Claude', st, b);
   }

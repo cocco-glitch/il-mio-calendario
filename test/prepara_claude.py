@@ -90,6 +90,8 @@ with sync_playwright() as p:
     pg.locator('[data-prepara-claude]').click()
     pg.wait_for_function("() => !document.querySelector('[data-prepara-claude]').disabled")
     ok(pg.evaluate(STATO) == '✓ Pronto per Claude' and len(pg.evaluate('() => __s.salvati')) == 1, 'C secondo tocco: nessuna seconda lettura del PDF (%r, %s)' % (pg.evaluate(STATO), pg.evaluate('() => __s.salvati')))
+    r = pg.evaluate("async () => { await caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined'); const v = []; for (const f of [() => PreparaTutti.libro(Stato.prendi('lib-pc-bio')), () => CopiaPdf.copiaTutti()]) { const p = f(); v.push(Schermo.occupato()); await p; v.push(Schermo.occupato()); } return v; }")
+    ok(r == [True, False, True, False], 'C mentre si prepara o si copia il lavoro è segnato in corso, e l’app aggiornata non si ricarica a metà (N34): %s' % r)
 
     # D. tocco prolungato sul libro (allineamento 3)
     pg.evaluate("() => { BibliotecaPagina.stato.libro = ''; vai('oggi'); vai('biblioteca'); }"); ai_libri(pg)

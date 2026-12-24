@@ -462,7 +462,7 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
     const voti = () => {
       const iv = Carte.anteprima(x);
       const testoIv = (d: number) => d === 0 ? '<10 min' : d < 30 ? d + ' g' : d < 365 ? Math.round(d / 30) + ' mesi' : '1 anno+';
-      return h('div.carte-voti', null, [1, 2, 3, 4].map(g => h('button.voto.voto-' + g, { onclick: () => avanti(g) }, h('b', null, NOMI[g - 1]), h('small', null, ferma(x, g) ? '=' : testoIv(iv[g - 1])))));
+      return h('div.carte-voti', null, [1, 2, 3, 4].map(g => h('button.voto.voto-' + g, { onclick: () => avanti(g), 'aria-label': ferma(x, g) ? NOMI[g - 1] + ', non sposta la data' : undefined }, h('b', null, NOMI[g - 1]), h('small', null, ferma(x, g) ? '=' : testoIv(iv[g - 1])))));
     };
     const giustaS = rispostaDi(c, x.rev), base = rivoto ? 'gira' : modo === 'auto' ? modoAuto(x) : modo;
     const altreS = base === 'scelta' ? altreRisposte(c, x.rev, giustaS) : [];

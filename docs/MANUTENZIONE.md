@@ -130,6 +130,7 @@ Principi: `disegna()` ricostruisce la schermata a ogni modifica (semplice e suff
 | `mascotte.js` | mascotte | 14/12 notte: prototipo della mascotte assistente, dietro interruttore (Altro › Studio e AI › Claude) |
 | `assistente.js` | assistenteai | 06/12 (peso di app.js): assistente AI della home, al primo invio dal campo di Oggi |
 | `proteggi.js` | proteggi | intervento D (15/12): ciò che è solo sul dispositivo, cambio di account protetto, uscita, audio su Drive; caricato da Privacy (uscita, cambio account), dalla sync e da Spazio |
+| `prepara-tutti.js` | preparatutti | 24/12 (N36, voce chiesta dall'utente): coda «Prepara tutti per Claude» della Biblioteca, un libro alla volta, con ripresa; al primo riquadro della cartella, dai libri selezionati e all'avvio se è rimasta una coda |
 | `copia-pdf.js` | copiapdf | 14/12 intervento A: copia su Drive («Biblioteca app») dei PDF scelti dal dispositivo, alla sync e prima di «Esci e cancella» |
 | `spazio.js` | spazio | 14/12 intervento C: spazio del dispositivo, protezione e PDF solo qui, in Dati e backup |
 | `unione.js` | riepilogo | 15/12 allineamento del ponte (I3): i 4 numeri di ogni unione (nuovi, aggiornati, già presenti, saltati), contati prima di Stato.unisci; da Importa backup, dal ponte e dal pacchetto della parte 3 |
