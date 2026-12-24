@@ -61,13 +61,13 @@ const Aiuti = (() => {
     { id: 'step', dove: ['studio'], sel: '.studio-altro', testo: 'In Altro trovi i tuoi quiz, il Centro di creazione e «+ Nuovo corso». Gli argomenti dei corsi e gli esami sono in Progressi, gli errori in Ripassa › Da rifare, il syllabus nella Preparazione del piano.' },
     { id: 'quiztipi', dove: [], sel: '.qz-abb', testo: 'Quiz da un libro, fino a 3 per tipo. «Collegamento»: tocca una voce, poi la sua casella; ritoccata, si scioglie. «Con calcolo»: numero e unità; se sbagli, un passaggio alla volta. '
       + '«Metti in ordine»: tocca le voci nell’ordine giusto. «Spiegazione» o «Modifica» prima di rispondere annullano la domanda: 0 punti, resta da ripassare.' },
-    { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) apre gli altri comandi in 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi, Fonti (libro, pagina) e Vista (schermo pulito, lettura). Col telefono in orizzontale la domanda sta a sinistra e le risposte a destra: ogni colonna scorre da sé.' },
+    { id: 'quizstrumenti', dove: [], sel: '.qz-menu', testo: '«Strumenti» (⋯) ha 4 gruppi: Domanda (segna, evidenzia, segnala), Rivedi, Fonti (libro, pagina) e Vista (schermo pulito, lettura). In orizzontale: domanda a sinistra, risposte a destra.' },
     { id: 'perche', dove: [], sel: '[data-ai="perche"]', scorri: true, testo: 'Perché ho sbagliato: l’errore spiegato dalla frase del libro, anche senza AI.' },
     { id: 'copie', dove: [], sel: '.copie-btn', testo: 'Una copia dei dati al giorno resta su questo dispositivo, anche senza Drive: da qui la rimetti. C’è anche il cestino di ciò che hai eliminato da oltre 30 giorni.' },
     { id: 'daparte', dove: [], sel: '[data-da-parte]', testo: 'Dati che facevano cadere una schermata: l’app li tiene da parte, non li cancella. «Rimetti» li riporta.' },
     { id: 'scollega', dove: [], sel: '[data-scollega]', testo: 'Togli un dispositivo dal tuo account. «Salva e scollega» se è tuo; «Scollega subito» se è perso o rubato: cancella senza mandare niente.' },
     { id: 'blocco14', dove: [], sel: '[data-blocco]', testo: 'Per un telefono perso: dopo 14 giorni senza un accesso a Google l’app nasconde i dati finché non entri. Avvisa 3 giorni prima.' },
-    { id: 'quizfoto', dove: [], sel: '.qz-pag-b', scorri: true, testo: 'Dopo la risposta: il pezzo di pagina del libro con la frase citata evidenziata. Toccalo per aprirla nel pannello Libro; una figura si apre grande, con la sua didascalia anche nei libri a due colonne.' },
+    { id: 'quizfoto', dove: [], sel: '.qz-pag-b', scorri: true, testo: 'Dopo la risposta: il pezzo di pagina con la frase citata evidenziata. Toccalo per aprirla nel pannello Libro; una figura si apre grande, con la didascalia.' },
     { id: 'cartevoto', dove: [], sel: '.carte-annulla', testo: 'Toglie l’ultimo voto: la carta torna girata e la voti di nuovo.' },
     { id: 'cartesostituite', dove: ['studio'], sel: '[data-sostituite]', testo: 'Carte sparite aggiungendone una simile: «Rimetti» le riporta coi loro ripassi, entro 30 giorni.' },
     { id: 'mazziorfani', dove: ['studio'], sel: '[data-mazzi-orfani]', testo: 'Mazzi di un piano che hai eliminato. «Tieni» li lascia e non te lo chiedo più; «Elimina» li toglie con le carte.' },
@@ -120,7 +120,7 @@ const Aiuti = (() => {
     { id: 'ponte', dove: ['altro'], sel: '[data-ponte], .ponte-esito', testo: 'In Altro › Dati e backup, «Ultimo scambio» dice quanti dati sono arrivati e partiti tra l’app installata e Claude, e quando. Per passarli con un file: in Claude «Porta nella PWA», poi nell’app «Importa backup», «Prendi da Claude».' },
     { id: 'profilo', dove: ['altro'], sel: '.prof-modifica', testo: 'Il profilo di studio (7 tocchi) decide orari, blocchi e pause del piano: lo cambi qui o da «Modifica» nel modulo del piano. Un blocco dura quanto il suo contenuto: niente minuti aggiunti per arrivare a 30.' },
     // U-074 (11/12): modulo leggero ridisegnato, fonti nel menu e scorciatoie su «Leggi»
-    { id: 'cqlaltre', dove: [], sel: '.cql-altre', testo: 'Le altre fonti delle domande sono in questo menu: file .json, quiz su Drive, un appunto, una domanda scritta a mano o l’AI.' },
+    { id: 'cqlaltre', dove: [], sel: '.cql-altre', testo: 'Le altre fonti delle domande: file .json, quiz su Drive, un appunto, una domanda scritta a mano o l’AI.' },
     { id: 'lungoleggi', dove: [], sel: '.cql-leggi.ha-lungo', testo: '«Leggi» importa il JSON incollato, o fa i completamenti se è un testo, anche le pagine del libro senza chiave AI. Tieni premuto per i completamenti, un file, Drive o un appunto.' },
     { id: 'lungoesame', dove: ['studio'], sel: '.ha-lungo:has(> .esame-giorni)', testo: 'Tieni premuto un esame per modificarlo, simularlo, vedere le schede da rifare e i progressi o eliminarlo.' },
   ];
@@ -187,10 +187,11 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
+    ['2026-12-24', 'Ascolta la lezione: toccando un paragrafo, schermo e voce restano insieme; il testo non sparisce più.', ['ascolta']],
+    ['2026-12-24', 'Completamenti e flashcard: apostrofi, trattini e articoli non fanno più sbagliare, e una risposta incompleta non passa più.', ['quizstrumenti']],
     ['2026-12-24', 'Biblioteca: da Drive prendi una cartella intera con «Seleziona tutti»; «Prepara tutti per Claude» la prepara, un PDF alla volta. Se si interrompe, «Riprendi».', ['bibclaude', 'sceglidrive']],
     ['2026-12-24', 'Flashcard: «Annulla» toglie l’ultimo voto. Le carte sparite aggiungendone una simile si rimettono da «Carte sostituite», in Ripassa.', ['cartevoto', 'cartesostituite']],
     ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra prima di salvare cosa è fatto e cosa no, e si annulla. Dopo l’esame niente ritardi.', ['ricalcola', 'paischede']],
-    ['2026-12-23', 'Biblioteca: «Tutti i libri» in un elenco, col filtro Drive o dispositivo; cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…».', ['bibviste', 'bibcartelle']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {
