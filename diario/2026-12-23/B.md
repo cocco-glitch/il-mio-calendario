@@ -1295,3 +1295,7 @@
 ## 06:04Z
 - commit · A 0f371368 (base della 6e, sostituisce 5777e9a1, non spinta): la coda dei ripassi si calcola una volta sola per disegno di Oggi, 9 ms invece di 14–17 con 5.000 carte.
 - verifica · A, domande con un voto dalla data falsa: fino a 29 tentativi errore 0 giorni su 8.776 storie; oltre, massimo 116 giorni (con 60 tentativi). Limite accettato da B: servono più di 29 risposte alla stessa domanda e un orologio sbagliato.
+
+## 06:06Z
+- verifica · D, 6c 8599dac0: SÌ se la CI 51521827488 chiude verde. 28 coppie con risposta diversa: 0 storie passate (il NO su 38408f18 è ritirato); 28 sequenze su due dispositivi e 36 giri a caso: 0 voti persi; 1.500 carte su 1.500; 300 giornate di minuti giuste. Costo previsto: 5 correzioni innocue ripartono da zero.
+- errore · D, non bloccanti: lezione con «piano» non testo (già online); mappa con carta ritoccata a mano, due risposte alla stessa domanda; pillole ancora sovrapposte finché non entra F.
