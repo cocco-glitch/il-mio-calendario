@@ -4,8 +4,9 @@
 interface AggiuntaPdf { ids: string[]; note: string[]; /** file rimasti fuori: perché, e se ha senso riprovare */ no: [File, string, boolean][]; annullato?: boolean; /** i file rimasti fuori, in una frase */ perche?: string }
 /** SHA-256 a pezzi: sha256Passo aggiunge a `H` i blocchi interi da 64 byte di `b`; sha256Fine l'ultimo pezzo (`tot` = byte di tutto) e dà l'esadecimale. crypto.subtle vuole il
  *  file intero in memoria. L'impronta è la stessa: gli id «locale-…» non cambiano. Scritto per esteso perché con le funzioni d'appoggio andava a un terzo (60 invece di 170 MB/s). */
+const SHA_W = new Int32Array(64); let shaKI: Int32Array | undefined;   // al primo uso: i test Node caricano il chunk senza app.js
 function sha256Passo(H: number[], p: Uint8Array): void {
-  const w = new Int32Array(64), k = Int32Array.from(SHA_K);
+  const w = SHA_W, k = shaKI ||= Int32Array.from(SHA_K);
   for (let o = 0; o + 64 <= p.length; o += 64) {
     for (let i = 0; i < 16; i++) w[i] = (p[o + i * 4] << 24) | (p[o + i * 4 + 1] << 16) | (p[o + i * 4 + 2] << 8) | p[o + i * 4 + 3];
     for (let i = 16; i < 64; i++) {
@@ -28,22 +29,16 @@ function sha256Fine(H: number[], b: Uint8Array, tot = b.length): string {
   return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
 }
 const AggiungiPdf = (() => {
-  const PEZZO = 8388608, ILLEGGIBILE = 'Non riesco a leggerlo: aprilo nell’app File, poi riprova', PIENO = 'Spazio del dispositivo esaurito: svuota il Cestino o usa Drive';
-  /** Impronta (la stessa di sempre) letta a pezzi: in memoria sta un pezzo, non il file. Con i primi e gli ultimi 16 byte, per ricontrollare la copia. */
-  async function impronta(f: File, passo: (q: number) => void): Promise<{ hash: string; capi: string }> {
-    const H = [...SHA_H]; let capo = '';
-    for (let da = 0; ; da += PEZZO) {
-      const b = new Uint8Array(await f.slice(da, da + PEZZO).arrayBuffer()), fine = da + PEZZO >= f.size; if (!da) capo = b.slice(0, 16).join();
-      if (b.length !== Math.min(PEZZO, f.size - da)) throw Error(ILLEGGIBILE);
-      if (fine) return { hash: sha256Fine(H, b, f.size), capi: f.size + ':' + capo + ':' + new Uint8Array(await f.slice(-16).arrayBuffer()).join() };
-      sha256Passo(H, b); passo((da + PEZZO) / f.size);
+  const ILLEGGIBILE = 'Non riesco a leggerlo: aprilo nell’app File, poi riprova', PIENO = 'Spazio del dispositivo esaurito: svuota il Cestino o usa Drive';
+  /** Impronta (la stessa di sempre) letta a pezzi, del file o della sua copia: in memoria sta un pezzo. Se arrivano meno byte di `tot` è un errore. */
+  async function impronta(s: ReadableStream<Uint8Array> | null | undefined, tot: number, passo: (q: number) => void): Promise<string> {
+    const H = [...SHA_H], l = s?.getReader(); let r = new Uint8Array(0), n = 0, u = 0;
+    if (l) for (;;) {
+      const { done, value } = await l.read(); if (done) break;
+      let b = value; if (r.length) { b = new Uint8Array(r.length + value.length); b.set(r); b.set(value, r.length); } sha256Passo(H, b); r = b.slice(b.length - b.length % 64); n += value.length;
+      if (n - u > 4e6) { passo((u = n) / tot); await new Promise(k => setTimeout(k)); }   // una pausa: la percentuale si disegna e i pezzi letti si liberano
     }
-  }
-  /** Ciò che è finito davvero nella cache: un file di iCloud può diventare illeggibile mentre si copia. */
-  async function riletto(k: string): Promise<string> {
-    const r = await (await caches.open('imc-pdf')).match(location.origin + '/__pdf/' + encodeURIComponent(k)), l = r?.body?.getReader(); let n = 0, capo: number[] = [], coda: number[] = [];
-    if (l) for (;;) { const { done, value } = await l.read(); if (done) break; n += value.length; if (capo.length < 16) capo = [...capo, ...value.slice(0, 16)].slice(0, 16); coda = [...coda, ...value.slice(-16)].slice(-16); }
-    return n + ':' + capo.join() + ':' + coda.join();
+    if (n !== tot) throw Error(ILLEGGIBILE); return sha256Fine(H, r, n);
   }
   /** N35 (24/12): un PDF alla volta, con l'avanzamento a `dico`. Un file che non va non ferma gli altri (lo spazio finito sì); «Annulla» tiene i finiti. Un libro nasce solo a file salvato e riletto. */
   const AP = 'imc-aggiungo';
@@ -56,11 +51,13 @@ const AggiungiPdf = (() => {
       let nuovo = '';
       try {
         passo('Leggo il file…', 0); if (!f.size) throw Error('Il file è vuoto');
-        const { hash, capi } = await impronta(f, q => passo('Leggo il file… ' + Math.round(q * 100) + '%', q)), id = 'locale-' + hash, gia = giaPresente(libri(), id);
+        const pc = (t: string) => (q: number) => passo(t + ' ' + Math.round(q * 100) + '%', q), hash = await impronta(f.stream(), f.size, pc('Leggo il file…')), id = 'locale-' + hash, gia = giaPresente(libri(), id);
         if (!gia || !await PdfCache.presente(id + '@' + hash)) {   // anche un doppione rimette i byte persi dalla cache
           passo('Lo salvo…'); if (!gia) try { localStorage.setItem(AP, nuovo = id); } catch (_) { /* memoria piccola piena: si perde solo la pulizia dopo una chiusura a metà */ }
           if (!await PdfCache.conserva(id, f, hash).catch(() => false)) { await f.slice(-1).arrayBuffer(); throw Error(PIENO); }
-          if (await riletto(id + '@' + hash) !== capi) { if (gia) await liberaCache(id); throw Error(ILLEGGIBILE); }
+          // la copia si rilegge tutta: un file di iCloud può diventare illeggibile mentre si copia
+          const c = await (await caches.open('imc-pdf')).match(location.origin + '/__pdf/' + encodeURIComponent(id + '@' + hash));
+          if (await impronta(c?.body, f.size, pc('Controllo la copia…')).catch(e => { if (out.annullato) throw e; }) !== hash) { if (gia) await liberaCache(id); throw Error(ILLEGGIBILE); }
         }
         passo('Conto le pagine…'); const pagine = gia ? undefined : await caricaChunk('pdf-pezzi.js', () => typeof PdfPezzi !== 'undefined').then(() => PdfPezzi.con(f, async d => d.numPages as number));
         passo('Conto le pagine…'); await entra({ nome: f.name, id, versione: hash, pagine });

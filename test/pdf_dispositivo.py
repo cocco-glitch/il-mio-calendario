@@ -8,7 +8,7 @@ Uso: python3 test/pdf_dispositivo.py"""
 import hashlib, io, os
 from playwright.sync_api import sync_playwright
 from reportlab.pdfgen import canvas
-from comune import servi, chiudi_rete, ruolo_url
+from comune import attendi_async, servi, chiudi_rete, ruolo_url
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 srv, BASE = servi(os.environ.get('IMC_TEST_DIST') or os.path.join(QUI, '..', 'dist')); err = []
@@ -65,13 +65,14 @@ with sync_playwright() as pw:
     ctx, pg = pagina(); pg.evaluate(MODULO); pg.evaluate(LENTO, 2); scegli(pg, GRANDI); pg.wait_for_function('() => window.__fermo'); pg.evaluate('() => Stato.scritto()'); pg.close(run_before_unload=False); _, pg = pagina(ctx); s = pg.evaluate(STATO)
     ok(s['libri'] == ['Capitolo 1'] and s['orfani'] == 1 and s['monchi'] == 0, 'app chiusa durante il secondo: un libro intero, nessuno a metà (%s)' % s)
     pg.evaluate(MODULO); scegli(pg, GRANDI[2:3]); s = fine(pg); ok(s['libri'] == ['Capitolo 1', 'Capitolo 3'] and s['orfani'] == 0 and s['byte'] == 2, 'all’aggiunta dopo i byte rimasti senza libro sono tolti (%s)' % s); ctx.close()
-    ctx, pg = pagina(); _, p2 = pagina(ctx); pg.evaluate(MODULO); p2.evaluate(MODULO); pg.evaluate(LENTO, 1); scegli(pg, GRANDI[:1]); pg.wait_for_function('() => window.__fermo'); scegli(p2, GRANDI[1:2]); p2.wait_for_function("async () => (await navigator.locks.query()).pending.length === 1"); pg.evaluate('() => __via()'); s = fine(pg); p2.wait_for_function('() => window.__a'); s = pg.evaluate("async () => (await (await caches.open('imc-pdf')).keys()).length"); ok(s == 2, 'due schede insieme: una aspetta l’altra, i byte di tutte e due restano (%d)' % s); ctx.close()
+    ctx, pg = pagina(); _, p2 = pagina(ctx); pg.evaluate(MODULO); p2.evaluate(MODULO); pg.evaluate(LENTO, 1); scegli(pg, GRANDI[:1]); pg.wait_for_function('() => window.__fermo'); scegli(p2, GRANDI[1:2]); attendi_async(p2, "async () => (await navigator.locks.query()).pending.length === 1"); pg.evaluate('() => __via()'); s = fine(pg); p2.wait_for_function('() => window.__a'); s = pg.evaluate("async () => (await (await caches.open('imc-pdf')).keys()).length"); ok(s == 2, 'due schede insieme: una aspetta l’altra, i byte di tutte e due restano (%d)' % s); ctx.close()
 
     # ---------- file illeggibile, copia monca, spazio finito ----------
-    ctx, pg = pagina(); pg.evaluate(MODULO); pg.evaluate("() => { const v = Blob.prototype.slice; window.__rotto = true; Blob.prototype.slice = function (...a) { return __rotto && this.name === 'Capitolo 1.pdf' ? { arrayBuffer: () => Promise.reject(new DOMException('x', 'NotReadableError')) } : v.apply(this, a); }; }"); scegli(pg, GRANDI[:2]); s = fine(pg); pg.locator('#prova .btn', has_text='Riprova questo').wait_for(); t = riga(pg)
+    ctx, pg = pagina(); pg.evaluate(MODULO); pg.evaluate("() => { const v = Blob.prototype.stream; window.__rotto = true; Blob.prototype.stream = function () { return __rotto && this.name === 'Capitolo 1.pdf' ? new ReadableStream({ start(c) { c.error(new DOMException('x', 'NotReadableError')); } }) : v.call(this); }; }"); scegli(pg, GRANDI[:2]); s = fine(pg); pg.locator('#prova .btn', has_text='Riprova questo').wait_for(); t = riga(pg)
     ok(s['libri'] == ['Capitolo 2'] and '1 PDF aggiunto, 1 non aggiunto' in t and 'Non riesco a leggerlo: aprilo nell’app File, poi riprova' in t, 'file non ancora sceso da iCloud: lo dice, l’altro entra (%s)' % t.replace('\n', ' '))
     pg.evaluate('() => { __rotto = false; }'); pg.locator('#prova .btn', has_text='Riprova questo').click(); s = fine(pg); ok(s['libri'] == ['Capitolo 1', 'Capitolo 2'] and s['monchi'] == 0, '«Riprova questo» lo aggiunge (%s)' % s['libri']); ctx.close()
-    ctx, pg = pagina(); pg.evaluate(MODULO); pg.evaluate("() => { const v = Cache.prototype.put; Cache.prototype.put = async function (u, r) { return v.call(this, u, /__pdf/.test(u) ? new Response((await r.blob()).slice(0, 300)) : r); }; }"); scegli(pg, GRANDI[:1]); s = fine(pg); ok(s['libri'] == [] and s['byte'] == 0, 'copia monca nella cache: non è «aggiunto» e non resta niente (%s)' % s); ctx.close()
+    for nome, rovina in (('copia monca', 'b.slice(0, 300)'), ('copia con byte sbagliati in mezzo', 'b.fill(0, 400, 420)')):
+        ctx, pg = pagina(); pg.evaluate(MODULO); pg.evaluate("() => { const v = Cache.prototype.put; Cache.prototype.put = async function (u, r) { const b = new Uint8Array(await r.arrayBuffer()); return v.call(this, u, new Response(/__pdf/.test(u) ? ROVINA : b)); }; }".replace('ROVINA', rovina)); scegli(pg, GRANDI[:1]); s = fine(pg); ok(s['libri'] == [] and s['byte'] == 0 and 'Non riesco a leggerlo' in riga(pg), nome + ' nella cache: non è «aggiunto» e non resta niente (%s)' % s); ctx.close()
     ctx, pg = pagina(); pg.evaluate(MODULO); pg.evaluate("() => { const v = Cache.prototype.put; let k = 0; Cache.prototype.put = function (u, r) { return /__pdf/.test(u) && ++k > 1 ? Promise.reject(new DOMException('x', 'QuotaExceededError')) : v.call(this, u, r); }; }"); scegli(pg, GRANDI); s = fine(pg); pg.locator('#prova b', has_text='non aggiunti').wait_for(); t = riga(pg)
     ok(s['libri'] == ['Capitolo 1'] and s['orfani'] == 0 and '1 PDF aggiunto, 3 non aggiunti' in t and 'Spazio del dispositivo esaurito' in t and 'Riprova questi 3' in t, 'spazio finito: si ferma, il primo resta (%s)' % t.replace('\n', ' ')[:160]); ctx.close()
 
