@@ -444,9 +444,9 @@ const PDFJS = 'lib/pdfjs-3.11.174/';
  * Tiene al massimo MAX file (i meno usati escono per primi).
  */
 /** Intervento A (14/12): id della copia su Drive di un PDF scelto dal dispositivo («locale-…»), '' se non c'è. 24/12: anche di una versione sostituita o nel cestino («Esci e cancella» le contava come «solo qui»). */
-function copiaDrive(id: string): string { for (const l of Stato.tutti<LibroRec>('libro')) for (const p of [...(l.pdf || []), ...(l.pdfCestino || [])]) for (const x of [p, ...(p.precedenti || [])]) if (x.id === id && x.drive) return x.drive; return ''; }
+function copiaDrive(id: string): string { for (const l of Stato.tutti<LibroRec>('libro')) for (const p of [...elencoDi(l.pdf), ...elencoDi(l.pdfCestino)]) for (const x of [p, ...elencoDi(p.precedenti)]) if (x.id === id && x.drive) return x.drive; return ''; }
 /** Intervento A: c'è un PDF del dispositivo ancora senza copia su Drive? (senza caricare copia-pdf.js) */
-const pdfDaCopiare = (): boolean => Stato.tutti<LibroRec>('libro').some(l => !l.deleted && (l.pdf || []).some(p => !!p.id && p.id.startsWith('locale-') && (!p.drive || copiaDubbia(p) || !!p.precedenti?.length && !localStorage.getItem('imc-pdf-provato:' + p.id))));
+const pdfDaCopiare = (): boolean => Stato.tutti<LibroRec>('libro').some(l => !l.deleted && elencoDi(l.pdf).some(p => delDispositivo(p.id) && (!p.drive || copiaDubbia(p) || !!p.precedenti?.length && !localStorage.getItem('imc-pdf-provato:' + p.id))));
 const conCopiaPdf = (sfondo?: boolean): Promise<number> => caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined').then(() => CopiaPdf.copiaTutti(sfondo), () => -1);
 const PdfCache = (() => {
   let fila: Promise<void> = Promise.resolve();

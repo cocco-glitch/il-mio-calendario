@@ -65,7 +65,7 @@ const CopiaPdf = (() => {
       catch (e) { console.warn('CopiaPdf: «' + p.nome + '» da ricontrollare', e); }
   }
   async function giro(): Promise<number> {
-    if (!IN_ARTEFATTO && Drive.collegato && Stato.tutti<LibroRec>('libro').some(l => l.pdf?.some(p => p.precedenti?.length))) await ripara(Drive.per()).catch(e => console.warn('[CopiaPdf]', e));
+    if (!IN_ARTEFATTO && Drive.collegato && Stato.tutti<LibroRec>('libro').some(l => elencoDi(l.pdf).some(p => p.precedenti?.length))) await ripara(Drive.per()).catch(e => console.warn('[CopiaPdf]', e));
     const lista = daCopiare(), D = Drive.per();
     if (!lista.length || IN_ARTEFATTO || !Drive.collegato) return lista.length;   // nell'artefatto Drive è in sola lettura (F3)
     let fatti = 0;

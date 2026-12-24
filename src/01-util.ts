@@ -215,9 +215,12 @@ const mappaVecchia = (l: LibroRec): boolean => !!l.mappa?.tratti.length
   && (l.mappaPer ? l.mappaPer.some(([n, i, v]) => l.pdf.some(p => p.nome === n && (!!i && (p.id || '') !== i || !!v && (p.versione || '') !== v))) : versioneDopo(l));
 /** U-204: indice letto su una versione vecchia, oppure mappa ancora della versione vecchia (prima che la migrazione la sospenda). */
 const indiceVecchio = (l: LibroRec): boolean => !!(l.indice || []).length && versioneDopo(l) || mappaVecchia(l);
+/** Una lista di un record che può essere rovinata (null, numero, testo, voci vuote): sempre un elenco di voci vere. */
+const elencoDi = <T>(x: T[] | null | undefined): T[] => Array.isArray(x) ? x.filter(y => !!y) : [];
+const delDispositivo = (id?: string): boolean => String(id).startsWith('locale-');
 /** 24/12 (6g.1.aa): un PDF del dispositivo sostituito quando la versione nuova ereditava `drive` da quella vecchia: la copia può non essere la sua. Le voci senza `nome` sono di allora.
  *  Dubbia anche quella che risulta pure di una versione vecchia: succede unendo un libro riparato con uno, più recente, che non lo era. */
-const copiaDubbia = (p: PdfLibro): boolean => !!p.drive && !!p.id?.startsWith('locale-') && !!p.precedenti?.some(v => v.id?.startsWith('locale-') && !v.nome || v.drive === p.drive);
+const copiaDubbia = (p: PdfLibro): boolean => !!p.drive && delDispositivo(p.id) && elencoDi(p.precedenti).some(v => delDispositivo(v.id) && !v.nome || v.drive === p.drive);
 /** U-204: lo stesso PDF in un'altra versione (id o versione diversi da quelli noti): la vecchia va in `precedenti` (max 5). */
 const versioneCambiata = (v: PdfLibro, pdf: PdfLibro): boolean => !!(v.id || v.versione) && (v.id !== pdf.id || v.versione !== pdf.versione);
 /** 24/12: la voce in `precedenti` di un PDF sostituito, con la sua copia su Drive (prima si perdeva); una copia dubbia non è detto che sia sua. */

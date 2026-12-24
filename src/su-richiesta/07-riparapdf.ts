@@ -5,7 +5,7 @@
 const RiparaPdf = (() => {
   const visti = new Set<string>(), KP = 'imc-pdf-provato:', url = (p: PdfLibro) => location.origin + '/__pdf/' + encodeURIComponent(p.id + (p.versione ? '@' + p.versione : ''));
   /** I PDF da guardare su questo dispositivo: copia dubbia, oppure byte in cache mai controllati dopo una sostituzione. */
-  const lista = () => Stato.tutti<LibroRec>('libro').filter(l => !l.deleted).flatMap(l => l.pdf.filter(p => p.id?.startsWith('locale-') && p.precedenti?.length && !visti.has(p.id) && (copiaDubbia(p) || !localStorage.getItem(KP + p.id))).map(p => ({ l, p })));
+  const lista = () => Stato.tutti<LibroRec>('libro').filter(l => !l.deleted).flatMap(l => elencoDi(l.pdf).filter(p => delDispositivo(p.id) && elencoDi(p.precedenti).length && !visti.has(p.id!) && (copiaDubbia(p) || !localStorage.getItem(KP + p.id))).map(p => ({ l, p })));
   /** `cerca` e `carica` sono di CopiaPdf (la copia riconosciuta dall'impronta). */
   async function uno(l: LibroRec, p: PdfLibro, D: typeof Drive, cerca: (hash: string) => Promise<string>, carica: (dati: Blob, hash: string) => Promise<string>): Promise<void> {
     const mia = p.id!.slice(7), dubbia = copiaDubbia(p), c = await caches.open('imc-pdf'), dati = await (await c.match(url(p)))?.blob(), vera = dati ? await improntaPdf(dati.stream(), dati.size) : '';
@@ -24,8 +24,8 @@ const RiparaPdf = (() => {
   /** Scrive la copia giusta; quella di prima va alla versione di cui è davvero (se non si sa, all'unica possibile). `nome` in ogni voce = riparato. */
   async function segna(lid: string, p: PdfLibro, id: string, sua?: string): Promise<void> {
     const l = Stato.prendi<LibroRec>(lid), q = l?.pdf.find(x => x.id === p.id); if (!l || !q || q.drive !== p.drive) return;   // cambiato intanto: al giro dopo
-    const senza = q.precedenti!.filter(v => v.id?.startsWith('locale-') && !v.drive), sue = id === q.drive ? [] : sua ? senza.filter(v => v.id === 'locale-' + sua) : senza.length === 1 ? senza : [];
-    const nuovo: PdfLibro = { ...q, drive: id, precedenti: q.precedenti!.map(v => ({ ...v, nome: v.nome || q.nome, drive: v === sue[0] ? q.drive : v.drive === id ? undefined : v.drive })) };
+    const senza = elencoDi(q.precedenti).filter(v => delDispositivo(v.id) && !v.drive), sue = id === q.drive ? [] : sua ? senza.filter(v => v.id === 'locale-' + sua) : senza.length === 1 ? senza : [];
+    const nuovo: PdfLibro = { ...q, drive: id, precedenti: elencoDi(q.precedenti).map(v => ({ ...v, nome: v.nome || q.nome, drive: v === sue[0] ? q.drive : v.drive === id ? undefined : v.drive })) };
     if (id !== q.drive) { delete nuovo.driveModificato; delete nuovo.byte; delete nuovo.figure; }   // erano della copia vecchia: testo e figure si rifanno
     await Stato.salva({ ...l, pdf: l.pdf.map(x => x === q ? nuovo : x) });
   }
