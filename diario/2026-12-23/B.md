@@ -1822,3 +1822,7 @@
 ## 11:23Z
 - fatto · bfb0c03e ONLINE sul sito: run 51573931517 verde, deployment 8819128777, 360 px senza errori.
 - verifica · B: il primo confronto dava 105 file diversi. Causa: la marca di 4 lettere della build, nuova di N34, che nasce dall’ora di compilazione. Senza la marca 108 file su 108 uguali; sul sito la marca è la stessa in tutti i 105 moduli e coincide con app.js e sw.js. Script di confronto aggiornato.
+
+## 11:29Z
+- commit · C 0ab1a213 su GitHub (pre-push verde in 464 s); unione con bfb0c03e in 3e38150d, in spinta. Segno «lavoro in corso» provato su coda, tasto singolo e sottofondo. app.js 1.942 byte liberi.
+- ordine · C aggiunge un test per libero() con la coda interrotta; poi CI e D. Ripasso finale con N38 e N33 sopra questa testa; la 6g esce prima.
