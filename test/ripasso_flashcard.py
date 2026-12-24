@@ -52,7 +52,7 @@ with sync_playwright() as pw:
         ok(pg.evaluate(PIANO) == prima, n + 'le voci del piano non cambiano'); ctx.close()
     # ---------- un voto al giorno sulle carte non in scadenza ----------
     def voto(pg, g, quando='2026-12-24T09:00:00+01:00'):
-        pg.clock.set_fixed_time(quando); pg.evaluate("() => __a().f()"); pg.locator('.carta .fronte').wait_for(timeout=4000); pg.locator('.carte-mostra').click(); t = pg.locator('.voto-%d small' % g).inner_text(); pg.locator('.voto-%d' % g).click(); pg.locator('.carte-fine, .carta .fronte').first.wait_for()
+        pg.clock.set_fixed_time(quando); pg.evaluate("() => __a().f()"); pg.locator('.carta .fronte').wait_for(timeout=4000); pg.locator('.carte-mostra').click(); t = pg.locator('.voto-%d small' % g).inner_text(), pg.locator('.voto-%d' % g).get_attribute('aria-label'); pg.locator('.voto-%d' % g).click(); pg.locator('.carte-fine, .carta .fronte').first.wait_for()
         f = pg.locator('.carte-fine').inner_text() if pg.locator('.carte-fine').count() else ''; pg.evaluate("() => { const b = [...document.querySelectorAll('.visore button')].find(b => /Chiudi/.test(b.textContent + (b.getAttribute('aria-label') || ''))); b && b.click(); }"); pg.wait_for_function("() => !document.querySelector('.carte-area')"); return t, f
     for nome, g in (('Difficile', 2), ('Bene', 3), ('Facile', 4)):
         ctx = br.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block', reduced_motion='reduce'); chiudi_rete(ctx, forza=True); pg = ctx.new_page(); pg.on('pageerror', lambda e: err.append('pageerror ' + str(e)))
@@ -61,7 +61,7 @@ with sync_playwright() as pw:
         pg.evaluate(CARTE, [['una', 'U1', 0, '2027-01-05', 12]]); pg.evaluate(VOCE, 'U1'); voto(pg, g); d1 = pg.evaluate(MEM, 'una')
         t, fine = voto(pg, g); d2 = pg.evaluate(MEM, 'una'); voto(pg, g); d3 = pg.evaluate(MEM, 'una')
         ok(d1 == d2 == d3 and d1[0] > '2026-12-24', '«%s» aperto tre volte lo stesso giorno: la data resta quella del primo voto (%s, %s, %s)' % (nome, d1[0], d2[0], d3[0]))
-        ok('non hanno spostato' in fine and t == '=', '«%s» la seconda volta: il tasto dice «=» e la fine lo spiega (%s)' % (nome, t))
+        ok('non hanno spostato' in fine and t == ('=', nome + ', non sposta la data'), '«%s» la seconda volta: il tasto dice «=» e la fine lo spiega (%s)' % (nome, t))
         voto(pg, 1); d4 = pg.evaluate(MEM, 'una'); ok(d4[0] <= '2026-12-25', '«Di nuovo» conta anche dopo «%s» (%s)' % (nome, d4[0]))
         voto(pg, 3); d5 = pg.evaluate(MEM, 'una'); ok(d5[0] > d4[0], 'dopo un errore la carta è in scadenza: «Bene» conta (%s)' % d5[0])
         voto(pg, 3, '2026-12-24T23:59:00+01:00'); d6 = pg.evaluate(MEM, 'una'); voto(pg, 3, '2026-12-25T00:01:00+01:00'); d7 = pg.evaluate(MEM, 'una'); ok(d6 == d5 and d7[1] == '2026-12-25' and d7[0] > d5[0], 'passata la mezzanotte conta di nuovo (%s, %s)' % (d6[0], d7)); ctx.close()

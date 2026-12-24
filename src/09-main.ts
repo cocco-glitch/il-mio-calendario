@@ -486,7 +486,8 @@ async function avvia(): Promise<void> {
   avvisoNovita();
   setTimeout(() => void dbAudio().then(d => { if (!d) return; const c = d.transaction('reg').objectStore('reg').count();   // K-02: registrazione salvata e mai trascritta
     c.onsuccess = () => { if (c.result) avviso('🎙 Hai una lezione audio registrata e non ancora trascritta: la riprendi da un appunto con «🎙 Lezione audio».', 8000); }; }), 3000);
-  setTimeout(() => { CreaQuiz.riprendiInterrotte().catch(e => console.warn('Quiz: ripresa rimandata', e)); void CreaQuiz.proseguiPiani(); }, 2500);   // 04/12 motore unico B2
+  setTimeout(() => { CreaQuiz.riprendiInterrotte().catch(e => console.warn('Quiz: ripresa rimandata', e)); void CreaQuiz.proseguiPiani();
+    if (localStorage.getItem('imc-prepara-claude')) void caricaChunk('prepara-tutti.js', () => typeof PreparaTutti !== 'undefined').then(() => PreparaTutti.mostra(), () => undefined); }, 2500);   // 04/12 motore unico B2; 24/12 (N36): coda interrotta → «Riprendi»
   Drive.precarica();
   Timer.parti();
   Studio.caricaDalSito().then(() => Cattura.riprendiConsolidamenti()).catch(e => console.warn('Recupero quiz rimandato', e));

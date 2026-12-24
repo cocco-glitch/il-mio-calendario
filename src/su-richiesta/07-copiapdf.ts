@@ -28,25 +28,25 @@ const CopiaPdf = (() => {
     if (!r.ok) throw new Error('Drive ' + r.status + ': caricamento non riuscito');
     return (await r.json()).id;
   }
+  /** Copia un PDF e scrive l'id nel libro. Restituisce i byte solo se la copia è nuova. */
+  async function copia(D: typeof Drive, l: LibroRec, p: PdfLibro): Promise<[LibroRec, PdfLibro, Uint8Array] | undefined> {
+    const dati = await PdfCache.prendi(p.id!, undefined, p.versione, true), hash = p.versione || p.id!.slice(7);   // solo dalla cache: altrove i byte non ci sono
+    const cart = await D.sottocartella('Biblioteca app'), id = await giaSuDrive(D, hash, cart) || await carica(D, p.nome, dati, hash, cart);
+    const ora = Stato.prendi<LibroRec>(l.id), q = ora && (ora.pdf || []).find(x => x.id === p.id);
+    if (!ora || !q || q.drive) return;
+    q.drive = id; Stato.salva(ora); return [ora, q, dati];
+  }
   async function giro(): Promise<number> {
     const lista = daCopiare(), D = Drive.per();
     if (!lista.length || IN_ARTEFATTO || !Drive.collegato) return lista.length;   // nell'artefatto Drive è in sola lettura (F3)
-    let cart = '', fatti = 0;
+    let fatti = 0;
     for (const { l, p } of lista) {
       try {
-        const dati = await PdfCache.prendi(p.id!, undefined, p.versione, true);   // solo dalla cache: altrove i byte non ci sono
-        const hash = p.versione || p.id!.slice(7);
-        cart = cart || await D.sottocartella('Biblioteca app');
-        const id = await giaSuDrive(D, hash, cart) || await carica(D, p.nome, dati, hash, cart);
-        const ora = Stato.prendi<LibroRec>(l.id), q = ora && (ora.pdf || []).find(x => x.id === p.id);
-        if (ora && q && !q.drive) {
-          q.drive = id;
-          Stato.salva(ora);
-          if (dati.length > 9e6) {
-            const blob = new Blob([dati as unknown as BlobPart]);
-            void caricaFontiDrive().then(() => FontiStudioDrive.dalLettore(ora, q, blob, false))
-              .catch(e => console.warn('[CopiaPdf] preparazione per Claude', e));
-          }
+        const r = await copia(D, l, p);
+        if (r && r[2].length > 9e6) {
+          const blob = new Blob([r[2] as unknown as BlobPart]);
+          void caricaFontiDrive().then(() => FontiStudioDrive.dalLettore(r[0], r[1], blob, false))
+            .catch(e => console.warn('[CopiaPdf] preparazione per Claude', e));
         }
         fatti++;
       } catch (e) { console.warn('CopiaPdf: «' + p.nome + '» resta solo su questo dispositivo', e); }
@@ -63,7 +63,8 @@ const CopiaPdf = (() => {
     const ps = l.pdf.filter(p => p.id);
     for (const [i, p0] of ps.entries()) {
       const nome = '«' + p0.nome + '»' + (ps.length > 1 ? ' (' + (i + 1) + '/' + ps.length + ')' : '');
-      if (p0.id!.startsWith('locale-') && !p0.drive) { passo('Copio ' + nome + ' su Drive…'); await copiaTutti(); }
+      if (p0.id!.startsWith('locale-') && !p0.drive) { // 24/12 (N36): solo questo, e con l'errore a vista; prima li copiava tutti e ne preparava più d'uno insieme, in memoria
+        passo('Copio ' + nome + ' su Drive…'); await corsa; const l1 = Stato.prendi<LibroRec>(l.id), p1 = l1?.pdf.find(x => x.id === p0.id); if (l1 && p1 && !p1.drive) await copia(Drive.per(), l1, p1).catch(e => { if (!/non più in cache/.test(String(e?.message))) throw e; }); }
       const p = Stato.prendi<LibroRec>(l.id)?.pdf.find(x => x.id === p0.id) || p0, id = p.id!.startsWith('locale-') ? p.drive : p.id;
       if (!id) throw new Error(nome + ' è solo su un altro dispositivo: preparalo da lì.');
       const m = await Drive.api('files/' + id, { query: { fields: 'modifiedTime,size' } }) as { modifiedTime?: string; size?: string };
