@@ -1317,3 +1317,6 @@
 - commit · C a55e1fcb su claude/piano-integro, pre-push verde (1.094 s), nessuna CI: N26 e N27 corretti, D3 rimesso, «In pari con i piani in corso». Va nella 6e.
 - verifica · C, «Chiudi la giornata» dalla schermata vera sulla versione 6: dopo «Ricalcola» 6 ripassi su 6 restavano nel giorno vecchio, ora 0. Con 200 sequenze a caso resta un caso: 121 minuti con 2 ore scritte (arrotondamento). App guastata in 5 punti: il test li vede tutti.
 - stato · 1.4: 21 righe della tabella «a mano» contano come non provate.
+
+## 06:16Z
+- verifica · D, C a55e1fcb: SÌ (150 semi verdi, 7 sequenze a due dispositivi senza disaccordi), con una modifica chiesta prima della 6e: gli spostamenti a mano già salvati tornavano al giorno originale al primo salvataggio automatico del piano. Mai online. Rimedio proposto da D, non provato; a C.
