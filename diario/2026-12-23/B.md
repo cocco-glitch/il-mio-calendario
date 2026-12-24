@@ -1025,3 +1025,7 @@
 - correzione · «0 falsi allarmi su 19.531» valeva quasi solo per l’italiano: 763c2ef1 da sola segnala circa 150 frasi giuste su 69.768 in inglese. Non va online senza 0a9d1b5f. F e D avvisati.
 - verifica · A, 5.8: copie_ripassi 7 rossi prima, 0 ora; due dispositivi 3+1+1 = 5 ripassi su tutti e due; Drive simulato. B chiede i casi «carte diverse con la stessa domanda» e «carta corretta dallo studente».
 - verifica · A, frase_meta: 12 rossi prima, 0 ora; AI simulata.
+
+## 02:42Z
+- commit · F 9d04fa57 spinta, pre-push verde (626 s), CI non lanciata. Aspetta gli hash di E e di A (0a9d1b5f, 5.8).
+- verifica · F, lezione_figure_lente: 13 verdi su 13 (6 con la macchina carica); esclude solo un difetto più frequente di circa 1 su 5. Correzione di F: i test vicini verdi erano 24, non 25.
