@@ -2260,3 +2260,6 @@
 - UTENTE: video IMG_7692 (iPad, 17:22). Fotogrammi: 3,8 s «34 PDF aggiunti»; 6,8 s nero; 8,2 s bianco; 12 s avvio. Nessun tocco. «Prepara tutti» in corso, 22 di 44. Fisica 45 libri, Chimica 35: nessun file perso.
 - Lettura B: coincide con la partenza della sync, 3 s dopo l’ultimo salvataggio; sospettata la copia di un PDF locale grande insieme a pdf.js. Contro: dopo il riavvio almeno 18 s senza cadute. Non provato.
 - Escluse in questo caso la finestra di Google e la versione vecchia. C riparte da N35.
+
+## 16:27Z
+- A: test rosso su ef1e1ac7 (libro_fonti_centro.py). Il Centro toglie i PDF non scelti da un libro a più parti. Correzione in corso. Motore-piano: 12.628 B in meno misurati, in pausa.
