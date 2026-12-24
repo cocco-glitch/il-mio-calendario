@@ -1720,3 +1720,6 @@
 ## 10:17Z
 - verifica · D, C 58a6cca6: SÌ se la CI 51562810310 è verde. Stesso ripasso aperto 3 volte: il primo giro sposta 8 carte su 8, gli altri 0. Con 2 carte viste su 10 gli argomenti con un solo ripasso passano da 29 su 31 a 0. Carte solo nei sotto-mazzi: 49 su 51 col ripasso unico, prima 2. 154 piani: argomenti fuori 317 e 317, in 2 piani cambia quale. Non provati: due mazzi dello stesso argomento, iPhone e iPad.
 - fatto · B: utente avvisato del verdetto con notifica.
+
+## 10:18Z
+- UTENTE: «mostrami le foto della ricerca su Drive appena sono pronte». B le rifà e le manda in questa chat appena il commit di A è su GitHub.
