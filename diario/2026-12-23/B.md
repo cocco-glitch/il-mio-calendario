@@ -2010,3 +2010,7 @@
 
 ## 13:21Z
 - CI · F 53ffd301: 51590694281 ROSSA, 9 su 10. carte e carte_risposta: in «Scrivi la risposta» una risposta breve giusta risulta sbagliata, e l’errore non viene riconosciuto. Causa da accertare (giudice non ancora caricato, oppure risposta breve con spiegazione bocciata). Il sì di D decade. La 6h non esce finché non è verde; quella online non è toccata.
+
+## 13:25Z
+- verifica · A 029fd8d6 (6g finale, in locale): pre-push rosso solo per «primo disegno mese», mediana 227 ms su 5 misure, limite 200. Confronto alternato, 20 misure per versione: online 154 ms, 6g 159 ms. Causa precisa non trovata.
+- decisione · B: un solo nuovo giro sullo stesso commit, soglia invariata; se torna rosso si cerca la causa. Poi decide anche la CI, su un’altra macchina.
