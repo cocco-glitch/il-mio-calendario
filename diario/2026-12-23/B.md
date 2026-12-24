@@ -1398,3 +1398,7 @@
 - commit · F 20275f5d (quiz, cinque difetti) e d666e514 (test del microfono negato), sopra 96213779, pre-push verde in 249 s, nessuna CI. Circa 60 test vicini verdi; dopo quel giro una riga ritoccata e rilanciati solo 8 controlli mirati. Banca: 1.302 completamenti, nessuna risposta accettata viene rifiutata.
 - stato · senza test secondo F: tre operazioni provate a mano, «Pausa 3 minuti» ed eliminare/ripristinare un quiz mai provati.
 - errore · F non ha ancora risposto sui file wav, flac e ogg illeggibili (richiesta di B alle 06:41Z e 06:55Z): la 6f resta ferma, terza richiesta inviata.
+
+## 07:18Z
+- verifica · D, E 8c80c3b9: SÌ. 52 carte mediche nuove (32 IT, 20 EN): scambi visti da 28 a 45, 0 falsi allarmi su 52. 2.539 frasi vere inglesi: falsi allarmi da 1 a 5, 4 per M e mol/l. Frasi vere italiane, avviso a schermo e test del repo non provati.
+- errore · D: «25 µg al giorno» → «25 mg al dì» e «50 mg per day» → «50 g daily» non danno avviso, 1.000 volte la dose; succedeva già prima. E lo corregge per primo.
