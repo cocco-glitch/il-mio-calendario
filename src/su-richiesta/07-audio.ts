@@ -22,6 +22,8 @@ const Lezioni = (() => {
   const SOPRA = 8;   // secondi in comune fra due parti: una parola sul taglio è intera in una delle due
   const estensione = (b: Blob) => ((b.type.split('/')[1] || 'm4a').split(';')[0].replace('mpeg', 'mp3').replace('x-m4a', 'm4a'));
   const dividi = (b: Blob, max?: number) => caricaChunk('audio-dividi.js', () => typeof DividiAudio !== 'undefined').then(() => DividiAudio.dividi(b, max));
+  /** WAV mono a 16 kHz, 16 bit: 44 byte d'intestazione (RIFF, WAVEfmt, data) e i campioni. */
+  const wav = (x: Float32Array) => new Blob([new Uint32Array([0x46464952, 36 + x.length * 2, 0x45564157, 0x20746D66, 16, 0x10001, 16000, 32000, 0x100002, 0x61746164, x.length * 2]), Int16Array.from(x, y => Math.max(-1, Math.min(1, y)) * 0x7fff)], { type: 'audio/wav' });
   /** Le parti da mandare a Groq: il file intero se sta nel limite, se no diviso (07-audiodividi.ts). */
   async function pezzi(b: Blob, max = MAX): Promise<Pezzo[]> {
     const x = b.size > max && await dividi(b, max < MAX ? max : undefined); if (x) return x;
@@ -116,7 +118,7 @@ const Lezioni = (() => {
     seg.forEach((x, i) => { if (!cur) da = x.s; cur += (cur ? ' ' : '') + x.t; if (x.e - da > 60 || i === seg.length - 1) { par.push('[' + mmss(da) + '] ' + cur); cur = ''; } });
     return '## Lezione audio · ' + titolo + '\n' + par.join('\n\n') + '\n';
   }
-  return { processa, inMarkdown, mmss, dividi, unisci, estensione, SOPRA };
+  return { processa, inMarkdown, mmss, dividi, unisci, estensione, wav, SOPRA };
 })();
 
 /** K-02 (09/12): la registrazione va in IndexedDB a blocchi di 10 s mentre registri e resta finché non la aggiungi all'appunto
