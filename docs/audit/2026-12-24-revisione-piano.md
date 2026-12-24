@@ -23,8 +23,13 @@ Provato in Chromium a 360 px, dati inventati (IT e EN), servizi spenti. **Verifi
 | N13 | media | «Ricalcola» con l'esame passato: «in questi ultimi giorni», e confermando il piano si svuotava | corretto, `piano_campi` |
 | N14 | alta | con il browser in inglese il campo ore buttava la virgola: «0,5» diventava 5 ore, «3,5» diventava 35 | corretto, `piano_campi` in italiano e in inglese (trovato da D) |
 | N15 | bassa | il giorno dell'esame «Ricalcola» diceva «è passato» | corretto, `piano_campi` (trovato da D) |
-| N16 | media | «Preparazione» conta le voci del calendario come argomenti: con 16 argomenti dice «0 di 144 argomenti del programma» e stima su 144 (`07-preparazione.ts:101`, `:225`) | da correggere, non toccato |
-| N17 | media | due dispositivi senza rete ricalcolano insiemi diversi di piani (3 e 1): dopo l'unione 42 voci sovrapposte, giorno da 401′ con 6 ore, nessun avviso. Un «Ricalcola» le toglie tutte | limite già scritto, ora misurato. Rimedio proposto: dopo una sincronizzazione lo stesso avviso di N9 |
+| N16 | media | «Preparazione» conta le voci del calendario come argomenti: con 16 argomenti dice «0 di 144 argomenti del programma» e stima su 144 (`07-preparazione.ts:101`, `:225`) | corretto, `piano_numeri`: 2 già studiati su 16, stima su 14, come «Ricalcola» |
+| N17 | media | due dispositivi senza rete ricalcolano insiemi diversi di piani (3 e 1): dopo l'unione 42 voci sovrapposte, giorno da 401′ con 6 ore, nessun avviso. Un «Ricalcola» le toglie tutte | dopo la sincronizzazione si avvisa, con «Ricalcola…» a un tocco, `piano_unione` |
+| N18 | media | «Schede dei corsi» con 0,5–1,5 ore e 120 minuti per argomento: «Piano creato» con 0 argomenti (trovato da D, già online) | corretto, `numeri_lingua`; anche «Crea piano» e «Ricalcola» rifiutano un piano senza lezioni, `piano_campi`; «Ricalcola» solo se non c'è niente di fatto né da fare, vedi N22 |
+| N19 | bassa | schede con «12,» o «abc»: i conti restavano quelli delle ore di prima (D) | corretto, `numeri_lingua` |
+| N20 | bassa | «Ricalcola»: la data messa a oggi tornava indietro senza dirlo (D) | corretto, `piano_campi` |
+| N21 | bassa | calendario col telefono girato e testo grande: fra mezzanotte e le 2 nessuna ora visibile (F) | corretto, `calendario_orizzontale` con orologio fissato |
+| N22 | alta | la correzione di N18 fermava «Ricalcola» anche a chi aveva già studiato una parte (7 fatti su 12, 5 fuori) e, con più piani, fermava tutti (D, mai online) | corretto, `ricalcola_studiati`: ci si ferma solo se niente è fatto o iniziato e nessuna voce ha un argomento; gli altri piani si salvano |
 
 **Altri campi con decimali:** tetto di spesa giornaliero di Claude e voto d'esame, corretti con lo stesso lettore (`leggiNumero`), test `numeri_lingua` in italiano e in inglese, schede
 comprese. Un tetto illeggibile non cambia quello scritto, e lo si dice; uno rovinato in memoria vale 2 $. Mai «nessun limite». Gli altri campi numerici chiedono numeri interi.
@@ -74,8 +79,10 @@ comprese. Un tetto illeggibile non cambia quello scritto, e lo si dice; uno rovi
 | prerequisiti in cerchio; foglio aperto a mezzanotte; dati vecchi riuniti dopo il ricalcolo | verificate, a mano |
 | libro aggiunto alla Biblioteca dopo | verificata a mano: il piano non cambia |
 | argomento aggiunto a un piano iniziato | verificata a mano solo sui dati: Ricalcola lo mette in calendario. Nell'app non ho trovato un comando per aggiungerlo |
-| stessi numeri in tutte le schermate | «Ricalcola», Oggi e Piano concordano; «Preparazione» no: errore N16. Rapporto e Wind non provati |
-| scansione, stessa voce aperta da quattro punti | non provate |
+| stessi numeri in tutte le schermate | «Ricalcola», Oggi, Piano e ora «Preparazione» concordano. «Rapporto» conta le unità del programma (`programma_verifica`). Wind: letto il codice, non riceve i numeri del piano, quindi non può dirli |
+| stessa voce da più punti | a mano: dal calendario (giorno e settimana) e dalla tessera «step di oggi» il tocco porta al piano giusto; da «Piano» si apre il menu della voce. Dopo la spunta Oggi e Piano danno 1/7 tutti e due. «Studia ora» non provato |
+| lettore di schermo | a mano, albero di accessibilità di Chromium sul foglio «Ricalcola»: tutti i comandi hanno nome e l'ordine è quello che si vede. Un lettore vero (VoiceOver) non provato |
+| scansione | non provata |
 
 ## Domande di D su 84a4273f
 

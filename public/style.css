@@ -416,6 +416,7 @@ h2.foglio-titolo { font-size: inherit; margin: 0; }
 body:has(#timer-barra) #avvisi { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 74px * var(--scala, 1)); }
 /* con un visore (quiz, appunto…) o un foglio aperto la barra è coperta: avvisi in fondo allo schermo */
 body:has(.visore) #avvisi, body:has(.foglio-sfondo) #avvisi { bottom: calc(env(safe-area-inset-bottom) + 12px); right: 10px; }
+body:has(.audio-pillola:not(.coda-sottofondo)) #avvisi#avvisi { bottom: calc(env(safe-area-inset-bottom) + 84px + 52px * var(--scala, 1)); }   /* 24/12: sopra la pillola della registrazione, che ne copriva il testo */
 @media (min-width: 900px) {
   :root:not([data-nav="basso"]) body:not(:has(.visore)):not(:has(.foglio-sfondo)) #avvisi { bottom: 16px; left: calc(210px * var(--scala, 1) + 16px); right: 16px; }
   :root:not([data-nav="basso"]) body:has(#timer-barra):not(:has(.visore)):not(:has(.foglio-sfondo)) #avvisi { bottom: calc(16px + 64px * var(--scala, 1)); }
@@ -1101,6 +1102,7 @@ body:has(.qz-testa) .audio-pillola.lavora, body:has(.qz-testa) .audio-pillola.pr
 body:has(.audio-pillola:not(.coda-sottofondo)) .coda-sottofondo { bottom: calc(env(safe-area-inset-bottom) + 148px); }   /* sopra la pillola di Crea quiz, se ci sono entrambe */
 @keyframes audioGiro { to { transform: rotate(360deg); } }
 .audio-pillola.pronta { padding: 6px; border-radius: var(--r-l); }
+.lez-parte ~ .lez-parte { display: none; }   /* 24/12: registrazione in più parti: una pillola alla volta, nell'ordine (solo quelle: le altre pillole restano) */
 /* v0.41.2 ottimizzazione iOS/Android */
 button, a, .chip, [role=tab], .nota-tessera { touch-action: manipulation; }   /* niente ritardo da doppio tocco */
 .mano-foglio { overscroll-behavior: contain; scroll-behavior: auto; -webkit-overflow-scrolling: touch; }

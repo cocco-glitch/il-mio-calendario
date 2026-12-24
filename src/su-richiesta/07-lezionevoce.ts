@@ -54,14 +54,15 @@ const LezioneVoce = (() => {
     let finito = false;
     const pausa = chip('pausa', () => {
       if (finito) return vaiA(0);
-      sola = zitto = false; manca = ''; ritento = 0; fermo = !fermo; scrivi(); if (!fermo) suono = true; if (fermo) ferma = performance.now(); else t0 += performance.now() - ferma;
+      sola = zitto = false; manca = ''; ritento = 0; fermo = !fermo; scrivi(); if (!fermo) { suono = true; Ascolta.muta = 0; } if (fermo) ferma = performance.now(); else t0 += performance.now() - ferma;
       const f = tts && vivo ? (fermo ? tts.pause : tts.resume) : undefined;   // L2: la voce di Claude si ferma e riprende nella stessa frase
       if (f) { void f.call(tts).catch(riavvia); nota(); } else riavvia(); }, 'Pausa'); pausa.setAttribute('aria-pressed', 'false');
-    const scrivi = () => { pausa.setAttribute('aria-pressed', String(fermo)); pausa.textContent = finito ? 'Riascolta' : fermo ? 'Riprendi' : 'Pausa'; ava.setAttribute('aria-disabled', String(finito)); };
+    let sua = false;   // 24/12: la pausa l'ha messa la domanda a Wind (prima si deduceva dal testo di `manca`, e «Avanti» toglieva quella della registrazione)
+    const scrivi = () => { if (!fermo) sua = false; pausa.setAttribute('aria-pressed', String(fermo)); pausa.textContent = finito ? 'Riascolta' : fermo ? 'Riprendi' : 'Pausa'; ava.setAttribute('aria-disabled', String(finito)); };
     /** Riparte dalla riga `j` (da lì si rilegge: torna «da leggere»). */
     const vaiA = (j: number) => { const n = righe.length; if (!n || j < 0 || finito && j >= n) return;
       segno.set(pre, j); righe.slice(j).forEach(r => fatto.delete(pre + r.id));   // oltre l'ultima riga: questa lettura è finita
-      fermo = zitto = false; ritento = 0; riavvia(); };
+      Ascolta.muta = 0; fermo = zitto = false; ritento = 0; riavvia(); };
     const salta = (d: number) => vaiA(Math.max(0, (finito ? righe.length : Math.max(cur, 0)) + d));
     const nP = () => righe.filter(r => r.id[0] === 'p').length;
     /** Paragrafo che si sente (0…n−1): il titolo conta come il primo; a lettura finita n. */
@@ -225,6 +226,8 @@ const LezioneVoce = (() => {
       const i = lz.pos, sc = lz.schermate[i], N = lz.schermate.length, L = lz.livello;
       if (!sc || !await finche(() => sc.testo && sc.livello === L && corpo.querySelector('.lz-testo p:not(.scheletro)') && !corpo.querySelector('.lz-testo .scheletro'), g)) return;
       await caricaChunk('voce-studio.js', () => typeof VoceStudio !== 'undefined'); await Ascolta.pronuncia(); if (!tts && claudeRuntime()) conto.textContent = 'Preparo la voce…'; await prendi(); if (g !== giro) return;
+      // le miniature arrivano dal PDF dopo il testo: la lettura le aspetta, al massimo 2 s, solo se il testo nomina una figura; poi entrano solo a voce ferma (07-lezione.ts)
+      if (/\b(fig|tab)[a-z]*\.?\s*[A-Z]?\d/i.test(sc.testo)) { await Promise.race([caricaFigure().then(() => FigureLibro.pronte()).catch(() => undefined), new Promise(ok => setTimeout(ok, 2000))]); if (g !== giro) return; }
       for (;;) {
         // la rispiegazione è sempre in italiano (prompt di Lezione); sullo schermo: i <p> dopo l'etichetta (modello e prerequisiti in fondo)
         const d = attesa = nuova(), t = d ? d.ripara! : sc.testo;
@@ -239,6 +242,7 @@ const LezioneVoce = (() => {
       }
     }
     function riavvia(): void {
+      if (on && !fermo && Ascolta.zitta()) { fermo = true; sola = false; manca = 'Voce in pausa'; }   // 24/12: si registra in aula: riparte solo da «Riprendi»
       giro++; stop(); vivo = parla = finito = false; scrivi(); evidenzia(); pos = lz.pos; liv = lz.livello; detto = lz.schermate[pos]?.testo;
       if (on && !fermo) void ciclo(giro); else disegna();
     }
@@ -265,7 +269,11 @@ const LezioneVoce = (() => {
     }
     v.segnale.addEventListener('abort', () => { via0.splice(0).forEach(f => f()); clearInterval(tic); clearTimeout(zitta); H?.delete('lz-detto'); if (on) { on = false; spegni(); } });
     if (Ascolta.puo()) { bar.lastElementChild!.append(tasto); if (Ascolta.on()) accendi(true); }
-    return (x, si) => { const k = on && !finito ? ilP() + 1 : 0; if (!k || !!x === fermo || si && !manca) return -k; pausa.click(); manca = x; nota(); return k; };
+    return (x, si) => {
+      const k = on && !finito ? ilP() + 1 : 0; if (!k || !!x === fermo || si && !(sua || sola && manca)) return -k;
+      if (si && Ascolta.zitta()) { sua = sola = false; manca = 'Voce in pausa'; nota(); return -k; }   // si registra in aula: «Annulla» e «Avanti» non sono «Riprendi»
+      pausa.click(); manca = x; sua = !!x; nota(); return k;
+    };
   }
   return { aggancia, /** Sta leggendo: la sync di Claude aspetta (07-artefatto.ts). */ get parla(): boolean { return legge(); }, sospendi: (resta?: boolean) => sospendi(resta) };
 })();

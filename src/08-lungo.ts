@@ -30,22 +30,32 @@ function entra(radice: HTMLElement, parti: Iterable<Element>): void {
   for (const e of parti) e.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 150, easing: 'ease-out' });
 }
 
+/** Dito fermo 450 ms, poi `f`; rende la funzione che annulla. 24/12: con la pagina occupata il timer scatta in ritardo, prima del rilascio già avvenuto, e un tocco
+ *  breve valeva come prolungato: se è in ritardo si dà al rilascio il tempo di arrivare. Vale per i menu e per il trascinamento (07-trascina.ts). */
+function premuto(f: () => void): () => void {
+  let t = 0; const fra = (ms: number) => { const a = performance.now() + ms; t = window.setTimeout(() => performance.now() - a > 80 ? fra(60) : f(), ms); };
+  fra(450); return () => clearTimeout(t);
+}
+
 function lungo<T extends HTMLElement>(el: T, voci: () => (VoceLungo | null)[], titolo?: string): T {
-  let timer = 0, x0 = 0, y0 = 0;
-  const annulla = () => { clearTimeout(timer); timer = 0; el.classList.remove('premendo'); };
+  let via: (() => void) | null = null, x0 = 0, y0 = 0;
+  // 24/12: il rilascio si ascolta sul documento finché il conto è vivo. Se la schermata si ridisegna a metà tocco va al pulsante nuovo: il vecchio non lo sentiva e il menu
+  // si apriva da solo dopo un tocco breve. Con il dito ancora giù il menu si apre lo stesso, vicino al pulsante nuovo (gemello)
+  const ascolta = (f: 'addEventListener' | 'removeEventListener') => { for (const n of ['pointerup', 'pointercancel']) document[f](n, annulla, true); document[f]('pointermove', muove as EventListener, true); };
+  const annulla = () => { ascolta('removeEventListener'); via?.(); via = null; el.classList.remove('premendo'); };
+  const muove = (e: PointerEvent) => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) annulla(); };
   el.addEventListener('pointerdown', e => {
     if (e.button > 0) return;
-    x0 = e.clientX; y0 = e.clientY;
+    x0 = e.clientX; y0 = e.clientY; annulla(); ascolta('addEventListener');
     el.classList.add('premendo');
-    timer = window.setTimeout(() => {
-      timer = 0; el.classList.remove('premendo');
+    via = premuto(() => {
+      annulla();
       lungoAppena = performance.now();
       apriMenuLungo(el, voci().filter(Boolean) as VoceLungo[], titolo);
-    }, 450);
+    });
   });
-  el.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) annulla(); });
-  el.addEventListener('pointerup', annulla); el.addEventListener('pointercancel', annulla); el.addEventListener('pointerleave', annulla);
-  const tasto = (e: Event) => { e.preventDefault(); if (!timer && performance.now() - lungoAppena > 600) { lungoAppena = performance.now(); apriMenuLungo(el, voci().filter(Boolean) as VoceLungo[], titolo); } };
+  el.addEventListener('pointerleave', () => { if (el.isConnected) annulla(); });
+  const tasto = (e: Event) => { e.preventDefault(); if (!via && performance.now() - lungoAppena > 600) { lungoAppena = performance.now(); apriMenuLungo(el, voci().filter(Boolean) as VoceLungo[], titolo); } };
   el.addEventListener('contextmenu', tasto);
   // 06/12: Maiusc+F10 e tasto Menu anche dove il browser non li trasforma in contextmenu (WebKit/Safari)
   el.addEventListener('keydown', e => { if (e.key === 'ContextMenu' || e.shiftKey && e.key === 'F10') tasto(e); });
@@ -73,7 +83,8 @@ function apriMenuLungo(da: HTMLElement, voci: VoceLungo[], titolo?: string): voi
   menu.style.left = Math.max(12, Math.min(innerWidth - mw - 12, r.left + r.width / 2 - mw / 2)) + 'px';
   menu.style.top = (sotto ? r.bottom + 8 : Math.max(12, r.top - mh - 8)) + 'px';
   menu.style.transformOrigin = (r.left + r.width / 2 - parseFloat(menu.style.left)) + 'px ' + (sotto ? '0' : '100%');
-  function esc(e: KeyboardEvent): void { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); chiudi(true); } }
+  function esc(e: KeyboardEvent): void { if (!sfondo.isConnected) document.removeEventListener('keydown', esc);   // 24/12: tolto da un altro menu o da un ridisegno: non si mangia l'Esc
+    else if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); chiudi(true); } }
   document.addEventListener('keydown', esc);
   tastiMenu(menu, chiudi);   // U-023/U-141 (R2): fuoco sulla prima voce, frecce, Home/End; Esc dentro un foglio chiude solo il menu
 }

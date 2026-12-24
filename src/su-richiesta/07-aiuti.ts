@@ -20,7 +20,7 @@ const Aiuti = (() => {
     { id: 'oggipiega', dove: ['oggi'], sel: '.og-riepilogo .og-tessera', testo: 'Le tre tessere: l’esame apre la preparazione, i ripassi la coda in Studio (contano quelli fatti su ogni dispositivo), gli step il Piano di oggi.' },
     { id: 'agendaoggi', dove: ['oggi'], sel: '.agenda-oggi .ag-lista', testo: 'Impegni e promemoria di oggi, in cima gli scaduti. Da 5 voci in su se ne vedono 3: «Altri N nel calendario» apre il giorno. Tieni premuta una riga per le azioni.' },
     { id: 'pianoazioni', dove: ['studio', 'oggi', 'cal'], sel: '.st-azioni', testo: 'Le azioni dello step sono qui, o tieni premuto. Nel piano AI in testa c’è il passo del livello: prova a freddo e lezione, mappa e carte, quiz. Se il piano è nato dal gradino 2 in su, solo lezione e quiz. ' +
-      'Un argomento di poche pagine fa tutti i livelli (L1–L4) in una sessione: mappa e quiz sono nel suo menu.' },
+      'Un argomento breve fa tutti i livelli (L1–L4) in una sessione: mappa e quiz sono nel suo menu.' },
     { id: 'progpiega', dove: ['studio'], sel: '.pr-piega > summary', testo: 'Progressi: in cima esami e simulazioni, poi giorni di fila, schede fatte e tempo di studio; in fondo ogni materia con «ricordo oggi» (alto, medio o basso: stima a fasce, non tarata su di te), quanto ricorderai all’esame senza ripassi e «a rischio · Ripassa».' },
     { id: 'bibleggi', dove: ['biblioteca'], sel: '.bib-leggi', testo: '«Leggi» riprende il PDF. Nel ⋯ trovi indice, ricerca e OCR. Per le figure in Claude apri il PDF nella PWA con Drive collegato.' },
     { id: 'bibestrai', dove: ['biblioteca'], sel: '.bib-estrai', testo: 'Estrai l’indice una volta qui: quiz e piani lo trovano pronto. Se l’indice del PDF non si legge, uso i segnalibri, con le pagine del PDF. Se è stampato e il PDF non ha numeri di pagina, chiedo una pagina sola per libro.' },
@@ -45,7 +45,7 @@ const Aiuti = (() => {
     { id: 'bibviste', dove: ['biblioteca'], sel: '.bv-viste', testo: 'Tocca il titolo: «Tutti i libri» li elenca con la loro cartella, anche solo quelli su Drive o su questo dispositivo.' },
     { id: 'bibcartelle', dove: ['biblioteca'], sel: '.bc-cart', testo: 'Tieni premuto un libro o una cartella e trascinalo su un’altra: se resti fermo si apre, e puoi scendere o risalire dal percorso. Se lasci senza muoverti c’è il menu, con «Sposta in…». Eliminare una cartella tiene i libri.' },
     { id: 'biblezioni', dove: ['biblioteca'], sel: '[aria-label="Lezioni"] .bib-apri', testo: 'Le lezioni create in Claude: tocca per riprendere. Tieni premuto per ricominciare, ascoltarla o aprire il libro. Le parti vuote si completano in Claude. «Cerca…» filtra anche le lezioni; nella Panoramica di un libro ci sono solo le sue.' },
-    { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio e gli altri strumenti di scrittura sono in questo menu.' },
+    { id: 'apstrumenti', dove: [], sel: '.appunto-barra .tendina-btn', testo: 'Domande con l’AI, lezione audio (la voce tace mentre registri; se il microfono si stacca, riparte) e altro.' },
     { id: 'manobarra', dove: [], sel: '.mano-barra > .tendina-btn', testo: 'Barra su una riga: ritocca penna, evidenziatore o gomma per tipo e spessore, il cerchio per i colori. ⋯: Foglio, Inserisci e Dito. ▴ lascia solo lo strumento attivo con annulla e ripeti.' },
     { id: 'manopenna', dove: [], sel: '.mano-attrezzi [aria-label^="Penna"]', testo: 'Tieni premuto la penna: il dito scrive o scorre, tipo e spessore. Anche in fondo al ⋯.' },
     { id: 'aspetto', dove: ['altro'], sel: '.apre', testo: 'Le righe con la freccia aprono le scelte.' },
@@ -184,11 +184,11 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra prima di salvare che cosa è fatto, che cosa resta e che cosa no, e si annulla.', ['ricalcola', 'paischede']],
-    ['2026-12-23', '«Non ancora salvato»: la memoria è piena, l’app riprova. Il «?» spiega anche ciò che sta sotto.', ['copie']],
-    ['2026-12-23', 'Lezione: «Chiedi a Wind» risponde dal libro; se cambi voce riparte dallo stesso paragrafo; in pausa i minuti non contano; «Figura 2.1» si ingrandisce. Frasi a metà: niente flashcard.', ['lezione', 'ascolta', 'mascotte']],
-    ['2026-12-23', 'Il tuo Wind: scegli com’è, in Altro › Aspetto. In lezione legge da un libro sul leggio. La vista iniziale è con la barra.', ['tuowind']],
-    ['2026-12-23', 'Biblioteca: «Tutti i libri» in un elenco solo, da filtrare per Drive o dispositivo; cartelle e sottocartelle: tieni premuto e trascina, o «Sposta in…».', ['bibviste', 'bibcartelle']],
+    ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra prima di salvare cosa è fatto, cosa resta e cosa no, e si annulla.', ['ricalcola', 'paischede']],
+    ['2026-12-23', '«Non ancora salvato»: la memoria è piena, l’app riprova.', ['copie']],
+    ['2026-12-23', 'Lezione: «Chiedi a Wind» risponde dal libro; cambi voce, riprende dal paragrafo; «Riascolta»; in pausa i minuti non contano; tace se registri; «Figura 2.1» si ingrandisce, «Mostra» se tarda.', ['lezione', 'ascolta', 'mascotte']],
+    ['2026-12-23', 'Il tuo Wind: scegli com’è, in Altro › Aspetto. In lezione legge da un libro sul leggio. All’inizio c’è la barra.', ['tuowind']],
+    ['2026-12-23', 'Biblioteca: «Tutti i libri» in un elenco, col filtro Drive o dispositivo; cartelle: tieni premuto e trascina, o «Sposta in…».', ['bibviste', 'bibcartelle']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');
   return {

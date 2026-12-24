@@ -44,8 +44,18 @@ const ContiRicalcolo = (() => {
     if (!c.sera && Pianificatore.LIMITE_SERA - m(c.da) < 30) return 'Orari: il piano si ferma alle 21:30. Accendi «Studia fino alle ' + c.a + '» sotto «Alle», o anticipa «Dalle».';
     return '';
   }
+  /** 24/12 (rilievo di D): il ricalcolo svuoterebbe il piano? Solo se niente è fatto o iniziato e da oggi non c'è una voce con un argomento: il riposo e la revisione
+   *  generale non contano, i ripassi e mezza lezione sì. */
+  const soloRiposo = (n: PkPianoAI): boolean => !n.giorni.some(g => g.data >= ymd(new Date()) && g.voci.some(v => v.uid && !Studio.stepFatto(v.k, n)));
+  const vuoto = (r: RigaR, n: PkPianoAI): boolean => !Object.values(r.s!.fatti).some(f => f.quota > 0) && soloRiposo(n);
+  /** Quello che si dice prima di confermare di un piano che si salva: ultimi giorni (`vicino`), o niente da fare fino all'esame. '' = c'è da fare. */
+  function limiti(n: PkPianoAI, vicino: boolean): string {
+    const s = soloRiposo(n), m = nomeMateria(n.vincoliAI.materiaCodice);
+    return vicino ? m + ': in questi ultimi giorni il piano non mette argomenti nuovi' + (s ? ', e nei giorni scelti non entra nessun ripasso.' : '.') : s ? m + ': fino all’esame non entra nessun ripasso. Allarga giorni, orari o ore.' : '';
+  }
+  const nessuna = (nomi: string[]): string => 'Per ' + nomi.join(' e ') + ' non entra nessuna lezione: alza le ore, allarga gli orari o sposta la data.';
   /** Esame oltre 2 anni: spesso è un anno sbagliato. Si chiede, non si vieta. */
   const lontana = async (d: string): Promise<boolean> => giorniA(d) <= 730 || await chiedi('L’esame è il ' + fmt(daYmd(d), { day: 'numeric', month: 'long', year: 'numeric' }) + '?',
     [{ testo: 'Sì, la data è giusta', valore: 'si' }], 'Mancano più di due anni: il piano avrà ' + giorniA(d) + ' giorni.') === 'si';
-  return { svolti, perche, coda, campi, lontana };
+  return { svolti, perche, coda, campi, lontana, vuoto, limiti, nessuna };
 })();

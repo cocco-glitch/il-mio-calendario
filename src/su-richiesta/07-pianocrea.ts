@@ -241,13 +241,14 @@ const PianoCrea = (() => {
         const sc = blocchi.length > 1 ? somma(stime.map(r => r.scala!), vs.map(v => nomeMateria(v.materiaCodice))) : stime[0].scala!;
         if (g == null && stime.some(r => r.fatt.stato === 'critico')) { mostraScala(sh, sc, stime.find(r => r.fatt.stato === 'critico')!.fatt, blocchi.length); return; }
         esito.textContent = blocchi.length > 1 ? 'Creo ' + blocchi.length + ' piani…' : 'Creo il piano…';
-        const fatti: Awaited<ReturnType<typeof Pianificatore.creaPiano>>[] = [], base = Date.now().toString(36), n = blocchi.length;
+        const vuoti: string[] = [], fatti: Awaited<ReturnType<typeof Pianificatore.creaPiano>>[] = [], base = Date.now().toString(36), n = blocchi.length;
         const gruppo = n > 1 ? blocchi.map((_, i) => 'ai-' + base + i) : undefined;   // piani-equità: i minuti liberi si contano senza il gruppo
         for (let i = 0; i < n; i++) {   // in sequenza: il secondo vede gli orari del primo (altriAI), con la sua quota
           const pid = 'ai-' + base + (n > 1 ? i : ''), v = { ...vs[i], ...(g ? { gradino: g } : {}), ...(gruppo ? { gruppo } : {}) };
           let r = await Pianificatore.creaPiano(v, dipDi(blocchi[i], v, pid));
           if (!r.piano && r.scala) r = await Pianificatore.creaPiano({ ...v, gradino: r.scala.primo }, dipDi(blocchi[i], v, pid));   // sempre generabile
           if (!r.piano) continue;
+          if (!r.piano.giorni.some(x => x.voci.some(y => y.livelloCognitivo === 1 && !y.isRipassoFSRS))) { vuoti.push(nomeMateria(v.materiaCodice)); continue; }   // un piano senza lezioni non si salva
           if (r.fonte === 'ai' && r.struttura) {   // Blocco 7: doppioni e argomenti mancanti della mappa AI (avvisi, 0 token)
             try { await caricaMotoreStudio(); const c = Copertura.analizza(r.piano.unita, r.struttura, { radice: Locale.radice, espandi: Locale.espandi }); if (c.avvisi.length) r.piano.avvisiCopertura = c.avvisi; }
             catch (e) { console.warn('Copertura non calcolata:', e); }
@@ -256,9 +257,10 @@ const PianoCrea = (() => {
           if (mn && !Stato.prendi('mat-' + mc)) Stato.salva({ id: 'mat-' + mc, type: 'materia', updatedAt: 0, codice: mc, nome: mn, colore: coloreMateria(mc) } as MateriaRec);
           A.conAvvisi(r.piano); PianiAI.salvaPiano(r.piano); fatti.push(r);
         }
-        if (!fatti.length) { esito.textContent = 'Piano non creato: riprova o cambia le ore.'; return; }
+        const vuoto = vuoti.length ? ContiRicalcolo.nessuna(vuoti) : '';
+        if (!fatti.length) { esito.textContent = vuoto ? 'Piano non creato. ' + vuoto : 'Piano non creato: riprova o cambia le ore.'; return; }
         creato = true; viaBozza();
-        annuncia(fatti);
+        annuncia(fatti); if (vuoto) avviso(vuoto, 12000);
         sh.chiudi(); vaiStudio('piano', { piano: fatti[0].piano!.id });
       } catch (e) { esito.textContent = 'Piano non creato: ' + IA.leggibile(e) + '.'; }
       finally { inCorso = false; }

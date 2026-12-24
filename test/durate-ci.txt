@@ -570,3 +570,6 @@ piano_blindato 25 m
 ricalcola_ore 75 m
 piano_campi 20 m
 numeri_lingua 25 m
+piano_numeri 12 m
+piano_unione 20 m
+ricalcola_studiati 60 m

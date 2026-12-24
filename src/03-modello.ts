@@ -619,7 +619,7 @@ const Stato = (() => {
      *  U-007 (D16): `ripristina` riporta il record del backup anche sopra uno più recente; `mancanti` rimette solo ciò che qui
      *  manca o è eliminato. Il record prende updatedAt = ora, così vince anche nella sincronizzazione; con `mancanti` solo se qui era eliminato. */
     unisci(esterni: Rec[], modo: 'unisci' | 'mancanti' | 'ripristina' = 'unisci'): number {
-      const cambiati: Rec[] = [], coperte: Rec[] = [], spostate: Memoria[] = [];
+      const cambiati: Rec[] = [], coperte: Rec[] = [], spostate: Memoria[] = [], piani = new Map<string, Rec>();   // piani: com'erano qui prima, per AdattaPiano.dopoUnione
       const ora = Date.now(), limite = ora + 86400000;   // U-045: un updatedAt oltre domani non vince per sempre
       const senzaData = (r: Rec) => JSON.stringify({ ...r, updatedAt: 0, acc: 0 });
       const prima = esterni.length >= 20 && typeof CopieLocali !== 'undefined' ? tutto() : null;   // P0-5: fotografia per la copia «prima dell'unione»
@@ -632,7 +632,7 @@ const Stato = (() => {
         if (g) { guasti.delete(g.id); opachi.delete(g.id); void CopieLocali.cestino([g], true).then(ok => ok ? DB.rimuovi(['parte:' + g.id]) : undefined).catch(() => 0); }
         ignorato(e);
         if (e.deleted && lapideScaduta(e) && !rec.has(e.id)) continue;   // v0.17: lapidi vecchie già ripulite
-        const mio = rec.get(e.id);
+        const mio = rec.get(e.id); if (mio && e.type === 'pacchetto') piani.set(e.id, mio);
         if (modo === 'unisci' && mio && mio.updatedAt === e.updatedAt && JSON.stringify(mio) === JSON.stringify(e)) continue;   // quasi tutti, a ogni lettura intera
         // v0.48: statistiche per domanda = contatore per dispositivo (si sommano, non vince l'ultimo)
         const m = mio && e.type === 'statq' && mio.type === 'statq' ? StatQC.unisci(mio, e) : null;
@@ -672,7 +672,7 @@ const Stato = (() => {
       }
       if (coperte.length && typeof CopieLocali !== 'undefined') void CopieLocali.cestino(coperte, true);   // tutte insieme: ogni scrittura rilegge e ricomprime l'intero cestino
       if (prima && cambiati.length >= 20) CopieLocali.primaDiUnire(JSON.stringify(prima), prima.filter(r => !r.deleted).length);
-      if (cambiati.length) { traccia(scrivi(cambiati), cambiati); notifica(); if (typeof Carte !== 'undefined') Carte.corrette(cambiati); }
+      if (cambiati.length) { traccia(scrivi(cambiati), cambiati); notifica(); if (typeof Carte !== 'undefined') Carte.corrette(cambiati); if (typeof PianiAI !== 'undefined') PianiAI.dopoUnione(cambiati, piani); }
       if (modo === 'unisci' && cambiati.length + spostate.length && typeof Carte !== 'undefined') Carte.ricuci([...spostate, ...cambiati]);
       return cambiati.length;
     },
