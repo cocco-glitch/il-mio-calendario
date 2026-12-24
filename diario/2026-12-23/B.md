@@ -1803,3 +1803,6 @@
 
 ## 11:08Z
 - verifica · CI 51569490934 di bfb0c03e (N34): verde 10 su 10 alle 11:08Z. SÌ di D già arrivato, pacchetto pronto (106 file per l’artefatto). Aspetta solo l’ok dell’utente.
+
+## 11:09Z
+- commit · A, 6g 1014fd07, pre-push partito alle 11:09Z, 12–20 minuti; 62 test vicini verdi. app.js 306.745, con C circa 307.030 su 307.200. Pezzi: audio lungo di F, voti tolti, «Carte sostituite», «Annulla», importazione e piano danneggiati, rilievi di D sul selettore. Fuori: quiz di F e figure di E. Unione finale con la testa di C.
