@@ -59,7 +59,8 @@ with sync_playwright() as pw:
     m = pg.evaluate("() => CodaRipasso.dovuti(undefined, true).filter(e => e.sorgente === 'piano').reduce((t, e) => t + e.min, 0)"); a = pg.evaluate(RIGA)
     ok(m and a[0] == '34 carte · 2 dal piano · circa %d min (7 in più delle ore del piano), prima il più a rischio' % (m + 7) and a[2], 'piano con 2 ripassi oggi (%s)' % a); ok(a[1] <= 2, 'la frase sta in due righe a 360 px (%d)' % a[1])
     if os.environ.get('FOTO'): pg.locator('.ripassa').scroll_into_view_if_needed(); pg.screenshot(path=os.path.join(os.environ['FOTO'], 'n33-piano.png'))
-    pg.clock.set_fixed_time('2027-01-20T09:00:00+01:00'); a = pg.evaluate(RIGA); ok('ore del piano' not in a[0], 'a esame passato la frase non parla del piano (%s)' % a[0]); ctx.close()
+    for g in ('11', '20'): pg.clock.set_fixed_time('2027-01-%sT09:00:00+01:00' % g); a = pg.evaluate(RIGA); ok('ore del piano' not in a[0], 'il %s gennaio (esame l’11) la frase non parla del piano (%s)' % (g, a[0]))
+    ctx.close()
 
     # ---------- limite di 150 ----------
     ctx, pg = pagina('2027-01-10'); pg.evaluate(SPARSE, [200, '2027-01-09', '2026-12-10', 'a']); a = pg.evaluate("() => [Carte.coda().length, Carte.conta().ripasso]")
