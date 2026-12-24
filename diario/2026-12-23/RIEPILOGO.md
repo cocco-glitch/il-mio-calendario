@@ -13,7 +13,7 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | 4 Wind che legge | `epic-mayer-d64pzp` `817cbd20` | 51472844624 verde | sì | ☐ pronta |
 | 5 Chiedi a Wind, salvataggio | `fervent-rubin-eg8l0r` `952c20c1` | 51485857535 verde (la prima era rossa, corretta) | sì | ☐ pronta |
 | 6 Resto del piano, lezione ferma | `piano-dopo` `c94333c4` (con la correzione delle flashcard) | 51501147362 verde (la prima era rossa: due difetti veri, corretti) | sì | ☐ **pronta, è quella consigliata: contiene 1–5** |
-| 6b Registrazione corretta (contiene la 6) | `epic-mayer-d64pzp` `e1ce2307` | **51507656101 tutta verde** (la prima era rossa: una riga di stile, corretta) | sì alle funzioni; ultima correzione da confermare | quasi pronta |
+| **6b Registrazione corretta (contiene la 6) — CONSIGLIATA** | `epic-mayer-d64pzp` `e1ce2307` | **51507656101 tutta verde** | **sì definitivo** | **pronta, aspetta l'ok** |
 | 6c Coda di A: flashcard, dati cancellati, minuti (conterrà la 6b) | `fervent-rubin-eg8l0r` `38408f18` + 4 commit | 51503768823 rossa in due test (A corregge), poi un'altra dopo l'unione | in corso | in corso |
 | 7 Figure automatiche | `focused-dirac-bozn5q` | da lanciare | — | in corso |
 
@@ -98,6 +98,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 - Doppio tocco su Preparazione, «Studia ora», Crea, Nuova mappa o Nuova simulazione: si aprono due fogli uguali, chiudi quello sopra (C, in corso). Dopo l'esame le voci del piano restano «in ritardo»; «Nessun esame in arrivo» anche con l'esame di un piano vicino (corretti da C, da verificare).
 
 - **Tabelle scambiate:** se nella pagina ci sono due o tre tabelle in colonna con la didascalia **sopra**, l'app può mostrare la 3.2 al posto della 3.1. Visto su PDF di prova, non sui tuoi libri. Per ora controlla che numero e contenuto corrispondano. Corretto da E, va nella 6c.
+
+- Pillole in basso una sopra l'altra: se un quiz è pronto mentre registri, tocca «Apri» o chiudila per ritrovare «Fine». Niente audio perso (F).
 
 ## 6. Non provato da nessuno
 iPhone e iPad veri, Safari vero (solo il motore), schermo bloccato, VoiceOver, due dispositivi veri, Drive vero, memoria piena vera.

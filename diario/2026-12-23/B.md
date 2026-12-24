@@ -1206,3 +1206,9 @@
 - commit · E 47b0c51c, pre-push verde: 20 casi IT ed EN, 7 rossi prima e 0 dopo.
 - decisione · B: la sola parte delle figure si anticipa nella 6c (provato con merge-tree: entra pulita su e1ce2307 e 38408f18; conflitti solo nella guida, in «Chiedi a Wind» e in un documento). A aspetta C ed E fino alle 05:20Z.
 - verifica · E, regola delle unità: riscritture in più 0 su 72 spiegazioni vere, limite al 95% circa 4 ogni 100, cioè al massimo circa 13.000 token (stima).
+
+## 04:52Z
+- verifica · D, F e1ce2307 (6b): SÌ definitivo, nessuna regressione rispetto alla 6. Con CI 51507656101 verde è PRONTA: è la versione consigliata, la 6 resta di riserva.
+- errore · D, già online: le pillole si coprono fra loro a 360, 820 e 1180 px (a F, 3.3.n).
+- errore · D, nella 6 e nella 6b: dopo una pagina senza figure la successiva aspetta la figura 2 s invece di 15 (dentro Claude). Corretto nel ramo di E, si prova ad anticiparlo nella 6c.
+- verifica · D, E 7105d3ae: SÌ. Unità sbagliate non viste, casi medici 29 → 10 su 29, generali 33 → 8 su 33; 0 respinte su 5.496 riscritture; un falso allarme. Passa ancora 10 UI di insulina → 10 ml: seconda passata a E.
