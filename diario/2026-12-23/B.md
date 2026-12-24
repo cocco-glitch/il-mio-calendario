@@ -817,3 +817,6 @@
 
 ## 00:01Z
 - commit · A 8b8d6ed5 (locale) = ccc57122 + F 8e9849b9: 15 test in locale verdi, app.js 302.752, aiuti.js 11.154. Revert del salvataggio riprovato. Dovrà prendere ancora la correzione finale di F prima della CI.
+
+## 00:02Z
+- verifica · CI 51466522696 su fbedf98a rossa solo in lezione_invarianza «2 riapre dove era (stato)». Verde in tre CI precedenti, una con lo stesso codice dell’app. decisione · B: niente rilancio finché non si sa se sbaglia il test o l’app; la cerca C (30–40 ripetizioni a CPU rallentata).

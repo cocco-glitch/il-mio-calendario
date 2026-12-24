@@ -16,7 +16,7 @@ Aggiornata: 23/12/2026, 22:10Z · online: main `91bee8f2`, artefatto `1798063395
 **Treno delle versioni**, ognuna contiene la precedente, così al mattino si pubblicano in ordine, una o tutte:
 1. C `piano-blindato` `84a4273f` (1.4.a, 1.4.c, N1, N10): **CI verde, D sì → pronta per l'ok**
 2. C `piano-campi` `2408bef6` (1.4.b, 1.4.h): D sì; CI rossa solo per il calendario di notte (1.4.l), corretto nella 3
-3. C `piano-numeri` `fbedf98a` (virgola ovunque, calendario): CI 51466522696, D da fare
+3. C `piano-numeri` `fbedf98a` (virgola ovunque, calendario): CI 51466522696 rossa per un test **intermittente** (`lezione_invarianza`, «riapre dove era»), causa da trovare prima di rilanciare (C); D da fare
 4. F `epic-mayer-d64pzp` `8e9849b9` (3.1, 3.3.a, aspetto da un altro dispositivo, frecce): CI 51467971313; D sì a `0b440d38`, resto da guardare
 5. A `fervent-rubin-eg8l0r`, testa finale in arrivo (2.1–2.3, 5.1, salvataggi)
 6. C `piano-dopo` `670b33a5` (1.4.i) + testa di A + patch di E (4.1.d)
