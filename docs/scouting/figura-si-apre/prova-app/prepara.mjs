@@ -37,7 +37,9 @@ writeFileSync(F + 'prova-sinapsi.pdf', Buffer.from(pdf, 'latin1'));
 const pagine = PAG.map((p, i) => [p.titolo, ...p.testo, p.dida, String(i + 1)].join('\n'));
 writeFileSync(F + 'prova.js', 'const PAGINE_PROVA = ' + JSON.stringify(pagine) + ';\n' + readFileSync(QUI + 'prova.js', 'utf8'));
 cpSync(QUI + 'isola.js', F + 'isola.js');
-let html = readFileSync(F + 'index.html', 'utf8').replace(/<title>[^<]*<\/title>/, '<title>Prova figure</title>').replace(/<script/, '<script src="isola.js"></script>\n<script'); const n = html.length;
+// CSP senza host esterni: la rete solo verso la cartella della prova
+let html = readFileSync(F + 'index.html', 'utf8').replace(/(http-equiv="Content-Security-Policy" content=")([^"]*)/, (_, a, c) => a + c.replace(/ (https?|wss?):[^ ;]*/g, '')).replace(/<title>[^<]*<\/title>/, '<title>Prova figure</title>').replace(/<script/, '<script src="isola.js"></script>\n<script'); const n = html.length;
 if (!(html.indexOf('src="isola.js') > 0 && html.indexOf('src="isola.js') < html.indexOf('src="app.js'))) throw Error('isola.js deve venire prima di app.js');
+if (!/Content-Security-Policy" content="default-src 'self'/.test(html) || /Content-Security-Policy" content="[^"]*(https?|wss?):/.test(html)) throw Error('CSP: la rete della prova non è chiusa');
 html = html.replace('</body>', '<script src="prova.js" defer></script>\n</body>'); if (html.length === n) throw Error('index.html: </body> non trovato');
 writeFileSync(F + 'index.html', html); console.log('OK: ' + F + ' pronta');
