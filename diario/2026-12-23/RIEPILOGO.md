@@ -13,7 +13,7 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | 4 Wind che legge | `epic-mayer-d64pzp` `817cbd20` | 51472844624 verde | sì | ☐ pronta |
 | 5 Chiedi a Wind, salvataggio | `fervent-rubin-eg8l0r` `952c20c1` | 51485857535 verde (la prima era rossa, corretta) | sì | ☐ pronta |
 | 6 Resto del piano, lezione ferma | `piano-dopo` `c94333c4` (con la correzione delle flashcard) | 51501147362 verde (la prima era rossa: due difetti veri, corretti) | sì | ☐ **pronta, è quella consigliata: contiene 1–5** |
-| 6b Registrazione corretta (contiene la 6) | `epic-mayer-d64pzp` `1d39ae40` | 51503007340 in corso | sì | aspetta la CI |
+| 6b Registrazione corretta (contiene la 6) | `epic-mayer-d64pzp` `1d39ae40` | 51503007340 rossa in due test, da capire | sì, sospeso | in corso |
 | 6c Coda di A: flashcard, dati cancellati, minuti (conterrà la 6b) | `fervent-rubin-eg8l0r` `38408f18` + 4 commit | 51503768823 in corso, poi un'altra dopo l'unione | in corso | in corso |
 | 7 Figure automatiche | `focused-dirac-bozn5q` | da lanciare | — | in corso |
 
@@ -66,6 +66,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 8. ☐ **Flashcard corretta (5.9):** oggi, se cambi la risposta anche nel suo opposto («ipotensione» → «ipertensione»), i ripassi restano e la carta può tornare dopo settimane come se la sapessi. Tre strade: a) torna da ripassare **oggi**, la storia resta (**consiglio**: un ripasso in più anche per un refuso); b) l'app chiede ogni volta se era un errore o un refuso; c) resta com'è.
 
 9. ☐ **Carte già sparite.** L'errore è online dal **9 dicembre**. Le carte si recuperano per 30 giorni: le prime scadono l'**8 gennaio**, tre giorni prima dell'esame. a) Aggiungiamo in Flashcard «Carte sostituite (N)», con «Rimetti» e «Lascia così» una per una? Consiglio: **sì**, subito dopo la 6. b) La carta che ha preso il posto ha i ripassi dell'altra: toglierli e ripassarla oggi (**consiglio**) o lasciarla com'è? Nessuno ha guardato i tuoi dati, quindi non sappiamo se e quante ne hai perse. **Fino ad allora non usare «Cancella i dati»**: toglierebbe anche ciò che serve al recupero.
+
+10. ☐ **Annullare un voto nel ripasso:** oggi, a quanto risulta, uno scorrimento per errore vale «Bene» e la data si sposta. Aggiungiamo «Annulla» per l'ultimo voto? Consiglio: sì.
 
 ## 5. Errori già online, corretti solo sui rami
 

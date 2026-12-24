@@ -1150,3 +1150,8 @@
 
 ## 03:57Z
 - correzione · riga delle 03:57Z sulla 5.8: gli esempi di A mostravano già che la storia passava (3 su 3 con «ipotensione» → «ipertensione»). A e B l’avevano accettato perché pari alla correzione nello stesso appunto; il confronto giusto era con la copia di prima, dove non passava mai (0 su 10, D).
+
+## 04:00Z
+- verifica · CI 51503007340 su F 1d39ae40 ROSSA in due test, verdi nella CI di c94333c4: assistente («30/30 pronte — Apri» esiste ma non è visibile, a F) e piano_unico (tre tocchi in 120 ms aprono due moduli, a C). La 6 non è toccata dal primo; il secondo può essere una gara che c’è anche lì.
+- verifica · D, 5edab104 riprodotto su main: .json 3 carte → 5, .md con «---» 3 → 9; le carte vere e i ripassi restano. Su 38408f18 il .json peggiora (3 → 8): A lo riprova.
+- verifica · D, elenco suo di flashcard e ripassi, prime 5: orologio avanti (provato, già online), nessun annullamento del voto (letto), esporta/reimporta, memoria piena, oltre 150 scadute (mai provati).
