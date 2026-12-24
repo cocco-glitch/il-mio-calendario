@@ -1575,3 +1575,8 @@
 ## 09:29Z
 - UTENTE: «avvisami quando la 6f è pronta da mettere online». Non è l’ok alla messa online: serve il suo sì dopo pre-push di A, CI completa e verdetto di D.
 - stato · B: attesa automatica del ramo di A; all’arrivo di f72e29c4 parte la CI completa.
+
+## 09:29Z
+- verifica · F, in locale (6h, niente hash ancora): ripasso rigiocato dal registro uguale alla chiave giusta dall’inizio in 30.000 storie e circa 147.000 correzioni; registro incompleto 9.000 casi, mai una data più lontana; tre sabotaggi tutti rossi.
+- errore · F: correggere una chiave su un dispositivo cancellava una risposta data dopo sull’altro, 481 storie su 6.000 (vinceva la copia salvata per ultima). Ora vince la risposta più recente (StatQC.unisci, 6 righe).
+- stato · peso: +1.041 B in app.js, non ci sta sopra la 6f (306.349 su 307.200): dopo lo spostamento di E.
