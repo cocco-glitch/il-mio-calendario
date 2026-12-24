@@ -2454,3 +2454,6 @@
 
 ## 19:15Z
 - 19:15Z C: ripara_copie verde coi vicini; tre test usavano impronte inventate, corretti. Memoria col ricalcolo: pagina uguale, rete +137 MB in un giro solo, da ripetere.
+
+## 19:17Z
+- 19:17Z D: SÌ a d7d44fea se la CI è verde. Copie: 0 doppioni, 0 fatto falsi. Non provati: memoria, iPad, Drive vero.
