@@ -7,9 +7,10 @@ type RegLettura = { /** PDF aggiunti e non ancora confrontati */ attesi: string[
 type Manca = 'testo' | 'altrove' | 'libro' | 'fermo';
 const LetturaPdf = (() => {
   const ST = 'r', VIA = 'imc-lettura-via'; let mem: RegLettura = { attesi: [], leggo: '', fermi: [] }, ora = '';
-  const db = idbCache<IDBDatabase | null>(() => new Promise(ok => { try {
+  let cache: (() => Promise<IDBDatabase | null>) | undefined;
+  const db = () => (cache ||= idbCache<IDBDatabase | null>(() => new Promise(ok => { try {
     const r = indexedDB.open('imc-letture', 1); r.onupgradeneeded = () => { r.result.createObjectStore(ST); }; r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => ok(null);
-  } catch { ok(null); } }), ST);
+  } catch { ok(null); } }), ST))();
   /** Legge, cambia e scrive in una transazione sola; finisce quando è sul disco. Senza IndexedDB vale fino alla chiusura. */
   async function cambia(f: (r: RegLettura) => void): Promise<RegLettura> {
     const d = await db().catch(() => null); if (!d) { f(mem); return mem; }
@@ -20,11 +21,11 @@ const LetturaPdf = (() => {
   }
   /** App chiusa o messa via mentre leggeva: non è colpa del PDF. Se invece cade, questi eventi non arrivano. */
   const via = (e?: Event) => { if (ora) try { if (document.hidden || e?.type === 'pagehide') localStorage.setItem(VIA, ora); else localStorage.removeItem(VIA); } catch { /* pieno */ } };
-  document.addEventListener('visibilitychange', via); window.addEventListener('pagehide', via);
   /** Una alla volta (si chiama col turno di CopiaPdf): se un altro risulta ancora in lettura, l'app è caduta lì. null = saltato. */
   async function leggi<T>(id: string, f: () => Promise<T>): Promise<T | null> {
     const r = await cambia(x => { if (x.leggo && x.leggo !== localStorage.getItem(VIA) && !x.fermi.includes(x.leggo)) x.fermi.push(x.leggo); x.leggo = x.fermi.includes(id) ? '' : id; });
     if (!r.leggo) return null;
+    document.addEventListener('visibilitychange', via); window.addEventListener('pagehide', via);   // già iscritto = nessun doppione
     ora = id; via(); try { return await f(); } finally { ora = ''; await cambia(x => { x.leggo = ''; }); }
   }
   /** Il testo di un libro se è già qui; con `apri` anche dal testo salvato su Drive e, con `pdf`, dal PDF del dispositivo. Un PDF di Drive non si scarica mai per questo. */
