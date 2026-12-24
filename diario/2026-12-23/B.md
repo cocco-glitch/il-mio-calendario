@@ -2642,3 +2642,6 @@
 
 ## 21:40Z
 - UTENTE: «sì, mettila dopo l'esame prima delle personalità» (N58 Regia della lezione).
+
+## 21:43Z
+- 21:42Z F: 8ff8453c, CI e D. A e C uniscono sopra.
