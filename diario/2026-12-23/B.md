@@ -2672,3 +2672,6 @@
 
 ## 22:02Z
 - 22:02Z D: contrari accettati 30 su 40 nel gruppo nascosto; NOVITÀ prometteva troppo, F corregge il testo.
+
+## 22:04Z
+- UTENTE: «sì, le schermate e i testi vanno bene» per N53; solo aspetto.
