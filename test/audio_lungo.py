@@ -4,6 +4,8 @@
 - E un punto dubbio fa riascoltare solo la parte che lo contiene, e la correzione è la stessa di quando si riascoltava tutto.
 - B oltre 24 MB: ogni frase una volta sola, in ordine e coi minuti giusti; le frasi tagliate ai bordi spariscono; l'audio non viene mai decodificato.
 - B2 Groq spezza le frasi in punti diversi nelle due parti (a caso, 20 semi): nessuna parola persa e nessuna doppia.
+- F wav, flac, ogg e aac non sono mp3 anche se qualche byte ci somiglia (trovato da D: 8 parti illeggibili su 8): si decodificano, e ogni parte suona il suo. Conta
+  il contenuto, non il nome del file. Un mp3 con 100 KB rovinati e un m4a troncato: ogni parte si apre e gli orari dopo il guasto restano giusti.
 - C un file che non si può dividere: lo dice, e una registrazione salvata si può scaricare.
 Microfono finto di Chromium; Groq sostituito in pagina. L'mp4 è quello di Chromium, non di Safari."""
 import os
@@ -43,6 +45,16 @@ DUBBIO = """async fine => { const quale = Math.round(fine / 2 / 5), chat = Spieg
   IA.trascrivi = async (b, o) => { const l = /turbo/.test(o.modello) ? tutte : fini, i = +o.nome.match(/[0-9]+/)[0] - 1, [a, z] = estremi(l)[i]; if (l === tutte) ascolti++; else secondi += z - a; return { segments: voce(a, z) }; };
   Spiega.chat = async m => { const t = m[1].content; if (/Segmenti numerati/.test(t)) return { dubbi: [t.includes('\\n' + quale + ' |') || t.includes(quale + ' | ') ? { i: quale, motivo: 'x' } : { i: -1 }], termini: [] }; const c = JSON.parse(t.slice(t.lastIndexOf('\\n') + 1)); v2 = c[0].v2; return { correzioni: [] }; };
   await Lezioni.processa(__l, { titolo: 'x', step: '', testo: '' }, () => {}); Spiega.chat = chat; const t = quale * 5; return { ascolti, parti: tutte.length, secondi: Math.round(secondi), v2, attesa: [t - 5, t, t + 5].map(x => 'v' + x + ' x').join(' ') }; }"""
+# riapre ogni parte di un file (dividi, o la riserva che decodifica) e controlla le note: una diversa ogni secondo, ripetute ogni `giro` secondi
+FORMATI = """async ([giro, max, riserva]) => { const f = window.__f || document.querySelector('#ff').files[0], c = new AudioContext({ sampleRate: 22050 }), x = await Lezioni.dividi(f, max), p = x || (riserva ? await DividiAudio.decodifica(f) : []), parti = [], male = []; let prove = 0, chiuse = 0;
+  for (const y of p) { let d; try { d = await c.decodeAudioData(await y.b.arrayBuffer()); } catch (_) { chiuse++; continue; } const v = d.getChannelData(0); parti.push([+y.da.toFixed(2), +(y.da + d.duration).toFixed(2), y.nome, y.b.type]);
+    if (giro) for (let k = Math.ceil(y.da + .1); k + 1 < y.da + d.duration; k++) { if (k % giro + 1 > giro) continue; prove++; let n = 0; const a = Math.round((k + .35 - y.da) * 22050); for (let i = a + 1; i < a + 6615; i++) if (v[i - 1] < 0 && v[i] >= 0) n++; if (Math.abs(n / .3 - 300 - 100 * (k % giro)) > 20) male.push([y.nome, k, Math.round(n / .3)]); } }
+  await c.close(); return { divisi: !!x, parti, chiuse, male, prove, max: Math.max(...p.map(y => y.b.size)) }; }"""
+# 15 minuti di wav a 16 kHz (28,8 MB): fruscio e una nota diversa ogni secondo, 60 note
+WAV = """() => { const n = 900 * 16000, x = new Int16Array(n); let s = 7; for (let i = 0; i < n; i++) { s = s * 48271 % 2147483647; x[i] = 9000 * Math.sin(2 * Math.PI * (300 + 100 * (Math.floor(i / 16000) % 30)) * i / 16000) + s % 400 - 200; }
+  window.__f = new Blob([new Uint32Array([0x46464952, 36 + n * 2, 0x45564157, 0x20746D66, 16, 0x10001, 16000, 32000, 0x100002, 0x61746164, n * 2]), x], { type: 'audio/wav' }); return __f.size; }"""
+PARTI = """async () => { Spiega.pronta = async () => true; Spiega.chat = async () => ({ dubbi: [], termini: [], correzioni: [] }); const o = [], c = new AudioContext(); IA.trascrivi = async b => { let d = 0; try { d = (await c.decodeAudioData(await b.arrayBuffer())).duration; } catch (_) { /* illeggibile: 0 */ } o.push([b.size, Math.round(d)]); return { segments: [{ start: 1, end: 2, text: 'parola' + o.length, avg_logprob: -.1 }] }; };
+  await Lezioni.processa(__f, { titolo: 'x', step: '', testo: '' }, () => {}); await c.close(); return o; }"""
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']); ctx = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block', permissions=['microphone'], accept_downloads=True)
     pg = ctx.new_page(); er = []; pg.on('pageerror', lambda e: er.append(str(e))); pg.goto(URL); pg.wait_for_selector('.tabbar'); pg.evaluate("() => caricaChunk('lezioni-audio.js', () => typeof Lezioni !== 'undefined')")
@@ -59,6 +71,20 @@ with sync_playwright() as p:
         pg.set_input_files('#ff', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'audio', f)); r = pg.evaluate(NOTE)
         ok(len(r['parti']) > 2 and r['parti'][0]['da'] == 0 and abs(r['parti'][-1]['fine'] - r['intero']) < .15, 'D %s: %d parti, dal principio alla fine (%.1f s)' % (f, len(r['parti']), r['intero'])); ok(all(y['da'] < x['fine'] - .5 for x, y in zip(r['parti'], r['parti'][1:])), 'D %s: secondi in comune' % f)
         ok(r['prove'] > 14 and not r['male'], 'D %s: ogni parte suona i suoi secondi (%d note; sbagliate %s)' % (f, r['prove'], r['male'][:4]))
+    qui = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'audio'); leggi = lambda n: open(os.path.join(qui, n), 'rb').read(); flac, ogg, mp3, m4a = [leggi('scala.' + e) for e in ('flac', 'ogg', 'mp3', 'm4a')]
+    def prova(nome, tipo, dati, giro, max=16000): pg.set_input_files('#ff', {'name': nome, 'mimeType': tipo, 'buffer': dati}); return pg.evaluate(FORMATI, [giro, max, True])
+    pg.evaluate("() => { delete window.__f; }")
+    for nome, tipo, dati, n in (('a.flac', 'audio/flac', flac, 7), ('a.ogg', 'audio/ogg', ogg, 13), ('flac chiamato mp3', 'audio/mpeg', flac, 7), ('ogg chiamato wav', 'audio/wav', ogg, 13)):
+        r = prova(nome, tipo, dati, 20); ok(not r['divisi'] and not r['chiuse'] and r['prove'] >= n and not r['male'], 'F %s: non è un mp3, si decodifica e suona giusto (parti %s, illeggibili %d, note %d, sbagliate %s)' % (nome, r['parti'][:2], r['chiuse'], r['prove'], r['male'][:3]))
+    r = prova('mp3 chiamato wav', 'audio/wav', mp3, 20); ok(r['divisi'] and not r['chiuse'] and not r['male'] and all(x[2].endswith('.mp3') and x[3] == 'audio/mpeg' for x in r['parti']), 'F mp3 chiamato wav: si divide, e le parti si chiamano mp3 (%s)' % r['parti'][:2])
+    otto = mp3 * 8; intero = prova('otto.mp3', 'audio/mpeg', otto, 0, 60000); rotto = otto[:120000] + bytes(100000) + otto[220000:]; r = prova('rotto.mp3', 'audio/mpeg', rotto, 0, 60000); f1, f2 = intero['parti'][-1][1], r['parti'][-1][1]
+    ok(not r['chiuse'] and r['max'] <= 170000, 'F mp3 con 100 KB rovinati: ogni parte si apre (%d illeggibili), nessuna enorme (%d B)' % (r['chiuse'], r['max'])); ok(abs(f1 - f2) < 1.5, 'F mp3 rovinato: orari giusti dopo il guasto (fine %.1f, intero %.1f)' % (f2, f1))
+    k, q = m4a.index(b'mdat') - 4, m4a.index(b'moov') - 4; moov = bytearray(m4a[q:]); c = moov.index(b'stco') + 8; quanti = int.from_bytes(moov[c:c + 4], 'big')   # indice davanti ai dati, come nei file scaricati a metà
+    for i in range(quanti): z = c + 4 + 4 * i; moov[z:z + 4] = (int.from_bytes(moov[z:z + 4], 'big') + len(moov)).to_bytes(4, 'big')
+    davanti = m4a[:k] + bytes(moov) + m4a[k:q]; r = prova('davanti.m4a', 'audio/mp4', davanti, 20); ok(r['divisi'] and not r['chiuse'] and not r['male'] and r['prove'] > 14, 'F m4a con l’indice davanti: %d note, sbagliate %s' % (r['prove'], r['male'][:3])); r = prova('tronco.m4a', 'audio/mp4', davanti[:len(davanti) * 2 // 3], 20)
+    ok(r['divisi'] and not r['chiuse'] and not r['male'] and r['prove'] > 8, 'F m4a troncato: le parti che ci sono si aprono e suonano giusto (%s)' % [r['chiuse'], r['prove'], r['male'][:3]])
+    peso = pg.evaluate(WAV); r = pg.evaluate(FORMATI, [30, 8 << 20, True]); ok(peso > 25e6 and not r['chiuse'] and len(r['parti']) == 2 and r['prove'] > 890 and not r['male'], 'F wav di %.1f MB: parti %s, illeggibili %d, note %d, sbagliate %s' % (peso / 1e6, r['parti'][:3], r['chiuse'], r['prove'], r['male'][:3]))
+    r = pg.evaluate(PARTI); ok(len(r) >= 2 and all(x[0] < 24 * 1048576 and x[1] > 60 for x in r), 'F wav lungo fino a Groq: parti [byte, secondi] %s' % r[:9])
     v = pg.evaluate(DUBBIO, fine); ok(v['ascolti'] == v['parti'], 'E prima passata: %d parti' % v['parti']); ok(0 < v['secondi'] < fine / 8, 'E secondo ascolto: %d s su %d' % (v['secondi'], fine)); ok(v['v2'] == v['attesa'], 'E arrivano le stesse parole che dal riascolto intero (%s)' % v['v2'])
     # C: byte che non sono audio, salvati come registrazione
     pg.evaluate("() => Registrazioni.aggiungi({ id: 'reg-1', nome: 'Lunga', tipo: 'audio/mp4', n: 0, quando: '2026-12-24T08:00:00' }, new Blob([new Uint8Array(25 * 1048576)])).then(() => lezioneAudio({ titolo: '', step: '', testo: '' }, () => {}))"); pg.locator('.dialogo button', has_text='Trascrivi «').click()

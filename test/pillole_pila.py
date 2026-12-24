@@ -2,6 +2,7 @@
 («Fine» della registrazione, «Apri» del quiz pronto).
 - A in ogni ordine d'arrivo, a 360, 820 e 1180 px: ogni tasto di ogni pillola si tocca, e la registrazione è quella in fondo.
 - B con un foglio aperto, dopo la chiusura e con un quiz aperto; C col timer acceso; D con la tastiera aperta (simulata: visualViewport più basso).
+- F con un dialogo di conferma aperto (anche alto, anche in orizzontale) la pila non copre nessun suo tasto e la registrazione si raggiunge; le altre pillole tornano alla chiusura.
 - E gli avvisi stanno sopra la pila, non sulle pillole. La lezione letta a voce con la pila sopra: registra_voce, H.
 Microfono finto; trascrizione simulata; il quiz pronto e l'errore sono pillole vere di `impila` col loro aspetto. Mai provato su iPhone o Android veri."""
 import os
@@ -29,6 +30,8 @@ def foto(pg, n):
     if os.environ.get('IMC_FOTO'): pg.screenshot(path=os.path.join(os.environ['IMC_FOTO'], 'pila_%s.png' % n))
 def registra(pg): pg.evaluate(REG); pg.get_by_role('button', name='Registra ora').click(); pg.wait_for_selector('.audio-orologio')
 def via(pg): pg.evaluate("() => document.querySelectorAll('#avvisi .avviso').forEach(x => x.remove())")
+# i tasti del dialogo, portati in vista uno alla volta se il dialogo scorre, toccati al centro e a un terzo dai bordi
+TASTI = """() => { const l = [...document.querySelectorAll('dialog.dialogo-sfondo[open] .dialogo button')], coperti = l.filter(b => { b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect(), m = Math.min(r.width, r.height) / 3; return ![[r.left + m, r.top + m], [r.right - m, r.bottom - m], [r.x + r.width / 2, r.y + r.height / 2]].every(([x, y]) => y >= 0 && y <= innerHeight && b.contains(document.elementFromPoint(x, y))); }).map(b => b.textContent); return { n: l.length, coperti }; }"""
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
     for w, h in ((360, 640), (820, 1180), (1180, 820)):
@@ -48,5 +51,16 @@ with sync_playwright() as p:
                 pg.evaluate("() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event('resize')); }"); liberi(pg, 'D %d tastiera chiusa' % w, 3)
                 pg.evaluate("() => document.querySelectorAll('.pronta, .errore').forEach(x => x.remove())"); liberi(pg, 'A %d resta la registrazione' % w, 1)
             ok(not er, 'nessun errore di pagina %s' % er[:2]); ctx.close()
+    for w, h, scala in ((740, 360, 1), (844, 390, 1), (360, 640, 1), (320, 568, 1), (360, 780, 1.25)):
+        ctx = b.new_context(bypass_csp=True, viewport={'width': w, 'height': h}, locale='it-IT', service_workers='block', permissions=['microphone']); pg = ctx.new_page(); pg.goto(URL); pg.wait_for_selector('.tabbar'); registra(pg); via(pg); pg.evaluate("s => document.documentElement.style.setProperty('--scala', s)", scala)
+        for n in (1, 2, 3):
+            if n > 1: pg.evaluate(QUIZ if n == 2 else ERR)
+            for voci in (['Elimina', 'Tieni'], ['Uno', 'Due', 'Tre', 'Quattro', 'Cinque']):
+                pg.evaluate("v => { chiedi('Eliminare la registrazione?', v.map(x => ({ testo: x, valore: x })), 'Non si può recuperare. L’audio resta salvato solo su questo dispositivo.'); }", voci); fermo(pg); t = pg.evaluate(TASTI)
+                ok(t['n'] >= len(voci) and not t['coperti'], 'F %dx%d, %d pillole, %d scelte: i tasti del dialogo si toccano (coperti %s)' % (w, h, n, len(voci), t['coperti'])); liberi(pg, 'F %dx%d, %d pillole: la registrazione si raggiunge' % (w, h, n), 1)
+                if voci[0] == 'Elimina': foto(pg, 'dialogo_%dx%d_%d' % (w, h, n))
+                pg.keyboard.press('Escape'); pg.wait_for_function("() => !document.querySelector('dialog.dialogo-sfondo[open]')")
+            fermo(pg); liberi(pg, 'F %dx%d: chiuso il dialogo ci sono tutte' % (w, h), n)
+        ctx.close()
     b.close()
 srv.shutdown(); print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)
