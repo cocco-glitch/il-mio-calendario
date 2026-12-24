@@ -195,8 +195,8 @@ const Lezione = (() => {
   async function messaggio(lz: LezioneRec, sc: SchermataLezione, t: PagLz[], fa: (fig: string) => string): Promise<unknown> {
     const fig = figureDi(sc, t), lib = libro(lz);
     if (!lib) return fa('');
-    const scansione = t.every(p => p.testo.trim().length < 50), fine = new Promise<null>(ok => setTimeout(ok, scansione ? 45e3 : fig[0] ? pazienza : 2e3, null));
-    const entro = <T>(p: Promise<T>): Promise<T | null> => Promise.race([p.then(x => [x]), fine]).then(r => { if (fig[0]) pazienza = r ? 15e3 : 2e3; return r && r[0]; });
+    const scansione = t.every(p => p.testo.trim().length < 50), conFig = !!fig.length, fine = new Promise<null>(ok => setTimeout(ok, scansione ? 45e3 : conFig ? pazienza : 2e3, null));
+    const entro = <T>(p: Promise<T>): Promise<T | null> => Promise.race([p.then(x => [x]), fine]).then(r => { if (conFig) pazienza = r ? 15e3 : 2e3; return r && r[0]; });
     if (IN_ARTEFATTO) {
       // D3 (153): le figure ritagliate e nominate; senza ritagli, le pagine intere come prima
       const pc = await entro(fl().then(() => FigureLibro.perClaude(lib, pagDi(sc, t))).catch(() => null));
