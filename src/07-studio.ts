@@ -443,8 +443,8 @@ const PDFJS = 'lib/pdfjs-3.11.174/';
  * mostrando l'avanzamento, le successive sono istantanee e funzionano anche offline.
  * Tiene al massimo MAX file (i meno usati escono per primi).
  */
-/** Intervento A (14/12): id della copia su Drive di un PDF scelto dal dispositivo («locale-…»), '' se non c'è. */
-function copiaDrive(id: string): string { for (const l of Stato.tutti<LibroRec>('libro')) for (const p of l.pdf || []) if (p.id === id && p.drive) return p.drive; return ''; }
+/** Intervento A (14/12): id della copia su Drive di un PDF scelto dal dispositivo («locale-…»), '' se non c'è. 24/12: anche di una versione sostituita o nel cestino («Esci e cancella» le contava come «solo qui»). */
+function copiaDrive(id: string): string { for (const l of Stato.tutti<LibroRec>('libro')) for (const p of [...(l.pdf || []), ...(l.pdfCestino || [])]) for (const x of [p, ...(p.precedenti || [])]) if (x.id === id && x.drive) return x.drive; return ''; }
 /** Intervento A: c'è un PDF del dispositivo ancora senza copia su Drive? (senza caricare copia-pdf.js) */
 const pdfDaCopiare = (): boolean => Stato.tutti<LibroRec>('libro').some(l => !l.deleted && (l.pdf || []).some(p => !!p.id && p.id.startsWith('locale-') && !p.drive));
 const conCopiaPdf = (sfondo?: boolean): Promise<number> => caricaChunk('copia-pdf.js', () => typeof CopiaPdf !== 'undefined').then(() => CopiaPdf.copiaTutti(sfondo), () => -1);
@@ -502,6 +502,8 @@ const PdfCache = (() => {
     for (;;) { const { done, value } = await lettore.read(); if (done) break; pezzi.push(value); fatti += value.length; if (avanz) avanz(fatti, tot); }
     D.per();   // letto a pezzi: firma non vede la fine, e il PDF di UNO non resta qui per DUE
     const tutto = new Uint8Array(fatti); let pos = 0; for (const p of pezzi) { tutto.set(p, pos); pos += p.length; }
+    // 24/12: l'id di un PDF del dispositivo è la sua impronta: una copia che non torna è di un altro file (la versione di prima). Non si apre al suo posto e non entra in cache col suo nome
+    if (id.startsWith('locale-') && Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', tutto)), x => x.toString(16).padStart(2, '0')).join('') !== id.slice(7)) throw new Error('PDF locale non più in cache: seleziona di nuovo il file dal dispositivo.');
     // 16/12: registro e sfratto in fila (pezzo aperto e successivo in anticipo scaricano insieme: prima si sovrascrivevano il registro)
     if (c) await (fila = fila.then(async () => {
       try {

@@ -40,16 +40,20 @@ const UnioneLibro = (() => {
   // ---------- PDF ----------
   const ver = (p: { id?: string; versione?: string }): string => (p.id || '') + '@' + (p.versione || '');
   const superata = (p: PdfLibro, da: PdfLibro): boolean => ver(p) !== ver(da) && lista(da.precedenti).some(x => ver(x) === ver(p));
+  /** Tutte e due si elencano a vicenda (una è tornata alla versione di prima): vale il cambio più recente. */
+  const cambiata = (p: PdfLibro, da: PdfLibro): number => Math.max(...lista(da.precedenti).filter(x => ver(x) === ver(p)).map(x => x.quando || 0));
   const precedenti = (l: Prec[]): Prec[] => {
-    const m = new Map<string, Prec>(); for (const x of l) { const k = ver(x), y = m.get(k); if (!y || (x.quando || 0) > (y.quando || 0)) m.set(k, x); }
+    const m = new Map<string, Prec>();
+    // 24/12: la stessa versione nelle due copie: vale la voce più recente, con ciò che sa solo l'altra (nome, copia su Drive)
+    for (const x of l) { const k = ver(x), y = m.get(k); if (!y) { m.set(k, x); continue; } const [n, o] = primo(x, y), r = { ...n } as Rec & Prec; for (const c of ['nome', 'drive', 'pagine'] as const) if (r[c] === undefined && o[c] !== undefined) (r as any)[c] = o[c]; m.set(k, r); }
     return Array.from(m.values()).sort((x, y) => (y.quando || 0) - (x.quando || 0) || (ver(x) < ver(y) ? -1 : 1)).slice(0, 5);
   };
   /** Lo stesso PDF nelle due copie: la versione più nuova; se è la stessa, i campi che le mancano (copia su Drive, pagine). */
   function unPdf(p: PdfLibro, q: PdfLibro, quando: number): PdfLibro {
-    const nuova = superata(p, q) && !superata(q, p) ? q : p, altra = nuova === p ? q : p, r: Rec = { ...nuova } as unknown as Rec, prec = lista(nuova.precedenti).concat(lista(altra.precedenti));
+    const nuova = superata(p, q) && (!superata(q, p) || cambiata(p, q) > cambiata(q, p)) ? q : p, altra = nuova === p ? q : p, r: Rec = { ...nuova } as unknown as Rec, prec = lista(nuova.precedenti).concat(lista(altra.precedenti));
     if (ver(p) === ver(q)) for (const k in altra) { const c = k as keyof PdfLibro; if ((r as unknown as PdfLibro)[c] === undefined && altra[c] !== undefined) (r as any)[c] = altra[c]; }
-    else if (altra.id && !superata(altra, nuova)) prec.push({ id: altra.id, versione: altra.versione, pagine: altra.pagine, quando });   // due versioni nuove insieme: l'altra resta tra le precedenti
-    const l = precedenti(prec); if (l.length) (r as unknown as PdfLibro).precedenti = l;
+    else if (altra.id) prec.push(versioneDi(altra, superata(altra, nuova) ? 0 : quando));   // due versioni nuove insieme: l'altra resta tra le precedenti; già superata: solo ciò che le manca
+    const l = precedenti(prec).filter(x => ver(x) !== ver(nuova)); if (l.length) (r as unknown as PdfLibro).precedenti = l;
     return r as unknown as PdfLibro;
   }
   function pdf(v: LibroRec, o: LibroRec, via: Via): { pdf: PdfLibro[]; pdfCestino: Cestinato[] } {
