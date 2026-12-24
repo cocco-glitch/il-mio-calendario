@@ -1773,3 +1773,6 @@
 ## 10:47Z
 - commit · A bfb0c03e, sopra 9a4a6bf1: spostamento di E (73967234) e N34 di F (bfb0c03e). app.js 305.413 su 307.200. Pre-push partito, 5–15 minuti; poi CI e D.
 - stato · 6g sopra bfb0c03e: circa 25 minuti per i tre punti di D sul selettore e una guardia mancante trovata da A in chunk_guardie, poi pre-push.
+
+## 10:48Z
+- verifica · CI 51566267297 di 9a4a6bf1: verde 10 su 10 (10:48Z). Con il SÌ di D manca solo l’ok dell’utente, avvisato con notifica.
