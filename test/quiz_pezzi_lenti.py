@@ -1,0 +1,38 @@
+"""Pezzi del quiz che arrivano in ritardo (24/12/2026, trovato da D): rete lenta al primo «Modifica», «Calcolo» o «Note rapide».
+- A l'editor di «Modifica» si apre solo se lo studente è ancora lì: non su un'altra domanda, non a quiz chiuso, non sopra un'altra finestra; se è rimasto, si apre una volta sola.
+- B i pannelli dicono «Carico…» finché il pezzo non c'è, poi il testo sparisce; se non arriva resta solo «Non disponibile».
+Servizi simulati: il pezzo trattenuto da Playwright. 360 px, nessuna AI."""
+from playwright.sync_api import sync_playwright
+from comune import servi, ruolo_url
+srv, BASE = servi(); err = []
+def ok(c, m):
+    print(('  ok  ' if c else ' FAIL ') + m)
+    if not c: err.append(m)
+D = [{'id': 'pl-%d' % i, 'sk': 'qc-pl', 't': 'fill', 'lv': 'Completamento', 'q': q, 'a': [a], 'show': a, 'e': 'Perché è così.'} for i, (q, a) in enumerate((('La divisione che dà due cellule uguali è la ……', 'mitosi'), ('The capital of France is ……', 'Paris')))]
+ED = '.foglio:has-text("Modifica domanda")'
+CARICO = "() => { const d = document.querySelector('.qz-pannello[open]'), c = getComputedStyle(d, '::after').content; return [/Carico/.test(c + d.textContent), /Non disponibile/.test(d.textContent)]; }"
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    def quiz(pezzo):
+        for c in b.contexts: c.close()
+        c = b.new_context(bypass_csp=True, viewport={'width': 360, 'height': 780}, locale='it-IT', service_workers='block'); pg = c.new_page(); pg.fermi = []; pg.rotto = False; pg.on('pageerror', lambda e: ok(False, 'errore di pagina %s' % e))
+        pg.route('**/' + pezzo + '*', lambda r: r.abort() if pg.rotto else pg.fermi.append(r)); pg.goto(ruolo_url(BASE + 'index.html', 'owner')); pg.wait_for_selector('.tabbar')
+        pg.evaluate("d => Stato.salva({ id: 'qc-pl', type: 'qcreato', updatedAt: 0, titolo: 'Prova', materia: 'x', argomento: 'x', cosa: 'mix', fonti: [], creato: '2026-12-20', modelli: [], scartate: 0, domande: d }, true)", D)
+        pg.evaluate("() => { CreaQuiz.tentativo(CreaQuiz.tutti().find(r => r.id === 'qc-pl'), undefined, 'neuro', () => {}); }"); pg.wait_for_selector('.qz-strumenti'); return pg
+    def arriva(pg, globale):   # il pezzo trattenuto arriva: si aspetta che ci sia e due disegni
+        for r in pg.fermi: r.continue_()
+        pg.fermi.clear(); pg.wait_for_function("() => typeof %s !== 'undefined'" % globale); pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+    def modifica(pg):
+        pg.click('[data-cert="3"]'); pg.fill('#qz-ans', 'mitosi'); pg.click('.qz-fill button[type=submit]'); pg.wait_for_selector('.qz-verdetto')
+        with pg.expect_request('**/studio-verifica.js*'): pg.click('[data-az=modifica]')
+    for nome, poi, quante in (('rimasto sulla domanda', None, 1), ('passato alla domanda dopo', lambda pg: pg.click('.qz-nav [data-az=avanti]'), 0),
+                              ('quiz chiuso', lambda pg: (pg.evaluate("() => { document.querySelectorAll('.visore .visore-testa .btn-testo').forEach(x => x.click()); document.querySelector('.foglio [data-valore=si], .foglio .btn')?.click(); }"), pg.wait_for_selector('.qz-app', state='detached')), 0),
+                              ('pannello aperto nel frattempo', lambda pg: pg.click('.qz-strumenti [aria-label="Calcolo"]'), 0)):
+        pg = quiz('studio-verifica.js'); modifica(pg); poi and poi(pg); arriva(pg, 'EditorDomanda'); n = pg.locator(ED).count(); ok(n == quante, 'A pezzo in ritardo, %s: finestre dell’editor %d (attese %d)' % (nome, n, quante))
+    for nome, pezzo, globale in (('Calcolo', 'quiz-calcolatrice.js', 'pannelloCalcolo'), ('Note rapide', 'quiz-perche.js', 'pannelloNota')):
+        pg = quiz(pezzo); pg.click('.qz-strumenti [aria-label="%s"]' % nome); pg.wait_for_selector('.qz-pannello[open]'); prima = pg.evaluate(CARICO); arriva(pg, globale); dopo = pg.evaluate(CARICO)
+        ok(prima == [True, False] and dopo == [False, False], 'B «%s»: Carico… mentre arriva, poi via (%s → %s)' % (nome, prima, dopo))
+        pg = quiz(pezzo); pg.click('.qz-strumenti [aria-label="%s"]' % nome); pg.wait_for_selector('.qz-pannello[open]'); pg.rotto = True; [r.abort() for r in pg.fermi]
+        pg.wait_for_function("() => /Non disponibile/.test(document.querySelector('.qz-pannello[open]').textContent)", timeout=15000); x = pg.evaluate(CARICO); ok(x == [False, True], 'B «%s» senza rete: solo «Non disponibile» (%s)' % (nome, x))
+    b.close()
+srv.shutdown(); print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(1 if err else 0)
