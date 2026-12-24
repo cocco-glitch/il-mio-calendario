@@ -1350,3 +1350,6 @@
 ## 06:40Z
 - commit · A 05e75507 (6d, sopra afac2afc), pre-push in corso: due schede uguali con dati datati nel futuro (14 tipi), cartella di una materia che non rinasceva (rilievo di B), correzione coperta da una versione futura salvata nel cestino locale, una volta per record. 16 test verdi in locale. D guarda la differenza.
 - errore · A, già online: il ripasso rovinato di una domanda e la data rovinata di un appunto fermavano Oggi, Flashcard ed Errori. Corretti nella 6e. La prova dei dati rovinati copriva 559 campi, ora 1.100.
+
+## 06:41Z
+- verifica · D, F 96213779: NO per una regressione: wav, flac e ogg oltre 24 MB divisi in parti tutte illeggibili (8 su 8, 5 su 5, 9 su 9); su e4d0a45d si leggevano. Mai online. SÌ a m4a, mp4, mov, webm, mp3, unione sui tagli e avvisi impilati. Da migliorare: la pila copre i tasti dei dialoghi di conferma. F corregge prima dei quiz.
