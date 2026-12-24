@@ -423,11 +423,11 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
     fatte++; if (g >= 3) giuste++;
     if (g === 1) { const n = (ripetute.get(x.c.id) || 0) + 1; ripetute.set(x.c.id, n); if (n <= 2) coda.splice(Math.min(coda.length, i + 4), 0, x); }
     i++; mostra();
-    piede.append(h('button.btn-testo.carte-annulla', { type: 'button', onclick: () => { voto?.annulla(); esito({ annulla: true }); [i, fatte, giuste] = era; coda.splice(0, coda.length, ...fila); ripetute.set(x.c.id, rip); mostra(true); } }, icona('ripeti', 16), 'Annulla «' + NOMI[g - 1] + '»'));
+    svuota(piede); piede.append(h('button.btn-testo.carte-annulla', { type: 'button', onclick: () => { voto?.annulla(); esito({ annulla: true }); [i, fatte, giuste] = era; coda.splice(0, coda.length, ...fila); ripetute.set(x.c.id, rip); svuota(piede); mostra(true); } }, icona('ripeti', 16), 'Annulla «' + NOMI[g - 1] + '»'));
   };
   function mostra(rivoto = false): void {
-    svuota(area); svuota(piede); sceltaModo.hidden = false; girata = false; t0 = Date.now();
-    const resto = opz.fine && Date.now() > opz.fine ? coda.splice(i) : [];
+    svuota(area); sceltaModo.hidden = false; girata = false; t0 = Date.now();
+    const resto = !rivoto && opz.fine && Date.now() > opz.fine ? coda.splice(i) : [];
     svuota(contatore); contatore.append(rullo('carte', Math.min(i + 1, coda.length) + '/' + coda.length));   // 14/12 allineamento 3
     if (i >= coda.length) {
       sceltaModo.hidden = true;   // a fine sessione il modo non serve più

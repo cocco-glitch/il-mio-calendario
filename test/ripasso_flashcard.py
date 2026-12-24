@@ -43,6 +43,8 @@ with sync_playwright() as pw:
         pg.clock.set_fixed_time('2026-12-24T09:20:00+01:00'); pg.locator('.carte-mostra').click(); pg.locator('.voto-3').click()
         k = pg.locator('.carte-fine button', has_text='Continua'); ok(k.count() == 1 and pg.locator('.carte-fine').count() == 1, n + 'finiti i minuti: «%s»' % (k.first.inner_text() if k.count() else '—'))
         ok(pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.carte-fine button')].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth + 1; })"), n + 'i tasti stanno nello schermo')
+        dopo = pg.evaluate(MEM, 'forte'); pg.locator('.carte-annulla').click(); m = pg.evaluate(MEM, 'forte')
+        ok(dopo[1] == '2026-12-24' and m == ['2027-03-01', '2026-12-20'] and pg.locator('.carta.girata').count() == 1, n + '«Annulla» a minuti finiti: torna la carta, con la data di prima (%s → %s)' % (dopo, m)); pg.locator('.voto-3').click()
         if os.environ.get('FOTO'): pg.screenshot(path=os.path.join(os.environ['FOTO'], 'n32-%s-%d.png' % (cod, w)))
         k.click()
         ok(pg.locator('.carta .fronte').count() == 1 and pg.locator('.carte-modi').is_visible(), n + '«Continua» riprende dalla carta dopo'); viste = []

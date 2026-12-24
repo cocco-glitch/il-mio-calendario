@@ -1,7 +1,8 @@
 """24/12/2026: «Annulla» sull'ultimo voto di una flashcard. Prima un voto dato per sbaglio non si poteva correggere.
 - A1 nei quattro modi (Auto, Gira, Scelta, Scrivi): il pulsante porta il nome del voto appena dato; al tocco torna la stessa carta, girata, coi quattro voti; registro, stato e data tornano quelli di prima;
 - A2 «Di nuovo» aveva rimesso la carta in coda: annullato, la coda e il conto finale tornano giusti; A3 sull'ultima carta, dalla schermata finale, e la «Serie migliore» non conta i voti annullati; A4 ripasso libero: nessuna data toccata; A5 vale solo per l'ultimo voto;
-- A6 due dispositivi: annullato e rivotato dopo l'invio, il voto sbagliato non rientra; A7 360, 390, 430 px e testo 1,25: pulsante da 44 px, staccato dai voti, niente fuori.
+- A6 due dispositivi: annullato e rivotato dopo l'invio, il voto sbagliato non rientra; A7 360, 390, 430 px e testo 1,25: pulsante da 44 px, staccato dai voti, niente fuori;
+- A8 a tempo scaduto torna la carta, non la schermata finale; il pulsante resta dopo «Continua» e cambiando modo; annullare con la carta dopo già risposta non falsa la «Serie migliore».
 Dati inventati. Simulati: Google Drive e accesso."""
 import datetime
 from playwright.sync_api import sync_playwright
@@ -27,7 +28,7 @@ def vota(pg, g):
     pg.locator('.carte-mostra').click()
     pg.locator('.voto-%d' % g).click()
 def tornata(pg, q): return fronte_txt(pg) == q and pg.locator('.carta.girata').count() == 1 and pg.locator('.voto').count() == 4 and an(pg).count() == 0
-fronte_txt = lambda pg: pg.evaluate("() => document.querySelector('.carta .fronte').textContent.trim()")
+fronte_txt = lambda pg: pg.evaluate("() => (document.querySelector('.carta .fronte')?.textContent || '').trim()")
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = nuovo(b)
     for g in (-12, -5):
@@ -54,7 +55,17 @@ with sync_playwright() as p:
     for _ in range(2): vota(pg, 3)
     t = pg.locator('.cp-traguardo').all_inner_texts(); ok(t[0].split('\n')[0] == '5' and pg.locator('.carte-fine-num').inner_text() == '5/5', 'A3 sei voti annullati non gonfiano e non azzerano la «Serie migliore»: %s, attesa 5' % t)
     prima = pg.evaluate(MEM); pg.evaluate("() => { document.querySelectorAll('.visore, dialog').forEach(x => x.remove()); const l = Carte.voci(['mz-n']); avviaCarte(undefined, 'Libero', { coda: l, libere: new Set(l) }); }"); q = fronte_txt(pg); vota(pg, 1); an(pg).click()
-    ok(pg.evaluate(MEM) == prima and tornata(pg, q) and conta(pg) == '1/5', 'A4 ripasso libero: si torna alla carta, nessuna data cambiata'); pg.context.close()
+    ok(pg.evaluate(MEM) == prima and tornata(pg, q) and conta(pg) == '1/5', 'A4 ripasso libero: si torna alla carta, nessuna data cambiata')
+    prima = pg.evaluate(MEM); apri(pg, opz=", fine: Date.now() + 1000, continua: true"); q = fronte_txt(pg); ora(pg); vota(pg, 1); f1 = pg.locator('.carte-fine').count(); an(pg).click()
+    ok(f1 == 1 and pg.evaluate(MEM) == prima and tornata(pg, q), 'A8 tempo scaduto: «Annulla» riporta la carta, non la schermata finale')
+    if pg.locator('.voto-4').count() == 1: pg.locator('.voto-4').click()
+    pg.get_by_role('button', name='Continua').click(); c1 = conta(pg); t = an(pg).all_inner_texts(); ok(c1 == '2/5' and t == ['Annulla «Facile»'], 'A8 dopo «Continua» il ripasso è ancora aperto e il pulsante resta: %s %s' % (c1, t))
+    if t: an(pg).click(); ok(tornata(pg, q) and conta(pg) == '1/5' and pg.evaluate(MEM) == prima, 'A8 dopo «Continua» torna la carta giusta, con tutta la coda')
+    apri(pg); vota(pg, 3); pg.locator('.carte-modi button', has_text='Scelta').click(); t = an(pg).all_inner_texts(); ok(t == ['Annulla «Bene»'], 'A8 cambiando modo il pulsante resta: %s' % t)
+    giusta = lambda: pg.evaluate("() => { const f = document.querySelector('.carta .fronte').textContent.trim(), c = Stato.tutti('carta').find(c => c.f === f); [...document.querySelectorAll('.opzione')].find(o => o.textContent.includes(c.r)).click(); }")
+    apri(pg, 'scelta'); giusta(); pg.locator('.carte-area .bottoni .btn').first.click(); giusta(); an(pg).click(); pg.locator('.voto-3').click()
+    for _ in range(4): giusta(); pg.locator('.carte-area .bottoni .btn').first.click()
+    t = pg.locator('.cp-traguardo').all_inner_texts(); ok(t[0].split('\n')[0] == '5' and pg.locator('.carte-fine-num').inner_text() == '5/5', 'A8 annullato con la carta dopo già risposta, la «Serie migliore» è giusta: %s, attesa 5' % t); pg.context.close()
     d = Drive(); a, c = nuovo(b, d), nuovo(b, d, False); pari = lambda: [(ora(x), sync(x)) for _ in range(2) for x in (a, c)]
     pari(); ora(a); apri(a); vota(a, 1); pari(); visto = c.evaluate(MEM)[0][0]; ora(a); an(a).click(); ora(a); a.locator('.voto-4').click(); pari(); r = a.evaluate(MEM)[0], c.evaluate(MEM)[0]
     ok(visto == '1' and r[0] == r[1] and r[0][:3] == ['4', 1, 0], 'A6 «Di nuovo» era già sull’altro dispositivo: annullato e votato «Facile», resta solo quello su tutti e due %s' % (r,)); a.context.close(); c.context.close()
