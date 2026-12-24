@@ -107,7 +107,7 @@ const Aiuti = (() => {
     { id: 'lungopiu', dove: ['cal', 'task', 'appunti'], sel: '.fab.ha-lungo', testo: 'Tieni premuto + per scegliere subito cosa creare: evento, promemoria, appunto o mappa.' },
     { id: 'lungomese', dove: ['cal'], sel: '.mese-cella.ha-lungo', testo: 'Tieni premuto un giorno per aprirlo, vedere l’agenda da lì o aggiungere un evento o un promemoria.' },
     { id: 'lungoindice', dove: ['biblioteca'], sel: '.bib-arg.ha-lungo', testo: 'Tieni premuto un argomento dell’indice per aprirlo nel lettore, farci un quiz o correggerne la pagina.' },
-    { id: 'lungolibro', dove: ['biblioteca'], sel: '.bib-apri.ha-lungo', testo: 'Tieni premuto un libro per leggerlo, aprirne l’indice, selezionarlo, metterlo tra i preferiti, prepararlo per Claude o metterlo nel cestino. «Seleziona» accanto al numero dei libri mostra le caselle, «Fine» le toglie.' },
+    { id: 'lungolibro', dove: ['biblioteca'], sel: '.bib-apri.ha-lungo', testo: 'Tieni premuto un libro per leggerlo, spostarlo, selezionarlo, metterlo tra i preferiti, prepararlo per Claude o cestinarlo. «Seleziona» accanto al numero dei libri mostra le caselle e «Seleziona tutti», «Fine» le toglie.' },
     { id: 'lungoappunto', dove: ['appunti'], sel: '.voce-lista.ha-lungo, .nota-tessera.ha-lungo', testo: 'Tieni premuto un appunto per aprirlo in Copri e ricorda, in vista Cornell o per ripassarne le carte.' },
     { id: 'lungoquiz', dove: ['studio'], sel: '.qc-riga .ha-lungo', testo: 'Tieni premuto un quiz creato, o tocca ⋯ accanto, per esportarlo, rinominarlo o eliminarlo.' },
     { id: 'lungoquizvoce', dove: [], sel: '.qp .voce-lista.ha-lungo', testo: 'Tieni premuto un quiz pronto per scegliere come farlo (per livello, nuove o sbagliate, tutto), esportarlo o eliminarlo.' },
@@ -187,7 +187,7 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-24', 'Da Drive prendi una cartella intera con «Seleziona tutti»; «Prepara tutti per Claude» la prepara; se si ferma, «Riprendi».', ['bibclaude', 'sceglidrive']],
+    ['2026-12-24', 'Biblioteca: «Seleziona tutti» prende una cartella intera, da Drive o già tua; «Prepara tutti per Claude» la prepara; se si ferma, «Riprendi».', ['bibclaude', 'sceglidrive', 'lungolibro']],
     ['2026-12-24', 'Ripassi: ciò che scade dopo l’esame torna nei 7 giorni prima.', ['studiotre', 'ricalcola']],
     ['2026-12-24', 'Flashcard: «Annulla» toglie l’ultimo voto. Le carte sparite aggiungendone una simile si rimettono da «Carte sostituite», in Ripassa.', ['cartevoto', 'cartesostituite']],
     ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra cosa è fatto prima di salvare, e si annulla. Dopo l’esame niente ritardi.', ['ricalcola', 'paischede']],
