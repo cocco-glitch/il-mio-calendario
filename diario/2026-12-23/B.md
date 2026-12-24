@@ -2760,3 +2760,6 @@
 
 ## 23:08Z
 - 23:08Z A: D ha corretto 13 domande su 40; 6g.1.t e 6g.1.y fatte in locale.
+
+## 23:09Z
+- 23:09Z C: 7ced35a7 + 30730385 in locale, 0 conflitti, pesi sotto i tetti (aiuti.js 688 B liberi, copia-pdf.js 31); aspetta l'hash di N53.
