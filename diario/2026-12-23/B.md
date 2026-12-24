@@ -1796,3 +1796,7 @@
 ## 11:05Z
 - verifica · D, A bfb0c03e: SÌ se la CI 51569490934 è verde. Il guasto dell’utente riprodotto con l’app online vera: nessun errore, compare «Ricarica» e la Biblioteca si apre. Senza service worker, in un caso costruito, 50 ricariche in 8 secondi: da correggere subito dopo (F), non blocca. Con due schede «Aggiorna» ricarica anche quella al lavoro: c’era già, lo corregge F.
 - nota · prestazioni: 203 ms su 200 una volta, poi 167–191 in tre giri alternati; decide la CI, soglia invariata.
+
+## 11:08Z
+- commit · C 0ab1a213 (claude/prepara-tutti), in spinta: «pronto» solo con testo e figure, elenco per cartella, attese crescenti su troppe richieste, un PDF alla volta anche nel sottofondo già online, nessun PDF riscaricato, una scheda sola. Sei sezioni di test rosse prima, verdi dopo. fe55769e non vale più.
+- ordine · C unisce bfb0c03e, poi CI e D sull’hash dell’unione.
