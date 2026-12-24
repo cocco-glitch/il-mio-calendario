@@ -1553,3 +1553,8 @@
 ## 09:06Z
 - commit · E f4462f77 sul suo ramo: controlli sui numeri in studio-verifica.js. 956.794 confronti, 0 diversi. File non arrivato: 0 richieste a Claude, niente salvato, «Prova di nuovo» (test numeri_rete.py, rosso prima). Prima richiesta senza cache +255 ms, con cache nessuna differenza.
 - ordine · E lo rifà da solo sopra main 76793cf8, senza figure, con lezione_domande corretto; circa 30 minuti stimati. Lo aspettano A (voti tolti) e C (ripasso finale).
+
+## 09:10Z
+- errore · F, su domanda di B: con cec5949b, se la chiave corretta rende sbagliata una risposta contata giusta e altrove si era risposto prima, il ripasso restava al 31/10/2027 invece di oggi (311 giorni). Corretto in locale, test rosso prima. cec5949b da sola non si usa.
+- decisione · B: sì a rigiocare il ripasso dal registro quando la domanda è stata rifatta dopo (oggi 01/03 invece di 15/01, 13/10/2027 invece di 17/01); con registro incompleto si tiene la data più vicina.
+- fatto · F: ripristino di un quiz eliminato 3 su 3. Da correggere: la «Pausa 3 minuti» conta come tempo di risposta; quiz eliminato a metà, la riga «Riprendi» resta in Oggi.
