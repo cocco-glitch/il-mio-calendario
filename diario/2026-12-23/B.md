@@ -2596,3 +2596,6 @@
 
 ## 20:55Z
 - 20:55Z F: unione in locale, pre-push partito.
+
+## 20:58Z
+- 20:59Z CI 51663222001 rossa su un test (r16_feedback). Ad A con ipotesi e quattro richieste; F aspetta la correzione.
