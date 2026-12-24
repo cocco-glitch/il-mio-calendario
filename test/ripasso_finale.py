@@ -73,8 +73,22 @@ with sync_playwright() as pw:
           const p = P(), x = await AdattaPiano.prepara(p, { ...p.vincoliAI, gradino: t || 1, oreFisse: t > 1 || undefined }); PianiAI.salvaPiano(x.n);
           for (const u of ['U1', 'U2']) { const v = P().giorni.flatMap(g => g.voci).filter(v => v.uid === u && v.isRipassoFSRS && !Studio.stepFatto(v.k, P())).pop(); if (v) Studio.sposta(v.k, '2027-01-06', 'ai-r1'); } }""", tag)
         piano = pg.evaluate("() => [...new Set(Studio.pkPiani().find(p => p.id === 'ai-r1').giorni.flatMap(g => g.voci.filter(v => v.isRipassoFSRS && ['U1', 'U2'].includes(v.uid) && Studio.dataVoce(v, g, 'ai-r1') >= '2027-01-04').map(v => v.uid)))].sort()"); f0 = pg.evaluate(FOTO); giorno(pg, '2027-01-10'); r[nome] = [piano, pg.evaluate(CODA)]; ok(pg.evaluate(FOTO) == f0, 'piano con «%s»: resta com’è' % nome); ctx.close()
-    ok(r['nessun taglio'] == [['U1', 'U2'], []], 'il piano le ripassa già in quei giorni: le carte non raddoppiano (%s)' % r['nessun taglio'])
+    ok(r['nessun taglio'] == [['U1', 'U2'], ['ca-U1', 'ca-U2']], 'argomenti col ripasso unico: il 10 tornano anche le loro carte (%s)' % r['nessun taglio'])
     ok(all(r[x] == [[], ['ca-U1', 'ca-U2']] for x in ('Senza ripassi', 'I più importanti', 'Compresso')), 'con i tagli senza ripassi le carte tornano fra i ripassi (%s)' % r)
+    # ---------- ripasso unico (scelta dell'utente, 24/12): le carte dell'argomento solo negli ultimi 3 giorni, in parti uguali; con 2 ripassi (sotto il 60%) non raddoppiano ----------
+    for cod, nome, tante in (('BIO', 'Biologia', 9), ('HIS', 'Modern History', 9), ('BIO', 'Biologia', 100)):
+        ctx, pg = pagina(ora='2026-12-14'); pg.evaluate(CREA, [cod, nome, 16, 28, {'dataTarget': '2027-01-11', 'gradino': 1, 'maxOreGiorno': 4, 'livelloIntensita': 2, 'personalizzata': True}, 'ai-r1']); giorno(pg, '2026-12-23')
+        pg.evaluate("""async n => { const P = () => Studio.pkPiani().find(p => p.id === 'ai-r1'); for (const v of P().giorni.flatMap(g => g.voci)) if (['U1', 'U2'].includes(v.uid) && !v.isRipassoFSRS) Studio.segna('step-' + v.k, { fatta: true, data: '2026-12-23' });
+          for (const u of ['U1', 'U2']) { const mz = creaMazzoPiano('ai-r1', u, u); Stato.salva({ ...Stato.prendi(mz), id: 'mz-s' + u, updatedAt: 0, nome: 's', padre: mz }); for (let i = 0; i < n; i++) { const id = 'ca-' + u + '-' + i; Stato.salva({ id, type: 'carta', updatedAt: 0, mazzo: i % 3 ? mz : 'mz-s' + u, f: id, r: 'r', tipo: 'base' }, true); Stato.salva({ id: 'mem-cr-' + id, type: 'memoria', updatedAt: 0, er: 'carta:' + id, d: 5, s: 60 + i, due: '2027-03-01', ultimo: '2026-12-23', n: 2, lapsi: 0, log: [] }, true); } }
+          quiz('U2', 6, 6); await AdattaPiano.ricalcola(P()); document.querySelectorAll('dialog[open]').forEach(d => d.close()); }""", tante)
+        rip = pg.evaluate("() => ['U1', 'U2'].map(u => Studio.pkPiani().find(p => p.id === 'ai-r1').giorni.flatMap(g => g.voci.filter(v => v.uid === u && v.isRipassoFSRS && !Studio.stepFatto(v.k)).map(() => g.data)))"); conto, u2 = {}, 0
+        for g in GG[3:11]:
+            giorno(pg, g)
+            if g == '2027-01-05' and tante == 9: pg.evaluate("() => { for (const v of Carte.diArgomento(mazzoPiano('ai-r1', 'U1')).slice(0, 3)) Carte.valuta(v, 3); }")   # tre viste nel ripasso unico: tornano anche loro
+            l = pg.evaluate(CODA); u2 += len([x for x in l if '-U2-' in x]); conto[g[8:]] = len([x for x in l if '-U1-' in x]); pg.evaluate(FAI, l)
+        att = [conto[x] for x in ('08', '09', '10')]
+        ok(rip == [['2027-01-05'], ['2027-01-05', '2027-01-07']] and sum(att) == tante and max(att) - min(att) <= 1 and sum(conto.values()) == tante, '%s, %d carte: ripasso unico il 5, carte solo l’8, 9 e 10 in parti uguali (%s, piano %s)' % (nome, tante, conto, rip))
+        ok(u2 == 0, '%s, %d carte: con due ripassi non raddoppiano, nemmeno nel sotto-mazzo (%d)' % (nome, tante, u2)); ctx.close()
     br.close()
 srv.shutdown()
 print('\n%s' % ('%d ERRORI' % len(err) if err else 'TUTTO OK')); [print(' -', e) for e in err]

@@ -37,6 +37,21 @@ with sync_playwright() as pw:
         ctx, pg = pagina(); pg.evaluate(CREA, ['BIO', 'Biologia', 16, 28, {'dataTarget': '2027-01-11', 'gradino': 1, 'maxOreGiorno': 4, 'livelloIntensita': 2, 'personalizzata': True}, 'ai-r1']); pg.clock.set_fixed_time('2026-12-23T09:00:00+01:00')
         pg.evaluate(SOTTO, [giu, sotto]); l = pg.evaluate(PROVA, principale); ctx.close()
         ok(l and l[0] == atteso, 'mazzo al %s, sotto-mazzo di grado %d al %s: il primo ripasso è il %s %s' % (principale, giu, sotto, atteso, l))
+    # scelta dell'utente (24/12): carte tutte oltre l'esame = un solo ripasso; sotto il 60% di risposte giuste due, con ogni taglio; mai in un giorno senza ore; con più piani uguale
+    BASE_P = {'dataTarget': '2027-01-11', 'gradino': 1, 'maxOreGiorno': 4, 'livelloIntensita': 2, 'personalizzata': True}; LAV = [{'giornoSettimana': g, 'oraInizio': '08:00', 'oraFine': '21:00'} for g in (1, 2, 3, 4, 5)]
+    LEGGI = "id => { const p = Studio.pkPiani().find(p => p.id === id); return p.giorni.flatMap(g => g.voci.filter(v => v.uid === 'U1' && v.isRipassoFSRS && !Studio.stepFatto(v.k, p)).map(() => g.data)); }"
+    for tit, opz, due, debole, altri, atteso in (
+            ('nessun taglio', {}, '2027-03-01', 0, 0, 1), ('sotto il 60%', {}, '2027-03-01', 1, 0, 2), ('sotto il 60%, senza ripassi', {'gradino': 5, 'oreFisse': True}, '2027-03-01', 1, 0, 2),
+            ('sotto il 60%, compresso', {'gradino': 7, 'oreFisse': True}, '2027-03-01', 1, 0, 2), ('niente ore nel fine settimana, carta alla domenica prima', {'finestreSettimanali': LAV}, '2027-01-10', 0, 0, 1),
+            ('niente ore nel fine settimana, carta al sabato', {'finestreSettimanali': LAV}, '2027-01-09', 0, 0, 1), ('niente ore nel fine settimana, carte oltre l’esame', {'finestreSettimanali': LAV}, '2027-03-01', 0, 0, 1),
+            ('due piani', {}, '2027-03-01', 0, 1, 1), ('carta prima dell’esame: strada normale', {}, '2027-01-04', 0, 0, 2)):
+        ctx, pg = pagina(); pg.evaluate(CREA, ['BIO', 'Biologia', 16, 28, {**BASE_P, **opz, 'gradino': 1, 'oreFisse': None}, 'ai-r1'])
+        if altri: pg.evaluate(CREA, ['HIS', 'Modern History', 8, 40, {**BASE_P, 'dataTarget': '2027-01-23'}, 'ai-r2'])
+        pg.clock.set_fixed_time('2026-12-23T09:00:00+01:00')
+        if debole: pg.evaluate("() => quiz('U1', 6, 6)")   # 3 giuste su 6
+        l = pg.evaluate(PROVA, due)
+        if opz.get('oreFisse'): pg.evaluate("async o => { const p = Studio.pkPiani().find(p => p.id === 'ai-r1'), x = await AdattaPiano.prepara(p, { ...p.vincoliAI, ...o }); PianiAI.salvaPiano(x.n); }", opz); l = pg.evaluate(LEGGI, 'ai-r1')
+        ctx.close(); ok(len(l) == atteso and l[-1] < '2027-01-11' and ('finestreSettimanali' not in opz or l[0] <= '2027-01-08'), '%s: %d ripassi %s' % (tit, atteso, l))
     # il de-load parte da solo dopo gli errori (rilevatore vero, nessun tasto premuto) e ricalcola: anche lì i ripassi restano
     ERRORI = """() => { Drive.primaFatta = true; const id = 'qc-er'; Stato.salva({ id, type: 'qcreato', updatedAt: 0, titolo: 'q', materia: 'BIO', creato: '2026-12-01T08:00:00Z', domande: [1, 2, 3, 4, 5, 6].map(i => ({ id: id + '-' + i, sk: id, t: 'fill', lv: 'Completamento', q: 'a' + i, a: ['1'], show: '1', e: 'b' })) });
       for (let i = 1; i <= 6; i++) Stato.salva({ id: 'sq-' + id + '-' + i, type: 'statq', updatedAt: 0, sk: id, n: 6, ok: 5, esito: false, ultima: '2026-12-23', confidenceLog: [1, 2, 3, 4, 5].map(() => ({ ts: '2026-12-10T10:00:00Z', corretto: true, livelloCertezza: 2 })).concat([{ ts: '2026-12-23T07:00:00Z', corretto: false, livelloCertezza: 2 }]) });
@@ -46,7 +61,7 @@ with sync_playwright() as pw:
         pg.evaluate(PROVA.replace('await AdattaPiano.ricalcola(P());', ''), '2027-03-01'); pg.evaluate(ERRORI)
         attendi_async(pg, "async () => { const p = Studio.pkPiani().find(p => p.id === 'ai-r1'); return !!(p.deload && p.deload.attivo); }", timeout=15000)
         l = pg.evaluate("() => { const p = Studio.pkPiani().find(p => p.id === 'ai-r1'); return p.giorni.flatMap(g => g.voci.filter(v => v.uid === 'U1' && v.isRipassoFSRS && g.data >= p.deload.fino).map(() => g.data)); }"); ctx.close()
-        ok(len(l) >= 2 and l[0] >= '2027-01-05' and l[-1] < '2027-01-11', 'de-load da solo, %s %d h: dopo le 48 h i ripassi restano %s' % ('Personalizzata' if pers else 'livello %d,' % liv, ore, l))
+        ok(len(l) == 1 and '2027-01-05' <= l[0] < '2027-01-11', 'de-load da solo, %s %d h: dopo le 48 h resta un ripasso %s' % ('Personalizzata' if pers else 'livello %d,' % liv, ore, l))
     br.close()
 srv.shutdown()
 print('ERRORI: ' + '; '.join(err) if err else '\nTUTTO OK'); raise SystemExit(bool(err))

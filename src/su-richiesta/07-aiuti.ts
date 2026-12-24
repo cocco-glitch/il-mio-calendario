@@ -75,7 +75,7 @@ const Aiuti = (() => {
     { id: 'crea', dove: ['studio'], sel: '.crea-btn', testo: 'Con «Crea» fai quiz, flashcard e appunti: scegli cosa e da dove (piano, libro o argomento), al resto penso io.', scorri: true },
     { id: 'studionuova', dove: ['studio'], sel: '[aria-label="Piano e Materiali"]', testo: 'Tocca una voce del Piano per passo e materiali. In Materiali, col filtro Appunti, tieni premuto + per una mappa.' },
     { id: 'prognuova', dove: ['progressi'], sel: '.sn [role=tablist]', testo: 'Ora: il punto più debole e ogni materia. Memoria: ricordo e tempo di studio. Esami: date e voti.' },
-    { id: 'studiotre', dove: ['studio'], sel: '[aria-label="Sezioni di Studio"]', testo: 'Studio ha tre viste: Ripassa (flashcard, poi le schede da rifare e le domande sbagliate; se scadono dopo l’esame, 7 giorni prima), Piano e Progressi (esami, numeri, argomenti di ogni materia). Tieni premuto Studio in basso per andarci.' },
+    { id: 'studiotre', dove: ['studio'], sel: '[aria-label="Sezioni di Studio"]', testo: 'Studio ha tre viste: Ripassa (flashcard, poi le schede da rifare e le domande sbagliate), Piano e Progressi (esami, numeri, argomenti di ogni materia). Tieni premuto Studio in basso per andarci.' },
     { id: 'esitoesame', dove: ['studio'], sel: '.esame-voto', testo: 'Dopo un esame l’app chiede in Oggi com’è andato: 5 domande, il voto anche dopo, in trentesimi o decimi. Lo riapri da qui. Il piano non cambia da solo.' },
     { id: 'codarivedere', dove: [], sel: '.coda-scritte > summary', testo: 'Dopo 3 giri a vuoto «Elimina tutte» toglie in un tocco le domande rimaste in coda. Per scriverne o eliminarne una sola, apri questa riga.' },
     { id: 'chiaviai', dove: [], sel: '[data-guida-chiavi] > summary', scorri: true, testo: 'Qui sotto c\'è la riga della chiave Claude: «Incolla chiave», «Salva» e «Prova», come in Altro › Studio e AI. Le chiavi gratuite sono nella riga «Chiavi gratuite», chiusa.' },
@@ -184,10 +184,10 @@ const Aiuti = (() => {
    *  19/12 (scelta dell'utente): qui restano solo le 12 più nuove, le sole che l'app usa; aggiungendo la 13ª la più vecchia passa in
    *  test/novita_archivio.json (fuori dall'app, letto dal cricchetto), così aiuti.js non cresce. */
   const NOVITA: [string, string, string[]][] = [
-    ['2026-12-24', 'Ripassi: ciò che scade dopo l’esame torna nei 7 giorni prima, dal meno ricordato: carte, quiz, concetti e appunti.', ['studiotre']],
+    ['2026-12-24', 'Ripassi: ciò che scade dopo l’esame torna nei 7 giorni prima, dal meno ricordato. «Flashcard» di un ripasso apre le carte del suo argomento.', ['studiotre', 'pianoazioni']],
+    ['2026-12-24', '«Ricalcola»: un argomento che ricordi già bene ha un solo ripasso, circa 6 giorni prima dell’esame; due se nei quiz sei sotto il 60%.', ['ricalcola']],
     ['2026-12-24', 'Piano: «Crea piano» e «Ricalcola» dicono quale campo correggere. «Ricalcola» mostra prima di salvare cosa è fatto, cosa resta e cosa no, e si annulla. Dopo l’esame niente ritardi.', ['ricalcola', 'paischede']],
     ['2026-12-23', 'Lezione: «Chiedi a Wind» risponde dal libro; cambi voce, riprende dal paragrafo; «Riascolta»; in pausa i minuti non contano; tace se registri; «Figura 2.1» si ingrandisce, «Mostra» se tarda.', ['lezione', 'ascolta', 'mascotte']],
-    ['2026-12-23', 'Il tuo Wind: scegli com’è, in Altro › Aspetto. In lezione legge al leggio.', ['tuowind']],
     ['2026-12-23', 'Biblioteca: «Tutti i libri» in un elenco; cartelle e sottocartelle: tieni premuto e trascina.', ['bibviste', 'bibcartelle']],
   ];
   const novita = () => NOVITA.map(([d, t]) => '- ' + d.slice(8, 10) + '/' + d.slice(5, 7) + ': ' + t).join('\n');

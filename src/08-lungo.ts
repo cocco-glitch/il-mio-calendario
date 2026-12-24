@@ -168,7 +168,10 @@ const MenuLungo = {
       r && r.pagine.length && v.livelloCognitivo === 1 && !v.isRipassoFSRS && (IA.unaChiave || !IN_ARTEFATTO) ? { t: 'Lezione con Wind', sotto: 'dopo aver letto ' + pagTesto(r.pagine[0], r.pagine[r.pagine.length - 1]), ic: 'ai', f: () => conLezione('dalPiano', p, v) } : null,
       F === 1 && richiamoLezione(v as VocePianoAI) ? { t: 'Richiamo · ' + RICHIAMO_LEZIONE.min + ' min', sotto: 'a fine lezione, senza guardare il libro', ic: 'matita', f: () => conRichiamo(p as PkPianoAI, v as VocePianoAI) } : null,
       d2 && mu ? { t: mu.m ? 'Mappa dell’unità' : 'Costruisci la mappa', sotto: 'a parole tue, senza guardare il libro', ic: 'mappa', f: () => apriMappa(mu.m?.id, mu.m ? undefined : mu.o) } : null,
-      d2 || L === 0 ? { t: 'Flashcard', sotto: g && Studio.dataVoce(v, g, p.id) !== ymd(oggi()) ? undefined : 'le carte da ripassare oggi', ic: 'carte', f: () => vaiStudio('carte') } : null,   // scout 5 (20/12): su una voce di un altro giorno «oggi» sembrava parlare della voce
+      // 24/12 (N32): il ripasso apre le carte del suo argomento, anche non in scadenza; prima portava alla coda di oggi, di altri argomenti. Senza carte il tasto non c'è
+      L === 0 && v.uid && Carte.diArgomento(mazzoPiano(p.id, v.uid)).length ? { t: 'Flashcard', sotto: 'le carte di questo argomento, ' + (v.min || 5) + ' min', ic: 'carte',
+        f: () => avviaCarte(undefined, v.t.replace(/^🔁 [^·]+· /, ''), { coda: Carte.diArgomento(mazzoPiano(p.id, v.uid)), fine: Date.now() + (v.min || 5) * 60000, continua: true }) } : null,
+      d2 ? { t: 'Flashcard', sotto: g && Studio.dataVoce(v, g, p.id) !== ymd(oggi()) ? undefined : 'le carte da ripassare oggi', ic: 'carte', f: () => vaiStudio('carte') } : null,   // scout 5 (20/12): su una voce di un altro giorno «oggi» sembrava parlare della voce
       { t: 'Quiz', sotto: F > L ? 'domande dei livelli L' + L + '–L' + F : L > 2 ? (L === 3 ? 'applicazione' : 'transfer') + ': domande di livello L' + L : et, ic: 'quiz', f: () => CreaQuiz.dalPiano(p, v) },
       (L === 0 || L > 2) && mu?.m && mu.m.nodi.length > 2 ? { t: 'Ricostruisci la mappa', sotto: 'a memoria: i vuoti vanno nel ripasso', ic: 'matita', f: () => apriMappa(mu.m!.id, { ricostruisci: true }) } : null,
       g ? { t: 'Sposta', sotto: 'a un altro giorno', ic: 'cal', f: () => apriSposta(v, g, p) } : null,

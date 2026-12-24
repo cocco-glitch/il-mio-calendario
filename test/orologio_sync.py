@@ -70,6 +70,12 @@ with sync_playwright() as p:
     f.evaluate(NOTE, 'Prima '); giro(f, e); ora(f, 0); sync(f); ora(e, 72); e.evaluate(NOTE, 'Dopo '); giro(e, f)
     n = f.evaluate("async () => { await CopieLocali.cestino([], true); const c = (await CopieLocali.elenco()).find(x => x.tipo === 'cestino'); return [Array.from({ length: 40 }, (_, i) => Stato.prendi('n' + i).titolo).filter(t => t.startsWith('Dopo')).length, c ? (await CopieLocali.leggi(c.k)).filter(r => r.id[0] === 'n').length : 0]; }")
     ok(n == [40, 0], '40 note cambiate da un dispositivo 3 giorni avanti, mai toccate qui: arrivano tutte e nel cestino non va niente %s' % n); e.context.close(); f.context.close()
+    # l'ultimo invio fatto con l'orologio di QUI un mese avanti, poi rimesso a posto: la data dell'invio è nel futuro e non dice niente, la correzione non inviata lascia la sua copia (D)
+    d2 = Drive(); e, f = dispositivo(b, base, d2), dispositivo(b, base, d2)
+    for x in (e, f): a_mano(x); ora(x, 0)
+    e.evaluate(NOTE, 'Prima '); giro(e); ora(f, 720); giro(f); ora(f, 0); f.evaluate(NOTE, 'Corretta '); ora(e, 1440); e.evaluate(NOTE, 'Dopo '); giro(e, f)
+    n = f.evaluate("async () => { await CopieLocali.cestino([], true); const c = (await CopieLocali.elenco()).find(x => x.tipo === 'cestino'); return [Stato.prendi('n0').titolo, c ? (await CopieLocali.leggi(c.k)).filter(r => /^Corretta/.test(r.titolo)).length : 0]; }")
+    ok(n == ['Dopo 0', 40], 'ultimo invio datato nel futuro: le 40 correzioni non inviate sono nel cestino %s' % n); e.context.close(); f.context.close()
     # un piano ricalcolato altrove no: le sue spunte le riporta PianiAI.dopoUnione, e la versione vecchia nel cestino sarebbe solo un piano da non rimettere. Un corso corretto a mano invece sì
     PK = "async ([v]) => { for (const tipo of ['piano', 'step']) await Stato.salva({ id: 'pk-x-' + tipo, type: 'pacchetto', updatedAt: 0, contenuto: { formato: 'pacchetto-studio', tipo, id: 'x-' + tipo, titolo: v, aggiornato: ymd(new Date()), proprio: true, ...(tipo === 'piano' ? { giorni: [{ data: ymd(new Date()), voci: [] }] } : { step: 1, risorse: { libri: {}, quiz: {} }, materie: [{ m: 'Z', nome: 'Z', sottostep: [] }] }) } }); await Stato.scritto(); }"
     ora(a, 0); a.evaluate(PK, ['Prima']); giro(a, c); ora(c, 0); c.evaluate(PK, ['Corretto']); ora(a, 8760); a.evaluate(PK, ['Sfasato']); giro(a, c)

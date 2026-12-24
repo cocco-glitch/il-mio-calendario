@@ -154,12 +154,12 @@ const Ripassi = (() => {
     const s = new Set<string>(), es = esamiNoti().filter(e => e.data >= g && e.data <= piu(g, 7)).sort((a, b) => a.data < b.data ? -1 : 1);
     fin = { v: Stato.ver, g, s }; if (!es.length) return s;
     const gruppi = new Map<string, { da: [number, string][]; oggi: number }>();
-    // le unità che il piano ripassa già in quei giorni (per mazzo): le loro carte e domande non raddoppiano
-    const gia = new Map<string, string[]>(); for (const p of Studio.pianiAttivi()) for (const x of p.giorni) for (const v of x.voci) if (v.isRipassoFSRS && v.uid) { const k = mazzoPiano(p.id, v.uid); gia.set(k, [...gia.get(k) || [], Studio.dataVoce(v, x, p.id)]); }
+    // le unità che il piano ripassa già in quei giorni (per mazzo, sotto-mazzi compresi): le loro carte e domande non raddoppiano. Con un ripasso unico (VocePianoAI.unico) tornano lo stesso, ma solo negli ultimi 3 giorni
+    const gia = new Map<string, string[]>(), soli = new Set<string>(); for (const p of Studio.pianiAttivi()) for (const x of p.giorni) for (const v of x.voci) if (v.isRipassoFSRS && v.uid) { const d = Studio.dataVoce(v, x, p.id); if (d >= piu(g, -7) && d <= piu(g, 7)) for (const k of Carte.albero(mazzoPiano(p.id, v.uid))) { gia.set(k, [...gia.get(k) || [], d]); if ((v as VocePianoAI).unico) soli.add(k); } }
     const metti = (tipo: string, id: string, r: { due?: string; ultimo?: string }, forza: number, mat = '', mazzo = '') => {
       const e = es.find(e => !mat || !e.materie?.length || traMaterie(e.materie, mat))?.data; if (!e || e === g || r.due! < e) return;
-      const da = piu(e, -7); if (gia.get(mazzo)?.some(d => d >= da && d < e)) return;
-      const x = gruppi.get(tipo + e) || { da: [], oggi: 0 }; gruppi.set(tipo + e, x);
+      const w = soli.has(mazzo) ? 3 : 7, da = piu(e, -w), k = tipo + w + e; if (w > 3 ? gia.get(mazzo)?.some(d => d >= da && d < e) : g < da) return;
+      const x = gruppi.get(k) || { da: [], oggi: 0 }; gruppi.set(k, x);
       if (r.ultimo === g) x.oggi++; else if (r.ultimo! < da) x.da.push([recuperabilita(giorni(r.ultimo!, e), forza), id]);
     };
     const lontana = (r?: { due?: string; ultimo?: string; s?: number }) => r?.ultimo && r.due! >= es[0].data && r.s! > 0;

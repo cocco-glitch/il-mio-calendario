@@ -68,7 +68,10 @@ with sync_playwright() as pw:
         ok(t[2][:2] == ['Costruisci la mappa', 'Flashcard'], 'A1 %s L2: «Costruisci la mappa», poi «Flashcard» (%s)' % (nome, t[2]))
         ok(t[3][:1] == ['Quiz'] and m[3][0][1] == 'applicazione: domande di livello L3', 'A1 %s L3: «Quiz» in testa, «applicazione» (%s)' % (nome, m[3][:1]))
         ok(t[4][:1] == ['Quiz'] and m[4][0][1] == 'transfer: domande di livello L4', 'A1 %s L4: «Quiz» in testa, «transfer» (%s)' % (nome, m[4][:1]))
-        ok(t[0][:2] == ['Flashcard', 'Quiz'], 'A1 %s ripasso: «Flashcard», poi «Quiz» (%s)' % (nome, t[0]))
+        # 24/12 (N32, scelta dell'utente): senza carte dell'argomento «Flashcard» non c'è; con una carta è la prima voce
+        ok(t[0][:1] == ['Quiz'] and 'Flashcard' not in t[0], 'A1 %s ripasso senza carte: «Quiz» in testa, niente «Flashcard» (%s)' % (nome, t[0]))
+        c0 = pg.evaluate("u => { const m = mazzoPiano('ai-rc', u); Stato.salva({ id: m, type: 'mazzo', updatedAt: 0, nome: u }); Stato.salva({ id: 'ca-rc-' + u, type: 'carta', updatedAt: 0, mazzo: m, f: 'f', r: 'r', tipo: 'base' }); }", u) or [x[0] for x in pg.evaluate(MENU, [u, 0])]
+        ok(c0[:2] == ['Flashcard', 'Quiz'] and len(c0) <= 6, 'A1 %s ripasso con una carta: «Flashcard», poi «Quiz» (%s)' % (nome, c0)); pg.evaluate("u => { Stato.elimina('ca-rc-' + u); Stato.elimina(mazzoPiano('ai-rc', u)); }", u)
         ok(all(1 <= len(t[l]) <= 6 for l in t), 'A1 %s ogni menu ≤ 6 voci (%s)' % (nome, {l: len(t[l]) for l in t}))
         ok(not any('Ricostruisci la mappa' in t[l] for l in t), 'A1 %s senza mappa: nessun «Ricostruisci»' % nome)
 
