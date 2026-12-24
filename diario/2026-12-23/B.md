@@ -1503,3 +1503,6 @@
 
 ## 08:35Z
 - stato · A, schizzi a 360 px pronti con dati inventati (immagine nella chat di A). Recupero: riga «2 carte sostituite per errore» in Flashcard, foglio «Carte sostituite» con «Rimetti» e «Lascia così». «Annulla «Di nuovo»» sotto i voti, solo per l’ultimo voto e a ripasso aperto. Testi portati all’utente, nessun codice prima del sì.
+
+## 08:38Z
+- verifica · D, F 8a273cbd (6g audio): SÌ. Mp3 incollati 238 s su 240 (erano 119); 90 minuti stereo da 89 MB in 25 s su computer; formati di prima non peggiorati. Limite raro: due mp3 di forma diversa con oltre il 2% di byte estranei, 119–120 s su 240 senza avviso, 4 casi su 4. Non provati: Groq, iPhone, iPad, Safari, unione con la 6e.
