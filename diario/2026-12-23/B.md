@@ -1086,3 +1086,7 @@
 
 ## 03:16Z
 - verifica · C, chiamanti di Carte.riempi con le righe di A sulla 6: mazzo dell’unità con carta a mano, «Chiedi a Wind» e due lotti di quiz, prima 2 carte su 4, ora 4 (stesse chiamate, non dai pulsanti); «ricorda» delle mappe 2 su 3, ora 3. Aspetta gli hash di E e di A.
+
+## 03:18Z
+- commit · E 2ac84e43, patch per f9278c8d (3 file): 20 giri su 20 verdi a processore ×4 e 5 insieme; dopo, una riga riscritta e riprovata una volta. B ha controllato che si applichi pulita. C unisce con ff1d3094.
+- verifica · E 4.3 (a8db55d1): 132 combinazioni di gesti, momenti e voci su 132; corretto un movimento della figura che poteva durare 240 ms sulla voce ripartita (mai online). PDF assente, arrivato, sostituito, tolto, tornato: sempre la figura giusta, IT ed EN. Da provare solo sull’iPad: telefonata e schermo bloccato.

@@ -38,6 +38,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 7b. ☐ «Ho tolto l'ultima frase: si fermava a metà.» · «Testo dell'AI fermo a metà: 1 scartata e 1 accorciata.» · etichetta «Wind. Tocca per chiedere, tieni premuto per le scorciatoie.» · un fumetto troppo lungo scorre al suo interno.
 
+7c. ☐ Se il file delle figure cade due volte di seguito, la lezione resta senza figure e senza avviso: oggi c'è solo un secondo tentativo.
+
 **Figure e Drive (E)**
 8. ☐ Drive ha 60 s per un file e 20 s per un elenco, poi «Prova di nuovo». Il secondo scarico dopo 135 s, il terzo e ultimo dopo 12 minuti; poi l'app dice che cosa fare.
 9. ☐ «Sono arrivate le figure del libro» con «Mostra»; «Citazioni non controllate: mancano le pagine del libro».
