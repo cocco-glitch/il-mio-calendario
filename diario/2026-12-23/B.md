@@ -1246,3 +1246,7 @@
 - verifica · A, orologio avanti di un anno durante un voto: prossimo ripasso 24/11/2028; rivotando oggi con l’orologio giusto 24/12/2027, contro 26/01/2027 di chi non ha avuto l’errore. Mostrarla oggi, come proposto da B, non bastava.
 - decisione · B: un ripasso datato oltre domani non conta ma resta nel registro, perché con l’orologio indietro cancellarlo o ridatarlo distruggerebbe voti veri (proposta di A). Codice dopo la 6c.
 - decisione · B: b11e4733 (JSON con chiavi sconosciute) resta nella 6c, già dentro 52d8fee9.
+
+## 05:16Z
+- verifica · D, C 63ba6b99: N24 SÌ, N25 SÌ (94 pulsanti di 9 viste, fogli doppi 14 → 0, nessun pulsante smette di aprire), N23 SÌ con una frase falsa da correggere: «In pari con il piano» dopo l’esame con 103 step non fatti. C la corregge, nella 6c se arriva entro le 05:35Z.
+- errore · D, chi rifà un esame: appello nuovo segnato a mano e piano alla data vecchia, l’app non dice di ricalcolare. Prima della correzione restava almeno «103 in ritardo». Testo da proporre all’utente.
