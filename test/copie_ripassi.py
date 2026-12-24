@@ -3,7 +3,8 @@ A stesso appunto cambiato su due dispositivi: la riga che resta solo nella copia
 D i due dispositivi la spostano tutti e due, ognuno con un ripasso suo · E carta già ripartita da zero prima di questa correzione: i due pezzi di storia si uniscono, senza ripassi inventati ·
 F risposta diversa o carta mai vista: niente storia di un'altra carta · G copia nata dall'importazione da Drive ·
 H due carte diverse con la stessa domanda, anche con risposte simili: ognuna tiene la sua · I carta corretta dallo studente mentre la sposta (risposta, domanda) ·
-J risposta riscritta da capo su un dispositivo solo: la storia resta alla riga dell'originale. Simulati: Google e Drive (test/drive_finto.py). Dati inventati, due materie, IT ed EN."""
+J risposta riscritta da capo su un dispositivo solo: la storia resta alla riga dell'originale ·
+K carta corretta mentre passa: la copia non tiene mai la storia dove lo stesso appunto, corretto senza dividerlo, non la terrebbe (11 esempi, anche di senso opposto). Simulati: Google e Drive (test/drive_finto.py). Dati inventati, due materie, IT ed EN."""
 import sys
 from playwright.sync_api import sync_playwright
 from comune import servi
@@ -22,6 +23,17 @@ STATO = "f => Carte.carte().filter(x => x.f === f).map(x => { const m = Stato.pr
 COPIA = "() => (Stato.tutti('appunto').find(x => x.alt === 'ap-L') || {}).id"
 ORFANE = "() => Stato.tutti('memoria').filter(m => m.er.startsWith('carta:') && !Stato.prendi(m.er.slice(6).replace(/:r$/, ''))).length"
 G5 = [['2026-12-01', 3], ['2026-12-05', 3], ['2026-12-14', 4]]; L5 = '01:3 05:3 14:4'
+# K: carte corrette in risposte corte, dove poche lettere cambiano il senso
+D = 'Effetto sulla pressione?'
+CASI = [(D+' :: ipotensione', D+' :: ipertensione'), ('Dose iniziale? :: 10 mg', 'Dose iniziale? :: 10 mg/kg'), ('Il blocco è permanente? :: è reversibile', 'Il blocco è permanente? :: non è reversibile'),
+ ('Quale ione entra? :: Na+', 'Quale ione entra? :: Na'), ('Quale ione entra? :: Na+', 'Quale ione entra? :: K+'), ('Is demand elastic? :: It is elastic', 'Is demand elastic? :: It is inelastic'), ('Dose? :: 5 mg al giorno', 'Dose? :: 50 mg al giorno'),
+ ('Causa di ipotensione? :: Shock', 'Causa di ipertensione? :: Shock'), ('Nervo I: sensitivo o motorio? :: Sensitivo', 'Nervo II: sensitivo o motorio? :: Sensitivo'), ('Capitale? :: Roma', 'Capitale? :: La città di Parigi in Francia'),
+ ('Causa di ipotensione? :: Shock', 'Causa di ipertensione? :: Rene malato')]
+FAI = """async ([a, b, dove]) => { const t = 'x' + Math.random().toString(36).slice(2, 8), id = 'ap-' + t, [f, r] = a.split(' :: ');
+  const s = (i, testo, extra) => Appunti.salva({ ...(Stato.prendi(i) || Appunti.nuovo({ id: i, titolo: 'L', ...extra })), testo });
+  s(id, a); const c = Carte.carte().find(x => x.mazzo === 'mz-ap-' + t), m = 'mem-cr-' + c.id; await Stato.salva({ id: m, type: 'memoria', updatedAt: 0, er: 'carta:' + c.id, d: 5, s: 9, due: '2027-01-20', ultimo: '2026-12-03', n: 3, lapsi: 0, log: [['2026-12-01', 3], ['2026-12-02', 3], ['2026-12-03', 3]] }, true);
+  if (dove === 'stesso') s(id, b); else { s(id, 'nulla'); s('ap-alt-' + t, b, { alt: id }); }
+  const z = Carte.carte().filter(x => x.mazzo === (dove === 'stesso' ? 'mz-ap-' + t : 'mz-ap-alt-' + t)); return z.map(x => (Stato.prendi('mem-cr-' + x.id) || { n: 0 }).n).join(); }"""
 with sync_playwright() as p:
     b = p.chromium.launch()
     def coppia():
@@ -85,6 +97,8 @@ with sync_playwright() as p:
         ok(('organelli' in a.evaluate("() => Stato.prendi('ap-L').testo")) == (vince == 'nuova'), 'J preparazione: nell’originale la risposta %s' % vince)
         for i in ([k, 'ap-L'] if primo == 'copia' else ['ap-L', k]): a.evaluate(SCRIVI, [i, a.evaluate("i => Stato.prendi(i).testo", i)])
         giri(a, c); s = [x.evaluate(STATO, F[2]) for x in (a, c)]; ok(s[0] == s[1] and ['o', L5, 3, True] in s[0], 'J nell’originale la risposta %s, salvata prima la %s: l’originale tiene i 3 ripassi %s' % (vince, primo, s)); fine([a, c], 'J')
+    a = dispositivo(b, base, Drive()); a_mano(a); r = [(x, y, a.evaluate(FAI, [x, y, 'stesso']), a.evaluate(FAI, [x, y, 'copia'])) for x, y in CASI]
+    ok(all(q in ('0', '3') and z in ('0', q) for *_, q, z in r), 'K la copia mai più dello stesso appunto: %s' % [(q, z) for *_, q, z in r]); fine([a], 'K')
     # G: il file su Drive è cambiato e l'appunto pure: la versione dell'app diventa un appunto a parte
     d = Drive(); a = dispositivo(b, base, d); a_mano(a)
     a.evaluate("""async ([q0, q1, q2]) => { await caricaChunk('biblioteca-appunti.js', () => typeof appuntiDaDrive !== 'undefined'); let t = q0 + '\\n' + q1; const D = { scaricaTesto: async () => t }, v = [{ id: 'fx', name: 'Lezione.md', mimeType: 'text/markdown' }];
