@@ -860,3 +860,7 @@
 
 ## 00:35Z
 - verifica · B, A 5826f3d5 (app identica a 8fce9f19 nel salvataggio, detto da A), due schede con memoria piena: 3 casi con canale e 3 senza, ultima modifica ritrovata in 6 su 6 (su 3752d482 persa in 2 casi su 3 senza canale). riprova_salvataggi 28 ok. Un giro per caso, Chromium: non provato Safari vero. Resta il banco di D.
+
+## 00:36Z
+- commit · C 3f24b945 (piano-dopo), pre-push verde, CI non lanciata: l’anteprima dice prima di «Conferma» se non entra nessun ripasso (6 casi su 28, solo quelli giusti). Per il mattino, testo da confermare: «Biologia: fino all’esame non entra nessun ripasso. Allarga giorni, orari o ore.»
+- decisione · B: se la patch di E non è pronta quando A è unita, la CI parte senza.

@@ -19,7 +19,7 @@ Aggiornata: 23/12/2026, 22:10Z · online: main `91bee8f2`, artefatto `1798063395
 3. C `piano-numeri` `0a03fd34` (virgola ovunque, calendario; contiene 1 e 2): **CI 51469571416 tutta verde, D sì → pronta per l'ok**
 4. F `epic-mayer-d64pzp` `817cbd20` (3.1, 3.3.a, 3.3.b, aspetto da un altro dispositivo, frecce): CI 51472844624 in corso; D sì a lettura e minuti, manca l'ultima parte (5 righe, frecce, aspetto)
 5. A `fervent-rubin-eg8l0r` `8fce9f19` (Chiedi a Wind, salvataggio, voce, guida «?»; contiene F `817cbd20` e C `0a03fd34`): in pre-push, poi una CI; D guarda il salvataggio. Se D non è certo si toglie solo il salvataggio: `git revert --no-commit 8fce9f19 5826f3d5 e8971fcc a7e96e58 3752d482` e i passi su tutti.sh
-6. C `piano-dopo` `91675d69` (1.4.i, Ricalcola con argomenti già fatti): **D sì**; poi una frase nell'anteprima, testa di A e patch di E (4.1.d), una CI
+6. C `piano-dopo` `3f24b945` (1.4.i, Ricalcola con argomenti già fatti; D sì a `91675d69`, poi solo una frase nell'anteprima, controllo breve): aspetta A `8fce9f19` da unire, poi patch di E (4.1.d) se pronta, una CI
 7. E `focused-dirac-bozn5q`, figure (4.1): aspetta la prova dell'utente sull'iPad
 D controlla nello stesso ordine. Dopo la propria testa ogni sessione blinda il suo sistema (1.4, 2.3, 3.3, 4.3), poi 5.1 (A) e 5.3 (E). Il gruppo 8 resta ultimo: niente codice.
 
