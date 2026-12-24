@@ -12,7 +12,7 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | 1–3 Piano: ultimi giorni, campi, virgola | `piano-numeri` `0a03fd34` | 51469571416 verde | sì | ☐ pronta |
 | 4 Wind che legge | `epic-mayer-d64pzp` `817cbd20` | 51472844624 verde | sì | ☐ pronta |
 | 5 Chiedi a Wind, salvataggio | `fervent-rubin-eg8l0r` `952c20c1` | 51485857535 verde (la prima era rossa, corretta) | sì | ☐ pronta |
-| 6 Resto del piano, lezione ferma | `piano-dopo` `f9278c8d` | 51486588666 in corso | sì a `3f24b945` | in corso |
+| 6 Resto del piano, lezione ferma | `piano-dopo` `f9278c8d` | 51486588666 rossa in un test nuovo sulle figure lente, da capire | sì a `3f24b945` | in corso |
 | 7 Figure automatiche | `focused-dirac-bozn5q` | da lanciare | — | in corso |
 
 La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima del 06/01**.

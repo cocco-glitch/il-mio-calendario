@@ -1000,3 +1000,6 @@
 
 ## 02:03Z
 - verifica · CI 51485857535 su A 952c20c1 tutta verde (10 lavori, WebKit compreso), D sì: versione 5 PRONTA per l’ok, contiene 1–4. Base: main 91bee8f2.
+
+## 02:09Z
+- verifica · CI 51486588666 su C f9278c8d: WebKit verde (blocco_app e tasti_lunghi compresi), 5 gruppi su 6 verdi; rosso lezione_figure_lente («C blocchi provati: 0», D 4617 ms invece di 1400–2600, «Mostra» mai comparso in 15 s). Test con orologi veri: può essere la lentezza della CI, ma lo 0 non si spiega così. E lo riproduce sulla testa unita. Nessun rilancio alla cieca.
