@@ -117,8 +117,28 @@ const PianiAI = (() => {
   }
 
   // ---------- v0.56 (BP5 §4.2): Burnout Circuit Breaker, 0 token ----------
+  /** 24/12 (N28): un altro dispositivo ha ricalcolato mentre qui si spuntavano gli argomenti. Le voci nuove hanno un'altra chiave e le spunte andavano perse ovunque.
+   *  Solo qui c'è ancora il piano di prima: per ogni livello di un argomento si spunta, in ordine, la stessa parte di lavoro nelle voci nuove. Mai una voce già toccata. */
+  function portaSpunte(p: PkPianoAI): void {
+    const n = Studio.pkPiani().find(x => x.id === p.id) as PkPianoAI | undefined; if (!n || !eAI(n)) return;
+    const voci = (x: PkPianoAI) => x.giorni.flatMap(g => g.voci).filter(v => v.uid && v.min && !v.speciale && !v.isRipassoFSRS && v.livelloCognitivo);
+    const liv = (x: PkPianoAI, v: VocePianoAI) => Pianificatore.livelliVoce(x.vincoliAI, v.livelloCognitivo!, { f: v.livelloFino, s: v.senza2 }).map(l => v.uid + '~' + l);
+    const nn = voci(n), chiavi = new Set(nn.map(v => v.k)), q = new Map<string, { fatto: number; tot: number; data: string }>(); let perse = false;
+    for (const v of voci(p)) for (const l of liv(p, v)) {
+      const x = q.get(l) || { fatto: 0, tot: 0, data: '' }; q.set(l, x); x.tot += v.min!; if (!Studio.stepFatto(v.k, p)) continue;
+      x.fatto += v.min!; const d = Studio.prog('step-' + v.k)?.data || ''; if (d > x.data) x.data = d; if (!chiavi.has(v.k)) perse = true;
+    }
+    if (!perse) return;
+    const gruppi = new Map<string, VocePianoAI[]>(); for (const v of nn) { const k = liv(n, v).join(); gruppi.set(k, [...gruppi.get(k) || [], v]); }
+    gruppi.forEach((l, k) => {
+      const x = k.split(',').map(y => q.get(y)), quota = Math.min(...x.map(y => y ? y.fatto / y.tot : 0)), meta = quota * l.reduce((t, v) => t + v.min!, 0) + 1;
+      let gia = l.reduce((t, v) => t + (Studio.stepFatto(v.k, n) ? v.min! : 0), 0);
+      for (const v of l) if (!Studio.stepFatto(v.k, n) && !Studio.prog('step-' + v.k) && gia + v.min! <= meta) { gia += v.min!; Studio.segna('step-' + v.k, { fatta: true, ...(x[0]!.data ? { data: x[0]!.data } : {}) }); }
+    });
+  }
   /** 24/12 (N17): piani intelligenti cambiati da un altro dispositivo, con più piani attivi: AdattaPiano guarda se ora si accavallano. */
-  function dopoUnione(cambiati: Rec[], prima: Map<string, Rec>): void {
+  function dopoUnione(cambiati: Rec[], prima: Map<string, Rec>, modo = 'unisci'): void {
+    if (modo === 'unisci') for (const r of prima.values()) { const p = (r as unknown as { contenuto: PkPiano }).contenuto; if (eAI(p)) portaSpunte(p as PkPianoAI); }
     if (pianiAI().length > 1 && cambiati.some(r => eAI((r as { contenuto?: PkPiano }).contenuto))) adatta(A => A.dopoUnione(new Map([...prima.values()].map(r => (r as unknown as { contenuto: PkPianoAI }).contenuto).filter(eAI).map(p => [p.id, p]))));
   }
   /** Dopo un errore nel quiz (e all'apertura dei piani): chiude i de-load scaduti e, se la fatica scatta, attiva il de-load 48 h. */

@@ -329,7 +329,7 @@ const Pianificatore = (() => {
   /** 156: livelli del piano fino all'obiettivo; con il taglio degli strumenti (G2+) senza il 2 (mappe e flashcard): restano lezione e quiz. */
   const livelliDi = (v: VincoliPianoAI, ob: number): number[] => [1, 2, 3, 4].slice(0, ob).filter(l => l !== 2 || !(v.taglio && v.taglio.strumenti));
   /** 24/12 (N27): i livelli che una voce copre. Una sessione L1–L4 fatta con «Senza mappe e carte» non ha fatto L2: tolto il taglio, il secondo «Ricalcola» la dava per fatta e spariva. */
-  const livelliVoce = (v: VincoliPianoAI, l: number, x: LivelloSvolto): number[] => livelliDi(v, 4).filter(i => i >= l && i <= (x.f || l) && !(i === 2 && x.s));
+  const livelliVoce = (v: VincoliPianoAI, l: number, x: { f?: number; s?: true }): number[] => livelliDi(v, 4).filter(i => i >= l && i <= (x.f || l) && !(i === 2 && x.s));
   /** 156: ripassi FSRS per unità (4; 1 in G4; 0 da G5). */
   const nRip = (v: VincoliPianoAI): number => v.taglio && v.taglio.ripassi != null ? v.taglio.ripassi : 4;
   /** 156 G7: fattore di compressione del livello l di un'unità (L1 lezione, gli altri quiz). */

@@ -664,7 +664,7 @@ const Stato = (() => {
       }
       if (coperte.length && typeof CopieLocali !== 'undefined') void CopieLocali.cestino(coperte, true);   // tutte insieme: ogni scrittura rilegge e ricomprime l'intero cestino
       if (prima && cambiati.length >= 20) CopieLocali.primaDiUnire(JSON.stringify(prima), prima.filter(r => !r.deleted).length);
-      if (cambiati.length) { traccia(scrivi(cambiati), cambiati); notifica(); if (typeof Carte !== 'undefined') Carte.corrette(cambiati); if (typeof PianiAI !== 'undefined') PianiAI.dopoUnione(cambiati, piani); }
+      if (cambiati.length) { traccia(scrivi(cambiati), cambiati); notifica(); if (typeof Carte !== 'undefined') Carte.corrette(cambiati); if (typeof PianiAI !== 'undefined') PianiAI.dopoUnione(cambiati, piani, modo); }
       return cambiati.length;
     },
     esporta(): Rec[] { return Array.from(rec.values()); },
