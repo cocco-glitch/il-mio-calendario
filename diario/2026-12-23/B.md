@@ -2557,3 +2557,6 @@
 ## 20:34Z
 - UTENTE: ha chiesto un voto oggettivo all'app; risposta 6,5 con motivi e proposta di blocco delle novità.
 - 20:34Z A: motore-piano 5493e615 (23/23) e libro eliminato bdf8813d (10/10) pronti in locale, via al push.
+
+## 20:35Z
+- 20:35Z E: 155 test mirati, 154 verdi e 1 corretto; push in corso, attesa CI avviata.
