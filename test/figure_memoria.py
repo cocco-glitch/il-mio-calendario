@@ -3,6 +3,7 @@
 - B lezione aperta senza il PDF, poi il PDF arriva: riaperta la lezione, la figura compare senza riavviare l'app;
 - C lo stesso con la lezione rimasta aperta: basta che la schermata si ridisegni (cambio di concetto e ritorno);
 - D foto del quiz: la pagina chiesta prima che il PDF arrivi non resta «assente» dopo;
+- F foto del quiz già mostrata, poi PDF sostituito: la stessa domanda mostra la pagina nuova;
 - E la memoria serve ancora: con lo stesso PDF la pagina non si ridisegna.
 Anatomia in italiano, economia in inglese. Simulati: window.claude (testo della lezione), PDF da test/lezione_figure.py. Chromium 360×780, artefatto."""
 import json, os, re, subprocess, sys
@@ -62,6 +63,15 @@ with sync_playwright() as pw:
         for (let t = performance.now(); performance.now() - t < 4000 && !app.querySelector('.qz-pag');) await new Promise(requestAnimationFrame); const si = !!app.querySelector('.qz-pag'); app.remove(); return si; };
       const a = await prova(); await PdfCache.conserva('locale-fm-fq', new Uint8Array(pa), 'v1'); return [a, await prova()]; }""", ns['pdf'](EN))
     ok(r == [False, True], 'D stessa domanda, prima senza PDF e poi col PDF: la foto compare (%s)' % r)
+    # F la foto già mostrata, poi il PDF sostituito: alla stessa domanda la foto è del PDF nuovo; con lo stesso PDF è la stessa, senza rifarla
+    pg.evaluate(PREPARA, ['fm-fs', 'Anatomia F', IT, ns['pdf'](IT)]); r = pg.evaluate("""async ([pag, pa]) => { await caricaChunk('quiz-foto.js', () => typeof QuizFoto !== 'undefined');
+      const d = { id: 'fm-d2', t: 'mcq', lv: 'Base', q: 'Che cosa formano i tronchi?', o: ['a', 'b'], e: ['x'], cit: [{ f: 'p. 2', t: 'I tronchi formano i fasci attorno all arteria.' }], sourceRef: { libro: 'Anatomia F', pagina: '2' } };
+      const prova = async () => { const app = document.createElement('div'), cor = document.createElement('div'); cor.className = 'qz-cor'; app.append(cor); document.body.append(app); QuizFoto.metti(app, d);
+        for (let t = performance.now(); performance.now() - t < 4000 && !app.querySelector('.qz-pag img');) await new Promise(requestAnimationFrame); const x = app.querySelector('.qz-pag img')?.src || null; app.remove(); return x; };
+      const a = await prova(), b = await prova(); await PdfCache.conserva('locale-fm-fs-2', new Uint8Array(pa), 'v1'); const l = Stato.prendi('fm-fs');
+      await Stato.salva(Biblioteca.unisci(l, l.id, l.materia, l.nome, '', { nome: 'Anatomia F.pdf', id: 'locale-fm-fs-2', versione: 'v1', pagine: 3 }, Date.now())); await TestoPdf.inCache('bib:locale-fm-fs-2', 'eol', pag.map(r => r.join('\\n')));
+      const c = await prova(); return [!!a, a === b, !!c && c !== a]; }""", [NUOVO, ns['pdf'](NUOVO)])
+    ok(r == [True, True, True], 'F PDF sostituito dopo la foto: la stessa domanda mostra la pagina nuova (foto, stessa, nuova: %s)' % r)
     # E
     r = pg.evaluate("async () => { const l = Stato.prendi('fm-qz'); return [PaginaLibro.immagine(l, 2) === PaginaLibro.immagine(l, 2), PaginaLibro.immagine(l, 1, true) === PaginaLibro.immagine(l, 1, true), await PaginaLibro.immagine(l, 1, true), PaginaLibro.immagine(l, 1, true) === PaginaLibro.immagine(l, 1, true)]; }")
     ok(r == [True, True, None, True], 'E stesso PDF: una sola copia in memoria (%s)' % r)

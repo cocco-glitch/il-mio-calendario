@@ -4,6 +4,7 @@ con il testo della lezione già sul dispositivo. Preparazione di lezione_figure_
 - O senza pagine Claude non scrive niente di nuovo: livello non scritto e «Chiedi a Wind» danno l'errore, nessuna chiamata parte;
 - P Drive torna: «Prova di nuovo» controlla le citazioni e la risposta scritta a metà resta; le figure con «Mostra»;
 - Q voce accesa: le pagine che arrivano non toccano il testo mentre legge, entrano a fine lettura.
+- U le pagine arrivano a lezione chiusa o su un altro concetto: niente di fuori posto, e «non controllate» non resta mai salvato.
 Uso: python3 test/lezione_senza_pagine.py"""
 import os
 _q = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lezione_figure_lente.py'); _s = open(_q, encoding='utf8').read()
@@ -32,5 +33,15 @@ with sync_playwright() as pw:
     pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => __t0 + 9000")); durante = pg.evaluate(ST)['f']; pg.evaluate("() => { while (__passo()); }")
     pg.wait_for_function("() => document.querySelector('.lz-fonti').textContent.includes('Citazioni trovate: 2 su 2') && document.querySelector('.lz-testo .lz-fig img')", timeout=10000)
     ok(NC in prima and NC in durante and pg.evaluate("() => __mosso") == 0 and not pg.perr, 'Q voce accesa: testo fermo mentre legge, a fine lettura citazioni e figura %s' % pg.perr[:1]); ctx.close()
+    # U le pagine arrivano a lezione chiusa, o dopo «Avanti»; «non controllate» non finisce mai nella lezione salvata
+    SALVATA = "() => { const z = JSON.stringify(Lezione.tutte()); return z.includes('non controllate') || z.includes('mancano le pagine'); }"
+    ctx, pg, x = prova(IT, 'tardi', salvato=False, scritta=True); prima = pg.evaluate("() => JSON.stringify(Lezione.tutte().map(z => z.schermate))")
+    pg.evaluate("() => { document.querySelector('dialog.visore[open]').dispatchEvent(new Event('cancel', { cancelable: true })); }"); pg.wait_for_function("() => !document.querySelector('.lz')", timeout=8000); pg.evaluate("() => __via()"); pg.wait_for_function("t => performance.now() > t", arg=pg.evaluate("() => performance.now() + 2500"))
+    ok(pg.locator('.lz, .avviso').count() == 0 and pg.evaluate("() => JSON.stringify(Lezione.tutte().map(z => z.schermate))") == prima and not pg.perr, 'U pagine arrivate a lezione chiusa: niente a schermo, lezione salvata identica %s' % pg.perr[:1])
+    pg.evaluate("() => { Lezione.apri('ft', [2], { titolo: 'Prova' }); }"); pg.wait_for_function("() => (document.querySelector('.lz-fonti')?.textContent || '').includes('Citazioni trovate: 2 su 2')", timeout=15000); ok(not pg.evaluate(SALVATA), 'U riaperta: citazioni controllate, «non controllate» non è salvato'); ctx.close()
+    ctx, pg, x = prova(IT, 'tardi', salvato=False, scritta=True); pg.get_by_role('button', name='Avanti', exact=True).click(); pg.wait_for_function("() => document.querySelector('.lz-pos').textContent.startsWith('Concetto 2')"); c0 = pg.evaluate(ST)['f']; pg.evaluate("() => __via()")
+    pg.wait_for_function("() => document.querySelector('.lz-fonti').textContent.includes('Citazioni trovate: 2 su 2')", timeout=15000); y = pg.evaluate("() => [document.querySelector('.lz-pos').textContent.slice(0, 10), document.querySelectorAll('.lz-testo > p').length]")
+    pg.get_by_role('button', name='Indietro', exact=True).click(); pg.wait_for_function("() => document.querySelector('.lz-pos').textContent.startsWith('Concetto 1')"); f1 = pg.evaluate(ST)['f']
+    ok(NC in c0 and y == ['Concetto 2', 2] and 'Citazioni trovate: 2 su 2' in f1 and not pg.evaluate(SALVATA) and not pg.perr, 'U pagine arrivate dopo «Avanti»: controllati il concetto a schermo e quello prima, niente di salvato %s' % pg.perr[:1]); ctx.close()
     b.close()
 print('TUTTO OK' if not err else '%d FALLITI' % len(err)); raise SystemExit(bool(err))

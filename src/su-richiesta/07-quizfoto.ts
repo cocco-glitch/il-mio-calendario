@@ -112,10 +112,11 @@ const QuizFoto = (() => {
   }
   const fatte = new Map<string, Promise<HTMLElement | null>>();
   /** Dopo la risposta: la foto sopra i tasti di navigazione, solo se il disegno della domanda è ancora quello (ogni disegno rifà
-   *  i nodi: un'altra domanda o un ridisegno la tolgono, e il ridisegno della stessa la rimette). Una ricerca per domanda. */
+   *  i nodi: un'altra domanda o un ridisegno la tolgono, e il ridisegno della stessa la rimette). Una ricerca per domanda, finché PDF e numeri di pagina del libro sono quelli. */
   function metti(app: HTMLElement, d: DomB): void {
     const cor = app.querySelector('.qz-cor');
-    let p = fatte.get(d.id); if (!p) { fatte.set(d.id, p = foto(d).catch(e => { console.warn('[quiz-foto]', e); return null; })); void p.then(el => { if (el) uso('foto', d.id); else fatte.delete(d.id); }); }
+    const x = libroDi(d), k = d.id + JSON.stringify(x && [x.lib.pdf, x.lib.mappa]);
+    let p = fatte.get(k); if (!p) { fatte.set(k, p = foto(d).catch(e => { console.warn('[quiz-foto]', e); return null; })); void p.then(el => { if (el) uso('foto', d.id); else fatte.delete(k); }); }
     void p.then(el => {
       if (!el || !cor || !app.contains(cor) || app.querySelector('.qz-pag')) return;
       cor.append(el);
