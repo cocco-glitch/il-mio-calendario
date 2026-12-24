@@ -1769,3 +1769,7 @@
 ## 10:43Z
 - verifica · D, E 7c2e6dbd: SÌ. 62 righe tolte, 61 ritrovate identiche nel file nuovo, l’altra è l’elenco delle funzioni; 11 test su 11. Senza il file dei controlli Wind non scrive ma la lezione si legge. Serve un giro sull’hash della 6g.
 - ordine · B a D: N34 (56436b01) prima della testa di E.
+
+## 10:47Z
+- commit · A bfb0c03e, sopra 9a4a6bf1: spostamento di E (73967234) e N34 di F (bfb0c03e). app.js 305.413 su 307.200. Pre-push partito, 5–15 minuti; poi CI e D.
+- stato · 6g sopra bfb0c03e: circa 25 minuti per i tre punti di D sul selettore e una guardia mancante trovata da A in chunk_guardie, poi pre-push.
