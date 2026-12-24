@@ -25,6 +25,9 @@ def persi(v): return [t + (' (correzione)' if x[0] != 'Corretto' else '') + ('' 
 def su_drive(d):
     r = d.record(); v = {t: [r.get('x-' + t, {}).get(c), 'x-%s-via' % t not in r or bool(r['x-%s-via' % t].get('deleted'))] for t, (c, _) in TIPI.items()}
     v['impostazioni'] = ['Corretto' if r['impostazioni'].get('tema') == 'chiaro' else 'no', True]; return v
+def arriva(pg):   # ogni giro lascia un segnale dopo le sue scritture: quando l'altra scheda lo vede, ha già ricevuto tutto il resto
+    altra = next(x for x in pg.context.pages if x is not pg); T.append(len(T)); n = 'segnale %d' % len(T)
+    altra.evaluate("async n => { await Stato.salva({ id: 'x-segnale', type: 'nota', titolo: n, testo: '', updatedAt: 0 }); await Stato.scritto(); }", n); pg.wait_for_function("n => Stato.rec.get('x-segnale')?.titolo === n", arg=n, polling=50)
 with sync_playwright() as p:
     b = p.chromium.launch()
     # ore di sfasamento di chi scrive (a) e di chi corregge (c); poi = l'ora di a quando sincronizza dopo: rimessa a posto oppure no
@@ -43,5 +46,23 @@ with sync_playwright() as p:
             r = [[x.evaluate(VEDE, TIPI)[t][0] for t in TIPI] for x in (a, c, e)]; ok(r == [['Di nuovo'] * len(TIPI)] * 3, '%s: date future già su Drive, corregge un dispositivo nuovo e vale per tutti e tre %s' % (nome, '' if r == [['Di nuovo'] * len(TIPI)] * 3 else r)); e.context.close()
         c.reload(); c.wait_for_selector('.tabbar'); a_mano(c); ora(c, oc); giro(c, a); v = c.evaluate(VEDE, TIPI); ok(v == a.evaluate(VEDE, TIPI) and all(x[1] for x in v.values()) and all(x[0] in ('Corretto', 'Di nuovo') for x in v.values()), '%s: uguali anche dopo aver riaperto l’app' % nome)
         ok(not a.errori + c.errori, 'nessun errore di pagina %s' % (a.errori + c.errori)[:2]); a.context.close(); c.context.close()
+    # due schede sullo stesso dispositivo (regressione trovata da D): ciò che una scheda corregge o elimina arriva all'altra, anche se il dato ha una data futura
+    for nome, oa in (('data normale', 0), ('dato datato 3 giorni avanti', 72), ('dato datato un anno avanti', 8760)):
+        d = Drive(); a, c = dispositivo(b, base, d), dispositivo(b, base, d)
+        for x in (a, c): a_mano(x); ora(x, 0)
+        ora(a, oa); a.evaluate(CREA, [TIPI, 'Prima']); giro(a, c); s = c.context.new_page(); s.goto(base + 'index.html'); s.wait_for_selector('.tabbar'); s.wait_for_function("() => Stato.rec.has('x-task')"); a_mano(s); ora(s, 0); ora(c, 0)
+        c.evaluate(CAMBIA, [TIPI, 'Dalla prima']); arriva(s); r = [[t for t in TIPI if s.evaluate(VEDE, TIPI)[t][0] != 'Dalla prima']]
+        ora(s, 0); s.evaluate(CAMBIA, [TIPI, 'Corretto']); arriva(c); r.append([t for t in TIPI if c.evaluate(VEDE, TIPI)[t][0] != 'Corretto'])
+        ora(c, 0); c.evaluate(VIA, TIPI); arriva(s); r.append(persi(s.evaluate(VEDE, TIPI))); ok(r == [[], [], []], 'due schede, %s: correzioni ed eliminazioni si vedono subito nell’altra; mancano %s' % (nome, r)); a.context.close(); c.context.close()
+    # la cartella di una materia, con una lapide datata nel futuro, rinasce quando ci si crea dentro qualcosa
+    c = dispositivo(b, base, Drive()); a_mano(c); ora(c, 0); r = c.evaluate("""async () => { await caricaChunk('cartelle.js', () => typeof Cartelle !== 'undefined'); await Stato.salva({ id: 'x-l', type: 'libro', updatedAt: 0, nome: 'Zoologia generale', materia: 'Z', pdf: [{ id: 'f1', nome: 'a.pdf' }] });
+      Stato.rec.set('cart-m-Z', { id: 'cart-m-Z', type: 'cartella', nome: 'Z', deleted: true, updatedAt: Date.now() + 3e10 }); await Stato.salva({ id: 'x-t', type: 'task', titolo: 'x', updatedAt: 0 }); await Cartelle.crea('Dentro', 'cart-m-Z'); await Stato.scritto(); return !!Stato.prendi('cart-m-Z'); }""")
+    ok(r, 'cartella con una lapide datata nel futuro: rinasce'); c.context.close()
+    # (i quattro tipi esclusi si uniscono campo per campo) le due versioni erano già diverse prima dell'aggiornamento: vince quella con la data futura, ma la correzione che copre resta nel cestino locale (rilievo di D)
+    d = Drive(); a, c = dispositivo(b, base, d), dispositivo(b, base, d)
+    for x in (a, c): a_mano(x); ora(x, 0)
+    a.evaluate(CREA, [TIPI, 'Prima']); giro(a, c); c.evaluate(CAMBIA, [TIPI, 'Corretto']); ora(a, 8760); a.evaluate(CAMBIA, [TIPI, 'Sfasato']); giro(a, c)
+    r = c.evaluate("""async T => { await new Promise(f => setTimeout(f, 500)); const e = (await CopieLocali.elenco()).find(x => x.tipo === 'cestino'), l = e ? await CopieLocali.leggi(e.k) : []; return Object.keys(T).filter(t => !['appunto', 'mappa', 'libro', 'progresso'].includes(t) && !l.some(r => r.id === 'x-' + t && r[T[t][0]] === 'Corretto')); }""", TIPI)
+    ok(not r, 'versione futura sopra una correzione di qui: la correzione è nel cestino locale; mancano %s' % r); a.context.close(); c.context.close()
     b.close()
 srv.shutdown(); print('ERRORI: %d' % len(err) if err else 'TUTTO OK'); sys.exit(1 if err else 0)

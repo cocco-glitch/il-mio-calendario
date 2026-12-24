@@ -66,7 +66,7 @@ for (const gg of [3, 365]) {
   { // tutte e due insieme, senza vedersi
     const a = A.S.prendi('x'), b = B.S.prendi('x'); a.titolo = 'insieme A'; A.S.salva(a); b.titolo = 'insieme B'; B.S.salva(b); giri([B, A], dr); ok(vede(A.S, 'x') === vede(B.S, 'x') && /^insieme/.test(vede(A.S, 'x')), nome + 'due modifiche insieme: la stessa su tutti e due (' + vede(A.S, 'x') + ', ' + vede(B.S, 'x') + ')'); }
 }
-for (const [nome, u] of [['anno 9999', 253402214400000], ['1e16', 1e16], ['il numero più grande', Number.MAX_VALUE], ['testo', 'domani'], ['vuota', undefined], ['null (NaN nel JSON)', null], ['negativa', -5]]) {
+for (const [nome, u] of [['anno 9999', 253402214400000], ['1e16', 1e16], ['8e15 esatto', 8e15], ['il numero più grande', Number.MAX_VALUE], ['testo', 'domani'], ['vuota', undefined], ['null (NaN nel JSON)', null], ['negativa', -5]]) {
   const dr = nuovoDrive(), A = dispositivo(0), B = dispositivo(0); dr.f = [JSON.parse(JSON.stringify({ ...ev('x', 'rotto'), updatedAt: u }))]; giri([A, B], dr);
   const r = B.S.prendi('x'); r.titolo = 'corretto'; B.S.salva(r); giri([A, B], dr); const s = A.S.prendi('x'); s.titolo = 'due volte'; A.S.salva(s); giri([B, A], dr); const n0 = dr.n; giri([A, B], dr);
   ok(vede(A.S, 'x') === 'due volte' && vede(B.S, 'x') === 'due volte' && !isNaN(new Date(A.S.rec.get('x').updatedAt)) && dr.n === n0, 'data ' + nome + ': chi corregge dopo vince, data leggibile, nessuna scrittura in più (' + vede(A.S, 'x') + ', ' + vede(B.S, 'x') + ', ' + A.S.rec.get('x').updatedAt + ')');
