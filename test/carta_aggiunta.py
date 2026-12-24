@@ -4,6 +4,8 @@ A «Nuova carta», foglio vero · B «Chiedi a Wind» › Flashcard, lezione ver
 G «Modifica carta»: corretta la risposta, resta la stessa carta coi ripassi e il legame con la domanda d'origine, anche se è nata da un errore o se la domanda era già stata corretta ·
 F chi passa tutte le righe (appunto, file di Drive riletto) tiene i ripassi del refuso corretto, come prima.
 H stessa domanda e risposta diversa: due carte, la prima intatta, da ogni chiamante; stessa domanda e stessa risposta: niente · I una domanda corretta e poi riscritta com'era non copre la carta corretta.
+J dai fogli veri: «Modifica» cambia una domanda in un'altra simile e poi si riaggiunge quella di prima; domande uguali salvo maiuscole o accenti (CO/Co, pésca/pèsca) · K mappa: corretto il titolo, un vicino
+in più o un refuso nel rettangolo, «Ricorda» aggiorna la carta di quel rettangolo e non ne fa una seconda; un rettangolo rinominato in un'altra cosa sì; una carta ritoccata a mano non si tocca.
 Dati inventati, medicina ed economia, IT ed EN. Simulati: AI, Google e Drive."""
 from chiedi_comune import *
 from drive_finto import Drive, dispositivo, a_mano
@@ -52,6 +54,25 @@ with sync_playwright() as p:
     M = "([a, b, solo]) => MappaConcetti.ricorda({ id: 'mp-1', type: 'mappa', titolo: 'Pressione', nodi: [{ id: 'r', padre: null, t: 'Pressione' }, { id: 'p', padre: 'r', t: 'Misura' }, { id: 'a', padre: 'p', t: a, rel: 'se scende si chiama' }, { id: 'b', padre: 'p', t: b, rel: 'se sale si chiama' }] }, [solo])"
     giro = []
     due(pg, 'C mappa', lambda f, r: (giro.append(1), pg.evaluate(M, ['Ipotensione', 'Ipertensione', 'a' if len(giro) % 2 else 'b'])), COPPIE[:1])
+    # J
+    for f1, r1, f2, r2 in (('Cos’è l’ipotensione?', 'Pressione bassa', 'Cos’è l’ipertensione?', 'Pressione alta'), ('What does a price floor cause?', 'A surplus', 'What does a price flow cause?', 'A shift')):
+        pg.evaluate(PULISCI); a_mano_(f1, r1); pg.evaluate(VOTA, f1); modifica(f2, r2); a_mano_(f1, r1); v = pg.evaluate(VED); ok(v == sorted(['%s | %s | 3' % (f2, r2), '%s | %s | 0' % (f1, r1)]), 'J modificata in un’altra simile, poi riaggiunta quella di prima: due carte %s' % v)
+    for f1, r1, f2, r2 in (('CO', 'Monossido di carbonio', 'Co', 'Cobalto'), ('Pésca', 'Il pescare', 'Pèsca', 'Il frutto'), ('Polish', 'From Poland', 'polish', 'To make shiny')):
+        pg.evaluate(PULISCI); a_mano_(f1, r1); pg.evaluate(VOTA, f1); a_mano_(f2, r2); v = pg.evaluate(VED); ok(v == sorted(['%s | %s | 3' % (f1, r1), '%s | %s | 0' % (f2, r2)]), 'J uguali salvo maiuscole o accenti: due carte %s' % v)
+    # K
+    MP = """(o) => { const m = { id: o.id || 'mp-1', type: 'mappa', titolo: o.t, nodi: [{ id: 'r', padre: null, t: 'Centro' }, ...o.n.map(([id, t]) => ({ id, padre: 'r', t }))], legami: [], fonte: o.libro ? { libro: o.libro } : undefined }; MappaConcetti.ricorda(m, m.nodi.map(n => n.id)); }"""
+    CM = "() => Carte.carte().map(c => [c.r, c.f, (Stato.prendi('mem-cr-' + c.id) || { n: 0 }).n]).sort()"; TUTTI = "async () => { for (const c of Carte.carte()) for (let i = 0; i < 3; i++) Carte.valuta({ c, rev: false }, 3, 5, 'gira'); await Stato.scritto(); }"
+    for tit, nodi in (('La celula', [['a', 'Mitocondrio'], ['b', 'Ribosmoa'], ['c', 'Nucleo']]), ('Marketss', [['a', 'Supply'], ['b', 'Dmeand'], ['c', 'Elasticity']])):
+        giusto = 'La cellula' if tit[0] == 'L' else 'Markets'; refuso = {'Ribosmoa': 'Ribosoma', 'Dmeand': 'Demand'}
+        for libro in (None, 'lb-1'):
+            pg.evaluate(PULISCI); pg.evaluate(MP, {'t': tit, 'n': nodi, 'libro': libro}); pg.evaluate(TUTTI); pg.evaluate(MP, {'t': giusto, 'n': nodi, 'libro': libro}); v = pg.evaluate(CM)
+            ok(len(v) == 3 and all(x[2] == 3 and '«%s»' % giusto in x[1] for x in v), 'K titolo corretto: 3 carte, domanda nuova, ripassi loro %s' % v)
+            n2 = nodi[:1] + [['z', 'Golgi' if giusto[0] == 'L' else 'Surplus']] + [[k, refuso.get(x, x)] for k, x in nodi[1:]]; pg.evaluate(MP, {'t': giusto, 'n': n2, 'libro': libro}); v = pg.evaluate(CM)
+            ok(sorted((x[0], x[2]) for x in v) == sorted((x, 0 if k == 'z' else 3) for k, x in n2), 'K un vicino in più e un refuso corretto: 4 carte, solo la nuova da zero %s' % v)
+            n3 = [[k, 'Lisosoma' if k == 'a' else x] for k, x in n2]; pg.evaluate(MP, {'t': giusto, 'n': n3, 'libro': libro}); v = pg.evaluate(CM); ok(len(v) == 5 and [nodi[0][1], 3] in [[x[0], x[2]] for x in v] and ['Lisosoma', 0] in [[x[0], x[2]] for x in v], 'K rettangolo rinominato in un’altra cosa: una carta in più, quella di prima intatta %s' % v)
+    pg.evaluate(PULISCI); pg.evaluate(MP, {'t': 'Uno', 'n': [['a', 'Rene']]}); pg.evaluate("() => { const c = Carte.carte()[0]; c.f = 'La mia domanda sul rene?'; Stato.salva(c, true); }"); pg.evaluate(MP, {'t': 'Due', 'n': [['a', 'Rene']]}); v = pg.evaluate(CM); ok([x[1] for x in v] == ['La mia domanda sul rene?'], 'K carta ritoccata a mano: resta com’è, nessun doppione %s' % v)
+    pg.evaluate(PULISCI); pg.evaluate(MP, {'t': 'Uno', 'n': [['a', 'Rene'], ['b', 'Cuore']]}); pg.evaluate(TUTTI); pg.evaluate("() => { for (const c of Carte.carte()) { delete c.nodo; delete c.gen; Stato.salva(c, true); } }"); pg.evaluate(MP, {'t': 'Due', 'n': [['a', 'Rene'], ['b', 'Cuore']]}); v = pg.evaluate(CM); ok(len(v) == 2 and all(x[2] == 3 and '«Due»' in x[1] for x in v), 'K carte nate prima di oggi: riconosciute dalla risposta %s' % v)
+    pg.evaluate(PULISCI); pg.evaluate(MP, {'id': 'mp-1', 't': 'Uno', 'n': [['a', 'Rene']], 'libro': 'lb-1'}); pg.evaluate(MP, {'id': 'mp-2', 't': 'Due', 'n': [['a', 'Rene']], 'libro': 'lb-1'}); v = pg.evaluate(CM); ok(len(v) == 2, 'K due mappe dello stesso libro: ognuna la sua carta %s' % v)
     # D
     pg.evaluate("async () => { await caricaMotoreStudio(); await caricaChunk('strumenti-quiz.js', () => typeof CodaQuizQualita !== 'undefined'); await caricaImportaQuiz(); await Stato.salva({ id: 'pk-ai-p1', type: 'pacchetto', updatedAt: 0, contenuto: { tipo: 'piano', id: 'ai-p1', titolo: 'P', giorni: [] } }, true); }")
     UNITA = """async l => { await CodaQuizQualita.innestaUnita({ id: 'cq-1', account: CodaQuiz.accountAttuale(), stato: 'completato', innestoId: 'qc-coda-cq-1', specifica: { pianoId: 'ai-p1', microstep: 'U1', argomento: 'Pressione', materia: 'Fisiologia', carte: true },
