@@ -3,6 +3,19 @@
 // Scrittura in lotti da LOTTO_DOMANDE (5 opzioni, correzione passo-passo, ew, citazioni), controlli locali (FiltroQuiz.controlla, 07-filtroquiz.ts),
 // revisore cieco con un modello diverso, crea/rigeneraTutte/lotto e la generazione dalla coda persistente.
 // =====================================================================
+/** Collegamenti e problemi non escono da ogni testo (4 coppie chiare, qualcosa da calcolare): dopo 2 lotti senza, il loro posto va a multiple e quelli in coda escono. */
+function ripiegoTipi(rip: RichiestaQuiz, domande: DomB[], q: QCreato, o: RichiestaQuiz, passo: (t: string) => void): RichiestaQuiz {
+  for (const [t, v, nome] of [['abbinamento', 'vuotiA', 'collegamenti'], ['num', 'vuotiP', 'problemi con calcolo']] as const) {
+    if (!chiesteTipo(o, t) || contaTipo(domande, t)) continue;
+    const k = contaTipo(q.domande, t); rip = { ...rip, [v]: (rip[v] || 0) + 1 };
+    if (rip[v]! >= 2) {
+      passo('Da queste pagine non escono ' + nome + ': scrivo multiple al loro posto…');
+      rip = { ...rip, nMcq: rip.nMcq + chiesteTipo(rip, t) - k, [CAMPO_TIPO[t]]: k }; q.daRivedere = (q.daRivedere || []).filter(x => tipoQuiz(x.domanda) !== t);
+    }
+    q.ripresa = rip;
+  }
+  return rip;
+}
 const CervelloQuiz = (() => {
   const { n2, parole, limiteTesto, leggi, fontiDi } = (() => { try { return CreaQuiz.interni; } catch { return {} as typeof CreaQuiz.interni; } })(), { controlla, correttaLunga, daTogliere, convergenti, LUNGA, senzaPerche } = (() => { try { return FiltroQuiz; } catch { return {} as typeof FiltroQuiz; } })();   // VM dei test: moduli in ordine alfabetico   // test in VM senza app.js
   type Fonte = { nome: string; id: string; testo: string; pagine: string };

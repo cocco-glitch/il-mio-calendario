@@ -97,6 +97,47 @@ with sync_playwright() as p:
     pg.evaluate("() => { window.prima = 1; }"); pg.locator(BIB).click(); pg.wait_for_function("() => !window.prima && document.querySelector('.tabbar')")
     avvisata(pg, 'mai a ciclo: dopo una ricarica inutile'); c.close(); s.srv.shutdown()
 
+    # D: a ogni caricamento app e moduli si scambiano di versione. Il limite è sulle ricariche da sole (una ogni 10 minuti), non sulla versione vista
+    for prima in (0, 1):
+        s, c = Sito(A), contesto(); giri = [prima]
+        def scambia(r):
+            f = r.request.url.split('?')[0].rsplit('/', 1)[1]
+            if f == 'app.js' and r.request.resource_type == 'script': giri.append(1 - giri[-1])
+            d = (A, B)[giri[-1] if f == 'app.js' else 1 - giri[-1]]
+            r.fulfill(path=os.path.join(d, f), content_type='text/javascript')
+        c.route(re.compile(r'/[\w-]+\.js(\?|$)'), scambia); pg = c.new_page();
+        pg.goto(s.url + 'index.html'); pg.wait_for_selector('.tabbar'); pg.locator(BIB).click()
+        pg.locator('#avvisi .avviso', has_text=FRASE).wait_for(); n = len(giri) - 1   # caricamenti di app.js
+        pg.locator(BIB).click(); pg.locator(BIB).click(); pg.locator('#avvisi .avviso', has_text=FRASE).wait_for()
+        ok(len(giri) - 1 == n == 2, 'versioni che si scambiano a ogni carico (inizio %s): una ricarica sola, poi la frase (%d)' % ('AB'[prima], len(giri) - 2))
+        if not prima:   # passati 10 minuti può riprovare
+            pg.evaluate("() => { window.vecchia = 1; const v = Date.now; Date.now = () => v() + 601000; document.querySelectorAll('.avviso').forEach(x => x.remove()); }"); pg.locator(BIB).click(); pg.wait_for_function('() => !window.vecchia')
+            ok(pg.evaluate("() => !window.vecchia"), 'dopo 10 minuti una ricarica da sola è di nuovo ammessa')
+        c.close(); s.srv.shutdown()
+
+    # D: memoria della scheda vietata → niente ricarica da sola (non si potrebbe contarla), ma la frase esce
+    s, c = Sito(A), contesto(); pg = pagina(c, s, False); s.esce(B)
+    pg.evaluate("() => Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('vietato', 'SecurityError'); } })"); avvisata(pg, 'sessionStorage vietato'); c.close(); s.srv.shutdown()
+
+    # D: due schede, «Aggiorna» in una mentre l'altra lavora: quella resta, lo dice, e il lavoro finisce
+    s, c = Sito(A), contesto(); una = pagina(c, s, True); due = pagina(c, s, True)
+    for x in (una, due): x.evaluate("async () => { const reg = await navigator.serviceWorker.getRegistration(); Aggiornamento.collega(reg, navigator.serviceWorker); }")
+    due.evaluate("() => { Schermo.durante(new Promise(k => { window.fine = k; })).then(() => { window.finito = 1; }); }"); s.esce(B); una.evaluate(PASSA.replace('await new Promise(k => { const f', 'new Promise(k => { const f'))
+    una.wait_for_function("() => typeof BUILD !== 'undefined' && BUILD === 'bbbbb222'"); LAVORO = 'ricaricala appena finisce il lavoro in corso.'
+    due.locator('#avvisi .avviso', has_text=LAVORO).wait_for(); due.evaluate('() => fine()'); due.wait_for_function('() => window.finito && !Schermo.occupato()')
+    ok(due.evaluate('BUILD') == 'aaaaa111', 'due schede: «Aggiorna» in una non interrompe il lavoro dell’altra')
+    due.locator(BIB).click(); due.wait_for_function("() => typeof BUILD !== 'undefined' && BUILD === 'bbbbb222' && document.querySelector('.tabbar')"); ok(not due.guasti, 'due schede: finito il lavoro, al primo tocco passa alla versione nuova'); c.close(); s.srv.shutdown()
+
+    # D: un lavoro che non finisce mai: dopo 2 minuti «Ricarica comunque», con conferma
+    s, c = Sito(A), contesto(); pg = pagina(c, s, False); s.esce(B); pg.evaluate("() => { Schermo.tieni('bloccato'); }")
+    pg.locator(BIB).click(); pg.locator('#avvisi .avviso', has_text=LAVORO).wait_for(); pg.locator(BIB).click()
+    ok(pg.locator('#avvisi .avviso-azione').count() == 0, 'lavoro bloccato: nei primi 2 minuti nessun pulsante')
+    pg.evaluate("() => { const v = Date.now; Date.now = () => v() + 121000; }"); pg.locator(BIB).click(); pg.locator('#avvisi .avviso-azione', has_text='Ricarica comunque').click()
+    d = pg.locator('dialog[open]'); d.wait_for(); testo = d.inner_text(); d.get_by_role('button', name='Annulla').click(); d.wait_for(state='detached')
+    ok('si interrompe' in testo and pg.evaluate('BUILD') == 'aaaaa111', 'lavoro bloccato: la conferma dice che il lavoro si interrompe; «Annulla» non ricarica')
+    pg.locator(BIB).click(); pg.locator('#avvisi .avviso-azione', has_text='Ricarica comunque').click(); d.get_by_role('button', name='Ricarica comunque').click()
+    pg.wait_for_function("() => typeof BUILD !== 'undefined' && BUILD === 'bbbbb222' && document.querySelector('.tabbar')"); ok(not pg.guasti, 'lavoro bloccato: confermando si passa alla versione nuova'); c.close(); s.srv.shutdown()
+
     # due finestre: quella col timer resta com'è, l'altra si ricarica
     s, c = Sito(A), contesto(); una = pagina(c, s, True); due = pagina(c, s, True); s.esce(B); una.evaluate(PASSA)
     due.locator(BIB).click(); due.wait_for_function("() => typeof BUILD !== 'undefined' && BUILD === 'bbbbb222' && document.querySelector('.tabbar')")
