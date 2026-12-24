@@ -25,7 +25,7 @@ const VoceStudio = (() => {
     return (d.textContent || '').replace(/\[\[[^\]]*\]\]/g, '').replace(/\$([^$]+)\$/g, '$1').replace(/[*`#]+|(?<![\p{L}\d])_+|_+(?![\p{L}\d])|^\s*>+/gmu, ' ')
       .replace(/\bpp?\.\s*(\d)/g, 'pagina $1').replace(/\s+/g, ' ').trim();
   }
-  const disponibile = (): boolean => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
+  const disponibile = (): boolean => typeof speechSynthesis < 'u' && typeof SpeechSynthesisUtterance < 'u';
   let turno = 0;
   // 16/12: nell'artefatto la voce di Claude (capacità tts) per quiz, flashcard e lezione: un solo motore. claude.use() può metterci
   // decine di secondi la prima volta: ogni lettura la aspetta, poi usa la voce del sistema, ma non rinuncia per sempre. 23/12 (utente, iPad: icona
@@ -42,16 +42,20 @@ const VoceStudio = (() => {
   const locali = () => caricaChunk('voci-locali.js', () => typeof VociLocali !== 'undefined').then(() => VociLocali, () => null);   // 155: la voce del sistema si sceglie lì
   /** 23/12 (utente, iPad: voce muta): il motivo si dice (VociLocali.guasto), prima l'app taceva. */
   const guasto = (e: { code?: string }) => void locali().then(v => v?.guasto(e));
+  /** 24/12 (video dell'utente, iPhone: toccato il paragrafo 3, si sente il 3 e lo schermo segna il 4). In WebKit chi parla è un altro processo e la fine non dice di
+   *  QUALE frase è (SpeechSynthesis::didFinishSpeaking): se dopo cancel() si parla subito, la fine dell'annullata arriva dopo e chiude quella nuova. Perciò dopo
+   *  un'interruzione si aspetta `quiete`; se la fine falsa arriva lo stesso, la frase si ridice e da lì si aspetta di più. Test: voce_annullata.py. */
+  let quiete = 250, zitta = -1e9;   // zitta: quando si è interrotta una lettura
+  const ora = () => performance.now(), taci = () => { if (speechSynthesis.speaking) zitta = ora(); speechSynthesis.cancel(); };
   /** Dice le frasi in fila; la promessa si chiude a fine lettura (o subito se interrotta da una lettura nuova o da ferma()). `false` = non le ha dette nessuno. */
   async function dici(frasi: Frase[], suggerita?: 'it' | 'en', sistema?: boolean): Promise<unknown> {   // `sistema`: senza la voce di Claude
     const mio = ++turno;
     const vl = await locali();
     await Ascolta.pronuncia(); const vc = sistema ? null : await claude();
     if (mio !== turno || !vc && !disponibile()) return false;
-    if (!vc) speechSynthesis.cancel();
     void caricaChunk('uso.js', () => typeof Uso !== 'undefined').then(() => Uso.a('voc', document.querySelector('.qz-app') ? 'quiz' : document.querySelector('.carta') ? 'carte' : document.querySelector('.lz') ? 'lezione' : '', undefined, () => parla || disponibile() && speechSynthesis.speaking), () => undefined);   // R6a
     const base = ult = lingua(frasi.map(f => typeof f === 'string' ? pulisci(f) : '').join(' '), suggerita || ult);
-    const testi = frasi.map(f => typeof f === 'string' ? (p => (l => ({ t: Ascolta.detto(p, l), l }))(lingua(p, base, 3)))(pulisci(f)) : { t: base === 'en' && f.en || f.app, l: base }).filter(x => x.t); if (!testi.length) return;
+    const testi = frasi.map(f => typeof f === 'string' ? (p => (l => ({ t: Ascolta.detto(p, l), l }))(lingua(p, base, 3)))(pulisci(f)) : { t: base === 'en' && f.en || f.app, l: base }).filter(x => x.t); if (!testi[0]) return vc || taci();
     if (vc) {
       parla = true;
       const voice = localStorage.getItem('imc-voce-claude') || undefined;   // undefined: la voce scelta nelle impostazioni di Claude, per tutta la lettura
@@ -60,21 +64,27 @@ const VoceStudio = (() => {
       finally { if (mio === turno) parla = false; }
       return;
     }
-    return new Promise<boolean | void>(fine => {
-      testi.forEach(({ t, l }, k) => {
+    return new Promise(fine => {
+      let prove = 2;
+      const via = () => { if (mio !== turno) return fine(false); const mia = prove, da = ora(); testi.forEach(({ t, l }, k) => {
         const v = vl?.sistema(l), u = new SpeechSynthesisUtterance(t); u.lang = v ? v.lang.replace('_', '-') : l === 'en' ? 'en-US' : 'it-IT'; if (v) u.voice = v; u.rate = Ascolta.ritmo();   // 21/12: lingua della voce (Daniel en-GB resta en-GB; Android dà it_IT). R3: una sola velocità per quiz, flashcard e lezione
-        if (k === testi.length - 1) { u.onend = () => fine(); u.onerror = () => fine(false); }
-        if (mio === turno) speechSynthesis.speak(u);
-      });
+        const chiudi = (x?: false) => {
+          // subito dopo un'interruzione, più svelta di qualunque voce (8 ms a lettera): è la fine dell'altra. Questa intanto si sente, e cancel() da solo non la ferma: gliene serve una nuova da annullare
+          if (mia !== prove) return; if (!k && mia && mio === turno && da - zitta < 2e3 && ora() - da < t.length * 8 / u.rate) {
+            prove--; quiete = 600; setTimeout(() => { speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); parti(); }); }   // fuori dall'evento: WebKit toglie la frase dalla coda solo dopo averlo mandato
+          else if (k === testi.length - 1) fine(x); };
+        u.onend = () => chiudi(); u.onerror = () => chiudi(false);
+        speechSynthesis.speak(u);
+      }); }, parti = () => { taci(); const ms = zitta + quiete - ora(); ms > 0 ? setTimeout(via, ms) : via(); };
+      parti();
     });
   }
   /** L2 (20/12): la voce di Claude per il lettore della lezione (righe con id, pausa, velocità dal vivo, tasto audio dell'host);
    *  null nella PWA o se tarda più di 15 s (si riprova alla lettura dopo). */
   async function claude(): Promise<Tts | null> { avvia(); await arriva(); return no ? null : tts; }
-  function ferma(): void { turno++; parla = false; if (tts) tts.stop(); if (disponibile()) speechSynthesis.cancel(); }
-  const LETTERE = 'ABCDEFGH';
+  function ferma(): void { turno++; parla = false; tts?.stop(); if (disponibile()) taci(); }
   /** Domanda con le opzioni nell'ordine mostrato («A: …»), così si risponde toccando la lettera sentita. */
-  const domanda = (q: string, opzioni: string[] = []): string[] => [q, ...opzioni.map((o, k) => LETTERE[k] + ': ' + pulisci(o) + '.')];
+  const domanda = (q: string, opzioni: string[] = []): string[] => [q, ...opzioni.map((o, k) => 'ABCDEFGH'[k] + ': ' + pulisci(o) + '.')];
   /** Esito dopo la risposta: giusto o no, la risposta corretta, la prima frase della spiegazione (il resto si legge a schermo). */
   function esito(ok: boolean | null, giusta: string, spieg = ''): Frase[] {
     const s = pulisci(spieg), prima = (s.match(/^.{20,}?[.!?](\s|$)/) || [s])[0].trim();
