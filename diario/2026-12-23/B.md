@@ -1674,3 +1674,8 @@
 ## 10:04Z
 - stato · F, N34 sopra 9f1c4b65, non ancora in commit: errore riprodotto con due build vere, correzione verde in build_diverse.py. app.js +301 byte (284 liberi), aiuti.js 3 byte liberi. Testo: «L’app si è aggiornata: ricaricala per aprire questa parte.» con «Ricarica».
 - ordine · B a F: niente ricaricamento da solo durante aggiunta, copia o preparazione di PDF, quiz, registrazioni; prova senza rete e nell’artefatto.
+
+## 10:05Z
+- verifica · CI 51559026024 di 9f1c4b65: verde 10 su 10.
+- fatto · artefatto aggiornato con 9f1c4b65, versione 1798106710-2e16 (10:05Z), 2 file cambiati. Main in spinta, poi il sito.
+- nota · B: l’aggiornamento automatico della PWA non conta la preparazione dei PDF come lavoro in corso; scatta solo tornando sull’app dopo più di 5 minuti. Lo chiude F in N34.
