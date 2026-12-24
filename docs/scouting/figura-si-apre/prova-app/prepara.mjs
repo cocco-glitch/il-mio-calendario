@@ -7,7 +7,7 @@ rmSync(F, { recursive: true, force: true }); cpSync('dist-artefatto', F, { recur
 rmSync(F + 'studio/pacchetti', { recursive: true, force: true });   // i quiz del sito qui non servono
 
 // ---------- PDF: 4 pagine 420×595, testo Helvetica, disegni vettoriali ----------
-const esc = t => t.replace(/[\\()]/g, '\\$&').replace(/[^\x20-\x7e]/g, c => '\\' + c.charCodeAt(0).toString(8).padStart(3, '0'));
+const esc = t => t.replace(/\u2019/g, '\u0092').replace(/[\\()]/g, '\\$&').replace(/[^\x20-\x7e]/g, c => '\\' + c.charCodeAt(0).toString(8).padStart(3, '0'));
 const T = (x, y, t, s = 10, f = 'F1') => `0 g BT /${f} ${s} Tf ${x} ${y} Td (${esc(t)}) Tj ET`;
 const col = c => c.map(v => v.toFixed(2)).join(' '), ROSA = [.93, .55, .55], BLU = [.35, .5, .8], VERDE = [.35, .65, .5], GIALLO = [.95, .78, .35], GRIGIO = [.35, .35, .4];
 const cerchio = (x, y, r, c, ry = r) => { const k = .5523; return `${col(c)} rg .3 G 1 w ${x + r} ${y} m ${x + r} ${y + ry * k} ${x + r * k} ${y + ry} ${x} ${y + ry} c ${x - r * k} ${y + ry} ${x - r} ${y + ry * k} ${x - r} ${y} c ${x - r} ${y - ry * k} ${x - r * k} ${y - ry} ${x} ${y - ry} c ${x + r * k} ${y - ry} ${x + r} ${y - ry * k} ${x + r} ${y} c b`; };
@@ -24,6 +24,11 @@ const PAG = [
     dis: [rett(110, 325, 200, 80, ROSA), rett(110, 235, 200, 38, BLU), freccia(85, 380, 130, 360), cerchio(72, 384, 9, VERDE), cerchio(210, 335, 13, GIALLO), freccia(210, 392, 210, 352), ...[[190, 308], [205, 300], [220, 310], [232, 296], [200, 288]].map(([x, y]) => cerchio(x, y, 3, GIALLO)), freccia(250, 318, 250, 280), ...[185, 215, 245].map(x => rett(x, 270, 14, 12, VERDE)), T(44, 402, '1 entra il calcio', 9), T(220, 380, '2 la vescicola si fonde', 9), T(262, 298, '3 il messaggio arriva', 9)] },
   { titolo: 'Il potenziale d\u2019azione', testo: ['A riposo l\u2019interno del neurone \u00e8 negativo, circa -70 mV. Superata', 'la soglia, entra sodio e il potenziale sale; poi esce potassio', 'e il potenziale scende.'], dida: 'Figura 1.4 Il potenziale d\u2019azione nel tempo',
     dis: [linea([[80, 240], [80, 405]], GRIGIO, 1.5), linea([[80, 240], [350, 240]], GRIGIO, 1.5), linea([[80, 288], [350, 288]], GIALLO, 1), linea([[80, 268], [150, 268], [170, 288], [188, 390], [206, 330], [222, 256], [250, 262], [285, 268], [345, 268]], ROSA, 3), ...[[150, 268], [170, 288], [188, 390], [222, 256]].map(p => cerchio(...p, 3, BLU)), T(36, 264, '-70 mV', 9), T(300, 293, 'soglia', 9), T(200, 388, 'entra sodio', 9), T(228, 325, 'esce potassio', 9), T(310, 225, 'tempo', 9)] },
+  // larga e bassa: il riquadro non deve prenderla per «senza posto»
+  { titolo: 'La conduzione a salti', testo: ['Negli assoni con la mielina l\u2019impulso si rigenera solo nei nodi', 'di Ranvier, gli spazi scoperti fra un tratto e l\u2019altro. Per', 'questo viaggia pi\u00f9 veloce.'], dida: 'Figura 1.5 L\u2019impulso salta da un nodo all\u2019altro',
+    dis: [linea([[40, 235], [380, 235]], ROSA, 5), ...[52, 120, 188, 256, 324].map(x => rett(x, 227, 54, 16, GIALLO)), ...[113, 181, 249, 317].map(x => cerchio(x, 235, 4, BLU)), ...[113, 181, 249].map(x => freccia(x, 256, x + 62, 256)), T(92, 264, 'nodo', 9), T(330, 252, 'guaina', 9)] },
+  { titolo: 'Fibre veloci e fibre lente', testo: ['Un nervo contiene fibre di spessore diverso. Quelle spesse e con', 'la mielina sono le pi\u00f9 veloci; quelle sottili, senza mielina,', 'sono le pi\u00f9 lente e portano una parte del dolore e del caldo.'], dida: 'Figura 1.6 Tre fibre tagliate di traverso',
+    dis: [cerchio(110, 320, 52, GIALLO), cerchio(110, 320, 34, ROSA), cerchio(230, 320, 32, GIALLO), cerchio(230, 320, 22, ROSA), cerchio(330, 320, 10, ROSA), T(70, 250, 'spessa, veloce', 9), T(205, 270, 'media', 9), T(290, 292, 'sottile, lenta', 9)] },
 ];
 const ogg = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Kids [${PAG.map((_, i) => 5 + 2 * i + ' 0 R').join(' ')}] /Count ${PAG.length} >>`,
   '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
