@@ -22,8 +22,8 @@ Aggiornata: 24/12/2026, 15:00Z · online: main `029fd8d6` (6g), artefatto `17981
   - 6g.1.f `da fare` (C, commit separato dopo il primo; trovato da D, **già online**) due file diversi finiscono in un libro solo senza domanda, se i nomi differiscono per punteggiatura, accenti o lettere non latine (50 file → 17 o 25 libri). Id dei libri già presenti invariati; «50 PDF in n libri» quando si uniscono davvero. **Scritto (C), stesso ramo. Limite accettato: due dispositivi che aggiungono gli stessi file simili in ordine diverso prima di sincronizzarsi.**
   - 6g.1.g `in corso` (A, testi approvati, esce dopo N39) la scelta sopravvive a una nuova ricerca: «Nel cestino» agisce anche sui libri nascosti. Dirlo nella barra, conferma se ce ne sono.
   - 6g.1.h `in corso` (A, con 6g.1.g) cartella svuotata e poi «Annulla»: si resta fuori dalla cartella.
-  - 6g.1.i `da fare` (C, prima di N35) la ricerca di un libro per nome usa ancora l'id corto (07-centroui.ts, 07-strumentiquiz.ts): con nomi quasi uguali può trovare, e forse riscrivere, il libro sbagliato. Prova con test.
-  - 6g.1.l `da fare` (C) memoria del dispositivo piena: l'esito conta come aggiunti libri non salvati.
+  - 6g.1.i `in corso` (C, ramo claude/libri-omonimi sopra il ripasso finale 5d8e4de2, atteso 16:32Z) **difetto PROVATO, c'è anche online**: nel «Centro di creazione (avanzato)» e negli strumenti quiz, una fonte dal nome quasi uguale a un libro già presente gli cambia nome e gli toglie il collegamento al PDF. Il file su Drive non viene toccato. Utente avvisato. Una regola sola per tutti.
+  - 6g.1.l `in corso` (C, stesso ramo, testo approvato) memoria del dispositivo piena: l'esito conta come aggiunti libri non salvati.
   - 6g.1.m `da fare`, con calma: due dispositivi, stessi file quasi omonimi in ordine diverso → un PDF in due libri dopo la sync.
   - 6g.1.d poi: una CI, D, avviso all'utente → `ok`.
   - 6g.1.e `da fare` appena online: **blindare «aggiungere materiali»** (C, D con un elenco suo): dispositivo, Drive, file dentro un libro, doppioni e nomi uguali, copia su Drive, «Prepara tutti», rete assente, accesso scaduto, app chiusa a metà.

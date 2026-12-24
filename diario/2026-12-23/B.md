@@ -2207,3 +2207,7 @@
 ## 15:56Z
 - D: SÌ a ef1e1ac7. 50 su 50 in tutti i casi di interruzione; libri, piano, lezione e carta già esistenti identici. Su main la ricarica viene chiesta a 5 libri entrati. Tre rilievi in lista: 6g.1.i, l, m.
 - Chiesto l’ok all’utente.
+
+## 15:58Z
+- C: 6g.1.i provato, anche nella versione online. ef1e1ac7 non lo peggiora: può uscire. Correzione in un ramo sopra il ripasso finale, commit staccabili.
+- L’utente non ha ancora dato l’ok a N39.
