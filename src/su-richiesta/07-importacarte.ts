@@ -84,8 +84,9 @@ const ImportaCarte = (() => {
     const pa = m.padre ? Stato.prendi<Mazzo>(m.padre) : undefined, imm = new Map<string, string>(), txt = await Drive.scaricaTesto(m.fonte.id), mie = new Set(Stato.tutti<Carta>('carta', true).filter(c => c.mazzo === m.id).map(c => norm(c.f)));
     if (pa?.fonte?.tipo === 'cartella') for (const v of await Drive.elencaCompleti(pa.fonte.id)) if (/^image\//.test(v.mimeType)) imm.set(v.name, v.id);   // le immagini accanto al file, come all'importazione
     let d = m.fonte.est ? leggi('x.' + m.fonte.est, txt) : undefined;
-    for (const e of d ? [] : ['json', 'md']) try { const x = leggi('x.' + e, txt); if (x.carte.some(c => mie.has(norm(c.f)))) { d = x; break; } } catch { /* non è un JSON */ }
-    return Carte.riempi(m.id, (d || leggi('x.txt', txt)).carte, imm, true);
+    for (const e of d ? [] : ['json', 'md']) try { const x = leggi('x.' + e, txt); if (e === 'json' || x.carte.some(c => mie.has(norm(c.f)))) { d = x; break; } } catch { /* non è un JSON */ }
+    d ||= leggi('x.txt', txt); if (!d.carte.length) return -1;   // un file di cui non si riconosce niente non svuota il mazzo
+    return Carte.riempi(m.id, d.carte, imm, true);
   }
 
   /** A136: anteprima dei file locali prima di creare mazzi e carte. */
@@ -131,7 +132,7 @@ const ImportaCarte = (() => {
       { testo: '🗑 Elimina mazzo e carte', valore: 'del', pericolo: true }]).then(async r => {
       if (r === 'carta') editorCarta(m.id);
       if (r === 'sotto') { const n = await chiedi('Nome del sotto-mazzo', [{ testo: 'Crea', valore: '' }], '', ''); if (n) { Carte.nuovoMazzo(n, m.id); disegna(); } }
-      if (r === 'agg') { if (serveGoogle()) return; avviso('Aggiorno…'); try { const n = await aggiornaDaDrive(m); avviso(n ? n + ' carte nuove o modificate.' : 'Già aggiornato.'); } catch (e) { Drive.avvisa(e); } }
+      if (r === 'agg') { if (serveGoogle()) return; avviso('Aggiorno…'); try { const n = await aggiornaDaDrive(m); avviso(n < 0 ? 'Nel file non trovo carte: il mazzo resta com’è.' : n ? n + ' carte nuove o modificate.' : 'Già aggiornato.'); } catch (e) { Drive.avvisa(e); } }
       if (r === 'nome') { const n = await chiedi('Nuovo nome', [{ testo: 'Rinomina', valore: '' }], '', m.nome); if (n) { m.nome = n; Object.assign(m, Carte.collega(n)); Stato.salva(m); } }
       if (r === 'esp') r = await chiedi('Condividi o esporta «' + m.nome + '»', [{ testo: 'A un compagno', valore: 'comp', sotto: 'Un file da mandare: solo le carte, senza i tuoi dati.' }, { testo: 'Per Anki o Quizlet', valore: 'anki', sotto: 'Un file di testo da importare lì.' }]);
       if (r === 'comp') CondividiMazzo.apri(m);

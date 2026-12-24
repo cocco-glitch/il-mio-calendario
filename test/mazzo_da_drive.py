@@ -4,7 +4,7 @@ Per ogni formato, due materie, IT ed EN: aggiornare senza modifiche non cambia n
 (senza il formato scritto) e per chi ha già le carte spazzatura: non ne nascono altre. Menu vero a 360 px. Simulato: Drive."""
 import json
 from playwright.sync_api import sync_playwright
-from comune import servi
+from comune import attesa, servi
 from drive_finto import Drive, dispositivo, a_mano
 srv, base = servi(); KO = []
 def ok(c, t): print(('  ok  ' if c else ' FAIL ') + t); c or KO.append(t)
@@ -19,6 +19,12 @@ VED = "() => Carte.carte().map(c => { const m = Stato.prendi('mem-cr-' + c.id); 
 def visto(l, n): return sorted([f, r, n if f in [x[0] for x in UNO] else 0] for f, r in l)
 with sync_playwright() as p:
     b = p.chromium.launch()
+    # un JSON valido di cui l'app non riconosce le chiavi: nessuna carta, e mai le sue righe («"domanda": …») come carte; un mazzo già pieno non si svuota
+    for piene in (False, True):
+        pg = dispositivo(b, base, Drive()); a_mano(pg); n = pg.evaluate("""async ([t, piene, buono]) => { window.serveGoogle = () => false; await caricaChunk('studio-verifica.js', () => typeof ImportaCarte !== 'undefined'); let x = piene ? buono : t; Drive.scaricaTesto = async () => x;
+          await ImportaCarte.importaFileDrive('fx', 'Prova.json'); const m = Carte.mazzi().find(m => m.fonte); m.fonte = { id: 'fx', tipo: 'file' }; Stato.salva(m, true); x = t; window.__n = await ImportaCarte.aggiornaDaDrive(m); return Carte.carte().length; }""", [json.dumps([{'domanda': f, 'risposta': r} for f, r in UNO], ensure_ascii=False, indent=2), piene, js(UNO)])
+        ok(n == (3 if piene else 0), 'JSON con chiavi sconosciute, mazzo %s: %d carte' % ('di 3 carte' if piene else 'vuoto', n))
+        pg.evaluate("() => opzioniMazzo(Carte.mazzi().find(m => m.fonte && m.fonte.tipo === 'file'))"); pg.locator('dialog[open]').get_by_role('button', name='Aggiorna da Drive').click(); ok(attesa(pg.wait_for_function, "() => [...document.querySelectorAll('.avviso')].some(x => /Nel file non trovo carte: il mazzo resta com’è/.test(x.textContent))", timeout=8000), 'e lo dice, non «Già aggiornato»'); pg.context.close()
     def aggiorna(pg):
         pg.evaluate("() => { document.querySelectorAll('.avviso').forEach(x => x.remove()); opzioniMazzo(Carte.mazzi().find(m => m.fonte && m.fonte.tipo === 'file')); }")
         pg.locator('dialog[open]').get_by_role('button', name='Aggiorna da Drive').click(); pg.wait_for_function("() => [...document.querySelectorAll('.avviso')].some(x => /Già aggiornato|nuove o modificate/.test(x.textContent))")
