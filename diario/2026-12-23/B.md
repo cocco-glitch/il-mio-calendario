@@ -1800,3 +1800,6 @@
 ## 11:08Z
 - commit · C 0ab1a213 (claude/prepara-tutti), in spinta: «pronto» solo con testo e figure, elenco per cartella, attese crescenti su troppe richieste, un PDF alla volta anche nel sottofondo già online, nessun PDF riscaricato, una scheda sola. Sei sezioni di test rosse prima, verdi dopo. fe55769e non vale più.
 - ordine · C unisce bfb0c03e, poi CI e D sull’hash dell’unione.
+
+## 11:08Z
+- verifica · CI 51569490934 di bfb0c03e (N34): verde 10 su 10 alle 11:08Z. SÌ di D già arrivato, pacchetto pronto (106 file per l’artefatto). Aspetta solo l’ok dell’utente.
