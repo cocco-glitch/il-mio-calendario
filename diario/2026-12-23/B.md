@@ -2244,3 +2244,7 @@
 
 ## 16:20Z
 - F: 14ce30d8 su GitHub, pre-push verde, CI automatica. «Era giusta»: F riferisce l’ok dell’utente a foto, testi e ramo (non alla messa online).
+
+## 16:21Z
+- A: 687418f5, e2451f4a, 3f5eb626 sopra ef1e1ac7. Prova dei tempi: criterio fissato prima, passato; un git fetch durante la prova ha cambiato la base, dichiarato. Decisione B: esce.
+- Ordine di uscita: 14ce30d8, 2cda5c52, poi A con una CI sola.
