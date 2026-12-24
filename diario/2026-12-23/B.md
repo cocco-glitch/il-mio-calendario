@@ -1477,3 +1477,8 @@
 
 ## 08:23Z
 - commit · F 8a273cbd (6g), pre-push verde in 216 s, nessuna CI: un mp3 di due registrazioni con frequenze diverse, 238 s sentiti su 240 (erano 119); se si perde oltre il 2% dei byte si passa alla decodifica. Nessun limite di peso alzato. D da fare.
+
+## 08:26Z
+- verifica · C, N29 provato su una build di main 91bee8f2: online, 20 righe rosse. Entrato con dbe84daa, cioè con la messa online di Ricalcola del 23/12. Scatta solo se tutte le carte già viste di un argomento finito scadono dopo l’esame; con una sola carta prima, i ripassi restano. Personalizzata colpita a 2, 4, 6 e 10 ore.
+- verifica · C, con la correzione un nuovo «Ricalcola» rimette 2–3 ripassi per argomento in 7 casi su 7; nella Personalizzata 0 altre voci spostate in 4 casi su 4. L’aggiornamento da solo non basta.
+- correzione · d534f094 non era stato spinto: pre-push rosso per la frase finale del test, non per l’app. Hash nuovi in arrivo.
