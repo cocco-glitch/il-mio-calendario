@@ -1756,3 +1756,8 @@
 ## 10:39Z
 - commit · E 7c2e6dbd su GitHub (ramo claude/focused-dirac-bozn5q, testa 9aee526d, controllo del push verde in 1.971 s). Libera 2.029 byte; per la 6g si prende solo quello.
 - ordine · B ad A: 6g sopra fe55769e di C, dopo l’uscita di N36. E unisce main e percorre i 5 passi delle figure.
+
+## 10:40Z
+- verifica · D, A 9a4a6bf1: SÌ se la CI è verde. 2.350 PDF scelti in 0,3 s, guasto a metà senza elenco monco, importazioni di mazzi e appunti identiche a prima; r16_feedback severo come prima.
+- verifica · D, C 8d7f8040: NO. Dice «Tutti pronti» con 0 figure su 3 se il caricamento si guasta; con la prima cartella lenta prepara i libri sbagliati; «troppe richieste» diventa «Drive è pieno». Inoltre la copia di sottofondo già online lavora 5 PDF insieme.
+- fatto · B: utente avvisato dei due verdetti con notifica.
