@@ -273,7 +273,10 @@ const PianoCrea = (() => {
       h('span', null, 'Bozza del ' + fmt(new Date(bozza0.quando), { day: 'numeric', month: 'short' }) + ', ' + new Date(bozza0.quando).toTimeString().slice(0, 5)
         + (bozza0.blocchi.length > 1 ? ' · ' + bozza0.blocchi.length + ' materie' : '')),
       h('span.bottoni', null, h('button.btn', { type: 'button', onclick: () => riprendi(bozza0) }, 'Riprendi'),
-        h('button.btn.neutro', { type: 'button', onclick: () => { viaBozza(); barraBozza!.remove(); } }, 'Ricomincia'))) : null;
+        h('button.btn.neutro', { type: 'button', onclick: () => {   // 24/12 (6h.17): si annulla; una bozza nata intanto non si tocca
+          const b = leggiBozza(), dove = barraBozza!.parentElement!; viaBozza(); barraBozza!.remove();
+          avviso('Bozza eliminata.', 8000, undefined, [{ testo: 'Annulla', fn: () => { if (!b || creato || !dove.isConnected || localStorage.getItem(BOZZA)) return; localStorage.setItem(BOZZA, JSON.stringify(b)); dove.prepend(barraBozza!); } }]);
+        } }, 'Ricomincia'))) : null;
     const corpo = h('div.modulo', null, barraBozza,
       h('div.gruppo.pai-base', null, zona, piu,
         h('label.riga.pai-riga-data', null, h('span.riga-eti', null, 'Data esame'), h('span.riga-campo.pai-data', null, data, traQuanto)), riga('Ordine', logica),
