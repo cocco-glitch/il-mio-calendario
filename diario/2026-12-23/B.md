@@ -2550,3 +2550,6 @@
 
 ## 20:32Z
 - Sito a ffb960bb, deployment 8829565054, file confrontati col pacchetto. Utente avvisato.
+
+## 20:32Z
+- UTENTE: «sì, approvo le schermate, i 3 KB e la prima versione» (N53). Via ad A per il pezzo 1.
