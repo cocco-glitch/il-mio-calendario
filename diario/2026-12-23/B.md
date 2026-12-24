@@ -1509,3 +1509,7 @@
 
 ## 08:39Z
 - verifica · D, E 81837639 e 466afafa: SÌ. Nome nella rispiegazione apre la figura giusta; a memoria finita le didascalie restano e le immagini tornano 2 su 2. Da fare (E): con getContext nullo o toDataURL in errore spariscono anche le didascalie.
+
+## 08:41Z
+- errore · C: dall’unione 52d8fee9 di A mancano da tutti.sh 5 test Python (stesso nome di un test Node): CI e pre-push di 6c, 6d e 6e non li hanno eseguiti. B ha controllato: solo quei 5.
+- verifica · B li ha eseguiti su una build pulita di 76793cf8: tutti e 5 verdi, 0 FAIL. La messa online della 6e prosegue. A li rimette nella 6f con un controllo fisso.
