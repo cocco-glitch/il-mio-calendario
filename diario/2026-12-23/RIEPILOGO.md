@@ -40,6 +40,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 
 7c. ☐ Se il file delle figure cade due volte di seguito, la lezione resta senza figure e senza avviso: oggi c'è solo un secondo tentativo.
 
+7d. ☐ Se il microfono si stacca, la registrazione riparte da sola come «parte 2», ma non se era in pausa. Ogni parte è una trascrizione a sé.
+
 **Figure e Drive (E)**
 8. ☐ Drive ha 60 s per un file e 20 s per un elenco, poi «Prova di nuovo». Il secondo scarico dopo 135 s, il terzo e ultimo dopo 12 minuti; poi l'app dice che cosa fare.
 9. ☐ «Sono arrivate le figure del libro» con «Mostra»; «Citazioni non controllate: mancano le pagine del libro».
@@ -73,8 +75,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 - Un numero inventato scritto a parole passava i controlli (120 su 120; corretto nella 7: 0). Resta il limite dei numeri di una parola sola: «tre» al posto di «due» passa ancora. **Passa anche un'unità sbagliata con il numero giusto** («300 microgrammi» per «300 milligrammi»; E ci lavora). Dosi e unità: sempre controllate sul libro.
 - Dopo un tocco rapido il menu delle scorciatoie può aprirsi da solo (corretto, nella 6).
 - «Registra ora» in aula: la voce di una lezione, di un quiz o delle flashcard parte e finisce nella registrazione (corretto quasi tutto; D ha trovato un caso rimasto, F lo chiude).
-- **Microfono che si stacca durante «Registra ora»: nessun avviso, e con «Fine» la trascrizione non parte (F, da fare).** Attenzione: il tempo sulla pillola continua ad avanzare anche a microfono fermo, quindi non dice nulla. Se dopo «Fine» non parte la trascrizione: Lezione audio › «↻ Trascrivi…» dovrebbe avere l'audio fino al distacco (letto nel codice, non provato).
-- Due registrazioni insieme: finita la prima, la voce può tornare mentre la seconda registra (F, da fare).
+- **Microfono che si stacca durante «Registra ora»: nessun avviso, e con «Fine» la trascrizione non parte (corretto da F, da verificare).** Attenzione: il tempo sulla pillola continua ad avanzare anche a microfono fermo, quindi non dice nulla. Se dopo «Fine» non parte la trascrizione: Lezione audio › «↻ Trascrivi…» dovrebbe avere l'audio fino al distacco (letto nel codice, non provato).
+- Due registrazioni insieme: la voce può tornare mentre la seconda registra, e l'elenco offre di **buttare quella in corso** (corretto da F, da verificare).
 - Dati cancellati che un'altra scheda aperta può riscrivere (corretto, in fondo al treno).
 
 ## 6. Non provato da nessuno

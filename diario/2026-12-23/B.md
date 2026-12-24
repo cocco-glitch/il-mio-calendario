@@ -1094,3 +1094,8 @@
 ## 03:20Z
 - verifica · D, F ab1d13e1: SÌ a CI verde. 14 percorsi su 14 e 22 giri a caso senza difetti. Finita la registrazione, chiudendo una domanda già aperta la voce riparte da sola: accettato da B, in aula non si sente più.
 - verifica · D, dati_cancellati: 12 su 12 verdi, cancellazione 13–15 ms, nessuna pagina ferma: nessuna prova contro l’app. Ipotesi: un’attesa senza limite nel test. A mette python -u in tutti.sh e un limite a ogni passo; 11d90be4 resta sospesa fino a una CI verde.
+
+## 03:21Z
+- commit · F e9a683de (microfono che si stacca) ed e94ed27f (due registrazioni), pre-push verde. Riprodotto prima: pillola a 10:04 con 3 s registrati, nessun avviso, «Fine» senza trascrizione. Trovato in più: l’elenco offriva di buttare la registrazione in corso.
+- verifica · F: test nuovo registra_microfono, casi A–I, più 13 test vicini verdi. Distacco e telefonata simulati in Chromium, mai su iPhone vero.
+- stato · D cerca perdite di audio; F passa a blindare la registrazione (3.3.i) in attesa della testa di C.
