@@ -56,7 +56,7 @@ const versione = Date.now().toString(36);
 if (app.split('__BUILD__').length !== 2) throw new Error('app.js: segnaposto __BUILD__ assente o ripetuto');
 writeFileSync('dist/app.js', app.replace('__BUILD__', versione));
 // 23/12: anche i file su richiesta, come app.js (solo spazi): 103 file da 648 a 589 KB gzip in tutto
-for (const [nome, c] of Object.entries(codice)) writeFileSync('dist/' + nome, minifica(c));
+for (const [nome, c] of Object.entries(codice)) writeFileSync('dist/' + nome, minifica(c + '\nIB=' + JSON.stringify(versione.slice(-4)) + ';'));   // N34: la firma della build, letta da caricaChunk. In fondo: in un'app uscita prima IB non esiste, e in testa fermerebbe tutto il modulo
 // R21 U-049 (08/12): l'elenco dei file del worker si genera da dist/ (prima era scritto a mano in public/sw.js).
 // Fuori, dichiarati: il worker stesso, .nojekyll, l'anteprima in un file, la licenza dei font.
 const FUORI_DAL_WORKER = new Set(['sw.js', '.nojekyll', 'anteprima.html', 'font/OFL.txt']);
@@ -106,7 +106,7 @@ const html = readFileSync('public/index.html', 'utf8')
   .replace(/<!--PWA-->[\s\S]*?<!--\/PWA-->\n/, '')
   .replace(/<link rel="preload" href="app\.js"[^\n]*\n/, '')   // n. 18: qui app.js è inline, il preload scaricherebbe un file inutile
   .replace('<link rel="stylesheet" href="style.css">', () => '<style data-quiz-sessione>\n' + readFileSync('public/style.css', 'utf8') + '\n' + readFileSync('public/quiz-sessione.css', 'utf8') + '</style>')
-  .replace('<script src="app.js"></script>', () => '<script>\n' + [app, ...CH.anteprima.map(n => codice[n])].join('\n').replace(/<\/script/g, '<\\/script') + '</script>');
+  .replace('<script src="app.js"></script>', () => '<script>\n' + [app, ...CH.anteprima.map(n => codice[n])].join('\n').replace('__BUILD__', versione).replace(/<\/script/g, '<\\/script') + '</script>');
 // R6 U-040: l'anteprima ha tutto il codice in un <script> inline, quindi (solo qui, file di prova locale) torna 'unsafe-inline'
 writeFileSync('dist/anteprima.html', html.replace("script-src 'self' ", "script-src 'self' 'unsafe-inline' "));
 rmSync('build-tmp', { recursive: true, force: true });

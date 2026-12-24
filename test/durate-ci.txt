@@ -196,6 +196,7 @@ pillola_parziale 2 c
 coda_verifica 2 c
 hud_mancanti 2 c
 sw_versione 5 c
+build_diverse 20 c
 serie_veloci 1 c
 avvio_avvisi 1 c
 sync_firma 4 c
@@ -581,3 +582,6 @@ piano_sync_vera 25 m
 piano_carte_lontane 40 m
 ripasso_finale 15 m
 ripasso_flashcard 25 m
+prepara_tutti 45 m
+prepara_guasti 65 m
+selettore_drive 40 m

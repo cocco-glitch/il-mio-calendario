@@ -128,7 +128,7 @@ interface VocePianoAI extends VocePiano {
 /** 23/12: un livello di un'unità nel piano com'è (AdattaPiano.stato): minuti totali e delle parti iniziate (fatto), ultimo livello della sessione (f), minuti
  *  delle parti finite (fin) e parti ancora da fare (v). */
 /** Lavoro svolto in un materiale dell'unità `u` («piano~uid»): quando (ms) ogni parte vista, risposta o carta vista, su `tot`; prima scadenza FSRS. */
-interface Svolto { t: string; u: string; tt: number[]; tot: number; due?: string; ok?: number }
+interface Svolto { t: string; u: string; tt: number[]; tot: number; due?: string; /** quota di carte viste, sotto-mazzi compresi */ q?: number; ok?: number }
 interface LivelloSvolto { tot: number; fatto: number; data: string; m?: number; f?: number; s?: true; fin: number; v: VocePianoAI[] }
 interface GiornoPianoAI extends GiornoPiano { voci: VocePianoAI[]; }
 interface PkPianoAI extends PkPiano {
@@ -638,12 +638,13 @@ const Pianificatore = (() => {
       if (noto && l.length) {   // 23/12: già studiata prima di oggi. Si parte dal primo ripasso non fatto e gli altri seguono da lì, con i loro intervalli: uno saltato non è uno fatto
         l[0].w = diff(d, inizio) / iv[0]; l[0].poi = l.slice(1); l.length = 1;
         const scade = fatti[c.u.uid + '~C'];   // le carte dell'unità hanno la loro scadenza vera
-        // 24/12 (N29): oltre l'esame l'argomento restava senza nessun ripasso. Scelta dell'utente: uno solo, all'inizio della settimana finale (è già ricordato
-        // bene, il tempo serve agli argomenti nuovi); con meno del 60% di risposte giuste ne restano due. Mai in un giorno senza ore: la vigilia è in elenco anche con 0 minuti (N31)
+        // 24/12 (N29): oltre l'esame l'argomento restava senza nessun ripasso. Scelta dell'utente: uno solo, all'inizio della settimana finale, se è già ricordato
+        // bene (viste almeno l'80% delle carte: una su dieci non lo è): il tempo serve agli argomenti nuovi
+        // Con meno del 60% di risposte giuste ne restano due. Mai in un giorno senza ore: la vigilia è in elenco anche con 0 minuti (N31)
         if (scade) {
           const conOre = giorni.filter(g => g.minuti > 0).pop()?.data || ultimo, oltre = scade.data >= v.dataTarget;
           l[0].data = oltre ? [inizio, [conOre, piu(v.dataTarget, -6)].sort()[0]].sort()[1] : [conOre, scade.data].sort()[0];
-          if (oltre) { l[0].poi = l[0].poi.slice(0, fatti[c.u.uid + '~D'] ? 1 : 0); if (!l[0].poi.length) l[0].voce.unico = true; }
+          if (oltre && scade.quota >= .8) { l[0].poi = l[0].poi.slice(0, fatti[c.u.uid + '~D'] ? 1 : 0); if (!l[0].poi.length) l[0].voce.unico = true; }
         }
       }
       ripassi.push(...l.filter(x => x.data <= ultimo));

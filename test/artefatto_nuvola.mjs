@@ -54,7 +54,8 @@ function sandbox({ db, locali = [], id = 'u1', proprietario = true, mcp = null, 
     caricaChunk: async (file, pronto) => { if (!pronto()) vm.runInContext(readFileSync('dist/' + file, 'utf8'), ctx); },
   };
   const dev = 'dev-' + ++sandbox.n; ctx.Privacy = { idDispositivo: () => dev };   // un dispositivo per sandbox (C-16: i timbri sono per dispositivo)
-  vm.createContext(ctx);
+  vm.createContext(ctx); vm.runInContext('let IB', ctx);   // N34: la firma della build, dichiarata in app.js
+ 
   // 21/12: Riepilogo.conta ripara come Stato.unisci, con il riparaRec vero di app.js (da LISTE_IMP a Stato escluso)
   const app = readFileSync('dist/app.js', 'utf8'); vm.runInContext(app.slice(app.indexOf('const LISTE_IMP'), app.search(/const Stato\s*=/)), ctx);
   vm.runInContext(app.slice(app.indexOf('const UnioneLibro'), app.indexOf('const UnioneMem')), ctx);   // unisciRec: usata dal conto dell'import (22/12)

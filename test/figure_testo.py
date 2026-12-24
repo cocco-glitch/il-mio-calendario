@@ -21,7 +21,7 @@ def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
     if not c: err.append(m)
 ns = {}; exec(re.search(r"^def pdf\(.*?(?=^SAMPLE = )", open(os.path.join(RAD, 'test', 'lezione_figure.py'), encoding='utf-8').read(), re.S | re.M).group(0), ns)
-ns['ANAT'][1].append('Si veda anche la Figura 9.9 del capitolo dopo.')   # se no Locale.fedele toglie la frase: numero non nelle pagine
+ns['ANAT'][1].append('Si veda anche la Figura 9.9 del capitolo dopo.')   # se no Numeri.fedele toglie la frase: numero non nelle pagine
 TESTO = "Come mostra la Figura 2.1, i tronchi diventano fasci; la Tabella 2.1 non c'è [p. 42].\n\nNella *Fig. 2.1* i fasci stanno attorno all'arteria, la Figura 9.9 no [p. 42]."
 SAMPLE = """window.claude = { use: async c => c !== 'sample' ? null : async (t, o) => ({ text: t.map(x => x.content).join('').includes('domande di verifica')
   ? JSON.stringify({ domande: [], perche: { q: 'Perché?', attesa: 'Perché sì [p. 42].' } }) : """ + repr(TESTO) + """, modelTierApplied: o.modelTier, modelApplied: null }) };

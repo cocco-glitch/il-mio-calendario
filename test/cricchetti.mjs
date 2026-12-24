@@ -26,7 +26,7 @@ function tetto(inizio) {
 const testi = sorgenti();
 // 24/12: ogni test di test/ gira davvero. In un'unione (52d8fee9) 5 test Python sono usciti da tutti.sh perché ne esiste uno Node con lo stesso nome,
 // e CI e pre-push non li hanno più eseguiti senza dirlo. I file che non sono test si scrivono qui, uno per uno.
-const NON_TEST = { PY: 'chiedi_comune comune comune_ricalcola drive_finto mock_cervello pdf_colonne_intercalate pdf_due_colonne rete_fornitori scimmia servi'.split(' '), MJS: ['analizza_indice', 'pilota-pagine'] };
+const NON_TEST = { PY: 'chiedi_comune comune comune_prepara comune_ricalcola drive_finto mock_cervello pdf_colonne_intercalate pdf_due_colonne rete_fornitori scimmia servi'.split(' '), MJS: ['analizza_indice', 'pilota-pagine'] };
 const TUTTI = fs.readFileSync(path.join(RADICE, 'test/tutti.sh'), 'utf8'), fuoriPosto = [];
 for (const [nome, est] of [['PY', '.py'], ['MJS', '.mjs']]) {
   const lista = TUTTI.match(new RegExp('^' + nome + '="([^"]*)"', 'm'))[1].split(/\s+/).filter(Boolean), file = fs.readdirSync(path.join(RADICE, 'test')).filter(f => f.endsWith(est)).map(f => f.slice(0, -est.length)), no = NON_TEST[nome];
