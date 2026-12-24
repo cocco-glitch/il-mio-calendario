@@ -395,10 +395,12 @@ const Lezione = (() => {
      *  grande sopra la lezione. Senza PDF: didascalia e pagina, il tocco apre il libro. */
     let tFig = 0, viaAvviso = (): void => undefined; v.segnale.addEventListener('abort', () => viaAvviso());
     const figure = (sc: SchermataLezione, da = performance.now()) => {
-      clearInterval(tFig); viaAvviso(); let udito: Element | null = null; const ascolto = () => !!v.corpo.querySelector('.ascolto'), legge = () => typeof LezioneVoce != 'undefined' && LezioneVoce.parla;
+      clearInterval(tFig); viaAvviso(); let udito: Element | null = null; const ascolto = () => !!v.corpo.querySelector('.ascolto'), legge = () => typeof LezioneVoce != 'undefined' && LezioneVoce.parla,
+        chiede = () => v.corpo.querySelector('.lz-risp:not([hidden]), .lz-chiedi :focus');   // 24/12: con una domanda a Wind aperta le figure aspettano: spostavano la risposta e il punto a cui tornare
       // Figure in ritardo: mai scartate, mai inserite mentre la voce parla (iPad: il ridisegno la interrompe). Entrano da sole alla prima pausa o a fine lettura;
       // a voce spenta le fa entrare lo studente. Oltre 2 s = quanto le aspetta la voce (07-lezionevoce.ts)
-      const entra = (img: boolean, metti: () => void) => {
+      const entra = (img: boolean, metti: () => void): void => {
+        if (chiede()) { tFig = setTimeout(() => v.segnale.aborted || entra(img, metti), 250); return; }
         const tardi = !!sc.testo && performance.now() - da > 2e3, voce = ascolto(); if (!tardi && !legge()) return metti();
         const si = () => {   // il paragrafo ascoltato (anche a voce appena spenta) o, se non si vede, il primo che si legge resta dov'è
           clearInterval(tFig); viaAvviso(); const alto = (p: Element) => p.getBoundingClientRect().top, capo = [...testo.querySelectorAll('p.ora'), ...udito ? [udito] : [], ...testo.querySelectorAll('p')].find(p => alto(p) + p.clientHeight > bar.getBoundingClientRect().bottom && alto(p) < innerHeight), su = capo && alto(capo);
@@ -408,7 +410,7 @@ const Lezione = (() => {
           const [x, y] = img ? ['Sono arrivate le figure del libro', 'Mostra le figure'] : ['Le figure non sono arrivate: ci sono le didascalie', 'Mostra le didascalie'];
           avviso(x, 12e3, undefined, [{ testo: 'Mostra', fn: si }]); viaAvviso = () => [...document.querySelectorAll<HTMLElement>('.avviso')].find(e => e.dataset.testo === x)?.click(); figs.replaceChildren(h('button.btn.neutro', { type: 'button', onclick: si }, y));
         }
-        tFig = window.setInterval(() => { udito = testo.querySelector('p.ora') || udito; if (v.segnale.aborted) clearInterval(tFig); else if ((voce || ascolto()) && !legge()) si(); }, 250);
+        tFig = window.setInterval(() => { udito = testo.querySelector('p.ora') || udito; if (v.segnale.aborted) clearInterval(tFig); else if ((voce || ascolto()) && !legge() && !chiede()) si(); }, 250);
       };
       void fl().then(() => FigureLibro.metti(figs, testo, lib, pagDi(sc, t), libroDi.get(lz.id) || t, entra), () => undefined); };
     const vai = (d: number) => {

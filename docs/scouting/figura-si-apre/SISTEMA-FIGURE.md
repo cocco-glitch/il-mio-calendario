@@ -58,6 +58,7 @@ Le righe con `figura_voce` e il controllo J di `figure_testo` valgono per codice
 | 5.17 | Intervallo «Figure 7.1–7.3» o figura di un altro concetto: resta testo, non si apre. **Limite** | `figure_casuali` |
 | 5.18 | Salto («Indietro», concetto dopo) mentre la figura rientra: il movimento continuava fino a 240 ms sulla voce già ripartita, e su iPhone e iPad può interromperla. **Errore confermato** (E, 17×18), mai online. Corretto: salto e chiusura finiscono subito il rientro | `figure_pause`, «rientra» |
 | 5.19 | 11 gesti (pausa, doppio tocco, paragrafo prima e dopo, velocità, «Per frase», voce spenta e riaccesa, lettura fermata da fuori, tocco sulla figura, concetto dopo, chiusura) × 6 momenti del silenzio × 2 voci: 132 su 132. **Verificata** nel simulato; chiamata e schermo bloccato veri solo su iPad | `figure_pause`, `TUTTE=1` |
+| 5.20 | Figura in ritardo che arriva con una domanda a Wind aperta (la domanda mette in pausa la voce, e la pausa la faceva entrare): su iPad in verticale la risposta usciva dallo schermo (258 → −102 px), e chiusa la risposta il paragrafo era 206–367 px più in basso. **Errore confermato** (prova chiesta da D), c'è anche nella testa 6. Corretto: le figure aspettano che la domanda sia chiusa | `figure_domanda` |
 | | **6. Senza PDF, più fonti, altri dispositivi** | |
 | 6.1 | Senza PDF: solo didascalia, nessuna richiesta a Drive | `lezione_figure`, `figure_testo` E |
 | 6.2 | Libro con più PDF: pagina giusta | `quiz_foto`, solo per la foto del quiz |
