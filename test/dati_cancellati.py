@@ -47,7 +47,8 @@ with sync_playwright() as p:
             raise RuntimeError('la scheda non se ne va: %s (%s)' % (pg.url, attesa.errore))
         def account(pg, e): pg.evaluate("e => localStorage.setItem('imc-email', JSON.stringify(e))", e)
         def attende(pg, id, t='vecchio account'):
-            pg.evaluate('() => { window.__rotto = true; }'); pg.evaluate(SALVA, [id, t]); r = pg.evaluate('Stato.nonSalvati'); pg.evaluate('() => { window.__rotto = false; }'); return r
+            pg.evaluate('() => { window.__rotto = true; }'); pg.evaluate(SALVA, [id, t]); return pg.evaluate('Stato.nonSalvati')   # il disco di questa scheda resta rotto fino a ritenta(): se no il suo ritentativo da sé poteva salvare PRIMA della cancellazione, e il controllo non provava niente (24/12)
+        def ritenta(pg): sicuro(pg, '() => { window.__rotto = false; return Stato.ritenta(); }')
         def sicuro(pg, js, *a):
             """L'altra scheda può ricaricarsi in mezzo: è ciò che deve fare."""
             return attesa(pg.evaluate, js, *a)
@@ -55,10 +56,10 @@ with sync_playwright() as p:
             for x in pagine: via(x)
             r = apri(c); r.evaluate('Stato.scritto()'); return r.evaluate(DISCO), r.evaluate(VISTI)
 
-        c, a, d = due(); q = attende(d, 'z-1'); a.evaluate('Stato.svuotaLocale()'); sicuro(d, 'Stato.ritenta()'); v = dopo(c, a, d)
+        c, a, d = due(); q = attende(d, 'z-1'); a.evaluate('Stato.svuotaLocale()'); ritenta(d); v = dopo(c, a, d)
         ok(q == 1 and v == ([], []), 'A %s: «Cancella i dati», la modifica in attesa altrove non torna (disco e schermo %s)' % (n, v))
 
-        c, a, d = due(); account(d, 'altro@prova.it'); attende(d, 'z-1'); account(d, 'mio@prova.it'); q = attende(d, 'z-mia', 'del mio account'); a.evaluate("Stato.togliLocale(['z-1'])"); sicuro(d, 'Stato.ritenta()'); v = dopo(c, a, d)
+        c, a, d = due(); account(d, 'altro@prova.it'); attende(d, 'z-1'); account(d, 'mio@prova.it'); q = attende(d, 'z-mia', 'del mio account'); a.evaluate("Stato.togliLocale(['z-1'])"); ritenta(d); v = dopo(c, a, d)
         ok(q == 2 and v == (['z-mia'], ['z-mia']), 'B %s: tolto un record di un altro account, non torna; l\'altra modifica in attesa si salva (%s)' % (n, v))
 
         c, a, d = due(); account(d, 'altro@prova.it'); attende(d, 'z-1'); account(d, 'mio@prova.it'); a.evaluate("Stato.togliLocale(['z-1'])"); sicuro(d, "() => { window.__rotto = true; void Stato.salva({ id: 'z-2', type: 'task', updatedAt: 0, fatto: false, titolo: 'altro' }, true); return Stato.scritto(); }"); v = dopo(c, a, d)
@@ -74,7 +75,7 @@ with sync_playwright() as p:
         ok(v == (['z-1', 'z-3', 'z-4'],) * 2, 'D %s: dopo la cancellazione si salva come sempre, qui e in una scheda nuova (%s)' % (n, v))
 
         c, a, d = due(); q = attende(d, 'z-1'); a.evaluate('() => { const v = DB.svuota; DB.svuota = async p => { await v(p); await new Promise(r => { window.__via = r; }); }; window.__fine = Stato.svuotaLocale(); }'); a.wait_for_function('() => !!window.__via')
-        sicuro(d, 'Stato.ritenta()'); sicuro(d, '() => new Promise(r => setTimeout(r, 400))'); sicuro(d, 'Stato.ritenta()'); nel = a.evaluate(DISCO); e = apri(c); a.evaluate('() => { __via(); return __fine; }'); v = dopo(c, a, d, e)
+        ritenta(d); sicuro(d, '() => new Promise(r => setTimeout(r, 400))'); ritenta(d); nel = a.evaluate(DISCO); e = apri(c); a.evaluate('() => { __via(); return __fine; }'); v = dopo(c, a, d, e)
         ok(q == 1 and nel == [] and v == ([], []), 'F %s: a cancellazione in corso l\'altra scheda non riscrive, nemmeno dalla copia; una aperta in mezzo neanche (%s, poi %s)' % (n, nel, v))
 
         c, a, d = due(); attende(d, 'z-1'); a.evaluate(SALVA, ['z-8', 'sul disco']); a.evaluate("() => localStorage.setItem('imc-svuotato', JSON.stringify({ t: Date.now(), corso: true }))"); via(a); via(d); e = apri(c)   # chi cancellava è morto prima di cancellare
@@ -91,7 +92,7 @@ with sync_playwright() as p:
             ('lo stesso, a memoria piena', lambda a: a.evaluate("() => { window.__rotto = true; Stato.unisci([%s], 'ripristina'); return Stato.scritto(); }" % ALTRO), 'dal backup'),
             ('si torna all\'account di prima', lambda a: (account(a, 'altro@prova.it'), a.evaluate(SALVA, ['z-1', 'di nuovo suo'])), 'di nuovo suo'),
         ):
-            c, a, d = tolto(); fai(a); d.evaluate('() => { window.__ferma = false; }'); d.evaluate('Stato.ritenta()'); via(a); via(d); r = apri(c); r.evaluate('Stato.scritto()'); v = r.evaluate(DISCO), r.evaluate(TIT)
+            c, a, d = tolto(); fai(a); d.evaluate('() => { window.__ferma = false; }'); ritenta(d); via(a); via(d); r = apri(c); r.evaluate('Stato.scritto()'); v = r.evaluate(DISCO), r.evaluate(TIT)
             ok(v == (['z-1'], atteso), 'E %s: %s: resta (%s)' % (n, come, v))
         c, a, d = due(); a.evaluate("Stato.togliLocale(['z-1'])"); d.evaluate("() => { const g = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { if (k === 'imc-svuotato') throw new Error('vietato'); return g.call(this, k); }; }"); d.evaluate(SALVA, ['z-5', 'mio']); d.evaluate("Stato.atomico(() => Stato.salva({ id: 'z-6', type: 'task', updatedAt: 0, fatto: false, titolo: 'mio' }, true))"); v = dopo(c, a, d)
         ok(v == (['z-5', 'z-6'],) * 2, 'E %s: il segno non si legge: si salva come sempre (%s)' % (n, v))
