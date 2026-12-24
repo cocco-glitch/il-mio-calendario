@@ -28,7 +28,7 @@ const PdfPezzi = (() => {
   function apri(b: FilePdf, ko = (_: unknown) => { /* niente */ }): Promise<any> {
     let no = (_: unknown): void => undefined; const guasto = new Promise<never>((_, x) => { no = x; }); guasto.catch(() => undefined);
     const d = intervalli(b.size, async (da, a) => new Uint8Array(await b.slice(da, a).arrayBuffer()), e => { ko(e); no(e); void d.then(x => TestoPdf.chiudi(x), () => undefined); }, 65536);
-    return Promise.race([d, guasto]);
+    return Promise.race([d.then(x => TestoPdf.vigila(x, guasto)), guasto]);
   }
   /** N40 (24/12): testo di tutte le pagine leggendo il PDF a intervalli; resta nella cache di TestoPdf. */
   async function testo(b: FilePdf, chiave: string): Promise<string[]> {

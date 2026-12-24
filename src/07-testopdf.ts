@@ -94,6 +94,18 @@ const TestoPdf = (() => {
     if (modo === 'struttura') return struttura(items);
     return items.map(x => x.str || '').join(' ');
   }
+  /** N54: un documento letto a intervalli. Chiuso perché un pezzo manca, pdf.js lascia in sospeso per sempre chi aspetta una pagina: qui ogni attesa finisce con `guasto`. */
+  type PaginaVigilata = { render(o: object): { promise: Promise<unknown>; cancel(): void }; getTextContent(...a: unknown[]): Promise<unknown>; getOperatorList(...a: unknown[]): Promise<unknown> };
+  function vigila<D extends { getPage(n: number): Promise<PaginaVigilata> }>(doc: D, guasto: Promise<never>): D {
+    const con = <T>(p: Promise<T>): Promise<T> => Promise.race([p, guasto]), get = doc.getPage.bind(doc), viste = new WeakSet<object>();
+    doc.getPage = async n => {
+      const p = await con(get(n)); if (viste.has(p)) return p; viste.add(p);
+      for (const k of ['getTextContent', 'getOperatorList'] as const) { const f = p[k].bind(p); p[k] = (...a) => con(f(...a)); }
+      const r = p.render.bind(p); p.render = o => { const t = r(o); return { promise: con(t.promise), cancel: () => t.cancel() }; };
+      return p;
+    };
+    return doc;
+  }
   /** Apre un PDF (Blob, File, ArrayBuffer o byte) con pdf.js, sempre senza eval. `o` al posto dei byte: lettura a intervalli
    *  (PdfPezzi, 16/12: range, length…); isEvalSupported viene dopo, quindi nessuna opzione lo riaccende. */
   async function apri(dati: FilePdf | ArrayBuffer | Uint8Array, o?: object): Promise<any> {
@@ -163,5 +175,5 @@ const TestoPdf = (() => {
     return String(s || '').replace(/[\uFB00-\uFB04]/g, 'f').replace(/(\p{L})[-\u00AD]\s*\n\s*(\p{Ll})/gu, '$1$2').toLowerCase()
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/f+[il]?/g, 'f').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   }
-  return { apri, chiudi, con, elementi, contenuto, pagina, formatta, righe, struttura, chiave, tutte, daCache, inCache, CACHE, spaziDaEol };
+  return { apri, vigila, chiudi, con, elementi, contenuto, pagina, formatta, righe, struttura, chiave, tutte, daCache, inCache, CACHE, spaziDaEol };
 })();
