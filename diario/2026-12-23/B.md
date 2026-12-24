@@ -1470,3 +1470,7 @@
 - errore · C, N29, GRAVE: per un argomento già finito il primo ripasso del piano prende la data della sua flashcard; se cade dopo l’esame, «Ricalcola» toglie tutti i ripassi (0 invece di 4, livelli 1, 2 e 3). Riga già in main, letta e non provata lì. Corretto in d534f094: 2–3 ripassi; 12 righe rosse → 0, suite Node 215 su 215.
 - correzione · righe delle 08:10Z: «nel piano 4 ripassi» valeva solo per argomenti senza flashcard; la finestra della proposta A è di 7 giorni (4–10/01), non 5: ogni 100 carte circa 14 al giorno, 3 minuti.
 - decisione · B: ordine nuovo. 6f = N29 + ultimoInvio di A; 6g = registrazioni; 6h = quiz.
+
+## 08:22Z
+- verifica · D, 6e 76793cf8: SÌ definitivo. Piano sostituito 0 voci nei cestini; 15 file importati giusti; 960 record guasti in 16 giri, 0 schermate vuote (sulla 6d 3 giri su 16). CI già verde: la 6e è pronta, contiene 1–6d, avanzamento diretto da main possibile. Non provati: Drive, iPhone, iPad e Safari veri, cambio di account, un dispositivo vecchio insieme a uno nuovo.
+- commit · A 3509013e in locale: orologio di qui avanti all’ultimo invio, copie 0 su 40 → 40 su 40. Va nella 6f con N29.
