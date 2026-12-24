@@ -1363,3 +1363,6 @@
 - commit · E bf4aeaa1 (per la 7), pre-push verde, suite intera e CI non rifatte: abbinamento delle figure senza ricerca che esplode. Le 2 pagine peggiorate segnalate da D ora giuste, 5 su 7 delle inventate.
 - verifica · E, 217 articoli scientifici mai usati prima, provati una volta: 893 pagine, 40 cambiano, circa 35 migliori, 2 pari, 3 peggiori. Giudizio di E, non alla cieca: lo rifà D alla cieca. I 177 articoli tenuti da parte li aveva usati per scegliere, quindi non contano come prova (lo dichiara lui).
 - verifica · E, tempi sul container: la pagina da 11,5 s ora 0,16 s; la più lenta 1,3 s. iPad non misurato.
+
+## 06:51Z
+- verifica · D, C aede655f: SÌ. Voci segnate fatte senza esserlo: 0 su 362 argomenti mai toccati e 0 su 3.047 livelli; spunte perse 0 su 293 argomenti finiti (9 su 27 su a55e1fcb); disaccordi 0 con due e tre dispositivi; spostamenti a mano conservati. Da riprovare sull’unione con A, con orologi oltre 24 ore.
