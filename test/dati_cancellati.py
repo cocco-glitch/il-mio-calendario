@@ -10,7 +10,7 @@ Per ogni caso, con e senza BroadcastChannel:
 Build vera in Chromium, dati inventati; simulato il disco che rifiuta (transazioni di scrittura annullate).
 Uso: python3 test/dati_cancellati.py"""
 from playwright.sync_api import sync_playwright
-from comune import attesa, servi
+from comune import attesa, guardia, servi
 srv, URL = servi(); err = []
 def ok(c, m):
     print(('  ok  ' if c else ' FAIL ') + m)
@@ -31,7 +31,7 @@ with sync_playwright() as p:
             if not canale: c.add_init_script(MUTO)
             return c, apri(c), apri(c)
         def apri(c):
-            pg = c.new_page(); pg.goto(URL + 'index.html'); pg.wait_for_selector('.tabbar'); pg.wait_for_function('() => Stato.rec.size > 0'); return pg
+            pg = c.new_page(); pg.goto(URL + 'index.html'); pg.wait_for_selector('.tabbar'); pg.wait_for_function('() => Stato.rec.size > 0'); return guardia(pg)
         def account(pg, e): pg.evaluate("e => localStorage.setItem('imc-email', JSON.stringify(e))", e)
         def attende(pg, id, t='vecchio account'):
             pg.evaluate('() => { window.__rotto = true; }'); pg.evaluate(SALVA, [id, t]); r = pg.evaluate('Stato.nonSalvati'); pg.evaluate('() => { window.__rotto = false; }'); return r

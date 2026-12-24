@@ -9,6 +9,7 @@
 #   SENZA_BUILD=1 non rifà la build (la fa una volta scripts/prepush.py, che lancia due istanze)
 #   DETTAGLI=n    per un test Python fallito stampa anche le sue ultime n righe (diagnosi in CI, dove non si rilancia a mano)
 export PYTHONUTF8=1   # Windows: accenti nei print dei test
+export PYTHONUNBUFFERED=1   # 24/12: un test fermato a tempo dice a quale controllo era arrivato (dati_cancellati, 600 s senza una riga)
 cd "$(dirname "$0")/.." || exit 1
 # 06/12: i test Node di test/ (contratto.mjs falliva da v0.75.1 senza che la suite lo vedesse); analizza_indice e pilota-pagine sono strumenti, non test
 MJS="chiedi rimandi pari_data ripresi correggi problemi centro testo_drive concetti contratto mappe_revisione archiviounico quizlivello copertura dossier finequiz fontidrive fontistudio motore profiliai qualitafontestudio quizsessione sessionestudio unita finestra cricchetti cantiere distrattori artefatto_build artefatto_motore artefatto_nuvola pacchetti_data ponte chunk_guardie chunk_guardie_casi piano_logiche fedele testo_wind pronuncia orologi unione_parti taratura cartelle ricalcola_fatto"
