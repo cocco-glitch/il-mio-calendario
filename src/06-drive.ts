@@ -367,8 +367,8 @@ const Drive = (() => {
     let a = 0, b = 0; for (const r of Stato.esportaTutto()) if (r.type !== 'dispositivo' && r.type !== 'notifica') { const s = r.id + '|' + r.updatedAt; let x = 7; for (let i = 0; i < s.length; i++) x = Math.imul(x, 31) + s.charCodeAt(i) | 0; a = a + x | 0; b = b + Math.imul(x ^ x >>> 15, 0x5bd1e995) | 0; }
     return a.toString(36) + '.' + b.toString(36);
   }
-  /** Quando questo dispositivo ha finito l'ultimo invio a Drive (0 = mai, o Drive in sola lettura): ciò che è cambiato qui dopo non l'ha ancora visto nessuno. */
-  const ultimoInvio = (): number => { const s = LS.get<{ e?: string; f?: string; t?: number }>('spedito', {}); return s.f && s.e === stato.email.toLowerCase() ? s.t || 0 : 0; };
+  /** Quando questo dispositivo ha finito l'ultimo invio a Drive (0 = mai, Drive in sola lettura, o una data futura: l'orologio di qui era avanti): ciò che è cambiato qui dopo non l'ha ancora visto nessuno. */
+  const ultimoInvio = (): number => { const s = LS.get<{ e?: string; f?: string; t?: number }>('spedito', {}); return s.f && s.e === stato.email.toLowerCase() && s.t! <= Date.now() ? s.t! : 0; };
   /** Quante modifiche di `prec` sono solo su questo dispositivo (almeno 1 se c'è una differenza). */
   function nonSpediti(prec: string): number {
     const s = LS.get<{ e?: string; f?: string; t?: number }>('spedito', {}), mia = s.e === prec.toLowerCase(), t = mia ? s.t || 0 : 1;   // 1 = i predefiniti di un dispositivo nuovo
