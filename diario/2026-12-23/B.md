@@ -890,3 +890,7 @@
 - commit · E 61b76480, pre-push verde: secondo scarico a 90 s. Misurato in tempo vero, Drive simulato: blocco perso 90 s (un tocco), blocco da 190 s in 290 s (due tocchi, 2 scarichi): il conto di B torna. A 1 Mbit/s (96 s) il secondo parte 6 s prima della fine e non serve: accettato.
 - verifica · E, figure su casi casuali: 12 su 12 verdi, 6 rossi su 12 con un difetto messo apposta. Giro da 120 da fare.
 - stato · E: foto del quiz vecchia dopo aver sostituito il PDF (6.9), vista nel codice, da riprodurre anche su main.
+
+## 00:59Z
+- verifica · CI 51476077147 su A 8fce9f19: gruppo 4 rosso, solo rapido_comandi «Annullato» (testo letto vuoto). Causa letta da B nel codice, da confermare: seSalvato scrive il testo dopo Stato.scritto(), il test aspetta solo che spariscano i pulsanti. Non è un difetto dell’app.
+- decisione · B: si provano con il salvataggio rallentato tutti i test sui 18 usi di seSalvato, poi una CI nuova. C non lancia la sua prima.
