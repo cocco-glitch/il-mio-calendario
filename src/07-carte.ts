@@ -222,6 +222,12 @@ const Carte = (() => {
     }
     return out;
   }
+  /** 24/12 (N32): le carte di un argomento per il suo ripasso, sotto-mazzi compresi e anche non in scadenza: prima le scadute, poi le meno ricordate, in fondo le mai viste.
+   *  Un mazzo eliminato non ne ha. I voti contano: FSRS usa i giorni passati davvero, quindi un voto in anticipo allunga poco e un errore riporta la carta presto. */
+  function diArgomento(id: string): Voce[] {
+    const g = ymd(new Date()), r = (v: Voce) => { const m = mem(v); return m?.ultimo ? Ripassi.recuperabilita(Math.max(0, giorni(m.ultimo, g)), forza(m.s)) - +(m.due <= g && m.ultimo !== g) : 2; };
+    return Stato.prendi(id) ? voci([id]).map(v => ({ v, r: r(v) })).sort((a, b) => a.r - b.r).map(x => x.v) : [];
+  }
   function conta(ids?: string[]): { nuove: number; ripasso: number; totale: number } {
     const oggiK = ymd(new Date()), tutte = voci(ids);
     let nuove = 0, ripasso = 0;
@@ -281,7 +287,7 @@ const Carte = (() => {
     const lz = Stato.tutti<LezioneRec>('lezione').filter(z => !z.deleted && UnioneLz.lista<SchermataLezione>(z.schermate).some(s => UnioneLz.attive(s.corr).length) && c.some(r => r.id === z.id || r.schedaId && r.schedaId === z.voce || UnioneLz.arr(r.origine?.domande).some(q => String(q).startsWith(z.id + '-'))));
     if (lz.length) void caricaMotoreStudio().then(() => caricaChunk('correggi.js', () => typeof Correggi !== 'undefined')).then(() => { Correggi.tardi(lz); Stato.notifica(); }).catch(() => { /* senza rete: alla prossima unione o apertura */ });
   }
-  return { idDi, stessa, stessaRisposta, ancora, daCopie, viva, ricuci, corrette, daErrori, idErrore, mazzoErrori, mazzi, carte, figli, albero, carteDi, pulisciCloze, collega, riempi, aggiungi, nuovoMazzo, coda, conta, anteprima, valuta, mem, forza, voci, isCloze, hash };
+  return { diArgomento, idDi, stessa, stessaRisposta, ancora, daCopie, viva, ricuci, corrette, daErrori, idErrore, mazzoErrori, mazzi, carte, figli, albero, carteDi, pulisciCloze, collega, riempi, aggiungi, nuovoMazzo, coda, conta, anteprima, valuta, mem, forza, voci, isCloze, hash };
 })();
 
 // ---------- Rendering di una faccia (Markdown minimale, completamenti, immagini da Drive) ----------
@@ -377,7 +383,7 @@ const MazziPiani = (() => {
   }
   return { eliminaPiano, orfani, sezione };
 })();
-function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCarta[]; libere?: Set<VoceCarta>; fine?: number; richiesta?: boolean } = {}): void {
+function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCarta[]; libere?: Set<VoceCarta>; fine?: number; richiesta?: boolean; /** a tempo scaduto si può andare avanti con le altre */ continua?: boolean } = {}): void {
   const coda = opz.coda || Carte.coda(ids, undefined, opz.richiesta);
   if (!coda.length) { avviso('Nessuna carta da ripassare oggi.'); return; }
   // F4 (fusione, intervento 11): «Auto» = il modo segue la memoria della carta: riconoscere (scelta) finché la stabilità FSRS è < 3 giorni,
@@ -411,14 +417,15 @@ function avviaCarte(ids?: string[], titolo = 'Flashcard', opz: { coda?: VoceCart
   };
   function mostra(): void {
     svuota(area); girata = false; t0 = Date.now();
-    if (opz.fine && Date.now() > opz.fine) coda.length = i;
+    const resto = opz.fine && Date.now() > opz.fine ? coda.splice(i) : [];
     svuota(contatore); contatore.append(rullo('carte', Math.min(i + 1, coda.length) + '/' + coda.length));   // 14/12 allineamento 3
     if (i >= coda.length) {
       sceltaModo.hidden = true;   // a fine sessione il modo non serve più
       area.append(h('div.carte-fine', null, h('div.carte-fine-num', null, giuste + '/' + fatte), h('div', null, 'carte ricordate al primo colpo o dopo il ripasso'),
         h('div.tenue.piccolo', null, 'Le sbagliate torneranno domani: la fatica di ricordare è ciò che le fissa.'),
         opz.libere?.size ? h('div.tenue.piccolo', null, 'Ripasso libero: le carte fuori scadenza non hanno spostato le date.') : null,
-        h('div.bottoni', null, h('button.btn', { onclick: v.chiudi }, 'Fine'))));
+        h('div.bottoni', null, h('button.btn', { onclick: v.chiudi }, 'Fine'),
+          opz.continua && resto.length ? h('button.btn.neutro', { onclick: () => { coda.push(...resto); opz.fine = 0; sceltaModo.hidden = false; mostra(); } }, 'Continua: ' + plurale(resto.length, 'carta', 'carte')) : null)));
       return;
     }
     const x = coda[i], c = x.c = Carte.viva(x.c), mz = Stato.prendi<Mazzo>(c.mazzo);
