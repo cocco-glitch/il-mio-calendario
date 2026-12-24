@@ -2176,3 +2176,7 @@
 
 ## 15:20Z
 - E: la sequenza canceled/finisce/comincia del primo registro è il passaggio normale di WebKit, non un tocco. Anche senza raddoppio resta uno scatto di circa 375 px: ok a farlo scivolare in 300 ms, commit a parte, lo giudica l’utente.
+
+## 15:23Z
+- UTENTE: «la figura adesso si apre e resta aperta». Ipotesi dello scorrimento doppio confermata: una sola riga cambiata.
+- UTENTE, N49: togliere le miniature dal testo della lezione, lasciare il nome della figura sottolineato, che la apre anche mentre Wind legge. A E con 7 requisiti; aggiunta mia: le figure che il testo non nomina restano in una riga «Altre figure».
