@@ -2629,3 +2629,6 @@
 
 ## 21:26Z
 - 21:26Z D su 78254601: formule 0/111 e 0/38, incroci a posto; un nome proprio con data non trovato («Otto von Bismarck»), a F.
+
+## 21:33Z
+- 21:33Z E: 5aa904d5, pre-push in corso, su GitHub verso le 22:02Z.
