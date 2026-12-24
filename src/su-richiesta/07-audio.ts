@@ -11,6 +11,7 @@
 // Ogni correzione resta visibile con ▶ per riascoltare quel punto e decidere.
 
 type Segmento = { s: number; e: number; t: string; lp?: number; cr?: number };
+type Pezzo = { b: Blob; da: number; nome: string };
 type Gia = Record<string, Segmento[]>;   // le parti già trascritte: se Groq si ferma a metà, si riparte da lì (due ore sono tutto il suo limite di un'ora)
 const Lezioni = (() => {
   const MAX = 24 * 1024 * 1024;
@@ -18,73 +19,20 @@ const Lezioni = (() => {
     const j = await IA.trascrivi(b, { nome, modello, prompt });   // v0.46: dal gateway IA
     return (j.segments || [{ start: 0, end: j.duration || 0, text: j.text || '' }]).map((x: any) => ({ s: x.start, e: x.end, t: String(x.text || '').trim(), lp: x.avg_logprob, cr: x.compression_ratio }));
   }
-  type Pezzo = { b: Blob; da: number; nome: string };
-  const PARTE = 8 * 1024 * 1024, SOPRA = 8;   // una parte: ~35 minuti a 32 kbit/s; secondi in comune fra due parti, così una parola sul taglio è intera in una delle due
-  const leggi = async (b: Blob, a: number, z: number) => new Uint8Array(await b.slice(a, z).arrayBuffer());
-  const num = (u: Uint8Array, i: number, n: number) => { let x = 0; for (let k = 0; k < n; k++) x = x * 256 + u[i + k]; return x; };
-  const cerca = (u: Uint8Array, t: string) => { for (let i = u.indexOf(t.charCodeAt(0)); i >= 0; i = u.indexOf(t.charCodeAt(0), i + 1)) if (String.fromCharCode(...u.subarray(i, i + 4)) === t) return i; return -1; };
+  const SOPRA = 8;   // secondi in comune fra due parti: una parola sul taglio è intera in una delle due
   const estensione = (b: Blob) => ((b.type.split('/')[1] || 'm4a').split(';')[0].replace('mpeg', 'mp3').replace('x-m4a', 'm4a'));
-  /** 24/12: i gruppi autonomi di una registrazione (webm: Cluster; mp4: moof + mdat): dove comincia ognuno, a che secondo, e dove sta scritto il suo orario.
-   *  `u` = unità al secondo dell'orario. null = il file non è fatto a gruppi. */
-  async function gruppi(b: Blob): Promise<{ u: number; g: { a: number; t: number; p: number; n: number }[] } | null> {
-    const g: { a: number; t: number; p: number; n: number }[] = [], capo = await leggi(b, 0, 12);
-    if (num(capo, 0, 4) === 0x1A45DFA3) {
-      for (let da = 0, F = 4 << 20; da < b.size; da += F) {   // a finestre: mai tutto il file in memoria
-        const v = await leggi(b, da, da + F + 32);
-        for (let i = v.indexOf(0x1F); i >= 0 && i < F; i = v.indexOf(0x1F, i + 1)) {
-          if (num(v, i, 4) !== 0x1F43B675) continue;
-          const p = 4 + Math.clz32(v[i + 4]) - 23, n = v[i + p + 1] & 127; if (v[i + p] !== 0xE7 || n < 1 || n > 8) continue;   // dopo la misura viene l'orario: se no erano byte dell'audio
-          g.push({ a: da + i, t: num(v, i + p + 2, n), p: p + 2, n });
-        }
-      }
-      return g.length > 1 ? { u: 1000, g } : null;
-    }
-    if (cerca(capo, 'ftyp') !== 4) return null;
-    let u = 0;
-    for (let a = 0; a + 8 <= b.size;) {
-      const v = await leggi(b, a, a + 16), n = num(v, 0, 4) === 1 ? num(v, 8, 8) : num(v, 0, 4) || b.size - a, t = String.fromCharCode(...v.subarray(4, 8)); if (n < 8) return null;
-      if (t === 'moov') { const m = await leggi(b, a, a + n), q = cerca(m, 'mdhd'); if (q < 0 || cerca(m.subarray(q + 4), 'mdhd') >= 0) return null; u = num(m, q + (m[q + 4] ? 24 : 16), 4); }   // più tracce (un video): no
-      if (t === 'moof') { const m = await leggi(b, a, a + n), q = cerca(m, 'tfdt'); if (q < 0) return null; const l = m[q + 4] ? 8 : 4; g.push({ a, t: num(m, q + 8, l), p: q + 8, n: l }); }
-      a += n;
-    }
-    return u && g.length > 1 ? { u, g } : null;
+  const dividi = (b: Blob, max?: number) => caricaChunk('audio-dividi.js', () => typeof DividiAudio !== 'undefined').then(() => DividiAudio.dividi(b, max));
+  /** Le parti da mandare a Groq: il file intero se sta nel limite, se no diviso (07-audiodividi.ts). */
+  async function pezzi(b: Blob, max = MAX): Promise<Pezzo[]> {
+    const x = b.size > max && await dividi(b, max < MAX ? max : undefined); if (x) return x;
+    return b.size <= MAX ? [{ b, da: 0, nome: 'lezione.' + estensione(b) }] : caricaChunk('audio-dividi.js', () => typeof DividiAudio !== 'undefined').then(() => DividiAudio.decodifica(b));
   }
-  /** Divide senza decodificare: ogni parte è l'intestazione del file più gruppi interi, con gli orari che ripartono da zero. */
-  async function dividi(b: Blob, max = PARTE): Promise<Pezzo[] | null> {
-    const x = await gruppi(b); if (!x) return null;
-    const { u, g } = x, testa = b.slice(0, g[0].a), o: Pezzo[] = [], via = (k: number) => k < g.length ? g[k].a : b.size;
-    for (let i = 0; ;) {
-      let j = i + 1; while (j < g.length && via(j + 1) - g[i].a <= max) j++;
-      const v = await leggi(b, g[i].a, via(j));
-      for (let k = i; k < j; k++) for (let t = g[k].t - g[i].t, c = g[k].a - g[i].a + g[k].p, z = g[k].n - 1; z >= 0; z--) { v[c + z] = t % 256; t = Math.floor(t / 256); }
-      o.push({ b: new Blob([testa, v], { type: b.type }), da: g[i].t / u, nome: 'parte' + (o.length + 1) + '.' + estensione(b) });
-      if (j >= g.length) return o;
-      let k = j; while (k > i + 1 && g[j].t - g[k].t < SOPRA * u) k--; i = k;
-    }
-  }
-  /** File troppo grandi: si divide per gruppi; se non è fatto a gruppi si decodifica (due ore: oltre 1,5 GB di memoria), a 16 kHz mono, in WAV da 10 minuti (< 25 MB). */
-  async function pezzi(b: Blob): Promise<Pezzo[]> {
-    if (b.size <= MAX) return [{ b, da: 0, nome: 'lezione.' + estensione(b) }];
-    const x = await dividi(b); if (x) return x;
-    const Ctx: any = (window as any).OfflineAudioContext || (window as any).webkitOfflineAudioContext;
-    const ac = new ((window as any).AudioContext || (window as any).webkitAudioContext)();
-    let buf: AudioBuffer;
-    try { buf = await ac.decodeAudioData(await b.arrayBuffer()); } catch (_) { throw new Error('audio troppo lungo da dividere su questo dispositivo: prova dal PC, o in più file'); } finally { try { ac.close(); } catch (_) { /* */ } }
-    const off = new Ctx(1, Math.ceil(buf.duration * 16000), 16000), src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
-    const mono: Float32Array = (await off.startRendering()).getChannelData(0), PEZZO = 600 * 16000, o: Pezzo[] = [];
-    for (let i = 0, a = 0; i < mono.length; i += PEZZO, a = i - SOPRA * 16000) o.push({ b: wav(mono.subarray(a, i + PEZZO)), da: a / 16000, nome: 'parte' + (o.length + 1) + '.wav' });
-    return o;
-  }
-  function wav(x: Float32Array): Blob {
-    const v = new DataView(new ArrayBuffer(44 + x.length * 2)), s = (o: number, t: string) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
-    s(0, 'RIFF'); v.setUint32(4, 36 + x.length * 2, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-    v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, x.length * 2, true);
-    for (let i = 0; i < x.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 0x7fff, true);
-    return new Blob([v], { type: 'audio/wav' });
-  }
-  async function trascrivi(b: Blob, prompt: string, modello: string, passo: (t: string) => void, gia: Gia, nota: () => void): Promise<Segmento[]> {
-    const ps = await pezzi(b), out: Segmento[] = [];
+  async function trascrivi(b: Blob, prompt: string, modello: string, passo: (t: string) => void, gia: Gia, nota: () => void, solo?: Segmento[]): Promise<Segmento[]> {
+    const ps = await pezzi(b, solo && 2 << 20), out: Segmento[] = [], ultima = (t: number) => { let i = ps.length - 1; while (i && ps[i].da > t) i--; return i; };
+    // secondo ascolto: solo le parti (~8 minuti) coi punti dubbi, non tutta la lezione; una frase a cavallo le prende tutte e due
+    const vuole = solo && new Set(solo.flatMap(x => [ultima(x.s - .5), ultima(x.e + .3 - SOPRA)]));
     for (let i = 0; i < ps.length; i++) {
+      if (vuole && !vuole.has(i)) continue;
       passo((ps.length > 1 ? 'parte ' + (i + 1) + ' di ' + ps.length + ' · ' : ''));
       const k = modello + ' ' + (i + 1) + '/' + ps.length, sg = gia[k] || await whisper(ps[i].b, ps[i].nome, modello, prompt + (out.length ? ' ' + out.slice(-3).map(x => x.t).join(' ') : ''));
       if (!gia[k]) { gia[k] = sg; nota(); }
@@ -139,7 +87,7 @@ const Lezioni = (() => {
     passo('3/3 Riascolto i punti dubbi (' + dubbi.size + ')…');
     let seg2: Segmento[] = [];
     termini.forEach(t => MemoriaIA.nota('audio', 'termine', t, null, .3));
-    try { seg2 = await trascrivi(b, promptM + ' ' + Array.from(termini).join(', '), 'whisper-large-v3', t => passo('3/3 Riascolto ' + t), gia, nota); } catch (_) { /* resta la prima versione */ }
+    try { seg2 = await trascrivi(b, promptM + ' ' + Array.from(termini).join(', '), 'whisper-large-v3', t => passo('3/3 Riascolto ' + t), gia, nota, [...dubbi.keys()].map(i => seg[i])); } catch (_) { /* resta la prima versione */ }
     const idx = Array.from(dubbi.keys()), corr: { i: number; prima: string; dopo: string; nota: string; ok: boolean }[] = [];
     for (let a = 0; a < idx.length; a += 25) {
       const casi = idx.slice(a, a + 25).map(i => { const x = seg[i], alt = seg2.filter(y => y.e > x.s - .3 && y.s < x.e + .3).map(y => y.t).join(' ');
@@ -157,7 +105,7 @@ const Lezioni = (() => {
     seg.forEach((x, i) => { if (!cur) da = x.s; cur += (cur ? ' ' : '') + x.t; if (x.e - da > 60 || i === seg.length - 1) { par.push('[' + mmss(da) + '] ' + cur); cur = ''; } });
     return '## Lezione audio · ' + titolo + '\n' + par.join('\n\n') + '\n';
   }
-  return { processa, inMarkdown, mmss, dividi, estensione };
+  return { processa, inMarkdown, mmss, dividi, estensione, SOPRA };
 })();
 
 /** K-02 (09/12): la registrazione va in IndexedDB a blocchi di 10 s mentre registri e resta finché non la aggiungi all'appunto
