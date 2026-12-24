@@ -1441,3 +1441,8 @@
 
 ## 08:03Z
 - stato · A, preparati solo per iscritto: recupero delle carte sostituite (domanda 9) circa 45 minuti, «Annulla» per l’ultimo voto (domanda 10) circa 20 minuti, più 30 di pre-push in comune; nessun limite di peso da alzare. A li cita con i numeri scambiati. Ordine: prima il recupero, scade l’08/01. Nessun codice prima del sì dell’utente.
+
+## 08:05Z
+- commit · E adfcf76d, spinto: voce in ritardo, chiusura a metà, cambio di velocità, lezione nell’app installata provati. Resta mai provata la voce vera sull’iPad (5.7).
+- verifica · E, unione di prova con la 6e 76793cf8, solo in locale: 10 conflitti risolti, build riuscita, test non lanciati. Oltre il limite: app.js +3.152 byte, lezione.js +361, aiuti.js +187.
+- decisione · B: nessun limite alzato. I controlli sui numeri passano in studio-verifica.js, a patto che senza quel file la spiegazione non risulti controllata e che gli esiti restino identici. Il file nuovo numeri.js è la domanda 18.

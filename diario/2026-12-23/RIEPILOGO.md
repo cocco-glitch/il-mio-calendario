@@ -19,7 +19,7 @@ Ogni punto si approva, si corregge o si boccia **uno per uno**. Stanotte **nient
 | 6e Spunte perse fra due dispositivi (N28), ripassi spostati, ripassi con data futura | `fervent-rubin-eg8l0r` `76793cf8` | 51540537705 in corso | sì alla parte di C; unione in corso | in corso |
 | 6f Registrazioni lunghe e interrotte, avvisi impilati | F `96213779` + `3a98d89a` | — | no per un punto: mp3 di due registrazioni incollate | dopo la 6e |
 | 6g Quiz, cinque errori | `epic-mayer-d64pzp` `20275f5d` | — | no per tre difetti | F corregge |
-| 7 Figure automatiche | `focused-dirac-bozn5q` | da lanciare | — | in corso |
+| 7 Figure automatiche, unità e dosi | `focused-dirac-bozn5q` `adfcf76d` | da lanciare dopo l'unione | sì a figure e dosi; da rifare dopo lo spostamento | **non ancora unibile:** l'app supera il limite di peso, E alleggerisce |
 
 La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima del 06/01**.
 
@@ -88,6 +88,8 @@ La 1 corregge argomenti persi con l'esame fra 3–5 giorni: **va online prima de
 16. ☐ **Quiz, risposte numeriche:** se la domanda chiede solo un numero e aggiungi un'unità, «Scrivi solo il numero, senza unità.» e nessun voto finché non la togli. Consiglio: sì.
 
 17. ☐ **Mappe, carta ritoccata a mano:** se poi cambi il rettangolo nascono due carte con la stessa domanda. Avviso proposto: «Hai ritoccato questa carta: resta com'è. Dalla mappa è nata anche la versione nuova: tieni quella che preferisci.» Consiglio: sì.
+
+18. ☐ **Peso delle figure automatiche:** unite alla 6e l'app supera il suo limite di 3 KB. E sposta i controlli sui numeri in un file già esistente, scaricato solo quando serve. L'alternativa più ordinata è un file nuovo, numeri.js, con limite di 6,5 KB, abbassando di altrettanto quello dell'app. Consiglio: per ora il file esistente, il file nuovo dopo l'11/01.
 
 ## 5. Errori già online, corretti solo sui rami
 
